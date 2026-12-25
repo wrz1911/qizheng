@@ -240,6 +240,18 @@ make_chart_view_model(const EphemerisProvider& provider,
             (static_cast<int>(rule_input.year_branch) + offset) % 12);
         view.flow_year = node_name(heavenly_stem_name(flow_stem)) +
                          node_name(branch_name(flow_branch));
+        const double flow_age_value = static_cast<double>(*flow_age);
+        for (const auto& range : *ranges) {
+            if (flow_age_value >= range.start_age &&
+                flow_age_value < range.end_age) {
+                view.flow_limit_house =
+                    node_name(house_name(range.house));
+                break;
+            }
+        }
+        if (view.flow_limit_house.empty()) {
+            return std::unexpected("流年虚岁不在大限区间内");
+        }
     }
     view.rule_subtitle =
         "显式 " +

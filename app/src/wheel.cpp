@@ -376,6 +376,41 @@ struct MansionLabel {
     }
     const double final_age = ranges->back().end_age;
     if (view.flow_age) {
+        const double age = static_cast<double>(*view.flow_age);
+        const qizheng::LimitRange* current_limit = nullptr;
+        for (const auto& range : *ranges) {
+            if (age >= range.start_age && age < range.end_age) {
+                current_limit = &range;
+                break;
+            }
+        }
+        if (current_limit == nullptr) {
+            return LIBLIUI_RESULT_INTERNAL;
+        }
+        const auto start_theta = limit_ring_age_angle(
+            view, current_limit->start_age);
+        const auto end_theta = limit_ring_age_angle(
+            view, current_limit->end_age);
+        if (!start_theta || !end_theta) {
+            return LIBLIUI_RESULT_INTERNAL;
+        }
+        const float sweep = static_cast<float>(
+            (*end_theta - *start_theta) * kPi / 180.0);
+        if (sweep > 0.0f) {
+            auto arc = canvas.draw_arc(
+                {geometry.cx - geometry.limit_ring_outer,
+                 geometry.cy - geometry.limit_ring_outer,
+                 geometry.limit_ring_outer * 2.0f,
+                 geometry.limit_ring_outer * 2.0f},
+                thickness,
+                static_cast<float>(*start_theta * kPi / 180.0), sweep,
+                rgb(0xdbe8fb));
+            if (!arc) {
+                return arc.error().code;
+            }
+        }
+    }
+    if (view.flow_age) {
         const auto start_theta = limit_ring_age_angle(
             view, static_cast<double>(*view.flow_age));
         const auto end_theta = limit_ring_age_angle(
@@ -884,22 +919,39 @@ struct MansionLabel {
     }
     if (const auto result = draw_centered_text(
             canvas, geometry.cx,
-            geometry.cy - 33.0f * geometry.scale, view.life_palace,
+            geometry.cy - 36.0f * geometry.scale, view.life_palace,
             life);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
     if (const auto result = draw_centered_text(
             canvas, geometry.cx,
-            geometry.cy - 11.0f * geometry.scale, view.self_palace,
+            geometry.cy - 18.0f * geometry.scale, view.self_palace,
             body);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
     if (const auto result = draw_centered_text(
-            canvas, geometry.cx,
-            geometry.cy + 11.0f * geometry.scale, view.limit_age,
+            canvas, geometry.cx, geometry.cy, view.limit_age,
             caption);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    TextStyle limit_house;
+    if (const auto result = resolve_text_style(
+            theme, TextRole::caption, ThemeColor::text, limit_house);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    limit_house.size = 9.2f * geometry.scale;
+    std::string limit_house_text = "大限";
+    if (!view.flow_limit_house.empty()) {
+        limit_house_text += " " + view.flow_limit_house;
+    }
+    if (const auto result = draw_centered_text(
+            canvas, geometry.cx,
+            geometry.cy + 18.0f * geometry.scale, limit_house_text,
+            limit_house);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -916,7 +968,7 @@ struct MansionLabel {
     }
     flow_text += " · " + std::to_string(*view.flow_age) + " 岁";
     return draw_centered_text(
-        canvas, geometry.cx, geometry.cy + 33.0f * geometry.scale,
+        canvas, geometry.cx, geometry.cy + 36.0f * geometry.scale,
         flow_text, flow);
 }
 

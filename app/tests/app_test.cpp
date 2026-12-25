@@ -267,18 +267,36 @@ int main() {
             provider, request, kRuleInput, true, 15);
         const auto flow_hundred = qizheng::app::make_chart_view_model(
             provider, request, kRuleInput, true, 100);
+        const auto flow_twenty_five =
+            qizheng::app::make_chart_view_model(
+                provider, request, kRuleInput, true, 25);
+        const auto flow_ninety_five =
+            qizheng::app::make_chart_view_model(
+                provider, request, kRuleInput, true, 95);
+        const auto flow_ninety_six =
+            qizheng::app::make_chart_view_model(
+                provider, request, kRuleInput, true, 96);
         const auto flow_over = qizheng::app::make_chart_view_model(
             provider, request, kRuleInput, true, 101);
         const auto flow_zero = qizheng::app::make_chart_view_model(
             provider, request, kRuleInput, true, 0);
         if (!flow_one || !flow_one->flow_age ||
             *flow_one->flow_age != 1 || flow_one->flow_year != "甲子" ||
+            flow_one->flow_limit_house != "命宫" ||
             !flow_fifteen || !flow_fifteen->flow_age ||
             *flow_fifteen->flow_age != 15 ||
             flow_fifteen->flow_year != "戊寅" ||
+            flow_fifteen->flow_limit_house != "相貌" ||
             !flow_hundred || !flow_hundred->flow_age ||
             *flow_hundred->flow_age != 100 ||
-            flow_hundred->flow_year != "癸卯" || flow_over ||
+            flow_hundred->flow_year != "癸卯" ||
+            flow_hundred->flow_limit_house != "财帛" ||
+            !flow_twenty_five || !flow_twenty_five->flow_age ||
+            flow_twenty_five->flow_limit_house != "福德" ||
+            !flow_ninety_five || !flow_ninety_five->flow_age ||
+            flow_ninety_five->flow_limit_house != "兄弟" ||
+            !flow_ninety_six || !flow_ninety_six->flow_age ||
+            flow_ninety_six->flow_limit_house != "财帛" || flow_over ||
             flow_over.error() != "流年虚岁须在 1 至 100 之间" ||
             flow_zero || !flow_zero.error().starts_with("流年虚岁须在")) {
             std::puts("flow year view mismatch");

@@ -112,6 +112,7 @@ host 的 grant 提供：
 | `state.guaqi` | 当前七政卦气摘要（如 `昼生 · 乾·亥 → 日宫卯 → 逆8步 → 壬 → 禄亥`） |
 | `state.flow_age` | 已应用的当前流年虚岁；未选择时为空字符串 |
 | `state.flow_year` | 已应用流年的年柱（如 `戊寅`）；未选择时为空 |
+| `state.flow_limit_house` | 当前流年虚岁所在的大限宫名（如 `相貌`）；未选择时为空 |
 
 `input.*` 只在面板打开时投影。`state.input_time_basis` 与
 `state.input_house_system` 反映面板选择，即使已取消也可能保留上次草稿
@@ -129,9 +130,10 @@ host 的 grant 提供：
 变为“显式 …”。年/月/时柱相关快捷键在四柱模式下暂停。
 `state.day_birth` 与 `state.guaqi` 反映已提交的昼夜和卦气摘要；日月宫
 来自当前命盘。
-`state.flow_age` 与 `state.flow_year` 反映已提交的流年虚岁及推得的年柱；
-它们只影响起岁环高亮与圆心摘要，不改变星盘、四柱或卦气。流年虚岁按
-当前大限总区间校验；改变时支会清除已应用的流年选择。
+`state.flow_age`、`state.flow_year` 与 `state.flow_limit_house` 反映已提交
+的流年虚岁、推得的年柱及其所在大限宫；它们只影响起岁环高亮（大限宫段
+与年格）和圆心摘要，不改变星盘、四柱或卦气。流年虚岁按当前大限总区间
+校验；改变时支会清除已应用的流年选择及对应大限宫。
 
 `<prefix>:canvas` 及其 `state` 子节点由 CanvasAgency 提供窗口尺寸、
 缩放和变换信息。状态节点使用零尺寸 bounds；它们用于观察，不是点击目标。
@@ -337,12 +339,16 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   日宫；
 - 流年虚岁的 LAP 验证：`input.flow_age` 存在，五个文本字段的 Tab 顺序为
   time/local_time/latitude/longitude/flow_age；写入 15 并应用后
-  `state.flow_age` 为 `15`、`state.flow_year` 为 `戊寅`、面板关闭，重新
+  `state.flow_age` 为 `15`、`state.flow_year` 为 `戊寅`、
+  `state.flow_limit_house` 为 `相貌`、面板关闭，重新
   打开时预填 15；写入 101 显示“流年虚岁须在 1 至 100 之间”，写入 0 显示
   “流年虚岁无效：请输入正整数”，两者均保持面板打开且不改变已应用值；
-  清空并应用后 `state.flow_age`/`state.flow_year` 为空；再次应用 15 后注入
+  清空并应用后 `state.flow_age`/`state.flow_year`/
+  `state.flow_limit_house` 为空；再次应用 15 后注入
   `Right` 改变时支，`state.flow_age` 被清空且规则摘要更新；真实快照核对
-  年格高亮（含跨 0°/末段半岁）与圆心“流年 年柱 · 岁数”；
+  相貌段蓝色大限高亮、[15,16) 粉色年格高亮、圆心五行
+  （“大限 相貌”与“流年 戊寅 · 15 岁”），以及 71 岁跨 0°、100 岁大限
+  财帛与半岁年格；
 - LAP 的输入流程与普通过程共用同一窗口输入/提交路径；连续抓帧读取
   到动作后的帧（`frame_generation` 递增）；
 - 普通 `--snapshot` 模式在未启用 `--agency` 时仍正常保存 PNG；

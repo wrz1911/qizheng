@@ -820,6 +820,10 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.qizheng != nullptr
                         ? views.qizheng->flow_year
                         : std::string{}));
+    add_state("state.flow_limit_house", "当前流年所在大限宫",
+              store(views.qizheng != nullptr
+                        ? views.qizheng->flow_limit_house
+                        : std::string{}));
     (void)libliui_canvas_agency_set_objects(
         bridge, objects.data(), static_cast<std::uint32_t>(objects.size()));
 }
