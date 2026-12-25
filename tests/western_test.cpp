@@ -557,6 +557,195 @@ int main() {
         }
     }
 
+    if (chart) {
+        const double transit_jd = kStubBaseJd + 10.0;
+        const auto transit = qizheng::western::build_transit_chart(
+            provider, *chart, transit_jd);
+        if (!transit) {
+            std::fprintf(stderr, "stub transit: %s\n",
+                         transit.error().c_str());
+            ++failures;
+        } else {
+            constexpr std::array<std::uint8_t,
+                                 qizheng::western::kBodyCount>
+                kTransitHouses = {3, 1, 7, 5, 4, 2, 4, 1, 6, 12};
+            if (!near_abs(transit->jd_tdb, transit_jd, 0.0)) {
+                std::puts("transit JD mismatch");
+                ++failures;
+            }
+            for (std::size_t index = 0;
+                 index < qizheng::western::kBodyCount; ++index) {
+                const auto& row = transit->bodies[index];
+                const double expected_longitude = normalize_degrees(
+                    kStubLongitudes[index] +
+                    kStubSpeeds[index] * 10.0);
+                const auto expected_zodiac =
+                    qizheng::western::zodiac_position(
+                        expected_longitude);
+                if (!expected_zodiac ||
+                    row.body !=
+                        qizheng::western::kBodyOrder[index] ||
+                    !near_abs(row.ecliptic.longitude_deg,
+                              expected_longitude, 1e-9) ||
+                    !near_abs(row.longitude_speed_deg_per_day,
+                              kStubSpeeds[index], 1e-9) ||
+                    row.retrograde != kStubRetrograde[index] ||
+                    row.zodiac.sign != expected_zodiac->sign ||
+                    !near_abs(row.zodiac.degree_in_sign,
+                              expected_zodiac->degree_in_sign, 1e-9) ||
+                    row.natal_house != kTransitHouses[index]) {
+                    std::fprintf(stderr,
+                                 "stub transit body %zu mismatch\n",
+                                 index);
+                    ++failures;
+                }
+            }
+            if (transit->aspects.size() != 27) {
+                std::fprintf(stderr,
+                             "stub transit aspect count %zu (want 27)\n",
+                             transit->aspects.size());
+                ++failures;
+            }
+            const auto find_aspect =
+                [&](qizheng::Body transit_body,
+                    qizheng::Body natal_body)
+                    -> const qizheng::western::TransitAspect* {
+                for (const auto& aspect : transit->aspects) {
+                    if (aspect.transit_body == transit_body &&
+                        aspect.natal_body == natal_body) {
+                        return &aspect;
+                    }
+                }
+                return nullptr;
+            };
+            const auto* sun_neptune =
+                find_aspect(qizheng::Body::Sun,
+                            qizheng::Body::Neptune);
+            if (sun_neptune == nullptr ||
+                sun_neptune->kind !=
+                    qizheng::western::AspectKind::Sextile ||
+                !near_abs(sun_neptune->exact_angle_deg, 60.0, 1e-9) ||
+                !near_abs(sun_neptune->separation_deg, 61.5, 1e-9) ||
+                !near_abs(sun_neptune->orb_deg, 1.5, 1e-9) ||
+                find_aspect(qizheng::Body::Sun,
+                            qizheng::Body::Sun) != nullptr) {
+                std::puts("stub transit Sun aspect mismatch");
+                ++failures;
+            }
+            const auto* venus_neptune =
+                find_aspect(qizheng::Body::Venus,
+                            qizheng::Body::Neptune);
+            if (venus_neptune == nullptr ||
+                venus_neptune->kind !=
+                    qizheng::western::AspectKind::Conjunction ||
+                !near_abs(venus_neptune->separation_deg, 8.0, 1e-9) ||
+                !near_abs(venus_neptune->orb_deg, 8.0, 1e-9)) {
+                std::puts("stub transit conjunction boundary mismatch");
+                ++failures;
+            }
+            const auto* pluto_pluto =
+                find_aspect(qizheng::Body::Pluto,
+                            qizheng::Body::Pluto);
+            if (pluto_pluto == nullptr ||
+                pluto_pluto->kind !=
+                    qizheng::western::AspectKind::Conjunction ||
+                !near_abs(pluto_pluto->separation_deg, 0.1, 1e-9) ||
+                !near_abs(pluto_pluto->orb_deg, 0.1, 1e-9)) {
+                std::puts("stub transit Pluto aspect mismatch");
+                ++failures;
+            }
+            std::size_t previous_order = 0;
+            bool has_previous = false;
+            for (const auto& aspect : transit->aspects) {
+                const auto transit_index = std::find(
+                    qizheng::western::kBodyOrder.begin(),
+                    qizheng::western::kBodyOrder.end(),
+                    aspect.transit_body);
+                const auto natal_index = std::find(
+                    qizheng::western::kBodyOrder.begin(),
+                    qizheng::western::kBodyOrder.end(),
+                    aspect.natal_body);
+                if (transit_index ==
+                        qizheng::western::kBodyOrder.end() ||
+                    natal_index ==
+                        qizheng::western::kBodyOrder.end()) {
+                    std::puts("stub transit aspect body is unknown");
+                    ++failures;
+                    break;
+                }
+                const std::size_t order =
+                    static_cast<std::size_t>(
+                        transit_index -
+                        qizheng::western::kBodyOrder.begin()) *
+                        qizheng::western::kBodyCount +
+                    static_cast<std::size_t>(
+                        natal_index -
+                        qizheng::western::kBodyOrder.begin());
+                if (has_previous && order <= previous_order) {
+                    std::puts("stub transit aspect order mismatch");
+                    ++failures;
+                    break;
+                }
+                previous_order = order;
+                has_previous = true;
+            }
+            qizheng::western::TransitOptions sextile_options;
+            sextile_options.aspect_orbs.sextile_deg = 1.0;
+            const auto reduced =
+                qizheng::western::build_transit_chart(
+                    provider, *chart, transit_jd, sextile_options);
+            if (!reduced || reduced->aspects.size() != 21) {
+                std::puts("stub transit custom orb count mismatch");
+                ++failures;
+            }
+            qizheng::western::TransitOptions zero_options;
+            zero_options.aspect_orbs.conjunction_deg = 0.0;
+            zero_options.aspect_orbs.sextile_deg = 0.0;
+            zero_options.aspect_orbs.square_deg = 0.0;
+            zero_options.aspect_orbs.trine_deg = 0.0;
+            zero_options.aspect_orbs.opposition_deg = 0.0;
+            const auto zero =
+                qizheng::western::build_transit_chart(
+                    provider, *chart, transit_jd, zero_options);
+            if (!zero || !zero->aspects.empty()) {
+                std::puts("stub transit zero orb mismatch");
+                ++failures;
+            }
+        }
+        failures += expect_error(
+            "non-finite transit TDB",
+            qizheng::western::build_transit_chart(
+                provider, *chart, std::nan("")));
+        qizheng::western::TransitOptions bad_transit_options;
+        bad_transit_options.aspect_orbs.square_deg = -1.0;
+        failures += expect_error(
+            "negative transit aspect orb",
+            qizheng::western::build_transit_chart(
+                provider, *chart, transit_jd,
+                bad_transit_options));
+        StubProvider transit_failing;
+        transit_failing.fail_pluto = true;
+        failures += expect_error(
+            "transit provider failure",
+            qizheng::western::build_transit_chart(
+                transit_failing, *chart, transit_jd));
+        auto bad_transit_natal = *chart;
+        bad_transit_natal.bodies[0].ecliptic.longitude_deg = std::nan("");
+        failures += expect_error(
+            "transit non-finite natal longitude",
+            qizheng::western::build_transit_chart(
+                provider, bad_transit_natal, transit_jd));
+        auto flat_transit_natal = *chart;
+        flat_transit_natal.houses.cusp_longitudes_deg.fill(0.0);
+        failures += expect_error(
+            "transit natal house coverage",
+            qizheng::western::build_transit_chart(
+                provider, flat_transit_natal, transit_jd));
+    } else {
+        std::puts("transit checks skipped without natal chart");
+        ++failures;
+    }
+
     failures += expect_error(
         "NaN UT1",
         qizheng::earth_orientation(std::nan(""), 2451545.0));

@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdio>
@@ -7,6 +8,7 @@
 
 #include "qizheng/chart.hpp"
 #include "qizheng/ephemeris/jpl.hpp"
+#include "qizheng/time.hpp"
 #include "qizheng/western.hpp"
 #include "qizheng/ziqi.hpp"
 
@@ -220,6 +222,94 @@ int main() {
     } else {
         std::puts("JPL sun/moon longitude missing for return check");
         ++failures;
+    }
+
+    {
+        const auto western_tt = qizheng::tt_jd_from_tdb(kJd);
+        const auto western_ut1 = qizheng::ut1_jd_from_tdb(kJd);
+        if (!western_tt || !western_ut1) {
+            std::puts("western natal time conversion failed");
+            ++failures;
+        } else {
+            const qizheng::GeoLocation beijing{39.9042, 116.4074};
+            const qizheng::western::ChartRequest western_request{
+                kJd, *western_ut1, *western_tt, beijing};
+            const auto natal = qizheng::western::build_chart(
+                *ephemeris, western_request);
+            if (!natal) {
+                std::fprintf(stderr, "western natal: %s\n",
+                             natal.error().c_str());
+                ++failures;
+            } else {
+                const double transit_jd = kJd + 30.0;
+                const auto transit =
+                    qizheng::western::build_transit_chart(
+                        *ephemeris, *natal, transit_jd);
+                if (!transit) {
+                    std::fprintf(stderr, "western transit: %s\n",
+                                 transit.error().c_str());
+                    ++failures;
+                } else {
+                    constexpr std::array<std::uint8_t,
+                                         qizheng::western::kBodyCount>
+                        kTransitHouses = {1, 1, 1, 1, 1,
+                                          8, 3, 6, 4, 2};
+                    if (!near(transit->jd_tdb, transit_jd, 0.0) ||
+                        transit->aspects.size() != 40 ||
+                        transit->bodies[5].retrograde != true ||
+                        !near(transit->bodies[5]
+                                  .longitude_speed_deg_per_day,
+                              -0.114823041651, 1e-6)) {
+                        std::puts("western transit summary mismatch");
+                        ++failures;
+                    }
+                    for (std::size_t index = 0;
+                         index < qizheng::western::kBodyCount;
+                         ++index) {
+                        const auto& row = transit->bodies[index];
+                        const auto direct =
+                            ephemeris->apparent_geocentric_ecliptic(
+                                row.body, transit_jd);
+                        if (row.body !=
+                                qizheng::western::kBodyOrder[index] ||
+                            !direct ||
+                            !near(row.ecliptic.longitude_deg,
+                                  direct->longitude_deg, 1e-9) ||
+                            !std::isfinite(
+                                row.longitude_speed_deg_per_day) ||
+                            row.retrograde !=
+                                (row.longitude_speed_deg_per_day < 0.0) ||
+                            row.natal_house != kTransitHouses[index]) {
+                            std::fprintf(
+                                stderr,
+                                "western transit body %zu mismatch\n",
+                                index);
+                            ++failures;
+                        }
+                    }
+                    const auto aspect = std::find_if(
+                        transit->aspects.begin(),
+                        transit->aspects.end(),
+                        [](const qizheng::western::TransitAspect&
+                               value) {
+                            return value.transit_body ==
+                                       qizheng::Body::Sun &&
+                                   value.natal_body ==
+                                       qizheng::Body::Neptune;
+                        });
+                    if (aspect == transit->aspects.end() ||
+                        aspect->kind !=
+                            qizheng::western::AspectKind::Square ||
+                        !near(aspect->exact_angle_deg, 90.0, 1e-9) ||
+                        !near(aspect->separation_deg,
+                              90.119102179, 1e-6) ||
+                        !near(aspect->orb_deg, 0.119102179, 1e-6)) {
+                        std::puts("western transit Sun-Neptune aspect mismatch");
+                        ++failures;
+                    }
+                }
+            }
+        }
     }
 
     if (failures != 0) {

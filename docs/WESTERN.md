@@ -4,6 +4,8 @@
 确定加入的第二个盘种领域。当前已完成共享天文/输入基础、本命盘领域、
 应用盘种菜单、西洋本命盘单页与应用内时间/地点输入。
 返照时刻查找与 TDB→UT1 换算已进入领域；太阳/太阴返照盘已由应用接入。
+流年叠盘（transit）领域已实现：流年十曜、本命落宫与流年→本命相位；
+应用流年双轮页尚未接入。
 
 ## 已实现
 
@@ -125,6 +127,30 @@ search_span_days)` 查找太阳或太阴的视地心黄经回到本命黄经的�
 [ADR-0029](adr/0029-western-return-moments.md) 与
 [ADR-0030](adr/0030-app-western-return-charts.md)。
 
+### 流年叠盘（transit）
+
+`western::build_transit_chart(provider, natal, transit_jd_tdb, options)`
+把指定流年时刻的十曜叠加到一张已经建立的本命盘上，返回
+`TransitChart`：
+
+- `TransitChart::jd_tdb` 是流年时刻；
+- `bodies` 按 `kBodyOrder` 排列，每项为 `TransitBodyPosition`：流年时刻的
+  视地心黄经、星座/度数、±0.5 天中心差分视黄经速度与逆行标志；
+  `natal_house` 是该黄经在**本命宫头**中的宫位，1..12；
+- `aspects` 是 `TransitAspect` 的列表，只包含流年十曜对本命十曜的相位；
+  每项显式保存 `transit_body`、`natal_body`、相位类型、精确角、实际角距
+  与容许度误差。遍历顺序固定：外层为流年十曜、内层为本命十曜；
+- `TransitOptions` 显式提供五项主要相位容许度，默认沿用本命盘的默认值
+  （合 8°、六合 6°、刑 7°、拱 7°、冲 8°）；调用方可用
+  `TransitOptions::aspect_orbs` 覆盖。
+
+本函数不计算流年时刻自身的上升/中天、流年宫头，也不计算流年星体之间
+的相位或按日期范围搜索流年相位表；这些属于后续流年应用/搜索功能。
+`transit_jd_tdb` 必须是有限值；本命黄经或宫头不完整、容许度非法或
+provider 返回错误时返回错误。领域层不接收流年 UT1/TT：流年星体位置只需
+TDB，应用显示时间时显式换算 UT1/TT。实现与 Java 版盘种列表、双轮流年
+语义的关系见 [ADR-0031](adr/0031-western-transit-domain.md)。
+
 ## 应用层
 
 应用的 `qizheng.shell` 叶子在顶部绘制 libliui `MenuButton`（标签
@@ -192,6 +218,11 @@ const auto solar_return = qizheng::western::find_return(
     chart.bodies[0].ecliptic.longitude_deg, jd_tdb + 365.2422, 3.0);
 const double return_tt = *qizheng::tt_jd_from_tdb(solar_return->jd_tdb);
 const double return_ut1 = *qizheng::ut1_jd_from_tdb(solar_return->jd_tdb);
+
+// 流年叠盘：流年时刻的十曜叠加到本命盘，宫位仍按本命宫头。
+const qizheng::western::TransitChart transit =
+    *qizheng::western::build_transit_chart(provider, chart, jd_tdb + 30.0);
+// transit.bodies[] 为流年十曜；transit.aspects[] 为流年→本命相位。
 ```
 
 ## 验证与精度
@@ -218,6 +249,14 @@ const double return_ut1 = *qizheng::ut1_jd_from_tdb(solar_return->jd_tdb);
     再用 provider 取返照时刻黄经，核对回到本命黄经（阈值 `1e-6°`）；
   - `qizheng.time` 核对 TDB→UT1 与 UTC→UT1 的一致性（阈值 2e-9 天）
     和非有限输入。
+- 流年叠盘：
+  - 桩 provider 在流年时刻 `+10` 天核对 27 条流年→本命相位、相位顺序、
+    边界容许度（恰好 8° 仍保留）、本命落宫与速度/逆行，并覆盖自定义
+    容许度、全零容许度、非有限时刻、非法容许度、本命黄经非有限、本命
+    宫头无覆盖和 provider 错误；
+  - 真实 DE440s 在示例盘后 30 天核对流年十曜黄经与 provider 一致
+    （阈值 `1e-9°`）、木星逆行与速度、本命落宫以及 40 条相位中
+    太阳→海王刑相（误差约 0.119°）。
 - 应用层：`qizheng.app` 用桩 provider 核对太阳返照视图（标题、返照盘
   副标题、四行返照信息、与目标相差 -0.500 天、返照时太阳黄经回到本命）、
   太阴默认下一返照（五行含说明、返照时太阴黄经回到本命）及目标窗口内
@@ -229,13 +268,15 @@ const double return_ut1 = *qizheng::ut1_jd_from_tdb(solar_return->jd_tdb);
 ## 尚未实现
 
 - 太阳/太阴返照已接入应用（目标必须位于返照前后 30 天内；留空取下一
-  返照）；流年、推运、太阳弧角、关系、组合、比较等西洋盘种；
+  返照）；流年叠盘领域已实现，但应用流年双轮页、流年时刻输入与日期
+  范围搜索尚未接入；推运、太阳弧角、关系、组合、比较等西洋盘种；
 - Koch、Porphyry、Regiomontanus、Campanus、Equal 等其他宫制；
 - 凯龙、谷神、智神、婚神、灶神、恒星与中点；
 - Topocentric 视差、观测者高程、IERS EOP/DUT1，以及本地时区/夏令时、
   真太阳时与城市库；
-- 相位只看星体黄经，不含上升/中天/宫头；尚未检测入相/出相，也不支持
-  按星体或按相位分别配置容许度；
+- 相位只看星体黄经，不含上升/中天/宫头；流年相位只算流年十曜→本命
+  十曜，不含流年星体之间的相位或流年星体对本命上升/中天/宫头的相位；
+  尚未检测入相/出相，也不支持按星体或按相位分别配置容许度；
 - 西洋本命盘已进入应用视图与单页；宫位、相位与逆行仍未进入七政四余的
   `Chart`。
 

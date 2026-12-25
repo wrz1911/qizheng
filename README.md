@@ -38,8 +38,9 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 接入该层。见 [docs/SIZHU.md](docs/SIZHU.md)。
 > 西洋占星共享基础与本命盘领域已实现：地理坐标、IAU 2006 恒星时、
 > 上升/中天、Placidus 与整宫制、十曜位置/速度/逆行、星座、主要相位与
-> 落宫；盘种菜单、西洋本命盘单页与应用内时间/地点输入已实现，西洋
-> 进阶盘种待后续，范围与顺序见
+> 落宫；盘种菜单、西洋本命盘单页、应用内时间/地点输入与太阳/太阴返照
+> 已实现，流年叠盘领域已实现（应用流年页待后续），其余西洋进阶盘种
+> 待后续，范围与顺序见
 > [ADR-0016](docs/adr/0016-western-astrology-and-chart-menu.md)。
 > 七政四余其余领域算法与其余传统数表尚未实现或导入。
 > 决策见
@@ -104,6 +105,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 西洋占星共享基础：`GeoLocation`、地球定向/IAU 2006 恒星时、真黄赤交角、上升/中天、Placidus 与整宫制；
 - [x] 西洋本命盘领域：十曜视位置、±0.5 天中心差分速度/逆行、热带星座与度数、主要相位与容许度、宫位落宫；
 - [x] 西洋返照时刻与时间换算：`western::find_return` 查找太阳/太阴视黄经回到本命黄经的最近时刻；`ut1_jd_from_tdb` 按离线 ΔT 年表求 TDB→UT1；
+- [x] 西洋流年叠盘领域：`western::build_transit_chart` 在已建本命盘上叠加流年时刻的十曜位置/速度/逆行，按本命宫头落宫并列出流年十曜→本命十曜的主要相位；显式流年相位容许度；不计算流年自身角度/宫位、流年星体间相位或相位搜索表；
 - [x] 应用太阳/太阴返照：盘种菜单新增太阳返照、太阴返照；输入面板新增第六字段“返照目标时刻”（留空取下一返照，非空按目标前后 30 天查找）；返照页复用本命盘布局并显示本命/返照/目标 UT1 时间与相差；
 - [x] 应用盘种菜单与西洋本命盘单页：libliui `MenuButton`/`Menu` 切换七政四余/西洋占星，西洋页显示圆盘、十曜、十二宫宫头与全部主要相位；`--chart-kind`、`--latitude`、`--longitude`、`--house-system` 提供启动输入；
 - [x] 应用 LAP 调试接口：`--agency SOCKET`、agency host/World/CanvasAgency、`render.snapshot`、`input.inject`、盘种菜单语义动作与 `chart.set_kind` 命令；
@@ -114,7 +116,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [ ] 星格等；
 - [x] 可选 `app/`：单一整页浅色排盘界面、libliui 窗口、DE440s 排盘、多层命盘环、命身、起限、十二宫大限起岁环与虚岁年格、当前大限宫段与流年虚岁高亮、十一曜表（含庙旺）、方向键切换时支/身宫法、应用内步进年柱/月支、完整化曜、完整神煞 99 表与规则、卦气、西洋太阳/太阴返照、`--utc`/`--ut1` 民用时间输入与 PNG 快照；
 - [ ] 完整排盘应用（时支直接选择、年柱/月支直接输入/选择器、盘面指针交互、大限/流年时间轴与完整规则面板）。
-- [ ] 其余西洋进阶盘种（流年、推运、太阳弧角、关系、组合、比较等；太阳/太阴返照已实现）。
+- [ ] 其余西洋进阶盘种（应用流年双轮页、推运、太阳弧角、关系、组合、比较等；太阳/太阴返照与流年叠盘领域已实现）。
 
 当前已公开的最小 API：
 
@@ -138,6 +140,9 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - `qizheng::western::ChartRequest` / `Chart` / `build_chart(...)`：
   十曜视位置、速度/逆行、热带星座、主要相位、宫头与落宫；`ChartOptions`
   显式选择宫制与 `AspectOrbs`；见 [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::build_transit_chart(...)` / `TransitChart`：在已建
+  本命盘上叠加流年十曜、本命落宫与流年→本命主要相位；`TransitOptions`
+  显式提供流年相位容许度；见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::locate_mansion(...)` / `qizheng::mansion_start_longitudes_deg(...)`：
   授时历黄道宿度定位与宿度边界；`MansionOptions`/`MansionScheme` 显式选择宿制；
 - `qizheng::mansion_star_position(...)`：距星真赤道位置（标准今距星或
@@ -281,6 +286,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0028](docs/adr/0028-app-remaining-shensha-rules.md)：应用补齐神煞剩余三规则与左栏紧凑布局
 - [ADR-0029](docs/adr/0029-western-return-moments.md)：西洋太阳/太阴返照时刻与 TDB→UT1 换算
 - [ADR-0030](docs/adr/0030-app-western-return-charts.md)：应用接入西洋太阳/太阴返照盘
+- [ADR-0031](docs/adr/0031-western-transit-domain.md)：西洋流年叠盘领域
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界
@@ -297,7 +303,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/CHART.md](docs/CHART.md)：最小排盘对象、四余组合与输入边界
 - [docs/APP.md](docs/APP.md)：libliui 应用首版、构建运行、界面口径与限制
 - [docs/LAP.md](docs/LAP.md)：应用 LAP 启动、语义对象、命令、输入注入与截图
-- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、上升/中天、宫位制、本命盘、返照时刻与应用返照盘
+- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、上升/中天、宫位制、本命盘、返照时刻、流年叠盘与应用返照盘
 - [docs/ASTRONOMY.md](docs/ASTRONOMY.md)：当前天文归算范围、公式与精度边界
 - [NOTICE.md](NOTICE.md)：第三方来源与许可
 

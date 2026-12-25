@@ -191,6 +191,53 @@ struct Chart {
 [[nodiscard]] std::expected<Chart, std::string>
 build_chart(const EphemerisProvider& provider, const ChartRequest& request);
 
+/// 流年叠盘的显式选项。默认使用与本命盘相同的五项主要相位容许度；
+/// 调用方可按流年口径显式覆盖。
+struct TransitOptions {
+    AspectOrbs aspect_orbs{};
+};
+
+/// 流年星体：某一流年时刻的视地心位置、速度与落入的本命宫位。
+struct TransitBodyPosition {
+    Body body = Body::Sun;
+    EclipticPosition ecliptic{};
+    ZodiacPosition zodiac{};
+    double longitude_speed_deg_per_day = 0.0;
+    bool retrograde = false;
+    /// 相对于本命宫头的位置，1..12；不是流年时刻自身的宫位。
+    std::uint8_t natal_house = 1;
+};
+
+/// 一条流年→本命主要相位；`transit_body` 是流年星体，
+/// `natal_body` 是本命星体。
+struct TransitAspect {
+    Body transit_body = Body::Sun;
+    Body natal_body = Body::Sun;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 流年叠盘结果：流年十曜按 `kBodyOrder` 排列，`aspects` 只含
+/// 流年十曜对本命十曜的相位，不含流年星体之间的相位。
+struct TransitChart {
+    double jd_tdb = 0.0;
+    std::array<TransitBodyPosition, kBodyCount> bodies{};
+    std::vector<TransitAspect> aspects;
+};
+
+/// 在本命盘上叠加 `transit_jd_tdb` 时刻的流年十曜与流年→本命相位。
+///
+/// 本命盘提供本命黄经与宫位；流年星体按同一 provider 在流年 TDB 求视地心
+/// 黄经与速度，其宫位按本命宫头计算。流年时刻自身的上升/中天与宫位、
+/// 流年星体之间的相位、相位搜索表均不在本函数范围。`natal` 须为有效盘；
+/// 本命黄经或宫头不完整时返回错误。
+[[nodiscard]] std::expected<TransitChart, std::string>
+build_transit_chart(const EphemerisProvider& provider, const Chart& natal,
+                    double transit_jd_tdb,
+                    const TransitOptions& options = {});
+
 /// 返照体：太阳返照或太阴返照。其他星体可能逆行或多次回归，尚未定义。
 enum class ReturnBody : std::uint8_t {
     Sun,

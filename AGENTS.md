@@ -25,7 +25,7 @@
 | 规则/数表 | 使用公开、可署名的数据来源，保留出处与许可；不复制 Moira GPL 表 |
 | UI | 应用层基于主线 libliui；首版为仓库内可选 `app/`，领域库不依赖 libliui |
 | 排盘界面 | 每个盘种单一整页浅色盘面，圆环按实际度数排布，四周信息常显；盘种之间用现成菜单切换；不维护显示模式/主题切换；参考 Moira 高分辨率界面的排版，不复制其 GPL 代码或资源 |
-| 西洋占星 | 与七政四余同属一个应用；先做热带黄道本命盘（七政三王、Placidus/整宫制、主要相位、逆行），用 libliui 现成菜单做盘种切换；太阳/太阴返照已接入，流年/推运/合盘与小行星、恒星后补 |
+| 西洋占星 | 与七政四余同属一个应用；先做热带黄道本命盘（七政三王、Placidus/整宫制、主要相位、逆行），用 libliui 现成菜单做盘种切换；太阳/太阴返照已接入，流年叠盘领域已实现（应用页后补），流年应用/推运/合盘与小行星、恒星后补 |
 | 推进顺序 | 共享天文与输入基础 → 西洋本命盘领域 → 盘种菜单、西洋单页与基本输入 → 七政四余未完成项 → 西洋进阶盘种 |
 | 开发方式 | 过程透明：每个里程碑提交并推送 GitHub；不重写历史 |
 | 精度 | 不要求逐位复现 Moira/SWE 的 0.0001° 结果；定义并验收自己的精度与边界 |
@@ -263,11 +263,15 @@ ctest --test-dir build-app --output-on-failure
   `return_target`（空=下一返照，非空=目标±30 天），高度 548；视图模型
   `make_western_return_view_model` 生成返照盘与“返照”信息行；
   `civil_from_ut1_jd` 用于显示 UT1 时间；详见下面项目记忆；
-- 下一步（尚未实现）：按 ADR-0016 继续流年、推运、合盘等西洋进阶盘种；
-  同时流年星与行限、星格、输入完善；
+- 已实现西洋流年叠盘领域：`TransitOptions`/`TransitBodyPosition`/
+  `TransitAspect`/`TransitChart` 与 `build_transit_chart`；在已建本命盘上
+  叠加流年 TDB 时刻的十曜位置、±0.5 天速度/逆行、本命宫位与流年→本命
+  主要相位；详见下面项目记忆；
+- 下一步（尚未实现）：应用接入流年双轮页与流年时刻输入（领域已实现），
+  再推运、合盘等西洋进阶盘种；同时流年星与行限、星格、输入完善；
   星盘时刻与四柱用时仍为
   独立输入，统一到带时区/夏令时/真太阳时的单一本地出生时间也是后续
-  工作；其余西洋进阶盘种（流年、推运、太阳弧角、关系、组合、比较）
+  工作；其余西洋进阶盘种（流年应用页、推运、太阳弧角、关系、组合、比较）
   随后继续。
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
   应用还依赖 libliui 的 agency/agency_host/canvas_agency、nlohmann_json 与
@@ -287,8 +291,8 @@ ctest --test-dir build-app --output-on-failure
   时区/DST/真太阳时尚未实现；时支直接选择/日时
   步进、盘面指针交互（已实现顶部菜单与时间/地点面板的指针交互，圆盘
   本身尚无指针交互）、应用安装与视觉回归也尚未实现；盘种菜单、西洋
-  本命盘单页与时间/地点输入面板、太阳/太阴返照盘已实现，流年、推运、
-  合盘等西洋进阶盘种尚未实现；
+  本命盘单页与时间/地点输入面板、太阳/太阴返照盘已实现，流年叠盘
+  领域已实现但应用双轮页尚未接入，推运、合盘等西洋进阶盘种尚未实现；
   外行星仍用质心段；GoodStar 其余数表待导入。
 
 ## 工作方式
@@ -522,6 +526,25 @@ ctest --test-dir build-app --output-on-failure
   `src/ephemeris/time.cpp`、`app_test.cpp`、`time_test.cpp`；决定见
   [ADR-0030](docs/adr/0030-app-western-return-charts.md) 与
   `docs/APP.md`。
+- **西洋流年叠盘领域（2026-12-25，已实现）**：先核对 Java 版
+  `ChartMode` 的盘种顺序与 `TransitDialog` 的流年日期/范围搜索语义：
+  `TRANSIT_MODE` 是 dual ring mode 起点，`Transit` 数据对象保存时刻、
+  黄经与流年→本命相位索引；仅查阅类型与交互语义，不复制源码/资源。
+  本项目新增 `TransitOptions`、`TransitBodyPosition`、`TransitAspect`、
+  `TransitChart` 与 `build_transit_chart(provider, natal Chart,
+  transit_jd_tdb, options)`：在已建本命盘上叠加流年 TDB 时刻的十曜
+  视位置、±0.5 天速度/逆行，落宫仍取本命宫头；流年→本命相位按
+  10×10 全部组合同五项规则匹配，默认沿用本命容许度并可由选项覆盖；
+  不含流年自身角度/宫位、流年星体间相位与日期范围搜索。桩 provider
+  测试覆盖 27 条相位、边界 8° 容许度、自定义/全零容许度、错误路径；
+  真实 DE440s 覆盖 40 条相位、太阳→海王刑相、木星逆行与落宫。
+  来源：`western.hpp/.cpp`、`western_test.cpp`、`chart_jpl_test.cpp`；
+  Java 版语义参考（仅查阅）：
+  [ChartMode.java](https://raw.githubusercontent.com/wrz1911/moira-modern/main/src/org/athomeprojects/base/ChartMode.java)、
+  [Transit.java](https://raw.githubusercontent.com/wrz1911/moira-modern/main/src/org/athomeprojects/base/Transit.java)、
+  [TransitDialog.java](https://raw.githubusercontent.com/wrz1911/moira-modern/main/src/org/athomeprojects/moira/TransitDialog.java)；
+  决定见 [ADR-0031](docs/adr/0031-western-transit-domain.md) 与
+  `docs/WESTERN.md`。
 
 ## 相关文档
 
@@ -573,4 +596,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0028](docs/adr/0028-app-remaining-shensha-rules.md)
 - [ADR-0029](docs/adr/0029-western-return-moments.md)
 - [ADR-0030](docs/adr/0030-app-western-return-charts.md)
+- [ADR-0031](docs/adr/0031-western-transit-domain.md)
 - [NOTICE.md](NOTICE.md)

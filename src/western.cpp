@@ -167,6 +167,92 @@ validate_aspect_orbs(const AspectOrbs& orbs) {
     return {};
 }
 
+struct AspectMatch {
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+[[nodiscard]] std::optional<AspectMatch> match_aspect(
+    double first_longitude_deg, double second_longitude_deg,
+    const AspectOrbs& orbs) noexcept {
+    const double separation = std::abs(std::remainder(
+        first_longitude_deg - second_longitude_deg, 360.0));
+    std::optional<AspectMatch> best;
+    for (const auto& [kind, exact] : kAspects) {
+        const double orb = std::abs(separation - exact);
+        if (orb <= aspect_orb(orbs, kind) &&
+            (!best || orb < best->orb_deg)) {
+            best = AspectMatch{kind, exact, separation, orb};
+        }
+    }
+    return best;
+}
+
+[[nodiscard]] std::expected<BodyPosition, std::string>
+compute_body_position(const EphemerisProvider& provider, Body body,
+                      double jd_tdb, const HouseCusps& houses) {
+    const auto center =
+        provider.apparent_geocentric_ecliptic(body, jd_tdb);
+    if (!center) {
+        return std::unexpected(
+            std::string(qizheng::body_name(body)) + " position: " +
+            center.error());
+    }
+    const auto before = provider.apparent_geocentric_ecliptic(
+        body, jd_tdb - kSpeedStepDays);
+    if (!before) {
+        return std::unexpected(
+            std::string(qizheng::body_name(body)) + " before: " +
+            before.error());
+    }
+    const auto after = provider.apparent_geocentric_ecliptic(
+        body, jd_tdb + kSpeedStepDays);
+    if (!after) {
+        return std::unexpected(
+            std::string(qizheng::body_name(body)) + " after: " +
+            after.error());
+    }
+    if (!std::isfinite(center->longitude_deg) ||
+        !std::isfinite(before->longitude_deg) ||
+        !std::isfinite(after->longitude_deg)) {
+        return std::unexpected(
+            std::string(qizheng::body_name(body)) +
+            " returned a non-finite longitude");
+    }
+    const double speed =
+        std::remainder(after->longitude_deg - before->longitude_deg,
+                       360.0) /
+        (2.0 * kSpeedStepDays);
+    if (!std::isfinite(speed)) {
+        return std::unexpected(
+            std::string(qizheng::body_name(body)) +
+            " speed is not finite");
+    }
+    const auto zodiac = zodiac_position(center->longitude_deg);
+    if (!zodiac) {
+        return std::unexpected(
+            std::string(qizheng::body_name(body)) + " zodiac: " +
+            zodiac.error());
+    }
+    const auto house =
+        house_of_longitude(houses, center->longitude_deg);
+    if (!house) {
+        return std::unexpected(
+            std::string(qizheng::body_name(body)) + " house: " +
+            house.error());
+    }
+    BodyPosition position;
+    position.body = body;
+    position.ecliptic = *center;
+    position.zodiac = *zodiac;
+    position.longitude_speed_deg_per_day = speed;
+    position.retrograde = speed < 0.0;
+    position.house = *house;
+    return position;
+}
+
 }  // namespace
 
 std::string_view zodiac_sign_name(ZodiacSign sign) noexcept {
@@ -386,66 +472,12 @@ build_chart(const EphemerisProvider& provider,
     std::array<BodyPosition, kBodyCount> bodies{};
     for (std::size_t index = 0; index < kBodyCount; ++index) {
         const Body body = kBodyOrder[index];
-        const auto center = provider.apparent_geocentric_ecliptic(
-            body, request.jd_tdb);
-        if (!center) {
-            return std::unexpected(
-                std::string(qizheng::body_name(body)) + " position: " +
-                center.error());
+        const auto position = compute_body_position(
+            provider, body, request.jd_tdb, *houses_result);
+        if (!position) {
+            return std::unexpected(position.error());
         }
-        const auto before = provider.apparent_geocentric_ecliptic(
-            body, request.jd_tdb - kSpeedStepDays);
-        if (!before) {
-            return std::unexpected(
-                std::string(qizheng::body_name(body)) + " before: " +
-                before.error());
-        }
-        const auto after = provider.apparent_geocentric_ecliptic(
-            body, request.jd_tdb + kSpeedStepDays);
-        if (!after) {
-            return std::unexpected(
-                std::string(qizheng::body_name(body)) + " after: " +
-                after.error());
-        }
-        if (!std::isfinite(center->longitude_deg) ||
-            !std::isfinite(before->longitude_deg) ||
-            !std::isfinite(after->longitude_deg)) {
-            return std::unexpected(
-                std::string(qizheng::body_name(body)) +
-                " returned a non-finite longitude");
-        }
-        const double speed =
-            std::remainder(after->longitude_deg -
-                               before->longitude_deg,
-                           360.0) /
-            (2.0 * kSpeedStepDays);
-        if (!std::isfinite(speed)) {
-            return std::unexpected(
-                std::string(qizheng::body_name(body)) +
-                " speed is not finite");
-        }
-        const auto zodiac = zodiac_position(center->longitude_deg);
-        if (!zodiac) {
-            return std::unexpected(
-                std::string(qizheng::body_name(body)) + " zodiac: " +
-                zodiac.error());
-        }
-        const auto house =
-            house_of_longitude(*houses_result, center->longitude_deg);
-        if (!house) {
-            return std::unexpected(
-                std::string(qizheng::body_name(body)) + " house: " +
-                house.error());
-        }
-
-        BodyPosition position;
-        position.body = body;
-        position.ecliptic = *center;
-        position.zodiac = *zodiac;
-        position.longitude_speed_deg_per_day = speed;
-        position.retrograde = speed < 0.0;
-        position.house = *house;
-        bodies[index] = position;
+        bodies[index] = *position;
     }
 
     Chart chart{request, *orientation, *angles_result, *houses_result,
@@ -453,37 +485,91 @@ build_chart(const EphemerisProvider& provider,
     for (std::size_t first = 0; first < kBodyCount; ++first) {
         for (std::size_t second = first + 1; second < kBodyCount;
              ++second) {
-            const double separation = std::abs(std::remainder(
-                chart.bodies[first].ecliptic.longitude_deg -
-                    chart.bodies[second].ecliptic.longitude_deg,
-                360.0));
-            bool found = false;
-            AspectKind best_kind = AspectKind::Conjunction;
-            double best_exact = 0.0;
-            double best_orb = 0.0;
-            for (const auto& [kind, exact] : kAspects) {
-                const double orb = std::abs(separation - exact);
-                if (orb <= aspect_orb(request.options.aspect_orbs, kind) &&
-                    (!found || orb < best_orb)) {
-                    found = true;
-                    best_kind = kind;
-                    best_exact = exact;
-                    best_orb = orb;
-                }
-            }
-            if (found) {
+            const auto match = match_aspect(
+                chart.bodies[first].ecliptic.longitude_deg,
+                chart.bodies[second].ecliptic.longitude_deg,
+                request.options.aspect_orbs);
+            if (match) {
                 chart.aspects.push_back(Aspect{
                     kBodyOrder[first],
                     kBodyOrder[second],
-                    best_kind,
-                    best_exact,
-                    separation,
-                    best_orb,
+                    match->kind,
+                    match->exact_angle_deg,
+                    match->separation_deg,
+                    match->orb_deg,
                 });
             }
         }
     }
     return chart;
+}
+
+std::expected<TransitChart, std::string> build_transit_chart(
+    const EphemerisProvider& provider, const Chart& natal,
+    double transit_jd_tdb, const TransitOptions& options) {
+    if (!std::isfinite(transit_jd_tdb)) {
+        return std::unexpected("transit_jd_tdb must be finite");
+    }
+    if (const auto valid = validate_aspect_orbs(options.aspect_orbs);
+        !valid) {
+        return std::unexpected(valid.error());
+    }
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        if (!std::isfinite(
+                natal.bodies[index].ecliptic.longitude_deg)) {
+            return std::unexpected(
+                std::string("natal ") +
+                std::string(qizheng::body_name(kBodyOrder[index])) +
+                " longitude must be finite");
+        }
+    }
+    for (const double cusp : natal.houses.cusp_longitudes_deg) {
+        if (!std::isfinite(cusp)) {
+            return std::unexpected(
+                "natal house cusps must be finite");
+        }
+    }
+
+    TransitChart transit;
+    transit.jd_tdb = transit_jd_tdb;
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        const Body body = kBodyOrder[index];
+        const auto position = compute_body_position(
+            provider, body, transit_jd_tdb, natal.houses);
+        if (!position) {
+            return std::unexpected("transit " + position.error());
+        }
+        TransitBodyPosition row;
+        row.body = position->body;
+        row.ecliptic = position->ecliptic;
+        row.zodiac = position->zodiac;
+        row.longitude_speed_deg_per_day =
+            position->longitude_speed_deg_per_day;
+        row.retrograde = position->retrograde;
+        row.natal_house = position->house;
+        transit.bodies[index] = row;
+    }
+    for (std::size_t transit_index = 0;
+         transit_index < kBodyCount; ++transit_index) {
+        for (std::size_t natal_index = 0; natal_index < kBodyCount;
+             ++natal_index) {
+            const auto match = match_aspect(
+                transit.bodies[transit_index].ecliptic.longitude_deg,
+                natal.bodies[natal_index].ecliptic.longitude_deg,
+                options.aspect_orbs);
+            if (match) {
+                transit.aspects.push_back(TransitAspect{
+                    kBodyOrder[transit_index],
+                    kBodyOrder[natal_index],
+                    match->kind,
+                    match->exact_angle_deg,
+                    match->separation_deg,
+                    match->orb_deg,
+                });
+            }
+        }
+    }
+    return transit;
 }
 
 std::expected<ReturnMoment, std::string>
