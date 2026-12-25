@@ -161,7 +161,8 @@ ctest --test-dir build-app --output-on-failure
   `LimitStart`、`limit_start`、`limit_years`、`kLimitHouseOrder`；
   并追加 `LimitRange`、`limit_ranges` 生成含命宫的十二段虚岁区间；
   `Chart::limit` 保存起岁；应用圆心显示“起限 X 岁”，宫位环外显示十二宫
-  大限起岁环；见 ADR-0008、ADR-0021 与 [docs/LIMITS.md](docs/LIMITS.md)；
+  大限起岁环与虚岁年格细刻度；见 ADR-0008、ADR-0021、ADR-0025 与
+  [docs/LIMITS.md](docs/LIMITS.md)；
   用《郑氏星案》印刷命度复算 39 张，31 张相符、8 张差一岁；
 - 已导入 GoodStar `huayao.json`（CC BY 4.0）并实现化曜；同时导入
   `shensha.json`。新增 `HeavenlyStem`、`WuXing`、
@@ -194,7 +195,8 @@ ctest --test-dir build-app --output-on-failure
   关闭；右侧“时间/地点”`Button` 打开固定输入面板。每个盘种仍是
   1640×900 基准的单一整页浅色盘面，页面区域变化时等比缩放，不增加
   显示模式或主题切换。七政四余页的圆环按实际宫界、宿界
-  与度数排布，圆心为命宫/身宫/起限摘要，宫位环外是十二宫大限起岁环；
+  与度数排布，圆心为命宫/身宫/起限摘要，宫位环外是十二宫大限起岁环
+  及虚岁年格细刻度；
   真实 DE440s 排盘、命/身、
   十一曜表（含庙旺）、方向键切换时支/身宫法、`[`/`]` 与 `,`/`.` 的应用内
   步进年柱/月支、显式 TDB/UT1、`--utc`/`--ut1` 民用时刻、时支参数与 PNG
@@ -217,6 +219,7 @@ ctest --test-dir build-app --output-on-failure
   `Esc` 与菜单外关闭；另核对 `parse_chart_input` 与输入面板的预填、字段聚焦、文本
   编辑、Tab/Shift+Tab、基准/宫制/昼夜分段、四柱用时解析/四柱摘要/锁定标记、
   卦气昼夜与 `guaqi_text`、神煞 99 表数量与关键索引/取值、
+  `limit_ring_age_angle` 的年龄角度/越界检查、
   应用/回车、取消、`Esc`、外部点击与菜单互斥；真实窗口快照已检查；
   `--agency SOCKET` 可启用 libliui LAP host/World/CanvasAgency，提供语义
   观察、`render.snapshot`、`input.inject`、
@@ -234,7 +237,7 @@ ctest --test-dir build-app --output-on-failure
   冥王）视位置、±0.5 天中心差分速度与逆行、热带星座/度数、主要相位与
   `AspectOrbs`、宫头到落宫、`ChartRequest`/`Chart`/`build_chart`；
   测试见 `qizheng.western`；见 [docs/WESTERN.md](docs/WESTERN.md)；
-- 下一步（尚未实现）：按 ADR-0016 继续当前大限/流年高亮、流年小格与
+- 下一步（尚未实现）：按 ADR-0016 继续当前大限/流年选择与高亮、流年星与
   行限、星格、剩余神煞规则与输入完善；星盘时刻与四柱用时仍为
   独立输入，统一到带时区/夏令时/真太阳时的单一本地出生时间也是后续
   工作；之后扩展西洋返照、流年、推运、太阳弧角、关系、组合、比较等
@@ -247,8 +250,8 @@ ctest --test-dir build-app --output-on-failure
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、星格等
-  其余规则，以及大限虚岁到具体历法日期的时间轴、当前大限/流年高亮、
-  流年小格、行限/顶度；化曜 18 年干化曜、24 表与四规则已在整页显示；
+  其余规则，以及大限虚岁到具体历法日期的时间轴、当前大限/流年选择
+  与高亮、流年星、行限/顶度；化曜 18 年干化曜、24 表与四规则已在整页显示；
   神煞全部 99 表与空亡/孤虚/四煞、卦气已在整页显示，但十二长生、隔角、
   干神起止宿度尚未单独显示；`Chart` 接入、显式
   年柱/月支的直接输入/选择器（已有键盘
@@ -388,6 +391,17 @@ ctest --test-dir build-app --output-on-failure
   `zheng-charts.json` 与 `examples/forty_charts.py`；决定见
   [ADR-0021](docs/adr/0021-major-limit-ranges-and-ring.md) 与
   [docs/LIMITS.md](docs/LIMITS.md)。
+- **大限起岁环的虚岁年格（2026-12-25，已实现）**：用 `limit_ranges`
+  的十二段在各自宫界内线性映射出虚岁角度；实测命宫段自与上一段
+  （财帛）共享的边界起、到与相貌共享的边界止，沿屏幕顺时针递增。
+  `limit_ring_age_angle` 验证默认盘年龄 1/15/25/36 与末段终点，并
+  增加越界错误。起岁环外缘按整数年龄画年格细刻度（年龄 2 至
+  `ceil(末段终点)-1`）；4.5 年段的换宫边界仍由原分段线表示。数字仍
+  是各宫起岁标签，位于段中央；年格是显示约定，不是行度、顶度或
+  流年星。当前流年选择/高亮未实现。来源：本仓库 `limit_ranges`、
+  实际宫界角度与 `qizheng.app` 测试；决定见
+  [ADR-0025](docs/adr/0025-major-limit-year-ticks.md) 与
+  [docs/LIMITS.md](docs/LIMITS.md)。
 
 ## 相关文档
 
@@ -433,4 +447,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0022](docs/adr/0022-app-complete-huayao-tables.md)
 - [ADR-0023](docs/adr/0023-app-guaqi-and-day-night.md)
 - [ADR-0024](docs/adr/0024-app-complete-shensha-tables.md)
+- [ADR-0025](docs/adr/0025-major-limit-year-ticks.md)
 - [NOTICE.md](NOTICE.md)

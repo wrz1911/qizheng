@@ -25,6 +25,7 @@
 #include "time_input.hpp"
 #include "view_model.hpp"
 #include "western_view_model.hpp"
+#include "wheel.hpp"
 
 namespace {
 
@@ -231,6 +232,30 @@ int main() {
             std::fprintf(stderr,
                          "limit start age for house %zu mismatch\n",
                          static_cast<std::size_t>(house));
+            ++failures;
+        }
+    }
+    {
+        const auto angle_one =
+            qizheng::app::limit_ring_age_angle(*view, 1.0);
+        const auto angle_fifteen =
+            qizheng::app::limit_ring_age_angle(*view, 15.0);
+        const auto angle_twenty_five =
+            qizheng::app::limit_ring_age_angle(*view, 25.0);
+        const auto angle_thirty_six =
+            qizheng::app::limit_ring_age_angle(*view, 36.0);
+        const auto angle_end =
+            qizheng::app::limit_ring_age_angle(*view, 100.5);
+        if (!angle_one || !angle_fifteen || !angle_twenty_five ||
+            !angle_thirty_six || !angle_end ||
+            !near(*angle_one, 165.524, 2e-2) ||
+            !near(*angle_fifteen, 193.415, 2e-2) ||
+            !near(*angle_twenty_five, 223.008, 2e-2) ||
+            !near(*angle_thirty_six, 254.783, 2e-2) ||
+            !near(*angle_end - *angle_one, 360.0, 2e-2) ||
+            qizheng::app::limit_ring_age_angle(*view, 0.5) ||
+            qizheng::app::limit_ring_age_angle(*view, 101.0)) {
+            std::puts("limit ring age angles mismatch");
             ++failures;
         }
     }
@@ -995,6 +1020,25 @@ int main() {
     if (!left_view || left_view->life_palace != "命宫 酉") {
         std::puts("left key view did not move the life palace");
         ++failures;
+    }
+    if (left_view) {
+        const auto left_ranges =
+            qizheng::limit_ranges(left_view->chart.limit);
+        if (!left_ranges) {
+            std::puts("left view limit ranges failed");
+            ++failures;
+        } else {
+            const auto left_start =
+                qizheng::app::limit_ring_age_angle(*left_view, 1.0);
+            const auto left_end = qizheng::app::limit_ring_age_angle(
+                *left_view, left_ranges->back().end_age);
+            if (!left_start || !left_end ||
+                !near(*left_end - *left_start, 360.0, 2e-2) ||
+                qizheng::app::limit_ring_age_angle(*left_view, 0.5)) {
+                std::puts("left view limit ring angles mismatch");
+                ++failures;
+            }
+        }
     }
 
     qizheng::ChartRequest locked_request{

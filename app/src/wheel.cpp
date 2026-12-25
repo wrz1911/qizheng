@@ -46,6 +46,8 @@ struct WheelGeometry {
     float limit_ring_inner = 0.0f;
     float limit_ring_outer = 0.0f;
     float limit_ring_label_radius = 0.0f;
+    float limit_tick_inner = 0.0f;
+    float limit_tick_outer = 0.0f;
     float star_dot_radius = 0.0f;
     std::array<float, 3> label_radii{};
     float mansion_inner_radius = 0.0f;
@@ -185,6 +187,8 @@ struct MansionLabel {
     geometry.limit_ring_inner = radius * 0.50f;
     geometry.limit_ring_outer = radius * 0.585f;
     geometry.limit_ring_label_radius = radius * 0.5425f;
+    geometry.limit_tick_inner = radius * 0.567f;
+    geometry.limit_tick_outer = radius * 0.582f;
     geometry.star_dot_radius = radius * 0.79f;
     geometry.label_radii = {radius * 0.745f, radius * 0.690f,
                             radius * 0.635f};
@@ -399,6 +403,47 @@ struct MansionLabel {
             0.7f * geometry.scale);
         !result) {
         return result.error().code;
+    }
+
+    const auto ranges = limit_ranges(view.chart.limit);
+    if (!ranges) {
+        return LIBLIUI_RESULT_INTERNAL;
+    }
+    const double final_age = ranges->back().end_age;
+    const int max_tick_age =
+        static_cast<int>(std::ceil(final_age)) - 1;
+    if (max_tick_age >= 2) {
+        auto year_ticks = Path::create();
+        if (!year_ticks) {
+            return year_ticks.error().code;
+        }
+        for (int age = 2; age <= max_tick_age; ++age) {
+            const auto theta = limit_ring_age_angle(
+                view, static_cast<double>(age));
+            if (!theta) {
+                return LIBLIUI_RESULT_INTERNAL;
+            }
+            const Point inner =
+                point_at(geometry.cx, geometry.cy,
+                         geometry.limit_tick_inner, *theta);
+            const Point outer =
+                point_at(geometry.cx, geometry.cy,
+                         geometry.limit_tick_outer, *theta);
+            if (auto result = year_ticks->move_to(inner.x, inner.y);
+                !result) {
+                return result.error().code;
+            }
+            if (auto result = year_ticks->line_to(outer.x, outer.y);
+                !result) {
+                return result.error().code;
+            }
+        }
+        if (auto result = libliui::core::stroke_path(
+                canvas, *year_ticks, rgb(0xb9c4d6),
+                0.55f * geometry.scale);
+            !result) {
+            return result.error().code;
+        }
     }
 
     TextStyle style;
@@ -811,6 +856,60 @@ struct MansionLabel {
 }
 
 }  // namespace
+
+std::expected<double, std::string>
+limit_ring_age_angle(const ChartViewModel& view, double age) {
+    if (!std::isfinite(age)) {
+        return std::unexpected("limit ring age must be finite");
+    }
+    const auto ranges = limit_ranges(view.chart.limit);
+    if (!ranges) {
+        return std::unexpected(ranges.error());
+    }
+    const double first_age = ranges->front().start_age;
+    const double final_age = ranges->back().end_age;
+    if (age < first_age - 1e-9 || age > final_age + 1e-9) {
+        return std::unexpected("limit ring age out of range");
+    }
+    double angle = 0.0;
+    for (std::size_t index = 0; index < ranges->size(); ++index) {
+        const auto& range = ranges->at(index);
+        const auto branch =
+            branch_of_house(range.house, view.chart.life.palace);
+        if (!branch) {
+            return std::unexpected("limit ring house: " + branch.error());
+        }
+        const auto previous_house =
+            ranges->at((index + ranges->size() - 1) % ranges->size()).house;
+        const auto previous_branch =
+            branch_of_house(previous_house, view.chart.life.palace);
+        if (!previous_branch) {
+            return std::unexpected("limit ring previous house: " +
+                                   previous_branch.error());
+        }
+        const double start = angle_from_lambda(
+            view.palace_start_longitudes_deg[static_cast<std::size_t>(
+                *previous_branch)]);
+        const double end = angle_from_lambda(
+            view.palace_start_longitudes_deg[static_cast<std::size_t>(
+                *branch)]);
+        const double width = normalize_degrees(end - start);
+        if (index == 0) {
+            angle = start;
+        }
+        if (age <= range.end_age + 1e-9) {
+            const double span = range.end_age - range.start_age;
+            if (!(span > 0.0)) {
+                return std::unexpected("limit ring age span must be positive");
+            }
+            const double fraction =
+                std::clamp((age - range.start_age) / span, 0.0, 1.0);
+            return angle + fraction * width;
+        }
+        angle += width;
+    }
+    return std::unexpected("limit ring age out of range");
+}
 
 libliui_result draw_chart_wheel_at(const Canvas& canvas,
                                    const ChartViewModel& view,
