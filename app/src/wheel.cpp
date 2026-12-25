@@ -600,111 +600,140 @@ struct MansionLabel {
     struct Placement {
         Point point;
         double width = 0.0;
+        const std::string* text = nullptr;
     };
-    const auto metrics = canvas.text_metrics(style);
-    if (!metrics) {
-        return metrics.error().code;
-    }
-    const double text_height =
-        static_cast<double>(metrics->ascent + metrics->descent) +
-        1.0 * geometry.scale;
-    const double padding = 1.5 * geometry.scale;
-    constexpr double kMarginDeg = 2.0;
-    constexpr double kStepDeg = 0.5;
+    // 常规宫支用 8.6；过密时逐级缩小字号并增加候选轨道，直到全部标签
+    // 无重叠落位；最小字号档仍失败则报内部错误，不回退到重叠位置。
+    constexpr std::array<float, 8> kFontSizes = {
+        8.6f, 8.2f, 7.8f, 7.4f, 7.0f, 6.6f, 6.2f, 5.8f};
     for (std::size_t branch = 0; branch < kEarthlyBranchCount; ++branch) {
         const std::vector<std::string>& labels =
             view.shensha_ring_labels[branch];
         if (labels.empty()) {
             continue;
         }
-        const double start = view.palace_start_longitudes_deg[branch];
-        const double end =
-            view.palace_start_longitudes_deg[(branch + kEarthlyBranchCount - 1) %
-                                              kEarthlyBranchCount];
-        const double width = normalize_degrees(end - start);
-        const double middle =
-            angle_from_lambda(start + width * 0.5);
-        std::vector<Label> items;
-        items.reserve(labels.size());
-        for (const std::string& label : labels) {
-            auto measured = canvas.measure_text(label, style);
-            if (!measured) {
-                return measured.error().code;
-            }
-            items.push_back(Label{&label, *measured});
-        }
-        std::stable_sort(
-            items.begin(), items.end(),
-            [](const Label& left, const Label& right) {
-                return left.width > right.width;
-            });
-
-        const double lane_min =
-            geometry.shensha_inner_radius + text_height * 0.5 +
-            1.0 * geometry.scale;
-        const double lane_max =
-            geometry.shensha_outer_radius - text_height * 0.5 -
-            1.0 * geometry.scale;
-        const double lane_span = std::max(0.0, lane_max - lane_min);
-        const std::size_t lane_count = 12;
+        TextStyle branch_style = style;
         std::vector<Placement> placed;
-        placed.reserve(items.size());
-        for (const Label& label : items) {
-            bool found = false;
-            Point chosen{};
-            for (std::size_t lane = 0; lane < lane_count && !found;
-                 ++lane) {
-                const double radius =
-                    lane_count == 1
-                        ? 0.5 * (lane_min + lane_max)
-                        : lane_max - lane_span *
-                                        static_cast<double>(lane) /
-                                        static_cast<double>(lane_count - 1);
-                const double half_angle_px =
-                    label.width * 0.5 + text_height * 0.5;
-                const double allowed =
-                    width * 0.5 - kMarginDeg -
-                    (half_angle_px / radius) * 180.0 / kPi;
-                if (allowed < 0.0) {
-                    continue;
+        bool complete = false;
+        for (std::size_t attempt = 0; attempt < kFontSizes.size();
+             ++attempt) {
+            branch_style.size = kFontSizes[attempt] * geometry.scale;
+            const std::size_t lane_count =
+                attempt + 1 == kFontSizes.size() ? 18 : 12;
+            const auto metrics = canvas.text_metrics(branch_style);
+            if (!metrics) {
+                return metrics.error().code;
+            }
+            const double text_height =
+                static_cast<double>(metrics->ascent + metrics->descent) +
+                1.0 * geometry.scale;
+            const double padding = 1.5 * geometry.scale;
+            constexpr double kMarginDeg = 2.0;
+            constexpr double kStepDeg = 0.5;
+            const double start =
+                view.palace_start_longitudes_deg[branch];
+            const double end =
+                view.palace_start_longitudes_deg[
+                    (branch + kEarthlyBranchCount - 1) %
+                    kEarthlyBranchCount];
+            const double width = normalize_degrees(end - start);
+            const double middle =
+                angle_from_lambda(start + width * 0.5);
+            std::vector<Label> items;
+            items.reserve(labels.size());
+            for (const std::string& label : labels) {
+                auto measured =
+                    canvas.measure_text(label, branch_style);
+                if (!measured) {
+                    return measured.error().code;
                 }
-                for (double offset = 0.0;
-                     offset <= allowed + 1e-9 && !found;
-                     offset += kStepDeg) {
-                    for (int sign = 0; sign < 2 && !found; ++sign) {
-                        if (offset == 0.0 && sign == 1) {
-                            continue;
-                        }
-                        const double theta =
-                            middle + (sign == 0 ? offset : -offset);
-                        const Point point = point_at(
-                            geometry.cx, geometry.cy, radius, theta);
-                        bool overlaps = false;
-                        for (const Placement& other : placed) {
-                            if (std::abs(point.x - other.point.x) <
-                                    (label.width + other.width) * 0.5 +
-                                        padding &&
-                                std::abs(point.y - other.point.y) <
-                                    text_height + padding) {
-                                overlaps = true;
-                                break;
+                items.push_back(Label{&label, *measured});
+            }
+            std::stable_sort(
+                items.begin(), items.end(),
+                [](const Label& left, const Label& right) {
+                    return left.width > right.width;
+                });
+
+            const double lane_min =
+                geometry.shensha_inner_radius + text_height * 0.5 +
+                1.0 * geometry.scale;
+            const double lane_max =
+                geometry.shensha_outer_radius - text_height * 0.5 -
+                1.0 * geometry.scale;
+            const double lane_span =
+                std::max(0.0, lane_max - lane_min);
+            placed.clear();
+            placed.reserve(items.size());
+            bool all_found = true;
+            for (const Label& label : items) {
+                bool found = false;
+                Point chosen{};
+                for (std::size_t lane = 0; lane < lane_count && !found;
+                     ++lane) {
+                    const double radius =
+                        lane_count == 1
+                            ? 0.5 * (lane_min + lane_max)
+                            : lane_max - lane_span *
+                                            static_cast<double>(lane) /
+                                            static_cast<double>(
+                                                lane_count - 1);
+                    const double half_angle_px =
+                        label.width * 0.5 + text_height * 0.5;
+                    const double allowed =
+                        width * 0.5 - kMarginDeg -
+                        (half_angle_px / radius) * 180.0 / kPi;
+                    if (allowed < 0.0) {
+                        continue;
+                    }
+                    for (double offset = 0.0;
+                         offset <= allowed + 1e-9 && !found;
+                         offset += kStepDeg) {
+                        for (int sign = 0; sign < 2 && !found; ++sign) {
+                            if (offset == 0.0 && sign == 1) {
+                                continue;
                             }
-                        }
-                        if (!overlaps) {
-                            chosen = point;
-                            found = true;
+                            const double theta =
+                                middle + (sign == 0 ? offset : -offset);
+                            const Point point = point_at(
+                                geometry.cx, geometry.cy, radius, theta);
+                            bool overlaps = false;
+                            for (const Placement& other : placed) {
+                                if (std::abs(point.x - other.point.x) <
+                                        (label.width + other.width) * 0.5 +
+                                            padding &&
+                                    std::abs(point.y - other.point.y) <
+                                        text_height + padding) {
+                                    overlaps = true;
+                                    break;
+                                }
+                            }
+                            if (!overlaps) {
+                                chosen = point;
+                                found = true;
+                            }
                         }
                     }
                 }
+                if (!found) {
+                    all_found = false;
+                    break;
+                }
+                placed.push_back(
+                    Placement{chosen, label.width, label.text});
             }
-            if (!found) {
-                const double radius = 0.5 * (lane_min + lane_max);
-                chosen = point_at(geometry.cx, geometry.cy, radius,
-                                  middle);
+            if (all_found) {
+                complete = true;
+                break;
             }
-            placed.push_back(Placement{chosen, label.width});
+        }
+        if (!complete) {
+            return LIBLIUI_RESULT_INTERNAL;
+        }
+        for (const Placement& placement : placed) {
             if (const auto result = draw_centered_text(
-                    canvas, chosen.x, chosen.y, *label.text, style);
+                    canvas, placement.point.x, placement.point.y,
+                    *placement.text, branch_style);
                 result != LIBLIUI_RESULT_OK) {
                 return result;
             }

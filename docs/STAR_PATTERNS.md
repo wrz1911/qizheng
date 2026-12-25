@@ -99,6 +99,10 @@ const std::vector<qizheng::StarPatternMatch> hits =
   七政视图不可用时为空；
 - 页面不显示规则摘要、原文、吉凶、强弱或权重；完整名单只通过 LAP
   状态或领域 API 获取。
+- Java 版对照：`ChartData.showStyles` 把好/忌格局名写入左侧资料栏与
+  `center_tip` 中心提示，并不绘制为盘圈环层；因此当前应用保留左栏
+  两行摘要，不把星格强行并入神煞环。完整好/忌格局分类与列表仍待后续，
+  行为参考见 [JAVA-RENDERING.md](JAVA-RENDERING.md)。
 
 ![七政四余星格摘要](images/qizheng-app-2025.png)
 

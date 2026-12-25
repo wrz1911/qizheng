@@ -100,8 +100,9 @@ struct ChartViewModel {
     std::array<RuleRow, kRuleShenshaRuleCount> shensha_rules{};
     /// 全部 99 张神煞表的格式化表值；长名/干卦表保留落宫。
     std::array<RuleRow, kRuleShenshaTableCount> shensha_tables{};
-    /// 99 张神煞表按落宫分支归组后的表名；每个表名按其所落宫支追加，
-    /// 同一神煞落两宫时在两个分支各出现一次，同一分支内按表序保留。
+    /// 盘圈神煞环标签，按十二宫支归组：每宫先列该支十二长生阶段，
+    /// 再列 99 张表中落于该支的表名，最后列空亡/孤虚标记；同一神煞落
+    /// 两宫时在两个分支各出现一次，同一分支内按上述顺序保留。
     std::array<std::vector<std::string>, kEarthlyBranchCount>
         shensha_ring_labels{};
     /// 十二长生两行（每行 6 支，按子至亥顺序），如“子死 丑墓 …”。

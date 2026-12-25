@@ -1329,7 +1329,7 @@ int main() {
 
     {
         const std::array<std::size_t, 12> expected_counts = {
-            11, 5, 8, 6, 7, 10, 12, 8, 6, 14, 12, 4};
+            12, 6, 9, 7, 9, 12, 13, 9, 7, 15, 14, 6};
         const auto contains_name =
             [](const std::vector<std::string>& labels,
                std::string_view name) {
@@ -1355,12 +1355,23 @@ int main() {
                            "月空（按生月）") ||
             !contains_name(view->shensha_ring_labels[11],
                            "月空（按生月）") ||
-            view->shensha_ring_labels[7].front() != "天乙" ||
-            view->shensha_ring_labels[7].back() != "天德贵人" ||
-            view->shensha_ring_labels[6].front() != "红艳" ||
+            view->shensha_ring_labels[0].front() != "死" ||
+            view->shensha_ring_labels[0].back() != "月空（按生月）" ||
+            view->shensha_ring_labels[4].front() != "养" ||
+            view->shensha_ring_labels[4].back() != "孤虚" ||
+            view->shensha_ring_labels[5].front() != "长生" ||
+            view->shensha_ring_labels[5].back() != "孤虚" ||
+            view->shensha_ring_labels[6].front() != "沐浴" ||
             view->shensha_ring_labels[6].back() != "月德贵人" ||
-            view->shensha_ring_labels[0].front() != "岁驾" ||
-            view->shensha_ring_labels[0].back() != "月空（按生月）") {
+            view->shensha_ring_labels[7].front() != "冠带" ||
+            view->shensha_ring_labels[7].back() != "天德贵人" ||
+            view->shensha_ring_labels[10].front() != "衰" ||
+            view->shensha_ring_labels[10].back() != "空亡" ||
+            view->shensha_ring_labels[11].front() != "病" ||
+            view->shensha_ring_labels[11].back() != "空亡" ||
+            view->shensha_ring_labels[7][1] != "天乙" ||
+            view->shensha_ring_labels[6][1] != "红艳" ||
+            view->shensha_ring_labels[0][1] != "岁驾") {
             std::puts("shensha ring grouping mismatch");
             ++failures;
         }

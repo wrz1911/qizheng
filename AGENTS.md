@@ -182,11 +182,12 @@ ctest --test-dir build-app --output-on-failure
   空亡、孤虚由 `shensha` 返回；卦气由独立 `guaqi` 计算，需要显式昼/夜生
   与太阳/太阴宫（按《张果星宗》卷 568 算例的逆数口径）；神煞不进入 `Chart`；
   应用整页左侧显示显式年柱/月支/时支下的空亡/孤虚/四煞、十二长生、
-  隔角与干神起止宿度（十二段起止宿度），全部 99 表按落宫归组显示于
-  盘圈神煞环（无重叠，同宫多煞并排）；应用也显示卦气一行
+  隔角与干神起止宿度（十二段起止宿度），全部 99 表、十二长生阶段与
+  空亡/孤虚按落宫归组显示于盘圈神煞环（按宫支自适应字号，无重叠，
+  同宫多煞并排）；应用也显示卦气一行
   （日月宫取自命盘，“昼夜（卦气）”由面板输入）；说明合并为两行；
   见 ADR-0010/ADR-0011/ADR-0012/ADR-0014/ADR-0023/ADR-0024/ADR-0028/
-  ADR-0055 与 SHENSHA.md；
+  ADR-0055/ADR-0056 与 SHENSHA.md；
 - 已导入 GoodStar `styles.json`（CC BY 4.0，144 个命名星格与 7 组参数化
   条目）并实现首批 38 条明确星格：新增 `StarPatternMatch` 与
   `star_patterns(chart)`；仅按星曜宫支、明确宿度（日躔/月躔等）与人事宫
@@ -274,7 +275,7 @@ ctest --test-dir build-app --output-on-failure
   `Esc` 与菜单外关闭；另核对 `parse_chart_input` 与输入面板的预填、字段聚焦、文本
   编辑、Tab/Shift+Tab、基准/宫制/昼夜分段、四柱用时解析/四柱摘要/锁定标记、
   卦气昼夜与 `guaqi_text`、神煞 99 表数量与关键索引/取值、盘圈神煞环
-  的落宫分组与同宫顺序、
+  的落宫分组、同宫顺序与每宫十二长生/空亡/孤虚标签、
   十二长生/隔角/干神起止宿度格式化文本、
   `limit_ring_age_angle` 的年龄角度/越界检查、
   流年虚岁解析/视图校验与年柱推导（甲子年 1/15/100 → 甲子/戊寅/癸卯）、
@@ -444,7 +445,7 @@ ctest --test-dir build-app --output-on-failure
   昼夜/命身度/神煞/相位/用神/庙旺等）与吉凶评价，以及大限虚岁到具体
   历法日期的时间轴、流年星/流年神煞、
   行限/顶度；化曜 18 年干化曜、24 表与四规则已在整页显示；
-  神煞全部 99 表已显示于盘圈神煞环，空亡/孤虚/四煞、十二长生、隔角、
+  神煞全部 99 表及十二长生、空亡/孤虚已显示于盘圈神煞环，四煞、隔角、
   干神起止宿度已在左栏显示，卦气已在整页显示；`Chart` 接入、显式
   年柱/月支的直接输入/选择器（已有键盘
   步进或四柱用时）尚未实现；四柱/节气月领域历法层与
@@ -1169,6 +1170,24 @@ ctest --test-dir build-app --output-on-failure
   不复制 GPL 代码、属性表或截图资源。决定见
   [ADR-0055](docs/adr/0055-qizheng-shensha-ring.md)、
   [docs/JAVA-RENDERING.md](docs/JAVA-RENDERING.md) 与 `docs/APP.md`。
+- **神煞环纳入十二长生与空亡/孤虚（2026-12-26，已实现）**：核对 Java
+  `ChartData.getStarSigns` 会把 `long_life_signs` 按宫支插入神煞/星曜
+  列表、`birth_master_display_list` 含空亡/孤虚，以及神煞环用
+  `setFittedFont` 选择字号。`shensha_ring_labels` 每宫按“十二长生阶段
+  → 99 表名 → 空亡/孤虚”顺序填充；神煞环每宫以 8.6–5.8 字号逐级重试
+  （12 轨道，最小字号档 18 轨道），全部落位成功才采用，失败返回内部
+  错误；环层几何不变，左栏规则保留，说明行改为“神煞环显示 99 表、
+  十二长生与空亡/孤虚；同宫多煞并排。”。全量扫描 8640 组输入，单宫最大
+  25 个标签（丙戌年申月寅时子支）；`qizheng.app` 核对十二宫计数
+  （12/6/9/7/9/12/13/9/7/15/14/6）、长生在首位、99 表首项顺延、
+  空亡/孤虚在末尾；真实 LAP 默认盘与极端盘截图确认无重叠。另核对
+  `showStyles`：Java 把好/忌格局写入左栏资料与 `center_tip`，不是盘圈
+  环层；因此星格两行摘要仍保留左栏，完整格局分类/列表待后续。来源：
+  `app/src/view_model.*`、`app/src/wheel.cpp`、`app/tests/app_test.cpp`
+  与真实 Wayland 截图；决定见
+  [ADR-0056](docs/adr/0056-shensha-ring-long-life-and-empty.md)、
+  [docs/JAVA-RENDERING.md](docs/JAVA-RENDERING.md)、`docs/APP.md` 与
+  `docs/SHENSHA.md`。
 - **应用流年日期范围搜索（2026-12-25，已实现）**：流年页顶部新增
   `topbar.transit_search`（其他盘种不创建），打开固定 540×560 面板；
   字段为起始/结束时刻与十曜分段（日…冥），时间基准沿用已提交时间/地点
@@ -1263,4 +1282,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0053](docs/adr/0053-app-star-pattern-summary.md)
 - [ADR-0054](docs/adr/0054-app-transit-range-search.md)
 - [ADR-0055](docs/adr/0055-qizheng-shensha-ring.md)
+- [ADR-0056](docs/adr/0056-shensha-ring-long-life-and-empty.md)
 - [NOTICE.md](NOTICE.md)

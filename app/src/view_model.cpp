@@ -413,6 +413,11 @@ make_chart_view_model(const EphemerisProvider& provider,
     view.shensha_stem_ranges[0] = stem_ranges_text(stem_ranges, 0);
     view.shensha_stem_ranges[1] = stem_ranges_text(stem_ranges, 4);
     view.shensha_stem_ranges[2] = stem_ranges_text(stem_ranges, 8);
+    for (std::size_t branch = 0; branch < kEarthlyBranchCount; ++branch) {
+        view.shensha_ring_labels[branch].push_back(
+            std::string(long_life_stage_name(
+                shensha_result->long_life[branch])));
+    }
     for (std::size_t index = 0; index < kRuleShenshaTableCount; ++index) {
         const auto& table = shensha_result->tables[index];
         view.shensha_tables[index] = {
@@ -426,6 +431,14 @@ make_chart_view_model(const EphemerisProvider& provider,
                 table.placement.branches[position])]
                 .push_back(name);
         }
+    }
+    for (const auto branch : shensha_result->kong_wang) {
+        view.shensha_ring_labels[static_cast<std::size_t>(branch)]
+            .push_back("空亡");
+    }
+    for (const auto branch : shensha_result->gu_xu) {
+        view.shensha_ring_labels[static_cast<std::size_t>(branch)]
+            .push_back("孤虚");
     }
 
     for (std::size_t index = 0; index < kChartBodyCount; ++index) {
