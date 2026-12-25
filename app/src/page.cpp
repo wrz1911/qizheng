@@ -337,10 +337,12 @@ constexpr float kWheelRadius = 372.0f;
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
+    const std::string ring_note_text =
+        view.flow_age
+            ? "星格外环；99 表神煞与长生/空亡/孤虚落宫；选流年时另显十二神煞。"
+            : "星格绕排外环；神煞按落宫显示 99 表、十二长生与空亡/孤虚。";
     if (const auto result = surface.text_row(
-            kLeftX, 500.0f, 16.0f,
-            "星格绕排外环；神煞按落宫显示 99 表、十二长生与空亡/孤虚。",
-            ring_note);
+            kLeftX, 500.0f, 16.0f, ring_note_text, ring_note);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }

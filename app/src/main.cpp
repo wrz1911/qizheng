@@ -1826,6 +1826,31 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.qizheng != nullptr
                         ? views.qizheng->flow_small_limit
                         : std::string{}));
+    const auto flow_shensha_state =
+        [](const qizheng::app::ChartViewModel* view) {
+            std::string text;
+            if (view == nullptr || !view->flow_age) {
+                return text;
+            }
+            for (std::size_t index = 0;
+                 index < view->flow_shensha_labels.size(); ++index) {
+                const std::string& label =
+                    view->flow_shensha_labels[index];
+                if (label.empty()) {
+                    continue;
+                }
+                if (!text.empty()) {
+                    text += " · ";
+                }
+                text += label;
+                text += " ";
+                text += qizheng::branch_name(
+                    static_cast<EarthlyBranch>(index));
+            }
+            return text;
+        };
+    add_state("state.flow_shensha", "当前流年十二神煞",
+              store(flow_shensha_state(views.qizheng)));
     (void)libliui_canvas_agency_set_objects(
         bridge, objects.data(), static_cast<std::uint32_t>(objects.size()));
 }

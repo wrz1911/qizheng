@@ -15,6 +15,14 @@
 namespace qizheng::app {
 namespace {
 
+// 流年十二神煞：取 GoodStar 年支神煞中的十二项，顺序按传统驾前神煞；
+// 第十位取“天德”（部分流派作“福德”）。每项在十二宫支上恰好落一宫。
+inline constexpr std::array<std::string_view, 12>
+    kFlowYearShenshaIds = {
+        "taisui", "taiyang", "sangmen", "taiyin",
+        "guanfu",  "sifu",    "suipo",   "longde",
+        "baihu",   "tiande",  "diaoke",  "bingfu"};
+
 [[nodiscard]] std::string fixed(double value, int precision) {
     std::ostringstream out;
     out << std::fixed << std::setprecision(precision) << value;
@@ -343,6 +351,42 @@ make_chart_view_model(const EphemerisProvider& provider,
             (static_cast<int>(rule_input.year_stem) + offset) % 10);
         const auto flow_branch = static_cast<EarthlyBranch>(
             (static_cast<int>(rule_input.year_branch) + offset) % 12);
+        const auto flow_shensha = shensha(ShenshaInput{
+            flow_stem, flow_branch, rule_input.month_branch,
+            request.hour_branch});
+        if (!flow_shensha) {
+            return std::unexpected("flow shensha: " +
+                                   flow_shensha.error());
+        }
+        std::size_t flow_shensha_count = 0;
+        for (const auto& table : flow_shensha->tables) {
+            bool selected = false;
+            for (const auto id : kFlowYearShenshaIds) {
+                if (id == table.id) {
+                    selected = true;
+                    break;
+                }
+            }
+            if (!selected) {
+                continue;
+            }
+            if (table.placement.count != 1) {
+                return std::unexpected("flow shensha placement: " +
+                                       std::string(table.name));
+            }
+            const auto index = static_cast<std::size_t>(
+                table.placement.branches[0]);
+            if (index >= kEarthlyBranchCount ||
+                !view.flow_shensha_labels[index].empty()) {
+                return std::unexpected("flow shensha palace invalid");
+            }
+            view.flow_shensha_labels[index] =
+                node_name(table.name);
+            ++flow_shensha_count;
+        }
+        if (flow_shensha_count != kFlowYearShenshaIds.size()) {
+            return std::unexpected("flow shensha tables incomplete");
+        }
         view.flow_year = node_name(heavenly_stem_name(flow_stem)) +
                          node_name(branch_name(flow_branch));
         const double flow_age_value = static_cast<double>(*flow_age);

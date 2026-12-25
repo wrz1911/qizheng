@@ -1079,6 +1079,11 @@ int main() {
             "昼生 · 乾·亥 → 日宫卯 → 逆8步 → 壬 → 禄亥" ||
         view->flow_age.has_value() || !view->flow_year.empty() ||
         !view->flow_small_limit.empty() ||
+        std::any_of(view->flow_shensha_labels.begin(),
+                    view->flow_shensha_labels.end(),
+                    [](const std::string& label) {
+                        return !label.empty();
+                    }) ||
         !contains(view->subtitle, "时支 戌") ||
         !contains(view->footer, "TDB") ||
         !contains(view->footer, "UT1") ||
@@ -1180,6 +1185,37 @@ int main() {
             flow_over.error() != "流年虚岁须在 1 至 100 之间" ||
             flow_zero || !flow_zero.error().starts_with("流年虚岁须在")) {
             std::puts("flow year view mismatch");
+            ++failures;
+        }
+        constexpr std::array<std::string_view,
+                             qizheng::kEarthlyBranchCount>
+            kFlowOneShensha = {
+                "太岁", "太阳", "丧门", "太阴", "官符", "死符",
+                "岁破", "龙德", "白虎", "天德", "吊客", "病符"};
+        constexpr std::array<std::string_view,
+                             qizheng::kEarthlyBranchCount>
+            kFlowFifteenShensha = {
+                "吊客", "病符", "太岁", "太阳", "丧门", "太阴",
+                "官符", "死符", "岁破", "龙德", "白虎", "天德"};
+        const auto annual_matches =
+            [](const std::array<std::string,
+                                qizheng::kEarthlyBranchCount>& labels,
+               const std::array<std::string_view,
+                                qizheng::kEarthlyBranchCount>& expected) {
+                for (std::size_t index = 0; index < expected.size();
+                     ++index) {
+                    if (labels[index] != expected[index]) {
+                        return false;
+                    }
+                }
+                return true;
+            };
+        if (!flow_one || !flow_fifteen ||
+            !annual_matches(flow_one->flow_shensha_labels,
+                            kFlowOneShensha) ||
+            !annual_matches(flow_fifteen->flow_shensha_labels,
+                            kFlowFifteenShensha)) {
+            std::puts("flow year shensha ring mismatch");
             ++failures;
         }
     }

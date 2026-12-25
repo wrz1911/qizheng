@@ -427,6 +427,12 @@ ctest --test-dir build-app --output-on-failure
   “小限 宫支”，左栏命身块末行显示“起限 X 岁 · 小限 宫支”，圆心
   五行与圆盘环不变；LAP 新增 `state.flow_small_limit`；领域/应用测试、
   真实 LAP 与流年虚岁截图核对通过；详见下面项目记忆；
+- 已实现七政流年十二神煞环：流年虚岁有效时，以流年干支与本命月支、
+  时支调用 `shensha()`，选太岁、太阳、丧门、太阴、官符、死符、岁破、
+  龙德、白虎、天德、吊客、病符十二项，生成按宫支索引的
+  `flow_shensha_labels`；盘圈在星格环与大限环之间新增强调色流年
+  神煞环，LAP 新增 `state.flow_shensha`；未选流年时原环层与截图不变；
+  详见下面项目记忆；
 - 已实现西洋关系盘（合盘）领域：`RelationshipOptions`/
   `RelationshipBodyPosition`/`RelationshipAspect`/`RelationshipChart` 与
   `build_relationship_chart(base, partner, options)`；由两张已建本命盘给出
@@ -521,6 +527,36 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政流年十二神煞环（2026-12-26，已实现）**：Java 七政有
+  birth/now 双神煞环，`.prop` 以 `birth_master_display_list` 与
+  `now_master_display_list` 分别列出约 66/36 项；按约束不复制这些
+  显示名单。GoodStar `shensha.json` 有 99 表，其中绝大多数为
+  `yearBranch`/`yearStem`，另有 `monthBranch`、`sixtyCycle` 与
+  `monthBranchHourBranch`。本轮从公开年支神煞表独立选十二项：
+  `taisui` 太岁、`taiyang` 太阳、`sangmen` 丧门、`taiyin` 太阴、
+  `guanfu` 官符、`sifu` 死符、`suipo` 岁破、`longde` 龙德、
+  `baihu` 白虎、`tiande` 天德、`diaoke` 吊客、`bingfu` 病符；逐宫
+  验证十二项恰各落一宫。第十位按 GoodStar 取天德，部分流派作福德，
+  在文档注明。视图 `flow_shensha_labels` 仅在流年虚岁有效时，以流年
+  干支与本命月支、时支调用 `shensha()`，只取十二项；缺失、落宫数
+  不为 1 或同宫重复时视图构造失败。盘圈几何：未选流年保持星格带
+  `0.775–0.875R`（标签半径 `0.825R`）与大限环 `0.875–0.945R`；选中
+  流年时星格带收窄为 `0.775–0.865R`（标签 `0.820R`），新增流年
+  神煞环 `0.865–0.895R`，大限环 `0.900–0.945R`（标签 `0.915R`）；
+  环上按宫支中心以强调色显示一项，内/外缘与宫支分界画出。左栏说明
+  在选中流年时改为“选流年时另显十二神煞”，未选时原文案不变。LAP
+  新增 `state.flow_shensha`，按子至亥输出“神煞名 宫支 · …”；清空
+  或改变时支后为空。`qizheng.app` 核对未选流年时全空，流年 1 岁
+  （甲子）子太岁…亥病符，流年 15 岁（戊寅）子吊客…亥天德；真实
+  LAP 核对 15 岁状态及清空/时支变化；重拍七政 5 张截图，仅流年虚岁
+  图变化（星格环、流年环与大限环不压字，左栏新说明不溢出）。尚未
+  实现：Java 完整 66/36 名单、按当前日期/农历日期的第二条 99 表环、
+  流年星体位置与日月神煞。来源：`app/src/view_model.*`、
+  `app/src/wheel.cpp`、`app/src/page.cpp`、`app/src/main.cpp`、
+  `app/tests/app_test.cpp`；决定见
+  [ADR-0073](docs/adr/0073-qizheng-flow-year-shensha-ring.md)、
+  `docs/APP.md`、`docs/LAP.md`、`docs/SHENSHA.md` 与
+  `docs/JAVA-RENDERING.md`。
 - **七政小限（2026-12-26，已实现）**：Java 在流年资料与中心提示用
   `ChartData.getSmallLimit` / `getMonthLimit` 给出小限/月限；小限公式为
   `zodiac(normalize(life_sign_pos + (cur_age - 1) * 30°))`，
@@ -1629,4 +1665,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0070](docs/adr/0070-western-solar-arc-range-search.md)
 - [ADR-0071](docs/adr/0071-app-solar-arc-range-search.md)
 - [ADR-0072](docs/adr/0072-qizheng-small-limit.md)
+- [ADR-0073](docs/adr/0073-qizheng-flow-year-shensha-ring.md)
 - [NOTICE.md](NOTICE.md)

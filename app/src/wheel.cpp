@@ -60,6 +60,8 @@ struct WheelGeometry {
     float shensha_inner_radius = 0.0f;
     float shensha_outer_radius = 0.0f;
     float star_pattern_label_radius = 0.0f;
+    float flow_shensha_inner_radius = 0.0f;
+    float flow_shensha_outer_radius = 0.0f;
     float tick_band_inner = 0.0f;
     float tick_short_inner = 0.0f;
 };
@@ -179,8 +181,8 @@ struct MansionLabel {
 }
 
 [[nodiscard]] WheelGeometry geometry_for(float cx, float cy,
-                                         float radius,
-                                         float scale) noexcept {
+                                         float radius, float scale,
+                                         bool has_flow_year) noexcept {
     WheelGeometry geometry;
     geometry.cx = cx;
     geometry.cy = cy;
@@ -191,9 +193,7 @@ struct MansionLabel {
     geometry.house_ring_outer = radius * 0.34f;
     geometry.branch_label_radius = radius * 0.215f;
     geometry.house_label_radius = radius * 0.305f;
-    geometry.limit_ring_inner = radius * 0.875f;
     geometry.limit_ring_outer = radius * 0.945f;
-    geometry.limit_ring_label_radius = radius * 0.905f;
     geometry.limit_tick_inner = radius * 0.925f;
     geometry.limit_tick_outer = radius * 0.938f;
     geometry.star_dot_radius = radius * 0.62f;
@@ -209,7 +209,19 @@ struct MansionLabel {
     geometry.mansion_tick_outer_long = radius * 0.464f;
     geometry.shensha_inner_radius = radius * 0.63f;
     geometry.shensha_outer_radius = radius * 0.775f;
-    geometry.star_pattern_label_radius = radius * 0.825f;
+    if (has_flow_year) {
+        geometry.star_pattern_label_radius = radius * 0.820f;
+        geometry.flow_shensha_inner_radius = radius * 0.865f;
+        geometry.flow_shensha_outer_radius = radius * 0.895f;
+        geometry.limit_ring_inner = radius * 0.900f;
+        geometry.limit_ring_label_radius = radius * 0.915f;
+    } else {
+        geometry.star_pattern_label_radius = radius * 0.825f;
+        geometry.flow_shensha_inner_radius = radius * 0.875f;
+        geometry.flow_shensha_outer_radius = radius * 0.895f;
+        geometry.limit_ring_inner = radius * 0.875f;
+        geometry.limit_ring_label_radius = radius * 0.905f;
+    }
     geometry.tick_band_inner = radius * 0.955f;
     geometry.tick_short_inner = radius * 0.978f;
     return geometry;
@@ -777,7 +789,7 @@ struct MansionLabel {
     constexpr std::array<float, 8> kFontSizes = {
         8.6f, 8.2f, 7.8f, 7.4f, 7.0f, 6.6f, 6.2f, 5.8f};
     const double band_inner = geometry.shensha_outer_radius;
-    const double band_outer = geometry.limit_ring_inner;
+    const double band_outer = geometry.flow_shensha_inner_radius;
     const double band_half = (band_outer - band_inner) * 0.5;
     const double radius = geometry.star_pattern_label_radius;
     const double circumference = 2.0 * kPi * radius;
@@ -831,6 +843,80 @@ struct MansionLabel {
         return LIBLIUI_RESULT_OK;
     }
     return LIBLIUI_RESULT_INTERNAL;
+}
+
+[[nodiscard]] libliui_result draw_flow_shensha_ring(
+    const Canvas& canvas, const ChartViewModel& view, const Theme& theme,
+    const WheelGeometry& geometry) {
+    if (!view.flow_age) {
+        return LIBLIUI_RESULT_OK;
+    }
+    TextStyle style;
+    if (const auto result = resolve_text_style(
+            theme, TextRole::caption, ThemeColor::accent, style);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    style.size = 7.6f * geometry.scale;
+    if (const auto result = draw_circles(
+            canvas, geometry,
+            {geometry.flow_shensha_inner_radius,
+             geometry.flow_shensha_outer_radius},
+            rgb(0xc7d0df), 0.8f);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    auto spokes = Path::create();
+    if (!spokes) {
+        return spokes.error().code;
+    }
+    for (std::size_t branch = 0; branch < kEarthlyBranchCount; ++branch) {
+        const double theta = angle_from_lambda(
+            view.palace_start_longitudes_deg[branch]);
+        const Point inner = point_at(geometry.cx, geometry.cy,
+                                     geometry.flow_shensha_inner_radius,
+                                     theta);
+        const Point outer = point_at(geometry.cx, geometry.cy,
+                                     geometry.flow_shensha_outer_radius,
+                                     theta);
+        if (auto result = spokes->move_to(inner.x, inner.y); !result) {
+            return result.error().code;
+        }
+        if (auto result = spokes->line_to(outer.x, outer.y); !result) {
+            return result.error().code;
+        }
+    }
+    if (auto result = libliui::core::stroke_path(
+            canvas, *spokes, rgb(0xe1e7f0),
+            0.65f * geometry.scale);
+        !result) {
+        return result.error().code;
+    }
+    const float label_radius =
+        0.5f * (geometry.flow_shensha_inner_radius +
+                geometry.flow_shensha_outer_radius);
+    for (std::size_t branch = 0; branch < kEarthlyBranchCount; ++branch) {
+        const std::string& label = view.flow_shensha_labels[branch];
+        if (label.empty()) {
+            continue;
+        }
+        const double start =
+            view.palace_start_longitudes_deg[branch];
+        const double end =
+            view.palace_start_longitudes_deg[
+                (branch + kEarthlyBranchCount - 1) %
+                kEarthlyBranchCount];
+        const double width = normalize_degrees(end - start);
+        const double middle = angle_from_lambda(start + width * 0.5);
+        const Point point = point_at(
+            geometry.cx, geometry.cy, label_radius, middle);
+        if (const auto result = draw_centered_text(
+                canvas, point.x, point.y, label, style);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    }
+    return LIBLIUI_RESULT_OK;
 }
 
 [[nodiscard]] libliui_result draw_degree_ticks(
@@ -1373,7 +1459,8 @@ libliui_result draw_chart_wheel_at(const Canvas& canvas,
         return LIBLIUI_RESULT_OK;
     }
     const WheelGeometry geometry =
-        geometry_for(cx, cy, outer_radius, scale);
+        geometry_for(cx, cy, outer_radius, scale,
+                     view.flow_age.has_value());
     if (const auto result =
             draw_wheel_background(canvas, view, geometry);
         result != LIBLIUI_RESULT_OK) {
@@ -1399,6 +1486,11 @@ libliui_result draw_chart_wheel_at(const Canvas& canvas,
         return result;
     }
     if (const auto result = draw_star_pattern_ring(
+            canvas, view, theme, geometry);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_flow_shensha_ring(
             canvas, view, theme, geometry);
         result != LIBLIUI_RESULT_OK) {
         return result;
