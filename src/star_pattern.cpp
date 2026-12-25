@@ -1,5 +1,7 @@
 #include "qizheng/star_pattern.hpp"
 
+#include "qizheng/shensha.hpp"
+
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -120,6 +122,30 @@ namespace {
     return true;
 }
 
+[[nodiscard]] std::optional<ShenshaResult> year_shensha(
+    const StarPatternContext& context) {
+    if (!context.year_stem || !context.year_branch) {
+        return std::nullopt;
+    }
+    auto result = shensha(ShenshaInput{
+        *context.year_stem, *context.year_branch,
+        EarthlyBranch::Zi, EarthlyBranch::Zi});
+    if (!result) {
+        return std::nullopt;
+    }
+    return *result;
+}
+
+[[nodiscard]] std::optional<EarthlyBranch> shensha_branch_of(
+    const ShenshaResult& result, std::string_view id) noexcept {
+    for (const ShenshaTableEntry& table : result.tables) {
+        if (table.id == id) {
+            return table.value.branch();
+        }
+    }
+    return std::nullopt;
+}
+
 [[nodiscard]] StarPatternNature
 nature_for(std::string_view name) noexcept {
     // 依 GoodStar styles.json 来源篇名标注：合格篇为吉，忌格/愚格篇为忌；
@@ -139,7 +165,7 @@ nature_for(std::string_view name) noexcept {
         "五曜连珠", "木月清贵", "出干入坤", "戴天履地",
         "火金侍月", "金计同垣",
     };
-    constexpr std::array<std::string_view, 37> inauspicious = {
+    constexpr std::array<std::string_view, 40> inauspicious = {
         "土在木宫", "土居水地", "孛犯太阳", "日居月位",
         "日躔月度", "日陷奴宫", "月到日宫", "月躔日宿",
         "木入土室", "木入金乡", "水乘火位", "水居土室",
@@ -150,6 +176,7 @@ nature_for(std::string_view name) noexcept {
         "火孛共战", "日北月南", "日西月东", "日月失所",
         "孛罗交战", "计孛交战", "寒月单行",
         "土孛混杂", "山泽沉埋", "金罗同克",
+        "刃临妻位", "天狗临儿", "福宫坐刃",
     };
     for (const auto item : auspicious) {
         if (item == name) {
@@ -188,6 +215,8 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
         matches.push_back(
             StarPatternMatch{name, rule, nature_for(name)});
     };
+    const std::optional<ShenshaResult> year_shensha_result =
+        year_shensha(context);
 
     // GoodStar styles.json #1 七政入垣
     if (in_palace(chart, ChartBody::Sun, {EarthlyBranch::Wu}) &&
@@ -253,6 +282,16 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
     if (in_palace(chart, ChartBody::LuoHou, {EarthlyBranch::Hai}) &&
         in_palace(chart, ChartBody::JiDu, {EarthlyBranch::Si})) {
         add("出干入巽", "罗在亥、计在巳");
+    }
+    // #10 刃临妻位
+    if (year_shensha_result) {
+        const auto blade =
+            shensha_branch_of(*year_shensha_result, "yangren");
+        const auto spouse =
+            branch_of_house(House::Spouse, chart.life.palace);
+        if (blade && spouse && *blade == *spouse) {
+            add("刃临妻位", "年干羊刃临夫妻宫");
+        }
     }
     // #12 勾陈镇殿
     if (month_in(context, {EarthlyBranch::Chen, EarthlyBranch::Xu,
@@ -375,6 +414,16 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
          (in_palace(chart, ChartBody::LuoHou, {EarthlyBranch::Wu}) &&
           in_palace(chart, ChartBody::JiDu, {EarthlyBranch::Zi})))) {
         add("天地开明", "水在申、木在亥，命在申或亥，罗计分居子午");
+    }
+    // #32 天狗临儿
+    if (year_shensha_result) {
+        const auto tiangou =
+            shensha_branch_of(*year_shensha_result, "tiangou");
+        const auto children =
+            branch_of_house(House::Children, chart.life.palace);
+        if (tiangou && children && *tiangou == *children) {
+            add("天狗临儿", "年支天狗临子女宫");
+        }
     }
     // #34 太白居垣
     if (in_palace(chart, ChartBody::Venus,
@@ -756,6 +805,16 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
     if (month_in(context, {EarthlyBranch::Shen, EarthlyBranch::You}) &&
         together(chart, ChartBody::Venus, ChartBody::Sun)) {
         add("白虎从驾", "申酉月，金与日同宫");
+    }
+    // #114 福宫坐刃
+    if (year_shensha_result) {
+        const auto blade =
+            shensha_branch_of(*year_shensha_result, "yangren");
+        const auto fortune =
+            branch_of_house(House::Fortune, chart.life.palace);
+        if (blade && fortune && *blade == *fortune) {
+            add("福宫坐刃", "年干羊刃临福德宫");
+        }
     }
     // #116 罗犯太阳
     if (together(chart, ChartBody::LuoHou, ChartBody::Sun)) {

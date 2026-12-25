@@ -193,9 +193,10 @@ ctest --test-dir build-app --output-on-failure
   见 ADR-0010/ADR-0011/ADR-0012/ADR-0014/ADR-0023/ADR-0024/ADR-0028/
   ADR-0055/ADR-0056 与 SHENSHA.md；
 - 已导入 GoodStar `styles.json`（CC BY 4.0，144 个命名星格与 7 组参数化
-  条目）并实现 110 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
+  条目）并实现 113 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
   与 `star_patterns(chart, context)`；按星曜宫支、明确宿度（日躔/月躔等）、
-  日月黄经月相、命/身宫、人事宫及显式月支/昼夜判定，固定顺序返回标准名
+  日月黄经月相、年干/年支神煞、命/身宫、人事宫及显式月支/昼夜判定，
+  固定顺序返回标准名
   与规则摘要；
   第二批 14 条由 ADR-0074、第三批 8 条由 ADR-0077、第四批 9 条由
   ADR-0079、身居闲极 1 条由 ADR-0080、第五批 4 条由 ADR-0082 扩充；
@@ -210,6 +211,7 @@ ctest --test-dir build-app --output-on-failure
   第十四批 2 条由 ADR-0098 扩充；
   第十五批 3 条由 ADR-0099 扩充；
   第十六批 3 条由 ADR-0100 扩充；
+  第十七批 3 条由 ADR-0101 扩充；
   仍不判断命身度、
   神煞/相位/用神/庙旺加权，也不计算强弱/轻重；其余星格待后续；星格吉/忌/未分按来源篇名标注，盘圈与左栏摘要按绿/红/
   正文着色，LAP 新增 `state.star_pattern_natures` 与
@@ -217,7 +219,7 @@ ctest --test-dir build-app --output-on-failure
   ADR-0053/ADR-0057/ADR-0090 接入；见 ADR-0052、ADR-0053、ADR-0057、
   ADR-0074、ADR-0075、ADR-0077、ADR-0079、ADR-0080、ADR-0082、
   ADR-0083、ADR-0084、ADR-0087、ADR-0088、ADR-0089、ADR-0090、ADR-0094、
-  ADR-0096、ADR-0097、ADR-0098、ADR-0099、ADR-0100 与
+  ADR-0096、ADR-0097、ADR-0098、ADR-0099、ADR-0100、ADR-0101 与
   [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
 - 已实现四柱与节气月历法层：`Pillar`、`FourPillars`、
   `FourPillarsOptions`、`LateZiRule`、`pillar_name` 与 `four_pillars`；
@@ -546,7 +548,7 @@ ctest --test-dir build-app --output-on-failure
   开启 `QIZHENG_BUILD_APP` 后为 19/19，应用构建 `-Wall -Wextra -Wpedantic`
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
-  宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余 34 条（需命/身度、
+  宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余 31 条（需命/身度、
   神煞/相位/用神/庙旺等）与吉凶评价，以及大限虚岁到具体
   历法日期的时间轴、按当前日期的流年星/now 环、
   行限/顶度；化曜 18 年干化曜、24 表与四规则已在整页显示；
@@ -579,6 +581,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政星格与年柱神煞接通（2026-12-26，已实现）**：新增 #10 刃临妻位
+  （年干羊刃在夫妻宫；忌）、#32 天狗临儿（年支天狗在子女宫；忌）、
+  #114 福宫坐刃（年干羊刃在福德宫；忌）。`StarPatternContext` 新增可选
+  `year_stem`/`year_branch`，应用传入当前活动年柱（四柱或显式）；
+  `star_patterns` 复用 `shensha()` 的 `yangren`、`tiangou` 表，
+  以 `branch_of_house` 反查夫妻/子女/福德宫。三条来源篇名均含“忌格”。
+  名称数组扩为 113、吉/忌分类数组扩为 46/40；命盘用例 94 不变，
+  上下文用例 16→19；分类为吉 46、忌 40、未分 27，共 113 条，剩余 31 个
+  命名条目与 7 组参数化条目。示例盘仍为 14 条命中，名单与吉忌序列不变；
+  5 张七政截图重拍后逐字节相同。来源：`src/star_pattern.cpp`、
+  `include/qizheng/star_pattern.hpp`、`tests/chart_test.cpp`、
+  `app/src/view_model.cpp`、`app/tests/app_test.cpp`；决定见
+  [ADR-0101](docs/adr/0101-qizheng-star-patterns-year-shensha.md)、
+  `docs/STAR_PATTERNS.md`、`docs/APP.md`、`docs/LAP.md`、
+  `docs/GOODSTAR-DATA.md` 与 `docs/JAVA-RENDERING.md`。公开核对：
+  [欽定古今圖書集成·羊刃詳解例（年干取羊刃）](https://zh.wikisource.org/wiki/Page:Gujin_Tushu_Jicheng,_Volume_468_%281700-1725%29.djvu/35)、
+  [文淵閣四庫全書·天狗臨兒](https://zh.wikisource.org/wiki/Page:%e6%96%87%e6%b7%b5%e9%96%a3%e5%9b%9b%e5%ba%ab%e5%85%a8%e6%9b%b8_0809%e5%86%8a.djvu/543)、
+  [七政四余论子息（天狗守男女宫）](https://www.xiaohongshu.com/discovery/item/65dd3e3a0000000007024056)。
 - **七政星格规则第十六批（2026-12-26，已实现）**：新增 #22 土孛混杂
   （土、孛同宫；忌）、#40 山泽沉埋（金在寅、木在酉；忌）、#134 金罗同克
   （金、罗同宫；忌）。三条均来源《政餘忌格》；土为用神而力轻、用神失格、
@@ -2264,4 +2284,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0098](docs/adr/0098-qizheng-star-patterns-fourteenth-batch.md)
 - [ADR-0099](docs/adr/0099-qizheng-star-patterns-fifteenth-batch.md)
 - [ADR-0100](docs/adr/0100-qizheng-star-patterns-sixteenth-batch.md)
+- [ADR-0101](docs/adr/0101-qizheng-star-patterns-year-shensha.md)
 - [NOTICE.md](NOTICE.md)

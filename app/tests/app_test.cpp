@@ -1269,7 +1269,9 @@ int main() {
     {
         const auto expected_patterns = qizheng::star_patterns(
             view->chart,
-            qizheng::StarPatternContext{kRuleInput.month_branch, true});
+            qizheng::StarPatternContext{
+                kRuleInput.month_branch, true, kRuleInput.year_stem,
+                kRuleInput.year_branch});
         std::string expected_names;
         bool patterns_ok =
             view->star_pattern_names.size() == expected_patterns.size();

@@ -371,15 +371,15 @@ int main() {
             ++failures;
         }
 
-        const std::array<std::string_view, 110> kNames = {
-            "七政入垣", "五曜连珠", "出干入坤", "出干入巽", "勾陈镇殿",
-            "双鱼戏水", "君臣庆会",
+        const std::array<std::string_view, 113> kNames = {
+            "七政入垣", "五曜连珠", "出干入坤", "出干入巽", "刃临妻位",
+            "勾陈镇殿", "双鱼戏水", "君臣庆会",
             "四余独步",
             "土号太常",
             "土在木宫", "土埋双女", "土好宝瓶", "土孛混杂", "土居水地",
             "土日合照",
             "土水相激", "土罗相会", "土荧相会", "土计掩月", "土金坚实",
-            "天地开明",
+            "天地开明", "天狗临儿",
             "太白居垣", "孛犯太阳", "孛罗交战", "孤月独明", "寒月单行",
             "山泽沉埋", "山泽通气",
             "岁星居垣", "戴天履地",
@@ -398,9 +398,9 @@ int main() {
             "火土高强", "火孛共战", "火孛擎天", "火居水地", "火旺南离",
             "火月同宵", "火烧牛角",
             "火照天门", "火罗犯日", "火金交战", "火金侍月",
-            "炁日同宫", "玄武持旗", "玉女嫦娥", "白虎从驾", "罗犯太阳",
-            "罗计中分", "苍龙入井", "荧惑居垣", "虎啸猿吟", "计孛交战",
-            "计犯太阳",
+            "炁日同宫", "玄武持旗", "玉女嫦娥", "白虎从驾", "福宫坐刃",
+            "罗犯太阳", "罗计中分", "苍龙入井", "荧惑居垣", "虎啸猿吟",
+            "计孛交战", "计犯太阳",
             "身居福地",
             "身居闲极", "辰星居垣", "金乘火位", "金助月华", "金在木宫",
             "金水相涵", "金罗同克", "金莺宿柳", "金计同垣", "金骑人马",
@@ -421,7 +421,7 @@ int main() {
             "五曜连珠", "木月清贵", "出干入坤", "戴天履地",
             "火金侍月", "金计同垣",
         };
-        constexpr std::array<std::string_view, 37> kInauspicious = {
+        constexpr std::array<std::string_view, 40> kInauspicious = {
             "土在木宫", "土居水地", "孛犯太阳", "日居月位",
             "日躔月度", "日陷奴宫", "月到日宫", "月躔日宿",
             "木入土室", "木入金乡", "水乘火位", "水居土室",
@@ -432,6 +432,7 @@ int main() {
             "火孛共战", "日北月南", "日西月东", "日月失所",
             "孛罗交战", "计孛交战", "寒月单行",
             "土孛混杂", "山泽沉埋", "金罗同克",
+            "刃临妻位", "天狗临儿", "福宫坐刃",
         };
         const auto expected_nature =
             [&](std::string_view name) {
@@ -1392,6 +1393,57 @@ int main() {
                 ++failures;
             }
         }
+        constexpr std::size_t year_shensha_cases = 3;
+        {
+            const qizheng::StarPatternContext year_context{
+                std::nullopt, std::nullopt,
+                qizheng::HeavenlyStem::Jia,
+                qizheng::EarthlyBranch::Zi};
+            struct YearShenshaCase {
+                std::string_view name;
+                qizheng::EarthlyBranch life;
+            };
+            const std::array<YearShenshaCase, 3> shensha_cases = {{
+                {"刃临妻位", qizheng::EarthlyBranch::You},
+                {"天狗临儿", qizheng::EarthlyBranch::Yin},
+                {"福宫坐刃", qizheng::EarthlyBranch::Chou},
+            }};
+            for (const YearShenshaCase& item : shensha_cases) {
+                qizheng::Chart candidate = neutral;
+                candidate.life.palace = item.life;
+                bool found = false;
+                for (const qizheng::StarPatternMatch& hit :
+                     qizheng::star_patterns(candidate, year_context)) {
+                    if (check_context_match(
+                            hit, item.name,
+                            qizheng::StarPatternNature::Inauspicious)) {
+                        found = true;
+                    }
+                }
+                if (!found) {
+                    std::fprintf(
+                        stderr,
+                        "year shensha star pattern %.*s mismatch\n",
+                        static_cast<int>(item.name.size()),
+                        item.name.data());
+                    ++failures;
+                }
+            }
+            qizheng::Chart missing_year = neutral;
+            missing_year.life.palace =
+                qizheng::EarthlyBranch::You;
+            qizheng::Chart wrong_life = neutral;
+            wrong_life.life.palace =
+                qizheng::EarthlyBranch::Shen;
+            if (has_match(qizheng::star_patterns(missing_year),
+                          "刃临妻位") ||
+                has_match(qizheng::star_patterns(wrong_life,
+                                                 year_context),
+                          "刃临妻位")) {
+                std::puts("year shensha exclusion mismatch");
+                ++failures;
+            }
+        }
         constexpr std::size_t moon_phase_cases = 2;
         {
             const qizheng::StarPatternContext night_context{
@@ -1829,7 +1881,7 @@ int main() {
         if (cases.size() + month_cases.size() + day_cases.size() +
                 month_pair_cases.size() + fire_moon_cases +
                 jin_yue_cases + moon_phase_cases +
-                cold_moon_cases !=
+                cold_moon_cases + year_shensha_cases !=
             kNames.size()) {
             std::puts("star pattern context test list mismatch");
             ++failures;

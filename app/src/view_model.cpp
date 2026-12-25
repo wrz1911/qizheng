@@ -74,7 +74,7 @@ inline constexpr std::array<std::string_view, 6>
     constexpr std::string_view kContinuation = "　　　";
     std::array<std::string, kLineCount> lines{};
     if (names.empty()) {
-        lines[0] = "星格：无命中（首批 110 条规则）";
+        lines[0] = "星格：无命中（首批 113 条规则）";
         return lines;
     }
     std::array<std::vector<std::string_view>, 3> groups;
@@ -346,7 +346,9 @@ make_chart_view_model(const EphemerisProvider& provider,
     for (const StarPatternMatch& match :
          star_patterns(view.chart,
                        StarPatternContext{rule_input.month_branch,
-                                          day_birth})) {
+                                          day_birth,
+                                          rule_input.year_stem,
+                                          rule_input.year_branch})) {
         view.star_pattern_names.emplace_back(match.name);
         view.star_pattern_natures.push_back(match.nature);
     }
