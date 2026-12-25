@@ -1327,6 +1327,45 @@ int main() {
         }
     }
 
+    {
+        const std::array<std::size_t, 12> expected_counts = {
+            11, 5, 8, 6, 7, 10, 12, 8, 6, 14, 12, 4};
+        const auto contains_name =
+            [](const std::vector<std::string>& labels,
+               std::string_view name) {
+                return std::find(labels.begin(), labels.end(), name) !=
+                       labels.end();
+            };
+        bool counts_ok = true;
+        for (std::size_t branch = 0; branch < expected_counts.size();
+             ++branch) {
+            if (view->shensha_ring_labels[branch].size() !=
+                expected_counts[branch]) {
+                counts_ok = false;
+            }
+        }
+        if (!counts_ok ||
+            !contains_name(view->shensha_ring_labels[7], "天德贵人") ||
+            !contains_name(view->shensha_ring_labels[6], "天德贵人") ||
+            !contains_name(view->shensha_ring_labels[10], "月合") ||
+            !contains_name(view->shensha_ring_labels[9], "月合") ||
+            !contains_name(view->shensha_ring_labels[6],
+                           "月空（按年支）") ||
+            !contains_name(view->shensha_ring_labels[0],
+                           "月空（按生月）") ||
+            !contains_name(view->shensha_ring_labels[11],
+                           "月空（按生月）") ||
+            view->shensha_ring_labels[7].front() != "天乙" ||
+            view->shensha_ring_labels[7].back() != "天德贵人" ||
+            view->shensha_ring_labels[6].front() != "红艳" ||
+            view->shensha_ring_labels[6].back() != "月德贵人" ||
+            view->shensha_ring_labels[0].front() != "岁驾" ||
+            view->shensha_ring_labels[0].back() != "月空（按生月）") {
+            std::puts("shensha ring grouping mismatch");
+            ++failures;
+        }
+    }
+
     const auto& sun = view->rows[0];
     if (sun.name != "日" || sun.house != "奴仆" || sun.branch != "卯" ||
         sun.mansion != "氐" || sun.longitude != "238.92°" ||

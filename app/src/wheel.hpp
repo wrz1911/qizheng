@@ -11,9 +11,11 @@ namespace qizheng::app {
 
 /// 在给定圆心的页面坐标中绘制命盘环。
 ///
-/// 环层自内向外为：命身摘要、十二支与人事宫、星曜位置与标签、二十八宿名
-/// 与实际宿度、最外侧度数刻度。所有位置都按排盘的实际黄经绘制，不做等分
-/// 装饰；文字配色沿用五行与命/身标记。
+/// 环层自内向外为：命身摘要、十二支与人事宫、二十八宿名与实际宿度、
+/// 星曜位置与标签、依落宫归并的神煞 99 表名称、大限起岁环与最外侧度数
+/// 刻度。所有位置都按排盘的实际黄经与实际宿度绘制，不做等分装饰；
+/// 文字配色沿用五行与命/身标记；神煞环按宫支分区，同一宫支内做无重叠
+/// 的逐名排布。
 [[nodiscard]] libliui_result draw_chart_wheel_at(
     const libliui::core::Canvas& canvas, const ChartViewModel& view,
     const libliui::ui::Theme& theme, float cx, float cy,

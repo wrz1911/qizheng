@@ -257,7 +257,7 @@ constexpr float kWheelRadius = 372.0f;
 [[nodiscard]] libliui_result draw_shensha_block(
     const PageSurface& surface, const ChartViewModel& view) {
     if (const auto result = draw_section_heading(
-            surface, kLeftX, 332.0f, kLeftWidth, "神煞（99 表）");
+            surface, kLeftX, 332.0f, kLeftWidth, "神煞（规则）");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -326,105 +326,25 @@ constexpr float kWheelRadius = 372.0f;
             return result;
         }
     }
-    Color border;
-    if (const auto result = surface.color(ThemeColor::border, border);
-        result != LIBLIUI_RESULT_OK) {
-        return result;
-    }
-    if (const auto result =
-            surface.fill(kLeftX, 495.0f, kLeftWidth, 0.7f, border);
-        result != LIBLIUI_RESULT_OK) {
-        return result;
-    }
-    TextStyle cell_label;
-    TextStyle cell_value;
+    TextStyle ring_note;
     if (const auto result = surface.style(
-            TextRole::caption, ThemeColor::text_dim, 9.2f, false,
-            cell_label);
+            TextRole::caption, ThemeColor::text_dim, 9.6f, false,
+            ring_note);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    if (const auto result = surface.style(
-            TextRole::label, ThemeColor::text, 9.4f, false, cell_value);
+    if (const auto result = surface.text_row(
+            kLeftX, 500.0f, 16.0f,
+            "99 表按落宫显示于盘圈内；同宫多煞并排。", ring_note);
         result != LIBLIUI_RESULT_OK) {
         return result;
-    }
-    std::array<std::size_t, kRuleShenshaTableCount> compact_indices{};
-    std::array<std::size_t, kRuleShenshaTableCount> wide_indices{};
-    std::size_t compact_count = 0;
-    std::size_t wide_count = 0;
-    for (std::size_t index = 0; index < kRuleShenshaTableCount; ++index) {
-        const RuleRow& row = view.shensha_tables[index];
-        // 两字中文名在 UTF-8 中占 6 字节；长名与带落宫的干/卦表用宽格。
-        const bool wide = row.label.size() > 6 ||
-                          row.value.find("→") != std::string::npos;
-        if (wide) {
-            wide_indices[wide_count++] = index;
-        } else {
-            compact_indices[compact_count++] = index;
-        }
-    }
-    constexpr std::size_t kCompactColumns = 9;
-    constexpr std::size_t kCompactRows = 11;
-    if (compact_count > kCompactColumns * kCompactRows ||
-        wide_count > 2 * 3) {
-        return LIBLIUI_RESULT_INTERNAL;
-    }
-    constexpr float kCompactTop = 499.0f;
-    constexpr float kTableRowHeight = 12.0f;
-    constexpr float kCompactCellWidth = 40.0f;
-    constexpr float kCompactValueOffset = 21.0f;
-    for (std::size_t position = 0; position < compact_count; ++position) {
-        const RuleRow& row = view.shensha_tables[compact_indices[position]];
-        const std::size_t column = position % kCompactColumns;
-        const std::size_t row_number = position / kCompactColumns;
-        const float x =
-            kLeftX + kCompactCellWidth * static_cast<float>(column);
-        const float top =
-            kCompactTop + kTableRowHeight * static_cast<float>(row_number);
-        if (const auto result = surface.text_row(
-                x, top, kTableRowHeight, row.label, cell_label);
-            result != LIBLIUI_RESULT_OK) {
-            return result;
-        }
-        if (const auto result = surface.text_row(
-                x + kCompactValueOffset, top, kTableRowHeight, row.value,
-                cell_value);
-            result != LIBLIUI_RESULT_OK) {
-            return result;
-        }
-    }
-    constexpr float kWideTop =
-        kCompactTop + kTableRowHeight * static_cast<float>(kCompactRows);
-    constexpr float kWideCellWidth = 180.0f;
-    constexpr float kWideValueOffset = 70.0f;
-    constexpr std::size_t kWideColumns = 2;
-    for (std::size_t position = 0; position < wide_count; ++position) {
-        const RuleRow& row = view.shensha_tables[wide_indices[position]];
-        const std::size_t column = position % kWideColumns;
-        const std::size_t row_number = position / kWideColumns;
-        const float x =
-            kLeftX + kWideCellWidth * static_cast<float>(column);
-        const float top =
-            kWideTop + kTableRowHeight * static_cast<float>(row_number);
-        if (const auto result = surface.text_row(
-                x, top, kTableRowHeight, row.label, cell_label);
-            result != LIBLIUI_RESULT_OK) {
-            return result;
-        }
-        if (const auto result = surface.text_row(
-                x + kWideValueOffset, top, kTableRowHeight, row.value,
-                cell_value);
-            result != LIBLIUI_RESULT_OK) {
-            return result;
-        }
     }
     return LIBLIUI_RESULT_OK;
 }
 
 [[nodiscard]] libliui_result draw_notes(const PageSurface& surface) {
     if (const auto result = draw_section_heading(
-            surface, kLeftX, 759.0f, kLeftWidth, "说明");
+            surface, kLeftX, 610.0f, kLeftWidth, "说明");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -434,7 +354,7 @@ constexpr float kWheelRadius = 372.0f;
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    constexpr float kRowTop = 789.0f;
+    constexpr float kRowTop = 640.0f;
     constexpr float kRowHeight = 21.0f;
     constexpr std::array<std::string_view, 2> kNotes = {
         "命度、宿度采用授时历黄道宿度；四柱由显式输入或四柱用时给出。",
@@ -460,7 +380,7 @@ constexpr float kWheelRadius = 372.0f;
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    constexpr float kRowTop = 678.0f;
+    constexpr float kRowTop = 522.0f;
     constexpr float kRowHeight = 16.0f;
     for (std::size_t index = 0; index < view.star_pattern_lines.size();
          ++index) {
@@ -481,7 +401,7 @@ constexpr float kWheelRadius = 372.0f;
 [[nodiscard]] libliui_result draw_guaqi_block(
     const PageSurface& surface, const ChartViewModel& view) {
     if (const auto result = draw_section_heading(
-            surface, kLeftX, 714.0f, kLeftWidth, "卦气");
+            surface, kLeftX, 562.0f, kLeftWidth, "卦气");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -491,7 +411,7 @@ constexpr float kWheelRadius = 372.0f;
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    return surface.text_row(kLeftX, 734.0f, 18.0f,
+    return surface.text_row(kLeftX, 582.0f, 18.0f,
                             view.guaqi.empty() ? "—" : view.guaqi, style);
 }
 

@@ -53,6 +53,8 @@ struct WheelGeometry {
     float mansion_inner_radius = 0.0f;
     float mansion_outer_radius = 0.0f;
     std::array<float, 2> mansion_label_radii{};
+    float shensha_inner_radius = 0.0f;
+    float shensha_outer_radius = 0.0f;
     float tick_band_inner = 0.0f;
     float tick_short_inner = 0.0f;
 };
@@ -179,25 +181,27 @@ struct MansionLabel {
     geometry.cy = cy;
     geometry.scale = scale;
     geometry.outer_radius = radius;
-    geometry.center_disc_radius = radius * 0.16f;
-    geometry.house_ring_inner = radius * 0.28f;
-    geometry.house_ring_outer = radius * 0.50f;
-    geometry.branch_label_radius = radius * 0.355f;
-    geometry.house_label_radius = radius * 0.450f;
-    geometry.limit_ring_inner = radius * 0.50f;
-    geometry.limit_ring_outer = radius * 0.585f;
-    geometry.limit_ring_label_radius = radius * 0.5425f;
-    geometry.limit_tick_inner = radius * 0.567f;
-    geometry.limit_tick_outer = radius * 0.582f;
-    geometry.star_dot_radius = radius * 0.79f;
-    geometry.label_radii = {radius * 0.745f, radius * 0.690f,
-                            radius * 0.635f};
-    geometry.mansion_inner_radius = radius * 0.82f;
-    geometry.mansion_outer_radius = radius * 0.90f;
-    geometry.mansion_label_radii = {radius * 0.877f,
-                                    radius * 0.846f};
-    geometry.tick_band_inner = radius * 0.94f;
-    geometry.tick_short_inner = radius * 0.968f;
+    geometry.center_disc_radius = radius * 0.14f;
+    geometry.house_ring_inner = radius * 0.17f;
+    geometry.house_ring_outer = radius * 0.34f;
+    geometry.branch_label_radius = radius * 0.225f;
+    geometry.house_label_radius = radius * 0.295f;
+    geometry.limit_ring_inner = radius * 0.875f;
+    geometry.limit_ring_outer = radius * 0.945f;
+    geometry.limit_ring_label_radius = radius * 0.905f;
+    geometry.limit_tick_inner = radius * 0.925f;
+    geometry.limit_tick_outer = radius * 0.938f;
+    geometry.star_dot_radius = radius * 0.62f;
+    geometry.label_radii = {radius * 0.595f, radius * 0.54f,
+                            radius * 0.485f};
+    geometry.mansion_inner_radius = radius * 0.36f;
+    geometry.mansion_outer_radius = radius * 0.45f;
+    geometry.mansion_label_radii = {radius * 0.426f,
+                                    radius * 0.392f};
+    geometry.shensha_inner_radius = radius * 0.64f;
+    geometry.shensha_outer_radius = radius * 0.866f;
+    geometry.tick_band_inner = radius * 0.955f;
+    geometry.tick_short_inner = radius * 0.978f;
     return geometry;
 }
 
@@ -537,6 +541,173 @@ struct MansionLabel {
                 canvas, label_point.x, label_point.y, age, style);
             result != LIBLIUI_RESULT_OK) {
             return result;
+        }
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
+[[nodiscard]] libliui_result draw_shensha_ring(
+    const Canvas& canvas, const ChartViewModel& view, const Theme& theme,
+    const WheelGeometry& geometry) {
+    TextStyle style;
+    if (const auto result = resolve_text_style(
+            theme, TextRole::caption, ThemeColor::text, style);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    style.size = 8.6f * geometry.scale;
+
+    if (const auto result = draw_circles(
+            canvas, geometry,
+            {geometry.shensha_inner_radius,
+             geometry.shensha_outer_radius},
+            rgb(0xc7d0df), 0.8f);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+
+    auto spokes = Path::create();
+    if (!spokes) {
+        return spokes.error().code;
+    }
+    for (std::size_t branch = 0; branch < kEarthlyBranchCount; ++branch) {
+        const double theta = angle_from_lambda(
+            view.palace_start_longitudes_deg[branch]);
+        const Point inner = point_at(geometry.cx, geometry.cy,
+                                     geometry.shensha_inner_radius,
+                                     theta);
+        const Point outer = point_at(geometry.cx, geometry.cy,
+                                     geometry.shensha_outer_radius,
+                                     theta);
+        if (auto result = spokes->move_to(inner.x, inner.y); !result) {
+            return result.error().code;
+        }
+        if (auto result = spokes->line_to(outer.x, outer.y); !result) {
+            return result.error().code;
+        }
+    }
+    if (auto result = libliui::core::stroke_path(
+            canvas, *spokes, rgb(0xe1e7f0),
+            0.65f * geometry.scale);
+        !result) {
+        return result.error().code;
+    }
+
+    struct Label {
+        const std::string* text = nullptr;
+        double width = 0.0;
+    };
+    struct Placement {
+        Point point;
+        double width = 0.0;
+    };
+    const auto metrics = canvas.text_metrics(style);
+    if (!metrics) {
+        return metrics.error().code;
+    }
+    const double text_height =
+        static_cast<double>(metrics->ascent + metrics->descent) +
+        1.0 * geometry.scale;
+    const double padding = 1.5 * geometry.scale;
+    constexpr double kMarginDeg = 2.0;
+    constexpr double kStepDeg = 0.5;
+    for (std::size_t branch = 0; branch < kEarthlyBranchCount; ++branch) {
+        const std::vector<std::string>& labels =
+            view.shensha_ring_labels[branch];
+        if (labels.empty()) {
+            continue;
+        }
+        const double start = view.palace_start_longitudes_deg[branch];
+        const double end =
+            view.palace_start_longitudes_deg[(branch + kEarthlyBranchCount - 1) %
+                                              kEarthlyBranchCount];
+        const double width = normalize_degrees(end - start);
+        const double middle =
+            angle_from_lambda(start + width * 0.5);
+        std::vector<Label> items;
+        items.reserve(labels.size());
+        for (const std::string& label : labels) {
+            auto measured = canvas.measure_text(label, style);
+            if (!measured) {
+                return measured.error().code;
+            }
+            items.push_back(Label{&label, *measured});
+        }
+        std::stable_sort(
+            items.begin(), items.end(),
+            [](const Label& left, const Label& right) {
+                return left.width > right.width;
+            });
+
+        const double lane_min =
+            geometry.shensha_inner_radius + text_height * 0.5 +
+            1.0 * geometry.scale;
+        const double lane_max =
+            geometry.shensha_outer_radius - text_height * 0.5 -
+            1.0 * geometry.scale;
+        const double lane_span = std::max(0.0, lane_max - lane_min);
+        const std::size_t lane_count = 12;
+        std::vector<Placement> placed;
+        placed.reserve(items.size());
+        for (const Label& label : items) {
+            bool found = false;
+            Point chosen{};
+            for (std::size_t lane = 0; lane < lane_count && !found;
+                 ++lane) {
+                const double radius =
+                    lane_count == 1
+                        ? 0.5 * (lane_min + lane_max)
+                        : lane_max - lane_span *
+                                        static_cast<double>(lane) /
+                                        static_cast<double>(lane_count - 1);
+                const double half_angle_px =
+                    label.width * 0.5 + text_height * 0.5;
+                const double allowed =
+                    width * 0.5 - kMarginDeg -
+                    (half_angle_px / radius) * 180.0 / kPi;
+                if (allowed < 0.0) {
+                    continue;
+                }
+                for (double offset = 0.0;
+                     offset <= allowed + 1e-9 && !found;
+                     offset += kStepDeg) {
+                    for (int sign = 0; sign < 2 && !found; ++sign) {
+                        if (offset == 0.0 && sign == 1) {
+                            continue;
+                        }
+                        const double theta =
+                            middle + (sign == 0 ? offset : -offset);
+                        const Point point = point_at(
+                            geometry.cx, geometry.cy, radius, theta);
+                        bool overlaps = false;
+                        for (const Placement& other : placed) {
+                            if (std::abs(point.x - other.point.x) <
+                                    (label.width + other.width) * 0.5 +
+                                        padding &&
+                                std::abs(point.y - other.point.y) <
+                                    text_height + padding) {
+                                overlaps = true;
+                                break;
+                            }
+                        }
+                        if (!overlaps) {
+                            chosen = point;
+                            found = true;
+                        }
+                    }
+                }
+            }
+            if (!found) {
+                const double radius = 0.5 * (lane_min + lane_max);
+                chosen = point_at(geometry.cx, geometry.cy, radius,
+                                  middle);
+            }
+            placed.push_back(Placement{chosen, label.width});
+            if (const auto result = draw_centered_text(
+                    canvas, chosen.x, chosen.y, *label.text, style);
+                result != LIBLIUI_RESULT_OK) {
+                return result;
+            }
         }
     }
     return LIBLIUI_RESULT_OK;
@@ -1052,6 +1223,11 @@ libliui_result draw_chart_wheel_at(const Canvas& canvas,
         return result;
     }
     if (const auto result = draw_limit_age_ring(
+            canvas, view, theme, geometry);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_shensha_ring(
             canvas, view, theme, geometry);
         result != LIBLIUI_RESULT_OK) {
         return result;

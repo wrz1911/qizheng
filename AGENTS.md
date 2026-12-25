@@ -102,7 +102,7 @@ cmake --build build-app
 ctest --test-dir build-app --output-on-failure
 ```
 
-当前进度（2026-12-25）：
+当前进度（2026-12-26）：
 
 - `qizheng_core` 提供 `EphemerisProvider`、`Body`、`StateVector` 和
   `EclipticPosition`、`geocentric_state`；
@@ -182,11 +182,11 @@ ctest --test-dir build-app --output-on-failure
   空亡、孤虚由 `shensha` 返回；卦气由独立 `guaqi` 计算，需要显式昼/夜生
   与太阳/太阴宫（按《张果星宗》卷 568 算例的逆数口径）；神煞不进入 `Chart`；
   应用整页左侧显示显式年柱/月支/时支下的空亡/孤虚/四煞、十二长生、
-  隔角、干神起止宿度（十二段起止宿度）与全部 99 表（短表 9×11 紧凑块、
-  行高 13，长名/干卦表 2 列宽格）；应用也显示卦气一行
+  隔角与干神起止宿度（十二段起止宿度），全部 99 表按落宫归组显示于
+  盘圈神煞环（无重叠，同宫多煞并排）；应用也显示卦气一行
   （日月宫取自命盘，“昼夜（卦气）”由面板输入）；说明合并为两行；
-  见 ADR-0010/ADR-0011/ADR-0012/ADR-0014/ADR-0023/ADR-0024/ADR-0028
-  与 SHENSHA.md；
+  见 ADR-0010/ADR-0011/ADR-0012/ADR-0014/ADR-0023/ADR-0024/ADR-0028/
+  ADR-0055 与 SHENSHA.md；
 - 已导入 GoodStar `styles.json`（CC BY 4.0，144 个命名星格与 7 组参数化
   条目）并实现首批 38 条明确星格：新增 `StarPatternMatch` 与
   `star_patterns(chart)`；仅按星曜宫支、明确宿度（日躔/月躔等）与人事宫
@@ -215,7 +215,7 @@ ctest --test-dir build-app --output-on-failure
   真实 DE440s 排盘、命/身、
   十一曜表（含庙旺）、方向键切换时支/身宫法、`[`/`]` 与 `,`/`.` 的应用内
   步进年柱/月支、显式 TDB/UT1、`--utc`/`--ut1` 民用时刻、时支参数与 PNG
-  快照；左侧显示命身、图例、神煞（99 表与六条规则）、星格摘要、卦气与
+  快照；左侧显示命身、图例、神煞规则（六条）、星格摘要、卦气与
   说明，右侧显示十一曜、十八化曜（三列）、
   其余二十四表（六列四行）、四规则与快捷键，四凶行用危险色。流年页
   顶部另有“流年搜索”按钮，打开 540×560 日期范围搜索面板；其他盘种页面
@@ -273,7 +273,8 @@ ctest --test-dir build-app --output-on-failure
   起岁文本、九项菜单标签/选中标志、按钮打开、菜单项选择、
   `Esc` 与菜单外关闭；另核对 `parse_chart_input` 与输入面板的预填、字段聚焦、文本
   编辑、Tab/Shift+Tab、基准/宫制/昼夜分段、四柱用时解析/四柱摘要/锁定标记、
-  卦气昼夜与 `guaqi_text`、神煞 99 表数量与关键索引/取值、
+  卦气昼夜与 `guaqi_text`、神煞 99 表数量与关键索引/取值、盘圈神煞环
+  的落宫分组与同宫顺序、
   十二长生/隔角/干神起止宿度格式化文本、
   `limit_ring_age_angle` 的年龄角度/越界检查、
   流年虚岁解析/视图校验与年柱推导（甲子年 1/15/100 → 甲子/戊寅/癸卯）、
@@ -443,8 +444,8 @@ ctest --test-dir build-app --output-on-failure
   昼夜/命身度/神煞/相位/用神/庙旺等）与吉凶评价，以及大限虚岁到具体
   历法日期的时间轴、流年星/流年神煞、
   行限/顶度；化曜 18 年干化曜、24 表与四规则已在整页显示；
-  神煞全部 99 表、空亡/孤虚/四煞、十二长生、隔角、干神起止宿度与卦气
-  已在整页显示；`Chart` 接入、显式
+  神煞全部 99 表已显示于盘圈神煞环，空亡/孤虚/四煞、十二长生、隔角、
+  干神起止宿度已在左栏显示，卦气已在整页显示；`Chart` 接入、显式
   年柱/月支的直接输入/选择器（已有键盘
   步进或四柱用时）尚未实现；四柱/节气月领域历法层与
   应用内四柱用时已实现，但星盘时刻与四柱用时仍独立，统一本地出生时间、
@@ -644,7 +645,7 @@ ctest --test-dir build-app --output-on-failure
   [ADR-0027](docs/adr/0027-current-limit-segment-highlight.md)、
   `docs/LIMITS.md` 与 `docs/APP.md`。
 - **应用补齐神煞剩余三规则与左栏紧凑布局（2026-12-25，已实现；后由
-  ADR-0053 压缩以容纳星格摘要）**：
+  ADR-0053 压缩以容纳星格摘要，ADR-0055 改为盘圈神煞环）**：
   领域新增只读 `shensha_stem_ranges()` 与 `ShenshaStemRange`（`value`、
   `from`/`to` 宿位、`placement`），12 段按数据顺序返回，落宫复用
   `shensha_palaces()`；数据仍来自 `goodstar_shensha.inc`。应用视图增加
@@ -1149,6 +1150,25 @@ ctest --test-dir build-app --output-on-failure
   [ADR-0053](docs/adr/0053-app-star-pattern-summary.md)、
   [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)、
   `docs/APP.md`、`docs/LAP.md` 与 `docs/images/qizheng-*.png`。
+  后续 ADR-0055 调整：99 表移入盘圈神煞环，左栏神煞规则保留并重排；星格块
+  起点由 678 移到 522，卦气标题/内容改为 562/582，说明标题/两行改为
+  610/640；本 ADR 的星格摘要内容不变。
+- **七政神煞环与轮盘环层对齐（2026-12-26，已实现）**：用户指出 Java 版
+  神煞实际渲染在盘圈内；核对 Java 的 `birth_table`/`now_table` 与
+  `full_birth_star_sign_ring`/`full_now_star_sign_ring` 等行为参考后，
+  决定先对齐渲染元素：`ChartViewModel` 新增 `shensha_ring_labels`，按
+  `ShenshaPlacement::branches` 将 99 张表名归入十二宫支（同表落两宫各
+  出现一次，同宫按表序）；七政轮盘增加神煞环，使用无重叠的二维落位
+  检查，左栏删除 99 表网格、保留神煞规则，说明行注明“99 表按落宫显示
+  于盘圈内；同宫多煞并排。”；轮盘几何重排为宫环 0.17–0.34、二十八宿
+  0.36–0.45、星曜点 0.62、神煞环 0.64–0.866、大限环 0.875–0.945、
+  外侧刻度 0.955–1.0。`qizheng.app` 增加十二宫分组计数与跨宫条目断言，
+  并用真实 LAP 核对默认与单宫 23 条极端命盘可读、无越界（人工截图）；
+  来源：本仓库 `app/src/view_model.*`、`wheel.*`、`page.cpp`、
+  `app/tests/app_test.cpp` 与真实 Wayland 快照；Java 行为仅作界面参考，
+  不复制 GPL 代码、属性表或截图资源。决定见
+  [ADR-0055](docs/adr/0055-qizheng-shensha-ring.md)、
+  [docs/JAVA-RENDERING.md](docs/JAVA-RENDERING.md) 与 `docs/APP.md`。
 - **应用流年日期范围搜索（2026-12-25，已实现）**：流年页顶部新增
   `topbar.transit_search`（其他盘种不创建），打开固定 540×560 面板；
   字段为起始/结束时刻与十曜分段（日…冥），时间基准沿用已提交时间/地点
@@ -1186,6 +1206,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/ZIQI.md](docs/ZIQI.md)
 - [docs/CHART.md](docs/CHART.md)
 - [docs/APP.md](docs/APP.md)
+- [docs/JAVA-RENDERING.md](docs/JAVA-RENDERING.md)
 - [docs/LAP.md](docs/LAP.md)
 - [docs/WESTERN.md](docs/WESTERN.md)
 - [ADR-0002](docs/adr/0002-four-remainders.md)
@@ -1241,4 +1262,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0052](docs/adr/0052-qizheng-star-patterns-first-batch.md)
 - [ADR-0053](docs/adr/0053-app-star-pattern-summary.md)
 - [ADR-0054](docs/adr/0054-app-transit-range-search.md)
+- [ADR-0055](docs/adr/0055-qizheng-shensha-ring.md)
 - [NOTICE.md](NOTICE.md)

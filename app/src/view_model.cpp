@@ -419,6 +419,13 @@ make_chart_view_model(const EphemerisProvider& provider,
             node_name(table.name),
             shensha_table_text(table),
         };
+        const std::string name = node_name(table.name);
+        for (std::size_t position = 0; position < table.placement.count;
+             ++position) {
+            view.shensha_ring_labels[static_cast<std::size_t>(
+                table.placement.branches[position])]
+                .push_back(name);
+        }
     }
 
     for (std::size_t index = 0; index < kChartBodyCount; ++index) {
