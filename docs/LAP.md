@@ -195,6 +195,7 @@ host 的 grant 提供：
 | `state.flow_small_limit` | 当前流年虚岁的小限宫（如 `小限 午`）；未选择时为空 |
 | `state.flow_shensha` | 当前流年十二神煞按子至亥排列，如 `吊客 子 · 病符 丑 · … · 天德 亥`；未选择时为空 |
 | `state.flow_after_shensha` | 当前流年驾后七神煞按有标签的宫支排列，如 `丑 红鸾 · 寅 披头 · … · 申 血刃、浮沉、解神`；未选择时为空 |
+| `state.flow_extra_shensha` | 当前流年补全年支 19 项神煞按有标签的宫支排列，如 `子 灾杀 · 丑 寡宿、天杀 · … · 亥 劫杀`；未选择时为空 |
 | `state.return_target_text` | 已提交的返照目标时刻文本；空表示取下一返照 |
 | `state.target_time_text` | 已提交的流年/推运/太阳弧目标时刻文本；空表示取星盘时刻 |
 | `state.solar_return` | 太阳返照信息（本命/返照/目标/相差/说明）；不可用时为空 |
@@ -239,7 +240,7 @@ host 的 grant 提供：
 `state.guaqi` 一样由当前七政视图给出，不随盘种菜单切换自动清空。
 `state.flow_age`、`state.flow_year`、`state.flow_limit_house`、
 `state.flow_small_limit`、`state.flow_shensha` 与
-`state.flow_after_shensha` 反映已提交的流年虚岁、
+`state.flow_after_shensha`/`state.flow_extra_shensha` 反映已提交的流年虚岁、
 推得的年柱、所在大限宫、小限宫与流年神煞；它们影响起岁环高亮
 （大限宫段与年格）、圆心摘要、左栏命身块末行与盘圈的流年神煞环，
 不改变星盘、四柱或卦气。流年虚岁按当前大限总区间校验；改变时支会
@@ -741,12 +742,16 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   `小限 午`、`state.flow_shensha` 以“吊客 子 · 病符 丑 · 太岁 寅”
   开头并以“天德 亥”结尾、`state.flow_after_shensha` 为
   “丑 红鸾 · 寅 披头 · 辰 天哭 · 未 天喜 · 申 血刃、浮沉、解神”、
+  `state.flow_extra_shensha` 为
+  “子 灾杀 · 丑 寡宿、天杀 · 寅 地杀 · 卯 咸池 · 辰 豹尾 ·
+  巳 孤辰、三刑、六害、亡神 · 午 将星 · 未 黄幡、板鞍 ·
+  申 地解、驿马 · 酉 的杀 · 戌 大杀、华盖 · 亥 劫杀”、
   面板关闭，重新
   打开时预填 15；写入 101 显示“流年虚岁须在 1 至 100 之间”，写入 0 显示
   “流年虚岁无效：请输入正整数”，两者均保持面板打开且不改变已应用值；
   清空并应用后 `state.flow_age`/`state.flow_year`/
   `state.flow_limit_house`/`state.flow_small_limit`/`state.flow_shensha`/
-  `state.flow_after_shensha`
+  `state.flow_after_shensha`/`state.flow_extra_shensha`
   为空；再次应用 15 后注入
   `Right` 改变时支，`state.flow_age` 被清空且规则摘要更新；真实快照核对
   相貌段蓝色大限高亮、[15,16) 粉色年格高亮、圆心五行

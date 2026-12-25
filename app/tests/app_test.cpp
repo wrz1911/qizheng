@@ -1186,6 +1186,11 @@ int main() {
                     [](const std::vector<std::string>& labels) {
                         return !labels.empty();
                     }) ||
+        std::any_of(view->flow_extra_shensha_labels.begin(),
+                    view->flow_extra_shensha_labels.end(),
+                    [](const std::vector<std::string>& labels) {
+                        return !labels.empty();
+                    }) ||
         !contains(view->subtitle, "时支 戌") ||
         !contains(view->footer, "TDB") ||
         !contains(view->footer, "UT1") ||
@@ -1377,6 +1382,42 @@ int main() {
             !after_matches(flow_fifteen->flow_after_shensha_labels,
                            kFlowFifteenAfter)) {
             std::puts("flow year after shensha mismatch");
+            ++failures;
+        }
+        const AfterLabels kFlowOneExtra = {{
+            {"将星"},
+            {"板鞍"},
+            {"孤辰", "驿马"},
+            {"三刑"},
+            {"黄幡", "华盖"},
+            {"的杀", "劫杀"},
+            {"灾杀"},
+            {"地解", "六害", "天杀"},
+            {"大杀", "地杀"},
+            {"咸池"},
+            {"寡宿", "豹尾"},
+            {"亡神"},
+        }};
+        const AfterLabels kFlowFifteenExtra = {{
+            {"灾杀"},
+            {"寡宿", "天杀"},
+            {"地杀"},
+            {"咸池"},
+            {"豹尾"},
+            {"孤辰", "三刑", "六害", "亡神"},
+            {"将星"},
+            {"黄幡", "板鞍"},
+            {"地解", "驿马"},
+            {"的杀"},
+            {"大杀", "华盖"},
+            {"劫杀"},
+        }};
+        if (!flow_one || !flow_fifteen ||
+            !after_matches(flow_one->flow_extra_shensha_labels,
+                           kFlowOneExtra) ||
+            !after_matches(flow_fifteen->flow_extra_shensha_labels,
+                           kFlowFifteenExtra)) {
+            std::puts("flow year extra shensha mismatch");
             ++failures;
         }
     }

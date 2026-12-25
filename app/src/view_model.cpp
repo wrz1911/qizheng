@@ -29,6 +29,16 @@ inline constexpr std::array<std::string_view, 7>
         "hongluan", "tianxi", "xueren", "chenfu",
         "jieshen", "tianku", "pitou"};
 
+// 补足 GoodStar 年支表 36 个落宫等价类中现有 19 个标签未覆盖的 19 类；
+// 每类取一个代表，避免新增标签与现有标签同宫重复。当前驾前十二与驾后
+// 七共覆盖 17 类（血刃、浮沉、解神同类），故本轮取 19 个代表。
+inline constexpr std::array<std::string_view, 19>
+    kFlowExtraShenshaIds = {
+        "dijie",   "xianchi", "desha",   "guchen", "guaxiu",
+        "dasha",   "sanxing", "huangfan", "baowei", "yima",
+        "liuhai",  "huagai",  "jiesha",  "zaisha", "tiansha",
+        "disha",   "wangshen", "jiangxing", "banan"};
+
 [[nodiscard]] std::string fixed(double value, int precision) {
     std::ostringstream out;
     out << std::fixed << std::setprecision(precision) << value;
@@ -464,6 +474,40 @@ make_chart_view_model(const EphemerisProvider& provider,
         if (flow_after_count != kFlowAfterShenshaIds.size()) {
             return std::unexpected(
                 "flow after shensha tables incomplete");
+        }
+        std::size_t flow_extra_count = 0;
+        for (const std::string_view id : kFlowExtraShenshaIds) {
+            const ShenshaTableEntry* table = nullptr;
+            for (const ShenshaTableEntry& candidate :
+                 flow_shensha->tables) {
+                if (candidate.id == id) {
+                    table = &candidate;
+                    break;
+                }
+            }
+            if (table == nullptr) {
+                return std::unexpected(
+                    "flow extra shensha table missing: " +
+                    std::string(id));
+            }
+            if (table->placement.count != 1) {
+                return std::unexpected(
+                    "flow extra shensha placement: " +
+                    std::string(table->name));
+            }
+            const std::size_t index = static_cast<std::size_t>(
+                table->placement.branches[0]);
+            if (index >= kEarthlyBranchCount) {
+                return std::unexpected(
+                    "flow extra shensha palace invalid");
+            }
+            view.flow_extra_shensha_labels[index].push_back(
+                node_name(table->name));
+            ++flow_extra_count;
+        }
+        if (flow_extra_count != kFlowExtraShenshaIds.size()) {
+            return std::unexpected(
+                "flow extra shensha tables incomplete");
         }
         view.flow_year = node_name(heavenly_stem_name(flow_stem)) +
                          node_name(branch_name(flow_branch));

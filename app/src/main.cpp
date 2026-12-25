@@ -2002,6 +2002,38 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
         };
     add_state("state.flow_after_shensha", "当前流年驾后神煞",
               store(flow_after_shensha_state(views.qizheng)));
+    const auto flow_extra_shensha_state =
+        [](const qizheng::app::ChartViewModel* view) {
+            std::string text;
+            if (view == nullptr || !view->flow_age) {
+                return text;
+            }
+            for (std::size_t index = 0;
+                 index < view->flow_extra_shensha_labels.size();
+                 ++index) {
+                const std::vector<std::string>& labels =
+                    view->flow_extra_shensha_labels[index];
+                if (labels.empty()) {
+                    continue;
+                }
+                if (!text.empty()) {
+                    text += " · ";
+                }
+                text += qizheng::branch_name(
+                    static_cast<EarthlyBranch>(index));
+                text += " ";
+                for (std::size_t label_index = 0;
+                     label_index < labels.size(); ++label_index) {
+                    if (label_index != 0) {
+                        text += "、";
+                    }
+                    text += labels[label_index];
+                }
+            }
+            return text;
+        };
+    add_state("state.flow_extra_shensha", "当前流年补全年支神煞",
+              store(flow_extra_shensha_state(views.qizheng)));
     (void)libliui_canvas_agency_set_objects(
         bridge, objects.data(), static_cast<std::uint32_t>(objects.size()));
 }

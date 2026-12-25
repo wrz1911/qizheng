@@ -93,6 +93,11 @@ struct ChartViewModel {
     /// 按宫支归组；仅在 `flow_age` 存在时非空。
     std::array<std::vector<std::string>, kEarthlyBranchCount>
         flow_after_shensha_labels{};
+    /// 流年补全年支神煞，按宫支归组；仅在 `flow_age` 存在时非空。
+    /// 19 个代表补足 GoodStar 年支表的 36 个落宫类（现有驾前/驾后 19 个
+    /// 标签覆盖其中 17 类，血刃/浮沉/解神同类）。
+    std::array<std::vector<std::string>, kEarthlyBranchCount>
+        flow_extra_shensha_labels{};
     /// 大限各宫起岁（虚岁，已格式化，如“1”“81.5”），按 House 枚举顺序。
     std::array<std::string, kHouseCount> limit_start_ages{};
     /// 规则输入摘要，格式如“显式 甲子年 · 寅月 · 戌时”或“四柱 …”。

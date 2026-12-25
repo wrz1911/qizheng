@@ -463,6 +463,12 @@ ctest --test-dir build-app --output-on-failure
   流年支补入红鸾、天喜、血刃、浮沉、解神、天哭、披头，生成
   `flow_after_shensha_labels`；与驾前十二同环并按宫弧单行排布，LAP
   新增 `state.flow_after_shensha`；详见下面项目记忆；
+- 已实现七政流年神煞补全年支类：GoodStar 年支神煞表 70 张按落宫向量
+  归并为 36 类，既有驾前十二/驾后七 19 个标签覆盖 17 类；本轮为其余
+  19 类各取一个代表（地解、咸池、的杀、孤辰、寡宿、大杀、三刑、黄幡、
+  豹尾、驿马、六害、华盖、劫杀、灾杀、天杀、地杀、亡神、将星、板鞍），
+  生成 `flow_extra_shensha_labels`，流年环共 38 个标签；LAP 新增
+  `state.flow_extra_shensha`；详见下面项目记忆；
 - 已实现西洋关系盘（合盘）领域：`RelationshipOptions`/
   `RelationshipBodyPosition`/`RelationshipAspect`/`RelationshipChart` 与
   `build_relationship_chart(base, partner, options)`；由两张已建本命盘给出
@@ -528,7 +534,7 @@ ctest --test-dir build-app --output-on-failure
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余 50 条（需命/身度、
   神煞/相位/用神/庙旺等）与吉凶评价，以及大限虚岁到具体
-  历法日期的时间轴、流年星/流年神煞、
+  历法日期的时间轴、按当前日期的流年星/now 环、
   行限/顶度；化曜 18 年干化曜、24 表与四规则已在整页显示；
   神煞全部 99 表及十二长生、空亡/孤虚已显示于盘圈神煞环，四煞、隔角、
   干神起止宿度已在左栏显示，卦气已在整页显示，星格命中名已显示于盘圈
@@ -558,6 +564,23 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政流年神煞补全年支落宫类（2026-12-26，已实现）**：GoodStar
+  `shensha.json` 的 `index=yearBranch` 表共 70 张，按十二宫支落宫向量归并
+  为 36 类；既有驾前十二与驾后七共 19 个标签只覆盖 17 类（血刃、浮沉、
+  解神同类）。本轮为未覆盖的 19 类各取一个代表（`dijie`、`xianchi`、
+  `desha`、`guchen`、`guaxiu`、`dasha`、`sanxing`、`huangfan`、`baowei`、
+  `yima`、`liuhai`、`huagai`、`jiesha`、`zaisha`、`tiansha`、`disha`、
+  `wangshen`、`jiangxing`、`banan`），写入
+  `ChartViewModel::flow_extra_shensha_labels`；流年环合计 38 个标签覆盖
+  全部 36 个年支落宫类，每宫最多 6 个标签，沿用既有环带与字号自适应。
+  LAP 新增 `state.flow_extra_shensha`；`qizheng.app` 对甲子/戊寅两例的
+  12 宫补全标签做精确核对；真实 LAP 核对流年 15 岁格式、清空与时支改变
+  后复空。只重拍流年虚岁截图，其余 4 张七政截图逐字节不变；默认 18/18、
+  应用 19/19、严格警告 19/19 零警告。未照搬 Java 36 项显示表，也不含
+  年干/甲子类选项目；来源：`app/src/view_model.*`、`app/src/wheel.cpp`、
+  `app/src/main.cpp`、`app/tests/app_test.cpp`；决定见
+  [ADR-0092](docs/adr/0092-qizheng-flow-shensha-year-branch-classes.md)、
+  `docs/APP.md`、`docs/LAP.md` 与 `docs/JAVA-RENDERING.md`。
 - **应用输入面板年柱/月支/时支步进按钮（2026-12-26，已实现）**：
   在 540×672 时间/地点面板中，将显式年柱/月支/时支字段宽度由 156 缩为
   122，各加一对 17×36 的 ghost “‹/›”按钮；字段非空按字段文本步进，
@@ -2070,4 +2093,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0089](docs/adr/0089-qizheng-star-patterns-tenth-batch.md)
 - [ADR-0090](docs/adr/0090-app-star-pattern-grouped-summary.md)
 - [ADR-0091](docs/adr/0091-app-input-step-buttons.md)
+- [ADR-0092](docs/adr/0092-qizheng-flow-shensha-year-branch-classes.md)
 - [NOTICE.md](NOTICE.md)
