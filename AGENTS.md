@@ -193,19 +193,20 @@ ctest --test-dir build-app --output-on-failure
   见 ADR-0010/ADR-0011/ADR-0012/ADR-0014/ADR-0023/ADR-0024/ADR-0028/
   ADR-0055/ADR-0056 与 SHENSHA.md；
 - 已导入 GoodStar `styles.json`（CC BY 4.0，144 个命名星格与 7 组参数化
-  条目）并实现 84 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
+  条目）并实现 88 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
   与 `star_patterns(chart, context)`；按星曜宫支、明确宿度（日躔/月躔等）、
   命/身宫、人事宫及显式月支/昼夜判定，固定顺序返回标准名与规则摘要；
   第二批 14 条由 ADR-0074、第三批 8 条由 ADR-0077、第四批 9 条由
   ADR-0079、身居闲极 1 条由 ADR-0080、第五批 4 条由 ADR-0082 扩充；
   第六批 5 条由 ADR-0083 扩充；
   第七批 5 条由 ADR-0084 扩充；
+  第八批 4 条由 ADR-0087 扩充；
   仍不判断命身度、
   神煞/相位/用神/庙旺加权，也不计算强弱/轻重；其余星格待后续；星格吉/忌/未分按来源篇名标注，盘圈与左栏摘要按绿/红/
   正文着色，LAP 新增 `state.star_pattern_natures`；应用摘要与盘圈星格
   外环由 ADR-0053/ADR-0057 接入；见 ADR-0052、ADR-0053、ADR-0057、
   ADR-0074、ADR-0075、ADR-0077、ADR-0079、ADR-0080、ADR-0082、
-  ADR-0083、ADR-0084 与
+  ADR-0083、ADR-0084、ADR-0087 与
   [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
 - 已实现四柱与节气月历法层：`Pillar`、`FourPillars`、
   `FourPillarsOptions`、`LateZiRule`、`pillar_name` 与 `four_pillars`；
@@ -521,7 +522,7 @@ ctest --test-dir build-app --output-on-failure
   开启 `QIZHENG_BUILD_APP` 后为 19/19，应用构建 `-Wall -Wextra -Wpedantic`
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
-  宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余 60 条（需命/身度、
+  宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余 56 条（需命/身度、
   神煞/相位/用神/庙旺等）与吉凶评价，以及大限虚岁到具体
   历法日期的时间轴、流年星/流年神煞、
   行限/顶度；化曜 18 年干化曜、24 表与四规则已在整页显示；
@@ -552,6 +553,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政星格规则第八批（2026-12-26，已实现）**：在 84 条基础上新增
+  4 条：#47 日出扶桑（太阳在卯宫）、#67 月在沧海（太阴在酉宫）、
+  #103 火照天门（火在亥宫室宿）、#129 金助月华（金、月同宫于未或巳申，
+  夜生秋令，立命寅亥别论）。日出扶桑、月在沧海按《分布得经》宫支条件；
+  火照天门按《十二宫安命论下·戌宫命》与公开讲义的“火星在亥宮室宿”
+  条件；金助月华按《五星合格》与公开词条的夜生秋令、宫位条件，立命
+  寅亥者不命中正格。分类为吉 38、忌 30、未分 20，共 88 条；剩余 56 个
+  命名条目与 7 组参数化条目。`qizheng.chart` 名称数组扩为 88、吉数组
+  扩为 38，命盘用例扩为 75 条，另 13 条上下文用例（新增金助月华的夜生/
+  秋令/宫位/命宫校验）；分类、顺序与总数核验通过。示例盘太阳在卯宫，
+  新增“日出扶桑”（未分），命中由 12 增至 13，吉忌序列在“孛犯太阳”后
+  插入“未分”；重拍默认、流年虚岁与盘种菜单 3 张截图，四柱与输入面板
+  逐像素不变。来源：`src/star_pattern.cpp`、`tests/chart_test.cpp`、
+  `app/src/view_model.cpp`、`app/src/wheel.cpp`、
+  `app/tests/app_test.cpp`；公开古籍与词条用于核对条件；决定见
+  [ADR-0087](docs/adr/0087-qizheng-star-patterns-eighth-batch.md)、
+  `docs/STAR_PATTERNS.md`、`docs/APP.md`、`docs/LAP.md` 与
+  `docs/GOODSTAR-DATA.md`。
 - **应用输入面板直接输入时支（2026-12-26，已实现）**：在 ADR-0085 的
   年柱/月支两列基础上，将同一行改为“显式年柱 / 月支 / 时支”三列，
   面板保持 540×672、十个文本字段；时支接受中文或拼音，四柱用时留空时
@@ -1978,4 +1997,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0084](docs/adr/0084-qizheng-star-patterns-seventh-batch.md)
 - [ADR-0085](docs/adr/0085-app-input-year-pillar-month-branch.md)
 - [ADR-0086](docs/adr/0086-app-input-hour-branch.md)
+- [ADR-0087](docs/adr/0087-qizheng-star-patterns-eighth-batch.md)
 - [NOTICE.md](NOTICE.md)
