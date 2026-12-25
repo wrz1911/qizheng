@@ -784,6 +784,43 @@ struct PlacedLabel {
     return LIBLIUI_RESULT_OK;
 }
 
+[[nodiscard]] libliui_result draw_return_block(
+    const PageSurface& surface, const WesternViewModel& view) {
+    if (view.return_rows.empty()) {
+        return LIBLIUI_RESULT_OK;
+    }
+    if (const auto result = draw_section_heading(
+            surface, kLeftX, 690.0f, kLeftWidth, "返照");
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    TextStyle label;
+    TextStyle value;
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text_dim, 10.8f, false, label);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.style(
+            TextRole::body, ThemeColor::text, 11.8f, false, value);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    constexpr float kRowTop = 720.0f;
+    constexpr float kRowHeight = 21.0f;
+    for (std::size_t index = 0; index < view.return_rows.size(); ++index) {
+        if (const auto result = draw_label_value(
+                surface, kLeftX, 78.0f,
+                kRowTop + kRowHeight * static_cast<float>(index),
+                kRowHeight, view.return_rows[index].label,
+                view.return_rows[index].value, label, value);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
 [[nodiscard]] libliui_result draw_body_table(
     const PageSurface& surface, const WesternViewModel& view) {
     if (const auto result = draw_section_heading(
@@ -997,6 +1034,10 @@ struct PlacedLabel {
         return result;
     }
     if (const auto result = draw_notes(surface, view);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_return_block(surface, view);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }

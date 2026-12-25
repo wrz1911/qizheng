@@ -4,10 +4,13 @@
 #include <cmath>
 #include <cstddef>
 #include <iomanip>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <string_view>
 #include <utility>
+
+#include "time_input.hpp"
 
 namespace qizheng::app {
 namespace {
@@ -145,6 +148,88 @@ std::expected<WesternViewModel, std::string> make_western_view_model(
                    fixed(aspect.separation_deg, 1) + "°/" +
                    fixed(aspect.orb_deg, 1) + "°";
         view.aspects.push_back(std::move(row));
+    }
+    return view;
+}
+
+std::expected<WesternViewModel, std::string>
+make_western_return_view_model(const EphemerisProvider& provider,
+                               const western::ChartRequest& natal_request,
+                               western::ReturnBody body,
+                               std::optional<double> target_jd_tdb) {
+    const Body astro_body =
+        body == western::ReturnBody::Sun ? Body::Sun : Body::Moon;
+    const auto natal_body = provider.apparent_geocentric_ecliptic(
+        astro_body, natal_request.jd_tdb);
+    if (!natal_body) {
+        return std::unexpected(
+            std::string(qizheng::body_name(astro_body)) +
+            " natal position: " + natal_body.error());
+    }
+    if (!std::isfinite(natal_body->longitude_deg)) {
+        return std::unexpected(
+            std::string(qizheng::body_name(astro_body)) +
+            " natal longitude is not finite");
+    }
+    const double period_days =
+        body == western::ReturnBody::Sun ? 365.2422 : 27.321661;
+    const double target =
+        target_jd_tdb.value_or(natal_request.jd_tdb + period_days);
+    if (!std::isfinite(target)) {
+        return std::unexpected("return target must be finite");
+    }
+    const double search_span = target_jd_tdb ? 30.0 : 3.0;
+    const auto moment = western::find_return(
+        provider, body, natal_body->longitude_deg, target,
+        search_span);
+    if (!moment) {
+        return std::unexpected(moment.error());
+    }
+    const auto return_tt = tt_jd_from_tdb(moment->jd_tdb);
+    if (!return_tt) {
+        return std::unexpected("return TT: " + return_tt.error());
+    }
+    const auto return_ut1 = ut1_jd_from_tdb(moment->jd_tdb);
+    if (!return_ut1) {
+        return std::unexpected("return UT1: " + return_ut1.error());
+    }
+    const auto target_ut1 = ut1_jd_from_tdb(target);
+    if (!target_ut1) {
+        return std::unexpected("return target UT1: " +
+                               target_ut1.error());
+    }
+    auto view = make_western_view_model(
+        provider,
+        western::ChartRequest{moment->jd_tdb, *return_ut1, *return_tt,
+                              natal_request.location,
+                              natal_request.options});
+    if (!view) {
+        return std::unexpected("return chart: " + view.error());
+    }
+    const auto natal_civil =
+        qizheng::civil_from_ut1_jd(natal_request.jd_ut1);
+    const auto return_civil =
+        qizheng::civil_from_ut1_jd(*return_ut1);
+    const auto target_civil =
+        qizheng::civil_from_ut1_jd(*target_ut1);
+    if (!natal_civil || !return_civil || !target_civil) {
+        return std::unexpected("return civil time conversion failed");
+    }
+    view->title =
+        body == western::ReturnBody::Sun ? "太阳返照" : "太阴返照";
+    view->subtitle = "返照盘 · " + view->house_system;
+    view->return_rows = {
+        WesternRow{"本命",
+                   "UT1 " + format_civil_time(*natal_civil)},
+        WesternRow{"返照",
+                   "UT1 " + format_civil_time(*return_civil)},
+        WesternRow{"目标",
+                   "UT1 " + format_civil_time(*target_civil)},
+        WesternRow{"相差", fixed(moment->delta_days, 3) + " 天"},
+    };
+    if (!target_jd_tdb) {
+        view->return_rows.push_back(
+            WesternRow{"说明", "目标留空，取下一返照"});
     }
     return view;
 }

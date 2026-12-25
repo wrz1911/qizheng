@@ -247,6 +247,40 @@ int main() {
         ++failures;
     }
 
+    const auto ut1_civil_2025 = qizheng::civil_from_ut1_jd(2460889.0);
+    const auto ut1_civil_2000 = qizheng::civil_from_ut1_jd(2451545.0);
+    if (!ut1_civil_2025 || !ut1_civil_2000 ||
+        ut1_civil_2025->year != 2025 || ut1_civil_2025->month != 8 ||
+        ut1_civil_2025->day != 1 || ut1_civil_2025->hour != 12 ||
+        ut1_civil_2025->minute != 0 ||
+        !near(ut1_civil_2025->second, 0.0, 1e-12) ||
+        ut1_civil_2000->year != 2000 || ut1_civil_2000->month != 1 ||
+        ut1_civil_2000->day != 1 || ut1_civil_2000->hour != 12 ||
+        ut1_civil_2000->minute != 0 ||
+        !near(ut1_civil_2000->second, 0.0, 1e-12) ||
+        qizheng::civil_from_ut1_jd(std::nan(""))) {
+        std::puts("UT1-JD-to-civil mismatch");
+        ++failures;
+    }
+    for (const auto& expected : kUt1Reference) {
+        const auto jd = qizheng::ut1_jd_from_civil(
+            expected.civil, qizheng::CivilTimeBasis::Ut1);
+        const auto civil = jd ? qizheng::civil_from_ut1_jd(*jd)
+                              : std::expected<qizheng::CivilDateTime,
+                                              std::string>{
+                                    std::unexpected(jd.error())};
+        if (!jd || !civil || civil->year != expected.civil.year ||
+            civil->month != expected.civil.month ||
+            civil->day != expected.civil.day ||
+            civil->hour != expected.civil.hour ||
+            civil->minute != expected.civil.minute ||
+            !near(civil->second, expected.civil.second, 1.5)) {
+            std::fprintf(stderr, "%s UT1 civil round-trip mismatch\n",
+                         expected.label);
+            ++failures;
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d time-scale test(s) failed\n", failures);
         return 1;

@@ -37,6 +37,9 @@ TT/TDB。返回值是 J2000/ICRF 质心位置与速度，以及地心视黄道�
 - TDB → TT：`tt_jd_from_tdb` 按 TDB−TT 级数迭代求逆。
 - TDB → UT1：`ut1_jd_from_tdb` 先由 TDB 求 TT，再在 UT1 历日年份处用
   ΔT 年表迭代求 `TT − ΔT`；同样是离线 ΔT 模型，不是 IERS EOP/DUT1。
+- UT1 → UT1 民用时：`civil_from_ut1_jd` 把 UT1 儒略日反算为秒取整的
+  `CivilDateTime`，只用于显示已求出的 UT1 时刻（如应用返照信息块）；
+  它不是 UTC 转换，不做闰秒处理。
 - UTC→UT1：`ut1_jd_from_civil` 的 `Utc` 分支先用闰秒表把 UTC 转为 TT，
   再用上述 ΔT 年表迭代求 UT1；这是离线 ΔT 模型，不能替代 IERS 发布的
   UT1−UTC。
@@ -53,7 +56,7 @@ TT/TDB。返回值是 J2000/ICRF 质心位置与速度，以及地心视黄道�
   平节点采用 Meeus 平均节点公式并加章动；平远地点采用 Meeus 平均近地点
   + 180°，乘平均倾角投影到黄道后加章动；
 - 时间尺度：UTC/UT1 民用时到 TT/TDB、UTC→UT1 的 ΔT 模型、闰秒校验、
-  GoodStar ΔT 年表插值、TDB→TT 与 TDB→UT1 换算；
+  GoodStar ΔT 年表插值、TDB→TT 与 TDB→UT1 换算、UT1 JD 反算民用时；
 - 地球定向与恒星时：地理坐标、IAU 2006 ERA 型 GMST 多项式、
   真黄赤交角、IAU 2000B 章动视恒星时、UTC/UT1 与 TT 显式输入；
 - 西洋基础：上升/中天、Placidus 与整宫制宫头，见

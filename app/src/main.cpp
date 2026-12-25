@@ -97,20 +97,21 @@ void print_usage(const char* program) {
         "  --year-branch NAME 显式年支（与 --year-stem 成对使用，默认 jia 与 zi）\n"
         "  --month-branch NAME 显式节气月支（默认 yin）\n"
         "  --self-palace NAME 七政四余身宫法：moon（默认）或 hour（生时逆酉）\n"
-        "  --chart-kind NAME  盘种：qizheng（七政四余，默认）或 western（西洋占星）\n"
+        "  --chart-kind NAME  盘种：qizheng（七政四余，默认）、western（西洋占星）、\n"
+        "                     solar-return（太阳返照）或 lunar-return（太阴返照）\n"
         "  --latitude DEG     西洋本命盘纬度（北纬为正，默认 0；南纬为负）\n"
         "  --longitude DEG    西洋本命盘经度（东经为正，默认 0；西经为负）\n"
         "  --house-system NAME 西洋宫制：placidus（默认）或 whole-sign\n"
         "  --agency SOCKET    LAP/Agency Unix socket（供 scripts/lap 观察与操作）\n"
         "  --snapshot PATH    渲染一帧并保存 PNG 后退出\n"
         "  --help             显示本帮助\n"
-        "  顶部“盘种”菜单切换七政四余/西洋占星，Esc 关闭菜单。\n"
+        "  顶部“盘种”菜单切换七政四余/西洋占星/太阳返照/太阴返照，Esc 关闭菜单。\n"
         "  七政四余页面：←/→ 时支，↑/↓ 身法，[ / ] 年柱，, / . 月支。\n"
         "  在“时间/地点”面板填写“四柱用时”（北京时间口径）后，由该时刻\n"
         "  推算四柱并驱动七政年/月/时柱；年/月/时柱的方向键与规则键暂不生效。\n"
         "  四柱用时留空时沿用显式年/月/时柱；四柱不做真太阳时/时区换算。\n"
-        "  西洋页面当前使用 --utc/--ut1、--latitude/--longitude 与 --house-system\n"
-        "  指定的时刻、地点和宫制。\n"
+        "  西洋本命与返照页面使用 --utc/--ut1、--latitude/--longitude 与 --house-system\n"
+        "  指定的本命时刻、地点和宫制；返照目标在时间/地点面板填写，留空取下一返照。\n"
         "时间可用 --utc/--ut1 从一个民用时刻得到 TDB/UT1，或用 --jd-tdb/--jd-ut1\n"
         "分别给出；两组不可混用。UTC→UT1 使用 GoodStar ΔT 年表模型，\n"
         "IERS EOP/DUT1、时区与夏令时未实现。四柱默认为显式年柱、节气月支\n"
@@ -243,6 +244,16 @@ void print_usage(const char* program) {
         out = qizheng::app::ChartKind::Western;
         return true;
     }
+    if (lower == "solar-return" || lower == "solar_return" ||
+        lower == "solarreturn" || text == "太阳返照") {
+        out = qizheng::app::ChartKind::WesternSolarReturn;
+        return true;
+    }
+    if (lower == "lunar-return" || lower == "lunar_return" ||
+        lower == "lunarreturn" || text == "太阴返照") {
+        out = qizheng::app::ChartKind::WesternLunarReturn;
+        return true;
+    }
     return false;
 }
 
@@ -263,6 +274,32 @@ void print_usage(const char* program) {
 
 [[nodiscard]] std::string window_title(qizheng::app::ChartKind kind) {
     return std::string{qizheng::app::chart_kind_label(kind)} + " · qizheng";
+}
+
+[[nodiscard]] const char* chart_kind_id_literal(
+    qizheng::app::ChartKind kind) noexcept {
+    switch (kind) {
+        case qizheng::app::ChartKind::Qizheng: return "qizheng";
+        case qizheng::app::ChartKind::Western: return "western";
+        case qizheng::app::ChartKind::WesternSolarReturn:
+            return "solar-return";
+        case qizheng::app::ChartKind::WesternLunarReturn:
+            return "lunar-return";
+    }
+    return "unknown";
+}
+
+[[nodiscard]] const char* chart_menu_node_id(
+    qizheng::app::ChartKind kind) noexcept {
+    switch (kind) {
+        case qizheng::app::ChartKind::Qizheng: return "chart_menu.qizheng";
+        case qizheng::app::ChartKind::Western: return "chart_menu.western";
+        case qizheng::app::ChartKind::WesternSolarReturn:
+            return "chart_menu.solar_return";
+        case qizheng::app::ChartKind::WesternLunarReturn:
+            return "chart_menu.lunar_return";
+    }
+    return "";
 }
 
 [[nodiscard]] bool parse_options(int argc, char** argv,
@@ -532,9 +569,7 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
     chart_button.name = store(
         "盘种：" +
         std::string{qizheng::app::chart_kind_label(state.kind)});
-    chart_button.value =
-        state.kind == qizheng::app::ChartKind::Qizheng ? "qizheng"
-                                                       : "western";
+    chart_button.value = chart_kind_id_literal(state.kind);
     chart_button.description = "展开或收起盘种菜单";
     chart_button.bounds = libliui_rect{state.button_rect.x,
                                        state.button_rect.y,
@@ -563,26 +598,28 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
     if (state.menu_open) {
         const auto items = qizheng::app::chart_menu_items(state.kind);
         const libliui::ui::MenuDesc desc{items, -1, -1};
-        for (std::uint32_t index = 0; index < 2; ++index) {
+        for (std::uint32_t index = 0;
+             index < qizheng::app::kChartKindCount; ++index) {
             const auto item_rect = libliui::ui::menu_item_rect(
                 desc, state.menu_rect, index);
             if (!item_rect) {
                 continue;
             }
+            const qizheng::app::ChartKind kind =
+                qizheng::app::chart_kind_at(index);
             libliui_canvas_agency_object item{};
             item.struct_size = sizeof(item);
-            item.id = index == 0 ? "chart_menu.qizheng"
-                                 : "chart_menu.western";
+            item.id = chart_menu_node_id(kind);
             item.role = "menu_item";
-            item.name = index == 0 ? "七政四余" : "西洋占星";
-            item.value = index == 0 ? "qizheng" : "western";
+            item.name = store(std::string{
+                qizheng::app::chart_kind_label(kind)});
+            item.value = chart_kind_id_literal(kind);
             item.description = "切换盘种";
             item.bounds = libliui_rect{item_rect->x, item_rect->y,
                                        item_rect->width,
                                        item_rect->height};
             item.flags = LIBLIUI_AGENCY_NODE_FOCUSABLE;
-            if ((index == 0) ==
-                (state.kind == qizheng::app::ChartKind::Qizheng)) {
+            if (state.kind == kind) {
                 item.flags |= LIBLIUI_AGENCY_NODE_CHECKED;
             }
             item.actions = kClickActions;
@@ -635,6 +672,8 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                   layout.longitude_field);
         add_field("input.flow_age", "流年虚岁", 4,
                   layout.flow_age_field);
+        add_field("input.return_target", "返照目标时刻", 5,
+                  layout.return_target_field);
 
         const auto add_option =
             [&](const char* id, const char* name,
@@ -728,11 +767,10 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
         objects.push_back(object);
     };
     add_state("state.chart_kind", "盘种",
-              state.kind == qizheng::app::ChartKind::Qizheng ? "qizheng"
-                                                             : "western");
+              chart_kind_id_literal(state.kind));
     add_state("state.chart_kind_label", "盘种名称",
-              state.kind == qizheng::app::ChartKind::Qizheng ? "七政四余"
-                                                             : "西洋占星");
+              store(std::string{
+                  qizheng::app::chart_kind_label(state.kind)}));
     add_state("state.menu_open", "盘种菜单展开",
               state.menu_open ? "true" : "false");
     add_state("state.input_open", "时间/地点面板展开",
@@ -748,7 +786,8 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                               ? "local_time"
                               : state.input_focus == 2 ? "latitude"
                               : state.input_focus == 3 ? "longitude"
-                                                       : "flow_age");
+                              : state.input_focus == 4 ? "flow_age"
+                                                       : "return_target");
     add_state("state.input_time_basis", "输入时间基准",
               state.input_time_basis ==
                       qizheng::CivilTimeBasis::Utc
@@ -785,6 +824,28 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                   : "whole_sign");
     add_state("state.day_birth", "当前昼夜（卦气）",
               current.day_birth ? "day" : "night");
+    add_state("state.return_target_text", "已提交返照目标时刻",
+              store(current.return_target_text));
+    const auto return_info = [](const qizheng::app::WesternViewModel*
+                                    view) {
+        std::string text;
+        if (view == nullptr) {
+            return text;
+        }
+        for (const auto& row : view->return_rows) {
+            if (!text.empty()) {
+                text += " · ";
+            }
+            text += row.label;
+            text += " ";
+            text += row.value;
+        }
+        return text;
+    };
+    add_state("state.solar_return", "太阳返照信息",
+              store(return_info(views.western_solar_return)));
+    add_state("state.lunar_return", "太阴返照信息",
+              store(return_info(views.western_lunar_return)));
     add_state("state.local_time_text", "当前四柱用时文本",
               store(current.local_time_text));
     add_state("state.four_pillars_active", "四柱用时已启用",
@@ -860,18 +921,25 @@ libliui_result LIBLIUI_CALL lap_control_action(
     } else if (ends_with(node, "topbar.time_location")) {
         rect = runtime->shell->input_button_rect;
     } else if (ends_with(node, "chart_menu.qizheng") ||
-               ends_with(node, "chart_menu.western")) {
+               ends_with(node, "chart_menu.western") ||
+               ends_with(node, "chart_menu.solar_return") ||
+               ends_with(node, "chart_menu.lunar_return")) {
         if (!runtime->shell->menu_open) {
             return LIBLIUI_RESULT_UNSUPPORTED;
         }
-        const int index =
-            ends_with(node, "chart_menu.western") ? 1 : 0;
+        std::uint32_t index = 0;
+        if (ends_with(node, "chart_menu.western")) {
+            index = 1;
+        } else if (ends_with(node, "chart_menu.solar_return")) {
+            index = 2;
+        } else if (ends_with(node, "chart_menu.lunar_return")) {
+            index = 3;
+        }
         const auto items = qizheng::app::chart_menu_items(
             runtime->shell->kind);
         const libliui::ui::MenuDesc desc{items, -1, -1};
         const auto item_rect = libliui::ui::menu_item_rect(
-            desc, runtime->shell->menu_rect,
-            static_cast<std::uint32_t>(index));
+            desc, runtime->shell->menu_rect, index);
         if (!item_rect) {
             return item_rect.error().code;
         }
@@ -886,6 +954,9 @@ libliui_result LIBLIUI_CALL lap_control_action(
         rect = input_layout.longitude_field;
     } else if (input_open && ends_with(node, "input.flow_age")) {
         rect = input_layout.flow_age_field;
+    } else if (input_open &&
+               ends_with(node, "input.return_target")) {
+        rect = input_layout.return_target_field;
     } else if (input_open && ends_with(node, "input.basis.utc")) {
         rect = half_rect(input_layout.basis_control, 0);
     } else if (input_open && ends_with(node, "input.basis.ut1")) {
@@ -974,20 +1045,13 @@ libliui_result LIBLIUI_CALL lap_command_result(
         }
         const std::string kind = args["kind"].get<std::string>();
         qizheng::app::ChartKind selected;
-        if (kind == "qizheng" || kind == "七政四余") {
-            selected = qizheng::app::ChartKind::Qizheng;
-        } else if (kind == "western" || kind == "西洋占星") {
-            selected = qizheng::app::ChartKind::Western;
-        } else {
+        if (!parse_chart_kind(kind, selected)) {
             return LIBLIUI_RESULT_INVALID_ARGUMENT;
         }
         (void)qizheng::app::select_chart_kind(*runtime->shell, selected);
         (void)(*runtime->window)->set_title(window_title(selected));
         (void)(*runtime->window)->request_frame();
-        nlohmann::json result{
-            {"kind", selected == qizheng::app::ChartKind::Qizheng
-                         ? "qizheng"
-                         : "western"}};
+        nlohmann::json result{{"kind", chart_kind_id_literal(selected)}};
         const std::string text = result.dump();
         char* copy = static_cast<char*>(std::malloc(text.size() + 1u));
         if (copy == nullptr) {
@@ -1086,6 +1150,30 @@ int main(int argc, char** argv) {
         western_result->footer = footer_prefix + western_result->footer;
         western_view = std::move(*western_result);
     }
+    const auto build_return_view =
+        [&](const qizheng::western::ChartRequest& natal_request,
+            qizheng::western::ReturnBody body,
+            std::optional<double> target_jd_tdb,
+            const std::string& prefix)
+        -> std::optional<qizheng::app::WesternViewModel> {
+        auto result = qizheng::app::make_western_return_view_model(
+            *ephemeris, natal_request, body, target_jd_tdb);
+        if (!result) {
+            std::fprintf(stderr, "返照排盘失败: %s\n",
+                         result.error().c_str());
+            return std::nullopt;
+        }
+        result->footer = prefix + result->footer;
+        return std::move(*result);
+    };
+    std::optional<qizheng::app::WesternViewModel>
+        western_solar_return_view = build_return_view(
+            western_request, qizheng::western::ReturnBody::Sun,
+            std::nullopt, footer_prefix);
+    std::optional<qizheng::app::WesternViewModel>
+        western_lunar_return_view = build_return_view(
+            western_request, qizheng::western::ReturnBody::Moon,
+            std::nullopt, footer_prefix);
 
     libliui::xun::Scene scene = qizheng::app::build_scene();
 
@@ -1110,7 +1198,11 @@ int main(int argc, char** argv) {
     qizheng::app::ShellState shell_state;
     shell_state.kind = options.chart_kind;
     qizheng::app::ShellViews shell_views{
-        &*view, western_view ? &*western_view : nullptr, &input_current};
+        &*view,
+        western_view ? &*western_view : nullptr,
+        &input_current,
+        western_solar_return_view ? &*western_solar_return_view : nullptr,
+        western_lunar_return_view ? &*western_lunar_return_view : nullptr};
     if (!qizheng::app::register_shell_leaf(resources, shell_views,
                                            shell_state, *theme)) {
         std::fprintf(stderr, "注册盘面外壳失败\n");
@@ -1216,6 +1308,19 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "西洋排盘失败: %s\n",
                          next_western_result.error().c_str());
         }
+        const std::optional<double> return_target_jd =
+            parsed->return_target_given
+                ? std::optional<double>{
+                      parsed->return_target_jd.jd_tdb}
+                : std::nullopt;
+        std::optional<qizheng::app::WesternViewModel>
+            next_solar_return_view = build_return_view(
+                next_western, qizheng::western::ReturnBody::Sun,
+                return_target_jd, next_footer_prefix);
+        std::optional<qizheng::app::WesternViewModel>
+            next_lunar_return_view = build_return_view(
+                next_western, qizheng::western::ReturnBody::Moon,
+                return_target_jd, next_footer_prefix);
 
         request = std::move(next_request);
         rule_input = next_rule;
@@ -1226,6 +1331,8 @@ int main(int argc, char** argv) {
         footer_prefix = std::move(next_footer_prefix);
         *view = std::move(*next_view);
         western_view = std::move(next_western_view);
+        western_solar_return_view = std::move(next_solar_return_view);
+        western_lunar_return_view = std::move(next_lunar_return_view);
         if (parsed->time_given) {
             input_current.has_civil_time = true;
             input_current.civil_time_text =
@@ -1246,10 +1353,23 @@ int main(int argc, char** argv) {
         input_current.house_system = parsed->house_system;
         input_current.day_birth = parsed->day_birth;
         input_current.flow_age = parsed->flow_age;
+        input_current.return_target_text =
+            parsed->return_target_given
+                ? qizheng::app::format_civil_time(
+                      parsed->return_target)
+                : std::string{};
         shell_views.qizheng = &*view;
         shell_views.western =
             western_view ? &*western_view : nullptr;
         shell_views.input = &input_current;
+        shell_views.western_solar_return =
+            western_solar_return_view
+                ? &*western_solar_return_view
+                : nullptr;
+        shell_views.western_lunar_return =
+            western_lunar_return_view
+                ? &*western_lunar_return_view
+                : nullptr;
         shell_state.input_error.clear();
         shell_state.input_open = false;
         shell_state.input_focus = -1;

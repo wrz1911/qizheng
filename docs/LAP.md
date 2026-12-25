@@ -71,30 +71,33 @@ host 的 grant 提供：
 | `qizheng:object:topbar.time_location` | button | `click` | 顶部“时间/地点”按钮；打开/收起输入面板 |
 | `qizheng:object:chart_menu.qizheng` | menu_item | `click` | 菜单展开时才存在；切到七政四余，当前项带 checked |
 | `qizheng:object:chart_menu.western` | menu_item | `click` | 菜单展开时才存在；切到西洋占星，当前项带 checked |
+| `qizheng:object:chart_menu.solar_return` | menu_item | `click` | 菜单展开时才存在；切到太阳返照，当前项带 checked |
+| `qizheng:object:chart_menu.lunar_return` | menu_item | `click` | 菜单展开时才存在；切到太阴返照，当前项带 checked |
 | `qizheng:object:input.time` | text_field | `click` | 面板打开时才存在；星盘时刻文本，点击聚焦 |
 | `qizheng:object:input.local_time` | text_field | `click` | 面板打开时才存在；四柱用时（北京时间口径）文本 |
 | `qizheng:object:input.latitude` | text_field | `click` | 面板打开时才存在；纬度文本 |
 | `qizheng:object:input.longitude` | text_field | `click` | 面板打开时才存在；经度文本 |
 | `qizheng:object:input.flow_age` | text_field | `click` | 面板打开时才存在；流年虚岁文本（留空不标） |
+| `qizheng:object:input.return_target` | text_field | `click` | 面板打开时才存在；返照目标时刻文本（留空取下一返照） |
 | `qizheng:object:input.basis.utc` | radio_button | `click` | 面板打开时才存在；时刻基准 UTC |
 | `qizheng:object:input.basis.ut1` | radio_button | `click` | 面板打开时才存在；时刻基准 UT1 |
 | `qizheng:object:input.house.placidus` | radio_button | `click` | 面板打开时才存在；西洋宫制 Placidus |
 | `qizheng:object:input.house.whole_sign` | radio_button | `click` | 面板打开时才存在；西洋宫制整宫制 |
 | `qizheng:object:input.day.day` | radio_button | `click` | 面板打开时才存在；卦气用昼生 |
 | `qizheng:object:input.day.night` | radio_button | `click` | 面板打开时才存在；卦气用夜生 |
-| `qizheng:object:input.apply` | button | `click` | 面板打开时才存在；提交草稿并重建两盘 |
+| `qizheng:object:input.apply` | button | `click` | 面板打开时才存在；提交草稿并重建七政、西洋本命与返照视图 |
 | `qizheng:object:input.close` | button | `click` | 面板打开时才存在；取消并关闭面板 |
 
 状态节点：
 
 | 节点 | 含义 |
 |---|---|
-| `state.chart_kind` | `qizheng` 或 `western` |
+| `state.chart_kind` | `qizheng`、`western`、`solar-return` 或 `lunar-return` |
 | `state.chart_kind_label` | 当前盘种中文名 |
 | `state.menu_open` | 盘种菜单是否展开 |
 | `state.input_open` | 时间/地点面板是否展开 |
 | `state.input_error` | 提交校验/换算错误；空字符串表示无错误 |
-| `state.input_focus` | 文本框焦点：`none`、`time`、`local_time`、`latitude`、`longitude`、`flow_age` |
+| `state.input_focus` | 文本框焦点：`none`、`time`、`local_time`、`latitude`、`longitude`、`flow_age`、`return_target` |
 | `state.input_time_basis` | 面板当前选中的 UTC/UT1（草稿选择） |
 | `state.input_house_system` | 面板当前选中的宫制（草稿选择） |
 | `state.input_day_birth` | 面板当前选中的昼夜（草稿选择）：`day`/`night` |
@@ -113,6 +116,9 @@ host 的 grant 提供：
 | `state.flow_age` | 已应用的当前流年虚岁；未选择时为空字符串 |
 | `state.flow_year` | 已应用流年的年柱（如 `戊寅`）；未选择时为空 |
 | `state.flow_limit_house` | 当前流年虚岁所在的大限宫名（如 `相貌`）；未选择时为空 |
+| `state.return_target_text` | 已提交的返照目标时刻文本；空表示取下一返照 |
+| `state.solar_return` | 太阳返照信息（本命/返照/目标/相差/说明）；不可用时为空 |
+| `state.lunar_return` | 太阴返照信息（本命/返照/目标/相差/说明）；不可用时为空 |
 
 `input.*` 只在面板打开时投影。`state.input_time_basis` 与
 `state.input_house_system` 反映面板选择，即使已取消也可能保留上次草稿
@@ -134,6 +140,12 @@ host 的 grant 提供：
 的流年虚岁、推得的年柱及其所在大限宫；它们只影响起岁环高亮（大限宫段
 与年格）和圆心摘要，不改变星盘、四柱或卦气。流年虚岁按当前大限总区间
 校验；改变时支会清除已应用的流年选择及对应大限宫。
+`state.return_target_text` 是已提交的返照目标文本，留空表示默认下一返照。
+`state.solar_return`/`state.lunar_return` 对应两个已构建的返照视图，格式
+如 `本命 UT1 2025-11-21 00:00:00 · 返照 UT1 2026-11-21 05:45:31 ·
+目标 UT1 2026-11-21 00:00:00 · 相差 0.240 天`；目标留空时末尾还有
+`说明 目标留空，取下一返照`。返照目标填写值若前后 30 天内无返照，该
+状态为空，返照页显示不可用。
 
 `<prefix>:canvas` 及其 `state` 子节点由 CanvasAgency 提供窗口尺寸、
 缩放和变换信息。状态节点使用零尺寸 bounds；它们用于观察，不是点击目标。
@@ -153,9 +165,10 @@ LAP 客户端应使用 `observe.snapshot` 得到的 bounds，而不是假设固�
 }
 ```
 
-`kind` 接受 `qizheng`、`western`，也接受中文盘种名。命令会关闭盘种菜单并
-收起已打开的时间/地点面板，然后切换当前盘种；结果返回
-`{"kind":"qizheng"}` 或 `{"kind":"western"}`。
+`kind` 接受 `qizheng`、`western`、`solar-return`、`lunar-return`，也接受
+中文盘种名与下划线别名。命令会关闭盘种菜单并收起已打开的时间/地点
+面板，然后切换当前盘种；结果返回对应稳定标识，如
+`{"kind":"solar-return"}`。
 
 ```sh
 ../libliui/scripts/lap call --socket /tmp/qizheng-lap.sock command \
@@ -181,7 +194,8 @@ LAP 客户端应使用 `observe.snapshot` 得到的 bounds，而不是假设固�
 输入面板的语义动作同样通过当前 bounds 点击；文本框的 `click` 只负责
 聚焦，文本内容用 `input.inject` 的 `text`/`key` 事件写入。`input.apply`
 会调用与真实“应用”按钮相同的提交函数，并在四柱用时存在时更新七政
-年/月/时柱、在昼夜变化时更新卦气后重建两盘。`input.local_time` 是与
+年/月/时柱、在昼夜变化时更新卦气后重建七政、西洋本命与太阳/太阴返照
+视图。`input.local_time` 是与
 `input.time` 独立的四柱用时字段：
 
 ```sh
@@ -231,8 +245,8 @@ libliui 公共的 `Window::inject_pointer/key/text_input/touch` 进入，与真�
 语义对象读取 bounds。键盘 `mods` 使用 shift=1、ctrl=2、alt=4、super=8。
 `text`/`ime` 事件只有在有焦点文本字段时才会写入；字段点击、焦点和值
 由 `input.*` 与 `state.input_focus` 观察。`Tab`、`Shift+Tab`、回车与
-`Esc` 同样通过 `key` 事件进入面板的键盘路径；面板有五个文本字段
-（星盘时刻、四柱用时、纬度、经度、流年虚岁）。
+`Esc` 同样通过 `key` 事件进入面板的键盘路径；面板有六个文本字段
+（星盘时刻、四柱用时、纬度、经度、流年虚岁、返照目标）。
 
 ## 窗口帧捕获
 
@@ -303,17 +317,18 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
 - `lap probe` 成功完成握手、`describe`、`observe.snapshot` 和
   `render.snapshot`，捕获 `2430×1320` 窗口帧；
 - `act` 点击 `topbar.chart_kind` 后菜单展开，状态节点变为
-  `state.menu_open=true`，并出现两个菜单项对象；
+  `state.menu_open=true`，并出现七政四余、西洋占星、太阳返照、太阴返照
+  四个菜单项对象；
 - `act` 点击 `chart_menu.western` 后盘种变为 `western`、菜单关闭；
 - `command chart.set_kind` 切回七政四余，命令结果返回新盘种；
 - `input.inject` 的 pointer 按下打开菜单，随后 key `Escape` 关闭菜单；
 - `act` 打开 `topbar.time_location` 后面板展开，`input.time`/`local_time`/
-  `latitude`/`longitude`/`flow_age`、UTC/UT1、宫制、昼夜、应用/取消对象与 `state.input_*`
+  `latitude`/`longitude`/`flow_age`/`return_target`、UTC/UT1、宫制、昼夜、应用/取消对象与 `state.input_*`
   节点出现；
 - 通过 `act` 聚焦字段并用 `input.inject` 写入
   `2025-08-01T12:00:00`、`39.9042`、`116.4074`，切换整宫制后点击
   `input.apply`，面板关闭且 `state.time_text`、`state.latitude`、
-  `state.longitude`、`state.house_system` 更新；两盘用新输入重建，
+  `state.longitude`、`state.house_system` 更新；各盘用新输入重建，
   切到西洋盘可见页头经纬度与页脚时间变化；
 - 输入非法纬度 `90` 并应用时，`state.input_error` 显示中文错误且面板
   保持打开；取消、`Esc`、点击面板外均能关闭并丢弃草稿；
@@ -329,7 +344,7 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   `Left`，清空四柱用时后得到 `state.rule_subtitle` 为
   “显式 乙巳年 · 未月 · 午时”（快捷键锁生效）；清空后再次注入 `Left`，
   摘要变为“显式 乙巳年 · 未月 · 巳时”（快捷键恢复）；非法四柱日期
-  `2025-02-30T12:00:00` 显示“四柱用时无效”并保持面板打开；五个文本字段
+  `2025-02-30T12:00:00` 显示“四柱用时无效”并保持面板打开；六个文本字段
   的 Tab 顺序、
   `input.local_time` 聚焦/预填也已核对；
 - 卦气昼夜的 LAP 验证：打开面板后点击 `input.day.night`，
@@ -337,8 +352,18 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   点击 `input.apply` 后 `state.day_birth` 为 `night`、`state.guaqi` 以
   “夜生”开头且为月宫；再点击 `input.day.day` 并应用后恢复“昼生”与
   日宫；
-- 流年虚岁的 LAP 验证：`input.flow_age` 存在，五个文本字段的 Tab 顺序为
-  time/local_time/latitude/longitude/flow_age；写入 15 并应用后
+- 西洋返照的 LAP 验证：盘种菜单有 `chart_menu.solar_return`/
+  `chart_menu.lunar_return`；点击后 `state.chart_kind` 为
+  `solar-return`/`lunar-return`、`state.chart_kind_label` 为“太阳返照”/
+  “太阴返照”；目标留空时 `state.solar_return`/`state.lunar_return` 含
+  本命、返照、目标、相差与“说明 目标留空，取下一返照”；在面板填写
+  `input.return_target` 为 `2026-11-21T00:00:00` 并应用后，
+  `state.return_target_text` 为该文本，`state.solar_return` 的目标为
+  `UT1 2026-11-21 00:00:00` 且不再含“目标留空”；写入非法目标显示
+  “返照目标时刻格式无效”并保持面板打开；清空并应用后恢复默认下一返照；
+  真实快照核对太阳/太阴返照页与“返照”信息块；
+- 流年虚岁的 LAP 验证：`input.flow_age` 存在，六个文本字段的 Tab 顺序为
+  time/local_time/latitude/longitude/flow_age/return_target；写入 15 并应用后
   `state.flow_age` 为 `15`、`state.flow_year` 为 `戊寅`、
   `state.flow_limit_house` 为 `相貌`、面板关闭，重新
   打开时预填 15；写入 101 显示“流年虚岁须在 1 至 100 之间”，写入 0 显示

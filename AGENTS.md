@@ -25,7 +25,7 @@
 | 规则/数表 | 使用公开、可署名的数据来源，保留出处与许可；不复制 Moira GPL 表 |
 | UI | 应用层基于主线 libliui；首版为仓库内可选 `app/`，领域库不依赖 libliui |
 | 排盘界面 | 每个盘种单一整页浅色盘面，圆环按实际度数排布，四周信息常显；盘种之间用现成菜单切换；不维护显示模式/主题切换；参考 Moira 高分辨率界面的排版，不复制其 GPL 代码或资源 |
-| 西洋占星 | 与七政四余同属一个应用；先做热带黄道本命盘（七政三王、Placidus/整宫制、主要相位、逆行），用 libliui 现成菜单做盘种切换；返照/流年/推运/合盘与小行星、恒星后补 |
+| 西洋占星 | 与七政四余同属一个应用；先做热带黄道本命盘（七政三王、Placidus/整宫制、主要相位、逆行），用 libliui 现成菜单做盘种切换；太阳/太阴返照已接入，流年/推运/合盘与小行星、恒星后补 |
 | 推进顺序 | 共享天文与输入基础 → 西洋本命盘领域 → 盘种菜单、西洋单页与基本输入 → 七政四余未完成项 → 西洋进阶盘种 |
 | 开发方式 | 过程透明：每个里程碑提交并推送 GitHub；不重写历史 |
 | 精度 | 不要求逐位复现 Moira/SWE 的 0.0001° 结果；定义并验收自己的精度与边界 |
@@ -194,8 +194,8 @@ ctest --test-dir build-app --output-on-failure
   2..3000，`qizheng.four_pillars` 测试覆盖公开命例、2025 立春/惊蛰边界、
   独立 JDN 日柱/时柱循环与非法输入；应用接入由 ADR-0020 完成，四柱用时
   留空时仍使用显式年/月/时柱；见 ADR-0019 与 [docs/SIZHU.md](docs/SIZHU.md)；
-- 已实现可选 `app/`：libliui Wayland 窗口与七政四余/西洋占星两个盘种，
-  Xun 只承载一个 `qizheng.shell` 自定义叶子；顶部 40px 栏用
+- 已实现可选 `app/`：libliui Wayland 窗口与七政四余、西洋占星、太阳返照、
+  太阴返照四个盘种；Xun 只承载一个 `qizheng.shell` 自定义叶子；顶部 40px 栏用
   `MenuButton` + `Menu` 切换盘种，当前项带选中标记，点击菜单外或 `Esc`
   关闭；右侧“时间/地点”`Button` 打开固定输入面板。每个盘种仍是
   1640×900 基准的单一整页浅色盘面，页面区域变化时等比缩放，不增加
@@ -210,20 +210,23 @@ ctest --test-dir build-app --output-on-failure
   快照；左侧显示命身、图例、神煞（99 表与六条规则）、卦气与说明，右侧显示十一曜、十八化曜（三列）、
   其余二十四表（六列四行）、四规则与快捷键，四凶行用危险色。
   西洋本命盘页显示按上升点定向的圆盘、
-  十曜、十二宫宫头、全部主要相位与说明。两盘共用的星盘时刻、地点与
-  西洋宫制由启动参数或“时间/地点”面板配置；面板有星盘时刻（UTC/UT1）、
-  四柱用时（北京时间口径）、经纬度、流年虚岁、Placidus/整宫制与昼夜（卦气）。星盘时刻留空保持
+  十曜、十二宫宫头、全部主要相位与说明；太阳/太阴返照页复用其布局。
+  各盘共用的星盘时刻、地点与西洋宫制由启动参数或“时间/地点”面板配置；面板有星盘时刻（UTC/UT1）、
+  四柱用时（北京时间口径）、经纬度、流年虚岁、返照目标时刻、
+  Placidus/整宫制与昼夜（卦气）。星盘时刻留空保持
   当前 TDB/UT1，四柱用时留空沿用显式年/月/时柱；填写四柱用时后按
   ADR-0019 推算四柱并驱动七政年/月/时柱，页头显示完整四柱，年/月/时柱
   快捷键暂停而 ↑/↓ 身法仍可用；清空后派生柱保留为显式输入并恢复快捷键。
-  星盘时刻与四柱用时独立；应用后重建两盘并更新页脚/页头，校验错误留在
-  面板；昼夜默认昼生，只影响卦气；流年虚岁为空时不标流年，有效时按当前
-  大限区间校验后标大限宫段、年格与推得年柱，时支改变时清除。面板是浮层而非显示模式；打开时接管键盘（Tab/Shift+Tab 切换
-  五个文本字段、回车应用、Esc 或外部点击取消），与盘种菜单互斥。默认
+  星盘时刻与四柱用时独立；应用后重建七政、西洋本命与太阳/太阴返照视图
+  并更新页脚/页头，校验错误留在面板；昼夜默认昼生，只影响卦气；流年
+  虚岁为空时不标流年，有效时按当前大限区间校验后标大限宫段、年格与推得
+  年柱，时支改变时清除；返照目标为空取下一返照（太阳约 365.24 天、太阴
+  约 27.32 天），非空按目标前后 30 天查找。面板是浮层而非显示模式；打开时接管键盘（Tab/Shift+Tab 切换
+  六个文本字段、回车应用、Esc 或外部点击取消），与盘种菜单互斥。默认
   窗口 1620×880，最小 1280×720；页面坐标、字号与线宽在 `page.*`
   手动换算，顶部菜单在窗口坐标独立绘制。应用测试
   `qizheng.app` 无头验证单页外壳、视口适配、七政键盘映射与摘要、西洋
-  视图模型、十二宫起岁文本、菜单项标签/选中标志、按钮打开、菜单项选择、
+  本命与太阳/太阴返照视图、十二宫起岁文本、四项菜单标签/选中标志、按钮打开、菜单项选择、
   `Esc` 与菜单外关闭；另核对 `parse_chart_input` 与输入面板的预填、字段聚焦、文本
   编辑、Tab/Shift+Tab、基准/宫制/昼夜分段、四柱用时解析/四柱摘要/锁定标记、
   卦气昼夜与 `guaqi_text`、神煞 99 表数量与关键索引/取值、
@@ -236,8 +239,9 @@ ctest --test-dir build-app --output-on-failure
   观察、`render.snapshot`、`input.inject`、
   盘种菜单动作、时间/地点面板对象/动作（含 `input.local_time`、
   `input.flow_age`、`state.four_pillars*`、`state.flow_age`/
-  `state.flow_year`、`state.flow_limit_house`）与 `chart.set_kind` 命令，
-  真实输入与命令驱动同一
+  `state.flow_year`、`state.flow_limit_house`、`input.return_target`、
+  `state.return_target_text`、`state.solar_return`/`state.lunar_return`）
+  与 `chart.set_kind` 命令，真实输入与命令驱动同一
   界面状态机；
   详见 [docs/APP.md](docs/APP.md) 与 [docs/LAP.md](docs/LAP.md)；
 - 已实现西洋占星共享基础：`GeoLocation`、`EarthOrientation`、
@@ -254,14 +258,17 @@ ctest --test-dir build-app --output-on-failure
 - 已实现西洋返照时刻：`western::ReturnBody`/`ReturnMoment` 与
   `find_return` 查找太阳/太阴视黄经回到本命黄经的最近时刻
   （目标 ±≤30 天，0.25 天采样+二分）；真实 DE440s 与桩 provider
-  测试通过；尚无返照页面、目标时刻输入或盘种菜单接入；
-- 下一步（尚未实现）：按 ADR-0016 继续返照盘应用接入与目标时刻输入，
-  再推进流年、推运、合盘等西洋进阶盘种；同时流年星与行限、星格、
-  输入完善；
+  测试通过；
+- 已实现应用太阳/太阴返照：盘种菜单扩为四项；输入面板新增第六字段
+  `return_target`（空=下一返照，非空=目标±30 天），高度 548；视图模型
+  `make_western_return_view_model` 生成返照盘与“返照”信息行；
+  `civil_from_ut1_jd` 用于显示 UT1 时间；详见下面项目记忆；
+- 下一步（尚未实现）：按 ADR-0016 继续流年、推运、合盘等西洋进阶盘种；
+  同时流年星与行限、星格、输入完善；
   星盘时刻与四柱用时仍为
   独立输入，统一到带时区/夏令时/真太阳时的单一本地出生时间也是后续
-  工作；之后扩展西洋返照、流年、推运、太阳弧角、关系、组合、比较等
-  进阶盘种。
+  工作；其余西洋进阶盘种（流年、推运、太阳弧角、关系、组合、比较）
+  随后继续。
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
   应用还依赖 libliui 的 agency/agency_host/canvas_agency、nlohmann_json 与
   xkbcommon（均只进入应用构建）；
@@ -280,8 +287,8 @@ ctest --test-dir build-app --output-on-failure
   时区/DST/真太阳时尚未实现；时支直接选择/日时
   步进、盘面指针交互（已实现顶部菜单与时间/地点面板的指针交互，圆盘
   本身尚无指针交互）、应用安装与视觉回归也尚未实现；盘种菜单、西洋
-  本命盘单页与时间/地点输入面板已实现，返照盘页面/目标时刻输入与
-  流年、推运、合盘等西洋进阶盘种尚未实现（返照时刻与 TDB→UT1 已就绪）；
+  本命盘单页与时间/地点输入面板、太阳/太阴返照盘已实现，流年、推运、
+  合盘等西洋进阶盘种尚未实现；
   外行星仍用质心段；GoodStar 其余数表待导入。
 
 ## 工作方式
@@ -351,17 +358,19 @@ ctest --test-dir build-app --output-on-failure
   `docs/AGENCY-PROTOCOL.md`、`examples/lap-starter/` 与公开 agency/canvas 头。
 - **应用内时间/地点输入面板（2026-12-25，已实现）**：顶部“时间/地点”
   `Button` 打开固定浮层（初版 540×336；四柱用时接入后 540×424；流年
-  虚岁接入后 540×486），使用 libliui `TextField`/
+  虚岁接入后 540×486；返照目标接入后 540×548），使用 libliui `TextField`/
   `TextEdit`、`Segmented` 与 `Button`，不引入自绘文本编辑器；字段由
   已提交输入预填（坐标四位小数）。`chart_input.*` 校验经度/纬度范围与
-  时刻格式，空时刻保持当前 TDB/UT1；提交重算 TDB/UT1/TT 并重建两盘，
-  七政失败整体回退、西洋失败则保留七政并显示不可用；面板打开时接管
+  时刻格式，空时刻保持当前 TDB/UT1；提交重算 TDB/UT1/TT 并重建七政、
+  西洋本命与太阳/太阴返照视图，七政失败整体回退、西洋失败则保留七政
+  并显示不可用；面板打开时接管
   Tab/Shift+Tab/回车/Esc，取消/外部点击丢弃草稿。保持单页与不增加显示
   模式；星盘时刻侧不推算时支/年柱/月支，没有时区/DST/真太阳时/城市库。
   后续 ADR-0020 在面板增加“四柱用时（北京时间口径）”文本框；填写后
   驱动年/月/时柱并暂停相关快捷键，清空后派生柱保留为显式输入。后续
   ADR-0026 再增加“流年虚岁”文本框，文本字段变为五个、Tab 循环五个
-  字段。LAP 投影
+  字段；后续 ADR-0030 再增加“返照目标时刻”文本框，文本字段变为六个、
+  Tab 循环六个字段。LAP 投影
   `topbar.time_location`、`input.*` 与 `state.input_*`，`act`/文本注入走
   真实窗口路径。来源：libliui 的 `ui/text_edit.hpp`、`ui/text_field.hpp`、
   `ui/segmented.hpp`、`ui/button.hpp` 公共头；[ADR-0018](docs/adr/0018-in-app-time-location-input.md)。
@@ -489,11 +498,30 @@ ctest --test-dir build-app --output-on-failure
   迭代 `TT−ΔT`，离线模型、年份 1..3000。桩 provider 覆盖太阳/太阴/
   精确过零/多候选最近/无解/边界/错误；真实 DE440s 验证返照时刻黄经
   回到本命（1e-6°）；`qizheng.time` 核对 TDB→UT1 与 UTC→UT1 一致
-  （2e-9 天）。应用尚未接入返照盘页面/目标时刻输入/盘种菜单。来源：
+  （2e-9 天）。当时应用尚未接入返照盘页面/目标时刻输入/盘种菜单；
+  后续 ADR-0030 已接入太阳/太阴返照盘。来源：
   `western.hpp/.cpp`、`time.hpp`、`src/ephemeris/time.cpp`、
   `western_test.cpp`、`chart_jpl_test.cpp`、`time_test.cpp`；决定见
   [ADR-0029](docs/adr/0029-western-return-moments.md) 与
   `docs/WESTERN.md`。
+- **应用太阳/太阴返照（2026-12-25，已实现）**：`ChartKind` 增加
+  `WesternSolarReturn`/`WesternLunarReturn`，盘种菜单固定四项
+  （七政四余、西洋占星、太阳返照、太阴返照），LAP/CLI 标识为
+  `solar-return`/`lunar-return`；`chart.set_kind` 与 `--chart-kind`
+  使用同一解析。输入面板增加第六字段“返照目标时刻”，用所选 UTC/UT1
+  基准；空表示取本命后的下一返照（太阳约 365.24 天、太阴约 27.32 天，
+  附近 3 天搜索），非空按目标前后 30 天查找；面板高 548。视图模型
+  `make_western_return_view_model` 以当前星盘时刻为本命时刻，复用西洋
+  本命盘布局、标题/副标题，并在左栏增加“返照”块（本命/返照/目标
+  UT1 民用时、相差三位小数、目标留空说明）；UT1 显示由
+  `civil_from_ut1_jd` 反算。无返照或排盘失败时返照页显示不可用说明，
+  其他盘种不受影响。桩 provider 与真实 LAP/快照均已验证；`qizheng.time`
+  增加 UT1 JD 反算民用时测试。来源：
+  `app/src/shell.hpp/.cpp`、`chart_input.hpp/.cpp`、`main.cpp`、
+  `western_view_model.hpp/.cpp`、`western_page.cpp`、`time.hpp`、
+  `src/ephemeris/time.cpp`、`app_test.cpp`、`time_test.cpp`；决定见
+  [ADR-0030](docs/adr/0030-app-western-return-charts.md) 与
+  `docs/APP.md`。
 
 ## 相关文档
 
@@ -544,4 +572,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0027](docs/adr/0027-current-limit-segment-highlight.md)
 - [ADR-0028](docs/adr/0028-app-remaining-shensha-rules.md)
 - [ADR-0029](docs/adr/0029-western-return-moments.md)
+- [ADR-0030](docs/adr/0030-app-western-return-charts.md)
 - [NOTICE.md](NOTICE.md)

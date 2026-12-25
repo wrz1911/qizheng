@@ -324,4 +324,25 @@ std::expected<double, std::string> ut1_jd_from_tdb(double jd_tdb) {
     return ut1_jd;
 }
 
+std::expected<CivilDateTime, std::string>
+civil_from_ut1_jd(double jd_ut1) {
+    if (!std::isfinite(jd_ut1)) {
+        return std::unexpected("jd_ut1 must be finite");
+    }
+    const auto time = tyme::JulianDay(jd_ut1).get_solar_time();
+    const int year = time.get_year();
+    if (year < kMinYear || year > kMaxYear) {
+        return std::unexpected(
+            "UT1 civil year is outside the supported range 1..3000");
+    }
+    CivilDateTime result;
+    result.year = year;
+    result.month = time.get_month();
+    result.day = time.get_day();
+    result.hour = time.get_hour();
+    result.minute = time.get_minute();
+    result.second = static_cast<double>(time.get_second());
+    return result;
+}
+
 }  // namespace qizheng

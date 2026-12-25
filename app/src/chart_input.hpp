@@ -29,6 +29,8 @@ struct ChartInputCurrent {
     bool day_birth = true;
     /// 当前流年虚岁；未选择时不标流年。
     std::optional<int> flow_age;
+    /// 返照目标时刻文本；空表示取本命后的下一返照。
+    std::string return_target_text;
 };
 
 /// 输入面板的草稿字段；星盘时刻为空表示保持当前 TDB/UT1，四柱用时为空
@@ -46,6 +48,8 @@ struct ChartInputDraft {
     bool day_birth = true;
     /// 当前流年虚岁文本；空表示不标流年。
     std::string flow_age_text;
+    /// 返照目标时刻文本；空表示取本命后的下一返照。
+    std::string return_target_text;
 };
 
 /// 经校验和换算后的输入。
@@ -62,12 +66,16 @@ struct ParsedChartInput {
         qizheng::western::HouseSystem::Placidus;
     bool day_birth = true;
     std::optional<int> flow_age;
+    bool return_target_given = false;
+    qizheng::CivilDateTime return_target{};
+    CivilTimeJd return_target_jd{};
 };
 
 /// 解析输入草稿：经纬度必须是有限数值且在地理范围内；时刻非空时按
 /// 所选民用时基准换算为 TDB/UT1，空时刻不要求换算；四柱用时非空时
 /// 按北京时间口径推算四柱，空值表示沿用显式年/月/时柱；流年虚岁非空时
-/// 必须是正整数（具体上界由当前大限区间验证）。
+/// 必须是正整数（具体上界由当前大限区间验证）；返照目标时刻非空时按
+/// 同一时间基准换算为 TDB/UT1。
 [[nodiscard]] std::expected<ParsedChartInput, std::string>
 parse_chart_input(const ChartInputDraft& draft);
 

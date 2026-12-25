@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -23,28 +24,66 @@ inline constexpr float kShellTopBarHeight = 40.0f;
 
 /// 时间/地点面板的固定窗口逻辑尺寸。
 inline constexpr float kShellInputPanelWidth = 540.0f;
-inline constexpr float kShellInputPanelHeight = 486.0f;
+inline constexpr float kShellInputPanelHeight = 548.0f;
 
-/// 应用支持的两个盘种。
+/// 应用支持的四个盘种。
 enum class ChartKind : std::uint8_t {
     Qizheng,
     Western,
+    WesternSolarReturn,
+    WesternLunarReturn,
 };
+
+inline constexpr std::size_t kChartKindCount = 4;
 
 [[nodiscard]] constexpr std::string_view chart_kind_label(
     ChartKind kind) noexcept {
     switch (kind) {
         case ChartKind::Qizheng: return "七政四余";
         case ChartKind::Western: return "西洋占星";
+        case ChartKind::WesternSolarReturn: return "太阳返照";
+        case ChartKind::WesternLunarReturn: return "太阴返照";
     }
     return "未知";
 }
 
-/// 外壳绘制所需的两个盘面视图与当前输入；三者也由主程序持有可能为空指针。
+/// LAP/命令行使用的盘种稳定标识。
+[[nodiscard]] constexpr std::string_view chart_kind_id(
+    ChartKind kind) noexcept {
+    switch (kind) {
+        case ChartKind::Qizheng: return "qizheng";
+        case ChartKind::Western: return "western";
+        case ChartKind::WesternSolarReturn: return "solar-return";
+        case ChartKind::WesternLunarReturn: return "lunar-return";
+    }
+    return "unknown";
+}
+
+/// 盘种菜单中的固定顺序：七政四余、西洋占星、太阳返照、太阴返照。
+[[nodiscard]] constexpr ChartKind chart_kind_at(
+    std::size_t index) noexcept {
+    switch (index) {
+        case 0: return ChartKind::Qizheng;
+        case 1: return ChartKind::Western;
+        case 2: return ChartKind::WesternSolarReturn;
+        case 3: return ChartKind::WesternLunarReturn;
+        default: return ChartKind::Qizheng;
+    }
+}
+
+[[nodiscard]] constexpr bool is_western_chart_kind(
+    ChartKind kind) noexcept {
+    return kind != ChartKind::Qizheng;
+}
+
+/// 外壳绘制所需的七政、西洋本命与两种返照视图，以及当前输入；由主程序
+/// 持有，可能为空指针。
 struct ShellViews {
     const ChartViewModel* qizheng = nullptr;
     const WesternViewModel* western = nullptr;
     const ChartInputCurrent* input = nullptr;
+    const WesternViewModel* western_solar_return = nullptr;
+    const WesternViewModel* western_lunar_return = nullptr;
 };
 
 /// 输入面板内控件的窗口坐标布局；只依赖面板矩形，便于无头命中测试。
@@ -55,6 +94,7 @@ struct ShellInputLayout {
     libliui::core::Rect latitude_field{};
     libliui::core::Rect longitude_field{};
     libliui::core::Rect flow_age_field{};
+    libliui::core::Rect return_target_field{};
     libliui::core::Rect house_control{};
     libliui::core::Rect day_control{};
     libliui::core::Rect apply_button{};
@@ -87,8 +127,8 @@ struct ShellState {
         qizheng::western::HouseSystem::Placidus;
     bool input_day_birth = true;
     std::string input_error;
-    /// 0=星盘时刻，1=四柱用时，2=纬度，3=经度，4=流年虚岁。
-    std::array<std::optional<libliui::ui::TextEdit>, 5> input_edits;
+    /// 0=星盘时刻，1=四柱用时，2=纬度，3=经度，4=流年虚岁，5=返照目标。
+    std::array<std::optional<libliui::ui::TextEdit>, 6> input_edits;
     libliui::core::Rect input_panel_rect{};
     int input_hovered_field = -1;
     int input_basis_hover = -1;
@@ -99,8 +139,9 @@ struct ShellState {
     bool input_apply_requested = false;
 };
 
-/// 盘种菜单项；当前盘种带 `checked` 标志，顺序固定为七政四余、西洋占星。
-[[nodiscard]] std::array<libliui::ui::MenuItem, 2>
+/// 盘种菜单项；当前盘种带 `checked` 标志，顺序固定为七政四余、西洋占星、
+/// 太阳返照、太阴返照。
+[[nodiscard]] std::array<libliui::ui::MenuItem, kChartKindCount>
 chart_menu_items(ChartKind current);
 
 /// 选择盘种并关闭盘种菜单与输入面板；返回界面状态是否发生变化。

@@ -116,6 +116,22 @@ std::expected<ParsedChartInput, std::string> parse_chart_input(
         }
         result.flow_age = flow_age;
     }
+    const std::string return_target_text =
+        trim(draft.return_target_text);
+    if (!return_target_text.empty()) {
+        auto civil = parse_civil_time(return_target_text);
+        if (!civil) {
+            return std::unexpected("返照目标时刻格式无效：" +
+                                   civil.error());
+        }
+        auto jd = resolve_civil_time(*civil, draft.time_basis);
+        if (!jd) {
+            return std::unexpected("返照目标换算失败：" + jd.error());
+        }
+        result.return_target_given = true;
+        result.return_target = *civil;
+        result.return_target_jd = *jd;
+    }
     return result;
 }
 

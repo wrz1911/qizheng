@@ -10,8 +10,10 @@
   [ADR-0020](0020-app-four-pillars-integration.md) 完成；大限虚岁起岁环由
   [ADR-0021](0021-major-limit-ranges-and-ring.md) 实现，流年/行限、星格等
   仍待后续。西洋返照时刻与 TDB→UT1 由
-  [ADR-0029](0029-western-return-moments.md) 实现；返照盘页面、目标时刻
-  输入、流年、推运与合盘等仍待后续。
+  [ADR-0029](0029-western-return-moments.md) 实现，太阳/太阴返照盘页面、
+  目标时刻输入与盘种菜单项由
+  [ADR-0030](0030-app-western-return-charts.md) 接入；流年、推运、关系、
+  组合、比较等仍待后续。
 - 范围：共享地理/恒星时基础、`qizheng::western` 领域、应用盘种菜单与
   后续西洋盘页面
 - 承接：[ADR-0004](0004-optional-app-libliui.md)、

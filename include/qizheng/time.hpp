@@ -56,4 +56,11 @@ tt_jd_from_tdb(double jd_tdb);
 [[nodiscard]] std::expected<double, std::string>
 ut1_jd_from_tdb(double jd_tdb);
 
+/// UT1 儒略日 → UT1 民用时（秒取整到最近整数秒）。
+///
+/// 仅用于显示返照等已求出的 UT1 时刻；年份须在 1..3000 内，非有限 JD
+/// 返回错误。它不是 UTC 转换，也不处理闰秒。
+[[nodiscard]] std::expected<CivilDateTime, std::string>
+civil_from_ut1_jd(double jd_ut1);
+
 }  // namespace qizheng
