@@ -379,6 +379,59 @@ secondary_progression_moment(
     double natal_jd_tdb, double target_jd_tdb,
     const SecondaryProgressionOptions& options = {});
 
+/// 太阳弧角方向盘的显式选项：推进压缩率与次限相同（默认 1 天 =
+/// 1 回归年），相位容许度由调用方显式给出。
+struct SolarArcOptions {
+    double days_per_year = 1.0;
+    double year_days = 365.2422;
+    AspectOrbs aspect_orbs{};
+};
+
+/// 太阳弧方向星曜：由本命黄经统一前进太阳弧，宫位仍按本命宫头。
+struct SolarArcBodyPosition {
+    Body body = Body::Sun;
+    /// 方向黄经，[0, 360)。
+    double longitude_deg = 0.0;
+    ZodiacPosition zodiac{};
+    /// 相对于本命宫头的位置，1..12。
+    std::uint8_t natal_house = 1;
+};
+
+/// 一条太阳弧方向→本命主要相位；`directed_body` 是方向星曜，
+/// `natal_body` 是本命星曜。
+struct SolarArcAspect {
+    Body directed_body = Body::Sun;
+    Body natal_body = Body::Sun;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 太阳弧角结果：推进太阳相对本命太阳的前进弧为 `arc_deg`（[0, 360)），
+/// 方向十曜按 `kBodyOrder` 排列且都等于本命黄经 + `arc_deg`；`aspects`
+/// 只含方向十曜对本命十曜的相位，不含方向星体之间的相位。
+struct SolarArcChart {
+    /// 与次限相同压缩率的时间映射结果（本命/目标/推进 TDB 与年龄）。
+    SecondaryProgressionMoment moment{};
+    double arc_deg = 0.0;
+    std::array<SolarArcBodyPosition, kBodyCount> bodies{};
+    std::vector<SolarArcAspect> aspects;
+};
+
+/// 由本命盘与目标时刻构建太阳弧方向结果。
+///
+/// 先用 `secondary_progression_moment` 按与次限相同的压缩率求推进 TDB，
+/// 再由同一 provider 在推进 TDB 求太阳视黄经；太阳弧为推进太阳减本命
+/// 太阳（模 360°）。方向十曜黄经 = 本命黄经 + 太阳弧，按本命宫头落宫；
+/// 方向星体不重算自身速度、宫位、上升/中天或宫头，也不含方向星体之间
+/// 的相位或日期范围搜索。目标早于本命、输入/选项非法、星历失败或宫头
+/// 不覆盖时返回错误。
+[[nodiscard]] std::expected<SolarArcChart, std::string>
+build_solar_arc_chart(const EphemerisProvider& provider, const Chart& natal,
+                      double target_jd_tdb,
+                      const SolarArcOptions& options = {});
+
 /// 返照体：太阳返照或太阴返照。其他星体可能逆行或多次回归，尚未定义。
 enum class ReturnBody : std::uint8_t {
     Sun,

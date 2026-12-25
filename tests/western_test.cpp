@@ -748,6 +748,167 @@ int main() {
     }
 
     if (chart) {
+        const double solar_arc_target =
+            kStubBaseJd + 30.0 * 365.2422;
+        const auto solar_arc =
+            qizheng::western::build_solar_arc_chart(
+                provider, *chart, solar_arc_target);
+        if (!solar_arc) {
+            std::fprintf(stderr, "stub solar arc: %s\n",
+                         solar_arc.error().c_str());
+            ++failures;
+        } else {
+            constexpr double kStubArc = 28.5;
+            if (!near_abs(solar_arc->moment.age_years, 30.0, 1e-9) ||
+                !near_abs(solar_arc->moment.progressed_jd_tdb,
+                          kStubBaseJd + 30.0, 1e-9) ||
+                !near_abs(solar_arc->arc_deg, kStubArc, 1e-9) ||
+                solar_arc->aspects.size() != 23) {
+                std::puts("solar arc summary mismatch");
+                ++failures;
+            }
+            const auto zero_solar_arc =
+                qizheng::western::build_solar_arc_chart(
+                    provider, *chart, kStubBaseJd);
+            if (!zero_solar_arc ||
+                !near_abs(zero_solar_arc->arc_deg, 0.0, 0.0)) {
+                std::puts("solar arc zero-age mismatch");
+                ++failures;
+            } else {
+                const auto self_aspect = std::find_if(
+                    zero_solar_arc->aspects.begin(),
+                    zero_solar_arc->aspects.end(),
+                    [](const qizheng::western::SolarArcAspect& value) {
+                        return value.directed_body ==
+                                   qizheng::Body::Sun &&
+                               value.natal_body ==
+                                   qizheng::Body::Sun &&
+                               value.kind ==
+                                   qizheng::western::AspectKind::
+                                       Conjunction &&
+                               near_abs(value.separation_deg, 0.0,
+                                        1e-9) &&
+                               near_abs(value.orb_deg, 0.0, 1e-9);
+                    });
+                if (self_aspect == zero_solar_arc->aspects.end()) {
+                    std::puts("solar arc zero-age self conjunction mismatch");
+                    ++failures;
+                }
+                for (std::size_t index = 0;
+                     index < qizheng::western::kBodyCount; ++index) {
+                    if (!near_abs(
+                            zero_solar_arc->bodies[index].longitude_deg,
+                            kStubLongitudes[index], 1e-9) ||
+                        zero_solar_arc->bodies[index].natal_house !=
+                            chart->bodies[index].house) {
+                        std::puts("solar arc zero-age body mismatch");
+                        ++failures;
+                        break;
+                    }
+                }
+            }
+            bool bodies_ok = true;
+            for (std::size_t index = 0;
+                 index < qizheng::western::kBodyCount; ++index) {
+                const auto& row = solar_arc->bodies[index];
+                const double expected_longitude = normalize_degrees(
+                    kStubLongitudes[index] + kStubArc);
+                const auto expected_zodiac =
+                    qizheng::western::zodiac_position(
+                        expected_longitude);
+                const auto expected_house =
+                    qizheng::western::house_of_longitude(
+                        chart->houses, expected_longitude);
+                if (!expected_zodiac || !expected_house ||
+                    row.body !=
+                        qizheng::western::kBodyOrder[index] ||
+                    !near_abs(row.longitude_deg, expected_longitude,
+                              1e-9) ||
+                    row.zodiac.sign != expected_zodiac->sign ||
+                    !near_abs(row.zodiac.degree_in_sign,
+                              expected_zodiac->degree_in_sign, 1e-9) ||
+                    row.natal_house != *expected_house) {
+                    bodies_ok = false;
+                }
+            }
+            if (!bodies_ok) {
+                std::puts("solar arc body mismatch");
+                ++failures;
+            }
+            const auto aspect = std::find_if(
+                solar_arc->aspects.begin(), solar_arc->aspects.end(),
+                [](const qizheng::western::SolarArcAspect& value) {
+                    return value.directed_body ==
+                               qizheng::Body::Moon &&
+                           value.natal_body == qizheng::Body::Sun;
+                });
+            if (aspect == solar_arc->aspects.end() ||
+                aspect->kind !=
+                    qizheng::western::AspectKind::Opposition ||
+                !near_abs(aspect->exact_angle_deg, 180.0, 1e-9) ||
+                !near_abs(aspect->separation_deg, 179.5, 1e-9) ||
+                !near_abs(aspect->orb_deg, 0.5, 1e-9)) {
+                std::puts("solar arc Moon-Sun aspect mismatch");
+                ++failures;
+            }
+            qizheng::western::SolarArcOptions custom_options;
+            custom_options.days_per_year = 0.5;
+            custom_options.year_days = 360.0;
+            custom_options.aspect_orbs.sextile_deg = 0.0;
+            const auto custom =
+                qizheng::western::build_solar_arc_chart(
+                    provider, *chart,
+                    kStubBaseJd + 10.0 * 360.0,
+                    custom_options);
+            if (!custom ||
+                !near_abs(custom->moment.age_years, 10.0, 1e-9) ||
+                !near_abs(custom->moment.progressed_jd_tdb,
+                          kStubBaseJd + 5.0, 1e-9) ||
+                !near_abs(custom->arc_deg, 0.95 * 5.0, 1e-9)) {
+                std::puts("solar arc custom options mismatch");
+                ++failures;
+            }
+            qizheng::western::SolarArcOptions zero_options;
+            zero_options.aspect_orbs.square_deg = -1.0;
+            failures += expect_error(
+                "solar arc negative orb",
+                qizheng::western::build_solar_arc_chart(
+                    provider, *chart, solar_arc_target,
+                    zero_options));
+            failures += expect_error(
+                "solar arc target before natal",
+                qizheng::western::build_solar_arc_chart(
+                    provider, *chart, kStubBaseJd - 1.0));
+            failures += expect_error(
+                "solar arc non-finite target",
+                qizheng::western::build_solar_arc_chart(
+                    provider, *chart, std::nan("")));
+            StubProvider solar_arc_failing;
+            solar_arc_failing.fail_sun = true;
+            failures += expect_error(
+                "solar arc provider failure",
+                qizheng::western::build_solar_arc_chart(
+                    solar_arc_failing, *chart,
+                    solar_arc_target));
+            auto bad_solar_arc_natal = *chart;
+            bad_solar_arc_natal.bodies[0]
+                .ecliptic.longitude_deg = std::nan("");
+            failures += expect_error(
+                "solar arc non-finite natal longitude",
+                qizheng::western::build_solar_arc_chart(
+                    provider, bad_solar_arc_natal,
+                    solar_arc_target));
+            auto flat_solar_arc_natal = *chart;
+            flat_solar_arc_natal.houses.cusp_longitudes_deg.fill(0.0);
+            failures += expect_error(
+                "solar arc natal house coverage",
+                qizheng::western::build_solar_arc_chart(
+                    provider, flat_solar_arc_natal,
+                    solar_arc_target));
+        }
+    }
+
+    if (chart) {
         qizheng::western::Chart partner = *chart;
         for (std::size_t index = 0;
              index < qizheng::western::kBodyCount; ++index) {

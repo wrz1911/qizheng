@@ -887,6 +887,98 @@ secondary_progression_moment(
         natal_jd_tdb, target_jd_tdb, progressed_jd_tdb, age_years};
 }
 
+std::expected<SolarArcChart, std::string> build_solar_arc_chart(
+    const EphemerisProvider& provider, const Chart& natal,
+    double target_jd_tdb, const SolarArcOptions& options) {
+    if (const auto valid = validate_aspect_orbs(options.aspect_orbs);
+        !valid) {
+        return std::unexpected(valid.error());
+    }
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        if (!std::isfinite(
+                natal.bodies[index].ecliptic.longitude_deg)) {
+            return std::unexpected(
+                std::string("natal ") +
+                std::string(qizheng::body_name(kBodyOrder[index])) +
+                " longitude must be finite");
+        }
+    }
+    for (const double cusp : natal.houses.cusp_longitudes_deg) {
+        if (!std::isfinite(cusp)) {
+            return std::unexpected(
+                "natal house cusps must be finite");
+        }
+    }
+    SecondaryProgressionOptions progression_options;
+    progression_options.days_per_year = options.days_per_year;
+    progression_options.year_days = options.year_days;
+    const auto moment = secondary_progression_moment(
+        natal.request.jd_tdb, target_jd_tdb, progression_options);
+    if (!moment) {
+        return std::unexpected(
+            "solar arc progression: " + moment.error());
+    }
+    const auto progressed_sun = provider.apparent_geocentric_ecliptic(
+        Body::Sun, moment->progressed_jd_tdb);
+    if (!progressed_sun) {
+        return std::unexpected(
+            std::string("solar arc Sun position: ") +
+            progressed_sun.error());
+    }
+    if (!std::isfinite(progressed_sun->longitude_deg)) {
+        return std::unexpected(
+            "solar arc Sun returned a non-finite longitude");
+    }
+    const double natal_sun =
+        natal.bodies[0].ecliptic.longitude_deg;
+    const double arc = normalize_degrees(
+        progressed_sun->longitude_deg - natal_sun);
+
+    SolarArcChart solar_arc;
+    solar_arc.moment = *moment;
+    solar_arc.arc_deg = arc;
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        const double longitude = normalize_degrees(
+            natal.bodies[index].ecliptic.longitude_deg + arc);
+        const auto zodiac = zodiac_position(longitude);
+        if (!zodiac) {
+            return std::unexpected(
+                std::string("solar arc ") +
+                std::string(qizheng::body_name(kBodyOrder[index])) +
+                ": " + zodiac.error());
+        }
+        const auto house =
+            house_of_longitude(natal.houses, longitude);
+        if (!house) {
+            return std::unexpected(
+                "solar arc house: " + house.error());
+        }
+        solar_arc.bodies[index] = SolarArcBodyPosition{
+            kBodyOrder[index], longitude, *zodiac, *house};
+    }
+    for (std::size_t directed_index = 0;
+         directed_index < kBodyCount; ++directed_index) {
+        for (std::size_t natal_index = 0; natal_index < kBodyCount;
+             ++natal_index) {
+            const auto match = match_aspect(
+                solar_arc.bodies[directed_index].longitude_deg,
+                natal.bodies[natal_index].ecliptic.longitude_deg,
+                options.aspect_orbs);
+            if (match) {
+                solar_arc.aspects.push_back(SolarArcAspect{
+                    kBodyOrder[directed_index],
+                    kBodyOrder[natal_index],
+                    match->kind,
+                    match->exact_angle_deg,
+                    match->separation_deg,
+                    match->orb_deg,
+                });
+            }
+        }
+    }
+    return solar_arc;
+}
+
 std::expected<ReturnMoment, std::string>
 find_return(const EphemerisProvider& provider, ReturnBody body,
             double natal_longitude_deg, double target_jd_tdb,

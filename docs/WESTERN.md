@@ -6,7 +6,8 @@
 返照时刻查找与 TDB→UT1 换算已进入领域；太阳/太阴返照盘已由应用接入。
 流年叠盘（transit）领域已实现：流年十曜、本命落宫与流年→本命相位；
 应用流年双轮页与共享目标时刻输入已接入。
-次限推运的时间键与应用推运单轮页已接入（应用支持逆向次限推运）。
+次限推运的时间键与应用推运单轮页已接入（应用支持逆向次限推运）；
+太阳弧角方向领域已实现（`build_solar_arc_chart`），应用页面待接入。
 关系盘（合盘）领域与应用双轮关系盘页已接入：两张已建本命盘之间的
 互落宫位与 base→partner 跨盘相位；第二盘由启动参数或“第二盘”面板
 输入，未覆盖字段沿用第一盘。
@@ -181,6 +182,31 @@ options)` 把真实世界目标时刻映射为次限推运的星历时刻：
   本命地点/宫制构造 `ChartRequest` 后调用 `build_chart`。Java 版把
   次限推运列为单轮模式；本项目应用也采用单轮，见
   [ADR-0034](adr/0034-app-western-progression-chart.md)。
+
+### 太阳弧角方向（solar arc）
+
+`western::build_solar_arc_chart(provider, natal, target_jd_tdb, options)`
+由已建本命盘与目标时刻派生太阳弧方向结果：
+
+- 选项 `SolarArcOptions`：`days_per_year` 默认 `1.0`、`year_days` 默认
+  `365.2422`，压缩率与次限推运相同；`aspect_orbs` 默认沿用本命盘五项
+  主要相位容许度。目标早于本命按次限默认规则返回错误，本轮不提供逆向
+  太阳弧；
+- 计算：先用次限压缩率求推进 TDB（结果保存为 `moment`），再由同一
+  provider 在推进 TDB 求太阳视黄经；太阳弧为
+  `normalize(推进太阳 − 本命太阳)`（[0, 360)）；
+- 结果 `SolarArcChart`：`arc_deg` 为太阳弧，`bodies` 按 `kBodyOrder`
+  排列，方向星曜黄经统一为 `normalize(本命黄经 + arc_deg)`，按方向黄经求
+  热带星座/度数、按本命宫头求宫位；`aspects` 只含方向十曜→本命十曜的
+  10×10 主要相位（含同曜组合），记录双方星体、相位类型、精确相位角、
+  实际角距与容许度误差；
+- 不保留或重算方向星体的速度/逆行，不生成方向自身上升/中天、宫头，
+  不含方向星体之间的相位、日期范围搜索或应用盘种；
+- 本命十曜黄经或宫头非有限、容许度非法、目标早于本命、星历失败或宫头
+  不覆盖时返回错误；
+- 对齐 Java 版的双轮语义（内圈本命、外圈方向、宫位按本命宫头），但公式
+  按公开太阳弧定义独立实现，不调用或复制 Java 版代码；应用页面留待后续。
+  决定见 [ADR-0047](adr/0047-western-solar-arc.md)。
 
 ### 关系盘（relationship/合盘）
 
@@ -425,6 +451,13 @@ const qizheng::western::Chart progressed_chart =
             progression->progressed_jd_tdb, progression_ut1,
             progression_tt, location});
 
+// 太阳弧角：按次限压缩率求推进太阳与本命太阳之差，统一前进本命十曜。
+const qizheng::western::SolarArcChart solar_arc =
+    *qizheng::western::build_solar_arc_chart(
+        provider, chart, jd_tdb + 30.0 * 365.2422);
+// solar_arc.arc_deg 为太阳弧；bodies[] 为方向十曜并按本命宫头落宫；
+// solar_arc.aspects[] 为方向→本命主要相位。
+
 // 关系盘（合盘）：假设 partner_chart 已由另一张 ChartRequest 建好。
 const qizheng::western::RelationshipChart relationship =
     *qizheng::western::build_relationship_chart(chart, partner_chart);
@@ -479,6 +512,14 @@ const qizheng::western::CompositeChart composite =
   - 真实 DE440s 以 30 年目标得到推进 TDB，显式换算 UT1/TT 后在本命地点
     重建完整 `Chart`，核对请求 TDB、推运太阳黄经与 provider 一致，
     以及推运太阳相对本命前进约 30°（容差 5°）。
+- 太阳弧角方向领域（ADR-0047）：
+  - 桩 provider 以 30 年目标核对推进日期、年龄 30、太阳弧 28.5°、方向
+    十曜黄经/星座/本命宫位、23 条方向→本命相位与方向太阴→本命太阳冲相
+    （角距 179.5°、容许度 0.5°）；零岁核对弧 0、星体与本命一致与太阳
+    同曜合相；另核对自定义推进率/回归年长度、非法容许度、目标早于本命、
+    非有限目标/本命黄经、本命宫头无覆盖与 provider 失败；
+  - 真实 DE440s 在示例盘后 30 年核对年龄、推进 TDB、太阳弧与 provider
+    推进太阳−本命太阳一致、全部方向十曜黄经/星座/本命宫位与相位非空；
 - 关系盘领域：
   - 桩 provider 以示例本命盘为 base、伙伴盘十曜与宫头整体前移 30°，
     核对 25 条跨盘相位、顺序（首条太阳→太阴冲相，末条冥王→天王刑相）、
@@ -537,8 +578,8 @@ const qizheng::western::CompositeChart composite =
   接入（星体/宫头中点与合成盘内相位），第二盘支持启动参数与面板输入，
   宫头方法可由“参考地点”面板在中点与参考地点法之间切换；参考地点
   没有城市库或可搜索地点列表（取第一/第二盘地点的快捷预设已实现）；
-  主限、太阳弧角、比较等西洋盘种尚未
-  接入；
+  太阳弧角方向领域已实现（`build_solar_arc_chart`），应用页面尚未接入；
+  主限、比较等西洋盘种尚未接入；
 - Koch、Porphyry、Regiomontanus、Campanus、Equal 等其他宫制；
 - 凯龙、谷神、智神、婚神、灶神、恒星与中点；
 - Topocentric 视差、观测者高程、IERS EOP/DUT1，以及本地时区/夏令时、

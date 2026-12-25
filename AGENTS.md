@@ -311,6 +311,12 @@ ctest --test-dir build-app --output-on-failure
   1 天 = 1 回归年（365.2422 天），把目标 TDB 映射为推进 TDB；默认拒绝
   目标早于本命，`allow_converse=true` 支持逆向（负年龄与提前推进 TDB，
   ADR-0044）；真实 DE440s 以 30 年目标重建推运盘验证；
+- 已实现西洋太阳弧角方向领域：`SolarArcOptions`/`SolarArcBodyPosition`/
+  `SolarArcAspect`/`SolarArcChart` 与 `build_solar_arc_chart`；按次限压缩
+  率求推进 TDB 后取推进太阳−本命太阳为太阳弧，方向十曜统一前进该弧并按
+  本命宫头落宫，列出方向十曜→本命十曜 10×10 相位；不含方向自身速度/
+  宫头/角度、方向星体间相位或日期搜索；桩与真实 DE440s 测试通过；应用
+  页面待接入；详见下面项目记忆；
 - 已实现应用西洋次限推运单轮盘：盘种菜单扩为六项（推运，LAP/CLI 标识
   `progression`）；共享目标时刻在推运盘作目标日期；视图模型
   `make_western_progression_view_model` 以次限时间键重建单轮盘，生成
@@ -370,7 +376,8 @@ ctest --test-dir build-app --output-on-failure
   八盘种菜单重拍；关系盘双盘宫头/升中并列由 ADR-0042 接入，圆盘叠加
   第二盘宫头由 ADR-0046 接入；尚未实现关系盘相位过滤/搜索与比较盘；
 - 下一步（尚未实现）：关系盘相位过滤/搜索；参考地点
-  的城市库/可搜索地点列表（取两盘地点预设由 ADR-0045 实现）；本命/推运
+  的城市库/可搜索地点列表（取两盘地点预设由 ADR-0045 实现）；太阳弧角
+  应用页（领域由 ADR-0047 实现）；本命/推运
   双轮、本命→推运相位与日期范围搜索；再按 ADR-0016 继续比较等西洋进阶
   盘种；
   流年日期范围搜索、
@@ -400,7 +407,7 @@ ctest --test-dir build-app --output-on-failure
   流年日期搜索/自身角度、推运进阶（双轮/日期搜索）尚未实现；关系盘与组合中点盘领域已
   实现，组合盘单轮页、双轮关系盘页、第二盘输入面板与组合盘参考地点面板
   已接入，但关系盘相位过滤/搜索尚未实现；比较盘与
-  主限/太阳弧角尚未实现；
+  主限尚未实现；太阳弧角方向领域已实现（ADR-0047）、应用页面待接入；
   外行星仍用质心段；GoodStar 其余数表待导入。
 
 ## 工作方式
@@ -738,7 +745,8 @@ ctest --test-dir build-app --output-on-failure
   桩测试以伙伴盘整体前移 30° 得到 25 条相位，核对顺序、2°/8° 边界、
   全零容许度 4 条精确相位、互落宫位与错误路径；真实 DE440s 以示例盘与
   10 年后同地点本命盘核对互落宫位与相位顺序。应用关系盘页、第二盘输入
-  后由 ADR-0038、ADR-0039 接入；比较盘、主限/太阳弧角待后续（组合中点盘
+  后由 ADR-0038、ADR-0039 接入；太阳弧角方向领域由 ADR-0047 独立实现
+  （应用页面待接入）；比较盘、主限待后续（组合中点盘
   领域已由 ADR-0036 实现，参考地点宫头法领域已由 ADR-0040 实现）。来源：`western.hpp/.cpp`、
   `western_test.cpp`、`chart_jpl_test.cpp`；Java 版语义参考（仅查阅）：
   [ChartMode.java](https://raw.githubusercontent.com/wrz1911/moira-modern/main/src/org/athomeprojects/base/ChartMode.java)、
@@ -953,6 +961,27 @@ ctest --test-dir build-app --output-on-failure
   `western_page.cpp`、`app/tests/app_test.cpp`；决定见
   [ADR-0046](docs/adr/0046-app-relationship-wheel-partner-cusps.md)、
   `docs/APP.md`、`docs/WESTERN.md` 与 `docs/LAP.md`。
+- **西洋太阳弧角方向领域（2026-12-25，已实现）**：核对 Java 版
+  `ChartMode` 的西洋模式与双轮判定：`PRIMARY_DIRECTION_MODE`、
+  `SECONDARY_PROGRESSION_MODE`、`SOLAR_ARC_MODE`、`COMPARISON_MODE`
+  同组，只有次限推运是单轮模式；太阳弧角为双轮，内圈本命、外圈方向
+  十曜、宫位取本命宫头。`ChartData` 对太阳弧与次限共用压缩率，太阳弧
+  等于压缩后目标时刻的太阳视黄经减本命太阳（模 360°），再以该总弧把
+  本命十曜沿黄道推进。本项目按公开定义独立实现：新增 `SolarArcOptions`
+  （`days_per_year` 默认 1.0、`year_days` 默认 365.2422、`aspect_orbs`）、
+  `SolarArcBodyPosition`（方向黄经/星座/本命宫位）、`SolarArcAspect`
+  与 `SolarArcChart`（`moment`/`arc_deg`/`bodies`/`aspects`）以及
+  `build_solar_arc_chart`；先调用 `secondary_progression_moment` 求推进
+  TDB，再由 provider 取推进太阳，方向十曜=本命黄经+太阳弧并按本命宫头
+  落宫，相位为方向→本命 10×10 最小误差匹配；不支持逆向太阳弧、方向
+  自身速度/宫头/角度、方向星体间相位或日期搜索。桩测试核对 30 年目标
+  （年龄 30、推进 TDB、太阳弧 28.5°、方向十曜黄经/星座/宫位、23 条
+  相位、方向太阴→本命太阳冲相 179.5°/0.5°、零岁同曜合相、自定义压缩
+  与错误路径）；真实 DE440s 在示例盘后 30 年核对推进太阳弧、方向十曜
+  黄经/星座/本命宫位与相位非空。来源：`include/qizheng/western.hpp`、
+  `src/western.cpp`、`tests/western_test.cpp`、
+  `tests/chart_jpl_test.cpp`；决定见
+  [ADR-0047](docs/adr/0047-western-solar-arc.md) 与 `docs/WESTERN.md`。
 
 ## 相关文档
 
@@ -1020,4 +1049,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0044](docs/adr/0044-western-converse-progression.md)
 - [ADR-0045](docs/adr/0045-app-composite-reference-presets.md)
 - [ADR-0046](docs/adr/0046-app-relationship-wheel-partner-cusps.md)
+- [ADR-0047](docs/adr/0047-western-solar-arc.md)
 - [NOTICE.md](NOTICE.md)

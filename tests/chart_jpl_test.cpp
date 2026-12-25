@@ -361,6 +361,87 @@ int main() {
                     }
                 }
                 {
+                    const double solar_arc_target =
+                        kJd + 30.0 * 365.2422;
+                    const auto solar_arc =
+                        qizheng::western::build_solar_arc_chart(
+                            *ephemeris, *natal, solar_arc_target);
+                    if (!solar_arc) {
+                        std::fprintf(stderr,
+                                     "western solar arc: %s\n",
+                                     solar_arc.error().c_str());
+                        ++failures;
+                    } else {
+                        const double progressed_jd =
+                            kJd + 30.0;
+                        const auto progressed_sun =
+                            ephemeris->apparent_geocentric_ecliptic(
+                                qizheng::Body::Sun, progressed_jd);
+                        if (!progressed_sun ||
+                            !near(solar_arc->moment.age_years, 30.0,
+                                  1e-9) ||
+                            !near(solar_arc->moment.progressed_jd_tdb,
+                                  progressed_jd, 1e-6)) {
+                            std::puts(
+                                "western solar arc moment mismatch");
+                            ++failures;
+                        } else {
+                            const double expected_arc =
+                                std::fmod(
+                                    progressed_sun->longitude_deg -
+                                        natal->bodies[0]
+                                            .ecliptic.longitude_deg +
+                                        720.0,
+                                    360.0);
+                            if (!near(solar_arc->arc_deg,
+                                      expected_arc, 1e-9)) {
+                                std::puts(
+                                    "western solar arc degree mismatch");
+                                ++failures;
+                            }
+                            bool bodies_ok = true;
+                            for (std::size_t index = 0;
+                                 index <
+                                 qizheng::western::kBodyCount;
+                                 ++index) {
+                                const auto& row =
+                                    solar_arc->bodies[index];
+                                const double expected_longitude =
+                                    std::fmod(
+                                        natal->bodies[index]
+                                                .ecliptic
+                                                .longitude_deg +
+                                            expected_arc +
+                                            720.0,
+                                        360.0);
+                                const auto expected_zodiac =
+                                    qizheng::western::zodiac_position(
+                                        expected_longitude);
+                                const auto expected_house =
+                                    qizheng::western::house_of_longitude(
+                                        natal->houses,
+                                        expected_longitude);
+                                if (!expected_zodiac ||
+                                    !expected_house ||
+                                    !near(row.longitude_deg,
+                                          expected_longitude, 1e-9) ||
+                                    row.zodiac.sign !=
+                                        expected_zodiac->sign ||
+                                    row.natal_house !=
+                                        *expected_house) {
+                                    bodies_ok = false;
+                                }
+                            }
+                            if (!bodies_ok ||
+                                solar_arc->aspects.empty()) {
+                                std::puts(
+                                    "western solar arc bodies mismatch");
+                                ++failures;
+                            }
+                        }
+                    }
+                }
+                {
                     const double partner_jd = kJd + 3652.5;
                     const auto partner_tt =
                         qizheng::tt_jd_from_tdb(partner_jd);
