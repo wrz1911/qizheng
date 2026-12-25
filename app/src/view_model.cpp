@@ -28,6 +28,14 @@ namespace {
     return std::string{name};
 }
 
+[[nodiscard]] std::string self_model_label(SelfPalaceModel model) {
+    switch (model) {
+        case SelfPalaceModel::Moon: return "太阴为身";
+        case SelfPalaceModel::HourToYou: return "生时逆酉";
+    }
+    return "未知";
+}
+
 }  // namespace
 
 std::expected<ChartViewModel, std::string>
@@ -57,13 +65,21 @@ make_chart_view_model(const EphemerisProvider& provider,
         request.options.jidu_model == JiduModel::TrueNode ? "真交点"
                                                           : "平均交点";
     view.footer = "TDB " + fixed(request.jd_tdb, 3) + " · UT1 " +
-                  fixed(request.jd_ut1, 3) + " · 计都 " + jidu_label;
+                  fixed(request.jd_ut1, 3) + " · 计都 " + jidu_label +
+                  " · 身法 " +
+                  self_model_label(request.options.self_palace_model);
     view.life_palace =
         "命宫 " + node_name(branch_name(view.chart.life.palace));
     view.life_degree =
         "命度 " +
         node_name(mansion_name(view.chart.life.position.mansion)) + " " +
         fixed(view.chart.life.position.ancient_degree, 2) + " 古度";
+    view.self_palace =
+        "身宫 " + node_name(branch_name(view.chart.self.palace));
+    view.self_degree =
+        "身度 " +
+        node_name(mansion_name(view.chart.self.position.mansion)) + " " +
+        fixed(view.chart.self.position.ancient_degree, 2) + " 古度";
 
     for (std::size_t index = 0; index < kChartBodyCount; ++index) {
         const auto& position = view.chart.bodies[index];

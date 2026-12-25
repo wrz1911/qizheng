@@ -42,6 +42,8 @@ struct ChartViewModel {
     std::string footer;
     std::string life_palace;
     std::string life_degree;
+    std::string self_palace;
+    std::string self_degree;
 };
 
 /// 从星历 provider 和排盘请求生成视图数据。

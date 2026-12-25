@@ -496,26 +496,38 @@ struct PlacedLabel {
 [[nodiscard]] libliui_result draw_center_text(
     const Canvas& canvas, const ChartViewModel& view, const Theme& theme,
     const WheelGeometry& geometry) {
-    TextStyle first;
-    TextStyle second;
+    TextStyle heading;
+    TextStyle caption;
     if (const auto result = resolve_text_style(
-            theme, TextRole::heading, ThemeColor::text, first);
+            theme, TextRole::heading, ThemeColor::text, heading);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
     if (const auto result = resolve_text_style(
-            theme, TextRole::caption, ThemeColor::text_dim, second);
+            theme, TextRole::caption, ThemeColor::text_dim, caption);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
     if (const auto result = draw_centered_text(
-            canvas, geometry.cx, geometry.cy - 15.0f,
-            view.life_palace, first);
+            canvas, geometry.cx, geometry.cy - 32.0f,
+            view.life_palace, heading);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    return draw_centered_text(canvas, geometry.cx, geometry.cy + 19.0f,
-                              view.life_degree, second);
+    if (const auto result = draw_centered_text(
+            canvas, geometry.cx, geometry.cy - 13.0f,
+            view.life_degree, caption);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_centered_text(
+            canvas, geometry.cx, geometry.cy + 11.0f,
+            view.self_palace, heading);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    return draw_centered_text(canvas, geometry.cx, geometry.cy + 30.0f,
+                              view.self_degree, caption);
 }
 
 }  // namespace

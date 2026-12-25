@@ -10,6 +10,7 @@
 
 #include "qizheng/ephemeris.hpp"
 #include "qizheng/life.hpp"
+#include "qizheng/self.hpp"
 #include "qizheng/ziqi.hpp"
 
 namespace qizheng {
@@ -48,6 +49,7 @@ enum class JiduModel {
 struct ChartOptions {
     MansionOptions mansion{};
     JiduModel jidu_model = JiduModel::TrueNode;
+    SelfPalaceModel self_palace_model = SelfPalaceModel::Moon;
 };
 
 /// 最小排盘输入。
@@ -82,6 +84,7 @@ struct Chart {
     ChartRequest request;
     std::array<ChartBodyPosition, kChartBodyCount> bodies{};
     LifePoint life;
+    SelfPoint self;
 };
 
 /// 由星历 provider、TDB/UT1 儒略日与时支生成最小排盘结果。

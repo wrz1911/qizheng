@@ -9,7 +9,8 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 远地点，以及 UTC/UT1 到 TT/TDB 的时间尺度层；已导入 GoodStar
 > `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星、量天尺与起法
 > （`methods.json`），并实现授时历黄道宿度、距星真赤道位置、十二宫过宫、
-> 命宫与命度、紫气推算、十二人事宫，以及十一曜与命宫命度的最小排盘对象。
+> 命宫与命度、身宫与身度、紫气推算、十二人事宫，以及十一曜与命身的
+> 最小排盘对象。
 > 仓库内可选 `app/` 首版可在 libliui 窗口中显示真实星历命盘与十一曜表，
 > 详见 [docs/APP.md](docs/APP.md)。
 > 七政四余其余领域算法与其余传统数表尚未实现或导入。
@@ -63,12 +64,12 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 十二人事宫宫名与由命宫起十二宫（`House` / `house_of` /
   `branch_of_house`）；
 - [x] 紫气位置（GoodStar `methods.json` 口径；星案抽样回归）；
-- [x] 最小排盘对象 `ChartRequest`/`Chart`：十一曜宿度/宫支/人事宫与命宫/命度；
+- [x] 最小排盘对象 `ChartRequest`/`Chart`：十一曜宿度/宫支/人事宫、命宫/命度与身宫/身度；
 - [x] 月球真/平交点与平远地点（Meeus/IERS 平均要素、章动与黄道投影）；
-- [ ] 身宫/身度；
+- [x] 身宫/身度（默认太阴为身；可选生时逆酉；身度取太阴宿度）；
 - [ ] 规则、限运与其余 GoodStar 数据导入；
-- [x] 可选 `app/` 首版：libliui 窗口、DE440s 排盘、命盘环、十一曜表与 PNG 快照；
-- [ ] 完整排盘应用（应用内时间输入、交互、身宫/大限与规则面板）。
+- [x] 可选 `app/` 首版：libliui 窗口、DE440s 排盘、命盘环、命身、十一曜表与 PNG 快照；
+- [ ] 完整排盘应用（应用内时间输入、交互、大限与规则面板）。
 
 当前已公开的最小 API：
 
@@ -91,13 +92,16 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   十二宫过宫与宫界；`EarthlyBranch` 表示十二地支宫支；
 - `qizheng::life_palace(...)` / `life_degree(...)` / `life_point(...)`：
   命宫与命度（量天尺）；时支由调用方显式输入；
+- `qizheng::self_palace(...)` / `self_point(...)`：身宫与身度；
+  `SelfPalaceModel` 显式选择太阴为身（默认）或生时逆酉；
+  身度取太阴的授时历宿度；
 - `qizheng::house_name(...)` / `house_of(...)` / `branch_of_house(...)`：
   十二人事宫名称与由命宫起宫位；规则见 [docs/HOUSES.md](docs/HOUSES.md)；
 - `qizheng::ziqi_position(...)`：紫气的授时历宿度尺位置、宿度与十二宫宫支；
   输入为 UT1 儒略日；
 - `qizheng::build_chart(...)`：由 `EphemerisProvider`、TDB/UT1 儒略日与时支
-  生成最小排盘；`Chart` 包含十一曜宿度/宫支/人事宫与命宫/命度，`JiduModel`
-  显式选择计都真/平交点；
+  生成最小排盘；`Chart` 包含十一曜宿度/宫支/人事宫、命宫/命度与身宫/身度，
+  `JiduModel`、`SelfPalaceModel` 显式选择计都口径与身宫法；
 - `qizheng::geocentric_state(...)`：由质心状态减去地球状态得到地心状态。
 
 当前 `de440s` 读取器的口径：水星、金星、地球、月亮使用行星中心段，
@@ -155,7 +159,7 @@ ctest --test-dir build-app --output-on-failure
 
 应用默认在仓库同级的 `../libliui` 查找源码树与 `build/` 下共享库，
 需要先构建 libliui；可用 `QIZHENG_LIBLIUI_ROOT`、`QIZHENG_LIBLIUI_BUILD`
-覆盖。默认领域构建与测试不查找 libliui；开启应用后 CTest 为 10/10。
+覆盖。默认领域构建与测试不查找 libliui（10/10）；开启应用后 CTest 为 11/11。
 构建、运行与界面口径见 [docs/APP.md](docs/APP.md)。
 
 `Qizheng::Ephemeris` 的 JPL 测试需要本地 `data/de440s.bsp`；没有数据文件时
@@ -169,11 +173,13 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0002](docs/adr/0002-four-remainders.md)：四余中罗睺、计都、月孛的默认口径
 - [ADR-0003](docs/adr/0003-twelve-houses.md)：十二人事宫的宫序与方向
 - [ADR-0004](docs/adr/0004-optional-app-libliui.md)：应用首版作为仓库内可选目录
+- [ADR-0005](docs/adr/0005-self-palace-and-degree.md)：身宫与身度口径
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界
 - [docs/LIFE.md](docs/LIFE.md)：十二宫过宫、命宫、命度与量天尺口径
 - [docs/HOUSES.md](docs/HOUSES.md)：十二人事宫的宫名、宫序与 API
+- [docs/SELF.md](docs/SELF.md)：身宫取法、身度口径、公式与验证
 - [docs/ZIQI.md](docs/ZIQI.md)：紫气推算、时间尺度与验证边界
 - [docs/CHART.md](docs/CHART.md)：最小排盘对象、四余组合与输入边界
 - [docs/APP.md](docs/APP.md)：libliui 应用首版、构建运行、界面口径与限制

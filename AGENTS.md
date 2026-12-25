@@ -129,16 +129,21 @@ ctest --test-dir build-app --output-on-failure
 - 已实现十二人事宫：`House`、`house_name`、`house_of`、`branch_of_house`；
   按《果老星宗》宫序自命宫逆布，宫名从 GoodStar；`ChartBodyPosition::house`
   由宫支与命宫填写；宫序见 ADR-0003；
+- 已实现身宫与身度：`SelfPalaceModel`（默认 `Moon` 太阴为身，可选
+  `HourToYou` 生时逆酉）、`SelfPoint`、`self_palace`、`self_point`；
+  身度固定取太阴授时历宿度；`ChartOptions::self_palace_model`、`Chart::self`
+  已接入；应用圆心显示命/身四行、页脚显示身法，命令行 `--self-palace`；
+  口径见 ADR-0005；
 - 已实现可选 `app/` 首版：libliui Wayland 窗口、Xun 场景、Canvas 命盘环、
-  真实 DE440s 排盘、十一曜表、显式 TDB/UT1/时支参数与 PNG 快照；纯视图
+  真实 DE440s 排盘、命/身、十一曜表、显式 TDB/UT1/时支参数与 PNG 快照；纯视图
   模型与场景分层，应用测试 `qizheng.app` 无头验证布局；真实窗口快照已检查；
   详见 [docs/APP.md](docs/APP.md)；
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
-- 本地有数据时默认 `ctest` 为 9/9 通过；无数据时两个 JPL 依赖测试按 77 跳过；
-  开启 `QIZHENG_BUILD_APP` 后为 10/10，应用构建 `-Wall -Wextra -Wpedantic`
+- 本地有数据时默认 `ctest` 为 10/10 通过；无数据时两个 JPL 依赖测试按 77 跳过；
+  开启 `QIZHENG_BUILD_APP` 后为 11/11，应用构建 `-Wall -Wextra -Wpedantic`
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
-  宿制、身宫/身度、庙旺、神煞、化曜、星格、大限等
+  宿制、日落/月出等身宫法、庙旺、神煞、化曜、星格、大限等
   其余规则；应用内时间输入/交互、应用安装与视觉回归也尚未实现；外行星
   仍用质心段；GoodStar 其余数表待导入。
 
@@ -158,10 +163,12 @@ ctest --test-dir build-app --output-on-failure
 - [docs/MANSIONS.md](docs/MANSIONS.md)
 - [docs/LIFE.md](docs/LIFE.md)
 - [docs/HOUSES.md](docs/HOUSES.md)
+- [docs/SELF.md](docs/SELF.md)
 - [docs/ZIQI.md](docs/ZIQI.md)
 - [docs/CHART.md](docs/CHART.md)
 - [docs/APP.md](docs/APP.md)
 - [ADR-0002](docs/adr/0002-four-remainders.md)
 - [ADR-0003](docs/adr/0003-twelve-houses.md)
 - [ADR-0004](docs/adr/0004-optional-app-libliui.md)
+- [ADR-0005](docs/adr/0005-self-palace-and-degree.md)
 - [NOTICE.md](NOTICE.md)

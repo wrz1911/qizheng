@@ -90,8 +90,12 @@ build_chart(const EphemerisProvider& provider, const ChartRequest& request) {
         request.options.jidu_model != JiduModel::MeanNode) {
         return std::unexpected("unsupported Jidu model");
     }
+    if (request.options.self_palace_model != SelfPalaceModel::Moon &&
+        request.options.self_palace_model != SelfPalaceModel::HourToYou) {
+        return std::unexpected("unsupported self palace model");
+    }
 
-    Chart chart{request, {}, {}};
+    Chart chart{request, {}, {}, {}};
 
     constexpr std::array<ChartBody, 7> kAstroBodies = {
         ChartBody::Sun,    ChartBody::Moon,    ChartBody::Mercury,
@@ -161,6 +165,15 @@ build_chart(const EphemerisProvider& provider, const ChartRequest& request) {
         return std::unexpected("life point: " + life.error());
     }
     chart.life = *life;
+
+    const auto& moon = chart.bodies[static_cast<std::size_t>(ChartBody::Moon)];
+    const auto self = self_point(
+        moon.mansion, moon.palace, request.hour_branch,
+        request.options.self_palace_model);
+    if (!self) {
+        return std::unexpected("self point: " + self.error());
+    }
+    chart.self = *self;
 
     for (auto& body_position : chart.bodies) {
         const auto house = house_of(body_position.palace, chart.life.palace);

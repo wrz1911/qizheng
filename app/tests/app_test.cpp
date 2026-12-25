@@ -93,9 +93,12 @@ int main() {
     if (view->chart.life.palace != qizheng::EarthlyBranch::Shen ||
         view->life_palace != "命宫 申" ||
         view->life_degree != "命度 参 1.86 古度" ||
+        view->self_palace != "身宫 卯" ||
+        view->self_degree != "身度 房 4.74 古度" ||
         !contains(view->subtitle, "时支 戌") ||
         !contains(view->footer, "TDB") ||
-        !contains(view->footer, "UT1")) {
+        !contains(view->footer, "UT1") ||
+        !contains(view->footer, "身法 太阴为身")) {
         std::puts("view summary mismatch");
         ++failures;
     }
@@ -132,6 +135,12 @@ int main() {
     auto scene = qizheng::app::build_scene(*view);
     if (scene.root.children.size() != 3) {
         std::puts("scene root child count mismatch");
+        ++failures;
+    }
+    const auto* footer_node = find_scene_node(scene.root, "footer");
+    if (footer_node == nullptr ||
+        !contains(footer_node->text, "身法 太阴为身")) {
+        std::puts("scene footer self model mismatch");
         ++failures;
     }
     const auto* wheel_node = find_scene_node(scene.root, "chart.wheel");
@@ -195,6 +204,20 @@ int main() {
         !near(side->box.width, 480.0, 1e-3) ||
         !near(side->box.height, 600.0, 1e-3)) {
         std::puts("solved card geometry mismatch");
+        ++failures;
+    }
+
+    qizheng::ChartOptions hour_options;
+    hour_options.self_palace_model =
+        qizheng::SelfPalaceModel::HourToYou;
+    const auto hour_view = qizheng::app::make_chart_view_model(
+        provider,
+        qizheng::ChartRequest{kJd, kJd, qizheng::EarthlyBranch::Xu,
+                              hour_options});
+    if (!hour_view || hour_view->self_palace != "身宫 辰" ||
+        hour_view->self_degree != "身度 房 4.74 古度" ||
+        !contains(hour_view->footer, "身法 生时逆酉")) {
+        std::puts("hour-to-you view mismatch");
         ++failures;
     }
 

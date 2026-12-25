@@ -25,6 +25,10 @@ add_executable(qizheng_life_test life_test.cpp)
 target_link_libraries(qizheng_life_test PRIVATE Qizheng::Core)
 add_test(NAME qizheng.life COMMAND qizheng_life_test)
 
+add_executable(qizheng_self_test self_test.cpp)
+target_link_libraries(qizheng_self_test PRIVATE Qizheng::Core)
+add_test(NAME qizheng.self COMMAND qizheng_self_test)
+
 add_executable(qizheng_ziqi_test ziqi_test.cpp)
 target_link_libraries(qizheng_ziqi_test PRIVATE Qizheng::Core)
 add_test(NAME qizheng.ziqi COMMAND qizheng_ziqi_test)

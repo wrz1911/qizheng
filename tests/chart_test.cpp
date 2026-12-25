@@ -116,7 +116,9 @@ int main() {
     const auto& chart = *built;
     if (chart.request.jd_tdb != kJd || chart.request.jd_ut1 != kJd ||
         chart.request.hour_branch != qizheng::EarthlyBranch::Xu ||
-        chart.request.options.jidu_model != qizheng::JiduModel::TrueNode) {
+        chart.request.options.jidu_model != qizheng::JiduModel::TrueNode ||
+        chart.request.options.self_palace_model !=
+            qizheng::SelfPalaceModel::Moon) {
         std::puts("chart request copy mismatch");
         ++failures;
     }
@@ -160,6 +162,19 @@ int main() {
         ++failures;
     }
 
+    const auto& moon =
+        chart.bodies[static_cast<std::size_t>(qizheng::ChartBody::Moon)];
+    if (moon.palace != qizheng::EarthlyBranch::Mao ||
+        chart.self.palace != qizheng::EarthlyBranch::Mao ||
+        chart.self.moon_palace != moon.palace ||
+        chart.self.position.mansion != moon.mansion.mansion ||
+        !near(chart.self.position.degree, moon.mansion.degree, 1e-12) ||
+        !near(chart.self.position.ancient_degree,
+              moon.mansion.ancient_degree, 1e-12)) {
+        std::puts("chart default self point mismatch");
+        ++failures;
+    }
+
     const auto& ziqi_body = chart.bodies[static_cast<std::size_t>(
         qizheng::ChartBody::ZiQi)];
     const auto expected_ziqi = qizheng::ziqi_position(kJd);
@@ -188,6 +203,31 @@ int main() {
                                kMeanNode - 180.0, kJd);
         failures += check_body(*mean_chart, qizheng::ChartBody::YueBei,
                                kMeanApogee, kJd);
+    }
+
+    qizheng::ChartOptions hour_self_options;
+    hour_self_options.self_palace_model =
+        qizheng::SelfPalaceModel::HourToYou;
+    const qizheng::ChartRequest hour_self_request{
+        kJd, kJd, qizheng::EarthlyBranch::Xu, hour_self_options};
+    const auto hour_self_chart =
+        qizheng::build_chart(provider, hour_self_request);
+    if (!hour_self_chart) {
+        std::fprintf(stderr, "hour self build_chart: %s\n",
+                     hour_self_chart.error().c_str());
+        ++failures;
+    } else {
+        const auto& hour_self_moon = hour_self_chart->bodies[static_cast<
+            std::size_t>(qizheng::ChartBody::Moon)];
+        if (hour_self_moon.palace != qizheng::EarthlyBranch::Mao ||
+            hour_self_chart->self.palace != qizheng::EarthlyBranch::Chen ||
+            hour_self_chart->self.moon_palace !=
+                hour_self_moon.palace ||
+            hour_self_chart->self.position.mansion !=
+                hour_self_moon.mansion.mansion) {
+            std::puts("chart hour-to-you self point mismatch");
+            ++failures;
+        }
     }
 
     // All array slots must be populated with the matching enum value.
@@ -233,6 +273,16 @@ int main() {
             qizheng::ChartRequest{kJd, kJd, qizheng::EarthlyBranch::Xu,
                                   invalid_options})) {
         std::puts("expected invalid mansion scheme to error");
+        ++failures;
+    }
+    invalid_options = {};
+    invalid_options.self_palace_model =
+        static_cast<qizheng::SelfPalaceModel>(99);
+    if (qizheng::build_chart(
+            provider,
+            qizheng::ChartRequest{kJd, kJd, qizheng::EarthlyBranch::Xu,
+                                  invalid_options})) {
+        std::puts("expected invalid self palace model to error");
         ++failures;
     }
     provider.fail_mars = true;

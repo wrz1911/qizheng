@@ -115,6 +115,17 @@ int main() {
         ++failures;
     }
 
+    const auto& moon =
+        chart->bodies[static_cast<std::size_t>(qizheng::ChartBody::Moon)];
+    if (moon.palace != qizheng::EarthlyBranch::Mao ||
+        chart->self.palace != qizheng::EarthlyBranch::Mao ||
+        chart->self.moon_palace != moon.palace ||
+        chart->self.position.mansion != moon.mansion.mansion ||
+        !near(chart->self.position.degree, moon.mansion.degree, 1e-12)) {
+        std::puts("2025 default self point mismatch");
+        ++failures;
+    }
+
     const auto expected_ziqi = qizheng::ziqi_position(kJd);
     const auto& ziqi =
         chart->bodies[static_cast<std::size_t>(qizheng::ChartBody::ZiQi)];

@@ -19,6 +19,8 @@
 - `house_name(house)` / `house_of(branch, life_palace)` /
   `branch_of_house(house, life_palace)`：人事宫名称与由命宫起宫位；
   见 [HOUSES.md](HOUSES.md)。
+- `self_palace(...)` / `self_point(...)`：与命宫/命度并列的身宫/身度；
+  取法与身度定义见 [SELF.md](SELF.md)。
 
 ## 十二宫过宫
 
@@ -92,7 +94,6 @@ GoodStar README 报告其自身重算四十盘的结果为：命宫 40/40 相同
 
 ## 尚未实现
 
-- 身宫、身度；
 - 大限、庙旺、神煞、化曜、星格等规则；
 - 完整四十盘数据集的导入与回归。
 

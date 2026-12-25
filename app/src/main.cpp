@@ -46,6 +46,8 @@ struct Options {
     double jd_tdb = 2461000.5;
     double jd_ut1 = 2461000.5;
     EarthlyBranch hour_branch = EarthlyBranch::Xu;
+    qizheng::SelfPalaceModel self_palace =
+        qizheng::SelfPalaceModel::Moon;
     std::string snapshot;
 };
 
@@ -57,6 +59,7 @@ void print_usage(const char* program) {
         "  --jd-tdb VALUE     星历 TDB 儒略日（默认 2461000.5）\n"
         "  --jd-ut1 VALUE     紫气 UT1 儒略日（默认 2461000.5）\n"
         "  --hour-branch NAME 时支：zi/chou/yin/mao/chen/si/wu/wei/shen/you/xu/hai\n"
+        "  --self-palace NAME 身宫法：moon（太阴为身，默认）或 hour（生时逆酉）\n"
         "  --snapshot PATH    渲染一帧并保存 PNG 后退出\n"
         "  --help             显示本帮助\n"
         "时间以显式儒略日输入；本版不做时区、夏令时或 UTC→UT1 换算。\n",
@@ -114,6 +117,25 @@ void print_usage(const char* program) {
     return false;
 }
 
+[[nodiscard]] bool parse_self_palace(std::string_view text,
+                                     qizheng::SelfPalaceModel& out) {
+    std::string lower{text};
+    for (char& character : lower) {
+        if (character >= 'A' && character <= 'Z') {
+            character = static_cast<char>(character - 'A' + 'a');
+        }
+    }
+    if (lower == "moon") {
+        out = qizheng::SelfPalaceModel::Moon;
+        return true;
+    }
+    if (lower == "hour" || lower == "hour-to-you") {
+        out = qizheng::SelfPalaceModel::HourToYou;
+        return true;
+    }
+    return false;
+}
+
 [[nodiscard]] bool parse_options(int argc, char** argv,
                                  Options& options) {
     for (int index = 1; index < argc; ++index) {
@@ -140,6 +162,11 @@ void print_usage(const char* program) {
         } else if (argument == "--hour-branch") {
             if (++index >= argc ||
                 !parse_branch(argv[index], options.hour_branch)) {
+                return false;
+            }
+        } else if (argument == "--self-palace") {
+            if (++index >= argc ||
+                !parse_self_palace(argv[index], options.self_palace)) {
                 return false;
             }
         } else if (argument == "--snapshot") {
@@ -224,8 +251,11 @@ int main(int argc, char** argv) {
                      ephemeris.error().c_str());
         return 1;
     }
+    qizheng::ChartOptions chart_options;
+    chart_options.self_palace_model = options.self_palace;
     const qizheng::ChartRequest request{
-        options.jd_tdb, options.jd_ut1, options.hour_branch};
+        options.jd_tdb, options.jd_ut1, options.hour_branch,
+        chart_options};
     auto view = qizheng::app::make_chart_view_model(*ephemeris, request);
     if (!view) {
         std::fprintf(stderr, "排盘失败: %s\n", view.error().c_str());
