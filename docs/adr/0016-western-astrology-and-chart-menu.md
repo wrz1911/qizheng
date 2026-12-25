@@ -15,8 +15,9 @@
   [ADR-0030](0030-app-western-return-charts.md) 接入；流年叠盘与双轮页、
   次限推运时间键与单轮页分别由 ADR-0031 至 ADR-0034 接入；关系盘与组合
   中点盘领域分别由 [ADR-0035](0035-western-relationship-domain.md)、
-  [ADR-0036](0036-western-composite-domain.md) 实现（应用页与第二盘输入
-  待后续）；比较等仍待后续。
+  [ADR-0036](0036-western-composite-domain.md) 实现；组合盘单轮页由
+  [ADR-0037](0037-app-western-composite-chart.md) 接入（第二盘仅启动
+  参数输入，界面输入与关系盘页面待后续）；比较等仍待后续。
 - 范围：共享地理/恒星时基础、`qizheng::western` 领域、应用盘种菜单与
   后续西洋盘页面
 - 承接：[ADR-0004](0004-optional-app-libliui.md)、

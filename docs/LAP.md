@@ -75,6 +75,7 @@ host 的 grant 提供：
 | `qizheng:object:chart_menu.lunar_return` | menu_item | `click` | 菜单展开时才存在；切到太阴返照，当前项带 checked |
 | `qizheng:object:chart_menu.transit` | menu_item | `click` | 菜单展开时才存在；切到流年，当前项带 checked |
 | `qizheng:object:chart_menu.progression` | menu_item | `click` | 菜单展开时才存在；切到推运，当前项带 checked |
+| `qizheng:object:chart_menu.composite` | menu_item | `click` | 菜单展开时才存在；切到组合盘，当前项带 checked |
 | `qizheng:object:input.time` | text_field | `click` | 面板打开时才存在；星盘时刻文本，点击聚焦 |
 | `qizheng:object:input.local_time` | text_field | `click` | 面板打开时才存在；四柱用时（北京时间口径）文本 |
 | `qizheng:object:input.latitude` | text_field | `click` | 面板打开时才存在；纬度文本 |
@@ -95,7 +96,7 @@ host 的 grant 提供：
 
 | 节点 | 含义 |
 |---|---|
-| `state.chart_kind` | `qizheng`、`western`、`solar-return`、`lunar-return`、`transit` 或 `progression` |
+| `state.chart_kind` | `qizheng`、`western`、`solar-return`、`lunar-return`、`transit`、`progression` 或 `composite` |
 | `state.chart_kind_label` | 当前盘种中文名 |
 | `state.menu_open` | 盘种菜单是否展开 |
 | `state.input_open` | 时间/地点面板是否展开 |
@@ -125,6 +126,7 @@ host 的 grant 提供：
 | `state.lunar_return` | 太阴返照信息（本命/返照/目标/相差/说明）；不可用时为空 |
 | `state.transit` | 流年信息（本命/流年/留空说明）；不可用时为空 |
 | `state.progression` | 推运信息（本命/目标/推运/年龄/留空说明）；不可用时为空 |
+| `state.composite` | 组合盘信息（第一盘/第二盘 UT1、地点一/地点二、合成说明）；不可用时为空 |
 
 `input.*` 只在面板打开时投影。`state.input_time_basis` 与
 `state.input_house_system` 反映面板选择，即使已取消也可能保留上次草稿
@@ -161,6 +163,11 @@ UT1 … · 推运 UT1 … · 年龄 … 年`；目标留空时末尾还有 `说�
 留空，取星盘时刻`。目标早于本命、不可换算或推运排盘失败时该状态为空，
 推运页显示不可用。
 
+`state.composite` 对应已构建的组合盘视图，格式为 `第一盘 UT1 … · 第二盘
+UT1 … · 地点一 北纬 … · 东经 … · 地点二 北纬 … · 东经 … · 说明 中点合成
+· 不合成速度`。第二盘由启动参数 `--partner-*` 提供，未给出的时刻/坐标取
+第一盘；两盘任一不可用或合成失败时该状态为空，组合盘页显示不可用。
+
 `<prefix>:canvas` 及其 `state` 子节点由 CanvasAgency 提供窗口尺寸、
 缩放和变换信息。状态节点使用零尺寸 bounds；它们用于观察，不是点击目标。
 LAP 客户端应使用 `observe.snapshot` 得到的 bounds，而不是假设固定坐标。
@@ -180,7 +187,7 @@ LAP 客户端应使用 `observe.snapshot` 得到的 bounds，而不是假设固�
 ```
 
 `kind` 接受 `qizheng`、`western`、`solar-return`、`lunar-return`、
-`transit`、`progression`，也接受中文盘种名与下划线别名。命令会关闭盘种菜单并收起已打开的时间/地点
+`transit`、`progression`、`composite`，也接受中文盘种名与下划线别名。命令会关闭盘种菜单并收起已打开的时间/地点
 面板，然后切换当前盘种；结果返回对应稳定标识，如
 `{"kind":"solar-return"}`。
 
@@ -332,7 +339,7 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   `render.snapshot`，捕获 `2430×1320` 窗口帧；
 - `act` 点击 `topbar.chart_kind` 后菜单展开，状态节点变为
   `state.menu_open=true`，并出现七政四余、西洋占星、太阳返照、太阴返照、
-  流年、推运六个菜单项对象；
+  流年、推运、组合盘七个菜单项对象；
 - `act` 点击 `chart_menu.western` 后盘种变为 `western`、菜单关闭；
 - `command chart.set_kind` 切回七政四余，命令结果返回新盘种；
 - `input.inject` 的 pointer 按下打开菜单，随后 key `Escape` 关闭菜单；
@@ -392,6 +399,13 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   时刻显示“目标时刻格式无效”并保持面板打开；写入早于本命的目标后
   `state.progression` 为空且推运页显示不可用；清空并应用恢复默认；
   真实快照核对单轮推运盘与推运信息行；
+- 西洋组合盘的 LAP 验证：以 `--chart-kind western` 启动并在启动参数中
+  提供 `--partner-utc`/`--partner-latitude`/`--partner-longitude`；点开
+  盘种菜单确认含 `chart_menu.composite`（第 7 项），点击后
+  `state.chart_kind` 为 `composite`、标签为“组合盘”；`state.composite`
+  含第一盘/第二盘 UT1、地点一/地点二与“说明 中点合成 · 不合成速度”；
+  打开面板修改第一盘时刻与经度并应用后组合盘保持选中，第一盘时间/地点
+  更新、第二盘不变；真实快照核对组合盘单轮页、组合信息块与速度“—”；
 - 流年虚岁的 LAP 验证：`input.flow_age` 存在，七个文本字段的 Tab 顺序为
   time/local_time/latitude/longitude/flow_age/return_target/target_time；写入 15 并应用后
   `state.flow_age` 为 `15`、`state.flow_year` 为 `戊寅`、

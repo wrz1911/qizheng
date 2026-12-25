@@ -73,6 +73,8 @@ using libliui::ui::ThemeColor;
             return "流年/推运目标时刻与时间/地点可在顶部修改";
         case ChartKind::WesternProgression:
             return "推运目标时刻与时间/地点可在顶部修改";
+        case ChartKind::WesternComposite:
+            return "组合盘使用启动参数指定的两盘时间与地点";
     }
     return {};
 }
@@ -987,6 +989,8 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
                 western_view = views.western_transit;
             } else if (state.kind == ChartKind::WesternProgression) {
                 western_view = views.western_progression;
+            } else if (state.kind == ChartKind::WesternComposite) {
+                western_view = views.western_composite;
             }
             if (western_view != nullptr) {
                 page_result = draw_western_page(canvas, page_area,
@@ -1004,6 +1008,10 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
                     canvas, page_area, theme,
                     "推运盘当前不可用，请检查目标时刻（不得早于星盘时刻）、"
                     "地点与宫制。");
+            } else if (state.kind == ChartKind::WesternComposite) {
+                page_result = draw_unavailable_page(
+                    canvas, page_area, theme,
+                    "组合盘当前不可用，请检查两盘时刻、地点与宫制。");
             } else {
                 page_result = draw_unavailable_page(
                     canvas, page_area, theme,

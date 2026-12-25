@@ -96,6 +96,31 @@ constexpr std::array<std::string_view, western::kBodyCount> kBodyShortNames =
     return row;
 }
 
+[[nodiscard]] std::expected<WesternAspectRow, std::string>
+make_aspect_row(const western::Aspect& aspect) {
+    const auto first = std::find(western::kBodyOrder.begin(),
+                                 western::kBodyOrder.end(),
+                                 aspect.first);
+    const auto second = std::find(western::kBodyOrder.begin(),
+                                  western::kBodyOrder.end(),
+                                  aspect.second);
+    if (first == western::kBodyOrder.end() ||
+        second == western::kBodyOrder.end()) {
+        return std::unexpected("aspect body is not in kBodyOrder");
+    }
+    const std::size_t first_index =
+        static_cast<std::size_t>(first - western::kBodyOrder.begin());
+    const std::size_t second_index =
+        static_cast<std::size_t>(second - western::kBodyOrder.begin());
+    WesternAspectRow row;
+    row.text = std::string{kBodyShortNames[first_index]} +
+               std::string{kBodyShortNames[second_index]} + " " +
+               std::string{western::aspect_name(aspect.kind)} + " " +
+               fixed(aspect.separation_deg, 1) + "°/" +
+               fixed(aspect.orb_deg, 1) + "°";
+    return row;
+}
+
 }  // namespace
 
 std::expected<WesternViewModel, std::string> make_western_view_model(
@@ -136,29 +161,12 @@ std::expected<WesternViewModel, std::string> make_western_view_model(
     }
 
     view.aspects.reserve(view.chart.aspects.size());
-    // 相位双方在 body 顺序中的下标由显式查找得到，避免依赖枚举值。
     for (const western::Aspect& aspect : view.chart.aspects) {
-        const auto first = std::find(western::kBodyOrder.begin(),
-                                     western::kBodyOrder.end(),
-                                     aspect.first);
-        const auto second = std::find(western::kBodyOrder.begin(),
-                                      western::kBodyOrder.end(),
-                                      aspect.second);
-        if (first == western::kBodyOrder.end() ||
-            second == western::kBodyOrder.end()) {
-            return std::unexpected("aspect body is not in kBodyOrder");
+        auto row = make_aspect_row(aspect);
+        if (!row) {
+            return std::unexpected(row.error());
         }
-        const std::size_t first_index =
-            static_cast<std::size_t>(first - western::kBodyOrder.begin());
-        const std::size_t second_index =
-            static_cast<std::size_t>(second - western::kBodyOrder.begin());
-        WesternAspectRow row;
-        row.text = std::string{kBodyShortNames[first_index]} +
-                   std::string{kBodyShortNames[second_index]} + " " +
-                   std::string{western::aspect_name(aspect.kind)} + " " +
-                   fixed(aspect.separation_deg, 1) + "°/" +
-                   fixed(aspect.orb_deg, 1) + "°";
-        view.aspects.push_back(std::move(row));
+        view.aspects.push_back(std::move(*row));
     }
     return view;
 }
@@ -416,6 +424,110 @@ make_western_progression_view_model(
         fixed(progression->progressed_jd_tdb, 3) + " · 推运 UT1 " +
         fixed(progressed_ut1, 3) + " · 推运 TT " +
         fixed(progressed_tt, 3);
+    return view;
+}
+
+std::expected<WesternViewModel, std::string>
+make_western_composite_view_model(
+    const EphemerisProvider& provider,
+    const western::ChartRequest& base_request,
+    const western::ChartRequest& partner_request) {
+    auto base_view = make_western_view_model(provider, base_request);
+    if (!base_view) {
+        return std::unexpected("composite base: " + base_view.error());
+    }
+    auto partner_view =
+        make_western_view_model(provider, partner_request);
+    if (!partner_view) {
+        return std::unexpected("composite partner: " +
+                               partner_view.error());
+    }
+    const auto composite = western::build_composite_chart(
+        base_view->chart, partner_view->chart);
+    if (!composite) {
+        return std::unexpected("composite: " + composite.error());
+    }
+    const auto base_civil =
+        qizheng::civil_from_ut1_jd(base_request.jd_ut1);
+    const auto partner_civil =
+        qizheng::civil_from_ut1_jd(partner_request.jd_ut1);
+    if (!base_civil || !partner_civil) {
+        return std::unexpected(
+            "composite civil time conversion failed");
+    }
+
+    WesternViewModel view = std::move(*base_view);
+    view.title = "组合盘";
+    view.subtitle = "组合中点盘 · " + view.house_system;
+    view.location_subtitle =
+        "第一盘 " + fixed(base_request.location.latitude_deg, 2) +
+        "°," + fixed(base_request.location.longitude_deg, 2) +
+        "° · 第二盘 " +
+        fixed(partner_request.location.latitude_deg, 2) + "°," +
+        fixed(partner_request.location.longitude_deg, 2) + "°";
+    view.footer =
+        "第一盘 TDB " + fixed(base_request.jd_tdb, 3) +
+        " · UT1 " + fixed(base_request.jd_ut1, 3) +
+        " · 第二盘 TDB " + fixed(partner_request.jd_tdb, 3) +
+        " · UT1 " + fixed(partner_request.jd_ut1, 3);
+
+    view.composite_rows = {
+        WesternRow{"第一盘", "UT1 " + format_civil_time(*base_civil)},
+        WesternRow{"第二盘",
+                   "UT1 " + format_civil_time(*partner_civil)},
+        WesternRow{"地点一",
+                   latitude_text(base_request.location.latitude_deg) +
+                       " · " +
+                       longitude_text(
+                           base_request.location.longitude_deg)},
+        WesternRow{"地点二",
+                   latitude_text(
+                       partner_request.location.latitude_deg) +
+                       " · " +
+                       longitude_text(
+                           partner_request.location.longitude_deg)},
+        WesternRow{"说明", "中点合成 · 不合成速度"},
+    };
+
+    view.chart.angles = composite->angles;
+    view.chart.houses = composite->houses;
+    for (std::size_t index = 0; index < western::kBodyCount;
+         ++index) {
+        const auto& source = composite->bodies[index];
+        auto& target = view.chart.bodies[index];
+        target.ecliptic.longitude_deg = source.longitude_deg;
+        target.ecliptic.latitude_deg = 0.0;
+        target.ecliptic.distance_km = 0.0;
+        target.zodiac = source.zodiac;
+        target.house = source.house;
+        target.longitude_speed_deg_per_day = 0.0;
+        target.retrograde = false;
+        view.bodies[index] = make_body_row(
+            index, source.body, source.longitude_deg, source.house,
+            0.0, false);
+        view.bodies[index].speed = "—";
+    }
+    view.chart.aspects = composite->aspects;
+    view.ascendant =
+        sign_degree_text(view.chart.angles.ascendant_deg);
+    view.midheaven =
+        sign_degree_text(view.chart.angles.midheaven_deg);
+    for (std::size_t index = 0; index < western::kHouseCount;
+         ++index) {
+        view.houses[index].label =
+            std::to_string(index + 1) + "宫";
+        view.houses[index].value = sign_degree_text(
+            view.chart.houses.cusp_longitudes_deg[index]);
+    }
+    view.aspects.clear();
+    view.aspects.reserve(composite->aspects.size());
+    for (const western::Aspect& aspect : composite->aspects) {
+        auto row = make_aspect_row(aspect);
+        if (!row) {
+            return std::unexpected(row.error());
+        }
+        view.aspects.push_back(std::move(*row));
+    }
     return view;
 }
 

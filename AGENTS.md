@@ -25,7 +25,7 @@
 | 规则/数表 | 使用公开、可署名的数据来源，保留出处与许可；不复制 Moira GPL 表 |
 | UI | 应用层基于主线 libliui；首版为仓库内可选 `app/`，领域库不依赖 libliui |
 | 排盘界面 | 每个盘种单一整页浅色盘面，圆环按实际度数排布，四周信息常显；盘种之间用现成菜单切换；不维护显示模式/主题切换；参考 Moira 高分辨率界面的排版，不复制其 GPL 代码或资源 |
-| 西洋占星 | 与七政四余同属一个应用；先做热带黄道本命盘（七政三王、Placidus/整宫制、主要相位、逆行），用 libliui 现成菜单做盘种切换；太阳/太阴返照、流年双轮页、次限推运单轮页、关系盘与组合中点盘领域已接入（应用页后补），流年日期搜索/推运进阶/关系盘与组合盘应用/比较与小行星、恒星后补 |
+| 西洋占星 | 与七政四余同属一个应用；先做热带黄道本命盘（七政三王、Placidus/整宫制、主要相位、逆行），用 libliui 现成菜单做盘种切换；太阳/太阴返照、流年双轮页、次限推运单轮页、组合盘单轮页（第二盘启动参数输入）与关系盘和组合中点盘领域已接入（关系盘应用页与第二盘界面输入后补），流年日期搜索/推运进阶/比较与小行星、恒星后补 |
 | 推进顺序 | 共享天文与输入基础 → 西洋本命盘领域 → 盘种菜单、西洋单页与基本输入 → 七政四余未完成项 → 西洋进阶盘种 |
 | 开发方式 | 过程透明：每个里程碑提交并推送 GitHub；不重写历史 |
 | 精度 | 不要求逐位复现 Moira/SWE 的 0.0001° 结果；定义并验收自己的精度与边界 |
@@ -195,7 +195,7 @@ ctest --test-dir build-app --output-on-failure
   独立 JDN 日柱/时柱循环与非法输入；应用接入由 ADR-0020 完成，四柱用时
   留空时仍使用显式年/月/时柱；见 ADR-0019 与 [docs/SIZHU.md](docs/SIZHU.md)；
 - 已实现可选 `app/`：libliui Wayland 窗口与七政四余、西洋占星、太阳返照、
-  太阴返照、流年、推运六个盘种；Xun 只承载一个 `qizheng.shell` 自定义叶子；顶部 40px 栏用
+  太阴返照、流年、推运、组合盘七个盘种；Xun 只承载一个 `qizheng.shell` 自定义叶子；顶部 40px 栏用
   `MenuButton` + `Menu` 切换盘种，当前项带选中标记，点击菜单外或 `Esc`
   关闭；右侧“时间/地点”`Button` 打开固定输入面板。每个盘种仍是
   1640×900 基准的单一整页浅色盘面，页面区域变化时等比缩放，不增加
@@ -214,7 +214,12 @@ ctest --test-dir build-app --output-on-failure
   流年页以本命盘为参照系画内圈本命、外圈流年双轮与流年→本命相位，
   右侧只列流年十曜与流年相位；推运页是次限推运单轮盘，圆盘、宫头、
   上升/中天、十曜与相位都在推运时刻按本命地点/宫制重算，左侧“推运”块
-  显示本命/目标/推运 UT1 与年龄。
+  显示本命/目标/推运 UT1 与年龄；组合盘页复用单轮布局，圆盘/宫头/
+  角度/十曜/相位为两盘合成结果（速度“—”），左侧“组合”块列出第一/第二
+  盘 UT1 与地点；第二盘由 `--partner-utc`/`--partner-ut1`（或成对的
+  `--partner-jd-tdb`/`--partner-jd-ut1`）与 `--partner-latitude`/
+  `--partner-longitude` 启动选项提供，未给出的时间/坐标取第一盘，共用宫制；
+  第二盘的界面输入尚未接入。
   各盘共用的星盘时刻、地点与西洋宫制由启动参数或“时间/地点”面板配置；面板有星盘时刻（UTC/UT1）、
   四柱用时（北京时间口径）、经纬度、流年虚岁、返照目标时刻、流年/推运
   共享目标时刻、Placidus/整宫制与昼夜（卦气）。星盘时刻留空保持
@@ -222,7 +227,7 @@ ctest --test-dir build-app --output-on-failure
   ADR-0019 推算四柱并驱动七政年/月/时柱，页头显示完整四柱，年/月/时柱
   快捷键暂停而 ↑/↓ 身法仍可用；清空后派生柱保留为显式输入并恢复快捷键。
   星盘时刻与四柱用时独立；应用后重建七政、西洋本命、太阳/太阴返照、
-  流年与推运视图并更新页脚/页头，校验错误留在面板；昼夜默认昼生，只影响卦气；流年
+  流年、推运与组合盘视图并更新页脚/页头，校验错误留在面板；昼夜默认昼生，只影响卦气；流年
   虚岁为空时不标流年，有效时按当前大限区间校验后标大限宫段、年格与推得
   年柱，时支改变时清除；返照目标为空取下一返照（太阳约 365.24 天、太阴
   约 27.32 天），非空按目标前后 30 天查找；目标时刻为空取星盘时刻，
@@ -232,7 +237,7 @@ ctest --test-dir build-app --output-on-failure
   窗口 1620×880，最小 1280×720；页面坐标、字号与线宽在 `page.*`
   手动换算，顶部菜单在窗口坐标独立绘制。应用测试
   `qizheng.app` 无头验证单页外壳、视口适配、七政键盘映射与摘要、西洋
-  本命、太阳/太阴返照、流年与推运视图、十二宫起岁文本、六项菜单标签/选中标志、按钮打开、菜单项选择、
+  本命、太阳/太阴返照、流年、推运与组合盘视图、十二宫起岁文本、七项菜单标签/选中标志、按钮打开、菜单项选择、
   `Esc` 与菜单外关闭；另核对 `parse_chart_input` 与输入面板的预填、字段聚焦、文本
   编辑、Tab/Shift+Tab、基准/宫制/昼夜分段、四柱用时解析/四柱摘要/锁定标记、
   卦气昼夜与 `guaqi_text`、神煞 99 表数量与关键索引/取值、
@@ -248,7 +253,8 @@ ctest --test-dir build-app --output-on-failure
   `state.flow_year`、`state.flow_limit_house`、`input.return_target`、
   `state.return_target_text`、`state.solar_return`/`state.lunar_return`、
   `input.target_time`、`state.target_time_text`、`state.transit`/
-  `state.progression`、`chart_menu.progression`）
+  `state.progression`、`state.composite`、`chart_menu.progression`/
+  `chart_menu.composite`）
   与 `chart.set_kind` 命令，真实输入与命令驱动同一
   界面状态机；
   详见 [docs/APP.md](docs/APP.md) 与 [docs/LAP.md](docs/LAP.md)；
@@ -302,12 +308,21 @@ ctest --test-dir build-app --output-on-failure
   `build_composite_chart(base, partner, options)`；星体/宫头取较短弧中点，
   默认中点宫头法（双方宫头解缠、逐宫平均、按合成中天 180° 对齐），合成
   星体宫位按合成宫头，内部相位沿用 `AspectOrbs`；不调用星历、不计算
-  速度/逆行、不实现合成中天重算宫头；桩与真实 DE440s 测试通过；应用
-  组合盘页与第二盘输入尚未接入；
-- 下一步（尚未实现）：统一设计并接入关系盘/组合盘的第二盘（第二人）
-  输入与页面（需要新的输入交互，不能挤进现有七字段面板）；推运的逆向、
-  本命/推运双轮、本命→推运相位与日期范围搜索；再按 ADR-0016 继续比较等
-  西洋进阶盘种；流年日期范围搜索、
+  速度/逆行、不实现合成中天重算宫头；桩与真实 DE440s 测试通过；
+- 已实现应用西洋组合盘：盘种菜单扩为七项（组合盘，LAP/CLI 标识
+  `composite`）；第二盘由 `--partner-utc`/`--partner-ut1`（或成对的
+  `--partner-jd-tdb`/`--partner-jd-ut1`）与 `--partner-latitude`/
+  `--partner-longitude` 启动选项提供，未给出的时间/坐标取第一盘；
+  `make_western_composite_view_model` 建两盘后调用
+  `build_composite_chart`，把合成结果写入单轮视图并生成两盘 UT1/地点
+  信息行，速度显示“—”；页面复用单轮布局（组合盘面/组合十曜/组合相位），
+  面板提交只更新第一盘并重建组合盘；LAP 增加 `chart_menu.composite`、
+  `state.composite`；真实菜单/面板/快照验证；第二盘界面输入与合成中天
+  重算宫头尚未接入；
+- 下一步（尚未实现）：先把第二盘的界面输入接入（当前仅 `--partner-*`
+  启动参数），再接入关系盘应用页（关系盘与组合盘共用双盘输入设计）；
+  推运的逆向、本命/推运双轮、本命→推运相位与日期范围搜索；再按
+  ADR-0016 继续比较等西洋进阶盘种；流年日期范围搜索、
   自身角度/宫位与星体间相位待后续；同时流年星与行限、星格、输入完善；
   星盘时刻与四柱用时仍为独立输入，统一到带时区/夏令时/真太阳时的单一
   本地出生时间也是后续工作。
@@ -332,8 +347,8 @@ ctest --test-dir build-app --output-on-failure
   本命盘单页与时间/地点输入面板、太阳/太阴返照盘、流年叠盘领域与
   双轮流年页、次限推运时间键与单轮推运页已实现，流年日期搜索/自身角度、
   推运进阶（逆向/双轮/日期搜索）尚未实现；关系盘与组合中点盘领域已
-  实现，但它们的应用页、第二盘输入与组合中天重算宫头尚未实现；比较盘
-  与主限/太阳弧角尚未实现；
+  实现，组合盘单轮页已接入（第二盘仅启动参数），但第二盘界面输入、关系
+  盘应用页与组合中天重算宫头尚未实现；比较盘与主限/太阳弧角尚未实现；
   外行星仍用质心段；GoodStar 其余数表待导入。
 
 ## 工作方式
@@ -674,14 +689,34 @@ ctest --test-dir build-app --output-on-failure
   逆行、不实现重算宫头。桩测试（伙伴盘整体前移 30°）核对星体/宫头
   base+15°、6 条相位与首尾、全零 1 条精确刑相、同盘自合成、跨 0° 与
   180° 中点及错误路径；真实 DE440s 以示例盘与 10 年后同地点本命盘核对
-  宫位/星座/宫头覆盖/相位边界。应用组合盘页、第二盘输入与合成中天重算
-  宫头待后续。来源：`western.hpp/.cpp`、`western_test.cpp`、
+  宫位/星座/宫头覆盖/相位边界。应用接入由 ADR-0037 完成（组合盘单轮页 +
+  `--partner-*` 启动输入）；第二盘界面输入与合成中天重算宫头待后续。来源：`western.hpp/.cpp`、`western_test.cpp`、
   `chart_jpl_test.cpp`；Java 版语义参考（仅查阅）：
   [ChartMode.java](https://raw.githubusercontent.com/wrz1911/moira-modern/main/src/org/athomeprojects/base/ChartMode.java)、
   [ChartData.java](https://raw.githubusercontent.com/wrz1911/moira-modern/main/src/org/athomeprojects/base/ChartData.java)、
   [RelationshipDialog.java](https://raw.githubusercontent.com/wrz1911/moira-modern/main/src/org/athomeprojects/moira/RelationshipDialog.java)；
   决定见 [ADR-0036](docs/adr/0036-western-composite-domain.md) 与
   `docs/WESTERN.md`。
+- **应用西洋组合盘（2026-12-25，已实现）**：`ChartKind` 增加
+  `WesternComposite`，菜单扩为七项（组合盘，LAP/CLI 标识 `composite`）；
+  第二盘输入走 `--partner-utc`/`--partner-ut1`（互斥）或成对的
+  `--partner-jd-tdb`/`--partner-jd-ut1`，坐标由 `--partner-latitude`/
+  `--partner-longitude` 覆盖，未给出的时刻/坐标取第一盘，两盘共用宫制。
+  `make_western_composite_view_model` 分别建两盘后用
+  `build_composite_chart` 合成，借用第一盘的 `ChartRequest` 容器替换星体/
+  宫头/角度/相位，星体速度显示“—”、逆行 false；`composite_rows` 为
+  第一盘/第二盘/地点一/地点二/说明五行。页面复用单轮布局：标题“组合盘”、
+  副标题“组合中点盘 · 宫制”，左栏“组合盘面/组合十二宫宫头/说明/组合”，
+  右侧“组合十曜（速度 —）/组合相位”，说明标明中点宫头按合成中天对齐
+  180°与不合成速度；页脚列出两盘 TDB/UT1。面板提交只改第一盘并同步宫制，
+  第二盘保持不变；LAP 增加 `chart_menu.composite` 与 `state.composite`，
+  `qizheng.app` 核对七项菜单/点击、组合盘视图五行、合成结果与非法第二盘；
+  真实 LAP 从西洋占星经菜单切换、修改第一盘后重建并抓图；七盘种菜单
+  重拍。第二盘界面输入、关系盘应用页与合成中天重算宫头待后续。来源：
+  `app/src/shell.hpp/.cpp`、`western_view_model.hpp/.cpp`、
+  `western_page.cpp`、`main.cpp`、`app_test.cpp`；决定见
+  [ADR-0037](docs/adr/0037-app-western-composite-chart.md) 与
+  `docs/APP.md`。
 
 ## 相关文档
 
@@ -739,4 +774,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0034](docs/adr/0034-app-western-progression-chart.md)
 - [ADR-0035](docs/adr/0035-western-relationship-domain.md)
 - [ADR-0036](docs/adr/0036-western-composite-domain.md)
+- [ADR-0037](docs/adr/0037-app-western-composite-chart.md)
 - [NOTICE.md](NOTICE.md)

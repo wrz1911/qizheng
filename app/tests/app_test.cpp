@@ -379,6 +379,109 @@ int main() {
             }
         }
     }
+    {
+        const double partner_jd = kJd + 10.0;
+        const auto partner_tt = qizheng::tt_jd_from_tdb(partner_jd);
+        if (!partner_tt) {
+            std::puts("composite partner TT conversion failed");
+            ++failures;
+        } else {
+            const qizheng::GeoLocation shanghai{31.2304,
+                                                 121.4737};
+            const qizheng::western::ChartRequest partner_request{
+                partner_jd, partner_jd, *partner_tt, shanghai};
+            const auto base_chart =
+                qizheng::western::build_chart(provider,
+                                              western_request);
+            const auto partner_chart =
+                qizheng::western::build_chart(provider,
+                                              partner_request);
+            const auto expected = base_chart && partner_chart
+                                      ? qizheng::western::
+                                            build_composite_chart(
+                                                *base_chart,
+                                                *partner_chart)
+                                      : std::expected<
+                                            qizheng::western::
+                                                CompositeChart,
+                                            std::string>(
+                                            std::unexpected(
+                                                "chart build failed"));
+            const auto composite =
+                qizheng::app::make_western_composite_view_model(
+                    provider, western_request, partner_request);
+            if (!expected) {
+                std::puts("composite expectation failed");
+                ++failures;
+            } else if (!composite) {
+                std::fprintf(stderr, "composite view: %s\n",
+                             composite.error().c_str());
+                ++failures;
+            } else {
+                bool ok = composite->title == "组合盘" &&
+                          composite->subtitle ==
+                              "组合中点盘 · Placidus" &&
+                          composite->composite_rows.size() == 5 &&
+                          composite->composite_rows[0].label ==
+                              "第一盘" &&
+                          composite->composite_rows[1].label ==
+                              "第二盘" &&
+                          composite->composite_rows[2].label ==
+                              "地点一" &&
+                          composite->composite_rows[3].label ==
+                              "地点二" &&
+                          composite->composite_rows[4].label ==
+                              "说明" &&
+                          composite->composite_rows[4].value ==
+                              "中点合成 · 不合成速度" &&
+                          contains(composite->footer,
+                                   "第一盘 TDB") &&
+                          contains(composite->footer,
+                                   "第二盘 TDB") &&
+                          composite->aspects.size() ==
+                              expected->aspects.size() &&
+                          composite->bodies[0].speed == "—" &&
+                          !composite->bodies[0].retrograde &&
+                          near(composite->bodies[0]
+                                       .wheel_longitude_deg,
+                               expected->bodies[0].longitude_deg,
+                               1e-9) &&
+                          near(composite->chart.angles
+                                       .ascendant_deg,
+                               expected->angles.ascendant_deg,
+                               1e-9) &&
+                          near(composite->chart.houses
+                                       .cusp_longitudes_deg[9],
+                               expected->houses
+                                       .cusp_longitudes_deg[9],
+                               1e-9);
+                for (std::size_t index = 0; index <
+                     qizheng::western::kBodyCount; ++index) {
+                    if (!near(composite->bodies[index]
+                                      .wheel_longitude_deg,
+                              expected->bodies[index]
+                                  .longitude_deg,
+                              1e-9) ||
+                        composite->bodies[index].speed != "—") {
+                        ok = false;
+                    }
+                }
+                if (!ok) {
+                    std::puts("composite view mismatch");
+                    ++failures;
+                }
+            }
+            auto bad_partner = partner_request;
+            bad_partner.location.latitude_deg = 90.0;
+            const auto bad_composite =
+                qizheng::app::make_western_composite_view_model(
+                    provider, western_request, bad_partner);
+            if (bad_composite) {
+                std::puts("invalid composite partner succeeded");
+                ++failures;
+            }
+        }
+    }
 
     if (view->chart.life.palace != qizheng::EarthlyBranch::Shen ||
         view->life_palace != "命宫 申" ||
@@ -810,12 +913,14 @@ int main() {
         menu_items[3].label != "太阴返照" ||
         menu_items[4].label != "流年" ||
         menu_items[5].label != "推运" ||
+        menu_items[6].label != "组合盘" ||
         menu_items[0].flags != libliui::ui::MenuItemFlag::checked ||
         menu_items[1].flags != libliui::ui::MenuItemFlag::none ||
         menu_items[2].flags != libliui::ui::MenuItemFlag::none ||
         menu_items[3].flags != libliui::ui::MenuItemFlag::none ||
         menu_items[4].flags != libliui::ui::MenuItemFlag::none ||
-        menu_items[5].flags != libliui::ui::MenuItemFlag::none) {
+        menu_items[5].flags != libliui::ui::MenuItemFlag::none ||
+        menu_items[6].flags != libliui::ui::MenuItemFlag::none) {
         std::puts("chart menu items mismatch");
         ++failures;
     }
@@ -832,7 +937,7 @@ int main() {
         std::puts("chart menu did not open");
         ++failures;
     }
-    menu_state.menu_rect = {10.0f, 39.0f, 180.0f, 240.0f};
+    menu_state.menu_rect = {10.0f, 39.0f, 180.0f, 280.0f};
     const auto open_items =
         qizheng::app::chart_menu_items(menu_state.kind);
     const libliui::ui::MenuDesc open_menu{open_items, -1, -1};
@@ -864,8 +969,10 @@ int main() {
         open_menu, menu_state.menu_rect, 4);
     const auto progression_item = libliui::ui::menu_item_rect(
         open_menu, menu_state.menu_rect, 5);
+    const auto composite_item = libliui::ui::menu_item_rect(
+        open_menu, menu_state.menu_rect, 6);
     if (!solar_item || !lunar_item || !transit_item ||
-        !progression_item) {
+        !progression_item || !composite_item) {
         std::puts("return chart menu geometry failed");
         ++failures;
     } else {
@@ -926,6 +1033,22 @@ int main() {
                 qizheng::app::ChartKind::WesternProgression ||
             menu_state.menu_open) {
             std::puts("chart menu item did not select progression");
+            ++failures;
+        }
+        menu_state.menu_open = true;
+        libliui::core::PointerEvent composite_press;
+        composite_press.type = libliui::core::PointerEventType::press;
+        composite_press.button = libliui::core::PointerButton::left;
+        composite_press.x =
+            composite_item->x + composite_item->width * 0.5f;
+        composite_press.y =
+            composite_item->y + composite_item->height * 0.5f;
+        if (!qizheng::app::handle_shell_pointer(
+                menu_state, shell_views, composite_press) ||
+            menu_state.kind !=
+                qizheng::app::ChartKind::WesternComposite ||
+            menu_state.menu_open) {
+            std::puts("chart menu item did not select composite");
             ++failures;
         }
     }

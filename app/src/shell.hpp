@@ -26,7 +26,7 @@ inline constexpr float kShellTopBarHeight = 40.0f;
 inline constexpr float kShellInputPanelWidth = 540.0f;
 inline constexpr float kShellInputPanelHeight = 610.0f;
 
-/// 应用支持的六个盘种。
+/// 应用支持的七个盘种。
 enum class ChartKind : std::uint8_t {
     Qizheng,
     Western,
@@ -34,9 +34,10 @@ enum class ChartKind : std::uint8_t {
     WesternLunarReturn,
     WesternTransit,
     WesternProgression,
+    WesternComposite,
 };
 
-inline constexpr std::size_t kChartKindCount = 6;
+inline constexpr std::size_t kChartKindCount = 7;
 
 [[nodiscard]] constexpr std::string_view chart_kind_label(
     ChartKind kind) noexcept {
@@ -47,6 +48,7 @@ inline constexpr std::size_t kChartKindCount = 6;
         case ChartKind::WesternLunarReturn: return "太阴返照";
         case ChartKind::WesternTransit: return "流年";
         case ChartKind::WesternProgression: return "推运";
+        case ChartKind::WesternComposite: return "组合盘";
     }
     return "未知";
 }
@@ -61,11 +63,13 @@ inline constexpr std::size_t kChartKindCount = 6;
         case ChartKind::WesternLunarReturn: return "lunar-return";
         case ChartKind::WesternTransit: return "transit";
         case ChartKind::WesternProgression: return "progression";
+        case ChartKind::WesternComposite: return "composite";
     }
     return "unknown";
 }
 
-/// 盘种菜单中的固定顺序：七政四余、西洋占星、太阳返照、太阴返照、流年、推运。
+/// 盘种菜单中的固定顺序：七政四余、西洋占星、太阳返照、太阴返照、流年、
+/// 推运、组合盘。
 [[nodiscard]] constexpr ChartKind chart_kind_at(
     std::size_t index) noexcept {
     switch (index) {
@@ -75,6 +79,7 @@ inline constexpr std::size_t kChartKindCount = 6;
         case 3: return ChartKind::WesternLunarReturn;
         case 4: return ChartKind::WesternTransit;
         case 5: return ChartKind::WesternProgression;
+        case 6: return ChartKind::WesternComposite;
         default: return ChartKind::Qizheng;
     }
 }
@@ -94,6 +99,7 @@ struct ShellViews {
     const WesternViewModel* western_lunar_return = nullptr;
     const WesternViewModel* western_transit = nullptr;
     const WesternViewModel* western_progression = nullptr;
+    const WesternViewModel* western_composite = nullptr;
 };
 
 /// 输入面板内控件的窗口坐标布局；只依赖面板矩形，便于无头命中测试。

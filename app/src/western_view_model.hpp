@@ -68,6 +68,8 @@ struct WesternViewModel {
     std::vector<WesternRow> transit_rows;
     /// 推运盘的本命/目标/推运/年龄信息；进入其他盘种时为空。
     std::vector<WesternRow> progression_rows;
+    /// 组合盘的第一盘/第二盘时间与地点信息；进入其他盘种时为空。
+    std::vector<WesternRow> composite_rows;
 };
 
 /// 共享目标时刻的显式输入；为空时由流年/推运视图使用本命时刻。
@@ -115,4 +117,16 @@ make_western_progression_view_model(
     const EphemerisProvider& provider,
     const western::ChartRequest& natal_request,
     std::optional<WesternTargetMoment> target);
+
+/// 由两张本命盘请求构建组合中点盘视图模型。
+///
+/// 两盘分别通过 provider 建盘，再用 `western::build_composite_chart`
+/// 合成；返回的单轮视图容器沿用第一盘的 request/orientation，但星体、
+/// 宫头、角度与相位换成合成结果。合成星体不保留速度/逆行（速度显示
+/// “—”）；`composite_rows` 列出两盘 UT1 民用时、地点与合成说明。
+[[nodiscard]] std::expected<WesternViewModel, std::string>
+make_western_composite_view_model(
+    const EphemerisProvider& provider,
+    const western::ChartRequest& base_request,
+    const western::ChartRequest& partner_request);
 }  // namespace qizheng::app

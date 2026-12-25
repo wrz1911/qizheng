@@ -79,6 +79,13 @@ struct Options {
     qizheng::western::HouseSystem house_system =
         qizheng::western::HouseSystem::Placidus;
     qizheng::GeoLocation location{};
+    std::optional<qizheng::CivilDateTime> partner_civil_time;
+    qizheng::CivilTimeBasis partner_civil_basis =
+        qizheng::CivilTimeBasis::Utc;
+    std::optional<double> partner_jd_tdb;
+    std::optional<double> partner_jd_ut1;
+    std::optional<double> partner_latitude_deg;
+    std::optional<double> partner_longitude_deg;
     std::string snapshot;
     std::string agency_socket;
 };
@@ -98,22 +105,30 @@ void print_usage(const char* program) {
         "  --month-branch NAME 显式节气月支（默认 yin）\n"
         "  --self-palace NAME 七政四余身宫法：moon（默认）或 hour（生时逆酉）\n"
         "  --chart-kind NAME  盘种：qizheng（七政四余，默认）、western（西洋占星）、\n"
-        "                     solar-return（太阳返照）、lunar-return（太阴返照）或\n"
-        "                     transit（流年）、progression（推运）\n"
+        "                     solar-return（太阳返照）、lunar-return（太阴返照）、\n"
+        "                     transit（流年）、progression（推运）或 composite（组合盘）\n"
         "  --latitude DEG     西洋本命盘纬度（北纬为正，默认 0；南纬为负）\n"
         "  --longitude DEG    西洋本命盘经度（东经为正，默认 0；西经为负）\n"
         "  --house-system NAME 西洋宫制：placidus（默认）或 whole-sign\n"
+        "  --partner-utc TIME 第二盘 UTC 民用时（组合盘；未给出时取第一盘时刻）\n"
+        "  --partner-ut1 TIME 第二盘 UT1 民用时（与 --partner-utc 互斥）\n"
+        "  --partner-jd-tdb VALUE 第二盘 TDB 儒略日（须与 --partner-jd-ut1 成对）\n"
+        "  --partner-jd-ut1 VALUE 第二盘 UT1 儒略日（须与 --partner-jd-tdb 成对）\n"
+        "  --partner-latitude DEG 第二盘纬度（未给出时取第一盘）\n"
+        "  --partner-longitude DEG 第二盘经度（未给出时取第一盘）\n"
         "  --agency SOCKET    LAP/Agency Unix socket（供 scripts/lap 观察与操作）\n"
         "  --snapshot PATH    渲染一帧并保存 PNG 后退出\n"
         "  --help             显示本帮助\n"
-        "  顶部“盘种”菜单切换七政四余/西洋占星/太阳返照/太阴返照/流年/推运，Esc 关闭菜单。\n"
+        "  顶部“盘种”菜单切换七政四余/西洋占星/太阳返照/太阴返照/流年/推运/组合盘，Esc 关闭菜单。\n"
         "  七政四余页面：←/→ 时支，↑/↓ 身法，[ / ] 年柱，, / . 月支。\n"
         "  在“时间/地点”面板填写“四柱用时”（北京时间口径）后，由该时刻\n"
         "  推算四柱并驱动七政年/月/时柱；年/月/时柱的方向键与规则键暂不生效。\n"
         "  四柱用时留空时沿用显式年/月/时柱；四柱不做真太阳时/时区换算。\n"
-        "  西洋本命、返照、流年与推运页面使用 --utc/--ut1、--latitude/--longitude 与\n"
+        "  西洋本命、返照、流年、推运与组合盘页面使用 --utc/--ut1、--latitude/--longitude 与\n"
         "  --house-system 指定的本命时刻、地点和宫制；返照目标与流年/推运目标\n"
         "  时刻在时间/地点面板填写，留空时分别取下一返照与星盘时刻。\n"
+        "  组合盘的第一盘沿用上述输入，第二盘用 --partner-* 选项给出；未给出的\n"
+        "  第二盘时间或坐标取第一盘。第二盘的界面输入尚未接入。\n"
         "时间可用 --utc/--ut1 从一个民用时刻得到 TDB/UT1，或用 --jd-tdb/--jd-ut1\n"
         "分别给出；两组不可混用。UTC→UT1 使用 GoodStar ΔT 年表模型，\n"
         "IERS EOP/DUT1、时区与夏令时未实现。四柱默认为显式年柱、节气月支\n"
@@ -267,6 +282,12 @@ void print_usage(const char* program) {
         out = qizheng::app::ChartKind::WesternProgression;
         return true;
     }
+    if (lower == "composite" || lower == "composite-chart" ||
+        lower == "composite_chart" || text == "组合盘" ||
+        text == "组合") {
+        out = qizheng::app::ChartKind::WesternComposite;
+        return true;
+    }
     return false;
 }
 
@@ -302,6 +323,8 @@ void print_usage(const char* program) {
             return "transit";
         case qizheng::app::ChartKind::WesternProgression:
             return "progression";
+        case qizheng::app::ChartKind::WesternComposite:
+            return "composite";
     }
     return "unknown";
 }
@@ -319,6 +342,8 @@ void print_usage(const char* program) {
             return "chart_menu.transit";
         case qizheng::app::ChartKind::WesternProgression:
             return "chart_menu.progression";
+        case qizheng::app::ChartKind::WesternComposite:
+            return "chart_menu.composite";
     }
     return "";
 }
@@ -330,6 +355,7 @@ void print_usage(const char* program) {
     bool jd_tdb_given = false;
     bool jd_ut1_given = false;
     bool time_given = false;
+    bool partner_time_given = false;
     for (int index = 1; index < argc; ++index) {
         const std::string_view argument{argv[index]};
         if (argument == "--help") {
@@ -411,6 +437,57 @@ void print_usage(const char* program) {
                               options.location.longitude_deg)) {
                 return false;
             }
+        } else if (argument == "--partner-utc" ||
+                   argument == "--partner-ut1") {
+            if (++index >= argc || partner_time_given) {
+                return false;
+            }
+            auto parsed = qizheng::app::parse_civil_time(argv[index]);
+            if (!parsed) {
+                return false;
+            }
+            options.partner_civil_time = *parsed;
+            options.partner_civil_basis =
+                argument == "--partner-utc"
+                    ? qizheng::CivilTimeBasis::Utc
+                    : qizheng::CivilTimeBasis::Ut1;
+            partner_time_given = true;
+        } else if (argument == "--partner-jd-tdb") {
+            if (++index >= argc) {
+                return false;
+            }
+            double value = 0.0;
+            if (!parse_double(argv[index], value)) {
+                return false;
+            }
+            options.partner_jd_tdb = value;
+        } else if (argument == "--partner-jd-ut1") {
+            if (++index >= argc) {
+                return false;
+            }
+            double value = 0.0;
+            if (!parse_double(argv[index], value)) {
+                return false;
+            }
+            options.partner_jd_ut1 = value;
+        } else if (argument == "--partner-latitude") {
+            if (++index >= argc) {
+                return false;
+            }
+            double value = 0.0;
+            if (!parse_double(argv[index], value)) {
+                return false;
+            }
+            options.partner_latitude_deg = value;
+        } else if (argument == "--partner-longitude") {
+            if (++index >= argc) {
+                return false;
+            }
+            double value = 0.0;
+            if (!parse_double(argv[index], value)) {
+                return false;
+            }
+            options.partner_longitude_deg = value;
         } else if (argument == "--house-system") {
             if (++index >= argc ||
                 !parse_house_system(argv[index], options.house_system)) {
@@ -434,6 +511,25 @@ void print_usage(const char* program) {
         return false;
     }
     if (time_given && (jd_tdb_given || jd_ut1_given)) {
+        return false;
+    }
+    if (partner_time_given &&
+        (options.partner_jd_tdb.has_value() ||
+         options.partner_jd_ut1.has_value())) {
+        return false;
+    }
+    if (options.partner_jd_tdb.has_value() !=
+        options.partner_jd_ut1.has_value()) {
+        return false;
+    }
+    if (options.partner_latitude_deg &&
+        !(*options.partner_latitude_deg > -90.0 &&
+          *options.partner_latitude_deg < 90.0)) {
+        return false;
+    }
+    if (options.partner_longitude_deg &&
+        !(*options.partner_longitude_deg >= -180.0 &&
+          *options.partner_longitude_deg <= 180.0)) {
         return false;
     }
     if (!qizheng::sixty_cycle_index(options.year_stem,
@@ -908,6 +1004,24 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
         };
     add_state("state.progression", "推运信息",
               store(progression_info(views.western_progression)));
+    const auto composite_info =
+        [](const qizheng::app::WesternViewModel* view) {
+            std::string text;
+            if (view == nullptr) {
+                return text;
+            }
+            for (const auto& row : view->composite_rows) {
+                if (!text.empty()) {
+                    text += " · ";
+                }
+                text += row.label;
+                text += " ";
+                text += row.value;
+            }
+            return text;
+        };
+    add_state("state.composite", "组合信息",
+              store(composite_info(views.western_composite)));
     add_state("state.local_time_text", "当前四柱用时文本",
               store(current.local_time_text));
     add_state("state.four_pillars_active", "四柱用时已启用",
@@ -987,7 +1101,8 @@ libliui_result LIBLIUI_CALL lap_control_action(
                ends_with(node, "chart_menu.solar_return") ||
                ends_with(node, "chart_menu.lunar_return") ||
                ends_with(node, "chart_menu.transit") ||
-               ends_with(node, "chart_menu.progression")) {
+               ends_with(node, "chart_menu.progression") ||
+               ends_with(node, "chart_menu.composite")) {
         if (!runtime->shell->menu_open) {
             return LIBLIUI_RESULT_UNSUPPORTED;
         }
@@ -1002,6 +1117,8 @@ libliui_result LIBLIUI_CALL lap_control_action(
             index = 4;
         } else if (ends_with(node, "chart_menu.progression")) {
             index = 5;
+        } else if (ends_with(node, "chart_menu.composite")) {
+            index = 6;
         }
         const auto items = qizheng::app::chart_menu_items(
             runtime->shell->kind);
@@ -1211,6 +1328,42 @@ int main(int argc, char** argv) {
     western_options.house_system = options.house_system;
     qizheng::western::ChartRequest western_request{
         jd_tdb, jd_ut1, *jd_tt, options.location, western_options};
+    double partner_jd_tdb = jd_tdb;
+    double partner_jd_ut1 = jd_ut1;
+    if (options.partner_civil_time) {
+        const auto resolved = qizheng::app::resolve_civil_time(
+            *options.partner_civil_time, options.partner_civil_basis);
+        if (!resolved) {
+            std::fprintf(stderr, "第二盘时间输入失败: %s\n",
+                         resolved.error().c_str());
+            return 2;
+        }
+        partner_jd_tdb = resolved->jd_tdb;
+        partner_jd_ut1 = resolved->jd_ut1;
+    } else if (options.partner_jd_tdb) {
+        partner_jd_tdb = *options.partner_jd_tdb;
+        partner_jd_ut1 = *options.partner_jd_ut1;
+    }
+    if (!std::isfinite(partner_jd_tdb) ||
+        !std::isfinite(partner_jd_ut1)) {
+        std::fputs("第二盘时间无效\n", stderr);
+        return 2;
+    }
+    const auto partner_tt =
+        qizheng::tt_jd_from_tdb(partner_jd_tdb);
+    if (!partner_tt) {
+        std::fprintf(stderr, "第二盘 TT 计算失败: %s\n",
+                     partner_tt.error().c_str());
+        return 1;
+    }
+    const qizheng::GeoLocation partner_location{
+        options.partner_latitude_deg.value_or(
+            options.location.latitude_deg),
+        options.partner_longitude_deg.value_or(
+            options.location.longitude_deg)};
+    qizheng::western::ChartRequest partner_request{
+        partner_jd_tdb, partner_jd_ut1, *partner_tt,
+        partner_location, western_options};
     std::optional<qizheng::app::WesternViewModel> western_view;
     auto western_result = qizheng::app::make_western_view_model(
         *ephemeris, western_request);
@@ -1281,6 +1434,25 @@ int main(int argc, char** argv) {
     std::optional<qizheng::app::WesternViewModel>
         western_progression_view = build_progression_view(
             western_request, std::nullopt, footer_prefix);
+    const auto build_composite_view =
+        [&](const qizheng::western::ChartRequest& base_chart,
+            const qizheng::western::ChartRequest& partner_chart,
+            const std::string& prefix)
+        -> std::optional<qizheng::app::WesternViewModel> {
+        auto result =
+            qizheng::app::make_western_composite_view_model(
+                *ephemeris, base_chart, partner_chart);
+        if (!result) {
+            std::fprintf(stderr, "组合盘排盘失败: %s\n",
+                         result.error().c_str());
+            return std::nullopt;
+        }
+        result->footer = prefix + result->footer;
+        return std::move(*result);
+    };
+    std::optional<qizheng::app::WesternViewModel>
+        western_composite_view = build_composite_view(
+            western_request, partner_request, footer_prefix);
 
     libliui::xun::Scene scene = qizheng::app::build_scene();
 
@@ -1311,7 +1483,8 @@ int main(int argc, char** argv) {
         western_solar_return_view ? &*western_solar_return_view : nullptr,
         western_lunar_return_view ? &*western_lunar_return_view : nullptr,
         western_transit_view ? &*western_transit_view : nullptr,
-        western_progression_view ? &*western_progression_view : nullptr};
+        western_progression_view ? &*western_progression_view : nullptr,
+        western_composite_view ? &*western_composite_view : nullptr};
     if (!qizheng::app::register_shell_leaf(resources, shell_views,
                                            shell_state, *theme)) {
         std::fprintf(stderr, "注册盘面外壳失败\n");
@@ -1351,6 +1524,8 @@ int main(int argc, char** argv) {
         }
         qizheng::ChartRequest next_request = request;
         qizheng::western::ChartRequest next_western = western_request;
+        qizheng::western::ChartRequest next_partner_western =
+            partner_request;
         qizheng::app::RuleInput next_rule = rule_input;
         std::string next_time_source = time_source;
         std::string next_footer_prefix = footer_prefix;
@@ -1385,6 +1560,7 @@ int main(int argc, char** argv) {
         }
         next_western.location = parsed->location;
         next_western.options.house_system = parsed->house_system;
+        next_partner_western.options.house_system = parsed->house_system;
         auto next_view = qizheng::app::make_chart_view_model(
             *ephemeris, next_request, next_rule, parsed->day_birth,
             parsed->flow_age);
@@ -1453,10 +1629,15 @@ int main(int argc, char** argv) {
             next_progression_view = build_progression_view(
                 next_western, next_target_moment,
                 next_footer_prefix);
+        std::optional<qizheng::app::WesternViewModel>
+            next_composite_view = build_composite_view(
+                next_western, next_partner_western,
+                next_footer_prefix);
 
         request = std::move(next_request);
         rule_input = next_rule;
         western_request = std::move(next_western);
+        partner_request = std::move(next_partner_western);
         jd_tdb = request.jd_tdb;
         jd_ut1 = request.jd_ut1;
         time_source = std::move(next_time_source);
@@ -1467,6 +1648,7 @@ int main(int argc, char** argv) {
         western_lunar_return_view = std::move(next_lunar_return_view);
         western_transit_view = std::move(next_transit_view);
         western_progression_view = std::move(next_progression_view);
+        western_composite_view = std::move(next_composite_view);
         if (parsed->time_given) {
             input_current.has_civil_time = true;
             input_current.civil_time_text =
@@ -1516,6 +1698,10 @@ int main(int argc, char** argv) {
         shell_views.western_progression =
             western_progression_view
                 ? &*western_progression_view
+                : nullptr;
+        shell_views.western_composite =
+            western_composite_view
+                ? &*western_composite_view
                 : nullptr;
         shell_state.input_error.clear();
         shell_state.input_open = false;

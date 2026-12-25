@@ -774,10 +774,12 @@ template <std::size_t N>
 [[nodiscard]] libliui_result draw_info_block(
     const PageSurface& surface, const WesternViewModel& view) {
     const bool progression = !view.progression_rows.empty();
+    const bool composite = !view.composite_rows.empty();
     if (const auto result = draw_section_heading(
             surface, kLeftX, 78.0f, kLeftWidth,
             view.transit ? "本命盘面"
-                         : progression ? "推运盘面" : "盘面");
+                         : progression ? "推运盘面"
+                         : composite ? "组合盘面" : "盘面");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -815,10 +817,12 @@ template <std::size_t N>
 [[nodiscard]] libliui_result draw_house_table(
     const PageSurface& surface, const WesternViewModel& view) {
     const bool progression = !view.progression_rows.empty();
+    const bool composite = !view.composite_rows.empty();
     if (const auto result = draw_section_heading(
             surface, kLeftX, 190.0f, kLeftWidth,
             view.transit ? "本命十二宫宫头"
                          : progression ? "推运十二宫宫头"
+                         : composite ? "组合十二宫宫头"
                                        : "十二宫宫头");
         result != LIBLIUI_RESULT_OK) {
         return result;
@@ -867,6 +871,7 @@ template <std::size_t N>
         view.chart.request.options.house_system ==
         western::HouseSystem::Placidus;
     const bool progression = !view.progression_rows.empty();
+    const bool composite = !view.composite_rows.empty();
     const std::array<std::string_view, 6> notes =
         view.transit
             ? std::array<std::string_view, 6>{
@@ -887,6 +892,16 @@ template <std::size_t N>
                         "推运盘按推运时刻与出生地点重算宫位、角度。",
                         "相位表给出实际角距与容许度。",
                         "速度：TDB ±0.5 天中心差分。",
+                    }
+            : composite
+                  ? std::array<std::string_view, 6>{
+                        "星座：热带黄道，每宫 30°。",
+                        placidus ? "宫头：Placidus 半日弧三等分。"
+                                 : "宫头：整宫制以星座 0° 为界。",
+                        "星体：两盘对应黄经的较短弧中点。",
+                        "宫头：两盘宫头中点，按中天对齐 180°。",
+                        "速度与逆行不参与合成。",
+                        "相位只计合成十曜黄经，不含入出相。",
                     }
             : std::array<std::string_view, 6>{
                   "星座：热带黄道，每宫 30°。",
@@ -953,11 +968,13 @@ template <std::size_t N>
     const PageSurface& surface, const WesternViewModel& view) {
     const bool transit = view.transit.has_value();
     const bool progression = !view.progression_rows.empty();
+    const bool composite = !view.composite_rows.empty();
     const auto& rows = transit ? view.transit_bodies : view.bodies;
     if (const auto result = draw_section_heading(
             surface, kRightX, 78.0f, kRightWidth,
             transit ? "流年十曜"
-                    : progression ? "推运十曜" : "十曜");
+                    : progression ? "推运十曜"
+                    : composite ? "组合十曜" : "十曜");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -1009,9 +1026,10 @@ template <std::size_t N>
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    if (const auto result = surface.text_row(
-            kHouseX, kHeaderTop, kHeaderHeight,
-            transit ? "本命宫位" : "宫位", header);
+        if (const auto result = surface.text_row(
+                kHouseX, kHeaderTop, kHeaderHeight,
+                transit ? "本命宫位"
+                        : composite ? "合成宫位" : "宫位", header);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -1079,10 +1097,12 @@ template <std::size_t N>
     const PageSurface& surface, const WesternViewModel& view) {
     const bool transit = view.transit.has_value();
     const bool progression = !view.progression_rows.empty();
+    const bool composite = !view.composite_rows.empty();
     const auto& aspects = transit ? view.transit_aspects : view.aspects;
     const std::string heading =
         (transit ? "流年相位（"
-                 : progression ? "推运相位（" : "主要相位（") +
+                 : progression ? "推运相位（"
+                 : composite ? "组合相位（" : "主要相位（") +
         std::to_string(aspects.size()) + "）";
     if (const auto result = draw_section_heading(
             surface, kRightX, 354.0f, kRightWidth, heading);
@@ -1210,6 +1230,11 @@ template <std::size_t N>
     }
     if (const auto result =
             draw_rows_block(surface, view.progression_rows, "推运");
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result =
+            draw_rows_block(surface, view.composite_rows, "组合");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
