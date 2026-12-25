@@ -228,7 +228,8 @@ ctest --test-dir build-app --output-on-failure
   顶部另有“流年搜索”按钮，打开 540×560 日期范围搜索面板；其他盘种页面
   仍只有四个按钮。
   西洋本命盘页显示按上升点定向的圆盘、
-  十曜、十二宫宫头、全部主要相位与说明；太阳/太阴返照页复用其布局；
+  十曜、十二宫宫头与宫名（命宫、财帛、兄弟……）、全部主要相位与说明；
+  太阳/太阴返照页复用其布局；
   流年页以本命盘为参照系画内圈本命、外圈流年双轮与流年→本命相位；
   左表三列并列本命/流年宫头，流年块含流年上升/中天，右侧流年十曜并列
   本命/流年宫位，相位表合并跨盘与流年自身相位；推运页是次限推运双轮盘：
@@ -1223,6 +1224,20 @@ ctest --test-dir build-app --output-on-failure
   [ADR-0058](docs/adr/0058-branch-rulers-and-ring-labels.md)、
   `docs/CHART.md`、`docs/HOUSES.md`、`docs/APP.md` 与
   `docs/JAVA-RENDERING.md`。
+- **应用西洋盘宫名标注（2026-12-26，已实现）**：对照 Java
+  `astro_cusps_name`（`astro_basic_cusps_name`/`astro_dual_cusps_name`
+  引用之）与帮助图 `help/astro.png`，西洋盘圆环在相邻宫头之间显示
+  命宫、财帛、兄弟……相貌；把 `draw_house_numbers` 改为
+  `draw_house_labels`，用领域 `House`/`house_name` 输出中文宫名。单轮盘
+  位置仍为 `0.80R`，双轮盘仍为 `0.44R`，字号 `10.5 * scale`、颜色
+  `caption`/`text_dim` 与宫头线几何均不变；左栏十二宫宫头表与右侧
+  “宫位”文本仍为数字。本命、太阳/太阴返照、流年（含搜索面板）、推运、
+  逆向推运、太阳弧、组合、组合参考地点、关系盘 11 张页面截图与
+  “第二盘”“第二盘 JD”“组合盘宫头”与参考地点预设 4 张面板截图重拍，
+  逐像素比较除宫名区域外无变化，确认单/双轮宫名不重叠。来源：
+  `app/src/western_page.cpp` 与真实 Wayland 截图；决定见
+  [ADR-0059](docs/adr/0059-western-house-name-labels.md)、`docs/APP.md`、
+  `docs/WESTERN.md` 与 `docs/JAVA-RENDERING.md`。
 - **应用流年日期范围搜索（2026-12-25，已实现）**：流年页顶部新增
   `topbar.transit_search`（其他盘种不创建），打开固定 540×560 面板；
   字段为起始/结束时刻与十曜分段（日…冥），时间基准沿用已提交时间/地点
@@ -1320,4 +1335,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0056](docs/adr/0056-shensha-ring-long-life-and-empty.md)
 - [ADR-0057](docs/adr/0057-qizheng-star-pattern-ring.md)
 - [ADR-0058](docs/adr/0058-branch-rulers-and-ring-labels.md)
+- [ADR-0059](docs/adr/0059-western-house-name-labels.md)
 - [NOTICE.md](NOTICE.md)

@@ -13,6 +13,7 @@
 
 #include "libliui/core/path.hpp"
 #include "libliui/ui/canvas.hpp"
+#include "qizheng/life.hpp"
 #include "page.hpp"
 #include "paint.hpp"
 
@@ -616,7 +617,7 @@ struct PlacedLabel {
     return LIBLIUI_RESULT_OK;
 }
 
-[[nodiscard]] libliui_result draw_house_numbers(
+[[nodiscard]] libliui_result draw_house_labels(
     const Canvas& canvas, const WesternViewModel& view, float cx, float cy,
     float radius, float scale, const Theme& theme) {
     TextStyle style;
@@ -640,7 +641,8 @@ struct PlacedLabel {
             angle_from_lambda(start + width * 0.5, ascendant);
         const Point point = point_at(cx, cy, radius, theta);
         if (const auto result = draw_centered_text(
-                canvas, point.x, point.y, std::to_string(index + 1),
+                canvas, point.x, point.y,
+                house_name(static_cast<House>(index)),
                 style);
             result != LIBLIUI_RESULT_OK) {
             return result;
@@ -868,7 +870,7 @@ template <std::size_t N>
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    if (const auto result = draw_house_numbers(
+    if (const auto result = draw_house_labels(
             canvas, view, cx, cy,
             outer_radius * (double_wheel ? 0.44f : 0.80f), scale,
             theme);
