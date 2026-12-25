@@ -7,6 +7,10 @@
 - `qizheng::EarthlyBranch`：十二地支枚举，按子、丑、……、亥排列；
   序号从子为 0 起。它既表示十二宫宫支，也表示时支。
 - `branch_name(...)`：返回“子”“丑”等中文名称。
+- `branch_trigram(...)`：返回宫支所属的后天八卦卦名（坎、艮、震、巽、
+  离、坤、兑、乾）；子坎，丑寅艮，卯震，辰巳巽，午离，未申坤，酉兑，
+  戌亥乾；无效宫支返回空值。口径与来源见
+  [ADR-0060](adr/0060-western-sign-branch-ruler-ring.md)。
 - `palace_of_longitude(lambda, jd_tdb, options)`：输入日期的太阳视黄经，
   返回所在宫支。
 - `palace_start_longitudes_deg(jd_tdb, options)`：返回十二宫宫支起点在

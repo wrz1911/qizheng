@@ -23,6 +23,9 @@
     66 与 36 项，其余神煞不默认出现在盘圈；
   - `full_ring1` 把十二宫支与宫主星合写为“金酉、水申、月未、日午”等，
     并按主星五行着色；
+  - 占星盘 `astro_ring5` 引用 `aspects_ring6`（`full_twelve_signs_alt`），
+    在星座名内侧显示卦＋宫支＋宫主（如“巽辰金”）；`astro_ring6` 引用
+    `ch_house_name` 显示中文星座名，`astro_cusps` 以第 4 环显示宫名；
   - `getStarSigns` 把 `long_life_signs` 的十二长生阶段按宫支插入神煞/星曜
     列表，生年神煞环同时包含长生与“空亡”“孤虚”等名称；
   - `showStyles` 把好/忌格局名写入左侧资料栏及 `center_tip`，没有把
@@ -64,15 +67,19 @@
 - 后续原则：继续按 Java 的盘圈元素逐项对齐，同时补齐功能；每个里程碑
   仍需构建测试、文档、提交与推送。
 
-## 西洋盘宫名参考
+## 西洋盘标注参考
 
 - `moira_s.prop` 的 `astro_cusps_name` 为“命宫,财帛,兄弟,田宅,男女,
   奴仆,夫妻,疾厄,迁移,官禄,福德,相貌”，`astro_basic_cusps_name` 与
   `astro_dual_cusps_name` 均引用它；繁体资源对应同一组繁体宫名；
 - `ChartData` 在西洋盘环层读取 `prefix + "cusps_name"`，把宫名放在相邻
-  宫头之间的弧段内；帮助图 `help/astro.png` 同样显示中文宫名；
-- 当前 qizheng 西洋盘已复用领域 `House`/`house_name` 在单轮 `0.80R` 与
-  双轮 `0.44R` 显示同一组宫名，左栏宫头表与右侧“宫位”仍为数字；
-  决定见 [ADR-0059](adr/0059-western-house-name-labels.md)；
+  宫头之间的弧段内；帮助图 `help/astro.png` 同时显示中文星座名、卦支
+  宫主行与中文宫名；
+- 当前 qizheng 西洋盘已用领域 `House`/`house_name` 显示同一组宫名：单轮
+  在 `0.77R`、双轮在 `0.44R`；单轮另在星座名内侧显示卦＋宫支＋宫主
+  （ADR-0060），双轮保持原外圈布局；左栏宫头表与右侧“宫位”仍为数字。
+  决定见
+  [ADR-0059](adr/0059-western-house-name-labels.md) 与
+  [ADR-0060](adr/0060-western-sign-branch-ruler-ring.md)；
 - 本实现未复制 Java 的 `.prop` 资源或环层配置，宫名与顺序来自本仓库
   既有领域与 GoodStar 口径。

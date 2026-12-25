@@ -17,6 +17,11 @@ constexpr std::array<std::string_view, kEarthlyBranchCount> kBranchNames = {
     "午", "未", "申", "酉", "戌", "亥",
 };
 
+constexpr std::array<std::string_view, kEarthlyBranchCount> kBranchTrigrams = {
+    "坎", "艮", "艮", "震", "巽", "巽",
+    "离", "坤", "坤", "兑", "乾", "乾",
+};
+
 constexpr std::array<std::string_view, kHouseCount> kHouseNames = {
     "命宫", "财帛", "兄弟", "田宅", "男女", "奴仆",
     "夫妻", "疾厄", "迁移", "官禄", "福德", "相貌",
@@ -71,6 +76,12 @@ validate_branch(EarthlyBranch branch) {
 std::string_view branch_name(EarthlyBranch branch) noexcept {
     const auto index = static_cast<std::size_t>(branch);
     return index < kEarthlyBranchCount ? kBranchNames[index]
+                                       : std::string_view{};
+}
+
+std::string_view branch_trigram(EarthlyBranch branch) noexcept {
+    const auto index = static_cast<std::size_t>(branch);
+    return index < kEarthlyBranchCount ? kBranchTrigrams[index]
                                        : std::string_view{};
 }
 

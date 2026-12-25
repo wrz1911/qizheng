@@ -13,6 +13,7 @@
 
 #include "libliui/core/path.hpp"
 #include "libliui/ui/canvas.hpp"
+#include "qizheng/chart.hpp"
 #include "qizheng/life.hpp"
 #include "page.hpp"
 #include "paint.hpp"
@@ -37,6 +38,14 @@ constexpr float kWheelCx = 820.0f;
 constexpr float kWheelCy = 448.0f;
 constexpr float kWheelRadius = 372.0f;
 constexpr double kPi = std::numbers::pi;
+
+// 热带星座与十二宫支的固定对应：白羊戌、金牛酉、……、双鱼亥。
+constexpr std::array<EarthlyBranch, western::kZodiacSignCount> kSignBranches = {
+    EarthlyBranch::Xu,   EarthlyBranch::You,  EarthlyBranch::Shen,
+    EarthlyBranch::Wei,  EarthlyBranch::Wu,   EarthlyBranch::Si,
+    EarthlyBranch::Chen, EarthlyBranch::Mao,  EarthlyBranch::Yin,
+    EarthlyBranch::Chou, EarthlyBranch::Zi,   EarthlyBranch::Hai,
+};
 
 struct Point {
     float x = 0.0f;
@@ -617,6 +626,38 @@ struct PlacedLabel {
     return LIBLIUI_RESULT_OK;
 }
 
+[[nodiscard]] libliui_result draw_sign_branch_labels(
+    const Canvas& canvas, const WesternViewModel& view, float cx, float cy,
+    float radius, float scale, const Theme& theme) {
+    TextStyle style;
+    if (const auto result = resolve_text_style(
+            theme, TextRole::caption, ThemeColor::text_dim, style);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    style.size = 8.0f * scale;
+    const double ascendant = view.chart.angles.ascendant_deg;
+    for (std::size_t index = 0; index < western::kZodiacSignCount; ++index) {
+        const double middle = static_cast<double>(index) * 30.0 + 15.0;
+        const double theta = angle_from_lambda(middle, ascendant);
+        const EarthlyBranch branch = kSignBranches[index];
+        const auto ruler = branch_ruler(branch);
+        if (!ruler) {
+            return LIBLIUI_RESULT_INTERNAL;
+        }
+        std::string label{branch_trigram(branch)};
+        label += branch_name(branch);
+        label += chart_body_name(*ruler);
+        const Point point = point_at(cx, cy, radius, theta);
+        if (const auto result = draw_centered_text(
+                canvas, point.x, point.y, label, style);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
 [[nodiscard]] libliui_result draw_house_labels(
     const Canvas& canvas, const WesternViewModel& view, float cx, float cy,
     float radius, float scale, const Theme& theme) {
@@ -780,7 +821,7 @@ template <std::size_t N>
     const bool double_wheel =
         transit || relationship || progression || solar_arc;
     const float zodiac_inner =
-        outer_radius * (double_wheel ? 0.90f : 0.86f);
+        outer_radius * (double_wheel ? 0.90f : 0.83f);
     const float aspect_circle = outer_radius * 0.40f;
     auto disc = Path::create();
     if (!disc) {
@@ -806,6 +847,14 @@ template <std::size_t N>
             rgb(0x8791a8), 1.0f * scale);
         result != LIBLIUI_RESULT_OK) {
         return result;
+    }
+    if (!double_wheel) {
+        if (const auto result = stroke_circles(
+                canvas, cx, cy, {outer_radius * 0.89f},
+                rgb(0x8791a8), 1.0f * scale);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
     }
     if (transit) {
         if (const auto result = draw_transit_aspect_lines(
@@ -865,14 +914,22 @@ template <std::size_t N>
     }
     if (const auto result = draw_sign_labels(
             canvas, view, cx, cy,
-            outer_radius * (double_wheel ? 0.925f : 0.905f), scale,
+            outer_radius * 0.925f, scale,
             theme);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
+    if (!double_wheel) {
+        if (const auto result = draw_sign_branch_labels(
+                canvas, view, cx, cy, outer_radius * 0.848f, scale,
+                theme);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    }
     if (const auto result = draw_house_labels(
             canvas, view, cx, cy,
-            outer_radius * (double_wheel ? 0.44f : 0.80f), scale,
+            outer_radius * (double_wheel ? 0.44f : 0.77f), scale,
             theme);
         result != LIBLIUI_RESULT_OK) {
         return result;
@@ -908,7 +965,7 @@ template <std::size_t N>
         outer_radius * 0.52f, outer_radius * 0.46f};
     return draw_body_markers(canvas, view.bodies.data(),
                              view.bodies.size(), ascendant, cx, cy,
-                             outer_radius * 0.72f, label_radii, scale,
+                             outer_radius * 0.71f, label_radii, scale,
                              theme);
 }
 

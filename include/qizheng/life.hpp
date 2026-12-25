@@ -31,6 +31,10 @@ inline constexpr std::size_t kEarthlyBranchCount = 12;
 
 [[nodiscard]] std::string_view branch_name(EarthlyBranch branch) noexcept;
 
+/// 十二宫支所属的后天八卦卦名（坎、艮、震、巽、离、坤、兑、乾）。
+/// 子坎，丑寅艮，卯震，辰巳巽，午离，未申坤，酉兑，戌亥乾；无效宫支返回空。
+[[nodiscard]] std::string_view branch_trigram(EarthlyBranch branch) noexcept;
+
 /// 十二人事宫，顺序为命宫、财帛、兄弟、田宅、男女、奴仆、夫妻、疾厄、
 /// 迁移、官禄、福德、相貌。
 ///

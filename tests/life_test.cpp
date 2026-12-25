@@ -221,6 +221,26 @@ int main() {
         std::puts("branch names mismatch");
         ++failures;
     }
+    {
+        constexpr std::array<const char*, qizheng::kEarthlyBranchCount>
+            kTrigrams = {"坎", "艮", "艮", "震", "巽", "巽",
+                         "离", "坤", "坤", "兑", "乾", "乾"};
+        bool trigrams_ok = true;
+        for (std::size_t index = 0; index < kTrigrams.size(); ++index) {
+            if (qizheng::branch_trigram(
+                    static_cast<qizheng::EarthlyBranch>(index)) !=
+                kTrigrams[index]) {
+                trigrams_ok = false;
+            }
+        }
+        if (!trigrams_ok ||
+            !qizheng::branch_trigram(
+                 static_cast<qizheng::EarthlyBranch>(99))
+                 .empty()) {
+            std::puts("branch trigrams mismatch");
+            ++failures;
+        }
+    }
 
     for (const auto& item : kHouseCases) {
         if (qizheng::house_name(item.house) != item.name) {

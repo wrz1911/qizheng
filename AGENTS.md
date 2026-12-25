@@ -228,7 +228,8 @@ ctest --test-dir build-app --output-on-failure
   顶部另有“流年搜索”按钮，打开 540×560 日期范围搜索面板；其他盘种页面
   仍只有四个按钮。
   西洋本命盘页显示按上升点定向的圆盘、
-  十曜、十二宫宫头与宫名（命宫、财帛、兄弟……）、全部主要相位与说明；
+  十曜、十二宫宫头与宫名（命宫、财帛、兄弟……）、单轮盘的卦＋宫支＋
+  宫主行（如“巽辰金”）、全部主要相位与说明；
   太阳/太阴返照页复用其布局；
   流年页以本命盘为参照系画内圈本命、外圈流年双轮与流年→本命相位；
   左表三列并列本命/流年宫头，流年块含流年上升/中天，右侧流年十曜并列
@@ -1224,6 +1225,27 @@ ctest --test-dir build-app --output-on-failure
   [ADR-0058](docs/adr/0058-branch-rulers-and-ring-labels.md)、
   `docs/CHART.md`、`docs/HOUSES.md`、`docs/APP.md` 与
   `docs/JAVA-RENDERING.md`。
+- **西文单轮盘卦支宫主行与单轮外圈重排（2026-12-26，已实现）**：
+  Java 占星盘 `astro_ring5:=aspects_ring6` 且
+  `aspects_ring6:=full_twelve_signs_alt`，在星座名（`astro_ring6:=
+  ch_house_name`）内侧显示“卦＋宫支＋宫主”（如“巽辰金”）；典籍《易深》
+  与《张果星宗一》“卦宫”给出后天八卦配宫支（子坎、丑寅艮、卯震、
+  辰巳巽、午离、未申坤、酉兑、戌亥乾）。领域 `life.hpp` 新增
+  `branch_trigram(branch)`（无效宫支空值），`qizheng.life` 核对十二映射。
+  应用仅在单轮盘（本命、太阳/太阴返照、组合盘）新增
+  `draw_sign_branch_labels`：按白羊戌至双鱼亥取宫支，输出八卦＋宫支＋
+  宫主，`caption`/`text_dim`、8.0 字号；单轮外圈重排为星座名 `0.925R`、
+  分隔圆 `0.89R`、卦支行 `0.848R`、黄道带内缘 `0.83R`、宫名 `0.77R`、
+  星曜点 `0.71R`（原 `0.905/0.86/0.80/0.72R`）。双轮盘几何保持原样且
+  不显示该行（外圈有既有星曜车道），流年（含搜索）、推运（含逆向）、
+  太阳弧与关系盘双轮截图均与上一轮逐像素一致。
+  重拍本命、太阳/太阴返照、组合、组合参考地点 5 张页面截图和第二盘、
+  第二盘 JD、组合盘宫头、参考地点预设 4 张面板截图；核对左右边缘
+  最不利位置、宫名与星曜点、星座名与卦支行间距。来源：
+  `include/qizheng/life.hpp`、`src/life.cpp`、`app/src/western_page.cpp`、
+  `tests/life_test.cpp` 与真实 Wayland 截图；决定见
+  [ADR-0060](docs/adr/0060-western-sign-branch-ruler-ring.md)、`docs/APP.md`、
+  `docs/WESTERN.md`、`docs/LIFE.md` 与 `docs/JAVA-RENDERING.md`。
 - **应用西洋盘宫名标注（2026-12-26，已实现）**：对照 Java
   `astro_cusps_name`（`astro_basic_cusps_name`/`astro_dual_cusps_name`
   引用之）与帮助图 `help/astro.png`，西洋盘圆环在相邻宫头之间显示
@@ -1336,4 +1358,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0057](docs/adr/0057-qizheng-star-pattern-ring.md)
 - [ADR-0058](docs/adr/0058-branch-rulers-and-ring-labels.md)
 - [ADR-0059](docs/adr/0059-western-house-name-labels.md)
+- [ADR-0060](docs/adr/0060-western-sign-branch-ruler-ring.md)
 - [NOTICE.md](NOTICE.md)
