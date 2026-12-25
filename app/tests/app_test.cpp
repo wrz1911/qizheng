@@ -2091,6 +2091,18 @@ int main() {
             std::puts("partner JD override prefill mismatch");
             ++failures;
         }
+        const auto jd_layout = qizheng::app::shell_partner_layout(
+            partner_state.partner_panel_rect);
+        const auto [partner_clear_x, partner_clear_y] =
+            center(jd_layout.clear_button);
+        if (!qizheng::app::handle_shell_pointer(
+                partner_state, partner_views,
+                press_at(partner_clear_x, partner_clear_y)) ||
+            !partner_state.partner_clear_jd_requested ||
+            !partner_state.partner_open) {
+            std::puts("partner JD clear did not request");
+            ++failures;
+        }
     }
     {
         const auto press_at = [](float x, float y) {

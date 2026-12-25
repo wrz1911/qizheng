@@ -725,6 +725,7 @@ struct LapRuntime {
     qizheng::app::ShellViews* views = nullptr;
     std::function<void()> apply_input;
     std::function<void()> apply_partner_input;
+    std::function<void()> apply_partner_clear_jd;
     std::function<void()> apply_composite_input;
     std::uint64_t command_token = 0;
 
@@ -1121,6 +1122,11 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                            layout.apply_button);
         add_partner_button("partner_input.close", "取消",
                            layout.close_button);
+        if (state.partner_time_jd_override) {
+            add_partner_button("partner_input.clear_jd",
+                               "沿用第一盘时刻",
+                               layout.clear_button);
+        }
     }
 
     if (state.composite_open) {
@@ -1603,6 +1609,10 @@ libliui_result LIBLIUI_CALL lap_control_action(
     } else if (partner_open &&
                ends_with(node, "partner_input.close")) {
         rect = partner_layout.close_button;
+    } else if (partner_open &&
+               runtime->shell->partner_time_jd_override &&
+               ends_with(node, "partner_input.clear_jd")) {
+        rect = partner_layout.clear_button;
     } else if (composite_open &&
                ends_with(node, "composite_input.latitude")) {
         rect = composite_layout.latitude_field;
@@ -1712,6 +1722,10 @@ libliui_result LIBLIUI_CALL lap_control_action(
     if (runtime->shell->partner_apply_requested &&
         runtime->apply_partner_input) {
         runtime->apply_partner_input();
+    }
+    if (runtime->shell->partner_clear_jd_requested &&
+        runtime->apply_partner_clear_jd) {
+        runtime->apply_partner_clear_jd();
     }
     if (runtime->shell->composite_apply_requested &&
         runtime->apply_composite_input) {
@@ -2331,6 +2345,48 @@ int main(int argc, char** argv) {
         qizheng::app::close_partner_panel(shell_state);
     };
 
+    auto apply_partner_clear_jd = [&]() {
+        shell_state.partner_clear_jd_requested = false;
+        PartnerSettings next_settings = partner_settings;
+        next_settings.civil_time.reset();
+        next_settings.jd_tdb.reset();
+        next_settings.jd_ut1.reset();
+        qizheng::western::ChartRequest next_partner_request =
+            partner_request;
+        std::string error;
+        if (!build_partner_request(western_request, next_settings,
+                                   next_partner_request, error)) {
+            shell_state.partner_error = error;
+            return;
+        }
+        auto next_composite = build_composite_view(
+            western_request, next_partner_request, footer_prefix,
+            build_composite_options(
+                composite_settings,
+                western_request.options.house_system));
+        auto next_relationship = build_relationship_view(
+            western_request, next_partner_request, footer_prefix);
+        partner_settings = std::move(next_settings);
+        partner_request = std::move(next_partner_request);
+        fill_partner_input_current(partner_settings,
+                                   partner_input_current);
+        western_composite_view = std::move(next_composite);
+        western_relationship_view = std::move(next_relationship);
+        shell_views.western_composite =
+            western_composite_view ? &*western_composite_view : nullptr;
+        shell_views.western_relationship =
+            western_relationship_view
+                ? &*western_relationship_view
+                : nullptr;
+        shell_state.partner_time_jd_override = false;
+        shell_state.partner_error.clear();
+        if (!shell_state.partner_edits.empty() &&
+            shell_state.partner_edits[0]) {
+            (void)shell_state.partner_edits[0]->set_text("");
+            (void)shell_state.partner_edits[0]->set_selection(0, 0);
+        }
+    };
+
     auto apply_composite_input = [&]() {
         shell_state.composite_apply_requested = false;
         const qizheng::app::CompositeInputDraft draft =
@@ -2465,6 +2521,9 @@ int main(int argc, char** argv) {
         if (shell_state.partner_apply_requested) {
             apply_partner_input();
         }
+        if (shell_state.partner_clear_jd_requested) {
+            apply_partner_clear_jd();
+        }
         if (shell_state.composite_apply_requested) {
             apply_composite_input();
         }
@@ -2511,6 +2570,9 @@ int main(int argc, char** argv) {
         }
         if (shell_state.partner_apply_requested) {
             apply_partner_input();
+        }
+        if (shell_state.partner_clear_jd_requested) {
+            apply_partner_clear_jd();
         }
         if (shell_state.composite_apply_requested) {
             apply_composite_input();
@@ -2610,6 +2672,7 @@ int main(int argc, char** argv) {
         runtime->views = &shell_views;
         runtime->apply_input = apply_input;
         runtime->apply_partner_input = apply_partner_input;
+        runtime->apply_partner_clear_jd = apply_partner_clear_jd;
         runtime->apply_composite_input = apply_composite_input;
 
         libliui_agency_grant grant{};

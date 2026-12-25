@@ -145,6 +145,8 @@ struct ShellPartnerLayout {
     libliui::core::Rect longitude_field{};
     libliui::core::Rect apply_button{};
     libliui::core::Rect close_button{};
+    /// 仅当第二盘时刻来自命令行 JD 覆盖值时显示。
+    libliui::core::Rect clear_button{};
 };
 
 [[nodiscard]] ShellPartnerLayout shell_partner_layout(
@@ -212,7 +214,9 @@ struct ShellState {
     int partner_basis_hover = -1;
     bool partner_apply_hovered = false;
     bool partner_close_hovered = false;
+    bool partner_clear_button_hovered = false;
     bool partner_apply_requested = false;
+    bool partner_clear_jd_requested = false;
     bool composite_button_hovered = false;
     libliui::core::Rect composite_button_rect{};
     bool composite_open = false;

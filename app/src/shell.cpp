@@ -95,6 +95,7 @@ void clear_partner_hover(ShellState& state) noexcept {
     state.partner_basis_hover = -1;
     state.partner_apply_hovered = false;
     state.partner_close_hovered = false;
+    state.partner_clear_button_hovered = false;
 }
 
 void clear_composite_hover(ShellState& state) noexcept {
@@ -251,6 +252,7 @@ void open_partner_panel(ShellState& state, const ShellViews& views) {
     state.partner_focus = -1;
     state.partner_error.clear();
     state.partner_apply_requested = false;
+    state.partner_clear_jd_requested = false;
     clear_partner_hover(state);
 
     if (!ensure_partner_edits(state)) {
@@ -942,7 +944,7 @@ void open_composite_panel(ShellState& state,
     if (const auto result = ui_canvas.draw_text(
             panel.x + 20.0f, panel.y + 196.0f,
             state.partner_time_jd_override
-                ? "当前第二盘时刻为命令行 JD 覆盖值；填写民用时可覆盖。"
+                ? "当前第二盘时刻为命令行 JD 覆盖值；填写民用时覆盖，或点“沿用第一盘时刻”。"
                 : "第二盘覆盖值独立保存；清空后回到沿用第一盘。",
             TextRole::caption, ThemeColor::text_dim);
         !result) {
@@ -987,6 +989,20 @@ void open_composite_panel(ShellState& state,
             ui_canvas, layout.close_button, close_desc);
         !result) {
         return result.error().code;
+    }
+    if (state.partner_time_jd_override) {
+        ButtonDesc clear_desc;
+        clear_desc.label = "沿用第一盘时刻";
+        clear_desc.kind = libliui::ui::ButtonKind::secondary;
+        clear_desc.height = layout.clear_button.height;
+        if (state.partner_clear_button_hovered) {
+            clear_desc.state = ButtonState::hovered;
+        }
+        if (const auto result = libliui::ui::draw_button(
+                ui_canvas, layout.clear_button, clear_desc);
+            !result) {
+            return result.error().code;
+        }
     }
     return LIBLIUI_RESULT_OK;
 }
@@ -1068,6 +1084,8 @@ ShellPartnerLayout shell_partner_layout(const Rect& panel) noexcept {
                              36.0f},
         .close_button = Rect{panel.x + 132.0f, panel.y + 254.0f, 100.0f,
                              36.0f},
+        .clear_button = Rect{panel.x + 244.0f, panel.y + 254.0f, 140.0f,
+                             36.0f},
     };
 }
 
@@ -1075,6 +1093,7 @@ void close_partner_panel(ShellState& state) noexcept {
     state.partner_open = false;
     state.partner_focus = -1;
     state.partner_apply_requested = false;
+    state.partner_clear_jd_requested = false;
     state.partner_error.clear();
     state.partner_time_jd_override = false;
     clear_partner_hover(state);
@@ -1214,6 +1233,7 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
         int partner_basis = -1;
         bool partner_apply = false;
         bool partner_close = false;
+        bool partner_clear = false;
         if (state.partner_open) {
             partner_field =
                 partner_field_at(partner_layout, event.x, event.y);
@@ -1223,11 +1243,16 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                 partner_layout.apply_button, event.x, event.y);
             partner_close = contains(
                 partner_layout.close_button, event.x, event.y);
+            partner_clear =
+                state.partner_time_jd_override &&
+                contains(partner_layout.clear_button, event.x,
+                         event.y);
         }
         set(state.partner_hovered_field, partner_field);
         set(state.partner_basis_hover, partner_basis);
         set(state.partner_apply_hovered, partner_apply);
         set(state.partner_close_hovered, partner_close);
+        set(state.partner_clear_button_hovered, partner_clear);
 
         int composite_field = -1;
         int composite_method = -1;
@@ -1284,6 +1309,7 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                 state.partner_basis_hover != -1 ||
                 state.partner_apply_hovered ||
                 state.partner_close_hovered ||
+                state.partner_clear_button_hovered ||
                 state.composite_hovered_field != -1 ||
                 state.composite_method_hover != -1 ||
                 state.composite_apply_hovered ||
@@ -1442,6 +1468,13 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                 if (contains(partner_layout.close_button, event.x,
                              event.y)) {
                     close_partner_panel(state);
+                    changed = true;
+                    break;
+                }
+                if (state.partner_time_jd_override &&
+                    contains(partner_layout.clear_button, event.x,
+                             event.y)) {
+                    state.partner_clear_jd_requested = true;
                     changed = true;
                     break;
                 }

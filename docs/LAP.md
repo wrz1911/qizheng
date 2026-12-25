@@ -101,6 +101,7 @@ host 的 grant 提供：
 | `qizheng:object:partner_input.basis.ut1` | radio_button | `click` | 第二盘面板打开时才存在；第二盘民用时基准 UT1 |
 | `qizheng:object:partner_input.apply` | button | `click` | 第二盘面板打开时才存在；提交第二盘覆盖值并重建组合盘与关系盘 |
 | `qizheng:object:partner_input.close` | button | `click` | 第二盘面板打开时才存在；取消并关闭面板 |
+| `qizheng:object:partner_input.clear_jd` | button | `click` | 第二盘面板打开且第二盘时刻为命令行 JD 覆盖值时才存在；立即清除第二盘时间覆盖并改用第一盘时刻（保留坐标覆盖与面板） |
 | `qizheng:object:composite_input.method.midpoint` | radio_button | `click` | 组合盘宫头面板打开时才存在；选择中点宫头法 |
 | `qizheng:object:composite_input.method.reference_place` | radio_button | `click` | 组合盘宫头面板打开时才存在；选择参考地点宫头法 |
 | `qizheng:object:composite_input.latitude` | text_field | `click` | 组合盘宫头面板打开时才存在；参考地点纬度文本 |
@@ -326,6 +327,11 @@ libliui 公共的 `Window::inject_pointer/key/text_input/touch` 进入，与真�
 与真实“应用”按钮共用第二盘提交函数：空时刻在非 JD 覆盖时清除时刻
 覆盖、空坐标清除对应覆盖，空时刻遇到 JD 覆盖时保持 JD；应用后同时重建
 组合盘与关系盘，并更新 `state.composite`/`state.relationship`。
+第二盘面板在 JD 时刻覆盖有效时多出“沿用第一盘时刻”按钮
+（`partner_input.clear_jd`，不进入 Tab 循环）：点击后立即清除第二盘时间
+覆盖（`civil_time`/`jd_tdb`/`jd_ut1`），保留坐标覆盖与面板，清空时刻文本
+并隐藏按钮；`state.partner_time_jd_override` 由 `true` 变为 `false`，
+组合盘/关系盘第二盘时间改为跟随第一盘，之后空时刻的普通留空语义恢复。
 `topbar.composite_reference` 与 `composite_input.*` 同样走真实指针状态机，
 `composite_input.apply` 与真实“应用”按钮共用组合盘提交函数：中点法可留空
 参考地点，参考地点法必须填写合法坐标；应用后只重建组合盘并更新
@@ -515,6 +521,18 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   `composite_input.method.midpoint` 并应用后 `state.composite` 恢复“说明
   中点合成 · 不合成速度”；清空两个参考地点字段并应用中点法后已提交参考
   地点为空；真实快照核对参考地点面板与组合盘参考地点页；
+- 第二盘 JD 覆盖清除的 LAP 验证：以 `--partner-jd-tdb 2457800.5
+  --partner-jd-ut1 2457800.5` 与第二盘上海经纬度启动，初始
+  `state.composite` 第二盘 UT1 为 `2017-02-16 00:00:00`；打开第二盘面板
+  后 `state.partner_time_jd_override` 为 `true`，时刻字段为空，存在
+  `partner_input.clear_jd`（名称“沿用第一盘时刻”）；点击后面板保持打开、
+  `state.partner_time_jd_override` 变为 `false`、按钮消失、时刻字段为空、
+  `state.partner_time_text` 为空，组合盘与关系盘第二盘 UT1 变为第一盘的
+  `2025-08-01 04:00:00`，`state.partner_latitude`/
+  `state.partner_longitude` 仍为 `31.2304`/`121.4737`；再点“应用”仍跟随
+  第一盘；重开面板不再有清除按钮；填写民用时 `2010-05-15T08:30:00` 后
+  正常覆盖，清空并应用恢复跟随第一盘；真实快照核对带第三按钮的 JD 覆盖
+  面板；
 - 流年虚岁的 LAP 验证：`input.flow_age` 存在，七个文本字段的 Tab 顺序为
   time/local_time/latitude/longitude/flow_age/return_target/target_time；写入 15 并应用后
   `state.flow_age` 为 `15`、`state.flow_year` 为 `戊寅`、

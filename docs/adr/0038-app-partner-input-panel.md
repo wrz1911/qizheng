@@ -17,6 +17,10 @@
 > 第二盘面板与 `PartnerSettings` 同时服务组合盘和关系盘；第二盘面板
 > 提交同时重建组合盘与关系盘，并更新 `state.composite`/
 > `state.relationship`。本 ADR 的第一盘面板、覆盖值与 JD 覆盖语义不变。
+>
+> 后续：[ADR-0043](0043-app-partner-clear-jd.md) 为 JD 时刻覆盖增加
+> “沿用第一盘时刻”按钮，可直接清除 JD 时间覆盖并恢复跟随第一盘；本 ADR
+> 的“留空保持 JD”默认语义仍保留。
 
 ## 背景
 

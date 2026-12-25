@@ -345,9 +345,11 @@ ctest --test-dir build-app --output-on-failure
   JD/纬度/经度覆盖，未覆盖字段取当前第一盘值；第二盘面板提交同时重建
   组合盘与关系盘并更新 `state.composite`/`state.relationship`，非法输入
   显示“第二盘…”错误并保持面板；JD 覆盖在面板中时刻为空、留空应用保持
-  该 JD，填写民用时才覆盖（暂不提供直接清除 JD 覆盖）；LAP 增加
-  `topbar.partner`、`partner_input.*`、`state.partner_*`；`qizheng.app` 与
-  真实 LAP/快照验证；第一盘面板仍 540×610、七字段；
+  该 JD，填写民用时才覆盖；ADR-0043 增加“沿用第一盘时刻”按钮，点击即
+  清除时间覆盖并恢复跟随第一盘（保留坐标覆盖与面板）；LAP 增加
+  `topbar.partner`、`partner_input.*`、`partner_input.clear_jd`、
+  `state.partner_*`；`qizheng.app` 与真实 LAP/快照验证；第一盘面板仍
+  540×610、七字段；
 - 已实现应用西洋关系盘：盘种菜单扩为八项（关系盘，LAP/CLI 标识
   `relationship`）；新增 `make_western_relationship_view_model`：第一盘
   `Chart` 为内圈/宫头容器，`relationship_bodies` 为第二盘外圈十曜，
@@ -362,8 +364,8 @@ ctest --test-dir build-app --output-on-failure
   核对菜单切换、第二盘面板更新两页、清空第二盘时间后跟随第一盘与快照；
   八盘种菜单重拍；关系盘双盘宫头/升中并列由 ADR-0042 接入；尚未实现
   关系盘相位过滤/搜索、圆盘叠加第二盘宫头与比较盘；
-- 下一步（尚未实现）：JD 覆盖的“沿用第一盘”清除、关系盘相位过滤/搜索与
-  圆盘叠加第二盘宫头；参考地点的城市库/预设/自动推导；推运的逆向、本命/推运双轮、
+- 下一步（尚未实现）：关系盘相位过滤/搜索与圆盘叠加第二盘宫头；参考地点
+  的城市库/预设/自动推导；推运的逆向、本命/推运双轮、
   本命→推运相位与日期范围搜索；再按 ADR-0016 继续比较等西洋进阶盘种；
   流年日期范围搜索、
   自身角度/宫位与星体间相位待后续；同时流年星与行限、星格、输入完善；
@@ -391,8 +393,8 @@ ctest --test-dir build-app --output-on-failure
   双轮流年页、次限推运时间键与单轮推运页已实现，流年日期搜索/自身角度、
   推运进阶（逆向/双轮/日期搜索）尚未实现；关系盘与组合中点盘领域已
   实现，组合盘单轮页、双轮关系盘页、第二盘输入面板与组合盘参考地点面板
-  已接入，但关系盘相位过滤/搜索、圆盘叠加第二盘宫头与 JD 覆盖的直接
-  清除尚未实现；比较盘与主限/太阳弧角尚未实现；
+  已接入，但关系盘相位过滤/搜索与圆盘叠加第二盘宫头尚未实现；比较盘与
+  主限/太阳弧角尚未实现；
   外行星仍用质心段；GoodStar 其余数表待导入。
 
 ## 工作方式
@@ -874,6 +876,27 @@ ctest --test-dir build-app --output-on-failure
   `western_page.cpp`、`main.cpp`、`app_test.cpp`；决定见
   [ADR-0042](docs/adr/0042-app-relationship-partner-cusps.md)、
   `docs/APP.md` 与 `docs/LAP.md`。
+- **应用清除第二盘 JD 时刻覆盖（2026-12-25，已实现）**：ADR-0038 留下的
+  “JD 覆盖只能被民用时覆盖”边界在本轮关闭。第二盘面板打开时若
+  `partner_time_jd_override` 为真，在应用/取消右侧绘制“沿用第一盘时刻”
+  按钮（layout `clear_button`，x+244,y+254,140×36；不进入 Tab 循环）；
+  说明行提示可填写民用时或点该按钮。点击设置
+  `ShellState::partner_clear_jd_requested`，主程序
+  `apply_partner_clear_jd` 清除 `PartnerSettings::civil_time`/`jd_tdb`/
+  `jd_ut1`、保留经纬度覆盖与面板，重建第二盘请求、组合盘/关系盘并刷新
+  `partner_input_current`、`state.composite`/`state.relationship`；清空
+  时刻框与错误、隐藏按钮、置 `partner_time_jd_override=false`，之后普通
+  空时刻语义恢复。若时刻框有未提交草稿，点击清除会丢弃该草稿。LAP 仅在
+  面板打开且 JD 覆盖有效时投影 `partner_input.clear_jd`，点击走同一
+  指针/主程序路径。`qizheng.app` 核对按钮请求与面板保持；真实 LAP 以
+  `--partner-jd-tdb/-ut1 2457800.5` 与上海经纬度启动（第二盘 UT1
+  2017-02-16），验证点击后按钮消失、面板保留、时刻框空、组合盘/关系盘
+  第二盘 UT1 变为 2025-08-01 04:00:00、坐标覆盖 31.2304/121.4737 保留；
+  再应用仍跟随第一盘；重开无清除按钮；填写民用时覆盖、清空恢复跟随；
+  重拍带第三按钮的 JD 覆盖面板截图。来源：`app/src/shell.hpp/.cpp`、
+  `main.cpp`、`app_test.cpp`；决定见
+  [ADR-0043](docs/adr/0043-app-partner-clear-jd.md)、`docs/APP.md` 与
+  `docs/LAP.md`。
 
 ## 相关文档
 
@@ -937,4 +960,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0040](docs/adr/0040-western-composite-reference-place.md)
 - [ADR-0041](docs/adr/0041-app-composite-reference-place.md)
 - [ADR-0042](docs/adr/0042-app-relationship-partner-cusps.md)
+- [ADR-0043](docs/adr/0043-app-partner-clear-jd.md)
 - [NOTICE.md](NOTICE.md)
