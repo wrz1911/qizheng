@@ -230,13 +230,13 @@ host 的 grant 提供：
 `state.star_patterns` 由当前命盘调用
 `star_patterns(chart, StarPatternContext{month_branch, day_birth})`
 生成（月支取当前四柱/节气月支或显式规则输入，昼夜取已提交值），只含
-当前 94 条规则的命中名；页面按吉格/忌格/未分分组显示左栏摘要
+当前 97 条规则的命中名；页面按吉格/忌格/未分分组显示左栏摘要
 （最多八行，超过八行以“…”截断），`state.star_pattern_summary` 以换行
 连接这些非空摘要行，该状态与 `state.star_patterns` 分别保留展示文本
 与完整名单供 LAP 核对；`state.star_pattern_natures`
 按同一顺序给出 `吉`/`忌`/`未分`。无命中时名单状态为空，页面与摘要状态
 显示
-“星格：无命中（首批 94 条规则）”；七政视图不可用时名单与摘要状态
+“星格：无命中（首批 97 条规则）”；七政视图不可用时名单与摘要状态
 同样为空。该状态与
 `state.guaqi` 一样由当前七政视图给出，不随盘种菜单切换自动清空。
 `state.flow_age`、`state.flow_year`、`state.flow_limit_house`、

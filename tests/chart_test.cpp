@@ -357,7 +357,7 @@ int main() {
         set_palace(neutral, qizheng::ChartBody::YueBei,
                    qizheng::EarthlyBranch::Chou);
         set_palace(neutral, qizheng::ChartBody::LuoHou,
-                   qizheng::EarthlyBranch::Chou);
+                   qizheng::EarthlyBranch::Zi);
         set_palace(neutral, qizheng::ChartBody::JiDu,
                    qizheng::EarthlyBranch::Wu);
         if (!qizheng::star_patterns(neutral).empty()) {
@@ -365,13 +365,15 @@ int main() {
             ++failures;
         }
 
-        const std::array<std::string_view, 94> kNames = {
-            "七政入垣", "出干入巽", "勾陈镇殿", "双鱼戏水", "四余独步",
+        const std::array<std::string_view, 97> kNames = {
+            "七政入垣", "出干入巽", "勾陈镇殿", "双鱼戏水", "君臣庆会",
+            "四余独步",
             "土号太常",
             "土在木宫", "土埋双女", "土好宝瓶", "土居水地", "土日合照",
             "土水相激", "土罗相会", "土荧相会", "土计掩月", "土金坚实",
             "天地开明",
-            "太白居垣", "孛犯太阳", "山泽通气", "岁星居垣", "日东月西",
+            "太白居垣", "孛犯太阳", "孛罗交战", "山泽通气", "岁星居垣",
+            "日东月西",
             "日出扶桑", "日到日躔", "日北月南", "日南月北", "日居日位",
             "日居月位", "日帝居阳",
             "日月升殿", "日月失所", "日月居垣", "日西月东", "日躔月度",
@@ -387,12 +389,13 @@ int main() {
             "火月同宵", "火烧牛角",
             "火照天门", "火罗犯日", "火金交战",
             "炁日同宫", "玄武持旗", "玉女嫦娥", "白虎从驾", "罗犯太阳",
-            "罗计中分", "荧惑居垣", "虎啸猿吟", "计犯太阳", "身居福地",
+            "罗计中分", "荧惑居垣", "虎啸猿吟", "计孛交战", "计犯太阳",
+            "身居福地",
             "身居闲极", "辰星居垣", "金乘火位", "金助月华", "金在木宫",
             "金水相涵", "金骑人马",
             "镇星居垣", "阴阳得地", "青龙扶砚", "风雷相博", "风雷鼓舞",
         };
-        constexpr std::array<std::string_view, 39> kAuspicious = {
+        constexpr std::array<std::string_view, 40> kAuspicious = {
             "七政入垣", "出干入巽", "四余独步", "土日合照",
             "土荧相会", "太白居垣", "岁星居垣", "日东月西",
             "日到日躔", "日南月北", "日居日位", "日月升殿",
@@ -403,9 +406,9 @@ int main() {
             "青龙扶砚", "天地开明", "山泽通气", "身居闲极",
             "土金坚实", "木火文明", "火土高强",
             "土罗相会", "火月同宵", "金水相涵",
-            "金助月华", "阴阳得地",
+            "金助月华", "阴阳得地", "君臣庆会",
         };
-        constexpr std::array<std::string_view, 31> kInauspicious = {
+        constexpr std::array<std::string_view, 33> kInauspicious = {
             "土在木宫", "土居水地", "孛犯太阳", "日居月位",
             "日躔月度", "日陷奴宫", "月到日宫", "月躔日宿",
             "木入土室", "木入金乡", "水乘火位", "水居土室",
@@ -414,6 +417,7 @@ int main() {
             "土计掩月", "木蔽阳光", "火罗犯日",
             "土水相激", "木土相克", "水火相刑", "火金交战",
             "火孛共战", "日北月南", "日西月东", "日月失所",
+            "孛罗交战", "计孛交战",
         };
         const auto expected_nature =
             [&](std::string_view name) {
@@ -972,8 +976,32 @@ int main() {
                      set_mansion(target, qizheng::ChartBody::YueBei,
                                  qizheng::Mansion::Bi);
                  }},
+                {"君臣庆会",
+                 [&](qizheng::Chart& target) {
+                     target.life.palace = qizheng::EarthlyBranch::Wu;
+                     set_palace(target, qizheng::ChartBody::Sun,
+                                qizheng::EarthlyBranch::Wu);
+                     set_palace(target, qizheng::ChartBody::Moon,
+                                qizheng::EarthlyBranch::Wei);
+                 }},
+                {"孛罗交战",
+                 [&](qizheng::Chart& target) {
+                     target.life.palace = qizheng::EarthlyBranch::Zi;
+                     set_palace(target, qizheng::ChartBody::YueBei,
+                                qizheng::EarthlyBranch::Chou);
+                     set_palace(target, qizheng::ChartBody::LuoHou,
+                                qizheng::EarthlyBranch::Chou);
+                 }},
+                {"计孛交战",
+                 [&](qizheng::Chart& target) {
+                     target.life.palace = qizheng::EarthlyBranch::Zi;
+                     set_palace(target, qizheng::ChartBody::JiDu,
+                                qizheng::EarthlyBranch::Chou);
+                     set_palace(target, qizheng::ChartBody::YueBei,
+                                qizheng::EarthlyBranch::Chou);
+                 }},
             };
-        if (cases.size() != 81) {
+        if (cases.size() != 84) {
             std::puts("star pattern test list mismatch");
             ++failures;
         }
@@ -1074,6 +1102,34 @@ int main() {
                 }
                 return false;
             };
+        {
+            qizheng::Chart hai_luo = neutral;
+            hai_luo.life.palace = qizheng::EarthlyBranch::Hai;
+            set_palace(hai_luo, qizheng::ChartBody::YueBei,
+                       qizheng::EarthlyBranch::Chou);
+            set_palace(hai_luo, qizheng::ChartBody::LuoHou,
+                       qizheng::EarthlyBranch::Chou);
+            if (has_match(qizheng::star_patterns(hai_luo),
+                          "孛罗交战")) {
+                std::puts("hai-life bo-luo pattern should not match");
+                ++failures;
+            }
+        }
+        for (const qizheng::EarthlyBranch life :
+             {qizheng::EarthlyBranch::Hai,
+              qizheng::EarthlyBranch::Mao}) {
+            qizheng::Chart exceptional = neutral;
+            exceptional.life.palace = life;
+            set_palace(exceptional, qizheng::ChartBody::JiDu,
+                       qizheng::EarthlyBranch::Chou);
+            set_palace(exceptional, qizheng::ChartBody::YueBei,
+                       qizheng::EarthlyBranch::Chou);
+            if (has_match(qizheng::star_patterns(exceptional),
+                          "计孛交战")) {
+                std::puts("hai/mao-life ji-bei pattern should not match");
+                ++failures;
+            }
+        }
         const auto check_context_match =
             [&](const qizheng::StarPatternMatch& hit,
                 std::string_view expected_name,

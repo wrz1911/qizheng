@@ -193,7 +193,7 @@ ctest --test-dir build-app --output-on-failure
   见 ADR-0010/ADR-0011/ADR-0012/ADR-0014/ADR-0023/ADR-0024/ADR-0028/
   ADR-0055/ADR-0056 与 SHENSHA.md；
 - 已导入 GoodStar `styles.json`（CC BY 4.0，144 个命名星格与 7 组参数化
-  条目）并实现 94 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
+  条目）并实现 97 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
   与 `star_patterns(chart, context)`；按星曜宫支、明确宿度（日躔/月躔等）、
   命/身宫、人事宫及显式月支/昼夜判定，固定顺序返回标准名与规则摘要；
   第二批 14 条由 ADR-0074、第三批 8 条由 ADR-0077、第四批 9 条由
@@ -203,13 +203,14 @@ ctest --test-dir build-app --output-on-failure
   第八批 4 条由 ADR-0087 扩充；
   第九批 3 条由 ADR-0088 扩充；
   第十批 3 条由 ADR-0089 扩充；
+  第十一批 3 条由 ADR-0094 扩充；
   仍不判断命身度、
   神煞/相位/用神/庙旺加权，也不计算强弱/轻重；其余星格待后续；星格吉/忌/未分按来源篇名标注，盘圈与左栏摘要按绿/红/
   正文着色，LAP 新增 `state.star_pattern_natures` 与
   `state.star_pattern_summary`；应用分组摘要与盘圈星格外环由
   ADR-0053/ADR-0057/ADR-0090 接入；见 ADR-0052、ADR-0053、ADR-0057、
   ADR-0074、ADR-0075、ADR-0077、ADR-0079、ADR-0080、ADR-0082、
-  ADR-0083、ADR-0084、ADR-0087、ADR-0088、ADR-0089、ADR-0090 与
+  ADR-0083、ADR-0084、ADR-0087、ADR-0088、ADR-0089、ADR-0090、ADR-0094 与
   [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
 - 已实现四柱与节气月历法层：`Pillar`、`FourPillars`、
   `FourPillarsOptions`、`LateZiRule`、`pillar_name` 与 `four_pillars`；
@@ -536,7 +537,7 @@ ctest --test-dir build-app --output-on-failure
   开启 `QIZHENG_BUILD_APP` 后为 19/19，应用构建 `-Wall -Wextra -Wpedantic`
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
-  宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余 50 条（需命/身度、
+  宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余 47 条（需命/身度、
   神煞/相位/用神/庙旺等）与吉凶评价，以及大限虚岁到具体
   历法日期的时间轴、按当前日期的流年星/now 环、
   行限/顶度；化曜 18 年干化曜、24 表与四规则已在整页显示；
@@ -568,6 +569,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政星格规则第十一批（2026-12-26，已实现）**：在 94 条基础上新增
+  3 条：#14 君臣庆会（日居午、月居未，命宫在午或未）、#36 孛罗交战
+  （孛、罗同宫；立命亥者别论）、#122 计孛交战（计、孛同宫；立命亥卯
+  者别论）。前两条例外按“例外命宫不命中”处理，不另造同名吉格；
+  分类为吉 40、忌 33、未分 24，共 97 条；剩余 47 个命名条目与 7 组
+  参数化条目。`qizheng.chart` 名称数组扩为 97，吉/忌分类数组扩为
+  40/33，命盘用例扩为 84 条，另 13 条上下文用例不变；并单独验证
+  孛罗在亥命、计孛在亥/卯命不命中。示例盘 13 条命中与吉忌序列不变；
+  5 张七政截图重拍后与上一轮逐字节相同。来源：
+  `src/star_pattern.cpp`、`tests/chart_test.cpp`、
+  `app/src/view_model.cpp`、`app/src/wheel.cpp`、
+  `app/tests/app_test.cpp`、`include/qizheng/star_pattern.hpp`；决定见
+  [ADR-0094](docs/adr/0094-qizheng-star-patterns-eleventh-batch.md)、
+  `docs/STAR_PATTERNS.md`、`docs/APP.md`、`docs/LAP.md` 与
+  `docs/GOODSTAR-DATA.md`。
 - **七政流年神煞补入年干/甲子类（2026-12-26，已实现）**：按 GoodStar
   `shensha.json` 的 `tianchu` 天厨、`luxun` 禄勋、`yangren` 羊刃、
   `youyi` 游奕、`qingtian` 擎天、`tianyi` 天乙六表补齐 Java now 名单
@@ -2114,4 +2130,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0091](docs/adr/0091-app-input-step-buttons.md)
 - [ADR-0092](docs/adr/0092-qizheng-flow-shensha-year-branch-classes.md)
 - [ADR-0093](docs/adr/0093-qizheng-flow-shensha-stem-cycle.md)
+- [ADR-0094](docs/adr/0094-qizheng-star-patterns-eleventh-batch.md)
 - [NOTICE.md](NOTICE.md)
