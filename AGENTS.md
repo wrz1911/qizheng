@@ -168,8 +168,8 @@ ctest --test-dir build-app --output-on-failure
   `nayin_element`（内部用 tyme4cpp 六十甲子纳音）、`HuayaoInput`、
   `HuayaoResult`、`ChartBodySet` 与 `huayao`；18 年干化曜、24 表、
   4 规则，多星“木孛”保留为两颗；`Chart` 尚未接入化曜；应用整页右侧
-  显示显式年柱/月支下的十八化曜与四规则；见 ADR-0009、ADR-0012 与
-  HUAYAO.md；
+  显示显式年柱/月支下的十八化曜、其余二十四表与四规则；见 ADR-0009、
+  ADR-0012、ADR-0022 与 HUAYAO.md；
 - 已导入 GoodStar `shensha.json`（CC BY 4.0）并实现 99 张表与七条规则：
   `ShenshaValue`、`ShenshaResult`、`ShenshaPlacement`、`Trigram`、
   `sixty_cycle_index`、`shensha_palaces`、`shensha`、`GuaqiInput`、
@@ -197,7 +197,8 @@ ctest --test-dir build-app --output-on-failure
   十一曜表（含庙旺）、方向键切换时支/身宫法、`[`/`]` 与 `,`/`.` 的应用内
   步进年柱/月支、显式 TDB/UT1、`--utc`/`--ut1` 民用时刻、时支参数与 PNG
   快照；左侧显示命身、图例、神煞与说明，右侧显示十一曜、十八化曜（三列）、
-  四规则与快捷键，四凶行用危险色。西洋本命盘页显示按上升点定向的圆盘、
+  其余二十四表（六列四行）、四规则与快捷键，四凶行用危险色。
+  西洋本命盘页显示按上升点定向的圆盘、
   十曜、十二宫宫头、全部主要相位与说明。两盘共用的星盘时刻、地点与
   西洋宫制由启动参数或“时间/地点”面板配置；面板有星盘时刻（UTC/UT1）、
   四柱用时（北京时间口径）、经纬度与 Placidus/整宫制。星盘时刻留空保持
@@ -231,7 +232,7 @@ ctest --test-dir build-app --output-on-failure
   `AspectOrbs`、宫头到落宫、`ChartRequest`/`Chart`/`build_chart`；
   测试见 `qizheng.western`；见 [docs/WESTERN.md](docs/WESTERN.md)；
 - 下一步（尚未实现）：按 ADR-0016 继续当前大限/流年高亮、流年小格与
-  行限、星格、完整化曜/神煞/卦气界面与输入完善；星盘时刻与四柱用时仍为
+  行限、星格、完整神煞/卦气界面与输入完善；星盘时刻与四柱用时仍为
   独立输入，统一到带时区/夏令时/真太阳时的单一本地出生时间也是后续
   工作；之后扩展西洋返照、流年、推运、太阳弧角、关系、组合、比较等
   进阶盘种。
@@ -244,9 +245,10 @@ ctest --test-dir build-app --output-on-failure
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、星格等
   其余规则，以及大限虚岁到具体历法日期的时间轴、当前大限/流年高亮、
-  流年小格、行限/顶度；化曜/神煞已有整页摘要，但 `Chart` 接入、显式
+  流年小格、行限/顶度；化曜 18 年干化曜、24 表与四规则已在整页显示；
+  神煞已有领域 API 与整页八张选表摘要，但完整神煞 99 表面板、`Chart` 接入、显式
   年柱/月支的直接输入/选择器（已有键盘
-  步进或四柱用时）与完整规则面板尚未实现；四柱/节气月领域历法层与
+  步进或四柱用时）尚未实现；四柱/节气月领域历法层与
   应用内四柱用时已实现，但星盘时刻与四柱用时仍独立，统一本地出生时间、
   时区/DST/真太阳时尚未实现；时支直接选择/日时
   步进、盘面指针交互（已实现顶部菜单与时间/地点面板的指针交互，圆盘
@@ -424,4 +426,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0019](docs/adr/0019-four-pillars-and-solar-month.md)
 - [ADR-0020](docs/adr/0020-app-four-pillars-integration.md)
 - [ADR-0021](docs/adr/0021-major-limit-ranges-and-ring.md)
+- [ADR-0022](docs/adr/0022-app-complete-huayao-tables.md)
 - [NOTICE.md](NOTICE.md)

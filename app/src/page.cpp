@@ -561,16 +561,49 @@ constexpr float kWheelRadius = 372.0f;
         return result;
     }
     if (const auto result = surface.text_top(
-            kRightX, 551.0f, "摘要 · 完整 24 表见领域 API", note);
+            kRightX, 550.0f, "其余化曜（24 表）", note);
         result != LIBLIUI_RESULT_OK) {
         return result;
+    }
+    constexpr float kTableTop = 570.0f;
+    constexpr float kTableRowHeight = 16.0f;
+    constexpr float kTableColumnWidth = 60.0f;
+    constexpr float kTableValueOffset = 22.0f;
+    constexpr std::size_t kTableColumnCount = 6;
+    constexpr std::size_t kTableRowsPerColumn =
+        kHuayaoTableCount / kTableColumnCount;
+    for (std::size_t index = 0; index < kHuayaoTableCount; ++index) {
+        const std::size_t column = index / kTableRowsPerColumn;
+        const std::size_t row_in_column = index % kTableRowsPerColumn;
+        const RuleRow& row = view.huayao_tables[index];
+        const float x = kRightX + kTableColumnWidth * static_cast<float>(column);
+        const float top =
+            kTableTop + kTableRowHeight * static_cast<float>(row_in_column);
+        if (const auto result =
+                surface.text_row(x, top, kTableRowHeight, row.label, label);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        TextStyle value_style;
+        if (const auto result = surface.style(
+                TextRole::label, star_text_color(row.value), 10.8f, false,
+                value_style);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        if (const auto result = surface.text_row(
+                x + kTableValueOffset, top, kTableRowHeight, row.value,
+                value_style);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
     }
     if (const auto result = draw_section_heading(
-            surface, kRightX, 574.0f, kRightWidth, "化曜规则");
+            surface, kRightX, 648.0f, kRightWidth, "化曜规则");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    constexpr float kRuleTop = 604.0f;
+    constexpr float kRuleTop = 678.0f;
     constexpr float kRuleRowHeight = 20.0f;
     constexpr std::array<float, 2> kRuleColumnX = {1248.0f, 1424.0f};
     constexpr std::size_t kRulesPerColumn =
@@ -608,7 +641,7 @@ constexpr float kWheelRadius = 372.0f;
 [[nodiscard]] libliui_result draw_shortcuts(const PageSurface& surface,
                                             bool four_pillars_active) {
     if (const auto result = draw_section_heading(
-            surface, kRightX, 676.0f, kRightWidth, "快捷键");
+            surface, kRightX, 732.0f, kRightWidth, "快捷键");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -618,7 +651,7 @@ constexpr float kWheelRadius = 372.0f;
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    constexpr float kFirstTop = 706.0f;
+    constexpr float kFirstTop = 762.0f;
     constexpr float kRowHeight = 21.0f;
     if (const auto result =
             surface.text_row(kRightX, kFirstTop, kRowHeight, "←/→ 时支",

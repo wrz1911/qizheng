@@ -17,6 +17,9 @@
 > [ADR-0019](0019-four-pillars-and-solar-month.md) 实现；应用内四柱用时
 > 接入由 [ADR-0020](0020-app-four-pillars-integration.md) 完成。四柱用时
 > 留空时仍使用本 ADR 的显式年柱/月支，填写后由四柱用时驱动。
+> 完整化曜 24 表由
+> [ADR-0022](0022-app-complete-huayao-tables.md) 加入七政四余整页右栏；
+> 神煞 99 表、卦气与 `Chart` 接入仍属后续。
 
 ## 背景
 

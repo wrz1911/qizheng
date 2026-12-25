@@ -241,6 +241,13 @@ make_chart_view_model(const EphemerisProvider& provider,
             body_set_text(rule.stars),
         };
     }
+    for (std::size_t index = 0; index < kHuayaoTableCount; ++index) {
+        const auto& table = huayao_result->tables[index];
+        view.huayao_tables[index] = {
+            node_name(table.name),
+            body_set_text(table.stars),
+        };
+    }
 
     const auto shensha_result = shensha(ShenshaInput{
         rule_input.year_stem,

@@ -265,6 +265,25 @@ int main() {
             ++failures;
         }
     }
+    constexpr std::array<std::string_view, qizheng::kHuayaoTableCount>
+        kHuayaoTableNames = {
+            "文星", "魁星", "官星", "生官", "印星", "催官", "禄神", "喜神",
+            "科名", "天嗣", "爵星", "天马", "地驿", "血支", "血忌", "产星",
+            "值难", "地纬", "职元", "局主", "天经", "天元", "地元", "人元",
+        };
+    constexpr std::array<std::string_view, qizheng::kHuayaoTableCount>
+        kHuayaoTableJia = {
+            "罗", "月", "炁", "月", "木", "金", "木·孛", "罗",
+            "木", "月", "土", "火", "木", "木", "日", "金",
+            "日", "金", "罗", "土", "水", "计", "火", "金",
+        };
+    for (std::size_t index = 0; index < kHuayaoTableNames.size(); ++index) {
+        if (view->huayao_tables[index].label != kHuayaoTableNames[index] ||
+            view->huayao_tables[index].value != kHuayaoTableJia[index]) {
+            std::fprintf(stderr, "huayao table %zu mismatch\n", index);
+            ++failures;
+        }
+    }
     constexpr std::array<std::string_view,
                          qizheng::app::kRuleShenshaRuleCount>
         kShenshaRuleNames = {"空亡", "孤虚", "四煞"};
@@ -1059,6 +1078,11 @@ int main() {
         second_view->huayao_rules[1].value != "水" ||
         second_view->huayao_rules[2].value != "土" ||
         second_view->huayao_rules[3].value != "水" ||
+        second_view->huayao_tables[0].value != "月" ||
+        second_view->huayao_tables[6].value != "月" ||
+        second_view->huayao_tables[17].value != "金" ||
+        second_view->huayao_tables[21].value != "水" ||
+        second_view->huayao_tables[23].value != "土" ||
         second_view->shensha_rules[0].value != "子、丑" ||
         second_view->shensha_rules[1].value != "午、未" ||
         second_view->shensha_rules[2].value != "翼19·氐1·氐16·胃14" ||

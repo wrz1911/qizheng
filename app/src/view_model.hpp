@@ -31,7 +31,7 @@ struct RuleInput {
 struct RuleRow {
     std::string label;
     std::string value;
-    /// 化曜摘要中由 GoodStar `xiong` 标为四凶的行。
+    /// 年干化曜行中由 GoodStar `xiong` 标为四凶的行。
     bool alert = false;
 };
 
@@ -82,6 +82,8 @@ struct ChartViewModel {
     std::array<RuleRow, kHuayaoRowCount> huayao_rows{};
     /// 科甲、寿元、禄元、马元。
     std::array<RuleRow, kHuayaoRuleCount> huayao_rules{};
+    /// 其余二十四张化曜表，顺序与 GoodStar 数据一致；字段已格式化。
+    std::array<RuleRow, kHuayaoTableCount> huayao_tables{};
     /// 空亡、孤虚、四煞。
     std::array<RuleRow, kRuleShenshaRuleCount> shensha_rules{};
     /// 选定的八张神煞表值及落宫。
@@ -90,8 +92,9 @@ struct ChartViewModel {
 
 /// 从星历 provider、排盘请求与年柱/月支生成视图数据。
 ///
-/// 除命盘外，还在规则摘要中计算十八个年干化曜、化曜四规则、空亡/孤虚/
-/// 四煞，以及八张选定神煞表；命宫支取自命盘，时支取自排盘请求。
+/// 除命盘外，还计算十八个年干化曜、其余二十四张化曜表、化曜四规则，
+/// 以及空亡/孤虚/四煞与八张选定神煞表；命宫支取自命盘，时支取自排盘
+/// 请求。
 [[nodiscard]] std::expected<ChartViewModel, std::string>
 make_chart_view_model(const EphemerisProvider& provider,
                       const ChartRequest& request,
