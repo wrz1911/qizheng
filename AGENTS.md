@@ -193,14 +193,14 @@ ctest --test-dir build-app --output-on-failure
   见 ADR-0010/ADR-0011/ADR-0012/ADR-0014/ADR-0023/ADR-0024/ADR-0028/
   ADR-0055/ADR-0056 与 SHENSHA.md；
 - 已导入 GoodStar `styles.json`（CC BY 4.0，144 个命名星格与 7 组参数化
-  条目）并实现 52 条明确星格：新增 `StarPatternMatch` 与
-  `star_patterns(chart)`；按星曜宫支、明确宿度（日躔/月躔等）、命/身宫与
-  人事宫判定，固定顺序返回标准名与规则摘要；第二批 14 条由 ADR-0074
-  扩充，仍不判断生月/昼夜/命身度/神煞/相位/用神/庙旺加权，也不计算
-  强弱/轻重；其余星格待后续；星格吉/忌/未分按来源篇名标注，盘圈与左栏摘要按绿/红/
+  条目）并实现 60 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
+  与 `star_patterns(chart, context)`；按星曜宫支、明确宿度（日躔/月躔等）、
+  命/身宫、人事宫及显式月支/昼夜判定，固定顺序返回标准名与规则摘要；
+  第二批 14 条由 ADR-0074、第三批 8 条由 ADR-0077 扩充；仍不判断命身度、
+  神煞/相位/用神/庙旺加权，也不计算强弱/轻重；其余星格待后续；星格吉/忌/未分按来源篇名标注，盘圈与左栏摘要按绿/红/
   正文着色，LAP 新增 `state.star_pattern_natures`；应用摘要与盘圈星格
   外环由 ADR-0053/ADR-0057 接入；见 ADR-0052、ADR-0053、ADR-0057、
-  ADR-0074、ADR-0075 与
+  ADR-0074、ADR-0075、ADR-0077 与
   [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
 - 已实现四柱与节气月历法层：`Pillar`、`FourPillars`、
   `FourPillarsOptions`、`LateZiRule`、`pillar_name` 与 `four_pillars`；
@@ -507,8 +507,8 @@ ctest --test-dir build-app --output-on-failure
   开启 `QIZHENG_BUILD_APP` 后为 19/19，应用构建 `-Wall -Wextra -Wpedantic`
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
-  宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余条目（需生月/
-  昼夜/命身度/神煞/相位/用神/庙旺等）与吉凶评价，以及大限虚岁到具体
+  宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余 84 条（需命/身度、
+  神煞/相位/用神/庙旺等）与吉凶评价，以及大限虚岁到具体
   历法日期的时间轴、流年星/流年神煞、
   行限/顶度；化曜 18 年干化曜、24 表与四规则已在整页显示；
   神煞全部 99 表及十二长生、空亡/孤虚已显示于盘圈神煞环，四煞、隔角、
@@ -538,6 +538,35 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政星格规则第三批与判定上下文（2026-12-26，已实现）**：GoodStar
+  `styles.json` 中五星合格与政余忌格多用生月、昼夜，但原仓库此前只按
+  `Chart` 已有宫支/宿度判定。本轮不引入农历换算或天文日出日落，而是
+  新增公共 `StarPatternContext{std::optional<EarthlyBranch> month_branch,
+  std::optional<bool> day_birth}` 与 `star_patterns(chart, context)`；
+  原有单参数重载以空上下文调用，缺失条件的条目不命中，已有调用不变。
+  新增 8 条（按 GoodStar 编号插在既有规则之间）：#12 勾陈镇殿（辰戌丑未
+  月，土与日同宫）、#28 土计掩月（夜生，月与土或计同宫）、#78 木蔽阳光
+  （昼生，日与木或炁同宫）、#80 朱雀衔符（巳午月，火与日同宫）、#104
+  火罗犯日（昼生，日与火或罗同宫）、#109 玄武持旗（亥子月，水与日同宫）、
+  #112 白虎从驾（申酉月，金与日同宫）、#142 青龙扶砚（寅卯月，木与日
+  同宫）；“木/炁”“火/罗”“土/计”按组内任一星与日/月同宫判定，同一条目
+  不重复记录。分类随之扩为吉 28、忌 23、未分 9，共 60 条；剩余 84 个
+  命名条目与 7 组参数化条目未实现。应用视图模型调用
+  `star_patterns(view.chart, StarPatternContext{rule_input.month_branch,
+  day_birth})`，月支取当前四柱/节气月支或显式规则输入，不换算农历月；
+  昼夜取已提交的“昼生/夜生”，不由地点/升落推算。示例盘太阳与火星同在
+  卯宫，新增“火罗犯日”，命中由 7 增至 8，`state.star_pattern_natures`
+  为“忌、忌、忌、忌、忌、忌、吉、忌”。`qizheng.chart` 扩展 60 条名称与
+  nature 对照，并新增月支匹配/不匹配、昼夜匹配/反向、缺失上下文与
+  组内任一同宫的最小命盘验证；`qizheng.app` 与领域一样带上下文对照。
+  无命中文案改为“首批 60 条规则”；重拍全部 5 张七政截图，默认、流年虚岁
+  与盘种菜单随 8 个星格名更新，四柱与输入面板逐像素不变；核对 8 个星格
+  名绕排不重叠。来源：`include/qizheng/star_pattern.hpp`、
+  `src/star_pattern.cpp`、`tests/chart_test.cpp`、`app/src/view_model.cpp`、
+  `app/src/wheel.cpp`、`app/tests/app_test.cpp`；决定见
+  [ADR-0077](docs/adr/0077-qizheng-star-patterns-third-batch.md)、
+  `docs/STAR_PATTERNS.md`、`docs/APP.md`、`docs/LAP.md` 与
+  `docs/GOODSTAR-DATA.md`。
 - **应用西洋比较盘（2026-12-26，已实现）**：Java 的西洋菜单在太阳弧角
   之后列出比较盘（`ChartMode.COMPARISON_MODE`），输入为两张盘；本项目
   不复制其 `.prop` 名称或代码，按“两张本命盘独立比较”独立设计页面。
@@ -564,7 +593,7 @@ ctest --test-dir build-app --output-on-failure
   `docs/WESTERN.md`、`docs/APP.md` 与 `docs/LAP.md`。
 - **七政星格吉忌分类与着色（2026-12-26，已实现）**：GoodStar
   `styles.json` 的每个星格带来源篇名；按篇名含“合格”归吉、含“忌格/
-  愚格”归忌，既无也不推断的保留未分类。当前 52 条中吉 23 条、忌 20 条、
+  愚格”归忌，既无也不推断的保留未分类。ADR-0075 当时 52 条中吉 23 条、忌 20 条、
   未分 9 条（土好宝瓶、木孛符印、木罗会合、水临双女、水清宝瓶、泉枯
   牛壑、火土会牛、火旺南离、金骑人马）。领域新增
   `StarPatternNature{Auspicious, Inauspicious, Unclassified}`、
@@ -579,7 +608,7 @@ ctest --test-dir build-app --output-on-failure
   `star_pattern_natures` 与 `star_patterns` 逐项一致；真实 LAP 核对
   7 个命中名及分类，并重拍全部 5 张七政截图（颜色与三行说明）。
   未实现：仍不计算强弱/轻重/权重、详细吉凶或与化曜/神煞/大限的组合；
-  未分类 9 条不推断吉凶；其余 92 条与 7 组参数化条目仍未实现。来源：
+  未分类 9 条不推断吉凶；当时其余 92 条与 7 组参数化条目仍未实现。来源：
   `include/qizheng/star_pattern.hpp`、`src/star_pattern.cpp`、
   `tests/chart_test.cpp`、`app/src/view_model.*`、`app/src/wheel.cpp`、
   `app/src/page.cpp`、`app/src/main.cpp`、`app/tests/app_test.cpp`；
@@ -596,7 +625,7 @@ ctest --test-dir build-app --output-on-failure
   炁日同宫（炁与日同宫）、#116 罗犯太阳（罗与日同宫）、#117 罗计中分
   （罗午计子）、#123 计犯太阳（计与日同宫）、#125 身居福地（身宫在
   福德宫）、#143 风雷相博（水卯火巳命辰）、#144 风雷鼓舞（水巳火卯
-  命辰）；当前共 52 条，剩余 92 条命名条目与 7 组参数化条目未实现。
+  命辰）；当时共 52 条，剩余 92 条命名条目与 7 组参数化条目未实现。
   “四余侵阳”原文按四余与日同宫判定并在规则摘要中写明，不含容许度。
   `qizheng.chart` 的中立盘为避免新规则误命中把太阳从子宫移到酉宫，
   核对中立盘无命中、52 条各建最小命盘命中、顺序、规则非空，并保留
@@ -1754,4 +1783,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0074](docs/adr/0074-qizheng-star-patterns-second-batch.md)
 - [ADR-0075](docs/adr/0075-qizheng-star-pattern-nature-colors.md)
 - [ADR-0076](docs/adr/0076-app-western-comparison-chart.md)
+- [ADR-0077](docs/adr/0077-qizheng-star-patterns-third-batch.md)
 - [NOTICE.md](NOTICE.md)

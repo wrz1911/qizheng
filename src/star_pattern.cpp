@@ -62,24 +62,47 @@ namespace {
            left->palace == right->palace;
 }
 
+[[nodiscard]] bool month_in(
+    const StarPatternContext& context,
+    std::initializer_list<EarthlyBranch> branches) noexcept {
+    if (!context.month_branch) {
+        return false;
+    }
+    for (const EarthlyBranch branch : branches) {
+        if (*context.month_branch == branch) {
+            return true;
+        }
+    }
+    return false;
+}
+
+[[nodiscard]] bool day_is(const StarPatternContext& context,
+                          bool day_birth) noexcept {
+    return context.day_birth.has_value() &&
+           *context.day_birth == day_birth;
+}
+
 [[nodiscard]] StarPatternNature
 nature_for(std::string_view name) noexcept {
     // 依 GoodStar styles.json 来源篇名标注：合格篇为吉，忌格/愚格篇为忌；
     // 仅从赋文、通微赋等篇名无法确定者保持未分类。
-    constexpr std::array<std::string_view, 23> auspicious = {
+    constexpr std::array<std::string_view, 28> auspicious = {
         "七政入垣", "出干入巽", "四余独步", "土日合照",
         "土荧相会", "太白居垣", "岁星居垣", "日东月西",
         "日到日躔", "日南月北", "日居日位", "日月升殿",
         "日月居垣", "月入月垣", "月升月殿", "水土朝北",
         "水土相会", "罗计中分", "荧惑居垣", "身居福地",
         "辰星居垣", "镇星居垣", "风雷鼓舞",
+        "勾陈镇殿", "朱雀衔符", "玄武持旗", "白虎从驾",
+        "青龙扶砚",
     };
-    constexpr std::array<std::string_view, 20> inauspicious = {
+    constexpr std::array<std::string_view, 23> inauspicious = {
         "土在木宫", "土居水地", "孛犯太阳", "日居月位",
         "日躔月度", "日陷奴宫", "月到日宫", "月躔日宿",
         "木入土室", "木入金乡", "水乘火位", "水居土室",
         "火到金乡", "火居水地", "炁日同宫", "罗犯太阳",
         "计犯太阳", "金乘火位", "金在木宫", "风雷相博",
+        "土计掩月", "木蔽阳光", "火罗犯日",
     };
     for (const auto item : auspicious) {
         if (item == name) {
@@ -107,6 +130,11 @@ star_pattern_nature_name(StarPatternNature nature) noexcept {
 }
 
 std::vector<StarPatternMatch> star_patterns(const Chart& chart) {
+    return star_patterns(chart, StarPatternContext{});
+}
+
+std::vector<StarPatternMatch>
+star_patterns(const Chart& chart, const StarPatternContext& context) {
     std::vector<StarPatternMatch> matches;
     const auto add = [&matches](std::string_view name,
                                 std::string_view rule) {
@@ -134,6 +162,12 @@ std::vector<StarPatternMatch> star_patterns(const Chart& chart) {
     if (in_palace(chart, ChartBody::LuoHou, {EarthlyBranch::Hai}) &&
         in_palace(chart, ChartBody::JiDu, {EarthlyBranch::Si})) {
         add("出干入巽", "罗在亥、计在巳");
+    }
+    // #12 勾陈镇殿
+    if (month_in(context, {EarthlyBranch::Chen, EarthlyBranch::Xu,
+                           EarthlyBranch::Chou, EarthlyBranch::Wei}) &&
+        together(chart, ChartBody::Saturn, ChartBody::Sun)) {
+        add("勾陈镇殿", "辰戌丑未月，土与日同宫");
     }
     // #17 四余独步
     {
@@ -190,6 +224,12 @@ std::vector<StarPatternMatch> star_patterns(const Chart& chart) {
     if (in_palace(chart, ChartBody::Saturn, {EarthlyBranch::Chou}) &&
         in_palace(chart, ChartBody::Mars, {EarthlyBranch::Chou})) {
         add("土荧相会", "土、火同在丑宫");
+    }
+    // #28 土计掩月
+    if (day_is(context, false) &&
+        (together(chart, ChartBody::Moon, ChartBody::Saturn) ||
+         together(chart, ChartBody::Moon, ChartBody::JiDu))) {
+        add("土计掩月", "夜生，月与土或计同宫");
     }
     // #34 太白居垣
     if (in_palace(chart, ChartBody::Venus,
@@ -303,6 +343,17 @@ std::vector<StarPatternMatch> star_patterns(const Chart& chart) {
         in_palace(chart, ChartBody::LuoHou, {EarthlyBranch::Yin})) {
         add("木罗会合", "木、罗同在寅宫");
     }
+    // #78 木蔽阳光
+    if (day_is(context, true) &&
+        (together(chart, ChartBody::Jupiter, ChartBody::Sun) ||
+         together(chart, ChartBody::ZiQi, ChartBody::Sun))) {
+        add("木蔽阳光", "昼生，日与木或炁同宫");
+    }
+    // #80 朱雀衔符
+    if (month_in(context, {EarthlyBranch::Si, EarthlyBranch::Wu}) &&
+        together(chart, ChartBody::Mars, ChartBody::Sun)) {
+        add("朱雀衔符", "巳午月，火与日同宫");
+    }
     // #81 水临双女
     if (in_palace(chart, ChartBody::Mercury, {EarthlyBranch::Si})) {
         add("水临双女", "水星在巳宫");
@@ -355,9 +406,25 @@ std::vector<StarPatternMatch> star_patterns(const Chart& chart) {
     if (in_palace(chart, ChartBody::Mars, {EarthlyBranch::Wu})) {
         add("火旺南离", "火居午位");
     }
+    // #104 火罗犯日
+    if (day_is(context, true) &&
+        (together(chart, ChartBody::Mars, ChartBody::Sun) ||
+         together(chart, ChartBody::LuoHou, ChartBody::Sun))) {
+        add("火罗犯日", "昼生，日与火或罗同宫");
+    }
     // #108 炁日同宫
     if (together(chart, ChartBody::ZiQi, ChartBody::Sun)) {
         add("炁日同宫", "炁与日同宫");
+    }
+    // #109 玄武持旗
+    if (month_in(context, {EarthlyBranch::Hai, EarthlyBranch::Zi}) &&
+        together(chart, ChartBody::Mercury, ChartBody::Sun)) {
+        add("玄武持旗", "亥子月，水与日同宫");
+    }
+    // #112 白虎从驾
+    if (month_in(context, {EarthlyBranch::Shen, EarthlyBranch::You}) &&
+        together(chart, ChartBody::Venus, ChartBody::Sun)) {
+        add("白虎从驾", "申酉月，金与日同宫");
     }
     // #116 罗犯太阳
     if (together(chart, ChartBody::LuoHou, ChartBody::Sun)) {
@@ -408,6 +475,11 @@ std::vector<StarPatternMatch> star_patterns(const Chart& chart) {
     if (in_palace(chart, ChartBody::Saturn,
                   {EarthlyBranch::Zi, EarthlyBranch::Chou})) {
         add("镇星居垣", "土在子丑二宫");
+    }
+    // #142 青龙扶砚
+    if (month_in(context, {EarthlyBranch::Yin, EarthlyBranch::Mao}) &&
+        together(chart, ChartBody::Jupiter, ChartBody::Sun)) {
+        add("青龙扶砚", "寅卯月，木与日同宫");
     }
     // #143 风雷相博
     if (in_palace(chart, ChartBody::Mercury, {EarthlyBranch::Mao}) &&

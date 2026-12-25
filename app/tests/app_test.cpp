@@ -1123,7 +1123,9 @@ int main() {
     }
 
     {
-        const auto expected_patterns = qizheng::star_patterns(view->chart);
+        const auto expected_patterns = qizheng::star_patterns(
+            view->chart,
+            qizheng::StarPatternContext{kRuleInput.month_branch, true});
         std::string expected_names;
         bool patterns_ok =
             view->star_pattern_names.size() == expected_patterns.size();
@@ -1151,7 +1153,7 @@ int main() {
                                   view->star_pattern_lines[1];
         if (!patterns_ok || !natures_ok ||
             (expected_patterns.empty()
-                 ? lines != "星格：无命中（首批 52 条规则）"
+                 ? lines != "星格：无命中（首批 60 条规则）"
                  : lines != "星格：" + expected_names) ||
             view->star_pattern_lines[0].empty()) {
             std::puts("star pattern view mismatch");

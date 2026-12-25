@@ -45,7 +45,7 @@ inline constexpr std::array<std::string_view, 12>
     const std::vector<std::string>& names) {
     std::array<std::string, 2> lines{};
     if (names.empty()) {
-        lines[0] = "星格：无命中（首批 52 条规则）";
+        lines[0] = "星格：无命中（首批 60 条规则）";
         return lines;
     }
     constexpr std::size_t kLineLimit = 68;
@@ -288,7 +288,9 @@ make_chart_view_model(const EphemerisProvider& provider,
     view.subtitle =
         "命盘 · 时支 " + node_name(branch_name(request.hour_branch));
     for (const StarPatternMatch& match :
-         star_patterns(view.chart)) {
+         star_patterns(view.chart,
+                       StarPatternContext{rule_input.month_branch,
+                                          day_birth})) {
         view.star_pattern_names.emplace_back(match.name);
         view.star_pattern_natures.push_back(match.nature);
     }

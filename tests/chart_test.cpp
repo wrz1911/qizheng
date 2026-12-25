@@ -365,35 +365,42 @@ int main() {
             ++failures;
         }
 
-        const std::array<std::string_view, 52> kNames = {
-            "七政入垣", "出干入巽", "四余独步", "土在木宫",
-            "土好宝瓶", "土居水地", "土日合照", "土荧相会",
+        const std::array<std::string_view, 60> kNames = {
+            "七政入垣", "出干入巽", "勾陈镇殿", "四余独步",
+            "土在木宫", "土好宝瓶", "土居水地", "土日合照",
+            "土荧相会", "土计掩月",
             "太白居垣", "孛犯太阳", "岁星居垣", "日东月西",
             "日到日躔", "日南月北", "日居日位", "日居月位",
             "日月升殿", "日月居垣", "日躔月度", "日陷奴宫",
             "月入月垣", "月到日宫", "月升月殿", "月躔日宿",
             "木入土室", "木入金乡", "木孛符印", "木罗会合",
+            "木蔽阳光", "朱雀衔符",
             "水临双女", "水乘火位", "水土朝北", "水土相会",
             "水居土室", "水清宝瓶", "泉枯牛壑", "火到金乡",
-            "火土会牛", "火居水地", "火旺南离", "炁日同宫",
+            "火土会牛", "火居水地", "火旺南离", "火罗犯日",
+            "炁日同宫", "玄武持旗", "白虎从驾",
             "罗犯太阳", "罗计中分", "荧惑居垣", "计犯太阳",
             "身居福地", "辰星居垣", "金乘火位", "金在木宫",
-            "金骑人马", "镇星居垣", "风雷相博", "风雷鼓舞",
+            "金骑人马", "镇星居垣", "青龙扶砚", "风雷相博",
+            "风雷鼓舞",
         };
-        constexpr std::array<std::string_view, 23> kAuspicious = {
+        constexpr std::array<std::string_view, 28> kAuspicious = {
             "七政入垣", "出干入巽", "四余独步", "土日合照",
             "土荧相会", "太白居垣", "岁星居垣", "日东月西",
             "日到日躔", "日南月北", "日居日位", "日月升殿",
             "日月居垣", "月入月垣", "月升月殿", "水土朝北",
             "水土相会", "罗计中分", "荧惑居垣", "身居福地",
             "辰星居垣", "镇星居垣", "风雷鼓舞",
+            "勾陈镇殿", "朱雀衔符", "玄武持旗", "白虎从驾",
+            "青龙扶砚",
         };
-        constexpr std::array<std::string_view, 20> kInauspicious = {
+        constexpr std::array<std::string_view, 23> kInauspicious = {
             "土在木宫", "土居水地", "孛犯太阳", "日居月位",
             "日躔月度", "日陷奴宫", "月到日宫", "月躔日宿",
             "木入土室", "木入金乡", "水乘火位", "水居土室",
             "火到金乡", "火居水地", "炁日同宫", "罗犯太阳",
             "计犯太阳", "金乘火位", "金在木宫", "风雷相博",
+            "土计掩月", "木蔽阳光", "火罗犯日",
         };
         const auto expected_nature =
             [&](std::string_view name) {
@@ -747,7 +754,7 @@ int main() {
                                 qizheng::EarthlyBranch::Mao);
                  }},
             };
-        if (cases.size() != kNames.size()) {
+        if (cases.size() != 52) {
             std::puts("star pattern test list mismatch");
             ++failures;
         }
@@ -812,6 +819,183 @@ int main() {
                 ++failures;
                 break;
             }
+        }
+
+        struct MonthCase {
+            std::string_view name;
+            qizheng::ChartBody body;
+            qizheng::EarthlyBranch palace;
+            qizheng::EarthlyBranch matching_month;
+            qizheng::EarthlyBranch other_month;
+        };
+        const std::array<MonthCase, 5> month_cases = {{
+            {"勾陈镇殿", qizheng::ChartBody::Saturn,
+             qizheng::EarthlyBranch::Chen, qizheng::EarthlyBranch::Chen,
+             qizheng::EarthlyBranch::Si},
+            {"朱雀衔符", qizheng::ChartBody::Mars,
+             qizheng::EarthlyBranch::Si, qizheng::EarthlyBranch::Si,
+             qizheng::EarthlyBranch::Chen},
+            {"玄武持旗", qizheng::ChartBody::Mercury,
+             qizheng::EarthlyBranch::Hai, qizheng::EarthlyBranch::Hai,
+             qizheng::EarthlyBranch::Chou},
+            {"白虎从驾", qizheng::ChartBody::Venus,
+             qizheng::EarthlyBranch::Shen, qizheng::EarthlyBranch::Shen,
+             qizheng::EarthlyBranch::Wu},
+            {"青龙扶砚", qizheng::ChartBody::Jupiter,
+             qizheng::EarthlyBranch::Yin, qizheng::EarthlyBranch::Yin,
+             qizheng::EarthlyBranch::Wu},
+        }};
+        const auto has_match =
+            [](const std::vector<qizheng::StarPatternMatch>& hits,
+               std::string_view name) {
+                for (const qizheng::StarPatternMatch& hit : hits) {
+                    if (hit.name == name) {
+                        return true;
+                    }
+                }
+                return false;
+            };
+        const auto check_context_match =
+            [&](const qizheng::StarPatternMatch& hit,
+                std::string_view expected_name,
+                qizheng::StarPatternNature expected_kind) {
+                return hit.name == expected_name && !hit.rule.empty() &&
+                       hit.nature == expected_kind &&
+                       expected_nature(hit.name) == expected_kind;
+            };
+        for (const MonthCase& item : month_cases) {
+            qizheng::Chart candidate = neutral;
+            set_palace(candidate, qizheng::ChartBody::Sun, item.palace);
+            set_palace(candidate, item.body, item.palace);
+            const auto matching = qizheng::star_patterns(
+                candidate,
+                qizheng::StarPatternContext{item.matching_month,
+                                             std::nullopt});
+            bool found = false;
+            for (const qizheng::StarPatternMatch& hit : matching) {
+                if (check_context_match(
+                        hit, item.name,
+                        qizheng::StarPatternNature::Auspicious)) {
+                    found = true;
+                }
+            }
+            const auto other = qizheng::star_patterns(
+                candidate,
+                qizheng::StarPatternContext{item.other_month,
+                                             std::nullopt});
+            const auto day_only = qizheng::star_patterns(
+                candidate,
+                qizheng::StarPatternContext{std::nullopt, true});
+            if (!found || has_match(other, item.name) ||
+                has_match(day_only, item.name) ||
+                has_match(qizheng::star_patterns(candidate), item.name)) {
+                std::fprintf(
+                    stderr, "month star pattern case %.*s mismatch\n",
+                    static_cast<int>(item.name.size()), item.name.data());
+                ++failures;
+            }
+        }
+
+        struct DayCase {
+            std::string_view name;
+            qizheng::ChartBody subject;
+            qizheng::ChartBody companion;
+            qizheng::ChartBody alternative;
+            bool day_birth;
+        };
+        const std::array<DayCase, 3> day_cases = {{
+            {"土计掩月", qizheng::ChartBody::Moon,
+             qizheng::ChartBody::Saturn, qizheng::ChartBody::JiDu,
+             false},
+            {"木蔽阳光", qizheng::ChartBody::Sun,
+             qizheng::ChartBody::Jupiter, qizheng::ChartBody::ZiQi,
+             true},
+            {"火罗犯日", qizheng::ChartBody::Sun,
+             qizheng::ChartBody::Mars, qizheng::ChartBody::LuoHou,
+             true},
+        }};
+        for (const DayCase& item : day_cases) {
+            for (const qizheng::ChartBody companion :
+                 {item.companion, item.alternative}) {
+                qizheng::Chart candidate = neutral;
+                set_palace(candidate, item.subject,
+                           qizheng::EarthlyBranch::You);
+                set_palace(candidate, companion,
+                           qizheng::EarthlyBranch::You);
+                const auto matching = qizheng::star_patterns(
+                    candidate,
+                    qizheng::StarPatternContext{std::nullopt,
+                                                 item.day_birth});
+                bool found = false;
+                for (const qizheng::StarPatternMatch& hit : matching) {
+                    if (check_context_match(
+                            hit, item.name,
+                            qizheng::StarPatternNature::Inauspicious)) {
+                        found = true;
+                    }
+                }
+                const auto opposite = qizheng::star_patterns(
+                    candidate,
+                    qizheng::StarPatternContext{std::nullopt,
+                                                 !item.day_birth});
+                const auto month_only = qizheng::star_patterns(
+                    candidate,
+                    qizheng::StarPatternContext{qizheng::EarthlyBranch::Yin,
+                                                 std::nullopt});
+                if (!found || has_match(opposite, item.name) ||
+                    has_match(month_only, item.name) ||
+                    has_match(qizheng::star_patterns(candidate),
+                              item.name)) {
+                    std::fprintf(
+                        stderr, "day star pattern case %.*s mismatch\n",
+                        static_cast<int>(item.name.size()),
+                        item.name.data());
+                    ++failures;
+                }
+            }
+        }
+        {
+            qizheng::Chart combined = neutral;
+            set_palace(combined, qizheng::ChartBody::Sun,
+                       qizheng::EarthlyBranch::Wu);
+            set_palace(combined, qizheng::ChartBody::Mars,
+                       qizheng::EarthlyBranch::Wu);
+            set_palace(combined, qizheng::ChartBody::Jupiter,
+                       qizheng::EarthlyBranch::Wu);
+            set_palace(combined, qizheng::ChartBody::ZiQi,
+                       qizheng::EarthlyBranch::Wu);
+            const auto hits = qizheng::star_patterns(
+                combined,
+                qizheng::StarPatternContext{qizheng::EarthlyBranch::Wu,
+                                             true});
+            int previous = -1;
+            int checked = 0;
+            bool ordered = true;
+            for (const qizheng::StarPatternMatch& hit : hits) {
+                std::size_t index = 0;
+                while (index < kNames.size() &&
+                       kNames[index] != hit.name) {
+                    ++index;
+                }
+                if (index == kNames.size() ||
+                    static_cast<int>(index) <= previous) {
+                    ordered = false;
+                }
+                previous = static_cast<int>(index);
+                if (hit.name == "木蔽阳光" || hit.name == "朱雀衔符" ||
+                    hit.name == "火罗犯日" || hit.name == "炁日同宫") {
+                    ++checked;
+                }
+            }
+            if (!ordered || checked != 4) {
+                std::puts("context star pattern order mismatch");
+                ++failures;
+            }
+        }
+        if (cases.size() + month_cases.size() + day_cases.size() !=
+            kNames.size()) {
+            std::puts("star pattern context test list mismatch");
+            ++failures;
         }
     }
 
