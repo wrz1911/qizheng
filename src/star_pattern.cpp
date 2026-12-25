@@ -138,7 +138,7 @@ nature_for(std::string_view name) noexcept {
         "金助月华", "阴阳得地", "君臣庆会",
         "五曜连珠", "木月清贵", "出干入坤", "戴天履地",
     };
-    constexpr std::array<std::string_view, 33> inauspicious = {
+    constexpr std::array<std::string_view, 34> inauspicious = {
         "土在木宫", "土居水地", "孛犯太阳", "日居月位",
         "日躔月度", "日陷奴宫", "月到日宫", "月躔日宿",
         "木入土室", "木入金乡", "水乘火位", "水居土室",
@@ -147,7 +147,7 @@ nature_for(std::string_view name) noexcept {
         "土计掩月", "木蔽阳光", "火罗犯日",
         "土水相激", "木土相克", "水火相刑", "火金交战",
         "火孛共战", "日北月南", "日西月东", "日月失所",
-        "孛罗交战", "计孛交战",
+        "孛罗交战", "计孛交战", "寒月单行",
     };
     for (const auto item : auspicious) {
         if (item == name) {
@@ -395,6 +395,13 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
                            EarthlyBranch::Xu})) {
         add("孤月独明",
             "月相在上弦至下弦之间，月独居一宫，夜生且非冬月");
+    }
+    // #39 寒月单行
+    if (month_in(context, {EarthlyBranch::Hai, EarthlyBranch::Zi,
+                           EarthlyBranch::Chou}) &&
+        moon_alone_in_palace(chart) &&
+        day_is(context, false)) {
+        add("寒月单行", "冬月生，太阴独居一宫，夜生");
     }
     // #41 山泽通气
     if (in_palace(chart, ChartBody::Jupiter, {EarthlyBranch::Yin}) &&
@@ -741,6 +748,15 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
     if (in_palace(chart, ChartBody::LuoHou, {EarthlyBranch::Wu}) &&
         in_palace(chart, ChartBody::JiDu, {EarthlyBranch::Zi})) {
         add("罗计中分", "罗在午、计在子");
+    }
+    // #119 苍龙入井
+    if ((chart.life.position.mansion == Mansion::Kang &&
+         in_mansion(chart, ChartBody::Venus, {Mansion::Jing})) ||
+        (chart.life.position.mansion == Mansion::Jiao &&
+         in_mansion(chart, ChartBody::Jupiter,
+                    {Mansion::Jing}))) {
+        add("苍龙入井",
+            "命度在亢宿金度且金星躔井，或命度在角宿木度且木星躔井");
     }
     // #120 荧惑居垣
     if (in_palace(chart, ChartBody::Mars,

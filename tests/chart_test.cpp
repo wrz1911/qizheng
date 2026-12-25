@@ -371,7 +371,7 @@ int main() {
             ++failures;
         }
 
-        const std::array<std::string_view, 102> kNames = {
+        const std::array<std::string_view, 104> kNames = {
             "七政入垣", "五曜连珠", "出干入坤", "出干入巽", "勾陈镇殿",
             "双鱼戏水", "君臣庆会",
             "四余独步",
@@ -379,7 +379,8 @@ int main() {
             "土在木宫", "土埋双女", "土好宝瓶", "土居水地", "土日合照",
             "土水相激", "土罗相会", "土荧相会", "土计掩月", "土金坚实",
             "天地开明",
-            "太白居垣", "孛犯太阳", "孛罗交战", "孤月独明", "山泽通气",
+            "太白居垣", "孛犯太阳", "孛罗交战", "孤月独明", "寒月单行",
+            "山泽通气",
             "岁星居垣", "戴天履地",
             "日东月西",
             "日出扶桑", "日到日躔", "日北月南", "日南月北", "日居日位",
@@ -397,7 +398,8 @@ int main() {
             "火月同宵", "火烧牛角",
             "火照天门", "火罗犯日", "火金交战",
             "炁日同宫", "玄武持旗", "玉女嫦娥", "白虎从驾", "罗犯太阳",
-            "罗计中分", "荧惑居垣", "虎啸猿吟", "计孛交战", "计犯太阳",
+            "罗计中分", "苍龙入井", "荧惑居垣", "虎啸猿吟", "计孛交战",
+            "计犯太阳",
             "身居福地",
             "身居闲极", "辰星居垣", "金乘火位", "金助月华", "金在木宫",
             "金水相涵", "金骑人马",
@@ -417,7 +419,7 @@ int main() {
             "金助月华", "阴阳得地", "君臣庆会",
             "五曜连珠", "木月清贵", "出干入坤", "戴天履地",
         };
-        constexpr std::array<std::string_view, 33> kInauspicious = {
+        constexpr std::array<std::string_view, 34> kInauspicious = {
             "土在木宫", "土居水地", "孛犯太阳", "日居月位",
             "日躔月度", "日陷奴宫", "月到日宫", "月躔日宿",
             "木入土室", "木入金乡", "水乘火位", "水居土室",
@@ -426,7 +428,7 @@ int main() {
             "土计掩月", "木蔽阳光", "火罗犯日",
             "土水相激", "木土相克", "水火相刑", "火金交战",
             "火孛共战", "日北月南", "日西月东", "日月失所",
-            "孛罗交战", "计孛交战",
+            "孛罗交战", "计孛交战", "寒月单行",
         };
         const auto expected_nature =
             [&](std::string_view name) {
@@ -1040,8 +1042,15 @@ int main() {
                      set_palace(target, qizheng::ChartBody::Moon,
                                 qizheng::EarthlyBranch::Shen);
                  }},
+                {"苍龙入井",
+                 [&](qizheng::Chart& target) {
+                     target.life.position.mansion =
+                         qizheng::Mansion::Kang;
+                     set_mansion(target, qizheng::ChartBody::Venus,
+                                 qizheng::Mansion::Jing);
+                 }},
             };
-        if (cases.size() != 87) {
+        if (cases.size() != 88) {
             std::puts("star pattern test list mismatch");
             ++failures;
         }
@@ -1248,6 +1257,31 @@ int main() {
                 ++failures;
             }
         }
+        {
+            qizheng::Chart jiao = neutral;
+            jiao.life.position.mansion = qizheng::Mansion::Jiao;
+            set_mansion(jiao, qizheng::ChartBody::Jupiter,
+                        qizheng::Mansion::Jing);
+            qizheng::Chart wrong_kang = neutral;
+            wrong_kang.life.position.mansion =
+                qizheng::Mansion::Kang;
+            set_mansion(wrong_kang, qizheng::ChartBody::Jupiter,
+                        qizheng::Mansion::Jing);
+            qizheng::Chart wrong_jiao = neutral;
+            wrong_jiao.life.position.mansion =
+                qizheng::Mansion::Jiao;
+            set_mansion(wrong_jiao, qizheng::ChartBody::Venus,
+                        qizheng::Mansion::Jing);
+            if (!has_match(qizheng::star_patterns(jiao),
+                           "苍龙入井") ||
+                has_match(qizheng::star_patterns(wrong_kang),
+                          "苍龙入井") ||
+                has_match(qizheng::star_patterns(wrong_jiao),
+                          "苍龙入井")) {
+                std::puts("cang-long star pattern mismatch");
+                ++failures;
+            }
+        }
         constexpr std::size_t moon_phase_cases = 2;
         {
             const qizheng::StarPatternContext night_context{
@@ -1343,6 +1377,51 @@ int main() {
                           "木月清贵") ||
                 has_match(together_early_hits, "木月清贵")) {
                 std::puts("moon-phase star pattern case mismatch");
+                ++failures;
+            }
+        }
+        constexpr std::size_t cold_moon_cases = 1;
+        {
+            qizheng::Chart candidate = neutral;
+            set_palace(candidate, qizheng::ChartBody::Moon,
+                       qizheng::EarthlyBranch::Wei);
+            const auto night = qizheng::star_patterns(
+                candidate,
+                qizheng::StarPatternContext{
+                    qizheng::EarthlyBranch::Zi, false});
+            bool found = false;
+            for (const qizheng::StarPatternMatch& hit : night) {
+                if (check_context_match(
+                        hit, "寒月单行",
+                        qizheng::StarPatternNature::Inauspicious)) {
+                    found = true;
+                }
+            }
+            const auto day = qizheng::star_patterns(
+                candidate,
+                qizheng::StarPatternContext{
+                    qizheng::EarthlyBranch::Zi, true});
+            const auto non_winter = qizheng::star_patterns(
+                candidate,
+                qizheng::StarPatternContext{
+                    qizheng::EarthlyBranch::Wei, false});
+            const auto no_day = qizheng::star_patterns(
+                candidate,
+                qizheng::StarPatternContext{
+                    qizheng::EarthlyBranch::Zi, std::nullopt});
+            qizheng::Chart accompanied = candidate;
+            set_palace(accompanied, qizheng::ChartBody::Jupiter,
+                       qizheng::EarthlyBranch::Wei);
+            const auto accompanied_night =
+                qizheng::star_patterns(
+                    accompanied,
+                    qizheng::StarPatternContext{
+                        qizheng::EarthlyBranch::Zi, false});
+            if (!found || has_match(day, "寒月单行") ||
+                has_match(non_winter, "寒月单行") ||
+                has_match(no_day, "寒月单行") ||
+                has_match(accompanied_night, "寒月单行")) {
+                std::puts("cold-moon star pattern mismatch");
                 ++failures;
             }
         }
@@ -1639,7 +1718,8 @@ int main() {
         }
         if (cases.size() + month_cases.size() + day_cases.size() +
                 month_pair_cases.size() + fire_moon_cases +
-                jin_yue_cases + moon_phase_cases !=
+                jin_yue_cases + moon_phase_cases +
+                cold_moon_cases !=
             kNames.size()) {
             std::puts("star pattern context test list mismatch");
             ++failures;
