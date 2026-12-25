@@ -948,6 +948,10 @@ template <std::size_t N>
     const bool progression = !view.progression_rows.empty();
     const bool composite = !view.composite_rows.empty();
     const bool relationship = !view.relationship_rows.empty();
+    const std::string composite_house_note =
+        view.composite_reference_place
+            ? "宫头：按参考地点重算；上升/中天取该地点实际值。"
+            : "宫头：两盘宫头中点，按中天对齐 180°。";
     const std::array<std::string_view, 6> notes =
         view.transit
             ? std::array<std::string_view, 6>{
@@ -975,7 +979,7 @@ template <std::size_t N>
                         placidus ? "宫头：Placidus 半日弧三等分。"
                                  : "宫头：整宫制以星座 0° 为界。",
                         "星体：两盘对应黄经的较短弧中点。",
-                        "宫头：两盘宫头中点，按中天对齐 180°。",
+                        composite_house_note,
                         "速度与逆行不参与合成。",
                         "相位只计合成十曜黄经，不含入出相。",
                     }

@@ -85,6 +85,10 @@ struct WesternViewModel {
     std::vector<WesternRow> progression_rows;
     /// 组合盘的第一盘/第二盘时间与地点信息；进入其他盘种时为空。
     std::vector<WesternRow> composite_rows;
+    /// 组合盘是否采用参考地点宫头法；进入其他盘种为 false。
+    bool composite_reference_place = false;
+    /// 参考地点文本（如“22.32°,114.17°”）；中点宫头法为空。
+    std::string composite_reference_location_text;
     /// 关系盘的第一盘/第二盘时间、地点与说明；进入其他盘种时为空。
     std::vector<WesternRow> relationship_rows;
     /// 关系盘第二盘十曜（外圈与互落宫位表）；进入其他盘种时为空。
@@ -149,11 +153,15 @@ make_western_progression_view_model(
 /// 合成；返回的单轮视图容器沿用第一盘的 request/orientation，但星体、
 /// 宫头、角度与相位换成合成结果。合成星体不保留速度/逆行（速度显示
 /// “—”）；`composite_rows` 列出两盘 UT1 民用时、地点与合成说明。
+/// `options.reference_place` 有值时改用参考地点宫头法，视图标记
+/// `composite_reference_place`、填写参考地点文本，并在页头副标题与
+/// “说明”行标出该方法；空值保持中点宫头法。
 [[nodiscard]] std::expected<WesternViewModel, std::string>
 make_western_composite_view_model(
     const EphemerisProvider& provider,
     const western::ChartRequest& base_request,
-    const western::ChartRequest& partner_request);
+    const western::ChartRequest& partner_request,
+    const western::CompositeOptions& options = {});
 
 /// 由两张本命盘请求构建关系盘（合盘）视图模型。
 ///

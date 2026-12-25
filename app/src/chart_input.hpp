@@ -121,6 +121,32 @@ struct ParsedPartnerInput {
 [[nodiscard]] std::expected<ParsedPartnerInput, std::string>
 parse_partner_input(const PartnerInputDraft& draft);
 
+/// 组合盘宫头法的当前设置：参考地点法需要已保存的参考地点。
+struct CompositeInputCurrent {
+    bool use_reference_place = false;
+    bool has_reference_location = false;
+    qizheng::GeoLocation reference_location{};
+};
+
+/// 组合盘宫头法面板的草稿字段；参考地点在参考地点法下必填。
+struct CompositeInputDraft {
+    bool use_reference_place = false;
+    std::string latitude_text;
+    std::string longitude_text;
+};
+
+/// 经校验的组合盘宫头法输入；中点法可没有参考地点。
+struct ParsedCompositeInput {
+    bool use_reference_place = false;
+    std::optional<qizheng::GeoLocation> reference_location;
+};
+
+/// 解析组合盘宫头法草稿：参考地点经纬度必须同时为空或同时给出；非空时
+/// 必须是范围内的有限十进制度数。选择参考地点法时必须填写参考地点；中点
+/// 法不使用参考地点，但非空字段仍会校验并保存，便于稍后切换回参考地点法。
+[[nodiscard]] std::expected<ParsedCompositeInput, std::string>
+parse_composite_input(const CompositeInputDraft& draft);
+
 /// 面板预填使用的坐标显示，固定四位小数。
 [[nodiscard]] std::string format_coordinate(double degrees);
 

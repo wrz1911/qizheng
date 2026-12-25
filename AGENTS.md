@@ -25,7 +25,7 @@
 | 规则/数表 | 使用公开、可署名的数据来源，保留出处与许可；不复制 Moira GPL 表 |
 | UI | 应用层基于主线 libliui；首版为仓库内可选 `app/`，领域库不依赖 libliui |
 | 排盘界面 | 每个盘种单一整页浅色盘面，圆环按实际度数排布，四周信息常显；盘种之间用现成菜单切换；不维护显示模式/主题切换；参考 Moira 高分辨率界面的排版，不复制其 GPL 代码或资源 |
-| 西洋占星 | 与七政四余同属一个应用；先做热带黄道本命盘（七政三王、Placidus/整宫制、主要相位、逆行），用 libliui 现成菜单做盘种切换；太阳/太阴返照、流年双轮页、次限推运单轮页、组合盘单轮页、第二盘输入面板与双轮关系盘页已接入（关系盘与组合中点盘领域已实现），流年日期搜索/推运进阶/比较与小行星、恒星后补 |
+| 西洋占星 | 与七政四余同属一个应用；先做热带黄道本命盘（七政三王、Placidus/整宫制、主要相位、逆行），用 libliui 现成菜单做盘种切换；太阳/太阴返照、流年双轮页、次限推运单轮页、组合盘单轮页、第二盘输入面板、组合盘参考地点面板与双轮关系盘页已接入（关系盘与组合中点盘领域已实现），流年日期搜索/推运进阶/比较与小行星、恒星后补 |
 | 推进顺序 | 共享天文与输入基础 → 西洋本命盘领域 → 盘种菜单、西洋单页与基本输入 → 七政四余未完成项 → 西洋进阶盘种 |
 | 开发方式 | 过程透明：每个里程碑提交并推送 GitHub；不重写历史 |
 | 精度 | 不要求逐位复现 Moira/SWE 的 0.0001° 结果；定义并验收自己的精度与边界 |
@@ -197,8 +197,8 @@ ctest --test-dir build-app --output-on-failure
 - 已实现可选 `app/`：libliui Wayland 窗口与七政四余、西洋占星、太阳返照、
   太阴返照、流年、推运、组合盘、关系盘八个盘种；Xun 只承载一个 `qizheng.shell` 自定义叶子；顶部 40px 栏用
   `MenuButton` + `Menu` 切换盘种，当前项带选中标记，点击菜单外或 `Esc`
-  关闭；右侧“时间/地点”与“第二盘”`Button` 分别打开第一盘固定输入面板与
-  第二盘输入浮层。每个盘种仍是
+  关闭；右侧“时间/地点”“第二盘”与“参考地点”`Button` 分别打开第一盘
+  固定输入面板、第二盘输入浮层与组合盘宫头/参考地点面板。每个盘种仍是
   1640×900 基准的单一整页浅色盘面，页面区域变化时等比缩放，不增加
   显示模式或主题切换。七政四余页的圆环按实际宫界、宿界
   与度数排布，圆心为命宫/身宫/起限摘要，宫位环外是十二宫大限起岁环
@@ -222,6 +222,9 @@ ctest --test-dir build-app --output-on-failure
   保存；也可由 `--partner-utc`/`--partner-ut1`（或成对的 `--partner-jd-tdb`/
   `--partner-jd-ut1`）与 `--partner-latitude`/`--partner-longitude` 启动选项
   提供初始覆盖值；未覆盖的时刻/坐标随第一盘当前值变化，共用宫制。
+  顶部“参考地点”面板（540×310）可把组合盘宫头从中点法切换为参考地点法
+  并填写独立第三地点；设置独立保存，第一盘宫制变化后按新宫制重建；组合盘
+  页副标题与“组合”说明行标出当前方法。
   关系盘页复用双轮圆盘：内圈第一盘、外圈第二盘，宫头取第一盘，中心画
   第一盘→第二盘跨盘相位；右侧“关系十曜”列出双方星座度数与互落对方宫位，
   “跨盘相位”列出跨盘主要相位；左栏“关系”块列出两盘 UT1 与地点；组合盘
@@ -333,7 +336,7 @@ ctest --test-dir build-app --output-on-failure
   信息行，速度显示“—”；页面复用单轮布局（组合盘面/组合十曜/组合相位），
   面板提交只更新第一盘并重建组合盘（未覆盖的第二盘字段随第一盘变化）；
   LAP 增加 `chart_menu.composite`、`state.composite`；真实菜单/面板/快照
-  验证；参考地点宫头法的应用输入尚未接入（领域 ADR-0040）；
+  验证；参考地点宫头法由 ADR-0041 接入应用（“参考地点”面板）；
 - 已实现应用第二盘输入面板：顶部“第二盘”按钮打开固定 540×310 面板
   （第二盘时刻 + UTC/UT1、第二盘经纬度、应用/取消）；留空沿用第一盘、
   清空恢复沿用，显式覆盖值独立保存；`PartnerSettings` 保存民用时/成对
@@ -356,10 +359,9 @@ ctest --test-dir build-app --output-on-failure
   核对关系盘视图五行/互落宫位/跨盘相位/非法第二盘与八项菜单；真实 LAP
   核对菜单切换、第二盘面板更新两页、清空第二盘时间后跟随第一盘与快照；
   八盘种菜单重拍；尚未实现关系盘相位过滤/搜索、第二盘宫头/上升单独
-  展示、比较盘与组合盘参考地点宫头法应用输入；
-- 下一步（尚未实现）：接入组合盘参考地点宫头法的应用输入（方法选择与
-  参考地点）、JD 覆盖的“沿用第一盘”清除、关系盘相位过滤/搜索与第二盘
-  宫头/升中展示；推运的逆向、本命/推运双轮、
+  展示、比较盘；
+- 下一步（尚未实现）：JD 覆盖的“沿用第一盘”清除、关系盘相位过滤/搜索与
+  第二盘宫头/升中展示；参考地点的城市库/预设/自动推导；推运的逆向、本命/推运双轮、
   本命→推运相位与日期范围搜索；再按 ADR-0016 继续比较等西洋进阶盘种；
   流年日期范围搜索、
   自身角度/宫位与星体间相位待后续；同时流年星与行限、星格、输入完善；
@@ -386,9 +388,9 @@ ctest --test-dir build-app --output-on-failure
   本命盘单页与时间/地点输入面板、太阳/太阴返照盘、流年叠盘领域与
   双轮流年页、次限推运时间键与单轮推运页已实现，流年日期搜索/自身角度、
   推运进阶（逆向/双轮/日期搜索）尚未实现；关系盘与组合中点盘领域已
-  实现，组合盘单轮页、双轮关系盘页与第二盘输入面板已接入，但组合盘
-  参考地点宫头法的应用输入、关系盘相位过滤/搜索、第二盘宫头/升中展示与
-  JD 覆盖的直接清除尚未实现；比较盘与主限/太阳弧角尚未实现；
+  实现，组合盘单轮页、双轮关系盘页、第二盘输入面板与组合盘参考地点面板
+  已接入，但关系盘相位过滤/搜索、第二盘宫头/升中展示与 JD 覆盖的直接
+  清除尚未实现；比较盘与主限/太阳弧角尚未实现；
   外行星仍用质心段；GoodStar 其余数表待导入。
 
 ## 工作方式
@@ -732,7 +734,7 @@ ctest --test-dir build-app --output-on-failure
   180° 中点及错误路径；真实 DE440s 以示例盘与 10 年后同地点本命盘核对
   宫位/星座/宫头覆盖/相位边界。应用接入由 ADR-0037 完成（组合盘单轮页 +
   `--partner-*` 启动输入）；第二盘界面输入由 ADR-0038 接入；参考地点宫头法
-  由 ADR-0040 实现领域，应用输入待后续。来源：`western.hpp/.cpp`、`western_test.cpp`、
+  由 ADR-0040 实现领域、ADR-0041 接入应用面板。来源：`western.hpp/.cpp`、`western_test.cpp`、
   `chart_jpl_test.cpp`；Java 版语义参考（仅查阅）：
   [ChartMode.java](https://raw.githubusercontent.com/wrz1911/moira-modern/main/src/org/athomeprojects/base/ChartMode.java)、
   [ChartData.java](https://raw.githubusercontent.com/wrz1911/moira-modern/main/src/org/athomeprojects/base/ChartData.java)、
@@ -756,7 +758,8 @@ ctest --test-dir build-app --output-on-failure
   LAP 增加 `chart_menu.composite` 与 `state.composite`，`qizheng.app` 核对
   七项菜单/点击、组合盘视图五行、合成结果与非法第二盘；真实 LAP 从西洋
   占星经菜单切换、修改第一盘后重建并抓图；七盘种菜单重拍。关系盘应用页
-  后由 ADR-0039 接入；参考地点宫头法领域由 ADR-0040 实现，应用输入待后续。来源：`app/src/shell.hpp/.cpp`、
+  后由 ADR-0039 接入；参考地点宫头法领域由 ADR-0040 实现、应用由 ADR-0041
+  接入。来源：`app/src/shell.hpp/.cpp`、
   `western_view_model.hpp/.cpp`、`western_page.cpp`、`main.cpp`、
   `app_test.cpp`；决定见 [ADR-0037](docs/adr/0037-app-western-composite-chart.md) 与
   `docs/APP.md`。
@@ -797,8 +800,9 @@ ctest --test-dir build-app --output-on-failure
   LAP 增加 `chart_menu.relationship` 与 `state.relationship`；`qizheng.app`
   核对关系盘视图与八项菜单/点击，真实 LAP 核对菜单切换、第二盘面板修改
   后两页更新、清空时间后跟随第一盘与快照；八盘种菜单重拍。尚未实现
-  关系盘相位过滤/搜索、第二盘宫头/升中展示、比较盘与组合中天重算宫头。
-  来源：`app/src/shell.hpp/.cpp`、`western_view_model.hpp/.cpp`、
+  关系盘相位过滤/搜索、第二盘宫头/升中展示、比较盘；组合中天重算宫头后由
+  ADR-0040 领域、ADR-0041 应用接入。来源：
+  `app/src/shell.hpp/.cpp`、`western_view_model.hpp/.cpp`、
   `western_page.cpp`、`main.cpp`、`app_test.cpp`；决定见
   [ADR-0039](docs/adr/0039-app-western-relationship-chart.md) 与
   `docs/APP.md`。
@@ -817,13 +821,41 @@ ctest --test-dir build-app --output-on-failure
   中天/上升/宫头与公开函数一致、整宫制、同盘恢复本命角度与宫头，以及
   非法纬度/经度、极区 Placidus、未知宫制、无效真黄赤交角；真实 DE440s
   以香港为参考地点核对两种宫制。默认中点法、应用页面、LAP 与截图均未
-  改变；应用输入（方法选择与参考地点）留待后续。来源：
+  改变；应用输入（方法选择与参考地点）随后由 ADR-0041 接入。来源：
   `include/qizheng/western.hpp`、`src/western.cpp`、`tests/western_test.cpp`、
   `tests/chart_jpl_test.cpp`；Java 版语义参考（仅查阅）：
   [ChartData.java](https://raw.githubusercontent.com/wrz1911/moira-modern/main/src/org/athomeprojects/base/ChartData.java)、
   [Calculate.java](https://raw.githubusercontent.com/wrz1911/moira-modern/main/src/org/athomeprojects/base/Calculate.java)；
   决定见 [ADR-0040](docs/adr/0040-western-composite-reference-place.md) 与
   `docs/WESTERN.md`。
+- **应用组合盘参考地点宫头法输入（2026-12-25，已实现）**：顶部在“第二盘”
+  右侧新增“参考地点”`Button`（LAP `topbar.composite_reference`），打开
+  固定 540×310 的“组合盘宫头”面板：中点/参考地点分段
+  （`composite_input.method.*`）、参考地点纬度/经度文本框
+  （`composite_input.latitude/.longitude`）、应用/取消；Tab 在两字段间
+  循环、回车应用、Esc/外部点击取消，与盘种菜单及第一/第二盘面板互斥。
+  `CompositeInputCurrent/Draft/ParsedCompositeInput` 与
+  `parse_composite_input` 校验经纬度同时为空或同时给出、范围、参考地点法
+  必填；中点法可留空但非空字段仍保存；参考地点是独立第三地点，经度只
+  保留语义、不参与宫头；设置独立保存，切换盘种或修改第一/第二盘不丢，
+  第一盘宫制变化后按新宫制重建。主程序 `CompositeSettings` 构建
+  `CompositeOptions`（参考地点宫制取当前第一盘宫制）；
+  `make_western_composite_view_model` 增加可选 `CompositeOptions` 参数，
+  参考地点法时视图标记 `composite_reference_place`、填充
+  `composite_reference_location_text`；组合盘页副标题为“组合中点盘 ·
+  参考地点宫头 · 宫制”、“组合”说明行为“参考地点 22.32°,114.17°”、
+  说明第 4 行改为“按参考地点重算；上升/中天取该地点实际值”。提交只重建
+  组合盘并更新 `state.composite_house_method`、
+  `state.composite_reference_latitude/.longitude` 与 `state.composite`；
+  面板错误保持打开，领域失败（极区 Placidus）保存设置并显示不可用。
+  `qizheng.app` 核对解析、视图、面板交互/互斥/预填；真实 LAP 验证空参考
+  地点报错、香港参考地点应用、第一盘变化后保持、重开预填、非法纬度、
+  Esc、第二盘面板替换、切回中点与清空；重拍四按钮顶栏的参考地点面板/
+  参考地点组合盘页及其它受影响截图。来源：`app/src/shell.hpp/.cpp`、
+  `chart_input.hpp/.cpp`、`western_view_model.hpp/.cpp`、
+  `western_page.cpp`、`main.cpp`、`app_test.cpp`；决定见
+  [ADR-0041](docs/adr/0041-app-composite-reference-place.md)、
+  `docs/APP.md` 与 `docs/LAP.md`。
 
 ## 相关文档
 
@@ -885,4 +917,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0038](docs/adr/0038-app-partner-input-panel.md)
 - [ADR-0039](docs/adr/0039-app-western-relationship-chart.md)
 - [ADR-0040](docs/adr/0040-western-composite-reference-place.md)
+- [ADR-0041](docs/adr/0041-app-composite-reference-place.md)
 - [NOTICE.md](NOTICE.md)

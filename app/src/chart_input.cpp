@@ -199,6 +199,44 @@ std::expected<ParsedPartnerInput, std::string> parse_partner_input(
     return result;
 }
 
+std::expected<ParsedCompositeInput, std::string>
+parse_composite_input(const CompositeInputDraft& draft) {
+    ParsedCompositeInput result;
+    result.use_reference_place = draft.use_reference_place;
+    const std::string latitude_text = trim(draft.latitude_text);
+    const std::string longitude_text = trim(draft.longitude_text);
+    if (latitude_text.empty() != longitude_text.empty()) {
+        return std::unexpected("参考地点纬度与经度须同时填写");
+    }
+    if (!latitude_text.empty()) {
+        double latitude = 0.0;
+        if (!parse_double_text(latitude_text, latitude)) {
+            return std::unexpected(
+                "参考地点纬度格式无效，请输入十进制度数");
+        }
+        if (!(latitude > -90.0 && latitude < 90.0)) {
+            return std::unexpected(
+                "参考地点纬度超出范围：必须满足 -90 < 纬度 < 90");
+        }
+        double longitude = 0.0;
+        if (!parse_double_text(longitude_text, longitude)) {
+            return std::unexpected(
+                "参考地点经度格式无效，请输入十进制度数");
+        }
+        if (!(longitude >= -180.0 && longitude <= 180.0)) {
+            return std::unexpected(
+                "参考地点经度超出范围：必须在 -180 到 180 之间");
+        }
+        result.reference_location =
+            qizheng::GeoLocation{latitude, longitude};
+    }
+    if (draft.use_reference_place && !result.reference_location) {
+        return std::unexpected(
+            "参考地点宫头法需要填写参考地点纬度与经度");
+    }
+    return result;
+}
+
 std::string format_coordinate(double degrees) {
     std::ostringstream out;
     out << std::fixed << std::setprecision(4) << degrees;

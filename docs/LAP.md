@@ -70,6 +70,7 @@ host 的 grant 提供：
 | `qizheng:object:topbar.chart_kind` | button | `click` | 顶部“盘种”按钮；打开/收起盘种菜单 |
 | `qizheng:object:topbar.time_location` | button | `click` | 顶部“时间/地点”按钮；打开/收起第一盘输入面板 |
 | `qizheng:object:topbar.partner` | button | `click` | 顶部“第二盘”按钮；打开/收起第二盘输入面板 |
+| `qizheng:object:topbar.composite_reference` | button | `click` | 顶部“参考地点”按钮；打开/收起组合盘宫头/参考地点面板 |
 | `qizheng:object:chart_menu.qizheng` | menu_item | `click` | 菜单展开时才存在；切到七政四余，当前项带 checked |
 | `qizheng:object:chart_menu.western` | menu_item | `click` | 菜单展开时才存在；切到西洋占星，当前项带 checked |
 | `qizheng:object:chart_menu.solar_return` | menu_item | `click` | 菜单展开时才存在；切到太阳返照，当前项带 checked |
@@ -100,6 +101,12 @@ host 的 grant 提供：
 | `qizheng:object:partner_input.basis.ut1` | radio_button | `click` | 第二盘面板打开时才存在；第二盘民用时基准 UT1 |
 | `qizheng:object:partner_input.apply` | button | `click` | 第二盘面板打开时才存在；提交第二盘覆盖值并重建组合盘与关系盘 |
 | `qizheng:object:partner_input.close` | button | `click` | 第二盘面板打开时才存在；取消并关闭面板 |
+| `qizheng:object:composite_input.method.midpoint` | radio_button | `click` | 组合盘宫头面板打开时才存在；选择中点宫头法 |
+| `qizheng:object:composite_input.method.reference_place` | radio_button | `click` | 组合盘宫头面板打开时才存在；选择参考地点宫头法 |
+| `qizheng:object:composite_input.latitude` | text_field | `click` | 组合盘宫头面板打开时才存在；参考地点纬度文本 |
+| `qizheng:object:composite_input.longitude` | text_field | `click` | 组合盘宫头面板打开时才存在；参考地点经度文本 |
+| `qizheng:object:composite_input.apply` | button | `click` | 组合盘宫头面板打开时才存在；提交方法/参考地点并重建组合盘 |
+| `qizheng:object:composite_input.close` | button | `click` | 组合盘宫头面板打开时才存在；取消并关闭面板 |
 
 状态节点：
 
@@ -122,6 +129,13 @@ host 的 grant 提供：
 | `state.partner_time_text` | 当前第二盘覆盖时刻文本（民用时；空表示沿用第一盘或 JD 覆盖） |
 | `state.partner_latitude` | 当前第二盘覆盖纬度文本（四位小数；空表示沿用第一盘） |
 | `state.partner_longitude` | 当前第二盘覆盖经度文本（四位小数；空表示沿用第一盘） |
+| `state.composite_panel_open` | 组合盘宫头/参考地点面板是否展开 |
+| `state.composite_input_error` | 组合盘宫头提交校验错误；空字符串表示无错误 |
+| `state.composite_input_focus` | 组合盘宫头文本框焦点：`none`、`latitude`、`longitude` |
+| `state.composite_input_method` | 组合盘宫头面板草稿选择：`midpoint`/`reference_place` |
+| `state.composite_house_method` | 已提交的组合盘宫头法：`midpoint`/`reference_place` |
+| `state.composite_reference_latitude` | 已提交的参考地点纬度文本（四位小数；空表示未保存） |
+| `state.composite_reference_longitude` | 已提交的参考地点经度文本（四位小数；空表示未保存） |
 | `state.has_civil_time` | 当前已提交输入是否带民用时文本 |
 | `state.time_text` | 已提交民用时文本（`YYYY-MM-DD HH:MM:SS`） |
 | `state.time_basis` | 已提交时间基准：`utc`/`ut1` |
@@ -183,9 +197,13 @@ UT1 … · 推运 UT1 … · 年龄 … 年`；目标留空时末尾还有 `说�
 
 `state.composite` 对应已构建的组合盘视图，格式为 `第一盘 UT1 … · 第二盘
 UT1 … · 地点一 北纬 … · 东经 … · 地点二 北纬 … · 东经 … · 说明 中点合成
-· 不合成速度`。第二盘由启动参数 `--partner-*` 或顶部“第二盘”面板提供，
-未覆盖的时刻/坐标沿用第一盘；两盘任一不可用或合成失败时该状态为空，
-组合盘页显示不可用。
+· 不合成速度`；参考地点宫头法下末段为 `说明 参考地点 22.32°,114.17°`。
+第二盘由启动参数 `--partner-*` 或顶部“第二盘”面板提供，未覆盖的时刻/
+坐标沿用第一盘；宫头法与参考地点由组合盘宫头面板设置，
+`state.composite_house_method` 与
+`state.composite_reference_latitude`/`state.composite_reference_longitude`
+显示已提交设置；两盘任一不可用或合成失败时该状态为空，组合盘页显示
+不可用。
 
 `state.relationship` 对应已构建的关系盘视图，格式为 `第一盘 UT1 … ·
 第二盘 UT1 … · 地点一 北纬 … · 东经 … · 地点二 北纬 … · 东经 … · 说明
@@ -295,11 +313,17 @@ libliui 公共的 `Window::inject_pointer/key/text_input/touch` 进入，与真�
 由 `input.*` 与 `state.input_focus` 观察。`Tab`、`Shift+Tab`、回车与
 `Esc` 同样通过 `key` 事件进入面板的键盘路径；第一盘面板有七个文本字段
 （星盘时刻、四柱用时、纬度、经度、流年虚岁、返照目标、目标时刻），
-第二盘面板有三个文本字段（第二盘时刻、纬度、经度）。`topbar.partner`
-与 `partner_input.*` 的 `click` 走同一指针状态机，`partner_input.apply`
+第二盘面板有三个文本字段（第二盘时刻、纬度、经度），组合盘宫头面板有
+两个（参考地点纬度、经度）加中点/参考地点分段。`topbar.partner` 与
+`partner_input.*` 的 `click` 走同一指针状态机，`partner_input.apply`
 与真实“应用”按钮共用第二盘提交函数：空时刻在非 JD 覆盖时清除时刻
 覆盖、空坐标清除对应覆盖，空时刻遇到 JD 覆盖时保持 JD；应用后同时重建
 组合盘与关系盘，并更新 `state.composite`/`state.relationship`。
+`topbar.composite_reference` 与 `composite_input.*` 同样走真实指针状态机，
+`composite_input.apply` 与真实“应用”按钮共用组合盘提交函数：中点法可留空
+参考地点，参考地点法必须填写合法坐标；应用后只重建组合盘并更新
+`state.composite_house_method`、`state.composite_reference_*` 与
+`state.composite`，不影响关系盘。
 
 ## 窗口帧捕获
 
@@ -381,6 +405,10 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
 - `act` 打开 `topbar.partner` 后第二盘面板展开，`partner_input.time`/
   `latitude`/`longitude`、UTC/UT1、应用/取消对象与 `state.partner_*` 节点
   出现，且第一盘面板同时关闭；
+- `act` 打开 `topbar.composite_reference` 后组合盘宫头面板展开，
+  `composite_input.method.midpoint`/`.method.reference_place`、
+  `.latitude`/`.longitude`、应用/取消对象与 `state.composite_*` 节点出现，
+  且其它面板同时关闭；
 - 通过 `act` 聚焦字段并用 `input.inject` 写入
   `2025-08-01T12:00:00`、`39.9042`、`116.4074`，切换整宫制后点击
   `input.apply`，面板关闭且 `state.time_text`、`state.latitude`、
@@ -462,6 +490,22 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   `state.partner_time_jd_override` 为 `true`、时刻字段为空，留空应用保持
   原 JD，写入民用时覆盖之；真实快照核对第二盘面板、字段与顶部“第二盘”
   按钮；
+- 组合盘参考地点宫头法的 LAP 验证：以 `--chart-kind composite` 且第二盘
+  提供上海时刻/坐标启动；初始 `state.composite_house_method` 为
+  `midpoint`、参考地点纬度/经度为空；点击 `topbar.composite_reference`
+  后 `state.composite_panel_open` 为 `true`，两个方法选项、两个文本框与
+  应用/取消对象存在，初始 `state.composite_input_method` 为 `midpoint`；
+  选择 `composite_input.method.reference_place` 后直接应用显示“参考地点
+  宫头法需要填写参考地点纬度与经度”并保持面板；写入 `22.3193`/`114.1694`
+  并应用后面板关闭、`state.composite_house_method` 为 `reference_place`、
+  `state.composite_reference_latitude`/`state.composite_reference_longitude`
+  为 `22.3193`/`114.1694`、`state.composite` 含“说明 参考地点
+  22.32°,114.17°”；修改第一盘时刻后仍保持参考地点法；重开面板预填；
+  写入 `90` 并应用显示“参考地点纬度超出范围”且保持面板与已提交值；
+  `Esc` 取消不提交草稿；第二盘面板打开时替换参考地点面板；切回
+  `composite_input.method.midpoint` 并应用后 `state.composite` 恢复“说明
+  中点合成 · 不合成速度”；清空两个参考地点字段并应用中点法后已提交参考
+  地点为空；真实快照核对参考地点面板与组合盘参考地点页；
 - 流年虚岁的 LAP 验证：`input.flow_age` 存在，七个文本字段的 Tab 顺序为
   time/local_time/latitude/longitude/flow_age/return_target/target_time；写入 15 并应用后
   `state.flow_age` 为 `15`、`state.flow_year` 为 `戊寅`、

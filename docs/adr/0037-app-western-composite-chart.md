@@ -16,7 +16,8 @@
 > 后续：[ADR-0038](0038-app-partner-input-panel.md) 已接入第二盘输入
 > 面板，并把未覆盖字段改为随第一盘当前值动态跟随；本 ADR 的启动参数
 > 与组合盘单轮页保持不变。[ADR-0040](0040-western-composite-reference-place.md)
-> 已实现参考地点宫头法领域，应用仍使用本 ADR 的中点宫头法。
+> 已实现参考地点宫头法领域，[ADR-0041](0041-app-composite-reference-place.md)
+> 已把方法选择与参考地点输入接入应用；默认中点法保持不变。
 
 ## 背景
 

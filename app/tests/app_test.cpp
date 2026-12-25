@@ -421,6 +421,9 @@ int main() {
                 bool ok = composite->title == "组合盘" &&
                           composite->subtitle ==
                               "组合中点盘 · Placidus" &&
+                          !composite->composite_reference_place &&
+                          composite->composite_reference_location_text
+                              .empty() &&
                           composite->composite_rows.size() == 5 &&
                           composite->composite_rows[0].label ==
                               "第一盘" &&
@@ -478,6 +481,85 @@ int main() {
                     provider, western_request, bad_partner);
             if (bad_composite) {
                 std::puts("invalid composite partner succeeded");
+                ++failures;
+            }
+            qizheng::western::CompositeOptions reference_options;
+            reference_options.reference_place =
+                qizheng::western::CompositeReferencePlace{
+                    qizheng::GeoLocation{22.3193, 114.1694},
+                    qizheng::western::HouseSystem::Placidus};
+            const auto expected_reference =
+                base_chart && partner_chart
+                    ? qizheng::western::build_composite_chart(
+                          *base_chart, *partner_chart,
+                          reference_options)
+                    : std::expected<qizheng::western::CompositeChart,
+                                    std::string>(
+                          std::unexpected("chart build failed"));
+            const auto reference_view =
+                qizheng::app::make_western_composite_view_model(
+                    provider, western_request, partner_request,
+                    reference_options);
+            if (!expected_reference) {
+                std::puts("composite reference expectation failed");
+                ++failures;
+            } else if (!reference_view) {
+                std::fprintf(stderr, "composite reference view: %s\n",
+                             reference_view.error().c_str());
+                ++failures;
+            } else {
+                bool ok = reference_view->composite_reference_place &&
+                          reference_view->subtitle ==
+                              "组合中点盘 · 参考地点宫头 · Placidus" &&
+                          reference_view->composite_reference_location_text ==
+                              "22.32°,114.17°" &&
+                          reference_view->composite_rows.size() == 5 &&
+                          reference_view->composite_rows[4].value ==
+                              "参考地点 22.32°,114.17°" &&
+                          near(reference_view->chart.angles
+                                       .ascendant_deg,
+                               expected_reference->angles.ascendant_deg,
+                               1e-9) &&
+                          near(reference_view->chart.angles.midheaven_deg,
+                               expected_reference->angles.midheaven_deg,
+                               1e-9);
+                for (std::size_t index = 0;
+                     index < qizheng::western::kHouseCount; ++index) {
+                    if (!near(reference_view->chart.houses
+                                      .cusp_longitudes_deg[index],
+                              expected_reference->houses
+                                  .cusp_longitudes_deg[index],
+                              1e-9)) {
+                        ok = false;
+                    }
+                }
+                for (std::size_t index = 0;
+                     index < qizheng::western::kBodyCount; ++index) {
+                    if (!near(reference_view->bodies[index]
+                                      .wheel_longitude_deg,
+                              expected_reference->bodies[index]
+                                  .longitude_deg,
+                              1e-9)) {
+                        ok = false;
+                    }
+                }
+                ok = ok &&
+                     reference_view->aspects.size() ==
+                         expected_reference->aspects.size();
+                if (!ok) {
+                    std::puts("composite reference view mismatch");
+                    ++failures;
+                }
+            }
+            qizheng::western::CompositeOptions bad_reference_options;
+            bad_reference_options.reference_place =
+                qizheng::western::CompositeReferencePlace{
+                    qizheng::GeoLocation{89.0, 0.0},
+                    qizheng::western::HouseSystem::Placidus};
+            if (qizheng::app::make_western_composite_view_model(
+                    provider, western_request, partner_request,
+                    bad_reference_options)) {
+                std::puts("invalid composite reference place succeeded");
                 ++failures;
             }
         }
@@ -1462,6 +1544,78 @@ int main() {
             ++failures;
         }
     }
+    {
+        qizheng::app::CompositeInputDraft draft;
+        draft.use_reference_place = true;
+        draft.latitude_text = "22.3193";
+        draft.longitude_text = "114.1694";
+        const auto parsed =
+            qizheng::app::parse_composite_input(draft);
+        qizheng::app::CompositeInputDraft empty_midpoint;
+        const auto midpoint_empty =
+            qizheng::app::parse_composite_input(empty_midpoint);
+        qizheng::app::CompositeInputDraft midpoint_place;
+        midpoint_place.latitude_text = " -12.5 ";
+        midpoint_place.longitude_text = "130.25";
+        const auto saved_place =
+            qizheng::app::parse_composite_input(midpoint_place);
+        qizheng::app::CompositeInputDraft reference_empty;
+        reference_empty.use_reference_place = true;
+        const auto missing_reference =
+            qizheng::app::parse_composite_input(reference_empty);
+        qizheng::app::CompositeInputDraft partial;
+        partial.latitude_text = "22.3";
+        const auto partial_result =
+            qizheng::app::parse_composite_input(partial);
+        qizheng::app::CompositeInputDraft bad_latitude;
+        bad_latitude.latitude_text = "abc";
+        bad_latitude.longitude_text = "0";
+        const auto bad_latitude_result =
+            qizheng::app::parse_composite_input(bad_latitude);
+        qizheng::app::CompositeInputDraft bad_longitude;
+        bad_longitude.latitude_text = "0";
+        bad_longitude.longitude_text = "181";
+        const auto bad_longitude_result =
+            qizheng::app::parse_composite_input(bad_longitude);
+        qizheng::app::CompositeInputDraft bad_reference_latitude;
+        bad_reference_latitude.use_reference_place = true;
+        bad_reference_latitude.latitude_text = "90";
+        bad_reference_latitude.longitude_text = "0";
+        const auto bad_reference_latitude_result =
+            qizheng::app::parse_composite_input(
+                bad_reference_latitude);
+        if (!parsed || !parsed->use_reference_place ||
+            !parsed->reference_location ||
+            !near(parsed->reference_location->latitude_deg, 22.3193,
+                  1e-12) ||
+            !near(parsed->reference_location->longitude_deg, 114.1694,
+                  1e-12) ||
+            !midpoint_empty || midpoint_empty->use_reference_place ||
+            midpoint_empty->reference_location ||
+            !saved_place || saved_place->use_reference_place ||
+            !saved_place->reference_location ||
+            !near(saved_place->reference_location->latitude_deg, -12.5,
+                  1e-12) ||
+            !near(saved_place->reference_location->longitude_deg, 130.25,
+                  1e-12) ||
+            missing_reference ||
+            !contains(missing_reference.error(),
+                      "参考地点宫头法需要填写参考地点纬度与经度") ||
+            partial_result ||
+            !contains(partial_result.error(), "须同时填写") ||
+            bad_latitude_result ||
+            !contains(bad_latitude_result.error(),
+                      "参考地点纬度格式无效") ||
+            bad_longitude_result ||
+            !contains(bad_longitude_result.error(),
+                      "参考地点经度超出范围") ||
+            bad_reference_latitude_result ||
+            !contains(bad_reference_latitude_result.error(),
+                      "参考地点纬度超出范围")) {
+            std::puts("composite input validation mismatch");
+            ++failures;
+        }
+    }
 
     {
         const auto press_at = [](float x, float y) {
@@ -1920,6 +2074,224 @@ int main() {
             (partner_state.partner_edits[0] &&
              !partner_state.partner_edits[0]->text().empty())) {
             std::puts("partner JD override prefill mismatch");
+            ++failures;
+        }
+    }
+    {
+        const auto press_at = [](float x, float y) {
+            libliui::core::PointerEvent event;
+            event.type = libliui::core::PointerEventType::press;
+            event.button = libliui::core::PointerButton::left;
+            event.x = x;
+            event.y = y;
+            return event;
+        };
+        const auto center = [](const libliui::core::Rect& rect) {
+            return std::pair{rect.x + rect.width * 0.5f,
+                             rect.y + rect.height * 0.5f};
+        };
+        qizheng::app::CompositeInputCurrent composite_current;
+        composite_current.use_reference_place = true;
+        composite_current.has_reference_location = true;
+        composite_current.reference_location =
+            qizheng::GeoLocation{22.3193, 114.1694};
+        qizheng::app::ShellViews composite_views{
+            &*view, &*western_view, shell_views.input};
+        composite_views.composite_input = &composite_current;
+        qizheng::app::ShellState composite_state;
+        composite_state.button_rect = {14.0f, 5.0f, 149.0f, 30.0f};
+        composite_state.input_button_rect = {171.0f, 5.0f, 93.0f,
+                                             30.0f};
+        composite_state.partner_button_rect = {272.0f, 5.0f, 70.0f,
+                                               30.0f};
+        composite_state.composite_button_rect = {350.0f, 5.0f, 84.0f,
+                                                 30.0f};
+        composite_state.composite_panel_rect = {350.0f, 39.0f, 540.0f,
+                                                310.0f};
+        const auto [composite_button_x, composite_button_y] =
+            center(composite_state.composite_button_rect);
+        if (!qizheng::app::handle_shell_pointer(
+                composite_state, composite_views,
+                press_at(composite_button_x, composite_button_y)) ||
+            !composite_state.composite_open ||
+            !composite_state.composite_edits[0].has_value() ||
+            !composite_state.composite_edits[1].has_value()) {
+            std::puts("composite panel did not open");
+            ++failures;
+        }
+        const auto layout = qizheng::app::shell_composite_layout(
+            composite_state.composite_panel_rect);
+        const auto composite_prefilled =
+            qizheng::app::shell_composite_input_draft(
+                composite_state);
+        if (!composite_prefilled.use_reference_place ||
+            composite_prefilled.latitude_text != "22.3193" ||
+            composite_prefilled.longitude_text != "114.1694") {
+            std::puts("composite panel prefill mismatch");
+            ++failures;
+        }
+        const auto [composite_lat_x, composite_lat_y] =
+            center(layout.latitude_field);
+        if (!qizheng::app::handle_shell_pointer(
+                composite_state, composite_views,
+                press_at(composite_lat_x, composite_lat_y)) ||
+            composite_state.composite_focus != 0) {
+            std::puts("composite latitude field did not take focus");
+            ++failures;
+        }
+        if (!qizheng::app::handle_shell_key(
+                composite_state, key_event(XKB_KEY_Tab)) ||
+            composite_state.composite_focus != 1 ||
+            !qizheng::app::handle_shell_key(
+                composite_state, key_event(XKB_KEY_Tab)) ||
+            composite_state.composite_focus != 0) {
+            std::puts("composite panel Tab order mismatch");
+            ++failures;
+        }
+        libliui::core::KeyEvent composite_typed =
+            key_event(XKB_KEY_z);
+        composite_typed.text = "z";
+        if (!qizheng::app::handle_shell_key(composite_state,
+                                            composite_typed) ||
+            composite_state.composite_edits[0]->text() !=
+                "22.3193z" ||
+            !qizheng::app::handle_shell_key(
+                composite_state, key_event(XKB_KEY_BackSpace)) ||
+            composite_state.composite_edits[0]->text() != "22.3193") {
+            std::puts("composite text editing mismatch");
+            ++failures;
+        }
+        const float composite_method_x =
+            layout.method_control.x +
+            layout.method_control.width * 0.25f;
+        const float composite_method_y =
+            layout.method_control.y +
+            layout.method_control.height * 0.5f;
+        if (!qizheng::app::handle_shell_pointer(
+                composite_state, composite_views,
+                press_at(composite_method_x, composite_method_y)) ||
+            composite_state.composite_use_reference) {
+            std::puts("composite midpoint method did not take effect");
+            ++failures;
+        }
+        if (!qizheng::app::handle_shell_pointer(
+                composite_state, composite_views,
+                press_at(layout.method_control.x +
+                             layout.method_control.width * 0.75f,
+                         composite_method_y)) ||
+            !composite_state.composite_use_reference) {
+            std::puts("composite reference method did not take effect");
+            ++failures;
+        }
+        const auto [composite_apply_x, composite_apply_y] =
+            center(layout.apply_button);
+        if (!qizheng::app::handle_shell_pointer(
+                composite_state, composite_views,
+                press_at(composite_apply_x, composite_apply_y)) ||
+            !composite_state.composite_apply_requested) {
+            std::puts("composite Apply did not request commit");
+            ++failures;
+        }
+        composite_state.composite_apply_requested = false;
+        if (!qizheng::app::handle_shell_key(
+                composite_state, key_event(XKB_KEY_Return)) ||
+            !composite_state.composite_apply_requested) {
+            std::puts("composite Return did not request commit");
+            ++failures;
+        }
+        composite_state.composite_apply_requested = false;
+        const auto [composite_close_x, composite_close_y] =
+            center(layout.close_button);
+        if (!qizheng::app::handle_shell_pointer(
+                composite_state, composite_views,
+                press_at(composite_close_x, composite_close_y)) ||
+            composite_state.composite_open ||
+            composite_state.composite_focus != -1) {
+            std::puts("composite Cancel did not close the panel");
+            ++failures;
+        }
+        (void)qizheng::app::handle_shell_pointer(
+            composite_state, composite_views,
+            press_at(composite_button_x, composite_button_y));
+        if (!qizheng::app::handle_shell_key(
+                composite_state, key_event(XKB_KEY_Escape)) ||
+            composite_state.composite_open) {
+            std::puts("Escape did not close the composite panel");
+            ++failures;
+        }
+        (void)qizheng::app::handle_shell_pointer(
+            composite_state, composite_views,
+            press_at(composite_button_x, composite_button_y));
+        if (!qizheng::app::handle_shell_pointer(
+                composite_state, composite_views,
+                press_at(1000.0f, 700.0f)) ||
+            composite_state.composite_open) {
+            std::puts("outside click did not close composite panel");
+            ++failures;
+        }
+        const auto [composite_input_x, composite_input_y] =
+            center(composite_state.input_button_rect);
+        const auto [composite_partner_x, composite_partner_y] =
+            center(composite_state.partner_button_rect);
+        (void)qizheng::app::handle_shell_pointer(
+            composite_state, composite_views,
+            press_at(composite_input_x, composite_input_y));
+        (void)qizheng::app::handle_shell_pointer(
+            composite_state, composite_views,
+            press_at(composite_button_x, composite_button_y));
+        if (!composite_state.composite_open ||
+            composite_state.input_open) {
+            std::puts("composite panel did not close input panel");
+            ++failures;
+        }
+        (void)qizheng::app::handle_shell_pointer(
+            composite_state, composite_views,
+            press_at(composite_partner_x, composite_partner_y));
+        if (!composite_state.partner_open ||
+            composite_state.composite_open) {
+            std::puts("partner panel did not replace composite panel");
+            ++failures;
+        }
+        (void)qizheng::app::handle_shell_pointer(
+            composite_state, composite_views,
+            press_at(composite_button_x, composite_button_y));
+        if (!composite_state.composite_open ||
+            composite_state.partner_open) {
+            std::puts("composite panel did not close partner panel");
+            ++failures;
+        }
+        (void)qizheng::app::handle_shell_pointer(
+            composite_state, composite_views, press_at(40.0f, 18.0f));
+        if (!composite_state.menu_open ||
+            composite_state.composite_open) {
+            std::puts("chart menu should close the composite panel");
+            ++failures;
+        }
+        (void)qizheng::app::select_chart_kind(
+            composite_state, qizheng::app::ChartKind::Western);
+        (void)qizheng::app::handle_shell_pointer(
+            composite_state, composite_views,
+            press_at(composite_button_x, composite_button_y));
+        if (!composite_state.composite_open ||
+            !qizheng::app::select_chart_kind(
+                composite_state, qizheng::app::ChartKind::Qizheng) ||
+            composite_state.composite_open) {
+            std::puts("chart kind selection did not close composite");
+            ++failures;
+        }
+        composite_current.use_reference_place = false;
+        composite_current.has_reference_location = false;
+        composite_current.reference_location = {};
+        (void)qizheng::app::handle_shell_pointer(
+            composite_state, composite_views,
+            press_at(composite_button_x, composite_button_y));
+        if (!composite_state.composite_open ||
+            composite_state.composite_use_reference ||
+            (composite_state.composite_edits[0] &&
+             !composite_state.composite_edits[0]->text().empty()) ||
+            (composite_state.composite_edits[1] &&
+             !composite_state.composite_edits[1]->text().empty())) {
+            std::puts("composite midpoint prefill mismatch");
             ++failures;
         }
     }

@@ -3,8 +3,8 @@
 - 状态：已接受（2026-12-25）
 - 实现状态（2026-12-25）：`CompositeReferencePlace` 与
   `CompositeOptions::reference_place` 已实现；默认中点宫头法行为不变，
-  `qizheng.western` 与 `qizheng.chart_jpl` 测试通过。应用组合盘仍使用
-  默认中点宫头法，参考地点与方法选择界面尚未接入。
+  `qizheng.western` 与 `qizheng.chart_jpl` 测试通过。应用输入随后由
+  [ADR-0041](0041-app-composite-reference-place.md) 接入。
 - 范围：组合盘领域层的宫头法与角度计算；不改动星体合成、内部相位、
   应用页面、LAP 对象或本命/返照/流年/推运/关系盘
 - 承接：[ADR-0036](0036-western-composite-domain.md)、
@@ -12,6 +12,10 @@
   [ADR-0038](0038-app-partner-input-panel.md)
 - 说明：本 ADR 只补 Java 版 `COMPOSITE` 的第二种宫头方法（参考地点法），
   不是新的盘种、显示模式或输入面板。
+
+> 后续：[ADR-0041](0041-app-composite-reference-place.md) 已把参考地点宫头法
+> 接入应用：顶部“参考地点”面板提供中点/参考地点分段与参考地点经纬度，
+> 组合盘页按所选方法重建；本 ADR 的领域 API 与默认中点法不变。
 
 ## 背景
 

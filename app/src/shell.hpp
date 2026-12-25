@@ -30,6 +30,10 @@ inline constexpr float kShellInputPanelHeight = 610.0f;
 inline constexpr float kShellPartnerPanelWidth = 540.0f;
 inline constexpr float kShellPartnerPanelHeight = 310.0f;
 
+/// 组合盘宫头/参考地点面板的固定窗口逻辑尺寸。
+inline constexpr float kShellCompositePanelWidth = 540.0f;
+inline constexpr float kShellCompositePanelHeight = 310.0f;
+
 /// 应用支持的八个盘种。
 enum class ChartKind : std::uint8_t {
     Qizheng,
@@ -97,8 +101,9 @@ inline constexpr std::size_t kChartKindCount = 8;
     return kind != ChartKind::Qizheng;
 }
 
-/// 外壳绘制所需的七政、西洋本命、两种返照、流年、推运与组合盘视图，
-/// 以及当前输入与第二盘覆盖值；由主程序持有，可能为空指针。
+/// 外壳绘制所需的七政、西洋本命、两种返照、流年、推运、组合盘与关系盘
+/// 视图，以及当前输入、第二盘覆盖值与组合盘参考地点设置；由主程序持有，
+/// 可能为空指针。
 struct ShellViews {
     const ChartViewModel* qizheng = nullptr;
     const WesternViewModel* western = nullptr;
@@ -110,6 +115,7 @@ struct ShellViews {
     const WesternViewModel* western_composite = nullptr;
     const WesternViewModel* western_relationship = nullptr;
     const PartnerInputCurrent* partner = nullptr;
+    const CompositeInputCurrent* composite_input = nullptr;
 };
 
 /// 输入面板内控件的窗口坐标布局；只依赖面板矩形，便于无头命中测试。
@@ -142,6 +148,18 @@ struct ShellPartnerLayout {
 };
 
 [[nodiscard]] ShellPartnerLayout shell_partner_layout(
+    const libliui::core::Rect& panel) noexcept;
+
+/// 组合盘宫头/参考地点面板内控件的窗口坐标布局。
+struct ShellCompositeLayout {
+    libliui::core::Rect method_control{};
+    libliui::core::Rect latitude_field{};
+    libliui::core::Rect longitude_field{};
+    libliui::core::Rect apply_button{};
+    libliui::core::Rect close_button{};
+};
+
+[[nodiscard]] ShellCompositeLayout shell_composite_layout(
     const libliui::core::Rect& panel) noexcept;
 
 /// 返回分段控件中命中的段号（0 起），未命中返回 -1。
@@ -195,10 +213,24 @@ struct ShellState {
     bool partner_apply_hovered = false;
     bool partner_close_hovered = false;
     bool partner_apply_requested = false;
+    bool composite_button_hovered = false;
+    libliui::core::Rect composite_button_rect{};
+    bool composite_open = false;
+    int composite_focus = -1;
+    bool composite_use_reference = false;
+    std::string composite_error;
+    /// 0=参考地点纬度，1=参考地点经度。
+    std::array<std::optional<libliui::ui::TextEdit>, 2> composite_edits;
+    libliui::core::Rect composite_panel_rect{};
+    int composite_hovered_field = -1;
+    int composite_method_hover = -1;
+    bool composite_apply_hovered = false;
+    bool composite_close_hovered = false;
+    bool composite_apply_requested = false;
 };
 
 /// 盘种菜单项；当前盘种带 `checked` 标志，顺序固定为七政四余、西洋占星、
-/// 太阳返照、太阴返照、流年、推运、组合盘。
+/// 太阳返照、太阴返照、流年、推运、组合盘、关系盘。
 [[nodiscard]] std::array<libliui::ui::MenuItem, kChartKindCount>
 chart_menu_items(ChartKind current);
 
@@ -223,6 +255,13 @@ void close_partner_panel(ShellState& state) noexcept;
 
 /// 从第二盘面板的文本框与分段选择收集当前草稿。
 [[nodiscard]] PartnerInputDraft shell_partner_input_draft(
+    const ShellState& state);
+
+/// 关闭组合盘宫头/参考地点面板并清除草稿焦点与错误。
+void close_composite_panel(ShellState& state) noexcept;
+
+/// 从组合盘宫头/参考地点面板收集当前草稿。
+[[nodiscard]] CompositeInputDraft shell_composite_input_draft(
     const ShellState& state);
 
 /// 绘制顶部菜栏、时间/地点面板、当前盘种页面与弹出的盘种菜单。

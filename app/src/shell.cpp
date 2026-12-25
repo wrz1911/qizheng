@@ -74,6 +74,7 @@ using libliui::ui::ThemeColor;
         case ChartKind::WesternProgression:
             return "推运目标时刻与时间/地点可在顶部修改";
         case ChartKind::WesternComposite:
+            return "第二盘、参考地点与第一盘可在顶部修改";
         case ChartKind::WesternRelationship:
             return "第二盘与第一盘可在顶部修改";
     }
@@ -94,6 +95,13 @@ void clear_partner_hover(ShellState& state) noexcept {
     state.partner_basis_hover = -1;
     state.partner_apply_hovered = false;
     state.partner_close_hovered = false;
+}
+
+void clear_composite_hover(ShellState& state) noexcept {
+    state.composite_hovered_field = -1;
+    state.composite_method_hover = -1;
+    state.composite_apply_hovered = false;
+    state.composite_close_hovered = false;
 }
 
 void close_input_panel(ShellState& state) noexcept {
@@ -149,6 +157,7 @@ void set_input_focus(ShellState& state, int field) noexcept {
 
 void open_input_panel(ShellState& state, const ShellViews& views) {
     close_partner_panel(state);
+    close_composite_panel(state);
     state.menu_open = false;
     state.hovered_item = -1;
     state.input_open = true;
@@ -235,6 +244,7 @@ void open_partner_panel(ShellState& state, const ShellViews& views) {
     if (state.input_open) {
         close_input_panel(state);
     }
+    close_composite_panel(state);
     state.menu_open = false;
     state.hovered_item = -1;
     state.partner_open = true;
@@ -265,6 +275,265 @@ void open_partner_panel(ShellState& state, const ShellViews& views) {
         const std::size_t end = values[index].size();
         (void)state.partner_edits[index]->set_selection(end, end);
     }
+}
+
+[[nodiscard]] bool ensure_composite_edits(ShellState& state) {
+    for (auto& edit : state.composite_edits) {
+        if (edit) {
+            continue;
+        }
+        auto created = libliui::ui::TextEdit::create(false);
+        if (!created) {
+            return false;
+        }
+        edit.emplace(std::move(*created));
+    }
+    return true;
+}
+
+void set_composite_focus(ShellState& state, int field) noexcept {
+    if (field < 0 ||
+        field >= static_cast<int>(state.composite_edits.size())) {
+        state.composite_focus = -1;
+        return;
+    }
+    state.composite_focus = field;
+    state.composite_error.clear();
+    auto& edit = state.composite_edits[static_cast<std::size_t>(field)];
+    if (edit) {
+        const std::size_t end = edit->text().size();
+        (void)edit->set_selection(end, end);
+    }
+}
+
+[[nodiscard]] int composite_field_at(
+    const ShellCompositeLayout& layout, float x, float y) noexcept {
+    const std::array<const Rect*, 2> fields = {
+        &layout.latitude_field, &layout.longitude_field};
+    for (std::size_t index = 0; index < fields.size(); ++index) {
+        if (contains(*fields[index], x, y)) {
+            return static_cast<int>(index);
+        }
+    }
+    return -1;
+}
+
+void open_composite_panel(ShellState& state,
+                          const ShellViews& views) {
+    if (state.input_open) {
+        close_input_panel(state);
+    }
+    close_partner_panel(state);
+    state.menu_open = false;
+    state.hovered_item = -1;
+    state.composite_open = true;
+    state.composite_focus = -1;
+    state.composite_error.clear();
+    state.composite_apply_requested = false;
+    clear_composite_hover(state);
+
+    if (!ensure_composite_edits(state)) {
+        state.composite_error = "无法初始化组合盘宫头输入字段";
+        return;
+    }
+    const CompositeInputCurrent fallback;
+    const CompositeInputCurrent& current =
+        views.composite_input != nullptr
+            ? *views.composite_input
+            : fallback;
+    state.composite_use_reference = current.use_reference_place;
+    const std::array<std::string, 2> values = {
+        current.has_reference_location
+            ? format_coordinate(
+                  current.reference_location.latitude_deg)
+            : std::string{},
+        current.has_reference_location
+            ? format_coordinate(
+                  current.reference_location.longitude_deg)
+            : std::string{},
+    };
+    for (std::size_t index = 0; index < values.size(); ++index) {
+        const auto set =
+            state.composite_edits[index]->set_text(values[index]);
+        if (!set) {
+            state.composite_error = "无法写入组合盘宫头输入字段";
+            return;
+        }
+        const std::size_t end = values[index].size();
+        (void)state.composite_edits[index]->set_selection(end, end);
+    }
+}
+
+[[nodiscard]] libliui_result draw_composite_panel(
+    libliui::ui::Canvas& ui_canvas, ShellState& state) {
+    const Rect panel = state.composite_panel_rect;
+    const ShellCompositeLayout layout =
+        shell_composite_layout(panel);
+
+    if (const auto result =
+            ui_canvas.fill(panel, 10.0f, ThemeColor::elevated);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result =
+            ui_canvas.stroke(panel, 10.0f, 1.0f, ThemeColor::border);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result = ui_canvas.draw_text(
+            panel.x + 20.0f, panel.y + 30.0f, "组合盘宫头",
+            TextRole::title, ThemeColor::text);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result = ui_canvas.draw_text(
+            panel.x + 20.0f, panel.y + 52.0f,
+            "默认中点法；参考地点法由合成中天按参考地点重算宫头。",
+            TextRole::caption, ThemeColor::text_dim);
+        !result) {
+        return result.error().code;
+    }
+    const auto draw_field =
+        [&](std::size_t index, const Rect& rect,
+            std::string_view placeholder) -> libliui_result {
+        TextFieldDesc desc;
+        const auto& edit = state.composite_edits[index];
+        const std::string_view value =
+            edit ? edit->text() : std::string_view{};
+        desc.value = value;
+        desc.placeholder = placeholder;
+        desc.height = rect.height;
+        if (state.composite_focus == static_cast<int>(index)) {
+            desc.state = TextFieldState::focused;
+        } else if (state.composite_hovered_field ==
+                   static_cast<int>(index)) {
+            desc.state = TextFieldState::hovered;
+        }
+        if (const auto result =
+                libliui::ui::draw_text_field(ui_canvas, rect, desc);
+            !result) {
+            return result.error().code;
+        }
+        if (state.composite_focus != static_cast<int>(index) ||
+            !edit) {
+            return LIBLIUI_RESULT_OK;
+        }
+        const std::size_t cursor =
+            std::min(edit->cursor(), value.size());
+        auto width = ui_canvas.measure_text(
+            value.substr(0, cursor), TextRole::label,
+            ThemeColor::text);
+        if (!width) {
+            return width.error().code;
+        }
+        const float caret_x = std::min(
+            rect.x + 12.0f + *width, rect.x + rect.width - 6.0f);
+        if (const auto result = ui_canvas.fill(
+                Rect{caret_x, rect.y + 9.0f, 2.0f,
+                     rect.height - 18.0f},
+                0.0f, ThemeColor::accent);
+            !result) {
+            return result.error().code;
+        }
+        return LIBLIUI_RESULT_OK;
+    };
+
+    if (const auto result = ui_canvas.draw_text(
+            layout.method_control.x, panel.y + 72.0f, "宫头方法",
+            TextRole::caption, ThemeColor::text_dim);
+        !result) {
+        return result.error().code;
+    }
+    static constexpr std::array<std::string_view, 2>
+        kMethodLabels = {"中点", "参考地点"};
+    SegmentedDesc method_desc;
+    method_desc.labels = kMethodLabels;
+    method_desc.selected = state.composite_use_reference ? 1 : 0;
+    method_desc.hovered = state.composite_method_hover;
+    method_desc.height = layout.method_control.height;
+    if (const auto result = libliui::ui::draw_segmented(
+            ui_canvas, layout.method_control, method_desc);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result = ui_canvas.draw_text(
+            layout.latitude_field.x, panel.y + 132.0f,
+            state.composite_use_reference
+                ? "参考地点纬度（必填）"
+                : "参考地点纬度",
+            TextRole::caption, ThemeColor::text_dim);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result = ui_canvas.draw_text(
+            layout.longitude_field.x, panel.y + 132.0f,
+            state.composite_use_reference
+                ? "参考地点经度（必填）"
+                : "参考地点经度",
+            TextRole::caption, ThemeColor::text_dim);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result = draw_field(
+            0, layout.latitude_field, "22.3193");
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_field(
+            1, layout.longitude_field, "114.1694");
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (state.composite_error.empty()) {
+        if (const auto result = ui_canvas.draw_text(
+                panel.x + 20.0f, panel.y + 196.0f,
+                state.composite_use_reference
+                    ? "参考地点法与中点法都会重建组合盘；设置独立保存。"
+                    : "选择参考地点法时需要填写参考地点纬度与经度。",
+                TextRole::caption, ThemeColor::text_dim);
+            !result) {
+            return result.error().code;
+        }
+    } else if (const auto result = ui_canvas.draw_text(
+                   panel.x + 20.0f, panel.y + 196.0f,
+                   state.composite_error, TextRole::caption,
+                   ThemeColor::danger);
+               !result) {
+        return result.error().code;
+    }
+    if (const auto result = ui_canvas.draw_text(
+            panel.x + 20.0f, panel.y + 226.0f,
+            "Tab 切换字段 · 回车应用 · Esc 取消",
+            TextRole::caption, ThemeColor::text_dim);
+        !result) {
+        return result.error().code;
+    }
+
+    ButtonDesc apply_desc;
+    apply_desc.label = "应用";
+    apply_desc.kind = libliui::ui::ButtonKind::primary;
+    apply_desc.height = layout.apply_button.height;
+    if (state.composite_apply_hovered) {
+        apply_desc.state = ButtonState::hovered;
+    }
+    if (const auto result = libliui::ui::draw_button(
+            ui_canvas, layout.apply_button, apply_desc);
+        !result) {
+        return result.error().code;
+    }
+    ButtonDesc close_desc;
+    close_desc.label = "取消";
+    close_desc.kind = libliui::ui::ButtonKind::secondary;
+    close_desc.height = layout.close_button.height;
+    if (state.composite_close_hovered) {
+        close_desc.state = ButtonState::hovered;
+    }
+    if (const auto result = libliui::ui::draw_button(
+            ui_canvas, layout.close_button, close_desc);
+        !result) {
+        return result.error().code;
+    }
+    return LIBLIUI_RESULT_OK;
 }
 
 [[nodiscard]] libliui_result draw_input_panel(
@@ -811,6 +1080,30 @@ void close_partner_panel(ShellState& state) noexcept {
     clear_partner_hover(state);
 }
 
+ShellCompositeLayout shell_composite_layout(
+    const Rect& panel) noexcept {
+    return ShellCompositeLayout{
+        .method_control = Rect{panel.x + 20.0f, panel.y + 80.0f,
+                               240.0f, 36.0f},
+        .latitude_field = Rect{panel.x + 20.0f, panel.y + 140.0f,
+                               240.0f, 36.0f},
+        .longitude_field = Rect{panel.x + 280.0f, panel.y + 140.0f,
+                                240.0f, 36.0f},
+        .apply_button = Rect{panel.x + 20.0f, panel.y + 254.0f,
+                             100.0f, 36.0f},
+        .close_button = Rect{panel.x + 132.0f, panel.y + 254.0f,
+                             100.0f, 36.0f},
+    };
+}
+
+void close_composite_panel(ShellState& state) noexcept {
+    state.composite_open = false;
+    state.composite_focus = -1;
+    state.composite_apply_requested = false;
+    state.composite_error.clear();
+    clear_composite_hover(state);
+}
+
 int shell_segment_at(const Rect& rect, int count, float x,
                      float y) noexcept {
     if (count <= 0 || rect.width <= 0.0f || !contains(rect, x, y)) {
@@ -838,7 +1131,7 @@ std::array<MenuItem, kChartKindCount> chart_menu_items(
 bool select_chart_kind(ShellState& state, ChartKind kind) noexcept {
     const bool changed = state.kind != kind || state.menu_open ||
                          state.hovered_item != -1 || state.input_open ||
-                         state.partner_open;
+                         state.partner_open || state.composite_open;
     state.kind = kind;
     state.menu_open = false;
     state.hovered_item = -1;
@@ -847,6 +1140,9 @@ bool select_chart_kind(ShellState& state, ChartKind kind) noexcept {
     }
     if (state.partner_open) {
         close_partner_panel(state);
+    }
+    if (state.composite_open) {
+        close_composite_panel(state);
     }
     return changed;
 }
@@ -858,6 +1154,8 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
         shell_input_layout(state.input_panel_rect);
     const ShellPartnerLayout partner_layout =
         shell_partner_layout(state.partner_panel_rect);
+    const ShellCompositeLayout composite_layout =
+        shell_composite_layout(state.composite_panel_rect);
     bool changed = false;
 
     auto update_hover = [&] {
@@ -873,6 +1171,8 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
             contains(state.input_button_rect, event.x, event.y));
         set(state.partner_button_hovered,
             contains(state.partner_button_rect, event.x, event.y));
+        set(state.composite_button_hovered,
+            contains(state.composite_button_rect, event.x, event.y));
         int item = -1;
         if (state.menu_open) {
             const auto items = chart_menu_items(state.kind);
@@ -928,6 +1228,25 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
         set(state.partner_basis_hover, partner_basis);
         set(state.partner_apply_hovered, partner_apply);
         set(state.partner_close_hovered, partner_close);
+
+        int composite_field = -1;
+        int composite_method = -1;
+        bool composite_apply = false;
+        bool composite_close = false;
+        if (state.composite_open) {
+            composite_field = composite_field_at(
+                composite_layout, event.x, event.y);
+            composite_method = shell_segment_at(
+                composite_layout.method_control, 2, event.x, event.y);
+            composite_apply = contains(
+                composite_layout.apply_button, event.x, event.y);
+            composite_close = contains(
+                composite_layout.close_button, event.x, event.y);
+        }
+        set(state.composite_hovered_field, composite_field);
+        set(state.composite_method_hover, composite_method);
+        set(state.composite_apply_hovered, composite_apply);
+        set(state.composite_close_hovered, composite_close);
     };
 
     switch (event.type) {
@@ -948,6 +1267,10 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                 state.partner_button_hovered = false;
                 changed = true;
             }
+            if (state.composite_button_hovered) {
+                state.composite_button_hovered = false;
+                changed = true;
+            }
             if (state.hovered_item != -1) {
                 state.hovered_item = -1;
                 changed = true;
@@ -960,11 +1283,16 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                 state.partner_hovered_field != -1 ||
                 state.partner_basis_hover != -1 ||
                 state.partner_apply_hovered ||
-                state.partner_close_hovered) {
+                state.partner_close_hovered ||
+                state.composite_hovered_field != -1 ||
+                state.composite_method_hover != -1 ||
+                state.composite_apply_hovered ||
+                state.composite_close_hovered) {
                 changed = true;
             }
             clear_input_hover(state);
             clear_partner_hover(state);
+            clear_composite_hover(state);
             break;
         case PointerEventType::press:
             if (!press_left(event)) {
@@ -977,6 +1305,7 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                 if (state.menu_open) {
                     close_input_panel(state);
                     close_partner_panel(state);
+                    close_composite_panel(state);
                 }
                 changed = true;
                 break;
@@ -995,6 +1324,16 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                     close_partner_panel(state);
                 } else {
                     open_partner_panel(state, views);
+                }
+                changed = true;
+                break;
+            }
+            if (contains(state.composite_button_rect, event.x,
+                         event.y)) {
+                if (state.composite_open) {
+                    close_composite_panel(state);
+                } else {
+                    open_composite_panel(state, views);
                 }
                 changed = true;
                 break;
@@ -1041,6 +1380,39 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                 }
                 if (!contains(state.input_panel_rect, event.x, event.y)) {
                     close_input_panel(state);
+                    changed = true;
+                }
+                break;
+            }
+            if (state.composite_open) {
+                if (state.composite_hovered_field >= 0) {
+                    set_composite_focus(
+                        state, state.composite_hovered_field);
+                    changed = true;
+                    break;
+                }
+                if (state.composite_method_hover >= 0) {
+                    state.composite_use_reference =
+                        state.composite_method_hover == 1;
+                    state.composite_error.clear();
+                    changed = true;
+                    break;
+                }
+                if (contains(composite_layout.apply_button, event.x,
+                             event.y)) {
+                    state.composite_apply_requested = true;
+                    changed = true;
+                    break;
+                }
+                if (contains(composite_layout.close_button, event.x,
+                             event.y)) {
+                    close_composite_panel(state);
+                    changed = true;
+                    break;
+                }
+                if (!contains(state.composite_panel_rect, event.x,
+                              event.y)) {
+                    close_composite_panel(state);
                     changed = true;
                 }
                 break;
@@ -1218,6 +1590,60 @@ bool handle_shell_key(ShellState& state,
         }
         return true;
     }
+    if (state.composite_open) {
+        if (!event.pressed) {
+            return true;
+        }
+        if (event.keysym == XKB_KEY_Escape) {
+            close_composite_panel(state);
+            return true;
+        }
+        if (event.keysym == XKB_KEY_Tab ||
+            event.keysym == XKB_KEY_ISO_Left_Tab) {
+            const bool backward =
+                event.keysym == XKB_KEY_ISO_Left_Tab ||
+                (event.mods & libliui::core::modifier_shift) != 0;
+            int next = 0;
+            const int count =
+                static_cast<int>(state.composite_edits.size());
+            if (state.composite_focus < 0) {
+                next = backward ? count - 1 : 0;
+            } else {
+                next = (state.composite_focus +
+                        (backward ? count - 1 : 1)) %
+                       count;
+            }
+            set_composite_focus(state, next);
+            return true;
+        }
+        if (event.keysym == XKB_KEY_Return ||
+            event.keysym == XKB_KEY_KP_Enter) {
+            state.composite_apply_requested = true;
+            return true;
+        }
+        if (state.composite_focus >= 0 &&
+            state.composite_focus <
+                static_cast<int>(state.composite_edits.size())) {
+            auto& edit = state.composite_edits[
+                static_cast<std::size_t>(state.composite_focus)];
+            if (edit) {
+                auto result = edit->handle_key(event);
+                if (!result) {
+                    state.composite_error =
+                        "编辑组合盘宫头输入字段失败";
+                } else {
+                    if (result->changed) {
+                        state.composite_error.clear();
+                    }
+                    if (result->action ==
+                        libliui::ui::TextEditKeyAction::cancel) {
+                        close_composite_panel(state);
+                    }
+                }
+            }
+        }
+        return true;
+    }
     if (event.keysym != XKB_KEY_Escape || !event.pressed ||
         !state.menu_open) {
         return false;
@@ -1262,6 +1688,22 @@ PartnerInputDraft shell_partner_input_draft(const ShellState& state) {
     draft.time_text = text(0);
     draft.latitude_text = text(1);
     draft.longitude_text = text(2);
+    return draft;
+}
+
+CompositeInputDraft shell_composite_input_draft(
+    const ShellState& state) {
+    CompositeInputDraft draft;
+    draft.use_reference_place = state.composite_use_reference;
+    const auto text = [&state](std::size_t index) -> std::string {
+        if (index >= state.composite_edits.size() ||
+            !state.composite_edits[index]) {
+            return {};
+        }
+        return std::string{state.composite_edits[index]->text()};
+    };
+    draft.latitude_text = text(0);
+    draft.longitude_text = text(1);
     return draft;
 }
 
@@ -1396,6 +1838,32 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
         return result.error().code;
     }
 
+    ButtonDesc composite_desc;
+    composite_desc.label = "参考地点";
+    composite_desc.kind = libliui::ui::ButtonKind::secondary;
+    composite_desc.height = 30.0f;
+    auto composite_size =
+        libliui::ui::measure_button(ui_canvas, composite_desc);
+    if (!composite_size) {
+        return composite_size.error().code;
+    }
+    state.composite_button_rect =
+        Rect{state.partner_button_rect.x +
+                 state.partner_button_rect.width + 8.0f,
+             content.y +
+                 (bar_height - composite_size->height) * 0.5f,
+             composite_size->width, composite_size->height};
+    if (state.composite_open) {
+        composite_desc.state = ButtonState::pressed;
+    } else if (state.composite_button_hovered) {
+        composite_desc.state = ButtonState::hovered;
+    }
+    if (const auto result = libliui::ui::draw_button(
+            ui_canvas, state.composite_button_rect, composite_desc);
+        !result) {
+        return result.error().code;
+    }
+
     const std::string hint = hint_text(state.kind, views);
     auto hint_style =
         ui_canvas.text_style(TextRole::caption, ThemeColor::text_dim);
@@ -1407,8 +1875,8 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
                                  *hint_width;
             const float usable =
                 content.x + content.width - 14.0f -
-                (state.partner_button_rect.x +
-                 state.partner_button_rect.width + 12.0f);
+                (state.composite_button_rect.x +
+                 state.composite_button_rect.width + 12.0f);
             if (*hint_width <= usable) {
                 const float baseline =
                     content.y + bar_height * 0.5f +
@@ -1455,6 +1923,24 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
     state.partner_panel_rect =
         Rect{partner_panel_x, partner_panel_y,
              kShellPartnerPanelWidth, kShellPartnerPanelHeight};
+
+    float composite_panel_x = state.composite_button_rect.x;
+    float composite_panel_y =
+        state.composite_button_rect.y +
+        state.composite_button_rect.height + 4.0f;
+    composite_panel_x = std::max(
+        std::min(composite_panel_x,
+                 content.x + content.width -
+                     kShellCompositePanelWidth - 8.0f),
+        content.x + 8.0f);
+    composite_panel_y = std::max(
+        std::min(composite_panel_y,
+                 content.y + content.height -
+                     kShellCompositePanelHeight - 8.0f),
+        content.y + 8.0f);
+    state.composite_panel_rect =
+        Rect{composite_panel_x, composite_panel_y,
+             kShellCompositePanelWidth, kShellCompositePanelHeight};
 
     const Rect page_area{content.x, content.y + bar_height,
                          content.width, content.height - bar_height};
@@ -1555,6 +2041,13 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
     }
     if (state.partner_open) {
         if (const auto result = draw_partner_panel(ui_canvas, state);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    }
+    if (state.composite_open) {
+        if (const auto result =
+                draw_composite_panel(ui_canvas, state);
             result != LIBLIUI_RESULT_OK) {
             return result;
         }

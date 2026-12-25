@@ -72,6 +72,34 @@ struct PartnerSettings {
     std::optional<double> longitude_deg;
 };
 
+struct CompositeSettings {
+    bool use_reference_place = false;
+    std::optional<qizheng::GeoLocation> reference_location;
+};
+
+[[nodiscard]] qizheng::western::CompositeOptions build_composite_options(
+    const CompositeSettings& settings,
+    qizheng::western::HouseSystem house_system) {
+    qizheng::western::CompositeOptions options;
+    if (settings.use_reference_place && settings.reference_location) {
+        options.reference_place =
+            qizheng::western::CompositeReferencePlace{
+                *settings.reference_location, house_system};
+    }
+    return options;
+}
+
+void fill_composite_input_current(
+    const CompositeSettings& settings,
+    qizheng::app::CompositeInputCurrent& current) {
+    current = {};
+    current.use_reference_place = settings.use_reference_place;
+    if (settings.reference_location) {
+        current.has_reference_location = true;
+        current.reference_location = *settings.reference_location;
+    }
+}
+
 [[nodiscard]] bool build_partner_request(
     const qizheng::western::ChartRequest& base,
     const PartnerSettings& settings,
@@ -697,6 +725,7 @@ struct LapRuntime {
     qizheng::app::ShellViews* views = nullptr;
     std::function<void()> apply_input;
     std::function<void()> apply_partner_input;
+    std::function<void()> apply_composite_input;
     std::uint64_t command_token = 0;
 
     ~LapRuntime() {
@@ -813,6 +842,23 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
     partner_button.actions = kClickActions;
     partner_button.action_count = 1;
     objects.push_back(partner_button);
+
+    libliui_canvas_agency_object composite_button{};
+    composite_button.struct_size = sizeof(composite_button);
+    composite_button.id = "topbar.composite_reference";
+    composite_button.role = "button";
+    composite_button.name = "参考地点";
+    composite_button.description =
+        "打开或关闭组合盘宫头/参考地点面板";
+    composite_button.bounds = libliui_rect{
+        state.composite_button_rect.x,
+        state.composite_button_rect.y,
+        state.composite_button_rect.width,
+        state.composite_button_rect.height};
+    composite_button.flags = LIBLIUI_AGENCY_NODE_FOCUSABLE;
+    composite_button.actions = kClickActions;
+    composite_button.action_count = 1;
+    objects.push_back(composite_button);
 
     if (state.menu_open) {
         const auto items = qizheng::app::chart_menu_items(state.kind);
@@ -1077,6 +1123,111 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                            layout.close_button);
     }
 
+    if (state.composite_open) {
+        const qizheng::app::ShellCompositeLayout layout =
+            qizheng::app::shell_composite_layout(
+                state.composite_panel_rect);
+        const auto add_composite_field =
+            [&](const char* id, const char* name, std::size_t index,
+                const libliui::core::Rect& rect) {
+                const auto& edit = state.composite_edits[index];
+                libliui_canvas_agency_object object{};
+                object.struct_size = sizeof(object);
+                object.id = id;
+                object.role = "text_field";
+                object.name = name;
+                object.value =
+                    store(edit ? std::string{edit->text()}
+                               : std::string{});
+                object.description =
+                    "点击聚焦后用 input.inject 输入文本";
+                object.bounds = libliui_rect{
+                    rect.x, rect.y, rect.width, rect.height};
+                object.flags =
+                    static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_FOCUSABLE) |
+                    static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_HAS_TEXT) |
+                    static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_EDITABLE);
+                if (state.composite_focus ==
+                    static_cast<int>(index)) {
+                    object.flags |=
+                        static_cast<std::uint32_t>(
+                            LIBLIUI_AGENCY_NODE_FOCUSED);
+                }
+                object.actions = kClickActions;
+                object.action_count = 1;
+                objects.push_back(object);
+            };
+        add_composite_field(
+            "composite_input.latitude", "参考地点纬度", 0,
+            layout.latitude_field);
+        add_composite_field(
+            "composite_input.longitude", "参考地点经度", 1,
+            layout.longitude_field);
+
+        const auto add_composite_option =
+            [&](const char* id, const char* name,
+                const libliui::core::Rect& rect, bool checked) {
+                libliui_canvas_agency_object object{};
+                object.struct_size = sizeof(object);
+                object.id = id;
+                object.role = "radio_button";
+                object.name = name;
+                object.bounds = libliui_rect{
+                    rect.x, rect.y, rect.width, rect.height};
+                object.flags =
+                    static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_FOCUSABLE);
+                if (checked) {
+                    object.flags |=
+                        static_cast<std::uint32_t>(
+                            LIBLIUI_AGENCY_NODE_CHECKED);
+                }
+                object.actions = kClickActions;
+                object.action_count = 1;
+                objects.push_back(object);
+            };
+        const libliui::core::Rect method_rect =
+            layout.method_control;
+        const float method_half = method_rect.width * 0.5f;
+        add_composite_option(
+            "composite_input.method.midpoint", "中点宫头法",
+            libliui::core::Rect{method_rect.x, method_rect.y,
+                                method_half, method_rect.height},
+            !state.composite_use_reference);
+        add_composite_option(
+            "composite_input.method.reference_place",
+            "参考地点宫头法",
+            libliui::core::Rect{method_rect.x + method_half,
+                                method_rect.y, method_half,
+                                method_rect.height},
+            state.composite_use_reference);
+
+        const auto add_composite_button =
+            [&](const char* id, const char* name,
+                const libliui::core::Rect& rect) {
+                libliui_canvas_agency_object object{};
+                object.struct_size = sizeof(object);
+                object.id = id;
+                object.role = "button";
+                object.name = name;
+                object.bounds = libliui_rect{
+                    rect.x, rect.y, rect.width, rect.height};
+                object.flags =
+                    static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_FOCUSABLE);
+                object.actions = kClickActions;
+                object.action_count = 1;
+                objects.push_back(object);
+            };
+        add_composite_button("composite_input.apply", "应用",
+                             layout.apply_button);
+        add_composite_button("composite_input.close", "取消",
+                             layout.close_button);
+    }
+
     const auto add_state = [&objects](const char* id, const char* name,
                                       const char* value) {
         libliui_canvas_agency_object object{};
@@ -1151,6 +1302,41 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(partner_current.latitude_text));
     add_state("state.partner_longitude", "当前第二盘覆盖经度",
               store(partner_current.longitude_text));
+    add_state("state.composite_panel_open", "组合盘宫头面板展开",
+              state.composite_open ? "true" : "false");
+    add_state("state.composite_input_error", "组合盘宫头输入错误",
+              store(state.composite_error));
+    add_state("state.composite_input_focus", "组合盘宫头输入焦点",
+              state.composite_focus < 0
+                  ? "none"
+                  : state.composite_focus == 0 ? "latitude"
+                                              : "longitude");
+    add_state("state.composite_input_method", "组合盘宫头草稿方法",
+              state.composite_use_reference ? "reference_place"
+                                            : "midpoint");
+    const qizheng::app::CompositeInputCurrent composite_fallback;
+    const qizheng::app::CompositeInputCurrent& composite_current =
+        views.composite_input != nullptr
+            ? *views.composite_input
+            : composite_fallback;
+    add_state("state.composite_house_method", "组合盘宫头已提交方法",
+              composite_current.use_reference_place
+                  ? "reference_place"
+                  : "midpoint");
+    add_state("state.composite_reference_latitude",
+              "组合盘参考地点已提交纬度",
+              store(composite_current.has_reference_location
+                        ? qizheng::app::format_coordinate(
+                              composite_current.reference_location
+                                  .latitude_deg)
+                        : std::string{}));
+    add_state("state.composite_reference_longitude",
+              "组合盘参考地点已提交经度",
+              store(composite_current.has_reference_location
+                        ? qizheng::app::format_coordinate(
+                              composite_current.reference_location
+                                  .longitude_deg)
+                        : std::string{}));
     const qizheng::app::ChartInputCurrent fallback;
     const qizheng::app::ChartInputCurrent& current =
         views.input != nullptr ? *views.input : fallback;
@@ -1331,12 +1517,16 @@ libliui_result LIBLIUI_CALL lap_control_action(
     libliui::core::Rect rect{};
     const bool input_open = runtime->shell->input_open;
     const bool partner_open = runtime->shell->partner_open;
+    const bool composite_open = runtime->shell->composite_open;
     const qizheng::app::ShellInputLayout input_layout =
         qizheng::app::shell_input_layout(
             runtime->shell->input_panel_rect);
     const qizheng::app::ShellPartnerLayout partner_layout =
         qizheng::app::shell_partner_layout(
             runtime->shell->partner_panel_rect);
+    const qizheng::app::ShellCompositeLayout composite_layout =
+        qizheng::app::shell_composite_layout(
+            runtime->shell->composite_panel_rect);
     const auto half_rect =
         [](const libliui::core::Rect& control,
            int index) -> libliui::core::Rect {
@@ -1351,6 +1541,8 @@ libliui_result LIBLIUI_CALL lap_control_action(
         rect = runtime->shell->input_button_rect;
     } else if (ends_with(node, "topbar.partner")) {
         rect = runtime->shell->partner_button_rect;
+    } else if (ends_with(node, "topbar.composite_reference")) {
+        rect = runtime->shell->composite_button_rect;
     } else if (partner_open &&
                ends_with(node, "partner_input.time")) {
         rect = partner_layout.time_field;
@@ -1372,6 +1564,26 @@ libliui_result LIBLIUI_CALL lap_control_action(
     } else if (partner_open &&
                ends_with(node, "partner_input.close")) {
         rect = partner_layout.close_button;
+    } else if (composite_open &&
+               ends_with(node, "composite_input.latitude")) {
+        rect = composite_layout.latitude_field;
+    } else if (composite_open &&
+               ends_with(node, "composite_input.longitude")) {
+        rect = composite_layout.longitude_field;
+    } else if (composite_open &&
+               ends_with(node,
+                         "composite_input.method.midpoint")) {
+        rect = half_rect(composite_layout.method_control, 0);
+    } else if (composite_open &&
+               ends_with(node,
+                         "composite_input.method.reference_place")) {
+        rect = half_rect(composite_layout.method_control, 1);
+    } else if (composite_open &&
+               ends_with(node, "composite_input.apply")) {
+        rect = composite_layout.apply_button;
+    } else if (composite_open &&
+               ends_with(node, "composite_input.close")) {
+        rect = composite_layout.close_button;
     } else if (ends_with(node, "chart_menu.qizheng") ||
                ends_with(node, "chart_menu.western") ||
                ends_with(node, "chart_menu.solar_return") ||
@@ -1461,6 +1673,10 @@ libliui_result LIBLIUI_CALL lap_control_action(
     if (runtime->shell->partner_apply_requested &&
         runtime->apply_partner_input) {
         runtime->apply_partner_input();
+    }
+    if (runtime->shell->composite_apply_requested &&
+        runtime->apply_composite_input) {
+        runtime->apply_composite_input();
     }
     if (runtime->shell->kind != previous_kind) {
         (void)(*runtime->window)->set_title(
@@ -1617,6 +1833,10 @@ int main(int argc, char** argv) {
         options.partner_jd_tdb, options.partner_jd_ut1,
         options.partner_latitude_deg, options.partner_longitude_deg};
     fill_partner_input_current(partner_settings, partner_input_current);
+    CompositeSettings composite_settings;
+    qizheng::app::CompositeInputCurrent composite_input_current;
+    fill_composite_input_current(composite_settings,
+                                 composite_input_current);
     qizheng::western::ChartRequest partner_request = western_request;
     std::string partner_request_error;
     if (!build_partner_request(western_request, partner_settings,
@@ -1698,11 +1918,13 @@ int main(int argc, char** argv) {
     const auto build_composite_view =
         [&](const qizheng::western::ChartRequest& base_chart,
             const qizheng::western::ChartRequest& partner_chart,
-            const std::string& prefix)
+            const std::string& prefix,
+            const qizheng::western::CompositeOptions& composite_options)
         -> std::optional<qizheng::app::WesternViewModel> {
         auto result =
             qizheng::app::make_western_composite_view_model(
-                *ephemeris, base_chart, partner_chart);
+                *ephemeris, base_chart, partner_chart,
+                composite_options);
         if (!result) {
             std::fprintf(stderr, "组合盘排盘失败: %s\n",
                          result.error().c_str());
@@ -1713,7 +1935,10 @@ int main(int argc, char** argv) {
     };
     std::optional<qizheng::app::WesternViewModel>
         western_composite_view = build_composite_view(
-            western_request, partner_request, footer_prefix);
+            western_request, partner_request, footer_prefix,
+            build_composite_options(
+                composite_settings,
+                western_request.options.house_system));
     const auto build_relationship_view =
         [&](const qizheng::western::ChartRequest& base_chart,
             const qizheng::western::ChartRequest& partner_chart,
@@ -1766,7 +1991,7 @@ int main(int argc, char** argv) {
         western_progression_view ? &*western_progression_view : nullptr,
         western_composite_view ? &*western_composite_view : nullptr,
         western_relationship_view ? &*western_relationship_view : nullptr,
-        &partner_input_current};
+        &partner_input_current, &composite_input_current};
     if (!qizheng::app::register_shell_leaf(resources, shell_views,
                                            shell_state, *theme)) {
         std::fprintf(stderr, "注册盘面外壳失败\n");
@@ -1919,7 +2144,10 @@ int main(int argc, char** argv) {
         std::optional<qizheng::app::WesternViewModel>
             next_composite_view = build_composite_view(
                 next_western, next_partner_western,
-                next_footer_prefix);
+                next_footer_prefix,
+                build_composite_options(
+                    composite_settings,
+                    next_western.options.house_system));
         std::optional<qizheng::app::WesternViewModel>
             next_relationship_view = build_relationship_view(
                 next_western, next_partner_western,
@@ -2043,7 +2271,10 @@ int main(int argc, char** argv) {
             return;
         }
         auto next_composite = build_composite_view(
-            western_request, next_partner_request, footer_prefix);
+            western_request, next_partner_request, footer_prefix,
+            build_composite_options(
+                composite_settings,
+                western_request.options.house_system));
         auto next_relationship = build_relationship_view(
             western_request, next_partner_request, footer_prefix);
         partner_settings = std::move(next_settings);
@@ -2059,6 +2290,35 @@ int main(int argc, char** argv) {
                 ? &*western_relationship_view
                 : nullptr;
         qizheng::app::close_partner_panel(shell_state);
+    };
+
+    auto apply_composite_input = [&]() {
+        shell_state.composite_apply_requested = false;
+        const qizheng::app::CompositeInputDraft draft =
+            qizheng::app::shell_composite_input_draft(shell_state);
+        const auto parsed =
+            qizheng::app::parse_composite_input(draft);
+        if (!parsed) {
+            shell_state.composite_error = parsed.error();
+            return;
+        }
+        CompositeSettings next_settings = composite_settings;
+        next_settings.use_reference_place =
+            parsed->use_reference_place;
+        next_settings.reference_location =
+            parsed->reference_location;
+        auto next_composite_view = build_composite_view(
+            western_request, partner_request, footer_prefix,
+            build_composite_options(
+                next_settings,
+                western_request.options.house_system));
+        composite_settings = std::move(next_settings);
+        fill_composite_input_current(composite_settings,
+                                     composite_input_current);
+        western_composite_view = std::move(next_composite_view);
+        shell_views.western_composite =
+            western_composite_view ? &*western_composite_view : nullptr;
+        qizheng::app::close_composite_panel(shell_state);
     };
 
     const bool snapshot = !options.snapshot.empty();
@@ -2166,6 +2426,9 @@ int main(int argc, char** argv) {
         if (shell_state.partner_apply_requested) {
             apply_partner_input();
         }
+        if (shell_state.composite_apply_requested) {
+            apply_composite_input();
+        }
         bool view_changed = false;
         if (!shell_consumed &&
             shell_state.kind == qizheng::app::ChartKind::Qizheng &&
@@ -2210,6 +2473,9 @@ int main(int argc, char** argv) {
         if (shell_state.partner_apply_requested) {
             apply_partner_input();
         }
+        if (shell_state.composite_apply_requested) {
+            apply_composite_input();
+        }
         if (window && shell_state.kind != previous) {
             (void)window->set_title(window_title(shell_state.kind));
         }
@@ -2218,6 +2484,28 @@ int main(int argc, char** argv) {
         }
     };
     callbacks.text_input = [&](const libliui::core::TextInputEvent& event) {
+        if (shell_state.composite_open &&
+            shell_state.composite_focus >= 0 &&
+            shell_state.composite_focus <
+                static_cast<int>(shell_state.composite_edits.size())) {
+            auto& edit = shell_state.composite_edits[
+                static_cast<std::size_t>(
+                    shell_state.composite_focus)];
+            if (!edit) {
+                return;
+            }
+            auto result = edit->apply_text_input(event);
+            if (!result) {
+                shell_state.composite_error =
+                    "写入组合盘宫头文本失败";
+            } else if (*result) {
+                shell_state.composite_error.clear();
+            }
+            if (window) {
+                (void)window->request_frame();
+            }
+            return;
+        }
         if (shell_state.partner_open &&
             shell_state.partner_focus >= 0 &&
             shell_state.partner_focus <
@@ -2283,6 +2571,7 @@ int main(int argc, char** argv) {
         runtime->views = &shell_views;
         runtime->apply_input = apply_input;
         runtime->apply_partner_input = apply_partner_input;
+        runtime->apply_composite_input = apply_composite_input;
 
         libliui_agency_grant grant{};
         grant.struct_size = static_cast<std::uint32_t>(sizeof(grant));

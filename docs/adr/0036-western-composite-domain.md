@@ -14,8 +14,8 @@
 > 接入应用单轮页（第二盘由 `--partner-*` 启动参数输入）；
 > [ADR-0038](0038-app-partner-input-panel.md) 已接入第二盘输入面板；
 > 由合成中天重算宫头（参考地点法）已由
-> [ADR-0040](0040-western-composite-reference-place.md) 在领域实现；
-> 应用输入待后续。
+> [ADR-0040](0040-western-composite-reference-place.md) 在领域实现，
+> 并由 [ADR-0041](0041-app-composite-reference-place.md) 接入应用面板。
 
 ## 背景
 

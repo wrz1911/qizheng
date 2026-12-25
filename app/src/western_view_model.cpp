@@ -431,7 +431,8 @@ std::expected<WesternViewModel, std::string>
 make_western_composite_view_model(
     const EphemerisProvider& provider,
     const western::ChartRequest& base_request,
-    const western::ChartRequest& partner_request) {
+    const western::ChartRequest& partner_request,
+    const western::CompositeOptions& options) {
     auto base_view = make_western_view_model(provider, base_request);
     if (!base_view) {
         return std::unexpected("composite base: " + base_view.error());
@@ -443,7 +444,7 @@ make_western_composite_view_model(
                                partner_view.error());
     }
     const auto composite = western::build_composite_chart(
-        base_view->chart, partner_view->chart);
+        base_view->chart, partner_view->chart, options);
     if (!composite) {
         return std::unexpected("composite: " + composite.error());
     }
@@ -458,7 +459,19 @@ make_western_composite_view_model(
 
     WesternViewModel view = std::move(*base_view);
     view.title = "组合盘";
-    view.subtitle = "组合中点盘 · " + view.house_system;
+    view.composite_reference_place =
+        options.reference_place.has_value();
+    if (options.reference_place) {
+        view.composite_reference_location_text =
+            fixed(options.reference_place->location.latitude_deg, 2) +
+            "°," +
+            fixed(options.reference_place->location.longitude_deg, 2) +
+            "°";
+        view.subtitle = "组合中点盘 · 参考地点宫头 · " +
+                        view.house_system;
+    } else {
+        view.subtitle = "组合中点盘 · " + view.house_system;
+    }
     view.location_subtitle =
         "第一盘 " + fixed(base_request.location.latitude_deg, 2) +
         "°," + fixed(base_request.location.longitude_deg, 2) +
@@ -486,7 +499,11 @@ make_western_composite_view_model(
                        " · " +
                        longitude_text(
                            partner_request.location.longitude_deg)},
-        WesternRow{"说明", "中点合成 · 不合成速度"},
+        WesternRow{"说明",
+                   view.composite_reference_place
+                       ? "参考地点 " +
+                             view.composite_reference_location_text
+                       : "中点合成 · 不合成速度"},
     };
 
     view.chart.angles = composite->angles;
