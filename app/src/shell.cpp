@@ -15,6 +15,7 @@
 #include "libliui/ui/menu_button.hpp"
 #include "libliui/ui/segmented.hpp"
 #include "libliui/ui/text_field.hpp"
+#include "interaction.hpp"
 #include "page.hpp"
 #include "paint.hpp"
 #include "western_page.hpp"
@@ -30,6 +31,7 @@ using libliui::core::PointerEventType;
 using libliui::core::Rect;
 using libliui::core::TextStyle;
 using libliui::ui::ButtonDesc;
+using libliui::ui::ButtonKind;
 using libliui::ui::ButtonState;
 using libliui::ui::MenuButtonDesc;
 using libliui::ui::MenuDesc;
@@ -87,6 +89,7 @@ using libliui::ui::ThemeColor;
 
 void clear_input_hover(ShellState& state) noexcept {
     state.input_hovered_field = -1;
+    state.input_step_hover = -1;
     state.input_basis_hover = -1;
     state.input_house_hover = -1;
     state.input_day_hover = -1;
@@ -156,6 +159,63 @@ void set_input_focus(ShellState& state, int field) noexcept {
     }
 }
 
+[[nodiscard]] bool step_input_draft(ShellState& state,
+                                    const ShellViews& views,
+                                    int step) {
+    if (step < 0 || step >= 6 ||
+        !state.input_edits[2] || !state.input_edits[3] ||
+        !state.input_edits[4]) {
+        return false;
+    }
+    if (state.input_edits[1] &&
+        !state.input_edits[1]->text().empty()) {
+        return false;
+    }
+    const std::size_t field_index =
+        2u + static_cast<std::size_t>(step / 2);
+    const int delta = (step % 2 == 0) ? -1 : 1;
+    auto& edit = state.input_edits[field_index];
+    if (!edit) {
+        return false;
+    }
+    std::string text{edit->text()};
+    std::string value;
+    if (field_index == 2) {
+        if (text.empty() && views.input != nullptr) {
+            text = views.input->current_year_pillar_text;
+        }
+        const auto pillar = parse_year_pillar(text);
+        if (!pillar) {
+            return false;
+        }
+        const RuleInput base{pillar->stem, pillar->branch,
+                             EarthlyBranch::Yin};
+        const RuleInput stepped = step_year_pillar(base, delta);
+        value = qizheng::pillar_name(
+            qizheng::Pillar{stepped.year_stem, stepped.year_branch});
+    } else {
+        if (text.empty() && views.input != nullptr) {
+            text = field_index == 3
+                       ? views.input->current_month_branch_text
+                       : views.input->current_hour_branch_text;
+        }
+        const auto branch = parse_branch(text);
+        if (!branch) {
+            return false;
+        }
+        const EarthlyBranch next =
+            field_index == 3
+                ? step_month_branch(*branch, delta)
+                : step_hour_branch(*branch, delta);
+        value = std::string{qizheng::branch_name(next)};
+    }
+    if (!edit->set_text(value)) {
+        return false;
+    }
+    set_input_focus(state, static_cast<int>(field_index));
+    return true;
+}
+
 [[nodiscard]] int input_field_at(const ShellInputLayout& layout, float x,
                                  float y) noexcept {
     const std::array<const Rect*, 10> fields = {
@@ -167,6 +227,20 @@ void set_input_focus(ShellState& state, int field) noexcept {
         &layout.target_time_field};
     for (std::size_t index = 0; index < fields.size(); ++index) {
         if (contains(*fields[index], x, y)) {
+            return static_cast<int>(index);
+        }
+    }
+    return -1;
+}
+
+[[nodiscard]] int input_step_at(const ShellInputLayout& layout, float x,
+                                float y) noexcept {
+    const std::array<const Rect*, 6> steps = {
+        &layout.year_pillar_prev, &layout.year_pillar_next,
+        &layout.month_branch_prev, &layout.month_branch_next,
+        &layout.hour_branch_prev, &layout.hour_branch_next};
+    for (std::size_t index = 0; index < steps.size(); ++index) {
+        if (contains(*steps[index], x, y)) {
             return static_cast<int>(index);
         }
     }
@@ -663,6 +737,28 @@ void open_composite_panel(ShellState& state,
         }
         return LIBLIUI_RESULT_OK;
     };
+    const bool steps_enabled =
+        !state.input_edits[1] ||
+        state.input_edits[1]->text().empty();
+    const auto draw_step =
+        [&](const Rect& rect, int index,
+            std::string_view label) -> libliui_result {
+        ButtonDesc desc;
+        desc.label = label;
+        desc.kind = ButtonKind::ghost;
+        desc.height = rect.height;
+        if (!steps_enabled) {
+            desc.state = ButtonState::disabled;
+        } else if (state.input_step_hover == index) {
+            desc.state = ButtonState::hovered;
+        }
+        if (const auto result =
+                libliui::ui::draw_button(ui_canvas, rect, desc);
+            !result) {
+            return result.error().code;
+        }
+        return LIBLIUI_RESULT_OK;
+    };
 
     if (const auto result = ui_canvas.draw_text(
             layout.time_field.x, panel.y + 72.0f, "星盘时刻",
@@ -776,6 +872,23 @@ void open_composite_panel(ShellState& state,
             draw_field(4, layout.hour_branch_field, "戌");
         result != LIBLIUI_RESULT_OK) {
         return result;
+    }
+    const std::array<std::pair<const Rect*, const char*>, 6> steps = {{
+        {&layout.year_pillar_prev, "‹"},
+        {&layout.year_pillar_next, "›"},
+        {&layout.month_branch_prev, "‹"},
+        {&layout.month_branch_next, "›"},
+        {&layout.hour_branch_prev, "‹"},
+        {&layout.hour_branch_next, "›"},
+    }};
+    for (std::size_t index = 0; index < steps.size(); ++index) {
+        if (const auto result =
+                draw_step(*steps[index].first,
+                          static_cast<int>(index),
+                          steps[index].second);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
     }
     if (const auto result =
             draw_field(5, layout.latitude_field, "39.9042");
@@ -1140,11 +1253,23 @@ ShellInputLayout shell_input_layout(const Rect& panel) noexcept {
         .local_time_field = Rect{panel.x + 20.0f, panel.y + 142.0f,
                                  500.0f, 36.0f},
         .year_pillar_field = Rect{panel.x + 20.0f, panel.y + 204.0f,
-                                  156.0f, 36.0f},
+                                  122.0f, 36.0f},
         .month_branch_field = Rect{panel.x + 190.0f, panel.y + 204.0f,
-                                   156.0f, 36.0f},
+                                   122.0f, 36.0f},
         .hour_branch_field = Rect{panel.x + 360.0f, panel.y + 204.0f,
-                                  156.0f, 36.0f},
+                                  122.0f, 36.0f},
+        .year_pillar_prev = Rect{panel.x + 142.0f, panel.y + 204.0f,
+                                 17.0f, 36.0f},
+        .year_pillar_next = Rect{panel.x + 159.0f, panel.y + 204.0f,
+                                 17.0f, 36.0f},
+        .month_branch_prev = Rect{panel.x + 312.0f, panel.y + 204.0f,
+                                  17.0f, 36.0f},
+        .month_branch_next = Rect{panel.x + 329.0f, panel.y + 204.0f,
+                                  17.0f, 36.0f},
+        .hour_branch_prev = Rect{panel.x + 482.0f, panel.y + 204.0f,
+                                 17.0f, 36.0f},
+        .hour_branch_next = Rect{panel.x + 499.0f, panel.y + 204.0f,
+                                 17.0f, 36.0f},
         .latitude_field = Rect{panel.x + 20.0f, panel.y + 298.0f, 240.0f,
                                36.0f},
         .longitude_field = Rect{panel.x + 280.0f, panel.y + 298.0f,
@@ -1443,6 +1568,7 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
         set(state.hovered_item, item);
 
         int field = -1;
+        int step = -1;
         int basis = -1;
         int house = -1;
         int day = -1;
@@ -1450,6 +1576,7 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
         bool close = false;
         if (state.input_open) {
             field = input_field_at(layout, event.x, event.y);
+            step = input_step_at(layout, event.x, event.y);
             basis = shell_segment_at(layout.basis_control, 2, event.x,
                                      event.y);
             house = shell_segment_at(layout.house_control, 2, event.x,
@@ -1460,6 +1587,7 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
             close = contains(layout.close_button, event.x, event.y);
         }
         set(state.input_hovered_field, field);
+        set(state.input_step_hover, step);
         set(state.input_basis_hover, basis);
         set(state.input_house_hover, house);
         set(state.input_day_hover, day);
@@ -1600,6 +1728,7 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                 changed = true;
             }
             if (state.input_hovered_field != -1 ||
+                state.input_step_hover != -1 ||
                 state.input_basis_hover != -1 ||
                 state.input_house_hover != -1 ||
                 state.input_day_hover != -1 ||
@@ -1687,6 +1816,11 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                 if (state.input_hovered_field >= 0) {
                     set_input_focus(state, state.input_hovered_field);
                     changed = true;
+                    break;
+                }
+                if (state.input_step_hover >= 0) {
+                    changed = step_input_draft(
+                        state, views, state.input_step_hover);
                     break;
                 }
                 if (state.input_basis_hover >= 0) {

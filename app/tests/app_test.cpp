@@ -2644,6 +2644,9 @@ int main() {
         panel_current.flow_age = 15;
         panel_current.return_target_text = "2026-08-01 12:00:00";
         panel_current.target_time_text = "2026-09-01 12:00:00";
+        panel_current.current_year_pillar_text = "甲子";
+        panel_current.current_month_branch_text = "寅";
+        panel_current.current_hour_branch_text = "戌";
         qizheng::app::ShellViews panel_views{
             &*view, &*western_view, &panel_current};
         qizheng::app::ShellState panel_state;
@@ -2859,6 +2862,44 @@ int main() {
             !panel_state.input_day_birth ||
             !qizheng::app::shell_input_draft(panel_state).day_birth) {
             std::puts("day/night segment did not take effect");
+            ++failures;
+        }
+        const auto [year_next_x, year_next_y] =
+            center(panel_layout.year_pillar_next);
+        const auto [month_prev_x, month_prev_y] =
+            center(panel_layout.month_branch_prev);
+        const auto [hour_next_x, hour_next_y] =
+            center(panel_layout.hour_branch_next);
+        (void)qizheng::app::handle_shell_pointer(
+            panel_state, panel_views,
+            press_at(year_next_x, year_next_y));
+        if (panel_state.input_edits[2]->text() != "甲子") {
+            std::puts("year step should be disabled with four-pillar time");
+            ++failures;
+        }
+        if (!panel_state.input_edits[1]->set_text("") ||
+            !panel_state.input_edits[2]->set_text("") ||
+            !panel_state.input_edits[3]->set_text("") ||
+            !panel_state.input_edits[4]->set_text("")) {
+            std::puts("failed to clear direct input fields");
+            ++failures;
+        }
+        if (!qizheng::app::handle_shell_pointer(
+                panel_state, panel_views,
+                press_at(year_next_x, year_next_y)) ||
+            panel_state.input_edits[2]->text() != "乙丑" ||
+            panel_state.input_focus != 2 ||
+            !qizheng::app::handle_shell_pointer(
+                panel_state, panel_views,
+                press_at(month_prev_x, month_prev_y)) ||
+            panel_state.input_edits[3]->text() != "丑" ||
+            panel_state.input_focus != 3 ||
+            !qizheng::app::handle_shell_pointer(
+                panel_state, panel_views,
+                press_at(hour_next_x, hour_next_y)) ||
+            panel_state.input_edits[4]->text() != "亥" ||
+            panel_state.input_focus != 4) {
+            std::puts("input step buttons did not update drafts");
             ++failures;
         }
         const auto [apply_x, apply_y] =

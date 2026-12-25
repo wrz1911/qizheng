@@ -30,6 +30,11 @@ struct ChartInputCurrent {
     bool day_birth = true;
     /// 当前流年虚岁；未选择时不标流年。
     std::optional<int> flow_age;
+    /// 当前活动的显式年柱、月支、时支文本；供面板步进按钮在字段为空时
+    /// 作为起点。四柱用时启用时为四柱推算值，但对应字段仍被忽略。
+    std::string current_year_pillar_text;
+    std::string current_month_branch_text;
+    std::string current_hour_branch_text;
     /// 返照目标时刻文本；空表示取本命后的下一返照。
     std::string return_target_text;
     /// 共享目标时刻文本；流年盘作流年时刻，推运盘作推运目标日期；
@@ -104,6 +109,14 @@ struct ParsedChartInput {
 /// 同一时间基准换算为 TDB/UT1；目标时刻同理，空值表示取星盘时刻。
 [[nodiscard]] std::expected<ParsedChartInput, std::string>
 parse_chart_input(const ChartInputDraft& draft);
+
+/// 解析显式年柱文本（中文或拼音），用于面板步进按钮。
+[[nodiscard]] std::expected<qizheng::Pillar, std::string>
+parse_year_pillar(std::string_view text);
+
+/// 解析月支/时支文本（中文或拼音），无效时返回空。
+[[nodiscard]] std::optional<qizheng::EarthlyBranch>
+parse_branch(std::string_view text);
 
 /// 第二盘（组合盘/关系盘）面板当前已提交的覆盖值；空文本表示沿用第一盘。
 /// `time_jd_override` 表示当前第二盘时刻来自成对的原始 JD（命令行输入），

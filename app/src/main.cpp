@@ -1083,6 +1083,44 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
             };
         add_button("input.apply", "应用", layout.apply_button);
         add_button("input.close", "取消", layout.close_button);
+        const bool steps_enabled =
+            !state.input_edits[1] ||
+            state.input_edits[1]->text().empty();
+        const auto add_step_button =
+            [&](const char* id, const char* name,
+                const libliui::core::Rect& rect) {
+                libliui_canvas_agency_object object{};
+                object.struct_size = sizeof(object);
+                object.id = id;
+                object.role = "button";
+                object.name = name;
+                object.description =
+                    "步进年柱/月支/时支草稿；需点“应用”提交";
+                object.bounds = libliui_rect{
+                    rect.x, rect.y, rect.width, rect.height};
+                object.flags =
+                    static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_FOCUSABLE);
+                if (!steps_enabled) {
+                    object.flags |= static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_DISABLED);
+                }
+                object.actions = kClickActions;
+                object.action_count = 1;
+                objects.push_back(object);
+            };
+        add_step_button("input.year_pillar.prev", "年柱上一项",
+                        layout.year_pillar_prev);
+        add_step_button("input.year_pillar.next", "年柱下一项",
+                        layout.year_pillar_next);
+        add_step_button("input.month_branch.prev", "月支上一项",
+                        layout.month_branch_prev);
+        add_step_button("input.month_branch.next", "月支下一项",
+                        layout.month_branch_next);
+        add_step_button("input.hour_branch.prev", "时支上一项",
+                        layout.hour_branch_prev);
+        add_step_button("input.hour_branch.next", "时支下一项",
+                        layout.hour_branch_next);
     }
 
     if (state.partner_open) {
@@ -2175,6 +2213,24 @@ libliui_result LIBLIUI_CALL lap_control_action(
     } else if (input_open &&
                ends_with(node, "input.hour_branch")) {
         rect = input_layout.hour_branch_field;
+    } else if (input_open &&
+               ends_with(node, "input.year_pillar.prev")) {
+        rect = input_layout.year_pillar_prev;
+    } else if (input_open &&
+               ends_with(node, "input.year_pillar.next")) {
+        rect = input_layout.year_pillar_next;
+    } else if (input_open &&
+               ends_with(node, "input.month_branch.prev")) {
+        rect = input_layout.month_branch_prev;
+    } else if (input_open &&
+               ends_with(node, "input.month_branch.next")) {
+        rect = input_layout.month_branch_next;
+    } else if (input_open &&
+               ends_with(node, "input.hour_branch.prev")) {
+        rect = input_layout.hour_branch_prev;
+    } else if (input_open &&
+               ends_with(node, "input.hour_branch.next")) {
+        rect = input_layout.hour_branch_next;
     } else if (input_open && ends_with(node, "input.latitude")) {
         rect = input_layout.latitude_field;
     } else if (input_open && ends_with(node, "input.longitude")) {
@@ -2368,6 +2424,16 @@ int main(int argc, char** argv) {
     input_current.day_birth = true;
     qizheng::app::RuleInput rule_input{
         options.year_stem, options.year_branch, options.month_branch};
+    const auto sync_input_current = [&] {
+        input_current.current_year_pillar_text =
+            qizheng::pillar_name(qizheng::Pillar{
+                rule_input.year_stem, rule_input.year_branch});
+        input_current.current_month_branch_text =
+            std::string{qizheng::branch_name(rule_input.month_branch)};
+        input_current.current_hour_branch_text =
+            std::string{qizheng::branch_name(request.hour_branch)};
+    };
+    sync_input_current();
     auto view = qizheng::app::make_chart_view_model(
         *ephemeris, request, rule_input, input_current.day_birth,
         input_current.flow_age);
@@ -2775,6 +2841,7 @@ int main(int argc, char** argv) {
 
         request = std::move(next_request);
         rule_input = next_rule;
+        sync_input_current();
         western_request = std::move(next_western);
         partner_request = std::move(next_partner_western);
         fill_composite_input_current(
@@ -3214,8 +3281,11 @@ int main(int argc, char** argv) {
                     qizheng::app::apply_rule_key(event, rule_input);
             }
             view_changed = chart_changed || rule_changed;
-            if (view_changed && !rebuild_view()) {
-                return;
+            if (view_changed) {
+                sync_input_current();
+                if (!rebuild_view()) {
+                    return;
+                }
             }
         }
         if (!shell_consumed && !view_changed) {

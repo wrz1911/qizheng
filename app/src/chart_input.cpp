@@ -136,6 +136,16 @@ parse_branch_text(std::string_view text) {
 
 }  // namespace
 
+std::expected<qizheng::Pillar, std::string>
+parse_year_pillar(std::string_view text) {
+    return parse_year_pillar_text(text);
+}
+
+std::optional<qizheng::EarthlyBranch>
+parse_branch(std::string_view text) {
+    return parse_branch_text(text);
+}
+
 std::expected<ParsedChartInput, std::string> parse_chart_input(
     const ChartInputDraft& draft) {
     ParsedChartInput result;

@@ -234,7 +234,8 @@ ctest --test-dir build-app --output-on-failure
   粉色高亮对应年格；
   真实 DE440s 排盘、命/身、
   十一曜表（含庙旺）、方向键切换时支/身宫法、`[`/`]` 与 `,`/`.` 的应用内
-  步进年柱/月支、显式 TDB/UT1、`--utc`/`--ut1` 民用时刻、时支参数与 PNG
+  步进年柱/月支、面板年/月/时步进按钮、显式 TDB/UT1、`--utc`/`--ut1`
+  民用时刻、时支参数与 PNG
   快照；左侧显示命身、图例、神煞规则（六条）、分组星格摘要、卦气与说明，
   盘圈另有星格外环，右侧显示十一曜、十八化曜（三列）、
   其余二十四表（六列四行）、四规则与快捷键，四凶行用危险色。流年页
@@ -362,7 +363,7 @@ ctest --test-dir build-app --output-on-failure
   `step_days` 默认 0.5 天（须 ≤1 天）、`max_events` 默认 1024；桩与真实
   DE440s 测试；应用层面板由 ADR-0054 接入；详见下面项目记忆；
 - 已实现应用西洋流年双轮盘：盘种菜单固定六项中的“流年”（LAP/CLI 标识
-  `transit`）；输入面板现为 540×672、十个字段，流年/推运共享“目标时刻”
+  `transit`）；输入面板现为 540×672、十个字段与六个步进按钮，流年/推运共享“目标时刻”
   为第十个文本字段（空=星盘时刻）；视图模型 `make_western_transit_view_model`
   生成流年视图，页面为内圈本命、外圈流年双轮与中心流年→本命相位；后续
   ADR-0051 加入流年自身角度/宫位与星体间相位；真实 LAP/快照验证；详见
@@ -497,7 +498,7 @@ ctest --test-dir build-app --output-on-failure
   清除时间覆盖并恢复跟随第一盘（保留坐标覆盖与面板）；LAP 增加
   `topbar.partner`、`partner_input.*`、`partner_input.clear_jd`、
   `state.partner_*`；`qizheng.app` 与真实 LAP/快照验证；第一盘面板为
-  540×672、十字段；
+  540×672、十个字段与六个步进按钮；
 - 已实现应用西洋关系盘：盘种菜单扩为八项（关系盘，LAP/CLI 标识
   `relationship`）；新增 `make_western_relationship_view_model`：第一盘
   `Chart` 为内圈/宫头容器，`relationship_bodies` 为第二盘外圈十曜，
@@ -532,8 +533,9 @@ ctest --test-dir build-app --output-on-failure
   神煞全部 99 表及十二长生、空亡/孤虚已显示于盘圈神煞环，四煞、隔角、
   干神起止宿度已在左栏显示，卦气已在整页显示，星格命中名已显示于盘圈
   外环；`Chart` 接入、显式
-  时支选择器与年柱/月支选择器尚未实现（直接输入已由 ADR-0085/ADR-0086 实现，键盘步进与
-  四柱用时也已存在）；四柱/节气月领域历法层与
+  时支/年柱/月支下拉选择器尚未实现（直接输入已由 ADR-0085/ADR-0086 实现，
+  面板步进按钮由 ADR-0091 实现，键盘步进与四柱用时也已存在）；
+  日时步进尚未实现；四柱/节气月领域历法层与
   应用内四柱用时已实现，但星盘时刻与四柱用时仍独立，统一本地出生时间、
   时区/DST/真太阳时尚未实现；时支选择器/日时
   步进、盘面指针交互（已实现顶部菜单、时间/地点面板与第二盘面板的指针
@@ -556,6 +558,20 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用输入面板年柱/月支/时支步进按钮（2026-12-26，已实现）**：
+  在 540×672 时间/地点面板中，将显式年柱/月支/时支字段宽度由 156 缩为
+  122，各加一对 17×36 的 ghost “‹/›”按钮；字段非空按字段文本步进，
+  字段为空以当前活动年柱/月支/时支为起点，只改草稿、不自动应用，步进后
+  焦点落到对应字段；四柱用时非空时按钮禁用、点击不生效，与键盘步进
+  暂停一致。LAP 新增六个 `input.*.prev/next` 按钮对象，四柱模式下带
+  disabled 标志；`qizheng.app` 核对禁用、空字段回退与年柱乙丑/月支丑/
+  时支亥，真实 LAP 核对步进后 `state.rule_subtitle` 未变、随后应用仍正确。
+  仅重拍输入面板截图，其余 4 张七政截图逐字节不变；默认 18/18、应用
+  19/19、严格警告 19/19 零警告。来源：`app/src/chart_input.hpp`、
+  `app/src/chart_input.cpp`、`app/src/shell.hpp`、`app/src/shell.cpp`、
+  `app/src/main.cpp`、`app/tests/app_test.cpp`；决定见
+  [ADR-0091](docs/adr/0091-app-input-step-buttons.md)、`docs/APP.md`、
+  `docs/LAP.md` 与 `docs/JAVA-RENDERING.md`。
 - **应用七政星格分组摘要（2026-12-26，已实现）**：将左栏两行“星格：”摘要
   改为吉格、忌格、未分三组常显列表，空组不显示；组内按规则表顺序、
   显示宽度 66 换行（省略号后总宽不超过 68），首行带组前缀，续行以
@@ -2053,4 +2069,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0088](docs/adr/0088-qizheng-star-patterns-ninth-batch.md)
 - [ADR-0089](docs/adr/0089-qizheng-star-patterns-tenth-batch.md)
 - [ADR-0090](docs/adr/0090-app-star-pattern-grouped-summary.md)
+- [ADR-0091](docs/adr/0091-app-input-step-buttons.md)
 - [NOTICE.md](NOTICE.md)

@@ -87,6 +87,12 @@ host 的 grant 提供：
 | `qizheng:object:input.year_pillar` | text_field | `click` | 面板打开时才存在；显式年柱（如甲子或拼音）；留空沿用当前，四柱用时非空时忽略 |
 | `qizheng:object:input.month_branch` | text_field | `click` | 面板打开时才存在；显式月支（如寅或拼音）；留空沿用当前，四柱用时非空时忽略 |
 | `qizheng:object:input.hour_branch` | text_field | `click` | 面板打开时才存在；显式时支（如戌或拼音）；留空沿用当前，四柱用时非空时忽略 |
+| `qizheng:object:input.year_pillar.prev` | button | `click` | 面板打开时才存在；显式年柱草稿减一，四柱用时非空时带 disabled |
+| `qizheng:object:input.year_pillar.next` | button | `click` | 面板打开时才存在；显式年柱草稿加一，四柱用时非空时带 disabled |
+| `qizheng:object:input.month_branch.prev` | button | `click` | 面板打开时才存在；显式月支草稿减一，四柱用时非空时带 disabled |
+| `qizheng:object:input.month_branch.next` | button | `click` | 面板打开时才存在；显式月支草稿加一，四柱用时非空时带 disabled |
+| `qizheng:object:input.hour_branch.prev` | button | `click` | 面板打开时才存在；显式时支草稿减一，四柱用时非空时带 disabled |
+| `qizheng:object:input.hour_branch.next` | button | `click` | 面板打开时才存在；显式时支草稿加一，四柱用时非空时带 disabled |
 | `qizheng:object:input.latitude` | text_field | `click` | 面板打开时才存在；纬度文本 |
 | `qizheng:object:input.longitude` | text_field | `click` | 面板打开时才存在；经度文本 |
 | `qizheng:object:input.flow_age` | text_field | `click` | 面板打开时才存在；流年虚岁文本（留空不标） |
@@ -353,7 +359,14 @@ LAP 客户端应使用 `observe.snapshot` 得到的 bounds，而不是假设固�
 `input.time` 独立的四柱用时字段；四柱用时留空时，也可在
 `input.year_pillar`、`input.month_branch` 与 `input.hour_branch` 直接填写
 显式年柱、月支与时支，
-留空沿用当前值：
+留空沿用当前值。
+
+`input.year_pillar.prev`/`input.year_pillar.next`、
+`input.month_branch.prev`/`input.month_branch.next` 与
+`input.hour_branch.prev`/`input.hour_branch.next` 是六个草稿步进按钮。
+字段非空时按字段文本步进，字段为空时以 `ChartInputCurrent` 的当前活动
+年柱/月支/时支起步；只改草稿，不自动 `apply`。四柱用时非空时这些对象
+带 disabled 标志，点击不生效且不移动焦点。步进成功后焦点落在对应字段。
 
 ```sh
 ../libliui/scripts/lap call --socket /tmp/qizheng-lap.sock act \
@@ -493,6 +506,8 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   （中文或拼音），空值沿用当前显式年/月柱/时支；四柱用时非空时忽略
   这三个字段。时支非空值写入 `ChartRequest::hour_branch`，从而改变命宫、
   大限区间与盘面。四柱模式下年/月/时柱快捷键被锁，`↑`/`↓` 身法仍可用；
+  六个步进按钮共用 `handle_shell_pointer`；字段为空时以
+  `ChartInputCurrent` 当前活动值为起点，四柱用时非空时按钮禁用；
 - 窗口关闭或应用正常退出时，应用先停止 host tick 线程，再销毁
   CanvasAgency、World host 与帧提供器；`lap stop` 以 SIGTERM 终止常驻
   进程，socket 由系统清理/下次 `lap run` 处理。
@@ -550,7 +565,9 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   乙丑/卯/亥应用后 `state.rule_subtitle` 为“显式 乙丑年 · 卯月 · 亥时”，
   无效六十甲子、月支与时支显示对应错误并保持面板，填写四柱用时后直接
   输入被忽略；`input.local_time` 聚焦/预填也已核对；
-  `input.local_time` 聚焦/预填也已核对；
+  `input.year_pillar.next` 点击把空年柱草稿改为“乙丑”，
+  `state.rule_subtitle` 仍保持“显式 甲子年 · 寅月 · 戌时”，证明步进
+  只改草稿；四柱用时非空时六个步进按钮对象带 disabled 标志；
 - 卦气昼夜的 LAP 验证：打开面板后点击 `input.day.night`，
   `state.input_day_birth` 为 `night` 而 `state.day_birth` 仍为 `day`；
   点击 `input.apply` 后 `state.day_birth` 为 `night`、`state.guaqi` 以

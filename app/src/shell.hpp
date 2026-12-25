@@ -175,6 +175,12 @@ struct ShellInputLayout {
     libliui::core::Rect year_pillar_field{};
     libliui::core::Rect month_branch_field{};
     libliui::core::Rect hour_branch_field{};
+    libliui::core::Rect year_pillar_prev{};
+    libliui::core::Rect year_pillar_next{};
+    libliui::core::Rect month_branch_prev{};
+    libliui::core::Rect month_branch_next{};
+    libliui::core::Rect hour_branch_prev{};
+    libliui::core::Rect hour_branch_next{};
     libliui::core::Rect latitude_field{};
     libliui::core::Rect longitude_field{};
     libliui::core::Rect flow_age_field{};
@@ -260,6 +266,8 @@ struct ShellState {
     std::array<std::optional<libliui::ui::TextEdit>, 10> input_edits;
     libliui::core::Rect input_panel_rect{};
     int input_hovered_field = -1;
+    /// 0..5 对应年柱/月支/时支的减一与加一步进按钮；-1 为未悬浮。
+    int input_step_hover = -1;
     int input_basis_hover = -1;
     int input_house_hover = -1;
     int input_day_hover = -1;
