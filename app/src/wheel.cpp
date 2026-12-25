@@ -185,8 +185,8 @@ struct MansionLabel {
     geometry.center_disc_radius = radius * 0.14f;
     geometry.house_ring_inner = radius * 0.17f;
     geometry.house_ring_outer = radius * 0.34f;
-    geometry.branch_label_radius = radius * 0.225f;
-    geometry.house_label_radius = radius * 0.295f;
+    geometry.branch_label_radius = radius * 0.215f;
+    geometry.house_label_radius = radius * 0.305f;
     geometry.limit_ring_inner = radius * 0.875f;
     geometry.limit_ring_outer = radius * 0.945f;
     geometry.limit_ring_label_radius = radius * 0.905f;
@@ -326,9 +326,10 @@ struct MansionLabel {
             result != LIBLIUI_RESULT_OK) {
             return result;
         }
-        branch_style.size = 14.0f * geometry.scale;
+        branch_style.size = 11.0f * geometry.scale;
         branch_style.bold = true;
         std::string branch_label{chart_body_name(*ruler)};
+        branch_label += branch_trigram(branch_enum);
         branch_label += branch_name(branch_enum);
 
         const Point branch_point =

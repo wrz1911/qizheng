@@ -146,8 +146,8 @@ ctest --test-dir build-app --output-on-failure
   由宫支与命宫填写；宫序见 ADR-0003；
 - 已实现十二宫支主星查表：`branch_ruler(branch)` 按传统星座守护关系返回
   土、土、木、火、金、水、日、月、水、金、火、木（子至亥），无效宫支
-  返回空值；应用宫支环显示“宫主+宫支”并按主星分组色着色；见
-  ADR-0058 与 [docs/CHART.md](docs/CHART.md)；
+  返回空值；应用宫支环显示“宫主+卦+宫支”（如“土坎子”）并按主星分组
+  色着色；见 ADR-0058、ADR-0061 与 [docs/CHART.md](docs/CHART.md)；
 - 已实现身宫与身度：`SelfPalaceModel`（默认 `Moon` 太阴为身，可选
   `HourToYou` 生时逆酉）、`SelfPoint`、`self_palace`、`self_point`；
   身度固定取太阴授时历宿度；`ChartOptions::self_palace_model`、`Chart::self`
@@ -214,7 +214,7 @@ ctest --test-dir build-app --output-on-failure
   固定输入面板、第二盘输入浮层与组合盘宫头/参考地点面板。每个盘种仍是
   1640×900 基准的单一整页浅色盘面，页面区域变化时等比缩放，不增加
   显示模式或主题切换。七政四余页的圆环按实际宫界、宿界
-  与度数排布，宫支环附宫主星（如“土子”“金酉”），圆心为命宫/身宫/
+  与度数排布，宫支环显示“宫主+卦+宫支”（如“土坎子”“金兑酉”），圆心为命宫/身宫/
   起限摘要，宫位环外是十二宫大限起岁环
   及虚岁年格细刻度；选择流年虚岁后圆心追加“大限 宫名”与
   “流年 年柱 · N 岁”（排成五行），环上以蓝色高亮所在大限宫段、
@@ -1225,6 +1225,18 @@ ctest --test-dir build-app --output-on-failure
   [ADR-0058](docs/adr/0058-branch-rulers-and-ring-labels.md)、
   `docs/CHART.md`、`docs/HOUSES.md`、`docs/APP.md` 与
   `docs/JAVA-RENDERING.md`。
+- **七政宫支环加入后天八卦（2026-12-26，已实现）**：对照 Java 传统盘
+  单盘配置 `half_ring1:=full_twelve_signs` 的“宫主＋卦＋宫支”顺序
+  （如“金兑酉”；Java 简化资源以“干”代“乾”），把七政宫支环由
+  “宫主＋宫支”改为依次拼接 `chart_body_name(branch_ruler)`、
+  `branch_trigram`、`branch_name`，如“土坎子”“金兑酉”；字号由 14 降为
+  11，宫支/宫名标签中心由 0.225R/0.295R 调为 0.215R/0.305R，宫主颜色与
+  粗体不变。默认盘左右水平最不利位置的“官禄/木乾亥”“田宅/水巽巳”
+  经真实 Wayland 截图核对不互压；重拍默认、流年虚岁、四柱、盘种菜单与
+  输入面板 5 张七政截图。西洋盘与领域接口未改。来源：
+  `app/src/wheel.cpp` 与真实 Wayland 截图；决定见
+  [ADR-0061](docs/adr/0061-qizheng-branch-trigram-ring.md)、`docs/APP.md`、
+  `README.md` 与 `docs/JAVA-RENDERING.md`。
 - **西文单轮盘卦支宫主行与单轮外圈重排（2026-12-26，已实现）**：
   Java 占星盘 `astro_ring5:=aspects_ring6` 且
   `aspects_ring6:=full_twelve_signs_alt`，在星座名（`astro_ring6:=
@@ -1359,4 +1371,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0058](docs/adr/0058-branch-rulers-and-ring-labels.md)
 - [ADR-0059](docs/adr/0059-western-house-name-labels.md)
 - [ADR-0060](docs/adr/0060-western-sign-branch-ruler-ring.md)
+- [ADR-0061](docs/adr/0061-qizheng-branch-trigram-ring.md)
 - [NOTICE.md](NOTICE.md)
