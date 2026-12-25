@@ -917,12 +917,33 @@ struct MansionLabel {
         !result) {
         return result.error().code;
     }
-    const float label_radius =
-        0.5f * (geometry.flow_shensha_inner_radius +
-                geometry.flow_shensha_outer_radius);
+    const double label_radius =
+        0.5 * (geometry.flow_shensha_inner_radius +
+               geometry.flow_shensha_outer_radius);
+    const double band_height =
+        geometry.flow_shensha_outer_radius -
+        geometry.flow_shensha_inner_radius;
+    constexpr std::array<float, 5> kFontSizes = {
+        7.6f, 7.2f, 6.8f, 6.4f, 6.0f};
     for (std::size_t branch = 0; branch < kEarthlyBranchCount; ++branch) {
-        const std::string& label = view.flow_shensha_labels[branch];
-        if (label.empty()) {
+        std::vector<const std::string*> labels;
+        const auto add_label = [&labels](const std::string& label) {
+            if (label.empty()) {
+                return;
+            }
+            for (const std::string* existing : labels) {
+                if (*existing == label) {
+                    return;
+                }
+            }
+            labels.push_back(&label);
+        };
+        add_label(view.flow_shensha_labels[branch]);
+        for (const std::string& label :
+             view.flow_after_shensha_labels[branch]) {
+            add_label(label);
+        }
+        if (labels.empty()) {
             continue;
         }
         const double start =
@@ -932,13 +953,69 @@ struct MansionLabel {
                 (branch + kEarthlyBranchCount - 1) %
                 kEarthlyBranchCount];
         const double width = normalize_degrees(end - start);
-        const double middle = angle_from_lambda(start + width * 0.5);
-        const Point point = point_at(
-            geometry.cx, geometry.cy, label_radius, middle);
-        if (const auto result = draw_centered_text(
-                canvas, point.x, point.y, label, style);
-            result != LIBLIUI_RESULT_OK) {
-            return result;
+        bool placed = false;
+        for (const float font_size : kFontSizes) {
+            TextStyle branch_style = style;
+            branch_style.size = font_size * geometry.scale;
+            const auto metrics = canvas.text_metrics(branch_style);
+            if (!metrics) {
+                return metrics.error().code;
+            }
+            const double text_height =
+                static_cast<double>(metrics->ascent + metrics->descent);
+            if (text_height + 2.0 * geometry.scale > band_height) {
+                continue;
+            }
+            std::vector<double> widths;
+            widths.reserve(labels.size());
+            double total_width = 0.0;
+            for (const std::string* label : labels) {
+                const auto measured =
+                    canvas.measure_text(*label, branch_style);
+                if (!measured) {
+                    return measured.error().code;
+                }
+                widths.push_back(*measured);
+                total_width += *measured;
+            }
+            constexpr double kMarginDeg = 1.5;
+            const double available_px =
+                (width - 2.0 * kMarginDeg) * kPi / 180.0 *
+                label_radius;
+            const double min_gap = 1.5 * geometry.scale;
+            if (available_px < total_width ||
+                (labels.size() > 1 &&
+                 available_px - total_width <
+                     min_gap * static_cast<double>(labels.size() - 1))) {
+                continue;
+            }
+            const double gap =
+                (available_px - total_width) /
+                static_cast<double>(labels.size() + 1);
+            double cursor = gap;
+            for (std::size_t index = 0; index < labels.size();
+                 ++index) {
+                const double center_px =
+                    cursor + widths[index] * 0.5;
+                const double longitude =
+                    start + kMarginDeg +
+                    center_px * 180.0 / (kPi * label_radius);
+                const Point point = point_at(
+                    geometry.cx, geometry.cy, label_radius,
+                    angle_from_lambda(longitude));
+                if (const auto result = draw_centered_text(
+                        canvas, point.x, point.y, *labels[index],
+                        branch_style);
+                    result != LIBLIUI_RESULT_OK) {
+                    return result;
+                }
+                cursor += widths[index] + gap;
+            }
+            placed = true;
+            break;
+        }
+        if (!placed) {
+            return LIBLIUI_RESULT_INTERNAL;
         }
     }
     return LIBLIUI_RESULT_OK;

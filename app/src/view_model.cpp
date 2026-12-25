@@ -23,6 +23,12 @@ inline constexpr std::array<std::string_view, 12>
         "guanfu",  "sifu",    "suipo",   "longde",
         "baihu",   "tiande",  "diaoke",  "bingfu"};
 
+// 《星学大成》卷三“总论驾后神煞歌”所列七项；均使用 GoodStar 年支表。
+inline constexpr std::array<std::string_view, 7>
+    kFlowAfterShenshaIds = {
+        "hongluan", "tianxi", "xueren", "chenfu",
+        "jieshen", "tianku", "pitou"};
+
 [[nodiscard]] std::string fixed(double value, int precision) {
     std::ostringstream out;
     out << std::fixed << std::setprecision(precision) << value;
@@ -389,6 +395,40 @@ make_chart_view_model(const EphemerisProvider& provider,
         }
         if (flow_shensha_count != kFlowYearShenshaIds.size()) {
             return std::unexpected("flow shensha tables incomplete");
+        }
+        std::size_t flow_after_count = 0;
+        for (const std::string_view id : kFlowAfterShenshaIds) {
+            const ShenshaTableEntry* table = nullptr;
+            for (const ShenshaTableEntry& candidate :
+                 flow_shensha->tables) {
+                if (candidate.id == id) {
+                    table = &candidate;
+                    break;
+                }
+            }
+            if (table == nullptr) {
+                return std::unexpected(
+                    "flow after shensha table missing: " +
+                    std::string(id));
+            }
+            if (table->placement.count != 1) {
+                return std::unexpected(
+                    "flow after shensha placement: " +
+                    std::string(table->name));
+            }
+            const std::size_t index = static_cast<std::size_t>(
+                table->placement.branches[0]);
+            if (index >= kEarthlyBranchCount) {
+                return std::unexpected(
+                    "flow after shensha palace invalid");
+            }
+            view.flow_after_shensha_labels[index].push_back(
+                node_name(table->name));
+            ++flow_after_count;
+        }
+        if (flow_after_count != kFlowAfterShenshaIds.size()) {
+            return std::unexpected(
+                "flow after shensha tables incomplete");
         }
         view.flow_year = node_name(heavenly_stem_name(flow_stem)) +
                          node_name(branch_name(flow_branch));

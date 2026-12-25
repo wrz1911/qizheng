@@ -1175,6 +1175,11 @@ int main() {
                     [](const std::string& label) {
                         return !label.empty();
                     }) ||
+        std::any_of(view->flow_after_shensha_labels.begin(),
+                    view->flow_after_shensha_labels.end(),
+                    [](const std::vector<std::string>& labels) {
+                        return !labels.empty();
+                    }) ||
         !contains(view->subtitle, "时支 戌") ||
         !contains(view->footer, "TDB") ||
         !contains(view->footer, "UT1") ||
@@ -1307,6 +1312,65 @@ int main() {
             !annual_matches(flow_fifteen->flow_shensha_labels,
                             kFlowFifteenShensha)) {
             std::puts("flow year shensha ring mismatch");
+            ++failures;
+        }
+        using AfterLabels =
+            std::array<std::vector<std::string_view>,
+                       qizheng::kEarthlyBranchCount>;
+        const AfterLabels kFlowOneAfter = {{
+            {},
+            {},
+            {},
+            {"红鸾"},
+            {"披头"},
+            {},
+            {"天哭"},
+            {},
+            {},
+            {"天喜"},
+            {"血刃", "浮沉", "解神"},
+            {},
+        }};
+        const AfterLabels kFlowFifteenAfter = {{
+            {},
+            {"红鸾"},
+            {"披头"},
+            {},
+            {"天哭"},
+            {},
+            {},
+            {"天喜"},
+            {"血刃", "浮沉", "解神"},
+            {},
+            {},
+            {},
+        }};
+        const auto after_matches =
+            [](const std::array<std::vector<std::string>,
+                                qizheng::kEarthlyBranchCount>& labels,
+               const AfterLabels& expected) {
+                for (std::size_t index = 0; index < expected.size();
+                     ++index) {
+                    if (labels[index].size() !=
+                        expected[index].size()) {
+                        return false;
+                    }
+                    for (std::size_t item = 0;
+                         item < expected[index].size(); ++item) {
+                        if (labels[index][item] !=
+                            expected[index][item]) {
+                            return false;
+                        }
+                    }
+                }
+                return true;
+            };
+        if (!flow_one || !flow_fifteen ||
+            !after_matches(flow_one->flow_after_shensha_labels,
+                           kFlowOneAfter) ||
+            !after_matches(flow_fifteen->flow_after_shensha_labels,
+                           kFlowFifteenAfter)) {
+            std::puts("flow year after shensha mismatch");
             ++failures;
         }
     }

@@ -89,6 +89,10 @@ struct ChartViewModel {
     std::string flow_small_limit;
     /// 流年十二神煞，按宫支索引；仅在 `flow_age` 存在时非空。
     std::array<std::string, kEarthlyBranchCount> flow_shensha_labels{};
+    /// 流年驾后七神煞（红鸾、天喜、血刃、浮沉、解神、天哭、披头），
+    /// 按宫支归组；仅在 `flow_age` 存在时非空。
+    std::array<std::vector<std::string>, kEarthlyBranchCount>
+        flow_after_shensha_labels{};
     /// 大限各宫起岁（虚岁，已格式化，如“1”“81.5”），按 House 枚举顺序。
     std::array<std::string, kHouseCount> limit_start_ages{};
     /// 规则输入摘要，格式如“显式 甲子年 · 寅月 · 戌时”或“四柱 …”。

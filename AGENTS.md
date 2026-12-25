@@ -444,6 +444,10 @@ ctest --test-dir build-app --output-on-failure
   `flow_shensha_labels`；盘圈在星格环与大限环之间新增强调色流年
   神煞环，LAP 新增 `state.flow_shensha`；未选流年时原环层与截图不变；
   详见下面项目记忆；
+- 已实现七政流年驾后七神煞：按《星学大成》卷三“总论驾后神煞歌”，以
+  流年支补入红鸾、天喜、血刃、浮沉、解神、天哭、披头，生成
+  `flow_after_shensha_labels`；与驾前十二同环并按宫弧单行排布，LAP
+  新增 `state.flow_after_shensha`；详见下面项目记忆；
 - 已实现西洋关系盘（合盘）领域：`RelationshipOptions`/
   `RelationshipBodyPosition`/`RelationshipAspect`/`RelationshipChart` 与
   `build_relationship_chart(base, partner, options)`；由两张已建本命盘给出
@@ -538,6 +542,28 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政流年驾后七神煞（2026-12-26，已实现）**：Java 七政有
+  birth/now 双环及 `now_master_display_list` 36 项；ADR-0073 明确不照搬
+  其 `.prop` 显示名单，因此本轮改从公开典籍取“驾后”口径。《星学大成》
+  卷三“总论驾后神煞歌”（[维基文库](https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_%28%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC%29/%E5%8D%B703)
+  列出“子年红鸾卯为首……血刃浮沉及解神……天哭……披头”七项：红鸾、
+  天喜、血刃、浮沉、解神、天哭、披头；五鬼与驾前官符同义，当前十二项
+  已含官符，本轮不重复加入。七项在 GoodStar `shensha.json` 中分别为
+  `hongluan`、`tianxi`、`xueren`、`chenfu`、`jieshen`、`tianku`、`pitou`，
+  均为年支表且每项恰落一宫。视图新增
+  `flow_after_shensha_labels`（按宫支归组），与既有
+  `flow_shensha_labels`（驾前十二）在盘圈流年环合并显示；同宫多标签
+  沿宫弧单行等距排布，7.6–6.0 自适应字号，环带仍为
+  `0.865–0.895R`。流年 15 岁（戊寅）为丑红鸾、寅披头、辰天哭、
+  未天喜、申血刃/浮沉/解神；`qizheng.app` 核对甲子/戊寅两年的
+  宫支数组，真实 LAP 核对 `state.flow_after_shensha`；重拍流年虚岁
+  截图（流年环共 19 项），其余 4 张七政截图逐像素不变。未实现：Java
+  的 66/36 完整显示名单、按实际当前日期/时辰驱动的 now 环；不复制
+  其 `.prop` 表。来源：`app/src/view_model.*`、`app/src/wheel.cpp`、
+  `app/src/page.cpp`、`app/src/main.cpp`、`app/tests/app_test.cpp`；
+  决定见 [ADR-0078](docs/adr/0078-qizheng-flow-after-shensha.md)、
+  `docs/SHENSHA.md`、`docs/APP.md`、`docs/LAP.md` 与
+  `docs/JAVA-RENDERING.md`。
 - **七政星格规则第三批与判定上下文（2026-12-26，已实现）**：GoodStar
   `styles.json` 中五星合格与政余忌格多用生月、昼夜，但原仓库此前只按
   `Chart` 已有宫支/宿度判定。本轮不引入农历换算或天文日出日落，而是
@@ -1784,4 +1810,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0075](docs/adr/0075-qizheng-star-pattern-nature-colors.md)
 - [ADR-0076](docs/adr/0076-app-western-comparison-chart.md)
 - [ADR-0077](docs/adr/0077-qizheng-star-patterns-third-batch.md)
+- [ADR-0078](docs/adr/0078-qizheng-flow-after-shensha.md)
 - [NOTICE.md](NOTICE.md)
