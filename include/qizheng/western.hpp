@@ -238,6 +238,33 @@ build_transit_chart(const EphemerisProvider& provider, const Chart& natal,
                     double transit_jd_tdb,
                     const TransitOptions& options = {});
 
+/// 次限推运时间键选项。默认每个回归年推进 1 天（1 天 = 1 回归年）。
+struct SecondaryProgressionOptions {
+    double days_per_year = 1.0;
+    double year_days = 365.2422;
+};
+
+/// 次限推运时间映射结果。
+struct SecondaryProgressionMoment {
+    double natal_jd_tdb = 0.0;
+    double target_jd_tdb = 0.0;
+    double progressed_jd_tdb = 0.0;
+    /// target 相对 natal 的回归年数。
+    double age_years = 0.0;
+};
+
+/// 把目标时刻映射为次限推运的星历时刻。
+///
+/// 以 TDB 天为单位：`age_years = (target - natal) / year_days`，
+/// `progressed = natal + age_years * days_per_year`。本函数只做时间键映射，
+/// 不生成星盘；调用方需显式把推进 TDB 换算为 UT1/TT，并以本命地点与
+/// 宫制构造 `ChartRequest`。目标早于本命、输入非有限或选项非正/非有限
+/// 时返回错误；不处理逆向推运、主限或太阳弧。
+[[nodiscard]] std::expected<SecondaryProgressionMoment, std::string>
+secondary_progression_moment(
+    double natal_jd_tdb, double target_jd_tdb,
+    const SecondaryProgressionOptions& options = {});
+
 /// 返照体：太阳返照或太阴返照。其他星体可能逆行或多次回归，尚未定义。
 enum class ReturnBody : std::uint8_t {
     Sun,

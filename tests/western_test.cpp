@@ -746,6 +746,83 @@ int main() {
         ++failures;
     }
 
+    {
+        constexpr double natal_jd = 2461000.5;
+        const double target_jd = natal_jd + 30.0 * 365.2422;
+        const auto progression =
+            qizheng::western::secondary_progression_moment(
+                natal_jd, target_jd);
+        if (!progression ||
+            !near_abs(progression->natal_jd_tdb, natal_jd, 0.0) ||
+            !near_abs(progression->target_jd_tdb, target_jd, 0.0) ||
+            !near_abs(progression->age_years, 30.0, 1e-9) ||
+            !near_abs(progression->progressed_jd_tdb,
+                      natal_jd + 30.0, 1e-9)) {
+            std::puts("secondary progression default mapping mismatch");
+            ++failures;
+        }
+        const auto same =
+            qizheng::western::secondary_progression_moment(
+                natal_jd, natal_jd);
+        if (!same || !near_abs(same->age_years, 0.0, 0.0) ||
+            !near_abs(same->progressed_jd_tdb, natal_jd, 0.0)) {
+            std::puts("secondary progression zero-age mapping mismatch");
+            ++failures;
+        }
+        qizheng::western::SecondaryProgressionOptions custom_options;
+        custom_options.days_per_year = 0.5;
+        custom_options.year_days = 360.0;
+        const auto custom =
+            qizheng::western::secondary_progression_moment(
+                natal_jd, natal_jd + 10.0 * 360.0,
+                custom_options);
+        if (!custom || !near_abs(custom->age_years, 10.0, 1e-9) ||
+            !near_abs(custom->progressed_jd_tdb, natal_jd + 5.0,
+                      1e-9)) {
+            std::puts("secondary progression custom options mismatch");
+            ++failures;
+        }
+        const auto half =
+            qizheng::western::secondary_progression_moment(
+                natal_jd, natal_jd + 0.5 * 365.2422);
+        if (!half || !near_abs(half->age_years, 0.5, 1e-9) ||
+            !near_abs(half->progressed_jd_tdb, natal_jd + 0.5,
+                      1e-9)) {
+            std::puts("secondary progression fractional age mismatch");
+            ++failures;
+        }
+        failures += expect_error(
+            "secondary progression target before natal",
+            qizheng::western::secondary_progression_moment(
+                natal_jd, natal_jd - 1.0));
+        failures += expect_error(
+            "secondary progression non-finite natal",
+            qizheng::western::secondary_progression_moment(
+                std::nan(""), natal_jd));
+        failures += expect_error(
+            "secondary progression non-finite target",
+            qizheng::western::secondary_progression_moment(
+                natal_jd, std::nan("")));
+        auto zero_days = custom_options;
+        zero_days.days_per_year = 0.0;
+        failures += expect_error(
+            "secondary progression zero advance",
+            qizheng::western::secondary_progression_moment(
+                natal_jd, natal_jd + 1.0, zero_days));
+        auto bad_year = custom_options;
+        bad_year.year_days = -1.0;
+        failures += expect_error(
+            "secondary progression negative year length",
+            qizheng::western::secondary_progression_moment(
+                natal_jd, natal_jd + 1.0, bad_year));
+        auto infinite_days = custom_options;
+        infinite_days.days_per_year = INFINITY;
+        failures += expect_error(
+            "secondary progression infinite advance",
+            qizheng::western::secondary_progression_moment(
+                natal_jd, natal_jd + 1.0, infinite_days));
+    }
+
     failures += expect_error(
         "NaN UT1",
         qizheng::earth_orientation(std::nan(""), 2451545.0));

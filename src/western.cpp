@@ -572,6 +572,43 @@ std::expected<TransitChart, std::string> build_transit_chart(
     return transit;
 }
 
+std::expected<SecondaryProgressionMoment, std::string>
+secondary_progression_moment(
+    double natal_jd_tdb, double target_jd_tdb,
+    const SecondaryProgressionOptions& options) {
+    if (!std::isfinite(natal_jd_tdb)) {
+        return std::unexpected("natal_jd_tdb must be finite");
+    }
+    if (!std::isfinite(target_jd_tdb)) {
+        return std::unexpected("target_jd_tdb must be finite");
+    }
+    if (!std::isfinite(options.days_per_year) ||
+        options.days_per_year <= 0.0) {
+        return std::unexpected(
+            "days_per_year must be positive and finite");
+    }
+    if (!std::isfinite(options.year_days) ||
+        options.year_days <= 0.0) {
+        return std::unexpected(
+            "year_days must be positive and finite");
+    }
+    if (target_jd_tdb < natal_jd_tdb) {
+        return std::unexpected(
+            "target_jd_tdb must not precede natal_jd_tdb");
+    }
+    const double age_years =
+        (target_jd_tdb - natal_jd_tdb) / options.year_days;
+    const double progressed_jd_tdb =
+        natal_jd_tdb + age_years * options.days_per_year;
+    if (!std::isfinite(age_years) ||
+        !std::isfinite(progressed_jd_tdb)) {
+        return std::unexpected(
+            "secondary progression result is not finite");
+    }
+    return SecondaryProgressionMoment{
+        natal_jd_tdb, target_jd_tdb, progressed_jd_tdb, age_years};
+}
+
 std::expected<ReturnMoment, std::string>
 find_return(const EphemerisProvider& provider, ReturnBody body,
             double natal_longitude_deg, double target_jd_tdb,

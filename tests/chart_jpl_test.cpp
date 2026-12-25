@@ -308,6 +308,58 @@ int main() {
                         ++failures;
                     }
                 }
+                const double progression_target =
+                    kJd + 30.0 * 365.2422;
+                const auto progression =
+                    qizheng::western::secondary_progression_moment(
+                        kJd, progression_target);
+                if (!progression ||
+                    !near(progression->age_years, 30.0, 1e-9) ||
+                    !near(progression->progressed_jd_tdb,
+                          kJd + 30.0, 1e-9)) {
+                    std::puts(
+                        "western secondary progression mapping mismatch");
+                    ++failures;
+                } else {
+                    const auto progressed_tt = qizheng::tt_jd_from_tdb(
+                        progression->progressed_jd_tdb);
+                    const auto progressed_ut1 = qizheng::ut1_jd_from_tdb(
+                        progression->progressed_jd_tdb);
+                    if (!progressed_tt || !progressed_ut1) {
+                        std::puts(
+                            "western progression time conversion failed");
+                        ++failures;
+                    } else {
+                        const auto progressed =
+                            qizheng::western::build_chart(
+                                *ephemeris,
+                                qizheng::western::ChartRequest{
+                                    progression->progressed_jd_tdb,
+                                    *progressed_ut1, *progressed_tt,
+                                    beijing});
+                        const auto progressed_sun =
+                            ephemeris->apparent_geocentric_ecliptic(
+                                qizheng::Body::Sun,
+                                progression->progressed_jd_tdb);
+                        if (!progressed ||
+                            progressed->request.jd_tdb !=
+                                progression->progressed_jd_tdb ||
+                            !progressed_sun ||
+                            !near(progressed->bodies[0]
+                                      .ecliptic.longitude_deg,
+                                  progressed_sun->longitude_deg, 1e-9) ||
+                            !near(std::remainder(
+                                      progressed_sun->longitude_deg -
+                                          natal->bodies[0]
+                                              .ecliptic.longitude_deg,
+                                      360.0),
+                                  30.0, 5.0)) {
+                            std::puts(
+                                "western secondary progression chart mismatch");
+                            ++failures;
+                        }
+                    }
+                }
             }
         }
     }

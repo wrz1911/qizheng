@@ -6,6 +6,7 @@
 返照时刻查找与 TDB→UT1 换算已进入领域；太阳/太阴返照盘已由应用接入。
 流年叠盘（transit）领域已实现：流年十曜、本命落宫与流年→本命相位；
 应用流年双轮页与流年时刻输入已接入。
+次限推运的时间键已实现；应用推运页尚未接入。
 
 ## 已实现
 
@@ -151,6 +152,26 @@ provider 返回错误时返回错误。领域层不接收流年 UT1/TT：流年�
 TDB，应用显示时间时显式换算 UT1/TT。实现与 Java 版盘种列表、双轮流年
 语义的关系见 [ADR-0031](adr/0031-western-transit-domain.md)。
 
+### 次限推运时间键（secondary progression）
+
+`western::secondary_progression_moment(natal_jd_tdb, target_jd_tdb,
+options)` 把真实世界目标时刻映射为次限推运的星历时刻：
+
+- 选项 `SecondaryProgressionOptions`：`days_per_year` 默认 `1.0`（每个
+  回归年推进 1 个星历日），`year_days` 默认 `365.2422`；两者均须为正且
+  有限；调用方可以显式改变推进率/回归年长度；
+- 计算：`age_years = (target_jd_tdb - natal_jd_tdb) / year_days`，
+  `progressed_jd_tdb = natal_jd_tdb + age_years * days_per_year`；
+- 结果 `SecondaryProgressionMoment` 保留本命/目标 TDB、推进 TDB 与
+  `age_years`。目标等于本命时年龄为 0、推进时刻等于本命；
+- 目标早于本命、输入非有限或结果非有限时返回错误。本轮只处理顺行，
+  不实现逆向推运、主限或太阳弧；
+- 该函数只做时间键映射，不生成星盘。调用方需用
+  `tt_jd_from_tdb`/`ut1_jd_from_tdb` 把推进 TDB 换算为 TT/UT1，并以
+  本命地点/宫制构造 `ChartRequest` 后调用 `build_chart`。Java 版把
+  次限推运列为单轮模式；公开 API 也可用本命/推运双轮呈现，具体应用
+  布局留待后续 ADR。
+
 ## 应用层
 
 应用的 `qizheng.shell` 叶子在顶部绘制 libliui `MenuButton`（标签
@@ -237,6 +258,20 @@ const double return_ut1 = *qizheng::ut1_jd_from_tdb(solar_return->jd_tdb);
 const qizheng::western::TransitChart transit =
     *qizheng::western::build_transit_chart(provider, chart, jd_tdb + 30.0);
 // transit.bodies[] 为流年十曜；transit.aspects[] 为流年→本命相位。
+
+// 次限推运：默认 1 天 = 1 回归年；推运盘需显式换算 UT1/TT 后重建。
+const auto progression = qizheng::western::secondary_progression_moment(
+    jd_tdb, jd_tdb + 30.0 * 365.2422);
+const double progression_tt =
+    *qizheng::tt_jd_from_tdb(progression->progressed_jd_tdb);
+const double progression_ut1 =
+    *qizheng::ut1_jd_from_tdb(progression->progressed_jd_tdb);
+const qizheng::western::Chart progressed_chart =
+    *qizheng::western::build_chart(
+        provider,
+        qizheng::western::ChartRequest{
+            progression->progressed_jd_tdb, progression_ut1,
+            progression_tt, location});
 ```
 
 ## 验证与精度
@@ -271,6 +306,13 @@ const qizheng::western::TransitChart transit =
   - 真实 DE440s 在示例盘后 30 天核对流年十曜黄经与 provider 一致
     （阈值 `1e-9°`）、木星逆行与速度、本命落宫以及 40 条相位中
     太阳→海王刑相（误差约 0.119°）。
+- 次限推运时间键：
+  - 核对默认 30 年目标映射为推进 30 天、目标等于本命时零岁、自定义
+    推进率/回归年长度、半岁映射，以及目标早于本命、非有限输入、零推进
+    和非有限选项的错误；
+  - 真实 DE440s 以 30 年目标得到推进 TDB，显式换算 UT1/TT 后在本命地点
+    重建完整 `Chart`，核对请求 TDB、推运太阳黄经与 provider 一致，
+    以及推运太阳相对本命前进约 30°（容差 5°）。
 - 应用层：`qizheng.app` 用桩 provider 核对太阳返照视图（标题、返照盘
   副标题、四行返照信息、与目标相差 -0.500 天、返照时太阳黄经回到本命）、
   太阴默认下一返照（五行含说明、返照时太阴黄经回到本命）及目标窗口内
@@ -286,7 +328,9 @@ const qizheng::western::TransitChart transit =
 - 太阳/太阴返照已接入应用（目标必须位于返照前后 30 天内；留空取下一
   返照）；流年叠盘与双轮流年页已接入应用（流年时刻留空取星盘时刻）；
   流年日期范围搜索、流年自身角度/宫位与流年星体间相位尚未接入；
-  推运、太阳弧角、关系、组合、比较等西洋盘种；
+  次限推运时间键已实现，但推运应用页、推运目标输入、单轮/双轮布局、
+  推运自身角度/宫位与相位界面尚未接入；逆向推运、主限、太阳弧角、
+  关系、组合、比较等西洋盘种；
 - Koch、Porphyry、Regiomontanus、Campanus、Equal 等其他宫制；
 - 凯龙、谷神、智神、婚神、灶神、恒星与中点；
 - Topocentric 视差、观测者高程、IERS EOP/DUT1，以及本地时区/夏令时、

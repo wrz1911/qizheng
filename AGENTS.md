@@ -25,7 +25,7 @@
 | 规则/数表 | 使用公开、可署名的数据来源，保留出处与许可；不复制 Moira GPL 表 |
 | UI | 应用层基于主线 libliui；首版为仓库内可选 `app/`，领域库不依赖 libliui |
 | 排盘界面 | 每个盘种单一整页浅色盘面，圆环按实际度数排布，四周信息常显；盘种之间用现成菜单切换；不维护显示模式/主题切换；参考 Moira 高分辨率界面的排版，不复制其 GPL 代码或资源 |
-| 西洋占星 | 与七政四余同属一个应用；先做热带黄道本命盘（七政三王、Placidus/整宫制、主要相位、逆行），用 libliui 现成菜单做盘种切换；太阳/太阴返照与流年双轮页已接入，流年日期搜索/推运/合盘与小行星、恒星后补 |
+| 西洋占星 | 与七政四余同属一个应用；先做热带黄道本命盘（七政三王、Placidus/整宫制、主要相位、逆行），用 libliui 现成菜单做盘种切换；太阳/太阴返照与流年双轮页已接入，次限推运时间键已实现（应用页后补），流年日期搜索/推运应用/合盘与小行星、恒星后补 |
 | 推进顺序 | 共享天文与输入基础 → 西洋本命盘领域 → 盘种菜单、西洋单页与基本输入 → 七政四余未完成项 → 西洋进阶盘种 |
 | 开发方式 | 过程透明：每个里程碑提交并推送 GitHub；不重写历史 |
 | 精度 | 不要求逐位复现 Moira/SWE 的 0.0001° 结果；定义并验收自己的精度与边界 |
@@ -276,7 +276,12 @@ ctest --test-dir build-app --output-on-failure
   时刻）；视图模型 `make_western_transit_view_model` 生成流年视图，页面为
   内圈本命、外圈流年双轮与中心流年→本命相位，右侧仅列流年十曜/流年相位；
   真实 LAP/快照验证；详见下面项目记忆；
-- 下一步（尚未实现）：按 ADR-0016 继续推运、合盘等西洋进阶盘种；流年
+- 已实现西洋次限推运时间键：`SecondaryProgressionOptions`/
+  `SecondaryProgressionMoment`/`secondary_progression_moment`；默认
+  1 天 = 1 回归年（365.2422 天），仅把目标 TDB 映射为推进 TDB；真实
+  DE440s 以 30 年目标重建推运盘验证；应用推运页尚未接入；
+- 下一步（尚未实现）：应用接入次限推运页（时间键已实现，推运目标时刻
+  与单轮/双轮布局待 ADR）、再按 ADR-0016 继续合盘等西洋进阶盘种；流年
   日期范围搜索、自身角度/宫位与星体间相位待后续；同时流年星与行限、
   星格、输入完善；星盘时刻与四柱用时仍为独立输入，统一到带时区/夏令时/
   真太阳时的单一本地出生时间也是后续工作。
@@ -299,7 +304,8 @@ ctest --test-dir build-app --output-on-failure
   步进、盘面指针交互（已实现顶部菜单与时间/地点面板的指针交互，圆盘
   本身尚无指针交互）、应用安装与视觉回归也尚未实现；盘种菜单、西洋
   本命盘单页与时间/地点输入面板、太阳/太阴返照盘、流年叠盘领域与
-  双轮流年页已实现，流年日期搜索/自身角度与推运、合盘等进阶盘种尚未实现；
+  双轮流年页与次限推运时间键已实现，流年日期搜索/自身角度、推运应用页
+  与合盘等进阶盘种尚未实现；
   外行星仍用质心段；GoodStar 其余数表待导入。
 
 ## 工作方式
@@ -567,6 +573,21 @@ ctest --test-dir build-app --output-on-failure
   [TransitDialog.java](https://raw.githubusercontent.com/wrz1911/moira-modern/main/src/org/athomeprojects/moira/TransitDialog.java)；
   决定见 [ADR-0031](docs/adr/0031-western-transit-domain.md) 与
   `docs/WESTERN.md`。
+- **西洋次限推运时间键（2026-12-25，已实现）**：核对 Java 版
+  `ChartMode` 的 `SECONDARY_PROGRESSION_MODE`/单轮模式与 `TransitDialog`
+  的目标日期/推进率语义，并参考公开 API 文档的“一星历日 = 一回归年、
+  推运宫位/角度取推运地点”口径；新增 `SecondaryProgressionOptions`
+  （`days_per_year` 默认 1.0、`year_days` 默认 365.2422）、
+  `SecondaryProgressionMoment` 与 `secondary_progression_moment`。公式为
+  `age_years=(target-natal)/year_days`、
+  `progressed=natal+age_years*days_per_year`；目标早于本命、非有限输入、
+  非正/非有限选项返回错误；只处理顺行，只做时间键，不生成星盘。桩测试
+  覆盖默认/自定义/零岁/半岁/错误；真实 DE440s 在 30 年目标重建推运盘，
+  核对推进 TDB、太阳黄经与 provider 一致、太阳相对本命前进约 30°。应用
+  推运页与目标日期输入待后续。来源：`western.hpp/.cpp`、
+  `western_test.cpp`、`chart_jpl_test.cpp`；决定见
+  [ADR-0033](docs/adr/0033-western-secondary-progression.md) 与
+  `docs/WESTERN.md`。
 
 ## 相关文档
 
@@ -620,4 +641,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0030](docs/adr/0030-app-western-return-charts.md)
 - [ADR-0031](docs/adr/0031-western-transit-domain.md)
 - [ADR-0032](docs/adr/0032-app-western-transit-chart.md)
+- [ADR-0033](docs/adr/0033-western-secondary-progression.md)
 - [NOTICE.md](NOTICE.md)
