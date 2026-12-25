@@ -174,17 +174,23 @@ ctest --test-dir build-app --output-on-failure
   与太阳/太阴宫（按《张果星宗》卷 568 算例的逆数口径）；神煞不进入 `Chart`；
   应用整页左侧显示显式年柱/月支/时支下的空亡/孤虚/四煞与八选表；
   见 ADR-0010/ADR-0011/ADR-0012/ADR-0014 与 SHENSHA.md；
-- 已实现可选 `app/`：单一整页浅色排盘界面与 libliui Wayland 窗口；整页由
-  一个自定义 Canvas 叶子绘制，Xun 只承载该叶子；圆环按实际宫界、宿界与
-  度数排布，圆心为命宫/身宫/起限摘要；真实 DE440s 排盘、命/身、十一曜表
-  （含庙旺）、方向键切换时支/身宫法、`[`/`]` 与 `,`/`.` 的应用内步进
-  年柱/月支、显式 TDB/UT1、`--utc`/`--ut1` 民用时刻、时支参数与 PNG 快照；
-  左侧显示命身、图例、神煞与说明，右侧显示十一曜、十八化曜（三列）、
-  四规则与快捷键，四凶行用危险色；默认窗口 1620×880，最小 1280×720，
-  窗口变化只做整页等比缩放；页面坐标、字号与线宽在 `page.*` 手动换算；
-  纯视图模型与页面分层，应用测试 `qizheng.app` 无头验证单页场景、
-  视口适配、键盘映射与摘要；真实窗口快照已检查；详见
-  [docs/APP.md](docs/APP.md)；
+- 已实现可选 `app/`：libliui Wayland 窗口与七政四余/西洋占星两个盘种，
+  Xun 只承载一个 `qizheng.shell` 自定义叶子；顶部 40px 菜单用
+  `MenuButton` + `Menu` 切换盘种，当前项带选中标记，点击菜单外或 `Esc`
+  关闭。每个盘种仍是 1640×900 基准的单一整页浅色盘面，页面区域变化时
+  等比缩放，不增加显示模式或主题切换。七政四余页的圆环按实际宫界、宿界
+  与度数排布，圆心为命宫/身宫/起限摘要；真实 DE440s 排盘、命/身、
+  十一曜表（含庙旺）、方向键切换时支/身宫法、`[`/`]` 与 `,`/`.` 的应用内
+  步进年柱/月支、显式 TDB/UT1、`--utc`/`--ut1` 民用时刻、时支参数与 PNG
+  快照；左侧显示命身、图例、神煞与说明，右侧显示十一曜、十八化曜（三列）、
+  四规则与快捷键，四凶行用危险色。西洋本命盘页显示按上升点定向的圆盘、
+  十曜、十二宫宫头、全部主要相位与说明；时间、地点和宫制通过
+  `--chart-kind`、`--utc`/`--ut1`、`--latitude`/`--longitude`、
+  `--house-system` 输入。默认窗口 1620×880，最小 1280×720；页面坐标、
+  字号与线宽在 `page.*` 手动换算，顶部菜单在窗口坐标独立绘制。应用测试
+  `qizheng.app` 无头验证单页外壳、视口适配、七政键盘映射与摘要、西洋
+  视图模型、菜单项标签/选中标志、按钮打开、菜单项选择、`Esc` 与菜单外
+  关闭；真实窗口快照已检查；详见 [docs/APP.md](docs/APP.md)；
 - 已实现西洋占星共享基础：`GeoLocation`、`EarthOrientation`、
   `earth_orientation`、`local_apparent_sidereal_time_deg`、
   `tt_jd_from_tdb`、`western::angles` 与 `western::house_cusps`
@@ -195,7 +201,7 @@ ctest --test-dir build-app --output-on-failure
   冥王）视位置、±0.5 天中心差分速度与逆行、热带星座/度数、主要相位与
   `AspectOrbs`、宫头到落宫、`ChartRequest`/`Chart`/`build_chart`；
   测试见 `qizheng.western`；见 [docs/WESTERN.md](docs/WESTERN.md)；
-- 下一步（尚未实现）：盘种菜单、西洋本命盘单页与基本时间/地点输入；
+- 下一步（尚未实现）：西洋本命盘的应用内时间/地点输入（当前通过命令行）；
   之后按 ADR-0016 回补七政四余，最后扩展西洋盘种。
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
 - 本地有数据时默认 `ctest` 为 17/17 通过；无数据时两个 JPL 依赖测试按 77 跳过；
@@ -206,9 +212,10 @@ ctest --test-dir build-app --output-on-failure
   其余规则，以及大限虚岁到具体历法日期的时间轴、行限/顶度；化曜/神煞已有
   整页摘要，但四柱/节气月推算、`Chart` 接入、应用内年柱/月支直接输入/
   选择器（已有键盘步进）与完整规则面板尚未实现；应用内日期/时间编辑、
-  时支直接选择/日时步进、盘面指针交互、应用安装与视觉回归也尚未实现；
-  西洋本命盘领域已实现，应用盘种菜单与西洋页面尚未实现；外行星仍用
-  质心段；GoodStar 其余数表待导入。
+  时支直接选择/日时步进、盘面指针交互（已实现顶部菜单指针交互，圆盘
+  本身尚无指针交互）、应用安装与视觉回归也尚未实现；盘种菜单与西洋
+  本命盘单页已实现，西洋盘内时间/地点输入与返照等进阶盘种尚未实现；
+  外行星仍用质心段；GoodStar 其余数表待导入。
 
 ## 工作方式
 
@@ -228,7 +235,8 @@ ctest --test-dir build-app --output-on-failure
   也支持 tabs/segmented 交互。现有 qizheng `Body`/JPL 已包含天王、海王、
   冥王；规划时没有地点、本地恒星时、上升/中天、宫位与相位。结论：先做
   共享地点/恒星时/宫位基础，再做西洋本命盘领域与盘种菜单页面；地点、
-  恒星时、上升/中天与宫位、星座/相位/逆行与本命盘领域现已实现（见下两条）；
+  恒星时、上升/中天与宫位、星座/相位/逆行、本命盘领域与盘种菜单现已
+  实现（见下三条）；
   来源：
   [Moira](https://github.com/wrz1911/moira-modern) 的 `ChartMode.java`、
   `ModeDialog.java`、`moira_s.prop`，[libliui](https://github.com/wrz1911/libliui)
@@ -252,6 +260,18 @@ ctest --test-dir build-app --output-on-failure
   `aspects_orb` 配置。速度使用 TDB ±0.5 天中心差分；落宫由相邻宫头的
   前向黄道弧判断。桩 provider 测试覆盖顺序/经度/速度/逆行/星座/宫位/
   相位/错误路径；真实星历位置与天王/海王/冥王已有 Skyfield/DE440s 参照。
+- **盘种菜单与西洋本命盘单页（2026-12-25，已实现）**：libliui 的
+  `MenuButton` 只有 measure/draw，没有公开点击命中；菜单项使用
+  `Menu` 的 `measure_menu`、`menu_item_rect` 与 `hit_menu`。因此外壳
+  保存按钮矩形并用几何命中触发菜单；菜单在窗口逻辑像素绘制，盘面仍按
+  1640×900 缩放，菜单覆盖在页面上方，点击菜单外或 `Esc` 关闭，切换只改
+  `ShellState::kind`。西洋圆盘以上升点在左侧定向，相位线画在 0.40R 内；
+  十曜和全部主要相位在右侧两列常显；`--chart-kind`、`--latitude`、
+  `--longitude`、`--house-system` 提供启动输入，应用内时间/地点输入
+  尚未实现。应用测试覆盖十曜视图、22 条相位桩盘、菜单状态与命中；真实
+  快照见 [docs/APP.md](docs/APP.md)。来源：
+  [libliui](https://github.com/wrz1911/libliui) 的
+  `include/libliui/ui/menu*.hpp` 与 `app/src/shell.cpp`。
 - **大限起岁（2026-12-25，已实现）**：GoodStar `qizheng-data` 的
   `data/limits.json` 给出 `wholeYears = 11 + floor(命度在命宫里的度数 / 3)`
   与命宫以后各宫年数。关键在读印刷星案时，整数古度取该度正中，即

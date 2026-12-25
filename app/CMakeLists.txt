@@ -35,7 +35,11 @@ add_library(qizheng_app_view STATIC
     src/interaction.cpp
     src/time_input.cpp
     src/scene.cpp
+    src/shell.cpp
+    src/paint.cpp
     src/page.cpp
+    src/western_view_model.cpp
+    src/western_page.cpp
     src/wheel.cpp)
 target_compile_features(qizheng_app_view PUBLIC cxx_std_26)
 target_include_directories(qizheng_app_view PUBLIC

@@ -1,0 +1,1036 @@
+#include "western_page.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <initializer_list>
+#include <numbers>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#include "libliui/core/path.hpp"
+#include "libliui/ui/canvas.hpp"
+#include "page.hpp"
+#include "paint.hpp"
+
+namespace qizheng::app {
+namespace {
+
+using libliui::core::Canvas;
+using libliui::core::Color;
+using libliui::core::Path;
+using libliui::core::TextStyle;
+using libliui::ui::TextRole;
+using libliui::ui::Theme;
+using libliui::ui::ThemeColor;
+
+constexpr float kLeftX = 30.0f;
+constexpr float kLeftWidth = 360.0f;
+constexpr float kRightX = 1248.0f;
+constexpr float kRightWidth = 360.0f;
+constexpr float kContentRight = 1610.0f;
+constexpr float kWheelCx = 820.0f;
+constexpr float kWheelCy = 448.0f;
+constexpr float kWheelRadius = 372.0f;
+constexpr double kPi = std::numbers::pi;
+
+struct Point {
+    float x = 0.0f;
+    float y = 0.0f;
+};
+
+struct Marker {
+    std::size_t index = 0;
+    double theta_rad = 0.0;
+    double width = 0.0;
+    TextStyle style;
+    Color color;
+    float label_radius = 0.0f;
+};
+
+struct PlacedLabel {
+    double theta_rad = 0.0;
+    double width = 0.0;
+};
+
+[[nodiscard]] double normalize_degrees(double degrees) noexcept {
+    double normalized = std::fmod(degrees, 360.0);
+    if (normalized < 0.0) {
+        normalized += 360.0;
+    }
+    return normalized;
+}
+
+/// 以返回的屏幕角度旋转圆盘，使上升点位于左侧。角度自 12 点钟起顺时针。
+[[nodiscard]] double angle_from_lambda(double lambda_deg,
+                                       double ascendant_deg) noexcept {
+    return normalize_degrees(270.0 + ascendant_deg - lambda_deg);
+}
+
+[[nodiscard]] Point point_at(float cx, float cy, float radius,
+                             double theta_deg) noexcept {
+    const double theta = theta_deg * kPi / 180.0;
+    return Point{static_cast<float>(cx + radius * std::sin(theta)),
+                 static_cast<float>(cy - radius * std::cos(theta))};
+}
+
+[[nodiscard]] libliui_result resolve_color(const Theme& theme,
+                                           ThemeColor token, Color& out) {
+    auto color = theme.color(token);
+    if (!color) {
+        return color.error().code;
+    }
+    out = *color;
+    return LIBLIUI_RESULT_OK;
+}
+
+[[nodiscard]] libliui_result resolve_text_style(const Theme& theme,
+                                                TextRole role,
+                                                ThemeColor color,
+                                                TextStyle& out) {
+    auto style = libliui::ui::text_style(theme, role, color);
+    if (!style) {
+        return style.error().code;
+    }
+    out = *style;
+    return LIBLIUI_RESULT_OK;
+}
+
+[[nodiscard]] libliui_result draw_centered_text(
+    const Canvas& canvas, float x, float y, std::string_view text,
+    const TextStyle& style) {
+    auto width = canvas.measure_text(text, style);
+    if (!width) {
+        return width.error().code;
+    }
+    auto metrics = canvas.text_metrics(style);
+    if (!metrics) {
+        return metrics.error().code;
+    }
+    const float baseline =
+        y + (metrics->ascent - metrics->descent) * 0.5f;
+    auto drawn =
+        canvas.draw_text(x - *width * 0.5f, baseline, text, style);
+    if (!drawn) {
+        return drawn.error().code;
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
+[[nodiscard]] ThemeColor body_color(Body body) noexcept {
+    switch (body) {
+        case Body::Sun: return ThemeColor::fire;
+        case Body::Moon: return ThemeColor::water;
+        case Body::Mercury: return ThemeColor::accent;
+        case Body::Venus: return ThemeColor::metal;
+        case Body::Mars: return ThemeColor::fire;
+        case Body::Jupiter: return ThemeColor::wood;
+        case Body::Saturn: return ThemeColor::earth;
+        case Body::Uranus: return ThemeColor::water;
+        case Body::Neptune: return ThemeColor::accent;
+        case Body::Pluto: return ThemeColor::danger;
+        case Body::Earth: break;
+    }
+    return ThemeColor::text;
+}
+
+[[nodiscard]] Color aspect_color(western::AspectKind kind) noexcept {
+    switch (kind) {
+        case western::AspectKind::Conjunction: return rgb(0xc28a2c);
+        case western::AspectKind::Sextile: return rgb(0x2c8fae);
+        case western::AspectKind::Square: return rgb(0xcf5e4d);
+        case western::AspectKind::Trine: return rgb(0x3e9468);
+        case western::AspectKind::Opposition: return rgb(0x805eb8);
+    }
+    return rgb(0x8791a8);
+}
+
+[[nodiscard]] libliui_result stroke_circles(
+    const Canvas& canvas, float cx, float cy,
+    std::initializer_list<float> radii, Color color, float width) {
+    auto path = Path::create();
+    if (!path) {
+        return path.error().code;
+    }
+    for (const float radius : radii) {
+        if (auto result = path->circle(cx, cy, radius); !result) {
+            return result.error().code;
+        }
+    }
+    if (auto result =
+            libliui::core::stroke_path(canvas, *path, color, width);
+        !result) {
+        return result.error().code;
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
+[[nodiscard]] const western::BodyPosition* find_body(
+    const western::Chart& chart, Body body) noexcept {
+    for (const western::BodyPosition& position : chart.bodies) {
+        if (position.body == body) {
+            return &position;
+        }
+    }
+    return nullptr;
+}
+
+[[nodiscard]] libliui_result draw_aspect_lines(
+    const Canvas& canvas, const WesternViewModel& view, float cx, float cy,
+    float radius, float scale) {
+    const double ascendant = view.chart.angles.ascendant_deg;
+    for (const western::Aspect& aspect : view.chart.aspects) {
+        const western::BodyPosition* first =
+            find_body(view.chart, aspect.first);
+        const western::BodyPosition* second =
+            find_body(view.chart, aspect.second);
+        if (first == nullptr || second == nullptr) {
+            continue;
+        }
+        const double first_theta =
+            angle_from_lambda(first->ecliptic.longitude_deg, ascendant);
+        const double second_theta =
+            angle_from_lambda(second->ecliptic.longitude_deg, ascendant);
+        const Point first_point = point_at(cx, cy, radius, first_theta);
+        const Point second_point = point_at(cx, cy, radius, second_theta);
+        auto path = Path::create();
+        if (!path) {
+            return path.error().code;
+        }
+        if (auto result =
+                path->move_to(first_point.x, first_point.y);
+            !result) {
+            return result.error().code;
+        }
+        if (auto result =
+                path->line_to(second_point.x, second_point.y);
+            !result) {
+            return result.error().code;
+        }
+        if (auto result = libliui::core::stroke_path(
+                canvas, *path, aspect_color(aspect.kind),
+                0.9f * scale);
+            !result) {
+            return result.error().code;
+        }
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
+[[nodiscard]] libliui_result draw_degree_ticks(
+    const Canvas& canvas, const WesternViewModel& view, float cx, float cy,
+    float outer_radius, float scale) {
+    const float short_inner = outer_radius * 0.974f;
+    const float five_inner = outer_radius * 0.959f;
+    const double ascendant = view.chart.angles.ascendant_deg;
+    auto minor = Path::create();
+    auto five = Path::create();
+    if (!minor || !five) {
+        return LIBLIUI_RESULT_INTERNAL;
+    }
+    for (int degree = 0; degree < 360; ++degree) {
+        const double theta =
+            angle_from_lambda(static_cast<double>(degree), ascendant);
+        const float inner = degree % 5 == 0 ? five_inner : short_inner;
+        const Point from = point_at(cx, cy, inner, theta);
+        const Point to = point_at(cx, cy, outer_radius, theta);
+        auto& path = degree % 5 == 0 ? *five : *minor;
+        if (auto result = path.move_to(from.x, from.y); !result) {
+            return result.error().code;
+        }
+        if (auto result = path.line_to(to.x, to.y); !result) {
+            return result.error().code;
+        }
+    }
+    if (auto result = libliui::core::stroke_path(
+            canvas, *minor, rgb(0xd3d8e5), 0.55f * scale);
+        !result) {
+        return result.error().code;
+    }
+    if (auto result = libliui::core::stroke_path(
+            canvas, *five, rgb(0xb4bdcf), 0.75f * scale);
+        !result) {
+        return result.error().code;
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
+[[nodiscard]] libliui_result draw_zodiac_band(
+    const Canvas& canvas, const WesternViewModel& view, float cx, float cy,
+    float outer_radius, float zodiac_inner_radius) {
+    const double ascendant = view.chart.angles.ascendant_deg;
+    const float thickness = outer_radius - zodiac_inner_radius;
+    for (int sign = 0; sign < 12; ++sign) {
+        if (sign % 2 == 0) {
+            continue;
+        }
+        const double start_lambda = static_cast<double>(sign) * 30.0;
+        const double end_lambda = start_lambda + 30.0;
+        const double start_theta =
+            angle_from_lambda(end_lambda, ascendant);
+        if (auto result = canvas.draw_arc(
+                {cx - outer_radius, cy - outer_radius,
+                 outer_radius * 2.0f, outer_radius * 2.0f},
+                thickness,
+                static_cast<float>(start_theta * kPi / 180.0),
+                static_cast<float>(30.0 * kPi / 180.0),
+                rgb(0xf2f6fc));
+            !result) {
+            return result.error().code;
+        }
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
+[[nodiscard]] libliui_result draw_zodiac_lines(
+    const Canvas& canvas, const WesternViewModel& view, float cx, float cy,
+    float outer_radius, float zodiac_inner_radius, float scale) {
+    const double ascendant = view.chart.angles.ascendant_deg;
+    auto spokes = Path::create();
+    if (!spokes) {
+        return spokes.error().code;
+    }
+    for (int sign = 0; sign < 12; ++sign) {
+        const double theta =
+            angle_from_lambda(sign * 30.0, ascendant);
+        const Point inner =
+            point_at(cx, cy, zodiac_inner_radius, theta);
+        const Point outer = point_at(cx, cy, outer_radius, theta);
+        if (auto result = spokes->move_to(inner.x, inner.y); !result) {
+            return result.error().code;
+        }
+        if (auto result = spokes->line_to(outer.x, outer.y); !result) {
+            return result.error().code;
+        }
+    }
+    if (auto result = libliui::core::stroke_path(
+            canvas, *spokes, rgb(0xb4bdcf), 0.9f * scale);
+        !result) {
+        return result.error().code;
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
+[[nodiscard]] libliui_result draw_house_lines(
+    const Canvas& canvas, const WesternViewModel& view, float cx, float cy,
+    float inner_radius, float outer_radius, float scale) {
+    const double ascendant = view.chart.angles.ascendant_deg;
+    auto spokes = Path::create();
+    if (!spokes) {
+        return spokes.error().code;
+    }
+    for (const double cusp : view.chart.houses.cusp_longitudes_deg) {
+        const double theta = angle_from_lambda(cusp, ascendant);
+        const Point inner = point_at(cx, cy, inner_radius, theta);
+        const Point outer = point_at(cx, cy, outer_radius, theta);
+        if (auto result = spokes->move_to(inner.x, inner.y); !result) {
+            return result.error().code;
+        }
+        if (auto result = spokes->line_to(outer.x, outer.y); !result) {
+            return result.error().code;
+        }
+    }
+    if (auto result = libliui::core::stroke_path(
+            canvas, *spokes, rgb(0xc5ccdd), 0.9f * scale);
+        !result) {
+        return result.error().code;
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
+[[nodiscard]] libliui_result draw_sign_labels(
+    const Canvas& canvas, const WesternViewModel& view, float cx, float cy,
+    float radius, float scale, const Theme& theme) {
+    TextStyle style;
+    if (const auto result = resolve_text_style(
+            theme, TextRole::heading, ThemeColor::text, style);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    style.size = 13.2f * scale;
+    style.bold = true;
+    const double ascendant = view.chart.angles.ascendant_deg;
+    for (std::size_t index = 0; index < 12; ++index) {
+        const double middle =
+            static_cast<double>(index) * 30.0 + 15.0;
+        const double theta = angle_from_lambda(middle, ascendant);
+        const Point point = point_at(cx, cy, radius, theta);
+        const auto sign = static_cast<western::ZodiacSign>(index);
+        if (const auto result = draw_centered_text(
+                canvas, point.x, point.y,
+                western::zodiac_sign_name(sign), style);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
+[[nodiscard]] libliui_result draw_house_numbers(
+    const Canvas& canvas, const WesternViewModel& view, float cx, float cy,
+    float radius, float scale, const Theme& theme) {
+    TextStyle style;
+    if (const auto result = resolve_text_style(
+            theme, TextRole::caption, ThemeColor::text_dim, style);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    style.size = 10.5f * scale;
+    const double ascendant = view.chart.angles.ascendant_deg;
+    for (std::size_t index = 0; index < western::kHouseCount; ++index) {
+        const double start = view.chart.houses.cusp_longitudes_deg[index];
+        const double next =
+            view.chart.houses.cusp_longitudes_deg[(index + 1) %
+                                                 western::kHouseCount];
+        const double width = normalize_degrees(next - start);
+        if (width <= 0.0) {
+            continue;
+        }
+        const double theta =
+            angle_from_lambda(start + width * 0.5, ascendant);
+        const Point point = point_at(cx, cy, radius, theta);
+        if (const auto result = draw_centered_text(
+                canvas, point.x, point.y, std::to_string(index + 1),
+                style);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
+[[nodiscard]] libliui_result draw_body_markers(
+    const Canvas& canvas, const WesternViewModel& view, float cx, float cy,
+    float outer_radius, float marker_radius, float scale,
+    const Theme& theme) {
+    const double ascendant = view.chart.angles.ascendant_deg;
+    std::vector<Marker> markers;
+    markers.reserve(western::kBodyCount);
+    for (std::size_t index = 0; index < view.bodies.size(); ++index) {
+        const WesternBodyRow& row = view.bodies[index];
+        const ThemeColor token = body_color(row.body);
+        Marker marker;
+        marker.index = index;
+        marker.theta_rad =
+            angle_from_lambda(row.wheel_longitude_deg, ascendant) * kPi /
+            180.0;
+        if (const auto result = resolve_color(theme, token, marker.color);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        if (const auto result = resolve_text_style(
+                theme, TextRole::label, token, marker.style);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        marker.style.size = 13.0f * scale;
+        marker.style.bold = true;
+        auto width = canvas.measure_text(row.short_name, marker.style);
+        if (!width) {
+            return width.error().code;
+        }
+        marker.width = *width;
+        markers.push_back(marker);
+    }
+
+    const std::array<float, 4> label_radii = {
+        outer_radius * 0.64f, outer_radius * 0.58f,
+        outer_radius * 0.52f, outer_radius * 0.46f,
+    };
+    std::sort(markers.begin(), markers.end(),
+              [](const Marker& left, const Marker& right) {
+                  return left.theta_rad < right.theta_rad;
+              });
+    std::array<std::vector<PlacedLabel>, label_radii.size()> placed;
+    for (Marker& marker : markers) {
+        for (std::size_t lane = 0; lane < label_radii.size(); ++lane) {
+            bool fits = true;
+            for (const PlacedLabel& other : placed[lane]) {
+                const double delta = std::abs(std::remainder(
+                    marker.theta_rad - other.theta_rad, 2.0 * kPi));
+                const double distance = delta * label_radii[lane];
+                if (distance <
+                    (marker.width + other.width) * 0.5 + 4.0f * scale) {
+                    fits = false;
+                    break;
+                }
+            }
+            if (fits || lane + 1 == label_radii.size()) {
+                marker.label_radius = label_radii[lane];
+                placed[lane].push_back(
+                    PlacedLabel{marker.theta_rad, marker.width});
+                break;
+            }
+        }
+    }
+
+    for (const Marker& marker : markers) {
+        const double theta_deg = marker.theta_rad * 180.0 / kPi;
+        const Point dot =
+            point_at(cx, cy, marker_radius, theta_deg);
+        auto path = Path::create();
+        if (!path) {
+            return path.error().code;
+        }
+        if (auto result = path->circle(dot.x, dot.y, 3.4f * scale);
+            !result) {
+            return result.error().code;
+        }
+        if (auto result =
+                libliui::core::fill_path(canvas, *path, marker.color);
+            !result) {
+            return result.error().code;
+        }
+    }
+
+    for (const Marker& marker : markers) {
+        const double theta_deg = marker.theta_rad * 180.0 / kPi;
+        const Point dot =
+            point_at(cx, cy, marker_radius, theta_deg);
+        const Point label_point =
+            point_at(cx, cy, marker.label_radius, theta_deg);
+        Color leader = marker.color;
+        leader.a *= 0.32f;
+        auto path = Path::create();
+        if (!path) {
+            return path.error().code;
+        }
+        if (auto result = path->move_to(dot.x, dot.y); !result) {
+            return result.error().code;
+        }
+        if (auto result =
+                path->line_to(label_point.x, label_point.y);
+            !result) {
+            return result.error().code;
+        }
+        if (auto result = libliui::core::stroke_path(
+                canvas, *path, leader, 0.8f * scale);
+            !result) {
+            return result.error().code;
+        }
+        if (const auto result = draw_centered_text(
+                canvas, label_point.x, label_point.y,
+                view.bodies[marker.index].short_name, marker.style);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
+[[nodiscard]] libliui_result draw_western_wheel_at(
+    const Canvas& canvas, const WesternViewModel& view, const Theme& theme,
+    float cx, float cy, float outer_radius, float scale) {
+    if (outer_radius <= 0.0f || scale <= 0.0f) {
+        return LIBLIUI_RESULT_OK;
+    }
+    const float zodiac_inner = outer_radius * 0.86f;
+    const float aspect_circle = outer_radius * 0.40f;
+    auto disc = Path::create();
+    if (!disc) {
+        return disc.error().code;
+    }
+    if (auto result = disc->circle(cx, cy, outer_radius); !result) {
+        return result.error().code;
+    }
+    if (auto result =
+            libliui::core::fill_path(canvas, *disc, rgb(0xffffff));
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result = draw_zodiac_band(
+            canvas, view, cx, cy, outer_radius, zodiac_inner);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = stroke_circles(
+            canvas, cx, cy,
+            {outer_radius, outer_radius * 0.95f, zodiac_inner,
+             aspect_circle},
+            rgb(0x8791a8), 1.0f * scale);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_aspect_lines(
+            canvas, view, cx, cy, aspect_circle, scale);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_house_lines(
+            canvas, view, cx, cy, aspect_circle, zodiac_inner, scale);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_zodiac_lines(
+            canvas, view, cx, cy, outer_radius, zodiac_inner, scale);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_degree_ticks(
+            canvas, view, cx, cy, outer_radius, scale);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_sign_labels(
+            canvas, view, cx, cy, outer_radius * 0.905f, scale, theme);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_house_numbers(
+            canvas, view, cx, cy, outer_radius * 0.80f, scale, theme);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    return draw_body_markers(canvas, view, cx, cy, outer_radius,
+                             outer_radius * 0.72f, scale, theme);
+}
+
+[[nodiscard]] libliui_result draw_header(const PageSurface& surface,
+                                         const WesternViewModel& view) {
+    TextStyle title;
+    TextStyle subtitle;
+    TextStyle location;
+    if (const auto result = surface.style(
+            TextRole::title, ThemeColor::text, 24.0f, true, title);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text_dim, 12.2f, false,
+            subtitle);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.style(
+            TextRole::body, ThemeColor::text, 12.2f, false, location);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result =
+            surface.text_baseline(kLeftX, 42.0f, view.title, title);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    float title_width = 0.0f;
+    if (const auto result = surface.width(view.title, title, title_width);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.text_baseline(
+            kLeftX + title_width + 14.0f, 42.0f, view.subtitle, subtitle);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.text_baseline(
+            kContentRight, 42.0f, view.location_subtitle, location,
+            TextAnchor::end);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    Color border;
+    if (const auto result = surface.color(ThemeColor::border, border);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    return surface.fill(kLeftX, 60.0f, kContentRight - kLeftX, 0.8f,
+                        border);
+}
+
+[[nodiscard]] libliui_result draw_footer(const PageSurface& surface,
+                                         const WesternViewModel& view) {
+    Color border;
+    if (const auto result = surface.color(ThemeColor::border, border);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.fill(kLeftX, 838.0f,
+                                          kContentRight - kLeftX, 0.8f,
+                                          border);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    TextStyle style;
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text_dim, 10.6f, false, style);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    return surface.text_top(kLeftX, 846.0f, view.footer, style);
+}
+
+[[nodiscard]] libliui_result draw_label_value(
+    const PageSurface& surface, float label_x, float value_x, float top,
+    float height, std::string_view label, std::string_view value,
+    const TextStyle& label_style, const TextStyle& value_style) {
+    if (const auto result = surface.text_row(label_x, top, height, label,
+                                              label_style);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    return surface.text_row(value_x, top, height, value, value_style);
+}
+
+[[nodiscard]] libliui_result draw_info_block(
+    const PageSurface& surface, const WesternViewModel& view) {
+    if (const auto result = draw_section_heading(
+            surface, kLeftX, 78.0f, kLeftWidth, "盘面");
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    TextStyle label;
+    TextStyle value;
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text_dim, 10.8f, false, label);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.style(
+            TextRole::body, ThemeColor::text, 11.8f, false, value);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    constexpr float kRowTop = 108.0f;
+    constexpr float kRowHeight = 22.0f;
+    if (const auto result = draw_label_value(
+            surface, kLeftX, 78.0f, kRowTop, kRowHeight, "上升",
+            view.ascendant, label, value);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_label_value(
+            surface, kLeftX, 78.0f, kRowTop + kRowHeight, kRowHeight,
+            "中天", view.midheaven, label, value);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    return draw_label_value(
+        surface, kLeftX, 78.0f, kRowTop + kRowHeight * 2.0f, kRowHeight,
+        "宫制", view.house_system, label, value);
+}
+
+[[nodiscard]] libliui_result draw_house_table(
+    const PageSurface& surface, const WesternViewModel& view) {
+    if (const auto result = draw_section_heading(
+            surface, kLeftX, 190.0f, kLeftWidth, "十二宫宫头");
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    TextStyle label;
+    TextStyle value;
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text_dim, 10.8f, false, label);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.style(
+            TextRole::label, ThemeColor::text, 11.6f, false, value);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    constexpr float kRowTop = 222.0f;
+    constexpr float kRowHeight = 21.5f;
+    for (std::size_t index = 0; index < view.houses.size(); ++index) {
+        if (const auto result = draw_label_value(
+                surface, kLeftX, 78.0f,
+                kRowTop + kRowHeight * static_cast<float>(index),
+                kRowHeight, view.houses[index].label,
+                view.houses[index].value, label, value);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
+[[nodiscard]] libliui_result draw_notes(const PageSurface& surface,
+                                        const WesternViewModel& view) {
+    if (const auto result = draw_section_heading(
+            surface, kLeftX, 510.0f, kLeftWidth, "说明");
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    TextStyle style;
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text_dim, 10.8f, false, style);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    const bool placidus =
+        view.chart.request.options.house_system ==
+        western::HouseSystem::Placidus;
+    const std::array<std::string_view, 6> notes = {
+        "星座：热带黄道，每宫 30°。",
+        placidus ? "宫头：Placidus 半日弧三等分。"
+                 : "宫头：整宫制以星座 0° 为界。",
+        "上升与中天按真黄道、真春分点。",
+        "相位只计十曜黄经，不含入出相。",
+        "速度：TDB ±0.5 天中心差分。",
+        "相位表给出实际角距与容许度。",
+    };
+    constexpr float kRowTop = 542.0f;
+    constexpr float kRowHeight = 21.0f;
+    for (std::size_t index = 0; index < notes.size(); ++index) {
+        if (const auto result = surface.text_row(
+                kLeftX,
+                kRowTop + kRowHeight * static_cast<float>(index),
+                kRowHeight, notes[index], style);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
+[[nodiscard]] libliui_result draw_body_table(
+    const PageSurface& surface, const WesternViewModel& view) {
+    if (const auto result = draw_section_heading(
+            surface, kRightX, 78.0f, kRightWidth, "十曜");
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    TextStyle header;
+    TextStyle sign;
+    TextStyle house;
+    TextStyle speed;
+    TextStyle retrograde;
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text_dim, 10.4f, false,
+            header);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.style(
+            TextRole::label, ThemeColor::text, 11.0f, false, sign);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text_dim, 10.6f, false, house);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text_dim, 10.4f, false, speed);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::accent, 10.4f, false,
+            retrograde);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    constexpr float kHeaderTop = 106.0f;
+    constexpr float kHeaderHeight = 18.0f;
+    constexpr float kNameX = 1248.0f;
+    constexpr float kSignX = 1310.0f;
+    constexpr float kHouseX = 1450.0f;
+    constexpr float kSpeedEnd = 1608.0f;
+    if (const auto result = surface.text_row(
+            kNameX, kHeaderTop, kHeaderHeight, "曜", header);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.text_row(
+            kSignX, kHeaderTop, kHeaderHeight, "星座度数", header);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.text_row(
+            kHouseX, kHeaderTop, kHeaderHeight, "宫位", header);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.text_row(
+            kSpeedEnd, kHeaderTop, kHeaderHeight, "速度", header,
+            TextAnchor::end);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    Color border;
+    if (const auto result = surface.color(ThemeColor::border, border);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.fill(
+            kRightX, 124.0f, kRightWidth, 0.7f, border);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    constexpr float kRowTop = 128.0f;
+    constexpr float kRowHeight = 21.5f;
+    for (std::size_t index = 0; index < view.bodies.size(); ++index) {
+        const WesternBodyRow& row = view.bodies[index];
+        const float top =
+            kRowTop + kRowHeight * static_cast<float>(index);
+        TextStyle name_style;
+        if (const auto result = surface.style(
+                TextRole::label, body_color(row.body), 11.4f, true,
+                name_style);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        if (const auto result = surface.text_row(
+                kNameX, top, kRowHeight, row.name, name_style);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        if (const auto result = surface.text_row(
+                kSignX, top, kRowHeight, row.sign_degree, sign);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        if (const auto result = surface.text_row(
+                kHouseX, top, kRowHeight, row.house, house);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        if (const auto result = surface.text_row(
+                kSpeedEnd, top, kRowHeight, row.speed,
+                row.retrograde ? retrograde : speed, TextAnchor::end);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        if (const auto result = surface.fill(
+                kRightX, top + kRowHeight, kRightWidth, 0.6f,
+                rgb(0xe8ecf5));
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
+[[nodiscard]] libliui_result draw_aspect_table(
+    const PageSurface& surface, const WesternViewModel& view) {
+    const std::string heading =
+        "主要相位（" + std::to_string(view.aspects.size()) + "）";
+    if (const auto result = draw_section_heading(
+            surface, kRightX, 354.0f, kRightWidth, heading);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    TextStyle header;
+    TextStyle body;
+    TextStyle note;
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text_dim, 10.4f, false,
+            header);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text, 10.8f, false, body);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text_dim, 10.8f, false, note);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    constexpr float kHeaderTop = 382.0f;
+    constexpr float kHeaderHeight = 18.0f;
+    if (const auto result = surface.text_row(
+            kRightX, kHeaderTop, kHeaderHeight,
+            "星曜 相位 角距/容许度", header);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    Color border;
+    if (const auto result = surface.color(ThemeColor::border, border);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.fill(
+            kRightX, 400.0f, kRightWidth, 0.7f, border);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    constexpr float kRowTop = 404.0f;
+    constexpr float kRowHeight = 18.0f;
+    if (view.aspects.empty()) {
+        return surface.text_row(kRightX, kRowTop, kRowHeight,
+                                "本盘无主要相位。", note);
+    }
+    const std::size_t rows_per_column =
+        (view.aspects.size() + 1) / 2;
+    constexpr std::array<float, 2> kColumnX = {1248.0f, 1428.0f};
+    for (std::size_t index = 0; index < view.aspects.size(); ++index) {
+        const std::size_t column = index / rows_per_column;
+        const std::size_t row_in_column = index % rows_per_column;
+        const float top =
+            kRowTop + kRowHeight * static_cast<float>(row_in_column);
+        if (const auto result = surface.text_row(
+                kColumnX[column], top, kRowHeight,
+                view.aspects[index].text, body);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
+[[nodiscard]] libliui_result draw_western_page_at(
+    const Canvas& canvas, const WesternViewModel& view, const Theme& theme,
+    float offset_x, float offset_y, float scale) {
+    const PageSurface surface(canvas, theme, offset_x, offset_y, scale);
+    if (const auto result = draw_header(surface, view);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_western_wheel_at(
+            canvas, view, theme, offset_x + kWheelCx * scale,
+            offset_y + kWheelCy * scale, kWheelRadius * scale, scale);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_info_block(surface, view);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_house_table(surface, view);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_notes(surface, view);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_body_table(surface, view);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_aspect_table(surface, view);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    return draw_footer(surface, view);
+}
+
+}  // namespace
+
+libliui_result draw_western_page(const Canvas& canvas,
+                                 const libliui::core::Rect& area,
+                                 const WesternViewModel& view,
+                                 const Theme& theme) {
+    if (area.width <= 0.0f || area.height <= 0.0f) {
+        return LIBLIUI_RESULT_OK;
+    }
+    if (const auto result = as_result(canvas.fill_rect(
+            {area.x, area.y, area.width, area.height}, rgb(0xf7f8fb)));
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    const PageViewport viewport = fit_page_viewport(area.width, area.height);
+    if (viewport.scale <= 0.0f) {
+        return LIBLIUI_RESULT_OK;
+    }
+    return draw_western_page_at(canvas, view, theme, area.x + viewport.x,
+                                area.y + viewport.y, viewport.scale);
+}
+
+}  // namespace qizheng::app

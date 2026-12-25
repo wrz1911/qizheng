@@ -9,15 +9,19 @@
 #include <xkbcommon/xkbcommon-keysyms.h>
 
 #include "libliui/core/input.hpp"
+#include "libliui/ui/menu.hpp"
 #include "libliui/ui/theme.hpp"
 #include "libliui/xun.hpp"
 #include "qizheng/ganzhi.hpp"
 #include "qizheng/time.hpp"
+#include "qizheng/western.hpp"
 #include "interaction.hpp"
 #include "page.hpp"
 #include "scene.hpp"
+#include "shell.hpp"
 #include "time_input.hpp"
 #include "view_model.hpp"
+#include "western_view_model.hpp"
 
 namespace {
 
@@ -28,7 +32,7 @@ constexpr qizheng::app::RuleInput kRuleInput{
     qizheng::EarthlyBranch::Yin,
 };
 
-constexpr std::array<double, 7> kPlanetLongitudes = {
+constexpr std::array<double, 10> kPlanetLongitudes = {
     238.92189723742902,  // Sun
     246.70085386380748,  // Moon
     237.48469101801797,  // Mercury
@@ -36,6 +40,13 @@ constexpr std::array<double, 7> kPlanetLongitudes = {
     251.92231464532395,  // Mars
     115.00767020241071,  // Jupiter
     355.2033618354534,   // Saturn
+    4.0,                 // Uranus
+    113.0,               // Neptune
+    300.0,               // Pluto
+};
+
+constexpr std::array<double, 10> kPlanetSpeeds = {
+    0.95, 13.2, -0.6, 1.1, 0.3, 0.1, -0.08, -0.03, -0.02, -0.01,
 };
 
 class StubProvider final : public qizheng::EphemerisProvider {
@@ -47,18 +58,18 @@ public:
 
     std::expected<qizheng::EclipticPosition, std::string>
     apparent_geocentric_ecliptic(qizheng::Body body,
-                                 double) const override {
-        double longitude = 0.0;
-        switch (body) {
-            case qizheng::Body::Sun: longitude = kPlanetLongitudes[0]; break;
-            case qizheng::Body::Moon: longitude = kPlanetLongitudes[1]; break;
-            case qizheng::Body::Mercury: longitude = kPlanetLongitudes[2]; break;
-            case qizheng::Body::Venus: longitude = kPlanetLongitudes[3]; break;
-            case qizheng::Body::Mars: longitude = kPlanetLongitudes[4]; break;
-            case qizheng::Body::Jupiter: longitude = kPlanetLongitudes[5]; break;
-            case qizheng::Body::Saturn: longitude = kPlanetLongitudes[6]; break;
-            default: return std::unexpected("unexpected stub body");
+                                 double jd_tdb) const override {
+        const auto found =
+            std::find(qizheng::western::kBodyOrder.begin(),
+                      qizheng::western::kBodyOrder.end(), body);
+        if (found == qizheng::western::kBodyOrder.end()) {
+            return std::unexpected("unexpected stub body");
         }
+        const std::size_t index = static_cast<std::size_t>(
+            found - qizheng::western::kBodyOrder.begin());
+        const double longitude =
+            kPlanetLongitudes[index] +
+            kPlanetSpeeds[index] * (jd_tdb - kJd);
         return qizheng::EclipticPosition{longitude, 0.0, 1.0};
     }
 
@@ -101,6 +112,75 @@ int main() {
     if (!view) {
         std::fprintf(stderr, "view model: %s\n", view.error().c_str());
         return 1;
+    }
+    const auto jd_tt = qizheng::tt_jd_from_tdb(kJd);
+    if (!jd_tt) {
+        std::fprintf(stderr, "TT: %s\n", jd_tt.error().c_str());
+        return 1;
+    }
+    const qizheng::GeoLocation beijing{39.9042, 116.4074};
+    const qizheng::western::ChartRequest western_request{
+        kJd, kJd, *jd_tt, beijing};
+    const auto western_view =
+        qizheng::app::make_western_view_model(provider, western_request);
+    if (!western_view) {
+        std::fprintf(stderr, "western view model: %s\n",
+                     western_view.error().c_str());
+        return 1;
+    }
+    if (western_view->title != "西洋占星" ||
+        western_view->subtitle != "本命盘 · Placidus" ||
+        western_view->house_system != "Placidus" ||
+        western_view->location_subtitle !=
+            "北纬 39.9042° · 东经 116.4074°" ||
+        western_view->bodies[0].name != "太阳" ||
+        western_view->bodies[0].sign_degree != "天蝎 28°55′" ||
+        western_view->bodies[0].speed != "顺 0.95°/日" ||
+        western_view->bodies[1].sign_degree != "射手 6°42′" ||
+        western_view->bodies[2].name != "水星" ||
+        western_view->bodies[2].sign_degree != "天蝎 27°29′" ||
+        western_view->bodies[2].speed != "逆 0.60°/日" ||
+        !western_view->bodies[2].retrograde ||
+        western_view->bodies[7].sign_degree != "白羊 4°00′" ||
+        western_view->bodies[9].sign_degree != "水瓶 0°00′" ||
+        !western_view->bodies[9].retrograde ||
+        western_view->houses[0].label != "1宫" ||
+        western_view->houses[11].label != "12宫" ||
+        western_view->houses[0].value.empty() ||
+        western_view->ascendant.empty() ||
+        western_view->midheaven.empty() ||
+        western_view->aspects.size() != 22 ||
+        western_view->aspects.size() !=
+            western_view->chart.aspects.size() ||
+        western_view->aspects.empty() ||
+        western_view->aspects[0].text != "日月 合相 7.8°/7.8°" ||
+        !contains(western_view->footer, "TDB ") ||
+        !contains(western_view->footer, "UT1 ") ||
+        !contains(western_view->footer, "TT ")) {
+        std::puts("western view summary mismatch");
+        ++failures;
+    }
+    const qizheng::GeoLocation santiago{-33.4489, -70.6693};
+    const auto santiago_view = qizheng::app::make_western_view_model(
+        provider,
+        qizheng::western::ChartRequest{kJd, kJd, *jd_tt, santiago});
+    if (!santiago_view ||
+        santiago_view->location_subtitle !=
+            "南纬 33.4489° · 西经 70.6693°") {
+        std::puts("southern/western location text mismatch");
+        ++failures;
+    }
+    qizheng::western::ChartOptions whole_sign_options;
+    whole_sign_options.house_system =
+        qizheng::western::HouseSystem::WholeSign;
+    const auto whole_sign_view = qizheng::app::make_western_view_model(
+        provider, qizheng::western::ChartRequest{
+                      kJd, kJd, *jd_tt, beijing, whole_sign_options});
+    if (!whole_sign_view ||
+        whole_sign_view->house_system != "整宫制" ||
+        whole_sign_view->subtitle != "本命盘 · 整宫制") {
+        std::puts("whole-sign western view label mismatch");
+        ++failures;
     }
 
     if (view->chart.life.palace != qizheng::EarthlyBranch::Shen ||
@@ -232,7 +312,7 @@ int main() {
 
     auto scene = qizheng::app::build_scene();
     if (scene.root.kind != libliui::xun::Kind::custom ||
-        scene.root.leaf != "qizheng.page" ||
+        scene.root.leaf != "qizheng.shell" ||
         !scene.root.children.empty() ||
         scene.root.layout.width.mode != libliui::xun::SizeMode::fill ||
         scene.root.layout.height.mode != libliui::xun::SizeMode::fill) {
@@ -292,9 +372,12 @@ int main() {
         return 1;
     }
     libliui::xun::DrawResources resources;
-    if (!qizheng::app::register_chart_leaves(resources, *view, *theme) ||
-        !resources.leaves.contains("qizheng.page")) {
-        std::puts("page leaf registration failed");
+    qizheng::app::ShellState shell_state;
+    const qizheng::app::ShellViews shell_views{&*view, &*western_view};
+    if (!qizheng::app::register_shell_leaf(
+            resources, shell_views, shell_state, *theme) ||
+        !resources.leaves.contains("qizheng.shell")) {
+        std::puts("shell leaf registration failed");
         ++failures;
     }
     const auto plan =
@@ -320,6 +403,68 @@ int main() {
         !near(plan->root.box.width, 1620.0, 1e-3) ||
         !near(plan->root.box.height, 880.0, 1e-3)) {
         std::puts("solved page geometry mismatch");
+        ++failures;
+    }
+
+    const auto menu_items =
+        qizheng::app::chart_menu_items(qizheng::app::ChartKind::Qizheng);
+    if (menu_items[0].label != "七政四余" ||
+        menu_items[1].label != "西洋占星" ||
+        menu_items[0].flags != libliui::ui::MenuItemFlag::checked ||
+        menu_items[1].flags != libliui::ui::MenuItemFlag::none) {
+        std::puts("chart menu items mismatch");
+        ++failures;
+    }
+    qizheng::app::ShellState menu_state;
+    menu_state.button_rect = {10.0f, 5.0f, 160.0f, 30.0f};
+    libliui::core::PointerEvent button_press;
+    button_press.type = libliui::core::PointerEventType::press;
+    button_press.button = libliui::core::PointerButton::left;
+    button_press.x = 40.0f;
+    button_press.y = 18.0f;
+    if (!qizheng::app::handle_shell_pointer(menu_state, button_press) ||
+        !menu_state.menu_open) {
+        std::puts("chart menu did not open");
+        ++failures;
+    }
+    menu_state.menu_rect = {10.0f, 39.0f, 180.0f, 80.0f};
+    const auto open_items =
+        qizheng::app::chart_menu_items(menu_state.kind);
+    const libliui::ui::MenuDesc open_menu{open_items, -1, -1};
+    const auto second_item = libliui::ui::menu_item_rect(
+        open_menu, menu_state.menu_rect, 1);
+    if (!second_item) {
+        std::puts("chart menu geometry failed");
+        ++failures;
+    } else {
+        libliui::core::PointerEvent item_press;
+        item_press.type = libliui::core::PointerEventType::press;
+        item_press.button = libliui::core::PointerButton::left;
+        item_press.x = second_item->x + second_item->width * 0.5f;
+        item_press.y = second_item->y + second_item->height * 0.5f;
+        if (!qizheng::app::handle_shell_pointer(menu_state, item_press) ||
+            menu_state.kind != qizheng::app::ChartKind::Western ||
+            menu_state.menu_open) {
+            std::puts("chart menu item did not select western chart");
+            ++failures;
+        }
+    }
+    menu_state.menu_open = true;
+    if (!qizheng::app::handle_shell_key(
+            menu_state, key_event(XKB_KEY_Escape)) ||
+        menu_state.menu_open) {
+        std::puts("Escape did not close chart menu");
+        ++failures;
+    }
+    menu_state.menu_open = true;
+    libliui::core::PointerEvent outside_press;
+    outside_press.type = libliui::core::PointerEventType::press;
+    outside_press.button = libliui::core::PointerButton::left;
+    outside_press.x = 900.0f;
+    outside_press.y = 500.0f;
+    if (!qizheng::app::handle_shell_pointer(menu_state, outside_press) ||
+        menu_state.menu_open) {
+        std::puts("outside click did not close chart menu");
         ++failures;
     }
 

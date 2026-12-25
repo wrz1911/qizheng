@@ -13,9 +13,4 @@ chart_body_color(ChartBody body) noexcept;
 /// 生成单页排盘场景。整页只由一个自定义 Canvas 叶子组成。
 [[nodiscard]] libliui::xun::Scene build_scene();
 
-/// 注册整页排盘叶子。
-[[nodiscard]] bool register_chart_leaves(
-    libliui::xun::DrawResources& resources, const ChartViewModel& view,
-    const libliui::ui::Theme& theme);
-
 }  // namespace qizheng::app

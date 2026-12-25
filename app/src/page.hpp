@@ -2,7 +2,6 @@
 
 #include "libliui/core/canvas.hpp"
 #include "libliui/ui/theme.hpp"
-#include "libliui/xun.hpp"
 #include "view_model.hpp"
 
 namespace qizheng::app {
@@ -22,9 +21,9 @@ struct PageViewport {
 [[nodiscard]] PageViewport fit_page_viewport(float width,
                                              float height) noexcept;
 
-/// 单页排盘叶子：整页浅色盘面、圆环与两侧常显信息块。
-[[nodiscard]] libliui_result draw_chart_page(
-    libliui_core_canvas* target, const libliui::xun::SolvedNode& node,
+/// 在给定区域绘制七政四余整页盘面；区域会先填入页面底色。
+[[nodiscard]] libliui_result draw_qizheng_page(
+    const libliui::core::Canvas& canvas, const libliui::core::Rect& area,
     const ChartViewModel& view, const libliui::ui::Theme& theme);
 
 }  // namespace qizheng::app

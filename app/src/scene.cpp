@@ -1,7 +1,5 @@
 #include "scene.hpp"
 
-#include "page.hpp"
-
 namespace qizheng::app {
 
 libliui::ui::ThemeColor chart_body_color(ChartBody body) noexcept {
@@ -26,22 +24,10 @@ libliui::xun::Scene build_scene() {
     Scene scene;
     scene.root.id = "root";
     scene.root.kind = libliui::xun::Kind::custom;
-    scene.root.leaf = "qizheng.page";
+    scene.root.leaf = "qizheng.shell";
     scene.root.layout.width = libliui::xun::SizeSpec::fill();
     scene.root.layout.height = libliui::xun::SizeSpec::fill();
     return scene;
-}
-
-bool register_chart_leaves(libliui::xun::DrawResources& resources,
-                           const ChartViewModel& view,
-                           const libliui::ui::Theme& theme) {
-    return resources.leaves.add(
-        "qizheng.page",
-        [&view, &theme](libliui_core_canvas* target,
-                        const libliui::xun::SolvedNode& node)
-            -> libliui_result {
-            return draw_chart_page(target, node, view, theme);
-        });
 }
 
 }  // namespace qizheng::app

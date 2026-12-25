@@ -9,6 +9,7 @@
 
 #include "libliui/core/canvas.hpp"
 #include "libliui/ui/canvas.hpp"
+#include "paint.hpp"
 #include "scene.hpp"
 #include "wheel.hpp"
 
@@ -30,153 +31,6 @@ constexpr float kContentRight = 1610.0f;
 constexpr float kWheelCx = 820.0f;
 constexpr float kWheelCy = 448.0f;
 constexpr float kWheelRadius = 372.0f;
-
-[[nodiscard]] constexpr Color rgb(unsigned value) noexcept {
-    return {static_cast<float>((value >> 16) & 0xffu) / 255.0f,
-            static_cast<float>((value >> 8) & 0xffu) / 255.0f,
-            static_cast<float>(value & 0xffu) / 255.0f, 1.0f};
-}
-
-template <typename T>
-[[nodiscard]] libliui_result as_result(
-    const std::expected<T, libliui::core::Error>& result) noexcept {
-    return result ? LIBLIUI_RESULT_OK : result.error().code;
-}
-
-enum class TextAnchor { start, center, end };
-
-/// 以偏移和比例把页面坐标换算到窗口坐标，字号与线宽同步缩放。
-class PageSurface {
-public:
-    PageSurface(const Canvas& canvas, const Theme& theme, float offset_x,
-                float offset_y, float scale)
-        : canvas_(canvas), theme_(theme), offset_x_(offset_x),
-          offset_y_(offset_y), scale_(scale) {}
-
-    [[nodiscard]] libliui_result color(ThemeColor token,
-                                       Color& out) const {
-        auto value = theme_.color(token);
-        if (!value) {
-            return value.error().code;
-        }
-        out = *value;
-        return LIBLIUI_RESULT_OK;
-    }
-
-    [[nodiscard]] libliui_result style(TextRole role, ThemeColor token,
-                                       float size, bool bold,
-                                       TextStyle& out) const {
-        auto value = libliui::ui::text_style(theme_, role, token);
-        if (!value) {
-            return value.error().code;
-        }
-        out = *value;
-        out.size = size * scale_;
-        out.bold = bold;
-        return LIBLIUI_RESULT_OK;
-    }
-
-    [[nodiscard]] libliui_result width(std::string_view text,
-                                       const TextStyle& style,
-                                       float& out) const {
-        // 调用方使用页面坐标排版，宽度也按页面坐标返回。
-        auto value = canvas_.measure_text(text, style);
-        if (!value) {
-            return value.error().code;
-        }
-        out = *value / scale_;
-        return LIBLIUI_RESULT_OK;
-    }
-
-    [[nodiscard]] libliui_result fill(float x, float y, float width,
-                                      float height, Color value) const {
-        return as_result(canvas_.fill_rect(
-            {offset_x_ + x * scale_, offset_y_ + y * scale_,
-             width * scale_, height * scale_},
-            value));
-    }
-
-    [[nodiscard]] libliui_result text_top(
-        float anchor_x, float top, std::string_view text,
-        const TextStyle& style, TextAnchor anchor = TextAnchor::start) const {
-        auto metrics = canvas_.text_metrics(style);
-        if (!metrics) {
-            return metrics.error().code;
-        }
-        return text_baseline(anchor_x,
-                             top + metrics->ascent / scale_, text, style,
-                             anchor);
-    }
-
-    [[nodiscard]] libliui_result text_row(
-        float anchor_x, float top, float height, std::string_view text,
-        const TextStyle& style, TextAnchor anchor = TextAnchor::start) const {
-        auto metrics = canvas_.text_metrics(style);
-        if (!metrics) {
-            return metrics.error().code;
-        }
-        const float ascent = metrics->ascent / scale_;
-        const float descent = metrics->descent / scale_;
-        const float baseline = top + (height + ascent - descent) * 0.5f;
-        return text_baseline(anchor_x, baseline, text, style, anchor);
-    }
-
-    [[nodiscard]] libliui_result text_baseline(
-        float anchor_x, float baseline, std::string_view text,
-        const TextStyle& style, TextAnchor anchor = TextAnchor::start) const {
-        auto measured = canvas_.measure_text(text, style);
-        if (!measured) {
-            return measured.error().code;
-        }
-        float x = offset_x_ + anchor_x * scale_;
-        if (anchor == TextAnchor::center) {
-            x -= *measured * 0.5f;
-        } else if (anchor == TextAnchor::end) {
-            x -= *measured;
-        }
-        return as_result(canvas_.draw_text(
-            x, offset_y_ + baseline * scale_, text, style));
-    }
-
-private:
-    const Canvas& canvas_;
-    const Theme& theme_;
-    float offset_x_ = 0.0f;
-    float offset_y_ = 0.0f;
-    float scale_ = 1.0f;
-};
-
-[[nodiscard]] libliui_result draw_section_heading(
-    const PageSurface& surface, float x, float top, float width,
-    std::string_view title) {
-    Color accent;
-    if (const auto result = surface.color(ThemeColor::accent, accent);
-        result != LIBLIUI_RESULT_OK) {
-        return result;
-    }
-    if (const auto result = surface.fill(x, top + 3.0f, 3.0f, 14.0f,
-                                          accent);
-        result != LIBLIUI_RESULT_OK) {
-        return result;
-    }
-    TextStyle style;
-    if (const auto result = surface.style(
-            TextRole::heading, ThemeColor::text, 15.5f, true, style);
-        result != LIBLIUI_RESULT_OK) {
-        return result;
-    }
-    if (const auto result =
-            surface.text_top(x + 11.0f, top, title, style);
-        result != LIBLIUI_RESULT_OK) {
-        return result;
-    }
-    Color border;
-    if (const auto result = surface.color(ThemeColor::border, border);
-        result != LIBLIUI_RESULT_OK) {
-        return result;
-    }
-    return surface.fill(x, top + 24.0f, width, 0.8f, border);
-}
 
 [[nodiscard]] libliui_result draw_header(const PageSurface& surface,
                                          const ChartViewModel& view) {
@@ -847,32 +701,25 @@ PageViewport fit_page_viewport(float width, float height) noexcept {
     return viewport;
 }
 
-libliui_result draw_chart_page(libliui_core_canvas* target,
-                               const libliui::xun::SolvedNode& node,
-                               const ChartViewModel& view,
-                               const libliui::ui::Theme& theme) {
-    if (target == nullptr) {
-        return LIBLIUI_RESULT_INVALID_ARGUMENT;
-    }
-    if (node.content.width <= 0.0f || node.content.height <= 0.0f) {
+libliui_result draw_qizheng_page(const Canvas& canvas,
+                                 const libliui::core::Rect& area,
+                                 const ChartViewModel& view,
+                                 const Theme& theme) {
+    if (area.width <= 0.0f || area.height <= 0.0f) {
         return LIBLIUI_RESULT_OK;
     }
-    const Canvas canvas = Canvas::from_native(target);
     if (const auto result = as_result(canvas.fill_rect(
-            {node.content.x, node.content.y, node.content.width,
-             node.content.height},
-            rgb(0xf7f8fb)));
+            {area.x, area.y, area.width, area.height}, rgb(0xf7f8fb)));
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    const PageViewport viewport =
-        fit_page_viewport(node.content.width, node.content.height);
+    const PageViewport viewport = fit_page_viewport(area.width, area.height);
     if (viewport.scale <= 0.0f) {
         return LIBLIUI_RESULT_OK;
     }
     return draw_page(canvas, view, theme,
-                     node.content.x + viewport.x,
-                     node.content.y + viewport.y, viewport.scale);
+                     area.x + viewport.x, area.y + viewport.y,
+                     viewport.scale);
 }
 
 }  // namespace qizheng::app
