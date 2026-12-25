@@ -2,8 +2,7 @@
 
 `qizheng::western` 是 [ADR-0016](adr/0016-western-astrology-and-chart-menu.md)
 确定加入的第二个盘种领域。当前已完成共享天文/输入基础、本命盘领域、
-应用盘种菜单与西洋本命盘单页；应用内时间/地点输入尚未实现，当前由
-命令行提供。
+应用盘种菜单、西洋本命盘单页与应用内时间/地点输入。
 
 ## 已实现
 
@@ -101,11 +100,14 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
 
 应用的 `qizheng.shell` 叶子在顶部绘制 libliui `MenuButton`（标签
 “盘种：当前盘种”）与 `Menu`（七政四余、西洋占星两项，当前项带选中
-标记）。按钮本身没有公开命中接口，因此外壳保存按钮矩形并做几何命中；
+标记），以及 `Button`“时间/地点”。按钮本身没有公开命中接口，因此
+外壳保存按钮矩形并做几何命中；
 菜单按钮使用 `measure_menu_button`，菜单使用 `measure_menu`、
 `draw_menu` 和 `hit_menu`。菜单在窗口逻辑像素中绘制，不随盘面缩放。
 点击菜单项切换盘种，点击菜单外或按 `Esc` 关闭；切换只改变盘种，不改
-时间、地点或七政四余的输入状态。每个盘种仍各自保持单一整页。
+时间、地点或七政四余的输入状态。时间/地点/宫制可在顶部固定面板中
+修改，提交后重建两个盘种；面板是浮层而非显示模式。每个盘种仍各自
+保持单一整页。
 
 西洋本命盘页面包含：
 
@@ -117,13 +119,14 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   （星曜简称、相位、实际角距/容许度）；
 - 页脚：时间来源、星历与 TDB/UT1/TT。
 
-西洋页当前使用启动参数作为基本输入：`--chart-kind western`（或
-`--chart-kind qizheng` 启动七政四余）、`--utc`/`--ut1` 或
-`--jd-tdb`/`--jd-ut1`、`--latitude`/`--longitude`（默认 0°/0°，页头
-显示实际值）以及 `--house-system placidus|whole-sign`。TT 由
-`tt_jd_from_tdb(jd_tdb)` 反演。Placidus 在极区不可定义时不退出应用：
-控制台报告错误，西洋页显示“西洋盘当前不可用，请检查纬度与宫制。”，
-七政四余仍可使用。
+西洋页的基本输入可由启动参数或顶部“时间/地点”面板提供：
+`--chart-kind western`（或 `--chart-kind qizheng` 启动七政四余）、
+`--utc`/`--ut1` 或 `--jd-tdb`/`--jd-ut1`、`--latitude`/`--longitude`
+（默认 0°/0°，页头显示实际值）以及
+`--house-system placidus|whole-sign`。面板可编辑 UTC/UT1 时刻、经纬度
+与宫制；时刻留空保持当前 TDB/UT1。TT 由 `tt_jd_from_tdb(jd_tdb)`
+反演。Placidus 在极区不可定义时不退出应用：控制台报告错误，西洋页
+显示“西洋盘当前不可用，请检查纬度与宫制。”，七政四余仍可使用。
 
 ## 公共 API
 
@@ -172,13 +175,11 @@ const qizheng::western::Chart chart =
 
 ## 尚未实现
 
-- 应用内时间/地点输入；当前通过命令行 `--utc`/`--ut1`、`--jd-tdb`/
-  `--jd-ut1`、`--latitude`/`--longitude` 与 `--house-system` 输入，
-  盘种菜单和西洋本命盘单页已实现；
 - 返照、流年、推运、太阳弧角、关系、组合、比较等西洋盘种；
 - Koch、Porphyry、Regiomontanus、Campanus、Equal 等其他宫制；
 - 凯龙、谷神、智神、婚神、灶神、恒星与中点；
-- Topocentric 视差、观测者高程、IERS EOP/DUT1 与本地时区/夏令时；
+- Topocentric 视差、观测者高程、IERS EOP/DUT1，以及本地时区/夏令时、
+  真太阳时与城市库；
 - 相位只看星体黄经，不含上升/中天/宫头；尚未检测入相/出相，也不支持
   按星体或按相位分别配置容许度；
 - 西洋本命盘已进入应用视图与单页；宫位、相位与逆行仍未进入七政四余的

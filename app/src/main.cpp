@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <deque>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <span>
@@ -43,6 +44,7 @@
 #include "interaction.hpp"
 #include "lap_frame.hpp"
 #include "lap_input.hpp"
+#include "chart_input.hpp"
 #include "scene.hpp"
 #include "shell.hpp"
 #include "time_input.hpp"
@@ -449,6 +451,8 @@ struct LapRuntime {
     qizheng::app::LapFrameSnapshot frame_snapshot;
     std::optional<Window>* window = nullptr;
     qizheng::app::ShellState* shell = nullptr;
+    qizheng::app::ShellViews* views = nullptr;
+    std::function<void()> apply_input;
     std::uint64_t command_token = 0;
 
     ~LapRuntime() {
@@ -504,7 +508,8 @@ struct LapPump {
 }
 
 void publish_lap_objects(libliui_canvas_agency* bridge,
-                         const qizheng::app::ShellState& state) {
+                         const qizheng::app::ShellState& state,
+                         const qizheng::app::ShellViews& views) {
     if (bridge == nullptr) {
         return;
     }
@@ -515,7 +520,7 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
     };
     static const char* const kClickActions[] = {"click"};
     std::vector<libliui_canvas_agency_object> objects;
-    objects.reserve(8);
+    objects.reserve(32);
 
     libliui_canvas_agency_object chart_button{};
     chart_button.struct_size = sizeof(chart_button);
@@ -536,6 +541,21 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
     chart_button.actions = kClickActions;
     chart_button.action_count = 1;
     objects.push_back(chart_button);
+
+    libliui_canvas_agency_object input_button{};
+    input_button.struct_size = sizeof(input_button);
+    input_button.id = "topbar.time_location";
+    input_button.role = "button";
+    input_button.name = "时间/地点";
+    input_button.description = "打开或关闭时间/地点输入面板";
+    input_button.bounds = libliui_rect{state.input_button_rect.x,
+                                       state.input_button_rect.y,
+                                       state.input_button_rect.width,
+                                       state.input_button_rect.height};
+    input_button.flags = LIBLIUI_AGENCY_NODE_FOCUSABLE;
+    input_button.actions = kClickActions;
+    input_button.action_count = 1;
+    objects.push_back(input_button);
 
     if (state.menu_open) {
         const auto items = qizheng::app::chart_menu_items(state.kind);
@@ -568,6 +588,117 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
         }
     }
 
+    if (state.input_open) {
+        const qizheng::app::ShellInputLayout layout =
+            qizheng::app::shell_input_layout(state.input_panel_rect);
+        const auto add_field =
+            [&](const char* id, const char* name, std::size_t index,
+                const libliui::core::Rect& rect) {
+                const auto& edit = state.input_edits[index];
+                libliui_canvas_agency_object object{};
+                object.struct_size = sizeof(object);
+                object.id = id;
+                object.role = "text_field";
+                object.name = name;
+                object.value =
+                    store(edit ? std::string{edit->text()}
+                               : std::string{});
+                object.description =
+                    "点击聚焦后用 input.inject 输入文本";
+                object.bounds = libliui_rect{
+                    rect.x, rect.y, rect.width, rect.height};
+                object.flags =
+                    static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_FOCUSABLE) |
+                    static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_HAS_TEXT) |
+                    static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_EDITABLE);
+                if (state.input_focus == static_cast<int>(index)) {
+                    object.flags |=
+                        static_cast<std::uint32_t>(
+                            LIBLIUI_AGENCY_NODE_FOCUSED);
+                }
+                object.actions = kClickActions;
+                object.action_count = 1;
+                objects.push_back(object);
+            };
+        add_field("input.time", "时刻", 0, layout.time_field);
+        add_field("input.latitude", "纬度", 1,
+                  layout.latitude_field);
+        add_field("input.longitude", "经度", 2,
+                  layout.longitude_field);
+
+        const auto add_option =
+            [&](const char* id, const char* name,
+                const libliui::core::Rect& rect, bool checked) {
+                libliui_canvas_agency_object object{};
+                object.struct_size = sizeof(object);
+                object.id = id;
+                object.role = "radio_button";
+                object.name = name;
+                object.bounds = libliui_rect{
+                    rect.x, rect.y, rect.width, rect.height};
+                object.flags =
+                    static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_FOCUSABLE);
+                if (checked) {
+                    object.flags |=
+                        static_cast<std::uint32_t>(
+                            LIBLIUI_AGENCY_NODE_CHECKED);
+                }
+                object.actions = kClickActions;
+                object.action_count = 1;
+                objects.push_back(object);
+            };
+        const libliui::core::Rect basis_rect = layout.basis_control;
+        const float basis_half = basis_rect.width * 0.5f;
+        add_option("input.basis.utc", "输入基准 UTC",
+                   libliui::core::Rect{basis_rect.x, basis_rect.y,
+                                       basis_half, basis_rect.height},
+                   state.input_time_basis ==
+                       qizheng::CivilTimeBasis::Utc);
+        add_option("input.basis.ut1", "输入基准 UT1",
+                   libliui::core::Rect{basis_rect.x + basis_half,
+                                       basis_rect.y, basis_half,
+                                       basis_rect.height},
+                   state.input_time_basis ==
+                       qizheng::CivilTimeBasis::Ut1);
+        const libliui::core::Rect house_rect = layout.house_control;
+        const float house_half = house_rect.width * 0.5f;
+        add_option("input.house.placidus", "输入宫制 Placidus",
+                   libliui::core::Rect{house_rect.x, house_rect.y,
+                                       house_half, house_rect.height},
+                   state.input_house_system ==
+                       qizheng::western::HouseSystem::Placidus);
+        add_option("input.house.whole_sign", "输入宫制 整宫制",
+                   libliui::core::Rect{house_rect.x + house_half,
+                                       house_rect.y, house_half,
+                                       house_rect.height},
+                   state.input_house_system ==
+                       qizheng::western::HouseSystem::WholeSign);
+
+        const auto add_button =
+            [&](const char* id, const char* name,
+                const libliui::core::Rect& rect) {
+                libliui_canvas_agency_object object{};
+                object.struct_size = sizeof(object);
+                object.id = id;
+                object.role = "button";
+                object.name = name;
+                object.bounds = libliui_rect{
+                    rect.x, rect.y, rect.width, rect.height};
+                object.flags =
+                    static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_FOCUSABLE);
+                object.actions = kClickActions;
+                object.action_count = 1;
+                objects.push_back(object);
+            };
+        add_button("input.apply", "应用", layout.apply_button);
+        add_button("input.close", "取消", layout.close_button);
+    }
+
     const auto add_state = [&objects](const char* id, const char* name,
                                       const char* value) {
         libliui_canvas_agency_object object{};
@@ -587,6 +718,49 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                                                              : "西洋占星");
     add_state("state.menu_open", "盘种菜单展开",
               state.menu_open ? "true" : "false");
+    add_state("state.input_open", "时间/地点面板展开",
+              state.input_open ? "true" : "false");
+    add_state("state.input_error", "时间/地点输入错误",
+              store(state.input_error));
+    add_state("state.input_focus", "时间/地点输入焦点",
+              state.input_focus < 0
+                  ? "none"
+                  : state.input_focus == 0
+                        ? "time"
+                        : state.input_focus == 1 ? "latitude"
+                                                 : "longitude");
+    add_state("state.input_time_basis", "输入时间基准",
+              state.input_time_basis ==
+                      qizheng::CivilTimeBasis::Utc
+                  ? "utc"
+                  : "ut1");
+    add_state("state.input_house_system", "输入宫制",
+              state.input_house_system ==
+                      qizheng::western::HouseSystem::Placidus
+                  ? "placidus"
+                  : "whole_sign");
+    const qizheng::app::ChartInputCurrent fallback;
+    const qizheng::app::ChartInputCurrent& current =
+        views.input != nullptr ? *views.input : fallback;
+    add_state("state.has_civil_time", "当前时刻有民用文本",
+              current.has_civil_time ? "true" : "false");
+    add_state("state.time_text", "当前时刻文本",
+              store(current.civil_time_text));
+    add_state("state.time_basis", "当前时间基准",
+              current.time_basis == qizheng::CivilTimeBasis::Utc
+                  ? "utc"
+                  : "ut1");
+    add_state("state.latitude", "当前纬度",
+              store(qizheng::app::format_coordinate(
+                  current.location.latitude_deg)));
+    add_state("state.longitude", "当前经度",
+              store(qizheng::app::format_coordinate(
+                  current.location.longitude_deg)));
+    add_state("state.house_system", "当前宫制",
+              current.house_system ==
+                      qizheng::western::HouseSystem::Placidus
+                  ? "placidus"
+                  : "whole_sign");
     (void)libliui_canvas_agency_set_objects(
         bridge, objects.data(), static_cast<std::uint32_t>(objects.size()));
 }
@@ -596,6 +770,7 @@ libliui_result LIBLIUI_CALL lap_control_action(
     const char* args_json) {
     auto* runtime = static_cast<LapRuntime*>(userdata);
     if (runtime == nullptr || runtime->shell == nullptr ||
+        runtime->views == nullptr ||
         runtime->window == nullptr || !runtime->window->has_value() ||
         node == nullptr || action == nullptr) {
         return LIBLIUI_RESULT_INVALID_STATE;
@@ -605,8 +780,22 @@ libliui_result LIBLIUI_CALL lap_control_action(
         return LIBLIUI_RESULT_UNSUPPORTED;
     }
     libliui::core::Rect rect{};
+    const bool input_open = runtime->shell->input_open;
+    const qizheng::app::ShellInputLayout input_layout =
+        qizheng::app::shell_input_layout(
+            runtime->shell->input_panel_rect);
+    const auto half_rect =
+        [](const libliui::core::Rect& control,
+           int index) -> libliui::core::Rect {
+        const float half = control.width * 0.5f;
+        return libliui::core::Rect{
+            control.x + (index == 0 ? 0.0f : half), control.y, half,
+            control.height};
+    };
     if (ends_with(node, "topbar.chart_kind")) {
         rect = runtime->shell->button_rect;
+    } else if (ends_with(node, "topbar.time_location")) {
+        rect = runtime->shell->input_button_rect;
     } else if (ends_with(node, "chart_menu.qizheng") ||
                ends_with(node, "chart_menu.western")) {
         if (!runtime->shell->menu_open) {
@@ -624,16 +813,46 @@ libliui_result LIBLIUI_CALL lap_control_action(
             return item_rect.error().code;
         }
         rect = *item_rect;
+    } else if (input_open && ends_with(node, "input.time")) {
+        rect = input_layout.time_field;
+    } else if (input_open && ends_with(node, "input.latitude")) {
+        rect = input_layout.latitude_field;
+    } else if (input_open && ends_with(node, "input.longitude")) {
+        rect = input_layout.longitude_field;
+    } else if (input_open && ends_with(node, "input.basis.utc")) {
+        rect = half_rect(input_layout.basis_control, 0);
+    } else if (input_open && ends_with(node, "input.basis.ut1")) {
+        rect = half_rect(input_layout.basis_control, 1);
+    } else if (input_open &&
+               ends_with(node, "input.house.placidus")) {
+        rect = half_rect(input_layout.house_control, 0);
+    } else if (input_open &&
+               ends_with(node, "input.house.whole_sign")) {
+        rect = half_rect(input_layout.house_control, 1);
+    } else if (input_open && ends_with(node, "input.apply")) {
+        rect = input_layout.apply_button;
+    } else if (input_open && ends_with(node, "input.close")) {
+        rect = input_layout.close_button;
     } else {
         return LIBLIUI_RESULT_UNSUPPORTED;
     }
 
+    const qizheng::app::ChartKind previous_kind = runtime->shell->kind;
     libliui::core::PointerEvent press;
     press.type = libliui::core::PointerEventType::press;
     press.button = libliui::core::PointerButton::left;
     press.x = rect.x + rect.width * 0.5f;
     press.y = rect.y + rect.height * 0.5f;
-    (void)qizheng::app::handle_shell_pointer(*runtime->shell, press);
+    (void)qizheng::app::handle_shell_pointer(*runtime->shell,
+                                             *runtime->views, press);
+    if (runtime->shell->input_apply_requested &&
+        runtime->apply_input) {
+        runtime->apply_input();
+    }
+    if (runtime->shell->kind != previous_kind) {
+        (void)(*runtime->window)->set_title(
+            window_title(runtime->shell->kind));
+    }
     (void)(*runtime->window)->request_frame();
     return LIBLIUI_RESULT_OK;
 }
@@ -692,6 +911,7 @@ libliui_result LIBLIUI_CALL lap_command_result(
             return LIBLIUI_RESULT_INVALID_ARGUMENT;
         }
         (void)qizheng::app::select_chart_kind(*runtime->shell, selected);
+        (void)(*runtime->window)->set_title(window_title(selected));
         (void)(*runtime->window)->request_frame();
         nlohmann::json result{
             {"kind", selected == qizheng::app::ChartKind::Qizheng
@@ -752,9 +972,18 @@ int main(int argc, char** argv) {
         jd_tdb, jd_ut1, options.hour_branch, chart_options};
     const std::string ephemeris_name =
         std::filesystem::path(options.ephemeris).filename().string();
-    const std::string footer_prefix =
+    std::string footer_prefix =
         (time_source.empty() ? std::string{} : time_source + " · ") +
         "星历 " + ephemeris_name + " · ";
+    qizheng::app::ChartInputCurrent input_current;
+    input_current.has_civil_time = options.civil_time.has_value();
+    if (options.civil_time) {
+        input_current.civil_time_text =
+            qizheng::app::format_civil_time(*options.civil_time);
+    }
+    input_current.time_basis = options.civil_basis;
+    input_current.location = options.location;
+    input_current.house_system = options.house_system;
     qizheng::app::RuleInput rule_input{
         options.year_stem, options.year_branch, options.month_branch};
     auto view = qizheng::app::make_chart_view_model(
@@ -772,7 +1001,7 @@ int main(int argc, char** argv) {
     }
     qizheng::western::ChartOptions western_options;
     western_options.house_system = options.house_system;
-    const qizheng::western::ChartRequest western_request{
+    qizheng::western::ChartRequest western_request{
         jd_tdb, jd_ut1, *jd_tt, options.location, western_options};
     std::optional<qizheng::app::WesternViewModel> western_view;
     auto western_result = qizheng::app::make_western_view_model(
@@ -807,8 +1036,8 @@ int main(int argc, char** argv) {
     libliui::xun::DrawResources resources;
     qizheng::app::ShellState shell_state;
     shell_state.kind = options.chart_kind;
-    const qizheng::app::ShellViews shell_views{
-        &*view, western_view ? &*western_view : nullptr};
+    qizheng::app::ShellViews shell_views{
+        &*view, western_view ? &*western_view : nullptr, &input_current};
     if (!qizheng::app::register_shell_leaf(resources, shell_views,
                                            shell_state, *theme)) {
         std::fprintf(stderr, "注册盘面外壳失败\n");
@@ -828,6 +1057,97 @@ int main(int argc, char** argv) {
         *view = std::move(*next);
         scene = qizheng::app::build_scene();
         return true;
+    };
+
+    auto apply_input = [&]() {
+        shell_state.input_apply_requested = false;
+        const qizheng::app::ChartInputDraft draft =
+            qizheng::app::shell_input_draft(shell_state);
+        const auto parsed = qizheng::app::parse_chart_input(draft);
+        if (!parsed) {
+            shell_state.input_error = parsed.error();
+            return;
+        }
+        qizheng::ChartRequest next_request = request;
+        qizheng::western::ChartRequest next_western = western_request;
+        std::string next_time_source = time_source;
+        std::string next_footer_prefix = footer_prefix;
+        if (parsed->time_given) {
+            const auto next_tt =
+                qizheng::tt_jd_from_tdb(parsed->time_jd.jd_tdb);
+            if (!next_tt) {
+                shell_state.input_error =
+                    "TT 计算失败：" + next_tt.error();
+                return;
+            }
+            next_request.jd_tdb = parsed->time_jd.jd_tdb;
+            next_request.jd_ut1 = parsed->time_jd.jd_ut1;
+            next_western.jd_tdb = parsed->time_jd.jd_tdb;
+            next_western.jd_ut1 = parsed->time_jd.jd_ut1;
+            next_western.jd_tt = *next_tt;
+            next_time_source =
+                std::string{parsed->time_basis ==
+                                    qizheng::CivilTimeBasis::Utc
+                                ? "UTC "
+                                : "UT1 "} +
+                qizheng::app::format_civil_time(parsed->civil_time);
+            next_footer_prefix = next_time_source + " · 星历 " +
+                                 ephemeris_name + " · ";
+        }
+        next_western.location = parsed->location;
+        next_western.options.house_system = parsed->house_system;
+        auto next_view = qizheng::app::make_chart_view_model(
+            *ephemeris, next_request, rule_input);
+        if (!next_view) {
+            shell_state.input_error =
+                "排盘失败：" + next_view.error();
+            return;
+        }
+        next_view->footer = next_footer_prefix + next_view->footer;
+        std::optional<qizheng::app::WesternViewModel> next_western_view;
+        auto next_western_result =
+            qizheng::app::make_western_view_model(*ephemeris,
+                                                   next_western);
+        if (next_western_result) {
+            next_western_result->footer =
+                next_footer_prefix + next_western_result->footer;
+            next_western_view = std::move(*next_western_result);
+        } else {
+            std::fprintf(stderr, "西洋排盘失败: %s\n",
+                         next_western_result.error().c_str());
+        }
+
+        request = std::move(next_request);
+        western_request = std::move(next_western);
+        jd_tdb = request.jd_tdb;
+        jd_ut1 = request.jd_ut1;
+        time_source = std::move(next_time_source);
+        footer_prefix = std::move(next_footer_prefix);
+        *view = std::move(*next_view);
+        western_view = std::move(next_western_view);
+        if (parsed->time_given) {
+            input_current.has_civil_time = true;
+            input_current.civil_time_text =
+                qizheng::app::format_civil_time(parsed->civil_time);
+            input_current.time_basis = parsed->time_basis;
+        } else if (!input_current.has_civil_time) {
+            input_current.time_basis = parsed->time_basis;
+        }
+        input_current.location = parsed->location;
+        input_current.house_system = parsed->house_system;
+        shell_views.qizheng = &*view;
+        shell_views.western =
+            western_view ? &*western_view : nullptr;
+        shell_views.input = &input_current;
+        shell_state.input_error.clear();
+        shell_state.input_open = false;
+        shell_state.input_focus = -1;
+        shell_state.input_apply_requested = false;
+        shell_state.input_hovered_field = -1;
+        shell_state.input_basis_hover = -1;
+        shell_state.input_house_hover = -1;
+        shell_state.input_apply_hovered = false;
+        shell_state.input_close_hovered = false;
     };
 
     const bool snapshot = !options.snapshot.empty();
@@ -876,7 +1196,8 @@ int main(int argc, char** argv) {
             return;
         }
         if (lap_runtime && lap_runtime->bridge != nullptr) {
-            publish_lap_objects(lap_runtime->bridge, shell_state);
+            publish_lap_objects(lap_runtime->bridge, shell_state,
+                                shell_views);
             (void)libliui_canvas_agency_sync(
                 lap_runtime->bridge, canvas.native_handle());
         }
@@ -926,10 +1247,13 @@ int main(int argc, char** argv) {
         (void)application->stop();
     };
     callbacks.key = [&](const libliui::core::KeyEvent& event) {
-        const bool menu_changed =
+        const bool shell_consumed =
             qizheng::app::handle_shell_key(shell_state, event);
+        if (shell_state.input_apply_requested) {
+            apply_input();
+        }
         bool view_changed = false;
-        if (!menu_changed &&
+        if (!shell_consumed &&
             shell_state.kind == qizheng::app::ChartKind::Qizheng &&
             !shell_state.menu_open) {
             const bool chart_changed =
@@ -941,7 +1265,7 @@ int main(int argc, char** argv) {
                 return;
             }
         }
-        if (!menu_changed && !view_changed) {
+        if (!shell_consumed && !view_changed) {
             return;
         }
         if (window) {
@@ -950,11 +1274,35 @@ int main(int argc, char** argv) {
     };
     callbacks.pointer = [&](const libliui::core::PointerEvent& event) {
         const qizheng::app::ChartKind previous = shell_state.kind;
-        if (!qizheng::app::handle_shell_pointer(shell_state, event)) {
+        if (!qizheng::app::handle_shell_pointer(shell_state, shell_views,
+                                                event)) {
             return;
+        }
+        if (shell_state.input_apply_requested) {
+            apply_input();
         }
         if (window && shell_state.kind != previous) {
             (void)window->set_title(window_title(shell_state.kind));
+        }
+        if (window) {
+            (void)window->request_frame();
+        }
+    };
+    callbacks.text_input = [&](const libliui::core::TextInputEvent& event) {
+        if (!shell_state.input_open || shell_state.input_focus < 0 ||
+            shell_state.input_focus >= 3) {
+            return;
+        }
+        auto& edit = shell_state.input_edits[
+            static_cast<std::size_t>(shell_state.input_focus)];
+        if (!edit) {
+            return;
+        }
+        auto result = edit->apply_text_input(event);
+        if (!result) {
+            shell_state.input_error = "写入输入文本失败";
+        } else if (*result) {
+            shell_state.input_error.clear();
         }
         if (window) {
             (void)window->request_frame();
@@ -982,6 +1330,8 @@ int main(int argc, char** argv) {
         auto runtime = std::make_unique<LapRuntime>();
         runtime->window = &window;
         runtime->shell = &shell_state;
+        runtime->views = &shell_views;
+        runtime->apply_input = apply_input;
 
         libliui_agency_grant grant{};
         grant.struct_size = static_cast<std::uint32_t>(sizeof(grant));

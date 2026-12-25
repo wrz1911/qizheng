@@ -24,14 +24,15 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 十一曜表与显式年柱/月支下的化曜/神煞摘要，支持方向键切换时支与身宫法、
 > `[`/`]` 与 `,`/`.` 步进年柱/月支，并可用 `--utc`/`--ut1` 输入单个民用时刻。
 > 西洋本命盘页显示按上升点定向的圆盘、十曜、十二宫宫头、全部主要相位与
-> 说明；时间、地点和宫制通过 `--utc`/`--ut1`、`--latitude`/`--longitude`、
-> `--house-system` 输入。详见 [docs/APP.md](docs/APP.md)。
+> 说明；时间、地点和宫制可通过顶部“时间/地点”面板或启动参数
+> `--utc`/`--ut1`、`--latitude`/`--longitude`、`--house-system` 输入。
+> 详见 [docs/APP.md](docs/APP.md)。
 > 应用可用 `--agency SOCKET` 接入 libliui LAP 调试接口：World 观察、
 > 语义动作/命令、真实输入注入与窗口帧捕获；详见 [docs/LAP.md](docs/LAP.md)。
 > 西洋占星共享基础与本命盘领域已实现：地理坐标、IAU 2006 恒星时、
 > 上升/中天、Placidus 与整宫制、十曜位置/速度/逆行、星座、主要相位与
-> 落宫；盘种菜单与西洋本命盘单页已实现，基本时间/地点输入仍通过命令行，
-> 应用内输入与西洋进阶盘种待后续，范围与顺序见
+> 落宫；盘种菜单、西洋本命盘单页与应用内时间/地点输入已实现，西洋
+> 进阶盘种待后续，范围与顺序见
 > [ADR-0016](docs/adr/0016-western-astrology-and-chart-menu.md)。
 > 七政四余其余领域算法与其余传统数表尚未实现或导入。
 > 决策见
@@ -96,10 +97,11 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 西洋本命盘领域：十曜视位置、±0.5 天中心差分速度/逆行、热带星座与度数、主要相位与容许度、宫位落宫；
 - [x] 应用盘种菜单与西洋本命盘单页：libliui `MenuButton`/`Menu` 切换七政四余/西洋占星，西洋页显示圆盘、十曜、十二宫宫头与全部主要相位；`--chart-kind`、`--latitude`、`--longitude`、`--house-system` 提供启动输入；
 - [x] 应用 LAP 调试接口：`--agency SOCKET`、agency host/World/CanvasAgency、`render.snapshot`、`input.inject`、盘种菜单语义动作与 `chart.set_kind` 命令；
+- [x] 应用内时间/地点输入：顶部“时间/地点”按钮打开固定面板，编辑 UTC/UT1 时刻、经纬度与 Placidus/整宫制；应用后重建七政与西洋两盘并更新时间来源/页头，校验错误留在面板；由 LAP 语义对象、点击与输入注入验收；
 - [ ] 星格等；
 - [x] 可选 `app/`：单一整页浅色排盘界面、libliui 窗口、DE440s 排盘、多层命盘环、命身、起限、十一曜表（含庙旺）、方向键切换时支/身宫法、应用内步进年柱/月支、显式年柱/月支的化曜/神煞摘要、`--utc`/`--ut1` 民用时间输入与 PNG 快照；
-- [ ] 完整排盘应用（应用内时间输入、年柱/月支直接输入/选择器、盘面指针交互、大限时间轴与完整规则面板）。
-- [ ] 西洋本命盘的应用内时间/地点输入与西洋进阶盘种（返照、流年、推运、太阳弧角、关系、组合、比较等）。
+- [ ] 完整排盘应用（时支直接选择、年柱/月支直接输入/选择器、盘面指针交互、大限时间轴与完整规则面板）。
+- [ ] 西洋进阶盘种（返照、流年、推运、太阳弧角、关系、组合、比较等）。
 
 当前已公开的最小 API：
 
@@ -249,6 +251,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0015](docs/adr/0015-single-page-light-chart-ui.md)：应用整页浅色排盘界面
 - [ADR-0016](docs/adr/0016-western-astrology-and-chart-menu.md)：西洋占星扩展、盘种菜单与推进顺序
 - [ADR-0017](docs/adr/0017-lap-debug-and-observation.md)：应用接入 LAP 调试与观察接口
+- [ADR-0018](docs/adr/0018-in-app-time-location-input.md)：应用内时间/地点输入面板
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界

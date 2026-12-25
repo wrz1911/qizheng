@@ -67,6 +67,7 @@ add_library(qizheng_app_view STATIC
     src/scene.cpp
     src/shell.cpp
     src/paint.cpp
+    src/chart_input.cpp
     src/page.cpp
     src/western_view_model.cpp
     src/western_page.cpp

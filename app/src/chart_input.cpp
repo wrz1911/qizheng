@@ -1,0 +1,95 @@
+#include "chart_input.hpp"
+
+#include <cerrno>
+#include <cmath>
+#include <cstdlib>
+#include <iomanip>
+#include <sstream>
+#include <string>
+#include <string_view>
+
+namespace qizheng::app {
+namespace {
+
+[[nodiscard]] std::string trim(std::string_view text) {
+    std::size_t begin = 0;
+    std::size_t end = text.size();
+    while (begin < end &&
+           (text[begin] == ' ' || text[begin] == '\t' ||
+            text[begin] == '\n' || text[begin] == '\r')) {
+        ++begin;
+    }
+    while (end > begin &&
+           (text[end - 1] == ' ' || text[end - 1] == '\t' ||
+            text[end - 1] == '\n' || text[end - 1] == '\r')) {
+        --end;
+    }
+    return std::string{text.substr(begin, end - begin)};
+}
+
+[[nodiscard]] bool parse_double_text(std::string_view text,
+                                     double& out) {
+    const std::string trimmed = trim(text);
+    if (trimmed.empty()) {
+        return false;
+    }
+    errno = 0;
+    char* end = nullptr;
+    const double value = std::strtod(trimmed.c_str(), &end);
+    if (errno != 0 || end == trimmed.c_str() || *end != '\0' ||
+        !std::isfinite(value)) {
+        return false;
+    }
+    out = value;
+    return true;
+}
+
+}  // namespace
+
+std::expected<ParsedChartInput, std::string> parse_chart_input(
+    const ChartInputDraft& draft) {
+    ParsedChartInput result;
+    result.time_basis = draft.time_basis;
+    result.house_system = draft.house_system;
+
+    double latitude = 0.0;
+    if (!parse_double_text(draft.latitude_text, latitude)) {
+        return std::unexpected("纬度格式无效，请输入十进制度数");
+    }
+    if (!(latitude > -90.0 && latitude < 90.0)) {
+        return std::unexpected("纬度超出范围：必须满足 -90 < 纬度 < 90");
+    }
+    double longitude = 0.0;
+    if (!parse_double_text(draft.longitude_text, longitude)) {
+        return std::unexpected("经度格式无效，请输入十进制度数");
+    }
+    if (!(longitude >= -180.0 && longitude <= 180.0)) {
+        return std::unexpected(
+            "经度超出范围：必须在 -180 到 180 之间");
+    }
+    result.location = qizheng::GeoLocation{latitude, longitude};
+
+    const std::string time_text = trim(draft.time_text);
+    if (!time_text.empty()) {
+        auto civil = parse_civil_time(time_text);
+        if (!civil) {
+            return std::unexpected("时刻格式无效：" + civil.error());
+        }
+        auto jd = resolve_civil_time(*civil, draft.time_basis);
+        if (!jd) {
+            return std::unexpected("时刻换算失败：" + jd.error());
+        }
+        result.time_given = true;
+        result.civil_time = *civil;
+        result.time_jd = *jd;
+    }
+    return result;
+}
+
+std::string format_coordinate(double degrees) {
+    std::ostringstream out;
+    out << std::fixed << std::setprecision(4) << degrees;
+    return out.str();
+}
+
+}  // namespace qizheng::app

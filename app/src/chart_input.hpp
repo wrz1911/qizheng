@@ -1,0 +1,52 @@
+#pragma once
+
+#include <expected>
+#include <string>
+
+#include "qizheng/geo.hpp"
+#include "qizheng/time.hpp"
+#include "qizheng/western.hpp"
+#include "time_input.hpp"
+
+namespace qizheng::app {
+
+/// 应用当前采用的共享时间、地点与宫制；由主程序在输入面板打开时读取。
+struct ChartInputCurrent {
+    bool has_civil_time = false;
+    std::string civil_time_text;
+    qizheng::CivilTimeBasis time_basis = qizheng::CivilTimeBasis::Utc;
+    qizheng::GeoLocation location{};
+    qizheng::western::HouseSystem house_system =
+        qizheng::western::HouseSystem::Placidus;
+};
+
+/// 输入面板的草稿字段；空时刻表示保持当前 TDB/UT1。
+struct ChartInputDraft {
+    std::string time_text;
+    qizheng::CivilTimeBasis time_basis = qizheng::CivilTimeBasis::Utc;
+    std::string latitude_text;
+    std::string longitude_text;
+    qizheng::western::HouseSystem house_system =
+        qizheng::western::HouseSystem::Placidus;
+};
+
+/// 经校验和换算后的输入。
+struct ParsedChartInput {
+    bool time_given = false;
+    qizheng::CivilDateTime civil_time{};
+    qizheng::CivilTimeBasis time_basis = qizheng::CivilTimeBasis::Utc;
+    CivilTimeJd time_jd{};
+    qizheng::GeoLocation location{};
+    qizheng::western::HouseSystem house_system =
+        qizheng::western::HouseSystem::Placidus;
+};
+
+/// 解析输入草稿：经纬度必须是有限数值且在地理范围内；时刻非空时按
+/// 所选民用时基准换算为 TDB/UT1，空时刻不要求换算。
+[[nodiscard]] std::expected<ParsedChartInput, std::string>
+parse_chart_input(const ChartInputDraft& draft);
+
+/// 面板预填使用的坐标显示，固定四位小数。
+[[nodiscard]] std::string format_coordinate(double degrees);
+
+}  // namespace qizheng::app

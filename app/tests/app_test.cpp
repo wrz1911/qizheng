@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include <xkbcommon/xkbcommon-keysyms.h>
 
@@ -15,6 +16,7 @@
 #include "qizheng/ganzhi.hpp"
 #include "qizheng/time.hpp"
 #include "qizheng/western.hpp"
+#include "chart_input.hpp"
 #include "interaction.hpp"
 #include "page.hpp"
 #include "scene.hpp"
@@ -373,7 +375,9 @@ int main() {
     }
     libliui::xun::DrawResources resources;
     qizheng::app::ShellState shell_state;
-    const qizheng::app::ShellViews shell_views{&*view, &*western_view};
+    qizheng::app::ChartInputCurrent input_current;
+    qizheng::app::ShellViews shell_views{
+        &*view, &*western_view, &input_current};
     if (!qizheng::app::register_shell_leaf(
             resources, shell_views, shell_state, *theme) ||
         !resources.leaves.contains("qizheng.shell")) {
@@ -422,7 +426,8 @@ int main() {
     button_press.button = libliui::core::PointerButton::left;
     button_press.x = 40.0f;
     button_press.y = 18.0f;
-    if (!qizheng::app::handle_shell_pointer(menu_state, button_press) ||
+    if (!qizheng::app::handle_shell_pointer(menu_state, shell_views,
+                                            button_press) ||
         !menu_state.menu_open) {
         std::puts("chart menu did not open");
         ++failures;
@@ -442,7 +447,8 @@ int main() {
         item_press.button = libliui::core::PointerButton::left;
         item_press.x = second_item->x + second_item->width * 0.5f;
         item_press.y = second_item->y + second_item->height * 0.5f;
-        if (!qizheng::app::handle_shell_pointer(menu_state, item_press) ||
+        if (!qizheng::app::handle_shell_pointer(menu_state, shell_views,
+                                                item_press) ||
             menu_state.kind != qizheng::app::ChartKind::Western ||
             menu_state.menu_open) {
             std::puts("chart menu item did not select western chart");
@@ -462,7 +468,8 @@ int main() {
     outside_press.button = libliui::core::PointerButton::left;
     outside_press.x = 900.0f;
     outside_press.y = 500.0f;
-    if (!qizheng::app::handle_shell_pointer(menu_state, outside_press) ||
+    if (!qizheng::app::handle_shell_pointer(menu_state, shell_views,
+                                            outside_press) ||
         menu_state.menu_open) {
         std::puts("outside click did not close chart menu");
         ++failures;
@@ -477,6 +484,244 @@ int main() {
             kind_state, qizheng::app::ChartKind::Western)) {
         std::puts("select_chart_kind state transition mismatch");
         ++failures;
+    }
+
+    {
+        qizheng::app::ChartInputDraft draft;
+        draft.time_text = "2025-08-01T12:00:00";
+        draft.time_basis = qizheng::CivilTimeBasis::Utc;
+        draft.latitude_text = "39.9042";
+        draft.longitude_text = "116.4074";
+        draft.house_system = qizheng::western::HouseSystem::WholeSign;
+        const auto parsed_input =
+            qizheng::app::parse_chart_input(draft);
+        const auto expected_time = qizheng::app::resolve_civil_time(
+            qizheng::CivilDateTime{2025, 8, 1, 12, 0, 0},
+            qizheng::CivilTimeBasis::Utc);
+        if (!parsed_input || !parsed_input->time_given ||
+            parsed_input->time_basis != qizheng::CivilTimeBasis::Utc ||
+            !near(parsed_input->location.latitude_deg, 39.9042, 1e-12) ||
+            !near(parsed_input->location.longitude_deg, 116.4074, 1e-12) ||
+            !expected_time ||
+            !near(parsed_input->time_jd.jd_tdb, expected_time->jd_tdb,
+                  1e-12) ||
+            !near(parsed_input->time_jd.jd_ut1, expected_time->jd_ut1,
+                  1e-12) ||
+            parsed_input->house_system !=
+                qizheng::western::HouseSystem::WholeSign) {
+            std::puts("chart input parse mismatch");
+            ++failures;
+        }
+        qizheng::app::ChartInputDraft keep_draft;
+        keep_draft.latitude_text = "-33.4489";
+        keep_draft.longitude_text = "-70.6693";
+        const auto keep_input =
+            qizheng::app::parse_chart_input(keep_draft);
+        if (!keep_input || keep_input->time_given ||
+            !near(keep_input->location.latitude_deg, -33.4489, 1e-12) ||
+            !near(keep_input->location.longitude_deg, -70.6693, 1e-12)) {
+            std::puts("empty chart time should keep current time");
+            ++failures;
+        }
+        qizheng::app::ChartInputDraft bad_latitude;
+        bad_latitude.latitude_text = "90";
+        bad_latitude.longitude_text = "116";
+        const auto bad_latitude_result =
+            qizheng::app::parse_chart_input(bad_latitude);
+        qizheng::app::ChartInputDraft bad_longitude;
+        bad_longitude.latitude_text = "39";
+        bad_longitude.longitude_text = "181";
+        const auto bad_longitude_result =
+            qizheng::app::parse_chart_input(bad_longitude);
+        qizheng::app::ChartInputDraft bad_time;
+        bad_time.time_text = "2025-08-01";
+        bad_time.latitude_text = "39";
+        bad_time.longitude_text = "116";
+        const auto bad_time_result =
+            qizheng::app::parse_chart_input(bad_time);
+        qizheng::app::ChartInputDraft bad_number;
+        bad_number.latitude_text = "abc";
+        bad_number.longitude_text = "116";
+        const auto bad_number_result =
+            qizheng::app::parse_chart_input(bad_number);
+        if (bad_latitude_result ||
+            !contains(bad_latitude_result.error(), "纬度") ||
+            bad_longitude_result ||
+            !contains(bad_longitude_result.error(), "经度") ||
+            bad_time_result ||
+            !contains(bad_time_result.error(), "时刻格式无效") ||
+            bad_number_result ||
+            !contains(bad_number_result.error(), "纬度格式无效") ||
+            qizheng::app::format_coordinate(39.9042) != "39.9042" ||
+            qizheng::app::format_coordinate(-70.6693) != "-70.6693") {
+            std::puts("chart input validation mismatch");
+            ++failures;
+        }
+    }
+
+    {
+        const auto press_at = [](float x, float y) {
+            libliui::core::PointerEvent event;
+            event.type = libliui::core::PointerEventType::press;
+            event.button = libliui::core::PointerButton::left;
+            event.x = x;
+            event.y = y;
+            return event;
+        };
+        const auto center = [](const libliui::core::Rect& rect) {
+            return std::pair{rect.x + rect.width * 0.5f,
+                             rect.y + rect.height * 0.5f};
+        };
+        qizheng::app::ChartInputCurrent panel_current;
+        panel_current.has_civil_time = true;
+        panel_current.civil_time_text = "2025-08-01 12:00:00";
+        panel_current.location = beijing;
+        panel_current.house_system =
+            qizheng::western::HouseSystem::WholeSign;
+        qizheng::app::ShellViews panel_views{
+            &*view, &*western_view, &panel_current};
+        qizheng::app::ShellState panel_state;
+        panel_state.button_rect = {14.0f, 5.0f, 149.0f, 30.0f};
+        panel_state.input_button_rect = {171.0f, 5.0f, 93.0f, 30.0f};
+        panel_state.input_panel_rect = {171.0f, 39.0f, 540.0f, 336.0f};
+        const auto input_press = press_at(200.0f, 20.0f);
+        if (!qizheng::app::handle_shell_pointer(panel_state, panel_views,
+                                                input_press) ||
+            !panel_state.input_open ||
+            !panel_state.input_edits[0].has_value() ||
+            !panel_state.input_edits[1].has_value() ||
+            !panel_state.input_edits[2].has_value()) {
+            std::puts("time/location panel did not open");
+            ++failures;
+        }
+        const auto panel_layout =
+            qizheng::app::shell_input_layout(panel_state.input_panel_rect);
+        const auto prefilled =
+            qizheng::app::shell_input_draft(panel_state);
+        if (prefilled.time_text != "2025-08-01 12:00:00" ||
+            prefilled.latitude_text != "39.9042" ||
+            prefilled.longitude_text != "116.4074" ||
+            prefilled.time_basis != qizheng::CivilTimeBasis::Utc ||
+            prefilled.house_system !=
+                qizheng::western::HouseSystem::WholeSign) {
+            std::puts("time/location panel prefill mismatch");
+            ++failures;
+        }
+        const auto [time_x, time_y] = center(panel_layout.time_field);
+        if (!qizheng::app::handle_shell_pointer(
+                panel_state, panel_views, press_at(time_x, time_y)) ||
+            panel_state.input_focus != 0) {
+            std::puts("time field did not take focus");
+            ++failures;
+        }
+        libliui::core::KeyEvent typed = key_event(XKB_KEY_x);
+        typed.text = "x";
+        if (!qizheng::app::handle_shell_key(panel_state, typed) ||
+            panel_state.input_edits[0]->text() !=
+                "2025-08-01 12:00:00x" ||
+            !qizheng::app::handle_shell_key(
+                panel_state, key_event(XKB_KEY_BackSpace)) ||
+            panel_state.input_edits[0]->text() !=
+                "2025-08-01 12:00:00") {
+            std::puts("panel text editing mismatch");
+            ++failures;
+        }
+        if (!qizheng::app::handle_shell_key(panel_state,
+                                            key_event(XKB_KEY_Tab)) ||
+            panel_state.input_focus != 1) {
+            std::puts("Tab did not move to latitude");
+            ++failures;
+        }
+        libliui::core::KeyEvent backward_tab =
+            key_event(XKB_KEY_ISO_Left_Tab);
+        backward_tab.mods = libliui::core::modifier_shift;
+        if (!qizheng::app::handle_shell_key(panel_state, backward_tab) ||
+            panel_state.input_focus != 0) {
+            std::puts("Shift+Tab did not return to time");
+            ++failures;
+        }
+        const auto basis_x =
+            panel_layout.basis_control.x +
+            panel_layout.basis_control.width * 0.75f;
+        const auto basis_y =
+            panel_layout.basis_control.y +
+            panel_layout.basis_control.height * 0.5f;
+        if (!qizheng::app::handle_shell_pointer(
+                panel_state, panel_views, press_at(basis_x, basis_y)) ||
+            panel_state.input_time_basis != qizheng::CivilTimeBasis::Ut1) {
+            std::puts("UT1 segment did not take effect");
+            ++failures;
+        }
+        const auto house_x =
+            panel_layout.house_control.x +
+            panel_layout.house_control.width * 0.75f;
+        const auto house_y =
+            panel_layout.house_control.y +
+            panel_layout.house_control.height * 0.5f;
+        if (!qizheng::app::handle_shell_pointer(
+                panel_state, panel_views, press_at(house_x, house_y)) ||
+            panel_state.input_house_system !=
+                qizheng::western::HouseSystem::WholeSign) {
+            std::puts("house system segment did not take effect");
+            ++failures;
+        }
+        const auto [apply_x, apply_y] =
+            center(panel_layout.apply_button);
+        if (!qizheng::app::handle_shell_pointer(
+                panel_state, panel_views, press_at(apply_x, apply_y)) ||
+            !panel_state.input_apply_requested) {
+            std::puts("Apply did not request input commit");
+            ++failures;
+        }
+        panel_state.input_apply_requested = false;
+        if (!qizheng::app::handle_shell_key(
+                panel_state, key_event(XKB_KEY_Return)) ||
+            !panel_state.input_apply_requested) {
+            std::puts("Return did not request input commit");
+            ++failures;
+        }
+        panel_state.input_apply_requested = false;
+        const auto [close_x, close_y] =
+            center(panel_layout.close_button);
+        if (!qizheng::app::handle_shell_pointer(
+                panel_state, panel_views, press_at(close_x, close_y)) ||
+            panel_state.input_open || panel_state.input_focus != -1) {
+            std::puts("Cancel did not close the input panel");
+            ++failures;
+        }
+        (void)qizheng::app::handle_shell_pointer(
+            panel_state, panel_views, input_press);
+        if (!qizheng::app::handle_shell_key(
+                panel_state, key_event(XKB_KEY_Escape)) ||
+            panel_state.input_open) {
+            std::puts("Escape did not close the input panel");
+            ++failures;
+        }
+        (void)qizheng::app::handle_shell_pointer(
+            panel_state, panel_views, input_press);
+        if (!qizheng::app::handle_shell_pointer(panel_state, panel_views,
+                                                press_at(1000.0f, 700.0f)) ||
+            panel_state.input_open) {
+            std::puts("outside click did not close the input panel");
+            ++failures;
+        }
+        panel_state.kind = qizheng::app::ChartKind::Western;
+        (void)qizheng::app::handle_shell_pointer(
+            panel_state, panel_views, input_press);
+        if (!qizheng::app::select_chart_kind(
+                panel_state, qizheng::app::ChartKind::Western) ||
+            panel_state.input_open) {
+            std::puts("same-kind selection did not close the input panel");
+            ++failures;
+        }
+        (void)qizheng::app::handle_shell_pointer(
+            panel_state, panel_views, input_press);
+        if (!qizheng::app::handle_shell_pointer(
+                panel_state, panel_views, press_at(40.0f, 18.0f)) ||
+            !panel_state.menu_open || panel_state.input_open) {
+            std::puts("chart menu should close the input panel");
+            ++failures;
+        }
     }
 
     qizheng::ChartOptions hour_options;

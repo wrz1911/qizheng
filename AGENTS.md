@@ -177,24 +177,32 @@ ctest --test-dir build-app --output-on-failure
   应用整页左侧显示显式年柱/月支/时支下的空亡/孤虚/四煞与八选表；
   见 ADR-0010/ADR-0011/ADR-0012/ADR-0014 与 SHENSHA.md；
 - 已实现可选 `app/`：libliui Wayland 窗口与七政四余/西洋占星两个盘种，
-  Xun 只承载一个 `qizheng.shell` 自定义叶子；顶部 40px 菜单用
+  Xun 只承载一个 `qizheng.shell` 自定义叶子；顶部 40px 栏用
   `MenuButton` + `Menu` 切换盘种，当前项带选中标记，点击菜单外或 `Esc`
-  关闭。每个盘种仍是 1640×900 基准的单一整页浅色盘面，页面区域变化时
-  等比缩放，不增加显示模式或主题切换。七政四余页的圆环按实际宫界、宿界
+  关闭；右侧“时间/地点”`Button` 打开固定输入面板。每个盘种仍是
+  1640×900 基准的单一整页浅色盘面，页面区域变化时等比缩放，不增加
+  显示模式或主题切换。七政四余页的圆环按实际宫界、宿界
   与度数排布，圆心为命宫/身宫/起限摘要；真实 DE440s 排盘、命/身、
   十一曜表（含庙旺）、方向键切换时支/身宫法、`[`/`]` 与 `,`/`.` 的应用内
   步进年柱/月支、显式 TDB/UT1、`--utc`/`--ut1` 民用时刻、时支参数与 PNG
   快照；左侧显示命身、图例、神煞与说明，右侧显示十一曜、十八化曜（三列）、
   四规则与快捷键，四凶行用危险色。西洋本命盘页显示按上升点定向的圆盘、
-  十曜、十二宫宫头、全部主要相位与说明；时间、地点和宫制通过
-  `--chart-kind`、`--utc`/`--ut1`、`--latitude`/`--longitude`、
-  `--house-system` 输入。默认窗口 1620×880，最小 1280×720；页面坐标、
+  十曜、十二宫宫头、全部主要相位与说明。两盘共用的时间、地点与西洋
+  宫制由启动参数或“时间/地点”面板配置；面板有 UTC/UT1 时刻、经纬度
+  与 Placidus/整宫制，留空时刻保持当前 TDB/UT1，应用后重建两盘并更新
+  页脚/页头，校验错误留在面板，不自动推算时支/年柱/月支。面板是浮层
+  而非显示模式；打开时接管键盘（Tab/Shift+Tab 切换字段、回车应用、
+  Esc 或外部点击取消），与盘种菜单互斥。默认窗口 1620×880，最小
+  1280×720；页面坐标、
   字号与线宽在 `page.*` 手动换算，顶部菜单在窗口坐标独立绘制。应用测试
   `qizheng.app` 无头验证单页外壳、视口适配、七政键盘映射与摘要、西洋
   视图模型、菜单项标签/选中标志、按钮打开、菜单项选择、`Esc` 与菜单外
-  关闭；真实窗口快照已检查；`--agency SOCKET` 可启用 libliui LAP
+  关闭；另核对 `parse_chart_input` 与输入面板的预填、字段聚焦、文本
+  编辑、Tab/Shift+Tab、基准/宫制分段、应用/回车、取消、`Esc`、外部点击
+  与菜单互斥；真实窗口快照已检查；`--agency SOCKET` 可启用 libliui LAP
   host/World/CanvasAgency，提供语义观察、`render.snapshot`、`input.inject`、
-  盘种菜单动作与 `chart.set_kind` 命令，真实输入与命令驱动同一界面状态机；
+  盘种菜单动作、时间/地点面板对象/动作与 `chart.set_kind` 命令，真实输入
+  与命令驱动同一界面状态机；
   详见 [docs/APP.md](docs/APP.md) 与 [docs/LAP.md](docs/LAP.md)；
 - 已实现西洋占星共享基础：`GeoLocation`、`EarthOrientation`、
   `earth_orientation`、`local_apparent_sidereal_time_deg`、
@@ -206,9 +214,9 @@ ctest --test-dir build-app --output-on-failure
   冥王）视位置、±0.5 天中心差分速度与逆行、热带星座/度数、主要相位与
   `AspectOrbs`、宫头到落宫、`ChartRequest`/`Chart`/`build_chart`；
   测试见 `qizheng.western`；见 [docs/WESTERN.md](docs/WESTERN.md)；
-- 下一步（尚未实现）：西洋本命盘的应用内时间/地点输入（当前通过命令行，
-  可用 LAP 观察与注入进行调试）；之后按 ADR-0016 回补七政四余，最后扩展
-  西洋盘种。
+- 下一步（尚未实现）：按 ADR-0016 回补七政四余的四柱/节气月、大限/流年
+  环、星格、完整化曜/神煞/卦气界面与输入完善；之后扩展西洋返照、流年、
+  推运、太阳弧角、关系、组合、比较等进阶盘种。
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
   应用还依赖 libliui 的 agency/agency_host/canvas_agency、nlohmann_json 与
   xkbcommon（均只进入应用构建）；
@@ -219,10 +227,10 @@ ctest --test-dir build-app --output-on-failure
   宿制、日落/月出等身宫法、恩难表的用/仇项、星格等
   其余规则，以及大限虚岁到具体历法日期的时间轴、行限/顶度；化曜/神煞已有
   整页摘要，但四柱/节气月推算、`Chart` 接入、应用内年柱/月支直接输入/
-  选择器（已有键盘步进）与完整规则面板尚未实现；应用内日期/时间编辑、
-  时支直接选择/日时步进、盘面指针交互（已实现顶部菜单指针交互，圆盘
-  本身尚无指针交互）、应用安装与视觉回归也尚未实现；盘种菜单与西洋
-  本命盘单页已实现，西洋盘内时间/地点输入与返照等进阶盘种尚未实现；
+  选择器（已有键盘步进）与完整规则面板尚未实现；时支直接选择/日时
+  步进、盘面指针交互（已实现顶部菜单与时间/地点面板的指针交互，圆盘
+  本身尚无指针交互）、应用安装与视觉回归也尚未实现；盘种菜单、西洋
+  本命盘单页与时间/地点输入面板已实现，返照等西洋进阶盘种尚未实现；
   外行星仍用质心段；GoodStar 其余数表待导入。
 
 ## 工作方式
@@ -275,13 +283,13 @@ ctest --test-dir build-app --output-on-failure
   1640×900 缩放，菜单覆盖在页面上方，点击菜单外或 `Esc` 关闭，切换只改
   `ShellState::kind`。西洋圆盘以上升点在左侧定向，相位线画在 0.40R 内；
   十曜和全部主要相位在右侧两列常显；`--chart-kind`、`--latitude`、
-  `--longitude`、`--house-system` 提供启动输入，应用内时间/地点输入
-  尚未实现。应用测试覆盖十曜视图、22 条相位桩盘、菜单状态与命中；真实
-  快照见 [docs/APP.md](docs/APP.md)。来源：
+  `--longitude`、`--house-system` 提供启动输入；应用内时间/地点输入
+  随后由 ADR-0018 实现。应用测试覆盖十曜视图、22 条相位桩盘、菜单
+  状态与命中；真实快照见 [docs/APP.md](docs/APP.md)。来源：
   [libliui](https://github.com/wrz1911/libliui) 的
   `include/libliui/ui/menu*.hpp` 与 `app/src/shell.cpp`。
 - **LAP 调试接口（2026-12-25，已实现）**：按用户要求先接入 libliui Agency
-  Protocol，以便后续输入面板的调试与端到端测试。只有 `--agency SOCKET`
+  Protocol，以便随后输入面板的调试与端到端测试。只有 `--agency SOCKET`
   才创建 agency host、World、CanvasAgency、16ms UI 线程 tick 与 BGRA8
   `render.snapshot` 提供器。World 投影盘种按钮、菜单项与状态节点；
   `chart.set_kind` 命令与菜单选择共用 `select_chart_kind`；`act`/
@@ -290,6 +298,17 @@ ctest --test-dir build-app --output-on-failure
   app-only 的 nlohmann_json、xkbcommon；未启用 AT-SPI 或 time 能力。
   来源：[libliui](https://github.com/wrz1911/libliui) 的
   `docs/AGENCY-PROTOCOL.md`、`examples/lap-starter/` 与公开 agency/canvas 头。
+- **应用内时间/地点输入面板（2026-12-25，已实现）**：顶部“时间/地点”
+  `Button` 打开固定 540×336 逻辑像素浮层，使用 libliui `TextField`/
+  `TextEdit`、`Segmented` 与 `Button`，不引入自绘文本编辑器；字段由
+  已提交输入预填（坐标四位小数）。`chart_input.*` 校验经度/纬度范围与
+  时刻格式，空时刻保持当前 TDB/UT1；提交重算 TDB/UT1/TT 并重建两盘，
+  七政失败整体回退、西洋失败则保留七政并显示不可用；面板打开时接管
+  Tab/Shift+Tab/回车/Esc，取消/外部点击丢弃草稿。保持单页与不增加显示
+  模式；不推算时支/年柱/月支，没有时区/DST/真太阳时/城市库。LAP 投影
+  `topbar.time_location`、`input.*` 与 `state.input_*`，`act`/文本注入走
+  真实窗口路径。来源：libliui 的 `ui/text_edit.hpp`、`ui/text_field.hpp`、
+  `ui/segmented.hpp`、`ui/button.hpp` 公共头；[ADR-0018](docs/adr/0018-in-app-time-location-input.md)。
 - **大限起岁（2026-12-25，已实现）**：GoodStar `qizheng-data` 的
   `data/limits.json` 给出 `wholeYears = 11 + floor(命度在命宫里的度数 / 3)`
   与命宫以后各宫年数。关键在读印刷星案时，整数古度取该度正中，即
@@ -338,4 +357,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0015](docs/adr/0015-single-page-light-chart-ui.md)
 - [ADR-0016](docs/adr/0016-western-astrology-and-chart-menu.md)
 - [ADR-0017](docs/adr/0017-lap-debug-and-observation.md)
+- [ADR-0018](docs/adr/0018-in-app-time-location-input.md)
 - [NOTICE.md](NOTICE.md)
