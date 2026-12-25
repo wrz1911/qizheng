@@ -116,8 +116,9 @@ ctest --test-dir build-app --output-on-failure
 - 已实现时间尺度层：`CivilDateTime` + `CivilTimeBasis::Utc/Ut1` 到 TT/TDB
   与 `ut1_jd_from_civil`；UTC 使用 IERS 闰秒表，UT1 使用已导入的 GoodStar
   ΔT 年表（Catmull-Rom 插值），`ut1_jd_from_civil` 的 UTC 分支按 ΔT 年表
-  迭代求 UTC→UT1（离线模型，不是 IERS EOP），TDB−TT 使用 USNO Circular 179
-  第 2.6 节级数；已用 Skyfield、GoodStar 与独立计算验证；
+  迭代求 UTC→UT1（离线模型，不是 IERS EOP），新增 `ut1_jd_from_tdb`
+  由 TDB 经 TT 求 UT1；TDB−TT 使用 USNO Circular 179 第 2.6 节级数；
+  已用 Skyfield、GoodStar 与独立计算验证；
 - 已导入 GoodStar `qizheng-data` v1.0.0 的 ΔT 年表（CC BY 4.0，署名
   GoodStar；原始 JSON、生成表、许可与修改记录见 `third_party/goodstar/`、
   `src/ephemeris/goodstar_delta_t.inc` 与 `docs/GOODSTAR-DATA.md`）；
@@ -241,7 +242,8 @@ ctest --test-dir build-app --output-on-failure
   详见 [docs/APP.md](docs/APP.md) 与 [docs/LAP.md](docs/LAP.md)；
 - 已实现西洋占星共享基础：`GeoLocation`、`EarthOrientation`、
   `earth_orientation`、`local_apparent_sidereal_time_deg`、
-  `tt_jd_from_tdb`、`western::angles` 与 `western::house_cusps`
+  `tt_jd_from_tdb`、`ut1_jd_from_tdb`、`western::angles` 与
+  `western::house_cusps`
   （Placidus 与整宫制）；天王/海王/冥王视位置参照已加入
   `qizheng.jpl`；测试见 `qizheng.western` 与
   [docs/WESTERN.md](docs/WESTERN.md)；
@@ -249,7 +251,13 @@ ctest --test-dir build-app --output-on-failure
   冥王）视位置、±0.5 天中心差分速度与逆行、热带星座/度数、主要相位与
   `AspectOrbs`、宫头到落宫、`ChartRequest`/`Chart`/`build_chart`；
   测试见 `qizheng.western`；见 [docs/WESTERN.md](docs/WESTERN.md)；
-- 下一步（尚未实现）：按 ADR-0016 继续流年星与行限、星格、输入完善；
+- 已实现西洋返照时刻：`western::ReturnBody`/`ReturnMoment` 与
+  `find_return` 查找太阳/太阴视黄经回到本命黄经的最近时刻
+  （目标 ±≤30 天，0.25 天采样+二分）；真实 DE440s 与桩 provider
+  测试通过；尚无返照页面、目标时刻输入或盘种菜单接入；
+- 下一步（尚未实现）：按 ADR-0016 继续返照盘应用接入与目标时刻输入，
+  再推进流年、推运、合盘等西洋进阶盘种；同时流年星与行限、星格、
+  输入完善；
   星盘时刻与四柱用时仍为
   独立输入，统一到带时区/夏令时/真太阳时的单一本地出生时间也是后续
   工作；之后扩展西洋返照、流年、推运、太阳弧角、关系、组合、比较等
@@ -272,7 +280,8 @@ ctest --test-dir build-app --output-on-failure
   时区/DST/真太阳时尚未实现；时支直接选择/日时
   步进、盘面指针交互（已实现顶部菜单与时间/地点面板的指针交互，圆盘
   本身尚无指针交互）、应用安装与视觉回归也尚未实现；盘种菜单、西洋
-  本命盘单页与时间/地点输入面板已实现，返照等西洋进阶盘种尚未实现；
+  本命盘单页与时间/地点输入面板已实现，返照盘页面/目标时刻输入与
+  流年、推运、合盘等西洋进阶盘种尚未实现（返照时刻与 TDB→UT1 已就绪）；
   外行星仍用质心段；GoodStar 其余数表待导入。
 
 ## 工作方式
@@ -471,6 +480,20 @@ ctest --test-dir build-app --output-on-failure
   `app_test.cpp` 与真实 Wayland 快照；决定见
   [ADR-0028](docs/adr/0028-app-remaining-shensha-rules.md)、
   `docs/SHENSHA.md` 与 `docs/APP.md`。
+- **西洋返照时刻与 TDB→UT1（2026-12-25，已实现）**：领域新增
+  `western::ReturnBody`、`ReturnMoment` 与 `find_return`：只支持太阳/
+  太阴视黄经回到本命黄经的最近时刻，目标 ±≤30 天，0.25 天采样并以
+  `remainder(黄经−本命黄经,360)` 过零+二分求根；多个候选取离目标最近、
+  等距取较早者，无返照/非法值/provider 错误返回错误。时间层新增
+  `ut1_jd_from_tdb`：`tt_jd_from_tdb` 后按 UT1 历日年份用 GoodStar ΔT
+  迭代 `TT−ΔT`，离线模型、年份 1..3000。桩 provider 覆盖太阳/太阴/
+  精确过零/多候选最近/无解/边界/错误；真实 DE440s 验证返照时刻黄经
+  回到本命（1e-6°）；`qizheng.time` 核对 TDB→UT1 与 UTC→UT1 一致
+  （2e-9 天）。应用尚未接入返照盘页面/目标时刻输入/盘种菜单。来源：
+  `western.hpp/.cpp`、`time.hpp`、`src/ephemeris/time.cpp`、
+  `western_test.cpp`、`chart_jpl_test.cpp`、`time_test.cpp`；决定见
+  [ADR-0029](docs/adr/0029-western-return-moments.md) 与
+  `docs/WESTERN.md`。
 
 ## 相关文档
 
@@ -520,4 +543,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0026](docs/adr/0026-app-flow-year-age.md)
 - [ADR-0027](docs/adr/0027-current-limit-segment-highlight.md)
 - [ADR-0028](docs/adr/0028-app-remaining-shensha-rules.md)
+- [ADR-0029](docs/adr/0029-western-return-moments.md)
 - [NOTICE.md](NOTICE.md)

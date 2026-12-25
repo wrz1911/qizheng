@@ -302,4 +302,26 @@ std::expected<double, std::string> tt_jd_from_tdb(double jd_tdb) {
     return tt_jd;
 }
 
+std::expected<double, std::string> ut1_jd_from_tdb(double jd_tdb) {
+    if (!std::isfinite(jd_tdb)) {
+        return std::unexpected("jd_tdb must be finite");
+    }
+    const auto tt = tt_jd_from_tdb(jd_tdb);
+    if (!tt) {
+        return std::unexpected(tt.error());
+    }
+    double ut1_jd = *tt;
+    for (int iteration = 0; iteration < 3; ++iteration) {
+        const int year =
+            tyme::JulianDay(ut1_jd).get_solar_day().get_year();
+        if (year < kMinYear || year > kMaxYear) {
+            return std::unexpected(
+                "UT1 civil year is outside the supported range 1..3000");
+        }
+        const double decimal_year = decimal_year_from_jd(year, ut1_jd);
+        ut1_jd = *tt - delta_t_seconds(decimal_year) / kSecondsPerDay;
+    }
+    return ut1_jd;
+}
+
 }  // namespace qizheng

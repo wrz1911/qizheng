@@ -101,6 +101,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 四柱与节气月历法：由地方民用时推算年/月/日/时柱；年柱以立春、月柱以十二节为界；晚子时 NextDay/SameDay 两种规则；节气沿用 tyme4cpp 北京时间口径，年份 2..3000；应用已通过“四柱用时”接入；
 - [x] 西洋占星共享基础：`GeoLocation`、地球定向/IAU 2006 恒星时、真黄赤交角、上升/中天、Placidus 与整宫制；
 - [x] 西洋本命盘领域：十曜视位置、±0.5 天中心差分速度/逆行、热带星座与度数、主要相位与容许度、宫位落宫；
+- [x] 西洋返照时刻与时间换算：`western::find_return` 查找太阳/太阴视黄经回到本命黄经的最近时刻；`ut1_jd_from_tdb` 按离线 ΔT 年表求 TDB→UT1；
 - [x] 应用盘种菜单与西洋本命盘单页：libliui `MenuButton`/`Menu` 切换七政四余/西洋占星，西洋页显示圆盘、十曜、十二宫宫头与全部主要相位；`--chart-kind`、`--latitude`、`--longitude`、`--house-system` 提供启动输入；
 - [x] 应用 LAP 调试接口：`--agency SOCKET`、agency host/World/CanvasAgency、`render.snapshot`、`input.inject`、盘种菜单语义动作与 `chart.set_kind` 命令；
 - [x] 应用内时间/地点输入：顶部“时间/地点”按钮打开固定面板，编辑星盘 UTC/UT1 时刻、四柱用时、经纬度、流年虚岁、Placidus/整宫制与卦气昼生/夜生；四柱用时驱动七政年/月/时柱并显示完整四柱，留空时沿用显式柱；应用后重建两盘并更新时间来源/页头与卦气，校验错误留在面板；由 LAP 语义对象、点击与输入注入验收；
@@ -110,7 +111,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [ ] 星格等；
 - [x] 可选 `app/`：单一整页浅色排盘界面、libliui 窗口、DE440s 排盘、多层命盘环、命身、起限、十二宫大限起岁环与虚岁年格、当前大限宫段与流年虚岁高亮、十一曜表（含庙旺）、方向键切换时支/身宫法、应用内步进年柱/月支、完整化曜、完整神煞 99 表与规则、卦气、`--utc`/`--ut1` 民用时间输入与 PNG 快照；
 - [ ] 完整排盘应用（时支直接选择、年柱/月支直接输入/选择器、盘面指针交互、大限/流年时间轴与完整规则面板）。
-- [ ] 西洋进阶盘种（返照、流年、推运、太阳弧角、关系、组合、比较等）。
+- [ ] 西洋进阶盘种（返照盘页面与目标时刻输入、流年、推运、太阳弧角、关系、组合、比较等；返照时刻领域已实现）。
 
 当前已公开的最小 API：
 
@@ -275,6 +276,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0026](docs/adr/0026-app-flow-year-age.md)：应用的当前流年虚岁与年格高亮
 - [ADR-0027](docs/adr/0027-current-limit-segment-highlight.md)：大限环的当前宫段高亮与圆心大限行
 - [ADR-0028](docs/adr/0028-app-remaining-shensha-rules.md)：应用补齐神煞剩余三规则与左栏紧凑布局
+- [ADR-0029](docs/adr/0029-western-return-moments.md)：西洋太阳/太阴返照时刻与 TDB→UT1 换算
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界
@@ -291,7 +293,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/CHART.md](docs/CHART.md)：最小排盘对象、四余组合与输入边界
 - [docs/APP.md](docs/APP.md)：libliui 应用首版、构建运行、界面口径与限制
 - [docs/LAP.md](docs/LAP.md)：应用 LAP 启动、语义对象、命令、输入注入与截图
-- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、上升/中天、宫位制与本命盘领域
+- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、上升/中天、宫位制、本命盘领域与返照时刻
 - [docs/ASTRONOMY.md](docs/ASTRONOMY.md)：当前天文归算范围、公式与精度边界
 - [NOTICE.md](NOTICE.md)：第三方来源与许可
 

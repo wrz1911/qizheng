@@ -3,6 +3,8 @@
 `qizheng::western` 是 [ADR-0016](adr/0016-western-astrology-and-chart-menu.md)
 确定加入的第二个盘种领域。当前已完成共享天文/输入基础、本命盘领域、
 应用盘种菜单、西洋本命盘单页与应用内时间/地点输入。
+返照时刻查找与 TDB→UT1 换算已进入领域（2026-12-25）；返照盘页面和
+目标时刻输入尚未接入应用。
 
 ## 已实现
 
@@ -11,6 +13,9 @@
 - `qizheng::GeoLocation`：经度东经为正、纬度北纬为正，单位度。
 - `qizheng::tt_jd_from_tdb(jd_tdb)`：TDB 儒略日到 TT 的反演；按
   `tdb_minus_tt_seconds` 迭代四次，用于把星历 TDB 输入转成恒星时所需的 TT。
+- `qizheng::ut1_jd_from_tdb(jd_tdb)`：先求 TT，再在 UT1 历日年份处用
+  GoodStar ΔT 年表迭代求 `TT − ΔT`；是离线 ΔT 模型，不是 IERS
+  EOP/DUT1。供返照时刻等只有 TDB 的结果换算 UT1 使用。
 - 时区、夏令时、本地民用时和地点库仍由后续输入层处理，领域层只接收
   显式 UT1/TT 或可换算成二者的时间。
 
@@ -96,6 +101,27 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
 上升/中天、宫头、十曜位置与相位列表。位置或速度错误按星体名返回；
 相位容许度为负或非有限、地点非法时在调用 provider 前报错。
 
+### 返照时刻
+
+`western::find_return(provider, body, natal_longitude_deg, target_jd_tdb,
+search_span_days)` 查找太阳或太阴的视地心黄经回到本命黄经的最近时刻：
+
+- `ReturnBody` 目前只有 `Sun`（太阳返照）与 `Moon`（太阴返照）；
+- `ReturnMoment` 返回 `body`、`jd_tdb`、返照时黄经
+  `longitude_deg` 与相对目标时刻的 `delta_days`；
+- 在 `target_jd_tdb ± search_span_days` 内以 0.25 天步长采样，对
+  `remainder(黄经 − 本命黄经, 360)` 捕捉向前过零并二分细化；跨度须为正
+  且不超过 30 天；
+- 区间内若有多次返照（常见于太阴），取离目标最近者，等距取较早者；
+  不会搜索区间之外的返照；
+- 本函数只返回 TDB 时刻，不直接建盘。要用返照时刻构造
+  `ChartRequest`，调用方需用 `tt_jd_from_tdb` 与 `ut1_jd_from_tdb`
+  求 TT/UT1，并显式给出地点、宫制与容许度。
+
+应用尚未提供返照目标时刻输入、返照盘页面或盘种菜单项；当前只有本命
+盘页面。返照时刻 API 与领域测试见
+[ADR-0029](adr/0029-western-return-moments.md)。
+
 ## 应用层
 
 应用的 `qizheng.shell` 叶子在顶部绘制 libliui `MenuButton`（标签
@@ -152,6 +178,13 @@ const qizheng::western::ChartRequest request{
     jd_tdb, jd_ut1, jd_tt, location};
 const qizheng::western::Chart chart =
     *qizheng::western::build_chart(provider, request);
+
+// 太阳返照：目标时刻前后 3 天内查找；返回 TDB，再换算 TT/UT1 建盘。
+const auto solar_return = qizheng::western::find_return(
+    provider, qizheng::western::ReturnBody::Sun,
+    chart.bodies[0].ecliptic.longitude_deg, jd_tdb + 365.2422, 3.0);
+const double return_tt = *qizheng::tt_jd_from_tdb(solar_return->jd_tdb);
+const double return_ut1 = *qizheng::ut1_jd_from_tdb(solar_return->jd_tdb);
 ```
 
 ## 验证与精度
@@ -170,12 +203,21 @@ const qizheng::western::Chart chart =
   - 用 2025-08-01、北京 Placidus 盘核对上/中天与宫头，并覆盖全部五类
     主要相位、单条相位容许度覆盖、provider 失败和非法请求；
   - 相位选择与自定义容许度见 `western_test.cpp`。
+- 返照与时间尺度：
+  - 桩 provider 的线性太阳/太阴速度核对太阳返照、太阴返照、目标时刻
+    恰在返照、区间内多个太阴返照的最近选择、无返照、非法体/非有限输入、
+    跨度上下界与 provider 错误；
+  - 真实 DE440s 在示例盘后约一年求太阳返照、约 27.3 天求太阴返照，
+    再用 provider 取返照时刻黄经，核对回到本命黄经（阈值 `1e-6°`）；
+  - `qizheng.time` 核对 TDB→UT1 与 UTC→UT1 的一致性（阈值 2e-9 天）
+    和非有限输入。
 - `qizheng.jpl` 增加 J2000 与 2025 的天王、海王、冥王地心视黄经/视纬度
   参考值（Skyfield 1.55 + DE440s，阈值 `2e-6°`）。
 
 ## 尚未实现
 
-- 返照、流年、推运、太阳弧角、关系、组合、比较等西洋盘种；
+- 返照盘（返照时刻与时间尺度已实现，尚无目标时刻输入、返照页面与
+  盘种菜单接入）；流年、推运、太阳弧角、关系、组合、比较等西洋盘种；
 - Koch、Porphyry、Regiomontanus、Campanus、Equal 等其他宫制；
 - 凯龙、谷神、智神、婚神、灶神、恒星与中点；
 - Topocentric 视差、观测者高程、IERS EOP/DUT1，以及本地时区/夏令时、

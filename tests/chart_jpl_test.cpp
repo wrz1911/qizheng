@@ -7,6 +7,7 @@
 
 #include "qizheng/chart.hpp"
 #include "qizheng/ephemeris/jpl.hpp"
+#include "qizheng/western.hpp"
 #include "qizheng/ziqi.hpp"
 
 namespace {
@@ -168,6 +169,56 @@ int main() {
     if (!expected_limit || chart->limit != *expected_limit ||
         chart->limit.first_age != 15) {
         std::puts("2025 limit expectation mismatch");
+        ++failures;
+    }
+
+    if (sun.ecliptic_longitude_deg && moon.ecliptic_longitude_deg) {
+        const auto check_return = [&](qizheng::western::ReturnBody body,
+                                      double natal_longitude,
+                                      double target_jd,
+                                      double span_days,
+                                      const char* label) {
+            const auto found = qizheng::western::find_return(
+                *ephemeris, body, natal_longitude, target_jd, span_days);
+            if (!found) {
+                std::fprintf(stderr, "%s: %s\n", label,
+                             found.error().c_str());
+                ++failures;
+                return;
+            }
+            const qizheng::Body astro_body =
+                body == qizheng::western::ReturnBody::Sun
+                    ? qizheng::Body::Sun
+                    : qizheng::Body::Moon;
+            const auto position =
+                ephemeris->apparent_geocentric_ecliptic(
+                    astro_body, found->jd_tdb);
+            if (!position ||
+                !near(std::remainder(position->longitude_deg -
+                                         natal_longitude,
+                                     360.0),
+                      0.0, 1e-6) ||
+                !near(found->longitude_deg, natal_longitude, 1e-6)) {
+                std::fprintf(stderr, "%s longitude mismatch\n", label);
+                ++failures;
+            }
+        };
+        check_return(qizheng::western::ReturnBody::Sun,
+                     *sun.ecliptic_longitude_deg, kJd + 365.2422, 3.0,
+                     "solar return JPL");
+        check_return(qizheng::western::ReturnBody::Moon,
+                     *moon.ecliptic_longitude_deg, kJd + 27.32166, 2.0,
+                     "lunar return JPL");
+        if (const auto sun_return = qizheng::western::find_return(
+                *ephemeris, qizheng::western::ReturnBody::Sun,
+                *sun.ecliptic_longitude_deg, kJd + 365.2422, 3.0);
+            !sun_return || !near(sun_return->jd_tdb - kJd, 365.2422,
+                                 3.0)) {
+            std::puts("solar return JPL target window mismatch");
+            ++failures;
+        }
+    } else {
+        std::puts("JPL sun/moon longitude missing for return check");
         ++failures;
     }
 

@@ -160,6 +160,7 @@ constexpr std::array<ExpectedAspect, 6> kStubAspects = {{
 class StubProvider final : public qizheng::EphemerisProvider {
 public:
     bool fail_pluto = false;
+    bool fail_sun = false;
 
     std::expected<qizheng::StateVector, std::string>
     barycentric_state(qizheng::Body, double) const override {
@@ -171,6 +172,9 @@ public:
                                  double jd_tdb) const override {
         if (fail_pluto && body == qizheng::Body::Pluto) {
             return std::unexpected("stub Pluto failure");
+        }
+        if (fail_sun && body == qizheng::Body::Sun) {
+            return std::unexpected("stub Sun failure");
         }
         const std::size_t index = static_cast<std::size_t>(body);
         if (index >= kStubLongitudes.size()) {
@@ -629,6 +633,97 @@ int main() {
     failures += expect_error(
         "chart unknown house system",
         qizheng::western::build_chart(provider, bad_house_request));
+
+    {
+        const double solar_period = 360.0 / 0.95;
+        const double lunar_period = 360.0 / 13.2;
+        const auto solar_target =
+            kStubBaseJd + solar_period + 0.5;
+        const auto solar = qizheng::western::find_return(
+            provider, qizheng::western::ReturnBody::Sun, 42.0,
+            solar_target, 2.0);
+        if (!solar ||
+            solar->body != qizheng::western::ReturnBody::Sun ||
+            !near_abs(solar->jd_tdb, kStubBaseJd + solar_period, 1e-6) ||
+            !near_abs(solar->delta_days, -0.5, 1e-6) ||
+            !near_angle(solar->longitude_deg, 42.0, 1e-6)) {
+            std::puts("solar return moment mismatch");
+            ++failures;
+        }
+        const auto lunar_target =
+            kStubBaseJd + lunar_period + 0.1;
+        const auto lunar = qizheng::western::find_return(
+            provider, qizheng::western::ReturnBody::Moon, 193.0,
+            lunar_target, 2.0);
+        if (!lunar ||
+            lunar->body != qizheng::western::ReturnBody::Moon ||
+            !near_abs(lunar->jd_tdb, kStubBaseJd + lunar_period, 1e-6) ||
+            !near_abs(lunar->delta_days, -0.1, 1e-6) ||
+            !near_angle(lunar->longitude_deg, 193.0, 1e-6)) {
+            std::puts("lunar return moment mismatch");
+            ++failures;
+        }
+        const auto exact = qizheng::western::find_return(
+            provider, qizheng::western::ReturnBody::Moon, 193.0,
+            kStubBaseJd + lunar_period, 1.0);
+        if (!exact ||
+            !near_abs(exact->jd_tdb, kStubBaseJd + lunar_period, 1e-6) ||
+            !near_abs(exact->delta_days, 0.0, 1e-6) ||
+            !near_angle(exact->longitude_deg, 193.0, 1e-6)) {
+            std::puts("exact return moment mismatch");
+            ++failures;
+        }
+        const auto multiple_target =
+            kStubBaseJd + 2.0 * lunar_period + 10.0;
+        const auto multiple = qizheng::western::find_return(
+            provider, qizheng::western::ReturnBody::Moon, 193.0,
+            multiple_target, 30.0);
+        if (!multiple ||
+            !near_abs(multiple->jd_tdb,
+                      kStubBaseJd + 2.0 * lunar_period, 1e-6) ||
+            !near_abs(multiple->delta_days, -10.0, 1e-6)) {
+            std::puts("nearest multiple lunar return mismatch");
+            ++failures;
+        }
+        failures += expect_error(
+            "no return in window",
+            qizheng::western::find_return(
+                provider, qizheng::western::ReturnBody::Sun, 42.0,
+                kStubBaseJd + 10.0, 1.0));
+        failures += expect_error(
+            "unsupported return body",
+            qizheng::western::find_return(
+                provider,
+                static_cast<qizheng::western::ReturnBody>(99), 42.0,
+                kStubBaseJd, 1.0));
+        failures += expect_error(
+            "non-finite return natal longitude",
+            qizheng::western::find_return(
+                provider, qizheng::western::ReturnBody::Sun,
+                std::nan(""), kStubBaseJd, 1.0));
+        failures += expect_error(
+            "non-finite return target time",
+            qizheng::western::find_return(
+                provider, qizheng::western::ReturnBody::Sun, 42.0,
+                std::nan(""), 1.0));
+        failures += expect_error(
+            "non-positive return search span",
+            qizheng::western::find_return(
+                provider, qizheng::western::ReturnBody::Sun, 42.0,
+                kStubBaseJd, 0.0));
+        failures += expect_error(
+            "return search span over 30 days",
+            qizheng::western::find_return(
+                provider, qizheng::western::ReturnBody::Sun, 42.0,
+                kStubBaseJd, 30.5));
+        StubProvider failing_return;
+        failing_return.fail_sun = true;
+        failures += expect_error(
+            "return provider failure",
+            qizheng::western::find_return(
+                failing_return, qizheng::western::ReturnBody::Sun,
+                42.0, kStubBaseJd, 1.0));
+    }
 
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",

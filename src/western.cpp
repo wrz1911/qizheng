@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <numbers>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -20,6 +21,26 @@ constexpr double kSpeedStepDays = 0.5;
         normalized += 360.0;
     }
     return normalized;
+}
+
+[[nodiscard]] std::expected<double, std::string>
+return_longitude(const EphemerisProvider& provider, ReturnBody body,
+                 double jd_tdb) {
+    const Body astro_body =
+        body == ReturnBody::Sun ? Body::Sun : Body::Moon;
+    const auto center = provider.apparent_geocentric_ecliptic(
+        astro_body, jd_tdb);
+    if (!center) {
+        return std::unexpected(
+            std::string(qizheng::body_name(astro_body)) + " position: " +
+            center.error());
+    }
+    if (!std::isfinite(center->longitude_deg)) {
+        return std::unexpected(
+            std::string(qizheng::body_name(astro_body)) +
+            " returned a non-finite longitude");
+    }
+    return normalize_degrees(center->longitude_deg);
 }
 
 [[nodiscard]] bool valid_last(double local_apparent_sidereal_time_deg) noexcept {
@@ -463,6 +484,118 @@ build_chart(const EphemerisProvider& provider,
         }
     }
     return chart;
+}
+
+std::expected<ReturnMoment, std::string>
+find_return(const EphemerisProvider& provider, ReturnBody body,
+            double natal_longitude_deg, double target_jd_tdb,
+            double search_span_days) {
+    if (body != ReturnBody::Sun && body != ReturnBody::Moon) {
+        return std::unexpected("return body must be Sun or Moon");
+    }
+    if (!std::isfinite(natal_longitude_deg)) {
+        return std::unexpected("natal longitude must be finite");
+    }
+    if (!std::isfinite(target_jd_tdb)) {
+        return std::unexpected("target_jd_tdb must be finite");
+    }
+    if (!std::isfinite(search_span_days) || search_span_days <= 0.0) {
+        return std::unexpected("search_span_days must be positive");
+    }
+    constexpr double kMaxSearchSpanDays = 30.0;
+    if (search_span_days > kMaxSearchSpanDays) {
+        return std::unexpected(
+            "search_span_days must be at most 30 days");
+    }
+    const double natal = normalize_degrees(natal_longitude_deg);
+    const double start = target_jd_tdb - search_span_days;
+    const double end = target_jd_tdb + search_span_days;
+    constexpr double kStepDays = 0.25;
+    constexpr double kLongitudeToleranceDeg = 1e-9;
+    const auto signed_difference =
+        [&](double jd) -> std::expected<double, std::string> {
+        const auto longitude = return_longitude(provider, body, jd);
+        if (!longitude) {
+            return std::unexpected(longitude.error());
+        }
+        return std::remainder(*longitude - natal, 360.0);
+    };
+    std::optional<ReturnMoment> best;
+    const auto consider =
+        [&](double jd) -> std::expected<void, std::string> {
+        const auto longitude = return_longitude(provider, body, jd);
+        if (!longitude) {
+            return std::unexpected(longitude.error());
+        }
+        ReturnMoment moment{body, jd, *longitude, jd - target_jd_tdb};
+        if (!best ||
+            std::abs(moment.delta_days) < std::abs(best->delta_days) ||
+            (std::abs(moment.delta_days) ==
+                 std::abs(best->delta_days) &&
+             moment.jd_tdb < best->jd_tdb)) {
+            best = moment;
+        }
+        return {};
+    };
+    const auto first = signed_difference(start);
+    if (!first) {
+        return std::unexpected(first.error());
+    }
+    double previous_t = start;
+    double previous_f = *first;
+    if (std::abs(previous_f) <= kLongitudeToleranceDeg) {
+        if (const auto added = consider(start); !added) {
+            return std::unexpected(added.error());
+        }
+    }
+    const auto steps = static_cast<int>(
+        std::ceil((end - start) / kStepDays));
+    for (int index = 1; index <= steps; ++index) {
+        const double t =
+            std::min(start + kStepDays * static_cast<double>(index),
+                     end);
+        const auto current = signed_difference(t);
+        if (!current) {
+            return std::unexpected(current.error());
+        }
+        const double f = *current;
+        if (std::abs(f) <= kLongitudeToleranceDeg) {
+            if (const auto added = consider(t); !added) {
+                return std::unexpected(added.error());
+            }
+        } else if (previous_f < 0.0 && f > 0.0) {
+            double low = previous_t;
+            double high = t;
+            for (int iteration = 0; iteration < 60; ++iteration) {
+                const double middle = 0.5 * (low + high);
+                const auto middle_f = signed_difference(middle);
+                if (!middle_f) {
+                    return std::unexpected(middle_f.error());
+                }
+                if (*middle_f < 0.0) {
+                    low = middle;
+                } else {
+                    high = middle;
+                }
+            }
+            const double root = 0.5 * (low + high);
+            if (const auto added = consider(root); !added) {
+                return std::unexpected(added.error());
+            }
+        }
+        previous_t = t;
+        previous_f = f;
+        if (t >= end) {
+            break;
+        }
+    }
+    if (!best) {
+        return std::unexpected(
+            body == ReturnBody::Sun
+                ? "no solar return found within the search window"
+                : "no lunar return found within the search window");
+    }
+    return *best;
 }
 
 }  // namespace qizheng::western

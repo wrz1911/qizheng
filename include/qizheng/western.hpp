@@ -191,4 +191,34 @@ struct Chart {
 [[nodiscard]] std::expected<Chart, std::string>
 build_chart(const EphemerisProvider& provider, const ChartRequest& request);
 
+/// 返照体：太阳返照或太阴返照。其他星体可能逆行或多次回归，尚未定义。
+enum class ReturnBody : std::uint8_t {
+    Sun,
+    Moon,
+};
+
+/// 返照时刻：返照体视黄经回到本命黄经的时刻。
+struct ReturnMoment {
+    ReturnBody body = ReturnBody::Sun;
+    /// 返照时刻的 TDB 儒略日。
+    double jd_tdb = 0.0;
+    /// 返照时刻返照体的视地心黄经（度，[0,360)）。
+    double longitude_deg = 0.0;
+    /// 返照时刻减目标时刻，单位天；正值表示返照在目标之后。
+    double delta_days = 0.0;
+};
+
+/// 在 `target_jd_tdb ± search_span_days` 内查找返照体黄经回到
+/// `natal_longitude_deg` 的最近时刻。
+///
+/// 只支持太阳与太阴；搜索区间以 0.25 天步长采样，用带符号的
+/// `remainder(黄经 − 本命黄经, 360)` 捕捉黄经向前的零点并二分细化。
+/// `search_span_days` 必须为正且不超过 30 天；目标时刻不是计时起点，
+/// 区间内若有多个返照（例如太阴），取离目标最近者（等距取较早者）。
+/// 本函数返回 TDB 时刻；角度/宫位所需的 UT1、TT 由时间尺度模块显式换算。
+[[nodiscard]] std::expected<ReturnMoment, std::string>
+find_return(const EphemerisProvider& provider, ReturnBody body,
+            double natal_longitude_deg, double target_jd_tdb,
+            double search_span_days);
+
 }  // namespace qizheng::western

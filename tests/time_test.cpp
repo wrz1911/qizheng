@@ -226,6 +226,27 @@ int main() {
         ++failures;
     }
 
+    for (const auto& expected : kUtcReference) {
+        const auto utc = qizheng::ut1_jd_from_civil(
+            expected.civil, qizheng::CivilTimeBasis::Utc);
+        const auto from_tdb =
+            qizheng::ut1_jd_from_tdb(expected.tdb_jd);
+        if (!utc || !from_tdb ||
+            !near(*from_tdb, *utc, 2e-9)) {
+            std::fprintf(stderr,
+                         "%s TDB-to-UT1 mismatch: got %.17g, expected "
+                         "%.17g\n",
+                         expected.label,
+                         from_tdb ? *from_tdb : 0.0,
+                         utc ? *utc : 0.0);
+            ++failures;
+        }
+    }
+    if (qizheng::ut1_jd_from_tdb(std::nan(""))) {
+        std::puts("expected non-finite TDB-to-UT1 to fail");
+        ++failures;
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d time-scale test(s) failed\n", failures);
         return 1;

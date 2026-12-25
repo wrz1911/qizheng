@@ -48,4 +48,12 @@ ut1_jd_from_civil(const CivilDateTime& civil, CivilTimeBasis basis);
 [[nodiscard]] std::expected<double, std::string>
 tt_jd_from_tdb(double jd_tdb);
 
+/// TDB 儒略日 → UT1 儒略日（离线 ΔT 年表模型）。
+///
+/// 先按 `tt_jd_from_tdb` 求 TT，再在 UT1 历日年份处用 GoodStar ΔT 年表
+/// 迭代求 `TT − ΔT`。这是离线模型，不是 IERS EOP/DUT1；年份须在
+/// 1..3000 内，非有限输入或越界返回错误。
+[[nodiscard]] std::expected<double, std::string>
+ut1_jd_from_tdb(double jd_tdb);
+
 }  // namespace qizheng
