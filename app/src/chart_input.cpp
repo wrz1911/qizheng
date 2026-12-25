@@ -237,6 +237,51 @@ parse_composite_input(const CompositeInputDraft& draft) {
     return result;
 }
 
+std::expected<ParsedTransitSearchInput, std::string>
+parse_transit_search_input(const TransitSearchDraft& draft,
+                           qizheng::CivilTimeBasis basis) {
+    ParsedTransitSearchInput result;
+    result.time_basis = basis;
+    if (draft.body_index >= qizheng::western::kBodyCount) {
+        return std::unexpected("流年星体编号无效");
+    }
+    const std::string start_text = trim(draft.start_text);
+    if (start_text.empty()) {
+        return std::unexpected("起始时刻格式无效：请填写起始时刻");
+    }
+    auto start = parse_civil_time(start_text);
+    if (!start) {
+        return std::unexpected("起始时刻格式无效：" + start.error());
+    }
+    auto start_jd = resolve_civil_time(*start, basis);
+    if (!start_jd) {
+        return std::unexpected("起始时刻换算失败：" + start_jd.error());
+    }
+    const std::string end_text = trim(draft.end_text);
+    if (end_text.empty()) {
+        return std::unexpected("结束时刻格式无效：请填写结束时刻");
+    }
+    auto end = parse_civil_time(end_text);
+    if (!end) {
+        return std::unexpected("结束时刻格式无效：" + end.error());
+    }
+    auto end_jd = resolve_civil_time(*end, basis);
+    if (!end_jd) {
+        return std::unexpected("结束时刻换算失败：" + end_jd.error());
+    }
+    if (end_jd->jd_tdb < start_jd->jd_tdb) {
+        return std::unexpected("结束时刻须不早于起始时刻");
+    }
+    result.start = *start;
+    result.end = *end;
+    result.start_jd = *start_jd;
+    result.end_jd = *end_jd;
+    result.body_index = draft.body_index;
+    result.transit_body =
+        qizheng::western::kBodyOrder[draft.body_index];
+    return result;
+}
+
 std::string format_coordinate(double degrees) {
     std::ostringstream out;
     out << std::fixed << std::setprecision(4) << degrees;

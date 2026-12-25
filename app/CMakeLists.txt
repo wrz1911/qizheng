@@ -71,6 +71,7 @@ add_library(qizheng_app_view STATIC
     src/page.cpp
     src/western_view_model.cpp
     src/western_page.cpp
+    src/transit_search.cpp
     src/wheel.cpp)
 target_compile_features(qizheng_app_view PUBLIC cxx_std_26)
 target_include_directories(qizheng_app_view PUBLIC

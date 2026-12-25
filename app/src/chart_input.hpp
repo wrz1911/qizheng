@@ -1,6 +1,7 @@
 #pragma once
 
 #include <expected>
+#include <cstddef>
 #include <optional>
 #include <string>
 
@@ -149,6 +150,31 @@ struct ParsedCompositeInput {
 /// 法不使用参考地点，但非空字段仍会校验并保存，便于稍后切换回参考地点法。
 [[nodiscard]] std::expected<ParsedCompositeInput, std::string>
 parse_composite_input(const CompositeInputDraft& draft);
+
+/// 流年日期范围搜索面板的草稿字段；起止时刻均必填，星体取十曜序号。
+struct TransitSearchDraft {
+    std::string start_text;
+    std::string end_text;
+    std::size_t body_index = 0;
+};
+
+/// 经校验的流年搜索输入；起止时刻按调用方给出的民用时基准换算为
+/// TDB/UT1，星体为 `western::kBodyOrder` 中的十曜。
+struct ParsedTransitSearchInput {
+    qizheng::CivilTimeBasis time_basis = qizheng::CivilTimeBasis::Utc;
+    qizheng::CivilDateTime start{};
+    qizheng::CivilDateTime end{};
+    CivilTimeJd start_jd{};
+    CivilTimeJd end_jd{};
+    std::size_t body_index = 0;
+    qizheng::Body transit_body = qizheng::Body::Sun;
+};
+
+/// 解析流年搜索草稿：起止时刻必填且使用与星盘相同的民用时格式，
+/// 结束时刻不得早于起始时刻；星体序号必须为十曜之一。
+[[nodiscard]] std::expected<ParsedTransitSearchInput, std::string>
+parse_transit_search_input(const TransitSearchDraft& draft,
+                           qizheng::CivilTimeBasis basis);
 
 /// 面板预填使用的坐标显示，固定四位小数。
 [[nodiscard]] std::string format_coordinate(double degrees);

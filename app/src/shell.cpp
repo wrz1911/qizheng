@@ -109,6 +109,15 @@ void clear_composite_hover(ShellState& state) noexcept {
     state.composite_second_preset_hovered = false;
 }
 
+void clear_transit_search_hover(ShellState& state) noexcept {
+    state.transit_search_hovered_field = -1;
+    state.transit_search_body_hover = -1;
+    state.transit_search_apply_hovered = false;
+    state.transit_search_prev_hovered = false;
+    state.transit_search_next_hovered = false;
+    state.transit_search_close_hovered = false;
+}
+
 void close_input_panel(ShellState& state) noexcept {
     state.input_open = false;
     state.input_focus = -1;
@@ -163,6 +172,7 @@ void set_input_focus(ShellState& state, int field) noexcept {
 void open_input_panel(ShellState& state, const ShellViews& views) {
     close_partner_panel(state);
     close_composite_panel(state);
+    close_transit_search_panel(state);
     state.menu_open = false;
     state.hovered_item = -1;
     state.input_open = true;
@@ -250,6 +260,7 @@ void open_partner_panel(ShellState& state, const ShellViews& views) {
         close_input_panel(state);
     }
     close_composite_panel(state);
+    close_transit_search_panel(state);
     state.menu_open = false;
     state.hovered_item = -1;
     state.partner_open = true;
@@ -330,6 +341,7 @@ void open_composite_panel(ShellState& state,
         close_input_panel(state);
     }
     close_partner_panel(state);
+    close_transit_search_panel(state);
     state.menu_open = false;
     state.hovered_item = -1;
     state.composite_open = true;
@@ -1154,12 +1166,128 @@ ShellCompositeLayout shell_composite_layout(
     };
 }
 
+ShellTransitSearchLayout shell_transit_search_layout(
+    const Rect& panel) noexcept {
+    return ShellTransitSearchLayout{
+        .start_field = Rect{panel.x + 20.0f, panel.y + 80.0f,
+                            240.0f, 36.0f},
+        .end_field = Rect{panel.x + 280.0f, panel.y + 80.0f,
+                          240.0f, 36.0f},
+        .body_control = Rect{panel.x + 20.0f, panel.y + 142.0f,
+                             500.0f, 36.0f},
+        .apply_button = Rect{panel.x + 20.0f, panel.y + 508.0f,
+                             100.0f, 36.0f},
+        .prev_button = Rect{panel.x + 130.0f, panel.y + 508.0f,
+                            100.0f, 36.0f},
+        .next_button = Rect{panel.x + 240.0f, panel.y + 508.0f,
+                            100.0f, 36.0f},
+        .close_button = Rect{panel.x + 350.0f, panel.y + 508.0f,
+                             100.0f, 36.0f},
+    };
+}
+
 void close_composite_panel(ShellState& state) noexcept {
     state.composite_open = false;
     state.composite_focus = -1;
     state.composite_apply_requested = false;
     state.composite_error.clear();
     clear_composite_hover(state);
+}
+
+void close_transit_search_panel(ShellState& state) noexcept {
+    state.transit_search_open = false;
+    state.transit_search_focus = -1;
+    state.transit_search_apply_requested = false;
+    state.transit_search_error.clear();
+    state.transit_search_page = 0;
+    clear_transit_search_hover(state);
+}
+
+[[nodiscard]] bool ensure_transit_search_edits(ShellState& state) {
+    for (auto& edit : state.transit_search_edits) {
+        if (edit) {
+            continue;
+        }
+        auto created = libliui::ui::TextEdit::create(false);
+        if (!created) {
+            return false;
+        }
+        edit.emplace(std::move(*created));
+    }
+    return true;
+}
+
+void set_transit_search_focus(ShellState& state,
+                              int field) noexcept {
+    if (field < 0 ||
+        field >= static_cast<int>(
+                     state.transit_search_edits.size())) {
+        state.transit_search_focus = -1;
+        return;
+    }
+    state.transit_search_focus = field;
+    state.transit_search_error.clear();
+    auto& edit =
+        state.transit_search_edits[static_cast<std::size_t>(field)];
+    if (edit) {
+        const std::size_t end = edit->text().size();
+        (void)edit->set_selection(end, end);
+    }
+}
+
+[[nodiscard]] int transit_search_field_at(
+    const ShellTransitSearchLayout& layout, float x,
+    float y) noexcept {
+    const std::array<const Rect*, 2> fields = {
+        &layout.start_field, &layout.end_field};
+    for (std::size_t index = 0; index < fields.size(); ++index) {
+        if (contains(*fields[index], x, y)) {
+            return static_cast<int>(index);
+        }
+    }
+    return -1;
+}
+
+void open_transit_search_panel(ShellState& state,
+                               const ShellViews& views) {
+    close_input_panel(state);
+    close_partner_panel(state);
+    close_composite_panel(state);
+    state.menu_open = false;
+    state.hovered_item = -1;
+    state.transit_search_open = true;
+    state.transit_search_focus = -1;
+    state.transit_search_error.clear();
+    state.transit_search_apply_requested = false;
+    state.transit_search_page = 0;
+    clear_transit_search_hover(state);
+
+    if (!ensure_transit_search_edits(state)) {
+        state.transit_search_error = "无法初始化流年搜索字段";
+        return;
+    }
+    const TransitSearchCurrent fallback;
+    const TransitSearchCurrent& current =
+        views.transit_search != nullptr ? *views.transit_search
+                                        : fallback;
+    state.transit_search_body =
+        current.has_result
+            ? static_cast<int>(current.body_index)
+            : 0;
+    const std::array<std::string, 2> values = {
+        current.has_result ? current.start_text : std::string{},
+        current.has_result ? current.end_text : std::string{},
+    };
+    for (std::size_t index = 0; index < values.size(); ++index) {
+        const auto set =
+            state.transit_search_edits[index]->set_text(values[index]);
+        if (!set) {
+            state.transit_search_error = "无法写入流年搜索字段";
+            return;
+        }
+        const std::size_t end = values[index].size();
+        (void)state.transit_search_edits[index]->set_selection(end, end);
+    }
 }
 
 int shell_segment_at(const Rect& rect, int count, float x,
@@ -1189,7 +1317,8 @@ std::array<MenuItem, kChartKindCount> chart_menu_items(
 bool select_chart_kind(ShellState& state, ChartKind kind) noexcept {
     const bool changed = state.kind != kind || state.menu_open ||
                          state.hovered_item != -1 || state.input_open ||
-                         state.partner_open || state.composite_open;
+                         state.partner_open || state.composite_open ||
+                         state.transit_search_open;
     state.kind = kind;
     state.menu_open = false;
     state.hovered_item = -1;
@@ -1201,6 +1330,9 @@ bool select_chart_kind(ShellState& state, ChartKind kind) noexcept {
     }
     if (state.composite_open) {
         close_composite_panel(state);
+    }
+    if (state.transit_search_open) {
+        close_transit_search_panel(state);
     }
     return changed;
 }
@@ -1214,6 +1346,8 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
         shell_partner_layout(state.partner_panel_rect);
     const ShellCompositeLayout composite_layout =
         shell_composite_layout(state.composite_panel_rect);
+    const ShellTransitSearchLayout transit_search_layout =
+        shell_transit_search_layout(state.transit_search_panel_rect);
     bool changed = false;
 
     auto update_hover = [&] {
@@ -1231,6 +1365,9 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
             contains(state.partner_button_rect, event.x, event.y));
         set(state.composite_button_hovered,
             contains(state.composite_button_rect, event.x, event.y));
+        set(state.transit_search_button_hovered,
+            contains(state.transit_search_button_rect, event.x,
+                     event.y));
         int item = -1;
         if (state.menu_open) {
             const auto items = chart_menu_items(state.kind);
@@ -1323,6 +1460,51 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
             composite_first_preset);
         set(state.composite_second_preset_hovered,
             composite_second_preset);
+
+        int search_field = -1;
+        int search_body = -1;
+        bool search_apply = false;
+        bool search_prev = false;
+        bool search_next = false;
+        bool search_close = false;
+        if (state.transit_search_open) {
+            search_field = transit_search_field_at(
+                transit_search_layout, event.x, event.y);
+            search_body = shell_segment_at(
+                transit_search_layout.body_control,
+                static_cast<int>(qizheng::western::kBodyCount),
+                event.x, event.y);
+            const std::size_t total =
+                views.transit_search != nullptr &&
+                        views.transit_search->has_result
+                    ? views.transit_search->rows.size()
+                    : 0;
+            const std::size_t pages =
+                total == 0
+                    ? 1
+                    : (total + kTransitSearchPageSize - 1) /
+                          kTransitSearchPageSize;
+            search_apply = contains(
+                transit_search_layout.apply_button, event.x,
+                event.y);
+            search_prev =
+                state.transit_search_page > 0 &&
+                contains(transit_search_layout.prev_button, event.x,
+                         event.y);
+            search_next =
+                state.transit_search_page + 1 < pages &&
+                contains(transit_search_layout.next_button, event.x,
+                         event.y);
+            search_close = contains(
+                transit_search_layout.close_button, event.x,
+                event.y);
+        }
+        set(state.transit_search_hovered_field, search_field);
+        set(state.transit_search_body_hover, search_body);
+        set(state.transit_search_apply_hovered, search_apply);
+        set(state.transit_search_prev_hovered, search_prev);
+        set(state.transit_search_next_hovered, search_next);
+        set(state.transit_search_close_hovered, search_close);
     };
 
     switch (event.type) {
@@ -1347,6 +1529,10 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                 state.composite_button_hovered = false;
                 changed = true;
             }
+            if (state.transit_search_button_hovered) {
+                state.transit_search_button_hovered = false;
+                changed = true;
+            }
             if (state.hovered_item != -1) {
                 state.hovered_item = -1;
                 changed = true;
@@ -1366,12 +1552,19 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                 state.composite_apply_hovered ||
                 state.composite_close_hovered ||
                 state.composite_first_preset_hovered ||
-                state.composite_second_preset_hovered) {
+                state.composite_second_preset_hovered ||
+                state.transit_search_hovered_field != -1 ||
+                state.transit_search_body_hover != -1 ||
+                state.transit_search_apply_hovered ||
+                state.transit_search_prev_hovered ||
+                state.transit_search_next_hovered ||
+                state.transit_search_close_hovered) {
                 changed = true;
             }
             clear_input_hover(state);
             clear_partner_hover(state);
             clear_composite_hover(state);
+            clear_transit_search_hover(state);
             break;
         case PointerEventType::press:
             if (!press_left(event)) {
@@ -1385,6 +1578,7 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                     close_input_panel(state);
                     close_partner_panel(state);
                     close_composite_panel(state);
+                    close_transit_search_panel(state);
                 }
                 changed = true;
                 break;
@@ -1413,6 +1607,16 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                     close_composite_panel(state);
                 } else {
                     open_composite_panel(state, views);
+                }
+                changed = true;
+                break;
+            }
+            if (contains(state.transit_search_button_rect, event.x,
+                         event.y)) {
+                if (state.transit_search_open) {
+                    close_transit_search_panel(state);
+                } else {
+                    open_transit_search_panel(state, views);
                 }
                 changed = true;
                 break;
@@ -1532,6 +1736,61 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                 if (!contains(state.composite_panel_rect, event.x,
                               event.y)) {
                     close_composite_panel(state);
+                    changed = true;
+                }
+                break;
+            }
+            if (state.transit_search_open) {
+                if (state.transit_search_hovered_field >= 0) {
+                    set_transit_search_focus(
+                        state, state.transit_search_hovered_field);
+                    changed = true;
+                    break;
+                }
+                if (state.transit_search_body_hover >= 0) {
+                    state.transit_search_body =
+                        state.transit_search_body_hover;
+                    state.transit_search_error.clear();
+                    changed = true;
+                    break;
+                }
+                if (state.transit_search_apply_hovered) {
+                    state.transit_search_apply_requested = true;
+                    changed = true;
+                    break;
+                }
+                if (state.transit_search_prev_hovered) {
+                    if (state.transit_search_page > 0) {
+                        --state.transit_search_page;
+                    }
+                    changed = true;
+                    break;
+                }
+                if (state.transit_search_next_hovered) {
+                    const std::size_t total =
+                        views.transit_search != nullptr &&
+                                views.transit_search->has_result
+                            ? views.transit_search->rows.size()
+                            : 0;
+                    const std::size_t pages =
+                        total == 0
+                            ? 1
+                            : (total + kTransitSearchPageSize - 1) /
+                                  kTransitSearchPageSize;
+                    if (state.transit_search_page + 1 < pages) {
+                        ++state.transit_search_page;
+                    }
+                    changed = true;
+                    break;
+                }
+                if (state.transit_search_close_hovered) {
+                    close_transit_search_panel(state);
+                    changed = true;
+                    break;
+                }
+                if (!contains(state.transit_search_panel_rect,
+                              event.x, event.y)) {
+                    close_transit_search_panel(state);
                     changed = true;
                 }
                 break;
@@ -1770,6 +2029,62 @@ bool handle_shell_key(ShellState& state,
         }
         return true;
     }
+    if (state.transit_search_open) {
+        if (!event.pressed) {
+            return true;
+        }
+        if (event.keysym == XKB_KEY_Escape) {
+            close_transit_search_panel(state);
+            return true;
+        }
+        if (event.keysym == XKB_KEY_Tab ||
+            event.keysym == XKB_KEY_ISO_Left_Tab) {
+            const bool backward =
+                event.keysym == XKB_KEY_ISO_Left_Tab ||
+                (event.mods & libliui::core::modifier_shift) != 0;
+            const int count = static_cast<int>(
+                state.transit_search_edits.size());
+            int next = 0;
+            if (state.transit_search_focus < 0) {
+                next = backward ? count - 1 : 0;
+            } else {
+                next = (state.transit_search_focus +
+                        (backward ? count - 1 : 1)) %
+                       count;
+            }
+            set_transit_search_focus(state, next);
+            return true;
+        }
+        if (event.keysym == XKB_KEY_Return ||
+            event.keysym == XKB_KEY_KP_Enter) {
+            state.transit_search_apply_requested = true;
+            return true;
+        }
+        if (state.transit_search_focus >= 0 &&
+            state.transit_search_focus <
+                static_cast<int>(
+                    state.transit_search_edits.size())) {
+            auto& edit = state.transit_search_edits[
+                static_cast<std::size_t>(
+                    state.transit_search_focus)];
+            if (edit) {
+                auto result = edit->handle_key(event);
+                if (!result) {
+                    state.transit_search_error =
+                        "编辑流年搜索字段失败";
+                } else {
+                    if (result->changed) {
+                        state.transit_search_error.clear();
+                    }
+                    if (result->action ==
+                        libliui::ui::TextEditKeyAction::cancel) {
+                        close_transit_search_panel(state);
+                    }
+                }
+            }
+        }
+        return true;
+    }
     if (event.keysym != XKB_KEY_Escape || !event.pressed ||
         !state.menu_open) {
         return false;
@@ -1817,6 +2132,25 @@ PartnerInputDraft shell_partner_input_draft(const ShellState& state) {
     return draft;
 }
 
+TransitSearchDraft shell_transit_search_draft(
+    const ShellState& state) {
+    TransitSearchDraft draft;
+    draft.body_index =
+        static_cast<std::size_t>(std::clamp(
+            state.transit_search_body, 0,
+            static_cast<int>(qizheng::western::kBodyCount) - 1));
+    const auto text = [&state](std::size_t index) -> std::string {
+        if (index >= state.transit_search_edits.size() ||
+            !state.transit_search_edits[index]) {
+            return {};
+        }
+        return std::string{state.transit_search_edits[index]->text()};
+    };
+    draft.start_text = text(0);
+    draft.end_text = text(1);
+    return draft;
+}
+
 CompositeInputDraft shell_composite_input_draft(
     const ShellState& state) {
     CompositeInputDraft draft;
@@ -1831,6 +2165,249 @@ CompositeInputDraft shell_composite_input_draft(
     draft.latitude_text = text(0);
     draft.longitude_text = text(1);
     return draft;
+}
+
+[[nodiscard]] libliui_result draw_transit_search_panel(
+    libliui::ui::Canvas& ui_canvas, ShellState& state,
+    const TransitSearchCurrent* current) {
+    constexpr std::array<std::string_view,
+                         qizheng::western::kBodyCount>
+        kBodyLabels = {"日", "月", "水", "金", "火",
+                       "木", "土", "天", "海", "冥"};
+    const Rect panel = state.transit_search_panel_rect;
+    const ShellTransitSearchLayout layout =
+        shell_transit_search_layout(panel);
+
+    if (const auto result =
+            ui_canvas.fill(panel, 10.0f, ThemeColor::elevated);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result =
+            ui_canvas.stroke(panel, 10.0f, 1.0f, ThemeColor::border);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result = ui_canvas.draw_text(
+            panel.x + 20.0f, panel.y + 30.0f, "流年搜索",
+            TextRole::title, ThemeColor::text);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result = ui_canvas.draw_text(
+            panel.x + 20.0f, panel.y + 52.0f,
+            "精确主要相位；时间基准沿用顶部时间/地点设置。",
+            TextRole::caption, ThemeColor::text_dim);
+        !result) {
+        return result.error().code;
+    }
+
+    const auto draw_field =
+        [&](std::size_t index, const Rect& rect,
+            std::string_view placeholder) -> libliui_result {
+        TextFieldDesc desc;
+        const auto& edit = state.transit_search_edits[index];
+        const std::string_view value =
+            edit ? edit->text() : std::string_view{};
+        desc.value = value;
+        desc.placeholder = placeholder;
+        desc.height = rect.height;
+        if (state.transit_search_focus == static_cast<int>(index)) {
+            desc.state = TextFieldState::focused;
+        } else if (state.transit_search_hovered_field ==
+                   static_cast<int>(index)) {
+            desc.state = TextFieldState::hovered;
+        }
+        if (const auto result =
+                libliui::ui::draw_text_field(ui_canvas, rect, desc);
+            !result) {
+            return result.error().code;
+        }
+        if (state.transit_search_focus != static_cast<int>(index) ||
+            !edit) {
+            return LIBLIUI_RESULT_OK;
+        }
+        const std::size_t cursor =
+            std::min(edit->cursor(), value.size());
+        auto width = ui_canvas.measure_text(
+            value.substr(0, cursor), TextRole::label,
+            ThemeColor::text);
+        if (!width) {
+            return width.error().code;
+        }
+        const float caret_x = std::min(
+            rect.x + 12.0f + *width, rect.x + rect.width - 6.0f);
+        if (const auto result = ui_canvas.fill(
+                Rect{caret_x, rect.y + 9.0f, 2.0f,
+                     rect.height - 18.0f},
+                0.0f, ThemeColor::accent);
+            !result) {
+            return result.error().code;
+        }
+        return LIBLIUI_RESULT_OK;
+    };
+
+    if (const auto result = ui_canvas.draw_text(
+            layout.start_field.x, panel.y + 72.0f, "起始时刻（含端点）",
+            TextRole::caption, ThemeColor::text_dim);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result = ui_canvas.draw_text(
+            layout.end_field.x, panel.y + 72.0f, "结束时刻（含端点）",
+            TextRole::caption, ThemeColor::text_dim);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result = draw_field(
+            0, layout.start_field, "YYYY-MM-DDTHH:MM:SS");
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_field(
+            1, layout.end_field, "YYYY-MM-DDTHH:MM:SS");
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = ui_canvas.draw_text(
+            layout.body_control.x, panel.y + 134.0f, "流年星体",
+            TextRole::caption, ThemeColor::text_dim);
+        !result) {
+        return result.error().code;
+    }
+    libliui::ui::SegmentedDesc body_desc;
+    body_desc.labels = kBodyLabels;
+    body_desc.selected = state.transit_search_body;
+    body_desc.hovered = state.transit_search_body_hover;
+    body_desc.height = layout.body_control.height;
+    if (const auto result = libliui::ui::draw_segmented(
+            ui_canvas, layout.body_control, body_desc);
+        !result) {
+        return result.error().code;
+    }
+
+    const bool has_result =
+        current != nullptr && current->has_result;
+    const std::size_t total =
+        has_result ? current->rows.size() : 0;
+    const std::size_t pages =
+        total == 0
+            ? 1
+            : (total + kTransitSearchPageSize - 1) /
+                  kTransitSearchPageSize;
+    const std::size_t page =
+        std::min(state.transit_search_page, pages - 1);
+    state.transit_search_page = page;
+
+    if (!state.transit_search_error.empty()) {
+        if (const auto result = ui_canvas.draw_text(
+                panel.x + 20.0f, panel.y + 204.0f,
+                state.transit_search_error, TextRole::caption,
+                ThemeColor::danger);
+            !result) {
+            return result.error().code;
+        }
+    } else if (has_result) {
+        const std::string summary =
+            current->summary + " · 第 " + std::to_string(page + 1) +
+            "/" + std::to_string(pages) + " 页";
+        if (const auto result = ui_canvas.draw_text(
+                panel.x + 20.0f, panel.y + 204.0f, summary,
+                TextRole::caption, ThemeColor::text_dim);
+            !result) {
+            return result.error().code;
+        }
+    } else {
+        if (const auto result = ui_canvas.draw_text(
+                panel.x + 20.0f, panel.y + 204.0f, "尚未搜索",
+                TextRole::caption, ThemeColor::text_dim);
+            !result) {
+            return result.error().code;
+        }
+    }
+
+    if (has_result) {
+        const std::size_t first = page * kTransitSearchPageSize;
+        const std::size_t last =
+            std::min(first + kTransitSearchPageSize, total);
+        for (std::size_t index = first; index < last; ++index) {
+            const float top =
+                panel.y + 228.0f +
+                18.0f * static_cast<float>(
+                            index - first);
+            if (const auto result = ui_canvas.draw_text(
+                    panel.x + 20.0f, top, current->rows[index],
+                    TextRole::caption, ThemeColor::text);
+                !result) {
+                return result.error().code;
+            }
+        }
+    }
+
+    if (const auto result = ui_canvas.draw_text(
+            panel.x + 20.0f, panel.y + 486.0f,
+            "回车搜索 · Esc 取消 · 结果时间显示为 UT1",
+            TextRole::caption, ThemeColor::text_dim);
+        !result) {
+        return result.error().code;
+    }
+
+    ButtonDesc apply_desc;
+    apply_desc.label = "搜索";
+    apply_desc.kind = libliui::ui::ButtonKind::primary;
+    apply_desc.height = layout.apply_button.height;
+    if (state.transit_search_apply_hovered) {
+        apply_desc.state = ButtonState::hovered;
+    }
+    if (const auto result = libliui::ui::draw_button(
+            ui_canvas, layout.apply_button, apply_desc);
+        !result) {
+        return result.error().code;
+    }
+
+    ButtonDesc prev_desc;
+    prev_desc.label = "上一页";
+    prev_desc.kind = libliui::ui::ButtonKind::secondary;
+    prev_desc.height = layout.prev_button.height;
+    if (page == 0) {
+        prev_desc.state = ButtonState::disabled;
+    } else if (state.transit_search_prev_hovered) {
+        prev_desc.state = ButtonState::hovered;
+    }
+    if (const auto result = libliui::ui::draw_button(
+            ui_canvas, layout.prev_button, prev_desc);
+        !result) {
+        return result.error().code;
+    }
+
+    ButtonDesc next_desc;
+    next_desc.label = "下一页";
+    next_desc.kind = libliui::ui::ButtonKind::secondary;
+    next_desc.height = layout.next_button.height;
+    if (page + 1 >= pages) {
+        next_desc.state = ButtonState::disabled;
+    } else if (state.transit_search_next_hovered) {
+        next_desc.state = ButtonState::hovered;
+    }
+    if (const auto result = libliui::ui::draw_button(
+            ui_canvas, layout.next_button, next_desc);
+        !result) {
+        return result.error().code;
+    }
+
+    ButtonDesc close_desc;
+    close_desc.label = "取消";
+    close_desc.kind = libliui::ui::ButtonKind::secondary;
+    close_desc.height = layout.close_button.height;
+    if (state.transit_search_close_hovered) {
+        close_desc.state = ButtonState::hovered;
+    }
+    if (const auto result = libliui::ui::draw_button(
+            ui_canvas, layout.close_button, close_desc);
+        !result) {
+        return result.error().code;
+    }
+    return LIBLIUI_RESULT_OK;
 }
 
 libliui_result draw_shell_page(libliui_core_canvas* target,
@@ -1990,6 +2567,39 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
         return result.error().code;
     }
 
+    const bool show_transit_search =
+        state.kind == ChartKind::WesternTransit;
+    if (show_transit_search) {
+    ButtonDesc transit_search_desc;
+    transit_search_desc.label = "流年搜索";
+    transit_search_desc.kind = libliui::ui::ButtonKind::secondary;
+    transit_search_desc.height = 30.0f;
+    auto transit_search_size =
+        libliui::ui::measure_button(ui_canvas, transit_search_desc);
+    if (!transit_search_size) {
+        return transit_search_size.error().code;
+    }
+    state.transit_search_button_rect =
+        Rect{state.composite_button_rect.x +
+                 state.composite_button_rect.width + 8.0f,
+             content.y +
+                 (bar_height - transit_search_size->height) * 0.5f,
+             transit_search_size->width, transit_search_size->height};
+    if (state.transit_search_open) {
+        transit_search_desc.state = ButtonState::pressed;
+    } else if (state.transit_search_button_hovered) {
+        transit_search_desc.state = ButtonState::hovered;
+    }
+    if (const auto result = libliui::ui::draw_button(
+            ui_canvas, state.transit_search_button_rect,
+            transit_search_desc);
+        !result) {
+        return result.error().code;
+    }
+    } else {
+        state.transit_search_button_rect = Rect{};
+    }
+
     const std::string hint = hint_text(state.kind, views);
     auto hint_style =
         ui_canvas.text_style(TextRole::caption, ThemeColor::text_dim);
@@ -1999,10 +2609,13 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
         if (hint_width && metrics) {
             const float hint_x = content.x + content.width - 14.0f -
                                  *hint_width;
+            const Rect& last_button =
+                show_transit_search
+                    ? state.transit_search_button_rect
+                    : state.composite_button_rect;
             const float usable =
                 content.x + content.width - 14.0f -
-                (state.composite_button_rect.x +
-                 state.composite_button_rect.width + 12.0f);
+                (last_button.x + last_button.width + 12.0f);
             if (*hint_width <= usable) {
                 const float baseline =
                     content.y + bar_height * 0.5f +
@@ -2067,6 +2680,26 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
     state.composite_panel_rect =
         Rect{composite_panel_x, composite_panel_y,
              kShellCompositePanelWidth, kShellCompositePanelHeight};
+
+    float transit_search_panel_x =
+        state.transit_search_button_rect.x;
+    float transit_search_panel_y =
+        state.transit_search_button_rect.y +
+        state.transit_search_button_rect.height + 4.0f;
+    transit_search_panel_x = std::max(
+        std::min(transit_search_panel_x,
+                 content.x + content.width -
+                     kShellTransitSearchPanelWidth - 8.0f),
+        content.x + 8.0f);
+    transit_search_panel_y = std::max(
+        std::min(transit_search_panel_y,
+                 content.y + content.height -
+                     kShellTransitSearchPanelHeight - 8.0f),
+        content.y + 8.0f);
+    state.transit_search_panel_rect =
+        Rect{transit_search_panel_x, transit_search_panel_y,
+             kShellTransitSearchPanelWidth,
+             kShellTransitSearchPanelHeight};
 
     const Rect page_area{content.x, content.y + bar_height,
                          content.width, content.height - bar_height};
@@ -2179,6 +2812,13 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
     if (state.composite_open) {
         if (const auto result =
                 draw_composite_panel(ui_canvas, state);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    }
+    if (state.transit_search_open) {
+        if (const auto result = draw_transit_search_panel(
+                ui_canvas, state, views.transit_search);
             result != LIBLIUI_RESULT_OK) {
             return result;
         }

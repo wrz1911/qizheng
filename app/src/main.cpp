@@ -48,6 +48,7 @@
 #include "scene.hpp"
 #include "shell.hpp"
 #include "time_input.hpp"
+#include "transit_search.hpp"
 #include "view_model.hpp"
 #include "western_view_model.hpp"
 
@@ -741,6 +742,7 @@ struct LapRuntime {
     std::function<void()> apply_partner_input;
     std::function<void()> apply_partner_clear_jd;
     std::function<void()> apply_composite_input;
+    std::function<void()> apply_transit_search;
     std::uint64_t command_token = 0;
 
     ~LapRuntime() {
@@ -874,6 +876,24 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
     composite_button.actions = kClickActions;
     composite_button.action_count = 1;
     objects.push_back(composite_button);
+
+    if (state.kind == qizheng::app::ChartKind::WesternTransit) {
+    libliui_canvas_agency_object transit_search_button{};
+    transit_search_button.struct_size = sizeof(transit_search_button);
+    transit_search_button.id = "topbar.transit_search";
+    transit_search_button.role = "button";
+    transit_search_button.name = "流年搜索";
+    transit_search_button.description = "打开或关闭流年日期范围搜索面板";
+    transit_search_button.bounds = libliui_rect{
+        state.transit_search_button_rect.x,
+        state.transit_search_button_rect.y,
+        state.transit_search_button_rect.width,
+        state.transit_search_button_rect.height};
+    transit_search_button.flags = LIBLIUI_AGENCY_NODE_FOCUSABLE;
+    transit_search_button.actions = kClickActions;
+    transit_search_button.action_count = 1;
+    objects.push_back(transit_search_button);
+    }
 
     if (state.menu_open) {
         const auto items = qizheng::app::chart_menu_items(state.kind);
@@ -1254,6 +1274,140 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                              layout.second_preset_button);
     }
 
+    if (state.transit_search_open) {
+        const qizheng::app::ShellTransitSearchLayout layout =
+            qizheng::app::shell_transit_search_layout(
+                state.transit_search_panel_rect);
+        const auto add_search_field =
+            [&](const char* id, const char* name, std::size_t index,
+                const libliui::core::Rect& rect) {
+                const auto& edit = state.transit_search_edits[index];
+                libliui_canvas_agency_object object{};
+                object.struct_size = sizeof(object);
+                object.id = id;
+                object.role = "text_field";
+                object.name = name;
+                object.value =
+                    store(edit ? std::string{edit->text()}
+                               : std::string{});
+                object.description =
+                    "点击聚焦后用 input.inject 输入文本";
+                object.bounds = libliui_rect{
+                    rect.x, rect.y, rect.width, rect.height};
+                object.flags =
+                    static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_FOCUSABLE) |
+                    static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_HAS_TEXT) |
+                    static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_EDITABLE);
+                if (state.transit_search_focus ==
+                    static_cast<int>(index)) {
+                    object.flags |=
+                        static_cast<std::uint32_t>(
+                            LIBLIUI_AGENCY_NODE_FOCUSED);
+                }
+                object.actions = kClickActions;
+                object.action_count = 1;
+                objects.push_back(object);
+            };
+        add_search_field("transit_search.start",
+                         "流年搜索起始时刻", 0,
+                         layout.start_field);
+        add_search_field("transit_search.end",
+                         "流年搜索结束时刻", 1,
+                         layout.end_field);
+
+        constexpr std::array<const char*, qizheng::western::kBodyCount>
+            kBodyIds = {"transit_search.body.sun",
+                        "transit_search.body.moon",
+                        "transit_search.body.mercury",
+                        "transit_search.body.venus",
+                        "transit_search.body.mars",
+                        "transit_search.body.jupiter",
+                        "transit_search.body.saturn",
+                        "transit_search.body.uranus",
+                        "transit_search.body.neptune",
+                        "transit_search.body.pluto"};
+        constexpr std::array<const char*, qizheng::western::kBodyCount>
+            kBodyNames = {"太阳", "月亮", "水星", "金星", "火星",
+                          "木星", "土星", "天王星", "海王星",
+                          "冥王星"};
+        const float body_width =
+            layout.body_control.width /
+            static_cast<float>(qizheng::western::kBodyCount);
+        for (std::size_t index = 0;
+             index < qizheng::western::kBodyCount; ++index) {
+            libliui_canvas_agency_object object{};
+            object.struct_size = sizeof(object);
+            object.id = kBodyIds[index];
+            object.role = "radio_button";
+            object.name = store(
+                std::string{"流年星体 "} + kBodyNames[index]);
+            object.bounds = libliui_rect{
+                layout.body_control.x +
+                    body_width *
+                        static_cast<float>(index),
+                layout.body_control.y, body_width,
+                layout.body_control.height};
+            object.flags =
+                static_cast<std::uint32_t>(
+                    LIBLIUI_AGENCY_NODE_FOCUSABLE);
+            if (state.transit_search_body ==
+                static_cast<int>(index)) {
+                object.flags |=
+                    static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_CHECKED);
+            }
+            object.actions = kClickActions;
+            object.action_count = 1;
+            objects.push_back(object);
+        }
+
+        const std::size_t total =
+            views.transit_search != nullptr &&
+                    views.transit_search->has_result
+                ? views.transit_search->rows.size()
+                : 0;
+        const std::size_t pages =
+            total == 0
+                ? 1
+                : (total + qizheng::app::kTransitSearchPageSize - 1) /
+                      qizheng::app::kTransitSearchPageSize;
+        const std::size_t page =
+            std::min(state.transit_search_page, pages - 1);
+        const auto add_search_button =
+            [&](const char* id, const char* name,
+                const libliui::core::Rect& rect, bool disabled) {
+                libliui_canvas_agency_object object{};
+                object.struct_size = sizeof(object);
+                object.id = id;
+                object.role = "button";
+                object.name = name;
+                object.bounds = libliui_rect{
+                    rect.x, rect.y, rect.width, rect.height};
+                object.flags =
+                    static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_FOCUSABLE);
+                if (disabled) {
+                    object.flags |=
+                        static_cast<std::uint32_t>(
+                            LIBLIUI_AGENCY_NODE_DISABLED);
+                }
+                object.actions = kClickActions;
+                object.action_count = 1;
+                objects.push_back(object);
+            };
+        add_search_button("transit_search.apply", "搜索",
+                          layout.apply_button, false);
+        add_search_button("transit_search.prev", "上一页",
+                          layout.prev_button, page == 0);
+        add_search_button("transit_search.next", "下一页",
+                          layout.next_button, page + 1 >= pages);
+        add_search_button("transit_search.close", "取消",
+                          layout.close_button, false);
+    }
+
     const auto add_state = [&objects](const char* id, const char* name,
                                       const char* value) {
         libliui_canvas_agency_object object{};
@@ -1363,6 +1517,48 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                               composite_current.reference_location
                                   .longitude_deg)
                         : std::string{}));
+    add_state("state.transit_search_open", "流年搜索面板展开",
+              state.transit_search_open ? "true" : "false");
+    add_state("state.transit_search_error", "流年搜索输入错误",
+              store(state.transit_search_error));
+    add_state("state.transit_search_focus", "流年搜索输入焦点",
+              state.transit_search_focus < 0
+                  ? "none"
+                  : state.transit_search_focus == 0 ? "start" : "end");
+    const qizheng::app::TransitSearchCurrent search_fallback;
+    const qizheng::app::TransitSearchCurrent& search_current =
+        views.transit_search != nullptr ? *views.transit_search
+                                        : search_fallback;
+    add_state("state.transit_search_body", "当前流年搜索星体序号",
+              store(std::to_string(static_cast<std::size_t>(
+                  std::clamp(state.transit_search_body, 0,
+                             static_cast<int>(
+                                 qizheng::western::kBodyCount) -
+                                 1)))));
+    std::string search_text;
+    if (search_current.has_result) {
+        search_text = search_current.summary;
+        for (const std::string& row : search_current.rows) {
+            search_text += "；";
+            search_text += row;
+        }
+    }
+    add_state("state.transit_search", "流年搜索结果",
+              store(std::move(search_text)));
+    std::string search_page;
+    if (search_current.has_result &&
+        !search_current.rows.empty()) {
+        const std::size_t total = search_current.rows.size();
+        const std::size_t pages =
+            (total + qizheng::app::kTransitSearchPageSize - 1) /
+            qizheng::app::kTransitSearchPageSize;
+        const std::size_t page =
+            std::min(state.transit_search_page, pages - 1);
+        search_page = std::to_string(page + 1) + "/" +
+                      std::to_string(pages);
+    }
+    add_state("state.transit_search_page", "流年搜索页码",
+              store(std::move(search_page)));
     const qizheng::app::ChartInputCurrent fallback;
     const qizheng::app::ChartInputCurrent& current =
         views.input != nullptr ? *views.input : fallback;
@@ -1617,6 +1813,8 @@ libliui_result LIBLIUI_CALL lap_control_action(
     const bool input_open = runtime->shell->input_open;
     const bool partner_open = runtime->shell->partner_open;
     const bool composite_open = runtime->shell->composite_open;
+    const bool transit_search_open =
+        runtime->shell->transit_search_open;
     const qizheng::app::ShellInputLayout input_layout =
         qizheng::app::shell_input_layout(
             runtime->shell->input_panel_rect);
@@ -1626,6 +1824,31 @@ libliui_result LIBLIUI_CALL lap_control_action(
     const qizheng::app::ShellCompositeLayout composite_layout =
         qizheng::app::shell_composite_layout(
             runtime->shell->composite_panel_rect);
+    const qizheng::app::ShellTransitSearchLayout search_layout =
+        qizheng::app::shell_transit_search_layout(
+            runtime->shell->transit_search_panel_rect);
+    int search_body_index = -1;
+    if (transit_search_open) {
+        constexpr std::array<const char*,
+                             qizheng::western::kBodyCount>
+            kBodyIds = {"transit_search.body.sun",
+                        "transit_search.body.moon",
+                        "transit_search.body.mercury",
+                        "transit_search.body.venus",
+                        "transit_search.body.mars",
+                        "transit_search.body.jupiter",
+                        "transit_search.body.saturn",
+                        "transit_search.body.uranus",
+                        "transit_search.body.neptune",
+                        "transit_search.body.pluto"};
+        for (std::size_t index = 0;
+             index < kBodyIds.size(); ++index) {
+            if (ends_with(node, kBodyIds[index])) {
+                search_body_index = static_cast<int>(index);
+                break;
+            }
+        }
+    }
     const auto half_rect =
         [](const libliui::core::Rect& control,
            int index) -> libliui::core::Rect {
@@ -1642,6 +1865,37 @@ libliui_result LIBLIUI_CALL lap_control_action(
         rect = runtime->shell->partner_button_rect;
     } else if (ends_with(node, "topbar.composite_reference")) {
         rect = runtime->shell->composite_button_rect;
+    } else if (runtime->shell->kind ==
+                   qizheng::app::ChartKind::WesternTransit &&
+               ends_with(node, "topbar.transit_search")) {
+        rect = runtime->shell->transit_search_button_rect;
+    } else if (transit_search_open &&
+               ends_with(node, "transit_search.start")) {
+        rect = search_layout.start_field;
+    } else if (transit_search_open &&
+               ends_with(node, "transit_search.end")) {
+        rect = search_layout.end_field;
+    } else if (transit_search_open && search_body_index >= 0) {
+        const float width =
+            search_layout.body_control.width /
+            static_cast<float>(qizheng::western::kBodyCount);
+        rect = libliui::core::Rect{
+            search_layout.body_control.x +
+                width * static_cast<float>(search_body_index),
+            search_layout.body_control.y, width,
+            search_layout.body_control.height};
+    } else if (transit_search_open &&
+               ends_with(node, "transit_search.apply")) {
+        rect = search_layout.apply_button;
+    } else if (transit_search_open &&
+               ends_with(node, "transit_search.prev")) {
+        rect = search_layout.prev_button;
+    } else if (transit_search_open &&
+               ends_with(node, "transit_search.next")) {
+        rect = search_layout.next_button;
+    } else if (transit_search_open &&
+               ends_with(node, "transit_search.close")) {
+        rect = search_layout.close_button;
     } else if (partner_open &&
                ends_with(node, "partner_input.time")) {
         rect = partner_layout.time_field;
@@ -1793,6 +2047,10 @@ libliui_result LIBLIUI_CALL lap_control_action(
     if (runtime->shell->composite_apply_requested &&
         runtime->apply_composite_input) {
         runtime->apply_composite_input();
+    }
+    if (runtime->shell->transit_search_apply_requested &&
+        runtime->apply_transit_search) {
+        runtime->apply_transit_search();
     }
     if (runtime->shell->kind != previous_kind) {
         (void)(*runtime->window)->set_title(
@@ -1951,6 +2209,7 @@ int main(int argc, char** argv) {
     fill_partner_input_current(partner_settings, partner_input_current);
     CompositeSettings composite_settings;
     qizheng::app::CompositeInputCurrent composite_input_current;
+    qizheng::app::TransitSearchCurrent transit_search_current;
     qizheng::western::ChartRequest partner_request = western_request;
     std::string partner_request_error;
     if (!build_partner_request(western_request, partner_settings,
@@ -2128,7 +2387,8 @@ int main(int argc, char** argv) {
         western_composite_view ? &*western_composite_view : nullptr,
         western_relationship_view ? &*western_relationship_view : nullptr,
         western_solar_arc_view ? &*western_solar_arc_view : nullptr,
-        &partner_input_current, &composite_input_current};
+        &partner_input_current, &composite_input_current,
+        &transit_search_current};
     if (!qizheng::app::register_shell_leaf(resources, shell_views,
                                            shell_state, *theme)) {
         std::fprintf(stderr, "注册盘面外壳失败\n");
@@ -2348,6 +2608,7 @@ int main(int argc, char** argv) {
         shell_views.western =
             western_view ? &*western_view : nullptr;
         shell_views.input = &input_current;
+        transit_search_current = {};
         shell_views.western_solar_return =
             western_solar_return_view
                 ? &*western_solar_return_view
@@ -2519,6 +2780,43 @@ int main(int argc, char** argv) {
         qizheng::app::close_composite_panel(shell_state);
     };
 
+    auto apply_transit_search = [&]() {
+        shell_state.transit_search_apply_requested = false;
+        const qizheng::app::TransitSearchDraft draft =
+            qizheng::app::shell_transit_search_draft(shell_state);
+        const auto parsed =
+            qizheng::app::parse_transit_search_input(
+                draft, input_current.time_basis);
+        if (!parsed) {
+            shell_state.transit_search_error = parsed.error();
+            return;
+        }
+        if (shell_views.western == nullptr) {
+            shell_state.transit_search_error =
+                "本命盘当前不可用，无法搜索流年相位";
+            return;
+        }
+        const auto result =
+            qizheng::app::make_transit_search_result(
+                *ephemeris, shell_views.western->chart, *parsed);
+        if (!result) {
+            shell_state.transit_search_error =
+                "流年搜索失败：" + result.error();
+            return;
+        }
+        transit_search_current.has_result = true;
+        transit_search_current.start_text =
+            qizheng::app::format_civil_time(parsed->start);
+        transit_search_current.end_text =
+            qizheng::app::format_civil_time(parsed->end);
+        transit_search_current.time_basis = parsed->time_basis;
+        transit_search_current.body_index = parsed->body_index;
+        transit_search_current.summary = result->summary;
+        transit_search_current.rows = result->rows;
+        shell_state.transit_search_error.clear();
+        shell_state.transit_search_page = 0;
+    };
+
     const bool snapshot = !options.snapshot.empty();
     std::vector<std::uint8_t> captured;
     std::uint32_t captured_width = 0;
@@ -2630,6 +2928,9 @@ int main(int argc, char** argv) {
         if (shell_state.composite_apply_requested) {
             apply_composite_input();
         }
+        if (shell_state.transit_search_apply_requested) {
+            apply_transit_search();
+        }
         bool view_changed = false;
         if (!shell_consumed &&
             shell_state.kind == qizheng::app::ChartKind::Qizheng &&
@@ -2680,6 +2981,9 @@ int main(int argc, char** argv) {
         if (shell_state.composite_apply_requested) {
             apply_composite_input();
         }
+        if (shell_state.transit_search_apply_requested) {
+            apply_transit_search();
+        }
         if (window && shell_state.kind != previous) {
             (void)window->set_title(window_title(shell_state.kind));
         }
@@ -2704,6 +3008,29 @@ int main(int argc, char** argv) {
                     "写入组合盘宫头文本失败";
             } else if (*result) {
                 shell_state.composite_error.clear();
+            }
+            if (window) {
+                (void)window->request_frame();
+            }
+            return;
+        }
+        if (shell_state.transit_search_open &&
+            shell_state.transit_search_focus >= 0 &&
+            shell_state.transit_search_focus <
+                static_cast<int>(
+                    shell_state.transit_search_edits.size())) {
+            auto& edit = shell_state.transit_search_edits[
+                static_cast<std::size_t>(
+                    shell_state.transit_search_focus)];
+            if (!edit) {
+                return;
+            }
+            auto result = edit->apply_text_input(event);
+            if (!result) {
+                shell_state.transit_search_error =
+                    "写入流年搜索文本失败";
+            } else if (*result) {
+                shell_state.transit_search_error.clear();
             }
             if (window) {
                 (void)window->request_frame();
@@ -2777,6 +3104,7 @@ int main(int argc, char** argv) {
         runtime->apply_partner_input = apply_partner_input;
         runtime->apply_partner_clear_jd = apply_partner_clear_jd;
         runtime->apply_composite_input = apply_composite_input;
+        runtime->apply_transit_search = apply_transit_search;
 
         libliui_agency_grant grant{};
         grant.struct_size = static_cast<std::uint32_t>(sizeof(grant));

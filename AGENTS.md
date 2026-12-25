@@ -217,7 +217,9 @@ ctest --test-dir build-app --output-on-failure
   步进年柱/月支、显式 TDB/UT1、`--utc`/`--ut1` 民用时刻、时支参数与 PNG
   快照；左侧显示命身、图例、神煞（99 表与六条规则）、星格摘要、卦气与
   说明，右侧显示十一曜、十八化曜（三列）、
-  其余二十四表（六列四行）、四规则与快捷键，四凶行用危险色。
+  其余二十四表（六列四行）、四规则与快捷键，四凶行用危险色。流年页
+  顶部另有“流年搜索”按钮，打开 540×560 日期范围搜索面板；其他盘种页面
+  仍只有四个按钮。
   西洋本命盘页显示按上升点定向的圆盘、
   十曜、十二宫宫头、全部主要相位与说明；太阳/太阴返照页复用其布局；
   流年页以本命盘为参照系画内圈本命、外圈流年双轮与流年→本命相位；
@@ -322,7 +324,7 @@ ctest --test-dir build-app --output-on-failure
   单个流年星体搜索相对本命十曜的五项主要相位精确命中时刻（合/冲各一目标，
   六合/刑/拱各两个带符号目标），含逆行多次过境、起止边界与区间二分；
   `step_days` 默认 0.5 天（须 ≤1 天）、`max_events` 默认 1024；桩与真实
-  DE440s 测试；应用层日期范围搜索待接入；详见下面项目记忆；
+  DE440s 测试；应用层面板由 ADR-0054 接入；详见下面项目记忆；
 - 已实现应用西洋流年双轮盘：盘种菜单固定六项中的“流年”（LAP/CLI 标识
   `transit`）；输入面板保持 540×610、七个字段，第七字段为流年/推运共享
   “目标时刻”（空=星盘时刻）；视图模型 `make_western_transit_view_model`
@@ -426,8 +428,7 @@ ctest --test-dir build-app --output-on-failure
   第二盘宫头由 ADR-0046 接入；尚未实现关系盘相位过滤/搜索与比较盘；
 - 下一步（尚未实现）：关系盘相位过滤/搜索；参考地点
   的城市库/可搜索地点列表（取两盘地点预设由 ADR-0045 实现）；推运日期
-  范围搜索；再按 ADR-0016 继续比较等西洋进阶盘种；
-  流年日期范围搜索应用层（领域由 ADR-0050 实现）待后续；同时流年星与
+  范围搜索；再按 ADR-0016 继续比较等西洋进阶盘种；同时流年星与
   行限、星格其余条目、输入完善；
   星盘时刻与四柱用时仍为独立输入，统一到带时区/夏令时/真太阳时的单一
   本地出生时间也是后续工作。
@@ -1091,7 +1092,7 @@ ctest --test-dir build-app --output-on-failure
   来源：`include/qizheng/western.hpp`、`src/western.cpp`、
   `tests/western_test.cpp`、`tests/chart_jpl_test.cpp`；决定见
   [ADR-0050](docs/adr/0050-western-transit-range-search.md) 与
-  `docs/WESTERN.md`。
+  `docs/WESTERN.md`。应用层日期范围搜索面板由 ADR-0054 接入。
 - **应用流年自身角度/宫位与流年星体间相位（2026-12-25，已实现）**：
   视图模型在既有流年叠盘之外，以目标时刻的 TDB/UT1/TT、本命地点与宫制
   另建自身 `Chart`，提取自身上升/中天、十二宫宫头、十曜自身宫位与星体
@@ -1148,6 +1149,23 @@ ctest --test-dir build-app --output-on-failure
   [ADR-0053](docs/adr/0053-app-star-pattern-summary.md)、
   [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)、
   `docs/APP.md`、`docs/LAP.md` 与 `docs/images/qizheng-*.png`。
+- **应用流年日期范围搜索（2026-12-25，已实现）**：流年页顶部新增
+  `topbar.transit_search`（其他盘种不创建），打开固定 540×560 面板；
+  字段为起始/结束时刻与十曜分段（日…冥），时间基准沿用已提交时间/地点
+  设置；`transit_search.apply` 调用 `find_transit_aspects`（默认步长 0.5 天、
+  max_events 1024，不按容许度筛选），结果每页 12 行、可按页翻阅并在
+  面板保留上次成功结果直到再次成功或第一盘输入提交。视图层新增
+  `TransitSearchDraft`/`ParsedTransitSearchInput`/
+  `parse_transit_search_input`、`TransitSearchResult`/`TransitSearchCurrent`、
+  `make_transit_search_result`（`app/src/transit_search.*`）；LAP 新增
+  `transit_search.start/.end/.body.sun…pluto/.apply/.prev/.next/.close` 与
+  `state.transit_search_open/_error/_focus/_body/_page`、`state.transit_search`。
+  `qizheng.app` 核对解析、UTC/UT1 换算、错误、结果行对照领域以及搜索
+  面板预填、分段切换、翻页、键盘、外部点击和盘种切换关闭；真实 LAP
+  验证流年页太阳 30 天 6 条、月亮 90 条 8 页、翻页和坏输入保留旧结果；
+  重拍流年页与搜索面板截图。决定见
+  [ADR-0054](docs/adr/0054-app-transit-range-search.md)、`docs/APP.md`、
+  `docs/LAP.md` 与 `docs/WESTERN.md`；默认 18/18、应用 19/19 不变。
 
 ## 相关文档
 
@@ -1222,4 +1240,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0051](docs/adr/0051-app-transit-own-frame-and-aspects.md)
 - [ADR-0052](docs/adr/0052-qizheng-star-patterns-first-batch.md)
 - [ADR-0053](docs/adr/0053-app-star-pattern-summary.md)
+- [ADR-0054](docs/adr/0054-app-transit-range-search.md)
 - [NOTICE.md](NOTICE.md)

@@ -14,6 +14,7 @@
 #include "libliui/ui/theme.hpp"
 #include "libliui/xun.hpp"
 #include "chart_input.hpp"
+#include "transit_search.hpp"
 #include "view_model.hpp"
 #include "western_view_model.hpp"
 
@@ -33,6 +34,10 @@ inline constexpr float kShellPartnerPanelHeight = 310.0f;
 /// 组合盘宫头/参考地点面板的固定窗口逻辑尺寸。
 inline constexpr float kShellCompositePanelWidth = 540.0f;
 inline constexpr float kShellCompositePanelHeight = 310.0f;
+
+/// 流年搜索面板的固定窗口逻辑尺寸。
+inline constexpr float kShellTransitSearchPanelWidth = 540.0f;
+inline constexpr float kShellTransitSearchPanelHeight = 560.0f;
 
 /// 应用支持的九个盘种。
 enum class ChartKind : std::uint8_t {
@@ -121,6 +126,7 @@ struct ShellViews {
     const WesternViewModel* western_solar_arc = nullptr;
     const PartnerInputCurrent* partner = nullptr;
     const CompositeInputCurrent* composite_input = nullptr;
+    const TransitSearchCurrent* transit_search = nullptr;
 };
 
 /// 输入面板内控件的窗口坐标布局；只依赖面板矩形，便于无头命中测试。
@@ -169,6 +175,20 @@ struct ShellCompositeLayout {
 };
 
 [[nodiscard]] ShellCompositeLayout shell_composite_layout(
+    const libliui::core::Rect& panel) noexcept;
+
+/// 流年搜索面板内控件的窗口坐标布局。
+struct ShellTransitSearchLayout {
+    libliui::core::Rect start_field{};
+    libliui::core::Rect end_field{};
+    libliui::core::Rect body_control{};
+    libliui::core::Rect apply_button{};
+    libliui::core::Rect prev_button{};
+    libliui::core::Rect next_button{};
+    libliui::core::Rect close_button{};
+};
+
+[[nodiscard]] ShellTransitSearchLayout shell_transit_search_layout(
     const libliui::core::Rect& panel) noexcept;
 
 /// 返回分段控件中命中的段号（0 起），未命中返回 -1。
@@ -242,6 +262,24 @@ struct ShellState {
     bool composite_first_preset_hovered = false;
     bool composite_second_preset_hovered = false;
     bool composite_apply_requested = false;
+    bool transit_search_button_hovered = false;
+    libliui::core::Rect transit_search_button_rect{};
+    bool transit_search_open = false;
+    int transit_search_focus = -1;
+    std::string transit_search_error;
+    /// 0=起始时刻，1=结束时刻。
+    std::array<std::optional<libliui::ui::TextEdit>, 2>
+        transit_search_edits;
+    libliui::core::Rect transit_search_panel_rect{};
+    int transit_search_hovered_field = -1;
+    int transit_search_body = 0;
+    int transit_search_body_hover = -1;
+    bool transit_search_apply_hovered = false;
+    bool transit_search_prev_hovered = false;
+    bool transit_search_next_hovered = false;
+    bool transit_search_close_hovered = false;
+    bool transit_search_apply_requested = false;
+    std::size_t transit_search_page = 0;
 };
 
 /// 盘种菜单项；当前盘种带 `checked` 标志，顺序固定为七政四余、西洋占星、
@@ -275,8 +313,15 @@ void close_partner_panel(ShellState& state) noexcept;
 /// 关闭组合盘宫头/参考地点面板并清除草稿焦点与错误。
 void close_composite_panel(ShellState& state) noexcept;
 
+/// 关闭流年搜索面板并清除草稿焦点与错误。
+void close_transit_search_panel(ShellState& state) noexcept;
+
 /// 从组合盘宫头/参考地点面板收集当前草稿。
 [[nodiscard]] CompositeInputDraft shell_composite_input_draft(
+    const ShellState& state);
+
+/// 从流年搜索面板收集当前草稿。
+[[nodiscard]] TransitSearchDraft shell_transit_search_draft(
     const ShellState& state);
 
 /// 绘制顶部菜栏、时间/地点面板、当前盘种页面与弹出的盘种菜单。

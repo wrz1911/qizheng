@@ -71,6 +71,7 @@ host 的 grant 提供：
 | `qizheng:object:topbar.time_location` | button | `click` | 顶部“时间/地点”按钮；打开/收起第一盘输入面板 |
 | `qizheng:object:topbar.partner` | button | `click` | 顶部“第二盘”按钮；打开/收起第二盘输入面板 |
 | `qizheng:object:topbar.composite_reference` | button | `click` | 顶部“参考地点”按钮；打开/收起组合盘宫头/参考地点面板 |
+| `qizheng:object:topbar.transit_search` | button | `click` | 仅流年页存在；顶部“流年搜索”按钮；打开/收起流年日期范围搜索面板 |
 | `qizheng:object:chart_menu.qizheng` | menu_item | `click` | 菜单展开时才存在；切到七政四余，当前项带 checked |
 | `qizheng:object:chart_menu.western` | menu_item | `click` | 菜单展开时才存在；切到西洋占星，当前项带 checked |
 | `qizheng:object:chart_menu.solar_return` | menu_item | `click` | 菜单展开时才存在；切到太阳返照，当前项带 checked |
@@ -111,6 +112,22 @@ host 的 grant 提供：
 | `qizheng:object:composite_input.preset.second` | button | `click` | 组合盘宫头面板打开时才存在；把参考地点填为第二盘生效地点并切到参考地点法（草稿，不提交） |
 | `qizheng:object:composite_input.apply` | button | `click` | 组合盘宫头面板打开时才存在；提交方法/参考地点并重建组合盘 |
 | `qizheng:object:composite_input.close` | button | `click` | 组合盘宫头面板打开时才存在；取消并关闭面板 |
+| `qizheng:object:transit_search.start` | text_field | `click` | 流年搜索面板打开时才存在；起始时刻文本 |
+| `qizheng:object:transit_search.end` | text_field | `click` | 流年搜索面板打开时才存在；结束时刻文本 |
+| `qizheng:object:transit_search.body.sun` | radio_button | `click` | 流年搜索面板打开时才存在；流年星体太阳 |
+| `qizheng:object:transit_search.body.moon` | radio_button | `click` | 流年搜索面板打开时才存在；流年星体月亮 |
+| `qizheng:object:transit_search.body.mercury` | radio_button | `click` | 流年搜索面板打开时才存在；流年星体水星 |
+| `qizheng:object:transit_search.body.venus` | radio_button | `click` | 流年搜索面板打开时才存在；流年星体金星 |
+| `qizheng:object:transit_search.body.mars` | radio_button | `click` | 流年搜索面板打开时才存在；流年星体火星 |
+| `qizheng:object:transit_search.body.jupiter` | radio_button | `click` | 流年搜索面板打开时才存在；流年星体木星 |
+| `qizheng:object:transit_search.body.saturn` | radio_button | `click` | 流年搜索面板打开时才存在；流年星体土星 |
+| `qizheng:object:transit_search.body.uranus` | radio_button | `click` | 流年搜索面板打开时才存在；流年星体天王星 |
+| `qizheng:object:transit_search.body.neptune` | radio_button | `click` | 流年搜索面板打开时才存在；流年星体海王星 |
+| `qizheng:object:transit_search.body.pluto` | radio_button | `click` | 流年搜索面板打开时才存在；流年星体冥王星 |
+| `qizheng:object:transit_search.apply` | button | `click` | 流年搜索面板打开时才存在；按草稿搜索 |
+| `qizheng:object:transit_search.prev` | button | `click` | 流年搜索面板打开时才存在；上一页；首页时带 disabled 标志 |
+| `qizheng:object:transit_search.next` | button | `click` | 流年搜索面板打开时才存在；下一页；末页时带 disabled 标志 |
+| `qizheng:object:transit_search.close` | button | `click` | 流年搜索面板打开时才存在；取消并关闭面板 |
 
 状态节点：
 
@@ -140,6 +157,12 @@ host 的 grant 提供：
 | `state.composite_house_method` | 已提交的组合盘宫头法：`midpoint`/`reference_place` |
 | `state.composite_reference_latitude` | 已提交的参考地点纬度文本（四位小数；空表示未保存） |
 | `state.composite_reference_longitude` | 已提交的参考地点经度文本（四位小数；空表示未保存） |
+| `state.transit_search_open` | 流年搜索面板是否展开 |
+| `state.transit_search_error` | 流年搜索草稿校验/换算/搜索错误；空字符串表示无错误 |
+| `state.transit_search_focus` | 流年搜索文本框焦点：`none`、`start`、`end` |
+| `state.transit_search_body` | 流年搜索分段当前选中的星体序号（0 起，日到冥） |
+| `state.transit_search_page` | 当前结果页，如 `1/8`；尚无结果或零事件时为空 |
+| `state.transit_search` | 已提交结果的摘要与全部事件行；以“；”连接，无结果时为空 |
 | `state.has_civil_time` | 当前已提交输入是否带民用时文本 |
 | `state.time_text` | 已提交民用时文本（`YYYY-MM-DD HH:MM:SS`） |
 | `state.time_basis` | 已提交时间基准：`utc`/`ut1` |
@@ -232,6 +255,18 @@ UT1 … · 地点一 北纬 … · 东经 … · 地点二 北纬 … · 东经 
 `state.partner_longitude` 显示第二盘的显式覆盖值（不是生效值）；
 `state.partner_time_jd_override` 只在第二盘面板打开时反映当前时刻是否为
 命令行 JD 覆盖值。
+`state.transit_search` 由当前已提交的流年搜索给出：摘要格式如
+`太阳 · 共 6 条 · 输入 UTC · 事件 UT1`，随后每个事件行以“；”连接，
+行格式如 `2025-08-04 00:43:33 UT1  流日→火 拱相 120.00°`；事件时间
+显示为 UT1，起止输入按搜索提交时的已提交时间基准解释。第一次搜索前
+该状态为空；首次成功搜索后即使 0 条事件也保留摘要（`search_current`
+有结果标志），页面显示“共 0 条”。第一盘输入提交成功会清空已保存的
+搜索设置与结果；切换盘种关闭搜索面板但不清空该状态（返回流年页后
+`topbar.transit_search` 可重新打开并预填）。`state.transit_search_body`
+是当前面板草稿选择，不保证等于上一次结果星体；结果星体名称在摘要中。
+`state.transit_search_page` 在结果存在且非空时给出“当前页/总页数”，
+翻页只改页码，不重新搜索；`state.transit_search_error` 非空时保留上一次
+成功结果的 `state.transit_search` 与页码。
 
 `<prefix>:canvas` 及其 `state` 子节点由 CanvasAgency 提供窗口尺寸、
 缩放和变换信息。状态节点使用零尺寸 bounds；它们用于观察，不是点击目标。
@@ -253,8 +288,9 @@ LAP 客户端应使用 `observe.snapshot` 得到的 bounds，而不是假设固�
 
 `kind` 接受 `qizheng`、`western`、`solar-return`、`lunar-return`、
 `transit`、`progression`、`composite`、`relationship`、`solar-arc`，也接受
-中文盘种名与下划线别名。命令会关闭盘种菜单并收起已打开的时间/地点
-面板，然后切换当前盘种；结果返回对应稳定标识，如
+中文盘种名与下划线别名。命令会关闭盘种菜单并收起已打开的时间/地点、
+第二盘、组合盘宫头/参考地点与流年搜索面板，然后切换当前盘种；结果返回
+对应稳定标识，如
 `{"kind":"solar-return"}`。
 
 ```sh
@@ -304,6 +340,13 @@ LAP 客户端应使用 `observe.snapshot` 得到的 bounds，而不是假设固�
 ../libliui/scripts/lap call --socket /tmp/qizheng-lap.sock act \
   --params '{"node":"qizheng:object:input.apply","action":"click","args":{}}'
 ```
+
+流年搜索面板的 `transit_search.*` 对象只在流年页打开搜索面板时存在；
+`transit_search.apply` 与真实“搜索”按钮共用提交路径，调用
+`find_transit_aspects` 并在成功后回到第 1 页，失败时保留上次成功结果。
+`transit_search.prev`/`.next` 修改当前结果页，不重新搜索；首页/末页的
+对应按钮带 disabled 标志。`transit_search.close`、`Esc` 与点击面板外
+关闭面板；关闭后重新打开会从已提交搜索预填。
 
 ## 原始输入注入
 
@@ -491,6 +534,18 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   “目标时刻格式无效”并保持面板打开；清空并应用后恢复默认；真实快照核对
   内圈本命、外圈流年、三列本命/流年宫头表、流年上升/中天、双宫位十曜、
   跨盘/自身相位表与两套页脚；
+- 流年搜索的 LAP 验证：以默认参数启动时，七政与西洋本命页不存在
+  `topbar.transit_search`；流年页存在该按钮。打开面板后，
+  `transit_search.start`/`.end` 为文本字段，`transit_search.body.sun` 到
+  `transit_search.body.pluto` 为十项单选，`.apply`/`.prev`/`.next`/
+  `.close` 为按钮；填写
+  `2025-08-01T00:00:00` 至 `2025-09-01T00:00:00` 并选太阳，搜索后
+  `state.transit_search` 以“太阳 · 共 6 条 · 输入 UTC · 事件 UT1”开头
+  并含 6 个“ UT1  流日→”行，`state.transit_search_page` 为 `1/1`；同
+  区间改选月亮得到 90 条、8 页，点击 `next` 后页码为 `2/8`，点击
+  `prev` 回到 `1/8`；起始时刻写入 `bad` 并点击 `apply` 后
+  `state.transit_search_error` 以“起始时刻格式无效：”开头、面板保持打开
+  且上一条结果与页码保留；切换到非流年页时搜索按钮消失、面板关闭；
 - 西洋推运的 LAP 验证：盘种菜单有 `chart_menu.progression`；点击后
   `state.chart_kind` 为 `progression`、标签为“推运”；初始
   `state.progression` 含年龄 0 与“目标时刻留空，取星盘时刻”；在面板
