@@ -1153,7 +1153,7 @@ int main() {
                                   view->star_pattern_lines[1];
         if (!patterns_ok || !natures_ok ||
             (expected_patterns.empty()
-                 ? lines != "星格：无命中（首批 70 条规则）"
+                 ? lines != "星格：无命中（首批 74 条规则）"
                  : lines != "星格：" + expected_names) ||
             view->star_pattern_lines[0].empty()) {
             std::puts("star pattern view mismatch");

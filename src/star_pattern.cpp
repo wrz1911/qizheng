@@ -86,7 +86,7 @@ namespace {
 nature_for(std::string_view name) noexcept {
     // 依 GoodStar styles.json 来源篇名标注：合格篇为吉，忌格/愚格篇为忌；
     // 仅从赋文、通微赋等篇名无法确定者保持未分类。
-    constexpr std::array<std::string_view, 31> auspicious = {
+    constexpr std::array<std::string_view, 34> auspicious = {
         "七政入垣", "出干入巽", "四余独步", "土日合照",
         "土荧相会", "太白居垣", "岁星居垣", "日东月西",
         "日到日躔", "日南月北", "日居日位", "日月升殿",
@@ -95,8 +95,9 @@ nature_for(std::string_view name) noexcept {
         "辰星居垣", "镇星居垣", "风雷鼓舞",
         "勾陈镇殿", "朱雀衔符", "玄武持旗", "白虎从驾",
         "青龙扶砚", "天地开明", "山泽通气", "身居闲极",
+        "土金坚实", "木火文明", "火土高强",
     };
-    constexpr std::array<std::string_view, 27> inauspicious = {
+    constexpr std::array<std::string_view, 28> inauspicious = {
         "土在木宫", "土居水地", "孛犯太阳", "日居月位",
         "日躔月度", "日陷奴宫", "月到日宫", "月躔日宿",
         "木入土室", "木入金乡", "水乘火位", "水居土室",
@@ -104,6 +105,7 @@ nature_for(std::string_view name) noexcept {
         "计犯太阳", "金乘火位", "金在木宫", "风雷相博",
         "土计掩月", "木蔽阳光", "火罗犯日",
         "土水相激", "木土相克", "水火相刑", "火金交战",
+        "火孛共战",
     };
     for (const auto item : auspicious) {
         if (item == name) {
@@ -240,6 +242,13 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
          together(chart, ChartBody::Moon, ChartBody::JiDu))) {
         add("土计掩月", "夜生，月与土或计同宫");
     }
+    // #29 土金坚实
+    if (month_in(context, {EarthlyBranch::Yin, EarthlyBranch::Mao,
+                           EarthlyBranch::Chen, EarthlyBranch::Si,
+                           EarthlyBranch::Wu, EarthlyBranch::Wei}) &&
+        together(chart, ChartBody::Saturn, ChartBody::Venus)) {
+        add("土金坚实", "非秋冬月，土、金同宫（秋冬土埋金寒）");
+    }
     // #31 天地开明
     if (in_palace(chart, ChartBody::Mercury, {EarthlyBranch::Shen}) &&
         in_palace(chart, ChartBody::Jupiter, {EarthlyBranch::Hai}) &&
@@ -369,6 +378,13 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
         in_palace(chart, ChartBody::YueBei, {EarthlyBranch::Wei})) {
         add("木孛符印", "木、孛同在未宫");
     }
+    // #75 木火文明
+    if (month_in(context, {EarthlyBranch::Hai, EarthlyBranch::Zi,
+                           EarthlyBranch::Chou, EarthlyBranch::Yin,
+                           EarthlyBranch::Mao, EarthlyBranch::Chen}) &&
+        together(chart, ChartBody::Jupiter, ChartBody::Mars)) {
+        add("木火文明", "冬春月，木、火同宫");
+    }
     // #77 木罗会合
     if (in_palace(chart, ChartBody::Jupiter, {EarthlyBranch::Yin}) &&
         in_palace(chart, ChartBody::LuoHou, {EarthlyBranch::Yin})) {
@@ -431,6 +447,19 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
     if (in_palace(chart, ChartBody::Mars, {EarthlyBranch::Chou}) &&
         in_palace(chart, ChartBody::Saturn, {EarthlyBranch::Chou})) {
         add("火土会牛", "火、土同在丑宫");
+    }
+    // #96 火土高强
+    if (month_in(context, {EarthlyBranch::Yin, EarthlyBranch::Mao,
+                           EarthlyBranch::Chen, EarthlyBranch::Shen,
+                           EarthlyBranch::You, EarthlyBranch::Xu,
+                           EarthlyBranch::Hai, EarthlyBranch::Zi,
+                           EarthlyBranch::Chou}) &&
+        together(chart, ChartBody::Mars, ChartBody::Saturn)) {
+        add("火土高强", "非夏月，火、土同宫（夏生火炎土燥）");
+    }
+    // #97 火孛共战
+    if (together(chart, ChartBody::Mars, ChartBody::YueBei)) {
+        add("火孛共战", "火、孛同宫");
     }
     // #99 火居水地
     if (in_palace(chart, ChartBody::Mars,
