@@ -1456,9 +1456,15 @@ struct MansionLabel {
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
+    TextStyle limit_age_style = caption;
+    limit_age_style.size = 9.2f * geometry.scale;
+    std::string limit_age_text = view.limit_age;
+    if (!view.flow_small_limit.empty()) {
+        limit_age_text += " · " + view.flow_small_limit;
+    }
     if (const auto result = draw_centered_text(
-            canvas, geometry.cx, geometry.cy, view.limit_age,
-            caption);
+            canvas, geometry.cx, geometry.cy, limit_age_text,
+            limit_age_style);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }

@@ -189,10 +189,11 @@ small_limit_palace(EarthlyBranch life_palace, int age) noexcept;
 虚岁减 1 推出；例如甲子年虚岁 15 为“戊寅”，虚岁 100 为“癸卯”。
 左侧“命身”块的最后一行同时追加小限宫支，如“起限 15 岁 · 小限 午”
 （命宫申时，小限按 1 岁申、2 岁未、3 岁午推得 15 岁为午）；未选择
-流年虚岁时不追加，圆心五行不变。
+流年虚岁时不追加；选择后圆心起限行也追加对应小限，圆心仍为五行。
 时支改变（从而命宫与区间改变）会清除已应用的流年选择。见
 [ADR-0026](adr/0026-app-flow-year-age.md) 与
-[ADR-0027](adr/0027-current-limit-segment-highlight.md)。应用尚无由
+[ADR-0027](adr/0027-current-limit-segment-highlight.md)；圆心小限见
+[ADR-0081](adr/0081-qizheng-center-small-limit.md)。应用尚无由
 虚岁换算到公历日期的时间轴、流年星、行限或各段切换。
 
 ## 验证

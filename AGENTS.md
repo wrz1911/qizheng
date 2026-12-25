@@ -436,8 +436,9 @@ ctest --test-dir build-app --output-on-failure
 - 已实现七政小限：`small_limit_palace(life_palace, age)` 以命宫为
   1 岁、按黄道宫支每岁移一宫；无效命宫或年龄小于 1 返回空值；
   `ChartViewModel::flow_small_limit` 仅在流年虚岁有效时生成
-  “小限 宫支”，左栏命身块末行显示“起限 X 岁 · 小限 宫支”，圆心
-  五行与圆盘环不变；LAP 新增 `state.flow_small_limit`；领域/应用测试、
+  “小限 宫支”，左栏命身块末行与圆心起限行显示“起限 X 岁 ·
+  小限 宫支”，圆心仍为五行、圆盘环不变；LAP 新增
+  `state.flow_small_limit`；领域/应用测试、
   真实 LAP 与流年虚岁截图核对通过；详见下面项目记忆；
 - 已实现七政流年十二神煞环：流年虚岁有效时，以流年干支与本命月支、
   时支调用 `shensha()`，选太岁、太阳、丧门、太阴、官符、死符、岁破、
@@ -543,6 +544,20 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政圆心起限行显示小限（2026-12-26，已实现）**：Java 的
+  `center_tip` 在 `show_now` 时通过 `getSmallLimit(current_age, ":")`
+  给出小限；当前应用此前只在左栏命身块显示“起限 X 岁 · 小限 宫支”，
+  圆心仍为命宫/身宫/起限/大限/流年五行。本轮在
+  `draw_center_text` 的流年分支把 `view.flow_small_limit` 以“ · ”
+  追加到 `view.limit_age`，该行改用 9.2 号 caption，仍保持五行与既有
+  位置（`cy-36/-18/0/+18/+36`）；未选流年与 `flow_small_limit` 为空时
+  圆心不变。左栏小限文本、`state.flow_small_limit`、大限/流年高亮、
+  输入面板与领域公式均不变；真实 LAP 核对圆心“起限 15 岁 · 小限 午”，
+  重拍流年虚岁截图，其余 4 张七政截图逐像素不变。仍不按当前日期推算
+  年龄，不实现月限/飞限/童限。来源：`app/src/wheel.cpp`；
+  决定见 [ADR-0081](docs/adr/0081-qizheng-center-small-limit.md)、
+  `docs/APP.md`、`docs/LAP.md`、`docs/LIMITS.md` 与
+  `docs/JAVA-RENDERING.md`。
 - **七政星格补入身居闲极（2026-12-26，已实现）**：GoodStar
   `styles.json` 的 #126 `身居閑極`（来源《張果星宗五·身命合格》）
   另有异文“身居兄弟”，而《古今图书集成·艺术典》兄弟宫条明确
@@ -1856,4 +1871,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0078](docs/adr/0078-qizheng-flow-after-shensha.md)
 - [ADR-0079](docs/adr/0079-qizheng-star-patterns-fourth-batch.md)
 - [ADR-0080](docs/adr/0080-qizheng-star-patterns-self-idle.md)
+- [ADR-0081](docs/adr/0081-qizheng-center-small-limit.md)
 - [NOTICE.md](NOTICE.md)

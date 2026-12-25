@@ -169,7 +169,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 应用宫支主星：领域 `branch_ruler(branch)` 提供十二宫支主星（宫主）查表；七政宫支环显示宫主与宫支（ADR-0058），并由 ADR-0061 扩为“宫主+卦+宫支”（见下条）；
 - [x] 应用七政宫支卦象：领域 `branch_trigram(branch)` 提供后天八卦查表；七政宫支环显示“宫主+卦+宫支”（如“土坎子”“金兑酉”），字号 11、宫支/宫名标签中心 `0.215R`/`0.305R`，整行沿用宫主的主星分组色；见 [ADR-0061](docs/adr/0061-qizheng-branch-trigram-ring.md)；
 - [x] 应用流年虚岁与大限高亮：输入面板第五字段（留空不标），按当前大限区间校验；有效提交后起岁环以淡蓝色高亮所在大限宫段、淡粉色高亮对应年格，圆心按命宫/身宫/起限/大限/流年排成五行（“大限 宫名”与“流年 年柱 · N 岁”），年柱由当前活动年柱按虚岁推进；时支改变时清除已应用的流年选择；
-- [x] 应用七政小限：领域 `small_limit_palace` 以命宫为 1 岁、按黄道宫支每岁移一宫（命宫申时 1 岁申、2 岁未、3 岁午）；选择流年虚岁时左栏末行追加“· 小限 宫支”（如“起限 15 岁 · 小限 午”），圆心五行与圆盘环不变，LAP 新增 `state.flow_small_limit`；重拍流年虚岁截图；见 [ADR-0072](docs/adr/0072-qizheng-small-limit.md)；
+- [x] 应用七政小限：领域 `small_limit_palace` 以命宫为 1 岁、按黄道宫支每岁移一宫（命宫申时 1 岁申、2 岁未、3 岁午）；选择流年虚岁时左栏末行与圆心起限行追加“小限 宫支”（如“起限 15 岁 · 小限 午”），圆心仍为五行，圆盘环不变，LAP 新增 `state.flow_small_limit`；重拍流年虚岁截图；见 [ADR-0072](docs/adr/0072-qizheng-small-limit.md)、[ADR-0081](docs/adr/0081-qizheng-center-small-limit.md)；
 - [x] 应用七政流年十二神煞环：选中流年虚岁后，以流年干支与本命月支、时支查 GoodStar 年支神煞，选出太岁、太阳、丧门、太阴、官符、死符、岁破、龙德、白虎、天德、吊客、病符，在星格环与大限环之间按宫支各显示一项；未选流年时原环层不变；LAP 新增 `state.flow_shensha`；重拍流年虚岁截图；见 [ADR-0073](docs/adr/0073-qizheng-flow-year-shensha-ring.md)；
 - [x] 应用七政流年驾后神煞：按《星学大成》卷三“总论驾后神煞歌”补入红鸾、天喜、血刃、浮沉、解神、天哭、披头七项；流年神煞环由十二项扩为 19 项，同宫多标签沿宫弧排布并用 7.6–6.0 自适应字号；LAP 新增 `state.flow_after_shensha`；未照搬 Java `.prop` 的 36 项显示名单；重拍流年虚岁截图；见 [ADR-0078](docs/adr/0078-qizheng-flow-after-shensha.md)；
 - [x] 应用七政星格常显：左栏神煞规则之后以“星格：”两行摘要列出命中星格（超出两行截断），盘圈外环同时以正立文字绕排全部命中名；完整命中名由 LAP `state.star_patterns` 提供；
@@ -444,6 +444,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0078](docs/adr/0078-qizheng-flow-after-shensha.md)：七政流年驾后七神煞
 - [ADR-0079](docs/adr/0079-qizheng-star-patterns-fourth-batch.md)：七政星格规则第四批
 - [ADR-0080](docs/adr/0080-qizheng-star-patterns-self-idle.md)：七政星格补入身居闲极
+- [ADR-0081](docs/adr/0081-qizheng-center-small-limit.md)：七政圆心起限行显示小限
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞、星格）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界
