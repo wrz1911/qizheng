@@ -737,28 +737,75 @@ build_composite_chart(const Chart& base, const Chart& partner,
     };
 
     CompositeChart composite;
-    const auto base_cusps = unwrap_houses(base.houses);
-    const auto partner_cusps = unwrap_houses(partner.houses);
     const double midheaven = short_arc_midpoint(
         base.houses.cusp_longitudes_deg[9],
         partner.houses.cusp_longitudes_deg[9]);
-    const double raw_tenth = normalize_degrees(
-        0.5 * (base_cusps[9] + partner_cusps[9]));
-    const double offset =
-        std::abs(std::remainder(raw_tenth - midheaven, 360.0)) >
-                1.0
-            ? 180.0
-            : 0.0;
-    for (std::size_t index = 0; index < kHouseCount; ++index) {
-        composite.houses.cusp_longitudes_deg[index] =
-            normalize_degrees(
-                0.5 * (base_cusps[index] + partner_cusps[index]) -
-                offset);
+    if (options.reference_place) {
+        const CompositeReferencePlace& place =
+            *options.reference_place;
+        if (!std::isfinite(place.location.longitude_deg)) {
+            return std::unexpected(
+                "composite reference place longitude must be finite");
+        }
+        if (!(std::isfinite(place.location.latitude_deg) &&
+              place.location.latitude_deg > -90.0 &&
+              place.location.latitude_deg < 90.0)) {
+            return std::unexpected(
+                "composite reference place latitude must be in (-90, 90) degrees");
+        }
+        const double obliquity =
+            partner.orientation.true_obliquity_deg;
+        if (!(std::isfinite(obliquity) && obliquity > 0.0 &&
+              obliquity < 90.0)) {
+            return std::unexpected(
+                "composite partner true obliquity must be in (0, 90) degrees");
+        }
+        const double midheaven_rad = midheaven * kPi / 180.0;
+        const double obliquity_rad = obliquity * kPi / 180.0;
+        const double ramc = normalize_degrees(
+            std::atan2(std::sin(midheaven_rad) *
+                           std::cos(obliquity_rad),
+                       std::cos(midheaven_rad)) *
+            180.0 / kPi);
+        const auto reference_angles =
+            angles(ramc, obliquity, place.location.latitude_deg);
+        if (!reference_angles) {
+            return std::unexpected(
+                "composite reference place angles: " +
+                reference_angles.error());
+        }
+        const auto reference_houses = house_cusps(
+            place.house_system, ramc, obliquity,
+            place.location.latitude_deg);
+        if (!reference_houses) {
+            return std::unexpected(
+                "composite reference place houses: " +
+                reference_houses.error());
+        }
+        composite.angles = *reference_angles;
+        composite.houses = *reference_houses;
+    } else {
+        const auto base_cusps = unwrap_houses(base.houses);
+        const auto partner_cusps = unwrap_houses(partner.houses);
+        const double raw_tenth = normalize_degrees(
+            0.5 * (base_cusps[9] + partner_cusps[9]));
+        const double offset =
+            std::abs(std::remainder(raw_tenth - midheaven, 360.0)) >
+                    1.0
+                ? 180.0
+                : 0.0;
+        for (std::size_t index = 0; index < kHouseCount; ++index) {
+            composite.houses.cusp_longitudes_deg[index] =
+                normalize_degrees(
+                    0.5 * (base_cusps[index] +
+                           partner_cusps[index]) -
+                    offset);
+        }
+        composite.angles.ascendant_deg =
+            composite.houses.cusp_longitudes_deg[0];
+        composite.angles.midheaven_deg =
+            composite.houses.cusp_longitudes_deg[9];
     }
-    composite.angles.ascendant_deg =
-        composite.houses.cusp_longitudes_deg[0];
-    composite.angles.midheaven_deg =
-        composite.houses.cusp_longitudes_deg[9];
 
     for (std::size_t index = 0; index < kBodyCount; ++index) {
         const double longitude = short_arc_midpoint(

@@ -692,6 +692,264 @@ int main() {
                                             ++failures;
                                         }
                                     }
+                                    {
+                                        using qizheng::western::
+                                            CompositeOptions;
+                                        using qizheng::western::
+                                            CompositeReferencePlace;
+                                        using qizheng::western::
+                                            HouseSystem;
+                                        CompositeOptions
+                                            reference_options;
+                                        reference_options
+                                            .reference_place =
+                                            CompositeReferencePlace{
+                                                qizheng::GeoLocation{
+                                                    22.3193,
+                                                    114.1694},
+                                                HouseSystem::
+                                                    Placidus};
+                                        const auto reference =
+                                            qizheng::western::
+                                                build_composite_chart(
+                                                    *natal,
+                                                    *partner,
+                                                    reference_options);
+                                        const auto midpoint =
+                                            qizheng::western::
+                                                build_composite_chart(
+                                                    *natal,
+                                                    *partner);
+                                        if (!reference ||
+                                            !midpoint) {
+                                            std::fprintf(
+                                                stderr,
+                                                "western composite reference: %s\n",
+                                                reference
+                                                    ? midpoint
+                                                          .error()
+                                                          .c_str()
+                                                    : reference
+                                                          .error()
+                                                          .c_str());
+                                            ++failures;
+                                        } else {
+                                            const double first_mc =
+                                                normalize_degrees(
+                                                    natal->houses
+                                                        .cusp_longitudes_deg
+                                                            [9]);
+                                            const double second_mc =
+                                                normalize_degrees(
+                                                    partner
+                                                        ->houses
+                                                        .cusp_longitudes_deg
+                                                            [9]);
+                                            double reference_mc =
+                                                0.5 *
+                                                (first_mc +
+                                                 second_mc);
+                                            if (std::abs(
+                                                    first_mc -
+                                                    second_mc) >
+                                                180.0) {
+                                                reference_mc -=
+                                                    180.0;
+                                            }
+                                            reference_mc =
+                                                normalize_degrees(
+                                                    reference_mc);
+                                            bool reference_ok =
+                                                near(
+                                                    reference
+                                                        ->angles
+                                                        .midheaven_deg,
+                                                    reference_mc,
+                                                    1e-9) &&
+                                                near(
+                                                    reference
+                                                        ->houses
+                                                        .cusp_longitudes_deg
+                                                            [9],
+                                                    reference
+                                                        ->angles
+                                                        .midheaven_deg,
+                                                    1e-9) &&
+                                                near(
+                                                    reference
+                                                        ->houses
+                                                        .cusp_longitudes_deg
+                                                            [0],
+                                                    reference
+                                                        ->angles
+                                                        .ascendant_deg,
+                                                    1e-9);
+                                            for (std::size_t index = 0;
+                                                 index <
+                                                     qizheng::
+                                                         western::
+                                                             kHouseCount &&
+                                                 reference_ok;
+                                                 ++index) {
+                                                const auto house =
+                                                    qizheng::
+                                                        western::
+                                                            house_of_longitude(
+                                                                reference
+                                                                    ->houses,
+                                                                reference
+                                                                    ->houses
+                                                                    .cusp_longitudes_deg
+                                                                        [index]);
+                                                if (!house ||
+                                                    *house !=
+                                                        static_cast<
+                                                            std::uint8_t>(
+                                                            index +
+                                                            1)) {
+                                                    reference_ok =
+                                                        false;
+                                                }
+                                            }
+                                            for (std::size_t index = 0;
+                                                 index <
+                                                     qizheng::
+                                                         western::
+                                                             kBodyCount &&
+                                                 reference_ok;
+                                                 ++index) {
+                                                const auto house =
+                                                    qizheng::
+                                                        western::
+                                                            house_of_longitude(
+                                                                reference
+                                                                    ->houses,
+                                                                reference
+                                                                    ->bodies
+                                                                        [index]
+                                                                        .longitude_deg);
+                                                if (!house ||
+                                                    *house !=
+                                                        reference
+                                                            ->bodies
+                                                                [index]
+                                                                .house ||
+                                                    !near(
+                                                        reference
+                                                            ->bodies
+                                                                [index]
+                                                            .longitude_deg,
+                                                        midpoint
+                                                            ->bodies
+                                                                [index]
+                                                            .longitude_deg,
+                                                        0.0)) {
+                                                    reference_ok =
+                                                        false;
+                                                }
+                                            }
+                                            reference_ok =
+                                                reference_ok &&
+                                                reference
+                                                        ->aspects
+                                                        .size() ==
+                                                    midpoint
+                                                        ->aspects
+                                                        .size();
+                                            bool differs = false;
+                                            for (std::size_t index = 0;
+                                                 index <
+                                                 qizheng::
+                                                     western::
+                                                         kHouseCount;
+                                                 ++index) {
+                                                if (!near(
+                                                        reference
+                                                            ->houses
+                                                            .cusp_longitudes_deg
+                                                                [index],
+                                                        midpoint
+                                                            ->houses
+                                                            .cusp_longitudes_deg
+                                                                [index],
+                                                        1e-6)) {
+                                                    differs = true;
+                                                }
+                                            }
+                                            reference_ok =
+                                                reference_ok &&
+                                                differs;
+                                            if (!reference_ok) {
+                                                std::puts(
+                                                    "western composite reference mismatch");
+                                                ++failures;
+                                            }
+                                            reference_options
+                                                .reference_place
+                                                ->house_system =
+                                                HouseSystem::
+                                                    WholeSign;
+                                            const auto whole =
+                                                qizheng::
+                                                    western::
+                                                        build_composite_chart(
+                                                            *natal,
+                                                            *partner,
+                                                            reference_options);
+                                            if (!whole) {
+                                                std::fprintf(
+                                                    stderr,
+                                                    "western composite reference whole sign: %s\n",
+                                                    whole
+                                                        .error()
+                                                        .c_str());
+                                                ++failures;
+                                            } else {
+                                                const double
+                                                    sign_start =
+                                                        std::floor(
+                                                            whole
+                                                                    ->angles
+                                                                    .ascendant_deg /
+                                                                30.0) *
+                                                        30.0;
+                                                bool whole_ok =
+                                                    near(
+                                                        whole
+                                                            ->angles
+                                                            .midheaven_deg,
+                                                        reference_mc,
+                                                        1e-9);
+                                                for (std::size_t
+                                                         index = 0;
+                                                     index <
+                                                         qizheng::
+                                                             western::
+                                                                 kHouseCount &&
+                                                     whole_ok;
+                                                     ++index) {
+                                                    whole_ok =
+                                                        near(
+                                                            whole
+                                                                ->houses
+                                                                .cusp_longitudes_deg
+                                                                    [index],
+                                                            normalize_degrees(
+                                                                sign_start +
+                                                                30.0 *
+                                                                    static_cast<
+                                                                        double>(
+                                                                        index)),
+                                                            1e-9);
+                                                }
+                                                if (!whole_ok) {
+                                                    std::puts(
+                                                        "western composite reference whole-sign mismatch");
+                                                    ++failures;
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }

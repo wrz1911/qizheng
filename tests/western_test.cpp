@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <numbers>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -1161,6 +1162,263 @@ int main() {
                 "composite duplicate house cusp",
                 qizheng::western::build_composite_chart(
                     *chart, duplicate_composite_partner));
+            {
+                using qizheng::western::CompositeOptions;
+                using qizheng::western::CompositeReferencePlace;
+                using qizheng::western::HouseSystem;
+                CompositeOptions reference_options;
+                reference_options.reference_place =
+                    CompositeReferencePlace{
+                        qizheng::GeoLocation{0.0, 0.0},
+                        HouseSystem::Placidus};
+                const auto reference =
+                    qizheng::western::build_composite_chart(
+                        *chart, partner, reference_options);
+                const auto midpoint =
+                    qizheng::western::build_composite_chart(
+                        *chart, partner);
+                if (!reference || !midpoint) {
+                    std::fprintf(
+                        stderr,
+                        "stub composite reference place: %s\n",
+                        reference ? midpoint.error().c_str()
+                                  : reference.error().c_str());
+                    ++failures;
+                } else {
+                    const double midheaven = normalize_degrees(
+                        chart->houses.cusp_longitudes_deg[9] +
+                        15.0);
+                    const double obliquity =
+                        partner.orientation.true_obliquity_deg;
+                    const double ramc = normalize_degrees(
+                        std::atan2(
+                            std::sin(midheaven * std::numbers::pi /
+                                     180.0) *
+                                std::cos(obliquity *
+                                         std::numbers::pi / 180.0),
+                            std::cos(midheaven * std::numbers::pi /
+                                     180.0)) *
+                        180.0 / std::numbers::pi);
+                    const auto expected_angles =
+                        qizheng::western::angles(
+                            ramc, obliquity, 0.0);
+                    const auto expected_houses =
+                        qizheng::western::house_cusps(
+                            HouseSystem::Placidus, ramc,
+                            obliquity, 0.0);
+                    bool reference_ok =
+                        expected_angles && expected_houses;
+                    if (reference_ok) {
+                        reference_ok =
+                            near_angle(
+                                reference->angles.midheaven_deg,
+                                midheaven, 1e-9) &&
+                            near_angle(
+                                reference->angles.ascendant_deg,
+                                expected_angles->ascendant_deg,
+                                1e-9) &&
+                            near_angle(
+                                reference->houses
+                                    .cusp_longitudes_deg[9],
+                                reference->angles.midheaven_deg,
+                                1e-9) &&
+                            near_angle(
+                                reference->houses
+                                    .cusp_longitudes_deg[0],
+                                reference->angles.ascendant_deg,
+                                1e-9);
+                        for (std::size_t index = 0;
+                             index <
+                                 qizheng::western::kHouseCount &&
+                             reference_ok;
+                             ++index) {
+                            reference_ok = near_angle(
+                                reference->houses
+                                    .cusp_longitudes_deg[index],
+                                expected_houses
+                                    ->cusp_longitudes_deg[index],
+                                1e-9);
+                        }
+                        for (std::size_t index = 0;
+                             index <
+                                 qizheng::western::kBodyCount &&
+                             reference_ok;
+                             ++index) {
+                            reference_ok = near_angle(
+                                reference->bodies[index]
+                                    .longitude_deg,
+                                midpoint->bodies[index]
+                                    .longitude_deg,
+                                1e-9);
+                        }
+                        reference_ok =
+                            reference_ok &&
+                            reference->aspects.size() ==
+                                midpoint->aspects.size();
+                        bool differs = false;
+                        for (std::size_t index = 0;
+                             index <
+                             qizheng::western::kHouseCount;
+                             ++index) {
+                            if (!near_angle(
+                                    reference->houses
+                                        .cusp_longitudes_deg
+                                            [index],
+                                    midpoint->houses
+                                        .cusp_longitudes_deg
+                                            [index],
+                                    1e-6)) {
+                                differs = true;
+                            }
+                        }
+                        reference_ok = reference_ok && differs;
+                    }
+                    if (!reference_ok) {
+                        std::puts(
+                            "stub composite reference place mismatch");
+                        ++failures;
+                    }
+                    reference_options.reference_place
+                        ->house_system =
+                        HouseSystem::WholeSign;
+                    const auto whole =
+                        qizheng::western::build_composite_chart(
+                            *chart, partner, reference_options);
+                    if (!whole) {
+                        std::fprintf(
+                            stderr,
+                            "stub composite reference whole sign: %s\n",
+                            whole.error().c_str());
+                        ++failures;
+                    } else {
+                        const double sign_start =
+                            std::floor(
+                                whole->angles.ascendant_deg /
+                                30.0) *
+                            30.0;
+                        bool whole_ok = near_angle(
+                            whole->angles.midheaven_deg,
+                            midheaven, 1e-9);
+                        for (std::size_t index = 0;
+                             index <
+                                 qizheng::western::kHouseCount &&
+                             whole_ok;
+                             ++index) {
+                            whole_ok = near_angle(
+                                whole->houses
+                                    .cusp_longitudes_deg[index],
+                                normalize_degrees(
+                                    sign_start +
+                                    30.0 *
+                                        static_cast<double>(
+                                            index)),
+                                1e-9);
+                        }
+                        whole_ok =
+                            whole_ok &&
+                            !near_angle(
+                                whole->angles.ascendant_deg,
+                                whole->houses
+                                    .cusp_longitudes_deg[0],
+                                1e-6);
+                        if (!whole_ok) {
+                            std::puts(
+                                "stub composite reference whole-sign mismatch");
+                            ++failures;
+                        }
+                    }
+                    reference_options.reference_place =
+                        CompositeReferencePlace{
+                            chart->request.location,
+                            chart->request.options.house_system};
+                    const auto identity_reference =
+                        qizheng::western::build_composite_chart(
+                            *chart, *chart,
+                            reference_options);
+                    if (!identity_reference) {
+                        std::fprintf(
+                            stderr,
+                            "stub composite reference identity: %s\n",
+                            identity_reference.error().c_str());
+                        ++failures;
+                    } else {
+                        bool identity_ok =
+                            near_angle(
+                                identity_reference->angles
+                                    .ascendant_deg,
+                                chart->angles.ascendant_deg,
+                                1e-9) &&
+                            near_angle(
+                                identity_reference->angles
+                                    .midheaven_deg,
+                                chart->angles.midheaven_deg,
+                                1e-9);
+                        for (std::size_t index = 0;
+                             index <
+                                 qizheng::western::kHouseCount &&
+                             identity_ok;
+                             ++index) {
+                            identity_ok = near_angle(
+                                identity_reference->houses
+                                    .cusp_longitudes_deg[index],
+                                chart->houses
+                                    .cusp_longitudes_deg[index],
+                                1e-9);
+                        }
+                        if (!identity_ok) {
+                            std::puts(
+                                "stub composite reference identity mismatch");
+                            ++failures;
+                        }
+                    }
+                    reference_options.reference_place =
+                        CompositeReferencePlace{
+                            qizheng::GeoLocation{90.0, 0.0},
+                            HouseSystem::Placidus};
+                    failures += expect_error(
+                        "composite reference latitude",
+                        qizheng::western::build_composite_chart(
+                            *chart, partner, reference_options));
+                    reference_options.reference_place =
+                        CompositeReferencePlace{
+                            qizheng::GeoLocation{
+                                0.0, std::nan("")},
+                            HouseSystem::Placidus};
+                    failures += expect_error(
+                        "composite reference longitude",
+                        qizheng::western::build_composite_chart(
+                            *chart, partner, reference_options));
+                    reference_options.reference_place =
+                        CompositeReferencePlace{
+                            qizheng::GeoLocation{89.0, 0.0},
+                            HouseSystem::Placidus};
+                    failures += expect_error(
+                        "composite reference polar latitude",
+                        qizheng::western::build_composite_chart(
+                            *chart, partner, reference_options));
+                    reference_options.reference_place =
+                        CompositeReferencePlace{
+                            qizheng::GeoLocation{0.0, 0.0},
+                            static_cast<HouseSystem>(99)};
+                    failures += expect_error(
+                        "composite reference house system",
+                        qizheng::western::build_composite_chart(
+                            *chart, partner, reference_options));
+                    reference_options.reference_place =
+                        CompositeReferencePlace{
+                            qizheng::GeoLocation{0.0, 0.0},
+                            HouseSystem::Placidus};
+                    auto bad_composite_orientation = partner;
+                    bad_composite_orientation.orientation
+                        .true_obliquity_deg = 0.0;
+                    failures += expect_error(
+                        "composite reference obliquity",
+                        qizheng::western::build_composite_chart(
+                            *chart,
+                            bad_composite_orientation,
+                            reference_options));
+                }
+            }
         }
     } else {
         std::puts("relationship checks skipped without natal chart");

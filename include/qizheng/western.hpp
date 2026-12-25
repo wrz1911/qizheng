@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -285,9 +286,23 @@ struct RelationshipChart {
 build_relationship_chart(const Chart& base, const Chart& partner,
                          const RelationshipOptions& options = {});
 
-/// 组合中点盘的显式选项；默认沿用本命盘的五项主要相位容许度。
+/// 组合盘由参考地点重算宫头的输入。
+///
+/// 参考地点只用纬度参与宫头计算；经度必须为有限值但不影响宫头。真黄赤
+/// 交角取第二盘（`partner`）的 `orientation.true_obliquity_deg`，与 Java 版
+/// 在第二盘时刻上按参考地点重算宫头的语义一致。
+struct CompositeReferencePlace {
+    GeoLocation location{};
+    HouseSystem house_system = HouseSystem::Placidus;
+};
+
+/// 组合中点盘的显式选项；默认沿用本命盘的五项主要相位容许度与中点宫头法。
 struct CompositeOptions {
     AspectOrbs aspect_orbs{};
+    /// 有值时使用参考地点宫头法：以两盘第十宫宫头的较短弧中点为合成中天，
+    /// 反推地方恒星时，再按参考地点纬度、所给宫制与第二盘真黄赤交角重新
+    /// 计算十二宫头；空值保持中点宫头法。
+    std::optional<CompositeReferencePlace> reference_place;
 };
 
 /// 组合中点盘中的星曜：黄经为双方对应黄经的较短弧中点，速度不参与
@@ -302,8 +317,10 @@ struct CompositeBodyPosition {
 };
 
 /// 组合中点盘结果：星曜按 `kBodyOrder` 排列，宫头按 1..12 宫排列；
-/// `aspects` 为合成盘内部的全部主要相位。`angles` 的上升/中天取合成
-/// 第一宫与第十宫宫头。
+/// `aspects` 为合成盘内部的全部主要相位。中点宫头法下 `angles` 的上升/
+/// 中天取合成第一宫与第十宫宫头；参考地点宫头法下 `angles` 为参考地点上
+/// 由合成中天反推的实际上升与中天（Placidus 与第 1/10 宫头一致，整宫制
+/// 的第一宫宫头仍取上升所在星座起点）。
 struct CompositeChart {
     std::array<CompositeBodyPosition, kBodyCount> bodies{};
     HouseCusps houses{};
@@ -314,14 +331,19 @@ struct CompositeChart {
 /// 由两张已建西洋本命盘构建组合中点盘（composite midpoint chart）。
 ///
 /// 星曜黄经取两盘对应黄经的较短弧中点（两黄经角距恰为 180° 时取归一化
-/// 算术平均）；宫头逐宫取较短弧中点：先把两张盘的十二宫头各自按宫序
-/// 解缠成递增序列，再逐宫取平均，并用两盘中天的较短弧中点决定是否把
-/// 整个宫头序列平移 180°，保证宫头仍按 1..12 宫顺序覆盖黄道。合成星曜
-/// 的宫位由合成宫头判定，合成盘内部相位按本命盘同一规则计算。
+/// 算术平均）。默认宫头法（`options.reference_place` 为空）逐宫取较短弧
+/// 中点：先把两张盘的十二宫头各自按宫序解缠成递增序列，再逐宫取平均，
+/// 并用两盘中天的较短弧中点决定是否把整个宫头序列平移 180°，保证宫头仍
+/// 按 1..12 宫顺序覆盖黄道。参考地点宫头法（`options.reference_place` 有值）
+/// 以两盘第十宫宫头的较短弧中点为合成中天，反推地方恒星时，再按参考地点
+/// 纬度、所给宫制与该盘真黄赤交角调用 `house_cusps` 重新计算十二宫头；
+/// 合成星曜的宫位始终由最终合成宫头判定，合成盘内部相位按本命盘同一
+/// 规则计算。
 ///
-/// 本函数不调用星历、不修改双方盘；不实现由组合中天重新计算宫头的方法、
-/// 合成星曜速度/逆行、双方盘各自的相位、跨盘相位或日期搜索。输入黄经
-/// 或宫头非有限、宫头不完整/顺序不合法、容许度非法时返回错误。
+/// 本函数不调用星历、不修改双方盘；不计算合成星曜速度/逆行、双方盘各自
+/// 的相位、跨盘相位或日期搜索。输入黄经或宫头非有限、宫头不完整/顺序
+/// 不合法、容许度非法、参考地点纬度/经度或真黄赤交角非法、参考地点宫制
+/// 未知或在该纬度不可用时返回错误。
 [[nodiscard]] std::expected<CompositeChart, std::string>
 build_composite_chart(const Chart& base, const Chart& partner,
                       const CompositeOptions& options = {});
