@@ -363,6 +363,12 @@ ctest --test-dir build-app --output-on-failure
   1 天 = 1 回归年（365.2422 天），把目标 TDB 映射为推进 TDB；默认拒绝
   目标早于本命，`allow_converse=true` 支持逆向（负年龄与提前推进 TDB，
   ADR-0044）；真实 DE440s 以 30 年目标重建推运盘验证；
+- 已实现西洋次限推运相位范围搜索领域：`ProgressionSearchOptions`/
+  `ProgressionAspectEvent`/`find_progression_aspects`；先用次限时间键
+  把目标范围映射为推进范围，再按换算后的推进步长复用
+  `find_transit_aspects` 求精确相位并反算目标日期/年龄；支持逆向与
+  自定义推进率，桩与真实 DE440s 测试通过；应用层尚未接入；详见下面
+  项目记忆；
 - 已实现西洋太阳弧角方向领域：`SolarArcOptions`/`SolarArcBodyPosition`/
   `SolarArcAspect`/`SolarArcChart` 与 `build_solar_arc_chart`；按次限压缩
   率求推进 TDB 后取推进太阳−本命太阳为太阳弧，方向十曜统一前进该弧并按
@@ -473,8 +479,8 @@ ctest --test-dir build-app --output-on-failure
   交互，圆盘本身尚无指针交互）、应用安装与视觉回归也尚未实现；盘种菜单、西洋
   本命盘单页与时间/地点输入面板、太阳/太阴返照盘、流年叠盘领域与
   双轮流年页、流年相位范围搜索领域、次限推运时间键与推运双轮页已实现
-  （含逆向次限推运与推运→本命相位），流年日期搜索应用层、推运日期搜索
-  尚未实现；关系盘与组合中点盘领域已
+  （含逆向次限推运与推运→本命相位），流年日期搜索应用层已实现、
+  推运日期范围搜索应用层尚未实现（领域已实现）；关系盘与组合中点盘领域已
   实现，组合盘单轮页、双轮关系盘页、第二盘输入面板与组合盘参考地点面板
   已接入，但关系盘相位过滤/搜索尚未实现；比较盘与
   主限尚未实现；太阳弧角方向领域（ADR-0047）与双轮页面（ADR-0048）
@@ -1234,6 +1240,30 @@ ctest --test-dir build-app --output-on-failure
   [ADR-0058](docs/adr/0058-branch-rulers-and-ring-labels.md)、
   `docs/CHART.md`、`docs/HOUSES.md`、`docs/APP.md` 与
   `docs/JAVA-RENDERING.md`。
+- **西洋次限推运相位范围搜索领域（2026-12-26，已实现）**：Java 的西洋
+  搜索菜单含流年/主限/次限/太阳弧；本项目流年范围搜索已存在，本轮
+  补次限推运搜索领域。`ProgressionSearchOptions` 含 `sample_days`
+  （目标日期采样步长，默认 10 天）、`max_events`（默认 1024）与
+  `progression`（`SecondaryProgressionOptions`，默认拒绝早于本命）；
+  `ProgressionAspectEvent` 保存目标 TDB、推进 TDB、年龄、推运/本命体、
+  相位、精确角、推运黄经、角距与残差。实现先用
+  `secondary_progression_moment` 把目标起止映射为推进 TDB 范围，再把
+  目标采样步长换算为推进星历步长（须 ≤1 天），以该步长调用
+  `find_transit_aspects`，最后按
+  `age=(progressed-natal)/days_per_year`、`target=natal+age*year_days`
+  反算每个事件；不另写相位/根求解，不计算推运星体自身宫位/角度、推运
+  星体间相位、主限或太阳弧。目标日期由推进根反算，误差被
+  `year_days/days_per_year` 放大，桩测试容差 1e-3 天。`qizheng.western`
+  核对顺向（本命后 10–12 年太阳→海王六合约 11.579 年）、逆向
+  （本命前 45–43 年太阳→冥王六合约 -44.211 年）、自定义推进率
+  （0.5 天/360 天，约 23.158 年）及日期倒置/非有限/采样步长/事件
+  上限/非法体/本命时刻与黄经/provider 失败；`qizheng.chart_jpl` 在
+  本命后 1–30 年逐事件核对目标范围、目标/推进 TDB、年龄、推进黄经、
+  角距、精确角与残差。来源：`include/qizheng/western.hpp`、
+  `src/western.cpp`、`tests/western_test.cpp`、
+  `tests/chart_jpl_test.cpp`；决定见
+  [ADR-0068](docs/adr/0068-western-progression-range-search.md) 与
+  `docs/WESTERN.md`。应用层推运搜索面板尚未实现。
 - **七政宿度主标注（2026-12-26，已实现）**：核对 Java
   `full_stellar_signs`/`half_stellar_signs` 与 `full_use_half=1`，
   确认其宿环用单字、度数文本用带度主全名。领域 `chart.hpp`/`src/chart.cpp`
@@ -1479,4 +1509,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0065](docs/adr/0065-western-double-wheel-fortune.md)
 - [ADR-0066](docs/adr/0066-qizheng-mansion-ring-degree-ticks.md)
 - [ADR-0067](docs/adr/0067-qizheng-mansion-ruler-labels.md)
+- [ADR-0068](docs/adr/0068-western-progression-range-search.md)
 - [NOTICE.md](NOTICE.md)

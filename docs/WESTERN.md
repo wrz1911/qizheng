@@ -11,6 +11,7 @@
 [ADR-0054](adr/0054-app-transit-range-search.md) 接入。
 次限推运的时间键与应用推运双轮页已接入（应用支持逆向次限推运及推运→本命
 相位，见 [ADR-0049](adr/0049-app-progression-double-wheel.md)）；
+次限推运相位范围搜索领域（`find_progression_aspects`）已实现（应用层尚未接入）；
 太阳弧角方向领域（`build_solar_arc_chart`）与双轮页面已接入应用；
 共享目标时刻与“[ADR-0048](adr/0048-app-western-solar-arc-chart.md)”
 决定页面布局与不可用边界。
@@ -231,6 +232,35 @@ options)` 把真实世界目标时刻映射为次限推运的星历时刻：
   本命地点/宫制构造 `ChartRequest` 后调用 `build_chart`。Java 版把
   次限推运列为单轮模式；本项目应用也采用单轮，见
   [ADR-0034](adr/0034-app-western-progression-chart.md)。
+
+### 次限推运相位范围搜索（progression search）
+
+`western::find_progression_aspects(provider, natal, progressed_body,
+start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个推运星体对
+本命十曜的精确主要相位时刻：
+
+- 选项 `ProgressionSearchOptions`：
+  - `sample_days` 默认 `10.0`，是目标日期的采样步长；换算为推进星历
+    步长 `sample_days * days_per_year / year_days` 后必须为正且不超过
+    1.0 天；
+  - `max_events` 默认 `1024`；
+  - `progression` 与 `SecondaryProgressionOptions` 相同（默认 1 天 =
+    1 回归年）；目标早于本命时是否允许由
+    `progression.allow_converse` 控制。
+- 计算：先把目标起止 TDB 映射为推进 TDB 范围，按上述推进步长调用
+  `find_transit_aspects` 求精确事件，再把每个推进时刻反算为目标日期：
+  `age = (progressed - natal) / days_per_year`，
+  `target = natal + age * year_days`。事件按目标日期升序；
+- 结果 `ProgressionAspectEvent` 保存目标 TDB、推进 TDB、年龄年数、
+  推运体、本命体、相位类型、精确相位角、推运黄经、实际角距与
+  `orb_deg` 残差；
+- 只支持 `kBodyOrder` 十曜作为推运体，不按容许度截断，不包含主限、
+  太阳弧、推运星体自身宫位/角度或推运星体之间的相位；
+- 目标日期由推进根反算，时间误差会按
+  `year_days / days_per_year` 放大；当前领域测试对目标日期使用
+  1e-3 天容差（真实星历另核对推进黄经、角距与残差）。应用层推运搜索
+  面板尚未接入；领域决定见
+  [ADR-0068](adr/0068-western-progression-range-search.md)。
 
 ### 太阳弧角方向（solar arc）
 
@@ -568,6 +598,14 @@ const qizheng::western::Chart progressed_chart =
             progression->progressed_jd_tdb, progression_ut1,
             progression_tt, location});
 
+// 次限推运相位范围搜索：目标日期范围先映射为推进时段再搜索。
+const auto progression_events =
+    *qizheng::western::find_progression_aspects(
+        provider, chart, qizheng::Body::Sun,
+        jd_tdb + 365.2422, jd_tdb + 30.0 * 365.2422);
+// progression_events[] 按目标日期升序；每项含目标/推进 TDB、年龄、
+// 本命星体、相位类型、推运黄经、角距与残差。
+
 // 太阳弧角：按次限压缩率求推进太阳与本命太阳之差，统一前进本命十曜。
 const qizheng::western::SolarArcChart solar_arc =
     *qizheng::western::build_solar_arc_chart(
@@ -643,6 +681,14 @@ const qizheng::western::CompositeChart composite =
   - 真实 DE440s 以 30 年目标得到推进 TDB，显式换算 UT1/TT 后在本命地点
     重建完整 `Chart`，核对请求 TDB、推运太阳黄经与 provider 一致，
     以及推运太阳相对本命前进约 30°（容差 5°）。
+- 次限推运相位范围搜索（ADR-0068）：
+  - 桩 provider 核对本命后 10–12 年的太阳→海王六合约 11.579 年、本命
+    前 45–43 年（逆向）太阳→冥王六合约 -44.211 年、自定义推进率
+    0.5 天/360 天的 23.158 年事件，以及日期倒置、非有限输入、采样
+    步长/事件上限、非法体、本命时刻/黄经非有限与 provider 失败；
+  - 真实 DE440s 在本命后 1–30 年搜索太阳推运相位，逐事件核对目标
+    范围、目标/推进 TDB、年龄、推进黄经、角距、精确角与残差（阈值
+    `1e-4°`）。
 - 太阳弧角方向领域（ADR-0047）：
   - 桩 provider 以 30 年目标核对推进日期、年龄 30、太阳弧 28.5°、方向
     十曜黄经/星座/本命宫位、23 条方向→本命相位与方向太阴→本命太阳冲相
@@ -708,7 +754,8 @@ const qizheng::western::CompositeChart composite =
   流年相位范围搜索领域（`find_transit_aspects`）与应用层日期范围搜索面板
   已实现；流年自身角度/宫位与流年星体间相位已接入应用；
   次限推运时间键与推运双轮页已接入应用（共享目标时刻，支持逆向次限推运
-  与推运→本命相位）；推运日期范围搜索尚未接入；
+  与推运→本命相位）；次限推运相位范围搜索领域（`find_progression_aspects`）
+  已实现，推运日期范围搜索应用层尚未接入；
   关系盘领域与
   双轮关系盘页已接入（互落宫位、跨盘相位、两盘宫头/升中并列与圆盘蓝线
   叠加第二盘宫头），但关系盘相位过滤/搜索尚未接入；组合中点盘领域与单轮组合盘页已

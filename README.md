@@ -55,7 +55,8 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 上升/中天、Placidus 与整宫制、十曜位置/速度/逆行、星座、主要相位与
 > 落宫；盘种菜单、西洋本命盘单页、应用内时间/地点输入、太阳/太阴返照
 > 与流年双轮页、流年页顶部“流年搜索”日期范围面板（单星体、精确主要
-> 相位、分页结果）、次限推运时间键与推运双轮页已实现；关系盘（合盘）与
+> 相位、分页结果）、次限推运时间键与推运双轮页、次限推运相位范围搜索
+> 领域已实现（应用层尚未接入）；关系盘（合盘）与
 > 组合中点盘领域已实现（单轮组合盘页与双轮关系盘页已接入，第二盘支持
 > 面板输入），其余西洋进阶盘种待后续，范围与顺序见
 > [ADR-0016](docs/adr/0016-western-astrology-and-chart-menu.md)。
@@ -126,6 +127,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 西洋流年叠盘领域：`western::build_transit_chart` 在已建本命盘上叠加流年时刻的十曜位置/速度/逆行，按本命宫头落宫并列出流年十曜→本命十曜的主要相位；显式流年相位容许度；不计算流年自身角度/宫位、流年星体间相位或相位搜索表；
 - [x] 西洋流年相位范围搜索领域：`western::find_transit_aspects` 对单个流年星体在本命十曜中搜索指定日期范围内的精确主要相位时刻，返回 `TransitAspectEvent`（时间、流年/本命星体、相位、精确角、实际角距与残差）；含起止边界与逆行多次过境，采样步长默认 0.5 天（须不超过 1 天）、事件上限 1024；桩（含水星逆行）与真实 DE440s 测试；不计算流年自身角度/宫位或流年星体间相位；
 - [x] 西洋次限推运时间键：`western::secondary_progression_moment` 按 `days_per_year`/`year_days` 把目标 TDB 映射为推进 TDB（默认 1 天 = 1 回归年）；只做映射，不生成星盘；默认拒绝目标早于本命，`allow_converse=true` 时支持逆向（负年龄与提前推进 TDB）；非法输入/选项返回错误；
+- [x] 西洋次限推运相位范围搜索领域：`western::find_progression_aspects` 在目标日期范围内查找单个推运星体对本命十曜的精确主要相位，经时间键映射后复用流年精确搜索并反算目标日期/年龄；`ProgressionSearchOptions` 显式给出目标采样步长、事件上限与推运选项，支持逆向；桩（顺向/逆向/自定义推进率/错误路径）与真实 DE440s 测试；应用层尚未接入；
 - [x] 应用西洋推运单轮盘：盘种菜单新增“推运”，输入面板第七字段改为流年/推运共享“目标时刻”；推运页按次限时间键与推运目标重算单轮盘，显示本命/目标/推运 UT1、年龄、推运十曜与推运相位；共享目标时刻为空取星盘时刻；
 - [x] 应用逆向次限推运：推运视图以 `allow_converse=true` 调用时间键，目标早于本命时得到负年龄与提前推进时刻（年龄显示“-5.583 年（逆向）”），仍按推运时刻/本命地点重建推运盘；不可用仅来自排盘/格式错误；`qizheng.app`、真实 LAP 与逆向推运截图验证；
 - [x] 应用推运双轮与推运→本命相位：推运页增加内圈本命十曜，外圈仍为推运十曜，宫头/上升/中天继续按推运时刻重算；中心同时画推运自身与推运→本命相位，右侧合并列出“自身 N · 跨盘 M”（自身在前、跨盘行以“推…→…”开头，超过 48 条三列）；视图复用关系盘 10×10 匹配规则生成内圈与跨盘相位；`qizheng.app` 和真实 LAP/截图验证；
@@ -203,7 +205,11 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - `qizheng::western::secondary_progression_moment(...)`：把目标 TDB 按
   `days_per_year`/`year_days` 映射为次限推运 TDB（默认 1 天 = 1 回归年）；
   默认拒绝目标早于本命，`allow_converse=true` 时支持逆向；不生成星盘；
-  见 [docs/WESTERN.md](docs/WESTERN.md)；
+ 见 [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::find_progression_aspects(...)` /
+  `ProgressionAspectEvent`：在目标日期范围内搜索单个推运星体对本命十曜
+  的精确主要相位，按次限时间键反算目标日期与年龄；支持自定义推进率与
+  逆向，应用层尚未接入；见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::build_solar_arc_chart(...)` / `SolarArcChart`：
   按次限压缩率求推进太阳与本命太阳之差（太阳弧），方向十曜统一前进该弧
   并按本命宫头落宫，列出方向→本命主要相位；不生成方向自身角度/宫位；
@@ -408,6 +414,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0065](docs/adr/0065-western-double-wheel-fortune.md)：双轮西文盘的福点
 - [ADR-0066](docs/adr/0066-qizheng-mansion-ring-degree-ticks.md)：七政二十八宿环度数刻度
 - [ADR-0067](docs/adr/0067-qizheng-mansion-ruler-labels.md)：七政宿度主标注
+- [ADR-0068](docs/adr/0068-western-progression-range-search.md)：西洋次限推运相位范围搜索领域
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞、星格）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界

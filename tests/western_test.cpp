@@ -1088,6 +1088,155 @@ int main() {
     }
 
     if (chart) {
+        const qizheng::western::ProgressionSearchOptions default_options;
+        const auto forward =
+            qizheng::western::find_progression_aspects(
+                provider, *chart, qizheng::Body::Sun,
+                kStubBaseJd + 10.0 * 365.2422,
+                kStubBaseJd + 12.0 * 365.2422,
+                default_options);
+        if (!forward || forward->size() != 1 ||
+            !near_abs((*forward)[0].jd_tdb,
+                      kStubBaseJd + 4229.120210526316, 1e-3) ||
+            !near_abs((*forward)[0].progressed_jd_tdb,
+                      kStubBaseJd + 11.578947368421, 1e-5) ||
+            !near_abs((*forward)[0].age_years,
+                      11.578947368421, 1e-5) ||
+            (*forward)[0].progressed_body != qizheng::Body::Sun ||
+            (*forward)[0].natal_body != qizheng::Body::Neptune ||
+            (*forward)[0].kind !=
+                qizheng::western::AspectKind::Sextile ||
+            !near_abs((*forward)[0].progressed_longitude_deg, 53.0,
+                      1e-3) ||
+            !near_abs((*forward)[0].separation_deg, 60.0, 1e-3) ||
+            !near_abs((*forward)[0].exact_angle_deg, 60.0, 1e-9) ||
+            (*forward)[0].orb_deg > 1e-3) {
+            std::puts("progression range search forward mismatch");
+            ++failures;
+        }
+
+        qizheng::western::ProgressionSearchOptions converse_options;
+        converse_options.progression.allow_converse = true;
+        const auto backward =
+            qizheng::western::find_progression_aspects(
+                provider, *chart, qizheng::Body::Sun,
+                kStubBaseJd - 45.0 * 365.2422,
+                kStubBaseJd - 43.0 * 365.2422,
+                converse_options);
+        if (!backward || backward->size() != 1 ||
+            !near_abs((*backward)[0].jd_tdb,
+                      kStubBaseJd - 16147.549894736843, 1e-3) ||
+            !near_abs((*backward)[0].progressed_jd_tdb,
+                      kStubBaseJd - 44.210526315789, 1e-5) ||
+            !near_abs((*backward)[0].age_years,
+                      -44.210526315789, 1e-5) ||
+            (*backward)[0].natal_body != qizheng::Body::Pluto ||
+            (*backward)[0].kind !=
+                qizheng::western::AspectKind::Sextile ||
+            !near_abs((*backward)[0].progressed_longitude_deg, 0.0,
+                      1e-3) ||
+            backward->front().orb_deg > 1e-3) {
+            std::puts("progression range search converse mismatch");
+            ++failures;
+        }
+        failures += expect_error(
+            "progression range search converse default",
+            qizheng::western::find_progression_aspects(
+                provider, *chart, qizheng::Body::Sun,
+                kStubBaseJd - 9.0 * 365.2422,
+                kStubBaseJd - 8.0 * 365.2422));
+
+        qizheng::western::ProgressionSearchOptions custom_options;
+        custom_options.progression.days_per_year = 0.5;
+        custom_options.progression.year_days = 360.0;
+        const auto custom =
+            qizheng::western::find_progression_aspects(
+                provider, *chart, qizheng::Body::Sun,
+                kStubBaseJd + 22.0 * 360.0,
+                kStubBaseJd + 24.0 * 360.0, custom_options);
+        if (!custom || custom->size() != 1 ||
+            !near_abs((*custom)[0].jd_tdb,
+                      kStubBaseJd + 8336.842105263158, 1e-3) ||
+            !near_abs((*custom)[0].progressed_jd_tdb,
+                      kStubBaseJd + 11.578947368421, 1e-5) ||
+            !near_abs((*custom)[0].age_years,
+                      23.157894736842, 1e-5) ||
+            (*custom)[0].natal_body != qizheng::Body::Neptune ||
+            (*custom)[0].kind !=
+                qizheng::western::AspectKind::Sextile) {
+            std::puts("progression range search custom rate mismatch");
+            ++failures;
+        }
+
+        failures += expect_error(
+            "progression range search reversed range",
+            qizheng::western::find_progression_aspects(
+                provider, *chart, qizheng::Body::Sun,
+                kStubBaseJd + 12.0 * 365.2422,
+                kStubBaseJd + 10.0 * 365.2422));
+        failures += expect_error(
+            "progression range search non-finite end",
+            qizheng::western::find_progression_aspects(
+                provider, *chart, qizheng::Body::Sun,
+                kStubBaseJd + 10.0 * 365.2422, std::nan("")));
+        failures += expect_error(
+            "progression range search zero sample days",
+            qizheng::western::find_progression_aspects(
+                provider, *chart, qizheng::Body::Sun,
+                kStubBaseJd + 10.0 * 365.2422,
+                kStubBaseJd + 12.0 * 365.2422,
+                qizheng::western::ProgressionSearchOptions{
+                    0.0, 1024, {}}));
+        qizheng::western::ProgressionSearchOptions large_sample;
+        large_sample.sample_days = 400.0;
+        failures += expect_error(
+            "progression range search large sample",
+            qizheng::western::find_progression_aspects(
+                provider, *chart, qizheng::Body::Sun,
+                kStubBaseJd + 10.0 * 365.2422,
+                kStubBaseJd + 12.0 * 365.2422, large_sample));
+        qizheng::western::ProgressionSearchOptions no_events;
+        no_events.max_events = 0;
+        failures += expect_error(
+            "progression range search zero max events",
+            qizheng::western::find_progression_aspects(
+                provider, *chart, qizheng::Body::Sun,
+                kStubBaseJd + 10.0 * 365.2422,
+                kStubBaseJd + 12.0 * 365.2422, no_events));
+        failures += expect_error(
+            "progression range search unsupported body",
+            qizheng::western::find_progression_aspects(
+                provider, *chart, qizheng::Body::Earth,
+                kStubBaseJd + 10.0 * 365.2422,
+                kStubBaseJd + 12.0 * 365.2422));
+        auto bad_progression_time = *chart;
+        bad_progression_time.request.jd_tdb = std::nan("");
+        failures += expect_error(
+            "progression range search non-finite natal time",
+            qizheng::western::find_progression_aspects(
+                provider, bad_progression_time, qizheng::Body::Sun,
+                kStubBaseJd + 10.0 * 365.2422,
+                kStubBaseJd + 12.0 * 365.2422));
+        auto bad_progression_natal = *chart;
+        bad_progression_natal.bodies[0].ecliptic.longitude_deg =
+            std::nan("");
+        failures += expect_error(
+            "progression range search non-finite natal position",
+            qizheng::western::find_progression_aspects(
+                provider, bad_progression_natal, qizheng::Body::Sun,
+                kStubBaseJd + 10.0 * 365.2422,
+                kStubBaseJd + 12.0 * 365.2422));
+        StubProvider progression_failing;
+        progression_failing.fail_sun = true;
+        failures += expect_error(
+            "progression range search provider failure",
+            qizheng::western::find_progression_aspects(
+                progression_failing, *chart, qizheng::Body::Sun,
+                kStubBaseJd + 10.0 * 365.2422,
+                kStubBaseJd + 12.0 * 365.2422));
+    }
+
+    if (chart) {
         qizheng::western::Chart partner = *chart;
         for (std::size_t index = 0;
              index < qizheng::western::kBodyCount; ++index) {

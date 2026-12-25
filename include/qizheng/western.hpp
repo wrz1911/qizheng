@@ -423,6 +423,51 @@ secondary_progression_moment(
     double natal_jd_tdb, double target_jd_tdb,
     const SecondaryProgressionOptions& options = {});
 
+/// 次限推运相位范围搜索选项。
+///
+/// `sample_days` 是目标日期的采样步长，不是推进星历日的步长；它先按
+/// `progression.days_per_year / progression.year_days` 换算为推进时段，
+/// 再沿用 `find_transit_aspects` 的推进星历时间搜索。换算后的推进步长
+/// 必须为正且不超过 1.0 天。`progression.allow_converse` 控制是否允许
+/// 目标范围早于本命。
+struct ProgressionSearchOptions {
+    double sample_days = 10.0;
+    std::size_t max_events = 1024;
+    SecondaryProgressionOptions progression{};
+};
+
+/// 一次次限推运→本命精确相位事件。
+struct ProgressionAspectEvent {
+    /// 目标日期（相位成立的民用时对应的 TDB 日）。
+    double jd_tdb = 0.0;
+    /// 按次限时间键映射后的推进星历 TDB 日。
+    double progressed_jd_tdb = 0.0;
+    /// 目标相对本命的回归年数；逆向次限为负。
+    double age_years = 0.0;
+    Body progressed_body = Body::Sun;
+    Body natal_body = Body::Sun;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double progressed_longitude_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 在目标日期范围 `[start_jd_tdb, end_jd_tdb]` 内查找单个次限推运星体对
+/// 本命十曜的精确主要相位时刻。
+///
+/// 先用 `secondary_progression_moment` 把目标起止日期映射为推进 TDB 范围，
+/// 再以换算后的推进步长复用流年精确相位搜索，最后把每个事件的推进时刻
+/// 反算回目标时刻。事件按目标日期升序排列；`orb_deg` 为根求解残差。
+/// 只支持 `kBodyOrder` 中十曜为推运体；目标早于本命时的允许与否由
+/// `options.progression.allow_converse` 控制；不按容许度截断，也不包含
+/// 主限、太阳弧或推运星体之间的相位。
+[[nodiscard]] std::expected<std::vector<ProgressionAspectEvent>, std::string>
+find_progression_aspects(const EphemerisProvider& provider,
+                         const Chart& natal, Body progressed_body,
+                         double start_jd_tdb, double end_jd_tdb,
+                         const ProgressionSearchOptions& options = {});
+
 /// 太阳弧角方向盘的显式选项：推进压缩率与次限相同（默认 1 天 =
 /// 1 回归年），相位容许度由调用方显式给出。
 struct SolarArcOptions {

@@ -1244,6 +1244,97 @@ secondary_progression_moment(
         natal_jd_tdb, target_jd_tdb, progressed_jd_tdb, age_years};
 }
 
+std::expected<std::vector<ProgressionAspectEvent>, std::string>
+find_progression_aspects(const EphemerisProvider& provider,
+                         const Chart& natal, Body progressed_body,
+                         double start_jd_tdb, double end_jd_tdb,
+                         const ProgressionSearchOptions& options) {
+    if (!std::isfinite(start_jd_tdb) ||
+        !std::isfinite(end_jd_tdb)) {
+        return std::unexpected(
+            "progression search range must be finite");
+    }
+    if (end_jd_tdb < start_jd_tdb) {
+        return std::unexpected(
+            "progression search end must not precede start");
+    }
+    if (!std::isfinite(options.sample_days) ||
+        options.sample_days <= 0.0) {
+        return std::unexpected(
+            "progression search sample_days must be positive and finite");
+    }
+    if (options.max_events == 0) {
+        return std::unexpected(
+            "progression search max_events must be positive");
+    }
+    if (std::find(kBodyOrder.begin(), kBodyOrder.end(),
+                  progressed_body) == kBodyOrder.end()) {
+        return std::unexpected(
+            "progression search body must be one of the ten major bodies");
+    }
+    if (!std::isfinite(natal.request.jd_tdb)) {
+        return std::unexpected(
+            "progression search natal time must be finite");
+    }
+
+    const auto start_moment = secondary_progression_moment(
+        natal.request.jd_tdb, start_jd_tdb, options.progression);
+    if (!start_moment) {
+        return std::unexpected(start_moment.error());
+    }
+    const auto end_moment = secondary_progression_moment(
+        natal.request.jd_tdb, end_jd_tdb, options.progression);
+    if (!end_moment) {
+        return std::unexpected(end_moment.error());
+    }
+    const double progressed_step_days =
+        options.sample_days * options.progression.days_per_year /
+        options.progression.year_days;
+    if (!std::isfinite(progressed_step_days) ||
+        progressed_step_days <= 0.0) {
+        return std::unexpected(
+            "progression search step is not finite");
+    }
+    if (progressed_step_days > 1.0) {
+        return std::unexpected(
+            "progression search sample_days is too large for the progression rate");
+    }
+
+    TransitSearchOptions transit_options;
+    transit_options.step_days = progressed_step_days;
+    transit_options.max_events = options.max_events;
+    const auto transit_events = find_transit_aspects(
+        provider, natal, progressed_body,
+        start_moment->progressed_jd_tdb,
+        end_moment->progressed_jd_tdb, transit_options);
+    if (!transit_events) {
+        return std::unexpected("progression search: " +
+                               transit_events.error());
+    }
+
+    std::vector<ProgressionAspectEvent> events;
+    events.reserve(transit_events->size());
+    for (const TransitAspectEvent& event : *transit_events) {
+        const double age_years =
+            (event.jd_tdb - natal.request.jd_tdb) /
+            options.progression.days_per_year;
+        const double target_jd_tdb =
+            natal.request.jd_tdb +
+            age_years * options.progression.year_days;
+        if (!std::isfinite(age_years) ||
+            !std::isfinite(target_jd_tdb)) {
+            return std::unexpected(
+                "progression search result is not finite");
+        }
+        events.push_back(ProgressionAspectEvent{
+            target_jd_tdb, event.jd_tdb, age_years,
+            event.transit_body, event.natal_body, event.kind,
+            event.exact_angle_deg, event.transit_longitude_deg,
+            event.separation_deg, event.orb_deg});
+    }
+    return events;
+}
+
 std::expected<SolarArcChart, std::string> build_solar_arc_chart(
     const EphemerisProvider& provider, const Chart& natal,
     double target_jd_tdb, const SolarArcOptions& options) {
