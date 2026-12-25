@@ -34,6 +34,7 @@ TT/TDB。返回值是 J2000/ICRF 质心位置与速度，以及地心视黄道�
   美国海军天文台实测/预报。数据记录见
   [GOODSTAR-DATA.md](GOODSTAR-DATA.md)。
 - TDB − TT：USNO Circular 179 第 2.6 节级数（微秒级）。
+- TDB → TT：`tt_jd_from_tdb` 按 TDB−TT 级数迭代求逆。
 - UTC→UT1：`ut1_jd_from_civil` 的 `Utc` 分支先用闰秒表把 UTC 转为 TT，
   再用上述 ΔT 年表迭代求 UT1；这是离线 ΔT 模型，不能替代 IERS 发布的
   UT1−UTC。
@@ -50,7 +51,11 @@ TT/TDB。返回值是 J2000/ICRF 质心位置与速度，以及地心视黄道�
   平节点采用 Meeus 平均节点公式并加章动；平远地点采用 Meeus 平均近地点
   + 180°，乘平均倾角投影到黄道后加章动；
 - 时间尺度：UTC/UT1 民用时到 TT/TDB、UTC→UT1 的 ΔT 模型、闰秒校验、
-  GoodStar ΔT 年表插值；
+  GoodStar ΔT 年表插值、TDB→TT 反演；
+- 地球定向与恒星时：地理坐标、IAU 2006 ERA 型 GMST 多项式、
+  真黄赤交角、IAU 2000B 章动视恒星时、UTC/UT1 与 TT 显式输入；
+- 西洋基础：上升/中天、Placidus 与整宫制宫头，见
+  [WESTERN.md](WESTERN.md)；
 - 二十八宿：授时历黄道宿度与距星真赤道位置（自行、岁差、章动）见
   [MANSIONS.md](MANSIONS.md)；
 - 十二宫过宫、命宫与命度见 [LIFE.md](LIFE.md)；
@@ -71,7 +76,7 @@ TT/TDB。返回值是 J2000/ICRF 质心位置与速度，以及地心视黄道�
 - 基于距星另行定义的宿制（如“今宿制”）；
 - 恒星的周年光行差、视差与相对论偏折（距星当前只到自行、岁差、章动的
   真赤道坐标）；
-- 速度/逆行状态、恒星时等其余计算；
+- 速度/逆行状态、相位与本命盘等其他计算；
 - 星格等其余
   七政四余规则。
 
@@ -85,13 +90,18 @@ TT/TDB。返回值是 J2000/ICRF 质心位置与速度，以及地心视黄道�
 - 时间尺度：IERS 闰秒表、GoodStar ΔT 年表（CC BY 4.0；其历史段为
   NASA Espenak–Meeus 多项式，1974 年起为 USNO 实测/预报）、
   USNO Circular 179 第 2.6 节 TDB−TT 级数；
+- 地球定向：IERS Conventions (2010) 第 5 章的 ERA/GMST 表达式；
+  <https://iers-conventions.obspm.fr/content/chapter5/additional_info/tab5.2e.txt>；
+  章动使用 tyme4cpp 的 IAU 2000B；
 - 二十八宿：GoodStar `qizheng-data` 的授时历宿度（CC BY 4.0）与何柏良
   《中国古代天文基本参考星表》的距星（CC BY 4.0）；详见
   [MANSIONS.md](MANSIONS.md)；
 - 紫气：GoodStar `qizheng-data` 的 `methods.json`（CC BY 4.0）；详见
   [ZIQI.md](ZIQI.md)；
 - 验证工具：`jplephem`（质心状态）、Skyfield（视位置）与本地 Swiss
-  Ephemeris 文件只用于开发期对照。
+  Ephemeris 文件只用于开发期对照；西洋基础还使用 ERFA 2.0.1 与
+  Swiss Ephemeris 2.10.03 作为开发期数值对照，详见
+  [WESTERN.md](WESTERN.md)。
 
 ## 精度策略
 
@@ -101,4 +111,7 @@ TT/TDB。返回值是 J2000/ICRF 质心位置与速度，以及地心视黄道�
 的 UT1 参考取 GoodStar/NASA ΔT 模型；Skyfield 默认使用 S15.2020，
 两者在该年相差约 188 秒，这是 ΔT 模型差异，不是历法换算差异。
 距星真赤道位置测试使用 1e-6 度（约 3.6 毫角秒）阈值；宿度边界和参考值见
-[MANSIONS.md](MANSIONS.md)。
+[MANSIONS.md](MANSIONS.md)。地球定向测试对 ERFA 的 GMST/GAST/真黄赤交角
+使用 1e-6 度阈值；上升/中天与 Placidus/整宫制对 Swiss Ephemeris 使用
+1e-4 度阈值；外行星视位置仍使用 2e-6 度阈值。详见
+[WESTERN.md](WESTERN.md)。

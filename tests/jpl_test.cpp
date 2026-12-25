@@ -69,6 +69,12 @@ constexpr ExpectedEcliptic kEclipticReference[] = {
      25.253056925613908, -1.2621917169171974},
     {"J2000 Saturn", 2451545.0, qizheng::Body::Saturn,
      40.39567789657947, -2.4448581685933517},
+    {"J2000 Uranus", 2451545.0, qizheng::Body::Uranus,
+     314.809150407013, -0.658335040525},
+    {"J2000 Neptune", 2451545.0, qizheng::Body::Neptune,
+     303.192986851272, 0.234992013720},
+    {"J2000 Pluto", 2451545.0, qizheng::Body::Pluto,
+     251.454753251248, 10.855230539537},
     {"2025 Sun", 2461000.5, qizheng::Body::Sun,
      238.92189723742902, -0.0001255256016998211},
     {"2025 Moon", 2461000.5, qizheng::Body::Moon,
@@ -83,6 +89,12 @@ constexpr ExpectedEcliptic kEclipticReference[] = {
      115.00767020241071, 0.133706215216122},
     {"2025 Saturn", 2461000.5, qizheng::Body::Saturn,
      355.2033618354534, -2.403096364158596},
+    {"2025 Uranus", 2461000.5, qizheng::Body::Uranus,
+     59.467297831676, -0.206732601389},
+    {"2025 Neptune", 2461000.5, qizheng::Body::Neptune,
+     359.479450195749, -1.358494690604},
+    {"2025 Pluto", 2461000.5, qizheng::Body::Pluto,
+     301.706532956562, -3.764257403011},
 };
 
 struct ExpectedLunarPoints {

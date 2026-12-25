@@ -22,6 +22,9 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 十一曜表与显式年柱/月支下的化曜/神煞摘要，支持方向键切换时支与身宫法、
 > `[`/`]` 与 `,`/`.` 步进年柱/月支，并可用 `--utc`/`--ut1` 输入单个民用时刻；
 > 详见 [docs/APP.md](docs/APP.md)。
+> 西洋占星共享基础已实现：地理坐标、IAU 2006 恒星时、上升/中天、
+> Placidus 与整宫制、外行星视位置对照；本命盘与盘种菜单仍待后续，
+> 范围与顺序见 [ADR-0016](docs/adr/0016-western-astrology-and-chart-menu.md)。
 > 七政四余其余领域算法与其余传统数表尚未实现或导入。
 > 决策见
 > [ADR-0001](docs/adr/0001-license-ephemeris-data.md)。
@@ -81,10 +84,11 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 大限起岁与命宫以后十一段年数（GoodStar `limits.json`；星案 31/39）；
 - [x] 化曜（GoodStar `huayao.json`；18 年干化曜、24 表、四规则；六十甲子纳音）；
 - [x] 神煞 99 张表与七条规则（GoodStar `shensha.json`；`shensha` 六条 + 独立 `guaqi`；卦气需昼夜与日/月宫）；
+- [x] 西洋占星共享基础：`GeoLocation`、地球定向/IAU 2006 恒星时、真黄赤交角、上升/中天、Placidus 与整宫制；
 - [ ] 星格等；
 - [x] 可选 `app/`：单一整页浅色排盘界面、libliui 窗口、DE440s 排盘、多层命盘环、命身、起限、十一曜表（含庙旺）、方向键切换时支/身宫法、应用内步进年柱/月支、显式年柱/月支的化曜/神煞摘要、`--utc`/`--ut1` 民用时间输入与 PNG 快照；
 - [ ] 完整排盘应用（应用内时间输入、年柱/月支直接输入/选择器、盘面指针交互、大限时间轴与完整规则面板）。
-- [ ] 西洋占星本命盘与七政四余/西洋占星盘种菜单（用 libliui 现成菜单控件；先共享地点、本地恒星时、上升/中天与宫位基础；范围与顺序见 [ADR-0016](docs/adr/0016-western-astrology-and-chart-menu.md)）。
+- [ ] 西洋占星本命盘与七政四余/西洋占星盘种菜单（共享基础已完成；用 libliui 现成菜单控件；范围与顺序见 [ADR-0016](docs/adr/0016-western-astrology-and-chart-menu.md)）。
 
 当前已公开的最小 API：
 
@@ -99,6 +103,12 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   `qizheng::ut1_jd_from_civil(...)`：从无时区的 `CivilDateTime` 转换；
   UTC 使用已知闰秒表，UT1 使用 GoodStar ΔT；`ut1_jd_from_civil` 的 UTC
   分支按 ΔT 年表模型求 UT1；`tdb_minus_tt_seconds(...)` 返回 TDB−TT；
+  `tt_jd_from_tdb(...)` 由 TDB 反演 TT；
+- `qizheng::earth_orientation(jd_ut1, jd_tt)`：返回格林尼治平/视恒星时与
+  真黄赤交角；`qizheng::local_apparent_sidereal_time_deg(...)` 由东经求
+  地方视恒星时；
+- `qizheng::western::angles(...)` / `house_cusps(...)`：上升/中天与
+  Placidus/整宫制宫头；见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::locate_mansion(...)` / `qizheng::mansion_start_longitudes_deg(...)`：
   授时历黄道宿度定位与宿度边界；`MansionOptions`/`MansionScheme` 显式选择宿制；
 - `qizheng::mansion_star_position(...)`：距星真赤道位置（标准今距星或
@@ -194,7 +204,7 @@ ctest --test-dir build-app --output-on-failure
 
 应用默认在仓库同级的 `../libliui` 查找源码树与 `build/` 下共享库，
 需要先构建 libliui；可用 `QIZHENG_LIBLIUI_ROOT`、`QIZHENG_LIBLIUI_BUILD`
-覆盖。默认领域构建与测试不查找 libliui（16/16）；开启应用后 CTest 为 17/17。
+覆盖。默认领域构建与测试不查找 libliui（17/17）；开启应用后 CTest 为 18/18。
 构建、运行与界面口径见 [docs/APP.md](docs/APP.md)。
 
 `Qizheng::Ephemeris` 的 JPL 测试需要本地 `data/de440s.bsp`；没有数据文件时
@@ -234,6 +244,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/ZIQI.md](docs/ZIQI.md)：紫气推算、时间尺度与验证边界
 - [docs/CHART.md](docs/CHART.md)：最小排盘对象、四余组合与输入边界
 - [docs/APP.md](docs/APP.md)：libliui 应用首版、构建运行、界面口径与限制
+- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、上升/中天与宫位制
 - [docs/ASTRONOMY.md](docs/ASTRONOMY.md)：当前天文归算范围、公式与精度边界
 - [NOTICE.md](NOTICE.md)：第三方来源与许可
 

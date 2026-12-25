@@ -44,4 +44,8 @@ ut1_jd_from_civil(const CivilDateTime& civil, CivilTimeBasis basis);
 /// TDB − TT，单位秒；参数为 TT 儒略日。
 [[nodiscard]] double tdb_minus_tt_seconds(double jd_tt) noexcept;
 
+/// TDB 儒略日 → TT 儒略日（按 `tdb_minus_tt_seconds` 迭代求逆）。
+[[nodiscard]] std::expected<double, std::string>
+tt_jd_from_tdb(double jd_tdb);
+
 }  // namespace qizheng

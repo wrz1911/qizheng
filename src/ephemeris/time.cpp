@@ -291,4 +291,15 @@ double tdb_minus_tt_seconds(double jd_tt) noexcept {
            0.000010 * t * std::sin(628.3076 * t + 4.2490);
 }
 
+std::expected<double, std::string> tt_jd_from_tdb(double jd_tdb) {
+    if (!std::isfinite(jd_tdb)) {
+        return std::unexpected("jd_tdb must be finite");
+    }
+    double tt_jd = jd_tdb;
+    for (int iteration = 0; iteration < 4; ++iteration) {
+        tt_jd = jd_tdb - tdb_minus_tt_seconds(tt_jd) / kSecondsPerDay;
+    }
+    return tt_jd;
+}
+
 }  // namespace qizheng

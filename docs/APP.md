@@ -12,7 +12,8 @@ UTC→UT1 的 ΔT 模型与民用时输入见
 单一整页浅色盘面与不再维护多模式界面的决定见
 [ADR-0015](adr/0015-single-page-light-chart-ui.md)。
 西洋占星与盘种菜单的范围、顺序见
-[ADR-0016](adr/0016-western-astrology-and-chart-menu.md)（尚未实现）。
+[ADR-0016](adr/0016-western-astrology-and-chart-menu.md)（共享基础已实现，
+西洋本命盘与盘种菜单尚未实现）。
 
 ![七政四余首版界面](images/qizheng-app-2025.png)
 
@@ -223,7 +224,7 @@ app/src/main.cpp      参数、libliui 窗口、事件循环与 PNG 快照
 
 ## 验证
 
-- `qizheng.app`（应用开启时的第 17 项 CTest）使用测试 provider，
+- `qizheng.app`（应用开启时的第 18 项 CTest）使用测试 provider，
   核对命/身摘要、起限、十一曜行、宫位/宿度/庙旺字符串、紫气空黄经与轮盘位置；
   同时核对甲子年、寅月、戌时下的十八化曜、四规则、神煞三规则、八张选表
   与四凶标记，以及癸亥年、午月下的第二组结果和非法年柱错误；
@@ -254,9 +255,9 @@ app/src/main.cpp      参数、libliui 窗口、事件循环与 PNG 快照
   快照，键盘映射、视图重建与测试断言由 `qizheng.app` 的测试 provider
   无头核对；
 - 应用构建通过 `-Wall -Wextra -Wpedantic`，零警告；
-- 默认构建为 16/16 测试通过（含 `qizheng.limit`、`qizheng.ganzhi`、
-  `qizheng.huayao`、`qizheng.shensha`、`qizheng.dignity`、`qizheng.helper`）；
-  开启应用后为 17/17。
+- 默认构建为 17/17 测试通过（含 `qizheng.limit`、`qizheng.ganzhi`、
+  `qizheng.huayao`、`qizheng.shensha`、`qizheng.dignity`、`qizheng.helper`、
+  `qizheng.western`）；开启应用后为 18/18。
 
 PNG 快照是人工验收材料，不是自动 CTest 的像素基准。
 
@@ -271,8 +272,8 @@ PNG 快照是人工验收材料，不是自动 CTest 的像素基准。
   面板也尚未接入；
 - 应用摘要尚未显示卦气（需要显式昼夜与太阳/太阴宫输入）；
 - 应用安装、桌面入口、发行包与独立应用仓库；
-- 西洋占星本命盘与七政四余/西洋占星盘种菜单：按 ADR-0016 先补共享地点、
-  本地恒星时、上升/中天与宫位基础，再做西洋本命盘与菜单页面；
+- 西洋占星本命盘与七政四余/西洋占星盘种菜单：共享地点、恒星时、上升/
+  中天与宫位基础已实现；尚需西洋本命盘、星座/相位/逆行与菜单页面；
 - 页面重排式响应式布局（当前只做整页等比缩放，不重排）；窗口最小
   1280×720，按现代高分辨率屏幕设计，不面向旧式小屏重排；
 - 紫气以外的其他历史四余口径选择；

@@ -217,6 +217,15 @@ int main() {
             {2025, 13, 1, 0, 0, 0.0},
             qizheng::CivilTimeBasis::Ut1));
 
+    const auto j2000_tt = qizheng::tt_jd_from_tdb(2451545.0007428695);
+    const auto y2025_tt = qizheng::tt_jd_from_tdb(2460889.0008007325);
+    if (!j2000_tt || !near(*j2000_tt, 2451545.0007428704, 5e-10) ||
+        !y2025_tt || !near(*y2025_tt, 2460889.000800741, 5e-10) ||
+        qizheng::tt_jd_from_tdb(std::nan(""))) {
+        std::puts("TDB-to-TT inverse mismatch");
+        ++failures;
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d time-scale test(s) failed\n", failures);
         return 1;

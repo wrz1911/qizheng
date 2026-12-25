@@ -185,12 +185,18 @@ ctest --test-dir build-app --output-on-failure
   纯视图模型与页面分层，应用测试 `qizheng.app` 无头验证单页场景、
   视口适配、键盘映射与摘要；真实窗口快照已检查；详见
   [docs/APP.md](docs/APP.md)；
-- 已确定、尚未实现：应用增加西洋占星本命盘与七政四余/西洋占星盘种菜单。
-  按 ADR-0016 的顺序，先补共享地点、本地恒星时、上升/中天与宫位基础，
-  再做西洋本命盘领域与菜单/单页，随后回补七政四余，最后扩展西洋盘种。
+- 已实现西洋占星共享基础：`GeoLocation`、`EarthOrientation`、
+  `earth_orientation`、`local_apparent_sidereal_time_deg`、
+  `tt_jd_from_tdb`、`western::angles` 与 `western::house_cusps`
+  （Placidus 与整宫制）；天王/海王/冥王视位置参照已加入
+  `qizheng.jpl`；测试见 `qizheng.western` 与
+  [docs/WESTERN.md](docs/WESTERN.md)；
+- 下一步（尚未实现）：在共享基础上实现西洋本命盘领域（热带星座与度数、
+  主要相位、逆行、本命盘请求/结果），再做盘种菜单、西洋单页与基本输入；
+  之后按 ADR-0016 回补七政四余，最后扩展西洋盘种。
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
-- 本地有数据时默认 `ctest` 为 16/16 通过；无数据时两个 JPL 依赖测试按 77 跳过；
-  开启 `QIZHENG_BUILD_APP` 后为 17/17，应用构建 `-Wall -Wextra -Wpedantic`
+- 本地有数据时默认 `ctest` 为 17/17 通过；无数据时两个 JPL 依赖测试按 77 跳过；
+  开启 `QIZHENG_BUILD_APP` 后为 18/18，应用构建 `-Wall -Wextra -Wpedantic`
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、星格等
@@ -217,12 +223,26 @@ ctest --test-dir build-app --output-on-failure
   Swiss Ephemeris，并含凯龙、谷神等小行星；本仓库不照搬。libliui 的
   `MenuBar`/`Menu`/`MenuButton` 与 `hit_menu` 可做 Java 式盘种菜单，Xun
   也支持 tabs/segmented 交互。现有 qizheng `Body`/JPL 已包含天王、海王、
-  冥王，但没有地点、本地恒星时、上升/中天、宫位与相位。结论：先做共享
-  地点/恒星时/宫位基础，再做西洋本命盘领域与盘种菜单页面；来源：
+  冥王；规划时没有地点、本地恒星时、上升/中天、宫位与相位。结论：先做
+  共享地点/恒星时/宫位基础，再做西洋本命盘领域与盘种菜单页面；地点、
+  恒星时、上升/中天与宫位现已实现（见下一条），相位与本命盘领域仍待
+  实现；来源：
   [Moira](https://github.com/wrz1911/moira-modern) 的 `ChartMode.java`、
   `ModeDialog.java`、`moira_s.prop`，[libliui](https://github.com/wrz1911/libliui)
   的 `ui/menu.hpp`、`xun.hpp`，以及本仓库 `include/qizheng/astro.hpp`、
   `src/ephemeris/jpl.cpp`。
+- **恒星时与 Placidus 宫位（2026-12-25，已实现）**：GMST 采用 IERS
+  Conventions (2010) 第 5 章的 ERA 型多项式，章动沿用 tyme4cpp IAU
+  2000B；视恒星时包含 Δψ cos ε 与 Ω、2Ω 主导补充项。Placidus 按每个
+  宫头黄道点的半日弧三等分迭代求解，宫头 11/12/2/3 的赤经分别为
+  RAMC 加该点半日弧的 1/3、2/3、2/3、1/3，再加 0°、0°、60°、120°；
+  整宫制从上升所在星座 0° 起。独立参考：ERFA 2.0.1 的 gmst06/gst06a 与
+  obl06+nut00b（误差阈值 1e-6°）；Swiss Ephemeris 2.10.03 的
+  houses_ex 用于 J2000、北京、赤道、60°N、悉尼、65°N 的 Placidus
+  宫头/上升/中天对照（阈值 1e-4°）；70°N Placidus 返回错误。
+  来源：[IERS 表 5.2e](https://iers-conventions.obspm.fr/content/chapter5/additional_info/tab5.2e.txt)、
+  [ERFA](https://github.com/liberfa/erfa)、
+  [Swiss Ephemeris](https://www.astro.com/swisseph/)（仅开发期对照）。
 - **大限起岁（2026-12-25，已实现）**：GoodStar `qizheng-data` 的
   `data/limits.json` 给出 `wholeYears = 11 + floor(命度在命宫里的度数 / 3)`
   与命宫以后各宫年数。关键在读印刷星案时，整数古度取该度正中，即
@@ -253,6 +273,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/ZIQI.md](docs/ZIQI.md)
 - [docs/CHART.md](docs/CHART.md)
 - [docs/APP.md](docs/APP.md)
+- [docs/WESTERN.md](docs/WESTERN.md)
 - [ADR-0002](docs/adr/0002-four-remainders.md)
 - [ADR-0003](docs/adr/0003-twelve-houses.md)
 - [ADR-0004](docs/adr/0004-optional-app-libliui.md)
