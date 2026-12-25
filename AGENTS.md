@@ -193,7 +193,7 @@ ctest --test-dir build-app --output-on-failure
   见 ADR-0010/ADR-0011/ADR-0012/ADR-0014/ADR-0023/ADR-0024/ADR-0028/
   ADR-0055/ADR-0056 与 SHENSHA.md；
 - 已导入 GoodStar `styles.json`（CC BY 4.0，144 个命名星格与 7 组参数化
-  条目）并实现 100 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
+  条目）并实现 102 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
   与 `star_patterns(chart, context)`；按星曜宫支、明确宿度（日躔/月躔等）、
   日月黄经月相、命/身宫、人事宫及显式月支/昼夜判定，固定顺序返回标准名
   与规则摘要；
@@ -206,6 +206,7 @@ ctest --test-dir build-app --output-on-failure
   第十批 3 条由 ADR-0089 扩充；
   第十一批 3 条由 ADR-0094 扩充；
   第十二批 3 条由 ADR-0096 扩充；
+  第十三批 2 条由 ADR-0097 扩充；
   仍不判断命身度、
   神煞/相位/用神/庙旺加权，也不计算强弱/轻重；其余星格待后续；星格吉/忌/未分按来源篇名标注，盘圈与左栏摘要按绿/红/
   正文着色，LAP 新增 `state.star_pattern_natures` 与
@@ -213,7 +214,7 @@ ctest --test-dir build-app --output-on-failure
   ADR-0053/ADR-0057/ADR-0090 接入；见 ADR-0052、ADR-0053、ADR-0057、
   ADR-0074、ADR-0075、ADR-0077、ADR-0079、ADR-0080、ADR-0082、
   ADR-0083、ADR-0084、ADR-0087、ADR-0088、ADR-0089、ADR-0090、ADR-0094、
-  ADR-0096 与
+  ADR-0096、ADR-0097 与
   [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
 - 已实现四柱与节气月历法层：`Pillar`、`FourPillars`、
   `FourPillarsOptions`、`LateZiRule`、`pillar_name` 与 `four_pillars`；
@@ -542,7 +543,7 @@ ctest --test-dir build-app --output-on-failure
   开启 `QIZHENG_BUILD_APP` 后为 19/19，应用构建 `-Wall -Wextra -Wpedantic`
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
-  宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余 44 条（需命/身度、
+  宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余 42 条（需命/身度、
   神煞/相位/用神/庙旺等）与吉凶评价，以及大限虚岁到具体
   历法日期的时间轴、按当前日期的流年星/now 环、
   行限/顶度；化曜 18 年干化曜、24 表与四规则已在整页显示；
@@ -575,6 +576,26 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政星格规则第十三批（2026-12-26，已实现）**：新增 #8 出干入坤
+  （命宫与太阴同在亥，火星在戌、金星在酉、太阳在申；吉）与 #43 戴天履地
+  （命宫在亥，太阴在申或巳；吉）。两条均按 GoodStar 短句“出乾入坤命月亥
+  火戌金酉日申”“戴天履地命亥月申命亥月巳”读取；不纳入完整古注的
+  日木躔室壁、水申/身宫、四余变体，也不纳入《通玄赋》以寅申巳亥、
+  罗计为说的另一解释。名称数组扩为 102、吉/忌分类数组扩为 44/33；
+  命盘用例 85→87（新增完整正例、火星不居戌、太阴申/巳两种正例及
+  命宫/太阴反例），上下文用例 15 不变；分类为吉 44、忌 33、未分 25，
+  共 102 条，剩余 42 个命名条目与 7 组参数化条目。示例盘 13 条命中名与
+  吉忌序列不变，5 张七政截图重拍后逐字节相同；应用无命中文本更新为
+  “首批 102 条规则”。来源：`src/star_pattern.cpp`、`tests/chart_test.cpp`、
+  `include/qizheng/star_pattern.hpp`、`app/src/view_model.cpp`、
+  `app/src/wheel.cpp`；决定见
+  [ADR-0097](docs/adr/0097-qizheng-star-patterns-thirteenth-batch.md)、
+  `docs/STAR_PATTERNS.md`、`docs/APP.md`、`docs/LAP.md`、
+  `docs/GOODSTAR-DATA.md` 与 `docs/JAVA-RENDERING.md`。公开核对：
+  [古今图书集成·艺术典（短句）](https://www.shidianguji.com/mid-page/7597555536830578734)、
+  [典籍原文核对（戴天履地）](https://fortunetellerhk.com/verify/zhangguo-xingzong-01-518?engine=astrology)、
+  [果老星宗·十一曜定格（出乾入坤）](http://www.360doc.com/content/24/0111/16/12063888_1110722506.shtml)、
+  [通玄赋（另一解释）](http://daxukong.11f.xyidcc.com/html/fuwuxiangmu/1699.html)。
 - **七政星格规则第十二批（2026-12-26，已实现）**：在 97 条基础上新增
   3 条：#4 五曜连珠（木、火、土、金、水依次占黄道顺行方向连续宫位；吉）、
   #37 孤月独明（日月黄经差严格在 90°–270°、月独居一宫、夜生且非冬月；
@@ -2179,4 +2200,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0094](docs/adr/0094-qizheng-star-patterns-eleventh-batch.md)
 - [ADR-0095](docs/adr/0095-app-relationship-aspect-filter.md)
 - [ADR-0096](docs/adr/0096-qizheng-star-patterns-twelfth-batch.md)
+- [ADR-0097](docs/adr/0097-qizheng-star-patterns-thirteenth-batch.md)
 - [NOTICE.md](NOTICE.md)

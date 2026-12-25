@@ -124,7 +124,7 @@ namespace {
 nature_for(std::string_view name) noexcept {
     // 依 GoodStar styles.json 来源篇名标注：合格篇为吉，忌格/愚格篇为忌；
     // 仅从赋文、通微赋等篇名无法确定者保持未分类。
-    constexpr std::array<std::string_view, 42> auspicious = {
+    constexpr std::array<std::string_view, 44> auspicious = {
         "七政入垣", "出干入巽", "四余独步", "土日合照",
         "土荧相会", "太白居垣", "岁星居垣", "日东月西",
         "日到日躔", "日南月北", "日居日位", "日月升殿",
@@ -136,7 +136,7 @@ nature_for(std::string_view name) noexcept {
         "土金坚实", "木火文明", "火土高强",
         "土罗相会", "火月同宵", "金水相涵",
         "金助月华", "阴阳得地", "君臣庆会",
-        "五曜连珠", "木月清贵",
+        "五曜连珠", "木月清贵", "出干入坤", "戴天履地",
     };
     constexpr std::array<std::string_view, 33> inauspicious = {
         "土在木宫", "土居水地", "孛犯太阳", "日居月位",
@@ -237,6 +237,15 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
             add("五曜连珠",
                 "木、火、土、金、水五星按黄道顺行方向依次位于连续宫位");
         }
+    }
+    // #8 出干入坤
+    if (chart.life.palace == EarthlyBranch::Hai &&
+        in_palace(chart, ChartBody::Moon, {EarthlyBranch::Hai}) &&
+        in_palace(chart, ChartBody::Mars, {EarthlyBranch::Xu}) &&
+        in_palace(chart, ChartBody::Venus, {EarthlyBranch::You}) &&
+        in_palace(chart, ChartBody::Sun, {EarthlyBranch::Shen})) {
+        add("出干入坤",
+            "命宫与太阴同在亥，火在戌、金在酉、日在申");
     }
     // #9 出干入巽
     if (in_palace(chart, ChartBody::LuoHou, {EarthlyBranch::Hai}) &&
@@ -398,6 +407,12 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
     if (in_palace(chart, ChartBody::Jupiter,
                   {EarthlyBranch::Yin, EarthlyBranch::Hai})) {
         add("岁星居垣", "木在寅亥二宫");
+    }
+    // #43 戴天履地
+    if (chart.life.palace == EarthlyBranch::Hai &&
+        in_palace(chart, ChartBody::Moon,
+                  {EarthlyBranch::Shen, EarthlyBranch::Si})) {
+        add("戴天履地", "命宫在亥，太阴在申或巳");
     }
     // #46 日东月西
     if (in_palace(chart, ChartBody::Sun,
