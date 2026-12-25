@@ -7,10 +7,10 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 当前状态（2026-12-25）：已完成最小 `Qizheng::Core` 骨架、
 > `Qizheng::Ephemeris` 的 JPL DE SPK 读取器、地心视黄经归算、月球交点/
 > 远地点，以及 UTC/UT1 到 TT/TDB 的时间尺度层；已导入 GoodStar
-> `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星、量天尺与起法
-> （`methods.json`），并实现授时历黄道宿度、距星真赤道位置、十二宫过宫、
-> 命宫与命度、身宫与身度、紫气推算、十二人事宫，以及十一曜与命身的
-> 最小排盘对象。
+> `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星、量天尺、起法
+> （`methods.json`）与庙旺表（`dignity.json`），并实现授时历黄道宿度、
+> 距星真赤道位置、十二宫过宫、命宫与命度、身宫与身度、庙旺查表、
+> 紫气推算、十二人事宫，以及十一曜与命身的最小排盘对象。
 > 仓库内可选 `app/` 首版可在 libliui 窗口中显示真实星历命盘与十一曜表，
 > 详见 [docs/APP.md](docs/APP.md)。
 > 七政四余其余领域算法与其余传统数表尚未实现或导入。
@@ -67,8 +67,9 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 最小排盘对象 `ChartRequest`/`Chart`：十一曜宿度/宫支/人事宫、命宫/命度与身宫/身度；
 - [x] 月球真/平交点与平远地点（Meeus/IERS 平均要素、章动与黄道投影）；
 - [x] 身宫/身度（默认太阴为身；可选生时逆酉；身度取太阴宿度）；
-- [ ] 规则、限运与其余 GoodStar 数据导入；
-- [x] 可选 `app/` 首版：libliui 窗口、DE440s 排盘、命盘环、命身、十一曜表与 PNG 快照；
+- [x] 庙旺查表（GoodStar `dignity.json`；六状态、多状态集合）；
+- [ ] 大限、恩难、神煞、化曜、星格等其余规则与 GoodStar 数据导入；
+- [x] 可选 `app/` 首版：libliui 窗口、DE440s 排盘、命盘环、命身、十一曜表（含庙旺）与 PNG 快照；
 - [ ] 完整排盘应用（应用内时间输入、交互、大限与规则面板）。
 
 当前已公开的最小 API：
@@ -97,11 +98,14 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   身度取太阴的授时历宿度；
 - `qizheng::house_name(...)` / `house_of(...)` / `branch_of_house(...)`：
   十二人事宫名称与由命宫起宫位；规则见 [docs/HOUSES.md](docs/HOUSES.md)；
+- `qizheng::dignity_set(...)` / `dignity_name(...)`：庙旺六状态集合与名称；
+  `DignitySet` 保留全部匹配状态，不设优先级；字段见
+  `ChartBodyPosition::dignities`；
 - `qizheng::ziqi_position(...)`：紫气的授时历宿度尺位置、宿度与十二宫宫支；
   输入为 UT1 儒略日；
 - `qizheng::build_chart(...)`：由 `EphemerisProvider`、TDB/UT1 儒略日与时支
-  生成最小排盘；`Chart` 包含十一曜宿度/宫支/人事宫、命宫/命度与身宫/身度，
-  `JiduModel`、`SelfPalaceModel` 显式选择计都口径与身宫法；
+  生成最小排盘；`Chart` 包含十一曜宿度/宫支/人事宫/庙旺、命宫/命度与
+  身宫/身度，`JiduModel`、`SelfPalaceModel` 显式选择计都口径与身宫法；
 - `qizheng::geocentric_state(...)`：由质心状态减去地球状态得到地心状态。
 
 当前 `de440s` 读取器的口径：水星、金星、地球、月亮使用行星中心段，
@@ -120,7 +124,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - libliui：MIT（应用首版的外部 UI 依赖；仅 `QIZHENG_BUILD_APP=ON` 时链接）；
 - libpng：PNG Reference Library License v2（应用首版窗口快照导出）；
 - GoodStar `qizheng-data`：**CC BY 4.0**；当前已导入 ΔT 年表（署名 GoodStar，
-  <https://goodstar.app>）、授时历宿度、二十八宿距星、量天尺与起法，记录见
+  <https://goodstar.app>）、授时历宿度、二十八宿距星、量天尺、起法与庙旺表，记录见
   [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)；其余数表待导入；
 - 距星数据同时要求署名何柏良《中国古代天文基本参考星表》（CC BY 4.0，
   DOI 10.12149/100877）；其更广泛的星表条目待导入；
@@ -159,7 +163,7 @@ ctest --test-dir build-app --output-on-failure
 
 应用默认在仓库同级的 `../libliui` 查找源码树与 `build/` 下共享库，
 需要先构建 libliui；可用 `QIZHENG_LIBLIUI_ROOT`、`QIZHENG_LIBLIUI_BUILD`
-覆盖。默认领域构建与测试不查找 libliui（10/10）；开启应用后 CTest 为 11/11。
+覆盖。默认领域构建与测试不查找 libliui（11/11）；开启应用后 CTest 为 12/12。
 构建、运行与界面口径见 [docs/APP.md](docs/APP.md)。
 
 `Qizheng::Ephemeris` 的 JPL 测试需要本地 `data/de440s.bsp`；没有数据文件时
@@ -174,12 +178,14 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0003](docs/adr/0003-twelve-houses.md)：十二人事宫的宫序与方向
 - [ADR-0004](docs/adr/0004-optional-app-libliui.md)：应用首版作为仓库内可选目录
 - [ADR-0005](docs/adr/0005-self-palace-and-degree.md)：身宫与身度口径
+- [ADR-0006](docs/adr/0006-dignity-multiple-states.md)：庙旺六状态与多状态集合
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界
 - [docs/LIFE.md](docs/LIFE.md)：十二宫过宫、命宫、命度与量天尺口径
 - [docs/HOUSES.md](docs/HOUSES.md)：十二人事宫的宫名、宫序与 API
 - [docs/SELF.md](docs/SELF.md)：身宫取法、身度口径、公式与验证
+- [docs/DIGNITY.md](docs/DIGNITY.md)：庙旺六状态、查表 API 与多状态语义
 - [docs/ZIQI.md](docs/ZIQI.md)：紫气推算、时间尺度与验证边界
 - [docs/CHART.md](docs/CHART.md)：最小排盘对象、四余组合与输入边界
 - [docs/APP.md](docs/APP.md)：libliui 应用首版、构建运行、界面口径与限制

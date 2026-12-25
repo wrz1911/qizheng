@@ -175,6 +175,27 @@ int main() {
         ++failures;
     }
 
+    const auto& venus =
+        chart.bodies[static_cast<std::size_t>(qizheng::ChartBody::Venus)];
+    const auto& mars =
+        chart.bodies[static_cast<std::size_t>(qizheng::ChartBody::Mars)];
+    const auto& jupiter =
+        chart.bodies[static_cast<std::size_t>(qizheng::ChartBody::Jupiter)];
+    const auto& jidu =
+        chart.bodies[static_cast<std::size_t>(qizheng::ChartBody::JiDu)];
+    if (!sun.dignities.empty() ||
+        !moon.dignities.contains(qizheng::DignityState::Xi) ||
+        !venus.dignities.contains(qizheng::DignityState::Nu) ||
+        !mars.dignities.contains(qizheng::DignityState::Yuan) ||
+        !mars.dignities.contains(qizheng::DignityState::Miao) ||
+        !mars.dignities.contains(qizheng::DignityState::Le) ||
+        !jupiter.dignities.contains(qizheng::DignityState::Wang) ||
+        !jupiter.dignities.contains(qizheng::DignityState::Xi) ||
+        !jidu.dignities.contains(qizheng::DignityState::Miao)) {
+        std::puts("chart sample dignities mismatch");
+        ++failures;
+    }
+
     const auto& ziqi_body = chart.bodies[static_cast<std::size_t>(
         qizheng::ChartBody::ZiQi)];
     const auto expected_ziqi = qizheng::ziqi_position(kJd);

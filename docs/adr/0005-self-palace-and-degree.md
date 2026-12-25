@@ -46,6 +46,5 @@
 
 - `Chart` 新增 `SelfPoint`，应用圆心显示命/身四行，页脚显示取法；
 - 同一排盘的身宫会因 `SelfPalaceModel` 不同而不同，必须显式选择；
-- `qizheng.self`、`qizheng.chart` 覆盖两种取法；默认领域测试增至 10 项，
-  开启应用后为 11 项；
+- `qizheng.self`、`qizheng.chart` 覆盖两种取法；
 - 依赖地点和升落时刻的其他流派仍待后续定义和测试。

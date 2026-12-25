@@ -43,8 +43,9 @@
 
 - GoodStar `qizheng-data`：宿度、量天尺、起法、庙旺、神煞、化曜、星格、限运、
   距星、ΔT 与《郑氏星案》四十盘；**CC BY 4.0**，必须署名 GoodStar、链接
-  <https://goodstar.app> 并注明修改；**ΔT 年表、授时历宿度、距星、量天尺
-  与起法（`methods.json`）已导入**（见 [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)），
+  <https://goodstar.app> 并注明修改；**ΔT 年表、授时历宿度、距星、量天尺、
+  起法（`methods.json`）与庙旺表（`dignity.json`）已导入**
+  （见 [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)），
   其余数据待导入；
   距星还须署名何柏良《中国古代天文基本参考星表》（DOI 10.12149/100877）；
 - 何柏良《中国古代天文基本参考星表》：**CC BY 4.0**，DOI 10.12149/100877；
@@ -134,16 +135,20 @@ ctest --test-dir build-app --output-on-failure
   身度固定取太阴授时历宿度；`ChartOptions::self_palace_model`、`Chart::self`
   已接入；应用圆心显示命/身四行、页脚显示身法，命令行 `--self-palace`；
   口径见 ADR-0005；
+- 已导入 GoodStar `dignity.json`（CC BY 4.0）并实现庙旺查表：
+  `DignityState`（垣、庙、旺、乐、喜、怒）、`DignitySet`、`dignity_set`、
+  `dignity_name`；`ChartBodyPosition::dignities` 保留同宫全部匹配状态，
+  不设优先级；应用十一曜表增加庙旺列；见 ADR-0006 与 DIGNITY.md；
 - 已实现可选 `app/` 首版：libliui Wayland 窗口、Xun 场景、Canvas 命盘环、
-  真实 DE440s 排盘、命/身、十一曜表、显式 TDB/UT1/时支参数与 PNG 快照；纯视图
+  真实 DE440s 排盘、命/身、十一曜表（含庙旺）、显式 TDB/UT1/时支参数与 PNG 快照；纯视图
   模型与场景分层，应用测试 `qizheng.app` 无头验证布局；真实窗口快照已检查；
   详见 [docs/APP.md](docs/APP.md)；
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
-- 本地有数据时默认 `ctest` 为 10/10 通过；无数据时两个 JPL 依赖测试按 77 跳过；
-  开启 `QIZHENG_BUILD_APP` 后为 11/11，应用构建 `-Wall -Wextra -Wpedantic`
+- 本地有数据时默认 `ctest` 为 11/11 通过；无数据时两个 JPL 依赖测试按 77 跳过；
+  开启 `QIZHENG_BUILD_APP` 后为 12/12，应用构建 `-Wall -Wextra -Wpedantic`
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
-  宿制、日落/月出等身宫法、庙旺、神煞、化曜、星格、大限等
+  宿制、日落/月出等身宫法、神煞、化曜、星格、大限等
   其余规则；应用内时间输入/交互、应用安装与视觉回归也尚未实现；外行星
   仍用质心段；GoodStar 其余数表待导入。
 
@@ -164,6 +169,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/LIFE.md](docs/LIFE.md)
 - [docs/HOUSES.md](docs/HOUSES.md)
 - [docs/SELF.md](docs/SELF.md)
+- [docs/DIGNITY.md](docs/DIGNITY.md)
 - [docs/ZIQI.md](docs/ZIQI.md)
 - [docs/CHART.md](docs/CHART.md)
 - [docs/APP.md](docs/APP.md)
@@ -171,4 +177,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0003](docs/adr/0003-twelve-houses.md)
 - [ADR-0004](docs/adr/0004-optional-app-libliui.md)
 - [ADR-0005](docs/adr/0005-self-palace-and-degree.md)
+- [ADR-0006](docs/adr/0006-dignity-multiple-states.md)
 - [NOTICE.md](NOTICE.md)

@@ -60,11 +60,16 @@ using libliui::xun::SizeSpec;
 
     Node house = text_node("body.house." + std::to_string(index), Role::body,
                            row.house + " · " + row.branch,
-                           SizeSpec::fixed(Length::px(112.0f)));
+                           SizeSpec::fixed(Length::px(104.0f)));
+
+    Node dignity =
+        text_node("body.dignity." + std::to_string(index), Role::caption,
+                  row.dignity, SizeSpec::fixed(Length::px(76.0f)));
+    dignity.style.text_align = Align::center;
 
     Node longitude =
         text_node("body.longitude." + std::to_string(index), Role::caption,
-                  row.longitude, SizeSpec::fixed(Length::px(84.0f)));
+                  row.longitude, SizeSpec::fixed(Length::px(80.0f)));
     longitude.style.text_align = Align::end;
 
     Node mansion = text_node("body.mansion." + std::to_string(index),
@@ -75,6 +80,7 @@ using libliui::xun::SizeSpec;
     result.children.push_back(std::move(dot));
     result.children.push_back(std::move(name));
     result.children.push_back(std::move(house));
+    result.children.push_back(std::move(dignity));
     result.children.push_back(std::move(longitude));
     result.children.push_back(std::move(mansion));
     return result;
@@ -112,10 +118,15 @@ using libliui::xun::SizeSpec;
     columns.children.push_back(std::move(name_head));
     columns.children.push_back(text_node(
         "columns.house", Role::caption, "宫位",
-        SizeSpec::fixed(Length::px(112.0f))));
+        SizeSpec::fixed(Length::px(104.0f))));
+    Node dignity_head =
+        text_node("columns.dignity", Role::caption, "庙旺",
+                  SizeSpec::fixed(Length::px(76.0f)));
+    dignity_head.style.text_align = Align::center;
+    columns.children.push_back(std::move(dignity_head));
     Node longitude_head =
         text_node("columns.longitude", Role::caption, "黄经",
-                  SizeSpec::fixed(Length::px(84.0f)));
+                  SizeSpec::fixed(Length::px(80.0f)));
     longitude_head.style.text_align = Align::end;
     columns.children.push_back(std::move(longitude_head));
     Node mansion_head =

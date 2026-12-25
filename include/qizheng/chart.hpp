@@ -9,6 +9,7 @@
 #include <string_view>
 
 #include "qizheng/ephemeris.hpp"
+#include "qizheng/dignity_types.hpp"
 #include "qizheng/life.hpp"
 #include "qizheng/self.hpp"
 #include "qizheng/ziqi.hpp"
@@ -78,6 +79,8 @@ struct ChartBodyPosition {
     EarthlyBranch palace = EarthlyBranch::Zi;
     /// 星曜所在的人事宫；由 `palace` 与命宫按 `house_of` 求得。
     House house = House::Life;
+    /// 星曜在本宫的庙旺状态集合；同宫可能有多个状态。
+    DignitySet dignities;
 };
 
 struct Chart {

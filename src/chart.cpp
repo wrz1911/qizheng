@@ -7,6 +7,7 @@
 #include <string_view>
 #include <utility>
 
+#include "qizheng/dignity.hpp"
 #include "qizheng/mansion.hpp"
 
 namespace qizheng {
@@ -183,6 +184,14 @@ build_chart(const EphemerisProvider& provider, const ChartRequest& request) {
                 " house: " + house.error());
         }
         body_position.house = *house;
+        const auto dignities =
+            dignity_set(body_position.body, body_position.palace);
+        if (!dignities) {
+            return std::unexpected(
+                std::string(chart_body_name(body_position.body)) +
+                " dignities: " + dignities.error());
+        }
+        body_position.dignities = *dignities;
     }
     return chart;
 }

@@ -23,6 +23,9 @@ struct BodyRow {
     std::string longitude;
     /// 授时历宿度中的入宿度（古度），两位小数。
     std::string mansion_degree;
+    /// 本宫全部庙旺状态，按垣、庙、旺、乐、喜、怒的顺序用“·”连接；
+    /// 无匹配时为“—”。
+    std::string dignity;
     /// 命盘环上的黄经位置。紫气没有实测黄经，用所在宿的起点
     /// 加授时历入宿度还原到黄道上。
     double wheel_longitude_deg = 0.0;

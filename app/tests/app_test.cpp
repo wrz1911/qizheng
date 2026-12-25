@@ -119,6 +119,15 @@ int main() {
         std::puts("ZiQi row mismatch");
         ++failures;
     }
+    if (view->rows[0].dignity != "—" ||
+        view->rows[1].dignity != "喜" ||
+        view->rows[3].dignity != "怒" ||
+        view->rows[4].dignity != "垣·庙·乐" ||
+        view->rows[5].dignity != "旺·喜" ||
+        view->rows[8].dignity != "庙") {
+        std::puts("body dignity text mismatch");
+        ++failures;
+    }
     constexpr std::array<std::string_view, qizheng::kChartBodyCount>
         kBodyNames = {"日", "月", "水", "金", "火", "木",
                       "土", "罗", "计", "孛", "炁"};
@@ -158,6 +167,12 @@ int main() {
             std::fprintf(stderr, "missing body row %zu\n", index);
             ++failures;
         }
+    }
+    const auto* mars_dignity =
+        find_scene_node(scene.root, "body.dignity.4");
+    if (mars_dignity == nullptr || mars_dignity->text != "垣·庙·乐") {
+        std::puts("scene Mars dignity mismatch");
+        ++failures;
     }
 
     auto theme =

@@ -7,9 +7,9 @@
 ## 当前状态
 
 本仓库包含自写代码、项目文档，并通过外部 CMake 包依赖 tyme4cpp。当前已导入
-GoodStar `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星、量天尺与
-起法（`methods.json`，CC BY 4.0）；JPL DE 星历文件不进入 Git，仍由本地
-`data/` 提供。仓库内的可选 `app/` 首版还会在显式开启
+GoodStar `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星、量天尺、
+起法（`methods.json`）与庙旺表（`dignity.json`，CC BY 4.0）；JPL DE
+星历文件不进入 Git，仍由本地 `data/` 提供。仓库内的可选 `app/` 首版还会在显式开启
 `QIZHENG_BUILD_APP` 时链接 libliui 与 libpng；领域库及默认构建不链接它们。
 
 ## 已导入
@@ -55,11 +55,19 @@ GoodStar `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星、
   的周期与起算常数由 [`tools/generate_goodstar_ziqi.py`](tools/generate_goodstar_ziqi.py)
   生成，数值未改动。原书出处见该 JSON 的 `sources` 字段；紫气口径见
   [`docs/ZIQI.md`](docs/ZIQI.md)。
+- **GoodStar `qizheng-data` 的庙旺表（dignity.json）**：CC BY 4.0。
+  来源、版本与许可同上。原始文件为
+  [`third_party/goodstar/dignity.json`](third_party/goodstar/dignity.json)；
+  派生 C++ 表为 [`src/goodstar_dignity.inc`](src/goodstar_dignity.inc)，
+  由 [`tools/generate_goodstar_dignity.py`](tools/generate_goodstar_dignity.py)
+  生成。修改为把六状态的“星名 → 宫支”映射转换为十二宫支掩码，映射关系
+  未改动。原书出处、卷次与链接见该 JSON 的 `states[].sources` 字段；
+  使用口径见 [`docs/DIGNITY.md`](docs/DIGNITY.md)。
 
 ## 待导入
 
 - **GoodStar `qizheng-data` 的其余数表**：《郑氏星案》四十盘、限运、
-  庙旺、神煞、化曜、星格等；导入时继续
+  恩难、神煞、化曜、星格等；导入时继续
   保留署名、许可链接与修改记录。
 - **何柏良《中国古代天文基本参考星表》**：CC BY 4.0，
   DOI 10.12149/100877；目前仅导入 GoodStar 整理的 28+2 距星条目，更广泛

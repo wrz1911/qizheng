@@ -126,6 +126,21 @@ int main() {
         ++failures;
     }
 
+    const auto& mars =
+        chart->bodies[static_cast<std::size_t>(qizheng::ChartBody::Mars)];
+    const auto& jupiter =
+        chart->bodies[static_cast<std::size_t>(qizheng::ChartBody::Jupiter)];
+    if (!sun.dignities.empty() ||
+        !moon.dignities.contains(qizheng::DignityState::Xi) ||
+        !mars.dignities.contains(qizheng::DignityState::Miao) ||
+        !mars.dignities.contains(qizheng::DignityState::Le) ||
+        !jupiter.dignities.contains(qizheng::DignityState::Wang) ||
+        !jupiter.dignities.contains(qizheng::DignityState::Xi) ||
+        !jidu.dignities.contains(qizheng::DignityState::Miao)) {
+        std::puts("2025 sample dignities mismatch");
+        ++failures;
+    }
+
     const auto expected_ziqi = qizheng::ziqi_position(kJd);
     const auto& ziqi =
         chart->bodies[static_cast<std::size_t>(qizheng::ChartBody::ZiQi)];

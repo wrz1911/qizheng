@@ -36,6 +36,21 @@ namespace {
     return "未知";
 }
 
+[[nodiscard]] std::string dignity_text(const DignitySet& set) {
+    std::string result;
+    for (std::size_t index = 0; index < kDignityStateCount; ++index) {
+        const auto state = static_cast<DignityState>(index);
+        if (!set.contains(state)) {
+            continue;
+        }
+        if (!result.empty()) {
+            result += "·";
+        }
+        result += dignity_name(state);
+    }
+    return result.empty() ? "—" : result;
+}
+
 }  // namespace
 
 std::expected<ChartViewModel, std::string>
@@ -90,6 +105,7 @@ make_chart_view_model(const EphemerisProvider& provider,
         row.branch = node_name(branch_name(position.palace));
         row.mansion = node_name(mansion_name(position.mansion.mansion));
         row.mansion_degree = fixed(position.mansion.ancient_degree, 2);
+        row.dignity = dignity_text(position.dignities);
         if (position.ecliptic_longitude_deg) {
             const double longitude =
                 normalize_degrees(*position.ecliptic_longitude_deg);

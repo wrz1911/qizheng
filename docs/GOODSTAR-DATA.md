@@ -87,6 +87,19 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
 - 源书中出处（《张果星宗》《星学大成》《明史》等）见该文件的 `sources`、
   `method` 与 `decided` 字段。
 
+### 庙旺表（dignity.json）
+
+- 原始文件：[`../third_party/goodstar/dignity.json`](../third_party/goodstar/dignity.json)
+  （源仓库 `data/dignity.json` 的未修改副本；SHA-256
+  `8e638cf71125c224c0c82926f1fb2eae615d4c6981cff3cfa2d33a3512bd59fc`）
+- 派生文件：[`../src/goodstar_dignity.inc`](../src/goodstar_dignity.inc)，
+  由 [`../tools/generate_goodstar_dignity.py`](../tools/generate_goodstar_dignity.py)
+  生成。
+- 修改说明：把六种状态（垣、庙、旺、乐、喜、怒）的“星名 → 宫支”映射
+  转成 6 个状态 × 11 个星曜的十二宫支掩码；星名、宫支和状态关系不变。
+- 原始文件的 `states[].sources` 记录所据《张果星宗》《星学大成》等原文、
+  卷次与链接；映射中的同星同宫多状态原样保留。
+
 ## ΔT 使用约定
 
 - 本仓库的 `qizheng::CivilTimeBasis::Ut1` 路径使用该年表计算
@@ -100,7 +113,7 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
 更新数据时，在仓库根目录运行
 `python3 tools/generate_goodstar_delta_t.py` 重新生成派生表。
 
-## 宿度、距星、量天尺与起法使用约定
+## 宿度、距星、量天尺、起法与庙旺使用约定
 
 - 宿度与距星的数据来源、算法、API 与边界记录见
   [MANSIONS.md](MANSIONS.md)。
@@ -108,6 +121,7 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
   [LIFE.md](LIFE.md)。
 - 十二人事宫的宫名与由命宫起宫位见 [HOUSES.md](HOUSES.md)。
 - 紫气的公式、时间尺度与验证边界见 [ZIQI.md](ZIQI.md)。
+- 庙旺六状态、多状态集合与 API 见 [DIGNITY.md](DIGNITY.md)。
 - 当前宿制只实现了 `MansionScheme::Shoushi`（授时历黄道宿度）；
   距星位置是单独的真赤道坐标接口，尚未用它定义第二套宿制。
 - `MansionStarSet::ShoushiHistorical` 只影响觜、参两宿；其他宿与
@@ -116,12 +130,13 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
   `python3 tools/generate_goodstar_mansions.py` 重新生成两张派生表；
   更新量天尺时运行 `python3 tools/generate_goodstar_life_ruler.py`。
   更新起法时运行 `python3 tools/generate_goodstar_ziqi.py`。
+  更新庙旺表时运行 `python3 tools/generate_goodstar_dignity.py`。
 
 ## 尚未导入或尚未实现
 
 以下内容尚未实现，或数据尚未导入，不能视为已实现：
 
-- 《郑氏星案》四十盘、大限年数、用恩仇难、庙旺、神煞、化曜、星格等。
+- 《郑氏星案》四十盘、大限年数、用恩仇难、神煞、化曜、星格等。
 
 何柏良《中国古代天文基本参考星表》目前只导入了 GoodStar 整理出的 28+2
 距星条目；更广泛的星表内容尚未导入。传播距星数据时仍须同时署名原星表。
