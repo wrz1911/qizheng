@@ -1,9 +1,14 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <functional>
 #include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 #include "qizheng/chart.hpp"
+#include "qizheng/star_pattern.hpp"
 
 namespace {
 
@@ -255,6 +260,357 @@ int main() {
                 hour_self_moon.mansion.mansion) {
             std::puts("chart hour-to-you self point mismatch");
             ++failures;
+        }
+    }
+
+    {
+        qizheng::Chart neutral = chart;
+        neutral.life.palace = qizheng::EarthlyBranch::Zi;
+        for (qizheng::ChartBodyPosition& position : neutral.bodies) {
+            position.palace = qizheng::EarthlyBranch::Zi;
+            position.mansion.mansion = qizheng::Mansion::Jiao;
+            position.house = qizheng::House::Life;
+        }
+        const auto set_palace =
+            [](qizheng::Chart& target, qizheng::ChartBody body,
+               qizheng::EarthlyBranch palace) {
+                target.bodies[static_cast<std::size_t>(body)].palace =
+                    palace;
+            };
+        const auto set_mansion =
+            [](qizheng::Chart& target, qizheng::ChartBody body,
+               qizheng::Mansion mansion) {
+                target.bodies[static_cast<std::size_t>(body)]
+                    .mansion.mansion = mansion;
+            };
+        set_palace(neutral, qizheng::ChartBody::Sun,
+                   qizheng::EarthlyBranch::Zi);
+        set_palace(neutral, qizheng::ChartBody::Moon,
+                   qizheng::EarthlyBranch::Zi);
+        set_palace(neutral, qizheng::ChartBody::Mercury,
+                   qizheng::EarthlyBranch::Yin);
+        set_palace(neutral, qizheng::ChartBody::Venus,
+                   qizheng::EarthlyBranch::Zi);
+        set_palace(neutral, qizheng::ChartBody::Mars,
+                   qizheng::EarthlyBranch::Zi);
+        set_palace(neutral, qizheng::ChartBody::Jupiter,
+                   qizheng::EarthlyBranch::Wu);
+        set_palace(neutral, qizheng::ChartBody::Saturn,
+                   qizheng::EarthlyBranch::Wu);
+        set_palace(neutral, qizheng::ChartBody::ZiQi,
+                   qizheng::EarthlyBranch::Zi);
+        set_palace(neutral, qizheng::ChartBody::YueBei,
+                   qizheng::EarthlyBranch::Zi);
+        set_palace(neutral, qizheng::ChartBody::LuoHou,
+                   qizheng::EarthlyBranch::Chou);
+        set_palace(neutral, qizheng::ChartBody::JiDu,
+                   qizheng::EarthlyBranch::Wu);
+        if (!qizheng::star_patterns(neutral).empty()) {
+            std::puts("neutral chart unexpectedly matched star patterns");
+            ++failures;
+        }
+
+        const std::array<std::string_view, 38> kNames = {
+            "七政入垣", "四余独步", "土在木宫", "土好宝瓶",
+            "土居水地", "土日合照", "土荧相会", "太白居垣",
+            "岁星居垣", "日到日躔", "日居日位", "日居月位",
+            "日月升殿", "日月居垣", "日躔月度", "日陷奴宫",
+            "月入月垣", "月到日宫", "月升月殿", "月躔日宿",
+            "木入土室", "木入金乡", "木孛符印", "木罗会合",
+            "水临双女", "水乘火位", "水居土室", "水清宝瓶",
+            "火到金乡", "火土会牛", "火居水地", "火旺南离",
+            "荧惑居垣", "辰星居垣", "金乘火位", "金在木宫",
+            "金骑人马", "镇星居垣",
+        };
+        const std::vector<std::pair<
+            std::string_view, std::function<void(qizheng::Chart&)>>>
+            cases = {
+                {"七政入垣",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Sun,
+                                qizheng::EarthlyBranch::Wu);
+                     set_palace(target, qizheng::ChartBody::Moon,
+                                qizheng::EarthlyBranch::Wei);
+                     set_palace(target, qizheng::ChartBody::Mercury,
+                                qizheng::EarthlyBranch::Si);
+                     set_palace(target, qizheng::ChartBody::Venus,
+                                qizheng::EarthlyBranch::Chen);
+                     set_palace(target, qizheng::ChartBody::Mars,
+                                qizheng::EarthlyBranch::Mao);
+                     set_palace(target, qizheng::ChartBody::Jupiter,
+                                qizheng::EarthlyBranch::Yin);
+                     set_palace(target, qizheng::ChartBody::Saturn,
+                                qizheng::EarthlyBranch::Zi);
+                 }},
+                {"四余独步",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::ZiQi,
+                                qizheng::EarthlyBranch::Zi);
+                     set_palace(target, qizheng::ChartBody::YueBei,
+                                qizheng::EarthlyBranch::Chou);
+                     set_palace(target, qizheng::ChartBody::LuoHou,
+                                qizheng::EarthlyBranch::Yin);
+                     set_palace(target, qizheng::ChartBody::JiDu,
+                                qizheng::EarthlyBranch::Mao);
+                 }},
+                {"土在木宫",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Saturn,
+                                qizheng::EarthlyBranch::Yin);
+                 }},
+                {"土好宝瓶",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Saturn,
+                                qizheng::EarthlyBranch::Zi);
+                 }},
+                {"土居水地",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Saturn,
+                                qizheng::EarthlyBranch::Si);
+                 }},
+                {"土日合照",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Saturn,
+                                qizheng::EarthlyBranch::Xu);
+                     set_palace(target, qizheng::ChartBody::Sun,
+                                qizheng::EarthlyBranch::Xu);
+                 }},
+                {"土荧相会",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Saturn,
+                                qizheng::EarthlyBranch::Chou);
+                     set_palace(target, qizheng::ChartBody::Mars,
+                                qizheng::EarthlyBranch::Chou);
+                 }},
+                {"太白居垣",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Venus,
+                                qizheng::EarthlyBranch::Chen);
+                 }},
+                {"岁星居垣",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Jupiter,
+                                qizheng::EarthlyBranch::Yin);
+                 }},
+                {"日到日躔",
+                 [&](qizheng::Chart& target) {
+                     set_mansion(target, qizheng::ChartBody::Sun,
+                                 qizheng::Mansion::Xing);
+                 }},
+                {"日居日位",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Sun,
+                                qizheng::EarthlyBranch::Wu);
+                 }},
+                {"日居月位",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Sun,
+                                qizheng::EarthlyBranch::Wei);
+                 }},
+                {"日月升殿",
+                 [&](qizheng::Chart& target) {
+                     set_mansion(target, qizheng::ChartBody::Sun,
+                                 qizheng::Mansion::Fang);
+                     set_mansion(target, qizheng::ChartBody::Moon,
+                                 qizheng::Mansion::Wei2);
+                 }},
+                {"日月居垣",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Sun,
+                                qizheng::EarthlyBranch::Wu);
+                     set_palace(target, qizheng::ChartBody::Moon,
+                                qizheng::EarthlyBranch::Wei);
+                 }},
+                {"日躔月度",
+                 [&](qizheng::Chart& target) {
+                     set_mansion(target, qizheng::ChartBody::Sun,
+                                 qizheng::Mansion::Wei2);
+                 }},
+                {"日陷奴宫",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Sun,
+                                qizheng::EarthlyBranch::Wei);
+                     target.bodies[static_cast<std::size_t>(
+                                       qizheng::ChartBody::Sun)]
+                         .house = qizheng::House::Servants;
+                 }},
+                {"月入月垣",
+                 [&](qizheng::Chart& target) {
+                     set_mansion(target, qizheng::ChartBody::Moon,
+                                 qizheng::Mansion::Bi3);
+                 }},
+                {"月到日宫",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Moon,
+                                qizheng::EarthlyBranch::Wu);
+                 }},
+                {"月升月殿",
+                 [&](qizheng::Chart& target) {
+                     set_mansion(target, qizheng::ChartBody::Moon,
+                                 qizheng::Mansion::Xin);
+                 }},
+                {"月躔日宿",
+                 [&](qizheng::Chart& target) {
+                     set_mansion(target, qizheng::ChartBody::Moon,
+                                 qizheng::Mansion::Xu);
+                 }},
+                {"木入土室",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Jupiter,
+                                qizheng::EarthlyBranch::Chou);
+                 }},
+                {"木入金乡",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Jupiter,
+                                qizheng::EarthlyBranch::Chen);
+                 }},
+                {"木孛符印",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Jupiter,
+                                qizheng::EarthlyBranch::Wei);
+                     set_palace(target, qizheng::ChartBody::YueBei,
+                                qizheng::EarthlyBranch::Wei);
+                 }},
+                {"木罗会合",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Jupiter,
+                                qizheng::EarthlyBranch::Yin);
+                     set_palace(target, qizheng::ChartBody::LuoHou,
+                                qizheng::EarthlyBranch::Yin);
+                 }},
+                {"水临双女",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Mercury,
+                                qizheng::EarthlyBranch::Si);
+                 }},
+                {"水乘火位",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Mercury,
+                                qizheng::EarthlyBranch::Mao);
+                 }},
+                {"水居土室",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Mercury,
+                                qizheng::EarthlyBranch::Chou);
+                 }},
+                {"水清宝瓶",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Mercury,
+                                qizheng::EarthlyBranch::Zi);
+                 }},
+                {"火到金乡",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Mars,
+                                qizheng::EarthlyBranch::You);
+                 }},
+                {"火土会牛",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Mars,
+                                qizheng::EarthlyBranch::Chou);
+                     set_palace(target, qizheng::ChartBody::Saturn,
+                                qizheng::EarthlyBranch::Chou);
+                 }},
+                {"火居水地",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Mars,
+                                qizheng::EarthlyBranch::Shen);
+                 }},
+                {"火旺南离",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Mars,
+                                qizheng::EarthlyBranch::Wu);
+                 }},
+                {"荧惑居垣",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Mars,
+                                qizheng::EarthlyBranch::Xu);
+                 }},
+                {"辰星居垣",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Mercury,
+                                qizheng::EarthlyBranch::Shen);
+                 }},
+                {"金乘火位",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Venus,
+                                qizheng::EarthlyBranch::Mao);
+                 }},
+                {"金在木宫",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Venus,
+                                qizheng::EarthlyBranch::Hai);
+                 }},
+                {"金骑人马",
+                 [&](qizheng::Chart& target) {
+                     target.life.palace = qizheng::EarthlyBranch::Yin;
+                 }},
+                {"镇星居垣",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Saturn,
+                                qizheng::EarthlyBranch::Zi);
+                 }},
+            };
+        if (cases.size() != kNames.size()) {
+            std::puts("star pattern test list mismatch");
+            ++failures;
+        }
+        for (const auto& [expected_name, apply] : cases) {
+            qizheng::Chart candidate = neutral;
+            apply(candidate);
+            const auto hits = qizheng::star_patterns(candidate);
+            bool found = false;
+            int previous = -1;
+            bool ordered = true;
+            for (const qizheng::StarPatternMatch& hit : hits) {
+                std::size_t index = 0;
+                while (index < kNames.size() &&
+                       kNames[index] != hit.name) {
+                    ++index;
+                }
+                if (index == kNames.size() || hit.rule.empty() ||
+                    static_cast<int>(index) <= previous) {
+                    ordered = false;
+                }
+                previous = static_cast<int>(index);
+                if (hit.name == expected_name) {
+                    found = true;
+                }
+            }
+            if (!found || !ordered) {
+                std::fprintf(stderr,
+                             "star pattern case %.*s mismatch\n",
+                             static_cast<int>(expected_name.size()),
+                             expected_name.data());
+                ++failures;
+            }
+        }
+        qizheng::Chart broken = neutral;
+        set_palace(broken, qizheng::ChartBody::Sun,
+                   qizheng::EarthlyBranch::Wu);
+        for (const qizheng::StarPatternMatch& hit :
+             qizheng::star_patterns(broken)) {
+            if (hit.name == "七政入垣") {
+                std::puts("partial seven-regent pattern matched");
+                ++failures;
+                break;
+            }
+        }
+        qizheng::Chart shared_four = neutral;
+        set_palace(shared_four, qizheng::ChartBody::ZiQi,
+                   qizheng::EarthlyBranch::Zi);
+        set_palace(shared_four, qizheng::ChartBody::YueBei,
+                   qizheng::EarthlyBranch::Zi);
+        set_palace(shared_four, qizheng::ChartBody::LuoHou,
+                   qizheng::EarthlyBranch::Yin);
+        set_palace(shared_four, qizheng::ChartBody::JiDu,
+                   qizheng::EarthlyBranch::Mao);
+        for (const qizheng::StarPatternMatch& hit :
+             qizheng::star_patterns(shared_four)) {
+            if (hit.name == "四余独步") {
+                std::puts("shared-palace four-remainders matched");
+                ++failures;
+                break;
+            }
         }
     }
 

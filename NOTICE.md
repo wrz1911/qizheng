@@ -94,6 +94,13 @@ canvas_agency 模块）、libpng、nlohmann_json 与 xkbcommon；领域库及默
   24 张表、四凶标记、地支配曜、禄勋/驿马支转换为 C++ 常量、星曜掩码
   与地支索引；取值和关系未改动。使用口径见
   [`docs/HUAYAO.md`](docs/HUAYAO.md)。
+- **GoodStar `qizheng-data` 的星格（styles.json）**：CC BY 4.0。
+  来源、版本与许可同上。原始文件为
+  [`third_party/goodstar/styles.json`](third_party/goodstar/styles.json)，
+  保持 GoodStar 固定提交的原文件不变；包含 144 个命名星格、7 组
+  参数化条目及各自古籍出处。当前领域只实现可由命盘直接判定的首批
+  38 条规则，编码见 [`src/star_pattern.cpp`](src/star_pattern.cpp)，
+  规则说明见 [`docs/STAR_PATTERNS.md`](docs/STAR_PATTERNS.md)。
 - **GoodStar `qizheng-data` 的神煞表（shensha.json）**：CC BY 4.0。
   来源、版本与许可同上。原始文件为
   [`third_party/goodstar/shensha.json`](third_party/goodstar/shensha.json)；
@@ -107,8 +114,9 @@ canvas_agency 模块）、libpng、nlohmann_json 与 xkbcommon；领域库及默
 
 ## 待导入或待实现
 
-- **GoodStar `qizheng-data` 的其余数表**：《郑氏星案》四十盘、
-  星格等；导入时继续保留署名、许可链接与修改记录。
+- **GoodStar `qizheng-data` 的其余数表**：《郑氏星案》四十盘；
+  星格其余条目与 7 组参数化条目待后续实现；导入时继续保留署名、
+  许可链接与修改记录。
 - **何柏良《中国古代天文基本参考星表》**：CC BY 4.0，
   DOI 10.12149/100877；目前仅导入 GoodStar 整理的 28+2 距星条目，更广泛
   星表内容尚未导入；传播距星数据时须同时署名原星表。

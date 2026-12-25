@@ -11,11 +11,11 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星、量天尺、起法
 > （`methods.json`）、庙旺表（`dignity.json`）、恩难表
 > （`life-helpers.json`）、大限年数表（`limits.json`）、化曜表
-> （`huayao.json`）与神煞表（`shensha.json`），
+> （`huayao.json`）、神煞表（`shensha.json`）与星格（`styles.json`），
 > 并实现授时历黄道宿度、距星真赤道位置、十二宫过宫、命宫与命度、
 > 身宫与身度、庙旺查表、恩难查表、大限起岁、宫段年数与十二段虚岁区间、
 > 化曜查表与六十甲子纳音、神煞查表与七条规则（六条在 `shensha`，卦气由独立
-> `guaqi` 计算；含干神起止宿度落宫）、紫气推算、
+> `guaqi` 计算；含干神起止宿度落宫）、首批 38 条星格规则、紫气推算、
 > 十二人事宫，以及十一曜与命身的最小排盘对象。
 > 仓库内可选 `app/` 现有七政四余、西洋占星、太阳返照、太阴返照、流年、推运、组合盘、关系盘与太阳弧角九个盘种，顶部用 libliui
 > `MenuButton`/`Menu` 的“盘种”菜单切换，每个盘种仍是单一整页浅色盘面。
@@ -116,6 +116,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 大限起岁、命宫以后十一段年数、含命宫在内的十二段虚岁区间、盘面起岁环与虚岁年格（GoodStar `limits.json`；星案 31/39）；
 - [x] 化曜（GoodStar `huayao.json`；18 年干化曜、24 表、四规则；应用整页全部显示；六十甲子纳音）；
 - [x] 神煞 99 张表与七条规则（GoodStar `shensha.json`；`shensha` 六条 + 独立 `guaqi`；卦气需昼夜与日/月宫）；
+- [x] 星格首批明确规则：导入 GoodStar `styles.json`（144 个命名星格、7 组参数化条目、古典出处），实现 38 条仅依赖星曜宫支/明确宿度/人事宫的规则；`qizheng::star_patterns(chart)` 返回标准名与规则摘要；其余条目、吉凶评价与应用界面待后续；
 - [x] 四柱与节气月历法：由地方民用时推算年/月/日/时柱；年柱以立春、月柱以十二节为界；晚子时 NextDay/SameDay 两种规则；节气沿用 tyme4cpp 北京时间口径，年份 2..3000；应用已通过“四柱用时”接入；
 - [x] 西洋占星共享基础：`GeoLocation`、地球定向/IAU 2006 恒星时、真黄赤交角、上升/中天、Placidus 与整宫制；
 - [x] 西洋本命盘领域：十曜视位置、±0.5 天中心差分速度/逆行、热带星座与度数、主要相位与容许度、宫位落宫；
@@ -148,7 +149,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 应用卦气：输入面板提供昼夜（卦气）昼生/夜生，整页一行显示起卦、光体宫、步数、推干与禄宫；太阳/太阴宫取自命盘；
 - [x] 应用神煞 99 表与规则：左栏常显全部 99 表（短表 9 列×11 行、长名/干卦表宽格），并显示空亡/孤虚/四煞、十二长生、隔角、干神起止宿度（十二段起止宿度）与卦气；说明合并为两行；
 - [x] 应用流年虚岁与大限高亮：输入面板第五字段（留空不标），按当前大限区间校验；有效提交后起岁环以淡蓝色高亮所在大限宫段、淡粉色高亮对应年格，圆心按命宫/身宫/起限/大限/流年排成五行（“大限 宫名”与“流年 年柱 · N 岁”），年柱由当前活动年柱按虚岁推进；时支改变时清除已应用的流年选择；
-- [ ] 星格等；
+- [ ] 星格其余条目（需生月、昼夜、命/身度、神煞、相位、用神、庙旺等条件）与星格应用界面；
 - [x] 可选 `app/`：单一整页浅色排盘界面、libliui 窗口、DE440s 排盘、多层命盘环、命身、起限、十二宫大限起岁环与虚岁年格、当前大限宫段与流年虚岁高亮、十一曜表（含庙旺）、方向键切换时支/身宫法、应用内步进年柱/月支、完整化曜、完整神煞 99 表与规则、卦气、西洋太阳/太阴返照、流年双轮、`--utc`/`--ut1` 民用时间输入与 PNG 快照；
 - [ ] 完整排盘应用（时支直接选择、年柱/月支直接输入/选择器、盘面指针交互、大限/流年时间轴与完整规则面板）。
 - [ ] 其余西洋进阶盘种（流年日期范围搜索应用层（领域已实现）、关系盘相位过滤/搜索、主限、比较等；太阳/太阴返照与流年双轮页、推运双轮页、组合盘页、关系盘页与太阳弧角双轮页、第二盘面板、组合盘参考地点宫头法与取两盘地点预设、组合中点盘与太阳弧角方向领域已实现；参考地点暂无城市库/可搜索地点列表）。
@@ -227,6 +228,9 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - `qizheng::shensha(...)`：按年柱、节气月支与时支返回 99 张神煞表的类型化
   取值与落宫，以及十二长生、隔角、四煞宫度、干神起止宿度、空亡、孤虚；
   卦气不在该结果中；
+- `qizheng::star_patterns(chart)`：返回命盘命中的首批 38 条明确星格
+  （标准名与判定摘要）；只判断星曜宫支、明确宿度与人事宫，不含吉凶
+  评价、其余星格或应用界面；见 [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
 - `qizheng::guaqi(...)`：按年干、昼/夜生与太阳/太阴宫计算卦气，返回起点
   卦宫、逆数步数、推到天干与最终禄宫；
 - `qizheng::limit_start(...)` / `limit_years()` / `limit_ranges(...)`：
@@ -261,7 +265,7 @@ UTC→UT1 现由 ΔT 年表模型提供，IERS EOP/DUT1 仍未实现；视位置
 - nlohmann_json：MIT（仅应用 LAP JSON 解析/输出；见 `licenses/nlohmann_json-MIT.txt`）；
 - xkbcommon：MIT 系列许可（仅应用 LAP 键盘注入；见 `licenses/xkbcommon.txt`）；
 - GoodStar `qizheng-data`：**CC BY 4.0**；当前已导入 ΔT 年表（署名 GoodStar，
-  <https://goodstar.app>）、授时历宿度、二十八宿距星、量天尺、起法、庙旺表、恩难表、大限年数表、化曜表与神煞表，记录见
+  <https://goodstar.app>）、授时历宿度、二十八宿距星、量天尺、起法、庙旺表、恩难表、大限年数表、化曜表、神煞表与星格，记录见
   [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)；其余数表待导入；
 - 距星数据同时要求署名何柏良《中国古代天文基本参考星表》（CC BY 4.0，
   DOI 10.12149/100877）；其更广泛的星表条目待导入；
@@ -363,8 +367,9 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0049](docs/adr/0049-app-progression-double-wheel.md)：应用推运双轮与推运→本命相位
 - [ADR-0050](docs/adr/0050-western-transit-range-search.md)：西洋流年相位范围搜索领域
 - [ADR-0051](docs/adr/0051-app-transit-own-frame-and-aspects.md)：应用流年自身角度/宫位与流年星体间相位
+- [ADR-0052](docs/adr/0052-qizheng-star-patterns-first-batch.md)：七政四余星格首批明确规则与数据导入
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
-- [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞）的来源、许可与修改记录
+- [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞、星格）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界
 - [docs/LIFE.md](docs/LIFE.md)：十二宫过宫、命宫、命度与量天尺口径
 - [docs/HOUSES.md](docs/HOUSES.md)：十二人事宫的宫名、宫序与 API
@@ -374,6 +379,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/LIMITS.md](docs/LIMITS.md)：大限年数、起岁、虚岁区间、宫界边界与 API
 - [docs/HUAYAO.md](docs/HUAYAO.md)：化曜、六十甲子纳音与显式四柱输入
 - [docs/SHENSHA.md](docs/SHENSHA.md)：神煞 99 表、七条规则、干神/卦气与未实现边界
+- [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)：星格数据来源、首批 38 条规则、API 与未实现边界
 - [docs/SIZHU.md](docs/SIZHU.md)：四柱、节气月、晚子时口径与验证
 - [docs/ZIQI.md](docs/ZIQI.md)：紫气推算、时间尺度与验证边界
 - [docs/CHART.md](docs/CHART.md)：最小排盘对象、四余组合与输入边界

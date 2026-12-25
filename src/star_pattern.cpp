@@ -1,0 +1,297 @@
+#include "qizheng/star_pattern.hpp"
+
+#include <array>
+#include <cstddef>
+#include <initializer_list>
+#include <vector>
+
+namespace qizheng {
+namespace {
+
+[[nodiscard]] const ChartBodyPosition* find_body(
+    const Chart& chart, ChartBody body) noexcept {
+    for (const ChartBodyPosition& position : chart.bodies) {
+        if (position.body == body) {
+            return &position;
+        }
+    }
+    return nullptr;
+}
+
+[[nodiscard]] bool in_palace(
+    const Chart& chart, ChartBody body,
+    std::initializer_list<EarthlyBranch> palaces) noexcept {
+    const ChartBodyPosition* position = find_body(chart, body);
+    if (position == nullptr) {
+        return false;
+    }
+    for (const EarthlyBranch palace : palaces) {
+        if (position->palace == palace) {
+            return true;
+        }
+    }
+    return false;
+}
+
+[[nodiscard]] bool in_mansion(
+    const Chart& chart, ChartBody body,
+    std::initializer_list<Mansion> mansions) noexcept {
+    const ChartBodyPosition* position = find_body(chart, body);
+    if (position == nullptr) {
+        return false;
+    }
+    for (const Mansion mansion : mansions) {
+        if (position->mansion.mansion == mansion) {
+            return true;
+        }
+    }
+    return false;
+}
+
+[[nodiscard]] bool in_house(const Chart& chart, ChartBody body,
+                            House house) noexcept {
+    const ChartBodyPosition* position = find_body(chart, body);
+    return position != nullptr && position->house == house;
+}
+
+}  // namespace
+
+std::vector<StarPatternMatch> star_patterns(const Chart& chart) {
+    std::vector<StarPatternMatch> matches;
+    const auto add = [&matches](std::string_view name,
+                                std::string_view rule) {
+        matches.push_back(StarPatternMatch{name, rule});
+    };
+
+    // GoodStar styles.json #1 七政入垣
+    if (in_palace(chart, ChartBody::Sun, {EarthlyBranch::Wu}) &&
+        in_palace(chart, ChartBody::Moon, {EarthlyBranch::Wei}) &&
+        in_palace(chart, ChartBody::Mercury,
+                  {EarthlyBranch::Si, EarthlyBranch::Shen}) &&
+        in_palace(chart, ChartBody::Venus,
+                  {EarthlyBranch::Chen, EarthlyBranch::You}) &&
+        in_palace(chart, ChartBody::Mars,
+                  {EarthlyBranch::Mao, EarthlyBranch::Xu}) &&
+        in_palace(chart, ChartBody::Jupiter,
+                  {EarthlyBranch::Yin, EarthlyBranch::Hai}) &&
+        in_palace(chart, ChartBody::Saturn,
+                  {EarthlyBranch::Zi, EarthlyBranch::Chou})) {
+        add("七政入垣",
+            "日居午、月居未、木居寅亥、火居卯戌、土居子丑、金居辰酉、水居巳申");
+    }
+    // #17 四余独步
+    {
+        const std::array<ChartBody, 4> four_remainders = {
+            ChartBody::ZiQi, ChartBody::YueBei, ChartBody::LuoHou,
+            ChartBody::JiDu};
+        std::array<EarthlyBranch, 4> palaces{};
+        bool complete = true;
+        for (std::size_t index = 0; index < four_remainders.size();
+             ++index) {
+            const ChartBodyPosition* position =
+                find_body(chart, four_remainders[index]);
+            if (position == nullptr) {
+                complete = false;
+                break;
+            }
+            palaces[index] = position->palace;
+        }
+        bool distinct = complete;
+        if (distinct) {
+            for (std::size_t first = 0; first < palaces.size(); ++first) {
+                for (std::size_t second = first + 1;
+                     second < palaces.size(); ++second) {
+                    if (palaces[first] == palaces[second]) {
+                        distinct = false;
+                    }
+                }
+            }
+        }
+        if (distinct) {
+            add("四余独步", "炁、孛、罗、计各占不同宫支");
+        }
+    }
+    // #19 土在木宫
+    if (in_palace(chart, ChartBody::Saturn,
+                  {EarthlyBranch::Yin, EarthlyBranch::Hai})) {
+        add("土在木宫", "土在寅亥二宫");
+    }
+    // #21 土好宝瓶
+    if (in_palace(chart, ChartBody::Saturn, {EarthlyBranch::Zi})) {
+        add("土好宝瓶", "土在子宫");
+    }
+    // #23 土居水地
+    if (in_palace(chart, ChartBody::Saturn,
+                  {EarthlyBranch::Si, EarthlyBranch::Shen})) {
+        add("土居水地", "土在巳申二宫");
+    }
+    // #24 土日合照
+    if (in_palace(chart, ChartBody::Saturn, {EarthlyBranch::Xu}) &&
+        in_palace(chart, ChartBody::Sun, {EarthlyBranch::Xu})) {
+        add("土日合照", "土、日同在戌宫");
+    }
+    // #27 土荧相会
+    if (in_palace(chart, ChartBody::Saturn, {EarthlyBranch::Chou}) &&
+        in_palace(chart, ChartBody::Mars, {EarthlyBranch::Chou})) {
+        add("土荧相会", "土、火同在丑宫");
+    }
+    // #34 太白居垣
+    if (in_palace(chart, ChartBody::Venus,
+                  {EarthlyBranch::Chen, EarthlyBranch::You})) {
+        add("太白居垣", "金在辰酉二宫");
+    }
+    // #42 岁星居垣
+    if (in_palace(chart, ChartBody::Jupiter,
+                  {EarthlyBranch::Yin, EarthlyBranch::Hai})) {
+        add("岁星居垣", "木在寅亥二宫");
+    }
+    // #48 日到日躔
+    if (in_mansion(chart, ChartBody::Sun,
+                   {Mansion::Xing, Mansion::Xu, Mansion::Fang,
+                    Mansion::Mao})) {
+        add("日到日躔", "日躔星、虚、房、昴");
+    }
+    // #51 日居日位
+    if (in_palace(chart, ChartBody::Sun, {EarthlyBranch::Wu})) {
+        add("日居日位", "日居午位");
+    }
+    // #52 日居月位
+    if (in_palace(chart, ChartBody::Sun, {EarthlyBranch::Wei})) {
+        add("日居月位", "日在未宫");
+    }
+    // #54 日月升殿
+    if (in_mansion(chart, ChartBody::Sun,
+                   {Mansion::Xing, Mansion::Xu, Mansion::Fang,
+                    Mansion::Mao}) &&
+        in_mansion(chart, ChartBody::Moon,
+                   {Mansion::Zhang, Mansion::Wei2, Mansion::Bi3,
+                    Mansion::Xin})) {
+        add("日月升殿", "日躔日度（星虚房昴），月躔月度（张危毕心）");
+    }
+    // #58 日月居垣
+    if (in_palace(chart, ChartBody::Sun, {EarthlyBranch::Wu}) &&
+        in_palace(chart, ChartBody::Moon, {EarthlyBranch::Wei})) {
+        add("日月居垣", "日居午、月居未");
+    }
+    // #62 日躔月度
+    if (in_mansion(chart, ChartBody::Sun,
+                   {Mansion::Xin, Mansion::Zhang, Mansion::Wei2,
+                    Mansion::Bi3})) {
+        add("日躔月度", "日居心、张、危、毕");
+    }
+    // #63 日陷奴宫
+    if (in_house(chart, ChartBody::Sun, House::Servants)) {
+        add("日陷奴宫", "太阳入奴仆宫");
+    }
+    // #64 月入月垣
+    if (in_mansion(chart, ChartBody::Moon,
+                   {Mansion::Zhang, Mansion::Wei2, Mansion::Bi3,
+                    Mansion::Xin})) {
+        add("月入月垣", "月躔张、危、毕、心");
+    }
+    // #65 月到日宫
+    if (in_palace(chart, ChartBody::Moon, {EarthlyBranch::Wu})) {
+        add("月到日宫", "月在午宫");
+    }
+    // #66 月升月殿
+    if (in_mansion(chart, ChartBody::Moon,
+                   {Mansion::Zhang, Mansion::Wei2, Mansion::Bi3,
+                    Mansion::Xin})) {
+        add("月升月殿", "月躔张、危、毕、心");
+    }
+    // #68 月躔日宿
+    if (in_mansion(chart, ChartBody::Moon,
+                   {Mansion::Xing, Mansion::Xu, Mansion::Fang,
+                    Mansion::Mao})) {
+        add("月躔日宿", "月居星、虚、房、昴");
+    }
+    // #69 木入土室
+    if (in_palace(chart, ChartBody::Jupiter,
+                  {EarthlyBranch::Zi, EarthlyBranch::Chou})) {
+        add("木入土室", "木居子丑二宫");
+    }
+    // #70 木入金乡
+    if (in_palace(chart, ChartBody::Jupiter,
+                  {EarthlyBranch::Chen, EarthlyBranch::You})) {
+        add("木入金乡", "木在辰酉二宫");
+    }
+    // #72 木孛符印
+    if (in_palace(chart, ChartBody::Jupiter, {EarthlyBranch::Wei}) &&
+        in_palace(chart, ChartBody::YueBei, {EarthlyBranch::Wei})) {
+        add("木孛符印", "木、孛同在未宫");
+    }
+    // #77 木罗会合
+    if (in_palace(chart, ChartBody::Jupiter, {EarthlyBranch::Yin}) &&
+        in_palace(chart, ChartBody::LuoHou, {EarthlyBranch::Yin})) {
+        add("木罗会合", "木、罗同在寅宫");
+    }
+    // #81 水临双女
+    if (in_palace(chart, ChartBody::Mercury, {EarthlyBranch::Si})) {
+        add("水临双女", "水星在巳宫");
+    }
+    // #82 水乘火位
+    if (in_palace(chart, ChartBody::Mercury,
+                  {EarthlyBranch::Mao, EarthlyBranch::Xu})) {
+        add("水乘火位", "水居卯戌二宫");
+    }
+    // #85 水居土室
+    if (in_palace(chart, ChartBody::Mercury,
+                  {EarthlyBranch::Zi, EarthlyBranch::Chou})) {
+        add("水居土室", "水在子丑二宫");
+    }
+    // #89 水清宝瓶
+    if (in_palace(chart, ChartBody::Mercury, {EarthlyBranch::Zi})) {
+        add("水清宝瓶", "水在子宫");
+    }
+    // #94 火到金乡
+    if (in_palace(chart, ChartBody::Mars,
+                  {EarthlyBranch::Chen, EarthlyBranch::You})) {
+        add("火到金乡", "火居辰酉二宫");
+    }
+    // #95 火土会牛
+    if (in_palace(chart, ChartBody::Mars, {EarthlyBranch::Chou}) &&
+        in_palace(chart, ChartBody::Saturn, {EarthlyBranch::Chou})) {
+        add("火土会牛", "火、土同在丑宫");
+    }
+    // #99 火居水地
+    if (in_palace(chart, ChartBody::Mars,
+                  {EarthlyBranch::Si, EarthlyBranch::Shen})) {
+        add("火居水地", "火在巳申二宫");
+    }
+    // #100 火旺南离
+    if (in_palace(chart, ChartBody::Mars, {EarthlyBranch::Wu})) {
+        add("火旺南离", "火居午位");
+    }
+    // #120 荧惑居垣
+    if (in_palace(chart, ChartBody::Mars,
+                  {EarthlyBranch::Mao, EarthlyBranch::Xu})) {
+        add("荧惑居垣", "火在卯戌二宫");
+    }
+    // #127 辰星居垣
+    if (in_palace(chart, ChartBody::Mercury,
+                  {EarthlyBranch::Si, EarthlyBranch::Shen})) {
+        add("辰星居垣", "水在巳申二宫");
+    }
+    // #128 金乘火位
+    if (in_palace(chart, ChartBody::Venus,
+                  {EarthlyBranch::Mao, EarthlyBranch::Xu})) {
+        add("金乘火位", "金在卯戌二宫");
+    }
+    // #130 金在木宫
+    if (in_palace(chart, ChartBody::Venus,
+                  {EarthlyBranch::Yin, EarthlyBranch::Hai})) {
+        add("金在木宫", "金在寅亥二宫");
+    }
+    // #137 金骑人马
+    if (chart.life.palace == EarthlyBranch::Yin) {
+        add("金骑人马", "命宫在寅");
+    }
+    // #138 镇星居垣
+    if (in_palace(chart, ChartBody::Saturn,
+                  {EarthlyBranch::Zi, EarthlyBranch::Chou})) {
+        add("镇星居垣", "土在子丑二宫");
+    }
+    return matches;
+}
+
+}  // namespace qizheng

@@ -50,7 +50,8 @@
   <https://goodstar.app> 并注明修改；**ΔT 年表、授时历宿度、距星、量天尺、
   起法（`methods.json`）、庙旺表（`dignity.json`）、恩难表
   （`life-helpers.json`）、大限年数表（`limits.json`）、化曜表
-  （`huayao.json`）与神煞表（`shensha.json`）已导入**
+  （`huayao.json`）、神煞表（`shensha.json`）与星格
+  （`styles.json`）已导入**
   （见 [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)），
   其余数据待导入；
   距星还须署名何柏良《中国古代天文基本参考星表》（DOI 10.12149/100877）；
@@ -186,6 +187,12 @@ ctest --test-dir build-app --output-on-failure
   （日月宫取自命盘，“昼夜（卦气）”由面板输入）；说明合并为两行；
   见 ADR-0010/ADR-0011/ADR-0012/ADR-0014/ADR-0023/ADR-0024/ADR-0028
   与 SHENSHA.md；
+- 已导入 GoodStar `styles.json`（CC BY 4.0，144 个命名星格与 7 组参数化
+  条目）并实现首批 38 条明确星格：新增 `StarPatternMatch` 与
+  `star_patterns(chart)`；仅按星曜宫支、明确宿度（日躔/月躔等）与人事宫
+  判定，固定顺序返回标准名与规则摘要；不判断生月/昼夜/命身度/神煞/相位/
+  用神/庙旺加权与吉凶，其余星格与应用界面待后续；见 ADR-0052 与
+  [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
 - 已实现四柱与节气月历法层：`Pillar`、`FourPillars`、
   `FourPillarsOptions`、`LateZiRule`、`pillar_name` 与 `four_pillars`；
   输入为不带时区的地方民用时，年柱以立春、月柱以十二节（非中气）为界，
@@ -420,7 +427,7 @@ ctest --test-dir build-app --output-on-failure
   的城市库/可搜索地点列表（取两盘地点预设由 ADR-0045 实现）；推运日期
   范围搜索；再按 ADR-0016 继续比较等西洋进阶盘种；
   流年日期范围搜索应用层（领域由 ADR-0050 实现）待后续；同时流年星与
-  行限、星格、输入完善；
+  行限、星格其余、输入完善；
   星盘时刻与四柱用时仍为独立输入，统一到带时区/夏令时/真太阳时的单一
   本地出生时间也是后续工作。
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
@@ -430,8 +437,9 @@ ctest --test-dir build-app --output-on-failure
   开启 `QIZHENG_BUILD_APP` 后为 19/19，应用构建 `-Wall -Wextra -Wpedantic`
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
-  宿制、日落/月出等身宫法、恩难表的用/仇项、星格等
-  其余规则，以及大限虚岁到具体历法日期的时间轴、流年星/流年神煞、
+  宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余条目（需生月/
+  昼夜/命身度/神煞/相位/用神/庙旺等）与应用界面，以及大限虚岁到具体
+  历法日期的时间轴、流年星/流年神煞、
   行限/顶度；化曜 18 年干化曜、24 表与四规则已在整页显示；
   神煞全部 99 表、空亡/孤虚/四煞、十二长生、隔角、干神起止宿度与卦气
   已在整页显示；`Chart` 接入、显式
@@ -1099,6 +1107,25 @@ ctest --test-dir build-app --output-on-failure
   `app/tests/app_test.cpp`；决定见
   [ADR-0051](docs/adr/0051-app-transit-own-frame-and-aspects.md)、
   `docs/APP.md`、`docs/WESTERN.md` 与 `docs/LAP.md`。
+- **七政四余星格首批明确规则与数据导入（2026-12-25，已实现）**：导入
+  GoodStar `qizheng-data` 固定提交
+  `cca4d5b4c23e5298b96c6f4dbe46bf5dfd566bf3` 的 `data/styles.json`
+  （144 个命名星格、7 组参数化条目，SHA-256
+  `b67ed8b1e7b6bab310fd35fa5e7dcd5625f76cbe837a473de25b0ebd09271fca`，
+  CC BY 4.0）；原文件只提供古籍原文与出处，没有机读规则。首批选择
+  38 条可由 `Chart` 已有字段直接判定的条目，新增
+  `StarPatternMatch{name, rule}` 与 `star_patterns(chart)`；判定仅使用
+  星曜宫支（子…亥）、明确点名的宿度与人事宫（日陷奴宫取奴仆宫、金骑人马
+  取命宫在寅）；日月升殿按同组原文取日度=星虚房昴、月度=张危毕心；
+  不判断生月/昼夜/命身度/神煞/相位/用神/庙旺加权或吉凶，保留原文顺序
+  规则表。`qizheng.chart` 测试以中立命盘核对无命中，38 条规则各建最小
+  条件命盘核对名称、顺序、非空规则摘要，并核对七政缺一不命中、四余同宫
+  不命中；未新增 CTest 可执行项。应用界面尚未接入；来源：
+  `third_party/goodstar/styles.json`、`include/qizheng/star_pattern.hpp`、
+  `src/star_pattern.cpp`、`tests/chart_test.cpp`；决定见
+  [ADR-0052](docs/adr/0052-qizheng-star-patterns-first-batch.md)、
+  [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md) 与
+  `docs/GOODSTAR-DATA.md`。
 
 ## 相关文档
 
@@ -1171,4 +1198,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0049](docs/adr/0049-app-progression-double-wheel.md)
 - [ADR-0050](docs/adr/0050-western-transit-range-search.md)
 - [ADR-0051](docs/adr/0051-app-transit-own-frame-and-aspects.md)
+- [ADR-0052](docs/adr/0052-qizheng-star-patterns-first-batch.md)
 - [NOTICE.md](NOTICE.md)

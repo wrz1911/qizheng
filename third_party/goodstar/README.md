@@ -48,6 +48,11 @@ Imported files:
   SHA-256 `278852fd5e059529dec2fab573fa3d401235a6cac3bcab533c5a677fb13c49bc`;
   used for the 99 shensha tables and rules; the huayao generator also
   reads its `luxun` and `yima` tables.
+- `styles.json` — unchanged copy of `data/styles.json` at the same pinned
+  commit; SHA-256 `b67ed8b1e7b6bab310fd35fa5e7dcd5625f76cbe837a473de25b0ebd09271fca`;
+  144 named chart patterns (星格) and 7 grouped families with their
+  classical citations. The first batch of 38 unambiguous rules is
+  evaluated in `src/star_pattern.cpp`; see `docs/STAR_PATTERNS.md`.
 
 Derived files:
 

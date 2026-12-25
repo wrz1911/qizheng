@@ -23,6 +23,7 @@ add_library(qizheng_core STATIC
     src/four_pillars.cpp
     src/huayao.cpp
     src/shensha.cpp
+    src/star_pattern.cpp
     src/dignity.cpp
     src/helper.cpp
     src/ziqi.cpp

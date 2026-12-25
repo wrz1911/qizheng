@@ -1,0 +1,2578 @@
+{
+  "$schema": "../schema/styles.schema.json",
+  "id": "styles",
+  "title": "星格",
+  "titleEn": "Named chart patterns",
+  "version": "1.0.0",
+  "generated": "2026-12-22",
+  "license": "CC BY 4.0",
+  "attribution": "GoodStar (https://goodstar.app)；原文出自《张果星宗》《星学大成》",
+  "styles": [
+    {
+      "name": "七政入垣",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E6%94%BF%E8%80%85%E6%97%A5%E6%9C%88%E4%BA%94%E6%98%9F%E9%A4%98%E8%80%85%E7%82%81%E3%80%89%7B%7B%7B3%7D%7D%7D%7B%7B%7B4%7D%7D%7D",
+          "text": "七政入垣日月木火土金水各居本垣"
+        }
+      ]
+    },
+    {
+      "name": "五星随月",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E6%94%BF%E8%80%85%E6%97%A5%E6%9C%88%E4%BA%94%E6%98%9F%E9%A4%98%E8%80%85%E7%82%81%E3%80%89%7B%7B%7B3%7D%7D%7D%7B%7B%7B4%7D%7D%7D",
+          "text": "五星隨月夜生合格"
+        }
+      ]
+    },
+    {
+      "name": "五曜环阳",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E6%94%BF%E8%80%85%E6%97%A5%E6%9C%88%E4%BA%94%E6%98%9F%E9%A4%98%E8%80%85%E7%82%81%E3%80%89%7B%7B%7B3%7D%7D%7D%7B%7B%7B4%7D%7D%7D",
+          "text": "五曜環陽木火土金水順序輔日於東南"
+        }
+      ]
+    },
+    {
+      "name": "五曜连珠",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E6%94%BF%E8%80%85%E6%97%A5%E6%9C%88%E4%BA%94%E6%98%9F%E9%A4%98%E8%80%85%E7%82%81%E3%80%89%7B%7B%7B3%7D%7D%7D%7B%7B%7B4%7D%7D%7D",
+          "text": "五曜連珠五星連續無間順度相生者奇"
+        }
+      ]
+    },
+    {
+      "name": "五曜随阳",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E6%94%BF%E8%80%85%E6%97%A5%E6%9C%88%E4%BA%94%E6%98%9F%E9%A4%98%E8%80%85%E7%82%81%E3%80%89%7B%7B%7B3%7D%7D%7D%7B%7B%7B4%7D%7D%7D",
+          "text": "五曜隨陽晝生合格"
+        }
+      ]
+    },
+    {
+      "name": "众曜拱南",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E6%94%BF%E8%80%85%E6%97%A5%E6%9C%88%E4%BA%94%E6%98%9F%E9%A4%98%E8%80%85%E7%82%81%E3%80%89%7B%7B%7B3%7D%7D%7D%7B%7B%7B4%7D%7D%7D",
+          "text": "眾曜拱南眾曜會已午未上更坐命於此"
+        }
+      ]
+    },
+    {
+      "name": "八杀朝天",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·諸星次格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E8%AB%B8%E6%98%9F%E6%AC%A1%E6%A0%BC%E3%80%8B%E3%80%88%E6%AC%A1%E6%A0%BC%E8%80%85%E4%B9%83%E8%A3%9C%E9%81%BA%E4%B9%8B%E8%AC%82%E4%B9%9F%E3%80%89",
+          "text": "八殺朝天如戌命火又未命土或辰命金"
+        }
+      ]
+    },
+    {
+      "name": "出干入坤",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E6%94%BF%E8%80%85%E6%97%A5%E6%9C%88%E4%BA%94%E6%98%9F%E9%A4%98%E8%80%85%E7%82%81%E3%80%89%7B%7B%7B3%7D%7D%7D%7B%7B%7B4%7D%7D%7D",
+          "text": "出乾入坤命月亥火戌金酉日申"
+        }
+      ],
+      "otherReadings": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十二卷",
+          "title": "張果星宗六·通元賦",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC572%E5%8D%B7#%E3%80%8A%E9%80%9A%E5%85%83%E8%B3%A6%E3%80%8B%E3%80%88%E9%84%AD%E5%B8%8C%E8%AA%A0%E8%A8%BB%E3%80%89",
+          "text": "在寅申則為出乾入坤"
+        }
+      ]
+    },
+    {
+      "name": "出干入巽",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·四餘合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E5%9B%9B%E9%A4%98%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E5%9B%9B%E9%A4%98%E8%80%85%E5%8D%B3%E6%98%AF%E7%82%81%E3%80%89%7B%7B%7B3%7D%7D%7D%7B%7B%7B4%7D%7D%7D",
+          "text": "出乾入巽羅亥計巳"
+        }
+      ],
+      "otherReadings": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十二卷",
+          "title": "張果星宗六·通元賦",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC572%E5%8D%B7#%E3%80%8A%E9%80%9A%E5%85%83%E8%B3%A6%E3%80%8B%E3%80%88%E9%84%AD%E5%B8%8C%E8%AA%A0%E8%A8%BB%E3%80%89",
+          "text": "在巳亥則為出坤入乾"
+        }
+      ]
+    },
+    {
+      "name": "刃临妻位",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·妻星忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E5%A6%BB%E6%98%9F%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E6%AD%A4%E4%BB%A5%E5%A6%BB%E5%A6%BE%E5%AE%AE%E4%B8%BB%E6%98%9F%E8%AB%96%E4%B9%8B%E3%80%89",
+          "text": "陽刃臨妻"
+        }
+      ]
+    },
+    {
+      "name": "刃雄守命",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·疾格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E7%96%BE%E6%A0%BC%E3%80%8B",
+          "text": "刃雄守命宮"
+        }
+      ]
+    },
+    {
+      "name": "勾陈镇殿",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E4%BA%94%E6%98%9F%E8%80%85%E5%8D%B3%E6%9C%A8%E7%81%AB%E5%9C%9F%E9%87%91%E6%B0%B4%E4%B9%9F%E3%80%89",
+          "text": "勾陳鎮殿辰戌丑未月土日同宮"
+        }
+      ]
+    },
+    {
+      "name": "双鱼戏水",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·諸星次格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E8%AB%B8%E6%98%9F%E6%AC%A1%E6%A0%BC%E3%80%8B%E3%80%88%E6%AC%A1%E6%A0%BC%E8%80%85%E4%B9%83%E8%A3%9C%E9%81%BA%E4%B9%8B%E8%AC%82%E4%B9%9F%E3%80%89",
+          "text": "雙魚戲水水星同命在亥壁度"
+        }
+      ]
+    },
+    {
+      "name": "君臣庆会",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E6%94%BF%E8%80%85%E6%97%A5%E6%9C%88%E4%BA%94%E6%98%9F%E9%A4%98%E8%80%85%E7%82%81%E3%80%89%7B%7B%7B3%7D%7D%7D%7B%7B%7B4%7D%7D%7D",
+          "text": "君臣慶會日君午月臣未命坐其中合真"
+        }
+      ]
+    },
+    {
+      "name": "命坐两歧",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百六十七卷",
+          "title": "張果星宗一·入門看法",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC567%E5%8D%B7#%E5%85%A5%E9%96%80%E7%9C%8B%E6%B3%95",
+          "text": "但凡身命官福等星坐度宜深不宜躔兩岐界之度也",
+          "note": "今人整理本「等星」作「等吉星」。"
+        }
+      ]
+    },
+    {
+      "name": "四余捧月",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E6%94%BF%E8%80%85%E6%97%A5%E6%9C%88%E4%BA%94%E6%98%9F%E9%A4%98%E8%80%85%E7%82%81%E3%80%89%7B%7B%7B3%7D%7D%7D%7B%7B%7B4%7D%7D%7D",
+          "text": "四餘捧月炁孛羅計單行捧月於西北"
+        }
+      ]
+    },
+    {
+      "name": "四余独步",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·四餘合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E5%9B%9B%E9%A4%98%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E5%9B%9B%E9%A4%98%E8%80%85%E5%8D%B3%E6%98%AF%E7%82%81%E3%80%89%7B%7B%7B3%7D%7D%7D%7B%7B%7B4%7D%7D%7D",
+          "text": "四餘獨步炁孛羅計各占一宮"
+        }
+      ]
+    },
+    {
+      "name": "土号太常",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十三卷",
+          "title": "張果星宗七·元通賦",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC573%E5%8D%B7#%E3%80%8A%E5%85%83%E9%80%9A%E8%B3%A6%E3%80%8B",
+          "text": "斗牛之次上德廟地土號太常",
+          "note": "今人整理本「上德廟地」作「土德庙垣」。"
+        }
+      ]
+    },
+    {
+      "name": "土在木宫",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E5%B1%85%E4%BA%8E%E5%9E%A3%E5%B1%80%E5%89%87%E8%85%B0%E9%87%91%E9%87%8D%E9%87%8D%E5%85%A5%E4%BA%8E%E5%A4%B1%E6%AC%A1%E5%89%87%E5%AE%B6%E7%A0%B4%E7%96%8A%E7%96%8A%E3%80%89",
+          "text": "土在木宮土在寅亥二宮"
+        }
+      ]
+    },
+    {
+      "name": "土埋双女",
+      "sources": [
+        {
+          "book": "星学大成",
+          "edition": "四库全书",
+          "juan": "卷二十六",
+          "title": "殿駕五星碧玉真經",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B726#%E8%A5%8D%E8%A8%A3%E5%BE%B4%E8%AA%9E",
+          "text": "湏知此類以謂何非坐命宫則毋論"
+        }
+      ],
+      "otherReadings": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百八十一卷",
+          "title": "張果星宗十五·忌躔歌",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC581%E5%8D%B7#%E5%BF%8C%E8%BA%94%E6%AD%8C",
+          "text": "土埋雙女命尋常土在巳"
+        }
+      ]
+    },
+    {
+      "name": "土好宝瓶",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十三卷",
+          "title": "張果星宗七·曆象賦",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC573%E5%8D%B7#%E3%80%8A%E6%9B%86%E8%B1%A1%E8%B3%A6%E3%80%8B",
+          "text": "參政學士蓋緣土好寶瓶土星在子"
+        }
+      ]
+    },
+    {
+      "name": "土孛混杂",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%BF%8C%E6%A0%BC%E3%80%8B",
+          "text": "土孛混雜土為用神則力輕"
+        }
+      ]
+    },
+    {
+      "name": "土居水地",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E5%B1%85%E4%BA%8E%E5%9E%A3%E5%B1%80%E5%89%87%E8%85%B0%E9%87%91%E9%87%8D%E9%87%8D%E5%85%A5%E4%BA%8E%E5%A4%B1%E6%AC%A1%E5%89%87%E5%AE%B6%E7%A0%B4%E7%96%8A%E7%96%8A%E3%80%89",
+          "text": "土居水地土在巳申二宮"
+        }
+      ]
+    },
+    {
+      "name": "土日合照",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百八十一卷",
+          "title": "張果星宗十五·合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC581%E5%8D%B7#%E5%90%88%E6%A0%BC%E3%80%88%E4%B8%83%E6%94%BF%E4%B9%8B%E6%98%9F%E6%89%80%E8%BA%94%E5%BA%A6%E6%95%B8%E4%BA%A6%E6%9C%89%E5%A5%BD%E6%83%A1%E5%96%9C%E5%BF%8C%E4%B9%8B%E4%B8%8D%E5%90%8C%E8%80%85%E5%96%9C%E4%B9%8B%E8%80%85%E5%89%87%E8%B2%B4%E5%BF%8C%E4%B9%8B%E8%80%85%E5%89%87%E8%B3%A4%E3%80%89",
+          "text": "土日合照居於戌"
+        }
+      ]
+    },
+    {
+      "name": "土水相激",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E5%B1%85%E4%BA%8E%E5%9E%A3%E5%B1%80%E5%89%87%E8%85%B0%E9%87%91%E9%87%8D%E9%87%8D%E5%85%A5%E4%BA%8E%E5%A4%B1%E6%AC%A1%E5%89%87%E5%AE%B6%E7%A0%B4%E7%96%8A%E7%96%8A%E3%80%89",
+          "text": "土水相激土剋水之故"
+        }
+      ]
+    },
+    {
+      "name": "土罗相会",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·四餘合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E5%9B%9B%E9%A4%98%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E5%9B%9B%E9%A4%98%E8%80%85%E5%8D%B3%E6%98%AF%E7%82%81%E3%80%89%7B%7B%7B3%7D%7D%7D%7B%7B%7B4%7D%7D%7D",
+          "text": "土羅相會土為用神居廟旺奇夏生大燥"
+        }
+      ]
+    },
+    {
+      "name": "土荧相会",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百八十一卷",
+          "title": "張果星宗十五·合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC581%E5%8D%B7#%E5%90%88%E6%A0%BC%E3%80%88%E4%B8%83%E6%94%BF%E4%B9%8B%E6%98%9F%E6%89%80%E8%BA%94%E5%BA%A6%E6%95%B8%E4%BA%A6%E6%9C%89%E5%A5%BD%E6%83%A1%E5%96%9C%E5%BF%8C%E4%B9%8B%E4%B8%8D%E5%90%8C%E8%80%85%E5%96%9C%E4%B9%8B%E8%80%85%E5%89%87%E8%B2%B4%E5%BF%8C%E4%B9%8B%E8%80%85%E5%89%87%E8%B3%A4%E3%80%89",
+          "text": "土熒相會丑中藏"
+        }
+      ]
+    },
+    {
+      "name": "土计掩月",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%BF%8C%E6%A0%BC%E3%80%8B",
+          "text": "土計掩月夜月忌土計同宮"
+        }
+      ]
+    },
+    {
+      "name": "土金坚实",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E4%BA%94%E6%98%9F%E8%80%85%E5%8D%B3%E6%9C%A8%E7%81%AB%E5%9C%9F%E9%87%91%E6%B0%B4%E4%B9%9F%E3%80%89",
+          "text": "土金堅實秋冬土埋金寒餘月皆妙"
+        }
+      ]
+    },
+    {
+      "name": "地雌战室",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·妻星忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E5%A6%BB%E6%98%9F%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E6%AD%A4%E4%BB%A5%E5%A6%BB%E5%A6%BE%E5%AE%AE%E4%B8%BB%E6%98%9F%E8%AB%96%E4%B9%8B%E3%80%89",
+          "text": "地雌戰室"
+        }
+      ],
+      "otherReadings": [
+        {
+          "book": "星学大成",
+          "edition": "四库全书",
+          "juan": "卷十三",
+          "title": "新註入骨仙機望斗經·上篇",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B713#%E5%91%A8%E5%A4%A9%E9%BB%92%E9%81%93%E4%B9%8B%E6%AD%8C%E6%9B%B0",
+          "text": "地喪戰室室家斷定相刑"
+        }
+      ]
+    },
+    {
+      "name": "天地开明",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E6%94%BF%E8%80%85%E6%97%A5%E6%9C%88%E4%BA%94%E6%98%9F%E9%A4%98%E8%80%85%E7%82%81%E3%80%89%7B%7B%7B3%7D%7D%7D%7B%7B%7B4%7D%7D%7D",
+          "text": "天地開明水申木亥命安申亥羅計子午"
+        }
+      ]
+    },
+    {
+      "name": "天狗临儿",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·子星忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E5%AD%90%E6%98%9F%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E6%AD%A4%E4%BB%A5%E7%94%B7%E5%A5%B3%E5%AE%AE%E4%B8%BB%E6%98%9F%E8%AB%96%E4%B9%8B%E3%80%89",
+          "text": "天狗臨兒"
+        },
+        {
+          "book": "星学大成",
+          "edition": "四库全书",
+          "juan": "卷十三",
+          "title": "新註入骨仙機望斗經·上篇",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B713#%E5%91%A8%E5%A4%A9%E9%BB%92%E9%81%93%E4%B9%8B%E6%AD%8C%E6%9B%B0",
+          "text": "天狗臨兒兒孫决無繼續"
+        }
+      ]
+    },
+    {
+      "name": "太乙抱蟾",
+      "sources": [
+        {
+          "book": "星学大成",
+          "edition": "四库全书",
+          "juan": "卷四",
+          "title": "觀星節要·看星節要八十一條",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B704#%E7%9C%8B%E6%98%9F%E7%AF%80%E8%A6%81%E5%85%AB%E5%8D%81%E4%B8%80%E6%A2%9D",
+          "text": "須是上弦及望既望下弦在未上見之又生於戌亥子丑之時"
+        },
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十七卷",
+          "title": "張果星宗十一·續論七政四餘分布宜忌及入格真偽",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC577%E5%8D%B7#%E3%80%8A%E7%BA%8C%E8%AB%96%E4%B8%83%E6%94%BF%E5%9B%9B%E9%A4%98%E5%88%86%E5%B8%83%E5%AE%9C%E5%BF%8C%E5%8F%8A%E5%85%A5%E6%A0%BC%E7%9C%9F%E5%81%BD%E3%80%8B",
+          "text": "須是上弦及望前既望下弦在未上見之及生于戌亥子丑時者"
+        }
+      ],
+      "otherReadings": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·四餘合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E5%9B%9B%E9%A4%98%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E5%9B%9B%E9%A4%98%E8%80%85%E5%8D%B3%E6%98%AF%E7%82%81%E3%80%89%7B%7B%7B3%7D%7D%7D%7B%7B%7B4%7D%7D%7D",
+          "text": "太乙抱蟾弦朢夜誕月喜孛抱寒月不取"
+        }
+      ]
+    },
+    {
+      "name": "太白居垣",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E4%BA%94%E6%98%9F%E8%80%85%E5%8D%B3%E6%9C%A8%E7%81%AB%E5%9C%9F%E9%87%91%E6%B0%B4%E4%B9%9F%E3%80%89",
+          "text": "太白居垣金在辰酉二宮"
+        }
+      ]
+    },
+    {
+      "name": "孛犯太阳",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%BF%8C%E6%A0%BC%E3%80%8B",
+          "text": "四餘侵陽炁孛羅計不宜犯於太陽"
+        }
+      ]
+    },
+    {
+      "name": "孛罗交战",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%BF%8C%E6%A0%BC%E3%80%8B",
+          "text": "孛羅交戰亥命孛羅掌田財作吉推"
+        }
+      ]
+    },
+    {
+      "name": "孤月独明",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十六卷",
+          "title": "張果星宗十·太陰晦朔弦望說",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC576%E5%8D%B7#%E3%80%8A%E5%A4%AA%E9%99%B0%E6%99%A6%E6%9C%94%E5%BC%A6%E6%9C%9B%E8%AA%AA%E3%80%8B",
+          "text": "孤月獨明惟初八以後至二十三以前夜生者為妙"
+        },
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十六卷",
+          "title": "張果星宗十·太陰晦朔弦望說",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC576%E5%8D%B7#%E3%80%8A%E5%A4%AA%E9%99%B0%E6%99%A6%E6%9C%94%E5%BC%A6%E6%9C%9B%E8%AA%AA%E3%80%8B",
+          "text": "惟冬天孤月獨明反不為美"
+        }
+      ],
+      "otherReadings": [
+        {
+          "book": "星学大成",
+          "edition": "四库全书",
+          "juan": "卷二十五",
+          "title": "玉衡經",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B725#%E4%B8%80%E6%9C%88%E5%8D%95%E8%87%A8%E5%AE%98%E7%A5%BF%E7%B2%BE%E9%9D%88%E5%8F%AF%E6%84%9B",
+          "text": "月要单行為妙謂之孤月獨明"
+        }
+      ]
+    },
+    {
+      "name": "孤阳无辅",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E6%97%A5%E6%9C%88%E5%B0%88%E5%8F%96%E6%8B%B1%E5%A4%BE%E6%8B%B1%E5%A4%BE%E5%90%89%E5%89%87%E5%90%89%E6%8B%B1%E5%A4%BE%E5%87%B6%E5%89%87%E5%87%B6%E3%80%89",
+          "text": "孤陽無輔無分晝夜謂之孤君獨立"
+        }
+      ]
+    },
+    {
+      "name": "寒月单行",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E6%97%A5%E6%9C%88%E5%B0%88%E5%8F%96%E6%8B%B1%E5%A4%BE%E6%8B%B1%E5%A4%BE%E5%90%89%E5%89%87%E5%90%89%E6%8B%B1%E5%A4%BE%E5%87%B6%E5%89%87%E5%87%B6%E3%80%89",
+          "text": "寒月單行冬月寒凝謂之獨陰晝生者吉"
+        }
+      ]
+    },
+    {
+      "name": "山泽沉埋",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%BF%8C%E6%A0%BC%E3%80%8B",
+          "text": "山澤沉埋金寅木酉為用神失格"
+        }
+      ]
+    },
+    {
+      "name": "山泽通气",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E6%94%BF%E8%80%85%E6%97%A5%E6%9C%88%E4%BA%94%E6%98%9F%E9%A4%98%E8%80%85%E7%82%81%E3%80%89%7B%7B%7B3%7D%7D%7D%7B%7B%7B4%7D%7D%7D",
+          "text": "山澤通氣木寅金酉命坐酉寅"
+        }
+      ]
+    },
+    {
+      "name": "岁星居垣",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E4%BA%94%E6%98%9F%E8%80%85%E5%8D%B3%E6%9C%A8%E7%81%AB%E5%9C%9F%E9%87%91%E6%B0%B4%E4%B9%9F%E3%80%89",
+          "text": "歲星居垣木在寅亥二宮"
+        }
+      ]
+    },
+    {
+      "name": "戴天履地",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E6%94%BF%E8%80%85%E6%97%A5%E6%9C%88%E4%BA%94%E6%98%9F%E9%A4%98%E8%80%85%E7%82%81%E3%80%89%7B%7B%7B3%7D%7D%7D%7B%7B%7B4%7D%7D%7D",
+          "text": "戴天履地命亥月申命亥月巳"
+        }
+      ],
+      "otherReadings": [
+        {
+          "book": "星学大成",
+          "edition": "四库全书",
+          "juan": "卷二十六",
+          "title": "殿駕五星碧玉真經",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B726#%E6%AE%BF%E9%A7%95%E4%BA%94%E6%98%9F%E7%A2%A7%E7%8E%89%E7%9C%9F%E7%B6%93",
+          "text": "身在午未為戴天而日月金水麗之命在子丑為履地而木火土羅居之"
+        }
+      ]
+    },
+    {
+      "name": "文武两班",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E6%94%BF%E8%80%85%E6%97%A5%E6%9C%88%E4%BA%94%E6%98%9F%E9%A4%98%E8%80%85%E7%82%81%E3%80%89%7B%7B%7B3%7D%7D%7D%7B%7B%7B4%7D%7D%7D",
+          "text": "文武兩班七政文四餘武文東武西合真"
+        }
+      ]
+    },
+    {
+      "name": "斗杓指禄",
+      "sources": [
+        {
+          "book": "星学大成",
+          "edition": "四库全书",
+          "juan": "卷二十四",
+          "title": "星經雜著·唐一行禪師聚論詳議註解",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B724#%E6%9D%93%E5%AE%9C%E6%8C%87%E7%A6%84",
+          "text": "斗杓指祿者驟富"
+        },
+        {
+          "book": "星学大成",
+          "edition": "四库全书",
+          "juan": "卷二十四",
+          "title": "星經雜著·唐一行禪師聚論詳議註解",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B724#%E6%9D%93%E5%AE%9C%E6%8C%87%E7%A6%84",
+          "text": "非甲祿在寅者乃甲人用辛為官辛祿居酉是也"
+        },
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·諸星次格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E8%AB%B8%E6%98%9F%E6%AC%A1%E6%A0%BC%E3%80%8B%E3%80%88%E6%AC%A1%E6%A0%BC%E8%80%85%E4%B9%83%E8%A3%9C%E9%81%BA%E4%B9%8B%E8%AC%82%E4%B9%9F%E3%80%89",
+          "text": "祿居斗杓斗標坐祿勳宮又居官祿為貴"
+        }
+      ]
+    },
+    {
+      "name": "日东月西",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%90%88%E6%A0%BC%E3%80%8B",
+          "text": "日東月西寅卯辰謂東方申酉戌名西地"
+        }
+      ]
+    },
+    {
+      "name": "日出扶桑",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十四卷",
+          "title": "張果星宗八·分布得經",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC574%E5%8D%B7#%E3%80%8A%E5%88%86%E5%B8%83%E5%BE%97%E7%B6%93%E3%80%8B%E3%80%88%E4%BF%B1%E6%98%AF%E5%8D%81%E4%BA%8C%E5%AE%AE%E6%98%9F%E8%BE%B0%E5%BE%97%E5%B1%80%E8%B2%B4%E6%A0%BC%E3%80%89",
+          "text": "卯宮太陽逢兔火明天市日出扶桑"
+        }
+      ],
+      "otherReadings": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百八十卷",
+          "title": "張果星宗十四·太陽入宮",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC580%E5%8D%B7#%E3%80%8A%E5%A4%AA%E9%99%BD%E5%85%A5%E5%AE%AE%E3%80%8B%E3%80%88%E6%A8%9E%E8%A6%81%E6%AD%8C%E3%80%89",
+          "text": "日寅日居人馬號天桑光照東升遍萬方"
+        }
+      ]
+    },
+    {
+      "name": "日到日躔",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%90%88%E6%A0%BC%E3%80%8B",
+          "text": "日到日躔日躔星虛房昴又曰太陽升殿"
+        }
+      ]
+    },
+    {
+      "name": "日北月南",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E6%97%A5%E6%9C%88%E5%B0%88%E5%8F%96%E6%8B%B1%E5%A4%BE%E6%8B%B1%E5%A4%BE%E5%90%89%E5%89%87%E5%90%89%E6%8B%B1%E5%A4%BE%E5%87%B6%E5%89%87%E5%87%B6%E3%80%89",
+          "text": "日北月南謂之日月相反"
+        }
+      ]
+    },
+    {
+      "name": "日南月北",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%90%88%E6%A0%BC%E3%80%8B",
+          "text": "日南月北巳午未謂南域亥子丑名北闕"
+        }
+      ]
+    },
+    {
+      "name": "日居日位",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%90%88%E6%A0%BC%E3%80%8B",
+          "text": "日居日位日居午位太陽居垣"
+        }
+      ],
+      "otherReadings": [
+        {
+          "book": "星学大成",
+          "edition": "四库全书",
+          "juan": "卷十二",
+          "title": "十二宫安命論下·酉宫命",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B712#%E7%94%B3%E5%AE%AB%E5%91%BD",
+          "text": "日在子子加午日居日位"
+        }
+      ]
+    },
+    {
+      "name": "日居月位",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E6%97%A5%E6%9C%88%E5%B0%88%E5%8F%96%E6%8B%B1%E5%A4%BE%E6%8B%B1%E5%A4%BE%E5%90%89%E5%89%87%E5%90%89%E6%8B%B1%E5%A4%BE%E5%87%B6%E5%89%87%E5%87%B6%E3%80%89",
+          "text": "日居月位日在未宮是也"
+        }
+      ]
+    },
+    {
+      "name": "日帝居阳",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十四卷",
+          "title": "張果星宗八·分布得經",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC574%E5%8D%B7#%E3%80%8A%E5%88%86%E5%B8%83%E5%BE%97%E7%B6%93%E3%80%8B%E3%80%88%E4%BF%B1%E6%98%AF%E5%8D%81%E4%BA%8C%E5%AE%AE%E6%98%9F%E8%BE%B0%E5%BE%97%E5%B1%80%E8%B2%B4%E6%A0%BC%E3%80%89",
+          "text": "午宮日帝居陽水陽相會水名榮顯"
+        }
+      ]
+    },
+    {
+      "name": "日月升殿",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%90%88%E6%A0%BC%E3%80%8B",
+          "text": "日月升殿日躔日度月躔月度"
+        }
+      ]
+    },
+    {
+      "name": "日月失垣",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E6%97%A5%E6%9C%88%E5%B0%88%E5%8F%96%E6%8B%B1%E5%A4%BE%E6%8B%B1%E5%A4%BE%E5%90%89%E5%89%87%E5%90%89%E6%8B%B1%E5%A4%BE%E5%87%B6%E5%89%87%E5%87%B6%E3%80%89",
+          "text": "日月失垣名曰陰陽失位"
+        }
+      ]
+    },
+    {
+      "name": "日月失所",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E6%97%A5%E6%9C%88%E5%B0%88%E5%8F%96%E6%8B%B1%E5%A4%BE%E6%8B%B1%E5%A4%BE%E5%90%89%E5%89%87%E5%90%89%E6%8B%B1%E5%A4%BE%E5%87%B6%E5%89%87%E5%87%B6%E3%80%89",
+          "text": "日月失所日居西北月在東南故云失所"
+        }
+      ]
+    },
+    {
+      "name": "日月失殿",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E6%97%A5%E6%9C%88%E5%B0%88%E5%8F%96%E6%8B%B1%E5%A4%BE%E6%8B%B1%E5%A4%BE%E5%90%89%E5%89%87%E5%90%89%E6%8B%B1%E5%A4%BE%E5%87%B6%E5%89%87%E5%87%B6%E3%80%89",
+          "text": "日月失殿名曰陰陽失躔"
+        }
+      ]
+    },
+    {
+      "name": "日月居垣",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%90%88%E6%A0%BC%E3%80%8B",
+          "text": "日月居垣日居午月居未"
+        }
+      ]
+    },
+    {
+      "name": "日月并明",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%90%88%E6%A0%BC%E3%80%8B",
+          "text": "日月並明月本無光借日為明晝生合格"
+        }
+      ]
+    },
+    {
+      "name": "日月联辉",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·諸星次格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E8%AB%B8%E6%98%9F%E6%AC%A1%E6%A0%BC%E3%80%8B%E3%80%88%E6%AC%A1%E6%A0%BC%E8%80%85%E4%B9%83%E8%A3%9C%E9%81%BA%E4%B9%8B%E8%AC%82%E4%B9%9F%E3%80%89",
+          "text": "日月聯輝日月木火土金水同宮相生"
+        }
+      ]
+    },
+    {
+      "name": "日西月东",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E6%97%A5%E6%9C%88%E5%B0%88%E5%8F%96%E6%8B%B1%E5%A4%BE%E6%8B%B1%E5%A4%BE%E5%90%89%E5%89%87%E5%90%89%E6%8B%B1%E5%A4%BE%E5%87%B6%E5%89%87%E5%87%B6%E3%80%89",
+          "text": "日西月東謂之陰陽背行"
+        }
+      ]
+    },
+    {
+      "name": "日躔月度",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E6%97%A5%E6%9C%88%E5%B0%88%E5%8F%96%E6%8B%B1%E5%A4%BE%E6%8B%B1%E5%A4%BE%E5%90%89%E5%89%87%E5%90%89%E6%8B%B1%E5%A4%BE%E5%87%B6%E5%89%87%E5%87%B6%E3%80%89",
+          "text": "日躔月度日居心張危畢度"
+        }
+      ]
+    },
+    {
+      "name": "日陷奴宫",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十二卷",
+          "title": "張果星宗六·愚格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC572%E5%8D%B7#%E3%80%8A%E6%84%9A%E6%A0%BC%E3%80%8B",
+          "text": "太陽忌入奴宮欠利也"
+        }
+      ]
+    },
+    {
+      "name": "月入月垣",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%90%88%E6%A0%BC%E3%80%8B",
+          "text": "月入月垣月躔張危畢心又曰太陰升殿"
+        }
+      ]
+    },
+    {
+      "name": "月到日宫",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E6%97%A5%E6%9C%88%E5%B0%88%E5%8F%96%E6%8B%B1%E5%A4%BE%E6%8B%B1%E5%A4%BE%E5%90%89%E5%89%87%E5%90%89%E6%8B%B1%E5%A4%BE%E5%87%B6%E5%89%87%E5%87%B6%E3%80%89",
+          "text": "月到日宮月在午宮是也"
+        }
+      ]
+    },
+    {
+      "name": "月升月殿",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%90%88%E6%A0%BC%E3%80%8B",
+          "text": "月升月殿月躔張危畢心又曰太陰升殿"
+        }
+      ]
+    },
+    {
+      "name": "月在沧海",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十四卷",
+          "title": "張果星宗八·分布得經",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC574%E5%8D%B7#%E3%80%8A%E5%88%86%E5%B8%83%E5%BE%97%E7%B6%93%E3%80%8B%E3%80%88%E4%BF%B1%E6%98%AF%E5%8D%81%E4%BA%8C%E5%AE%AE%E6%98%9F%E8%BE%B0%E5%BE%97%E5%B1%80%E8%B2%B4%E6%A0%BC%E3%80%89",
+          "text": "酉宮金助月華月到金牛月升滄海"
+        }
+      ]
+    },
+    {
+      "name": "月躔日宿",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E6%97%A5%E6%9C%88%E5%B0%88%E5%8F%96%E6%8B%B1%E5%A4%BE%E6%8B%B1%E5%A4%BE%E5%90%89%E5%89%87%E5%90%89%E6%8B%B1%E5%A4%BE%E5%87%B6%E5%89%87%E5%87%B6%E3%80%89",
+          "text": "月躔日宿月居星虛房昴度"
+        }
+      ]
+    },
+    {
+      "name": "木入土室",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E5%B1%85%E4%BA%8E%E5%9E%A3%E5%B1%80%E5%89%87%E8%85%B0%E9%87%91%E9%87%8D%E9%87%8D%E5%85%A5%E4%BA%8E%E5%A4%B1%E6%AC%A1%E5%89%87%E5%AE%B6%E7%A0%B4%E7%96%8A%E7%96%8A%E3%80%89",
+          "text": "木入土室木居子丑二宮"
+        }
+      ]
+    },
+    {
+      "name": "木入金乡",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E5%B1%85%E4%BA%8E%E5%9E%A3%E5%B1%80%E5%89%87%E8%85%B0%E9%87%91%E9%87%8D%E9%87%8D%E5%85%A5%E4%BA%8E%E5%A4%B1%E6%AC%A1%E5%89%87%E5%AE%B6%E7%A0%B4%E7%96%8A%E7%96%8A%E3%80%89",
+          "text": "木入金鄉木在辰酉二宮"
+        }
+      ]
+    },
+    {
+      "name": "木土相克",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E5%B1%85%E4%BA%8E%E5%9E%A3%E5%B1%80%E5%89%87%E8%85%B0%E9%87%91%E9%87%8D%E9%87%8D%E5%85%A5%E4%BA%8E%E5%A4%B1%E6%AC%A1%E5%89%87%E5%AE%B6%E7%A0%B4%E7%96%8A%E7%96%8A%E3%80%89",
+          "text": "木土相剋木遇土而剋"
+        }
+      ]
+    },
+    {
+      "name": "木孛符印",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十七卷",
+          "title": "張果星宗十一·續論七政四餘分布宜忌及入格真偽",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC577%E5%8D%B7#%E3%80%8A%E7%BA%8C%E8%AB%96%E4%B8%83%E6%94%BF%E5%9B%9B%E9%A4%98%E5%88%86%E5%B8%83%E5%AE%9C%E5%BF%8C%E5%8F%8A%E5%85%A5%E6%A0%BC%E7%9C%9F%E5%81%BD%E3%80%8B",
+          "text": "木孛為符印在未為得局"
+        }
+      ],
+      "otherReadings": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·四餘合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E5%9B%9B%E9%A4%98%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E5%9B%9B%E9%A4%98%E8%80%85%E5%8D%B3%E6%98%AF%E7%82%81%E3%80%89%7B%7B%7B3%7D%7D%7D%7B%7B%7B4%7D%7D%7D",
+          "text": "木孛符印木為用神臨廟旺吉冬生無力"
+        }
+      ]
+    },
+    {
+      "name": "木打宝瓶",
+      "sources": [
+        {
+          "book": "星学大成",
+          "edition": "四库全书",
+          "juan": "卷二十六",
+          "title": "殿駕五星碧玉真經",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B726#%E8%A5%8D%E8%A8%A3%E5%BE%B4%E8%AA%9E",
+          "text": "湏知此類以謂何非坐命宫則毋論"
+        }
+      ],
+      "otherReadings": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百八十一卷",
+          "title": "張果星宗十五·忌躔歌",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC581%E5%8D%B7#%E5%BF%8C%E8%BA%94%E6%AD%8C",
+          "text": "木打寶瓶須粉碎"
+        }
+      ]
+    },
+    {
+      "name": "木月清贵",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E4%BA%94%E6%98%9F%E8%80%85%E5%8D%B3%E6%9C%A8%E7%81%AB%E5%9C%9F%E9%87%91%E6%B0%B4%E4%B9%9F%E3%80%89",
+          "text": "木月清貴弦望夜生合格月晦寒天不取"
+        }
+      ]
+    },
+    {
+      "name": "木火文明",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E4%BA%94%E6%98%9F%E8%80%85%E5%8D%B3%E6%9C%A8%E7%81%AB%E5%9C%9F%E9%87%91%E6%B0%B4%E4%B9%9F%E3%80%89",
+          "text": "木火文明冬春月生無分晝夜為妙"
+        }
+      ]
+    },
+    {
+      "name": "木炁连枝",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·諸星次格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E8%AB%B8%E6%98%9F%E6%AC%A1%E6%A0%BC%E3%80%8B%E3%80%88%E6%AC%A1%E6%A0%BC%E8%80%85%E4%B9%83%E8%A3%9C%E9%81%BA%E4%B9%8B%E8%AC%82%E4%B9%9F%E3%80%89",
+          "text": "木炁聯枝木炁孛在寅亥命宮官祿合格"
+        }
+      ]
+    },
+    {
+      "name": "木罗会合",
+      "sources": [
+        {
+          "book": "星学大成",
+          "edition": "四库全书",
+          "juan": "卷二十五",
+          "title": "玉衡經",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B725#%E6%9C%A8%E7%BE%85%E3%91%B9%E8%88%8D%E5%96%9C%E5%85%A5%E5%AF%85%E5%AE%AB",
+          "text": "木羅㑹舍喜入寅宫"
+        },
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十七卷",
+          "title": "張果星宗十一·續論七政四餘分布宜忌及入格真偽",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC577%E5%8D%B7#%E3%80%8A%E7%BA%8C%E8%AB%96%E4%B8%83%E6%94%BF%E5%9B%9B%E9%A4%98%E5%88%86%E5%B8%83%E5%AE%9C%E5%BF%8C%E5%8F%8A%E5%85%A5%E6%A0%BC%E7%9C%9F%E5%81%BD%E3%80%8B",
+          "text": "必在寅上為吉"
+        }
+      ],
+      "otherReadings": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·四餘合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E5%9B%9B%E9%A4%98%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E5%9B%9B%E9%A4%98%E8%80%85%E5%8D%B3%E6%98%AF%E7%82%81%E3%80%89%7B%7B%7B3%7D%7D%7D%7B%7B%7B4%7D%7D%7D",
+          "text": "木羅會舍木為用神冬春生躔廟旺宮佳"
+        }
+      ]
+    },
+    {
+      "name": "木蔽阳光",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%BF%8C%E6%A0%BC%E3%80%8B",
+          "text": "木蔽陽光晝生忌木炁掩"
+        }
+      ]
+    },
+    {
+      "name": "木计逢鱼",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十四卷",
+          "title": "張果星宗八·分布得經",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC574%E5%8D%B7#%E3%80%8A%E5%88%86%E5%B8%83%E5%BE%97%E7%B6%93%E3%80%8B%E3%80%88%E4%BF%B1%E6%98%AF%E5%8D%81%E4%BA%8C%E5%AE%AE%E6%98%9F%E8%BE%B0%E5%BE%97%E5%B1%80%E8%B2%B4%E6%A0%BC%E3%80%89",
+          "text": "亥宮金木乘旺金居衛分木臨熒室太乙朝天木計逢魚"
+        }
+      ]
+    },
+    {
+      "name": "朱雀衔符",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E4%BA%94%E6%98%9F%E8%80%85%E5%8D%B3%E6%9C%A8%E7%81%AB%E5%9C%9F%E9%87%91%E6%B0%B4%E4%B9%9F%E3%80%89",
+          "text": "朱雀御符巳午月生火日同宮"
+        }
+      ],
+      "otherReadings": [
+        {
+          "book": "星学大成",
+          "edition": "四库全书",
+          "juan": "卷十五",
+          "title": "三辰通載·火星殿局朝元",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B715#%E7%81%AB%E6%98%9F%E6%AE%BF%E5%B1%80%E6%9C%9D%E5%85%83",
+          "text": "火星附太陽曰朱雀捧御"
+        }
+      ]
+    },
+    {
+      "name": "水临双女",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十三卷",
+          "title": "張果星宗七·曆象賦",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC573%E5%8D%B7#%E3%80%8A%E6%9B%86%E8%B1%A1%E8%B3%A6%E3%80%8B",
+          "text": "給諫功臣定是水臨雙女水星在巳"
+        }
+      ],
+      "otherReadings": [
+        {
+          "book": "星学大成",
+          "edition": "四库全书",
+          "juan": "卷十一",
+          "title": "十二宫安命論上·巳宫命",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B711#%E8%BE%B0%E5%AE%AB%E5%91%BD",
+          "text": "水在夘夘加巳水星入垣亦為水臨雙女"
+        }
+      ]
+    },
+    {
+      "name": "水乘火位",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E5%B1%85%E4%BA%8E%E5%9E%A3%E5%B1%80%E5%89%87%E8%85%B0%E9%87%91%E9%87%8D%E9%87%8D%E5%85%A5%E4%BA%8E%E5%A4%B1%E6%AC%A1%E5%89%87%E5%AE%B6%E7%A0%B4%E7%96%8A%E7%96%8A%E3%80%89",
+          "text": "水乘火位水居卯戌二宮"
+        }
+      ]
+    },
+    {
+      "name": "水土朝北",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百八十一卷",
+          "title": "張果星宗十五·合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC581%E5%8D%B7#%E5%90%88%E6%A0%BC%E3%80%88%E4%B8%83%E6%94%BF%E4%B9%8B%E6%98%9F%E6%89%80%E8%BA%94%E5%BA%A6%E6%95%B8%E4%BA%A6%E6%9C%89%E5%A5%BD%E6%83%A1%E5%96%9C%E5%BF%8C%E4%B9%8B%E4%B8%8D%E5%90%8C%E8%80%85%E5%96%9C%E4%B9%8B%E8%80%85%E5%89%87%E8%B2%B4%E5%BF%8C%E4%B9%8B%E8%80%85%E5%89%87%E8%B3%A4%E3%80%89",
+          "text": "水土朝北在子方"
+        }
+      ]
+    },
+    {
+      "name": "水土相会",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百八十一卷",
+          "title": "張果星宗十五·合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC581%E5%8D%B7#%E5%90%88%E6%A0%BC%E3%80%88%E4%B8%83%E6%94%BF%E4%B9%8B%E6%98%9F%E6%89%80%E8%BA%94%E5%BA%A6%E6%95%B8%E4%BA%A6%E6%9C%89%E5%A5%BD%E6%83%A1%E5%96%9C%E5%BF%8C%E4%B9%8B%E4%B8%8D%E5%90%8C%E8%80%85%E5%96%9C%E4%B9%8B%E8%80%85%E5%89%87%E8%B2%B4%E5%BF%8C%E4%B9%8B%E8%80%85%E5%89%87%E8%B3%A4%E3%80%89",
+          "text": "水土相會到申鄉"
+        }
+      ]
+    },
+    {
+      "name": "水居土室",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E5%B1%85%E4%BA%8E%E5%9E%A3%E5%B1%80%E5%89%87%E8%85%B0%E9%87%91%E9%87%8D%E9%87%8D%E5%85%A5%E4%BA%8E%E5%A4%B1%E6%AC%A1%E5%89%87%E5%AE%B6%E7%A0%B4%E7%96%8A%E7%96%8A%E3%80%89",
+          "text": "水居土室水在子丑二宮"
+        }
+      ]
+    },
+    {
+      "name": "水泛白羊",
+      "sources": [
+        {
+          "book": "星学大成",
+          "edition": "四库全书",
+          "juan": "卷二十六",
+          "title": "殿駕五星碧玉真經",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B726#%E8%A5%8D%E8%A8%A3%E5%BE%B4%E8%AA%9E",
+          "text": "湏知此類以謂何非坐命宫則毋論"
+        },
+        {
+          "book": "星学大成",
+          "edition": "四库全书",
+          "juan": "卷十二",
+          "title": "十二宫安命論下·戌宫命",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B712#%E7%94%B3%E5%AE%AB%E5%91%BD",
+          "text": "水泛白羊躔婁最緊"
+        }
+      ],
+      "otherReadings": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百八十一卷",
+          "title": "張果星宗十五·忌躔歌",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC581%E5%8D%B7#%E5%BF%8C%E8%BA%94%E6%AD%8C",
+          "text": "火在酉水在戌火燒牛角水漂羊"
+        }
+      ]
+    },
+    {
+      "name": "水润金明",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十四卷",
+          "title": "張果星宗八·分布得經",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC574%E5%8D%B7#%E3%80%8A%E5%88%86%E5%B8%83%E5%BE%97%E7%B6%93%E3%80%8B%E3%80%88%E4%BF%B1%E6%98%AF%E5%8D%81%E4%BA%8C%E5%AE%AE%E6%98%9F%E8%BE%B0%E5%BE%97%E5%B1%80%E8%B2%B4%E6%A0%BC%E3%80%89",
+          "text": "辰宮金木逢龍水潤金明"
+        },
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十八卷",
+          "title": "張果星宗十二·辰星躔度",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC578%E5%8D%B7#%E3%80%8A%E8%BE%B0%E6%98%9F%E8%BA%94%E5%BA%A6%E3%80%8B%E3%80%88%E7%8E%89%E9%97%9C%E6%AD%8C%E3%80%89",
+          "text": "亢金度為水潤金明"
+        }
+      ]
+    },
+    {
+      "name": "水涵蟾魄",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E4%BA%94%E6%98%9F%E8%80%85%E5%8D%B3%E6%9C%A8%E7%81%AB%E5%9C%9F%E9%87%91%E6%B0%B4%E4%B9%9F%E3%80%89",
+          "text": "水涵蟾魄月寒水冷何益望前望後尤佳"
+        }
+      ]
+    },
+    {
+      "name": "水清宝瓶",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十二卷",
+          "title": "張果星宗六·通元賦",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC572%E5%8D%B7#%E3%80%8A%E9%80%9A%E5%85%83%E8%B3%A6%E3%80%8B%E3%80%88%E9%84%AD%E5%B8%8C%E8%AA%A0%E8%A8%BB%E3%80%89",
+          "text": "水清寶瓶子宮"
+        }
+      ]
+    },
+    {
+      "name": "水火相刑",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E5%B1%85%E4%BA%8E%E5%9E%A3%E5%B1%80%E5%89%87%E8%85%B0%E9%87%91%E9%87%8D%E9%87%8D%E5%85%A5%E4%BA%8E%E5%A4%B1%E6%AC%A1%E5%89%87%E5%AE%B6%E7%A0%B4%E7%96%8A%E7%96%8A%E3%80%89",
+          "text": "水火同步水火相剋"
+        }
+      ],
+      "otherReadings": [
+        {
+          "book": "星学大成",
+          "edition": "四库全书",
+          "juan": "卷十七",
+          "title": "三辰通載·水星歌",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B717#%E6%B0%B4%E6%98%9F%E6%AD%8C",
+          "text": "水火相刑第九宫"
+        }
+      ]
+    },
+    {
+      "name": "水火相射",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%BF%8C%E6%A0%BC%E3%80%8B",
+          "text": "水火相射水午火子或木卯戌或火巳申"
+        }
+      ]
+    },
+    {
+      "name": "水计相刑",
+      "sources": [
+        {
+          "book": "星学大成",
+          "edition": "四库全书",
+          "juan": "卷二十五",
+          "title": "玉衡經",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B725#%E6%B0%B4%E8%A8%88%E7%9B%B8%E5%88%91%E6%80%95%E5%B1%85%E8%BE%B0%E5%9C%B0",
+          "text": "水計相刑怕居辰地"
+        }
+      ],
+      "otherReadings": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%BF%8C%E6%A0%BC%E3%80%8B",
+          "text": "水計相刑水為用神則凶"
+        }
+      ]
+    },
+    {
+      "name": "泉枯牛壑",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十四卷",
+          "title": "張果星宗八·躔泄居嗔",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC574%E5%8D%B7#%E3%80%8A%E8%BA%94%E6%B3%84%E5%B1%85%E5%97%94%E3%80%8B",
+          "text": "居嗔者如木打寶瓶泉枯牛壑金騎人馬土埋雙女"
+        },
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十三卷",
+          "title": "張果星宗七·通微賦",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC573%E5%8D%B7#%E3%80%8A%E9%80%9A%E5%BE%AE%E8%B3%A6%E3%80%8B",
+          "text": "泉枯牛壑須憑金曜生成水金同丑"
+        }
+      ]
+    },
+    {
+      "name": "火到金乡",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E5%B1%85%E4%BA%8E%E5%9E%A3%E5%B1%80%E5%89%87%E8%85%B0%E9%87%91%E9%87%8D%E9%87%8D%E5%85%A5%E4%BA%8E%E5%A4%B1%E6%AC%A1%E5%89%87%E5%AE%B6%E7%A0%B4%E7%96%8A%E7%96%8A%E3%80%89",
+          "text": "火到金鄉火居辰酉二宮"
+        }
+      ]
+    },
+    {
+      "name": "火土会牛",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十三卷",
+          "title": "張果星宗七·躔度賦",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC573%E5%8D%B7#%E3%80%8A%E8%BA%94%E5%BA%A6%E8%B3%A6%E3%80%8B",
+          "text": "火土會於牛宮不獨龜齡而已火土會牛在丑"
+        }
+      ]
+    },
+    {
+      "name": "火土高强",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E4%BA%94%E6%98%9F%E8%80%85%E5%8D%B3%E6%9C%A8%E7%81%AB%E5%9C%9F%E9%87%91%E6%B0%B4%E4%B9%9F%E3%80%89",
+          "text": "火土高強夏生火炎土燥餘月晝夜皆吉"
+        }
+      ]
+    },
+    {
+      "name": "火孛共战",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%BF%8C%E6%A0%BC%E3%80%8B",
+          "text": "火孛共戰火為用神則損矣"
+        }
+      ]
+    },
+    {
+      "name": "火孛擎天",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·諸星次格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E8%AB%B8%E6%98%9F%E6%AC%A1%E6%A0%BC%E3%80%8B%E3%80%88%E6%AC%A1%E6%A0%BC%E8%80%85%E4%B9%83%E8%A3%9C%E9%81%BA%E4%B9%8B%E8%AC%82%E4%B9%9F%E3%80%89",
+          "text": "火孛擎天火室孛壁水軫火翼皆主富貴"
+        }
+      ]
+    },
+    {
+      "name": "火居水地",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E5%B1%85%E4%BA%8E%E5%9E%A3%E5%B1%80%E5%89%87%E8%85%B0%E9%87%91%E9%87%8D%E9%87%8D%E5%85%A5%E4%BA%8E%E5%A4%B1%E6%AC%A1%E5%89%87%E5%AE%B6%E7%A0%B4%E7%96%8A%E7%96%8A%E3%80%89",
+          "text": "火居水地火在巳申二宮"
+        }
+      ]
+    },
+    {
+      "name": "火旺南离",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十二卷",
+          "title": "張果星宗六·通元賦",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC572%E5%8D%B7#%E3%80%8A%E9%80%9A%E5%85%83%E8%B3%A6%E3%80%8B%E3%80%88%E9%84%AD%E5%B8%8C%E8%AA%A0%E8%A8%BB%E3%80%89",
+          "text": "火旺南離午位"
+        }
+      ]
+    },
+    {
+      "name": "火月同宵",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E4%BA%94%E6%98%9F%E8%80%85%E5%8D%B3%E6%9C%A8%E7%81%AB%E5%9C%9F%E9%87%91%E6%B0%B4%E4%B9%9F%E3%80%89",
+          "text": "火月同宵晦朔夜生為妙月明晝誕次之"
+        }
+      ]
+    },
+    {
+      "name": "火烧牛角",
+      "sources": [
+        {
+          "book": "星学大成",
+          "edition": "四库全书",
+          "juan": "卷十五",
+          "title": "三辰通載·火星廟旺樂順留伏逆",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B715#%E7%81%AB%E6%98%9F%E8%BA%94%E5%AE%BF%E4%BF%B1%E5%87%BA%E7%8E%89%E9%97%9C%E7%B6%93%E7%8E%89%E9%97%9C%E6%AD%8C",
+          "text": "火燒牛角正添愁"
+        },
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十卷",
+          "title": "張果星宗四·評人生稟賦分金論",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC570%E5%8D%B7#%E8%A9%95%E4%BA%BA%E7%94%9F%E7%A8%9F%E8%B3%A6%E5%88%86%E9%87%91%E8%AB%96%E3%80%88%E6%9D%8E%E6%86%95%E5%95%8F%E7%AD%94%E3%80%89",
+          "text": "天綱謂火燒牛角"
+        }
+      ],
+      "otherReadings": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百八十一卷",
+          "title": "張果星宗十五·忌躔歌",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC581%E5%8D%B7#%E5%BF%8C%E8%BA%94%E6%AD%8C",
+          "text": "火在酉水在戌火燒牛角水漂羊"
+        }
+      ]
+    },
+    {
+      "name": "火照天门",
+      "sources": [
+        {
+          "book": "星学大成",
+          "edition": "四库全书",
+          "juan": "卷十二",
+          "title": "十二宫安命論下·戌宫命",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B712#%E7%94%B3%E5%AE%AB%E5%91%BD",
+          "text": "所幸亥屬木火居木位或夜生人三合無刑星傷之是謂火照天門"
+        }
+      ]
+    },
+    {
+      "name": "火罗犯日",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%BF%8C%E6%A0%BC%E3%80%8B",
+          "text": "火羅犯日晝日怕火羅同宮"
+        }
+      ]
+    },
+    {
+      "name": "火金交战",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E5%B1%85%E4%BA%8E%E5%9E%A3%E5%B1%80%E5%89%87%E8%85%B0%E9%87%91%E9%87%8D%E9%87%8D%E5%85%A5%E4%BA%8E%E5%A4%B1%E6%AC%A1%E5%89%87%E5%AE%B6%E7%A0%B4%E7%96%8A%E7%96%8A%E3%80%89",
+          "text": "火金交戰火金相剋"
+        }
+      ]
+    },
+    {
+      "name": "火金侍月",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E6%94%BF%E8%80%85%E6%97%A5%E6%9C%88%E4%BA%94%E6%98%9F%E9%A4%98%E8%80%85%E7%82%81%E3%80%89%7B%7B%7B3%7D%7D%7D%7B%7B%7B4%7D%7D%7D",
+          "text": "火金侍月火金為用神臨垣廟夜生者妙"
+        }
+      ]
+    },
+    {
+      "name": "炁孛朝斗",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·諸星次格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E8%AB%B8%E6%98%9F%E6%AC%A1%E6%A0%BC%E3%80%8B%E3%80%88%E6%AC%A1%E6%A0%BC%E8%80%85%E4%B9%83%E8%A3%9C%E9%81%BA%E4%B9%8B%E8%AC%82%E4%B9%9F%E3%80%89",
+          "text": "炁孛朝斗炁孛同命斗度"
+        }
+      ]
+    },
+    {
+      "name": "炁日同宫",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%BF%8C%E6%A0%BC%E3%80%8B",
+          "text": "四餘侵陽炁孛羅計不宜犯於太陽"
+        }
+      ]
+    },
+    {
+      "name": "玄武持旗",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E4%BA%94%E6%98%9F%E8%80%85%E5%8D%B3%E6%9C%A8%E7%81%AB%E5%9C%9F%E9%87%91%E6%B0%B4%E4%B9%9F%E3%80%89",
+          "text": "元武持旌亥子月生人水日同宮",
+          "note": "今人整理本「元武」作「玄武」。"
+        }
+      ]
+    },
+    {
+      "name": "玉女嫦娥",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·諸星次格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E8%AB%B8%E6%98%9F%E6%AC%A1%E6%A0%BC%E3%80%8B%E3%80%88%E6%AC%A1%E6%A0%BC%E8%80%85%E4%B9%83%E8%A3%9C%E9%81%BA%E4%B9%8B%E8%AC%82%E4%B9%9F%E3%80%89",
+          "text": "玉女嫦娥水軫月張命箕"
+        }
+      ]
+    },
+    {
+      "name": "玉猿守昆",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·諸星次格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E8%AB%B8%E6%98%9F%E6%AC%A1%E6%A0%BC%E3%80%8B%E3%80%88%E6%AC%A1%E6%A0%BC%E8%80%85%E4%B9%83%E8%A3%9C%E9%81%BA%E4%B9%8B%E8%AC%82%E4%B9%9F%E3%80%89",
+          "text": "玉猿守崑水躔參度會日命安水度者貴"
+        }
+      ]
+    },
+    {
+      "name": "白虎从驾",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E4%BA%94%E6%98%9F%E8%80%85%E5%8D%B3%E6%9C%A8%E7%81%AB%E5%9C%9F%E9%87%91%E6%B0%B4%E4%B9%9F%E3%80%89",
+          "text": "白虎從駕申酉月生金日同宮"
+        }
+      ],
+      "otherReadings": [
+        {
+          "book": "星学大成",
+          "edition": "四库全书",
+          "juan": "卷十六",
+          "title": "三辰通載·土星照臨十二宫·金星殿局朝元",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B716#%E9%87%91%E6%98%9F%E6%AE%BF%E5%B1%80%E6%9C%9D%E5%85%83",
+          "text": "金星附太陽曰白虎從駕"
+        }
+      ]
+    },
+    {
+      "name": "祥云捧月",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·四餘合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E5%9B%9B%E9%A4%98%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E5%9B%9B%E9%A4%98%E8%80%85%E5%8D%B3%E6%98%AF%E7%82%81%E3%80%89%7B%7B%7B3%7D%7D%7D%7B%7B%7B4%7D%7D%7D",
+          "text": "祥雲捧月弦朢夜生月宜炁捧冬月次之"
+        }
+      ]
+    },
+    {
+      "name": "福宫坐刃",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·福主忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E7%A6%8F%E4%B8%BB%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E6%AD%A4%E4%BB%A5%E7%A6%8F%E5%BE%B7%E5%AE%AE%E4%B8%BB%E6%98%9F%E8%AB%96%E4%B9%8B%E3%80%89",
+          "text": "福宮坐刃"
+        }
+      ]
+    },
+    {
+      "name": "罗月交辉",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·四餘合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E5%9B%9B%E9%A4%98%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E5%9B%9B%E9%A4%98%E8%80%85%E5%8D%B3%E6%98%AF%E7%82%81%E3%80%89%7B%7B%7B3%7D%7D%7D%7B%7B%7B4%7D%7D%7D",
+          "text": "羅月交輝晦朔夜生月宜羅交寒月尤佳"
+        }
+      ]
+    },
+    {
+      "name": "罗犯太阳",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%BF%8C%E6%A0%BC%E3%80%8B",
+          "text": "四餘侵陽炁孛羅計不宜犯於太陽"
+        }
+      ]
+    },
+    {
+      "name": "罗计中分",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·四餘合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E5%9B%9B%E9%A4%98%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E5%9B%9B%E9%A4%98%E8%80%85%E5%8D%B3%E6%98%AF%E7%82%81%E3%80%89%7B%7B%7B3%7D%7D%7D%7B%7B%7B4%7D%7D%7D",
+          "text": "羅計中分羅午計子"
+        }
+      ],
+      "otherReadings": [
+        {
+          "book": "星学大成",
+          "edition": "四库全书",
+          "juan": "卷十一",
+          "title": "十二宫安命論上·午宫命",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B711#%E5%8D%88%E5%AE%AB%E5%91%BD",
+          "text": "且以羅計中分五宫"
+        }
+      ]
+    },
+    {
+      "name": "群星朝北",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E6%94%BF%E8%80%85%E6%97%A5%E6%9C%88%E4%BA%94%E6%98%9F%E9%A4%98%E8%80%85%E7%82%81%E3%80%89%7B%7B%7B3%7D%7D%7D%7B%7B%7B4%7D%7D%7D",
+          "text": "群星朝北群星聚亥子丑宮宜安命於此"
+        }
+      ]
+    },
+    {
+      "name": "苍龙入井",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·諸星次格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E8%AB%B8%E6%98%9F%E6%AC%A1%E6%A0%BC%E3%80%8B%E3%80%88%E6%AC%A1%E6%A0%BC%E8%80%85%E4%B9%83%E8%A3%9C%E9%81%BA%E4%B9%8B%E8%AC%82%E4%B9%9F%E3%80%89",
+          "text": "蒼龍入井亢金角木坐命金木躔井合格"
+        }
+      ]
+    },
+    {
+      "name": "荧惑居垣",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E4%BA%94%E6%98%9F%E8%80%85%E5%8D%B3%E6%9C%A8%E7%81%AB%E5%9C%9F%E9%87%91%E6%B0%B4%E4%B9%9F%E3%80%89",
+          "text": "熒惑居垣火在卯戌二宮"
+        }
+      ]
+    },
+    {
+      "name": "虎啸猿吟",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·諸星次格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E8%AB%B8%E6%98%9F%E6%AC%A1%E6%A0%BC%E3%80%8B%E3%80%88%E6%AC%A1%E6%A0%BC%E8%80%85%E4%B9%83%E8%A3%9C%E9%81%BA%E4%B9%8B%E8%AC%82%E4%B9%9F%E3%80%89",
+          "text": "虎嘯猿吟木尾火觜亥命大貴巳命大富"
+        }
+      ]
+    },
+    {
+      "name": "计孛交战",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%BF%8C%E6%A0%BC%E3%80%8B",
+          "text": "計孛同宮亥卯坐命孛計掌福田反吉論"
+        }
+      ]
+    },
+    {
+      "name": "计犯太阳",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%BF%8C%E6%A0%BC%E3%80%8B",
+          "text": "四餘侵陽炁孛羅計不宜犯於太陽"
+        }
+      ]
+    },
+    {
+      "name": "身坐两歧",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百六十七卷",
+          "title": "張果星宗一·入門看法",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC567%E5%8D%B7#%E5%85%A5%E9%96%80%E7%9C%8B%E6%B3%95",
+          "text": "但凡身命官福等星坐度宜深不宜躔兩岐界之度也",
+          "note": "今人整理本「等星」作「等吉星」。"
+        }
+      ]
+    },
+    {
+      "name": "身居福地",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·身命合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E8%BA%AB%E5%91%BD%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E5%90%88%E6%A0%BC%E9%9D%9E%E5%AF%8C%E5%8D%B3%E8%B2%B4%E6%AD%A4%E4%BB%A5%E8%BA%AB%E5%AE%AE%E5%91%BD%E5%AE%AE%E4%B8%BB%E6%98%9F%E7%9B%B8%E5%90%88%E7%9B%B8%E7%94%9F%E5%BE%97%E5%9C%B0%E8%80%8C%E8%AB%96%E4%B9%8B%E3%80%89",
+          "text": "身居福德"
+        }
+      ]
+    },
+    {
+      "name": "身居闲极",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·身命合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E8%BA%AB%E5%91%BD%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E5%90%88%E6%A0%BC%E9%9D%9E%E5%AF%8C%E5%8D%B3%E8%B2%B4%E6%AD%A4%E4%BB%A5%E8%BA%AB%E5%AE%AE%E5%91%BD%E5%AE%AE%E4%B8%BB%E6%98%9F%E7%9B%B8%E5%90%88%E7%9B%B8%E7%94%9F%E5%BE%97%E5%9C%B0%E8%80%8C%E8%AB%96%E4%B9%8B%E3%80%89",
+          "text": "身居閑極"
+        }
+      ],
+      "otherReadings": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·身星忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E5%97%A3%E6%98%9F%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E6%AD%A4%E4%BB%A5%E7%94%B7%E5%A5%B3%E5%AE%AE%E4%B8%BB%E6%98%9F%E5%9D%90%E8%87%A8%E5%BE%97%E6%89%80%E5%89%87%E5%90%89%E3%80%89",
+          "text": "身居兄弟"
+        }
+      ]
+    },
+    {
+      "name": "辰星居垣",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E4%BA%94%E6%98%9F%E8%80%85%E5%8D%B3%E6%9C%A8%E7%81%AB%E5%9C%9F%E9%87%91%E6%B0%B4%E4%B9%9F%E3%80%89",
+          "text": "辰星居垣水在巳申二宮"
+        }
+      ]
+    },
+    {
+      "name": "金乘火位",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E5%B1%85%E4%BA%8E%E5%9E%A3%E5%B1%80%E5%89%87%E8%85%B0%E9%87%91%E9%87%8D%E9%87%8D%E5%85%A5%E4%BA%8E%E5%A4%B1%E6%AC%A1%E5%89%87%E5%AE%B6%E7%A0%B4%E7%96%8A%E7%96%8A%E3%80%89",
+          "text": "金乘火位金在卯戌二宮"
+        }
+      ]
+    },
+    {
+      "name": "金助月华",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E4%BA%94%E6%98%9F%E8%80%85%E5%8D%B3%E6%9C%A8%E7%81%AB%E5%9C%9F%E9%87%91%E6%B0%B4%E4%B9%9F%E3%80%89",
+          "text": "金助月華夜生秋天為奇晝月冬生無益"
+        }
+      ]
+    },
+    {
+      "name": "金在木宫",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E5%B1%85%E4%BA%8E%E5%9E%A3%E5%B1%80%E5%89%87%E8%85%B0%E9%87%91%E9%87%8D%E9%87%8D%E5%85%A5%E4%BA%8E%E5%A4%B1%E6%AC%A1%E5%89%87%E5%AE%B6%E7%A0%B4%E7%96%8A%E7%96%8A%E3%80%89",
+          "text": "金在木宮金在寅亥二宮"
+        }
+      ]
+    },
+    {
+      "name": "金木同宫",
+      "sources": [
+        {
+          "book": "星学大成",
+          "edition": "四库全书",
+          "juan": "卷十三",
+          "title": "新註入骨仙機望斗經·上篇",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B713#%E5%91%A8%E5%A4%A9%E9%BB%92%E9%81%93%E4%B9%8B%E6%AD%8C%E6%9B%B0",
+          "text": "金水共躔春有利名秋必折",
+          "note": "今人整理本「金水共躔」作「金木共躔」。"
+        }
+      ],
+      "otherReadings": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E5%B1%85%E4%BA%8E%E5%9E%A3%E5%B1%80%E5%89%87%E8%85%B0%E9%87%91%E9%87%8D%E9%87%8D%E5%85%A5%E4%BA%8E%E5%A4%B1%E6%AC%A1%E5%89%87%E5%AE%B6%E7%A0%B4%E7%96%8A%E7%96%8A%E3%80%89",
+          "text": "金木共躔金木相剋"
+        }
+      ]
+    },
+    {
+      "name": "金水从阳",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E6%94%BF%E8%80%85%E6%97%A5%E6%9C%88%E4%BA%94%E6%98%9F%E9%A4%98%E8%80%85%E7%82%81%E3%80%89%7B%7B%7B3%7D%7D%7D%7B%7B%7B4%7D%7D%7D",
+          "text": "金水從陽金水掌吉神居垣殿晝生者奇"
+        }
+      ]
+    },
+    {
+      "name": "金水相涵",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E4%BA%94%E6%98%9F%E8%80%85%E5%8D%B3%E6%9C%A8%E7%81%AB%E5%9C%9F%E9%87%91%E6%B0%B4%E4%B9%9F%E3%80%89",
+          "text": "金水相涵冬生金寒水冷餘時晝夜皆吉"
+        }
+      ]
+    },
+    {
+      "name": "金罗同克",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%BF%8C%E6%A0%BC%E3%80%8B",
+          "text": "金羅同剋金為用神則壞矣"
+        }
+      ]
+    },
+    {
+      "name": "金莺宿柳",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·諸星次格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E8%AB%B8%E6%98%9F%E6%AC%A1%E6%A0%BC%E3%80%8B%E3%80%88%E6%AC%A1%E6%A0%BC%E8%80%85%E4%B9%83%E8%A3%9C%E9%81%BA%E4%B9%8B%E8%AC%82%E4%B9%9F%E3%80%89",
+          "text": "金鶯宿柳金同命躔柳近太陽尢妙"
+        }
+      ]
+    },
+    {
+      "name": "金计同垣",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·四餘合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E5%9B%9B%E9%A4%98%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E5%9B%9B%E9%A4%98%E8%80%85%E5%8D%B3%E6%98%AF%E7%82%81%E3%80%89%7B%7B%7B3%7D%7D%7D%7B%7B%7B4%7D%7D%7D",
+          "text": "金計同垣金為用神居垣廟吉冬生減力"
+        }
+      ]
+    },
+    {
+      "name": "金骑人马",
+      "sources": [
+        {
+          "book": "星学大成",
+          "edition": "四库全书",
+          "juan": "卷九",
+          "title": "指金虚實五星天機七五賦下",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B709#%E9%99%BD%E5%B9%B4%E7%A9%BA%E9%99%BD%E9%9A%82%E7%A9%BA%E9%9A%82%E6%AD%A4%E7%90%86%E7%94%A8%E5%BF%83%E5%B0%8B",
+          "text": "金騎人馬寅上安命方忌"
+        }
+      ],
+      "otherReadings": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百八十一卷",
+          "title": "張果星宗十五·忌躔歌",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC581%E5%8D%B7#%E5%BF%8C%E8%BA%94%E6%AD%8C",
+          "text": "金騎人馬實恓惶金在寅"
+        }
+      ]
+    },
+    {
+      "name": "镇星居垣",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E4%BA%94%E6%98%9F%E8%80%85%E5%8D%B3%E6%9C%A8%E7%81%AB%E5%9C%9F%E9%87%91%E6%B0%B4%E4%B9%9F%E3%80%89",
+          "text": "鎮星居垣土在子丑二宮"
+        }
+      ]
+    },
+    {
+      "name": "阴阳俱晦",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E6%97%A5%E6%9C%88%E5%B0%88%E5%8F%96%E6%8B%B1%E5%A4%BE%E6%8B%B1%E5%A4%BE%E5%90%89%E5%89%87%E5%90%89%E6%8B%B1%E5%A4%BE%E5%87%B6%E5%89%87%E5%87%B6%E3%80%89",
+          "text": "陰陽俱晦晦朔夜生日既無光月光安在"
+        }
+      ]
+    },
+    {
+      "name": "阴阳得地",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%90%88%E6%A0%BC%E3%80%8B",
+          "text": "陰陽得地日居東南月在西北故曰得地"
+        }
+      ]
+    },
+    {
+      "name": "雄破禄宫",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·祿主忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E7%A5%BF%E4%B8%BB%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E6%AD%A4%E4%BB%A5%E5%AE%98%E7%A5%BF%E5%AE%AE%E4%B8%BB%E6%98%9F%E8%AB%96%E4%B9%8B%E3%80%89",
+          "text": "雄破祿宮"
+        }
+      ]
+    },
+    {
+      "name": "青龙扶砚",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·五星合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E4%BA%94%E6%98%9F%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E4%BA%94%E6%98%9F%E8%80%85%E5%8D%B3%E6%9C%A8%E7%81%AB%E5%9C%9F%E9%87%91%E6%B0%B4%E4%B9%9F%E3%80%89",
+          "text": "青龍扶硯寅卯月生木日同宮"
+        }
+      ],
+      "otherReadings": [
+        {
+          "book": "星学大成",
+          "edition": "四库全书",
+          "juan": "卷十四",
+          "title": "三辰通載·木星殿局朝元",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B714#%E6%9C%A8%E6%98%9F%E6%AE%BF%E5%B1%80%E6%9C%9D%E5%85%83",
+          "text": "木星附太陽曰青龍捧御"
+        }
+      ]
+    },
+    {
+      "name": "风雷相博",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%BF%8C%E6%A0%BC%E3%80%8B",
+          "text": "風雷相薄水卯火巳辰宮坐命"
+        }
+      ]
+    },
+    {
+      "name": "风雷鼓舞",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·政餘合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%94%BF%E9%A4%98%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E6%94%BF%E8%80%85%E6%97%A5%E6%9C%88%E4%BA%94%E6%98%9F%E9%A4%98%E8%80%85%E7%82%81%E3%80%89%7B%7B%7B3%7D%7D%7D%7B%7B%7B4%7D%7D%7D",
+          "text": "風雷鼓舞水巳火卯命辰合格"
+        }
+      ]
+    }
+  ],
+  "families": [
+    {
+      "name": "日月拱某宫、日月夹某宫",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%90%88%E6%A0%BC%E3%80%8B",
+          "text": "日月拱命日月拱命宮日月拱命主"
+        },
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E6%97%A5%E6%9C%88%E5%B0%88%E5%8F%96%E6%8B%B1%E5%A4%BE%E6%8B%B1%E5%A4%BE%E5%90%89%E5%89%87%E5%90%89%E6%8B%B1%E5%A4%BE%E5%87%B6%E5%89%87%E5%87%B6%E3%80%89",
+          "text": "日月拱奴僕日月拱奴宮日月拱奴星"
+        }
+      ]
+    },
+    {
+      "name": "日月拱某神煞",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%90%88%E6%A0%BC%E3%80%8B",
+          "text": "日月夾拱祿馬祿勳馹馬宜日月拱夾",
+          "note": "今人整理本「馹馬」作「驸马」。"
+        },
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%90%88%E6%A0%BC%E3%80%8B",
+          "text": "日月拱夾斗貴斗杓貴人宜日月拱夾"
+        },
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E6%97%A5%E6%9C%88%E5%B0%88%E5%8F%96%E6%8B%B1%E5%A4%BE%E6%8B%B1%E5%A4%BE%E5%90%89%E5%89%87%E5%90%89%E6%8B%B1%E5%A4%BE%E5%87%B6%E5%89%87%E5%87%B6%E3%80%89",
+          "text": "日月拱夾刃雄陽刃天雄怕日月拱夾"
+        },
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·日月忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E6%97%A5%E6%9C%88%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E6%97%A5%E6%9C%88%E5%B0%88%E5%8F%96%E6%8B%B1%E5%A4%BE%E6%8B%B1%E5%A4%BE%E5%90%89%E5%89%87%E5%90%89%E6%8B%B1%E5%A4%BE%E5%87%B6%E5%89%87%E5%87%B6%E3%80%89",
+          "text": "日月拱夾耗符四耗四符忌日月拱夾"
+        }
+      ]
+    },
+    {
+      "name": "命入某宫",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·命主合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E5%91%BD%E4%B8%BB%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E6%AD%A4%E4%BB%A5%E5%91%BD%E4%B8%BB%E6%98%9F%E6%89%80%E8%87%A8%E5%8D%81%E4%BA%8C%E5%AE%AE%E6%89%80%E5%96%9C%E4%B9%8B%E5%9C%B0%E3%80%89",
+          "text": "命臨財帛"
+        },
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·命主忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E5%91%BD%E4%B8%BB%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E6%AD%A4%E4%BB%A5%E5%9D%90%E5%91%BD%E5%AE%AE%E4%B8%BB%E6%98%9F%E8%AB%96%E4%B9%8B%E3%80%89",
+          "text": "命入閑極命居奴僕命臨疾厄命居遷移"
+        }
+      ]
+    },
+    {
+      "name": "身居某宫",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·身命合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E8%BA%AB%E5%91%BD%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E5%90%88%E6%A0%BC%E9%9D%9E%E5%AF%8C%E5%8D%B3%E8%B2%B4%E6%AD%A4%E4%BB%A5%E8%BA%AB%E5%AE%AE%E5%91%BD%E5%AE%AE%E4%B8%BB%E6%98%9F%E7%9B%B8%E5%90%88%E7%9B%B8%E7%94%9F%E5%BE%97%E5%9C%B0%E8%80%8C%E8%AB%96%E4%B9%8B%E3%80%89",
+          "text": "身居財帛"
+        },
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·身星忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E5%97%A3%E6%98%9F%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E6%AD%A4%E4%BB%A5%E7%94%B7%E5%A5%B3%E5%AE%AE%E4%B8%BB%E6%98%9F%E5%9D%90%E8%87%A8%E5%BE%97%E6%89%80%E5%89%87%E5%90%89%E3%80%89",
+          "text": "身居兄弟身入奴宮"
+        }
+      ]
+    },
+    {
+      "name": "财田官福妻嗣守某宫、入某宫",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·財星合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E8%B2%A1%E6%98%9F%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E6%AD%A4%E4%BB%A5%E8%B2%A1%E5%B8%9B%E5%AE%AE%E4%B8%BB%E6%98%9F%E6%89%80%E8%87%A8%E4%B9%8B%E5%9C%B0%E8%80%8C%E7%8D%B2%E6%A5%AD%E3%80%89",
+          "text": "財星升殿財星入垣財居財位財入田垣"
+        },
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·財星忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E8%B2%A1%E6%98%9F%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E6%AD%A4%E4%BB%A5%E8%B2%A1%E5%B8%9B%E5%AE%AE%E4%B8%BB%E6%98%9F%E6%89%80%E5%BF%8C%E8%AB%96%E4%B9%8B%E3%80%89",
+          "text": "財入兄弟"
+        }
+      ]
+    },
+    {
+      "name": "财田官福妻嗣失躔垣、星殿垣",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·財星合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E8%B2%A1%E6%98%9F%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E6%AD%A4%E4%BB%A5%E8%B2%A1%E5%B8%9B%E5%AE%AE%E4%B8%BB%E6%98%9F%E6%89%80%E8%87%A8%E4%B9%8B%E5%9C%B0%E8%80%8C%E7%8D%B2%E6%A5%AD%E3%80%89",
+          "text": "財星升殿財星入垣"
+        },
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·財星忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E8%B2%A1%E6%98%9F%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E6%AD%A4%E4%BB%A5%E8%B2%A1%E5%B8%9B%E5%AE%AE%E4%B8%BB%E6%98%9F%E6%89%80%E5%BF%8C%E8%AB%96%E4%B9%8B%E3%80%89",
+          "text": "財星失次財主失垣"
+        }
+      ]
+    },
+    {
+      "name": "命临某神煞、身临某神煞",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·命主合格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E5%91%BD%E4%B8%BB%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E6%AD%A4%E4%BB%A5%E5%91%BD%E4%B8%BB%E6%98%9F%E6%89%80%E8%87%A8%E5%8D%81%E4%BA%8C%E5%AE%AE%E6%89%80%E5%96%9C%E4%B9%8B%E5%9C%B0%E3%80%89",
+          "text": "命臨卦氣命坐崇勳命安馬地命坐斗杓"
+        },
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·身星忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E5%97%A3%E6%98%9F%E5%90%88%E6%A0%BC%E3%80%8B%E3%80%88%E6%AD%A4%E4%BB%A5%E7%94%B7%E5%A5%B3%E5%AE%AE%E4%B8%BB%E6%98%9F%E5%9D%90%E8%87%A8%E5%BE%97%E6%89%80%E5%89%87%E5%90%89%E3%80%89",
+          "text": "身坐刃雄身居劫的"
+        },
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百七十一卷",
+          "title": "張果星宗五·命主忌格",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7#%E3%80%8A%E5%91%BD%E4%B8%BB%E5%BF%8C%E6%A0%BC%E3%80%8B%E3%80%88%E6%AD%A4%E4%BB%A5%E5%9D%90%E5%91%BD%E5%AE%AE%E4%B8%BB%E6%98%9F%E8%AB%96%E4%B9%8B%E3%80%89",
+          "text": "命坐刃權命臨劫的命居鋒廉"
+        }
+      ]
+    }
+  ]
+}
