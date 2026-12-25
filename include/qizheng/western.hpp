@@ -238,6 +238,53 @@ build_transit_chart(const EphemerisProvider& provider, const Chart& natal,
                     double transit_jd_tdb,
                     const TransitOptions& options = {});
 
+/// 关系盘的显式选项；默认沿用本命盘的五项主要相位容许度，调用方可按
+/// 关系盘口径显式覆盖。
+struct RelationshipOptions {
+    AspectOrbs aspect_orbs{};
+};
+
+/// 关系盘中的一方星曜：保留该方本命位置与速度，并记录它落入对方
+/// 本命宫位的宫位号。
+struct RelationshipBodyPosition {
+    Body body = Body::Sun;
+    EclipticPosition ecliptic{};
+    ZodiacPosition zodiac{};
+    double longitude_speed_deg_per_day = 0.0;
+    bool retrograde = false;
+    /// 落入对方本命宫头的宫位，1..12；不是该方自身的本命宫位。
+    std::uint8_t other_house = 1;
+};
+
+/// 一条 base → partner 的跨盘主要相位。
+struct RelationshipAspect {
+    Body base_body = Body::Sun;
+    Body partner_body = Body::Sun;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 关系盘结果：双方十曜按 `kBodyOrder` 排列，`aspects` 只含 base 十曜
+/// 对 partner 十曜的跨盘相位（每条跨盘星体组合只列一次，不重复反向）。
+struct RelationshipChart {
+    std::array<RelationshipBodyPosition, kBodyCount> base_bodies{};
+    std::array<RelationshipBodyPosition, kBodyCount> partner_bodies{};
+    std::vector<RelationshipAspect> aspects;
+};
+
+/// 由两张已建西洋本命盘构建关系盘（合盘）领域结果。
+///
+/// base 十曜落入 partner 本命宫头、partner 十曜落入 base 本命宫头；
+/// 跨盘相位按 base 十曜（外层）→ partner 十曜（内层）的 `kBodyOrder`
+/// 顺序计算，并沿用 `AspectOrbs` 选误差最小的相位。函数不调用星历、
+/// 不重算双方本命盘，也不含各自盘内相位、组合中点盘或比较并排盘；
+/// 任意一方黄经或宫头非有限、宫头不完整或选项非法时返回错误。
+[[nodiscard]] std::expected<RelationshipChart, std::string>
+build_relationship_chart(const Chart& base, const Chart& partner,
+                         const RelationshipOptions& options = {});
+
 /// 次限推运时间键选项。默认每个回归年推进 1 天（1 天 = 1 回归年）。
 struct SecondaryProgressionOptions {
     double days_per_year = 1.0;

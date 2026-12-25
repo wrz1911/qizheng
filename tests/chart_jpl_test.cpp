@@ -360,6 +360,179 @@ int main() {
                         }
                     }
                 }
+                {
+                    const double partner_jd = kJd + 3652.5;
+                    const auto partner_tt =
+                        qizheng::tt_jd_from_tdb(partner_jd);
+                    const auto partner_ut1 =
+                        qizheng::ut1_jd_from_tdb(partner_jd);
+                    if (!partner_tt || !partner_ut1) {
+                        std::puts(
+                            "western relationship time conversion failed");
+                        ++failures;
+                    } else {
+                        const auto partner =
+                            qizheng::western::build_chart(
+                                *ephemeris,
+                                qizheng::western::ChartRequest{
+                                    partner_jd, *partner_ut1,
+                                    *partner_tt, beijing});
+                        if (!partner) {
+                            std::fprintf(
+                                stderr,
+                                "western relationship partner: %s\n",
+                                partner.error().c_str());
+                            ++failures;
+                        } else {
+                            const auto relationship =
+                                qizheng::western::
+                                    build_relationship_chart(
+                                        *natal, *partner);
+                            if (!relationship) {
+                                std::fprintf(
+                                    stderr,
+                                    "western relationship: %s\n",
+                                    relationship.error().c_str());
+                                ++failures;
+                            } else {
+                                bool bodies_ok = true;
+                                for (std::size_t index = 0;
+                                     index <
+                                     qizheng::western::kBodyCount;
+                                     ++index) {
+                                    const auto base_house =
+                                        qizheng::western::
+                                            house_of_longitude(
+                                                partner->houses,
+                                                natal->bodies[index]
+                                                    .ecliptic
+                                                    .longitude_deg);
+                                    const auto partner_house =
+                                        qizheng::western::
+                                            house_of_longitude(
+                                                natal->houses,
+                                                partner->bodies[index]
+                                                    .ecliptic
+                                                    .longitude_deg);
+                                    if (!base_house ||
+                                        !partner_house ||
+                                        relationship->base_bodies
+                                                [index]
+                                                    .other_house !=
+                                            *base_house ||
+                                        relationship->partner_bodies
+                                                [index]
+                                                    .other_house !=
+                                            *partner_house ||
+                                        !near(
+                                            relationship->base_bodies
+                                                    [index]
+                                                        .ecliptic
+                                                        .longitude_deg,
+                                            natal->bodies[index]
+                                                .ecliptic
+                                                .longitude_deg,
+                                            0.0) ||
+                                        !near(
+                                            relationship->partner_bodies
+                                                    [index]
+                                                        .ecliptic
+                                                        .longitude_deg,
+                                            partner->bodies[index]
+                                                .ecliptic
+                                                .longitude_deg,
+                                            0.0)) {
+                                        bodies_ok = false;
+                                    }
+                                }
+                                bool aspects_ok =
+                                    !relationship->aspects.empty();
+                                std::size_t previous_base = 0;
+                                std::size_t previous_partner = 0;
+                                bool first = true;
+                                for (const auto& aspect :
+                                     relationship->aspects) {
+                                    const auto base_it = std::find(
+                                        qizheng::western::kBodyOrder
+                                            .begin(),
+                                        qizheng::western::kBodyOrder
+                                            .end(),
+                                        aspect.base_body);
+                                    const auto partner_it =
+                                        std::find(
+                                            qizheng::western::
+                                                kBodyOrder.begin(),
+                                            qizheng::western::
+                                                kBodyOrder.end(),
+                                            aspect.partner_body);
+                                    const double limit =
+                                        aspect.kind ==
+                                                qizheng::western::
+                                                    AspectKind::
+                                                        Conjunction
+                                            ? 8.0
+                                            : aspect.kind ==
+                                                      qizheng::
+                                                          western::
+                                                              AspectKind::
+                                                                  Sextile
+                                                  ? 6.0
+                                                  : aspect.kind ==
+                                                            qizheng::
+                                                                western::
+                                                                    AspectKind::
+                                                                        Square
+                                                        ? 7.0
+                                                        : aspect.kind ==
+                                                                  qizheng::
+                                                                      western::
+                                                                          AspectKind::
+                                                                              Trine
+                                                              ? 7.0
+                                                              : 8.0;
+                                    if (base_it ==
+                                            qizheng::western::
+                                                kBodyOrder.end() ||
+                                        partner_it ==
+                                            qizheng::western::
+                                                kBodyOrder.end() ||
+                                        aspect.orb_deg >
+                                            limit + 1e-9 ||
+                                        aspect.orb_deg < 0.0) {
+                                        aspects_ok = false;
+                                        continue;
+                                    }
+                                    const auto base_index =
+                                        static_cast<std::size_t>(
+                                            base_it -
+                                            qizheng::western::
+                                                kBodyOrder.begin());
+                                    const auto partner_index =
+                                        static_cast<std::size_t>(
+                                            partner_it -
+                                            qizheng::western::
+                                                kBodyOrder.begin());
+                                    if (!first &&
+                                        (base_index < previous_base ||
+                                         (base_index ==
+                                              previous_base &&
+                                          partner_index <=
+                                              previous_partner))) {
+                                        aspects_ok = false;
+                                    }
+                                    first = false;
+                                    previous_base = base_index;
+                                    previous_partner = partner_index;
+                                }
+                                if (!bodies_ok || !aspects_ok) {
+                                    std::puts(
+                                        "western relationship mismatch");
+                                    ++failures;
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

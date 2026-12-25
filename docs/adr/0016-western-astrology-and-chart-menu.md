@@ -12,8 +12,10 @@
   仍待后续。西洋返照时刻与 TDB→UT1 由
   [ADR-0029](0029-western-return-moments.md) 实现，太阳/太阴返照盘页面、
   目标时刻输入与盘种菜单项由
-  [ADR-0030](0030-app-western-return-charts.md) 接入；流年、推运、关系、
-  组合、比较等仍待后续。
+  [ADR-0030](0030-app-western-return-charts.md) 接入；流年叠盘与双轮页、
+  次限推运时间键与单轮页分别由 ADR-0031 至 ADR-0034 接入；关系盘领域由
+  [ADR-0035](0035-western-relationship-domain.md) 实现（应用页与第二盘
+  输入待后续）；组合、比较等仍待后续。
 - 范围：共享地理/恒星时基础、`qizheng::western` 领域、应用盘种菜单与
   后续西洋盘页面
 - 承接：[ADR-0004](0004-optional-app-libliui.md)、

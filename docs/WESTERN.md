@@ -7,6 +7,8 @@
 流年叠盘（transit）领域已实现：流年十曜、本命落宫与流年→本命相位；
 应用流年双轮页与共享目标时刻输入已接入。
 次限推运的时间键与应用推运单轮页已接入。
+关系盘（合盘）领域已实现：两张已建本命盘之间的互落宫位与 base→partner
+跨盘相位；应用关系盘页与第二盘输入尚未接入。
 
 ## 已实现
 
@@ -172,6 +174,30 @@ options)` 把真实世界目标时刻映射为次限推运的星历时刻：
   次限推运列为单轮模式；本项目应用也采用单轮，见
   [ADR-0034](adr/0034-app-western-progression-chart.md)。
 
+### 关系盘（relationship/合盘）
+
+`western::build_relationship_chart(base, partner, options)` 由两张已建
+本命盘派生关系盘（合盘）领域结果，不调用星历、不重算或修改任何一方盘：
+
+- 选项 `RelationshipOptions`：`aspect_orbs` 默认沿用本命盘的五项主要
+  相位容许度（合 8°、六合 6°、刑 7°、拱 7°、冲 8°），可由调用方显式
+  覆盖；
+- 结果 `RelationshipChart`：`base_bodies`/`partner_bodies` 各按
+  `kBodyOrder` 排列，保留该方 `ecliptic`、`zodiac`、速度与逆行，并新增
+  `other_house`——base 星体按 partner 宫头求宫位、partner 星体按 base
+  宫头求宫位（1..12）；
+- `aspects` 按 base 十曜（外层）→ partner 十曜（内层）的 `kBodyOrder`
+  遍历 10×10 组合，每条记录 `base_body`、`partner_body`、相位类型、
+  精确相位角、实际角距与容许度误差；相位选择沿用 `AspectOrbs` 的
+  最小误差规则，边界 `orb == 容许度` 保留；同一星体组合不重复反向；
+- 不含双方各自盘内相位、组合中点盘（星体/宫头中点）、比较盘并排
+  显示、跨盘相位对象对上升/中天/宫头的相位、入相/出相或日期范围搜索；
+- 双方十曜黄经或宫头非有限、宫头不完整、容许度非法时返回错误；
+  双方可以是同一张盘（自比较）；
+- Java 版把关系、组合与比较列为多盘类型；本项目本轮只实现关系盘领域，
+  应用关系盘页需要第二盘（第二人）输入，组合盘与比较盘留待后续；
+  见 [ADR-0035](adr/0035-western-relationship-domain.md)。
+
 ## 应用层
 
 应用的 `qizheng.shell` 叶子在顶部绘制 libliui `MenuButton`（标签
@@ -290,6 +316,13 @@ const qizheng::western::Chart progressed_chart =
         qizheng::western::ChartRequest{
             progression->progressed_jd_tdb, progression_ut1,
             progression_tt, location});
+
+// 关系盘（合盘）：假设 partner_chart 已由另一张 ChartRequest 建好。
+const qizheng::western::RelationshipChart relationship =
+    *qizheng::western::build_relationship_chart(chart, partner_chart);
+// relationship.base_bodies[i].other_house 是 base 星落 partner 宫位；
+// relationship.partner_bodies[i].other_house 反之；
+// relationship.aspects[] 为 base→partner 跨盘相位。
 ```
 
 ## 验证与精度
@@ -331,6 +364,14 @@ const qizheng::western::Chart progressed_chart =
   - 真实 DE440s 以 30 年目标得到推进 TDB，显式换算 UT1/TT 后在本命地点
     重建完整 `Chart`，核对请求 TDB、推运太阳黄经与 provider 一致，
     以及推运太阳相对本命前进约 30°（容差 5°）。
+- 关系盘领域：
+  - 桩 provider 以示例本命盘为 base、伙伴盘十曜与宫头整体前移 30°，
+    核对 25 条跨盘相位、顺序（首条太阳→太阴冲相，末条冥王→天王刑相）、
+    太阳→木星 2° 合相、太阳→天王 8° 边界、双向互落宫位与源盘字段
+    复制；全零容许度保留 4 条精确相位；非法容许度、非有限黄经、非有限
+    宫头与宫头无覆盖返回错误；
+  - 真实 DE440s 以示例盘与 10 年后同地点本命盘核对互落宫位、跨盘相位
+    顺序单调与默认容许度上限。
 - 应用层：`qizheng.app` 用桩 provider 核对太阳返照视图（标题、返照盘
   副标题、四行返照信息、与目标相差 -0.500 天、返照时太阳黄经回到本命）、
   太阴默认下一返照（五行含说明、返照时太阴黄经回到本命）及目标窗口内
@@ -349,8 +390,9 @@ const qizheng::western::Chart progressed_chart =
   返照）；流年叠盘与双轮流年页已接入应用（目标时刻留空取星盘时刻）；
   流年日期范围搜索、流年自身角度/宫位与流年星体间相位尚未接入；
   次限推运时间键与单轮推运页已接入应用（共享目标时刻）；推运的逆向、
-  本命/推运双轮、本命→推运相位与日期范围搜索尚未接入；主限、太阳弧角、
-  关系、组合、比较等西洋盘种尚未接入；
+  本命/推运双轮、本命→推运相位与日期范围搜索尚未接入；关系盘领域已
+  实现（互落宫位与跨盘相位），但应用关系盘页与第二盘输入尚未接入；
+  主限、太阳弧角、组合、比较等西洋盘种尚未接入；
 - Koch、Porphyry、Regiomontanus、Campanus、Equal 等其他宫制；
 - 凯龙、谷神、智神、婚神、灶神、恒星与中点；
 - Topocentric 视差、观测者高程、IERS EOP/DUT1，以及本地时区/夏令时、

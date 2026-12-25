@@ -572,6 +572,103 @@ std::expected<TransitChart, std::string> build_transit_chart(
     return transit;
 }
 
+std::expected<RelationshipChart, std::string>
+build_relationship_chart(const Chart& base, const Chart& partner,
+                         const RelationshipOptions& options) {
+    if (const auto valid = validate_aspect_orbs(options.aspect_orbs);
+        !valid) {
+        return std::unexpected(valid.error());
+    }
+    const auto validate_chart =
+        [](const Chart& chart,
+           const char* label) -> std::expected<void, std::string> {
+        for (std::size_t index = 0; index < kBodyCount; ++index) {
+            if (!std::isfinite(
+                    chart.bodies[index].ecliptic.longitude_deg)) {
+                return std::unexpected(
+                    std::string(label) + " " +
+                    std::string(qizheng::body_name(kBodyOrder[index])) +
+                    " longitude must be finite");
+            }
+        }
+        for (const double cusp : chart.houses.cusp_longitudes_deg) {
+            if (!std::isfinite(cusp)) {
+                return std::unexpected(
+                    std::string(label) + " house cusps must be finite");
+            }
+        }
+        return {};
+    };
+    if (const auto valid = validate_chart(base, "base"); !valid) {
+        return std::unexpected(valid.error());
+    }
+    if (const auto valid = validate_chart(partner, "partner"); !valid) {
+        return std::unexpected(valid.error());
+    }
+
+    RelationshipChart relationship;
+    const auto fill_side =
+        [](const Chart& own, const Chart& other,
+           const char* other_label,
+           std::array<RelationshipBodyPosition, kBodyCount>& rows)
+        -> std::expected<void, std::string> {
+        for (std::size_t index = 0; index < kBodyCount; ++index) {
+            const auto& source = own.bodies[index];
+            const auto house = house_of_longitude(
+                other.houses, source.ecliptic.longitude_deg);
+            if (!house) {
+                return std::unexpected(
+                    std::string(other_label) + " house cusps: " +
+                    house.error());
+            }
+            RelationshipBodyPosition row;
+            row.body = kBodyOrder[index];
+            row.ecliptic = source.ecliptic;
+            row.zodiac = source.zodiac;
+            row.longitude_speed_deg_per_day =
+                source.longitude_speed_deg_per_day;
+            row.retrograde = source.retrograde;
+            row.other_house = *house;
+            rows[index] = row;
+        }
+        return {};
+    };
+    if (const auto filled = fill_side(
+            base, partner, "partner", relationship.base_bodies);
+        !filled) {
+        return std::unexpected(filled.error());
+    }
+    if (const auto filled = fill_side(
+            partner, base, "base", relationship.partner_bodies);
+        !filled) {
+        return std::unexpected(filled.error());
+    }
+
+    for (std::size_t base_index = 0; base_index < kBodyCount;
+         ++base_index) {
+        for (std::size_t partner_index = 0;
+             partner_index < kBodyCount; ++partner_index) {
+            const auto match = match_aspect(
+                relationship.base_bodies[base_index]
+                    .ecliptic.longitude_deg,
+                relationship.partner_bodies[partner_index]
+                    .ecliptic.longitude_deg,
+                options.aspect_orbs);
+            if (match) {
+                relationship.aspects.push_back(RelationshipAspect{
+                    kBodyOrder[base_index],
+                    kBodyOrder[partner_index],
+                    match->kind,
+                    match->exact_angle_deg,
+                    match->separation_deg,
+                    match->orb_deg,
+                });
+            }
+        }
+    }
+    return relationship;
+}
+
 std::expected<SecondaryProgressionMoment, std::string>
 secondary_progression_moment(
     double natal_jd_tdb, double target_jd_tdb,

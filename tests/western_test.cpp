@@ -746,6 +746,195 @@ int main() {
         ++failures;
     }
 
+    if (chart) {
+        qizheng::western::Chart partner = *chart;
+        for (std::size_t index = 0;
+             index < qizheng::western::kBodyCount; ++index) {
+            partner.bodies[index].ecliptic.longitude_deg =
+                normalize_degrees(
+                    partner.bodies[index].ecliptic.longitude_deg +
+                    30.0);
+        }
+        for (double& cusp :
+             partner.houses.cusp_longitudes_deg) {
+            cusp = normalize_degrees(cusp + 30.0);
+        }
+        const auto relationship =
+            qizheng::western::build_relationship_chart(
+                *chart, partner);
+        if (!relationship) {
+            std::fprintf(stderr, "stub relationship: %s\n",
+                         relationship.error().c_str());
+            ++failures;
+        } else {
+            bool bodies_ok = true;
+            for (std::size_t index = 0;
+                 index < qizheng::western::kBodyCount; ++index) {
+                const auto& base_row =
+                    relationship->base_bodies[index];
+                const auto& partner_row =
+                    relationship->partner_bodies[index];
+                const auto base_house =
+                    qizheng::western::house_of_longitude(
+                        partner.houses,
+                        chart->bodies[index]
+                            .ecliptic.longitude_deg);
+                const auto partner_house =
+                    qizheng::western::house_of_longitude(
+                        chart->houses,
+                        partner.bodies[index]
+                            .ecliptic.longitude_deg);
+                if (!base_house || !partner_house ||
+                    base_row.body !=
+                        qizheng::western::kBodyOrder[index] ||
+                    partner_row.body !=
+                        qizheng::western::kBodyOrder[index] ||
+                    !near_abs(
+                        base_row.ecliptic.longitude_deg,
+                        chart->bodies[index]
+                            .ecliptic.longitude_deg,
+                        0.0) ||
+                    !near_abs(
+                        partner_row.ecliptic.longitude_deg,
+                        partner.bodies[index]
+                            .ecliptic.longitude_deg,
+                        0.0) ||
+                    !near_abs(
+                        base_row.longitude_speed_deg_per_day,
+                        chart->bodies[index]
+                            .longitude_speed_deg_per_day,
+                        0.0) ||
+                    base_row.retrograde !=
+                        chart->bodies[index].retrograde ||
+                    base_row.other_house != *base_house ||
+                    partner_row.other_house != *partner_house ||
+                    base_row.zodiac.sign !=
+                        chart->bodies[index].zodiac.sign ||
+                    partner_row.zodiac.sign !=
+                        partner.bodies[index].zodiac.sign) {
+                    bodies_ok = false;
+                }
+            }
+            if (!bodies_ok) {
+                std::puts("stub relationship body mismatch");
+                ++failures;
+            }
+            if (relationship->aspects.size() != 25) {
+                std::fprintf(
+                    stderr,
+                    "stub relationship aspect count %zu (want 25)\n",
+                    relationship->aspects.size());
+                ++failures;
+            } else {
+                const auto find_aspect =
+                    [&](qizheng::Body base_body,
+                        qizheng::Body partner_body)
+                    -> const qizheng::western::RelationshipAspect* {
+                    for (const auto& aspect :
+                         relationship->aspects) {
+                        if (aspect.base_body == base_body &&
+                            aspect.partner_body == partner_body) {
+                            return &aspect;
+                        }
+                    }
+                    return nullptr;
+                };
+                const auto* sun_moon =
+                    find_aspect(qizheng::Body::Sun,
+                                qizheng::Body::Moon);
+                const auto* sun_jupiter =
+                    find_aspect(qizheng::Body::Sun,
+                                qizheng::Body::Jupiter);
+                const auto* sun_uranus =
+                    find_aspect(qizheng::Body::Sun,
+                                qizheng::Body::Uranus);
+                if (sun_moon == nullptr ||
+                    sun_moon->kind !=
+                        qizheng::western::AspectKind::Opposition ||
+                    !near_abs(sun_moon->separation_deg, 179.0,
+                              1e-9) ||
+                    !near_abs(sun_moon->orb_deg, 1.0, 1e-9) ||
+                    sun_jupiter == nullptr ||
+                    sun_jupiter->kind !=
+                        qizheng::western::AspectKind::Conjunction ||
+                    !near_abs(sun_jupiter->orb_deg, 2.0, 1e-9) ||
+                    sun_uranus == nullptr ||
+                    sun_uranus->kind !=
+                        qizheng::western::AspectKind::Conjunction ||
+                    !near_abs(sun_uranus->orb_deg, 8.0, 1e-9)) {
+                    std::puts(
+                        "stub relationship aspect mismatch");
+                    ++failures;
+                }
+                const auto& first = relationship->aspects.front();
+                const auto& last = relationship->aspects.back();
+                if (first.base_body != qizheng::Body::Sun ||
+                    first.partner_body != qizheng::Body::Moon ||
+                    last.base_body != qizheng::Body::Pluto ||
+                    last.partner_body != qizheng::Body::Uranus ||
+                    last.kind !=
+                        qizheng::western::AspectKind::Square) {
+                    std::puts(
+                        "stub relationship aspect order mismatch");
+                    ++failures;
+                }
+            }
+            qizheng::western::RelationshipOptions zero_relationship;
+            zero_relationship.aspect_orbs.conjunction_deg = 0.0;
+            zero_relationship.aspect_orbs.sextile_deg = 0.0;
+            zero_relationship.aspect_orbs.square_deg = 0.0;
+            zero_relationship.aspect_orbs.trine_deg = 0.0;
+            zero_relationship.aspect_orbs.opposition_deg = 0.0;
+            const auto zero = qizheng::western::build_relationship_chart(
+                *chart, partner, zero_relationship);
+            bool exact_only = zero.has_value();
+            if (zero) {
+                if (zero->aspects.size() != 4) {
+                    exact_only = false;
+                }
+                for (const auto& aspect : zero->aspects) {
+                    if (!near_abs(aspect.orb_deg, 0.0, 0.0)) {
+                        exact_only = false;
+                    }
+                }
+            }
+            if (!exact_only) {
+                std::puts(
+                    "stub relationship zero orb mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::RelationshipOptions bad_relationship_options;
+        bad_relationship_options.aspect_orbs.square_deg = -1.0;
+        failures += expect_error(
+            "negative relationship aspect orb",
+            qizheng::western::build_relationship_chart(
+                *chart, partner, bad_relationship_options));
+        auto bad_relationship_base = *chart;
+        bad_relationship_base.bodies[0]
+            .ecliptic.longitude_deg = std::nan("");
+        failures += expect_error(
+            "relationship non-finite base longitude",
+            qizheng::western::build_relationship_chart(
+                bad_relationship_base, partner));
+        auto bad_relationship_partner = partner;
+        bad_relationship_partner.houses.cusp_longitudes_deg[0] =
+            std::nan("");
+        failures += expect_error(
+            "relationship non-finite partner cusp",
+            qizheng::western::build_relationship_chart(
+                *chart, bad_relationship_partner));
+        auto flat_relationship_partner = partner;
+        flat_relationship_partner.houses.cusp_longitudes_deg.fill(0.0);
+        failures += expect_error(
+            "relationship partner house coverage",
+            qizheng::western::build_relationship_chart(
+                *chart, flat_relationship_partner));
+    } else {
+        std::puts("relationship checks skipped without natal chart");
+        ++failures;
+    }
+
     {
         constexpr double natal_jd = 2461000.5;
         const double target_jd = natal_jd + 30.0 * 365.2422;
