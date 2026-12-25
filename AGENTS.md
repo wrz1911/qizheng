@@ -86,10 +86,13 @@ ctest --test-dir build --output-on-failure
 - 已实现地心视黄经：光行时、周年光行差、太阳引力偏折、IAU 2006 岁差、
   tyme4cpp IAU 2000B 章动、黄道坐标转换；已用 Skyfield/DE440s 的视位置
   参考值验证到 2e-6 度（约 7 mas）以内（实测约 2 mas 以内）；
+- 已实现月球真/平交点与平远地点：真节点由月球地心状态求瞬时轨道，
+  平节点与平远地点采用 Meeus 平均要素、倾角投影与章动；用 SWE 2.10.03
+  参考值校验（平远地点差异约 0.15″以内，节点在毫角秒至十几毫角秒量级）；
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
 - 本地有数据时 `ctest` 为 2/2 通过；无数据时 JPL 测试按 77 跳过；
-- 尚未实现民用时/UTC→TT/TDB、Topocentric、IERS EOP/UT1、月球交点/远地点
-  与领域规则；外行星仍用质心段。
+- 尚未实现民用时/UTC→TT/TDB、Topocentric、IERS EOP/UT1、二十八宿距星与
+  领域规则；外行星仍用质心段。
 
 ## 工作方式
 

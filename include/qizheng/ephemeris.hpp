@@ -22,6 +22,10 @@ public:
     /// 不含太阳引力偏折与行星中心修正（后续提交补齐）。
     [[nodiscard]] virtual std::expected<EclipticPosition, std::string>
     apparent_geocentric_ecliptic(Body body, double jd_tdb) const = 0;
+
+    /// 月球轨道点：真/平交点与平远地点，TDB 输入。
+    [[nodiscard]] virtual std::expected<LunarPoints, std::string>
+    lunar_points(double jd_tdb) const = 0;
 };
 
 /// 由 provider 的质心状态减去地球状态得到地心状态。

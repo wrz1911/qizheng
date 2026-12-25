@@ -72,4 +72,12 @@ JplEphemeris::apparent_geocentric_ecliptic(Body body, double jd_tdb) const {
     return detail::apparent_geocentric_ecliptic(*this, body, jd_tdb);
 }
 
+std::expected<LunarPoints, std::string>
+JplEphemeris::lunar_points(double jd_tdb) const {
+    if (!impl_) {
+        return std::unexpected("JPL ephemeris is not initialized");
+    }
+    return detail::lunar_points(*this, jd_tdb);
+}
+
 }  // namespace qizheng::ephemeris

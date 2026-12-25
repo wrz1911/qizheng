@@ -40,6 +40,13 @@ struct EclipticPosition {
     double distance_km = 0.0;
 };
 
+/// 月球轨道点；角度均在真黄道/真春分点（日期）下。
+struct LunarPoints {
+    double true_node_deg = 0.0;    ///< 瞬时/振动交点（升交点）
+    double mean_node_deg = 0.0;    ///< 平升交点（加章动，真春分点）
+    double mean_apogee_deg = 0.0;  ///< 平远地点（投影到黄道，加章动）
+};
+
 [[nodiscard]] std::string_view body_name(Body body) noexcept;
 
 }  // namespace qizheng

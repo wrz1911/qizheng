@@ -12,4 +12,7 @@ namespace qizheng::detail {
 apparent_geocentric_ecliptic(const EphemerisProvider& provider, Body body,
                              double jd_tdb);
 
+[[nodiscard]] std::expected<LunarPoints, std::string>
+lunar_points(const EphemerisProvider& provider, double jd_tdb);
+
 }  // namespace qizheng::detail

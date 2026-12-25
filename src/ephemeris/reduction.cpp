@@ -76,6 +76,18 @@ struct Matrix3 {
     };
 }
 
+[[nodiscard]] Vec3 apply_transpose(const Matrix3& matrix,
+                                   const Vec3& value) noexcept {
+    return Vec3{
+        matrix.m[0][0] * value.x + matrix.m[1][0] * value.y +
+            matrix.m[2][0] * value.z,
+        matrix.m[0][1] * value.x + matrix.m[1][1] * value.y +
+            matrix.m[2][1] * value.z,
+        matrix.m[0][2] * value.x + matrix.m[1][2] * value.y +
+            matrix.m[2][2] * value.z,
+    };
+}
+
 void rotate_x(Matrix3& matrix, double angle) noexcept {
     const double s = std::sin(angle);
     const double c = std::cos(angle);
@@ -158,6 +170,40 @@ struct PrecessionAngles {
     rotate_z(matrix, -(angles.psib + dpsi));
     rotate_x(matrix, -true_obliquity);
     return matrix;
+}
+
+[[nodiscard]] double normalize_degrees(double degrees) noexcept {
+    double normalized = std::fmod(degrees, 360.0);
+    if (normalized < 0.0) {
+        normalized += 360.0;
+    }
+    return normalized;
+}
+
+[[nodiscard]] double mean_lunar_node_deg(double t) noexcept {
+    // Meeus, Astronomical Algorithms, 2nd ed., ch. 47, eq. 47.7 variants;
+    // mean ecliptic and equinox of date.
+    return normalize_degrees(
+        125.0445479 - 1934.1362891 * t + 0.0020754 * t * t +
+        t * t * t / 467441.0 - t * t * t * t / 60616000.0);
+}
+
+[[nodiscard]] double mean_lunar_perigee_deg(double t) noexcept {
+    // Meeus, Astronomical Algorithms, 2nd ed., p. 343.
+    return normalize_degrees(
+        83.3532465 + 4069.0137287 * t - 0.0103200 * t * t -
+        t * t * t / 80053.0 + t * t * t * t / 18999000.0);
+}
+
+[[nodiscard]] double project_apogee_to_ecliptic(double apogee_deg,
+                                                double node_deg) noexcept {
+    constexpr double mean_inclination_deg = 5.1453964;
+    const double delta = (apogee_deg - node_deg) * kPi / 180.0;
+    const double inclination = mean_inclination_deg * kPi / 180.0;
+    const double projected =
+        std::atan2(std::sin(delta) * std::cos(inclination),
+                   std::cos(delta)) * 180.0 / kPi;
+    return normalize_degrees(node_deg + projected);
 }
 
 /// Standard annual aberration (plus the tiny solar-potential term).
@@ -264,6 +310,70 @@ apparent_geocentric_ecliptic(const EphemerisProvider& provider, Body body,
     result.latitude_deg =
         std::asin(std::clamp(z, -1.0, 1.0)) * 180.0 / kPi;
     result.distance_km = distance_km;
+    return result;
+}
+
+std::expected<LunarPoints, std::string>
+lunar_points(const EphemerisProvider& provider, double jd_tdb) {
+    const auto moon = provider.barycentric_state(Body::Moon, jd_tdb);
+    if (!moon) {
+        return std::unexpected(moon.error());
+    }
+    const auto earth = provider.barycentric_state(Body::Earth, jd_tdb);
+    if (!earth) {
+        return std::unexpected(earth.error());
+    }
+
+    const double t = (jd_tdb - kJ2000) / kDaysPerCentury;
+    double dpsi = 0.0;
+    double deps = 0.0;
+    tyme::nutation2000b::compute(t, dpsi, deps);
+    const double nutation_deg = dpsi * 180.0 / kPi;
+
+    const double mean_node_mean_equinox = mean_lunar_node_deg(t);
+    const double mean_perigee = mean_lunar_perigee_deg(t);
+    const double projected_apogee = project_apogee_to_ecliptic(
+        normalize_degrees(mean_perigee + 180.0), mean_node_mean_equinox);
+
+    LunarPoints result;
+    result.mean_node_deg = normalize_degrees(mean_node_mean_equinox +
+                                             nutation_deg);
+    result.mean_apogee_deg =
+        normalize_degrees(projected_apogee + nutation_deg);
+
+    // Osculating ascending node from the geocentric lunar state.  The
+    // ecliptic pole of J2000 and the geocentric position/velocity define the
+    // instantaneous orbital plane.
+    const Vec3 relative_position =
+        subtract(moon->position, earth->position);
+    const Vec3 relative_velocity =
+        subtract(moon->velocity, earth->velocity);
+    const Vec3 angular_momentum = cross(relative_position, relative_velocity);
+    double true_eps = 0.0;
+    const Matrix3 matrix = nutation_precession_matrix(t, true_eps);
+    // The ecliptic plane precesses; the node must be taken against the
+    // ecliptic of date, not against the J2000 ecliptic.
+    const Vec3 ecliptic_pole_true_equatorial{
+        0.0, -std::sin(true_eps), std::cos(true_eps)};
+    const Vec3 ecliptic_pole_icrs =
+        apply_transpose(matrix, ecliptic_pole_true_equatorial);
+    const Vec3 node_vector = cross(ecliptic_pole_icrs, angular_momentum);
+    if (!(norm(node_vector) > 0.0)) {
+        return std::unexpected("degenerate lunar orbit");
+    }
+    const Vec3 node_equatorial = apply(matrix, normalize(node_vector));
+    const double cos_eps = std::cos(true_eps);
+    const double sin_eps = std::sin(true_eps);
+    const double x = node_equatorial.x;
+    const double y = cos_eps * node_equatorial.y +
+                     sin_eps * node_equatorial.z;
+    const double z = -sin_eps * node_equatorial.y +
+                     cos_eps * node_equatorial.z;
+    result.true_node_deg =
+        normalize_degrees(std::atan2(y, x) * 180.0 / kPi);
+    // The node is constructed on the ecliptic, so z is a useful consistency
+    // check during development; it is not part of the public lunar points.
+    (void)z;
     return result;
 }
 

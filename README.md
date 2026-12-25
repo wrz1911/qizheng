@@ -43,7 +43,8 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 地心视黄经归算（TDB 输入）：光行时、周年光行差、太阳引力偏折、
   IAU 2006 岁差、IAU 2000B 章动与黄道坐标转换；
 - [ ] 民用时/UTC 到 TT/TDB 的时间尺度、闰秒与 ΔT 接口；
-- [ ] 月球真/平交点与远地点、二十八宿距星；
+- [x] 月球真/平交点与平远地点（Meeus/IERS 平均要素、章动与黄道投影）；
+- [ ] 二十八宿距星；
 - [ ] 七政四余最小垂直切片；
 - [ ] 规则、限运与数据导入；
 - [ ] 基于 libliui 的应用（独立仓库或独立应用目录）。
@@ -55,12 +56,14 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   质心位置与 km/day 速度；
 - `qizheng::ephemeris::JplEphemeris::apparent_geocentric_ecliptic(...)`：
   返回地心视黄道经度、纬度与距离（当前输入为 TDB）；
+- `qizheng::ephemeris::JplEphemeris::lunar_points(...)`：
+  返回真节点、平节点与平远地点（真黄道/真春分点，TDB 输入）；
 - `qizheng::geocentric_state(...)`：由质心状态减去地球状态得到地心状态。
 
 当前 `de440s` 读取器的口径：水星、金星、地球、月亮使用行星中心段，
 火星及外行星使用质心段；外行星中心修正是后续工作。
 
-视位置归算当前不含太阳系统 Topocentric 修正与 IERS EOP/UT1；
+视位置归算当前不含 Topocentric 修正与 IERS EOP/UT1；
 输入为 TDB，尚未接民用时/UTC。细节与精度边界见
 [docs/ASTRONOMY.md](docs/ASTRONOMY.md)。
 

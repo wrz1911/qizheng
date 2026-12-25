@@ -85,6 +85,22 @@ constexpr ExpectedEcliptic kEclipticReference[] = {
      355.2033618354534, -2.403096364158596},
 };
 
+struct ExpectedLunarPoints {
+    double jd;
+    double true_node_deg;
+    double mean_node_deg;
+    double mean_apogee_deg;
+};
+
+// Swiss Ephemeris 2.10.03 reference (default flags: true equinox/ecliptic
+// of date). It is used only as a development oracle.
+constexpr ExpectedLunarPoints kLunarReference[] = {
+    {2451545.0, 123.95406327630897, 125.04068517530861,
+     263.4642504790729},
+    {2461000.5, 345.2702251557569, 344.34121337076607,
+     236.662567000886},
+};
+
 bool near(double actual, double expected, double tolerance) {
     return std::abs(actual - expected) <= tolerance;
 }
@@ -153,6 +169,31 @@ int main() {
                          "%s mismatch: longitude error %.9g deg, "
                          "latitude error %.9g deg\n",
                          expected.label, longitude_error, latitude_error);
+            return 1;
+        }
+    }
+
+    for (const auto& expected : kLunarReference) {
+        const auto lunar = ephemeris->lunar_points(expected.jd);
+        if (!lunar) {
+            std::fprintf(stderr, "lunar points: %s\n",
+                         lunar.error().c_str());
+            return 1;
+        }
+        const double true_error =
+            std::abs(lunar->true_node_deg - expected.true_node_deg);
+        const double mean_node_error =
+            std::abs(lunar->mean_node_deg - expected.mean_node_deg);
+        const double apogee_error =
+            std::abs(lunar->mean_apogee_deg - expected.mean_apogee_deg);
+        if (!near(true_error, 0.0, 1e-4) ||
+            !near(mean_node_error, 0.0, 1e-4) ||
+            !near(apogee_error, 0.0, 1e-4)) {
+            std::fprintf(stderr,
+                         "lunar points mismatch at %.1f: true %.9g, "
+                         "mean node %.9g, apogee %.9g deg\n",
+                         expected.jd, true_error, mean_node_error,
+                         apogee_error);
             return 1;
         }
     }
