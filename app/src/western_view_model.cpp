@@ -610,6 +610,17 @@ make_western_relationship_view_model(
                            partner_request.location.longitude_deg)},
         WesternRow{"说明", "跨盘相位与互落宫位"},
     };
+    view.relationship_partner_ascendant =
+        sign_degree_text(partner_view->chart.angles.ascendant_deg);
+    view.relationship_partner_midheaven =
+        sign_degree_text(partner_view->chart.angles.midheaven_deg);
+    for (std::size_t index = 0; index < western::kHouseCount;
+         ++index) {
+        view.relationship_partner_houses[index] = WesternRow{
+            std::to_string(index + 1) + "宫",
+            sign_degree_text(partner_view->chart.houses
+                                 .cusp_longitudes_deg[index])};
+    }
 
     view.relationship_table.reserve(western::kBodyCount);
     for (std::size_t index = 0; index < western::kBodyCount;

@@ -646,7 +646,22 @@ int main() {
                             std::to_string(
                                 expected->partner_bodies[0]
                                     .other_house) +
-                            "宫";
+                            "宫" &&
+                    relationship->relationship_partner_ascendant ==
+                        partner_view->ascendant &&
+                    relationship->relationship_partner_midheaven ==
+                        partner_view->midheaven;
+                for (std::size_t index = 0; index <
+                     qizheng::western::kHouseCount; ++index) {
+                    if (relationship->relationship_partner_houses[index]
+                                .label !=
+                            partner_view->houses[index].label ||
+                        relationship->relationship_partner_houses[index]
+                                .value !=
+                            partner_view->houses[index].value) {
+                        ok = false;
+                    }
+                }
                 for (std::size_t index = 0; index <
                      qizheng::western::kBodyCount; ++index) {
                     if (!near(

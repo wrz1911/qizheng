@@ -99,6 +99,11 @@ struct WesternViewModel {
     std::vector<WesternAspectRow> relationship_aspects;
     /// 关系盘跨盘相位连线；进入其他盘种时为空。
     std::vector<WesternRelationshipLine> relationship_lines;
+    /// 关系盘第二盘上升/中天与十二宫宫头文本；进入其他盘种为空。
+    std::string relationship_partner_ascendant;
+    std::string relationship_partner_midheaven;
+    std::array<WesternRow, western::kHouseCount>
+        relationship_partner_houses{};
 };
 
 /// 共享目标时刻的显式输入；为空时由流年/推运视图使用本命时刻。
@@ -169,7 +174,10 @@ make_western_composite_view_model(
 /// 生成互落宫位与跨盘相位；内圈沿用第一盘 `Chart` 容器，第二盘十曜写入
 /// `relationship_bodies`（宫位为落入第一盘宫头），右侧互落宫位表列出双方
 /// 星曜落入对方宫头的宫位，跨盘相位按第一盘→第二盘格式化。标题“关系盘”，
-/// 副标题“跨盘关系 · 宫制”；`relationship_rows` 列出两盘 UT1、地点与说明。
+/// 副标题“跨盘关系 · 宫制”；`relationship_rows` 列出两盘 UT1、地点与说明；
+/// `relationship_partner_ascendant`/`relationship_partner_midheaven` 与
+/// `relationship_partner_houses` 保存第二盘自己的上升/中天与十二宫宫头，
+/// 供页面并列展示（第一盘仍为视图的 `ascendant`/`midheaven`/`houses`）。
 [[nodiscard]] std::expected<WesternViewModel, std::string>
 make_western_relationship_view_model(
     const EphemerisProvider& provider,

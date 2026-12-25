@@ -870,15 +870,25 @@ template <std::size_t N>
     }
     constexpr float kRowTop = 108.0f;
     constexpr float kRowHeight = 22.0f;
+    const std::string ascendant_value =
+        relationship
+            ? "一 " + view.ascendant + " / 二 " +
+                  view.relationship_partner_ascendant
+            : view.ascendant;
+    const std::string midheaven_value =
+        relationship
+            ? "一 " + view.midheaven + " / 二 " +
+                  view.relationship_partner_midheaven
+            : view.midheaven;
     if (const auto result = draw_label_value(
             surface, kLeftX, 78.0f, kRowTop, kRowHeight, "上升",
-            view.ascendant, label, value);
+            ascendant_value, label, value);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
     if (const auto result = draw_label_value(
             surface, kLeftX, 78.0f, kRowTop + kRowHeight, kRowHeight,
-            "中天", view.midheaven, label, value);
+            "中天", midheaven_value, label, value);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -887,11 +897,86 @@ template <std::size_t N>
         "宫制", view.house_system, label, value);
 }
 
+[[nodiscard]] libliui_result draw_relationship_house_table(
+    const PageSurface& surface, const WesternViewModel& view) {
+    if (const auto result = draw_section_heading(
+            surface, kLeftX, 190.0f, kLeftWidth, "两盘十二宫宫头");
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    TextStyle header;
+    TextStyle label;
+    TextStyle value;
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text_dim, 10.0f, false,
+            header);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text_dim, 10.8f, false, label);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.style(
+            TextRole::label, ThemeColor::text, 10.8f, false, value);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    constexpr float kBaseX = kLeftX + 88.0f;
+    constexpr float kPartnerX = kLeftX + 204.0f;
+    if (const auto result = surface.text_row(
+            kLeftX, 210.0f, 18.0f, "宫", header);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.text_row(
+            kBaseX, 210.0f, 18.0f, "第一盘", header);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.text_row(
+            kPartnerX, 210.0f, 18.0f, "第二盘", header);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    constexpr float kRowTop = 232.0f;
+    constexpr float kRowHeight = 20.2f;
+    for (std::size_t index = 0; index < view.houses.size();
+         ++index) {
+        const float top =
+            kRowTop + kRowHeight * static_cast<float>(index);
+        if (const auto result = surface.text_row(
+                kLeftX, top, kRowHeight, view.houses[index].label,
+                label);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        if (const auto result = surface.text_row(
+                kBaseX, top, kRowHeight,
+                view.houses[index].value, value);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        if (const auto result = surface.text_row(
+                kPartnerX, top, kRowHeight,
+                view.relationship_partner_houses[index].value,
+                value);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
 [[nodiscard]] libliui_result draw_house_table(
     const PageSurface& surface, const WesternViewModel& view) {
     const bool progression = !view.progression_rows.empty();
     const bool composite = !view.composite_rows.empty();
     const bool relationship = !view.relationship_rows.empty();
+    if (relationship) {
+        return draw_relationship_house_table(surface, view);
+    }
     if (const auto result = draw_section_heading(
             surface, kLeftX, 190.0f, kLeftWidth,
             view.transit ? "本命十二宫宫头"
@@ -988,7 +1073,7 @@ template <std::size_t N>
                         "星座：热带黄道，每宫 30°。",
                         placidus ? "宫头：Placidus 半日弧三等分。"
                                  : "宫头：整宫制以星座 0° 为界。",
-                        "内圈第一盘，外圈第二盘；宫头取第一盘。",
+                        "内圈第一盘（一），外圈第二盘（二）；圆盘宫头取第一盘。",
                         "中心线为第一盘→第二盘跨盘相位。",
                         "右侧表列双方星曜互落对方宫位。",
                         "相位只计跨盘十曜黄经，不含入出相。",

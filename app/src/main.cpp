@@ -1457,6 +1457,45 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
         };
     add_state("state.relationship", "关系信息",
               store(relationship_info(views.western_relationship)));
+    const auto relationship_partner_angle =
+        [](const qizheng::app::WesternViewModel* view,
+           bool ascendant) -> std::string {
+        if (view == nullptr) {
+            return {};
+        }
+        return ascendant
+                   ? view->relationship_partner_ascendant
+                   : view->relationship_partner_midheaven;
+    };
+    add_state("state.relationship_partner_ascendant",
+              "关系盘第二盘上升",
+              store(relationship_partner_angle(
+                  views.western_relationship, true)));
+    add_state("state.relationship_partner_midheaven",
+              "关系盘第二盘中天",
+              store(relationship_partner_angle(
+                  views.western_relationship, false)));
+    const auto relationship_partner_houses =
+        [](const qizheng::app::WesternViewModel* view) {
+            std::string text;
+            if (view == nullptr) {
+                return text;
+            }
+            for (const auto& row :
+                 view->relationship_partner_houses) {
+                if (!text.empty()) {
+                    text += " · ";
+                }
+                text += row.label;
+                text += " ";
+                text += row.value;
+            }
+            return text;
+        };
+    add_state("state.relationship_partner_houses",
+              "关系盘第二盘十二宫宫头",
+              store(relationship_partner_houses(
+                  views.western_relationship)));
     add_state("state.local_time_text", "当前四柱用时文本",
               store(current.local_time_text));
     add_state("state.four_pillars_active", "四柱用时已启用",

@@ -159,6 +159,9 @@ host 的 grant 提供：
 | `state.progression` | 推运信息（本命/目标/推运/年龄/留空说明）；不可用时为空 |
 | `state.composite` | 组合盘信息（第一盘/第二盘 UT1、地点一/地点二、合成说明）；不可用时为空 |
 | `state.relationship` | 关系盘信息（第一盘/第二盘 UT1、地点一/地点二、跨盘说明）；不可用时为空 |
+| `state.relationship_partner_ascendant` | 关系盘第二盘上升（星座度数文本）；非关系盘或不可用时为空 |
+| `state.relationship_partner_midheaven` | 关系盘第二盘中天（星座度数文本）；非关系盘或不可用时为空 |
+| `state.relationship_partner_houses` | 关系盘第二盘十二宫宫头，格式 `1宫 天秤 27°25′ · … · 12宫 天秤 1°48′`；非关系盘或不可用时为空 |
 
 `input.*` 只在面板打开时投影。`state.input_time_basis` 与
 `state.input_house_system` 反映面板选择，即使已取消也可能保留上次草稿
@@ -208,6 +211,10 @@ UT1 … · 地点一 北纬 … · 东经 … · 地点二 北纬 … · 东经 
 `state.relationship` 对应已构建的关系盘视图，格式为 `第一盘 UT1 … ·
 第二盘 UT1 … · 地点一 北纬 … · 东经 … · 地点二 北纬 … · 东经 … · 说明
 跨盘相位与互落宫位`；第二盘输入与组合盘共用，不可用时为空。
+`state.relationship_partner_ascendant`/`midheaven`/`partner_houses`
+对应关系盘页“关系盘面”块中的第二盘升中与左栏“两盘十二宫宫头”的
+第二盘列；第一盘升中与宫头仍在画面中展示，`state.relationship` 本身
+不扩充这些字段。
 `state.partner_time_text`/`state.partner_latitude`/
 `state.partner_longitude` 显示第二盘的显式覆盖值（不是生效值）；
 `state.partner_time_jd_override` 只在第二盘面板打开时反映当前时刻是否为
@@ -475,8 +482,10 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   `state.relationship` 含第一盘/第二盘 UT1、地点一/地点二与“说明 跨盘
   相位与互落宫位”；打开第二盘面板修改第二盘时刻并应用后
   `state.relationship`/`state.composite` 同时更新；清空第二盘时刻并应用后
-  关系盘第二盘时间跟随第一盘；真实快照核对双轮关系页、关系十曜互落
-  宫位表、跨盘相位表与关系信息块；
+  关系盘第二盘时间跟随第一盘；`state.relationship_partner_ascendant`/
+  `midheaven` 非空，`state.relationship_partner_houses` 恰有 12 段、以
+  “1宫 ”开头并含“12宫 ”；真实快照核对双轮关系页、左上“一/二”上升/
+  中天、三列两盘宫头表、关系十曜互落宫位表、跨盘相位表与关系信息块；
 - 第二盘输入面板的 LAP 验证：以 `--chart-kind composite` 且不提供第二盘
   启动参数时初始 `state.composite` 的第二盘等于第一盘；点击
   `topbar.partner` 后 `state.partner_open` 为 `true`，三个字段初始为空；

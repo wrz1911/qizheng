@@ -225,10 +225,12 @@ ctest --test-dir build-app --output-on-failure
   顶部“参考地点”面板（540×310）可把组合盘宫头从中点法切换为参考地点法
   并填写独立第三地点；设置独立保存，第一盘宫制变化后按新宫制重建；组合盘
   页副标题与“组合”说明行标出当前方法。
-  关系盘页复用双轮圆盘：内圈第一盘、外圈第二盘，宫头取第一盘，中心画
+  关系盘页复用双轮圆盘：内圈第一盘、外圈第二盘，圆盘宫头取第一盘，中心画
   第一盘→第二盘跨盘相位；右侧“关系十曜”列出双方星座度数与互落对方宫位，
-  “跨盘相位”列出跨盘主要相位；左栏“关系”块列出两盘 UT1 与地点；组合盘
-  与关系盘共用第二盘面板与覆盖值，修改第二盘后面板只重建这两页。
+  “跨盘相位”列出跨盘主要相位；左上并列两盘上升/中天（一/二），左栏
+  “两盘十二宫宫头”三列表格并列两盘宫头；左栏“关系”块列出两盘 UT1 与
+  地点；组合盘与关系盘共用第二盘面板与覆盖值，修改第二盘后面板只重建
+  这两页。
   各盘共用的星盘时刻、地点与西洋宫制由启动参数或“时间/地点”面板配置；面板有星盘时刻（UTC/UT1）、
   四柱用时（北京时间口径）、经纬度、流年虚岁、返照目标时刻、流年/推运
   共享目标时刻、Placidus/整宫制与昼夜（卦气）。星盘时刻留空保持
@@ -358,10 +360,10 @@ ctest --test-dir build-app --output-on-failure
   `chart_menu.relationship`（第 8 项）与 `state.relationship`；`qizheng.app`
   核对关系盘视图五行/互落宫位/跨盘相位/非法第二盘与八项菜单；真实 LAP
   核对菜单切换、第二盘面板更新两页、清空第二盘时间后跟随第一盘与快照；
-  八盘种菜单重拍；尚未实现关系盘相位过滤/搜索、第二盘宫头/上升单独
-  展示、比较盘；
+  八盘种菜单重拍；关系盘双盘宫头/升中并列由 ADR-0042 接入；尚未实现
+  关系盘相位过滤/搜索、圆盘叠加第二盘宫头与比较盘；
 - 下一步（尚未实现）：JD 覆盖的“沿用第一盘”清除、关系盘相位过滤/搜索与
-  第二盘宫头/升中展示；参考地点的城市库/预设/自动推导；推运的逆向、本命/推运双轮、
+  圆盘叠加第二盘宫头；参考地点的城市库/预设/自动推导；推运的逆向、本命/推运双轮、
   本命→推运相位与日期范围搜索；再按 ADR-0016 继续比较等西洋进阶盘种；
   流年日期范围搜索、
   自身角度/宫位与星体间相位待后续；同时流年星与行限、星格、输入完善；
@@ -389,7 +391,7 @@ ctest --test-dir build-app --output-on-failure
   双轮流年页、次限推运时间键与单轮推运页已实现，流年日期搜索/自身角度、
   推运进阶（逆向/双轮/日期搜索）尚未实现；关系盘与组合中点盘领域已
   实现，组合盘单轮页、双轮关系盘页、第二盘输入面板与组合盘参考地点面板
-  已接入，但关系盘相位过滤/搜索、第二盘宫头/升中展示与 JD 覆盖的直接
+  已接入，但关系盘相位过滤/搜索、圆盘叠加第二盘宫头与 JD 覆盖的直接
   清除尚未实现；比较盘与主限/太阳弧角尚未实现；
   外行星仍用质心段；GoodStar 其余数表待导入。
 
@@ -856,6 +858,22 @@ ctest --test-dir build-app --output-on-failure
   `western_page.cpp`、`main.cpp`、`app_test.cpp`；决定见
   [ADR-0041](docs/adr/0041-app-composite-reference-place.md)、
   `docs/APP.md` 与 `docs/LAP.md`。
+- **应用关系盘并列两盘宫头与升中（2026-12-25，已实现）**：关系盘视图新增
+  `relationship_partner_ascendant`、`relationship_partner_midheaven` 与
+  `relationship_partner_houses`（12 项 `WesternRow`），值取自关系视图构建
+  时已有的第二盘本命视图（`partner_view`）；其他盘种保持为空。关系盘页
+  左上上升/中天改为“一 <第一盘> / 二 <第二盘>”，左栏宫头块改为
+  “两盘十二宫宫头”，表头“宫/第一盘/第二盘”，12 行并列两盘宫头，行高
+  20.2、起点 232；说明第 3 行改为“内圈第一盘（一），外圈第二盘（二）；
+  圆盘宫头取第一盘。”；圆盘与中心相位仍取第一盘宫头，右侧两表与关系块
+  不变。LAP 增加 `state.relationship_partner_ascendant`/`midheaven`/
+  `partner_houses`（后者为 `1宫 … · … · 12宫 …`），`state.relationship`
+  仍只对应“关系”块五行。`qizheng.app` 核对三项与第二盘视图一致；真实
+  LAP 核对状态非空、12 段宫头、第二盘修改后两页重建；重拍关系盘截图并
+  目检左上并列表头与说明无重叠。来源：`western_view_model.hpp/.cpp`、
+  `western_page.cpp`、`main.cpp`、`app_test.cpp`；决定见
+  [ADR-0042](docs/adr/0042-app-relationship-partner-cusps.md)、
+  `docs/APP.md` 与 `docs/LAP.md`。
 
 ## 相关文档
 
@@ -918,4 +936,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0039](docs/adr/0039-app-western-relationship-chart.md)
 - [ADR-0040](docs/adr/0040-western-composite-reference-place.md)
 - [ADR-0041](docs/adr/0041-app-composite-reference-place.md)
+- [ADR-0042](docs/adr/0042-app-relationship-partner-cusps.md)
 - [NOTICE.md](NOTICE.md)
