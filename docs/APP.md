@@ -18,6 +18,9 @@ UTC→UT1 的 ΔT 模型与民用时输入见
 [ADR-0018](adr/0018-in-app-time-location-input.md)。
 应用可选的 LAP 调试/观察接口见
 [ADR-0017](adr/0017-lap-debug-and-observation.md) 与 [LAP.md](LAP.md)。
+四柱/节气月的领域历法层见 [SIZHU.md](SIZHU.md) 与
+[ADR-0019](adr/0019-four-pillars-and-solar-month.md)；应用尚未接入该层，
+当前仍使用显式年柱/月支/时支。
 
 ![七政四余整页与盘种菜单](images/qizheng-app-2025.png)
 
@@ -88,7 +91,8 @@ TDB 反演。
   Esc 取消；点击面板外也取消。取消或点击外部丢弃未提交草稿；面板
   打开时七政四余快捷键与盘种菜单快捷键不生效；
 - 时刻变化只更新 TDB/UT1、星曜位置与页脚时间来源，不自动推算时支、
-  年柱或节气月支；身宫法与显式年柱/月支保持原值。没有本地时区、
+  年柱或节气月支；身宫法与显式年柱/月支保持原值。领域层
+  `four_pillars` 已可独立推算四柱，但尚未接入本面板。没有本地时区、
   夏令时、真太阳时或城市库；
 - LAP 把它投影为 `topbar.time_location`、`input.*` 对象与 `state.input_*`
   状态，点击与文本/键盘注入走真实窗口路径；详见 [LAP.md](LAP.md)。
@@ -269,9 +273,11 @@ libstdc++ ABI，真实窗口已验证。libliui 当前公共 ABI 是实验性的
 | `--help` | | 显示帮助 |
 
 `--utc`/`--ut1` 与 `--jd-tdb`/`--jd-ut1` 是两组互斥的时间输入；
-`--utc` 与 `--ut1` 也只能给一个。民用时只决定天文位置所需的 TDB/UT1，
+  `--utc` 与 `--ut1` 也只能给一个。民用时只决定天文位置所需的 TDB/UT1，
 不推算四柱或节气月。应用内“时间/地点”面板使用同一套民用时解析、换算
-与 ΔT 模型；命令行参数仍是启动初始值。
+与 ΔT 模型；命令行参数仍是启动初始值。领域层的
+[four_pillars](SIZHU.md) 是独立的四柱历法 API，应用尚未用它替换显式
+年柱/月支/时支。
 
 `--latitude`/`--longitude` 的默认 0°/0° 是显式示例值，会在西洋页头显示，
 不是任意城市或隐藏地点；当前只有西洋盘使用地点，七政四余后续的日月升落
@@ -294,11 +300,13 @@ libstdc++ ABI，真实窗口已验证。libliui 当前公共 ABI 是实验性的
   输入的是 UTC/UT1 民用时（或保持当前 TDB/UT1）、显式经纬度与宫制。
 - 应用内输入包括盘种菜单与“时间/地点”面板；切换盘种不会修改时间、
   地点与宫制。七政四余的时支、身宫法、年柱与月支仍按原有命令行/
-  键盘方式提供，输入面板不会由时刻自动推算它们。
+  键盘方式提供，输入面板不会由时刻自动推算它们。领域层
+  `four_pillars` 可由地方民用时给出四柱与节气月支，但应用尚未接入。
 - 时支是独立输入，首版不在内部处理时区、夏令时或真太阳时。
 - 年柱与节气月支是独立显式输入，不由 TDB/UT1 或时支自动换算；年干与
   年支必须组成合法六十甲子，命令行成对校验。页头中的“显式”即指这
-  组输入；命宫支取自命盘，时支取自 `ChartRequest`。
+  组输入；命宫支取自命盘，时支取自 `ChartRequest`。领域层四柱 API
+  的输入口径与年份边界见 [SIZHU.md](SIZHU.md)。
 - UTC→UT1 现由 `ut1_jd_from_civil` 按 GoodStar ΔT 年表模型提供；它不是
   IERS DUT1/EOP 的实时值，IERS EOP/DUT1 仍未实现。使用 `--utc`/`--ut1`
   时页脚显示时间来源，例如“UTC 2025-08-01 12:00:00”。
@@ -441,9 +449,13 @@ app/src/main.cpp              参数、libliui 窗口、事件循环、快照、
   面板打开，取消、`Esc` 与点击面板外均关闭。`render.snapshot` 按协议
   返回最近缓存帧，动作后的截图在需要时连续抓取并比较 `frame_generation`；
 - 应用构建通过 `-Wall -Wextra -Wpedantic`，零警告；
-- 默认构建为 17/17 测试通过（含 `qizheng.limit`、`qizheng.ganzhi`、
-  `qizheng.huayao`、`qizheng.shensha`、`qizheng.dignity`、`qizheng.helper`、
-  `qizheng.western`）；开启应用后为 18/18。
+- 领域 `qizheng.four_pillars` 核对 1893-12-26 辰时、2025 立春/惊蛰的
+  年/月柱切换与中气不换月、以独立 JDN 公式核对的 60 天日柱/时柱、
+  两种晚子时规则、非法输入和年份边界；详见 [SIZHU.md](SIZHU.md)；
+- 默认构建为 18/18 测试通过（含 `qizheng.limit`、`qizheng.ganzhi`、
+  `qizheng.four_pillars`、`qizheng.huayao`、`qizheng.shensha`、
+  `qizheng.dignity`、`qizheng.helper`、`qizheng.western`）；开启应用后为
+  19/19。
 
 PNG 快照是人工验收材料，不是自动 CTest 的像素基准。
 
@@ -457,6 +469,8 @@ PNG 快照是人工验收材料，不是自动 CTest 的像素基准。
   摘要，但尚无应用内年柱/月支直接输入/选择器（已有 `[`/`]`、`,`/`.`
   键盘步进）、完整化曜 24 表与神煞 99 表面板、`Chart` 接入，恩难详情
   面板也尚未接入；
+- 应用内本地民用时输入与四柱/节气月展示；领域 `four_pillars` 已实现，
+  但应用尚未接入，年柱/月支/时支仍为显式输入；
 - 应用摘要尚未显示卦气（需要显式昼夜与太阳/太阴宫输入）；
 - 应用安装、桌面入口、发行包与独立应用仓库；
 - 西洋返照、流年、推运、太阳弧角、关系、组合、比较等盘种；

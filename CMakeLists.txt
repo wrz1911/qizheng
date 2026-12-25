@@ -20,6 +20,7 @@ add_library(qizheng_core STATIC
     src/self.cpp
     src/limit.cpp
     src/ganzhi.cpp
+    src/four_pillars.cpp
     src/huayao.cpp
     src/shensha.cpp
     src/dignity.cpp

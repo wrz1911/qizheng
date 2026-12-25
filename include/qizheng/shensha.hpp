@@ -131,7 +131,8 @@ struct FourKillPosition {
     MansionPosition position{};
 };
 
-/// 神煞输入。年柱与节气月支、时支由历法/输入层提供，本库不换算四柱。
+/// 神煞输入。年柱、节气月支与时支由调用方提供；可用 `four_pillars`
+/// 推算，本函数不换算四柱。
 struct ShenshaInput {
     HeavenlyStem year_stem = HeavenlyStem::Jia;
     EarthlyBranch year_branch = EarthlyBranch::Zi;

@@ -5,6 +5,9 @@
   `shensha_palaces`、`stemRanges`
 - 承接：[ADR-0010](0010-shensha-tables-and-rules.md)
 
+> 后续：[ADR-0019](0019-four-pillars-and-solar-month.md) 已实现四柱与
+> 节气月领域历法层；神煞输入仍由调用方显式提供，应用尚未接入。
+
 ## 背景
 
 GoodStar `shensha.json` 的 `stemRanges` 给出十二干神的起止宿度，规则是

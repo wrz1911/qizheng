@@ -37,6 +37,10 @@ add_executable(qizheng_ganzhi_test ganzhi_test.cpp)
 target_link_libraries(qizheng_ganzhi_test PRIVATE Qizheng::Core)
 add_test(NAME qizheng.ganzhi COMMAND qizheng_ganzhi_test)
 
+add_executable(qizheng_four_pillars_test four_pillars_test.cpp)
+target_link_libraries(qizheng_four_pillars_test PRIVATE Qizheng::Core)
+add_test(NAME qizheng.four_pillars COMMAND qizheng_four_pillars_test)
+
 add_executable(qizheng_huayao_test huayao_test.cpp)
 target_link_libraries(qizheng_huayao_test PRIVATE Qizheng::Core)
 add_test(NAME qizheng.huayao COMMAND qizheng_huayao_test)

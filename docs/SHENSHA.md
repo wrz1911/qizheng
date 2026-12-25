@@ -48,9 +48,10 @@
 - `month_branch`：节气月支；
 - `hour_branch`：时支。
 
-本库当前不由公历/农历时刻推算四柱、节气月或时支。`shensha.json` 没有使用
-`lifeBranch` 或 `yearStemLifeBranch` 索引；本实现只覆盖数据实际使用的五种
-索引。
+`qizheng::four_pillars` 现可由地方民用时推算四柱、节气月支与时支（见
+[SIZHU.md](SIZHU.md)）；`ShenshaInput` 本身仍只接受显式字段。
+`shensha.json` 没有使用 `lifeBranch` 或 `yearStemLifeBranch` 索引；
+本实现只覆盖数据实际使用的五种索引。
 
 ## 已实现规则与落宫
 
@@ -217,7 +218,8 @@ guaqi(const GuaqiInput& input);
 ## 尚未实现
 
 - `otherReadings` 中的其他说法；
-- 四柱、节气月与时支的历法推算；
+- 神煞自动接入四柱历法层；当前 `ShenshaInput` 仍需调用方显式传入年柱、
+  月支与时支；
 - 神煞进入 `Chart`；应用整页左侧已有显式年柱/月支/时支下空亡、孤虚、
   四煞与八张选表的摘要，并可用 `[`/`]`、`,`/`.` 步进年柱/月支；尚无直接
   输入/选择器与完整 99 表面板；应用整页摘要尚未显示卦气（需要昼夜与

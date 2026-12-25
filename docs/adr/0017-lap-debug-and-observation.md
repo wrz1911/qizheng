@@ -67,7 +67,7 @@
 - `command chart.set_kind` 切回七政四余；
 - `input.inject` 的 pointer 按下打开菜单，key `Escape` 关闭菜单；
 - 未传 `--agency` 的普通 `--snapshot` 仍正常；
-- 现有 CTest 18/18 通过，严格警告构建零警告。
+- 该里程碑完成时 CTest 18/18 通过，严格警告构建零警告。
 
 ## 参考
 

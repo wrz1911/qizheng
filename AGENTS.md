@@ -176,6 +176,14 @@ ctest --test-dir build-app --output-on-failure
   与太阳/太阴宫（按《张果星宗》卷 568 算例的逆数口径）；神煞不进入 `Chart`；
   应用整页左侧显示显式年柱/月支/时支下的空亡/孤虚/四煞与八选表；
   见 ADR-0010/ADR-0011/ADR-0012/ADR-0014 与 SHENSHA.md；
+- 已实现四柱与节气月历法层：`Pillar`、`FourPillars`、
+  `FourPillarsOptions`、`LateZiRule`、`pillar_name` 与 `four_pillars`；
+  输入为不带时区的地方民用时，年柱以立春、月柱以十二节（非中气）为界，
+  晚子时支持 NextDay（默认）与 SameDay 两种规则；内部用 tyme4cpp 的节气
+  （北京时间口径）与干支/四柱算法，公共头不暴露 tyme 类型；支持年份
+  2..3000，`qizheng.four_pillars` 测试覆盖公开命例、2025 立春/惊蛰边界、
+  独立 JDN 日柱/时柱循环与非法输入；应用尚未接入；见 ADR-0019 与
+  [docs/SIZHU.md](docs/SIZHU.md)；
 - 已实现可选 `app/`：libliui Wayland 窗口与七政四余/西洋占星两个盘种，
   Xun 只承载一个 `qizheng.shell` 自定义叶子；顶部 40px 栏用
   `MenuButton` + `Menu` 切换盘种，当前项带选中标记，点击菜单外或 `Esc`
@@ -214,20 +222,22 @@ ctest --test-dir build-app --output-on-failure
   冥王）视位置、±0.5 天中心差分速度与逆行、热带星座/度数、主要相位与
   `AspectOrbs`、宫头到落宫、`ChartRequest`/`Chart`/`build_chart`；
   测试见 `qizheng.western`；见 [docs/WESTERN.md](docs/WESTERN.md)；
-- 下一步（尚未实现）：按 ADR-0016 回补七政四余的四柱/节气月、大限/流年
-  环、星格、完整化曜/神煞/卦气界面与输入完善；之后扩展西洋返照、流年、
-  推运、太阳弧角、关系、组合、比较等进阶盘种。
+- 下一步（尚未实现）：应用内本地民用时输入与四柱/节气月展示（领域
+  `four_pillars` 已实现）；随后按 ADR-0016 继续大限/流年环、星格、完整
+  化曜/神煞/卦气界面与输入完善；之后扩展西洋返照、流年、推运、太阳
+  弧角、关系、组合、比较等进阶盘种。
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
   应用还依赖 libliui 的 agency/agency_host/canvas_agency、nlohmann_json 与
   xkbcommon（均只进入应用构建）；
-- 本地有数据时默认 `ctest` 为 17/17 通过；无数据时两个 JPL 依赖测试按 77 跳过；
-  开启 `QIZHENG_BUILD_APP` 后为 18/18，应用构建 `-Wall -Wextra -Wpedantic`
+- 本地有数据时默认 `ctest` 为 18/18 通过；无数据时两个 JPL 依赖测试按 77 跳过；
+  开启 `QIZHENG_BUILD_APP` 后为 19/19，应用构建 `-Wall -Wextra -Wpedantic`
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、星格等
   其余规则，以及大限虚岁到具体历法日期的时间轴、行限/顶度；化曜/神煞已有
-  整页摘要，但四柱/节气月推算、`Chart` 接入、应用内年柱/月支直接输入/
-  选择器（已有键盘步进）与完整规则面板尚未实现；时支直接选择/日时
+  整页摘要，但 `Chart` 接入、应用内年柱/月支直接输入/选择器（已有键盘
+  步进）与完整规则面板尚未实现；四柱/节气月领域历法层已实现，但应用内
+  本地民用时输入、四柱展示与接入尚未实现；时支直接选择/日时
   步进、盘面指针交互（已实现顶部菜单与时间/地点面板的指针交互，圆盘
   本身尚无指针交互）、应用安装与视觉回归也尚未实现；盘种菜单、西洋
   本命盘单页与时间/地点输入面板已实现，返照等西洋进阶盘种尚未实现；
@@ -309,6 +319,21 @@ ctest --test-dir build-app --output-on-failure
   `topbar.time_location`、`input.*` 与 `state.input_*`，`act`/文本注入走
   真实窗口路径。来源：libliui 的 `ui/text_edit.hpp`、`ui/text_field.hpp`、
   `ui/segmented.hpp`、`ui/button.hpp` 公共头；[ADR-0018](docs/adr/0018-in-app-time-location-input.md)。
+- **四柱与节气月历法层（2026-12-25，已实现）**：先用 tyme4cpp 的
+  `SixtyCycleHour`/`LunarHour`/`EightChar` 做领域适配；其节气按北京时间
+  （UTC+8），四柱支持子初换日与早晚子时两种日界。决定采用不带时区的
+  地方民用时输入、不做真太阳时/时区换算（与同机奇门项目既有口径一致）；
+  年柱以立春、月柱以十二节为界，月干用五虎遁，时干用五鼠遁。公开
+  `four_pillars` 默认 NextDay，可选 SameDay；范围 2..3000（tyme4cpp 在
+  公元 1 年 1 月 1–8 日因太阳年 0 报错），秒以下截断，闰秒拒绝。
+  验证用公开命例（毛泽东 1893-12-26 辰时：癸巳甲子丁酉甲辰）、2025
+  立春 22:10 与惊蛰 16:07（北京时间）附近的分界，以及独立 JDN 公式
+  连续 60 天日柱/午时柱，不用 tyme4cpp 自身作为唯一参考。应用仍显式
+  输入年柱/月支/时支，未接入本地时输入和四柱展示；本轮没有修改
+  tyme4cpp。来源：韶山市政府/北大图书馆书目页、央视网 2025 节气报道、
+  [tyme4cpp](https://github.com/wrz1911/tyme4cpp) 回归报告；
+  [ADR-0019](docs/adr/0019-four-pillars-and-solar-month.md) 与
+  [docs/SIZHU.md](docs/SIZHU.md)。
 - **大限起岁（2026-12-25，已实现）**：GoodStar `qizheng-data` 的
   `data/limits.json` 给出 `wholeYears = 11 + floor(命度在命宫里的度数 / 3)`
   与命宫以后各宫年数。关键在读印刷星案时，整数古度取该度正中，即
@@ -336,6 +361,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/LIMITS.md](docs/LIMITS.md)
 - [docs/HUAYAO.md](docs/HUAYAO.md)
 - [docs/SHENSHA.md](docs/SHENSHA.md)
+- [docs/SIZHU.md](docs/SIZHU.md)
 - [docs/ZIQI.md](docs/ZIQI.md)
 - [docs/CHART.md](docs/CHART.md)
 - [docs/APP.md](docs/APP.md)
@@ -358,4 +384,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0016](docs/adr/0016-western-astrology-and-chart-menu.md)
 - [ADR-0017](docs/adr/0017-lap-debug-and-observation.md)
 - [ADR-0018](docs/adr/0018-in-app-time-location-input.md)
+- [ADR-0019](docs/adr/0019-four-pillars-and-solar-month.md)
 - [NOTICE.md](NOTICE.md)

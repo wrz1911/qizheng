@@ -5,6 +5,9 @@
 - 承接：[ADR-0010](0010-shensha-tables-and-rules.md)、
   [ADR-0011](0011-stem-ranges-and-palace-placement.md)
 
+> 后续：[ADR-0019](0019-four-pillars-and-solar-month.md) 已实现四柱与
+> 节气月领域历法层；卦气仍需显式昼夜与日/月宫输入。
+
 ## 背景
 
 ADR-0010 暂缓了神煞第七条规则卦气。`shensha.json` 的 method 给出年干取卦宫

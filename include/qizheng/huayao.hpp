@@ -60,7 +60,8 @@ struct HuayaoResult {
     std::array<HuayaoEntry, kHuayaoRuleCount> rules{};
 };
 
-/// 化曜输入。年柱与节气月支由历法/输入层提供，本库不换算四柱。
+/// 化曜输入。年柱与节气月支由调用方提供；可用 `four_pillars` 推算，
+/// 本函数不换算四柱。
 struct HuayaoInput {
     HeavenlyStem year_stem = HeavenlyStem::Jia;
     EarthlyBranch year_branch = EarthlyBranch::Zi;

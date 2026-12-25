@@ -7,7 +7,8 @@
 > `stemRanges`（干神起止宿度）的落宫；本 ADR 第 6 条中“干神起止宿度暂不
 > 实现”由该决定补充。[ADR-0014](0014-guaqi-counting-and-independent-api.md)
 > 已通过独立 `guaqi` API 实现卦气（需要显式昼夜与日/月宫）；`otherReadings`
-> 仍未实现。
+> 仍未实现。[ADR-0019](0019-four-pillars-and-solar-month.md) 另外实现了
+> 四柱与节气月领域历法层，`ShenshaInput` 仍显式接收年柱、月支与时支。
 
 ## 背景
 

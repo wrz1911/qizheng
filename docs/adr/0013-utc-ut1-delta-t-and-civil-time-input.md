@@ -7,6 +7,11 @@
   [ADR-0004](0004-optional-app-libliui.md)、
   [ADR-0012](0012-app-rule-summary-and-explicit-pillars.md)
 
+> 后续：[ADR-0018](0018-in-app-time-location-input.md) 与
+> [ADR-0019](0019-four-pillars-and-solar-month.md) 已分别实现应用内
+> 时间/地点输入与四柱/节气月领域历法层；应用内四柱/本地时接入仍未
+> 实现，本 ADR 的 `--utc`/`--ut1` 星盘时间路径仍不推算四柱。
+
 ## 背景
 
 `time.hpp` 已能由 UTC 或 UT1 民用时计算 TT/TDB，但没有给出 UT1 JD。

@@ -37,8 +37,9 @@
 - `month_branch`：**节气月**的月支，不是农历月支；
 - `life_branch`：命宫地支。
 
-本库当前**不由公历或农历时刻推算四柱与节气月**；年柱、月支与命宫支
-由历法/输入层显式提供。`huayao.json` 没有使用 `sixtyCycle` 或
+`qizheng::four_pillars` 现可由地方民用时推算四柱与节气月（见
+[SIZHU.md](SIZHU.md)）；`HuayaoInput` 本身仍只接受显式的年柱、月支与
+命宫支，不直接调用历法层。`huayao.json` 没有使用 `sixtyCycle` 或
 `monthBranchHourBranch` 两种索引；本实现只覆盖数据实际使用的五种索引。
 
 表索引规则：
@@ -134,7 +135,8 @@ huayao(const HuayaoInput& input);
 
 ## 尚未实现
 
-- 由公历/农历时刻推算四柱与节气月；
+- 化曜自动接入四柱历法层；当前 `HuayaoInput` 仍需调用方显式传入年柱、
+  月支与命宫支；
 - 化曜进入 `Chart`；应用整页右侧已有显式年柱/月支下十八化曜与四规则
   摘要，并可用 `[`/`]`、`,`/`.` 步进年柱/月支；尚无直接输入/选择器、
   完整 24 表与规则面板；

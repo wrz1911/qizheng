@@ -3,6 +3,10 @@
 - 状态：已接受（2026-12-25）
 - 范围：`huayao.json`、`shensha.json` 的禄勋/驿马、`HuayaoInput`、`nayin_element`
 
+> 后续：[ADR-0019](0019-four-pillars-and-solar-month.md) 实现了四柱与
+> 节气月领域历法层；`HuayaoInput` 仍由调用方显式传入年柱、月支与
+> 命宫支。
+
 ## 背景
 
 GoodStar `huayao.json` 给出 18 个年干化曜行、24 张按年干/年支/节气月支/
