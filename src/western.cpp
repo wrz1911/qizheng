@@ -504,6 +504,82 @@ build_chart(const EphemerisProvider& provider,
     return chart;
 }
 
+std::expected<double, std::string>
+part_of_fortune(const Chart& chart) {
+    const BodyPosition* sun = nullptr;
+    const BodyPosition* moon = nullptr;
+    for (const BodyPosition& body : chart.bodies) {
+        if (body.body == Body::Sun && sun == nullptr) {
+            sun = &body;
+        } else if (body.body == Body::Moon && moon == nullptr) {
+            moon = &body;
+        }
+    }
+    if (sun == nullptr || moon == nullptr) {
+        return std::unexpected(
+            "part of fortune requires Sun and Moon positions");
+    }
+    if (!std::isfinite(sun->ecliptic.longitude_deg) ||
+        !std::isfinite(sun->ecliptic.latitude_deg) ||
+        !std::isfinite(moon->ecliptic.longitude_deg)) {
+        return std::unexpected(
+            "part of fortune requires finite Sun and Moon positions");
+    }
+    if (!std::isfinite(chart.orientation.gast_deg) ||
+        !std::isfinite(chart.orientation.true_obliquity_deg) ||
+        !valid_obliquity(chart.orientation.true_obliquity_deg)) {
+        return std::unexpected(
+            "part of fortune requires finite Earth orientation and "
+            "obliquity in (0, 90) degrees");
+    }
+    if (!std::isfinite(chart.request.location.longitude_deg) ||
+        !valid_latitude(chart.request.location.latitude_deg)) {
+        return std::unexpected(
+            "part of fortune requires a valid geographic location");
+    }
+    if (!std::isfinite(chart.angles.ascendant_deg)) {
+        return std::unexpected(
+            "part of fortune requires a finite ascendant");
+    }
+
+    const double obliquity =
+        chart.orientation.true_obliquity_deg * kPi / 180.0;
+    const double sun_longitude =
+        sun->ecliptic.longitude_deg * kPi / 180.0;
+    const double sun_latitude =
+        sun->ecliptic.latitude_deg * kPi / 180.0;
+    const double cos_sun_latitude = std::cos(sun_latitude);
+    const double equinox_x = cos_sun_latitude * std::cos(sun_longitude);
+    const double equinox_y =
+        cos_sun_latitude * std::sin(sun_longitude) * std::cos(obliquity) -
+        std::sin(sun_latitude) * std::sin(obliquity);
+    const double equinox_z =
+        cos_sun_latitude * std::sin(sun_longitude) * std::sin(obliquity) +
+        std::sin(sun_latitude) * std::cos(obliquity);
+    const double right_ascension_deg =
+        std::atan2(equinox_y, equinox_x) * 180.0 / kPi;
+    const double declination = std::asin(
+        std::clamp(equinox_z, -1.0, 1.0));
+    const double local_sidereal_deg =
+        qizheng::local_apparent_sidereal_time_deg(
+            chart.orientation.gast_deg, chart.request.location);
+    const double hour_angle =
+        normalize_degrees(local_sidereal_deg - right_ascension_deg) *
+        kPi / 180.0;
+    const double latitude =
+        chart.request.location.latitude_deg * kPi / 180.0;
+    const double sun_altitude = std::asin(std::clamp(
+        std::sin(latitude) * std::sin(declination) +
+            std::cos(latitude) * std::cos(declination) *
+                std::cos(hour_angle),
+        -1.0, 1.0));
+    const bool day_chart = sun_altitude > 0.0;
+    const double gap = normalize_degrees(
+        moon->ecliptic.longitude_deg - sun->ecliptic.longitude_deg);
+    return normalize_degrees(chart.angles.ascendant_deg +
+                             (day_chart ? gap : -gap));
+}
+
 std::expected<TransitChart, std::string> build_transit_chart(
     const EphemerisProvider& provider, const Chart& natal,
     double transit_jd_tdb, const TransitOptions& options) {

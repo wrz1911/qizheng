@@ -71,8 +71,7 @@ struct WesternSolarArcLine {
 /// 西洋本命盘整页的视图数据，不依赖 libliui。
 struct WesternViewModel {
     WesternViewModel() = delete;
-    explicit WesternViewModel(western::Chart chart_value)
-        : chart(std::move(chart_value)) {}
+    explicit WesternViewModel(western::Chart chart_value);
 
     western::Chart chart;
     std::string title;
@@ -82,6 +81,10 @@ struct WesternViewModel {
     std::string ascendant;
     std::string midheaven;
     std::string house_system;
+    /// 主盘福点（Part of Fortune）；计算失败时 fortune_available 为 false。
+    bool fortune_available = false;
+    double fortune_longitude_deg = 0.0;
+    std::string fortune;
     std::array<WesternBodyRow, western::kBodyCount> bodies{};
     std::array<WesternRow, western::kHouseCount> houses{};
     std::vector<WesternAspectRow> aspects;

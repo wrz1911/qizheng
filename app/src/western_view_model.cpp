@@ -123,6 +123,17 @@ make_aspect_row(const western::Aspect& aspect) {
 
 }  // namespace
 
+WesternViewModel::WesternViewModel(western::Chart chart_value)
+    : chart(std::move(chart_value)) {
+    if (const auto value = western::part_of_fortune(chart); value) {
+        fortune_available = true;
+        fortune_longitude_deg = *value;
+        fortune = sign_degree_text(*value);
+    } else {
+        fortune = "—";
+    }
+}
+
 std::expected<WesternViewModel, std::string> make_western_view_model(
     const EphemerisProvider& provider,
     const western::ChartRequest& request) {

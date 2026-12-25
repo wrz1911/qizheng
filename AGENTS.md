@@ -229,7 +229,7 @@ ctest --test-dir build-app --output-on-failure
   仍只有四个按钮。
   西洋本命盘页显示按上升点定向的圆盘、
   十曜、十二宫宫头与宫名（命宫、财帛、兄弟……）、单轮与双轮盘的卦＋宫支＋
-  宫主行（如“巽辰金”）、盘内“升/顶”标记、全部主要相位与说明；
+  宫主行（如“巽辰金”）、盘内“升/顶”标记、主盘福点、全部主要相位与说明；
   太阳/太阴返照页复用其布局；
   流年页以本命盘为参照系画内圈本命、外圈流年双轮与流年→本命相位；
   左表三列并列本命/流年宫头，流年块含流年上升/中天，右侧流年十曜并列
@@ -317,6 +317,12 @@ ctest --test-dir build-app --output-on-failure
   冥王）视位置、±0.5 天中心差分速度与逆行、热带星座/度数、主要相位与
   `AspectOrbs`、宫头到落宫、`ChartRequest`/`Chart`/`build_chart`；
   测试见 `qizheng.western`；见 [docs/WESTERN.md](docs/WESTERN.md)；
+- 已实现西洋福点：`western::part_of_fortune(const Chart&)` 按日生
+  上升+月−日、夜生上升+日−月求福点，日夜按太阳几何高度判定；校验日月
+  位置、真黄赤交角、GAST、地点与上升点；测试见 `qizheng.western`；
+- 已实现应用西文福点：`WesternViewModel` 构造时计算并格式化主盘福点，
+  左栏“盘面”块新增“福点”行，圆盘以强调色“福”标记加入主盘星曜的
+  标签避让；单轮与双轮共用，双轮只显示主盘福点；
 - 已实现西洋返照时刻：`western::ReturnBody`/`ReturnMoment` 与
   `find_return` 查找太阳/太阴视黄经回到本命黄经的最近时刻
   （目标 ±≤30 天，0.25 天采样+二分）；真实 DE440s 与桩 provider
@@ -1225,6 +1231,26 @@ ctest --test-dir build-app --output-on-failure
   [ADR-0058](docs/adr/0058-branch-rulers-and-ring-labels.md)、
   `docs/CHART.md`、`docs/HOUSES.md`、`docs/APP.md` 与
   `docs/JAVA-RENDERING.md`。
+- **西文福点（Part of Fortune，2026-12-26，已实现）**：领域
+  `western.hpp`/`src/western.cpp` 新增 `part_of_fortune(const Chart&)`：
+  查找日月位置并校验真黄赤交角 `(0,90)`、GAST、地点与上升点；用太阳
+  视黄经/黄纬和真黄赤交角换算赤经赤纬，再以地方视恒星时求几何高度，
+  高度 > 0° 为日生；日生 `asc + moon - sun`、夜生 `asc + sun - moon`，
+  归一到 `[0,360)`；不计算视差/折射/太阳上缘。`qizheng.western` 用
+  人工盘（升 100°、日 0°、月 90°）核对日生 190°、夜生 10°，并核对
+  非法黄赤交角报错。视图模型构造时写入 `fortune_available`、
+  `fortune_longitude_deg`、`fortune`（失败显示“—”）；左栏“盘面”块
+  增加“福点”行（关系盘加“一 ”前缀，行高 22→19 以容纳四行）；圆盘
+  `draw_body_markers` 新增可选 `ExtraBodyMarker`，“福”与星曜共用点/
+  引线/13 号粗体与标签避让（强调色），单轮加入 `view.bodies` 组，双轮
+  加入主盘所属组（流年/关系/太阳弧内圈，推运外圈）。福点不进入相位、
+  宫位、速度表；双轮第二盘福点尚未实现。重拍全部 15 张西文页面/面板
+  截图，核对左栏四行与“福”标记不压星曜/宫名/相位线。来源：
+  `include/qizheng/western.hpp`、`src/western.cpp`、
+  `app/src/western_view_model.*`、`app/src/western_page.cpp`、
+  `tests/western_test.cpp` 与真实 Wayland 截图；决定见
+  [ADR-0064](docs/adr/0064-western-part-of-fortune.md)、`docs/WESTERN.md`、
+  `docs/APP.md`、`docs/JAVA-RENDERING.md` 与 `README.md`。
 - **西文盘升/顶盘面标记（2026-12-26，已实现）**：对照 Java
   `help/astro.png` 在内圆边缘显示“升”“顶”的行为，在
   `app/src/western_page.cpp` 新增 `draw_angle_markers`：按
@@ -1400,4 +1426,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0061](docs/adr/0061-qizheng-branch-trigram-ring.md)
 - [ADR-0062](docs/adr/0062-western-double-ring-layout.md)
 - [ADR-0063](docs/adr/0063-western-ascendant-midheaven-markers.md)
+- [ADR-0064](docs/adr/0064-western-part-of-fortune.md)
 - [NOTICE.md](NOTICE.md)

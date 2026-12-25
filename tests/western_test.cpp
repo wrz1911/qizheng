@@ -208,6 +208,44 @@ int expect_error(const char* label,
 int main() {
     int failures = 0;
 
+    {
+        const qizheng::western::ChartRequest fortune_request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        qizheng::western::Chart fortune_chart{
+            fortune_request,
+            qizheng::EarthOrientation{0.0, 0.0, 23.4392911},
+            qizheng::western::Angles{100.0, 10.0},
+            qizheng::western::HouseCusps{},
+            {},
+            {}};
+        fortune_chart.bodies[0].body = qizheng::Body::Sun;
+        fortune_chart.bodies[0].ecliptic.longitude_deg = 0.0;
+        fortune_chart.bodies[0].ecliptic.latitude_deg = 0.0;
+        fortune_chart.bodies[1].body = qizheng::Body::Moon;
+        fortune_chart.bodies[1].ecliptic.longitude_deg = 90.0;
+        const auto day_fortune =
+            qizheng::western::part_of_fortune(fortune_chart);
+        if (!day_fortune ||
+            !near_angle(*day_fortune, 190.0, 1e-10)) {
+            std::puts("day part of fortune mismatch");
+            ++failures;
+        }
+        fortune_chart.orientation.gast_deg = 180.0;
+        const auto night_fortune =
+            qizheng::western::part_of_fortune(fortune_chart);
+        if (!night_fortune ||
+            !near_angle(*night_fortune, 10.0, 1e-10)) {
+            std::puts("night part of fortune mismatch");
+            ++failures;
+        }
+        fortune_chart.orientation.true_obliquity_deg = 0.0;
+        if (qizheng::western::part_of_fortune(fortune_chart)) {
+            std::puts("part of fortune accepted invalid obliquity");
+            ++failures;
+        }
+    }
+
     for (const auto& reference : kOrientationReference) {
         const auto orientation =
             qizheng::earth_orientation(reference.jd_ut1, reference.jd_tt);

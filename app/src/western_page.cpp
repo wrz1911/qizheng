@@ -53,12 +53,18 @@ struct Point {
 };
 
 struct Marker {
-    std::size_t index = 0;
+    std::string short_name;
     double theta_rad = 0.0;
     double width = 0.0;
     TextStyle style;
     Color color;
     float label_radius = 0.0f;
+};
+
+struct ExtraBodyMarker {
+    double longitude_deg = 0.0;
+    std::string_view short_name;
+    ThemeColor color = ThemeColor::accent;
 };
 
 struct PlacedLabel {
@@ -745,14 +751,15 @@ template <std::size_t N>
     const Canvas& canvas, const WesternBodyRow* rows, std::size_t row_count,
     double ascendant, float cx, float cy, float marker_radius,
     const std::array<float, N>& label_radii, float scale,
-    const Theme& theme) {
+    const Theme& theme, const ExtraBodyMarker* extras = nullptr,
+    std::size_t extra_count = 0) {
     std::vector<Marker> markers;
     markers.reserve(row_count);
     for (std::size_t index = 0; index < row_count; ++index) {
         const WesternBodyRow& row = rows[index];
         const ThemeColor token = body_color(row.body);
         Marker marker;
-        marker.index = index;
+        marker.short_name = row.short_name;
         marker.theta_rad =
             angle_from_lambda(row.wheel_longitude_deg, ascendant) * kPi /
             180.0;
@@ -773,6 +780,31 @@ template <std::size_t N>
         }
         marker.width = *width;
         markers.push_back(marker);
+    }
+    for (std::size_t index = 0; index < extra_count; ++index) {
+        const ExtraBodyMarker& extra = extras[index];
+        Marker marker;
+        marker.short_name = std::string{extra.short_name};
+        marker.theta_rad =
+            angle_from_lambda(extra.longitude_deg, ascendant) * kPi / 180.0;
+        if (const auto result =
+                resolve_color(theme, extra.color, marker.color);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        if (const auto result = resolve_text_style(
+                theme, TextRole::label, extra.color, marker.style);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        marker.style.size = 13.0f * scale;
+        marker.style.bold = true;
+        auto width = canvas.measure_text(marker.short_name, marker.style);
+        if (!width) {
+            return width.error().code;
+        }
+        marker.width = *width;
+        markers.push_back(std::move(marker));
     }
 
     std::sort(markers.begin(), markers.end(),
@@ -848,7 +880,7 @@ template <std::size_t N>
         }
         if (const auto result = draw_centered_text(
                 canvas, label_point.x, label_point.y,
-                rows[marker.index].short_name, marker.style);
+                marker.short_name, marker.style);
             result != LIBLIUI_RESULT_OK) {
             return result;
         }
@@ -978,6 +1010,13 @@ template <std::size_t N>
         return result;
     }
     const double ascendant = view.chart.angles.ascendant_deg;
+    ExtraBodyMarker fortune_marker;
+    const bool has_fortune = view.fortune_available;
+    if (has_fortune) {
+        fortune_marker.longitude_deg = view.fortune_longitude_deg;
+        fortune_marker.short_name = "福";
+        fortune_marker.color = ThemeColor::accent;
+    }
     if (double_wheel) {
         const std::array<float, 4> natal_lanes = {
             outer_radius * 0.56f, outer_radius * 0.52f,
@@ -985,9 +1024,12 @@ template <std::size_t N>
         const auto& inner_rows =
             progression ? view.progression_natal_bodies
                         : view.bodies;
+        const bool inner_fortune = has_fortune && !progression;
         if (const auto result = draw_body_markers(
                 canvas, inner_rows.data(), inner_rows.size(), ascendant,
-                cx, cy, outer_radius * 0.60f, natal_lanes, scale, theme);
+                cx, cy, outer_radius * 0.60f, natal_lanes, scale, theme,
+                inner_fortune ? &fortune_marker : nullptr,
+                inner_fortune ? std::size_t{1} : std::size_t{0});
             result != LIBLIUI_RESULT_OK) {
             return result;
         }
@@ -999,9 +1041,12 @@ template <std::size_t N>
             : transit ? view.transit_bodies
                     : relationship ? view.relationship_bodies
                                    : view.solar_arc_bodies;
+        const bool outer_fortune = has_fortune && progression;
         return draw_body_markers(
             canvas, outer_rows.data(), outer_rows.size(), ascendant,
-            cx, cy, outer_radius * 0.74f, outer_lanes, scale, theme);
+            cx, cy, outer_radius * 0.74f, outer_lanes, scale, theme,
+            outer_fortune ? &fortune_marker : nullptr,
+            outer_fortune ? std::size_t{1} : std::size_t{0});
     }
     const std::array<float, 4> label_radii = {
         outer_radius * 0.64f, outer_radius * 0.58f,
@@ -1009,7 +1054,9 @@ template <std::size_t N>
     return draw_body_markers(canvas, view.bodies.data(),
                              view.bodies.size(), ascendant, cx, cy,
                              outer_radius * 0.71f, label_radii, scale,
-                             theme);
+                             theme,
+                             has_fortune ? &fortune_marker : nullptr,
+                             has_fortune ? std::size_t{1} : std::size_t{0});
 }
 
 [[nodiscard]] libliui_result draw_header(const PageSurface& surface,
@@ -1125,7 +1172,7 @@ template <std::size_t N>
         return result;
     }
     constexpr float kRowTop = 108.0f;
-    constexpr float kRowHeight = 22.0f;
+    constexpr float kRowHeight = 19.0f;
     const std::string ascendant_value =
         relationship
             ? "一 " + view.ascendant + " / 二 " +
@@ -1148,9 +1195,20 @@ template <std::size_t N>
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
+    if (const auto result = draw_label_value(
+            surface, kLeftX, 78.0f, kRowTop + kRowHeight * 2.0f, kRowHeight,
+            "宫制", view.house_system, label, value);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (!view.fortune_available) {
+        return LIBLIUI_RESULT_OK;
+    }
+    const std::string fortune_value =
+        relationship ? "一 " + view.fortune : view.fortune;
     return draw_label_value(
-        surface, kLeftX, 78.0f, kRowTop + kRowHeight * 2.0f, kRowHeight,
-        "宫制", view.house_system, label, value);
+        surface, kLeftX, 78.0f, kRowTop + kRowHeight * 3.0f, kRowHeight,
+        "福点", fortune_value, label, value);
 }
 
 [[nodiscard]] libliui_result draw_relationship_house_table(

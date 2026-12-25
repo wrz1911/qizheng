@@ -192,6 +192,13 @@ struct Chart {
 [[nodiscard]] std::expected<Chart, std::string>
 build_chart(const EphemerisProvider& provider, const ChartRequest& request);
 
+/// 福点（Part of Fortune）：日生为上升 + 月 − 日，夜生为上升 + 日 − 月，
+/// 均归一到 [0, 360)。日夜按太阳几何高度是否大于 0° 判定（不计算视差、
+/// 大气折射或太阳上缘）；`chart` 必须含太阳、月亮位置、上升点、真黄赤
+/// 交角、恒星时与地点。
+[[nodiscard]] std::expected<double, std::string>
+part_of_fortune(const Chart& chart);
+
 /// 流年叠盘的显式选项。默认使用与本命盘相同的五项主要相位容许度；
 /// 调用方可按流年口径显式覆盖。
 struct TransitOptions {

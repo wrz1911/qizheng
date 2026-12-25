@@ -120,6 +120,22 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
 上升/中天、宫头、十曜位置与相位列表。位置或速度错误按星体名返回；
 相位容许度为负或非有限、地点非法时在调用 provider 前报错。
 
+### 福点（Part of Fortune）
+
+`western::part_of_fortune(chart)` 从已建 `Chart` 求福点黄经（`[0, 360)`）：
+
+- 查找太阳、月亮位置，要求太阳视黄经/黄纬与月亮视黄经、真黄赤交角
+  `(0, 90)`、GAST、合法地点与上升点均为有限值；缺少日月或输入非法时
+  返回错误；
+- 由太阳视黄经、黄纬与真黄赤交角换算赤经/赤纬，再用地方视恒星时求
+  太阳几何高度；高度 `> 0°` 判为日生，否则为夜生；
+- 日生：`ascendant + moon - sun`；夜生：`ascendant + sun - moon`，
+  结果归一到 `[0, 360)`；不计算视差、大气折射或太阳上缘；
+- 不修改 `Chart`，也不参与相位、宫位、速度或任何规则判断。
+
+该函数的日夜边界是几何地平线，与 Java 采用日出/日落时刻的口径在近
+地平线处可能有小差异；见 [ADR-0064](adr/0064-western-part-of-fortune.md)。
+
 ### 返照时刻
 
 `western::find_return(provider, body, natal_longitude_deg, target_jd_tdb,
@@ -473,7 +489,8 @@ options)` 把真实世界目标时刻映射为次限推运的星历时刻：
   处标“升”“顶”（`TextRole::label`、强调色、10.8 号粗体）；整宫制下
   仍按实际角度绘制，不强制与宫头重合。决定见
   [ADR-0063](adr/0063-western-ascendant-midheaven-markers.md)；
-- 左侧：上升/中天、十二宫宫头、计算说明；
+- 左侧：上升/中天、宫制与主盘福点（圆盘主盘“福”标记）、十二宫宫头、
+  计算说明；
 - 右侧：十曜（星座度数、宫位、顺逆与速度）与按两列排出的全部主要相位
   （星曜简称、相位、实际角距/容许度）；
 - 页脚：时间来源、星历与 TDB/UT1/TT。
@@ -511,6 +528,7 @@ const qizheng::western::ChartRequest request{
     jd_tdb, jd_ut1, jd_tt, location};
 const qizheng::western::Chart chart =
     *qizheng::western::build_chart(provider, request);
+const double fortune = *qizheng::western::part_of_fortune(chart);
 
 // 太阳返照：目标时刻前后 3 天内查找；返回 TDB，再换算 TT/UT1 建盘。
 const auto solar_return = qizheng::western::find_return(
@@ -580,6 +598,8 @@ const qizheng::western::CompositeChart composite =
   - 用 2025-08-01、北京 Placidus 盘核对上/中天与宫头，并覆盖全部五类
     主要相位、单条相位容许度覆盖、provider 失败和非法请求；
   - 相位选择与自定义容许度见 `western_test.cpp`。
+- 福点（ADR-0064）：以人工盘（升 100°、日 0°、月 90°、赤道地点）核对
+  日生 190°、夜生 10°（阈值 `1e-10°`），并核对非法黄赤交角报错。
 - 返照与时间尺度：
   - 桩 provider 的线性太阳/太阴速度核对太阳返照、太阴返照、目标时刻
     恰在返照、区间内多个太阴返照的最近选择、无返照、非法体/非有限输入、
@@ -692,6 +712,8 @@ const qizheng::western::CompositeChart composite =
   自身速度/宫头/角度、方向星体间相位或日期搜索）；主限、比较等西洋
   盘种尚未接入；
 - Koch、Porphyry、Regiomontanus、Campanus、Equal 等其他宫制；
+- 福点只显示主盘（单轮盘或双轮主盘）的数值与“福”标记；流年盘、
+  关系盘第二盘与比较盘的福点尚未显示，福点也不进入相位、宫位或速度表；
 - 凯龙、谷神、智神、婚神、灶神、恒星与中点；
 - Topocentric 视差、观测者高程、IERS EOP/DUT1，以及本地时区/夏令时、
   真太阳时与城市库；

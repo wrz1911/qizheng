@@ -84,6 +84,11 @@
 - 帮助图 `help/astro.png` 还在相位圆内缘的上升/中天位置显示绿色“升”
   “顶”；当前 qizheng 在西文单/双轮盘的 `0.40R` 相位圆上画强调色点，
   并在圆内 `0.36R` 处标“升”“顶”（ADR-0063），左栏仍显示星座度数；
+- Java 占星盘的 `signs` 列表含“福”点（`FORTUNE`），
+  `Calculate.computeSpecial(SE_FORTUNE)` 以日/夜生在上升点上加减
+  `moon - sun`（`night_fortune_mode=1` 时夜生取反向）；当前 qizheng
+  用 `western::part_of_fortune` 按太阳几何高度判日夜，在左栏显示主盘
+  “福点”行、盘内显示“福”标记（ADR-0064）；
 - 当前 qizheng 西洋圆盘（单轮与双轮）已用领域 `House`/`house_name`
   显示同一组宫名：单轮 `0.77R`、双轮 `0.78R`；单轮与双轮都在星座名内侧
   显示卦＋宫支＋宫主（ADR-0060、ADR-0062）；双轮两轮星曜已收进内圈
