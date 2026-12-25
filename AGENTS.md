@@ -214,7 +214,7 @@ ctest --test-dir build-app --output-on-failure
   固定输入面板、第二盘输入浮层与组合盘宫头/参考地点面板。每个盘种仍是
   1640×900 基准的单一整页浅色盘面，页面区域变化时等比缩放，不增加
   显示模式或主题切换。七政四余页的圆环按实际宫界、宿界
-  与度数排布，宫支环显示“宫主+卦+宫支”（如“土坎子”“金兑酉”），圆心为命宫/身宫/
+  与度数排布，二十八宿带内外缘各有一圈按实际黄经的 1°/5° 刻度，宫支环显示“宫主+卦+宫支”（如“土坎子”“金兑酉”），圆心为命宫/身宫/
   起限摘要，宫位环外是十二宫大限起岁环
   及虚岁年格细刻度；选择流年虚岁后圆心追加“大限 宫名”与
   “流年 年柱 · N 岁”（排成五行），环上以蓝色高亮所在大限宫段、
@@ -1233,6 +1233,19 @@ ctest --test-dir build-app --output-on-failure
   [ADR-0058](docs/adr/0058-branch-rulers-and-ring-labels.md)、
   `docs/CHART.md`、`docs/HOUSES.md`、`docs/APP.md` 与
   `docs/JAVA-RENDERING.md`。
+- **七政二十八宿带度数刻度（2026-12-26，已实现）**：对照 Java 七政
+  传统盘二十八宿带两侧的密集刻度，`WheelGeometry` 新增宿带内缘
+  `0.353R`/`0.346R` 与外缘 `0.457R`/`0.464R` 四个刻度半径；
+  `draw_mansion_band` 在宿界线之后、宿名之前，按绝对黄经 `0..359` 在
+  宿带内外缘各画一圈刻度（每 5° 长、其余短），颜色与最外圈细刻度同为
+  `rgb(0xaab3c6)`、线宽 `0.75 * scale`。宿界、两层宿名标签半径、
+  星曜/神煞/星格标签与大限环均不变；不改领域宿度或排盘数据。
+  `qizheng.app` 既有 19 项测试通过；重拍七政默认、流年虚岁、四柱、
+  盘种菜单与输入面板 5 张 2430×1320 截图，核对刻度和各环标签无压字。
+  来源：`app/src/wheel.cpp`、`app/src/wheel.hpp` 与真实 Wayland 截图；
+  Java 截图仅作布局参照，不复制资源；决定见
+  [ADR-0066](docs/adr/0066-qizheng-mansion-ring-degree-ticks.md)、
+  `docs/APP.md` 与 `docs/JAVA-RENDERING.md`。
 - **西文双轮福点（2026-12-26，已实现）**：视图模型保存
   `transit_own_fortune_available/longitude/text`、
   `relationship_partner_fortune_available/longitude/text`、
@@ -1447,4 +1460,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0063](docs/adr/0063-western-ascendant-midheaven-markers.md)
 - [ADR-0064](docs/adr/0064-western-part-of-fortune.md)
 - [ADR-0065](docs/adr/0065-western-double-wheel-fortune.md)
+- [ADR-0066](docs/adr/0066-qizheng-mansion-ring-degree-ticks.md)
 - [NOTICE.md](NOTICE.md)

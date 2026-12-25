@@ -53,6 +53,10 @@ struct WheelGeometry {
     float mansion_inner_radius = 0.0f;
     float mansion_outer_radius = 0.0f;
     std::array<float, 2> mansion_label_radii{};
+    float mansion_tick_inner_short = 0.0f;
+    float mansion_tick_inner_long = 0.0f;
+    float mansion_tick_outer_short = 0.0f;
+    float mansion_tick_outer_long = 0.0f;
     float shensha_inner_radius = 0.0f;
     float shensha_outer_radius = 0.0f;
     float star_pattern_label_radius = 0.0f;
@@ -199,6 +203,10 @@ struct MansionLabel {
     geometry.mansion_outer_radius = radius * 0.45f;
     geometry.mansion_label_radii = {radius * 0.426f,
                                     radius * 0.392f};
+    geometry.mansion_tick_inner_short = radius * 0.353f;
+    geometry.mansion_tick_inner_long = radius * 0.346f;
+    geometry.mansion_tick_outer_short = radius * 0.457f;
+    geometry.mansion_tick_outer_long = radius * 0.464f;
     geometry.shensha_inner_radius = radius * 0.63f;
     geometry.shensha_outer_radius = radius * 0.775f;
     geometry.star_pattern_label_radius = radius * 0.825f;
@@ -880,6 +888,52 @@ struct MansionLabel {
     if (auto result = libliui::core::stroke_path(
             canvas, *boundaries, rgb(0x919bb0),
             0.9f * geometry.scale);
+        !result) {
+        return result.error().code;
+    }
+
+    auto ticks = Path::create();
+    if (!ticks) {
+        return ticks.error().code;
+    }
+    for (int degree = 0; degree < 360; ++degree) {
+        const double theta = angle_from_lambda(static_cast<double>(degree));
+        const bool major = degree % 5 == 0;
+        const Point inner_edge =
+            point_at(geometry.cx, geometry.cy,
+                     geometry.mansion_inner_radius, theta);
+        const Point inner_end =
+            point_at(geometry.cx, geometry.cy,
+                     major ? geometry.mansion_tick_inner_long
+                           : geometry.mansion_tick_inner_short,
+                     theta);
+        if (auto result = ticks->move_to(inner_edge.x, inner_edge.y);
+            !result) {
+            return result.error().code;
+        }
+        if (auto result = ticks->line_to(inner_end.x, inner_end.y);
+            !result) {
+            return result.error().code;
+        }
+        const Point outer_edge =
+            point_at(geometry.cx, geometry.cy,
+                     geometry.mansion_outer_radius, theta);
+        const Point outer_end =
+            point_at(geometry.cx, geometry.cy,
+                     major ? geometry.mansion_tick_outer_long
+                           : geometry.mansion_tick_outer_short,
+                     theta);
+        if (auto result = ticks->move_to(outer_edge.x, outer_edge.y);
+            !result) {
+            return result.error().code;
+        }
+        if (auto result = ticks->line_to(outer_end.x, outer_end.y);
+            !result) {
+            return result.error().code;
+        }
+    }
+    if (auto result = libliui::core::stroke_path(
+            canvas, *ticks, rgb(0xaab3c6), 0.75f * geometry.scale);
         !result) {
         return result.error().code;
     }
