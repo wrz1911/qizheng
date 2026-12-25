@@ -371,7 +371,7 @@ int main() {
             ++failures;
         }
 
-        const std::array<std::string_view, 104> kNames = {
+        const std::array<std::string_view, 107> kNames = {
             "七政入垣", "五曜连珠", "出干入坤", "出干入巽", "勾陈镇殿",
             "双鱼戏水", "君臣庆会",
             "四余独步",
@@ -396,16 +396,16 @@ int main() {
             "水火相刑", "水计相刑", "泉枯牛壑", "火到金乡", "火土会牛",
             "火土高强", "火孛共战", "火孛擎天", "火居水地", "火旺南离",
             "火月同宵", "火烧牛角",
-            "火照天门", "火罗犯日", "火金交战",
+            "火照天门", "火罗犯日", "火金交战", "火金侍月",
             "炁日同宫", "玄武持旗", "玉女嫦娥", "白虎从驾", "罗犯太阳",
             "罗计中分", "苍龙入井", "荧惑居垣", "虎啸猿吟", "计孛交战",
             "计犯太阳",
             "身居福地",
             "身居闲极", "辰星居垣", "金乘火位", "金助月华", "金在木宫",
-            "金水相涵", "金骑人马",
+            "金水相涵", "金莺宿柳", "金计同垣", "金骑人马",
             "镇星居垣", "阴阳得地", "青龙扶砚", "风雷相博", "风雷鼓舞",
         };
-        constexpr std::array<std::string_view, 44> kAuspicious = {
+        constexpr std::array<std::string_view, 46> kAuspicious = {
             "七政入垣", "出干入巽", "四余独步", "土日合照",
             "土荧相会", "太白居垣", "岁星居垣", "日东月西",
             "日到日躔", "日南月北", "日居日位", "日月升殿",
@@ -418,6 +418,7 @@ int main() {
             "土罗相会", "火月同宵", "金水相涵",
             "金助月华", "阴阳得地", "君臣庆会",
             "五曜连珠", "木月清贵", "出干入坤", "戴天履地",
+            "火金侍月", "金计同垣",
         };
         constexpr std::array<std::string_view, 34> kInauspicious = {
             "土在木宫", "土居水地", "孛犯太阳", "日居月位",
@@ -1049,8 +1050,33 @@ int main() {
                      set_mansion(target, qizheng::ChartBody::Venus,
                                  qizheng::Mansion::Jing);
                  }},
+                {"火金侍月",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Mars,
+                                qizheng::EarthlyBranch::Chou);
+                     set_palace(target, qizheng::ChartBody::Venus,
+                                qizheng::EarthlyBranch::Chou);
+                     set_palace(target, qizheng::ChartBody::Moon,
+                                qizheng::EarthlyBranch::Chou);
+                 }},
+                {"金莺宿柳",
+                 [&](qizheng::Chart& target) {
+                     target.life.palace =
+                         qizheng::EarthlyBranch::You;
+                     set_palace(target, qizheng::ChartBody::Venus,
+                                qizheng::EarthlyBranch::You);
+                     set_mansion(target, qizheng::ChartBody::Venus,
+                                 qizheng::Mansion::Liu);
+                 }},
+                {"金计同垣",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Venus,
+                                qizheng::EarthlyBranch::Chou);
+                     set_palace(target, qizheng::ChartBody::JiDu,
+                                qizheng::EarthlyBranch::Chou);
+                 }},
             };
-        if (cases.size() != 88) {
+        if (cases.size() != 91) {
             std::puts("star pattern test list mismatch");
             ++failures;
         }
@@ -1279,6 +1305,41 @@ int main() {
                 has_match(qizheng::star_patterns(wrong_jiao),
                           "苍龙入井")) {
                 std::puts("cang-long star pattern mismatch");
+                ++failures;
+            }
+        }
+        {
+            qizheng::Chart fire_metal_only = neutral;
+            set_palace(fire_metal_only, qizheng::ChartBody::Mars,
+                       qizheng::EarthlyBranch::Chou);
+            set_palace(fire_metal_only, qizheng::ChartBody::Venus,
+                       qizheng::EarthlyBranch::Chou);
+            qizheng::Chart different_life = neutral;
+            set_palace(different_life, qizheng::ChartBody::Venus,
+                       qizheng::EarthlyBranch::You);
+            set_mansion(different_life, qizheng::ChartBody::Venus,
+                        qizheng::Mansion::Liu);
+            qizheng::Chart not_willow = neutral;
+            not_willow.life.palace =
+                qizheng::EarthlyBranch::You;
+            set_palace(not_willow, qizheng::ChartBody::Venus,
+                       qizheng::EarthlyBranch::You);
+            set_mansion(not_willow, qizheng::ChartBody::Venus,
+                        qizheng::Mansion::Jing);
+            qizheng::Chart separated_jin_ji = neutral;
+            set_palace(separated_jin_ji, qizheng::ChartBody::Venus,
+                       qizheng::EarthlyBranch::Chou);
+            set_palace(separated_jin_ji, qizheng::ChartBody::JiDu,
+                       qizheng::EarthlyBranch::Yin);
+            if (has_match(qizheng::star_patterns(fire_metal_only),
+                          "火金侍月") ||
+                has_match(qizheng::star_patterns(different_life),
+                          "金莺宿柳") ||
+                has_match(qizheng::star_patterns(not_willow),
+                          "金莺宿柳") ||
+                has_match(qizheng::star_patterns(separated_jin_ji),
+                          "金计同垣")) {
+                std::puts("metal/fire/moon star pattern mismatch");
                 ++failures;
             }
         }

@@ -124,7 +124,7 @@ namespace {
 nature_for(std::string_view name) noexcept {
     // 依 GoodStar styles.json 来源篇名标注：合格篇为吉，忌格/愚格篇为忌；
     // 仅从赋文、通微赋等篇名无法确定者保持未分类。
-    constexpr std::array<std::string_view, 44> auspicious = {
+    constexpr std::array<std::string_view, 46> auspicious = {
         "七政入垣", "出干入巽", "四余独步", "土日合照",
         "土荧相会", "太白居垣", "岁星居垣", "日东月西",
         "日到日躔", "日南月北", "日居日位", "日月升殿",
@@ -137,6 +137,7 @@ nature_for(std::string_view name) noexcept {
         "土罗相会", "火月同宵", "金水相涵",
         "金助月华", "阴阳得地", "君臣庆会",
         "五曜连珠", "木月清贵", "出干入坤", "戴天履地",
+        "火金侍月", "金计同垣",
     };
     constexpr std::array<std::string_view, 34> inauspicious = {
         "土在木宫", "土居水地", "孛犯太阳", "日居月位",
@@ -720,6 +721,12 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
     if (together(chart, ChartBody::Mars, ChartBody::Venus)) {
         add("火金交战", "火、金同宫");
     }
+    // #106 火金侍月
+    if (together(chart, ChartBody::Mars, ChartBody::Venus) &&
+        together(chart, ChartBody::Mars, ChartBody::Moon)) {
+        add("火金侍月",
+            "火、金、月同宫（火金为用神、临垣庙与夜生未计）");
+    }
     // #108 炁日同宫
     if (together(chart, ChartBody::ZiQi, ChartBody::Sun)) {
         add("炁日同宫", "炁与日同宫");
@@ -828,6 +835,17 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
     if (together(chart, ChartBody::Venus, ChartBody::Mercury)) {
         add("金水相涵",
             "金、水同宫（冬生金寒水冷，余时昼夜皆吉）");
+    }
+    // #135 金莺宿柳
+    if (in_palace(chart, ChartBody::Venus, {chart.life.palace}) &&
+        in_mansion(chart, ChartBody::Venus, {Mansion::Liu})) {
+        add("金莺宿柳",
+            "金星与命宫同宫且躔柳宿（近太阳尤妙未计）");
+    }
+    // #136 金计同垣
+    if (together(chart, ChartBody::Venus, ChartBody::JiDu)) {
+        add("金计同垣",
+            "金星与计都同宫（金为用神、居垣庙与冬生减力未计）");
     }
     // #137 金骑人马
     if (chart.life.palace == EarthlyBranch::Yin) {
