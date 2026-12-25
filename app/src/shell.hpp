@@ -70,6 +70,20 @@ inline constexpr std::size_t kChartKindCount = 9;
     return "未知";
 }
 
+/// 当前盘种是否提供顶部的流年/推运日期范围搜索面板。
+[[nodiscard]] constexpr bool chart_has_search_panel(
+    ChartKind kind) noexcept {
+    return kind == ChartKind::WesternTransit ||
+           kind == ChartKind::WesternProgression;
+}
+
+/// 搜索按钮与面板标题：流年页为“流年搜索”，推运页为“推运搜索”。
+[[nodiscard]] constexpr std::string_view chart_search_label(
+    ChartKind kind) noexcept {
+    return kind == ChartKind::WesternProgression ? "推运搜索"
+                                                 : "流年搜索";
+}
+
 /// LAP/命令行使用的盘种稳定标识。
 [[nodiscard]] constexpr std::string_view chart_kind_id(
     ChartKind kind) noexcept {

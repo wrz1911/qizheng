@@ -24,6 +24,8 @@ struct TransitSearchResult {
 /// 已提交的流年搜索设置与结果；由主程序持有，面板打开时用于预填并展示。
 struct TransitSearchCurrent {
     bool has_result = false;
+    /// 最近一次成功搜索的模式：false=流年，true=推运。
+    bool progression = false;
     std::string start_text;
     std::string end_text;
     qizheng::CivilTimeBasis time_basis = qizheng::CivilTimeBasis::Utc;
@@ -38,5 +40,16 @@ struct TransitSearchCurrent {
 make_transit_search_result(const qizheng::EphemerisProvider& provider,
                            const qizheng::western::Chart& natal,
                            const ParsedTransitSearchInput& input);
+
+/// 调用 `western::find_progression_aspects` 搜索单个次限推运星体对本命
+/// 十曜的精确主要相位，并把目标日期/年龄格式化为面板结果行。
+///
+/// 应用层与推运页一致启用逆向次限（`allow_converse=true`），目标范围
+/// 可以早于本命；搜索结果以“推运”与“推”前缀区分于流年搜索。
+[[nodiscard]] std::expected<TransitSearchResult, std::string>
+make_progression_search_result(
+    const qizheng::EphemerisProvider& provider,
+    const qizheng::western::Chart& natal,
+    const ParsedTransitSearchInput& input);
 
 }  // namespace qizheng::app

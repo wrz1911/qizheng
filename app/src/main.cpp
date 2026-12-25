@@ -877,13 +877,18 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
     composite_button.action_count = 1;
     objects.push_back(composite_button);
 
-    if (state.kind == qizheng::app::ChartKind::WesternTransit) {
+    if (qizheng::app::chart_has_search_panel(state.kind)) {
     libliui_canvas_agency_object transit_search_button{};
     transit_search_button.struct_size = sizeof(transit_search_button);
     transit_search_button.id = "topbar.transit_search";
     transit_search_button.role = "button";
-    transit_search_button.name = "流年搜索";
-    transit_search_button.description = "打开或关闭流年日期范围搜索面板";
+    transit_search_button.name =
+        state.kind == qizheng::app::ChartKind::WesternProgression
+            ? "推运搜索" : "流年搜索";
+    transit_search_button.description =
+        state.kind == qizheng::app::ChartKind::WesternProgression
+            ? "打开或关闭推运日期范围搜索面板"
+            : "打开或关闭流年日期范围搜索面板";
     transit_search_button.bounds = libliui_rect{
         state.transit_search_button_rect.x,
         state.transit_search_button_rect.y,
@@ -1364,10 +1369,18 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
             objects.push_back(object);
         }
 
-        const std::size_t total =
+        const bool search_progression =
+            state.kind ==
+            qizheng::app::ChartKind::WesternProgression;
+        const qizheng::app::TransitSearchCurrent* search_current =
             views.transit_search != nullptr &&
-                    views.transit_search->has_result
-                ? views.transit_search->rows.size()
+                    views.transit_search->has_result &&
+                    views.transit_search->progression ==
+                        search_progression
+                ? views.transit_search : nullptr;
+        const std::size_t total =
+            search_current != nullptr
+                ? search_current->rows.size()
                 : 0;
         const std::size_t pages =
             total == 0
@@ -1517,19 +1530,29 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                               composite_current.reference_location
                                   .longitude_deg)
                         : std::string{}));
-    add_state("state.transit_search_open", "流年搜索面板展开",
+    add_state("state.transit_search_open", "搜索面板展开（流年/推运）",
               state.transit_search_open ? "true" : "false");
-    add_state("state.transit_search_error", "流年搜索输入错误",
+    add_state("state.transit_search_mode", "当前搜索模式",
+              state.kind == qizheng::app::ChartKind::WesternProgression
+                  ? "progression"
+                  : (state.kind ==
+                             qizheng::app::ChartKind::WesternTransit
+                         ? "transit" : "none"));
+    add_state("state.transit_search_error", "搜索输入错误",
               store(state.transit_search_error));
-    add_state("state.transit_search_focus", "流年搜索输入焦点",
+    add_state("state.transit_search_focus", "搜索输入焦点",
               state.transit_search_focus < 0
                   ? "none"
                   : state.transit_search_focus == 0 ? "start" : "end");
     const qizheng::app::TransitSearchCurrent search_fallback;
+    const bool search_progression =
+        state.kind == qizheng::app::ChartKind::WesternProgression;
     const qizheng::app::TransitSearchCurrent& search_current =
-        views.transit_search != nullptr ? *views.transit_search
-                                        : search_fallback;
-    add_state("state.transit_search_body", "当前流年搜索星体序号",
+        views.transit_search != nullptr &&
+                views.transit_search->has_result &&
+                views.transit_search->progression == search_progression
+            ? *views.transit_search : search_fallback;
+    add_state("state.transit_search_body", "当前搜索星体序号",
               store(std::to_string(static_cast<std::size_t>(
                   std::clamp(state.transit_search_body, 0,
                              static_cast<int>(
@@ -1543,7 +1566,7 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
             search_text += row;
         }
     }
-    add_state("state.transit_search", "流年搜索结果",
+    add_state("state.transit_search", "当前页搜索结果的摘要与事件行",
               store(std::move(search_text)));
     std::string search_page;
     if (search_current.has_result &&
@@ -1557,7 +1580,7 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
         search_page = std::to_string(page + 1) + "/" +
                       std::to_string(pages);
     }
-    add_state("state.transit_search_page", "流年搜索页码",
+    add_state("state.transit_search_page", "当前页搜索页码",
               store(std::move(search_page)));
     const qizheng::app::ChartInputCurrent fallback;
     const qizheng::app::ChartInputCurrent& current =
@@ -1865,8 +1888,8 @@ libliui_result LIBLIUI_CALL lap_control_action(
         rect = runtime->shell->partner_button_rect;
     } else if (ends_with(node, "topbar.composite_reference")) {
         rect = runtime->shell->composite_button_rect;
-    } else if (runtime->shell->kind ==
-                   qizheng::app::ChartKind::WesternTransit &&
+    } else if (qizheng::app::chart_has_search_panel(
+                   runtime->shell->kind) &&
                ends_with(node, "topbar.transit_search")) {
         rect = runtime->shell->transit_search_button_rect;
     } else if (transit_search_open &&
@@ -2782,6 +2805,9 @@ int main(int argc, char** argv) {
 
     auto apply_transit_search = [&]() {
         shell_state.transit_search_apply_requested = false;
+        const bool progression =
+            shell_state.kind ==
+            qizheng::app::ChartKind::WesternProgression;
         const qizheng::app::TransitSearchDraft draft =
             qizheng::app::shell_transit_search_draft(shell_state);
         const auto parsed =
@@ -2793,18 +2819,24 @@ int main(int argc, char** argv) {
         }
         if (shell_views.western == nullptr) {
             shell_state.transit_search_error =
-                "本命盘当前不可用，无法搜索流年相位";
+                progression
+                    ? "本命盘当前不可用，无法搜索推运相位"
+                    : "本命盘当前不可用，无法搜索流年相位";
             return;
         }
-        const auto result =
-            qizheng::app::make_transit_search_result(
-                *ephemeris, shell_views.western->chart, *parsed);
+        const auto result = progression
+            ? qizheng::app::make_progression_search_result(
+                  *ephemeris, shell_views.western->chart, *parsed)
+            : qizheng::app::make_transit_search_result(
+                  *ephemeris, shell_views.western->chart, *parsed);
         if (!result) {
             shell_state.transit_search_error =
-                "流年搜索失败：" + result.error();
+                (progression ? "推运搜索失败：" : "流年搜索失败：") +
+                result.error();
             return;
         }
         transit_search_current.has_result = true;
+        transit_search_current.progression = progression;
         transit_search_current.start_text =
             qizheng::app::format_civil_time(parsed->start);
         transit_search_current.end_text =
@@ -3028,7 +3060,7 @@ int main(int argc, char** argv) {
             auto result = edit->apply_text_input(event);
             if (!result) {
                 shell_state.transit_search_error =
-                    "写入流年搜索文本失败";
+                    "写入搜索文本失败";
             } else if (*result) {
                 shell_state.transit_search_error.clear();
             }

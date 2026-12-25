@@ -226,8 +226,8 @@ ctest --test-dir build-app --output-on-failure
   快照；左侧显示命身、图例、神煞规则（六条）、星格摘要、卦气与说明，
   盘圈另有星格外环，右侧显示十一曜、十八化曜（三列）、
   其余二十四表（六列四行）、四规则与快捷键，四凶行用危险色。流年页
-  顶部另有“流年搜索”按钮，打开 540×560 日期范围搜索面板；其他盘种页面
-  仍只有四个按钮。
+  顶部另有“流年搜索”按钮，推运页顶部另有“推运搜索”按钮，打开共用的
+  540×560 日期范围搜索面板；其他盘种页面仍只有四个按钮。
   西洋本命盘页显示按上升点定向的圆盘、
   十曜、十二宫宫头与宫名（命宫、财帛、兄弟……）、单轮与双轮盘的卦＋宫支＋
   宫主行（如“巽辰金”）、盘内“升/顶”标记、福点（双轮含第二盘）、
@@ -367,7 +367,8 @@ ctest --test-dir build-app --output-on-failure
   `ProgressionAspectEvent`/`find_progression_aspects`；先用次限时间键
   把目标范围映射为推进范围，再按换算后的推进步长复用
   `find_transit_aspects` 求精确相位并反算目标日期/年龄；支持逆向与
-  自定义推进率，桩与真实 DE440s 测试通过；应用层尚未接入；详见下面
+  自定义推进率，桩与真实 DE440s 测试通过；应用层面板由 ADR-0069 接入；
+  详见下面
   项目记忆；
 - 已实现西洋太阳弧角方向领域：`SolarArcOptions`/`SolarArcBodyPosition`/
   `SolarArcAspect`/`SolarArcChart` 与 `build_solar_arc_chart`；按次限压缩
@@ -401,6 +402,12 @@ ctest --test-dir build-app --output-on-failure
   本命相位；右侧“推运相位”合并列出自身与跨盘（标题“自身 N · 跨盘 M”），
   超过 48 条改三列；`qizheng.app` 核对空/显式目标的内圈与跨盘相位/连线
   对照领域，真实 LAP 核对顺向/逆向双轮页与推运信息行；详见下面项目记忆；
+- 已实现应用推运日期范围搜索：推运页顶部“推运搜索”复用流年搜索面板，
+  `make_progression_search_result` 调用 `find_progression_aspects`
+  （启用逆向次限），结果摘要以“推运”开头、行以“推”与年龄标记；
+  `TransitSearchCurrent::progression` 隔离两种模式的结果/预填，LAP 新增
+  `state.transit_search_mode` 并保留 `transit_search.*` 历史 ID；真实
+  LAP 验证 5 条推运事件与截图；详见下面项目记忆；
 - 已实现西洋关系盘（合盘）领域：`RelationshipOptions`/
   `RelationshipBodyPosition`/`RelationshipAspect`/`RelationshipChart` 与
   `build_relationship_chart(base, partner, options)`；由两张已建本命盘给出
@@ -452,8 +459,8 @@ ctest --test-dir build-app --output-on-failure
   八盘种菜单重拍；关系盘双盘宫头/升中并列由 ADR-0042 接入，圆盘叠加
   第二盘宫头由 ADR-0046 接入；尚未实现关系盘相位过滤/搜索与比较盘；
 - 下一步（尚未实现）：关系盘相位过滤/搜索；参考地点
-  的城市库/可搜索地点列表（取两盘地点预设由 ADR-0045 实现）；推运日期
-  范围搜索；再按 ADR-0016 继续比较等西洋进阶盘种；同时流年星与
+  的城市库/可搜索地点列表（取两盘地点预设由 ADR-0045 实现）；主限/
+  太阳弧搜索；再按 ADR-0016 继续比较等西洋进阶盘种；同时流年星与
   行限、星格其余条目、输入完善；
   星盘时刻与四柱用时仍为独立输入，统一到带时区/夏令时/真太阳时的单一
   本地出生时间也是后续工作。
@@ -480,7 +487,7 @@ ctest --test-dir build-app --output-on-failure
   本命盘单页与时间/地点输入面板、太阳/太阴返照盘、流年叠盘领域与
   双轮流年页、流年相位范围搜索领域、次限推运时间键与推运双轮页已实现
   （含逆向次限推运与推运→本命相位），流年日期搜索应用层已实现、
-  推运日期范围搜索应用层尚未实现（领域已实现）；关系盘与组合中点盘领域已
+  推运日期范围搜索领域与应用层均实现；关系盘与组合中点盘领域已
   实现，组合盘单轮页、双轮关系盘页、第二盘输入面板与组合盘参考地点面板
   已接入，但关系盘相位过滤/搜索尚未实现；比较盘与
   主限尚未实现；太阳弧角方向领域（ADR-0047）与双轮页面（ADR-0048）
@@ -1240,6 +1247,26 @@ ctest --test-dir build-app --output-on-failure
   [ADR-0058](docs/adr/0058-branch-rulers-and-ring-labels.md)、
   `docs/CHART.md`、`docs/HOUSES.md`、`docs/APP.md` 与
   `docs/JAVA-RENDERING.md`。
+- **应用推运日期范围搜索（2026-12-26，已实现）**：推运页顶部新增
+  “推运搜索”按钮，与流年搜索共用 540×560 面板和历史
+  `transit_search.*` LAP 对象（`topbar.transit_search` 节点名随盘种
+  切换）；`chart_has_search_panel`/`chart_search_label` 集中判定，
+  `TransitSearchCurrent` 增加 `progression` 标志并把结果、预填、分页与
+  LAP 状态按当前搜索模式隔离；切换搜索页不误用旧结果。新增应用辅助
+  `make_progression_search_result`，调用
+  `find_progression_aspects` 并显式启用逆向次限，摘要以“推运”开头，
+  事件行以“推”与年龄标记（如
+  `2048-03-26 05:26:46 UT1  推日→天 刑相 90.00° · 22.651 年`）；
+  流年页行为与摘要格式保持不变。LAP 新增
+  `state.transit_search_mode`（`transit`/`progression`/`none`）并更新
+  搜索节点说明；真实 LAP 在推运页搜索太阳 2025-08-01 至 2060-08-01
+  得到 5 条、摘要“推运 太阳 · 共 5 条”、页码 1/1。`qizheng.app` 新增
+  推运结果/模式隔离与预填测试；重拍推运、逆向推运 2 张截图并新增
+  `qizheng-western-progression-search-2025.png`。来源：
+  `app/src/transit_search.*`、`app/src/shell.*`、`app/src/main.cpp`、
+  `app/tests/app_test.cpp` 与真实 LAP 截图；决定见
+  [ADR-0069](docs/adr/0069-app-progression-range-search.md)、
+  `docs/APP.md`、`docs/LAP.md` 与 `docs/WESTERN.md`。
 - **西洋次限推运相位范围搜索领域（2026-12-26，已实现）**：Java 的西洋
   搜索菜单含流年/主限/次限/太阳弧；本项目流年范围搜索已存在，本轮
   补次限推运搜索领域。`ProgressionSearchOptions` 含 `sample_days`
@@ -1510,4 +1537,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0066](docs/adr/0066-qizheng-mansion-ring-degree-ticks.md)
 - [ADR-0067](docs/adr/0067-qizheng-mansion-ruler-labels.md)
 - [ADR-0068](docs/adr/0068-western-progression-range-search.md)
+- [ADR-0069](docs/adr/0069-app-progression-range-search.md)
 - [NOTICE.md](NOTICE.md)

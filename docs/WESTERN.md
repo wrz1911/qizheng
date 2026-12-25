@@ -11,7 +11,8 @@
 [ADR-0054](adr/0054-app-transit-range-search.md) 接入。
 次限推运的时间键与应用推运双轮页已接入（应用支持逆向次限推运及推运→本命
 相位，见 [ADR-0049](adr/0049-app-progression-double-wheel.md)）；
-次限推运相位范围搜索领域（`find_progression_aspects`）已实现（应用层尚未接入）；
+次限推运相位范围搜索领域（`find_progression_aspects`）已实现，应用层
+推运搜索面板已由 [ADR-0069](adr/0069-app-progression-range-search.md) 接入；
 太阳弧角方向领域（`build_solar_arc_chart`）与双轮页面已接入应用；
 共享目标时刻与“[ADR-0048](adr/0048-app-western-solar-arc-chart.md)”
 决定页面布局与不可用边界。
@@ -259,8 +260,8 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个推运�
 - 目标日期由推进根反算，时间误差会按
   `year_days / days_per_year` 放大；当前领域测试对目标日期使用
   1e-3 天容差（真实星历另核对推进黄经、角距与残差）。应用层推运搜索
-  面板尚未接入；领域决定见
-  [ADR-0068](adr/0068-western-progression-range-search.md)。
+  面板已由 [ADR-0069](adr/0069-app-progression-range-search.md) 接入；
+  领域决定见 [ADR-0068](adr/0068-western-progression-range-search.md)。
 
 ### 太阳弧角方向（solar arc）
 
@@ -410,12 +411,18 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个推运�
   跨盘相位由推运盘十曜到本命盘十曜，不重复反向，不含本命自身相位表；
 - 说明写明“次限：1 天 = 1 回归年（365.2422 天）”、内圈本命/外圈推运、
   宫头与角度按推运时刻重算，以及中心线含推运自身与推运→本命相位；
+- 推运页顶部在四个通用按钮后显示“推运搜索”按钮，打开与流年搜索相同
+  的 540×560 面板；搜索对象为当前西洋本命盘的次限推运，显式启用
+  `allow_converse=true`，结果摘要以“推运”开头、事件行以“推”与年龄
+  标记；切换盘种关闭面板但保留结果，返回同一搜索页可预填，另一搜索页
+  不会显示/预填旧模式结果；搜索面板不改变本页单时刻数据；
 - 目标早于本命时按逆向次限推运计算并显示负年龄，不再显示不可用；
   不可用仅来自目标/地点/宫制排盘失败或格式/换算错误；共享目标字段的
   格式/换算错误在输入面板显示“目标时刻格式无效…”/“目标时刻换算失败…”。
   应用接入决定见 [ADR-0034](adr/0034-app-western-progression-chart.md)、
   [ADR-0044](adr/0044-western-converse-progression.md) 与双轮扩展
-  [ADR-0049](adr/0049-app-progression-double-wheel.md)。
+  [ADR-0049](adr/0049-app-progression-double-wheel.md)；搜索面板见
+  [ADR-0069](adr/0069-app-progression-range-search.md)。
 
 太阳弧角页是基于 `build_solar_arc_chart` 的双轮盘：
 
@@ -664,6 +671,11 @@ const qizheng::western::CompositeChart composite =
 - 应用流年日期范围搜索（ADR-0054）：真实 LAP 在流年页打开搜索面板，
   太阳 2025-08-01 至 2025-09-01 得到 6 条精确事件，月亮同区间得到 90 条
   并分 8 页；翻页状态、错误提示与结果行格式在 `qizheng.app`/LAP 中核对；
+- 应用推运日期范围搜索（ADR-0069）：真实 LAP 在推运页打开同一面板，
+  按钮名为“推运搜索”；太阳 2025-08-01 至 2060-08-01 得到 5 条，摘要
+  以“推运 太阳 · 共 5 条”开头，事件行含“ UT1  推日→”与年龄；
+  `state.transit_search_mode` 为 `progression`；两张推运页与推运搜索截图
+  已重拍；
 - 流年相位范围搜索（ADR-0050）：
   - 桩 provider 核对 30 天太阳对本命十曜的 4 个精确相位事件（首事件为
     起点处太阳与本命太阳合相、随后海王六合/冥王拱/天王六合）、水星逆行
@@ -755,7 +767,8 @@ const qizheng::western::CompositeChart composite =
   已实现；流年自身角度/宫位与流年星体间相位已接入应用；
   次限推运时间键与推运双轮页已接入应用（共享目标时刻，支持逆向次限推运
   与推运→本命相位）；次限推运相位范围搜索领域（`find_progression_aspects`）
-  已实现，推运日期范围搜索应用层尚未接入；
+  已实现，推运页搜索面板已由
+  [ADR-0069](adr/0069-app-progression-range-search.md) 接入；
   关系盘领域与
   双轮关系盘页已接入（互落宫位、跨盘相位、两盘宫头/升中并列与圆盘蓝线
   叠加第二盘宫头），但关系盘相位过滤/搜索尚未接入；组合中点盘领域与单轮组合盘页已

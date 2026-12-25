@@ -1248,6 +1248,19 @@ void set_transit_search_focus(ShellState& state,
     return -1;
 }
 
+[[nodiscard]] const TransitSearchCurrent* matching_search_current(
+    const ShellState& state, const ShellViews& views) noexcept {
+    if (views.transit_search == nullptr ||
+        !views.transit_search->has_result) {
+        return nullptr;
+    }
+    const bool progression =
+        state.kind == ChartKind::WesternProgression;
+    return views.transit_search->progression == progression
+               ? views.transit_search
+               : nullptr;
+}
+
 void open_transit_search_panel(ShellState& state,
                                const ShellViews& views) {
     close_input_panel(state);
@@ -1263,13 +1276,14 @@ void open_transit_search_panel(ShellState& state,
     clear_transit_search_hover(state);
 
     if (!ensure_transit_search_edits(state)) {
-        state.transit_search_error = "无法初始化流年搜索字段";
+        state.transit_search_error = "无法初始化搜索字段";
         return;
     }
     const TransitSearchCurrent fallback;
+    const TransitSearchCurrent* matched =
+        matching_search_current(state, views);
     const TransitSearchCurrent& current =
-        views.transit_search != nullptr ? *views.transit_search
-                                        : fallback;
+        matched != nullptr ? *matched : fallback;
     state.transit_search_body =
         current.has_result
             ? static_cast<int>(current.body_index)
@@ -1282,7 +1296,7 @@ void open_transit_search_panel(ShellState& state,
         const auto set =
             state.transit_search_edits[index]->set_text(values[index]);
         if (!set) {
-            state.transit_search_error = "无法写入流年搜索字段";
+            state.transit_search_error = "无法写入搜索字段";
             return;
         }
         const std::size_t end = values[index].size();
@@ -1474,10 +1488,11 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                 transit_search_layout.body_control,
                 static_cast<int>(qizheng::western::kBodyCount),
                 event.x, event.y);
+            const TransitSearchCurrent* search_current =
+                matching_search_current(state, views);
             const std::size_t total =
-                views.transit_search != nullptr &&
-                        views.transit_search->has_result
-                    ? views.transit_search->rows.size()
+                search_current != nullptr
+                    ? search_current->rows.size()
                     : 0;
             const std::size_t pages =
                 total == 0
@@ -1767,10 +1782,11 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                     break;
                 }
                 if (state.transit_search_next_hovered) {
+                    const TransitSearchCurrent* search_current =
+                        matching_search_current(state, views);
                     const std::size_t total =
-                        views.transit_search != nullptr &&
-                                views.transit_search->has_result
-                            ? views.transit_search->rows.size()
+                        search_current != nullptr
+                            ? search_current->rows.size()
                             : 0;
                     const std::size_t pages =
                         total == 0
@@ -2071,7 +2087,7 @@ bool handle_shell_key(ShellState& state,
                 auto result = edit->handle_key(event);
                 if (!result) {
                     state.transit_search_error =
-                        "编辑流年搜索字段失败";
+                        "编辑搜索字段失败";
                 } else {
                     if (result->changed) {
                         state.transit_search_error.clear();
@@ -2189,7 +2205,8 @@ CompositeInputDraft shell_composite_input_draft(
         return result.error().code;
     }
     if (const auto result = ui_canvas.draw_text(
-            panel.x + 20.0f, panel.y + 30.0f, "流年搜索",
+            panel.x + 20.0f, panel.y + 30.0f,
+            chart_search_label(state.kind),
             TextRole::title, ThemeColor::text);
         !result) {
         return result.error().code;
@@ -2270,7 +2287,9 @@ CompositeInputDraft shell_composite_input_draft(
         return result;
     }
     if (const auto result = ui_canvas.draw_text(
-            layout.body_control.x, panel.y + 134.0f, "流年星体",
+            layout.body_control.x, panel.y + 134.0f,
+            state.kind == ChartKind::WesternProgression
+                ? "推运星体" : "流年星体",
             TextRole::caption, ThemeColor::text_dim);
         !result) {
         return result.error().code;
@@ -2567,11 +2586,10 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
         return result.error().code;
     }
 
-    const bool show_transit_search =
-        state.kind == ChartKind::WesternTransit;
-    if (show_transit_search) {
+    const bool show_search = chart_has_search_panel(state.kind);
+    if (show_search) {
     ButtonDesc transit_search_desc;
-    transit_search_desc.label = "流年搜索";
+    transit_search_desc.label = chart_search_label(state.kind);
     transit_search_desc.kind = libliui::ui::ButtonKind::secondary;
     transit_search_desc.height = 30.0f;
     auto transit_search_size =
@@ -2610,7 +2628,7 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
             const float hint_x = content.x + content.width - 14.0f -
                                  *hint_width;
             const Rect& last_button =
-                show_transit_search
+                show_search
                     ? state.transit_search_button_rect
                     : state.composite_button_rect;
             const float usable =
@@ -2817,8 +2835,10 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
         }
     }
     if (state.transit_search_open) {
+        const TransitSearchCurrent* search_current =
+            matching_search_current(state, views);
         if (const auto result = draw_transit_search_panel(
-                ui_canvas, state, views.transit_search);
+                ui_canvas, state, search_current);
             result != LIBLIUI_RESULT_OK) {
             return result;
         }

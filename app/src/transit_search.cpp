@@ -91,4 +91,58 @@ make_transit_search_result(const qizheng::EphemerisProvider& provider,
     return result;
 }
 
+std::expected<TransitSearchResult, std::string>
+make_progression_search_result(
+    const qizheng::EphemerisProvider& provider,
+    const qizheng::western::Chart& natal,
+    const ParsedTransitSearchInput& input) {
+    const std::size_t progression_index =
+        body_index(input.transit_body);
+    if (progression_index >= qizheng::western::kBodyCount) {
+        return std::unexpected(
+            "progression search body must be one of the ten major bodies");
+    }
+    qizheng::western::ProgressionSearchOptions options;
+    options.progression.allow_converse = true;
+    const auto events = qizheng::western::find_progression_aspects(
+        provider, natal, input.transit_body, input.start_jd.jd_tdb,
+        input.end_jd.jd_tdb, options);
+    if (!events) {
+        return std::unexpected(events.error());
+    }
+    TransitSearchResult result;
+    result.summary =
+        "推运 " + std::string{kBodyNames[progression_index]} +
+        " · 共 " + std::to_string(events->size()) + " 条 · 输入 " +
+        std::string{basis_name(input.time_basis)} + " · 事件 UT1";
+    result.rows.reserve(events->size());
+    for (const qizheng::western::ProgressionAspectEvent& event :
+         *events) {
+        const std::size_t natal_index = body_index(event.natal_body);
+        if (natal_index >= qizheng::western::kBodyCount) {
+            return std::unexpected(
+                "progression search event has an invalid natal body");
+        }
+        const auto ut1 = qizheng::ut1_jd_from_tdb(event.jd_tdb);
+        if (!ut1) {
+            return std::unexpected(
+                "progression search event time: " + ut1.error());
+        }
+        const auto civil = qizheng::civil_from_ut1_jd(*ut1);
+        if (!civil) {
+            return std::unexpected(
+                "progression search event time: " + civil.error());
+        }
+        result.rows.push_back(
+            format_civil_time(*civil) + " UT1  推" +
+            std::string{kBodyShortNames[progression_index]} + "→" +
+            std::string{kBodyShortNames[natal_index]} + " " +
+            std::string{qizheng::western::aspect_name(event.kind)} +
+            " " + fixed(event.separation_deg, 2) + "° · " +
+            fixed(event.age_years, 3) +
+            (event.age_years < 0.0 ? " 年（逆）" : " 年"));
+    }
+    return result;
+}
+
 }  // namespace qizheng::app

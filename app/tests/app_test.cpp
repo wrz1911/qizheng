@@ -2093,6 +2093,60 @@ int main() {
         }
     }
     {
+        qizheng::app::TransitSearchDraft search_draft;
+        search_draft.start_text = "2032-08-01T00:00:00";
+        search_draft.end_text = "2034-08-01T00:00:00";
+        search_draft.body_index = 0;
+        const auto parsed =
+            qizheng::app::parse_transit_search_input(
+                search_draft, qizheng::CivilTimeBasis::Utc);
+        const auto result = parsed
+            ? qizheng::app::make_progression_search_result(
+                  provider, western_view->chart, *parsed)
+            : std::expected<qizheng::app::TransitSearchResult,
+                            std::string>(
+                  std::unexpected(parsed.error()));
+        qizheng::western::ProgressionSearchOptions domain_options;
+        domain_options.progression.allow_converse = true;
+        const auto domain = parsed
+            ? qizheng::western::find_progression_aspects(
+                  provider, western_view->chart, qizheng::Body::Sun,
+                  parsed->start_jd.jd_tdb, parsed->end_jd.jd_tdb,
+                  domain_options)
+            : std::expected<
+                  std::vector<qizheng::western::ProgressionAspectEvent>,
+                  std::string>(
+                  std::unexpected("progression search parse failed"));
+        bool rows_ok = result && domain &&
+                       result->rows.size() == domain->size() &&
+                       !result->rows.empty() &&
+                       contains(result->summary, "推运 太阳") &&
+                       contains(result->summary,
+                                "共 " +
+                                    std::to_string(domain->size()) +
+                                    " 条") &&
+                       contains(result->summary, "输入 UTC") &&
+                       contains(result->summary, "事件 UT1");
+        for (std::size_t index = 0;
+             result && domain && index < result->rows.size() &&
+             index < domain->size();
+             ++index) {
+            if (!contains(result->rows[index], " UT1  推日→") ||
+                !contains(result->rows[index],
+                          qizheng::western::aspect_name(
+                              (*domain)[index].kind)) ||
+                !contains(result->rows[index], "°") ||
+                !contains(result->rows[index], "年")) {
+                rows_ok = false;
+            }
+        }
+        if (!rows_ok ||
+            (result && result->rows.size() != domain->size())) {
+            std::puts("progression search result mismatch");
+            ++failures;
+        }
+    }
+    {
         qizheng::app::ShellState search_state;
         search_state.transit_search_body = 99;
         const auto search_draft =
@@ -3481,6 +3535,85 @@ int main() {
                 qizheng::app::ChartKind::Western) ||
             search_state.transit_search_open) {
             std::puts("chart kind selection did not close search");
+            ++failures;
+        }
+    }
+    {
+        if (!qizheng::app::chart_has_search_panel(
+                qizheng::app::ChartKind::WesternTransit) ||
+            !qizheng::app::chart_has_search_panel(
+                qizheng::app::ChartKind::WesternProgression) ||
+            qizheng::app::chart_has_search_panel(
+                qizheng::app::ChartKind::Western) ||
+            qizheng::app::chart_search_label(
+                qizheng::app::ChartKind::WesternTransit) != "流年搜索" ||
+            qizheng::app::chart_search_label(
+                qizheng::app::ChartKind::WesternProgression) != "推运搜索") {
+            std::puts("search panel mode helpers mismatch");
+            ++failures;
+        }
+        const auto press_at = [](float x, float y) {
+            libliui::core::PointerEvent event;
+            event.type = libliui::core::PointerEventType::press;
+            event.button = libliui::core::PointerButton::left;
+            event.x = x;
+            event.y = y;
+            return event;
+        };
+        qizheng::app::TransitSearchCurrent progress_current;
+        progress_current.has_result = true;
+        progress_current.progression = true;
+        progress_current.start_text = "2032-08-01 00:00:00";
+        progress_current.end_text = "2034-08-01 00:00:00";
+        progress_current.body_index = 1;
+        qizheng::app::ShellViews progress_views{
+            &*view, &*western_view, &input_current};
+        progress_views.transit_search = &progress_current;
+        qizheng::app::ShellState progress_state;
+        progress_state.kind = qizheng::app::ChartKind::WesternProgression;
+        progress_state.transit_search_button_rect = {
+            442.0f, 5.0f, 100.0f, 30.0f};
+        progress_state.transit_search_panel_rect = {
+            442.0f, 39.0f, 540.0f, 560.0f};
+        if (!qizheng::app::handle_shell_pointer(
+                progress_state, progress_views, press_at(492.0f, 20.0f)) ||
+            !progress_state.transit_search_open ||
+            progress_state.transit_search_body != 1 ||
+            !progress_state.transit_search_edits[0].has_value() ||
+            !progress_state.transit_search_edits[1].has_value() ||
+            progress_state.transit_search_edits[0]->text() !=
+                "2032-08-01 00:00:00" ||
+            progress_state.transit_search_edits[1]->text() !=
+                "2034-08-01 00:00:00") {
+            std::puts("progression search prefill mismatch");
+            ++failures;
+        }
+
+        qizheng::app::TransitSearchCurrent transit_current;
+        transit_current.has_result = true;
+        transit_current.progression = false;
+        transit_current.start_text = "2025-08-01 00:00:00";
+        transit_current.end_text = "2025-09-01 00:00:00";
+        transit_current.body_index = 1;
+        qizheng::app::ShellViews mismatch_views{
+            &*view, &*western_view, &input_current};
+        mismatch_views.transit_search = &transit_current;
+        qizheng::app::ShellState mismatch_state;
+        mismatch_state.kind =
+            qizheng::app::ChartKind::WesternProgression;
+        mismatch_state.transit_search_button_rect = {
+            442.0f, 5.0f, 100.0f, 30.0f};
+        mismatch_state.transit_search_panel_rect = {
+            442.0f, 39.0f, 540.0f, 560.0f};
+        if (!qizheng::app::handle_shell_pointer(
+                mismatch_state, mismatch_views, press_at(492.0f, 20.0f)) ||
+            !mismatch_state.transit_search_open ||
+            mismatch_state.transit_search_body != 0 ||
+            !mismatch_state.transit_search_edits[0].has_value() ||
+            !mismatch_state.transit_search_edits[1].has_value() ||
+            !mismatch_state.transit_search_edits[0]->text().empty() ||
+            !mismatch_state.transit_search_edits[1]->text().empty()) {
+            std::puts("search panel mode isolation mismatch");
             ++failures;
         }
     }

@@ -3,7 +3,8 @@
 - 状态：已接受（2026-12-26）
 - 实现状态（2026-12-26）：新增 `ProgressionSearchOptions`、
   `ProgressionAspectEvent` 与 `find_progression_aspects`；桩与真实
-  DE440s 测试通过。应用层推运搜索面板尚未接入。
+  DE440s 测试通过。应用层推运搜索面板已由
+  [ADR-0069](0069-app-progression-range-search.md) 接入。
 - 范围：`include/qizheng/western.hpp`、`src/western.cpp`、
   `tests/western_test.cpp`、`tests/chart_jpl_test.cpp`；不改现有流年
   搜索、推运图表、盘种菜单或应用布局
