@@ -25,7 +25,7 @@
 | 规则/数表 | 使用公开、可署名的数据来源，保留出处与许可；不复制 Moira GPL 表 |
 | UI | 应用层基于主线 libliui；首版为仓库内可选 `app/`，领域库不依赖 libliui |
 | 排盘界面 | 每个盘种单一整页浅色盘面，圆环按实际度数排布，四周信息常显；盘种之间用现成菜单切换；不维护显示模式/主题切换；参考 Moira 高分辨率界面的排版，不复制其 GPL 代码或资源 |
-| 西洋占星 | 与七政四余同属一个应用；先做热带黄道本命盘（七政三王、Placidus/整宫制、主要相位、逆行），用 libliui 现成菜单做盘种切换；太阳/太阴返照、流年双轮页、次限推运单轮页、组合盘单轮页与第二盘输入面板、关系盘和组合中点盘领域已接入（关系盘应用页后补），流年日期搜索/推运进阶/比较与小行星、恒星后补 |
+| 西洋占星 | 与七政四余同属一个应用；先做热带黄道本命盘（七政三王、Placidus/整宫制、主要相位、逆行），用 libliui 现成菜单做盘种切换；太阳/太阴返照、流年双轮页、次限推运单轮页、组合盘单轮页、第二盘输入面板与双轮关系盘页已接入（关系盘与组合中点盘领域已实现），流年日期搜索/推运进阶/比较与小行星、恒星后补 |
 | 推进顺序 | 共享天文与输入基础 → 西洋本命盘领域 → 盘种菜单、西洋单页与基本输入 → 七政四余未完成项 → 西洋进阶盘种 |
 | 开发方式 | 过程透明：每个里程碑提交并推送 GitHub；不重写历史 |
 | 精度 | 不要求逐位复现 Moira/SWE 的 0.0001° 结果；定义并验收自己的精度与边界 |
@@ -195,7 +195,7 @@ ctest --test-dir build-app --output-on-failure
   独立 JDN 日柱/时柱循环与非法输入；应用接入由 ADR-0020 完成，四柱用时
   留空时仍使用显式年/月/时柱；见 ADR-0019 与 [docs/SIZHU.md](docs/SIZHU.md)；
 - 已实现可选 `app/`：libliui Wayland 窗口与七政四余、西洋占星、太阳返照、
-  太阴返照、流年、推运、组合盘七个盘种；Xun 只承载一个 `qizheng.shell` 自定义叶子；顶部 40px 栏用
+  太阴返照、流年、推运、组合盘、关系盘八个盘种；Xun 只承载一个 `qizheng.shell` 自定义叶子；顶部 40px 栏用
   `MenuButton` + `Menu` 切换盘种，当前项带选中标记，点击菜单外或 `Esc`
   关闭；右侧“时间/地点”与“第二盘”`Button` 分别打开第一盘固定输入面板与
   第二盘输入浮层。每个盘种仍是
@@ -222,6 +222,10 @@ ctest --test-dir build-app --output-on-failure
   保存；也可由 `--partner-utc`/`--partner-ut1`（或成对的 `--partner-jd-tdb`/
   `--partner-jd-ut1`）与 `--partner-latitude`/`--partner-longitude` 启动选项
   提供初始覆盖值；未覆盖的时刻/坐标随第一盘当前值变化，共用宫制。
+  关系盘页复用双轮圆盘：内圈第一盘、外圈第二盘，宫头取第一盘，中心画
+  第一盘→第二盘跨盘相位；右侧“关系十曜”列出双方星座度数与互落对方宫位，
+  “跨盘相位”列出跨盘主要相位；左栏“关系”块列出两盘 UT1 与地点；组合盘
+  与关系盘共用第二盘面板与覆盖值，修改第二盘后面板只重建这两页。
   各盘共用的星盘时刻、地点与西洋宫制由启动参数或“时间/地点”面板配置；面板有星盘时刻（UTC/UT1）、
   四柱用时（北京时间口径）、经纬度、流年虚岁、返照目标时刻、流年/推运
   共享目标时刻、Placidus/整宫制与昼夜（卦气）。星盘时刻留空保持
@@ -239,7 +243,8 @@ ctest --test-dir build-app --output-on-failure
   窗口 1620×880，最小 1280×720；页面坐标、字号与线宽在 `page.*`
   手动换算，顶部菜单在窗口坐标独立绘制。应用测试
   `qizheng.app` 无头验证单页外壳、视口适配、七政键盘映射与摘要、西洋
-  本命、太阳/太阴返照、流年、推运与组合盘视图、十二宫起岁文本、七项菜单标签/选中标志、按钮打开、菜单项选择、
+  本命、太阳/太阴返照、流年、推运、组合盘与关系盘视图、十二宫起岁文本、
+  八项菜单标签/选中标志、按钮打开、菜单项选择、
   `Esc` 与菜单外关闭；另核对 `parse_chart_input` 与输入面板的预填、字段聚焦、文本
   编辑、Tab/Shift+Tab、基准/宫制/昼夜分段、四柱用时解析/四柱摘要/锁定标记、
   卦气昼夜与 `guaqi_text`、神煞 99 表数量与关键索引/取值、
@@ -255,8 +260,9 @@ ctest --test-dir build-app --output-on-failure
   `state.flow_year`、`state.flow_limit_house`、`input.return_target`、
   `state.return_target_text`、`state.solar_return`/`state.lunar_return`、
   `input.target_time`、`state.target_time_text`、`state.transit`/
-  `state.progression`、`state.composite`、`chart_menu.progression`/
-  `chart_menu.composite`、`topbar.partner`、`partner_input.*`、
+  `state.progression`、`state.composite`、`state.relationship`、
+  `chart_menu.progression`/`chart_menu.composite`/
+  `chart_menu.relationship`、`topbar.partner`、`partner_input.*`、
   `state.partner_open`、`state.partner_input_focus`/
   `state.partner_input_error`、`state.partner_time_text`/
   `state.partner_time_basis`/`state.partner_time_jd_override`、
@@ -308,8 +314,7 @@ ctest --test-dir build-app --output-on-failure
   `build_relationship_chart(base, partner, options)`；由两张已建本命盘给出
   双方互落对方宫位（`other_house`）与 base→partner 跨盘主要相位；不调用
   星历、不含各自盘内相位、组合中点盘或比较盘；桩与真实 DE440s 测试
-  通过；应用关系盘页尚未接入（第二盘输入面板已由 ADR-0038 实现，可供
-  关系盘复用）；
+  通过；应用双轮关系盘页已由 ADR-0039 接入（复用第二盘输入面板）；
 - 已实现西洋组合中点盘（composite）领域：`CompositeOptions`/
   `CompositeBodyPosition`/`CompositeChart` 与
   `build_composite_chart(base, partner, options)`；星体/宫头取较短弧中点，
@@ -329,16 +334,30 @@ ctest --test-dir build-app --output-on-failure
 - 已实现应用第二盘输入面板：顶部“第二盘”按钮打开固定 540×310 面板
   （第二盘时刻 + UTC/UT1、第二盘经纬度、应用/取消）；留空沿用第一盘、
   清空恢复沿用，显式覆盖值独立保存；`PartnerSettings` 保存民用时/成对
-  JD/纬度/经度覆盖，未覆盖字段取当前第一盘值；第二盘面板提交只重建
-  组合盘与 `state.composite`，非法输入显示“第二盘…”错误并保持面板；
-  JD 覆盖在面板中时刻为空、留空应用保持该 JD，填写民用时才覆盖（暂不
-  提供直接清除 JD 覆盖）；LAP 增加 `topbar.partner`、`partner_input.*`、
-  `state.partner_*`；`qizheng.app` 与真实 LAP/快照验证；第一盘面板仍
-  540×610、七字段；
-- 下一步（尚未实现）：接入关系盘应用页（复用第二盘面板与双盘输入），
-  再补合成中天重算宫头、JD 覆盖的“沿用第一盘”清除；推运的逆向、本命/
-  推运双轮、本命→推运相位与日期范围搜索；再按 ADR-0016 继续比较等西洋
-  进阶盘种；流年日期范围搜索、
+  JD/纬度/经度覆盖，未覆盖字段取当前第一盘值；第二盘面板提交同时重建
+  组合盘与关系盘并更新 `state.composite`/`state.relationship`，非法输入
+  显示“第二盘…”错误并保持面板；JD 覆盖在面板中时刻为空、留空应用保持
+  该 JD，填写民用时才覆盖（暂不提供直接清除 JD 覆盖）；LAP 增加
+  `topbar.partner`、`partner_input.*`、`state.partner_*`；`qizheng.app` 与
+  真实 LAP/快照验证；第一盘面板仍 540×610、七字段；
+- 已实现应用西洋关系盘：盘种菜单扩为八项（关系盘，LAP/CLI 标识
+  `relationship`）；新增 `make_western_relationship_view_model`：第一盘
+  `Chart` 为内圈/宫头容器，`relationship_bodies` 为第二盘外圈十曜，
+  `relationship_table` 为双方互落对方宫位表，`relationship_aspects`/
+  `relationship_lines` 为第一盘→第二盘跨盘相位，`relationship_rows` 为
+  两盘 UT1/地点/说明五行；页面为双轮关系页（关系盘面/第一盘十二宫宫头/
+  说明/关系，右侧关系十曜/跨盘相位），中心画跨盘相位，零长度不画线；
+  第二盘面板与启动参数同时服务组合盘/关系盘；修改第二盘面板或第一盘
+  提交同时重建组合盘与关系盘（第一盘提交仍重建其余既有视图）；LAP 增加
+  `chart_menu.relationship`（第 8 项）与 `state.relationship`；`qizheng.app`
+  核对关系盘视图五行/互落宫位/跨盘相位/非法第二盘与八项菜单；真实 LAP
+  核对菜单切换、第二盘面板更新两页、清空第二盘时间后跟随第一盘与快照；
+  八盘种菜单重拍；尚未实现关系盘相位过滤/搜索、第二盘宫头/上升单独
+  展示、比较盘与组合中天重算宫头；
+- 下一步（尚未实现）：补合成中天重算宫头、JD 覆盖的“沿用第一盘”清除、
+  关系盘相位过滤/搜索与第二盘宫头/升中展示；推运的逆向、本命/推运双轮、
+  本命→推运相位与日期范围搜索；再按 ADR-0016 继续比较等西洋进阶盘种；
+  流年日期范围搜索、
   自身角度/宫位与星体间相位待后续；同时流年星与行限、星格、输入完善；
   星盘时刻与四柱用时仍为独立输入，统一到带时区/夏令时/真太阳时的单一
   本地出生时间也是后续工作。
@@ -363,8 +382,9 @@ ctest --test-dir build-app --output-on-failure
   本命盘单页与时间/地点输入面板、太阳/太阴返照盘、流年叠盘领域与
   双轮流年页、次限推运时间键与单轮推运页已实现，流年日期搜索/自身角度、
   推运进阶（逆向/双轮/日期搜索）尚未实现；关系盘与组合中点盘领域已
-  实现，组合盘单轮页与第二盘输入面板已接入，但关系盘应用页、组合中天
-  重算宫头与 JD 覆盖的直接清除尚未实现；比较盘与主限/太阳弧角尚未实现；
+  实现，组合盘单轮页、双轮关系盘页与第二盘输入面板已接入，但组合中天
+  重算宫头、关系盘相位过滤/搜索、第二盘宫头/升中展示与 JD 覆盖的直接
+  清除尚未实现；比较盘与主限/太阳弧角尚未实现；
   外行星仍用质心段；GoodStar 其余数表待导入。
 
 ## 工作方式
@@ -682,8 +702,9 @@ ctest --test-dir build-app --output-on-failure
   `AspectOrbs` 规则计算，不重复反向；不调用 provider、不修改双方盘。
   桩测试以伙伴盘整体前移 30° 得到 25 条相位，核对顺序、2°/8° 边界、
   全零容许度 4 条精确相位、互落宫位与错误路径；真实 DE440s 以示例盘与
-  10 年后同地点本命盘核对互落宫位与相位顺序。应用关系盘页、第二盘输入、
-  比较盘、主限/太阳弧角待后续（组合中点盘领域已由 ADR-0036 实现）。来源：`western.hpp/.cpp`、
+  10 年后同地点本命盘核对互落宫位与相位顺序。应用关系盘页、第二盘输入
+  后由 ADR-0038、ADR-0039 接入；比较盘、主限/太阳弧角待后续（组合中点盘
+  领域已由 ADR-0036 实现）。来源：`western.hpp/.cpp`、
   `western_test.cpp`、`chart_jpl_test.cpp`；Java 版语义参考（仅查阅）：
   [ChartMode.java](https://raw.githubusercontent.com/wrz1911/moira-modern/main/src/org/athomeprojects/base/ChartMode.java)、
   [ChartData.java](https://raw.githubusercontent.com/wrz1911/moira-modern/main/src/org/athomeprojects/base/ChartData.java)、
@@ -731,7 +752,7 @@ ctest --test-dir build-app --output-on-failure
   LAP 增加 `chart_menu.composite` 与 `state.composite`，`qizheng.app` 核对
   七项菜单/点击、组合盘视图五行、合成结果与非法第二盘；真实 LAP 从西洋
   占星经菜单切换、修改第一盘后重建并抓图；七盘种菜单重拍。关系盘应用页
-  与合成中天重算宫头待后续。来源：`app/src/shell.hpp/.cpp`、
+  后由 ADR-0039 接入；合成中天重算宫头待后续。来源：`app/src/shell.hpp/.cpp`、
   `western_view_model.hpp/.cpp`、`western_page.cpp`、`main.cpp`、
   `app_test.cpp`；决定见 [ADR-0037](docs/adr/0037-app-western-composite-chart.md) 与
   `docs/APP.md`。
@@ -743,8 +764,9 @@ ctest --test-dir build-app --output-on-failure
   settings)` 以当前第一盘 + 覆盖值构造第二盘请求：未覆盖的时刻/坐标
   取当前第一盘值（修改第一盘时动态跟随），显式覆盖独立保持，宫制随第一盘。
   第二盘面板提交经 `parse_partner_input` 校验（“第二盘时刻/纬度/经度…”
-  错误保持面板），只重建组合盘与 `state.composite`；组合盘构建失败时
-  覆盖值仍保存、组合盘页显示不可用。第一盘面板提交也会按覆盖值重建第二盘
+  错误保持面板），同时重建组合盘与关系盘并更新
+  `state.composite`/`state.relationship`；相应页面构建失败时覆盖值仍保存、
+  页面显示不可用。第一盘面板提交也会按覆盖值重建第二盘
   与组合盘。留空语义：第二盘时刻留空在非 JD 覆盖时清除时刻覆盖（沿用
   第一盘），坐标留空清除对应覆盖；JD 覆盖时时刻字段为空并标注“JD 覆盖；
   留空保持”，留空应用保持 JD，填写民用时才覆盖；面板暂不提供直接清除
@@ -755,6 +777,27 @@ ctest --test-dir build-app --output-on-failure
   截图。来源：`app/src/shell.hpp/.cpp`、`chart_input.hpp/.cpp`、
   `main.cpp`、`app_test.cpp`；决定见
   [ADR-0038](docs/adr/0038-app-partner-input-panel.md)。
+- **应用西洋关系盘（2026-12-25，已实现）**：`ChartKind` 增加
+  `WesternRelationship`，菜单扩为八项（关系盘，LAP/CLI 标识
+  `relationship`，另接受 `synastry` 与中文“合盘”）；新增
+  `make_western_relationship_view_model`，以第一盘 `Chart` 为内圈/宫头
+  容器，`relationship_bodies` 为第二盘外圈十曜（宫位为落第一盘宫头），
+  `relationship_table` 为双方互落对方宫位表（双方星座度数与对方宫位），
+  `relationship_aspects`/`relationship_lines` 为第一盘→第二盘跨盘相位，
+  `relationship_rows` 为第一盘/第二盘 UT1、地点一/地点二与说明五行；
+  页面复用双轮布局：内圈第一盘、外圈第二盘、宫头取第一盘，中心画跨盘
+  相位（零长度不画线），左栏“关系盘面/第一盘十二宫宫头/说明/关系”，右侧
+  “关系十曜/跨盘相位（N）”（>48 条改三列）；标题“关系盘”、副标题
+  “跨盘关系 · 宫制”，页脚两盘 TDB/UT1。第二盘面板与启动参数共用；
+  第一盘提交同时重建关系盘，第二盘面板提交同时重建组合盘/关系盘；
+  LAP 增加 `chart_menu.relationship` 与 `state.relationship`；`qizheng.app`
+  核对关系盘视图与八项菜单/点击，真实 LAP 核对菜单切换、第二盘面板修改
+  后两页更新、清空时间后跟随第一盘与快照；八盘种菜单重拍。尚未实现
+  关系盘相位过滤/搜索、第二盘宫头/升中展示、比较盘与组合中天重算宫头。
+  来源：`app/src/shell.hpp/.cpp`、`western_view_model.hpp/.cpp`、
+  `western_page.cpp`、`main.cpp`、`app_test.cpp`；决定见
+  [ADR-0039](docs/adr/0039-app-western-relationship-chart.md) 与
+  `docs/APP.md`。
 
 ## 相关文档
 
@@ -814,4 +857,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0036](docs/adr/0036-western-composite-domain.md)
 - [ADR-0037](docs/adr/0037-app-western-composite-chart.md)
 - [ADR-0038](docs/adr/0038-app-partner-input-panel.md)
+- [ADR-0039](docs/adr/0039-app-western-relationship-chart.md)
 - [NOTICE.md](NOTICE.md)

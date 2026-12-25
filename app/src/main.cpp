@@ -181,7 +181,8 @@ void print_usage(const char* program) {
         "  --self-palace NAME 七政四余身宫法：moon（默认）或 hour（生时逆酉）\n"
         "  --chart-kind NAME  盘种：qizheng（七政四余，默认）、western（西洋占星）、\n"
         "                     solar-return（太阳返照）、lunar-return（太阴返照）、\n"
-        "                     transit（流年）、progression（推运）或 composite（组合盘）\n"
+        "                     transit（流年）、progression（推运）、composite（组合盘）\n"
+        "                     或 relationship（关系盘）\n"
         "  --latitude DEG     西洋本命盘纬度（北纬为正，默认 0；南纬为负）\n"
         "  --longitude DEG    西洋本命盘经度（东经为正，默认 0；西经为负）\n"
         "  --house-system NAME 西洋宫制：placidus（默认）或 whole-sign\n"
@@ -194,16 +195,16 @@ void print_usage(const char* program) {
         "  --agency SOCKET    LAP/Agency Unix socket（供 scripts/lap 观察与操作）\n"
         "  --snapshot PATH    渲染一帧并保存 PNG 后退出\n"
         "  --help             显示本帮助\n"
-        "  顶部“盘种”菜单切换七政四余/西洋占星/太阳返照/太阴返照/流年/推运/组合盘，Esc 关闭菜单。\n"
+        "  顶部“盘种”菜单切换七政四余/西洋占星/太阳返照/太阴返照/流年/推运/组合盘/关系盘，Esc 关闭菜单。\n"
         "  七政四余页面：←/→ 时支，↑/↓ 身法，[ / ] 年柱，, / . 月支。\n"
         "  在“时间/地点”面板填写“四柱用时”（北京时间口径）后，由该时刻\n"
         "  推算四柱并驱动七政年/月/时柱；年/月/时柱的方向键与规则键暂不生效。\n"
         "  四柱用时留空时沿用显式年/月/时柱；四柱不做真太阳时/时区换算。\n"
-        "  西洋本命、返照、流年、推运与组合盘页面使用 --utc/--ut1、--latitude/--longitude 与\n"
+        "  西洋本命、返照、流年、推运、组合盘与关系盘页面使用 --utc/--ut1/--latitude/--longitude 与\n"
         "  --house-system 指定的本命时刻、地点和宫制；返照目标与流年/推运目标\n"
         "  时刻在时间/地点面板填写，留空时分别取下一返照与星盘时刻。\n"
-        "  组合盘的第一盘沿用上述输入，第二盘用 --partner-* 选项给出；未给出的\n"
-        "  第二盘时间或坐标取第一盘。第二盘的界面输入尚未接入。\n"
+        "  组合盘与关系盘的第一盘沿用上述输入，第二盘由顶部“第二盘”面板或\n"
+        "  --partner-* 选项给出；未覆盖的第二盘时间/坐标沿用第一盘。\n"
         "时间可用 --utc/--ut1 从一个民用时刻得到 TDB/UT1，或用 --jd-tdb/--jd-ut1\n"
         "分别给出；两组不可混用。UTC→UT1 使用 GoodStar ΔT 年表模型，\n"
         "IERS EOP/DUT1、时区与夏令时未实现。四柱默认为显式年柱、节气月支\n"
@@ -363,6 +364,12 @@ void print_usage(const char* program) {
         out = qizheng::app::ChartKind::WesternComposite;
         return true;
     }
+    if (lower == "relationship" || lower == "relationship-chart" ||
+        lower == "relationship_chart" || lower == "synastry" ||
+        text == "关系盘" || text == "合盘") {
+        out = qizheng::app::ChartKind::WesternRelationship;
+        return true;
+    }
     return false;
 }
 
@@ -400,6 +407,8 @@ void print_usage(const char* program) {
             return "progression";
         case qizheng::app::ChartKind::WesternComposite:
             return "composite";
+        case qizheng::app::ChartKind::WesternRelationship:
+            return "relationship";
     }
     return "unknown";
 }
@@ -419,6 +428,8 @@ void print_usage(const char* program) {
             return "chart_menu.progression";
         case qizheng::app::ChartKind::WesternComposite:
             return "chart_menu.composite";
+        case qizheng::app::ChartKind::WesternRelationship:
+            return "chart_menu.relationship";
     }
     return "";
 }
@@ -1242,6 +1253,24 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
         };
     add_state("state.composite", "组合信息",
               store(composite_info(views.western_composite)));
+    const auto relationship_info =
+        [](const qizheng::app::WesternViewModel* view) {
+            std::string text;
+            if (view == nullptr) {
+                return text;
+            }
+            for (const auto& row : view->relationship_rows) {
+                if (!text.empty()) {
+                    text += " · ";
+                }
+                text += row.label;
+                text += " ";
+                text += row.value;
+            }
+            return text;
+        };
+    add_state("state.relationship", "关系信息",
+              store(relationship_info(views.western_relationship)));
     add_state("state.local_time_text", "当前四柱用时文本",
               store(current.local_time_text));
     add_state("state.four_pillars_active", "四柱用时已启用",
@@ -1349,7 +1378,8 @@ libliui_result LIBLIUI_CALL lap_control_action(
                ends_with(node, "chart_menu.lunar_return") ||
                ends_with(node, "chart_menu.transit") ||
                ends_with(node, "chart_menu.progression") ||
-               ends_with(node, "chart_menu.composite")) {
+               ends_with(node, "chart_menu.composite") ||
+               ends_with(node, "chart_menu.relationship")) {
         if (!runtime->shell->menu_open) {
             return LIBLIUI_RESULT_UNSUPPORTED;
         }
@@ -1366,6 +1396,8 @@ libliui_result LIBLIUI_CALL lap_control_action(
             index = 5;
         } else if (ends_with(node, "chart_menu.composite")) {
             index = 6;
+        } else if (ends_with(node, "chart_menu.relationship")) {
+            index = 7;
         }
         const auto items = qizheng::app::chart_menu_items(
             runtime->shell->kind);
@@ -1682,6 +1714,25 @@ int main(int argc, char** argv) {
     std::optional<qizheng::app::WesternViewModel>
         western_composite_view = build_composite_view(
             western_request, partner_request, footer_prefix);
+    const auto build_relationship_view =
+        [&](const qizheng::western::ChartRequest& base_chart,
+            const qizheng::western::ChartRequest& partner_chart,
+            const std::string& prefix)
+        -> std::optional<qizheng::app::WesternViewModel> {
+        auto result =
+            qizheng::app::make_western_relationship_view_model(
+                *ephemeris, base_chart, partner_chart);
+        if (!result) {
+            std::fprintf(stderr, "关系盘排盘失败: %s\n",
+                         result.error().c_str());
+            return std::nullopt;
+        }
+        result->footer = prefix + result->footer;
+        return std::move(*result);
+    };
+    std::optional<qizheng::app::WesternViewModel>
+        western_relationship_view = build_relationship_view(
+            western_request, partner_request, footer_prefix);
 
     libliui::xun::Scene scene = qizheng::app::build_scene();
 
@@ -1714,6 +1765,7 @@ int main(int argc, char** argv) {
         western_transit_view ? &*western_transit_view : nullptr,
         western_progression_view ? &*western_progression_view : nullptr,
         western_composite_view ? &*western_composite_view : nullptr,
+        western_relationship_view ? &*western_relationship_view : nullptr,
         &partner_input_current};
     if (!qizheng::app::register_shell_leaf(resources, shell_views,
                                            shell_state, *theme)) {
@@ -1868,6 +1920,10 @@ int main(int argc, char** argv) {
             next_composite_view = build_composite_view(
                 next_western, next_partner_western,
                 next_footer_prefix);
+        std::optional<qizheng::app::WesternViewModel>
+            next_relationship_view = build_relationship_view(
+                next_western, next_partner_western,
+                next_footer_prefix);
 
         request = std::move(next_request);
         rule_input = next_rule;
@@ -1884,6 +1940,7 @@ int main(int argc, char** argv) {
         western_transit_view = std::move(next_transit_view);
         western_progression_view = std::move(next_progression_view);
         western_composite_view = std::move(next_composite_view);
+        western_relationship_view = std::move(next_relationship_view);
         if (parsed->time_given) {
             input_current.has_civil_time = true;
             input_current.civil_time_text =
@@ -1938,6 +1995,10 @@ int main(int argc, char** argv) {
             western_composite_view
                 ? &*western_composite_view
                 : nullptr;
+        shell_views.western_relationship =
+            western_relationship_view
+                ? &*western_relationship_view
+                : nullptr;
         shell_state.input_error.clear();
         shell_state.input_open = false;
         shell_state.input_focus = -1;
@@ -1983,13 +2044,20 @@ int main(int argc, char** argv) {
         }
         auto next_composite = build_composite_view(
             western_request, next_partner_request, footer_prefix);
+        auto next_relationship = build_relationship_view(
+            western_request, next_partner_request, footer_prefix);
         partner_settings = std::move(next_settings);
         partner_request = std::move(next_partner_request);
         fill_partner_input_current(partner_settings,
                                    partner_input_current);
         western_composite_view = std::move(next_composite);
+        western_relationship_view = std::move(next_relationship);
         shell_views.western_composite =
             western_composite_view ? &*western_composite_view : nullptr;
+        shell_views.western_relationship =
+            western_relationship_view
+                ? &*western_relationship_view
+                : nullptr;
         qizheng::app::close_partner_panel(shell_state);
     };
 

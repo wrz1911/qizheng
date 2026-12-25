@@ -18,8 +18,9 @@
   [ADR-0036](0036-western-composite-domain.md) 实现；组合盘单轮页由
   [ADR-0037](0037-app-western-composite-chart.md) 接入；第二盘参数与界面
   输入分别由 [ADR-0037](0037-app-western-composite-chart.md)、
-  [ADR-0038](0038-app-partner-input-panel.md) 接入，关系盘页面待后续；
-  比较等仍待后续。
+  [ADR-0038](0038-app-partner-input-panel.md) 接入；双轮关系盘页面由
+  [ADR-0039](0039-app-western-relationship-chart.md) 接入；比较等仍待
+  后续。
 - 范围：共享地理/恒星时基础、`qizheng::western` 领域、应用盘种菜单与
   后续西洋盘页面
 - 承接：[ADR-0004](0004-optional-app-libliui.md)、

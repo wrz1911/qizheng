@@ -284,6 +284,66 @@ struct PlacedLabel {
     return LIBLIUI_RESULT_OK;
 }
 
+[[nodiscard]] const WesternBodyRow* find_display_body(
+    const std::array<WesternBodyRow, western::kBodyCount>& rows,
+    Body body) noexcept {
+    for (const WesternBodyRow& row : rows) {
+        if (row.body == body) {
+            return &row;
+        }
+    }
+    return nullptr;
+}
+
+[[nodiscard]] libliui_result draw_relationship_aspect_lines(
+    const Canvas& canvas, const WesternViewModel& view, float cx,
+    float cy, float radius, float scale) {
+    const double ascendant = view.chart.angles.ascendant_deg;
+    for (const WesternRelationshipLine& line :
+         view.relationship_lines) {
+        const WesternBodyRow* base =
+            find_display_body(view.bodies, line.base_body);
+        const WesternBodyRow* partner = find_display_body(
+            view.relationship_bodies, line.partner_body);
+        if (base == nullptr || partner == nullptr) {
+            continue;
+        }
+        const double base_theta = angle_from_lambda(
+            base->wheel_longitude_deg, ascendant);
+        const double partner_theta = angle_from_lambda(
+            partner->wheel_longitude_deg, ascendant);
+        if (std::abs(std::remainder(base_theta - partner_theta,
+                                    360.0)) < 1e-6) {
+            continue;
+        }
+        const Point first_point =
+            point_at(cx, cy, radius, base_theta);
+        const Point second_point =
+            point_at(cx, cy, radius, partner_theta);
+        auto path = Path::create();
+        if (!path) {
+            return path.error().code;
+        }
+        if (auto result = path->move_to(first_point.x, first_point.y);
+            !result) {
+            return result.error().code;
+        }
+        if (auto result =
+                path->line_to(second_point.x, second_point.y);
+            !result) {
+            return result.error().code;
+        }
+        Color color = aspect_color(line.kind);
+        color.a *= 0.55f;
+        if (auto result = libliui::core::stroke_path(
+                canvas, *path, color, 0.7f * scale);
+            !result) {
+            return result.error().code;
+        }
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
 [[nodiscard]] libliui_result draw_degree_ticks(
     const Canvas& canvas, const WesternViewModel& view, float cx, float cy,
     float outer_radius, float scale) {
@@ -589,8 +649,10 @@ template <std::size_t N>
         return LIBLIUI_RESULT_OK;
     }
     const bool transit = view.transit.has_value();
+    const bool relationship = !view.relationship_rows.empty();
+    const bool double_wheel = transit || relationship;
     const float zodiac_inner =
-        outer_radius * (transit ? 0.90f : 0.86f);
+        outer_radius * (double_wheel ? 0.90f : 0.86f);
     const float aspect_circle = outer_radius * 0.40f;
     auto disc = Path::create();
     if (!disc) {
@@ -623,6 +685,12 @@ template <std::size_t N>
             result != LIBLIUI_RESULT_OK) {
             return result;
         }
+    } else if (relationship) {
+        if (const auto result = draw_relationship_aspect_lines(
+                canvas, view, cx, cy, aspect_circle, scale);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
     } else {
         if (const auto result = draw_aspect_lines(
                 canvas, view, cx, cy, aspect_circle, scale);
@@ -647,18 +715,20 @@ template <std::size_t N>
     }
     if (const auto result = draw_sign_labels(
             canvas, view, cx, cy,
-            outer_radius * (transit ? 0.925f : 0.905f), scale, theme);
+            outer_radius * (double_wheel ? 0.925f : 0.905f), scale,
+            theme);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
     if (const auto result = draw_house_numbers(
             canvas, view, cx, cy,
-            outer_radius * (transit ? 0.44f : 0.80f), scale, theme);
+            outer_radius * (double_wheel ? 0.44f : 0.80f), scale,
+            theme);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
     const double ascendant = view.chart.angles.ascendant_deg;
-    if (transit) {
+    if (double_wheel) {
         const std::array<float, 4> natal_lanes = {
             outer_radius * 0.66f, outer_radius * 0.62f,
             outer_radius * 0.58f, outer_radius * 0.54f};
@@ -669,13 +739,14 @@ template <std::size_t N>
             result != LIBLIUI_RESULT_OK) {
             return result;
         }
-        const std::array<float, 3> transit_lanes = {
+        const std::array<float, 3> outer_lanes = {
             outer_radius * 0.78f, outer_radius * 0.82f,
             outer_radius * 0.86f};
+        const auto& outer_rows = transit ? view.transit_bodies
+                                         : view.relationship_bodies;
         return draw_body_markers(
-            canvas, view.transit_bodies.data(), view.transit_bodies.size(),
-            ascendant, cx, cy,
-            outer_radius * 0.88f, transit_lanes, scale, theme);
+            canvas, outer_rows.data(), outer_rows.size(), ascendant,
+            cx, cy, outer_radius * 0.88f, outer_lanes, scale, theme);
     }
     const std::array<float, 4> label_radii = {
         outer_radius * 0.64f, outer_radius * 0.58f,
@@ -775,11 +846,13 @@ template <std::size_t N>
     const PageSurface& surface, const WesternViewModel& view) {
     const bool progression = !view.progression_rows.empty();
     const bool composite = !view.composite_rows.empty();
+    const bool relationship = !view.relationship_rows.empty();
     if (const auto result = draw_section_heading(
             surface, kLeftX, 78.0f, kLeftWidth,
             view.transit ? "本命盘面"
                          : progression ? "推运盘面"
-                         : composite ? "组合盘面" : "盘面");
+                         : composite ? "组合盘面"
+                         : relationship ? "关系盘面" : "盘面");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -818,11 +891,13 @@ template <std::size_t N>
     const PageSurface& surface, const WesternViewModel& view) {
     const bool progression = !view.progression_rows.empty();
     const bool composite = !view.composite_rows.empty();
+    const bool relationship = !view.relationship_rows.empty();
     if (const auto result = draw_section_heading(
             surface, kLeftX, 190.0f, kLeftWidth,
             view.transit ? "本命十二宫宫头"
                          : progression ? "推运十二宫宫头"
                          : composite ? "组合十二宫宫头"
+                         : relationship ? "第一盘十二宫宫头"
                                        : "十二宫宫头");
         result != LIBLIUI_RESULT_OK) {
         return result;
@@ -872,6 +947,7 @@ template <std::size_t N>
         western::HouseSystem::Placidus;
     const bool progression = !view.progression_rows.empty();
     const bool composite = !view.composite_rows.empty();
+    const bool relationship = !view.relationship_rows.empty();
     const std::array<std::string_view, 6> notes =
         view.transit
             ? std::array<std::string_view, 6>{
@@ -902,6 +978,16 @@ template <std::size_t N>
                         "宫头：两盘宫头中点，按中天对齐 180°。",
                         "速度与逆行不参与合成。",
                         "相位只计合成十曜黄经，不含入出相。",
+                    }
+            : relationship
+                  ? std::array<std::string_view, 6>{
+                        "星座：热带黄道，每宫 30°。",
+                        placidus ? "宫头：Placidus 半日弧三等分。"
+                                 : "宫头：整宫制以星座 0° 为界。",
+                        "内圈第一盘，外圈第二盘；宫头取第一盘。",
+                        "中心线为第一盘→第二盘跨盘相位。",
+                        "右侧表列双方星曜互落对方宫位。",
+                        "相位只计跨盘十曜黄经，不含入出相。",
                     }
             : std::array<std::string_view, 6>{
                   "星座：热带黄道，每宫 30°。",
@@ -1093,16 +1179,112 @@ template <std::size_t N>
     return LIBLIUI_RESULT_OK;
 }
 
+[[nodiscard]] libliui_result draw_relationship_body_table(
+    const PageSurface& surface, const WesternViewModel& view) {
+    if (const auto result = draw_section_heading(
+            surface, kRightX, 78.0f, kRightWidth, "关系十曜");
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    TextStyle header;
+    TextStyle value;
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text_dim, 10.0f, false,
+            header);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text, 10.4f, false, value);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    constexpr float kHeaderTop = 106.0f;
+    constexpr float kHeaderHeight = 18.0f;
+    constexpr float kNameX = 1248.0f;
+    constexpr float kBaseX = 1290.0f;
+    constexpr float kPartnerX = 1450.0f;
+    if (const auto result = surface.text_row(
+            kNameX, kHeaderTop, kHeaderHeight, "曜", header);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.text_row(
+            kBaseX, kHeaderTop, kHeaderHeight, "第一盘·落对方宫",
+            header);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.text_row(
+            kPartnerX, kHeaderTop, kHeaderHeight,
+            "第二盘·落对方宫", header);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    Color border;
+    if (const auto result = surface.color(ThemeColor::border, border);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.fill(
+            kRightX, 124.0f, kRightWidth, 0.7f, border);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    constexpr float kRowTop = 128.0f;
+    constexpr float kRowHeight = 21.5f;
+    for (std::size_t index = 0;
+         index < view.relationship_table.size(); ++index) {
+        const WesternRelationshipBodyRow& row =
+            view.relationship_table[index];
+        const float top =
+            kRowTop + kRowHeight * static_cast<float>(index);
+        TextStyle name_style;
+        if (const auto result = surface.style(
+                TextRole::label, body_color(row.body), 11.0f, true,
+                name_style);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        if (const auto result = surface.text_row(
+                kNameX, top, kRowHeight, row.name, name_style);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        if (const auto result = surface.text_row(
+                kBaseX, top, kRowHeight, row.base_text, value);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        if (const auto result = surface.text_row(
+                kPartnerX, top, kRowHeight, row.partner_text, value);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        if (const auto result = surface.fill(
+                kRightX, top + kRowHeight, kRightWidth, 0.6f,
+                rgb(0xe8ecf5));
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
 [[nodiscard]] libliui_result draw_aspect_table(
     const PageSurface& surface, const WesternViewModel& view) {
     const bool transit = view.transit.has_value();
     const bool progression = !view.progression_rows.empty();
     const bool composite = !view.composite_rows.empty();
-    const auto& aspects = transit ? view.transit_aspects : view.aspects;
+    const bool relationship = !view.relationship_rows.empty();
+    const auto& aspects =
+        transit ? view.transit_aspects
+                : relationship ? view.relationship_aspects : view.aspects;
     const std::string heading =
         (transit ? "流年相位（"
                  : progression ? "推运相位（"
-                 : composite ? "组合相位（" : "主要相位（") +
+                 : composite ? "组合相位（"
+                 : relationship ? "跨盘相位（" : "主要相位（") +
         std::to_string(aspects.size()) + "）";
     if (const auto result = draw_section_heading(
             surface, kRightX, 354.0f, kRightWidth, heading);
@@ -1127,7 +1309,9 @@ template <std::size_t N>
     if (const auto result = surface.text_row(
             kRightX, kHeaderTop, kHeaderHeight,
             transit ? "流年→本命 相位 角距/容许度"
-                    : "星曜 相位 角距/容许度",
+                    : relationship
+                          ? "第一盘→第二盘 相位 角距/容许度"
+                          : "星曜 相位 角距/容许度",
             header);
         result != LIBLIUI_RESULT_OK) {
         return result;
@@ -1144,7 +1328,7 @@ template <std::size_t N>
     }
     constexpr float kRowTop = 404.0f;
     const std::size_t columns =
-        transit && aspects.size() > 48 ? 3 : 2;
+        (transit || relationship) && aspects.size() > 48 ? 3 : 2;
     const std::size_t rows_per_column =
         aspects.empty()
             ? 1
@@ -1158,7 +1342,7 @@ template <std::size_t N>
                   (kAvailableBottom - kRowTop) /
                       static_cast<float>(rows_per_column));
     const float font_size = std::min(
-        transit && columns == 3 ? 9.4f : 10.8f,
+        (transit || relationship) && columns == 3 ? 9.4f : 10.8f,
         row_height * 0.62f);
     TextStyle body;
     if (const auto result = surface.style(
@@ -1171,6 +1355,7 @@ template <std::size_t N>
             kRightX, kRowTop, row_height,
             transit ? "无流年相位。"
                     : progression ? "无推运相位。"
+                    : relationship ? "无跨盘相位。"
                                   : "本盘无主要相位。",
             note);
     }
@@ -1238,8 +1423,18 @@ template <std::size_t N>
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    if (const auto result = draw_body_table(surface, view);
+    if (const auto result =
+            draw_rows_block(surface, view.relationship_rows, "关系");
         result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (!view.relationship_rows.empty()) {
+        if (const auto result = draw_relationship_body_table(surface, view);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    } else if (const auto result = draw_body_table(surface, view);
+               result != LIBLIUI_RESULT_OK) {
         return result;
     }
     if (const auto result = draw_aspect_table(surface, view);

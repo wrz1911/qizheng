@@ -482,6 +482,122 @@ int main() {
             }
         }
     }
+    {
+        const double partner_jd = kJd + 10.0;
+        const auto partner_tt = qizheng::tt_jd_from_tdb(partner_jd);
+        if (!partner_tt) {
+            std::puts("relationship partner TT conversion failed");
+            ++failures;
+        } else {
+            const qizheng::GeoLocation shanghai{31.2304,
+                                                 121.4737};
+            const qizheng::western::ChartRequest partner_request{
+                partner_jd, partner_jd, *partner_tt, shanghai};
+            const auto base_chart =
+                qizheng::western::build_chart(provider,
+                                              western_request);
+            const auto partner_chart =
+                qizheng::western::build_chart(provider,
+                                              partner_request);
+            const auto partner_view =
+                qizheng::app::make_western_view_model(
+                    provider, partner_request);
+            const auto expected =
+                base_chart && partner_chart
+                    ? qizheng::western::build_relationship_chart(
+                          *base_chart, *partner_chart)
+                    : std::expected<
+                          qizheng::western::RelationshipChart,
+                          std::string>(std::unexpected(
+                          std::string("chart build failed")));
+            const auto relationship =
+                qizheng::app::make_western_relationship_view_model(
+                    provider, western_request, partner_request);
+            if (!expected) {
+                std::puts("relationship expectation failed");
+                ++failures;
+            } else if (!relationship || !partner_view) {
+                std::fprintf(stderr, "relationship view: %s\n",
+                             relationship
+                                 ? "partner view failed"
+                                 : relationship.error().c_str());
+                ++failures;
+            } else {
+                bool ok =
+                    relationship->title == "关系盘" &&
+                    relationship->subtitle ==
+                        "跨盘关系 · Placidus" &&
+                    relationship->relationship_rows.size() == 5 &&
+                    relationship->relationship_rows[0].label ==
+                        "第一盘" &&
+                    relationship->relationship_rows[1].label ==
+                        "第二盘" &&
+                    relationship->relationship_rows[2].label ==
+                        "地点一" &&
+                    relationship->relationship_rows[3].label ==
+                        "地点二" &&
+                    relationship->relationship_rows[4].label ==
+                        "说明" &&
+                    relationship->relationship_rows[4].value ==
+                        "跨盘相位与互落宫位" &&
+                    contains(relationship->footer, "第一盘 TDB") &&
+                    contains(relationship->footer, "第二盘 TDB") &&
+                    relationship->relationship_table.size() ==
+                        qizheng::western::kBodyCount &&
+                    relationship->relationship_aspects.size() ==
+                        expected->aspects.size() &&
+                    relationship->relationship_lines.size() ==
+                        expected->aspects.size() &&
+                    relationship->relationship_table[0].body ==
+                        qizheng::Body::Sun &&
+                    relationship->relationship_table[0].name ==
+                        "日" &&
+                    relationship->relationship_table[0].base_text ==
+                        western_view->bodies[0].sign_degree + " " +
+                            std::to_string(
+                                expected->base_bodies[0]
+                                    .other_house) +
+                            "宫" &&
+                    relationship->relationship_table[0]
+                            .partner_text ==
+                        partner_view->bodies[0].sign_degree + " " +
+                            std::to_string(
+                                expected->partner_bodies[0]
+                                    .other_house) +
+                            "宫";
+                for (std::size_t index = 0; index <
+                     qizheng::western::kBodyCount; ++index) {
+                    if (!near(
+                            relationship->relationship_bodies[index]
+                                .wheel_longitude_deg,
+                            expected->partner_bodies[index]
+                                .ecliptic.longitude_deg,
+                            1e-9) ||
+                        relationship->relationship_bodies[index]
+                                .house !=
+                            std::to_string(
+                                expected->partner_bodies[index]
+                                    .other_house) +
+                                "宫") {
+                        ok = false;
+                    }
+                }
+                if (!ok) {
+                    std::puts("relationship view mismatch");
+                    ++failures;
+                }
+            }
+            auto bad_partner = partner_request;
+            bad_partner.location.latitude_deg = 90.0;
+            const auto bad_relationship =
+                qizheng::app::make_western_relationship_view_model(
+                    provider, western_request, bad_partner);
+            if (bad_relationship) {
+                std::puts("invalid relationship partner succeeded");
+                ++failures;
+            }
+        }
+    }
 
     if (view->chart.life.palace != qizheng::EarthlyBranch::Shen ||
         view->life_palace != "命宫 申" ||
@@ -914,13 +1030,15 @@ int main() {
         menu_items[4].label != "流年" ||
         menu_items[5].label != "推运" ||
         menu_items[6].label != "组合盘" ||
+        menu_items[7].label != "关系盘" ||
         menu_items[0].flags != libliui::ui::MenuItemFlag::checked ||
         menu_items[1].flags != libliui::ui::MenuItemFlag::none ||
         menu_items[2].flags != libliui::ui::MenuItemFlag::none ||
         menu_items[3].flags != libliui::ui::MenuItemFlag::none ||
         menu_items[4].flags != libliui::ui::MenuItemFlag::none ||
         menu_items[5].flags != libliui::ui::MenuItemFlag::none ||
-        menu_items[6].flags != libliui::ui::MenuItemFlag::none) {
+        menu_items[6].flags != libliui::ui::MenuItemFlag::none ||
+        menu_items[7].flags != libliui::ui::MenuItemFlag::none) {
         std::puts("chart menu items mismatch");
         ++failures;
     }
@@ -937,7 +1055,7 @@ int main() {
         std::puts("chart menu did not open");
         ++failures;
     }
-    menu_state.menu_rect = {10.0f, 39.0f, 180.0f, 280.0f};
+    menu_state.menu_rect = {10.0f, 39.0f, 180.0f, 320.0f};
     const auto open_items =
         qizheng::app::chart_menu_items(menu_state.kind);
     const libliui::ui::MenuDesc open_menu{open_items, -1, -1};
@@ -971,8 +1089,10 @@ int main() {
         open_menu, menu_state.menu_rect, 5);
     const auto composite_item = libliui::ui::menu_item_rect(
         open_menu, menu_state.menu_rect, 6);
+    const auto relationship_item = libliui::ui::menu_item_rect(
+        open_menu, menu_state.menu_rect, 7);
     if (!solar_item || !lunar_item || !transit_item ||
-        !progression_item || !composite_item) {
+        !progression_item || !composite_item || !relationship_item) {
         std::puts("return chart menu geometry failed");
         ++failures;
     } else {
@@ -1049,6 +1169,24 @@ int main() {
                 qizheng::app::ChartKind::WesternComposite ||
             menu_state.menu_open) {
             std::puts("chart menu item did not select composite");
+            ++failures;
+        }
+        menu_state.menu_open = true;
+        libliui::core::PointerEvent relationship_press;
+        relationship_press.type =
+            libliui::core::PointerEventType::press;
+        relationship_press.button =
+            libliui::core::PointerButton::left;
+        relationship_press.x =
+            relationship_item->x + relationship_item->width * 0.5f;
+        relationship_press.y =
+            relationship_item->y + relationship_item->height * 0.5f;
+        if (!qizheng::app::handle_shell_pointer(
+                menu_state, shell_views, relationship_press) ||
+            menu_state.kind !=
+                qizheng::app::ChartKind::WesternRelationship ||
+            menu_state.menu_open) {
+            std::puts("chart menu item did not select relationship");
             ++failures;
         }
     }

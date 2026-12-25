@@ -74,6 +74,7 @@ using libliui::ui::ThemeColor;
         case ChartKind::WesternProgression:
             return "推运目标时刻与时间/地点可在顶部修改";
         case ChartKind::WesternComposite:
+        case ChartKind::WesternRelationship:
             return "第二盘与第一盘可在顶部修改";
     }
     return {};
@@ -1481,6 +1482,8 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
                 western_view = views.western_progression;
             } else if (state.kind == ChartKind::WesternComposite) {
                 western_view = views.western_composite;
+            } else if (state.kind == ChartKind::WesternRelationship) {
+                western_view = views.western_relationship;
             }
             if (western_view != nullptr) {
                 page_result = draw_western_page(canvas, page_area,
@@ -1502,6 +1505,10 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
                 page_result = draw_unavailable_page(
                     canvas, page_area, theme,
                     "组合盘当前不可用，请检查两盘时刻、地点与宫制。");
+            } else if (state.kind == ChartKind::WesternRelationship) {
+                page_result = draw_unavailable_page(
+                    canvas, page_area, theme,
+                    "关系盘当前不可用，请检查两盘时刻、地点与宫制。");
             } else {
                 page_result = draw_unavailable_page(
                     canvas, page_area, theme,

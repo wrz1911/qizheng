@@ -39,6 +39,21 @@ struct WesternAspectRow {
     std::string text;
 };
 
+/// 关系盘互落宫位表的一行：曜、第一盘星落第二盘宫位、第二盘星落第一盘宫位。
+struct WesternRelationshipBodyRow {
+    Body body = Body::Sun;
+    std::string name;
+    std::string base_text;
+    std::string partner_text;
+};
+
+/// 关系盘跨盘相位连线使用的星体对与相位类型。
+struct WesternRelationshipLine {
+    Body base_body = Body::Sun;
+    Body partner_body = Body::Sun;
+    western::AspectKind kind = western::AspectKind::Conjunction;
+};
+
 /// 西洋本命盘整页的视图数据，不依赖 libliui。
 struct WesternViewModel {
     WesternViewModel() = delete;
@@ -70,6 +85,16 @@ struct WesternViewModel {
     std::vector<WesternRow> progression_rows;
     /// 组合盘的第一盘/第二盘时间与地点信息；进入其他盘种时为空。
     std::vector<WesternRow> composite_rows;
+    /// 关系盘的第一盘/第二盘时间、地点与说明；进入其他盘种时为空。
+    std::vector<WesternRow> relationship_rows;
+    /// 关系盘第二盘十曜（外圈与互落宫位表）；进入其他盘种时为空。
+    std::array<WesternBodyRow, western::kBodyCount> relationship_bodies{};
+    /// 关系盘双方星曜互落对方宫位表；进入其他盘种时为空。
+    std::vector<WesternRelationshipBodyRow> relationship_table;
+    /// 关系盘跨盘主要相位表；进入其他盘种时为空。
+    std::vector<WesternAspectRow> relationship_aspects;
+    /// 关系盘跨盘相位连线；进入其他盘种时为空。
+    std::vector<WesternRelationshipLine> relationship_lines;
 };
 
 /// 共享目标时刻的显式输入；为空时由流年/推运视图使用本命时刻。
@@ -126,6 +151,19 @@ make_western_progression_view_model(
 /// “—”）；`composite_rows` 列出两盘 UT1 民用时、地点与合成说明。
 [[nodiscard]] std::expected<WesternViewModel, std::string>
 make_western_composite_view_model(
+    const EphemerisProvider& provider,
+    const western::ChartRequest& base_request,
+    const western::ChartRequest& partner_request);
+
+/// 由两张本命盘请求构建关系盘（合盘）视图模型。
+///
+/// 两盘分别通过 provider 建盘，再用 `western::build_relationship_chart`
+/// 生成互落宫位与跨盘相位；内圈沿用第一盘 `Chart` 容器，第二盘十曜写入
+/// `relationship_bodies`（宫位为落入第一盘宫头），右侧互落宫位表列出双方
+/// 星曜落入对方宫头的宫位，跨盘相位按第一盘→第二盘格式化。标题“关系盘”，
+/// 副标题“跨盘关系 · 宫制”；`relationship_rows` 列出两盘 UT1、地点与说明。
+[[nodiscard]] std::expected<WesternViewModel, std::string>
+make_western_relationship_view_model(
     const EphemerisProvider& provider,
     const western::ChartRequest& base_request,
     const western::ChartRequest& partner_request);

@@ -30,7 +30,7 @@ inline constexpr float kShellInputPanelHeight = 610.0f;
 inline constexpr float kShellPartnerPanelWidth = 540.0f;
 inline constexpr float kShellPartnerPanelHeight = 310.0f;
 
-/// 应用支持的七个盘种。
+/// 应用支持的八个盘种。
 enum class ChartKind : std::uint8_t {
     Qizheng,
     Western,
@@ -39,9 +39,10 @@ enum class ChartKind : std::uint8_t {
     WesternTransit,
     WesternProgression,
     WesternComposite,
+    WesternRelationship,
 };
 
-inline constexpr std::size_t kChartKindCount = 7;
+inline constexpr std::size_t kChartKindCount = 8;
 
 [[nodiscard]] constexpr std::string_view chart_kind_label(
     ChartKind kind) noexcept {
@@ -53,6 +54,7 @@ inline constexpr std::size_t kChartKindCount = 7;
         case ChartKind::WesternTransit: return "流年";
         case ChartKind::WesternProgression: return "推运";
         case ChartKind::WesternComposite: return "组合盘";
+        case ChartKind::WesternRelationship: return "关系盘";
     }
     return "未知";
 }
@@ -68,12 +70,13 @@ inline constexpr std::size_t kChartKindCount = 7;
         case ChartKind::WesternTransit: return "transit";
         case ChartKind::WesternProgression: return "progression";
         case ChartKind::WesternComposite: return "composite";
+        case ChartKind::WesternRelationship: return "relationship";
     }
     return "unknown";
 }
 
 /// 盘种菜单中的固定顺序：七政四余、西洋占星、太阳返照、太阴返照、流年、
-/// 推运、组合盘。
+/// 推运、组合盘、关系盘。
 [[nodiscard]] constexpr ChartKind chart_kind_at(
     std::size_t index) noexcept {
     switch (index) {
@@ -84,6 +87,7 @@ inline constexpr std::size_t kChartKindCount = 7;
         case 4: return ChartKind::WesternTransit;
         case 5: return ChartKind::WesternProgression;
         case 6: return ChartKind::WesternComposite;
+        case 7: return ChartKind::WesternRelationship;
         default: return ChartKind::Qizheng;
     }
 }
@@ -104,6 +108,7 @@ struct ShellViews {
     const WesternViewModel* western_transit = nullptr;
     const WesternViewModel* western_progression = nullptr;
     const WesternViewModel* western_composite = nullptr;
+    const WesternViewModel* western_relationship = nullptr;
     const PartnerInputCurrent* partner = nullptr;
 };
 

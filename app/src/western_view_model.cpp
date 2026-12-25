@@ -531,4 +531,128 @@ make_western_composite_view_model(
     return view;
 }
 
+std::expected<WesternViewModel, std::string>
+make_western_relationship_view_model(
+    const EphemerisProvider& provider,
+    const western::ChartRequest& base_request,
+    const western::ChartRequest& partner_request) {
+    auto base_view = make_western_view_model(provider, base_request);
+    if (!base_view) {
+        return std::unexpected("relationship base: " +
+                               base_view.error());
+    }
+    auto partner_view =
+        make_western_view_model(provider, partner_request);
+    if (!partner_view) {
+        return std::unexpected("relationship partner: " +
+                               partner_view.error());
+    }
+    const auto relationship = western::build_relationship_chart(
+        base_view->chart, partner_view->chart);
+    if (!relationship) {
+        return std::unexpected("relationship: " +
+                               relationship.error());
+    }
+    const auto base_civil =
+        qizheng::civil_from_ut1_jd(base_request.jd_ut1);
+    const auto partner_civil =
+        qizheng::civil_from_ut1_jd(partner_request.jd_ut1);
+    if (!base_civil || !partner_civil) {
+        return std::unexpected(
+            "relationship civil time conversion failed");
+    }
+
+    WesternViewModel view = std::move(*base_view);
+    view.title = "关系盘";
+    view.subtitle = "跨盘关系 · " + view.house_system;
+    view.location_subtitle =
+        "第一盘 " + fixed(base_request.location.latitude_deg, 2) +
+        "°," + fixed(base_request.location.longitude_deg, 2) +
+        "° · 第二盘 " +
+        fixed(partner_request.location.latitude_deg, 2) + "°," +
+        fixed(partner_request.location.longitude_deg, 2) + "°";
+    view.footer =
+        "第一盘 TDB " + fixed(base_request.jd_tdb, 3) +
+        " · UT1 " + fixed(base_request.jd_ut1, 3) +
+        " · 第二盘 TDB " + fixed(partner_request.jd_tdb, 3) +
+        " · UT1 " + fixed(partner_request.jd_ut1, 3);
+    view.relationship_rows = {
+        WesternRow{"第一盘", "UT1 " + format_civil_time(*base_civil)},
+        WesternRow{"第二盘",
+                   "UT1 " + format_civil_time(*partner_civil)},
+        WesternRow{"地点一",
+                   latitude_text(base_request.location.latitude_deg) +
+                       " · " +
+                       longitude_text(
+                           base_request.location.longitude_deg)},
+        WesternRow{"地点二",
+                   latitude_text(
+                       partner_request.location.latitude_deg) +
+                       " · " +
+                       longitude_text(
+                           partner_request.location.longitude_deg)},
+        WesternRow{"说明", "跨盘相位与互落宫位"},
+    };
+
+    view.relationship_table.reserve(western::kBodyCount);
+    for (std::size_t index = 0; index < western::kBodyCount;
+         ++index) {
+        const auto& base_row = relationship->base_bodies[index];
+        const auto& partner_row =
+            relationship->partner_bodies[index];
+        view.relationship_bodies[index] = make_body_row(
+            index, partner_row.body,
+            partner_row.ecliptic.longitude_deg,
+            partner_row.other_house,
+            partner_row.longitude_speed_deg_per_day,
+            partner_row.retrograde);
+        WesternRelationshipBodyRow row;
+        row.body = base_row.body;
+        row.name = std::string{kBodyShortNames[index]};
+        row.base_text =
+            sign_degree_text(base_row.ecliptic.longitude_deg) + " " +
+            std::to_string(base_row.other_house) + "宫";
+        row.partner_text =
+            sign_degree_text(partner_row.ecliptic.longitude_deg) +
+            " " + std::to_string(partner_row.other_house) +
+            "宫";
+        view.relationship_table.push_back(std::move(row));
+    }
+    view.relationship_aspects.reserve(
+        relationship->aspects.size());
+    view.relationship_lines.reserve(relationship->aspects.size());
+    for (const auto& aspect : relationship->aspects) {
+        const auto first = std::find(
+            western::kBodyOrder.begin(),
+            western::kBodyOrder.end(), aspect.base_body);
+        const auto second = std::find(
+            western::kBodyOrder.begin(),
+            western::kBodyOrder.end(), aspect.partner_body);
+        if (first == western::kBodyOrder.end() ||
+            second == western::kBodyOrder.end()) {
+            return std::unexpected(
+                "relationship aspect body is not in kBodyOrder");
+        }
+        const std::size_t first_index =
+            static_cast<std::size_t>(
+                first - western::kBodyOrder.begin());
+        const std::size_t second_index =
+            static_cast<std::size_t>(
+                second - western::kBodyOrder.begin());
+        WesternAspectRow row;
+        row.text = std::string{kBodyShortNames[first_index]} +
+                   std::string{kBodyShortNames[second_index]} +
+                   " " +
+                   std::string{western::aspect_name(aspect.kind)} +
+                   " " + fixed(aspect.separation_deg, 1) + "°/" +
+                   fixed(aspect.orb_deg, 1) + "°";
+        view.relationship_aspects.push_back(std::move(row));
+        view.relationship_lines.push_back(
+            WesternRelationshipLine{aspect.base_body,
+                                    aspect.partner_body,
+                                    aspect.kind});
+    }
+    return view;
+}
+
 }  // namespace qizheng::app
