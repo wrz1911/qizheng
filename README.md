@@ -20,7 +20,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 仓库内可选 `app/` 现有七政四余、西洋占星、太阳返照、太阴返照、流年、推运、组合盘、关系盘与太阳弧角九个盘种，顶部用 libliui
 > `MenuButton`/`Menu` 的“盘种”菜单切换，每个盘种仍是单一整页浅色盘面。
 > 七政四余页圆环居中，命身/图例/神煞规则/星格/卦气/说明与十一曜/年干化曜/其余化曜/规则/快捷键
-> 常显；显示真实星历命盘、起限、二十八宿带内外缘 1°/5° 刻度、命度/身度与星曜表宿度主、十二宫大限起岁环与虚岁年格、当前大限宫段与流年虚岁高亮、
+> 常显；显示真实星历命盘、起限、二十八宿带内外缘 1°/5° 刻度、命度/身度与星曜表宿度主、十二宫大限起岁环与虚岁年格、当前大限宫段与流年虚岁高亮、流年虚岁下的小限宫、
 > 十一曜表、完整化曜、宫支“宫主+卦+宫支”标注、盘圈神煞环（99 表、十二长生、空亡/孤虚按落宫）与星格外环（命中名）、六条神煞规则、星格摘要、显式年柱/月支下的卦气，支持方向键切换时支与身宫法、
 > `[`/`]` 与 `,`/`.` 步进年柱/月支，并可用 `--utc`/`--ut1` 输入单个民用时刻。
 > 顶部“时间/地点”面板另提供“四柱用时”（北京时间口径）：填写后由该时刻
@@ -167,6 +167,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 应用宫支主星：领域 `branch_ruler(branch)` 提供十二宫支主星（宫主）查表；七政宫支环显示宫主与宫支（ADR-0058），并由 ADR-0061 扩为“宫主+卦+宫支”（见下条）；
 - [x] 应用七政宫支卦象：领域 `branch_trigram(branch)` 提供后天八卦查表；七政宫支环显示“宫主+卦+宫支”（如“土坎子”“金兑酉”），字号 11、宫支/宫名标签中心 `0.215R`/`0.305R`，整行沿用宫主的主星分组色；见 [ADR-0061](docs/adr/0061-qizheng-branch-trigram-ring.md)；
 - [x] 应用流年虚岁与大限高亮：输入面板第五字段（留空不标），按当前大限区间校验；有效提交后起岁环以淡蓝色高亮所在大限宫段、淡粉色高亮对应年格，圆心按命宫/身宫/起限/大限/流年排成五行（“大限 宫名”与“流年 年柱 · N 岁”），年柱由当前活动年柱按虚岁推进；时支改变时清除已应用的流年选择；
+- [x] 应用七政小限：领域 `small_limit_palace` 以命宫为 1 岁、按黄道宫支每岁移一宫（命宫申时 1 岁申、2 岁未、3 岁午）；选择流年虚岁时左栏末行追加“· 小限 宫支”（如“起限 15 岁 · 小限 午”），圆心五行与圆盘环不变，LAP 新增 `state.flow_small_limit`；重拍流年虚岁截图；见 [ADR-0072](docs/adr/0072-qizheng-small-limit.md)；
 - [x] 应用七政星格常显：左栏神煞规则之后以“星格：”两行摘要列出命中星格（超出两行截断），盘圈外环同时以正立文字绕排全部命中名；完整命中名由 LAP `state.star_patterns` 提供；
 - [ ] 星格其余条目（需生月、昼夜、命/身度、神煞、相位、用神、庙旺等条件）与吉凶/强弱评价；
 - [x] 应用流年日期范围搜索：流年页顶部“流年搜索”按钮打开 540×560 面板，填写起止时刻并从十曜分段选择单个流年星体；调用 `find_transit_aspects` 按精确相位时刻列出事件，面板每页 12 行、可翻页，结果摘要显示星体/条数/输入基准与事件 UT1；LAP 提供搜索字段、十曜/按钮对象、`state.transit_search*` 与完整结果行；
@@ -217,7 +218,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - `qizheng::western::find_solar_arc_aspects(...)` /
   `SolarArcAspectEvent`：在目标日期范围内搜索单个太阳弧方向星体对本命
   十曜的精确主要相位，返回目标/推进时刻、年龄、太阳弧与方向黄经；目标
-  不得早于本命，应用层尚未接入；见 [docs/WESTERN.md](docs/WESTERN.md)；
+  不得早于本命，应用层太阳弧搜索面板已接入；见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::build_solar_arc_chart(...)` / `SolarArcChart`：
   按次限压缩率求推进太阳与本命太阳之差（太阳弧），方向十曜统一前进该弧
   并按本命宫头落宫，列出方向→本命主要相位；不生成方向自身角度/宫位；
@@ -272,9 +273,10 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
 - `qizheng::guaqi(...)`：按年干、昼/夜生与太阳/太阴宫计算卦气，返回起点
   卦宫、逆数步数、推到天干与最终禄宫；
-- `qizheng::limit_start(...)` / `limit_years()` / `limit_ranges(...)`：
-  大限起岁、命宫以后十一段年数与含命宫的十二段虚岁区间；`Chart::limit`
-  保存起岁；宫界量法、虚岁区间与边界见
+- `qizheng::limit_start(...)` / `limit_years()` / `limit_ranges(...)` /
+  `small_limit_palace(...)`：大限起岁、命宫以后十一段年数、含命宫的
+  十二段虚岁区间与按虚岁查小限宫支；`Chart::limit` 保存起岁；宫界量法、
+  虚岁区间、小限口径与边界见
   [docs/LIMITS.md](docs/LIMITS.md)；
 - `qizheng::ziqi_position(...)`：紫气的授时历宿度尺位置、宿度与十二宫宫支；
   输入为 UT1 儒略日；
@@ -426,6 +428,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0069](docs/adr/0069-app-progression-range-search.md)：应用推运日期范围搜索
 - [ADR-0070](docs/adr/0070-western-solar-arc-range-search.md)：西洋太阳弧相位范围搜索领域
 - [ADR-0071](docs/adr/0071-app-solar-arc-range-search.md)：应用太阳弧日期范围搜索
+- [ADR-0072](docs/adr/0072-qizheng-small-limit.md)：七政小限
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞、星格）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界
@@ -434,7 +437,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/SELF.md](docs/SELF.md)：身宫取法、身度口径、公式与验证
 - [docs/DIGNITY.md](docs/DIGNITY.md)：庙旺六状态、查表 API 与多状态语义
 - [docs/HELPERS.md](docs/HELPERS.md)：恩难表、四余随正曜与 API 边界
-- [docs/LIMITS.md](docs/LIMITS.md)：大限年数、起岁、虚岁区间、宫界边界与 API
+- [docs/LIMITS.md](docs/LIMITS.md)：大限年数、起岁、虚岁区间、小限、宫界边界与 API
 - [docs/HUAYAO.md](docs/HUAYAO.md)：化曜、六十甲子纳音与显式四柱输入
 - [docs/SHENSHA.md](docs/SHENSHA.md)：神煞 99 表、七条规则、干神/卦气与未实现边界
 - [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)：星格数据来源、首批 38 条规则、API 与未实现边界

@@ -421,6 +421,12 @@ ctest --test-dir build-app --output-on-failure
   摘要以“太阳弧”开头、行以“弧”与太阳弧度数标记；搜索模式枚举扩为
   流年/推运/太阳弧，结果、预填与分页按模式隔离；真实 LAP 搜索 5 条、
   重拍太阳弧页并新增太阳弧搜索截图；详见下面项目记忆；
+- 已实现七政小限：`small_limit_palace(life_palace, age)` 以命宫为
+  1 岁、按黄道宫支每岁移一宫；无效命宫或年龄小于 1 返回空值；
+  `ChartViewModel::flow_small_limit` 仅在流年虚岁有效时生成
+  “小限 宫支”，左栏命身块末行显示“起限 X 岁 · 小限 宫支”，圆心
+  五行与圆盘环不变；LAP 新增 `state.flow_small_limit`；领域/应用测试、
+  真实 LAP 与流年虚岁截图核对通过；详见下面项目记忆；
 - 已实现西洋关系盘（合盘）领域：`RelationshipOptions`/
   `RelationshipBodyPosition`/`RelationshipAspect`/`RelationshipChart` 与
   `build_relationship_chart(base, partner, options)`；由两张已建本命盘给出
@@ -515,6 +521,32 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政小限（2026-12-26，已实现）**：Java 在流年资料与中心提示用
+  `ChartData.getSmallLimit` / `getMonthLimit` 给出小限/月限；小限公式为
+  `zodiac(normalize(life_sign_pos + (cur_age - 1) * 30°))`，
+  `Calculate.getZodiac` 按每 30° 取宫，`zodiac` 宫支顺序为
+  戌、酉、申、未、午、巳、辰、卯、寅、丑、子、亥，即黄经每岁加 30°。
+  本仓库新增
+  `std::optional<EarthlyBranch> small_limit_palace(EarthlyBranch, int)`：
+  以命宫为 1 岁，宫支枚举序号每岁减一（本仓库枚举序号与黄经方向相反），
+  按 12 取模；命宫申时 1 岁申、2 岁未、3 岁午、13 岁回到申，无效命宫
+  或 `age < 1` 返回空值。小限宫序与大限（命宫→相貌→福德……）不同，
+  因此不复用 `limit_ranges`，也不改大限数据。应用新增
+  `flow_small_limit`（仅流年虚岁有效时非空），左栏“命身”块末行改为
+  “起限 X 岁 · 小限 宫支”（示例盘 15 岁为“起限 15 岁 · 小限 午”），
+  LAP 新增 `state.flow_small_limit`（示例 15 岁为“小限 午”，清空或
+  改变时支后为空）；圆心五行、大限环段/年格高亮与其他页面均不变；
+  不按当前日期自动取年龄，
+  未实现月限、飞限、童限与小限独立环/点。`qizheng.limit` 核对命宫申
+  1–4 岁、13 岁回命宫、age 0/无效命宫；`qizheng.app` 核对未选流年时
+  为空及 1/15/25/95/96/100 岁为申/午/申/戌/酉/巳，并核对大限宫断言；
+  真实 LAP 核对流年 15 岁、清空、时支变化与面板预填；重拍 5 张七政截图，
+  仅流年虚岁图变化（左栏“小限 午”不溢出）。来源：
+  `include/qizheng/limit.hpp`、`src/limit.cpp`、`tests/limit_test.cpp`、
+  `app/src/view_model.*`、`app/src/page.cpp`、`app/tests/app_test.cpp`；
+  决定见 [ADR-0072](docs/adr/0072-qizheng-small-limit.md)、`docs/LIMITS.md`、
+  `docs/APP.md` 与 `docs/JAVA-RENDERING.md`；Java 仅查阅行为，不复制
+  代码或属性表。
 - **西洋占星扩展（2026-12-25，已规划）**：Java 版 `ChartMode` 的顶级
   盘种是七政四余、恒星、选择盘与西洋占星；西洋占星内部再分本命、太阳/
   太阴返照、关系、组合、流年、主限/次限、太阳弧角和比较。Java 默认宫制
@@ -1302,7 +1334,7 @@ ctest --test-dir build-app --output-on-failure
   `include/qizheng/western.hpp`、`src/western.cpp`、
   `tests/western_test.cpp`、`tests/chart_jpl_test.cpp`；决定见
   [ADR-0070](docs/adr/0070-western-solar-arc-range-search.md) 与
-  `docs/WESTERN.md`。应用层太阳弧搜索面板尚未实现。
+  `docs/WESTERN.md`。应用层太阳弧搜索面板见下条应用记忆。
 - **应用推运日期范围搜索（2026-12-26，已实现）**：推运页顶部新增
   “推运搜索”按钮，与流年搜索共用 540×560 面板和历史
   `transit_search.*` LAP 对象（`topbar.transit_search` 节点名随盘种
@@ -1596,4 +1628,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0069](docs/adr/0069-app-progression-range-search.md)
 - [ADR-0070](docs/adr/0070-western-solar-arc-range-search.md)
 - [ADR-0071](docs/adr/0071-app-solar-arc-range-search.md)
+- [ADR-0072](docs/adr/0072-qizheng-small-limit.md)
 - [NOTICE.md](NOTICE.md)

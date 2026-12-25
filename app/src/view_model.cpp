@@ -354,6 +354,11 @@ make_chart_view_model(const EphemerisProvider& provider,
                 break;
             }
         }
+        if (const auto small_limit = small_limit_palace(
+                view.chart.life.palace, *flow_age)) {
+            view.flow_small_limit =
+                "小限 " + node_name(branch_name(*small_limit));
+        }
         if (view.flow_limit_house.empty()) {
             return std::unexpected("流年虚岁不在大限区间内");
         }

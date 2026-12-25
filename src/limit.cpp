@@ -94,4 +94,19 @@ limit_ranges(const LimitStart& start) {
     return result;
 }
 
+std::optional<EarthlyBranch>
+small_limit_palace(EarthlyBranch life_palace, int age) noexcept {
+    if (!valid_branch(life_palace) || age < 1) {
+        return std::nullopt;
+    }
+    const int steps =
+        (age - 1) % static_cast<int>(kEarthlyBranchCount);
+    int index = static_cast<int>(life_palace) - steps;
+    index %= static_cast<int>(kEarthlyBranchCount);
+    if (index < 0) {
+        index += static_cast<int>(kEarthlyBranchCount);
+    }
+    return static_cast<EarthlyBranch>(index);
+}
+
 }  // namespace qizheng

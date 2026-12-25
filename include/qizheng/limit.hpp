@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <expected>
+#include <optional>
 #include <string>
 
 #include "qizheng/life.hpp"
@@ -72,5 +73,14 @@ limit_start(const LifePoint& life);
 [[nodiscard]] std::expected<std::array<LimitRange, kLimitRangeCount>,
                             std::string>
 limit_ranges(const LimitStart& start);
+
+/// 小限宫：以命宫为 1 岁，按黄道宫支方向每岁移一宫（宫支序号减一，
+/// 相当于黄经每岁加 30°）。命宫无效或年龄小于 1 时返回空值。
+///
+/// 例如命宫在申时，1 岁为申、2 岁为未、3 岁为午；小限宫与大限的宫序
+/// 不同，本函数不复用 `limit_ranges`。小限的月度细分（月限）不在本函数
+/// 范围内。
+[[nodiscard]] std::optional<EarthlyBranch>
+small_limit_palace(EarthlyBranch life_palace, int age) noexcept;
 
 }  // namespace qizheng

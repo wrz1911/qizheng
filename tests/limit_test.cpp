@@ -91,6 +91,31 @@ int main() {
         }
     }
 
+    {
+        using qizheng::EarthlyBranch;
+        constexpr std::array<EarthlyBranch, 4> kSmallLimits = {
+            EarthlyBranch::Shen, EarthlyBranch::Wei,
+            EarthlyBranch::Wu,   EarthlyBranch::Si};
+        for (std::size_t age = 1; age <= kSmallLimits.size(); ++age) {
+            const auto palace = qizheng::small_limit_palace(
+                EarthlyBranch::Shen, static_cast<int>(age));
+            if (!palace || *palace != kSmallLimits[age - 1]) {
+                std::puts("small limit sequence mismatch");
+                ++failures;
+            }
+        }
+        if (qizheng::small_limit_palace(
+                EarthlyBranch::Shen, 13) !=
+                std::optional<EarthlyBranch>{EarthlyBranch::Shen} ||
+            qizheng::small_limit_palace(
+                EarthlyBranch::Shen, 0) ||
+            qizheng::small_limit_palace(
+                static_cast<EarthlyBranch>(99), 1)) {
+            std::puts("small limit wrap/boundary mismatch");
+            ++failures;
+        }
+    }
+
     // GoodStar shoushi-mansions: 卯宫界在量天尺上为氐 1.1452 古度。
     const qizheng::MansionPosition mao_edge_position{
         qizheng::Mansion::Di, 1.1452 * kDu, 1.1452};

@@ -180,6 +180,7 @@ host 的 grant 提供：
 | `state.flow_age` | 已应用的当前流年虚岁；未选择时为空字符串 |
 | `state.flow_year` | 已应用流年的年柱（如 `戊寅`）；未选择时为空 |
 | `state.flow_limit_house` | 当前流年虚岁所在的大限宫名（如 `相貌`）；未选择时为空 |
+| `state.flow_small_limit` | 当前流年虚岁的小限宫（如 `小限 午`）；未选择时为空 |
 | `state.return_target_text` | 已提交的返照目标时刻文本；空表示取下一返照 |
 | `state.target_time_text` | 已提交的流年/推运/太阳弧目标时刻文本；空表示取星盘时刻 |
 | `state.solar_return` | 太阳返照信息（本命/返照/目标/相差/说明）；不可用时为空 |
@@ -214,10 +215,11 @@ host 的 grant 提供：
 截断），该状态保留完整名单供 LAP 核对。无命中时状态为空，页面显示
 “星格：无命中（首批 38 条规则）”；七政视图不可用时同样为空。该状态与
 `state.guaqi` 一样由当前七政视图给出，不随盘种菜单切换自动清空。
-`state.flow_age`、`state.flow_year` 与 `state.flow_limit_house` 反映已提交
-的流年虚岁、推得的年柱及其所在大限宫；它们只影响起岁环高亮（大限宫段
-与年格）和圆心摘要，不改变星盘、四柱或卦气。流年虚岁按当前大限总区间
-校验；改变时支会清除已应用的流年选择及对应大限宫。
+`state.flow_age`、`state.flow_year`、`state.flow_limit_house` 与
+`state.flow_small_limit` 反映已提交的流年虚岁、推得的年柱、所在大限宫
+与小限宫；它们只影响起岁环高亮（大限宫段与年格）、圆心摘要与左栏命身
+块末行，不改变星盘、四柱或卦气。流年虚岁按当前大限总区间校验；改变
+时支会清除已应用的流年选择及对应大限宫、小限宫。
 `state.return_target_text` 是已提交的返照目标文本，留空表示默认下一返照。
 `state.solar_return`/`state.lunar_return` 对应两个已构建的返照视图，格式
 如 `本命 UT1 2025-11-21 00:00:00 · 返照 UT1 2026-11-21 05:45:31 ·
@@ -666,11 +668,12 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
 - 流年虚岁的 LAP 验证：`input.flow_age` 存在，七个文本字段的 Tab 顺序为
   time/local_time/latitude/longitude/flow_age/return_target/target_time；写入 15 并应用后
   `state.flow_age` 为 `15`、`state.flow_year` 为 `戊寅`、
-  `state.flow_limit_house` 为 `相貌`、面板关闭，重新
+  `state.flow_limit_house` 为 `相貌`、`state.flow_small_limit` 为
+  `小限 午`、面板关闭，重新
   打开时预填 15；写入 101 显示“流年虚岁须在 1 至 100 之间”，写入 0 显示
   “流年虚岁无效：请输入正整数”，两者均保持面板打开且不改变已应用值；
   清空并应用后 `state.flow_age`/`state.flow_year`/
-  `state.flow_limit_house` 为空；再次应用 15 后注入
+  `state.flow_limit_house`/`state.flow_small_limit` 为空；再次应用 15 后注入
   `Right` 改变时支，`state.flow_age` 被清空且规则摘要更新；真实快照核对
   相貌段蓝色大限高亮、[15,16) 粉色年格高亮、圆心五行
   （“大限 相貌”与“流年 戊寅 · 15 岁”），以及 71 岁跨 0°、100 岁大限

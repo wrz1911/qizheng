@@ -162,8 +162,12 @@ constexpr float kWheelRadius = 372.0f;
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
+    std::string limit_text = view.limit_age;
+    if (!view.flow_small_limit.empty()) {
+        limit_text += " · " + view.flow_small_limit;
+    }
     return surface.text_row(kLeftX, kRowTop + kRowHeight * 4.0f,
-                            kRowHeight, view.limit_age, dim);
+                            kRowHeight, limit_text, dim);
 }
 
 [[nodiscard]] libliui_result draw_legend(const PageSurface& surface) {

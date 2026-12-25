@@ -1078,6 +1078,7 @@ int main() {
         view->guaqi !=
             "昼生 · 乾·亥 → 日宫卯 → 逆8步 → 壬 → 禄亥" ||
         view->flow_age.has_value() || !view->flow_year.empty() ||
+        !view->flow_small_limit.empty() ||
         !contains(view->subtitle, "时支 戌") ||
         !contains(view->footer, "TDB") ||
         !contains(view->footer, "UT1") ||
@@ -1156,20 +1157,26 @@ int main() {
         if (!flow_one || !flow_one->flow_age ||
             *flow_one->flow_age != 1 || flow_one->flow_year != "甲子" ||
             flow_one->flow_limit_house != "命宫" ||
+            flow_one->flow_small_limit != "小限 申" ||
             !flow_fifteen || !flow_fifteen->flow_age ||
             *flow_fifteen->flow_age != 15 ||
             flow_fifteen->flow_year != "戊寅" ||
             flow_fifteen->flow_limit_house != "相貌" ||
+            flow_fifteen->flow_small_limit != "小限 午" ||
             !flow_hundred || !flow_hundred->flow_age ||
             *flow_hundred->flow_age != 100 ||
             flow_hundred->flow_year != "癸卯" ||
             flow_hundred->flow_limit_house != "财帛" ||
+            flow_hundred->flow_small_limit != "小限 巳" ||
             !flow_twenty_five || !flow_twenty_five->flow_age ||
             flow_twenty_five->flow_limit_house != "福德" ||
+            flow_twenty_five->flow_small_limit != "小限 申" ||
             !flow_ninety_five || !flow_ninety_five->flow_age ||
             flow_ninety_five->flow_limit_house != "兄弟" ||
+            flow_ninety_five->flow_small_limit != "小限 戌" ||
             !flow_ninety_six || !flow_ninety_six->flow_age ||
-            flow_ninety_six->flow_limit_house != "财帛" || flow_over ||
+            flow_ninety_six->flow_limit_house != "财帛" ||
+            flow_ninety_six->flow_small_limit != "小限 酉" || flow_over ||
             flow_over.error() != "流年虚岁须在 1 至 100 之间" ||
             flow_zero || !flow_zero.error().starts_with("流年虚岁须在")) {
             std::puts("flow year view mismatch");

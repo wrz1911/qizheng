@@ -1,6 +1,6 @@
-# 大限
+# 大限与小限
 
-本文记录大限年数、起岁公式、宫界量法、公共 API 与边界。
+本文记录大限年数、起岁公式、宫界量法、小限查表、公共 API 与边界。
 
 ## 数据与范围
 
@@ -109,6 +109,19 @@ GoodStar 星案 `printed.limits` 从“相貌”列出年龄，例如第 2 盘�
 区间标记大限宫段与年格，不把它们变成具体年份。`limit_ranges` 对 `first_age < 2`
 的构造返回错误。
 
+## 小限
+
+小限与大限不同：以命宫为 1 岁，按黄道宫支方向每岁移一宫（黄经每岁
+加 30°，本仓库宫支枚举序号减一）。宫支经度顺序为
+戌、酉、申、未、午、巳、辰、卯、寅、丑、子、亥；因此命宫在申时，
+1 岁申、2 岁未、3 岁午、4 岁巳，13 岁回到申。
+
+`small_limit_palace(life_palace, age)` 返回小限宫支；`age < 1` 或无效
+命宫返回空值，年龄按 12 取模。小限宫与大限宫序（命宫→相貌→福德……）
+不同，本函数不复用 `limit_ranges`，也不改变大限数据；月限、飞限、
+童限与按今天日期自动取年龄尚未实现。口径见
+[ADR-0072](adr/0072-qizheng-small-limit.md)。
+
 ## 公共 API
 
 ```cpp
@@ -146,13 +159,17 @@ struct LimitRange {
 [[nodiscard]] std::expected<std::array<LimitRange, kLimitRangeCount>,
                             std::string>
 limit_ranges(const LimitStart& start);
+
+[[nodiscard]] std::optional<EarthlyBranch>
+small_limit_palace(EarthlyBranch life_palace, int age) noexcept;
 ```
 
 `limit_years()` 的数组顺序与 `kLimitHouseOrder` 一致。`limit_start` 对无效
 命宫、非有限或不在 `[0, 360)` 的命度量天尺位置返回错误。
 `limit_ranges` 的数组顺序为命宫后接 `kLimitHouseOrder`，每个区间为
 `[start_age, end_age)`。`Chart::limit` 由 `build_chart` 在命宫/命度确定
-后填入。
+后填入。`small_limit_palace` 只做命宫与虚岁到小限宫支的查表，不依赖
+星历或大限区间。
 
 ## 应用显示
 
@@ -170,6 +187,9 @@ limit_ranges(const LimitStart& start);
 `[虚岁, min(虚岁+1, 末段终点))` 年格；圆心在“起限”下方显示
 “大限 宫名”，再追加“流年 年柱 · N 岁”。流年年柱由当前活动年柱加
 虚岁减 1 推出；例如甲子年虚岁 15 为“戊寅”，虚岁 100 为“癸卯”。
+左侧“命身”块的最后一行同时追加小限宫支，如“起限 15 岁 · 小限 午”
+（命宫申时，小限按 1 岁申、2 岁未、3 岁午推得 15 岁为午）；未选择
+流年虚岁时不追加，圆心五行不变。
 时支改变（从而命宫与区间改变）会清除已应用的流年选择。见
 [ADR-0026](adr/0026-app-flow-year-age.md) 与
 [ADR-0027](adr/0027-current-limit-segment-highlight.md)。应用尚无由
@@ -179,7 +199,8 @@ limit_ranges(const LimitStart& start);
 
 - `qizheng.limit` 核对 11 段年数、宫序、3 度取整的边界和非法输入，
   并核对 `limit_ranges` 的十二段宫序、示例盘起止虚岁、半岁起岁、
-  命宫起点 1 与 `first_age < 2` 错误；
+  命宫起点 1 与 `first_age < 2` 错误；另核对命宫申的 1–4 岁、13 岁
+  回命宫与无效年龄/命宫；
 - 核对《郑氏星案》39 张首段起岁，与 GoodStar 可见参考实现一致，
   并复现 31 张与印值相同、8 张差一岁；
 - `qizheng.chart`、`qizheng.chart_jpl` 核对示例盘起岁为 15 岁；
@@ -188,13 +209,16 @@ limit_ranges(const LimitStart& start);
   快照中核对起岁环与年格细刻度的可读性；另核对流年虚岁 1/15/100 的
   年柱与大限宫推导（命宫/相貌/财帛，以及 25/95/96 岁的福德/兄弟/
   财帛）、0/101 的越界错误，以及真实 LAP 输入的流年选择、清除、
-  越界/格式错误、大限宫段高亮与年格高亮。
+  越界/格式错误、大限宫段高亮与年格高亮；核对 1/15/25/95/96/100 岁
+  的小限宫为申/午/申/戌/酉/巳；
 
 ## 尚未实现
 
 - 由出生年月日时和历法把虚岁换算成具体公历年份或日期的时间轴；
 - 不依赖流年虚岁的独立大限选择、流年星与流年神煞；行限度、顶度、
   顶星等；
+- 月限、飞限、童限与根据当前日期自动计算小限年龄；小限的独立圆盘
+  环/点显示；
 - 命度落在宫界外时的生产口径；本版只复现 GoodStar 可见参考实现的取模；
 - 其他古籍或流派的宫段年数与大限起法。
 

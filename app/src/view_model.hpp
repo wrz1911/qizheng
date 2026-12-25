@@ -84,6 +84,8 @@ struct ChartViewModel {
     std::string flow_year;
     /// 当前流年虚岁所在的大限宫名（如“相貌”）；仅在 `flow_age` 存在时非空。
     std::string flow_limit_house;
+    /// 当前流年虚岁的小限宫（如“小限 午”）；仅在 `flow_age` 存在时非空。
+    std::string flow_small_limit;
     /// 大限各宫起岁（虚岁，已格式化，如“1”“81.5”），按 House 枚举顺序。
     std::array<std::string, kHouseCount> limit_start_ages{};
     /// 规则输入摘要，格式如“显式 甲子年 · 寅月 · 戌时”或“四柱 …”。
