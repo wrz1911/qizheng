@@ -390,7 +390,7 @@ int main(int argc, char** argv) {
         return 1;
     }
     view->footer = footer_prefix + view->footer;
-    libliui::xun::Scene scene = qizheng::app::build_scene(*view);
+    libliui::xun::Scene scene = qizheng::app::build_scene();
 
     auto application = Application::create(Backend::Wayland);
     if (!application) {
@@ -398,7 +398,7 @@ int main(int argc, char** argv) {
         return 1;
     }
     auto theme =
-        libliui::ui::Theme::create(libliui::ui::ThemeKind::dark);
+        libliui::ui::Theme::create(libliui::ui::ThemeKind::light);
     if (!theme) {
         print_libliui_error("创建主题失败", theme.error());
         return 1;
@@ -426,7 +426,7 @@ int main(int argc, char** argv) {
         }
         next->footer = footer_prefix + next->footer;
         *view = std::move(*next);
-        scene = qizheng::app::build_scene(*view);
+        scene = qizheng::app::build_scene();
         return true;
     };
 
@@ -511,7 +511,7 @@ int main(int argc, char** argv) {
 
     auto created = Window::create(
         *application,
-        Window::Options{.width = 1520, .height = 800,
+        Window::Options{.width = 1620, .height = 880,
                         .title =
                             "七政四余 · qizheng（←/→ 时支，↑/↓ 身法，[ ] 年柱，, . 月支）"},
         std::move(callbacks));
@@ -523,7 +523,7 @@ int main(int argc, char** argv) {
     (void)window->set_app_id("qizheng");
     (void)window->set_decoration_mode(
         libliui::core::DecorationMode::server_side);
-    (void)window->set_min_size(1520, 800);
+    (void)window->set_min_size(1280, 720);
     (void)window->request_frame();
 
     std::jthread watchdog;

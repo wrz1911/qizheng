@@ -3,7 +3,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <string>
+#include <cstddef>
+#include <initializer_list>
 #include <string_view>
 #include <vector>
 
@@ -25,18 +26,29 @@ using libliui::ui::ThemeColor;
 
 constexpr double kPi = 3.14159265358979323846;
 
+[[nodiscard]] constexpr Color rgb(unsigned value) noexcept {
+    return {static_cast<float>((value >> 16) & 0xffu) / 255.0f,
+            static_cast<float>((value >> 8) & 0xffu) / 255.0f,
+            static_cast<float>(value & 0xffu) / 255.0f, 1.0f};
+}
+
 struct WheelGeometry {
     float cx = 0.0f;
     float cy = 0.0f;
+    float scale = 1.0f;
     float outer_radius = 0.0f;
-    float inner_radius = 0.0f;
+    float center_disc_radius = 0.0f;
+    float house_ring_inner = 0.0f;
+    float house_ring_outer = 0.0f;
     float branch_label_radius = 0.0f;
     float house_label_radius = 0.0f;
-    float tick_outer_radius = 0.0f;
-    float tick_inner_radius = 0.0f;
-    float body_dot_radius = 0.0f;
+    float star_dot_radius = 0.0f;
     std::array<float, 3> label_radii{};
-    float center_disc_radius = 0.0f;
+    float mansion_inner_radius = 0.0f;
+    float mansion_outer_radius = 0.0f;
+    std::array<float, 2> mansion_label_radii{};
+    float tick_band_inner = 0.0f;
+    float tick_short_inner = 0.0f;
 };
 
 struct Point {
@@ -50,12 +62,19 @@ struct Marker {
     double width = 0.0;
     TextStyle style;
     Color color;
-    double label_radius = 0.0;
+    float label_radius = 0.0f;
 };
 
 struct PlacedLabel {
     double theta_rad = 0.0;
     double width = 0.0;
+};
+
+struct MansionLabel {
+    std::size_t index = 0;
+    double theta_rad = 0.0;
+    double width = 0.0;
+    float radius = 0.0f;
 };
 
 [[nodiscard]] double normalize_degrees(double degrees) noexcept {
@@ -122,57 +141,80 @@ struct PlacedLabel {
     return LIBLIUI_RESULT_OK;
 }
 
-[[nodiscard]] WheelGeometry geometry_for(
-    const libliui::xun::SolvedNode& node) noexcept {
+[[nodiscard]] libliui_result draw_circles(const Canvas& canvas,
+                                          const WheelGeometry& geometry,
+                                          std::initializer_list<float>
+                                              radii,
+                                          Color color, float width) {
+    auto path = Path::create();
+    if (!path) {
+        return path.error().code;
+    }
+    for (const float radius : radii) {
+        if (auto result =
+                path->circle(geometry.cx, geometry.cy, radius);
+            !result) {
+            return result.error().code;
+        }
+    }
+    if (auto result = libliui::core::stroke_path(
+            canvas, *path, color, width * geometry.scale);
+        !result) {
+        return result.error().code;
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
+[[nodiscard]] WheelGeometry geometry_for(float cx, float cy,
+                                         float radius,
+                                         float scale) noexcept {
     WheelGeometry geometry;
-    geometry.cx = node.content.x + node.content.width * 0.5f;
-    geometry.cy = node.content.y + node.content.height * 0.5f;
-    geometry.outer_radius =
-        std::min(node.content.width, node.content.height) * 0.5f - 18.0f;
-    const float thickness = geometry.outer_radius * 0.255f;
-    geometry.inner_radius = geometry.outer_radius - thickness;
-    geometry.branch_label_radius =
-        geometry.outer_radius - thickness * 0.30f;
-    geometry.house_label_radius =
-        geometry.outer_radius - thickness * 0.67f;
-    geometry.tick_outer_radius = geometry.inner_radius - 2.0f;
-    geometry.tick_inner_radius = geometry.inner_radius - 14.0f;
-    geometry.body_dot_radius = geometry.inner_radius - 24.0f;
-    geometry.label_radii = {
-        geometry.inner_radius - 48.0f,
-        geometry.inner_radius - 80.0f,
-        geometry.inner_radius - 112.0f,
-    };
-    geometry.center_disc_radius = geometry.inner_radius * 0.34f;
+    geometry.cx = cx;
+    geometry.cy = cy;
+    geometry.scale = scale;
+    geometry.outer_radius = radius;
+    geometry.center_disc_radius = radius * 0.16f;
+    geometry.house_ring_inner = radius * 0.28f;
+    geometry.house_ring_outer = radius * 0.50f;
+    geometry.branch_label_radius = radius * 0.355f;
+    geometry.house_label_radius = radius * 0.450f;
+    geometry.star_dot_radius = radius * 0.79f;
+    geometry.label_radii = {radius * 0.745f, radius * 0.690f,
+                            radius * 0.635f};
+    geometry.mansion_inner_radius = radius * 0.82f;
+    geometry.mansion_outer_radius = radius * 0.90f;
+    geometry.mansion_label_radii = {radius * 0.877f,
+                                    radius * 0.846f};
+    geometry.tick_band_inner = radius * 0.94f;
+    geometry.tick_short_inner = radius * 0.968f;
     return geometry;
 }
 
-[[nodiscard]] libliui_result draw_palace_ring(
-    const Canvas& canvas, const ChartViewModel& view, const Theme& theme,
+[[nodiscard]] libliui_result draw_wheel_background(
+    const Canvas& canvas, const ChartViewModel& view,
     const WheelGeometry& geometry) {
-    Color even;
-    Color odd;
-    Color border;
-    if (const auto result =
-            resolve_color(theme, ThemeColor::surface, even);
-        result != LIBLIUI_RESULT_OK) {
-        return result;
+    auto disc = Path::create();
+    if (!disc) {
+        return disc.error().code;
     }
-    if (const auto result =
-            resolve_color(theme, ThemeColor::elevated, odd);
-        result != LIBLIUI_RESULT_OK) {
-        return result;
+    if (auto result = disc->circle(geometry.cx, geometry.cy,
+                                   geometry.outer_radius);
+        !result) {
+        return result.error().code;
     }
-    if (const auto result =
-            resolve_color(theme, ThemeColor::border, border);
-        result != LIBLIUI_RESULT_OK) {
-        return result;
+    if (auto result = libliui::core::fill_path(canvas, *disc,
+                                               rgb(0xffffff));
+        !result) {
+        return result.error().code;
     }
 
     const float thickness =
-        geometry.outer_radius - geometry.inner_radius;
+        geometry.house_ring_outer - geometry.house_ring_inner;
     for (int branch = 0; branch < static_cast<int>(kEarthlyBranchCount);
          ++branch) {
+        if (branch % 2 == 0) {
+            continue;
+        }
         const double start_lambda =
             view.palace_start_longitudes_deg[static_cast<std::size_t>(
                 branch)];
@@ -182,60 +224,53 @@ struct PlacedLabel {
         const double width = normalize_degrees(end_lambda - start_lambda);
         const double end_theta = angle_from_lambda(end_lambda);
         auto arc = canvas.draw_arc(
-            {geometry.cx - geometry.outer_radius,
-             geometry.cy - geometry.outer_radius,
-             geometry.outer_radius * 2.0f,
-             geometry.outer_radius * 2.0f},
+            {geometry.cx - geometry.house_ring_outer,
+             geometry.cy - geometry.house_ring_outer,
+             geometry.house_ring_outer * 2.0f,
+             geometry.house_ring_outer * 2.0f},
             thickness, static_cast<float>(end_theta * kPi / 180.0),
             static_cast<float>(width * kPi / 180.0),
-            branch % 2 == 0 ? even : odd);
+            rgb(0xf3f7fd));
         if (!arc) {
             return arc.error().code;
         }
     }
+    return LIBLIUI_RESULT_OK;
+}
 
-    auto circles = Path::create();
-    if (!circles) {
-        return circles.error().code;
-    }
-    if (auto result =
-            circles->circle(geometry.cx, geometry.cy,
-                            geometry.outer_radius);
-        !result) {
-        return result.error().code;
-    }
-    if (auto result =
-            circles->circle(geometry.cx, geometry.cy,
-                            geometry.inner_radius);
-        !result) {
-        return result.error().code;
-    }
-    if (auto result =
-            libliui::core::stroke_path(canvas, *circles, border, 1.2f);
-        !result) {
-        return result.error().code;
+[[nodiscard]] libliui_result draw_house_ring(
+    const Canvas& canvas, const ChartViewModel& view, const Theme& theme,
+    const WheelGeometry& geometry) {
+    Color house_ring_line = rgb(0x9aa4bb);
+    if (const auto result = draw_circles(
+            canvas, geometry,
+            {geometry.house_ring_inner, geometry.house_ring_outer},
+            house_ring_line, 0.9f);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
     }
 
-    auto spokes = Path::create();
-    if (!spokes) {
-        return spokes.error().code;
+    auto inner_spokes = Path::create();
+    if (!inner_spokes) {
+        return inner_spokes.error().code;
     }
     for (std::size_t branch = 0; branch < kEarthlyBranchCount; ++branch) {
         const double theta =
             angle_from_lambda(view.palace_start_longitudes_deg[branch]);
         const Point inner = point_at(geometry.cx, geometry.cy,
-                                     geometry.inner_radius, theta);
+                                     geometry.house_ring_inner, theta);
         const Point outer = point_at(geometry.cx, geometry.cy,
-                                     geometry.outer_radius, theta);
-        if (auto result = spokes->move_to(inner.x, inner.y); !result) {
+                                     geometry.house_ring_outer, theta);
+        if (auto result = inner_spokes->move_to(inner.x, inner.y); !result) {
             return result.error().code;
         }
-        if (auto result = spokes->line_to(outer.x, outer.y); !result) {
+        if (auto result = inner_spokes->line_to(outer.x, outer.y); !result) {
             return result.error().code;
         }
     }
-    if (auto result =
-            libliui::core::stroke_path(canvas, *spokes, border, 1.0f);
+    if (auto result = libliui::core::stroke_path(
+            canvas, *inner_spokes, rgb(0xb6c0d4),
+            0.9f * geometry.scale);
         !result) {
         return result.error().code;
     }
@@ -258,6 +293,10 @@ struct PlacedLabel {
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
+    branch_style.size = 14.0f * geometry.scale;
+    branch_style.bold = true;
+    house_style.size = 10.6f * geometry.scale;
+    life_style.size = 10.6f * geometry.scale;
 
     for (std::size_t branch = 0; branch < kEarthlyBranchCount; ++branch) {
         const double start_lambda =
@@ -296,25 +335,21 @@ struct PlacedLabel {
     return LIBLIUI_RESULT_OK;
 }
 
-[[nodiscard]] libliui_result draw_mansion_ticks(
-    const Canvas& canvas, const ChartViewModel& view, const Theme& theme,
-    const WheelGeometry& geometry) {
-    Color tick_color;
-    if (const auto result =
-            resolve_color(theme, ThemeColor::line, tick_color);
-        result != LIBLIUI_RESULT_OK) {
-        return result;
-    }
+[[nodiscard]] libliui_result draw_degree_ticks(
+    const Canvas& canvas, const WheelGeometry& geometry) {
     auto ticks = Path::create();
     if (!ticks) {
         return ticks.error().code;
     }
-    for (const double lambda : view.mansion_start_longitudes_deg) {
-        const double theta = angle_from_lambda(lambda);
+    for (int degree = 0; degree < 360; ++degree) {
+        const double theta = angle_from_lambda(static_cast<double>(degree));
         const Point outer = point_at(geometry.cx, geometry.cy,
-                                     geometry.tick_outer_radius, theta);
-        const Point inner = point_at(geometry.cx, geometry.cy,
-                                     geometry.tick_inner_radius, theta);
+                                     geometry.outer_radius * 0.998f, theta);
+        const Point inner =
+            point_at(geometry.cx, geometry.cy,
+                     degree % 5 == 0 ? geometry.tick_band_inner
+                                     : geometry.tick_short_inner,
+                     theta);
         if (auto result = ticks->move_to(outer.x, outer.y); !result) {
             return result.error().code;
         }
@@ -322,45 +357,161 @@ struct PlacedLabel {
             return result.error().code;
         }
     }
-    if (auto result =
-            libliui::core::stroke_path(canvas, *ticks, tick_color, 1.0f);
+    if (auto result = libliui::core::stroke_path(
+            canvas, *ticks, rgb(0xaab3c6), 0.75f * geometry.scale);
         !result) {
         return result.error().code;
     }
     return LIBLIUI_RESULT_OK;
 }
 
-[[nodiscard]] libliui_result draw_center_disc(
-    const Canvas& canvas, const Theme& theme,
+[[nodiscard]] libliui_result draw_mansion_band(
+    const Canvas& canvas, const ChartViewModel& view, const Theme& theme,
     const WheelGeometry& geometry) {
-    Color background;
-    Color border;
-    if (const auto result =
-            resolve_color(theme, ThemeColor::bg, background);
-        result != LIBLIUI_RESULT_OK) {
-        return result;
+    auto boundaries = Path::create();
+    if (!boundaries) {
+        return boundaries.error().code;
     }
-    if (const auto result =
-            resolve_color(theme, ThemeColor::border, border);
-        result != LIBLIUI_RESULT_OK) {
-        return result;
+    for (const double lambda : view.mansion_start_longitudes_deg) {
+        const double theta = angle_from_lambda(lambda);
+        const Point outer =
+            point_at(geometry.cx, geometry.cy,
+                     geometry.mansion_outer_radius, theta);
+        const Point inner =
+            point_at(geometry.cx, geometry.cy,
+                     geometry.mansion_inner_radius, theta);
+        if (auto result = boundaries->move_to(outer.x, outer.y); !result) {
+            return result.error().code;
+        }
+        if (auto result = boundaries->line_to(inner.x, inner.y); !result) {
+            return result.error().code;
+        }
     }
-    auto disc = Path::create();
-    if (!disc) {
-        return disc.error().code;
-    }
-    if (auto result = disc->circle(geometry.cx, geometry.cy,
-                                   geometry.center_disc_radius);
+    if (auto result = libliui::core::stroke_path(
+            canvas, *boundaries, rgb(0x919bb0),
+            0.9f * geometry.scale);
         !result) {
         return result.error().code;
     }
-    if (auto result =
-            libliui::core::fill_path(canvas, *disc, background);
-        !result) {
-        return result.error().code;
+
+    TextStyle label_style;
+    if (const auto result = resolve_text_style(
+            theme, TextRole::caption, ThemeColor::text_dim, label_style);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
     }
-    if (auto result = libliui::core::stroke_path(canvas, *disc, border,
-                                                 1.0f);
+    label_style.size = 10.4f * geometry.scale;
+
+    std::vector<MansionLabel> labels;
+    labels.reserve(kMansionCount);
+    for (std::size_t mansion = 0; mansion < kMansionCount; ++mansion) {
+        const double start =
+            view.mansion_start_longitudes_deg[mansion];
+        const double end =
+            view.mansion_start_longitudes_deg[(mansion + 1) %
+                                              kMansionCount];
+        const double width = normalize_degrees(end - start);
+        const double middle = angle_from_lambda(start + width * 0.5);
+        const double theta_rad = middle * kPi / 180.0;
+        auto text_width = canvas.measure_text(
+            mansion_name(static_cast<Mansion>(mansion)), label_style);
+        if (!text_width) {
+            return text_width.error().code;
+        }
+        labels.push_back(MansionLabel{mansion, theta_rad, *text_width,
+                                      geometry.mansion_label_radii[0]});
+    }
+    std::sort(labels.begin(), labels.end(),
+              [](const MansionLabel& left, const MansionLabel& right) {
+                  return left.theta_rad < right.theta_rad;
+              });
+
+    std::array<std::vector<PlacedLabel>, 2> placed;
+    for (MansionLabel& label : labels) {
+        bool assigned = false;
+        for (std::size_t ring = 0;
+             ring < geometry.mansion_label_radii.size(); ++ring) {
+            const double radius = geometry.mansion_label_radii[ring];
+            bool fits = true;
+            for (const PlacedLabel& other : placed[ring]) {
+                const double delta = std::abs(std::remainder(
+                    label.theta_rad - other.theta_rad, 2.0 * kPi));
+                if (delta * radius <
+                    (label.width + other.width) * 0.5 +
+                        2.5 * geometry.scale) {
+                    fits = false;
+                    break;
+                }
+            }
+            if (fits || ring + 1 == geometry.mansion_label_radii.size()) {
+                label.radius = static_cast<float>(radius);
+                placed[ring].push_back(
+                    PlacedLabel{label.theta_rad, label.width});
+                assigned = true;
+                break;
+            }
+        }
+        if (!assigned) {
+            return LIBLIUI_RESULT_INTERNAL;
+        }
+    }
+
+    for (const MansionLabel& label : labels) {
+        const Point point =
+            point_at(geometry.cx, geometry.cy, label.radius,
+                     label.theta_rad * 180.0 / kPi);
+        if (const auto result = draw_centered_text(
+                canvas, point.x, point.y,
+                mansion_name(static_cast<Mansion>(label.index)),
+                label_style);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
+[[nodiscard]] libliui_result draw_wheel_lines(
+    const Canvas& canvas, const ChartViewModel& view,
+    const WheelGeometry& geometry) {
+    if (const auto result = draw_circles(
+            canvas, geometry,
+            {geometry.outer_radius, geometry.house_ring_outer,
+             geometry.house_ring_inner},
+            rgb(0x8791a8), 1.1f);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_circles(
+            canvas, geometry,
+            {geometry.mansion_outer_radius,
+             geometry.mansion_inner_radius, geometry.tick_band_inner,
+             geometry.center_disc_radius},
+            rgb(0xbcc5d6), 0.9f);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+
+    auto spokes = Path::create();
+    if (!spokes) {
+        return spokes.error().code;
+    }
+    for (std::size_t branch = 0; branch < kEarthlyBranchCount; ++branch) {
+        const double theta =
+            angle_from_lambda(view.palace_start_longitudes_deg[branch]);
+        const Point inner = point_at(geometry.cx, geometry.cy,
+                                     geometry.house_ring_outer, theta);
+        const Point outer = point_at(geometry.cx, geometry.cy,
+                                     geometry.mansion_inner_radius, theta);
+        if (auto result = spokes->move_to(inner.x, inner.y); !result) {
+            return result.error().code;
+        }
+        if (auto result = spokes->line_to(outer.x, outer.y); !result) {
+            return result.error().code;
+        }
+    }
+    if (auto result = libliui::core::stroke_path(
+            canvas, *spokes, rgb(0xdce3ef), 0.7f * geometry.scale);
         !result) {
         return result.error().code;
     }
@@ -370,11 +521,6 @@ struct PlacedLabel {
 [[nodiscard]] libliui_result draw_body_markers(
     const Canvas& canvas, const ChartViewModel& view, const Theme& theme,
     const WheelGeometry& geometry) {
-    if (const auto result = draw_center_disc(canvas, theme, geometry);
-        result != LIBLIUI_RESULT_OK) {
-        return result;
-    }
-
     std::vector<Marker> markers;
     markers.reserve(kChartBodyCount);
     for (std::size_t index = 0; index < kChartBodyCount; ++index) {
@@ -389,10 +535,11 @@ struct PlacedLabel {
             return result;
         }
         if (const auto result = resolve_text_style(
-                theme, TextRole::body, color, marker.style);
+                theme, TextRole::label, color, marker.style);
             result != LIBLIUI_RESULT_OK) {
             return result;
         }
+        marker.style.size = 13.0f * geometry.scale;
         auto width = canvas.measure_text(row.name, marker.style);
         if (!width) {
             return width.error().code;
@@ -411,12 +558,13 @@ struct PlacedLabel {
              ++ring) {
             bool fits = true;
             for (const PlacedLabel& other : placed[ring]) {
-                const double delta = std::abs(
-                    std::remainder(marker.theta_rad - other.theta_rad,
-                                   2.0 * kPi));
+                const double delta = std::abs(std::remainder(
+                    marker.theta_rad - other.theta_rad, 2.0 * kPi));
                 const double distance =
                     delta * geometry.label_radii[ring];
-                if (distance < (marker.width + other.width) * 0.5 + 6.0) {
+                if (distance <
+                    (marker.width + other.width) * 0.5 +
+                        4.0 * geometry.scale) {
                     fits = false;
                     break;
                 }
@@ -432,14 +580,15 @@ struct PlacedLabel {
 
     for (const Marker& marker : markers) {
         const double theta_deg = marker.theta_rad * 180.0 / kPi;
-        const Point dot =
-            point_at(geometry.cx, geometry.cy,
-                     geometry.body_dot_radius, theta_deg);
+        const Point dot = point_at(geometry.cx, geometry.cy,
+                                   geometry.star_dot_radius, theta_deg);
         auto path = Path::create();
         if (!path) {
             return path.error().code;
         }
-        if (auto result = path->circle(dot.x, dot.y, 4.0f); !result) {
+        if (auto result =
+                path->circle(dot.x, dot.y, 3.6f * geometry.scale);
+            !result) {
             return result.error().code;
         }
         if (auto result =
@@ -451,14 +600,13 @@ struct PlacedLabel {
 
     for (const Marker& marker : markers) {
         const double theta_deg = marker.theta_rad * 180.0 / kPi;
-        const Point dot =
-            point_at(geometry.cx, geometry.cy,
-                     geometry.body_dot_radius, theta_deg);
+        const Point dot = point_at(geometry.cx, geometry.cy,
+                                   geometry.star_dot_radius, theta_deg);
         const Point label_point =
-            point_at(geometry.cx, geometry.cy,
-                     static_cast<float>(marker.label_radius), theta_deg);
+            point_at(geometry.cx, geometry.cy, marker.label_radius,
+                     theta_deg);
         Color leader = marker.color;
-        leader.a *= 0.35f;
+        leader.a *= 0.32f;
         auto path = Path::create();
         if (!path) {
             return path.error().code;
@@ -466,13 +614,12 @@ struct PlacedLabel {
         if (auto result = path->move_to(dot.x, dot.y); !result) {
             return result.error().code;
         }
-        if (auto result =
-                path->line_to(label_point.x, label_point.y);
+        if (auto result = path->line_to(label_point.x, label_point.y);
             !result) {
             return result.error().code;
         }
-        if (auto result =
-                libliui::core::stroke_path(canvas, *path, leader, 1.0f);
+        if (auto result = libliui::core::stroke_path(
+                canvas, *path, leader, 0.8f * geometry.scale);
             !result) {
             return result.error().code;
         }
@@ -481,8 +628,8 @@ struct PlacedLabel {
     for (const Marker& marker : markers) {
         const double theta_deg = marker.theta_rad * 180.0 / kPi;
         const Point label_point =
-            point_at(geometry.cx, geometry.cy,
-                     static_cast<float>(marker.label_radius), theta_deg);
+            point_at(geometry.cx, geometry.cy, marker.label_radius,
+                     theta_deg);
         if (const auto result = draw_centered_text(
                 canvas, label_point.x, label_point.y,
                 view.rows[marker.row_index].name, marker.style);
@@ -493,13 +640,43 @@ struct PlacedLabel {
     return LIBLIUI_RESULT_OK;
 }
 
+[[nodiscard]] libliui_result draw_center_disc(
+    const Canvas& canvas, const WheelGeometry& geometry) {
+    auto disc = Path::create();
+    if (!disc) {
+        return disc.error().code;
+    }
+    if (auto result = disc->circle(geometry.cx, geometry.cy,
+                                   geometry.center_disc_radius);
+        !result) {
+        return result.error().code;
+    }
+    if (auto result = libliui::core::fill_path(canvas, *disc,
+                                               rgb(0xffffff));
+        !result) {
+        return result.error().code;
+    }
+    if (auto result = libliui::core::stroke_path(
+            canvas, *disc, rgb(0x8791a8), 1.1f * geometry.scale);
+        !result) {
+        return result.error().code;
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
 [[nodiscard]] libliui_result draw_center_text(
     const Canvas& canvas, const ChartViewModel& view, const Theme& theme,
     const WheelGeometry& geometry) {
-    TextStyle heading;
+    TextStyle life;
+    TextStyle body;
     TextStyle caption;
     if (const auto result = resolve_text_style(
-            theme, TextRole::heading, ThemeColor::text, heading);
+            theme, TextRole::label, ThemeColor::accent, life);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = resolve_text_style(
+            theme, TextRole::label, ThemeColor::text, body);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -508,49 +685,64 @@ struct PlacedLabel {
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
+    life.size = 11.2f * geometry.scale;
+    life.bold = true;
+    body.size = 11.2f * geometry.scale;
+    body.bold = true;
+    caption.size = 10.2f * geometry.scale;
+
     if (const auto result = draw_centered_text(
-            canvas, geometry.cx, geometry.cy - 46.0f,
-            view.life_palace, heading);
+            canvas, geometry.cx, geometry.cy - 26.0f * geometry.scale,
+            view.life_palace, life);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
     if (const auto result = draw_centered_text(
-            canvas, geometry.cx, geometry.cy - 27.0f,
-            view.life_degree, caption);
+            canvas, geometry.cx, geometry.cy - 2.0f * geometry.scale,
+            view.self_palace, body);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    if (const auto result = draw_centered_text(
-            canvas, geometry.cx, geometry.cy - 3.0f,
-            view.self_palace, heading);
-        result != LIBLIUI_RESULT_OK) {
-        return result;
-    }
-    if (const auto result = draw_centered_text(
-            canvas, geometry.cx, geometry.cy + 16.0f,
-            view.self_degree, caption);
-        result != LIBLIUI_RESULT_OK) {
-        return result;
-    }
-    return draw_centered_text(canvas, geometry.cx, geometry.cy + 39.0f,
-                              view.limit_age, caption);
+    return draw_centered_text(
+        canvas, geometry.cx, geometry.cy + 22.0f * geometry.scale,
+        view.limit_age, caption);
 }
 
 }  // namespace
 
-libliui_result draw_chart_wheel(libliui_core_canvas* target,
-                                const libliui::xun::SolvedNode& node,
-                                const ChartViewModel& view,
-                                const libliui::ui::Theme& theme) {
-    const Canvas canvas = Canvas::from_native(target);
-    const WheelGeometry geometry = geometry_for(node);
+libliui_result draw_chart_wheel_at(const Canvas& canvas,
+                                   const ChartViewModel& view,
+                                   const Theme& theme, float cx, float cy,
+                                   float outer_radius, float scale) {
+    if (outer_radius <= 0.0f) {
+        return LIBLIUI_RESULT_OK;
+    }
+    const WheelGeometry geometry =
+        geometry_for(cx, cy, outer_radius, scale);
     if (const auto result =
-            draw_palace_ring(canvas, view, theme, geometry);
+            draw_wheel_background(canvas, view, geometry);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
     if (const auto result =
-            draw_mansion_ticks(canvas, view, theme, geometry);
+            draw_wheel_lines(canvas, view, geometry);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_house_ring(canvas, view, theme, geometry);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_center_disc(canvas, geometry);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_mansion_band(canvas, view, theme, geometry);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result =
+            draw_degree_ticks(canvas, geometry);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -560,62 +752,6 @@ libliui_result draw_chart_wheel(libliui_core_canvas* target,
         return result;
     }
     return draw_center_text(canvas, view, theme, geometry);
-}
-
-bool register_chart_leaves(libliui::xun::DrawResources& resources,
-                           const ChartViewModel& view,
-                           const libliui::ui::Theme& theme) {
-    if (!resources.leaves.add(
-            "qizheng.wheel",
-            [&view, &theme](libliui_core_canvas* target,
-                            const libliui::xun::SolvedNode& node)
-                -> libliui_result {
-                return draw_chart_wheel(target, node, view, theme);
-            })) {
-        return false;
-    }
-    for (std::size_t index = 0; index < kChartBodyCount; ++index) {
-        auto color = theme.color(chart_body_color(
-            static_cast<ChartBody>(index)));
-        if (!color) {
-            return false;
-        }
-        const std::string name =
-            "qizheng.dot." + std::to_string(index);
-        if (!resources.leaves.add(
-                name,
-                [paint = *color](libliui_core_canvas* target,
-                                 const libliui::xun::SolvedNode& node)
-                    -> libliui_result {
-                    if (node.box.width <= 0.0f ||
-                        node.box.height <= 0.0f) {
-                        return LIBLIUI_RESULT_OK;
-                    }
-                    const Canvas canvas = Canvas::from_native(target);
-                    auto path = Path::create();
-                    if (!path) {
-                        return path.error().code;
-                    }
-                    const float radius =
-                        std::min(node.box.width, node.box.height) * 0.5f;
-                    if (auto result = path->circle(
-                            node.box.x + node.box.width * 0.5f,
-                            node.box.y + node.box.height * 0.5f,
-                            radius);
-                        !result) {
-                        return result.error().code;
-                    }
-                    if (auto result = libliui::core::fill_path(
-                            canvas, *path, paint);
-                        !result) {
-                        return result.error().code;
-                    }
-                    return LIBLIUI_RESULT_OK;
-                })) {
-            return false;
-        }
-    }
-    return true;
 }
 
 }  // namespace qizheng::app

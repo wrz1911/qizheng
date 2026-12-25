@@ -1,9 +1,5 @@
 #pragma once
 
-#include <optional>
-#include <string>
-#include <string_view>
-
 #include "libliui/ui/theme.hpp"
 #include "libliui/xun.hpp"
 #include "view_model.hpp"
@@ -14,10 +10,10 @@ namespace qizheng::app {
 [[nodiscard]] libliui::ui::ThemeColor
 chart_body_color(ChartBody body) noexcept;
 
-/// 生成首版命盘场景：标题、命盘卡片、十一曜表、规则摘要与页脚。
-[[nodiscard]] libliui::xun::Scene build_scene(const ChartViewModel& view);
+/// 生成单页排盘场景。整页只由一个自定义 Canvas 叶子组成。
+[[nodiscard]] libliui::xun::Scene build_scene();
 
-/// 注册命盘与色点自定义叶子。
+/// 注册整页排盘叶子。
 [[nodiscard]] bool register_chart_leaves(
     libliui::xun::DrawResources& resources, const ChartViewModel& view,
     const libliui::ui::Theme& theme);

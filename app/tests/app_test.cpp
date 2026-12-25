@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -13,6 +14,7 @@
 #include "qizheng/ganzhi.hpp"
 #include "qizheng/time.hpp"
 #include "interaction.hpp"
+#include "page.hpp"
 #include "scene.hpp"
 #include "time_input.hpp"
 #include "view_model.hpp"
@@ -84,19 +86,6 @@ libliui::core::KeyEvent key_event(std::uint32_t keysym,
     event.pressed = pressed;
     event.repeat = repeat;
     return event;
-}
-
-const libliui::xun::Node* find_scene_node(
-    const libliui::xun::Node& node, std::string_view id) {
-    if (node.id == id) {
-        return &node;
-    }
-    for (const auto& child : node.children) {
-        if (const auto* found = find_scene_node(child, id)) {
-            return found;
-        }
-    }
-    return nullptr;
 }
 
 }  // namespace
@@ -241,69 +230,58 @@ int main() {
         }
     }
 
-    auto scene = qizheng::app::build_scene(*view);
-    if (scene.root.children.size() != 3) {
-        std::puts("scene root child count mismatch");
+    auto scene = qizheng::app::build_scene();
+    if (scene.root.kind != libliui::xun::Kind::custom ||
+        scene.root.leaf != "qizheng.page" ||
+        !scene.root.children.empty() ||
+        scene.root.layout.width.mode != libliui::xun::SizeMode::fill ||
+        scene.root.layout.height.mode != libliui::xun::SizeMode::fill) {
+        std::puts("single page scene mismatch");
         ++failures;
     }
-    const auto* footer_node = find_scene_node(scene.root, "footer");
-    if (footer_node == nullptr ||
-        !contains(footer_node->text, "身法 太阴为身")) {
-        std::puts("scene footer self model mismatch");
+    const auto page_viewport =
+        qizheng::app::fit_page_viewport(1620.0f, 880.0f);
+    const float expected_scale = std::min(
+        1620.0f / qizheng::app::kPageBaseWidth,
+        880.0f / qizheng::app::kPageBaseHeight);
+    if (!near(page_viewport.scale, expected_scale, 1e-6) ||
+        !near(page_viewport.x,
+              (1620.0f -
+               qizheng::app::kPageBaseWidth * expected_scale) *
+                  0.5f,
+              1e-4) ||
+        !near(page_viewport.y,
+              (880.0f -
+               qizheng::app::kPageBaseHeight * expected_scale) *
+                  0.5f,
+              1e-4) ||
+        qizheng::app::fit_page_viewport(0.0f, 880.0f).scale != 0.0f ||
+        qizheng::app::fit_page_viewport(1620.0f, -1.0f).scale != 0.0f) {
+        std::puts("page viewport fit mismatch");
         ++failures;
     }
-    const auto* wheel_node = find_scene_node(scene.root, "chart.wheel");
-    if (wheel_node == nullptr ||
-        wheel_node->kind != libliui::xun::Kind::custom ||
-        wheel_node->leaf != "qizheng.wheel" ||
-        wheel_node->layout.width.mode != libliui::xun::SizeMode::fixed ||
-        wheel_node->layout.height.mode != libliui::xun::SizeMode::fixed) {
-        std::puts("wheel scene node mismatch");
-        ++failures;
-    }
-    for (std::size_t index = 0; index < qizheng::kChartBodyCount; ++index) {
-        const std::string id = "body.row." + std::to_string(index);
-        if (find_scene_node(scene.root, id) == nullptr) {
-            std::fprintf(stderr, "missing body row %zu\n", index);
-            ++failures;
-        }
-    }
-    const auto* mars_dignity =
-        find_scene_node(scene.root, "body.dignity.4");
-    if (mars_dignity == nullptr || mars_dignity->text != "垣·庙·乐") {
-        std::puts("scene Mars dignity mismatch");
-        ++failures;
-    }
-    const auto* rule_side_node =
-        find_scene_node(scene.root, "rule.side");
-    const auto* rule_subtitle_node =
-        find_scene_node(scene.root, "rule.subtitle");
-    const auto* huayao_value_node =
-        find_scene_node(scene.root, "huayao.value.0");
-    const auto* shensha_rule_value_node =
-        find_scene_node(scene.root, "shensha.rule.value.0");
-    const auto* shensha_table_value_node =
-        find_scene_node(scene.root, "shensha.table.value.0");
-    const auto* huayao_alert_node =
-        find_scene_node(scene.root, "huayao.value.1");
-    if (rule_side_node == nullptr ||
-        rule_subtitle_node == nullptr ||
-        rule_subtitle_node->text != "显式 甲子年 · 寅月 · 戌时" ||
-        huayao_value_node == nullptr || huayao_value_node->text != "火" ||
-        shensha_rule_value_node == nullptr ||
-        shensha_rule_value_node->text != "戌、亥" ||
-        shensha_table_value_node == nullptr ||
-        shensha_table_value_node->text != "丁 → 未、午" ||
-        huayao_alert_node == nullptr ||
-        !huayao_alert_node->style.text_color ||
-        *huayao_alert_node->style.text_color !=
-            libliui::ui::ThemeColor::danger) {
-        std::puts("scene rule summary mismatch");
+    const auto width_limited =
+        qizheng::app::fit_page_viewport(1280.0f, 720.0f);
+    const float width_limited_scale = std::min(
+        1280.0f / qizheng::app::kPageBaseWidth,
+        720.0f / qizheng::app::kPageBaseHeight);
+    if (!near(width_limited.scale, width_limited_scale, 1e-6) ||
+        !near(width_limited.x,
+              (1280.0f -
+               qizheng::app::kPageBaseWidth * width_limited_scale) *
+                  0.5f,
+              1e-4) ||
+        !near(width_limited.y,
+              (720.0f -
+               qizheng::app::kPageBaseHeight * width_limited_scale) *
+                  0.5f,
+              1e-4)) {
+        std::puts("width-limited page viewport mismatch");
         ++failures;
     }
 
     auto theme =
-        libliui::ui::Theme::create(libliui::ui::ThemeKind::dark);
+        libliui::ui::Theme::create(libliui::ui::ThemeKind::light);
     if (!theme) {
         std::puts("theme creation failed");
         return 1;
@@ -315,19 +293,12 @@ int main() {
     }
     libliui::xun::DrawResources resources;
     if (!qizheng::app::register_chart_leaves(resources, *view, *theme) ||
-        !resources.leaves.contains("qizheng.wheel")) {
-        std::puts("chart leaf registration failed");
+        !resources.leaves.contains("qizheng.page")) {
+        std::puts("page leaf registration failed");
         ++failures;
     }
-    for (std::size_t index = 0; index < qizheng::kChartBodyCount; ++index) {
-        if (!resources.leaves.contains("qizheng.dot." +
-                                       std::to_string(index))) {
-            std::fprintf(stderr, "missing body dot leaf %zu\n", index);
-            ++failures;
-        }
-    }
     const auto plan =
-        engine->solve(*theme, scene, {1520.0f, 800.0f});
+        engine->solve(*theme, scene, {1620.0f, 880.0f});
     if (!plan) {
         std::puts("xun solve failed");
         return 1;
@@ -344,19 +315,11 @@ int main() {
         }
         ++failures;
     }
-    const auto* wheel =
-        libliui::xun::find_node(plan->root, "chart.wheel");
-    const auto* side =
-        libliui::xun::find_node(plan->root, "chart.side");
-    const auto* rule_side =
-        libliui::xun::find_node(plan->root, "rule.side");
-    if (wheel == nullptr || !near(wheel->box.width, 600.0, 1e-3) ||
-        !near(wheel->box.height, 600.0, 1e-3) || side == nullptr ||
-        !near(side->box.width, 480.0, 1e-3) ||
-        !near(side->box.height, 600.0, 1e-3) || rule_side == nullptr ||
-        !near(rule_side->box.width, 360.0, 1e-3) ||
-        !near(rule_side->box.height, 600.0, 1e-3)) {
-        std::puts("solved card geometry mismatch");
+    if (plan->root.kind != libliui::xun::Kind::custom ||
+        plan->root.id != "root" ||
+        !near(plan->root.box.width, 1620.0, 1e-3) ||
+        !near(plan->root.box.height, 880.0, 1e-3)) {
+        std::puts("solved page geometry mismatch");
         ++failures;
     }
 

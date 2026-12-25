@@ -17,8 +17,9 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 六十甲子纳音、神煞查表与七条规则（六条在 `shensha`，卦气由独立
 > `guaqi` 计算；含干神起止宿度落宫）、紫气推算、
 > 十二人事宫，以及十一曜与命身的最小排盘对象。
-> 仓库内可选 `app/` 首版可在 libliui 窗口中显示真实星历命盘、起限、十一曜表
-> 与显式年柱/月支下的化曜/神煞摘要，支持方向键切换时支与身宫法、
+> 仓库内可选 `app/` 现为单一整页浅色排盘界面：圆环居中，命身/图例/神煞/
+> 说明与十一曜/年干化曜/规则/快捷键常显；显示真实星历命盘、起限、
+> 十一曜表与显式年柱/月支下的化曜/神煞摘要，支持方向键切换时支与身宫法、
 > `[`/`]` 与 `,`/`.` 步进年柱/月支，并可用 `--utc`/`--ut1` 输入单个民用时刻；
 > 详见 [docs/APP.md](docs/APP.md)。
 > 七政四余其余领域算法与其余传统数表尚未实现或导入。
@@ -81,8 +82,8 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 化曜（GoodStar `huayao.json`；18 年干化曜、24 表、四规则；六十甲子纳音）；
 - [x] 神煞 99 张表与七条规则（GoodStar `shensha.json`；`shensha` 六条 + 独立 `guaqi`；卦气需昼夜与日/月宫）；
 - [ ] 星格等；
-- [x] 可选 `app/` 首版：libliui 窗口、DE440s 排盘、命盘环、命身、起限、十一曜表（含庙旺）、方向键切换时支/身宫法、应用内步进年柱/月支、显式年柱/月支的化曜/神煞摘要、`--utc`/`--ut1` 民用时间输入与 PNG 快照；
-- [ ] 完整排盘应用（应用内时间输入、年柱/月支直接输入/选择器、主题与盘面指针交互、大限时间轴与完整规则面板）。
+- [x] 可选 `app/`：单一整页浅色排盘界面、libliui 窗口、DE440s 排盘、多层命盘环、命身、起限、十一曜表（含庙旺）、方向键切换时支/身宫法、应用内步进年柱/月支、显式年柱/月支的化曜/神煞摘要、`--utc`/`--ut1` 民用时间输入与 PNG 快照；
+- [ ] 完整排盘应用（应用内时间输入、年柱/月支直接输入/选择器、盘面指针交互、大限时间轴与完整规则面板）。
 
 当前已公开的最小 API：
 
@@ -216,6 +217,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0012](docs/adr/0012-app-rule-summary-and-explicit-pillars.md)：应用的化曜/神煞摘要与显式年柱/月支
 - [ADR-0013](docs/adr/0013-utc-ut1-delta-t-and-civil-time-input.md)：UTC→UT1 的 ΔT 模型与应用民用时输入
 - [ADR-0014](docs/adr/0014-guaqi-counting-and-independent-api.md)：卦气逆数口径与独立 API
+- [ADR-0015](docs/adr/0015-single-page-light-chart-ui.md)：应用整页浅色排盘界面
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界
@@ -238,3 +240,7 @@ ctest --test-dir build-app --output-on-failure
 Moira 是功能调研与行为对照参考，不是本项目的代码或数据上游。本项目按公共
 天文学标准、公开星历与本工程自行定义的接口重新实现；不复制 Moira Java、
 `moira_s.prop` 整表或其 GPL 基线数据。
+
+应用整页界面的信息密度与环绕盘面的组织方式参考了 Moira 的“高分辨率用户
+界面”排版；界面代码、Canvas 绘制与坐标均由本仓库基于 libliui 重新实现，
+未复制其 Java/SWT 代码、GPL 图表资源或数据表。

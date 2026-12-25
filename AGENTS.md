@@ -23,6 +23,7 @@
 | 星历位置 | 先放在 `qizheng` 仓库内，作为 `qizheng` 的可选依赖模块，不单独建 `libephemeris` |
 | 规则/数表 | 使用公开、可署名的数据来源，保留出处与许可；不复制 Moira GPL 表 |
 | UI | 应用层基于主线 libliui；首版为仓库内可选 `app/`，领域库不依赖 libliui |
+| 排盘界面 | 单一整页浅色盘面，圆环按实际度数排布，四周信息常显；不维护多模式/主题切换；参考 Moira 高分辨率界面的排版，不复制其 GPL 代码或资源 |
 | 开发方式 | 过程透明：每个里程碑提交并推送 GitHub；不重写历史 |
 | 精度 | 不要求逐位复现 Moira/SWE 的 0.0001° 结果；定义并验收自己的精度与边界 |
 
@@ -139,8 +140,8 @@ ctest --test-dir build-app --output-on-failure
 - 已实现身宫与身度：`SelfPalaceModel`（默认 `Moon` 太阴为身，可选
   `HourToYou` 生时逆酉）、`SelfPoint`、`self_palace`、`self_point`；
   身度固定取太阴授时历宿度；`ChartOptions::self_palace_model`、`Chart::self`
-  已接入；应用圆心显示命宫/命度、身宫/身度与起限，页脚显示身法，
-  命令行 `--self-palace`；
+  已接入；应用单页左侧显示命宫/命度、身宫/身度与起限，圆心显示
+  命宫/身宫/起限摘要，页脚显示身法，命令行 `--self-palace`；
   口径见 ADR-0005；
 - 已导入 GoodStar `dignity.json`（CC BY 4.0）并实现庙旺查表：
   `DignityState`（垣、庙、旺、乐、喜、怒）、`DignitySet`、`dignity_set`、
@@ -159,8 +160,8 @@ ctest --test-dir build-app --output-on-failure
   `shensha.json`。新增 `HeavenlyStem`、`WuXing`、
   `nayin_element`（内部用 tyme4cpp 六十甲子纳音）、`HuayaoInput`、
   `HuayaoResult`、`ChartBodySet` 与 `huayao`；18 年干化曜、24 表、
-  4 规则，多星“木孛”保留为两颗；`Chart` 尚未接入化曜；应用已有显式
-  年柱/月支下的十八化曜与四规则摘要卡；见 ADR-0009、ADR-0012 与
+  4 规则，多星“木孛”保留为两颗；`Chart` 尚未接入化曜；应用整页右侧
+  显示显式年柱/月支下的十八化曜与四规则；见 ADR-0009、ADR-0012 与
   HUAYAO.md；
 - 已导入 GoodStar `shensha.json`（CC BY 4.0）并实现 99 张表与七条规则：
   `ShenshaValue`、`ShenshaResult`、`ShenshaPlacement`、`Trigram`、
@@ -168,17 +169,19 @@ ctest --test-dir build-app --output-on-failure
   `GuaqiResult` 与 `guaqi`；十二长生、隔角、四煞宫度、干神起止宿度、
   空亡、孤虚由 `shensha` 返回；卦气由独立 `guaqi` 计算，需要显式昼/夜生
   与太阳/太阴宫（按《张果星宗》卷 568 算例的逆数口径）；神煞不进入 `Chart`；
-  应用已有显式年柱/月支/时支下的空亡/孤虚/四煞与八选表摘要卡；
+  应用整页左侧显示显式年柱/月支/时支下的空亡/孤虚/四煞与八选表；
   见 ADR-0010/ADR-0011/ADR-0012/ADR-0014 与 SHENSHA.md；
-- 已实现可选 `app/` 首版：libliui Wayland 窗口、Xun 场景、Canvas 命盘环、
-  真实 DE440s 排盘、命/身、起限、十一曜表（含庙旺）、方向键切换时支/身宫法、
-  `[`/`]` 与 `,`/`.` 应用内步进年柱/月支、显式 TDB/UT1、`--utc`/`--ut1`
-  民用时刻与时支参数与 PNG 快照；第三张
-  360×600 规则摘要卡显示
-  十八化曜（三列）、四规则、空亡/孤虚/四煞与八张神煞选表，四凶行用
-  危险色；默认/最小窗口 1520×800；纯视图模型与场景分层，应用测试
-  `qizheng.app` 无头验证布局、键盘映射与摘要；真实窗口快照已检查；
-  详见 [docs/APP.md](docs/APP.md)；
+- 已实现可选 `app/`：单一整页浅色排盘界面与 libliui Wayland 窗口；整页由
+  一个自定义 Canvas 叶子绘制，Xun 只承载该叶子；圆环按实际宫界、宿界与
+  度数排布，圆心为命宫/身宫/起限摘要；真实 DE440s 排盘、命/身、十一曜表
+  （含庙旺）、方向键切换时支/身宫法、`[`/`]` 与 `,`/`.` 的应用内步进
+  年柱/月支、显式 TDB/UT1、`--utc`/`--ut1` 民用时刻、时支参数与 PNG 快照；
+  左侧显示命身、图例、神煞与说明，右侧显示十一曜、十八化曜（三列）、
+  四规则与快捷键，四凶行用危险色；默认窗口 1620×880，最小 1280×720，
+  窗口变化只做整页等比缩放；页面坐标、字号与线宽在 `page.*` 手动换算；
+  纯视图模型与页面分层，应用测试 `qizheng.app` 无头验证单页场景、
+  视口适配、键盘映射与摘要；真实窗口快照已检查；详见
+  [docs/APP.md](docs/APP.md)；
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
 - 本地有数据时默认 `ctest` 为 16/16 通过；无数据时两个 JPL 依赖测试按 77 跳过；
   开启 `QIZHENG_BUILD_APP` 后为 17/17，应用构建 `-Wall -Wextra -Wpedantic`
@@ -186,11 +189,10 @@ ctest --test-dir build-app --output-on-failure
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、星格等
   其余规则，以及大限虚岁到具体历法日期的时间轴、行限/顶度；化曜/神煞已有
-  摘要卡，但四柱/节气月推算、`Chart` 接入、应用内年柱/月支直接输入/
-  选择器（已有键盘步进）与完整规则
-  面板尚未实现；应用内日期/时间编辑、时支直接选择/日时步进、主题与盘面
-  指针交互、应用安装与视觉回归也尚未实现；外行星
-  仍用质心段；GoodStar 其余数表待导入。
+  整页摘要，但四柱/节气月推算、`Chart` 接入、应用内年柱/月支直接输入/
+  选择器（已有键盘步进）与完整规则面板尚未实现；应用内日期/时间编辑、
+  时支直接选择/日时步进、盘面指针交互、应用安装与视觉回归也尚未实现；
+  外行星仍用质心段；GoodStar 其余数表待导入。
 
 ## 工作方式
 
@@ -244,4 +246,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0012](docs/adr/0012-app-rule-summary-and-explicit-pillars.md)
 - [ADR-0013](docs/adr/0013-utc-ut1-delta-t-and-civil-time-input.md)
 - [ADR-0014](docs/adr/0014-guaqi-counting-and-independent-api.md)
+- [ADR-0015](docs/adr/0015-single-page-light-chart-ui.md)
 - [NOTICE.md](NOTICE.md)
