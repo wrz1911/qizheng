@@ -9,8 +9,10 @@
 本仓库包含自写代码、项目文档，并通过外部 CMake 包依赖 tyme4cpp。当前已导入
 GoodStar `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星、量天尺、
 起法（`methods.json`）、庙旺表（`dignity.json`）、恩难表
-（`life-helpers.json`）与大限年数表（`limits.json`，CC BY 4.0）；JPL DE
-星历文件不进入 Git，仍由本地 `data/` 提供。仓库内的可选 `app/` 首版还会在显式开启
+（`life-helpers.json`）、大限年数表（`limits.json`）、化曜表
+（`huayao.json`）与神煞表（`shensha.json`，当前仅用禄勋/驿马），
+均为 CC BY 4.0；JPL DE 星历文件不进入 Git，仍由本地 `data/` 提供。
+仓库内的可选 `app/` 首版还会在显式开启
 `QIZHENG_BUILD_APP` 时链接 libliui 与 libpng；领域库及默认构建不链接它们。
 
 ## 已导入
@@ -81,11 +83,25 @@ GoodStar `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星、
   生成。修改为把命宫以后十一段的年数提取为 C++ 常量，数值与宫序未改动。
   起法、宫界量法、星案 31/39 与边界现象见
   [`docs/LIMITS.md`](docs/LIMITS.md)。
+- **GoodStar `qizheng-data` 的化曜表（huayao.json）**：CC BY 4.0。
+  来源、版本与许可同上。原始文件为
+  [`third_party/goodstar/huayao.json`](third_party/goodstar/huayao.json)；
+  派生表为 [`src/goodstar_huayao.inc`](src/goodstar_huayao.inc)，由
+  [`tools/generate_goodstar_huayao.py`](tools/generate_goodstar_huayao.py)
+  从 `huayao.json` 与 `shensha.json` 生成。修改为把 18 个年干化曜、
+  24 张表、四凶标记、地支配曜、禄勋/驿马支转换为 C++ 常量、星曜掩码
+  与地支索引；取值和关系未改动。使用口径见
+  [`docs/HUAYAO.md`](docs/HUAYAO.md)。
+- **GoodStar `qizheng-data` 的神煞表（shensha.json，部分使用）**：CC BY 4.0。
+  来源、版本与许可同上。原始文件为
+  [`third_party/goodstar/shensha.json`](third_party/goodstar/shensha.json)；
+  当前只提取其中的禄勋（`luxun`）与驿马（`yima`）两表供化曜的禄元、
+  马元使用；其余表与规则尚未实现。
 
-## 待导入
+## 待导入或待实现
 
 - **GoodStar `qizheng-data` 的其余数表**：《郑氏星案》四十盘、
-  神煞、化曜、星格等；导入时继续
+  神煞其余表与规则、星格等；导入时继续
   保留署名、许可链接与修改记录。
 - **何柏良《中国古代天文基本参考星表》**：CC BY 4.0，
   DOI 10.12149/100877；目前仅导入 GoodStar 整理的 28+2 距星条目，更广泛
@@ -99,8 +115,9 @@ GoodStar `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星、
 - **ERFA / SOFA 派生公式**：BSD-3-Clause；视位置归算采用 IAU/ERFA 的
   标准岁差、光行差、偏折公式，许可文本见
   [`licenses/erfa-BSD-3-Clause.txt`](licenses/erfa-BSD-3-Clause.txt)。
-- **tyme4cpp**：MIT；作为独立 CMake 依赖使用，提供 IAU 2000B 章动与后续
-  历法能力；许可文本见 [`licenses/tyme4cpp-MIT.txt`](licenses/tyme4cpp-MIT.txt)。
+- **tyme4cpp**：MIT；作为独立 CMake 依赖使用，提供 IAU 2000B 章动、
+  历法与六十甲子纳音；公共头不暴露其类型；许可文本见
+  [`licenses/tyme4cpp-MIT.txt`](licenses/tyme4cpp-MIT.txt)。
 - **libliui**：MIT；应用首版的外部 UI 依赖，仅 `QIZHENG_BUILD_APP=ON`
   时由 `app/` 链接，不复制其源码。来源：
   <https://github.com/wrz1911/libliui>；许可文本见

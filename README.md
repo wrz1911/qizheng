@@ -8,11 +8,13 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > `Qizheng::Ephemeris` 的 JPL DE SPK 读取器、地心视黄经归算、月球交点/
 > 远地点，以及 UTC/UT1 到 TT/TDB 的时间尺度层；已导入 GoodStar
 > `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星、量天尺、起法
-> （`methods.json`）、庙旺表（`dignity.json`）、恩难表（`life-helpers.json`）
-> 与大限年数表（`limits.json`），
+> （`methods.json`）、庙旺表（`dignity.json`）、恩难表
+> （`life-helpers.json`）、大限年数表（`limits.json`）、化曜表
+> （`huayao.json`）与神煞表
+> （`shensha.json`，当前仅用禄勋/驿马），
 > 并实现授时历黄道宿度、距星真赤道位置、十二宫过宫、命宫与命度、
-> 身宫与身度、庙旺查表、恩难查表、大限起岁与宫段年数、紫气推算、
-> 十二人事宫，以及十一曜与命身的最小排盘对象。
+> 身宫与身度、庙旺查表、恩难查表、大限起岁与宫段年数、化曜查表与
+> 六十甲子纳音、紫气推算、十二人事宫，以及十一曜与命身的最小排盘对象。
 > 仓库内可选 `app/` 首版可在 libliui 窗口中显示真实星历命盘、起限与十一曜表，
 > 详见 [docs/APP.md](docs/APP.md)。
 > 七政四余其余领域算法与其余传统数表尚未实现或导入。
@@ -72,7 +74,8 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 庙旺查表（GoodStar `dignity.json`；六状态、多状态集合）；
 - [x] 恩难关系（GoodStar `life-helpers.json`；仅数据已有恩/难，四余随正曜）；
 - [x] 大限起岁与命宫以后十一段年数（GoodStar `limits.json`；星案 31/39）；
-- [ ] 神煞、化曜、星格等其余规则与 GoodStar 数据导入；
+- [x] 化曜（GoodStar `huayao.json`；18 年干化曜、24 表、四规则；六十甲子纳音）；
+- [ ] 神煞其余表与规则、星格等；
 - [x] 可选 `app/` 首版：libliui 窗口、DE440s 排盘、命盘环、命身、起限、十一曜表（含庙旺）与 PNG 快照；
 - [ ] 完整排盘应用（应用内时间输入、交互、大限时间轴与规则面板）。
 
@@ -107,6 +110,10 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   `ChartBodyPosition::dignities`；
 - `qizheng::helper_set(...)` / `helper_name(...)`：恩、难星曜集合与关系名称；
   四余随正曜继承，原表未列的恩/难组合为空；数据没有用/仇行；
+- `qizheng::nayin_element(...)`：年柱纳音五行；`HeavenlyStem`、`WuXing`
+  提供天干与五行类型；
+- `qizheng::huayao(...)`：按年干、年支、节气月支与命宫支返回 18 个年干
+  化曜、24 张表与 4 条规则；多星值保留为 `ChartBodySet`；
 - `qizheng::limit_start(...)` / `limit_years()`：大限起岁与命宫以后
   十一段年数；`Chart::limit` 保存起岁；宫界量法与边界见
   [docs/LIMITS.md](docs/LIMITS.md)；
@@ -130,11 +137,12 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - 本仓库代码：MIT，见 [LICENSE](LICENSE)；
 - JPL DE440/DE441 星历数据：公开星历数据，不提交进 Git，引入时记录来源；
 - ERFA：BSD-3-Clause（用于标准天文归算时保留声明）；
-- tyme4cpp：MIT（历法/章动依赖；安装包通过 CMake 引入，见构建说明）；
+- tyme4cpp：MIT（内部历法/纳音与章动依赖，公共头不暴露其类型；安装包通过
+  CMake 引入，见构建说明）；
 - libliui：MIT（应用首版的外部 UI 依赖；仅 `QIZHENG_BUILD_APP=ON` 时链接）；
 - libpng：PNG Reference Library License v2（应用首版窗口快照导出）；
 - GoodStar `qizheng-data`：**CC BY 4.0**；当前已导入 ΔT 年表（署名 GoodStar，
-  <https://goodstar.app>）、授时历宿度、二十八宿距星、量天尺、起法、庙旺表、恩难表与大限年数表，记录见
+  <https://goodstar.app>）、授时历宿度、二十八宿距星、量天尺、起法、庙旺表、恩难表、大限年数表、化曜表与神煞表（当前仅用禄勋/驿马），记录见
   [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)；其余数表待导入；
 - 距星数据同时要求署名何柏良《中国古代天文基本参考星表》（CC BY 4.0，
   DOI 10.12149/100877）；其更广泛的星表条目待导入；
@@ -173,7 +181,7 @@ ctest --test-dir build-app --output-on-failure
 
 应用默认在仓库同级的 `../libliui` 查找源码树与 `build/` 下共享库，
 需要先构建 libliui；可用 `QIZHENG_LIBLIUI_ROOT`、`QIZHENG_LIBLIUI_BUILD`
-覆盖。默认领域构建与测试不查找 libliui（13/13）；开启应用后 CTest 为 14/14。
+覆盖。默认领域构建与测试不查找 libliui（15/15）；开启应用后 CTest 为 16/16。
 构建、运行与界面口径见 [docs/APP.md](docs/APP.md)。
 
 `Qizheng::Ephemeris` 的 JPL 测试需要本地 `data/de440s.bsp`；没有数据文件时
@@ -191,8 +199,9 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0006](docs/adr/0006-dignity-multiple-states.md)：庙旺六状态与多状态集合
 - [ADR-0007](docs/adr/0007-helper-rows-and-inheritance.md)：恩难现有行与四余随正曜
 - [ADR-0008](docs/adr/0008-major-limit-start.md)：大限起岁与宫界量法
+- [ADR-0009](docs/adr/0009-huayao-and-nayin.md)：化曜、年柱纳音与显式四柱输入
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
-- [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限）的来源、许可与修改记录
+- [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界
 - [docs/LIFE.md](docs/LIFE.md)：十二宫过宫、命宫、命度与量天尺口径
 - [docs/HOUSES.md](docs/HOUSES.md)：十二人事宫的宫名、宫序与 API
@@ -200,6 +209,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/DIGNITY.md](docs/DIGNITY.md)：庙旺六状态、查表 API 与多状态语义
 - [docs/HELPERS.md](docs/HELPERS.md)：恩难表、四余随正曜与 API 边界
 - [docs/LIMITS.md](docs/LIMITS.md)：大限年数、起岁、宫界边界与 API
+- [docs/HUAYAO.md](docs/HUAYAO.md)：化曜、六十甲子纳音与显式四柱输入
 - [docs/ZIQI.md](docs/ZIQI.md)：紫气推算、时间尺度与验证边界
 - [docs/CHART.md](docs/CHART.md)：最小排盘对象、四余组合与输入边界
 - [docs/APP.md](docs/APP.md)：libliui 应用首版、构建运行、界面口径与限制

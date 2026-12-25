@@ -19,6 +19,8 @@ add_library(qizheng_core STATIC
     src/life.cpp
     src/self.cpp
     src/limit.cpp
+    src/ganzhi.cpp
+    src/huayao.cpp
     src/dignity.cpp
     src/helper.cpp
     src/ziqi.cpp
@@ -28,6 +30,7 @@ target_compile_features(qizheng_core PUBLIC cxx_std_26)
 target_include_directories(qizheng_core PUBLIC
     "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
     "$<INSTALL_INTERFACE:include>")
+target_link_libraries(qizheng_core PRIVATE tyme::tyme)
 
 add_library(qizheng_ephemeris STATIC
     src/ephemeris/spk.cpp

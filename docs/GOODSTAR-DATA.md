@@ -134,6 +134,33 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
 - 所据《张果星宗》《星学大成》的卷次、篇名与原文见源 JSON 的
   `items[].sources`；实现口径与边界见 [LIMITS.md](LIMITS.md)。
 
+### 化曜表（huayao.json）
+
+- 原始文件：[`../third_party/goodstar/huayao.json`](../third_party/goodstar/huayao.json)
+  （源仓库 `data/huayao.json` 的未修改副本；SHA-256
+  `70d251e26dadbd842940406d88ba372b467ace8096b5bedf5287ed77c246b474`）
+- 派生文件：[`../src/goodstar_huayao.inc`](../src/goodstar_huayao.inc)，
+  由 [`../tools/generate_goodstar_huayao.py`](../tools/generate_goodstar_huayao.py)
+  生成。
+- 文件含 18 个年干化曜行、24 张按年干/年支/节气月支/命宫支/年干与命宫
+  支索引的表、四条规则与四凶标记。生成器把星名转成 `ChartBody` 位掩码，
+  把地支配曜、禄勋/驿马转成地支索引；“禄神”甲年的“木孛”保留为木、孛两星。
+- 科甲、寿元、禄元、马元四条规则分别使用命宫对宫、年柱纳音、
+  神煞禄勋、神煞驿马。规则原文与所据卷次见 `rules[].sources`；
+  实现口径见 [HUAYAO.md](HUAYAO.md)。
+- 对于 `huayao.json`，生成器采用 `rows`、`tables`、`rules`、`xiong`；
+  `otherReadings` 尚未实现。
+
+### 神煞表（shensha.json，部分使用）
+
+- 原始文件：[`../third_party/goodstar/shensha.json`](../third_party/goodstar/shensha.json)
+  （源仓库 `data/shensha.json` 的未修改副本；SHA-256
+  `278852fd5e059529dec2fab573fa3d401235a6cac3bcab533c5a677fb13c49bc`）
+- 当前只从该文件提取 `luxun`（禄勋）与 `yima`（驿马）两表，供化曜的
+  禄元、马元使用；输出在 `src/goodstar_huayao.inc` 中。
+- 其余 97 张表与 7 条规则（十二长生、隔角、四煞宫度、干神起止宿度、
+  卦气、空亡、孤虚）尚未实现；不得把本文件的存在视为完整神煞已实现。
+
 ## ΔT 使用约定
 
 - 本仓库的 `qizheng::CivilTimeBasis::Ut1` 路径使用该年表计算
@@ -147,7 +174,7 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
 更新数据时，在仓库根目录运行
 `python3 tools/generate_goodstar_delta_t.py` 重新生成派生表。
 
-## 宿度、距星、量天尺、起法、庙旺、恩难与大限使用约定
+## 宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜与神煞使用约定
 
 - 宿度与距星的数据来源、算法、API 与边界记录见
   [MANSIONS.md](MANSIONS.md)。
@@ -158,6 +185,9 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
 - 庙旺六状态、多状态集合与 API 见 [DIGNITY.md](DIGNITY.md)。
 - 恩难表、四余随正曜与 API 见 [HELPERS.md](HELPERS.md)。
 - 大限起岁、十一段年数与宫界量法见 [LIMITS.md](LIMITS.md)。
+- 化曜的十八行、二十四表、四规则、年柱纳音与显式输入见
+  [HUAYAO.md](HUAYAO.md)。
+- 神煞表已导入但当前只使用禄勋、驿马两表；其余表与规则未实现。
 - 当前宿制只实现了 `MansionScheme::Shoushi`（授时历黄道宿度）；
   距星位置是单独的真赤道坐标接口，尚未用它定义第二套宿制。
 - `MansionStarSet::ShoushiHistorical` 只影响觜、参两宿；其他宿与
@@ -169,12 +199,15 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
   更新庙旺表时运行 `python3 tools/generate_goodstar_dignity.py`。
   更新恩难表时运行 `python3 tools/generate_goodstar_helpers.py`。
   更新大限表时运行 `python3 tools/generate_goodstar_limits.py`。
+  更新化曜或所用的神煞两表时运行
+  `python3 tools/generate_goodstar_huayao.py`。
 
 ## 尚未导入或尚未实现
 
 以下内容尚未实现，或数据尚未导入，不能视为已实现：
 
-- 《郑氏星案》四十盘、神煞、化曜、星格等。
+- 《郑氏星案》四十盘、星格等；神煞除禄勋、驿马两表外的其余表与七条
+  规则尚未实现。
 
 何柏良《中国古代天文基本参考星表》目前只导入了 GoodStar 整理出的 28+2
 距星条目；更广泛的星表内容尚未导入。传播距星数据时仍须同时署名原星表。

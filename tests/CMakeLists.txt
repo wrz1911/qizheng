@@ -33,6 +33,14 @@ add_executable(qizheng_limit_test limit_test.cpp)
 target_link_libraries(qizheng_limit_test PRIVATE Qizheng::Core)
 add_test(NAME qizheng.limit COMMAND qizheng_limit_test)
 
+add_executable(qizheng_ganzhi_test ganzhi_test.cpp)
+target_link_libraries(qizheng_ganzhi_test PRIVATE Qizheng::Core)
+add_test(NAME qizheng.ganzhi COMMAND qizheng_ganzhi_test)
+
+add_executable(qizheng_huayao_test huayao_test.cpp)
+target_link_libraries(qizheng_huayao_test PRIVATE Qizheng::Core)
+add_test(NAME qizheng.huayao COMMAND qizheng_huayao_test)
+
 add_executable(qizheng_dignity_test dignity_test.cpp)
 target_link_libraries(qizheng_dignity_test PRIVATE Qizheng::Core)
 add_test(NAME qizheng.dignity COMMAND qizheng_dignity_test)

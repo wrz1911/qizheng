@@ -45,7 +45,8 @@
   距星、ΔT 与《郑氏星案》四十盘；**CC BY 4.0**，必须署名 GoodStar、链接
   <https://goodstar.app> 并注明修改；**ΔT 年表、授时历宿度、距星、量天尺、
   起法（`methods.json`）、庙旺表（`dignity.json`）、恩难表
-  （`life-helpers.json`）与大限年数表（`limits.json`）已导入**
+  （`life-helpers.json`）、大限年数表（`limits.json`）、化曜表
+  （`huayao.json`）与神煞表（`shensha.json`，当前仅用禄勋/驿马）已导入**
   （见 [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)），
   其余数据待导入；
   距星还须署名何柏良《中国古代天文基本参考星表》（DOI 10.12149/100877）；
@@ -70,6 +71,8 @@
 ```
 
 - `qizheng_core` 不链接星历数据，可用 stub provider 做单元测试；
+- `qizheng_core` 以 PRIVATE 方式链接 tyme4cpp 做内部历法/纳音换算；
+  公共头不暴露 tyme 类型；
 - `qizheng_ephemeris` 读 JPL DE、实现 provider，不暴露 SPK/JPL 类型；
 - `Qizheng::Full` 提供组合目标；应用默认链接组合目标；
 - libliui 不进入领域目标或默认构建；仅 `QIZHENG_BUILD_APP=ON` 时由 `app/`
@@ -149,17 +152,24 @@ ctest --test-dir build-app --output-on-failure
   `LimitStart`、`limit_start`、`limit_years`、`kLimitHouseOrder`；
   `Chart::limit` 保存起岁；应用圆心显示“起限 X 岁”；见 ADR-0008 与
   LIMITS.md；用《郑氏星案》印刷命度复算 39 张，31 张相符、8 张差一岁；
+- 已导入 GoodStar `huayao.json`（CC BY 4.0）并实现化曜；同时导入
+  `shensha.json`（当前只用禄勋/驿马两表）。新增 `HeavenlyStem`、`WuXing`、
+  `nayin_element`（内部用 tyme4cpp 六十甲子纳音）、`HuayaoInput`、
+  `HuayaoResult`、`ChartBodySet` 与 `huayao`；18 年干化曜、24 表、
+  4 规则，多星“木孛”保留为两颗；应用与 `Chart` 尚未接入化曜；
+  见 ADR-0009 与 HUAYAO.md；
 - 已实现可选 `app/` 首版：libliui Wayland 窗口、Xun 场景、Canvas 命盘环、
   真实 DE440s 排盘、命/身、起限、十一曜表（含庙旺）、显式 TDB/UT1/时支参数与 PNG 快照；纯视图
   模型与场景分层，应用测试 `qizheng.app` 无头验证布局；真实窗口快照已检查；
   详见 [docs/APP.md](docs/APP.md)；
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
-- 本地有数据时默认 `ctest` 为 13/13 通过；无数据时两个 JPL 依赖测试按 77 跳过；
-  开启 `QIZHENG_BUILD_APP` 后为 14/14，应用构建 `-Wall -Wextra -Wpedantic`
+- 本地有数据时默认 `ctest` 为 15/15 通过；无数据时两个 JPL 依赖测试按 77 跳过；
+  开启 `QIZHENG_BUILD_APP` 后为 16/16，应用构建 `-Wall -Wextra -Wpedantic`
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
-  宿制、日落/月出等身宫法、恩难表的用/仇项、神煞、化曜、星格等
-  其余规则，以及大限虚岁到具体历法日期的时间轴、行限/顶度；应用内时间
+  宿制、日落/月出等身宫法、恩难表的用/仇项、神煞其余表与规则、星格等
+  其余规则，以及大限虚岁到具体历法日期的时间轴、行限/顶度；化曜已有独立
+  API，但四柱/节气月推算、`Chart` 接入与应用化曜面板尚未实现；应用内时间
   输入/交互、应用安装与视觉回归也尚未实现；外行星
   仍用质心段；GoodStar 其余数表待导入。
 
@@ -197,6 +207,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/DIGNITY.md](docs/DIGNITY.md)
 - [docs/HELPERS.md](docs/HELPERS.md)
 - [docs/LIMITS.md](docs/LIMITS.md)
+- [docs/HUAYAO.md](docs/HUAYAO.md)
 - [docs/ZIQI.md](docs/ZIQI.md)
 - [docs/CHART.md](docs/CHART.md)
 - [docs/APP.md](docs/APP.md)
@@ -207,4 +218,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0006](docs/adr/0006-dignity-multiple-states.md)
 - [ADR-0007](docs/adr/0007-helper-rows-and-inheritance.md)
 - [ADR-0008](docs/adr/0008-major-limit-start.md)
+- [ADR-0009](docs/adr/0009-huayao-and-nayin.md)
 - [NOTICE.md](NOTICE.md)
