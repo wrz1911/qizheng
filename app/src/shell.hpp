@@ -174,6 +174,7 @@ struct ShellInputLayout {
     libliui::core::Rect local_time_field{};
     libliui::core::Rect year_pillar_field{};
     libliui::core::Rect month_branch_field{};
+    libliui::core::Rect hour_branch_field{};
     libliui::core::Rect latitude_field{};
     libliui::core::Rect longitude_field{};
     libliui::core::Rect flow_age_field{};
@@ -254,9 +255,9 @@ struct ShellState {
         qizheng::western::HouseSystem::Placidus;
     bool input_day_birth = true;
     std::string input_error;
-    /// 0=星盘时刻，1=四柱用时，2=显式年柱，3=显式月支，4=纬度，
-    /// 5=经度，6=流年虚岁，7=返照目标，8=流年/推运共享目标时刻。
-    std::array<std::optional<libliui::ui::TextEdit>, 9> input_edits;
+    /// 0=星盘时刻，1=四柱用时，2=显式年柱，3=显式月支，4=显式时支，
+    /// 5=纬度，6=经度，7=流年虚岁，8=返照目标，9=流年/推运共享目标时刻。
+    std::array<std::optional<libliui::ui::TextEdit>, 10> input_edits;
     libliui::core::Rect input_panel_rect{};
     int input_hovered_field = -1;
     int input_basis_hover = -1;

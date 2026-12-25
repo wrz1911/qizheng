@@ -50,6 +50,9 @@ struct ChartInputDraft {
     /// 显式月支文本（如“寅”）；为空表示沿用当前月支；
     /// 四柱用时非空时忽略。
     std::string month_branch_text;
+    /// 显式时支文本（如“戌”）；为空表示沿用当前时支；
+    /// 四柱用时非空时忽略。
+    std::string hour_branch_text;
     std::string latitude_text;
     std::string longitude_text;
     qizheng::western::HouseSystem house_system =
@@ -78,6 +81,8 @@ struct ParsedChartInput {
     std::optional<qizheng::Pillar> year_pillar;
     /// 直接输入的月支；仅在四柱用时留空时存在。
     std::optional<qizheng::EarthlyBranch> month_branch;
+    /// 直接输入的时支；仅在四柱用时留空时存在。
+    std::optional<qizheng::EarthlyBranch> hour_branch;
     qizheng::GeoLocation location{};
     qizheng::western::HouseSystem house_system =
         qizheng::western::HouseSystem::Placidus;
@@ -94,7 +99,7 @@ struct ParsedChartInput {
 /// 解析输入草稿：经纬度必须是有限数值且在地理范围内；时刻非空时按
 /// 所选民用时基准换算为 TDB/UT1，空时刻不要求换算；四柱用时非空时
 /// 按北京时间口径推算四柱，空值表示沿用显式年/月/时柱；四柱用时留空时，
-/// 可直接输入年柱与月支，未填写的部分沿用当前值；流年虚岁非空时
+/// 可直接输入年柱、月支与时支，未填写的部分沿用当前值；流年虚岁非空时
 /// 必须是正整数（具体上界由当前大限区间验证）；返照目标时刻非空时按
 /// 同一时间基准换算为 TDB/UT1；目标时刻同理，空值表示取星盘时刻。
 [[nodiscard]] std::expected<ParsedChartInput, std::string>

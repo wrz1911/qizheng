@@ -158,9 +158,10 @@ void set_input_focus(ShellState& state, int field) noexcept {
 
 [[nodiscard]] int input_field_at(const ShellInputLayout& layout, float x,
                                  float y) noexcept {
-    const std::array<const Rect*, 9> fields = {
+    const std::array<const Rect*, 10> fields = {
         &layout.time_field, &layout.local_time_field,
         &layout.year_pillar_field, &layout.month_branch_field,
+        &layout.hour_branch_field,
         &layout.latitude_field, &layout.longitude_field,
         &layout.flow_age_field, &layout.return_target_field,
         &layout.target_time_field};
@@ -195,9 +196,10 @@ void open_input_panel(ShellState& state, const ShellViews& views) {
     state.input_time_basis = current.time_basis;
     state.input_house_system = current.house_system;
     state.input_day_birth = current.day_birth;
-    const std::array<std::string, 9> values = {
+    const std::array<std::string, 10> values = {
         current.has_civil_time ? current.civil_time_text : std::string{},
         current.local_time_text,
+        std::string{},
         std::string{},
         std::string{},
         format_coordinate(current.location.latitude_deg),
@@ -683,14 +685,21 @@ void open_composite_panel(ShellState& state,
     }
     if (const auto result = ui_canvas.draw_text(
             layout.year_pillar_field.x, panel.y + 196.0f,
-            "显式年柱（如甲子；留空沿用当前）", TextRole::caption,
+            "显式年柱（如甲子）", TextRole::caption,
             ThemeColor::text_dim);
         !result) {
         return result.error().code;
     }
     if (const auto result = ui_canvas.draw_text(
             layout.month_branch_field.x, panel.y + 196.0f,
-            "月支（如寅；留空沿用当前）", TextRole::caption,
+            "月支（如寅）", TextRole::caption,
+           ThemeColor::text_dim);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result = ui_canvas.draw_text(
+            layout.hour_branch_field.x, panel.y + 196.0f,
+            "时支（如戌）", TextRole::caption,
             ThemeColor::text_dim);
         !result) {
         return result.error().code;
@@ -764,28 +773,33 @@ void open_composite_panel(ShellState& state,
         return result;
     }
     if (const auto result =
-            draw_field(4, layout.latitude_field, "39.9042");
+            draw_field(4, layout.hour_branch_field, "戌");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
     if (const auto result =
-            draw_field(5, layout.longitude_field, "116.4074");
+            draw_field(5, layout.latitude_field, "39.9042");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
     if (const auto result =
-            draw_field(6, layout.flow_age_field, "15");
+            draw_field(6, layout.longitude_field, "116.4074");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
     if (const auto result =
-            draw_field(7, layout.return_target_field,
+            draw_field(7, layout.flow_age_field, "15");
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result =
+            draw_field(8, layout.return_target_field,
                        "YYYY-MM-DDTHH:MM:SS");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
     if (const auto result =
-            draw_field(8, layout.target_time_field,
+            draw_field(9, layout.target_time_field,
                        "YYYY-MM-DDTHH:MM:SS");
         result != LIBLIUI_RESULT_OK) {
         return result;
@@ -793,7 +807,7 @@ void open_composite_panel(ShellState& state,
 
     if (const auto result = ui_canvas.draw_text(
             panel.x + 20.0f, panel.y + 242.0f,
-            "四柱用时非空时忽略显式年/月柱；留空沿用当前年/月柱。",
+            "留空沿用当前；四柱用时非空时忽略以上三项。",
             TextRole::caption, ThemeColor::text_dim);
         !result) {
         return result.error().code;
@@ -1126,9 +1140,11 @@ ShellInputLayout shell_input_layout(const Rect& panel) noexcept {
         .local_time_field = Rect{panel.x + 20.0f, panel.y + 142.0f,
                                  500.0f, 36.0f},
         .year_pillar_field = Rect{panel.x + 20.0f, panel.y + 204.0f,
-                                  240.0f, 36.0f},
-        .month_branch_field = Rect{panel.x + 280.0f, panel.y + 204.0f,
-                                   240.0f, 36.0f},
+                                  156.0f, 36.0f},
+        .month_branch_field = Rect{panel.x + 190.0f, panel.y + 204.0f,
+                                   156.0f, 36.0f},
+        .hour_branch_field = Rect{panel.x + 360.0f, panel.y + 204.0f,
+                                  156.0f, 36.0f},
         .latitude_field = Rect{panel.x + 20.0f, panel.y + 298.0f, 240.0f,
                                36.0f},
         .longitude_field = Rect{panel.x + 280.0f, panel.y + 298.0f,
@@ -2157,11 +2173,12 @@ ChartInputDraft shell_input_draft(const ShellState& state) {
     draft.local_time_text = text(1);
     draft.year_pillar_text = text(2);
     draft.month_branch_text = text(3);
-    draft.latitude_text = text(4);
-    draft.longitude_text = text(5);
-    draft.flow_age_text = text(6);
-    draft.return_target_text = text(7);
-    draft.target_time_text = text(8);
+    draft.hour_branch_text = text(4);
+    draft.latitude_text = text(5);
+    draft.longitude_text = text(6);
+    draft.flow_age_text = text(7);
+    draft.return_target_text = text(8);
+    draft.target_time_text = text(9);
     return draft;
 }
 

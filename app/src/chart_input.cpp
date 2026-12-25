@@ -105,8 +105,8 @@ parse_year_pillar_text(std::string_view text) {
     return std::unexpected("年柱格式无效：请输入甲子等干支组合");
 }
 
-[[nodiscard]] std::expected<qizheng::EarthlyBranch, std::string>
-parse_month_branch_text(std::string_view text) {
+[[nodiscard]] std::optional<qizheng::EarthlyBranch>
+parse_branch_text(std::string_view text) {
     const std::string trimmed = trim(text);
     const std::string lower = lowercase_ascii(trimmed);
     for (const BranchEntry& branch : kBranchEntries) {
@@ -114,7 +114,7 @@ parse_month_branch_text(std::string_view text) {
             return branch.branch;
         }
     }
-    return std::unexpected("月支格式无效：请输入子、丑等十二支");
+    return std::nullopt;
 }
 
 [[nodiscard]] bool parse_double_text(std::string_view text,
@@ -202,11 +202,22 @@ std::expected<ParsedChartInput, std::string> parse_chart_input(
         const std::string month_branch_text =
             trim(draft.month_branch_text);
         if (!month_branch_text.empty()) {
-            auto month = parse_month_branch_text(month_branch_text);
+            auto month = parse_branch_text(month_branch_text);
             if (!month) {
-                return std::unexpected(month.error());
+                return std::unexpected(
+                    "月支格式无效：请输入子、丑等十二支");
             }
             result.month_branch = *month;
+        }
+        const std::string hour_branch_text =
+            trim(draft.hour_branch_text);
+        if (!hour_branch_text.empty()) {
+            auto hour = parse_branch_text(hour_branch_text);
+            if (!hour) {
+                return std::unexpected(
+                    "时支格式无效：请输入子、丑等十二支");
+            }
+            result.hour_branch = *hour;
         }
     }
     const std::string flow_age_text = trim(draft.flow_age_text);

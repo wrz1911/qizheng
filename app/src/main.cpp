@@ -992,15 +992,17 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                   layout.year_pillar_field);
         add_field("input.month_branch", "月支", 3,
                   layout.month_branch_field);
-        add_field("input.latitude", "纬度", 4,
+        add_field("input.hour_branch", "时支", 4,
+                  layout.hour_branch_field);
+        add_field("input.latitude", "纬度", 5,
                   layout.latitude_field);
-        add_field("input.longitude", "经度", 5,
+        add_field("input.longitude", "经度", 6,
                   layout.longitude_field);
-        add_field("input.flow_age", "流年虚岁", 6,
+        add_field("input.flow_age", "流年虚岁", 7,
                   layout.flow_age_field);
-        add_field("input.return_target", "返照目标时刻", 7,
+        add_field("input.return_target", "返照目标时刻", 8,
                   layout.return_target_field);
-        add_field("input.target_time", "目标时刻", 8,
+        add_field("input.target_time", "目标时刻", 9,
                   layout.target_time_field);
 
         const auto add_option =
@@ -1474,14 +1476,16 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                                     : state.input_focus == 3
                                           ? "month_branch"
                                           : state.input_focus == 4
-                                                ? "latitude"
+                                                ? "hour_branch"
                                                 : state.input_focus == 5
-                                                      ? "longitude"
+                                                      ? "latitude"
                                                       : state.input_focus == 6
-                                                            ? "flow_age"
+                                                            ? "longitude"
                                                             : state.input_focus == 7
-                                                                  ? "return_target"
-                                                                  : "target_time");
+                                                                  ? "flow_age"
+                                                                  : state.input_focus == 8
+                                                                        ? "return_target"
+                                                                        : "target_time");
     add_state("state.input_time_basis", "输入时间基准",
               state.input_time_basis ==
                       qizheng::CivilTimeBasis::Utc
@@ -2149,6 +2153,9 @@ libliui_result LIBLIUI_CALL lap_control_action(
     } else if (input_open &&
                ends_with(node, "input.month_branch")) {
         rect = input_layout.month_branch_field;
+    } else if (input_open &&
+               ends_with(node, "input.hour_branch")) {
+        rect = input_layout.hour_branch_field;
     } else if (input_open && ends_with(node, "input.latitude")) {
         rect = input_layout.latitude_field;
     } else if (input_open && ends_with(node, "input.longitude")) {
@@ -2644,6 +2651,9 @@ int main(int argc, char** argv) {
             }
             if (parsed->month_branch) {
                 next_rule.month_branch = *parsed->month_branch;
+            }
+            if (parsed->hour_branch) {
+                next_request.hour_branch = *parsed->hour_branch;
             }
         }
         next_western.location = parsed->location;

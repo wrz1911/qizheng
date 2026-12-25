@@ -1994,6 +1994,7 @@ int main() {
         draft.day_birth = false;
         draft.year_pillar_text = "甲子";
         draft.month_branch_text = "寅";
+        draft.hour_branch_text = "戌";
         draft.flow_age_text = " 15 ";
         draft.return_target_text = "2026-08-01T12:00:00";
         draft.target_time_text = "2026-09-01T12:00:00";
@@ -2008,6 +2009,8 @@ int main() {
             qizheng::pillar_name(*parsed_input->year_pillar) != "甲子" ||
             !parsed_input->month_branch ||
             *parsed_input->month_branch != qizheng::EarthlyBranch::Yin ||
+            !parsed_input->hour_branch ||
+            *parsed_input->hour_branch != qizheng::EarthlyBranch::Xu ||
             parsed_input->time_basis != qizheng::CivilTimeBasis::Utc ||
             !near(parsed_input->location.latitude_deg, 39.9042, 1e-12) ||
             !near(parsed_input->location.longitude_deg, 116.4074, 1e-12) ||
@@ -2041,6 +2044,7 @@ int main() {
         if (!keep_input || keep_input->time_given ||
             keep_input->local_time_given ||
             keep_input->year_pillar || keep_input->month_branch ||
+            keep_input->hour_branch ||
             keep_input->flow_age ||
             keep_input->return_target_given ||
             keep_input->target_time_given ||
@@ -2081,6 +2085,7 @@ int main() {
         ascii_draft.longitude_text = "116";
         ascii_draft.year_pillar_text = "GUIHAI";
         ascii_draft.month_branch_text = "chou";
+        ascii_draft.hour_branch_text = "xu";
         const auto ascii_input =
             qizheng::app::parse_chart_input(ascii_draft);
         qizheng::app::ChartInputDraft bad_year_pair;
@@ -2095,9 +2100,16 @@ int main() {
         bad_month_branch.month_branch_text = "甲";
         const auto bad_month_branch_result =
             qizheng::app::parse_chart_input(bad_month_branch);
+        qizheng::app::ChartInputDraft bad_hour_branch;
+        bad_hour_branch.latitude_text = "39";
+        bad_hour_branch.longitude_text = "116";
+        bad_hour_branch.hour_branch_text = "甲";
+        const auto bad_hour_branch_result =
+            qizheng::app::parse_chart_input(bad_hour_branch);
         qizheng::app::ChartInputDraft four_ignores_direct = four_draft;
         four_ignores_direct.year_pillar_text = "甲子";
         four_ignores_direct.month_branch_text = "寅";
+        four_ignores_direct.hour_branch_text = "戌";
         const auto four_ignores_direct_result =
             qizheng::app::parse_chart_input(four_ignores_direct);
         qizheng::app::ChartInputDraft bad_local_format = four_draft;
@@ -2174,14 +2186,19 @@ int main() {
             qizheng::pillar_name(*ascii_input->year_pillar) != "癸亥" ||
             !ascii_input->month_branch ||
             *ascii_input->month_branch != qizheng::EarthlyBranch::Chou ||
+            !ascii_input->hour_branch ||
+            *ascii_input->hour_branch != qizheng::EarthlyBranch::Xu ||
             bad_year_pair_result ||
             !contains(bad_year_pair_result.error(), "年柱无效") ||
             bad_month_branch_result ||
             !contains(bad_month_branch_result.error(), "月支格式无效") ||
+            bad_hour_branch_result ||
+            !contains(bad_hour_branch_result.error(), "时支格式无效") ||
             !four_ignores_direct_result ||
             !four_ignores_direct_result->local_time_given ||
             four_ignores_direct_result->year_pillar ||
             four_ignores_direct_result->month_branch ||
+            four_ignores_direct_result->hour_branch ||
             qizheng::app::four_pillars_subtitle(
                 four_input->four_pillars) !=
                 "四柱 乙巳年 · 癸未月 · 壬寅日 · 丙午时" ||
@@ -2639,7 +2656,8 @@ int main() {
             !panel_state.input_edits[5].has_value() ||
             !panel_state.input_edits[6].has_value() ||
             !panel_state.input_edits[7].has_value() ||
-            !panel_state.input_edits[8].has_value()) {
+            !panel_state.input_edits[8].has_value() ||
+            !panel_state.input_edits[9].has_value()) {
             std::puts("time/location panel did not open");
             ++failures;
         }
@@ -2651,6 +2669,7 @@ int main() {
             prefilled.local_time_text != "2025-08-01 12:00:00" ||
             !prefilled.year_pillar_text.empty() ||
             !prefilled.month_branch_text.empty() ||
+            !prefilled.hour_branch_text.empty() ||
             prefilled.latitude_text != "39.9042" ||
             prefilled.longitude_text != "116.4074" ||
             prefilled.flow_age_text != "15" ||
@@ -2701,7 +2720,7 @@ int main() {
             ++failures;
         }
         bool tab_ok = true;
-        for (int expected_focus = 2; expected_focus <= 8;
+        for (int expected_focus = 2; expected_focus <= 9;
              ++expected_focus) {
             if (!qizheng::app::handle_shell_key(
                     panel_state, key_event(XKB_KEY_Tab)) ||
@@ -2717,23 +2736,26 @@ int main() {
             tab_ok = false;
         }
         if (!tab_ok) {
-            std::puts("Tab did not cycle through all nine fields");
+            std::puts("Tab did not cycle through all ten fields");
             ++failures;
         }
         if (!panel_state.input_edits[2]->set_text("甲子") ||
             !panel_state.input_edits[3]->set_text("寅") ||
+            !panel_state.input_edits[4]->set_text("戌") ||
             qizheng::app::shell_input_draft(panel_state)
                     .year_pillar_text != "甲子" ||
             qizheng::app::shell_input_draft(panel_state)
-                    .month_branch_text != "寅") {
-            std::puts("direct year/month header text mismatch");
+                    .month_branch_text != "寅" ||
+            qizheng::app::shell_input_draft(panel_state)
+                    .hour_branch_text != "戌") {
+            std::puts("direct year/month/hour branch text mismatch");
             ++failures;
         }
         libliui::core::KeyEvent backward_tab =
             key_event(XKB_KEY_ISO_Left_Tab);
         backward_tab.mods = libliui::core::modifier_shift;
         if (!qizheng::app::handle_shell_key(panel_state, backward_tab) ||
-            panel_state.input_focus != 8) {
+            panel_state.input_focus != 9) {
             std::puts("Shift+Tab did not wrap to transit time");
             ++failures;
         }
@@ -2741,7 +2763,7 @@ int main() {
             center(panel_layout.return_target_field);
         if (!qizheng::app::handle_shell_pointer(
                 panel_state, panel_views, press_at(target_x, target_y)) ||
-            panel_state.input_focus != 7) {
+            panel_state.input_focus != 8) {
             std::puts("return target field did not take focus");
             ++failures;
         }
@@ -2750,7 +2772,7 @@ int main() {
         if (!qizheng::app::handle_shell_pointer(
                 panel_state, panel_views,
                 press_at(transit_x, transit_y)) ||
-            panel_state.input_focus != 8) {
+            panel_state.input_focus != 9) {
             std::puts("transit time field did not take focus");
             ++failures;
         }
@@ -2758,7 +2780,7 @@ int main() {
             center(panel_layout.flow_age_field);
         if (!qizheng::app::handle_shell_pointer(
                 panel_state, panel_views, press_at(flow_x, flow_y)) ||
-            panel_state.input_focus != 6) {
+            panel_state.input_focus != 7) {
             std::puts("flow age field did not take focus");
             ++failures;
         }
@@ -2776,6 +2798,14 @@ int main() {
                 panel_state, panel_views, press_at(month_x, month_y)) ||
             panel_state.input_focus != 3) {
             std::puts("month branch field did not take focus");
+            ++failures;
+        }
+        const auto [hour_x, hour_y] =
+            center(panel_layout.hour_branch_field);
+        if (!qizheng::app::handle_shell_pointer(
+                panel_state, panel_views, press_at(hour_x, hour_y)) ||
+            panel_state.input_focus != 4) {
+            std::puts("hour branch field did not take focus");
             ++failures;
         }
         const auto [local_x, local_y] =
