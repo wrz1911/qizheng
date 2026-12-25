@@ -193,9 +193,10 @@ ctest --test-dir build-app --output-on-failure
   见 ADR-0010/ADR-0011/ADR-0012/ADR-0014/ADR-0023/ADR-0024/ADR-0028/
   ADR-0055/ADR-0056 与 SHENSHA.md；
 - 已导入 GoodStar `styles.json`（CC BY 4.0，144 个命名星格与 7 组参数化
-  条目）并实现 97 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
+  条目）并实现 100 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
   与 `star_patterns(chart, context)`；按星曜宫支、明确宿度（日躔/月躔等）、
-  命/身宫、人事宫及显式月支/昼夜判定，固定顺序返回标准名与规则摘要；
+  日月黄经月相、命/身宫、人事宫及显式月支/昼夜判定，固定顺序返回标准名
+  与规则摘要；
   第二批 14 条由 ADR-0074、第三批 8 条由 ADR-0077、第四批 9 条由
   ADR-0079、身居闲极 1 条由 ADR-0080、第五批 4 条由 ADR-0082 扩充；
   第六批 5 条由 ADR-0083 扩充；
@@ -204,13 +205,15 @@ ctest --test-dir build-app --output-on-failure
   第九批 3 条由 ADR-0088 扩充；
   第十批 3 条由 ADR-0089 扩充；
   第十一批 3 条由 ADR-0094 扩充；
+  第十二批 3 条由 ADR-0096 扩充；
   仍不判断命身度、
   神煞/相位/用神/庙旺加权，也不计算强弱/轻重；其余星格待后续；星格吉/忌/未分按来源篇名标注，盘圈与左栏摘要按绿/红/
   正文着色，LAP 新增 `state.star_pattern_natures` 与
   `state.star_pattern_summary`；应用分组摘要与盘圈星格外环由
   ADR-0053/ADR-0057/ADR-0090 接入；见 ADR-0052、ADR-0053、ADR-0057、
   ADR-0074、ADR-0075、ADR-0077、ADR-0079、ADR-0080、ADR-0082、
-  ADR-0083、ADR-0084、ADR-0087、ADR-0088、ADR-0089、ADR-0090、ADR-0094 与
+  ADR-0083、ADR-0084、ADR-0087、ADR-0088、ADR-0089、ADR-0090、ADR-0094、
+  ADR-0096 与
   [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
 - 已实现四柱与节气月历法层：`Pillar`、`FourPillars`、
   `FourPillarsOptions`、`LateZiRule`、`pillar_name` 与 `four_pillars`；
@@ -539,7 +542,7 @@ ctest --test-dir build-app --output-on-failure
   开启 `QIZHENG_BUILD_APP` 后为 19/19，应用构建 `-Wall -Wextra -Wpedantic`
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
-  宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余 47 条（需命/身度、
+  宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余 44 条（需命/身度、
   神煞/相位/用神/庙旺等）与吉凶评价，以及大限虚岁到具体
   历法日期的时间轴、按当前日期的流年星/now 环、
   行限/顶度；化曜 18 年干化曜、24 表与四规则已在整页显示；
@@ -572,6 +575,27 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政星格规则第十二批（2026-12-26，已实现）**：在 97 条基础上新增
+  3 条：#4 五曜连珠（木、火、土、金、水依次占黄道顺行方向连续宫位；吉）、
+  #37 孤月独明（日月黄经差严格在 90°–270°、月独居一宫、夜生且非冬月；
+  未分）、#74 木月清贵（木、月同宫，月相区间、夜生且非冬月；吉）。
+  首次使用 `Chart` 内已有的太阳/太阴黄经计算月相，不新增上下文或公共
+  API；不判断孤月独明的特定宿、五曜连珠的度数间距/速度、木月清贵的
+  弦望具体时刻。分类为吉 42、忌 33、未分 25，共 100 条；剩余 44 个
+  命名条目与 7 组参数化条目。`qizheng.chart` 名称数组扩为 100、
+  吉/忌分类数组扩为 42/33；命盘用例 84→85，上下文用例 13→15，另加
+  不连续宫位、昼生、冬月、无月支、月相不在区间、月亮非独居、木月不同宫
+  等反例；示例盘 13 条命中与吉忌序列不变，5 张七政截图重拍后逐字节
+  相同。来源：`src/star_pattern.cpp`、`tests/chart_test.cpp`、
+  `include/qizheng/star_pattern.hpp`、`app/src/view_model.cpp`、
+  `app/src/wheel.cpp`；决定见
+  [ADR-0096](docs/adr/0096-qizheng-star-patterns-twelfth-batch.md)、
+  `docs/STAR_PATTERNS.md`、`docs/APP.md`、`docs/LAP.md`、
+  `docs/GOODSTAR-DATA.md` 与 `docs/JAVA-RENDERING.md`。公开核对：
+  [古今图书集成·艺术典（五曜连珠）](https://www.shidianguji.com/mid-page/7597555536830578734)、
+  [太阴晦朔弦望说（孤月独明）](https://www.shidianguji.com/mid-page/7597555536955670538)、
+  [维基文库·第571卷（木月清贵）](https://zh.wikisource.org/zh-hans/%e6%ac%bd%e5%ae%9a%e5%8f%a4%e4%bb%8a%e5%9c%96%e6%9b%b8%e9%9b%86%e6%88%90/%e5%8d%9a%e7%89%a9%e5%bd%99%e7%b7%a8/%e8%97%9d%e8%a1%93%e5%85%b8/%e7%ac%ac571%e5%8d%b7)、
+  [七政四余月亮贵格（现代注文：孤月独居、木月清贵取上弦至下弦）](https://www.douban.com/group/topic/345471148/)。
 - **应用关系盘跨盘相位筛选（2026-12-26，已实现）**：在关系盘视图新增
   `RelationshipAspectGroup`（全部/合冲刑/六合拱）与 `RelationshipFilter`
   （分组 + 可选单星体，匹配任一侧），`make_western_relationship_view_model`
@@ -2154,4 +2178,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0093](docs/adr/0093-qizheng-flow-shensha-stem-cycle.md)
 - [ADR-0094](docs/adr/0094-qizheng-star-patterns-eleventh-batch.md)
 - [ADR-0095](docs/adr/0095-app-relationship-aspect-filter.md)
+- [ADR-0096](docs/adr/0096-qizheng-star-patterns-twelfth-batch.md)
 - [NOTICE.md](NOTICE.md)

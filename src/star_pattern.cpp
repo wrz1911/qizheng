@@ -1,6 +1,7 @@
 #include "qizheng/star_pattern.hpp"
 
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <initializer_list>
 #include <vector>
@@ -82,11 +83,48 @@ namespace {
            *context.day_birth == day_birth;
 }
 
+[[nodiscard]] bool moon_between_quarters(
+    const Chart& chart) noexcept {
+    const ChartBodyPosition* sun =
+        find_body(chart, ChartBody::Sun);
+    const ChartBodyPosition* moon =
+        find_body(chart, ChartBody::Moon);
+    if (sun == nullptr || moon == nullptr ||
+        !sun->ecliptic_longitude_deg ||
+        !moon->ecliptic_longitude_deg) {
+        return false;
+    }
+    double elongation =
+        std::fmod(*moon->ecliptic_longitude_deg -
+                      *sun->ecliptic_longitude_deg,
+                  360.0);
+    if (elongation < 0.0) {
+        elongation += 360.0;
+    }
+    return elongation > 90.0 && elongation < 270.0;
+}
+
+[[nodiscard]] bool moon_alone_in_palace(
+    const Chart& chart) noexcept {
+    const ChartBodyPosition* moon =
+        find_body(chart, ChartBody::Moon);
+    if (moon == nullptr) {
+        return false;
+    }
+    for (const ChartBodyPosition& position : chart.bodies) {
+        if (position.body != ChartBody::Moon &&
+            position.palace == moon->palace) {
+            return false;
+        }
+    }
+    return true;
+}
+
 [[nodiscard]] StarPatternNature
 nature_for(std::string_view name) noexcept {
     // 依 GoodStar styles.json 来源篇名标注：合格篇为吉，忌格/愚格篇为忌；
     // 仅从赋文、通微赋等篇名无法确定者保持未分类。
-    constexpr std::array<std::string_view, 40> auspicious = {
+    constexpr std::array<std::string_view, 42> auspicious = {
         "七政入垣", "出干入巽", "四余独步", "土日合照",
         "土荧相会", "太白居垣", "岁星居垣", "日东月西",
         "日到日躔", "日南月北", "日居日位", "日月升殿",
@@ -98,6 +136,7 @@ nature_for(std::string_view name) noexcept {
         "土金坚实", "木火文明", "火土高强",
         "土罗相会", "火月同宵", "金水相涵",
         "金助月华", "阴阳得地", "君臣庆会",
+        "五曜连珠", "木月清贵",
     };
     constexpr std::array<std::string_view, 33> inauspicious = {
         "土在木宫", "土居水地", "孛犯太阳", "日居月位",
@@ -163,6 +202,41 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
                   {EarthlyBranch::Zi, EarthlyBranch::Chou})) {
         add("七政入垣",
             "日居午、月居未、木居寅亥、火居卯戌、土居子丑、金居辰酉、水居巳申");
+    }
+    // #4 五曜连珠
+    {
+        constexpr std::array<ChartBody, 5> order = {
+            ChartBody::Jupiter, ChartBody::Mars, ChartBody::Saturn,
+            ChartBody::Venus, ChartBody::Mercury};
+        std::array<EarthlyBranch, order.size()> palaces{};
+        bool complete = true;
+        for (std::size_t index = 0; index < order.size();
+             ++index) {
+            const ChartBodyPosition* position =
+                find_body(chart, order[index]);
+            if (position == nullptr) {
+                complete = false;
+                break;
+            }
+            palaces[index] = position->palace;
+        }
+        bool continuous = complete;
+        const int count =
+            static_cast<int>(kEarthlyBranchCount);
+        for (std::size_t index = 1;
+             index < order.size() && continuous; ++index) {
+            const int previous =
+                static_cast<int>(palaces[index - 1]);
+            const int current =
+                static_cast<int>(palaces[index]);
+            if (current != (previous + count - 1) % count) {
+                continuous = false;
+            }
+        }
+        if (continuous) {
+            add("五曜连珠",
+                "木、火、土、金、水五星按黄道顺行方向依次位于连续宫位");
+        }
     }
     // #9 出干入巽
     if (in_palace(chart, ChartBody::LuoHou, {EarthlyBranch::Hai}) &&
@@ -300,6 +374,18 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
     if (together(chart, ChartBody::YueBei, ChartBody::LuoHou) &&
         chart.life.palace != EarthlyBranch::Hai) {
         add("孛罗交战", "孛、罗同宫；立命亥者别论");
+    }
+    // #37 孤月独明
+    if (moon_between_quarters(chart) &&
+        moon_alone_in_palace(chart) &&
+        day_is(context, false) &&
+        month_in(context, {EarthlyBranch::Yin, EarthlyBranch::Mao,
+                           EarthlyBranch::Chen, EarthlyBranch::Si,
+                           EarthlyBranch::Wu, EarthlyBranch::Wei,
+                           EarthlyBranch::Shen, EarthlyBranch::You,
+                           EarthlyBranch::Xu})) {
+        add("孤月独明",
+            "月相在上弦至下弦之间，月独居一宫，夜生且非冬月");
     }
     // #41 山泽通气
     if (in_palace(chart, ChartBody::Jupiter, {EarthlyBranch::Yin}) &&
@@ -456,6 +542,18 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
     if (chart.life.palace == EarthlyBranch::Zi &&
         in_palace(chart, ChartBody::Jupiter, {EarthlyBranch::Zi})) {
         add("木打宝瓶", "命宫在子，木在子宫");
+    }
+    // #74 木月清贵
+    if (together(chart, ChartBody::Jupiter, ChartBody::Moon) &&
+        moon_between_quarters(chart) &&
+        day_is(context, false) &&
+        month_in(context, {EarthlyBranch::Yin, EarthlyBranch::Mao,
+                           EarthlyBranch::Chen, EarthlyBranch::Si,
+                           EarthlyBranch::Wu, EarthlyBranch::Wei,
+                           EarthlyBranch::Shen, EarthlyBranch::You,
+                           EarthlyBranch::Xu})) {
+        add("木月清贵",
+            "木、月同宫，月相在上弦至下弦之间，夜生且非冬月");
     }
     // #75 木火文明
     if (month_in(context, {EarthlyBranch::Hai, EarthlyBranch::Zi,

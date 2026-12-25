@@ -338,6 +338,12 @@ int main() {
                 target.bodies[static_cast<std::size_t>(body)]
                     .mansion.mansion = mansion;
             };
+        const auto set_longitude =
+            [](qizheng::Chart& target, qizheng::ChartBody body,
+               double value) {
+                target.bodies[static_cast<std::size_t>(body)]
+                    .ecliptic_longitude_deg = value;
+            };
         set_palace(neutral, qizheng::ChartBody::Sun,
                    qizheng::EarthlyBranch::You);
         set_palace(neutral, qizheng::ChartBody::Moon,
@@ -365,14 +371,16 @@ int main() {
             ++failures;
         }
 
-        const std::array<std::string_view, 97> kNames = {
-            "七政入垣", "出干入巽", "勾陈镇殿", "双鱼戏水", "君臣庆会",
+        const std::array<std::string_view, 100> kNames = {
+            "七政入垣", "五曜连珠", "出干入巽", "勾陈镇殿", "双鱼戏水",
+            "君臣庆会",
             "四余独步",
             "土号太常",
             "土在木宫", "土埋双女", "土好宝瓶", "土居水地", "土日合照",
             "土水相激", "土罗相会", "土荧相会", "土计掩月", "土金坚实",
             "天地开明",
-            "太白居垣", "孛犯太阳", "孛罗交战", "山泽通气", "岁星居垣",
+            "太白居垣", "孛犯太阳", "孛罗交战", "孤月独明", "山泽通气",
+            "岁星居垣",
             "日东月西",
             "日出扶桑", "日到日躔", "日北月南", "日南月北", "日居日位",
             "日居月位", "日帝居阳",
@@ -380,7 +388,7 @@ int main() {
             "日陷奴宫",
             "月入月垣", "月到日宫", "月升月殿", "月在沧海", "月躔日宿",
             "木入土室", "木入金乡", "木土相克", "木孛符印", "木打宝瓶",
-            "木火文明",
+            "木月清贵", "木火文明",
             "木罗会合", "木蔽阳光", "朱雀衔符", "水临双女", "水乘火位",
             "水土朝北", "水土相会", "水居土室", "水泛白羊", "水润金明",
             "水清宝瓶",
@@ -395,7 +403,7 @@ int main() {
             "金水相涵", "金骑人马",
             "镇星居垣", "阴阳得地", "青龙扶砚", "风雷相博", "风雷鼓舞",
         };
-        constexpr std::array<std::string_view, 40> kAuspicious = {
+        constexpr std::array<std::string_view, 42> kAuspicious = {
             "七政入垣", "出干入巽", "四余独步", "土日合照",
             "土荧相会", "太白居垣", "岁星居垣", "日东月西",
             "日到日躔", "日南月北", "日居日位", "日月升殿",
@@ -407,6 +415,7 @@ int main() {
             "土金坚实", "木火文明", "火土高强",
             "土罗相会", "火月同宵", "金水相涵",
             "金助月华", "阴阳得地", "君臣庆会",
+            "五曜连珠", "木月清贵",
         };
         constexpr std::array<std::string_view, 33> kInauspicious = {
             "土在木宫", "土居水地", "孛犯太阳", "日居月位",
@@ -1000,8 +1009,21 @@ int main() {
                      set_palace(target, qizheng::ChartBody::YueBei,
                                 qizheng::EarthlyBranch::Chou);
                  }},
+                {"五曜连珠",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Jupiter,
+                                qizheng::EarthlyBranch::Yin);
+                     set_palace(target, qizheng::ChartBody::Mars,
+                                qizheng::EarthlyBranch::Chou);
+                     set_palace(target, qizheng::ChartBody::Saturn,
+                                qizheng::EarthlyBranch::Zi);
+                     set_palace(target, qizheng::ChartBody::Venus,
+                                qizheng::EarthlyBranch::Hai);
+                     set_palace(target, qizheng::ChartBody::Mercury,
+                                qizheng::EarthlyBranch::Xu);
+                 }},
             };
-        if (cases.size() != 84) {
+        if (cases.size() != 85) {
             std::puts("star pattern test list mismatch");
             ++failures;
         }
@@ -1138,6 +1160,122 @@ int main() {
                        hit.nature == expected_kind &&
                        expected_nature(hit.name) == expected_kind;
             };
+        {
+            qizheng::Chart non_continuous = neutral;
+            set_palace(non_continuous, qizheng::ChartBody::Jupiter,
+                       qizheng::EarthlyBranch::Yin);
+            set_palace(non_continuous, qizheng::ChartBody::Mars,
+                       qizheng::EarthlyBranch::Chou);
+            set_palace(non_continuous, qizheng::ChartBody::Saturn,
+                       qizheng::EarthlyBranch::Zi);
+            set_palace(non_continuous, qizheng::ChartBody::Venus,
+                       qizheng::EarthlyBranch::Hai);
+            set_palace(non_continuous, qizheng::ChartBody::Mercury,
+                       qizheng::EarthlyBranch::You);
+            if (has_match(qizheng::star_patterns(non_continuous),
+                          "五曜连珠")) {
+                std::puts("non-continuous five-planet pattern matched");
+                ++failures;
+            }
+        }
+        constexpr std::size_t moon_phase_cases = 2;
+        {
+            const qizheng::StarPatternContext night_context{
+                qizheng::EarthlyBranch::Wei, false};
+            qizheng::Chart lonely = neutral;
+            lonely.life.palace = qizheng::EarthlyBranch::You;
+            set_palace(lonely, qizheng::ChartBody::Moon,
+                       qizheng::EarthlyBranch::Wei);
+            set_longitude(lonely, qizheng::ChartBody::Sun, 0.0);
+            set_longitude(lonely, qizheng::ChartBody::Moon,
+                          180.0);
+            const auto lonely_hits = qizheng::star_patterns(
+                lonely, night_context);
+            qizheng::Chart together = neutral;
+            together.life.palace =
+                qizheng::EarthlyBranch::You;
+            set_palace(together, qizheng::ChartBody::Jupiter,
+                       qizheng::EarthlyBranch::Wei);
+            set_palace(together, qizheng::ChartBody::Moon,
+                       qizheng::EarthlyBranch::Wei);
+            set_longitude(together, qizheng::ChartBody::Sun, 0.0);
+            set_longitude(together, qizheng::ChartBody::Moon,
+                          180.0);
+            const auto together_hits =
+                qizheng::star_patterns(together, night_context);
+            bool found_lonely = false;
+            bool found_wood_moon = false;
+            for (const qizheng::StarPatternMatch& hit :
+                 lonely_hits) {
+                if (check_context_match(
+                        hit, "孤月独明",
+                        qizheng::StarPatternNature::Unclassified)) {
+                    found_lonely = true;
+                }
+            }
+            for (const qizheng::StarPatternMatch& hit :
+                 together_hits) {
+                if (check_context_match(
+                        hit, "木月清贵",
+                        qizheng::StarPatternNature::Auspicious)) {
+                    found_wood_moon = true;
+                }
+            }
+            const auto lonely_day = qizheng::star_patterns(
+                lonely,
+                qizheng::StarPatternContext{
+                    qizheng::EarthlyBranch::Wei, true});
+            const auto lonely_winter = qizheng::star_patterns(
+                lonely,
+                qizheng::StarPatternContext{
+                    qizheng::EarthlyBranch::Zi, false});
+            const auto lonely_no_month = qizheng::star_patterns(
+                lonely,
+                qizheng::StarPatternContext{std::nullopt, false});
+            qizheng::Chart early_moon = lonely;
+            set_longitude(early_moon, qizheng::ChartBody::Moon,
+                          60.0);
+            const auto early_hits =
+                qizheng::star_patterns(early_moon, night_context);
+            const auto together_day = qizheng::star_patterns(
+                together,
+                qizheng::StarPatternContext{
+                    qizheng::EarthlyBranch::Wei, true});
+            const auto together_winter =
+                qizheng::star_patterns(
+                    together,
+                    qizheng::StarPatternContext{
+                        qizheng::EarthlyBranch::Zi, false});
+            const auto together_no_month =
+                qizheng::star_patterns(
+                    together,
+                    qizheng::StarPatternContext{std::nullopt,
+                                                 false});
+            qizheng::Chart together_early = together;
+            set_longitude(together_early,
+                          qizheng::ChartBody::Moon, 60.0);
+            const auto together_early_hits =
+                qizheng::star_patterns(together_early,
+                                       night_context);
+            if (!found_lonely || !found_wood_moon ||
+                has_match(lonely_hits, "木月清贵") ||
+                has_match(together_hits, "孤月独明") ||
+                has_match(lonely_day, "孤月独明") ||
+                has_match(lonely_winter, "孤月独明") ||
+                has_match(lonely_no_month, "孤月独明") ||
+                has_match(qizheng::star_patterns(lonely),
+                          "孤月独明") ||
+                has_match(early_hits, "孤月独明") ||
+                has_match(together_day, "木月清贵") ||
+                has_match(together_winter, "木月清贵") ||
+                has_match(together_no_month, "木月清贵") ||
+                has_match(qizheng::star_patterns(together),
+                          "木月清贵") ||
+                has_match(together_early_hits, "木月清贵")) {
+                std::puts("moon-phase star pattern case mismatch");
+                ++failures;
+            }
+        }
         for (const MonthCase& item : month_cases) {
             qizheng::Chart candidate = neutral;
             set_palace(candidate, qizheng::ChartBody::Sun, item.palace);
@@ -1431,7 +1569,7 @@ int main() {
         }
         if (cases.size() + month_cases.size() + day_cases.size() +
                 month_pair_cases.size() + fire_moon_cases +
-                jin_yue_cases !=
+                jin_yue_cases + moon_phase_cases !=
             kNames.size()) {
             std::puts("star pattern context test list mismatch");
             ++failures;
