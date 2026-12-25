@@ -1,8 +1,8 @@
 # 西洋占星领域
 
 `qizheng::western` 是 [ADR-0016](adr/0016-western-astrology-and-chart-menu.md)
-确定加入的第二个盘种领域。当前只完成共享天文与输入基础；星座、相位、
-逆行、本命盘对象、盘种菜单和西洋页面尚未实现。
+确定加入的第二个盘种领域。当前已完成共享天文/输入基础与本命盘领域；
+应用盘种菜单、西洋页面和基本时间/地点输入尚未实现。
 
 ## 已实现
 
@@ -59,14 +59,49 @@
 - **Whole Sign（整宫制）**：第一宫宫头是上升所在星座的 `0°`，后续宫头
   每 30° 一个，与上升的精确度数无关；精确上升/中天仍由 `angles` 单独返回。
 
-Placidus 在约 66.56° 以上可能因黄道点变成拱极而不可定义；本轮测试覆盖
+Placidus 在约 66.56° 以上可能因黄道点变成拱极而不可定义；测试覆盖
 65°N 成功与 70°N 返回错误的边界。
+
+### 本命盘领域
+
+`kBodyOrder` 固定十曜顺序：日、月、水、金、火、木、土、天王、海王、冥王；
+地球不纳入。`BodyPosition` 包含：
+
+- 视地心黄道位置；
+- 热带星座与星座内度数（`zodiac_position`）；
+- 视黄经速度与逆行标志；
+- 所在宫位（1..12）。
+
+速度由 `apparent_geocentric_ecliptic` 在 `jd_tdb ± 0.5` 天求中心差分得到；
+`retrograde` 仅在视黄经速度为负时为真。该方法是本项目的显式近似，不是
+provider 的解析速度。
+
+星座由 `ZodiacSign`、`zodiac_sign_id` 与 `zodiac_sign_name` 表示；黄经
+按 `[0, 360)` 归一到 30° 热带星座。宫位由
+`house_of_longitude(houses, longitude)` 判断：宫头本身属于以它为起点的
+宫位，宫位取相邻宫头之间的前向黄道弧。
+
+主要相位：
+
+- `AspectKind`：合相 0°、六合 60°、刑相 90°、拱相 120°、冲相 180°；
+- `AspectOrbs` 默认值：合 8°、六合 6°、刑 7°、拱 7°、冲 8°，可在
+  `ChartOptions` 中显式覆盖；
+- 对每对星曜取角距误差最小且落在对应容许度内的相位；`Aspect` 保存双方、
+  类型、精确角、实际角距与误差。
+
+`ChartRequest` 显式保存 TDB、UT1、TT、地理坐标、宫制与相位容许度；
+TT 可由 [time.hpp](../include/qizheng/time.hpp) 的 `tt_jd_from_tdb` 从
+TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一致）。
+`western::build_chart(provider, request)` 生成 `Chart`：包含请求、地球定向、
+上升/中天、宫头、十曜位置与相位列表。位置或速度错误按星体名返回；
+相位容许度为负或非有限、地点非法时在调用 provider 前报错。
 
 ## 公共 API
 
 ```cpp
-// 以下示例省略 std::expected 的错误检查，并假设 jd_ut1/jd_tt 已知。
+// 以下示例省略 std::expected 的错误检查，并假设 provider 已存在。
 const qizheng::GeoLocation location{39.9042, 116.4074};
+const double jd_tt = *qizheng::tt_jd_from_tdb(jd_tdb);
 
 const qizheng::EarthOrientation orientation =
     *qizheng::earth_orientation(jd_ut1, jd_tt);
@@ -80,6 +115,11 @@ const qizheng::western::HouseCusps cusps =
     *qizheng::western::house_cusps(
         qizheng::western::HouseSystem::Placidus, last,
         orientation.true_obliquity_deg, location.latitude_deg);
+
+const qizheng::western::ChartRequest request{
+    jd_tdb, jd_ut1, jd_tt, location};
+const qizheng::western::Chart chart =
+    *qizheng::western::build_chart(provider, request);
 ```
 
 ## 验证与精度
@@ -93,19 +133,25 @@ const qizheng::western::HouseCusps cusps =
   - 整宫制宫头与上升星座起点的一致性；
   - 非法 UT1/TT、黄赤交角、纬度、未知宫制及 70°N Placidus 的错误路径；
   - `local_apparent_sidereal_time_deg` 的经纬度归一化。
+- 同一测试还使用桩 provider 的十曜固定视位置与速度：
+  - 核对十曜顺序、经度、速度、逆行、星座/度数与宫位；
+  - 用 2025-08-01、北京 Placidus 盘核对上/中天与宫头，并覆盖全部五类
+    主要相位、单条相位容许度覆盖、provider 失败和非法请求；
+  - 相位选择与自定义容许度见 `western_test.cpp`。
 - `qizheng.jpl` 增加 J2000 与 2025 的天王、海王、冥王地心视黄经/视纬度
   参考值（Skyfield 1.55 + DE440s，阈值 `2e-6°`）。
 
 ## 尚未实现
 
-- 热带星座与度数字符串、行星逆行/速度、主要相位与相位表；
-- 西洋本命盘 `Chart` 对象和请求类型；
 - 应用内盘种菜单、西洋盘页面以及时间/地点输入；
 - 返照、流年、推运、太阳弧角、关系、组合、比较等西洋盘种；
 - Koch、Porphyry、Regiomontanus、Campanus、Equal 等其他宫制；
 - 凯龙、谷神、智神、婚神、灶神、恒星与中点；
 - Topocentric 视差、观测者高程、IERS EOP/DUT1 与本地时区/夏令时；
-- 宫位、相位和逆行尚未进入 `Chart`（七政四余）或应用对象。
+- 相位只看星体黄经，不含上升/中天/宫头；尚未检测入相/出相，也不支持
+  按星体或按相位分别配置容许度；
+- 西洋本命盘尚未进入应用层对象或界面；宫位、相位与逆行也未进入
+  七政四余的 `Chart`。
 
 ## 标准与来源
 

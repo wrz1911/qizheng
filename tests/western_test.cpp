@@ -1,7 +1,11 @@
+#include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <string>
+#include <string_view>
+#include <utility>
 
 #include "qizheng/geo.hpp"
 #include "qizheng/sidereal.hpp"
@@ -100,6 +104,90 @@ constexpr HouseReference kHouseReference[] = {
       127.935987094760, 163.713234382999, 186.960192195192}},
 };
 
+constexpr double kStubBaseJd = 2460889.0008007325;
+constexpr std::array<double, qizheng::western::kBodyCount>
+    kStubLongitudes = {42.0, 193.0, 161.0, 94.0, 83.0,
+                       14.0, 81.0,  4.0,   113.0, 300.0};
+constexpr std::array<double, qizheng::western::kBodyCount>
+    kStubSpeeds = {0.95, 13.2, -0.6, 1.1, 0.3,
+                   0.1, -0.08, -0.03, -0.02, -0.01};
+constexpr std::array<qizheng::western::ZodiacSign,
+                     qizheng::western::kBodyCount>
+    kStubSigns = {
+        qizheng::western::ZodiacSign::Taurus,
+        qizheng::western::ZodiacSign::Libra,
+        qizheng::western::ZodiacSign::Virgo,
+        qizheng::western::ZodiacSign::Cancer,
+        qizheng::western::ZodiacSign::Gemini,
+        qizheng::western::ZodiacSign::Aries,
+        qizheng::western::ZodiacSign::Gemini,
+        qizheng::western::ZodiacSign::Aries,
+        qizheng::western::ZodiacSign::Cancer,
+        qizheng::western::ZodiacSign::Aquarius,
+    };
+constexpr std::array<double, qizheng::western::kBodyCount>
+    kStubDegrees = {12.0, 13.0, 11.0, 4.0, 23.0,
+                    14.0, 21.0, 4.0, 23.0, 0.0};
+constexpr std::array<std::uint8_t, qizheng::western::kBodyCount>
+    kStubHouses = {2, 8, 7, 5, 4, 2, 4, 1, 6, 12};
+constexpr std::array<bool, qizheng::western::kBodyCount> kStubRetrograde =
+    {false, false, true, false, false, false, true, true, true, true};
+
+struct ExpectedAspect {
+    qizheng::Body first;
+    qizheng::Body second;
+    qizheng::western::AspectKind kind;
+    double exact_angle_deg;
+    double separation_deg;
+    double orb_deg;
+};
+
+constexpr std::array<ExpectedAspect, 6> kStubAspects = {{
+    {qizheng::Body::Sun, qizheng::Body::Mercury,
+     qizheng::western::AspectKind::Trine, 120.0, 119.0, 1.0},
+    {qizheng::Body::Moon, qizheng::Body::Jupiter,
+     qizheng::western::AspectKind::Opposition, 180.0, 179.0, 1.0},
+    {qizheng::Body::Venus, qizheng::Body::Uranus,
+     qizheng::western::AspectKind::Square, 90.0, 90.0, 0.0},
+    {qizheng::Body::Mars, qizheng::Body::Saturn,
+     qizheng::western::AspectKind::Conjunction, 0.0, 2.0, 2.0},
+    {qizheng::Body::Uranus, qizheng::Body::Pluto,
+     qizheng::western::AspectKind::Sextile, 60.0, 64.0, 4.0},
+    {qizheng::Body::Neptune, qizheng::Body::Pluto,
+     qizheng::western::AspectKind::Opposition, 180.0, 173.0, 7.0},
+}};
+
+class StubProvider final : public qizheng::EphemerisProvider {
+public:
+    bool fail_pluto = false;
+
+    std::expected<qizheng::StateVector, std::string>
+    barycentric_state(qizheng::Body, double) const override {
+        return std::unexpected("stub barycentric state is not used");
+    }
+
+    std::expected<qizheng::EclipticPosition, std::string>
+    apparent_geocentric_ecliptic(qizheng::Body body,
+                                 double jd_tdb) const override {
+        if (fail_pluto && body == qizheng::Body::Pluto) {
+            return std::unexpected("stub Pluto failure");
+        }
+        const std::size_t index = static_cast<std::size_t>(body);
+        if (index >= kStubLongitudes.size()) {
+            return std::unexpected("stub body is not supported");
+        }
+        const double longitude = normalize_degrees(
+            kStubLongitudes[index] +
+            kStubSpeeds[index] * (jd_tdb - kStubBaseJd));
+        return qizheng::EclipticPosition{longitude, 0.0, 1.0};
+    }
+
+    std::expected<qizheng::LunarPoints, std::string>
+    lunar_points(double) const override {
+        return std::unexpected("stub lunar points are not used");
+    }
+};
+
 template <typename T>
 int expect_error(const char* label,
                  const std::expected<T, std::string>& result) {
@@ -149,6 +237,7 @@ int main() {
         return 1;
     }
     const qizheng::GeoLocation beijing{39.9042, 116.4074};
+    const auto& beijing_reference = kHouseReference[1];
     const double beijing_last =
         qizheng::local_apparent_sidereal_time_deg(sample->gast_deg,
                                                   beijing);
@@ -249,6 +338,221 @@ int main() {
         }
     }
 
+    constexpr std::array<std::string_view, 12> kSignNames = {
+        "白羊", "金牛", "双子", "巨蟹", "狮子", "处女",
+        "天秤", "天蝎", "射手", "摩羯", "水瓶", "双鱼",
+    };
+    constexpr std::array<std::string_view, 12> kSignIds = {
+        "aries",   "taurus",  "gemini",   "cancer",
+        "leo",     "virgo",   "libra",    "scorpio",
+        "sagittarius", "capricorn", "aquarius", "pisces",
+    };
+    for (std::size_t index = 0; index < kSignNames.size(); ++index) {
+        const auto sign =
+            static_cast<qizheng::western::ZodiacSign>(index);
+        if (qizheng::western::zodiac_sign_name(sign) !=
+                kSignNames[index] ||
+            qizheng::western::zodiac_sign_id(sign) != kSignIds[index]) {
+            std::fprintf(stderr, "zodiac sign %zu name mismatch\n",
+                         index);
+            ++failures;
+        }
+    }
+    if (!qizheng::western::zodiac_sign_name(
+             static_cast<qizheng::western::ZodiacSign>(99))
+             .empty() ||
+        !qizheng::western::zodiac_sign_id(
+             static_cast<qizheng::western::ZodiacSign>(99))
+             .empty() ||
+        qizheng::western::aspect_name(
+            qizheng::western::AspectKind::Conjunction) != "合相" ||
+        !qizheng::western::aspect_name(
+             static_cast<qizheng::western::AspectKind>(99))
+             .empty()) {
+        std::puts("zodiac or aspect name mismatch");
+        ++failures;
+    }
+
+    struct ZodiacCase {
+        double longitude_deg;
+        qizheng::western::ZodiacSign sign;
+        double degree_in_sign;
+    };
+    constexpr std::array<ZodiacCase, 9> kZodiacCases = {{
+        {0.0, qizheng::western::ZodiacSign::Aries, 0.0},
+        {29.5, qizheng::western::ZodiacSign::Aries, 29.5},
+        {30.0, qizheng::western::ZodiacSign::Taurus, 0.0},
+        {45.5, qizheng::western::ZodiacSign::Taurus, 15.5},
+        {193.0, qizheng::western::ZodiacSign::Libra, 13.0},
+        {300.0, qizheng::western::ZodiacSign::Aquarius, 0.0},
+        {359.5, qizheng::western::ZodiacSign::Pisces, 29.5},
+        {-0.5, qizheng::western::ZodiacSign::Pisces, 29.5},
+        {720.25, qizheng::western::ZodiacSign::Aries, 0.25},
+    }};
+    for (const auto& test : kZodiacCases) {
+        const auto position =
+            qizheng::western::zodiac_position(test.longitude_deg);
+        if (!position || position->sign != test.sign ||
+            !near_abs(position->degree_in_sign, test.degree_in_sign,
+                      1e-12)) {
+            std::fprintf(stderr,
+                         "zodiac position mismatch at %.3f\n",
+                         test.longitude_deg);
+            ++failures;
+        }
+    }
+
+    qizheng::western::HouseCusps beijing_houses;
+    beijing_houses.cusp_longitudes_deg =
+        beijing_reference.placidus_cusps_deg;
+    for (std::size_t index = 0; index < 12; ++index) {
+        const auto house = qizheng::western::house_of_longitude(
+            beijing_houses, beijing_houses.cusp_longitudes_deg[index]);
+        if (!house || *house != index + 1) {
+            std::fprintf(stderr, "house boundary %zu mismatch\n",
+                         index + 1);
+            ++failures;
+        }
+    }
+    constexpr std::array<std::pair<double, std::uint8_t>, 7>
+        kHouseSamples = {{
+            {42.0, 2},
+            {193.0, 8},
+            {161.0, 7},
+            {94.0, 5},
+            {83.0, 4},
+            {4.0, 1},
+            {300.0, 12},
+        }};
+    for (const auto& [longitude, expected] : kHouseSamples) {
+        const auto house =
+            qizheng::western::house_of_longitude(beijing_houses,
+                                                 longitude);
+        if (!house || *house != expected) {
+            std::fprintf(stderr,
+                         "house sample mismatch at %.1f\n", longitude);
+            ++failures;
+        }
+    }
+    const auto before_cusp = qizheng::western::house_of_longitude(
+        beijing_houses,
+        beijing_houses.cusp_longitudes_deg[0] - 1e-6);
+    if (!before_cusp || *before_cusp != 12) {
+        std::puts("house before cusp 1 should be house 12");
+        ++failures;
+    }
+
+    StubProvider provider;
+    const qizheng::western::ChartRequest stub_request{
+        kStubBaseJd, 2460889.0000007767, 2460889.0008007409,
+        beijing};
+    const auto chart =
+        qizheng::western::build_chart(provider, stub_request);
+    if (!chart) {
+        std::fprintf(stderr, "stub chart: %s\n",
+                     chart.error().c_str());
+        ++failures;
+    } else {
+        if (!near_angle(chart->angles.ascendant_deg,
+                        beijing_reference.ascendant_deg, 1e-4) ||
+            !near_angle(chart->angles.midheaven_deg,
+                        beijing_reference.midheaven_deg, 1e-4)) {
+            std::puts("stub chart angles mismatch");
+            ++failures;
+        }
+        for (std::size_t index = 0;
+             index < qizheng::western::kBodyCount; ++index) {
+            const auto& row = chart->bodies[index];
+            if (row.body != qizheng::western::kBodyOrder[index] ||
+                !near_abs(row.ecliptic.longitude_deg,
+                          kStubLongitudes[index], 1e-9) ||
+                !near_abs(row.longitude_speed_deg_per_day,
+                          kStubSpeeds[index], 1e-9) ||
+                row.retrograde != kStubRetrograde[index] ||
+                row.zodiac.sign != kStubSigns[index] ||
+                !near_abs(row.zodiac.degree_in_sign,
+                          kStubDegrees[index], 1e-9) ||
+                row.house != kStubHouses[index]) {
+                std::fprintf(stderr, "stub body %zu mismatch\n", index);
+                ++failures;
+            }
+        }
+        if (chart->aspects.size() != kStubAspects.size()) {
+            std::fprintf(stderr, "stub aspect count %zu (want %zu)\n",
+                         chart->aspects.size(), kStubAspects.size());
+            ++failures;
+        } else {
+            for (std::size_t index = 0; index < kStubAspects.size();
+                 ++index) {
+                const auto& actual = chart->aspects[index];
+                const auto& expected = kStubAspects[index];
+                if (actual.first != expected.first ||
+                    actual.second != expected.second ||
+                    actual.kind != expected.kind ||
+                    !near_abs(actual.exact_angle_deg,
+                              expected.exact_angle_deg, 1e-9) ||
+                    !near_abs(actual.separation_deg,
+                              expected.separation_deg, 1e-9) ||
+                    !near_abs(actual.orb_deg, expected.orb_deg,
+                              1e-9)) {
+                    std::fprintf(stderr,
+                                 "stub aspect %zu mismatch\n", index);
+                    ++failures;
+                }
+            }
+        }
+    }
+
+    qizheng::western::ChartOptions custom_options;
+    custom_options.aspect_orbs.sextile_deg = 3.0;
+    const auto custom_chart = qizheng::western::build_chart(
+        provider,
+        qizheng::western::ChartRequest{
+            kStubBaseJd, 2460889.0000007767, 2460889.0008007409,
+            beijing, custom_options});
+    if (!custom_chart || custom_chart->aspects.size() != 5) {
+        std::puts("custom aspect orb count mismatch");
+        ++failures;
+    } else if (std::any_of(
+                   custom_chart->aspects.begin(),
+                   custom_chart->aspects.end(),
+                   [](const qizheng::western::Aspect& aspect) {
+                       return aspect.kind ==
+                              qizheng::western::AspectKind::Sextile;
+                   })) {
+        std::puts("custom aspect orb kept a sextile");
+        ++failures;
+    }
+
+    qizheng::western::ChartOptions whole_sign_options;
+    whole_sign_options.house_system =
+        qizheng::western::HouseSystem::WholeSign;
+    const auto whole_sign_chart = qizheng::western::build_chart(
+        provider,
+        qizheng::western::ChartRequest{
+            kStubBaseJd, 2460889.0000007767, 2460889.0008007409,
+            beijing, whole_sign_options});
+    if (!whole_sign_chart) {
+        std::fprintf(stderr, "whole-sign chart: %s\n",
+                     whole_sign_chart.error().c_str());
+        ++failures;
+    } else {
+        constexpr std::array<double, 12> kWholeSignCusps = {
+            300.0, 330.0, 0.0,  30.0, 60.0,  90.0,
+            120.0, 150.0, 180.0, 210.0, 240.0, 270.0,
+        };
+        for (std::size_t index = 0; index < 12; ++index) {
+            if (!near_angle(
+                    whole_sign_chart->houses.cusp_longitudes_deg[index],
+                    kWholeSignCusps[index], 1e-9)) {
+                std::fprintf(stderr,
+                             "whole-sign chart cusp %zu mismatch\n",
+                             index + 1);
+                ++failures;
+            }
+        }
+    }
+
     failures += expect_error(
         "NaN UT1",
         qizheng::earth_orientation(std::nan(""), 2451545.0));
@@ -276,12 +580,61 @@ int main() {
             qizheng::local_apparent_sidereal_time_deg(
                 sample->gast_deg, qizheng::GeoLocation{70.0, 0.0}),
             sample->true_obliquity_deg, 70.0));
+    failures += expect_error(
+        "NaN zodiac longitude",
+        qizheng::western::zodiac_position(std::nan("")));
+    failures += expect_error(
+        "NaN house longitude",
+        qizheng::western::house_of_longitude(beijing_houses,
+                                             std::nan("")));
+    auto bad_cusps = beijing_houses;
+    bad_cusps.cusp_longitudes_deg[0] = std::nan("");
+    failures += expect_error(
+        "NaN house cusp",
+        qizheng::western::house_of_longitude(bad_cusps, 0.0));
+    auto flat_cusps = beijing_houses;
+    flat_cusps.cusp_longitudes_deg.fill(0.0);
+    failures += expect_error(
+        "house cusps without coverage",
+        qizheng::western::house_of_longitude(flat_cusps, 0.0));
+
+    StubProvider failing;
+    failing.fail_pluto = true;
+    failures += expect_error(
+        "chart provider failure",
+        qizheng::western::build_chart(failing, stub_request));
+    auto bad_orb_request = stub_request;
+    bad_orb_request.options.aspect_orbs.trine_deg = -1.0;
+    failures += expect_error(
+        "negative aspect orb",
+        qizheng::western::build_chart(provider, bad_orb_request));
+    auto bad_latitude_request = stub_request;
+    bad_latitude_request.location.latitude_deg = 90.0;
+    failures += expect_error(
+        "chart latitude at pole",
+        qizheng::western::build_chart(provider, bad_latitude_request));
+    auto bad_longitude_request = stub_request;
+    bad_longitude_request.location.longitude_deg = std::nan("");
+    failures += expect_error(
+        "chart non-finite longitude",
+        qizheng::western::build_chart(provider, bad_longitude_request));
+    auto bad_time_request = stub_request;
+    bad_time_request.jd_tdb = std::nan("");
+    failures += expect_error(
+        "chart non-finite TDB",
+        qizheng::western::build_chart(provider, bad_time_request));
+    auto bad_house_request = stub_request;
+    bad_house_request.options.house_system =
+        static_cast<qizheng::western::HouseSystem>(99);
+    failures += expect_error(
+        "chart unknown house system",
+        qizheng::western::build_chart(provider, bad_house_request));
 
     if (failures != 0) {
-        std::fprintf(stderr, "%d western foundation test(s) failed\n",
+        std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);
         return 1;
     }
-    std::puts("western foundation tests passed");
+    std::puts("western tests passed");
     return 0;
 }

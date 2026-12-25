@@ -1,14 +1,18 @@
 #include "qizheng/western.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <numbers>
 #include <string>
+#include <string_view>
+#include <utility>
 
 namespace qizheng::western {
 namespace {
 
 constexpr double kPi = std::numbers::pi;
+constexpr double kSpeedStepDays = 0.5;
 
 [[nodiscard]] double normalize_degrees(double degrees) noexcept {
     double normalized = std::fmod(degrees, 360.0);
@@ -91,7 +95,90 @@ struct RadianAngles {
     return normalize_degrees(lambda * 180.0 / kPi);
 }
 
+constexpr std::array<std::string_view, kZodiacSignCount> kZodiacNames = {
+    "白羊", "金牛", "双子", "巨蟹", "狮子", "处女",
+    "天秤", "天蝎", "射手", "摩羯", "水瓶", "双鱼",
+};
+
+constexpr std::array<std::string_view, kZodiacSignCount> kZodiacIds = {
+    "aries",   "taurus",  "gemini",   "cancer",
+    "leo",     "virgo",   "libra",    "scorpio",
+    "sagittarius", "capricorn", "aquarius", "pisces",
+};
+
+constexpr std::array<std::string_view, 5> kAspectNames = {
+    "合相", "六合", "刑相", "拱相", "冲相",
+};
+
+constexpr std::array<std::pair<AspectKind, double>, 5> kAspects = {{
+    {AspectKind::Conjunction, 0.0},
+    {AspectKind::Sextile, 60.0},
+    {AspectKind::Square, 90.0},
+    {AspectKind::Trine, 120.0},
+    {AspectKind::Opposition, 180.0},
+}};
+
+[[nodiscard]] double aspect_orb(const AspectOrbs& orbs,
+                                AspectKind kind) noexcept {
+    switch (kind) {
+        case AspectKind::Conjunction: return orbs.conjunction_deg;
+        case AspectKind::Sextile: return orbs.sextile_deg;
+        case AspectKind::Square: return orbs.square_deg;
+        case AspectKind::Trine: return orbs.trine_deg;
+        case AspectKind::Opposition: return orbs.opposition_deg;
+    }
+    return 0.0;
+}
+
+[[nodiscard]] bool valid_orb(double orb) noexcept {
+    return std::isfinite(orb) && orb >= 0.0;
+}
+
+[[nodiscard]] std::expected<void, std::string>
+validate_aspect_orbs(const AspectOrbs& orbs) {
+    if (!valid_orb(orbs.conjunction_deg) ||
+        !valid_orb(orbs.sextile_deg) || !valid_orb(orbs.square_deg) ||
+        !valid_orb(orbs.trine_deg) ||
+        !valid_orb(orbs.opposition_deg)) {
+        return std::unexpected(
+            "aspect orbs must be finite and non-negative");
+    }
+    return {};
+}
+
 }  // namespace
+
+std::string_view zodiac_sign_name(ZodiacSign sign) noexcept {
+    const std::size_t index = static_cast<std::size_t>(sign);
+    return index < kZodiacNames.size() ? kZodiacNames[index]
+                                       : std::string_view{};
+}
+
+std::string_view zodiac_sign_id(ZodiacSign sign) noexcept {
+    const std::size_t index = static_cast<std::size_t>(sign);
+    return index < kZodiacIds.size() ? kZodiacIds[index]
+                                     : std::string_view{};
+}
+
+std::string_view aspect_name(AspectKind kind) noexcept {
+    const std::size_t index = static_cast<std::size_t>(kind);
+    return index < kAspectNames.size() ? kAspectNames[index]
+                                       : std::string_view{};
+}
+
+std::expected<ZodiacPosition, std::string>
+zodiac_position(double longitude_deg) {
+    if (!std::isfinite(longitude_deg)) {
+        return std::unexpected("longitude must be finite");
+    }
+    const double normalized = normalize_degrees(longitude_deg);
+    const std::size_t index =
+        static_cast<std::size_t>(std::floor(normalized / 30.0));
+    return ZodiacPosition{
+        static_cast<ZodiacSign>(index),
+        normalized - 30.0 * static_cast<double>(index),
+    };
+}
 
 std::expected<Angles, std::string>
 angles(double local_apparent_sidereal_time_deg, double true_obliquity_deg,
@@ -203,6 +290,179 @@ house_cusps(HouseSystem system, double local_apparent_sidereal_time_deg,
         }
     }
     return std::unexpected("unknown house system");
+}
+
+std::expected<std::uint8_t, std::string>
+house_of_longitude(const HouseCusps& houses, double longitude_deg) {
+    if (!std::isfinite(longitude_deg)) {
+        return std::unexpected("longitude must be finite");
+    }
+    for (const double cusp : houses.cusp_longitudes_deg) {
+        if (!std::isfinite(cusp)) {
+            return std::unexpected("house cusps must be finite");
+        }
+    }
+
+    const double longitude = normalize_degrees(longitude_deg);
+    for (std::size_t house = 0; house < kHouseCount; ++house) {
+        const double start =
+            normalize_degrees(houses.cusp_longitudes_deg[house]);
+        const double end = normalize_degrees(
+            houses.cusp_longitudes_deg[(house + 1) % kHouseCount]);
+        const double width = normalize_degrees(end - start);
+        if (width <= 0.0) {
+            continue;
+        }
+        const double delta = normalize_degrees(longitude - start);
+        if (delta < width) {
+            return static_cast<std::uint8_t>(house + 1);
+        }
+    }
+    return std::unexpected(
+        "longitude is not covered by the house cusps");
+}
+
+std::expected<Chart, std::string>
+build_chart(const EphemerisProvider& provider,
+            const ChartRequest& request) {
+    if (!std::isfinite(request.jd_tdb)) {
+        return std::unexpected("jd_tdb must be finite");
+    }
+    if (!std::isfinite(request.location.longitude_deg)) {
+        return std::unexpected("location longitude must be finite");
+    }
+    if (!valid_latitude(request.location.latitude_deg)) {
+        return std::unexpected(
+            "location latitude must be in (-90, 90) degrees");
+    }
+    if (const auto valid =
+            validate_aspect_orbs(request.options.aspect_orbs);
+        !valid) {
+        return std::unexpected(valid.error());
+    }
+
+    const auto orientation =
+        qizheng::earth_orientation(request.jd_ut1, request.jd_tt);
+    if (!orientation) {
+        return std::unexpected("earth orientation: " +
+                               orientation.error());
+    }
+    const double last = qizheng::local_apparent_sidereal_time_deg(
+        orientation->gast_deg, request.location);
+    const auto angles_result =
+        angles(last, orientation->true_obliquity_deg,
+               request.location.latitude_deg);
+    if (!angles_result) {
+        return std::unexpected("angles: " + angles_result.error());
+    }
+    const auto houses_result = house_cusps(
+        request.options.house_system, last,
+        orientation->true_obliquity_deg, request.location.latitude_deg);
+    if (!houses_result) {
+        return std::unexpected("houses: " + houses_result.error());
+    }
+
+    std::array<BodyPosition, kBodyCount> bodies{};
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        const Body body = kBodyOrder[index];
+        const auto center = provider.apparent_geocentric_ecliptic(
+            body, request.jd_tdb);
+        if (!center) {
+            return std::unexpected(
+                std::string(qizheng::body_name(body)) + " position: " +
+                center.error());
+        }
+        const auto before = provider.apparent_geocentric_ecliptic(
+            body, request.jd_tdb - kSpeedStepDays);
+        if (!before) {
+            return std::unexpected(
+                std::string(qizheng::body_name(body)) + " before: " +
+                before.error());
+        }
+        const auto after = provider.apparent_geocentric_ecliptic(
+            body, request.jd_tdb + kSpeedStepDays);
+        if (!after) {
+            return std::unexpected(
+                std::string(qizheng::body_name(body)) + " after: " +
+                after.error());
+        }
+        if (!std::isfinite(center->longitude_deg) ||
+            !std::isfinite(before->longitude_deg) ||
+            !std::isfinite(after->longitude_deg)) {
+            return std::unexpected(
+                std::string(qizheng::body_name(body)) +
+                " returned a non-finite longitude");
+        }
+        const double speed =
+            std::remainder(after->longitude_deg -
+                               before->longitude_deg,
+                           360.0) /
+            (2.0 * kSpeedStepDays);
+        if (!std::isfinite(speed)) {
+            return std::unexpected(
+                std::string(qizheng::body_name(body)) +
+                " speed is not finite");
+        }
+        const auto zodiac = zodiac_position(center->longitude_deg);
+        if (!zodiac) {
+            return std::unexpected(
+                std::string(qizheng::body_name(body)) + " zodiac: " +
+                zodiac.error());
+        }
+        const auto house =
+            house_of_longitude(*houses_result, center->longitude_deg);
+        if (!house) {
+            return std::unexpected(
+                std::string(qizheng::body_name(body)) + " house: " +
+                house.error());
+        }
+
+        BodyPosition position;
+        position.body = body;
+        position.ecliptic = *center;
+        position.zodiac = *zodiac;
+        position.longitude_speed_deg_per_day = speed;
+        position.retrograde = speed < 0.0;
+        position.house = *house;
+        bodies[index] = position;
+    }
+
+    Chart chart{request, *orientation, *angles_result, *houses_result,
+                bodies, {}};
+    for (std::size_t first = 0; first < kBodyCount; ++first) {
+        for (std::size_t second = first + 1; second < kBodyCount;
+             ++second) {
+            const double separation = std::abs(std::remainder(
+                chart.bodies[first].ecliptic.longitude_deg -
+                    chart.bodies[second].ecliptic.longitude_deg,
+                360.0));
+            bool found = false;
+            AspectKind best_kind = AspectKind::Conjunction;
+            double best_exact = 0.0;
+            double best_orb = 0.0;
+            for (const auto& [kind, exact] : kAspects) {
+                const double orb = std::abs(separation - exact);
+                if (orb <= aspect_orb(request.options.aspect_orbs, kind) &&
+                    (!found || orb < best_orb)) {
+                    found = true;
+                    best_kind = kind;
+                    best_exact = exact;
+                    best_orb = orb;
+                }
+            }
+            if (found) {
+                chart.aspects.push_back(Aspect{
+                    kBodyOrder[first],
+                    kBodyOrder[second],
+                    best_kind,
+                    best_exact,
+                    separation,
+                    best_orb,
+                });
+            }
+        }
+    }
+    return chart;
 }
 
 }  // namespace qizheng::western

@@ -191,8 +191,11 @@ ctest --test-dir build-app --output-on-failure
   （Placidus 与整宫制）；天王/海王/冥王视位置参照已加入
   `qizheng.jpl`；测试见 `qizheng.western` 与
   [docs/WESTERN.md](docs/WESTERN.md)；
-- 下一步（尚未实现）：在共享基础上实现西洋本命盘领域（热带星座与度数、
-  主要相位、逆行、本命盘请求/结果），再做盘种菜单、西洋单页与基本输入；
+- 已实现西洋本命盘领域：十曜（日、月、水、金、火、木、土、天王、海王、
+  冥王）视位置、±0.5 天中心差分速度与逆行、热带星座/度数、主要相位与
+  `AspectOrbs`、宫头到落宫、`ChartRequest`/`Chart`/`build_chart`；
+  测试见 `qizheng.western`；见 [docs/WESTERN.md](docs/WESTERN.md)；
+- 下一步（尚未实现）：盘种菜单、西洋本命盘单页与基本时间/地点输入；
   之后按 ADR-0016 回补七政四余，最后扩展西洋盘种。
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
 - 本地有数据时默认 `ctest` 为 17/17 通过；无数据时两个 JPL 依赖测试按 77 跳过；
@@ -204,8 +207,8 @@ ctest --test-dir build-app --output-on-failure
   整页摘要，但四柱/节气月推算、`Chart` 接入、应用内年柱/月支直接输入/
   选择器（已有键盘步进）与完整规则面板尚未实现；应用内日期/时间编辑、
   时支直接选择/日时步进、盘面指针交互、应用安装与视觉回归也尚未实现；
-  西洋占星本命盘与盘种菜单已规划但尚未实现；外行星仍用质心段；GoodStar
-  其余数表待导入。
+  西洋本命盘领域已实现，应用盘种菜单与西洋页面尚未实现；外行星仍用
+  质心段；GoodStar 其余数表待导入。
 
 ## 工作方式
 
@@ -225,8 +228,8 @@ ctest --test-dir build-app --output-on-failure
   也支持 tabs/segmented 交互。现有 qizheng `Body`/JPL 已包含天王、海王、
   冥王；规划时没有地点、本地恒星时、上升/中天、宫位与相位。结论：先做
   共享地点/恒星时/宫位基础，再做西洋本命盘领域与盘种菜单页面；地点、
-  恒星时、上升/中天与宫位现已实现（见下一条），相位与本命盘领域仍待
-  实现；来源：
+  恒星时、上升/中天与宫位、星座/相位/逆行与本命盘领域现已实现（见下两条）；
+  来源：
   [Moira](https://github.com/wrz1911/moira-modern) 的 `ChartMode.java`、
   `ModeDialog.java`、`moira_s.prop`，[libliui](https://github.com/wrz1911/libliui)
   的 `ui/menu.hpp`、`xun.hpp`，以及本仓库 `include/qizheng/astro.hpp`、
@@ -243,6 +246,12 @@ ctest --test-dir build-app --output-on-failure
   来源：[IERS 表 5.2e](https://iers-conventions.obspm.fr/content/chapter5/additional_info/tab5.2e.txt)、
   [ERFA](https://github.com/liberfa/erfa)、
   [Swiss Ephemeris](https://www.astro.com/swisseph/)（仅开发期对照）。
+- **西洋本命盘领域（2026-12-25，已实现）**：十曜使用现有 JPL provider
+  的视地心黄经；五类主要相位为本项目定义，默认容许度合 8°、六合 6°、
+  刑 7°、拱 7°、冲 8°，可由 `AspectOrbs` 显式覆盖，不复制 Moira 的
+  `aspects_orb` 配置。速度使用 TDB ±0.5 天中心差分；落宫由相邻宫头的
+  前向黄道弧判断。桩 provider 测试覆盖顺序/经度/速度/逆行/星座/宫位/
+  相位/错误路径；真实星历位置与天王/海王/冥王已有 Skyfield/DE440s 参照。
 - **大限起岁（2026-12-25，已实现）**：GoodStar `qizheng-data` 的
   `data/limits.json` 给出 `wholeYears = 11 + floor(命度在命宫里的度数 / 3)`
   与命宫以后各宫年数。关键在读印刷星案时，整数古度取该度正中，即

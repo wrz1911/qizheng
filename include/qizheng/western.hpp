@@ -5,6 +5,12 @@
 #include <cstdint>
 #include <expected>
 #include <string>
+#include <string_view>
+#include <vector>
+
+#include "qizheng/ephemeris.hpp"
+#include "qizheng/geo.hpp"
+#include "qizheng/sidereal.hpp"
 
 namespace qizheng::western {
 
@@ -31,6 +37,90 @@ struct HouseCusps {
     std::array<double, kHouseCount> cusp_longitudes_deg{};
 };
 
+/// 西洋本命盘使用的十曜，顺序固定为日、月、水、金、火、木、土、天、海、冥。
+inline constexpr std::size_t kBodyCount = 10;
+inline constexpr std::array<Body, kBodyCount> kBodyOrder = {
+    Body::Sun,     Body::Moon,   Body::Mercury, Body::Venus,
+    Body::Mars,    Body::Jupiter, Body::Saturn,  Body::Uranus,
+    Body::Neptune, Body::Pluto,
+};
+
+/// 热带黄道十二星座，从白羊起每 30° 一个。
+enum class ZodiacSign : std::uint8_t {
+    Aries,
+    Taurus,
+    Gemini,
+    Cancer,
+    Leo,
+    Virgo,
+    Libra,
+    Scorpio,
+    Sagittarius,
+    Capricorn,
+    Aquarius,
+    Pisces,
+};
+
+inline constexpr std::size_t kZodiacSignCount = 12;
+
+/// 某一度黄经所在的星座与星座内度数。
+struct ZodiacPosition {
+    ZodiacSign sign = ZodiacSign::Aries;
+    /// 从该星座 0° 量起的度数，[0, 30)。
+    double degree_in_sign = 0.0;
+};
+
+/// 星座的中文名（如“白羊”）与稳定 ASCII 标识（如“aries”）。
+[[nodiscard]] std::string_view zodiac_sign_name(ZodiacSign sign) noexcept;
+[[nodiscard]] std::string_view zodiac_sign_id(ZodiacSign sign) noexcept;
+
+/// 把（通常为视）黄经换算为热带星座与星座内度数。
+[[nodiscard]] std::expected<ZodiacPosition, std::string>
+zodiac_position(double longitude_deg);
+
+/// 西洋本命盘的主要相位类型。
+enum class AspectKind : std::uint8_t {
+    Conjunction,  // 合相 0°
+    Sextile,      // 六合 60°
+    Square,       // 刑相 90°
+    Trine,        // 拱相 120°
+    Opposition,   // 冲相 180°
+};
+
+[[nodiscard]] std::string_view aspect_name(AspectKind kind) noexcept;
+
+/// 主要相位的容许度（orb），单位度；由调用方显式提供，默认值只是入口
+/// 选项，不是隐式全局偏好。
+struct AspectOrbs {
+    double conjunction_deg = 8.0;
+    double sextile_deg = 6.0;
+    double square_deg = 7.0;
+    double trine_deg = 7.0;
+    double opposition_deg = 8.0;
+};
+
+/// 两颗星曜之间的一条相位；`orb_deg` 是实际角距与精确相位角的绝对差。
+struct Aspect {
+    Body first = Body::Sun;
+    Body second = Body::Moon;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 本命盘中的星曜位置。
+struct BodyPosition {
+    Body body = Body::Sun;
+    EclipticPosition ecliptic{};
+    ZodiacPosition zodiac{};
+    /// 视黄经速度（度/天），正值顺行、负值逆行；由中心差分得到。
+    double longitude_speed_deg_per_day = 0.0;
+    bool retrograde = false;
+    /// 所在宫位，1..12。
+    std::uint8_t house = 1;
+};
+
 /// 由地方视恒星时、真黄赤交角与地理纬度求上升点与中天。
 ///
 /// 输入角度单位均为度；地方视恒星时应包含测站东经。纬度取北纬为正。
@@ -47,5 +137,58 @@ angles(double local_apparent_sidereal_time_deg,
 house_cusps(HouseSystem system,
             double local_apparent_sidereal_time_deg,
             double true_obliquity_deg, double latitude_deg);
+
+/// 由十二宫宫头判断某黄经所在的宫位，返回 1..12。
+///
+/// 宫位按第一宫到第十二宫顺序取相邻宫头之间的前向黄道弧；宫头本身属于
+/// 以它为起点的宫位。宫头不全或覆盖不完整时返回错误。
+[[nodiscard]] std::expected<std::uint8_t, std::string>
+house_of_longitude(const HouseCusps& houses, double longitude_deg);
+
+/// 西洋本命盘计算选项。
+struct ChartOptions {
+    HouseSystem house_system = HouseSystem::Placidus;
+    AspectOrbs aspect_orbs{};
+};
+
+/// 西洋本命盘输入。
+///
+/// TDB 用于星历视位置，UT1 用于恒星时，TT 用于岁差/章动与恒星时多项式；
+/// 三者必须显式分别提供。地理纬度为北纬正、经度为东经正。时区/夏令时
+/// 仍在输入层处理。
+struct ChartRequest {
+    ChartRequest(double tdb_jd, double ut1_jd, double tt_jd,
+                 GeoLocation geo_location,
+                 ChartOptions chart_options = {})
+        : jd_tdb(tdb_jd),
+          jd_ut1(ut1_jd),
+          jd_tt(tt_jd),
+          location(geo_location),
+          options(chart_options) {}
+
+    double jd_tdb;
+    double jd_ut1;
+    double jd_tt;
+    GeoLocation location;
+    ChartOptions options;
+};
+
+/// 西洋本命盘结果；`bodies` 顺序与 `kBodyOrder` 一致。
+struct Chart {
+    ChartRequest request;
+    EarthOrientation orientation{};
+    Angles angles{};
+    HouseCusps houses{};
+    std::array<BodyPosition, kBodyCount> bodies{};
+    std::vector<Aspect> aspects;
+};
+
+/// 由星历 provider 与显式输入构建西洋本命盘。
+///
+/// 星体位置由 provider 的视地心黄经得到；速度采用 ±0.5 天的中心差分，
+/// 仅用于逆行判断与速度显示。相位先取主要五项，按 `AspectOrbs` 判定；
+/// 若多类相位同时落在容许度内，取角距误差最小者。
+[[nodiscard]] std::expected<Chart, std::string>
+build_chart(const EphemerisProvider& provider, const ChartRequest& request);
 
 }  // namespace qizheng::western
