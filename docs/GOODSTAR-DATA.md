@@ -182,11 +182,11 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
 - 内容：144 个命名星格、7 组按宫/星/神煞名组合的参数化条目，以及各条
   `sources`（书名、版本、卷次、篇名、维基文库/扫描页链接与原文）；
   文件不再细分机读条件。
-- 实现：当前 88 条可由 `Chart` 与显式出生月支/昼夜上下文判定的规则编码于
+- 实现：当前 91 条可由 `Chart` 与显式出生月支/昼夜上下文判定的规则编码于
   [`../src/star_pattern.cpp`](../src/star_pattern.cpp)，API 为
   `qizheng::star_patterns(chart, StarPatternContext{month_branch, day_birth})`
   （单参数重载以空上下文调用）；规则原文对照、取义与未实现边界见
-  [STAR_PATTERNS.md](STAR_PATTERNS.md)。剩余 56 个命名条目与 7 组
+  [STAR_PATTERNS.md](STAR_PATTERNS.md)。剩余 53 个命名条目与 7 组
   参数化条目尚未实现；吉/忌/未分只按来源篇名中的“合格”“忌格/愚格”
   标注（ADR-0075），不作强弱推断；本轮不生成派生 C++ 字符串表，直接
   保留原文件。
@@ -222,7 +222,7 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
   [HUAYAO.md](HUAYAO.md)。
 - 神煞 99 张表、七条规则与干神/卦气见 [SHENSHA.md](SHENSHA.md)。
 - 星格 `styles.json` 已导入（144 个命名星格、7 组参数化条目），当前
-  88 条规则见 [STAR_PATTERNS.md](STAR_PATTERNS.md)；其余条目尚未实现。
+  91 条规则见 [STAR_PATTERNS.md](STAR_PATTERNS.md)；其余条目尚未实现。
   更新星格数据时保持 `third_party/goodstar/styles.json` 与固定提交
   原文件逐字节一致；规则表变更后同步更新 [STAR_PATTERNS.md](STAR_PATTERNS.md)。
 - 当前宿制只实现了 `MansionScheme::Shoushi`（授时历黄道宿度）；
@@ -244,7 +244,7 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
 
 以下内容尚未实现，或数据尚未导入，不能视为已实现：
 
-- 《郑氏星案》四十盘；星格其余条目（当前实现 88 条明确规则）。
+- 《郑氏星案》四十盘；星格其余条目（当前实现 91 条明确规则）。
 
 何柏良《中国古代天文基本参考星表》目前只导入了 GoodStar 整理出的 28+2
 距星条目；更广泛的星表内容尚未导入。传播距星数据时仍须同时署名原星表。

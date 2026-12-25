@@ -365,8 +365,9 @@ int main() {
             ++failures;
         }
 
-        const std::array<std::string_view, 88> kNames = {
-            "七政入垣", "出干入巽", "勾陈镇殿", "四余独步", "土号太常",
+        const std::array<std::string_view, 91> kNames = {
+            "七政入垣", "出干入巽", "勾陈镇殿", "双鱼戏水", "四余独步",
+            "土号太常",
             "土在木宫", "土埋双女", "土好宝瓶", "土居水地", "土日合照",
             "土水相激", "土罗相会", "土荧相会", "土计掩月", "土金坚实",
             "天地开明",
@@ -380,8 +381,9 @@ int main() {
             "木罗会合", "木蔽阳光", "朱雀衔符", "水临双女", "水乘火位",
             "水土朝北", "水土相会", "水居土室", "水泛白羊", "水润金明",
             "水清宝瓶",
-            "水火相刑", "泉枯牛壑", "火到金乡", "火土会牛", "火土高强",
-            "火孛共战", "火居水地", "火旺南离", "火月同宵", "火烧牛角",
+            "水火相刑", "水计相刑", "泉枯牛壑", "火到金乡", "火土会牛",
+            "火土高强", "火孛共战", "火孛擎天", "火居水地", "火旺南离",
+            "火月同宵", "火烧牛角",
             "火照天门", "火罗犯日", "火金交战",
             "炁日同宫", "玄武持旗", "玉女嫦娥", "白虎从驾", "罗犯太阳",
             "罗计中分", "荧惑居垣", "虎啸猿吟", "计犯太阳", "身居福地",
@@ -894,6 +896,13 @@ int main() {
                      set_palace(target, qizheng::ChartBody::Mars,
                                 qizheng::EarthlyBranch::You);
                  }},
+                {"水计相刑",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Mercury,
+                                qizheng::EarthlyBranch::Chou);
+                     set_palace(target, qizheng::ChartBody::JiDu,
+                                qizheng::EarthlyBranch::Chou);
+                 }},
                 {"火金交战",
                  [&](qizheng::Chart& target) {
                      set_palace(target, qizheng::ChartBody::Mars,
@@ -924,8 +933,25 @@ int main() {
                      set_palace(target, qizheng::ChartBody::YueBei,
                                 qizheng::EarthlyBranch::Chou);
                  }},
+                {"双鱼戏水",
+                 [&](qizheng::Chart& target) {
+                     target.life.palace = qizheng::EarthlyBranch::Hai;
+                     target.life.position.mansion =
+                         qizheng::Mansion::Bi;
+                     set_palace(target, qizheng::ChartBody::Mercury,
+                                qizheng::EarthlyBranch::Hai);
+                     set_mansion(target, qizheng::ChartBody::Mercury,
+                                 qizheng::Mansion::Bi);
+                 }},
+                {"火孛擎天",
+                 [&](qizheng::Chart& target) {
+                     set_mansion(target, qizheng::ChartBody::Mars,
+                                 qizheng::Mansion::Shi);
+                     set_mansion(target, qizheng::ChartBody::YueBei,
+                                 qizheng::Mansion::Bi);
+                 }},
             };
-        if (cases.size() != 75) {
+        if (cases.size() != 78) {
             std::puts("star pattern test list mismatch");
             ++failures;
         }

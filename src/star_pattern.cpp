@@ -174,6 +174,13 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
         together(chart, ChartBody::Saturn, ChartBody::Sun)) {
         add("勾陈镇殿", "辰戌丑未月，土与日同宫");
     }
+    // #13 双鱼戏水
+    if (chart.life.palace == EarthlyBranch::Hai &&
+        chart.life.position.mansion == Mansion::Bi &&
+        in_palace(chart, ChartBody::Mercury, {EarthlyBranch::Hai}) &&
+        in_mansion(chart, ChartBody::Mercury, {Mansion::Bi})) {
+        add("双鱼戏水", "命宫在亥、命度在壁，水星同在亥宫壁宿");
+    }
     // #17 四余独步
     {
         const std::array<ChartBody, 4> four_remainders = {
@@ -486,6 +493,10 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
     if (together(chart, ChartBody::Mercury, ChartBody::Mars)) {
         add("水火相刑", "水、火同宫");
     }
+    // #92 水计相刑
+    if (together(chart, ChartBody::Mercury, ChartBody::JiDu)) {
+        add("水计相刑", "水、计同宫（居辰地或在命宫尤忌）");
+    }
     // #93 泉枯牛壑
     if (in_palace(chart, ChartBody::Mercury, {EarthlyBranch::Chou}) &&
         in_palace(chart, ChartBody::Venus, {EarthlyBranch::Chou})) {
@@ -513,6 +524,14 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
     // #97 火孛共战
     if (together(chart, ChartBody::Mars, ChartBody::YueBei)) {
         add("火孛共战", "火、孛同宫");
+    }
+    // #98 火孛擎天
+    if ((in_mansion(chart, ChartBody::Mars, {Mansion::Shi}) &&
+         in_mansion(chart, ChartBody::YueBei, {Mansion::Bi})) ||
+        (in_mansion(chart, ChartBody::Mercury, {Mansion::Zhen}) &&
+         in_mansion(chart, ChartBody::Mars, {Mansion::Yi}))) {
+        add("火孛擎天",
+            "火在室且孛在壁，或水在轸且火在翼");
     }
     // #99 火居水地
     if (in_palace(chart, ChartBody::Mars,
