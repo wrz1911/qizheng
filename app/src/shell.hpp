@@ -39,7 +39,7 @@ inline constexpr float kShellCompositePanelHeight = 310.0f;
 inline constexpr float kShellTransitSearchPanelWidth = 540.0f;
 inline constexpr float kShellTransitSearchPanelHeight = 560.0f;
 
-/// 应用支持的九个盘种。
+/// 应用支持的十个盘种。
 enum class ChartKind : std::uint8_t {
     Qizheng,
     Western,
@@ -50,9 +50,10 @@ enum class ChartKind : std::uint8_t {
     WesternComposite,
     WesternRelationship,
     WesternSolarArc,
+    WesternComparison,
 };
 
-inline constexpr std::size_t kChartKindCount = 9;
+inline constexpr std::size_t kChartKindCount = 10;
 
 [[nodiscard]] constexpr std::string_view chart_kind_label(
     ChartKind kind) noexcept {
@@ -66,6 +67,7 @@ inline constexpr std::size_t kChartKindCount = 9;
         case ChartKind::WesternComposite: return "组合盘";
         case ChartKind::WesternRelationship: return "关系盘";
         case ChartKind::WesternSolarArc: return "太阳弧角";
+        case ChartKind::WesternComparison: return "比较盘";
     }
     return "未知";
 }
@@ -116,12 +118,13 @@ inline constexpr std::size_t kChartKindCount = 9;
         case ChartKind::WesternComposite: return "composite";
         case ChartKind::WesternRelationship: return "relationship";
         case ChartKind::WesternSolarArc: return "solar-arc";
+        case ChartKind::WesternComparison: return "comparison";
     }
     return "unknown";
 }
 
 /// 盘种菜单中的固定顺序：七政四余、西洋占星、太阳返照、太阴返照、流年、
-/// 推运、组合盘、关系盘、太阳弧角。
+/// 推运、组合盘、关系盘、太阳弧角、比较盘。
 [[nodiscard]] constexpr ChartKind chart_kind_at(
     std::size_t index) noexcept {
     switch (index) {
@@ -134,6 +137,7 @@ inline constexpr std::size_t kChartKindCount = 9;
         case 6: return ChartKind::WesternComposite;
         case 7: return ChartKind::WesternRelationship;
         case 8: return ChartKind::WesternSolarArc;
+        case 9: return ChartKind::WesternComparison;
         default: return ChartKind::Qizheng;
     }
 }
@@ -157,6 +161,7 @@ struct ShellViews {
     const WesternViewModel* western_composite = nullptr;
     const WesternViewModel* western_relationship = nullptr;
     const WesternViewModel* western_solar_arc = nullptr;
+    const WesternComparisonViewModel* western_comparison = nullptr;
     const PartnerInputCurrent* partner = nullptr;
     const CompositeInputCurrent* composite_input = nullptr;
     const TransitSearchCurrent* transit_search = nullptr;

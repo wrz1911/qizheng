@@ -2030,6 +2030,300 @@ template <std::size_t N>
     return draw_footer(surface, view);
 }
 
+constexpr std::array<float, 2> kComparisonColumnX = {30.0f, 840.0f};
+constexpr std::array<float, 2> kComparisonWheelCx = {420.0f, 1230.0f};
+constexpr float kComparisonColumnWidth = 780.0f;
+constexpr float kComparisonWheelCy = 330.0f;
+constexpr float kComparisonWheelRadius = 235.0f;
+constexpr float kComparisonWheelScale = 0.632f;
+
+[[nodiscard]] libliui_result draw_comparison_header(
+    const PageSurface& surface) {
+    TextStyle title;
+    if (const auto result = surface.style(
+            TextRole::title, ThemeColor::text, 24.0f, true, title);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.text_baseline(
+            kLeftX, 42.0f, "比较盘", title);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    float title_width = 0.0f;
+    if (const auto result = surface.width("比较盘", title, title_width);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    TextStyle subtitle;
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text_dim, 12.2f, false,
+            subtitle);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.text_baseline(
+            kLeftX + title_width + 14.0f, 42.0f,
+            "两盘并列 · 各盘独立宫位与相位", subtitle);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    TextStyle hint;
+    if (const auto result = surface.style(
+            TextRole::body, ThemeColor::text_dim, 11.2f, false,
+            hint);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.text_baseline(
+            kContentRight, 42.0f, "第二盘由顶部“第二盘”面板修改", hint,
+            TextAnchor::end);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    Color border;
+    if (const auto result = surface.color(ThemeColor::border, border);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    return surface.fill(kLeftX, 60.0f, kContentRight - kLeftX, 0.8f,
+                        border);
+}
+
+[[nodiscard]] libliui_result draw_comparison_footer(
+    const PageSurface& surface, std::string_view footer) {
+    Color border;
+    if (const auto result = surface.color(ThemeColor::border, border);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.fill(
+            kLeftX, 838.0f, kContentRight - kLeftX, 0.8f, border);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    TextStyle style;
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text_dim, 10.6f, false,
+            style);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    return surface.text_top(
+        kLeftX, 846.0f,
+        footer.empty() ? std::string_view{"比较盘 · 两盘独立宫位与相位"}
+                       : footer,
+        style);
+}
+
+[[nodiscard]] libliui_result draw_comparison_column(
+    const PageSurface& surface, const Canvas& canvas, const Theme& theme,
+    const WesternComparisonViewModel& comparison, std::size_t index,
+    float offset_x, float offset_y, float scale) {
+    const WesternViewModel& view =
+        index == 0 ? comparison.first : comparison.second;
+    const float column_x = kComparisonColumnX[index];
+    const float center_x = kComparisonWheelCx[index];
+
+    TextStyle part_label;
+    if (const auto result = surface.style(
+            TextRole::label, ThemeColor::accent, 13.0f, true,
+            part_label);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.text_top(
+            center_x, 68.0f, index == 0 ? "第一盘" : "第二盘",
+            part_label, TextAnchor::center);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_western_wheel_at(
+            canvas, view, theme, offset_x + center_x * scale,
+            offset_y + kComparisonWheelCy * scale,
+            kComparisonWheelRadius * scale,
+            scale * kComparisonWheelScale);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+
+    TextStyle info;
+    TextStyle info_dim;
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text, 9.8f, false, info);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text_dim, 9.8f, false,
+            info_dim);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    const std::size_t row_base = index * 2;
+    if (row_base + 1 < comparison.rows.size()) {
+        if (const auto result = surface.text_row(
+                center_x, 571.0f, 14.0f,
+                comparison.rows[row_base].value, info,
+                TextAnchor::center);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        if (const auto result = surface.text_row(
+                center_x, 587.0f, 14.0f,
+                comparison.rows[row_base + 1].value, info_dim,
+                TextAnchor::center);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    }
+
+    TextStyle header;
+    TextStyle sign_style;
+    TextStyle house_style;
+    TextStyle speed_style;
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text_dim, 9.4f, false,
+            header);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text, 10.0f, false,
+            sign_style);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text_dim, 9.8f, false,
+            house_style);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text_dim, 9.6f, false,
+            speed_style);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    constexpr float kTableHeaderTop = 604.0f;
+    constexpr float kTableHeaderHeight = 14.0f;
+    constexpr float kTableRowTop = 624.0f;
+    constexpr float kTableRowHeight = 16.0f;
+    constexpr float kNameX = 0.0f;
+    constexpr float kSignX = 52.0f;
+    constexpr float kHouseX = 225.0f;
+    constexpr float kSpeedX = 285.0f;
+    if (const auto result = surface.text_row(
+            column_x + kNameX, kTableHeaderTop, kTableHeaderHeight,
+            "曜", header);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.text_row(
+            column_x + kSignX, kTableHeaderTop, kTableHeaderHeight,
+            "星座度数", header);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.text_row(
+            column_x + kHouseX, kTableHeaderTop, kTableHeaderHeight,
+            "宫位", header);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.text_row(
+            column_x + kSpeedX, kTableHeaderTop, kTableHeaderHeight,
+            "速度", header);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    Color border;
+    if (const auto result = surface.color(ThemeColor::border, border);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.fill(
+            column_x, 620.0f, kComparisonColumnWidth, 0.6f, border);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    for (std::size_t body_index = 0;
+         body_index < western::kBodyCount; ++body_index) {
+        const WesternBodyRow& row = view.bodies[body_index];
+        const float top =
+            kTableRowTop +
+            kTableRowHeight * static_cast<float>(body_index);
+        TextStyle name_style;
+        if (const auto result = surface.style(
+                TextRole::label, body_color(row.body), 10.5f, true,
+                name_style);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        TextStyle row_speed = speed_style;
+        if (row.retrograde) {
+            row_speed = TextStyle{};
+            if (const auto result = surface.style(
+                    TextRole::caption, ThemeColor::accent, 9.6f, false,
+                    row_speed);
+                result != LIBLIUI_RESULT_OK) {
+                return result;
+            }
+        }
+        if (const auto result = surface.text_row(
+                column_x + kNameX, top, kTableRowHeight, row.name,
+                name_style);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        if (const auto result = surface.text_row(
+                column_x + kSignX, top, kTableRowHeight,
+                row.sign_degree, sign_style);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        if (const auto result = surface.text_row(
+                column_x + kHouseX, top, kTableRowHeight, row.house,
+                house_style);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        if (const auto result = surface.text_row(
+                column_x + kSpeedX, top, kTableRowHeight, row.speed,
+                row_speed);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    }
+    TextStyle footer;
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text_dim, 8.8f, false,
+            footer);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.text_row(
+            center_x, 796.0f, 12.0f, view.footer, footer,
+            TextAnchor::center);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    TextStyle aspect_note;
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text_dim, 9.2f, false,
+            aspect_note);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    const std::string aspect_text =
+        "盘内相位 " + std::to_string(view.aspects.size()) +
+        " 条（盘内连线）";
+    return surface.text_row(
+        center_x, 810.0f, 12.0f, aspect_text, aspect_note,
+        TextAnchor::center);
+}
+
 }  // namespace
 
 libliui_result draw_western_page(const Canvas& canvas,
@@ -2050,6 +2344,40 @@ libliui_result draw_western_page(const Canvas& canvas,
     }
     return draw_western_page_at(canvas, view, theme, area.x + viewport.x,
                                 area.y + viewport.y, viewport.scale);
+}
+
+libliui_result draw_western_comparison_page(
+    const Canvas& canvas, const libliui::core::Rect& area,
+    const WesternComparisonViewModel& view, const Theme& theme) {
+    if (area.width <= 0.0f || area.height <= 0.0f) {
+        return LIBLIUI_RESULT_OK;
+    }
+    if (const auto result = as_result(canvas.fill_rect(
+            {area.x, area.y, area.width, area.height}, rgb(0xf7f8fb)));
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    const PageViewport viewport = fit_page_viewport(area.width, area.height);
+    if (viewport.scale <= 0.0f) {
+        return LIBLIUI_RESULT_OK;
+    }
+    const float offset_x = area.x + viewport.x;
+    const float offset_y = area.y + viewport.y;
+    const PageSurface surface(canvas, theme, offset_x, offset_y,
+                              viewport.scale);
+    if (const auto result = draw_comparison_header(surface);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    for (std::size_t index = 0; index < 2; ++index) {
+        if (const auto result = draw_comparison_column(
+                surface, canvas, theme, view, index, offset_x, offset_y,
+                viewport.scale);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    }
+    return draw_comparison_footer(surface, view.footer);
 }
 
 }  // namespace qizheng::app

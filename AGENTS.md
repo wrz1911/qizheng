@@ -25,7 +25,7 @@
 | 规则/数表 | 使用公开、可署名的数据来源，保留出处与许可；不复制 Moira GPL 表 |
 | UI | 应用层基于主线 libliui；首版为仓库内可选 `app/`，领域库不依赖 libliui |
 | 排盘界面 | 每个盘种单一整页浅色盘面，圆环按实际度数排布，四周信息常显；盘种之间用现成菜单切换；不维护显示模式/主题切换；参考 Moira 高分辨率界面的排版，不复制其 GPL 代码或资源 |
-| 西洋占星 | 与七政四余同属一个应用；先做热带黄道本命盘（七政三王、Placidus/整宫制、主要相位、逆行），用 libliui 现成菜单做盘种切换；太阳/太阴返照、流年双轮页、推运双轮页、太阳弧角双轮页、组合盘单轮页、第二盘输入面板、组合盘参考地点面板与双轮关系盘页已接入（关系盘与组合中点盘领域已实现），推运日期搜索/比较与小行星、恒星后补 |
+| 西洋占星 | 与七政四余同属一个应用；先做热带黄道本命盘（七政三王、Placidus/整宫制、主要相位、逆行），用 libliui 现成菜单做盘种切换；太阳/太阴返照、流年双轮页、推运双轮页、太阳弧角双轮页、组合盘单轮页、第二盘输入面板、组合盘参考地点面板、双轮关系盘页与比较盘并排页已接入（关系盘与组合中点盘领域已实现），推运日期搜索与小行星、恒星后补 |
 | 推进顺序 | 共享天文与输入基础 → 西洋本命盘领域 → 盘种菜单、西洋单页与基本输入 → 七政四余未完成项 → 西洋进阶盘种 |
 | 开发方式 | 过程透明：每个里程碑提交并推送 GitHub；不重写历史 |
 | 精度 | 不要求逐位复现 Moira/SWE 的 0.0001° 结果；定义并验收自己的精度与边界 |
@@ -211,7 +211,7 @@ ctest --test-dir build-app --output-on-failure
   独立 JDN 日柱/时柱循环与非法输入；应用接入由 ADR-0020 完成，四柱用时
   留空时仍使用显式年/月/时柱；见 ADR-0019 与 [docs/SIZHU.md](docs/SIZHU.md)；
 - 已实现可选 `app/`：libliui Wayland 窗口与七政四余、西洋占星、太阳返照、
-  太阴返照、流年、推运、组合盘、关系盘、太阳弧角九个盘种；Xun 只承载一个 `qizheng.shell` 自定义叶子；顶部 40px 栏用
+  太阴返照、流年、推运、组合盘、关系盘、太阳弧角、比较盘十个盘种；Xun 只承载一个 `qizheng.shell` 自定义叶子；顶部 40px 栏用
   `MenuButton` + `Menu` 切换盘种，当前项带选中标记，点击菜单外或 `Esc`
   关闭；右侧“时间/地点”“第二盘”与“参考地点”`Button` 分别打开第一盘
   固定输入面板、第二盘输入浮层与组合盘宫头/参考地点面板。每个盘种仍是
@@ -284,8 +284,8 @@ ctest --test-dir build-app --output-on-failure
   窗口 1620×880，最小 1280×720；页面坐标、字号与线宽在 `page.*`
   手动换算，顶部菜单在窗口坐标独立绘制。应用测试
   `qizheng.app` 无头验证单页外壳、视口适配、七政键盘映射与摘要、西洋
-  本命、太阳/太阴返照、流年、推运、太阳弧、组合盘与关系盘视图、十二宫
-  起岁文本、九项菜单标签/选中标志、按钮打开、菜单项选择、
+  本命、太阳/太阴返照、流年、推运、太阳弧、组合盘、关系盘与比较盘视图、十二宫
+  起岁文本、十项菜单标签/选中标志、按钮打开、菜单项选择、
   `Esc` 与菜单外关闭；另核对 `parse_chart_input` 与输入面板的预填、字段聚焦、文本
   编辑、Tab/Shift+Tab、基准/宫制/昼夜分段、四柱用时解析/四柱摘要/锁定标记、
   卦气昼夜与 `guaqi_text`、神煞 99 表数量与关键索引/取值、盘圈神煞环
@@ -395,9 +395,17 @@ ctest --test-dir build-app --output-on-failure
   为本命/目标/推进/年龄/太阳弧/留空说明；页面复用双轮布局但标题为
   “太阳弧角/太阳弧方向 · 宫制”，左栏“本命盘面/本命十二宫宫头/说明/太阳弧”，
   中心线为方向→本命相位；目标留空取星盘时刻（弧 0），目标早于本命时
-  该盘不可用；`qizheng.app` 核对九项菜单、空目标/显式目标/领域对照与
-  非法目标失败；真实 LAP 核对九项菜单、`state.solar_arc`、目标时刻、
+  该盘不可用；`qizheng.app` 当时核对九项菜单、空目标/显式目标/领域对照与
+  非法目标失败；真实 LAP 核对当时九项菜单、`state.solar_arc`、目标时刻、
   不可用边界与页面截图；
+- 已实现应用西洋比较盘：盘种菜单扩为十项并追加“比较盘”（LAP/CLI 标识
+  `comparison`）；`WesternComparisonViewModel` 保存两张独立本命
+  `WesternViewModel`、四行时间/角度摘要与页脚；页面为 1640×900 的左右
+  并排双轮（各自完整本命盘，半径 235、中心 x=420/1230、y=330），各列
+  本盘 UT1/地点、上升/中天/宫制、十曜表、盘内相位条数与福点；不计算
+  跨盘相位、互落宫位或组合中点；第二盘沿用现有输入面板；`qizheng.app`
+  核对双盘独立性、四行摘要与第十项菜单；真实 LAP 核对菜单切换、
+  `state.comparison`、第二盘提交/清空重建与截图；详见下面项目记忆；
 - 已实现应用西洋次限推运单轮盘（后由 ADR-0049 扩为双轮）：盘种菜单扩为
   六项（推运，LAP/CLI 标识 `progression`）；共享目标时刻在推运盘作目标
   日期；视图模型 `make_western_progression_view_model` 以次限时间键重建
@@ -485,10 +493,10 @@ ctest --test-dir build-app --output-on-failure
   核对关系盘视图五行/互落宫位/跨盘相位/非法第二盘与八项菜单；真实 LAP
   核对菜单切换、第二盘面板更新两页、清空第二盘时间后跟随第一盘与快照；
   八盘种菜单重拍；关系盘双盘宫头/升中并列由 ADR-0042 接入，圆盘叠加
-  第二盘宫头由 ADR-0046 接入；尚未实现关系盘相位过滤/搜索与比较盘；
+  第二盘宫头由 ADR-0046 接入；尚未实现关系盘相位过滤/搜索；
 - 下一步（尚未实现）：关系盘相位过滤/搜索；参考地点
   的城市库/可搜索地点列表（取两盘地点预设由 ADR-0045 实现）；主限
-  搜索；再按 ADR-0016 继续比较等西洋进阶盘种；同时流年星与
+  搜索；再按 ADR-0016 继续主限等西洋进阶盘种；同时流年星与
   行限、星格其余条目、输入完善；
   星盘时刻与四柱用时仍为独立输入，统一到带时区/夏令时/真太阳时的单一
   本地出生时间也是后续工作。
@@ -517,8 +525,8 @@ ctest --test-dir build-app --output-on-failure
   （含逆向次限推运与推运→本命相位），流年日期搜索应用层已实现、
   推运日期范围搜索领域与应用层均实现；关系盘与组合中点盘领域已
   实现，组合盘单轮页、双轮关系盘页、第二盘输入面板与组合盘参考地点面板
-  已接入，但关系盘相位过滤/搜索尚未实现；比较盘与
-  主限尚未实现；太阳弧角方向领域（ADR-0047）与双轮页面（ADR-0048）
+  已接入，但关系盘相位过滤/搜索尚未实现；比较盘应用页面由 ADR-0076
+  接入；主限尚未实现；太阳弧角方向领域（ADR-0047）与双轮页面（ADR-0048）
   已接入；外行星仍用质心段；GoodStar 其余数表待导入。
 
 ## 工作方式
@@ -530,6 +538,30 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用西洋比较盘（2026-12-26，已实现）**：Java 的西洋菜单在太阳弧角
+  之后列出比较盘（`ChartMode.COMPARISON_MODE`），输入为两张盘；本项目
+  不复制其 `.prop` 名称或代码，按“两张本命盘独立比较”独立设计页面。
+  新增 `WesternComparisonViewModel`（两个 `WesternViewModel`、四行
+  `rows`、页脚）与 `make_western_comparison_view_model`：分别调用
+  `make_western_view_model` 建两张本命视图，不计算跨盘相位、互落宫位或
+  组合中点；`rows` 为第一盘时间、第一盘角度、第二盘时间、第二盘角度，
+  时间含 UT1 民用时与地点，角度含上升/中天与宫制。`ChartKind` 追加
+  `WesternComparison`（标签“比较盘”，LAP/CLI `comparison`，菜单第 10
+  项），新增 `draw_western_comparison_page`：1640×900 左右并排两张
+  完整本命轮盘（中心 x=420/1230、y=330、半径 235，内部比例 235/372），
+  各显示自己的宫位、星体、福点与盘内相位；轮盘下各列本盘 UT1/地点、
+  上升/中天/宫制、十曜表（曜/星座度数/宫位/速度）、本盘 TDB/UT1/TT、
+  盘内相位条数；页脚为两盘共用星历/时间来源。LAP 新增
+  `chart_menu.comparison`、`state.comparison`，第二盘提交/清空或第一盘
+  提交会重建比较盘；`qizheng.app` 核对两盘数据与本命视图一致、四行
+  摘要、非法第二盘及第十项菜单；真实 LAP 核对十项菜单切换、两盘摘要、
+  第二盘 2011-06-01 更新与清空跟随第一盘。不显示跨盘相位、互落宫位、组合
+  合成、宫头数字表或城市名，不新增比较盘领域 API；关系盘/组合盘/太阳弧
+  页面不变。来源：`app/src/western_view_model.*`、
+  `app/src/western_page.*`、`app/src/shell.*`、`app/src/main.cpp`、
+  `app/tests/app_test.cpp`；决定见
+  [ADR-0076](docs/adr/0076-app-western-comparison-chart.md)、
+  `docs/WESTERN.md`、`docs/APP.md` 与 `docs/LAP.md`。
 - **七政星格吉忌分类与着色（2026-12-26，已实现）**：GoodStar
   `styles.json` 的每个星格带来源篇名；按篇名含“合格”归吉、含“忌格/
   愚格”归忌，既无也不推断的保留未分类。当前 52 条中吉 23 条、忌 20 条、
@@ -962,7 +994,7 @@ ctest --test-dir build-app --output-on-failure
   全零容许度 4 条精确相位、互落宫位与错误路径；真实 DE440s 以示例盘与
   10 年后同地点本命盘核对互落宫位与相位顺序。应用关系盘页、第二盘输入
   后由 ADR-0038、ADR-0039 接入；太阳弧角方向领域由 ADR-0047 独立实现
-  （随后应用页面由 ADR-0048 接入）；比较盘、主限待后续（组合中点盘
+  （随后应用页面由 ADR-0048 接入）；比较盘后由 ADR-0076 接入，主限待后续（组合中点盘
   领域已由 ADR-0036 实现，参考地点宫头法领域已由 ADR-0040 实现）。来源：`western.hpp/.cpp`、
   `western_test.cpp`、`chart_jpl_test.cpp`；Java 版语义参考（仅查阅）：
   [ChartMode.java](https://raw.githubusercontent.com/wrz1911/moira-modern/main/src/org/athomeprojects/base/ChartMode.java)、
@@ -1053,7 +1085,8 @@ ctest --test-dir build-app --output-on-failure
   LAP 增加 `chart_menu.relationship` 与 `state.relationship`；`qizheng.app`
   核对关系盘视图与八项菜单/点击，真实 LAP 核对菜单切换、第二盘面板修改
   后两页更新、清空时间后跟随第一盘与快照；八盘种菜单重拍。尚未实现
-  关系盘相位过滤/搜索、第二盘宫头/升中展示、比较盘；组合中天重算宫头后由
+  关系盘相位过滤/搜索、第二盘宫头/升中展示（比较盘后由 ADR-0076 接入）；
+  组合中天重算宫头后由
   ADR-0040 领域、ADR-0041 应用接入。来源：
   `app/src/shell.hpp/.cpp`、`western_view_model.hpp/.cpp`、
   `western_page.cpp`、`main.cpp`、`app_test.cpp`；决定见
@@ -1720,4 +1753,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0073](docs/adr/0073-qizheng-flow-year-shensha-ring.md)
 - [ADR-0074](docs/adr/0074-qizheng-star-patterns-second-batch.md)
 - [ADR-0075](docs/adr/0075-qizheng-star-pattern-nature-colors.md)
+- [ADR-0076](docs/adr/0076-app-western-comparison-chart.md)
 - [NOTICE.md](NOTICE.md)

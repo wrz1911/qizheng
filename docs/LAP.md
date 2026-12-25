@@ -81,6 +81,7 @@ host 的 grant 提供：
 | `qizheng:object:chart_menu.composite` | menu_item | `click` | 菜单展开时才存在；切到组合盘，当前项带 checked |
 | `qizheng:object:chart_menu.relationship` | menu_item | `click` | 菜单展开时才存在；切到关系盘，当前项带 checked |
 | `qizheng:object:chart_menu.solar_arc` | menu_item | `click` | 菜单展开时才存在；切到太阳弧角，当前项带 checked |
+| `qizheng:object:chart_menu.comparison` | menu_item | `click` | 菜单展开时才存在；切到比较盘，当前项带 checked |
 | `qizheng:object:input.time` | text_field | `click` | 面板打开时才存在；星盘时刻文本，点击聚焦 |
 | `qizheng:object:input.local_time` | text_field | `click` | 面板打开时才存在；四柱用时（北京时间口径）文本 |
 | `qizheng:object:input.latitude` | text_field | `click` | 面板打开时才存在；纬度文本 |
@@ -133,7 +134,7 @@ host 的 grant 提供：
 
 | 节点 | 含义 |
 |---|---|
-| `state.chart_kind` | `qizheng`、`western`、`solar-return`、`lunar-return`、`transit`、`progression`、`composite`、`relationship` 或 `solar-arc` |
+| `state.chart_kind` | `qizheng`、`western`、`solar-return`、`lunar-return`、`transit`、`progression`、`composite`、`relationship`、`solar-arc` 或 `comparison` |
 | `state.chart_kind_label` | 当前盘种中文名 |
 | `state.menu_open` | 盘种菜单是否展开 |
 | `state.input_open` | 时间/地点面板是否展开 |
@@ -192,6 +193,7 @@ host 的 grant 提供：
 | `state.solar_arc` | 太阳弧信息（本命/目标/推进/年龄/太阳弧/留空说明）；目标早于本命或排盘失败时为空 |
 | `state.composite` | 组合盘信息（第一盘/第二盘 UT1、地点一/地点二、合成说明）；不可用时为空 |
 | `state.relationship` | 关系盘信息（第一盘/第二盘 UT1、地点一/地点二、跨盘说明）；不可用时为空 |
+| `state.comparison` | 比较盘信息（第一盘/第二盘时间、地点、上升/中天/宫制四行）；不可用时为空 |
 | `state.relationship_partner_ascendant` | 关系盘第二盘上升（星座度数文本）；非关系盘或不可用时为空 |
 | `state.relationship_partner_midheaven` | 关系盘第二盘中天（星座度数文本）；非关系盘或不可用时为空 |
 | `state.relationship_partner_houses` | 关系盘第二盘十二宫宫头，格式 `1宫 天秤 27°25′ · … · 12宫 天秤 1°48′`；非关系盘或不可用时为空 |
@@ -258,6 +260,10 @@ UT1 … · 地点一 北纬 … · 东经 … · 地点二 北纬 … · 东经 
 对应关系盘页“关系盘面”块中的第二盘升中、左栏“两盘十二宫宫头”的
 第二盘列以及圆盘上的细蓝第二盘宫头线；第一盘升中与宫头仍在画面中展示，
 `state.relationship` 本身不扩充这些字段。
+`state.comparison` 对应比较盘视图中的四行摘要，格式为
+`第一盘时间 UT1 … · 北纬 … · 东经 … · 第一盘角度 上升 … · 中天 … · 宫制
+· 第二盘时间 … · 第二盘角度 …`；两盘各自独立计算，第二盘面板更新或
+第一盘提交时重建。
 `state.partner_time_text`/`state.partner_latitude`/
 `state.partner_longitude` 显示第二盘的显式覆盖值（不是生效值）；
 `state.partner_time_jd_override` 只在第二盘面板打开时反映当前时刻是否为
@@ -299,7 +305,8 @@ LAP 客户端应使用 `observe.snapshot` 得到的 bounds，而不是假设固�
 ```
 
 `kind` 接受 `qizheng`、`western`、`solar-return`、`lunar-return`、
-`transit`、`progression`、`composite`、`relationship`、`solar-arc`，也接受
+`transit`、`progression`、`composite`、`relationship`、`solar-arc`、
+`comparison`，也接受
 中文盘种名与下划线别名。命令会关闭盘种菜单并收起已打开的时间/地点、
 第二盘、组合盘宫头/参考地点与流年/推运/太阳弧搜索面板，然后切换当前盘种；结果返回
 对应稳定标识，如
@@ -397,7 +404,8 @@ libliui 公共的 `Window::inject_pointer/key/text_input/touch` 进入，与真�
 `partner_input.*` 的 `click` 走同一指针状态机，`partner_input.apply`
 与真实“应用”按钮共用第二盘提交函数：空时刻在非 JD 覆盖时清除时刻
 覆盖、空坐标清除对应覆盖，空时刻遇到 JD 覆盖时保持 JD；应用后同时重建
-组合盘与关系盘，并更新 `state.composite`/`state.relationship`。
+组合盘、关系盘与比较盘，并更新 `state.composite`/`state.relationship`/
+`state.comparison`。
 第二盘面板在 JD 时刻覆盖有效时多出“沿用第一盘时刻”按钮
 （`partner_input.clear_jd`，不进入 Tab 循环）：点击后立即清除第二盘时间
 覆盖（`civil_time`/`jd_tdb`/`jd_ut1`），保留坐标覆盖与面板，清空时刻文本
@@ -593,22 +601,22 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
 - 西洋太阳弧的 LAP 验证：以 `--chart-kind solar-arc` 启动后
   `state.chart_kind` 为 `solar-arc`、标签为“太阳弧角”；初始
   `state.solar_arc` 含本命/目标/推进 UT1、年龄 0、太阳弧 0.000° 与
-  “目标时刻留空，取星盘时刻”；菜单九项含 `chart_menu.solar_arc`（第 9
+  “目标时刻留空，取星盘时刻”；菜单十项含 `chart_menu.solar_arc`（第 9
   项）；在面板填写共享的 `input.target_time` 为 2055-08-01T04:00:00 并
   应用后，`state.solar_arc` 含目标 UT1 2055-08-01、推进 UT1 2025-08、
   年龄约 30 与太阳弧约 28.84°；写入非法时刻显示“目标时刻格式无效”并
   保持面板；写入早于本命的目标后 `state.solar_arc` 为空且页面显示不可用；
-  清空并应用恢复默认；真实快照核对九项菜单、双轮太阳弧页与太阳弧信息行；
+  清空并应用恢复默认；真实快照核对十项菜单、双轮太阳弧页与太阳弧信息行；
 - 西洋组合盘的 LAP 验证：以 `--chart-kind western` 启动并在启动参数中
   提供 `--partner-utc`/`--partner-latitude`/`--partner-longitude`；点开
-  盘种菜单确认含 `chart_menu.composite`（第 7 项）与九项菜单，点击后
+  盘种菜单确认含 `chart_menu.composite`（第 7 项）与十项菜单，点击后
   `state.chart_kind` 为 `composite`、标签为“组合盘”；`state.composite`
   含第一盘/第二盘 UT1、地点一/地点二与“说明 中点合成 · 不合成速度”；
   打开面板修改第一盘时刻与经度并应用后组合盘保持选中，第一盘时间/地点
   更新、第二盘不变；真实快照核对组合盘单轮页、组合信息块与速度“—”；
 - 西洋关系盘的 LAP 验证：以 `--chart-kind western` 启动并在参数中提供
-  第二盘 UTC 与上海经纬度；菜单含 `chart_menu.relationship`（第 8 项）与
-  第 9 项 `chart_menu.solar_arc`，
+  第二盘 UTC 与上海经纬度；十项菜单含 `chart_menu.relationship`（第 8 项）、
+  `chart_menu.solar_arc`（第 9 项）与 `chart_menu.comparison`（第 10 项），
   点击后 `state.chart_kind` 为 `relationship`、标签为“关系盘”；
   `state.relationship` 含第一盘/第二盘 UT1、地点一/地点二与“说明 跨盘
   相位与互落宫位”；打开第二盘面板修改第二盘时刻并应用后
@@ -619,13 +627,20 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   中天、三列两盘宫头表、圆盘上浅灰第一盘与细蓝第二盘两套宫头线（蓝线
   对应第二盘数值且说明含灰/蓝线图例）、关系十曜互落宫位表、跨盘相位表
   与关系信息块；
+- 西洋比较盘的 LAP 验证：以 `--chart-kind western` 启动，第二盘参数
+  提供上海 UTC 与经纬度，打开十项菜单点击 `chart_menu.comparison` 后
+  `state.chart_kind` 为 `comparison`、标签为“比较盘”；`state.comparison`
+  含两盘时间、地点、上升/中天/宫制四行摘要；在第二盘面板改
+  2011-06-01T00:00:00 后状态第二盘时间更新，清空后跟随第一盘；真实快照
+  核对左右独立轮盘、各自十曜表、盘内相位条数与两盘页脚；
 - 第二盘输入面板的 LAP 验证：以 `--chart-kind composite` 且不提供第二盘
   启动参数时初始 `state.composite` 的第二盘等于第一盘；点击
   `topbar.partner` 后 `state.partner_open` 为 `true`，三个字段初始为空；
   `partner_input.time`/`.latitude`/`.longitude` 聚焦与 Tab 循环可用，写入
   民用时与坐标后 `partner_input.apply` 关闭面板并更新
   `state.partner_time_text`/`state.partner_latitude`/
-  `state.partner_longitude` 与 `state.composite`/`state.relationship`；修改第一盘时显式第二盘
+  `state.partner_longitude` 与 `state.composite`/`state.relationship`/
+  `state.comparison`；修改第一盘时显式第二盘
   保持不变；清空三个字段并应用后恢复沿用第一盘，之后修改第一盘时第二盘
   跟随；非法时刻/纬度显示“第二盘时刻格式无效”/“第二盘纬度超出范围”并
   保持面板；`Esc` 取消不改写状态；以 `--partner-jd-*` 启动时打开面板

@@ -79,6 +79,8 @@ using libliui::ui::ThemeColor;
             return "第二盘与第一盘可在顶部修改";
         case ChartKind::WesternSolarArc:
             return "太阳弧目标时刻与时间/地点可在顶部修改";
+        case ChartKind::WesternComparison:
+            return "第二盘与第一盘可在顶部修改";
     }
     return {};
 }
@@ -2730,6 +2732,15 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
             } else {
                 page_result = draw_unavailable_page(
                     canvas, page_area, theme, "七政四余盘当前不可用。");
+            }
+        } else if (state.kind == ChartKind::WesternComparison) {
+            if (views.western_comparison != nullptr) {
+                page_result = draw_western_comparison_page(
+                    canvas, page_area, *views.western_comparison, theme);
+            } else {
+                page_result = draw_unavailable_page(
+                    canvas, page_area, theme,
+                    "比较盘当前不可用，请检查两盘时刻、地点与宫制。");
             }
         } else {
             const WesternViewModel* western_view = nullptr;

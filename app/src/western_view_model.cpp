@@ -949,4 +949,47 @@ make_western_relationship_view_model(
     return view;
 }
 
+std::expected<WesternComparisonViewModel, std::string>
+make_western_comparison_view_model(
+    const EphemerisProvider& provider,
+    const western::ChartRequest& first_request,
+    const western::ChartRequest& second_request) {
+    auto first = make_western_view_model(provider, first_request);
+    if (!first) {
+        return std::unexpected("first chart: " + first.error());
+    }
+    auto second = make_western_view_model(provider, second_request);
+    if (!second) {
+        return std::unexpected("second chart: " + second.error());
+    }
+    const auto first_civil =
+        qizheng::civil_from_ut1_jd(first_request.jd_ut1);
+    const auto second_civil =
+        qizheng::civil_from_ut1_jd(second_request.jd_ut1);
+    if (!first_civil || !second_civil) {
+        return std::unexpected(
+            "comparison civil time conversion failed");
+    }
+    WesternComparisonViewModel view{
+        std::move(*first), std::move(*second), {},
+        "比较盘 · 两盘独立宫位与相位"};
+    view.rows = {
+        {"第一盘时间",
+         "UT1 " + format_civil_time(*first_civil) + " · " +
+             view.first.location_subtitle},
+        {"第一盘角度",
+         "上升 " + view.first.ascendant + " · 中天 " +
+             view.first.midheaven + " · " +
+             view.first.house_system},
+        {"第二盘时间",
+         "UT1 " + format_civil_time(*second_civil) + " · " +
+             view.second.location_subtitle},
+        {"第二盘角度",
+         "上升 " + view.second.ascendant + " · 中天 " +
+             view.second.midheaven + " · " +
+             view.second.house_system},
+    };
+    return view;
+}
+
 }  // namespace qizheng::app

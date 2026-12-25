@@ -11,4 +11,10 @@ namespace qizheng::app {
     const libliui::core::Canvas& canvas, const libliui::core::Rect& area,
     const WesternViewModel& view, const libliui::ui::Theme& theme);
 
+/// 绘制比较盘整页：两张本命盘各自独立，左右并列。
+[[nodiscard]] libliui_result draw_western_comparison_page(
+    const libliui::core::Canvas& canvas, const libliui::core::Rect& area,
+    const WesternComparisonViewModel& view,
+    const libliui::ui::Theme& theme);
+
 }  // namespace qizheng::app

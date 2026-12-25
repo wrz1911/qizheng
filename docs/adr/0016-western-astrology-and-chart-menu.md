@@ -19,8 +19,8 @@
   [ADR-0037](0037-app-western-composite-chart.md) 接入；第二盘参数与界面
   输入分别由 [ADR-0037](0037-app-western-composite-chart.md)、
   [ADR-0038](0038-app-partner-input-panel.md) 接入；双轮关系盘页面由
-  [ADR-0039](0039-app-western-relationship-chart.md) 接入；比较等仍待
-  后续。
+  [ADR-0039](0039-app-western-relationship-chart.md) 接入；太阳弧角与
+  比较盘应用页面分别由 ADR-0048、ADR-0076 接入；主限等仍待后续。
 - 范围：共享地理/恒星时基础、`qizheng::western` 领域、应用盘种菜单与
   后续西洋盘页面
 - 承接：[ADR-0004](0004-optional-app-libliui.md)、

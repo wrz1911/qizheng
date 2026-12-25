@@ -1040,6 +1040,87 @@ int main() {
             }
         }
     }
+    {
+        const double partner_jd = kJd + 10.0;
+        const auto partner_tt = qizheng::tt_jd_from_tdb(partner_jd);
+        if (!partner_tt) {
+            std::puts("comparison partner TT conversion failed");
+            ++failures;
+        } else {
+            const qizheng::GeoLocation shanghai{31.2304,
+                                                 121.4737};
+            const qizheng::western::ChartRequest partner_request{
+                partner_jd, partner_jd, *partner_tt, shanghai};
+            const auto partner_view =
+                qizheng::app::make_western_view_model(
+                    provider, partner_request);
+            const auto comparison =
+                qizheng::app::make_western_comparison_view_model(
+                    provider, western_request, partner_request);
+            if (!partner_view || !comparison) {
+                std::fprintf(
+                    stderr, "comparison view: %s\n",
+                    comparison ? "partner view failed"
+                               : comparison.error().c_str());
+                ++failures;
+            } else {
+                bool ok =
+                    comparison->first.title == "西洋占星" &&
+                    comparison->second.title == "西洋占星" &&
+                    comparison->first.bodies[0].name == "太阳" &&
+                    comparison->second.bodies[0].name == "太阳" &&
+                    comparison->first.aspects.size() ==
+                        western_view->aspects.size() &&
+                    comparison->second.aspects.size() ==
+                        partner_view->aspects.size() &&
+                    comparison->rows.size() == 4 &&
+                    comparison->rows[0].label == "第一盘时间" &&
+                    comparison->rows[1].label == "第一盘角度" &&
+                    comparison->rows[2].label == "第二盘时间" &&
+                    comparison->rows[3].label == "第二盘角度" &&
+                    contains(comparison->rows[0].value, "UT1 ") &&
+                    contains(comparison->rows[0].value,
+                             western_view->location_subtitle) &&
+                    contains(comparison->rows[1].value,
+                             western_view->ascendant) &&
+                    contains(comparison->rows[1].value,
+                             western_view->midheaven) &&
+                    contains(comparison->rows[2].value, "UT1 ") &&
+                    contains(comparison->rows[2].value,
+                             partner_view->location_subtitle) &&
+                    contains(comparison->rows[3].value,
+                             partner_view->ascendant) &&
+                    contains(comparison->rows[3].value,
+                             partner_view->midheaven) &&
+                    comparison->footer ==
+                        "比较盘 · 两盘独立宫位与相位";
+                for (std::size_t index = 0;
+                     index < qizheng::western::kBodyCount; ++index) {
+                    if (comparison->first.bodies[index].sign_degree !=
+                            western_view->bodies[index].sign_degree ||
+                        comparison->first.bodies[index].house !=
+                            western_view->bodies[index].house ||
+                        comparison->second.bodies[index].sign_degree !=
+                            partner_view->bodies[index].sign_degree ||
+                        comparison->second.bodies[index].house !=
+                            partner_view->bodies[index].house) {
+                        ok = false;
+                    }
+                }
+                if (!ok) {
+                    std::puts("comparison view mismatch");
+                    ++failures;
+                }
+            }
+            auto bad_partner = partner_request;
+            bad_partner.location.latitude_deg = 90.0;
+            if (qizheng::app::make_western_comparison_view_model(
+                    provider, western_request, bad_partner)) {
+                std::puts("invalid comparison partner succeeded");
+                ++failures;
+            }
+        }
+    }
 
     {
         const auto expected_patterns = qizheng::star_patterns(view->chart);
@@ -1603,6 +1684,7 @@ int main() {
         menu_items[6].label != "组合盘" ||
         menu_items[7].label != "关系盘" ||
         menu_items[8].label != "太阳弧角" ||
+        menu_items[9].label != "比较盘" ||
         menu_items[0].flags != libliui::ui::MenuItemFlag::checked ||
         menu_items[1].flags != libliui::ui::MenuItemFlag::none ||
         menu_items[2].flags != libliui::ui::MenuItemFlag::none ||
@@ -1611,7 +1693,8 @@ int main() {
         menu_items[5].flags != libliui::ui::MenuItemFlag::none ||
         menu_items[6].flags != libliui::ui::MenuItemFlag::none ||
         menu_items[7].flags != libliui::ui::MenuItemFlag::none ||
-        menu_items[8].flags != libliui::ui::MenuItemFlag::none) {
+        menu_items[8].flags != libliui::ui::MenuItemFlag::none ||
+        menu_items[9].flags != libliui::ui::MenuItemFlag::none) {
         std::puts("chart menu items mismatch");
         ++failures;
     }
@@ -1628,7 +1711,7 @@ int main() {
         std::puts("chart menu did not open");
         ++failures;
     }
-    menu_state.menu_rect = {10.0f, 39.0f, 180.0f, 320.0f};
+    menu_state.menu_rect = {10.0f, 39.0f, 180.0f, 360.0f};
     const auto open_items =
         qizheng::app::chart_menu_items(menu_state.kind);
     const libliui::ui::MenuDesc open_menu{open_items, -1, -1};
@@ -1666,9 +1749,11 @@ int main() {
         open_menu, menu_state.menu_rect, 7);
     const auto solar_arc_item = libliui::ui::menu_item_rect(
         open_menu, menu_state.menu_rect, 8);
+    const auto comparison_item = libliui::ui::menu_item_rect(
+        open_menu, menu_state.menu_rect, 9);
     if (!solar_item || !lunar_item || !transit_item ||
         !progression_item || !composite_item || !relationship_item ||
-        !solar_arc_item) {
+        !solar_arc_item || !comparison_item) {
         std::puts("return chart menu geometry failed");
         ++failures;
     } else {
@@ -1781,6 +1866,24 @@ int main() {
                 qizheng::app::ChartKind::WesternSolarArc ||
             menu_state.menu_open) {
             std::puts("chart menu item did not select solar arc");
+            ++failures;
+        }
+        menu_state.menu_open = true;
+        libliui::core::PointerEvent comparison_press;
+        comparison_press.type =
+            libliui::core::PointerEventType::press;
+        comparison_press.button =
+            libliui::core::PointerButton::left;
+        comparison_press.x =
+            comparison_item->x + comparison_item->width * 0.5f;
+        comparison_press.y =
+            comparison_item->y + comparison_item->height * 0.5f;
+        if (!qizheng::app::handle_shell_pointer(
+                menu_state, shell_views, comparison_press) ||
+            menu_state.kind !=
+                qizheng::app::ChartKind::WesternComparison ||
+            menu_state.menu_open) {
+            std::puts("chart menu item did not select comparison");
             ++failures;
         }
     }

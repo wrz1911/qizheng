@@ -17,7 +17,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 化曜查表与六十甲子纳音、神煞查表与七条规则（六条在 `shensha`，卦气由独立
 > `guaqi` 计算；含干神起止宿度落宫）、当前 52 条星格规则、紫气推算、
 > 十二人事宫，以及十一曜与命身的最小排盘对象。
-> 仓库内可选 `app/` 现有七政四余、西洋占星、太阳返照、太阴返照、流年、推运、组合盘、关系盘与太阳弧角九个盘种，顶部用 libliui
+> 仓库内可选 `app/` 现有七政四余、西洋占星、太阳返照、太阴返照、流年、推运、组合盘、关系盘、太阳弧角与比较盘十个盘种，顶部用 libliui
 > `MenuButton`/`Menu` 的“盘种”菜单切换，每个盘种仍是单一整页浅色盘面。
 > 七政四余页圆环居中，命身/图例/神煞规则/星格/卦气/说明与十一曜/年干化曜/其余化曜/规则/快捷键
 > 常显；显示真实星历命盘、起限、二十八宿带内外缘 1°/5° 刻度、命度/身度与星曜表宿度主、十二宫大限起岁环与虚岁年格、当前大限宫段与流年虚岁高亮、流年虚岁下的小限宫与流年十二神煞环、星格吉/忌/未分着色、
@@ -59,7 +59,8 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 领域与推运搜索面板已实现；太阳弧相位范围搜索领域与太阳弧搜索面板已实现；
 > 关系盘（合盘）与
 > 组合中点盘领域已实现（单轮组合盘页与双轮关系盘页已接入，第二盘支持
-> 面板输入），其余西洋进阶盘种待后续，范围与顺序见
+> 面板输入）；比较盘页左右并排两张独立本命轮盘，各自显示宫位、星体与
+> 盘内相位；其余西洋进阶盘种待后续，范围与顺序见
 > [ADR-0016](docs/adr/0016-western-astrology-and-chart-menu.md)。
 > 七政四余其余领域算法与其余传统数表尚未实现或导入。
 > 决策见
@@ -136,7 +137,8 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 应用推运日期范围搜索：推运页顶部在共用搜索面板上显示“推运搜索”；`make_progression_search_result` 调用 `find_progression_aspects`（应用启用逆向次限），结果摘要以“推运”开头、事件行以“推”与年龄标记；LAP 节点沿用 `transit_search.*`，新增 `state.transit_search_mode`；搜索模式结果互不预填，重拍推运页与新增推运搜索截图；见 [ADR-0069](docs/adr/0069-app-progression-range-search.md)；
 - [x] 应用太阳弧日期范围搜索：太阳弧页顶部在共用搜索面板上显示“太阳弧搜索”；`make_solar_arc_search_result` 调用 `find_solar_arc_aspects`，摘要以“太阳弧”开头、事件行以“弧”与太阳弧度数标记；搜索模式枚举扩展为流年/推运/太阳弧并保持结果隔离；真实 LAP 搜索 5 条、重拍太阳弧页并新增太阳弧搜索截图；见 [ADR-0071](docs/adr/0071-app-solar-arc-range-search.md)；
 - [x] 西洋太阳弧角方向领域：`western::build_solar_arc_chart` 按次限压缩率求推进 TDB，再取推进太阳减本命太阳（模 360°）为太阳弧；方向十曜黄经统一为本命黄经 + 太阳弧、按本命宫头落宫，列出方向十曜→本命十曜相位（含同曜组合）；不重算方向星体速度/宫头/角度、不含方向星体间相位或日期搜索；桩与真实 DE440s 测试；
-- [x] 应用西洋太阳弧角：盘种菜单扩为九项（太阳弧角，LAP/CLI 标识 `solar-arc`）；页面为双轮，内圈本命、外圈方向十曜，宫头/角度取本命盘，中心画方向→本命相位，右侧列太阳弧十曜（速度“—”）与太阳弧相位；共享目标时刻留空取星盘时刻（弧 0），目标早于本命时该盘不可用；左栏“太阳弧”块显示本命/目标/推进 UT1、年龄与太阳弧；LAP 新增 `chart_menu.solar_arc`、`state.solar_arc`；`qizheng.app`、真实 LAP、九项菜单与页面截图验证；
+- [x] 应用西洋太阳弧角：盘种菜单扩为九项（太阳弧角，LAP/CLI 标识 `solar-arc`；后续比较盘为第十项，见 ADR-0076）；页面为双轮，内圈本命、外圈方向十曜，宫头/角度取本命盘，中心画方向→本命相位，右侧列太阳弧十曜（速度“—”）与太阳弧相位；共享目标时刻留空取星盘时刻（弧 0），目标早于本命时该盘不可用；左栏“太阳弧”块显示本命/目标/推进 UT1、年龄与太阳弧；LAP 新增 `chart_menu.solar_arc`、`state.solar_arc`；`qizheng.app`、真实 LAP、九项菜单与页面截图验证；
+- [x] 应用西洋比较盘：盘种菜单扩为十项并追加“比较盘”（LAP/CLI 标识 `comparison`）；`make_western_comparison_view_model` 将两张本命盘各自独立计算并组成 `WesternComparisonViewModel`；页面左右并排两张完整本命轮盘，各列本盘 UT1/地点、上升/中天/宫制、十曜表、盘内相位条数与福点；不计算跨盘相位、互落宫位或组合中点；第二盘沿用现有面板；LAP 新增 `chart_menu.comparison`、`state.comparison`；真实 LAP、第二盘更新与截图验证；见 [ADR-0076](docs/adr/0076-app-western-comparison-chart.md)；
 - [x] 西洋关系盘（合盘）领域：`western::build_relationship_chart` 由两张已建本命盘派生双方星曜互落对方宫位（`other_house`）与 base→partner 跨盘主要相位（按 base/partner `kBodyOrder` 顺序、显式 `RelationshipOptions::aspect_orbs`）；不调用星历、不含各自盘内相位、组合中点盘或比较盘；
 - [x] 应用西洋关系盘：盘种菜单新增“关系盘”（八项）；以双轮显示第一盘内圈/第二盘外圈，中心画第一盘→第二盘跨盘相位，右侧列出双方互落对方宫位表（星座度数与对方宫位）与跨盘相位表；左栏“关系”块列出两盘 UT1/地点；第二盘由 `--partner-*` 启动参数或顶部“第二盘”面板提供，未覆盖字段沿用第一盘；LAP 增加 `state.relationship`、`chart_menu.relationship` 与真实快照验证；
 - [x] 应用关系盘并列两盘宫头与升中：左上升/中天与“两盘十二宫宫头”三列表格（宫/第一盘/第二盘）常显第二盘自己的角度与宫头，圆盘宫头仍取第一盘；LAP 增加 `state.relationship_partner_ascendant`/`midheaven`/`partner_houses`；`qizheng.app` 与真实关系盘 LAP/截图验证；
@@ -174,7 +176,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 应用流年日期范围搜索：流年页顶部“流年搜索”按钮打开 540×560 面板，填写起止时刻并从十曜分段选择单个流年星体；调用 `find_transit_aspects` 按精确相位时刻列出事件，面板每页 12 行、可翻页，结果摘要显示星体/条数/输入基准与事件 UT1；LAP 提供搜索字段、十曜/按钮对象、`state.transit_search*` 与完整结果行；
 - [x] 可选 `app/`：单一整页浅色排盘界面、libliui 窗口、DE440s 排盘、多层命盘环、命身、宫支主星、起限、十二宫大限起岁环与虚岁年格、当前大限宫段与流年虚岁高亮、十一曜表（含庙旺）、方向键切换时支/身宫法、应用内步进年柱/月支、完整化曜、神煞落宫环（含十二长生、空亡/孤虚）与规则、星格外环与摘要、卦气、西洋太阳/太阴返照、流年双轮与流年搜索、`--utc`/`--ut1` 民用时间输入与 PNG 快照；
 - [ ] 完整排盘应用（时支直接选择、年柱/月支直接输入/选择器、盘面指针交互、大限/流年时间轴与完整规则面板）。
-- [ ] 其余西洋进阶盘种（关系盘相位过滤/搜索、主限、比较等；太阳/太阴返照与流年双轮页、流年搜索面板、推运双轮页、组合盘页、关系盘页与太阳弧角双轮页、第二盘面板、组合盘参考地点宫头法与取两盘地点预设、组合中点盘与太阳弧角方向领域已实现；参考地点暂无城市库/可搜索地点列表）。
+- [ ] 其余西洋进阶盘种（关系盘相位过滤/搜索、主限等；太阳/太阴返照与流年双轮页、流年搜索面板、推运双轮页、组合盘页、关系盘页、比较盘并排页与太阳弧角双轮页、第二盘面板、组合盘参考地点宫头法与取两盘地点预设、组合中点盘与太阳弧角方向领域已实现；参考地点暂无城市库/可搜索地点列表）。
 
 当前已公开的最小 API：
 
@@ -435,6 +437,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0073](docs/adr/0073-qizheng-flow-year-shensha-ring.md)：七政流年十二神煞环
 - [ADR-0074](docs/adr/0074-qizheng-star-patterns-second-batch.md)：七政星格规则第二批
 - [ADR-0075](docs/adr/0075-qizheng-star-pattern-nature-colors.md)：七政星格吉忌分类与着色
+- [ADR-0076](docs/adr/0076-app-western-comparison-chart.md)：应用西洋比较盘
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞、星格）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界
@@ -453,7 +456,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/APP.md](docs/APP.md)：libliui 应用首版、构建运行、界面口径与限制
 - [docs/JAVA-RENDERING.md](docs/JAVA-RENDERING.md)：Java 版 Moira 排盘渲染的行为参考与对齐状态
 - [docs/LAP.md](docs/LAP.md)：应用 LAP 启动、语义对象、命令、输入注入与截图
-- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、上升/中天、宫位制、本命盘、返照时刻、流年叠盘与相位范围搜索、次限推运时间键、关系盘与组合中点盘（含参考地点宫头法）领域与应用返照/流年/推运/组合盘/关系盘
+- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、上升/中天、宫位制、本命盘、返照时刻、流年叠盘与相位范围搜索、次限推运时间键、关系盘与组合中点盘（含参考地点宫头法）领域与应用返照/流年/推运/组合盘/关系盘/比较盘
 - [docs/ASTRONOMY.md](docs/ASTRONOMY.md)：当前天文归算范围、公式与精度边界
 - [NOTICE.md](NOTICE.md)：第三方来源与许可
 

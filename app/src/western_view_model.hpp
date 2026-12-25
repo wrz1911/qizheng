@@ -165,6 +165,15 @@ struct WesternViewModel {
     double solar_arc_deg = 0.0;
 };
 
+/// 比较盘：两张各自独立计算的本命盘，左右并列显示；
+/// `rows` 为两盘的时间、地点、上升/中天与宫制摘要。
+struct WesternComparisonViewModel {
+    WesternViewModel first;
+    WesternViewModel second;
+    std::vector<WesternRow> rows;
+    std::string footer;
+};
+
 /// 共享目标时刻的显式输入；为空时由流年/推运视图使用本命时刻。
 struct WesternTargetMoment {
     double jd_tdb = 0.0;
@@ -263,4 +272,15 @@ make_western_relationship_view_model(
     const EphemerisProvider& provider,
     const western::ChartRequest& base_request,
     const western::ChartRequest& partner_request);
+
+/// 由两张本命盘请求构建比较盘视图模型。
+///
+/// 两盘各自调用 `make_western_view_model` 独立计算本命星体、宫位与盘内
+/// 相位；不生成跨盘相位、互落宫位或组合中点。`rows` 记录两盘 UT1 民用时、
+/// 地点、上升/中天与宫制；页面按两张独立单轮盘并排显示。
+[[nodiscard]] std::expected<WesternComparisonViewModel, std::string>
+make_western_comparison_view_model(
+    const EphemerisProvider& provider,
+    const western::ChartRequest& first_request,
+    const western::ChartRequest& second_request);
 }  // namespace qizheng::app
