@@ -100,6 +100,22 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
 - 原始文件的 `states[].sources` 记录所据《张果星宗》《星学大成》等原文、
   卷次与链接；映射中的同星同宫多状态原样保留。
 
+### 恩难表（life-helpers.json）
+
+- 原始文件：[`../third_party/goodstar/life-helpers.json`](../third_party/goodstar/life-helpers.json)
+  （源仓库 `data/life-helpers.json` 的未修改副本；SHA-256
+  `220f6fea944551a1b380dc9168865850f75fc74dfad678ae4c3a7ee9bf0ab0ea`）
+- 派生文件：[`../src/goodstar_helpers.inc`](../src/goodstar_helpers.inc)，
+  由 [`../tools/generate_goodstar_helpers.py`](../tools/generate_goodstar_helpers.py)
+  生成。
+- 源的标题为“用恩仇难”，实际 `rows` 只含恩、难两类、共 11 行，且只以
+  七政为本星；`relations` 另有“余星随正曜”（水之余孛、木之余炁、
+  火之余罗、土之余计）。原表未列的恩/难组合保持为空。
+- 修改说明：把七政的恩、难目标星名单转换成星曜位掩码；目标星名与关系
+  未改动。四余随正曜继承在 C++ 中显式实现，不在派生表中偷偷补行。
+- 所据《张果星宗》《星学大成》的卷次、篇名与原文见源 JSON 的
+  `relations[].sources` 和 `rows[].sources`。
+
 ## ΔT 使用约定
 
 - 本仓库的 `qizheng::CivilTimeBasis::Ut1` 路径使用该年表计算
@@ -113,7 +129,7 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
 更新数据时，在仓库根目录运行
 `python3 tools/generate_goodstar_delta_t.py` 重新生成派生表。
 
-## 宿度、距星、量天尺、起法与庙旺使用约定
+## 宿度、距星、量天尺、起法、庙旺与恩难使用约定
 
 - 宿度与距星的数据来源、算法、API 与边界记录见
   [MANSIONS.md](MANSIONS.md)。
@@ -122,6 +138,7 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
 - 十二人事宫的宫名与由命宫起宫位见 [HOUSES.md](HOUSES.md)。
 - 紫气的公式、时间尺度与验证边界见 [ZIQI.md](ZIQI.md)。
 - 庙旺六状态、多状态集合与 API 见 [DIGNITY.md](DIGNITY.md)。
+- 恩难表、四余随正曜与 API 见 [HELPERS.md](HELPERS.md)。
 - 当前宿制只实现了 `MansionScheme::Shoushi`（授时历黄道宿度）；
   距星位置是单独的真赤道坐标接口，尚未用它定义第二套宿制。
 - `MansionStarSet::ShoushiHistorical` 只影响觜、参两宿；其他宿与
@@ -131,12 +148,13 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
   更新量天尺时运行 `python3 tools/generate_goodstar_life_ruler.py`。
   更新起法时运行 `python3 tools/generate_goodstar_ziqi.py`。
   更新庙旺表时运行 `python3 tools/generate_goodstar_dignity.py`。
+  更新恩难表时运行 `python3 tools/generate_goodstar_helpers.py`。
 
 ## 尚未导入或尚未实现
 
 以下内容尚未实现，或数据尚未导入，不能视为已实现：
 
-- 《郑氏星案》四十盘、大限年数、用恩仇难、神煞、化曜、星格等。
+- 《郑氏星案》四十盘、大限年数、神煞、化曜、星格等。
 
 何柏良《中国古代天文基本参考星表》目前只导入了 GoodStar 整理出的 28+2
 距星条目；更广泛的星表内容尚未导入。传播距星数据时仍须同时署名原星表。

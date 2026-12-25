@@ -44,7 +44,8 @@
 - GoodStar `qizheng-data`：宿度、量天尺、起法、庙旺、神煞、化曜、星格、限运、
   距星、ΔT 与《郑氏星案》四十盘；**CC BY 4.0**，必须署名 GoodStar、链接
   <https://goodstar.app> 并注明修改；**ΔT 年表、授时历宿度、距星、量天尺、
-  起法（`methods.json`）与庙旺表（`dignity.json`）已导入**
+  起法（`methods.json`）、庙旺表（`dignity.json`）与恩难表
+  （`life-helpers.json`）已导入**
   （见 [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)），
   其余数据待导入；
   距星还须署名何柏良《中国古代天文基本参考星表》（DOI 10.12149/100877）；
@@ -139,16 +140,21 @@ ctest --test-dir build-app --output-on-failure
   `DignityState`（垣、庙、旺、乐、喜、怒）、`DignitySet`、`dignity_set`、
   `dignity_name`；`ChartBodyPosition::dignities` 保留同宫全部匹配状态，
   不设优先级；应用十一曜表增加庙旺列；见 ADR-0006 与 DIGNITY.md；
+- 已导入 GoodStar `life-helpers.json`（CC BY 4.0）并实现恩、难查表：
+  `HelperKind`（恩、难）、`HelperSet`、`helper_set`、`helper_name`；
+  七政直接查表，四余随正曜继承（水→孛、木→炁、火→罗、土→计）；
+  原表未列关系返回空集，不实现数据中没有的“用、仇”；见 ADR-0007 与
+  HELPERS.md；
 - 已实现可选 `app/` 首版：libliui Wayland 窗口、Xun 场景、Canvas 命盘环、
   真实 DE440s 排盘、命/身、十一曜表（含庙旺）、显式 TDB/UT1/时支参数与 PNG 快照；纯视图
   模型与场景分层，应用测试 `qizheng.app` 无头验证布局；真实窗口快照已检查；
   详见 [docs/APP.md](docs/APP.md)；
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
-- 本地有数据时默认 `ctest` 为 11/11 通过；无数据时两个 JPL 依赖测试按 77 跳过；
-  开启 `QIZHENG_BUILD_APP` 后为 12/12，应用构建 `-Wall -Wextra -Wpedantic`
+- 本地有数据时默认 `ctest` 为 12/12 通过；无数据时两个 JPL 依赖测试按 77 跳过；
+  开启 `QIZHENG_BUILD_APP` 后为 13/13，应用构建 `-Wall -Wextra -Wpedantic`
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
-  宿制、日落/月出等身宫法、神煞、化曜、星格、大限等
+  宿制、日落/月出等身宫法、恩难表的用/仇项、神煞、化曜、星格、大限等
   其余规则；应用内时间输入/交互、应用安装与视觉回归也尚未实现；外行星
   仍用质心段；GoodStar 其余数表待导入。
 
@@ -158,6 +164,19 @@ ctest --test-dir build-app --output-on-failure
 - 不在仓库中存放星历数据、密钥或本机绝对路径；
 - 需要改变许可证、数据来源、精度口径或架构边界时，先写 ADR 或更新本文件；
 - 公开仓库：<https://github.com/wrz1911/qizheng>。
+
+## 调研记录
+
+- **大限起岁（2026-12-25，暂未实现）**：GoodStar `qizheng-data` 的
+  `data/limits.json` 给出 `wholeYears` 规则为
+  `11 + floor(命度在命宫里的度数 / 3)`，以及命宫以后各宫年数。用已导入的
+  `shoushi-mansions` 宫界与 `life-degree-ruler` 量天尺复算：40 张星案中
+  39 张首段可比较，按印刷命度计算得到 34 张相符、5 张差一岁；而 GoodStar
+  README 与 `limits.json` 自报 31/39 相符、8 张差一岁。改用黄道宿宽累计算
+  宫界到命度的距离只有 24/39。当前不把大限写入口径或 API；后续需先核对
+  取整、印刷命度/推定命度与数据版本，可能还要导入 `zheng-charts.json`
+  后再定。来源：GoodStar `qizheng-data` v1.0.0（见
+  [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)）。
 
 ## 相关文档
 
@@ -170,6 +189,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/HOUSES.md](docs/HOUSES.md)
 - [docs/SELF.md](docs/SELF.md)
 - [docs/DIGNITY.md](docs/DIGNITY.md)
+- [docs/HELPERS.md](docs/HELPERS.md)
 - [docs/ZIQI.md](docs/ZIQI.md)
 - [docs/CHART.md](docs/CHART.md)
 - [docs/APP.md](docs/APP.md)
@@ -178,4 +198,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0004](docs/adr/0004-optional-app-libliui.md)
 - [ADR-0005](docs/adr/0005-self-palace-and-degree.md)
 - [ADR-0006](docs/adr/0006-dignity-multiple-states.md)
+- [ADR-0007](docs/adr/0007-helper-rows-and-inheritance.md)
 - [NOTICE.md](NOTICE.md)

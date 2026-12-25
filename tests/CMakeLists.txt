@@ -33,6 +33,10 @@ add_executable(qizheng_dignity_test dignity_test.cpp)
 target_link_libraries(qizheng_dignity_test PRIVATE Qizheng::Core)
 add_test(NAME qizheng.dignity COMMAND qizheng_dignity_test)
 
+add_executable(qizheng_helper_test helper_test.cpp)
+target_link_libraries(qizheng_helper_test PRIVATE Qizheng::Core)
+add_test(NAME qizheng.helper COMMAND qizheng_helper_test)
+
 add_executable(qizheng_ziqi_test ziqi_test.cpp)
 target_link_libraries(qizheng_ziqi_test PRIVATE Qizheng::Core)
 add_test(NAME qizheng.ziqi COMMAND qizheng_ziqi_test)

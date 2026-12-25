@@ -19,6 +19,7 @@ add_library(qizheng_core STATIC
     src/life.cpp
     src/self.cpp
     src/dignity.cpp
+    src/helper.cpp
     src/ziqi.cpp
     src/chart.cpp)
 add_library(Qizheng::Core ALIAS qizheng_core)
