@@ -1872,6 +1872,25 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
         };
     add_state("state.star_pattern_natures", "七政星格吉忌",
               store(star_pattern_nature_state(views.qizheng)));
+    const auto star_pattern_summary_state =
+        [](const qizheng::app::ChartViewModel* view) {
+            std::string text;
+            if (view == nullptr) {
+                return text;
+            }
+            for (const std::string& line : view->star_pattern_lines) {
+                if (line.empty()) {
+                    continue;
+                }
+                if (!text.empty()) {
+                    text += "\n";
+                }
+                text += line;
+            }
+            return text;
+        };
+    add_state("state.star_pattern_summary", "七政星格分组摘要",
+              store(star_pattern_summary_state(views.qizheng)));
     add_state("state.flow_age", "当前流年虚岁",
               store(current.flow_age
                         ? std::to_string(*current.flow_age)

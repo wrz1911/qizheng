@@ -32,6 +32,8 @@ constexpr float kContentRight = 1610.0f;
 constexpr float kWheelCx = 820.0f;
 constexpr float kWheelCy = 448.0f;
 constexpr float kWheelRadius = 372.0f;
+constexpr float kStarPatternTop = 522.0f;
+constexpr float kStarPatternRowHeight = 16.0f;
 
 [[nodiscard]] libliui_result draw_header(const PageSurface& surface,
                                          const ChartViewModel& view) {
@@ -349,9 +351,10 @@ constexpr float kWheelRadius = 372.0f;
     return LIBLIUI_RESULT_OK;
 }
 
-[[nodiscard]] libliui_result draw_notes(const PageSurface& surface) {
+[[nodiscard]] libliui_result draw_notes(const PageSurface& surface,
+                                        float heading_top) {
     if (const auto result = draw_section_heading(
-            surface, kLeftX, 610.0f, kLeftWidth, "说明");
+            surface, kLeftX, heading_top, kLeftWidth, "说明");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -361,7 +364,6 @@ constexpr float kWheelRadius = 372.0f;
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    constexpr float kRowTop = 640.0f;
     constexpr float kRowHeight = 21.0f;
     constexpr std::array<std::string_view, 3> kNotes = {
         "命度、宿度采用授时历黄道宿度；四柱由显式输入或四柱用时给出。",
@@ -371,7 +373,8 @@ constexpr float kWheelRadius = 372.0f;
     for (std::size_t index = 0; index < kNotes.size(); ++index) {
         if (const auto result = surface.text_row(
                 kLeftX,
-                kRowTop + kRowHeight * static_cast<float>(index),
+                heading_top + 30.0f +
+                    kRowHeight * static_cast<float>(index),
                 kRowHeight, kNotes[index], style);
             result != LIBLIUI_RESULT_OK) {
             return result;
@@ -402,8 +405,6 @@ constexpr float kWheelRadius = 372.0f;
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    constexpr float kRowTop = 522.0f;
-    constexpr float kRowHeight = 16.0f;
     const bool colored = !view.star_pattern_names.empty();
     for (std::size_t index = 0; index < view.star_pattern_lines.size();
          ++index) {
@@ -411,11 +412,12 @@ constexpr float kWheelRadius = 372.0f;
             continue;
         }
         const float top =
-            kRowTop + kRowHeight * static_cast<float>(index);
+            kStarPatternTop +
+            kStarPatternRowHeight * static_cast<float>(index);
         const std::string& line = view.star_pattern_lines[index];
         if (!colored) {
             if (const auto result = surface.text_row(
-                    kLeftX, top, kRowHeight, line, style);
+                    kLeftX, top, kStarPatternRowHeight, line, style);
                 result != LIBLIUI_RESULT_OK) {
                 return result;
             }
@@ -445,7 +447,7 @@ constexpr float kWheelRadius = 372.0f;
                 const std::string_view rest =
                     std::string_view(line).substr(pos);
                 if (const auto result = surface.text_row(
-                        x, top, kRowHeight, rest, style);
+                        x, top, kStarPatternRowHeight, rest, style);
                     result != LIBLIUI_RESULT_OK) {
                     return result;
                 }
@@ -455,7 +457,7 @@ constexpr float kWheelRadius = 372.0f;
                 const std::string_view chunk =
                     std::string_view(line).substr(pos, best - pos);
                 if (const auto result = surface.text_row(
-                        x, top, kRowHeight, chunk, style);
+                        x, top, kStarPatternRowHeight, chunk, style);
                     result != LIBLIUI_RESULT_OK) {
                     return result;
                 }
@@ -480,7 +482,7 @@ constexpr float kWheelRadius = 372.0f;
                           ? inauspicious
                           : style;
             if (const auto result = surface.text_row(
-                    x, top, kRowHeight, name, token_style);
+                    x, top, kStarPatternRowHeight, name, token_style);
                 result != LIBLIUI_RESULT_OK) {
                 return result;
             }
@@ -497,9 +499,10 @@ constexpr float kWheelRadius = 372.0f;
 }
 
 [[nodiscard]] libliui_result draw_guaqi_block(
-    const PageSurface& surface, const ChartViewModel& view) {
+    const PageSurface& surface, const ChartViewModel& view,
+    float heading_top) {
     if (const auto result = draw_section_heading(
-            surface, kLeftX, 562.0f, kLeftWidth, "卦气");
+            surface, kLeftX, heading_top, kLeftWidth, "卦气");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -509,7 +512,7 @@ constexpr float kWheelRadius = 372.0f;
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    return surface.text_row(kLeftX, 582.0f, 18.0f,
+    return surface.text_row(kLeftX, heading_top + 20.0f, 18.0f,
                             view.guaqi.empty() ? "—" : view.guaqi, style);
 }
 
@@ -871,15 +874,29 @@ constexpr float kWheelRadius = 372.0f;
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
+    std::size_t star_pattern_rows = 0;
+    for (std::size_t index = 0;
+         index < view.star_pattern_lines.size(); ++index) {
+        if (!view.star_pattern_lines[index].empty()) {
+            star_pattern_rows = index + 1;
+        }
+    }
+    const float guaqi_top = std::max(
+        562.0f,
+        kStarPatternTop +
+            kStarPatternRowHeight *
+                static_cast<float>(star_pattern_rows) +
+            8.0f);
+    const float notes_top = std::max(610.0f, guaqi_top + 46.0f);
     if (const auto result = draw_star_patterns_block(surface, view);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    if (const auto result = draw_guaqi_block(surface, view);
+    if (const auto result = draw_guaqi_block(surface, view, guaqi_top);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    if (const auto result = draw_notes(surface);
+    if (const auto result = draw_notes(surface, notes_top);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }

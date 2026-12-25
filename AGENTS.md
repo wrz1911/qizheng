@@ -205,10 +205,11 @@ ctest --test-dir build-app --output-on-failure
   第十批 3 条由 ADR-0089 扩充；
   仍不判断命身度、
   神煞/相位/用神/庙旺加权，也不计算强弱/轻重；其余星格待后续；星格吉/忌/未分按来源篇名标注，盘圈与左栏摘要按绿/红/
-  正文着色，LAP 新增 `state.star_pattern_natures`；应用摘要与盘圈星格
-  外环由 ADR-0053/ADR-0057 接入；见 ADR-0052、ADR-0053、ADR-0057、
+  正文着色，LAP 新增 `state.star_pattern_natures` 与
+  `state.star_pattern_summary`；应用分组摘要与盘圈星格外环由
+  ADR-0053/ADR-0057/ADR-0090 接入；见 ADR-0052、ADR-0053、ADR-0057、
   ADR-0074、ADR-0075、ADR-0077、ADR-0079、ADR-0080、ADR-0082、
-  ADR-0083、ADR-0084、ADR-0087、ADR-0088、ADR-0089 与
+  ADR-0083、ADR-0084、ADR-0087、ADR-0088、ADR-0089、ADR-0090 与
   [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
 - 已实现四柱与节气月历法层：`Pillar`、`FourPillars`、
   `FourPillarsOptions`、`LateZiRule`、`pillar_name` 与 `four_pillars`；
@@ -234,7 +235,7 @@ ctest --test-dir build-app --output-on-failure
   真实 DE440s 排盘、命/身、
   十一曜表（含庙旺）、方向键切换时支/身宫法、`[`/`]` 与 `,`/`.` 的应用内
   步进年柱/月支、显式 TDB/UT1、`--utc`/`--ut1` 民用时刻、时支参数与 PNG
-  快照；左侧显示命身、图例、神煞规则（六条）、星格摘要、卦气与说明，
+  快照；左侧显示命身、图例、神煞规则（六条）、分组星格摘要、卦气与说明，
   盘圈另有星格外环，右侧显示十一曜、十八化曜（三列）、
   其余二十四表（六列四行）、四规则与快捷键，四凶行用危险色。流年页
   顶部另有“流年搜索”按钮，推运页顶部另有“推运搜索”、太阳弧页顶部另有
@@ -555,6 +556,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用七政星格分组摘要（2026-12-26，已实现）**：将左栏两行“星格：”摘要
+  改为吉格、忌格、未分三组常显列表，空组不显示；组内按规则表顺序、
+  显示宽度 66 换行（省略号后总宽不超过 68），首行带组前缀，续行以
+  三个全角空格对齐，最多八行，超出以“…”截断；无命中仍为
+  “星格：无命中（首批 94 条规则）”。示例盘
+  13 条命中显示为四行：吉格 2 条、忌格 10 条（两行）、未分 1 条。
+  星格块顶部 y=522、行高 16；卦气与说明位置随摘要实际行数下移，
+  不超过两行时保持原位置。LAP 新增 `state.star_pattern_summary`
+  （非空行以换行连接），`state.star_patterns`/`natures` 与领域 94 条规则
+  不变。`qizheng.app` 对八行数组做精确断言；流年 LAP 增加分组摘要断言；
+  默认 18/18、应用 19/19、严格警告 19/19 零警告。因摘要由两行增至
+  四行，重拍默认、流年虚岁、四柱、盘种菜单与输入面板全部 5 张七政
+  截图，核对卦气、说明与页脚不相交。来源：`app/src/view_model.hpp`、
+  `app/src/view_model.cpp`、`app/src/page.cpp`、`app/src/main.cpp`、
+  `app/tests/app_test.cpp`；决定见
+  [ADR-0090](docs/adr/0090-app-star-pattern-grouped-summary.md)、
+  `docs/STAR_PATTERNS.md`、`docs/APP.md`、`docs/LAP.md` 与
+  `docs/JAVA-RENDERING.md`。
 - **七政星格规则第十批（2026-12-26，已实现）**：在 91 条基础上新增
   3 条：#53 日帝居阳（太阳在午宫星宿）、#56 日月失所（日居西北、月
   在东南）、#140 阴阳得地（日居东南、月在西北）。东南取东（寅卯辰）
@@ -2033,4 +2052,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0087](docs/adr/0087-qizheng-star-patterns-eighth-batch.md)
 - [ADR-0088](docs/adr/0088-qizheng-star-patterns-ninth-batch.md)
 - [ADR-0089](docs/adr/0089-qizheng-star-patterns-tenth-batch.md)
+- [ADR-0090](docs/adr/0090-app-star-pattern-grouped-summary.md)
 - [NOTICE.md](NOTICE.md)

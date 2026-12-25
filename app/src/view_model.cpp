@@ -47,38 +47,72 @@ inline constexpr std::array<std::string_view, 7>
     return units;
 }
 
-[[nodiscard]] std::array<std::string, 2> star_pattern_text(
-    const std::vector<std::string>& names) {
-    std::array<std::string, 2> lines{};
+[[nodiscard]] std::array<std::string, 8> star_pattern_text(
+    const std::vector<std::string>& names,
+    const std::vector<StarPatternNature>& natures) {
+    constexpr std::size_t kLineCount = 8;
+    // 留 2 个显示单位给截断时追加的“…”；省略号后总宽仍不超过 68。
+    constexpr std::size_t kLineLimit = 66;
+    constexpr std::array<std::string_view, 3> kPrefixes = {
+        "吉格：", "忌格：", "未分："};
+    constexpr std::string_view kContinuation = "　　　";
+    std::array<std::string, kLineCount> lines{};
     if (names.empty()) {
         lines[0] = "星格：无命中（首批 94 条规则）";
         return lines;
     }
-    constexpr std::size_t kLineLimit = 68;
-    std::string current = "星格：";
+    std::array<std::vector<std::string_view>, 3> groups;
+    for (std::size_t index = 0; index < names.size(); ++index) {
+        std::size_t group = 2;
+        if (index < natures.size()) {
+            switch (natures[index]) {
+                case StarPatternNature::Auspicious: group = 0; break;
+                case StarPatternNature::Inauspicious: group = 1; break;
+                case StarPatternNature::Unclassified: group = 2; break;
+            }
+        }
+        groups[group].push_back(names[index]);
+    }
     std::size_t line = 0;
     bool truncated = false;
-    for (std::size_t index = 0; index < names.size(); ++index) {
-        const std::string token =
-            names[index] + (index + 1 < names.size() ? "、" : "");
-        if (display_units(current) + display_units(token) > kLineLimit &&
-            !current.empty()) {
-            if (line == lines.size() - 1) {
+    for (std::size_t group = 0; group < groups.size(); ++group) {
+        if (groups[group].empty()) {
+            continue;
+        }
+        std::vector<std::string> group_lines;
+        std::string current{kPrefixes[group]};
+        bool has_item = false;
+        for (const std::string_view name : groups[group]) {
+            if (has_item &&
+                display_units(current) + 2 + display_units(name) >
+                    kLineLimit) {
+                group_lines.push_back(current);
+                current = kContinuation;
+                has_item = false;
+            }
+            if (has_item) {
+                current += "、";
+            }
+            current += name;
+            has_item = true;
+        }
+        if (has_item || !group_lines.empty()) {
+            group_lines.push_back(current);
+        }
+        for (const std::string& item : group_lines) {
+            if (line == lines.size()) {
                 truncated = true;
                 break;
             }
-            lines[line++] = current;
-            current.clear();
+            lines[line++] = item;
         }
-        current += token;
-    }
-    if (truncated) {
-        while (current.ends_with("、")) {
-            current.resize(current.size() - 3);
+        if (truncated) {
+            break;
         }
-        current += "…";
     }
-    lines[line] = current;
+    if (truncated && line > 0) {
+        lines[line - 1] += "…";
+    }
     return lines;
 }
 
@@ -301,7 +335,8 @@ make_chart_view_model(const EphemerisProvider& provider,
         view.star_pattern_natures.push_back(match.nature);
     }
     view.star_pattern_lines =
-        star_pattern_text(view.star_pattern_names);
+        star_pattern_text(view.star_pattern_names,
+                          view.star_pattern_natures);
     const std::string jidu_label =
         request.options.jidu_model == JiduModel::TrueNode ? "真交点"
                                                           : "平均交点";
