@@ -20,6 +20,8 @@
 > 当前流年虚岁接入后由 [ADR-0026](0026-app-flow-year-age.md) 再扩展为
 > 540×486、五个文本字段；返照目标接入后由
 > [ADR-0030](0030-app-western-return-charts.md) 再扩展为 540×548、六个
+> 文本字段；流年时刻接入后由
+> [ADR-0032](0032-app-western-transit-chart.md) 扩展为 540×610、七个
 > 文本字段。
 
 ## 背景

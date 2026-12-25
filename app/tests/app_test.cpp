@@ -251,6 +251,76 @@ int main() {
             ++failures;
         }
     }
+    {
+        const auto empty_transit =
+            qizheng::app::make_western_transit_view_model(
+                provider, western_request, std::nullopt);
+        if (!empty_transit || empty_transit->title != "流年" ||
+            empty_transit->subtitle != "流年盘 · Placidus" ||
+            !empty_transit->transit ||
+            empty_transit->transit_bodies[0].name != "太阳" ||
+            empty_transit->transit_rows.size() != 3 ||
+            empty_transit->transit_rows[0].label != "本命" ||
+            empty_transit->transit_rows[1].label != "流年" ||
+            empty_transit->transit_rows[2].label != "说明" ||
+            empty_transit->transit_rows[2].value !=
+                "流年时刻留空，取星盘时刻" ||
+            empty_transit->transit_rows[1].value !=
+                empty_transit->transit_rows[0].value ||
+            !contains(empty_transit->footer, "本命 TDB") ||
+            !contains(empty_transit->footer, "流年 TDB") ||
+            !near(empty_transit->transit_bodies[0]
+                      .wheel_longitude_deg,
+                  western_view->bodies[0].wheel_longitude_deg,
+                  1e-9) ||
+            empty_transit->transit->aspects.size() !=
+                empty_transit->transit_aspects.size()) {
+            std::puts("empty transit view mismatch");
+            ++failures;
+        }
+        const auto transit_tt = qizheng::tt_jd_from_tdb(kJd + 10.0);
+        if (!transit_tt) {
+            std::puts("transit TT failed");
+            ++failures;
+        } else {
+            const qizheng::app::WesternTransitMoment moment{
+                kJd + 10.0, kJd + 10.0, *transit_tt};
+            const auto transit_view =
+                qizheng::app::make_western_transit_view_model(
+                    provider, western_request, moment);
+            if (!transit_view ||
+                transit_view->transit_rows.size() != 2 ||
+                transit_view->transit_rows[0].label != "本命" ||
+                transit_view->transit_rows[1].label != "流年" ||
+                transit_view->transit_rows[0].value ==
+                    transit_view->transit_rows[1].value ||
+                !transit_view->transit ||
+                !near(transit_view->transit_bodies[0]
+                          .wheel_longitude_deg,
+                      western_view->bodies[0].wheel_longitude_deg + 9.5,
+                      1e-9) ||
+                transit_view->transit_bodies[2].speed != "逆 0.60°/日" ||
+                !transit_view->transit_bodies[2].retrograde ||
+                transit_view->transit_aspects.size() !=
+                    transit_view->transit->aspects.size() ||
+                transit_view->transit_aspects.empty() ||
+                !contains(transit_view->transit_aspects[0].text,
+                          "流") ||
+                !contains(transit_view->transit_aspects[0].text, "→")) {
+                std::puts("explicit transit view mismatch");
+                ++failures;
+            }
+            const auto bad_transit =
+                qizheng::app::make_western_transit_view_model(
+                    provider, western_request,
+                    qizheng::app::WesternTransitMoment{
+                        std::nan(""), kJd, *transit_tt});
+            if (bad_transit) {
+                std::puts("non-finite transit moment succeeded");
+                ++failures;
+            }
+        }
+    }
 
     if (view->chart.life.palace != qizheng::EarthlyBranch::Shen ||
         view->life_palace != "命宫 申" ||
@@ -680,10 +750,12 @@ int main() {
         menu_items[1].label != "西洋占星" ||
         menu_items[2].label != "太阳返照" ||
         menu_items[3].label != "太阴返照" ||
+        menu_items[4].label != "流年" ||
         menu_items[0].flags != libliui::ui::MenuItemFlag::checked ||
         menu_items[1].flags != libliui::ui::MenuItemFlag::none ||
         menu_items[2].flags != libliui::ui::MenuItemFlag::none ||
-        menu_items[3].flags != libliui::ui::MenuItemFlag::none) {
+        menu_items[3].flags != libliui::ui::MenuItemFlag::none ||
+        menu_items[4].flags != libliui::ui::MenuItemFlag::none) {
         std::puts("chart menu items mismatch");
         ++failures;
     }
@@ -700,7 +772,7 @@ int main() {
         std::puts("chart menu did not open");
         ++failures;
     }
-    menu_state.menu_rect = {10.0f, 39.0f, 180.0f, 160.0f};
+    menu_state.menu_rect = {10.0f, 39.0f, 180.0f, 200.0f};
     const auto open_items =
         qizheng::app::chart_menu_items(menu_state.kind);
     const libliui::ui::MenuDesc open_menu{open_items, -1, -1};
@@ -728,7 +800,9 @@ int main() {
         open_menu, menu_state.menu_rect, 2);
     const auto lunar_item = libliui::ui::menu_item_rect(
         open_menu, menu_state.menu_rect, 3);
-    if (!solar_item || !lunar_item) {
+    const auto transit_item = libliui::ui::menu_item_rect(
+        open_menu, menu_state.menu_rect, 4);
+    if (!solar_item || !lunar_item || !transit_item) {
         std::puts("return chart menu geometry failed");
         ++failures;
     } else {
@@ -757,6 +831,22 @@ int main() {
                 qizheng::app::ChartKind::WesternLunarReturn ||
             menu_state.menu_open) {
             std::puts("chart menu item did not select lunar return");
+            ++failures;
+        }
+        menu_state.menu_open = true;
+        libliui::core::PointerEvent transit_press;
+        transit_press.type = libliui::core::PointerEventType::press;
+        transit_press.button = libliui::core::PointerButton::left;
+        transit_press.x =
+            transit_item->x + transit_item->width * 0.5f;
+        transit_press.y =
+            transit_item->y + transit_item->height * 0.5f;
+        if (!qizheng::app::handle_shell_pointer(
+                menu_state, shell_views, transit_press) ||
+            menu_state.kind !=
+                qizheng::app::ChartKind::WesternTransit ||
+            menu_state.menu_open) {
+            std::puts("chart menu item did not select transit");
             ++failures;
         }
     }
@@ -801,6 +891,7 @@ int main() {
         draft.day_birth = false;
         draft.flow_age_text = " 15 ";
         draft.return_target_text = "2026-08-01T12:00:00";
+        draft.transit_time_text = "2026-09-01T12:00:00";
         const auto parsed_input =
             qizheng::app::parse_chart_input(draft);
         const auto expected_time = qizheng::app::resolve_civil_time(
@@ -823,6 +914,11 @@ int main() {
             parsed_input->return_target.month != 8 ||
             parsed_input->return_target.day != 1 ||
             parsed_input->return_target.hour != 12 ||
+            !parsed_input->transit_time_given ||
+            parsed_input->transit_time.year != 2026 ||
+            parsed_input->transit_time.month != 9 ||
+            parsed_input->transit_time.day != 1 ||
+            parsed_input->transit_time.hour != 12 ||
             parsed_input->house_system !=
                 qizheng::western::HouseSystem::WholeSign) {
             std::puts("chart input parse mismatch");
@@ -837,6 +933,7 @@ int main() {
             keep_input->local_time_given ||
             keep_input->flow_age ||
             keep_input->return_target_given ||
+            keep_input->transit_time_given ||
             !near(keep_input->location.latitude_deg, -33.4489, 1e-12) ||
             !near(keep_input->location.longitude_deg, -70.6693, 1e-12)) {
             std::puts("empty chart time should keep current time");
@@ -902,6 +999,19 @@ int main() {
         const auto invalid_target_date =
             return_target_parse("2025-02-30T12:00:00");
         const auto empty_return_target = return_target_parse("");
+        const auto transit_time_parse =
+            [](std::string_view text) {
+                qizheng::app::ChartInputDraft draft;
+                draft.latitude_text = "39";
+                draft.longitude_text = "116";
+                draft.transit_time_text = text;
+                return qizheng::app::parse_chart_input(draft);
+            };
+        const auto invalid_transit_time =
+            transit_time_parse("not-a-time");
+        const auto invalid_transit_date =
+            transit_time_parse("2025-02-30T12:00:00");
+        const auto empty_transit_time = transit_time_parse("");
         if (bad_latitude_result ||
             !contains(bad_latitude_result.error(), "纬度") ||
             bad_longitude_result ||
@@ -946,6 +1056,14 @@ int main() {
                       "返照目标换算失败") ||
             !empty_return_target ||
             empty_return_target->return_target_given ||
+            invalid_transit_time ||
+            !contains(invalid_transit_time.error(),
+                      "流年时刻格式无效") ||
+            invalid_transit_date ||
+            !contains(invalid_transit_date.error(),
+                      "流年时刻换算失败") ||
+            !empty_transit_time ||
+            empty_transit_time->transit_time_given ||
             qizheng::app::format_coordinate(39.9042) != "39.9042" ||
             qizheng::app::format_coordinate(-70.6693) != "-70.6693") {
             std::puts("chart input validation mismatch");
@@ -976,12 +1094,13 @@ int main() {
         panel_current.day_birth = false;
         panel_current.flow_age = 15;
         panel_current.return_target_text = "2026-08-01 12:00:00";
+        panel_current.transit_time_text = "2026-09-01 12:00:00";
         qizheng::app::ShellViews panel_views{
             &*view, &*western_view, &panel_current};
         qizheng::app::ShellState panel_state;
         panel_state.button_rect = {14.0f, 5.0f, 149.0f, 30.0f};
         panel_state.input_button_rect = {171.0f, 5.0f, 93.0f, 30.0f};
-        panel_state.input_panel_rect = {171.0f, 39.0f, 540.0f, 548.0f};
+        panel_state.input_panel_rect = {171.0f, 39.0f, 540.0f, 610.0f};
         const auto input_press = press_at(200.0f, 20.0f);
         if (!qizheng::app::handle_shell_pointer(panel_state, panel_views,
                                                 input_press) ||
@@ -991,7 +1110,8 @@ int main() {
             !panel_state.input_edits[2].has_value() ||
             !panel_state.input_edits[3].has_value() ||
             !panel_state.input_edits[4].has_value() ||
-            !panel_state.input_edits[5].has_value()) {
+            !panel_state.input_edits[5].has_value() ||
+            !panel_state.input_edits[6].has_value()) {
             std::puts("time/location panel did not open");
             ++failures;
         }
@@ -1005,6 +1125,7 @@ int main() {
             prefilled.longitude_text != "116.4074" ||
             prefilled.flow_age_text != "15" ||
             prefilled.return_target_text != "2026-08-01 12:00:00" ||
+            prefilled.transit_time_text != "2026-09-01 12:00:00" ||
             prefilled.time_basis != qizheng::CivilTimeBasis::Utc ||
             prefilled.day_birth ||
             prefilled.house_system !=
@@ -1063,16 +1184,19 @@ int main() {
             panel_state.input_focus != 5 ||
             !qizheng::app::handle_shell_key(panel_state,
                                             key_event(XKB_KEY_Tab)) ||
+            panel_state.input_focus != 6 ||
+            !qizheng::app::handle_shell_key(panel_state,
+                                            key_event(XKB_KEY_Tab)) ||
             panel_state.input_focus != 0) {
-            std::puts("Tab did not cycle through all six fields");
+            std::puts("Tab did not cycle through all seven fields");
             ++failures;
         }
         libliui::core::KeyEvent backward_tab =
             key_event(XKB_KEY_ISO_Left_Tab);
         backward_tab.mods = libliui::core::modifier_shift;
         if (!qizheng::app::handle_shell_key(panel_state, backward_tab) ||
-            panel_state.input_focus != 5) {
-            std::puts("Shift+Tab did not wrap to return target");
+            panel_state.input_focus != 6) {
+            std::puts("Shift+Tab did not wrap to transit time");
             ++failures;
         }
         const auto [target_x, target_y] =
@@ -1081,6 +1205,15 @@ int main() {
                 panel_state, panel_views, press_at(target_x, target_y)) ||
             panel_state.input_focus != 5) {
             std::puts("return target field did not take focus");
+            ++failures;
+        }
+        const auto [transit_x, transit_y] =
+            center(panel_layout.transit_time_field);
+        if (!qizheng::app::handle_shell_pointer(
+                panel_state, panel_views,
+                press_at(transit_x, transit_y)) ||
+            panel_state.input_focus != 6) {
+            std::puts("transit time field did not take focus");
             ++failures;
         }
         const auto [flow_x, flow_y] =

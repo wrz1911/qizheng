@@ -58,6 +58,21 @@ struct WesternViewModel {
     std::vector<WesternAspectRow> aspects;
     /// 返照盘的本命/返照/目标/相差信息；进入本命盘时为空。
     std::vector<WesternRow> return_rows;
+    /// 流年叠盘；进入其他盘种时为空。
+    std::optional<western::TransitChart> transit;
+    /// 流年十曜表（宫位为本命宫位）；进入其他盘种时为空。
+    std::array<WesternBodyRow, western::kBodyCount> transit_bodies{};
+    /// 流年→本命主要相位表；进入其他盘种时为空。
+    std::vector<WesternAspectRow> transit_aspects;
+    /// 流年盘的本命/流年/留空说明信息；进入其他盘种时为空。
+    std::vector<WesternRow> transit_rows;
+};
+
+/// 流年时刻的显式输入；为空时由流年视图使用本命时刻。
+struct WesternTransitMoment {
+    double jd_tdb = 0.0;
+    double jd_ut1 = 0.0;
+    double jd_tt = 0.0;
 };
 
 /// 由星历 provider 与显式请求构建西洋本命盘视图模型。
@@ -76,4 +91,15 @@ make_western_return_view_model(const EphemerisProvider& provider,
                                const western::ChartRequest& natal_request,
                                western::ReturnBody body,
                                std::optional<double> target_jd_tdb);
+
+/// 由本命请求与可选流年时刻构建流年叠盘视图模型。
+///
+/// `transit` 为空时使用本命时刻；流年十曜在流年 TDB 计算，宫位按本命
+/// 宫头，中心相位表只列流年十曜→本命十曜。流年时刻自身的上升/中天与
+/// 宫位不计算。
+[[nodiscard]] std::expected<WesternViewModel, std::string>
+make_western_transit_view_model(
+    const EphemerisProvider& provider,
+    const western::ChartRequest& natal_request,
+    std::optional<WesternTransitMoment> transit);
 }  // namespace qizheng::app

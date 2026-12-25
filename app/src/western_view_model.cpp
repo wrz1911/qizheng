@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <iomanip>
 #include <optional>
 #include <sstream>
@@ -73,11 +74,26 @@ constexpr std::array<std::string_view, western::kBodyCount> kBodyShortNames =
     return "未知";
 }
 
-[[nodiscard]] std::string speed_text(const western::BodyPosition& body) {
-    std::string text{body.retrograde ? "逆 " : "顺 "};
-    text += fixed(std::fabs(body.longitude_speed_deg_per_day), 2);
+[[nodiscard]] std::string speed_text(bool retrograde, double speed) {
+    std::string text{retrograde ? "逆 " : "顺 "};
+    text += fixed(std::fabs(speed), 2);
     text += "°/日";
     return text;
+}
+
+[[nodiscard]] WesternBodyRow make_body_row(
+    std::size_t index, Body body, double longitude_deg,
+    std::uint8_t house, double speed, bool retrograde) {
+    WesternBodyRow row;
+    row.body = body;
+    row.name = std::string{kBodyNames[index]};
+    row.short_name = std::string{kBodyShortNames[index]};
+    row.sign_degree = sign_degree_text(longitude_deg);
+    row.house = std::to_string(house) + "宫";
+    row.speed = speed_text(retrograde, speed);
+    row.retrograde = retrograde;
+    row.wheel_longitude_deg = longitude_deg;
+    return row;
 }
 
 }  // namespace
@@ -106,15 +122,10 @@ std::expected<WesternViewModel, std::string> make_western_view_model(
 
     for (std::size_t index = 0; index < western::kBodyCount; ++index) {
         const western::BodyPosition& position = view.chart.bodies[index];
-        WesternBodyRow& row = view.bodies[index];
-        row.body = position.body;
-        row.name = std::string{kBodyNames[index]};
-        row.short_name = std::string{kBodyShortNames[index]};
-        row.sign_degree = sign_degree_text(position.ecliptic.longitude_deg);
-        row.house = std::to_string(position.house) + "宫";
-        row.speed = speed_text(position);
-        row.retrograde = position.retrograde;
-        row.wheel_longitude_deg = position.ecliptic.longitude_deg;
+        view.bodies[index] = make_body_row(
+            index, position.body, position.ecliptic.longitude_deg,
+            position.house, position.longitude_speed_deg_per_day,
+            position.retrograde);
     }
 
     for (std::size_t index = 0; index < western::kHouseCount; ++index) {
@@ -231,6 +242,96 @@ make_western_return_view_model(const EphemerisProvider& provider,
         view->return_rows.push_back(
             WesternRow{"说明", "目标留空，取下一返照"});
     }
+    return view;
+}
+
+std::expected<WesternViewModel, std::string>
+make_western_transit_view_model(
+    const EphemerisProvider& provider,
+    const western::ChartRequest& natal_request,
+    std::optional<WesternTransitMoment> transit) {
+    const WesternTransitMoment moment =
+        transit.value_or(WesternTransitMoment{
+            natal_request.jd_tdb, natal_request.jd_ut1,
+            natal_request.jd_tt});
+    if (!std::isfinite(moment.jd_tdb) ||
+        !std::isfinite(moment.jd_ut1) ||
+        !std::isfinite(moment.jd_tt)) {
+        return std::unexpected("transit moment must be finite");
+    }
+    auto view = make_western_view_model(provider, natal_request);
+    if (!view) {
+        return std::unexpected("transit natal chart: " + view.error());
+    }
+    auto transit_chart = western::build_transit_chart(
+        provider, view->chart, moment.jd_tdb);
+    if (!transit_chart) {
+        return std::unexpected("transit chart: " +
+                               transit_chart.error());
+    }
+
+    view->title = "流年";
+    view->subtitle = "流年盘 · " + view->house_system;
+    for (std::size_t index = 0; index < western::kBodyCount; ++index) {
+        const western::TransitBodyPosition& position =
+            transit_chart->bodies[index];
+        view->transit_bodies[index] = make_body_row(
+            index, position.body, position.ecliptic.longitude_deg,
+            position.natal_house, position.longitude_speed_deg_per_day,
+            position.retrograde);
+    }
+    view->transit_aspects.reserve(transit_chart->aspects.size());
+    for (const western::TransitAspect& aspect : transit_chart->aspects) {
+        const auto transit_body = std::find(
+            western::kBodyOrder.begin(), western::kBodyOrder.end(),
+            aspect.transit_body);
+        const auto natal_body = std::find(
+            western::kBodyOrder.begin(), western::kBodyOrder.end(),
+            aspect.natal_body);
+        if (transit_body == western::kBodyOrder.end() ||
+            natal_body == western::kBodyOrder.end()) {
+            return std::unexpected(
+                "transit aspect body is not in kBodyOrder");
+        }
+        const std::size_t transit_index = static_cast<std::size_t>(
+            transit_body - western::kBodyOrder.begin());
+        const std::size_t natal_index = static_cast<std::size_t>(
+            natal_body - western::kBodyOrder.begin());
+        WesternAspectRow row;
+        row.text = "流" +
+                   std::string{kBodyShortNames[transit_index]} +
+                   "→" +
+                   std::string{kBodyShortNames[natal_index]} + " " +
+                   std::string{western::aspect_name(aspect.kind)} + " " +
+                   fixed(aspect.separation_deg, 1) + "°/" +
+                   fixed(aspect.orb_deg, 1) + "°";
+        view->transit_aspects.push_back(std::move(row));
+    }
+
+    const auto natal_civil =
+        qizheng::civil_from_ut1_jd(natal_request.jd_ut1);
+    const auto transit_civil =
+        qizheng::civil_from_ut1_jd(moment.jd_ut1);
+    if (!natal_civil || !transit_civil) {
+        return std::unexpected(
+            "transit civil time conversion failed");
+    }
+    view->transit_rows = {
+        WesternRow{"本命", "UT1 " + format_civil_time(*natal_civil)},
+        WesternRow{"流年", "UT1 " + format_civil_time(*transit_civil)},
+    };
+    if (!transit) {
+        view->transit_rows.push_back(
+            WesternRow{"说明", "流年时刻留空，取星盘时刻"});
+    }
+    view->footer =
+        "本命 TDB " + fixed(natal_request.jd_tdb, 3) + " · UT1 " +
+        fixed(natal_request.jd_ut1, 3) + " · TT " +
+        fixed(natal_request.jd_tt, 3) + " · 流年 TDB " +
+        fixed(moment.jd_tdb, 3) + " · UT1 " +
+        fixed(moment.jd_ut1, 3) + " · TT " +
+        fixed(moment.jd_tt, 3);
+    view->transit = std::move(*transit_chart);
     return view;
 }
 

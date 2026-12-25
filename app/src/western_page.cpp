@@ -178,6 +178,16 @@ struct PlacedLabel {
     return nullptr;
 }
 
+[[nodiscard]] const western::TransitBodyPosition* find_transit_body(
+    const western::TransitChart& chart, Body body) noexcept {
+    for (const western::TransitBodyPosition& position : chart.bodies) {
+        if (position.body == body) {
+            return &position;
+        }
+    }
+    return nullptr;
+}
+
 [[nodiscard]] libliui_result draw_aspect_lines(
     const Canvas& canvas, const WesternViewModel& view, float cx, float cy,
     float radius, float scale) {
@@ -194,6 +204,10 @@ struct PlacedLabel {
             angle_from_lambda(first->ecliptic.longitude_deg, ascendant);
         const double second_theta =
             angle_from_lambda(second->ecliptic.longitude_deg, ascendant);
+        if (std::abs(std::remainder(first_theta - second_theta,
+                                    360.0)) < 1e-6) {
+            continue;
+        }
         const Point first_point = point_at(cx, cy, radius, first_theta);
         const Point second_point = point_at(cx, cy, radius, second_theta);
         auto path = Path::create();
@@ -213,6 +227,56 @@ struct PlacedLabel {
         if (auto result = libliui::core::stroke_path(
                 canvas, *path, aspect_color(aspect.kind),
                 0.9f * scale);
+            !result) {
+            return result.error().code;
+        }
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
+[[nodiscard]] libliui_result draw_transit_aspect_lines(
+    const Canvas& canvas, const WesternViewModel& view, float cx, float cy,
+    float radius, float scale) {
+    if (!view.transit) {
+        return LIBLIUI_RESULT_OK;
+    }
+    const double ascendant = view.chart.angles.ascendant_deg;
+    for (const western::TransitAspect& aspect : view.transit->aspects) {
+        const western::TransitBodyPosition* first =
+            find_transit_body(*view.transit, aspect.transit_body);
+        const western::BodyPosition* second =
+            find_body(view.chart, aspect.natal_body);
+        if (first == nullptr || second == nullptr) {
+            continue;
+        }
+        const double first_theta =
+            angle_from_lambda(first->ecliptic.longitude_deg, ascendant);
+        const double second_theta =
+            angle_from_lambda(second->ecliptic.longitude_deg, ascendant);
+        if (std::abs(std::remainder(first_theta - second_theta,
+                                    360.0)) < 1e-6) {
+            continue;
+        }
+        const Point first_point = point_at(cx, cy, radius, first_theta);
+        const Point second_point = point_at(cx, cy, radius, second_theta);
+        auto path = Path::create();
+        if (!path) {
+            return path.error().code;
+        }
+        if (auto result =
+                path->move_to(first_point.x, first_point.y);
+            !result) {
+            return result.error().code;
+        }
+        if (auto result =
+                path->line_to(second_point.x, second_point.y);
+            !result) {
+            return result.error().code;
+        }
+        Color color = aspect_color(aspect.kind);
+        color.a *= 0.55f;
+        if (auto result = libliui::core::stroke_path(
+                canvas, *path, color, 0.7f * scale);
             !result) {
             return result.error().code;
         }
@@ -402,15 +466,16 @@ struct PlacedLabel {
     return LIBLIUI_RESULT_OK;
 }
 
+template <std::size_t N>
 [[nodiscard]] libliui_result draw_body_markers(
-    const Canvas& canvas, const WesternViewModel& view, float cx, float cy,
-    float outer_radius, float marker_radius, float scale,
+    const Canvas& canvas, const WesternBodyRow* rows, std::size_t row_count,
+    double ascendant, float cx, float cy, float marker_radius,
+    const std::array<float, N>& label_radii, float scale,
     const Theme& theme) {
-    const double ascendant = view.chart.angles.ascendant_deg;
     std::vector<Marker> markers;
-    markers.reserve(western::kBodyCount);
-    for (std::size_t index = 0; index < view.bodies.size(); ++index) {
-        const WesternBodyRow& row = view.bodies[index];
+    markers.reserve(row_count);
+    for (std::size_t index = 0; index < row_count; ++index) {
+        const WesternBodyRow& row = rows[index];
         const ThemeColor token = body_color(row.body);
         Marker marker;
         marker.index = index;
@@ -436,15 +501,11 @@ struct PlacedLabel {
         markers.push_back(marker);
     }
 
-    const std::array<float, 4> label_radii = {
-        outer_radius * 0.64f, outer_radius * 0.58f,
-        outer_radius * 0.52f, outer_radius * 0.46f,
-    };
     std::sort(markers.begin(), markers.end(),
               [](const Marker& left, const Marker& right) {
                   return left.theta_rad < right.theta_rad;
               });
-    std::array<std::vector<PlacedLabel>, label_radii.size()> placed;
+    std::array<std::vector<PlacedLabel>, N> placed;
     for (Marker& marker : markers) {
         for (std::size_t lane = 0; lane < label_radii.size(); ++lane) {
             bool fits = true;
@@ -513,7 +574,7 @@ struct PlacedLabel {
         }
         if (const auto result = draw_centered_text(
                 canvas, label_point.x, label_point.y,
-                view.bodies[marker.index].short_name, marker.style);
+                rows[marker.index].short_name, marker.style);
             result != LIBLIUI_RESULT_OK) {
             return result;
         }
@@ -527,7 +588,9 @@ struct PlacedLabel {
     if (outer_radius <= 0.0f || scale <= 0.0f) {
         return LIBLIUI_RESULT_OK;
     }
-    const float zodiac_inner = outer_radius * 0.86f;
+    const bool transit = view.transit.has_value();
+    const float zodiac_inner =
+        outer_radius * (transit ? 0.90f : 0.86f);
     const float aspect_circle = outer_radius * 0.40f;
     auto disc = Path::create();
     if (!disc) {
@@ -554,10 +617,18 @@ struct PlacedLabel {
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    if (const auto result = draw_aspect_lines(
-            canvas, view, cx, cy, aspect_circle, scale);
-        result != LIBLIUI_RESULT_OK) {
-        return result;
+    if (transit) {
+        if (const auto result = draw_transit_aspect_lines(
+                canvas, view, cx, cy, aspect_circle, scale);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    } else {
+        if (const auto result = draw_aspect_lines(
+                canvas, view, cx, cy, aspect_circle, scale);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
     }
     if (const auto result = draw_house_lines(
             canvas, view, cx, cy, aspect_circle, zodiac_inner, scale);
@@ -575,17 +646,44 @@ struct PlacedLabel {
         return result;
     }
     if (const auto result = draw_sign_labels(
-            canvas, view, cx, cy, outer_radius * 0.905f, scale, theme);
+            canvas, view, cx, cy,
+            outer_radius * (transit ? 0.925f : 0.905f), scale, theme);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
     if (const auto result = draw_house_numbers(
-            canvas, view, cx, cy, outer_radius * 0.80f, scale, theme);
+            canvas, view, cx, cy,
+            outer_radius * (transit ? 0.44f : 0.80f), scale, theme);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    return draw_body_markers(canvas, view, cx, cy, outer_radius,
-                             outer_radius * 0.72f, scale, theme);
+    const double ascendant = view.chart.angles.ascendant_deg;
+    if (transit) {
+        const std::array<float, 4> natal_lanes = {
+            outer_radius * 0.66f, outer_radius * 0.62f,
+            outer_radius * 0.58f, outer_radius * 0.54f};
+        if (const auto result = draw_body_markers(
+                canvas, view.bodies.data(), view.bodies.size(), ascendant,
+                cx, cy,
+                outer_radius * 0.72f, natal_lanes, scale, theme);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        const std::array<float, 3> transit_lanes = {
+            outer_radius * 0.78f, outer_radius * 0.82f,
+            outer_radius * 0.86f};
+        return draw_body_markers(
+            canvas, view.transit_bodies.data(), view.transit_bodies.size(),
+            ascendant, cx, cy,
+            outer_radius * 0.88f, transit_lanes, scale, theme);
+    }
+    const std::array<float, 4> label_radii = {
+        outer_radius * 0.64f, outer_radius * 0.58f,
+        outer_radius * 0.52f, outer_radius * 0.46f};
+    return draw_body_markers(canvas, view.bodies.data(),
+                             view.bodies.size(), ascendant, cx, cy,
+                             outer_radius * 0.72f, label_radii, scale,
+                             theme);
 }
 
 [[nodiscard]] libliui_result draw_header(const PageSurface& surface,
@@ -676,7 +774,8 @@ struct PlacedLabel {
 [[nodiscard]] libliui_result draw_info_block(
     const PageSurface& surface, const WesternViewModel& view) {
     if (const auto result = draw_section_heading(
-            surface, kLeftX, 78.0f, kLeftWidth, "盘面");
+            surface, kLeftX, 78.0f, kLeftWidth,
+            view.transit ? "本命盘面" : "盘面");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -714,7 +813,8 @@ struct PlacedLabel {
 [[nodiscard]] libliui_result draw_house_table(
     const PageSurface& surface, const WesternViewModel& view) {
     if (const auto result = draw_section_heading(
-            surface, kLeftX, 190.0f, kLeftWidth, "十二宫宫头");
+            surface, kLeftX, 190.0f, kLeftWidth,
+            view.transit ? "本命十二宫宫头" : "十二宫宫头");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -761,15 +861,26 @@ struct PlacedLabel {
     const bool placidus =
         view.chart.request.options.house_system ==
         western::HouseSystem::Placidus;
-    const std::array<std::string_view, 6> notes = {
-        "星座：热带黄道，每宫 30°。",
-        placidus ? "宫头：Placidus 半日弧三等分。"
-                 : "宫头：整宫制以星座 0° 为界。",
-        "上升与中天按真黄道、真春分点。",
-        "相位只计十曜黄经，不含入出相。",
-        "速度：TDB ±0.5 天中心差分。",
-        "相位表给出实际角距与容许度。",
-    };
+    const std::array<std::string_view, 6> notes =
+        view.transit
+            ? std::array<std::string_view, 6>{
+                  "星座：热带黄道，每宫 30°。",
+                  placidus ? "宫头：Placidus 半日弧三等分。"
+                           : "宫头：整宫制以星座 0° 为界。",
+                  "内圈本命，外圈流年；落宫按本命宫头。",
+                  "中心线为流年→本命相位。",
+                  "流年不含自身上升/中天/宫位；速度 ±0.5 天。",
+                  "相位表给出实际角距与容许度。",
+              }
+            : std::array<std::string_view, 6>{
+                  "星座：热带黄道，每宫 30°。",
+                  placidus ? "宫头：Placidus 半日弧三等分。"
+                           : "宫头：整宫制以星座 0° 为界。",
+                  "上升与中天按真黄道、真春分点。",
+                  "相位只计十曜黄经，不含入出相。",
+                  "速度：TDB ±0.5 天中心差分。",
+                  "相位表给出实际角距与容许度。",
+              };
     constexpr float kRowTop = 542.0f;
     constexpr float kRowHeight = 21.0f;
     for (std::size_t index = 0; index < notes.size(); ++index) {
@@ -784,13 +895,14 @@ struct PlacedLabel {
     return LIBLIUI_RESULT_OK;
 }
 
-[[nodiscard]] libliui_result draw_return_block(
-    const PageSurface& surface, const WesternViewModel& view) {
-    if (view.return_rows.empty()) {
+[[nodiscard]] libliui_result draw_rows_block(
+    const PageSurface& surface, const std::vector<WesternRow>& rows,
+    std::string_view heading) {
+    if (rows.empty()) {
         return LIBLIUI_RESULT_OK;
     }
     if (const auto result = draw_section_heading(
-            surface, kLeftX, 690.0f, kLeftWidth, "返照");
+            surface, kLeftX, 690.0f, kLeftWidth, heading);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -808,12 +920,12 @@ struct PlacedLabel {
     }
     constexpr float kRowTop = 720.0f;
     constexpr float kRowHeight = 21.0f;
-    for (std::size_t index = 0; index < view.return_rows.size(); ++index) {
+    for (std::size_t index = 0; index < rows.size(); ++index) {
         if (const auto result = draw_label_value(
                 surface, kLeftX, 78.0f,
                 kRowTop + kRowHeight * static_cast<float>(index),
-                kRowHeight, view.return_rows[index].label,
-                view.return_rows[index].value, label, value);
+                kRowHeight, rows[index].label, rows[index].value,
+                label, value);
             result != LIBLIUI_RESULT_OK) {
             return result;
         }
@@ -823,8 +935,11 @@ struct PlacedLabel {
 
 [[nodiscard]] libliui_result draw_body_table(
     const PageSurface& surface, const WesternViewModel& view) {
+    const bool transit = view.transit.has_value();
+    const auto& rows = transit ? view.transit_bodies : view.bodies;
     if (const auto result = draw_section_heading(
-            surface, kRightX, 78.0f, kRightWidth, "十曜");
+            surface, kRightX, 78.0f, kRightWidth,
+            transit ? "流年十曜" : "十曜");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -877,7 +992,8 @@ struct PlacedLabel {
         return result;
     }
     if (const auto result = surface.text_row(
-            kHouseX, kHeaderTop, kHeaderHeight, "宫位", header);
+            kHouseX, kHeaderTop, kHeaderHeight,
+            transit ? "本命宫位" : "宫位", header);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -899,8 +1015,8 @@ struct PlacedLabel {
     }
     constexpr float kRowTop = 128.0f;
     constexpr float kRowHeight = 21.5f;
-    for (std::size_t index = 0; index < view.bodies.size(); ++index) {
-        const WesternBodyRow& row = view.bodies[index];
+    for (std::size_t index = 0; index < rows.size(); ++index) {
+        const WesternBodyRow& row = rows[index];
         const float top =
             kRowTop + kRowHeight * static_cast<float>(index);
         TextStyle name_style;
@@ -943,24 +1059,21 @@ struct PlacedLabel {
 
 [[nodiscard]] libliui_result draw_aspect_table(
     const PageSurface& surface, const WesternViewModel& view) {
+    const bool transit = view.transit.has_value();
+    const auto& aspects = transit ? view.transit_aspects : view.aspects;
     const std::string heading =
-        "主要相位（" + std::to_string(view.aspects.size()) + "）";
+        (transit ? "流年相位（" : "主要相位（") +
+        std::to_string(aspects.size()) + "）";
     if (const auto result = draw_section_heading(
             surface, kRightX, 354.0f, kRightWidth, heading);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
     TextStyle header;
-    TextStyle body;
     TextStyle note;
     if (const auto result = surface.style(
             TextRole::caption, ThemeColor::text_dim, 10.4f, false,
             header);
-        result != LIBLIUI_RESULT_OK) {
-        return result;
-    }
-    if (const auto result = surface.style(
-            TextRole::caption, ThemeColor::text, 10.8f, false, body);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -973,7 +1086,9 @@ struct PlacedLabel {
     constexpr float kHeaderHeight = 18.0f;
     if (const auto result = surface.text_row(
             kRightX, kHeaderTop, kHeaderHeight,
-            "星曜 相位 角距/容许度", header);
+            transit ? "流年→本命 相位 角距/容许度"
+                    : "星曜 相位 角距/容许度",
+            header);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -988,22 +1103,45 @@ struct PlacedLabel {
         return result;
     }
     constexpr float kRowTop = 404.0f;
-    constexpr float kRowHeight = 18.0f;
-    if (view.aspects.empty()) {
-        return surface.text_row(kRightX, kRowTop, kRowHeight,
-                                "本盘无主要相位。", note);
-    }
+    const std::size_t columns =
+        transit && aspects.size() > 48 ? 3 : 2;
     const std::size_t rows_per_column =
-        (view.aspects.size() + 1) / 2;
-    constexpr std::array<float, 2> kColumnX = {1248.0f, 1428.0f};
-    for (std::size_t index = 0; index < view.aspects.size(); ++index) {
+        aspects.empty()
+            ? 1
+            : (aspects.size() + columns - 1) / columns;
+    constexpr float kAvailableBottom = 830.0f;
+    const float row_height =
+        aspects.empty()
+            ? 18.0f
+            : std::min(
+                  18.0f,
+                  (kAvailableBottom - kRowTop) /
+                      static_cast<float>(rows_per_column));
+    const float font_size = std::min(
+        transit && columns == 3 ? 9.4f : 10.8f,
+        row_height * 0.62f);
+    TextStyle body;
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text, font_size, false, body);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (aspects.empty()) {
+        return surface.text_row(
+            kRightX, kRowTop, row_height,
+            transit ? "无流年相位。" : "本盘无主要相位。", note);
+    }
+    const float column_width =
+        kRightWidth / static_cast<float>(columns);
+    for (std::size_t index = 0; index < aspects.size(); ++index) {
         const std::size_t column = index / rows_per_column;
         const std::size_t row_in_column = index % rows_per_column;
         const float top =
-            kRowTop + kRowHeight * static_cast<float>(row_in_column);
+            kRowTop + row_height * static_cast<float>(row_in_column);
+        const float x =
+            kRightX + column_width * static_cast<float>(column);
         if (const auto result = surface.text_row(
-                kColumnX[column], top, kRowHeight,
-                view.aspects[index].text, body);
+                x, top, row_height, aspects[index].text, body);
             result != LIBLIUI_RESULT_OK) {
             return result;
         }
@@ -1037,7 +1175,13 @@ struct PlacedLabel {
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    if (const auto result = draw_return_block(surface, view);
+    if (const auto result =
+            draw_rows_block(surface, view.return_rows, "返照");
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result =
+            draw_rows_block(surface, view.transit_rows, "流年");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }

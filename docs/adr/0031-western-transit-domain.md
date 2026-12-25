@@ -3,7 +3,8 @@
 - 状态：已接受（2026-12-25）
 - 实现状态（2026-12-25）：`qizheng::western::build_transit_chart` 已实现，
   提供流年十曜、本命落宫和流年→本命主要相位；桩 provider 与真实 DE440s
-  测试通过。应用流年双轮页与流年时刻输入尚未接入。
+  测试通过。应用流年双轮页与流年时刻输入由
+  [ADR-0032](0032-app-western-transit-chart.md) 接入。
 - 范围：西洋流年叠盘领域；不改本命盘、返照、应用盘种菜单、输入面板或
   页面布局
 - 承接：[ADR-0016](0016-western-astrology-and-chart-menu.md)、
