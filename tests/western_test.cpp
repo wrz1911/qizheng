@@ -930,6 +930,238 @@ int main() {
             "relationship partner house coverage",
             qizheng::western::build_relationship_chart(
                 *chart, flat_relationship_partner));
+
+        {
+            const auto composite =
+                qizheng::western::build_composite_chart(
+                    *chart, partner);
+            if (!composite) {
+                std::fprintf(stderr, "stub composite: %s\n",
+                             composite.error().c_str());
+                ++failures;
+            } else {
+                bool bodies_ok = true;
+                for (std::size_t index = 0;
+                     index < qizheng::western::kBodyCount; ++index) {
+                    const double expected = normalize_degrees(
+                        chart->bodies[index]
+                            .ecliptic.longitude_deg +
+                        15.0);
+                    const auto expected_zodiac =
+                        qizheng::western::zodiac_position(
+                            expected);
+                    const auto house =
+                        qizheng::western::house_of_longitude(
+                            composite->houses,
+                            composite->bodies[index]
+                                .longitude_deg);
+                    if (!expected_zodiac || !house ||
+                        composite->bodies[index].body !=
+                            qizheng::western::kBodyOrder[index] ||
+                        !near_abs(
+                            composite->bodies[index]
+                                .longitude_deg,
+                            expected, 1e-9) ||
+                        composite->bodies[index].house !=
+                            *house ||
+                        composite->bodies[index]
+                                .zodiac.sign !=
+                            expected_zodiac->sign ||
+                        !near_abs(
+                            composite->bodies[index]
+                                .zodiac.degree_in_sign,
+                            expected_zodiac->degree_in_sign,
+                            1e-9)) {
+                        bodies_ok = false;
+                    }
+                }
+                bool cusps_ok = true;
+                for (std::size_t index = 0;
+                     index < qizheng::western::kHouseCount;
+                     ++index) {
+                    const double expected = normalize_degrees(
+                        chart->houses.cusp_longitudes_deg[index] +
+                        15.0);
+                    if (!near_abs(
+                            composite->houses
+                                .cusp_longitudes_deg[index],
+                            expected, 1e-9)) {
+                        cusps_ok = false;
+                    }
+                }
+                if (!near_abs(
+                        composite->angles.ascendant_deg,
+                        composite->houses
+                            .cusp_longitudes_deg[0],
+                        0.0) ||
+                    !near_abs(
+                        composite->angles.midheaven_deg,
+                        composite->houses
+                            .cusp_longitudes_deg[9],
+                        0.0)) {
+                    cusps_ok = false;
+                }
+                if (!bodies_ok || !cusps_ok) {
+                    std::puts("stub composite chart mismatch");
+                    ++failures;
+                }
+                if (composite->aspects.size() != 6) {
+                    std::fprintf(
+                        stderr,
+                        "stub composite aspect count %zu (want 6)\n",
+                        composite->aspects.size());
+                    ++failures;
+                } else {
+                    const auto& first = composite->aspects.front();
+                    const auto& last = composite->aspects.back();
+                    bool found_exact = false;
+                    for (const auto& aspect :
+                         composite->aspects) {
+                        if (aspect.first ==
+                                qizheng::Body::Venus &&
+                            aspect.second ==
+                                qizheng::Body::Uranus &&
+                            aspect.kind ==
+                                qizheng::western::AspectKind::
+                                    Square &&
+                            near_abs(aspect.orb_deg, 0.0,
+                                     1e-9)) {
+                            found_exact = true;
+                        }
+                    }
+                    if (first.first != qizheng::Body::Sun ||
+                        first.second != qizheng::Body::Mercury ||
+                        first.kind !=
+                            qizheng::western::AspectKind::Trine ||
+                        !near_abs(first.orb_deg, 1.0, 1e-9) ||
+                        last.first != qizheng::Body::Neptune ||
+                        last.second != qizheng::Body::Pluto ||
+                        last.kind !=
+                            qizheng::western::AspectKind::
+                                Opposition ||
+                        !near_abs(last.orb_deg, 7.0, 1e-9) ||
+                        !found_exact) {
+                        std::puts(
+                            "stub composite aspect mismatch");
+                        ++failures;
+                    }
+                }
+            }
+            qizheng::western::CompositeOptions zero_composite;
+            zero_composite.aspect_orbs.conjunction_deg = 0.0;
+            zero_composite.aspect_orbs.sextile_deg = 0.0;
+            zero_composite.aspect_orbs.square_deg = 0.0;
+            zero_composite.aspect_orbs.trine_deg = 0.0;
+            zero_composite.aspect_orbs.opposition_deg = 0.0;
+            const auto zero = qizheng::western::build_composite_chart(
+                *chart, partner, zero_composite);
+            if (!zero || zero->aspects.size() != 1 ||
+                zero->aspects[0].first != qizheng::Body::Venus ||
+                zero->aspects[0].second !=
+                    qizheng::Body::Uranus ||
+                zero->aspects[0].kind !=
+                    qizheng::western::AspectKind::Square) {
+                std::puts(
+                    "stub composite zero orb mismatch");
+                ++failures;
+            }
+            const auto identity =
+                qizheng::western::build_composite_chart(
+                    *chart, *chart);
+            if (!identity ||
+                identity->aspects.size() !=
+                    chart->aspects.size()) {
+                std::puts(
+                    "stub composite identity aspect mismatch");
+                ++failures;
+            } else {
+                for (std::size_t index = 0;
+                     index < qizheng::western::kBodyCount; ++index) {
+                    if (!near_abs(
+                            identity->bodies[index]
+                                .longitude_deg,
+                            chart->bodies[index]
+                                .ecliptic.longitude_deg,
+                            1e-9)) {
+                        std::puts(
+                            "stub composite identity body mismatch");
+                        ++failures;
+                        break;
+                    }
+                }
+                for (std::size_t index = 0;
+                     index < qizheng::western::kHouseCount;
+                     ++index) {
+                    if (!near_abs(
+                            identity->houses
+                                .cusp_longitudes_deg[index],
+                            chart->houses
+                                .cusp_longitudes_deg[index],
+                            1e-9)) {
+                        std::puts(
+                            "stub composite identity cusp mismatch");
+                        ++failures;
+                        break;
+                    }
+                }
+            }
+            auto shifted_partner = partner;
+            shifted_partner.bodies[0]
+                .ecliptic.longitude_deg = 350.0;
+            const auto cross_zero =
+                qizheng::western::build_composite_chart(
+                    *chart, shifted_partner);
+            if (!cross_zero ||
+                !near_abs(
+                    cross_zero->bodies[0].longitude_deg,
+                    16.0, 1e-9)) {
+                std::puts(
+                    "stub composite cross-zero midpoint mismatch");
+                ++failures;
+            }
+            shifted_partner.bodies[0]
+                .ecliptic.longitude_deg = 222.0;
+            const auto half_turn =
+                qizheng::western::build_composite_chart(
+                    *chart, shifted_partner);
+            if (!half_turn ||
+                !near_abs(
+                    half_turn->bodies[0].longitude_deg,
+                    132.0, 1e-9)) {
+                std::puts(
+                    "stub composite 180-degree midpoint mismatch");
+                ++failures;
+            }
+            qizheng::western::CompositeOptions bad_composite;
+            bad_composite.aspect_orbs.square_deg = -1.0;
+            failures += expect_error(
+                "negative composite aspect orb",
+                qizheng::western::build_composite_chart(
+                    *chart, partner, bad_composite));
+            auto bad_composite_base = *chart;
+            bad_composite_base.bodies[0]
+                .ecliptic.longitude_deg = std::nan("");
+            failures += expect_error(
+                "composite non-finite base longitude",
+                qizheng::western::build_composite_chart(
+                    bad_composite_base, partner));
+            auto flat_composite_partner = partner;
+            flat_composite_partner.houses.cusp_longitudes_deg.fill(
+                0.0);
+            failures += expect_error(
+                "composite partner house coverage",
+                qizheng::western::build_composite_chart(
+                    *chart, flat_composite_partner));
+            auto duplicate_composite_partner = partner;
+            duplicate_composite_partner.houses
+                .cusp_longitudes_deg[1] =
+                duplicate_composite_partner.houses
+                    .cusp_longitudes_deg[0];
+            failures += expect_error(
+                "composite duplicate house cusp",
+                qizheng::western::build_composite_chart(
+                    *chart, duplicate_composite_partner));
+        }
     } else {
         std::puts("relationship checks skipped without natal chart");
         ++failures;

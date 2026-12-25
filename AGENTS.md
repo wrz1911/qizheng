@@ -25,7 +25,7 @@
 | 规则/数表 | 使用公开、可署名的数据来源，保留出处与许可；不复制 Moira GPL 表 |
 | UI | 应用层基于主线 libliui；首版为仓库内可选 `app/`，领域库不依赖 libliui |
 | 排盘界面 | 每个盘种单一整页浅色盘面，圆环按实际度数排布，四周信息常显；盘种之间用现成菜单切换；不维护显示模式/主题切换；参考 Moira 高分辨率界面的排版，不复制其 GPL 代码或资源 |
-| 西洋占星 | 与七政四余同属一个应用；先做热带黄道本命盘（七政三王、Placidus/整宫制、主要相位、逆行），用 libliui 现成菜单做盘种切换；太阳/太阴返照、流年双轮页、次限推运单轮页与关系盘领域已接入（应用关系盘页后补），流年日期搜索/推运进阶/关系盘应用/组合/比较与小行星、恒星后补 |
+| 西洋占星 | 与七政四余同属一个应用；先做热带黄道本命盘（七政三王、Placidus/整宫制、主要相位、逆行），用 libliui 现成菜单做盘种切换；太阳/太阴返照、流年双轮页、次限推运单轮页、关系盘与组合中点盘领域已接入（应用页后补），流年日期搜索/推运进阶/关系盘与组合盘应用/比较与小行星、恒星后补 |
 | 推进顺序 | 共享天文与输入基础 → 西洋本命盘领域 → 盘种菜单、西洋单页与基本输入 → 七政四余未完成项 → 西洋进阶盘种 |
 | 开发方式 | 过程透明：每个里程碑提交并推送 GitHub；不重写历史 |
 | 精度 | 不要求逐位复现 Moira/SWE 的 0.0001° 结果；定义并验收自己的精度与边界 |
@@ -297,9 +297,17 @@ ctest --test-dir build-app --output-on-failure
   双方互落对方宫位（`other_house`）与 base→partner 跨盘主要相位；不调用
   星历、不含各自盘内相位、组合中点盘或比较盘；桩与真实 DE440s 测试
   通过；应用关系盘页与第二盘输入尚未接入；
-- 下一步（尚未实现）：推运的逆向、本命/推运双轮、本命→推运相位与日期
-  范围搜索；应用接入关系盘（需要第二盘时间/地点输入），再按 ADR-0016
-  继续组合、比较等西洋进阶盘种；流年日期范围搜索、
+- 已实现西洋组合中点盘（composite）领域：`CompositeOptions`/
+  `CompositeBodyPosition`/`CompositeChart` 与
+  `build_composite_chart(base, partner, options)`；星体/宫头取较短弧中点，
+  默认中点宫头法（双方宫头解缠、逐宫平均、按合成中天 180° 对齐），合成
+  星体宫位按合成宫头，内部相位沿用 `AspectOrbs`；不调用星历、不计算
+  速度/逆行、不实现合成中天重算宫头；桩与真实 DE440s 测试通过；应用
+  组合盘页与第二盘输入尚未接入；
+- 下一步（尚未实现）：统一设计并接入关系盘/组合盘的第二盘（第二人）
+  输入与页面（需要新的输入交互，不能挤进现有七字段面板）；推运的逆向、
+  本命/推运双轮、本命→推运相位与日期范围搜索；再按 ADR-0016 继续比较等
+  西洋进阶盘种；流年日期范围搜索、
   自身角度/宫位与星体间相位待后续；同时流年星与行限、星格、输入完善；
   星盘时刻与四柱用时仍为独立输入，统一到带时区/夏令时/真太阳时的单一
   本地出生时间也是后续工作。
@@ -323,8 +331,9 @@ ctest --test-dir build-app --output-on-failure
   本身尚无指针交互）、应用安装与视觉回归也尚未实现；盘种菜单、西洋
   本命盘单页与时间/地点输入面板、太阳/太阴返照盘、流年叠盘领域与
   双轮流年页、次限推运时间键与单轮推运页已实现，流年日期搜索/自身角度、
-  推运进阶（逆向/双轮/日期搜索）尚未实现；关系盘领域已实现，但关系盘
-  应用页与第二盘输入、组合盘与比较盘尚未实现；
+  推运进阶（逆向/双轮/日期搜索）尚未实现；关系盘与组合中点盘领域已
+  实现，但它们的应用页、第二盘输入与组合中天重算宫头尚未实现；比较盘
+  与主限/太阳弧角尚未实现；
   外行星仍用质心段；GoodStar 其余数表待导入。
 
 ## 工作方式
@@ -643,12 +652,35 @@ ctest --test-dir build-app --output-on-failure
   桩测试以伙伴盘整体前移 30° 得到 25 条相位，核对顺序、2°/8° 边界、
   全零容许度 4 条精确相位、互落宫位与错误路径；真实 DE440s 以示例盘与
   10 年后同地点本命盘核对互落宫位与相位顺序。应用关系盘页、第二盘输入、
-  组合盘、比较盘、主限/太阳弧角待后续。来源：`western.hpp/.cpp`、
+  比较盘、主限/太阳弧角待后续（组合中点盘领域已由 ADR-0036 实现）。来源：`western.hpp/.cpp`、
   `western_test.cpp`、`chart_jpl_test.cpp`；Java 版语义参考（仅查阅）：
   [ChartMode.java](https://raw.githubusercontent.com/wrz1911/moira-modern/main/src/org/athomeprojects/base/ChartMode.java)、
   [ChartData.java](https://raw.githubusercontent.com/wrz1911/moira-modern/main/src/org/athomeprojects/base/ChartData.java)、
   [RelationshipDialog.java](https://raw.githubusercontent.com/wrz1911/moira-modern/main/src/org/athomeprojects/moira/RelationshipDialog.java)；
   决定见 [ADR-0035](docs/adr/0035-western-relationship-domain.md) 与
+  `docs/WESTERN.md`。
+- **西洋组合中点盘领域（2026-12-25，已实现）**：再核对 Java 版
+  `ChartData` 的 COMPOSITE 分支：星体取两盘黄经平均，角距大于 180° 时
+  减 180°（较短弧中点），合成星体状态为 `SPEED_NORMAL`；组合中天为两盘
+  中天的较短弧中点；默认 `composite_method_index == 0` 先按宫序解缠两盘
+  宫头，再逐宫平均，并用平均后的第十宫与组合中天是否相差超过 1° 决定
+  整体减 180°；另一种方法由组合中天按当时地点重算宫头。仅查阅语义，
+  不复制源码/资源。本项目先实现中点宫头法：新增 `CompositeOptions`、
+  `CompositeBodyPosition`、`CompositeChart` 与
+  `build_composite_chart(const Chart& base, const Chart& partner,
+  options)`；星体取较短弧中点（180° 角距取归一化平均），宫头解缠后逐宫
+  平均并按合成中天对齐 180°，合成星体宫位按合成宫头，内部相位按
+  `kBodyOrder` 两两组合与 `AspectOrbs`；不调用 provider、不计算速度/
+  逆行、不实现重算宫头。桩测试（伙伴盘整体前移 30°）核对星体/宫头
+  base+15°、6 条相位与首尾、全零 1 条精确刑相、同盘自合成、跨 0° 与
+  180° 中点及错误路径；真实 DE440s 以示例盘与 10 年后同地点本命盘核对
+  宫位/星座/宫头覆盖/相位边界。应用组合盘页、第二盘输入与合成中天重算
+  宫头待后续。来源：`western.hpp/.cpp`、`western_test.cpp`、
+  `chart_jpl_test.cpp`；Java 版语义参考（仅查阅）：
+  [ChartMode.java](https://raw.githubusercontent.com/wrz1911/moira-modern/main/src/org/athomeprojects/base/ChartMode.java)、
+  [ChartData.java](https://raw.githubusercontent.com/wrz1911/moira-modern/main/src/org/athomeprojects/base/ChartData.java)、
+  [RelationshipDialog.java](https://raw.githubusercontent.com/wrz1911/moira-modern/main/src/org/athomeprojects/moira/RelationshipDialog.java)；
+  决定见 [ADR-0036](docs/adr/0036-western-composite-domain.md) 与
   `docs/WESTERN.md`。
 
 ## 相关文档
@@ -706,4 +738,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0033](docs/adr/0033-western-secondary-progression.md)
 - [ADR-0034](docs/adr/0034-app-western-progression-chart.md)
 - [ADR-0035](docs/adr/0035-western-relationship-domain.md)
+- [ADR-0036](docs/adr/0036-western-composite-domain.md)
 - [NOTICE.md](NOTICE.md)

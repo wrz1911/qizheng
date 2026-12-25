@@ -669,6 +669,139 @@ build_relationship_chart(const Chart& base, const Chart& partner,
     return relationship;
 }
 
+std::expected<CompositeChart, std::string>
+build_composite_chart(const Chart& base, const Chart& partner,
+                      const CompositeOptions& options) {
+    if (const auto valid = validate_aspect_orbs(options.aspect_orbs);
+        !valid) {
+        return std::unexpected(valid.error());
+    }
+    const auto validate_chart =
+        [](const Chart& chart,
+           const char* label) -> std::expected<void, std::string> {
+        for (std::size_t index = 0; index < kBodyCount; ++index) {
+            if (!std::isfinite(
+                    chart.bodies[index].ecliptic.longitude_deg)) {
+                return std::unexpected(
+                    std::string(label) + " " +
+                    std::string(qizheng::body_name(kBodyOrder[index])) +
+                    " longitude must be finite");
+            }
+        }
+        for (std::size_t index = 0; index < kHouseCount; ++index) {
+            const auto house = house_of_longitude(
+                chart.houses, chart.houses.cusp_longitudes_deg[index]);
+            if (!house) {
+                return std::unexpected(
+                    std::string(label) + " house cusps: " +
+                    house.error());
+            }
+            if (*house != static_cast<std::uint8_t>(index + 1)) {
+                return std::unexpected(
+                    std::string(label) +
+                    " house cusps must form twelve ordered houses");
+            }
+        }
+        return {};
+    };
+    if (const auto valid = validate_chart(base, "base"); !valid) {
+        return std::unexpected(valid.error());
+    }
+    if (const auto valid = validate_chart(partner, "partner"); !valid) {
+        return std::unexpected(valid.error());
+    }
+
+    const auto short_arc_midpoint = [](double first,
+                                       double second) noexcept {
+        const double a = normalize_degrees(first);
+        const double b = normalize_degrees(second);
+        double value = 0.5 * (a + b);
+        if (std::abs(a - b) > 180.0) {
+            value -= 180.0;
+        }
+        return normalize_degrees(value);
+    };
+    const auto unwrap_houses = [](const HouseCusps& houses) {
+        std::array<double, kHouseCount> result{};
+        result[0] =
+            normalize_degrees(houses.cusp_longitudes_deg[0]);
+        for (std::size_t index = 1; index < kHouseCount;
+             ++index) {
+            result[index] = normalize_degrees(
+                houses.cusp_longitudes_deg[index]);
+            while (result[index] <= result[index - 1]) {
+                result[index] += 360.0;
+            }
+        }
+        return result;
+    };
+
+    CompositeChart composite;
+    const auto base_cusps = unwrap_houses(base.houses);
+    const auto partner_cusps = unwrap_houses(partner.houses);
+    const double midheaven = short_arc_midpoint(
+        base.houses.cusp_longitudes_deg[9],
+        partner.houses.cusp_longitudes_deg[9]);
+    const double raw_tenth = normalize_degrees(
+        0.5 * (base_cusps[9] + partner_cusps[9]));
+    const double offset =
+        std::abs(std::remainder(raw_tenth - midheaven, 360.0)) >
+                1.0
+            ? 180.0
+            : 0.0;
+    for (std::size_t index = 0; index < kHouseCount; ++index) {
+        composite.houses.cusp_longitudes_deg[index] =
+            normalize_degrees(
+                0.5 * (base_cusps[index] + partner_cusps[index]) -
+                offset);
+    }
+    composite.angles.ascendant_deg =
+        composite.houses.cusp_longitudes_deg[0];
+    composite.angles.midheaven_deg =
+        composite.houses.cusp_longitudes_deg[9];
+
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        const double longitude = short_arc_midpoint(
+            base.bodies[index].ecliptic.longitude_deg,
+            partner.bodies[index].ecliptic.longitude_deg);
+        const auto zodiac = zodiac_position(longitude);
+        if (!zodiac) {
+            return std::unexpected(
+                std::string("composite ") +
+                std::string(qizheng::body_name(kBodyOrder[index])) +
+                ": " + zodiac.error());
+        }
+        const auto house =
+            house_of_longitude(composite.houses, longitude);
+        if (!house) {
+            return std::unexpected(
+                "composite house: " + house.error());
+        }
+        composite.bodies[index] = CompositeBodyPosition{
+            kBodyOrder[index], longitude, *zodiac, *house};
+    }
+    for (std::size_t first = 0; first < kBodyCount; ++first) {
+        for (std::size_t second = first + 1; second < kBodyCount;
+             ++second) {
+            const auto match = match_aspect(
+                composite.bodies[first].longitude_deg,
+                composite.bodies[second].longitude_deg,
+                options.aspect_orbs);
+            if (match) {
+                composite.aspects.push_back(Aspect{
+                    kBodyOrder[first],
+                    kBodyOrder[second],
+                    match->kind,
+                    match->exact_angle_deg,
+                    match->separation_deg,
+                    match->orb_deg,
+                });
+            }
+        }
+    }
+    return composite;
+}
+
 std::expected<SecondaryProgressionMoment, std::string>
 secondary_progression_moment(
     double natal_jd_tdb, double target_jd_tdb,

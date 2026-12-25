@@ -43,8 +43,8 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 西洋占星共享基础与本命盘领域已实现：地理坐标、IAU 2006 恒星时、
 > 上升/中天、Placidus 与整宫制、十曜位置/速度/逆行、星座、主要相位与
 > 落宫；盘种菜单、西洋本命盘单页、应用内时间/地点输入、太阳/太阴返照
-> 与流年双轮页、次限推运时间键与单轮推运页已实现；关系盘（合盘）领域
-> 已实现（应用页后续），其余西洋进阶盘种待后续，范围与顺序见
+> 与流年双轮页、次限推运时间键与单轮推运页已实现；关系盘（合盘）与组合
+> 中点盘领域已实现（应用页后续），其余西洋进阶盘种待后续，范围与顺序见
 > [ADR-0016](docs/adr/0016-western-astrology-and-chart-menu.md)。
 > 七政四余其余领域算法与其余传统数表尚未实现或导入。
 > 决策见
@@ -113,6 +113,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 西洋次限推运时间键：`western::secondary_progression_moment` 按 `days_per_year`/`year_days` 把目标 TDB 映射为推进 TDB（默认 1 天 = 1 回归年）；只做映射，不生成星盘；目标早于本命与非法选项返回错误；
 - [x] 应用西洋推运单轮盘：盘种菜单新增“推运”，输入面板第七字段改为流年/推运共享“目标时刻”；推运页按次限时间键与推运目标重算单轮盘，显示本命/目标/推运 UT1、年龄、推运十曜与推运相位；共享目标时刻为空取星盘时刻；目标早于本命时推运页不可用；
 - [x] 西洋关系盘（合盘）领域：`western::build_relationship_chart` 由两张已建本命盘派生双方星曜互落对方宫位（`other_house`）与 base→partner 跨盘主要相位（按 base/partner `kBodyOrder` 顺序、显式 `RelationshipOptions::aspect_orbs`）；不调用星历、不含各自盘内相位、组合中点盘或比较盘；应用关系盘页与第二盘输入待后续；
+- [x] 西洋组合中点盘领域：`western::build_composite_chart` 由两张已建本命盘合成星体与宫头的较短弧中点并计算合成盘内主要相位；默认中点宫头法（双方宫头解缠、逐宫平均、按合成中天 180° 对齐）；不调用星历、不计算星体速度/逆行、不实现由合成中天重算宫头；应用组合盘页与第二盘输入待后续；
 - [x] 应用太阳/太阴返照：盘种菜单新增太阳返照、太阴返照；输入面板新增第六字段“返照目标时刻”（留空取下一返照，非空按目标前后 30 天查找）；返照页复用本命盘布局并显示本命/返照/目标 UT1 时间与相差；
 - [x] 应用西洋流年双轮盘：盘种菜单新增“流年”，输入面板第七字段改为流年/推运共享“目标时刻”（留空取星盘时刻）；流年页内圈本命、外圈流年，中心只画流年→本命相位，右侧流年十曜与全部流年相位；流年时刻自身角度/宫位与日期范围搜索尚未实现；
 - [x] 应用盘种菜单与西洋本命盘单页：libliui `MenuButton`/`Menu` 切换七政四余/西洋占星，西洋页显示圆盘、十曜、十二宫宫头与全部主要相位；`--chart-kind`、`--latitude`、`--longitude`、`--house-system` 提供启动输入；
@@ -124,7 +125,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [ ] 星格等；
 - [x] 可选 `app/`：单一整页浅色排盘界面、libliui 窗口、DE440s 排盘、多层命盘环、命身、起限、十二宫大限起岁环与虚岁年格、当前大限宫段与流年虚岁高亮、十一曜表（含庙旺）、方向键切换时支/身宫法、应用内步进年柱/月支、完整化曜、完整神煞 99 表与规则、卦气、西洋太阳/太阴返照、流年双轮、`--utc`/`--ut1` 民用时间输入与 PNG 快照；
 - [ ] 完整排盘应用（时支直接选择、年柱/月支直接输入/选择器、盘面指针交互、大限/流年时间轴与完整规则面板）。
-- [ ] 其余西洋进阶盘种（流年日期范围搜索/自身角度、逆向推运/本命与推运双轮/推运→本命相位、关系盘应用页与第二盘输入、太阳弧角、主限、组合、比较等；太阳/太阴返照与流年双轮页、单轮推运页、关系盘领域已实现）。
+- [ ] 其余西洋进阶盘种（流年日期范围搜索/自身角度、逆向推运/本命与推运双轮/推运→本命相位、关系盘与组合盘应用页及第二盘输入、合成中天重算宫头、太阳弧角、主限、比较等；太阳/太阴返照与流年双轮页、单轮推运页、关系盘与组合中点盘领域已实现）。
 
 当前已公开的最小 API：
 
@@ -157,6 +158,10 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - `qizheng::western::build_relationship_chart(...)` / `RelationshipChart`：
   由两张已建本命盘求双方互落对方宫位与 base→partner 跨盘主要相位；
   `RelationshipOptions` 显式提供关系盘相位容许度；见
+  [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::build_composite_chart(...)` / `CompositeChart`：
+  由两张已建本命盘合成星体/宫头中点与合成盘内主要相位；
+  `CompositeOptions` 显式提供组合盘相位容许度；见
   [docs/WESTERN.md](docs/WESTERN.md)；
 
 - `qizheng::locate_mansion(...)` / `qizheng::mansion_start_longitudes_deg(...)`：
@@ -307,6 +312,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0033](docs/adr/0033-western-secondary-progression.md)：西洋次限推运时间键
 - [ADR-0034](docs/adr/0034-app-western-progression-chart.md)：应用接入西洋次限推运单轮盘
 - [ADR-0035](docs/adr/0035-western-relationship-domain.md)：西洋关系盘（合盘）领域
+- [ADR-0036](docs/adr/0036-western-composite-domain.md)：西洋组合中点盘领域
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界
@@ -323,7 +329,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/CHART.md](docs/CHART.md)：最小排盘对象、四余组合与输入边界
 - [docs/APP.md](docs/APP.md)：libliui 应用首版、构建运行、界面口径与限制
 - [docs/LAP.md](docs/LAP.md)：应用 LAP 启动、语义对象、命令、输入注入与截图
-- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、上升/中天、宫位制、本命盘、返照时刻、流年叠盘、次限推运时间键、关系盘领域与应用返照/流年/推运盘
+- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、上升/中天、宫位制、本命盘、返照时刻、流年叠盘、次限推运时间键、关系盘与组合中点盘领域与应用返照/流年/推运盘
 - [docs/ASTRONOMY.md](docs/ASTRONOMY.md)：当前天文归算范围、公式与精度边界
 - [NOTICE.md](NOTICE.md)：第三方来源与许可
 

@@ -9,6 +9,8 @@
 次限推运的时间键与应用推运单轮页已接入。
 关系盘（合盘）领域已实现：两张已建本命盘之间的互落宫位与 base→partner
 跨盘相位；应用关系盘页与第二盘输入尚未接入。
+组合中点盘（composite）领域已实现：两盘星体/宫头取中点并计算合成盘内
+相位；应用组合盘页与合成中天重算宫头尚未接入。
 
 ## 已实现
 
@@ -198,6 +200,30 @@ options)` 把真实世界目标时刻映射为次限推运的星历时刻：
   应用关系盘页需要第二盘（第二人）输入，组合盘与比较盘留待后续；
   见 [ADR-0035](adr/0035-western-relationship-domain.md)。
 
+### 组合中点盘（composite）
+
+`western::build_composite_chart(base, partner, options)` 由两张已建本命盘
+派生组合中点盘；不调用星历、不修改双方盘：
+
+- 选项 `CompositeOptions`：`aspect_orbs` 默认沿用本命盘五项主要相位
+  容许度；
+- 星曜：`CompositeChart::bodies` 按 `kBodyOrder` 排列，每颗取双方对应
+  黄经的较短弧中点（`|a−b| > 180°` 时减去 180°；角距恰为 180° 时取归一化
+  算术平均）；含 `longitude_deg`、`zodiac` 与按合成宫头判定的 `house`；
+  合成盘不计算也不保留星体速度/逆行；
+- 宫头（默认中点宫头法）：先把两盘十二宫头各自按宫序解缠为递增序列，
+  再逐宫取平均；以两盘第十宫宫头的较短弧中点作为合成中天，若平均后的
+  第十宫与它相差超过 1° 则整体减 180°；`angles` 的上升/中天取合成第一/
+  第十宫宫头；
+- 合成盘内部相位按 `kBodyOrder` 的两两组合（`first < second`）与
+  `AspectOrbs` 规则计算，多类命中取误差最小者；
+- 不含双方盘内相位、跨盘相位、关系盘互落宫位、星体速度/逆行、比较盘
+  并排显示或日期搜索；不由合成中天重新计算宫头（该方法需要额外的地点/
+  宫制输入，留待后续）；
+- 双方黄经或宫头非有限、宫头不完整/顺序不合法、容许度非法时返回错误，
+  错误信息带 `base`/`partner` 前缀；见
+  [ADR-0036](adr/0036-western-composite-domain.md)。
+
 ## 应用层
 
 应用的 `qizheng.shell` 叶子在顶部绘制 libliui `MenuButton`（标签
@@ -323,6 +349,12 @@ const qizheng::western::RelationshipChart relationship =
 // relationship.base_bodies[i].other_house 是 base 星落 partner 宫位；
 // relationship.partner_bodies[i].other_house 反之；
 // relationship.aspects[] 为 base→partner 跨盘相位。
+
+// 组合中点盘：两盘对应星体与宫头取较短弧中点。
+const qizheng::western::CompositeChart composite =
+    *qizheng::western::build_composite_chart(chart, partner_chart);
+// composite.bodies[] 为合成十曜；composite.houses 为合成宫头；
+// composite.aspects[] 为合成盘内部主要相位。
 ```
 
 ## 验证与精度
@@ -372,6 +404,15 @@ const qizheng::western::RelationshipChart relationship =
     宫头与宫头无覆盖返回错误；
   - 真实 DE440s 以示例盘与 10 年后同地点本命盘核对互落宫位、跨盘相位
     顺序单调与默认容许度上限。
+- 组合中点盘领域：
+  - 桩 provider 以示例盘与十曜/宫头整体前移 30° 的伙伴盘合成，核对
+    星体与宫头为 base + 15°、上升/中天与合成宫头一致、宫位/星座与合成
+    黄经一致、6 条内部相位与首尾顺序；全零容许度只保留 1 条精确刑相；
+    同盘自合成恢复原星体与宫头；跨 0° 太阳中点 42°/350° → 16°、180°
+    平分 42°/222° → 132°；非法容许度、非有限黄经、宫头无覆盖与重复
+    宫头返回错误；
+  - 真实 DE440s 以示例盘与 10 年后同地点本命盘核对星体宫位/星座/顺序、
+    宫头按宫序完整覆盖、上升/中天一致及合成相位顺序与容许度上限。
 - 应用层：`qizheng.app` 用桩 provider 核对太阳返照视图（标题、返照盘
   副标题、四行返照信息、与目标相差 -0.500 天、返照时太阳黄经回到本命）、
   太阴默认下一返照（五行含说明、返照时太阴黄经回到本命）及目标窗口内
@@ -392,7 +433,9 @@ const qizheng::western::RelationshipChart relationship =
   次限推运时间键与单轮推运页已接入应用（共享目标时刻）；推运的逆向、
   本命/推运双轮、本命→推运相位与日期范围搜索尚未接入；关系盘领域已
   实现（互落宫位与跨盘相位），但应用关系盘页与第二盘输入尚未接入；
-  主限、太阳弧角、组合、比较等西洋盘种尚未接入；
+  组合中点盘领域已实现（星体/宫头中点与合成盘内相位），但应用组合盘页
+  与由合成中天重算宫头尚未接入；主限、太阳弧角、比较等西洋盘种尚未
+  接入；
 - Koch、Porphyry、Regiomontanus、Campanus、Equal 等其他宫制；
 - 凯龙、谷神、智神、婚神、灶神、恒星与中点；
 - Topocentric 视差、观测者高程、IERS EOP/DUT1，以及本地时区/夏令时、

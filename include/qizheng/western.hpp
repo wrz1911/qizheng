@@ -285,6 +285,47 @@ struct RelationshipChart {
 build_relationship_chart(const Chart& base, const Chart& partner,
                          const RelationshipOptions& options = {});
 
+/// 组合中点盘的显式选项；默认沿用本命盘的五项主要相位容许度。
+struct CompositeOptions {
+    AspectOrbs aspect_orbs{};
+};
+
+/// 组合中点盘中的星曜：黄经为双方对应黄经的较短弧中点，速度不参与
+/// 合成。
+struct CompositeBodyPosition {
+    Body body = Body::Sun;
+    /// 合成后的视黄经，[0,360)。
+    double longitude_deg = 0.0;
+    ZodiacPosition zodiac{};
+    /// 按合成宫头判定的宫位，1..12。
+    std::uint8_t house = 1;
+};
+
+/// 组合中点盘结果：星曜按 `kBodyOrder` 排列，宫头按 1..12 宫排列；
+/// `aspects` 为合成盘内部的全部主要相位。`angles` 的上升/中天取合成
+/// 第一宫与第十宫宫头。
+struct CompositeChart {
+    std::array<CompositeBodyPosition, kBodyCount> bodies{};
+    HouseCusps houses{};
+    Angles angles{};
+    std::vector<Aspect> aspects;
+};
+
+/// 由两张已建西洋本命盘构建组合中点盘（composite midpoint chart）。
+///
+/// 星曜黄经取两盘对应黄经的较短弧中点（两黄经角距恰为 180° 时取归一化
+/// 算术平均）；宫头逐宫取较短弧中点：先把两张盘的十二宫头各自按宫序
+/// 解缠成递增序列，再逐宫取平均，并用两盘中天的较短弧中点决定是否把
+/// 整个宫头序列平移 180°，保证宫头仍按 1..12 宫顺序覆盖黄道。合成星曜
+/// 的宫位由合成宫头判定，合成盘内部相位按本命盘同一规则计算。
+///
+/// 本函数不调用星历、不修改双方盘；不实现由组合中天重新计算宫头的方法、
+/// 合成星曜速度/逆行、双方盘各自的相位、跨盘相位或日期搜索。输入黄经
+/// 或宫头非有限、宫头不完整/顺序不合法、容许度非法时返回错误。
+[[nodiscard]] std::expected<CompositeChart, std::string>
+build_composite_chart(const Chart& base, const Chart& partner,
+                      const CompositeOptions& options = {});
+
 /// 次限推运时间键选项。默认每个回归年推进 1 天（1 天 = 1 回归年）。
 struct SecondaryProgressionOptions {
     double days_per_year = 1.0;

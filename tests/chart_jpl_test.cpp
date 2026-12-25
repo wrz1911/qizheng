@@ -529,6 +529,170 @@ int main() {
                                         "western relationship mismatch");
                                     ++failures;
                                 }
+                                {
+                                    const auto composite =
+                                        qizheng::western::
+                                            build_composite_chart(
+                                                *natal, *partner);
+                                    if (!composite) {
+                                        std::fprintf(
+                                            stderr,
+                                            "western composite: %s\n",
+                                            composite.error().c_str());
+                                        ++failures;
+                                    } else {
+                                        bool bodies_ok = true;
+                                        for (std::size_t index = 0;
+                                             index <
+                                             qizheng::western::
+                                                 kBodyCount;
+                                             ++index) {
+                                            const auto& row =
+                                                composite->bodies
+                                                    [index];
+                                            const auto house =
+                                                qizheng::western::
+                                                    house_of_longitude(
+                                                        composite
+                                                            ->houses,
+                                                        row
+                                                            .longitude_deg);
+                                            const auto zodiac =
+                                                qizheng::western::
+                                                    zodiac_position(
+                                                        row
+                                                            .longitude_deg);
+                                            if (!house || !zodiac ||
+                                                row.body !=
+                                                    qizheng::western::
+                                                        kBodyOrder
+                                                            [index] ||
+                                                row.house != *house ||
+                                                row.zodiac.sign !=
+                                                    zodiac->sign ||
+                                                !near(
+                                                    row.zodiac
+                                                        .degree_in_sign,
+                                                    zodiac
+                                                        ->degree_in_sign,
+                                                    1e-9)) {
+                                                bodies_ok = false;
+                                            }
+                                        }
+                                        bool cusps_ok = true;
+                                        for (std::size_t index = 0;
+                                             index <
+                                             qizheng::western::
+                                                 kHouseCount;
+                                             ++index) {
+                                            const auto house =
+                                                qizheng::western::
+                                                    house_of_longitude(
+                                                        composite
+                                                            ->houses,
+                                                        composite
+                                                            ->houses
+                                                            .cusp_longitudes_deg
+                                                                [index]);
+                                            if (!house ||
+                                                *house !=
+                                                    static_cast<
+                                                        std::uint8_t>(
+                                                        index +
+                                                        1)) {
+                                                cusps_ok = false;
+                                            }
+                                        }
+                                        if (!near(
+                                                composite->angles
+                                                    .ascendant_deg,
+                                                composite->houses
+                                                    .cusp_longitudes_deg
+                                                        [0],
+                                                0.0) ||
+                                            !near(
+                                                composite->angles
+                                                    .midheaven_deg,
+                                                composite->houses
+                                                    .cusp_longitudes_deg
+                                                        [9],
+                                                0.0)) {
+                                            cusps_ok = false;
+                                        }
+                                        bool aspects_ok =
+                                            !composite->aspects
+                                                 .empty();
+                                        for (const auto& aspect :
+                                             composite->aspects) {
+                                            const auto first =
+                                                std::find(
+                                                    qizheng::
+                                                        western::
+                                                            kBodyOrder
+                                                                .begin(),
+                                                    qizheng::
+                                                        western::
+                                                            kBodyOrder
+                                                                .end(),
+                                                    aspect.first);
+                                            const auto second =
+                                                std::find(
+                                                    qizheng::
+                                                        western::
+                                                            kBodyOrder
+                                                                .begin(),
+                                                    qizheng::
+                                                        western::
+                                                            kBodyOrder
+                                                                .end(),
+                                                    aspect.second);
+                                            const double limit =
+                                                aspect.kind ==
+                                                        qizheng::western::
+                                                            AspectKind::
+                                                                Conjunction
+                                                    ? 8.0
+                                                    : aspect.kind ==
+                                                              qizheng::western::
+                                                                  AspectKind::
+                                                                      Sextile
+                                                          ? 6.0
+                                                          : aspect.kind ==
+                                                                    qizheng::western::
+                                                                        AspectKind::
+                                                                            Square
+                                                                ? 7.0
+                                                                : aspect.kind ==
+                                                                          qizheng::western::
+                                                                              AspectKind::
+                                                                                  Trine
+                                                                      ? 7.0
+                                                                      : 8.0;
+                                            if (first ==
+                                                    qizheng::western::
+                                                        kBodyOrder
+                                                            .end() ||
+                                                second ==
+                                                    qizheng::western::
+                                                        kBodyOrder
+                                                            .end() ||
+                                                first >= second ||
+                                                aspect.orb_deg >
+                                                    limit + 1e-9 ||
+                                                aspect.orb_deg <
+                                                    0.0) {
+                                                aspects_ok = false;
+                                            }
+                                        }
+                                        if (!bodies_ok ||
+                                            !cusps_ok ||
+                                            !aspects_ok) {
+                                            std::puts(
+                                                "western composite mismatch");
+                                            ++failures;
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
