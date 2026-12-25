@@ -7,7 +7,8 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 当前状态（2026-12-25）：已完成最小 `Qizheng::Core` 骨架、
 > `Qizheng::Ephemeris` 的 JPL DE SPK 读取器、地心视黄经归算、月球交点/
 > 远地点，以及 UTC/UT1 到 TT/TDB 的时间尺度层；已导入 GoodStar
-> `qizheng-data` 的 ΔT 年表。七政四余领域算法与其余传统数表尚未实现或导入。
+> `qizheng-data` 的 ΔT 年表、授时历宿度与二十八宿距星，并实现授时历黄道
+> 宿度和距星真赤道位置。七政四余其余领域算法与其余传统数表尚未实现或导入。
 > 决策见
 > [ADR-0001](docs/adr/0001-license-ephemeris-data.md)。
 
@@ -36,8 +37,9 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 星历先放在本仓库内，作为 `qizheng` 的可选依赖模块，不单独建设
 `libephemeris` 仓库；等出现第二个消费者再决定是否拆出。
 
-领域数据采用 GoodStar `qizheng-data`（CC BY 4.0）；当前只导入 ΔT 年表，
-其余数表待导入。数据许可与修改记录见 [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)。
+领域数据采用 GoodStar `qizheng-data`（CC BY 4.0）；当前已导入 ΔT 年表、
+授时历宿度与二十八宿距星，其余数表待导入。数据许可与修改记录见
+[docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)。
 
 ## 当前阶段
 
@@ -49,8 +51,9 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   IAU 2006 岁差、IAU 2000B 章动与黄道坐标转换；
 - [x] 民用时/UTC 到 TT/TDB 的时间尺度（UTC 闰秒、UT1 的 ΔT、
   TDB−TT 级数与民用历法校验）；
+- [x] 授时历二十八宿黄道宿度、宿度边界与距星真赤道位置（自行/岁差/章动）；
+- [ ] 基于距星另行定义宿制；
 - [x] 月球真/平交点与平远地点（Meeus/IERS 平均要素、章动与黄道投影）；
-- [ ] 二十八宿距星；
 - [ ] 七政四余最小垂直切片；
 - [ ] 规则、限运与其余 GoodStar 数据导入；
 - [ ] 基于 libliui 的应用（独立仓库或独立应用目录）。
@@ -68,6 +71,10 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   从无时区的 `CivilDateTime` 转换；`CivilTimeBasis::Utc` 使用已知闰秒表，
   `CivilTimeBasis::Ut1` 使用 GoodStar ΔT；`tdb_minus_tt_seconds(...)`
   返回 TDB−TT；
+- `qizheng::locate_mansion(...)` / `qizheng::mansion_start_longitudes_deg(...)`：
+  授时历黄道宿度定位与宿度边界；`MansionOptions`/`MansionScheme` 显式选择宿制；
+- `qizheng::mansion_star_position(...)`：距星真赤道位置（标准今距星或
+  授时历觜、参异说）；
 - `qizheng::geocentric_state(...)`：由质心状态减去地球状态得到地心状态。
 
 当前 `de440s` 读取器的口径：水星、金星、地球、月亮使用行星中心段，
@@ -84,10 +91,10 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - ERFA：BSD-3-Clause（用于标准天文归算时保留声明）；
 - tyme4cpp：MIT（历法/章动依赖；安装包通过 CMake 引入，见构建说明）；
 - GoodStar `qizheng-data`：**CC BY 4.0**；当前已导入 ΔT 年表（署名 GoodStar，
-  <https://goodstar.app>），记录见 [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)；
-  其余数表待导入；
-- 计划中的何柏良《中国古代天文基本参考星表》（CC BY 4.0，
-  DOI 10.12149/100877）：二十八宿距星使用时同时署名原星表；
+  <https://goodstar.app>）、授时历宿度与二十八宿距星，记录见
+  [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)；其余数表待导入；
+- 距星数据同时要求署名何柏良《中国古代天文基本参考星表》（CC BY 4.0，
+  DOI 10.12149/100877）；其更广泛的星表条目待导入；
 - 不使用 Swiss Ephemeris、`.se1` 数据、Moira 代码或 GPL 数表。
 
 完整说明见 [NOTICE.md](NOTICE.md) 与
@@ -120,7 +127,8 @@ ctest --test-dir build --output-on-failure
 - [AGENTS.md](AGENTS.md)：项目记忆与硬约束
 - [ADR-0001](docs/adr/0001-license-ephemeris-data.md)：许可、星历与数据来源决策
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
-- [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar ΔT 年表的来源、许可与修改记录
+- [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星）的来源、许可与修改记录
+- [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界
 - [docs/ASTRONOMY.md](docs/ASTRONOMY.md)：当前天文归算范围、公式与精度边界
 - [NOTICE.md](NOTICE.md)：第三方来源与许可
 

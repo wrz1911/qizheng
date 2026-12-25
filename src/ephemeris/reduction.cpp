@@ -245,6 +245,13 @@ struct PrecessionAngles {
 
 }  // namespace
 
+Vec3 icrs_to_true_equator_of_date(const Vec3& direction, double jd_tdb) {
+    const double t = (jd_tdb - kJ2000) / kDaysPerCentury;
+    double true_obliquity = 0.0;
+    const Matrix3 matrix = nutation_precession_matrix(t, true_obliquity);
+    return normalize(apply(matrix, direction));
+}
+
 std::expected<EclipticPosition, std::string>
 apparent_geocentric_ecliptic(const EphemerisProvider& provider, Body body,
                              double jd_tdb) {

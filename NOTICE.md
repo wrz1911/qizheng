@@ -7,8 +7,8 @@
 ## 当前状态
 
 本仓库包含自写代码、项目文档，并通过外部 CMake 包依赖 tyme4cpp。当前已导入
-GoodStar `qizheng-data` 的 ΔT 年表（CC BY 4.0）；JPL DE 星历文件不进入
-Git，仍由本地 `data/` 提供。
+GoodStar `qizheng-data` 的 ΔT 年表、授时历宿度与二十八宿距星（CC BY 4.0）；
+JPL DE 星历文件不进入 Git，仍由本地 `data/` 提供。
 
 ## 已导入
 
@@ -23,14 +23,29 @@ Git，仍由本地 `data/` 提供。
   [`docs/GOODSTAR-DATA.md`](docs/GOODSTAR-DATA.md)。
   该表内部使用 NASA Espenak–Meeus 多项式（截至 1973 年）与美国海军天文台
   的实测/预报（1974 年起）。
+- **GoodStar `qizheng-data` 的授时历宿度与二十八宿距星**：CC BY 4.0。
+  来源与版本同上。原始文件为
+  [`third_party/goodstar/shoushi-mansions.json`](third_party/goodstar/shoushi-mansions.json)
+  与
+  [`third_party/goodstar/mansion-stars.json`](third_party/goodstar/mansion-stars.json)；
+  派生 C++ 表为 [`src/goodstar_mansions.inc`](src/goodstar_mansions.inc) 与
+  [`src/goodstar_mansion_stars.inc`](src/goodstar_mansion_stars.inc)。
+  修改仅为把 JSON 数值数组转换为 C++ 常量数组，数值未改动。
+  宿度数据来源见源文件中的《元史》引文。
+  距星数据必须同时署名原星表：Boliang He, *Chinese Ancient Astronomical
+  Fundamental Reference Star Catalog*, National Astronomical Data Center,
+  2024, DOI 10.12149/100877, CC BY 4.0。
+  完整来源记录见 [`docs/GOODSTAR-DATA.md`](docs/GOODSTAR-DATA.md) 与
+  [`docs/MANSIONS.md`](docs/MANSIONS.md)。
 
 ## 待导入
 
-- **GoodStar `qizheng-data` 的其余数表**：宿度、量天尺、命宫/命度、紫气、
-  《郑氏星案》四十盘、限运、庙旺、神煞、化曜、星格与距星等；导入时继续
+- **GoodStar `qizheng-data` 的其余数表**：量天尺、命宫/命度、紫气、
+  《郑氏星案》四十盘、限运、庙旺、神煞、化曜、星格等；导入时继续
   保留署名、许可链接与修改记录。
 - **何柏良《中国古代天文基本参考星表》**：CC BY 4.0，
-  DOI 10.12149/100877；尚未导入。二十八宿距星数据使用时同时署名原星表。
+  DOI 10.12149/100877；目前仅导入 GoodStar 整理的 28+2 距星条目，更广泛
+  星表内容尚未导入；传播距星数据时须同时署名原星表。
 
 ## 外部依赖与标准
 

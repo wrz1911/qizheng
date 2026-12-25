@@ -12,3 +12,11 @@ set_tests_properties(qizheng.jpl PROPERTIES SKIP_RETURN_CODE 77)
 add_executable(qizheng_time_test time_test.cpp)
 target_link_libraries(qizheng_time_test PRIVATE Qizheng::Ephemeris)
 add_test(NAME qizheng.time COMMAND qizheng_time_test)
+
+add_executable(qizheng_mansion_test mansion_test.cpp)
+target_link_libraries(qizheng_mansion_test PRIVATE Qizheng::Core)
+add_test(NAME qizheng.mansion COMMAND qizheng_mansion_test)
+
+add_executable(qizheng_mansion_star_test mansion_star_test.cpp)
+target_link_libraries(qizheng_mansion_star_test PRIVATE Qizheng::Ephemeris)
+add_test(NAME qizheng.mansion_star COMMAND qizheng_mansion_star_test)

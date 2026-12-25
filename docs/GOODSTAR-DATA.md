@@ -3,7 +3,15 @@
 本文件记录从 [GoodStar qizheng-data](https://github.com/goodstar-app/qizheng-data)
 导入到本仓库的数据、来源版本、许可与修改。
 
-## 已导入：ΔT 年表
+本次导入对应 **v1.0.0**（2026-12-22），提交
+`cca4d5b4c23e5298b96c6f4dbe46bf5dfd566bf3`，DOI
+<https://doi.org/10.5281/zenodo.25520779>，许可 CC BY 4.0（许可文本见
+[`../licenses/CC-BY-4.0.txt`](../licenses/CC-BY-4.0.txt)）；署名
+GoodStar（<https://goodstar.app>）。
+
+## 已导入的数据
+
+### ΔT 年表
 
 - 来源版本：1.0.0（2026-12-22），提交
   `cca4d5b4c23e5298b96c6f4dbe46bf5dfd566bf3`
@@ -24,7 +32,35 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
 完整的 `firstYear`、`lastYear`、
 `method`、`sources` 与 `values`。
 
-## 使用约定
+### 授时历二十八宿宿度
+
+- 原始文件：[`../third_party/goodstar/shoushi-mansions.json`](../third_party/goodstar/shoushi-mansions.json)
+  （源仓库 `data/shoushi-mansions.json` 的未修改副本；SHA-256
+  `08ff24e3545dfa90a534bc69d90ec8f4a7e6fb919d4619b57f0d79ccdd42bae8`）
+- 派生文件：[`../src/goodstar_mansions.inc`](../src/goodstar_mansions.inc)，
+  由 [`../tools/generate_goodstar_mansions.py`](../tools/generate_goodstar_mansions.py)
+  生成。
+- 修改说明：提取 `circle`、`epochJdUt`、`solsticeInJi` 与 `mansions` 的
+  黄道宿度（`ecliptic`），按角宿起的传统顺序生成 C++ 常量；数值未改动。
+  JSON 中的 `palaces`（十二宫过宫）与赤道宿度（`equatorial`）尚未生成 C++
+  表或接入 API。
+- 源数据内部来源为《元史》卷五十四等，完整引文见源文件 `sources`。
+
+### 二十八宿距星
+
+- 原始文件：[`../third_party/goodstar/mansion-stars.json`](../third_party/goodstar/mansion-stars.json)
+  （源仓库 `data/mansion-stars.json` 的未修改副本；SHA-256
+  `b9594dd7c43e7776cd4f38bd6cb378e5daf132bbc1f0fa524ac14732b5343495`）
+- 派生文件：[`../src/goodstar_mansion_stars.inc`](../src/goodstar_mansion_stars.inc)，
+  由同一脚本生成。标准今距星 28 项；授时历异说仅改觜、参两宿，其余仍取
+  标准今距星；两项均生成 28 项 C++ 表。
+- 修改说明：提取 ICRS J2000 赤经、赤纬与自行，按角宿起的传统顺序生成 C++
+  常量；数值未改动。
+- 距星数据必须同时署名原星表：Boliang He, *Chinese Ancient Astronomical
+  Fundamental Reference Star Catalog*, National Astronomical Data Center,
+  2024, DOI <https://doi.org/10.12149/100877>, CC BY 4.0。
+
+## ΔT 使用约定
 
 - 本仓库的 `qizheng::CivilTimeBasis::Ut1` 路径使用该年表计算
   ΔT = TT − UT1，并按 GoodStar 规定做 Catmull-Rom 年内插值；实现见
@@ -37,13 +73,24 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
 更新数据时，在仓库根目录运行
 `python3 tools/generate_goodstar_delta_t.py` 重新生成派生表。
 
-## 尚未导入
+## 宿度与距星使用约定
 
-以下 GoodStar 数据尚未纳入本仓库，不能视为已实现：
+- 宿度与距星的数据来源、算法、API 与边界记录见
+  [MANSIONS.md](MANSIONS.md)。
+- 当前宿制只实现了 `MansionScheme::Shoushi`（授时历黄道宿度）；
+  距星位置是单独的真赤道坐标接口，尚未用它定义第二套宿制。
+- `MansionStarSet::ShoushiHistorical` 只影响觜、参两宿；其他宿与
+  `MansionStarSet::Standard` 相同。
+- 更新宿度或距星数据时，在仓库根目录运行
+  `python3 tools/generate_goodstar_mansions.py` 重新生成两张派生表。
 
-- 授时历二十八宿宿度与十二宫过宫度数，以及二十八宿距星（含历史异说）；
+## 尚未导入或尚未实现
+
+以下内容尚未实现，或数据尚未导入，不能视为已实现：
+
+- 授时历十二宫过宫度数的计算与 API（数据已在 `shoushi-mansions.json` 中）；
 - 量天尺、命宫、命度与紫气起法；
 - 《郑氏星案》四十盘、大限年数、用恩仇难、庙旺、神煞、化曜、星格等。
 
-何柏良《中国古代天文基本参考星表》（CC BY 4.0，DOI 10.12149/100877）
-也尚未导入；导入距星数据时需同时署名原星表。
+何柏良《中国古代天文基本参考星表》目前只导入了 GoodStar 整理出的 28+2
+距星条目；更广泛的星表内容尚未导入。传播距星数据时仍须同时署名原星表。

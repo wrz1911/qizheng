@@ -13,7 +13,9 @@ endif()
 
 find_package(tyme 1.2.1 CONFIG REQUIRED)
 
-add_library(qizheng_core STATIC src/core.cpp)
+add_library(qizheng_core STATIC
+    src/core.cpp
+    src/mansion.cpp)
 add_library(Qizheng::Core ALIAS qizheng_core)
 target_compile_features(qizheng_core PUBLIC cxx_std_26)
 target_include_directories(qizheng_core PUBLIC
@@ -24,7 +26,8 @@ add_library(qizheng_ephemeris STATIC
     src/ephemeris/spk.cpp
     src/ephemeris/jpl.cpp
     src/ephemeris/reduction.cpp
-    src/ephemeris/time.cpp)
+    src/ephemeris/time.cpp
+    src/ephemeris/mansion_star.cpp)
 add_library(Qizheng::Ephemeris ALIAS qizheng_ephemeris)
 target_compile_features(qizheng_ephemeris PUBLIC cxx_std_26)
 target_include_directories(qizheng_ephemeris PRIVATE

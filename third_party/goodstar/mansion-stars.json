@@ -1,0 +1,330 @@
+{
+  "$schema": "../schema/mansion-stars.schema.json",
+  "id": "mansion-stars",
+  "title": "二十八宿距星",
+  "titleEn": "Determinative stars of the 28 lunar mansions",
+  "version": "1.0.0",
+  "generated": "2026-12-22",
+  "license": "CC BY 4.0",
+  "attribution": "GoodStar (https://goodstar.app)；Boliang He, Chinese Ancient Astronomical Fundamental Reference Star Catalog, National Astronomical Data Center, 2024, DOI: 10.12149/100877, CC BY 4.0",
+  "method": "坐标为 ICRS、历元 J2000，单位度；自行单位毫角秒每年，赤经自行已乘赤纬余弦。standard 是二十八宿的标准今距星；historical 是文献校对用的元代授时历觜、参两宿距星，其余各宿同 standard。",
+  "methodEn": "ICRS coordinates at epoch J2000 in degrees; proper motions in mas/yr, the right-ascension component including the cos(dec) factor. standard lists the usual modern determinative star of each of the 28 mansions; historical lists the Yuan-dynasty Shoushi stars of 觜 and 参, the other mansions being the same as in standard.",
+  "sources": [
+    {
+      "title": "Chinese Ancient Astronomical Fundamental Reference Star Catalog（中国古代天文基本参考星表）",
+      "author": "Boliang He（何柏良）",
+      "publisher": "National Astronomical Data Center（国家天文科学数据中心）",
+      "published": "2024-01-10",
+      "doi": "10.12149/100877",
+      "url": "https://nadc.china-vo.org/res/r100877/",
+      "file": "caafrc.csv，https://nadc.china-vo.org/res/file_upload/download?id=46076",
+      "license": "CC BY 4.0（知识共享署名 4.0 国际许可协议），https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Boliang He, Chinese Ancient Astronomical Fundamental Reference Star Catalog, National Astronomical Data Center, 2024, DOI: 10.12149/100877, CC BY 4.0",
+      "fetched": "2026-12-21"
+    }
+  ],
+  "standard": [
+    {
+      "id": "lou",
+      "name": "娄",
+      "designation": "bet Ari",
+      "hip": 8903,
+      "ra": 28.66003816,
+      "dec": 20.80803505,
+      "pmRa": 98.74,
+      "pmDec": -110.41
+    },
+    {
+      "id": "wei3",
+      "name": "胃",
+      "designation": "35 Ari",
+      "hip": 12719,
+      "ra": 40.86296995,
+      "dec": 27.70714655,
+      "pmRa": 8,
+      "pmDec": -8.9
+    },
+    {
+      "id": "mao",
+      "name": "昴",
+      "designation": "17 Tau",
+      "hip": 17499,
+      "ra": 56.2189055,
+      "dec": 24.11333922,
+      "pmRa": 20.84,
+      "pmDec": -46.06
+    },
+    {
+      "id": "bi3",
+      "name": "毕",
+      "designation": "eps Tau",
+      "hip": 20889,
+      "ra": 67.15416474,
+      "dec": 19.18043155,
+      "pmRa": 106.7,
+      "pmDec": -35.6
+    },
+    {
+      "id": "zi",
+      "name": "觜",
+      "designation": "lam Ori",
+      "hip": 26207,
+      "ra": 83.78448789,
+      "dec": 9.93415842,
+      "pmRa": -2.1,
+      "pmDec": -2.9
+    },
+    {
+      "id": "shen",
+      "name": "参",
+      "designation": "zet Ori",
+      "hip": 26727,
+      "ra": 85.18969642,
+      "dec": -1.94257224,
+      "pmRa": 3.19,
+      "pmDec": 2.03
+    },
+    {
+      "id": "jing",
+      "name": "井",
+      "designation": "mu. Gem",
+      "hip": 30343,
+      "ra": 95.74011257,
+      "dec": 22.51358585,
+      "pmRa": 56.39,
+      "pmDec": -110.03
+    },
+    {
+      "id": "gui",
+      "name": "鬼",
+      "designation": "tet Cnc",
+      "hip": 41822,
+      "ra": 127.89887525,
+      "dec": 18.09442038,
+      "pmRa": -59.6,
+      "pmDec": -57.3
+    },
+    {
+      "id": "liu",
+      "name": "柳",
+      "designation": "del Hya",
+      "hip": 42313,
+      "ra": 129.41402575,
+      "dec": 5.70378169,
+      "pmRa": -68.4,
+      "pmDec": -6.2
+    },
+    {
+      "id": "xing",
+      "name": "星",
+      "designation": "alf Hya",
+      "hip": 46390,
+      "ra": 141.89684698,
+      "dec": -8.65860253,
+      "pmRa": -14.4,
+      "pmDec": 33.3
+    },
+    {
+      "id": "zhang",
+      "name": "张",
+      "designation": "ups01 Hya",
+      "hip": 48356,
+      "ra": 147.8695573,
+      "dec": -14.84660315,
+      "pmRa": 17.8,
+      "pmDec": -25.3
+    },
+    {
+      "id": "yi",
+      "name": "翼",
+      "designation": "alf Crt",
+      "hip": 53740,
+      "ra": 164.94360292,
+      "dec": -18.29878342,
+      "pmRa": -462.18,
+      "pmDec": 129.38
+    },
+    {
+      "id": "zhen",
+      "name": "轸",
+      "designation": "gam Crv",
+      "hip": 59803,
+      "ra": 183.95154259,
+      "dec": -17.54192947,
+      "pmRa": -158.61,
+      "pmDec": 21.86
+    },
+    {
+      "id": "jiao",
+      "name": "角",
+      "designation": "alf Vir",
+      "hip": 65474,
+      "ra": 201.29824701,
+      "dec": -11.16132203,
+      "pmRa": -42.35,
+      "pmDec": -30.67
+    },
+    {
+      "id": "kang",
+      "name": "亢",
+      "designation": "kap Vir",
+      "hip": 69427,
+      "ra": 213.22394074,
+      "dec": -10.2737018,
+      "pmRa": 6.9,
+      "pmDec": 141.3
+    },
+    {
+      "id": "di",
+      "name": "氐",
+      "designation": "alf02 Lib",
+      "hip": 72622,
+      "ra": 222.71963807,
+      "dec": -16.04177818,
+      "pmRa": -105.62,
+      "pmDec": -68.4
+    },
+    {
+      "id": "fang",
+      "name": "房",
+      "designation": "pi. Sco",
+      "hip": 78265,
+      "ra": 239.71297035,
+      "dec": -26.11410529,
+      "pmRa": -11.42,
+      "pmDec": -26.83
+    },
+    {
+      "id": "xin",
+      "name": "心",
+      "designation": "sig Sco",
+      "hip": 80112,
+      "ra": 245.29715015,
+      "dec": -25.59279641,
+      "pmRa": -9.9,
+      "pmDec": -21.1
+    },
+    {
+      "id": "wei1",
+      "name": "尾",
+      "designation": "mu.01 Sco",
+      "hip": 82514,
+      "ra": 252.96763467,
+      "dec": -38.04737967,
+      "pmRa": -10.58,
+      "pmDec": -22.06
+    },
+    {
+      "id": "ji",
+      "name": "箕",
+      "designation": "gam02 Sgr",
+      "hip": 88635,
+      "ra": 271.45202872,
+      "dec": -30.42409129,
+      "pmRa": -56.9,
+      "pmDec": -184.9
+    },
+    {
+      "id": "dou",
+      "name": "斗",
+      "designation": "phi Sgr",
+      "hip": 92041,
+      "ra": 281.41411035,
+      "dec": -26.99077831,
+      "pmRa": 50.9,
+      "pmDec": 1.07
+    },
+    {
+      "id": "niu",
+      "name": "牛",
+      "designation": "bet01 Cap",
+      "hip": 100345,
+      "ra": 305.25281519,
+      "dec": -14.78136716,
+      "pmRa": 43.4,
+      "pmDec": -1.6
+    },
+    {
+      "id": "nv",
+      "name": "女",
+      "designation": "eps Aqr",
+      "hip": 102618,
+      "ra": 311.91896433,
+      "dec": -9.49577573,
+      "pmRa": 33.78,
+      "pmDec": -34.87
+    },
+    {
+      "id": "xu",
+      "name": "虚",
+      "designation": "bet Aqr",
+      "hip": 106278,
+      "ra": 322.88972517,
+      "dec": -5.57117221,
+      "pmRa": 18.77,
+      "pmDec": -8.21
+    },
+    {
+      "id": "wei2",
+      "name": "危",
+      "designation": "alf Aqr",
+      "hip": 109074,
+      "ra": 331.4459822,
+      "dec": -0.3198507,
+      "pmRa": 18.31,
+      "pmDec": -9.36
+    },
+    {
+      "id": "shi",
+      "name": "室",
+      "designation": "alf Peg",
+      "hip": 113963,
+      "ra": 346.19022409,
+      "dec": 15.20526442,
+      "pmRa": 60.4,
+      "pmDec": -41.3
+    },
+    {
+      "id": "bi",
+      "name": "壁",
+      "designation": "gam Peg",
+      "hip": 1067,
+      "ra": 3.30897012,
+      "dec": 15.1835959,
+      "pmRa": 1.98,
+      "pmDec": -9.28
+    },
+    {
+      "id": "kui",
+      "name": "奎",
+      "designation": "zet And",
+      "hip": 3693,
+      "ra": 11.83468919,
+      "dec": 24.26717799,
+      "pmRa": -101.17,
+      "pmDec": -81.77
+    }
+  ],
+  "historical": [
+    {
+      "id": "zi",
+      "name": "觜",
+      "designation": "phi01 Ori",
+      "hip": 26176,
+      "ra": 83.70515458,
+      "dec": 9.48957923,
+      "pmRa": 0.23,
+      "pmDec": -2.28
+    },
+    {
+      "id": "shen",
+      "name": "参",
+      "designation": "del Ori",
+      "hip": 25930,
+      "ra": 83.00166968,
+      "dec": -0.29909204,
+      "pmRa": 0.64,
+      "pmDec": -0.69
+    }
+  ]
+}

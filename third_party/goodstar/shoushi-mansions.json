@@ -1,0 +1,334 @@
+{
+  "$schema": "../schema/shoushi-mansions.schema.json",
+  "id": "shoushi-mansions",
+  "title": "授时历二十八宿宿度与十二宫过宫度数",
+  "titleEn": "Mansion widths and palace boundaries of the Shoushi calendar (1281)",
+  "version": "1.0.0",
+  "generated": "2026-12-22",
+  "license": "CC BY 4.0",
+  "attribution": "GoodStar (https://goodstar.app)；原文出自《元史》",
+  "method": "宿度与过宫度数的单位是古度，一周 365.2575 古度；乘 360 ÷ 365.2575 换成现在的度。历元是至元十八年辛巳岁前的冬至。那一刻冬至点（黄经 270 度）在赤道箕宿十度：周應 315.1075 度从赤道虚宿六度之后数起，正到箕宿十度；照黃赤道率折到黄道，是箕宿 9.2218 古度。solsticeInJi 取 9.2217，排盘用的也是这个数。把某一刻的视黄经 λ 换成黄道宿度：x = λ − 270 + 9.2217 × 360 ÷ 365.2575 −（p(T) − p(T0)），x 是离箕宿初度的度数，从箕宿起照黄道宿度依次减去，得宿与入宿的度数。p 是从 J2000 起累计的岁差，p(T) = (5028.796195T + 1.1054348T² + 0.00007964T³ − 0.000023857T⁴ − 0.0000000383T⁵) ÷ 3600 度，T 是从 J2000 起的儒略世纪数，T0 是历元的值。",
+  "methodEn": "Widths and boundaries are in ancient Chinese degrees (du); a full circle is 365.2575 du, so multiply by 360/365.2575 to get modern degrees. The epoch is the winter solstice preceding Zhiyuan 18 (December 1280). At that moment the solstice point (longitude 270°) lies at 10 du of 箕 on the equatorial scale, because the constant 周應 (315.1075 du) counted from 6 du of 虚 ends there; the table 黃赤道率 converts this to 9.2218 du of 箕 on the ecliptic scale. solsticeInJi is 9.2217, the value used in GoodStar's charts. To convert an apparent longitude λ to a position among the ecliptic mansions: x = λ − 270 + 9.2217 × 360/365.2575 − (p(T) − p(T0)). x is the distance in degrees from the start of 箕; subtract the ecliptic widths one by one, starting with 箕, to get the mansion and the degree within it. p is the precession accumulated since J2000, p(T) = (5028.796195T + 1.1054348T² + 0.00007964T³ − 0.000023857T⁴ − 0.0000000383T⁵)/3600 degrees, with T in Julian centuries from J2000 and T0 the value at the epoch.",
+  "circle": 365.2575,
+  "epochJdUt": 2188925.23667,
+  "solsticeInJi": 9.2217,
+  "mansions": [
+    {
+      "id": "jiao",
+      "name": "角",
+      "equatorial": 12.1,
+      "ecliptic": 12.87
+    },
+    {
+      "id": "kang",
+      "name": "亢",
+      "equatorial": 9.2,
+      "ecliptic": 9.56
+    },
+    {
+      "id": "di",
+      "name": "氐",
+      "equatorial": 16.3,
+      "ecliptic": 16.4
+    },
+    {
+      "id": "fang",
+      "name": "房",
+      "equatorial": 5.6,
+      "ecliptic": 5.48
+    },
+    {
+      "id": "xin",
+      "name": "心",
+      "equatorial": 6.5,
+      "ecliptic": 6.27
+    },
+    {
+      "id": "wei1",
+      "name": "尾",
+      "equatorial": 19.1,
+      "ecliptic": 17.95
+    },
+    {
+      "id": "ji",
+      "name": "箕",
+      "equatorial": 10.4,
+      "ecliptic": 9.59
+    },
+    {
+      "id": "dou",
+      "name": "斗",
+      "equatorial": 25.2,
+      "ecliptic": 23.47
+    },
+    {
+      "id": "niu",
+      "name": "牛",
+      "equatorial": 7.2,
+      "ecliptic": 6.9
+    },
+    {
+      "id": "nv",
+      "name": "女",
+      "equatorial": 11.35,
+      "ecliptic": 11.12
+    },
+    {
+      "id": "xu",
+      "name": "虚",
+      "equatorial": 8.9575,
+      "ecliptic": 9.0075
+    },
+    {
+      "id": "wei2",
+      "name": "危",
+      "equatorial": 15.4,
+      "ecliptic": 15.95
+    },
+    {
+      "id": "shi",
+      "name": "室",
+      "equatorial": 17.1,
+      "ecliptic": 18.32
+    },
+    {
+      "id": "bi",
+      "name": "壁",
+      "equatorial": 8.6,
+      "ecliptic": 9.34
+    },
+    {
+      "id": "kui",
+      "name": "奎",
+      "equatorial": 16.6,
+      "ecliptic": 17.87
+    },
+    {
+      "id": "lou",
+      "name": "娄",
+      "equatorial": 11.8,
+      "ecliptic": 12.36
+    },
+    {
+      "id": "wei3",
+      "name": "胃",
+      "equatorial": 15.6,
+      "ecliptic": 15.81
+    },
+    {
+      "id": "mao",
+      "name": "昴",
+      "equatorial": 11.3,
+      "ecliptic": 11.08
+    },
+    {
+      "id": "bi3",
+      "name": "毕",
+      "equatorial": 17.4,
+      "ecliptic": 16.5
+    },
+    {
+      "id": "zi",
+      "name": "觜",
+      "equatorial": 0.05,
+      "ecliptic": 0.05
+    },
+    {
+      "id": "shen",
+      "name": "参",
+      "equatorial": 11.1,
+      "ecliptic": 10.28
+    },
+    {
+      "id": "jing",
+      "name": "井",
+      "equatorial": 33.3,
+      "ecliptic": 31.03
+    },
+    {
+      "id": "gui",
+      "name": "鬼",
+      "equatorial": 2.2,
+      "ecliptic": 2.11
+    },
+    {
+      "id": "liu",
+      "name": "柳",
+      "equatorial": 13.3,
+      "ecliptic": 13
+    },
+    {
+      "id": "xing",
+      "name": "星",
+      "equatorial": 6.3,
+      "ecliptic": 6.31
+    },
+    {
+      "id": "zhang",
+      "name": "张",
+      "equatorial": 17.25,
+      "ecliptic": 17.79
+    },
+    {
+      "id": "yi",
+      "name": "翼",
+      "equatorial": 18.75,
+      "ecliptic": 20.09
+    },
+    {
+      "id": "zhen",
+      "name": "轸",
+      "equatorial": 17.3,
+      "ecliptic": 18.75
+    }
+  ],
+  "palaces": [
+    {
+      "branch": "戌",
+      "mansion": "奎",
+      "degree": 1.7363
+    },
+    {
+      "branch": "酉",
+      "mansion": "胃",
+      "degree": 3.7456
+    },
+    {
+      "branch": "申",
+      "mansion": "毕",
+      "degree": 6.8805
+    },
+    {
+      "branch": "未",
+      "mansion": "井",
+      "degree": 8.3494
+    },
+    {
+      "branch": "午",
+      "mansion": "柳",
+      "degree": 3.868
+    },
+    {
+      "branch": "巳",
+      "mansion": "张",
+      "degree": 15.2606
+    },
+    {
+      "branch": "辰",
+      "mansion": "轸",
+      "degree": 10.0797
+    },
+    {
+      "branch": "卯",
+      "mansion": "氐",
+      "degree": 1.1452
+    },
+    {
+      "branch": "寅",
+      "mansion": "尾",
+      "degree": 3.0115
+    },
+    {
+      "branch": "丑",
+      "mansion": "斗",
+      "degree": 3.7685
+    },
+    {
+      "branch": "子",
+      "mansion": "女",
+      "degree": 2.0638
+    },
+    {
+      "branch": "亥",
+      "mansion": "危",
+      "degree": 12.6491
+    }
+  ],
+  "sources": [
+    {
+      "book": "元史",
+      "edition": "百衲本",
+      "juan": "卷五十四",
+      "title": "授時曆經上·步氣朔第一",
+      "kind": "text",
+      "url": "https://commons.wikimedia.org/w/index.php?title=File%3ASSID-12460557_%E7%99%BE%E8%A1%B2%E6%9C%AC%E4%BA%8C%E5%8D%81%E5%9B%9B%E5%8F%B2_%E5%85%83%E5%8F%B2_18.pdf&page=2",
+      "text": "至元十八年歲次辛巳為元"
+    },
+    {
+      "book": "元史",
+      "edition": "百衲本",
+      "juan": "卷五十四",
+      "title": "授時曆經上·步氣朔第一",
+      "kind": "text",
+      "url": "https://commons.wikimedia.org/w/index.php?title=File%3ASSID-12460557_%E7%99%BE%E8%A1%B2%E6%9C%AC%E4%BA%8C%E5%8D%81%E5%9B%9B%E5%8F%B2_%E5%85%83%E5%8F%B2_18.pdf&page=3",
+      "text": "氣應五十五萬六百分",
+      "note": "日周一萬分，紀法六十日：从甲子日起数五十五日是己未日，即儒略历 1280 年 12 月 14 日，再过六百分是夜半后一时二十六分二十四秒，大都地方时，大都取东经 116.4 度。"
+    },
+    {
+      "book": "元史",
+      "edition": "百衲本",
+      "juan": "卷五十四",
+      "title": "授時曆經上·步日躔第三",
+      "kind": "text",
+      "url": "https://commons.wikimedia.org/w/index.php?title=File%3ASSID-12460557_%E7%99%BE%E8%A1%B2%E6%9C%AC%E4%BA%8C%E5%8D%81%E5%9B%9B%E5%8F%B2_%E5%85%83%E5%8F%B2_18.pdf&page=14",
+      "text": "周應三百一十五萬一千七十五分"
+    },
+    {
+      "book": "元史",
+      "edition": "百衲本",
+      "juan": "卷五十四",
+      "title": "授時曆經上·步日躔第三·推冬至赤道日度",
+      "kind": "text",
+      "url": "https://commons.wikimedia.org/w/index.php?title=File%3ASSID-12460557_%E7%99%BE%E8%A1%B2%E6%9C%AC%E4%BA%8C%E5%8D%81%E5%9B%9B%E5%8F%B2_%E5%85%83%E5%8F%B2_18.pdf&page=18",
+      "text": "置中積以加周應為通積滿周天分〈上推往古每百年消一下筭將來每百年長一〉去之不盡以日周約之為度不滿退約為分秒命起赤道虛宿六度外去之至不滿宿即所求天正冬至加時日躔赤道宿度及分秒"
+    },
+    {
+      "book": "元史",
+      "edition": "百衲本",
+      "juan": "卷五十四",
+      "title": "授時曆經上·步日躔第三·黃赤道率",
+      "kind": "figure",
+      "url": "https://commons.wikimedia.org/w/index.php?title=File%3ASSID-12460557_%E7%99%BE%E8%A1%B2%E6%9C%AC%E4%BA%8C%E5%8D%81%E5%9B%9B%E5%8F%B2_%E5%85%83%E5%8F%B2_18.pdf&page=19",
+      "text": "初一一〈○八六五〉",
+      "note": "表的第一行：至后黄道初度，度率一，赤道度率一度〇八分六十五秒。"
+    },
+    {
+      "book": "元史",
+      "edition": "百衲本",
+      "juan": "卷五十四",
+      "title": "授時曆經上·步日躔第三",
+      "kind": "text",
+      "url": "https://commons.wikimedia.org/w/index.php?title=File%3ASSID-12460557_%E7%99%BE%E8%A1%B2%E6%9C%AC%E4%BA%8C%E5%8D%81%E5%9B%9B%E5%8F%B2_%E5%85%83%E5%8F%B2_18.pdf&page=13",
+      "text": "周天三百六十五度二十五分七十五秒"
+    },
+    {
+      "book": "元史",
+      "edition": "百衲本",
+      "juan": "卷五十四",
+      "title": "授時曆經上·步日躔第三·赤道宿度",
+      "kind": "text",
+      "url": "https://commons.wikimedia.org/w/index.php?title=File%3ASSID-12460557_%E7%99%BE%E8%A1%B2%E6%9C%AC%E4%BA%8C%E5%8D%81%E5%9B%9B%E5%8F%B2_%E5%85%83%E5%8F%B2_18.pdf&page=16",
+      "text": "角十二〈一十〉亢九〈二十〉氐十六〈三十〉房五〈六十〉心六〈五十〉尾十九〈一十〉箕十〈四十〉右東方七宿七十九度二十分斗二十五〈二十〉牛七〈二十〉女十一〈三十五〉虛八〈九十五太〉危十五〈四十〉室十七〈一十〉壁八〈六十〉右北方七宿九十三度八十分太奎十六〈六十〉婁十一〈八十〉胃十五〈六十〉昴十一〈三十〉畢十七〈四十〉觜初〈五〉參十一〈一十〉右西方七宿八十三度八十五分井三十三〈三十〉鬼二〈二十〉柳十三〈三十〉星六〈三十〉張十七〈二十五〉翼十八〈七十五〉軫十七〈三十〉右南方七宿一百八度四十分右赤道宿次並依新製渾儀測定用為常數校天為密",
+      "note": "小字是分，百分为一度，「太」是四分之三分。文渊阁四库全书本作箕一〈四十〉、室十七〈三十〉、奎十六〈一十〉，与同本各方七宿的合计不合。"
+    },
+    {
+      "book": "元史",
+      "edition": "百衲本",
+      "juan": "卷五十四",
+      "title": "授時曆經上·步日躔第三·黃道宿度",
+      "kind": "text",
+      "url": "https://commons.wikimedia.org/w/index.php?title=File%3ASSID-12460557_%E7%99%BE%E8%A1%B2%E6%9C%AC%E4%BA%8C%E5%8D%81%E5%9B%9B%E5%8F%B2_%E5%85%83%E5%8F%B2_18.pdf&page=29",
+      "text": "角十二〈八十七〉亢九〈五十六〉氐十六〈四十〉房五〈四十八〉心六〈二十七〉尾十七〈九十五〉箕九〈五十九〉右東方七宿七十八度一十二分斗二十三〈四十七〉牛六〈九十〉女十一〈一十二〉虛九〈分空太〉危十五〈九十五〉室十八〈三十二〉壁九〈三十四〉右北方七宿九十四度一十分太奎十七〈八十七〉婁十二〈三十六〉胃十五〈八十一〉昴十一〈○八〉畢十六〈五十〉觜初〈○五〉參十〈二十八〉右西方七宿八十三度九十五分井三十一〈○三〉鬼二〈一十一〉柳十三星六〈三十一〉張十七〈七十九〉翼二十〈○九〉軫十八〈七十五〉右南方七宿一百九度八分右黃道宿度依今曆所測赤道准冬至歲差所在筭定以憑推步"
+    },
+    {
+      "book": "元史",
+      "edition": "百衲本",
+      "juan": "卷五十四",
+      "title": "授時曆經上·步日躔第三·黃道十二次宿度",
+      "kind": "text",
+      "url": "https://commons.wikimedia.org/w/index.php?title=File%3ASSID-12460557_%E7%99%BE%E8%A1%B2%E6%9C%AC%E4%BA%8C%E5%8D%81%E5%9B%9B%E5%8F%B2_%E5%85%83%E5%8F%B2_18.pdf&page=34",
+      "text": "危十二度六十四分九十一秒入娵訾之次辰在亥奎一度七十三分六十三秒入降婁之次辰在戌胃三度七十四分五十六秒入大梁之次辰在酉畢六度八十八分五秒入實沈之次辰在申井八度三十四分九十四秒入鶉首之次辰在未柳二度八十六分八十秒入鶉火之次辰在午張十五度二十六分六秒入鶉尾之次辰在巳軫十度七分九十七秒入壽星之次辰在辰氐一度一十四分五十二秒入大火之次辰在卯尾三度一分一十五秒入析木之次辰在寅斗三度七十六分八十五秒入星紀之次辰在丑女二度六分三十八秒入玄枵之次辰在子",
+      "note": "柳宿取三度八十六分八十秒：文渊阁四库全书本作「三度」，照三度算，未宫宽 28.66 古度，与相对的丑宫相差不到 0.01。四库全书本斗宿作「二度七十六分八十五秒」，照百衲本的三度算，寅宫宽 28.30 古度，与相对的申宫相差不到 0.01。"
+    }
+  ]
+}
