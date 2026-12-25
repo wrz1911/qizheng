@@ -1,0 +1,174 @@
+#include <cmath>
+#include <cstdio>
+#include <string>
+
+#include "qizheng/time.hpp"
+
+namespace {
+
+struct ExpectedUtc {
+    const char* label;
+    qizheng::CivilDateTime civil;
+    double tt_jd;
+    double tdb_jd;
+};
+
+// Skyfield 1.55 reference, UTC with the standard leap-second table.
+constexpr ExpectedUtc kUtcReference[] = {
+    {"1972 epoch", {1972, 1, 1, 0, 0, 0.0},
+     2441317.5004882407, 2441317.50048824},
+    {"1972 leap second", {1972, 6, 30, 23, 59, 60.0},
+     2441499.5004882407, 2441499.5004882417},
+    {"1972 July offset", {1972, 7, 1, 0, 0, 0.0},
+     2441499.5004998147, 2441499.5004998157},
+    {"J2000", {2000, 1, 1, 12, 0, 0.0},
+     2451545.0007428704, 2451545.0007428695},
+    {"2016 leap second", {2016, 12, 31, 23, 59, 60.0},
+     2457754.500789167, 2457754.500789166},
+    {"2017 January", {2017, 1, 1, 0, 0, 0.0},
+     2457754.500800741, 2457754.5008007404},
+    {"2025", {2025, 8, 1, 12, 0, 0.0},
+     2460889.000800741, 2460889.0008007325},
+    {"2025 fractional", {2025, 8, 1, 12, 0, 0.5},
+     2460889.0008065277, 2460889.0008065193},
+};
+
+struct ExpectedUt1 {
+    const char* label;
+    qizheng::CivilDateTime civil;
+    double tt_jd;
+};
+
+// UT1 reference comments record the Delta T oracle. Skyfield 1.55 uses the
+// S15.2020 table (about 656 s at 1312), while this project follows GoodStar's
+// qizheng-data table (NASA polynomial through 1973, USNO values from 1974).
+// The 2000 and 2025 values below are Skyfield references; they agree with the
+// GoodStar interpolation to much better than 0.1 s.
+constexpr ExpectedUt1 kUt1Reference[] = {
+    // NASA polynomial, 468.2262 s at 1312.0; TT=2200266.0+DeltaT/86400.
+    {"1312 Julian date", {1312, 1, 1, 12, 0, 0.0},
+     2200266.0054192846},
+    // Skyfield 1.55 (S15.2020): 63.82894366979599 s.
+    {"J2000", {2000, 1, 1, 12, 0, 0.0},
+     2451545.000738761},
+    // Skyfield 1.55 (S15.2020): 69.12157237529755 s.
+    {"2025", {2025, 8, 1, 12, 0, 0.0},
+     2460889.000800018},
+};
+
+bool near(double actual, double expected, double tolerance) {
+    return std::abs(actual - expected) <= tolerance;
+}
+
+int expect_error(const char* label,
+                 const std::expected<double, std::string>& result) {
+    if (result) {
+        std::fprintf(stderr, "%s: expected an error, got %.17g\n",
+                     label, *result);
+        return 1;
+    }
+    return 0;
+}
+
+}  // namespace
+
+int main() {
+    int failures = 0;
+
+    for (const auto& expected : kUtcReference) {
+        const auto tt =
+            qizheng::tt_jd_from_civil(expected.civil,
+                                      qizheng::CivilTimeBasis::Utc);
+        const auto tdb =
+            qizheng::tdb_jd_from_civil(expected.civil,
+                                       qizheng::CivilTimeBasis::Utc);
+        if (!tt || !tdb) {
+            std::fprintf(stderr, "%s: %s\n", expected.label,
+                         !tt ? tt.error().c_str() : tdb.error().c_str());
+            ++failures;
+            continue;
+        }
+        if (!near(*tt, expected.tt_jd, 5e-10)) {
+            std::fprintf(stderr,
+                         "%s TT mismatch: got %.17g, expected %.17g\n",
+                         expected.label, *tt, expected.tt_jd);
+            ++failures;
+        }
+        if (!near(*tdb, expected.tdb_jd, 5e-10)) {
+            std::fprintf(stderr,
+                         "%s TDB mismatch: got %.17g, expected %.17g\n",
+                         expected.label, *tdb, expected.tdb_jd);
+            ++failures;
+        }
+    }
+
+    for (const auto& expected : kUt1Reference) {
+        const auto tt =
+            qizheng::tt_jd_from_civil(expected.civil,
+                                      qizheng::CivilTimeBasis::Ut1);
+        if (!tt) {
+            std::fprintf(stderr, "%s: %s\n", expected.label,
+                         tt.error().c_str());
+            ++failures;
+            continue;
+        }
+        constexpr double tolerance_seconds = 0.1;
+        if (!near(*tt, expected.tt_jd,
+                  tolerance_seconds / 86400.0)) {
+            std::fprintf(stderr,
+                         "%s TT mismatch: got %.17g, expected %.17g "
+                         "(tolerance %.2f s)\n",
+                         expected.label, *tt, expected.tt_jd,
+                         tolerance_seconds);
+            ++failures;
+        }
+    }
+
+    // Proleptic Gregorian dates before the reform are not accepted; this is
+    // the Julian/Gregorian calendar gap.
+    if (qizheng::tt_jd_from_civil(
+            {1582, 10, 10, 12, 0, 0.0},
+            qizheng::CivilTimeBasis::Ut1)) {
+        std::puts("expected 1582-10-10 to be rejected");
+        ++failures;
+    }
+    if (!qizheng::tt_jd_from_civil(
+            {1582, 10, 15, 12, 0, 0.0},
+            qizheng::CivilTimeBasis::Ut1)) {
+        std::puts("expected 1582-10-15 to be accepted");
+        ++failures;
+    }
+
+    failures += expect_error(
+        "UTC before 1972",
+        qizheng::tt_jd_from_civil(
+            {1312, 1, 1, 12, 0, 0.0},
+            qizheng::CivilTimeBasis::Utc));
+    failures += expect_error(
+        "UT1 leap second",
+        qizheng::tt_jd_from_civil(
+            {2000, 1, 1, 12, 0, 60.0},
+            qizheng::CivilTimeBasis::Ut1));
+    failures += expect_error(
+        "leap second at noon",
+        qizheng::tt_jd_from_civil(
+            {2016, 12, 31, 12, 0, 60.0},
+            qizheng::CivilTimeBasis::Utc));
+    failures += expect_error(
+        "leap second on a normal day",
+        qizheng::tt_jd_from_civil(
+            {2016, 12, 30, 23, 59, 60.0},
+            qizheng::CivilTimeBasis::Utc));
+    failures += expect_error(
+        "invalid month",
+        qizheng::tt_jd_from_civil(
+            {2025, 13, 1, 0, 0, 0.0},
+            qizheng::CivilTimeBasis::Ut1));
+
+    if (failures != 0) {
+        std::fprintf(stderr, "%d time-scale test(s) failed\n", failures);
+        return 1;
+    }
+    std::puts("time-scale tests passed");
+    return 0;
+}

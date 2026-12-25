@@ -5,8 +5,9 @@
 
 ## 当前路径
 
-输入是 **TDB 儒略日**；返回值是 J2000/ICRF 质心位置与速度，以及地心视黄道
-位置。视位置计算顺序：
+星历接口的输入是 **TDB 儒略日**；民用时可通过 `qizheng/time.hpp` 转换为
+TT/TDB。返回值是 J2000/ICRF 质心位置与速度，以及地心视黄道位置。
+视位置计算顺序：
 
 1. 从 JPL DE SPK 读取质心位置，链式求和到太阳系质心；
 2. 光行时迭代（最多 4 次），得到地心几何方向；
@@ -15,6 +16,26 @@
 5. IAU 2006 Fukushima-Williams 岁差/偏斜角；
 6. tyme4cpp 的 IAU 2000B 章动；
 7. 真赤道到真黄道的旋转，输出视黄经、视黄纬。
+
+## 时间尺度与民用时
+
+- 公共类型：`qizheng::CivilDateTime` 为无时区民用时间；
+  `qizheng::CivilTimeBasis::Utc` / `Ut1` 明确区分输入尺度；提供
+  `tt_jd_from_civil`、`tdb_jd_from_civil` 与
+  `tdb_minus_tt_seconds`。
+- 历法：1582-10-15 以前按儒略历，之后按格里历；1582-10-05 至
+  1582-10-14 不存在；当前支持 1..3000 年。
+- UTC：仅支持 1972-01-01 起；使用 IERS 已知闰秒表，支持
+  23:59:60 闰秒；TT = UTC + (TAI−UTC) + 32.184 s。未来闰秒未知，
+  更新星历库时需要同步闰秒表。
+- UT1：TT − UT1 = ΔT；采用 GoodStar `qizheng-data` v1.0.0 的 ΔT 年表
+  （CC BY 4.0，署名 GoodStar），按年表规定的 Catmull-Rom 规则插值。
+  历史段来源为 NASA Espenak–Meeus 多项式（截至 1973 年），1974 年起为
+  美国海军天文台实测/预报。数据记录见
+  [GOODSTAR-DATA.md](GOODSTAR-DATA.md)。
+- TDB − TT：USNO Circular 179 第 2.6 节级数（微秒级）。
+- 未做：本地时区/DST 规则（由应用或调用方在进入库前处理）、IERS
+  EOP/DUT1。UT1 输入由 ΔT 模型反算，不能替代 IERS 发布的 UT1−UTC。
 
 ## 已锁定/已实现
 
@@ -25,13 +46,15 @@
 - 月球轨道点：真节点由月球地心状态计算瞬时轨道与日期黄道面的交线；
   平节点采用 Meeus 平均节点公式并加章动；平远地点采用 Meeus 平均近地点
   + 180°，乘平均倾角投影到黄道后加章动；
+- 时间尺度：UTC/UT1 民用时到 TT/TDB、闰秒校验、GoodStar ΔT 年表插值；
 - 速度：SPK 位置 Chebyshev 系数求导（km/day）；
-- 参考验证：`jplephem` 质心状态、Skyfield/DE440s 视位置；
+- 参考验证：`jplephem` 质心状态、Skyfield/DE440s 视位置、
+  Skyfield 与 GoodStar ΔT 时间尺度参考值；
 - 当前视位置测试误差目标：2e-6 度（约 7 mas）。
 
 ## 尚未实现
 
-- UTC/民用时到 TT/TDB 的转换、闰秒表、IERS UT1/EOP、ΔT 选型；
+- IERS EOP/DUT1；本地时区/DST 规则；
 - Topocentric 视差、观测者高程；
 - 外行星中心修正（Jupiter/Saturn 等）与更精细的月球质心归一化；
 - 紫气的传统起法（数据来源与观测验证留待领域/数据层）；
@@ -47,11 +70,16 @@
 - 光行差、偏折、章动：IAU/ERFA/SOFA 公式，ERFA 许可见
   [`../licenses/erfa-BSD-3-Clause.txt`](../licenses/erfa-BSD-3-Clause.txt)；
 - 章动实现：tyme4cpp 的 IAU 2000B（BSD-3 派生代码）；
+- 时间尺度：IERS 闰秒表、GoodStar ΔT 年表（CC BY 4.0；其历史段为
+  NASA Espenak–Meeus 多项式，1974 年起为 USNO 实测/预报）、
+  USNO Circular 179 第 2.6 节 TDB−TT 级数；
 - 验证工具：`jplephem`（质心状态）、Skyfield（视位置）与本地 Swiss
   Ephemeris 文件只用于开发期对照。
 
 ## 精度策略
 
 本项目的精度目标由自身规范定义，不继承 Moira 的 `0.0001°` 快照阈值。
-当前单元测试用 2e-6 度作为视位置阈值；后续接入 UTC/TDB、行星中心修正、
-Topocentric 与交点/远地点时，应分别定义误差预算并记录 oracle。
+当前单元测试用 2e-6 度作为视位置阈值；时间换算测试对 UTC 与 Skyfield
+参考值使用 5e-10 天（约 43 微秒）阈值，对 UT1 使用 0.1 秒阈值。1312 年
+的 UT1 参考取 GoodStar/NASA ΔT 模型；Skyfield 默认使用 S15.2020，
+两者在该年相差约 188 秒，这是 ΔT 模型差异，不是历法换算差异。

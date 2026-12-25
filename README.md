@@ -4,9 +4,11 @@
 独立星表与有出处的传统数表重建排盘链路，**不依赖 Swiss Ephemeris，不移植
 Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 
-> 当前状态：第一阶段（2026-12-25）已完成最小 `Qizheng::Core` 骨架、
-> `Qizheng::Ephemeris` 的 JPL DE SPK 读取器及地心视黄经归算；领域算法与
-> 传统数表尚未实现或导入。决策见
+> 当前状态（2026-12-25）：已完成最小 `Qizheng::Core` 骨架、
+> `Qizheng::Ephemeris` 的 JPL DE SPK 读取器、地心视黄经归算、月球交点/
+> 远地点，以及 UTC/UT1 到 TT/TDB 的时间尺度层；已导入 GoodStar
+> `qizheng-data` 的 ΔT 年表。七政四余领域算法与其余传统数表尚未实现或导入。
+> 决策见
 > [ADR-0001](docs/adr/0001-license-ephemeris-data.md)。
 
 ## 定位
@@ -21,7 +23,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 界面与交互属于另一个应用层，使用 [libliui](https://github.com/wrz1911/libliui)；
 本仓库不依赖 libliui、Qt 或其他 UI 框架。
 
-## 计划中的依赖关系
+## 依赖与数据关系
 
 ```text
 应用（七政四余 GUI，后续基于 libliui）
@@ -34,6 +36,9 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 星历先放在本仓库内，作为 `qizheng` 的可选依赖模块，不单独建设
 `libephemeris` 仓库；等出现第二个消费者再决定是否拆出。
 
+领域数据采用 GoodStar `qizheng-data`（CC BY 4.0）；当前只导入 ΔT 年表，
+其余数表待导入。数据许可与修改记录见 [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)。
+
 ## 当前阶段
 
 - [x] 仓库、许可证与架构决策落盘；
@@ -42,11 +47,12 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   `Qizheng::Ephemeris` 目标（用 `de440s` 与独立参考值验证）；
 - [x] 地心视黄经归算（TDB 输入）：光行时、周年光行差、太阳引力偏折、
   IAU 2006 岁差、IAU 2000B 章动与黄道坐标转换；
-- [ ] 民用时/UTC 到 TT/TDB 的时间尺度、闰秒与 ΔT 接口；
+- [x] 民用时/UTC 到 TT/TDB 的时间尺度（UTC 闰秒、UT1 的 ΔT、
+  TDB−TT 级数与民用历法校验）；
 - [x] 月球真/平交点与平远地点（Meeus/IERS 平均要素、章动与黄道投影）；
 - [ ] 二十八宿距星；
 - [ ] 七政四余最小垂直切片；
-- [ ] 规则、限运与数据导入；
+- [ ] 规则、限运与其余 GoodStar 数据导入；
 - [ ] 基于 libliui 的应用（独立仓库或独立应用目录）。
 
 当前已公开的最小 API：
@@ -58,13 +64,17 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   返回地心视黄道经度、纬度与距离（当前输入为 TDB）；
 - `qizheng::ephemeris::JplEphemeris::lunar_points(...)`：
   返回真节点、平节点与平远地点（真黄道/真春分点，TDB 输入）；
+- `qizheng::tt_jd_from_civil(...)` / `qizheng::tdb_jd_from_civil(...)`：
+  从无时区的 `CivilDateTime` 转换；`CivilTimeBasis::Utc` 使用已知闰秒表，
+  `CivilTimeBasis::Ut1` 使用 GoodStar ΔT；`tdb_minus_tt_seconds(...)`
+  返回 TDB−TT；
 - `qizheng::geocentric_state(...)`：由质心状态减去地球状态得到地心状态。
 
 当前 `de440s` 读取器的口径：水星、金星、地球、月亮使用行星中心段，
 火星及外行星使用质心段；外行星中心修正是后续工作。
 
-视位置归算当前不含 Topocentric 修正与 IERS EOP/UT1；
-输入为 TDB，尚未接民用时/UTC。细节与精度边界见
+星历接口仍以 TDB 儒略日输入；民用时通过 `qizheng/time.hpp` 转换。
+视位置归算当前不含 Topocentric 修正与 IERS EOP/DUT1。细节与精度边界见
 [docs/ASTRONOMY.md](docs/ASTRONOMY.md)。
 
 ## 数据与许可
@@ -73,8 +83,11 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - JPL DE440/DE441 星历数据：公开星历数据，不提交进 Git，引入时记录来源；
 - ERFA：BSD-3-Clause（用于标准天文归算时保留声明）；
 - tyme4cpp：MIT（历法/章动依赖；安装包通过 CMake 引入，见构建说明）；
-- 计划中的七政四余数表来源：GoodStar `qizheng-data`（CC BY 4.0）及
-  何柏良《中国古代天文基本参考星表》（CC BY 4.0），导入前进行来源与许可核对；
+- GoodStar `qizheng-data`：**CC BY 4.0**；当前已导入 ΔT 年表（署名 GoodStar，
+  <https://goodstar.app>），记录见 [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)；
+  其余数表待导入；
+- 计划中的何柏良《中国古代天文基本参考星表》（CC BY 4.0，
+  DOI 10.12149/100877）：二十八宿距星使用时同时署名原星表；
 - 不使用 Swiss Ephemeris、`.se1` 数据、Moira 代码或 GPL 数表。
 
 完整说明见 [NOTICE.md](NOTICE.md) 与
@@ -107,6 +120,7 @@ ctest --test-dir build --output-on-failure
 - [AGENTS.md](AGENTS.md)：项目记忆与硬约束
 - [ADR-0001](docs/adr/0001-license-ephemeris-data.md)：许可、星历与数据来源决策
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
+- [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar ΔT 年表的来源、许可与修改记录
 - [docs/ASTRONOMY.md](docs/ASTRONOMY.md)：当前天文归算范围、公式与精度边界
 - [NOTICE.md](NOTICE.md)：第三方来源与许可
 

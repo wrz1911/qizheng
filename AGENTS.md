@@ -43,7 +43,8 @@
 
 - GoodStar `qizheng-data`：宿度、量天尺、起法、庙旺、神煞、化曜、星格、限运、
   距星、ΔT 与《郑氏星案》四十盘；**CC BY 4.0**，必须署名 GoodStar、链接
-  <https://goodstar.app> 并注明修改；
+  <https://goodstar.app> 并注明修改；**ΔT 年表已导入**（见
+  [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)），其余数据待导入；
 - 何柏良《中国古代天文基本参考星表》：**CC BY 4.0**，DOI 10.12149/100877；
 - JPL DE440/DE441：公开星历数据，文件不入 Git；
 - ERFA：BSD-3-Clause，保留声明；
@@ -89,10 +90,17 @@ ctest --test-dir build --output-on-failure
 - 已实现月球真/平交点与平远地点：真节点由月球地心状态求瞬时轨道，
   平节点与平远地点采用 Meeus 平均要素、倾角投影与章动；用 SWE 2.10.03
   参考值校验（平远地点差异约 0.15″以内，节点在毫角秒至十几毫角秒量级）；
+- 已实现时间尺度层：`CivilDateTime` + `CivilTimeBasis::Utc/Ut1` 到 TT/TDB；
+  UTC 使用 IERS 闰秒表，UT1 使用已导入的 GoodStar ΔT 年表（Catmull-Rom
+  插值），TDB−TT 使用 USNO Circular 179 第 2.6 节级数；已用 Skyfield 与
+  GoodStar 参考值验证；
+- 已导入 GoodStar `qizheng-data` v1.0.0 的 ΔT 年表（CC BY 4.0，署名
+  GoodStar；原始 JSON、生成表、许可与修改记录见 `third_party/goodstar/`、
+  `src/ephemeris/goodstar_delta_t.inc` 与 `docs/GOODSTAR-DATA.md`）；
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
-- 本地有数据时 `ctest` 为 2/2 通过；无数据时 JPL 测试按 77 跳过；
-- 尚未实现民用时/UTC→TT/TDB、Topocentric、IERS EOP/UT1、二十八宿距星与
-  领域规则；外行星仍用质心段。
+- 本地有数据时 `ctest` 为 3/3 通过；无数据时 JPL 测试按 77 跳过；
+- 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、二十八宿距星与
+  领域规则；外行星仍用质心段；GoodStar 其余数表待导入。
 
 ## 工作方式
 
@@ -105,4 +113,6 @@ ctest --test-dir build --output-on-failure
 
 - [README.md](README.md)
 - [ADR-0001](docs/adr/0001-license-ephemeris-data.md)
+- [docs/ASTRONOMY.md](docs/ASTRONOMY.md)
+- [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)
 - [NOTICE.md](NOTICE.md)

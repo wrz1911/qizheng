@@ -6,16 +6,34 @@
 
 ## 当前状态
 
-本仓库目前包含自写代码、项目文档，并通过外部 CMake 包依赖 tyme4cpp；
-**尚未纳入星历数据文件或传统数表**。星历数据仍由本地 `data/` 提供。
+本仓库包含自写代码、项目文档，并通过外部 CMake 包依赖 tyme4cpp。当前已导入
+GoodStar `qizheng-data` 的 ΔT 年表（CC BY 4.0）；JPL DE 星历文件不进入
+Git，仍由本地 `data/` 提供。
 
-## 计划引入
+## 已导入
 
-- **GoodStar `qizheng-data`**：七政四余数表，CC BY 4.0。
-  来源：<https://github.com/goodstar-app/qizheng-data>。
-  导入时必须署名 GoodStar（<https://goodstar.app>）、保留许可链接并注明修改。
+- **GoodStar `qizheng-data` 的 ΔT 年表**：CC BY 4.0。
+  来源：<https://github.com/goodstar-app/qizheng-data>，版本 1.0.0（2026-12-22），
+  提交 `cca4d5b4c23e5298b96c6f4dbe46bf5dfd566bf3`；
+  署名 GoodStar（<https://goodstar.app>）。
+  原始文件为 [`third_party/goodstar/delta-t.json`](third_party/goodstar/delta-t.json)，
+  派生 C++ 表为 [`src/ephemeris/goodstar_delta_t.inc`](src/ephemeris/goodstar_delta_t.inc)；
+  修改仅为把 JSON 数值数组转换为 C++ 常量数组，数值未改动。
+  许可文本见 [`licenses/CC-BY-4.0.txt`](licenses/CC-BY-4.0.txt)，完整来源记录见
+  [`docs/GOODSTAR-DATA.md`](docs/GOODSTAR-DATA.md)。
+  该表内部使用 NASA Espenak–Meeus 多项式（截至 1973 年）与美国海军天文台
+  的实测/预报（1974 年起）。
+
+## 待导入
+
+- **GoodStar `qizheng-data` 的其余数表**：宿度、量天尺、命宫/命度、紫气、
+  《郑氏星案》四十盘、限运、庙旺、神煞、化曜、星格与距星等；导入时继续
+  保留署名、许可链接与修改记录。
 - **何柏良《中国古代天文基本参考星表》**：CC BY 4.0，
-  DOI 10.12149/100877。二十八宿距星数据使用时同时署名原星表。
+  DOI 10.12149/100877；尚未导入。二十八宿距星数据使用时同时署名原星表。
+
+## 外部依赖与标准
+
 - **JPL DE440/DE441**：NASA/JPL 公开星历数据；数据文件不提交进 Git，
   目前本地开发以 `data/de440s.bsp`（SHA-256 见
   [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)）验证 SPK 读取器。
@@ -34,5 +52,7 @@
 ## 作者/致谢
 
 - Moira 原作：林国清（At Home Projects）及后续维护者；
-- GoodStar 数表与何柏良星表提供七政四余传统规则与距星资料；
-- 星历与标准归算依赖 NASA/JPL、IERS、IAU/ERFA 的公开成果。
+- GoodStar（<https://goodstar.app>）数表与何柏良星表提供七政四余传统规则、
+  ΔT 与距星资料；
+- 星历与标准归算依赖 NASA/JPL、NASA Espenak–Meeus、美国海军天文台、
+  IERS、IAU/ERFA 的公开成果。

@@ -1,0 +1,40 @@
+#pragma once
+
+#include <expected>
+#include <string>
+
+namespace qizheng {
+
+/// 民用日期时间，不含时区；秒可带小数。
+///
+/// 1582-10-15 以前按儒略历，之后按格里历；1582-10-05 至 1582-10-14
+/// 不存在。当前支持 1..3000 年。
+struct CivilDateTime {
+    int year = 2000;
+    int month = 1;
+    int day = 1;
+    int hour = 0;
+    int minute = 0;
+    double second = 0.0;
+};
+
+/// 民用时的尺度。历史民用时不应冒充 UTC。
+enum class CivilTimeBasis {
+    /// 协调世界时；当前支持 1972-01-01 起，使用已知闰秒表。
+    Utc,
+    /// 世界时 UT1；任意支持年代，用 ΔT 换算到 TT。
+    Ut1,
+};
+
+/// 民用时 → TT 儒略日。
+[[nodiscard]] std::expected<double, std::string>
+tt_jd_from_civil(const CivilDateTime& civil, CivilTimeBasis basis);
+
+/// 民用时 → TDB 儒略日。
+[[nodiscard]] std::expected<double, std::string>
+tdb_jd_from_civil(const CivilDateTime& civil, CivilTimeBasis basis);
+
+/// TDB − TT，单位秒；参数为 TT 儒略日。
+[[nodiscard]] double tdb_minus_tt_seconds(double jd_tt) noexcept;
+
+}  // namespace qizheng
