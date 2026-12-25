@@ -1,0 +1,11 @@
+/build/
+/build-*/
+/install/
+/compile_commands.json
+/CMakeUserPresets.json
+/.cache/
+/.idea/
+/.vscode/
+*.swp
+*.swo
+*~

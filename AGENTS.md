@@ -1,0 +1,88 @@
+# qizheng · 项目记忆
+
+## 目标
+
+用现代 C++26 重建七政四余领域库 `qizheng`：
+
+- 领域算法独立于 GUI；
+- 使用 JPL DE440/DE441 与公开天文标准，不依赖 Swiss Ephemeris；
+- 不复刻 Moira/Java，不复制 GPL 代码或整表；
+- 为基于 libliui 的现代排盘应用提供稳定、可测试、可追溯的数据与算法层。
+
+仓库名、项目名：`qizheng`。库目标：`qizheng_core`（别名
+`Qizheng::Core`）；星历模块计划为 `qizheng_ephemeris`。
+
+## 用户决定（2026-12-25）
+
+| 项 | 决定 |
+|---|---|
+| 仓库/项目名 | `qizheng` |
+| 代码许可证 | MIT |
+| 星历 | 尽量不依赖 SWE；采用 JPL DE + 自写/自有 SPK 读取与视位置归算 |
+| 星历位置 | 先放在 `qizheng` 仓库内，作为 `qizheng` 的可选依赖模块，不单独建 `libephemeris` |
+| 规则/数表 | 使用公开、可署名的数据来源，保留出处与许可；不复制 Moira GPL 表 |
+| UI | 后续基于主线 libliui，另建应用层；领域库不依赖 libliui |
+| 开发方式 | 过程透明：每个里程碑提交并推送 GitHub；不重写历史 |
+| 精度 | 不要求逐位复现 Moira/SWE 的 0.0001° 结果；定义并验收自己的精度与边界 |
+
+## 硬约束
+
+- 纯 C++ 领域库：不依赖 Qt、libliui、窗口、网络或系统服务；
+- 公共头不暴露 tyme、JPL/SPK 或 ERFA 类型；内部适配单独隔离；
+- 不使用 Swiss Ephemeris 源码/`.se1` 数据、AGPL 运行时或 Moira Java/GPL 代码；
+- 星历数据与第三方数表不随意提交；导入时在 `NOTICE.md` 记录来源、版本、许可与修改；
+- 规则用类型化 C++ 数据与判定器表达，不复刻 Moira 的字符串宏 DSL；
+- 输入、选项、数据版本和边界策略必须显式；不使用隐藏全局偏好；
+- 时间统一以无歧义输入进入领域库（优先 UTC 瞬时 + 地点），时区/DST 由应用或输入层处理；
+- 每次改动运行构建与测试；只改文档也要检查文档链接和 `git diff --check`。
+
+## 数据与来源政策
+
+优先候选（导入前逐项核对许可证与出处）：
+
+- GoodStar `qizheng-data`：宿度、量天尺、起法、庙旺、神煞、化曜、星格、限运、
+  距星、ΔT 与《郑氏星案》四十盘；**CC BY 4.0**，必须署名 GoodStar、链接
+  <https://goodstar.app> 并注明修改；
+- 何柏良《中国古代天文基本参考星表》：**CC BY 4.0**，DOI 10.12149/100877；
+- JPL DE440/DE441：公开星历数据，文件不入 Git；
+- ERFA：BSD-3-Clause，保留声明；
+- 本仓库代码：MIT，Copyright (c) 2026 地天泰。
+
+不采用：Swiss Ephemeris、`.se1`、Moira Java、Moira GPL 代码与整表。
+
+## 架构边界
+
+```text
+领域值/规则   qizheng_core
+                    │
+                    ├── 内部历法适配 → tyme4cpp
+                    └── EphemerisProvider → qizheng_ephemeris（可选，JPL DE）
+
+应用层（另一个仓库/应用）：libliui + qizheng_core + qizheng_ephemeris
+```
+
+- `qizheng_core` 不链接星历数据，可用 stub provider 做单元测试；
+- `qizheng_ephemeris` 读 JPL DE、实现 provider，不暴露 SPK/JPL 类型；
+- `Qizheng::Full`（后续）提供组合目标；应用默认链接组合目标；
+- libliui 不进入本仓库依赖链。
+
+## 构建与测试
+
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+## 工作方式
+
+- 每个可运行里程碑：构建/测试通过 → 更新文档 → `git commit` → `git push origin main`；
+- 不在仓库中存放星历数据、密钥或本机绝对路径；
+- 需要改变许可证、数据来源、精度口径或架构边界时，先写 ADR 或更新本文件；
+- 公开仓库：<https://github.com/wrz1911/qizheng>。
+
+## 相关文档
+
+- [README.md](README.md)
+- [ADR-0001](docs/adr/0001-license-ephemeris-data.md)
+- [NOTICE.md](NOTICE.md)
