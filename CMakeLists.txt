@@ -18,6 +18,21 @@ target_include_directories(qizheng_core PUBLIC
     "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
     "$<INSTALL_INTERFACE:include>")
 
+add_library(qizheng_ephemeris STATIC
+    src/ephemeris/spk.cpp
+    src/ephemeris/jpl.cpp)
+add_library(Qizheng::Ephemeris ALIAS qizheng_ephemeris)
+target_compile_features(qizheng_ephemeris PUBLIC cxx_std_26)
+target_include_directories(qizheng_ephemeris PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_link_libraries(qizheng_ephemeris PUBLIC Qizheng::Core)
+
+add_library(qizheng_full INTERFACE)
+add_library(Qizheng::Full ALIAS qizheng_full)
+target_link_libraries(qizheng_full INTERFACE
+    Qizheng::Core
+    Qizheng::Ephemeris)
+
 include(CTest)
 if(BUILD_TESTING)
     add_subdirectory(tests)

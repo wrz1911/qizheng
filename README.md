@@ -4,9 +4,10 @@
 独立星表与有出处的传统数表重建排盘链路，**不依赖 Swiss Ephemeris，不移植
 Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 
-> 当前状态：仓库初始化（2026-12-25）。目前只有项目骨架与
-> [ADR-0001](docs/adr/0001-license-ephemeris-data.md)，领域算法、星历与
-> 数表尚未实现或导入。
+> 当前状态：第一阶段（2026-12-25）已完成最小 `Qizheng::Core` 骨架与
+> `Qizheng::Ephemeris` 的 JPL DE SPK 读取器；天文视位置归算、领域算法与
+> 传统数表尚未实现或导入。决策见
+> [ADR-0001](docs/adr/0001-license-ephemeris-data.md)。
 
 ## 定位
 
@@ -37,10 +38,23 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 
 - [x] 仓库、许可证与架构决策落盘；
 - [x] 最小可编译的 `Qizheng::Core` 目标与烟雾测试；
-- [ ] 天文归算与 JPL DE 星历后端；
+- [x] JPL DE SPK Type 2 读取器、`EphemerisProvider` 与
+  `Qizheng::Ephemeris` 目标（用 `de440s` 与独立参考值验证）；
+- [ ] 天文视位置归算：时间尺度、光行时、光行差、岁差章动、黄道坐标；
+- [ ] 月球真/平交点与远地点、二十八宿距星；
 - [ ] 七政四余最小垂直切片；
 - [ ] 规则、限运与数据导入；
 - [ ] 基于 libliui 的应用（独立仓库或独立应用目录）。
+
+当前已公开的最小 API：
+
+- `qizheng::EphemerisProvider`：质心 ICRF 状态接口；
+- `qizheng::ephemeris::JplEphemeris`：读取 JPL DE SPK，返回 TDB 下的
+  质心位置与 km/day 速度；
+- `qizheng::geocentric_state(...)`：由质心状态减去地球状态得到地心状态。
+
+当前 `de440s` 读取器的口径：水星、金星、地球、月亮使用行星中心段，
+火星及外行星使用质心段；外行星中心修正是后续工作。
 
 ## 数据与许可
 
@@ -63,12 +77,17 @@ ctest --test-dir build --output-on-failure
 ```
 
 要求 C++26 编译器（本机验证环境为 Clang 23 / libstdc++）与 CMake 3.25+；
-当前最小目标为 `Qizheng::Core`，星历与领域算法随后加入。
+当前包含 `Qizheng::Core`、`Qizheng::Ephemeris` 与组合目标 `Qizheng::Full`。
+
+`Qizheng::Ephemeris` 的 JPL 测试需要本地 `data/de440s.bsp`；没有数据文件时
+该测试按 `SKIP_RETURN_CODE` 跳过，不会伪装成通过。数据获取与校验见
+[docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)。
 
 ## 文档
 
 - [AGENTS.md](AGENTS.md)：项目记忆与硬约束
 - [ADR-0001](docs/adr/0001-license-ephemeris-data.md)：许可、星历与数据来源决策
+- [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [NOTICE.md](NOTICE.md)：第三方来源与许可
 
 ## 与 Moira 的关系

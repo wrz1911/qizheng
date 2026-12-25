@@ -17,7 +17,8 @@
 - **何柏良《中国古代天文基本参考星表》**：CC BY 4.0，
   DOI 10.12149/100877。二十八宿距星数据使用时同时署名原星表。
 - **JPL DE440/DE441**：NASA/JPL 公开星历数据；数据文件不提交进 Git，
-  引入时记录文件版本、来源与校验值。
+  目前本地开发以 `data/de440s.bsp`（SHA-256 见
+  [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)）验证 SPK 读取器。
 - **ERFA**：BSD-3-Clause；若引入，保留其版权与许可声明。
 - **tyme4cpp**：MIT；作为独立依赖使用，保留上游署名与许可。
 

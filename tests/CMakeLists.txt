@@ -1,3 +1,10 @@
 add_executable(qizheng_smoke_test smoke.cpp)
 target_link_libraries(qizheng_smoke_test PRIVATE Qizheng::Core)
 add_test(NAME qizheng.smoke COMMAND qizheng_smoke_test)
+
+add_executable(qizheng_jpl_test jpl_test.cpp)
+target_link_libraries(qizheng_jpl_test PRIVATE Qizheng::Ephemeris)
+target_compile_definitions(qizheng_jpl_test PRIVATE
+    QIZHENG_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+add_test(NAME qizheng.jpl COMMAND qizheng_jpl_test)
+set_tests_properties(qizheng.jpl PROPERTIES SKIP_RETURN_CODE 77)

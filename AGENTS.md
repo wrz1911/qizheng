@@ -10,7 +10,8 @@
 - 为基于 libliui 的现代排盘应用提供稳定、可测试、可追溯的数据与算法层。
 
 仓库名、项目名：`qizheng`。库目标：`qizheng_core`（别名
-`Qizheng::Core`）；星历模块计划为 `qizheng_ephemeris`。
+`Qizheng::Core`）；星历模块为 `qizheng_ephemeris`（别名
+`Qizheng::Ephemeris`），组合目标为 `Qizheng::Full`。
 
 ## 用户决定（2026-12-25）
 
@@ -63,7 +64,7 @@
 
 - `qizheng_core` 不链接星历数据，可用 stub provider 做单元测试；
 - `qizheng_ephemeris` 读 JPL DE、实现 provider，不暴露 SPK/JPL 类型；
-- `Qizheng::Full`（后续）提供组合目标；应用默认链接组合目标；
+- `Qizheng::Full` 提供组合目标；应用默认链接组合目标；
 - libliui 不进入本仓库依赖链。
 
 ## 构建与测试
@@ -73,6 +74,15 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ctest --test-dir build --output-on-failure
 ```
+
+当前进度（2026-12-25）：
+
+- `qizheng_core` 提供 `EphemerisProvider`、`Body`、`StateVector` 和
+  `geocentric_state`；
+- `qizheng_ephemeris` 提供 `JplEphemeris`，自写 DAF/SPK Type 2 读取器，
+  已用 `data/de440s.bsp` 对照 `jplephem` 生成的参考状态验证；
+- 本地有数据时 `ctest` 为 2/2 通过；无数据时 JPL 测试按 77 跳过；
+- 尚未实现视位置、岁差章动、光行时、月球交点/远地点和领域规则。
 
 ## 工作方式
 

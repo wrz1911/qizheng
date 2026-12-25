@@ -1,0 +1,38 @@
+#pragma once
+
+#include <cstdint>
+#include <string_view>
+
+namespace qizheng {
+
+/// 七政四余领域使用的星曜；Earth 保留给地心坐标与后续太阳/月亮出没计算。
+enum class Body : std::uint8_t {
+    Sun,
+    Moon,
+    Mercury,
+    Venus,
+    Mars,
+    Jupiter,
+    Saturn,
+    Uranus,
+    Neptune,
+    Pluto,
+    Earth,
+};
+
+/// 笛卡尔坐标三元组。
+struct Vec3 {
+    double x = 0.0;
+    double y = 0.0;
+    double z = 0.0;
+};
+
+/// 质心/地心 ICRF（J2000）位置与速度；位置单位 km，速度单位 km/day。
+struct StateVector {
+    Vec3 position;
+    Vec3 velocity;
+};
+
+[[nodiscard]] std::string_view body_name(Body body) noexcept;
+
+}  // namespace qizheng
