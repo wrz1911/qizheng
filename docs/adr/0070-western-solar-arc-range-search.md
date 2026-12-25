@@ -3,7 +3,8 @@
 - 状态：已接受（2026-12-26）
 - 实现状态（2026-12-26）：新增 `SolarArcSearchOptions`、
   `SolarArcAspectEvent` 与 `find_solar_arc_aspects`；桩与真实 DE440s
-  测试通过。应用层太阳弧搜索面板尚未接入。
+  测试通过。应用层太阳弧搜索面板已由
+  [ADR-0071](0071-app-solar-arc-range-search.md) 接入。
 - 范围：`include/qizheng/western.hpp`、`src/western.cpp`、
   `tests/western_test.cpp`、`tests/chart_jpl_test.cpp`；不改现有
   太阳弧盘、流年/推运搜索、盘种菜单或应用布局

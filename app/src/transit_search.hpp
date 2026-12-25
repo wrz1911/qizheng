@@ -1,8 +1,10 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <expected>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "qizheng/ephemeris.hpp"
@@ -21,11 +23,28 @@ struct TransitSearchResult {
     std::vector<std::string> rows;
 };
 
+/// 共用的日期范围搜索面板当前模式。
+enum class TransitSearchMode : std::uint8_t {
+    Transit,
+    Progression,
+    SolarArc,
+};
+
+[[nodiscard]] constexpr std::string_view transit_search_mode_id(
+    TransitSearchMode mode) noexcept {
+    switch (mode) {
+        case TransitSearchMode::Transit: return "transit";
+        case TransitSearchMode::Progression: return "progression";
+        case TransitSearchMode::SolarArc: return "solar_arc";
+    }
+    return "none";
+}
+
 /// 已提交的流年搜索设置与结果；由主程序持有，面板打开时用于预填并展示。
 struct TransitSearchCurrent {
     bool has_result = false;
-    /// 最近一次成功搜索的模式：false=流年，true=推运。
-    bool progression = false;
+    /// 最近一次成功搜索的模式。
+    TransitSearchMode mode = TransitSearchMode::Transit;
     std::string start_text;
     std::string end_text;
     qizheng::CivilTimeBasis time_basis = qizheng::CivilTimeBasis::Utc;
@@ -48,6 +67,17 @@ make_transit_search_result(const qizheng::EphemerisProvider& provider,
 /// 可以早于本命；搜索结果以“推运”与“推”前缀区分于流年搜索。
 [[nodiscard]] std::expected<TransitSearchResult, std::string>
 make_progression_search_result(
+    const qizheng::EphemerisProvider& provider,
+    const qizheng::western::Chart& natal,
+    const ParsedTransitSearchInput& input);
+
+/// 调用 `western::find_solar_arc_aspects` 搜索单个太阳弧方向星体对本命
+/// 十曜的精确主要相位，并把目标日期/太阳弧格式化为面板结果行。
+///
+/// 与太阳弧盘一致，目标日期不得早于本命；搜索结果以“太阳弧”与“弧”
+/// 前缀区分于流年、推运搜索。
+[[nodiscard]] std::expected<TransitSearchResult, std::string>
+make_solar_arc_search_result(
     const qizheng::EphemerisProvider& provider,
     const qizheng::western::Chart& natal,
     const ParsedTransitSearchInput& input);

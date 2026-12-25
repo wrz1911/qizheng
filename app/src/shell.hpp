@@ -70,18 +70,37 @@ inline constexpr std::size_t kChartKindCount = 9;
     return "未知";
 }
 
-/// 当前盘种是否提供顶部的流年/推运日期范围搜索面板。
+/// 当前盘种是否提供顶部的流年/推运/太阳弧日期范围搜索面板。
 [[nodiscard]] constexpr bool chart_has_search_panel(
     ChartKind kind) noexcept {
     return kind == ChartKind::WesternTransit ||
-           kind == ChartKind::WesternProgression;
+           kind == ChartKind::WesternProgression ||
+           kind == ChartKind::WesternSolarArc;
 }
 
-/// 搜索按钮与面板标题：流年页为“流年搜索”，推运页为“推运搜索”。
+/// 搜索按钮与面板标题：流年/推运/太阳弧页分别为“流年搜索”“推运搜索”
+/// “太阳弧搜索”。
 [[nodiscard]] constexpr std::string_view chart_search_label(
     ChartKind kind) noexcept {
-    return kind == ChartKind::WesternProgression ? "推运搜索"
-                                                 : "流年搜索";
+    switch (kind) {
+        case ChartKind::WesternProgression: return "推运搜索";
+        case ChartKind::WesternSolarArc: return "太阳弧搜索";
+        default: return "流年搜索";
+    }
+}
+
+/// 当前盘种对应的搜索模式；非搜索页返回流年模式仅供默认值校验使用，
+/// 调用方应先以 `chart_has_search_panel` 判断。
+[[nodiscard]] constexpr TransitSearchMode chart_search_mode(
+    ChartKind kind) noexcept {
+    switch (kind) {
+        case ChartKind::WesternProgression:
+            return TransitSearchMode::Progression;
+        case ChartKind::WesternSolarArc:
+            return TransitSearchMode::SolarArc;
+        default:
+            return TransitSearchMode::Transit;
+    }
 }
 
 /// LAP/命令行使用的盘种稳定标识。

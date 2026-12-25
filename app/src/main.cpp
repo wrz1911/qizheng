@@ -884,11 +884,17 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
     transit_search_button.role = "button";
     transit_search_button.name =
         state.kind == qizheng::app::ChartKind::WesternProgression
-            ? "推运搜索" : "流年搜索";
+            ? "推运搜索"
+            : (state.kind ==
+                       qizheng::app::ChartKind::WesternSolarArc
+                   ? "太阳弧搜索" : "流年搜索");
     transit_search_button.description =
         state.kind == qizheng::app::ChartKind::WesternProgression
             ? "打开或关闭推运日期范围搜索面板"
-            : "打开或关闭流年日期范围搜索面板";
+            : (state.kind ==
+                       qizheng::app::ChartKind::WesternSolarArc
+                   ? "打开或关闭太阳弧日期范围搜索面板"
+                   : "打开或关闭流年日期范围搜索面板");
     transit_search_button.bounds = libliui_rect{
         state.transit_search_button_rect.x,
         state.transit_search_button_rect.y,
@@ -1317,10 +1323,10 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                 objects.push_back(object);
             };
         add_search_field("transit_search.start",
-                         "流年搜索起始时刻", 0,
+                         "搜索起始时刻", 0,
                          layout.start_field);
         add_search_field("transit_search.end",
-                         "流年搜索结束时刻", 1,
+                         "搜索结束时刻", 1,
                          layout.end_field);
 
         constexpr std::array<const char*, qizheng::western::kBodyCount>
@@ -1369,14 +1375,12 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
             objects.push_back(object);
         }
 
-        const bool search_progression =
-            state.kind ==
-            qizheng::app::ChartKind::WesternProgression;
+        const qizheng::app::TransitSearchMode search_mode =
+            qizheng::app::chart_search_mode(state.kind);
         const qizheng::app::TransitSearchCurrent* search_current =
             views.transit_search != nullptr &&
                     views.transit_search->has_result &&
-                    views.transit_search->progression ==
-                        search_progression
+                    views.transit_search->mode == search_mode
                 ? views.transit_search : nullptr;
         const std::size_t total =
             search_current != nullptr
@@ -1530,14 +1534,18 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                               composite_current.reference_location
                                   .longitude_deg)
                         : std::string{}));
-    add_state("state.transit_search_open", "搜索面板展开（流年/推运）",
+    add_state("state.transit_search_open",
+              "搜索面板展开（流年/推运/太阳弧）",
               state.transit_search_open ? "true" : "false");
     add_state("state.transit_search_mode", "当前搜索模式",
               state.kind == qizheng::app::ChartKind::WesternProgression
                   ? "progression"
                   : (state.kind ==
-                             qizheng::app::ChartKind::WesternTransit
-                         ? "transit" : "none"));
+                             qizheng::app::ChartKind::WesternSolarArc
+                         ? "solar_arc"
+                         : (state.kind ==
+                                    qizheng::app::ChartKind::WesternTransit
+                                ? "transit" : "none")));
     add_state("state.transit_search_error", "搜索输入错误",
               store(state.transit_search_error));
     add_state("state.transit_search_focus", "搜索输入焦点",
@@ -1545,12 +1553,12 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                   ? "none"
                   : state.transit_search_focus == 0 ? "start" : "end");
     const qizheng::app::TransitSearchCurrent search_fallback;
-    const bool search_progression =
-        state.kind == qizheng::app::ChartKind::WesternProgression;
+    const qizheng::app::TransitSearchMode search_mode =
+        qizheng::app::chart_search_mode(state.kind);
     const qizheng::app::TransitSearchCurrent& search_current =
         views.transit_search != nullptr &&
                 views.transit_search->has_result &&
-                views.transit_search->progression == search_progression
+                views.transit_search->mode == search_mode
             ? *views.transit_search : search_fallback;
     add_state("state.transit_search_body", "当前搜索星体序号",
               store(std::to_string(static_cast<std::size_t>(
@@ -2805,9 +2813,13 @@ int main(int argc, char** argv) {
 
     auto apply_transit_search = [&]() {
         shell_state.transit_search_apply_requested = false;
+        const qizheng::app::ChartKind kind = shell_state.kind;
+        const bool solar_arc =
+            kind == qizheng::app::ChartKind::WesternSolarArc;
         const bool progression =
-            shell_state.kind ==
-            qizheng::app::ChartKind::WesternProgression;
+            kind == qizheng::app::ChartKind::WesternProgression;
+        const qizheng::app::TransitSearchMode search_mode =
+            qizheng::app::chart_search_mode(kind);
         const qizheng::app::TransitSearchDraft draft =
             qizheng::app::shell_transit_search_draft(shell_state);
         const auto parsed =
@@ -2819,24 +2831,35 @@ int main(int argc, char** argv) {
         }
         if (shell_views.western == nullptr) {
             shell_state.transit_search_error =
-                progression
-                    ? "本命盘当前不可用，无法搜索推运相位"
-                    : "本命盘当前不可用，无法搜索流年相位";
+                solar_arc
+                    ? "本命盘当前不可用，无法搜索太阳弧相位"
+                    : (progression
+                           ? "本命盘当前不可用，无法搜索推运相位"
+                           : "本命盘当前不可用，无法搜索流年相位");
             return;
         }
-        const auto result = progression
-            ? qizheng::app::make_progression_search_result(
-                  *ephemeris, shell_views.western->chart, *parsed)
-            : qizheng::app::make_transit_search_result(
-                  *ephemeris, shell_views.western->chart, *parsed);
+        const auto result =
+            solar_arc
+                ? qizheng::app::make_solar_arc_search_result(
+                      *ephemeris, shell_views.western->chart, *parsed)
+                : (progression
+                       ? qizheng::app::make_progression_search_result(
+                             *ephemeris, shell_views.western->chart,
+                             *parsed)
+                       : qizheng::app::make_transit_search_result(
+                             *ephemeris, shell_views.western->chart,
+                             *parsed));
         if (!result) {
             shell_state.transit_search_error =
-                (progression ? "推运搜索失败：" : "流年搜索失败：") +
+                (solar_arc
+                     ? "太阳弧搜索失败："
+                     : (progression ? "推运搜索失败："
+                                    : "流年搜索失败：")) +
                 result.error();
             return;
         }
         transit_search_current.has_result = true;
-        transit_search_current.progression = progression;
+        transit_search_current.mode = search_mode;
         transit_search_current.start_text =
             qizheng::app::format_civil_time(parsed->start);
         transit_search_current.end_text =

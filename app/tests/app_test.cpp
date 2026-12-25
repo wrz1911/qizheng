@@ -2147,6 +2147,57 @@ int main() {
         }
     }
     {
+        qizheng::app::TransitSearchDraft search_draft;
+        search_draft.start_text = "2032-08-01T00:00:00";
+        search_draft.end_text = "2034-08-01T00:00:00";
+        search_draft.body_index = 0;
+        const auto parsed =
+            qizheng::app::parse_transit_search_input(
+                search_draft, qizheng::CivilTimeBasis::Utc);
+        const auto result = parsed
+            ? qizheng::app::make_solar_arc_search_result(
+                  provider, western_view->chart, *parsed)
+            : std::expected<qizheng::app::TransitSearchResult,
+                            std::string>(
+                  std::unexpected(parsed.error()));
+        const auto domain = parsed
+            ? qizheng::western::find_solar_arc_aspects(
+                  provider, western_view->chart, qizheng::Body::Sun,
+                  parsed->start_jd.jd_tdb, parsed->end_jd.jd_tdb)
+            : std::expected<
+                  std::vector<qizheng::western::SolarArcAspectEvent>,
+                  std::string>(
+                  std::unexpected("solar arc search parse failed"));
+        bool rows_ok = result && domain &&
+                       result->rows.size() == domain->size() &&
+                       !result->rows.empty() &&
+                       contains(result->summary, "太阳弧 太阳") &&
+                       contains(result->summary,
+                                "共 " +
+                                    std::to_string(domain->size()) +
+                                    " 条") &&
+                       contains(result->summary, "输入 UTC") &&
+                       contains(result->summary, "事件 UT1");
+        for (std::size_t index = 0;
+             result && domain && index < result->rows.size() &&
+             index < domain->size();
+             ++index) {
+            if (!contains(result->rows[index], " UT1  弧日→") ||
+                !contains(result->rows[index],
+                          qizheng::western::aspect_name(
+                              (*domain)[index].kind)) ||
+                !contains(result->rows[index], "°") ||
+                !contains(result->rows[index], "弧 ")) {
+                rows_ok = false;
+            }
+        }
+        if (!rows_ok ||
+            (result && result->rows.size() != domain->size())) {
+            std::puts("solar arc search result mismatch");
+            ++failures;
+        }
+    }
+    {
         qizheng::app::ShellState search_state;
         search_state.transit_search_body = 99;
         const auto search_draft =
@@ -3543,12 +3594,19 @@ int main() {
                 qizheng::app::ChartKind::WesternTransit) ||
             !qizheng::app::chart_has_search_panel(
                 qizheng::app::ChartKind::WesternProgression) ||
+            !qizheng::app::chart_has_search_panel(
+                qizheng::app::ChartKind::WesternSolarArc) ||
             qizheng::app::chart_has_search_panel(
                 qizheng::app::ChartKind::Western) ||
             qizheng::app::chart_search_label(
                 qizheng::app::ChartKind::WesternTransit) != "流年搜索" ||
             qizheng::app::chart_search_label(
-                qizheng::app::ChartKind::WesternProgression) != "推运搜索") {
+                qizheng::app::ChartKind::WesternProgression) != "推运搜索" ||
+            qizheng::app::chart_search_label(
+                qizheng::app::ChartKind::WesternSolarArc) != "太阳弧搜索" ||
+            qizheng::app::chart_search_mode(
+                qizheng::app::ChartKind::WesternSolarArc) !=
+                qizheng::app::TransitSearchMode::SolarArc) {
             std::puts("search panel mode helpers mismatch");
             ++failures;
         }
@@ -3562,7 +3620,8 @@ int main() {
         };
         qizheng::app::TransitSearchCurrent progress_current;
         progress_current.has_result = true;
-        progress_current.progression = true;
+        progress_current.mode =
+            qizheng::app::TransitSearchMode::Progression;
         progress_current.start_text = "2032-08-01 00:00:00";
         progress_current.end_text = "2034-08-01 00:00:00";
         progress_current.body_index = 1;
@@ -3589,9 +3648,40 @@ int main() {
             ++failures;
         }
 
+        qizheng::app::TransitSearchCurrent solar_current;
+        solar_current.has_result = true;
+        solar_current.mode =
+            qizheng::app::TransitSearchMode::SolarArc;
+        solar_current.start_text = "2025-08-01 00:00:00";
+        solar_current.end_text = "2060-08-01 00:00:00";
+        solar_current.body_index = 0;
+        qizheng::app::ShellViews solar_views{
+            &*view, &*western_view, &input_current};
+        solar_views.transit_search = &solar_current;
+        qizheng::app::ShellState solar_state;
+        solar_state.kind = qizheng::app::ChartKind::WesternSolarArc;
+        solar_state.transit_search_button_rect = {
+            442.0f, 5.0f, 100.0f, 30.0f};
+        solar_state.transit_search_panel_rect = {
+            442.0f, 39.0f, 540.0f, 560.0f};
+        if (!qizheng::app::handle_shell_pointer(
+                solar_state, solar_views, press_at(492.0f, 20.0f)) ||
+            !solar_state.transit_search_open ||
+            solar_state.transit_search_body != 0 ||
+            !solar_state.transit_search_edits[0].has_value() ||
+            !solar_state.transit_search_edits[1].has_value() ||
+            solar_state.transit_search_edits[0]->text() !=
+                "2025-08-01 00:00:00" ||
+            solar_state.transit_search_edits[1]->text() !=
+                "2060-08-01 00:00:00") {
+            std::puts("solar arc search prefill mismatch");
+            ++failures;
+        }
+
         qizheng::app::TransitSearchCurrent transit_current;
         transit_current.has_result = true;
-        transit_current.progression = false;
+        transit_current.mode =
+            qizheng::app::TransitSearchMode::Transit;
         transit_current.start_text = "2025-08-01 00:00:00";
         transit_current.end_text = "2025-09-01 00:00:00";
         transit_current.body_index = 1;

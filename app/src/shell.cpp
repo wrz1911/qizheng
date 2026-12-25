@@ -1254,9 +1254,7 @@ void set_transit_search_focus(ShellState& state,
         !views.transit_search->has_result) {
         return nullptr;
     }
-    const bool progression =
-        state.kind == ChartKind::WesternProgression;
-    return views.transit_search->progression == progression
+    return views.transit_search->mode == chart_search_mode(state.kind)
                ? views.transit_search
                : nullptr;
 }
@@ -2289,7 +2287,9 @@ CompositeInputDraft shell_composite_input_draft(
     if (const auto result = ui_canvas.draw_text(
             layout.body_control.x, panel.y + 134.0f,
             state.kind == ChartKind::WesternProgression
-                ? "推运星体" : "流年星体",
+                ? "推运星体"
+                : (state.kind == ChartKind::WesternSolarArc
+                       ? "太阳弧星体" : "流年星体"),
             TextRole::caption, ThemeColor::text_dim);
         !result) {
         return result.error().code;

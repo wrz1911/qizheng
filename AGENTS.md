@@ -226,8 +226,9 @@ ctest --test-dir build-app --output-on-failure
   快照；左侧显示命身、图例、神煞规则（六条）、星格摘要、卦气与说明，
   盘圈另有星格外环，右侧显示十一曜、十八化曜（三列）、
   其余二十四表（六列四行）、四规则与快捷键，四凶行用危险色。流年页
-  顶部另有“流年搜索”按钮，推运页顶部另有“推运搜索”按钮，打开共用的
-  540×560 日期范围搜索面板；其他盘种页面仍只有四个按钮。
+  顶部另有“流年搜索”按钮，推运页顶部另有“推运搜索”、太阳弧页顶部另有
+  “太阳弧搜索”按钮，打开共用的 540×560 日期范围搜索面板；其他盘种
+  页面仍只有四个按钮。
   西洋本命盘页显示按上升点定向的圆盘、
   十曜、十二宫宫头与宫名（命宫、财帛、兄弟……）、单轮与双轮盘的卦＋宫支＋
   宫主行（如“巽辰金”）、盘内“升/顶”标记、福点（双轮含第二盘）、
@@ -382,7 +383,7 @@ ctest --test-dir build-app --output-on-failure
   `natal_i ± aspect − natal_k` 换算为推进太阳目标，合成盘后复用
   `find_transit_aspects` 求时刻，再反算目标日期/年龄/太阳弧/方向黄经；
   支持太阳、月亮等方向体与自定义压缩率，目标不得早于本命；桩与真实
-  DE440s 测试通过；应用层尚未接入；详见下面项目记忆；
+  DE440s 测试通过；应用层面板由 ADR-0071 接入；详见下面项目记忆；
 - 已实现应用西洋太阳弧角：盘种菜单扩为九项（太阳弧角，LAP/CLI 标识
   `solar-arc`）；视图模型 `make_western_solar_arc_view_model` 直接调用
   `build_solar_arc_chart`，以本命 `Chart` 为容器（内圈本命、宫位/角度
@@ -412,9 +413,14 @@ ctest --test-dir build-app --output-on-failure
 - 已实现应用推运日期范围搜索：推运页顶部“推运搜索”复用流年搜索面板，
   `make_progression_search_result` 调用 `find_progression_aspects`
   （启用逆向次限），结果摘要以“推运”开头、行以“推”与年龄标记；
-  `TransitSearchCurrent::progression` 隔离两种模式的结果/预填，LAP 新增
+  `TransitSearchCurrent::mode` 隔离搜索模式的结果/预填，LAP 新增
   `state.transit_search_mode` 并保留 `transit_search.*` 历史 ID；真实
   LAP 验证 5 条推运事件与截图；详见下面项目记忆；
+- 已实现应用太阳弧日期范围搜索：太阳弧页顶部“太阳弧搜索”复用同一
+  面板；`make_solar_arc_search_result` 调用 `find_solar_arc_aspects`，
+  摘要以“太阳弧”开头、行以“弧”与太阳弧度数标记；搜索模式枚举扩为
+  流年/推运/太阳弧，结果、预填与分页按模式隔离；真实 LAP 搜索 5 条、
+  重拍太阳弧页并新增太阳弧搜索截图；详见下面项目记忆；
 - 已实现西洋关系盘（合盘）领域：`RelationshipOptions`/
   `RelationshipBodyPosition`/`RelationshipAspect`/`RelationshipChart` 与
   `build_relationship_chart(base, partner, options)`；由两张已建本命盘给出
@@ -467,7 +473,7 @@ ctest --test-dir build-app --output-on-failure
   第二盘宫头由 ADR-0046 接入；尚未实现关系盘相位过滤/搜索与比较盘；
 - 下一步（尚未实现）：关系盘相位过滤/搜索；参考地点
   的城市库/可搜索地点列表（取两盘地点预设由 ADR-0045 实现）；主限
-  搜索、太阳弧搜索应用面板；再按 ADR-0016 继续比较等西洋进阶盘种；同时流年星与
+  搜索；再按 ADR-0016 继续比较等西洋进阶盘种；同时流年星与
   行限、星格其余条目、输入完善；
   星盘时刻与四柱用时仍为独立输入，统一到带时区/夏令时/真太阳时的单一
   本地出生时间也是后续工作。
@@ -1254,6 +1260,25 @@ ctest --test-dir build-app --output-on-failure
   [ADR-0058](docs/adr/0058-branch-rulers-and-ring-labels.md)、
   `docs/CHART.md`、`docs/HOUSES.md`、`docs/APP.md` 与
   `docs/JAVA-RENDERING.md`。
+- **应用太阳弧日期范围搜索（2026-12-26，已实现）**：`chart_has_search_panel`
+  增加太阳弧页，`chart_search_label`/`chart_search_mode` 给出“太阳弧搜索”
+  与 `SolarArc`；共用面板标题、按钮、星体字段标签随盘种切换。
+  `TransitSearchMode` 枚举流年/推运/太阳弧，`TransitSearchCurrent::mode`
+  替代原布尔标志，结果、预填、分页与 LAP 分页均按当前模式匹配；
+  `state.transit_search_mode` 增加 `solar_arc`，历史 `topbar.transit_search`
+  与 `transit_search.*` ID 保留。新增
+  `make_solar_arc_search_result`：调用 `find_solar_arc_aspects`，摘要以
+  “太阳弧”开头，行如
+  `2048-03-26 05:26:50 UT1  弧日→天 刑相 90.00° · 弧 21.744°`；目标
+  早于本命时显示“太阳弧搜索失败：…”。`qizheng.app` 更新模式辅助/预填
+  测试并增加太阳弧结果与预填断言；真实 LAP 以 `--chart-kind solar-arc`
+  搜索太阳 2025-08-01T04:00:00 至 2060-08-01T04:00:00 得到 5 条、摘要
+  “太阳弧 太阳 · 共 5 条”、页码 1/1、状态模式 `solar_arc`；重拍太阳弧
+  页截图并新增 `qizheng-western-solar-arc-search-2025.png`。来源：
+  `app/src/transit_search.*`、`app/src/shell.*`、`app/src/main.cpp`、
+  `app/tests/app_test.cpp` 与真实 LAP 截图；决定见
+  [ADR-0071](docs/adr/0071-app-solar-arc-range-search.md)、`docs/APP.md`、
+  `docs/LAP.md` 与 `docs/WESTERN.md`。
 - **西洋太阳弧相位范围搜索领域（2026-12-26，已实现）**：Java 的西洋
   搜索菜单有太阳弧项，`computeTransitData` 通过推进太阳到达目标黄经
   求方向星体与本命星体的相位时刻；本仓库新增
@@ -1570,4 +1595,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0068](docs/adr/0068-western-progression-range-search.md)
 - [ADR-0069](docs/adr/0069-app-progression-range-search.md)
 - [ADR-0070](docs/adr/0070-western-solar-arc-range-search.md)
+- [ADR-0071](docs/adr/0071-app-solar-arc-range-search.md)
 - [NOTICE.md](NOTICE.md)
