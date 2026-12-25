@@ -9,7 +9,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 远地点，以及 UTC/UT1 到 TT/TDB 的时间尺度层；已导入 GoodStar
 > `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星、量天尺与起法
 > （`methods.json`），并实现授时历黄道宿度、距星真赤道位置、十二宫过宫、
-> 命宫与命度、紫气推算，以及十一曜与命宫命度的最小排盘对象。
+> 命宫与命度、紫气推算、十二人事宫，以及十一曜与命宫命度的最小排盘对象。
 > 七政四余其余领域算法与其余传统数表尚未实现或导入。
 > 决策见
 > [ADR-0001](docs/adr/0001-license-ephemeris-data.md)。
@@ -56,10 +56,12 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 授时历二十八宿黄道宿度、宿度边界与距星真赤道位置（自行/岁差/章动）；
 - [ ] 基于距星另行定义宿制；
 - [x] 十二宫过宫、命宫与命度（量天尺；星案抽样回归）；
+- [x] 十二人事宫宫名与由命宫起十二宫（`House` / `house_of` /
+  `branch_of_house`）；
 - [x] 紫气位置（GoodStar `methods.json` 口径；星案抽样回归）；
-- [x] 最小排盘对象 `ChartRequest`/`Chart`：十一曜宿度/宫支与命宫/命度；
+- [x] 最小排盘对象 `ChartRequest`/`Chart`：十一曜宿度/宫支/人事宫与命宫/命度；
 - [x] 月球真/平交点与平远地点（Meeus/IERS 平均要素、章动与黄道投影）；
-- [ ] 十二宫宫名、由命宫起十二宫、身宫/身度与完整排盘；
+- [ ] 身宫/身度与完整排盘；
 - [ ] 规则、限运与其余 GoodStar 数据导入；
 - [ ] 基于 libliui 的应用（独立仓库或独立应用目录）。
 
@@ -84,10 +86,12 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   十二宫过宫与宫界；`EarthlyBranch` 表示十二地支宫支；
 - `qizheng::life_palace(...)` / `life_degree(...)` / `life_point(...)`：
   命宫与命度（量天尺）；时支由调用方显式输入；
+- `qizheng::house_name(...)` / `house_of(...)` / `branch_of_house(...)`：
+  十二人事宫名称与由命宫起宫位；规则见 [docs/HOUSES.md](docs/HOUSES.md)；
 - `qizheng::ziqi_position(...)`：紫气的授时历宿度尺位置、宿度与十二宫宫支；
   输入为 UT1 儒略日；
 - `qizheng::build_chart(...)`：由 `EphemerisProvider`、TDB/UT1 儒略日与时支
-  生成最小排盘；`Chart` 包含十一曜宿度/宫支与命宫/命度，`JiduModel`
+  生成最小排盘；`Chart` 包含十一曜宿度/宫支/人事宫与命宫/命度，`JiduModel`
   显式选择计都真/平交点；
 - `qizheng::geocentric_state(...)`：由质心状态减去地球状态得到地心状态。
 
@@ -141,10 +145,12 @@ ctest --test-dir build --output-on-failure
 - [AGENTS.md](AGENTS.md)：项目记忆与硬约束
 - [ADR-0001](docs/adr/0001-license-ephemeris-data.md)：许可、星历与数据来源决策
 - [ADR-0002](docs/adr/0002-four-remainders.md)：四余中罗睺、计都、月孛的默认口径
+- [ADR-0003](docs/adr/0003-twelve-houses.md)：十二人事宫的宫序与方向
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界
 - [docs/LIFE.md](docs/LIFE.md)：十二宫过宫、命宫、命度与量天尺口径
+- [docs/HOUSES.md](docs/HOUSES.md)：十二人事宫的宫名、宫序与 API
 - [docs/ZIQI.md](docs/ZIQI.md)：紫气推算、时间尺度与验证边界
 - [docs/CHART.md](docs/CHART.md)：最小排盘对象、四余组合与输入边界
 - [docs/ASTRONOMY.md](docs/ASTRONOMY.md)：当前天文归算范围、公式与精度边界

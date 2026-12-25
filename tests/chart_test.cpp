@@ -141,7 +141,8 @@ int main() {
         qizheng::ChartBody::Sun)];
     if (sun.palace != qizheng::EarthlyBranch::Mao ||
         sun.mansion.mansion != qizheng::Mansion::Di ||
-        chart.life.palace != qizheng::EarthlyBranch::Shen) {
+        chart.life.palace != qizheng::EarthlyBranch::Shen ||
+        sun.house != qizheng::House::Servants) {
         std::puts("Sun/life palace expectation mismatch");
         ++failures;
     }
@@ -193,6 +194,12 @@ int main() {
     for (std::size_t index = 0; index < qizheng::kChartBodyCount; ++index) {
         if (static_cast<std::size_t>(chart.bodies[index].body) != index) {
             std::fprintf(stderr, "body slot %zu is not populated\n", index);
+            ++failures;
+        }
+        const auto house =
+            qizheng::house_of(chart.bodies[index].palace, chart.life.palace);
+        if (!house || chart.bodies[index].house != *house) {
+            std::fprintf(stderr, "body slot %zu house mismatch\n", index);
             ++failures;
         }
     }

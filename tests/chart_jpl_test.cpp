@@ -109,7 +109,8 @@ int main() {
         chart->bodies[static_cast<std::size_t>(qizheng::ChartBody::Sun)];
     if (sun.palace != qizheng::EarthlyBranch::Mao ||
         sun.mansion.mansion != qizheng::Mansion::Di ||
-        chart->life.palace != qizheng::EarthlyBranch::Shen) {
+        chart->life.palace != qizheng::EarthlyBranch::Shen ||
+        sun.house != qizheng::House::Servants) {
         std::puts("2025 Sun/life palace expectation mismatch");
         ++failures;
     }

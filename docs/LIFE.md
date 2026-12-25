@@ -16,6 +16,9 @@
   太阳宫支和时支求命宫、命度及量天尺位置。
 - `life_point(sun_longitude, jd_tdb, hour_branch, options)`：上述步骤的
   一站式组合，输入太阳视黄经与 TDB 儒略日。
+- `house_name(house)` / `house_of(branch, life_palace)` /
+  `branch_of_house(house, life_palace)`：人事宫名称与由命宫起宫位；
+  见 [HOUSES.md](HOUSES.md)。
 
 ## 十二宫过宫
 
@@ -45,6 +48,9 @@ life_palace_index = (sun_palace_index + steps) mod 12
 
 序号从子为 0 起。`life_palace` 直接实现该式；`life_degree` 和
 `life_point` 内部使用同一个步骤数。
+
+命宫确定后，可按 [HOUSES.md](HOUSES.md) 的《果老星宗》宫序安立十二人事宫。
+本库把宫名独立为 `House`，不改变现有命宫/命度返回值。
 
 ## 命度与量天尺
 
@@ -86,7 +92,6 @@ GoodStar README 报告其自身重算四十盘的结果为：命宫 40/40 相同
 
 ## 尚未实现
 
-- 十二宫宫名（命、财、兄、田等）与由命宫起十二宫的判定；
 - 身宫、身度；
 - 大限、庙旺、神煞、化曜、星格等规则；
 - 完整四十盘数据集的导入与回归。

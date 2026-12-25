@@ -17,6 +17,11 @@ constexpr std::array<std::string_view, kEarthlyBranchCount> kBranchNames = {
     "午", "未", "申", "酉", "戌", "亥",
 };
 
+constexpr std::array<std::string_view, kHouseCount> kHouseNames = {
+    "命宫", "财帛", "兄弟", "田宅", "男女", "奴仆",
+    "夫妻", "疾厄", "迁移", "官禄", "福德", "相貌",
+};
+
 static_assert(detail::kLifeRulerMansionCount == kMansionCount);
 static_assert(detail::kShoushiPalaceCount == kEarthlyBranchCount);
 
@@ -26,6 +31,10 @@ static_assert(detail::kShoushiPalaceCount == kEarthlyBranchCount);
 
 [[nodiscard]] bool valid_mansion(Mansion mansion) noexcept {
     return static_cast<std::size_t>(mansion) < kMansionCount;
+}
+
+[[nodiscard]] bool valid_house(House house) noexcept {
+    return static_cast<std::size_t>(house) < kHouseCount;
 }
 
 [[nodiscard]] std::expected<void, std::string>
@@ -63,6 +72,37 @@ std::string_view branch_name(EarthlyBranch branch) noexcept {
     const auto index = static_cast<std::size_t>(branch);
     return index < kEarthlyBranchCount ? kBranchNames[index]
                                        : std::string_view{};
+}
+
+std::string_view house_name(House house) noexcept {
+    const auto index = static_cast<std::size_t>(house);
+    return index < kHouseCount ? kHouseNames[index] : std::string_view{};
+}
+
+std::expected<House, std::string>
+house_of(EarthlyBranch branch, EarthlyBranch life_palace) {
+    if (const auto valid = validate_branch(branch); !valid) {
+        return std::unexpected(valid.error());
+    }
+    if (const auto valid = validate_branch(life_palace); !valid) {
+        return std::unexpected(valid.error());
+    }
+    const int index = (branch_index(life_palace) - branch_index(branch) +
+                       static_cast<int>(kEarthlyBranchCount)) %
+                      static_cast<int>(kEarthlyBranchCount);
+    return static_cast<House>(index);
+}
+
+std::expected<EarthlyBranch, std::string>
+branch_of_house(House house, EarthlyBranch life_palace) {
+    if (!valid_house(house)) {
+        return std::unexpected("invalid house");
+    }
+    if (const auto valid = validate_branch(life_palace); !valid) {
+        return std::unexpected(valid.error());
+    }
+    return branch_from_index(branch_index(life_palace) -
+                             static_cast<int>(house));
 }
 
 std::expected<EarthlyBranch, std::string>

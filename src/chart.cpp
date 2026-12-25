@@ -161,6 +161,16 @@ build_chart(const EphemerisProvider& provider, const ChartRequest& request) {
         return std::unexpected("life point: " + life.error());
     }
     chart.life = *life;
+
+    for (auto& body_position : chart.bodies) {
+        const auto house = house_of(body_position.palace, chart.life.palace);
+        if (!house) {
+            return std::unexpected(
+                std::string(chart_body_name(body_position.body)) +
+                " house: " + house.error());
+        }
+        body_position.house = *house;
+    }
     return chart;
 }
 

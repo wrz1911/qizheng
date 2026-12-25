@@ -74,6 +74,8 @@ struct ChartBodyPosition {
     std::optional<double> ecliptic_longitude_deg;
     MansionPosition mansion;
     EarthlyBranch palace = EarthlyBranch::Zi;
+    /// 星曜所在的人事宫；由 `palace` 与命宫按 `house_of` 求得。
+    House house = House::Life;
 };
 
 struct Chart {

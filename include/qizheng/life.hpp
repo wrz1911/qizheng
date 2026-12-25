@@ -31,6 +31,45 @@ inline constexpr std::size_t kEarthlyBranchCount = 12;
 
 [[nodiscard]] std::string_view branch_name(EarthlyBranch branch) noexcept;
 
+/// 十二人事宫，顺序为命宫、财帛、兄弟、田宅、男女、奴仆、夫妻、疾厄、
+/// 迁移、官禄、福德、相貌。
+///
+/// 十二宫自命宫起，沿宫支序号递减的方向排列：命宫在寅，则财帛在丑、
+/// 兄弟在子、……、相貌在卯。详见 docs/HOUSES.md。
+enum class House : std::uint8_t {
+    Life,       // 命宫
+    Wealth,     // 财帛
+    Siblings,   // 兄弟
+    Property,   // 田宅
+    Children,   // 男女
+    Servants,   // 奴仆
+    Spouse,     // 夫妻
+    Health,     // 疾厄
+    Travel,     // 迁移
+    Career,     // 官禄
+    Fortune,    // 福德
+    Appearance, // 相貌
+};
+
+inline constexpr std::size_t kHouseCount = 12;
+
+/// 人事宫名称，如“命宫”“财帛”“相貌”。
+[[nodiscard]] std::string_view house_name(House house) noexcept;
+
+/// 给定命宫时，某宫支对应的人事宫。
+///
+/// 宫序从命宫起、宫支序号递减：`house_index =
+/// (life_palace_index - branch_index + 12) mod 12`。
+[[nodiscard]] std::expected<House, std::string>
+house_of(EarthlyBranch branch, EarthlyBranch life_palace);
+
+/// 给定命宫时，某人事宫所在的宫支。
+///
+/// 与 `house_of` 互为反函数：`branch_index =
+/// (life_palace_index - house_index + 12) mod 12`。
+[[nodiscard]] std::expected<EarthlyBranch, std::string>
+branch_of_house(House house, EarthlyBranch life_palace);
+
 /// 十二宫过宫：由日期的地心视黄经求所在宫支（授时历十二宫界）。
 ///
 /// 输入与 `locate_mansion` 相同：真黄道、真春分点（日期）下的视黄经，

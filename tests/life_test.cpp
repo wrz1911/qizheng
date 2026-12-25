@@ -141,6 +141,29 @@ constexpr PalaceOfSunCase kPalaceOfSunCases[] = {
      qizheng::EarthlyBranch::Chou},
 };
 
+struct HouseCase {
+    qizheng::House house;
+    const char* name;
+    qizheng::EarthlyBranch branch;  // 命宫在寅时的宫支
+};
+
+// 《果老星宗》卷一《十二宫例》：命宫在寅，财帛在丑，兄弟在子，
+// 田宅在亥，男女在戌，奴仆在酉，妻妾在申，疾厄在未，余同此。
+constexpr HouseCase kHouseCases[] = {
+    {qizheng::House::Life, "命宫", qizheng::EarthlyBranch::Yin},
+    {qizheng::House::Wealth, "财帛", qizheng::EarthlyBranch::Chou},
+    {qizheng::House::Siblings, "兄弟", qizheng::EarthlyBranch::Zi},
+    {qizheng::House::Property, "田宅", qizheng::EarthlyBranch::Hai},
+    {qizheng::House::Children, "男女", qizheng::EarthlyBranch::Xu},
+    {qizheng::House::Servants, "奴仆", qizheng::EarthlyBranch::You},
+    {qizheng::House::Spouse, "夫妻", qizheng::EarthlyBranch::Shen},
+    {qizheng::House::Health, "疾厄", qizheng::EarthlyBranch::Wei},
+    {qizheng::House::Travel, "迁移", qizheng::EarthlyBranch::Wu},
+    {qizheng::House::Career, "官禄", qizheng::EarthlyBranch::Si},
+    {qizheng::House::Fortune, "福德", qizheng::EarthlyBranch::Chen},
+    {qizheng::House::Appearance, "相貌", qizheng::EarthlyBranch::Mao},
+};
+
 bool near(double actual, double expected, double tolerance) {
     return std::abs(actual - expected) <= tolerance;
 }
@@ -197,6 +220,52 @@ int main() {
         !qizheng::branch_name(static_cast<qizheng::EarthlyBranch>(99)).empty()) {
         std::puts("branch names mismatch");
         ++failures;
+    }
+
+    for (const auto& item : kHouseCases) {
+        if (qizheng::house_name(item.house) != item.name) {
+            std::fprintf(stderr, "house name %s mismatch\n", item.name);
+            ++failures;
+        }
+        const auto house =
+            qizheng::house_of(item.branch, qizheng::EarthlyBranch::Yin);
+        if (!house || *house != item.house) {
+            std::fprintf(stderr, "house of Yin-palace branch %s mismatch\n",
+                         item.name);
+            ++failures;
+        }
+        const auto branch =
+            qizheng::branch_of_house(item.house, qizheng::EarthlyBranch::Yin);
+        if (!branch || *branch != item.branch) {
+            std::fprintf(stderr, "branch of house %s mismatch\n", item.name);
+            ++failures;
+        }
+    }
+
+    for (std::size_t life_index = 0; life_index < qizheng::kEarthlyBranchCount;
+         ++life_index) {
+        const auto life_branch =
+            static_cast<qizheng::EarthlyBranch>(life_index);
+        for (std::size_t house_index = 0; house_index < qizheng::kHouseCount;
+             ++house_index) {
+            const auto house = static_cast<qizheng::House>(house_index);
+            const auto branch =
+                qizheng::branch_of_house(house, life_branch);
+            if (!branch) {
+                std::fprintf(stderr,
+                             "life palace %zu / house %zu branch error\n",
+                             life_index, house_index);
+                ++failures;
+                continue;
+            }
+            const auto back = qizheng::house_of(*branch, life_branch);
+            if (!back || *back != house) {
+                std::fprintf(stderr,
+                             "life palace %zu / house %zu did not round-trip\n",
+                             life_index, house_index);
+                ++failures;
+            }
+        }
     }
 
     for (const auto& item : kLifePalaceCases) {
@@ -280,6 +349,18 @@ int main() {
             0.0, 2451545.0,
             {static_cast<qizheng::MansionScheme>(99)})) {
         std::puts("expected unsupported palace scheme to error");
+        ++failures;
+    }
+    if (!qizheng::house_name(static_cast<qizheng::House>(99)).empty() ||
+        qizheng::house_of(static_cast<qizheng::EarthlyBranch>(99),
+                          qizheng::EarthlyBranch::Yin) ||
+        qizheng::house_of(qizheng::EarthlyBranch::Zi,
+                          static_cast<qizheng::EarthlyBranch>(99)) ||
+        qizheng::branch_of_house(static_cast<qizheng::House>(99),
+                                 qizheng::EarthlyBranch::Yin) ||
+        qizheng::branch_of_house(qizheng::House::Life,
+                                 static_cast<qizheng::EarthlyBranch>(99))) {
+        std::puts("expected invalid house inputs to error");
         ++failures;
     }
 

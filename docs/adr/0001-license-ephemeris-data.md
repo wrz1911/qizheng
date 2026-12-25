@@ -53,7 +53,8 @@ Moira 是 GPL-2.0 的 Java 排盘程序，使用旧的 Swiss Ephemeris Java 移�
   [docs/GOODSTAR-DATA.md](../GOODSTAR-DATA.md)）；
 - 确定其余宿制与流派；四余默认口径见
   [ADR-0002](0002-four-remainders.md)，命宫/命度当前实现了 GoodStar
-  `methods.json` 的授时历口径（见 [docs/LIFE.md](../LIFE.md)），其他流派待定义；
+  `methods.json` 的授时历口径（见 [docs/LIFE.md](../LIFE.md)），
+  十二人事宫宫序见 [ADR-0003](0003-twelve-houses.md)；其他流派待定义；
 - 定义精度门槛、边界相等/容差策略与舍入策略；
 - 选择并记录 JPL DE 文件范围（注意《郑氏星案》1312–1376 年需要覆盖该年代的星历）；
 - 决定是否拆出应用仓库及其名称。

@@ -116,10 +116,13 @@ ctest --test-dir build --output-on-failure
 - 已实现最小排盘对象：`ChartRequest`/`Chart`/`build_chart` 组合七政、
   计都/罗睺/月孛/紫气与命宫命度；`JiduModel` 默认真交点并支持平均交点，
   四余口径见 ADR-0002；`ChartRequest` 显式要求 TDB、UT1 与时支；
+- 已实现十二人事宫：`House`、`house_name`、`house_of`、`branch_of_house`；
+  按《果老星宗》宫序自命宫逆布，宫名从 GoodStar；`ChartBodyPosition::house`
+  由宫支与命宫填写；宫序见 ADR-0003；
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
 - 本地有数据时 `ctest` 为 9/9 通过；无数据时两个 JPL 依赖测试按 77 跳过；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
-  宿制、宫名与十二宫判定、身宫/身度、庙旺、神煞、化曜、星格、大限等
+  宿制、身宫/身度、庙旺、神煞、化曜、星格、大限等
   其余规则；外行星仍用质心段；GoodStar 其余数表待导入。
 
 ## 工作方式
@@ -137,7 +140,9 @@ ctest --test-dir build --output-on-failure
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)
 - [docs/MANSIONS.md](docs/MANSIONS.md)
 - [docs/LIFE.md](docs/LIFE.md)
+- [docs/HOUSES.md](docs/HOUSES.md)
 - [docs/ZIQI.md](docs/ZIQI.md)
 - [docs/CHART.md](docs/CHART.md)
 - [ADR-0002](docs/adr/0002-four-remainders.md)
+- [ADR-0003](docs/adr/0003-twelve-houses.md)
 - [NOTICE.md](NOTICE.md)
