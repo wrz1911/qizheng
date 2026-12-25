@@ -84,7 +84,8 @@ const std::vector<qizheng::StarPatternMatch> hits =
 
 ## 应用展示
 
-七政四余整页左栏在神煞规则块与“卦气”之间常显两行星格摘要：
+七政四余整页左栏在神煞规则块与“卦气”之间常显两行星格摘要，盘圈外环
+同时显示全部命中名：
 
 - 视图模型 `ChartViewModel` 增加 `star_pattern_names`（完整命中名，按
   规则表顺序）与 `star_pattern_lines`（两行摘要）；
@@ -95,14 +96,20 @@ const std::vector<qizheng::StarPatternMatch> hits =
   ADR-0055 将 99 表移入盘圈神煞环后，星格块随左栏重排到神煞规则说明行
   之后，见 [ADR-0053](adr/0053-app-star-pattern-summary.md) 与
   [ADR-0055](adr/0055-qizheng-shensha-ring.md)；
+- 盘圈外环位于神煞环与起岁环之间（比例 `0.775–0.875`，标签半径
+  `0.825`），按规则表顺序从正上方顺时针等间距绕排全部命中名；文字
+  正立、不截断，按环带宽度与相邻间距在 8.6–5.8 之间选择字号；无命中时
+  环上不画标签，左栏摘要仍说明无命中，见
+  [ADR-0057](adr/0057-qizheng-star-pattern-ring.md)；
 - LAP 的 `state.star_patterns` 给出完整命中名（以“、”连接）；无命中或
   七政视图不可用时为空；
 - 页面不显示规则摘要、原文、吉凶、强弱或权重；完整名单只通过 LAP
   状态或领域 API 获取。
 - Java 版对照：`ChartData.showStyles` 把好/忌格局名写入左侧资料栏与
-  `center_tip` 中心提示，并不绘制为盘圈环层；因此当前应用保留左栏
-  两行摘要，不把星格强行并入神煞环。完整好/忌格局分类与列表仍待后续，
-  行为参考见 [JAVA-RENDERING.md](JAVA-RENDERING.md)。
+  `center_tip` 中心提示，并不绘制为盘圈环层；本应用保留左栏两行摘要，
+  并按用户目标额外增加独立的星格外环，不把星格并入神煞环。完整好/忌
+  格局分类与列表仍待后续，行为参考见
+  [JAVA-RENDERING.md](JAVA-RENDERING.md)。
 
 ![七政四余星格摘要](images/qizheng-app-2025.png)
 
@@ -118,8 +125,8 @@ CTest 数量不变。
 `qizheng::star_patterns(view.chart)` 逐项一致；两行摘要拼接后为
 “星格：”加按规则表顺序以“、”连接的命中名；示例命盘命中 6 条。
 真实 LAP 核对默认七政的 `state.star_patterns` 与页面摘要一致，并重拍
-默认、流年虚岁、四柱、盘种菜单与输入面板截图，检查星格块与盘圈神煞环、
-左栏神煞规则与卦气标题不相交。
+默认、流年虚岁、四柱、盘种菜单与输入面板截图，检查盘圈星格外环与
+神煞环、左栏星格摘要、神煞规则与卦气标题不相交。
 
 ## 尚未实现
 

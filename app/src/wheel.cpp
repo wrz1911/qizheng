@@ -55,6 +55,7 @@ struct WheelGeometry {
     std::array<float, 2> mansion_label_radii{};
     float shensha_inner_radius = 0.0f;
     float shensha_outer_radius = 0.0f;
+    float star_pattern_label_radius = 0.0f;
     float tick_band_inner = 0.0f;
     float tick_short_inner = 0.0f;
 };
@@ -198,8 +199,9 @@ struct MansionLabel {
     geometry.mansion_outer_radius = radius * 0.45f;
     geometry.mansion_label_radii = {radius * 0.426f,
                                     radius * 0.392f};
-    geometry.shensha_inner_radius = radius * 0.64f;
-    geometry.shensha_outer_radius = radius * 0.866f;
+    geometry.shensha_inner_radius = radius * 0.63f;
+    geometry.shensha_outer_radius = radius * 0.775f;
+    geometry.star_pattern_label_radius = radius * 0.825f;
     geometry.tick_band_inner = radius * 0.955f;
     geometry.tick_short_inner = radius * 0.978f;
     return geometry;
@@ -742,6 +744,80 @@ struct MansionLabel {
     return LIBLIUI_RESULT_OK;
 }
 
+[[nodiscard]] libliui_result draw_star_pattern_ring(
+    const Canvas& canvas, const ChartViewModel& view, const Theme& theme,
+    const WheelGeometry& geometry) {
+    if (view.star_pattern_names.empty()) {
+        return LIBLIUI_RESULT_OK;
+    }
+    TextStyle base;
+    if (const auto result = resolve_text_style(
+            theme, TextRole::caption, ThemeColor::text, base);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    // 星格名不绑定宫支，绕整圈等间距排布；全部名称保持正立。初始 8.6，
+    // 按环带宽度与相邻间距逐级选可用字号；首批 38 条均为四字名，可完整
+    // 绕排而不截断。
+    constexpr std::array<float, 8> kFontSizes = {
+        8.6f, 8.2f, 7.8f, 7.4f, 7.0f, 6.6f, 6.2f, 5.8f};
+    const double band_inner = geometry.shensha_outer_radius;
+    const double band_outer = geometry.limit_ring_inner;
+    const double band_half = (band_outer - band_inner) * 0.5;
+    const double radius = geometry.star_pattern_label_radius;
+    const double circumference = 2.0 * kPi * radius;
+    const double padding = 1.0 * geometry.scale;
+    const double count =
+        static_cast<double>(view.star_pattern_names.size());
+    for (const float font_size : kFontSizes) {
+        TextStyle style = base;
+        style.size = font_size * geometry.scale;
+        const auto metrics = canvas.text_metrics(style);
+        if (!metrics) {
+            return metrics.error().code;
+        }
+        const double text_height =
+            static_cast<double>(metrics->ascent + metrics->descent) +
+            0.5 * geometry.scale;
+        double max_width = 0.0;
+        for (const std::string& name : view.star_pattern_names) {
+            const auto width = canvas.measure_text(name, style);
+            if (!width) {
+                return width.error().code;
+            }
+            max_width =
+                std::max(max_width, static_cast<double>(*width));
+        }
+        // 正立文字在斜向位置的最远角到中心距离为半宽高斜边；保证所有
+        // 角度都不越过环带，同时用中心距条件保证相邻名不会互相重叠。
+        if (std::hypot(max_width * 0.5, text_height * 0.5) + padding >
+            band_half) {
+            continue;
+        }
+        if (count > 1.0) {
+            const double arc = circumference / count;
+            if (arc < std::hypot(max_width, text_height) + padding) {
+                continue;
+            }
+        }
+        for (std::size_t index = 0;
+             index < view.star_pattern_names.size(); ++index) {
+            const double theta =
+                360.0 * static_cast<double>(index) / count;
+            const Point point = point_at(
+                geometry.cx, geometry.cy, radius, theta);
+            if (const auto result = draw_centered_text(
+                    canvas, point.x, point.y,
+                    view.star_pattern_names[index], style);
+                result != LIBLIUI_RESULT_OK) {
+                return result;
+            }
+        }
+        return LIBLIUI_RESULT_OK;
+    }
+    return LIBLIUI_RESULT_INTERNAL;
+}
+
 [[nodiscard]] libliui_result draw_degree_ticks(
     const Canvas& canvas, const WheelGeometry& geometry) {
     auto ticks = Path::create();
@@ -1257,6 +1333,11 @@ libliui_result draw_chart_wheel_at(const Canvas& canvas,
         return result;
     }
     if (const auto result = draw_shensha_ring(
+            canvas, view, theme, geometry);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_star_pattern_ring(
             canvas, view, theme, geometry);
         result != LIBLIUI_RESULT_OK) {
         return result;

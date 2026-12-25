@@ -335,7 +335,7 @@ constexpr float kWheelRadius = 372.0f;
     }
     if (const auto result = surface.text_row(
             kLeftX, 500.0f, 16.0f,
-            "神煞环显示 99 表、十二长生与空亡/孤虚；同宫多煞并排。",
+            "星格绕排外环；神煞按落宫显示 99 表、十二长生与空亡/孤虚。",
             ring_note);
         result != LIBLIUI_RESULT_OK) {
         return result;

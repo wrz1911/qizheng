@@ -192,8 +192,9 @@ ctest --test-dir build-app --output-on-failure
   条目）并实现首批 38 条明确星格：新增 `StarPatternMatch` 与
   `star_patterns(chart)`；仅按星曜宫支、明确宿度（日躔/月躔等）与人事宫
   判定，固定顺序返回标准名与规则摘要；不判断生月/昼夜/命身度/神煞/相位/
-  用神/庙旺加权与吉凶，其余星格待后续；应用摘要由 ADR-0053 接入；见
-  ADR-0052、ADR-0053 与 [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
+  用神/庙旺加权与吉凶，其余星格待后续；应用摘要与盘圈星格外环由
+  ADR-0053/ADR-0057 接入；见 ADR-0052、ADR-0053、ADR-0057 与
+  [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
 - 已实现四柱与节气月历法层：`Pillar`、`FourPillars`、
   `FourPillarsOptions`、`LateZiRule`、`pillar_name` 与 `four_pillars`；
   输入为不带时区的地方民用时，年柱以立春、月柱以十二节（非中气）为界，
@@ -216,8 +217,8 @@ ctest --test-dir build-app --output-on-failure
   真实 DE440s 排盘、命/身、
   十一曜表（含庙旺）、方向键切换时支/身宫法、`[`/`]` 与 `,`/`.` 的应用内
   步进年柱/月支、显式 TDB/UT1、`--utc`/`--ut1` 民用时刻、时支参数与 PNG
-  快照；左侧显示命身、图例、神煞规则（六条）、星格摘要、卦气与
-  说明，右侧显示十一曜、十八化曜（三列）、
+  快照；左侧显示命身、图例、神煞规则（六条）、星格摘要、卦气与说明，
+  盘圈另有星格外环，右侧显示十一曜、十八化曜（三列）、
   其余二十四表（六列四行）、四规则与快捷键，四凶行用危险色。流年页
   顶部另有“流年搜索”按钮，打开 540×560 日期范围搜索面板；其他盘种页面
   仍只有四个按钮。
@@ -275,7 +276,7 @@ ctest --test-dir build-app --output-on-failure
   `Esc` 与菜单外关闭；另核对 `parse_chart_input` 与输入面板的预填、字段聚焦、文本
   编辑、Tab/Shift+Tab、基准/宫制/昼夜分段、四柱用时解析/四柱摘要/锁定标记、
   卦气昼夜与 `guaqi_text`、神煞 99 表数量与关键索引/取值、盘圈神煞环
-  的落宫分组、同宫顺序与每宫十二长生/空亡/孤虚标签、
+  的落宫分组、同宫顺序与每宫十二长生/空亡/孤虚标签、星格外环与左栏摘要、
   十二长生/隔角/干神起止宿度格式化文本、
   `limit_ring_age_angle` 的年龄角度/越界检查、
   流年虚岁解析/视图校验与年柱推导（甲子年 1/15/100 → 甲子/戊寅/癸卯）、
@@ -446,7 +447,8 @@ ctest --test-dir build-app --output-on-failure
   历法日期的时间轴、流年星/流年神煞、
   行限/顶度；化曜 18 年干化曜、24 表与四规则已在整页显示；
   神煞全部 99 表及十二长生、空亡/孤虚已显示于盘圈神煞环，四煞、隔角、
-  干神起止宿度已在左栏显示，卦气已在整页显示；`Chart` 接入、显式
+  干神起止宿度已在左栏显示，卦气已在整页显示，星格命中名已显示于盘圈
+  外环；`Chart` 接入、显式
   年柱/月支的直接输入/选择器（已有键盘
   步进或四柱用时）尚未实现；四柱/节气月领域历法层与
   应用内四柱用时已实现，但星盘时刻与四柱用时仍独立，统一本地出生时间、
@@ -1188,6 +1190,20 @@ ctest --test-dir build-app --output-on-failure
   [ADR-0056](docs/adr/0056-shensha-ring-long-life-and-empty.md)、
   [docs/JAVA-RENDERING.md](docs/JAVA-RENDERING.md)、`docs/APP.md` 与
   `docs/SHENSHA.md`。
+- **七政星格外环与神煞环重排（2026-12-26，已实现）**：按用户目标把星格
+  命中名加入盘圈；Java `showStyles` 仍只作为左栏资料与中心提示的行为
+  参考。为避免改变外圈，神煞环由 `0.64–0.866` 收窄为 `0.63–0.775`，在
+  `0.775–0.875`（标签半径 `0.825`，介于神煞环外圆与大限环内圆之间）
+  新增星格环；`star_pattern_names` 按规则表顺序从正上方顺时针等距排布，
+  正立、不旋转。字号从 8.6 逐级降至 5.8，并同时检查环带半宽与相邻
+  中心距；当前窗口默认 6 条采用 8.2，首批 38 条均为四字名，8.2 字号下
+  可完整绕排。左栏两行摘要保留；说明行改为“星格绕排外环；神煞按落宫
+  显示 99 表、十二长生与空亡/孤虚。”。默认盘与单宫 25 标签神煞极端盘
+  经真实 LAP 抓图核对，无新增 CTest。来源：`app/src/wheel.*`、
+  `app/src/page.cpp` 与真实 Wayland 截图；决定见
+  [ADR-0057](docs/adr/0057-qizheng-star-pattern-ring.md)、
+  `docs/STAR_PATTERNS.md`、`docs/APP.md` 与
+  `docs/JAVA-RENDERING.md`。
 - **应用流年日期范围搜索（2026-12-25，已实现）**：流年页顶部新增
   `topbar.transit_search`（其他盘种不创建），打开固定 540×560 面板；
   字段为起始/结束时刻与十曜分段（日…冥），时间基准沿用已提交时间/地点
@@ -1283,4 +1299,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0054](docs/adr/0054-app-transit-range-search.md)
 - [ADR-0055](docs/adr/0055-qizheng-shensha-ring.md)
 - [ADR-0056](docs/adr/0056-shensha-ring-long-life-and-empty.md)
+- [ADR-0057](docs/adr/0057-qizheng-star-pattern-ring.md)
 - [NOTICE.md](NOTICE.md)
