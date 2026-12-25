@@ -150,7 +150,8 @@ make_western_transit_view_model(
 make_western_progression_view_model(
     const EphemerisProvider& provider,
     const western::ChartRequest& natal_request,
-    std::optional<WesternTargetMoment> target);
+    std::optional<WesternTargetMoment> target,
+    bool allow_converse = false);
 
 /// 由两张本命盘请求构建组合中点盘视图模型。
 ///

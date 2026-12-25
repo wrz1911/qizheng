@@ -243,7 +243,8 @@ ctest --test-dir build-app --output-on-failure
   年柱，时支改变时清除；返照目标为空取下一返照（太阳约 365.24 天、太阴
   约 27.32 天），非空按目标前后 30 天查找；目标时刻为空取星盘时刻，
   流年盘按该时刻计算流年十曜，推运盘以该时刻为目标日期（年龄 0、推运盘
-  等于本命盘）；目标早于本命时推运页不可用。面板是浮层而非显示模式；打开时接管键盘（Tab/Shift+Tab 切换
+  等于本命盘）；目标早于本命时按逆向次限推运计算（ADR-0044）。面板是
+  浮层而非显示模式；打开时接管键盘（Tab/Shift+Tab 切换
   七个文本字段、回车应用、Esc 或外部点击取消），与盘种菜单互斥。默认
   窗口 1620×880，最小 1280×720；页面坐标、字号与线宽在 `page.*`
   手动换算，顶部菜单在窗口坐标独立绘制。应用测试
@@ -305,14 +306,16 @@ ctest --test-dir build-app --output-on-failure
   仅列流年十曜/流年相位；真实 LAP/快照验证；详见下面项目记忆；
 - 已实现西洋次限推运时间键：`SecondaryProgressionOptions`/
   `SecondaryProgressionMoment`/`secondary_progression_moment`；默认
-  1 天 = 1 回归年（365.2422 天），把目标 TDB 映射为推进 TDB；真实
-  DE440s 以 30 年目标重建推运盘验证；
+  1 天 = 1 回归年（365.2422 天），把目标 TDB 映射为推进 TDB；默认拒绝
+  目标早于本命，`allow_converse=true` 支持逆向（负年龄与提前推进 TDB，
+  ADR-0044）；真实 DE440s 以 30 年目标重建推运盘验证；
 - 已实现应用西洋次限推运单轮盘：盘种菜单扩为六项（推运，LAP/CLI 标识
   `progression`）；共享目标时刻在推运盘作目标日期；视图模型
   `make_western_progression_view_model` 以次限时间键重建单轮盘，生成
   本命/目标/推运/年龄/说明信息行；页面复用西洋单轮布局但标题为“推运
   盘面/推运十二宫宫头/推运十曜/推运相位”，不显示本命内圈、本命→推运
-  相位或本命相位表；目标早于本命时推运页不可用；真实 LAP/快照验证；
+  相位或本命相位表；应用以 `allow_converse=true` 支持目标早于本命的逆向
+  次限推运（负年龄显示“（逆向）”，ADR-0044）；真实 LAP/快照验证；
   详见下面项目记忆；
 - 已实现西洋关系盘（合盘）领域：`RelationshipOptions`/
   `RelationshipBodyPosition`/`RelationshipAspect`/`RelationshipChart` 与
@@ -365,8 +368,7 @@ ctest --test-dir build-app --output-on-failure
   八盘种菜单重拍；关系盘双盘宫头/升中并列由 ADR-0042 接入；尚未实现
   关系盘相位过滤/搜索、圆盘叠加第二盘宫头与比较盘；
 - 下一步（尚未实现）：关系盘相位过滤/搜索与圆盘叠加第二盘宫头；参考地点
-  的城市库/预设/自动推导；推运的逆向、本命/推运双轮、
-  本命→推运相位与日期范围搜索；再按 ADR-0016 继续比较等西洋进阶盘种；
+  的城市库/预设/自动推导；本命/推运双轮、本命→推运相位与日期范围搜索；再按 ADR-0016 继续比较等西洋进阶盘种；
   流年日期范围搜索、
   自身角度/宫位与星体间相位待后续；同时流年星与行限、星格、输入完善；
   星盘时刻与四柱用时仍为独立输入，统一到带时区/夏令时/真太阳时的单一
@@ -390,8 +392,8 @@ ctest --test-dir build-app --output-on-failure
   步进、盘面指针交互（已实现顶部菜单、时间/地点面板与第二盘面板的指针
   交互，圆盘本身尚无指针交互）、应用安装与视觉回归也尚未实现；盘种菜单、西洋
   本命盘单页与时间/地点输入面板、太阳/太阴返照盘、流年叠盘领域与
-  双轮流年页、次限推运时间键与单轮推运页已实现，流年日期搜索/自身角度、
-  推运进阶（逆向/双轮/日期搜索）尚未实现；关系盘与组合中点盘领域已
+  双轮流年页、次限推运时间键与单轮推运页已实现（含逆向次限推运），
+  流年日期搜索/自身角度、推运进阶（双轮/日期搜索）尚未实现；关系盘与组合中点盘领域已
   实现，组合盘单轮页、双轮关系盘页、第二盘输入面板与组合盘参考地点面板
   已接入，但关系盘相位过滤/搜索与圆盘叠加第二盘宫头尚未实现；比较盘与
   主限/太阳弧角尚未实现；
@@ -678,7 +680,8 @@ ctest --test-dir build-app --output-on-failure
   核对推进 TDB、太阳黄经与 provider 一致、太阳相对本命前进约 30°。来源：
   `western.hpp/.cpp`、`western_test.cpp`、`chart_jpl_test.cpp`；决定见
   [ADR-0033](docs/adr/0033-western-secondary-progression.md) 与
-  `docs/WESTERN.md`。
+  `docs/WESTERN.md`。后续 ADR-0044 增加 `allow_converse` 显式开关，
+  支持目标早于本命的逆向次限推运（默认仍拒绝）。
 - **应用西洋次限推运单轮盘（2026-12-25，已实现）**：`ChartKind` 增加
   `WesternProgression`，菜单扩为六项（推运，LAP/CLI 标识 `progression`）；
   输入面板第七字段改名为流年/推运共享“目标时刻”
@@ -695,7 +698,25 @@ ctest --test-dir build-app --output-on-failure
   `western_view_model.hpp/.cpp`、`western_page.cpp`、`main.cpp`、
   `app_test.cpp`；决定见
   [ADR-0034](docs/adr/0034-app-western-progression-chart.md) 与
-  `docs/APP.md`。
+  `docs/APP.md`。后续 ADR-0044 让应用启用逆向次限推运并调整年龄/不可用
+  语义。
+- **应用逆向次限推运（2026-12-25，已实现）**：领域
+  `SecondaryProgressionOptions::allow_converse` 默认 false 保持既有拒绝；
+  为 true 时目标早于本命仍按同一公式得到负 `age_years` 与提前推进 TDB。
+  app `make_western_progression_view_model` 增加可选第 4 参数
+  `allow_converse=false`，主程序传 true；负年龄行显示如
+  “-5.583 年（逆向）”，`state.progression` 仍为已构建推运视图；目标早于
+  本命不再使推运不可用，仅不可换算/排盘失败时为空；shell 推运不可用文案
+  去掉“不得早于星盘时刻”。`qizheng.western` 核对默认拒绝与
+  `allow_converse=true` 的 -30 岁/提前 30 天；`qizheng.app` 核对默认三
+  参数拒绝、四参数得到“-30.000 年（逆向）”；真实 LAP 填写 2020-01-01 后
+  `state.progression` 为“目标 UT1 2020-01-01 · 推运 UT1 2025-07-26
+  14:00:24 · 年龄 -5.583 年（逆向）”，清空恢复默认；重拍顺向/逆向推运页
+  截图。来源：`include/qizheng/western.hpp`、`src/western.cpp`、
+  `app/src/western_view_model.hpp/.cpp`、`main.cpp`、`shell.cpp`、
+  `tests/western_test.cpp`、`app/tests/app_test.cpp`；决定见
+  [ADR-0044](docs/adr/0044-western-converse-progression.md) 与
+  `docs/WESTERN.md`、`docs/APP.md`。
 - **西洋关系盘（合盘）领域（2026-12-25，已实现）**：核对 Java 版
   `ChartMode` 的西洋子盘顺序（本命、替代本命、太阳返照、太阴返照、关系、
   组合、流年、主限、次限推运、太阳弧角、比较）；`RELATIONSHIP`、
@@ -961,4 +982,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0041](docs/adr/0041-app-composite-reference-place.md)
 - [ADR-0042](docs/adr/0042-app-relationship-partner-cusps.md)
 - [ADR-0043](docs/adr/0043-app-partner-clear-jd.md)
+- [ADR-0044](docs/adr/0044-western-converse-progression.md)
 - [NOTICE.md](NOTICE.md)

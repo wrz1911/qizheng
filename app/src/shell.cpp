@@ -2018,8 +2018,7 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
             } else if (state.kind == ChartKind::WesternProgression) {
                 page_result = draw_unavailable_page(
                     canvas, page_area, theme,
-                    "推运盘当前不可用，请检查目标时刻（不得早于星盘时刻）、"
-                    "地点与宫制。");
+                    "推运盘当前不可用，请检查目标时刻、地点与宫制。");
             } else if (state.kind == ChartKind::WesternComposite) {
                 page_result = draw_unavailable_page(
                     canvas, page_area, theme,

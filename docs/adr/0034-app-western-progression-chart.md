@@ -11,6 +11,9 @@
   [ADR-0031](0031-western-transit-domain.md)、
   [ADR-0032](0032-app-western-transit-chart.md)、
   [ADR-0033](0033-western-secondary-progression.md)
+- 后续：[ADR-0044](0044-western-converse-progression.md) 让应用以
+  `allow_converse=true` 支持目标早于本命的逆向次限推运；目标早于本命
+  不再使推运页不可用，负年龄显示“（逆向）”。
 - 说明：推运是独立盘种，不是流年或本命页的显示模式；每个盘种仍保持单一
   整页浅色、信息常显，不增加主题或摘要/完整切换。
 

@@ -117,8 +117,9 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 西洋本命盘领域：十曜视位置、±0.5 天中心差分速度/逆行、热带星座与度数、主要相位与容许度、宫位落宫；
 - [x] 西洋返照时刻与时间换算：`western::find_return` 查找太阳/太阴视黄经回到本命黄经的最近时刻；`ut1_jd_from_tdb` 按离线 ΔT 年表求 TDB→UT1；
 - [x] 西洋流年叠盘领域：`western::build_transit_chart` 在已建本命盘上叠加流年时刻的十曜位置/速度/逆行，按本命宫头落宫并列出流年十曜→本命十曜的主要相位；显式流年相位容许度；不计算流年自身角度/宫位、流年星体间相位或相位搜索表；
-- [x] 西洋次限推运时间键：`western::secondary_progression_moment` 按 `days_per_year`/`year_days` 把目标 TDB 映射为推进 TDB（默认 1 天 = 1 回归年）；只做映射，不生成星盘；目标早于本命与非法选项返回错误；
-- [x] 应用西洋推运单轮盘：盘种菜单新增“推运”，输入面板第七字段改为流年/推运共享“目标时刻”；推运页按次限时间键与推运目标重算单轮盘，显示本命/目标/推运 UT1、年龄、推运十曜与推运相位；共享目标时刻为空取星盘时刻；目标早于本命时推运页不可用；
+- [x] 西洋次限推运时间键：`western::secondary_progression_moment` 按 `days_per_year`/`year_days` 把目标 TDB 映射为推进 TDB（默认 1 天 = 1 回归年）；只做映射，不生成星盘；默认拒绝目标早于本命，`allow_converse=true` 时支持逆向（负年龄与提前推进 TDB）；非法输入/选项返回错误；
+- [x] 应用西洋推运单轮盘：盘种菜单新增“推运”，输入面板第七字段改为流年/推运共享“目标时刻”；推运页按次限时间键与推运目标重算单轮盘，显示本命/目标/推运 UT1、年龄、推运十曜与推运相位；共享目标时刻为空取星盘时刻；
+- [x] 应用逆向次限推运：推运视图以 `allow_converse=true` 调用时间键，目标早于本命时得到负年龄与提前推进时刻（年龄显示“-5.583 年（逆向）”），仍按推运时刻/本命地点重建单轮盘；不可用仅来自排盘/格式错误；`qizheng.app`、真实 LAP 与逆向推运截图验证；
 - [x] 西洋关系盘（合盘）领域：`western::build_relationship_chart` 由两张已建本命盘派生双方星曜互落对方宫位（`other_house`）与 base→partner 跨盘主要相位（按 base/partner `kBodyOrder` 顺序、显式 `RelationshipOptions::aspect_orbs`）；不调用星历、不含各自盘内相位、组合中点盘或比较盘；
 - [x] 应用西洋关系盘：盘种菜单新增“关系盘”（八项）；以双轮显示第一盘内圈/第二盘外圈，中心画第一盘→第二盘跨盘相位，右侧列出双方互落对方宫位表（星座度数与对方宫位）与跨盘相位表；左栏“关系”块列出两盘 UT1/地点；第二盘由 `--partner-*` 启动参数或顶部“第二盘”面板提供，未覆盖字段沿用第一盘；LAP 增加 `state.relationship`、`chart_menu.relationship` 与真实快照验证；
 - [x] 应用关系盘并列两盘宫头与升中：左上升/中天与“两盘十二宫宫头”三列表格（宫/第一盘/第二盘）常显第二盘自己的角度与宫头，圆盘宫头仍取第一盘；LAP 增加 `state.relationship_partner_ascendant`/`midheaven`/`partner_houses`；`qizheng.app` 与真实关系盘 LAP/截图验证；
@@ -139,7 +140,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [ ] 星格等；
 - [x] 可选 `app/`：单一整页浅色排盘界面、libliui 窗口、DE440s 排盘、多层命盘环、命身、起限、十二宫大限起岁环与虚岁年格、当前大限宫段与流年虚岁高亮、十一曜表（含庙旺）、方向键切换时支/身宫法、应用内步进年柱/月支、完整化曜、完整神煞 99 表与规则、卦气、西洋太阳/太阴返照、流年双轮、`--utc`/`--ut1` 民用时间输入与 PNG 快照；
 - [ ] 完整排盘应用（时支直接选择、年柱/月支直接输入/选择器、盘面指针交互、大限/流年时间轴与完整规则面板）。
-- [ ] 其余西洋进阶盘种（流年日期范围搜索/自身角度、逆向推运/本命与推运双轮/推运→本命相位、关系盘相位过滤/搜索与圆盘叠加第二盘宫头、太阳弧角、主限、比较等；太阳/太阴返照与流年双轮页、单轮推运页、组合盘页与关系盘页、第二盘面板、组合盘参考地点宫头法与组合中点盘领域已实现；参考地点暂无城市库/预设/自动推导）。
+- [ ] 其余西洋进阶盘种（流年日期范围搜索/自身角度、本命与推运双轮/推运→本命相位、关系盘相位过滤/搜索与圆盘叠加第二盘宫头、太阳弧角、主限、比较等；太阳/太阴返照与流年双轮页、单轮推运页、组合盘页与关系盘页、第二盘面板、组合盘参考地点宫头法与组合中点盘领域已实现；参考地点暂无城市库/预设/自动推导）。
 
 当前已公开的最小 API：
 
@@ -168,7 +169,8 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   显式提供流年相位容许度；见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::secondary_progression_moment(...)`：把目标 TDB 按
   `days_per_year`/`year_days` 映射为次限推运 TDB（默认 1 天 = 1 回归年）；
-  不生成星盘；见 [docs/WESTERN.md](docs/WESTERN.md)；
+  默认拒绝目标早于本命，`allow_converse=true` 时支持逆向；不生成星盘；
+  见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::build_relationship_chart(...)` / `RelationshipChart`：
   由两张已建本命盘求双方互落对方宫位与 base→partner 跨盘主要相位；
   `RelationshipOptions` 显式提供关系盘相位容许度；见
@@ -334,6 +336,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0041](docs/adr/0041-app-composite-reference-place.md)：应用组合盘参考地点宫头法输入
 - [ADR-0042](docs/adr/0042-app-relationship-partner-cusps.md)：应用关系盘并列两盘宫头与升中
 - [ADR-0043](docs/adr/0043-app-partner-clear-jd.md)：应用清除第二盘 JD 时刻覆盖
+- [ADR-0044](docs/adr/0044-western-converse-progression.md)：西洋次限推运支持逆向
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界

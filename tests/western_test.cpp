@@ -1474,6 +1474,19 @@ int main() {
             "secondary progression target before natal",
             qizheng::western::secondary_progression_moment(
                 natal_jd, natal_jd - 1.0));
+        qizheng::western::SecondaryProgressionOptions converse_options;
+        converse_options.allow_converse = true;
+        const auto converse =
+            qizheng::western::secondary_progression_moment(
+                natal_jd, natal_jd - 30.0 * 365.2422,
+                converse_options);
+        if (!converse ||
+            !near_abs(converse->age_years, -30.0, 1e-9) ||
+            !near_abs(converse->progressed_jd_tdb, natal_jd - 30.0,
+                      1e-9)) {
+            std::puts("secondary converse progression mapping mismatch");
+            ++failures;
+        }
         failures += expect_error(
             "secondary progression non-finite natal",
             qizheng::western::secondary_progression_moment(

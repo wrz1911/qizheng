@@ -347,7 +347,8 @@ std::expected<WesternViewModel, std::string>
 make_western_progression_view_model(
     const EphemerisProvider& provider,
     const western::ChartRequest& natal_request,
-    std::optional<WesternTargetMoment> target) {
+    std::optional<WesternTargetMoment> target,
+    bool allow_converse) {
     const WesternTargetMoment target_moment =
         target.value_or(WesternTargetMoment{
             natal_request.jd_tdb, natal_request.jd_ut1,
@@ -358,9 +359,12 @@ make_western_progression_view_model(
         return std::unexpected(
             "progression target moment must be finite");
     }
+    western::SecondaryProgressionOptions progression_options;
+    progression_options.allow_converse = allow_converse;
     const auto progression =
         western::secondary_progression_moment(
-            natal_request.jd_tdb, target_moment.jd_tdb);
+            natal_request.jd_tdb, target_moment.jd_tdb,
+            progression_options);
     if (!progression) {
         return std::unexpected(
             "secondary progression: " + progression.error());
@@ -412,7 +416,11 @@ make_western_progression_view_model(
         WesternRow{"本命", "UT1 " + format_civil_time(*natal_civil)},
         WesternRow{"目标", "UT1 " + format_civil_time(*target_civil)},
         WesternRow{"推运", "UT1 " + format_civil_time(*progressed_civil)},
-        WesternRow{"年龄", fixed(progression->age_years, 3) + " 年"},
+        WesternRow{"年龄",
+                   fixed(progression->age_years, 3) +
+                       (progression->age_years < 0.0
+                            ? " 年（逆向）"
+                            : " 年")},
     };
     if (!target) {
         view->progression_rows.push_back(

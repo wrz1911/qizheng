@@ -352,6 +352,8 @@ build_composite_chart(const Chart& base, const Chart& partner,
 struct SecondaryProgressionOptions {
     double days_per_year = 1.0;
     double year_days = 365.2422;
+    /// 为 true 时允许目标早于本命（逆向次限推运）；默认 false 保持拒绝。
+    bool allow_converse = false;
 };
 
 /// 次限推运时间映射结果。
@@ -368,8 +370,10 @@ struct SecondaryProgressionMoment {
 /// 以 TDB 天为单位：`age_years = (target - natal) / year_days`，
 /// `progressed = natal + age_years * days_per_year`。本函数只做时间键映射，
 /// 不生成星盘；调用方需显式把推进 TDB 换算为 UT1/TT，并以本命地点与
-/// 宫制构造 `ChartRequest`。目标早于本命、输入非有限或选项非正/非有限
-/// 时返回错误；不处理逆向推运、主限或太阳弧。
+/// 宫制构造 `ChartRequest`。输入非有限或选项非正/非有限时返回错误；
+/// 目标早于本命时，`allow_converse=false`（默认）返回错误，
+/// `allow_converse=true` 时得到负年龄与早于本命的推进 TDB（逆向次限推运）。
+/// 不处理主限或太阳弧。
 [[nodiscard]] std::expected<SecondaryProgressionMoment, std::string>
 secondary_progression_moment(
     double natal_jd_tdb, double target_jd_tdb,

@@ -377,6 +377,34 @@ int main() {
                 std::puts("target before natal progression succeeded");
                 ++failures;
             }
+            const double converse_target =
+                kJd - 30.0 * 365.2422;
+            const auto converse_tt =
+                qizheng::tt_jd_from_tdb(converse_target);
+            const auto converse_ut1 =
+                qizheng::ut1_jd_from_tdb(converse_target);
+            if (!converse_tt || !converse_ut1) {
+                std::puts("converse progression time conversion failed");
+                ++failures;
+            } else {
+                const auto converse =
+                    qizheng::app::make_western_progression_view_model(
+                        provider, western_request,
+                        qizheng::app::WesternTargetMoment{
+                            converse_target, *converse_ut1,
+                            *converse_tt},
+                        true);
+                if (!converse ||
+                    converse->progression_rows.size() != 4 ||
+                    converse->progression_rows[3].label != "年龄" ||
+                    converse->progression_rows[3].value !=
+                        "-30.000 年（逆向）" ||
+                    !near(converse->chart.request.jd_tdb,
+                          kJd - 30.0, 1e-6)) {
+                    std::puts("converse progression view mismatch");
+                    ++failures;
+                }
+            }
         }
     }
     {

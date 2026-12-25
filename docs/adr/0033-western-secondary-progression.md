@@ -9,6 +9,8 @@
   [ADR-0029](0029-western-return-moments.md)、
   [ADR-0031](0031-western-transit-domain.md)、
   [ADR-0032](0032-app-western-transit-chart.md)
+- 后续：[ADR-0044](0044-western-converse-progression.md) 增加
+  `allow_converse` 显式开关，支持目标早于本命的逆向次限推运（默认仍拒绝）。
 - 说明：次限推运是新的后续盘种类型，不是流年或返照页的显示开关；应用
   接入时仍须遵守每盘单一整页、浅色、信息常显的约束。
 - 后续：[ADR-0034](0034-app-western-progression-chart.md) 已把次限推运

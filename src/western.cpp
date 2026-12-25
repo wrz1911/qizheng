@@ -869,7 +869,8 @@ secondary_progression_moment(
         return std::unexpected(
             "year_days must be positive and finite");
     }
-    if (target_jd_tdb < natal_jd_tdb) {
+    if (target_jd_tdb < natal_jd_tdb &&
+        !options.allow_converse) {
         return std::unexpected(
             "target_jd_tdb must not precede natal_jd_tdb");
     }

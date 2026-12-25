@@ -1956,7 +1956,7 @@ int main(int argc, char** argv) {
             const std::string& prefix)
         -> std::optional<qizheng::app::WesternViewModel> {
         auto result = qizheng::app::make_western_progression_view_model(
-            *ephemeris, natal_request, target);
+            *ephemeris, natal_request, target, true);
         if (!result) {
             std::fprintf(stderr, "推运排盘失败: %s\n",
                          result.error().c_str());
