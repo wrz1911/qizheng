@@ -988,15 +988,19 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
         add_field("input.time", "星盘时刻", 0, layout.time_field);
         add_field("input.local_time", "四柱用时", 1,
                   layout.local_time_field);
-        add_field("input.latitude", "纬度", 2,
+        add_field("input.year_pillar", "显式年柱", 2,
+                  layout.year_pillar_field);
+        add_field("input.month_branch", "月支", 3,
+                  layout.month_branch_field);
+        add_field("input.latitude", "纬度", 4,
                   layout.latitude_field);
-        add_field("input.longitude", "经度", 3,
+        add_field("input.longitude", "经度", 5,
                   layout.longitude_field);
-        add_field("input.flow_age", "流年虚岁", 4,
+        add_field("input.flow_age", "流年虚岁", 6,
                   layout.flow_age_field);
-        add_field("input.return_target", "返照目标时刻", 5,
+        add_field("input.return_target", "返照目标时刻", 7,
                   layout.return_target_field);
-        add_field("input.target_time", "目标时刻", 6,
+        add_field("input.target_time", "目标时刻", 8,
                   layout.target_time_field);
 
         const auto add_option =
@@ -1465,11 +1469,19 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? "time"
                         : state.input_focus == 1
                               ? "local_time"
-                              : state.input_focus == 2 ? "latitude"
-                              : state.input_focus == 3 ? "longitude"
-                              : state.input_focus == 4 ? "flow_age"
-                              : state.input_focus == 5 ? "return_target"
-                                                       : "target_time");
+                              : state.input_focus == 2
+                                    ? "year_pillar"
+                                    : state.input_focus == 3
+                                          ? "month_branch"
+                                          : state.input_focus == 4
+                                                ? "latitude"
+                                                : state.input_focus == 5
+                                                      ? "longitude"
+                                                      : state.input_focus == 6
+                                                            ? "flow_age"
+                                                            : state.input_focus == 7
+                                                                  ? "return_target"
+                                                                  : "target_time");
     add_state("state.input_time_basis", "输入时间基准",
               state.input_time_basis ==
                       qizheng::CivilTimeBasis::Utc
@@ -2131,6 +2143,12 @@ libliui_result LIBLIUI_CALL lap_control_action(
         rect = input_layout.time_field;
     } else if (input_open && ends_with(node, "input.local_time")) {
         rect = input_layout.local_time_field;
+    } else if (input_open &&
+               ends_with(node, "input.year_pillar")) {
+        rect = input_layout.year_pillar_field;
+    } else if (input_open &&
+               ends_with(node, "input.month_branch")) {
+        rect = input_layout.month_branch_field;
     } else if (input_open && ends_with(node, "input.latitude")) {
         rect = input_layout.latitude_field;
     } else if (input_open && ends_with(node, "input.longitude")) {
@@ -2619,6 +2637,14 @@ int main(int argc, char** argv) {
             next_rule.month_branch = parsed->four_pillars.month.branch;
             next_request.hour_branch =
                 parsed->four_pillars.hour.branch;
+        } else {
+            if (parsed->year_pillar) {
+                next_rule.year_stem = parsed->year_pillar->stem;
+                next_rule.year_branch = parsed->year_pillar->branch;
+            }
+            if (parsed->month_branch) {
+                next_rule.month_branch = *parsed->month_branch;
+            }
         }
         next_western.location = parsed->location;
         next_western.options.house_system = parsed->house_system;

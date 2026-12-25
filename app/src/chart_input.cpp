@@ -1,5 +1,6 @@
 #include "chart_input.hpp"
 
+#include <array>
 #include <charconv>
 #include <cerrno>
 #include <cmath>
@@ -13,6 +14,46 @@
 
 namespace qizheng::app {
 namespace {
+
+struct StemEntry {
+    std::string_view ascii;
+    std::string_view han;
+    qizheng::HeavenlyStem stem;
+};
+
+struct BranchEntry {
+    std::string_view ascii;
+    std::string_view han;
+    qizheng::EarthlyBranch branch;
+};
+
+constexpr std::array<StemEntry, 10> kStemEntries = {{
+    {"jia", "甲", qizheng::HeavenlyStem::Jia},
+    {"yi", "乙", qizheng::HeavenlyStem::Yi},
+    {"bing", "丙", qizheng::HeavenlyStem::Bing},
+    {"ding", "丁", qizheng::HeavenlyStem::Ding},
+    {"wu", "戊", qizheng::HeavenlyStem::Wu},
+    {"ji", "己", qizheng::HeavenlyStem::Ji},
+    {"geng", "庚", qizheng::HeavenlyStem::Geng},
+    {"xin", "辛", qizheng::HeavenlyStem::Xin},
+    {"ren", "壬", qizheng::HeavenlyStem::Ren},
+    {"gui", "癸", qizheng::HeavenlyStem::Gui},
+}};
+
+constexpr std::array<BranchEntry, 12> kBranchEntries = {{
+    {"zi", "子", qizheng::EarthlyBranch::Zi},
+    {"chou", "丑", qizheng::EarthlyBranch::Chou},
+    {"yin", "寅", qizheng::EarthlyBranch::Yin},
+    {"mao", "卯", qizheng::EarthlyBranch::Mao},
+    {"chen", "辰", qizheng::EarthlyBranch::Chen},
+    {"si", "巳", qizheng::EarthlyBranch::Si},
+    {"wu", "午", qizheng::EarthlyBranch::Wu},
+    {"wei", "未", qizheng::EarthlyBranch::Wei},
+    {"shen", "申", qizheng::EarthlyBranch::Shen},
+    {"you", "酉", qizheng::EarthlyBranch::You},
+    {"xu", "戌", qizheng::EarthlyBranch::Xu},
+    {"hai", "亥", qizheng::EarthlyBranch::Hai},
+}};
 
 [[nodiscard]] std::string trim(std::string_view text) {
     std::size_t begin = 0;
@@ -28,6 +69,52 @@ namespace {
         --end;
     }
     return std::string{text.substr(begin, end - begin)};
+}
+
+[[nodiscard]] std::string lowercase_ascii(std::string text) {
+    for (char& character : text) {
+        if (character >= 'A' && character <= 'Z') {
+            character = static_cast<char>(character - 'A' + 'a');
+        }
+    }
+    return text;
+}
+
+[[nodiscard]] std::expected<qizheng::Pillar, std::string>
+parse_year_pillar_text(std::string_view text) {
+    const std::string trimmed = trim(text);
+    const std::string lower = lowercase_ascii(trimmed);
+    for (const StemEntry& stem : kStemEntries) {
+        for (const BranchEntry& branch : kBranchEntries) {
+            const bool han_match =
+                trimmed.size() ==
+                    stem.han.size() + branch.han.size() &&
+                trimmed.starts_with(stem.han) &&
+                trimmed.substr(stem.han.size()) == branch.han;
+            const std::string ascii =
+                std::string{stem.ascii} + std::string{branch.ascii};
+            if (!han_match && lower != ascii) {
+                continue;
+            }
+            if (!qizheng::sixty_cycle_index(stem.stem, branch.branch)) {
+                return std::unexpected("年柱无效：天干地支阴阳不配");
+            }
+            return qizheng::Pillar{stem.stem, branch.branch};
+        }
+    }
+    return std::unexpected("年柱格式无效：请输入甲子等干支组合");
+}
+
+[[nodiscard]] std::expected<qizheng::EarthlyBranch, std::string>
+parse_month_branch_text(std::string_view text) {
+    const std::string trimmed = trim(text);
+    const std::string lower = lowercase_ascii(trimmed);
+    for (const BranchEntry& branch : kBranchEntries) {
+        if (trimmed == branch.han || lower == branch.ascii) {
+            return branch.branch;
+        }
+    }
+    return std::unexpected("月支格式无效：请输入子、丑等十二支");
 }
 
 [[nodiscard]] bool parse_double_text(std::string_view text,
@@ -101,6 +188,26 @@ std::expected<ParsedChartInput, std::string> parse_chart_input(
         result.local_time_given = true;
         result.local_time = *civil;
         result.four_pillars = *pillars;
+    }
+    if (!result.local_time_given) {
+        const std::string year_pillar_text =
+            trim(draft.year_pillar_text);
+        if (!year_pillar_text.empty()) {
+            auto year = parse_year_pillar_text(year_pillar_text);
+            if (!year) {
+                return std::unexpected(year.error());
+            }
+            result.year_pillar = *year;
+        }
+        const std::string month_branch_text =
+            trim(draft.month_branch_text);
+        if (!month_branch_text.empty()) {
+            auto month = parse_month_branch_text(month_branch_text);
+            if (!month) {
+                return std::unexpected(month.error());
+            }
+            result.month_branch = *month;
+        }
     }
     const std::string flow_age_text = trim(draft.flow_age_text);
     if (!flow_age_text.empty()) {

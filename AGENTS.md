@@ -271,9 +271,11 @@ ctest --test-dir build-app --output-on-failure
   推进 UT1、年龄与太阳弧，右侧“太阳弧十曜”（速度“—”、本命宫位）与
   “太阳弧相位”；目标早于本命时显示不可用。
   各盘共用的星盘时刻、地点与西洋宫制由启动参数或“时间/地点”面板配置；面板有星盘时刻（UTC/UT1）、
-  四柱用时（北京时间口径）、经纬度、流年虚岁、返照目标时刻、流年/推运/太阳弧
+  四柱用时（北京时间口径）、显式年柱、月支、经纬度、流年虚岁、返照目标时刻、流年/推运/太阳弧
   共享目标时刻、Placidus/整宫制与昼夜（卦气）。星盘时刻留空保持
-  当前 TDB/UT1，四柱用时留空沿用显式年/月/时柱；填写四柱用时后按
+  当前 TDB/UT1，四柱用时留空沿用显式年/月/时柱；四柱用时留空时，
+  可直接输入有效六十甲子年柱与十二支月支（中文或拼音），留空沿用当前值，
+  四柱用时非空时忽略直接输入；填写四柱用时后按
   ADR-0019 推算四柱并驱动七政年/月/时柱，页头显示完整四柱，年/月/时柱
   快捷键暂停而 ↑/↓ 身法仍可用；清空后派生柱保留为显式输入并恢复快捷键。
   星盘时刻与四柱用时独立；应用后重建七政、西洋本命、太阳/太阴返照、
@@ -285,7 +287,7 @@ ctest --test-dir build-app --output-on-failure
   等于本命盘），太阳弧盘以该时刻为太阳弧目标（弧 0、方向等于本命）；
   目标早于本命时推运按逆向次限计算（ADR-0044）、太阳弧页面不可用。面板是
   浮层而非显示模式；打开时接管键盘（Tab/Shift+Tab 切换
-  七个文本字段、回车应用、Esc 或外部点击取消），与盘种菜单互斥。默认
+  九个文本字段、回车应用、Esc 或外部点击取消），与盘种菜单互斥。默认
   窗口 1620×880，最小 1280×720；页面坐标、字号与线宽在 `page.*`
   手动换算，顶部菜单在窗口坐标独立绘制。应用测试
   `qizheng.app` 无头验证单页外壳、视口适配、七政键盘映射与摘要、西洋
@@ -293,6 +295,7 @@ ctest --test-dir build-app --output-on-failure
   起岁文本、十项菜单标签/选中标志、按钮打开、菜单项选择、
   `Esc` 与菜单外关闭；另核对 `parse_chart_input` 与输入面板的预填、字段聚焦、文本
   编辑、Tab/Shift+Tab、基准/宫制/昼夜分段、四柱用时解析/四柱摘要/锁定标记、
+  显式年柱/月支的中文与拼音解析、无效六十甲子/月支错误、四柱用时优先、
   卦气昼夜与 `guaqi_text`、神煞 99 表数量与关键索引/取值、盘圈神煞环
   的落宫分组、同宫顺序与每宫十二长生/空亡/孤虚标签、星格外环与左栏摘要、
   十二长生/隔角/干神起止宿度格式化文本、
@@ -303,6 +306,7 @@ ctest --test-dir build-app --output-on-failure
   `--agency SOCKET` 可启用 libliui LAP host/World/CanvasAgency，提供语义
   观察、`render.snapshot`、`input.inject`、
   盘种菜单动作、时间/地点面板对象/动作（含 `input.local_time`、
+  `input.year_pillar`、`input.month_branch`、
   `input.flow_age`、`state.four_pillars*`、`state.flow_age`/
   `state.flow_year`、`state.flow_limit_house`、`input.return_target`、
   `state.return_target_text`、`state.solar_return`/`state.lunar_return`、
@@ -354,8 +358,8 @@ ctest --test-dir build-app --output-on-failure
   `step_days` 默认 0.5 天（须 ≤1 天）、`max_events` 默认 1024；桩与真实
   DE440s 测试；应用层面板由 ADR-0054 接入；详见下面项目记忆；
 - 已实现应用西洋流年双轮盘：盘种菜单固定六项中的“流年”（LAP/CLI 标识
-  `transit`）；输入面板保持 540×610、七个字段，第七字段为流年/推运共享
-  “目标时刻”（空=星盘时刻）；视图模型 `make_western_transit_view_model`
+  `transit`）；输入面板现为 540×672、九个字段，流年/推运共享“目标时刻”
+  为第九个文本字段（空=星盘时刻）；视图模型 `make_western_transit_view_model`
   生成流年视图，页面为内圈本命、外圈流年双轮与中心流年→本命相位；后续
   ADR-0051 加入流年自身角度/宫位与星体间相位；真实 LAP/快照验证；详见
   下面项目记忆；
@@ -488,8 +492,8 @@ ctest --test-dir build-app --output-on-failure
   该 JD，填写民用时才覆盖；ADR-0043 增加“沿用第一盘时刻”按钮，点击即
   清除时间覆盖并恢复跟随第一盘（保留坐标覆盖与面板）；LAP 增加
   `topbar.partner`、`partner_input.*`、`partner_input.clear_jd`、
-  `state.partner_*`；`qizheng.app` 与真实 LAP/快照验证；第一盘面板仍
-  540×610、七字段；
+  `state.partner_*`；`qizheng.app` 与真实 LAP/快照验证；第一盘面板为
+  540×672、九字段；
 - 已实现应用西洋关系盘：盘种菜单扩为八项（关系盘，LAP/CLI 标识
   `relationship`）；新增 `make_western_relationship_view_model`：第一盘
   `Chart` 为内圈/宫头容器，`relationship_bodies` 为第二盘外圈十曜，
@@ -524,8 +528,8 @@ ctest --test-dir build-app --output-on-failure
   神煞全部 99 表及十二长生、空亡/孤虚已显示于盘圈神煞环，四煞、隔角、
   干神起止宿度已在左栏显示，卦气已在整页显示，星格命中名已显示于盘圈
   外环；`Chart` 接入、显式
-  年柱/月支的直接输入/选择器（已有键盘
-  步进或四柱用时）尚未实现；四柱/节气月领域历法层与
+  年柱/月支选择器尚未实现（直接输入已由 ADR-0085 实现，键盘步进与
+  四柱用时也已存在）；四柱/节气月领域历法层与
   应用内四柱用时已实现，但星盘时刻与四柱用时仍独立，统一本地出生时间、
   时区/DST/真太阳时尚未实现；时支直接选择/日时
   步进、盘面指针交互（已实现顶部菜单、时间/地点面板与第二盘面板的指针
@@ -548,6 +552,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用输入面板直接输入年柱/月支（2026-12-26，已实现）**：时间/地点
+  面板原为七个文本字段、540×610；本轮在“四柱用时”后新增“显式年柱”
+  “月支”两个字段，面板增高为 540×672，Tab 顺序为
+  time/local_time/year_pillar/month_branch/latitude/longitude/flow_age/
+  return_target/target_time。四柱用时留空时，年柱接受有效六十甲子
+  （中文或拼音），月支接受十二支（中文或拼音），空值沿用当前显式
+  年/月柱；四柱用时非空时忽略这两个字段。`parse_chart_input` 增加
+  `year_pillar`/`month_branch` 可选结果，错误显示“年柱格式无效”“年柱
+  无效：天干地支阴阳不配”“月支格式无效”，保持面板且不改已提交值。
+  `qizheng.app` 解析与面板测试扩为九字段并覆盖中文/拼音、错误与四柱
+  用时优先；LAP 增加 `input.year_pillar`/`input.month_branch` 节点与
+  `state.input_focus` 焦点值，真实 LAP 核对 Tab 顺序、乙丑/卯应用后的
+  “显式 乙丑年 · 卯月 · 戌时”、错误提示与四柱优先；重拍九字段输入
+  面板截图，其余 4 张七政截图逐像素不变。来源：
+  `app/src/chart_input.*`、`app/src/shell.*`、`app/src/main.cpp`、
+  `app/tests/app_test.cpp`；不新增外部数据或依赖，复用现有
+  `qizheng::sixty_cycle_index` 与干支名称；决定见
+  [ADR-0085](docs/adr/0085-app-input-year-pillar-month-branch.md)、
+  `docs/APP.md`、`docs/LAP.md` 与 `README.md`。
 - **七政星格规则第七批（2026-12-26，已实现）**：在 79 条基础上新增
   5 条：#26 土罗相会（土、罗同在辰宫）、#87 水润金明（水、金同在辰宫）、
   #101 火月同宵（夜生，命宫在子或丑，火、月同在命宫）、#102 火烧牛角
@@ -1939,4 +1962,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0082](docs/adr/0082-qizheng-star-patterns-fifth-batch.md)
 - [ADR-0083](docs/adr/0083-qizheng-star-patterns-sixth-batch.md)
 - [ADR-0084](docs/adr/0084-qizheng-star-patterns-seventh-batch.md)
+- [ADR-0085](docs/adr/0085-app-input-year-pillar-month-branch.md)
 - [NOTICE.md](NOTICE.md)

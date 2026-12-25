@@ -25,7 +25,7 @@ inline constexpr float kShellTopBarHeight = 40.0f;
 
 /// 时间/地点面板的固定窗口逻辑尺寸。
 inline constexpr float kShellInputPanelWidth = 540.0f;
-inline constexpr float kShellInputPanelHeight = 610.0f;
+inline constexpr float kShellInputPanelHeight = 672.0f;
 
 /// 第二盘面板的固定窗口逻辑尺寸。
 inline constexpr float kShellPartnerPanelWidth = 540.0f;
@@ -172,6 +172,8 @@ struct ShellInputLayout {
     libliui::core::Rect time_field{};
     libliui::core::Rect basis_control{};
     libliui::core::Rect local_time_field{};
+    libliui::core::Rect year_pillar_field{};
+    libliui::core::Rect month_branch_field{};
     libliui::core::Rect latitude_field{};
     libliui::core::Rect longitude_field{};
     libliui::core::Rect flow_age_field{};
@@ -252,9 +254,9 @@ struct ShellState {
         qizheng::western::HouseSystem::Placidus;
     bool input_day_birth = true;
     std::string input_error;
-    /// 0=星盘时刻，1=四柱用时，2=纬度，3=经度，4=流年虚岁，
-    /// 5=返照目标，6=流年/推运共享目标时刻。
-    std::array<std::optional<libliui::ui::TextEdit>, 7> input_edits;
+    /// 0=星盘时刻，1=四柱用时，2=显式年柱，3=显式月支，4=纬度，
+    /// 5=经度，6=流年虚岁，7=返照目标，8=流年/推运共享目标时刻。
+    std::array<std::optional<libliui::ui::TextEdit>, 9> input_edits;
     libliui::core::Rect input_panel_rect{};
     int input_hovered_field = -1;
     int input_basis_hover = -1;

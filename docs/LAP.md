@@ -84,6 +84,8 @@ host 的 grant 提供：
 | `qizheng:object:chart_menu.comparison` | menu_item | `click` | 菜单展开时才存在；切到比较盘，当前项带 checked |
 | `qizheng:object:input.time` | text_field | `click` | 面板打开时才存在；星盘时刻文本，点击聚焦 |
 | `qizheng:object:input.local_time` | text_field | `click` | 面板打开时才存在；四柱用时（北京时间口径）文本 |
+| `qizheng:object:input.year_pillar` | text_field | `click` | 面板打开时才存在；显式年柱（如甲子或拼音）；留空沿用当前，四柱用时非空时忽略 |
+| `qizheng:object:input.month_branch` | text_field | `click` | 面板打开时才存在；显式月支（如寅或拼音）；留空沿用当前，四柱用时非空时忽略 |
 | `qizheng:object:input.latitude` | text_field | `click` | 面板打开时才存在；纬度文本 |
 | `qizheng:object:input.longitude` | text_field | `click` | 面板打开时才存在；经度文本 |
 | `qizheng:object:input.flow_age` | text_field | `click` | 面板打开时才存在；流年虚岁文本（留空不标） |
@@ -139,7 +141,7 @@ host 的 grant 提供：
 | `state.menu_open` | 盘种菜单是否展开 |
 | `state.input_open` | 时间/地点面板是否展开 |
 | `state.input_error` | 提交校验/换算错误；空字符串表示无错误 |
-| `state.input_focus` | 文本框焦点：`none`、`time`、`local_time`、`latitude`、`longitude`、`flow_age`、`return_target`、`target_time` |
+| `state.input_focus` | 文本框焦点：`none`、`time`、`local_time`、`year_pillar`、`month_branch`、`latitude`、`longitude`、`flow_age`、`return_target`、`target_time` |
 | `state.input_time_basis` | 面板当前选中的 UTC/UT1（草稿选择） |
 | `state.input_house_system` | 面板当前选中的宫制（草稿选择） |
 | `state.input_day_birth` | 面板当前选中的昼夜（草稿选择）：`day`/`night` |
@@ -342,7 +344,9 @@ LAP 客户端应使用 `observe.snapshot` 得到的 bounds，而不是假设固�
 会调用与真实“应用”按钮相同的提交函数，并在四柱用时存在时更新七政
 年/月/时柱、在昼夜变化时更新卦气后重建七政、西洋本命、太阳/太阴返照、
 流年、推运与组合盘视图。`input.local_time` 是与
-`input.time` 独立的四柱用时字段：
+`input.time` 独立的四柱用时字段；四柱用时留空时，也可在
+`input.year_pillar` 与 `input.month_branch` 直接填写显式年柱与月支，
+留空沿用当前值：
 
 ```sh
 ../libliui/scripts/lap call --socket /tmp/qizheng-lap.sock act \
@@ -401,8 +405,9 @@ libliui 公共的 `Window::inject_pointer/key/text_input/touch` 进入，与真�
 语义对象读取 bounds。键盘 `mods` 使用 shift=1、ctrl=2、alt=4、super=8。
 `text`/`ime` 事件只有在有焦点文本字段时才会写入；字段点击、焦点和值
 由 `input.*` 与 `state.input_focus` 观察。`Tab`、`Shift+Tab`、回车与
-`Esc` 同样通过 `key` 事件进入面板的键盘路径；第一盘面板有七个文本字段
-（星盘时刻、四柱用时、纬度、经度、流年虚岁、返照目标、目标时刻），
+`Esc` 同样通过 `key` 事件进入面板的键盘路径；第一盘面板有九个文本字段
+（星盘时刻、四柱用时、显式年柱、月支、纬度、经度、流年虚岁、返照目标、
+目标时刻），
 第二盘面板有三个文本字段（第二盘时刻、纬度、经度），组合盘宫头面板有
 两个（参考地点纬度、经度）加中点/参考地点分段。`topbar.partner` 与
 `partner_input.*` 的 `click` 走同一指针状态机，`partner_input.apply`
@@ -476,7 +481,10 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
 - `input.local_time` 与 `input.time` 是两个独立字段；`input.apply` 会经
   `parse_chart_input` 调 `four_pillars`。四柱用时存在时，主程序用其年柱、
   节气月支与时柱更新规则输入和 `ChartRequest` 时支；清空后这些派生值
-  保留为显式输入。四柱模式下年/月/时柱快捷键被锁，`↑`/`↓` 身法仍可用；
+  保留为显式输入。四柱用时留空时，`input.year_pillar` 接受有效六十甲子
+  （中文或拼音），`input.month_branch` 接受十二支（中文或拼音），空值
+  沿用当前显式年/月柱；四柱用时非空时忽略这两个字段。四柱模式下年/月/
+  时柱快捷键被锁，`↑`/`↓` 身法仍可用；
 - 窗口关闭或应用正常退出时，应用先停止 host tick 线程，再销毁
   CanvasAgency、World host 与帧提供器；`lap stop` 以 SIGTERM 终止常驻
   进程，socket 由系统清理/下次 `lap run` 处理。
@@ -528,8 +536,12 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   `Left`，清空四柱用时后得到 `state.rule_subtitle` 为
   “显式 乙巳年 · 未月 · 午时”（快捷键锁生效）；清空后再次注入 `Left`，
   摘要变为“显式 乙巳年 · 未月 · 巳时”（快捷键恢复）；非法四柱日期
-  `2025-02-30T12:00:00` 显示“四柱用时无效”并保持面板打开；七个文本字段
-  的 Tab 顺序、
+  `2025-02-30T12:00:00` 显示“四柱用时无效”并保持面板打开；九个文本字段
+  的 Tab 顺序为 time/local_time/year_pillar/month_branch/latitude/
+  longitude/flow_age/return_target/target_time；直接输入乙丑/卯应用后
+  `state.rule_subtitle` 为“显式 乙丑年 · 卯月 · 戌时”，无效六十甲子与月支
+  显示对应错误并保持面板，填写四柱用时后直接输入被忽略；`input.local_time`
+  聚焦/预填也已核对；
   `input.local_time` 聚焦/预填也已核对；
 - 卦气昼夜的 LAP 验证：打开面板后点击 `input.day.night`，
   `state.input_day_birth` 为 `night` 而 `state.day_birth` 仍为 `day`；
@@ -692,8 +704,8 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   应用后重开组合盘宫头面板，点击第二预设得到 `31.2304`/`120.0000`，
   应用后说明为“参考地点 31.23°,120.00°”；真实快照核对带预设按钮的面板
   与预填值；
-- 流年虚岁的 LAP 验证：`input.flow_age` 存在，七个文本字段的 Tab 顺序为
-  time/local_time/latitude/longitude/flow_age/return_target/target_time；写入 15 并应用后
+- 流年虚岁的 LAP 验证：`input.flow_age` 存在，九个文本字段的 Tab 顺序为
+  time/local_time/year_pillar/month_branch/latitude/longitude/flow_age/return_target/target_time；写入 15 并应用后
   `state.flow_age` 为 `15`、`state.flow_year` 为 `戊寅`、
   `state.flow_limit_house` 为 `相貌`、`state.flow_small_limit` 为
   `小限 午`、`state.flow_shensha` 以“吊客 子 · 病符 丑 · 太岁 寅”

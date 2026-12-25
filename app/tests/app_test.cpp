@@ -1992,6 +1992,8 @@ int main() {
         draft.longitude_text = "116.4074";
         draft.house_system = qizheng::western::HouseSystem::WholeSign;
         draft.day_birth = false;
+        draft.year_pillar_text = "甲子";
+        draft.month_branch_text = "寅";
         draft.flow_age_text = " 15 ";
         draft.return_target_text = "2026-08-01T12:00:00";
         draft.target_time_text = "2026-09-01T12:00:00";
@@ -2002,6 +2004,10 @@ int main() {
             qizheng::CivilTimeBasis::Utc);
         if (!parsed_input || !parsed_input->time_given ||
             parsed_input->local_time_given ||
+            !parsed_input->year_pillar ||
+            qizheng::pillar_name(*parsed_input->year_pillar) != "甲子" ||
+            !parsed_input->month_branch ||
+            *parsed_input->month_branch != qizheng::EarthlyBranch::Yin ||
             parsed_input->time_basis != qizheng::CivilTimeBasis::Utc ||
             !near(parsed_input->location.latitude_deg, 39.9042, 1e-12) ||
             !near(parsed_input->location.longitude_deg, 116.4074, 1e-12) ||
@@ -2034,6 +2040,7 @@ int main() {
             qizheng::app::parse_chart_input(keep_draft);
         if (!keep_input || keep_input->time_given ||
             keep_input->local_time_given ||
+            keep_input->year_pillar || keep_input->month_branch ||
             keep_input->flow_age ||
             keep_input->return_target_given ||
             keep_input->target_time_given ||
@@ -2069,6 +2076,30 @@ int main() {
         four_draft.longitude_text = "116";
         const auto four_input =
             qizheng::app::parse_chart_input(four_draft);
+        qizheng::app::ChartInputDraft ascii_draft;
+        ascii_draft.latitude_text = "39";
+        ascii_draft.longitude_text = "116";
+        ascii_draft.year_pillar_text = "GUIHAI";
+        ascii_draft.month_branch_text = "chou";
+        const auto ascii_input =
+            qizheng::app::parse_chart_input(ascii_draft);
+        qizheng::app::ChartInputDraft bad_year_pair;
+        bad_year_pair.latitude_text = "39";
+        bad_year_pair.longitude_text = "116";
+        bad_year_pair.year_pillar_text = "甲丑";
+        const auto bad_year_pair_result =
+            qizheng::app::parse_chart_input(bad_year_pair);
+        qizheng::app::ChartInputDraft bad_month_branch;
+        bad_month_branch.latitude_text = "39";
+        bad_month_branch.longitude_text = "116";
+        bad_month_branch.month_branch_text = "甲";
+        const auto bad_month_branch_result =
+            qizheng::app::parse_chart_input(bad_month_branch);
+        qizheng::app::ChartInputDraft four_ignores_direct = four_draft;
+        four_ignores_direct.year_pillar_text = "甲子";
+        four_ignores_direct.month_branch_text = "寅";
+        const auto four_ignores_direct_result =
+            qizheng::app::parse_chart_input(four_ignores_direct);
         qizheng::app::ChartInputDraft bad_local_format = four_draft;
         bad_local_format.local_time_text = "2025-08-01";
         const auto bad_local_format_result =
@@ -2139,6 +2170,18 @@ int main() {
             bad_local_date_result ||
             !contains(bad_local_date_result.error(),
                       "四柱用时无效") ||
+            !ascii_input || !ascii_input->year_pillar ||
+            qizheng::pillar_name(*ascii_input->year_pillar) != "癸亥" ||
+            !ascii_input->month_branch ||
+            *ascii_input->month_branch != qizheng::EarthlyBranch::Chou ||
+            bad_year_pair_result ||
+            !contains(bad_year_pair_result.error(), "年柱无效") ||
+            bad_month_branch_result ||
+            !contains(bad_month_branch_result.error(), "月支格式无效") ||
+            !four_ignores_direct_result ||
+            !four_ignores_direct_result->local_time_given ||
+            four_ignores_direct_result->year_pillar ||
+            four_ignores_direct_result->month_branch ||
             qizheng::app::four_pillars_subtitle(
                 four_input->four_pillars) !=
                 "四柱 乙巳年 · 癸未月 · 壬寅日 · 丙午时" ||
@@ -2583,7 +2626,7 @@ int main() {
         qizheng::app::ShellState panel_state;
         panel_state.button_rect = {14.0f, 5.0f, 149.0f, 30.0f};
         panel_state.input_button_rect = {171.0f, 5.0f, 93.0f, 30.0f};
-        panel_state.input_panel_rect = {171.0f, 39.0f, 540.0f, 610.0f};
+        panel_state.input_panel_rect = {171.0f, 39.0f, 540.0f, 672.0f};
         const auto input_press = press_at(200.0f, 20.0f);
         if (!qizheng::app::handle_shell_pointer(panel_state, panel_views,
                                                 input_press) ||
@@ -2594,7 +2637,9 @@ int main() {
             !panel_state.input_edits[3].has_value() ||
             !panel_state.input_edits[4].has_value() ||
             !panel_state.input_edits[5].has_value() ||
-            !panel_state.input_edits[6].has_value()) {
+            !panel_state.input_edits[6].has_value() ||
+            !panel_state.input_edits[7].has_value() ||
+            !panel_state.input_edits[8].has_value()) {
             std::puts("time/location panel did not open");
             ++failures;
         }
@@ -2604,6 +2649,8 @@ int main() {
             qizheng::app::shell_input_draft(panel_state);
         if (prefilled.time_text != "2025-08-01 12:00:00" ||
             prefilled.local_time_text != "2025-08-01 12:00:00" ||
+            !prefilled.year_pillar_text.empty() ||
+            !prefilled.month_branch_text.empty() ||
             prefilled.latitude_text != "39.9042" ||
             prefilled.longitude_text != "116.4074" ||
             prefilled.flow_age_text != "15" ||
@@ -2653,32 +2700,40 @@ int main() {
             std::puts("four-pillar time text editing mismatch");
             ++failures;
         }
-        if (!qizheng::app::handle_shell_key(panel_state,
-                                            key_event(XKB_KEY_Tab)) ||
-            panel_state.input_focus != 2 ||
-            !qizheng::app::handle_shell_key(panel_state,
-                                            key_event(XKB_KEY_Tab)) ||
-            panel_state.input_focus != 3 ||
-            !qizheng::app::handle_shell_key(panel_state,
-                                            key_event(XKB_KEY_Tab)) ||
-            panel_state.input_focus != 4 ||
-            !qizheng::app::handle_shell_key(panel_state,
-                                            key_event(XKB_KEY_Tab)) ||
-            panel_state.input_focus != 5 ||
-            !qizheng::app::handle_shell_key(panel_state,
-                                            key_event(XKB_KEY_Tab)) ||
-            panel_state.input_focus != 6 ||
-            !qizheng::app::handle_shell_key(panel_state,
-                                            key_event(XKB_KEY_Tab)) ||
-            panel_state.input_focus != 0) {
-            std::puts("Tab did not cycle through all seven fields");
+        bool tab_ok = true;
+        for (int expected_focus = 2; expected_focus <= 8;
+             ++expected_focus) {
+            if (!qizheng::app::handle_shell_key(
+                    panel_state, key_event(XKB_KEY_Tab)) ||
+                panel_state.input_focus != expected_focus) {
+                tab_ok = false;
+                break;
+            }
+        }
+        if (tab_ok &&
+            (!qizheng::app::handle_shell_key(
+                 panel_state, key_event(XKB_KEY_Tab)) ||
+             panel_state.input_focus != 0)) {
+            tab_ok = false;
+        }
+        if (!tab_ok) {
+            std::puts("Tab did not cycle through all nine fields");
+            ++failures;
+        }
+        if (!panel_state.input_edits[2]->set_text("甲子") ||
+            !panel_state.input_edits[3]->set_text("寅") ||
+            qizheng::app::shell_input_draft(panel_state)
+                    .year_pillar_text != "甲子" ||
+            qizheng::app::shell_input_draft(panel_state)
+                    .month_branch_text != "寅") {
+            std::puts("direct year/month header text mismatch");
             ++failures;
         }
         libliui::core::KeyEvent backward_tab =
             key_event(XKB_KEY_ISO_Left_Tab);
         backward_tab.mods = libliui::core::modifier_shift;
         if (!qizheng::app::handle_shell_key(panel_state, backward_tab) ||
-            panel_state.input_focus != 6) {
+            panel_state.input_focus != 8) {
             std::puts("Shift+Tab did not wrap to transit time");
             ++failures;
         }
@@ -2686,7 +2741,7 @@ int main() {
             center(panel_layout.return_target_field);
         if (!qizheng::app::handle_shell_pointer(
                 panel_state, panel_views, press_at(target_x, target_y)) ||
-            panel_state.input_focus != 5) {
+            panel_state.input_focus != 7) {
             std::puts("return target field did not take focus");
             ++failures;
         }
@@ -2695,7 +2750,7 @@ int main() {
         if (!qizheng::app::handle_shell_pointer(
                 panel_state, panel_views,
                 press_at(transit_x, transit_y)) ||
-            panel_state.input_focus != 6) {
+            panel_state.input_focus != 8) {
             std::puts("transit time field did not take focus");
             ++failures;
         }
@@ -2703,8 +2758,24 @@ int main() {
             center(panel_layout.flow_age_field);
         if (!qizheng::app::handle_shell_pointer(
                 panel_state, panel_views, press_at(flow_x, flow_y)) ||
-            panel_state.input_focus != 4) {
+            panel_state.input_focus != 6) {
             std::puts("flow age field did not take focus");
+            ++failures;
+        }
+        const auto [year_x, year_y] =
+            center(panel_layout.year_pillar_field);
+        if (!qizheng::app::handle_shell_pointer(
+                panel_state, panel_views, press_at(year_x, year_y)) ||
+            panel_state.input_focus != 2) {
+            std::puts("year pillar field did not take focus");
+            ++failures;
+        }
+        const auto [month_x, month_y] =
+            center(panel_layout.month_branch_field);
+        if (!qizheng::app::handle_shell_pointer(
+                panel_state, panel_views, press_at(month_x, month_y)) ||
+            panel_state.input_focus != 3) {
+            std::puts("month branch field did not take focus");
             ++failures;
         }
         const auto [local_x, local_y] =
