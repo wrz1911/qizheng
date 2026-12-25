@@ -97,7 +97,7 @@ nature_for(std::string_view name) noexcept {
         "青龙扶砚", "天地开明", "山泽通气", "身居闲极",
         "土金坚实", "木火文明", "火土高强",
     };
-    constexpr std::array<std::string_view, 28> inauspicious = {
+    constexpr std::array<std::string_view, 30> inauspicious = {
         "土在木宫", "土居水地", "孛犯太阳", "日居月位",
         "日躔月度", "日陷奴宫", "月到日宫", "月躔日宿",
         "木入土室", "木入金乡", "水乘火位", "水居土室",
@@ -105,7 +105,7 @@ nature_for(std::string_view name) noexcept {
         "计犯太阳", "金乘火位", "金在木宫", "风雷相博",
         "土计掩月", "木蔽阳光", "火罗犯日",
         "土水相激", "木土相克", "水火相刑", "火金交战",
-        "火孛共战",
+        "火孛共战", "日北月南", "日西月东",
     };
     for (const auto item : auspicious) {
         if (item == name) {
@@ -213,6 +213,11 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
                   {EarthlyBranch::Yin, EarthlyBranch::Hai})) {
         add("土在木宫", "土在寅亥二宫");
     }
+    // #20 土埋双女
+    if (chart.life.palace == EarthlyBranch::Si &&
+        in_palace(chart, ChartBody::Saturn, {EarthlyBranch::Si})) {
+        add("土埋双女", "命宫在巳，土在巳宫");
+    }
     // #21 土好宝瓶
     if (in_palace(chart, ChartBody::Saturn, {EarthlyBranch::Zi})) {
         add("土好宝瓶", "土在子宫");
@@ -296,6 +301,15 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
                     Mansion::Mao})) {
         add("日到日躔", "日躔星、虚、房、昴");
     }
+    // #49 日北月南
+    if (in_palace(chart, ChartBody::Sun,
+                  {EarthlyBranch::Hai, EarthlyBranch::Zi,
+                   EarthlyBranch::Chou}) &&
+        in_palace(chart, ChartBody::Moon,
+                  {EarthlyBranch::Si, EarthlyBranch::Wu,
+                   EarthlyBranch::Wei})) {
+        add("日北月南", "日在亥子丑，月在巳午未");
+    }
     // #50 日南月北
     if (in_palace(chart, ChartBody::Sun,
                   {EarthlyBranch::Si, EarthlyBranch::Wu,
@@ -326,6 +340,15 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
     if (in_palace(chart, ChartBody::Sun, {EarthlyBranch::Wu}) &&
         in_palace(chart, ChartBody::Moon, {EarthlyBranch::Wei})) {
         add("日月居垣", "日居午、月居未");
+    }
+    // #61 日西月东
+    if (in_palace(chart, ChartBody::Sun,
+                  {EarthlyBranch::Shen, EarthlyBranch::You,
+                   EarthlyBranch::Xu}) &&
+        in_palace(chart, ChartBody::Moon,
+                  {EarthlyBranch::Yin, EarthlyBranch::Mao,
+                   EarthlyBranch::Chen})) {
+        add("日西月东", "日在申酉戌，月在寅卯辰");
     }
     // #62 日躔月度
     if (in_mansion(chart, ChartBody::Sun,
@@ -378,6 +401,11 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
         in_palace(chart, ChartBody::YueBei, {EarthlyBranch::Wei})) {
         add("木孛符印", "木、孛同在未宫");
     }
+    // #73 木打宝瓶
+    if (chart.life.palace == EarthlyBranch::Zi &&
+        in_palace(chart, ChartBody::Jupiter, {EarthlyBranch::Zi})) {
+        add("木打宝瓶", "命宫在子，木在子宫");
+    }
     // #75 木火文明
     if (month_in(context, {EarthlyBranch::Hai, EarthlyBranch::Zi,
                            EarthlyBranch::Chou, EarthlyBranch::Yin,
@@ -424,6 +452,11 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
     if (in_palace(chart, ChartBody::Mercury,
                   {EarthlyBranch::Zi, EarthlyBranch::Chou})) {
         add("水居土室", "水在子丑二宫");
+    }
+    // #86 水泛白羊
+    if (chart.life.palace == EarthlyBranch::Xu &&
+        in_palace(chart, ChartBody::Mercury, {EarthlyBranch::Xu})) {
+        add("水泛白羊", "命宫在戌，水在戌宫（躔娄最紧）");
     }
     // #89 水清宝瓶
     if (in_palace(chart, ChartBody::Mercury, {EarthlyBranch::Zi})) {
