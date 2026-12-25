@@ -59,9 +59,9 @@ x  = λ - 270 + 9.2217 × 360 / 365.2575 - (p(T) - p(T0))   [模 360]
 基于距星另行定义宿制（如以现代距星赤经定界）需要先给出定义、数据口径
 和回归样本，再加入 `MansionScheme`。
 
-`shoushi-mansions.json` 还包含十二宫过宫度数（`palaces`）和赤道宿度
-（`equatorial`）；目前没有生成 C++ 表，也没有接入 API。量天尺、命宫、
-命度和紫气起法留待后续。
+`shoushi-mansions.json` 的赤道宿度（`equatorial`）尚未生成 C++ 表或接入
+API；十二宫过宫度数（`palaces`）、量天尺、命宫与命度见
+[LIFE.md](LIFE.md)。紫气起法留待后续。
 
 ## 距星位置
 

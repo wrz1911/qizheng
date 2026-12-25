@@ -43,4 +43,25 @@ inline constexpr double kShoushiEclipticDu[kShoushiMansionCount] = {
     20.09,
     18.75,
 };
+
+struct GoodStarPalace {
+    EarthlyBranch branch;
+    Mansion mansion;
+    double degree_du;
+};
+inline constexpr int kShoushiPalaceCount = 12;
+inline constexpr GoodStarPalace kShoushiPalaces[kShoushiPalaceCount] = {
+    {EarthlyBranch::Xu, Mansion::Kui, 1.7363},
+    {EarthlyBranch::You, Mansion::Wei3, 3.7456},
+    {EarthlyBranch::Shen, Mansion::Bi3, 6.8805},
+    {EarthlyBranch::Wei, Mansion::Jing, 8.3494},
+    {EarthlyBranch::Wu, Mansion::Liu, 3.868},
+    {EarthlyBranch::Si, Mansion::Zhang, 15.2606},
+    {EarthlyBranch::Chen, Mansion::Zhen, 10.0797},
+    {EarthlyBranch::Mao, Mansion::Di, 1.1452},
+    {EarthlyBranch::Yin, Mansion::Wei1, 3.0115},
+    {EarthlyBranch::Chou, Mansion::Dou, 3.7685},
+    {EarthlyBranch::Zi, Mansion::Nv, 2.0638},
+    {EarthlyBranch::Hai, Mansion::Wei2, 12.6491},
+};
 }

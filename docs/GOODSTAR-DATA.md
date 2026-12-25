@@ -41,9 +41,9 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
   由 [`../tools/generate_goodstar_mansions.py`](../tools/generate_goodstar_mansions.py)
   生成。
 - 修改说明：提取 `circle`、`epochJdUt`、`solsticeInJi` 与 `mansions` 的
-  黄道宿度（`ecliptic`），按角宿起的传统顺序生成 C++ 常量；数值未改动。
-  JSON 中的 `palaces`（十二宫过宫）与赤道宿度（`equatorial`）尚未生成 C++
-  表或接入 API。
+  黄道宿度（`ecliptic`）及 `palaces`（十二宫过宫界），按角宿起的传统顺序
+  生成 C++ 常量；数值未改动。JSON 中的赤道宿度（`equatorial`）尚未生成 C++
+  表。
 - 源数据内部来源为《元史》卷五十四等，完整引文见源文件 `sources`。
 
 ### 二十八宿距星
@@ -60,6 +60,19 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
   Fundamental Reference Star Catalog*, National Astronomical Data Center,
   2024, DOI <https://doi.org/10.12149/100877>, CC BY 4.0。
 
+### 量天尺
+
+- 原始文件：[`../third_party/goodstar/life-degree-ruler.json`](../third_party/goodstar/life-degree-ruler.json)
+  （源仓库 `data/life-degree-ruler.json` 的未修改副本；SHA-256
+  `588870d6426420e5c967bb8775a6a2188382633f661ff62567e60b321873fbd4`）
+- 派生文件：[`../src/goodstar_life_ruler.inc`](../src/goodstar_life_ruler.inc)，
+  由 [`../tools/generate_goodstar_life_ruler.py`](../tools/generate_goodstar_life_ruler.py)
+  生成。
+- 修改说明：提取各宿的尺上起点（`start`），按角宿起的传统顺序生成 C++
+  常量；数值未改动。
+- 原书出处（《张果星宗》《星学大成》《元史》等）与 GoodStar 的取舍说明
+  见源文件的 `sources`、`method` 与 `decided` 字段。
+
 ## ΔT 使用约定
 
 - 本仓库的 `qizheng::CivilTimeBasis::Ut1` 路径使用该年表计算
@@ -73,23 +86,26 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
 更新数据时，在仓库根目录运行
 `python3 tools/generate_goodstar_delta_t.py` 重新生成派生表。
 
-## 宿度与距星使用约定
+## 宿度、距星与量天尺使用约定
 
 - 宿度与距星的数据来源、算法、API 与边界记录见
   [MANSIONS.md](MANSIONS.md)。
+- 十二宫过宫、命宫、命度与量天尺的使用口径见
+  [LIFE.md](LIFE.md)。
 - 当前宿制只实现了 `MansionScheme::Shoushi`（授时历黄道宿度）；
   距星位置是单独的真赤道坐标接口，尚未用它定义第二套宿制。
 - `MansionStarSet::ShoushiHistorical` 只影响觜、参两宿；其他宿与
   `MansionStarSet::Standard` 相同。
 - 更新宿度或距星数据时，在仓库根目录运行
-  `python3 tools/generate_goodstar_mansions.py` 重新生成两张派生表。
+  `python3 tools/generate_goodstar_mansions.py` 重新生成两张派生表；
+  更新量天尺时运行 `python3 tools/generate_goodstar_life_ruler.py`。
 
 ## 尚未导入或尚未实现
 
 以下内容尚未实现，或数据尚未导入，不能视为已实现：
 
-- 授时历十二宫过宫度数的计算与 API（数据已在 `shoushi-mansions.json` 中）；
-- 量天尺、命宫、命度与紫气起法；
+- 紫气起法（`methods.json` 尚未导入）；
+- 十二宫宫名（命、财、兄、田等）与身宫、身度；
 - 《郑氏星案》四十盘、大限年数、用恩仇难、庙旺、神煞、化曜、星格等。
 
 何柏良《中国古代天文基本参考星表》目前只导入了 GoodStar 整理出的 28+2

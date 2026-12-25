@@ -1,0 +1,100 @@
+# 十二宫与命宫、命度
+
+本文记录十二宫过宫、命宫和命度的实现口径、数据来源与验证边界。
+
+## 公共 API
+
+- `qizheng::EarthlyBranch`：十二地支枚举，按子、丑、……、亥排列；
+  序号从子为 0 起。它既表示十二宫宫支，也表示时支。
+- `branch_name(...)`：返回“子”“丑”等中文名称。
+- `palace_of_longitude(lambda, jd_tdb, options)`：输入日期的太阳视黄经，
+  返回所在宫支。
+- `palace_start_longitudes_deg(jd_tdb, options)`：返回十二宫宫支起点在
+  日期真黄道上的视黄经，数组下标与 `EarthlyBranch` 枚举一致。
+- `life_palace(sun_palace, hour_branch)`：由太阳宫支和时支求命宫支。
+- `life_degree(sun_mansion, sun_palace, hour_branch)`：由太阳的黄道宿度、
+  太阳宫支和时支求命宫、命度及量天尺位置。
+- `life_point(sun_longitude, jd_tdb, hour_branch, options)`：上述步骤的
+  一站式组合，输入太阳视黄经与 TDB 儒略日。
+
+## 十二宫过宫
+
+十二宫边界来自 GoodStar `qizheng-data` v1.0.0 的
+`shoushi-mansions.json` 中的 `palaces`（原数据以《元史》卷五十四等为据）。
+每条边界是“某宿某度（黄道古度）”。把该宿的古度换成现代度后，加上
+授时历黄道宿度的同一岁差修正，得到边界在日期视黄经上的位置。
+
+`palace_of_longitude` 在黄道箕宿初度尺度上计算位置 `x`（与二十八宿
+定位使用同一公式），然后在十二个宫界中寻找落在 `x` 之后最近的边界，
+所见宫支即该宫。宫界按数据原样使用，不假设每宫恰好 30 度。
+
+命宫要求输入**时支**。本库不在内部处理时区和夏令时；调用方或应用层
+必须先得到当地民用时并确定时支，再把时支传入。这是本项目当前明确
+划在领域库之外的输入责任。
+
+## 命宫
+
+采用《张果星宗》《星学大成》一系口径，按 GoodStar `qizheng-data` 的
+[`methods.json`](https://github.com/goodstar-app/qizheng-data/blob/main/data/methods.json)
+中 `lifePalace` 方法实现：
+
+```text
+steps = (3 - hour_branch_index) mod 12
+life_palace_index = (sun_palace_index + steps) mod 12
+```
+
+序号从子为 0 起。`life_palace` 直接实现该式；`life_degree` 和
+`life_point` 内部使用同一个步骤数。
+
+## 命度与量天尺
+
+数据来自 GoodStar `qizheng-data` v1.0.0 的 `life-degree-ruler.json`。
+量天尺一周 360 度，从角宿初度起，按二十八宿次序排列；每宿宽度由授时历
+**赤道宿度**乘 `360 / 365.2575` 得到。GoodStar 明确说明，尺上取赤道宿度
+是它根据《郑氏星案》四十盘选定的口径，并非古籍明文。
+
+命度步骤：
+
+1. 求太阳在授时历黄道宿度中的宿与入宿度；
+2. 取该宿在量天尺上的起点，加上太阳的黄道入宿度；
+3. 按 `steps` 减去 `30 × steps` 度，得到量天尺上的位置；
+4. 在量天尺上按各宿起点定位，得到命度所在的宿与入宿度；
+5. 入宿度可同时用 360 度制和古度（一周 365.2575 古度）表示。
+
+`life_degree` 的 `sun_mansion` 必须是黄道宿度上的 `MansionPosition`；
+返回的 `LifePoint::position` 则是量天尺（赤道宿度制）上的位置。
+`LifePoint::ruler_position_deg` 是从角宿初度量起的量天尺位置。
+
+## 验证
+
+测试数据取自 GoodStar `zheng-charts.json`（CC BY 4.0）中部分星案，
+并不是把四十盘全部导入回归：
+
+- 用图上打印的太阳宫支和时支，核对六张星案的命宫；
+- 用图上打印的太阳宿度中值（整数度取 `degree + 0.5`），核对四张星案的
+  命度；按 GoodStar 的中值比较法，资料中的命度均在 1 古度以内；
+- 用 GoodStar 示例由推定 `jdUt` 和低精度太阳视黄经重算的六张星案
+  （第 1、2、25、30、34、40 盘），核对 `life_point` 的命宫、命宿和
+  命度；第 34 盘的命度极靠近翼宿初度，也用于边界回归。
+
+GoodStar README 报告其自身重算四十盘的结果为：命宫 40/40 相同，
+命度相差不到 2 度者 39/40。该全量结果尚未作为本仓库测试导入。
+
+测试中使用的 `jd` 是 GoodStar 的推定 `jdUt`；它只进入本项目的岁差项，
+在元代日期上 UT/TDB 差别远小于测试阈值。完整的时间尺度输入应使用
+`time.hpp` 的显式转换。
+
+## 尚未实现
+
+- 十二宫宫名（命、财、兄、田等）与由命宫起十二宫的判定；
+- 身宫、身度；
+- 紫气起法；
+- 大限、庙旺、神煞、化曜、星格等规则；
+- 完整四十盘数据集的导入与回归。
+
+## 数据与许可
+
+宿度与十二宫数据来自 GoodStar `qizheng-data`（CC BY 4.0）；量天尺
+数据亦来自该数据集（CC BY 4.0），其原书出处记录在
+`life-degree-ruler.json` 的 `sources` 中。版本、文件哈希、修改说明与
+署名见 [GOODSTAR-DATA.md](GOODSTAR-DATA.md)。

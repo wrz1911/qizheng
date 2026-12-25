@@ -20,3 +20,7 @@ add_test(NAME qizheng.mansion COMMAND qizheng_mansion_test)
 add_executable(qizheng_mansion_star_test mansion_star_test.cpp)
 target_link_libraries(qizheng_mansion_star_test PRIVATE Qizheng::Ephemeris)
 add_test(NAME qizheng.mansion_star COMMAND qizheng_mansion_star_test)
+
+add_executable(qizheng_life_test life_test.cpp)
+target_link_libraries(qizheng_life_test PRIVATE Qizheng::Core)
+add_test(NAME qizheng.life COMMAND qizheng_life_test)

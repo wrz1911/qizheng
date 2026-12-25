@@ -43,8 +43,8 @@
 
 - GoodStar `qizheng-data`：宿度、量天尺、起法、庙旺、神煞、化曜、星格、限运、
   距星、ΔT 与《郑氏星案》四十盘；**CC BY 4.0**，必须署名 GoodStar、链接
-  <https://goodstar.app> 并注明修改；**ΔT 年表、授时历宿度与距星已导入**
-  （见 [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)），其余数据待导入；
+  <https://goodstar.app> 并注明修改；**ΔT 年表、授时历宿度、距星与量天尺
+  已导入**（见 [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)），其余数据待导入；
   距星还须署名何柏良《中国古代天文基本参考星表》（DOI 10.12149/100877）；
 - 何柏良《中国古代天文基本参考星表》：**CC BY 4.0**，DOI 10.12149/100877；
 - JPL DE440/DE441：公开星历数据，文件不入 Git；
@@ -105,10 +105,15 @@ ctest --test-dir build --output-on-failure
   何柏良）；已实现距星真赤道位置：自行、IAU 2006 岁差、IAU 2000B 章动，
   不含光行差/视差/偏折；与 Skyfield astrometric 位置在 1e-6 度阈值内，
   实测小于 1 毫角秒；
+- 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
+  授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
+  `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
+  `methods.json` 的 `lifePalace`/`lifeDegree` 口径，星案抽样回归通过；
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
-- 本地有数据时 `ctest` 为 5/5 通过；无数据时 JPL 测试按 77 跳过；
+- 本地有数据时 `ctest` 为 6/6 通过；无数据时 JPL 测试按 77 跳过；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
-  宿制与领域规则；外行星仍用质心段；GoodStar 其余数表待导入。
+  宿制、宫名与十二宫判定、身宫/身度、紫气、庙旺、神煞、化曜、星格、
+  大限等其余规则；外行星仍用质心段；GoodStar 其余数表待导入。
 
 ## 工作方式
 
@@ -124,4 +129,5 @@ ctest --test-dir build --output-on-failure
 - [docs/ASTRONOMY.md](docs/ASTRONOMY.md)
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)
 - [docs/MANSIONS.md](docs/MANSIONS.md)
+- [docs/LIFE.md](docs/LIFE.md)
 - [NOTICE.md](NOTICE.md)

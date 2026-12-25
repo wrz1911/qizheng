@@ -1,0 +1,261 @@
+{
+  "$schema": "../schema/life-degree-ruler.schema.json",
+  "id": "life-degree-ruler",
+  "title": "量天尺",
+  "titleEn": "Graduated ruler for the life degree (liangtian chi)",
+  "version": "1.0.0",
+  "generated": "2026-12-22",
+  "license": "CC BY 4.0",
+  "attribution": "GoodStar (https://goodstar.app)；原文出自《张果星宗》《星学大成》《元史》",
+  "method": "尺长一周 360 度，以角宿初度为起点，依二十八宿的次序排列。width 为各宿的宽度，start、end 为该宿在尺上的起止度数。宽度由 shoushi-mansions 的赤道宿度乘以 360 ÷ 365.2575 得出。推命度的步骤见 methods 的 lifeDegree。",
+  "methodEn": "The ruler is a full circle of 360°, starting at the beginning of 角 and carrying the 28 mansions in order. width is the width of a mansion; start and end are its limits on the ruler. Widths are the equatorial widths in shoushi-mansions multiplied by 360/365.2575. The procedure for the life degree is given under lifeDegree in methods.",
+  "decided": "尺上各宿取赤道宿度，是 GoodStar 定的，书里没有写明。依据是《郑氏星案》四十张盘：拿图上印的日度推命度，与图上印的命度相比，日度两遍读数相同的 35 张里相差 1 度以内的，取赤道宿度有 26 张，取黄道宿度有 11 张。",
+  "decidedEn": "That the ruler carries equatorial widths is GoodStar's decision; the books do not say so. It rests on the forty charts of Zheng's Case Book: starting from the printed degree of the Sun, the printed life degree is reproduced to within 1° with equatorial widths in 26, and with ecliptic widths in 11, of the 35 charts whose Sun was read identically in both passes.",
+  "mansions": [
+    {
+      "id": "jiao",
+      "name": "角",
+      "width": 11.9258,
+      "start": 0,
+      "end": 11.9258
+    },
+    {
+      "id": "kang",
+      "name": "亢",
+      "width": 9.0676,
+      "start": 11.9258,
+      "end": 20.9934
+    },
+    {
+      "id": "di",
+      "name": "氐",
+      "width": 16.0654,
+      "start": 20.9934,
+      "end": 37.0588
+    },
+    {
+      "id": "fang",
+      "name": "房",
+      "width": 5.5194,
+      "start": 37.0588,
+      "end": 42.5782
+    },
+    {
+      "id": "xin",
+      "name": "心",
+      "width": 6.4064,
+      "start": 42.5782,
+      "end": 48.9846
+    },
+    {
+      "id": "wei1",
+      "name": "尾",
+      "width": 18.8251,
+      "start": 48.9846,
+      "end": 67.8097
+    },
+    {
+      "id": "ji",
+      "name": "箕",
+      "width": 10.2503,
+      "start": 67.8097,
+      "end": 78.06
+    },
+    {
+      "id": "dou",
+      "name": "斗",
+      "width": 24.8373,
+      "start": 78.06,
+      "end": 102.8973
+    },
+    {
+      "id": "niu",
+      "name": "牛",
+      "width": 7.0964,
+      "start": 102.8973,
+      "end": 109.9936
+    },
+    {
+      "id": "nv",
+      "name": "女",
+      "width": 11.1866,
+      "start": 109.9936,
+      "end": 121.1803
+    },
+    {
+      "id": "xu",
+      "name": "虚",
+      "width": 8.8286,
+      "start": 121.1803,
+      "end": 130.0088
+    },
+    {
+      "id": "wei2",
+      "name": "危",
+      "width": 15.1783,
+      "start": 130.0088,
+      "end": 145.1872
+    },
+    {
+      "id": "shi",
+      "name": "室",
+      "width": 16.8539,
+      "start": 145.1872,
+      "end": 162.041
+    },
+    {
+      "id": "bi",
+      "name": "壁",
+      "width": 8.4762,
+      "start": 162.041,
+      "end": 170.5172
+    },
+    {
+      "id": "kui",
+      "name": "奎",
+      "width": 16.3611,
+      "start": 170.5172,
+      "end": 186.8783
+    },
+    {
+      "id": "lou",
+      "name": "娄",
+      "width": 11.6302,
+      "start": 186.8783,
+      "end": 198.5084
+    },
+    {
+      "id": "wei3",
+      "name": "胃",
+      "width": 15.3755,
+      "start": 198.5084,
+      "end": 213.8839
+    },
+    {
+      "id": "mao",
+      "name": "昴",
+      "width": 11.1373,
+      "start": 213.8839,
+      "end": 225.0213
+    },
+    {
+      "id": "bi3",
+      "name": "毕",
+      "width": 17.1495,
+      "start": 225.0213,
+      "end": 242.1708
+    },
+    {
+      "id": "zi",
+      "name": "觜",
+      "width": 0.0493,
+      "start": 242.1708,
+      "end": 242.2201
+    },
+    {
+      "id": "shen",
+      "name": "参",
+      "width": 10.9402,
+      "start": 242.2201,
+      "end": 253.1603
+    },
+    {
+      "id": "jing",
+      "name": "井",
+      "width": 32.8207,
+      "start": 253.1603,
+      "end": 285.981
+    },
+    {
+      "id": "gui",
+      "name": "鬼",
+      "width": 2.1683,
+      "start": 285.981,
+      "end": 288.1493
+    },
+    {
+      "id": "liu",
+      "name": "柳",
+      "width": 13.1086,
+      "start": 288.1493,
+      "end": 301.2579
+    },
+    {
+      "id": "xing",
+      "name": "星",
+      "width": 6.2093,
+      "start": 301.2579,
+      "end": 307.4672
+    },
+    {
+      "id": "zhang",
+      "name": "张",
+      "width": 17.0017,
+      "start": 307.4672,
+      "end": 324.4689
+    },
+    {
+      "id": "yi",
+      "name": "翼",
+      "width": 18.4801,
+      "start": 324.4689,
+      "end": 342.949
+    },
+    {
+      "id": "zhen",
+      "name": "轸",
+      "width": 17.051,
+      "start": 342.949,
+      "end": 360
+    }
+  ],
+  "sources": [
+    {
+      "book": "张果星宗",
+      "edition": "古今图书集成",
+      "juan": "第五百六十七卷",
+      "title": "張果星宗一·安命度法",
+      "kind": "text",
+      "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC567%E5%8D%B7#%E5%AE%89%E5%91%BD%E5%BA%A6%E6%B3%95",
+      "text": "以太陽之度對著命宮之度即是命度也如太陽躔子宮虛六度對著午宮星五度即為命度如日躔女三度對著午宮柳四度是也",
+      "note": "今人整理本这一段在卷一「星曜行度」。"
+    },
+    {
+      "book": "星学大成",
+      "edition": "四库全书",
+      "juan": "卷三",
+      "title": "運限起例·起立命",
+      "kind": "text",
+      "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B703#%E8%B5%B7%E7%AB%8B%E5%91%BD",
+      "text": "又看太陽躔第㡬度以量天尺對立命躔何宿第㡬度"
+    },
+    {
+      "book": "星学大成",
+      "edition": "四库全书",
+      "juan": "卷三",
+      "title": "運限起例·起大限",
+      "kind": "text",
+      "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B703#%E8%B5%B7%E5%A4%A7%E9%99%90",
+      "text": "如八月十四日太陽在已翼十度照量天尺本行下推即十三嵗出童限入寅"
+    },
+    {
+      "book": "张果星宗",
+      "edition": "古今图书集成",
+      "juan": "第五百八十二卷",
+      "title": "張果星宗十六·行度假如",
+      "kind": "text",
+      "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC582%E5%8D%B7#%E8%A1%8C%E5%BA%A6%E5%81%87%E5%A6%82",
+      "text": "大凡行限先依量天尺上按定坐宮之度次依洞微大限行去"
+    },
+    {
+      "book": "元史",
+      "edition": "百衲本",
+      "juan": "卷五十四",
+      "title": "授時曆經上·步日躔第三·赤道宿度",
+      "kind": "text",
+      "url": "https://commons.wikimedia.org/w/index.php?title=File%3ASSID-12460557_%E7%99%BE%E8%A1%B2%E6%9C%AC%E4%BA%8C%E5%8D%81%E5%9B%9B%E5%8F%B2_%E5%85%83%E5%8F%B2_18.pdf&page=16",
+      "text": "角十二〈一十〉亢九〈二十〉氐十六〈三十〉房五〈六十〉心六〈五十〉尾十九〈一十〉箕十〈四十〉右東方七宿七十九度二十分斗二十五〈二十〉牛七〈二十〉女十一〈三十五〉虛八〈九十五太〉危十五〈四十〉室十七〈一十〉壁八〈六十〉右北方七宿九十三度八十分太奎十六〈六十〉婁十一〈八十〉胃十五〈六十〉昴十一〈三十〉畢十七〈四十〉觜初〈五〉參十一〈一十〉右西方七宿八十三度八十五分井三十三〈三十〉鬼二〈二十〉柳十三〈三十〉星六〈三十〉張十七〈二十五〉翼十八〈七十五〉軫十七〈三十〉右南方七宿一百八度四十分右赤道宿次並依新製渾儀測定用為常數校天為密",
+      "note": "小字是分，百分为一度，「太」是四分之三分。文渊阁四库全书本作箕一〈四十〉、室十七〈三十〉、奎十六〈一十〉，与同本各方七宿的合计不合。"
+    }
+  ]
+}
