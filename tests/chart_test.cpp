@@ -365,7 +365,7 @@ int main() {
             ++failures;
         }
 
-        const std::array<std::string_view, 91> kNames = {
+        const std::array<std::string_view, 94> kNames = {
             "七政入垣", "出干入巽", "勾陈镇殿", "双鱼戏水", "四余独步",
             "土号太常",
             "土在木宫", "土埋双女", "土好宝瓶", "土居水地", "土日合照",
@@ -373,8 +373,9 @@ int main() {
             "天地开明",
             "太白居垣", "孛犯太阳", "山泽通气", "岁星居垣", "日东月西",
             "日出扶桑", "日到日躔", "日北月南", "日南月北", "日居日位",
-            "日居月位",
-            "日月升殿", "日月居垣", "日西月东", "日躔月度", "日陷奴宫",
+            "日居月位", "日帝居阳",
+            "日月升殿", "日月失所", "日月居垣", "日西月东", "日躔月度",
+            "日陷奴宫",
             "月入月垣", "月到日宫", "月升月殿", "月在沧海", "月躔日宿",
             "木入土室", "木入金乡", "木土相克", "木孛符印", "木打宝瓶",
             "木火文明",
@@ -389,9 +390,9 @@ int main() {
             "罗计中分", "荧惑居垣", "虎啸猿吟", "计犯太阳", "身居福地",
             "身居闲极", "辰星居垣", "金乘火位", "金助月华", "金在木宫",
             "金水相涵", "金骑人马",
-            "镇星居垣", "青龙扶砚", "风雷相博", "风雷鼓舞",
+            "镇星居垣", "阴阳得地", "青龙扶砚", "风雷相博", "风雷鼓舞",
         };
-        constexpr std::array<std::string_view, 38> kAuspicious = {
+        constexpr std::array<std::string_view, 39> kAuspicious = {
             "七政入垣", "出干入巽", "四余独步", "土日合照",
             "土荧相会", "太白居垣", "岁星居垣", "日东月西",
             "日到日躔", "日南月北", "日居日位", "日月升殿",
@@ -402,9 +403,9 @@ int main() {
             "青龙扶砚", "天地开明", "山泽通气", "身居闲极",
             "土金坚实", "木火文明", "火土高强",
             "土罗相会", "火月同宵", "金水相涵",
-            "金助月华",
+            "金助月华", "阴阳得地",
         };
-        constexpr std::array<std::string_view, 30> kInauspicious = {
+        constexpr std::array<std::string_view, 31> kInauspicious = {
             "土在木宫", "土居水地", "孛犯太阳", "日居月位",
             "日躔月度", "日陷奴宫", "月到日宫", "月躔日宿",
             "木入土室", "木入金乡", "水乘火位", "水居土室",
@@ -412,7 +413,7 @@ int main() {
             "计犯太阳", "金乘火位", "金在木宫", "风雷相博",
             "土计掩月", "木蔽阳光", "火罗犯日",
             "土水相激", "木土相克", "水火相刑", "火金交战",
-            "火孛共战", "日北月南", "日西月东",
+            "火孛共战", "日北月南", "日西月东", "日月失所",
         };
         const auto expected_nature =
             [&](std::string_view name) {
@@ -568,12 +569,26 @@ int main() {
                      set_palace(target, qizheng::ChartBody::Sun,
                                 qizheng::EarthlyBranch::Wei);
                  }},
+                {"日帝居阳",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Sun,
+                                qizheng::EarthlyBranch::Wu);
+                     set_mansion(target, qizheng::ChartBody::Sun,
+                                 qizheng::Mansion::Xing);
+                 }},
                 {"日月升殿",
                  [&](qizheng::Chart& target) {
                      set_mansion(target, qizheng::ChartBody::Sun,
                                  qizheng::Mansion::Fang);
                      set_mansion(target, qizheng::ChartBody::Moon,
                                  qizheng::Mansion::Wei2);
+                 }},
+                {"日月失所",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Sun,
+                                qizheng::EarthlyBranch::Xu);
+                     set_palace(target, qizheng::ChartBody::Moon,
+                                qizheng::EarthlyBranch::Mao);
                  }},
                 {"日月居垣",
                  [&](qizheng::Chart& target) {
@@ -827,6 +842,13 @@ int main() {
                      set_palace(target, qizheng::ChartBody::Saturn,
                                 qizheng::EarthlyBranch::Zi);
                  }},
+                {"阴阳得地",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Sun,
+                                qizheng::EarthlyBranch::Yin);
+                     set_palace(target, qizheng::ChartBody::Moon,
+                                qizheng::EarthlyBranch::Hai);
+                 }},
                 {"风雷相博",
                  [&](qizheng::Chart& target) {
                      target.life.palace = qizheng::EarthlyBranch::Chen;
@@ -951,7 +973,7 @@ int main() {
                                  qizheng::Mansion::Bi);
                  }},
             };
-        if (cases.size() != 78) {
+        if (cases.size() != 81) {
             std::puts("star pattern test list mismatch");
             ++failures;
         }

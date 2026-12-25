@@ -193,7 +193,7 @@ ctest --test-dir build-app --output-on-failure
   见 ADR-0010/ADR-0011/ADR-0012/ADR-0014/ADR-0023/ADR-0024/ADR-0028/
   ADR-0055/ADR-0056 与 SHENSHA.md；
 - 已导入 GoodStar `styles.json`（CC BY 4.0，144 个命名星格与 7 组参数化
-  条目）并实现 91 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
+  条目）并实现 94 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
   与 `star_patterns(chart, context)`；按星曜宫支、明确宿度（日躔/月躔等）、
   命/身宫、人事宫及显式月支/昼夜判定，固定顺序返回标准名与规则摘要；
   第二批 14 条由 ADR-0074、第三批 8 条由 ADR-0077、第四批 9 条由
@@ -202,12 +202,13 @@ ctest --test-dir build-app --output-on-failure
   第七批 5 条由 ADR-0084 扩充；
   第八批 4 条由 ADR-0087 扩充；
   第九批 3 条由 ADR-0088 扩充；
+  第十批 3 条由 ADR-0089 扩充；
   仍不判断命身度、
   神煞/相位/用神/庙旺加权，也不计算强弱/轻重；其余星格待后续；星格吉/忌/未分按来源篇名标注，盘圈与左栏摘要按绿/红/
   正文着色，LAP 新增 `state.star_pattern_natures`；应用摘要与盘圈星格
   外环由 ADR-0053/ADR-0057 接入；见 ADR-0052、ADR-0053、ADR-0057、
   ADR-0074、ADR-0075、ADR-0077、ADR-0079、ADR-0080、ADR-0082、
-  ADR-0083、ADR-0084、ADR-0087、ADR-0088 与
+  ADR-0083、ADR-0084、ADR-0087、ADR-0088、ADR-0089 与
   [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
 - 已实现四柱与节气月历法层：`Pillar`、`FourPillars`、
   `FourPillarsOptions`、`LateZiRule`、`pillar_name` 与 `four_pillars`；
@@ -523,7 +524,7 @@ ctest --test-dir build-app --output-on-failure
   开启 `QIZHENG_BUILD_APP` 后为 19/19，应用构建 `-Wall -Wextra -Wpedantic`
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
-  宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余 53 条（需命/身度、
+  宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余 50 条（需命/身度、
   神煞/相位/用神/庙旺等）与吉凶评价，以及大限虚岁到具体
   历法日期的时间轴、流年星/流年神煞、
   行限/顶度；化曜 18 年干化曜、24 表与四规则已在整页显示；
@@ -554,6 +555,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政星格规则第十批（2026-12-26，已实现）**：在 91 条基础上新增
+  3 条：#53 日帝居阳（太阳在午宫星宿）、#56 日月失所（日居西北、月
+  在东南）、#140 阴阳得地（日居东南、月在西北）。东南取东（寅卯辰）
+  与南（巳午未）合为寅卯辰巳午未，西北取西（申酉戌）与北（亥子丑）
+  合为申酉戌亥子丑；日帝居阳按公开讲义取太阳在午宫星宿，与仅取太阳
+  在午的 #51 日居日位区分。分类为吉 39、忌 31、未分 24，共 94 条；
+  剩余 50 个命名条目与 7 组参数化条目。`qizheng.chart` 名称数组扩为
+  94，吉/忌分类数组扩为 39/31，命盘用例扩为 81 条，另 13 条上下文
+  用例不变；分类、顺序与总数核验通过。示例盘与 13 条星格命中、吉忌
+  序列均不变；重拍 5 张七政截图后与上一轮逐字节相同。来源：
+  `src/star_pattern.cpp`、`tests/chart_test.cpp`、
+  `app/src/view_model.cpp`、`app/src/wheel.cpp`、
+  `app/tests/app_test.cpp`；公开古籍与词条用于核对条件；决定见
+  [ADR-0089](docs/adr/0089-qizheng-star-patterns-tenth-batch.md)、
+  `docs/STAR_PATTERNS.md`、`docs/APP.md`、`docs/LAP.md` 与
+  `docs/GOODSTAR-DATA.md`。
 - **七政星格规则第九批（2026-12-26，已实现）**：在 88 条基础上新增
   3 条：#13 双鱼戏水（命宫在亥、命度在壁，水星同在亥宫壁宿）、
   #92 水计相刑（水、计同宫，居辰地或在命宫尤忌）、#98 火孛擎天
@@ -2015,4 +2032,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0086](docs/adr/0086-app-input-hour-branch.md)
 - [ADR-0087](docs/adr/0087-qizheng-star-patterns-eighth-batch.md)
 - [ADR-0088](docs/adr/0088-qizheng-star-patterns-ninth-batch.md)
+- [ADR-0089](docs/adr/0089-qizheng-star-patterns-tenth-batch.md)
 - [NOTICE.md](NOTICE.md)

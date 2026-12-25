@@ -86,7 +86,7 @@ namespace {
 nature_for(std::string_view name) noexcept {
     // 依 GoodStar styles.json 来源篇名标注：合格篇为吉，忌格/愚格篇为忌；
     // 仅从赋文、通微赋等篇名无法确定者保持未分类。
-    constexpr std::array<std::string_view, 38> auspicious = {
+    constexpr std::array<std::string_view, 39> auspicious = {
         "七政入垣", "出干入巽", "四余独步", "土日合照",
         "土荧相会", "太白居垣", "岁星居垣", "日东月西",
         "日到日躔", "日南月北", "日居日位", "日月升殿",
@@ -97,9 +97,9 @@ nature_for(std::string_view name) noexcept {
         "青龙扶砚", "天地开明", "山泽通气", "身居闲极",
         "土金坚实", "木火文明", "火土高强",
         "土罗相会", "火月同宵", "金水相涵",
-        "金助月华",
+        "金助月华", "阴阳得地",
     };
-    constexpr std::array<std::string_view, 30> inauspicious = {
+    constexpr std::array<std::string_view, 31> inauspicious = {
         "土在木宫", "土居水地", "孛犯太阳", "日居月位",
         "日躔月度", "日陷奴宫", "月到日宫", "月躔日宿",
         "木入土室", "木入金乡", "水乘火位", "水居土室",
@@ -107,7 +107,7 @@ nature_for(std::string_view name) noexcept {
         "计犯太阳", "金乘火位", "金在木宫", "风雷相博",
         "土计掩月", "木蔽阳光", "火罗犯日",
         "土水相激", "木土相克", "水火相刑", "火金交战",
-        "火孛共战", "日北月南", "日西月东",
+        "火孛共战", "日北月南", "日西月东", "日月失所",
     };
     for (const auto item : auspicious) {
         if (item == name) {
@@ -345,6 +345,11 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
     if (in_palace(chart, ChartBody::Sun, {EarthlyBranch::Wei})) {
         add("日居月位", "日在未宫");
     }
+    // #53 日帝居阳
+    if (in_palace(chart, ChartBody::Sun, {EarthlyBranch::Wu}) &&
+        in_mansion(chart, ChartBody::Sun, {Mansion::Xing})) {
+        add("日帝居阳", "太阳在午宫星宿");
+    }
     // #54 日月升殿
     if (in_mansion(chart, ChartBody::Sun,
                    {Mansion::Xing, Mansion::Xu, Mansion::Fang,
@@ -353,6 +358,17 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
                    {Mansion::Zhang, Mansion::Wei2, Mansion::Bi3,
                     Mansion::Xin})) {
         add("日月升殿", "日躔日度（星虚房昴），月躔月度（张危毕心）");
+    }
+    // #56 日月失所
+    if (in_palace(chart, ChartBody::Sun,
+                  {EarthlyBranch::Shen, EarthlyBranch::You,
+                   EarthlyBranch::Xu, EarthlyBranch::Hai,
+                   EarthlyBranch::Zi, EarthlyBranch::Chou}) &&
+        in_palace(chart, ChartBody::Moon,
+                  {EarthlyBranch::Yin, EarthlyBranch::Mao,
+                   EarthlyBranch::Chen, EarthlyBranch::Si,
+                   EarthlyBranch::Wu, EarthlyBranch::Wei})) {
+        add("日月失所", "日居西北，月在东南");
     }
     // #58 日月居垣
     if (in_palace(chart, ChartBody::Sun, {EarthlyBranch::Wu}) &&
@@ -673,6 +689,17 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
     if (in_palace(chart, ChartBody::Saturn,
                   {EarthlyBranch::Zi, EarthlyBranch::Chou})) {
         add("镇星居垣", "土在子丑二宫");
+    }
+    // #140 阴阳得地
+    if (in_palace(chart, ChartBody::Sun,
+                  {EarthlyBranch::Yin, EarthlyBranch::Mao,
+                   EarthlyBranch::Chen, EarthlyBranch::Si,
+                   EarthlyBranch::Wu, EarthlyBranch::Wei}) &&
+        in_palace(chart, ChartBody::Moon,
+                  {EarthlyBranch::Shen, EarthlyBranch::You,
+                   EarthlyBranch::Xu, EarthlyBranch::Hai,
+                   EarthlyBranch::Zi, EarthlyBranch::Chou})) {
+        add("阴阳得地", "日居东南，月在西北");
     }
     // #142 青龙扶砚
     if (month_in(context, {EarthlyBranch::Yin, EarthlyBranch::Mao}) &&

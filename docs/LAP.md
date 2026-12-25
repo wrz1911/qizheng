@@ -221,10 +221,10 @@ host 的 grant 提供：
 `state.star_patterns` 由当前命盘调用
 `star_patterns(chart, StarPatternContext{month_branch, day_birth})`
 生成（月支取当前四柱/节气月支或显式规则输入，昼夜取已提交值），只含
-当前 91 条规则的命中名；页面显示其两行摘要（前缀“星格：”，超过两行以“…”
+当前 94 条规则的命中名；页面显示其两行摘要（前缀“星格：”，超过两行以“…”
 截断），该状态保留完整名单供 LAP 核对；`state.star_pattern_natures`
 按同一顺序给出 `吉`/`忌`/`未分`。无命中时状态为空，页面显示
-“星格：无命中（首批 91 条规则）”；七政视图不可用时同样为空。该状态与
+“星格：无命中（首批 94 条规则）”；七政视图不可用时同样为空。该状态与
 `state.guaqi` 一样由当前七政视图给出，不随盘种菜单切换自动清空。
 `state.flow_age`、`state.flow_year`、`state.flow_limit_house`、
 `state.flow_small_limit`、`state.flow_shensha` 与
