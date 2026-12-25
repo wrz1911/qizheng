@@ -16,7 +16,8 @@ find_package(tyme 1.2.1 CONFIG REQUIRED)
 add_library(qizheng_core STATIC
     src/core.cpp
     src/mansion.cpp
-    src/life.cpp)
+    src/life.cpp
+    src/ziqi.cpp)
 add_library(Qizheng::Core ALIAS qizheng_core)
 target_compile_features(qizheng_core PUBLIC cxx_std_26)
 target_include_directories(qizheng_core PUBLIC

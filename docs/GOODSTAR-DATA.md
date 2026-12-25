@@ -73,6 +73,20 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
 - 原书出处（《张果星宗》《星学大成》《元史》等）与 GoodStar 的取舍说明
   见源文件的 `sources`、`method` 与 `decided` 字段。
 
+### 起法（methods.json）
+
+- 原始文件：[`../third_party/goodstar/methods.json`](../third_party/goodstar/methods.json)
+  （源仓库 `data/methods.json` 的未修改副本；SHA-256
+  `dde47e017be34336b70e0fecd7ade9700b3c4b3db0ec079eee7fea191411b699`）
+- 派生文件：[`../src/goodstar_ziqi.inc`](../src/goodstar_ziqi.inc)，
+  由 [`../tools/generate_goodstar_ziqi.py`](../tools/generate_goodstar_ziqi.py)
+  生成，只提取紫气的起算常数与周期；数值未改动。
+- 文件同时包含 `lifePalace`、`lifeDegree` 与 `ziqi` 三项起法。前两项已在
+  `qizheng::life_palace`、`qizheng::life_degree` 中按文本口径实现；
+  `ziqi` 的周期与起算常数用于 `qizheng::ziqi_position`。
+- 源书中出处（《张果星宗》《星学大成》《明史》等）见该文件的 `sources`、
+  `method` 与 `decided` 字段。
+
 ## ΔT 使用约定
 
 - 本仓库的 `qizheng::CivilTimeBasis::Ut1` 路径使用该年表计算
@@ -86,12 +100,13 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
 更新数据时，在仓库根目录运行
 `python3 tools/generate_goodstar_delta_t.py` 重新生成派生表。
 
-## 宿度、距星与量天尺使用约定
+## 宿度、距星、量天尺与起法使用约定
 
 - 宿度与距星的数据来源、算法、API 与边界记录见
   [MANSIONS.md](MANSIONS.md)。
 - 十二宫过宫、命宫、命度与量天尺的使用口径见
   [LIFE.md](LIFE.md)。
+- 紫气的公式、时间尺度与验证边界见 [ZIQI.md](ZIQI.md)。
 - 当前宿制只实现了 `MansionScheme::Shoushi`（授时历黄道宿度）；
   距星位置是单独的真赤道坐标接口，尚未用它定义第二套宿制。
 - `MansionStarSet::ShoushiHistorical` 只影响觜、参两宿；其他宿与
@@ -99,12 +114,12 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
 - 更新宿度或距星数据时，在仓库根目录运行
   `python3 tools/generate_goodstar_mansions.py` 重新生成两张派生表；
   更新量天尺时运行 `python3 tools/generate_goodstar_life_ruler.py`。
+  更新起法时运行 `python3 tools/generate_goodstar_ziqi.py`。
 
 ## 尚未导入或尚未实现
 
 以下内容尚未实现，或数据尚未导入，不能视为已实现：
 
-- 紫气起法（`methods.json` 尚未导入）；
 - 十二宫宫名（命、财、兄、田等）与身宫、身度；
 - 《郑氏星案》四十盘、大限年数、用恩仇难、庙旺、神煞、化曜、星格等。
 

@@ -50,6 +50,8 @@ TT/TDB。返回值是 J2000/ICRF 质心位置与速度，以及地心视黄道�
 - 二十八宿：授时历黄道宿度与距星真赤道位置（自行、岁差、章动）见
   [MANSIONS.md](MANSIONS.md)；
 - 十二宫过宫、命宫与命度见 [LIFE.md](LIFE.md)；
+- 紫气位置：按 GoodStar `methods.json` 的 `ziqi` 口径推算，见
+  [ZIQI.md](ZIQI.md)；
 - 速度：SPK 位置 Chebyshev 系数求导（km/day）；
 - 参考验证：`jplephem` 质心状态、Skyfield/DE440s 视位置、
   Skyfield 与 GoodStar ΔT 时间尺度参考值；
@@ -60,7 +62,6 @@ TT/TDB。返回值是 J2000/ICRF 质心位置与速度，以及地心视黄道�
 - IERS EOP/DUT1；本地时区/DST 规则；
 - Topocentric 视差、观测者高程；
 - 外行星中心修正（Jupiter/Saturn 等）与更精细的月球质心归一化；
-- 紫气的传统起法（数据来源与观测验证留待领域/数据层）；
 - 基于距星另行定义的宿制（如“今宿制”）；
 - 恒星的周年光行差、视差与相对论偏折（距星当前只到自行、岁差、章动的
   真赤道坐标）；
@@ -81,6 +82,8 @@ TT/TDB。返回值是 J2000/ICRF 质心位置与速度，以及地心视黄道�
 - 二十八宿：GoodStar `qizheng-data` 的授时历宿度（CC BY 4.0）与何柏良
   《中国古代天文基本参考星表》的距星（CC BY 4.0）；详见
   [MANSIONS.md](MANSIONS.md)；
+- 紫气：GoodStar `qizheng-data` 的 `methods.json`（CC BY 4.0）；详见
+  [ZIQI.md](ZIQI.md)；
 - 验证工具：`jplephem`（质心状态）、Skyfield（视位置）与本地 Swiss
   Ephemeris 文件只用于开发期对照。
 

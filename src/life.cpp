@@ -3,7 +3,6 @@
 #include <array>
 #include <cmath>
 #include <expected>
-#include <limits>
 #include <string>
 #include <string_view>
 
@@ -79,26 +78,7 @@ palace_of_longitude(double apparent_ecliptic_longitude_deg, double jd_tdb,
 
     const double x = detail::shoushi_scale_x(apparent_ecliptic_longitude_deg,
                                              jd_tdb);
-    double best_past = std::numeric_limits<double>::max();
-    EarthlyBranch best = EarthlyBranch::Zi;
-    for (const auto& palace : detail::kShoushiPalaces) {
-        if (!valid_branch(palace.branch) || !valid_mansion(palace.mansion)) {
-            return std::unexpected("invalid palace data");
-        }
-        double boundary =
-            detail::shoushi_mansion_start_from_ji_deg(palace.mansion) +
-            palace.degree_du * detail::kDegreesPerAncientDegree;
-        boundary = detail::normalize_degrees(boundary);
-        double past = detail::normalize_degrees(x - boundary);
-        if (past > 360.0 - detail::kBoundaryEpsilonDeg) {
-            past = 0.0;
-        }
-        if (past < best_past) {
-            best_past = past;
-            best = palace.branch;
-        }
-    }
-    return best;
+    return detail::shoushi_palace_at_x(x);
 }
 
 std::expected<std::array<double, kEarthlyBranchCount>, std::string>

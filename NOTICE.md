@@ -7,8 +7,9 @@
 ## 当前状态
 
 本仓库包含自写代码、项目文档，并通过外部 CMake 包依赖 tyme4cpp。当前已导入
-GoodStar `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星与量天尺
-（CC BY 4.0）；JPL DE 星历文件不进入 Git，仍由本地 `data/` 提供。
+GoodStar `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星、量天尺与
+起法（`methods.json`，CC BY 4.0）；JPL DE 星历文件不进入 Git，仍由本地
+`data/` 提供。
 
 ## 已导入
 
@@ -43,14 +44,21 @@ GoodStar `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星与
   派生 C++ 表为 [`src/goodstar_life_ruler.inc`](src/goodstar_life_ruler.inc)。
   修改仅为把 JSON 的宿起点转换为 C++ 常量，数值未改动；原书出处与
   GoodStar 的取舍说明见该 JSON 的 `sources` 与 `decided` 字段。
-  使用口径见 [`docs/LIFE.md`](docs/LIFE.md)。十二宫过宫、命宫与命度的
-  规则按 GoodStar `methods.json` 的 `lifePalace`、`lifeDegree` 口径实现，
-  该规则文本未另行复制进本仓库。
+  使用口径见 [`docs/LIFE.md`](docs/LIFE.md)。
+- **GoodStar `qizheng-data` 的起法（methods.json）**：CC BY 4.0。
+  来源、版本与许可同上。原始文件为
+  [`third_party/goodstar/methods.json`](third_party/goodstar/methods.json)；
+  派生 C++ 表为 [`src/goodstar_ziqi.inc`](src/goodstar_ziqi.inc)。
+  该文件包含 `lifePalace`、`lifeDegree` 与 `ziqi` 三项；前两项按文本口径
+  实现于 [`include/qizheng/life.hpp`](include/qizheng/life.hpp)，`ziqi`
+  的周期与起算常数由 [`tools/generate_goodstar_ziqi.py`](tools/generate_goodstar_ziqi.py)
+  生成，数值未改动。原书出处见该 JSON 的 `sources` 字段；紫气口径见
+  [`docs/ZIQI.md`](docs/ZIQI.md)。
 
 ## 待导入
 
-- **GoodStar `qizheng-data` 的其余数表**：紫气起法、
-  《郑氏星案》四十盘、限运、庙旺、神煞、化曜、星格等；导入时继续
+- **GoodStar `qizheng-data` 的其余数表**：《郑氏星案》四十盘、限运、
+  庙旺、神煞、化曜、星格等；导入时继续
   保留署名、许可链接与修改记录。
 - **何柏良《中国古代天文基本参考星表》**：CC BY 4.0，
   DOI 10.12149/100877；目前仅导入 GoodStar 整理的 28+2 距星条目，更广泛

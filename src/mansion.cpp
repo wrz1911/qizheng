@@ -47,31 +47,9 @@ locate_mansion(double apparent_ecliptic_longitude_deg, double jd_tdb,
         return std::unexpected("longitude and jd_tdb must be finite");
     }
 
-    double x = detail::shoushi_scale_x(apparent_ecliptic_longitude_deg, jd_tdb);
-    // Keep exact boundaries on the 箕/尾 wrap stable against round-off.
-    if (x >= 360.0 - detail::kBoundaryEpsilonDeg) {
-        x = 0.0;
-    }
-
-    double offset = 0.0;
-    double matched_start = 0.0;
-    Mansion matched = Mansion::Ji;
-    for (std::size_t step = 0; step < kMansionCount; ++step) {
-        const Mansion mansion = detail::shoushi_mansion_at_step(step);
-        if (offset > x + detail::kBoundaryEpsilonDeg) {
-            break;
-        }
-        matched = mansion;
-        matched_start = offset;
-        offset += detail::shoushi_mansion_width_deg(mansion);
-    }
-
-    double degree = x - matched_start;
-    if (degree < 0.0) {
-        degree = 0.0;
-    }
-    return MansionPosition{matched, degree,
-                           degree / detail::kDegreesPerAncientDegree};
+    const double x =
+        detail::shoushi_scale_x(apparent_ecliptic_longitude_deg, jd_tdb);
+    return detail::shoushi_mansion_position_at_x(x);
 }
 
 std::expected<std::array<double, kMansionCount>, std::string>

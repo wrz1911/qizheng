@@ -61,7 +61,7 @@ x  = λ - 270 + 9.2217 × 360 / 365.2575 - (p(T) - p(T0))   [模 360]
 
 `shoushi-mansions.json` 的赤道宿度（`equatorial`）尚未生成 C++ 表或接入
 API；十二宫过宫度数（`palaces`）、量天尺、命宫与命度见
-[LIFE.md](LIFE.md)。紫气起法留待后续。
+[LIFE.md](LIFE.md)；紫气见 [ZIQI.md](ZIQI.md)。
 
 ## 距星位置
 

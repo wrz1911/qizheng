@@ -24,3 +24,7 @@ add_test(NAME qizheng.mansion_star COMMAND qizheng_mansion_star_test)
 add_executable(qizheng_life_test life_test.cpp)
 target_link_libraries(qizheng_life_test PRIVATE Qizheng::Core)
 add_test(NAME qizheng.life COMMAND qizheng_life_test)
+
+add_executable(qizheng_ziqi_test ziqi_test.cpp)
+target_link_libraries(qizheng_ziqi_test PRIVATE Qizheng::Core)
+add_test(NAME qizheng.ziqi COMMAND qizheng_ziqi_test)

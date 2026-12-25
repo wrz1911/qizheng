@@ -35,7 +35,7 @@
 ## 命宫
 
 采用《张果星宗》《星学大成》一系口径，按 GoodStar `qizheng-data` 的
-[`methods.json`](https://github.com/goodstar-app/qizheng-data/blob/main/data/methods.json)
+[`methods.json`](../third_party/goodstar/methods.json)
 中 `lifePalace` 方法实现：
 
 ```text
@@ -88,7 +88,6 @@ GoodStar README 报告其自身重算四十盘的结果为：命宫 40/40 相同
 
 - 十二宫宫名（命、财、兄、田等）与由命宫起十二宫的判定；
 - 身宫、身度；
-- 紫气起法；
 - 大限、庙旺、神煞、化曜、星格等规则；
 - 完整四十盘数据集的导入与回归。
 
@@ -96,5 +95,6 @@ GoodStar README 报告其自身重算四十盘的结果为：命宫 40/40 相同
 
 宿度与十二宫数据来自 GoodStar `qizheng-data`（CC BY 4.0）；量天尺
 数据亦来自该数据集（CC BY 4.0），其原书出处记录在
-`life-degree-ruler.json` 的 `sources` 中。版本、文件哈希、修改说明与
-署名见 [GOODSTAR-DATA.md](GOODSTAR-DATA.md)。
+`life-degree-ruler.json` 的 `sources` 中；命宫/命度规则来自已导入的
+`methods.json`。版本、文件哈希、修改说明与署名见
+[GOODSTAR-DATA.md](GOODSTAR-DATA.md)。

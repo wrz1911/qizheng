@@ -48,7 +48,8 @@ Moira 是 GPL-2.0 的 Java 排盘程序，使用旧的 Swiss Ephemeris Java 移�
 ## 待办
 
 - 核对并锁定 GoodStar `qizheng-data` 其余数据的具体版本、文件哈希与导入格式；
-  ΔT 年表、授时历宿度、距星与量天尺已经锁定（v1.0.0，见
+  ΔT 年表、授时历宿度、距星、量天尺与起法（`methods.json`）已经锁定
+  （v1.0.0，见
   [docs/GOODSTAR-DATA.md](../GOODSTAR-DATA.md)）；
 - 确定默认宿制与流派、四余定义；命宫/命度当前实现了 GoodStar
   `methods.json` 的授时历口径（见 [docs/LIFE.md](../LIFE.md)），其他流派待定义；

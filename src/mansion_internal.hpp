@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <expected>
+#include <limits>
 #include <string>
 #include <cmath>
 
@@ -81,6 +82,53 @@ inline constexpr double kBoundaryEpsilonDeg = 1e-12;
         offset += shoushi_mansion_width_deg(mansion);
     }
     return 0.0;
+}
+
+[[nodiscard]] inline MansionPosition shoushi_mansion_position_at_x(
+    double x) noexcept {
+    x = normalize_degrees(x);
+    if (x >= 360.0 - kBoundaryEpsilonDeg) {
+        x = 0.0;
+    }
+    double offset = 0.0;
+    double matched_start = 0.0;
+    Mansion matched = Mansion::Ji;
+    for (std::size_t step = 0; step < kMansionCount; ++step) {
+        const Mansion mansion = shoushi_mansion_at_step(step);
+        if (offset > x + kBoundaryEpsilonDeg) {
+            break;
+        }
+        matched = mansion;
+        matched_start = offset;
+        offset += shoushi_mansion_width_deg(mansion);
+    }
+    double degree = x - matched_start;
+    if (degree < 0.0) {
+        degree = 0.0;
+    }
+    return MansionPosition{matched, degree,
+                           degree / kDegreesPerAncientDegree};
+}
+
+[[nodiscard]] inline EarthlyBranch shoushi_palace_at_x(double x) noexcept {
+    x = normalize_degrees(x);
+    double best_past = std::numeric_limits<double>::max();
+    EarthlyBranch best = EarthlyBranch::Zi;
+    for (const auto& palace : kShoushiPalaces) {
+        double boundary =
+            normalize_degrees(shoushi_mansion_start_from_ji_deg(
+                                  palace.mansion) +
+                              palace.degree_du * kDegreesPerAncientDegree);
+        double past = normalize_degrees(x - boundary);
+        if (past > 360.0 - kBoundaryEpsilonDeg) {
+            past = 0.0;
+        }
+        if (past < best_past) {
+            best_past = past;
+            best = palace.branch;
+        }
+    }
+    return best;
 }
 
 [[nodiscard]] inline std::expected<void, std::string>
