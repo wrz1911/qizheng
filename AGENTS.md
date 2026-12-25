@@ -193,14 +193,15 @@ ctest --test-dir build-app --output-on-failure
   见 ADR-0010/ADR-0011/ADR-0012/ADR-0014/ADR-0023/ADR-0024/ADR-0028/
   ADR-0055/ADR-0056 与 SHENSHA.md；
 - 已导入 GoodStar `styles.json`（CC BY 4.0，144 个命名星格与 7 组参数化
-  条目）并实现 60 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
+  条目）并实现 69 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
   与 `star_patterns(chart, context)`；按星曜宫支、明确宿度（日躔/月躔等）、
   命/身宫、人事宫及显式月支/昼夜判定，固定顺序返回标准名与规则摘要；
-  第二批 14 条由 ADR-0074、第三批 8 条由 ADR-0077 扩充；仍不判断命身度、
+  第二批 14 条由 ADR-0074、第三批 8 条由 ADR-0077、第四批 9 条由
+  ADR-0079 扩充；仍不判断命身度、
   神煞/相位/用神/庙旺加权，也不计算强弱/轻重；其余星格待后续；星格吉/忌/未分按来源篇名标注，盘圈与左栏摘要按绿/红/
   正文着色，LAP 新增 `state.star_pattern_natures`；应用摘要与盘圈星格
   外环由 ADR-0053/ADR-0057 接入；见 ADR-0052、ADR-0053、ADR-0057、
-  ADR-0074、ADR-0075、ADR-0077 与
+  ADR-0074、ADR-0075、ADR-0077、ADR-0079 与
   [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
 - 已实现四柱与节气月历法层：`Pillar`、`FourPillars`、
   `FourPillarsOptions`、`LateZiRule`、`pillar_name` 与 `four_pillars`；
@@ -511,7 +512,7 @@ ctest --test-dir build-app --output-on-failure
   开启 `QIZHENG_BUILD_APP` 后为 19/19，应用构建 `-Wall -Wextra -Wpedantic`
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
-  宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余 84 条（需命/身度、
+  宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余 75 条（需命/身度、
   神煞/相位/用神/庙旺等）与吉凶评价，以及大限虚岁到具体
   历法日期的时间轴、流年星/流年神煞、
   行限/顶度；化曜 18 年干化曜、24 表与四规则已在整页显示；
@@ -542,6 +543,28 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政星格规则第四批（2026-12-26，已实现）**：在 60 条基础上再编码
+  9 条明确规则：#18 土号太常（土在丑宫）；#25 土水相激、#71 木土相克、
+  #90 水火相刑、#105 火金交战（两星同宫）；#31 天地开明（水申木亥、
+  命在申亥、罗计分居子午）；#41 山泽通气（木寅金酉、命在酉寅）；
+  #110 玉女嫦娥（水躔轸、月躔张、命度在箕）；#121 虎啸猿吟（木躔尾、
+  火躔觜、命宫在亥或巳）。成对同宫四条按公开讲义与原文“剋/战”口径；
+  天地开明要求罗计在子午任一顺序。木打宝瓶、水泛白羊因原文对命宫
+  条件有异说、宿度也有“娄胃度”等附加口径，本轮不纳入。分类随
+  GoodStar 来源篇名扩为吉 30、忌 27、未分 12，共 69 条；剩余 75 个
+  命名条目与 7 组参数化条目。为让测试中立命盘不误命中，把太白从子
+  移到巳、镇星从午移到辰；测试名称与分类数组扩为 69/30/27，九条各
+  建最小命盘；`qizheng.app` 用相同上下文动态对照。示例盘太阳、太阴、
+  水、金、火、孛同在卯，新增“水火相刑”“火金交战”，命中由 8 增至
+  10，星格顺序为土在木宫、孛犯太阳、日陷奴宫、月躔日宿、水乘火位、
+  水火相刑、火罗犯日、火金交战、荧惑居垣、金乘火位，`state.star_pattern_natures`
+  为“忌、忌、忌、忌、忌、忌、忌、忌、吉、忌”。重拍默认、流年虚岁与
+  盘种菜单 3 张截图（核对 10 个星格名与左栏两行摘要），四柱与输入面板
+  逐像素不变。来源：`src/star_pattern.cpp`、`tests/chart_test.cpp`、
+  `app/src/view_model.cpp`、`app/src/wheel.cpp`、`app/tests/app_test.cpp`；
+  决定见 [ADR-0079](docs/adr/0079-qizheng-star-patterns-fourth-batch.md)、
+  `docs/STAR_PATTERNS.md`、`docs/APP.md`、`docs/LAP.md` 与
+  `docs/GOODSTAR-DATA.md`。
 - **七政流年驾后七神煞（2026-12-26，已实现）**：Java 七政有
   birth/now 双环及 `now_master_display_list` 36 项；ADR-0073 明确不照搬
   其 `.prop` 显示名单，因此本轮改从公开典籍取“驾后”口径。《星学大成》
@@ -1811,4 +1834,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0076](docs/adr/0076-app-western-comparison-chart.md)
 - [ADR-0077](docs/adr/0077-qizheng-star-patterns-third-batch.md)
 - [ADR-0078](docs/adr/0078-qizheng-flow-after-shensha.md)
+- [ADR-0079](docs/adr/0079-qizheng-star-patterns-fourth-batch.md)
 - [NOTICE.md](NOTICE.md)
