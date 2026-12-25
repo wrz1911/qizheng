@@ -16,7 +16,9 @@
 
 > 后续：[ADR-0036](0036-western-composite-domain.md) 已实现组合中点盘
 > 领域；[ADR-0037](0037-app-western-composite-chart.md) 已接入组合盘
-> 单轮页（第二盘由启动参数输入）；关系盘应用页与第二盘界面输入仍待后续。
+> 单轮页（第二盘由启动参数输入）；
+> [ADR-0038](0038-app-partner-input-panel.md) 已接入第二盘输入面板；
+> 关系盘应用页仍待后续。
 
 ## 背景
 

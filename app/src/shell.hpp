@@ -26,6 +26,10 @@ inline constexpr float kShellTopBarHeight = 40.0f;
 inline constexpr float kShellInputPanelWidth = 540.0f;
 inline constexpr float kShellInputPanelHeight = 610.0f;
 
+/// 第二盘面板的固定窗口逻辑尺寸。
+inline constexpr float kShellPartnerPanelWidth = 540.0f;
+inline constexpr float kShellPartnerPanelHeight = 310.0f;
+
 /// 应用支持的七个盘种。
 enum class ChartKind : std::uint8_t {
     Qizheng,
@@ -89,8 +93,8 @@ inline constexpr std::size_t kChartKindCount = 7;
     return kind != ChartKind::Qizheng;
 }
 
-/// 外壳绘制所需的七政、西洋本命、两种返照、流年与推运视图，以及当前
-/// 输入；由主程序持有，可能为空指针。
+/// 外壳绘制所需的七政、西洋本命、两种返照、流年、推运与组合盘视图，
+/// 以及当前输入与第二盘覆盖值；由主程序持有，可能为空指针。
 struct ShellViews {
     const ChartViewModel* qizheng = nullptr;
     const WesternViewModel* western = nullptr;
@@ -100,6 +104,7 @@ struct ShellViews {
     const WesternViewModel* western_transit = nullptr;
     const WesternViewModel* western_progression = nullptr;
     const WesternViewModel* western_composite = nullptr;
+    const PartnerInputCurrent* partner = nullptr;
 };
 
 /// 输入面板内控件的窗口坐标布局；只依赖面板矩形，便于无头命中测试。
@@ -119,6 +124,19 @@ struct ShellInputLayout {
 };
 
 [[nodiscard]] ShellInputLayout shell_input_layout(
+    const libliui::core::Rect& panel) noexcept;
+
+/// 第二盘面板内控件的窗口坐标布局；只依赖面板矩形，便于无头命中测试。
+struct ShellPartnerLayout {
+    libliui::core::Rect time_field{};
+    libliui::core::Rect basis_control{};
+    libliui::core::Rect latitude_field{};
+    libliui::core::Rect longitude_field{};
+    libliui::core::Rect apply_button{};
+    libliui::core::Rect close_button{};
+};
+
+[[nodiscard]] ShellPartnerLayout shell_partner_layout(
     const libliui::core::Rect& panel) noexcept;
 
 /// 返回分段控件中命中的段号（0 起），未命中返回 -1。
@@ -155,10 +173,27 @@ struct ShellState {
     bool input_apply_hovered = false;
     bool input_close_hovered = false;
     bool input_apply_requested = false;
+    bool partner_button_hovered = false;
+    libliui::core::Rect partner_button_rect{};
+    bool partner_open = false;
+    int partner_focus = -1;
+    qizheng::CivilTimeBasis partner_time_basis =
+        qizheng::CivilTimeBasis::Utc;
+    /// 打开面板时第二盘时刻是否来自原始 JD 覆盖值。
+    bool partner_time_jd_override = false;
+    std::string partner_error;
+    /// 0=第二盘时刻，1=纬度，2=经度。
+    std::array<std::optional<libliui::ui::TextEdit>, 3> partner_edits;
+    libliui::core::Rect partner_panel_rect{};
+    int partner_hovered_field = -1;
+    int partner_basis_hover = -1;
+    bool partner_apply_hovered = false;
+    bool partner_close_hovered = false;
+    bool partner_apply_requested = false;
 };
 
 /// 盘种菜单项；当前盘种带 `checked` 标志，顺序固定为七政四余、西洋占星、
-/// 太阳返照、太阴返照、流年。
+/// 太阳返照、太阴返照、流年、推运、组合盘。
 [[nodiscard]] std::array<libliui::ui::MenuItem, kChartKindCount>
 chart_menu_items(ChartKind current);
 
@@ -177,6 +212,13 @@ chart_menu_items(ChartKind current);
 
 /// 从输入面板的文本框与分段选择收集当前草稿。
 [[nodiscard]] ChartInputDraft shell_input_draft(const ShellState& state);
+
+/// 关闭第二盘面板并清除草稿焦点与错误。
+void close_partner_panel(ShellState& state) noexcept;
+
+/// 从第二盘面板的文本框与分段选择收集当前草稿。
+[[nodiscard]] PartnerInputDraft shell_partner_input_draft(
+    const ShellState& state);
 
 /// 绘制顶部菜栏、时间/地点面板、当前盘种页面与弹出的盘种菜单。
 [[nodiscard]] libliui_result draw_shell_page(

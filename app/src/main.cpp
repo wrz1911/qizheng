@@ -63,6 +63,81 @@ using libliui::core::Canvas;
 using libliui::core::Window;
 using qizheng::EarthlyBranch;
 
+struct PartnerSettings {
+    std::optional<qizheng::CivilDateTime> civil_time;
+    qizheng::CivilTimeBasis civil_basis = qizheng::CivilTimeBasis::Utc;
+    std::optional<double> jd_tdb;
+    std::optional<double> jd_ut1;
+    std::optional<double> latitude_deg;
+    std::optional<double> longitude_deg;
+};
+
+[[nodiscard]] bool build_partner_request(
+    const qizheng::western::ChartRequest& base,
+    const PartnerSettings& settings,
+    qizheng::western::ChartRequest& out, std::string& error) {
+    double tdb = base.jd_tdb;
+    double ut1 = base.jd_ut1;
+    double tt = base.jd_tt;
+    if (settings.civil_time) {
+        const auto resolved = qizheng::app::resolve_civil_time(
+            *settings.civil_time, settings.civil_basis);
+        if (!resolved) {
+            error = "第二盘时间输入失败：" + resolved.error();
+            return false;
+        }
+        tdb = resolved->jd_tdb;
+        ut1 = resolved->jd_ut1;
+        const auto derived = qizheng::tt_jd_from_tdb(tdb);
+        if (!derived) {
+            error = "第二盘 TT 计算失败：" + derived.error();
+            return false;
+        }
+        tt = *derived;
+    } else if (settings.jd_tdb) {
+        tdb = *settings.jd_tdb;
+        ut1 = *settings.jd_ut1;
+        const auto derived = qizheng::tt_jd_from_tdb(tdb);
+        if (!derived) {
+            error = "第二盘 TT 计算失败：" + derived.error();
+            return false;
+        }
+        tt = *derived;
+    }
+    if (!std::isfinite(tdb) || !std::isfinite(ut1) ||
+        !std::isfinite(tt)) {
+        error = "第二盘时间无效";
+        return false;
+    }
+    const qizheng::GeoLocation location{
+        settings.latitude_deg.value_or(base.location.latitude_deg),
+        settings.longitude_deg.value_or(base.location.longitude_deg)};
+    out = qizheng::western::ChartRequest{tdb, ut1, tt, location,
+                                         base.options};
+    return true;
+}
+
+void fill_partner_input_current(
+    const PartnerSettings& settings,
+    qizheng::app::PartnerInputCurrent& current) {
+    current = {};
+    current.time_basis = settings.civil_basis;
+    if (settings.civil_time) {
+        current.time_text =
+            qizheng::app::format_civil_time(*settings.civil_time);
+    } else if (settings.jd_tdb) {
+        current.time_jd_override = true;
+    }
+    if (settings.latitude_deg) {
+        current.latitude_text =
+            qizheng::app::format_coordinate(*settings.latitude_deg);
+    }
+    if (settings.longitude_deg) {
+        current.longitude_text =
+            qizheng::app::format_coordinate(*settings.longitude_deg);
+    }
+}
+
 struct Options {
     std::string ephemeris = QIZHENG_DEFAULT_EPHEMERIS;
     double jd_tdb = 2461000.5;
@@ -610,6 +685,7 @@ struct LapRuntime {
     qizheng::app::ShellState* shell = nullptr;
     qizheng::app::ShellViews* views = nullptr;
     std::function<void()> apply_input;
+    std::function<void()> apply_partner_input;
     std::uint64_t command_token = 0;
 
     ~LapRuntime() {
@@ -711,6 +787,21 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
     input_button.actions = kClickActions;
     input_button.action_count = 1;
     objects.push_back(input_button);
+
+    libliui_canvas_agency_object partner_button{};
+    partner_button.struct_size = sizeof(partner_button);
+    partner_button.id = "topbar.partner";
+    partner_button.role = "button";
+    partner_button.name = "第二盘";
+    partner_button.description = "打开或关闭第二盘输入面板";
+    partner_button.bounds = libliui_rect{
+        state.partner_button_rect.x, state.partner_button_rect.y,
+        state.partner_button_rect.width,
+        state.partner_button_rect.height};
+    partner_button.flags = LIBLIUI_AGENCY_NODE_FOCUSABLE;
+    partner_button.actions = kClickActions;
+    partner_button.action_count = 1;
+    objects.push_back(partner_button);
 
     if (state.menu_open) {
         const auto items = qizheng::app::chart_menu_items(state.kind);
@@ -874,6 +965,107 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
         add_button("input.close", "取消", layout.close_button);
     }
 
+    if (state.partner_open) {
+        const qizheng::app::ShellPartnerLayout layout =
+            qizheng::app::shell_partner_layout(state.partner_panel_rect);
+        const auto add_partner_field =
+            [&](const char* id, const char* name, std::size_t index,
+                const libliui::core::Rect& rect) {
+                const auto& edit = state.partner_edits[index];
+                libliui_canvas_agency_object object{};
+                object.struct_size = sizeof(object);
+                object.id = id;
+                object.role = "text_field";
+                object.name = name;
+                object.value =
+                    store(edit ? std::string{edit->text()}
+                               : std::string{});
+                object.description =
+                    "点击聚焦后用 input.inject 输入文本";
+                object.bounds = libliui_rect{
+                    rect.x, rect.y, rect.width, rect.height};
+                object.flags =
+                    static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_FOCUSABLE) |
+                    static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_HAS_TEXT) |
+                    static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_EDITABLE);
+                if (state.partner_focus == static_cast<int>(index)) {
+                    object.flags |=
+                        static_cast<std::uint32_t>(
+                            LIBLIUI_AGENCY_NODE_FOCUSED);
+                }
+                object.actions = kClickActions;
+                object.action_count = 1;
+                objects.push_back(object);
+            };
+        add_partner_field("partner_input.time", "第二盘时刻", 0,
+                          layout.time_field);
+        add_partner_field("partner_input.latitude", "第二盘纬度", 1,
+                          layout.latitude_field);
+        add_partner_field("partner_input.longitude", "第二盘经度", 2,
+                          layout.longitude_field);
+
+        const auto add_partner_option =
+            [&](const char* id, const char* name,
+                const libliui::core::Rect& rect, bool checked) {
+                libliui_canvas_agency_object object{};
+                object.struct_size = sizeof(object);
+                object.id = id;
+                object.role = "radio_button";
+                object.name = name;
+                object.bounds = libliui_rect{
+                    rect.x, rect.y, rect.width, rect.height};
+                object.flags =
+                    static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_FOCUSABLE);
+                if (checked) {
+                    object.flags |=
+                        static_cast<std::uint32_t>(
+                            LIBLIUI_AGENCY_NODE_CHECKED);
+                }
+                object.actions = kClickActions;
+                object.action_count = 1;
+                objects.push_back(object);
+            };
+        const libliui::core::Rect basis_rect = layout.basis_control;
+        const float basis_half = basis_rect.width * 0.5f;
+        add_partner_option(
+            "partner_input.basis.utc", "第二盘时间基准 UTC",
+            libliui::core::Rect{basis_rect.x, basis_rect.y, basis_half,
+                                basis_rect.height},
+            state.partner_time_basis == qizheng::CivilTimeBasis::Utc);
+        add_partner_option(
+            "partner_input.basis.ut1", "第二盘时间基准 UT1",
+            libliui::core::Rect{basis_rect.x + basis_half,
+                                basis_rect.y, basis_half,
+                                basis_rect.height},
+            state.partner_time_basis == qizheng::CivilTimeBasis::Ut1);
+
+        const auto add_partner_button =
+            [&](const char* id, const char* name,
+                const libliui::core::Rect& rect) {
+                libliui_canvas_agency_object object{};
+                object.struct_size = sizeof(object);
+                object.id = id;
+                object.role = "button";
+                object.name = name;
+                object.bounds = libliui_rect{
+                    rect.x, rect.y, rect.width, rect.height};
+                object.flags =
+                    static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_FOCUSABLE);
+                object.actions = kClickActions;
+                object.action_count = 1;
+                objects.push_back(object);
+            };
+        add_partner_button("partner_input.apply", "应用",
+                           layout.apply_button);
+        add_partner_button("partner_input.close", "取消",
+                           layout.close_button);
+    }
+
     const auto add_state = [&objects](const char* id, const char* name,
                                       const char* value) {
         libliui_canvas_agency_object object{};
@@ -920,6 +1112,34 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                   : "whole_sign");
     add_state("state.input_day_birth", "输入昼夜（卦气）",
               state.input_day_birth ? "day" : "night");
+    add_state("state.partner_open", "第二盘面板展开",
+              state.partner_open ? "true" : "false");
+    add_state("state.partner_input_error", "第二盘输入错误",
+              store(state.partner_error));
+    add_state("state.partner_input_focus", "第二盘输入焦点",
+              state.partner_focus < 0
+                  ? "none"
+                  : state.partner_focus == 0
+                        ? "time"
+                        : state.partner_focus == 1 ? "latitude"
+                                                   : "longitude");
+    add_state("state.partner_time_basis", "第二盘输入时间基准",
+              state.partner_time_basis ==
+                      qizheng::CivilTimeBasis::Utc
+                  ? "utc"
+                  : "ut1");
+    add_state("state.partner_time_jd_override",
+              "第二盘时刻为 JD 覆盖值",
+              state.partner_time_jd_override ? "true" : "false");
+    const qizheng::app::PartnerInputCurrent partner_fallback;
+    const qizheng::app::PartnerInputCurrent& partner_current =
+        views.partner != nullptr ? *views.partner : partner_fallback;
+    add_state("state.partner_time_text", "当前第二盘覆盖时刻文本",
+              store(partner_current.time_text));
+    add_state("state.partner_latitude", "当前第二盘覆盖纬度",
+              store(partner_current.latitude_text));
+    add_state("state.partner_longitude", "当前第二盘覆盖经度",
+              store(partner_current.longitude_text));
     const qizheng::app::ChartInputCurrent fallback;
     const qizheng::app::ChartInputCurrent& current =
         views.input != nullptr ? *views.input : fallback;
@@ -1081,9 +1301,13 @@ libliui_result LIBLIUI_CALL lap_control_action(
     }
     libliui::core::Rect rect{};
     const bool input_open = runtime->shell->input_open;
+    const bool partner_open = runtime->shell->partner_open;
     const qizheng::app::ShellInputLayout input_layout =
         qizheng::app::shell_input_layout(
             runtime->shell->input_panel_rect);
+    const qizheng::app::ShellPartnerLayout partner_layout =
+        qizheng::app::shell_partner_layout(
+            runtime->shell->partner_panel_rect);
     const auto half_rect =
         [](const libliui::core::Rect& control,
            int index) -> libliui::core::Rect {
@@ -1096,6 +1320,29 @@ libliui_result LIBLIUI_CALL lap_control_action(
         rect = runtime->shell->button_rect;
     } else if (ends_with(node, "topbar.time_location")) {
         rect = runtime->shell->input_button_rect;
+    } else if (ends_with(node, "topbar.partner")) {
+        rect = runtime->shell->partner_button_rect;
+    } else if (partner_open &&
+               ends_with(node, "partner_input.time")) {
+        rect = partner_layout.time_field;
+    } else if (partner_open &&
+               ends_with(node, "partner_input.latitude")) {
+        rect = partner_layout.latitude_field;
+    } else if (partner_open &&
+               ends_with(node, "partner_input.longitude")) {
+        rect = partner_layout.longitude_field;
+    } else if (partner_open &&
+               ends_with(node, "partner_input.basis.utc")) {
+        rect = half_rect(partner_layout.basis_control, 0);
+    } else if (partner_open &&
+               ends_with(node, "partner_input.basis.ut1")) {
+        rect = half_rect(partner_layout.basis_control, 1);
+    } else if (partner_open &&
+               ends_with(node, "partner_input.apply")) {
+        rect = partner_layout.apply_button;
+    } else if (partner_open &&
+               ends_with(node, "partner_input.close")) {
+        rect = partner_layout.close_button;
     } else if (ends_with(node, "chart_menu.qizheng") ||
                ends_with(node, "chart_menu.western") ||
                ends_with(node, "chart_menu.solar_return") ||
@@ -1178,6 +1425,10 @@ libliui_result LIBLIUI_CALL lap_control_action(
     if (runtime->shell->input_apply_requested &&
         runtime->apply_input) {
         runtime->apply_input();
+    }
+    if (runtime->shell->partner_apply_requested &&
+        runtime->apply_partner_input) {
+        runtime->apply_partner_input();
     }
     if (runtime->shell->kind != previous_kind) {
         (void)(*runtime->window)->set_title(
@@ -1328,42 +1579,20 @@ int main(int argc, char** argv) {
     western_options.house_system = options.house_system;
     qizheng::western::ChartRequest western_request{
         jd_tdb, jd_ut1, *jd_tt, options.location, western_options};
-    double partner_jd_tdb = jd_tdb;
-    double partner_jd_ut1 = jd_ut1;
-    if (options.partner_civil_time) {
-        const auto resolved = qizheng::app::resolve_civil_time(
-            *options.partner_civil_time, options.partner_civil_basis);
-        if (!resolved) {
-            std::fprintf(stderr, "第二盘时间输入失败: %s\n",
-                         resolved.error().c_str());
-            return 2;
-        }
-        partner_jd_tdb = resolved->jd_tdb;
-        partner_jd_ut1 = resolved->jd_ut1;
-    } else if (options.partner_jd_tdb) {
-        partner_jd_tdb = *options.partner_jd_tdb;
-        partner_jd_ut1 = *options.partner_jd_ut1;
-    }
-    if (!std::isfinite(partner_jd_tdb) ||
-        !std::isfinite(partner_jd_ut1)) {
-        std::fputs("第二盘时间无效\n", stderr);
+    qizheng::app::PartnerInputCurrent partner_input_current;
+    PartnerSettings partner_settings{
+        options.partner_civil_time, options.partner_civil_basis,
+        options.partner_jd_tdb, options.partner_jd_ut1,
+        options.partner_latitude_deg, options.partner_longitude_deg};
+    fill_partner_input_current(partner_settings, partner_input_current);
+    qizheng::western::ChartRequest partner_request = western_request;
+    std::string partner_request_error;
+    if (!build_partner_request(western_request, partner_settings,
+                               partner_request,
+                               partner_request_error)) {
+        std::fprintf(stderr, "%s\n", partner_request_error.c_str());
         return 2;
     }
-    const auto partner_tt =
-        qizheng::tt_jd_from_tdb(partner_jd_tdb);
-    if (!partner_tt) {
-        std::fprintf(stderr, "第二盘 TT 计算失败: %s\n",
-                     partner_tt.error().c_str());
-        return 1;
-    }
-    const qizheng::GeoLocation partner_location{
-        options.partner_latitude_deg.value_or(
-            options.location.latitude_deg),
-        options.partner_longitude_deg.value_or(
-            options.location.longitude_deg)};
-    qizheng::western::ChartRequest partner_request{
-        partner_jd_tdb, partner_jd_ut1, *partner_tt,
-        partner_location, western_options};
     std::optional<qizheng::app::WesternViewModel> western_view;
     auto western_result = qizheng::app::make_western_view_model(
         *ephemeris, western_request);
@@ -1484,7 +1713,8 @@ int main(int argc, char** argv) {
         western_lunar_return_view ? &*western_lunar_return_view : nullptr,
         western_transit_view ? &*western_transit_view : nullptr,
         western_progression_view ? &*western_progression_view : nullptr,
-        western_composite_view ? &*western_composite_view : nullptr};
+        western_composite_view ? &*western_composite_view : nullptr,
+        &partner_input_current};
     if (!qizheng::app::register_shell_leaf(resources, shell_views,
                                            shell_state, *theme)) {
         std::fprintf(stderr, "注册盘面外壳失败\n");
@@ -1524,8 +1754,6 @@ int main(int argc, char** argv) {
         }
         qizheng::ChartRequest next_request = request;
         qizheng::western::ChartRequest next_western = western_request;
-        qizheng::western::ChartRequest next_partner_western =
-            partner_request;
         qizheng::app::RuleInput next_rule = rule_input;
         std::string next_time_source = time_source;
         std::string next_footer_prefix = footer_prefix;
@@ -1560,7 +1788,14 @@ int main(int argc, char** argv) {
         }
         next_western.location = parsed->location;
         next_western.options.house_system = parsed->house_system;
-        next_partner_western.options.house_system = parsed->house_system;
+        qizheng::western::ChartRequest next_partner_western = next_western;
+        std::string next_partner_error;
+        if (!build_partner_request(next_western, partner_settings,
+                                   next_partner_western,
+                                   next_partner_error)) {
+            shell_state.input_error = next_partner_error;
+            return;
+        }
         auto next_view = qizheng::app::make_chart_view_model(
             *ephemeris, next_request, next_rule, parsed->day_birth,
             parsed->flow_age);
@@ -1715,6 +1950,49 @@ int main(int argc, char** argv) {
         shell_state.input_close_hovered = false;
     };
 
+    auto apply_partner_input = [&]() {
+        shell_state.partner_apply_requested = false;
+        const qizheng::app::PartnerInputDraft draft =
+            qizheng::app::shell_partner_input_draft(shell_state);
+        const auto parsed =
+            qizheng::app::parse_partner_input(draft);
+        if (!parsed) {
+            shell_state.partner_error = parsed.error();
+            return;
+        }
+        PartnerSettings next_settings = partner_settings;
+        next_settings.civil_basis = draft.time_basis;
+        if (parsed->time_given) {
+            next_settings.civil_time = parsed->time;
+            next_settings.jd_tdb.reset();
+            next_settings.jd_ut1.reset();
+        } else if (!partner_input_current.time_jd_override) {
+            next_settings.civil_time.reset();
+            next_settings.jd_tdb.reset();
+            next_settings.jd_ut1.reset();
+        }
+        next_settings.latitude_deg = parsed->latitude_deg;
+        next_settings.longitude_deg = parsed->longitude_deg;
+        qizheng::western::ChartRequest next_partner_request =
+            partner_request;
+        std::string error;
+        if (!build_partner_request(western_request, next_settings,
+                                   next_partner_request, error)) {
+            shell_state.partner_error = error;
+            return;
+        }
+        auto next_composite = build_composite_view(
+            western_request, next_partner_request, footer_prefix);
+        partner_settings = std::move(next_settings);
+        partner_request = std::move(next_partner_request);
+        fill_partner_input_current(partner_settings,
+                                   partner_input_current);
+        western_composite_view = std::move(next_composite);
+        shell_views.western_composite =
+            western_composite_view ? &*western_composite_view : nullptr;
+        qizheng::app::close_partner_panel(shell_state);
+    };
+
     const bool snapshot = !options.snapshot.empty();
     std::vector<std::uint8_t> captured;
     std::uint32_t captured_width = 0;
@@ -1817,6 +2095,9 @@ int main(int argc, char** argv) {
         if (shell_state.input_apply_requested) {
             apply_input();
         }
+        if (shell_state.partner_apply_requested) {
+            apply_partner_input();
+        }
         bool view_changed = false;
         if (!shell_consumed &&
             shell_state.kind == qizheng::app::ChartKind::Qizheng &&
@@ -1858,6 +2139,9 @@ int main(int argc, char** argv) {
         if (shell_state.input_apply_requested) {
             apply_input();
         }
+        if (shell_state.partner_apply_requested) {
+            apply_partner_input();
+        }
         if (window && shell_state.kind != previous) {
             (void)window->set_title(window_title(shell_state.kind));
         }
@@ -1866,6 +2150,26 @@ int main(int argc, char** argv) {
         }
     };
     callbacks.text_input = [&](const libliui::core::TextInputEvent& event) {
+        if (shell_state.partner_open &&
+            shell_state.partner_focus >= 0 &&
+            shell_state.partner_focus <
+                static_cast<int>(shell_state.partner_edits.size())) {
+            auto& edit = shell_state.partner_edits[
+                static_cast<std::size_t>(shell_state.partner_focus)];
+            if (!edit) {
+                return;
+            }
+            auto result = edit->apply_text_input(event);
+            if (!result) {
+                shell_state.partner_error = "写入第二盘文本失败";
+            } else if (*result) {
+                shell_state.partner_error.clear();
+            }
+            if (window) {
+                (void)window->request_frame();
+            }
+            return;
+        }
         if (!shell_state.input_open || shell_state.input_focus < 0 ||
             shell_state.input_focus >=
                 static_cast<int>(shell_state.input_edits.size())) {
@@ -1910,6 +2214,7 @@ int main(int argc, char** argv) {
         runtime->shell = &shell_state;
         runtime->views = &shell_views;
         runtime->apply_input = apply_input;
+        runtime->apply_partner_input = apply_partner_input;
 
         libliui_agency_grant grant{};
         grant.struct_size = static_cast<std::uint32_t>(sizeof(grant));

@@ -68,7 +68,8 @@ host 的 grant 提供：
 | 节点 | 角色 | 动作 | 含义 |
 |---|---|---|---|
 | `qizheng:object:topbar.chart_kind` | button | `click` | 顶部“盘种”按钮；打开/收起盘种菜单 |
-| `qizheng:object:topbar.time_location` | button | `click` | 顶部“时间/地点”按钮；打开/收起输入面板 |
+| `qizheng:object:topbar.time_location` | button | `click` | 顶部“时间/地点”按钮；打开/收起第一盘输入面板 |
+| `qizheng:object:topbar.partner` | button | `click` | 顶部“第二盘”按钮；打开/收起第二盘输入面板 |
 | `qizheng:object:chart_menu.qizheng` | menu_item | `click` | 菜单展开时才存在；切到七政四余，当前项带 checked |
 | `qizheng:object:chart_menu.western` | menu_item | `click` | 菜单展开时才存在；切到西洋占星，当前项带 checked |
 | `qizheng:object:chart_menu.solar_return` | menu_item | `click` | 菜单展开时才存在；切到太阳返照，当前项带 checked |
@@ -91,6 +92,13 @@ host 的 grant 提供：
 | `qizheng:object:input.day.night` | radio_button | `click` | 面板打开时才存在；卦气用夜生 |
 | `qizheng:object:input.apply` | button | `click` | 面板打开时才存在；提交草稿并重建七政、西洋本命、返照与流年视图 |
 | `qizheng:object:input.close` | button | `click` | 面板打开时才存在；取消并关闭面板 |
+| `qizheng:object:partner_input.time` | text_field | `click` | 第二盘面板打开时才存在；第二盘民用时刻文本 |
+| `qizheng:object:partner_input.latitude` | text_field | `click` | 第二盘面板打开时才存在；第二盘纬度文本 |
+| `qizheng:object:partner_input.longitude` | text_field | `click` | 第二盘面板打开时才存在；第二盘经度文本 |
+| `qizheng:object:partner_input.basis.utc` | radio_button | `click` | 第二盘面板打开时才存在；第二盘民用时基准 UTC |
+| `qizheng:object:partner_input.basis.ut1` | radio_button | `click` | 第二盘面板打开时才存在；第二盘民用时基准 UT1 |
+| `qizheng:object:partner_input.apply` | button | `click` | 第二盘面板打开时才存在；提交第二盘覆盖值并重建组合盘 |
+| `qizheng:object:partner_input.close` | button | `click` | 第二盘面板打开时才存在；取消并关闭面板 |
 
 状态节点：
 
@@ -105,6 +113,14 @@ host 的 grant 提供：
 | `state.input_time_basis` | 面板当前选中的 UTC/UT1（草稿选择） |
 | `state.input_house_system` | 面板当前选中的宫制（草稿选择） |
 | `state.input_day_birth` | 面板当前选中的昼夜（草稿选择）：`day`/`night` |
+| `state.partner_open` | 第二盘面板是否展开 |
+| `state.partner_input_error` | 第二盘提交校验/换算错误；空字符串表示无错误 |
+| `state.partner_input_focus` | 第二盘文本框焦点：`none`、`time`、`latitude`、`longitude` |
+| `state.partner_time_basis` | 第二盘面板当前选中的 UTC/UT1（草稿选择） |
+| `state.partner_time_jd_override` | 打开第二盘面板时第二盘时刻是否来自命令行 JD 覆盖值 |
+| `state.partner_time_text` | 当前第二盘覆盖时刻文本（民用时；空表示沿用第一盘或 JD 覆盖） |
+| `state.partner_latitude` | 当前第二盘覆盖纬度文本（四位小数；空表示沿用第一盘） |
+| `state.partner_longitude` | 当前第二盘覆盖经度文本（四位小数；空表示沿用第一盘） |
 | `state.has_civil_time` | 当前已提交输入是否带民用时文本 |
 | `state.time_text` | 已提交民用时文本（`YYYY-MM-DD HH:MM:SS`） |
 | `state.time_basis` | 已提交时间基准：`utc`/`ut1` |
@@ -165,8 +181,12 @@ UT1 … · 推运 UT1 … · 年龄 … 年`；目标留空时末尾还有 `说�
 
 `state.composite` 对应已构建的组合盘视图，格式为 `第一盘 UT1 … · 第二盘
 UT1 … · 地点一 北纬 … · 东经 … · 地点二 北纬 … · 东经 … · 说明 中点合成
-· 不合成速度`。第二盘由启动参数 `--partner-*` 提供，未给出的时刻/坐标取
-第一盘；两盘任一不可用或合成失败时该状态为空，组合盘页显示不可用。
+· 不合成速度`。第二盘由启动参数 `--partner-*` 或顶部“第二盘”面板提供，
+未覆盖的时刻/坐标沿用第一盘；两盘任一不可用或合成失败时该状态为空，
+组合盘页显示不可用。`state.partner_time_text`/`state.partner_latitude`/
+`state.partner_longitude` 显示第二盘的显式覆盖值（不是生效值）；
+`state.partner_time_jd_override` 只在第二盘面板打开时反映当前时刻是否为
+命令行 JD 覆盖值。
 
 `<prefix>:canvas` 及其 `state` 子节点由 CanvasAgency 提供窗口尺寸、
 缩放和变换信息。状态节点使用零尺寸 bounds；它们用于观察，不是点击目标。
@@ -215,8 +235,8 @@ LAP 客户端应使用 `observe.snapshot` 得到的 bounds，而不是假设固�
 输入面板的语义动作同样通过当前 bounds 点击；文本框的 `click` 只负责
 聚焦，文本内容用 `input.inject` 的 `text`/`key` 事件写入。`input.apply`
 会调用与真实“应用”按钮相同的提交函数，并在四柱用时存在时更新七政
-年/月/时柱、在昼夜变化时更新卦气后重建七政、西洋本命与太阳/太阴返照
-视图。`input.local_time` 是与
+年/月/时柱、在昼夜变化时更新卦气后重建七政、西洋本命、太阳/太阴返照、
+流年、推运与组合盘视图。`input.local_time` 是与
 `input.time` 独立的四柱用时字段：
 
 ```sh
@@ -266,8 +286,13 @@ libliui 公共的 `Window::inject_pointer/key/text_input/touch` 进入，与真�
 语义对象读取 bounds。键盘 `mods` 使用 shift=1、ctrl=2、alt=4、super=8。
 `text`/`ime` 事件只有在有焦点文本字段时才会写入；字段点击、焦点和值
 由 `input.*` 与 `state.input_focus` 观察。`Tab`、`Shift+Tab`、回车与
-`Esc` 同样通过 `key` 事件进入面板的键盘路径；面板有七个文本字段
-（星盘时刻、四柱用时、纬度、经度、流年虚岁、返照目标、目标时刻）。
+`Esc` 同样通过 `key` 事件进入面板的键盘路径；第一盘面板有七个文本字段
+（星盘时刻、四柱用时、纬度、经度、流年虚岁、返照目标、目标时刻），
+第二盘面板有三个文本字段（第二盘时刻、纬度、经度）。`topbar.partner`
+与 `partner_input.*` 的 `click` 走同一指针状态机，`partner_input.apply`
+与真实“应用”按钮共用第二盘提交函数：空时刻在非 JD 覆盖时清除时刻
+覆盖、空坐标清除对应覆盖，空时刻遇到 JD 覆盖时保持 JD；应用后只重建
+组合盘与 `state.composite`。
 
 ## 窗口帧捕获
 
@@ -346,6 +371,9 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
 - `act` 打开 `topbar.time_location` 后面板展开，`input.time`/`local_time`/
   `latitude`/`longitude`/`flow_age`/`return_target`/`target_time`、UTC/UT1、
   宫制、昼夜、应用/取消对象与 `state.input_*` 节点出现；
+- `act` 打开 `topbar.partner` 后第二盘面板展开，`partner_input.time`/
+  `latitude`/`longitude`、UTC/UT1、应用/取消对象与 `state.partner_*` 节点
+  出现，且第一盘面板同时关闭；
 - 通过 `act` 聚焦字段并用 `input.inject` 写入
   `2025-08-01T12:00:00`、`39.9042`、`116.4074`，切换整宫制后点击
   `input.apply`，面板关闭且 `state.time_text`、`state.latitude`、
@@ -406,6 +434,19 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   含第一盘/第二盘 UT1、地点一/地点二与“说明 中点合成 · 不合成速度”；
   打开面板修改第一盘时刻与经度并应用后组合盘保持选中，第一盘时间/地点
   更新、第二盘不变；真实快照核对组合盘单轮页、组合信息块与速度“—”；
+- 第二盘输入面板的 LAP 验证：以 `--chart-kind composite` 且不提供第二盘
+  启动参数时初始 `state.composite` 的第二盘等于第一盘；点击
+  `topbar.partner` 后 `state.partner_open` 为 `true`，三个字段初始为空；
+  `partner_input.time`/`.latitude`/`.longitude` 聚焦与 Tab 循环可用，写入
+  民用时与坐标后 `partner_input.apply` 关闭面板并更新
+  `state.partner_time_text`/`state.partner_latitude`/
+  `state.partner_longitude` 与 `state.composite`；修改第一盘时显式第二盘
+  保持不变；清空三个字段并应用后恢复沿用第一盘，之后修改第一盘时第二盘
+  跟随；非法时刻/纬度显示“第二盘时刻格式无效”/“第二盘纬度超出范围”并
+  保持面板；`Esc` 取消不改写状态；以 `--partner-jd-*` 启动时打开面板
+  `state.partner_time_jd_override` 为 `true`、时刻字段为空，留空应用保持
+  原 JD，写入民用时覆盖之；真实快照核对第二盘面板、字段与顶部“第二盘”
+  按钮；
 - 流年虚岁的 LAP 验证：`input.flow_age` 存在，七个文本字段的 Tab 顺序为
   time/local_time/latitude/longitude/flow_age/return_target/target_time；写入 15 并应用后
   `state.flow_age` 为 `15`、`state.flow_year` 为 `戊寅`、

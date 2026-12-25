@@ -74,7 +74,7 @@ using libliui::ui::ThemeColor;
         case ChartKind::WesternProgression:
             return "推运目标时刻与时间/地点可在顶部修改";
         case ChartKind::WesternComposite:
-            return "组合盘使用启动参数指定的两盘时间与地点";
+            return "第二盘与第一盘可在顶部修改";
     }
     return {};
 }
@@ -86,6 +86,13 @@ void clear_input_hover(ShellState& state) noexcept {
     state.input_day_hover = -1;
     state.input_apply_hovered = false;
     state.input_close_hovered = false;
+}
+
+void clear_partner_hover(ShellState& state) noexcept {
+    state.partner_hovered_field = -1;
+    state.partner_basis_hover = -1;
+    state.partner_apply_hovered = false;
+    state.partner_close_hovered = false;
 }
 
 void close_input_panel(ShellState& state) noexcept {
@@ -140,6 +147,7 @@ void set_input_focus(ShellState& state, int field) noexcept {
 }
 
 void open_input_panel(ShellState& state, const ShellViews& views) {
+    close_partner_panel(state);
     state.menu_open = false;
     state.hovered_item = -1;
     state.input_open = true;
@@ -177,6 +185,84 @@ void open_input_panel(ShellState& state, const ShellViews& views) {
         }
         const std::size_t end = values[index].size();
         (void)state.input_edits[index]->set_selection(end, end);
+    }
+}
+
+[[nodiscard]] bool ensure_partner_edits(ShellState& state) {
+    for (auto& edit : state.partner_edits) {
+        if (edit) {
+            continue;
+        }
+        auto created = libliui::ui::TextEdit::create(false);
+        if (!created) {
+            return false;
+        }
+        edit.emplace(std::move(*created));
+    }
+    return true;
+}
+
+void set_partner_focus(ShellState& state, int field) noexcept {
+    if (field < 0 ||
+        field >= static_cast<int>(state.partner_edits.size())) {
+        state.partner_focus = -1;
+        return;
+    }
+    state.partner_focus = field;
+    state.partner_error.clear();
+    auto& edit = state.partner_edits[static_cast<std::size_t>(field)];
+    if (edit) {
+        const std::size_t end = edit->text().size();
+        (void)edit->set_selection(end, end);
+    }
+}
+
+[[nodiscard]] int partner_field_at(const ShellPartnerLayout& layout,
+                                   float x, float y) noexcept {
+    const std::array<const Rect*, 3> fields = {
+        &layout.time_field, &layout.latitude_field,
+        &layout.longitude_field};
+    for (std::size_t index = 0; index < fields.size(); ++index) {
+        if (contains(*fields[index], x, y)) {
+            return static_cast<int>(index);
+        }
+    }
+    return -1;
+}
+
+void open_partner_panel(ShellState& state, const ShellViews& views) {
+    if (state.input_open) {
+        close_input_panel(state);
+    }
+    state.menu_open = false;
+    state.hovered_item = -1;
+    state.partner_open = true;
+    state.partner_focus = -1;
+    state.partner_error.clear();
+    state.partner_apply_requested = false;
+    clear_partner_hover(state);
+
+    if (!ensure_partner_edits(state)) {
+        state.partner_error = "无法初始化第二盘输入字段";
+        return;
+    }
+    const PartnerInputCurrent fallback;
+    const PartnerInputCurrent& current =
+        views.partner != nullptr ? *views.partner : fallback;
+    state.partner_time_basis = current.time_basis;
+    state.partner_time_jd_override = current.time_jd_override;
+    const std::array<std::string, 3> values = {
+        current.time_text, current.latitude_text,
+        current.longitude_text};
+    for (std::size_t index = 0; index < values.size(); ++index) {
+        const auto set =
+            state.partner_edits[index]->set_text(values[index]);
+        if (!set) {
+            state.partner_error = "无法写入第二盘输入字段";
+            return;
+        }
+        const std::size_t end = values[index].size();
+        (void)state.partner_edits[index]->set_selection(end, end);
     }
 }
 
@@ -451,6 +537,190 @@ void open_input_panel(ShellState& state, const ShellViews& views) {
     return LIBLIUI_RESULT_OK;
 }
 
+[[nodiscard]] libliui_result draw_partner_panel(
+    libliui::ui::Canvas& ui_canvas, ShellState& state) {
+    const Rect panel = state.partner_panel_rect;
+    const ShellPartnerLayout layout = shell_partner_layout(panel);
+
+    if (const auto result =
+            ui_canvas.fill(panel, 10.0f, ThemeColor::elevated);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result =
+            ui_canvas.stroke(panel, 10.0f, 1.0f, ThemeColor::border);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result = ui_canvas.draw_text(
+            panel.x + 20.0f, panel.y + 30.0f, "第二盘",
+            TextRole::title, ThemeColor::text);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result = ui_canvas.draw_text(
+            panel.x + 20.0f, panel.y + 52.0f,
+            "留空沿用第一盘；时间基准只用于这里填写的民用时。",
+            TextRole::caption, ThemeColor::text_dim);
+        !result) {
+        return result.error().code;
+    }
+    const auto draw_field =
+        [&](std::size_t index, const Rect& rect,
+            std::string_view placeholder) -> libliui_result {
+        TextFieldDesc desc;
+        const auto& edit = state.partner_edits[index];
+        const std::string_view value =
+            edit ? edit->text() : std::string_view{};
+        desc.value = value;
+        desc.placeholder = placeholder;
+        desc.height = rect.height;
+        if (state.partner_focus == static_cast<int>(index)) {
+            desc.state = TextFieldState::focused;
+        } else if (state.partner_hovered_field ==
+                   static_cast<int>(index)) {
+            desc.state = TextFieldState::hovered;
+        }
+        if (const auto result =
+                libliui::ui::draw_text_field(ui_canvas, rect, desc);
+            !result) {
+            return result.error().code;
+        }
+        if (state.partner_focus != static_cast<int>(index) || !edit) {
+            return LIBLIUI_RESULT_OK;
+        }
+        const std::size_t cursor =
+            std::min(edit->cursor(), value.size());
+        auto width = ui_canvas.measure_text(
+            value.substr(0, cursor), TextRole::label,
+            ThemeColor::text);
+        if (!width) {
+            return width.error().code;
+        }
+        const float caret_x = std::min(
+            rect.x + 12.0f + *width, rect.x + rect.width - 6.0f);
+        if (const auto result = ui_canvas.fill(
+                Rect{caret_x, rect.y + 9.0f, 2.0f,
+                     rect.height - 18.0f},
+                0.0f, ThemeColor::accent);
+            !result) {
+            return result.error().code;
+        }
+        return LIBLIUI_RESULT_OK;
+    };
+
+    const std::string time_label =
+        state.partner_time_jd_override
+            ? "第二盘时刻（JD 覆盖；留空保持）"
+            : "第二盘时刻（留空沿用第一盘）";
+    if (const auto result = ui_canvas.draw_text(
+            layout.time_field.x, panel.y + 72.0f, time_label,
+            TextRole::caption, ThemeColor::text_dim);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result = ui_canvas.draw_text(
+            layout.basis_control.x, panel.y + 72.0f, "时间基准",
+            TextRole::caption, ThemeColor::text_dim);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result = ui_canvas.draw_text(
+            layout.latitude_field.x, panel.y + 132.0f,
+            "第二盘纬度（留空沿用第一盘）", TextRole::caption,
+            ThemeColor::text_dim);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result = ui_canvas.draw_text(
+            layout.longitude_field.x, panel.y + 132.0f,
+            "第二盘经度（留空沿用第一盘）", TextRole::caption,
+            ThemeColor::text_dim);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result = draw_field(
+            0, layout.time_field, "YYYY-MM-DDTHH:MM:SS");
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_field(
+            1, layout.latitude_field, "39.9042");
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_field(
+            2, layout.longitude_field, "116.4074");
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+
+    static constexpr std::array<std::string_view, 2> kBasisLabels = {
+        "UTC", "UT1"};
+    SegmentedDesc basis_desc;
+    basis_desc.labels = kBasisLabels;
+    basis_desc.selected =
+        state.partner_time_basis == qizheng::CivilTimeBasis::Utc ? 0 : 1;
+    basis_desc.hovered = state.partner_basis_hover;
+    basis_desc.height = layout.basis_control.height;
+    if (const auto result = libliui::ui::draw_segmented(
+            ui_canvas, layout.basis_control, basis_desc);
+        !result) {
+        return result.error().code;
+    }
+
+    if (const auto result = ui_canvas.draw_text(
+            panel.x + 20.0f, panel.y + 196.0f,
+            state.partner_time_jd_override
+                ? "当前第二盘时刻为命令行 JD 覆盖值；填写民用时可覆盖。"
+                : "第二盘覆盖值独立保存；清空后回到沿用第一盘。",
+            TextRole::caption, ThemeColor::text_dim);
+        !result) {
+        return result.error().code;
+    }
+    if (state.partner_error.empty()) {
+        if (const auto result = ui_canvas.draw_text(
+                panel.x + 20.0f, panel.y + 226.0f,
+                "Tab 切换字段 · 回车应用 · Esc 取消",
+                TextRole::caption, ThemeColor::text_dim);
+            !result) {
+            return result.error().code;
+        }
+    } else if (const auto result = ui_canvas.draw_text(
+                   panel.x + 20.0f, panel.y + 226.0f,
+                   state.partner_error, TextRole::caption,
+                   ThemeColor::danger);
+               !result) {
+        return result.error().code;
+    }
+
+    ButtonDesc apply_desc;
+    apply_desc.label = "应用";
+    apply_desc.kind = libliui::ui::ButtonKind::primary;
+    apply_desc.height = layout.apply_button.height;
+    if (state.partner_apply_hovered) {
+        apply_desc.state = ButtonState::hovered;
+    }
+    if (const auto result = libliui::ui::draw_button(
+            ui_canvas, layout.apply_button, apply_desc);
+        !result) {
+        return result.error().code;
+    }
+    ButtonDesc close_desc;
+    close_desc.label = "取消";
+    close_desc.kind = libliui::ui::ButtonKind::secondary;
+    close_desc.height = layout.close_button.height;
+    if (state.partner_close_hovered) {
+        close_desc.state = ButtonState::hovered;
+    }
+    if (const auto result = libliui::ui::draw_button(
+            ui_canvas, layout.close_button, close_desc);
+        !result) {
+        return result.error().code;
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
 [[nodiscard]] libliui_result draw_unavailable_page(
     const Canvas& canvas, const Rect& area, const Theme& theme,
     std::string_view message) {
@@ -514,6 +784,32 @@ ShellInputLayout shell_input_layout(const Rect& panel) noexcept {
     };
 }
 
+ShellPartnerLayout shell_partner_layout(const Rect& panel) noexcept {
+    return ShellPartnerLayout{
+        .time_field = Rect{panel.x + 20.0f, panel.y + 80.0f, 330.0f,
+                           36.0f},
+        .basis_control = Rect{panel.x + 362.0f, panel.y + 80.0f, 158.0f,
+                              36.0f},
+        .latitude_field = Rect{panel.x + 20.0f, panel.y + 140.0f, 240.0f,
+                               36.0f},
+        .longitude_field = Rect{panel.x + 280.0f, panel.y + 140.0f,
+                                240.0f, 36.0f},
+        .apply_button = Rect{panel.x + 20.0f, panel.y + 254.0f, 100.0f,
+                             36.0f},
+        .close_button = Rect{panel.x + 132.0f, panel.y + 254.0f, 100.0f,
+                             36.0f},
+    };
+}
+
+void close_partner_panel(ShellState& state) noexcept {
+    state.partner_open = false;
+    state.partner_focus = -1;
+    state.partner_apply_requested = false;
+    state.partner_error.clear();
+    state.partner_time_jd_override = false;
+    clear_partner_hover(state);
+}
+
 int shell_segment_at(const Rect& rect, int count, float x,
                      float y) noexcept {
     if (count <= 0 || rect.width <= 0.0f || !contains(rect, x, y)) {
@@ -540,12 +836,16 @@ std::array<MenuItem, kChartKindCount> chart_menu_items(
 
 bool select_chart_kind(ShellState& state, ChartKind kind) noexcept {
     const bool changed = state.kind != kind || state.menu_open ||
-                         state.hovered_item != -1 || state.input_open;
+                         state.hovered_item != -1 || state.input_open ||
+                         state.partner_open;
     state.kind = kind;
     state.menu_open = false;
     state.hovered_item = -1;
     if (state.input_open) {
         close_input_panel(state);
+    }
+    if (state.partner_open) {
+        close_partner_panel(state);
     }
     return changed;
 }
@@ -555,6 +855,8 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
     const bool was_menu_open = state.menu_open;
     const ShellInputLayout layout =
         shell_input_layout(state.input_panel_rect);
+    const ShellPartnerLayout partner_layout =
+        shell_partner_layout(state.partner_panel_rect);
     bool changed = false;
 
     auto update_hover = [&] {
@@ -568,6 +870,8 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
             contains(state.button_rect, event.x, event.y));
         set(state.input_button_hovered,
             contains(state.input_button_rect, event.x, event.y));
+        set(state.partner_button_hovered,
+            contains(state.partner_button_rect, event.x, event.y));
         int item = -1;
         if (state.menu_open) {
             const auto items = chart_menu_items(state.kind);
@@ -604,6 +908,25 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
         set(state.input_day_hover, day);
         set(state.input_apply_hovered, apply);
         set(state.input_close_hovered, close);
+
+        int partner_field = -1;
+        int partner_basis = -1;
+        bool partner_apply = false;
+        bool partner_close = false;
+        if (state.partner_open) {
+            partner_field =
+                partner_field_at(partner_layout, event.x, event.y);
+            partner_basis = shell_segment_at(
+                partner_layout.basis_control, 2, event.x, event.y);
+            partner_apply = contains(
+                partner_layout.apply_button, event.x, event.y);
+            partner_close = contains(
+                partner_layout.close_button, event.x, event.y);
+        }
+        set(state.partner_hovered_field, partner_field);
+        set(state.partner_basis_hover, partner_basis);
+        set(state.partner_apply_hovered, partner_apply);
+        set(state.partner_close_hovered, partner_close);
     };
 
     switch (event.type) {
@@ -620,6 +943,10 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                 state.input_button_hovered = false;
                 changed = true;
             }
+            if (state.partner_button_hovered) {
+                state.partner_button_hovered = false;
+                changed = true;
+            }
             if (state.hovered_item != -1) {
                 state.hovered_item = -1;
                 changed = true;
@@ -628,10 +955,15 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                 state.input_basis_hover != -1 ||
                 state.input_house_hover != -1 ||
                 state.input_day_hover != -1 ||
-                state.input_apply_hovered || state.input_close_hovered) {
+                state.input_apply_hovered || state.input_close_hovered ||
+                state.partner_hovered_field != -1 ||
+                state.partner_basis_hover != -1 ||
+                state.partner_apply_hovered ||
+                state.partner_close_hovered) {
                 changed = true;
             }
             clear_input_hover(state);
+            clear_partner_hover(state);
             break;
         case PointerEventType::press:
             if (!press_left(event)) {
@@ -643,6 +975,7 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                 state.hovered_item = -1;
                 if (state.menu_open) {
                     close_input_panel(state);
+                    close_partner_panel(state);
                 }
                 changed = true;
                 break;
@@ -652,6 +985,15 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                     close_input_panel(state);
                 } else {
                     open_input_panel(state, views);
+                }
+                changed = true;
+                break;
+            }
+            if (contains(state.partner_button_rect, event.x, event.y)) {
+                if (state.partner_open) {
+                    close_partner_panel(state);
+                } else {
+                    open_partner_panel(state, views);
                 }
                 changed = true;
                 break;
@@ -698,6 +1040,41 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                 }
                 if (!contains(state.input_panel_rect, event.x, event.y)) {
                     close_input_panel(state);
+                    changed = true;
+                }
+                break;
+            }
+            if (state.partner_open) {
+                if (state.partner_hovered_field >= 0) {
+                    set_partner_focus(state,
+                                      state.partner_hovered_field);
+                    changed = true;
+                    break;
+                }
+                if (state.partner_basis_hover >= 0) {
+                    state.partner_time_basis =
+                        state.partner_basis_hover == 0
+                            ? qizheng::CivilTimeBasis::Utc
+                            : qizheng::CivilTimeBasis::Ut1;
+                    state.partner_error.clear();
+                    changed = true;
+                    break;
+                }
+                if (contains(partner_layout.apply_button, event.x,
+                             event.y)) {
+                    state.partner_apply_requested = true;
+                    changed = true;
+                    break;
+                }
+                if (contains(partner_layout.close_button, event.x,
+                             event.y)) {
+                    close_partner_panel(state);
+                    changed = true;
+                    break;
+                }
+                if (!contains(state.partner_panel_rect, event.x,
+                              event.y)) {
+                    close_partner_panel(state);
                     changed = true;
                 }
                 break;
@@ -787,6 +1164,59 @@ bool handle_shell_key(ShellState& state,
         }
         return true;
     }
+    if (state.partner_open) {
+        if (!event.pressed) {
+            return true;
+        }
+        if (event.keysym == XKB_KEY_Escape) {
+            close_partner_panel(state);
+            return true;
+        }
+        if (event.keysym == XKB_KEY_Tab ||
+            event.keysym == XKB_KEY_ISO_Left_Tab) {
+            const bool backward =
+                event.keysym == XKB_KEY_ISO_Left_Tab ||
+                (event.mods & libliui::core::modifier_shift) != 0;
+            int next = 0;
+            const int count =
+                static_cast<int>(state.partner_edits.size());
+            if (state.partner_focus < 0) {
+                next = backward ? count - 1 : 0;
+            } else {
+                next = (state.partner_focus +
+                        (backward ? count - 1 : 1)) %
+                       count;
+            }
+            set_partner_focus(state, next);
+            return true;
+        }
+        if (event.keysym == XKB_KEY_Return ||
+            event.keysym == XKB_KEY_KP_Enter) {
+            state.partner_apply_requested = true;
+            return true;
+        }
+        if (state.partner_focus >= 0 &&
+            state.partner_focus <
+                static_cast<int>(state.partner_edits.size())) {
+            auto& edit = state.partner_edits[
+                static_cast<std::size_t>(state.partner_focus)];
+            if (edit) {
+                auto result = edit->handle_key(event);
+                if (!result) {
+                    state.partner_error = "编辑第二盘输入字段失败";
+                } else {
+                    if (result->changed) {
+                        state.partner_error.clear();
+                    }
+                    if (result->action ==
+                        libliui::ui::TextEditKeyAction::cancel) {
+                        close_partner_panel(state);
+                    }
+                }
+            }
+        }
+        return true;
+    }
     if (event.keysym != XKB_KEY_Escape || !event.pressed ||
         !state.menu_open) {
         return false;
@@ -815,6 +1245,22 @@ ChartInputDraft shell_input_draft(const ShellState& state) {
     draft.flow_age_text = text(4);
     draft.return_target_text = text(5);
     draft.target_time_text = text(6);
+    return draft;
+}
+
+PartnerInputDraft shell_partner_input_draft(const ShellState& state) {
+    PartnerInputDraft draft;
+    draft.time_basis = state.partner_time_basis;
+    const auto text = [&state](std::size_t index) -> std::string {
+        if (index >= state.partner_edits.size() ||
+            !state.partner_edits[index]) {
+            return {};
+        }
+        return std::string{state.partner_edits[index]->text()};
+    };
+    draft.time_text = text(0);
+    draft.latitude_text = text(1);
+    draft.longitude_text = text(2);
     return draft;
 }
 
@@ -923,6 +1369,32 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
         return result.error().code;
     }
 
+    ButtonDesc partner_desc;
+    partner_desc.label = "第二盘";
+    partner_desc.kind = libliui::ui::ButtonKind::secondary;
+    partner_desc.height = 30.0f;
+    auto partner_size =
+        libliui::ui::measure_button(ui_canvas, partner_desc);
+    if (!partner_size) {
+        return partner_size.error().code;
+    }
+    state.partner_button_rect =
+        Rect{state.input_button_rect.x + state.input_button_rect.width +
+                 8.0f,
+             content.y +
+                 (bar_height - partner_size->height) * 0.5f,
+             partner_size->width, partner_size->height};
+    if (state.partner_open) {
+        partner_desc.state = ButtonState::pressed;
+    } else if (state.partner_button_hovered) {
+        partner_desc.state = ButtonState::hovered;
+    }
+    if (const auto result = libliui::ui::draw_button(
+            ui_canvas, state.partner_button_rect, partner_desc);
+        !result) {
+        return result.error().code;
+    }
+
     const std::string hint = hint_text(state.kind, views);
     auto hint_style =
         ui_canvas.text_style(TextRole::caption, ThemeColor::text_dim);
@@ -934,8 +1406,8 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
                                  *hint_width;
             const float usable =
                 content.x + content.width - 14.0f -
-                (state.input_button_rect.x +
-                 state.input_button_rect.width + 12.0f);
+                (state.partner_button_rect.x +
+                 state.partner_button_rect.width + 12.0f);
             if (*hint_width <= usable) {
                 const float baseline =
                     content.y + bar_height * 0.5f +
@@ -964,6 +1436,24 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
     state.input_panel_rect =
         Rect{panel_x, panel_y, kShellInputPanelWidth,
              kShellInputPanelHeight};
+
+    float partner_panel_x = state.partner_button_rect.x;
+    float partner_panel_y =
+        state.partner_button_rect.y + state.partner_button_rect.height +
+        4.0f;
+    partner_panel_x = std::max(
+        std::min(partner_panel_x,
+                 content.x + content.width - kShellPartnerPanelWidth -
+                     8.0f),
+        content.x + 8.0f);
+    partner_panel_y = std::max(
+        std::min(partner_panel_y,
+                 content.y + content.height - kShellPartnerPanelHeight -
+                     8.0f),
+        content.y + 8.0f);
+    state.partner_panel_rect =
+        Rect{partner_panel_x, partner_panel_y,
+             kShellPartnerPanelWidth, kShellPartnerPanelHeight};
 
     const Rect page_area{content.x, content.y + bar_height,
                          content.width, content.height - bar_height};
@@ -1052,6 +1542,12 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
     }
     if (state.input_open) {
         if (const auto result = draw_input_panel(ui_canvas, state);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    }
+    if (state.partner_open) {
+        if (const auto result = draw_partner_panel(ui_canvas, state);
             result != LIBLIUI_RESULT_OK) {
             return result;
         }

@@ -1272,6 +1272,58 @@ int main() {
             ++failures;
         }
     }
+    {
+        qizheng::app::PartnerInputDraft partner_draft;
+        partner_draft.time_text = "2010-05-15T08:30:00";
+        partner_draft.time_basis = qizheng::CivilTimeBasis::Utc;
+        partner_draft.latitude_text = "31.2304";
+        partner_draft.longitude_text = "121.4737";
+        const auto partner_input =
+            qizheng::app::parse_partner_input(partner_draft);
+        qizheng::app::PartnerInputDraft empty_partner_draft;
+        const auto empty_partner =
+            qizheng::app::parse_partner_input(empty_partner_draft);
+        qizheng::app::PartnerInputDraft bad_partner_time;
+        bad_partner_time.time_text = "bad";
+        const auto bad_time_result =
+            qizheng::app::parse_partner_input(bad_partner_time);
+        qizheng::app::PartnerInputDraft bad_partner_latitude;
+        bad_partner_latitude.latitude_text = "90";
+        const auto bad_latitude_result =
+            qizheng::app::parse_partner_input(bad_partner_latitude);
+        qizheng::app::PartnerInputDraft bad_partner_longitude;
+        bad_partner_longitude.longitude_text = "181";
+        const auto bad_longitude_result =
+            qizheng::app::parse_partner_input(
+                bad_partner_longitude);
+        qizheng::app::PartnerInputDraft bad_partner_number;
+        bad_partner_number.latitude_text = "abc";
+        const auto bad_number_result =
+            qizheng::app::parse_partner_input(bad_partner_number);
+        if (!partner_input || !partner_input->time_given ||
+            !partner_input->latitude_deg ||
+            !near(*partner_input->latitude_deg, 31.2304, 1e-12) ||
+            !partner_input->longitude_deg ||
+            !near(*partner_input->longitude_deg, 121.4737, 1e-12) ||
+            !empty_partner || empty_partner->time_given ||
+            empty_partner->latitude_deg ||
+            empty_partner->longitude_deg ||
+            bad_time_result ||
+            !contains(bad_time_result.error(),
+                      "第二盘时刻格式无效") ||
+            bad_latitude_result ||
+            !contains(bad_latitude_result.error(),
+                      "第二盘纬度超出范围") ||
+            bad_longitude_result ||
+            !contains(bad_longitude_result.error(),
+                      "第二盘经度超出范围") ||
+            bad_number_result ||
+            !contains(bad_number_result.error(),
+                      "第二盘纬度格式无效")) {
+            std::puts("partner input validation mismatch");
+            ++failures;
+        }
+    }
 
     {
         const auto press_at = [](float x, float y) {
@@ -1528,6 +1580,208 @@ int main() {
                 panel_state, panel_views, press_at(40.0f, 18.0f)) ||
             !panel_state.menu_open || panel_state.input_open) {
             std::puts("chart menu should close the input panel");
+            ++failures;
+        }
+    }
+
+    {
+        const auto press_at = [](float x, float y) {
+            libliui::core::PointerEvent event;
+            event.type = libliui::core::PointerEventType::press;
+            event.button = libliui::core::PointerButton::left;
+            event.x = x;
+            event.y = y;
+            return event;
+        };
+        const auto center = [](const libliui::core::Rect& rect) {
+            return std::pair{rect.x + rect.width * 0.5f,
+                             rect.y + rect.height * 0.5f};
+        };
+        qizheng::app::PartnerInputCurrent partner_current;
+        partner_current.time_text = "2010-05-15 08:30:00";
+        partner_current.time_basis = qizheng::CivilTimeBasis::Utc;
+        partner_current.latitude_text = "31.2304";
+        partner_current.longitude_text = "121.4737";
+        qizheng::app::ShellViews partner_views{
+            &*view, &*western_view, shell_views.input};
+        partner_views.partner = &partner_current;
+        qizheng::app::ShellState partner_state;
+        partner_state.button_rect = {14.0f, 5.0f, 149.0f, 30.0f};
+        partner_state.input_button_rect = {171.0f, 5.0f, 93.0f, 30.0f};
+        partner_state.partner_button_rect = {272.0f, 5.0f, 70.0f, 30.0f};
+        partner_state.partner_panel_rect = {272.0f, 39.0f, 540.0f,
+                                            310.0f};
+        const auto [partner_button_x, partner_button_y] =
+            center(partner_state.partner_button_rect);
+        if (!qizheng::app::handle_shell_pointer(
+                partner_state, partner_views,
+                press_at(partner_button_x, partner_button_y)) ||
+            !partner_state.partner_open ||
+            !partner_state.partner_edits[0].has_value() ||
+            !partner_state.partner_edits[1].has_value() ||
+            !partner_state.partner_edits[2].has_value()) {
+            std::puts("partner panel did not open");
+            ++failures;
+        }
+        const auto partner_layout = qizheng::app::shell_partner_layout(
+            partner_state.partner_panel_rect);
+        const auto partner_prefilled =
+            qizheng::app::shell_partner_input_draft(partner_state);
+        if (partner_prefilled.time_text != "2010-05-15 08:30:00" ||
+            partner_prefilled.latitude_text != "31.2304" ||
+            partner_prefilled.longitude_text != "121.4737" ||
+            partner_prefilled.time_basis !=
+                qizheng::CivilTimeBasis::Utc) {
+            std::puts("partner panel prefill mismatch");
+            ++failures;
+        }
+        const auto [partner_time_x, partner_time_y] =
+            center(partner_layout.time_field);
+        if (!qizheng::app::handle_shell_pointer(
+                partner_state, partner_views,
+                press_at(partner_time_x, partner_time_y)) ||
+            partner_state.partner_focus != 0) {
+            std::puts("partner time field did not take focus");
+            ++failures;
+        }
+        if (!qizheng::app::handle_shell_key(
+                partner_state, key_event(XKB_KEY_Tab)) ||
+            partner_state.partner_focus != 1 ||
+            !qizheng::app::handle_shell_key(
+                partner_state, key_event(XKB_KEY_Tab)) ||
+            partner_state.partner_focus != 2 ||
+            !qizheng::app::handle_shell_key(
+                partner_state, key_event(XKB_KEY_Tab)) ||
+            partner_state.partner_focus != 0) {
+            std::puts("partner panel Tab order mismatch");
+            ++failures;
+        }
+        libliui::core::KeyEvent partner_typed = key_event(XKB_KEY_z);
+        partner_typed.text = "z";
+        if (!qizheng::app::handle_shell_key(partner_state,
+                                            partner_typed) ||
+            partner_state.partner_edits[0]->text() !=
+                "2010-05-15 08:30:00z" ||
+            !qizheng::app::handle_shell_key(
+                partner_state, key_event(XKB_KEY_BackSpace)) ||
+            partner_state.partner_edits[0]->text() !=
+                "2010-05-15 08:30:00") {
+            std::puts("partner text editing mismatch");
+            ++failures;
+        }
+        const auto partner_basis_x =
+            partner_layout.basis_control.x +
+            partner_layout.basis_control.width * 0.75f;
+        const auto partner_basis_y =
+            partner_layout.basis_control.y +
+            partner_layout.basis_control.height * 0.5f;
+        if (!qizheng::app::handle_shell_pointer(
+                partner_state, partner_views,
+                press_at(partner_basis_x, partner_basis_y)) ||
+            partner_state.partner_time_basis !=
+                qizheng::CivilTimeBasis::Ut1) {
+            std::puts("partner UT1 segment did not take effect");
+            ++failures;
+        }
+        const auto [partner_apply_x, partner_apply_y] =
+            center(partner_layout.apply_button);
+        if (!qizheng::app::handle_shell_pointer(
+                partner_state, partner_views,
+                press_at(partner_apply_x, partner_apply_y)) ||
+            !partner_state.partner_apply_requested) {
+            std::puts("partner Apply did not request commit");
+            ++failures;
+        }
+        partner_state.partner_apply_requested = false;
+        if (!qizheng::app::handle_shell_key(
+                partner_state, key_event(XKB_KEY_Return)) ||
+            !partner_state.partner_apply_requested) {
+            std::puts("partner Return did not request commit");
+            ++failures;
+        }
+        partner_state.partner_apply_requested = false;
+        const auto [partner_close_x, partner_close_y] =
+            center(partner_layout.close_button);
+        if (!qizheng::app::handle_shell_pointer(
+                partner_state, partner_views,
+                press_at(partner_close_x, partner_close_y)) ||
+            partner_state.partner_open ||
+            partner_state.partner_focus != -1) {
+            std::puts("partner Cancel did not close the panel");
+            ++failures;
+        }
+        (void)qizheng::app::handle_shell_pointer(
+            partner_state, partner_views,
+            press_at(partner_button_x, partner_button_y));
+        if (!qizheng::app::handle_shell_key(
+                partner_state, key_event(XKB_KEY_Escape)) ||
+            partner_state.partner_open) {
+            std::puts("Escape did not close the partner panel");
+            ++failures;
+        }
+        (void)qizheng::app::handle_shell_pointer(
+            partner_state, partner_views,
+            press_at(partner_button_x, partner_button_y));
+        if (!qizheng::app::handle_shell_pointer(
+                partner_state, partner_views, press_at(1000.0f, 700.0f)) ||
+            partner_state.partner_open) {
+            std::puts("outside click did not close the partner panel");
+            ++failures;
+        }
+        const auto [input_button_x, input_button_y] =
+            center(partner_state.input_button_rect);
+        (void)qizheng::app::handle_shell_pointer(
+            partner_state, partner_views,
+            press_at(input_button_x, input_button_y));
+        (void)qizheng::app::handle_shell_pointer(
+            partner_state, partner_views,
+            press_at(partner_button_x, partner_button_y));
+        if (!partner_state.partner_open || partner_state.input_open) {
+            std::puts("partner panel did not replace input panel");
+            ++failures;
+        }
+        (void)qizheng::app::handle_shell_pointer(
+            partner_state, partner_views,
+            press_at(input_button_x, input_button_y));
+        if (!partner_state.input_open || partner_state.partner_open) {
+            std::puts("input panel did not replace partner panel");
+            ++failures;
+        }
+        (void)qizheng::app::handle_shell_pointer(
+            partner_state, partner_views,
+            press_at(partner_button_x, partner_button_y));
+        if (!partner_state.partner_open || partner_state.input_open) {
+            std::puts("partner panel did not close input panel");
+            ++failures;
+        }
+        (void)qizheng::app::handle_shell_pointer(
+            partner_state, partner_views, press_at(40.0f, 18.0f));
+        if (!partner_state.menu_open || partner_state.partner_open) {
+            std::puts("chart menu should close the partner panel");
+            ++failures;
+        }
+        (void)qizheng::app::select_chart_kind(
+            partner_state, partner_state.kind);
+        (void)qizheng::app::handle_shell_pointer(
+            partner_state, partner_views,
+            press_at(partner_button_x, partner_button_y));
+        if (!partner_state.partner_open ||
+            !qizheng::app::select_chart_kind(
+                partner_state, qizheng::app::ChartKind::Western) ||
+            partner_state.partner_open) {
+            std::puts("chart kind selection did not close partner");
+            ++failures;
+        }
+        partner_current.time_text.clear();
+        partner_current.time_jd_override = true;
+        (void)qizheng::app::handle_shell_pointer(
+            partner_state, partner_views,
+            press_at(partner_button_x, partner_button_y));
+        if (!partner_state.partner_open ||
+            !partner_state.partner_time_jd_override ||
+            (partner_state.partner_edits[0] &&
+             !partner_state.partner_edits[0]->text().empty())) {
+            std::puts("partner JD override prefill mismatch");
             ++failures;
         }
     }

@@ -88,6 +88,39 @@ struct ParsedChartInput {
 [[nodiscard]] std::expected<ParsedChartInput, std::string>
 parse_chart_input(const ChartInputDraft& draft);
 
+/// 第二盘（组合盘/关系盘）面板当前已提交的覆盖值；空文本表示沿用第一盘。
+/// `time_jd_override` 表示当前第二盘时刻来自成对的原始 JD（命令行输入），
+/// 面板时刻留空时保持该 JD 时刻而不是改为沿用第一盘。
+struct PartnerInputCurrent {
+    std::string time_text;
+    qizheng::CivilTimeBasis time_basis = qizheng::CivilTimeBasis::Utc;
+    std::string latitude_text;
+    std::string longitude_text;
+    bool time_jd_override = false;
+};
+
+/// 第二盘面板的草稿字段；空文本表示沿用第一盘（或对 JD 覆盖值保持不变）。
+struct PartnerInputDraft {
+    std::string time_text;
+    qizheng::CivilTimeBasis time_basis = qizheng::CivilTimeBasis::Utc;
+    std::string latitude_text;
+    std::string longitude_text;
+};
+
+/// 经校验的第二盘输入；空坐标表示沿用第一盘对应坐标。
+struct ParsedPartnerInput {
+    bool time_given = false;
+    qizheng::CivilDateTime time{};
+    CivilTimeJd time_jd{};
+    std::optional<double> latitude_deg;
+    std::optional<double> longitude_deg;
+};
+
+/// 解析第二盘面板草稿：时刻非空时按给定基准换算为 TDB/UT1；纬度/经度
+/// 非空时必须是范围内的有限十进制度数，空值表示沿用第一盘。
+[[nodiscard]] std::expected<ParsedPartnerInput, std::string>
+parse_partner_input(const PartnerInputDraft& draft);
+
 /// 面板预填使用的坐标显示，固定四位小数。
 [[nodiscard]] std::string format_coordinate(double degrees);
 

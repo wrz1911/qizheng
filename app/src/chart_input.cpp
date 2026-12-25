@@ -151,6 +151,54 @@ std::expected<ParsedChartInput, std::string> parse_chart_input(
     return result;
 }
 
+std::expected<ParsedPartnerInput, std::string> parse_partner_input(
+    const PartnerInputDraft& draft) {
+    ParsedPartnerInput result;
+    const std::string time_text = trim(draft.time_text);
+    if (!time_text.empty()) {
+        auto civil = parse_civil_time(time_text);
+        if (!civil) {
+            return std::unexpected("第二盘时刻格式无效：" +
+                                   civil.error());
+        }
+        auto jd = resolve_civil_time(*civil, draft.time_basis);
+        if (!jd) {
+            return std::unexpected("第二盘时刻换算失败：" +
+                                   jd.error());
+        }
+        result.time_given = true;
+        result.time = *civil;
+        result.time_jd = *jd;
+    }
+    const std::string latitude_text = trim(draft.latitude_text);
+    if (!latitude_text.empty()) {
+        double latitude = 0.0;
+        if (!parse_double_text(latitude_text, latitude)) {
+            return std::unexpected(
+                "第二盘纬度格式无效，请输入十进制度数");
+        }
+        if (!(latitude > -90.0 && latitude < 90.0)) {
+            return std::unexpected(
+                "第二盘纬度超出范围：必须满足 -90 < 纬度 < 90");
+        }
+        result.latitude_deg = latitude;
+    }
+    const std::string longitude_text = trim(draft.longitude_text);
+    if (!longitude_text.empty()) {
+        double longitude = 0.0;
+        if (!parse_double_text(longitude_text, longitude)) {
+            return std::unexpected(
+                "第二盘经度格式无效，请输入十进制度数");
+        }
+        if (!(longitude >= -180.0 && longitude <= 180.0)) {
+            return std::unexpected(
+                "第二盘经度超出范围：必须在 -180 到 180 之间");
+        }
+        result.longitude_deg = longitude;
+    }
+    return result;
+}
+
 std::string format_coordinate(double degrees) {
     std::ostringstream out;
     out << std::fixed << std::setprecision(4) << degrees;
