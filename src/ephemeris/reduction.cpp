@@ -1,0 +1,270 @@
+#include "ephemeris/reduction.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <numbers>
+
+// IAU 2006 F-W precession angles, light-time, aberration and light-deflection
+// reductions follow the standard formulations published by the IAU and
+// ERFA/SOFA (BSD-3-Clause; see licenses/erfa-BSD-3-Clause.txt). Nutation is
+// delegated to tyme4cpp's IAU 2000B implementation (also BSD-3-Clause).
+
+#include "tyme/core/nutation2000b.h"
+
+namespace qizheng::detail {
+namespace {
+
+constexpr double kPi = std::numbers::pi;
+constexpr double kArcsecToRad = kPi / (180.0 * 3600.0);
+constexpr double kAuKm = 149597870.7;
+constexpr double kC = 299792.458;  // km/s
+constexpr double kCPerDay = kC * 86400.0;
+constexpr double kJ2000 = 2451545.0;
+constexpr double kDaysPerCentury = 36525.0;
+// Solar Schwarzschild radius in AU, used by the standard aberration formula.
+constexpr double kSrs = 1.97412574336e-8;
+
+struct Matrix3 {
+    double m[3][3] = {
+        {1.0, 0.0, 0.0},
+        {0.0, 1.0, 0.0},
+        {0.0, 0.0, 1.0},
+    };
+};
+
+[[nodiscard]] double dot(const Vec3& left, const Vec3& right) noexcept {
+    return left.x * right.x + left.y * right.y + left.z * right.z;
+}
+
+[[nodiscard]] double norm(const Vec3& value) noexcept {
+    return std::sqrt(dot(value, value));
+}
+
+[[nodiscard]] Vec3 scale(const Vec3& value, double factor) noexcept {
+    return Vec3{value.x * factor, value.y * factor, value.z * factor};
+}
+
+[[nodiscard]] Vec3 cross(const Vec3& left, const Vec3& right) noexcept {
+    return Vec3{
+        left.y * right.z - left.z * right.y,
+        left.z * right.x - left.x * right.z,
+        left.x * right.y - left.y * right.x,
+    };
+}
+
+[[nodiscard]] Vec3 add(const Vec3& left, const Vec3& right) noexcept {
+    return Vec3{left.x + right.x, left.y + right.y, left.z + right.z};
+}
+
+[[nodiscard]] Vec3 subtract(const Vec3& left, const Vec3& right) noexcept {
+    return Vec3{left.x - right.x, left.y - right.y, left.z - right.z};
+}
+
+[[nodiscard]] Vec3 normalize(const Vec3& value) {
+    const double length = norm(value);
+    return length > 0.0 ? scale(value, 1.0 / length) : Vec3{};
+}
+
+[[nodiscard]] Vec3 apply(const Matrix3& matrix, const Vec3& value) noexcept {
+    return Vec3{
+        matrix.m[0][0] * value.x + matrix.m[0][1] * value.y +
+            matrix.m[0][2] * value.z,
+        matrix.m[1][0] * value.x + matrix.m[1][1] * value.y +
+            matrix.m[1][2] * value.z,
+        matrix.m[2][0] * value.x + matrix.m[2][1] * value.y +
+            matrix.m[2][2] * value.z,
+    };
+}
+
+void rotate_x(Matrix3& matrix, double angle) noexcept {
+    const double s = std::sin(angle);
+    const double c = std::cos(angle);
+    const double a10 = c * matrix.m[1][0] + s * matrix.m[2][0];
+    const double a11 = c * matrix.m[1][1] + s * matrix.m[2][1];
+    const double a12 = c * matrix.m[1][2] + s * matrix.m[2][2];
+    const double a20 = -s * matrix.m[1][0] + c * matrix.m[2][0];
+    const double a21 = -s * matrix.m[1][1] + c * matrix.m[2][1];
+    const double a22 = -s * matrix.m[1][2] + c * matrix.m[2][2];
+    matrix.m[1][0] = a10;
+    matrix.m[1][1] = a11;
+    matrix.m[1][2] = a12;
+    matrix.m[2][0] = a20;
+    matrix.m[2][1] = a21;
+    matrix.m[2][2] = a22;
+}
+
+void rotate_z(Matrix3& matrix, double angle) noexcept {
+    const double s = std::sin(angle);
+    const double c = std::cos(angle);
+    const double a00 = c * matrix.m[0][0] + s * matrix.m[1][0];
+    const double a01 = c * matrix.m[0][1] + s * matrix.m[1][1];
+    const double a02 = c * matrix.m[0][2] + s * matrix.m[1][2];
+    const double a10 = -s * matrix.m[0][0] + c * matrix.m[1][0];
+    const double a11 = -s * matrix.m[0][1] + c * matrix.m[1][1];
+    const double a12 = -s * matrix.m[0][2] + c * matrix.m[1][2];
+    matrix.m[0][0] = a00;
+    matrix.m[0][1] = a01;
+    matrix.m[0][2] = a02;
+    matrix.m[1][0] = a10;
+    matrix.m[1][1] = a11;
+    matrix.m[1][2] = a12;
+}
+
+[[nodiscard]] double horner(double t, double c0, double c1, double c2,
+                            double c3, double c4, double c5) noexcept {
+    return c0 + t * (c1 + t * (c2 + t * (c3 + t * (c4 + t * c5))));
+}
+
+[[nodiscard]] double mean_obliquity(double t) noexcept {
+    return horner(t, 84381.406, -46.836769, -0.0001831, 0.00200340,
+                  -0.000000576, -0.0000000434) *
+           kArcsecToRad;
+}
+
+struct PrecessionAngles {
+    double gamb = 0.0;
+    double phib = 0.0;
+    double psib = 0.0;
+    double epsa = 0.0;
+};
+
+/// IAU 2006 (P03) Fukushima-Williams bias-precession angles.
+[[nodiscard]] PrecessionAngles precession_angles(double t) noexcept {
+    PrecessionAngles angles;
+    angles.gamb = horner(t, -0.052928, 10.556378, 0.4932044, -0.00031238,
+                         -0.000002788, 0.0000000260) *
+                  kArcsecToRad;
+    angles.phib = horner(t, 84381.412819, -46.811016, 0.0511268, 0.00053289,
+                         -0.000000440, -0.0000000176) *
+                  kArcsecToRad;
+    angles.psib = horner(t, -0.041775, 5038.481484, 1.5584175, -0.00018522,
+                         -0.000026452, -0.0000000148) *
+                  kArcsecToRad;
+    angles.epsa = mean_obliquity(t);
+    return angles;
+}
+
+[[nodiscard]] Matrix3 nutation_precession_matrix(double t,
+                                                double& true_obliquity) noexcept {
+    const auto angles = precession_angles(t);
+    double dpsi = 0.0;
+    double deps = 0.0;
+    tyme::nutation2000b::compute(t, dpsi, deps);
+    true_obliquity = angles.epsa + deps;
+
+    Matrix3 matrix;
+    rotate_z(matrix, angles.gamb);
+    rotate_x(matrix, angles.phib);
+    rotate_z(matrix, -(angles.psib + dpsi));
+    rotate_x(matrix, -true_obliquity);
+    return matrix;
+}
+
+/// Standard annual aberration (plus the tiny solar-potential term).
+[[nodiscard]] Vec3 aberrate(const Vec3& natural, const Vec3& observer_velocity,
+                            double sun_distance_au) {
+    const Vec3 velocity = scale(observer_velocity, 1.0 / kCPerDay);
+    const double v2 = dot(velocity, velocity);
+    const double bm1 = std::sqrt(std::max(0.0, 1.0 - v2));
+    const double pdv = dot(natural, velocity);
+    const double w1 = 1.0 + pdv / (1.0 + bm1);
+    const double w2 = kSrs / sun_distance_au;
+    Vec3 proper;
+    proper.x = natural.x * bm1 + w1 * velocity.x +
+               w2 * (velocity.x - pdv * natural.x);
+    proper.y = natural.y * bm1 + w1 * velocity.y +
+               w2 * (velocity.y - pdv * natural.y);
+    proper.z = natural.z * bm1 + w1 * velocity.z +
+               w2 * (velocity.z - pdv * natural.z);
+    return normalize(proper);
+}
+
+/// Apply the Sun's light deflection using the standard compact formula.
+[[nodiscard]] Vec3 deflect_by_sun(const Vec3& direction, const Vec3& target,
+                                   const Vec3& sun, const Vec3& earth) {
+    const Vec3 q = normalize(subtract(target, sun));  // Sun -> source
+    const Vec3 e = normalize(subtract(earth, sun));   // Sun -> observer
+    const double distance_au = norm(subtract(earth, sun)) / kAuKm;
+    if (!(distance_au > 0.0) || !std::isfinite(distance_au)) {
+        return direction;
+    }
+    const double em2 = std::max(1.0, distance_au * distance_au);
+    const double dlim = 1e-6 / em2;
+    const Vec3 qpe = add(q, e);
+    const double qdqpe = std::max(dot(q, qpe), dlim);
+    const double weight = kSrs / distance_au / qdqpe;
+    const Vec3 correction = cross(direction, cross(e, q));
+    return normalize(add(direction, scale(correction, weight)));
+}
+
+}  // namespace
+
+std::expected<EclipticPosition, std::string>
+apparent_geocentric_ecliptic(const EphemerisProvider& provider, Body body,
+                             double jd_tdb) {
+    if (body == Body::Earth) {
+        return std::unexpected("geocentric apparent position of Earth is undefined");
+    }
+    const auto earth = provider.barycentric_state(Body::Earth, jd_tdb);
+    if (!earth) {
+        return std::unexpected(earth.error());
+    }
+    const auto sun = provider.barycentric_state(Body::Sun, jd_tdb);
+    if (!sun) {
+        return std::unexpected(sun.error());
+    }
+
+    double light_time_days = 0.0;
+    Vec3 geocentric;
+    double distance_km = 0.0;
+    StateVector target_state;
+    for (int iteration = 0; iteration < 4; ++iteration) {
+        const auto target =
+            provider.barycentric_state(body, jd_tdb - light_time_days);
+        if (!target) {
+            return std::unexpected(target.error());
+        }
+        geocentric = subtract(target->position, earth->position);
+        distance_km = norm(geocentric);
+        if (!(distance_km > 0.0) || !std::isfinite(distance_km)) {
+            return std::unexpected("invalid geocentric distance");
+        }
+        target_state = *target;
+        light_time_days = distance_km / kCPerDay;
+    }
+
+    const Vec3 natural = normalize(geocentric);
+    const Vec3 sun_direction = subtract(sun->position, earth->position);
+    const double sun_distance_au = norm(sun_direction) / kAuKm;
+    if (!(sun_distance_au > 0.0) || !std::isfinite(sun_distance_au)) {
+        return std::unexpected("invalid Sun-observer distance");
+    }
+    Vec3 deflected = natural;
+    if (body != Body::Sun) {
+        deflected = deflect_by_sun(natural, target_state.position,
+                                   sun->position, earth->position);
+    }
+    const Vec3 proper = aberrate(deflected, earth->velocity, sun_distance_au);
+
+    const double t = (jd_tdb - kJ2000) / kDaysPerCentury;
+    double true_eps = 0.0;
+    const Matrix3 matrix = nutation_precession_matrix(t, true_eps);
+    const Vec3 apparent_equatorial = apply(matrix, proper);
+    const double cos_eps = std::cos(true_eps);
+    const double sin_eps = std::sin(true_eps);
+    const double x = apparent_equatorial.x;
+    const double y =
+        cos_eps * apparent_equatorial.y + sin_eps * apparent_equatorial.z;
+    const double z =
+        -sin_eps * apparent_equatorial.y + cos_eps * apparent_equatorial.z;
+
+    EclipticPosition result;
+    result.longitude_deg =
+        std::fmod(std::atan2(y, x) * 180.0 / kPi + 360.0, 360.0);
+    result.latitude_deg =
+        std::asin(std::clamp(z, -1.0, 1.0)) * 180.0 / kPi;
+    result.distance_km = distance_km;
+    return result;
+}
+
+}  // namespace qizheng::detail

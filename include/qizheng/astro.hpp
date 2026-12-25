@@ -33,6 +33,13 @@ struct StateVector {
     Vec3 velocity;
 };
 
+/// 地心视黄道坐标；`longitude_deg` 为 [0, 360)，*_deg 单位度。
+struct EclipticPosition {
+    double longitude_deg = 0.0;
+    double latitude_deg = 0.0;
+    double distance_km = 0.0;
+};
+
 [[nodiscard]] std::string_view body_name(Body body) noexcept;
 
 }  // namespace qizheng

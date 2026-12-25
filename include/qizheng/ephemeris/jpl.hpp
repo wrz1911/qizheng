@@ -28,6 +28,9 @@ public:
     [[nodiscard]] std::expected<StateVector, std::string>
     barycentric_state(Body body, double jd_tdb) const override;
 
+    [[nodiscard]] std::expected<EclipticPosition, std::string>
+    apparent_geocentric_ecliptic(Body body, double jd_tdb) const override;
+
 private:
     struct Impl;
     explicit JplEphemeris(std::unique_ptr<Impl> impl) noexcept;

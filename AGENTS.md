@@ -70,7 +70,9 @@
 ## 构建与测试
 
 ```sh
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+# 先构建/安装 ../tyme4cpp；然后：
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_PREFIX_PATH=../tyme4cpp/install
 cmake --build build
 ctest --test-dir build --output-on-failure
 ```
@@ -78,11 +80,16 @@ ctest --test-dir build --output-on-failure
 当前进度（2026-12-25）：
 
 - `qizheng_core` 提供 `EphemerisProvider`、`Body`、`StateVector` 和
-  `geocentric_state`；
+  `EclipticPosition`、`geocentric_state`；
 - `qizheng_ephemeris` 提供 `JplEphemeris`，自写 DAF/SPK Type 2 读取器，
   已用 `data/de440s.bsp` 对照 `jplephem` 生成的参考状态验证；
+- 已实现地心视黄经：光行时、周年光行差、太阳引力偏折、IAU 2006 岁差、
+  tyme4cpp IAU 2000B 章动、黄道坐标转换；已用 Skyfield/DE440s 的视位置
+  参考值验证到 2e-6 度（约 7 mas）以内（实测约 2 mas 以内）；
+- 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
 - 本地有数据时 `ctest` 为 2/2 通过；无数据时 JPL 测试按 77 跳过；
-- 尚未实现视位置、岁差章动、光行时、月球交点/远地点和领域规则。
+- 尚未实现民用时/UTC→TT/TDB、Topocentric、IERS EOP/UT1、月球交点/远地点
+  与领域规则；外行星仍用质心段。
 
 ## 工作方式
 

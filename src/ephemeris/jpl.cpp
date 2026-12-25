@@ -3,6 +3,7 @@
 #include <memory>
 #include <utility>
 
+#include "ephemeris/reduction.hpp"
 #include "ephemeris/spk.hpp"
 
 namespace qizheng::ephemeris {
@@ -61,6 +62,14 @@ JplEphemeris::barycentric_state(Body body, double jd_tdb) const {
         return std::unexpected("unsupported body");
     }
     return impl_->kernel.barycentric_state(target, jd_tdb);
+}
+
+std::expected<EclipticPosition, std::string>
+JplEphemeris::apparent_geocentric_ecliptic(Body body, double jd_tdb) const {
+    if (!impl_) {
+        return std::unexpected("JPL ephemeris is not initialized");
+    }
+    return detail::apparent_geocentric_ecliptic(*this, body, jd_tdb);
 }
 
 }  // namespace qizheng::ephemeris

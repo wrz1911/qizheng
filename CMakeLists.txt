@@ -11,6 +11,8 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
 
+find_package(tyme 1.2.1 CONFIG REQUIRED)
+
 add_library(qizheng_core STATIC src/core.cpp)
 add_library(Qizheng::Core ALIAS qizheng_core)
 target_compile_features(qizheng_core PUBLIC cxx_std_26)
@@ -20,12 +22,13 @@ target_include_directories(qizheng_core PUBLIC
 
 add_library(qizheng_ephemeris STATIC
     src/ephemeris/spk.cpp
-    src/ephemeris/jpl.cpp)
+    src/ephemeris/jpl.cpp
+    src/ephemeris/reduction.cpp)
 add_library(Qizheng::Ephemeris ALIAS qizheng_ephemeris)
 target_compile_features(qizheng_ephemeris PUBLIC cxx_std_26)
 target_include_directories(qizheng_ephemeris PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(qizheng_ephemeris PUBLIC Qizheng::Core)
+target_link_libraries(qizheng_ephemeris PUBLIC Qizheng::Core PRIVATE tyme::tyme)
 
 add_library(qizheng_full INTERFACE)
 add_library(Qizheng::Full ALIAS qizheng_full)

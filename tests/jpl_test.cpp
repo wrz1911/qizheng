@@ -16,6 +16,14 @@ struct ExpectedState {
     double vx, vy, vz;
 };
 
+struct ExpectedEcliptic {
+    const char* label;
+    double jd;
+    qizheng::Body body;
+    double longitude_deg;
+    double latitude_deg;
+};
+
 // Reference values computed independently with jplephem 2.24 against the
 // same DE440s kernel (TDB; positions km, velocities km/day).
 constexpr ExpectedState kReference[] = {
@@ -43,6 +51,38 @@ constexpr ExpectedState kReference[] = {
     {"2025 Jupiter", 2461000.5, qizheng::Body::Jupiter,
      -209152707.65151805, 685745354.8755347, 299026608.90522015,
      -1100502.0317970335, -239927.84354182443, -76047.55370649527},
+};
+
+// Independent Skyfield 1.55 / DE440s apparent geocentric ecliptic positions.
+constexpr ExpectedEcliptic kEclipticReference[] = {
+    {"J2000 Sun", 2451545.0, qizheng::Body::Sun,
+     280.3681652853225, 0.00022740711772963038},
+    {"J2000 Moon", 2451545.0, qizheng::Body::Moon,
+     223.3148700282849, 5.1708719108530365},
+    {"J2000 Mercury", 2451545.0, qizheng::Body::Mercury,
+     271.88812709875856, -0.9947565627552094},
+    {"J2000 Venus", 2451545.0, qizheng::Body::Venus,
+     241.56489494592455, 2.0663698431933857},
+    {"J2000 Mars", 2451545.0, qizheng::Body::Mars,
+     327.9627293492576, -1.067794584507288},
+    {"J2000 Jupiter", 2451545.0, qizheng::Body::Jupiter,
+     25.253056925613908, -1.2621917169171974},
+    {"J2000 Saturn", 2451545.0, qizheng::Body::Saturn,
+     40.39567789657947, -2.4448581685933517},
+    {"2025 Sun", 2461000.5, qizheng::Body::Sun,
+     238.92189723742902, -0.0001255256016998211},
+    {"2025 Moon", 2461000.5, qizheng::Body::Moon,
+     246.70085386380748, -4.946737842334359},
+    {"2025 Mercury", 2461000.5, qizheng::Body::Mercury,
+     237.48469101801797, 0.7452108018536344},
+    {"2025 Venus", 2461000.5, qizheng::Body::Venus,
+     227.6290791220565, 1.0389952638849091},
+    {"2025 Mars", 2461000.5, qizheng::Body::Mars,
+     251.92231464532395, -0.5778963371290268},
+    {"2025 Jupiter", 2461000.5, qizheng::Body::Jupiter,
+     115.00767020241071, 0.133706215216122},
+    {"2025 Saturn", 2461000.5, qizheng::Body::Saturn,
+     355.2033618354534, -2.403096364158596},
 };
 
 bool near(double actual, double expected, double tolerance) {
@@ -90,6 +130,29 @@ int main() {
                          "%s mismatch: position error %.9g km, "
                          "velocity error %.9g km/day\n",
                          expected.label, position_error, velocity_error);
+            return 1;
+        }
+    }
+
+    for (const auto& expected : kEclipticReference) {
+        const auto position =
+            ephemeris->apparent_geocentric_ecliptic(expected.body,
+                                                    expected.jd);
+        if (!position) {
+            std::fprintf(stderr, "%s: %s\n", expected.label,
+                         position.error().c_str());
+            return 1;
+        }
+        const double longitude_error =
+            std::abs(position->longitude_deg - expected.longitude_deg);
+        const double latitude_error =
+            std::abs(position->latitude_deg - expected.latitude_deg);
+        if (!near(longitude_error, 0.0, 2e-6) ||
+            !near(latitude_error, 0.0, 2e-6)) {
+            std::fprintf(stderr,
+                         "%s mismatch: longitude error %.9g deg, "
+                         "latitude error %.9g deg\n",
+                         expected.label, longitude_error, latitude_error);
             return 1;
         }
     }

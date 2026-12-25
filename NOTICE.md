@@ -6,8 +6,8 @@
 
 ## 当前状态
 
-本仓库当前只包含项目骨架与文档，**尚未纳入第三方代码、星历数据或传统数表**。
-以下为已选定的来源与许可；实际导入时更新本文件并保留对应许可文本。
+本仓库目前包含自写代码、项目文档，并通过外部 CMake 包依赖 tyme4cpp；
+**尚未纳入星历数据文件或传统数表**。星历数据仍由本地 `data/` 提供。
 
 ## 计划引入
 
@@ -19,8 +19,11 @@
 - **JPL DE440/DE441**：NASA/JPL 公开星历数据；数据文件不提交进 Git，
   目前本地开发以 `data/de440s.bsp`（SHA-256 见
   [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)）验证 SPK 读取器。
-- **ERFA**：BSD-3-Clause；若引入，保留其版权与许可声明。
-- **tyme4cpp**：MIT；作为独立依赖使用，保留上游署名与许可。
+- **ERFA / SOFA 派生公式**：BSD-3-Clause；视位置归算采用 IAU/ERFA 的
+  标准岁差、光行差、偏折公式，许可文本见
+  [`licenses/erfa-BSD-3-Clause.txt`](licenses/erfa-BSD-3-Clause.txt)。
+- **tyme4cpp**：MIT；作为独立 CMake 依赖使用，提供 IAU 2000B 章动与后续
+  历法能力；许可文本见 [`licenses/tyme4cpp-MIT.txt`](licenses/tyme4cpp-MIT.txt)。
 
 ## 明确不使用
 

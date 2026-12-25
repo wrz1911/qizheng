@@ -44,5 +44,8 @@ ctest --test-dir build --output-on-failure
 ```
 
 `qizheng.jpl` 在本机存在 `data/de440s.bsp` 时运行；缺失时返回跳过码 77。
-参考状态值由独立的 `jplephem 2.24` 读取同一 DE440s 文件生成，并硬编码在
-`tests/jpl_test.cpp` 中；`jplephem` 不是本项目的运行时依赖。
+质心状态参考值由独立的 `jplephem 2.24` 读取同一 DE440s 文件生成；视黄经
+参考值由 Skyfield 1.55 与同一 DE440s 文件生成；两者都硬编码在
+`tests/jpl_test.cpp` 中，不是本项目的运行时依赖。
+
+Skyfield/SWiss Ephemeris 仅用于开发期数值对照；本仓库不复制其代码或数据。
