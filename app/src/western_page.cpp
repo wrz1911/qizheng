@@ -692,6 +692,54 @@ struct PlacedLabel {
     return LIBLIUI_RESULT_OK;
 }
 
+[[nodiscard]] libliui_result draw_angle_markers(
+    const Canvas& canvas, const WesternViewModel& view, float cx, float cy,
+    float label_radius, float rim_radius, float scale, const Theme& theme) {
+    TextStyle style;
+    if (const auto result = resolve_text_style(
+            theme, TextRole::label, ThemeColor::accent, style);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    style.size = 10.8f * scale;
+    style.bold = true;
+    Color dot_color;
+    if (const auto result =
+            resolve_color(theme, ThemeColor::accent, dot_color);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    const double ascendant = view.chart.angles.ascendant_deg;
+    const std::array<std::pair<double, std::string_view>, 2> markers = {{
+        {ascendant, "升"},
+        {view.chart.angles.midheaven_deg, "顶"},
+    }};
+    for (const auto& [longitude, label] : markers) {
+        const double theta = angle_from_lambda(longitude, ascendant);
+        const Point rim = point_at(cx, cy, rim_radius, theta);
+        auto dot = Path::create();
+        if (!dot) {
+            return dot.error().code;
+        }
+        if (auto result = dot->circle(rim.x, rim.y, 2.6f * scale); !result) {
+            return result.error().code;
+        }
+        if (auto result =
+                libliui::core::fill_path(canvas, *dot, dot_color);
+            !result) {
+            return result.error().code;
+        }
+        const Point label_point =
+            point_at(cx, cy, label_radius, theta);
+        if (const auto result = draw_centered_text(
+                canvas, label_point.x, label_point.y, label, style);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
 template <std::size_t N>
 [[nodiscard]] libliui_result draw_body_markers(
     const Canvas& canvas, const WesternBodyRow* rows, std::size_t row_count,
@@ -920,6 +968,12 @@ template <std::size_t N>
             canvas, view, cx, cy,
             outer_radius * (double_wheel ? 0.78f : 0.77f), scale,
             theme);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_angle_markers(
+            canvas, view, cx, cy, outer_radius * 0.36f, aspect_circle,
+            scale, theme);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }

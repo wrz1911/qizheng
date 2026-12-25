@@ -229,7 +229,7 @@ ctest --test-dir build-app --output-on-failure
   仍只有四个按钮。
   西洋本命盘页显示按上升点定向的圆盘、
   十曜、十二宫宫头与宫名（命宫、财帛、兄弟……）、单轮与双轮盘的卦＋宫支＋
-  宫主行（如“巽辰金”）、全部主要相位与说明；
+  宫主行（如“巽辰金”）、盘内“升/顶”标记、全部主要相位与说明；
   太阳/太阴返照页复用其布局；
   流年页以本命盘为参照系画内圈本命、外圈流年双轮与流年→本命相位；
   左表三列并列本命/流年宫头，流年块含流年上升/中天，右侧流年十曜并列
@@ -1225,6 +1225,18 @@ ctest --test-dir build-app --output-on-failure
   [ADR-0058](docs/adr/0058-branch-rulers-and-ring-labels.md)、
   `docs/CHART.md`、`docs/HOUSES.md`、`docs/APP.md` 与
   `docs/JAVA-RENDERING.md`。
+- **西文盘升/顶盘面标记（2026-12-26，已实现）**：对照 Java
+  `help/astro.png` 在内圆边缘显示“升”“顶”的行为，在
+  `app/src/western_page.cpp` 新增 `draw_angle_markers`：按
+  `view.chart.angles` 的上升/中天黄经，在 `0.40R` 相位圆的对应位置画
+  `2.6 * scale` 实心点，并在同一方向 `0.36R` 处用
+  `TextRole::label`、`ThemeColor::accent`、10.8 号粗体绘制“升”“顶”。
+  单轮与双轮西文页共用；整宫制下不强制与宫头重合；不改左栏数值、宫位、
+  相位数据或 LAP 状态。除流年搜索（面板覆盖该区域）外的 14 张西文页面
+  与面板截图重拍，核对“升”在左侧、“顶”按中天角度且不压相位线标签。
+  来源：`app/src/western_page.cpp` 与真实 Wayland 截图；决定见
+  [ADR-0063](docs/adr/0063-western-ascendant-midheaven-markers.md)、
+  `docs/APP.md`、`docs/WESTERN.md` 与 `docs/JAVA-RENDERING.md`。
 - **西文双轮外圈对齐与两轮星曜内收（2026-12-26，已实现）**：把西文
   双轮页（流年、推运、太阳弧、关系）的外圈改为与单轮相同的
   星座名 `0.925R`、分隔圆 `0.89R`、卦＋宫支＋宫主行 `0.848R`、黄道带
@@ -1387,4 +1399,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0060](docs/adr/0060-western-sign-branch-ruler-ring.md)
 - [ADR-0061](docs/adr/0061-qizheng-branch-trigram-ring.md)
 - [ADR-0062](docs/adr/0062-western-double-ring-layout.md)
+- [ADR-0063](docs/adr/0063-western-ascendant-midheaven-markers.md)
 - [NOTICE.md](NOTICE.md)

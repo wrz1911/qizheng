@@ -26,7 +26,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 顶部“时间/地点”面板另提供“四柱用时”（北京时间口径）：填写后由该时刻
 > 驱动七政年/月/时柱并在页头显示完整四柱，留空时沿用显式柱与快捷键。
 > 西洋本命盘页显示按上升点定向的圆盘、十曜、十二宫宫头与宫名
-> （命宫、财帛、兄弟……）、圆盘的卦＋宫支＋宫主行、全部主要相位与
+> （命宫、财帛、兄弟……）、圆盘的卦＋宫支＋宫主行、盘内的升/顶标记、全部主要相位与
 > 说明；时间、地点和宫制可通过顶部“时间/地点”面板或启动参数
 > `--utc`/`--ut1`、`--latitude`/`--longitude`、`--house-system` 输入。
 > 太阳/太阴返照页复用本命盘布局，由面板“返照目标时刻”指定目标（留空取
@@ -149,6 +149,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 应用西洋盘宫名标注：西文本命、返照、组合单轮盘与流年、推运、太阳弧、关系双轮盘的圆盘宫位用十二人事宫名（命宫、财帛、兄弟……，复用 `House`/`house_name`）取代数字宫号；单轮外圈排布与卦支宫主行见 [ADR-0060](docs/adr/0060-western-sign-branch-ruler-ring.md)；对照 Java `astro_cusps_name` 行为，不复制其资源；见 [ADR-0059](docs/adr/0059-western-house-name-labels.md)；
 - [x] 应用西文单轮盘卦支宫主行：领域 `branch_trigram(branch)` 提供后天八卦查表；本命、太阳/太阴返照、组合盘在星座名内侧显示“卦＋宫支＋宫主”（如“巽辰金”，8.0 字号），宫名半径 `0.77R`、星座名 `0.925R`、黄道带内缘 `0.83R`、星曜点 `0.71R`；见 [ADR-0060](docs/adr/0060-western-sign-branch-ruler-ring.md)；
 - [x] 应用西文双轮外圈对齐：流年、推运、太阳弧、关系盘的外圈同样显示“星座名→卦＋宫支＋宫主→宫名”，宫名由 `0.44R` 外移到 `0.78R`；两轮星曜内收为内圈 `0.60R`/标签 `0.56..0.44R`、外圈 `0.74R`/标签 `0.64..0.72R`；单轮布局与截图不变；重拍 6 张双轮截图；见 [ADR-0062](docs/adr/0062-western-double-ring-layout.md)；
+- [x] 应用西文盘升/顶标记：所有西文单/双轮盘在 `0.40R` 相位圆的上升与中天黄经位置画强调色点，并在圆内 `0.36R` 处显示 10.8 号粗体强调色“升”“顶”；整宫制下不强制与宫头重合；除流年搜索面板覆盖区域外，14 张西文页面/面板截图已重拍；见 [ADR-0063](docs/adr/0063-western-ascendant-midheaven-markers.md)；
 - [x] 应用 LAP 调试接口：`--agency SOCKET`、agency host/World/CanvasAgency、`render.snapshot`、`input.inject`、盘种菜单语义动作与 `chart.set_kind` 命令；
 - [x] 应用内时间/地点输入：顶部“时间/地点”按钮打开固定面板，编辑星盘 UTC/UT1 时刻、四柱用时、经纬度、流年虚岁、返照目标时刻、流年/推运/太阳弧目标时刻、Placidus/整宫制与卦气昼生/夜生；四柱用时驱动七政年/月/时柱并显示完整四柱，留空时沿用显式柱；应用后重建七政、西洋本命、太阳/太阴返照、流年、推运、太阳弧、组合盘与关系盘视图并更新时间来源/页头与卦气，校验错误留在面板；由 LAP 语义对象、点击与输入注入验收；
 - [x] 应用卦气：输入面板提供昼夜（卦气）昼生/夜生，整页一行显示起卦、光体宫、步数、推干与禄宫；太阳/太阴宫取自命盘；
@@ -393,6 +394,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0060](docs/adr/0060-western-sign-branch-ruler-ring.md)：西文单轮盘卦支宫主行与单轮外圈重排
 - [ADR-0061](docs/adr/0061-qizheng-branch-trigram-ring.md)：七政宫支环加入后天八卦
 - [ADR-0062](docs/adr/0062-western-double-ring-layout.md)：西文双轮盘外圈对齐与两轮星曜内收
+- [ADR-0063](docs/adr/0063-western-ascendant-midheaven-markers.md)：西文盘加入升/顶盘面标记
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞、星格）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界
