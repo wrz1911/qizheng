@@ -10,6 +10,7 @@
 #include "libliui/core/input.hpp"
 #include "libliui/ui/theme.hpp"
 #include "libliui/xun.hpp"
+#include "qizheng/ganzhi.hpp"
 #include "interaction.hpp"
 #include "scene.hpp"
 #include "view_model.hpp"
@@ -17,6 +18,11 @@
 namespace {
 
 constexpr double kJd = 2461000.5;
+constexpr qizheng::app::RuleInput kRuleInput{
+    qizheng::HeavenlyStem::Jia,
+    qizheng::EarthlyBranch::Zi,
+    qizheng::EarthlyBranch::Yin,
+};
 
 constexpr std::array<double, 7> kPlanetLongitudes = {
     238.92189723742902,  // Sun
@@ -99,7 +105,8 @@ int main() {
     const qizheng::ChartRequest request{
         kJd, kJd, qizheng::EarthlyBranch::Xu};
     const auto view =
-        qizheng::app::make_chart_view_model(provider, request);
+        qizheng::app::make_chart_view_model(provider, request,
+                                            kRuleInput);
     if (!view) {
         std::fprintf(stderr, "view model: %s\n", view.error().c_str());
         return 1;
@@ -117,6 +124,81 @@ int main() {
         !contains(view->footer, "身法 太阴为身")) {
         std::puts("view summary mismatch");
         ++failures;
+    }
+    if (view->rule_subtitle != "显式 甲子年 · 寅月 · 戌时") {
+        std::puts("rule subtitle mismatch");
+        ++failures;
+    }
+    constexpr std::array<std::string_view, qizheng::kHuayaoRowCount>
+        kHuayaoNames = {
+            "天禄", "天暗", "天福", "天耗", "天荫", "天贵", "天刑", "天印",
+            "天囚", "天权", "食神", "伤官", "偏才", "正财", "七杀", "天官",
+            "枭神", "印绶",
+        };
+    constexpr std::array<std::string_view, qizheng::kHuayaoRowCount>
+        kHuayaoJia = {
+            "火", "孛", "木", "金", "土", "月", "水", "炁", "计", "罗",
+            "木", "金", "土", "月", "水", "炁", "计", "罗",
+        };
+    for (std::size_t index = 0; index < kHuayaoNames.size(); ++index) {
+        if (view->huayao_rows[index].label != kHuayaoNames[index] ||
+            view->huayao_rows[index].value != kHuayaoJia[index]) {
+            std::fprintf(stderr, "huayao row %zu mismatch\n", index);
+            ++failures;
+        }
+    }
+    for (std::size_t index = 0; index < qizheng::kHuayaoRowCount; ++index) {
+        const bool expected_alert =
+            index == 1 || index == 3 || index == 6 || index == 8;
+        if (view->huayao_rows[index].alert != expected_alert) {
+            std::fprintf(stderr, "huayao row %zu alert mismatch\n",
+                         index);
+            ++failures;
+        }
+    }
+    constexpr std::array<std::string_view, qizheng::kHuayaoRuleCount>
+        kHuayaoRuleNames = {"科甲", "寿元", "禄元", "马元"};
+    constexpr std::array<std::string_view, qizheng::kHuayaoRuleCount>
+        kHuayaoRuleJia = {"木", "金", "木", "木"};
+    for (std::size_t index = 0; index < kHuayaoRuleNames.size(); ++index) {
+        if (view->huayao_rules[index].label != kHuayaoRuleNames[index] ||
+            view->huayao_rules[index].value != kHuayaoRuleJia[index]) {
+            std::fprintf(stderr, "huayao rule %zu mismatch\n", index);
+            ++failures;
+        }
+    }
+    constexpr std::array<std::string_view,
+                         qizheng::app::kRuleShenshaRuleCount>
+        kShenshaRuleNames = {"空亡", "孤虚", "四煞"};
+    constexpr std::array<std::string_view,
+                         qizheng::app::kRuleShenshaRuleCount>
+        kShenshaRuleJia = {"戌、亥", "辰、巳", "尾17·牛3·危1·星4"};
+    for (std::size_t index = 0; index < kShenshaRuleNames.size(); ++index) {
+        if (view->shensha_rules[index].label != kShenshaRuleNames[index] ||
+            view->shensha_rules[index].value != kShenshaRuleJia[index]) {
+            std::fprintf(stderr, "shensha rule %zu mismatch\n", index);
+            ++failures;
+        }
+    }
+    constexpr std::array<std::string_view,
+                         qizheng::app::kRuleShenshaTableCount>
+        kShenshaTableNames = {
+            "天德贵人", "月德贵人", "月合", "月空（按生月）",
+            "文昌", "禄勋", "驿马", "岁驾",
+        };
+    constexpr std::array<std::string_view,
+                         qizheng::app::kRuleShenshaTableCount>
+        kShenshaTableJia = {
+            "丁 → 未、午", "丙 → 午、巳", "辛 → 戌、酉",
+            "壬 → 子、亥", "巳", "寅", "寅", "子",
+        };
+    for (std::size_t index = 0; index < kShenshaTableNames.size();
+         ++index) {
+        if (view->shensha_tables[index].label != kShenshaTableNames[index] ||
+            view->shensha_tables[index].value != kShenshaTableJia[index]) {
+            std::fprintf(stderr, "shensha table %zu mismatch\n", index);
+            ++failures;
+        }
     }
 
     const auto& sun = view->rows[0];
@@ -190,6 +272,33 @@ int main() {
         std::puts("scene Mars dignity mismatch");
         ++failures;
     }
+    const auto* rule_side_node =
+        find_scene_node(scene.root, "rule.side");
+    const auto* rule_subtitle_node =
+        find_scene_node(scene.root, "rule.subtitle");
+    const auto* huayao_value_node =
+        find_scene_node(scene.root, "huayao.value.0");
+    const auto* shensha_rule_value_node =
+        find_scene_node(scene.root, "shensha.rule.value.0");
+    const auto* shensha_table_value_node =
+        find_scene_node(scene.root, "shensha.table.value.0");
+    const auto* huayao_alert_node =
+        find_scene_node(scene.root, "huayao.value.1");
+    if (rule_side_node == nullptr ||
+        rule_subtitle_node == nullptr ||
+        rule_subtitle_node->text != "显式 甲子年 · 寅月 · 戌时" ||
+        huayao_value_node == nullptr || huayao_value_node->text != "火" ||
+        shensha_rule_value_node == nullptr ||
+        shensha_rule_value_node->text != "戌、亥" ||
+        shensha_table_value_node == nullptr ||
+        shensha_table_value_node->text != "丁 → 未、午" ||
+        huayao_alert_node == nullptr ||
+        !huayao_alert_node->style.text_color ||
+        *huayao_alert_node->style.text_color !=
+            libliui::ui::ThemeColor::danger) {
+        std::puts("scene rule summary mismatch");
+        ++failures;
+    }
 
     auto theme =
         libliui::ui::Theme::create(libliui::ui::ThemeKind::dark);
@@ -216,7 +325,7 @@ int main() {
         }
     }
     const auto plan =
-        engine->solve(*theme, scene, {1200.0f, 800.0f});
+        engine->solve(*theme, scene, {1520.0f, 800.0f});
     if (!plan) {
         std::puts("xun solve failed");
         return 1;
@@ -224,16 +333,27 @@ int main() {
     if (!plan->diagnostics.empty()) {
         std::fprintf(stderr, "%zu layout diagnostic(s)\n",
                      plan->diagnostics.size());
+        for (const auto& diagnostic : plan->diagnostics) {
+            std::fprintf(stderr, "  node=%s: %s (required %.1f, available %.1f)\n",
+                         diagnostic.node.c_str(),
+                         diagnostic.message.c_str(),
+                         static_cast<double>(diagnostic.required),
+                         static_cast<double>(diagnostic.available));
+        }
         ++failures;
     }
     const auto* wheel =
         libliui::xun::find_node(plan->root, "chart.wheel");
     const auto* side =
         libliui::xun::find_node(plan->root, "chart.side");
+    const auto* rule_side =
+        libliui::xun::find_node(plan->root, "rule.side");
     if (wheel == nullptr || !near(wheel->box.width, 600.0, 1e-3) ||
         !near(wheel->box.height, 600.0, 1e-3) || side == nullptr ||
         !near(side->box.width, 480.0, 1e-3) ||
-        !near(side->box.height, 600.0, 1e-3)) {
+        !near(side->box.height, 600.0, 1e-3) || rule_side == nullptr ||
+        !near(rule_side->box.width, 360.0, 1e-3) ||
+        !near(rule_side->box.height, 600.0, 1e-3)) {
         std::puts("solved card geometry mismatch");
         ++failures;
     }
@@ -244,7 +364,8 @@ int main() {
     const auto hour_view = qizheng::app::make_chart_view_model(
         provider,
         qizheng::ChartRequest{kJd, kJd, qizheng::EarthlyBranch::Xu,
-                              hour_options});
+                              hour_options},
+        kRuleInput);
     if (!hour_view || hour_view->self_palace != "身宫 辰" ||
         hour_view->self_degree != "身度 房 4.74 古度" ||
         hour_view->limit_age != "起限 15 岁" ||
@@ -290,7 +411,8 @@ int main() {
         ++failures;
     }
     const auto left_view =
-        qizheng::app::make_chart_view_model(provider, left_request);
+        qizheng::app::make_chart_view_model(provider, left_request,
+                                            kRuleInput);
     if (!left_view || left_view->life_palace != "命宫 酉") {
         std::puts("left key view did not move the life palace");
         ++failures;
@@ -305,7 +427,8 @@ int main() {
         ++failures;
     }
     const auto right_view =
-        qizheng::app::make_chart_view_model(provider, right_request);
+        qizheng::app::make_chart_view_model(provider, right_request,
+                                            kRuleInput);
     if (!right_view || right_view->life_palace != "命宫 未") {
         std::puts("right key view did not move the life palace");
         ++failures;
@@ -321,7 +444,8 @@ int main() {
         ++failures;
     }
     const auto self_view =
-        qizheng::app::make_chart_view_model(provider, self_request);
+        qizheng::app::make_chart_view_model(provider, self_request,
+                                            kRuleInput);
     if (!self_view || self_view->self_palace != "身宫 辰") {
         std::puts("self palace key view mismatch");
         ++failures;
@@ -344,6 +468,44 @@ int main() {
         qizheng::app::apply_chart_key(
             key_event(XKB_KEY_a), release_request)) {
         std::puts("release or unrelated key should be ignored");
+        ++failures;
+    }
+
+    const qizheng::app::RuleInput second_rule{
+        qizheng::HeavenlyStem::Gui,
+        qizheng::EarthlyBranch::Hai,
+        qizheng::EarthlyBranch::Wu,
+    };
+    const auto second_view = qizheng::app::make_chart_view_model(
+        provider, request, second_rule);
+    if (!second_view ||
+        second_view->rule_subtitle != "显式 癸亥年 · 午月 · 戌时" ||
+        second_view->huayao_rows[0].value != "罗" ||
+        second_view->huayao_rules[0].value != "木" ||
+        second_view->huayao_rules[1].value != "水" ||
+        second_view->huayao_rules[2].value != "土" ||
+        second_view->huayao_rules[3].value != "水" ||
+        second_view->shensha_rules[0].value != "子、丑" ||
+        second_view->shensha_rules[1].value != "午、未" ||
+        second_view->shensha_rules[2].value != "翼19·氐1·氐16·胃14" ||
+        second_view->shensha_tables[0].value != "乾 → 亥、戌" ||
+        second_view->shensha_tables[1].value != "丙 → 午、巳" ||
+        second_view->shensha_tables[3].value != "壬 → 子、亥" ||
+        second_view->shensha_tables[4].value != "卯" ||
+        second_view->shensha_tables[5].value != "子" ||
+        second_view->shensha_tables[6].value != "巳" ||
+        second_view->shensha_tables[7].value != "亥") {
+        std::puts("second rule input mismatch");
+        ++failures;
+    }
+    if (qizheng::app::make_chart_view_model(
+            provider, request,
+            qizheng::app::RuleInput{
+                qizheng::HeavenlyStem::Jia,
+                qizheng::EarthlyBranch::Chou,
+                qizheng::EarthlyBranch::Yin,
+            })) {
+        std::puts("invalid year pillar should error");
         ++failures;
     }
 

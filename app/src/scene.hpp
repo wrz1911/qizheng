@@ -14,7 +14,7 @@ namespace qizheng::app {
 [[nodiscard]] libliui::ui::ThemeColor
 chart_body_color(ChartBody body) noexcept;
 
-/// 生成首版命盘场景：标题、命盘卡片、十一曜表与页脚。
+/// 生成首版命盘场景：标题、命盘卡片、十一曜表、规则摘要与页脚。
 [[nodiscard]] libliui::xun::Scene build_scene(const ChartViewModel& view);
 
 /// 注册命盘与色点自定义叶子。

@@ -1,5 +1,6 @@
 #include "scene.hpp"
 
+#include <cstddef>
 #include <string>
 #include <utility>
 
@@ -84,6 +85,139 @@ using libliui::xun::SizeSpec;
     result.children.push_back(std::move(longitude));
     result.children.push_back(std::move(mansion));
     return result;
+}
+
+[[nodiscard]] Node rule_item(const RuleRow& row, std::string prefix,
+                             std::size_t index, float label_width,
+                             float height) {
+    const std::string suffix = "." + std::to_string(index);
+    Node item;
+    item.id = prefix + ".row" + suffix;
+    item.kind = Kind::row;
+    item.layout.width = SizeSpec::fill();
+    item.layout.height = SizeSpec::fixed(Length::px(height));
+    item.layout.gap = Length::px(6.0f);
+    item.layout.align_y = Align::center;
+    item.children.push_back(text_node(
+        prefix + ".label" + suffix, Role::caption, row.label,
+        SizeSpec::fixed(Length::px(label_width))));
+    Node value = text_node(prefix + ".value" + suffix, Role::body,
+                           row.value, SizeSpec::fill());
+    if (row.alert) {
+        value.style.text_color = ThemeColor::danger;
+    }
+    item.children.push_back(std::move(value));
+    return item;
+}
+
+[[nodiscard]] Node rule_heading(std::string id, std::string text) {
+    Node heading =
+        text_node(std::move(id), Role::caption, std::move(text),
+                  SizeSpec::fill());
+    heading.layout.height = SizeSpec::fixed(Length::px(22.0f));
+    heading.style.text_role = TextRole::heading;
+    return heading;
+}
+
+[[nodiscard]] Node build_rule_sidebar(const ChartViewModel& view) {
+    Node card;
+    card.id = "rule.side";
+    card.kind = Kind::column;
+    card.role = Role::panel;
+    card.layout.width = SizeSpec::fixed(Length::px(360.0f));
+    card.layout.height = SizeSpec::fixed(Length::px(600.0f));
+    card.layout.padding = Insets::all(Length::px(22.0f));
+    card.layout.gap = Length::px(2.0f);
+    card.style.radius = 20.0f;
+
+    card.children.push_back(
+        text_node("rule.title", Role::title, "化曜 · 神煞",
+                  SizeSpec::fill()));
+    card.children.push_back(text_node("rule.subtitle", Role::caption,
+                                      view.rule_subtitle,
+                                      SizeSpec::fill()));
+
+    card.children.push_back(
+        rule_heading("rule.heading.huayao", "年干化曜"));
+    Node huayao;
+    huayao.id = "huayao.grid";
+    huayao.kind = Kind::row;
+    huayao.layout.width = SizeSpec::fill();
+    huayao.layout.gap = Length::px(6.0f);
+    constexpr std::size_t kHuayaoColumns = 3;
+    constexpr std::size_t kHuayaoPerColumn =
+        kHuayaoRowCount / kHuayaoColumns;
+    for (std::size_t column = 0; column < kHuayaoColumns; ++column) {
+        Node column_node;
+        column_node.id =
+            "huayao.column." + std::to_string(column);
+        column_node.kind = Kind::column;
+        column_node.layout.width = SizeSpec::fill();
+        column_node.layout.gap = Length::px(2.0f);
+        for (std::size_t offset = 0; offset < kHuayaoPerColumn;
+             ++offset) {
+            const std::size_t index =
+                column * kHuayaoPerColumn + offset;
+            column_node.children.push_back(rule_item(
+                view.huayao_rows[index], "huayao", index, 34.0f,
+                20.0f));
+        }
+        huayao.children.push_back(std::move(column_node));
+    }
+    card.children.push_back(std::move(huayao));
+
+    card.children.push_back(
+        rule_heading("rule.heading.huayao_rules", "化曜规则"));
+    Node huayao_rules;
+    huayao_rules.id = "huayao.rule.grid";
+    huayao_rules.kind = Kind::row;
+    huayao_rules.layout.width = SizeSpec::fill();
+    huayao_rules.layout.gap = Length::px(10.0f);
+    Node huayao_rule_left;
+    huayao_rule_left.id = "huayao.rule.column.0";
+    huayao_rule_left.kind = Kind::column;
+    huayao_rule_left.layout.width = SizeSpec::fill();
+    huayao_rule_left.layout.gap = Length::px(2.0f);
+    Node huayao_rule_right;
+    huayao_rule_right.id = "huayao.rule.column.1";
+    huayao_rule_right.kind = Kind::column;
+    huayao_rule_right.layout.width = SizeSpec::fill();
+    huayao_rule_right.layout.gap = Length::px(2.0f);
+    const std::size_t rules_per_column = kHuayaoRuleCount / 2;
+    for (std::size_t index = 0; index < kHuayaoRuleCount; ++index) {
+        Node item = rule_item(view.huayao_rules[index], "huayao.rule",
+                              index, 34.0f, 20.0f);
+        if (index < rules_per_column) {
+            huayao_rule_left.children.push_back(std::move(item));
+        } else {
+            huayao_rule_right.children.push_back(std::move(item));
+        }
+    }
+    huayao_rules.children.push_back(std::move(huayao_rule_left));
+    huayao_rules.children.push_back(std::move(huayao_rule_right));
+    card.children.push_back(std::move(huayao_rules));
+
+    card.children.push_back(rule_heading("rule.heading.shensha", "神煞"));
+    Node shensha;
+    shensha.id = "shensha.column";
+    shensha.kind = Kind::column;
+    shensha.layout.width = SizeSpec::fill();
+    shensha.layout.gap = Length::px(2.0f);
+    for (std::size_t index = 0; index < kRuleShenshaRuleCount; ++index) {
+        shensha.children.push_back(rule_item(
+            view.shensha_rules[index], "shensha.rule", index, 48.0f,
+            20.0f));
+    }
+    for (std::size_t index = 0; index < kRuleShenshaTableCount; ++index) {
+        shensha.children.push_back(rule_item(
+            view.shensha_tables[index], "shensha.table", index, 100.0f,
+            20.0f));
+    }
+    card.children.push_back(std::move(shensha));
+    card.children.push_back(text_node("rule.note", Role::caption,
+                                      "摘要 · 完整 99 表见领域 API",
+                                      SizeSpec::fill()));
+    return card;
 }
 
 [[nodiscard]] Node build_sidebar(const ChartViewModel& view) {
@@ -201,6 +335,7 @@ libliui::xun::Scene build_scene(const ChartViewModel& view) {
 
     content.children.push_back(std::move(wheel));
     content.children.push_back(build_sidebar(view));
+    content.children.push_back(build_rule_sidebar(view));
 
     Node footer =
         text_node("footer", Role::caption, view.footer, SizeSpec::fill());

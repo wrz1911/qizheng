@@ -1,16 +1,37 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 #include <expected>
 #include <string>
 #include <utility>
 
 #include "qizheng/chart.hpp"
 #include "qizheng/ephemeris.hpp"
+#include "qizheng/ganzhi.hpp"
+#include "qizheng/huayao.hpp"
 #include "qizheng/life.hpp"
 #include "qizheng/mansion.hpp"
 
 namespace qizheng::app {
+
+inline constexpr std::size_t kRuleShenshaRuleCount = 3;
+inline constexpr std::size_t kRuleShenshaTableCount = 8;
+
+/// 应用规则摘要的显式输入：年柱与节气月支不由儒略日换算。
+struct RuleInput {
+    HeavenlyStem year_stem;
+    EarthlyBranch year_branch;
+    EarthlyBranch month_branch;
+};
+
+/// 规则摘要中的一行；字段已按界面需要格式化。
+struct RuleRow {
+    std::string label;
+    std::string value;
+    /// 化曜摘要中由 GoodStar `xiong` 标为四凶的行。
+    bool alert = false;
+};
 
 /// 十一曜表格中的一行。字符串字段已经按盘面展示需要格式化。
 struct BodyRow {
@@ -49,11 +70,25 @@ struct ChartViewModel {
     std::string self_degree;
     /// 大限起岁，格式如“起限 15 岁”。
     std::string limit_age;
+    /// 规则输入摘要，格式如“显式 甲子年 · 寅月 · 戌时”。
+    std::string rule_subtitle;
+    /// 十八个年干化曜。
+    std::array<RuleRow, kHuayaoRowCount> huayao_rows{};
+    /// 科甲、寿元、禄元、马元。
+    std::array<RuleRow, kHuayaoRuleCount> huayao_rules{};
+    /// 空亡、孤虚、四煞。
+    std::array<RuleRow, kRuleShenshaRuleCount> shensha_rules{};
+    /// 选定的八张神煞表值及落宫。
+    std::array<RuleRow, kRuleShenshaTableCount> shensha_tables{};
 };
 
-/// 从星历 provider 和排盘请求生成视图数据。
+/// 从星历 provider、排盘请求与显式年柱/月支生成视图数据。
+///
+/// 除命盘外，还在规则摘要中计算十八个年干化曜、化曜四规则、空亡/孤虚/
+/// 四煞，以及八张选定神煞表；命宫支取自命盘，时支取自排盘请求。
 [[nodiscard]] std::expected<ChartViewModel, std::string>
 make_chart_view_model(const EphemerisProvider& provider,
-                      const ChartRequest& request);
+                      const ChartRequest& request,
+                      const RuleInput& rule_input);
 
 }  // namespace qizheng::app

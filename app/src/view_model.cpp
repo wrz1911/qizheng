@@ -1,14 +1,24 @@
 #include "view_model.hpp"
 
+#include <array>
 #include <cmath>
+#include <cstddef>
 #include <iomanip>
 #include <sstream>
 #include <string>
 #include <string_view>
 #include <utility>
 
+#include "qizheng/shensha.hpp"
+
 namespace qizheng::app {
 namespace {
+
+constexpr std::array<std::string_view, kRuleShenshaTableCount>
+    kShenshaSummaryTableIds = {
+        "tiandeguiren", "yuedeguiren", "yuehe", "yuekongbymonth",
+        "wenchang",     "luxun",       "yima", "suijia",
+    };
 
 [[nodiscard]] std::string fixed(double value, int precision) {
     std::ostringstream out;
@@ -51,11 +61,91 @@ namespace {
     return result.empty() ? "—" : result;
 }
 
+[[nodiscard]] std::string body_set_text(const ChartBodySet& set) {
+    std::string result;
+    for (std::size_t index = 0; index < kChartBodyCount; ++index) {
+        const auto body = static_cast<ChartBody>(index);
+        if (!set.contains(body)) {
+            continue;
+        }
+        if (!result.empty()) {
+            result += "·";
+        }
+        result += chart_body_name(body);
+    }
+    return result.empty() ? "—" : result;
+}
+
+[[nodiscard]] std::string
+branch_pair_text(const std::array<EarthlyBranch, 2>& branches) {
+    std::string result;
+    for (std::size_t index = 0; index < branches.size(); ++index) {
+        if (index != 0) {
+            result += "、";
+        }
+        result += branch_name(branches[index]);
+    }
+    return result;
+}
+
+[[nodiscard]] std::string
+placement_text(const ShenshaPlacement& placement) {
+    std::string result;
+    for (std::size_t index = 0; index < placement.count; ++index) {
+        if (index != 0) {
+            result += "、";
+        }
+        result += branch_name(placement.branches[index]);
+    }
+    return result.empty() ? "—" : result;
+}
+
+[[nodiscard]] const ShenshaTableEntry*
+find_shensha_table(const ShenshaResult& result, std::string_view id) {
+    for (const auto& table : result.tables) {
+        if (table.id == id) {
+            return &table;
+        }
+    }
+    return nullptr;
+}
+
+[[nodiscard]] std::string
+shensha_table_text(const ShenshaTableEntry& table) {
+    if (table.value.empty()) {
+        return "—";
+    }
+    if (table.value.branch() || table.placement.count == 0) {
+        return node_name(table.value.name());
+    }
+    return node_name(table.value.name()) + " → " +
+           placement_text(table.placement);
+}
+
+[[nodiscard]] std::string
+four_kill_text(const std::array<FourKillPosition, kFourKillCount>& positions) {
+    std::string result;
+    for (const auto& item : positions) {
+        if (!result.empty()) {
+            result += "·";
+        }
+        result += mansion_name(item.position.mansion);
+        result += fixed(item.position.ancient_degree, 0);
+    }
+    return result;
+}
+
 }  // namespace
 
 std::expected<ChartViewModel, std::string>
 make_chart_view_model(const EphemerisProvider& provider,
-                      const ChartRequest& request) {
+                      const ChartRequest& request,
+                      const RuleInput& rule_input) {
+    const auto cycle =
+        sixty_cycle_index(rule_input.year_stem, rule_input.year_branch);
+    if (!cycle) {
+        return std::unexpected("rule input: " + cycle.error());
+    }
     auto chart = build_chart(provider, request);
     if (!chart) {
         return std::unexpected("chart: " + chart.error());
@@ -97,6 +187,68 @@ make_chart_view_model(const EphemerisProvider& provider,
         fixed(view.chart.self.position.ancient_degree, 2) + " 古度";
     view.limit_age =
         "起限 " + std::to_string(view.chart.limit.first_age) + " 岁";
+    view.rule_subtitle =
+        "显式 " +
+        node_name(heavenly_stem_name(rule_input.year_stem)) +
+        node_name(branch_name(rule_input.year_branch)) + "年 · " +
+        node_name(branch_name(rule_input.month_branch)) + "月 · " +
+        node_name(branch_name(request.hour_branch)) + "时";
+
+    const auto huayao_result = huayao(HuayaoInput{
+        rule_input.year_stem,
+        rule_input.year_branch,
+        rule_input.month_branch,
+        view.chart.life.palace,
+    });
+    if (!huayao_result) {
+        return std::unexpected("huayao: " + huayao_result.error());
+    }
+    for (std::size_t index = 0; index < kHuayaoRowCount; ++index) {
+        const auto& row = huayao_result->rows[index];
+        view.huayao_rows[index] = {
+            node_name(row.name),
+            body_set_text(row.stars),
+            row.inauspicious,
+        };
+    }
+    for (std::size_t index = 0; index < kHuayaoRuleCount; ++index) {
+        const auto& rule = huayao_result->rules[index];
+        view.huayao_rules[index] = {
+            node_name(rule.name),
+            body_set_text(rule.stars),
+        };
+    }
+
+    const auto shensha_result = shensha(ShenshaInput{
+        rule_input.year_stem,
+        rule_input.year_branch,
+        rule_input.month_branch,
+        request.hour_branch,
+    });
+    if (!shensha_result) {
+        return std::unexpected("shensha: " + shensha_result.error());
+    }
+    view.shensha_rules[0] = {"空亡",
+                             branch_pair_text(shensha_result->kong_wang)};
+    view.shensha_rules[1] = {"孤虚",
+                             branch_pair_text(shensha_result->gu_xu)};
+    view.shensha_rules[2] = {"四煞",
+                             four_kill_text(shensha_result->four_kill)};
+    for (std::size_t index = 0;
+         index < kShenshaSummaryTableIds.size(); ++index) {
+        const auto* table =
+            find_shensha_table(*shensha_result,
+                               kShenshaSummaryTableIds[index]);
+        if (table == nullptr) {
+            return std::unexpected(
+                "shensha summary: missing table " +
+                std::string(kShenshaSummaryTableIds[index]));
+        }
+        view.shensha_tables[index] = {
+            node_name(table->name),
+            shensha_table_text(*table),
+        };
+    }
 
     for (std::size_t index = 0; index < kChartBodyCount; ++index) {
         const auto& position = view.chart.bodies[index];

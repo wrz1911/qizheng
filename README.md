@@ -15,8 +15,8 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 身宫与身度、庙旺查表、恩难查表、大限起岁与宫段年数、化曜查表与
 > 六十甲子纳音、神煞查表与六条规则（含干神起止宿度落宫）、紫气推算、
 > 十二人事宫，以及十一曜与命身的最小排盘对象。
-> 仓库内可选 `app/` 首版可在 libliui 窗口中显示真实星历命盘、起限与十一曜表，
-> 并可用方向键切换时支与身宫法；
+> 仓库内可选 `app/` 首版可在 libliui 窗口中显示真实星历命盘、起限、十一曜表
+> 与显式年柱/月支下的化曜/神煞摘要，并可用方向键切换时支与身宫法；
 > 详见 [docs/APP.md](docs/APP.md)。
 > 七政四余其余领域算法与其余传统数表尚未实现或导入。
 > 决策见
@@ -78,8 +78,8 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 化曜（GoodStar `huayao.json`；18 年干化曜、24 表、四规则；六十甲子纳音）；
 - [x] 神煞 99 张表与六条规则（GoodStar `shensha.json`；十二长生、隔角、四煞宫度、干神起止宿度、空亡、孤虚）；
 - [ ] 神煞卦气、星格等；
-- [x] 可选 `app/` 首版：libliui 窗口、DE440s 排盘、命盘环、命身、起限、十一曜表（含庙旺）、方向键切换时支/身宫法与 PNG 快照；
-- [ ] 完整排盘应用（应用内时间输入、主题与盘面指针交互、大限时间轴与规则面板）。
+- [x] 可选 `app/` 首版：libliui 窗口、DE440s 排盘、命盘环、命身、起限、十一曜表（含庙旺）、方向键切换时支/身宫法、显式年柱/月支的化曜/神煞摘要与 PNG 快照；
+- [ ] 完整排盘应用（应用内时间输入、年柱/月支编辑、主题与盘面指针交互、大限时间轴与完整规则面板）。
 
 当前已公开的最小 API：
 
@@ -207,6 +207,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0009](docs/adr/0009-huayao-and-nayin.md)：化曜、年柱纳音与显式四柱输入
 - [ADR-0010](docs/adr/0010-shensha-tables-and-rules.md)：神煞 99 表、五条独立规则与干神/卦气最初暂缓
 - [ADR-0011](docs/adr/0011-stem-ranges-and-palace-placement.md)：干神起止宿度与落宫
+- [ADR-0012](docs/adr/0012-app-rule-summary-and-explicit-pillars.md)：应用的化曜/神煞摘要与显式年柱/月支
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界

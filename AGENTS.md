@@ -157,17 +157,21 @@ ctest --test-dir build-app --output-on-failure
   `shensha.json`。新增 `HeavenlyStem`、`WuXing`、
   `nayin_element`（内部用 tyme4cpp 六十甲子纳音）、`HuayaoInput`、
   `HuayaoResult`、`ChartBodySet` 与 `huayao`；18 年干化曜、24 表、
-  4 规则，多星“木孛”保留为两颗；应用与 `Chart` 尚未接入化曜；
-  见 ADR-0009 与 HUAYAO.md；
+  4 规则，多星“木孛”保留为两颗；`Chart` 尚未接入化曜；应用已有显式
+  年柱/月支下的十八化曜与四规则摘要卡；见 ADR-0009、ADR-0012 与
+  HUAYAO.md；
 - 已导入 GoodStar `shensha.json`（CC BY 4.0）并实现 99 张表与六条规则：
   `ShenshaValue`、`ShenshaResult`、`ShenshaPlacement`、`Trigram`、
   `sixty_cycle_index`、`shensha_palaces` 与 `shensha`；十二长生、隔角、
   四煞宫度、干神起止宿度、空亡、孤虚已实现；卦气未实现；神煞不进入
-  `Chart` 或应用；见 ADR-0010/ADR-0011 与 SHENSHA.md；
+  `Chart`；应用已有显式年柱/月支/时支下的空亡/孤虚/四煞与八选表摘要卡；
+  见 ADR-0010/ADR-0011/ADR-0012 与 SHENSHA.md；
 - 已实现可选 `app/` 首版：libliui Wayland 窗口、Xun 场景、Canvas 命盘环、
   真实 DE440s 排盘、命/身、起限、十一曜表（含庙旺）、方向键切换时支/身宫法、
-  显式 TDB/UT1/时支参数与 PNG 快照；纯视图模型与场景分层，应用测试
-  `qizheng.app` 无头验证布局与键盘映射；真实窗口快照已检查；
+  显式 TDB/UT1/时支参数与 PNG 快照；第三张 360×600 规则摘要卡显示
+  十八化曜（三列）、四规则、空亡/孤虚/四煞与八张神煞选表，四凶行用
+  危险色；默认/最小窗口 1520×800；纯视图模型与场景分层，应用测试
+  `qizheng.app` 无头验证布局、键盘映射与摘要；真实窗口快照已检查；
   详见 [docs/APP.md](docs/APP.md)；
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
 - 本地有数据时默认 `ctest` 为 16/16 通过；无数据时两个 JPL 依赖测试按 77 跳过；
@@ -175,10 +179,10 @@ ctest --test-dir build-app --output-on-failure
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、神煞卦气、星格等
-  其余规则，以及大限虚岁到具体历法日期的时间轴、行限/顶度；化曜已有独立
-  API，但四柱/节气月推算、`Chart` 接入与应用化曜面板尚未实现；应用内
-  日期/时间输入、时支直接选择/日时步进、主题与盘面指针交互、应用安装与
-  视觉回归也尚未实现；外行星
+  其余规则，以及大限虚岁到具体历法日期的时间轴、行限/顶度；化曜/神煞已有
+  摘要卡，但四柱/节气月推算、`Chart` 接入、应用内年柱/月支编辑与完整规则
+  面板尚未实现；应用内日期/时间输入、时支直接选择/日时步进、主题与盘面
+  指针交互、应用安装与视觉回归也尚未实现；外行星
   仍用质心段；GoodStar 其余数表待导入。
 
 ## 工作方式
@@ -230,4 +234,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0009](docs/adr/0009-huayao-and-nayin.md)
 - [ADR-0010](docs/adr/0010-shensha-tables-and-rules.md)
 - [ADR-0011](docs/adr/0011-stem-ranges-and-palace-placement.md)
+- [ADR-0012](docs/adr/0012-app-rule-summary-and-explicit-pillars.md)
 - [NOTICE.md](NOTICE.md)

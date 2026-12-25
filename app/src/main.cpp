@@ -27,6 +27,7 @@
 
 #include "qizheng/chart.hpp"
 #include "qizheng/ephemeris/jpl.hpp"
+#include "qizheng/ganzhi.hpp"
 
 #include "interaction.hpp"
 #include "scene.hpp"
@@ -49,6 +50,9 @@ struct Options {
     double jd_tdb = 2461000.5;
     double jd_ut1 = 2461000.5;
     EarthlyBranch hour_branch = EarthlyBranch::Xu;
+    qizheng::HeavenlyStem year_stem = qizheng::HeavenlyStem::Jia;
+    EarthlyBranch year_branch = EarthlyBranch::Zi;
+    EarthlyBranch month_branch = EarthlyBranch::Yin;
     qizheng::SelfPalaceModel self_palace =
         qizheng::SelfPalaceModel::Moon;
     std::string snapshot;
@@ -62,11 +66,15 @@ void print_usage(const char* program) {
         "  --jd-tdb VALUE     星历 TDB 儒略日（默认 2461000.5）\n"
         "  --jd-ut1 VALUE     紫气 UT1 儒略日（默认 2461000.5）\n"
         "  --hour-branch NAME 时支：zi/chou/yin/mao/chen/si/wu/wei/shen/you/xu/hai\n"
+        "  --year-stem NAME   显式年干：jia/yi/bing/ding/wu/ji/geng/xin/ren/gui 或 甲/乙/丙/丁/戊/己/庚/辛/壬/癸\n"
+        "  --year-branch NAME 显式年支（与 --year-stem 成对使用，默认 jia 与 zi）\n"
+        "  --month-branch NAME 显式节气月支（默认 yin）\n"
         "  --self-palace NAME 身宫法：moon（太阴为身，默认）或 hour（生时逆酉）\n"
         "  --snapshot PATH    渲染一帧并保存 PNG 后退出\n"
         "  --help             显示本帮助\n"
         "  交互：←/→ 切换时支，↑/↓ 切换身宫法。\n"
-        "时间以显式儒略日输入；本版不做时区、夏令时或 UTC→UT1 换算。\n",
+        "时间以显式儒略日输入；年柱与月支由命令行显式给出，不随儒略日换算；\n"
+        "本版不做时区、夏令时或 UTC→UT1 换算。\n",
         program, QIZHENG_DEFAULT_EPHEMERIS);
 }
 
@@ -121,6 +129,40 @@ void print_usage(const char* program) {
     return false;
 }
 
+[[nodiscard]] bool parse_stem(std::string_view text,
+                              qizheng::HeavenlyStem& out) {
+    struct StemName {
+        const char* ascii;
+        const char* han;
+        qizheng::HeavenlyStem stem;
+    };
+    constexpr StemName names[] = {
+        {"jia", "甲", qizheng::HeavenlyStem::Jia},
+        {"yi", "乙", qizheng::HeavenlyStem::Yi},
+        {"bing", "丙", qizheng::HeavenlyStem::Bing},
+        {"ding", "丁", qizheng::HeavenlyStem::Ding},
+        {"wu", "戊", qizheng::HeavenlyStem::Wu},
+        {"ji", "己", qizheng::HeavenlyStem::Ji},
+        {"geng", "庚", qizheng::HeavenlyStem::Geng},
+        {"xin", "辛", qizheng::HeavenlyStem::Xin},
+        {"ren", "壬", qizheng::HeavenlyStem::Ren},
+        {"gui", "癸", qizheng::HeavenlyStem::Gui},
+    };
+    std::string lower{text};
+    for (char& character : lower) {
+        if (character >= 'A' && character <= 'Z') {
+            character = static_cast<char>(character - 'A' + 'a');
+        }
+    }
+    for (const StemName& name : names) {
+        if (lower == name.ascii || text == name.han) {
+            out = name.stem;
+            return true;
+        }
+    }
+    return false;
+}
+
 [[nodiscard]] bool parse_self_palace(std::string_view text,
                                      qizheng::SelfPalaceModel& out) {
     std::string lower{text};
@@ -142,6 +184,8 @@ void print_usage(const char* program) {
 
 [[nodiscard]] bool parse_options(int argc, char** argv,
                                  Options& options) {
+    bool year_stem_given = false;
+    bool year_branch_given = false;
     for (int index = 1; index < argc; ++index) {
         const std::string_view argument{argv[index]};
         if (argument == "--help") {
@@ -168,6 +212,23 @@ void print_usage(const char* program) {
                 !parse_branch(argv[index], options.hour_branch)) {
                 return false;
             }
+        } else if (argument == "--year-stem") {
+            if (++index >= argc ||
+                !parse_stem(argv[index], options.year_stem)) {
+                return false;
+            }
+            year_stem_given = true;
+        } else if (argument == "--year-branch") {
+            if (++index >= argc ||
+                !parse_branch(argv[index], options.year_branch)) {
+                return false;
+            }
+            year_branch_given = true;
+        } else if (argument == "--month-branch") {
+            if (++index >= argc ||
+                !parse_branch(argv[index], options.month_branch)) {
+                return false;
+            }
         } else if (argument == "--self-palace") {
             if (++index >= argc ||
                 !parse_self_palace(argv[index], options.self_palace)) {
@@ -181,6 +242,13 @@ void print_usage(const char* program) {
         } else {
             return false;
         }
+    }
+    if (year_stem_given != year_branch_given) {
+        return false;
+    }
+    if (!qizheng::sixty_cycle_index(options.year_stem,
+                                    options.year_branch)) {
+        return false;
     }
     return true;
 }
@@ -262,7 +330,10 @@ int main(int argc, char** argv) {
         chart_options};
     const std::string ephemeris_name =
         std::filesystem::path(options.ephemeris).filename().string();
-    auto view = qizheng::app::make_chart_view_model(*ephemeris, request);
+    const qizheng::app::RuleInput rule_input{
+        options.year_stem, options.year_branch, options.month_branch};
+    auto view = qizheng::app::make_chart_view_model(
+        *ephemeris, request, rule_input);
     if (!view) {
         std::fprintf(stderr, "排盘失败: %s\n", view.error().c_str());
         return 1;
@@ -295,7 +366,8 @@ int main(int argc, char** argv) {
 
     auto rebuild_view = [&]() -> bool {
         auto next =
-            qizheng::app::make_chart_view_model(*ephemeris, request);
+            qizheng::app::make_chart_view_model(
+                *ephemeris, request, rule_input);
         if (!next) {
             std::fprintf(stderr, "排盘失败: %s\n",
                          next.error().c_str());
@@ -384,7 +456,7 @@ int main(int argc, char** argv) {
 
     auto created = Window::create(
         *application,
-        Window::Options{.width = 1200, .height = 800,
+        Window::Options{.width = 1520, .height = 800,
                         .title =
                             "七政四余 · qizheng（←/→ 时支，↑/↓ 身法）"},
         std::move(callbacks));
@@ -396,7 +468,7 @@ int main(int argc, char** argv) {
     (void)window->set_app_id("qizheng");
     (void)window->set_decoration_mode(
         libliui::core::DecorationMode::server_side);
-    (void)window->set_min_size(1200, 800);
+    (void)window->set_min_size(1520, 800);
     (void)window->request_frame();
 
     std::jthread watchdog;
