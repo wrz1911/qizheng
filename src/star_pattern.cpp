@@ -86,7 +86,7 @@ namespace {
 nature_for(std::string_view name) noexcept {
     // 依 GoodStar styles.json 来源篇名标注：合格篇为吉，忌格/愚格篇为忌；
     // 仅从赋文、通微赋等篇名无法确定者保持未分类。
-    constexpr std::array<std::string_view, 30> auspicious = {
+    constexpr std::array<std::string_view, 31> auspicious = {
         "七政入垣", "出干入巽", "四余独步", "土日合照",
         "土荧相会", "太白居垣", "岁星居垣", "日东月西",
         "日到日躔", "日南月北", "日居日位", "日月升殿",
@@ -94,7 +94,7 @@ nature_for(std::string_view name) noexcept {
         "水土相会", "罗计中分", "荧惑居垣", "身居福地",
         "辰星居垣", "镇星居垣", "风雷鼓舞",
         "勾陈镇殿", "朱雀衔符", "玄武持旗", "白虎从驾",
-        "青龙扶砚", "天地开明", "山泽通气",
+        "青龙扶砚", "天地开明", "山泽通气", "身居闲极",
     };
     constexpr std::array<std::string_view, 27> inauspicious = {
         "土在木宫", "土居水地", "孛犯太阳", "日居月位",
@@ -502,6 +502,14 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
             house_of(chart.self.palace, chart.life.palace);
         if (self_house && *self_house == House::Fortune) {
             add("身居福地", "身宫在福德宫");
+        }
+    }
+    // #126 身居闲极
+    {
+        const auto self_house =
+            house_of(chart.self.palace, chart.life.palace);
+        if (self_house && *self_house == House::Siblings) {
+            add("身居闲极", "身宫在兄弟宫（闲极宫）");
         }
     }
     // #127 辰星居垣

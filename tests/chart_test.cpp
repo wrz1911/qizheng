@@ -365,7 +365,7 @@ int main() {
             ++failures;
         }
 
-        const std::array<std::string_view, 69> kNames = {
+        const std::array<std::string_view, 70> kNames = {
             "七政入垣", "出干入巽", "勾陈镇殿", "四余独步", "土号太常",
             "土在木宫", "土好宝瓶", "土居水地", "土日合照", "土水相激",
             "土荧相会", "土计掩月", "天地开明", "太白居垣", "孛犯太阳",
@@ -378,10 +378,11 @@ int main() {
             "火到金乡", "火土会牛", "火居水地", "火旺南离", "火罗犯日",
             "火金交战", "炁日同宫", "玄武持旗", "玉女嫦娥", "白虎从驾",
             "罗犯太阳", "罗计中分", "荧惑居垣", "虎啸猿吟", "计犯太阳",
-            "身居福地", "辰星居垣", "金乘火位", "金在木宫", "金骑人马",
+            "身居福地", "身居闲极", "辰星居垣", "金乘火位", "金在木宫",
+            "金骑人马",
             "镇星居垣", "青龙扶砚", "风雷相博", "风雷鼓舞",
         };
-        constexpr std::array<std::string_view, 30> kAuspicious = {
+        constexpr std::array<std::string_view, 31> kAuspicious = {
             "七政入垣", "出干入巽", "四余独步", "土日合照",
             "土荧相会", "太白居垣", "岁星居垣", "日东月西",
             "日到日躔", "日南月北", "日居日位", "日月升殿",
@@ -389,7 +390,7 @@ int main() {
             "水土相会", "罗计中分", "荧惑居垣", "身居福地",
             "辰星居垣", "镇星居垣", "风雷鼓舞",
             "勾陈镇殿", "朱雀衔符", "玄武持旗", "白虎从驾",
-            "青龙扶砚", "天地开明", "山泽通气",
+            "青龙扶砚", "天地开明", "山泽通气", "身居闲极",
         };
         constexpr std::array<std::string_view, 27> kInauspicious = {
             "土在木宫", "土居水地", "孛犯太阳", "日居月位",
@@ -711,6 +712,14 @@ int main() {
                          target.self.palace = *fortune;
                      }
                  }},
+                {"身居闲极",
+                 [&](qizheng::Chart& target) {
+                     const auto siblings = qizheng::branch_of_house(
+                         qizheng::House::Siblings, target.life.palace);
+                     if (siblings) {
+                         target.self.palace = *siblings;
+                     }
+                 }},
                 {"辰星居垣",
                  [&](qizheng::Chart& target) {
                      set_palace(target, qizheng::ChartBody::Mercury,
@@ -821,7 +830,7 @@ int main() {
                                  qizheng::Mansion::Zi);
                  }},
             };
-        if (cases.size() != 61) {
+        if (cases.size() != 62) {
             std::puts("star pattern test list mismatch");
             ++failures;
         }

@@ -193,15 +193,15 @@ ctest --test-dir build-app --output-on-failure
   见 ADR-0010/ADR-0011/ADR-0012/ADR-0014/ADR-0023/ADR-0024/ADR-0028/
   ADR-0055/ADR-0056 与 SHENSHA.md；
 - 已导入 GoodStar `styles.json`（CC BY 4.0，144 个命名星格与 7 组参数化
-  条目）并实现 69 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
+  条目）并实现 70 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
   与 `star_patterns(chart, context)`；按星曜宫支、明确宿度（日躔/月躔等）、
   命/身宫、人事宫及显式月支/昼夜判定，固定顺序返回标准名与规则摘要；
   第二批 14 条由 ADR-0074、第三批 8 条由 ADR-0077、第四批 9 条由
-  ADR-0079 扩充；仍不判断命身度、
+  ADR-0079、身居闲极 1 条由 ADR-0080 扩充；仍不判断命身度、
   神煞/相位/用神/庙旺加权，也不计算强弱/轻重；其余星格待后续；星格吉/忌/未分按来源篇名标注，盘圈与左栏摘要按绿/红/
   正文着色，LAP 新增 `state.star_pattern_natures`；应用摘要与盘圈星格
   外环由 ADR-0053/ADR-0057 接入；见 ADR-0052、ADR-0053、ADR-0057、
-  ADR-0074、ADR-0075、ADR-0077、ADR-0079 与
+  ADR-0074、ADR-0075、ADR-0077、ADR-0079、ADR-0080 与
   [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
 - 已实现四柱与节气月历法层：`Pillar`、`FourPillars`、
   `FourPillarsOptions`、`LateZiRule`、`pillar_name` 与 `four_pillars`；
@@ -512,7 +512,7 @@ ctest --test-dir build-app --output-on-failure
   开启 `QIZHENG_BUILD_APP` 后为 19/19，应用构建 `-Wall -Wextra -Wpedantic`
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
-  宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余 75 条（需命/身度、
+  宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余 74 条（需命/身度、
   神煞/相位/用神/庙旺等）与吉凶评价，以及大限虚岁到具体
   历法日期的时间轴、流年星/流年神煞、
   行限/顶度；化曜 18 年干化曜、24 表与四规则已在整页显示；
@@ -543,6 +543,26 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政星格补入身居闲极（2026-12-26，已实现）**：GoodStar
+  `styles.json` 的 #126 `身居閑極`（来源《張果星宗五·身命合格》）
+  另有异文“身居兄弟”，而《古今图书集成·艺术典》兄弟宫条明确
+  “闲极宫，即兄弟宫也，自立命宫第三宫是也”
+  （[识典古籍](https://www.shidianguji.com/mid-page/7597555537065377819)）。
+  本轮把它与既有 #125 身居福地统一为按
+  `house_of(Chart::self.palace, Chart::life.palace)` 判定：
+  身宫落兄弟宫即命中，摘要“身宫在兄弟宫（闲极宫）”，来源篇名
+  “身命合格”故归吉。插在 #125 与 #127 之间；当前共 70 条
+  （吉 31、忌 27、未分 12），剩余 74 个命名条目与 7 组参数化条目。
+  `qizheng.chart` 名称与分类数组扩为 70/31/27，去重规则用例扩为
+  62 条；新增身居闲极最小命盘；`qizheng.app` 动态对照；无命中文案
+  改为“首批 70 条规则”。示例盘自身宫在卯、命宫申，身宫落奴仆宫，
+  不新增命中，仍为 10 条与同一吉忌序列；重拍 5 张七政截图后与上一轮
+  逐字节相同，流年 12/7 神煞状态也不变。来源：
+  `src/star_pattern.cpp`、`tests/chart_test.cpp`、
+  `app/src/view_model.cpp`、`app/src/wheel.cpp`、
+  `app/tests/app_test.cpp`；决定见
+  [ADR-0080](docs/adr/0080-qizheng-star-patterns-self-idle.md)、
+  `docs/STAR_PATTERNS.md`、`docs/APP.md` 与 `docs/GOODSTAR-DATA.md`。
 - **七政星格规则第四批（2026-12-26，已实现）**：在 60 条基础上再编码
   9 条明确规则：#18 土号太常（土在丑宫）；#25 土水相激、#71 木土相克、
   #90 水火相刑、#105 火金交战（两星同宫）；#31 天地开明（水申木亥、
@@ -1835,4 +1855,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0077](docs/adr/0077-qizheng-star-patterns-third-batch.md)
 - [ADR-0078](docs/adr/0078-qizheng-flow-after-shensha.md)
 - [ADR-0079](docs/adr/0079-qizheng-star-patterns-fourth-batch.md)
+- [ADR-0080](docs/adr/0080-qizheng-star-patterns-self-idle.md)
 - [NOTICE.md](NOTICE.md)
