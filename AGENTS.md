@@ -159,10 +159,11 @@ ctest --test-dir build-app --output-on-failure
   `HuayaoResult`、`ChartBodySet` 与 `huayao`；18 年干化曜、24 表、
   4 规则，多星“木孛”保留为两颗；应用与 `Chart` 尚未接入化曜；
   见 ADR-0009 与 HUAYAO.md；
-- 已导入 GoodStar `shensha.json`（CC BY 4.0）并实现 99 张表与五条规则：
-  `ShenshaValue`、`ShenshaResult`、`Trigram`、`sixty_cycle_index` 与
-  `shensha`；十二长生、隔角、四煞宫度、空亡、孤虚已实现；干神起止宿度、
-  卦气未实现；神煞不进入 `Chart` 或应用；见 ADR-0010 与 SHENSHA.md；
+- 已导入 GoodStar `shensha.json`（CC BY 4.0）并实现 99 张表与六条规则：
+  `ShenshaValue`、`ShenshaResult`、`ShenshaPlacement`、`Trigram`、
+  `sixty_cycle_index`、`shensha_palaces` 与 `shensha`；十二长生、隔角、
+  四煞宫度、干神起止宿度、空亡、孤虚已实现；卦气未实现；神煞不进入
+  `Chart` 或应用；见 ADR-0010/ADR-0011 与 SHENSHA.md；
 - 已实现可选 `app/` 首版：libliui Wayland 窗口、Xun 场景、Canvas 命盘环、
   真实 DE440s 排盘、命/身、起限、十一曜表（含庙旺）、方向键切换时支/身宫法、
   显式 TDB/UT1/时支参数与 PNG 快照；纯视图模型与场景分层，应用测试
@@ -173,7 +174,7 @@ ctest --test-dir build-app --output-on-failure
   开启 `QIZHENG_BUILD_APP` 后为 17/17，应用构建 `-Wall -Wextra -Wpedantic`
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
-  宿制、日落/月出等身宫法、恩难表的用/仇项、神煞干神起止宿度与卦气、星格等
+  宿制、日落/月出等身宫法、恩难表的用/仇项、神煞卦气、星格等
   其余规则，以及大限虚岁到具体历法日期的时间轴、行限/顶度；化曜已有独立
   API，但四柱/节气月推算、`Chart` 接入与应用化曜面板尚未实现；应用内
   日期/时间输入、时支直接选择/日时步进、主题与盘面指针交互、应用安装与
@@ -228,4 +229,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0008](docs/adr/0008-major-limit-start.md)
 - [ADR-0009](docs/adr/0009-huayao-and-nayin.md)
 - [ADR-0010](docs/adr/0010-shensha-tables-and-rules.md)
+- [ADR-0011](docs/adr/0011-stem-ranges-and-palace-placement.md)
 - [NOTICE.md](NOTICE.md)

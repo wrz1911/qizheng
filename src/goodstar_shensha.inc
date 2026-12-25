@@ -4,9 +4,9 @@
 // Attribution: GoodStar (https://goodstar.app)
 // License: CC BY 4.0; see licenses/CC-BY-4.0.txt
 // Modification: table values are encoded as branch/stem/trigram
-// codes, table metadata and the geJiao/fourKill/longLife data are
-// extracted as C++ constants. Values and relations are unchanged.
-// stemRanges and guaqi are not extracted yet.
+// codes, table metadata and the geJiao/fourKill/longLife/stemRanges
+// data are extracted as C++ constants. Values and relations are
+// unchanged. guaqi is not extracted yet.
 #pragma once
 
 namespace qizheng::detail {
@@ -155,5 +155,26 @@ inline constexpr std::uint8_t kShenshaFourKillDegrees[5][4] = {
     { 1, 18, 1, 4 },  // 土
     { 17, 3, 1, 4 },  // 金
     { 19, 1, 16, 14 },  // 水
+};
+// 干神起止宿度: names in data order 壬, 癸, 艮, 甲, 乙, 巽, 丙,
+// 丁, 坤, 庚, 辛, 乾; codes use the same value encoding as tables.
+// from/to are mansion index and ancient degree (宿度).
+inline constexpr std::string_view kShenshaStemRangeNames[12] = {
+    "壬", "癸", "艮", "甲", "乙", "巽", "丙", "丁", "坤", "庚", "辛", "乾",
+};
+inline constexpr std::uint8_t kShenshaStemRangeCodes[12] = {
+    21, 22, 29, 13, 14, 26, 15, 16, 24, 19, 20, 23,
+};
+inline constexpr std::uint8_t kShenshaStemRangeFromMansions[12] = {
+    11, 8, 6, 4, 1, 27, 25, 22, 21, 18, 15, 13,
+};
+inline constexpr std::uint8_t kShenshaStemRangeFromDegrees[12] = {
+    6, 2, 6, 0, 3, 1, 1, 1, 2, 0, 7, 2,
+};
+inline constexpr std::uint8_t kShenshaStemRangeToMansions[12] = {
+    12, 9, 7, 5, 2, 27, 26, 23, 21, 18, 16, 14,
+};
+inline constexpr std::uint8_t kShenshaStemRangeToDegrees[12] = {
+    4, 8, 10, 9, 7, 16, 4, 11, 15, 13, 11, 9,
 };
 }  // namespace qizheng::detail

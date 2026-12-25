@@ -19,6 +19,7 @@ using qizheng::Mansion;
 using qizheng::ShenshaIndex;
 using qizheng::ShenshaResult;
 using qizheng::ShenshaTableEntry;
+using qizheng::ShenshaValue;
 using qizheng::Trigram;
 
 constexpr double kDu = 360.0 / 365.2575;
@@ -84,6 +85,55 @@ void check_index(const ShenshaResult& result, const char* label,
     }
 }
 
+void check_placement(ShenshaValue value, const char* label,
+                     std::array<EarthlyBranch, 2> expected,
+                     std::size_t expected_count, int& failures) {
+    const auto placement = qizheng::shensha_palaces(value);
+    if (placement.count != expected_count) {
+        std::fprintf(stderr, "%s: count %zu (expected %zu)\n", label,
+                     placement.count, expected_count);
+        ++failures;
+        return;
+    }
+    for (std::size_t index = 0; index < expected_count; ++index) {
+        if (placement.branches[index] != expected[index]) {
+            std::fprintf(stderr, "%s: branch %zu mismatch\n", label,
+                         index);
+            ++failures;
+        }
+    }
+}
+
+void check_table_placements(const ShenshaResult& result, const char* label,
+                            int& failures) {
+    for (const auto& table : result.tables) {
+        const auto placement = qizheng::shensha_palaces(table.value);
+        if (placement != table.placement) {
+            std::fprintf(stderr, "%s: %s placement differs from value\n",
+                         label, std::string(table.id).c_str());
+            ++failures;
+        }
+        if (table.value.empty()) {
+            if (table.placement.count != 0) {
+                std::fprintf(stderr, "%s: %s empty placement should be zero\n",
+                             label, std::string(table.id).c_str());
+                ++failures;
+            }
+        } else if (const auto branch = table.value.branch()) {
+            if (table.placement.count != 1 ||
+                table.placement.branches[0] != *branch) {
+                std::fprintf(stderr, "%s: %s branch placement mismatch\n",
+                             label, std::string(table.id).c_str());
+                ++failures;
+            }
+        } else if (table.placement.count != 2) {
+            std::fprintf(stderr, "%s: %s stem/trigram should span two palaces\n",
+                         label, std::string(table.id).c_str());
+            ++failures;
+        }
+    }
+}
+
 }  // namespace
 
 int main() {
@@ -124,6 +174,81 @@ int main() {
     check_index(result, "A", "doushao",
                 ShenshaIndex::MonthBranchHourBranch, failures);
 
+    constexpr std::array<ShenshaValue, 12> kStemValues = {{
+        {ShenshaValue::Kind::Stem, 8},     // 壬
+        {ShenshaValue::Kind::Stem, 9},     // 癸
+        {ShenshaValue::Kind::Trigram, 6},  // 艮
+        {ShenshaValue::Kind::Stem, 0},     // 甲
+        {ShenshaValue::Kind::Stem, 1},     // 乙
+        {ShenshaValue::Kind::Trigram, 3},  // 巽
+        {ShenshaValue::Kind::Stem, 2},     // 丙
+        {ShenshaValue::Kind::Stem, 3},     // 丁
+        {ShenshaValue::Kind::Trigram, 1},  // 坤
+        {ShenshaValue::Kind::Stem, 6},     // 庚
+        {ShenshaValue::Kind::Stem, 7},     // 辛
+        {ShenshaValue::Kind::Trigram, 0},  // 乾
+    }};
+    constexpr std::array<std::array<EarthlyBranch, 2>, 12> kStemPalaces = {{
+        {EarthlyBranch::Zi, EarthlyBranch::Hai},
+        {EarthlyBranch::Chou, EarthlyBranch::Zi},
+        {EarthlyBranch::Yin, EarthlyBranch::Chou},
+        {EarthlyBranch::Mao, EarthlyBranch::Yin},
+        {EarthlyBranch::Chen, EarthlyBranch::Mao},
+        {EarthlyBranch::Si, EarthlyBranch::Chen},
+        {EarthlyBranch::Wu, EarthlyBranch::Si},
+        {EarthlyBranch::Wei, EarthlyBranch::Wu},
+        {EarthlyBranch::Shen, EarthlyBranch::Wei},
+        {EarthlyBranch::You, EarthlyBranch::Shen},
+        {EarthlyBranch::Xu, EarthlyBranch::You},
+        {EarthlyBranch::Hai, EarthlyBranch::Xu},
+    }};
+    for (std::size_t index = 0; index < kStemValues.size(); ++index) {
+        check_placement(kStemValues[index], "stem range",
+                        kStemPalaces[index], 2, failures);
+    }
+    check_placement(
+        ShenshaValue{ShenshaValue::Kind::Branch,
+                     static_cast<std::uint8_t>(EarthlyBranch::Si)},
+        "branch value", {EarthlyBranch::Si, EarthlyBranch::Zi}, 1,
+        failures);
+    check_placement(ShenshaValue{}, "empty value",
+                    {EarthlyBranch::Zi, EarthlyBranch::Zi}, 0, failures);
+    check_placement(
+        ShenshaValue{ShenshaValue::Kind::Stem, 99}, "invalid stem",
+        {EarthlyBranch::Zi, EarthlyBranch::Zi}, 0, failures);
+    check_placement(
+        ShenshaValue{ShenshaValue::Kind::Trigram, 99}, "invalid trigram",
+        {EarthlyBranch::Zi, EarthlyBranch::Zi}, 0, failures);
+    check_placement(
+        ShenshaValue{ShenshaValue::Kind::Branch, 99}, "invalid branch",
+        {EarthlyBranch::Zi, EarthlyBranch::Zi}, 0, failures);
+
+    check_table_placements(result, "A", failures);
+    const auto* tiande_a = find_table(result, "tiandeguiren");
+    if (tiande_a == nullptr ||
+        !(tiande_a->placement ==
+          qizheng::ShenshaPlacement{
+              {EarthlyBranch::Wei, EarthlyBranch::Wu}, 2})) {
+        std::puts("A tiandeguiren placement mismatch");
+        ++failures;
+    }
+    const auto* yuede_a = find_table(result, "yuedeguiren");
+    if (yuede_a == nullptr ||
+        !(yuede_a->placement ==
+          qizheng::ShenshaPlacement{
+              {EarthlyBranch::Wu, EarthlyBranch::Si}, 2})) {
+        std::puts("A yuedeguiren placement mismatch");
+        ++failures;
+    }
+    const auto* wenchang_a = find_table(result, "wenchang");
+    if (wenchang_a == nullptr ||
+        !(wenchang_a->placement ==
+          qizheng::ShenshaPlacement{
+              {EarthlyBranch::Si, EarthlyBranch::Zi}, 1})) {
+        std::puts("A wenchang placement mismatch");
+        ++failures;
+    }
+
     const auto mao_month = qizheng::shensha(
         qizheng::ShenshaInput{HeavenlyStem::Jia, EarthlyBranch::Zi,
                               EarthlyBranch::Mao, EarthlyBranch::Zi});
@@ -136,10 +261,19 @@ int main() {
                   failures);
     const auto* yuehe = find_table(*mao_month, "yuehe");
     if (yuehe == nullptr || !yuehe->value.empty() ||
-        !yuehe->value.name().empty()) {
+        !yuehe->value.name().empty() || yuehe->placement.count != 0) {
         std::puts("yuehe missing value should be empty");
         ++failures;
     }
+    const auto* tiande_mao = find_table(*mao_month, "tiandeguiren");
+    if (tiande_mao == nullptr ||
+        !(tiande_mao->placement ==
+          qizheng::ShenshaPlacement{
+              {EarthlyBranch::Shen, EarthlyBranch::Wei}, 2})) {
+        std::puts("Mao tiandeguiren placement mismatch");
+        ++failures;
+    }
+    check_table_placements(*mao_month, "Mao", failures);
 
     const auto b = qizheng::shensha(
         qizheng::ShenshaInput{HeavenlyStem::Gui, EarthlyBranch::Hai,
@@ -158,6 +292,15 @@ int main() {
     check_trigram(*b, "B", "tiandeguiren", Trigram::Qian, failures);
     check_stem(*b, "B", "yuedeguiren", HeavenlyStem::Bing, failures);
     check_stem(*b, "B", "yuehe", HeavenlyStem::Xin, failures);
+    const auto* tiande_b = find_table(*b, "tiandeguiren");
+    if (tiande_b == nullptr ||
+        !(tiande_b->placement ==
+          qizheng::ShenshaPlacement{
+              {EarthlyBranch::Hai, EarthlyBranch::Xu}, 2})) {
+        std::puts("B tiandeguiren placement mismatch");
+        ++failures;
+    }
+    check_table_placements(*b, "B", failures);
 
     // 甲子年纳音金，长生在巳。
     constexpr std::array<LongLifeStage, 12> kLongLifeJiaZi = {

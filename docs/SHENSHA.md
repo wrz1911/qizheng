@@ -1,6 +1,7 @@
 # 神煞
 
-本文记录神煞表的来源、取值类型、输入、已实现规则与尚未实现的部分。
+本文记录神煞表的来源、取值类型、输入、已实现规则与落宫，以及尚未实现的
+部分。
 
 ## 数据与范围
 
@@ -20,8 +21,8 @@
 - 七条规则为：十二长生、隔角、四煞宫度、干神起止宿度、卦气、空亡、
   孤虚。
 
-本仓库已实现全部 99 张表的查表，以及十二长生、隔角、四煞宫度、空亡、
-孤虚五条规则。“干神起止宿度”和“卦气”尚未实现，见下文。
+本仓库已实现全部 99 张表的查表，以及七条规则中的六条：十二长生、隔角、
+四煞宫度、干神起止宿度、空亡、孤虚。“卦气”尚未实现，见下文。
 
 ## 表取值与类型
 
@@ -33,8 +34,9 @@
 - `Kind::None`：数据中的空值。
 
 `branch()`、`stem()`、`trigram()` 分别返回对应类型（不匹配时为空），
-`name()` 返回“子”“甲”“巽”等名称，空值返回空串。表中出现的天干、卦名
-不会在查表时被擅自换算成宫位。
+`name()` 返回“子”“甲”“巽”等名称，空值返回空串。表值本身保持原类别；
+天干、卦名的落宫由 `ShenshaPlacement` 与 `shensha_palaces` 另行给出，
+不改写 `ShenshaValue`。
 
 ## 输入
 
@@ -49,7 +51,7 @@
 `lifeBranch` 或 `yearStemLifeBranch` 索引；本实现只覆盖数据实际使用的五种
 索引。
 
-## 五条已实现规则
+## 已实现规则与落宫
 
 ### 十二长生
 
@@ -67,6 +69,36 @@
 按年柱纳音取绝、墓、死、沐浴四煞，每个煞各在一个宿度。数据中的度数是
 古度（宿度）；本库将其换算为 `MansionPosition` 的 `ancient_degree` 与
 360 度制 `degree`。四煞顺序固定为绝、墓、死、沐浴。
+
+### 干神起止宿度
+
+数据给出 12 个干神范围，顺序为壬、癸、艮、甲、乙、巽、丙、丁、坤、庚、
+辛、乾。规则说神煞取值为干神时，落在这段宿度经过的宫。本库用授时历
+黄道宿度上的十二宫界（与 `kShoushiPalaces` 同一宫界）求每个范围经过的
+宫，不使用量天尺宫界；范围为从 `from` 到 `to` 的向前区间。经核对，
+12 段都恰跨一座宫界，因此各落两宫。
+
+`ShenshaTableEntry::placement` 与 `shensha_palaces` 返回落宫，顺序是
+从起度到止度沿授时历宿度经过的先后，不是地支编号顺序。例如甲的范围
+心 0 → 尾 9 经过卯、寅；乙的范围亢 3 → 氐 7 跨卯宫界，经过辰、卯。
+
+| 干神 | 起 → 止 | 经过宫位（起至止） |
+|---|---|---|
+| 壬 | 危 6 → 室 4 | 子、亥 |
+| 癸 | 牛 2 → 女 8 | 丑、子 |
+| 艮 | 箕 6 → 斗 10 | 寅、丑 |
+| 甲 | 心 0 → 尾 9 | 卯、寅 |
+| 乙 | 亢 3 → 氐 7 | 辰、卯 |
+| 巽 | 轸 1 → 轸 16 | 巳、辰 |
+| 丙 | 张 1 → 翼 4 | 午、巳 |
+| 丁 | 鬼 1 → 柳 11 | 未、午 |
+| 坤 | 井 2 → 井 15 | 申、未 |
+| 庚 | 毕 0 → 毕 13 | 酉、申 |
+| 辛 | 娄 7 → 胃 11 | 戌、酉 |
+| 乾 | 壁 2 → 奎 9 | 亥、戌 |
+
+地支表值直接落一宫；空值不落宫。`ShenshaPlacement` 的 `branches` 容量
+为 2，`count` 表示有效项数；当前地支值为 1、干神值为 2、空值为 0。
 
 ### 空亡与孤虚
 
@@ -94,11 +126,17 @@ struct ShenshaValue {
     [[nodiscard]] constexpr bool empty() const noexcept;
 };
 
+struct ShenshaPlacement {
+    std::array<EarthlyBranch, 2> branches{};
+    std::size_t count = 0;
+};
+
 struct ShenshaTableEntry {
     std::string_view id;
     std::string_view name;
     ShenshaIndex index = ShenshaIndex::YearStem;
     ShenshaValue value;
+    ShenshaPlacement placement;
 };
 
 enum class LongLifeStage { ChangSheng, MuYu, /* ... */ Yang };
@@ -125,18 +163,19 @@ struct ShenshaResult {
     std::array<EarthlyBranch, 2> gu_xu{};
 };
 
+[[nodiscard]] ShenshaPlacement
+shensha_palaces(ShenshaValue value) noexcept;
+
 [[nodiscard]] std::expected<ShenshaResult, std::string>
 shensha(const ShenshaInput& input);
 ```
 
 `tables` 的 99 项顺序与 GoodStar JSON 一致；每项同时返回稳定英文 `id`、
-中文名、索引类别和查找结果。`long_life` 按子至亥索引；`ge_jiao` 按数据
-顺序；`four_kill` 按绝、墓、死、沐浴；`kong_wang`、`gu_xu` 各两项。
+中文名、索引类别、查找结果和落宫。`long_life` 按子至亥索引；`ge_jiao`
+按数据顺序；`four_kill` 按绝、墓、死、沐浴；`kong_wang`、`gu_xu` 各两项。
 
 ## 尚未实现
 
-- **干神起止宿度**（`stemRanges`）：需要把天干/卦名取值映射到具体宫位；
-  当前只返回表值，不把干神值落到经过的宫；
 - **卦气**（`guaqi`）：需要昼生/夜生的太阳或太阴所在宫以及年干推干后的
   禄宫；`逆数`的计数口径仍需确认，暂不实现；
 - `otherReadings` 中的其他说法；
@@ -148,6 +187,8 @@ shensha(const ShenshaInput& input);
 - `qizheng.ganzhi` 核对全部 60 个六十甲子序号与纳音；
 - `qizheng.shensha` 核对 99 张表的顺序、五种索引与取值类型，使用
   甲子年寅月子时与癸亥年午月未时两组输入核对代表表值；
+- 核对十二干神各自的两宫与经过顺序、地支单宫、空值与非法取值的空落宫，
+  并核对 99 张表的 `placement` 与 `shensha_palaces` 一致；
 - 核对空值、十二长生、隔角、四煞宫度的古度/现代度换算、空亡与孤虚；
 - 核对非法年柱、非法枚举与名称辅助函数。
 
@@ -160,6 +201,9 @@ SHA-256
 CC BY 4.0，署名 GoodStar（<https://goodstar.app>）并注明修改。
 派生表 [`src/goodstar_shensha.inc`](../src/goodstar_shensha.inc) 由
 [`tools/generate_goodstar_shensha.py`](../tools/generate_goodstar_shensha.py)
-生成；表值转成类型化编码，表元数据与三条规则的结构化数据未改义。
+生成；表值转成类型化编码，表元数据与 longLife、geJiao、fourKill、
+stemRanges 四组数据未改义。
 版本、修改与第三方许可见 [GOODSTAR-DATA.md](GOODSTAR-DATA.md)、
-[NOTICE.md](../NOTICE.md)；决定见 [ADR-0010](adr/0010-shensha-tables-and-rules.md)。
+[NOTICE.md](../NOTICE.md)；决定见
+[ADR-0010](adr/0010-shensha-tables-and-rules.md) 与
+[ADR-0011](adr/0011-stem-ranges-and-palace-placement.md)。

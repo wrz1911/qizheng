@@ -69,11 +69,25 @@ enum class ShenshaIndex : std::uint8_t {
 inline constexpr std::size_t kShenshaTableCount = 99;
 inline constexpr std::size_t kShenshaGeJiaoCount = 8;
 
+/// 神煞落宫。
+///
+/// 地支值只落一宫；天干或卦名按“干神起止宿度”落在其范围经过的宫，
+/// 当前数据的每段干神范围跨两宫；空值不落宫。`branches` 的顺序是授时历
+/// 宿度从起度到止度经过的先后，不是地支编号顺序。
+struct ShenshaPlacement {
+    std::array<EarthlyBranch, 2> branches{};
+    std::size_t count = 0;
+
+    friend constexpr bool operator==(ShenshaPlacement,
+                                     ShenshaPlacement) noexcept = default;
+};
+
 struct ShenshaTableEntry {
     std::string_view id;
     std::string_view name;
     ShenshaIndex index = ShenshaIndex::YearStem;
     ShenshaValue value;
+    ShenshaPlacement placement;
 };
 
 /// 十二长生阶段，按长生、沐浴、冠带、临官、帝旺、衰、病、死、墓、绝、
@@ -140,10 +154,18 @@ struct ShenshaResult {
     std::array<EarthlyBranch, 2> gu_xu{};
 };
 
-/// 计算神煞表与五条规则。
+/// 将神煞表值解析为落宫。
 ///
-/// 已实现 99 张表的查表，以及十二长生、隔角、四煞宫度、空亡、孤虚五条
-/// 规则；`stemRanges`（干神起止宿度）与 `guaqi`（卦气）尚未实现。
+/// 地支值直接落一宫；天干或卦名按“干神起止宿度”落在其范围经过的宫；
+/// 空值或没有匹配干神范围的天干/卦名返回空落宫。
+[[nodiscard]] ShenshaPlacement
+shensha_palaces(ShenshaValue value) noexcept;
+
+/// 计算神煞表、落宫与六条规则。
+///
+/// 已实现 99 张表的查表与落宫，以及十二长生、隔角、四煞宫度、干神起止宿度、
+/// 空亡、孤虚六条规则；`guaqi`（卦气）尚未实现。每张表的 `placement`
+/// 由 `shensha_palaces` 按取值得出。
 /// 年干与年支必须组成合法六十甲子组合，否则报错。
 [[nodiscard]] std::expected<ShenshaResult, std::string>
 shensha(const ShenshaInput& input);

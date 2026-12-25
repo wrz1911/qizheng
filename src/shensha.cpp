@@ -70,6 +70,45 @@ make_position(std::uint8_t mansion, std::uint8_t degree) {
     return position;
 }
 
+struct PalaceInterval {
+    double start = 0.0;
+    double end = 0.0;
+    EarthlyBranch branch = EarthlyBranch::Zi;
+};
+
+struct RangeHit {
+    double at = 0.0;
+    EarthlyBranch branch = EarthlyBranch::Zi;
+};
+
+/// 授时历十二宫的宫界在宿度（360 度制）上的区间。区间从该宫宫界开始，
+/// 到地支编号减一的下一个宫界结束；跨过 360 度的区间以 end > 360 表示。
+[[nodiscard]] std::array<PalaceInterval, kEarthlyBranchCount>
+shoushi_palace_intervals() noexcept {
+    std::array<double, kEarthlyBranchCount> boundaries{};
+    for (const auto& palace : detail::kShoushiPalaces) {
+        boundaries[static_cast<std::size_t>(palace.branch)] =
+            detail::normalize_degrees(
+                detail::shoushi_mansion_start_from_ji_deg(
+                    palace.mansion) +
+                palace.degree_du * detail::kDegreesPerAncientDegree);
+    }
+    std::array<PalaceInterval, kEarthlyBranchCount> intervals{};
+    for (std::size_t index = 0; index < kEarthlyBranchCount; ++index) {
+        const double start = boundaries[index];
+        const double next =
+            boundaries[(index + kEarthlyBranchCount - 1) %
+                       kEarthlyBranchCount];
+        const double end = next > start ? next : next + 360.0;
+        intervals[index] = {
+            start,
+            end,
+            static_cast<EarthlyBranch>(index),
+        };
+    }
+    return intervals;
+}
+
 }  // namespace
 
 static_assert(std::size(detail::kShenshaTableIds) == kShenshaTableCount);
@@ -93,6 +132,12 @@ static_assert(std::size(detail::kShenshaFourKillMansions[0]) ==
               kFourKillCount);
 static_assert(std::size(detail::kShenshaFourKillDegrees[0]) ==
               kFourKillCount);
+static_assert(std::size(detail::kShenshaStemRangeNames) == 12);
+static_assert(std::size(detail::kShenshaStemRangeCodes) == 12);
+static_assert(std::size(detail::kShenshaStemRangeFromMansions) == 12);
+static_assert(std::size(detail::kShenshaStemRangeFromDegrees) == 12);
+static_assert(std::size(detail::kShenshaStemRangeToMansions) == 12);
+static_assert(std::size(detail::kShenshaStemRangeToDegrees) == 12);
 
 std::string_view trigram_name(Trigram trigram) noexcept {
     const auto index = static_cast<std::size_t>(trigram);
@@ -150,6 +195,84 @@ std::string_view four_kill_stage_name(FourKillStage stage) noexcept {
                                   : std::string_view{};
 }
 
+ShenshaPlacement shensha_palaces(ShenshaValue value) noexcept {
+    ShenshaPlacement placement;
+    if (value.kind == ShenshaValue::Kind::Branch) {
+        if (value.index < kEarthlyBranchCount) {
+            placement.branches[0] =
+                static_cast<EarthlyBranch>(value.index);
+            placement.count = 1;
+        }
+        return placement;
+    }
+    std::uint8_t code = 0;
+    if (value.kind == ShenshaValue::Kind::Stem &&
+        value.index < kHeavenlyStemCount) {
+        code = static_cast<std::uint8_t>(13 + value.index);
+    } else if (value.kind == ShenshaValue::Kind::Trigram &&
+               value.index < kTrigramCount) {
+        code = static_cast<std::uint8_t>(23 + value.index);
+    } else {
+        return placement;
+    }
+
+    std::size_t range = 0;
+    while (range < std::size(detail::kShenshaStemRangeCodes) &&
+           detail::kShenshaStemRangeCodes[range] != code) {
+        ++range;
+    }
+    if (range == std::size(detail::kShenshaStemRangeCodes)) {
+        return placement;
+    }
+
+    const auto position = [](std::uint8_t mansion,
+                             std::uint8_t degree) noexcept {
+        return detail::normalize_degrees(
+            detail::shoushi_mansion_start_from_ji_deg(
+                static_cast<Mansion>(mansion)) +
+            static_cast<double>(degree) *
+                detail::kDegreesPerAncientDegree);
+    };
+    const double from = position(
+        detail::kShenshaStemRangeFromMansions[range],
+        detail::kShenshaStemRangeFromDegrees[range]);
+    double to = position(detail::kShenshaStemRangeToMansions[range],
+                         detail::kShenshaStemRangeToDegrees[range]);
+    if (to < from) {
+        to += 360.0;
+    }
+
+    const auto intervals = shoushi_palace_intervals();
+    std::array<RangeHit, kEarthlyBranchCount> hits{};
+    std::size_t hit_count = 0;
+    for (const auto& interval : intervals) {
+        for (int shift = -1; shift <= 1; ++shift) {
+            const double offset = static_cast<double>(shift) * 360.0;
+            const double start = interval.start + offset;
+            const double end = interval.end + offset;
+            if (start >= to || end <= from) {
+                continue;
+            }
+            const double at = start > from ? start : from;
+            std::size_t index = hit_count;
+            while (index > 0 && hits[index - 1].at > at) {
+                hits[index] = hits[index - 1];
+                --index;
+            }
+            hits[index] = {at, interval.branch};
+            ++hit_count;
+        }
+    }
+
+    for (std::size_t index = 0;
+         index < hit_count && index < placement.branches.size();
+         ++index) {
+        placement.branches[index] = hits[index].branch;
+        ++placement.count;
+    }
+    return placement;
+}
+
 std::expected<ShenshaResult, std::string>
 shensha(const ShenshaInput& input) {
     if (!valid_branch(input.month_branch)) {
@@ -199,6 +322,7 @@ shensha(const ShenshaInput& input) {
         }
         entry.value = decode_value(
             detail::kShenshaTableValues[index][*selected]);
+        entry.placement = shensha_palaces(entry.value);
     }
 
     const auto start =
