@@ -5,7 +5,9 @@
 
 > 后续：[ADR-0011](0011-stem-ranges-and-palace-placement.md) 已实现
 > `stemRanges`（干神起止宿度）的落宫；本 ADR 第 6 条中“干神起止宿度暂不
-> 实现”由该决定补充。`guaqi`（卦气）与 `otherReadings` 仍未实现。
+> 实现”由该决定补充。[ADR-0014](0014-guaqi-counting-and-independent-api.md)
+> 已通过独立 `guaqi` API 实现卦气（需要显式昼夜与日/月宫）；`otherReadings`
+> 仍未实现。
 
 ## 背景
 

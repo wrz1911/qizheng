@@ -6,7 +6,8 @@
 // Modification: table values are encoded as branch/stem/trigram
 // codes, table metadata and the geJiao/fourKill/longLife/stemRanges
 // data are extracted as C++ constants. Values and relations are
-// unchanged. guaqi is not extracted yet.
+// unchanged. guaqi's year-stem to trigram/palace mapping comes
+// from the method text and its luxun branches from the luxun table.
 #pragma once
 
 namespace qizheng::detail {
@@ -176,5 +177,17 @@ inline constexpr std::uint8_t kShenshaStemRangeToMansions[12] = {
 };
 inline constexpr std::uint8_t kShenshaStemRangeToDegrees[12] = {
     4, 8, 10, 9, 7, 16, 4, 11, 15, 13, 11, 9,
+};
+// 卦气: year-stem order 甲..癸; trigram and starting palace from
+// the method text, and the luxun branches used for the final
+// guaqi palace.
+inline constexpr std::uint8_t kShenshaGuaqiTrigrams[10] = {
+    0, 1, 6, 7, 4, 5, 2, 3, 0, 1,
+};
+inline constexpr std::uint8_t kShenshaGuaqiPalaces[10] = {
+    11, 8, 2, 9, 0, 6, 3, 5, 11, 8,
+};
+inline constexpr std::uint8_t kShenshaLuxunBranches[10] = {
+    2, 3, 5, 6, 5, 6, 8, 9, 11, 0,
 };
 }  // namespace qizheng::detail

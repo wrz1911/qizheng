@@ -162,12 +162,14 @@ ctest --test-dir build-app --output-on-failure
   4 规则，多星“木孛”保留为两颗；`Chart` 尚未接入化曜；应用已有显式
   年柱/月支下的十八化曜与四规则摘要卡；见 ADR-0009、ADR-0012 与
   HUAYAO.md；
-- 已导入 GoodStar `shensha.json`（CC BY 4.0）并实现 99 张表与六条规则：
+- 已导入 GoodStar `shensha.json`（CC BY 4.0）并实现 99 张表与七条规则：
   `ShenshaValue`、`ShenshaResult`、`ShenshaPlacement`、`Trigram`、
-  `sixty_cycle_index`、`shensha_palaces` 与 `shensha`；十二长生、隔角、
-  四煞宫度、干神起止宿度、空亡、孤虚已实现；卦气未实现；神煞不进入
-  `Chart`；应用已有显式年柱/月支/时支下的空亡/孤虚/四煞与八选表摘要卡；
-  见 ADR-0010/ADR-0011/ADR-0012 与 SHENSHA.md；
+  `sixty_cycle_index`、`shensha_palaces`、`shensha`、`GuaqiInput`、
+  `GuaqiResult` 与 `guaqi`；十二长生、隔角、四煞宫度、干神起止宿度、
+  空亡、孤虚由 `shensha` 返回；卦气由独立 `guaqi` 计算，需要显式昼/夜生
+  与太阳/太阴宫（按《张果星宗》卷 568 算例的逆数口径）；神煞不进入 `Chart`；
+  应用已有显式年柱/月支/时支下的空亡/孤虚/四煞与八选表摘要卡；
+  见 ADR-0010/ADR-0011/ADR-0012/ADR-0014 与 SHENSHA.md；
 - 已实现可选 `app/` 首版：libliui Wayland 窗口、Xun 场景、Canvas 命盘环、
   真实 DE440s 排盘、命/身、起限、十一曜表（含庙旺）、方向键切换时支/身宫法、
   `[`/`]` 与 `,`/`.` 应用内步进年柱/月支、显式 TDB/UT1、`--utc`/`--ut1`
@@ -182,7 +184,7 @@ ctest --test-dir build-app --output-on-failure
   开启 `QIZHENG_BUILD_APP` 后为 17/17，应用构建 `-Wall -Wextra -Wpedantic`
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
-  宿制、日落/月出等身宫法、恩难表的用/仇项、神煞卦气、星格等
+  宿制、日落/月出等身宫法、恩难表的用/仇项、星格等
   其余规则，以及大限虚岁到具体历法日期的时间轴、行限/顶度；化曜/神煞已有
   摘要卡，但四柱/节气月推算、`Chart` 接入、应用内年柱/月支直接输入/
   选择器（已有键盘步进）与完整规则
@@ -241,4 +243,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0011](docs/adr/0011-stem-ranges-and-palace-placement.md)
 - [ADR-0012](docs/adr/0012-app-rule-summary-and-explicit-pillars.md)
 - [ADR-0013](docs/adr/0013-utc-ut1-delta-t-and-civil-time-input.md)
+- [ADR-0014](docs/adr/0014-guaqi-counting-and-independent-api.md)
 - [NOTICE.md](NOTICE.md)

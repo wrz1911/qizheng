@@ -10,7 +10,7 @@
 GoodStar `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星、量天尺、
 起法（`methods.json`）、庙旺表（`dignity.json`）、恩难表
 （`life-helpers.json`）、大限年数表（`limits.json`）、化曜表
-（`huayao.json`）与神煞表（`shensha.json`，99 表与六条规则），
+（`huayao.json`）与神煞表（`shensha.json`，99 表与七条规则），
 均为 CC BY 4.0；JPL DE 星历文件不进入 Git，仍由本地 `data/` 提供。
 仓库内的可选 `app/` 首版还会在显式开启
 `QIZHENG_BUILD_APP` 时链接 libliui 与 libpng；领域库及默认构建不链接它们。
@@ -98,15 +98,15 @@ GoodStar `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星、
   派生表为 [`src/goodstar_shensha.inc`](src/goodstar_shensha.inc)，由
   [`tools/generate_goodstar_shensha.py`](tools/generate_goodstar_shensha.py)
   生成。修改为把 99 张表的取值编码为地支/天干/卦名/空值，并提取
-  十二长生起支、隔角、四煞宫度与十二干神起止宿度；取值与关系未改动。
-  已实现 99 张表查表与六条规则（十二长生、隔角、四煞宫度、干神起止宿度、
-  空亡、孤虚）；卦气尚未实现。化曜的禄勋、驿马也来自本文件。
+  十二长生起支、隔角、四煞宫度、十二干神起止宿度、卦气年干→卦宫映射与
+  禄勋支；取值与关系未改动。已实现 99 张表与七条规则：六条由 `shensha`
+  返回，卦气由独立 `guaqi` 按《张果星宗》卷 568 算例计算；化曜的禄勋、
+  驿马也来自本文件。
 
 ## 待导入或待实现
 
 - **GoodStar `qizheng-data` 的其余数表**：《郑氏星案》四十盘、
-  星格等；神煞的卦气规则尚未实现，导入时继续
-  保留署名、许可链接与修改记录。
+  星格等；导入时继续保留署名、许可链接与修改记录。
 - **何柏良《中国古代天文基本参考星表》**：CC BY 4.0，
   DOI 10.12149/100877；目前仅导入 GoodStar 整理的 28+2 距星条目，更广泛
   星表内容尚未导入；传播距星数据时须同时署名原星表。

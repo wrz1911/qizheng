@@ -13,6 +13,7 @@ namespace {
 
 using qizheng::EarthlyBranch;
 using qizheng::FourKillStage;
+using qizheng::GuaqiInput;
 using qizheng::HeavenlyStem;
 using qizheng::LongLifeStage;
 using qizheng::Mansion;
@@ -412,6 +413,92 @@ int main() {
             HeavenlyStem::Jia, EarthlyBranch::Zi, EarthlyBranch::Zi,
             static_cast<EarthlyBranch>(99)})) {
         std::puts("invalid shensha input should error");
+        ++failures;
+    }
+
+    const auto guaqi_jia =
+        qizheng::guaqi(GuaqiInput{HeavenlyStem::Jia, true,
+                                  EarthlyBranch::You,
+                                  EarthlyBranch::Mao});
+    if (!guaqi_jia ||
+        guaqi_jia->trigram != Trigram::Qian ||
+        guaqi_jia->trigram_palace != EarthlyBranch::Hai ||
+        guaqi_jia->light_palace != EarthlyBranch::You ||
+        guaqi_jia->steps != 2 ||
+        guaqi_jia->result_stem != HeavenlyStem::Bing ||
+        guaqi_jia->lu_palace != EarthlyBranch::Si) {
+        std::puts("guaqi Jia day example mismatch");
+        ++failures;
+    }
+    const auto guaqi_yi =
+        qizheng::guaqi(GuaqiInput{HeavenlyStem::Yi, false,
+                                  EarthlyBranch::Wu,
+                                  EarthlyBranch::Mao});
+    if (!guaqi_yi ||
+        guaqi_yi->trigram != Trigram::Kun ||
+        guaqi_yi->trigram_palace != EarthlyBranch::Shen ||
+        guaqi_yi->light_palace != EarthlyBranch::Mao ||
+        guaqi_yi->steps != 5 ||
+        guaqi_yi->result_stem != HeavenlyStem::Geng ||
+        guaqi_yi->lu_palace != EarthlyBranch::Shen) {
+        std::puts("guaqi Yi night example mismatch");
+        ++failures;
+    }
+
+    constexpr std::array<HeavenlyStem, qizheng::kHeavenlyStemCount>
+        kGuaqiStems = {
+            HeavenlyStem::Jia,  HeavenlyStem::Yi,
+            HeavenlyStem::Bing, HeavenlyStem::Ding,
+            HeavenlyStem::Wu,   HeavenlyStem::Ji,
+            HeavenlyStem::Geng, HeavenlyStem::Xin,
+            HeavenlyStem::Ren,  HeavenlyStem::Gui,
+        };
+    constexpr std::array<Trigram, qizheng::kHeavenlyStemCount>
+        kGuaqiTrigrams = {
+            Trigram::Qian, Trigram::Kun,  Trigram::Gen,
+            Trigram::Dui,  Trigram::Kan,  Trigram::Li,
+            Trigram::Zhen, Trigram::Xun,  Trigram::Qian,
+            Trigram::Kun,
+        };
+    constexpr std::array<EarthlyBranch, qizheng::kHeavenlyStemCount>
+        kGuaqiPalaces = {
+            EarthlyBranch::Hai,  EarthlyBranch::Shen,
+            EarthlyBranch::Yin,  EarthlyBranch::You,
+            EarthlyBranch::Zi,   EarthlyBranch::Wu,
+            EarthlyBranch::Mao,  EarthlyBranch::Si,
+            EarthlyBranch::Hai,  EarthlyBranch::Shen,
+        };
+    constexpr std::array<EarthlyBranch, qizheng::kHeavenlyStemCount>
+        kLuxunPalaces = {
+            EarthlyBranch::Yin,  EarthlyBranch::Mao,
+            EarthlyBranch::Si,   EarthlyBranch::Wu,
+            EarthlyBranch::Si,   EarthlyBranch::Wu,
+            EarthlyBranch::Shen, EarthlyBranch::You,
+            EarthlyBranch::Hai,  EarthlyBranch::Zi,
+        };
+    for (std::size_t index = 0; index < kGuaqiStems.size(); ++index) {
+        const auto result = qizheng::guaqi(GuaqiInput{
+            kGuaqiStems[index], true, kGuaqiPalaces[index],
+            EarthlyBranch::Zi});
+        if (!result || result->trigram != kGuaqiTrigrams[index] ||
+            result->trigram_palace != kGuaqiPalaces[index] ||
+            result->steps != 0 ||
+            result->result_stem != kGuaqiStems[index] ||
+            result->lu_palace != kLuxunPalaces[index]) {
+            std::fprintf(stderr, "guaqi mapping %zu mismatch\n", index);
+            ++failures;
+        }
+    }
+    if (qizheng::guaqi(GuaqiInput{
+            static_cast<HeavenlyStem>(99), true, EarthlyBranch::Zi,
+            EarthlyBranch::Zi}) ||
+        qizheng::guaqi(GuaqiInput{
+            HeavenlyStem::Jia, true,
+            static_cast<EarthlyBranch>(99), EarthlyBranch::Zi}) ||
+        qizheng::guaqi(GuaqiInput{
+            HeavenlyStem::Jia, true, EarthlyBranch::Zi,
+            static_cast<EarthlyBranch>(99)})) {
+        std::puts("invalid guaqi input should error");
         ++failures;
     }
 

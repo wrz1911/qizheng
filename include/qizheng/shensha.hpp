@@ -154,6 +154,28 @@ struct ShenshaResult {
     std::array<EarthlyBranch, 2> gu_xu{};
 };
 
+/// 卦气输入。年干取卦宫，按昼生太阳或夜生太阴所在宫逆数。
+struct GuaqiInput {
+    HeavenlyStem year_stem = HeavenlyStem::Jia;
+    /// 昼生取太阳所在宫，夜生取太阴所在宫。
+    bool day_birth = true;
+    EarthlyBranch sun_palace = EarthlyBranch::Zi;
+    EarthlyBranch moon_palace = EarthlyBranch::Zi;
+};
+
+/// 卦气结果：起点卦宫、选定光体宫、逆数步数、推到天干与最终禄宫。
+struct GuaqiResult {
+    Trigram trigram = Trigram::Qian;
+    EarthlyBranch trigram_palace = EarthlyBranch::Hai;
+    EarthlyBranch light_palace = EarthlyBranch::Hai;
+    std::size_t steps = 0;
+    HeavenlyStem result_stem = HeavenlyStem::Jia;
+    EarthlyBranch lu_palace = EarthlyBranch::Yin;
+
+    friend constexpr bool operator==(GuaqiResult,
+                                     GuaqiResult) noexcept = default;
+};
+
 /// 将神煞表值解析为落宫。
 ///
 /// 地支值直接落一宫；天干或卦名按“干神起止宿度”落在其范围经过的宫；
@@ -164,10 +186,18 @@ shensha_palaces(ShenshaValue value) noexcept;
 /// 计算神煞表、落宫与六条规则。
 ///
 /// 已实现 99 张表的查表与落宫，以及十二长生、隔角、四煞宫度、干神起止宿度、
-/// 空亡、孤虚六条规则；`guaqi`（卦气）尚未实现。每张表的 `placement`
-/// 由 `shensha_palaces` 按取值得出。
+/// 空亡、孤虚六条规则；第七条卦气需要昼夜与日/月宫，由独立的 `guaqi()`
+/// 计算。每张表的 `placement` 由 `shensha_palaces` 按取值得出。
 /// 年干与年支必须组成合法六十甲子组合，否则报错。
 [[nodiscard]] std::expected<ShenshaResult, std::string>
 shensha(const ShenshaInput& input);
+
+/// 计算卦气。
+///
+/// 年干在对应卦宫起年干，按地支逆序（亥→戌→酉…）数到昼生太阳或夜生
+/// 太阴所在宫；每退一宫天干进一位，取所推天干的禄宫。该规则需要显式的
+/// 昼夜与日/月宫，因此独立于 `shensha()` 的六条规则。
+[[nodiscard]] std::expected<GuaqiResult, std::string>
+guaqi(const GuaqiInput& input);
 
 }  // namespace qizheng

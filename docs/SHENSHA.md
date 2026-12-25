@@ -21,8 +21,9 @@
 - 七条规则为：十二长生、隔角、四煞宫度、干神起止宿度、卦气、空亡、
   孤虚。
 
-本仓库已实现全部 99 张表的查表，以及七条规则中的六条：十二长生、隔角、
-四煞宫度、干神起止宿度、空亡、孤虚。“卦气”尚未实现，见下文。
+本仓库已实现全部 99 张表的查表，以及七条规则。其中 `shensha()` 返回
+十二长生、隔角、四煞宫度、干神起止宿度、空亡、孤虚六条；第七条卦气需要
+昼夜与太阳/太阴宫，由独立的 `guaqi()` 计算。
 
 ## 表取值与类型
 
@@ -100,6 +101,25 @@
 地支表值直接落一宫；空值不落宫。`ShenshaPlacement` 的 `branches` 容量
 为 2，`count` 表示有效项数；当前地支值为 1、干神值为 2、空值为 0。
 
+### 卦气
+
+年干先取卦宫：甲、壬乾在亥；乙、癸坤在申；丙艮在寅；丁兑在酉；戊坎在子；
+己离在午；庚震在卯；辛巽在巳。在卦宫先赋年干，然后沿地支逆序
+（亥→戌→酉……）数到昼生太阳或夜生太阴所在宫，每退一宫天干进一位；
+到达宫位所得天干用于取该干的禄宫，禄宫即最终卦气宫。
+
+`GuaqiInput` 显式给年干、昼/夜生标记与太阳/太阴宫；`GuaqiResult` 保留
+起点卦、卦宫、选定光体宫、逆数步数、推到天干与最终禄宫。`day_birth`
+不由地点或升落自动推算；`shensha()` 的六条规则不包含卦气，需调用
+`guaqi()`。
+
+《张果星宗》卷五百六十八〈卦气〉的两则算例作为测试基准
+（[维基文库](https://zh.wikisource.org/zh-hans/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC568%E5%8D%B7)）：
+
+- 甲生人，太阳在酉：亥上起甲，戌上乙，酉上丙；丙禄在巳，故卦气在巳；
+- 乙生人，太阴在卯：申上起乙，未上丙，午上丁，巳上戊，辰上己，卯上庚；
+  庚禄在申，故卦气在申。
+
 ### 空亡与孤虚
 
 空亡为年柱所在旬的旬空两支；孤虚为空亡两支各自的对宫（加六位）。
@@ -163,26 +183,44 @@ struct ShenshaResult {
     std::array<EarthlyBranch, 2> gu_xu{};
 };
 
+struct GuaqiInput {
+    HeavenlyStem year_stem = HeavenlyStem::Jia;
+    bool day_birth = true;
+    EarthlyBranch sun_palace = EarthlyBranch::Zi;
+    EarthlyBranch moon_palace = EarthlyBranch::Zi;
+};
+
+struct GuaqiResult {
+    Trigram trigram = Trigram::Qian;
+    EarthlyBranch trigram_palace = EarthlyBranch::Hai;
+    EarthlyBranch light_palace = EarthlyBranch::Hai;
+    std::size_t steps = 0;
+    HeavenlyStem result_stem = HeavenlyStem::Jia;
+    EarthlyBranch lu_palace = EarthlyBranch::Yin;
+};
+
 [[nodiscard]] ShenshaPlacement
 shensha_palaces(ShenshaValue value) noexcept;
 
 [[nodiscard]] std::expected<ShenshaResult, std::string>
 shensha(const ShenshaInput& input);
+
+[[nodiscard]] std::expected<GuaqiResult, std::string>
+guaqi(const GuaqiInput& input);
 ```
 
 `tables` 的 99 项顺序与 GoodStar JSON 一致；每项同时返回稳定英文 `id`、
 中文名、索引类别、查找结果和落宫。`long_life` 按子至亥索引；`ge_jiao`
 按数据顺序；`four_kill` 按绝、墓、死、沐浴；`kong_wang`、`gu_xu` 各两项。
+`guaqi` 是独立函数，不包含在 `ShenshaResult` 中。
 
 ## 尚未实现
 
-- **卦气**（`guaqi`）：需要昼生/夜生的太阳或太阴所在宫以及年干推干后的
-  禄宫；`逆数`的计数口径仍需确认，暂不实现；
 - `otherReadings` 中的其他说法；
 - 四柱、节气月与时支的历法推算；
 - 神煞进入 `Chart`；应用已有显式年柱/月支/时支下空亡、孤虚、四煞与八张
   选表的摘要卡，并可用 `[`/`]`、`,`/`.` 步进年柱/月支；尚无直接输入/
-  选择器与完整 99 表面板。
+  选择器与完整 99 表面板；应用摘要卡尚未显示卦气（需要昼夜与日/月宫）。
 
 ## 验证
 
@@ -191,6 +229,8 @@ shensha(const ShenshaInput& input);
   甲子年寅月子时与癸亥年午月未时两组输入核对代表表值；
 - 核对十二干神各自的两宫与经过顺序、地支单宫、空值与非法取值的空落宫，
   并核对 99 张表的 `placement` 与 `shensha_palaces` 一致；
+- 核对卦气两则《张果星宗》算例、十个年干的卦宫/禄勋映射、卦气结果字段
+  与非法年干/宫位输入；
 - 核对空值、十二长生、隔角、四煞宫度的古度/现代度换算、空亡与孤虚；
 - 核对非法年柱、非法枚举与名称辅助函数。
 
@@ -204,8 +244,9 @@ CC BY 4.0，署名 GoodStar（<https://goodstar.app>）并注明修改。
 派生表 [`src/goodstar_shensha.inc`](../src/goodstar_shensha.inc) 由
 [`tools/generate_goodstar_shensha.py`](../tools/generate_goodstar_shensha.py)
 生成；表值转成类型化编码，表元数据与 longLife、geJiao、fourKill、
-stemRanges 四组数据未改义。
+stemRanges，以及卦气年干→卦宫映射与禄勋支未改义。
 版本、修改与第三方许可见 [GOODSTAR-DATA.md](GOODSTAR-DATA.md)、
 [NOTICE.md](../NOTICE.md)；决定见
 [ADR-0010](adr/0010-shensha-tables-and-rules.md) 与
-[ADR-0011](adr/0011-stem-ranges-and-palace-placement.md)。
+[ADR-0011](adr/0011-stem-ranges-and-palace-placement.md) 与
+[ADR-0014](adr/0014-guaqi-counting-and-independent-api.md)。

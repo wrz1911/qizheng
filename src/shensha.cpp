@@ -138,6 +138,12 @@ static_assert(std::size(detail::kShenshaStemRangeFromMansions) == 12);
 static_assert(std::size(detail::kShenshaStemRangeFromDegrees) == 12);
 static_assert(std::size(detail::kShenshaStemRangeToMansions) == 12);
 static_assert(std::size(detail::kShenshaStemRangeToDegrees) == 12);
+static_assert(std::size(detail::kShenshaGuaqiTrigrams) ==
+              kHeavenlyStemCount);
+static_assert(std::size(detail::kShenshaGuaqiPalaces) ==
+              kHeavenlyStemCount);
+static_assert(std::size(detail::kShenshaLuxunBranches) ==
+              kHeavenlyStemCount);
 
 std::string_view trigram_name(Trigram trigram) noexcept {
     const auto index = static_cast<std::size_t>(trigram);
@@ -362,6 +368,38 @@ shensha(const ShenshaInput& input) {
         static_cast<EarthlyBranch>(
             (second + kEarthlyBranchCount / 2) % kEarthlyBranchCount),
     };
+    return result;
+}
+
+std::expected<GuaqiResult, std::string>
+guaqi(const GuaqiInput& input) {
+    // 逆数口径按《张果星宗》卷五百六十八两则算例：起点赋年干，
+    // 每沿地支逆序退一宫，天干进一位。
+    const int stem = static_cast<int>(input.year_stem);
+    if (stem < 0 || stem >= static_cast<int>(kHeavenlyStemCount)) {
+        return std::unexpected("invalid guaqi year stem");
+    }
+    if (!valid_branch(input.sun_palace) ||
+        !valid_branch(input.moon_palace)) {
+        return std::unexpected("invalid guaqi sun or moon palace");
+    }
+    const int start = detail::kShenshaGuaqiPalaces[stem];
+    const int light = static_cast<int>(
+        input.day_birth ? input.sun_palace : input.moon_palace);
+    const int branch_count = static_cast<int>(kEarthlyBranchCount);
+    const int steps = (start - light + branch_count) % branch_count;
+    const int result_stem =
+        (stem + steps) % static_cast<int>(kHeavenlyStemCount);
+
+    GuaqiResult result;
+    result.trigram =
+        static_cast<Trigram>(detail::kShenshaGuaqiTrigrams[stem]);
+    result.trigram_palace = static_cast<EarthlyBranch>(start);
+    result.light_palace = static_cast<EarthlyBranch>(light);
+    result.steps = static_cast<std::size_t>(steps);
+    result.result_stem = static_cast<HeavenlyStem>(result_stem);
+    result.lu_palace = static_cast<EarthlyBranch>(
+        detail::kShenshaLuxunBranches[result_stem]);
     return result;
 }
 
