@@ -4,10 +4,12 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
+#include <deque>
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -16,12 +18,18 @@
 #include <utility>
 #include <vector>
 
+#include <nlohmann/json.hpp>
 #include <png.h>
+#include <xkbcommon/xkbcommon.h>
 
+#include "libliui/agency/agency.h"
+#include "libliui/agency_host/host.h"
+#include "libliui/canvas_agency/projection.h"
 #include "libliui/core/application.hpp"
 #include "libliui/core/canvas.hpp"
 #include "libliui/core/input.hpp"
 #include "libliui/core/window.hpp"
+#include "libliui/ui/menu.hpp"
 #include "libliui/ui/theme.hpp"
 #include "libliui/xun.hpp"
 
@@ -33,6 +41,8 @@
 #include "qizheng/western.hpp"
 
 #include "interaction.hpp"
+#include "lap_frame.hpp"
+#include "lap_input.hpp"
 #include "scene.hpp"
 #include "shell.hpp"
 #include "time_input.hpp"
@@ -68,6 +78,7 @@ struct Options {
         qizheng::western::HouseSystem::Placidus;
     qizheng::GeoLocation location{};
     std::string snapshot;
+    std::string agency_socket;
 };
 
 void print_usage(const char* program) {
@@ -88,6 +99,7 @@ void print_usage(const char* program) {
         "  --latitude DEG     西洋本命盘纬度（北纬为正，默认 0；南纬为负）\n"
         "  --longitude DEG    西洋本命盘经度（东经为正，默认 0；西经为负）\n"
         "  --house-system NAME 西洋宫制：placidus（默认）或 whole-sign\n"
+        "  --agency SOCKET    LAP/Agency Unix socket（供 scripts/lap 观察与操作）\n"
         "  --snapshot PATH    渲染一帧并保存 PNG 后退出\n"
         "  --help             显示本帮助\n"
         "  顶部“盘种”菜单切换七政四余/西洋占星，Esc 关闭菜单。\n"
@@ -346,6 +358,11 @@ void print_usage(const char* program) {
                 return false;
             }
             options.snapshot = argv[index];
+        } else if (argument == "--agency") {
+            if (++index >= argc) {
+                return false;
+            }
+            options.agency_socket = argv[index];
         } else {
             return false;
         }
@@ -423,6 +440,274 @@ void print_libliui_error(const char* label,
         return false;
     }
     return true;
+}
+
+struct LapRuntime {
+    libliui_agency_host* host = nullptr;
+    libliui_agency_world* world = nullptr;
+    libliui_canvas_agency* bridge = nullptr;
+    qizheng::app::LapFrameSnapshot frame_snapshot;
+    std::optional<Window>* window = nullptr;
+    qizheng::app::ShellState* shell = nullptr;
+    std::uint64_t command_token = 0;
+
+    ~LapRuntime() {
+        frame_snapshot.detach();
+        if (world != nullptr) {
+            (void)libliui_agency_world_set_action_handler(world, nullptr,
+                                                         nullptr);
+            (void)libliui_agency_world_set_input_handler(world, nullptr,
+                                                        nullptr);
+            if (command_token != 0) {
+                (void)libliui_agency_world_remove_command_handler(
+                    world, command_token);
+                command_token = 0;
+            }
+        }
+        if (bridge != nullptr) {
+            libliui_canvas_agency_destroy(bridge);
+            bridge = nullptr;
+        }
+        if (host != nullptr) {
+            libliui_agency_host_destroy(host);
+            host = nullptr;
+            world = nullptr;
+        }
+    }
+};
+
+struct LapPump {
+    std::jthread thread;
+
+    static void LIBLIUI_CALL tick(void* userdata) {
+        auto* runtime = static_cast<LapRuntime*>(userdata);
+        if (runtime != nullptr && runtime->host != nullptr) {
+            (void)libliui_agency_host_tick(runtime->host);
+        }
+    }
+
+    void start(Application& application, LapRuntime* runtime) {
+        thread = std::jthread([&application, runtime](std::stop_token stop) {
+            while (!stop.stop_requested()) {
+                (void)application.post(&LapPump::tick, runtime);
+                std::this_thread::sleep_for(
+                    std::chrono::milliseconds(16));
+            }
+        });
+    }
+};
+
+[[nodiscard]] bool ends_with(std::string_view text,
+                             std::string_view suffix) noexcept {
+    return text.size() >= suffix.size() &&
+           text.substr(text.size() - suffix.size()) == suffix;
+}
+
+void publish_lap_objects(libliui_canvas_agency* bridge,
+                         const qizheng::app::ShellState& state) {
+    if (bridge == nullptr) {
+        return;
+    }
+    std::deque<std::string> storage;
+    const auto store = [&storage](std::string value) -> const char* {
+        storage.push_back(std::move(value));
+        return storage.back().c_str();
+    };
+    static const char* const kClickActions[] = {"click"};
+    std::vector<libliui_canvas_agency_object> objects;
+    objects.reserve(8);
+
+    libliui_canvas_agency_object chart_button{};
+    chart_button.struct_size = sizeof(chart_button);
+    chart_button.id = "topbar.chart_kind";
+    chart_button.role = "button";
+    chart_button.name = store(
+        "盘种：" +
+        std::string{qizheng::app::chart_kind_label(state.kind)});
+    chart_button.value =
+        state.kind == qizheng::app::ChartKind::Qizheng ? "qizheng"
+                                                       : "western";
+    chart_button.description = "展开或收起盘种菜单";
+    chart_button.bounds = libliui_rect{state.button_rect.x,
+                                       state.button_rect.y,
+                                       state.button_rect.width,
+                                       state.button_rect.height};
+    chart_button.flags = LIBLIUI_AGENCY_NODE_FOCUSABLE;
+    chart_button.actions = kClickActions;
+    chart_button.action_count = 1;
+    objects.push_back(chart_button);
+
+    if (state.menu_open) {
+        const auto items = qizheng::app::chart_menu_items(state.kind);
+        const libliui::ui::MenuDesc desc{items, -1, -1};
+        for (std::uint32_t index = 0; index < 2; ++index) {
+            const auto item_rect = libliui::ui::menu_item_rect(
+                desc, state.menu_rect, index);
+            if (!item_rect) {
+                continue;
+            }
+            libliui_canvas_agency_object item{};
+            item.struct_size = sizeof(item);
+            item.id = index == 0 ? "chart_menu.qizheng"
+                                 : "chart_menu.western";
+            item.role = "menu_item";
+            item.name = index == 0 ? "七政四余" : "西洋占星";
+            item.value = index == 0 ? "qizheng" : "western";
+            item.description = "切换盘种";
+            item.bounds = libliui_rect{item_rect->x, item_rect->y,
+                                       item_rect->width,
+                                       item_rect->height};
+            item.flags = LIBLIUI_AGENCY_NODE_FOCUSABLE;
+            if ((index == 0) ==
+                (state.kind == qizheng::app::ChartKind::Qizheng)) {
+                item.flags |= LIBLIUI_AGENCY_NODE_CHECKED;
+            }
+            item.actions = kClickActions;
+            item.action_count = 1;
+            objects.push_back(item);
+        }
+    }
+
+    const auto add_state = [&objects](const char* id, const char* name,
+                                      const char* value) {
+        libliui_canvas_agency_object object{};
+        object.struct_size = sizeof(object);
+        object.id = id;
+        object.role = "label";
+        object.name = name;
+        object.value = value;
+        object.bounds = libliui_rect{0.0f, 0.0f, 0.0f, 0.0f};
+        objects.push_back(object);
+    };
+    add_state("state.chart_kind", "盘种",
+              state.kind == qizheng::app::ChartKind::Qizheng ? "qizheng"
+                                                             : "western");
+    add_state("state.chart_kind_label", "盘种名称",
+              state.kind == qizheng::app::ChartKind::Qizheng ? "七政四余"
+                                                             : "西洋占星");
+    add_state("state.menu_open", "盘种菜单展开",
+              state.menu_open ? "true" : "false");
+    (void)libliui_canvas_agency_set_objects(
+        bridge, objects.data(), static_cast<std::uint32_t>(objects.size()));
+}
+
+libliui_result LIBLIUI_CALL lap_control_action(
+    void* userdata, const char* node, const char* action,
+    const char* args_json) {
+    auto* runtime = static_cast<LapRuntime*>(userdata);
+    if (runtime == nullptr || runtime->shell == nullptr ||
+        runtime->window == nullptr || !runtime->window->has_value() ||
+        node == nullptr || action == nullptr) {
+        return LIBLIUI_RESULT_INVALID_STATE;
+    }
+    (void)args_json;
+    if (std::strcmp(action, "click") != 0) {
+        return LIBLIUI_RESULT_UNSUPPORTED;
+    }
+    libliui::core::Rect rect{};
+    if (ends_with(node, "topbar.chart_kind")) {
+        rect = runtime->shell->button_rect;
+    } else if (ends_with(node, "chart_menu.qizheng") ||
+               ends_with(node, "chart_menu.western")) {
+        if (!runtime->shell->menu_open) {
+            return LIBLIUI_RESULT_UNSUPPORTED;
+        }
+        const int index =
+            ends_with(node, "chart_menu.western") ? 1 : 0;
+        const auto items = qizheng::app::chart_menu_items(
+            runtime->shell->kind);
+        const libliui::ui::MenuDesc desc{items, -1, -1};
+        const auto item_rect = libliui::ui::menu_item_rect(
+            desc, runtime->shell->menu_rect,
+            static_cast<std::uint32_t>(index));
+        if (!item_rect) {
+            return item_rect.error().code;
+        }
+        rect = *item_rect;
+    } else {
+        return LIBLIUI_RESULT_UNSUPPORTED;
+    }
+
+    libliui::core::PointerEvent press;
+    press.type = libliui::core::PointerEventType::press;
+    press.button = libliui::core::PointerButton::left;
+    press.x = rect.x + rect.width * 0.5f;
+    press.y = rect.y + rect.height * 0.5f;
+    (void)qizheng::app::handle_shell_pointer(*runtime->shell, press);
+    (void)(*runtime->window)->request_frame();
+    return LIBLIUI_RESULT_OK;
+}
+
+libliui_result LIBLIUI_CALL lap_world_action(
+    void* userdata, const char* node, const char* action,
+    const char* args_json) {
+    auto* runtime = static_cast<LapRuntime*>(userdata);
+    if (runtime == nullptr || runtime->bridge == nullptr ||
+        node == nullptr || action == nullptr) {
+        return LIBLIUI_RESULT_UNSUPPORTED;
+    }
+    return libliui_canvas_agency_dispatch_action_args(
+        runtime->bridge, node, action, args_json, lap_control_action,
+        runtime);
+}
+
+libliui_result LIBLIUI_CALL lap_world_input(void* userdata,
+                                            const char* event_json) {
+    auto* runtime = static_cast<LapRuntime*>(userdata);
+    if (runtime == nullptr || runtime->window == nullptr ||
+        !runtime->window->has_value() || event_json == nullptr) {
+        return LIBLIUI_RESULT_INVALID_ARGUMENT;
+    }
+    return qizheng::app::inject_lap_input(**runtime->window, event_json);
+}
+
+libliui_result LIBLIUI_CALL lap_command_result(
+    void* userdata, const char* name, const char* args_json,
+    char** out_result_json) {
+    auto* runtime = static_cast<LapRuntime*>(userdata);
+    if (runtime == nullptr || runtime->shell == nullptr ||
+        runtime->window == nullptr || !runtime->window->has_value() ||
+        name == nullptr || out_result_json == nullptr) {
+        return LIBLIUI_RESULT_INVALID_ARGUMENT;
+    }
+    *out_result_json = nullptr;
+    if (std::strcmp(name, "chart.set_kind") != 0) {
+        return LIBLIUI_RESULT_UNSUPPORTED;
+    }
+    try {
+        const nlohmann::json args = nlohmann::json::parse(
+            args_json != nullptr && *args_json != '\0' ? args_json
+                                                       : "{}");
+        if (!args.is_object() || !args.contains("kind") ||
+            !args["kind"].is_string()) {
+            return LIBLIUI_RESULT_INVALID_ARGUMENT;
+        }
+        const std::string kind = args["kind"].get<std::string>();
+        qizheng::app::ChartKind selected;
+        if (kind == "qizheng" || kind == "七政四余") {
+            selected = qizheng::app::ChartKind::Qizheng;
+        } else if (kind == "western" || kind == "西洋占星") {
+            selected = qizheng::app::ChartKind::Western;
+        } else {
+            return LIBLIUI_RESULT_INVALID_ARGUMENT;
+        }
+        (void)qizheng::app::select_chart_kind(*runtime->shell, selected);
+        (void)(*runtime->window)->request_frame();
+        nlohmann::json result{
+            {"kind", selected == qizheng::app::ChartKind::Qizheng
+                         ? "qizheng"
+                         : "western"}};
+        const std::string text = result.dump();
+        char* copy = static_cast<char*>(std::malloc(text.size() + 1u));
+        if (copy == nullptr) {
+            return LIBLIUI_RESULT_OUT_OF_MEMORY;
+        }
+        std::memcpy(copy, text.data(), text.size() + 1u);
+        *out_result_json = copy;
+        return LIBLIUI_RESULT_OK;
+    } catch (...) {
+        return LIBLIUI_RESULT_INVALID_ARGUMENT;
+    }
 }
 
 }  // namespace
@@ -551,7 +836,9 @@ int main(int argc, char** argv) {
     std::uint32_t captured_height = 0;
     std::atomic<bool> capture_done{false};
     bool capture_requested = false;
+    bool capture_in_flight = false;
     bool draw_ok = true;
+    std::unique_ptr<LapRuntime> lap_runtime;
     std::optional<Window> window;
 
     Window::Callbacks callbacks;
@@ -588,20 +875,50 @@ int main(int argc, char** argv) {
             draw_ok = false;
             return;
         }
-        if (snapshot && !capture_requested && window) {
-            auto requested = window->capture_next(
-                [&](std::uint32_t width, std::uint32_t height,
-                    std::span<const std::uint8_t> pixels) {
-                    captured.assign(pixels.begin(), pixels.end());
-                    captured_width = width;
-                    captured_height = height;
-                    capture_done.store(true, std::memory_order_release);
-                });
-            capture_requested = requested.has_value();
-            if (!capture_requested) {
-                print_libliui_error("请求捕获失败",
-                                    requested.error());
-                draw_ok = false;
+        if (lap_runtime && lap_runtime->bridge != nullptr) {
+            publish_lap_objects(lap_runtime->bridge, shell_state);
+            (void)libliui_canvas_agency_sync(
+                lap_runtime->bridge, canvas.native_handle());
+        }
+        if (window && !capture_in_flight) {
+            bool requested = false;
+            if (lap_runtime &&
+                lap_runtime->frame_snapshot.take_want()) {
+                auto maybe = window->capture_next(
+                    [&lap_runtime, &capture_in_flight](
+                        std::uint32_t width, std::uint32_t height,
+                        std::span<const std::uint8_t> pixels) {
+                        if (lap_runtime) {
+                            lap_runtime->frame_snapshot.set_frame(
+                                pixels.data(), width, height);
+                        }
+                        capture_in_flight = false;
+                    });
+                if (maybe) {
+                    capture_in_flight = true;
+                    requested = true;
+                } else if (lap_runtime) {
+                    lap_runtime->frame_snapshot.mark();
+                }
+            }
+            if (!requested && snapshot && !capture_requested) {
+                auto maybe = window->capture_next(
+                    [&](std::uint32_t width, std::uint32_t height,
+                        std::span<const std::uint8_t> pixels) {
+                        captured.assign(pixels.begin(), pixels.end());
+                        captured_width = width;
+                        captured_height = height;
+                        capture_done.store(true,
+                                           std::memory_order_release);
+                        capture_in_flight = false;
+                    });
+                capture_requested = maybe.has_value();
+                if (capture_requested) {
+                    capture_in_flight = true;
+                } else {
+                    print_libliui_error("请求捕获失败", maybe.error());
+                    draw_ok = false;
+                }
             }
         }
     };
@@ -660,6 +977,96 @@ int main(int argc, char** argv) {
     (void)window->set_min_size(1280, 720);
     (void)window->request_frame();
 
+    std::optional<LapPump> lap_pump;
+    if (!options.agency_socket.empty()) {
+        auto runtime = std::make_unique<LapRuntime>();
+        runtime->window = &window;
+        runtime->shell = &shell_state;
+
+        libliui_agency_grant grant{};
+        grant.struct_size = static_cast<std::uint32_t>(sizeof(grant));
+        grant.profiles = LIBLIUI_AGENCY_PROFILE_AGENT;
+        grant.capabilities =
+            LIBLIUI_AGENCY_CAPABILITY_OBSERVE |
+            LIBLIUI_AGENCY_CAPABILITY_ACT |
+            LIBLIUI_AGENCY_CAPABILITY_INPUT |
+            LIBLIUI_AGENCY_CAPABILITY_COMMAND |
+            LIBLIUI_AGENCY_CAPABILITY_RENDER;
+        libliui_agency_server_desc server_desc{};
+        server_desc.struct_size =
+            static_cast<std::uint32_t>(sizeof(server_desc));
+        server_desc.socket_path = options.agency_socket.c_str();
+        server_desc.grant = &grant;
+        server_desc.max_clients = 4;
+        libliui_agency_host_desc host_desc{};
+        host_desc.struct_size =
+            static_cast<std::uint32_t>(sizeof(host_desc));
+        host_desc.app_name = "qizheng";
+        host_desc.app_version = "0.1";
+        host_desc.mode = LIBLIUI_AGENCY_MODE_LIVE;
+        host_desc.server = &server_desc;
+        host_desc.atspi_application_name = nullptr;
+        if (libliui_agency_host_create(&host_desc, &runtime->host) !=
+                LIBLIUI_RESULT_OK ||
+            runtime->host == nullptr) {
+            std::fprintf(stderr, "LAP host 创建失败\n");
+            return 1;
+        }
+        libliui_agency_world* world =
+            libliui_agency_host_world(runtime->host);
+        if (world == nullptr) {
+            std::fprintf(stderr, "LAP World 不可用\n");
+            return 1;
+        }
+        runtime->world = world;
+        libliui_canvas_agency_desc bridge_desc{};
+        bridge_desc.struct_size =
+            static_cast<std::uint32_t>(sizeof(bridge_desc));
+        bridge_desc.id_prefix = "qizheng";
+        if (libliui_canvas_agency_create(world, &bridge_desc,
+                                         &runtime->bridge) !=
+                LIBLIUI_RESULT_OK ||
+            runtime->bridge == nullptr) {
+            std::fprintf(stderr, "LAP Canvas 投影创建失败\n");
+            return 1;
+        }
+        (void)libliui_agency_world_set_action_handler(
+            world, lap_world_action, runtime.get());
+        (void)libliui_agency_world_set_input_handler(
+            world, lap_world_input, runtime.get());
+        libliui_agency_command_desc command{};
+        command.struct_size =
+            static_cast<std::uint32_t>(sizeof(command));
+        command.name = "chart.set_kind";
+        command.description = "Set the active chart kind";
+        command.arguments_json =
+            R"({"type":"object","properties":{"kind":{"type":"string","enum":["qizheng","western"]}},"required":["kind"]})";
+        command.example_json = R"({"kind":"western"})";
+        if (libliui_agency_world_add_command(world, &command) !=
+            LIBLIUI_RESULT_OK) {
+            std::fprintf(stderr, "LAP 命令注册失败\n");
+            return 1;
+        }
+        if (libliui_agency_world_add_command_result_handler(
+                world, lap_command_result, runtime.get(),
+                &runtime->command_token) != LIBLIUI_RESULT_OK) {
+            std::fprintf(stderr, "LAP 命令回调注册失败\n");
+            return 1;
+        }
+        if (!runtime->frame_snapshot.attach(world)) {
+            std::fprintf(stderr, "LAP 渲染回调注册失败\n");
+            return 1;
+        }
+        runtime->frame_snapshot.set_refresh([&window] {
+            if (window) {
+                (void)window->request_frame();
+            }
+        });
+        lap_runtime = std::move(runtime);
+        lap_pump.emplace();
+        lap_pump->start(*application, lap_runtime.get());
+    }
+
     std::jthread watchdog;
     if (snapshot) {
         watchdog = std::jthread([&](std::stop_token stop) {
@@ -682,6 +1089,12 @@ int main(int argc, char** argv) {
     if (watchdog.joinable()) {
         watchdog.request_stop();
         watchdog.join();
+    }
+    if (lap_pump) {
+        lap_pump.reset();
+    }
+    if (lap_runtime) {
+        lap_runtime.reset();
     }
     if (!run) {
         print_libliui_error("事件循环失败", run.error());

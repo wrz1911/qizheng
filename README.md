@@ -26,6 +26,8 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 西洋本命盘页显示按上升点定向的圆盘、十曜、十二宫宫头、全部主要相位与
 > 说明；时间、地点和宫制通过 `--utc`/`--ut1`、`--latitude`/`--longitude`、
 > `--house-system` 输入。详见 [docs/APP.md](docs/APP.md)。
+> 应用可用 `--agency SOCKET` 接入 libliui LAP 调试接口：World 观察、
+> 语义动作/命令、真实输入注入与窗口帧捕获；详见 [docs/LAP.md](docs/LAP.md)。
 > 西洋占星共享基础与本命盘领域已实现：地理坐标、IAU 2006 恒星时、
 > 上升/中天、Placidus 与整宫制、十曜位置/速度/逆行、星座、主要相位与
 > 落宫；盘种菜单与西洋本命盘单页已实现，基本时间/地点输入仍通过命令行，
@@ -93,6 +95,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 西洋占星共享基础：`GeoLocation`、地球定向/IAU 2006 恒星时、真黄赤交角、上升/中天、Placidus 与整宫制；
 - [x] 西洋本命盘领域：十曜视位置、±0.5 天中心差分速度/逆行、热带星座与度数、主要相位与容许度、宫位落宫；
 - [x] 应用盘种菜单与西洋本命盘单页：libliui `MenuButton`/`Menu` 切换七政四余/西洋占星，西洋页显示圆盘、十曜、十二宫宫头与全部主要相位；`--chart-kind`、`--latitude`、`--longitude`、`--house-system` 提供启动输入；
+- [x] 应用 LAP 调试接口：`--agency SOCKET`、agency host/World/CanvasAgency、`render.snapshot`、`input.inject`、盘种菜单语义动作与 `chart.set_kind` 命令；
 - [ ] 星格等；
 - [x] 可选 `app/`：单一整页浅色排盘界面、libliui 窗口、DE440s 排盘、多层命盘环、命身、起限、十一曜表（含庙旺）、方向键切换时支/身宫法、应用内步进年柱/月支、显式年柱/月支的化曜/神煞摘要、`--utc`/`--ut1` 民用时间输入与 PNG 快照；
 - [ ] 完整排盘应用（应用内时间输入、年柱/月支直接输入/选择器、盘面指针交互、大限时间轴与完整规则面板）。
@@ -175,6 +178,8 @@ UTC→UT1 现由 ΔT 年表模型提供，IERS EOP/DUT1 仍未实现；视位置
   CMake 引入，见构建说明）；
 - libliui：MIT（应用首版的外部 UI 依赖；仅 `QIZHENG_BUILD_APP=ON` 时链接）；
 - libpng：PNG Reference Library License v2（应用首版窗口快照导出）；
+- nlohmann_json：MIT（仅应用 LAP JSON 解析/输出；见 `licenses/nlohmann_json-MIT.txt`）；
+- xkbcommon：MIT 系列许可（仅应用 LAP 键盘注入；见 `licenses/xkbcommon.txt`）；
 - GoodStar `qizheng-data`：**CC BY 4.0**；当前已导入 ΔT 年表（署名 GoodStar，
   <https://goodstar.app>）、授时历宿度、二十八宿距星、量天尺、起法、庙旺表、恩难表、大限年数表、化曜表与神煞表，记录见
   [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)；其余数表待导入；
@@ -215,7 +220,9 @@ ctest --test-dir build-app --output-on-failure
 
 应用默认在仓库同级的 `../libliui` 查找源码树与 `build/` 下共享库，
 需要先构建 libliui；可用 `QIZHENG_LIBLIUI_ROOT`、`QIZHENG_LIBLIUI_BUILD`
-覆盖。默认领域构建与测试不查找 libliui（17/17）；开启应用后 CTest 为 18/18。
+覆盖。应用构建还会查找 libliui 的 agency/agency_host/canvas_agency 库、
+`nlohmann_json` 与 `xkbcommon`。默认领域构建与测试不查找 libliui（17/17）；
+开启应用后 CTest 为 18/18。
 构建、运行与界面口径见 [docs/APP.md](docs/APP.md)。
 
 `Qizheng::Ephemeris` 的 JPL 测试需要本地 `data/de440s.bsp`；没有数据文件时
@@ -241,6 +248,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0014](docs/adr/0014-guaqi-counting-and-independent-api.md)：卦气逆数口径与独立 API
 - [ADR-0015](docs/adr/0015-single-page-light-chart-ui.md)：应用整页浅色排盘界面
 - [ADR-0016](docs/adr/0016-western-astrology-and-chart-menu.md)：西洋占星扩展、盘种菜单与推进顺序
+- [ADR-0017](docs/adr/0017-lap-debug-and-observation.md)：应用接入 LAP 调试与观察接口
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界
@@ -255,6 +263,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/ZIQI.md](docs/ZIQI.md)：紫气推算、时间尺度与验证边界
 - [docs/CHART.md](docs/CHART.md)：最小排盘对象、四余组合与输入边界
 - [docs/APP.md](docs/APP.md)：libliui 应用首版、构建运行、界面口径与限制
+- [docs/LAP.md](docs/LAP.md)：应用 LAP 启动、语义对象、命令、输入注入与截图
 - [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、上升/中天、宫位制与本命盘领域
 - [docs/ASTRONOMY.md](docs/ASTRONOMY.md)：当前天文归算范围、公式与精度边界
 - [NOTICE.md](NOTICE.md)：第三方来源与许可

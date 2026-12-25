@@ -13,7 +13,9 @@ GoodStar `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星、
 （`huayao.json`）与神煞表（`shensha.json`，99 表与七条规则），
 均为 CC BY 4.0；JPL DE 星历文件不进入 Git，仍由本地 `data/` 提供。
 仓库内的可选 `app/` 首版还会在显式开启
-`QIZHENG_BUILD_APP` 时链接 libliui 与 libpng；领域库及默认构建不链接它们。
+`QIZHENG_BUILD_APP` 时链接 libliui（含 LAP 的 agency/agency_host/
+canvas_agency 模块）、libpng、nlohmann_json 与 xkbcommon；领域库及默认
+构建不链接它们。
 
 ## 已导入
 
@@ -126,10 +128,17 @@ GoodStar `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星、
   时由 `app/` 链接，不复制其源码。来源：
   <https://github.com/wrz1911/libliui>；许可文本见
   [`licenses/libliui-MIT.txt`](licenses/libliui-MIT.txt)。libliui 的
-  第三方组件许可以其仓库的 `NOTICE.md` 与 `licenses/` 为准。
+  LAP 模块（agency/agency_host/canvas_agency）同属 libliui；其第三方
+  组件许可以 libliui 仓库的 `NOTICE.md` 与 `licenses/` 为准。
 - **libpng**：PNG Reference Library License v2；仅用于应用首版的
   窗口快照 PNG 编码，通过系统 CMake 包链接；许可文本见
   [`licenses/libpng.txt`](licenses/libpng.txt)。
+- **nlohmann_json**：MIT；仅用于应用 LAP 的 JSON 解析/输出，通过系统
+  CMake 包头文件依赖使用，当前构建版本 3.12.0；许可文本见
+  [`licenses/nlohmann_json-MIT.txt`](licenses/nlohmann_json-MIT.txt)。
+- **xkbcommon**：MIT/ISC 系列许可；仅用于应用 LAP 的键盘注入键名解析，
+  通过系统 pkg-config 包链接，当前构建版本 1.13.3；许可文本见
+  [`licenses/xkbcommon.txt`](licenses/xkbcommon.txt)。
 
 ## 明确不使用
 

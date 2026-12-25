@@ -59,6 +59,8 @@
 - ERFA：BSD-3-Clause，保留声明；
 - libliui：MIT；应用首版的 UI 外部依赖，仅 `QIZHENG_BUILD_APP=ON` 时链接；
 - libpng：PNG Reference Library License v2；仅应用首版窗口快照导出；
+- nlohmann_json：MIT；仅应用 LAP JSON 解析/输出（app-only）；
+- xkbcommon：MIT 系列许可；仅应用 LAP 键盘注入（app-only）；
 - 本仓库代码：MIT，Copyright (c) 2026 地天泰。
 
 不采用：Swiss Ephemeris、`.se1`、Moira Java、Moira GPL 代码与整表。
@@ -190,7 +192,10 @@ ctest --test-dir build-app --output-on-failure
   字号与线宽在 `page.*` 手动换算，顶部菜单在窗口坐标独立绘制。应用测试
   `qizheng.app` 无头验证单页外壳、视口适配、七政键盘映射与摘要、西洋
   视图模型、菜单项标签/选中标志、按钮打开、菜单项选择、`Esc` 与菜单外
-  关闭；真实窗口快照已检查；详见 [docs/APP.md](docs/APP.md)；
+  关闭；真实窗口快照已检查；`--agency SOCKET` 可启用 libliui LAP
+  host/World/CanvasAgency，提供语义观察、`render.snapshot`、`input.inject`、
+  盘种菜单动作与 `chart.set_kind` 命令，真实输入与命令驱动同一界面状态机；
+  详见 [docs/APP.md](docs/APP.md) 与 [docs/LAP.md](docs/LAP.md)；
 - 已实现西洋占星共享基础：`GeoLocation`、`EarthOrientation`、
   `earth_orientation`、`local_apparent_sidereal_time_deg`、
   `tt_jd_from_tdb`、`western::angles` 与 `western::house_cusps`
@@ -201,9 +206,12 @@ ctest --test-dir build-app --output-on-failure
   冥王）视位置、±0.5 天中心差分速度与逆行、热带星座/度数、主要相位与
   `AspectOrbs`、宫头到落宫、`ChartRequest`/`Chart`/`build_chart`；
   测试见 `qizheng.western`；见 [docs/WESTERN.md](docs/WESTERN.md)；
-- 下一步（尚未实现）：西洋本命盘的应用内时间/地点输入（当前通过命令行）；
-  之后按 ADR-0016 回补七政四余，最后扩展西洋盘种。
+- 下一步（尚未实现）：西洋本命盘的应用内时间/地点输入（当前通过命令行，
+  可用 LAP 观察与注入进行调试）；之后按 ADR-0016 回补七政四余，最后扩展
+  西洋盘种。
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
+  应用还依赖 libliui 的 agency/agency_host/canvas_agency、nlohmann_json 与
+  xkbcommon（均只进入应用构建）；
 - 本地有数据时默认 `ctest` 为 17/17 通过；无数据时两个 JPL 依赖测试按 77 跳过；
   开启 `QIZHENG_BUILD_APP` 后为 18/18，应用构建 `-Wall -Wextra -Wpedantic`
   零警告；
@@ -272,6 +280,16 @@ ctest --test-dir build-app --output-on-failure
   快照见 [docs/APP.md](docs/APP.md)。来源：
   [libliui](https://github.com/wrz1911/libliui) 的
   `include/libliui/ui/menu*.hpp` 与 `app/src/shell.cpp`。
+- **LAP 调试接口（2026-12-25，已实现）**：按用户要求先接入 libliui Agency
+  Protocol，以便后续输入面板的调试与端到端测试。只有 `--agency SOCKET`
+  才创建 agency host、World、CanvasAgency、16ms UI 线程 tick 与 BGRA8
+  `render.snapshot` 提供器。World 投影盘种按钮、菜单项与状态节点；
+  `chart.set_kind` 命令与菜单选择共用 `select_chart_kind`；`act`/
+  `input.inject` 走窗口公开输入路径。用 `scripts/lap probe/run/call/capture/
+  stop` 验证握手、动作、命令、pointer/key 注入与 2430×1320 捕获。依赖
+  app-only 的 nlohmann_json、xkbcommon；未启用 AT-SPI 或 time 能力。
+  来源：[libliui](https://github.com/wrz1911/libliui) 的
+  `docs/AGENCY-PROTOCOL.md`、`examples/lap-starter/` 与公开 agency/canvas 头。
 - **大限起岁（2026-12-25，已实现）**：GoodStar `qizheng-data` 的
   `data/limits.json` 给出 `wholeYears = 11 + floor(命度在命宫里的度数 / 3)`
   与命宫以后各宫年数。关键在读印刷星案时，整数古度取该度正中，即
@@ -302,6 +320,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/ZIQI.md](docs/ZIQI.md)
 - [docs/CHART.md](docs/CHART.md)
 - [docs/APP.md](docs/APP.md)
+- [docs/LAP.md](docs/LAP.md)
 - [docs/WESTERN.md](docs/WESTERN.md)
 - [ADR-0002](docs/adr/0002-four-remainders.md)
 - [ADR-0003](docs/adr/0003-twelve-houses.md)
@@ -318,4 +337,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0014](docs/adr/0014-guaqi-counting-and-independent-api.md)
 - [ADR-0015](docs/adr/0015-single-page-light-chart-ui.md)
 - [ADR-0016](docs/adr/0016-western-astrology-and-chart-menu.md)
+- [ADR-0017](docs/adr/0017-lap-debug-and-observation.md)
 - [NOTICE.md](NOTICE.md)

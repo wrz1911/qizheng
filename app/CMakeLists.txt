@@ -13,6 +13,14 @@ foreach(_qizheng_libliui_lib core ui)
             "${QIZHENG_LIBLIUI_BUILD}（先构建 libliui）")
     endif()
 endforeach()
+foreach(_qizheng_libliui_lib agency agency_host canvas_agency)
+    if(NOT EXISTS
+       "${QIZHENG_LIBLIUI_BUILD}/liblibliui_${_qizheng_libliui_lib}.so")
+        message(FATAL_ERROR
+            "找不到 liblibliui_${_qizheng_libliui_lib}.so："
+            "${QIZHENG_LIBLIUI_BUILD}（先构建 libliui）")
+    endif()
+endforeach()
 
 add_library(libliui::core SHARED IMPORTED)
 set_target_properties(libliui::core PROPERTIES
@@ -25,10 +33,32 @@ set_target_properties(libliui::ui PROPERTIES
     INTERFACE_INCLUDE_DIRECTORIES "${QIZHENG_LIBLIUI_ROOT}/include"
     INTERFACE_LINK_LIBRARIES libliui::core)
 
+add_library(libliui::agency SHARED IMPORTED)
+set_target_properties(libliui::agency PROPERTIES
+    IMPORTED_LOCATION "${QIZHENG_LIBLIUI_BUILD}/liblibliui_agency.so"
+    INTERFACE_INCLUDE_DIRECTORIES "${QIZHENG_LIBLIUI_ROOT}/include")
+
+add_library(libliui::agency_host SHARED IMPORTED)
+set_target_properties(libliui::agency_host PROPERTIES
+    IMPORTED_LOCATION
+        "${QIZHENG_LIBLIUI_BUILD}/liblibliui_agency_host.so"
+    INTERFACE_INCLUDE_DIRECTORIES "${QIZHENG_LIBLIUI_ROOT}/include"
+    INTERFACE_LINK_LIBRARIES libliui::agency)
+
+add_library(libliui::canvas_agency SHARED IMPORTED)
+set_target_properties(libliui::canvas_agency PROPERTIES
+    IMPORTED_LOCATION
+        "${QIZHENG_LIBLIUI_BUILD}/liblibliui_canvas_agency.so"
+    INTERFACE_INCLUDE_DIRECTORIES "${QIZHENG_LIBLIUI_ROOT}/include"
+    INTERFACE_LINK_LIBRARIES "libliui::agency;libliui::core")
+
 set(CMAKE_BUILD_RPATH "${QIZHENG_LIBLIUI_BUILD}")
 
 find_package(PNG REQUIRED)
 find_package(Threads REQUIRED)
+find_package(nlohmann_json CONFIG REQUIRED)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(XKBCOMMON REQUIRED IMPORTED_TARGET xkbcommon)
 
 add_library(qizheng_app_view STATIC
     src/view_model.cpp
@@ -49,7 +79,10 @@ target_link_libraries(qizheng_app_view PUBLIC
     libliui::ui
     libliui::core)
 
-add_executable(qizheng_app src/main.cpp)
+add_executable(qizheng_app
+    src/main.cpp
+    src/lap_frame.cpp
+    src/lap_input.cpp)
 target_compile_features(qizheng_app PRIVATE cxx_std_26)
 target_compile_definitions(qizheng_app PRIVATE
     "QIZHENG_DEFAULT_EPHEMERIS=\"${CMAKE_SOURCE_DIR}/data/de440s.bsp\"")
@@ -58,6 +91,11 @@ target_link_libraries(qizheng_app PRIVATE
     Qizheng::Full
     libliui::ui
     libliui::core
+    libliui::agency
+    libliui::agency_host
+    libliui::canvas_agency
+    nlohmann_json::nlohmann_json
+    PkgConfig::XKBCOMMON
     PNG::PNG
     Threads::Threads)
 set_target_properties(qizheng_app PROPERTIES

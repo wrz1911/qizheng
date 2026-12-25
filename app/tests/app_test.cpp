@@ -467,6 +467,17 @@ int main() {
         std::puts("outside click did not close chart menu");
         ++failures;
     }
+    qizheng::app::ShellState kind_state;
+    kind_state.menu_open = true;
+    if (!qizheng::app::select_chart_kind(
+            kind_state, qizheng::app::ChartKind::Western) ||
+        kind_state.kind != qizheng::app::ChartKind::Western ||
+        kind_state.menu_open ||
+        qizheng::app::select_chart_kind(
+            kind_state, qizheng::app::ChartKind::Western)) {
+        std::puts("select_chart_kind state transition mismatch");
+        ++failures;
+    }
 
     qizheng::ChartOptions hour_options;
     hour_options.self_palace_model =

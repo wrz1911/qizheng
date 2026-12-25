@@ -52,6 +52,10 @@ struct ShellState {
 [[nodiscard]] std::array<libliui::ui::MenuItem, 2>
 chart_menu_items(ChartKind current);
 
+/// 选择盘种并关闭盘种菜单；返回界面状态是否发生变化。
+[[nodiscard]] bool select_chart_kind(ShellState& state,
+                                     ChartKind kind) noexcept;
+
 /// 处理外壳指针事件；状态变化时返回 true，调用方据此请求重绘。
 [[nodiscard]] bool handle_shell_pointer(
     ShellState& state, const libliui::core::PointerEvent& event);

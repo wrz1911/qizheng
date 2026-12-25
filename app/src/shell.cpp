@@ -104,6 +104,15 @@ std::array<MenuItem, 2> chart_menu_items(ChartKind current) {
     };
 }
 
+bool select_chart_kind(ShellState& state, ChartKind kind) noexcept {
+    const bool changed = state.kind != kind || state.menu_open ||
+                         state.hovered_item != -1;
+    state.kind = kind;
+    state.menu_open = false;
+    state.hovered_item = -1;
+    return changed;
+}
+
 bool handle_shell_pointer(ShellState& state, const PointerEvent& event) {
     const bool was_open = state.menu_open;
     bool changed = false;
@@ -165,10 +174,9 @@ bool handle_shell_pointer(ShellState& state, const PointerEvent& event) {
                     desc, state.menu_rect, event.x, event.y);
                 if (hit && hit->hit &&
                     (hit->index == 0 || hit->index == 1)) {
-                    state.kind = hit->index == 0 ? ChartKind::Qizheng
-                                                 : ChartKind::Western;
-                    state.menu_open = false;
-                    state.hovered_item = -1;
+                    (void)select_chart_kind(
+                        state, hit->index == 0 ? ChartKind::Qizheng
+                                               : ChartKind::Western);
                     changed = true;
                     break;
                 }

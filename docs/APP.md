@@ -15,6 +15,8 @@ UTC→UT1 的 ΔT 模型与民用时输入见
 [ADR-0016](adr/0016-western-astrology-and-chart-menu.md)（共享基础、
 本命盘领域、盘种菜单与西洋本命盘单页已实现；应用内时间/地点输入尚未
 实现，当前由命令行提供）。
+应用可选的 LAP 调试/观察接口见
+[ADR-0017](adr/0017-lap-debug-and-observation.md) 与 [LAP.md](LAP.md)。
 
 ![七政四余整页与盘种菜单](images/qizheng-app-2025.png)
 
@@ -138,9 +140,12 @@ TDB/UT1/TT。西洋页的应用内时间/地点输入尚未实现，当前使用
 
 前置条件：
 
-- 本机已构建 libliui，存在 `liblibliui_core.so` 与 `liblibliui_ui.so`；
+- 本机已构建 libliui，存在 `liblibliui_core.so`、`liblibliui_ui.so`、
+  `liblibliui_agency.so`、`liblibliui_agency_host.so`、
+  `liblibliui_canvas_agency.so`；
 - tyme4cpp 已按仓库构建说明安装；
 - libpng 开发包（首版用于窗口快照 PNG）；
+- `nlohmann_json` CMake 包与 `xkbcommon` pkg-config 包（仅 LAP 应用构建）；
 - 本地 JPL DE440s 数据，例如 `data/de440s.bsp`。
 
 ```sh
@@ -189,6 +194,11 @@ libstdc++ ABI，真实窗口已验证。libliui 当前公共 ABI 是实验性的
 ./build-app/app/qizheng_app --ephemeris data/de440s.bsp \
   --chart-kind western --utc "2025-08-01T12:00:00" \
   --latitude 39.9042 --longitude 116.4074 --house-system whole-sign
+
+# 可选：用 LAP 客户端启动、观察并截取窗口；脚本自动追加 --agency
+../libliui/scripts/lap probe \
+  --app build-app/app/qizheng_app \
+  --capture /tmp/qizheng-lap.png --pretty
 ```
 
 在普通桌面会话中直接运行即可。若从没有继承会话环境的工具 shell
@@ -213,6 +223,7 @@ libstdc++ ABI，真实窗口已验证。libliui 当前公共 ABI 是实验性的
 | `--latitude DEG` | `0` | 西洋盘纬度，北纬为正、南纬为负；必须满足 −90 < φ < 90 |
 | `--longitude DEG` | `0` | 西洋盘经度，东经为正、西经为负；必须在 −180 到 180 之间 |
 | `--house-system NAME` | `placidus` | 西洋宫制：`placidus` 或 `whole-sign`（整宫制） |
+| `--agency SOCKET` | 空 | 启用 LAP host 并监听 Unix socket；不传时不创建 LAP 运行时 |
 | `--snapshot PATH` | 空 | 捕获窗口客户端区并写 PNG 后退出 |
 | `--help` | | 显示帮助 |
 
@@ -225,6 +236,7 @@ libstdc++ ABI，真实窗口已验证。libliui 当前公共 ABI 是实验性的
 等规则再共用。`--chart-kind` 只决定启动时显示哪个盘种，之后可在顶部菜单
 切换；西洋盘仍要求能由当前时间、地点和宫制构建，否则只在西洋页显示
 不可用说明。`--house-system` 只影响西洋盘，七政四余宫制不变。
+`--agency` 只用于开发和验收，具体能力、命令与输入示例见 [LAP.md](LAP.md)。
 
 ## 输入与时间边界
 
@@ -299,8 +311,10 @@ app/src/page.*                七政四余整页坐标、信息块与手动缩�
 app/src/wheel.*               七政四余圆盘多层圆环、宿名、刻度与星曜
 app/src/western_page.*        西洋本命盘整页与按上升点定向的圆盘
 app/src/shell.*               顶部盘种菜单、菜单状态与 qizheng.shell 叶子
+app/src/lap_frame.*           LAP render.snapshot 的 BGRA8/artifact 提供器
+app/src/lap_input.*           LAP input.inject 到窗口公开输入接口的映射
 app/src/scene.*               单个自定义叶子的场景；不生成信息卡片
-app/src/main.cpp              参数、libliui 窗口、事件循环、快照与视图装配
+app/src/main.cpp              参数、libliui 窗口、事件循环、快照、LAP host 与视图装配
 ```
 
 `make_chart_view_model` 组合 `build_chart`、十二宫界、二十八宿界，并在
@@ -362,6 +376,11 @@ app/src/main.cpp              参数、libliui 窗口、事件循环、快照与
 - 同一会话以 `--chart-kind western --latitude 70 --longitude 20` 生成快照，
   验证 Placidus 在极区不可用时应用不退出、西洋页显示不可用说明；
   非法纬度 `90` 由命令行以退出码 2 拒绝；
+- 本机真实 Wayland 会话中用 `../libliui/scripts/lap probe` 验证 LAP 握手、
+  `describe`、`observe.snapshot`、`render.snapshot` 与窗口帧捕获；
+  用常驻 LAP 会话验证 `act` 打开盘种菜单并选中“西洋占星”、
+  `command chart.set_kind` 切回七政四余、`input.inject` 的 pointer 按下
+  打开菜单、key `Escape` 关闭菜单；状态节点与语义对象同步更新；
 - 应用构建通过 `-Wall -Wextra -Wpedantic`，零警告；
 - 默认构建为 17/17 测试通过（含 `qizheng.limit`、`qizheng.ganzhi`、
   `qizheng.huayao`、`qizheng.shensha`、`qizheng.dignity`、`qizheng.helper`、
@@ -396,6 +415,10 @@ PNG 快照是人工验收材料，不是自动 CTest 的像素基准。
   开启 `QIZHENG_BUILD_APP` 时链接；本仓库不复制其源码；
 - libpng：PNG Reference Library License v2；仅用于应用窗口快照导出，
   许可文本见 [`licenses/libpng.txt`](../licenses/libpng.txt)；
+- `nlohmann_json` 3.12：MIT；仅用于应用的 LAP JSON 解析/输出，许可文本见
+  [`licenses/nlohmann_json-MIT.txt`](../licenses/nlohmann_json-MIT.txt)；
+- `xkbcommon` 1.13：MIT 系列许可；仅用于应用的 LAP 键盘注入，许可文本见
+  [`licenses/xkbcommon.txt`](../licenses/xkbcommon.txt)；
 - libliui 许可文本见 [`licenses/libliui-MIT.txt`](../licenses/libliui-MIT.txt)；
 - 庙旺列的六状态数据来自 GoodStar `qizheng-data` 的 `dignity.json`（CC BY 4.0），
   来源与修改记录见 [GOODSTAR-DATA.md](GOODSTAR-DATA.md)；
