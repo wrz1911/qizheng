@@ -117,9 +117,10 @@ void set_input_focus(ShellState& state, int field) noexcept {
 
 [[nodiscard]] int input_field_at(const ShellInputLayout& layout, float x,
                                  float y) noexcept {
-    const std::array<const Rect*, 4> fields = {
+    const std::array<const Rect*, 5> fields = {
         &layout.time_field, &layout.local_time_field,
-        &layout.latitude_field, &layout.longitude_field};
+        &layout.latitude_field, &layout.longitude_field,
+        &layout.flow_age_field};
     for (std::size_t index = 0; index < fields.size(); ++index) {
         if (contains(*fields[index], x, y)) {
             return static_cast<int>(index);
@@ -148,11 +149,12 @@ void open_input_panel(ShellState& state, const ShellViews& views) {
     state.input_time_basis = current.time_basis;
     state.input_house_system = current.house_system;
     state.input_day_birth = current.day_birth;
-    const std::array<std::string, 4> values = {
+    const std::array<std::string, 5> values = {
         current.has_civil_time ? current.civil_time_text : std::string{},
         current.local_time_text,
         format_coordinate(current.location.latitude_deg),
         format_coordinate(current.location.longitude_deg),
+        current.flow_age ? std::to_string(*current.flow_age) : std::string{},
     };
     for (std::size_t index = 0; index < values.size(); ++index) {
         const auto set =
@@ -272,13 +274,20 @@ void open_input_panel(ShellState& state, const ShellViews& views) {
         return result.error().code;
     }
     if (const auto result = ui_canvas.draw_text(
-            layout.house_control.x, panel.y + 290.0f, "宫制",
+            layout.flow_age_field.x, panel.y + 290.0f,
+            "流年虚岁（1 岁起；留空不标）", TextRole::caption,
+            ThemeColor::text_dim);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result = ui_canvas.draw_text(
+            layout.house_control.x, panel.y + 352.0f, "宫制",
             TextRole::caption, ThemeColor::text_dim);
         !result) {
         return result.error().code;
     }
     if (const auto result = ui_canvas.draw_text(
-            layout.day_control.x, panel.y + 290.0f, "昼夜（卦气）",
+            layout.day_control.x, panel.y + 352.0f, "昼夜（卦气）",
             TextRole::caption, ThemeColor::text_dim);
         !result) {
         return result.error().code;
@@ -301,6 +310,11 @@ void open_input_panel(ShellState& state, const ShellViews& views) {
     }
     if (const auto result =
             draw_field(3, layout.longitude_field, "116.4074");
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result =
+            draw_field(4, layout.flow_age_field, "15");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -358,14 +372,14 @@ void open_input_panel(ShellState& state, const ShellViews& views) {
 
     if (state.input_error.empty()) {
         if (const auto result = ui_canvas.draw_text(
-                panel.x + 20.0f, panel.y + 350.0f,
+                panel.x + 20.0f, panel.y + 412.0f,
                 "Tab 切换字段 · 回车应用 · Esc 取消",
                 TextRole::caption, ThemeColor::text_dim);
             !result) {
             return result.error().code;
         }
     } else if (const auto result = ui_canvas.draw_text(
-                   panel.x + 20.0f, panel.y + 350.0f,
+                   panel.x + 20.0f, panel.y + 412.0f,
                    state.input_error, TextRole::caption,
                    ThemeColor::danger);
                !result) {
@@ -445,13 +459,15 @@ ShellInputLayout shell_input_layout(const Rect& panel) noexcept {
                                36.0f},
         .longitude_field = Rect{panel.x + 280.0f, panel.y + 236.0f,
                                 240.0f, 36.0f},
-        .house_control = Rect{panel.x + 20.0f, panel.y + 298.0f, 240.0f,
+        .flow_age_field = Rect{panel.x + 20.0f, panel.y + 298.0f, 500.0f,
+                               36.0f},
+        .house_control = Rect{panel.x + 20.0f, panel.y + 360.0f, 240.0f,
                               36.0f},
-        .day_control = Rect{panel.x + 280.0f, panel.y + 298.0f, 240.0f,
+        .day_control = Rect{panel.x + 280.0f, panel.y + 360.0f, 240.0f,
                             36.0f},
-        .apply_button = Rect{panel.x + 20.0f, panel.y + 370.0f, 100.0f,
+        .apply_button = Rect{panel.x + 20.0f, panel.y + 432.0f, 100.0f,
                              36.0f},
-        .close_button = Rect{panel.x + 132.0f, panel.y + 370.0f, 100.0f,
+        .close_button = Rect{panel.x + 132.0f, panel.y + 432.0f, 100.0f,
                              36.0f},
     };
 }
@@ -752,6 +768,7 @@ ChartInputDraft shell_input_draft(const ShellState& state) {
     draft.local_time_text = text(1);
     draft.latitude_text = text(2);
     draft.longitude_text = text(3);
+    draft.flow_age_text = text(4);
     return draft;
 }
 

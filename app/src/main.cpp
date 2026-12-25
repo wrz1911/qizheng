@@ -633,6 +633,8 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                   layout.latitude_field);
         add_field("input.longitude", "经度", 3,
                   layout.longitude_field);
+        add_field("input.flow_age", "流年虚岁", 4,
+                  layout.flow_age_field);
 
         const auto add_option =
             [&](const char* id, const char* name,
@@ -745,7 +747,8 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         : state.input_focus == 1
                               ? "local_time"
                               : state.input_focus == 2 ? "latitude"
-                                                       : "longitude");
+                              : state.input_focus == 3 ? "longitude"
+                                                       : "flow_age");
     add_state("state.input_time_basis", "输入时间基准",
               state.input_time_basis ==
                       qizheng::CivilTimeBasis::Utc
@@ -809,6 +812,14 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
     add_state("state.guaqi", "七政卦气摘要",
               store(views.qizheng != nullptr ? views.qizheng->guaqi
                                               : std::string{}));
+    add_state("state.flow_age", "当前流年虚岁",
+              store(current.flow_age
+                        ? std::to_string(*current.flow_age)
+                        : std::string{}));
+    add_state("state.flow_year", "当前流年年柱",
+              store(views.qizheng != nullptr
+                        ? views.qizheng->flow_year
+                        : std::string{}));
     (void)libliui_canvas_agency_set_objects(
         bridge, objects.data(), static_cast<std::uint32_t>(objects.size()));
 }
@@ -869,6 +880,8 @@ libliui_result LIBLIUI_CALL lap_control_action(
         rect = input_layout.latitude_field;
     } else if (input_open && ends_with(node, "input.longitude")) {
         rect = input_layout.longitude_field;
+    } else if (input_open && ends_with(node, "input.flow_age")) {
+        rect = input_layout.flow_age_field;
     } else if (input_open && ends_with(node, "input.basis.utc")) {
         rect = half_rect(input_layout.basis_control, 0);
     } else if (input_open && ends_with(node, "input.basis.ut1")) {
@@ -1042,7 +1055,8 @@ int main(int argc, char** argv) {
     qizheng::app::RuleInput rule_input{
         options.year_stem, options.year_branch, options.month_branch};
     auto view = qizheng::app::make_chart_view_model(
-        *ephemeris, request, rule_input, input_current.day_birth);
+        *ephemeris, request, rule_input, input_current.day_birth,
+        input_current.flow_age);
     if (!view) {
         std::fprintf(stderr, "排盘失败: %s\n", view.error().c_str());
         return 1;
@@ -1102,7 +1116,8 @@ int main(int argc, char** argv) {
     auto rebuild_view = [&]() -> bool {
         auto next =
             qizheng::app::make_chart_view_model(
-                *ephemeris, request, rule_input, input_current.day_birth);
+                *ephemeris, request, rule_input,
+                input_current.day_birth, input_current.flow_age);
         if (!next) {
             std::fprintf(stderr, "排盘失败: %s\n",
                          next.error().c_str());
@@ -1166,10 +1181,15 @@ int main(int argc, char** argv) {
         next_western.location = parsed->location;
         next_western.options.house_system = parsed->house_system;
         auto next_view = qizheng::app::make_chart_view_model(
-            *ephemeris, next_request, next_rule, parsed->day_birth);
+            *ephemeris, next_request, next_rule, parsed->day_birth,
+            parsed->flow_age);
         if (!next_view) {
-            shell_state.input_error =
-                "排盘失败：" + next_view.error();
+            if (next_view.error().starts_with("流年虚岁")) {
+                shell_state.input_error = next_view.error();
+            } else {
+                shell_state.input_error =
+                    "排盘失败：" + next_view.error();
+            }
             return;
         }
         next_view->footer = next_footer_prefix + next_view->footer;
@@ -1221,6 +1241,7 @@ int main(int argc, char** argv) {
         input_current.location = parsed->location;
         input_current.house_system = parsed->house_system;
         input_current.day_birth = parsed->day_birth;
+        input_current.flow_age = parsed->flow_age;
         shell_views.qizheng = &*view;
         shell_views.western =
             western_view ? &*western_view : nullptr;
@@ -1345,9 +1366,15 @@ int main(int argc, char** argv) {
             !shell_state.menu_open) {
             const bool four_pillars_active =
                 input_current.four_pillars.has_value();
+            const auto previous_hour =
+                request.hour_branch;
             const bool chart_changed =
                 qizheng::app::apply_chart_key(
                     event, request, !four_pillars_active);
+            if (chart_changed &&
+                request.hour_branch != previous_hour) {
+                input_current.flow_age.reset();
+            }
             bool rule_changed = false;
             if (!four_pillars_active) {
                 rule_changed =

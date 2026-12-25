@@ -151,7 +151,8 @@ guaqi_text(HeavenlyStem year_stem, bool day_birth,
 std::expected<ChartViewModel, std::string>
 make_chart_view_model(const EphemerisProvider& provider,
                       const ChartRequest& request,
-                      const RuleInput& rule_input, bool day_birth) {
+                      const RuleInput& rule_input, bool day_birth,
+                      std::optional<int> flow_age) {
     const auto cycle =
         sixty_cycle_index(rule_input.year_stem, rule_input.year_branch);
     if (!cycle) {
@@ -222,6 +223,23 @@ make_chart_view_model(const EphemerisProvider& provider,
         }
         view.limit_start_ages[static_cast<std::size_t>(range.house)] =
             std::move(age);
+    }
+    if (flow_age) {
+        const int max_age =
+            static_cast<int>(std::ceil(ranges->back().end_age)) - 1;
+        if (*flow_age < 1 || *flow_age > max_age) {
+            return std::unexpected(
+                "流年虚岁须在 1 至 " + std::to_string(max_age) +
+                " 之间");
+        }
+        view.flow_age = flow_age;
+        const int offset = *flow_age - 1;
+        const auto flow_stem = static_cast<HeavenlyStem>(
+            (static_cast<int>(rule_input.year_stem) + offset) % 10);
+        const auto flow_branch = static_cast<EarthlyBranch>(
+            (static_cast<int>(rule_input.year_branch) + offset) % 12);
+        view.flow_year = node_name(heavenly_stem_name(flow_stem)) +
+                         node_name(branch_name(flow_branch));
     }
     view.rule_subtitle =
         "显式 " +

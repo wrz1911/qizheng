@@ -1,5 +1,6 @@
 #include "chart_input.hpp"
 
+#include <charconv>
 #include <cerrno>
 #include <cmath>
 #include <cstdlib>
@@ -100,6 +101,20 @@ std::expected<ParsedChartInput, std::string> parse_chart_input(
         result.local_time_given = true;
         result.local_time = *civil;
         result.four_pillars = *pillars;
+    }
+    const std::string flow_age_text = trim(draft.flow_age_text);
+    if (!flow_age_text.empty()) {
+        int flow_age = 0;
+        const char* begin = flow_age_text.data();
+        const char* end = begin + flow_age_text.size();
+        const auto parsed =
+            std::from_chars(begin, end, flow_age);
+        if (parsed.ec != std::errc() || parsed.ptr != end ||
+            flow_age < 1) {
+            return std::unexpected(
+                "流年虚岁无效：请输入正整数");
+        }
+        result.flow_age = flow_age;
     }
     return result;
 }

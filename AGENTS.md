@@ -161,7 +161,8 @@ ctest --test-dir build-app --output-on-failure
   `LimitStart`、`limit_start`、`limit_years`、`kLimitHouseOrder`；
   并追加 `LimitRange`、`limit_ranges` 生成含命宫的十二段虚岁区间；
   `Chart::limit` 保存起岁；应用圆心显示“起限 X 岁”，宫位环外显示十二宫
-  大限起岁环与虚岁年格细刻度；见 ADR-0008、ADR-0021、ADR-0025 与
+  大限起岁环与虚岁年格细刻度，可选择当前流年虚岁并高亮年格；
+  见 ADR-0008、ADR-0021、ADR-0025、ADR-0026 与
   [docs/LIMITS.md](docs/LIMITS.md)；
   用《郑氏星案》印刷命度复算 39 张，31 张相符、8 张差一岁；
 - 已导入 GoodStar `huayao.json`（CC BY 4.0）并实现化曜；同时导入
@@ -196,7 +197,8 @@ ctest --test-dir build-app --output-on-failure
   1640×900 基准的单一整页浅色盘面，页面区域变化时等比缩放，不增加
   显示模式或主题切换。七政四余页的圆环按实际宫界、宿界
   与度数排布，圆心为命宫/身宫/起限摘要，宫位环外是十二宫大限起岁环
-  及虚岁年格细刻度；
+  及虚岁年格细刻度；选择流年虚岁后圆心追加“流年 年柱 · N 岁”，
+  环上高亮对应年格；
   真实 DE440s 排盘、命/身、
   十一曜表（含庙旺）、方向键切换时支/身宫法、`[`/`]` 与 `,`/`.` 的应用内
   步进年柱/月支、显式 TDB/UT1、`--utc`/`--ut1` 民用时刻、时支参数与 PNG
@@ -205,13 +207,14 @@ ctest --test-dir build-app --output-on-failure
   西洋本命盘页显示按上升点定向的圆盘、
   十曜、十二宫宫头、全部主要相位与说明。两盘共用的星盘时刻、地点与
   西洋宫制由启动参数或“时间/地点”面板配置；面板有星盘时刻（UTC/UT1）、
-  四柱用时（北京时间口径）、经纬度、Placidus/整宫制与昼夜（卦气）。星盘时刻留空保持
+  四柱用时（北京时间口径）、经纬度、流年虚岁、Placidus/整宫制与昼夜（卦气）。星盘时刻留空保持
   当前 TDB/UT1，四柱用时留空沿用显式年/月/时柱；填写四柱用时后按
   ADR-0019 推算四柱并驱动七政年/月/时柱，页头显示完整四柱，年/月/时柱
   快捷键暂停而 ↑/↓ 身法仍可用；清空后派生柱保留为显式输入并恢复快捷键。
   星盘时刻与四柱用时独立；应用后重建两盘并更新页脚/页头，校验错误留在
-  面板；昼夜默认昼生，只影响卦气。面板是浮层而非显示模式；打开时接管键盘（Tab/Shift+Tab 切换
-  四个文本字段、回车应用、Esc 或外部点击取消），与盘种菜单互斥。默认
+  面板；昼夜默认昼生，只影响卦气；流年虚岁为空时不标流年，有效时按当前
+  大限区间校验后标年格与推得年柱，时支改变时清除。面板是浮层而非显示模式；打开时接管键盘（Tab/Shift+Tab 切换
+  五个文本字段、回车应用、Esc 或外部点击取消），与盘种菜单互斥。默认
   窗口 1620×880，最小 1280×720；页面坐标、字号与线宽在 `page.*`
   手动换算，顶部菜单在窗口坐标独立绘制。应用测试
   `qizheng.app` 无头验证单页外壳、视口适配、七政键盘映射与摘要、西洋
@@ -220,11 +223,13 @@ ctest --test-dir build-app --output-on-failure
   编辑、Tab/Shift+Tab、基准/宫制/昼夜分段、四柱用时解析/四柱摘要/锁定标记、
   卦气昼夜与 `guaqi_text`、神煞 99 表数量与关键索引/取值、
   `limit_ring_age_angle` 的年龄角度/越界检查、
+  流年虚岁解析/视图校验与年柱推导（甲子年 1/15/100 → 甲子/戊寅/癸卯）、
   应用/回车、取消、`Esc`、外部点击与菜单互斥；真实窗口快照已检查；
   `--agency SOCKET` 可启用 libliui LAP host/World/CanvasAgency，提供语义
   观察、`render.snapshot`、`input.inject`、
-  盘种菜单动作、时间/地点面板对象/动作（含 `input.local_time` 与
-  `state.four_pillars*`）与 `chart.set_kind` 命令，真实输入与命令驱动同一
+  盘种菜单动作、时间/地点面板对象/动作（含 `input.local_time`、
+  `input.flow_age`、`state.four_pillars*`、`state.flow_age`/
+  `state.flow_year`）与 `chart.set_kind` 命令，真实输入与命令驱动同一
   界面状态机；
   详见 [docs/APP.md](docs/APP.md) 与 [docs/LAP.md](docs/LAP.md)；
 - 已实现西洋占星共享基础：`GeoLocation`、`EarthOrientation`、
@@ -237,7 +242,7 @@ ctest --test-dir build-app --output-on-failure
   冥王）视位置、±0.5 天中心差分速度与逆行、热带星座/度数、主要相位与
   `AspectOrbs`、宫头到落宫、`ChartRequest`/`Chart`/`build_chart`；
   测试见 `qizheng.western`；见 [docs/WESTERN.md](docs/WESTERN.md)；
-- 下一步（尚未实现）：按 ADR-0016 继续当前大限/流年选择与高亮、流年星与
+- 下一步（尚未实现）：按 ADR-0016 继续当前大限（宫段）高亮、流年星与
   行限、星格、剩余神煞规则与输入完善；星盘时刻与四柱用时仍为
   独立输入，统一到带时区/夏令时/真太阳时的单一本地出生时间也是后续
   工作；之后扩展西洋返照、流年、推运、太阳弧角、关系、组合、比较等
@@ -250,8 +255,8 @@ ctest --test-dir build-app --output-on-failure
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、星格等
-  其余规则，以及大限虚岁到具体历法日期的时间轴、当前大限/流年选择
-  与高亮、流年星、行限/顶度；化曜 18 年干化曜、24 表与四规则已在整页显示；
+  其余规则，以及大限虚岁到具体历法日期的时间轴、当前大限（宫段）高亮、
+  流年星/流年神煞、行限/顶度；化曜 18 年干化曜、24 表与四规则已在整页显示；
   神煞全部 99 表与空亡/孤虚/四煞、卦气已在整页显示，但十二长生、隔角、
   干神起止宿度尚未单独显示；`Chart` 接入、显式
   年柱/月支的直接输入/选择器（已有键盘
@@ -329,16 +334,18 @@ ctest --test-dir build-app --output-on-failure
   来源：[libliui](https://github.com/wrz1911/libliui) 的
   `docs/AGENCY-PROTOCOL.md`、`examples/lap-starter/` 与公开 agency/canvas 头。
 - **应用内时间/地点输入面板（2026-12-25，已实现）**：顶部“时间/地点”
-  `Button` 打开固定浮层（初版 540×336；四柱用时接入后 540×424），使用 libliui `TextField`/
+  `Button` 打开固定浮层（初版 540×336；四柱用时接入后 540×424；流年
+  虚岁接入后 540×486），使用 libliui `TextField`/
   `TextEdit`、`Segmented` 与 `Button`，不引入自绘文本编辑器；字段由
   已提交输入预填（坐标四位小数）。`chart_input.*` 校验经度/纬度范围与
   时刻格式，空时刻保持当前 TDB/UT1；提交重算 TDB/UT1/TT 并重建两盘，
   七政失败整体回退、西洋失败则保留七政并显示不可用；面板打开时接管
   Tab/Shift+Tab/回车/Esc，取消/外部点击丢弃草稿。保持单页与不增加显示
   模式；星盘时刻侧不推算时支/年柱/月支，没有时区/DST/真太阳时/城市库。
-  后续 ADR-0020 在面板增加“四柱用时（北京时间口径）”文本框，四个文本
-  字段的 Tab 循环；填写后驱动年/月/时柱并暂停相关快捷键，清空后派生柱
-  保留为显式输入。LAP 投影
+  后续 ADR-0020 在面板增加“四柱用时（北京时间口径）”文本框；填写后
+  驱动年/月/时柱并暂停相关快捷键，清空后派生柱保留为显式输入。后续
+  ADR-0026 再增加“流年虚岁”文本框，文本字段变为五个、Tab 循环五个
+  字段。LAP 投影
   `topbar.time_location`、`input.*` 与 `state.input_*`，`act`/文本注入走
   真实窗口路径。来源：libliui 的 `ui/text_edit.hpp`、`ui/text_field.hpp`、
   `ui/segmented.hpp`、`ui/button.hpp` 公共头；[ADR-0018](docs/adr/0018-in-app-time-location-input.md)。
@@ -398,10 +405,31 @@ ctest --test-dir build-app --output-on-failure
   增加越界错误。起岁环外缘按整数年龄画年格细刻度（年龄 2 至
   `ceil(末段终点)-1`）；4.5 年段的换宫边界仍由原分段线表示。数字仍
   是各宫起岁标签，位于段中央；年格是显示约定，不是行度、顶度或
-  流年星。当前流年选择/高亮未实现。来源：本仓库 `limit_ranges`、
+  流年星。当时的当前流年选择/高亮未实现，后由 ADR-0026 接入。来源：
+  本仓库 `limit_ranges`、
   实际宫界角度与 `qizheng.app` 测试；决定见
   [ADR-0025](docs/adr/0025-major-limit-year-ticks.md) 与
   [docs/LIMITS.md](docs/LIMITS.md)。
+- **应用的当前流年虚岁与年格高亮（2026-12-25，已实现）**：输入面板
+  增加第五个文本字段“流年虚岁（1 岁起；留空不标）”，面板高 486；
+  `parse_chart_input` 用 `std::from_chars` 解析正整数，非法/0 显示
+  “流年虚岁无效：请输入正整数”。`make_chart_view_model` 增加
+  `flow_age` 参数，按 `limit_ranges` 末段终点校验
+  `1..ceil(末段终点)-1`（默认盘 1..100），越界显示“流年虚岁须在 1 至
+  N 之间”；成功后推 `flow_year`：活动年柱加虚岁减 1 循环
+  （甲子年 1/15/100 → 甲子/戊寅/癸卯）。起岁环以淡色高亮
+  `[虚岁, min(虚岁+1, 末段终点))` 年格，画在环线、宫界、刻度和数字
+  之前；圆心有四行（命宫/身宫/起限/“流年 年柱 · N 岁”，位置
+  -33/-11/+11/+33，末行 9.2）。时支改变（←/→）会清除已应用流年；
+  身法、年/月步进不清除；面板提交按新盘校验，失败留面板且不添加
+  “排盘失败：”前缀。LAP 增加 `input.flow_age`、`state.flow_age`、
+  `state.flow_year`，`state.input_focus` 增加 `flow_age`；真实 LAP
+  验证了 15→戊寅、101/0 错误、清空、时支改变清除，快照核对了 15 岁、
+  71 岁跨 0°、100 岁半岁高亮与圆心四行。来源：本仓库
+  `chart_input.*`、`view_model.*`、`wheel.cpp`、`main.cpp`、
+  `shell.*`、`app_test.cpp` 与真实 LAP/Wayland 快照；决定见
+  [ADR-0026](docs/adr/0026-app-flow-year-age.md)、`docs/LIMITS.md` 与
+  `docs/APP.md`。
 
 ## 相关文档
 
@@ -448,4 +476,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0023](docs/adr/0023-app-guaqi-and-day-night.md)
 - [ADR-0024](docs/adr/0024-app-complete-shensha-tables.md)
 - [ADR-0025](docs/adr/0025-major-limit-year-ticks.md)
+- [ADR-0026](docs/adr/0026-app-flow-year-age.md)
 - [NOTICE.md](NOTICE.md)

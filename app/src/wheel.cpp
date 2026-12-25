@@ -370,6 +370,36 @@ struct MansionLabel {
             return arc.error().code;
         }
     }
+    const auto ranges = limit_ranges(view.chart.limit);
+    if (!ranges) {
+        return LIBLIUI_RESULT_INTERNAL;
+    }
+    const double final_age = ranges->back().end_age;
+    if (view.flow_age) {
+        const auto start_theta = limit_ring_age_angle(
+            view, static_cast<double>(*view.flow_age));
+        const auto end_theta = limit_ring_age_angle(
+            view, std::min(static_cast<double>(*view.flow_age) + 1.0,
+                           final_age));
+        if (!start_theta || !end_theta) {
+            return LIBLIUI_RESULT_INTERNAL;
+        }
+        const float sweep = static_cast<float>(
+            (*end_theta - *start_theta) * kPi / 180.0);
+        if (sweep > 0.0f) {
+            auto arc = canvas.draw_arc(
+                {geometry.cx - geometry.limit_ring_outer,
+                 geometry.cy - geometry.limit_ring_outer,
+                 geometry.limit_ring_outer * 2.0f,
+                 geometry.limit_ring_outer * 2.0f},
+                thickness,
+                static_cast<float>(*start_theta * kPi / 180.0), sweep,
+                rgb(0xf9d9e2));
+            if (!arc) {
+                return arc.error().code;
+            }
+        }
+    }
     if (const auto result = draw_circles(
             canvas, geometry,
             {geometry.limit_ring_inner, geometry.limit_ring_outer},
@@ -405,11 +435,6 @@ struct MansionLabel {
         return result.error().code;
     }
 
-    const auto ranges = limit_ranges(view.chart.limit);
-    if (!ranges) {
-        return LIBLIUI_RESULT_INTERNAL;
-    }
-    const double final_age = ranges->back().end_age;
     const int max_tick_age =
         static_cast<int>(std::ceil(final_age)) - 1;
     if (max_tick_age >= 2) {
@@ -838,21 +863,61 @@ struct MansionLabel {
     body.bold = true;
     caption.size = 10.2f * geometry.scale;
 
+    if (!view.flow_age) {
+        if (const auto result = draw_centered_text(
+                canvas, geometry.cx,
+                geometry.cy - 26.0f * geometry.scale,
+                view.life_palace, life);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        if (const auto result = draw_centered_text(
+                canvas, geometry.cx,
+                geometry.cy - 2.0f * geometry.scale,
+                view.self_palace, body);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        return draw_centered_text(
+            canvas, geometry.cx, geometry.cy + 22.0f * geometry.scale,
+            view.limit_age, caption);
+    }
     if (const auto result = draw_centered_text(
-            canvas, geometry.cx, geometry.cy - 26.0f * geometry.scale,
-            view.life_palace, life);
+            canvas, geometry.cx,
+            geometry.cy - 33.0f * geometry.scale, view.life_palace,
+            life);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
     if (const auto result = draw_centered_text(
-            canvas, geometry.cx, geometry.cy - 2.0f * geometry.scale,
-            view.self_palace, body);
+            canvas, geometry.cx,
+            geometry.cy - 11.0f * geometry.scale, view.self_palace,
+            body);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
+    if (const auto result = draw_centered_text(
+            canvas, geometry.cx,
+            geometry.cy + 11.0f * geometry.scale, view.limit_age,
+            caption);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    TextStyle flow;
+    if (const auto result = resolve_text_style(
+            theme, TextRole::caption, ThemeColor::accent, flow);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    flow.size = 9.2f * geometry.scale;
+    std::string flow_text = "流年";
+    if (!view.flow_year.empty()) {
+        flow_text += " " + view.flow_year;
+    }
+    flow_text += " · " + std::to_string(*view.flow_age) + " 岁";
     return draw_centered_text(
-        canvas, geometry.cx, geometry.cy + 22.0f * geometry.scale,
-        view.limit_age, caption);
+        canvas, geometry.cx, geometry.cy + 33.0f * geometry.scale,
+        flow_text, flow);
 }
 
 }  // namespace

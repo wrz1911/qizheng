@@ -23,7 +23,7 @@ inline constexpr float kShellTopBarHeight = 40.0f;
 
 /// 时间/地点面板的固定窗口逻辑尺寸。
 inline constexpr float kShellInputPanelWidth = 540.0f;
-inline constexpr float kShellInputPanelHeight = 424.0f;
+inline constexpr float kShellInputPanelHeight = 486.0f;
 
 /// 应用支持的两个盘种。
 enum class ChartKind : std::uint8_t {
@@ -54,6 +54,7 @@ struct ShellInputLayout {
     libliui::core::Rect local_time_field{};
     libliui::core::Rect latitude_field{};
     libliui::core::Rect longitude_field{};
+    libliui::core::Rect flow_age_field{};
     libliui::core::Rect house_control{};
     libliui::core::Rect day_control{};
     libliui::core::Rect apply_button{};
@@ -86,8 +87,8 @@ struct ShellState {
         qizheng::western::HouseSystem::Placidus;
     bool input_day_birth = true;
     std::string input_error;
-    /// 0=星盘时刻，1=四柱用时，2=纬度，3=经度。
-    std::array<std::optional<libliui::ui::TextEdit>, 4> input_edits;
+    /// 0=星盘时刻，1=四柱用时，2=纬度，3=经度，4=流年虚岁。
+    std::array<std::optional<libliui::ui::TextEdit>, 5> input_edits;
     libliui::core::Rect input_panel_rect{};
     int input_hovered_field = -1;
     int input_basis_hover = -1;

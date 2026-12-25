@@ -75,6 +75,7 @@ host 的 grant 提供：
 | `qizheng:object:input.local_time` | text_field | `click` | 面板打开时才存在；四柱用时（北京时间口径）文本 |
 | `qizheng:object:input.latitude` | text_field | `click` | 面板打开时才存在；纬度文本 |
 | `qizheng:object:input.longitude` | text_field | `click` | 面板打开时才存在；经度文本 |
+| `qizheng:object:input.flow_age` | text_field | `click` | 面板打开时才存在；流年虚岁文本（留空不标） |
 | `qizheng:object:input.basis.utc` | radio_button | `click` | 面板打开时才存在；时刻基准 UTC |
 | `qizheng:object:input.basis.ut1` | radio_button | `click` | 面板打开时才存在；时刻基准 UT1 |
 | `qizheng:object:input.house.placidus` | radio_button | `click` | 面板打开时才存在；西洋宫制 Placidus |
@@ -93,7 +94,7 @@ host 的 grant 提供：
 | `state.menu_open` | 盘种菜单是否展开 |
 | `state.input_open` | 时间/地点面板是否展开 |
 | `state.input_error` | 提交校验/换算错误；空字符串表示无错误 |
-| `state.input_focus` | 文本框焦点：`none`、`time`、`local_time`、`latitude`、`longitude` |
+| `state.input_focus` | 文本框焦点：`none`、`time`、`local_time`、`latitude`、`longitude`、`flow_age` |
 | `state.input_time_basis` | 面板当前选中的 UTC/UT1（草稿选择） |
 | `state.input_house_system` | 面板当前选中的宫制（草稿选择） |
 | `state.input_day_birth` | 面板当前选中的昼夜（草稿选择）：`day`/`night` |
@@ -109,6 +110,8 @@ host 的 grant 提供：
 | `state.four_pillars` | 当前四柱（`甲子 丙寅 …`）；未启用时为空 |
 | `state.rule_subtitle` | 当前七政规则摘要（`显式 …` 或 `四柱 …`） |
 | `state.guaqi` | 当前七政卦气摘要（如 `昼生 · 乾·亥 → 日宫卯 → 逆8步 → 壬 → 禄亥`） |
+| `state.flow_age` | 已应用的当前流年虚岁；未选择时为空字符串 |
+| `state.flow_year` | 已应用流年的年柱（如 `戊寅`）；未选择时为空 |
 
 `input.*` 只在面板打开时投影。`state.input_time_basis` 与
 `state.input_house_system` 反映面板选择，即使已取消也可能保留上次草稿
@@ -126,6 +129,9 @@ host 的 grant 提供：
 变为“显式 …”。年/月/时柱相关快捷键在四柱模式下暂停。
 `state.day_birth` 与 `state.guaqi` 反映已提交的昼夜和卦气摘要；日月宫
 来自当前命盘。
+`state.flow_age` 与 `state.flow_year` 反映已提交的流年虚岁及推得的年柱；
+它们只影响起岁环高亮与圆心摘要，不改变星盘、四柱或卦气。流年虚岁按
+当前大限总区间校验；改变时支会清除已应用的流年选择。
 
 `<prefix>:canvas` 及其 `state` 子节点由 CanvasAgency 提供窗口尺寸、
 缩放和变换信息。状态节点使用零尺寸 bounds；它们用于观察，不是点击目标。
@@ -223,8 +229,8 @@ libliui 公共的 `Window::inject_pointer/key/text_input/touch` 进入，与真�
 语义对象读取 bounds。键盘 `mods` 使用 shift=1、ctrl=2、alt=4、super=8。
 `text`/`ime` 事件只有在有焦点文本字段时才会写入；字段点击、焦点和值
 由 `input.*` 与 `state.input_focus` 观察。`Tab`、`Shift+Tab`、回车与
-`Esc` 同样通过 `key` 事件进入面板的键盘路径；面板有四个文本字段
-（星盘时刻、四柱用时、纬度、经度）。
+`Esc` 同样通过 `key` 事件进入面板的键盘路径；面板有五个文本字段
+（星盘时刻、四柱用时、纬度、经度、流年虚岁）。
 
 ## 窗口帧捕获
 
@@ -300,7 +306,7 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
 - `command chart.set_kind` 切回七政四余，命令结果返回新盘种；
 - `input.inject` 的 pointer 按下打开菜单，随后 key `Escape` 关闭菜单；
 - `act` 打开 `topbar.time_location` 后面板展开，`input.time`/`local_time`/
-  `latitude`/`longitude`、UTC/UT1、宫制、昼夜、应用/取消对象与 `state.input_*`
+  `latitude`/`longitude`/`flow_age`、UTC/UT1、宫制、昼夜、应用/取消对象与 `state.input_*`
   节点出现；
 - 通过 `act` 聚焦字段并用 `input.inject` 写入
   `2025-08-01T12:00:00`、`39.9042`、`116.4074`，切换整宫制后点击
@@ -321,7 +327,7 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   `Left`，清空四柱用时后得到 `state.rule_subtitle` 为
   “显式 乙巳年 · 未月 · 午时”（快捷键锁生效）；清空后再次注入 `Left`，
   摘要变为“显式 乙巳年 · 未月 · 巳时”（快捷键恢复）；非法四柱日期
-  `2025-02-30T12:00:00` 显示“四柱用时无效”并保持面板打开；四个文本字段
+  `2025-02-30T12:00:00` 显示“四柱用时无效”并保持面板打开；五个文本字段
   的 Tab 顺序、
   `input.local_time` 聚焦/预填也已核对；
 - 卦气昼夜的 LAP 验证：打开面板后点击 `input.day.night`，
@@ -329,6 +335,14 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   点击 `input.apply` 后 `state.day_birth` 为 `night`、`state.guaqi` 以
   “夜生”开头且为月宫；再点击 `input.day.day` 并应用后恢复“昼生”与
   日宫；
+- 流年虚岁的 LAP 验证：`input.flow_age` 存在，五个文本字段的 Tab 顺序为
+  time/local_time/latitude/longitude/flow_age；写入 15 并应用后
+  `state.flow_age` 为 `15`、`state.flow_year` 为 `戊寅`、面板关闭，重新
+  打开时预填 15；写入 101 显示“流年虚岁须在 1 至 100 之间”，写入 0 显示
+  “流年虚岁无效：请输入正整数”，两者均保持面板打开且不改变已应用值；
+  清空并应用后 `state.flow_age`/`state.flow_year` 为空；再次应用 15 后注入
+  `Right` 改变时支，`state.flow_age` 被清空且规则摘要更新；真实快照核对
+  年格高亮（含跨 0°/末段半岁）与圆心“流年 年柱 · 岁数”；
 - LAP 的输入流程与普通过程共用同一窗口输入/提交路径；连续抓帧读取
   到动作后的帧（`frame_generation` 递增）；
 - 普通 `--snapshot` 模式在未启用 `--agency` 时仍正常保存 PNG；

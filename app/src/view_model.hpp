@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <expected>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -76,6 +77,10 @@ struct ChartViewModel {
     std::string limit_age;
     /// 卦气摘要，格式如“昼生 · 乾·亥 → 日宫卯 → 逆8步 → 壬 → 禄亥”。
     std::string guaqi;
+    /// 当前流年虚岁；未选择时为空。
+    std::optional<int> flow_age;
+    /// 当前流年年柱（如“戊寅”）；仅在 `flow_age` 存在时非空。
+    std::string flow_year;
     /// 大限各宫起岁（虚岁，已格式化，如“1”“81.5”），按 House 枚举顺序。
     std::array<std::string, kHouseCount> limit_start_ages{};
     /// 规则输入摘要，格式如“显式 甲子年 · 寅月 · 戌时”或“四柱 …”。
@@ -98,12 +103,14 @@ struct ChartViewModel {
 ///
 /// 除命盘外，还计算十八个年干化曜、其余二十四张化曜表、化曜四规则，
 /// 以及空亡/孤虚/四煞与全部 99 张神煞表；卦气按 `day_birth` 取命盘中的
-/// 太阳或太阴宫支。命宫支取自命盘，时支取自排盘请求。
+/// 太阳或太阴宫支；流年虚岁按 `flow_age` 校验并推流年年柱。命宫支取自
+/// 命盘，时支取自排盘请求。
 [[nodiscard]] std::expected<ChartViewModel, std::string>
 make_chart_view_model(const EphemerisProvider& provider,
                       const ChartRequest& request,
                       const RuleInput& rule_input,
-                      bool day_birth = true);
+                      bool day_birth = true,
+                      std::optional<int> flow_age = std::nullopt);
 
 /// 按年干、昼夜与日月宫支计算并格式化卦气摘要。
 [[nodiscard]] std::expected<std::string, std::string>

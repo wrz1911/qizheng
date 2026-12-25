@@ -12,8 +12,8 @@
 
 namespace qizheng::app {
 
-/// 应用当前采用的星盘/四柱时间、地点、宫制与昼夜；由主程序在输入面板
-/// 打开时读取，并用于视图计算与 LAP 状态投影。
+/// 应用当前采用的星盘/四柱时间、地点、宫制、昼夜与流年虚岁；由主程序
+/// 在输入面板打开时读取，并用于视图计算与 LAP 状态投影。
 struct ChartInputCurrent {
     bool has_civil_time = false;
     std::string civil_time_text;
@@ -27,6 +27,8 @@ struct ChartInputCurrent {
         qizheng::western::HouseSystem::Placidus;
     /// 卦气所用的昼生/夜生；默认昼生。
     bool day_birth = true;
+    /// 当前流年虚岁；未选择时不标流年。
+    std::optional<int> flow_age;
 };
 
 /// 输入面板的草稿字段；星盘时刻为空表示保持当前 TDB/UT1，四柱用时为空
@@ -42,6 +44,8 @@ struct ChartInputDraft {
         qizheng::western::HouseSystem::Placidus;
     /// 卦气所用的昼生/夜生；默认昼生。
     bool day_birth = true;
+    /// 当前流年虚岁文本；空表示不标流年。
+    std::string flow_age_text;
 };
 
 /// 经校验和换算后的输入。
@@ -57,11 +61,13 @@ struct ParsedChartInput {
     qizheng::western::HouseSystem house_system =
         qizheng::western::HouseSystem::Placidus;
     bool day_birth = true;
+    std::optional<int> flow_age;
 };
 
 /// 解析输入草稿：经纬度必须是有限数值且在地理范围内；时刻非空时按
 /// 所选民用时基准换算为 TDB/UT1，空时刻不要求换算；四柱用时非空时
-/// 按北京时间口径推算四柱，空值表示沿用显式年/月/时柱。
+/// 按北京时间口径推算四柱，空值表示沿用显式年/月/时柱；流年虚岁非空时
+/// 必须是正整数（具体上界由当前大限区间验证）。
 [[nodiscard]] std::expected<ParsedChartInput, std::string>
 parse_chart_input(const ChartInputDraft& draft);
 

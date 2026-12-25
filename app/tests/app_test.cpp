@@ -204,6 +204,7 @@ int main() {
         view->limit_age != "起限 15 岁" ||
         view->guaqi !=
             "昼生 · 乾·亥 → 日宫卯 → 逆8步 → 壬 → 禄亥" ||
+        view->flow_age.has_value() || !view->flow_year.empty() ||
         !contains(view->subtitle, "时支 戌") ||
         !contains(view->footer, "TDB") ||
         !contains(view->footer, "UT1") ||
@@ -256,6 +257,31 @@ int main() {
             qizheng::app::limit_ring_age_angle(*view, 0.5) ||
             qizheng::app::limit_ring_age_angle(*view, 101.0)) {
             std::puts("limit ring age angles mismatch");
+            ++failures;
+        }
+    }
+    {
+        const auto flow_one = qizheng::app::make_chart_view_model(
+            provider, request, kRuleInput, true, 1);
+        const auto flow_fifteen = qizheng::app::make_chart_view_model(
+            provider, request, kRuleInput, true, 15);
+        const auto flow_hundred = qizheng::app::make_chart_view_model(
+            provider, request, kRuleInput, true, 100);
+        const auto flow_over = qizheng::app::make_chart_view_model(
+            provider, request, kRuleInput, true, 101);
+        const auto flow_zero = qizheng::app::make_chart_view_model(
+            provider, request, kRuleInput, true, 0);
+        if (!flow_one || !flow_one->flow_age ||
+            *flow_one->flow_age != 1 || flow_one->flow_year != "甲子" ||
+            !flow_fifteen || !flow_fifteen->flow_age ||
+            *flow_fifteen->flow_age != 15 ||
+            flow_fifteen->flow_year != "戊寅" ||
+            !flow_hundred || !flow_hundred->flow_age ||
+            *flow_hundred->flow_age != 100 ||
+            flow_hundred->flow_year != "癸卯" || flow_over ||
+            flow_over.error() != "流年虚岁须在 1 至 100 之间" ||
+            flow_zero || !flow_zero.error().starts_with("流年虚岁须在")) {
+            std::puts("flow year view mismatch");
             ++failures;
         }
     }
@@ -644,6 +670,7 @@ int main() {
         draft.longitude_text = "116.4074";
         draft.house_system = qizheng::western::HouseSystem::WholeSign;
         draft.day_birth = false;
+        draft.flow_age_text = " 15 ";
         const auto parsed_input =
             qizheng::app::parse_chart_input(draft);
         const auto expected_time = qizheng::app::resolve_civil_time(
@@ -660,6 +687,7 @@ int main() {
             !near(parsed_input->time_jd.jd_ut1, expected_time->jd_ut1,
                   1e-12) ||
             parsed_input->day_birth ||
+            !parsed_input->flow_age || *parsed_input->flow_age != 15 ||
             parsed_input->house_system !=
                 qizheng::western::HouseSystem::WholeSign) {
             std::puts("chart input parse mismatch");
@@ -672,6 +700,7 @@ int main() {
             qizheng::app::parse_chart_input(keep_draft);
         if (!keep_input || keep_input->time_given ||
             keep_input->local_time_given ||
+            keep_input->flow_age ||
             !near(keep_input->location.latitude_deg, -33.4489, 1e-12) ||
             !near(keep_input->location.longitude_deg, -70.6693, 1e-12)) {
             std::puts("empty chart time should keep current time");
@@ -712,6 +741,18 @@ int main() {
         bad_local_date.local_time_text = "2025-02-30T12:00:00";
         const auto bad_local_date_result =
             qizheng::app::parse_chart_input(bad_local_date);
+        const auto bad_flow_age = [](std::string_view text) {
+            qizheng::app::ChartInputDraft draft;
+            draft.latitude_text = "39";
+            draft.longitude_text = "116";
+            draft.flow_age_text = text;
+            return qizheng::app::parse_chart_input(draft);
+        };
+        const auto zero_flow_age = bad_flow_age("0");
+        const auto abc_flow_age = bad_flow_age("abc");
+        const auto fraction_flow_age = bad_flow_age("1.5");
+        const auto negative_flow_age = bad_flow_age("-1");
+        const auto empty_flow_age = bad_flow_age("");
         if (bad_latitude_result ||
             !contains(bad_latitude_result.error(), "纬度") ||
             bad_longitude_result ||
@@ -739,6 +780,15 @@ int main() {
             qizheng::app::four_pillars_subtitle(
                 four_input->four_pillars) !=
                 "四柱 乙巳年 · 癸未月 · 壬寅日 · 丙午时" ||
+            zero_flow_age ||
+            !contains(zero_flow_age.error(), "流年虚岁无效") ||
+            abc_flow_age ||
+            !contains(abc_flow_age.error(), "流年虚岁无效") ||
+            fraction_flow_age ||
+            !contains(fraction_flow_age.error(), "流年虚岁无效") ||
+            negative_flow_age ||
+            !contains(negative_flow_age.error(), "流年虚岁无效") ||
+            !empty_flow_age || empty_flow_age->flow_age ||
             qizheng::app::format_coordinate(39.9042) != "39.9042" ||
             qizheng::app::format_coordinate(-70.6693) != "-70.6693") {
             std::puts("chart input validation mismatch");
@@ -767,12 +817,13 @@ int main() {
         panel_current.house_system =
             qizheng::western::HouseSystem::WholeSign;
         panel_current.day_birth = false;
+        panel_current.flow_age = 15;
         qizheng::app::ShellViews panel_views{
             &*view, &*western_view, &panel_current};
         qizheng::app::ShellState panel_state;
         panel_state.button_rect = {14.0f, 5.0f, 149.0f, 30.0f};
         panel_state.input_button_rect = {171.0f, 5.0f, 93.0f, 30.0f};
-        panel_state.input_panel_rect = {171.0f, 39.0f, 540.0f, 424.0f};
+        panel_state.input_panel_rect = {171.0f, 39.0f, 540.0f, 486.0f};
         const auto input_press = press_at(200.0f, 20.0f);
         if (!qizheng::app::handle_shell_pointer(panel_state, panel_views,
                                                 input_press) ||
@@ -780,7 +831,8 @@ int main() {
             !panel_state.input_edits[0].has_value() ||
             !panel_state.input_edits[1].has_value() ||
             !panel_state.input_edits[2].has_value() ||
-            !panel_state.input_edits[3].has_value()) {
+            !panel_state.input_edits[3].has_value() ||
+            !panel_state.input_edits[4].has_value()) {
             std::puts("time/location panel did not open");
             ++failures;
         }
@@ -792,6 +844,7 @@ int main() {
             prefilled.local_time_text != "2025-08-01 12:00:00" ||
             prefilled.latitude_text != "39.9042" ||
             prefilled.longitude_text != "116.4074" ||
+            prefilled.flow_age_text != "15" ||
             prefilled.time_basis != qizheng::CivilTimeBasis::Utc ||
             prefilled.day_birth ||
             prefilled.house_system !=
@@ -844,16 +897,27 @@ int main() {
             panel_state.input_focus != 3 ||
             !qizheng::app::handle_shell_key(panel_state,
                                             key_event(XKB_KEY_Tab)) ||
+            panel_state.input_focus != 4 ||
+            !qizheng::app::handle_shell_key(panel_state,
+                                            key_event(XKB_KEY_Tab)) ||
             panel_state.input_focus != 0) {
-            std::puts("Tab did not cycle through all four fields");
+            std::puts("Tab did not cycle through all five fields");
             ++failures;
         }
         libliui::core::KeyEvent backward_tab =
             key_event(XKB_KEY_ISO_Left_Tab);
         backward_tab.mods = libliui::core::modifier_shift;
         if (!qizheng::app::handle_shell_key(panel_state, backward_tab) ||
-            panel_state.input_focus != 3) {
-            std::puts("Shift+Tab did not wrap to longitude");
+            panel_state.input_focus != 4) {
+            std::puts("Shift+Tab did not wrap to flow age");
+            ++failures;
+        }
+        const auto [flow_x, flow_y] =
+            center(panel_layout.flow_age_field);
+        if (!qizheng::app::handle_shell_pointer(
+                panel_state, panel_views, press_at(flow_x, flow_y)) ||
+            panel_state.input_focus != 4) {
+            std::puts("flow age field did not take focus");
             ++failures;
         }
         const auto [local_x, local_y] =
