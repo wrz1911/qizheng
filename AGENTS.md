@@ -193,7 +193,7 @@ ctest --test-dir build-app --output-on-failure
   见 ADR-0010/ADR-0011/ADR-0012/ADR-0014/ADR-0023/ADR-0024/ADR-0028/
   ADR-0055/ADR-0056 与 SHENSHA.md；
 - 已导入 GoodStar `styles.json`（CC BY 4.0，144 个命名星格与 7 组参数化
-  条目）并实现 107 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
+  条目）并实现 110 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
   与 `star_patterns(chart, context)`；按星曜宫支、明确宿度（日躔/月躔等）、
   日月黄经月相、命/身宫、人事宫及显式月支/昼夜判定，固定顺序返回标准名
   与规则摘要；
@@ -209,6 +209,7 @@ ctest --test-dir build-app --output-on-failure
   第十三批 2 条由 ADR-0097 扩充；
   第十四批 2 条由 ADR-0098 扩充；
   第十五批 3 条由 ADR-0099 扩充；
+  第十六批 3 条由 ADR-0100 扩充；
   仍不判断命身度、
   神煞/相位/用神/庙旺加权，也不计算强弱/轻重；其余星格待后续；星格吉/忌/未分按来源篇名标注，盘圈与左栏摘要按绿/红/
   正文着色，LAP 新增 `state.star_pattern_natures` 与
@@ -216,7 +217,7 @@ ctest --test-dir build-app --output-on-failure
   ADR-0053/ADR-0057/ADR-0090 接入；见 ADR-0052、ADR-0053、ADR-0057、
   ADR-0074、ADR-0075、ADR-0077、ADR-0079、ADR-0080、ADR-0082、
   ADR-0083、ADR-0084、ADR-0087、ADR-0088、ADR-0089、ADR-0090、ADR-0094、
-  ADR-0096、ADR-0097、ADR-0098、ADR-0099 与
+  ADR-0096、ADR-0097、ADR-0098、ADR-0099、ADR-0100 与
   [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
 - 已实现四柱与节气月历法层：`Pillar`、`FourPillars`、
   `FourPillarsOptions`、`LateZiRule`、`pillar_name` 与 `four_pillars`；
@@ -545,7 +546,7 @@ ctest --test-dir build-app --output-on-failure
   开启 `QIZHENG_BUILD_APP` 后为 19/19，应用构建 `-Wall -Wextra -Wpedantic`
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
-  宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余 37 条（需命/身度、
+  宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余 34 条（需命/身度、
   神煞/相位/用神/庙旺等）与吉凶评价，以及大限虚岁到具体
   历法日期的时间轴、按当前日期的流年星/now 环、
   行限/顶度；化曜 18 年干化曜、24 表与四规则已在整页显示；
@@ -578,6 +579,23 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政星格规则第十六批（2026-12-26，已实现）**：新增 #22 土孛混杂
+  （土、孛同宫；忌）、#40 山泽沉埋（金在寅、木在酉；忌）、#134 金罗同克
+  （金、罗同宫；忌）。三条均来源《政餘忌格》；土为用神而力轻、用神失格、
+  金为用神则坏等用神条件未计。名称数组扩为 110、吉/忌分类数组扩为
+  46/37；命盘用例 91→94，上下文用例 16 不变；分类为吉 46、忌 37、
+  未分 27，共 110 条，剩余 34 个命名条目与 7 组参数化条目。示例盘仍为
+  14 条命中（含第十五批的火金侍月），名单与吉忌序列不变；5 张七政截图
+  重拍后逐字节相同；应用无命中文本更新为“首批 110 条规则”。来源：
+  `src/star_pattern.cpp`、`tests/chart_test.cpp`、
+  `include/qizheng/star_pattern.hpp`、`app/src/view_model.cpp`、
+  `app/src/wheel.cpp`；决定见
+  [ADR-0100](docs/adr/0100-qizheng-star-patterns-sixteenth-batch.md)、
+  `docs/STAR_PATTERNS.md`、`docs/APP.md`、`docs/LAP.md`、
+  `docs/GOODSTAR-DATA.md` 与 `docs/JAVA-RENDERING.md`。公开核对：
+  [古今图书集成·艺术典（土孛混杂、金罗同克、山泽沉埋）](https://www.shidianguji.com/mid-page/7597555536830611502)、
+  [七政四余论命基础之五（金罗同克等）](http://www.360doc.com/content/16/1219/07/5473201_615900022.shtml)、
+  [果老星宗导读41（政余忌格）](http://mp.weixin.qq.com/s?__biz=MzkyMTI0Nzc5MA==&mid=2247571024&idx=1&sn=f061facc04737c843c422d9140238740)。
 - **七政星格规则第十五批（2026-12-26，已实现）**：新增 #106 火金侍月
   （火、金、月同宫；吉）、#135 金莺宿柳（金星与命宫同宫且金星躔柳宿；
   未分）、#136 金计同垣（金星与计都同宫；吉）。按 GoodStar 短句与公开
@@ -2245,4 +2263,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0097](docs/adr/0097-qizheng-star-patterns-thirteenth-batch.md)
 - [ADR-0098](docs/adr/0098-qizheng-star-patterns-fourteenth-batch.md)
 - [ADR-0099](docs/adr/0099-qizheng-star-patterns-fifteenth-batch.md)
+- [ADR-0100](docs/adr/0100-qizheng-star-patterns-sixteenth-batch.md)
 - [NOTICE.md](NOTICE.md)

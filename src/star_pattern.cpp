@@ -139,7 +139,7 @@ nature_for(std::string_view name) noexcept {
         "五曜连珠", "木月清贵", "出干入坤", "戴天履地",
         "火金侍月", "金计同垣",
     };
-    constexpr std::array<std::string_view, 34> inauspicious = {
+    constexpr std::array<std::string_view, 37> inauspicious = {
         "土在木宫", "土居水地", "孛犯太阳", "日居月位",
         "日躔月度", "日陷奴宫", "月到日宫", "月躔日宿",
         "木入土室", "木入金乡", "水乘火位", "水居土室",
@@ -149,6 +149,7 @@ nature_for(std::string_view name) noexcept {
         "土水相激", "木土相克", "水火相刑", "火金交战",
         "火孛共战", "日北月南", "日西月东", "日月失所",
         "孛罗交战", "计孛交战", "寒月单行",
+        "土孛混杂", "山泽沉埋", "金罗同克",
     };
     for (const auto item : auspicious) {
         if (item == name) {
@@ -323,6 +324,10 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
     if (in_palace(chart, ChartBody::Saturn, {EarthlyBranch::Zi})) {
         add("土好宝瓶", "土在子宫");
     }
+    // #22 土孛混杂
+    if (together(chart, ChartBody::Saturn, ChartBody::YueBei)) {
+        add("土孛混杂", "土、孛同宫（土为用神则力轻未计）");
+    }
     // #23 土居水地
     if (in_palace(chart, ChartBody::Saturn,
                   {EarthlyBranch::Si, EarthlyBranch::Shen})) {
@@ -403,6 +408,11 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
         moon_alone_in_palace(chart) &&
         day_is(context, false)) {
         add("寒月单行", "冬月生，太阴独居一宫，夜生");
+    }
+    // #40 山泽沉埋
+    if (in_palace(chart, ChartBody::Venus, {EarthlyBranch::Yin}) &&
+        in_palace(chart, ChartBody::Jupiter, {EarthlyBranch::You})) {
+        add("山泽沉埋", "金在寅、木在酉（用神失格未计）");
     }
     // #41 山泽通气
     if (in_palace(chart, ChartBody::Jupiter, {EarthlyBranch::Yin}) &&
@@ -835,6 +845,10 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
     if (together(chart, ChartBody::Venus, ChartBody::Mercury)) {
         add("金水相涵",
             "金、水同宫（冬生金寒水冷，余时昼夜皆吉）");
+    }
+    // #134 金罗同克
+    if (together(chart, ChartBody::Venus, ChartBody::LuoHou)) {
+        add("金罗同克", "金、罗同宫（金为用神则坏未计）");
     }
     // #135 金莺宿柳
     if (in_palace(chart, ChartBody::Venus, {chart.life.palace}) &&

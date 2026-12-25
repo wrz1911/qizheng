@@ -371,16 +371,17 @@ int main() {
             ++failures;
         }
 
-        const std::array<std::string_view, 107> kNames = {
+        const std::array<std::string_view, 110> kNames = {
             "七政入垣", "五曜连珠", "出干入坤", "出干入巽", "勾陈镇殿",
             "双鱼戏水", "君臣庆会",
             "四余独步",
             "土号太常",
-            "土在木宫", "土埋双女", "土好宝瓶", "土居水地", "土日合照",
+            "土在木宫", "土埋双女", "土好宝瓶", "土孛混杂", "土居水地",
+            "土日合照",
             "土水相激", "土罗相会", "土荧相会", "土计掩月", "土金坚实",
             "天地开明",
             "太白居垣", "孛犯太阳", "孛罗交战", "孤月独明", "寒月单行",
-            "山泽通气",
+            "山泽沉埋", "山泽通气",
             "岁星居垣", "戴天履地",
             "日东月西",
             "日出扶桑", "日到日躔", "日北月南", "日南月北", "日居日位",
@@ -402,7 +403,7 @@ int main() {
             "计犯太阳",
             "身居福地",
             "身居闲极", "辰星居垣", "金乘火位", "金助月华", "金在木宫",
-            "金水相涵", "金莺宿柳", "金计同垣", "金骑人马",
+            "金水相涵", "金罗同克", "金莺宿柳", "金计同垣", "金骑人马",
             "镇星居垣", "阴阳得地", "青龙扶砚", "风雷相博", "风雷鼓舞",
         };
         constexpr std::array<std::string_view, 46> kAuspicious = {
@@ -420,7 +421,7 @@ int main() {
             "五曜连珠", "木月清贵", "出干入坤", "戴天履地",
             "火金侍月", "金计同垣",
         };
-        constexpr std::array<std::string_view, 34> kInauspicious = {
+        constexpr std::array<std::string_view, 37> kInauspicious = {
             "土在木宫", "土居水地", "孛犯太阳", "日居月位",
             "日躔月度", "日陷奴宫", "月到日宫", "月躔日宿",
             "木入土室", "木入金乡", "水乘火位", "水居土室",
@@ -430,6 +431,7 @@ int main() {
             "土水相激", "木土相克", "水火相刑", "火金交战",
             "火孛共战", "日北月南", "日西月东", "日月失所",
             "孛罗交战", "计孛交战", "寒月单行",
+            "土孛混杂", "山泽沉埋", "金罗同克",
         };
         const auto expected_nature =
             [&](std::string_view name) {
@@ -1075,8 +1077,29 @@ int main() {
                      set_palace(target, qizheng::ChartBody::JiDu,
                                 qizheng::EarthlyBranch::Chou);
                  }},
+                {"土孛混杂",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Saturn,
+                                qizheng::EarthlyBranch::Chou);
+                     set_palace(target, qizheng::ChartBody::YueBei,
+                                qizheng::EarthlyBranch::Chou);
+                 }},
+                {"山泽沉埋",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Venus,
+                                qizheng::EarthlyBranch::Yin);
+                     set_palace(target, qizheng::ChartBody::Jupiter,
+                                qizheng::EarthlyBranch::You);
+                 }},
+                {"金罗同克",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Venus,
+                                qizheng::EarthlyBranch::Wei);
+                     set_palace(target, qizheng::ChartBody::LuoHou,
+                                qizheng::EarthlyBranch::Wei);
+                 }},
             };
-        if (cases.size() != 91) {
+        if (cases.size() != 94) {
             std::puts("star pattern test list mismatch");
             ++failures;
         }
@@ -1340,6 +1363,32 @@ int main() {
                 has_match(qizheng::star_patterns(separated_jin_ji),
                           "金计同垣")) {
                 std::puts("metal/fire/moon star pattern mismatch");
+                ++failures;
+            }
+        }
+        {
+            qizheng::Chart separated_tu_bei = neutral;
+            set_palace(separated_tu_bei, qizheng::ChartBody::Saturn,
+                       qizheng::EarthlyBranch::Chou);
+            set_palace(separated_tu_bei, qizheng::ChartBody::YueBei,
+                       qizheng::EarthlyBranch::Yin);
+            qizheng::Chart missing_wood_you = neutral;
+            set_palace(missing_wood_you, qizheng::ChartBody::Venus,
+                       qizheng::EarthlyBranch::Yin);
+            set_palace(missing_wood_you, qizheng::ChartBody::Jupiter,
+                       qizheng::EarthlyBranch::Shen);
+            qizheng::Chart separated_jin_luo = neutral;
+            set_palace(separated_jin_luo, qizheng::ChartBody::Venus,
+                       qizheng::EarthlyBranch::Wei);
+            set_palace(separated_jin_luo, qizheng::ChartBody::LuoHou,
+                       qizheng::EarthlyBranch::Shen);
+            if (has_match(qizheng::star_patterns(separated_tu_bei),
+                          "土孛混杂") ||
+                has_match(qizheng::star_patterns(missing_wood_you),
+                          "山泽沉埋") ||
+                has_match(qizheng::star_patterns(separated_jin_luo),
+                          "金罗同克")) {
+                std::puts("tu-bei/shan-ze/jin-luo pattern mismatch");
                 ++failures;
             }
         }
