@@ -113,12 +113,14 @@ ctest --test-dir build --output-on-failure
 - 已导入 GoodStar `methods.json`（CC BY 4.0）并实现紫气：
   `qizheng::ziqi_position` 按 `ziqi` 的周期与起算常数计算授时历宿度尺位置、
   宿度与十二宫宫支；星案抽样回归通过；时间尺度为 UT1，UTC→UT1 尚未实现；
+- 已实现最小排盘对象：`ChartRequest`/`Chart`/`build_chart` 组合七政、
+  计都/罗睺/月孛/紫气与命宫命度；`JiduModel` 默认真交点并支持平均交点，
+  四余口径见 ADR-0002；`ChartRequest` 显式要求 TDB、UT1 与时支；
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
-- 本地有数据时 `ctest` 为 7/7 通过；无数据时 JPL 测试按 77 跳过；
+- 本地有数据时 `ctest` 为 9/9 通过；无数据时两个 JPL 依赖测试按 77 跳过；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
-  宿制、宫名与十二宫判定、身宫/身度、四余中罗睺/计都/月孛的统一领域映射、
-  庙旺、神煞、化曜、星格、大限等其余规则；外行星仍用质心段；GoodStar
-  其余数表待导入。
+  宿制、宫名与十二宫判定、身宫/身度、庙旺、神煞、化曜、星格、大限等
+  其余规则；外行星仍用质心段；GoodStar 其余数表待导入。
 
 ## 工作方式
 
@@ -136,4 +138,6 @@ ctest --test-dir build --output-on-failure
 - [docs/MANSIONS.md](docs/MANSIONS.md)
 - [docs/LIFE.md](docs/LIFE.md)
 - [docs/ZIQI.md](docs/ZIQI.md)
+- [docs/CHART.md](docs/CHART.md)
+- [ADR-0002](docs/adr/0002-four-remainders.md)
 - [NOTICE.md](NOTICE.md)

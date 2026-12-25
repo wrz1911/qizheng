@@ -17,7 +17,8 @@ add_library(qizheng_core STATIC
     src/core.cpp
     src/mansion.cpp
     src/life.cpp
-    src/ziqi.cpp)
+    src/ziqi.cpp
+    src/chart.cpp)
 add_library(Qizheng::Core ALIAS qizheng_core)
 target_compile_features(qizheng_core PUBLIC cxx_std_26)
 target_include_directories(qizheng_core PUBLIC

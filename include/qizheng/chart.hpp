@@ -1,0 +1,89 @@
+#pragma once
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <optional>
+#include <string>
+#include <string_view>
+
+#include "qizheng/ephemeris.hpp"
+#include "qizheng/life.hpp"
+#include "qizheng/ziqi.hpp"
+
+namespace qizheng {
+
+/// 七政四余的十一曜。
+///
+/// 罗睺、计都按本项目默认口径：计都为月球升交点，罗睺为计都的对宫。
+/// 月孛为月球平均远地点；紫气为传统推算点。
+enum class ChartBody : std::uint8_t {
+    Sun,
+    Moon,
+    Mercury,
+    Venus,
+    Mars,
+    Jupiter,
+    Saturn,
+    LuoHou,  // 罗睺
+    JiDu,    // 计都
+    YueBei,  // 月孛
+    ZiQi,    // 紫气（炁）
+};
+
+inline constexpr std::size_t kChartBodyCount = 11;
+
+/// 星历/图表中的单字简称，如日、月、水、金、火、木、土、罗、计、孛、炁。
+[[nodiscard]] std::string_view chart_body_name(ChartBody body) noexcept;
+
+/// 计都定义。罗睺始终是计都的对宫。
+enum class JiduModel {
+    /// 计都为月球瞬时升交点（默认）。
+    TrueNode,
+    /// 计都为月球平升交点。
+    MeanNode,
+};
+
+struct ChartOptions {
+    MansionOptions mansion{};
+    JiduModel jidu_model = JiduModel::TrueNode;
+};
+
+/// 最小排盘输入。
+///
+/// 星历位置使用 `jd_tdb`；紫气按传统公式使用 `jd_ut1`。两者必须分开
+/// 提供，不能用同一个值默认替代。时支由应用/输入层确定后显式传入。
+struct ChartRequest {
+    ChartRequest(double tdb_jd, double ut1_jd, EarthlyBranch hour_br,
+                 ChartOptions chart_options = {})
+        : jd_tdb(tdb_jd),
+          jd_ut1(ut1_jd),
+          hour_branch(hour_br),
+          options(chart_options) {}
+
+    double jd_tdb;
+    double jd_ut1;
+    EarthlyBranch hour_branch;
+    ChartOptions options;
+};
+
+struct ChartBodyPosition {
+    ChartBody body = ChartBody::Sun;
+    /// 七政与可计算月球交点的黄经；紫气没有对应的实测黄经，此字段为空。
+    std::optional<double> ecliptic_longitude_deg;
+    MansionPosition mansion;
+    EarthlyBranch palace = EarthlyBranch::Zi;
+};
+
+struct Chart {
+    ChartRequest request;
+    std::array<ChartBodyPosition, kChartBodyCount> bodies{};
+    LifePoint life;
+};
+
+/// 由星历 provider、TDB/UT1 儒略日与时支生成最小排盘结果。
+[[nodiscard]] std::expected<Chart, std::string>
+build_chart(const EphemerisProvider& provider, const ChartRequest& request);
+
+}  // namespace qizheng

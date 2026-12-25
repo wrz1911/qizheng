@@ -28,3 +28,14 @@ add_test(NAME qizheng.life COMMAND qizheng_life_test)
 add_executable(qizheng_ziqi_test ziqi_test.cpp)
 target_link_libraries(qizheng_ziqi_test PRIVATE Qizheng::Core)
 add_test(NAME qizheng.ziqi COMMAND qizheng_ziqi_test)
+
+add_executable(qizheng_chart_test chart_test.cpp)
+target_link_libraries(qizheng_chart_test PRIVATE Qizheng::Core)
+add_test(NAME qizheng.chart COMMAND qizheng_chart_test)
+
+add_executable(qizheng_chart_jpl_test chart_jpl_test.cpp)
+target_link_libraries(qizheng_chart_jpl_test PRIVATE Qizheng::Ephemeris)
+target_compile_definitions(qizheng_chart_jpl_test PRIVATE
+    QIZHENG_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+add_test(NAME qizheng.chart_jpl COMMAND qizheng_chart_jpl_test)
+set_tests_properties(qizheng.chart_jpl PROPERTIES SKIP_RETURN_CODE 77)

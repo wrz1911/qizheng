@@ -1,0 +1,167 @@
+#include "qizheng/chart.hpp"
+
+#include <array>
+#include <cmath>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <utility>
+
+#include "qizheng/mansion.hpp"
+
+namespace qizheng {
+namespace {
+
+constexpr std::array<std::string_view, kChartBodyCount> kChartBodyNames = {
+    "日", "月", "水", "金", "火", "木", "土", "罗", "计", "孛", "炁",
+};
+
+[[nodiscard]] double normalize_degrees(double degrees) noexcept {
+    double normalized = std::fmod(degrees, 360.0);
+    if (normalized < 0.0) {
+        normalized += 360.0;
+    }
+    return normalized;
+}
+
+[[nodiscard]] std::optional<Body> astro_body(ChartBody body) noexcept {
+    switch (body) {
+        case ChartBody::Sun: return Body::Sun;
+        case ChartBody::Moon: return Body::Moon;
+        case ChartBody::Mercury: return Body::Mercury;
+        case ChartBody::Venus: return Body::Venus;
+        case ChartBody::Mars: return Body::Mars;
+        case ChartBody::Jupiter: return Body::Jupiter;
+        case ChartBody::Saturn: return Body::Saturn;
+        case ChartBody::LuoHou:
+        case ChartBody::JiDu:
+        case ChartBody::YueBei:
+        case ChartBody::ZiQi:
+            return std::nullopt;
+    }
+    return std::nullopt;
+}
+
+[[nodiscard]] bool valid_branch(EarthlyBranch branch) noexcept {
+    return static_cast<std::size_t>(branch) < kEarthlyBranchCount;
+}
+
+[[nodiscard]] std::optional<ChartBodyPosition> position_from_longitude(
+    ChartBody body, double longitude_deg, double jd_tdb,
+    MansionOptions options, std::string& error) {
+    const double longitude = normalize_degrees(longitude_deg);
+    const auto mansion = locate_mansion(longitude, jd_tdb, options);
+    if (!mansion) {
+        error = std::string(chart_body_name(body)) + " mansion: " +
+                mansion.error();
+        return std::nullopt;
+    }
+    const auto palace = palace_of_longitude(longitude, jd_tdb, options);
+    if (!palace) {
+        error = std::string(chart_body_name(body)) + " palace: " +
+                palace.error();
+        return std::nullopt;
+    }
+    ChartBodyPosition result;
+    result.body = body;
+    result.ecliptic_longitude_deg = longitude;
+    result.mansion = *mansion;
+    result.palace = *palace;
+    return result;
+}
+
+}  // namespace
+
+std::string_view chart_body_name(ChartBody body) noexcept {
+    const auto index = static_cast<std::size_t>(body);
+    return index < kChartBodyCount ? kChartBodyNames[index]
+                                   : std::string_view{};
+}
+
+std::expected<Chart, std::string>
+build_chart(const EphemerisProvider& provider, const ChartRequest& request) {
+    if (!std::isfinite(request.jd_tdb) || !std::isfinite(request.jd_ut1)) {
+        return std::unexpected("chart times must be finite");
+    }
+    if (!valid_branch(request.hour_branch)) {
+        return std::unexpected("invalid hour branch");
+    }
+    if (request.options.jidu_model != JiduModel::TrueNode &&
+        request.options.jidu_model != JiduModel::MeanNode) {
+        return std::unexpected("unsupported Jidu model");
+    }
+
+    Chart chart{request, {}, {}};
+
+    constexpr std::array<ChartBody, 7> kAstroBodies = {
+        ChartBody::Sun,    ChartBody::Moon,    ChartBody::Mercury,
+        ChartBody::Venus,  ChartBody::Mars,    ChartBody::Jupiter,
+        ChartBody::Saturn,
+    };
+    for (const ChartBody chart_body : kAstroBodies) {
+        const auto body = astro_body(chart_body);
+        if (!body) {
+            return std::unexpected("missing astronomical body mapping");
+        }
+        const auto position =
+            provider.apparent_geocentric_ecliptic(*body, request.jd_tdb);
+        if (!position) {
+            return std::unexpected(
+                std::string(chart_body_name(chart_body)) + " position: " +
+                position.error());
+        }
+        std::string error;
+        const auto mapped = position_from_longitude(
+            chart_body, position->longitude_deg, request.jd_tdb,
+            request.options.mansion, error);
+        if (!mapped) {
+            return std::unexpected(error);
+        }
+        chart.bodies[static_cast<std::size_t>(chart_body)] = *mapped;
+    }
+
+    const auto lunar = provider.lunar_points(request.jd_tdb);
+    if (!lunar) {
+        return std::unexpected("lunar points: " + lunar.error());
+    }
+    const double node = request.options.jidu_model == JiduModel::TrueNode
+                            ? lunar->true_node_deg
+                            : lunar->mean_node_deg;
+    const std::array<std::pair<ChartBody, double>, 3> lunar_positions = {{
+        {ChartBody::LuoHou, normalize_degrees(node + 180.0)},
+        {ChartBody::JiDu, node},
+        {ChartBody::YueBei, lunar->mean_apogee_deg},
+    }};
+    for (const auto& [chart_body, longitude] : lunar_positions) {
+        std::string error;
+        const auto mapped = position_from_longitude(
+            chart_body, longitude, request.jd_tdb, request.options.mansion,
+            error);
+        if (!mapped) {
+            return std::unexpected(error);
+        }
+        chart.bodies[static_cast<std::size_t>(chart_body)] = *mapped;
+    }
+
+    const auto ziqi = ziqi_position(request.jd_ut1);
+    if (!ziqi) {
+        return std::unexpected("ziqi: " + ziqi.error());
+    }
+    ChartBodyPosition ziqi_body;
+    ziqi_body.body = ChartBody::ZiQi;
+    ziqi_body.ecliptic_longitude_deg = std::nullopt;
+    ziqi_body.mansion = ziqi->position;
+    ziqi_body.palace = ziqi->palace;
+    chart.bodies[static_cast<std::size_t>(ChartBody::ZiQi)] = ziqi_body;
+
+    const auto& sun = chart.bodies[static_cast<std::size_t>(ChartBody::Sun)];
+    const auto life =
+        life_degree(sun.mansion, sun.palace, request.hour_branch);
+    if (!life) {
+        return std::unexpected("life point: " + life.error());
+    }
+    chart.life = *life;
+    return chart;
+}
+
+}  // namespace qizheng
