@@ -195,6 +195,21 @@ make_chart_view_model(const EphemerisProvider& provider,
         fixed(view.chart.self.position.ancient_degree, 2) + " 古度";
     view.limit_age =
         "起限 " + std::to_string(view.chart.limit.first_age) + " 岁";
+    const auto ranges = qizheng::limit_ranges(view.chart.limit);
+    if (!ranges) {
+        return std::unexpected("limit ranges: " + ranges.error());
+    }
+    for (const auto& range : *ranges) {
+        std::string age;
+        const double rounded = std::round(range.start_age);
+        if (std::abs(range.start_age - rounded) < 1e-9) {
+            age = std::to_string(static_cast<long long>(rounded));
+        } else {
+            age = fixed(range.start_age, 1);
+        }
+        view.limit_start_ages[static_cast<std::size_t>(range.house)] =
+            std::move(age);
+    }
     view.rule_subtitle =
         "显式 " +
         node_name(heavenly_stem_name(rule_input.year_stem)) +

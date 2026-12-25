@@ -72,6 +72,8 @@ struct ChartViewModel {
     std::string self_degree;
     /// 大限起岁，格式如“起限 15 岁”。
     std::string limit_age;
+    /// 大限各宫起岁（虚岁，已格式化，如“1”“81.5”），按 House 枚举顺序。
+    std::array<std::string, kHouseCount> limit_start_ages{};
     /// 规则输入摘要，格式如“显式 甲子年 · 寅月 · 戌时”或“四柱 …”。
     std::string rule_subtitle;
     /// 当前四柱是否由“四柱用时”驱动；页面据此标注被暂停的快捷键。

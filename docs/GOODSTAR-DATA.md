@@ -131,6 +131,10 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
 - 用《郑氏星案》印刷命度（整数古度取该度正中）复算，39 张首段有读数的
   星案中 31 张相符、8 张差一岁；与 GoodStar 自报一致。公开参考实现
   `examples/forty_charts.py` 对宫界外只取模；本库复现该可见口径。
+- 星案的 `printed.limits` 从“相貌”起列年龄，`first_age` 是离开命宫、
+  进入相貌的虚岁。该文件没有单列命宫段的起点或年数；本库按虚岁自 1 起，
+  把命宫段推导为 `[1, first_age)`，再累加此处十一段年数生成十二段虚岁
+  区间。此推导不修改源 JSON，见 [ADR-0021](adr/0021-major-limit-ranges-and-ring.md)。
 - 所据《张果星宗》《星学大成》的卷次、篇名与原文见源 JSON 的
   `items[].sources`；实现口径与边界见 [LIMITS.md](LIMITS.md)。
 

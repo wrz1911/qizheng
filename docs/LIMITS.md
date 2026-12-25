@@ -72,6 +72,42 @@ GoodStar 的星案校验把图上印的整数古度当作“该古度的正中�
 范围（各宫宽约 29.2–30.8 度）。数据本身只说明了命度在宫内的用法，
 没有规定界外岁数。
 
+## 虚岁区间
+
+GoodStar 星案 `printed.limits` 从“相貌”列出年龄，例如第 2 盘相貌 12、
+福德 22、官禄 33……；`examples/forty_charts.py` 的 `first_age` 注为
+“Age at which the limit leaves the life palace”，并与 `limits[0].age`
+比较。可见 `first_age` 是走完命宫、进入相貌宫的虚岁，而不是命宫段的
+起点。数据没有单列命宫段的显式年数或起点。本库采用虚岁自出生 1 岁起，
+把命宫段记为 `[1, first_age)`；相貌段自 `first_age` 起，之后按
+`limit_years()` 的十一项年数累加。这个命宫起点是据“虚岁 1 起”与
+“`first_age` 是进入相貌的岁数”作出的项目决定，见
+[ADR-0021](adr/0021-major-limit-ranges-and-ring.md)，不是 GoodStar
+数据中的独立字段。
+
+`limit_ranges` 返回十二段（含命宫），每段为半开区间
+`[start_age, end_age)`，顺序为命宫、相貌、福德、官禄、迁移、疾厄、夫妻、
+奴仆、男女、田宅、兄弟、财帛。出命宫后的半岁段不取整；例如示例盘
+`first_age = 15` 时，各段起止虚岁为：
+
+| 宫 | 起岁 | 止岁（不含） |
+|---|---:|---:|
+| 命宫 | 1 | 15 |
+| 相貌 | 15 | 25 |
+| 福德 | 25 | 36 |
+| 官禄 | 36 | 51 |
+| 迁移 | 51 | 59 |
+| 疾厄 | 59 | 66 |
+| 夫妻 | 66 | 77 |
+| 奴仆 | 77 | 81.5 |
+| 男女 | 81.5 | 86 |
+| 田宅 | 86 | 90.5 |
+| 兄弟 | 90.5 | 95.5 |
+| 财帛 | 95.5 | 100.5 |
+
+这些数仍是虚岁区间，不是公历年份/日期，也不是当前大限的高亮或流年
+小格。`limit_ranges` 对 `first_age < 2` 的构造返回错误。
+
 ## 公共 API
 
 ```cpp
@@ -95,29 +131,52 @@ limit_years() noexcept;
 
 [[nodiscard]] std::expected<LimitStart, std::string>
 limit_start(const LifePoint& life);
+
+inline constexpr std::size_t kLimitRangeCount = kHouseCount;
+
+struct LimitRange {
+    House house = House::Life;
+    double start_age = 1.0;
+    double end_age = 1.0;
+
+    friend constexpr bool operator==(LimitRange, LimitRange) noexcept = default;
+};
+
+[[nodiscard]] std::expected<std::array<LimitRange, kLimitRangeCount>,
+                            std::string>
+limit_ranges(const LimitStart& start);
 ```
 
 `limit_years()` 的数组顺序与 `kLimitHouseOrder` 一致。`limit_start` 对无效
 命宫、非有限或不在 `[0, 360)` 的命度量天尺位置返回错误。
-`Chart::limit` 由 `build_chart` 在命宫/命度确定后填入。
+`limit_ranges` 的数组顺序为命宫后接 `kLimitHouseOrder`，每个区间为
+`[start_age, end_age)`。`Chart::limit` 由 `build_chart` 在命宫/命度确定
+后填入。
 
 ## 应用显示
 
 应用圆心在命宫、命度、身宫、身度下方显示“起限 X 岁”；示例盘为
-“起限 15 岁”。应用尚无大限时间轴、行限或各段切换。
+“起限 15 岁”。圆盘宫位环外、星曜标签内另有一圈常显的大限起岁环，
+对齐十二宫标出各宫虚岁起岁（格式如“1”“81.5”）：示例盘从命宫 1 岁、
+相貌 15 岁，按相貌、福德、官禄……的顺序排到财帛 95.5 岁。环不表示
+当前大限，也没有流年小格；中心“起限 15 岁”仍是相貌段的起岁。
+应用尚无由虚岁换算到公历日期的时间轴、行限或各段切换。
 
 ## 验证
 
-- `qizheng.limit` 核对 11 段年数、宫序、3 度取整的边界和非法输入；
+- `qizheng.limit` 核对 11 段年数、宫序、3 度取整的边界和非法输入，
+  并核对 `limit_ranges` 的十二段宫序、示例盘起止虚岁、半岁起岁、
+  命宫起点 1 与 `first_age < 2` 错误；
 - 核对《郑氏星案》39 张首段起岁，与 GoodStar 可见参考实现一致，
   并复现 31 张与印值相同、8 张差一岁；
 - `qizheng.chart`、`qizheng.chart_jpl` 核对示例盘起岁为 15 岁；
-- `qizheng.app` 核对视图字符串“起限 15 岁”。
+- `qizheng.app` 核对视图字符串“起限 15 岁”与十二宫的起岁格式化值，
+  并在真实 Wayland 快照中核对起岁环的可读性。
 
 ## 尚未实现
 
-- 由出生年月日时和历法把虚岁换算成具体公历年份或日期的大限时间轴；
-- 行限度、顶度、顶星、流年等；
+- 由出生年月日时和历法把虚岁换算成具体公历年份或日期的时间轴；
+- 当前大限/流年高亮、流年小格与流年星；行限度、顶度、顶星等；
 - 命度落在宫界外时的生产口径；本版只复现 GoodStar 可见参考实现的取模；
 - 其他古籍或流派的宫段年数与大限起法。
 

@@ -3,6 +3,11 @@
 - 状态：已接受（2026-12-25）
 - 范围：GoodStar `limits.json`、`LimitStart`、`limit_start`、`limit_years`
 
+> 后续：命宫段起点与十二段虚岁区间由
+> [ADR-0021](0021-major-limit-ranges-and-ring.md) 补齐并绘制起岁环；
+> `first_age` 仍是“走完命宫、进入相貌宫的虚岁”，本 ADR 的起岁公式与
+> 十一段年数不变。
+
 ## 背景
 
 GoodStar `qizheng-data` v1.0.0 的 `limits.json` 给出四项大限规则：

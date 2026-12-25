@@ -336,9 +336,10 @@ constexpr float kWheelRadius = 372.0f;
     }
     constexpr float kRowTop = 662.0f;
     constexpr float kRowHeight = 21.0f;
-    constexpr std::array<std::string_view, 3> kNotes = {
+    constexpr std::array<std::string_view, 4> kNotes = {
         "命度、宿度采用授时历黄道宿度。",
         "四柱由显式输入或四柱用时给出。",
+        "大限环数字为各宫起岁（虚岁）。",
         "时间源、星历与身法见页脚。",
     };
     for (std::size_t index = 0; index < kNotes.size(); ++index) {

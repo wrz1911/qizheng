@@ -40,6 +40,7 @@ palace_edge_on_ruler_deg(EarthlyBranch branch) noexcept {
 }  // namespace
 
 static_assert(std::size(detail::kLimitPalaceYears) == kLimitSegmentCount);
+static_assert(kLimitRangeCount == kLimitSegmentCount + 1);
 
 std::array<double, kLimitSegmentCount> limit_years() noexcept {
     return std::to_array(detail::kLimitPalaceYears);
@@ -70,6 +71,26 @@ limit_start(const LifePoint& life) {
     result.first_age =
         kLimitBaseAge +
         static_cast<int>(std::floor(inside / kLimitDegreesPerYear));
+    return result;
+}
+
+std::expected<std::array<LimitRange, kLimitRangeCount>, std::string>
+limit_ranges(const LimitStart& start) {
+    if (start.first_age < 2) {
+        return std::unexpected(
+            "limit first age must be at least 2");
+    }
+    std::array<LimitRange, kLimitRangeCount> result{};
+    const double first_age = static_cast<double>(start.first_age);
+    result[0] = LimitRange{House::Life, 1.0, first_age};
+    double age = first_age;
+    const auto years = limit_years();
+    for (std::size_t index = 0; index < kLimitSegmentCount; ++index) {
+        const double end_age = age + years[index];
+        result[index + 1] =
+            LimitRange{kLimitHouseOrder[index], age, end_age};
+        age = end_age;
+    }
     return result;
 }
 

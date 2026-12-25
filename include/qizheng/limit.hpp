@@ -32,6 +32,21 @@ struct LimitStart {
                                      LimitStart) noexcept = default;
 };
 
+/// 大限十二段的虚岁区间段数（含命宫）。
+inline constexpr std::size_t kLimitRangeCount = kHouseCount;
+
+/// 大限一段的虚岁区间。区间为半开区间
+/// `[start_age, end_age)`；年龄计数自出生为虚岁 1 岁起，
+/// 因此 4.5 年的宫段可以出现 `81.5` 这样的半岁起岁。
+struct LimitRange {
+    House house = House::Life;
+    double start_age = 1.0;
+    double end_age = 1.0;
+
+    friend constexpr bool operator==(LimitRange, LimitRange) noexcept =
+        default;
+};
+
 /// 命宫以后各段的大限年数，顺序与 `kLimitHouseOrder` 一致。
 [[nodiscard]] std::array<double, kLimitSegmentCount>
 limit_years() noexcept;
@@ -44,5 +59,18 @@ limit_years() noexcept;
 /// 命度必须来自量天尺（`LifePoint::ruler_position_deg`）。
 [[nodiscard]] std::expected<LimitStart, std::string>
 limit_start(const LifePoint& life);
+
+/// 由起岁生成含命宫的十二段大限虚岁区间。
+///
+/// 顺序为命宫、相貌、福德、官禄、迁移、疾厄、夫妻、奴仆、男女、
+/// 田宅、兄弟、财帛。命宫段从虚岁 1 岁起，到 `first_age` 为止；
+/// `first_age` 是走完命宫、进入相貌宫的虚岁，因此相貌段自该岁起。
+/// 出命宫后各段按 `limit_years()` 的年数依次相加，半岁段不取整。
+///
+/// 这里只给出虚岁区间，不换算为公历年份或日期；行限度、顶度、顶星
+/// 与流年也不在本函数范围内。`first_age` 小于 2 时返回错误。
+[[nodiscard]] std::expected<std::array<LimitRange, kLimitRangeCount>,
+                            std::string>
+limit_ranges(const LimitStart& start);
 
 }  // namespace qizheng

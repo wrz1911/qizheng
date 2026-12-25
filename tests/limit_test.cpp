@@ -128,6 +128,76 @@ int main() {
     }
 
     {
+        qizheng::LimitStart start;
+        start.first_age = 15;
+        const auto ranges = qizheng::limit_ranges(start);
+        constexpr std::array<double, qizheng::kLimitRangeCount>
+            kExpectedStarts = {1.0, 15.0, 25.0, 36.0, 51.0,  59.0,
+                               66.0, 77.0, 81.5, 86.0, 90.5, 95.5};
+        constexpr std::array<double, qizheng::kLimitRangeCount>
+            kExpectedEnds = {15.0, 25.0, 36.0, 51.0, 59.0,  66.0,
+                             77.0, 81.5, 86.0, 90.5, 95.5, 100.5};
+        constexpr std::array<qizheng::House, qizheng::kLimitRangeCount>
+            kExpectedHouses = {
+                qizheng::House::Life,       qizheng::House::Appearance,
+                qizheng::House::Fortune,    qizheng::House::Career,
+                qizheng::House::Travel,     qizheng::House::Health,
+                qizheng::House::Spouse,     qizheng::House::Servants,
+                qizheng::House::Children,   qizheng::House::Property,
+                qizheng::House::Siblings,   qizheng::House::Wealth,
+            };
+        if (!ranges) {
+            std::fprintf(stderr, "limit ranges failed: %s\n",
+                         ranges.error().c_str());
+            ++failures;
+        } else {
+            for (std::size_t index = 0;
+                 index < qizheng::kLimitRangeCount; ++index) {
+                if (ranges->at(index).house != kExpectedHouses[index] ||
+                    std::abs(ranges->at(index).start_age -
+                             kExpectedStarts[index]) > 1e-9 ||
+                    std::abs(ranges->at(index).end_age -
+                             kExpectedEnds[index]) > 1e-9) {
+                    std::fprintf(stderr,
+                                 "limit range %zu mismatch\n", index);
+                    ++failures;
+                }
+            }
+        }
+    }
+
+    {
+        qizheng::LimitStart start;
+        start.first_age = 11;
+        const auto ranges = qizheng::limit_ranges(start);
+        if (!ranges || ranges->at(0).start_age != 1.0 ||
+            ranges->at(1).start_age != 11.0 ||
+            ranges->at(1).house != qizheng::House::Appearance ||
+            ranges->at(qizheng::kLimitRangeCount - 1).end_age != 96.5) {
+            std::puts("limit range first-age 11 mismatch");
+            ++failures;
+        }
+    }
+
+    {
+        qizheng::LimitStart start;
+        start.first_age = 130;
+        const auto ranges = qizheng::limit_ranges(start);
+        if (!ranges || ranges->front().start_age != 1.0 ||
+            ranges->front().end_age != 130.0 ||
+            ranges->back().end_age != 215.5) {
+            std::puts("limit range boundary-wrap first age mismatch");
+            ++failures;
+        }
+    }
+
+    if (qizheng::limit_ranges(qizheng::LimitStart{0.0, 1}) ||
+        qizheng::limit_ranges(qizheng::LimitStart{0.0, 0})) {
+        std::puts("expected first age below 2 to error");
+        ++failures;
+    }
+
+    {
         qizheng::LifePoint before = *mao_edge;
         before.ruler_position_deg = std::fmod(
             mao_edge->ruler_position_deg - 1e-13 + 360.0, 360.0);

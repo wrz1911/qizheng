@@ -13,14 +13,14 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > （`life-helpers.json`）、大限年数表（`limits.json`）、化曜表
 > （`huayao.json`）与神煞表（`shensha.json`），
 > 并实现授时历黄道宿度、距星真赤道位置、十二宫过宫、命宫与命度、
-> 身宫与身度、庙旺查表、恩难查表、大限起岁与宫段年数、化曜查表与
-> 六十甲子纳音、神煞查表与七条规则（六条在 `shensha`，卦气由独立
+> 身宫与身度、庙旺查表、恩难查表、大限起岁、宫段年数与十二段虚岁区间、
+> 化曜查表与六十甲子纳音、神煞查表与七条规则（六条在 `shensha`，卦气由独立
 > `guaqi` 计算；含干神起止宿度落宫）、紫气推算、
 > 十二人事宫，以及十一曜与命身的最小排盘对象。
 > 仓库内可选 `app/` 现有七政四余与西洋占星两个盘种，顶部用 libliui
 > `MenuButton`/`Menu` 的“盘种”菜单切换，每个盘种仍是单一整页浅色盘面。
 > 七政四余页圆环居中，命身/图例/神煞/说明与十一曜/年干化曜/规则/快捷键
-> 常显；显示真实星历命盘、起限、
+> 常显；显示真实星历命盘、起限与十二宫大限起岁环、
 > 十一曜表与显式年柱/月支下的化曜/神煞摘要，支持方向键切换时支与身宫法、
 > `[`/`]` 与 `,`/`.` 步进年柱/月支，并可用 `--utc`/`--ut1` 输入单个民用时刻。
 > 顶部“时间/地点”面板另提供“四柱用时”（北京时间口径）：填写后由该时刻
@@ -95,7 +95,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 身宫/身度（默认太阴为身；可选生时逆酉；身度取太阴宿度）；
 - [x] 庙旺查表（GoodStar `dignity.json`；六状态、多状态集合）；
 - [x] 恩难关系（GoodStar `life-helpers.json`；仅数据已有恩/难，四余随正曜）；
-- [x] 大限起岁与命宫以后十一段年数（GoodStar `limits.json`；星案 31/39）；
+- [x] 大限起岁、命宫以后十一段年数、含命宫在内的十二段虚岁区间与盘面起岁环（GoodStar `limits.json`；星案 31/39）；
 - [x] 化曜（GoodStar `huayao.json`；18 年干化曜、24 表、四规则；六十甲子纳音）；
 - [x] 神煞 99 张表与七条规则（GoodStar `shensha.json`；`shensha` 六条 + 独立 `guaqi`；卦气需昼夜与日/月宫）；
 - [x] 四柱与节气月历法：由地方民用时推算年/月/日/时柱；年柱以立春、月柱以十二节为界；晚子时 NextDay/SameDay 两种规则；节气沿用 tyme4cpp 北京时间口径，年份 2..3000；应用已通过“四柱用时”接入；
@@ -105,8 +105,8 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 应用 LAP 调试接口：`--agency SOCKET`、agency host/World/CanvasAgency、`render.snapshot`、`input.inject`、盘种菜单语义动作与 `chart.set_kind` 命令；
 - [x] 应用内时间/地点输入：顶部“时间/地点”按钮打开固定面板，编辑星盘 UTC/UT1 时刻、四柱用时、经纬度与 Placidus/整宫制；四柱用时驱动七政年/月/时柱并显示完整四柱，留空时沿用显式柱；应用后重建两盘并更新时间来源/页头，校验错误留在面板；由 LAP 语义对象、点击与输入注入验收；
 - [ ] 星格等；
-- [x] 可选 `app/`：单一整页浅色排盘界面、libliui 窗口、DE440s 排盘、多层命盘环、命身、起限、十一曜表（含庙旺）、方向键切换时支/身宫法、应用内步进年柱/月支、显式年柱/月支的化曜/神煞摘要、`--utc`/`--ut1` 民用时间输入与 PNG 快照；
-- [ ] 完整排盘应用（时支直接选择、年柱/月支直接输入/选择器、盘面指针交互、大限时间轴与完整规则面板）。
+- [x] 可选 `app/`：单一整页浅色排盘界面、libliui 窗口、DE440s 排盘、多层命盘环、命身、起限与十二宫大限起岁环、十一曜表（含庙旺）、方向键切换时支/身宫法、应用内步进年柱/月支、显式年柱/月支的化曜/神煞摘要、`--utc`/`--ut1` 民用时间输入与 PNG 快照；
+- [ ] 完整排盘应用（时支直接选择、年柱/月支直接输入/选择器、盘面指针交互、大限/流年时间轴与完整规则面板）。
 - [ ] 西洋进阶盘种（返照、流年、推运、太阳弧角、关系、组合、比较等）。
 
 当前已公开的最小 API：
@@ -161,8 +161,9 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   卦气不在该结果中；
 - `qizheng::guaqi(...)`：按年干、昼/夜生与太阳/太阴宫计算卦气，返回起点
   卦宫、逆数步数、推到天干与最终禄宫；
-- `qizheng::limit_start(...)` / `limit_years()`：大限起岁与命宫以后
-  十一段年数；`Chart::limit` 保存起岁；宫界量法与边界见
+- `qizheng::limit_start(...)` / `limit_years()` / `limit_ranges(...)`：
+  大限起岁、命宫以后十一段年数与含命宫的十二段虚岁区间；`Chart::limit`
+  保存起岁；宫界量法、虚岁区间与边界见
   [docs/LIMITS.md](docs/LIMITS.md)；
 - `qizheng::ziqi_position(...)`：紫气的授时历宿度尺位置、宿度与十二宫宫支；
   输入为 UT1 儒略日；
@@ -263,6 +264,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0018](docs/adr/0018-in-app-time-location-input.md)：应用内时间/地点输入面板
 - [ADR-0019](docs/adr/0019-four-pillars-and-solar-month.md)：四柱与节气月历法层
 - [ADR-0020](docs/adr/0020-app-four-pillars-integration.md)：应用接入四柱历法层
+- [ADR-0021](docs/adr/0021-major-limit-ranges-and-ring.md)：大限虚岁区间与起岁环
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界
@@ -271,7 +273,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/SELF.md](docs/SELF.md)：身宫取法、身度口径、公式与验证
 - [docs/DIGNITY.md](docs/DIGNITY.md)：庙旺六状态、查表 API 与多状态语义
 - [docs/HELPERS.md](docs/HELPERS.md)：恩难表、四余随正曜与 API 边界
-- [docs/LIMITS.md](docs/LIMITS.md)：大限年数、起岁、宫界边界与 API
+- [docs/LIMITS.md](docs/LIMITS.md)：大限年数、起岁、虚岁区间、宫界边界与 API
 - [docs/HUAYAO.md](docs/HUAYAO.md)：化曜、六十甲子纳音与显式四柱输入
 - [docs/SHENSHA.md](docs/SHENSHA.md)：神煞 99 表、七条规则、干神/卦气与未实现边界
 - [docs/SIZHU.md](docs/SIZHU.md)：四柱、节气月、晚子时口径与验证

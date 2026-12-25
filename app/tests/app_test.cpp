@@ -199,6 +199,30 @@ int main() {
         std::puts("view summary mismatch");
         ++failures;
     }
+    constexpr
+        std::array<std::pair<qizheng::House, std::string_view>, 12>
+            kExpectedLimitAges = {{
+                {qizheng::House::Life, "1"},
+                {qizheng::House::Wealth, "95.5"},
+                {qizheng::House::Siblings, "90.5"},
+                {qizheng::House::Property, "86"},
+                {qizheng::House::Children, "81.5"},
+                {qizheng::House::Servants, "77"},
+                {qizheng::House::Spouse, "66"},
+                {qizheng::House::Health, "59"},
+                {qizheng::House::Travel, "51"},
+                {qizheng::House::Career, "36"},
+                {qizheng::House::Fortune, "25"},
+                {qizheng::House::Appearance, "15"},
+            }};
+    for (const auto& [house, age] : kExpectedLimitAges) {
+        if (view->limit_start_ages[static_cast<std::size_t>(house)] != age) {
+            std::fprintf(stderr,
+                         "limit start age for house %zu mismatch\n",
+                         static_cast<std::size_t>(house));
+            ++failures;
+        }
+    }
     if (view->rule_subtitle != "显式 甲子年 · 寅月 · 戌时") {
         std::puts("rule subtitle mismatch");
         ++failures;

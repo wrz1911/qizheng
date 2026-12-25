@@ -159,8 +159,10 @@ ctest --test-dir build-app --output-on-failure
   HELPERS.md；
 - 已导入 GoodStar `limits.json`（CC BY 4.0）并实现大限起岁与宫段年数：
   `LimitStart`、`limit_start`、`limit_years`、`kLimitHouseOrder`；
-  `Chart::limit` 保存起岁；应用圆心显示“起限 X 岁”；见 ADR-0008 与
-  LIMITS.md；用《郑氏星案》印刷命度复算 39 张，31 张相符、8 张差一岁；
+  并追加 `LimitRange`、`limit_ranges` 生成含命宫的十二段虚岁区间；
+  `Chart::limit` 保存起岁；应用圆心显示“起限 X 岁”，宫位环外显示十二宫
+  大限起岁环；见 ADR-0008、ADR-0021 与 [docs/LIMITS.md](docs/LIMITS.md)；
+  用《郑氏星案》印刷命度复算 39 张，31 张相符、8 张差一岁；
 - 已导入 GoodStar `huayao.json`（CC BY 4.0）并实现化曜；同时导入
   `shensha.json`。新增 `HeavenlyStem`、`WuXing`、
   `nayin_element`（内部用 tyme4cpp 六十甲子纳音）、`HuayaoInput`、
@@ -190,7 +192,8 @@ ctest --test-dir build-app --output-on-failure
   关闭；右侧“时间/地点”`Button` 打开固定输入面板。每个盘种仍是
   1640×900 基准的单一整页浅色盘面，页面区域变化时等比缩放，不增加
   显示模式或主题切换。七政四余页的圆环按实际宫界、宿界
-  与度数排布，圆心为命宫/身宫/起限摘要；真实 DE440s 排盘、命/身、
+  与度数排布，圆心为命宫/身宫/起限摘要，宫位环外是十二宫大限起岁环；
+  真实 DE440s 排盘、命/身、
   十一曜表（含庙旺）、方向键切换时支/身宫法、`[`/`]` 与 `,`/`.` 的应用内
   步进年柱/月支、显式 TDB/UT1、`--utc`/`--ut1` 民用时刻、时支参数与 PNG
   快照；左侧显示命身、图例、神煞与说明，右侧显示十一曜、十八化曜（三列）、
@@ -207,8 +210,8 @@ ctest --test-dir build-app --output-on-failure
   窗口 1620×880，最小 1280×720；页面坐标、字号与线宽在 `page.*`
   手动换算，顶部菜单在窗口坐标独立绘制。应用测试
   `qizheng.app` 无头验证单页外壳、视口适配、七政键盘映射与摘要、西洋
-  视图模型、菜单项标签/选中标志、按钮打开、菜单项选择、`Esc` 与菜单外
-  关闭；另核对 `parse_chart_input` 与输入面板的预填、字段聚焦、文本
+  视图模型、十二宫起岁文本、菜单项标签/选中标志、按钮打开、菜单项选择、
+  `Esc` 与菜单外关闭；另核对 `parse_chart_input` 与输入面板的预填、字段聚焦、文本
   编辑、Tab/Shift+Tab、基准/宫制分段、四柱用时解析/四柱摘要/锁定标记、
   应用/回车、取消、`Esc`、外部点击与菜单互斥；真实窗口快照已检查；
   `--agency SOCKET` 可启用 libliui LAP host/World/CanvasAgency，提供语义
@@ -227,10 +230,11 @@ ctest --test-dir build-app --output-on-failure
   冥王）视位置、±0.5 天中心差分速度与逆行、热带星座/度数、主要相位与
   `AspectOrbs`、宫头到落宫、`ChartRequest`/`Chart`/`build_chart`；
   测试见 `qizheng.western`；见 [docs/WESTERN.md](docs/WESTERN.md)；
-- 下一步（尚未实现）：按 ADR-0016 继续大限/流年环、星格、完整化曜/
-  神煞/卦气界面与输入完善；星盘时刻与四柱用时仍为独立输入，统一到带
-  时区/夏令时/真太阳时的单一本地出生时间也是后续工作；之后扩展西洋
-  返照、流年、推运、太阳弧角、关系、组合、比较等进阶盘种。
+- 下一步（尚未实现）：按 ADR-0016 继续当前大限/流年高亮、流年小格与
+  行限、星格、完整化曜/神煞/卦气界面与输入完善；星盘时刻与四柱用时仍为
+  独立输入，统一到带时区/夏令时/真太阳时的单一本地出生时间也是后续
+  工作；之后扩展西洋返照、流年、推运、太阳弧角、关系、组合、比较等
+  进阶盘种。
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
   应用还依赖 libliui 的 agency/agency_host/canvas_agency、nlohmann_json 与
   xkbcommon（均只进入应用构建）；
@@ -239,8 +243,9 @@ ctest --test-dir build-app --output-on-failure
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、星格等
-  其余规则，以及大限虚岁到具体历法日期的时间轴、行限/顶度；化曜/神煞已有
-  整页摘要，但 `Chart` 接入、显式年柱/月支的直接输入/选择器（已有键盘
+  其余规则，以及大限虚岁到具体历法日期的时间轴、当前大限/流年高亮、
+  流年小格、行限/顶度；化曜/神煞已有整页摘要，但 `Chart` 接入、显式
+  年柱/月支的直接输入/选择器（已有键盘
   步进或四柱用时）与完整规则面板尚未实现；四柱/节气月领域历法层与
   应用内四柱用时已实现，但星盘时刻与四柱用时仍独立，统一本地出生时间、
   时区/DST/真太阳时尚未实现；时支直接选择/日时
@@ -365,6 +370,18 @@ ctest --test-dir build-app --output-on-failure
   GoodStar 的 `chinese-astrology-mcp` 只含说明/配置/Skill，排盘服务闭源。
   来源：GoodStar `qizheng-data` v1.0.0（见
   [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)）。
+- **大限虚岁区间与起岁环（2026-12-25，已实现）**：再查 GoodStar 公开
+  星案，`zheng-charts.json` 的 `printed.limits` 从“相貌”起列年龄
+  （如第 2 盘相貌 12、福德 22、官禄 33……），`examples/forty_charts.py`
+  的 `first_age` 注为离开命宫的年龄并与 `limits[0].age` 比较，确认
+  `first_age` 是进入相貌的虚岁而非命宫起点。数据未单列命宫段；本库按
+  虚岁自 1 起，定义命宫段 `[1, first_age)`，相貌自 `first_age` 起，
+  再加十一段年数；4.5 年段保留 `.5`。新增 `LimitRange`/`limit_ranges`
+  与视图起岁文本，圆盘加常显的十二宫起岁环，不标当前大限或流年。
+  来源：GoodStar `qizheng-data` v1.0.0 的 `limits.json`、
+  `zheng-charts.json` 与 `examples/forty_charts.py`；决定见
+  [ADR-0021](docs/adr/0021-major-limit-ranges-and-ring.md) 与
+  [docs/LIMITS.md](docs/LIMITS.md)。
 
 ## 相关文档
 
@@ -406,4 +423,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0018](docs/adr/0018-in-app-time-location-input.md)
 - [ADR-0019](docs/adr/0019-four-pillars-and-solar-month.md)
 - [ADR-0020](docs/adr/0020-app-four-pillars-integration.md)
+- [ADR-0021](docs/adr/0021-major-limit-ranges-and-ring.md)
 - [NOTICE.md](NOTICE.md)

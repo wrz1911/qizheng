@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <initializer_list>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -42,6 +43,9 @@ struct WheelGeometry {
     float house_ring_outer = 0.0f;
     float branch_label_radius = 0.0f;
     float house_label_radius = 0.0f;
+    float limit_ring_inner = 0.0f;
+    float limit_ring_outer = 0.0f;
+    float limit_ring_label_radius = 0.0f;
     float star_dot_radius = 0.0f;
     std::array<float, 3> label_radii{};
     float mansion_inner_radius = 0.0f;
@@ -178,6 +182,9 @@ struct MansionLabel {
     geometry.house_ring_outer = radius * 0.50f;
     geometry.branch_label_radius = radius * 0.355f;
     geometry.house_label_radius = radius * 0.450f;
+    geometry.limit_ring_inner = radius * 0.50f;
+    geometry.limit_ring_outer = radius * 0.585f;
+    geometry.limit_ring_label_radius = radius * 0.5425f;
     geometry.star_dot_radius = radius * 0.79f;
     geometry.label_radii = {radius * 0.745f, radius * 0.690f,
                             radius * 0.635f};
@@ -328,6 +335,101 @@ struct MansionLabel {
         if (const auto result = draw_centered_text(
                 canvas, house_point.x, house_point.y, house_name(*house),
                 *house == House::Life ? life_style : house_style);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
+[[nodiscard]] libliui_result draw_limit_age_ring(
+    const Canvas& canvas, const ChartViewModel& view, const Theme& theme,
+    const WheelGeometry& geometry) {
+    const float thickness =
+        geometry.limit_ring_outer - geometry.limit_ring_inner;
+    for (std::size_t branch = 0; branch < kEarthlyBranchCount; ++branch) {
+        const double start_lambda =
+            view.palace_start_longitudes_deg[branch];
+        const double end_lambda =
+            view.palace_start_longitudes_deg[(branch + 11) % 12];
+        const double width = normalize_degrees(end_lambda - start_lambda);
+        const double end_theta = angle_from_lambda(end_lambda);
+        auto arc = canvas.draw_arc(
+            {geometry.cx - geometry.limit_ring_outer,
+             geometry.cy - geometry.limit_ring_outer,
+             geometry.limit_ring_outer * 2.0f,
+             geometry.limit_ring_outer * 2.0f},
+            thickness, static_cast<float>(end_theta * kPi / 180.0),
+            static_cast<float>(width * kPi / 180.0),
+            rgb(0xf5f8fd));
+        if (!arc) {
+            return arc.error().code;
+        }
+    }
+    if (const auto result = draw_circles(
+            canvas, geometry,
+            {geometry.limit_ring_inner, geometry.limit_ring_outer},
+            rgb(0xb6c0d4), 0.9f);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+
+    auto spokes = Path::create();
+    if (!spokes) {
+        return spokes.error().code;
+    }
+    for (std::size_t branch = 0; branch < kEarthlyBranchCount; ++branch) {
+        const double theta =
+            angle_from_lambda(view.palace_start_longitudes_deg[branch]);
+        const Point inner =
+            point_at(geometry.cx, geometry.cy,
+                     geometry.limit_ring_inner, theta);
+        const Point outer =
+            point_at(geometry.cx, geometry.cy,
+                     geometry.limit_ring_outer, theta);
+        if (auto result = spokes->move_to(inner.x, inner.y); !result) {
+            return result.error().code;
+        }
+        if (auto result = spokes->line_to(outer.x, outer.y); !result) {
+            return result.error().code;
+        }
+    }
+    if (auto result = libliui::core::stroke_path(
+            canvas, *spokes, rgb(0xdce3ef),
+            0.7f * geometry.scale);
+        !result) {
+        return result.error().code;
+    }
+
+    TextStyle style;
+    if (const auto result = resolve_text_style(
+            theme, TextRole::caption, ThemeColor::text_dim, style);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    style.size = 9.4f * geometry.scale;
+    for (std::size_t branch = 0; branch < kEarthlyBranchCount; ++branch) {
+        const double start_lambda =
+            view.palace_start_longitudes_deg[branch];
+        const double end_lambda =
+            view.palace_start_longitudes_deg[(branch + 11) % 12];
+        const double width = normalize_degrees(end_lambda - start_lambda);
+        const double middle = angle_from_lambda(start_lambda + width * 0.5);
+        const auto house = house_of(
+            static_cast<EarthlyBranch>(branch), view.chart.life.palace);
+        if (!house) {
+            return LIBLIUI_RESULT_INTERNAL;
+        }
+        const std::string& age = view.limit_start_ages[
+            static_cast<std::size_t>(*house)];
+        if (age.empty()) {
+            return LIBLIUI_RESULT_INTERNAL;
+        }
+        const Point label_point =
+            point_at(geometry.cx, geometry.cy,
+                     geometry.limit_ring_label_radius, middle);
+        if (const auto result = draw_centered_text(
+                canvas, label_point.x, label_point.y, age, style);
             result != LIBLIUI_RESULT_OK) {
             return result;
         }
@@ -730,6 +832,11 @@ libliui_result draw_chart_wheel_at(const Canvas& canvas,
         return result;
     }
     if (const auto result = draw_house_ring(canvas, view, theme, geometry);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_limit_age_ring(
+            canvas, view, theme, geometry);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
