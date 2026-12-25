@@ -165,7 +165,7 @@ nature_for(std::string_view name) noexcept {
         "五曜连珠", "木月清贵", "出干入坤", "戴天履地",
         "火金侍月", "金计同垣",
     };
-    constexpr std::array<std::string_view, 40> inauspicious = {
+    constexpr std::array<std::string_view, 42> inauspicious = {
         "土在木宫", "土居水地", "孛犯太阳", "日居月位",
         "日躔月度", "日陷奴宫", "月到日宫", "月躔日宿",
         "木入土室", "木入金乡", "水乘火位", "水居土室",
@@ -177,6 +177,7 @@ nature_for(std::string_view name) noexcept {
         "孛罗交战", "计孛交战", "寒月单行",
         "土孛混杂", "山泽沉埋", "金罗同克",
         "刃临妻位", "天狗临儿", "福宫坐刃",
+        "地雌战室", "雄破禄宫",
     };
     for (const auto item : auspicious) {
         if (item == name) {
@@ -293,6 +294,17 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
             add("刃临妻位", "年干羊刃临夫妻宫");
         }
     }
+    // #11 刃雄守命
+    if (year_shensha_result) {
+        const auto blade =
+            shensha_branch_of(*year_shensha_result, "yangren");
+        const auto male =
+            shensha_branch_of(*year_shensha_result, "tianxiong");
+        if (blade && male && *blade == chart.life.palace &&
+            *male == chart.life.palace) {
+            add("刃雄守命", "年干羊刃与年支天雄并守命宫");
+        }
+    }
     // #12 勾陈镇殿
     if (month_in(context, {EarthlyBranch::Chen, EarthlyBranch::Xu,
                            EarthlyBranch::Chou, EarthlyBranch::Wei}) &&
@@ -403,6 +415,16 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
                            EarthlyBranch::Wu, EarthlyBranch::Wei}) &&
         together(chart, ChartBody::Saturn, ChartBody::Venus)) {
         add("土金坚实", "非秋冬月，土、金同宫（秋冬土埋金寒）");
+    }
+    // #30 地雌战室
+    if (year_shensha_result) {
+        const auto dici =
+            shensha_branch_of(*year_shensha_result, "dici");
+        const auto spouse =
+            branch_of_house(House::Spouse, chart.life.palace);
+        if (dici && spouse && *dici == *spouse) {
+            add("地雌战室", "年支地雌临夫妻宫");
+        }
     }
     // #31 天地开明
     if (in_palace(chart, ChartBody::Mercury, {EarthlyBranch::Shen}) &&
@@ -939,6 +961,16 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
                    EarthlyBranch::Xu, EarthlyBranch::Hai,
                    EarthlyBranch::Zi, EarthlyBranch::Chou})) {
         add("阴阳得地", "日居东南，月在西北");
+    }
+    // #141 雄破禄宫
+    if (year_shensha_result) {
+        const auto male =
+            shensha_branch_of(*year_shensha_result, "tianxiong");
+        const auto career =
+            branch_of_house(House::Career, chart.life.palace);
+        if (male && career && *male == *career) {
+            add("雄破禄宫", "年支天雄临官禄宫");
+        }
     }
     // #142 青龙扶砚
     if (month_in(context, {EarthlyBranch::Yin, EarthlyBranch::Mao}) &&

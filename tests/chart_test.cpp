@@ -371,15 +371,15 @@ int main() {
             ++failures;
         }
 
-        const std::array<std::string_view, 113> kNames = {
+        const std::array<std::string_view, 116> kNames = {
             "七政入垣", "五曜连珠", "出干入坤", "出干入巽", "刃临妻位",
-            "勾陈镇殿", "双鱼戏水", "君臣庆会",
+            "刃雄守命", "勾陈镇殿", "双鱼戏水", "君臣庆会",
             "四余独步",
             "土号太常",
             "土在木宫", "土埋双女", "土好宝瓶", "土孛混杂", "土居水地",
             "土日合照",
             "土水相激", "土罗相会", "土荧相会", "土计掩月", "土金坚实",
-            "天地开明", "天狗临儿",
+            "地雌战室", "天地开明", "天狗临儿",
             "太白居垣", "孛犯太阳", "孛罗交战", "孤月独明", "寒月单行",
             "山泽沉埋", "山泽通气",
             "岁星居垣", "戴天履地",
@@ -404,7 +404,8 @@ int main() {
             "身居福地",
             "身居闲极", "辰星居垣", "金乘火位", "金助月华", "金在木宫",
             "金水相涵", "金罗同克", "金莺宿柳", "金计同垣", "金骑人马",
-            "镇星居垣", "阴阳得地", "青龙扶砚", "风雷相博", "风雷鼓舞",
+            "镇星居垣", "阴阳得地", "雄破禄宫", "青龙扶砚", "风雷相博",
+            "风雷鼓舞",
         };
         constexpr std::array<std::string_view, 46> kAuspicious = {
             "七政入垣", "出干入巽", "四余独步", "土日合照",
@@ -421,7 +422,7 @@ int main() {
             "五曜连珠", "木月清贵", "出干入坤", "戴天履地",
             "火金侍月", "金计同垣",
         };
-        constexpr std::array<std::string_view, 40> kInauspicious = {
+        constexpr std::array<std::string_view, 42> kInauspicious = {
             "土在木宫", "土居水地", "孛犯太阳", "日居月位",
             "日躔月度", "日陷奴宫", "月到日宫", "月躔日宿",
             "木入土室", "木入金乡", "水乘火位", "水居土室",
@@ -433,6 +434,7 @@ int main() {
             "孛罗交战", "计孛交战", "寒月单行",
             "土孛混杂", "山泽沉埋", "金罗同克",
             "刃临妻位", "天狗临儿", "福宫坐刃",
+            "地雌战室", "雄破禄宫",
         };
         const auto expected_nature =
             [&](std::string_view name) {
@@ -1393,30 +1395,46 @@ int main() {
                 ++failures;
             }
         }
-        constexpr std::size_t year_shensha_cases = 3;
+        constexpr std::size_t year_shensha_cases = 6;
         {
-            const qizheng::StarPatternContext year_context{
-                std::nullopt, std::nullopt,
-                qizheng::HeavenlyStem::Jia,
-                qizheng::EarthlyBranch::Zi};
             struct YearShenshaCase {
                 std::string_view name;
                 qizheng::EarthlyBranch life;
+                qizheng::HeavenlyStem year_stem;
+                qizheng::EarthlyBranch year_branch;
+                qizheng::StarPatternNature nature;
             };
-            const std::array<YearShenshaCase, 3> shensha_cases = {{
-                {"刃临妻位", qizheng::EarthlyBranch::You},
-                {"天狗临儿", qizheng::EarthlyBranch::Yin},
-                {"福宫坐刃", qizheng::EarthlyBranch::Chou},
+            constexpr qizheng::HeavenlyStem jia =
+                qizheng::HeavenlyStem::Jia;
+            constexpr qizheng::EarthlyBranch zi =
+                qizheng::EarthlyBranch::Zi;
+            const std::array<YearShenshaCase, 6> shensha_cases = {{
+                {"刃临妻位", qizheng::EarthlyBranch::You, jia, zi,
+                 qizheng::StarPatternNature::Inauspicious},
+                {"天狗临儿", qizheng::EarthlyBranch::Yin, jia, zi,
+                 qizheng::StarPatternNature::Inauspicious},
+                {"福宫坐刃", qizheng::EarthlyBranch::Chou, jia, zi,
+                 qizheng::StarPatternNature::Inauspicious},
+                {"地雌战室", qizheng::EarthlyBranch::Shen, jia, zi,
+                 qizheng::StarPatternNature::Inauspicious},
+                {"雄破禄宫", qizheng::EarthlyBranch::Si, jia, zi,
+                 qizheng::StarPatternNature::Inauspicious},
+                {"刃雄守命", qizheng::EarthlyBranch::Wu,
+                 qizheng::HeavenlyStem::Bing,
+                 qizheng::EarthlyBranch::Xu,
+                 qizheng::StarPatternNature::Unclassified},
             }};
             for (const YearShenshaCase& item : shensha_cases) {
+                const qizheng::StarPatternContext case_context{
+                    std::nullopt, std::nullopt, item.year_stem,
+                    item.year_branch};
                 qizheng::Chart candidate = neutral;
                 candidate.life.palace = item.life;
                 bool found = false;
                 for (const qizheng::StarPatternMatch& hit :
-                     qizheng::star_patterns(candidate, year_context)) {
-                    if (check_context_match(
-                            hit, item.name,
-                            qizheng::StarPatternNature::Inauspicious)) {
+                     qizheng::star_patterns(candidate, case_context)) {
+                    if (check_context_match(hit, item.name,
+                                            item.nature)) {
                         found = true;
                     }
                 }
@@ -1429,17 +1447,51 @@ int main() {
                     ++failures;
                 }
             }
+            const qizheng::StarPatternContext jiazi_context{
+                std::nullopt, std::nullopt, jia, zi};
+            const qizheng::StarPatternContext bingxu_context{
+                std::nullopt, std::nullopt,
+                qizheng::HeavenlyStem::Bing,
+                qizheng::EarthlyBranch::Xu};
             qizheng::Chart missing_year = neutral;
             missing_year.life.palace =
-                qizheng::EarthlyBranch::You;
-            qizheng::Chart wrong_life = neutral;
-            wrong_life.life.palace =
+                qizheng::EarthlyBranch::Shen;
+            qizheng::Chart only_male_life = neutral;
+            only_male_life.life.palace =
+                qizheng::EarthlyBranch::Shen;
+            qizheng::Chart only_blade_life = neutral;
+            only_blade_life.life.palace =
+                qizheng::EarthlyBranch::Mao;
+            qizheng::Chart wrong_blade_life = neutral;
+            wrong_blade_life.life.palace =
                 qizheng::EarthlyBranch::Shen;
             if (has_match(qizheng::star_patterns(missing_year),
                           "刃临妻位") ||
-                has_match(qizheng::star_patterns(wrong_life,
-                                                 year_context),
-                          "刃临妻位")) {
+                has_match(qizheng::star_patterns(missing_year),
+                          "地雌战室") ||
+                has_match(qizheng::star_patterns(missing_year),
+                          "雄破禄宫") ||
+                has_match(qizheng::star_patterns(missing_year),
+                          "刃雄守命") ||
+                has_match(qizheng::star_patterns(wrong_blade_life,
+                                                 jiazi_context),
+                          "刃临妻位") ||
+                !has_match(
+                    qizheng::star_patterns(wrong_blade_life,
+                                           jiazi_context),
+                    "地雌战室") ||
+                has_match(qizheng::star_patterns(wrong_blade_life,
+                                                 jiazi_context),
+                          "雄破禄宫") ||
+                has_match(qizheng::star_patterns(wrong_blade_life,
+                                                 bingxu_context),
+                          "刃雄守命") ||
+                has_match(qizheng::star_patterns(only_male_life,
+                                                 jiazi_context),
+                          "刃雄守命") ||
+                has_match(qizheng::star_patterns(only_blade_life,
+                                                 jiazi_context),
+                          "刃雄守命")) {
                 std::puts("year shensha exclusion mismatch");
                 ++failures;
             }
