@@ -212,8 +212,10 @@ ctest --test-dir build-app --output-on-failure
   其余二十四表（六列四行）、四规则与快捷键，四凶行用危险色。
   西洋本命盘页显示按上升点定向的圆盘、
   十曜、十二宫宫头、全部主要相位与说明；太阳/太阴返照页复用其布局；
-  流年页以本命盘为参照系画内圈本命、外圈流年双轮与流年→本命相位，
-  右侧只列流年十曜与流年相位；推运页是次限推运双轮盘：内圈本命、外圈
+  流年页以本命盘为参照系画内圈本命、外圈流年双轮与流年→本命相位；
+  左表三列并列本命/流年宫头，流年块含流年上升/中天，右侧流年十曜并列
+  本命/流年宫位，相位表合并跨盘与流年自身相位；推运页是次限推运双轮盘：
+  内圈本命、外圈
   推运，宫头/上升/中天仍按推运时刻与本命地点/宫制重算，中心含推运自身与
   推运→本命相位，左侧“推运”块显示本命/目标/推运 UT1 与年龄；组合盘页
   复用单轮布局，圆盘/宫头/
@@ -316,8 +318,17 @@ ctest --test-dir build-app --output-on-failure
 - 已实现应用西洋流年双轮盘：盘种菜单固定六项中的“流年”（LAP/CLI 标识
   `transit`）；输入面板保持 540×610、七个字段，第七字段为流年/推运共享
   “目标时刻”（空=星盘时刻）；视图模型 `make_western_transit_view_model`
-  生成流年视图，页面为内圈本命、外圈流年双轮与中心流年→本命相位，右侧
-  仅列流年十曜/流年相位；真实 LAP/快照验证；详见下面项目记忆；
+  生成流年视图，页面为内圈本命、外圈流年双轮与中心流年→本命相位；后续
+  ADR-0051 加入流年自身角度/宫位与星体间相位；真实 LAP/快照验证；详见
+  下面项目记忆；
+- 已实现应用流年自身角度/宫位与流年星体间相位：以目标时刻 TDB/UT1/TT、
+  本命地点与宫制重建流年自身 `Chart`；`WesternViewModel` 增加
+  `transit_own_ascendant`/`midheaven`、`transit_own_houses`（12 宫头）、
+  `transit_own_body_houses` 与 `transit_own_aspects`；`transit_rows` 追加
+  “流年上升/流年中天”；页面左宫头表改为“宫/本命/流年”三列、流年十曜
+  宫位列显示“本命/流年宫”、相位表合并跨盘与流年自身（标题“跨盘 N ·
+  自身 M”，自身行“流→流”）；中心仍只画跨盘相位；`qizheng.app` 与真实
+  LAP/截图验证；详见下面项目记忆；
 - 已实现西洋次限推运时间键：`SecondaryProgressionOptions`/
   `SecondaryProgressionMoment`/`secondary_progression_moment`；默认
   1 天 = 1 回归年（365.2422 天），把目标 TDB 映射为推进 TDB；默认拒绝
@@ -408,8 +419,8 @@ ctest --test-dir build-app --output-on-failure
 - 下一步（尚未实现）：关系盘相位过滤/搜索；参考地点
   的城市库/可搜索地点列表（取两盘地点预设由 ADR-0045 实现）；推运日期
   范围搜索；再按 ADR-0016 继续比较等西洋进阶盘种；
-  流年日期范围搜索应用层（领域由 ADR-0050 实现）、
-  自身角度/宫位与星体间相位待后续；同时流年星与行限、星格、输入完善；
+  流年日期范围搜索应用层（领域由 ADR-0050 实现）待后续；同时流年星与
+  行限、星格、输入完善；
   星盘时刻与四柱用时仍为独立输入，统一到带时区/夏令时/真太阳时的单一
   本地出生时间也是后续工作。
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
@@ -432,8 +443,8 @@ ctest --test-dir build-app --output-on-failure
   交互，圆盘本身尚无指针交互）、应用安装与视觉回归也尚未实现；盘种菜单、西洋
   本命盘单页与时间/地点输入面板、太阳/太阴返照盘、流年叠盘领域与
   双轮流年页、流年相位范围搜索领域、次限推运时间键与推运双轮页已实现
-  （含逆向次限推运与推运→本命相位），流年日期搜索应用层/自身角度、推运
-  日期搜索尚未实现；关系盘与组合中点盘领域已
+  （含逆向次限推运与推运→本命相位），流年日期搜索应用层、推运日期搜索
+  尚未实现；关系盘与组合中点盘领域已
   实现，组合盘单轮页、双轮关系盘页、第二盘输入面板与组合盘参考地点面板
   已接入，但关系盘相位过滤/搜索尚未实现；比较盘与
   主限尚未实现；太阳弧角方向领域（ADR-0047）与双轮页面（ADR-0048）
@@ -1071,6 +1082,23 @@ ctest --test-dir build-app --output-on-failure
   `tests/western_test.cpp`、`tests/chart_jpl_test.cpp`；决定见
   [ADR-0050](docs/adr/0050-western-transit-range-search.md) 与
   `docs/WESTERN.md`。
+- **应用流年自身角度/宫位与流年星体间相位（2026-12-25，已实现）**：
+  视图模型在既有流年叠盘之外，以目标时刻的 TDB/UT1/TT、本命地点与宫制
+  另建自身 `Chart`，提取自身上升/中天、十二宫宫头、十曜自身宫位与星体
+  间相位；`WesternViewModel` 增加 `transit_own_ascendant`/
+  `transit_own_midheaven`、`transit_own_houses`、`transit_own_body_houses`
+  与 `transit_own_aspects`，`transit_rows` 追加“流年上升/流年中天”。
+  页面左表改为“宫/本命/流年”三列十二宫宫头，右侧“流年十曜”宫位列
+  显示“本命/流年宫”，相位表合并跨盘流年→本命与流年星体自身相位
+  （标题“跨盘 N · 自身 M”，跨盘行“流日→月”、自身行“流日→流月”，
+  超过 48 条三列）；中心仍只画跨盘相位；说明第 3-6 行同步改为左表
+  并列宫头、中心跨盘、十曜双宫位与相位表跨盘/自身。`qizheng.app` 的
+  流年测试核对目标时刻自身视图的上升/中天/宫头/自身宫位/自身相位与
+  空目标及显式目标行数；真实 LAP 重跑并重拍流年页（跨盘 45 · 自身 15）。
+  来源：`app/src/western_view_model.hpp/.cpp`、`western_page.cpp`、
+  `app/tests/app_test.cpp`；决定见
+  [ADR-0051](docs/adr/0051-app-transit-own-frame-and-aspects.md)、
+  `docs/APP.md`、`docs/WESTERN.md` 与 `docs/LAP.md`。
 
 ## 相关文档
 
@@ -1142,4 +1170,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0048](docs/adr/0048-app-western-solar-arc-chart.md)
 - [ADR-0049](docs/adr/0049-app-progression-double-wheel.md)
 - [ADR-0050](docs/adr/0050-western-transit-range-search.md)
+- [ADR-0051](docs/adr/0051-app-transit-own-frame-and-aspects.md)
 - [NOTICE.md](NOTICE.md)

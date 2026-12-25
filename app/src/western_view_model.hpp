@@ -93,8 +93,18 @@ struct WesternViewModel {
     std::array<WesternBodyRow, western::kBodyCount> transit_bodies{};
     /// 流年→本命主要相位表；进入其他盘种时为空。
     std::vector<WesternAspectRow> transit_aspects;
-    /// 流年盘的本命/流年/留空说明信息；进入其他盘种时为空。
+    /// 流年盘的本命/流年/流年上升/流年中天/留空说明信息；进入其他盘种时为空。
     std::vector<WesternRow> transit_rows;
+    /// 流年时刻自身上升/中天文本；进入其他盘种时为空。
+    std::string transit_own_ascendant;
+    std::string transit_own_midheaven;
+    /// 流年时刻自身十二宫宫头文本；进入其他盘种时为空行。
+    std::array<WesternRow, western::kHouseCount> transit_own_houses{};
+    /// 流年十曜自身宫位（按 kBodyOrder）；进入其他盘种为零。
+    std::array<std::uint8_t, western::kBodyCount>
+        transit_own_body_houses{};
+    /// 流年星体之间的主要相位表；进入其他盘种时为空。
+    std::vector<WesternAspectRow> transit_own_aspects;
     /// 推运盘的本命/目标/推运/年龄信息；进入其他盘种时为空。
     std::vector<WesternRow> progression_rows;
     /// 推运盘内圈的本命十曜；进入其他盘种时为空行。
@@ -167,8 +177,10 @@ make_western_return_view_model(const EphemerisProvider& provider,
 /// 由本命请求与可选目标时刻构建流年叠盘视图模型。
 ///
 /// `target` 为空时使用本命时刻；流年十曜在目标 TDB 计算，宫位按本命
-/// 宫头，中心相位表只列流年十曜→本命十曜。目标时刻自身的上升/中天与
-/// 宫位不计算。
+/// 宫头。另以目标时刻的 TDB/UT1/TT、本命地点与宫制重建流年自身 `Chart`，
+/// 保存其上升/中天、十二宫宫头、十曜自身宫位与星体间主要相位；
+/// `transit_aspects` 只列流年→本命跨盘相位，流年自身相位另存
+/// `transit_own_aspects`。中心仍只画跨盘相位。
 [[nodiscard]] std::expected<WesternViewModel, std::string>
 make_western_transit_view_model(
     const EphemerisProvider& provider,

@@ -324,9 +324,54 @@ make_western_transit_view_model(
         return std::unexpected(
             "transit civil time conversion failed");
     }
+    const western::ChartRequest own_request{
+        moment.jd_tdb, moment.jd_ut1, moment.jd_tt,
+        natal_request.location, natal_request.options};
+    auto own_view = make_western_view_model(provider, own_request);
+    if (!own_view) {
+        return std::unexpected(
+            "transit own chart: " + own_view.error());
+    }
+    view->transit_own_ascendant = own_view->ascendant;
+    view->transit_own_midheaven = own_view->midheaven;
+    view->transit_own_houses = own_view->houses;
+    for (std::size_t index = 0; index < western::kBodyCount; ++index) {
+        view->transit_own_body_houses[index] =
+            own_view->chart.bodies[index].house;
+    }
+    view->transit_own_aspects.reserve(
+        own_view->chart.aspects.size());
+    for (const western::Aspect& aspect : own_view->chart.aspects) {
+        const auto first = std::find(
+            western::kBodyOrder.begin(), western::kBodyOrder.end(),
+            aspect.first);
+        const auto second = std::find(
+            western::kBodyOrder.begin(), western::kBodyOrder.end(),
+            aspect.second);
+        if (first == western::kBodyOrder.end() ||
+            second == western::kBodyOrder.end()) {
+            return std::unexpected(
+                "transit own aspect body is not in kBodyOrder");
+        }
+        const std::size_t first_index =
+            static_cast<std::size_t>(first - western::kBodyOrder.begin());
+        const std::size_t second_index =
+            static_cast<std::size_t>(second - western::kBodyOrder.begin());
+        WesternAspectRow row;
+        row.text = "流" +
+                   std::string{kBodyShortNames[first_index]} +
+                   "→流" +
+                   std::string{kBodyShortNames[second_index]} + " " +
+                   std::string{western::aspect_name(aspect.kind)} +
+                   " " + fixed(aspect.separation_deg, 1) + "°/" +
+                   fixed(aspect.orb_deg, 1) + "°";
+        view->transit_own_aspects.push_back(std::move(row));
+    }
     view->transit_rows = {
         WesternRow{"本命", "UT1 " + format_civil_time(*natal_civil)},
         WesternRow{"流年", "UT1 " + format_civil_time(*transit_civil)},
+        WesternRow{"流年上升", view->transit_own_ascendant},
+        WesternRow{"流年中天", view->transit_own_midheaven},
     };
     if (!target) {
         view->transit_rows.push_back(

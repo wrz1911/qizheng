@@ -1123,6 +1123,76 @@ template <std::size_t N>
     return LIBLIUI_RESULT_OK;
 }
 
+[[nodiscard]] libliui_result draw_transit_house_table(
+    const PageSurface& surface, const WesternViewModel& view) {
+    if (const auto result = draw_section_heading(
+            surface, kLeftX, 190.0f, kLeftWidth, "本命/流年十二宫宫头");
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    TextStyle header;
+    TextStyle label;
+    TextStyle value;
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text_dim, 10.0f, false,
+            header);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text_dim, 10.8f, false, label);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.style(
+            TextRole::label, ThemeColor::text, 10.8f, false, value);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    constexpr float kBaseX = kLeftX + 88.0f;
+    constexpr float kTransitX = kLeftX + 204.0f;
+    if (const auto result = surface.text_row(
+            kLeftX, 210.0f, 18.0f, "宫", header);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.text_row(
+            kBaseX, 210.0f, 18.0f, "本命", header);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.text_row(
+            kTransitX, 210.0f, 18.0f, "流年", header);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    constexpr float kRowTop = 232.0f;
+    constexpr float kRowHeight = 20.2f;
+    for (std::size_t index = 0; index < view.houses.size(); ++index) {
+        const float top =
+            kRowTop + kRowHeight * static_cast<float>(index);
+        if (const auto result = surface.text_row(
+                kLeftX, top, kRowHeight, view.houses[index].label,
+                label);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        if (const auto result = surface.text_row(
+                kBaseX, top, kRowHeight, view.houses[index].value,
+                value);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        if (const auto result = surface.text_row(
+                kTransitX, top, kRowHeight,
+                view.transit_own_houses[index].value, value);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
 [[nodiscard]] libliui_result draw_house_table(
     const PageSurface& surface, const WesternViewModel& view) {
     const bool progression = !view.progression_rows.empty();
@@ -1131,6 +1201,9 @@ template <std::size_t N>
     const bool solar_arc = !view.solar_arc_rows.empty();
     if (relationship) {
         return draw_relationship_house_table(surface, view);
+    }
+    if (view.transit.has_value()) {
+        return draw_transit_house_table(surface, view);
     }
     if (const auto result = draw_section_heading(
             surface, kLeftX, 190.0f, kLeftWidth,
@@ -1199,10 +1272,10 @@ template <std::size_t N>
                   "星座：热带黄道，每宫 30°。",
                   placidus ? "宫头：Placidus 半日弧三等分。"
                            : "宫头：整宫制以星座 0° 为界。",
-                  "内圈本命，外圈流年；落宫按本命宫头。",
+                  "内圈本命，外圈流年；左表列本命/流年宫头。",
                   "中心线为流年→本命相位。",
-                  "流年不含自身上升/中天/宫位；速度 ±0.5 天。",
-                  "相位表给出实际角距与容许度。",
+                  "流年十曜列本命/流年宫位；速度 ±0.5 天。",
+                  "相位表含跨盘与流年自身，给出角距/容许度。",
               }
             : solar_arc
                   ? std::array<std::string_view, 6>{
@@ -1373,7 +1446,8 @@ template <std::size_t N>
     }
         if (const auto result = surface.text_row(
                 kHouseX, kHeaderTop, kHeaderHeight,
-                transit || solar_arc ? "本命宫位"
+                transit ? "本命/流年宫"
+                        : solar_arc ? "本命宫位"
                         : composite ? "合成宫位" : "宫位", header);
         result != LIBLIUI_RESULT_OK) {
         return result;
@@ -1417,8 +1491,16 @@ template <std::size_t N>
             result != LIBLIUI_RESULT_OK) {
             return result;
         }
+        std::string house_text = row.house;
+        if (transit) {
+            const std::uint8_t own_house =
+                view.transit_own_body_houses[index];
+            if (own_house > 0) {
+                house_text += "/" + std::to_string(own_house) + "宫";
+            }
+        }
         if (const auto result = surface.text_row(
-                kHouseX, top, kRowHeight, row.house, house);
+                kHouseX, top, kRowHeight, house_text, house);
             result != LIBLIUI_RESULT_OK) {
             return result;
         }
@@ -1538,6 +1620,7 @@ template <std::size_t N>
     const bool relationship = !view.relationship_rows.empty();
     const bool solar_arc = !view.solar_arc_rows.empty();
     std::vector<WesternAspectRow> progression_aspects;
+    std::vector<WesternAspectRow> transit_aspects;
     const std::vector<WesternAspectRow>* aspect_rows = &view.aspects;
     if (progression) {
         progression_aspects = view.aspects;
@@ -1549,22 +1632,33 @@ template <std::size_t N>
     } else if (solar_arc) {
         aspect_rows = &view.solar_arc_aspects;
     } else if (transit) {
-        aspect_rows = &view.transit_aspects;
+        transit_aspects = view.transit_aspects;
+        transit_aspects.insert(transit_aspects.end(),
+                               view.transit_own_aspects.begin(),
+                               view.transit_own_aspects.end());
+        aspect_rows = &transit_aspects;
     } else if (relationship) {
         aspect_rows = &view.relationship_aspects;
     }
     const auto& aspects = *aspect_rows;
-    const std::string heading =
-        progression
-            ? "推运相位（自身 " +
+    std::string heading;
+    if (progression) {
+        heading = "推运相位（自身 " +
                   std::to_string(view.aspects.size()) + " · 跨盘 " +
                   std::to_string(view.progression_cross_aspects.size()) +
-                  "）"
-            : (solar_arc ? "太阳弧相位（"
-                     : transit ? "流年相位（"
+                  "）";
+    } else if (transit) {
+        heading = "流年相位（跨盘 " +
+                  std::to_string(view.transit_aspects.size()) +
+                  " · 自身 " +
+                  std::to_string(view.transit_own_aspects.size()) + "）";
+    } else {
+        heading =
+            (solar_arc ? "太阳弧相位（"
                      : composite ? "组合相位（"
                      : relationship ? "跨盘相位（" : "主要相位（") +
-                  std::to_string(aspects.size()) + "）";
+            std::to_string(aspects.size()) + "）";
+    }
     if (const auto result = draw_section_heading(
             surface, kRightX, 354.0f, kRightWidth, heading);
         result != LIBLIUI_RESULT_OK) {
@@ -1589,7 +1683,7 @@ template <std::size_t N>
             kRightX, kHeaderTop, kHeaderHeight,
             solar_arc ? "太阳弧→本命 相位 角距/容许度"
             : progression ? "自身 / 推→本命 相位 角距/容许度"
-            : transit ? "流年→本命 相位 角距/容许度"
+            : transit ? "跨盘 / 流年自身 相位 角距/容许度"
                     : relationship
                           ? "第一盘→第二盘 相位 角距/容许度"
                           : "星曜 相位 角距/容许度",

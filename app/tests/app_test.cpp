@@ -259,11 +259,13 @@ int main() {
             empty_transit->subtitle != "流年盘 · Placidus" ||
             !empty_transit->transit ||
             empty_transit->transit_bodies[0].name != "太阳" ||
-            empty_transit->transit_rows.size() != 3 ||
+            empty_transit->transit_rows.size() != 5 ||
             empty_transit->transit_rows[0].label != "本命" ||
             empty_transit->transit_rows[1].label != "流年" ||
-            empty_transit->transit_rows[2].label != "说明" ||
-            empty_transit->transit_rows[2].value !=
+            empty_transit->transit_rows[2].label != "流年上升" ||
+            empty_transit->transit_rows[3].label != "流年中天" ||
+            empty_transit->transit_rows[4].label != "说明" ||
+            empty_transit->transit_rows[4].value !=
                 "目标时刻留空，取星盘时刻" ||
             empty_transit->transit_rows[1].value !=
                 empty_transit->transit_rows[0].value ||
@@ -277,6 +279,46 @@ int main() {
                 empty_transit->transit_aspects.size()) {
             std::puts("empty transit view mismatch");
             ++failures;
+        } else {
+            if (empty_transit->transit_own_ascendant !=
+                    western_view->ascendant ||
+                empty_transit->transit_own_midheaven !=
+                    western_view->midheaven ||
+                empty_transit->transit_rows[2].value !=
+                    empty_transit->transit_own_ascendant ||
+                empty_transit->transit_rows[3].value !=
+                    empty_transit->transit_own_midheaven ||
+                empty_transit->transit_own_aspects.size() !=
+                    western_view->aspects.size()) {
+                std::puts("empty transit own angles/aspects mismatch");
+                ++failures;
+            }
+            if (!empty_transit->transit_own_aspects.empty() &&
+                (!contains(empty_transit->transit_own_aspects[0].text,
+                           "流") ||
+                 !contains(empty_transit->transit_own_aspects[0].text,
+                           "→流"))) {
+                std::puts("empty transit own aspect format mismatch");
+                ++failures;
+            }
+            for (std::size_t index = 0;
+                 index < qizheng::western::kHouseCount; ++index) {
+                if (empty_transit->transit_own_houses[index].value !=
+                    western_view->houses[index].value) {
+                    std::puts("empty transit own house mismatch");
+                    ++failures;
+                    break;
+                }
+            }
+            for (std::size_t index = 0;
+                 index < qizheng::western::kBodyCount; ++index) {
+                if (empty_transit->transit_own_body_houses[index] !=
+                    western_view->chart.bodies[index].house) {
+                    std::puts("empty transit own body house mismatch");
+                    ++failures;
+                    break;
+                }
+            }
         }
         const auto transit_tt = qizheng::tt_jd_from_tdb(kJd + 10.0);
         if (!transit_tt) {
@@ -289,9 +331,11 @@ int main() {
                 qizheng::app::make_western_transit_view_model(
                     provider, western_request, moment);
             if (!transit_view ||
-                transit_view->transit_rows.size() != 2 ||
+                transit_view->transit_rows.size() != 4 ||
                 transit_view->transit_rows[0].label != "本命" ||
                 transit_view->transit_rows[1].label != "流年" ||
+                transit_view->transit_rows[2].label != "流年上升" ||
+                transit_view->transit_rows[3].label != "流年中天" ||
                 transit_view->transit_rows[0].value ==
                     transit_view->transit_rows[1].value ||
                 !transit_view->transit ||
@@ -309,6 +353,63 @@ int main() {
                 !contains(transit_view->transit_aspects[0].text, "→")) {
                 std::puts("explicit transit view mismatch");
                 ++failures;
+            } else {
+                const auto own_view =
+                    qizheng::app::make_western_view_model(
+                        provider,
+                        qizheng::western::ChartRequest{
+                            moment.jd_tdb, moment.jd_ut1,
+                            moment.jd_tt, western_request.location,
+                            western_request.options});
+                if (!own_view ||
+                    transit_view->transit_own_ascendant !=
+                        own_view->ascendant ||
+                    transit_view->transit_own_midheaven !=
+                        own_view->midheaven ||
+                    transit_view->transit_rows[2].value !=
+                        own_view->ascendant ||
+                    transit_view->transit_rows[3].value !=
+                        own_view->midheaven ||
+                    transit_view->transit_own_aspects.size() !=
+                        own_view->aspects.size()) {
+                    std::puts("explicit transit own chart mismatch");
+                    ++failures;
+                } else {
+                    if (!transit_view->transit_own_aspects.empty() &&
+                        (!contains(transit_view->transit_own_aspects[0]
+                                       .text,
+                                   "流") ||
+                         !contains(transit_view->transit_own_aspects[0]
+                                       .text,
+                                   "→流"))) {
+                        std::puts(
+                            "explicit transit own aspect format mismatch");
+                        ++failures;
+                    }
+                    for (std::size_t index = 0;
+                         index < qizheng::western::kHouseCount;
+                         ++index) {
+                        if (transit_view->transit_own_houses[index]
+                                .value !=
+                            own_view->houses[index].value) {
+                            std::puts(
+                                "explicit transit own house mismatch");
+                            ++failures;
+                            break;
+                        }
+                    }
+                    for (std::size_t index = 0;
+                         index < qizheng::western::kBodyCount;
+                         ++index) {
+                        if (transit_view->transit_own_body_houses[index] !=
+                            own_view->chart.bodies[index].house) {
+                            std::puts(
+                                "explicit transit own body house mismatch");
+                            ++failures;
+                            break;
+                        }
+                    }
+                }
             }
             const auto bad_transit =
                 qizheng::app::make_western_transit_view_model(
