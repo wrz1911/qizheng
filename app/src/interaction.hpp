@@ -1,0 +1,26 @@
+#pragma once
+
+#include "libliui/core/input.hpp"
+
+#include "qizheng/chart.hpp"
+#include "qizheng/life.hpp"
+#include "qizheng/self.hpp"
+
+namespace qizheng::app {
+
+/// 时支按十二支循环前后移动。
+[[nodiscard]] EarthlyBranch step_hour_branch(EarthlyBranch branch,
+                                             int delta) noexcept;
+
+/// 在太阴为身与生时逆酉之间切换。
+[[nodiscard]] SelfPalaceModel
+toggle_self_palace_model(SelfPalaceModel model) noexcept;
+
+/// 将方向键映射到排盘请求。
+///
+/// 左/右改变时支（允许按键重复）；上/下切换身宫法（忽略重复事件，
+/// 避免按住时来回翻转）。其他按键或释放事件返回 false。
+[[nodiscard]] bool apply_chart_key(const libliui::core::KeyEvent& event,
+                                   ChartRequest& request) noexcept;
+
+}  // namespace qizheng::app

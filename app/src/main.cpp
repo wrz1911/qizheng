@@ -13,12 +13,14 @@
 #include <string>
 #include <string_view>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <png.h>
 
 #include "libliui/core/application.hpp"
 #include "libliui/core/canvas.hpp"
+#include "libliui/core/input.hpp"
 #include "libliui/core/window.hpp"
 #include "libliui/ui/theme.hpp"
 #include "libliui/xun.hpp"
@@ -26,6 +28,7 @@
 #include "qizheng/chart.hpp"
 #include "qizheng/ephemeris/jpl.hpp"
 
+#include "interaction.hpp"
 #include "scene.hpp"
 #include "view_model.hpp"
 
@@ -62,6 +65,7 @@ void print_usage(const char* program) {
         "  --self-palace NAME 身宫法：moon（太阴为身，默认）或 hour（生时逆酉）\n"
         "  --snapshot PATH    渲染一帧并保存 PNG 后退出\n"
         "  --help             显示本帮助\n"
+        "  交互：←/→ 切换时支，↑/↓ 切换身宫法。\n"
         "时间以显式儒略日输入；本版不做时区、夏令时或 UTC→UT1 换算。\n",
         program, QIZHENG_DEFAULT_EPHEMERIS);
 }
@@ -253,19 +257,18 @@ int main(int argc, char** argv) {
     }
     qizheng::ChartOptions chart_options;
     chart_options.self_palace_model = options.self_palace;
-    const qizheng::ChartRequest request{
+    qizheng::ChartRequest request{
         options.jd_tdb, options.jd_ut1, options.hour_branch,
         chart_options};
+    const std::string ephemeris_name =
+        std::filesystem::path(options.ephemeris).filename().string();
     auto view = qizheng::app::make_chart_view_model(*ephemeris, request);
     if (!view) {
         std::fprintf(stderr, "排盘失败: %s\n", view.error().c_str());
         return 1;
     }
-    view->footer =
-        "星历 " + std::filesystem::path(options.ephemeris).filename().string() +
-        " · " + view->footer;
-    const libliui::xun::Scene scene =
-        qizheng::app::build_scene(*view);
+    view->footer = "星历 " + ephemeris_name + " · " + view->footer;
+    libliui::xun::Scene scene = qizheng::app::build_scene(*view);
 
     auto application = Application::create(Backend::Wayland);
     if (!application) {
@@ -289,6 +292,20 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "注册命盘叶子失败\n");
         return 1;
     }
+
+    auto rebuild_view = [&]() -> bool {
+        auto next =
+            qizheng::app::make_chart_view_model(*ephemeris, request);
+        if (!next) {
+            std::fprintf(stderr, "排盘失败: %s\n",
+                         next.error().c_str());
+            return false;
+        }
+        next->footer = "星历 " + ephemeris_name + " · " + next->footer;
+        *view = std::move(*next);
+        scene = qizheng::app::build_scene(*view);
+        return true;
+    };
 
     const bool snapshot = !options.snapshot.empty();
     std::vector<std::uint8_t> captured;
@@ -353,11 +370,23 @@ int main(int argc, char** argv) {
     callbacks.close = [&] {
         (void)application->stop();
     };
+    callbacks.key = [&](const libliui::core::KeyEvent& event) {
+        if (!qizheng::app::apply_chart_key(event, request)) {
+            return;
+        }
+        if (!rebuild_view()) {
+            return;
+        }
+        if (window) {
+            (void)window->request_frame();
+        }
+    };
 
     auto created = Window::create(
         *application,
         Window::Options{.width = 1200, .height = 800,
-                        .title = "七政四余 · qizheng"},
+                        .title =
+                            "七政四余 · qizheng（←/→ 时支，↑/↓ 身法）"},
         std::move(callbacks));
     if (!created) {
         print_libliui_error("创建窗口失败", created.error());

@@ -1,11 +1,16 @@
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <string>
 #include <string_view>
 
+#include <xkbcommon/xkbcommon-keysyms.h>
+
+#include "libliui/core/input.hpp"
 #include "libliui/ui/theme.hpp"
 #include "libliui/xun.hpp"
+#include "interaction.hpp"
 #include "scene.hpp"
 #include "view_model.hpp"
 
@@ -61,6 +66,16 @@ bool contains(std::string_view text, std::string_view needle) {
 
 bool near(double actual, double expected, double tolerance) {
     return std::abs(actual - expected) <= tolerance;
+}
+
+libliui::core::KeyEvent key_event(std::uint32_t keysym,
+                                  bool pressed = true,
+                                  bool repeat = false) {
+    libliui::core::KeyEvent event;
+    event.keysym = keysym;
+    event.pressed = pressed;
+    event.repeat = repeat;
+    return event;
 }
 
 const libliui::xun::Node* find_scene_node(
@@ -235,6 +250,100 @@ int main() {
         hour_view->limit_age != "起限 15 岁" ||
         !contains(hour_view->footer, "身法 生时逆酉")) {
         std::puts("hour-to-you view mismatch");
+        ++failures;
+    }
+
+    if (qizheng::app::step_hour_branch(qizheng::EarthlyBranch::Xu, 1) !=
+            qizheng::EarthlyBranch::Hai ||
+        qizheng::app::step_hour_branch(qizheng::EarthlyBranch::Xu, -1) !=
+            qizheng::EarthlyBranch::You ||
+        qizheng::app::step_hour_branch(qizheng::EarthlyBranch::Hai, 1) !=
+            qizheng::EarthlyBranch::Zi ||
+        qizheng::app::step_hour_branch(qizheng::EarthlyBranch::Zi, -1) !=
+            qizheng::EarthlyBranch::Hai) {
+        std::puts("hour branch wrapping mismatch");
+        ++failures;
+    }
+    const auto invalid_branch =
+        static_cast<qizheng::EarthlyBranch>(99);
+    if (qizheng::app::step_hour_branch(invalid_branch, 1) !=
+        invalid_branch) {
+        std::puts("invalid hour branch should be unchanged");
+        ++failures;
+    }
+    if (qizheng::app::toggle_self_palace_model(
+            qizheng::SelfPalaceModel::Moon) !=
+            qizheng::SelfPalaceModel::HourToYou ||
+        qizheng::app::toggle_self_palace_model(
+            qizheng::SelfPalaceModel::HourToYou) !=
+            qizheng::SelfPalaceModel::Moon) {
+        std::puts("self palace toggle mismatch");
+        ++failures;
+    }
+
+    qizheng::ChartRequest left_request{
+        kJd, kJd, qizheng::EarthlyBranch::Xu};
+    if (!qizheng::app::apply_chart_key(
+            key_event(XKB_KEY_Left), left_request) ||
+        left_request.hour_branch != qizheng::EarthlyBranch::You) {
+        std::puts("left key did not step the hour branch");
+        ++failures;
+    }
+    const auto left_view =
+        qizheng::app::make_chart_view_model(provider, left_request);
+    if (!left_view || left_view->life_palace != "命宫 酉") {
+        std::puts("left key view did not move the life palace");
+        ++failures;
+    }
+
+    qizheng::ChartRequest right_request{
+        kJd, kJd, qizheng::EarthlyBranch::Xu};
+    if (!qizheng::app::apply_chart_key(
+            key_event(XKB_KEY_Right), right_request) ||
+        right_request.hour_branch != qizheng::EarthlyBranch::Hai) {
+        std::puts("right key did not step the hour branch");
+        ++failures;
+    }
+    const auto right_view =
+        qizheng::app::make_chart_view_model(provider, right_request);
+    if (!right_view || right_view->life_palace != "命宫 未") {
+        std::puts("right key view did not move the life palace");
+        ++failures;
+    }
+
+    qizheng::ChartRequest self_request{
+        kJd, kJd, qizheng::EarthlyBranch::Xu};
+    if (!qizheng::app::apply_chart_key(
+            key_event(XKB_KEY_Up), self_request) ||
+        self_request.options.self_palace_model !=
+            qizheng::SelfPalaceModel::HourToYou) {
+        std::puts("up key did not toggle self palace model");
+        ++failures;
+    }
+    const auto self_view =
+        qizheng::app::make_chart_view_model(provider, self_request);
+    if (!self_view || self_view->self_palace != "身宫 辰") {
+        std::puts("self palace key view mismatch");
+        ++failures;
+    }
+
+    qizheng::ChartRequest repeat_request{
+        kJd, kJd, qizheng::EarthlyBranch::Xu};
+    if (qizheng::app::apply_chart_key(
+            key_event(XKB_KEY_Up, true, true), repeat_request) ||
+        repeat_request.options.self_palace_model !=
+            qizheng::SelfPalaceModel::Moon) {
+        std::puts("repeated self palace key should be ignored");
+        ++failures;
+    }
+    qizheng::ChartRequest release_request{
+        kJd, kJd, qizheng::EarthlyBranch::Xu};
+    if (qizheng::app::apply_chart_key(
+            key_event(XKB_KEY_Left, false), release_request) ||
+        release_request.hour_branch != qizheng::EarthlyBranch::Xu ||
+        qizheng::app::apply_chart_key(
+            key_event(XKB_KEY_a), release_request)) {
+        std::puts("release or unrelated key should be ignored");
         ++failures;
     }
 

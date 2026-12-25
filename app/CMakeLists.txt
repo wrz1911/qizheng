@@ -32,6 +32,7 @@ find_package(Threads REQUIRED)
 
 add_library(qizheng_app_view STATIC
     src/view_model.cpp
+    src/interaction.cpp
     src/scene.cpp
     src/wheel.cpp)
 target_compile_features(qizheng_app_view PUBLIC cxx_std_26)

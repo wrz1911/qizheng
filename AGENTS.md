@@ -137,7 +137,8 @@ ctest --test-dir build-app --output-on-failure
 - 已实现身宫与身度：`SelfPalaceModel`（默认 `Moon` 太阴为身，可选
   `HourToYou` 生时逆酉）、`SelfPoint`、`self_palace`、`self_point`；
   身度固定取太阴授时历宿度；`ChartOptions::self_palace_model`、`Chart::self`
-  已接入；应用圆心显示命/身四行、页脚显示身法，命令行 `--self-palace`；
+  已接入；应用圆心显示命宫/命度、身宫/身度与起限，页脚显示身法，
+  命令行 `--self-palace`；
   口径见 ADR-0005；
 - 已导入 GoodStar `dignity.json`（CC BY 4.0）并实现庙旺查表：
   `DignityState`（垣、庙、旺、乐、喜、怒）、`DignitySet`、`dignity_set`、
@@ -159,8 +160,9 @@ ctest --test-dir build-app --output-on-failure
   4 规则，多星“木孛”保留为两颗；应用与 `Chart` 尚未接入化曜；
   见 ADR-0009 与 HUAYAO.md；
 - 已实现可选 `app/` 首版：libliui Wayland 窗口、Xun 场景、Canvas 命盘环、
-  真实 DE440s 排盘、命/身、起限、十一曜表（含庙旺）、显式 TDB/UT1/时支参数与 PNG 快照；纯视图
-  模型与场景分层，应用测试 `qizheng.app` 无头验证布局；真实窗口快照已检查；
+  真实 DE440s 排盘、命/身、起限、十一曜表（含庙旺）、方向键切换时支/身宫法、
+  显式 TDB/UT1/时支参数与 PNG 快照；纯视图模型与场景分层，应用测试
+  `qizheng.app` 无头验证布局与键盘映射；真实窗口快照已检查；
   详见 [docs/APP.md](docs/APP.md)；
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
 - 本地有数据时默认 `ctest` 为 15/15 通过；无数据时两个 JPL 依赖测试按 77 跳过；
@@ -169,8 +171,9 @@ ctest --test-dir build-app --output-on-failure
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、神煞其余表与规则、星格等
   其余规则，以及大限虚岁到具体历法日期的时间轴、行限/顶度；化曜已有独立
-  API，但四柱/节气月推算、`Chart` 接入与应用化曜面板尚未实现；应用内时间
-  输入/交互、应用安装与视觉回归也尚未实现；外行星
+  API，但四柱/节气月推算、`Chart` 接入与应用化曜面板尚未实现；应用内
+  日期/时间输入、时支直接选择/日时步进、主题与盘面指针交互、应用安装与
+  视觉回归也尚未实现；外行星
   仍用质心段；GoodStar 其余数表待导入。
 
 ## 工作方式
