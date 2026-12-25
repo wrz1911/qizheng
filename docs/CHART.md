@@ -12,6 +12,10 @@
 - `branch_ruler(branch)`：十二宫支主星（宫主）查表，返回土、土、木、
   火、金、水、日、月、水、金、火、木；无效宫支返回空值。映射与来源见
   [ADR-0058](adr/0058-branch-rulers-and-ring-labels.md)。
+- `mansion_ruler(mansion)`：二十八宿的宿度主（木、金、土、日、月、火、
+  水）查表，如角木、亢金、房日、心月；无效宿返回空值。应用把宿名与
+  度主连写显示，映射见
+  [ADR-0067](adr/0067-qizheng-mansion-ruler-labels.md)。
 - `JiduModel::TrueNode`（默认）/ `MeanNode`：计都口径，详见
   [ADR-0002](adr/0002-four-remainders.md)。
 - `SelfPalaceModel::Moon`（默认太阴为身）/ `HourToYou`（生时逆数至酉）：
@@ -87,7 +91,8 @@
 
 - `qizheng.chart` 使用测试用 provider，核对十一曜顺序、日/月/五星位置、
   真/平均计都口径、罗睺对宫、月孛平均远地点、紫气、命宫命度、身宫身度、
-  大限起岁、庙旺、人事宫、十二宫支主星映射、无效宫支与错误传播。
+  大限起岁、庙旺、人事宫、十二宫支主星与二十八宿度主映射、无效输入与
+  错误传播。
 - `qizheng.chart_jpl` 使用本机 `de440s.bsp`，在 JD 2461000.5 构建排盘，
   与 provider 的视位置、交点/远地点和 2025 年太阳/命宫/身宫结果核对；
   没有数据时该测试按 77 跳过。

@@ -136,6 +136,35 @@ int main() {
             ++failures;
         }
     }
+    {
+        using qizheng::ChartBody;
+        using qizheng::Mansion;
+        constexpr std::array<ChartBody, qizheng::kMansionCount> kRulers = {
+            ChartBody::Jupiter, ChartBody::Venus,   ChartBody::Saturn,
+            ChartBody::Sun,     ChartBody::Moon,    ChartBody::Mars,
+            ChartBody::Mercury, ChartBody::Jupiter, ChartBody::Venus,
+            ChartBody::Saturn,  ChartBody::Sun,     ChartBody::Moon,
+            ChartBody::Mars,    ChartBody::Mercury, ChartBody::Jupiter,
+            ChartBody::Venus,   ChartBody::Saturn,  ChartBody::Sun,
+            ChartBody::Moon,    ChartBody::Mars,    ChartBody::Mercury,
+            ChartBody::Jupiter, ChartBody::Venus,   ChartBody::Saturn,
+            ChartBody::Sun,     ChartBody::Moon,    ChartBody::Mars,
+            ChartBody::Mercury,
+        };
+        bool rulers_ok = true;
+        for (std::size_t mansion = 0; mansion < kRulers.size(); ++mansion) {
+            const auto ruler = qizheng::mansion_ruler(
+                static_cast<Mansion>(mansion));
+            if (!ruler || *ruler != kRulers[mansion]) {
+                rulers_ok = false;
+            }
+        }
+        if (!rulers_ok || qizheng::mansion_ruler(
+                              static_cast<Mansion>(99))) {
+            std::puts("mansion rulers mismatch");
+            ++failures;
+        }
+    }
 
     const qizheng::ChartRequest request{kJd, kJd,
                                         qizheng::EarthlyBranch::Xu};

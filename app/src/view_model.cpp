@@ -80,6 +80,14 @@ namespace {
     return std::string{name};
 }
 
+[[nodiscard]] std::string mansion_label(Mansion mansion) {
+    std::string label = node_name(mansion_name(mansion));
+    if (const auto ruler = mansion_ruler(mansion)) {
+        label += node_name(chart_body_name(*ruler));
+    }
+    return label;
+}
+
 [[nodiscard]] std::string self_model_label(SelfPalaceModel model) {
     switch (model) {
         case SelfPalaceModel::Moon: return "太阴为身";
@@ -287,14 +295,12 @@ make_chart_view_model(const EphemerisProvider& provider,
     view.life_palace =
         "命宫 " + node_name(branch_name(view.chart.life.palace));
     view.life_degree =
-        "命度 " +
-        node_name(mansion_name(view.chart.life.position.mansion)) + " " +
+        "命度 " + mansion_label(view.chart.life.position.mansion) + " " +
         fixed(view.chart.life.position.ancient_degree, 2) + " 古度";
     view.self_palace =
         "身宫 " + node_name(branch_name(view.chart.self.palace));
     view.self_degree =
-        "身度 " +
-        node_name(mansion_name(view.chart.self.position.mansion)) + " " +
+        "身度 " + mansion_label(view.chart.self.position.mansion) + " " +
         fixed(view.chart.self.position.ancient_degree, 2) + " 古度";
     view.limit_age =
         "起限 " + std::to_string(view.chart.limit.first_age) + " 岁";
@@ -448,7 +454,7 @@ make_chart_view_model(const EphemerisProvider& provider,
         row.name = node_name(chart_body_name(position.body));
         row.house = node_name(house_name(position.house));
         row.branch = node_name(branch_name(position.palace));
-        row.mansion = node_name(mansion_name(position.mansion.mansion));
+        row.mansion = mansion_label(position.mansion.mansion);
         row.mansion_degree = fixed(position.mansion.ancient_degree, 2);
         row.dignity = dignity_text(position.dignities);
         if (position.ecliptic_longitude_deg) {

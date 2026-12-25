@@ -214,7 +214,8 @@ ctest --test-dir build-app --output-on-failure
   固定输入面板、第二盘输入浮层与组合盘宫头/参考地点面板。每个盘种仍是
   1640×900 基准的单一整页浅色盘面，页面区域变化时等比缩放，不增加
   显示模式或主题切换。七政四余页的圆环按实际宫界、宿界
-  与度数排布，二十八宿带内外缘各有一圈按实际黄经的 1°/5° 刻度，宫支环显示“宫主+卦+宫支”（如“土坎子”“金兑酉”），圆心为命宫/身宫/
+  与度数排布，二十八宿带内外缘各有一圈按实际黄经的 1°/5° 刻度，命度/身度
+  与十一曜表的宿名带度主（如“参水”“氐土”），宫支环显示“宫主+卦+宫支”（如“土坎子”“金兑酉”），圆心为命宫/身宫/
   起限摘要，宫位环外是十二宫大限起岁环
   及虚岁年格细刻度；选择流年虚岁后圆心追加“大限 宫名”与
   “流年 年柱 · N 岁”（排成五行），环上以蓝色高亮所在大限宫段、
@@ -1233,6 +1234,22 @@ ctest --test-dir build-app --output-on-failure
   [ADR-0058](docs/adr/0058-branch-rulers-and-ring-labels.md)、
   `docs/CHART.md`、`docs/HOUSES.md`、`docs/APP.md` 与
   `docs/JAVA-RENDERING.md`。
+- **七政宿度主标注（2026-12-26，已实现）**：核对 Java
+  `full_stellar_signs`/`half_stellar_signs` 与 `full_use_half=1`，
+  确认其宿环用单字、度数文本用带度主全名。领域 `chart.hpp`/`src/chart.cpp`
+  新增 `mansion_ruler(Mansion)`，按角木、亢金、氐土、房日、心月、尾火、
+  箕水、斗木、牛金、女土、虚日、危月、室火、壁水、奎木、娄金、胃土、
+  昴日、毕月、觜火、参水、井木、鬼金、柳土、星日、张月、翼火、轸水
+  返回对应 `ChartBody`，无效宿为空；映射不抄 Java 属性表。应用
+  `mansion_label` 把宿名+度主用于命度、身度与十一曜表“宿/古度”列
+  （如“命度 参水 1.86 古度”“氐土 13.25”），紫气同样显示；宿环保持
+  单字，四煞/神煞文本不变。`qizheng.chart` 核对 28 项与无效宿；
+  `qizheng.app` 更新命度/身度/太阳行断言；重拍七政 5 张截图并核对表格
+  不溢出。来源：`include/qizheng/chart.hpp`、`src/chart.cpp`、
+  `app/src/view_model.cpp`、`tests/chart_test.cpp`、
+  `app/tests/app_test.cpp` 与真实 Wayland 截图；决定见
+  [ADR-0067](docs/adr/0067-qizheng-mansion-ruler-labels.md)、
+  `docs/CHART.md`、`docs/APP.md` 与 `docs/JAVA-RENDERING.md`。
 - **七政二十八宿带度数刻度（2026-12-26，已实现）**：对照 Java 七政
   传统盘二十八宿带两侧的密集刻度，`WheelGeometry` 新增宿带内缘
   `0.353R`/`0.346R` 与外缘 `0.457R`/`0.464R` 四个刻度半径；
@@ -1461,4 +1478,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0064](docs/adr/0064-western-part-of-fortune.md)
 - [ADR-0065](docs/adr/0065-western-double-wheel-fortune.md)
 - [ADR-0066](docs/adr/0066-qizheng-mansion-ring-degree-ticks.md)
+- [ADR-0067](docs/adr/0067-qizheng-mansion-ruler-labels.md)
 - [NOTICE.md](NOTICE.md)

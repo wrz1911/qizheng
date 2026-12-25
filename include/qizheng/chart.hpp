@@ -46,6 +46,10 @@ inline constexpr std::size_t kChartBodyCount = 11;
 [[nodiscard]] std::optional<ChartBody>
 branch_ruler(EarthlyBranch branch) noexcept;
 
+/// 二十八宿的宿度主（如角木、亢金、房日、心月）。无效宿返回空值。
+[[nodiscard]] std::optional<ChartBody>
+mansion_ruler(Mansion mansion) noexcept;
+
 /// 计都定义。罗睺始终是计都的对宫。
 enum class JiduModel {
     /// 计都为月球瞬时升交点（默认）。

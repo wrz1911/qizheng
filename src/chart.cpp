@@ -93,6 +93,26 @@ std::optional<ChartBody> branch_ruler(EarthlyBranch branch) noexcept {
     return kRulers[index];
 }
 
+std::optional<ChartBody> mansion_ruler(Mansion mansion) noexcept {
+    const auto index = static_cast<std::size_t>(mansion);
+    if (index >= kMansionCount) {
+        return std::nullopt;
+    }
+    constexpr std::array<ChartBody, kMansionCount> kRulers = {
+        ChartBody::Jupiter, ChartBody::Venus,   ChartBody::Saturn,
+        ChartBody::Sun,     ChartBody::Moon,    ChartBody::Mars,
+        ChartBody::Mercury, ChartBody::Jupiter, ChartBody::Venus,
+        ChartBody::Saturn,  ChartBody::Sun,     ChartBody::Moon,
+        ChartBody::Mars,    ChartBody::Mercury, ChartBody::Jupiter,
+        ChartBody::Venus,   ChartBody::Saturn,  ChartBody::Sun,
+        ChartBody::Moon,    ChartBody::Mars,    ChartBody::Mercury,
+        ChartBody::Jupiter, ChartBody::Venus,   ChartBody::Saturn,
+        ChartBody::Sun,     ChartBody::Moon,    ChartBody::Mars,
+        ChartBody::Mercury,
+    };
+    return kRulers[index];
+}
+
 std::expected<Chart, std::string>
 build_chart(const EphemerisProvider& provider, const ChartRequest& request) {
     if (!std::isfinite(request.jd_tdb) || !std::isfinite(request.jd_ut1)) {

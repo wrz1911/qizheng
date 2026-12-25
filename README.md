@@ -20,7 +20,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 仓库内可选 `app/` 现有七政四余、西洋占星、太阳返照、太阴返照、流年、推运、组合盘、关系盘与太阳弧角九个盘种，顶部用 libliui
 > `MenuButton`/`Menu` 的“盘种”菜单切换，每个盘种仍是单一整页浅色盘面。
 > 七政四余页圆环居中，命身/图例/神煞规则/星格/卦气/说明与十一曜/年干化曜/其余化曜/规则/快捷键
-> 常显；显示真实星历命盘、起限、二十八宿带内外缘 1°/5° 刻度、十二宫大限起岁环与虚岁年格、当前大限宫段与流年虚岁高亮、
+> 常显；显示真实星历命盘、起限、二十八宿带内外缘 1°/5° 刻度、命度/身度与星曜表宿度主、十二宫大限起岁环与虚岁年格、当前大限宫段与流年虚岁高亮、
 > 十一曜表、完整化曜、宫支“宫主+卦+宫支”标注、盘圈神煞环（99 表、十二长生、空亡/孤虚按落宫）与星格外环（命中名）、六条神煞规则、星格摘要、显式年柱/月支下的卦气，支持方向键切换时支与身宫法、
 > `[`/`]` 与 `,`/`.` 步进年柱/月支，并可用 `--utc`/`--ut1` 输入单个民用时刻。
 > 顶部“时间/地点”面板另提供“四柱用时”（北京时间口径）：填写后由该时刻
@@ -153,6 +153,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 应用西文福点：领域 `western::part_of_fortune` 按日生（上升＋月－日）/夜生（上升＋日－月）公式求福点，日夜按太阳几何高度判定；西文左栏“盘面”块增加主盘“福点”行，圆盘按主盘星曜组加入强调色“福”标记（与星曜共用点/引线/标签避让）；流年/关系/太阳弧双轮显示主盘（基盘）福点、推运显示推运主盘福点；重拍全部 15 张西文页面/面板截图；见 [ADR-0064](docs/adr/0064-western-part-of-fortune.md)（第二张盘福点见下条）；
 - [x] 应用西文双轮福点：流年自身、关系第二盘与推运本命福点写入视图；流年/推运信息块追加“流年福点”“本命福点”行，关系盘福点行显示“一 <第一盘> / 二 <第二盘>”；双轮圆盘同时显示两张盘的“福”标记；流年/推运空目标时 6 行使用 18.5 行高；重拍流年、流年搜索、推运、逆向推运、关系盘 5 张截图；见 [ADR-0065](docs/adr/0065-western-double-wheel-fortune.md)；
 - [x] 应用七政二十八宿带刻度：二十八宿带内外缘各加入一圈按实际黄经排布的 1° 细刻度与每 5° 长刻度，宿界、宿名两层标签与最外圈刻度不变；重拍七政 5 张页面/面板截图；见 [ADR-0066](docs/adr/0066-qizheng-mansion-ring-degree-ticks.md)；
+- [x] 七政宿度主：领域 `mansion_ruler` 返回二十八宿的宿度主；命度、身度与十一曜表的宿名显示宿度主（如“参水 1.86 古度”“氐土 13.25”），宿环仍为单字，重拍七政 5 张截图；见 [ADR-0067](docs/adr/0067-qizheng-mansion-ruler-labels.md)；
 - [x] 应用 LAP 调试接口：`--agency SOCKET`、agency host/World/CanvasAgency、`render.snapshot`、`input.inject`、盘种菜单语义动作与 `chart.set_kind` 命令；
 - [x] 应用内时间/地点输入：顶部“时间/地点”按钮打开固定面板，编辑星盘 UTC/UT1 时刻、四柱用时、经纬度、流年虚岁、返照目标时刻、流年/推运/太阳弧目标时刻、Placidus/整宫制与卦气昼生/夜生；四柱用时驱动七政年/月/时柱并显示完整四柱，留空时沿用显式柱；应用后重建七政、西洋本命、太阳/太阴返照、流年、推运、太阳弧、组合盘与关系盘视图并更新时间来源/页头与卦气，校验错误留在面板；由 LAP 语义对象、点击与输入注入验收；
 - [x] 应用卦气：输入面板提供昼夜（卦气）昼生/夜生，整页一行显示起卦、光体宫、步数、推干与禄宫；太阳/太阴宫取自命盘；
@@ -232,6 +233,8 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - `qizheng::branch_ruler(branch)`：十二宫支主星（宫主）查表，如子/丑为土、
   寅/亥为木、卯/戌为火、辰/酉为金、巳/申为水、午为日、未为月；见
   [docs/CHART.md](docs/CHART.md)；
+- `qizheng::mansion_ruler(mansion)`：二十八宿度主查表（角木、亢金、房日、
+  心月等）；见 [docs/CHART.md](docs/CHART.md)；
 - `qizheng::branch_trigram(branch)`：十二宫支所属后天八卦卦名（坎、艮、
   震、巽、离、坤、兑、乾）；见 [docs/LIFE.md](docs/LIFE.md)；
 - `qizheng::dignity_set(...)` / `dignity_name(...)`：庙旺六状态集合与名称；
@@ -404,6 +407,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0064](docs/adr/0064-western-part-of-fortune.md)：西文福点（Part of Fortune）
 - [ADR-0065](docs/adr/0065-western-double-wheel-fortune.md)：双轮西文盘的福点
 - [ADR-0066](docs/adr/0066-qizheng-mansion-ring-degree-ticks.md)：七政二十八宿环度数刻度
+- [ADR-0067](docs/adr/0067-qizheng-mansion-ruler-labels.md)：七政宿度主标注
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞、星格）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界

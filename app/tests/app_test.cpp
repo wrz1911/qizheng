@@ -1071,9 +1071,9 @@ int main() {
     }
     if (view->chart.life.palace != qizheng::EarthlyBranch::Shen ||
         view->life_palace != "命宫 申" ||
-        view->life_degree != "命度 参 1.86 古度" ||
+        view->life_degree != "命度 参水 1.86 古度" ||
         view->self_palace != "身宫 卯" ||
-        view->self_degree != "身度 房 4.74 古度" ||
+        view->self_degree != "身度 房日 4.74 古度" ||
         view->limit_age != "起限 15 岁" ||
         view->guaqi !=
             "昼生 · 乾·亥 → 日宫卯 → 逆8步 → 壬 → 禄亥" ||
@@ -1407,7 +1407,7 @@ int main() {
 
     const auto& sun = view->rows[0];
     if (sun.name != "日" || sun.house != "奴仆" || sun.branch != "卯" ||
-        sun.mansion != "氐" || sun.longitude != "238.92°" ||
+        sun.mansion != "氐土" || sun.longitude != "238.92°" ||
         sun.mansion_degree != "13.25" ||
         !near(sun.wheel_longitude_deg, 238.92189723742902, 1e-9)) {
         std::puts("Sun row mismatch");
@@ -2969,7 +2969,7 @@ int main() {
                               hour_options},
         kRuleInput);
     if (!hour_view || hour_view->self_palace != "身宫 辰" ||
-        hour_view->self_degree != "身度 房 4.74 古度" ||
+        hour_view->self_degree != "身度 房日 4.74 古度" ||
         hour_view->limit_age != "起限 15 岁" ||
         !contains(hour_view->footer, "身法 生时逆酉")) {
         std::puts("hour-to-you view mismatch");
