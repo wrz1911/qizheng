@@ -1,0 +1,207 @@
+#include <array>
+#include <cmath>
+#include <cstdio>
+#include <string>
+#include <string_view>
+
+#include "libliui/ui/theme.hpp"
+#include "libliui/xun.hpp"
+#include "scene.hpp"
+#include "view_model.hpp"
+
+namespace {
+
+constexpr double kJd = 2461000.5;
+
+constexpr std::array<double, 7> kPlanetLongitudes = {
+    238.92189723742902,  // Sun
+    246.70085386380748,  // Moon
+    237.48469101801797,  // Mercury
+    227.6290791220565,   // Venus
+    251.92231464532395,  // Mars
+    115.00767020241071,  // Jupiter
+    355.2033618354534,   // Saturn
+};
+
+class StubProvider final : public qizheng::EphemerisProvider {
+public:
+    std::expected<qizheng::StateVector, std::string>
+    barycentric_state(qizheng::Body, double) const override {
+        return std::unexpected("stub barycentric state is not used");
+    }
+
+    std::expected<qizheng::EclipticPosition, std::string>
+    apparent_geocentric_ecliptic(qizheng::Body body,
+                                 double) const override {
+        double longitude = 0.0;
+        switch (body) {
+            case qizheng::Body::Sun: longitude = kPlanetLongitudes[0]; break;
+            case qizheng::Body::Moon: longitude = kPlanetLongitudes[1]; break;
+            case qizheng::Body::Mercury: longitude = kPlanetLongitudes[2]; break;
+            case qizheng::Body::Venus: longitude = kPlanetLongitudes[3]; break;
+            case qizheng::Body::Mars: longitude = kPlanetLongitudes[4]; break;
+            case qizheng::Body::Jupiter: longitude = kPlanetLongitudes[5]; break;
+            case qizheng::Body::Saturn: longitude = kPlanetLongitudes[6]; break;
+            default: return std::unexpected("unexpected stub body");
+        }
+        return qizheng::EclipticPosition{longitude, 0.0, 1.0};
+    }
+
+    std::expected<qizheng::LunarPoints, std::string>
+    lunar_points(double) const override {
+        return qizheng::LunarPoints{345.2702251557569,
+                                    344.34121337076607,
+                                    236.662567000886};
+    }
+};
+
+bool contains(std::string_view text, std::string_view needle) {
+    return text.find(needle) != std::string_view::npos;
+}
+
+bool near(double actual, double expected, double tolerance) {
+    return std::abs(actual - expected) <= tolerance;
+}
+
+const libliui::xun::Node* find_scene_node(
+    const libliui::xun::Node& node, std::string_view id) {
+    if (node.id == id) {
+        return &node;
+    }
+    for (const auto& child : node.children) {
+        if (const auto* found = find_scene_node(child, id)) {
+            return found;
+        }
+    }
+    return nullptr;
+}
+
+}  // namespace
+
+int main() {
+    int failures = 0;
+    StubProvider provider;
+    const qizheng::ChartRequest request{
+        kJd, kJd, qizheng::EarthlyBranch::Xu};
+    const auto view =
+        qizheng::app::make_chart_view_model(provider, request);
+    if (!view) {
+        std::fprintf(stderr, "view model: %s\n", view.error().c_str());
+        return 1;
+    }
+
+    if (view->chart.life.palace != qizheng::EarthlyBranch::Shen ||
+        view->life_palace != "命宫 申" ||
+        view->life_degree != "命度 参 1.86 古度" ||
+        !contains(view->subtitle, "时支 戌") ||
+        !contains(view->footer, "TDB") ||
+        !contains(view->footer, "UT1")) {
+        std::puts("view summary mismatch");
+        ++failures;
+    }
+
+    const auto& sun = view->rows[0];
+    if (sun.name != "日" || sun.house != "奴仆" || sun.branch != "卯" ||
+        sun.mansion != "氐" || sun.longitude != "238.92°" ||
+        sun.mansion_degree != "13.25" ||
+        !near(sun.wheel_longitude_deg, 238.92189723742902, 1e-9)) {
+        std::puts("Sun row mismatch");
+        ++failures;
+    }
+    const auto& ziqi = view->rows[10];
+    if (ziqi.name != "炁" || ziqi.longitude != "—" ||
+        !std::isfinite(ziqi.wheel_longitude_deg) ||
+        ziqi.wheel_longitude_deg < 0.0 ||
+        ziqi.wheel_longitude_deg >= 360.0) {
+        std::puts("ZiQi row mismatch");
+        ++failures;
+    }
+    constexpr std::array<std::string_view, qizheng::kChartBodyCount>
+        kBodyNames = {"日", "月", "水", "金", "火", "木",
+                      "土", "罗", "计", "孛", "炁"};
+    for (std::size_t index = 0; index < view->rows.size(); ++index) {
+        const auto& row = view->rows[index];
+        if (row.name != kBodyNames[index] || row.house.empty() ||
+            row.branch.empty() || row.mansion.empty() ||
+            row.mansion_degree.empty()) {
+            std::fprintf(stderr, "body row %zu field mismatch\n", index);
+            ++failures;
+        }
+    }
+
+    auto scene = qizheng::app::build_scene(*view);
+    if (scene.root.children.size() != 3) {
+        std::puts("scene root child count mismatch");
+        ++failures;
+    }
+    const auto* wheel_node = find_scene_node(scene.root, "chart.wheel");
+    if (wheel_node == nullptr ||
+        wheel_node->kind != libliui::xun::Kind::custom ||
+        wheel_node->leaf != "qizheng.wheel" ||
+        wheel_node->layout.width.mode != libliui::xun::SizeMode::fixed ||
+        wheel_node->layout.height.mode != libliui::xun::SizeMode::fixed) {
+        std::puts("wheel scene node mismatch");
+        ++failures;
+    }
+    for (std::size_t index = 0; index < qizheng::kChartBodyCount; ++index) {
+        const std::string id = "body.row." + std::to_string(index);
+        if (find_scene_node(scene.root, id) == nullptr) {
+            std::fprintf(stderr, "missing body row %zu\n", index);
+            ++failures;
+        }
+    }
+
+    auto theme =
+        libliui::ui::Theme::create(libliui::ui::ThemeKind::dark);
+    if (!theme) {
+        std::puts("theme creation failed");
+        return 1;
+    }
+    auto engine = libliui::xun::Engine::create();
+    if (!engine) {
+        std::puts("xun engine creation failed");
+        return 1;
+    }
+    libliui::xun::DrawResources resources;
+    if (!qizheng::app::register_chart_leaves(resources, *view, *theme) ||
+        !resources.leaves.contains("qizheng.wheel")) {
+        std::puts("chart leaf registration failed");
+        ++failures;
+    }
+    for (std::size_t index = 0; index < qizheng::kChartBodyCount; ++index) {
+        if (!resources.leaves.contains("qizheng.dot." +
+                                       std::to_string(index))) {
+            std::fprintf(stderr, "missing body dot leaf %zu\n", index);
+            ++failures;
+        }
+    }
+    const auto plan =
+        engine->solve(*theme, scene, {1200.0f, 800.0f});
+    if (!plan) {
+        std::puts("xun solve failed");
+        return 1;
+    }
+    if (!plan->diagnostics.empty()) {
+        std::fprintf(stderr, "%zu layout diagnostic(s)\n",
+                     plan->diagnostics.size());
+        ++failures;
+    }
+    const auto* wheel =
+        libliui::xun::find_node(plan->root, "chart.wheel");
+    const auto* side =
+        libliui::xun::find_node(plan->root, "chart.side");
+    if (wheel == nullptr || !near(wheel->box.width, 600.0, 1e-3) ||
+        !near(wheel->box.height, 600.0, 1e-3) || side == nullptr ||
+        !near(side->box.width, 480.0, 1e-3) ||
+        !near(side->box.height, 600.0, 1e-3)) {
+        std::puts("solved card geometry mismatch");
+        ++failures;
+    }
+
+    if (failures != 0) {
+        std::fprintf(stderr, "%d app test(s) failed\n", failures);
+        return 1;
+    }
+    std::puts("app view tests passed");
+    return 0;
+}

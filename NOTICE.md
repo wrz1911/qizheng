@@ -9,7 +9,8 @@
 本仓库包含自写代码、项目文档，并通过外部 CMake 包依赖 tyme4cpp。当前已导入
 GoodStar `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星、量天尺与
 起法（`methods.json`，CC BY 4.0）；JPL DE 星历文件不进入 Git，仍由本地
-`data/` 提供。
+`data/` 提供。仓库内的可选 `app/` 首版还会在显式开启
+`QIZHENG_BUILD_APP` 时链接 libliui 与 libpng；领域库及默认构建不链接它们。
 
 ## 已导入
 
@@ -74,6 +75,14 @@ GoodStar `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星、
   [`licenses/erfa-BSD-3-Clause.txt`](licenses/erfa-BSD-3-Clause.txt)。
 - **tyme4cpp**：MIT；作为独立 CMake 依赖使用，提供 IAU 2000B 章动与后续
   历法能力；许可文本见 [`licenses/tyme4cpp-MIT.txt`](licenses/tyme4cpp-MIT.txt)。
+- **libliui**：MIT；应用首版的外部 UI 依赖，仅 `QIZHENG_BUILD_APP=ON`
+  时由 `app/` 链接，不复制其源码。来源：
+  <https://github.com/wrz1911/libliui>；许可文本见
+  [`licenses/libliui-MIT.txt`](licenses/libliui-MIT.txt)。libliui 的
+  第三方组件许可以其仓库的 `NOTICE.md` 与 `licenses/` 为准。
+- **libpng**：PNG Reference Library License v2；仅用于应用首版的
+  窗口快照 PNG 编码，通过系统 CMake 包链接；许可文本见
+  [`licenses/libpng.txt`](licenses/libpng.txt)。
 
 ## 明确不使用
 

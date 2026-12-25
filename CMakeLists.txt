@@ -47,3 +47,8 @@ include(CTest)
 if(BUILD_TESTING)
     add_subdirectory(tests)
 endif()
+
+option(QIZHENG_BUILD_APP "Build the optional libliui-based qizheng app" OFF)
+if(QIZHENG_BUILD_APP)
+    add_subdirectory(app)
+endif()

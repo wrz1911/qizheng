@@ -10,6 +10,8 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星、量天尺与起法
 > （`methods.json`），并实现授时历黄道宿度、距星真赤道位置、十二宫过宫、
 > 命宫与命度、紫气推算、十二人事宫，以及十一曜与命宫命度的最小排盘对象。
+> 仓库内可选 `app/` 首版可在 libliui 窗口中显示真实星历命盘与十一曜表，
+> 详见 [docs/APP.md](docs/APP.md)。
 > 七政四余其余领域算法与其余传统数表尚未实现或导入。
 > 决策见
 > [ADR-0001](docs/adr/0001-license-ephemeris-data.md)。
@@ -23,13 +25,15 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - 纯值、显式选项、可追溯数据来源的排盘结果；
 - 可选的 JPL DE 星历后端。
 
-界面与交互属于另一个应用层，使用 [libliui](https://github.com/wrz1911/libliui)；
-本仓库不依赖 libliui、Qt 或其他 UI 框架。
+界面与交互由应用层承担，使用 [libliui](https://github.com/wrz1911/libliui)。
+当前应用首版是仓库内可选的 `app/` 目录（`QIZHENG_BUILD_APP`，默认关闭）；
+领域库、`Qizheng::Full` 与默认构建不依赖 libliui、Qt 或其他 UI 框架。
+应用边界见 [ADR-0004](docs/adr/0004-optional-app-libliui.md)。
 
 ## 依赖与数据关系
 
 ```text
-应用（七政四余 GUI，后续基于 libliui）
+应用（app/，可选；基于 libliui）
   ├── libliui
   └── qizheng
         ├── tyme4cpp                通用历法、时间与干支
@@ -61,9 +65,10 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 紫气位置（GoodStar `methods.json` 口径；星案抽样回归）；
 - [x] 最小排盘对象 `ChartRequest`/`Chart`：十一曜宿度/宫支/人事宫与命宫/命度；
 - [x] 月球真/平交点与平远地点（Meeus/IERS 平均要素、章动与黄道投影）；
-- [ ] 身宫/身度与完整排盘；
+- [ ] 身宫/身度；
 - [ ] 规则、限运与其余 GoodStar 数据导入；
-- [ ] 基于 libliui 的应用（独立仓库或独立应用目录）。
+- [x] 可选 `app/` 首版：libliui 窗口、DE440s 排盘、命盘环、十一曜表与 PNG 快照；
+- [ ] 完整排盘应用（应用内时间输入、交互、身宫/大限与规则面板）。
 
 当前已公开的最小 API：
 
@@ -108,6 +113,8 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - JPL DE440/DE441 星历数据：公开星历数据，不提交进 Git，引入时记录来源；
 - ERFA：BSD-3-Clause（用于标准天文归算时保留声明）；
 - tyme4cpp：MIT（历法/章动依赖；安装包通过 CMake 引入，见构建说明）；
+- libliui：MIT（应用首版的外部 UI 依赖；仅 `QIZHENG_BUILD_APP=ON` 时链接）；
+- libpng：PNG Reference Library License v2（应用首版窗口快照导出）；
 - GoodStar `qizheng-data`：**CC BY 4.0**；当前已导入 ΔT 年表（署名 GoodStar，
   <https://goodstar.app>）、授时历宿度、二十八宿距星、量天尺与起法，记录见
   [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)；其余数表待导入；
@@ -132,9 +139,24 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-要求 C++26 编译器（本机验证环境为 Clang 23 / libstdc++）与 CMake 3.25+；
+要求 C++26 编译器（本机构建使用 GCC 16.2.1 / libstdc++）与 CMake 3.25+；
 依赖 tyme4cpp ≥ 1.2.1（安装后通过 `find_package` 引入）；当前包含
 `Qizheng::Core`、`Qizheng::Ephemeris` 与组合目标 `Qizheng::Full`。
+
+可选应用：
+
+```sh
+cmake -S . -B build-app -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_PREFIX_PATH=../tyme4cpp/install \
+  -DQIZHENG_BUILD_APP=ON
+cmake --build build-app
+ctest --test-dir build-app --output-on-failure
+```
+
+应用默认在仓库同级的 `../libliui` 查找源码树与 `build/` 下共享库，
+需要先构建 libliui；可用 `QIZHENG_LIBLIUI_ROOT`、`QIZHENG_LIBLIUI_BUILD`
+覆盖。默认领域构建与测试不查找 libliui；开启应用后 CTest 为 10/10。
+构建、运行与界面口径见 [docs/APP.md](docs/APP.md)。
 
 `Qizheng::Ephemeris` 的 JPL 测试需要本地 `data/de440s.bsp`；没有数据文件时
 该测试按 `SKIP_RETURN_CODE` 跳过，不会伪装成通过。数据获取与校验见
@@ -146,6 +168,7 @@ ctest --test-dir build --output-on-failure
 - [ADR-0001](docs/adr/0001-license-ephemeris-data.md)：许可、星历与数据来源决策
 - [ADR-0002](docs/adr/0002-four-remainders.md)：四余中罗睺、计都、月孛的默认口径
 - [ADR-0003](docs/adr/0003-twelve-houses.md)：十二人事宫的宫序与方向
+- [ADR-0004](docs/adr/0004-optional-app-libliui.md)：应用首版作为仓库内可选目录
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界
@@ -153,6 +176,7 @@ ctest --test-dir build --output-on-failure
 - [docs/HOUSES.md](docs/HOUSES.md)：十二人事宫的宫名、宫序与 API
 - [docs/ZIQI.md](docs/ZIQI.md)：紫气推算、时间尺度与验证边界
 - [docs/CHART.md](docs/CHART.md)：最小排盘对象、四余组合与输入边界
+- [docs/APP.md](docs/APP.md)：libliui 应用首版、构建运行、界面口径与限制
 - [docs/ASTRONOMY.md](docs/ASTRONOMY.md)：当前天文归算范围、公式与精度边界
 - [NOTICE.md](NOTICE.md)：第三方来源与许可
 

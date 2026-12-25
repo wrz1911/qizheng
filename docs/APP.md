@@ -1,0 +1,149 @@
+# 排盘应用首版（libliui）
+
+`app/` 是 qizheng 仓库内可选的领域应用首版，用 libliui 的 Wayland 窗口、
+Xun 布局与公开 Canvas 绘制命盘。它不是领域库的一部分，也不进入
+`Qizheng::Core`、`Qizheng::Ephemeris` 或 `Qizheng::Full` 的依赖链；
+应用边界见 [ADR-0004](adr/0004-optional-app-libliui.md)。
+
+![七政四余首版界面](images/qizheng-app-2025.png)
+
+上图由 `qizheng_app --snapshot` 在本机真实 Wayland 会话中捕获，参数为
+TDB = UT1 = JD 2461000.5、时支戌、计都真交点；窗口逻辑尺寸 1200×800，
+捕获分辨率 1800×1200（输出缩放 1.5）。该参数组合是首版的示例输入，
+不是一组按当地民用时校准过的出生时间。
+
+## 当前界面
+
+- 顶部：标题、命盘副标题；
+- 左侧命盘卡片：
+  - 外圈是按授时历十二宫界实际度数切分的宫位环，标注宫支与人事宫名；
+  - 内圈是按二十八宿实际宿界绘制的刻度；
+  - 十一曜按黄经落点；密集处使用三层标签半径与引线避让；
+  - 圆心显示命宫与命度（量天尺古度）；
+- 右侧十一曜表：曜、宫位（人事宫·宫支）、黄经、宿 / 古度；
+- 页脚：星历文件名、TDB/UT1 儒略日与计都口径。
+
+首版示例中命宫在申，十二人事宫依《果老星宗》宫序逆布：命宫申、财帛未、
+兄弟午、田宅巳、男女辰、奴仆卯、夫妻寅、疾厄丑、迁移子、官禄亥、
+福德戌、相貌酉。太阳在卯，所以命盘和表格都显示太阳在奴仆宫。
+
+## 构建
+
+前置条件：
+
+- 本机已构建 libliui，存在 `liblibliui_core.so` 与 `liblibliui_ui.so`；
+- tyme4cpp 已按仓库构建说明安装；
+- libpng 开发包（首版用于窗口快照 PNG）；
+- 本地 JPL DE440s 数据，例如 `data/de440s.bsp`。
+
+```sh
+cmake -S . -B build-app -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_PREFIX_PATH=../tyme4cpp/install \
+  -DQIZHENG_BUILD_APP=ON
+cmake --build build-app
+ctest --test-dir build-app --output-on-failure
+```
+
+默认构建不查找 libliui。只有 `QIZHENG_BUILD_APP=ON` 才会加入 `app/`。
+应用默认在仓库同级的 `../libliui` 查找源码树，在 `../libliui/build`
+查找共享库；可用 `-DQIZHENG_LIBLIUI_ROOT=...` 和
+`-DQIZHENG_LIBLIUI_BUILD=...` 覆盖。libliui 当前不导出 CMake 目标，
+因此应用像 `yinpanqimen` 参考实现一样手工声明 imported targets，
+并把 libliui 构建目录写入 RPATH。
+
+应用构建与 libliui 构建不使用同一编译器：本机 libliui 预构建库由
+Clang 23.1.7 构建，qizheng 当前构建使用 GCC 16.2.1；两者都使用
+libstdc++ ABI，真实窗口已验证。libliui 当前公共 ABI 是实验性的，
+本应用只按当前签出的头文件与预构建库链接，没有固定版本承诺。
+
+## 运行
+
+```sh
+./build-app/app/qizheng_app --ephemeris data/de440s.bsp
+
+# 渲染一帧、保存 PNG 后退出
+./build-app/app/qizheng_app --ephemeris data/de440s.bsp \
+  --snapshot /tmp/qizheng-app.png
+```
+
+在普通桌面会话中直接运行即可。若从没有继承会话环境的工具 shell
+启动，需要显式提供 `XDG_RUNTIME_DIR`（本机为 `/run/user/1000`）与
+`WAYLAND_DISPLAY`（本机为 `wayland-1`）。
+
+### 命令行
+
+| 选项 | 默认值 | 说明 |
+|---|---|---|
+| `--ephemeris PATH` | 编译时的 `data/de440s.bsp` 绝对路径 | JPL DE SPK 文件 |
+| `--jd-tdb VALUE` | `2461000.5` | 七政、月球点、宫界与宿界的 TDB 儒略日 |
+| `--jd-ut1 VALUE` | `2461000.5` | 紫气公式使用的 UT1 儒略日 |
+| `--hour-branch NAME` | `xu` | 时支；接受 `zi`..`hai` 或单字地支 |
+| `--snapshot PATH` | 空 | 捕获窗口客户端区并写 PNG 后退出 |
+| `--help` | | 显示帮助 |
+
+## 输入与时间边界
+
+- TDB 与 UT1 必须显式输入，首版不复用隐藏的单一时间值：七政、月球交点/
+  远地点和宫宿边界使用 TDB；紫气使用 UT1。
+- 时支是独立输入，首版不在内部处理时区、夏令时或真太阳时。
+- 尚未实现 UTC→UT1（DUT1/IERS EOP）。因此首版不是“输入当地出生时间”
+  的交互应用，而是需要调用方先确定 TDB/UT1 与真实时支的排盘切片。
+- 首版固定默认宿制（授时历）与默认计都口径（真交点）；领域库已有的
+  平均交点选项尚未暴露为应用选项。
+
+## 盘面与显示口径
+
+- 黄经 0° 在圆盘左侧（9 点钟），黄经 90° 在下方，180° 在右侧，270° 在上方；
+  黄经增加方向在屏幕上为逆时针。
+- 十二宫扇区来自 `palace_start_longitudes_deg`，二十八宿刻度来自
+  `mansion_start_longitudes_deg`，都不是等分 30° 或等分宿度的装饰性布局。
+- 十一曜中，有实测/可计算黄经的星曜按黄经落点。紫气没有实测黄经，
+  其表格黄经显示“—”；轮盘上的位置只用于展示，按所在宿的实际起点加
+  360 度制入宿度还原到黄道位置。
+- 表格的“古度”是授时历入宿度（一周 365.2575 古度），不是现代 360 度制。
+- 星曜在轮盘上的颜色只是 UI 分组提示：日月与五星使用五行色，
+  罗睺、计都以危险色显示，月孛、紫气以强调色显示；颜色不参与领域判断。
+
+## 分层
+
+```text
+app/src/view_model.*  纯值视图数据；只依赖 qizheng，不依赖 libliui
+app/src/scene.*       Xun 场景与色点叶子注册；只依赖视图数据与 UI
+app/src/wheel.*       命盘环/刻度/星曜的 Canvas 自定义叶子
+app/src/main.cpp      参数、libliui 窗口、事件循环与 PNG 快照
+```
+
+`make_chart_view_model` 组合 `build_chart`、十二宫界与二十八宿界；
+`build_scene` 只生成布局场景；命盘绘制在帧回调中完成。领域计算不进入
+`app/` 的界面代码，界面也不改变领域语义。
+
+## 验证
+
+- `qizheng.app`（应用开启时的第 10 项 CTest）使用测试 provider，
+  核对视图摘要、十一曜行、宫位/宿度字符串、紫气空黄经与轮盘位置，
+  并在 1200×800 视口下无头求解 Xun 场景，检查无诊断、命盘 600×600、
+  侧栏 480×600；
+- 本机真实 Wayland 会话中运行 `--snapshot`，捕获图见本页顶部；
+- 应用构建通过 `-Wall -Wextra -Wpedantic`，零警告；
+- 默认构建仍为 9/9 测试通过；开启应用后为 10/10。
+
+PNG 快照是人工验收材料，不是自动 CTest 的像素基准。
+
+## 尚未完成
+
+- 应用内日期/时间/时支输入、步进、主题切换与盘面交互；
+- UTC→UT1、IERS EOP/DUT1、时区/夏令时与真太阳时；
+- 身宫/身度、宫主、大限、庙旺、神煞、化曜、星格等规则及其界面；
+- 应用安装、桌面入口、发行包与独立应用仓库；
+- 响应式布局与窄窗口；当前最小窗口为 1200×800；
+- 紫气以外的其他历史四余口径选择；
+- 应用级 CI 和自动视觉回归。
+
+## 依赖与许可
+
+- [libliui](https://github.com/wrz1911/libliui)：MIT，外部依赖，仅在
+  开启 `QIZHENG_BUILD_APP` 时链接；本仓库不复制其源码；
+- libpng：PNG Reference Library License v2；仅用于应用窗口快照导出，
+  许可文本见 [`licenses/libpng.txt`](../licenses/libpng.txt)；
+- libliui 许可文本见 [`licenses/libliui-MIT.txt`](../licenses/libliui-MIT.txt)；
+- qizheng 领域库与数据许可见 [NOTICE.md](../NOTICE.md)。

@@ -22,7 +22,7 @@
 | 星历 | 尽量不依赖 SWE；采用 JPL DE + 自写/自有 SPK 读取与视位置归算 |
 | 星历位置 | 先放在 `qizheng` 仓库内，作为 `qizheng` 的可选依赖模块，不单独建 `libephemeris` |
 | 规则/数表 | 使用公开、可署名的数据来源，保留出处与许可；不复制 Moira GPL 表 |
-| UI | 后续基于主线 libliui，另建应用层；领域库不依赖 libliui |
+| UI | 应用层基于主线 libliui；首版为仓库内可选 `app/`，领域库不依赖 libliui |
 | 开发方式 | 过程透明：每个里程碑提交并推送 GitHub；不重写历史 |
 | 精度 | 不要求逐位复现 Moira/SWE 的 0.0001° 结果；定义并验收自己的精度与边界 |
 
@@ -50,6 +50,8 @@
 - 何柏良《中国古代天文基本参考星表》：**CC BY 4.0**，DOI 10.12149/100877；
 - JPL DE440/DE441：公开星历数据，文件不入 Git；
 - ERFA：BSD-3-Clause，保留声明；
+- libliui：MIT；应用首版的 UI 外部依赖，仅 `QIZHENG_BUILD_APP=ON` 时链接；
+- libpng：PNG Reference Library License v2；仅应用首版窗口快照导出；
 - 本仓库代码：MIT，Copyright (c) 2026 地天泰。
 
 不采用：Swiss Ephemeris、`.se1`、Moira Java、Moira GPL 代码与整表。
@@ -62,13 +64,14 @@
                     ├── 内部历法适配 → tyme4cpp
                     └── EphemerisProvider → qizheng_ephemeris（可选，JPL DE）
 
-应用层（另一个仓库/应用）：libliui + qizheng_core + qizheng_ephemeris
+应用层（仓库内可选 app/）：libliui + qizheng_core + qizheng_ephemeris
 ```
 
 - `qizheng_core` 不链接星历数据，可用 stub provider 做单元测试；
 - `qizheng_ephemeris` 读 JPL DE、实现 provider，不暴露 SPK/JPL 类型；
 - `Qizheng::Full` 提供组合目标；应用默认链接组合目标；
-- libliui 不进入本仓库依赖链。
+- libliui 不进入领域目标或默认构建；仅 `QIZHENG_BUILD_APP=ON` 时由 `app/`
+  链接，应用边界见 ADR-0004。
 
 ## 构建与测试
 
@@ -78,6 +81,13 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_PREFIX_PATH=../tyme4cpp/install
 cmake --build build
 ctest --test-dir build --output-on-failure
+
+# 可选应用首版
+cmake -S . -B build-app -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_PREFIX_PATH=../tyme4cpp/install \
+  -DQIZHENG_BUILD_APP=ON
+cmake --build build-app
+ctest --test-dir build-app --output-on-failure
 ```
 
 当前进度（2026-12-25）：
@@ -119,11 +129,18 @@ ctest --test-dir build --output-on-failure
 - 已实现十二人事宫：`House`、`house_name`、`house_of`、`branch_of_house`；
   按《果老星宗》宫序自命宫逆布，宫名从 GoodStar；`ChartBodyPosition::house`
   由宫支与命宫填写；宫序见 ADR-0003；
+- 已实现可选 `app/` 首版：libliui Wayland 窗口、Xun 场景、Canvas 命盘环、
+  真实 DE440s 排盘、十一曜表、显式 TDB/UT1/时支参数与 PNG 快照；纯视图
+  模型与场景分层，应用测试 `qizheng.app` 无头验证布局；真实窗口快照已检查；
+  详见 [docs/APP.md](docs/APP.md)；
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
-- 本地有数据时 `ctest` 为 9/9 通过；无数据时两个 JPL 依赖测试按 77 跳过；
+- 本地有数据时默认 `ctest` 为 9/9 通过；无数据时两个 JPL 依赖测试按 77 跳过；
+  开启 `QIZHENG_BUILD_APP` 后为 10/10，应用构建 `-Wall -Wextra -Wpedantic`
+  零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
   宿制、身宫/身度、庙旺、神煞、化曜、星格、大限等
-  其余规则；外行星仍用质心段；GoodStar 其余数表待导入。
+  其余规则；应用内时间输入/交互、应用安装与视觉回归也尚未实现；外行星
+  仍用质心段；GoodStar 其余数表待导入。
 
 ## 工作方式
 
@@ -143,6 +160,8 @@ ctest --test-dir build --output-on-failure
 - [docs/HOUSES.md](docs/HOUSES.md)
 - [docs/ZIQI.md](docs/ZIQI.md)
 - [docs/CHART.md](docs/CHART.md)
+- [docs/APP.md](docs/APP.md)
 - [ADR-0002](docs/adr/0002-four-remainders.md)
 - [ADR-0003](docs/adr/0003-twelve-houses.md)
+- [ADR-0004](docs/adr/0004-optional-app-libliui.md)
 - [NOTICE.md](NOTICE.md)
