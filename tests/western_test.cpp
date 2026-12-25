@@ -909,6 +909,147 @@ int main() {
     }
 
     if (chart) {
+        const auto forward = qizheng::western::find_transit_aspects(
+            provider, *chart, qizheng::Body::Sun, kStubBaseJd,
+            kStubBaseJd + 30.0);
+        if (!forward || forward->size() != 4 ||
+            !near_abs((*forward)[0].jd_tdb, kStubBaseJd, 1e-6) ||
+            (*forward)[0].natal_body != qizheng::Body::Sun ||
+            (*forward)[0].kind !=
+                qizheng::western::AspectKind::Conjunction ||
+            !near_abs((*forward)[1].jd_tdb,
+                      kStubBaseJd + 11.578947368421, 1e-5) ||
+            (*forward)[1].natal_body != qizheng::Body::Neptune ||
+            (*forward)[1].kind !=
+                qizheng::western::AspectKind::Sextile ||
+            !near_abs((*forward)[2].jd_tdb,
+                      kStubBaseJd + 18.947368421053, 1e-5) ||
+            (*forward)[2].natal_body != qizheng::Body::Pluto ||
+            (*forward)[2].kind !=
+                qizheng::western::AspectKind::Trine ||
+            !near_abs((*forward)[3].jd_tdb,
+                      kStubBaseJd + 23.157894736842, 1e-5) ||
+            (*forward)[3].natal_body != qizheng::Body::Uranus ||
+            (*forward)[3].kind !=
+                qizheng::western::AspectKind::Sextile ||
+            !near_abs((*forward)[0].transit_longitude_deg, 42.0,
+                      1e-4) ||
+            !near_abs((*forward)[1].transit_longitude_deg, 53.0,
+                      1e-4) ||
+            !near_abs((*forward)[2].transit_longitude_deg, 60.0,
+                      1e-4) ||
+            !near_abs((*forward)[3].transit_longitude_deg, 64.0,
+                      1e-4) ||
+            !near_abs((*forward)[1].separation_deg, 60.0, 1e-4) ||
+            !near_abs((*forward)[2].exact_angle_deg, 120.0, 1e-9) ||
+            (*forward)[3].orb_deg > 1e-4) {
+            std::puts("transit range search forward mismatch");
+            ++failures;
+        }
+        const auto backward = qizheng::western::find_transit_aspects(
+            provider, *chart, qizheng::Body::Mercury, kStubBaseJd,
+            kStubBaseJd + 30.0);
+        if (!backward || backward->size() != 3 ||
+            !near_abs((*backward)[0].jd_tdb, kStubBaseJd, 1e-6) ||
+            (*backward)[0].natal_body != qizheng::Body::Mercury ||
+            (*backward)[0].kind !=
+                qizheng::western::AspectKind::Conjunction ||
+            !near_abs((*backward)[1].jd_tdb,
+                      kStubBaseJd + 11.666666666667, 1e-5) ||
+            (*backward)[1].natal_body != qizheng::Body::Venus ||
+            (*backward)[1].kind !=
+                qizheng::western::AspectKind::Sextile ||
+            !near_abs((*backward)[2].jd_tdb,
+                      kStubBaseJd + 30.0, 1e-5) ||
+            (*backward)[2].natal_body != qizheng::Body::Mars ||
+            (*backward)[2].kind !=
+                qizheng::western::AspectKind::Sextile) {
+            std::puts("transit range search backward mismatch");
+            ++failures;
+        }
+        const auto none = qizheng::western::find_transit_aspects(
+            provider, *chart, qizheng::Body::Sun, kStubBaseJd + 1.0,
+            kStubBaseJd + 10.0);
+        if (!none || !none->empty()) {
+            std::puts("transit range search empty interval mismatch");
+            ++failures;
+        }
+        const auto point = qizheng::western::find_transit_aspects(
+            provider, *chart, qizheng::Body::Sun, kStubBaseJd,
+            kStubBaseJd);
+        if (!point || point->size() != 1 ||
+            (*point)[0].kind !=
+                qizheng::western::AspectKind::Conjunction) {
+            std::puts("transit range search zero-length range mismatch");
+            ++failures;
+        }
+        qizheng::western::TransitSearchOptions fine_step;
+        fine_step.step_days = 0.25;
+        const auto fine = qizheng::western::find_transit_aspects(
+            provider, *chart, qizheng::Body::Sun, kStubBaseJd,
+            kStubBaseJd + 30.0, fine_step);
+        if (!fine || fine->size() != 4) {
+            std::puts("transit range search custom step mismatch");
+            ++failures;
+        }
+        qizheng::western::TransitSearchOptions too_large_step;
+        too_large_step.step_days = 200.0;
+        failures += expect_error(
+            "transit range search angular step",
+            qizheng::western::find_transit_aspects(
+                provider, *chart, qizheng::Body::Sun, kStubBaseJd,
+                kStubBaseJd + 200.0, too_large_step));
+        qizheng::western::TransitSearchOptions one_event;
+        one_event.max_events = 1;
+        failures += expect_error(
+            "transit range search max events",
+            qizheng::western::find_transit_aspects(
+                provider, *chart, qizheng::Body::Sun, kStubBaseJd,
+                kStubBaseJd + 30.0, one_event));
+        failures += expect_error(
+            "transit range search unsupported body",
+            qizheng::western::find_transit_aspects(
+                provider, *chart, qizheng::Body::Earth, kStubBaseJd,
+                kStubBaseJd + 30.0));
+        failures += expect_error(
+            "transit range search reversed range",
+            qizheng::western::find_transit_aspects(
+                provider, *chart, qizheng::Body::Sun,
+                kStubBaseJd + 30.0, kStubBaseJd));
+        failures += expect_error(
+            "transit range search non-finite start",
+            qizheng::western::find_transit_aspects(
+                provider, *chart, qizheng::Body::Sun, std::nan(""),
+                kStubBaseJd + 30.0));
+        failures += expect_error(
+            "transit range search zero step",
+            qizheng::western::find_transit_aspects(
+                provider, *chart, qizheng::Body::Sun, kStubBaseJd,
+                kStubBaseJd + 30.0,
+                qizheng::western::TransitSearchOptions{0.0, 1024}));
+        failures += expect_error(
+            "transit range search zero max events",
+            qizheng::western::find_transit_aspects(
+                provider, *chart, qizheng::Body::Sun, kStubBaseJd,
+                kStubBaseJd + 30.0,
+                qizheng::western::TransitSearchOptions{0.5, 0}));
+        auto bad_search_natal = *chart;
+        bad_search_natal.bodies[0].ecliptic.longitude_deg = std::nan("");
+        failures += expect_error(
+            "transit range search non-finite natal",
+            qizheng::western::find_transit_aspects(
+                provider, bad_search_natal, qizheng::Body::Sun,
+                kStubBaseJd, kStubBaseJd + 30.0));
+        StubProvider search_failing;
+        search_failing.fail_sun = true;
+        failures += expect_error(
+            "transit range search provider failure",
+            qizheng::western::find_transit_aspects(
+                search_failing, *chart, qizheng::Body::Sun,
+                kStubBaseJd, kStubBaseJd + 30.0));
+    }
+
+    if (chart) {
         qizheng::western::Chart partner = *chart;
         for (std::size_t index = 0;
              index < qizheng::western::kBodyCount; ++index) {

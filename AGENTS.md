@@ -307,6 +307,12 @@ ctest --test-dir build-app --output-on-failure
   `TransitAspect`/`TransitChart` 与 `build_transit_chart`；在已建本命盘上
   叠加流年 TDB 时刻的十曜位置、±0.5 天速度/逆行、本命宫位与流年→本命
   主要相位；详见下面项目记忆；
+- 已实现西洋流年相位范围搜索领域：`TransitSearchOptions`/
+  `TransitAspectEvent` 与 `find_transit_aspects`；在 `[start,end]` 内对
+  单个流年星体搜索相对本命十曜的五项主要相位精确命中时刻（合/冲各一目标，
+  六合/刑/拱各两个带符号目标），含逆行多次过境、起止边界与区间二分；
+  `step_days` 默认 0.5 天（须 ≤1 天）、`max_events` 默认 1024；桩与真实
+  DE440s 测试；应用层日期范围搜索待接入；详见下面项目记忆；
 - 已实现应用西洋流年双轮盘：盘种菜单固定六项中的“流年”（LAP/CLI 标识
   `transit`）；输入面板保持 540×610、七个字段，第七字段为流年/推运共享
   “目标时刻”（空=星盘时刻）；视图模型 `make_western_transit_view_model`
@@ -402,7 +408,7 @@ ctest --test-dir build-app --output-on-failure
 - 下一步（尚未实现）：关系盘相位过滤/搜索；参考地点
   的城市库/可搜索地点列表（取两盘地点预设由 ADR-0045 实现）；推运日期
   范围搜索；再按 ADR-0016 继续比较等西洋进阶盘种；
-  流年日期范围搜索、
+  流年日期范围搜索应用层（领域由 ADR-0050 实现）、
   自身角度/宫位与星体间相位待后续；同时流年星与行限、星格、输入完善；
   星盘时刻与四柱用时仍为独立输入，统一到带时区/夏令时/真太阳时的单一
   本地出生时间也是后续工作。
@@ -425,8 +431,9 @@ ctest --test-dir build-app --output-on-failure
   步进、盘面指针交互（已实现顶部菜单、时间/地点面板与第二盘面板的指针
   交互，圆盘本身尚无指针交互）、应用安装与视觉回归也尚未实现；盘种菜单、西洋
   本命盘单页与时间/地点输入面板、太阳/太阴返照盘、流年叠盘领域与
-  双轮流年页、次限推运时间键与推运双轮页已实现（含逆向次限推运与
-  推运→本命相位），流年日期搜索/自身角度、推运日期搜索尚未实现；关系盘与组合中点盘领域已
+  双轮流年页、流年相位范围搜索领域、次限推运时间键与推运双轮页已实现
+  （含逆向次限推运与推运→本命相位），流年日期搜索应用层/自身角度、推运
+  日期搜索尚未实现；关系盘与组合中点盘领域已
   实现，组合盘单轮页、双轮关系盘页、第二盘输入面板与组合盘参考地点面板
   已接入，但关系盘相位过滤/搜索尚未实现；比较盘与
   主限尚未实现；太阳弧角方向领域（ADR-0047）与双轮页面（ADR-0048）
@@ -1041,8 +1048,29 @@ ctest --test-dir build-app --output-on-failure
   的拒绝/逆向行为与不可用边界不变。`qizheng.app` 桩测试核对空目标与 30 年
   目标的内圈本命十曜对应本命、跨盘相位/连线数与领域关系盘一致、文本以
   “推”/“→”标记；真实 LAP 重跑并重拍顺向（自身 19 · 跨盘 44）与逆向
-  （自身 13 · 跨盘 43）双轮推运页。来源：`app/src/western_view_model.hpp/.cpp`、`western_page.cpp`、`app/tests/app_test.cpp`；决定见
-  与页脚；内圈本命十曜与本命视图逐项一致，空目标/显式目标的推运→本命
+  （自身 13 · 跨盘 43）双轮推运页。来源：`app/src/western_view_model.hpp/.cpp`、
+  `western_page.cpp`、`app/tests/app_test.cpp`；决定见
+  [ADR-0049](docs/adr/0049-app-progression-double-wheel.md)、`docs/APP.md`、
+  `docs/WESTERN.md` 与 `docs/LAP.md`。
+- **西洋流年相位范围搜索领域（2026-12-25，已实现）**：核对 Java 版
+  `ChartData.computeTransitData` 的 TRANSIT 分支：对每颗本命星与其五项
+  主要相位构造目标黄经（合/冲各一，六合/刑/拱各两个带符号方向），再求
+  流年星体精确经过目标黄经的时刻，按时间排序；这是“日期范围搜索”的
+  领域语义。本项目新增 `TransitSearchOptions`（`step_days` 默认 0.5 天且
+  须为正、≤1 天；`max_events` 默认 1024 且须为正）、
+  `TransitAspectEvent`（时间、流年/本命星体、相位类型、精确角、流年黄经、
+  实际角距/残差）与 `find_transit_aspects(provider, natal, transit_body,
+  start_jd_tdb, end_jd_tdb, options)`：仅搜索单个流年体；用相邻采样点的
+  最短弧解缠黄经并检查目标整数圈跨越，二分细化；起止端点、逆行多次
+  过境均纳入，去重并按时间排序；不按容许度截断，返回精确命中。桩测试
+  覆盖 30 天太阳 4 事件（起点的日合、海王六合、冥王拱、天王六合）、
+  水星逆行 3 事件（含终点）、空区间、起止相同、0.25 天步长、步长超过
+  1 天、max_events、非法体/时间/本命黄经/provider 失败；真实 DE440s 在
+  30 天内核对事件顺序、区间、provider 黄经、角距与根残差（1e-4°）。
+  来源：`include/qizheng/western.hpp`、`src/western.cpp`、
+  `tests/western_test.cpp`、`tests/chart_jpl_test.cpp`；决定见
+  [ADR-0050](docs/adr/0050-western-transit-range-search.md) 与
+  `docs/WESTERN.md`。
 
 ## 相关文档
 
@@ -1113,4 +1141,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0047](docs/adr/0047-western-solar-arc.md)
 - [ADR-0048](docs/adr/0048-app-western-solar-arc-chart.md)
 - [ADR-0049](docs/adr/0049-app-progression-double-wheel.md)
+- [ADR-0050](docs/adr/0050-western-transit-range-search.md)
 - [NOTICE.md](NOTICE.md)

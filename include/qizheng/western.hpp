@@ -239,6 +239,43 @@ build_transit_chart(const EphemerisProvider& provider, const Chart& natal,
                     double transit_jd_tdb,
                     const TransitOptions& options = {});
 
+/// 流年相位范围搜索选项。
+///
+/// `step_days` 是采样步长（默认 0.5 天，须为正且不超过 1.0 天；更小步长
+/// 更可靠地捕捉逆行回摆）。`max_events` 限制返回事件数（默认 1024），
+/// 超过时返回错误。
+struct TransitSearchOptions {
+    double step_days = 0.5;
+    std::size_t max_events = 1024;
+};
+
+/// 一次流年→本命精确相位事件；`jd_tdb` 是相位精确成立的 TDB 时刻。
+struct TransitAspectEvent {
+    double jd_tdb = 0.0;
+    Body transit_body = Body::Sun;
+    Body natal_body = Body::Sun;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double transit_longitude_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 在 `[start_jd_tdb, end_jd_tdb]` 内查找单个流年星体对本命十曜的精确
+/// 主要相位时刻。
+///
+/// 对本命十曜的每颗星与五项主要相位分别搜索目标黄经：合相、冲相各一个
+/// 目标，六合、刑、拱各两个带符号目标；不按容许度截断，事件在精确命中
+/// 时刻返回（`orb_deg` 为根求解后的残差）。只支持 `kBodyOrder` 中十曜为
+/// 流年体；流年星体自身宫位/角度、流年星体之间的相位和日期以外的筛选
+/// 不在本函数范围。时间或本命黄经非有限、日期倒置、选项非法（含步长超过
+/// 1.0 天）、provider 失败或事件数超过 `max_events` 时返回错误。
+[[nodiscard]] std::expected<std::vector<TransitAspectEvent>, std::string>
+find_transit_aspects(const EphemerisProvider& provider, const Chart& natal,
+                     Body transit_body, double start_jd_tdb,
+                     double end_jd_tdb,
+                     const TransitSearchOptions& options = {});
+
 /// 关系盘的显式选项；默认沿用本命盘的五项主要相位容许度，调用方可按
 /// 关系盘口径显式覆盖。
 struct RelationshipOptions {

@@ -5,7 +5,8 @@
 应用盘种菜单、西洋本命盘单页与应用内时间/地点输入。
 返照时刻查找与 TDB→UT1 换算已进入领域；太阳/太阴返照盘已由应用接入。
 流年叠盘（transit）领域已实现：流年十曜、本命落宫与流年→本命相位；
-应用流年双轮页与共享目标时刻输入已接入。
+应用流年双轮页与共享目标时刻输入已接入；流年相位范围搜索领域
+（`find_transit_aspects`）已实现，应用层日期范围搜索待接入。
 次限推运的时间键与应用推运双轮页已接入（应用支持逆向次限推运及推运→本命
 相位，见 [ADR-0049](adr/0049-app-progression-double-wheel.md)）；
 太阳弧角方向领域（`build_solar_arc_chart`）与双轮页面已接入应用；
@@ -158,11 +159,38 @@ search_span_days)` 查找太阳或太阴的视地心黄经回到本命黄经的�
   `TransitOptions::aspect_orbs` 覆盖。
 
 本函数不计算流年时刻自身的上升/中天、流年宫头，也不计算流年星体之间
-的相位或按日期范围搜索流年相位表；这些属于后续流年应用/搜索功能。
+的相位；按日期范围的精确相位搜索由单独的 `find_transit_aspects` 提供。
 `transit_jd_tdb` 必须是有限值；本命黄经或宫头不完整、容许度非法或
 provider 返回错误时返回错误。领域层不接收流年 UT1/TT：流年星体位置只需
 TDB，应用显示时间时显式换算 UT1/TT。实现与 Java 版盘种列表、双轮流年
 语义的关系见 [ADR-0031](adr/0031-western-transit-domain.md)。
+
+### 流年相位范围搜索（transit search）
+
+`western::find_transit_aspects(provider, natal, transit_body,
+start_jd_tdb, end_jd_tdb, options)` 在日期区间内搜索**单个流年星体**对
+本命十曜的精确主要相位时刻：
+
+- 选项 `TransitSearchOptions`：`step_days` 默认 `0.5` 天，须为正、有限
+  且不超过 `1.0` 天（更小步长更可靠地捕捉逆行回摆）；`max_events` 默认
+  `1024`，须为正；
+- 返回 `std::expected<std::vector<TransitAspectEvent>, std::string>`；
+  事件按 `jd_tdb` 升序，包含 `transit_body`、`natal_body`、相位类型、
+  精确相位角、流年黄经、实际角距与 `orb_deg` 残差；区间起止均包含，
+  同一相位在逆行中多次过境会分别列出；
+- 对每颗本命星分别以五项主要相位生成目标黄经：合相与冲相各一个目标，
+  六合、刑、拱各两个带符号目标；不按 `AspectOrbs` 截断，只在精确命中
+  时刻返回（`orb_deg` 为根求解残差，不是容许度阈值）；
+- 实现以采样点间的连续（解缠）黄经判断目标整数圈跨越，并对每个区间做
+  二分细化；单步黄经差为 180° 时方向无法判定，返回错误。步长、时间、
+  本命黄经非法，日期倒置，流年体不在 `kBodyOrder`，provider 失败或事件
+  数超过 `max_events` 时返回错误；
+- 只支持 `kBodyOrder` 十曜作为流年体；流年自身角度/宫位、流年星体之间
+  相位、按容许度筛选事件、应用界面日期范围和按日期范围输出 HTML 不在
+  本函数范围。调用方需要对全部流年十曜搜索时逐个调用本函数；
+- 该函数与 `build_transit_chart` 共用视黄经与相位角定义，但独立调用
+  provider，不生成 `Chart`。领域决定见
+  [ADR-0050](adr/0050-western-transit-range-search.md)。
 
 ### 次限推运时间键（secondary progression）
 
@@ -470,6 +498,11 @@ const qizheng::western::TransitChart transit =
     *qizheng::western::build_transit_chart(provider, chart, jd_tdb + 30.0);
 // transit.bodies[] 为流年十曜；transit.aspects[] 为流年→本命相位。
 
+// 流年相位范围搜索：单个流年星体在本命十曜中的精确主要相位时刻。
+const auto transit_events = *qizheng::western::find_transit_aspects(
+    provider, chart, qizheng::Body::Sun, jd_tdb, jd_tdb + 30.0);
+// transit_events[] 按时间升序；每项含本命星体、相位、瞬时时黄经/角距。
+
 // 次限推运：默认 1 天 = 1 回归年；推运盘需显式换算 UT1/TT 后重建。
 const auto progression = qizheng::western::secondary_progression_moment(
     jd_tdb, jd_tdb + 30.0 * 365.2422);
@@ -537,6 +570,15 @@ const qizheng::western::CompositeChart composite =
   - 真实 DE440s 在示例盘后 30 天核对流年十曜黄经与 provider 一致
     （阈值 `1e-9°`）、木星逆行与速度、本命落宫以及 40 条相位中
     太阳→海王刑相（误差约 0.119°）。
+- 流年相位范围搜索（ADR-0050）：
+  - 桩 provider 核对 30 天太阳对本命十曜的 4 个精确相位事件（首事件为
+    起点处太阳与本命太阳合相、随后海王六合/冥王拱/天王六合）、水星逆行
+    的 3 个事件（含终点事件）、空区间、起止相同的单点查询、0.25 天步长，
+    以及步长上限、`max_events`、不支持的流年体、倒置区间、非有限时间/
+    本命黄经和 provider 失败；
+  - 真实 DE440s 以 30 天太阳搜索核对事件时间在区间内且升序、流年黄经与
+    provider 一致、`separation_deg`/`orb_deg` 与相位角自洽并满足根残差
+    （阈值 `1e-4°`）。
 - 次限推运时间键：
   - 核对默认 30 年目标映射为推进 30 天、目标等于本命时零岁、自定义
     推进率/回归年长度、半岁映射，以及默认拒绝目标早于本命、非有限输入、
@@ -606,7 +648,8 @@ const qizheng::western::CompositeChart composite =
 
 - 太阳/太阴返照已接入应用（目标必须位于返照前后 30 天内；留空取下一
   返照）；流年叠盘与双轮流年页已接入应用（目标时刻留空取星盘时刻）；
-  流年日期范围搜索、流年自身角度/宫位与流年星体间相位尚未接入；
+  流年相位范围搜索领域已实现（`find_transit_aspects`），应用层日期范围
+  搜索、流年自身角度/宫位与流年星体间相位尚未接入；
   次限推运时间键与推运双轮页已接入应用（共享目标时刻，支持逆向次限推运
   与推运→本命相位）；推运日期范围搜索尚未接入；
   关系盘领域与

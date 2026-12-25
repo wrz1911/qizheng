@@ -308,6 +308,59 @@ int main() {
                         ++failures;
                     }
                 }
+                {
+                    const auto events =
+                        qizheng::western::find_transit_aspects(
+                            *ephemeris, *natal, qizheng::Body::Sun, kJd,
+                            kJd + 30.0);
+                    if (!events || events->empty()) {
+                        std::puts("western transit range search failed");
+                        ++failures;
+                    } else {
+                        double previous_jd = -INFINITY;
+                        for (const auto& event : *events) {
+                            const auto natal_body = std::find_if(
+                                natal->bodies.begin(),
+                                natal->bodies.end(),
+                                [&](const qizheng::western::BodyPosition&
+                                        position) {
+                                    return position.body ==
+                                           event.natal_body;
+                                });
+                            const auto position =
+                                ephemeris->apparent_geocentric_ecliptic(
+                                    qizheng::Body::Sun, event.jd_tdb);
+                            if (natal_body == natal->bodies.end() ||
+                                !position ||
+                                event.transit_body != qizheng::Body::Sun ||
+                                event.jd_tdb < kJd - 1e-6 ||
+                                event.jd_tdb > kJd + 30.0 + 1e-6 ||
+                                event.jd_tdb < previous_jd - 1e-9 ||
+                                !near(event.transit_longitude_deg,
+                                      normalize_degrees(
+                                          position->longitude_deg),
+                                      1e-6) ||
+                                !near(event.separation_deg,
+                                      std::abs(std::remainder(
+                                          event.transit_longitude_deg -
+                                              natal_body->ecliptic
+                                                  .longitude_deg,
+                                          360.0)),
+                                      1e-6) ||
+                                !near(event.orb_deg,
+                                      std::abs(event.separation_deg -
+                                               event.exact_angle_deg),
+                                      1e-6) ||
+                                event.orb_deg > 1e-4) {
+                                std::puts(
+                                    "western transit range search event mismatch");
+                                ++failures;
+                                break;
+                            }
+                            previous_jd = event.jd_tdb;
+                        }
+                    }
+                }
                 const double progression_target =
                     kJd + 30.0 * 365.2422;
                 const auto progression =
