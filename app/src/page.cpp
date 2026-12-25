@@ -363,9 +363,10 @@ constexpr float kWheelRadius = 372.0f;
     }
     constexpr float kRowTop = 640.0f;
     constexpr float kRowHeight = 21.0f;
-    constexpr std::array<std::string_view, 2> kNotes = {
+    constexpr std::array<std::string_view, 3> kNotes = {
         "命度、宿度采用授时历黄道宿度；四柱由显式输入或四柱用时给出。",
         "大限环数字为虚岁起岁，细刻度为年格；时间源、星历、身法见页脚。",
+        "星格按来源篇名着色：绿=吉、红=忌、正文=未分。",
     };
     for (std::size_t index = 0; index < kNotes.size(); ++index) {
         if (const auto result = surface.text_row(
@@ -387,19 +388,109 @@ constexpr float kWheelRadius = 372.0f;
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
+    TextStyle auspicious;
+    TextStyle inauspicious;
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::wood, 10.4f, false,
+            auspicious);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::danger, 10.4f, false,
+            inauspicious);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
     constexpr float kRowTop = 522.0f;
     constexpr float kRowHeight = 16.0f;
+    const bool colored = !view.star_pattern_names.empty();
     for (std::size_t index = 0; index < view.star_pattern_lines.size();
          ++index) {
         if (view.star_pattern_lines[index].empty()) {
             continue;
         }
-        if (const auto result = surface.text_row(
-                kLeftX,
-                kRowTop + kRowHeight * static_cast<float>(index),
-                kRowHeight, view.star_pattern_lines[index], style);
-            result != LIBLIUI_RESULT_OK) {
-            return result;
+        const float top =
+            kRowTop + kRowHeight * static_cast<float>(index);
+        const std::string& line = view.star_pattern_lines[index];
+        if (!colored) {
+            if (const auto result = surface.text_row(
+                    kLeftX, top, kRowHeight, line, style);
+                result != LIBLIUI_RESULT_OK) {
+                return result;
+            }
+            continue;
+        }
+        float x = kLeftX;
+        std::size_t pos = 0;
+        while (pos < line.size()) {
+            std::size_t best = line.size();
+            std::size_t name_index = 0;
+            for (std::size_t name_position = 0;
+                 name_position < view.star_pattern_names.size();
+                 ++name_position) {
+                const std::string& name =
+                    view.star_pattern_names[name_position];
+                if (name.empty()) {
+                    continue;
+                }
+                const std::size_t found =
+                    line.find(name, pos);
+                if (found != std::string::npos && found < best) {
+                    best = found;
+                    name_index = name_position;
+                }
+            }
+            if (best == line.size()) {
+                const std::string_view rest =
+                    std::string_view(line).substr(pos);
+                if (const auto result = surface.text_row(
+                        x, top, kRowHeight, rest, style);
+                    result != LIBLIUI_RESULT_OK) {
+                    return result;
+                }
+                break;
+            }
+            if (best > pos) {
+                const std::string_view chunk =
+                    std::string_view(line).substr(pos, best - pos);
+                if (const auto result = surface.text_row(
+                        x, top, kRowHeight, chunk, style);
+                    result != LIBLIUI_RESULT_OK) {
+                    return result;
+                }
+                float width = 0.0f;
+                if (const auto result =
+                        surface.width(chunk, style, width);
+                    result != LIBLIUI_RESULT_OK) {
+                    return result;
+                }
+                x += width;
+            }
+            const std::string& name =
+                view.star_pattern_names[name_index];
+            const StarPatternNature nature =
+                name_index < view.star_pattern_natures.size()
+                    ? view.star_pattern_natures[name_index]
+                    : StarPatternNature::Unclassified;
+            const TextStyle& token_style =
+                nature == StarPatternNature::Auspicious
+                    ? auspicious
+                    : nature == StarPatternNature::Inauspicious
+                          ? inauspicious
+                          : style;
+            if (const auto result = surface.text_row(
+                    x, top, kRowHeight, name, token_style);
+                result != LIBLIUI_RESULT_OK) {
+                return result;
+            }
+            float width = 0.0f;
+            if (const auto result = surface.width(name, style, width);
+                result != LIBLIUI_RESULT_OK) {
+                return result;
+            }
+            x += width;
+            pos = best + name.size();
         }
     }
     return LIBLIUI_RESULT_OK;

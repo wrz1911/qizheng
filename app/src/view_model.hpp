@@ -16,6 +16,7 @@
 #include "qizheng/life.hpp"
 #include "qizheng/mansion.hpp"
 #include "qizheng/shensha.hpp"
+#include "qizheng/star_pattern.hpp"
 
 namespace qizheng::app {
 
@@ -117,6 +118,8 @@ struct ChartViewModel {
     std::array<std::string, 3> shensha_stem_ranges{};
     /// 命中的首批星格名（按规则表顺序）；未命中时为空。
     std::vector<std::string> star_pattern_names;
+    /// 与 `star_pattern_names` 对齐的吉/忌/未分分类。
+    std::vector<StarPatternNature> star_pattern_natures;
     /// 左栏星格块的两行摘要（含“星格：”前缀）；无命中时仅第一行有文本。
     std::array<std::string, 2> star_pattern_lines{};
 };

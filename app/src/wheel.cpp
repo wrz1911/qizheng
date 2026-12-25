@@ -12,6 +12,7 @@
 #include "libliui/core/canvas.hpp"
 #include "libliui/core/path.hpp"
 #include "libliui/ui/canvas.hpp"
+#include "qizheng/star_pattern.hpp"
 #include "scene.hpp"
 
 namespace qizheng::app {
@@ -783,6 +784,18 @@ struct MansionLabel {
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
+    TextStyle auspicious;
+    TextStyle inauspicious;
+    if (const auto result = resolve_text_style(
+            theme, TextRole::caption, ThemeColor::wood, auspicious);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = resolve_text_style(
+            theme, TextRole::caption, ThemeColor::danger, inauspicious);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
     // 星格名不绑定宫支，绕整圈等间距排布；全部名称保持正立。初始 8.6，
     // 按环带宽度与相邻间距逐级选可用字号；首批 52 条均为四字名，可完整
     // 绕排而不截断。
@@ -799,6 +812,8 @@ struct MansionLabel {
     for (const float font_size : kFontSizes) {
         TextStyle style = base;
         style.size = font_size * geometry.scale;
+        auspicious.size = font_size * geometry.scale;
+        inauspicious.size = font_size * geometry.scale;
         const auto metrics = canvas.text_metrics(style);
         if (!metrics) {
             return metrics.error().code;
@@ -833,9 +848,19 @@ struct MansionLabel {
                 360.0 * static_cast<double>(index) / count;
             const Point point = point_at(
                 geometry.cx, geometry.cy, radius, theta);
+            const StarPatternNature nature =
+                index < view.star_pattern_natures.size()
+                    ? view.star_pattern_natures[index]
+                    : StarPatternNature::Unclassified;
+            const TextStyle& draw_style =
+                nature == StarPatternNature::Auspicious
+                    ? auspicious
+                    : nature == StarPatternNature::Inauspicious
+                          ? inauspicious
+                          : style;
             if (const auto result = draw_centered_text(
                     canvas, point.x, point.y,
-                    view.star_pattern_names[index], style);
+                    view.star_pattern_names[index], draw_style);
                 result != LIBLIUI_RESULT_OK) {
                 return result;
             }

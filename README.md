@@ -20,7 +20,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 仓库内可选 `app/` 现有七政四余、西洋占星、太阳返照、太阴返照、流年、推运、组合盘、关系盘与太阳弧角九个盘种，顶部用 libliui
 > `MenuButton`/`Menu` 的“盘种”菜单切换，每个盘种仍是单一整页浅色盘面。
 > 七政四余页圆环居中，命身/图例/神煞规则/星格/卦气/说明与十一曜/年干化曜/其余化曜/规则/快捷键
-> 常显；显示真实星历命盘、起限、二十八宿带内外缘 1°/5° 刻度、命度/身度与星曜表宿度主、十二宫大限起岁环与虚岁年格、当前大限宫段与流年虚岁高亮、流年虚岁下的小限宫与流年十二神煞环、
+> 常显；显示真实星历命盘、起限、二十八宿带内外缘 1°/5° 刻度、命度/身度与星曜表宿度主、十二宫大限起岁环与虚岁年格、当前大限宫段与流年虚岁高亮、流年虚岁下的小限宫与流年十二神煞环、星格吉/忌/未分着色、
 > 十一曜表、完整化曜、宫支“宫主+卦+宫支”标注、盘圈神煞环（99 表、十二长生、空亡/孤虚按落宫）与星格外环（命中名）、六条神煞规则、星格摘要、显式年柱/月支下的卦气，支持方向键切换时支与身宫法、
 > `[`/`]` 与 `,`/`.` 步进年柱/月支，并可用 `--utc`/`--ut1` 输入单个民用时刻。
 > 顶部“时间/地点”面板另提供“四柱用时”（北京时间口径）：填写后由该时刻
@@ -120,7 +120,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 大限起岁、命宫以后十一段年数、含命宫在内的十二段虚岁区间、盘面起岁环与虚岁年格（GoodStar `limits.json`；星案 31/39）；
 - [x] 化曜（GoodStar `huayao.json`；18 年干化曜、24 表、四规则；应用整页全部显示；六十甲子纳音）；
 - [x] 神煞 99 张表与七条规则（GoodStar `shensha.json`；`shensha` 六条 + 独立 `guaqi`；卦气需昼夜与日/月宫）；
-- [x] 星格规则：导入 GoodStar `styles.json`（144 个命名星格、7 组参数化条目、古典出处），当前实现 52 条仅依赖星曜宫支/明确宿度/命身宫/人事宫的规则（第二批 14 条见 [ADR-0074](docs/adr/0074-qizheng-star-patterns-second-batch.md)）；`qizheng::star_patterns(chart)` 返回标准名与规则摘要；其余条目与吉凶评价待后续；应用摘要见下一条；
+- [x] 星格规则：导入 GoodStar `styles.json`（144 个命名星格、7 组参数化条目、古典出处），当前实现 52 条仅依赖星曜宫支/明确宿度/命身宫/人事宫的规则（第二批 14 条见 [ADR-0074](docs/adr/0074-qizheng-star-patterns-second-batch.md)）；`qizheng::star_patterns(chart)` 返回标准名与规则摘要；吉/忌/未分按来源篇名标注（吉 23、忌 20、未分 9），星格环与左栏摘要按绿/红/正文色显示（见 [ADR-0075](docs/adr/0075-qizheng-star-pattern-nature-colors.md)）；其余条目与强弱评价待后续；应用摘要见下一条；
 - [x] 四柱与节气月历法：由地方民用时推算年/月/日/时柱；年柱以立春、月柱以十二节为界；晚子时 NextDay/SameDay 两种规则；节气沿用 tyme4cpp 北京时间口径，年份 2..3000；应用已通过“四柱用时”接入；
 - [x] 西洋占星共享基础：`GeoLocation`、地球定向/IAU 2006 恒星时、真黄赤交角、上升/中天、Placidus 与整宫制；
 - [x] 西洋本命盘领域：十曜视位置、±0.5 天中心差分速度/逆行、热带星座与度数、主要相位与容许度、宫位落宫；
@@ -268,9 +268,11 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - `qizheng::shensha(...)`：按年柱、节气月支与时支返回 99 张神煞表的类型化
   取值与落宫，以及十二长生、隔角、四煞宫度、干神起止宿度、空亡、孤虚；
   卦气不在该结果中；
-- `qizheng::star_patterns(chart)`：返回命盘命中的当前 52 条明确星格
-  （标准名与判定摘要）；只判断星曜宫支、明确宿度与人事宫，不含吉凶
-  评价或其他星格；应用通过视图模型显示摘要（见 ADR-0053）；见
+- `qizheng::star_patterns(chart)` / `star_pattern_nature_name(...)`：
+  返回命盘命中的当前 52 条明确星格
+  （标准名、判定摘要与吉/忌/未分）；只判断星曜宫支、明确宿度、命/身宫
+  与人事宫，不含强弱/权重或未分类推断；应用通过视图模型显示摘要（见
+  ADR-0053 与 ADR-0075）；见
   [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
 - `qizheng::guaqi(...)`：按年干、昼/夜生与太阳/太阴宫计算卦气，返回起点
   卦宫、逆数步数、推到天干与最终禄宫；
@@ -432,6 +434,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0072](docs/adr/0072-qizheng-small-limit.md)：七政小限
 - [ADR-0073](docs/adr/0073-qizheng-flow-year-shensha-ring.md)：七政流年十二神煞环
 - [ADR-0074](docs/adr/0074-qizheng-star-patterns-second-batch.md)：七政星格规则第二批
+- [ADR-0075](docs/adr/0075-qizheng-star-pattern-nature-colors.md)：七政星格吉忌分类与着色
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞、星格）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界

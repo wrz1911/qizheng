@@ -290,6 +290,7 @@ make_chart_view_model(const EphemerisProvider& provider,
     for (const StarPatternMatch& match :
          star_patterns(view.chart)) {
         view.star_pattern_names.emplace_back(match.name);
+        view.star_pattern_natures.push_back(match.nature);
     }
     view.star_pattern_lines =
         star_pattern_text(view.star_pattern_names);

@@ -196,9 +196,11 @@ ctest --test-dir build-app --output-on-failure
   条目）并实现 52 条明确星格：新增 `StarPatternMatch` 与
   `star_patterns(chart)`；按星曜宫支、明确宿度（日躔/月躔等）、命/身宫与
   人事宫判定，固定顺序返回标准名与规则摘要；第二批 14 条由 ADR-0074
-  扩充，仍不判断生月/昼夜/命身度/神煞/相位/用神/庙旺加权与吉凶，其余
-  星格待后续；应用摘要与盘圈星格外环由 ADR-0053/ADR-0057 接入；见
-  ADR-0052、ADR-0053、ADR-0057、ADR-0074 与
+  扩充，仍不判断生月/昼夜/命身度/神煞/相位/用神/庙旺加权，也不计算
+  强弱/轻重；其余星格待后续；星格吉/忌/未分按来源篇名标注，盘圈与左栏摘要按绿/红/
+  正文着色，LAP 新增 `state.star_pattern_natures`；应用摘要与盘圈星格
+  外环由 ADR-0053/ADR-0057 接入；见 ADR-0052、ADR-0053、ADR-0057、
+  ADR-0074、ADR-0075 与
   [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
 - 已实现四柱与节气月历法层：`Pillar`、`FourPillars`、
   `FourPillarsOptions`、`LateZiRule`、`pillar_name` 与 `four_pillars`；
@@ -528,6 +530,31 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政星格吉忌分类与着色（2026-12-26，已实现）**：GoodStar
+  `styles.json` 的每个星格带来源篇名；按篇名含“合格”归吉、含“忌格/
+  愚格”归忌，既无也不推断的保留未分类。当前 52 条中吉 23 条、忌 20 条、
+  未分 9 条（土好宝瓶、木孛符印、木罗会合、水临双女、水清宝瓶、泉枯
+  牛壑、火土会牛、火旺南离、金骑人马）。领域新增
+  `StarPatternNature{Auspicious, Inauspicious, Unclassified}`、
+  `StarPatternMatch::nature` 与 `star_pattern_nature_name`；`add` 时按
+  名称查表归类，不改变规则条件与命中顺序。应用 `ChartViewModel` 新增
+  `star_pattern_natures`（与 `star_pattern_names` 对齐）；星格环用主题
+  wood/danger/正文色显示吉/忌/未分，左栏两行摘要中的命中名逐段着色，
+  说明区新增第三行“星格按来源篇名着色：绿=吉、红=忌、正文=未分。”；
+  LAP 新增 `state.star_pattern_natures`（示例盘为
+  “忌、忌、忌、忌、忌、吉、忌”）。`qizheng.chart` 的中立盘仍无命中，
+  52 条规则最小命盘均核对 nature；`qizheng.app` 核对
+  `star_pattern_natures` 与 `star_patterns` 逐项一致；真实 LAP 核对
+  7 个命中名及分类，并重拍全部 5 张七政截图（颜色与三行说明）。
+  未实现：仍不计算强弱/轻重/权重、详细吉凶或与化曜/神煞/大限的组合；
+  未分类 9 条不推断吉凶；其余 92 条与 7 组参数化条目仍未实现。来源：
+  `include/qizheng/star_pattern.hpp`、`src/star_pattern.cpp`、
+  `tests/chart_test.cpp`、`app/src/view_model.*`、`app/src/wheel.cpp`、
+  `app/src/page.cpp`、`app/src/main.cpp`、`app/tests/app_test.cpp`；
+  决定见
+  [ADR-0075](docs/adr/0075-qizheng-star-pattern-nature-colors.md)、
+  `docs/STAR_PATTERNS.md`、`docs/APP.md`、`docs/LAP.md` 与
+  `docs/JAVA-RENDERING.md`。
 - **七政星格规则第二批（2026-12-26，已实现）**：GoodStar `styles.json`
   共 144 个命名星格、7 组参数化条目；此前只实现首批 38 条。本轮按
   “原典条件明确、仅依赖现有 `Chart` 字段”再编码 14 条：#9 出干入巽
@@ -1692,4 +1719,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0072](docs/adr/0072-qizheng-small-limit.md)
 - [ADR-0073](docs/adr/0073-qizheng-flow-year-shensha-ring.md)
 - [ADR-0074](docs/adr/0074-qizheng-star-patterns-second-batch.md)
+- [ADR-0075](docs/adr/0075-qizheng-star-pattern-nature-colors.md)
 - [NOTICE.md](NOTICE.md)

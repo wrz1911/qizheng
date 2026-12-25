@@ -380,6 +380,44 @@ int main() {
             "身居福地", "辰星居垣", "金乘火位", "金在木宫",
             "金骑人马", "镇星居垣", "风雷相博", "风雷鼓舞",
         };
+        constexpr std::array<std::string_view, 23> kAuspicious = {
+            "七政入垣", "出干入巽", "四余独步", "土日合照",
+            "土荧相会", "太白居垣", "岁星居垣", "日东月西",
+            "日到日躔", "日南月北", "日居日位", "日月升殿",
+            "日月居垣", "月入月垣", "月升月殿", "水土朝北",
+            "水土相会", "罗计中分", "荧惑居垣", "身居福地",
+            "辰星居垣", "镇星居垣", "风雷鼓舞",
+        };
+        constexpr std::array<std::string_view, 20> kInauspicious = {
+            "土在木宫", "土居水地", "孛犯太阳", "日居月位",
+            "日躔月度", "日陷奴宫", "月到日宫", "月躔日宿",
+            "木入土室", "木入金乡", "水乘火位", "水居土室",
+            "火到金乡", "火居水地", "炁日同宫", "罗犯太阳",
+            "计犯太阳", "金乘火位", "金在木宫", "风雷相博",
+        };
+        const auto expected_nature =
+            [&](std::string_view name) {
+                for (const auto item : kAuspicious) {
+                    if (item == name) {
+                        return qizheng::StarPatternNature::Auspicious;
+                    }
+                }
+                for (const auto item : kInauspicious) {
+                    if (item == name) {
+                        return qizheng::StarPatternNature::Inauspicious;
+                    }
+                }
+                return qizheng::StarPatternNature::Unclassified;
+            };
+        if (qizheng::star_pattern_nature_name(
+                qizheng::StarPatternNature::Auspicious) != "吉" ||
+            qizheng::star_pattern_nature_name(
+                qizheng::StarPatternNature::Inauspicious) != "忌" ||
+            qizheng::star_pattern_nature_name(
+                qizheng::StarPatternNature::Unclassified) != "未分") {
+            std::puts("star pattern nature names mismatch");
+            ++failures;
+        }
         const std::vector<std::pair<
             std::string_view, std::function<void(qizheng::Chart&)>>>
             cases = {
@@ -720,7 +758,11 @@ int main() {
             bool found = false;
             int previous = -1;
             bool ordered = true;
+            bool nature_ok = true;
             for (const qizheng::StarPatternMatch& hit : hits) {
+                if (hit.nature != expected_nature(hit.name)) {
+                    nature_ok = false;
+                }
                 std::size_t index = 0;
                 while (index < kNames.size() &&
                        kNames[index] != hit.name) {
@@ -735,7 +777,7 @@ int main() {
                     found = true;
                 }
             }
-            if (!found || !ordered) {
+            if (!found || !ordered || !nature_ok) {
                 std::fprintf(stderr,
                              "star pattern case %.*s mismatch\n",
                              static_cast<int>(expected_name.size()),

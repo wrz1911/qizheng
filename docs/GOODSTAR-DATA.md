@@ -186,7 +186,9 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
   [`../src/star_pattern.cpp`](../src/star_pattern.cpp)，API 为
   `qizheng::star_patterns(chart)`；规则原文对照、取义与未实现边界见
   [STAR_PATTERNS.md](STAR_PATTERNS.md)。其余 92 个命名条目与 7 组
-  参数化条目尚未实现；本轮不生成派生 C++ 字符串表，直接保留原文件。
+  参数化条目尚未实现；吉/忌/未分只按来源篇名中的“合格”“忌格/愚格”
+  标注（ADR-0075），不作强弱推断；本轮不生成派生 C++ 字符串表，直接
+  保留原文件。
 - 修改说明：`third_party/goodstar/styles.json` 保持逐字节不变；规则实现
   是独立 C++ 条件，不复制 Moira GPL 代码或资源。
 

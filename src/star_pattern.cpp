@@ -62,13 +62,56 @@ namespace {
            left->palace == right->palace;
 }
 
+[[nodiscard]] StarPatternNature
+nature_for(std::string_view name) noexcept {
+    // 依 GoodStar styles.json 来源篇名标注：合格篇为吉，忌格/愚格篇为忌；
+    // 仅从赋文、通微赋等篇名无法确定者保持未分类。
+    constexpr std::array<std::string_view, 23> auspicious = {
+        "七政入垣", "出干入巽", "四余独步", "土日合照",
+        "土荧相会", "太白居垣", "岁星居垣", "日东月西",
+        "日到日躔", "日南月北", "日居日位", "日月升殿",
+        "日月居垣", "月入月垣", "月升月殿", "水土朝北",
+        "水土相会", "罗计中分", "荧惑居垣", "身居福地",
+        "辰星居垣", "镇星居垣", "风雷鼓舞",
+    };
+    constexpr std::array<std::string_view, 20> inauspicious = {
+        "土在木宫", "土居水地", "孛犯太阳", "日居月位",
+        "日躔月度", "日陷奴宫", "月到日宫", "月躔日宿",
+        "木入土室", "木入金乡", "水乘火位", "水居土室",
+        "火到金乡", "火居水地", "炁日同宫", "罗犯太阳",
+        "计犯太阳", "金乘火位", "金在木宫", "风雷相博",
+    };
+    for (const auto item : auspicious) {
+        if (item == name) {
+            return StarPatternNature::Auspicious;
+        }
+    }
+    for (const auto item : inauspicious) {
+        if (item == name) {
+            return StarPatternNature::Inauspicious;
+        }
+    }
+    return StarPatternNature::Unclassified;
+}
+
 }  // namespace
+
+std::string_view
+star_pattern_nature_name(StarPatternNature nature) noexcept {
+    switch (nature) {
+        case StarPatternNature::Auspicious: return "吉";
+        case StarPatternNature::Inauspicious: return "忌";
+        case StarPatternNature::Unclassified: return "未分";
+    }
+    return {};
+}
 
 std::vector<StarPatternMatch> star_patterns(const Chart& chart) {
     std::vector<StarPatternMatch> matches;
     const auto add = [&matches](std::string_view name,
                                 std::string_view rule) {
-        matches.push_back(StarPatternMatch{name, rule});
+        matches.push_back(
+            StarPatternMatch{name, rule, nature_for(name)});
     };
 
     // GoodStar styles.json #1 七政入垣

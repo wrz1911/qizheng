@@ -1046,12 +1046,20 @@ int main() {
         std::string expected_names;
         bool patterns_ok =
             view->star_pattern_names.size() == expected_patterns.size();
+        bool natures_ok =
+            view->star_pattern_natures.size() ==
+            expected_patterns.size();
         for (std::size_t index = 0; index < expected_patterns.size();
              ++index) {
             if (index < view->star_pattern_names.size() &&
                 view->star_pattern_names[index] !=
                     std::string{expected_patterns[index].name}) {
                 patterns_ok = false;
+            }
+            if (index >= view->star_pattern_natures.size() ||
+                view->star_pattern_natures[index] !=
+                    expected_patterns[index].nature) {
+                natures_ok = false;
             }
             if (index != 0) {
                 expected_names += "、";
@@ -1060,7 +1068,7 @@ int main() {
         }
         const std::string lines = view->star_pattern_lines[0] +
                                   view->star_pattern_lines[1];
-        if (!patterns_ok ||
+        if (!patterns_ok || !natures_ok ||
             (expected_patterns.empty()
                  ? lines != "星格：无命中（首批 52 条规则）"
                  : lines != "星格：" + expected_names) ||
