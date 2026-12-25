@@ -54,6 +54,9 @@ constexpr std::array<double, 10> kPlanetSpeeds = {
 
 class StubProvider final : public qizheng::EphemerisProvider {
 public:
+    explicit StubProvider(double moon_shift = 0.0)
+        : moon_shift_(moon_shift) {}
+
     std::expected<qizheng::StateVector, std::string>
     barycentric_state(qizheng::Body, double) const override {
         return std::unexpected("stub barycentric state is not used");
@@ -70,9 +73,12 @@ public:
         }
         const std::size_t index = static_cast<std::size_t>(
             found - qizheng::western::kBodyOrder.begin());
-        const double longitude =
+        double longitude =
             kPlanetLongitudes[index] +
             kPlanetSpeeds[index] * (jd_tdb - kJd);
+        if (body == qizheng::Body::Moon) {
+            longitude += moon_shift_;
+        }
         return qizheng::EclipticPosition{longitude, 0.0, 1.0};
     }
 
@@ -82,6 +88,9 @@ public:
                                     344.34121337076607,
                                     236.662567000886};
     }
+
+private:
+    double moon_shift_ = 0.0;
 };
 
 bool contains(std::string_view text, std::string_view needle) {
@@ -192,6 +201,8 @@ int main() {
         view->self_palace != "身宫 卯" ||
         view->self_degree != "身度 房 4.74 古度" ||
         view->limit_age != "起限 15 岁" ||
+        view->guaqi !=
+            "昼生 · 乾·亥 → 日宫卯 → 逆8步 → 壬 → 禄亥" ||
         !contains(view->subtitle, "时支 戌") ||
         !contains(view->footer, "TDB") ||
         !contains(view->footer, "UT1") ||
@@ -221,6 +232,64 @@ int main() {
                          "limit start age for house %zu mismatch\n",
                          static_cast<std::size_t>(house));
             ++failures;
+        }
+    }
+    const auto night_view = qizheng::app::make_chart_view_model(
+        provider, request, kRuleInput, false);
+    if (!night_view ||
+        night_view->guaqi !=
+            "夜生 · 乾·亥 → 月宫卯 → 逆8步 → 壬 → 禄亥") {
+        std::puts("guaqi night view mismatch");
+        ++failures;
+    }
+    const auto guaqi_day_other = qizheng::app::guaqi_text(
+        qizheng::HeavenlyStem::Jia, true,
+        qizheng::EarthlyBranch::You, qizheng::EarthlyBranch::Mao);
+    const auto guaqi_night_other = qizheng::app::guaqi_text(
+        qizheng::HeavenlyStem::Jia, false,
+        qizheng::EarthlyBranch::You, qizheng::EarthlyBranch::Mao);
+    if (!guaqi_day_other ||
+        *guaqi_day_other !=
+            "昼生 · 乾·亥 → 日宫酉 → 逆2步 → 丙 → 禄巳" ||
+        !guaqi_night_other ||
+        *guaqi_night_other !=
+            "夜生 · 乾·亥 → 月宫卯 → 逆8步 → 壬 → 禄亥" ||
+        qizheng::app::guaqi_text(
+            static_cast<qizheng::HeavenlyStem>(99), true,
+            qizheng::EarthlyBranch::Zi, qizheng::EarthlyBranch::Zi)) {
+        std::puts("guaqi text mismatch");
+        ++failures;
+    }
+    {
+        StubProvider shifted_provider(30.0);
+        const auto shifted_day = qizheng::app::make_chart_view_model(
+            shifted_provider, request, kRuleInput, true);
+        const auto shifted_night = qizheng::app::make_chart_view_model(
+            shifted_provider, request, kRuleInput, false);
+        if (!shifted_day || !shifted_night) {
+            std::puts("shifted guaqi view failed");
+            ++failures;
+        } else {
+            const auto& sun_palace =
+                shifted_day->chart.bodies[static_cast<std::size_t>(
+                    qizheng::ChartBody::Sun)]
+                    .palace;
+            const auto& moon_palace =
+                shifted_day->chart.bodies[static_cast<std::size_t>(
+                    qizheng::ChartBody::Moon)]
+                    .palace;
+            const auto expected_day = qizheng::app::guaqi_text(
+                qizheng::HeavenlyStem::Jia, true, sun_palace, moon_palace);
+            const auto expected_night = qizheng::app::guaqi_text(
+                qizheng::HeavenlyStem::Jia, false, sun_palace, moon_palace);
+            if (sun_palace == moon_palace || !expected_day ||
+                !expected_night ||
+                shifted_day->guaqi != *expected_day ||
+                shifted_night->guaqi != *expected_night ||
+                shifted_day->guaqi == shifted_night->guaqi) {
+                std::puts("shifted guaqi day/night mismatch");
+                ++failures;
+            }
         }
     }
     if (view->rule_subtitle != "显式 甲子年 · 寅月 · 戌时") {
@@ -537,6 +606,7 @@ int main() {
         draft.latitude_text = "39.9042";
         draft.longitude_text = "116.4074";
         draft.house_system = qizheng::western::HouseSystem::WholeSign;
+        draft.day_birth = false;
         const auto parsed_input =
             qizheng::app::parse_chart_input(draft);
         const auto expected_time = qizheng::app::resolve_civil_time(
@@ -552,6 +622,7 @@ int main() {
                   1e-12) ||
             !near(parsed_input->time_jd.jd_ut1, expected_time->jd_ut1,
                   1e-12) ||
+            parsed_input->day_birth ||
             parsed_input->house_system !=
                 qizheng::western::HouseSystem::WholeSign) {
             std::puts("chart input parse mismatch");
@@ -658,6 +729,7 @@ int main() {
         panel_current.location = beijing;
         panel_current.house_system =
             qizheng::western::HouseSystem::WholeSign;
+        panel_current.day_birth = false;
         qizheng::app::ShellViews panel_views{
             &*view, &*western_view, &panel_current};
         qizheng::app::ShellState panel_state;
@@ -684,6 +756,7 @@ int main() {
             prefilled.latitude_text != "39.9042" ||
             prefilled.longitude_text != "116.4074" ||
             prefilled.time_basis != qizheng::CivilTimeBasis::Utc ||
+            prefilled.day_birth ||
             prefilled.house_system !=
                 qizheng::western::HouseSystem::WholeSign) {
             std::puts("time/location panel prefill mismatch");
@@ -778,6 +851,19 @@ int main() {
             panel_state.input_house_system !=
                 qizheng::western::HouseSystem::WholeSign) {
             std::puts("house system segment did not take effect");
+            ++failures;
+        }
+        const auto day_x =
+            panel_layout.day_control.x +
+            panel_layout.day_control.width * 0.25f;
+        const auto day_y =
+            panel_layout.day_control.y +
+            panel_layout.day_control.height * 0.5f;
+        if (!qizheng::app::handle_shell_pointer(
+                panel_state, panel_views, press_at(day_x, day_y)) ||
+            !panel_state.input_day_birth ||
+            !qizheng::app::shell_input_draft(panel_state).day_birth) {
+            std::puts("day/night segment did not take effect");
             ++failures;
         }
         const auto [apply_x, apply_y] =

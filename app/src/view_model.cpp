@@ -145,10 +145,29 @@ std::string four_pillars_subtitle(
            qizheng::pillar_name(pillars.hour) + "时";
 }
 
+std::expected<std::string, std::string>
+guaqi_text(HeavenlyStem year_stem, bool day_birth,
+           EarthlyBranch sun_palace, EarthlyBranch moon_palace) {
+    const auto result = guaqi(GuaqiInput{
+        year_stem, day_birth, sun_palace, moon_palace});
+    if (!result) {
+        return std::unexpected("guaqi: " + result.error());
+    }
+    const std::string day_label = day_birth ? "昼生" : "夜生";
+    const std::string light_label = day_birth ? "日宫" : "月宫";
+    return day_label + " · " +
+           node_name(trigram_name(result->trigram)) + "·" +
+           node_name(branch_name(result->trigram_palace)) + " → " +
+           light_label + node_name(branch_name(result->light_palace)) +
+           " → 逆" + std::to_string(result->steps) + "步 → " +
+           node_name(heavenly_stem_name(result->result_stem)) + " → 禄" +
+           node_name(branch_name(result->lu_palace));
+}
+
 std::expected<ChartViewModel, std::string>
 make_chart_view_model(const EphemerisProvider& provider,
                       const ChartRequest& request,
-                      const RuleInput& rule_input) {
+                      const RuleInput& rule_input, bool day_birth) {
     const auto cycle =
         sixty_cycle_index(rule_input.year_stem, rule_input.year_branch);
     if (!cycle) {
@@ -195,6 +214,16 @@ make_chart_view_model(const EphemerisProvider& provider,
         fixed(view.chart.self.position.ancient_degree, 2) + " 古度";
     view.limit_age =
         "起限 " + std::to_string(view.chart.limit.first_age) + " 岁";
+    const auto& sun_palace =
+        view.chart.bodies[static_cast<std::size_t>(ChartBody::Sun)].palace;
+    const auto& moon_palace =
+        view.chart.bodies[static_cast<std::size_t>(ChartBody::Moon)].palace;
+    const auto guaqi_line =
+        guaqi_text(rule_input.year_stem, day_birth, sun_palace, moon_palace);
+    if (!guaqi_line) {
+        return std::unexpected(guaqi_line.error());
+    }
+    view.guaqi = *guaqi_line;
     const auto ranges = qizheng::limit_ranges(view.chart.limit);
     if (!ranges) {
         return std::unexpected("limit ranges: " + ranges.error());

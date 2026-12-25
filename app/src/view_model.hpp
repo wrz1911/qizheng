@@ -72,6 +72,8 @@ struct ChartViewModel {
     std::string self_degree;
     /// 大限起岁，格式如“起限 15 岁”。
     std::string limit_age;
+    /// 卦气摘要，格式如“昼生 · 乾·亥 → 日宫卯 → 逆8步 → 壬 → 禄亥”。
+    std::string guaqi;
     /// 大限各宫起岁（虚岁，已格式化，如“1”“81.5”），按 House 枚举顺序。
     std::array<std::string, kHouseCount> limit_start_ages{};
     /// 规则输入摘要，格式如“显式 甲子年 · 寅月 · 戌时”或“四柱 …”。
@@ -93,12 +95,18 @@ struct ChartViewModel {
 /// 从星历 provider、排盘请求与年柱/月支生成视图数据。
 ///
 /// 除命盘外，还计算十八个年干化曜、其余二十四张化曜表、化曜四规则，
-/// 以及空亡/孤虚/四煞与八张选定神煞表；命宫支取自命盘，时支取自排盘
-/// 请求。
+/// 以及空亡/孤虚/四煞与八张选定神煞表；卦气按 `day_birth` 取命盘中的
+/// 太阳或太阴宫支。命宫支取自命盘，时支取自排盘请求。
 [[nodiscard]] std::expected<ChartViewModel, std::string>
 make_chart_view_model(const EphemerisProvider& provider,
                       const ChartRequest& request,
-                      const RuleInput& rule_input);
+                      const RuleInput& rule_input,
+                      bool day_birth = true);
+
+/// 按年干、昼夜与日月宫支计算并格式化卦气摘要。
+[[nodiscard]] std::expected<std::string, std::string>
+guaqi_text(HeavenlyStem year_stem, bool day_birth,
+           EarthlyBranch sun_palace, EarthlyBranch moon_palace);
 
 /// 把完整四柱格式化为页头的“四柱 …”规则摘要。
 [[nodiscard]] std::string

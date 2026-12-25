@@ -55,6 +55,7 @@ struct ShellInputLayout {
     libliui::core::Rect latitude_field{};
     libliui::core::Rect longitude_field{};
     libliui::core::Rect house_control{};
+    libliui::core::Rect day_control{};
     libliui::core::Rect apply_button{};
     libliui::core::Rect close_button{};
 };
@@ -83,6 +84,7 @@ struct ShellState {
         qizheng::CivilTimeBasis::Utc;
     qizheng::western::HouseSystem input_house_system =
         qizheng::western::HouseSystem::Placidus;
+    bool input_day_birth = true;
     std::string input_error;
     /// 0=星盘时刻，1=四柱用时，2=纬度，3=经度。
     std::array<std::optional<libliui::ui::TextEdit>, 4> input_edits;
@@ -90,6 +92,7 @@ struct ShellState {
     int input_hovered_field = -1;
     int input_basis_hover = -1;
     int input_house_hover = -1;
+    int input_day_hover = -1;
     bool input_apply_hovered = false;
     bool input_close_hovered = false;
     bool input_apply_requested = false;

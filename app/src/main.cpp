@@ -682,6 +682,16 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                                        house_rect.height},
                    state.input_house_system ==
                        qizheng::western::HouseSystem::WholeSign);
+        const libliui::core::Rect day_rect = layout.day_control;
+        const float day_half = day_rect.width * 0.5f;
+        add_option("input.day.day", "输入昼生",
+                   libliui::core::Rect{day_rect.x, day_rect.y, day_half,
+                                       day_rect.height},
+                   state.input_day_birth);
+        add_option("input.day.night", "输入夜生",
+                   libliui::core::Rect{day_rect.x + day_half, day_rect.y,
+                                       day_half, day_rect.height},
+                   !state.input_day_birth);
 
         const auto add_button =
             [&](const char* id, const char* name,
@@ -746,6 +756,8 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                       qizheng::western::HouseSystem::Placidus
                   ? "placidus"
                   : "whole_sign");
+    add_state("state.input_day_birth", "输入昼夜（卦气）",
+              state.input_day_birth ? "day" : "night");
     const qizheng::app::ChartInputCurrent fallback;
     const qizheng::app::ChartInputCurrent& current =
         views.input != nullptr ? *views.input : fallback;
@@ -768,6 +780,8 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                       qizheng::western::HouseSystem::Placidus
                   ? "placidus"
                   : "whole_sign");
+    add_state("state.day_birth", "当前昼夜（卦气）",
+              current.day_birth ? "day" : "night");
     add_state("state.local_time_text", "当前四柱用时文本",
               store(current.local_time_text));
     add_state("state.four_pillars_active", "四柱用时已启用",
@@ -792,6 +806,9 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.qizheng != nullptr
                         ? views.qizheng->rule_subtitle
                         : std::string{}));
+    add_state("state.guaqi", "七政卦气摘要",
+              store(views.qizheng != nullptr ? views.qizheng->guaqi
+                                              : std::string{}));
     (void)libliui_canvas_agency_set_objects(
         bridge, objects.data(), static_cast<std::uint32_t>(objects.size()));
 }
@@ -862,6 +879,10 @@ libliui_result LIBLIUI_CALL lap_control_action(
     } else if (input_open &&
                ends_with(node, "input.house.whole_sign")) {
         rect = half_rect(input_layout.house_control, 1);
+    } else if (input_open && ends_with(node, "input.day.day")) {
+        rect = half_rect(input_layout.day_control, 0);
+    } else if (input_open && ends_with(node, "input.day.night")) {
+        rect = half_rect(input_layout.day_control, 1);
     } else if (input_open && ends_with(node, "input.apply")) {
         rect = input_layout.apply_button;
     } else if (input_open && ends_with(node, "input.close")) {
@@ -1017,10 +1038,11 @@ int main(int argc, char** argv) {
     input_current.time_basis = options.civil_basis;
     input_current.location = options.location;
     input_current.house_system = options.house_system;
+    input_current.day_birth = true;
     qizheng::app::RuleInput rule_input{
         options.year_stem, options.year_branch, options.month_branch};
     auto view = qizheng::app::make_chart_view_model(
-        *ephemeris, request, rule_input);
+        *ephemeris, request, rule_input, input_current.day_birth);
     if (!view) {
         std::fprintf(stderr, "排盘失败: %s\n", view.error().c_str());
         return 1;
@@ -1080,7 +1102,7 @@ int main(int argc, char** argv) {
     auto rebuild_view = [&]() -> bool {
         auto next =
             qizheng::app::make_chart_view_model(
-                *ephemeris, request, rule_input);
+                *ephemeris, request, rule_input, input_current.day_birth);
         if (!next) {
             std::fprintf(stderr, "排盘失败: %s\n",
                          next.error().c_str());
@@ -1144,7 +1166,7 @@ int main(int argc, char** argv) {
         next_western.location = parsed->location;
         next_western.options.house_system = parsed->house_system;
         auto next_view = qizheng::app::make_chart_view_model(
-            *ephemeris, next_request, next_rule);
+            *ephemeris, next_request, next_rule, parsed->day_birth);
         if (!next_view) {
             shell_state.input_error =
                 "排盘失败：" + next_view.error();
@@ -1198,6 +1220,7 @@ int main(int argc, char** argv) {
         }
         input_current.location = parsed->location;
         input_current.house_system = parsed->house_system;
+        input_current.day_birth = parsed->day_birth;
         shell_views.qizheng = &*view;
         shell_views.western =
             western_view ? &*western_view : nullptr;
@@ -1209,6 +1232,7 @@ int main(int argc, char** argv) {
         shell_state.input_hovered_field = -1;
         shell_state.input_basis_hover = -1;
         shell_state.input_house_hover = -1;
+        shell_state.input_day_hover = -1;
         shell_state.input_apply_hovered = false;
         shell_state.input_close_hovered = false;
     };

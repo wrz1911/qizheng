@@ -12,8 +12,8 @@
 
 namespace qizheng::app {
 
-/// 应用当前采用的星盘/四柱时间、地点与宫制；由主程序在输入面板打开时
-/// 读取，并用于 LAP 状态投影。
+/// 应用当前采用的星盘/四柱时间、地点、宫制与昼夜；由主程序在输入面板
+/// 打开时读取，并用于视图计算与 LAP 状态投影。
 struct ChartInputCurrent {
     bool has_civil_time = false;
     std::string civil_time_text;
@@ -25,6 +25,8 @@ struct ChartInputCurrent {
     qizheng::GeoLocation location{};
     qizheng::western::HouseSystem house_system =
         qizheng::western::HouseSystem::Placidus;
+    /// 卦气所用的昼生/夜生；默认昼生。
+    bool day_birth = true;
 };
 
 /// 输入面板的草稿字段；星盘时刻为空表示保持当前 TDB/UT1，四柱用时为空
@@ -38,6 +40,8 @@ struct ChartInputDraft {
     std::string longitude_text;
     qizheng::western::HouseSystem house_system =
         qizheng::western::HouseSystem::Placidus;
+    /// 卦气所用的昼生/夜生；默认昼生。
+    bool day_birth = true;
 };
 
 /// 经校验和换算后的输入。
@@ -52,6 +56,7 @@ struct ParsedChartInput {
     qizheng::GeoLocation location{};
     qizheng::western::HouseSystem house_system =
         qizheng::western::HouseSystem::Placidus;
+    bool day_birth = true;
 };
 
 /// 解析输入草稿：经纬度必须是有限数值且在地理范围内；时刻非空时按

@@ -74,6 +74,7 @@ void clear_input_hover(ShellState& state) noexcept {
     state.input_hovered_field = -1;
     state.input_basis_hover = -1;
     state.input_house_hover = -1;
+    state.input_day_hover = -1;
     state.input_apply_hovered = false;
     state.input_close_hovered = false;
 }
@@ -146,6 +147,7 @@ void open_input_panel(ShellState& state, const ShellViews& views) {
         views.input != nullptr ? *views.input : fallback;
     state.input_time_basis = current.time_basis;
     state.input_house_system = current.house_system;
+    state.input_day_birth = current.day_birth;
     const std::array<std::string, 4> values = {
         current.has_civil_time ? current.civil_time_text : std::string{},
         current.local_time_text,
@@ -275,6 +277,12 @@ void open_input_panel(ShellState& state, const ShellViews& views) {
         !result) {
         return result.error().code;
     }
+    if (const auto result = ui_canvas.draw_text(
+            layout.day_control.x, panel.y + 290.0f, "昼夜（卦气）",
+            TextRole::caption, ThemeColor::text_dim);
+        !result) {
+        return result.error().code;
+    }
 
     if (const auto result = draw_field(
             0, layout.time_field, "YYYY-MM-DDTHH:MM:SS");
@@ -332,6 +340,18 @@ void open_input_panel(ShellState& state, const ShellViews& views) {
     house_desc.height = layout.house_control.height;
     if (const auto result = libliui::ui::draw_segmented(
             ui_canvas, layout.house_control, house_desc);
+        !result) {
+        return result.error().code;
+    }
+    static constexpr std::array<std::string_view, 2> kDayLabels = {
+        "昼生", "夜生"};
+    SegmentedDesc day_desc;
+    day_desc.labels = kDayLabels;
+    day_desc.selected = state.input_day_birth ? 0 : 1;
+    day_desc.hovered = state.input_day_hover;
+    day_desc.height = layout.day_control.height;
+    if (const auto result = libliui::ui::draw_segmented(
+            ui_canvas, layout.day_control, day_desc);
         !result) {
         return result.error().code;
     }
@@ -427,6 +447,8 @@ ShellInputLayout shell_input_layout(const Rect& panel) noexcept {
                                 240.0f, 36.0f},
         .house_control = Rect{panel.x + 20.0f, panel.y + 298.0f, 240.0f,
                               36.0f},
+        .day_control = Rect{panel.x + 280.0f, panel.y + 298.0f, 240.0f,
+                            36.0f},
         .apply_button = Rect{panel.x + 20.0f, panel.y + 370.0f, 100.0f,
                              36.0f},
         .close_button = Rect{panel.x + 132.0f, panel.y + 370.0f, 100.0f,
@@ -504,6 +526,7 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
         int field = -1;
         int basis = -1;
         int house = -1;
+        int day = -1;
         bool apply = false;
         bool close = false;
         if (state.input_open) {
@@ -512,12 +535,15 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                                      event.y);
             house = shell_segment_at(layout.house_control, 2, event.x,
                                      event.y);
+            day = shell_segment_at(layout.day_control, 2, event.x,
+                                   event.y);
             apply = contains(layout.apply_button, event.x, event.y);
             close = contains(layout.close_button, event.x, event.y);
         }
         set(state.input_hovered_field, field);
         set(state.input_basis_hover, basis);
         set(state.input_house_hover, house);
+        set(state.input_day_hover, day);
         set(state.input_apply_hovered, apply);
         set(state.input_close_hovered, close);
     };
@@ -543,6 +569,7 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
             if (state.input_hovered_field != -1 ||
                 state.input_basis_hover != -1 ||
                 state.input_house_hover != -1 ||
+                state.input_day_hover != -1 ||
                 state.input_apply_hovered || state.input_close_hovered) {
                 changed = true;
             }
@@ -591,6 +618,12 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                         state.input_house_hover == 0
                             ? qizheng::western::HouseSystem::Placidus
                             : qizheng::western::HouseSystem::WholeSign;
+                    state.input_error.clear();
+                    changed = true;
+                    break;
+                }
+                if (state.input_day_hover >= 0) {
+                    state.input_day_birth = state.input_day_hover == 0;
                     state.input_error.clear();
                     changed = true;
                     break;
@@ -707,6 +740,7 @@ ChartInputDraft shell_input_draft(const ShellState& state) {
     ChartInputDraft draft;
     draft.time_basis = state.input_time_basis;
     draft.house_system = state.input_house_system;
+    draft.day_birth = state.input_day_birth;
     const auto text = [&state](std::size_t index) -> std::string {
         if (index >= state.input_edits.size() ||
             !state.input_edits[index]) {

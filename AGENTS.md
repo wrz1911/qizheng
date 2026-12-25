@@ -177,7 +177,8 @@ ctest --test-dir build-app --output-on-failure
   空亡、孤虚由 `shensha` 返回；卦气由独立 `guaqi` 计算，需要显式昼/夜生
   与太阳/太阴宫（按《张果星宗》卷 568 算例的逆数口径）；神煞不进入 `Chart`；
   应用整页左侧显示显式年柱/月支/时支下的空亡/孤虚/四煞与八选表；
-  见 ADR-0010/ADR-0011/ADR-0012/ADR-0014 与 SHENSHA.md；
+  应用增加“昼夜（卦气）”输入并显示卦气一行（日月宫取自命盘）；
+  见 ADR-0010/ADR-0011/ADR-0012/ADR-0014/ADR-0023 与 SHENSHA.md；
 - 已实现四柱与节气月历法层：`Pillar`、`FourPillars`、
   `FourPillarsOptions`、`LateZiRule`、`pillar_name` 与 `four_pillars`；
   输入为不带时区的地方民用时，年柱以立春、月柱以十二节（非中气）为界，
@@ -196,24 +197,25 @@ ctest --test-dir build-app --output-on-failure
   真实 DE440s 排盘、命/身、
   十一曜表（含庙旺）、方向键切换时支/身宫法、`[`/`]` 与 `,`/`.` 的应用内
   步进年柱/月支、显式 TDB/UT1、`--utc`/`--ut1` 民用时刻、时支参数与 PNG
-  快照；左侧显示命身、图例、神煞与说明，右侧显示十一曜、十八化曜（三列）、
+  快照；左侧显示命身、图例、神煞、卦气与说明，右侧显示十一曜、十八化曜（三列）、
   其余二十四表（六列四行）、四规则与快捷键，四凶行用危险色。
   西洋本命盘页显示按上升点定向的圆盘、
   十曜、十二宫宫头、全部主要相位与说明。两盘共用的星盘时刻、地点与
   西洋宫制由启动参数或“时间/地点”面板配置；面板有星盘时刻（UTC/UT1）、
-  四柱用时（北京时间口径）、经纬度与 Placidus/整宫制。星盘时刻留空保持
+  四柱用时（北京时间口径）、经纬度、Placidus/整宫制与昼夜（卦气）。星盘时刻留空保持
   当前 TDB/UT1，四柱用时留空沿用显式年/月/时柱；填写四柱用时后按
   ADR-0019 推算四柱并驱动七政年/月/时柱，页头显示完整四柱，年/月/时柱
   快捷键暂停而 ↑/↓ 身法仍可用；清空后派生柱保留为显式输入并恢复快捷键。
   星盘时刻与四柱用时独立；应用后重建两盘并更新页脚/页头，校验错误留在
-  面板。面板是浮层而非显示模式；打开时接管键盘（Tab/Shift+Tab 切换
+  面板；昼夜默认昼生，只影响卦气。面板是浮层而非显示模式；打开时接管键盘（Tab/Shift+Tab 切换
   四个文本字段、回车应用、Esc 或外部点击取消），与盘种菜单互斥。默认
   窗口 1620×880，最小 1280×720；页面坐标、字号与线宽在 `page.*`
   手动换算，顶部菜单在窗口坐标独立绘制。应用测试
   `qizheng.app` 无头验证单页外壳、视口适配、七政键盘映射与摘要、西洋
   视图模型、十二宫起岁文本、菜单项标签/选中标志、按钮打开、菜单项选择、
   `Esc` 与菜单外关闭；另核对 `parse_chart_input` 与输入面板的预填、字段聚焦、文本
-  编辑、Tab/Shift+Tab、基准/宫制分段、四柱用时解析/四柱摘要/锁定标记、
+  编辑、Tab/Shift+Tab、基准/宫制/昼夜分段、四柱用时解析/四柱摘要/锁定标记、
+  卦气昼夜与 `guaqi_text`、
   应用/回车、取消、`Esc`、外部点击与菜单互斥；真实窗口快照已检查；
   `--agency SOCKET` 可启用 libliui LAP host/World/CanvasAgency，提供语义
   观察、`render.snapshot`、`input.inject`、
@@ -232,7 +234,7 @@ ctest --test-dir build-app --output-on-failure
   `AspectOrbs`、宫头到落宫、`ChartRequest`/`Chart`/`build_chart`；
   测试见 `qizheng.western`；见 [docs/WESTERN.md](docs/WESTERN.md)；
 - 下一步（尚未实现）：按 ADR-0016 继续当前大限/流年高亮、流年小格与
-  行限、星格、完整神煞/卦气界面与输入完善；星盘时刻与四柱用时仍为
+  行限、星格、完整神煞 99 表界面与输入完善；星盘时刻与四柱用时仍为
   独立输入，统一到带时区/夏令时/真太阳时的单一本地出生时间也是后续
   工作；之后扩展西洋返照、流年、推运、太阳弧角、关系、组合、比较等
   进阶盘种。
@@ -427,4 +429,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0020](docs/adr/0020-app-four-pillars-integration.md)
 - [ADR-0021](docs/adr/0021-major-limit-ranges-and-ring.md)
 - [ADR-0022](docs/adr/0022-app-complete-huayao-tables.md)
+- [ADR-0023](docs/adr/0023-app-guaqi-and-day-night.md)
 - [NOTICE.md](NOTICE.md)

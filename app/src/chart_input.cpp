@@ -53,6 +53,7 @@ std::expected<ParsedChartInput, std::string> parse_chart_input(
     ParsedChartInput result;
     result.time_basis = draft.time_basis;
     result.house_system = draft.house_system;
+    result.day_birth = draft.day_birth;
 
     double latitude = 0.0;
     if (!parse_double_text(draft.latitude_text, latitude)) {

@@ -324,7 +324,7 @@ constexpr float kWheelRadius = 372.0f;
 
 [[nodiscard]] libliui_result draw_notes(const PageSurface& surface) {
     if (const auto result = draw_section_heading(
-            surface, kLeftX, 632.0f, kLeftWidth, "说明");
+            surface, kLeftX, 695.0f, kLeftWidth, "说明");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -334,7 +334,7 @@ constexpr float kWheelRadius = 372.0f;
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    constexpr float kRowTop = 662.0f;
+    constexpr float kRowTop = 725.0f;
     constexpr float kRowHeight = 21.0f;
     constexpr std::array<std::string_view, 4> kNotes = {
         "命度、宿度采用授时历黄道宿度。",
@@ -352,6 +352,23 @@ constexpr float kWheelRadius = 372.0f;
         }
     }
     return LIBLIUI_RESULT_OK;
+}
+
+[[nodiscard]] libliui_result draw_guaqi_block(
+    const PageSurface& surface, const ChartViewModel& view) {
+    if (const auto result = draw_section_heading(
+            surface, kLeftX, 632.0f, kLeftWidth, "卦气");
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    TextStyle style;
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text, 10.9f, false, style);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    return surface.text_row(kLeftX, 662.0f, 21.0f,
+                            view.guaqi.empty() ? "—" : view.guaqi, style);
 }
 
 [[nodiscard]] libliui_result draw_body_table(
@@ -709,6 +726,10 @@ constexpr float kWheelRadius = 372.0f;
         return result;
     }
     if (const auto result = draw_shensha_block(surface, view);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_guaqi_block(surface, view);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }

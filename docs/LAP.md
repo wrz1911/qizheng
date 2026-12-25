@@ -9,6 +9,9 @@ host、World、定时 tick 或额外线程，正常界面与领域计算不受�
 四柱用时的面板接入见
 [ADR-0020](adr/0020-app-four-pillars-integration.md) 与
 [SIZHU.md](SIZHU.md)。
+卦气与昼夜输入见
+[ADR-0023](adr/0023-app-guaqi-and-day-night.md) 与
+[SHENSHA.md](SHENSHA.md)。
 
 ## 构建依赖
 
@@ -76,6 +79,8 @@ host 的 grant 提供：
 | `qizheng:object:input.basis.ut1` | radio_button | `click` | 面板打开时才存在；时刻基准 UT1 |
 | `qizheng:object:input.house.placidus` | radio_button | `click` | 面板打开时才存在；西洋宫制 Placidus |
 | `qizheng:object:input.house.whole_sign` | radio_button | `click` | 面板打开时才存在；西洋宫制整宫制 |
+| `qizheng:object:input.day.day` | radio_button | `click` | 面板打开时才存在；卦气用昼生 |
+| `qizheng:object:input.day.night` | radio_button | `click` | 面板打开时才存在；卦气用夜生 |
 | `qizheng:object:input.apply` | button | `click` | 面板打开时才存在；提交草稿并重建两盘 |
 | `qizheng:object:input.close` | button | `click` | 面板打开时才存在；取消并关闭面板 |
 
@@ -91,20 +96,25 @@ host 的 grant 提供：
 | `state.input_focus` | 文本框焦点：`none`、`time`、`local_time`、`latitude`、`longitude` |
 | `state.input_time_basis` | 面板当前选中的 UTC/UT1（草稿选择） |
 | `state.input_house_system` | 面板当前选中的宫制（草稿选择） |
+| `state.input_day_birth` | 面板当前选中的昼夜（草稿选择）：`day`/`night` |
 | `state.has_civil_time` | 当前已提交输入是否带民用时文本 |
 | `state.time_text` | 已提交民用时文本（`YYYY-MM-DD HH:MM:SS`） |
 | `state.time_basis` | 已提交时间基准：`utc`/`ut1` |
 | `state.latitude` | 已提交纬度（四位小数） |
 | `state.longitude` | 已提交经度（四位小数） |
 | `state.house_system` | 已提交宫制：`placidus`/`whole_sign` |
+| `state.day_birth` | 已提交昼夜：`day`/`night` |
 | `state.local_time_text` | 已提交四柱用时文本；空表示沿用显式年/月/时柱 |
 | `state.four_pillars_active` | 四柱用时是否正在驱动七政年/月/时柱 |
 | `state.four_pillars` | 当前四柱（`甲子 丙寅 …`）；未启用时为空 |
 | `state.rule_subtitle` | 当前七政规则摘要（`显式 …` 或 `四柱 …`） |
+| `state.guaqi` | 当前七政卦气摘要（如 `昼生 · 乾·亥 → 日宫卯 → 逆8步 → 壬 → 禄亥`） |
 
 `input.*` 只在面板打开时投影。`state.input_time_basis` 与
 `state.input_house_system` 反映面板选择，即使已取消也可能保留上次草稿
 值；已提交值以 `state.time_basis` 与 `state.house_system` 为准。
+`state.input_day_birth` 同样是面板草稿，已提交值以 `state.day_birth` 为准；
+`state.guaqi` 由已提交年干、昼夜和命盘中的太阳/太阴宫支计算。
 `state.time_text` 使用应用的民用时格式（秒与日期之间是空格；解析同时
 接受 `T` 分隔）。空的文本字段表示保持当前 TDB/UT1，不一定表示没有
 已提交的民用时间。
@@ -114,6 +124,8 @@ host 的 grant 提供：
 显示完整四柱；清空四柱用时后 `state.four_pillars_active` 为 `false`、
 `state.four_pillars` 为空，但已推算的年/月/时柱会保留为显式规则，摘要
 变为“显式 …”。年/月/时柱相关快捷键在四柱模式下暂停。
+`state.day_birth` 与 `state.guaqi` 反映已提交的昼夜和卦气摘要；日月宫
+来自当前命盘。
 
 `<prefix>:canvas` 及其 `state` 子节点由 CanvasAgency 提供窗口尺寸、
 缩放和变换信息。状态节点使用零尺寸 bounds；它们用于观察，不是点击目标。
@@ -161,8 +173,8 @@ LAP 客户端应使用 `observe.snapshot` 得到的 bounds，而不是假设固�
 输入面板的语义动作同样通过当前 bounds 点击；文本框的 `click` 只负责
 聚焦，文本内容用 `input.inject` 的 `text`/`key` 事件写入。`input.apply`
 会调用与真实“应用”按钮相同的提交函数，并在四柱用时存在时更新七政
-年/月/时柱后重建两盘。`input.local_time` 是与 `input.time` 独立的四柱
-用时字段：
+年/月/时柱、在昼夜变化时更新卦气后重建两盘。`input.local_time` 是与
+`input.time` 独立的四柱用时字段：
 
 ```sh
 ../libliui/scripts/lap call --socket /tmp/qizheng-lap.sock act \
@@ -176,6 +188,9 @@ LAP 客户端应使用 `observe.snapshot` 得到的 bounds，而不是假设固�
 
 ../libliui/scripts/lap call --socket /tmp/qizheng-lap.sock act \
   --params '{"node":"qizheng:object:input.house.whole_sign","action":"click","args":{}}'
+
+../libliui/scripts/lap call --socket /tmp/qizheng-lap.sock act \
+  --params '{"node":"qizheng:object:input.day.night","action":"click","args":{}}'
 
 ../libliui/scripts/lap call --socket /tmp/qizheng-lap.sock act \
   --params '{"node":"qizheng:object:input.apply","action":"click","args":{}}'
@@ -268,7 +283,7 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   进程，socket 由系统清理/下次 `lap run` 处理。
 
 当前投影盘种菜单、时间/地点输入面板、星盘/四柱用时、提交后的共享输入
-状态、当前四柱与规则摘要、盘种状态；
+状态（含昼夜）、当前四柱/规则摘要/卦气与盘种状态；
 没有为输入面板增加独立命令，文本字段的写入通过 `input.inject` 完成。
 没有 `time` 能力、AT-SPI 投影或独立视觉旁路；LAP 看到的是应用当前
 已绘制帧之后的语义状态。
@@ -285,7 +300,7 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
 - `command chart.set_kind` 切回七政四余，命令结果返回新盘种；
 - `input.inject` 的 pointer 按下打开菜单，随后 key `Escape` 关闭菜单；
 - `act` 打开 `topbar.time_location` 后面板展开，`input.time`/`local_time`/
-  `latitude`/`longitude`、UTC/UT1、宫制、应用/取消对象与 `state.input_*`
+  `latitude`/`longitude`、UTC/UT1、宫制、昼夜、应用/取消对象与 `state.input_*`
   节点出现；
 - 通过 `act` 聚焦字段并用 `input.inject` 写入
   `2025-08-01T12:00:00`、`39.9042`、`116.4074`，切换整宫制后点击
@@ -309,6 +324,11 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   `2025-02-30T12:00:00` 显示“四柱用时无效”并保持面板打开；四个文本字段
   的 Tab 顺序、
   `input.local_time` 聚焦/预填也已核对；
+- 卦气昼夜的 LAP 验证：打开面板后点击 `input.day.night`，
+  `state.input_day_birth` 为 `night` 而 `state.day_birth` 仍为 `day`；
+  点击 `input.apply` 后 `state.day_birth` 为 `night`、`state.guaqi` 以
+  “夜生”开头且为月宫；再点击 `input.day.day` 并应用后恢复“昼生”与
+  日宫；
 - LAP 的输入流程与普通过程共用同一窗口输入/提交路径；连续抓帧读取
   到动作后的帧（`frame_generation` 递增）；
 - 普通 `--snapshot` 模式在未启用 `--agency` 时仍正常保存 PNG；
