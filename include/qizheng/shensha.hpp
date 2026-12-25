@@ -68,6 +68,7 @@ enum class ShenshaIndex : std::uint8_t {
 
 inline constexpr std::size_t kShenshaTableCount = 99;
 inline constexpr std::size_t kShenshaGeJiaoCount = 8;
+inline constexpr std::size_t kShenshaStemRangeCount = 12;
 
 /// 神煞落宫。
 ///
@@ -88,6 +89,26 @@ struct ShenshaTableEntry {
     ShenshaIndex index = ShenshaIndex::YearStem;
     ShenshaValue value;
     ShenshaPlacement placement;
+};
+
+/// 干神起止宿度的一段：干/卦取值、起止宿度与经过的两宫。
+struct ShenshaStemRange {
+    ShenshaValue value;
+    MansionPosition from;
+    MansionPosition to;
+    ShenshaPlacement placement;
+
+    friend constexpr bool operator==(const ShenshaStemRange& left,
+                                     const ShenshaStemRange& right) noexcept {
+        return left.value == right.value &&
+               left.from.mansion == right.from.mansion &&
+               left.from.ancient_degree == right.from.ancient_degree &&
+               left.from.degree == right.from.degree &&
+               left.to.mansion == right.to.mansion &&
+               left.to.ancient_degree == right.to.ancient_degree &&
+               left.to.degree == right.to.degree &&
+               left.placement == right.placement;
+    }
 };
 
 /// 十二长生阶段，按长生、沐浴、冠带、临官、帝旺、衰、病、死、墓、绝、
@@ -183,6 +204,12 @@ struct GuaqiResult {
 /// 空值或没有匹配干神范围的天干/卦名返回空落宫。
 [[nodiscard]] ShenshaPlacement
 shensha_palaces(ShenshaValue value) noexcept;
+
+/// 十二段干神起止宿度，顺序与 GoodStar 数据一致：壬、癸、艮、甲、乙、
+/// 巽、丙、丁、坤、庚、辛、乾。`from`/`to` 是宿度范围端点，范围沿授时历
+/// 宿度向前；`placement` 是该范围经过的两宫，顺序从起度到止度。
+[[nodiscard]] std::array<ShenshaStemRange, kShenshaStemRangeCount>
+shensha_stem_ranges() noexcept;
 
 /// 计算神煞表、落宫与六条规则。
 ///

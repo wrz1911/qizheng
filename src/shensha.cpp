@@ -279,6 +279,23 @@ ShenshaPlacement shensha_palaces(ShenshaValue value) noexcept {
     return placement;
 }
 
+std::array<ShenshaStemRange, kShenshaStemRangeCount>
+shensha_stem_ranges() noexcept {
+    std::array<ShenshaStemRange, kShenshaStemRangeCount> ranges{};
+    for (std::size_t index = 0; index < ranges.size(); ++index) {
+        auto& range = ranges[index];
+        range.value = decode_value(detail::kShenshaStemRangeCodes[index]);
+        range.from = make_position(
+            detail::kShenshaStemRangeFromMansions[index],
+            detail::kShenshaStemRangeFromDegrees[index]);
+        range.to = make_position(
+            detail::kShenshaStemRangeToMansions[index],
+            detail::kShenshaStemRangeToDegrees[index]);
+        range.placement = shensha_palaces(range.value);
+    }
+    return ranges;
+}
+
 std::expected<ShenshaResult, std::string>
 shensha(const ShenshaInput& input) {
     if (!valid_branch(input.month_branch)) {

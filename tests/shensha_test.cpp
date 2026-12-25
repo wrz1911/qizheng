@@ -343,6 +343,65 @@ int main() {
         }
     }
 
+    {
+        constexpr std::array<std::string_view, 12> kRangeNames = {
+            "壬", "癸", "艮", "甲", "乙", "巽",
+            "丙", "丁", "坤", "庚", "辛", "乾",
+        };
+        constexpr std::array<std::array<EarthlyBranch, 2>, 12>
+            kRangeBranches = {{
+                {EarthlyBranch::Zi, EarthlyBranch::Hai},
+                {EarthlyBranch::Chou, EarthlyBranch::Zi},
+                {EarthlyBranch::Yin, EarthlyBranch::Chou},
+                {EarthlyBranch::Mao, EarthlyBranch::Yin},
+                {EarthlyBranch::Chen, EarthlyBranch::Mao},
+                {EarthlyBranch::Si, EarthlyBranch::Chen},
+                {EarthlyBranch::Wu, EarthlyBranch::Si},
+                {EarthlyBranch::Wei, EarthlyBranch::Wu},
+                {EarthlyBranch::Shen, EarthlyBranch::Wei},
+                {EarthlyBranch::You, EarthlyBranch::Shen},
+                {EarthlyBranch::Xu, EarthlyBranch::You},
+                {EarthlyBranch::Hai, EarthlyBranch::Xu},
+            }};
+        constexpr std::array<Mansion, 12> kFromMansions = {
+            Mansion::Wei2, Mansion::Niu, Mansion::Ji, Mansion::Xin,
+            Mansion::Kang, Mansion::Zhen, Mansion::Zhang, Mansion::Gui,
+            Mansion::Jing, Mansion::Bi3, Mansion::Lou, Mansion::Bi,
+        };
+        constexpr std::array<double, 12> kFromDegrees = {
+            6.0, 2.0, 6.0, 0.0, 3.0, 1.0,
+            1.0, 1.0, 2.0, 0.0, 7.0, 2.0,
+        };
+        constexpr std::array<Mansion, 12> kToMansions = {
+            Mansion::Shi, Mansion::Nv, Mansion::Dou, Mansion::Wei1,
+            Mansion::Di, Mansion::Zhen, Mansion::Yi, Mansion::Liu,
+            Mansion::Jing, Mansion::Bi3, Mansion::Wei3, Mansion::Kui,
+        };
+        constexpr std::array<double, 12> kToDegrees = {
+            4.0, 8.0, 10.0, 9.0, 7.0, 16.0,
+            4.0, 11.0, 15.0, 13.0, 11.0, 9.0,
+        };
+        const auto ranges = qizheng::shensha_stem_ranges();
+        for (std::size_t index = 0; index < ranges.size(); ++index) {
+            const auto& range = ranges[index];
+            if (range.value.name() != kRangeNames[index] ||
+                range.from.mansion != kFromMansions[index] ||
+                !near(range.from.ancient_degree, kFromDegrees[index]) ||
+                !near(range.from.degree, kFromDegrees[index] * kDu) ||
+                range.to.mansion != kToMansions[index] ||
+                !near(range.to.ancient_degree, kToDegrees[index]) ||
+                !near(range.to.degree, kToDegrees[index] * kDu) ||
+                range.placement.count != 2 ||
+                range.placement.branches[0] !=
+                    kRangeBranches[index][0] ||
+                range.placement.branches[1] !=
+                    kRangeBranches[index][1]) {
+                std::fprintf(stderr, "stem range %zu mismatch\n", index);
+                ++failures;
+            }
+        }
+    }
+
     // 甲子年纳音金：绝尾17、墓牛3、死危1、沐浴星4。
     constexpr std::array<Mansion, 4> kGoldMansions = {
         Mansion::Wei1, Mansion::Niu, Mansion::Wei2, Mansion::Xing,

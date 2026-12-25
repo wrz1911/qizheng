@@ -174,14 +174,17 @@ ctest --test-dir build-app --output-on-failure
   ADR-0012、ADR-0022 与 HUAYAO.md；
 - 已导入 GoodStar `shensha.json`（CC BY 4.0）并实现 99 张表与七条规则：
   `ShenshaValue`、`ShenshaResult`、`ShenshaPlacement`、`Trigram`、
-  `sixty_cycle_index`、`shensha_palaces`、`shensha`、`GuaqiInput`、
-  `GuaqiResult` 与 `guaqi`；十二长生、隔角、四煞宫度、干神起止宿度、
+  `sixty_cycle_index`、`shensha_palaces`、`shensha_stem_ranges`、
+  `shensha`、`GuaqiInput`、`GuaqiResult` 与 `guaqi`；十二长生、隔角、
+  四煞宫度、干神起止宿度、
   空亡、孤虚由 `shensha` 返回；卦气由独立 `guaqi` 计算，需要显式昼/夜生
   与太阳/太阴宫（按《张果星宗》卷 568 算例的逆数口径）；神煞不进入 `Chart`；
-  应用整页左侧显示显式年柱/月支/时支下的空亡/孤虚/四煞与全部 99 表
-  （短表 8×12 紧凑块，长名/干卦表 2 列宽格）；应用也显示卦气一行
-  （日月宫取自命盘，“昼夜（卦气）”由面板输入）；
-  见 ADR-0010/ADR-0011/ADR-0012/ADR-0014/ADR-0023/ADR-0024 与 SHENSHA.md；
+  应用整页左侧显示显式年柱/月支/时支下的空亡/孤虚/四煞、十二长生、
+  隔角、干神起止宿度（十二段起止宿度）与全部 99 表（短表 9×11 紧凑块、
+  行高 13，长名/干卦表 2 列宽格）；应用也显示卦气一行
+  （日月宫取自命盘，“昼夜（卦气）”由面板输入）；说明合并为两行；
+  见 ADR-0010/ADR-0011/ADR-0012/ADR-0014/ADR-0023/ADR-0024/ADR-0028
+  与 SHENSHA.md；
 - 已实现四柱与节气月历法层：`Pillar`、`FourPillars`、
   `FourPillarsOptions`、`LateZiRule`、`pillar_name` 与 `four_pillars`；
   输入为不带时区的地方民用时，年柱以立春、月柱以十二节（非中气）为界，
@@ -203,7 +206,7 @@ ctest --test-dir build-app --output-on-failure
   真实 DE440s 排盘、命/身、
   十一曜表（含庙旺）、方向键切换时支/身宫法、`[`/`]` 与 `,`/`.` 的应用内
   步进年柱/月支、显式 TDB/UT1、`--utc`/`--ut1` 民用时刻、时支参数与 PNG
-  快照；左侧显示命身、图例、神煞（99 表）、卦气与说明，右侧显示十一曜、十八化曜（三列）、
+  快照；左侧显示命身、图例、神煞（99 表与六条规则）、卦气与说明，右侧显示十一曜、十八化曜（三列）、
   其余二十四表（六列四行）、四规则与快捷键，四凶行用危险色。
   西洋本命盘页显示按上升点定向的圆盘、
   十曜、十二宫宫头、全部主要相位与说明。两盘共用的星盘时刻、地点与
@@ -223,6 +226,7 @@ ctest --test-dir build-app --output-on-failure
   `Esc` 与菜单外关闭；另核对 `parse_chart_input` 与输入面板的预填、字段聚焦、文本
   编辑、Tab/Shift+Tab、基准/宫制/昼夜分段、四柱用时解析/四柱摘要/锁定标记、
   卦气昼夜与 `guaqi_text`、神煞 99 表数量与关键索引/取值、
+  十二长生/隔角/干神起止宿度格式化文本、
   `limit_ring_age_angle` 的年龄角度/越界检查、
   流年虚岁解析/视图校验与年柱推导（甲子年 1/15/100 → 甲子/戊寅/癸卯）、
   大限宫推导与半岁边界（25/95/96 岁 → 福德/兄弟/财帛）、
@@ -245,8 +249,8 @@ ctest --test-dir build-app --output-on-failure
   冥王）视位置、±0.5 天中心差分速度与逆行、热带星座/度数、主要相位与
   `AspectOrbs`、宫头到落宫、`ChartRequest`/`Chart`/`build_chart`；
   测试见 `qizheng.western`；见 [docs/WESTERN.md](docs/WESTERN.md)；
-- 下一步（尚未实现）：按 ADR-0016 继续流年星与行限、星格、剩余神煞
-  规则与输入完善；星盘时刻与四柱用时仍为
+- 下一步（尚未实现）：按 ADR-0016 继续流年星与行限、星格、输入完善；
+  星盘时刻与四柱用时仍为
   独立输入，统一到带时区/夏令时/真太阳时的单一本地出生时间也是后续
   工作；之后扩展西洋返照、流年、推运、太阳弧角、关系、组合、比较等
   进阶盘种。
@@ -260,8 +264,8 @@ ctest --test-dir build-app --output-on-failure
   宿制、日落/月出等身宫法、恩难表的用/仇项、星格等
   其余规则，以及大限虚岁到具体历法日期的时间轴、流年星/流年神煞、
   行限/顶度；化曜 18 年干化曜、24 表与四规则已在整页显示；
-  神煞全部 99 表与空亡/孤虚/四煞、卦气已在整页显示，但十二长生、隔角、
-  干神起止宿度尚未单独显示；`Chart` 接入、显式
+  神煞全部 99 表、空亡/孤虚/四煞、十二长生、隔角、干神起止宿度与卦气
+  已在整页显示；`Chart` 接入、显式
   年柱/月支的直接输入/选择器（已有键盘
   步进或四柱用时）尚未实现；四柱/节气月领域历法层与
   应用内四柱用时已实现，但星盘时刻与四柱用时仍独立，统一本地出生时间、
@@ -449,6 +453,24 @@ ctest --test-dir build-app --output-on-failure
   LAP/Wayland 快照；决定见
   [ADR-0027](docs/adr/0027-current-limit-segment-highlight.md)、
   `docs/LIMITS.md` 与 `docs/APP.md`。
+- **应用补齐神煞剩余三规则与左栏紧凑布局（2026-12-25，已实现）**：
+  领域新增只读 `shensha_stem_ranges()` 与 `ShenshaStemRange`（`value`、
+  `from`/`to` 宿位、`placement`），12 段按数据顺序返回，落宫复用
+  `shensha_palaces()`；数据仍来自 `goodstar_shensha.inc`。应用视图增加
+  `shensha_long_life[2]`（子至亥分两行、完整阶段名）、`shensha_ge_jiao`
+  与 `shensha_stem_ranges[3]`（三行、每行 4 项，形如“壬危6→室4”）。
+  左栏重排：主规则值列 x=90；六行紧凑规则 428–500、行高 12（标签
+  9.2/值 9.4）；分隔线 501；99 表 9 列×11 行、行高 13、列宽 40、值
+  偏移 21、起点 505；宽表行高 13；卦气标题/内容 699/729；说明标题/
+  两行 759/789（原四行合并）；页脚 838/846 不变。干神块只显示起止
+  宿度，经过两宫仍由 99 表“值 → 落宫”和领域 `placement` 提供。
+  `qizheng.shensha` 核对 12 段的干/卦名、起止宿度（古度与 360 度）和
+  落宫顺序；`qizheng.app` 核对三组格式化文本与 99 表关键项；真实快照
+  核对左栏规则、9×11 网格、卦气、两行说明与页脚无重叠。来源：本仓库
+  `shensha.hpp/.cpp`、`shensha_test.cpp`、`view_model.*`、`page.cpp`、
+  `app_test.cpp` 与真实 Wayland 快照；决定见
+  [ADR-0028](docs/adr/0028-app-remaining-shensha-rules.md)、
+  `docs/SHENSHA.md` 与 `docs/APP.md`。
 
 ## 相关文档
 
@@ -497,4 +519,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0025](docs/adr/0025-major-limit-year-ticks.md)
 - [ADR-0026](docs/adr/0026-app-flow-year-age.md)
 - [ADR-0027](docs/adr/0027-current-limit-segment-highlight.md)
+- [ADR-0028](docs/adr/0028-app-remaining-shensha-rules.md)
 - [NOTICE.md](NOTICE.md)

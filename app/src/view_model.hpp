@@ -99,6 +99,12 @@ struct ChartViewModel {
     std::array<RuleRow, kRuleShenshaRuleCount> shensha_rules{};
     /// 全部 99 张神煞表的表值（紧凑格式）；长名/干卦表保留落宫。
     std::array<RuleRow, kRuleShenshaTableCount> shensha_tables{};
+    /// 十二长生两行（每行 6 支，按子至亥顺序），如“子死 丑墓 …”。
+    std::array<std::string, 2> shensha_long_life{};
+    /// 隔角八支，如“未 申 戌 亥 丑 寅 辰 巳”。
+    std::string shensha_ge_jiao;
+    /// 干神起止宿度三行（每行 4 项），每项为“干神 + 起宿度 → 止宿度”。
+    std::array<std::string, 3> shensha_stem_ranges{};
 };
 
 /// 从星历 provider、排盘请求与年柱/月支生成视图数据。

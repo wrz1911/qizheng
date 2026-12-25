@@ -281,12 +281,47 @@ constexpr float kWheelRadius = 372.0f;
     }
     constexpr float kRowTop = 362.0f;
     constexpr float kRowHeight = 21.0f;
+    constexpr float kRuleValueX = 90.0f;
     for (std::size_t index = 0; index < kRuleShenshaRuleCount; ++index) {
         if (const auto result = draw_label_value(
-                surface, kLeftX, 76.0f,
+                surface, kLeftX, kRuleValueX,
                 kRowTop + kRowHeight * static_cast<float>(index),
                 kRowHeight, view.shensha_rules[index], label, value,
                 alert);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    }
+    TextStyle extra_label;
+    TextStyle extra_value;
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text_dim, 9.2f, false,
+            extra_label);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.style(
+            TextRole::label, ThemeColor::text, 9.4f, false,
+            extra_value);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    const std::array<RuleRow, 6> extra_rows = {{
+        {"十二长生", view.shensha_long_life[0]},
+        {"", view.shensha_long_life[1]},
+        {"隔角", view.shensha_ge_jiao},
+        {"干神起止宿度", view.shensha_stem_ranges[0]},
+        {"", view.shensha_stem_ranges[1]},
+        {"", view.shensha_stem_ranges[2]},
+    }};
+    constexpr float kExtraTop = 428.0f;
+    constexpr float kExtraRowHeight = 12.0f;
+    for (std::size_t index = 0; index < extra_rows.size(); ++index) {
+        if (const auto result = draw_label_value(
+                surface, kLeftX, kRuleValueX,
+                kExtraTop + kExtraRowHeight * static_cast<float>(index),
+                kExtraRowHeight, extra_rows[index], extra_label,
+                extra_value, extra_value);
             result != LIBLIUI_RESULT_OK) {
             return result;
         }
@@ -297,7 +332,7 @@ constexpr float kWheelRadius = 372.0f;
         return result;
     }
     if (const auto result =
-            surface.fill(kLeftX, 424.0f, kLeftWidth, 0.7f, border);
+            surface.fill(kLeftX, 501.0f, kLeftWidth, 0.7f, border);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -329,16 +364,16 @@ constexpr float kWheelRadius = 372.0f;
             compact_indices[compact_count++] = index;
         }
     }
-    constexpr std::size_t kCompactColumns = 8;
-    constexpr std::size_t kCompactRows = 12;
+    constexpr std::size_t kCompactColumns = 9;
+    constexpr std::size_t kCompactRows = 11;
     if (compact_count > kCompactColumns * kCompactRows ||
         wide_count > 2 * 3) {
         return LIBLIUI_RESULT_INTERNAL;
     }
-    constexpr float kCompactTop = 432.0f;
-    constexpr float kTableRowHeight = 14.0f;
-    constexpr float kCompactCellWidth = 45.0f;
-    constexpr float kCompactValueOffset = 23.0f;
+    constexpr float kCompactTop = 505.0f;
+    constexpr float kTableRowHeight = 13.0f;
+    constexpr float kCompactCellWidth = 40.0f;
+    constexpr float kCompactValueOffset = 21.0f;
     for (std::size_t position = 0; position < compact_count; ++position) {
         const RuleRow& row = view.shensha_tables[compact_indices[position]];
         const std::size_t column = position % kCompactColumns;
@@ -389,7 +424,7 @@ constexpr float kWheelRadius = 372.0f;
 
 [[nodiscard]] libliui_result draw_notes(const PageSurface& surface) {
     if (const auto result = draw_section_heading(
-            surface, kLeftX, 717.0f, kLeftWidth, "说明");
+            surface, kLeftX, 759.0f, kLeftWidth, "说明");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -399,13 +434,11 @@ constexpr float kWheelRadius = 372.0f;
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    constexpr float kRowTop = 747.0f;
+    constexpr float kRowTop = 789.0f;
     constexpr float kRowHeight = 21.0f;
-    constexpr std::array<std::string_view, 4> kNotes = {
-        "命度、宿度采用授时历黄道宿度。",
-        "四柱由显式输入或四柱用时给出。",
-        "大限环数字为虚岁起岁，细刻度为虚岁年格。",
-        "时间源、星历与身法见页脚。",
+    constexpr std::array<std::string_view, 2> kNotes = {
+        "命度、宿度采用授时历黄道宿度；四柱由显式输入或四柱用时给出。",
+        "大限环数字为虚岁起岁，细刻度为年格；时间源、星历、身法见页脚。",
     };
     for (std::size_t index = 0; index < kNotes.size(); ++index) {
         if (const auto result = surface.text_row(
@@ -422,7 +455,7 @@ constexpr float kWheelRadius = 372.0f;
 [[nodiscard]] libliui_result draw_guaqi_block(
     const PageSurface& surface, const ChartViewModel& view) {
     if (const auto result = draw_section_heading(
-            surface, kLeftX, 654.0f, kLeftWidth, "卦气");
+            surface, kLeftX, 699.0f, kLeftWidth, "卦气");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -432,7 +465,7 @@ constexpr float kWheelRadius = 372.0f;
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    return surface.text_row(kLeftX, 684.0f, 21.0f,
+    return surface.text_row(kLeftX, 729.0f, 21.0f,
                             view.guaqi.empty() ? "—" : view.guaqi, style);
 }
 

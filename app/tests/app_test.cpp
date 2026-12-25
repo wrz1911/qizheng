@@ -435,6 +435,20 @@ int main() {
             ++failures;
         }
     }
+    if (view->shensha_long_life[0] !=
+            "子死 丑墓 寅绝 卯胎 辰养 巳长生" ||
+        view->shensha_long_life[1] !=
+            "午沐浴 未冠带 申临官 酉帝旺 戌衰 亥病" ||
+        view->shensha_ge_jiao != "未 申 戌 亥 丑 寅 辰 巳" ||
+        view->shensha_stem_ranges[0] !=
+            "壬危6→室4 癸牛2→女8 艮箕6→斗10 甲心0→尾9" ||
+        view->shensha_stem_ranges[1] !=
+            "乙亢3→氐7 巽轸1→轸16 丙张1→翼4 丁鬼1→柳11" ||
+        view->shensha_stem_ranges[2] !=
+            "坤井2→井15 庚毕0→毕13 辛娄7→胃11 乾壁2→奎9") {
+        std::puts("shensha extra rules mismatch");
+        ++failures;
+    }
     if (qizheng::app::kRuleShenshaTableCount !=
         qizheng::kShenshaTableCount) {
         std::puts("shensha table count mismatch");

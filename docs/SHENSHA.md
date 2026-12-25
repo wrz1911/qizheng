@@ -168,6 +168,13 @@ struct FourKillPosition {
     MansionPosition position;
 };
 
+struct ShenshaStemRange {
+    ShenshaValue value;
+    MansionPosition from;
+    MansionPosition to;
+    ShenshaPlacement placement;
+};
+
 struct ShenshaInput {
     HeavenlyStem year_stem = HeavenlyStem::Jia;
     EarthlyBranch year_branch = EarthlyBranch::Zi;
@@ -203,6 +210,9 @@ struct GuaqiResult {
 [[nodiscard]] ShenshaPlacement
 shensha_palaces(ShenshaValue value) noexcept;
 
+[[nodiscard]] std::array<ShenshaStemRange, kShenshaStemRangeCount>
+shensha_stem_ranges() noexcept;
+
 [[nodiscard]] std::expected<ShenshaResult, std::string>
 shensha(const ShenshaInput& input);
 
@@ -214,14 +224,20 @@ guaqi(const GuaqiInput& input);
 中文名、索引类别、查找结果和落宫。`long_life` 按子至亥索引；`ge_jiao`
 按数据顺序；`four_kill` 按绝、墓、死、沐浴；`kong_wang`、`gu_xu` 各两项。
 `guaqi` 是独立函数，不包含在 `ShenshaResult` 中。
+`shensha_stem_ranges()` 返回十二段干神起止宿度的干/卦值、起止宿位
+（`MansionPosition`，同时含古度与 360 度）和经过两宫，顺序与数据一致；
+它只读派生数据，不依赖输入。
 
 ## 应用显示
 
-七政四余整页左栏“神煞（99 表）”显示空亡、孤虚、四煞与全部 99 张表。
-两字单支表按 8 列 × 12 行紧凑显示表名与支（支值即落宫）；长名表与
-天干/卦名表以 2 列宽格显示“值 → 落宫”。表值随年柱、节气月支与时支
-变化；不再只显示八张选表。布局决定见
-[ADR-0024](adr/0024-app-complete-shensha-tables.md)。
+七政四余整页左栏“神煞（99 表）”显示空亡、孤虚、四煞、十二长生
+（按子至亥分两行、每行 6 支，地支加完整阶段名）、隔角（八支一行）与
+干神起止宿度（三行、每行 4 项，格式如“壬危6→室4”），以及全部 99 张表。
+两字单支表按 9 列 × 11 行、行高 13 紧凑显示表名与支（支值即落宫）；
+长名表与天干/卦名表以 2 列宽格显示“值 → 落宫”。表值随年柱、节气月支
+与时支变化；不再只显示八张选表。左侧说明合并为两行。布局决定见
+[ADR-0024](adr/0024-app-complete-shensha-tables.md) 与
+[ADR-0028](adr/0028-app-remaining-shensha-rules.md)。
 
 七政四余整页在“神煞”与“说明”之间显示一行卦气：昼/夜生、起始卦宫、
 所选光体宫、逆数步数、推干与禄宫。太阳/太阴宫支直接取自命盘中的
@@ -236,9 +252,11 @@ guaqi(const GuaqiInput& input);
 - 神煞自动接入四柱历法层；当前 `ShenshaInput` 仍需调用方显式传入年柱、
   月支与时支；
 - 神煞进入 `Chart`；应用整页左侧已有显式年柱/月支/时支下空亡、孤虚、
-  四煞与全部 99 张表，并可用 `[`/`]`、`,`/`.` 步进年柱/月支；尚无直接
-  输入/选择器；十二长生、隔角、干神起止宿度尚未单独展示。应用已显示
-  卦气，但日月宫取自命盘、昼夜为显式输入，不由地点/升落自动推算。
+  四煞、全部 99 张表及十二长生、隔角、干神起止宿度，并可用 `[`/`]`、
+  `,`/`.` 步进年柱/月支；尚无直接输入/选择器。干神起止宿度在界面显示
+  十二段起止宿度，每段经过的两宫由 99 表落宫和领域 `placement` 给出；
+  应用已显示卦气，但日月宫取自命盘、昼夜为显式输入，不由地点/升落
+  自动推算。
 
 ## 验证
 
@@ -247,13 +265,16 @@ guaqi(const GuaqiInput& input);
   甲子年寅月子时与癸亥年午月未时两组输入核对代表表值；
 - 核对十二干神各自的两宫与经过顺序、地支单宫、空值与非法取值的空落宫，
   并核对 99 张表的 `placement` 与 `shensha_palaces` 一致；
+- 核对 `shensha_stem_ranges()` 的 12 项顺序、干/卦名、起止宿度与落宫
+  顺序（含古度与 360 度换算）；
 - 核对卦气两则《张果星宗》算例、十个年干的卦宫/禄勋映射、卦气结果字段
   与非法年干/宫位输入；
 - 核对空值、十二长生、隔角、四煞宫度的古度/现代度换算、空亡与孤虚；
 - 核对非法年柱、非法枚举与名称辅助函数。
 - `qizheng.app` 核对卦气默认昼生、夜生切换及 `guaqi_text` 在日月宫不同
   时的取宫与格式化；并核对 99 张表的数量、关键索引/取值与紧凑显示
-  分组所用的长名/干卦表；LAP 真实点击见 [APP.md](APP.md)。
+  分组所用的长名/干卦表，以及十二长生、隔角、干神起止宿度的格式化
+  文本；LAP 真实点击见 [APP.md](APP.md)。
 
 ## 数据与许可
 

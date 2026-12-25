@@ -119,6 +119,51 @@ four_kill_text(const std::array<FourKillPosition, kFourKillCount>& positions) {
     return result;
 }
 
+[[nodiscard]] std::string
+long_life_line_text(const ShenshaResult& result, std::size_t first) {
+    std::string text;
+    for (std::size_t offset = 0; offset < 6; ++offset) {
+        const std::size_t index = first + offset;
+        if (!text.empty()) {
+            text += " ";
+        }
+        text += node_name(
+            branch_name(static_cast<EarthlyBranch>(index)));
+        text += node_name(long_life_stage_name(result.long_life[index]));
+    }
+    return text;
+}
+
+[[nodiscard]] std::string ge_jiao_text(const ShenshaResult& result) {
+    std::string text;
+    for (const auto branch : result.ge_jiao) {
+        if (!text.empty()) {
+            text += " ";
+        }
+        text += node_name(branch_name(branch));
+    }
+    return text;
+}
+
+[[nodiscard]] std::string stem_ranges_text(
+    const std::array<ShenshaStemRange, kShenshaStemRangeCount>& ranges,
+    std::size_t first) {
+    std::string text;
+    for (std::size_t offset = 0; offset < 4; ++offset) {
+        const auto& range = ranges[first + offset];
+        if (!text.empty()) {
+            text += " ";
+        }
+        text += node_name(range.value.name());
+        text += node_name(mansion_name(range.from.mansion));
+        text += fixed(range.from.ancient_degree, 0);
+        text += "→";
+        text += node_name(mansion_name(range.to.mansion));
+        text += fixed(range.to.ancient_degree, 0);
+    }
+    return text;
+}
+
 }  // namespace
 
 std::string four_pillars_subtitle(
@@ -307,6 +352,13 @@ make_chart_view_model(const EphemerisProvider& provider,
                              branch_pair_text(shensha_result->gu_xu)};
     view.shensha_rules[2] = {"四煞",
                              four_kill_text(shensha_result->four_kill)};
+    view.shensha_long_life[0] = long_life_line_text(*shensha_result, 0);
+    view.shensha_long_life[1] = long_life_line_text(*shensha_result, 6);
+    view.shensha_ge_jiao = ge_jiao_text(*shensha_result);
+    const auto stem_ranges = shensha_stem_ranges();
+    view.shensha_stem_ranges[0] = stem_ranges_text(stem_ranges, 0);
+    view.shensha_stem_ranges[1] = stem_ranges_text(stem_ranges, 4);
+    view.shensha_stem_ranges[2] = stem_ranges_text(stem_ranges, 8);
     for (std::size_t index = 0; index < kRuleShenshaTableCount; ++index) {
         const auto& table = shensha_result->tables[index];
         view.shensha_tables[index] = {
