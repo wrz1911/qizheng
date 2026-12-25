@@ -228,7 +228,7 @@ ctest --test-dir build-app --output-on-failure
   顶部另有“流年搜索”按钮，打开 540×560 日期范围搜索面板；其他盘种页面
   仍只有四个按钮。
   西洋本命盘页显示按上升点定向的圆盘、
-  十曜、十二宫宫头与宫名（命宫、财帛、兄弟……）、单轮盘的卦＋宫支＋
+  十曜、十二宫宫头与宫名（命宫、财帛、兄弟……）、单轮与双轮盘的卦＋宫支＋
   宫主行（如“巽辰金”）、全部主要相位与说明；
   太阳/太阴返照页复用其布局；
   流年页以本命盘为参照系画内圈本命、外圈流年双轮与流年→本命相位；
@@ -1225,6 +1225,20 @@ ctest --test-dir build-app --output-on-failure
   [ADR-0058](docs/adr/0058-branch-rulers-and-ring-labels.md)、
   `docs/CHART.md`、`docs/HOUSES.md`、`docs/APP.md` 与
   `docs/JAVA-RENDERING.md`。
+- **西文双轮外圈对齐与两轮星曜内收（2026-12-26，已实现）**：把西文
+  双轮页（流年、推运、太阳弧、关系）的外圈改为与单轮相同的
+  星座名 `0.925R`、分隔圆 `0.89R`、卦＋宫支＋宫主行 `0.848R`、黄道带
+  内缘 `0.83R`、宫名 `0.78R`（单轮宫名仍 `0.77R`）；双轮内圈星曜点
+  `0.60R`、标签四层 `0.56/0.52/0.48/0.44R`，外圈星曜点 `0.74R`、标签
+  三层 `0.64/0.68/0.72R`，相位圆 `0.40R` 不变；宫头/星座分界也统一到
+  `0.83R`。参照 Java 双轮环配置 `astro_dual_ring7:=astro_ring5`、
+  `astro_dual_ring8:=astro_ring6`、`astro_dual_cusps=6`，数值未复制。
+  重拍流年、流年搜索、推运、逆向推运、太阳弧与关系 6 张双轮截图，
+  逐张目视核对外圈三层与两轮星曜间距；单轮本命截图与上一轮逐像素相同；
+  领域、宫头表与相位数值未改。来源：`app/src/western_page.cpp` 与真实
+  Wayland 截图；决定见
+  [ADR-0062](docs/adr/0062-western-double-ring-layout.md)、`docs/APP.md`、
+  `docs/WESTERN.md` 与 `docs/JAVA-RENDERING.md`。
 - **七政宫支环加入后天八卦（2026-12-26，已实现）**：对照 Java 传统盘
   单盘配置 `half_ring1:=full_twelve_signs` 的“宫主＋卦＋宫支”顺序
   （如“金兑酉”；Java 简化资源以“干”代“乾”），把七政宫支环由
@@ -1372,4 +1386,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0059](docs/adr/0059-western-house-name-labels.md)
 - [ADR-0060](docs/adr/0060-western-sign-branch-ruler-ring.md)
 - [ADR-0061](docs/adr/0061-qizheng-branch-trigram-ring.md)
+- [ADR-0062](docs/adr/0062-western-double-ring-layout.md)
 - [NOTICE.md](NOTICE.md)

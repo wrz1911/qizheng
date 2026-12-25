@@ -820,8 +820,7 @@ template <std::size_t N>
     const bool solar_arc = !view.solar_arc_rows.empty();
     const bool double_wheel =
         transit || relationship || progression || solar_arc;
-    const float zodiac_inner =
-        outer_radius * (double_wheel ? 0.90f : 0.83f);
+    const float zodiac_inner = outer_radius * 0.83f;
     const float aspect_circle = outer_radius * 0.40f;
     auto disc = Path::create();
     if (!disc) {
@@ -842,19 +841,11 @@ template <std::size_t N>
     }
     if (const auto result = stroke_circles(
             canvas, cx, cy,
-            {outer_radius, outer_radius * 0.95f, zodiac_inner,
-             aspect_circle},
+            {outer_radius, outer_radius * 0.95f, outer_radius * 0.89f,
+             zodiac_inner, aspect_circle},
             rgb(0x8791a8), 1.0f * scale);
         result != LIBLIUI_RESULT_OK) {
         return result;
-    }
-    if (!double_wheel) {
-        if (const auto result = stroke_circles(
-                canvas, cx, cy, {outer_radius * 0.89f},
-                rgb(0x8791a8), 1.0f * scale);
-            result != LIBLIUI_RESULT_OK) {
-            return result;
-        }
     }
     if (transit) {
         if (const auto result = draw_transit_aspect_lines(
@@ -919,17 +910,15 @@ template <std::size_t N>
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    if (!double_wheel) {
-        if (const auto result = draw_sign_branch_labels(
-                canvas, view, cx, cy, outer_radius * 0.848f, scale,
-                theme);
-            result != LIBLIUI_RESULT_OK) {
-            return result;
-        }
+    if (const auto result = draw_sign_branch_labels(
+            canvas, view, cx, cy, outer_radius * 0.848f, scale,
+            theme);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
     }
     if (const auto result = draw_house_labels(
             canvas, view, cx, cy,
-            outer_radius * (double_wheel ? 0.44f : 0.77f), scale,
+            outer_radius * (double_wheel ? 0.78f : 0.77f), scale,
             theme);
         result != LIBLIUI_RESULT_OK) {
         return result;
@@ -937,20 +926,20 @@ template <std::size_t N>
     const double ascendant = view.chart.angles.ascendant_deg;
     if (double_wheel) {
         const std::array<float, 4> natal_lanes = {
-            outer_radius * 0.66f, outer_radius * 0.62f,
-            outer_radius * 0.58f, outer_radius * 0.54f};
+            outer_radius * 0.56f, outer_radius * 0.52f,
+            outer_radius * 0.48f, outer_radius * 0.44f};
         const auto& inner_rows =
             progression ? view.progression_natal_bodies
                         : view.bodies;
         if (const auto result = draw_body_markers(
                 canvas, inner_rows.data(), inner_rows.size(), ascendant,
-                cx, cy, outer_radius * 0.72f, natal_lanes, scale, theme);
+                cx, cy, outer_radius * 0.60f, natal_lanes, scale, theme);
             result != LIBLIUI_RESULT_OK) {
             return result;
         }
         const std::array<float, 3> outer_lanes = {
-            outer_radius * 0.78f, outer_radius * 0.82f,
-            outer_radius * 0.86f};
+            outer_radius * 0.64f, outer_radius * 0.68f,
+            outer_radius * 0.72f};
         const auto& outer_rows =
             progression ? view.bodies
             : transit ? view.transit_bodies
@@ -958,7 +947,7 @@ template <std::size_t N>
                                    : view.solar_arc_bodies;
         return draw_body_markers(
             canvas, outer_rows.data(), outer_rows.size(), ascendant,
-            cx, cy, outer_radius * 0.88f, outer_lanes, scale, theme);
+            cx, cy, outer_radius * 0.74f, outer_lanes, scale, theme);
     }
     const std::array<float, 4> label_radii = {
         outer_radius * 0.64f, outer_radius * 0.58f,

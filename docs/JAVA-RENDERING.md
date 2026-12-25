@@ -28,6 +28,9 @@
   - 占星盘 `astro_ring5` 引用 `aspects_ring6`（`full_twelve_signs_alt`），
     在星座名内侧显示卦＋宫支＋宫主（如“巽辰金”）；`astro_ring6` 引用
     `ch_house_name` 显示中文星座名，`astro_cusps` 以第 4 环显示宫名；
+  - 占星双轮盘沿用同一外侧顺序：
+    `astro_dual_ring7:=astro_ring5`、`astro_dual_ring8:=astro_ring6`、
+    `astro_dual_cusps=6`，星曜环在更内层；
   - `getStarSigns` 把 `long_life_signs` 的十二长生阶段按宫支插入神煞/星曜
     列表，生年神煞环同时包含长生与“空亡”“孤虚”等名称；
   - `showStyles` 把好/忌格局名写入左侧资料栏及 `center_tip`，没有把
@@ -78,9 +81,10 @@
 - `ChartData` 在西洋盘环层读取 `prefix + "cusps_name"`，把宫名放在相邻
   宫头之间的弧段内；帮助图 `help/astro.png` 同时显示中文星座名、卦支
   宫主行与中文宫名；
-- 当前 qizheng 西洋盘已用领域 `House`/`house_name` 显示同一组宫名：单轮
-  在 `0.77R`、双轮在 `0.44R`；单轮另在星座名内侧显示卦＋宫支＋宫主
-  （ADR-0060），双轮保持原外圈布局；左栏宫头表与右侧“宫位”仍为数字。
+- 当前 qizheng 西洋圆盘（单轮与双轮）已用领域 `House`/`house_name`
+  显示同一组宫名：单轮 `0.77R`、双轮 `0.78R`；单轮与双轮都在星座名内侧
+  显示卦＋宫支＋宫主（ADR-0060、ADR-0062）；双轮两轮星曜已收进内圈
+  （内圈点 `0.60R`、外圈点 `0.74R`）；左栏宫头表与右侧“宫位”仍为数字。
   决定见
   [ADR-0059](adr/0059-western-house-name-labels.md) 与
   [ADR-0060](adr/0060-western-sign-branch-ruler-ring.md)；
