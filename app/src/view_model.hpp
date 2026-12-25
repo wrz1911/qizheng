@@ -8,6 +8,7 @@
 
 #include "qizheng/chart.hpp"
 #include "qizheng/ephemeris.hpp"
+#include "qizheng/four_pillars.hpp"
 #include "qizheng/ganzhi.hpp"
 #include "qizheng/huayao.hpp"
 #include "qizheng/life.hpp"
@@ -18,7 +19,8 @@ namespace qizheng::app {
 inline constexpr std::size_t kRuleShenshaRuleCount = 3;
 inline constexpr std::size_t kRuleShenshaTableCount = 8;
 
-/// 应用规则摘要的显式输入：年柱与节气月支不由儒略日换算。
+/// 应用活动规则输入：年柱与节气月支默认显式，也可由四柱用时驱动；
+/// 不由星盘时刻换算。
 struct RuleInput {
     HeavenlyStem year_stem;
     EarthlyBranch year_branch;
@@ -70,8 +72,10 @@ struct ChartViewModel {
     std::string self_degree;
     /// 大限起岁，格式如“起限 15 岁”。
     std::string limit_age;
-    /// 规则输入摘要，格式如“显式 甲子年 · 寅月 · 戌时”。
+    /// 规则输入摘要，格式如“显式 甲子年 · 寅月 · 戌时”或“四柱 …”。
     std::string rule_subtitle;
+    /// 当前四柱是否由“四柱用时”驱动；页面据此标注被暂停的快捷键。
+    bool four_pillars_active = false;
     /// 十八个年干化曜。
     std::array<RuleRow, kHuayaoRowCount> huayao_rows{};
     /// 科甲、寿元、禄元、马元。
@@ -82,7 +86,7 @@ struct ChartViewModel {
     std::array<RuleRow, kRuleShenshaTableCount> shensha_tables{};
 };
 
-/// 从星历 provider、排盘请求与显式年柱/月支生成视图数据。
+/// 从星历 provider、排盘请求与年柱/月支生成视图数据。
 ///
 /// 除命盘外，还在规则摘要中计算十八个年干化曜、化曜四规则、空亡/孤虚/
 /// 四煞，以及八张选定神煞表；命宫支取自命盘，时支取自排盘请求。
@@ -90,5 +94,9 @@ struct ChartViewModel {
 make_chart_view_model(const EphemerisProvider& provider,
                       const ChartRequest& request,
                       const RuleInput& rule_input);
+
+/// 把完整四柱格式化为页头的“四柱 …”规则摘要。
+[[nodiscard]] std::string
+four_pillars_subtitle(const qizheng::FourPillars& pillars);
 
 }  // namespace qizheng::app

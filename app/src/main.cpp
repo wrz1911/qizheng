@@ -106,12 +106,15 @@ void print_usage(const char* program) {
         "  --help             显示本帮助\n"
         "  顶部“盘种”菜单切换七政四余/西洋占星，Esc 关闭菜单。\n"
         "  七政四余页面：←/→ 时支，↑/↓ 身法，[ / ] 年柱，, / . 月支。\n"
+        "  在“时间/地点”面板填写“四柱用时”（北京时间口径）后，由该时刻\n"
+        "  推算四柱并驱动七政年/月/时柱；年/月/时柱的方向键与规则键暂不生效。\n"
+        "  四柱用时留空时沿用显式年/月/时柱；四柱不做真太阳时/时区换算。\n"
         "  西洋页面当前使用 --utc/--ut1、--latitude/--longitude 与 --house-system\n"
         "  指定的时刻、地点和宫制。\n"
         "时间可用 --utc/--ut1 从一个民用时刻得到 TDB/UT1，或用 --jd-tdb/--jd-ut1\n"
         "分别给出；两组不可混用。UTC→UT1 使用 GoodStar ΔT 年表模型，\n"
-        "IERS EOP/DUT1、时区与夏令时未实现；年柱、月支与时支为显式输入\n"
-        "（可用快捷键调整）。\n",
+        "IERS EOP/DUT1、时区与夏令时未实现。四柱默认为显式年柱、节气月支\n"
+        "与时支（快捷键可调整）；也可在应用面板填写四柱用时推算。\n",
         program, QIZHENG_DEFAULT_EPHEMERIS);
 }
 
@@ -623,10 +626,12 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                 object.action_count = 1;
                 objects.push_back(object);
             };
-        add_field("input.time", "时刻", 0, layout.time_field);
-        add_field("input.latitude", "纬度", 1,
+        add_field("input.time", "星盘时刻", 0, layout.time_field);
+        add_field("input.local_time", "四柱用时", 1,
+                  layout.local_time_field);
+        add_field("input.latitude", "纬度", 2,
                   layout.latitude_field);
-        add_field("input.longitude", "经度", 2,
+        add_field("input.longitude", "经度", 3,
                   layout.longitude_field);
 
         const auto add_option =
@@ -727,8 +732,10 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                   ? "none"
                   : state.input_focus == 0
                         ? "time"
-                        : state.input_focus == 1 ? "latitude"
-                                                 : "longitude");
+                        : state.input_focus == 1
+                              ? "local_time"
+                              : state.input_focus == 2 ? "latitude"
+                                                       : "longitude");
     add_state("state.input_time_basis", "输入时间基准",
               state.input_time_basis ==
                       qizheng::CivilTimeBasis::Utc
@@ -761,6 +768,30 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                       qizheng::western::HouseSystem::Placidus
                   ? "placidus"
                   : "whole_sign");
+    add_state("state.local_time_text", "当前四柱用时文本",
+              store(current.local_time_text));
+    add_state("state.four_pillars_active", "四柱用时已启用",
+              current.four_pillars ? "true" : "false");
+    if (current.four_pillars) {
+        add_state("state.four_pillars", "当前四柱",
+                  store(qizheng::pillar_name(
+                            current.four_pillars->year) +
+                        " " +
+                        qizheng::pillar_name(
+                            current.four_pillars->month) +
+                        " " +
+                        qizheng::pillar_name(
+                            current.four_pillars->day) +
+                        " " +
+                        qizheng::pillar_name(
+                            current.four_pillars->hour)));
+    } else {
+        add_state("state.four_pillars", "当前四柱", "");
+    }
+    add_state("state.rule_subtitle", "七政规则摘要",
+              store(views.qizheng != nullptr
+                        ? views.qizheng->rule_subtitle
+                        : std::string{}));
     (void)libliui_canvas_agency_set_objects(
         bridge, objects.data(), static_cast<std::uint32_t>(objects.size()));
 }
@@ -815,6 +846,8 @@ libliui_result LIBLIUI_CALL lap_control_action(
         rect = *item_rect;
     } else if (input_open && ends_with(node, "input.time")) {
         rect = input_layout.time_field;
+    } else if (input_open && ends_with(node, "input.local_time")) {
+        rect = input_layout.local_time_field;
     } else if (input_open && ends_with(node, "input.latitude")) {
         rect = input_layout.latitude_field;
     } else if (input_open && ends_with(node, "input.longitude")) {
@@ -1054,6 +1087,12 @@ int main(int argc, char** argv) {
             return false;
         }
         next->footer = footer_prefix + next->footer;
+        if (input_current.four_pillars) {
+            next->rule_subtitle = qizheng::app::four_pillars_subtitle(
+                *input_current.four_pillars);
+        }
+        next->four_pillars_active =
+            input_current.four_pillars.has_value();
         *view = std::move(*next);
         scene = qizheng::app::build_scene();
         return true;
@@ -1070,6 +1109,7 @@ int main(int argc, char** argv) {
         }
         qizheng::ChartRequest next_request = request;
         qizheng::western::ChartRequest next_western = western_request;
+        qizheng::app::RuleInput next_rule = rule_input;
         std::string next_time_source = time_source;
         std::string next_footer_prefix = footer_prefix;
         if (parsed->time_given) {
@@ -1094,16 +1134,30 @@ int main(int argc, char** argv) {
             next_footer_prefix = next_time_source + " · 星历 " +
                                  ephemeris_name + " · ";
         }
+        if (parsed->local_time_given) {
+            next_rule.year_stem = parsed->four_pillars.year.stem;
+            next_rule.year_branch = parsed->four_pillars.year.branch;
+            next_rule.month_branch = parsed->four_pillars.month.branch;
+            next_request.hour_branch =
+                parsed->four_pillars.hour.branch;
+        }
         next_western.location = parsed->location;
         next_western.options.house_system = parsed->house_system;
         auto next_view = qizheng::app::make_chart_view_model(
-            *ephemeris, next_request, rule_input);
+            *ephemeris, next_request, next_rule);
         if (!next_view) {
             shell_state.input_error =
                 "排盘失败：" + next_view.error();
             return;
         }
         next_view->footer = next_footer_prefix + next_view->footer;
+        if (parsed->local_time_given) {
+            next_view->rule_subtitle =
+                qizheng::app::four_pillars_subtitle(
+                    parsed->four_pillars);
+        }
+        next_view->four_pillars_active =
+            parsed->local_time_given;
         std::optional<qizheng::app::WesternViewModel> next_western_view;
         auto next_western_result =
             qizheng::app::make_western_view_model(*ephemeris,
@@ -1118,6 +1172,7 @@ int main(int argc, char** argv) {
         }
 
         request = std::move(next_request);
+        rule_input = next_rule;
         western_request = std::move(next_western);
         jd_tdb = request.jd_tdb;
         jd_ut1 = request.jd_ut1;
@@ -1132,6 +1187,14 @@ int main(int argc, char** argv) {
             input_current.time_basis = parsed->time_basis;
         } else if (!input_current.has_civil_time) {
             input_current.time_basis = parsed->time_basis;
+        }
+        if (parsed->local_time_given) {
+            input_current.local_time_text =
+                qizheng::app::format_civil_time(parsed->local_time);
+            input_current.four_pillars = parsed->four_pillars;
+        } else {
+            input_current.local_time_text.clear();
+            input_current.four_pillars.reset();
         }
         input_current.location = parsed->location;
         input_current.house_system = parsed->house_system;
@@ -1256,10 +1319,16 @@ int main(int argc, char** argv) {
         if (!shell_consumed &&
             shell_state.kind == qizheng::app::ChartKind::Qizheng &&
             !shell_state.menu_open) {
+            const bool four_pillars_active =
+                input_current.four_pillars.has_value();
             const bool chart_changed =
-                qizheng::app::apply_chart_key(event, request);
-            const bool rule_changed =
-                qizheng::app::apply_rule_key(event, rule_input);
+                qizheng::app::apply_chart_key(
+                    event, request, !four_pillars_active);
+            bool rule_changed = false;
+            if (!four_pillars_active) {
+                rule_changed =
+                    qizheng::app::apply_rule_key(event, rule_input);
+            }
             view_changed = chart_changed || rule_changed;
             if (view_changed && !rebuild_view()) {
                 return;
@@ -1290,7 +1359,8 @@ int main(int argc, char** argv) {
     };
     callbacks.text_input = [&](const libliui::core::TextInputEvent& event) {
         if (!shell_state.input_open || shell_state.input_focus < 0 ||
-            shell_state.input_focus >= 3) {
+            shell_state.input_focus >=
+                static_cast<int>(shell_state.input_edits.size())) {
             return;
         }
         auto& edit = shell_state.input_edits[

@@ -182,8 +182,8 @@ ctest --test-dir build-app --output-on-failure
   晚子时支持 NextDay（默认）与 SameDay 两种规则；内部用 tyme4cpp 的节气
   （北京时间口径）与干支/四柱算法，公共头不暴露 tyme 类型；支持年份
   2..3000，`qizheng.four_pillars` 测试覆盖公开命例、2025 立春/惊蛰边界、
-  独立 JDN 日柱/时柱循环与非法输入；应用尚未接入；见 ADR-0019 与
-  [docs/SIZHU.md](docs/SIZHU.md)；
+  独立 JDN 日柱/时柱循环与非法输入；应用接入由 ADR-0020 完成，四柱用时
+  留空时仍使用显式年/月/时柱；见 ADR-0019 与 [docs/SIZHU.md](docs/SIZHU.md)；
 - 已实现可选 `app/`：libliui Wayland 窗口与七政四余/西洋占星两个盘种，
   Xun 只承载一个 `qizheng.shell` 自定义叶子；顶部 40px 栏用
   `MenuButton` + `Menu` 切换盘种，当前项带选中标记，点击菜单外或 `Esc`
@@ -195,22 +195,27 @@ ctest --test-dir build-app --output-on-failure
   步进年柱/月支、显式 TDB/UT1、`--utc`/`--ut1` 民用时刻、时支参数与 PNG
   快照；左侧显示命身、图例、神煞与说明，右侧显示十一曜、十八化曜（三列）、
   四规则与快捷键，四凶行用危险色。西洋本命盘页显示按上升点定向的圆盘、
-  十曜、十二宫宫头、全部主要相位与说明。两盘共用的时间、地点与西洋
-  宫制由启动参数或“时间/地点”面板配置；面板有 UTC/UT1 时刻、经纬度
-  与 Placidus/整宫制，留空时刻保持当前 TDB/UT1，应用后重建两盘并更新
-  页脚/页头，校验错误留在面板，不自动推算时支/年柱/月支。面板是浮层
-  而非显示模式；打开时接管键盘（Tab/Shift+Tab 切换字段、回车应用、
-  Esc 或外部点击取消），与盘种菜单互斥。默认窗口 1620×880，最小
-  1280×720；页面坐标、
-  字号与线宽在 `page.*` 手动换算，顶部菜单在窗口坐标独立绘制。应用测试
+  十曜、十二宫宫头、全部主要相位与说明。两盘共用的星盘时刻、地点与
+  西洋宫制由启动参数或“时间/地点”面板配置；面板有星盘时刻（UTC/UT1）、
+  四柱用时（北京时间口径）、经纬度与 Placidus/整宫制。星盘时刻留空保持
+  当前 TDB/UT1，四柱用时留空沿用显式年/月/时柱；填写四柱用时后按
+  ADR-0019 推算四柱并驱动七政年/月/时柱，页头显示完整四柱，年/月/时柱
+  快捷键暂停而 ↑/↓ 身法仍可用；清空后派生柱保留为显式输入并恢复快捷键。
+  星盘时刻与四柱用时独立；应用后重建两盘并更新页脚/页头，校验错误留在
+  面板。面板是浮层而非显示模式；打开时接管键盘（Tab/Shift+Tab 切换
+  四个文本字段、回车应用、Esc 或外部点击取消），与盘种菜单互斥。默认
+  窗口 1620×880，最小 1280×720；页面坐标、字号与线宽在 `page.*`
+  手动换算，顶部菜单在窗口坐标独立绘制。应用测试
   `qizheng.app` 无头验证单页外壳、视口适配、七政键盘映射与摘要、西洋
   视图模型、菜单项标签/选中标志、按钮打开、菜单项选择、`Esc` 与菜单外
   关闭；另核对 `parse_chart_input` 与输入面板的预填、字段聚焦、文本
-  编辑、Tab/Shift+Tab、基准/宫制分段、应用/回车、取消、`Esc`、外部点击
-  与菜单互斥；真实窗口快照已检查；`--agency SOCKET` 可启用 libliui LAP
-  host/World/CanvasAgency，提供语义观察、`render.snapshot`、`input.inject`、
-  盘种菜单动作、时间/地点面板对象/动作与 `chart.set_kind` 命令，真实输入
-  与命令驱动同一界面状态机；
+  编辑、Tab/Shift+Tab、基准/宫制分段、四柱用时解析/四柱摘要/锁定标记、
+  应用/回车、取消、`Esc`、外部点击与菜单互斥；真实窗口快照已检查；
+  `--agency SOCKET` 可启用 libliui LAP host/World/CanvasAgency，提供语义
+  观察、`render.snapshot`、`input.inject`、
+  盘种菜单动作、时间/地点面板对象/动作（含 `input.local_time` 与
+  `state.four_pillars*`）与 `chart.set_kind` 命令，真实输入与命令驱动同一
+  界面状态机；
   详见 [docs/APP.md](docs/APP.md) 与 [docs/LAP.md](docs/LAP.md)；
 - 已实现西洋占星共享基础：`GeoLocation`、`EarthOrientation`、
   `earth_orientation`、`local_apparent_sidereal_time_deg`、
@@ -222,10 +227,10 @@ ctest --test-dir build-app --output-on-failure
   冥王）视位置、±0.5 天中心差分速度与逆行、热带星座/度数、主要相位与
   `AspectOrbs`、宫头到落宫、`ChartRequest`/`Chart`/`build_chart`；
   测试见 `qizheng.western`；见 [docs/WESTERN.md](docs/WESTERN.md)；
-- 下一步（尚未实现）：应用内本地民用时输入与四柱/节气月展示（领域
-  `four_pillars` 已实现）；随后按 ADR-0016 继续大限/流年环、星格、完整
-  化曜/神煞/卦气界面与输入完善；之后扩展西洋返照、流年、推运、太阳
-  弧角、关系、组合、比较等进阶盘种。
+- 下一步（尚未实现）：按 ADR-0016 继续大限/流年环、星格、完整化曜/
+  神煞/卦气界面与输入完善；星盘时刻与四柱用时仍为独立输入，统一到带
+  时区/夏令时/真太阳时的单一本地出生时间也是后续工作；之后扩展西洋
+  返照、流年、推运、太阳弧角、关系、组合、比较等进阶盘种。
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
   应用还依赖 libliui 的 agency/agency_host/canvas_agency、nlohmann_json 与
   xkbcommon（均只进入应用构建）；
@@ -235,9 +240,10 @@ ctest --test-dir build-app --output-on-failure
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、星格等
   其余规则，以及大限虚岁到具体历法日期的时间轴、行限/顶度；化曜/神煞已有
-  整页摘要，但 `Chart` 接入、应用内年柱/月支直接输入/选择器（已有键盘
-  步进）与完整规则面板尚未实现；四柱/节气月领域历法层已实现，但应用内
-  本地民用时输入、四柱展示与接入尚未实现；时支直接选择/日时
+  整页摘要，但 `Chart` 接入、显式年柱/月支的直接输入/选择器（已有键盘
+  步进或四柱用时）与完整规则面板尚未实现；四柱/节气月领域历法层与
+  应用内四柱用时已实现，但星盘时刻与四柱用时仍独立，统一本地出生时间、
+  时区/DST/真太阳时尚未实现；时支直接选择/日时
   步进、盘面指针交互（已实现顶部菜单与时间/地点面板的指针交互，圆盘
   本身尚无指针交互）、应用安装与视觉回归也尚未实现；盘种菜单、西洋
   本命盘单页与时间/地点输入面板已实现，返照等西洋进阶盘种尚未实现；
@@ -309,13 +315,16 @@ ctest --test-dir build-app --output-on-failure
   来源：[libliui](https://github.com/wrz1911/libliui) 的
   `docs/AGENCY-PROTOCOL.md`、`examples/lap-starter/` 与公开 agency/canvas 头。
 - **应用内时间/地点输入面板（2026-12-25，已实现）**：顶部“时间/地点”
-  `Button` 打开固定 540×336 逻辑像素浮层，使用 libliui `TextField`/
+  `Button` 打开固定浮层（初版 540×336；四柱用时接入后 540×424），使用 libliui `TextField`/
   `TextEdit`、`Segmented` 与 `Button`，不引入自绘文本编辑器；字段由
   已提交输入预填（坐标四位小数）。`chart_input.*` 校验经度/纬度范围与
   时刻格式，空时刻保持当前 TDB/UT1；提交重算 TDB/UT1/TT 并重建两盘，
   七政失败整体回退、西洋失败则保留七政并显示不可用；面板打开时接管
   Tab/Shift+Tab/回车/Esc，取消/外部点击丢弃草稿。保持单页与不增加显示
-  模式；不推算时支/年柱/月支，没有时区/DST/真太阳时/城市库。LAP 投影
+  模式；星盘时刻侧不推算时支/年柱/月支，没有时区/DST/真太阳时/城市库。
+  后续 ADR-0020 在面板增加“四柱用时（北京时间口径）”文本框，四个文本
+  字段的 Tab 循环；填写后驱动年/月/时柱并暂停相关快捷键，清空后派生柱
+  保留为显式输入。LAP 投影
   `topbar.time_location`、`input.*` 与 `state.input_*`，`act`/文本注入走
   真实窗口路径。来源：libliui 的 `ui/text_edit.hpp`、`ui/text_field.hpp`、
   `ui/segmented.hpp`、`ui/button.hpp` 公共头；[ADR-0018](docs/adr/0018-in-app-time-location-input.md)。
@@ -328,12 +337,23 @@ ctest --test-dir build-app --output-on-failure
   公元 1 年 1 月 1–8 日因太阳年 0 报错），秒以下截断，闰秒拒绝。
   验证用公开命例（毛泽东 1893-12-26 辰时：癸巳甲子丁酉甲辰）、2025
   立春 22:10 与惊蛰 16:07（北京时间）附近的分界，以及独立 JDN 公式
-  连续 60 天日柱/午时柱，不用 tyme4cpp 自身作为唯一参考。应用仍显式
-  输入年柱/月支/时支，未接入本地时输入和四柱展示；本轮没有修改
-  tyme4cpp。来源：韶山市政府/北大图书馆书目页、央视网 2025 节气报道、
+  连续 60 天日柱/午时柱，不用 tyme4cpp 自身作为唯一参考。应用后由
+  ADR-0020 通过“四柱用时（北京时间口径）”接入，默认仍显式；此次没有
+  修改 tyme4cpp。来源：韶山市政府/北大图书馆书目页、央视网 2025 节气报道、
   [tyme4cpp](https://github.com/wrz1911/tyme4cpp) 回归报告；
   [ADR-0019](docs/adr/0019-four-pillars-and-solar-month.md) 与
   [docs/SIZHU.md](docs/SIZHU.md)。
+- **应用接入四柱用时（2026-12-25，已实现）**：面板新增独立的“四柱用时
+  （北京时间口径）”字段，星盘 UTC/UT1 时刻保留为另一字段，二者不互相
+  换算。四柱用时存在时，年柱/节气月支/时柱驱动活动 `RuleInput` 与
+  `ChartRequest`，页头显示完整四柱；四柱模式下 ←/→、[ ]、, . 暂停，
+  ↑/↓ 身法仍可用。清空并应用后，派生年/月/时柱作为显式输入保留，快捷
+  键恢复；不清空而取消面板则保持原活动状态。不增加 CLI 选项，启动仍
+  显式。LAP 投影 `input.local_time`、`state.local_time_text`、
+  `state.four_pillars_active`、`state.four_pillars`、`state.rule_subtitle`；
+  真实 LAP 验证了填写/应用、星盘时刻独立、按键锁（用 `]`/`Left` 后清空
+  摘要不变）、非法日期、清空恢复和四字段 Tab。来源：本仓库 ADR-0018/
+  0019、libliui 公共控件与 LAP 路径；[ADR-0020](docs/adr/0020-app-four-pillars-integration.md)。
 - **大限起岁（2026-12-25，已实现）**：GoodStar `qizheng-data` 的
   `data/limits.json` 给出 `wholeYears = 11 + floor(命度在命宫里的度数 / 3)`
   与命宫以后各宫年数。关键在读印刷星案时，整数古度取该度正中，即
@@ -385,4 +405,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0017](docs/adr/0017-lap-debug-and-observation.md)
 - [ADR-0018](docs/adr/0018-in-app-time-location-input.md)
 - [ADR-0019](docs/adr/0019-four-pillars-and-solar-month.md)
+- [ADR-0020](docs/adr/0020-app-four-pillars-integration.md)
 - [NOTICE.md](NOTICE.md)

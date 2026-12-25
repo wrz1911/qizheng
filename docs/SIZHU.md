@@ -5,8 +5,10 @@
 实现见 [four_pillars.cpp](../src/four_pillars.cpp)。设计决定见
 [ADR-0019](adr/0019-four-pillars-and-solar-month.md)。
 
-本轮只完成领域历法层；应用仍使用显式年柱/月支/时支与键盘步进，尚未
-接入本 API（见 [APP.md](APP.md)）。
+应用现已通过“时间/地点”面板的“四柱用时（北京时间口径）”字段接入本
+API；留空时仍使用显式年柱/月支/时支。应用接入决定见
+[ADR-0020](adr/0020-app-four-pillars-integration.md)，界面口径见
+[APP.md](APP.md)。
 
 ## 输入与时间口径
 
@@ -89,6 +91,14 @@ const auto late_zi = qizheng::four_pillars(
 不从公元 1 年开始作承诺。若后续需要支持公元 1 年，应先扩展 tyme4cpp
 的历法边界或在四柱层补特例。
 
+## 应用接入
+
+应用的“时间/地点”面板含有“四柱用时（北京时间口径）”字段；启用后，
+`four_pillars` 的年柱、节气月支与时柱驱动七政的活动年/月/时柱，页头显示
+完整四柱。清空四柱用时并应用后，派生的年/月/时柱保留为显式输入。星盘
+UTC/UT1 时刻仍是独立字段，不会被四柱用时换算。具体交互、快捷键锁定与
+验证见 [APP.md](APP.md) 与 [ADR-0020](adr/0020-app-four-pillars-integration.md)。
+
 ## 验证
 
 `qizheng.four_pillars` 测试覆盖：
@@ -122,11 +132,9 @@ const auto late_zi = qizheng::four_pillars(
 
 ## 尚未实现
 
-- 应用内本地民用时输入、四柱/节气月展示，以及把本 API 的输入接到
-  `RuleInput`、`HuayaoInput`、`ShenshaInput` 和 `Chart`；应用当前仍按
-  显式年柱/月支/时支运行。
 - 非北京时区的节气边界偏移、时区/夏令时、真太阳时与城市库；当前四柱
-  历法沿用 tyme4cpp 的北京时间口径。
+  历法沿用 tyme4cpp 的北京时间口径；应用内星盘时刻与四柱用时仍是两个
+  独立输入。
 - 单独的通用节气查询 API、农历日期、童限/大运/流年等后续历法功能；
   本文件只覆盖四柱与节气月。
 - 公元 1 年的时间边界；见“年份边界”。

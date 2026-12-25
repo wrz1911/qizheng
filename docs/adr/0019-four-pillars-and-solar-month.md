@@ -12,6 +12,10 @@
   [ADR-0013](0013-utc-ut1-delta-t-and-civil-time-input.md)、
   [ADR-0016](0016-western-astrology-and-chart-menu.md)
 
+> 后续：应用内的“四柱用时”接入由
+> [ADR-0020](0020-app-four-pillars-integration.md) 实现；领域层的输入
+> 口径与晚子时规则不变。
+
 ## 背景
 
 ADR-0009、ADR-0010 与 ADR-0012 明确把年柱、节气月支和时支作为显式输入，

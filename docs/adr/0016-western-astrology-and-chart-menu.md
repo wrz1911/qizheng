@@ -6,7 +6,9 @@
   [ADR-0018](0018-in-app-time-location-input.md)。菜单采用 libliui
   `MenuButton` + `Menu` 与 `hit_menu`，未引入自绘菜单。步骤 4 的四柱/
   节气月领域历法层由 [ADR-0019](0019-four-pillars-and-solar-month.md)
-  实现；应用尚未接入，大限/流年环、星格等仍待后续。
+  实现，应用内四柱用时接入由
+  [ADR-0020](0020-app-four-pillars-integration.md) 完成；大限/流年环、
+  星格等仍待后续。
 - 范围：共享地理/恒星时基础、`qizheng::western` 领域、应用盘种菜单与
   后续西洋盘页面
 - 承接：[ADR-0004](0004-optional-app-libliui.md)、

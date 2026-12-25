@@ -55,9 +55,14 @@ using libliui::ui::ThemeColor;
     return std::string{"盘种："} + std::string{chart_kind_label(kind)};
 }
 
-[[nodiscard]] std::string hint_text(ChartKind kind) {
+[[nodiscard]] std::string hint_text(ChartKind kind,
+                                    const ShellViews& views) {
     switch (kind) {
         case ChartKind::Qizheng:
+            if (views.input != nullptr &&
+                views.input->four_pillars.has_value()) {
+                return "四柱用时驱动年/月/时柱 · ↑/↓ 身法";
+            }
             return "←/→ 时支 · ↑/↓ 身法 · [ ] 年柱 · , . 月支";
         case ChartKind::Western:
             return "时间/地点与宫制可在顶部修改";
@@ -111,8 +116,9 @@ void set_input_focus(ShellState& state, int field) noexcept {
 
 [[nodiscard]] int input_field_at(const ShellInputLayout& layout, float x,
                                  float y) noexcept {
-    const std::array<const Rect*, 3> fields = {
-        &layout.time_field, &layout.latitude_field, &layout.longitude_field};
+    const std::array<const Rect*, 4> fields = {
+        &layout.time_field, &layout.local_time_field,
+        &layout.latitude_field, &layout.longitude_field};
     for (std::size_t index = 0; index < fields.size(); ++index) {
         if (contains(*fields[index], x, y)) {
             return static_cast<int>(index);
@@ -140,8 +146,9 @@ void open_input_panel(ShellState& state, const ShellViews& views) {
         views.input != nullptr ? *views.input : fallback;
     state.input_time_basis = current.time_basis;
     state.input_house_system = current.house_system;
-    const std::array<std::string, 3> values = {
+    const std::array<std::string, 4> values = {
         current.has_civil_time ? current.civil_time_text : std::string{},
+        current.local_time_text,
         format_coordinate(current.location.latitude_deg),
         format_coordinate(current.location.longitude_deg),
     };
@@ -180,7 +187,7 @@ void open_input_panel(ShellState& state, const ShellViews& views) {
     }
     if (const auto result = ui_canvas.draw_text(
             panel.x + 20.0f, panel.y + 52.0f,
-            "时刻格式 YYYY-MM-DDTHH:MM:SS；留空保持当前 TDB/UT1。",
+            "星盘时刻格式 YYYY-MM-DDTHH:MM:SS；留空保持当前 TDB/UT1。",
             TextRole::caption, ThemeColor::text_dim);
         !result) {
         return result.error().code;
@@ -230,7 +237,7 @@ void open_input_panel(ShellState& state, const ShellViews& views) {
     };
 
     if (const auto result = ui_canvas.draw_text(
-            layout.time_field.x, panel.y + 72.0f, "时刻",
+            layout.time_field.x, panel.y + 72.0f, "星盘时刻",
             TextRole::caption, ThemeColor::text_dim);
         !result) {
         return result.error().code;
@@ -242,21 +249,28 @@ void open_input_panel(ShellState& state, const ShellViews& views) {
         return result.error().code;
     }
     if (const auto result = ui_canvas.draw_text(
-            layout.latitude_field.x, panel.y + 134.0f,
+            layout.local_time_field.x, panel.y + 134.0f,
+            "四柱用时（北京时间口径）", TextRole::caption,
+            ThemeColor::text_dim);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result = ui_canvas.draw_text(
+            layout.latitude_field.x, panel.y + 228.0f,
             "纬度（北纬为正）", TextRole::caption,
             ThemeColor::text_dim);
         !result) {
         return result.error().code;
     }
     if (const auto result = ui_canvas.draw_text(
-            layout.longitude_field.x, panel.y + 134.0f,
+            layout.longitude_field.x, panel.y + 228.0f,
             "经度（东经为正）", TextRole::caption,
             ThemeColor::text_dim);
         !result) {
         return result.error().code;
     }
     if (const auto result = ui_canvas.draw_text(
-            layout.house_control.x, panel.y + 196.0f, "宫制",
+            layout.house_control.x, panel.y + 290.0f, "宫制",
             TextRole::caption, ThemeColor::text_dim);
         !result) {
         return result.error().code;
@@ -268,14 +282,27 @@ void open_input_panel(ShellState& state, const ShellViews& views) {
         return result;
     }
     if (const auto result =
-            draw_field(1, layout.latitude_field, "39.9042");
+            draw_field(1, layout.local_time_field, "YYYY-MM-DDTHH:MM:SS");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
     if (const auto result =
-            draw_field(2, layout.longitude_field, "116.4074");
+            draw_field(2, layout.latitude_field, "39.9042");
         result != LIBLIUI_RESULT_OK) {
         return result;
+    }
+    if (const auto result =
+            draw_field(3, layout.longitude_field, "116.4074");
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+
+    if (const auto result = ui_canvas.draw_text(
+            panel.x + 20.0f, panel.y + 196.0f,
+            "留空沿用显式年/月/时柱；与星盘时刻独立",
+            TextRole::caption, ThemeColor::text_dim);
+        !result) {
+        return result.error().code;
     }
 
     static constexpr std::array<std::string_view, 2> kBasisLabels = {
@@ -311,14 +338,14 @@ void open_input_panel(ShellState& state, const ShellViews& views) {
 
     if (state.input_error.empty()) {
         if (const auto result = ui_canvas.draw_text(
-                panel.x + 20.0f, panel.y + 258.0f,
+                panel.x + 20.0f, panel.y + 350.0f,
                 "Tab 切换字段 · 回车应用 · Esc 取消",
                 TextRole::caption, ThemeColor::text_dim);
             !result) {
             return result.error().code;
         }
     } else if (const auto result = ui_canvas.draw_text(
-                   panel.x + 20.0f, panel.y + 258.0f,
+                   panel.x + 20.0f, panel.y + 350.0f,
                    state.input_error, TextRole::caption,
                    ThemeColor::danger);
                !result) {
@@ -392,15 +419,17 @@ ShellInputLayout shell_input_layout(const Rect& panel) noexcept {
                            36.0f},
         .basis_control = Rect{panel.x + 362.0f, panel.y + 80.0f, 158.0f,
                               36.0f},
-        .latitude_field = Rect{panel.x + 20.0f, panel.y + 142.0f, 240.0f,
+        .local_time_field = Rect{panel.x + 20.0f, panel.y + 142.0f,
+                                 500.0f, 36.0f},
+        .latitude_field = Rect{panel.x + 20.0f, panel.y + 236.0f, 240.0f,
                                36.0f},
-        .longitude_field = Rect{panel.x + 280.0f, panel.y + 142.0f,
+        .longitude_field = Rect{panel.x + 280.0f, panel.y + 236.0f,
                                 240.0f, 36.0f},
-        .house_control = Rect{panel.x + 20.0f, panel.y + 204.0f, 240.0f,
+        .house_control = Rect{panel.x + 20.0f, panel.y + 298.0f, 240.0f,
                               36.0f},
-        .apply_button = Rect{panel.x + 20.0f, panel.y + 278.0f, 100.0f,
+        .apply_button = Rect{panel.x + 20.0f, panel.y + 370.0f, 100.0f,
                              36.0f},
-        .close_button = Rect{panel.x + 132.0f, panel.y + 278.0f, 100.0f,
+        .close_button = Rect{panel.x + 132.0f, panel.y + 370.0f, 100.0f,
                              36.0f},
     };
 }
@@ -626,10 +655,14 @@ bool handle_shell_key(ShellState& state,
                 event.keysym == XKB_KEY_ISO_Left_Tab ||
                 (event.mods & libliui::core::modifier_shift) != 0;
             int next = 0;
+            const int count =
+                static_cast<int>(state.input_edits.size());
             if (state.input_focus < 0) {
-                next = backward ? 2 : 0;
+                next = backward ? count - 1 : 0;
             } else {
-                next = (state.input_focus + (backward ? 2 : 1)) % 3;
+                next = (state.input_focus +
+                        (backward ? count - 1 : 1)) %
+                       count;
             }
             set_input_focus(state, next);
             return true;
@@ -639,7 +672,9 @@ bool handle_shell_key(ShellState& state,
             state.input_apply_requested = true;
             return true;
         }
-        if (state.input_focus >= 0 && state.input_focus < 3) {
+        if (state.input_focus >= 0 &&
+            state.input_focus <
+                static_cast<int>(state.input_edits.size())) {
             auto& edit = state.input_edits[
                 static_cast<std::size_t>(state.input_focus)];
             if (edit) {
@@ -680,8 +715,9 @@ ChartInputDraft shell_input_draft(const ShellState& state) {
         return std::string{state.input_edits[index]->text()};
     };
     draft.time_text = text(0);
-    draft.latitude_text = text(1);
-    draft.longitude_text = text(2);
+    draft.local_time_text = text(1);
+    draft.latitude_text = text(2);
+    draft.longitude_text = text(3);
     return draft;
 }
 
@@ -790,7 +826,7 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
         return result.error().code;
     }
 
-    const std::string hint = hint_text(state.kind);
+    const std::string hint = hint_text(state.kind, views);
     auto hint_style =
         ui_canvas.text_style(TextRole::caption, ThemeColor::text_dim);
     if (hint_style) {

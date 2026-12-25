@@ -9,8 +9,9 @@
 
 > 后续：[ADR-0018](0018-in-app-time-location-input.md) 与
 > [ADR-0019](0019-four-pillars-and-solar-month.md) 已分别实现应用内
-> 时间/地点输入与四柱/节气月领域历法层；应用内四柱/本地时接入仍未
-> 实现，本 ADR 的 `--utc`/`--ut1` 星盘时间路径仍不推算四柱。
+> 时间/地点输入与四柱/节气月领域历法层；应用内四柱用时接入由
+> [ADR-0020](0020-app-four-pillars-integration.md) 完成。本 ADR 的
+> `--utc`/`--ut1` 星盘时间路径仍不推算四柱，四柱用时不改变 TDB/UT1。
 
 ## 背景
 

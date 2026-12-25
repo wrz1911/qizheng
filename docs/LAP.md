@@ -6,6 +6,9 @@ host 与 Unix socket。LAP 是开发/验收接口：不传 `--agency` 时应用�
 host、World、定时 tick 或额外线程，正常界面与领域计算不受影响。
 
 接入决定见 [ADR-0017](adr/0017-lap-debug-and-observation.md)。
+四柱用时的面板接入见
+[ADR-0020](adr/0020-app-four-pillars-integration.md) 与
+[SIZHU.md](SIZHU.md)。
 
 ## 构建依赖
 
@@ -65,7 +68,8 @@ host 的 grant 提供：
 | `qizheng:object:topbar.time_location` | button | `click` | 顶部“时间/地点”按钮；打开/收起输入面板 |
 | `qizheng:object:chart_menu.qizheng` | menu_item | `click` | 菜单展开时才存在；切到七政四余，当前项带 checked |
 | `qizheng:object:chart_menu.western` | menu_item | `click` | 菜单展开时才存在；切到西洋占星，当前项带 checked |
-| `qizheng:object:input.time` | text_field | `click` | 面板打开时才存在；时刻文本，点击聚焦 |
+| `qizheng:object:input.time` | text_field | `click` | 面板打开时才存在；星盘时刻文本，点击聚焦 |
+| `qizheng:object:input.local_time` | text_field | `click` | 面板打开时才存在；四柱用时（北京时间口径）文本 |
 | `qizheng:object:input.latitude` | text_field | `click` | 面板打开时才存在；纬度文本 |
 | `qizheng:object:input.longitude` | text_field | `click` | 面板打开时才存在；经度文本 |
 | `qizheng:object:input.basis.utc` | radio_button | `click` | 面板打开时才存在；时刻基准 UTC |
@@ -84,7 +88,7 @@ host 的 grant 提供：
 | `state.menu_open` | 盘种菜单是否展开 |
 | `state.input_open` | 时间/地点面板是否展开 |
 | `state.input_error` | 提交校验/换算错误；空字符串表示无错误 |
-| `state.input_focus` | 文本框焦点：`none`、`time`、`latitude`、`longitude` |
+| `state.input_focus` | 文本框焦点：`none`、`time`、`local_time`、`latitude`、`longitude` |
 | `state.input_time_basis` | 面板当前选中的 UTC/UT1（草稿选择） |
 | `state.input_house_system` | 面板当前选中的宫制（草稿选择） |
 | `state.has_civil_time` | 当前已提交输入是否带民用时文本 |
@@ -93,6 +97,10 @@ host 的 grant 提供：
 | `state.latitude` | 已提交纬度（四位小数） |
 | `state.longitude` | 已提交经度（四位小数） |
 | `state.house_system` | 已提交宫制：`placidus`/`whole_sign` |
+| `state.local_time_text` | 已提交四柱用时文本；空表示沿用显式年/月/时柱 |
+| `state.four_pillars_active` | 四柱用时是否正在驱动七政年/月/时柱 |
+| `state.four_pillars` | 当前四柱（`甲子 丙寅 …`）；未启用时为空 |
+| `state.rule_subtitle` | 当前七政规则摘要（`显式 …` 或 `四柱 …`） |
 
 `input.*` 只在面板打开时投影。`state.input_time_basis` 与
 `state.input_house_system` 反映面板选择，即使已取消也可能保留上次草稿
@@ -100,6 +108,12 @@ host 的 grant 提供：
 `state.time_text` 使用应用的民用时格式（秒与日期之间是空格；解析同时
 接受 `T` 分隔）。空的文本字段表示保持当前 TDB/UT1，不一定表示没有
 已提交的民用时间。
+
+`state.time_text` 与 `state.local_time_text` 是两个独立字段：前者是星盘
+时刻，后者是四柱用时。四柱用时启用时，规则摘要由 `state.rule_subtitle`
+显示完整四柱；清空四柱用时后 `state.four_pillars_active` 为 `false`、
+`state.four_pillars` 为空，但已推算的年/月/时柱会保留为显式规则，摘要
+变为“显式 …”。年/月/时柱相关快捷键在四柱模式下暂停。
 
 `<prefix>:canvas` 及其 `state` 子节点由 CanvasAgency 提供窗口尺寸、
 缩放和变换信息。状态节点使用零尺寸 bounds；它们用于观察，不是点击目标。
@@ -146,7 +160,9 @@ LAP 客户端应使用 `observe.snapshot` 得到的 bounds，而不是假设固�
 
 输入面板的语义动作同样通过当前 bounds 点击；文本框的 `click` 只负责
 聚焦，文本内容用 `input.inject` 的 `text`/`key` 事件写入。`input.apply`
-会调用与真实“应用”按钮相同的提交函数并重建两盘：
+会调用与真实“应用”按钮相同的提交函数，并在四柱用时存在时更新七政
+年/月/时柱后重建两盘。`input.local_time` 是与 `input.time` 独立的四柱
+用时字段：
 
 ```sh
 ../libliui/scripts/lap call --socket /tmp/qizheng-lap.sock act \
@@ -154,6 +170,9 @@ LAP 客户端应使用 `observe.snapshot` 得到的 bounds，而不是假设固�
 
 ../libliui/scripts/lap call --socket /tmp/qizheng-lap.sock act \
   --params '{"node":"qizheng:object:input.time","action":"click","args":{}}'
+
+../libliui/scripts/lap call --socket /tmp/qizheng-lap.sock act \
+  --params '{"node":"qizheng:object:input.local_time","action":"click","args":{}}'
 
 ../libliui/scripts/lap call --socket /tmp/qizheng-lap.sock act \
   --params '{"node":"qizheng:object:input.house.whole_sign","action":"click","args":{}}'
@@ -177,7 +196,7 @@ libliui 公共的 `Window::inject_pointer/key/text_input/touch` 进入，与真�
 ../libliui/scripts/lap call --socket /tmp/qizheng-lap.sock input.inject \
   --params '{"event":{"type":"key","phase":"press","key":"Escape"}}'
 
-# 聚焦时刻字段后：Ctrl+A 全选，再写入新的 UTC 时刻
+# 聚焦星盘时刻或四柱用时字段后：Ctrl+A 全选，再写入新的时刻
 ../libliui/scripts/lap call --socket /tmp/qizheng-lap.sock input.inject \
   --params '{"event":{"type":"key","phase":"press","key":"a","mods":2}}'
 
@@ -189,7 +208,8 @@ libliui 公共的 `Window::inject_pointer/key/text_input/touch` 进入，与真�
 语义对象读取 bounds。键盘 `mods` 使用 shift=1、ctrl=2、alt=4、super=8。
 `text`/`ime` 事件只有在有焦点文本字段时才会写入；字段点击、焦点和值
 由 `input.*` 与 `state.input_focus` 观察。`Tab`、`Shift+Tab`、回车与
-`Esc` 同样通过 `key` 事件进入面板的键盘路径。
+`Esc` 同样通过 `key` 事件进入面板的键盘路径；面板有四个文本字段
+（星盘时刻、四柱用时、纬度、经度）。
 
 ## 窗口帧捕获
 
@@ -233,16 +253,22 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
 - `LapFrameSnapshot`（`app/src/lap_frame.*`）只负责缓存帧、base64/artifact
   和 `render.snapshot`；`lap_input.*` 只负责 JSON 事件到公开输入接口的映射；
 - 应用状态仍由 `ShellState`、`ChartRequest` 与视图模型持有，World 只是
-  语义投影；没有第二套业务状态或领域计算；
+  语义投影；四柱用时另由 `ChartInputCurrent`/`FourPillars` 与活动规则
+  输入保存，没有第二套业务状态或领域计算；
 - 语义 `click` 与真实指针共用 `handle_shell_pointer`，命令
   `chart.set_kind` 与菜单选择共用 `select_chart_kind`；输入面板的字段
   点击、基准/宫制选择、应用/取消与真实指针共用同一状态机，
   `input.inject` 与 LAP 语义动作最终都进入窗口的公开输入/文本回调；
+- `input.local_time` 与 `input.time` 是两个独立字段；`input.apply` 会经
+  `parse_chart_input` 调 `four_pillars`。四柱用时存在时，主程序用其年柱、
+  节气月支与时柱更新规则输入和 `ChartRequest` 时支；清空后这些派生值
+  保留为显式输入。四柱模式下年/月/时柱快捷键被锁，`↑`/`↓` 身法仍可用；
 - 窗口关闭或应用正常退出时，应用先停止 host tick 线程，再销毁
   CanvasAgency、World host 与帧提供器；`lap stop` 以 SIGTERM 终止常驻
   进程，socket 由系统清理/下次 `lap run` 处理。
 
-当前投影盘种菜单、时间/地点输入面板、提交后的共享输入状态与盘种状态；
+当前投影盘种菜单、时间/地点输入面板、星盘/四柱用时、提交后的共享输入
+状态、当前四柱与规则摘要、盘种状态；
 没有为输入面板增加独立命令，文本字段的写入通过 `input.inject` 完成。
 没有 `time` 能力、AT-SPI 投影或独立视觉旁路；LAP 看到的是应用当前
 已绘制帧之后的语义状态。
@@ -258,8 +284,9 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
 - `act` 点击 `chart_menu.western` 后盘种变为 `western`、菜单关闭；
 - `command chart.set_kind` 切回七政四余，命令结果返回新盘种；
 - `input.inject` 的 pointer 按下打开菜单，随后 key `Escape` 关闭菜单；
-- `act` 打开 `topbar.time_location` 后面板展开，`input.time`/`latitude`/
-  `longitude`、UTC/UT1、宫制、应用/取消对象与 `state.input_*` 节点出现；
+- `act` 打开 `topbar.time_location` 后面板展开，`input.time`/`local_time`/
+  `latitude`/`longitude`、UTC/UT1、宫制、应用/取消对象与 `state.input_*`
+  节点出现；
 - 通过 `act` 聚焦字段并用 `input.inject` 写入
   `2025-08-01T12:00:00`、`39.9042`、`116.4074`，切换整宫制后点击
   `input.apply`，面板关闭且 `state.time_text`、`state.latitude`、
@@ -271,7 +298,18 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   `state.time_text` 保持空，`state.latitude`/`longitude` 更新；
   面板打开时执行 `chart.set_kind` 会关闭面板并保留已提交值；此时
   `describe` 的 roles 动态包含 `text_field`、`radio_button` 与 `button`；
+- 按“四柱应用”流程填写星盘时刻 2020-01-01T00:00:00（UTC）与四柱用时
+  2025-08-01T12:00:00，应用后 `state.four_pillars_active` 为 `true`、
+  `state.four_pillars` 为“乙巳 癸未 壬寅 丙午”、`state.rule_subtitle` 为
+  “四柱 乙巳年 · 癸未月 · 壬寅日 · 丙午时”、`state.time_text` 为
+  “2020-01-01 00:00:00”，确认两个时刻独立；四柱模式下注入 `]` 与
+  `Left`，清空四柱用时后得到 `state.rule_subtitle` 为
+  “显式 乙巳年 · 未月 · 午时”（快捷键锁生效）；清空后再次注入 `Left`，
+  摘要变为“显式 乙巳年 · 未月 · 巳时”（快捷键恢复）；非法四柱日期
+  `2025-02-30T12:00:00` 显示“四柱用时无效”并保持面板打开；四个文本字段
+  的 Tab 顺序、
+  `input.local_time` 聚焦/预填也已核对；
 - LAP 的输入流程与普通过程共用同一窗口输入/提交路径；连续抓帧读取
   到动作后的帧（`frame_generation` 递增）；
 - 普通 `--snapshot` 模式在未启用 `--agency` 时仍正常保存 PNG；
-- 该里程碑完成时 CTest 为 18/18，严格警告构建为零警告。
+- 当前默认测试 18/18、开启应用 19/19；严格警告构建为零警告。

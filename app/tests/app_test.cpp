@@ -14,6 +14,7 @@
 #include "libliui/ui/theme.hpp"
 #include "libliui/xun.hpp"
 #include "qizheng/ganzhi.hpp"
+#include "qizheng/four_pillars.hpp"
 #include "qizheng/time.hpp"
 #include "qizheng/western.hpp"
 #include "chart_input.hpp"
@@ -499,6 +500,7 @@ int main() {
             qizheng::CivilDateTime{2025, 8, 1, 12, 0, 0},
             qizheng::CivilTimeBasis::Utc);
         if (!parsed_input || !parsed_input->time_given ||
+            parsed_input->local_time_given ||
             parsed_input->time_basis != qizheng::CivilTimeBasis::Utc ||
             !near(parsed_input->location.latitude_deg, 39.9042, 1e-12) ||
             !near(parsed_input->location.longitude_deg, 116.4074, 1e-12) ||
@@ -518,6 +520,7 @@ int main() {
         const auto keep_input =
             qizheng::app::parse_chart_input(keep_draft);
         if (!keep_input || keep_input->time_given ||
+            keep_input->local_time_given ||
             !near(keep_input->location.latitude_deg, -33.4489, 1e-12) ||
             !near(keep_input->location.longitude_deg, -70.6693, 1e-12)) {
             std::puts("empty chart time should keep current time");
@@ -544,6 +547,20 @@ int main() {
         bad_number.longitude_text = "116";
         const auto bad_number_result =
             qizheng::app::parse_chart_input(bad_number);
+        qizheng::app::ChartInputDraft four_draft;
+        four_draft.local_time_text = "2025-08-01T12:00:00";
+        four_draft.latitude_text = "39";
+        four_draft.longitude_text = "116";
+        const auto four_input =
+            qizheng::app::parse_chart_input(four_draft);
+        qizheng::app::ChartInputDraft bad_local_format = four_draft;
+        bad_local_format.local_time_text = "2025-08-01";
+        const auto bad_local_format_result =
+            qizheng::app::parse_chart_input(bad_local_format);
+        qizheng::app::ChartInputDraft bad_local_date = four_draft;
+        bad_local_date.local_time_text = "2025-02-30T12:00:00";
+        const auto bad_local_date_result =
+            qizheng::app::parse_chart_input(bad_local_date);
         if (bad_latitude_result ||
             !contains(bad_latitude_result.error(), "纬度") ||
             bad_longitude_result ||
@@ -552,6 +569,25 @@ int main() {
             !contains(bad_time_result.error(), "时刻格式无效") ||
             bad_number_result ||
             !contains(bad_number_result.error(), "纬度格式无效") ||
+            !four_input || !four_input->local_time_given ||
+            four_input->time_given ||
+            qizheng::pillar_name(four_input->four_pillars.year) !=
+                "乙巳" ||
+            qizheng::pillar_name(four_input->four_pillars.month) !=
+                "癸未" ||
+            qizheng::pillar_name(four_input->four_pillars.day) !=
+                "壬寅" ||
+            qizheng::pillar_name(four_input->four_pillars.hour) !=
+                "丙午" ||
+            bad_local_format_result ||
+            !contains(bad_local_format_result.error(),
+                      "四柱用时格式无效") ||
+            bad_local_date_result ||
+            !contains(bad_local_date_result.error(),
+                      "四柱用时无效") ||
+            qizheng::app::four_pillars_subtitle(
+                four_input->four_pillars) !=
+                "四柱 乙巳年 · 癸未月 · 壬寅日 · 丙午时" ||
             qizheng::app::format_coordinate(39.9042) != "39.9042" ||
             qizheng::app::format_coordinate(-70.6693) != "-70.6693") {
             std::puts("chart input validation mismatch");
@@ -575,6 +611,7 @@ int main() {
         qizheng::app::ChartInputCurrent panel_current;
         panel_current.has_civil_time = true;
         panel_current.civil_time_text = "2025-08-01 12:00:00";
+        panel_current.local_time_text = "2025-08-01 12:00:00";
         panel_current.location = beijing;
         panel_current.house_system =
             qizheng::western::HouseSystem::WholeSign;
@@ -583,14 +620,15 @@ int main() {
         qizheng::app::ShellState panel_state;
         panel_state.button_rect = {14.0f, 5.0f, 149.0f, 30.0f};
         panel_state.input_button_rect = {171.0f, 5.0f, 93.0f, 30.0f};
-        panel_state.input_panel_rect = {171.0f, 39.0f, 540.0f, 336.0f};
+        panel_state.input_panel_rect = {171.0f, 39.0f, 540.0f, 424.0f};
         const auto input_press = press_at(200.0f, 20.0f);
         if (!qizheng::app::handle_shell_pointer(panel_state, panel_views,
                                                 input_press) ||
             !panel_state.input_open ||
             !panel_state.input_edits[0].has_value() ||
             !panel_state.input_edits[1].has_value() ||
-            !panel_state.input_edits[2].has_value()) {
+            !panel_state.input_edits[2].has_value() ||
+            !panel_state.input_edits[3].has_value()) {
             std::puts("time/location panel did not open");
             ++failures;
         }
@@ -599,6 +637,7 @@ int main() {
         const auto prefilled =
             qizheng::app::shell_input_draft(panel_state);
         if (prefilled.time_text != "2025-08-01 12:00:00" ||
+            prefilled.local_time_text != "2025-08-01 12:00:00" ||
             prefilled.latitude_text != "39.9042" ||
             prefilled.longitude_text != "116.4074" ||
             prefilled.time_basis != qizheng::CivilTimeBasis::Utc ||
@@ -629,15 +668,48 @@ int main() {
         if (!qizheng::app::handle_shell_key(panel_state,
                                             key_event(XKB_KEY_Tab)) ||
             panel_state.input_focus != 1) {
-            std::puts("Tab did not move to latitude");
+            std::puts("Tab did not move to four-pillar time");
+            ++failures;
+        }
+        libliui::core::KeyEvent local_typed = key_event(XKB_KEY_y);
+        local_typed.text = "y";
+        if (!qizheng::app::handle_shell_key(panel_state, local_typed) ||
+            panel_state.input_edits[1]->text() !=
+                "2025-08-01 12:00:00y" ||
+            !qizheng::app::handle_shell_key(
+                panel_state, key_event(XKB_KEY_BackSpace)) ||
+            panel_state.input_edits[1]->text() !=
+                "2025-08-01 12:00:00") {
+            std::puts("four-pillar time text editing mismatch");
+            ++failures;
+        }
+        if (!qizheng::app::handle_shell_key(panel_state,
+                                            key_event(XKB_KEY_Tab)) ||
+            panel_state.input_focus != 2 ||
+            !qizheng::app::handle_shell_key(panel_state,
+                                            key_event(XKB_KEY_Tab)) ||
+            panel_state.input_focus != 3 ||
+            !qizheng::app::handle_shell_key(panel_state,
+                                            key_event(XKB_KEY_Tab)) ||
+            panel_state.input_focus != 0) {
+            std::puts("Tab did not cycle through all four fields");
             ++failures;
         }
         libliui::core::KeyEvent backward_tab =
             key_event(XKB_KEY_ISO_Left_Tab);
         backward_tab.mods = libliui::core::modifier_shift;
         if (!qizheng::app::handle_shell_key(panel_state, backward_tab) ||
-            panel_state.input_focus != 0) {
-            std::puts("Shift+Tab did not return to time");
+            panel_state.input_focus != 3) {
+            std::puts("Shift+Tab did not wrap to longitude");
+            ++failures;
+        }
+        const auto [local_x, local_y] =
+            center(panel_layout.local_time_field);
+        if (!qizheng::app::handle_shell_pointer(
+                panel_state, panel_views,
+                press_at(local_x, local_y)) ||
+            panel_state.input_focus != 1) {
+            std::puts("four-pillar time field did not take focus");
             ++failures;
         }
         const auto basis_x =
@@ -781,6 +853,19 @@ int main() {
                                             kRuleInput);
     if (!left_view || left_view->life_palace != "命宫 酉") {
         std::puts("left key view did not move the life palace");
+        ++failures;
+    }
+
+    qizheng::ChartRequest locked_request{
+        kJd, kJd, qizheng::EarthlyBranch::Xu};
+    if (qizheng::app::apply_chart_key(
+            key_event(XKB_KEY_Left), locked_request, false) ||
+        locked_request.hour_branch != qizheng::EarthlyBranch::Xu ||
+        !qizheng::app::apply_chart_key(
+            key_event(XKB_KEY_Up), locked_request, false) ||
+        locked_request.options.self_palace_model !=
+            qizheng::SelfPalaceModel::HourToYou) {
+        std::puts("four-pillar hour lock mismatch");
         ++failures;
     }
 

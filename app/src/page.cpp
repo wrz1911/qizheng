@@ -338,7 +338,7 @@ constexpr float kWheelRadius = 372.0f;
     constexpr float kRowHeight = 21.0f;
     constexpr std::array<std::string_view, 3> kNotes = {
         "命度、宿度采用授时历黄道宿度。",
-        "年柱、月支为显式输入，不由儒略日推算。",
+        "四柱由显式输入或四柱用时给出。",
         "时间源、星历与身法见页脚。",
     };
     for (std::size_t index = 0; index < kNotes.size(); ++index) {
@@ -604,7 +604,8 @@ constexpr float kWheelRadius = 372.0f;
     return LIBLIUI_RESULT_OK;
 }
 
-[[nodiscard]] libliui_result draw_shortcuts(const PageSurface& surface) {
+[[nodiscard]] libliui_result draw_shortcuts(const PageSurface& surface,
+                                            bool four_pillars_active) {
     if (const auto result = draw_section_heading(
             surface, kRightX, 676.0f, kRightWidth, "快捷键");
         result != LIBLIUI_RESULT_OK) {
@@ -635,8 +636,18 @@ constexpr float kWheelRadius = 372.0f;
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    return surface.text_row(kRightX + 176.0f, second_top, kRowHeight,
-                            ", / . 月支", style);
+    if (const auto result =
+            surface.text_row(kRightX + 176.0f, second_top, kRowHeight,
+                             ", / . 月支", style);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (!four_pillars_active) {
+        return LIBLIUI_RESULT_OK;
+    }
+    return surface.text_row(
+        kRightX, second_top + kRowHeight, kRowHeight,
+        "四柱用时启用：年/月/时柱快捷键暂停", style);
 }
 
 [[nodiscard]] libliui_result draw_page(const Canvas& canvas,
@@ -679,7 +690,8 @@ constexpr float kWheelRadius = 372.0f;
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    if (const auto result = draw_shortcuts(surface);
+    if (const auto result = draw_shortcuts(
+            surface, view.four_pillars_active);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }

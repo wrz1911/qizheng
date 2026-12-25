@@ -56,12 +56,16 @@ EarthlyBranch step_month_branch(EarthlyBranch branch, int delta) noexcept {
 }
 
 bool apply_chart_key(const libliui::core::KeyEvent& event,
-                     ChartRequest& request) noexcept {
+                     ChartRequest& request,
+                     bool allow_hour_branch) noexcept {
     if (!event.pressed) {
         return false;
     }
     if (event.keysym == XKB_KEY_Left ||
         event.keysym == XKB_KEY_Right) {
+        if (!allow_hour_branch) {
+            return false;
+        }
         request.hour_branch = step_hour_branch(
             request.hour_branch,
             event.keysym == XKB_KEY_Left ? -1 : 1);

@@ -28,9 +28,11 @@ toggle_self_palace_model(SelfPalaceModel model) noexcept;
 /// 将方向键映射到排盘请求。
 ///
 /// 左/右改变时支（允许按键重复）；上/下切换身宫法（忽略重复事件，
-/// 避免按住时来回翻转）。其他按键或释放事件返回 false。
+/// 避免按住时来回翻转）。`allow_hour_branch` 为 false 时左右键不改变
+/// 时支（供四柱用时驱动的状态使用）。其他按键或释放事件返回 false。
 [[nodiscard]] bool apply_chart_key(const libliui::core::KeyEvent& event,
-                                   ChartRequest& request) noexcept;
+                                   ChartRequest& request,
+                                   bool allow_hour_branch = true) noexcept;
 
 /// 将年柱/月支键映射到规则输入。
 ///

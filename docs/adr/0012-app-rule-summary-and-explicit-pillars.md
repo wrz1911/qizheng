@@ -14,8 +14,9 @@
 > 界面布局后续已改为单一整页浅色盘面，原三张卡片与 1520×800 窗口由
 > [ADR-0015](0015-single-page-light-chart-ui.md) 取代；本 ADR 的化曜/
 > 神煞摘要内容与显式年柱/月支输入继续有效。四柱/节气月领域历法层由
-> [ADR-0019](0019-four-pillars-and-solar-month.md) 实现；应用尚未接入，
-> 仍使用本 ADR 的显式年柱/月支。
+> [ADR-0019](0019-four-pillars-and-solar-month.md) 实现；应用内四柱用时
+> 接入由 [ADR-0020](0020-app-four-pillars-integration.md) 完成。四柱用时
+> 留空时仍使用本 ADR 的显式年柱/月支，填写后由四柱用时驱动。
 
 ## 背景
 

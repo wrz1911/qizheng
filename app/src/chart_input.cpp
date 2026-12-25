@@ -8,6 +8,8 @@
 #include <string>
 #include <string_view>
 
+#include "qizheng/four_pillars.hpp"
+
 namespace qizheng::app {
 namespace {
 
@@ -82,6 +84,21 @@ std::expected<ParsedChartInput, std::string> parse_chart_input(
         result.time_given = true;
         result.civil_time = *civil;
         result.time_jd = *jd;
+    }
+
+    const std::string local_time_text = trim(draft.local_time_text);
+    if (!local_time_text.empty()) {
+        auto civil = parse_civil_time(local_time_text);
+        if (!civil) {
+            return std::unexpected("四柱用时格式无效：" + civil.error());
+        }
+        auto pillars = qizheng::four_pillars(*civil);
+        if (!pillars) {
+            return std::unexpected("四柱用时无效：" + pillars.error());
+        }
+        result.local_time_given = true;
+        result.local_time = *civil;
+        result.four_pillars = *pillars;
     }
     return result;
 }

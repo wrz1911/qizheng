@@ -1,8 +1,10 @@
 #pragma once
 
 #include <expected>
+#include <optional>
 #include <string>
 
+#include "qizheng/four_pillars.hpp"
 #include "qizheng/geo.hpp"
 #include "qizheng/time.hpp"
 #include "qizheng/western.hpp"
@@ -10,20 +12,28 @@
 
 namespace qizheng::app {
 
-/// 应用当前采用的共享时间、地点与宫制；由主程序在输入面板打开时读取。
+/// 应用当前采用的星盘/四柱时间、地点与宫制；由主程序在输入面板打开时
+/// 读取，并用于 LAP 状态投影。
 struct ChartInputCurrent {
     bool has_civil_time = false;
     std::string civil_time_text;
     qizheng::CivilTimeBasis time_basis = qizheng::CivilTimeBasis::Utc;
+    /// 四柱用时（北京时间口径）；为空表示沿用显式年/月/时柱。
+    std::string local_time_text;
+    /// 已提交四柱；仅当 local_time_text 非空时存在。
+    std::optional<qizheng::FourPillars> four_pillars;
     qizheng::GeoLocation location{};
     qizheng::western::HouseSystem house_system =
         qizheng::western::HouseSystem::Placidus;
 };
 
-/// 输入面板的草稿字段；空时刻表示保持当前 TDB/UT1。
+/// 输入面板的草稿字段；星盘时刻为空表示保持当前 TDB/UT1，四柱用时为空
+/// 表示沿用显式年/月/时柱。
 struct ChartInputDraft {
     std::string time_text;
     qizheng::CivilTimeBasis time_basis = qizheng::CivilTimeBasis::Utc;
+    /// 可选的四柱用时；为空表示沿用显式年/月/时柱。
+    std::string local_time_text;
     std::string latitude_text;
     std::string longitude_text;
     qizheng::western::HouseSystem house_system =
@@ -36,13 +46,17 @@ struct ParsedChartInput {
     qizheng::CivilDateTime civil_time{};
     qizheng::CivilTimeBasis time_basis = qizheng::CivilTimeBasis::Utc;
     CivilTimeJd time_jd{};
+    bool local_time_given = false;
+    qizheng::CivilDateTime local_time{};
+    qizheng::FourPillars four_pillars{};
     qizheng::GeoLocation location{};
     qizheng::western::HouseSystem house_system =
         qizheng::western::HouseSystem::Placidus;
 };
 
 /// 解析输入草稿：经纬度必须是有限数值且在地理范围内；时刻非空时按
-/// 所选民用时基准换算为 TDB/UT1，空时刻不要求换算。
+/// 所选民用时基准换算为 TDB/UT1，空时刻不要求换算；四柱用时非空时
+/// 按北京时间口径推算四柱，空值表示沿用显式年/月/时柱。
 [[nodiscard]] std::expected<ParsedChartInput, std::string>
 parse_chart_input(const ChartInputDraft& draft);
 

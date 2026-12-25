@@ -137,6 +137,14 @@ four_kill_text(const std::array<FourKillPosition, kFourKillCount>& positions) {
 
 }  // namespace
 
+std::string four_pillars_subtitle(
+    const qizheng::FourPillars& pillars) {
+    return "四柱 " + qizheng::pillar_name(pillars.year) + "年 · " +
+           qizheng::pillar_name(pillars.month) + "月 · " +
+           qizheng::pillar_name(pillars.day) + "日 · " +
+           qizheng::pillar_name(pillars.hour) + "时";
+}
+
 std::expected<ChartViewModel, std::string>
 make_chart_view_model(const EphemerisProvider& provider,
                       const ChartRequest& request,
