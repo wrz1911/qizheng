@@ -79,6 +79,20 @@ std::string_view chart_body_name(ChartBody body) noexcept {
                                    : std::string_view{};
 }
 
+std::optional<ChartBody> branch_ruler(EarthlyBranch branch) noexcept {
+    const auto index = static_cast<std::size_t>(branch);
+    if (index >= kEarthlyBranchCount) {
+        return std::nullopt;
+    }
+    constexpr std::array<ChartBody, kEarthlyBranchCount> kRulers = {
+        ChartBody::Saturn,   ChartBody::Saturn,  ChartBody::Jupiter,
+        ChartBody::Mars,     ChartBody::Venus,   ChartBody::Mercury,
+        ChartBody::Sun,      ChartBody::Moon,    ChartBody::Mercury,
+        ChartBody::Venus,    ChartBody::Mars,    ChartBody::Jupiter,
+    };
+    return kRulers[index];
+}
+
 std::expected<Chart, std::string>
 build_chart(const EphemerisProvider& provider, const ChartRequest& request) {
     if (!std::isfinite(request.jd_tdb) || !std::isfinite(request.jd_ut1)) {

@@ -144,6 +144,10 @@ ctest --test-dir build-app --output-on-failure
 - 已实现十二人事宫：`House`、`house_name`、`house_of`、`branch_of_house`；
   按《果老星宗》宫序自命宫逆布，宫名从 GoodStar；`ChartBodyPosition::house`
   由宫支与命宫填写；宫序见 ADR-0003；
+- 已实现十二宫支主星查表：`branch_ruler(branch)` 按传统星座守护关系返回
+  土、土、木、火、金、水、日、月、水、金、火、木（子至亥），无效宫支
+  返回空值；应用宫支环显示“宫主+宫支”并按主星分组色着色；见
+  ADR-0058 与 [docs/CHART.md](docs/CHART.md)；
 - 已实现身宫与身度：`SelfPalaceModel`（默认 `Moon` 太阴为身，可选
   `HourToYou` 生时逆酉）、`SelfPoint`、`self_palace`、`self_point`；
   身度固定取太阴授时历宿度；`ChartOptions::self_palace_model`、`Chart::self`
@@ -210,7 +214,8 @@ ctest --test-dir build-app --output-on-failure
   固定输入面板、第二盘输入浮层与组合盘宫头/参考地点面板。每个盘种仍是
   1640×900 基准的单一整页浅色盘面，页面区域变化时等比缩放，不增加
   显示模式或主题切换。七政四余页的圆环按实际宫界、宿界
-  与度数排布，圆心为命宫/身宫/起限摘要，宫位环外是十二宫大限起岁环
+  与度数排布，宫支环附宫主星（如“土子”“金酉”），圆心为命宫/身宫/
+  起限摘要，宫位环外是十二宫大限起岁环
   及虚岁年格细刻度；选择流年虚岁后圆心追加“大限 宫名”与
   “流年 年柱 · N 岁”（排成五行），环上以蓝色高亮所在大限宫段、
   粉色高亮对应年格；
@@ -1204,6 +1209,20 @@ ctest --test-dir build-app --output-on-failure
   [ADR-0057](docs/adr/0057-qizheng-star-pattern-ring.md)、
   `docs/STAR_PATTERNS.md`、`docs/APP.md` 与
   `docs/JAVA-RENDERING.md`。
+- **十二宫支主星与宫支环标注（2026-12-26，已实现）**：对照 Java
+  `full_ring1` 的“金酉、水申、月未、日午”等宫主+宫支组合，在
+  `chart.hpp` 新增 `std::optional<ChartBody> branch_ruler(EarthlyBranch)`
+  查表（子/丑土、寅/亥木、卯/戌火、辰/酉金、巳/申水、午日、未月；无效
+  分支空值）；七政宫支环从单字宫支改为“宫主+宫支”，用
+  `chart_body_color` 按主星五行/日月分组着色，字号仍 14 号、几何不变。
+  `qizheng.chart` 核对十二映射与无效分支；真实窗口默认盘核对宫支文字
+  不压住人事宫名与外环。映射仅按公开守护关系独立编码，不读 Java
+  `.prop`；命主/财主/官主派生与宫位强弱仍未实现。来源：
+  `include/qizheng/chart.hpp`、`src/chart.cpp`、`app/src/wheel.cpp`、
+  `tests/chart_test.cpp` 与真实 Wayland 截图；决定见
+  [ADR-0058](docs/adr/0058-branch-rulers-and-ring-labels.md)、
+  `docs/CHART.md`、`docs/HOUSES.md`、`docs/APP.md` 与
+  `docs/JAVA-RENDERING.md`。
 - **应用流年日期范围搜索（2026-12-25，已实现）**：流年页顶部新增
   `topbar.transit_search`（其他盘种不创建），打开固定 540×560 面板；
   字段为起始/结束时刻与十曜分段（日…冥），时间基准沿用已提交时间/地点
@@ -1300,4 +1319,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0055](docs/adr/0055-qizheng-shensha-ring.md)
 - [ADR-0056](docs/adr/0056-shensha-ring-long-life-and-empty.md)
 - [ADR-0057](docs/adr/0057-qizheng-star-pattern-ring.md)
+- [ADR-0058](docs/adr/0058-branch-rulers-and-ring-labels.md)
 - [NOTICE.md](NOTICE.md)

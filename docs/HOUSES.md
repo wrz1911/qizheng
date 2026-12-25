@@ -89,9 +89,11 @@ GoodStar `limits.json` 的大限宫序已导入，与 `kLimitHouseOrder`
 
 ## 尚未实现
 
-- 宫主、宫位强弱等规则；
+- 宫主星（命主/财主/官主的派生关系）与宫位强弱等规则；本库目前只提供
+  十二宫支主星查表 `branch_ruler`，见 [CHART.md](CHART.md) 与
+  [ADR-0058](adr/0058-branch-rulers-and-ring-labels.md)；
 - 其他流派的宫序或宫名选项；
-- libliui 盘面上的宫名环与交互。
+- 宫名环的点选/悬停等盘面交互；七政页已有只读宫名环。
 
 ## 数据与许可
 

@@ -40,6 +40,12 @@ inline constexpr std::size_t kChartBodyCount = 11;
 /// 星历/图表中的单字简称，如日、月、水、金、火、木、土、罗、计、孛、炁。
 [[nodiscard]] std::string_view chart_body_name(ChartBody body) noexcept;
 
+/// 十二宫支的主星（宫主）：按十二宫对应星座的传统守护关系返回，如
+/// 子/丑为土、寅/亥为木、卯/戌为火、辰/酉为金、巳/申为水、午为日、未为月。
+/// 无效宫支返回空值。
+[[nodiscard]] std::optional<ChartBody>
+branch_ruler(EarthlyBranch branch) noexcept;
+
 /// 计都定义。罗睺始终是计都的对宫。
 enum class JiduModel {
     /// 计都为月球瞬时升交点（默认）。

@@ -110,6 +110,32 @@ int main() {
         std::puts("chart body names mismatch");
         ++failures;
     }
+    {
+        using qizheng::ChartBody;
+        using qizheng::EarthlyBranch;
+        constexpr std::array<ChartBody, qizheng::kEarthlyBranchCount>
+            kRulers = {
+                ChartBody::Saturn,  ChartBody::Saturn,
+                ChartBody::Jupiter, ChartBody::Mars,
+                ChartBody::Venus,   ChartBody::Mercury,
+                ChartBody::Sun,     ChartBody::Moon,
+                ChartBody::Mercury, ChartBody::Venus,
+                ChartBody::Mars,    ChartBody::Jupiter,
+            };
+        bool rulers_ok = true;
+        for (std::size_t branch = 0; branch < kRulers.size(); ++branch) {
+            const auto ruler = qizheng::branch_ruler(
+                static_cast<EarthlyBranch>(branch));
+            if (!ruler || *ruler != kRulers[branch]) {
+                rulers_ok = false;
+            }
+        }
+        if (!rulers_ok ||
+            qizheng::branch_ruler(static_cast<EarthlyBranch>(99))) {
+            std::puts("branch rulers mismatch");
+            ++failures;
+        }
+    }
 
     const qizheng::ChartRequest request{kJd, kJd,
                                         qizheng::EarthlyBranch::Xu};

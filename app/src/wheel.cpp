@@ -292,14 +292,8 @@ struct MansionLabel {
         return result.error().code;
     }
 
-    TextStyle branch_style;
     TextStyle house_style;
     TextStyle life_style;
-    if (const auto result = resolve_text_style(
-            theme, TextRole::heading, ThemeColor::text, branch_style);
-        result != LIBLIUI_RESULT_OK) {
-        return result;
-    }
     if (const auto result = resolve_text_style(
             theme, TextRole::caption, ThemeColor::text_dim, house_style);
         result != LIBLIUI_RESULT_OK) {
@@ -310,8 +304,6 @@ struct MansionLabel {
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    branch_style.size = 14.0f * geometry.scale;
-    branch_style.bold = true;
     house_style.size = 10.6f * geometry.scale;
     life_style.size = 10.6f * geometry.scale;
 
@@ -322,20 +314,34 @@ struct MansionLabel {
             view.palace_start_longitudes_deg[(branch + 11) % 12];
         const double width = normalize_degrees(end_lambda - start_lambda);
         const double middle = angle_from_lambda(start_lambda + width * 0.5);
+        const auto branch_enum = static_cast<EarthlyBranch>(branch);
+        const auto ruler = branch_ruler(branch_enum);
+        if (!ruler) {
+            return LIBLIUI_RESULT_INTERNAL;
+        }
+        TextStyle branch_style;
+        if (const auto result = resolve_text_style(
+                theme, TextRole::heading, chart_body_color(*ruler),
+                branch_style);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        branch_style.size = 14.0f * geometry.scale;
+        branch_style.bold = true;
+        std::string branch_label{chart_body_name(*ruler)};
+        branch_label += branch_name(branch_enum);
 
         const Point branch_point =
             point_at(geometry.cx, geometry.cy,
                      geometry.branch_label_radius, middle);
         if (const auto result = draw_centered_text(
                 canvas, branch_point.x, branch_point.y,
-                branch_name(static_cast<EarthlyBranch>(branch)),
-                branch_style);
+                branch_label, branch_style);
             result != LIBLIUI_RESULT_OK) {
             return result;
         }
 
-        const auto house = house_of(
-            static_cast<EarthlyBranch>(branch), view.chart.life.palace);
+        const auto house = house_of(branch_enum, view.chart.life.palace);
         if (!house) {
             return LIBLIUI_RESULT_INTERNAL;
         }
