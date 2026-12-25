@@ -223,8 +223,9 @@ ctest --test-dir build-app --output-on-failure
   `--partner-jd-ut1`）与 `--partner-latitude`/`--partner-longitude` 启动选项
   提供初始覆盖值；未覆盖的时刻/坐标随第一盘当前值变化，共用宫制。
   顶部“参考地点”面板（540×310）可把组合盘宫头从中点法切换为参考地点法
-  并填写独立第三地点；设置独立保存，第一盘宫制变化后按新宫制重建；组合盘
-  页副标题与“组合”说明行标出当前方法。
+  并填写独立第三地点，或用“取第一盘地点/取第二盘地点”预设填入；设置
+  独立保存，第一盘宫制变化后按新宫制重建；组合盘页副标题与“组合”说明
+  行标出当前方法。
   关系盘页复用双轮圆盘：内圈第一盘、外圈第二盘，圆盘宫头取第一盘，中心画
   第一盘→第二盘跨盘相位；右侧“关系十曜”列出双方星座度数与互落对方宫位，
   “跨盘相位”列出跨盘主要相位；左上并列两盘上升/中天（一/二），左栏
@@ -368,7 +369,9 @@ ctest --test-dir build-app --output-on-failure
   八盘种菜单重拍；关系盘双盘宫头/升中并列由 ADR-0042 接入；尚未实现
   关系盘相位过滤/搜索、圆盘叠加第二盘宫头与比较盘；
 - 下一步（尚未实现）：关系盘相位过滤/搜索与圆盘叠加第二盘宫头；参考地点
-  的城市库/预设/自动推导；本命/推运双轮、本命→推运相位与日期范围搜索；再按 ADR-0016 继续比较等西洋进阶盘种；
+  的城市库/可搜索地点列表（取两盘地点预设由 ADR-0045 实现）；本命/推运
+  双轮、本命→推运相位与日期范围搜索；再按 ADR-0016 继续比较等西洋进阶
+  盘种；
   流年日期范围搜索、
   自身角度/宫位与星体间相位待后续；同时流年星与行限、星格、输入完善；
   星盘时刻与四柱用时仍为独立输入，统一到带时区/夏令时/真太阳时的单一
@@ -918,6 +921,25 @@ ctest --test-dir build-app --output-on-failure
   `main.cpp`、`app_test.cpp`；决定见
   [ADR-0043](docs/adr/0043-app-partner-clear-jd.md)、`docs/APP.md` 与
   `docs/LAP.md`。
+- **应用组合盘参考地点预设（2026-12-25，已实现）**：`CompositeInputCurrent`
+  增加 `first_location`/`second_location`（当前第一/第二盘生效地点）；
+  `fill_composite_input_current` 增加两地点参数，主程序在初始构建、第一盘
+  提交、第二盘提交、第二盘 JD 清除与参考地点提交后刷新。组合盘宫头面板
+  新增“取第一盘地点”“取第二盘地点”按钮（layout
+  `first_preset_button`/`second_preset_button`，x+244/x+384,y+254，
+  128×36），`ShellState` 保存打开时捕获的地点与按钮 hover；点击为草稿
+  动作：将参考地点文本框写成四位小数、把方法切到 `reference_place`、
+  清错并将光标移到末尾，不关闭/不提交，仍需应用或回车；不进入 Tab 循环。
+  LAP 增加 `composite_input.preset.first/.second`。`qizheng.app` 核对第一/
+  第二预设填入 39.9042/116.4074 与 31.2304/121.4737 并选中参考地点法；
+  真实 LAP 验证默认中点法下点击第一预设仅改草稿（提交方法仍 midpoint），
+  应用后 `state.composite` 含“参考地点 39.90°,116.41°”；重开点击第二
+  预设应用后为 31.23°,121.47°；第二盘经度改为 120.0000 后重开点击第二
+  预设，字段更新 120.0000、应用后为 31.23°,120.00°；重拍参考地点面板与
+  预设面板截图。来源：`app/src/chart_input.hpp`、`shell.hpp/.cpp`、
+  `main.cpp`、`app/tests/app_test.cpp`；决定见
+  [ADR-0045](docs/adr/0045-app-composite-reference-presets.md)、
+  `docs/APP.md` 与 `docs/LAP.md`。
 
 ## 相关文档
 
@@ -983,4 +1005,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0042](docs/adr/0042-app-relationship-partner-cusps.md)
 - [ADR-0043](docs/adr/0043-app-partner-clear-jd.md)
 - [ADR-0044](docs/adr/0044-western-converse-progression.md)
+- [ADR-0045](docs/adr/0045-app-composite-reference-presets.md)
 - [NOTICE.md](NOTICE.md)

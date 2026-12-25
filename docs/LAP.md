@@ -106,6 +106,8 @@ host 的 grant 提供：
 | `qizheng:object:composite_input.method.reference_place` | radio_button | `click` | 组合盘宫头面板打开时才存在；选择参考地点宫头法 |
 | `qizheng:object:composite_input.latitude` | text_field | `click` | 组合盘宫头面板打开时才存在；参考地点纬度文本 |
 | `qizheng:object:composite_input.longitude` | text_field | `click` | 组合盘宫头面板打开时才存在；参考地点经度文本 |
+| `qizheng:object:composite_input.preset.first` | button | `click` | 组合盘宫头面板打开时才存在；把参考地点填为第一盘生效地点并切到参考地点法（草稿，不提交） |
+| `qizheng:object:composite_input.preset.second` | button | `click` | 组合盘宫头面板打开时才存在；把参考地点填为第二盘生效地点并切到参考地点法（草稿，不提交） |
 | `qizheng:object:composite_input.apply` | button | `click` | 组合盘宫头面板打开时才存在；提交方法/参考地点并重建组合盘 |
 | `qizheng:object:composite_input.close` | button | `click` | 组合盘宫头面板打开时才存在；取消并关闭面板 |
 
@@ -337,7 +339,11 @@ libliui 公共的 `Window::inject_pointer/key/text_input/touch` 进入，与真�
 `composite_input.apply` 与真实“应用”按钮共用组合盘提交函数：中点法可留空
 参考地点，参考地点法必须填写合法坐标；应用后只重建组合盘并更新
 `state.composite_house_method`、`state.composite_reference_*` 与
-`state.composite`，不影响关系盘。
+`state.composite`，不影响关系盘。`composite_input.preset.first`/
+`.preset.second` 是草稿动作：把两个参考地点文本框填为当前第一盘/第二盘
+生效地点的四位小数文本，并把 `state.composite_input_method` 切到
+`reference_place`；不改变 `state.composite_house_method`，仍需
+`composite_input.apply` 或回车提交。
 
 ## 窗口帧捕获
 
@@ -535,6 +541,18 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   第一盘；重开面板不再有清除按钮；填写民用时 `2010-05-15T08:30:00` 后
   正常覆盖，清空并应用恢复跟随第一盘；真实快照核对带第三按钮的 JD 覆盖
   面板；
+- 组合盘参考地点预设的 LAP 验证：以第一盘北京（39.9042/116.4074）、
+  第二盘上海（31.2304/121.4737）启动组合盘；打开组合盘宫头面板后存在
+  `composite_input.preset.first`（名称“取第一盘地点”）与
+  `.preset.second`（“取第二盘地点”）；点击第一预设后
+  `state.composite_input_method` 变为 `reference_place`，字段值为
+  `39.9042`/`116.4074`，`state.composite_house_method` 仍为 `midpoint`；
+  点击应用中点法提交后说明为“参考地点 39.90°,116.41°”；重开面板点击
+  第二预设后字段为 `31.2304`/`121.4737`，应用后说明为
+  “参考地点 31.23°,121.47°”；在第二盘面板把经度改为 `120.0000` 并
+  应用后重开组合盘宫头面板，点击第二预设得到 `31.2304`/`120.0000`，
+  应用后说明为“参考地点 31.23°,120.00°”；真实快照核对带预设按钮的面板
+  与预填值；
 - 流年虚岁的 LAP 验证：`input.flow_age` 存在，七个文本字段的 Tab 顺序为
   time/local_time/latitude/longitude/flow_age/return_target/target_time；写入 15 并应用后
   `state.flow_age` 为 `15`、`state.flow_year` 为 `戊寅`、

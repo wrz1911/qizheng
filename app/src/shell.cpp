@@ -103,6 +103,8 @@ void clear_composite_hover(ShellState& state) noexcept {
     state.composite_method_hover = -1;
     state.composite_apply_hovered = false;
     state.composite_close_hovered = false;
+    state.composite_first_preset_hovered = false;
+    state.composite_second_preset_hovered = false;
 }
 
 void close_input_panel(ShellState& state) noexcept {
@@ -344,6 +346,8 @@ void open_composite_panel(ShellState& state,
             ? *views.composite_input
             : fallback;
     state.composite_use_reference = current.use_reference_place;
+    state.composite_first_location = current.first_location;
+    state.composite_second_location = current.second_location;
     const std::array<std::string, 2> values = {
         current.has_reference_location
             ? format_coordinate(
@@ -534,6 +538,35 @@ void open_composite_panel(ShellState& state,
             ui_canvas, layout.close_button, close_desc);
         !result) {
         return result.error().code;
+    }
+    const auto draw_preset =
+        [&](const Rect& rect, std::string_view label,
+            bool hovered) -> libliui_result {
+        ButtonDesc preset_desc;
+        preset_desc.label = label;
+        preset_desc.kind = libliui::ui::ButtonKind::secondary;
+        preset_desc.height = rect.height;
+        if (hovered) {
+            preset_desc.state = ButtonState::hovered;
+        }
+        if (const auto result = libliui::ui::draw_button(
+                ui_canvas, rect, preset_desc);
+            !result) {
+            return result.error().code;
+        }
+        return LIBLIUI_RESULT_OK;
+    };
+    if (const auto result = draw_preset(
+            layout.first_preset_button, "取第一盘地点",
+            state.composite_first_preset_hovered);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_preset(
+            layout.second_preset_button, "取第二盘地点",
+            state.composite_second_preset_hovered);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
     }
     return LIBLIUI_RESULT_OK;
 }
@@ -1112,6 +1145,10 @@ ShellCompositeLayout shell_composite_layout(
                              100.0f, 36.0f},
         .close_button = Rect{panel.x + 132.0f, panel.y + 254.0f,
                              100.0f, 36.0f},
+        .first_preset_button = Rect{panel.x + 244.0f, panel.y + 254.0f,
+                                    128.0f, 36.0f},
+        .second_preset_button = Rect{panel.x + 384.0f, panel.y + 254.0f,
+                                     128.0f, 36.0f},
     };
 }
 
@@ -1258,6 +1295,8 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
         int composite_method = -1;
         bool composite_apply = false;
         bool composite_close = false;
+        bool composite_first_preset = false;
+        bool composite_second_preset = false;
         if (state.composite_open) {
             composite_field = composite_field_at(
                 composite_layout, event.x, event.y);
@@ -1267,11 +1306,21 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                 composite_layout.apply_button, event.x, event.y);
             composite_close = contains(
                 composite_layout.close_button, event.x, event.y);
+            composite_first_preset = contains(
+                composite_layout.first_preset_button, event.x,
+                event.y);
+            composite_second_preset = contains(
+                composite_layout.second_preset_button, event.x,
+                event.y);
         }
         set(state.composite_hovered_field, composite_field);
         set(state.composite_method_hover, composite_method);
         set(state.composite_apply_hovered, composite_apply);
         set(state.composite_close_hovered, composite_close);
+        set(state.composite_first_preset_hovered,
+            composite_first_preset);
+        set(state.composite_second_preset_hovered,
+            composite_second_preset);
     };
 
     switch (event.type) {
@@ -1313,7 +1362,9 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                 state.composite_hovered_field != -1 ||
                 state.composite_method_hover != -1 ||
                 state.composite_apply_hovered ||
-                state.composite_close_hovered) {
+                state.composite_close_hovered ||
+                state.composite_first_preset_hovered ||
+                state.composite_second_preset_hovered) {
                 changed = true;
             }
             clear_input_hover(state);
@@ -1421,6 +1472,46 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                     state.composite_use_reference =
                         state.composite_method_hover == 1;
                     state.composite_error.clear();
+                    changed = true;
+                    break;
+                }
+                const auto apply_preset =
+                    [&](const qizheng::GeoLocation& location) -> bool {
+                    state.composite_use_reference = true;
+                    state.composite_error.clear();
+                    if (!state.composite_edits[0] ||
+                        !state.composite_edits[1]) {
+                        return false;
+                    }
+                    const std::string latitude =
+                        format_coordinate(location.latitude_deg);
+                    const std::string longitude =
+                        format_coordinate(location.longitude_deg);
+                    if (!state.composite_edits[0]->set_text(
+                            latitude) ||
+                        !state.composite_edits[1]->set_text(
+                            longitude)) {
+                        state.composite_error =
+                            "无法写入组合盘宫头输入字段";
+                        return false;
+                    }
+                    (void)state.composite_edits[0]->set_selection(
+                        latitude.size(), latitude.size());
+                    (void)state.composite_edits[1]->set_selection(
+                        longitude.size(), longitude.size());
+                    return true;
+                };
+                if (contains(composite_layout.first_preset_button,
+                             event.x, event.y)) {
+                    (void)apply_preset(
+                        state.composite_first_location);
+                    changed = true;
+                    break;
+                }
+                if (contains(composite_layout.second_preset_button,
+                             event.x, event.y)) {
+                    (void)apply_preset(
+                        state.composite_second_location);
                     changed = true;
                     break;
                 }

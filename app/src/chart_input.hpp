@@ -126,6 +126,9 @@ struct CompositeInputCurrent {
     bool use_reference_place = false;
     bool has_reference_location = false;
     qizheng::GeoLocation reference_location{};
+    /// 当前第一盘/第二盘生效地点，供面板“取第一/第二盘地点”预设使用。
+    qizheng::GeoLocation first_location{};
+    qizheng::GeoLocation second_location{};
 };
 
 /// 组合盘宫头法面板的草稿字段；参考地点在参考地点法下必填。

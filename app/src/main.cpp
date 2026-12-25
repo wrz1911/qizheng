@@ -91,6 +91,8 @@ struct CompositeSettings {
 
 void fill_composite_input_current(
     const CompositeSettings& settings,
+    const qizheng::GeoLocation& first_location,
+    const qizheng::GeoLocation& second_location,
     qizheng::app::CompositeInputCurrent& current) {
     current = {};
     current.use_reference_place = settings.use_reference_place;
@@ -98,6 +100,8 @@ void fill_composite_input_current(
         current.has_reference_location = true;
         current.reference_location = *settings.reference_location;
     }
+    current.first_location = first_location;
+    current.second_location = second_location;
 }
 
 [[nodiscard]] bool build_partner_request(
@@ -1232,6 +1236,12 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                              layout.apply_button);
         add_composite_button("composite_input.close", "取消",
                              layout.close_button);
+        add_composite_button("composite_input.preset.first",
+                             "取第一盘地点",
+                             layout.first_preset_button);
+        add_composite_button("composite_input.preset.second",
+                             "取第二盘地点",
+                             layout.second_preset_button);
     }
 
     const auto add_state = [&objects](const char* id, const char* name,
@@ -1628,6 +1638,12 @@ libliui_result LIBLIUI_CALL lap_control_action(
                          "composite_input.method.reference_place")) {
         rect = half_rect(composite_layout.method_control, 1);
     } else if (composite_open &&
+               ends_with(node, "composite_input.preset.first")) {
+        rect = composite_layout.first_preset_button;
+    } else if (composite_open &&
+               ends_with(node, "composite_input.preset.second")) {
+        rect = composite_layout.second_preset_button;
+    } else if (composite_open &&
                ends_with(node, "composite_input.apply")) {
         rect = composite_layout.apply_button;
     } else if (composite_open &&
@@ -1888,8 +1904,6 @@ int main(int argc, char** argv) {
     fill_partner_input_current(partner_settings, partner_input_current);
     CompositeSettings composite_settings;
     qizheng::app::CompositeInputCurrent composite_input_current;
-    fill_composite_input_current(composite_settings,
-                                 composite_input_current);
     qizheng::western::ChartRequest partner_request = western_request;
     std::string partner_request_error;
     if (!build_partner_request(western_request, partner_settings,
@@ -1898,6 +1912,9 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "%s\n", partner_request_error.c_str());
         return 2;
     }
+    fill_composite_input_current(
+        composite_settings, western_request.location,
+        partner_request.location, composite_input_current);
     std::optional<qizheng::app::WesternViewModel> western_view;
     auto western_result = qizheng::app::make_western_view_model(
         *ephemeris, western_request);
@@ -2210,6 +2227,9 @@ int main(int argc, char** argv) {
         rule_input = next_rule;
         western_request = std::move(next_western);
         partner_request = std::move(next_partner_western);
+        fill_composite_input_current(
+            composite_settings, western_request.location,
+            partner_request.location, composite_input_current);
         jd_tdb = request.jd_tdb;
         jd_ut1 = request.jd_ut1;
         time_source = std::move(next_time_source);
@@ -2334,6 +2354,9 @@ int main(int argc, char** argv) {
         partner_request = std::move(next_partner_request);
         fill_partner_input_current(partner_settings,
                                    partner_input_current);
+        fill_composite_input_current(
+            composite_settings, western_request.location,
+            partner_request.location, composite_input_current);
         western_composite_view = std::move(next_composite);
         western_relationship_view = std::move(next_relationship);
         shell_views.western_composite =
@@ -2370,6 +2393,9 @@ int main(int argc, char** argv) {
         partner_request = std::move(next_partner_request);
         fill_partner_input_current(partner_settings,
                                    partner_input_current);
+        fill_composite_input_current(
+            composite_settings, western_request.location,
+            partner_request.location, composite_input_current);
         western_composite_view = std::move(next_composite);
         western_relationship_view = std::move(next_relationship);
         shell_views.western_composite =
@@ -2408,8 +2434,9 @@ int main(int argc, char** argv) {
                 next_settings,
                 western_request.options.house_system));
         composite_settings = std::move(next_settings);
-        fill_composite_input_current(composite_settings,
-                                     composite_input_current);
+        fill_composite_input_current(
+            composite_settings, western_request.location,
+            partner_request.location, composite_input_current);
         western_composite_view = std::move(next_composite_view);
         shell_views.western_composite =
             western_composite_view ? &*western_composite_view : nullptr;

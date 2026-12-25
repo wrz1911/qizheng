@@ -159,6 +159,8 @@ struct ShellCompositeLayout {
     libliui::core::Rect longitude_field{};
     libliui::core::Rect apply_button{};
     libliui::core::Rect close_button{};
+    libliui::core::Rect first_preset_button{};
+    libliui::core::Rect second_preset_button{};
 };
 
 [[nodiscard]] ShellCompositeLayout shell_composite_layout(
@@ -222,6 +224,8 @@ struct ShellState {
     bool composite_open = false;
     int composite_focus = -1;
     bool composite_use_reference = false;
+    qizheng::GeoLocation composite_first_location{};
+    qizheng::GeoLocation composite_second_location{};
     std::string composite_error;
     /// 0=参考地点纬度，1=参考地点经度。
     std::array<std::optional<libliui::ui::TextEdit>, 2> composite_edits;
@@ -230,6 +234,8 @@ struct ShellState {
     int composite_method_hover = -1;
     bool composite_apply_hovered = false;
     bool composite_close_hovered = false;
+    bool composite_first_preset_hovered = false;
+    bool composite_second_preset_hovered = false;
     bool composite_apply_requested = false;
 };
 

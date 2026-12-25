@@ -2349,6 +2349,46 @@ int main() {
             std::puts("composite midpoint prefill mismatch");
             ++failures;
         }
+        composite_current.first_location =
+            qizheng::GeoLocation{39.9042, 116.4074};
+        composite_current.second_location =
+            qizheng::GeoLocation{31.2304, 121.4737};
+        (void)qizheng::app::handle_shell_pointer(
+            composite_state, composite_views,
+            press_at(composite_button_x, composite_button_y));
+        (void)qizheng::app::handle_shell_pointer(
+            composite_state, composite_views,
+            press_at(composite_button_x, composite_button_y));
+        const auto preset_layout = qizheng::app::shell_composite_layout(
+            composite_state.composite_panel_rect);
+        const auto [first_preset_x, first_preset_y] =
+            center(preset_layout.first_preset_button);
+        if (!qizheng::app::handle_shell_pointer(
+                composite_state, composite_views,
+                press_at(first_preset_x, first_preset_y)) ||
+            !composite_state.composite_use_reference ||
+            !composite_state.composite_edits[0] ||
+            !composite_state.composite_edits[1] ||
+            composite_state.composite_edits[0]->text() !=
+                "39.9042" ||
+            composite_state.composite_edits[1]->text() !=
+                "116.4074") {
+            std::puts("composite first preset mismatch");
+            ++failures;
+        }
+        const auto [second_preset_x, second_preset_y] =
+            center(preset_layout.second_preset_button);
+        if (!qizheng::app::handle_shell_pointer(
+                composite_state, composite_views,
+                press_at(second_preset_x, second_preset_y)) ||
+            composite_state.composite_edits[0]->text() !=
+                "31.2304" ||
+            composite_state.composite_edits[1]->text() !=
+                "121.4737" ||
+            !composite_state.composite_use_reference) {
+            std::puts("composite second preset mismatch");
+            ++failures;
+        }
     }
 
     qizheng::ChartOptions hour_options;
