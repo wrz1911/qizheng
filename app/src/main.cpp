@@ -77,10 +77,11 @@ void print_usage(const char* program) {
         "  --self-palace NAME 身宫法：moon（太阴为身，默认）或 hour（生时逆酉）\n"
         "  --snapshot PATH    渲染一帧并保存 PNG 后退出\n"
         "  --help             显示本帮助\n"
-        "  交互：←/→ 切换时支，↑/↓ 切换身宫法。\n"
+        "  交互：←/→ 时支，↑/↓ 身法，[ / ] 年柱，, / . 月支。\n"
         "时间可用 --utc/--ut1 从一个民用时刻得到 TDB/UT1，或用 --jd-tdb/--jd-ut1\n"
         "分别给出；两组不可混用。UTC→UT1 使用 GoodStar ΔT 年表模型，\n"
-        "IERS EOP/DUT1、时区与夏令时未实现；年柱、月支与时支仍为显式输入。\n",
+        "IERS EOP/DUT1、时区与夏令时未实现；年柱、月支与时支为显式输入\n"
+        "（可用快捷键调整）。\n",
         program, QIZHENG_DEFAULT_EPHEMERIS);
 }
 
@@ -380,7 +381,7 @@ int main(int argc, char** argv) {
     const std::string footer_prefix =
         (time_source.empty() ? std::string{} : time_source + " · ") +
         "星历 " + ephemeris_name + " · ";
-    const qizheng::app::RuleInput rule_input{
+    qizheng::app::RuleInput rule_input{
         options.year_stem, options.year_branch, options.month_branch};
     auto view = qizheng::app::make_chart_view_model(
         *ephemeris, request, rule_input);
@@ -493,7 +494,11 @@ int main(int argc, char** argv) {
         (void)application->stop();
     };
     callbacks.key = [&](const libliui::core::KeyEvent& event) {
-        if (!qizheng::app::apply_chart_key(event, request)) {
+        const bool chart_changed =
+            qizheng::app::apply_chart_key(event, request);
+        const bool rule_changed =
+            qizheng::app::apply_rule_key(event, rule_input);
+        if (!chart_changed && !rule_changed) {
             return;
         }
         if (!rebuild_view()) {
@@ -508,7 +513,7 @@ int main(int argc, char** argv) {
         *application,
         Window::Options{.width = 1520, .height = 800,
                         .title =
-                            "七政四余 · qizheng（←/→ 时支，↑/↓ 身法）"},
+                            "七政四余 · qizheng（←/→ 时支，↑/↓ 身法，[ ] 年柱，, . 月支）"},
         std::move(callbacks));
     if (!created) {
         print_libliui_error("创建窗口失败", created.error());

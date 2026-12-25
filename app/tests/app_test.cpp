@@ -473,6 +473,105 @@ int main() {
         ++failures;
     }
 
+    const auto next_year =
+        qizheng::app::step_year_pillar(kRuleInput, 1);
+    if (next_year.year_stem != qizheng::HeavenlyStem::Yi ||
+        next_year.year_branch != qizheng::EarthlyBranch::Chou ||
+        next_year.month_branch != qizheng::EarthlyBranch::Yin) {
+        std::puts("year pillar forward step mismatch");
+        ++failures;
+    }
+    const auto previous_year =
+        qizheng::app::step_year_pillar(kRuleInput, -1);
+    if (previous_year.year_stem != qizheng::HeavenlyStem::Gui ||
+        previous_year.year_branch != qizheng::EarthlyBranch::Hai) {
+        std::puts("year pillar backward step mismatch");
+        ++failures;
+    }
+    const qizheng::app::RuleInput gui_hai{
+        qizheng::HeavenlyStem::Gui, qizheng::EarthlyBranch::Hai,
+        qizheng::EarthlyBranch::Yin};
+    const auto wrapped_year =
+        qizheng::app::step_year_pillar(gui_hai, 1);
+    if (wrapped_year.year_stem != qizheng::HeavenlyStem::Jia ||
+        wrapped_year.year_branch != qizheng::EarthlyBranch::Zi) {
+        std::puts("year pillar wrap mismatch");
+        ++failures;
+    }
+    const qizheng::app::RuleInput invalid_year{
+        qizheng::HeavenlyStem::Jia, qizheng::EarthlyBranch::Chou,
+        qizheng::EarthlyBranch::Yin};
+    const auto invalid_stepped =
+        qizheng::app::step_year_pillar(invalid_year, 1);
+    if (invalid_stepped.year_stem != qizheng::HeavenlyStem::Jia ||
+        invalid_stepped.year_branch != qizheng::EarthlyBranch::Chou) {
+        std::puts("invalid year pillar should be unchanged");
+        ++failures;
+    }
+    if (qizheng::app::step_month_branch(qizheng::EarthlyBranch::Yin, 1) !=
+            qizheng::EarthlyBranch::Mao ||
+        qizheng::app::step_month_branch(qizheng::EarthlyBranch::Yin, -1) !=
+            qizheng::EarthlyBranch::Chou) {
+        std::puts("month branch step mismatch");
+        ++failures;
+    }
+
+    qizheng::app::RuleInput rule_key_input = kRuleInput;
+    if (!qizheng::app::apply_rule_key(
+            key_event(XKB_KEY_bracketright), rule_key_input) ||
+        rule_key_input.year_stem != qizheng::HeavenlyStem::Yi ||
+        rule_key_input.year_branch != qizheng::EarthlyBranch::Chou ||
+        !qizheng::app::apply_rule_key(
+            key_event(XKB_KEY_comma), rule_key_input) ||
+        rule_key_input.month_branch != qizheng::EarthlyBranch::Chou ||
+        !qizheng::app::apply_rule_key(
+            key_event(XKB_KEY_period), rule_key_input) ||
+        rule_key_input.month_branch != qizheng::EarthlyBranch::Yin ||
+        !qizheng::app::apply_rule_key(
+            key_event(XKB_KEY_bracketleft), rule_key_input) ||
+        rule_key_input.year_stem != qizheng::HeavenlyStem::Jia ||
+        rule_key_input.year_branch != qizheng::EarthlyBranch::Zi) {
+        std::puts("rule key mapping mismatch");
+        ++failures;
+    }
+    if (!qizheng::app::apply_rule_key(
+            key_event(XKB_KEY_bracketright, true, true),
+            rule_key_input) ||
+        rule_key_input.year_stem != qizheng::HeavenlyStem::Yi) {
+        std::puts("repeated rule key should step year pillar");
+        ++failures;
+    }
+    qizheng::app::RuleInput rule_release = next_year;
+    if (qizheng::app::apply_rule_key(
+            key_event(XKB_KEY_bracketleft, false), rule_release) ||
+        rule_release.year_stem != qizheng::HeavenlyStem::Yi ||
+        qizheng::app::apply_rule_key(
+            key_event(XKB_KEY_a), rule_release)) {
+        std::puts("rule release or unrelated key should be ignored");
+        ++failures;
+    }
+    const auto stepped_year_view = qizheng::app::make_chart_view_model(
+        provider, request, next_year);
+    if (!stepped_year_view ||
+        stepped_year_view->rule_subtitle !=
+            "显式 乙丑年 · 寅月 · 戌时" ||
+        stepped_year_view->huayao_rows[0].value != "孛") {
+        std::puts("stepped year pillar view mismatch");
+        ++failures;
+    }
+    qizheng::app::RuleInput month_rule = kRuleInput;
+    month_rule.month_branch =
+        qizheng::app::step_month_branch(month_rule.month_branch, 1);
+    const auto stepped_month_view = qizheng::app::make_chart_view_model(
+        provider, request, month_rule);
+    if (!stepped_month_view ||
+        stepped_month_view->rule_subtitle !=
+            "显式 甲子年 · 卯月 · 戌时" ||
+        stepped_month_view->shensha_tables[2].value != "—") {
+        std::puts("stepped month branch view mismatch");
+        ++failures;
+    }
+
     const qizheng::app::RuleInput second_rule{
         qizheng::HeavenlyStem::Gui,
         qizheng::EarthlyBranch::Hai,
