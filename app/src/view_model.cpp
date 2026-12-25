@@ -14,12 +14,6 @@
 namespace qizheng::app {
 namespace {
 
-constexpr std::array<std::string_view, kRuleShenshaTableCount>
-    kShenshaSummaryTableIds = {
-        "tiandeguiren", "yuedeguiren", "yuehe", "yuekongbymonth",
-        "wenchang",     "luxun",       "yima", "suijia",
-    };
-
 [[nodiscard]] std::string fixed(double value, int precision) {
     std::ostringstream out;
     out << std::fixed << std::setprecision(precision) << value;
@@ -98,16 +92,6 @@ placement_text(const ShenshaPlacement& placement) {
         result += branch_name(placement.branches[index]);
     }
     return result.empty() ? "—" : result;
-}
-
-[[nodiscard]] const ShenshaTableEntry*
-find_shensha_table(const ShenshaResult& result, std::string_view id) {
-    for (const auto& table : result.tables) {
-        if (table.id == id) {
-            return &table;
-        }
-    }
-    return nullptr;
 }
 
 [[nodiscard]] std::string
@@ -293,19 +277,11 @@ make_chart_view_model(const EphemerisProvider& provider,
                              branch_pair_text(shensha_result->gu_xu)};
     view.shensha_rules[2] = {"四煞",
                              four_kill_text(shensha_result->four_kill)};
-    for (std::size_t index = 0;
-         index < kShenshaSummaryTableIds.size(); ++index) {
-        const auto* table =
-            find_shensha_table(*shensha_result,
-                               kShenshaSummaryTableIds[index]);
-        if (table == nullptr) {
-            return std::unexpected(
-                "shensha summary: missing table " +
-                std::string(kShenshaSummaryTableIds[index]));
-        }
+    for (std::size_t index = 0; index < kRuleShenshaTableCount; ++index) {
+        const auto& table = shensha_result->tables[index];
         view.shensha_tables[index] = {
-            node_name(table->name),
-            shensha_table_text(*table),
+            node_name(table.name),
+            shensha_table_text(table),
         };
     }
 

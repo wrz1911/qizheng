@@ -366,24 +366,36 @@ int main() {
             ++failures;
         }
     }
-    constexpr std::array<std::string_view,
-                         qizheng::app::kRuleShenshaTableCount>
-        kShenshaTableNames = {
-            "天德贵人", "月德贵人", "月合", "月空（按生月）",
-            "文昌", "禄勋", "驿马", "岁驾",
+    if (qizheng::app::kRuleShenshaTableCount !=
+        qizheng::kShenshaTableCount) {
+        std::puts("shensha table count mismatch");
+        ++failures;
+    }
+    {
+        struct ShenshaCheck {
+            std::size_t index;
+            std::string_view label;
+            std::string_view value;
         };
-    constexpr std::array<std::string_view,
-                         qizheng::app::kRuleShenshaTableCount>
-        kShenshaTableJia = {
-            "丁 → 未、午", "丙 → 午、巳", "辛 → 戌、酉",
-            "壬 → 子、亥", "巳", "寅", "寅", "子",
-        };
-    for (std::size_t index = 0; index < kShenshaTableNames.size();
-         ++index) {
-        if (view->shensha_tables[index].label != kShenshaTableNames[index] ||
-            view->shensha_tables[index].value != kShenshaTableJia[index]) {
-            std::fprintf(stderr, "shensha table %zu mismatch\n", index);
-            ++failures;
+        constexpr std::array<ShenshaCheck, 9> kShenshaChecks = {{
+            {0, "文昌", "巳"},
+            {4, "禄勋", "寅"},
+            {14, "岁驾", "子"},
+            {36, "月空（按年支）", "午"},
+            {71, "驿马", "寅"},
+            {95, "天德贵人", "丁 → 未、午"},
+            {96, "月德贵人", "丙 → 午、巳"},
+            {97, "月合", "辛 → 戌、酉"},
+            {98, "月空（按生月）", "壬 → 子、亥"},
+        }};
+        for (const auto& check : kShenshaChecks) {
+            if (check.index >= qizheng::app::kRuleShenshaTableCount ||
+                view->shensha_tables[check.index].label != check.label ||
+                view->shensha_tables[check.index].value != check.value) {
+                std::fprintf(stderr, "shensha table %zu mismatch\n",
+                             check.index);
+                ++failures;
+            }
         }
     }
 
@@ -1145,7 +1157,7 @@ int main() {
     if (!stepped_month_view ||
         stepped_month_view->rule_subtitle !=
             "显式 甲子年 · 卯月 · 戌时" ||
-        stepped_month_view->shensha_tables[2].value != "—") {
+        stepped_month_view->shensha_tables[97].value != "—") {
         std::puts("stepped month branch view mismatch");
         ++failures;
     }
@@ -1172,13 +1184,13 @@ int main() {
         second_view->shensha_rules[0].value != "子、丑" ||
         second_view->shensha_rules[1].value != "午、未" ||
         second_view->shensha_rules[2].value != "翼19·氐1·氐16·胃14" ||
-        second_view->shensha_tables[0].value != "乾 → 亥、戌" ||
-        second_view->shensha_tables[1].value != "丙 → 午、巳" ||
-        second_view->shensha_tables[3].value != "壬 → 子、亥" ||
-        second_view->shensha_tables[4].value != "卯" ||
-        second_view->shensha_tables[5].value != "子" ||
-        second_view->shensha_tables[6].value != "巳" ||
-        second_view->shensha_tables[7].value != "亥") {
+        second_view->shensha_tables[95].value != "乾 → 亥、戌" ||
+        second_view->shensha_tables[96].value != "丙 → 午、巳" ||
+        second_view->shensha_tables[98].value != "壬 → 子、亥" ||
+        second_view->shensha_tables[0].value != "卯" ||
+        second_view->shensha_tables[4].value != "子" ||
+        second_view->shensha_tables[71].value != "巳" ||
+        second_view->shensha_tables[14].value != "亥") {
         std::puts("second rule input mismatch");
         ++failures;
     }

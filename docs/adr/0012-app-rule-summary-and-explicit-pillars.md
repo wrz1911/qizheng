@@ -20,8 +20,9 @@
 > 完整化曜 24 表由
 > [ADR-0022](0022-app-complete-huayao-tables.md) 加入七政四余整页右栏；
 > 卦气与昼夜输入由
-> [ADR-0023](0023-app-guaqi-and-day-night.md) 接入应用；神煞 99 表与
-> `Chart` 接入仍属后续。
+> [ADR-0023](0023-app-guaqi-and-day-night.md) 接入应用；神煞 99 表由
+> [ADR-0024](0024-app-complete-shensha-tables.md) 在整页显示；`Chart`
+> 接入与剩余神煞规则仍属后续。
 
 ## 背景
 

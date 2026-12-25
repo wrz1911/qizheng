@@ -13,11 +13,13 @@
 #include "qizheng/huayao.hpp"
 #include "qizheng/life.hpp"
 #include "qizheng/mansion.hpp"
+#include "qizheng/shensha.hpp"
 
 namespace qizheng::app {
 
 inline constexpr std::size_t kRuleShenshaRuleCount = 3;
-inline constexpr std::size_t kRuleShenshaTableCount = 8;
+inline constexpr std::size_t kRuleShenshaTableCount =
+    qizheng::kShenshaTableCount;
 
 /// 应用活动规则输入：年柱与节气月支默认显式，也可由四柱用时驱动；
 /// 不由星盘时刻换算。
@@ -88,14 +90,14 @@ struct ChartViewModel {
     std::array<RuleRow, kHuayaoTableCount> huayao_tables{};
     /// 空亡、孤虚、四煞。
     std::array<RuleRow, kRuleShenshaRuleCount> shensha_rules{};
-    /// 选定的八张神煞表值及落宫。
+    /// 全部 99 张神煞表的表值（紧凑格式）；长名/干卦表保留落宫。
     std::array<RuleRow, kRuleShenshaTableCount> shensha_tables{};
 };
 
 /// 从星历 provider、排盘请求与年柱/月支生成视图数据。
 ///
 /// 除命盘外，还计算十八个年干化曜、其余二十四张化曜表、化曜四规则，
-/// 以及空亡/孤虚/四煞与八张选定神煞表；卦气按 `day_birth` 取命盘中的
+/// 以及空亡/孤虚/四煞与全部 99 张神煞表；卦气按 `day_birth` 取命盘中的
 /// 太阳或太阴宫支。命宫支取自命盘，时支取自排盘请求。
 [[nodiscard]] std::expected<ChartViewModel, std::string>
 make_chart_view_model(const EphemerisProvider& provider,
