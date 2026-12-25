@@ -628,6 +628,8 @@ make_western_relationship_view_model(
             std::to_string(index + 1) + "宫",
             sign_degree_text(partner_view->chart.houses
                                  .cusp_longitudes_deg[index])};
+        view.relationship_partner_cusps_deg[index] =
+            partner_view->chart.houses.cusp_longitudes_deg[index];
     }
 
     view.relationship_table.reserve(western::kBodyCount);

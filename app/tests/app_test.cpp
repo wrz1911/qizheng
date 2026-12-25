@@ -686,7 +686,12 @@ int main() {
                             partner_view->houses[index].label ||
                         relationship->relationship_partner_houses[index]
                                 .value !=
-                            partner_view->houses[index].value) {
+                            partner_view->houses[index].value ||
+                        !near(relationship->relationship_partner_cusps_deg
+                                      [index],
+                              partner_chart->houses
+                                  .cusp_longitudes_deg[index],
+                              0.0)) {
                         ok = false;
                     }
                 }

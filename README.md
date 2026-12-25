@@ -123,6 +123,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 西洋关系盘（合盘）领域：`western::build_relationship_chart` 由两张已建本命盘派生双方星曜互落对方宫位（`other_house`）与 base→partner 跨盘主要相位（按 base/partner `kBodyOrder` 顺序、显式 `RelationshipOptions::aspect_orbs`）；不调用星历、不含各自盘内相位、组合中点盘或比较盘；
 - [x] 应用西洋关系盘：盘种菜单新增“关系盘”（八项）；以双轮显示第一盘内圈/第二盘外圈，中心画第一盘→第二盘跨盘相位，右侧列出双方互落对方宫位表（星座度数与对方宫位）与跨盘相位表；左栏“关系”块列出两盘 UT1/地点；第二盘由 `--partner-*` 启动参数或顶部“第二盘”面板提供，未覆盖字段沿用第一盘；LAP 增加 `state.relationship`、`chart_menu.relationship` 与真实快照验证；
 - [x] 应用关系盘并列两盘宫头与升中：左上升/中天与“两盘十二宫宫头”三列表格（宫/第一盘/第二盘）常显第二盘自己的角度与宫头，圆盘宫头仍取第一盘；LAP 增加 `state.relationship_partner_ascendant`/`midheaven`/`partner_houses`；`qizheng.app` 与真实关系盘 LAP/截图验证；
+- [x] 应用关系盘圆盘叠加第二盘宫头：视图保存第二盘十二宫宫头数值黄经，圆盘在第一盘浅灰宫头线上叠加细蓝第二盘宫头线，说明给出灰/蓝线图例；`qizheng.app` 核对数值、真实关系盘 LAP/截图验证；
 - [x] 西洋组合中点盘领域：`western::build_composite_chart` 由两张已建本命盘合成星体与宫头的较短弧中点并计算合成盘内主要相位；默认中点宫头法（双方宫头解缠、逐宫平均、按合成中天 180° 对齐）；不调用星历、不计算星体速度/逆行；
 - [x] 西洋组合盘参考地点宫头法（领域）：`CompositeReferencePlace`/`CompositeOptions::reference_place`，由两盘第十宫宫头较短弧中点反推地方恒星时，再按参考地点纬度、指定宫制与第二盘真黄赤交角重算宫头；默认仍为中点法；整宫制保留实际上升/合成中天；不调用星历；桩与真实 DE440s 测试；
 - [x] 应用组合盘参考地点宫头法输入：顶部“参考地点”按钮打开固定 540×310 的“组合盘宫头”面板，中点/参考地点分段 + 参考地点经纬度，回车/应用/取消/Esc/Tab 与浮层互斥；参考地点为独立第三地点，设置独立保存，切盘种或修改两盘不丢失，第一盘宫制变化后按新宫制重建；组合盘页副标题、“组合”说明行与说明栏标出方法；`qizheng.app` 解析/视图/面板测试、真实 LAP 流程与参考地点/面板截图；LAP 新增 `topbar.composite_reference`、`composite_input.*`、`state.composite_*`；
@@ -141,7 +142,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [ ] 星格等；
 - [x] 可选 `app/`：单一整页浅色排盘界面、libliui 窗口、DE440s 排盘、多层命盘环、命身、起限、十二宫大限起岁环与虚岁年格、当前大限宫段与流年虚岁高亮、十一曜表（含庙旺）、方向键切换时支/身宫法、应用内步进年柱/月支、完整化曜、完整神煞 99 表与规则、卦气、西洋太阳/太阴返照、流年双轮、`--utc`/`--ut1` 民用时间输入与 PNG 快照；
 - [ ] 完整排盘应用（时支直接选择、年柱/月支直接输入/选择器、盘面指针交互、大限/流年时间轴与完整规则面板）。
-- [ ] 其余西洋进阶盘种（流年日期范围搜索/自身角度、本命与推运双轮/推运→本命相位、关系盘相位过滤/搜索与圆盘叠加第二盘宫头、太阳弧角、主限、比较等；太阳/太阴返照与流年双轮页、单轮推运页、组合盘页与关系盘页、第二盘面板、组合盘参考地点宫头法与取两盘地点预设、组合中点盘领域已实现；参考地点暂无城市库/可搜索地点列表）。
+- [ ] 其余西洋进阶盘种（流年日期范围搜索/自身角度、本命与推运双轮/推运→本命相位、关系盘相位过滤/搜索、太阳弧角、主限、比较等；太阳/太阴返照与流年双轮页、单轮推运页、组合盘页与关系盘页、第二盘面板、组合盘参考地点宫头法与取两盘地点预设、组合中点盘领域已实现；参考地点暂无城市库/可搜索地点列表）。
 
 当前已公开的最小 API：
 
@@ -339,6 +340,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0043](docs/adr/0043-app-partner-clear-jd.md)：应用清除第二盘 JD 时刻覆盖
 - [ADR-0044](docs/adr/0044-western-converse-progression.md)：西洋次限推运支持逆向
 - [ADR-0045](docs/adr/0045-app-composite-reference-presets.md)：应用组合盘参考地点预设
+- [ADR-0046](docs/adr/0046-app-relationship-wheel-partner-cusps.md)：应用关系盘圆盘叠加第二盘宫头
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界

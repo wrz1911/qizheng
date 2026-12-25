@@ -438,6 +438,33 @@ struct PlacedLabel {
     return LIBLIUI_RESULT_OK;
 }
 
+[[nodiscard]] libliui_result draw_relationship_partner_house_lines(
+    const Canvas& canvas, const WesternViewModel& view, float cx, float cy,
+    float inner_radius, float outer_radius, float scale) {
+    const double ascendant = view.chart.angles.ascendant_deg;
+    auto spokes = Path::create();
+    if (!spokes) {
+        return spokes.error().code;
+    }
+    for (const double cusp : view.relationship_partner_cusps_deg) {
+        const double theta = angle_from_lambda(cusp, ascendant);
+        const Point inner = point_at(cx, cy, inner_radius, theta);
+        const Point outer = point_at(cx, cy, outer_radius, theta);
+        if (auto result = spokes->move_to(inner.x, inner.y); !result) {
+            return result.error().code;
+        }
+        if (auto result = spokes->line_to(outer.x, outer.y); !result) {
+            return result.error().code;
+        }
+    }
+    if (auto result = libliui::core::stroke_path(
+            canvas, *spokes, rgb(0x5f93b5), 0.75f * scale);
+        !result) {
+        return result.error().code;
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
 [[nodiscard]] libliui_result draw_house_lines(
     const Canvas& canvas, const WesternViewModel& view, float cx, float cy,
     float inner_radius, float outer_radius, float scale) {
@@ -702,6 +729,15 @@ template <std::size_t N>
             canvas, view, cx, cy, aspect_circle, zodiac_inner, scale);
         result != LIBLIUI_RESULT_OK) {
         return result;
+    }
+    if (relationship) {
+        if (const auto result =
+                draw_relationship_partner_house_lines(
+                    canvas, view, cx, cy, aspect_circle, zodiac_inner,
+                    scale);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
     }
     if (const auto result = draw_zodiac_lines(
             canvas, view, cx, cy, outer_radius, zodiac_inner, scale);
@@ -1073,7 +1109,7 @@ template <std::size_t N>
                         "星座：热带黄道，每宫 30°。",
                         placidus ? "宫头：Placidus 半日弧三等分。"
                                  : "宫头：整宫制以星座 0° 为界。",
-                        "内圈第一盘（一），外圈第二盘（二）；圆盘宫头取第一盘。",
+                        "内圈第一盘（一），外圈第二盘（二）；灰线第一盘宫头，蓝线第二盘宫头。",
                         "中心线为第一盘→第二盘跨盘相位。",
                         "右侧表列双方星曜互落对方宫位。",
                         "相位只计跨盘十曜黄经，不含入出相。",

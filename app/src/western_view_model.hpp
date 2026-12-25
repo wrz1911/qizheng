@@ -104,6 +104,9 @@ struct WesternViewModel {
     std::string relationship_partner_midheaven;
     std::array<WesternRow, western::kHouseCount>
         relationship_partner_houses{};
+    /// 关系盘第二盘十二宫宫头的数值黄经（供圆盘叠加细线）；其他盘种为零。
+    std::array<double, western::kHouseCount>
+        relationship_partner_cusps_deg{};
 };
 
 /// 共享目标时刻的显式输入；为空时由流年/推运视图使用本命时刻。

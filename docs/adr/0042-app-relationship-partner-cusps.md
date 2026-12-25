@@ -12,6 +12,9 @@
   [ADR-0039](0039-app-western-relationship-chart.md)
 - 说明：两盘宫头/角度是关系盘页面常显信息，不增加显示模式、标签页或
   第二套圆盘。
+- 后续：[ADR-0046](0046-app-relationship-wheel-partner-cusps.md) 已在
+  圆盘上叠加第二盘细蓝宫头线；本 ADR 中“第二盘宫头只在左侧表格并列”
+  只代表当时状态，圆盘中心相位参照系与宫数仍取第一盘。
 
 ## 背景
 

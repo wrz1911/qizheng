@@ -227,7 +227,8 @@ ctest --test-dir build-app --output-on-failure
   独立保存，第一盘宫制变化后按新宫制重建；组合盘页副标题与“组合”说明
   行标出当前方法。
   关系盘页复用双轮圆盘：内圈第一盘、外圈第二盘，圆盘宫头取第一盘，中心画
-  第一盘→第二盘跨盘相位；右侧“关系十曜”列出双方星座度数与互落对方宫位，
+  第一盘→第二盘跨盘相位；圆盘上浅灰线第一盘宫头、细蓝线叠加第二盘宫头
+  （ADR-0046）；右侧“关系十曜”列出双方星座度数与互落对方宫位，
   “跨盘相位”列出跨盘主要相位；左上并列两盘上升/中天（一/二），左栏
   “两盘十二宫宫头”三列表格并列两盘宫头；左栏“关系”块列出两盘 UT1 与
   地点；组合盘与关系盘共用第二盘面板与覆盖值，修改第二盘后面板只重建
@@ -366,9 +367,9 @@ ctest --test-dir build-app --output-on-failure
   `chart_menu.relationship`（第 8 项）与 `state.relationship`；`qizheng.app`
   核对关系盘视图五行/互落宫位/跨盘相位/非法第二盘与八项菜单；真实 LAP
   核对菜单切换、第二盘面板更新两页、清空第二盘时间后跟随第一盘与快照；
-  八盘种菜单重拍；关系盘双盘宫头/升中并列由 ADR-0042 接入；尚未实现
-  关系盘相位过滤/搜索、圆盘叠加第二盘宫头与比较盘；
-- 下一步（尚未实现）：关系盘相位过滤/搜索与圆盘叠加第二盘宫头；参考地点
+  八盘种菜单重拍；关系盘双盘宫头/升中并列由 ADR-0042 接入，圆盘叠加
+  第二盘宫头由 ADR-0046 接入；尚未实现关系盘相位过滤/搜索与比较盘；
+- 下一步（尚未实现）：关系盘相位过滤/搜索；参考地点
   的城市库/可搜索地点列表（取两盘地点预设由 ADR-0045 实现）；本命/推运
   双轮、本命→推运相位与日期范围搜索；再按 ADR-0016 继续比较等西洋进阶
   盘种；
@@ -398,7 +399,7 @@ ctest --test-dir build-app --output-on-failure
   双轮流年页、次限推运时间键与单轮推运页已实现（含逆向次限推运），
   流年日期搜索/自身角度、推运进阶（双轮/日期搜索）尚未实现；关系盘与组合中点盘领域已
   实现，组合盘单轮页、双轮关系盘页、第二盘输入面板与组合盘参考地点面板
-  已接入，但关系盘相位过滤/搜索与圆盘叠加第二盘宫头尚未实现；比较盘与
+  已接入，但关系盘相位过滤/搜索尚未实现；比较盘与
   主限/太阳弧角尚未实现；
   外行星仍用质心段；GoodStar 其余数表待导入。
 
@@ -940,6 +941,18 @@ ctest --test-dir build-app --output-on-failure
   `main.cpp`、`app/tests/app_test.cpp`；决定见
   [ADR-0045](docs/adr/0045-app-composite-reference-presets.md)、
   `docs/APP.md` 与 `docs/LAP.md`。
+- **应用关系盘圆盘叠加第二盘宫头（2026-12-25，已实现）**：`WesternViewModel`
+  增加 `relationship_partner_cusps_deg`（12 个数值黄经，由第二盘
+  `Chart::houses.cusp_longitudes_deg` 复制，其他盘种为零）；关系盘圆盘在第一盘
+  浅灰宫头线（`rgb(0xc5ccdd)`、0.9×scale）后、黄道线前叠加第二盘细蓝宫头线
+  （`rgb(0x5f93b5)`、0.75×scale），从中心相位圆（0.40R）到黄道内缘
+  （双轮 0.90R），不新增第二盘宫数；说明第 3 行改为“内圈第一盘（一），
+  外圈第二盘（二）；灰线第一盘宫头，蓝线第二盘宫头。”；`qizheng.app`
+  核对字段与第二盘宫头逐项相等（容差 0）；真实关系盘 LAP 与截图核对
+  蓝线可见、图例不溢出。来源：`app/src/western_view_model.hpp/.cpp`、
+  `western_page.cpp`、`app/tests/app_test.cpp`；决定见
+  [ADR-0046](docs/adr/0046-app-relationship-wheel-partner-cusps.md)、
+  `docs/APP.md`、`docs/WESTERN.md` 与 `docs/LAP.md`。
 
 ## 相关文档
 
@@ -1006,4 +1019,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0043](docs/adr/0043-app-partner-clear-jd.md)
 - [ADR-0044](docs/adr/0044-western-converse-progression.md)
 - [ADR-0045](docs/adr/0045-app-composite-reference-presets.md)
+- [ADR-0046](docs/adr/0046-app-relationship-wheel-partner-cusps.md)
 - [NOTICE.md](NOTICE.md)

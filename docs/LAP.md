@@ -216,9 +216,9 @@ UT1 … · 地点一 北纬 … · 东经 … · 地点二 北纬 … · 东经 
 第二盘 UT1 … · 地点一 北纬 … · 东经 … · 地点二 北纬 … · 东经 … · 说明
 跨盘相位与互落宫位`；第二盘输入与组合盘共用，不可用时为空。
 `state.relationship_partner_ascendant`/`midheaven`/`partner_houses`
-对应关系盘页“关系盘面”块中的第二盘升中与左栏“两盘十二宫宫头”的
-第二盘列；第一盘升中与宫头仍在画面中展示，`state.relationship` 本身
-不扩充这些字段。
+对应关系盘页“关系盘面”块中的第二盘升中、左栏“两盘十二宫宫头”的
+第二盘列以及圆盘上的细蓝第二盘宫头线；第一盘升中与宫头仍在画面中展示，
+`state.relationship` 本身不扩充这些字段。
 `state.partner_time_text`/`state.partner_latitude`/
 `state.partner_longitude` 显示第二盘的显式覆盖值（不是生效值）；
 `state.partner_time_jd_override` 只在第二盘面板打开时反映当前时刻是否为
@@ -499,7 +499,9 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   关系盘第二盘时间跟随第一盘；`state.relationship_partner_ascendant`/
   `midheaven` 非空，`state.relationship_partner_houses` 恰有 12 段、以
   “1宫 ”开头并含“12宫 ”；真实快照核对双轮关系页、左上“一/二”上升/
-  中天、三列两盘宫头表、关系十曜互落宫位表、跨盘相位表与关系信息块；
+  中天、三列两盘宫头表、圆盘上浅灰第一盘与细蓝第二盘两套宫头线（蓝线
+  对应第二盘数值且说明含灰/蓝线图例）、关系十曜互落宫位表、跨盘相位表
+  与关系信息块；
 - 第二盘输入面板的 LAP 验证：以 `--chart-kind composite` 且不提供第二盘
   启动参数时初始 `state.composite` 的第二盘等于第一盘；点击
   `topbar.partner` 后 `state.partner_open` 为 `true`，三个字段初始为空；
