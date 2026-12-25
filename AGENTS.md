@@ -8,6 +8,7 @@
 - 使用 JPL DE440/DE441 与公开天文标准，不依赖 Swiss Ephemeris；
 - 不复刻 Moira/Java，不复制 GPL 代码或整表；
 - 为基于 libliui 的现代排盘应用提供稳定、可测试、可追溯的数据与算法层。
+- 在同一应用与领域中增加西洋占星支持（见 ADR-0016），现有七政四余目标不变。
 
 仓库名、项目名：`qizheng`。库目标：`qizheng_core`（别名
 `Qizheng::Core`）；星历模块为 `qizheng_ephemeris`（别名
@@ -23,7 +24,9 @@
 | 星历位置 | 先放在 `qizheng` 仓库内，作为 `qizheng` 的可选依赖模块，不单独建 `libephemeris` |
 | 规则/数表 | 使用公开、可署名的数据来源，保留出处与许可；不复制 Moira GPL 表 |
 | UI | 应用层基于主线 libliui；首版为仓库内可选 `app/`，领域库不依赖 libliui |
-| 排盘界面 | 单一整页浅色盘面，圆环按实际度数排布，四周信息常显；不维护多模式/主题切换；参考 Moira 高分辨率界面的排版，不复制其 GPL 代码或资源 |
+| 排盘界面 | 每个盘种单一整页浅色盘面，圆环按实际度数排布，四周信息常显；盘种之间用现成菜单切换；不维护显示模式/主题切换；参考 Moira 高分辨率界面的排版，不复制其 GPL 代码或资源 |
+| 西洋占星 | 与七政四余同属一个应用；先做热带黄道本命盘（七政三王、Placidus/整宫制、主要相位、逆行），用 libliui 现成菜单做盘种切换；返照/流年/推运/合盘与小行星、恒星后补 |
+| 推进顺序 | 共享天文与输入基础 → 西洋本命盘领域 → 盘种菜单、西洋单页与基本输入 → 七政四余未完成项 → 西洋进阶盘种 |
 | 开发方式 | 过程透明：每个里程碑提交并推送 GitHub；不重写历史 |
 | 精度 | 不要求逐位复现 Moira/SWE 的 0.0001° 结果；定义并验收自己的精度与边界 |
 
@@ -182,6 +185,9 @@ ctest --test-dir build-app --output-on-failure
   纯视图模型与页面分层，应用测试 `qizheng.app` 无头验证单页场景、
   视口适配、键盘映射与摘要；真实窗口快照已检查；详见
   [docs/APP.md](docs/APP.md)；
+- 已确定、尚未实现：应用增加西洋占星本命盘与七政四余/西洋占星盘种菜单。
+  按 ADR-0016 的顺序，先补共享地点、本地恒星时、上升/中天与宫位基础，
+  再做西洋本命盘领域与菜单/单页，随后回补七政四余，最后扩展西洋盘种。
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
 - 本地有数据时默认 `ctest` 为 16/16 通过；无数据时两个 JPL 依赖测试按 77 跳过；
   开启 `QIZHENG_BUILD_APP` 后为 17/17，应用构建 `-Wall -Wextra -Wpedantic`
@@ -192,7 +198,8 @@ ctest --test-dir build-app --output-on-failure
   整页摘要，但四柱/节气月推算、`Chart` 接入、应用内年柱/月支直接输入/
   选择器（已有键盘步进）与完整规则面板尚未实现；应用内日期/时间编辑、
   时支直接选择/日时步进、盘面指针交互、应用安装与视觉回归也尚未实现；
-  外行星仍用质心段；GoodStar 其余数表待导入。
+  西洋占星本命盘与盘种菜单已规划但尚未实现；外行星仍用质心段；GoodStar
+  其余数表待导入。
 
 ## 工作方式
 
@@ -203,6 +210,19 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋占星扩展（2026-12-25，已规划）**：Java 版 `ChartMode` 的顶级
+  盘种是七政四余、恒星、选择盘与西洋占星；西洋占星内部再分本命、太阳/
+  太阴返照、关系、组合、流年、主限/次限、太阳弧角和比较。Java 默认宫制
+  是 Placidus（`moira_s.prop` 的 `house_system_index=0`），依赖
+  Swiss Ephemeris，并含凯龙、谷神等小行星；本仓库不照搬。libliui 的
+  `MenuBar`/`Menu`/`MenuButton` 与 `hit_menu` 可做 Java 式盘种菜单，Xun
+  也支持 tabs/segmented 交互。现有 qizheng `Body`/JPL 已包含天王、海王、
+  冥王，但没有地点、本地恒星时、上升/中天、宫位与相位。结论：先做共享
+  地点/恒星时/宫位基础，再做西洋本命盘领域与盘种菜单页面；来源：
+  [Moira](https://github.com/wrz1911/moira-modern) 的 `ChartMode.java`、
+  `ModeDialog.java`、`moira_s.prop`，[libliui](https://github.com/wrz1911/libliui)
+  的 `ui/menu.hpp`、`xun.hpp`，以及本仓库 `include/qizheng/astro.hpp`、
+  `src/ephemeris/jpl.cpp`。
 - **大限起岁（2026-12-25，已实现）**：GoodStar `qizheng-data` 的
   `data/limits.json` 给出 `wholeYears = 11 + floor(命度在命宫里的度数 / 3)`
   与命宫以后各宫年数。关键在读印刷星案时，整数古度取该度正中，即
@@ -247,4 +267,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0013](docs/adr/0013-utc-ut1-delta-t-and-civil-time-input.md)
 - [ADR-0014](docs/adr/0014-guaqi-counting-and-independent-api.md)
 - [ADR-0015](docs/adr/0015-single-page-light-chart-ui.md)
+- [ADR-0016](docs/adr/0016-western-astrology-and-chart-menu.md)
 - [NOTICE.md](NOTICE.md)

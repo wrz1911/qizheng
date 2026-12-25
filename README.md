@@ -84,6 +84,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [ ] 星格等；
 - [x] 可选 `app/`：单一整页浅色排盘界面、libliui 窗口、DE440s 排盘、多层命盘环、命身、起限、十一曜表（含庙旺）、方向键切换时支/身宫法、应用内步进年柱/月支、显式年柱/月支的化曜/神煞摘要、`--utc`/`--ut1` 民用时间输入与 PNG 快照；
 - [ ] 完整排盘应用（应用内时间输入、年柱/月支直接输入/选择器、盘面指针交互、大限时间轴与完整规则面板）。
+- [ ] 西洋占星本命盘与七政四余/西洋占星盘种菜单（用 libliui 现成菜单控件；先共享地点、本地恒星时、上升/中天与宫位基础；范围与顺序见 [ADR-0016](docs/adr/0016-western-astrology-and-chart-menu.md)）。
 
 当前已公开的最小 API：
 
@@ -218,6 +219,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0013](docs/adr/0013-utc-ut1-delta-t-and-civil-time-input.md)：UTC→UT1 的 ΔT 模型与应用民用时输入
 - [ADR-0014](docs/adr/0014-guaqi-counting-and-independent-api.md)：卦气逆数口径与独立 API
 - [ADR-0015](docs/adr/0015-single-page-light-chart-ui.md)：应用整页浅色排盘界面
+- [ADR-0016](docs/adr/0016-western-astrology-and-chart-menu.md)：西洋占星扩展、盘种菜单与推进顺序
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界
