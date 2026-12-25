@@ -31,6 +31,7 @@
 
 #include "interaction.hpp"
 #include "scene.hpp"
+#include "time_input.hpp"
 #include "view_model.hpp"
 
 #ifndef QIZHENG_DEFAULT_EPHEMERIS
@@ -49,6 +50,8 @@ struct Options {
     std::string ephemeris = QIZHENG_DEFAULT_EPHEMERIS;
     double jd_tdb = 2461000.5;
     double jd_ut1 = 2461000.5;
+    std::optional<qizheng::CivilDateTime> civil_time;
+    qizheng::CivilTimeBasis civil_basis = qizheng::CivilTimeBasis::Utc;
     EarthlyBranch hour_branch = EarthlyBranch::Xu;
     qizheng::HeavenlyStem year_stem = qizheng::HeavenlyStem::Jia;
     EarthlyBranch year_branch = EarthlyBranch::Zi;
@@ -65,6 +68,8 @@ void print_usage(const char* program) {
         "  --ephemeris PATH   JPL DE SPK 文件（默认 %s）\n"
         "  --jd-tdb VALUE     星历 TDB 儒略日（默认 2461000.5）\n"
         "  --jd-ut1 VALUE     紫气 UT1 儒略日（默认 2461000.5）\n"
+        "  --utc TIME         UTC 民用时（YYYY-MM-DDTHH:MM:SS），同时得到 TDB/UT1\n"
+        "  --ut1 TIME         UT1 民用时（格式同上），同时得到 TDB/UT1\n"
         "  --hour-branch NAME 时支：zi/chou/yin/mao/chen/si/wu/wei/shen/you/xu/hai\n"
         "  --year-stem NAME   显式年干：jia/yi/bing/ding/wu/ji/geng/xin/ren/gui 或 甲/乙/丙/丁/戊/己/庚/辛/壬/癸\n"
         "  --year-branch NAME 显式年支（与 --year-stem 成对使用，默认 jia 与 zi）\n"
@@ -73,8 +78,9 @@ void print_usage(const char* program) {
         "  --snapshot PATH    渲染一帧并保存 PNG 后退出\n"
         "  --help             显示本帮助\n"
         "  交互：←/→ 切换时支，↑/↓ 切换身宫法。\n"
-        "时间以显式儒略日输入；年柱与月支由命令行显式给出，不随儒略日换算；\n"
-        "本版不做时区、夏令时或 UTC→UT1 换算。\n",
+        "时间可用 --utc/--ut1 从一个民用时刻得到 TDB/UT1，或用 --jd-tdb/--jd-ut1\n"
+        "分别给出；两组不可混用。UTC→UT1 使用 GoodStar ΔT 年表模型，\n"
+        "IERS EOP/DUT1、时区与夏令时未实现；年柱、月支与时支仍为显式输入。\n",
         program, QIZHENG_DEFAULT_EPHEMERIS);
 }
 
@@ -186,6 +192,9 @@ void print_usage(const char* program) {
                                  Options& options) {
     bool year_stem_given = false;
     bool year_branch_given = false;
+    bool jd_tdb_given = false;
+    bool jd_ut1_given = false;
+    bool time_given = false;
     for (int index = 1; index < argc; ++index) {
         const std::string_view argument{argv[index]};
         if (argument == "--help") {
@@ -202,11 +211,27 @@ void print_usage(const char* program) {
                 !parse_double(argv[index], options.jd_tdb)) {
                 return false;
             }
+            jd_tdb_given = true;
         } else if (argument == "--jd-ut1") {
             if (++index >= argc ||
                 !parse_double(argv[index], options.jd_ut1)) {
                 return false;
             }
+            jd_ut1_given = true;
+        } else if (argument == "--utc" || argument == "--ut1") {
+            if (++index >= argc || time_given) {
+                return false;
+            }
+            auto parsed =
+                qizheng::app::parse_civil_time(argv[index]);
+            if (!parsed) {
+                return false;
+            }
+            options.civil_time = *parsed;
+            options.civil_basis =
+                argument == "--utc" ? qizheng::CivilTimeBasis::Utc
+                                    : qizheng::CivilTimeBasis::Ut1;
+            time_given = true;
         } else if (argument == "--hour-branch") {
             if (++index >= argc ||
                 !parse_branch(argv[index], options.hour_branch)) {
@@ -244,6 +269,9 @@ void print_usage(const char* program) {
         }
     }
     if (year_stem_given != year_branch_given) {
+        return false;
+    }
+    if (time_given && (jd_tdb_given || jd_ut1_given)) {
         return false;
     }
     if (!qizheng::sixty_cycle_index(options.year_stem,
@@ -325,11 +353,33 @@ int main(int argc, char** argv) {
     }
     qizheng::ChartOptions chart_options;
     chart_options.self_palace_model = options.self_palace;
+    double jd_tdb = options.jd_tdb;
+    double jd_ut1 = options.jd_ut1;
+    std::string time_source;
+    if (options.civil_time) {
+        const auto resolved = qizheng::app::resolve_civil_time(
+            *options.civil_time, options.civil_basis);
+        if (!resolved) {
+            std::fprintf(stderr, "时间输入失败: %s\n",
+                         resolved.error().c_str());
+            return 2;
+        }
+        jd_tdb = resolved->jd_tdb;
+        jd_ut1 = resolved->jd_ut1;
+        time_source =
+            std::string(options.civil_basis ==
+                                qizheng::CivilTimeBasis::Utc
+                            ? "UTC "
+                            : "UT1 ") +
+            qizheng::app::format_civil_time(*options.civil_time);
+    }
     qizheng::ChartRequest request{
-        options.jd_tdb, options.jd_ut1, options.hour_branch,
-        chart_options};
+        jd_tdb, jd_ut1, options.hour_branch, chart_options};
     const std::string ephemeris_name =
         std::filesystem::path(options.ephemeris).filename().string();
+    const std::string footer_prefix =
+        (time_source.empty() ? std::string{} : time_source + " · ") +
+        "星历 " + ephemeris_name + " · ";
     const qizheng::app::RuleInput rule_input{
         options.year_stem, options.year_branch, options.month_branch};
     auto view = qizheng::app::make_chart_view_model(
@@ -338,7 +388,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "排盘失败: %s\n", view.error().c_str());
         return 1;
     }
-    view->footer = "星历 " + ephemeris_name + " · " + view->footer;
+    view->footer = footer_prefix + view->footer;
     libliui::xun::Scene scene = qizheng::app::build_scene(*view);
 
     auto application = Application::create(Backend::Wayland);
@@ -373,7 +423,7 @@ int main(int argc, char** argv) {
                          next.error().c_str());
             return false;
         }
-        next->footer = "星历 " + ephemeris_name + " · " + next->footer;
+        next->footer = footer_prefix + next->footer;
         *view = std::move(*next);
         scene = qizheng::app::build_scene(*view);
         return true;

@@ -34,8 +34,11 @@ TT/TDB。返回值是 J2000/ICRF 质心位置与速度，以及地心视黄道�
   美国海军天文台实测/预报。数据记录见
   [GOODSTAR-DATA.md](GOODSTAR-DATA.md)。
 - TDB − TT：USNO Circular 179 第 2.6 节级数（微秒级）。
+- UTC→UT1：`ut1_jd_from_civil` 的 `Utc` 分支先用闰秒表把 UTC 转为 TT，
+  再用上述 ΔT 年表迭代求 UT1；这是离线 ΔT 模型，不能替代 IERS 发布的
+  UT1−UTC。
 - 未做：本地时区/DST 规则（由应用或调用方在进入库前处理）、IERS
-  EOP/DUT1。UT1 输入由 ΔT 模型反算，不能替代 IERS 发布的 UT1−UTC。
+  EOP/DUT1。
 
 ## 已锁定/已实现
 
@@ -46,7 +49,8 @@ TT/TDB。返回值是 J2000/ICRF 质心位置与速度，以及地心视黄道�
 - 月球轨道点：真节点由月球地心状态计算瞬时轨道与日期黄道面的交线；
   平节点采用 Meeus 平均节点公式并加章动；平远地点采用 Meeus 平均近地点
   + 180°，乘平均倾角投影到黄道后加章动；
-- 时间尺度：UTC/UT1 民用时到 TT/TDB、闰秒校验、GoodStar ΔT 年表插值；
+- 时间尺度：UTC/UT1 民用时到 TT/TDB、UTC→UT1 的 ΔT 模型、闰秒校验、
+  GoodStar ΔT 年表插值；
 - 二十八宿：授时历黄道宿度与距星真赤道位置（自行、岁差、章动）见
   [MANSIONS.md](MANSIONS.md)；
 - 十二宫过宫、命宫与命度见 [LIFE.md](LIFE.md)；

@@ -253,6 +253,33 @@ tdb_jd_from_civil(const CivilDateTime& civil, CivilTimeBasis basis) {
     return *tt + tdb_minus_tt_seconds(*tt) / kSecondsPerDay;
 }
 
+std::expected<double, std::string>
+ut1_jd_from_civil(const CivilDateTime& civil, CivilTimeBasis basis) {
+    if (basis == CivilTimeBasis::Ut1) {
+        if (const auto valid = validate_civil(civil, basis); !valid) {
+            return std::unexpected(valid.error());
+        }
+        const double day_jd =
+            day_start_jd(civil.year, civil.month, civil.day);
+        const double seconds_of_day =
+            static_cast<double>(civil.hour) * 3600.0 +
+            static_cast<double>(civil.minute) * 60.0 + civil.second;
+        return day_jd + seconds_of_day / kSecondsPerDay;
+    }
+
+    const auto tt = tt_jd_from_civil(civil, basis);
+    if (!tt) {
+        return std::unexpected(tt.error());
+    }
+    double ut1_jd = *tt;
+    for (int iteration = 0; iteration < 3; ++iteration) {
+        const double decimal_year =
+            decimal_year_from_jd(civil.year, ut1_jd);
+        ut1_jd = *tt - delta_t_seconds(decimal_year) / kSecondsPerDay;
+    }
+    return ut1_jd;
+}
+
 double tdb_minus_tt_seconds(double jd_tt) noexcept {
     const double t = (jd_tt - kJ2000) / kDaysPerCentury;
     return 0.001657 * std::sin(628.3076 * t + 6.2401) +

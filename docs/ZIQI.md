@@ -41,13 +41,14 @@ x     = cycle / 10227.1792 × 360
 
 公式以 **UT1 儒略日** 为输入。当前 `ziqi_position` 只接受显式 UT1 JD：
 
-- UTC → UT1 需要 DUT1/EOP，本项目尚未实现该换算；
+- 可用 `time.hpp` 的 `ut1_jd_from_civil` 从 UTC 按 GoodStar ΔT 年表模型
+  求 UT1；该模型不是 IERS DUT1/EOP 的实时值；
 - 约 10227 日的周期以 `jd_ut1` 直接推进，不依赖 TT/TDB；
 - 处理现代盘时，应由调用方提供带 UT1 的时间；处理元代星案时可使用
   其推定的 `jdUt`。
 
-`time.hpp` 现有的 UTC/UT1 民用时转换不返回 UT1 JD；该限制在后续
-排盘请求与 IERS EOP 接入时处理。
+`time.hpp` 现提供 `ut1_jd_from_civil`；`ziqi_position` 仍只接受显式 UT1
+JD，IERS EOP/DUT1 仍未接入。
 
 ## 验证
 
@@ -67,7 +68,7 @@ GoodStar README 报告其自身在四十盘上可读的 21 张紫气中：
 
 ## 尚未实现
 
-- 由 UTC 或民用时自动转换到 UT1；
+- IERS EOP/DUT1 的实时 UT1−UTC（当前只有 ΔT 年表模型）；
 - 紫气的现代实测验证（没有对应天体，无法直接验证）。
 
 ## 数据与许可

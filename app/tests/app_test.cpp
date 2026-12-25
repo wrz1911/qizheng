@@ -11,8 +11,10 @@
 #include "libliui/ui/theme.hpp"
 #include "libliui/xun.hpp"
 #include "qizheng/ganzhi.hpp"
+#include "qizheng/time.hpp"
 #include "interaction.hpp"
 #include "scene.hpp"
+#include "time_input.hpp"
 #include "view_model.hpp"
 
 namespace {
@@ -506,6 +508,79 @@ int main() {
                 qizheng::EarthlyBranch::Yin,
             })) {
         std::puts("invalid year pillar should error");
+        ++failures;
+    }
+
+    const auto parsed =
+        qizheng::app::parse_civil_time("2025-08-01T12:00:00.5");
+    if (!parsed || parsed->year != 2025 || parsed->month != 8 ||
+        parsed->day != 1 || parsed->hour != 12 || parsed->minute != 0 ||
+        !near(parsed->second, 0.5, 1e-12) ||
+        qizheng::app::format_civil_time(*parsed) !=
+            "2025-08-01 12:00:00.500") {
+        std::puts("civil time parse/format mismatch");
+        ++failures;
+    }
+    const auto parsed_space =
+        qizheng::app::parse_civil_time("2000-01-01 12:00:00");
+    if (!parsed_space ||
+        qizheng::app::format_civil_time(*parsed_space) !=
+            "2000-01-01 12:00:00" ||
+        qizheng::app::parse_civil_time("2025-08-01") ||
+        qizheng::app::parse_civil_time("2025-08-01T12:00:00x") ||
+        qizheng::app::parse_civil_time("")) {
+        std::puts("civil time syntax mismatch");
+        ++failures;
+    }
+    if (parsed_space) {
+        const auto utc = qizheng::app::resolve_civil_time(
+            *parsed_space, qizheng::CivilTimeBasis::Utc);
+        if (!utc ||
+            !near(utc->jd_tdb, 2451545.0007428695, 5e-10) ||
+            !near(utc->jd_ut1, 2451545.0000041095, 5e-10)) {
+            std::puts("UTC resolve mismatch");
+            ++failures;
+        }
+    }
+    const auto parsed_2025 =
+        qizheng::app::parse_civil_time("2025-08-01T12:00:00");
+    if (!parsed_2025) {
+        std::puts("2025 civil parse mismatch");
+        ++failures;
+    } else {
+        const auto ut1 = qizheng::app::resolve_civil_time(
+            *parsed_2025, qizheng::CivilTimeBasis::Ut1);
+        const auto expected_tdb = qizheng::tdb_jd_from_civil(
+            *parsed_2025, qizheng::CivilTimeBasis::Ut1);
+        if (!ut1 || !expected_tdb ||
+            !near(ut1->jd_ut1, 2460889.0, 5e-10) ||
+            !near(ut1->jd_tdb, *expected_tdb, 5e-10)) {
+            std::puts("UT1 resolve mismatch");
+            ++failures;
+        }
+    }
+    const auto leap =
+        qizheng::app::parse_civil_time("2016-12-31T23:59:60");
+    if (!leap) {
+        std::puts("leap-second parse mismatch");
+        ++failures;
+    } else {
+        const auto leap_utc = qizheng::app::resolve_civil_time(
+            *leap, qizheng::CivilTimeBasis::Utc);
+        if (!leap_utc ||
+            !near(leap_utc->jd_ut1, 2457754.49999527, 5e-10) ||
+            qizheng::app::resolve_civil_time(
+                *leap, qizheng::CivilTimeBasis::Ut1)) {
+            std::puts("leap-second UTC resolve mismatch");
+            ++failures;
+        }
+    }
+    const auto invalid_date =
+        qizheng::app::parse_civil_time("2025-13-01T12:00:00");
+    if (!invalid_date ||
+        qizheng::app::resolve_civil_time(
+            *invalid_date, qizheng::CivilTimeBasis::Utc)) {
+        std::puts("invalid civil date should be rejected");
         ++failures;
     }
 

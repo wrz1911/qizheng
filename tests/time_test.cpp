@@ -56,6 +56,21 @@ constexpr ExpectedUt1 kUt1Reference[] = {
      2460889.000800018},
 };
 
+struct ExpectedUtcUt1 {
+    const char* label;
+    qizheng::CivilDateTime civil;
+    double ut1_jd;
+};
+
+// GoodStar Delta T table evaluated at UT1; independent calculation recorded
+// for the UTC-to-UT1 model. The annual table is not IERS DUT1/EOP data.
+constexpr ExpectedUtcUt1 kUtcUt1Reference[] = {
+    {"J2000", {2000, 1, 1, 12, 0, 0.0}, 2451545.0000041095},
+    {"2025", {2025, 8, 1, 12, 0, 0.0}, 2460889.0000007767},
+    {"2016 leap second", {2016, 12, 31, 23, 59, 60.0},
+     2457754.49999527},
+};
+
 bool near(double actual, double expected, double tolerance) {
     return std::abs(actual - expected) <= tolerance;
 }
@@ -124,6 +139,33 @@ int main() {
         }
     }
 
+    for (const auto& expected : kUtcUt1Reference) {
+        const auto ut1 = qizheng::ut1_jd_from_civil(
+            expected.civil, qizheng::CivilTimeBasis::Utc);
+        if (!ut1) {
+            std::fprintf(stderr, "%s: %s\n", expected.label,
+                         ut1.error().c_str());
+            ++failures;
+            continue;
+        }
+        if (!near(*ut1, expected.ut1_jd, 5e-10)) {
+            std::fprintf(stderr,
+                         "%s UT1 mismatch: got %.17g, expected %.17g\n",
+                         expected.label, *ut1, expected.ut1_jd);
+            ++failures;
+        }
+    }
+    const auto ut1_j2000 = qizheng::ut1_jd_from_civil(
+        {2000, 1, 1, 12, 0, 0.0}, qizheng::CivilTimeBasis::Ut1);
+    const auto ut1_2025 = qizheng::ut1_jd_from_civil(
+        {2025, 8, 1, 12, 0, 0.0}, qizheng::CivilTimeBasis::Ut1);
+    if (!ut1_j2000 || !ut1_2025 ||
+        !near(*ut1_j2000, 2451545.0, 5e-10) ||
+        !near(*ut1_2025, 2460889.0, 5e-10)) {
+        std::puts("UT1 civil passthrough mismatch");
+        ++failures;
+    }
+
     // Proleptic Gregorian dates before the reform are not accepted; this is
     // the Julian/Gregorian calendar gap.
     if (qizheng::tt_jd_from_civil(
@@ -145,8 +187,18 @@ int main() {
             {1312, 1, 1, 12, 0, 0.0},
             qizheng::CivilTimeBasis::Utc));
     failures += expect_error(
+        "UT1 before 1972 from UTC",
+        qizheng::ut1_jd_from_civil(
+            {1312, 1, 1, 12, 0, 0.0},
+            qizheng::CivilTimeBasis::Utc));
+    failures += expect_error(
         "UT1 leap second",
         qizheng::tt_jd_from_civil(
+            {2000, 1, 1, 12, 0, 60.0},
+            qizheng::CivilTimeBasis::Ut1));
+    failures += expect_error(
+        "UT1 leap second for UT1 JD",
+        qizheng::ut1_jd_from_civil(
             {2000, 1, 1, 12, 0, 60.0},
             qizheng::CivilTimeBasis::Ut1));
     failures += expect_error(

@@ -6,7 +6,8 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 
 > 当前状态（2026-12-25）：已完成最小 `Qizheng::Core` 骨架、
 > `Qizheng::Ephemeris` 的 JPL DE SPK 读取器、地心视黄经归算、月球交点/
-> 远地点，以及 UTC/UT1 到 TT/TDB 的时间尺度层；已导入 GoodStar
+> 远地点，以及 UTC/UT1 到 TT/TDB、UTC 经 ΔT 年表到 UT1 的时间尺度层；
+> 已导入 GoodStar
 > `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星、量天尺、起法
 > （`methods.json`）、庙旺表（`dignity.json`）、恩难表
 > （`life-helpers.json`）、大限年数表（`limits.json`）、化曜表
@@ -16,7 +17,8 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 六十甲子纳音、神煞查表与六条规则（含干神起止宿度落宫）、紫气推算、
 > 十二人事宫，以及十一曜与命身的最小排盘对象。
 > 仓库内可选 `app/` 首版可在 libliui 窗口中显示真实星历命盘、起限、十一曜表
-> 与显式年柱/月支下的化曜/神煞摘要，并可用方向键切换时支与身宫法；
+> 与显式年柱/月支下的化曜/神煞摘要，支持方向键切换时支与身宫法，
+> 并可用 `--utc`/`--ut1` 输入单个民用时刻；
 > 详见 [docs/APP.md](docs/APP.md)。
 > 七政四余其余领域算法与其余传统数表尚未实现或导入。
 > 决策见
@@ -61,7 +63,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   `Qizheng::Ephemeris` 目标（用 `de440s` 与独立参考值验证）；
 - [x] 地心视黄经归算（TDB 输入）：光行时、周年光行差、太阳引力偏折、
   IAU 2006 岁差、IAU 2000B 章动与黄道坐标转换；
-- [x] 民用时/UTC 到 TT/TDB 的时间尺度（UTC 闰秒、UT1 的 ΔT、
+- [x] 民用时/UTC 到 TT/TDB、UTC 到 UT1 的时间尺度（UTC 闰秒、UT1 的 ΔT、
   TDB−TT 级数与民用历法校验）；
 - [x] 授时历二十八宿黄道宿度、宿度边界与距星真赤道位置（自行/岁差/章动）；
 - [ ] 基于距星另行定义宿制；
@@ -78,7 +80,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 化曜（GoodStar `huayao.json`；18 年干化曜、24 表、四规则；六十甲子纳音）；
 - [x] 神煞 99 张表与六条规则（GoodStar `shensha.json`；十二长生、隔角、四煞宫度、干神起止宿度、空亡、孤虚）；
 - [ ] 神煞卦气、星格等；
-- [x] 可选 `app/` 首版：libliui 窗口、DE440s 排盘、命盘环、命身、起限、十一曜表（含庙旺）、方向键切换时支/身宫法、显式年柱/月支的化曜/神煞摘要与 PNG 快照；
+- [x] 可选 `app/` 首版：libliui 窗口、DE440s 排盘、命盘环、命身、起限、十一曜表（含庙旺）、方向键切换时支/身宫法、显式年柱/月支的化曜/神煞摘要、`--utc`/`--ut1` 民用时间输入与 PNG 快照；
 - [ ] 完整排盘应用（应用内时间输入、年柱/月支编辑、主题与盘面指针交互、大限时间轴与完整规则面板）。
 
 当前已公开的最小 API：
@@ -90,10 +92,10 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   返回地心视黄道经度、纬度与距离（当前输入为 TDB）；
 - `qizheng::ephemeris::JplEphemeris::lunar_points(...)`：
   返回真节点、平节点与平远地点（真黄道/真春分点，TDB 输入）；
-- `qizheng::tt_jd_from_civil(...)` / `qizheng::tdb_jd_from_civil(...)`：
-  从无时区的 `CivilDateTime` 转换；`CivilTimeBasis::Utc` 使用已知闰秒表，
-  `CivilTimeBasis::Ut1` 使用 GoodStar ΔT；`tdb_minus_tt_seconds(...)`
-  返回 TDB−TT；
+- `qizheng::tt_jd_from_civil(...)` / `qizheng::tdb_jd_from_civil(...)` /
+  `qizheng::ut1_jd_from_civil(...)`：从无时区的 `CivilDateTime` 转换；
+  UTC 使用已知闰秒表，UT1 使用 GoodStar ΔT；`ut1_jd_from_civil` 的 UTC
+  分支按 ΔT 年表模型求 UT1；`tdb_minus_tt_seconds(...)` 返回 TDB−TT；
 - `qizheng::locate_mansion(...)` / `qizheng::mansion_start_longitudes_deg(...)`：
   授时历黄道宿度定位与宿度边界；`MansionOptions`/`MansionScheme` 显式选择宿制；
 - `qizheng::mansion_star_position(...)`：距星真赤道位置（标准今距星或
@@ -134,7 +136,8 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 火星及外行星使用质心段；外行星中心修正是后续工作。
 
 星历接口仍以 TDB 儒略日输入；民用时通过 `qizheng/time.hpp` 转换。
-视位置归算当前不含 Topocentric 修正与 IERS EOP/DUT1。细节与精度边界见
+UTC→UT1 现由 ΔT 年表模型提供，IERS EOP/DUT1 仍未实现；视位置归算当前
+不含 Topocentric 修正。细节与精度边界见
 [docs/ASTRONOMY.md](docs/ASTRONOMY.md)。
 
 ## 数据与许可
@@ -208,6 +211,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0010](docs/adr/0010-shensha-tables-and-rules.md)：神煞 99 表、五条独立规则与干神/卦气最初暂缓
 - [ADR-0011](docs/adr/0011-stem-ranges-and-palace-placement.md)：干神起止宿度与落宫
 - [ADR-0012](docs/adr/0012-app-rule-summary-and-explicit-pillars.md)：应用的化曜/神煞摘要与显式年柱/月支
+- [ADR-0013](docs/adr/0013-utc-ut1-delta-t-and-civil-time-input.md)：UTC→UT1 的 ΔT 模型与应用民用时输入
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界

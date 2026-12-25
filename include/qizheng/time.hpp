@@ -34,6 +34,13 @@ tt_jd_from_civil(const CivilDateTime& civil, CivilTimeBasis basis);
 [[nodiscard]] std::expected<double, std::string>
 tdb_jd_from_civil(const CivilDateTime& civil, CivilTimeBasis basis);
 
+/// 民用时 → UT1 儒略日。
+///
+/// `Utc` 先按闰秒转为 TT，再用 GoodStar ΔT 年表求 UT1；这是离线 ΔT 模型，
+/// 不是 IERS 发布的 DUT1/EOP。`Ut1` 直接返回输入的民用 UT1 儒略日。
+[[nodiscard]] std::expected<double, std::string>
+ut1_jd_from_civil(const CivilDateTime& civil, CivilTimeBasis basis);
+
 /// TDB − TT，单位秒；参数为 TT 儒略日。
 [[nodiscard]] double tdb_minus_tt_seconds(double jd_tt) noexcept;
 

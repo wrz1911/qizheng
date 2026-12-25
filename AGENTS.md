@@ -107,10 +107,11 @@ ctest --test-dir build-app --output-on-failure
 - 已实现月球真/平交点与平远地点：真节点由月球地心状态求瞬时轨道，
   平节点与平远地点采用 Meeus 平均要素、倾角投影与章动；用 SWE 2.10.03
   参考值校验（平远地点差异约 0.15″以内，节点在毫角秒至十几毫角秒量级）；
-- 已实现时间尺度层：`CivilDateTime` + `CivilTimeBasis::Utc/Ut1` 到 TT/TDB；
-  UTC 使用 IERS 闰秒表，UT1 使用已导入的 GoodStar ΔT 年表（Catmull-Rom
-  插值），TDB−TT 使用 USNO Circular 179 第 2.6 节级数；已用 Skyfield 与
-  GoodStar 参考值验证；
+- 已实现时间尺度层：`CivilDateTime` + `CivilTimeBasis::Utc/Ut1` 到 TT/TDB
+  与 `ut1_jd_from_civil`；UTC 使用 IERS 闰秒表，UT1 使用已导入的 GoodStar
+  ΔT 年表（Catmull-Rom 插值），`ut1_jd_from_civil` 的 UTC 分支按 ΔT 年表
+  迭代求 UTC→UT1（离线模型，不是 IERS EOP），TDB−TT 使用 USNO Circular 179
+  第 2.6 节级数；已用 Skyfield、GoodStar 与独立计算验证；
 - 已导入 GoodStar `qizheng-data` v1.0.0 的 ΔT 年表（CC BY 4.0，署名
   GoodStar；原始 JSON、生成表、许可与修改记录见 `third_party/goodstar/`、
   `src/ephemeris/goodstar_delta_t.inc` 与 `docs/GOODSTAR-DATA.md`）；
@@ -127,7 +128,8 @@ ctest --test-dir build-app --output-on-failure
   `methods.json` 的 `lifePalace`/`lifeDegree` 口径，星案抽样回归通过；
 - 已导入 GoodStar `methods.json`（CC BY 4.0）并实现紫气：
   `qizheng::ziqi_position` 按 `ziqi` 的周期与起算常数计算授时历宿度尺位置、
-  宿度与十二宫宫支；星案抽样回归通过；时间尺度为 UT1，UTC→UT1 尚未实现；
+  宿度与十二宫宫支；星案抽样回归通过；时间尺度为 UT1，可由
+  `ut1_jd_from_civil` 从 UTC 按 ΔT 年表模型换算，IERS EOP/DUT1 尚未实现；
 - 已实现最小排盘对象：`ChartRequest`/`Chart`/`build_chart` 组合七政、
   计都/罗睺/月孛/紫气与命宫命度；`JiduModel` 默认真交点并支持平均交点，
   四余口径见 ADR-0002；`ChartRequest` 显式要求 TDB、UT1 与时支；
@@ -168,7 +170,8 @@ ctest --test-dir build-app --output-on-failure
   见 ADR-0010/ADR-0011/ADR-0012 与 SHENSHA.md；
 - 已实现可选 `app/` 首版：libliui Wayland 窗口、Xun 场景、Canvas 命盘环、
   真实 DE440s 排盘、命/身、起限、十一曜表（含庙旺）、方向键切换时支/身宫法、
-  显式 TDB/UT1/时支参数与 PNG 快照；第三张 360×600 规则摘要卡显示
+  显式 TDB/UT1、`--utc`/`--ut1` 民用时刻与时支参数与 PNG 快照；第三张
+  360×600 规则摘要卡显示
   十八化曜（三列）、四规则、空亡/孤虚/四煞与八张神煞选表，四凶行用
   危险色；默认/最小窗口 1520×800；纯视图模型与场景分层，应用测试
   `qizheng.app` 无头验证布局、键盘映射与摘要；真实窗口快照已检查；
@@ -181,7 +184,7 @@ ctest --test-dir build-app --output-on-failure
   宿制、日落/月出等身宫法、恩难表的用/仇项、神煞卦气、星格等
   其余规则，以及大限虚岁到具体历法日期的时间轴、行限/顶度；化曜/神煞已有
   摘要卡，但四柱/节气月推算、`Chart` 接入、应用内年柱/月支编辑与完整规则
-  面板尚未实现；应用内日期/时间输入、时支直接选择/日时步进、主题与盘面
+  面板尚未实现；应用内日期/时间编辑、时支直接选择/日时步进、主题与盘面
   指针交互、应用安装与视觉回归也尚未实现；外行星
   仍用质心段；GoodStar 其余数表待导入。
 
@@ -235,4 +238,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0010](docs/adr/0010-shensha-tables-and-rules.md)
 - [ADR-0011](docs/adr/0011-stem-ranges-and-palace-placement.md)
 - [ADR-0012](docs/adr/0012-app-rule-summary-and-explicit-pillars.md)
+- [ADR-0013](docs/adr/0013-utc-ut1-delta-t-and-civil-time-input.md)
 - [NOTICE.md](NOTICE.md)
