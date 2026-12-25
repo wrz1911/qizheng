@@ -340,6 +340,36 @@ int main() {
             !contains(empty_progression->footer, "推运 TDB")) {
             std::puts("empty progression view mismatch");
             ++failures;
+        } else {
+            const auto expected_cross =
+                qizheng::western::build_relationship_chart(
+                    western_view->chart, western_view->chart);
+            if (!expected_cross ||
+                empty_progression->progression_cross_aspects.size() !=
+                    expected_cross->aspects.size() ||
+                empty_progression->progression_lines.size() !=
+                    expected_cross->aspects.size() ||
+                empty_progression->progression_cross_aspects.empty() ||
+                !contains(empty_progression->progression_cross_aspects[0]
+                              .text,
+                          "推") ||
+                !contains(empty_progression->progression_cross_aspects[0]
+                              .text,
+                          "→")) {
+                std::puts("empty progression cross aspects mismatch");
+                ++failures;
+            }
+            for (std::size_t index = 0;
+                 index < qizheng::western::kBodyCount; ++index) {
+                if (!near(empty_progression->progression_natal_bodies[index]
+                              .wheel_longitude_deg,
+                          western_view->bodies[index].wheel_longitude_deg,
+                          1e-9)) {
+                    std::puts("empty progression natal ring mismatch");
+                    ++failures;
+                    break;
+                }
+            }
         }
         const double target_jd = kJd + 30.0 * 365.2422;
         const auto target_tt = qizheng::tt_jd_from_tdb(target_jd);
@@ -367,6 +397,39 @@ int main() {
                 !contains(progression->footer, "推运 UT1")) {
                 std::puts("explicit progression view mismatch");
                 ++failures;
+            } else {
+                const auto expected_cross =
+                    qizheng::western::build_relationship_chart(
+                        progression->chart, western_view->chart);
+                if (!expected_cross ||
+                    progression->progression_cross_aspects.size() !=
+                        expected_cross->aspects.size() ||
+                    progression->progression_lines.size() !=
+                        expected_cross->aspects.size() ||
+                    progression->progression_cross_aspects.empty() ||
+                    !contains(progression->progression_cross_aspects[0]
+                                  .text,
+                              "推") ||
+                    !contains(progression->progression_cross_aspects[0]
+                                  .text,
+                              "→")) {
+                    std::puts(
+                        "explicit progression cross aspects mismatch");
+                    ++failures;
+                }
+                for (std::size_t index = 0;
+                     index < qizheng::western::kBodyCount; ++index) {
+                    if (!near(progression->progression_natal_bodies[index]
+                                  .wheel_longitude_deg,
+                              western_view->bodies[index]
+                                  .wheel_longitude_deg,
+                              1e-9)) {
+                        std::puts(
+                            "explicit progression natal ring mismatch");
+                        ++failures;
+                        break;
+                    }
+                }
             }
             const auto bad_progression =
                 qizheng::app::make_western_progression_view_model(

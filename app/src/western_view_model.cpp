@@ -399,6 +399,55 @@ make_western_progression_view_model(
         return std::unexpected(
             "progression chart: " + view.error());
     }
+    auto natal_view =
+        make_western_view_model(provider, natal_request);
+    if (!natal_view) {
+        return std::unexpected(
+            "progression natal chart: " + natal_view.error());
+    }
+    view->progression_natal_bodies = natal_view->bodies;
+    western::RelationshipOptions cross_options;
+    cross_options.aspect_orbs =
+        natal_request.options.aspect_orbs;
+    const auto cross = western::build_relationship_chart(
+        view->chart, natal_view->chart, cross_options);
+    if (!cross) {
+        return std::unexpected(
+            "progression cross aspects: " + cross.error());
+    }
+    view->progression_cross_aspects.reserve(
+        cross->aspects.size());
+    view->progression_lines.reserve(cross->aspects.size());
+    for (const western::RelationshipAspect& aspect :
+         cross->aspects) {
+        const auto progressed = std::find(
+            western::kBodyOrder.begin(), western::kBodyOrder.end(),
+            aspect.base_body);
+        const auto natal = std::find(
+            western::kBodyOrder.begin(), western::kBodyOrder.end(),
+            aspect.partner_body);
+        if (progressed == western::kBodyOrder.end() ||
+            natal == western::kBodyOrder.end()) {
+            return std::unexpected(
+                "progression cross aspect body is not in kBodyOrder");
+        }
+        const std::size_t progressed_index =
+            static_cast<std::size_t>(
+                progressed - western::kBodyOrder.begin());
+        const std::size_t natal_index = static_cast<std::size_t>(
+            natal - western::kBodyOrder.begin());
+        WesternAspectRow row;
+        row.text = "推" +
+                   std::string{kBodyShortNames[progressed_index]} +
+                   "→" +
+                   std::string{kBodyShortNames[natal_index]} + " " +
+                   std::string{western::aspect_name(aspect.kind)} +
+                   " " + fixed(aspect.separation_deg, 1) + "°/" +
+                   fixed(aspect.orb_deg, 1) + "°";
+        view->progression_cross_aspects.push_back(std::move(row));
+        view->progression_lines.push_back(WesternProgressedLine{
+            aspect.base_body, aspect.partner_body, aspect.kind});
+    }
     view->title = "推运";
     view->subtitle = "次限推运 · " + view->house_system;
 

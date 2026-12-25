@@ -54,6 +54,13 @@ struct WesternRelationshipLine {
     western::AspectKind kind = western::AspectKind::Conjunction;
 };
 
+/// 推运→本命相位连线使用的星体对与相位类型。
+struct WesternProgressedLine {
+    Body progressed_body = Body::Sun;
+    Body natal_body = Body::Sun;
+    western::AspectKind kind = western::AspectKind::Conjunction;
+};
+
 /// 太阳弧角方向→本命相位连线使用的星体对与相位类型。
 struct WesternSolarArcLine {
     Body directed_body = Body::Sun;
@@ -90,6 +97,13 @@ struct WesternViewModel {
     std::vector<WesternRow> transit_rows;
     /// 推运盘的本命/目标/推运/年龄信息；进入其他盘种时为空。
     std::vector<WesternRow> progression_rows;
+    /// 推运盘内圈的本命十曜；进入其他盘种时为空行。
+    std::array<WesternBodyRow, western::kBodyCount>
+        progression_natal_bodies{};
+    /// 推运→本命跨盘主要相位表；进入其他盘种时为空。
+    std::vector<WesternAspectRow> progression_cross_aspects;
+    /// 推运→本命跨盘相位连线；进入其他盘种时为空。
+    std::vector<WesternProgressedLine> progression_lines;
     /// 组合盘的第一盘/第二盘时间与地点信息；进入其他盘种时为空。
     std::vector<WesternRow> composite_rows;
     /// 组合盘是否采用参考地点宫头法；进入其他盘种为 false。
@@ -161,6 +175,22 @@ make_western_transit_view_model(
     const western::ChartRequest& natal_request,
     std::optional<WesternTargetMoment> target);
 
+/// 由本命请求与可选推运目标时刻构建次限推运视图模型。
+///
+/// `target` 为空时目标取星盘时刻（年龄 0、推运盘等于本命盘）；非空时用
+/// `secondary_progression_moment` 求推进 TDB，再显式换算 UT1/TT，以本命
+/// 地点与宫制重建推运盘。页面以推运盘为宫位/角度参照，另保存内圈本命
+/// 十曜（`progression_natal_bodies`）与推运→本命跨盘相位
+/// （`progression_cross_aspects`/`progression_lines`）；跨盘相位复用关系盘
+/// 的 10×10 匹配规则，不新增星历调用。`allow_converse=true` 时允许目标
+/// 早于本命（逆向次限推运）；默认拒绝。
+[[nodiscard]] std::expected<WesternViewModel, std::string>
+make_western_progression_view_model(
+    const EphemerisProvider& provider,
+    const western::ChartRequest& natal_request,
+    std::optional<WesternTargetMoment> target,
+    bool allow_converse = false);
+
 /// 由本命请求与可选目标时刻构建太阳弧角双轮视图模型。
 ///
 /// `target` 为空时目标取星盘时刻（太阳弧 0）；非空时以其 TDB 作为太阳弧
@@ -174,18 +204,6 @@ make_western_solar_arc_view_model(
     const EphemerisProvider& provider,
     const western::ChartRequest& natal_request,
     std::optional<WesternTargetMoment> target);
-
-/// 由本命请求与可选推运目标时刻构建次限推运单轮视图模型。
-///
-/// `target` 为空时目标取星盘时刻（年龄 0、推运盘等于本命盘）；非空时用
-/// `secondary_progression_moment` 求推进 TDB，再显式换算 UT1/TT，以本命
-/// 地点与宫制重建推运盘。目标不得早于本命。
-[[nodiscard]] std::expected<WesternViewModel, std::string>
-make_western_progression_view_model(
-    const EphemerisProvider& provider,
-    const western::ChartRequest& natal_request,
-    std::optional<WesternTargetMoment> target,
-    bool allow_converse = false);
 
 /// 由两张本命盘请求构建组合中点盘视图模型。
 ///

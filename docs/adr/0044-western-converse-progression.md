@@ -9,6 +9,9 @@
   说明；不改推运盘计算方式、输入面板字段、域内其他技术或盘种
 - 承接：[ADR-0033](0033-western-secondary-progression.md)、
   [ADR-0034](0034-app-western-progression-chart.md)
+- 后续：[ADR-0049](0049-app-progression-double-wheel.md) 已把推运页扩为
+  本命/推运双轮与推运→本命相位；本 ADR 的逆向公式、负年龄显示和不可用
+  边界的决定不变。
 - 说明：逆向推运沿用同一“1 天 = 1 回归年”公式和目标时刻语义，不新增
   方向开关、面板字段或显示模式。
 

@@ -392,6 +392,54 @@ struct PlacedLabel {
     return LIBLIUI_RESULT_OK;
 }
 
+[[nodiscard]] libliui_result draw_progressed_aspect_lines(
+    const Canvas& canvas, const WesternViewModel& view, float cx,
+    float cy, float radius, float scale) {
+    const double ascendant = view.chart.angles.ascendant_deg;
+    for (const WesternProgressedLine& line : view.progression_lines) {
+        const WesternBodyRow* progressed = find_display_body(
+            view.bodies, line.progressed_body);
+        const WesternBodyRow* natal = find_display_body(
+            view.progression_natal_bodies, line.natal_body);
+        if (progressed == nullptr || natal == nullptr) {
+            continue;
+        }
+        const double progressed_theta = angle_from_lambda(
+            progressed->wheel_longitude_deg, ascendant);
+        const double natal_theta = angle_from_lambda(
+            natal->wheel_longitude_deg, ascendant);
+        if (std::abs(std::remainder(progressed_theta - natal_theta,
+                                    360.0)) < 1e-6) {
+            continue;
+        }
+        const Point first_point =
+            point_at(cx, cy, radius, progressed_theta);
+        const Point second_point =
+            point_at(cx, cy, radius, natal_theta);
+        auto path = Path::create();
+        if (!path) {
+            return path.error().code;
+        }
+        if (auto result = path->move_to(first_point.x, first_point.y);
+            !result) {
+            return result.error().code;
+        }
+        if (auto result =
+                path->line_to(second_point.x, second_point.y);
+            !result) {
+            return result.error().code;
+        }
+        Color color = aspect_color(line.kind);
+        color.a *= 0.55f;
+        if (auto result = libliui::core::stroke_path(
+                canvas, *path, color, 0.7f * scale);
+            !result) {
+            return result.error().code;
+        }
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
 [[nodiscard]] libliui_result draw_degree_ticks(
     const Canvas& canvas, const WesternViewModel& view, float cx, float cy,
     float outer_radius, float scale) {
@@ -725,8 +773,10 @@ template <std::size_t N>
     }
     const bool transit = view.transit.has_value();
     const bool relationship = !view.relationship_rows.empty();
+    const bool progression = !view.progression_rows.empty();
     const bool solar_arc = !view.solar_arc_rows.empty();
-    const bool double_wheel = transit || relationship || solar_arc;
+    const bool double_wheel =
+        transit || relationship || progression || solar_arc;
     const float zodiac_inner =
         outer_radius * (double_wheel ? 0.90f : 0.86f);
     const float aspect_circle = outer_radius * 0.40f;
@@ -779,6 +829,13 @@ template <std::size_t N>
             result != LIBLIUI_RESULT_OK) {
             return result;
         }
+        if (progression) {
+            if (const auto result = draw_progressed_aspect_lines(
+                    canvas, view, cx, cy, aspect_circle, scale);
+                result != LIBLIUI_RESULT_OK) {
+                return result;
+            }
+        }
     }
     if (const auto result = draw_house_lines(
             canvas, view, cx, cy, aspect_circle, zodiac_inner, scale);
@@ -823,10 +880,12 @@ template <std::size_t N>
         const std::array<float, 4> natal_lanes = {
             outer_radius * 0.66f, outer_radius * 0.62f,
             outer_radius * 0.58f, outer_radius * 0.54f};
+        const auto& inner_rows =
+            progression ? view.progression_natal_bodies
+                        : view.bodies;
         if (const auto result = draw_body_markers(
-                canvas, view.bodies.data(), view.bodies.size(), ascendant,
-                cx, cy,
-                outer_radius * 0.72f, natal_lanes, scale, theme);
+                canvas, inner_rows.data(), inner_rows.size(), ascendant,
+                cx, cy, outer_radius * 0.72f, natal_lanes, scale, theme);
             result != LIBLIUI_RESULT_OK) {
             return result;
         }
@@ -834,7 +893,8 @@ template <std::size_t N>
             outer_radius * 0.78f, outer_radius * 0.82f,
             outer_radius * 0.86f};
         const auto& outer_rows =
-            transit ? view.transit_bodies
+            progression ? view.bodies
+            : transit ? view.transit_bodies
                     : relationship ? view.relationship_bodies
                                    : view.solar_arc_bodies;
         return draw_body_markers(
@@ -1160,9 +1220,9 @@ template <std::size_t N>
                         placidus ? "宫头：Placidus 半日弧三等分。"
                                  : "宫头：整宫制以星座 0° 为界。",
                         "次限：1 天 = 1 回归年（365.2422 天）。",
-                        "推运盘按推运时刻与出生地点重算宫位、角度。",
-                        "相位表给出实际角距与容许度。",
-                        "速度：TDB ±0.5 天中心差分。",
+                        "内圈本命，外圈推运；宫头/角度按推运时刻。",
+                        "中心线含推运自身与推运→本命相位。",
+                        "相位表按自身与推运→本命分别标出。",
                     }
             : composite
                   ? std::array<std::string_view, 6>{
@@ -1477,17 +1537,34 @@ template <std::size_t N>
     const bool composite = !view.composite_rows.empty();
     const bool relationship = !view.relationship_rows.empty();
     const bool solar_arc = !view.solar_arc_rows.empty();
-    const auto& aspects =
-        solar_arc ? view.solar_arc_aspects
-        : transit ? view.transit_aspects
-                : relationship ? view.relationship_aspects : view.aspects;
+    std::vector<WesternAspectRow> progression_aspects;
+    const std::vector<WesternAspectRow>* aspect_rows = &view.aspects;
+    if (progression) {
+        progression_aspects = view.aspects;
+        progression_aspects.insert(
+            progression_aspects.end(),
+            view.progression_cross_aspects.begin(),
+            view.progression_cross_aspects.end());
+        aspect_rows = &progression_aspects;
+    } else if (solar_arc) {
+        aspect_rows = &view.solar_arc_aspects;
+    } else if (transit) {
+        aspect_rows = &view.transit_aspects;
+    } else if (relationship) {
+        aspect_rows = &view.relationship_aspects;
+    }
+    const auto& aspects = *aspect_rows;
     const std::string heading =
-        (solar_arc ? "太阳弧相位（"
-                 : transit ? "流年相位（"
-                 : progression ? "推运相位（"
-                 : composite ? "组合相位（"
-                 : relationship ? "跨盘相位（" : "主要相位（") +
-        std::to_string(aspects.size()) + "）";
+        progression
+            ? "推运相位（自身 " +
+                  std::to_string(view.aspects.size()) + " · 跨盘 " +
+                  std::to_string(view.progression_cross_aspects.size()) +
+                  "）"
+            : (solar_arc ? "太阳弧相位（"
+                     : transit ? "流年相位（"
+                     : composite ? "组合相位（"
+                     : relationship ? "跨盘相位（" : "主要相位（") +
+                  std::to_string(aspects.size()) + "）";
     if (const auto result = draw_section_heading(
             surface, kRightX, 354.0f, kRightWidth, heading);
         result != LIBLIUI_RESULT_OK) {
@@ -1511,6 +1588,7 @@ template <std::size_t N>
     if (const auto result = surface.text_row(
             kRightX, kHeaderTop, kHeaderHeight,
             solar_arc ? "太阳弧→本命 相位 角距/容许度"
+            : progression ? "自身 / 推→本命 相位 角距/容许度"
             : transit ? "流年→本命 相位 角距/容许度"
                     : relationship
                           ? "第一盘→第二盘 相位 角距/容许度"
@@ -1531,7 +1609,7 @@ template <std::size_t N>
     }
     constexpr float kRowTop = 404.0f;
     const std::size_t columns =
-        (transit || relationship || solar_arc) &&
+        (transit || relationship || progression || solar_arc) &&
                 aspects.size() > 48 ? 3 : 2;
     const std::size_t rows_per_column =
         aspects.empty()
@@ -1546,7 +1624,8 @@ template <std::size_t N>
                   (kAvailableBottom - kRowTop) /
                       static_cast<float>(rows_per_column));
     const float font_size = std::min(
-        (transit || relationship || solar_arc) && columns == 3
+        (transit || relationship || progression || solar_arc) &&
+                columns == 3
             ? 9.4f : 10.8f,
         row_height * 0.62f);
     TextStyle body;
