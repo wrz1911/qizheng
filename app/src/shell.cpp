@@ -123,6 +123,14 @@ void clear_transit_search_hover(ShellState& state) noexcept {
     state.transit_search_close_hovered = false;
 }
 
+void clear_relationship_filter_hover(
+    ShellState& state) noexcept {
+    state.relationship_filter_aspect_hover = -1;
+    state.relationship_filter_body_hover = -1;
+    state.relationship_filter_apply_hovered = false;
+    state.relationship_filter_close_hovered = false;
+}
+
 void close_input_panel(ShellState& state) noexcept {
     state.input_open = false;
     state.input_focus = -1;
@@ -251,6 +259,7 @@ void open_input_panel(ShellState& state, const ShellViews& views) {
     close_partner_panel(state);
     close_composite_panel(state);
     close_transit_search_panel(state);
+    close_relationship_filter_panel(state);
     state.menu_open = false;
     state.hovered_item = -1;
     state.input_open = true;
@@ -342,6 +351,7 @@ void open_partner_panel(ShellState& state, const ShellViews& views) {
     }
     close_composite_panel(state);
     close_transit_search_panel(state);
+    close_relationship_filter_panel(state);
     state.menu_open = false;
     state.hovered_item = -1;
     state.partner_open = true;
@@ -423,6 +433,7 @@ void open_composite_panel(ShellState& state,
     }
     close_partner_panel(state);
     close_transit_search_panel(state);
+    close_relationship_filter_panel(state);
     state.menu_open = false;
     state.hovered_item = -1;
     state.composite_open = true;
@@ -463,6 +474,125 @@ void open_composite_panel(ShellState& state,
         const std::size_t end = values[index].size();
         (void)state.composite_edits[index]->set_selection(end, end);
     }
+}
+
+[[nodiscard]] libliui_result draw_relationship_filter_panel(
+    libliui::ui::Canvas& ui_canvas, ShellState& state) {
+    const Rect panel = state.relationship_filter_panel_rect;
+    const ShellRelationshipFilterLayout layout =
+        shell_relationship_filter_layout(panel);
+
+    if (const auto result =
+            ui_canvas.fill(panel, 10.0f, ThemeColor::elevated);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result =
+            ui_canvas.stroke(panel, 10.0f, 1.0f, ThemeColor::border);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result = ui_canvas.draw_text(
+            panel.x + 20.0f, panel.y + 30.0f, "关系盘相位筛选",
+            TextRole::title, ThemeColor::text);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result = ui_canvas.draw_text(
+            panel.x + 20.0f, panel.y + 52.0f,
+            "只筛选跨盘相位表与连线；互落宫位与两盘升中不变。",
+            TextRole::caption, ThemeColor::text_dim);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result = ui_canvas.draw_text(
+            panel.x + 20.0f, panel.y + 74.0f, "相位分组",
+            TextRole::caption, ThemeColor::text_dim);
+        !result) {
+        return result.error().code;
+    }
+    static constexpr std::array<std::string_view, 3>
+        kAspectLabels = {"全部", "合冲刑", "六合拱"};
+    SegmentedDesc aspect_desc;
+    aspect_desc.labels = kAspectLabels;
+    aspect_desc.selected =
+        std::clamp(state.relationship_filter_aspect, 0, 2);
+    aspect_desc.hovered = state.relationship_filter_aspect_hover;
+    aspect_desc.height = layout.aspect_control.height;
+    if (const auto result = libliui::ui::draw_segmented(
+            ui_canvas, layout.aspect_control, aspect_desc);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result = ui_canvas.draw_text(
+            panel.x + 20.0f, panel.y + 134.0f,
+            "星体（任一侧）", TextRole::caption,
+            ThemeColor::text_dim);
+        !result) {
+        return result.error().code;
+    }
+    static constexpr std::array<std::string_view, 11>
+        kBodyLabels = {"全部", "日", "月", "水", "金", "火",
+                       "木", "土", "天", "海", "冥"};
+    SegmentedDesc body_desc;
+    body_desc.labels = kBodyLabels;
+    body_desc.selected =
+        std::clamp(state.relationship_filter_body, 0, 10);
+    body_desc.hovered = state.relationship_filter_body_hover;
+    body_desc.height = layout.body_control.height;
+    if (const auto result = libliui::ui::draw_segmented(
+            ui_canvas, layout.body_control, body_desc);
+        !result) {
+        return result.error().code;
+    }
+    if (!state.relationship_filter_error.empty()) {
+        if (const auto result = ui_canvas.draw_text(
+                panel.x + 20.0f, panel.y + 252.0f,
+                state.relationship_filter_error, TextRole::caption,
+                ThemeColor::danger);
+            !result) {
+            return result.error().code;
+        }
+    } else if (const auto result = ui_canvas.draw_text(
+                   panel.x + 20.0f, panel.y + 252.0f,
+                   "只保留所选相位分组或星体；不作吉凶评价。",
+                   TextRole::caption, ThemeColor::text_dim);
+               !result) {
+        return result.error().code;
+    }
+    if (const auto result = ui_canvas.draw_text(
+            panel.x + 20.0f, panel.y + 284.0f,
+            "Esc 取消 · 回车应用", TextRole::caption,
+            ThemeColor::text_dim);
+        !result) {
+        return result.error().code;
+    }
+
+    ButtonDesc apply_desc;
+    apply_desc.label = "应用";
+    apply_desc.kind = libliui::ui::ButtonKind::primary;
+    apply_desc.height = layout.apply_button.height;
+    if (state.relationship_filter_apply_hovered) {
+        apply_desc.state = ButtonState::hovered;
+    }
+    if (const auto result = libliui::ui::draw_button(
+            ui_canvas, layout.apply_button, apply_desc);
+        !result) {
+        return result.error().code;
+    }
+    ButtonDesc close_desc;
+    close_desc.label = "取消";
+    close_desc.kind = libliui::ui::ButtonKind::secondary;
+    close_desc.height = layout.close_button.height;
+    if (state.relationship_filter_close_hovered) {
+        close_desc.state = ButtonState::hovered;
+    }
+    if (const auto result = libliui::ui::draw_button(
+            ui_canvas, layout.close_button, close_desc);
+        !result) {
+        return result.error().code;
+    }
+    return LIBLIUI_RESULT_OK;
 }
 
 [[nodiscard]] libliui_result draw_composite_panel(
@@ -1340,6 +1470,20 @@ ShellCompositeLayout shell_composite_layout(
     };
 }
 
+ShellRelationshipFilterLayout shell_relationship_filter_layout(
+    const Rect& panel) noexcept {
+    return ShellRelationshipFilterLayout{
+        .aspect_control = Rect{panel.x + 20.0f, panel.y + 90.0f,
+                               500.0f, 36.0f},
+        .body_control = Rect{panel.x + 20.0f, panel.y + 150.0f,
+                             500.0f, 36.0f},
+        .apply_button = Rect{panel.x + 20.0f, panel.y + 200.0f,
+                             100.0f, 36.0f},
+        .close_button = Rect{panel.x + 132.0f, panel.y + 200.0f,
+                             100.0f, 36.0f},
+    };
+}
+
 ShellTransitSearchLayout shell_transit_search_layout(
     const Rect& panel) noexcept {
     return ShellTransitSearchLayout{
@@ -1375,6 +1519,13 @@ void close_transit_search_panel(ShellState& state) noexcept {
     state.transit_search_error.clear();
     state.transit_search_page = 0;
     clear_transit_search_hover(state);
+}
+
+void close_relationship_filter_panel(ShellState& state) noexcept {
+    state.relationship_filter_open = false;
+    state.relationship_filter_apply_requested = false;
+    state.relationship_filter_error.clear();
+    clear_relationship_filter_hover(state);
 }
 
 [[nodiscard]] bool ensure_transit_search_edits(ShellState& state) {
@@ -1438,6 +1589,7 @@ void open_transit_search_panel(ShellState& state,
     close_input_panel(state);
     close_partner_panel(state);
     close_composite_panel(state);
+    close_relationship_filter_panel(state);
     state.menu_open = false;
     state.hovered_item = -1;
     state.transit_search_open = true;
@@ -1476,6 +1628,39 @@ void open_transit_search_panel(ShellState& state,
     }
 }
 
+void open_relationship_filter_panel(ShellState& state,
+                                    const ShellViews& views) {
+    close_input_panel(state);
+    close_partner_panel(state);
+    close_composite_panel(state);
+    close_transit_search_panel(state);
+    state.menu_open = false;
+    state.hovered_item = -1;
+    state.relationship_filter_open = true;
+    state.relationship_filter_apply_requested = false;
+    state.relationship_filter_error.clear();
+    clear_relationship_filter_hover(state);
+    const RelationshipFilter fallback;
+    const RelationshipFilter& current =
+        views.relationship_filter != nullptr
+            ? *views.relationship_filter
+            : fallback;
+    state.relationship_filter_aspect =
+        std::clamp(static_cast<int>(current.aspect_group), 0, 2);
+    state.relationship_filter_body = 0;
+    if (current.body) {
+        const auto found = std::find(
+            qizheng::western::kBodyOrder.begin(),
+            qizheng::western::kBodyOrder.end(), *current.body);
+        if (found != qizheng::western::kBodyOrder.end()) {
+            state.relationship_filter_body =
+                static_cast<int>(found -
+                                 qizheng::western::kBodyOrder.begin()) +
+                1;
+        }
+    }
+}
+
 int shell_segment_at(const Rect& rect, int count, float x,
                      float y) noexcept {
     if (count <= 0 || rect.width <= 0.0f || !contains(rect, x, y)) {
@@ -1504,7 +1689,8 @@ bool select_chart_kind(ShellState& state, ChartKind kind) noexcept {
     const bool changed = state.kind != kind || state.menu_open ||
                          state.hovered_item != -1 || state.input_open ||
                          state.partner_open || state.composite_open ||
-                         state.transit_search_open;
+                         state.transit_search_open ||
+                         state.relationship_filter_open;
     state.kind = kind;
     state.menu_open = false;
     state.hovered_item = -1;
@@ -1520,6 +1706,9 @@ bool select_chart_kind(ShellState& state, ChartKind kind) noexcept {
     if (state.transit_search_open) {
         close_transit_search_panel(state);
     }
+    if (state.relationship_filter_open) {
+        close_relationship_filter_panel(state);
+    }
     return changed;
 }
 
@@ -1534,6 +1723,9 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
         shell_composite_layout(state.composite_panel_rect);
     const ShellTransitSearchLayout transit_search_layout =
         shell_transit_search_layout(state.transit_search_panel_rect);
+    const ShellRelationshipFilterLayout relationship_filter_layout =
+        shell_relationship_filter_layout(
+            state.relationship_filter_panel_rect);
     bool changed = false;
 
     auto update_hover = [&] {
@@ -1553,6 +1745,9 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
             contains(state.composite_button_rect, event.x, event.y));
         set(state.transit_search_button_hovered,
             contains(state.transit_search_button_rect, event.x,
+                     event.y));
+        set(state.relationship_filter_button_hovered,
+            contains(state.relationship_filter_button_rect, event.x,
                      event.y));
         int item = -1;
         if (state.menu_open) {
@@ -1695,6 +1890,32 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
         set(state.transit_search_prev_hovered, search_prev);
         set(state.transit_search_next_hovered, search_next);
         set(state.transit_search_close_hovered, search_close);
+
+        int filter_aspect = -1;
+        int filter_body = -1;
+        bool filter_apply = false;
+        bool filter_close = false;
+        if (state.relationship_filter_open) {
+            filter_aspect = shell_segment_at(
+                relationship_filter_layout.aspect_control, 3,
+                event.x, event.y);
+            filter_body = shell_segment_at(
+                relationship_filter_layout.body_control,
+                static_cast<int>(
+                    qizheng::western::kBodyCount) +
+                    1,
+                event.x, event.y);
+            filter_apply = contains(
+                relationship_filter_layout.apply_button, event.x,
+                event.y);
+            filter_close = contains(
+                relationship_filter_layout.close_button, event.x,
+                event.y);
+        }
+        set(state.relationship_filter_aspect_hover, filter_aspect);
+        set(state.relationship_filter_body_hover, filter_body);
+        set(state.relationship_filter_apply_hovered, filter_apply);
+        set(state.relationship_filter_close_hovered, filter_close);
     };
 
     switch (event.type) {
@@ -1723,6 +1944,10 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                 state.transit_search_button_hovered = false;
                 changed = true;
             }
+            if (state.relationship_filter_button_hovered) {
+                state.relationship_filter_button_hovered = false;
+                changed = true;
+            }
             if (state.hovered_item != -1) {
                 state.hovered_item = -1;
                 changed = true;
@@ -1749,13 +1974,18 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                 state.transit_search_apply_hovered ||
                 state.transit_search_prev_hovered ||
                 state.transit_search_next_hovered ||
-                state.transit_search_close_hovered) {
+                state.transit_search_close_hovered ||
+                state.relationship_filter_aspect_hover != -1 ||
+                state.relationship_filter_body_hover != -1 ||
+                state.relationship_filter_apply_hovered ||
+                state.relationship_filter_close_hovered) {
                 changed = true;
             }
             clear_input_hover(state);
             clear_partner_hover(state);
             clear_composite_hover(state);
             clear_transit_search_hover(state);
+            clear_relationship_filter_hover(state);
             break;
         case PointerEventType::press:
             if (!press_left(event)) {
@@ -1770,6 +2000,7 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                     close_partner_panel(state);
                     close_composite_panel(state);
                     close_transit_search_panel(state);
+                    close_relationship_filter_panel(state);
                 }
                 changed = true;
                 break;
@@ -1808,6 +2039,16 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                     close_transit_search_panel(state);
                 } else {
                     open_transit_search_panel(state, views);
+                }
+                changed = true;
+                break;
+            }
+            if (contains(state.relationship_filter_button_rect,
+                         event.x, event.y)) {
+                if (state.relationship_filter_open) {
+                    close_relationship_filter_panel(state);
+                } else {
+                    open_relationship_filter_panel(state, views);
                 }
                 changed = true;
                 break;
@@ -1932,6 +2173,38 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                 if (!contains(state.composite_panel_rect, event.x,
                               event.y)) {
                     close_composite_panel(state);
+                    changed = true;
+                }
+                break;
+            }
+            if (state.relationship_filter_open) {
+                if (state.relationship_filter_aspect_hover >= 0) {
+                    state.relationship_filter_aspect =
+                        state.relationship_filter_aspect_hover;
+                    state.relationship_filter_error.clear();
+                    changed = true;
+                    break;
+                }
+                if (state.relationship_filter_body_hover >= 0) {
+                    state.relationship_filter_body =
+                        state.relationship_filter_body_hover;
+                    state.relationship_filter_error.clear();
+                    changed = true;
+                    break;
+                }
+                if (state.relationship_filter_apply_hovered) {
+                    state.relationship_filter_apply_requested = true;
+                    changed = true;
+                    break;
+                }
+                if (state.relationship_filter_close_hovered) {
+                    close_relationship_filter_panel(state);
+                    changed = true;
+                    break;
+                }
+                if (!contains(state.relationship_filter_panel_rect,
+                              event.x, event.y)) {
+                    close_relationship_filter_panel(state);
                     changed = true;
                 }
                 break;
@@ -2226,6 +2499,20 @@ bool handle_shell_key(ShellState& state,
         }
         return true;
     }
+    if (state.relationship_filter_open) {
+        if (!event.pressed) {
+            return true;
+        }
+        if (event.keysym == XKB_KEY_Escape) {
+            close_relationship_filter_panel(state);
+            return true;
+        }
+        if (event.keysym == XKB_KEY_Return ||
+            event.keysym == XKB_KEY_KP_Enter) {
+            state.relationship_filter_apply_requested = true;
+        }
+        return true;
+    }
     if (state.transit_search_open) {
         if (!event.pressed) {
             return true;
@@ -2349,6 +2636,30 @@ TransitSearchDraft shell_transit_search_draft(
     draft.start_text = text(0);
     draft.end_text = text(1);
     return draft;
+}
+
+RelationshipFilter shell_relationship_filter_draft(
+    const ShellState& state) {
+    RelationshipFilter filter;
+    switch (std::clamp(state.relationship_filter_aspect, 0, 2)) {
+        case 0:
+            filter.aspect_group = RelationshipAspectGroup::All;
+            break;
+        case 1:
+            filter.aspect_group = RelationshipAspectGroup::Hard;
+            break;
+        default:
+            filter.aspect_group = RelationshipAspectGroup::Soft;
+            break;
+    }
+    if (state.relationship_filter_body > 0 &&
+        state.relationship_filter_body <=
+            static_cast<int>(qizheng::western::kBodyCount)) {
+        filter.body = qizheng::western::kBodyOrder[
+            static_cast<std::size_t>(
+                state.relationship_filter_body - 1)];
+    }
+    return filter;
 }
 
 CompositeInputDraft shell_composite_input_draft(
@@ -2804,6 +3115,41 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
         state.transit_search_button_rect = Rect{};
     }
 
+    const bool show_relationship_filter =
+        state.kind == ChartKind::WesternRelationship;
+    if (show_relationship_filter) {
+        ButtonDesc filter_desc;
+        filter_desc.label = "相位筛选";
+        filter_desc.kind = libliui::ui::ButtonKind::secondary;
+        filter_desc.height = 30.0f;
+        auto filter_size =
+            libliui::ui::measure_button(ui_canvas, filter_desc);
+        if (!filter_size) {
+            return filter_size.error().code;
+        }
+        const Rect& anchor =
+            show_search ? state.transit_search_button_rect
+                        : state.composite_button_rect;
+        state.relationship_filter_button_rect =
+            Rect{anchor.x + anchor.width + 8.0f,
+                 content.y +
+                     (bar_height - filter_size->height) * 0.5f,
+                 filter_size->width, filter_size->height};
+        if (state.relationship_filter_open) {
+            filter_desc.state = ButtonState::pressed;
+        } else if (state.relationship_filter_button_hovered) {
+            filter_desc.state = ButtonState::hovered;
+        }
+        if (const auto result = libliui::ui::draw_button(
+                ui_canvas, state.relationship_filter_button_rect,
+                filter_desc);
+            !result) {
+            return result.error().code;
+        }
+    } else {
+        state.relationship_filter_button_rect = Rect{};
+    }
+
     const std::string hint = hint_text(state.kind, views);
     auto hint_style =
         ui_canvas.text_style(TextRole::caption, ThemeColor::text_dim);
@@ -2814,9 +3160,11 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
             const float hint_x = content.x + content.width - 14.0f -
                                  *hint_width;
             const Rect& last_button =
-                show_search
-                    ? state.transit_search_button_rect
-                    : state.composite_button_rect;
+                show_relationship_filter
+                    ? state.relationship_filter_button_rect
+                    : (show_search
+                           ? state.transit_search_button_rect
+                           : state.composite_button_rect);
             const float usable =
                 content.x + content.width - 14.0f -
                 (last_button.x + last_button.width + 12.0f);
@@ -2904,6 +3252,27 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
         Rect{transit_search_panel_x, transit_search_panel_y,
              kShellTransitSearchPanelWidth,
              kShellTransitSearchPanelHeight};
+
+    float relationship_filter_panel_x =
+        state.relationship_filter_button_rect.x;
+    float relationship_filter_panel_y =
+        state.relationship_filter_button_rect.y +
+        state.relationship_filter_button_rect.height + 4.0f;
+    relationship_filter_panel_x = std::max(
+        std::min(relationship_filter_panel_x,
+                 content.x + content.width -
+                     kShellRelationshipFilterPanelWidth - 8.0f),
+        content.x + 8.0f);
+    relationship_filter_panel_y = std::max(
+        std::min(relationship_filter_panel_y,
+                 content.y + content.height -
+                     kShellRelationshipFilterPanelHeight - 8.0f),
+        content.y + 8.0f);
+    state.relationship_filter_panel_rect =
+        Rect{relationship_filter_panel_x,
+             relationship_filter_panel_y,
+             kShellRelationshipFilterPanelWidth,
+             kShellRelationshipFilterPanelHeight};
 
     const Rect page_area{content.x, content.y + bar_height,
                          content.width, content.height - bar_height};
@@ -3034,6 +3403,13 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
             matching_search_current(state, views);
         if (const auto result = draw_transit_search_panel(
                 ui_canvas, state, search_current);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    }
+    if (state.relationship_filter_open) {
+        if (const auto result = draw_relationship_filter_panel(
+                ui_canvas, state);
             result != LIBLIUI_RESULT_OK) {
             return result;
         }

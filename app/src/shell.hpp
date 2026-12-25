@@ -39,6 +39,10 @@ inline constexpr float kShellCompositePanelHeight = 310.0f;
 inline constexpr float kShellTransitSearchPanelWidth = 540.0f;
 inline constexpr float kShellTransitSearchPanelHeight = 560.0f;
 
+/// 关系盘相位筛选面板的固定窗口逻辑尺寸。
+inline constexpr float kShellRelationshipFilterPanelWidth = 540.0f;
+inline constexpr float kShellRelationshipFilterPanelHeight = 310.0f;
+
 /// 应用支持的十个盘种。
 enum class ChartKind : std::uint8_t {
     Qizheng,
@@ -165,6 +169,7 @@ struct ShellViews {
     const PartnerInputCurrent* partner = nullptr;
     const CompositeInputCurrent* composite_input = nullptr;
     const TransitSearchCurrent* transit_search = nullptr;
+    const RelationshipFilter* relationship_filter = nullptr;
 };
 
 /// 输入面板内控件的窗口坐标布局；只依赖面板矩形，便于无头命中测试。
@@ -236,6 +241,18 @@ struct ShellTransitSearchLayout {
 };
 
 [[nodiscard]] ShellTransitSearchLayout shell_transit_search_layout(
+    const libliui::core::Rect& panel) noexcept;
+
+/// 关系盘相位筛选面板内控件的窗口坐标布局。
+struct ShellRelationshipFilterLayout {
+    libliui::core::Rect aspect_control{};
+    libliui::core::Rect body_control{};
+    libliui::core::Rect apply_button{};
+    libliui::core::Rect close_button{};
+};
+
+[[nodiscard]] ShellRelationshipFilterLayout
+shell_relationship_filter_layout(
     const libliui::core::Rect& panel) noexcept;
 
 /// 返回分段控件中命中的段号（0 起），未命中返回 -1。
@@ -329,6 +346,18 @@ struct ShellState {
     bool transit_search_close_hovered = false;
     bool transit_search_apply_requested = false;
     std::size_t transit_search_page = 0;
+    bool relationship_filter_button_hovered = false;
+    libliui::core::Rect relationship_filter_button_rect{};
+    bool relationship_filter_open = false;
+    libliui::core::Rect relationship_filter_panel_rect{};
+    int relationship_filter_aspect = 0;
+    int relationship_filter_body = 0;
+    int relationship_filter_aspect_hover = -1;
+    int relationship_filter_body_hover = -1;
+    bool relationship_filter_apply_hovered = false;
+    bool relationship_filter_close_hovered = false;
+    bool relationship_filter_apply_requested = false;
+    std::string relationship_filter_error;
 };
 
 /// 盘种菜单项；当前盘种带 `checked` 标志，顺序固定为七政四余、西洋占星、
@@ -365,12 +394,19 @@ void close_composite_panel(ShellState& state) noexcept;
 /// 关闭流年搜索面板并清除草稿焦点与错误。
 void close_transit_search_panel(ShellState& state) noexcept;
 
+/// 关闭关系盘相位筛选面板并清除草稿错误。
+void close_relationship_filter_panel(ShellState& state) noexcept;
+
 /// 从组合盘宫头/参考地点面板收集当前草稿。
 [[nodiscard]] CompositeInputDraft shell_composite_input_draft(
     const ShellState& state);
 
 /// 从流年搜索面板收集当前草稿。
 [[nodiscard]] TransitSearchDraft shell_transit_search_draft(
+    const ShellState& state);
+
+/// 从关系盘相位筛选面板收集当前草稿。
+[[nodiscard]] RelationshipFilter shell_relationship_filter_draft(
     const ShellState& state);
 
 /// 绘制顶部菜栏、时间/地点面板、当前盘种页面与弹出的盘种菜单。

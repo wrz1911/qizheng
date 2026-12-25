@@ -72,6 +72,7 @@ host 的 grant 提供：
 | `qizheng:object:topbar.partner` | button | `click` | 顶部“第二盘”按钮；打开/收起第二盘输入面板 |
 | `qizheng:object:topbar.composite_reference` | button | `click` | 顶部“参考地点”按钮；打开/收起组合盘宫头/参考地点面板 |
 | `qizheng:object:topbar.transit_search` | button | `click` | 流年/推运/太阳弧页存在；顶部按钮名分别为“流年搜索”/“推运搜索”/“太阳弧搜索”；历史 ID 沿用 `transit_search`；打开/收起对应日期范围搜索面板 |
+| `qizheng:object:topbar.relationship_filter` | button | `click` | 关系盘页存在；顶部“相位筛选”按钮；打开/收起跨盘相位筛选面板；其他盘种不创建该节点 |
 | `qizheng:object:chart_menu.qizheng` | menu_item | `click` | 菜单展开时才存在；切到七政四余，当前项带 checked |
 | `qizheng:object:chart_menu.western` | menu_item | `click` | 菜单展开时才存在；切到西洋占星，当前项带 checked |
 | `qizheng:object:chart_menu.solar_return` | menu_item | `click` | 菜单展开时才存在；切到太阳返照，当前项带 checked |
@@ -138,6 +139,22 @@ host 的 grant 提供：
 | `qizheng:object:transit_search.prev` | button | `click` | 搜索面板打开时才存在；上一页；首页时带 disabled 标志 |
 | `qizheng:object:transit_search.next` | button | `click` | 搜索面板打开时才存在；下一页；末页时带 disabled 标志 |
 | `qizheng:object:transit_search.close` | button | `click` | 搜索面板打开时才存在；取消并关闭面板 |
+| `qizheng:object:relationship_filter.aspect.all` | radio_button | `click` | 关系盘相位筛选面板打开时才存在；相位分组草稿“全部”；当前项带 checked |
+| `qizheng:object:relationship_filter.aspect.hard` | radio_button | `click` | 同上；相位分组草稿“合冲刑”（合相/冲相/刑相） |
+| `qizheng:object:relationship_filter.aspect.soft` | radio_button | `click` | 同上；相位分组草稿“六合拱”（六合/拱相） |
+| `qizheng:object:relationship_filter.body.all` | radio_button | `click` | 同上；星体草稿“全部”（不限星体） |
+| `qizheng:object:relationship_filter.body.sun` | radio_button | `click` | 同上；星体草稿“日”（匹配跨盘相位任一侧） |
+| `qizheng:object:relationship_filter.body.moon` | radio_button | `click` | 同上；星体草稿“月” |
+| `qizheng:object:relationship_filter.body.mercury` | radio_button | `click` | 同上；星体草稿“水” |
+| `qizheng:object:relationship_filter.body.venus` | radio_button | `click` | 同上；星体草稿“金” |
+| `qizheng:object:relationship_filter.body.mars` | radio_button | `click` | 同上；星体草稿“火” |
+| `qizheng:object:relationship_filter.body.jupiter` | radio_button | `click` | 同上；星体草稿“木” |
+| `qizheng:object:relationship_filter.body.saturn` | radio_button | `click` | 同上；星体草稿“土” |
+| `qizheng:object:relationship_filter.body.uranus` | radio_button | `click` | 同上；星体草稿“天” |
+| `qizheng:object:relationship_filter.body.neptune` | radio_button | `click` | 同上；星体草稿“海” |
+| `qizheng:object:relationship_filter.body.pluto` | radio_button | `click` | 同上；星体草稿“冥” |
+| `qizheng:object:relationship_filter.apply` | button | `click` | 关系盘相位筛选面板打开时才存在；请求按草稿重建关系盘，面板随后关闭 |
+| `qizheng:object:relationship_filter.close` | button | `click` | 关系盘相位筛选面板打开时才存在；取消并关闭面板 |
 
 状态节点：
 
@@ -207,9 +224,15 @@ host 的 grant 提供：
 | `state.composite` | 组合盘信息（第一盘/第二盘 UT1、地点一/地点二、合成说明）；不可用时为空 |
 | `state.relationship` | 关系盘信息（第一盘/第二盘 UT1、地点一/地点二、跨盘说明）；不可用时为空 |
 | `state.comparison` | 比较盘信息（第一盘/第二盘时间、地点、上升/中天/宫制四行）；不可用时为空 |
-| `state.relationship_partner_ascendant` | 关系盘第二盘上升（星座度数文本）；非关系盘或不可用时为空 |
-| `state.relationship_partner_midheaven` | 关系盘第二盘中天（星座度数文本）；非关系盘或不可用时为空 |
-| `state.relationship_partner_houses` | 关系盘第二盘十二宫宫头，格式 `1宫 天秤 27°25′ · … · 12宫 天秤 1°48′`；非关系盘或不可用时为空 |
+| `state.relationship_partner_ascendant` | 关系盘第二盘上升（星座度数文本）；关系盘视图不可用时为空；切换盘种后仍保留最近构建的关系盘视图状态 |
+| `state.relationship_partner_midheaven` | 关系盘第二盘中天（星座度数文本）；关系盘视图不可用时为空；切换盘种后仍保留最近构建的关系盘视图状态 |
+| `state.relationship_partner_houses` | 关系盘第二盘十二宫宫头，格式 `1宫 天秤 27°25′ · … · 12宫 天秤 1°48′`；关系盘视图不可用时为空；切换盘种后仍保留最近构建的关系盘视图状态 |
+| `state.relationship_aspect_count` | 当前关系盘跨盘相位条数（应用筛选后）；关系盘视图不可用时为 `0`；切换盘种后仍保留最近构建的关系盘视图状态 |
+| `state.relationship_aspects` | 当前关系盘跨盘相位文本，格式如 `日月 六合 58.3°/1.7° · 日水 刑相 96.1°/6.1°`（` · ` 分隔，筛选后只含保留项）；关系盘视图不可用时为空；切换盘种后仍保留最近构建的关系盘视图状态 |
+| `state.relationship_filter_label` | 已提交的关系盘相位筛选文本，如 `合冲刑`、`日`、`合冲刑 · 月`；无筛选或关系盘视图不可用时为空 |
+| `state.relationship_filter_open` | 关系盘相位筛选面板是否展开（`true`/`false`） |
+| `state.relationship_filter_aspect` | 筛选面板草稿分组序号：`0` 全部、`1` 合冲刑、`2` 六合拱；关闭面板后保留草稿值 |
+| `state.relationship_filter_body` | 筛选面板草稿星体序号：`0` 全部、`1` 日、`2` 月、`3` 水、`4` 金、`5` 火、`6` 木、`7` 土、`8` 天、`9` 海、`10` 冥（与 `western::kBodyOrder` 一致）；关闭面板后保留草稿值 |
 
 `input.*` 只在面板打开时投影。`state.input_time_basis` 与
 `state.input_house_system` 反映面板选择，即使已取消也可能保留上次草稿
@@ -281,6 +304,20 @@ UT1 … · 地点一 北纬 … · 东经 … · 地点二 北纬 … · 东经 
 对应关系盘页“关系盘面”块中的第二盘升中、左栏“两盘十二宫宫头”的
 第二盘列以及圆盘上的细蓝第二盘宫头线；第一盘升中与宫头仍在画面中展示，
 `state.relationship` 本身不扩充这些字段。
+关系盘相关视图状态由主程序持有的最近一次关系盘视图提供，切换盘种
+不会清空；筛选面板的打开状态在切换盘种时关闭，草稿序号保留。
+关系盘跨盘相位筛选面板只作用于跨盘相位表与圆盘中心连线；互落宫位、
+两盘宫头/升中、`state.relationship` 五行关系信息与页脚均不筛选。
+`state.relationship_filter_aspect`/`body` 是面板草稿，切换分段不会改变
+已提交筛选；点击 `relationship_filter.apply` 或按回车后主程序重建关系盘，
+`state.relationship_filter_label`/`aspect_count`/`aspects` 与页面标题同步
+更新，面板关闭；重建失败时保留上一份关系盘视图，面板保持打开并在
+面板内显示错误文本（没有独立的 LAP 错误状态，可继续观察面板与旧视图）。
+`relationship_filter.close`、`Esc` 与点击面板外关闭面板并丢弃草稿；
+点击顶部按钮可收起/重新打开，重新打开时用已提交筛选预填草稿。
+切换盘种、打开时间/地点、第二盘、参考地点或日期搜索面板会关闭该面板；
+主盘或第二盘更新后已提交筛选继续作用于关系盘。关系盘筛选没有独立
+命令行参数，也不持久化到配置文件。
 `state.comparison` 对应比较盘视图中的四行摘要，格式为
 `第一盘时间 UT1 … · 北纬 … · 东经 … · 第一盘角度 上升 … · 中天 … · 宫制
 · 第二盘时间 … · 第二盘角度 …`；两盘各自独立计算，第二盘面板更新或
@@ -677,6 +714,18 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   中天、三列两盘宫头表、圆盘上浅灰第一盘与细蓝第二盘两套宫头线（蓝线
   对应第二盘数值且说明含灰/蓝线图例）、关系十曜互落宫位表、跨盘相位表
   与关系信息块；
+- 关系盘相位筛选的 LAP 验证：点击 `topbar.relationship_filter` 后
+  `state.relationship_filter_open` 为 `true`，`relationship_filter.aspect.*`、
+  `relationship_filter.body.*`、`relationship_filter.apply` 与 `.close`
+  可见；选择 `relationship_filter.aspect.hard` 并应用后
+  `state.relationship_filter_label` 为“合冲刑”，
+  `state.relationship_aspects` 只含合相/冲相/刑相且条数等于
+  `state.relationship_aspect_count`；再选 `relationship_filter.body.sun`
+  并应用后只保留任一侧为日的相位；第二盘时刻改为 2011-06-01 后筛选
+  标签与筛选结果保留；清除筛选后标签为空且条数恢复；真实快照核对
+  “相位筛选”按钮、面板、筛选后标题与圆盘连线，以及打开面板时的预填；
+  硬筛选应用由真实指针注入（`input.inject` 的 `pointer` press）触发，
+  星体筛选应用由真实键盘 `Return` 触发，验证主程序指针/键盘回调；
 - 西洋比较盘的 LAP 验证：以 `--chart-kind western` 启动，第二盘参数
   提供上海 UTC 与经纬度，打开十项菜单点击 `chart_menu.comparison` 后
   `state.chart_kind` 为 `comparison`、标签为“比较盘”；`state.comparison`

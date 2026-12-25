@@ -54,6 +54,24 @@ struct WesternRelationshipLine {
     western::AspectKind kind = western::AspectKind::Conjunction;
 };
 
+/// 关系盘跨盘相位类别筛选；合冲刑与六合拱只是按相位类型分组，不作
+/// 吉凶或“硬/软”评价。
+enum class RelationshipAspectGroup : std::uint8_t {
+    All,
+    /// 合相、冲相、刑相。
+    Hard,
+    /// 六合、拱相。
+    Soft,
+};
+
+/// 关系盘跨盘相位筛选；体为空表示不限星体，否则保留任一侧为该星体的
+/// 相位。
+struct RelationshipFilter {
+    RelationshipAspectGroup aspect_group =
+        RelationshipAspectGroup::All;
+    std::optional<Body> body;
+};
+
 /// 推运→本命相位连线使用的星体对与相位类型。
 struct WesternProgressedLine {
     Body progressed_body = Body::Sun;
@@ -145,6 +163,8 @@ struct WesternViewModel {
     std::vector<WesternAspectRow> relationship_aspects;
     /// 关系盘跨盘相位连线；进入其他盘种时为空。
     std::vector<WesternRelationshipLine> relationship_lines;
+    /// 当前关系盘相位筛选的显示文本（如“合冲刑 · 日”）；未筛选时为空。
+    std::string relationship_filter_label;
     /// 关系盘第二盘上升/中天与十二宫宫头文本；进入其他盘种为空。
     std::string relationship_partner_ascendant;
     std::string relationship_partner_midheaven;
@@ -267,11 +287,13 @@ make_western_composite_view_model(
 /// `relationship_partner_ascendant`/`relationship_partner_midheaven` 与
 /// `relationship_partner_houses` 保存第二盘自己的上升/中天与十二宫宫头，
 /// 供页面并列展示（第一盘仍为视图的 `ascendant`/`midheaven`/`houses`）。
+/// `filter` 只过滤跨盘相位表与连线；互落宫位、两盘宫头和升中不受筛选。
 [[nodiscard]] std::expected<WesternViewModel, std::string>
 make_western_relationship_view_model(
     const EphemerisProvider& provider,
     const western::ChartRequest& base_request,
-    const western::ChartRequest& partner_request);
+    const western::ChartRequest& partner_request,
+    const RelationshipFilter& filter = {});
 
 /// 由两张本命盘请求构建比较盘视图模型。
 ///

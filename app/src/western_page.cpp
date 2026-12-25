@@ -1855,11 +1855,16 @@ template <std::size_t N>
                   " · 自身 " +
                   std::to_string(view.transit_own_aspects.size()) + "）";
     } else {
+        std::string filter_suffix;
+        if (relationship && !view.relationship_filter_label.empty()) {
+            filter_suffix =
+                " · 筛选 " + view.relationship_filter_label;
+        }
         heading =
             (solar_arc ? "太阳弧相位（"
                      : composite ? "组合相位（"
                      : relationship ? "跨盘相位（" : "主要相位（") +
-            std::to_string(aspects.size()) + "）";
+            std::to_string(aspects.size()) + filter_suffix + "）";
     }
     if (const auto result = draw_section_heading(
             surface, kRightX, 354.0f, kRightWidth, heading);

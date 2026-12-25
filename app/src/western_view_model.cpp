@@ -121,6 +121,51 @@ make_aspect_row(const western::Aspect& aspect) {
     return row;
 }
 
+[[nodiscard]] bool relationship_aspect_matches(
+    const RelationshipFilter& filter,
+    const western::RelationshipAspect& aspect) noexcept {
+    if (filter.body &&
+        aspect.base_body != *filter.body &&
+        aspect.partner_body != *filter.body) {
+        return false;
+    }
+    switch (filter.aspect_group) {
+        case RelationshipAspectGroup::All:
+            return true;
+        case RelationshipAspectGroup::Hard:
+            return aspect.kind == western::AspectKind::Conjunction ||
+                   aspect.kind == western::AspectKind::Opposition ||
+                   aspect.kind == western::AspectKind::Square;
+        case RelationshipAspectGroup::Soft:
+            return aspect.kind == western::AspectKind::Sextile ||
+                   aspect.kind == western::AspectKind::Trine;
+    }
+    return true;
+}
+
+[[nodiscard]] std::string relationship_filter_label(
+    const RelationshipFilter& filter) {
+    std::string label;
+    if (filter.aspect_group == RelationshipAspectGroup::Hard) {
+        label = "合冲刑";
+    } else if (filter.aspect_group == RelationshipAspectGroup::Soft) {
+        label = "六合拱";
+    }
+    if (filter.body) {
+        const auto found =
+            std::find(western::kBodyOrder.begin(),
+                      western::kBodyOrder.end(), *filter.body);
+        if (found != western::kBodyOrder.end()) {
+            if (!label.empty()) {
+                label += " · ";
+            }
+            label += kBodyShortNames[static_cast<std::size_t>(
+                found - western::kBodyOrder.begin())];
+        }
+    }
+    return label;
+}
+
 }  // namespace
 
 WesternViewModel::WesternViewModel(western::Chart chart_value)
@@ -811,7 +856,8 @@ std::expected<WesternViewModel, std::string>
 make_western_relationship_view_model(
     const EphemerisProvider& provider,
     const western::ChartRequest& base_request,
-    const western::ChartRequest& partner_request) {
+    const western::ChartRequest& partner_request,
+    const RelationshipFilter& filter) {
     auto base_view = make_western_view_model(provider, base_request);
     if (!base_view) {
         return std::unexpected("relationship base: " +
@@ -874,6 +920,8 @@ make_western_relationship_view_model(
                            partner_request.location.longitude_deg)},
         WesternRow{"说明", "跨盘相位与互落宫位"},
     };
+    view.relationship_filter_label =
+        relationship_filter_label(filter);
     view.relationship_partner_ascendant =
         sign_degree_text(partner_view->chart.angles.ascendant_deg);
     view.relationship_partner_midheaven =
@@ -916,6 +964,9 @@ make_western_relationship_view_model(
         relationship->aspects.size());
     view.relationship_lines.reserve(relationship->aspects.size());
     for (const auto& aspect : relationship->aspects) {
+        if (!relationship_aspect_matches(filter, aspect)) {
+            continue;
+        }
         const auto first = std::find(
             western::kBodyOrder.begin(),
             western::kBodyOrder.end(), aspect.base_body);

@@ -960,6 +960,7 @@ int main() {
                     contains(relationship->footer, "第二盘 TDB") &&
                     relationship->relationship_table.size() ==
                         qizheng::western::kBodyCount &&
+                    relationship->relationship_filter_label.empty() &&
                     relationship->relationship_aspects.size() ==
                         expected->aspects.size() &&
                     relationship->relationship_lines.size() ==
@@ -1027,6 +1028,149 @@ int main() {
                 if (!ok) {
                     std::puts("relationship view mismatch");
                     ++failures;
+                }
+                const auto filter_accepts =
+                    [](const qizheng::western::RelationshipAspect&
+                           aspect,
+                       const qizheng::app::RelationshipFilter& filter) {
+                        const bool hard =
+                            aspect.kind ==
+                                qizheng::western::AspectKind::
+                                    Conjunction ||
+                            aspect.kind ==
+                                qizheng::western::AspectKind::
+                                    Opposition ||
+                            aspect.kind ==
+                                qizheng::western::AspectKind::Square;
+                        const bool soft =
+                            aspect.kind ==
+                                qizheng::western::AspectKind::Sextile ||
+                            aspect.kind ==
+                                qizheng::western::AspectKind::Trine;
+                        if (filter.aspect_group ==
+                                qizheng::app::
+                                    RelationshipAspectGroup::Hard &&
+                            !hard) {
+                            return false;
+                        }
+                        if (filter.aspect_group ==
+                                qizheng::app::
+                                    RelationshipAspectGroup::Soft &&
+                            !soft) {
+                            return false;
+                        }
+                        if (filter.body &&
+                            aspect.base_body != *filter.body &&
+                            aspect.partner_body != *filter.body) {
+                            return false;
+                        }
+                        return true;
+                    };
+                const auto count_matching =
+                    [&](const qizheng::app::RelationshipFilter&
+                            filter) {
+                        std::size_t count = 0;
+                        for (const auto& aspect : expected->aspects) {
+                            if (filter_accepts(aspect, filter)) {
+                                ++count;
+                            }
+                        }
+                        return count;
+                    };
+                struct RelationshipFilterCase {
+                    qizheng::app::RelationshipFilter filter;
+                    std::string_view label;
+                };
+                const std::array<RelationshipFilterCase, 4>
+                    filter_cases = {{
+                        {qizheng::app::RelationshipFilter{
+                             qizheng::app::
+                                 RelationshipAspectGroup::Hard,
+                             std::nullopt},
+                         "合冲刑"},
+                        {qizheng::app::RelationshipFilter{
+                             qizheng::app::
+                                 RelationshipAspectGroup::Soft,
+                             std::nullopt},
+                         "六合拱"},
+                        {qizheng::app::RelationshipFilter{
+                             qizheng::app::
+                                 RelationshipAspectGroup::All,
+                             qizheng::Body::Sun},
+                         "日"},
+                        {qizheng::app::RelationshipFilter{
+                             qizheng::app::
+                                 RelationshipAspectGroup::Hard,
+                             qizheng::Body::Moon},
+                         "合冲刑 · 月"},
+                    }};
+                for (const auto& item : filter_cases) {
+                    const auto filtered =
+                        qizheng::app::
+                            make_western_relationship_view_model(
+                                provider, western_request,
+                                partner_request, item.filter);
+                    if (!filtered) {
+                        std::puts(
+                            "relationship filter view failed");
+                        ++failures;
+                        continue;
+                    }
+                    const std::size_t expected_count =
+                        count_matching(item.filter);
+                    bool filter_ok =
+                        filtered->relationship_filter_label ==
+                            item.label &&
+                        filtered->relationship_aspects.size() ==
+                            expected_count &&
+                        filtered->relationship_lines.size() ==
+                            expected_count &&
+                        filtered->relationship_table.size() ==
+                            qizheng::western::kBodyCount &&
+                        filtered->relationship_rows.size() == 5 &&
+                        filtered->relationship_partner_ascendant ==
+                            relationship
+                                ->relationship_partner_ascendant &&
+                        filtered->relationship_partner_midheaven ==
+                            relationship
+                                ->relationship_partner_midheaven;
+                    for (const auto& line :
+                         filtered->relationship_lines) {
+                        if (item.filter.body &&
+                            line.base_body !=
+                                *item.filter.body &&
+                            line.partner_body !=
+                                *item.filter.body) {
+                            filter_ok = false;
+                        }
+                        if (item.filter.aspect_group ==
+                                qizheng::app::
+                                    RelationshipAspectGroup::Hard &&
+                            line.kind !=
+                                qizheng::western::AspectKind::
+                                    Conjunction &&
+                            line.kind !=
+                                qizheng::western::AspectKind::
+                                    Opposition &&
+                            line.kind !=
+                                qizheng::western::AspectKind::Square) {
+                            filter_ok = false;
+                        }
+                        if (item.filter.aspect_group ==
+                                qizheng::app::
+                                    RelationshipAspectGroup::Soft &&
+                            line.kind !=
+                                qizheng::western::AspectKind::Sextile &&
+                            line.kind !=
+                                qizheng::western::AspectKind::Trine) {
+                            filter_ok = false;
+                        }
+                    }
+                    if (!filter_ok) {
+                        std::puts(
+                            "relationship filter mismatch");
+                        ++failures;
+                    }
                 }
             }
             auto bad_partner = partner_request;
@@ -4154,6 +4298,143 @@ int main() {
             !mismatch_state.transit_search_edits[0]->text().empty() ||
             !mismatch_state.transit_search_edits[1]->text().empty()) {
             std::puts("search panel mode isolation mismatch");
+            ++failures;
+        }
+    }
+
+    {
+        const auto press_at = [](float x, float y) {
+            libliui::core::PointerEvent event;
+            event.type = libliui::core::PointerEventType::press;
+            event.button = libliui::core::PointerButton::left;
+            event.x = x;
+            event.y = y;
+            return event;
+        };
+        const auto center = [](const libliui::core::Rect& rect) {
+            return std::pair{rect.x + rect.width * 0.5f,
+                             rect.y + rect.height * 0.5f};
+        };
+        qizheng::app::RelationshipFilter current_filter{
+            qizheng::app::RelationshipAspectGroup::Hard,
+            qizheng::Body::Sun};
+        qizheng::app::ShellViews filter_views{
+            &*view, &*western_view, &input_current};
+        filter_views.relationship_filter = &current_filter;
+        qizheng::app::ShellState filter_state;
+        filter_state.kind =
+            qizheng::app::ChartKind::WesternRelationship;
+        filter_state.relationship_filter_button_rect = {
+            442.0f, 5.0f, 100.0f, 30.0f};
+        filter_state.relationship_filter_panel_rect = {
+            442.0f, 39.0f, 540.0f, 310.0f};
+        filter_state.input_button_rect = {171.0f, 5.0f, 93.0f,
+                                          30.0f};
+        filter_state.button_rect = {14.0f, 5.0f, 149.0f, 30.0f};
+        const auto [filter_button_x, filter_button_y] =
+            center(filter_state.relationship_filter_button_rect);
+        if (!qizheng::app::handle_shell_pointer(
+                filter_state, filter_views,
+                press_at(filter_button_x, filter_button_y)) ||
+            !filter_state.relationship_filter_open ||
+            filter_state.relationship_filter_aspect != 1 ||
+            filter_state.relationship_filter_body != 1) {
+            std::puts("relationship filter panel did not prefill");
+            ++failures;
+        }
+        const auto layout =
+            qizheng::app::shell_relationship_filter_layout(
+                filter_state.relationship_filter_panel_rect);
+        const float aspect_width =
+            layout.aspect_control.width / 3.0f;
+        const auto [soft_x, soft_y] = center(libliui::core::Rect{
+            layout.aspect_control.x + aspect_width * 2.0f,
+            layout.aspect_control.y, aspect_width,
+            layout.aspect_control.height});
+        if (!qizheng::app::handle_shell_pointer(
+                filter_state, filter_views,
+                press_at(soft_x, soft_y)) ||
+            filter_state.relationship_filter_aspect != 2) {
+            std::puts("relationship filter aspect selection failed");
+            ++failures;
+        }
+        const float body_width =
+            layout.body_control.width / 11.0f;
+        const auto [moon_x, moon_y] = center(libliui::core::Rect{
+            layout.body_control.x + body_width * 2.0f,
+            layout.body_control.y, body_width,
+            layout.body_control.height});
+        if (!qizheng::app::handle_shell_pointer(
+                filter_state, filter_views,
+                press_at(moon_x, moon_y)) ||
+            filter_state.relationship_filter_body != 2) {
+            std::puts("relationship filter body selection failed");
+            ++failures;
+        }
+        const auto filter_draft =
+            qizheng::app::shell_relationship_filter_draft(
+                filter_state);
+        if (filter_draft.aspect_group !=
+                qizheng::app::RelationshipAspectGroup::Soft ||
+            !filter_draft.body ||
+            *filter_draft.body != qizheng::Body::Moon) {
+            std::puts("relationship filter draft mismatch");
+            ++failures;
+        }
+        const auto [apply_x, apply_y] =
+            center(layout.apply_button);
+        if (!qizheng::app::handle_shell_pointer(
+                filter_state, filter_views,
+                press_at(apply_x, apply_y)) ||
+            !filter_state.relationship_filter_apply_requested) {
+            std::puts("relationship filter apply request missing");
+            ++failures;
+        }
+        filter_state.relationship_filter_apply_requested = false;
+        if (!qizheng::app::handle_shell_key(
+                filter_state, key_event(XKB_KEY_Return)) ||
+            !filter_state.relationship_filter_apply_requested) {
+            std::puts("relationship filter return key failed");
+            ++failures;
+        }
+        if (!qizheng::app::handle_shell_key(
+                filter_state, key_event(XKB_KEY_Escape)) ||
+            filter_state.relationship_filter_open ||
+            filter_state.relationship_filter_apply_requested) {
+            std::puts("relationship filter escape key failed");
+            ++failures;
+        }
+        if (!qizheng::app::handle_shell_pointer(
+                filter_state, filter_views,
+                press_at(filter_button_x, filter_button_y)) ||
+            !filter_state.relationship_filter_open) {
+            std::puts("relationship filter did not reopen");
+            ++failures;
+        }
+        const auto [input_x, input_y] =
+            center(filter_state.input_button_rect);
+        if (!qizheng::app::handle_shell_pointer(
+                filter_state, filter_views,
+                press_at(input_x, input_y)) ||
+            filter_state.relationship_filter_open ||
+            !filter_state.input_open) {
+            std::puts("relationship filter and input panel overlap");
+            ++failures;
+        }
+        if (!qizheng::app::handle_shell_pointer(
+                filter_state, filter_views,
+                press_at(filter_button_x, filter_button_y)) ||
+            !filter_state.relationship_filter_open ||
+            filter_state.input_open) {
+            std::puts("relationship filter did not close input panel");
+            ++failures;
+        }
+        if (!qizheng::app::select_chart_kind(
+                filter_state,
+                qizheng::app::ChartKind::Western) ||
+            filter_state.relationship_filter_open ||
+            filter_state.kind != qizheng::app::ChartKind::Western) {
+            std::puts("relationship filter survived chart change");
             ++failures;
         }
     }

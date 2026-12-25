@@ -754,6 +754,7 @@ struct LapRuntime {
     std::function<void()> apply_partner_clear_jd;
     std::function<void()> apply_composite_input;
     std::function<void()> apply_transit_search;
+    std::function<void()> apply_relationship_filter;
     std::uint64_t command_token = 0;
 
     ~LapRuntime() {
@@ -915,6 +916,25 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
     transit_search_button.actions = kClickActions;
     transit_search_button.action_count = 1;
     objects.push_back(transit_search_button);
+    }
+
+    if (state.kind == qizheng::app::ChartKind::WesternRelationship) {
+        libliui_canvas_agency_object filter_button{};
+        filter_button.struct_size = sizeof(filter_button);
+        filter_button.id = "topbar.relationship_filter";
+        filter_button.role = "button";
+        filter_button.name = "相位筛选";
+        filter_button.description =
+            "打开或关闭关系盘跨盘相位筛选面板";
+        filter_button.bounds = libliui_rect{
+            state.relationship_filter_button_rect.x,
+            state.relationship_filter_button_rect.y,
+            state.relationship_filter_button_rect.width,
+            state.relationship_filter_button_rect.height};
+        filter_button.flags = LIBLIUI_AGENCY_NODE_FOCUSABLE;
+        filter_button.actions = kClickActions;
+        filter_button.action_count = 1;
+        objects.push_back(filter_button);
     }
 
     if (state.menu_open) {
@@ -1480,6 +1500,109 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                           layout.close_button, false);
     }
 
+    if (state.relationship_filter_open) {
+        const qizheng::app::ShellRelationshipFilterLayout layout =
+            qizheng::app::shell_relationship_filter_layout(
+                state.relationship_filter_panel_rect);
+        const auto add_filter_option =
+            [&](const char* id, const char* name,
+                const libliui::core::Rect& rect,
+                bool checked) {
+                libliui_canvas_agency_object object{};
+                object.struct_size = sizeof(object);
+                object.id = id;
+                object.role = "radio_button";
+                object.name = name;
+                object.bounds = libliui_rect{
+                    rect.x, rect.y, rect.width, rect.height};
+                object.flags =
+                    static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_FOCUSABLE);
+                if (checked) {
+                    object.flags |=
+                        static_cast<std::uint32_t>(
+                            LIBLIUI_AGENCY_NODE_CHECKED);
+                }
+                object.actions = kClickActions;
+                object.action_count = 1;
+                objects.push_back(object);
+            };
+        constexpr std::array<const char*, 3> kAspectIds = {
+            "relationship_filter.aspect.all",
+            "relationship_filter.aspect.hard",
+            "relationship_filter.aspect.soft"};
+        constexpr std::array<const char*, 3> kAspectNames = {
+            "相位分组 全部", "相位分组 合冲刑",
+            "相位分组 六合拱"};
+        const float aspect_width =
+            layout.aspect_control.width / 3.0f;
+        for (std::size_t index = 0; index < 3; ++index) {
+            add_filter_option(
+                kAspectIds[index], kAspectNames[index],
+                libliui::core::Rect{
+                    layout.aspect_control.x +
+                        aspect_width *
+                            static_cast<float>(index),
+                    layout.aspect_control.y, aspect_width,
+                    layout.aspect_control.height},
+                state.relationship_filter_aspect ==
+                    static_cast<int>(index));
+        }
+        constexpr std::array<const char*, 11> kBodyIds = {
+            "relationship_filter.body.all",
+            "relationship_filter.body.sun",
+            "relationship_filter.body.moon",
+            "relationship_filter.body.mercury",
+            "relationship_filter.body.venus",
+            "relationship_filter.body.mars",
+            "relationship_filter.body.jupiter",
+            "relationship_filter.body.saturn",
+            "relationship_filter.body.uranus",
+            "relationship_filter.body.neptune",
+            "relationship_filter.body.pluto"};
+        constexpr std::array<const char*, 11> kBodyNames = {
+            "任一侧星体 全部", "任一侧星体 太阳",
+            "任一侧星体 月亮", "任一侧星体 水星",
+            "任一侧星体 金星", "任一侧星体 火星",
+            "任一侧星体 木星", "任一侧星体 土星",
+            "任一侧星体 天王星", "任一侧星体 海王星",
+            "任一侧星体 冥王星"};
+        const float body_width =
+            layout.body_control.width / 11.0f;
+        for (std::size_t index = 0; index < 11; ++index) {
+            add_filter_option(
+                kBodyIds[index], kBodyNames[index],
+                libliui::core::Rect{
+                    layout.body_control.x +
+                        body_width * static_cast<float>(index),
+                    layout.body_control.y, body_width,
+                    layout.body_control.height},
+                state.relationship_filter_body ==
+                    static_cast<int>(index));
+        }
+        const auto add_filter_button =
+            [&](const char* id, const char* name,
+                const libliui::core::Rect& rect) {
+                libliui_canvas_agency_object object{};
+                object.struct_size = sizeof(object);
+                object.id = id;
+                object.role = "button";
+                object.name = name;
+                object.bounds = libliui_rect{
+                    rect.x, rect.y, rect.width, rect.height};
+                object.flags =
+                    static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_FOCUSABLE);
+                object.actions = kClickActions;
+                object.action_count = 1;
+                objects.push_back(object);
+            };
+        add_filter_button("relationship_filter.apply", "应用",
+                          layout.apply_button);
+        add_filter_button("relationship_filter.close", "取消",
+                          layout.close_button);
+    }
+
     const auto add_state = [&objects](const char* id, const char* name,
                                       const char* value) {
         libliui_canvas_agency_object object{};
@@ -1814,6 +1937,45 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               "关系盘第二盘十二宫宫头",
               store(relationship_partner_houses(
                   views.western_relationship)));
+    const auto relationship_aspects_text =
+        [](const qizheng::app::WesternViewModel* view) {
+            std::string text;
+            if (view == nullptr) {
+                return text;
+            }
+            for (const auto& row : view->relationship_aspects) {
+                if (!text.empty()) {
+                    text += " · ";
+                }
+                text += row.text;
+            }
+            return text;
+        };
+    add_state("state.relationship_aspect_count",
+              "关系盘当前跨盘相位条数",
+              store(std::to_string(
+                  views.western_relationship != nullptr
+                      ? views.western_relationship
+                            ->relationship_aspects.size()
+                      : 0)));
+    add_state("state.relationship_aspects", "关系盘跨盘相位",
+              store(relationship_aspects_text(
+                  views.western_relationship)));
+    add_state("state.relationship_filter_label",
+              "关系盘当前相位筛选",
+              store(views.western_relationship != nullptr
+                        ? views.western_relationship
+                              ->relationship_filter_label
+                        : std::string{}));
+    add_state("state.relationship_filter_open",
+              "关系盘相位筛选面板展开",
+              state.relationship_filter_open ? "true" : "false");
+    add_state("state.relationship_filter_aspect",
+              "关系盘相位筛选草稿分组",
+              store(std::to_string(state.relationship_filter_aspect)));
+    add_state("state.relationship_filter_body",
+              "关系盘相位筛选草稿星体",
+              store(std::to_string(state.relationship_filter_body)));
     const auto comparison_info =
         [](const qizheng::app::WesternComparisonViewModel* view) {
             std::string text;
@@ -2090,6 +2252,8 @@ libliui_result LIBLIUI_CALL lap_control_action(
     const bool composite_open = runtime->shell->composite_open;
     const bool transit_search_open =
         runtime->shell->transit_search_open;
+    const bool relationship_filter_open =
+        runtime->shell->relationship_filter_open;
     const qizheng::app::ShellInputLayout input_layout =
         qizheng::app::shell_input_layout(
             runtime->shell->input_panel_rect);
@@ -2102,6 +2266,10 @@ libliui_result LIBLIUI_CALL lap_control_action(
     const qizheng::app::ShellTransitSearchLayout search_layout =
         qizheng::app::shell_transit_search_layout(
             runtime->shell->transit_search_panel_rect);
+    const qizheng::app::ShellRelationshipFilterLayout
+        relationship_filter_layout =
+            qizheng::app::shell_relationship_filter_layout(
+                runtime->shell->relationship_filter_panel_rect);
     int search_body_index = -1;
     if (transit_search_open) {
         constexpr std::array<const char*,
@@ -2124,6 +2292,28 @@ libliui_result LIBLIUI_CALL lap_control_action(
             }
         }
     }
+    int filter_body_index = -1;
+    if (relationship_filter_open) {
+        constexpr std::array<const char*, 11> kBodyIds = {
+            "relationship_filter.body.all",
+            "relationship_filter.body.sun",
+            "relationship_filter.body.moon",
+            "relationship_filter.body.mercury",
+            "relationship_filter.body.venus",
+            "relationship_filter.body.mars",
+            "relationship_filter.body.jupiter",
+            "relationship_filter.body.saturn",
+            "relationship_filter.body.uranus",
+            "relationship_filter.body.neptune",
+            "relationship_filter.body.pluto"};
+        for (std::size_t index = 0; index < kBodyIds.size();
+             ++index) {
+            if (ends_with(node, kBodyIds[index])) {
+                filter_body_index = static_cast<int>(index);
+                break;
+            }
+        }
+    }
     const auto half_rect =
         [](const libliui::core::Rect& control,
            int index) -> libliui::core::Rect {
@@ -2131,6 +2321,14 @@ libliui_result LIBLIUI_CALL lap_control_action(
         return libliui::core::Rect{
             control.x + (index == 0 ? 0.0f : half), control.y, half,
             control.height};
+    };
+    const auto segment_rect =
+        [](const libliui::core::Rect& control, int count,
+           int index) -> libliui::core::Rect {
+        const float width = control.width / static_cast<float>(count);
+        return libliui::core::Rect{
+            control.x + width * static_cast<float>(index), control.y,
+            width, control.height};
     };
     if (ends_with(node, "topbar.chart_kind")) {
         rect = runtime->shell->button_rect;
@@ -2144,6 +2342,31 @@ libliui_result LIBLIUI_CALL lap_control_action(
                    runtime->shell->kind) &&
                ends_with(node, "topbar.transit_search")) {
         rect = runtime->shell->transit_search_button_rect;
+    } else if (runtime->shell->kind ==
+                   qizheng::app::ChartKind::WesternRelationship &&
+               ends_with(node, "topbar.relationship_filter")) {
+        rect = runtime->shell->relationship_filter_button_rect;
+    } else if (relationship_filter_open &&
+               ends_with(node, "relationship_filter.aspect.all")) {
+        rect = segment_rect(relationship_filter_layout.aspect_control,
+                            3, 0);
+    } else if (relationship_filter_open &&
+               ends_with(node, "relationship_filter.aspect.hard")) {
+        rect = segment_rect(relationship_filter_layout.aspect_control,
+                            3, 1);
+    } else if (relationship_filter_open &&
+               ends_with(node, "relationship_filter.aspect.soft")) {
+        rect = segment_rect(relationship_filter_layout.aspect_control,
+                            3, 2);
+    } else if (relationship_filter_open && filter_body_index >= 0) {
+        rect = segment_rect(relationship_filter_layout.body_control,
+                            11, filter_body_index);
+    } else if (relationship_filter_open &&
+               ends_with(node, "relationship_filter.apply")) {
+        rect = relationship_filter_layout.apply_button;
+    } else if (relationship_filter_open &&
+               ends_with(node, "relationship_filter.close")) {
+        rect = relationship_filter_layout.close_button;
     } else if (transit_search_open &&
                ends_with(node, "transit_search.start")) {
         rect = search_layout.start_field;
@@ -2356,6 +2579,10 @@ libliui_result LIBLIUI_CALL lap_control_action(
     if (runtime->shell->transit_search_apply_requested &&
         runtime->apply_transit_search) {
         runtime->apply_transit_search();
+    }
+    if (runtime->shell->relationship_filter_apply_requested &&
+        runtime->apply_relationship_filter) {
+        runtime->apply_relationship_filter();
     }
     if (runtime->shell->kind != previous_kind) {
         (void)(*runtime->window)->set_title(
@@ -2630,6 +2857,7 @@ int main(int argc, char** argv) {
             build_composite_options(
                 composite_settings,
                 western_request.options.house_system));
+    qizheng::app::RelationshipFilter relationship_filter;
     const auto build_relationship_view =
         [&](const qizheng::western::ChartRequest& base_chart,
             const qizheng::western::ChartRequest& partner_chart,
@@ -2637,7 +2865,8 @@ int main(int argc, char** argv) {
         -> std::optional<qizheng::app::WesternViewModel> {
         auto result =
             qizheng::app::make_western_relationship_view_model(
-                *ephemeris, base_chart, partner_chart);
+                *ephemeris, base_chart, partner_chart,
+                relationship_filter);
         if (!result) {
             std::fprintf(stderr, "关系盘排盘失败: %s\n",
                          result.error().c_str());
@@ -2722,7 +2951,7 @@ int main(int argc, char** argv) {
         western_solar_arc_view ? &*western_solar_arc_view : nullptr,
         western_comparison_view ? &*western_comparison_view : nullptr,
         &partner_input_current, &composite_input_current,
-        &transit_search_current};
+        &transit_search_current, &relationship_filter};
     if (!qizheng::app::register_shell_leaf(resources, shell_views,
                                            shell_state, *theme)) {
         std::fprintf(stderr, "注册盘面外壳失败\n");
@@ -3210,6 +3439,27 @@ int main(int argc, char** argv) {
         shell_state.transit_search_page = 0;
     };
 
+    auto apply_relationship_filter = [&]() {
+        shell_state.relationship_filter_apply_requested = false;
+        const qizheng::app::RelationshipFilter draft =
+            qizheng::app::shell_relationship_filter_draft(shell_state);
+        auto result =
+            qizheng::app::make_western_relationship_view_model(
+                *ephemeris, western_request, partner_request, draft);
+        if (!result) {
+            shell_state.relationship_filter_error =
+                "关系盘筛选失败：" + result.error();
+            return;
+        }
+        relationship_filter = draft;
+        auto next_view = std::move(*result);
+        next_view.footer = footer_prefix + next_view.footer;
+        western_relationship_view = std::move(next_view);
+        shell_views.western_relationship =
+            &*western_relationship_view;
+        qizheng::app::close_relationship_filter_panel(shell_state);
+    };
+
     const bool snapshot = !options.snapshot.empty();
     std::vector<std::uint8_t> captured;
     std::uint32_t captured_width = 0;
@@ -3324,6 +3574,9 @@ int main(int argc, char** argv) {
         if (shell_state.transit_search_apply_requested) {
             apply_transit_search();
         }
+        if (shell_state.relationship_filter_apply_requested) {
+            apply_relationship_filter();
+        }
         bool view_changed = false;
         if (!shell_consumed &&
             shell_state.kind == qizheng::app::ChartKind::Qizheng &&
@@ -3379,6 +3632,9 @@ int main(int argc, char** argv) {
         }
         if (shell_state.transit_search_apply_requested) {
             apply_transit_search();
+        }
+        if (shell_state.relationship_filter_apply_requested) {
+            apply_relationship_filter();
         }
         if (window && shell_state.kind != previous) {
             (void)window->set_title(window_title(shell_state.kind));
@@ -3501,6 +3757,7 @@ int main(int argc, char** argv) {
         runtime->apply_partner_clear_jd = apply_partner_clear_jd;
         runtime->apply_composite_input = apply_composite_input;
         runtime->apply_transit_search = apply_transit_search;
+        runtime->apply_relationship_filter = apply_relationship_filter;
 
         libliui_agency_grant grant{};
         grant.struct_size = static_cast<std::uint32_t>(sizeof(grant));

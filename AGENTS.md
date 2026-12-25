@@ -25,7 +25,7 @@
 | 规则/数表 | 使用公开、可署名的数据来源，保留出处与许可；不复制 Moira GPL 表 |
 | UI | 应用层基于主线 libliui；首版为仓库内可选 `app/`，领域库不依赖 libliui |
 | 排盘界面 | 每个盘种单一整页浅色盘面，圆环按实际度数排布，四周信息常显；盘种之间用现成菜单切换；不维护显示模式/主题切换；参考 Moira 高分辨率界面的排版，不复制其 GPL 代码或资源 |
-| 西洋占星 | 与七政四余同属一个应用；先做热带黄道本命盘（七政三王、Placidus/整宫制、主要相位、逆行），用 libliui 现成菜单做盘种切换；太阳/太阴返照、流年双轮页、推运双轮页、太阳弧角双轮页、组合盘单轮页、第二盘输入面板、组合盘参考地点面板、双轮关系盘页与比较盘并排页已接入（关系盘与组合中点盘领域已实现），推运日期搜索与小行星、恒星后补 |
+| 西洋占星 | 与七政四余同属一个应用；先做热带黄道本命盘（七政三王、Placidus/整宫制、主要相位、逆行），用 libliui 现成菜单做盘种切换；太阳/太阴返照、流年双轮页、推运双轮页、太阳弧角双轮页、组合盘单轮页、第二盘输入面板、组合盘参考地点面板、双轮关系盘页（含跨盘相位筛选）与比较盘并排页已接入（关系盘与组合中点盘领域已实现），推运日期搜索与小行星、恒星后补 |
 | 推进顺序 | 共享天文与输入基础 → 西洋本命盘领域 → 盘种菜单、西洋单页与基本输入 → 七政四余未完成项 → 西洋进阶盘种 |
 | 开发方式 | 过程透明：每个里程碑提交并推送 GitHub；不重写历史 |
 | 精度 | 不要求逐位复现 Moira/SWE 的 0.0001° 结果；定义并验收自己的精度与边界 |
@@ -523,8 +523,10 @@ ctest --test-dir build-app --output-on-failure
   核对关系盘视图五行/互落宫位/跨盘相位/非法第二盘与八项菜单；真实 LAP
   核对菜单切换、第二盘面板更新两页、清空第二盘时间后跟随第一盘与快照；
   八盘种菜单重拍；关系盘双盘宫头/升中并列由 ADR-0042 接入，圆盘叠加
-  第二盘宫头由 ADR-0046 接入；尚未实现关系盘相位过滤/搜索；
-- 下一步（尚未实现）：关系盘相位过滤/搜索；参考地点
+  第二盘宫头由 ADR-0046 接入；跨盘相位筛选由 ADR-0095 接入（顶部
+  “相位筛选”按钮、540×310 面板、相位分组与单星体，筛选跨盘相位表/连线，
+  互落宫位与两盘升中/宫头不变）；
+- 下一步（尚未实现）：参考地点
   的城市库/可搜索地点列表（取两盘地点预设由 ADR-0045 实现）；主限
   搜索；再按 ADR-0016 继续主限等西洋进阶盘种；同时流年星与
   行限、星格其余条目、输入完善；
@@ -556,7 +558,8 @@ ctest --test-dir build-app --output-on-failure
   （含逆向次限推运与推运→本命相位），流年日期搜索应用层已实现、
   推运日期范围搜索领域与应用层均实现；关系盘与组合中点盘领域已
   实现，组合盘单轮页、双轮关系盘页、第二盘输入面板与组合盘参考地点面板
-  已接入，但关系盘相位过滤/搜索尚未实现；比较盘应用页面由 ADR-0076
+  已接入，关系盘跨盘相位筛选由 ADR-0095 接入（只筛选相位表/连线，
+  互落宫位与两盘升中/宫头不变）；比较盘应用页面由 ADR-0076
   接入；主限尚未实现；太阳弧角方向领域（ADR-0047）与双轮页面（ADR-0048）
   已接入；外行星仍用质心段；GoodStar 其余数表待导入。
 
@@ -569,6 +572,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用关系盘跨盘相位筛选（2026-12-26，已实现）**：在关系盘视图新增
+  `RelationshipAspectGroup`（全部/合冲刑/六合拱）与 `RelationshipFilter`
+  （分组 + 可选单星体，匹配任一侧），`make_western_relationship_view_model`
+  增加默认筛选参数；筛选只改 `relationship_aspects`/`relationship_lines`，
+  互落宫位、两盘宫头/升中、关系信息不变。页面只在关系盘顶部增加
+  “相位筛选”按钮与 540×310 面板（3 段分组、`全部 + 十曜` 11 段、
+  应用/取消），打开时用已提交筛选预填，应用/回车重建、取消/Esc 丢弃，
+  主盘或第二盘更新后筛选保留；标题显示“跨盘相位（N · 筛选 …）”。
+  LAP 增加 `topbar.relationship_filter`、16 个面板对象与
+  `state.relationship_filter_open`/`aspect`/`body`/`label`、
+  `state.relationship_aspect_count`/`aspects`；示例盘初始 37 条、
+  “合冲刑”24 条、“日”4 条，第二盘改为 2011-06-01 后筛选保留，清除后
+  恢复 38 条；重拍关系盘主截图并新增面板与筛选后两张截图；`qizheng.app`
+  与严格警告构建通过。来源：`app/src/western_view_model.hpp/.cpp`、
+  `app/src/shell.hpp/.cpp`、`app/src/main.cpp`、`app/tests/app_test.cpp`；
+  决定见 [ADR-0095](docs/adr/0095-app-relationship-aspect-filter.md)、
+  `docs/APP.md`、`docs/LAP.md`、`docs/WESTERN.md` 与
+  `docs/JAVA-RENDERING.md`。
 - **七政星格规则第十一批（2026-12-26，已实现）**：在 94 条基础上新增
   3 条：#14 君臣庆会（日居午、月居未，命宫在午或未）、#36 孛罗交战
   （孛、罗同宫；立命亥者别论）、#122 计孛交战（计、孛同宫；立命亥卯
@@ -1443,8 +1464,9 @@ ctest --test-dir build-app --output-on-failure
   第一盘提交同时重建关系盘，第二盘面板提交同时重建组合盘/关系盘；
   LAP 增加 `chart_menu.relationship` 与 `state.relationship`；`qizheng.app`
   核对关系盘视图与八项菜单/点击，真实 LAP 核对菜单切换、第二盘面板修改
-  后两页更新、清空时间后跟随第一盘与快照；八盘种菜单重拍。尚未实现
-  关系盘相位过滤/搜索、第二盘宫头/升中展示（比较盘后由 ADR-0076 接入）；
+  后两页更新、清空时间后跟随第一盘与快照；八盘种菜单重拍。关系盘
+  相位筛选由 ADR-0095 接入；第二盘宫头/升中展示（比较盘后由 ADR-0076
+  接入）；
   组合中天重算宫头后由
   ADR-0040 领域、ADR-0041 应用接入。来源：
   `app/src/shell.hpp/.cpp`、`western_view_model.hpp/.cpp`、
@@ -2131,4 +2153,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0092](docs/adr/0092-qizheng-flow-shensha-year-branch-classes.md)
 - [ADR-0093](docs/adr/0093-qizheng-flow-shensha-stem-cycle.md)
 - [ADR-0094](docs/adr/0094-qizheng-star-patterns-eleventh-batch.md)
+- [ADR-0095](docs/adr/0095-app-relationship-aspect-filter.md)
 - [NOTICE.md](NOTICE.md)
