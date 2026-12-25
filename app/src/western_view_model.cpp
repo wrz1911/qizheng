@@ -249,9 +249,9 @@ std::expected<WesternViewModel, std::string>
 make_western_transit_view_model(
     const EphemerisProvider& provider,
     const western::ChartRequest& natal_request,
-    std::optional<WesternTransitMoment> transit) {
-    const WesternTransitMoment moment =
-        transit.value_or(WesternTransitMoment{
+    std::optional<WesternTargetMoment> target) {
+    const WesternTargetMoment moment =
+        target.value_or(WesternTargetMoment{
             natal_request.jd_tdb, natal_request.jd_ut1,
             natal_request.jd_tt});
     if (!std::isfinite(moment.jd_tdb) ||
@@ -320,9 +320,9 @@ make_western_transit_view_model(
         WesternRow{"本命", "UT1 " + format_civil_time(*natal_civil)},
         WesternRow{"流年", "UT1 " + format_civil_time(*transit_civil)},
     };
-    if (!transit) {
+    if (!target) {
         view->transit_rows.push_back(
-            WesternRow{"说明", "流年时刻留空，取星盘时刻"});
+            WesternRow{"说明", "目标时刻留空，取星盘时刻"});
     }
     view->footer =
         "本命 TDB " + fixed(natal_request.jd_tdb, 3) + " · UT1 " +
@@ -332,6 +332,90 @@ make_western_transit_view_model(
         fixed(moment.jd_ut1, 3) + " · TT " +
         fixed(moment.jd_tt, 3);
     view->transit = std::move(*transit_chart);
+    return view;
+}
+
+std::expected<WesternViewModel, std::string>
+make_western_progression_view_model(
+    const EphemerisProvider& provider,
+    const western::ChartRequest& natal_request,
+    std::optional<WesternTargetMoment> target) {
+    const WesternTargetMoment target_moment =
+        target.value_or(WesternTargetMoment{
+            natal_request.jd_tdb, natal_request.jd_ut1,
+            natal_request.jd_tt});
+    if (!std::isfinite(target_moment.jd_tdb) ||
+        !std::isfinite(target_moment.jd_ut1) ||
+        !std::isfinite(target_moment.jd_tt)) {
+        return std::unexpected(
+            "progression target moment must be finite");
+    }
+    const auto progression =
+        western::secondary_progression_moment(
+            natal_request.jd_tdb, target_moment.jd_tdb);
+    if (!progression) {
+        return std::unexpected(
+            "secondary progression: " + progression.error());
+    }
+    double progressed_ut1 = 0.0;
+    double progressed_tt = 0.0;
+    if (progression->age_years == 0.0) {
+        progressed_ut1 = natal_request.jd_ut1;
+        progressed_tt = natal_request.jd_tt;
+    } else {
+        const auto derived_ut1 = qizheng::ut1_jd_from_tdb(
+            progression->progressed_jd_tdb);
+        if (!derived_ut1) {
+            return std::unexpected(
+                "progression UT1: " + derived_ut1.error());
+        }
+        const auto derived_tt = qizheng::tt_jd_from_tdb(
+            progression->progressed_jd_tdb);
+        if (!derived_tt) {
+            return std::unexpected(
+                "progression TT: " + derived_tt.error());
+        }
+        progressed_ut1 = *derived_ut1;
+        progressed_tt = *derived_tt;
+    }
+    auto view = make_western_view_model(
+        provider,
+        western::ChartRequest{
+            progression->progressed_jd_tdb, progressed_ut1,
+            progressed_tt, natal_request.location, natal_request.options});
+    if (!view) {
+        return std::unexpected(
+            "progression chart: " + view.error());
+    }
+    view->title = "推运";
+    view->subtitle = "次限推运 · " + view->house_system;
+
+    const auto natal_civil =
+        qizheng::civil_from_ut1_jd(natal_request.jd_ut1);
+    const auto target_civil =
+        qizheng::civil_from_ut1_jd(target_moment.jd_ut1);
+    const auto progressed_civil =
+        qizheng::civil_from_ut1_jd(progressed_ut1);
+    if (!natal_civil || !target_civil || !progressed_civil) {
+        return std::unexpected(
+            "progression civil time conversion failed");
+    }
+    view->progression_rows = {
+        WesternRow{"本命", "UT1 " + format_civil_time(*natal_civil)},
+        WesternRow{"目标", "UT1 " + format_civil_time(*target_civil)},
+        WesternRow{"推运", "UT1 " + format_civil_time(*progressed_civil)},
+        WesternRow{"年龄", fixed(progression->age_years, 3) + " 年"},
+    };
+    if (!target) {
+        view->progression_rows.push_back(
+            WesternRow{"说明", "目标时刻留空，取星盘时刻"});
+    }
+    view->footer =
+        "本命 TDB " + fixed(natal_request.jd_tdb, 3) + " · 目标 TDB " +
+        fixed(target_moment.jd_tdb, 3) + " · 推运 TDB " +
+        fixed(progression->progressed_jd_tdb, 3) + " · 推运 UT1 " +
+        fixed(progressed_ut1, 3) + " · 推运 TT " +
+        fixed(progressed_tt, 3);
     return view;
 }
 

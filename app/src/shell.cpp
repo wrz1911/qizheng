@@ -70,7 +70,9 @@ using libliui::ui::ThemeColor;
         case ChartKind::WesternLunarReturn:
             return "返照目标与时间/地点可在顶部修改";
         case ChartKind::WesternTransit:
-            return "流年时刻与时间/地点可在顶部修改";
+            return "流年/推运目标时刻与时间/地点可在顶部修改";
+        case ChartKind::WesternProgression:
+            return "推运目标时刻与时间/地点可在顶部修改";
     }
     return {};
 }
@@ -126,7 +128,7 @@ void set_input_focus(ShellState& state, int field) noexcept {
         &layout.time_field, &layout.local_time_field,
         &layout.latitude_field, &layout.longitude_field,
         &layout.flow_age_field, &layout.return_target_field,
-        &layout.transit_time_field};
+        &layout.target_time_field};
     for (std::size_t index = 0; index < fields.size(); ++index) {
         if (contains(*fields[index], x, y)) {
             return static_cast<int>(index);
@@ -162,7 +164,7 @@ void open_input_panel(ShellState& state, const ShellViews& views) {
         format_coordinate(current.location.longitude_deg),
         current.flow_age ? std::to_string(*current.flow_age) : std::string{},
         current.return_target_text,
-        current.transit_time_text,
+        current.target_time_text,
     };
     for (std::size_t index = 0; index < values.size(); ++index) {
         const auto set =
@@ -296,8 +298,8 @@ void open_input_panel(ShellState& state, const ShellViews& views) {
         return result.error().code;
     }
     if (const auto result = ui_canvas.draw_text(
-            layout.transit_time_field.x, panel.y + 414.0f,
-            "流年时刻（仅流年盘；留空取星盘时刻）",
+            layout.target_time_field.x, panel.y + 414.0f,
+            "流年/推运目标时刻（仅流年/推运盘；留空取星盘时刻）",
             TextRole::caption, ThemeColor::text_dim);
         !result) {
         return result.error().code;
@@ -347,7 +349,7 @@ void open_input_panel(ShellState& state, const ShellViews& views) {
         return result;
     }
     if (const auto result =
-            draw_field(6, layout.transit_time_field,
+            draw_field(6, layout.target_time_field,
                        "YYYY-MM-DDTHH:MM:SS");
         result != LIBLIUI_RESULT_OK) {
         return result;
@@ -497,7 +499,7 @@ ShellInputLayout shell_input_layout(const Rect& panel) noexcept {
                                36.0f},
         .return_target_field = Rect{panel.x + 20.0f, panel.y + 360.0f,
                                     500.0f, 36.0f},
-        .transit_time_field = Rect{panel.x + 20.0f, panel.y + 422.0f,
+        .target_time_field = Rect{panel.x + 20.0f, panel.y + 422.0f,
                                    500.0f, 36.0f},
         .house_control = Rect{panel.x + 20.0f, panel.y + 484.0f, 240.0f,
                               36.0f},
@@ -810,7 +812,7 @@ ChartInputDraft shell_input_draft(const ShellState& state) {
     draft.longitude_text = text(3);
     draft.flow_age_text = text(4);
     draft.return_target_text = text(5);
-    draft.transit_time_text = text(6);
+    draft.target_time_text = text(6);
     return draft;
 }
 
@@ -983,6 +985,8 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
                 western_view = views.western_lunar_return;
             } else if (state.kind == ChartKind::WesternTransit) {
                 western_view = views.western_transit;
+            } else if (state.kind == ChartKind::WesternProgression) {
+                western_view = views.western_progression;
             }
             if (western_view != nullptr) {
                 page_result = draw_western_page(canvas, page_area,
@@ -994,7 +998,12 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
             } else if (state.kind == ChartKind::WesternTransit) {
                 page_result = draw_unavailable_page(
                     canvas, page_area, theme,
-                    "流年盘当前不可用，请检查流年时刻、地点与宫制。");
+                    "流年盘当前不可用，请检查目标时刻、地点与宫制。");
+            } else if (state.kind == ChartKind::WesternProgression) {
+                page_result = draw_unavailable_page(
+                    canvas, page_area, theme,
+                    "推运盘当前不可用，请检查目标时刻（不得早于星盘时刻）、"
+                    "地点与宫制。");
             } else {
                 page_result = draw_unavailable_page(
                     canvas, page_area, theme,

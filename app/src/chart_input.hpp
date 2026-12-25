@@ -31,8 +31,9 @@ struct ChartInputCurrent {
     std::optional<int> flow_age;
     /// 返照目标时刻文本；空表示取本命后的下一返照。
     std::string return_target_text;
-    /// 流年时刻文本；空表示取星盘时刻。
-    std::string transit_time_text;
+    /// 共享目标时刻文本；流年盘作流年时刻，推运盘作推运目标日期；
+    /// 空表示取星盘时刻。
+    std::string target_time_text;
 };
 
 /// 输入面板的草稿字段；星盘时刻为空表示保持当前 TDB/UT1，四柱用时为空
@@ -52,8 +53,9 @@ struct ChartInputDraft {
     std::string flow_age_text;
     /// 返照目标时刻文本；空表示取本命后的下一返照。
     std::string return_target_text;
-    /// 流年时刻文本；空表示取星盘时刻。
-    std::string transit_time_text;
+    /// 共享目标时刻文本；流年盘作流年时刻，推运盘作推运目标日期；
+    /// 空表示取星盘时刻。
+    std::string target_time_text;
 };
 
 /// 经校验和换算后的输入。
@@ -73,16 +75,16 @@ struct ParsedChartInput {
     bool return_target_given = false;
     qizheng::CivilDateTime return_target{};
     CivilTimeJd return_target_jd{};
-    bool transit_time_given = false;
-    qizheng::CivilDateTime transit_time{};
-    CivilTimeJd transit_time_jd{};
+    bool target_time_given = false;
+    qizheng::CivilDateTime target_time{};
+    CivilTimeJd target_time_jd{};
 };
 
 /// 解析输入草稿：经纬度必须是有限数值且在地理范围内；时刻非空时按
 /// 所选民用时基准换算为 TDB/UT1，空时刻不要求换算；四柱用时非空时
 /// 按北京时间口径推算四柱，空值表示沿用显式年/月/时柱；流年虚岁非空时
 /// 必须是正整数（具体上界由当前大限区间验证）；返照目标时刻非空时按
-/// 同一时间基准换算为 TDB/UT1；流年时刻同理，空值表示取星盘时刻。
+/// 同一时间基准换算为 TDB/UT1；目标时刻同理，空值表示取星盘时刻。
 [[nodiscard]] std::expected<ParsedChartInput, std::string>
 parse_chart_input(const ChartInputDraft& draft);
 

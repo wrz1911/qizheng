@@ -773,9 +773,11 @@ template <std::size_t N>
 
 [[nodiscard]] libliui_result draw_info_block(
     const PageSurface& surface, const WesternViewModel& view) {
+    const bool progression = !view.progression_rows.empty();
     if (const auto result = draw_section_heading(
             surface, kLeftX, 78.0f, kLeftWidth,
-            view.transit ? "本命盘面" : "盘面");
+            view.transit ? "本命盘面"
+                         : progression ? "推运盘面" : "盘面");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -812,9 +814,12 @@ template <std::size_t N>
 
 [[nodiscard]] libliui_result draw_house_table(
     const PageSurface& surface, const WesternViewModel& view) {
+    const bool progression = !view.progression_rows.empty();
     if (const auto result = draw_section_heading(
             surface, kLeftX, 190.0f, kLeftWidth,
-            view.transit ? "本命十二宫宫头" : "十二宫宫头");
+            view.transit ? "本命十二宫宫头"
+                         : progression ? "推运十二宫宫头"
+                                       : "十二宫宫头");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -861,6 +866,7 @@ template <std::size_t N>
     const bool placidus =
         view.chart.request.options.house_system ==
         western::HouseSystem::Placidus;
+    const bool progression = !view.progression_rows.empty();
     const std::array<std::string_view, 6> notes =
         view.transit
             ? std::array<std::string_view, 6>{
@@ -872,6 +878,16 @@ template <std::size_t N>
                   "流年不含自身上升/中天/宫位；速度 ±0.5 天。",
                   "相位表给出实际角距与容许度。",
               }
+            : progression
+                  ? std::array<std::string_view, 6>{
+                        "星座：热带黄道，每宫 30°。",
+                        placidus ? "宫头：Placidus 半日弧三等分。"
+                                 : "宫头：整宫制以星座 0° 为界。",
+                        "次限：1 天 = 1 回归年（365.2422 天）。",
+                        "推运盘按推运时刻与出生地点重算宫位、角度。",
+                        "相位表给出实际角距与容许度。",
+                        "速度：TDB ±0.5 天中心差分。",
+                    }
             : std::array<std::string_view, 6>{
                   "星座：热带黄道，每宫 30°。",
                   placidus ? "宫头：Placidus 半日弧三等分。"
@@ -936,10 +952,12 @@ template <std::size_t N>
 [[nodiscard]] libliui_result draw_body_table(
     const PageSurface& surface, const WesternViewModel& view) {
     const bool transit = view.transit.has_value();
+    const bool progression = !view.progression_rows.empty();
     const auto& rows = transit ? view.transit_bodies : view.bodies;
     if (const auto result = draw_section_heading(
             surface, kRightX, 78.0f, kRightWidth,
-            transit ? "流年十曜" : "十曜");
+            transit ? "流年十曜"
+                    : progression ? "推运十曜" : "十曜");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -1060,9 +1078,11 @@ template <std::size_t N>
 [[nodiscard]] libliui_result draw_aspect_table(
     const PageSurface& surface, const WesternViewModel& view) {
     const bool transit = view.transit.has_value();
+    const bool progression = !view.progression_rows.empty();
     const auto& aspects = transit ? view.transit_aspects : view.aspects;
     const std::string heading =
-        (transit ? "流年相位（" : "主要相位（") +
+        (transit ? "流年相位（"
+                 : progression ? "推运相位（" : "主要相位（") +
         std::to_string(aspects.size()) + "）";
     if (const auto result = draw_section_heading(
             surface, kRightX, 354.0f, kRightWidth, heading);
@@ -1129,7 +1149,10 @@ template <std::size_t N>
     if (aspects.empty()) {
         return surface.text_row(
             kRightX, kRowTop, row_height,
-            transit ? "无流年相位。" : "本盘无主要相位。", note);
+            transit ? "无流年相位。"
+                    : progression ? "无推运相位。"
+                                  : "本盘无主要相位。",
+            note);
     }
     const float column_width =
         kRightWidth / static_cast<float>(columns);
@@ -1182,6 +1205,11 @@ template <std::size_t N>
     }
     if (const auto result =
             draw_rows_block(surface, view.transit_rows, "流年");
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result =
+            draw_rows_block(surface, view.progression_rows, "推运");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }

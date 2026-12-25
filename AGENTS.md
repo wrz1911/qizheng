@@ -25,7 +25,7 @@
 | 规则/数表 | 使用公开、可署名的数据来源，保留出处与许可；不复制 Moira GPL 表 |
 | UI | 应用层基于主线 libliui；首版为仓库内可选 `app/`，领域库不依赖 libliui |
 | 排盘界面 | 每个盘种单一整页浅色盘面，圆环按实际度数排布，四周信息常显；盘种之间用现成菜单切换；不维护显示模式/主题切换；参考 Moira 高分辨率界面的排版，不复制其 GPL 代码或资源 |
-| 西洋占星 | 与七政四余同属一个应用；先做热带黄道本命盘（七政三王、Placidus/整宫制、主要相位、逆行），用 libliui 现成菜单做盘种切换；太阳/太阴返照与流年双轮页已接入，次限推运时间键已实现（应用页后补），流年日期搜索/推运应用/合盘与小行星、恒星后补 |
+| 西洋占星 | 与七政四余同属一个应用；先做热带黄道本命盘（七政三王、Placidus/整宫制、主要相位、逆行），用 libliui 现成菜单做盘种切换；太阳/太阴返照、流年双轮页与次限推运单轮页已接入，流年日期搜索/推运进阶/合盘与小行星、恒星后补 |
 | 推进顺序 | 共享天文与输入基础 → 西洋本命盘领域 → 盘种菜单、西洋单页与基本输入 → 七政四余未完成项 → 西洋进阶盘种 |
 | 开发方式 | 过程透明：每个里程碑提交并推送 GitHub；不重写历史 |
 | 精度 | 不要求逐位复现 Moira/SWE 的 0.0001° 结果；定义并验收自己的精度与边界 |
@@ -195,7 +195,7 @@ ctest --test-dir build-app --output-on-failure
   独立 JDN 日柱/时柱循环与非法输入；应用接入由 ADR-0020 完成，四柱用时
   留空时仍使用显式年/月/时柱；见 ADR-0019 与 [docs/SIZHU.md](docs/SIZHU.md)；
 - 已实现可选 `app/`：libliui Wayland 窗口与七政四余、西洋占星、太阳返照、
-  太阴返照、流年五个盘种；Xun 只承载一个 `qizheng.shell` 自定义叶子；顶部 40px 栏用
+  太阴返照、流年、推运六个盘种；Xun 只承载一个 `qizheng.shell` 自定义叶子；顶部 40px 栏用
   `MenuButton` + `Menu` 切换盘种，当前项带选中标记，点击菜单外或 `Esc`
   关闭；右侧“时间/地点”`Button` 打开固定输入面板。每个盘种仍是
   1640×900 基准的单一整页浅色盘面，页面区域变化时等比缩放，不增加
@@ -212,24 +212,27 @@ ctest --test-dir build-app --output-on-failure
   西洋本命盘页显示按上升点定向的圆盘、
   十曜、十二宫宫头、全部主要相位与说明；太阳/太阴返照页复用其布局；
   流年页以本命盘为参照系画内圈本命、外圈流年双轮与流年→本命相位，
-  右侧只列流年十曜与流年相位。
+  右侧只列流年十曜与流年相位；推运页是次限推运单轮盘，圆盘、宫头、
+  上升/中天、十曜与相位都在推运时刻按本命地点/宫制重算，左侧“推运”块
+  显示本命/目标/推运 UT1 与年龄。
   各盘共用的星盘时刻、地点与西洋宫制由启动参数或“时间/地点”面板配置；面板有星盘时刻（UTC/UT1）、
-  四柱用时（北京时间口径）、经纬度、流年虚岁、返照目标时刻、流年时刻、
-  Placidus/整宫制与昼夜（卦气）。星盘时刻留空保持
+  四柱用时（北京时间口径）、经纬度、流年虚岁、返照目标时刻、流年/推运
+  共享目标时刻、Placidus/整宫制与昼夜（卦气）。星盘时刻留空保持
   当前 TDB/UT1，四柱用时留空沿用显式年/月/时柱；填写四柱用时后按
   ADR-0019 推算四柱并驱动七政年/月/时柱，页头显示完整四柱，年/月/时柱
   快捷键暂停而 ↑/↓ 身法仍可用；清空后派生柱保留为显式输入并恢复快捷键。
-  星盘时刻与四柱用时独立；应用后重建七政、西洋本命、太阳/太阴返照与
-  流年视图并更新页脚/页头，校验错误留在面板；昼夜默认昼生，只影响卦气；流年
+  星盘时刻与四柱用时独立；应用后重建七政、西洋本命、太阳/太阴返照、
+  流年与推运视图并更新页脚/页头，校验错误留在面板；昼夜默认昼生，只影响卦气；流年
   虚岁为空时不标流年，有效时按当前大限区间校验后标大限宫段、年格与推得
   年柱，时支改变时清除；返照目标为空取下一返照（太阳约 365.24 天、太阴
-  约 27.32 天），非空按目标前后 30 天查找；流年时刻为空取星盘时刻，
-  非空按该时刻计算流年十曜。面板是浮层而非显示模式；打开时接管键盘（Tab/Shift+Tab 切换
+  约 27.32 天），非空按目标前后 30 天查找；目标时刻为空取星盘时刻，
+  流年盘按该时刻计算流年十曜，推运盘以该时刻为目标日期（年龄 0、推运盘
+  等于本命盘）；目标早于本命时推运页不可用。面板是浮层而非显示模式；打开时接管键盘（Tab/Shift+Tab 切换
   七个文本字段、回车应用、Esc 或外部点击取消），与盘种菜单互斥。默认
   窗口 1620×880，最小 1280×720；页面坐标、字号与线宽在 `page.*`
   手动换算，顶部菜单在窗口坐标独立绘制。应用测试
   `qizheng.app` 无头验证单页外壳、视口适配、七政键盘映射与摘要、西洋
-  本命、太阳/太阴返照视图与流年视图、十二宫起岁文本、五项菜单标签/选中标志、按钮打开、菜单项选择、
+  本命、太阳/太阴返照、流年与推运视图、十二宫起岁文本、六项菜单标签/选中标志、按钮打开、菜单项选择、
   `Esc` 与菜单外关闭；另核对 `parse_chart_input` 与输入面板的预填、字段聚焦、文本
   编辑、Tab/Shift+Tab、基准/宫制/昼夜分段、四柱用时解析/四柱摘要/锁定标记、
   卦气昼夜与 `guaqi_text`、神煞 99 表数量与关键索引/取值、
@@ -244,7 +247,8 @@ ctest --test-dir build-app --output-on-failure
   `input.flow_age`、`state.four_pillars*`、`state.flow_age`/
   `state.flow_year`、`state.flow_limit_house`、`input.return_target`、
   `state.return_target_text`、`state.solar_return`/`state.lunar_return`、
-  `input.transit_time`、`state.transit_time_text`、`state.transit`）
+  `input.target_time`、`state.target_time_text`、`state.transit`/
+  `state.progression`、`chart_menu.progression`）
   与 `chart.set_kind` 命令，真实输入与命令驱动同一
   界面状态机；
   详见 [docs/APP.md](docs/APP.md) 与 [docs/LAP.md](docs/LAP.md)；
@@ -271,20 +275,27 @@ ctest --test-dir build-app --output-on-failure
   `TransitAspect`/`TransitChart` 与 `build_transit_chart`；在已建本命盘上
   叠加流年 TDB 时刻的十曜位置、±0.5 天速度/逆行、本命宫位与流年→本命
   主要相位；详见下面项目记忆；
-- 已实现应用西洋流年双轮盘：盘种菜单扩为五项（流年，LAP/CLI 标识
-  `transit`）；输入面板扩为 540×610、七个字段，新增“流年时刻”（空=星盘
-  时刻）；视图模型 `make_western_transit_view_model` 生成流年视图，页面为
-  内圈本命、外圈流年双轮与中心流年→本命相位，右侧仅列流年十曜/流年相位；
-  真实 LAP/快照验证；详见下面项目记忆；
+- 已实现应用西洋流年双轮盘：盘种菜单固定六项中的“流年”（LAP/CLI 标识
+  `transit`）；输入面板保持 540×610、七个字段，第七字段为流年/推运共享
+  “目标时刻”（空=星盘时刻）；视图模型 `make_western_transit_view_model`
+  生成流年视图，页面为内圈本命、外圈流年双轮与中心流年→本命相位，右侧
+  仅列流年十曜/流年相位；真实 LAP/快照验证；详见下面项目记忆；
 - 已实现西洋次限推运时间键：`SecondaryProgressionOptions`/
   `SecondaryProgressionMoment`/`secondary_progression_moment`；默认
-  1 天 = 1 回归年（365.2422 天），仅把目标 TDB 映射为推进 TDB；真实
-  DE440s 以 30 年目标重建推运盘验证；应用推运页尚未接入；
-- 下一步（尚未实现）：应用接入次限推运页（时间键已实现，推运目标时刻
-  与单轮/双轮布局待 ADR）、再按 ADR-0016 继续合盘等西洋进阶盘种；流年
-  日期范围搜索、自身角度/宫位与星体间相位待后续；同时流年星与行限、
-  星格、输入完善；星盘时刻与四柱用时仍为独立输入，统一到带时区/夏令时/
-  真太阳时的单一本地出生时间也是后续工作。
+  1 天 = 1 回归年（365.2422 天），把目标 TDB 映射为推进 TDB；真实
+  DE440s 以 30 年目标重建推运盘验证；
+- 已实现应用西洋次限推运单轮盘：盘种菜单扩为六项（推运，LAP/CLI 标识
+  `progression`）；共享目标时刻在推运盘作目标日期；视图模型
+  `make_western_progression_view_model` 以次限时间键重建单轮盘，生成
+  本命/目标/推运/年龄/说明信息行；页面复用西洋单轮布局但标题为“推运
+  盘面/推运十二宫宫头/推运十曜/推运相位”，不显示本命内圈、本命→推运
+  相位或本命相位表；目标早于本命时推运页不可用；真实 LAP/快照验证；
+  详见下面项目记忆；
+- 下一步（尚未实现）：推运的逆向、本命/推运双轮、本命→推运相位与日期
+  范围搜索；再按 ADR-0016 继续合盘等西洋进阶盘种；流年日期范围搜索、
+  自身角度/宫位与星体间相位待后续；同时流年星与行限、星格、输入完善；
+  星盘时刻与四柱用时仍为独立输入，统一到带时区/夏令时/真太阳时的单一
+  本地出生时间也是后续工作。
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
   应用还依赖 libliui 的 agency/agency_host/canvas_agency、nlohmann_json 与
   xkbcommon（均只进入应用构建）；
@@ -304,8 +315,8 @@ ctest --test-dir build-app --output-on-failure
   步进、盘面指针交互（已实现顶部菜单与时间/地点面板的指针交互，圆盘
   本身尚无指针交互）、应用安装与视觉回归也尚未实现；盘种菜单、西洋
   本命盘单页与时间/地点输入面板、太阳/太阴返照盘、流年叠盘领域与
-  双轮流年页与次限推运时间键已实现，流年日期搜索/自身角度、推运应用页
-  与合盘等进阶盘种尚未实现；
+  双轮流年页、次限推运时间键与单轮推运页已实现，流年日期搜索/自身角度、
+  推运进阶（逆向/双轮/日期搜索）与合盘等进阶盘种尚未实现；
   外行星仍用质心段；GoodStar 其余数表待导入。
 
 ## 工作方式
@@ -389,7 +400,8 @@ ctest --test-dir build-app --output-on-failure
   ADR-0026 再增加“流年虚岁”文本框，文本字段变为五个、Tab 循环五个
   字段；后续 ADR-0030 再增加“返照目标时刻”文本框，文本字段变为六个、
   Tab 循环六个字段；后续 ADR-0032 再增加“流年时刻”文本框，文本字段变为
-  七个、Tab 循环七个字段。LAP 投影
+  七个、Tab 循环七个字段；后续 ADR-0034 把第七字段升级为流年/推运共享
+  “目标时刻”，面板保持 540×610、七字段。LAP 投影
   `topbar.time_location`、`input.*` 与 `state.input_*`，`act`/文本注入走
   真实窗口路径。来源：libliui 的 `ui/text_edit.hpp`、`ui/text_field.hpp`、
   `ui/segmented.hpp`、`ui/button.hpp` 公共头；[ADR-0018](docs/adr/0018-in-app-time-location-input.md)。
@@ -542,14 +554,16 @@ ctest --test-dir build-app --output-on-failure
   [ADR-0030](docs/adr/0030-app-western-return-charts.md) 与
   `docs/APP.md`。
 - **应用西洋流年双轮盘（2026-12-25，已实现）**：`ChartKind` 增加
-  `WesternTransit`，菜单固定五项；`ChartInput*` 增加
-  `transit_time_text`/`transit_time`，输入面板高 610、七字段，空值取星盘
+  `WesternTransit`，菜单固定六项；`ChartInput*` 增加共享目标时刻字段
+  （ADR-0032 初名 `transit_time_text`/`transit_time`，ADR-0034 统一改名为
+  `target_time_text`/`target_time`），输入面板高 610、七字段，空值取星盘
   时刻。`make_western_transit_view_model` 用 `build_transit_chart` 生成
   流年十曜表、流年→本命相位与流年信息行；页面以内圈本命、外圈流年、
   中心流年→本命相位、右侧流年表/流年相位呈现；相位表在超过 48 条时
   改三列并压缩行高，零长度自合相不画中心线。LAP 增加
-  `chart_menu.transit`、`input.transit_time`、`state.transit_time_text`、
-  `state.transit` 与焦点 `transit_time`；真实 LAP/快照验证。
+  `chart_menu.transit`、共享目标字段（ADR-0034 后为 `input.target_time`、
+  `state.target_time_text` 与焦点 `target_time`）、`state.transit`；真实
+  LAP/快照验证。
   来源：`app/src/shell.hpp/.cpp`、`chart_input.hpp/.cpp`、
   `western_view_model.hpp/.cpp`、`western_page.cpp`、`main.cpp`、
   `app_test.cpp`；决定见
@@ -583,11 +597,27 @@ ctest --test-dir build-app --output-on-failure
   `progressed=natal+age_years*days_per_year`；目标早于本命、非有限输入、
   非正/非有限选项返回错误；只处理顺行，只做时间键，不生成星盘。桩测试
   覆盖默认/自定义/零岁/半岁/错误；真实 DE440s 在 30 年目标重建推运盘，
-  核对推进 TDB、太阳黄经与 provider 一致、太阳相对本命前进约 30°。应用
-  推运页与目标日期输入待后续。来源：`western.hpp/.cpp`、
-  `western_test.cpp`、`chart_jpl_test.cpp`；决定见
+  核对推进 TDB、太阳黄经与 provider 一致、太阳相对本命前进约 30°。来源：
+  `western.hpp/.cpp`、`western_test.cpp`、`chart_jpl_test.cpp`；决定见
   [ADR-0033](docs/adr/0033-western-secondary-progression.md) 与
   `docs/WESTERN.md`。
+- **应用西洋次限推运单轮盘（2026-12-25，已实现）**：`ChartKind` 增加
+  `WesternProgression`，菜单扩为六项（推运，LAP/CLI 标识 `progression`）；
+  输入面板第七字段改名为流年/推运共享“目标时刻”
+  （`target_time_text`/`target_time`），面板保持 540×610、七字段。
+  `make_western_progression_view_model` 用 `secondary_progression_moment`
+  求推进 TDB、显式换算 UT1/TT，以本命地点/宫制重建单轮 `Chart`，生成
+  `progression_rows`（本命/目标/推运 UT1、年龄、留空说明）；空目标年龄 0，
+  目标早于本命返回错误。页面复用西洋单轮布局但左栏标题为“推运盘面”
+  “推运十二宫宫头”“推运”，右侧为推运十曜/推运相位；不显示本命内圈、
+  本命→推运相位或本命相位表。LAP 增加 `chart_menu.progression`、
+  `input.target_time`、`state.target_time_text`、`state.progression` 与
+  焦点 `target_time`；真实 LAP/快照验证。来源：
+  `app/src/shell.hpp/.cpp`、`chart_input.hpp/.cpp`、
+  `western_view_model.hpp/.cpp`、`western_page.cpp`、`main.cpp`、
+  `app_test.cpp`；决定见
+  [ADR-0034](docs/adr/0034-app-western-progression-chart.md) 与
+  `docs/APP.md`。
 
 ## 相关文档
 
@@ -642,4 +672,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0031](docs/adr/0031-western-transit-domain.md)
 - [ADR-0032](docs/adr/0032-app-western-transit-chart.md)
 - [ADR-0033](docs/adr/0033-western-secondary-progression.md)
+- [ADR-0034](docs/adr/0034-app-western-progression-chart.md)
 - [NOTICE.md](NOTICE.md)

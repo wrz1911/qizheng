@@ -2,8 +2,8 @@
 
 - 状态：已接受（2026-12-25）
 - 实现状态（2026-12-25）：`qizheng::western::secondary_progression_moment`
-  已实现；桩盘的算术边界与真实 DE440s 的推运盘重建测试通过。应用推运页
-  尚未接入。
+  已实现；桩盘的算术边界与真实 DE440s 的推运盘重建测试通过。应用推运
+  单轮页由 [ADR-0034](0034-app-western-progression-chart.md) 接入。
 - 范围：西洋次限推运的时间键映射；不生成星盘、角度、宫位或相位对象
 - 承接：[ADR-0016](0016-western-astrology-and-chart-menu.md)、
   [ADR-0029](0029-western-return-moments.md)、
@@ -11,6 +11,8 @@
   [ADR-0032](0032-app-western-transit-chart.md)
 - 说明：次限推运是新的后续盘种类型，不是流年或返照页的显示开关；应用
   接入时仍须遵守每盘单一整页、浅色、信息常显的约束。
+- 后续：[ADR-0034](0034-app-western-progression-chart.md) 已把次限推运
+  接入应用单轮页（共享目标时刻）；本 ADR 的领域时间键接口保持不变。
 
 ## 背景
 

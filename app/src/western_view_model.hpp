@@ -66,10 +66,12 @@ struct WesternViewModel {
     std::vector<WesternAspectRow> transit_aspects;
     /// 流年盘的本命/流年/留空说明信息；进入其他盘种时为空。
     std::vector<WesternRow> transit_rows;
+    /// 推运盘的本命/目标/推运/年龄信息；进入其他盘种时为空。
+    std::vector<WesternRow> progression_rows;
 };
 
-/// 流年时刻的显式输入；为空时由流年视图使用本命时刻。
-struct WesternTransitMoment {
+/// 共享目标时刻的显式输入；为空时由流年/推运视图使用本命时刻。
+struct WesternTargetMoment {
     double jd_tdb = 0.0;
     double jd_ut1 = 0.0;
     double jd_tt = 0.0;
@@ -92,14 +94,25 @@ make_western_return_view_model(const EphemerisProvider& provider,
                                western::ReturnBody body,
                                std::optional<double> target_jd_tdb);
 
-/// 由本命请求与可选流年时刻构建流年叠盘视图模型。
+/// 由本命请求与可选目标时刻构建流年叠盘视图模型。
 ///
-/// `transit` 为空时使用本命时刻；流年十曜在流年 TDB 计算，宫位按本命
-/// 宫头，中心相位表只列流年十曜→本命十曜。流年时刻自身的上升/中天与
+/// `target` 为空时使用本命时刻；流年十曜在目标 TDB 计算，宫位按本命
+/// 宫头，中心相位表只列流年十曜→本命十曜。目标时刻自身的上升/中天与
 /// 宫位不计算。
 [[nodiscard]] std::expected<WesternViewModel, std::string>
 make_western_transit_view_model(
     const EphemerisProvider& provider,
     const western::ChartRequest& natal_request,
-    std::optional<WesternTransitMoment> transit);
+    std::optional<WesternTargetMoment> target);
+
+/// 由本命请求与可选推运目标时刻构建次限推运单轮视图模型。
+///
+/// `target` 为空时目标取星盘时刻（年龄 0、推运盘等于本命盘）；非空时用
+/// `secondary_progression_moment` 求推进 TDB，再显式换算 UT1/TT，以本命
+/// 地点与宫制重建推运盘。目标不得早于本命。
+[[nodiscard]] std::expected<WesternViewModel, std::string>
+make_western_progression_view_model(
+    const EphemerisProvider& provider,
+    const western::ChartRequest& natal_request,
+    std::optional<WesternTargetMoment> target);
 }  // namespace qizheng::app

@@ -14,6 +14,12 @@
 - 说明：新增的是盘种（流年）而非盘内显示模式；流年页仍是单一整页浅色
   盘面，不增加主题、摘要或显示切换。
 
+> 后续：[ADR-0034](0034-app-western-progression-chart.md) 把本 ADR 的
+> 第七字段“流年时刻”升级为流年/推运共享的“目标时刻”，LAP 节点由
+> `input.transit_time`/`state.transit_time_text`/焦点 `transit_time`
+> 改名为 `input.target_time`/`state.target_time_text`/焦点
+> `target_time`；盘种菜单同时扩为六项（新增“推运”）。本 ADR 描述的行为、字段语义与错误文案以“目标时刻”为准。
+
 ## 背景
 
 ADR-0031 已提供 `western::build_transit_chart`，但应用仍只有七政四余、

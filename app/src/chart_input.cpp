@@ -132,21 +132,21 @@ std::expected<ParsedChartInput, std::string> parse_chart_input(
         result.return_target = *civil;
         result.return_target_jd = *jd;
     }
-    const std::string transit_time_text =
-        trim(draft.transit_time_text);
-    if (!transit_time_text.empty()) {
-        auto civil = parse_civil_time(transit_time_text);
+    const std::string target_time_text =
+        trim(draft.target_time_text);
+    if (!target_time_text.empty()) {
+        auto civil = parse_civil_time(target_time_text);
         if (!civil) {
-            return std::unexpected("流年时刻格式无效：" +
+            return std::unexpected("目标时刻格式无效：" +
                                    civil.error());
         }
         auto jd = resolve_civil_time(*civil, draft.time_basis);
         if (!jd) {
-            return std::unexpected("流年时刻换算失败：" + jd.error());
+            return std::unexpected("目标时刻换算失败：" + jd.error());
         }
-        result.transit_time_given = true;
-        result.transit_time = *civil;
-        result.transit_time_jd = *jd;
+        result.target_time_given = true;
+        result.target_time = *civil;
+        result.target_time_jd = *jd;
     }
     return result;
 }
