@@ -37,8 +37,8 @@ ADR-0034 的推运页是单轮布局：圆盘与右侧十曜、相位都来自�
      再调用 `western::build_relationship_chart(推运盘, 本命盘,
      RelationshipOptions{aspect_orbs})`（容许度取本命请求的
      `ChartOptions::aspect_orbs`），把结果中的 `base→partner` 相位作为
-     推运→本命跨盘相位。不新增星历调用、不改变次限时间键或宫位/角度
-     计算；
+     推运→本命跨盘相位。关系盘匹配本身不调用星历；另建本命视图会通过
+     同一 provider 再建一次本命盘，不改变次限时间键或宫位/角度计算；
    - 跨盘文本以“推”开头（如“推月→日 冲相 179.5°/0.5°”），与自身相位
      （沿用原“日月 …”）区分；`progression_lines` 保存推运星体、本命星体
      与相位类型。

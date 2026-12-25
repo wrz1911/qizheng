@@ -1030,7 +1030,8 @@ ctest --test-dir build-app --output-on-failure
   `progression_cross_aspects`、`progression_lines`；推运视图模型先建推运盘
   （保持原次限宫位/角度），再建本命视图，并通过
   `build_relationship_chart(推运盘, 本命盘, natal_request.options.aspect_orbs)`
-  复用关系盘 10×10 匹配得到推运→本命跨盘相位；不新增星历调用。页面改为
+  复用关系盘 10×10 匹配得到推运→本命跨盘相位（匹配本身不调用星历；
+  另建本命视图会再建一次本命盘）。页面改为
   双轮：内圈本命、外圈推运，星座/宫头/上升/中天/宫数仍按推运盘；中心在
   原有推运自身相位线外叠加半透明推运→本命连线；右侧“推运相位”合并列出
   自身与跨盘（标题“自身 N · 跨盘 M”，自身行沿用原格式、跨盘行以“推”
