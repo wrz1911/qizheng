@@ -229,7 +229,8 @@ ctest --test-dir build-app --output-on-failure
   仍只有四个按钮。
   西洋本命盘页显示按上升点定向的圆盘、
   十曜、十二宫宫头与宫名（命宫、财帛、兄弟……）、单轮与双轮盘的卦＋宫支＋
-  宫主行（如“巽辰金”）、盘内“升/顶”标记、主盘福点、全部主要相位与说明；
+  宫主行（如“巽辰金”）、盘内“升/顶”标记、福点（双轮含第二盘）、
+  全部主要相位与说明；
   太阳/太阴返照页复用其布局；
   流年页以本命盘为参照系画内圈本命、外圈流年双轮与流年→本命相位；
   左表三列并列本命/流年宫头，流年块含流年上升/中天，右侧流年十曜并列
@@ -322,7 +323,8 @@ ctest --test-dir build-app --output-on-failure
   位置、真黄赤交角、GAST、地点与上升点；测试见 `qizheng.western`；
 - 已实现应用西文福点：`WesternViewModel` 构造时计算并格式化主盘福点，
   左栏“盘面”块新增“福点”行，圆盘以强调色“福”标记加入主盘星曜的
-  标签避让；单轮与双轮共用，双轮只显示主盘福点；
+  标签避让；单轮与双轮共用；双轮另由 ADR-0065 保存流年自身、关系第二盘
+  与推运本命福点；
 - 已实现西洋返照时刻：`western::ReturnBody`/`ReturnMoment` 与
   `find_return` 查找太阳/太阴视黄经回到本命黄经的最近时刻
   （目标 ±≤30 天，0.25 天采样+二分）；真实 DE440s 与桩 provider
@@ -1231,6 +1233,23 @@ ctest --test-dir build-app --output-on-failure
   [ADR-0058](docs/adr/0058-branch-rulers-and-ring-labels.md)、
   `docs/CHART.md`、`docs/HOUSES.md`、`docs/APP.md` 与
   `docs/JAVA-RENDERING.md`。
+- **西文双轮福点（2026-12-26，已实现）**：视图模型保存
+  `transit_own_fortune_available/longitude/text`、
+  `relationship_partner_fortune_available/longitude/text`、
+  `progression_natal_fortune_available/longitude/text`，分别由流年
+  `own_view`、关系 `partner_view`、推运 `natal_view` 复制；流年“流年”块
+  追加“流年福点”，推运“推运”块追加“本命福点”，关系盘“盘面”福点行
+  显示“一 <第一盘> / 二 <第二盘>”；`draw_rows_block` 在行数超过 5 时
+  行高由 21 降为 18.5（空目标 6 行仍位于页脚上方）。双轮圆盘在第二张盘
+  星曜组加入第二个“福”（流年自身/关系第二盘/推运本命；推运内圈为本命、
+  外圈为推运），单轮、太阳弧与组合盘不变；福点仍不进入相位/宫位/速度表。
+  `qizheng.app` 更新空流年/空推运 6 行、带目标流年/推运 5 行与关系第二盘
+  福点断言；重拍流年、流年搜索、推运、逆向推运、关系盘 5 张截图，单轮
+  本命截图逐像素不变。来源：`app/src/western_view_model.*`、
+  `app/src/western_page.cpp`、`app/tests/app_test.cpp` 与真实 Wayland
+  截图；决定见
+  [ADR-0065](docs/adr/0065-western-double-wheel-fortune.md)、
+  `docs/WESTERN.md`、`docs/APP.md` 与 `docs/JAVA-RENDERING.md`。
 - **西文福点（Part of Fortune，2026-12-26，已实现）**：领域
   `western.hpp`/`src/western.cpp` 新增 `part_of_fortune(const Chart&)`：
   查找日月位置并校验真黄赤交角 `(0,90)`、GAST、地点与上升点；用太阳
@@ -1427,4 +1446,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0062](docs/adr/0062-western-double-ring-layout.md)
 - [ADR-0063](docs/adr/0063-western-ascendant-midheaven-markers.md)
 - [ADR-0064](docs/adr/0064-western-part-of-fortune.md)
+- [ADR-0065](docs/adr/0065-western-double-wheel-fortune.md)
 - [NOTICE.md](NOTICE.md)

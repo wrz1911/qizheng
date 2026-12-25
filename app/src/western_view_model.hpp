@@ -85,6 +85,18 @@ struct WesternViewModel {
     bool fortune_available = false;
     double fortune_longitude_deg = 0.0;
     std::string fortune;
+    /// 流年页流年自身福点；其他页面为 false/空。
+    bool transit_own_fortune_available = false;
+    double transit_own_fortune_longitude_deg = 0.0;
+    std::string transit_own_fortune;
+    /// 关系盘第二盘福点；其他页面为 false/空。
+    bool relationship_partner_fortune_available = false;
+    double relationship_partner_fortune_longitude_deg = 0.0;
+    std::string relationship_partner_fortune;
+    /// 推运页本命盘福点；其他页面为 false/空。
+    bool progression_natal_fortune_available = false;
+    double progression_natal_fortune_longitude_deg = 0.0;
+    std::string progression_natal_fortune;
     std::array<WesternBodyRow, western::kBodyCount> bodies{};
     std::array<WesternRow, western::kHouseCount> houses{};
     std::vector<WesternAspectRow> aspects;

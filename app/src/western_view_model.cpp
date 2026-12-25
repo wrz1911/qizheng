@@ -345,6 +345,10 @@ make_western_transit_view_model(
     }
     view->transit_own_ascendant = own_view->ascendant;
     view->transit_own_midheaven = own_view->midheaven;
+    view->transit_own_fortune_available = own_view->fortune_available;
+    view->transit_own_fortune_longitude_deg =
+        own_view->fortune_longitude_deg;
+    view->transit_own_fortune = own_view->fortune;
     view->transit_own_houses = own_view->houses;
     for (std::size_t index = 0; index < western::kBodyCount; ++index) {
         view->transit_own_body_houses[index] =
@@ -384,6 +388,10 @@ make_western_transit_view_model(
         WesternRow{"流年上升", view->transit_own_ascendant},
         WesternRow{"流年中天", view->transit_own_midheaven},
     };
+    if (view->transit_own_fortune_available) {
+        view->transit_rows.push_back(
+            WesternRow{"流年福点", view->transit_own_fortune});
+    }
     if (!target) {
         view->transit_rows.push_back(
             WesternRow{"说明", "目标时刻留空，取星盘时刻"});
@@ -462,6 +470,11 @@ make_western_progression_view_model(
             "progression natal chart: " + natal_view.error());
     }
     view->progression_natal_bodies = natal_view->bodies;
+    view->progression_natal_fortune_available =
+        natal_view->fortune_available;
+    view->progression_natal_fortune_longitude_deg =
+        natal_view->fortune_longitude_deg;
+    view->progression_natal_fortune = natal_view->fortune;
     western::RelationshipOptions cross_options;
     cross_options.aspect_orbs =
         natal_request.options.aspect_orbs;
@@ -527,6 +540,10 @@ make_western_progression_view_model(
                             ? " 年（逆向）"
                             : " 年")},
     };
+    if (view->progression_natal_fortune_available) {
+        view->progression_rows.push_back(
+            WesternRow{"本命福点", view->progression_natal_fortune});
+    }
     if (!target) {
         view->progression_rows.push_back(
             WesternRow{"说明", "目标时刻留空，取星盘时刻"});
@@ -822,6 +839,11 @@ make_western_relationship_view_model(
     }
 
     WesternViewModel view = std::move(*base_view);
+    view.relationship_partner_fortune_available =
+        partner_view->fortune_available;
+    view.relationship_partner_fortune_longitude_deg =
+        partner_view->fortune_longitude_deg;
+    view.relationship_partner_fortune = partner_view->fortune;
     view.title = "关系盘";
     view.subtitle = "跨盘关系 · " + view.house_system;
     view.location_subtitle =

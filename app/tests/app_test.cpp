@@ -261,13 +261,17 @@ int main() {
             empty_transit->subtitle != "流年盘 · Placidus" ||
             !empty_transit->transit ||
             empty_transit->transit_bodies[0].name != "太阳" ||
-            empty_transit->transit_rows.size() != 5 ||
+            empty_transit->transit_rows.size() != 6 ||
             empty_transit->transit_rows[0].label != "本命" ||
             empty_transit->transit_rows[1].label != "流年" ||
             empty_transit->transit_rows[2].label != "流年上升" ||
             empty_transit->transit_rows[3].label != "流年中天" ||
-            empty_transit->transit_rows[4].label != "说明" ||
+            empty_transit->transit_rows[4].label != "流年福点" ||
             empty_transit->transit_rows[4].value !=
+                empty_transit->transit_own_fortune ||
+            !empty_transit->transit_own_fortune_available ||
+            empty_transit->transit_rows[5].label != "说明" ||
+            empty_transit->transit_rows[5].value !=
                 "目标时刻留空，取星盘时刻" ||
             empty_transit->transit_rows[1].value !=
                 empty_transit->transit_rows[0].value ||
@@ -333,11 +337,15 @@ int main() {
                 qizheng::app::make_western_transit_view_model(
                     provider, western_request, moment);
             if (!transit_view ||
-                transit_view->transit_rows.size() != 4 ||
+                transit_view->transit_rows.size() != 5 ||
                 transit_view->transit_rows[0].label != "本命" ||
                 transit_view->transit_rows[1].label != "流年" ||
                 transit_view->transit_rows[2].label != "流年上升" ||
                 transit_view->transit_rows[3].label != "流年中天" ||
+                transit_view->transit_rows[4].label != "流年福点" ||
+                transit_view->transit_rows[4].value !=
+                    transit_view->transit_own_fortune ||
+                !transit_view->transit_own_fortune_available ||
                 transit_view->transit_rows[0].value ==
                     transit_view->transit_rows[1].value ||
                 !transit_view->transit ||
@@ -368,6 +376,10 @@ int main() {
                         own_view->ascendant ||
                     transit_view->transit_own_midheaven !=
                         own_view->midheaven ||
+                    transit_view->transit_own_fortune_available !=
+                        own_view->fortune_available ||
+                    transit_view->transit_own_fortune !=
+                        own_view->fortune ||
                     transit_view->transit_rows[2].value !=
                         own_view->ascendant ||
                     transit_view->transit_rows[3].value !=
@@ -431,13 +443,17 @@ int main() {
         if (!empty_progression ||
             empty_progression->title != "推运" ||
             empty_progression->subtitle != "次限推运 · Placidus" ||
-            empty_progression->progression_rows.size() != 5 ||
+            empty_progression->progression_rows.size() != 6 ||
             empty_progression->progression_rows[0].label != "本命" ||
             empty_progression->progression_rows[1].label != "目标" ||
             empty_progression->progression_rows[2].label != "推运" ||
             empty_progression->progression_rows[3].label != "年龄" ||
-            empty_progression->progression_rows[4].label != "说明" ||
+            empty_progression->progression_rows[4].label != "本命福点" ||
             empty_progression->progression_rows[4].value !=
+                empty_progression->progression_natal_fortune ||
+            !empty_progression->progression_natal_fortune_available ||
+            empty_progression->progression_rows[5].label != "说明" ||
+            empty_progression->progression_rows[5].value !=
                 "目标时刻留空，取星盘时刻" ||
             !near(empty_progression->chart.request.jd_tdb, kJd, 0.0) ||
             !contains(empty_progression->footer, "推运 TDB")) {
@@ -488,9 +504,13 @@ int main() {
                     provider, western_request, moment);
             if (!progression ||
                 progression->title != "推运" ||
-                progression->progression_rows.size() != 4 ||
+                progression->progression_rows.size() != 5 ||
                 progression->progression_rows[3].label != "年龄" ||
                 progression->progression_rows[3].value != "30.000 年" ||
+                progression->progression_rows[4].label != "本命福点" ||
+                progression->progression_rows[4].value !=
+                    progression->progression_natal_fortune ||
+                !progression->progression_natal_fortune_available ||
                 !near(progression->chart.request.jd_tdb, kJd + 30.0,
                       1e-6) ||
                 !near(progression->bodies[0].wheel_longitude_deg,
@@ -561,10 +581,12 @@ int main() {
                             *converse_tt},
                         true);
                 if (!converse ||
-                    converse->progression_rows.size() != 4 ||
+                    converse->progression_rows.size() != 5 ||
                     converse->progression_rows[3].label != "年龄" ||
                     converse->progression_rows[3].value !=
                         "-30.000 年（逆向）" ||
+                    converse->progression_rows[4].label != "本命福点" ||
+                    !converse->progression_natal_fortune_available ||
                     !near(converse->chart.request.jd_tdb,
                           kJd - 30.0, 1e-6)) {
                     std::puts("converse progression view mismatch");
@@ -962,7 +984,13 @@ int main() {
                     relationship->relationship_partner_ascendant ==
                         partner_view->ascendant &&
                     relationship->relationship_partner_midheaven ==
-                        partner_view->midheaven;
+                        partner_view->midheaven &&
+                    relationship->fortune_available &&
+                    relationship->relationship_partner_fortune_available &&
+                    relationship->relationship_partner_fortune ==
+                        partner_view->fortune &&
+                    near(relationship->relationship_partner_fortune_longitude_deg,
+                         partner_view->fortune_longitude_deg, 1e-12);
                 for (std::size_t index = 0; index <
                      qizheng::western::kHouseCount; ++index) {
                     if (relationship->relationship_partner_houses[index]

@@ -88,7 +88,8 @@
   `Calculate.computeSpecial(SE_FORTUNE)` 以日/夜生在上升点上加减
   `moon - sun`（`night_fortune_mode=1` 时夜生取反向）；当前 qizheng
   用 `western::part_of_fortune` 按太阳几何高度判日夜，在左栏显示主盘
-  “福点”行、盘内显示“福”标记（ADR-0064）；
+  “福点”行、盘内显示“福”标记（ADR-0064）；流年自身、关系第二盘与
+  推运本命福点由 ADR-0065 接入，双轮圆盘与左栏同时显示两张盘的福点；
 - 当前 qizheng 西洋圆盘（单轮与双轮）已用领域 `House`/`house_name`
   显示同一组宫名：单轮 `0.77R`、双轮 `0.78R`；单轮与双轮都在星座名内侧
   显示卦＋宫支＋宫主（ADR-0060、ADR-0062）；双轮两轮星曜已收进内圈

@@ -13,6 +13,8 @@
   [ADR-0063](0063-western-ascendant-midheaven-markers.md)
 - 说明：Java 占星盘的“福”标记与 `Calculate.computeSpecial(SE_FORTUNE)`
   仅作行为参照；公式按公开占星定义独立实现，不复制 Java/SWE 代码或数据。
+- 后续：流年自身、关系第二盘与推运本命福点已由
+  [ADR-0065](0065-western-double-wheel-fortune.md) 补齐。
 
 ## 背景
 

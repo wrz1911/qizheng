@@ -1017,6 +1017,25 @@ template <std::size_t N>
         fortune_marker.short_name = "福";
         fortune_marker.color = ThemeColor::accent;
     }
+    ExtraBodyMarker second_fortune_marker;
+    bool has_second_fortune = false;
+    if (progression) {
+        has_second_fortune = view.progression_natal_fortune_available;
+        second_fortune_marker.longitude_deg =
+            view.progression_natal_fortune_longitude_deg;
+    } else if (transit) {
+        has_second_fortune = view.transit_own_fortune_available;
+        second_fortune_marker.longitude_deg =
+            view.transit_own_fortune_longitude_deg;
+    } else if (relationship) {
+        has_second_fortune = view.relationship_partner_fortune_available;
+        second_fortune_marker.longitude_deg =
+            view.relationship_partner_fortune_longitude_deg;
+    }
+    if (has_second_fortune) {
+        second_fortune_marker.short_name = "福";
+        second_fortune_marker.color = ThemeColor::accent;
+    }
     if (double_wheel) {
         const std::array<float, 4> natal_lanes = {
             outer_radius * 0.56f, outer_radius * 0.52f,
@@ -1024,12 +1043,21 @@ template <std::size_t N>
         const auto& inner_rows =
             progression ? view.progression_natal_bodies
                         : view.bodies;
-        const bool inner_fortune = has_fortune && !progression;
+        const ExtraBodyMarker* inner_extra = nullptr;
+        std::size_t inner_extra_count = 0;
+        if (progression) {
+            if (has_second_fortune) {
+                inner_extra = &second_fortune_marker;
+                inner_extra_count = 1;
+            }
+        } else if (has_fortune) {
+            inner_extra = &fortune_marker;
+            inner_extra_count = 1;
+        }
         if (const auto result = draw_body_markers(
                 canvas, inner_rows.data(), inner_rows.size(), ascendant,
                 cx, cy, outer_radius * 0.60f, natal_lanes, scale, theme,
-                inner_fortune ? &fortune_marker : nullptr,
-                inner_fortune ? std::size_t{1} : std::size_t{0});
+                inner_extra, inner_extra_count);
             result != LIBLIUI_RESULT_OK) {
             return result;
         }
@@ -1041,12 +1069,21 @@ template <std::size_t N>
             : transit ? view.transit_bodies
                     : relationship ? view.relationship_bodies
                                    : view.solar_arc_bodies;
-        const bool outer_fortune = has_fortune && progression;
+        const ExtraBodyMarker* outer_extra = nullptr;
+        std::size_t outer_extra_count = 0;
+        if (progression) {
+            if (has_fortune) {
+                outer_extra = &fortune_marker;
+                outer_extra_count = 1;
+            }
+        } else if ((transit || relationship) && has_second_fortune) {
+            outer_extra = &second_fortune_marker;
+            outer_extra_count = 1;
+        }
         return draw_body_markers(
             canvas, outer_rows.data(), outer_rows.size(), ascendant,
             cx, cy, outer_radius * 0.74f, outer_lanes, scale, theme,
-            outer_fortune ? &fortune_marker : nullptr,
-            outer_fortune ? std::size_t{1} : std::size_t{0});
+            outer_extra, outer_extra_count);
     }
     const std::array<float, 4> label_radii = {
         outer_radius * 0.64f, outer_radius * 0.58f,
@@ -1204,8 +1241,13 @@ template <std::size_t N>
     if (!view.fortune_available) {
         return LIBLIUI_RESULT_OK;
     }
-    const std::string fortune_value =
-        relationship ? "一 " + view.fortune : view.fortune;
+    std::string fortune_value = view.fortune;
+    if (relationship) {
+        fortune_value = "一 " + view.fortune;
+        if (view.relationship_partner_fortune_available) {
+            fortune_value += " / 二 " + view.relationship_partner_fortune;
+        }
+    }
     return draw_label_value(
         surface, kLeftX, 78.0f, kRowTop + kRowHeight * 3.0f, kRowHeight,
         "福点", fortune_value, label, value);
@@ -1524,12 +1566,12 @@ template <std::size_t N>
         return result;
     }
     constexpr float kRowTop = 720.0f;
-    constexpr float kRowHeight = 21.0f;
+    const float row_height = rows.size() > 5 ? 18.5f : 21.0f;
     for (std::size_t index = 0; index < rows.size(); ++index) {
         if (const auto result = draw_label_value(
                 surface, kLeftX, 78.0f,
-                kRowTop + kRowHeight * static_cast<float>(index),
-                kRowHeight, rows[index].label, rows[index].value,
+                kRowTop + row_height * static_cast<float>(index),
+                row_height, rows[index].label, rows[index].value,
                 label, value);
             result != LIBLIUI_RESULT_OK) {
             return result;

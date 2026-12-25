@@ -150,7 +150,8 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 应用西文单轮盘卦支宫主行：领域 `branch_trigram(branch)` 提供后天八卦查表；本命、太阳/太阴返照、组合盘在星座名内侧显示“卦＋宫支＋宫主”（如“巽辰金”，8.0 字号），宫名半径 `0.77R`、星座名 `0.925R`、黄道带内缘 `0.83R`、星曜点 `0.71R`；见 [ADR-0060](docs/adr/0060-western-sign-branch-ruler-ring.md)；
 - [x] 应用西文双轮外圈对齐：流年、推运、太阳弧、关系盘的外圈同样显示“星座名→卦＋宫支＋宫主→宫名”，宫名由 `0.44R` 外移到 `0.78R`；两轮星曜内收为内圈 `0.60R`/标签 `0.56..0.44R`、外圈 `0.74R`/标签 `0.64..0.72R`；单轮布局与截图不变；重拍 6 张双轮截图；见 [ADR-0062](docs/adr/0062-western-double-ring-layout.md)；
 - [x] 应用西文盘升/顶标记：所有西文单/双轮盘在 `0.40R` 相位圆的上升与中天黄经位置画强调色点，并在圆内 `0.36R` 处显示 10.8 号粗体强调色“升”“顶”；整宫制下不强制与宫头重合；除流年搜索面板覆盖区域外，14 张西文页面/面板截图已重拍；见 [ADR-0063](docs/adr/0063-western-ascendant-midheaven-markers.md)；
-- [x] 应用西文福点：领域 `western::part_of_fortune` 按日生（上升＋月－日）/夜生（上升＋日－月）公式求福点，日夜按太阳几何高度判定；西文左栏“盘面”块增加主盘“福点”行，圆盘按主盘星曜组加入强调色“福”标记（与星曜共用点/引线/标签避让）；流年/关系/太阳弧双轮显示主盘（基盘）福点、推运显示推运主盘福点；重拍全部 15 张西文页面/面板截图；见 [ADR-0064](docs/adr/0064-western-part-of-fortune.md)；
+- [x] 应用西文福点：领域 `western::part_of_fortune` 按日生（上升＋月－日）/夜生（上升＋日－月）公式求福点，日夜按太阳几何高度判定；西文左栏“盘面”块增加主盘“福点”行，圆盘按主盘星曜组加入强调色“福”标记（与星曜共用点/引线/标签避让）；流年/关系/太阳弧双轮显示主盘（基盘）福点、推运显示推运主盘福点；重拍全部 15 张西文页面/面板截图；见 [ADR-0064](docs/adr/0064-western-part-of-fortune.md)（第二张盘福点见下条）；
+- [x] 应用西文双轮福点：流年自身、关系第二盘与推运本命福点写入视图；流年/推运信息块追加“流年福点”“本命福点”行，关系盘福点行显示“一 <第一盘> / 二 <第二盘>”；双轮圆盘同时显示两张盘的“福”标记；流年/推运空目标时 6 行使用 18.5 行高；重拍流年、流年搜索、推运、逆向推运、关系盘 5 张截图；见 [ADR-0065](docs/adr/0065-western-double-wheel-fortune.md)；
 - [x] 应用 LAP 调试接口：`--agency SOCKET`、agency host/World/CanvasAgency、`render.snapshot`、`input.inject`、盘种菜单语义动作与 `chart.set_kind` 命令；
 - [x] 应用内时间/地点输入：顶部“时间/地点”按钮打开固定面板，编辑星盘 UTC/UT1 时刻、四柱用时、经纬度、流年虚岁、返照目标时刻、流年/推运/太阳弧目标时刻、Placidus/整宫制与卦气昼生/夜生；四柱用时驱动七政年/月/时柱并显示完整四柱，留空时沿用显式柱；应用后重建七政、西洋本命、太阳/太阴返照、流年、推运、太阳弧、组合盘与关系盘视图并更新时间来源/页头与卦气，校验错误留在面板；由 LAP 语义对象、点击与输入注入验收；
 - [x] 应用卦气：输入面板提供昼夜（卦气）昼生/夜生，整页一行显示起卦、光体宫、步数、推干与禄宫；太阳/太阴宫取自命盘；
@@ -400,6 +401,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0062](docs/adr/0062-western-double-ring-layout.md)：西文双轮盘外圈对齐与两轮星曜内收
 - [ADR-0063](docs/adr/0063-western-ascendant-midheaven-markers.md)：西文盘加入升/顶盘面标记
 - [ADR-0064](docs/adr/0064-western-part-of-fortune.md)：西文福点（Part of Fortune）
+- [ADR-0065](docs/adr/0065-western-double-wheel-fortune.md)：双轮西文盘的福点
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞、星格）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界
