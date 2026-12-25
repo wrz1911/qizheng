@@ -47,6 +47,8 @@ struct ChartViewModel {
     std::string life_degree;
     std::string self_palace;
     std::string self_degree;
+    /// 大限起岁，格式如“起限 15 岁”。
+    std::string limit_age;
 };
 
 /// 从星历 provider 和排盘请求生成视图数据。

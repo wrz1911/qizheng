@@ -44,8 +44,8 @@
 - GoodStar `qizheng-data`：宿度、量天尺、起法、庙旺、神煞、化曜、星格、限运、
   距星、ΔT 与《郑氏星案》四十盘；**CC BY 4.0**，必须署名 GoodStar、链接
   <https://goodstar.app> 并注明修改；**ΔT 年表、授时历宿度、距星、量天尺、
-  起法（`methods.json`）、庙旺表（`dignity.json`）与恩难表
-  （`life-helpers.json`）已导入**
+  起法（`methods.json`）、庙旺表（`dignity.json`）、恩难表
+  （`life-helpers.json`）与大限年数表（`limits.json`）已导入**
   （见 [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)），
   其余数据待导入；
   距星还须署名何柏良《中国古代天文基本参考星表》（DOI 10.12149/100877）；
@@ -145,17 +145,22 @@ ctest --test-dir build-app --output-on-failure
   七政直接查表，四余随正曜继承（水→孛、木→炁、火→罗、土→计）；
   原表未列关系返回空集，不实现数据中没有的“用、仇”；见 ADR-0007 与
   HELPERS.md；
+- 已导入 GoodStar `limits.json`（CC BY 4.0）并实现大限起岁与宫段年数：
+  `LimitStart`、`limit_start`、`limit_years`、`kLimitHouseOrder`；
+  `Chart::limit` 保存起岁；应用圆心显示“起限 X 岁”；见 ADR-0008 与
+  LIMITS.md；用《郑氏星案》印刷命度复算 39 张，31 张相符、8 张差一岁；
 - 已实现可选 `app/` 首版：libliui Wayland 窗口、Xun 场景、Canvas 命盘环、
-  真实 DE440s 排盘、命/身、十一曜表（含庙旺）、显式 TDB/UT1/时支参数与 PNG 快照；纯视图
+  真实 DE440s 排盘、命/身、起限、十一曜表（含庙旺）、显式 TDB/UT1/时支参数与 PNG 快照；纯视图
   模型与场景分层，应用测试 `qizheng.app` 无头验证布局；真实窗口快照已检查；
   详见 [docs/APP.md](docs/APP.md)；
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
-- 本地有数据时默认 `ctest` 为 12/12 通过；无数据时两个 JPL 依赖测试按 77 跳过；
-  开启 `QIZHENG_BUILD_APP` 后为 13/13，应用构建 `-Wall -Wextra -Wpedantic`
+- 本地有数据时默认 `ctest` 为 13/13 通过；无数据时两个 JPL 依赖测试按 77 跳过；
+  开启 `QIZHENG_BUILD_APP` 后为 14/14，应用构建 `-Wall -Wextra -Wpedantic`
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
-  宿制、日落/月出等身宫法、恩难表的用/仇项、神煞、化曜、星格、大限等
-  其余规则；应用内时间输入/交互、应用安装与视觉回归也尚未实现；外行星
+  宿制、日落/月出等身宫法、恩难表的用/仇项、神煞、化曜、星格等
+  其余规则，以及大限虚岁到具体历法日期的时间轴、行限/顶度；应用内时间
+  输入/交互、应用安装与视觉回归也尚未实现；外行星
   仍用质心段；GoodStar 其余数表待导入。
 
 ## 工作方式
@@ -167,15 +172,16 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
-- **大限起岁（2026-12-25，暂未实现）**：GoodStar `qizheng-data` 的
-  `data/limits.json` 给出 `wholeYears` 规则为
-  `11 + floor(命度在命宫里的度数 / 3)`，以及命宫以后各宫年数。用已导入的
-  `shoushi-mansions` 宫界与 `life-degree-ruler` 量天尺复算：40 张星案中
-  39 张首段可比较，按印刷命度计算得到 34 张相符、5 张差一岁；而 GoodStar
-  README 与 `limits.json` 自报 31/39 相符、8 张差一岁。改用黄道宿宽累计算
-  宫界到命度的距离只有 24/39。当前不把大限写入口径或 API；后续需先核对
-  取整、印刷命度/推定命度与数据版本，可能还要导入 `zheng-charts.json`
-  后再定。来源：GoodStar `qizheng-data` v1.0.0（见
+- **大限起岁（2026-12-25，已实现）**：GoodStar `qizheng-data` 的
+  `data/limits.json` 给出 `wholeYears = 11 + floor(命度在命宫里的度数 / 3)`
+  与命宫以后各宫年数。关键在读印刷星案时，整数古度取该度正中，即
+  `(整数度 + 0.5) × 360/365.2575` 进入量天尺；漏加中点会得到另一组岁数。
+  公开示例 `examples/forty_charts.py` 用这个口径在 39 张可读星案中得到
+  31 张相符、8 张差一岁。本库已实现 `limit_start`/`limit_years`，见
+  ADR-0008 与 LIMITS.md。命度因 30 度移位与宫界宽度差落在宫界外时，
+  公开示例只取模，不夹取、不报错；本库复现该可见口径，未擅自定义夹取。
+  GoodStar 的 `chinese-astrology-mcp` 只含说明/配置/Skill，排盘服务闭源。
+  来源：GoodStar `qizheng-data` v1.0.0（见
   [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)）。
 
 ## 相关文档
@@ -190,6 +196,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/SELF.md](docs/SELF.md)
 - [docs/DIGNITY.md](docs/DIGNITY.md)
 - [docs/HELPERS.md](docs/HELPERS.md)
+- [docs/LIMITS.md](docs/LIMITS.md)
 - [docs/ZIQI.md](docs/ZIQI.md)
 - [docs/CHART.md](docs/CHART.md)
 - [docs/APP.md](docs/APP.md)
@@ -199,4 +206,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0005](docs/adr/0005-self-palace-and-degree.md)
 - [ADR-0006](docs/adr/0006-dignity-multiple-states.md)
 - [ADR-0007](docs/adr/0007-helper-rows-and-inheritance.md)
+- [ADR-0008](docs/adr/0008-major-limit-start.md)
 - [NOTICE.md](NOTICE.md)

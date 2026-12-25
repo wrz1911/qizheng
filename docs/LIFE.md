@@ -72,6 +72,7 @@ life_palace_index = (sun_palace_index + steps) mod 12
 `life_degree` 的 `sun_mansion` 必须是黄道宿度上的 `MansionPosition`；
 返回的 `LifePoint::position` 则是量天尺（赤道宿度制）上的位置。
 `LifePoint::ruler_position_deg` 是从角宿初度量起的量天尺位置。
+大限起岁使用同一量天尺位置与过宫宫界，见 [LIMITS.md](LIMITS.md)。
 
 ## 验证
 
@@ -94,7 +95,7 @@ GoodStar README 报告其自身重算四十盘的结果为：命宫 40/40 相同
 
 ## 尚未实现
 
-- 大限、庙旺、神煞、化曜、星格等规则；
+- 神煞、化曜、星格等规则；
 - 完整四十盘数据集的导入与回归。
 
 ## 数据与许可

@@ -116,6 +116,24 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
 - 所据《张果星宗》《星学大成》的卷次、篇名与原文见源 JSON 的
   `relations[].sources` 和 `rows[].sources`。
 
+### 大限年数与限度（limits.json）
+
+- 原始文件：[`../third_party/goodstar/limits.json`](../third_party/goodstar/limits.json)
+  （源仓库 `data/limits.json` 的未修改副本；SHA-256
+  `a820218e4589ed57dd7ab4e0b52d4c2ed5d09e5320d85aab6a2dbd6fe30a832c`）
+- 派生文件：[`../src/goodstar_limits.inc`](../src/goodstar_limits.inc)，
+  由 [`../tools/generate_goodstar_limits.py`](../tools/generate_goodstar_limits.py)
+  生成；只提取 `years` 的十一个年数，数值与宫序未改动。
+- 文件含 `years`（相貌到财帛十一段年数）、`lifeDegree`（每三度一岁）、
+  `wholeYears`（`11 + floor(命度在命宫里的度数 / 3)`）与 `even`
+  （段内匀速）四项。`decided` 明确：命度在命宫里的度数从
+  `shoushi-mansions` 的过宫度数在量天尺上的位置量起。
+- 用《郑氏星案》印刷命度（整数古度取该度正中）复算，39 张首段有读数的
+  星案中 31 张相符、8 张差一岁；与 GoodStar 自报一致。公开参考实现
+  `examples/forty_charts.py` 对宫界外只取模；本库复现该可见口径。
+- 所据《张果星宗》《星学大成》的卷次、篇名与原文见源 JSON 的
+  `items[].sources`；实现口径与边界见 [LIMITS.md](LIMITS.md)。
+
 ## ΔT 使用约定
 
 - 本仓库的 `qizheng::CivilTimeBasis::Ut1` 路径使用该年表计算
@@ -129,7 +147,7 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
 更新数据时，在仓库根目录运行
 `python3 tools/generate_goodstar_delta_t.py` 重新生成派生表。
 
-## 宿度、距星、量天尺、起法、庙旺与恩难使用约定
+## 宿度、距星、量天尺、起法、庙旺、恩难与大限使用约定
 
 - 宿度与距星的数据来源、算法、API 与边界记录见
   [MANSIONS.md](MANSIONS.md)。
@@ -139,6 +157,7 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
 - 紫气的公式、时间尺度与验证边界见 [ZIQI.md](ZIQI.md)。
 - 庙旺六状态、多状态集合与 API 见 [DIGNITY.md](DIGNITY.md)。
 - 恩难表、四余随正曜与 API 见 [HELPERS.md](HELPERS.md)。
+- 大限起岁、十一段年数与宫界量法见 [LIMITS.md](LIMITS.md)。
 - 当前宿制只实现了 `MansionScheme::Shoushi`（授时历黄道宿度）；
   距星位置是单独的真赤道坐标接口，尚未用它定义第二套宿制。
 - `MansionStarSet::ShoushiHistorical` 只影响觜、参两宿；其他宿与
@@ -149,12 +168,13 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
   更新起法时运行 `python3 tools/generate_goodstar_ziqi.py`。
   更新庙旺表时运行 `python3 tools/generate_goodstar_dignity.py`。
   更新恩难表时运行 `python3 tools/generate_goodstar_helpers.py`。
+  更新大限表时运行 `python3 tools/generate_goodstar_limits.py`。
 
 ## 尚未导入或尚未实现
 
 以下内容尚未实现，或数据尚未导入，不能视为已实现：
 
-- 《郑氏星案》四十盘、大限年数、神煞、化曜、星格等。
+- 《郑氏星案》四十盘、神煞、化曜、星格等。
 
 何柏良《中国古代天文基本参考星表》目前只导入了 GoodStar 整理出的 28+2
 距星条目；更广泛的星表内容尚未导入。传播距星数据时仍须同时署名原星表。

@@ -162,6 +162,13 @@ int main() {
         ++failures;
     }
 
+    const auto expected_limit = qizheng::limit_start(chart.life);
+    if (!expected_limit || chart.limit != *expected_limit ||
+        chart.limit.first_age != 15) {
+        std::puts("chart limit expectation mismatch");
+        ++failures;
+    }
+
     const auto& moon =
         chart.bodies[static_cast<std::size_t>(qizheng::ChartBody::Moon)];
     if (moon.palace != qizheng::EarthlyBranch::Mao ||

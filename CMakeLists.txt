@@ -18,6 +18,7 @@ add_library(qizheng_core STATIC
     src/mansion.cpp
     src/life.cpp
     src/self.cpp
+    src/limit.cpp
     src/dignity.cpp
     src/helper.cpp
     src/ziqi.cpp

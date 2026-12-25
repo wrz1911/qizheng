@@ -509,25 +509,31 @@ struct PlacedLabel {
         return result;
     }
     if (const auto result = draw_centered_text(
-            canvas, geometry.cx, geometry.cy - 32.0f,
+            canvas, geometry.cx, geometry.cy - 46.0f,
             view.life_palace, heading);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
     if (const auto result = draw_centered_text(
-            canvas, geometry.cx, geometry.cy - 13.0f,
+            canvas, geometry.cx, geometry.cy - 27.0f,
             view.life_degree, caption);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
     if (const auto result = draw_centered_text(
-            canvas, geometry.cx, geometry.cy + 11.0f,
+            canvas, geometry.cx, geometry.cy - 3.0f,
             view.self_palace, heading);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    return draw_centered_text(canvas, geometry.cx, geometry.cy + 30.0f,
-                              view.self_degree, caption);
+    if (const auto result = draw_centered_text(
+            canvas, geometry.cx, geometry.cy + 16.0f,
+            view.self_degree, caption);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    return draw_centered_text(canvas, geometry.cx, geometry.cy + 39.0f,
+                              view.limit_age, caption);
 }
 
 }  // namespace

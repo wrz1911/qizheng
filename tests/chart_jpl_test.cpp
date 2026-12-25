@@ -164,6 +164,13 @@ int main() {
         ++failures;
     }
 
+    const auto expected_limit = qizheng::limit_start(chart->life);
+    if (!expected_limit || chart->limit != *expected_limit ||
+        chart->limit.first_age != 15) {
+        std::puts("2025 limit expectation mismatch");
+        ++failures;
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d chart JPL test(s) failed\n", failures);
         return 1;

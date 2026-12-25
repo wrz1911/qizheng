@@ -30,7 +30,8 @@
   见问灵枢《[十二宫逆布与宫主派生](https://www.asklingshu.com/baike/qizheng/panmian/shier-gongzhu)》。
 - GoodStar `qizheng-data` v1.0.0 的 `limits.json` 将命宫以后的大限宫序
   列为相貌、福德、官禄、迁移、疾厄、夫妻、奴仆、男女、田宅、兄弟、
-  财帛；这是上述宫序的逆序，与“命宫起逆布”相符。该文件尚未导入本仓库。
+  财帛；这是上述宫序的逆序，与“命宫起逆布”相符。该文件已导入，
+  大限宫序见 ADR-0008。
 - 与 [ADR-0002](0002-four-remainders.md) 一样，宫位口径通过类型化 API
   固定，不依赖 Moira 的偏好项。
 

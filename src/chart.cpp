@@ -96,7 +96,7 @@ build_chart(const EphemerisProvider& provider, const ChartRequest& request) {
         return std::unexpected("unsupported self palace model");
     }
 
-    Chart chart{request, {}, {}, {}};
+    Chart chart{request, {}, {}, {}, {}};
 
     constexpr std::array<ChartBody, 7> kAstroBodies = {
         ChartBody::Sun,    ChartBody::Moon,    ChartBody::Mercury,
@@ -166,6 +166,12 @@ build_chart(const EphemerisProvider& provider, const ChartRequest& request) {
         return std::unexpected("life point: " + life.error());
     }
     chart.life = *life;
+
+    const auto limit = limit_start(chart.life);
+    if (!limit) {
+        return std::unexpected("limit: " + limit.error());
+    }
+    chart.limit = *limit;
 
     const auto& moon = chart.bodies[static_cast<std::size_t>(ChartBody::Moon)];
     const auto self = self_point(

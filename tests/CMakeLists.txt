@@ -29,6 +29,10 @@ add_executable(qizheng_self_test self_test.cpp)
 target_link_libraries(qizheng_self_test PRIVATE Qizheng::Core)
 add_test(NAME qizheng.self COMMAND qizheng_self_test)
 
+add_executable(qizheng_limit_test limit_test.cpp)
+target_link_libraries(qizheng_limit_test PRIVATE Qizheng::Core)
+add_test(NAME qizheng.limit COMMAND qizheng_limit_test)
+
 add_executable(qizheng_dignity_test dignity_test.cpp)
 target_link_libraries(qizheng_dignity_test PRIVATE Qizheng::Core)
 add_test(NAME qizheng.dignity COMMAND qizheng_dignity_test)

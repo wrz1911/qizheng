@@ -95,6 +95,7 @@ int main() {
         view->life_degree != "命度 参 1.86 古度" ||
         view->self_palace != "身宫 卯" ||
         view->self_degree != "身度 房 4.74 古度" ||
+        view->limit_age != "起限 15 岁" ||
         !contains(view->subtitle, "时支 戌") ||
         !contains(view->footer, "TDB") ||
         !contains(view->footer, "UT1") ||
@@ -231,6 +232,7 @@ int main() {
                               hour_options});
     if (!hour_view || hour_view->self_palace != "身宫 辰" ||
         hour_view->self_degree != "身度 房 4.74 古度" ||
+        hour_view->limit_age != "起限 15 岁" ||
         !contains(hour_view->footer, "身法 生时逆酉")) {
         std::puts("hour-to-you view mismatch");
         ++failures;

@@ -8,9 +8,9 @@
 
 本仓库包含自写代码、项目文档，并通过外部 CMake 包依赖 tyme4cpp。当前已导入
 GoodStar `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星、量天尺、
-起法（`methods.json`）、庙旺表（`dignity.json`）与恩难表
-（`life-helpers.json`，CC BY 4.0）；JPL DE 星历文件不进入 Git，仍由本地
-`data/` 提供。仓库内的可选 `app/` 首版还会在显式开启
+起法（`methods.json`）、庙旺表（`dignity.json`）、恩难表
+（`life-helpers.json`）与大限年数表（`limits.json`，CC BY 4.0）；JPL DE
+星历文件不进入 Git，仍由本地 `data/` 提供。仓库内的可选 `app/` 首版还会在显式开启
 `QIZHENG_BUILD_APP` 时链接 libliui 与 libpng；领域库及默认构建不链接它们。
 
 ## 已导入
@@ -73,10 +73,18 @@ GoodStar `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星、
   未改动；四余随正曜在代码中显式继承。原书出处见该 JSON 的
   `relations[].sources`、`rows[].sources`；使用口径见
   [`docs/HELPERS.md`](docs/HELPERS.md)。
+- **GoodStar `qizheng-data` 的大限年数表（limits.json）**：CC BY 4.0。
+  来源、版本与许可同上。原始文件为
+  [`third_party/goodstar/limits.json`](third_party/goodstar/limits.json)；
+  派生 C++ 表为 [`src/goodstar_limits.inc`](src/goodstar_limits.inc)，
+  由 [`tools/generate_goodstar_limits.py`](tools/generate_goodstar_limits.py)
+  生成。修改为把命宫以后十一段的年数提取为 C++ 常量，数值与宫序未改动。
+  起法、宫界量法、星案 31/39 与边界现象见
+  [`docs/LIMITS.md`](docs/LIMITS.md)。
 
 ## 待导入
 
-- **GoodStar `qizheng-data` 的其余数表**：《郑氏星案》四十盘、限运、
+- **GoodStar `qizheng-data` 的其余数表**：《郑氏星案》四十盘、
   神煞、化曜、星格等；导入时继续
   保留署名、许可链接与修改记录。
 - **何柏良《中国古代天文基本参考星表》**：CC BY 4.0，

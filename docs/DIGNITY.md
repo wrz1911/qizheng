@@ -78,7 +78,7 @@ dignity_set(ChartBody body, EarthlyBranch palace);
 
 ## 尚未实现
 
-- 庙旺强弱、加权、恩难仇用、化曜、神煞、星格与大限；
+- 庙旺强弱、加权及其与大限、恩难、化曜、神煞、星格的进一步组合；
 - 按宿度或宫位强弱进一步派生的庙旺判定；
 - 其他古籍或流派的庙旺异说（原数据中的资料边界见 JSON 的
   `states[].sources` 及其 `note` 子字段）。

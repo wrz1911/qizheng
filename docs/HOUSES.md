@@ -83,18 +83,20 @@ branch_of_house(House house, EarthlyBranch life_palace);
   太阳的宫名为奴仆，并检查排盘中全部十一曜的 `house` 与 `house_of`
   一致。
 
-GoodStar 的大限宫序只作口径对照，尚未作为数据导入回归。
+GoodStar `limits.json` 的大限宫序已导入，与 `kLimitHouseOrder`
+（相貌、福德、官禄、迁移、疾厄、夫妻、奴仆、男女、田宅、兄弟、财帛）
+一致，见 [LIMITS.md](LIMITS.md)。
 
 ## 尚未实现
 
-- 宫主、宫位强弱、恩难、庙旺、大限等规则；
+- 宫主、宫位强弱等规则；
 - 其他流派的宫序或宫名选项；
 - libliui 盘面上的宫名环与交互。
 
 ## 数据与许可
 
 十二宫宫序依据《果老星宗》卷一《十二宫例》，宫名采用 GoodStar
-`qizheng-data`（CC BY 4.0）所用的名称；本仓库尚未导入 `limits.json`。
+`qizheng-data`（CC BY 4.0）所用的名称；大限宫序见 `limits.json`。
 GoodStar 的来源、版本、哈希与许可记录见
 [GOODSTAR-DATA.md](GOODSTAR-DATA.md)，第三方声明见
 [NOTICE.md](../NOTICE.md)。

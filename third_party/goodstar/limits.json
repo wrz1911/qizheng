@@ -1,0 +1,122 @@
+{
+  "$schema": "../schema/limits.schema.json",
+  "id": "limits",
+  "title": "大限年数与限度",
+  "titleEn": "Major limits: years per palace and progression",
+  "version": "1.0.0",
+  "generated": "2026-12-22",
+  "license": "CC BY 4.0",
+  "attribution": "GoodStar (https://goodstar.app)；原文出自《张果星宗》《星学大成》",
+  "items": [
+    {
+      "id": "years",
+      "name": "第二段起各段年数",
+      "method": "命宫以后各段的年数，依次是相貌、福德、官禄、迁移、疾厄、夫妻、奴仆、男女、田宅、兄弟、财帛。",
+      "methodEn": "Years spent in each palace after the life palace, in this order: 相貌 appearance, 福德 fortune, 官禄 office, 迁移 travel, 疾厄 illness, 夫妻 marriage, 奴仆 servants, 男女 children, 田宅 property, 兄弟 siblings, 财帛 wealth.",
+      "values": [10, 11, 15, 8, 7, 11, 4.5, 4.5, 4.5, 5, 5],
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百六十七卷",
+          "title": "張果星宗一·年分訣",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC567%E5%8D%B7#%E5%B9%B4%E5%88%86%E8%A8%A3",
+          "text": "命宮十五貌宮十福德妻宮十一詳官祿十五最高位遷移止有八年糧疾厄七兮共六六財帛兄弟五年強田宅子孫并奴僕四年之半定毫芒",
+          "note": "今人整理本「貌宮十」作「貌官十」。"
+        },
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百六十九卷",
+          "title": "張果星宗三·定行限度法",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC569%E5%8D%B7#%E5%AE%9A%E8%A1%8C%E9%99%90%E5%BA%A6%E6%B3%95",
+          "text": "相貌限管十年",
+          "note": "今人整理本作「相貌宫限管十年」。"
+        },
+        {
+          "book": "星学大成",
+          "edition": "四库全书",
+          "juan": "卷三",
+          "title": "運限起例·起小限",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B703#%E8%B5%B7%E5%B0%8F%E9%99%90",
+          "text": "以限度言則一命宫二相貌三福徳四官禄五遷移六疾厄七妻妾八奴僕九男女十田宅十一兄弟十二財帛"
+        }
+      ]
+    },
+    {
+      "id": "lifeDegree",
+      "name": "命宫一段",
+      "method": "命度在命宫里每三度管一岁。",
+      "methodEn": "Within the life palace, every three degrees of the life degree count for one year.",
+      "sources": [
+        {
+          "book": "星学大成",
+          "edition": "四库全书",
+          "juan": "卷三",
+          "title": "運限起例·起大限",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B703#%E8%B5%B7%E5%A4%A7%E9%99%90",
+          "text": "命宫十五為例以太陽正處為中度遇交宫隨宫交三度起一嵗"
+        },
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百六十七卷",
+          "title": "張果星宗一·行度訣",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC567%E5%8D%B7#%E8%A1%8C%E5%BA%A6%E8%A8%A3",
+          "text": "如十一歲起限者命宮止管十年或零三度以三年餘行一度也"
+        }
+      ]
+    },
+    {
+      "id": "wholeYears",
+      "name": "起限取整",
+      "method": "走完命宫、进入相貌宫的虚岁，是十一加命度在命宫里的度数除以三取整：不满三度是十一岁，每满三度加一岁，满二十七度是二十岁。",
+      "methodEn": "The age (counted from 1 at birth) at which the limit leaves the life palace and enters 相貌 is 11 plus the whole number of times three goes into the degrees of the life degree within the life palace: 11 below 3°, one more for every full 3°, 20 from 27°.",
+      "decided": "命度在命宫里的度数，从 shoushi-mansions 的过宫度数在量天尺上的位置量起，是 GoodStar 定的。照《郑氏星案》图上印的命度推，与印的岁数相同的，39 张里有 31 张，其余 8 张差一岁。",
+      "decidedEn": "Measuring the degrees from the palace boundary of shoushi-mansions as placed on the graduated ruler is GoodStar's decision. Applied to the printed life degrees of Zheng's Case Book, the rule gives the printed age in 31 of 39 charts and is one year off in the other 8.",
+      "sources": [
+        {
+          "book": "星学大成",
+          "edition": "四库全书",
+          "juan": "卷三",
+          "title": "運限起例·起大限",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B703#%E8%B5%B7%E5%A4%A7%E9%99%90",
+          "text": "如立命在子女二女三女四共三度起十一嵗女五女六女七共三度起十二嵗女八女九女十起十三嵗後照此順推"
+        },
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百六十七卷",
+          "title": "張果星宗一·定限度法",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC567%E5%8D%B7#%E5%AE%9A%E9%99%90%E5%BA%A6%E6%B3%95",
+          "text": "如命躔三四五度下則是十一歲行限如命躔張十一十二十三度則是二十歲行限矣大抵行限早以十一歲起行限遲即二十歲止"
+        }
+      ]
+    },
+    {
+      "id": "even",
+      "name": "段内匀速",
+      "method": "出命宫后每宫按这一段的年数匀速走完。",
+      "methodEn": "After the life palace, the limit crosses each palace at a uniform rate over the years allotted to it.",
+      "sources": [
+        {
+          "book": "张果星宗",
+          "edition": "古今图书集成",
+          "juan": "第五百六十九卷",
+          "title": "張果星宗三·定行限度法",
+          "kind": "text",
+          "url": "https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC569%E5%8D%B7#%E5%AE%9A%E8%A1%8C%E9%99%90%E5%BA%A6%E6%B3%95",
+          "text": "官祿限管十五年一年行二度六個月行一度",
+          "note": "今人整理本作「官禄宫限管十五年」。"
+        }
+      ]
+    }
+  ]
+}

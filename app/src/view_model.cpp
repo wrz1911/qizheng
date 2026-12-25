@@ -95,6 +95,8 @@ make_chart_view_model(const EphemerisProvider& provider,
         "身度 " +
         node_name(mansion_name(view.chart.self.position.mansion)) + " " +
         fixed(view.chart.self.position.ancient_degree, 2) + " 古度";
+    view.limit_age =
+        "起限 " + std::to_string(view.chart.limit.first_age) + " 岁";
 
     for (std::size_t index = 0; index < kChartBodyCount; ++index) {
         const auto& position = view.chart.bodies[index];

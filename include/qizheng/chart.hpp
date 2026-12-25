@@ -11,6 +11,7 @@
 #include "qizheng/ephemeris.hpp"
 #include "qizheng/dignity_types.hpp"
 #include "qizheng/life.hpp"
+#include "qizheng/limit.hpp"
 #include "qizheng/self.hpp"
 #include "qizheng/ziqi.hpp"
 
@@ -88,6 +89,7 @@ struct Chart {
     std::array<ChartBodyPosition, kChartBodyCount> bodies{};
     LifePoint life;
     SelfPoint self;
+    LimitStart limit;
 };
 
 /// 由星历 provider、TDB/UT1 儒略日与时支生成最小排盘结果。

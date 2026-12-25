@@ -1,0 +1,237 @@
+#include <array>
+#include <cmath>
+#include <cstdio>
+#include <string_view>
+
+#include "qizheng/limit.hpp"
+
+// GoodStar qizheng-data v1.0.0 (CC BY 4.0, https://goodstar.app) is the
+// source for the printed Zheng-chart values and the palace-year table.
+
+namespace {
+
+constexpr double kDu = 360.0 / 365.2575;
+
+struct LimitCase {
+    int chart;
+    qizheng::EarthlyBranch palace;
+    qizheng::Mansion life_mansion;
+    int printed_life_degree;
+    int printed_age;
+    int goodstar_age;
+};
+
+// First limit ages from the forty charts. Chart 29 has no readable first age
+// and is omitted; every other chart's life palace, life mansion and life
+// degree are readable. `goodstar_age` is the result of GoodStar's
+// examples/forty_charts.py rule, with the printed whole degree treated as
+// the middle of that ancient degree.
+constexpr LimitCase kLimitCases[] = {
+    {1, qizheng::EarthlyBranch::Mao, qizheng::Mansion::Di, 7, 12, 13},
+    {2, qizheng::EarthlyBranch::Yin, qizheng::Mansion::Wei1, 6, 12, 12},
+    {3, qizheng::EarthlyBranch::Xu, qizheng::Mansion::Lou, 8, 18, 18},
+    {4, qizheng::EarthlyBranch::Wu, qizheng::Mansion::Zhang, 6, 18, 18},
+    {5, qizheng::EarthlyBranch::Wei, qizheng::Mansion::Jing, 18, 14, 14},
+    {6, qizheng::EarthlyBranch::Shen, qizheng::Mansion::Bi3, 13, 13, 13},
+    {7, qizheng::EarthlyBranch::Yin, qizheng::Mansion::Ji, 3, 17, 17},
+    {8, qizheng::EarthlyBranch::Zi, qizheng::Mansion::Xu, 9, 16, 17},
+    {9, qizheng::EarthlyBranch::Chen, qizheng::Mansion::Jiao, 6, 15, 15},
+    {10, qizheng::EarthlyBranch::Hai, qizheng::Mansion::Shi, 5, 13, 13},
+    {11, qizheng::EarthlyBranch::Shen, qizheng::Mansion::Jing, 1, 18, 18},
+    {12, qizheng::EarthlyBranch::Wu, qizheng::Mansion::Liu, 11, 13, 13},
+    {13, qizheng::EarthlyBranch::You, qizheng::Mansion::Wei3, 9, 12, 12},
+    {14, qizheng::EarthlyBranch::Wu, qizheng::Mansion::Xing, 6, 16, 16},
+    {15, qizheng::EarthlyBranch::Chou, qizheng::Mansion::Dou, 18, 15, 15},
+    {16, qizheng::EarthlyBranch::Xu, qizheng::Mansion::Kui, 10, 13, 13},
+    {17, qizheng::EarthlyBranch::Zi, qizheng::Mansion::Nv, 6, 12, 12},
+    {18, qizheng::EarthlyBranch::You, qizheng::Mansion::Wei3, 15, 14, 14},
+    {19, qizheng::EarthlyBranch::You, qizheng::Mansion::Bi3, 1, 19, 19},
+    {20, qizheng::EarthlyBranch::Yin, qizheng::Mansion::Ji, 6, 18, 18},
+    {21, qizheng::EarthlyBranch::Shen, qizheng::Mansion::Jing, 1, 18, 18},
+    {22, qizheng::EarthlyBranch::Xu, qizheng::Mansion::Lou, 10, 19, 19},
+    {23, qizheng::EarthlyBranch::Si, qizheng::Mansion::Zhen, 4, 18, 19},
+    {24, qizheng::EarthlyBranch::Shen, qizheng::Mansion::Bi3, 15, 13, 13},
+    {25, qizheng::EarthlyBranch::Hai, qizheng::Mansion::Shi, 6, 13, 14},
+    {26, qizheng::EarthlyBranch::Shen, qizheng::Mansion::Jing, 3, 19, 19},
+    {27, qizheng::EarthlyBranch::Chou, qizheng::Mansion::Niu, 4, 19, 19},
+    {28, qizheng::EarthlyBranch::Yin, qizheng::Mansion::Dou, 3, 20, 20},
+    {30, qizheng::EarthlyBranch::Zi, qizheng::Mansion::Nv, 5, 12, 12},
+    {31, qizheng::EarthlyBranch::Hai, qizheng::Mansion::Shi, 9, 14, 15},
+    {32, qizheng::EarthlyBranch::Wei, qizheng::Mansion::Jing, 17, 13, 14},
+    {33, qizheng::EarthlyBranch::Chen, qizheng::Mansion::Zhen, 16, 13, 13},
+    {34, qizheng::EarthlyBranch::Si, qizheng::Mansion::Zhang, 16, 11, 11},
+    {35, qizheng::EarthlyBranch::Mao, qizheng::Mansion::Di, 6, 12, 12},
+    {36, qizheng::EarthlyBranch::Si, qizheng::Mansion::Yi, 10, 14, 15},
+    {37, qizheng::EarthlyBranch::Zi, qizheng::Mansion::Wei2, 11, 20, 20},
+    {38, qizheng::EarthlyBranch::Chen, qizheng::Mansion::Kang, 2, 18, 18},
+    {39, qizheng::EarthlyBranch::Mao, qizheng::Mansion::Di, 7, 12, 13},
+    {40, qizheng::EarthlyBranch::Wu, qizheng::Mansion::Liu, 6, 11, 11},
+};
+
+}  // namespace
+
+int main() {
+    int failures = 0;
+
+    constexpr std::array<double, qizheng::kLimitSegmentCount>
+        kExpectedYears = {10.0, 11.0, 15.0, 8.0, 7.0, 11.0,
+                          4.5,  4.5,  4.5,  5.0, 5.0};
+    constexpr std::array<std::string_view, qizheng::kLimitSegmentCount>
+        kExpectedHouseNames = {"相貌", "福德", "官禄", "迁移", "疾厄",
+                               "夫妻", "奴仆", "男女", "田宅", "兄弟",
+                               "财帛"};
+    const auto years = qizheng::limit_years();
+    for (std::size_t index = 0; index < qizheng::kLimitSegmentCount;
+         ++index) {
+        if (years[index] != kExpectedYears[index] ||
+            qizheng::house_name(qizheng::kLimitHouseOrder[index]) !=
+                kExpectedHouseNames[index]) {
+            std::fprintf(stderr, "limit segment %zu mismatch\n", index);
+            ++failures;
+        }
+    }
+
+    // GoodStar shoushi-mansions: 卯宫界在量天尺上为氐 1.1452 古度。
+    const qizheng::MansionPosition mao_edge_position{
+        qizheng::Mansion::Di, 1.1452 * kDu, 1.1452};
+    const auto mao_edge = qizheng::life_degree(
+        mao_edge_position, qizheng::EarthlyBranch::Mao,
+        qizheng::EarthlyBranch::Mao);
+    if (!mao_edge ||
+        mao_edge->palace != qizheng::EarthlyBranch::Mao) {
+        std::puts("failed to construct Mao palace edge");
+        return 1;
+    }
+
+    struct BoundaryCase {
+        double inside;
+        int expected_age;
+    };
+    constexpr BoundaryCase kBoundaryCases[] = {
+        {0.0, 11},    {2.999, 11}, {3.0, 12},
+        {26.999, 19}, {27.0, 20},  {29.9, 20},
+    };
+    for (const auto& item : kBoundaryCases) {
+        qizheng::LifePoint life = *mao_edge;
+        life.ruler_position_deg = std::fmod(
+            mao_edge->ruler_position_deg + item.inside, 360.0);
+        if (life.ruler_position_deg < 0.0) {
+            life.ruler_position_deg += 360.0;
+        }
+        const auto start = qizheng::limit_start(life);
+        if (!start ||
+            std::abs(start->degree_in_palace - item.inside) > 1e-9 ||
+            start->first_age != item.expected_age) {
+            std::fprintf(stderr, "boundary %.3f mismatch\n", item.inside);
+            ++failures;
+        }
+    }
+
+    {
+        qizheng::LifePoint before = *mao_edge;
+        before.ruler_position_deg = std::fmod(
+            mao_edge->ruler_position_deg - 1e-13 + 360.0, 360.0);
+        const auto start = qizheng::limit_start(before);
+        if (!start || start->first_age != 11 ||
+            start->degree_in_palace != 0.0) {
+            std::puts("boundary wrap mismatch");
+            ++failures;
+        }
+    }
+
+    // GoodStar's visible reference does not clamp a life point just before
+    // the palace edge; it wraps to nearly 360 degrees. Keep that behavior.
+    {
+        qizheng::LifePoint before = *mao_edge;
+        before.ruler_position_deg = std::fmod(
+            mao_edge->ruler_position_deg - 0.1 + 360.0, 360.0);
+        const auto start = qizheng::limit_start(before);
+        if (!start ||
+            std::abs(start->degree_in_palace - 359.9) > 1e-9 ||
+            start->first_age != 130) {
+            std::puts("GoodStar boundary wrap behavior mismatch");
+            ++failures;
+        }
+    }
+
+    {
+        qizheng::LifePoint invalid;
+        invalid.palace = static_cast<qizheng::EarthlyBranch>(99);
+        if (qizheng::limit_start(invalid)) {
+            std::puts("expected invalid limit palace to error");
+            ++failures;
+        }
+        invalid = *mao_edge;
+        invalid.ruler_position_deg = 360.0;
+        if (qizheng::limit_start(invalid)) {
+            std::puts("expected out-of-range limit position to error");
+            ++failures;
+        }
+        invalid.ruler_position_deg = -1.0;
+        if (qizheng::limit_start(invalid)) {
+            std::puts("expected negative limit position to error");
+            ++failures;
+        }
+        invalid.ruler_position_deg = std::nan("");
+        if (qizheng::limit_start(invalid)) {
+            std::puts("expected non-finite limit position to error");
+            ++failures;
+        }
+    }
+
+    int printed_matches = 0;
+    int one_year_apart = 0;
+    for (const auto& item : kLimitCases) {
+        // With hour branch 卯 the life palace does not shift, so life_degree
+        // returns the given ruler position unchanged. This is only a test
+        // constructor for the printed life point.
+        const qizheng::MansionPosition printed{
+            item.life_mansion,
+            (item.printed_life_degree + 0.5) * kDu,
+            item.printed_life_degree + 0.5};
+        const auto life = qizheng::life_degree(
+            printed, item.palace, qizheng::EarthlyBranch::Mao);
+        if (!life || life->palace != item.palace) {
+            std::fprintf(stderr, "chart %d life point failed\n",
+                         item.chart);
+            ++failures;
+            continue;
+        }
+        const auto start = qizheng::limit_start(*life);
+        if (!start) {
+            std::fprintf(stderr, "chart %d limit: %s\n", item.chart,
+                         start.error().c_str());
+            ++failures;
+            continue;
+        }
+        if (start->first_age != item.goodstar_age) {
+            std::fprintf(stderr,
+                         "chart %d first age %d, expected GoodStar %d\n",
+                         item.chart, start->first_age,
+                         item.goodstar_age);
+            ++failures;
+        }
+        if (start->first_age == item.printed_age) {
+            ++printed_matches;
+        } else if (std::abs(start->first_age - item.printed_age) == 1) {
+            ++one_year_apart;
+        } else {
+            std::fprintf(stderr, "chart %d is more than one year apart\n",
+                         item.chart);
+            ++failures;
+        }
+    }
+    if (printed_matches != 31 || one_year_apart != 8) {
+        std::fprintf(stderr,
+                     "Zheng case match count %d/%d, expected 31/8\n",
+                     printed_matches, one_year_apart);
+        ++failures;
+    }
+
+    if (failures != 0) {
+        std::fprintf(stderr, "%d limit test(s) failed\n", failures);
+        return 1;
+    }
+    std::puts("limit tests passed");
+    return 0;
+}
