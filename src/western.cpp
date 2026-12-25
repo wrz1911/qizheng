@@ -1427,6 +1427,146 @@ std::expected<SolarArcChart, std::string> build_solar_arc_chart(
     return solar_arc;
 }
 
+std::expected<std::vector<SolarArcAspectEvent>, std::string>
+find_solar_arc_aspects(const EphemerisProvider& provider,
+                       const Chart& natal, Body directed_body,
+                       double start_jd_tdb, double end_jd_tdb,
+                       const SolarArcSearchOptions& options) {
+    if (!std::isfinite(start_jd_tdb) ||
+        !std::isfinite(end_jd_tdb)) {
+        return std::unexpected(
+            "solar arc search range must be finite");
+    }
+    if (end_jd_tdb < start_jd_tdb) {
+        return std::unexpected(
+            "solar arc search end must not precede start");
+    }
+    if (!std::isfinite(options.sample_days) ||
+        options.sample_days <= 0.0) {
+        return std::unexpected(
+            "solar arc search sample_days must be positive and finite");
+    }
+    if (options.max_events == 0) {
+        return std::unexpected(
+            "solar arc search max_events must be positive");
+    }
+    if (std::find(kBodyOrder.begin(), kBodyOrder.end(),
+                  directed_body) == kBodyOrder.end()) {
+        return std::unexpected(
+            "solar arc search body must be one of the ten major bodies");
+    }
+    if (!std::isfinite(natal.request.jd_tdb)) {
+        return std::unexpected(
+            "solar arc search natal time must be finite");
+    }
+    if (start_jd_tdb < natal.request.jd_tdb) {
+        return std::unexpected(
+            "solar arc search target must not precede natal");
+    }
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        if (!std::isfinite(
+                natal.bodies[index].ecliptic.longitude_deg)) {
+            return std::unexpected(
+                std::string("natal ") +
+                std::string(qizheng::body_name(kBodyOrder[index])) +
+                " longitude must be finite");
+        }
+    }
+
+    SecondaryProgressionOptions progression_options;
+    progression_options.days_per_year = options.days_per_year;
+    progression_options.year_days = options.year_days;
+    const auto start_moment = secondary_progression_moment(
+        natal.request.jd_tdb, start_jd_tdb, progression_options);
+    if (!start_moment) {
+        return std::unexpected(start_moment.error());
+    }
+    const auto end_moment = secondary_progression_moment(
+        natal.request.jd_tdb, end_jd_tdb, progression_options);
+    if (!end_moment) {
+        return std::unexpected(end_moment.error());
+    }
+    const double progressed_step_days =
+        options.sample_days * options.days_per_year /
+        options.year_days;
+    if (!std::isfinite(progressed_step_days) ||
+        progressed_step_days <= 0.0) {
+        return std::unexpected(
+            "solar arc search step is not finite");
+    }
+    if (progressed_step_days > 1.0) {
+        return std::unexpected(
+            "solar arc search sample_days is too large for the progression rate");
+    }
+
+    const std::size_t directed_index = static_cast<std::size_t>(
+        std::find(kBodyOrder.begin(), kBodyOrder.end(),
+                  directed_body) - kBodyOrder.begin());
+    const double natal_sun =
+        natal.bodies[0].ecliptic.longitude_deg;
+    const double directed_natal_longitude =
+        natal.bodies[directed_index].ecliptic.longitude_deg;
+
+    Chart synthetic = natal;
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        synthetic.bodies[index].ecliptic.longitude_deg =
+            normalize_degrees(
+                natal.bodies[index].ecliptic.longitude_deg +
+                natal_sun - directed_natal_longitude);
+    }
+    TransitSearchOptions transit_options;
+    transit_options.step_days = progressed_step_days;
+    transit_options.max_events = options.max_events;
+    const auto sun_events = find_transit_aspects(
+        provider, synthetic, Body::Sun,
+        start_moment->progressed_jd_tdb,
+        end_moment->progressed_jd_tdb, transit_options);
+    if (!sun_events) {
+        return std::unexpected("solar arc search: " +
+                               sun_events.error());
+    }
+
+    std::vector<SolarArcAspectEvent> events;
+    events.reserve(sun_events->size());
+    for (const TransitAspectEvent& event : *sun_events) {
+        const auto natal_found = std::find(
+            kBodyOrder.begin(), kBodyOrder.end(), event.natal_body);
+        if (natal_found == kBodyOrder.end()) {
+            return std::unexpected(
+                "solar arc search event has an invalid natal body");
+        }
+        const std::size_t natal_index = static_cast<std::size_t>(
+            natal_found - kBodyOrder.begin());
+        const double age_years =
+            (event.jd_tdb - natal.request.jd_tdb) /
+            options.days_per_year;
+        const double target_jd_tdb =
+            natal.request.jd_tdb +
+            age_years * options.year_days;
+        const double arc_deg = normalize_degrees(
+            event.transit_longitude_deg - natal_sun);
+        const double directed_longitude_deg = normalize_degrees(
+            directed_natal_longitude + arc_deg);
+        const double separation = std::abs(std::remainder(
+            directed_longitude_deg -
+                natal.bodies[natal_index].ecliptic.longitude_deg,
+            360.0));
+        if (!std::isfinite(age_years) ||
+            !std::isfinite(target_jd_tdb) ||
+            !std::isfinite(arc_deg) ||
+            !std::isfinite(directed_longitude_deg)) {
+            return std::unexpected(
+                "solar arc search result is not finite");
+        }
+        events.push_back(SolarArcAspectEvent{
+            target_jd_tdb, event.jd_tdb, age_years,
+            directed_body, event.natal_body, event.kind,
+            event.exact_angle_deg, directed_longitude_deg, arc_deg,
+            separation, std::abs(separation - event.exact_angle_deg)});
+    }
+    return events;
+}
+
 std::expected<ReturnMoment, std::string>
 find_return(const EphemerisProvider& provider, ReturnBody body,
             double natal_longitude_deg, double target_jd_tdb,

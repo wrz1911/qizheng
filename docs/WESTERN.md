@@ -14,6 +14,7 @@
 次限推运相位范围搜索领域（`find_progression_aspects`）已实现，应用层
 推运搜索面板已由 [ADR-0069](adr/0069-app-progression-range-search.md) 接入；
 太阳弧角方向领域（`build_solar_arc_chart`）与双轮页面已接入应用；
+太阳弧相位范围搜索领域（`find_solar_arc_aspects`）已实现（应用层尚未接入）；
 共享目标时刻与“[ADR-0048](adr/0048-app-western-solar-arc-chart.md)”
 决定页面布局与不可用边界。
 关系盘（合盘）领域与应用双轮关系盘页已接入：两张已建本命盘之间的
@@ -288,6 +289,35 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个推运�
   按公开太阳弧定义独立实现，不调用或复制 Java 版代码；应用页面由
   [ADR-0048](adr/0048-app-western-solar-arc-chart.md) 接入。领域决定见
   [ADR-0047](adr/0047-western-solar-arc.md)。
+
+### 太阳弧相位范围搜索（solar arc search）
+
+`western::find_solar_arc_aspects(provider, natal, directed_body,
+start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳弧方向
+星体对本命十曜的精确主要相位时刻：
+
+- 选项 `SolarArcSearchOptions`：`sample_days` 默认 `10.0`，是目标日期的
+  采样步长，换算为推进星历步长
+  `sample_days * days_per_year / year_days` 后必须为正且不超过 1 天；
+  `max_events` 默认 `1024`；`days_per_year` 默认 `1.0`、`year_days`
+  默认 `365.2422`，与太阳弧盘压缩率相同。目标日期不得早于本命，不提供
+  逆向太阳弧搜索；
+- 计算：固定方向星体 k 后，本命星体 i 的相位要求太阳弧
+  `arc = natal_i ± aspect − natal_k`，对应推进太阳目标黄经
+  `natal_sun + arc`。实现把合成十曜黄经设为
+  `natal_i + natal_sun − natal_k`，复用 `find_transit_aspects` 在推进
+  TDB 范围搜索太阳，再将推进时刻反算为目标日期/年龄；
+  `arc = normalize(progression_sun − natal_sun)`，方向黄经为
+  `normalize(natal_k + arc)`，角距与残差按方向黄经和原 natal_i 复核；
+- 结果 `SolarArcAspectEvent` 保存目标 TDB、推进 TDB、年龄年数、方向
+  星体、本命星体、相位类型、精确相位角、方向黄经、太阳弧、实际角距与
+  `orb_deg` 残差；事件按目标日期升序；
+- 只支持单个 `kBodyOrder` 十曜作为方向星体，不按容许度截断，不包含
+  主限、次限、方向星体自身宫位/角度或方向星体之间的相位；
+- 目标日期由推进根反算，时间误差按 `year_days / days_per_year` 放大
+  （领域测试使用 1e-3 天目标容差，真实星历另核对推进黄经、角距与残差）。
+  应用层太阳弧搜索面板尚未接入；领域决定见
+  [ADR-0070](adr/0070-western-solar-arc-range-search.md)。
 
 ### 关系盘（relationship/合盘）
 
@@ -620,6 +650,14 @@ const qizheng::western::SolarArcChart solar_arc =
 // solar_arc.arc_deg 为太阳弧；bodies[] 为方向十曜并按本命宫头落宫；
 // solar_arc.aspects[] 为方向→本命主要相位。
 
+// 太阳弧相位范围搜索：目标日期范围先映射为推进时段再搜索太阳。
+const auto solar_arc_events =
+    *qizheng::western::find_solar_arc_aspects(
+        provider, chart, qizheng::Body::Sun,
+        jd_tdb + 365.2422, jd_tdb + 30.0 * 365.2422);
+// solar_arc_events[] 按目标日期升序；每项含目标/推进 TDB、年龄、
+// 太阳弧、方向黄经、本命星体、相位类型、角距与残差。
+
 // 关系盘（合盘）：假设 partner_chart 已由另一张 ChartRequest 建好。
 const qizheng::western::RelationshipChart relationship =
     *qizheng::western::build_relationship_chart(chart, partner_chart);
@@ -701,6 +739,15 @@ const qizheng::western::CompositeChart composite =
   - 真实 DE440s 在本命后 1–30 年搜索太阳推运相位，逐事件核对目标
     范围、目标/推进 TDB、年龄、推进黄经、角距、精确角与残差（阈值
     `1e-4°`）。
+- 太阳弧相位范围搜索（ADR-0070）：
+  - 桩 provider 核对方向太阳在本命后 10–12 年与本命海王六合（约
+    11.579 年、弧 11°、方向黄经 53°）、方向月亮在 30–31 年与本命太阳
+    冲相（约 30.526 年、弧 29°、方向黄经 222°），以及自定义压缩率
+    0.5 天/360 天的约 23.158 年事件；覆盖目标早于本命、日期倒置、
+    非有限输入、采样步长/事件上限、非法方向体和 provider 失败；
+  - 真实 DE440s 在本命后 1–30 年搜索方向太阳相位，逐事件核对目标
+    范围、目标/推进 TDB、年龄、太阳弧、方向黄经、角距、精确角与残差
+    （阈值 `1e-4°`）。
 - 太阳弧角方向领域（ADR-0047）：
   - 桩 provider 以 30 年目标核对推进日期、年龄 30、太阳弧 28.5°、方向
     十曜黄经/星座/本命宫位、23 条方向→本命相位与方向太阴→本命太阳冲相
@@ -776,7 +823,8 @@ const qizheng::western::CompositeChart composite =
   宫头方法可由“参考地点”面板在中点与参考地点法之间切换；参考地点
   没有城市库或可搜索地点列表（取第一/第二盘地点的快捷预设已实现）；
   太阳弧角方向领域与双轮页已接入应用（目标早于本命不可用；不含方向
-  自身速度/宫头/角度、方向星体间相位或日期搜索）；主限、比较等西洋
+  自身速度/宫头/角度或方向星体间相位）；太阳弧相位范围搜索领域
+  （`find_solar_arc_aspects`）已实现，应用层尚未接入；主限、比较等西洋
   盘种尚未接入；
 - Koch、Porphyry、Regiomontanus、Campanus、Equal 等其他宫制；
 - 福点不进入相位、宫位或速度表；太阳弧方向层与组合盘两张源盘各自的

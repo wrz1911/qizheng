@@ -374,8 +374,15 @@ ctest --test-dir build-app --output-on-failure
   `SolarArcAspect`/`SolarArcChart` 与 `build_solar_arc_chart`；按次限压缩
   率求推进 TDB 后取推进太阳−本命太阳为太阳弧，方向十曜统一前进该弧并按
   本命宫头落宫，列出方向十曜→本命十曜 10×10 相位；不含方向自身速度/
-  宫头/角度、方向星体间相位或日期搜索；桩与真实 DE440s 测试通过；应用
+  宫头/角度或方向星体间相位（日期搜索由下条单独实现）；桩与真实 DE440s
+  测试通过；应用
   页面由 ADR-0048 接入；详见下面项目记忆；
+- 已实现西洋太阳弧相位范围搜索领域：`SolarArcSearchOptions`/
+  `SolarArcAspectEvent`/`find_solar_arc_aspects`；固定方向星体后，把
+  `natal_i ± aspect − natal_k` 换算为推进太阳目标，合成盘后复用
+  `find_transit_aspects` 求时刻，再反算目标日期/年龄/太阳弧/方向黄经；
+  支持太阳、月亮等方向体与自定义压缩率，目标不得早于本命；桩与真实
+  DE440s 测试通过；应用层尚未接入；详见下面项目记忆；
 - 已实现应用西洋太阳弧角：盘种菜单扩为九项（太阳弧角，LAP/CLI 标识
   `solar-arc`）；视图模型 `make_western_solar_arc_view_model` 直接调用
   `build_solar_arc_chart`，以本命 `Chart` 为容器（内圈本命、宫位/角度
@@ -459,8 +466,8 @@ ctest --test-dir build-app --output-on-failure
   八盘种菜单重拍；关系盘双盘宫头/升中并列由 ADR-0042 接入，圆盘叠加
   第二盘宫头由 ADR-0046 接入；尚未实现关系盘相位过滤/搜索与比较盘；
 - 下一步（尚未实现）：关系盘相位过滤/搜索；参考地点
-  的城市库/可搜索地点列表（取两盘地点预设由 ADR-0045 实现）；主限/
-  太阳弧搜索；再按 ADR-0016 继续比较等西洋进阶盘种；同时流年星与
+  的城市库/可搜索地点列表（取两盘地点预设由 ADR-0045 实现）；主限
+  搜索、太阳弧搜索应用面板；再按 ADR-0016 继续比较等西洋进阶盘种；同时流年星与
   行限、星格其余条目、输入完善；
   星盘时刻与四柱用时仍为独立输入，统一到带时区/夏令时/真太阳时的单一
   本地出生时间也是后续工作。
@@ -1247,6 +1254,30 @@ ctest --test-dir build-app --output-on-failure
   [ADR-0058](docs/adr/0058-branch-rulers-and-ring-labels.md)、
   `docs/CHART.md`、`docs/HOUSES.md`、`docs/APP.md` 与
   `docs/JAVA-RENDERING.md`。
+- **西洋太阳弧相位范围搜索领域（2026-12-26，已实现）**：Java 的西洋
+  搜索菜单有太阳弧项，`computeTransitData` 通过推进太阳到达目标黄经
+  求方向星体与本命星体的相位时刻；本仓库新增
+  `SolarArcSearchOptions`（`sample_days` 默认 10 天、`max_events`
+  1024、`days_per_year` 1.0、`year_days` 365.2422）与
+  `SolarArcAspectEvent`（目标/推进 TDB、年龄、方向/本命体、相位、
+  精确角、方向黄经、太阳弧、角距与残差）。对固定方向星体 k，本命星
+  i 所需太阳弧为 `natal_i ± aspect − natal_k`，对应推进太阳目标
+  `natal_sun + arc`；实现把合成十曜黄经设为
+  `natal_i + natal_sun − natal_k`，调用 `find_transit_aspects` 搜索
+  太阳，再将推进时刻反算为目标日期/年龄，按推进太阳求太阳弧与方向
+  黄经并复核角距/残差。只支持单个 `kBodyOrder` 方向体，目标不得早于
+  本命；不含主限/次限、方向自身宫位/角度或方向体间相位；目标日期
+  误差按压缩率放大（桩测试 1e-3 天）。`qizheng.western` 核对方向太阳
+  本命后 10–12 年→海王六合（约 11.579 年、弧 11°、方向黄经 53°）、
+  方向月亮 30–31 年→本命太阳冲相（约 30.526 年、弧 29°、方向黄经
+  222°）、自定义压缩率 0.5 天/360 天约 23.158 年事件及目标早于本命/
+  日期倒置/非有限/采样步长/事件上限/非法体/provider 失败；
+  `qizheng.chart_jpl` 在本命后 1–30 年逐事件核对目标范围、目标/推进
+  TDB、年龄、太阳弧、方向黄经、角距、精确角与残差。来源：
+  `include/qizheng/western.hpp`、`src/western.cpp`、
+  `tests/western_test.cpp`、`tests/chart_jpl_test.cpp`；决定见
+  [ADR-0070](docs/adr/0070-western-solar-arc-range-search.md) 与
+  `docs/WESTERN.md`。应用层太阳弧搜索面板尚未实现。
 - **应用推运日期范围搜索（2026-12-26，已实现）**：推运页顶部新增
   “推运搜索”按钮，与流年搜索共用 540×560 面板和历史
   `transit_search.*` LAP 对象（`topbar.transit_search` 节点名随盘种
@@ -1538,4 +1569,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0067](docs/adr/0067-qizheng-mansion-ruler-labels.md)
 - [ADR-0068](docs/adr/0068-western-progression-range-search.md)
 - [ADR-0069](docs/adr/0069-app-progression-range-search.md)
+- [ADR-0070](docs/adr/0070-western-solar-arc-range-search.md)
 - [NOTICE.md](NOTICE.md)

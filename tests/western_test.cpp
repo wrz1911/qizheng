@@ -1237,6 +1237,151 @@ int main() {
     }
 
     if (chart) {
+        const auto forward =
+            qizheng::western::find_solar_arc_aspects(
+                provider, *chart, qizheng::Body::Sun,
+                kStubBaseJd + 10.0 * 365.2422,
+                kStubBaseJd + 12.0 * 365.2422);
+        if (!forward || forward->size() != 1 ||
+            !near_abs((*forward)[0].jd_tdb,
+                      kStubBaseJd + 4229.120210526316, 1e-3) ||
+            !near_abs((*forward)[0].progressed_jd_tdb,
+                      kStubBaseJd + 11.578947368421, 1e-5) ||
+            !near_abs((*forward)[0].age_years,
+                      11.578947368421, 1e-5) ||
+            !near_abs((*forward)[0].arc_deg, 11.0, 1e-3) ||
+            (*forward)[0].directed_body != qizheng::Body::Sun ||
+            (*forward)[0].natal_body != qizheng::Body::Neptune ||
+            (*forward)[0].kind !=
+                qizheng::western::AspectKind::Sextile ||
+            !near_abs((*forward)[0].directed_longitude_deg, 53.0,
+                      1e-3) ||
+            !near_abs((*forward)[0].separation_deg, 60.0, 1e-3) ||
+            !near_abs((*forward)[0].exact_angle_deg, 60.0, 1e-9) ||
+            (*forward)[0].orb_deg > 1e-3) {
+            std::puts("solar arc range search forward mismatch");
+            ++failures;
+        }
+
+        const auto moon =
+            qizheng::western::find_solar_arc_aspects(
+                provider, *chart, qizheng::Body::Moon,
+                kStubBaseJd + 30.0 * 365.2422,
+                kStubBaseJd + 31.0 * 365.2422);
+        if (!moon || moon->size() != 1 ||
+            !near_abs((*moon)[0].jd_tdb,
+                      kStubBaseJd + 11149.498736842106, 1e-3) ||
+            !near_abs((*moon)[0].progressed_jd_tdb,
+                      kStubBaseJd + 30.526315789474, 1e-5) ||
+            !near_abs((*moon)[0].age_years,
+                      30.526315789474, 1e-5) ||
+            !near_abs((*moon)[0].arc_deg, 29.0, 1e-3) ||
+            (*moon)[0].directed_body != qizheng::Body::Moon ||
+            (*moon)[0].natal_body != qizheng::Body::Sun ||
+            (*moon)[0].kind !=
+                qizheng::western::AspectKind::Opposition ||
+            !near_abs((*moon)[0].directed_longitude_deg, 222.0,
+                      1e-3) ||
+            !near_abs((*moon)[0].separation_deg, 180.0, 1e-3) ||
+            (*moon)[0].orb_deg > 1e-3) {
+            std::puts("solar arc range search directed body mismatch");
+            ++failures;
+        }
+
+        qizheng::western::SolarArcSearchOptions custom_options;
+        custom_options.days_per_year = 0.5;
+        custom_options.year_days = 360.0;
+        const auto custom =
+            qizheng::western::find_solar_arc_aspects(
+                provider, *chart, qizheng::Body::Sun,
+                kStubBaseJd + 22.0 * 360.0,
+                kStubBaseJd + 24.0 * 360.0, custom_options);
+        if (!custom || custom->size() != 1 ||
+            !near_abs((*custom)[0].jd_tdb,
+                      kStubBaseJd + 8336.842105263158, 1e-3) ||
+            !near_abs((*custom)[0].age_years,
+                      23.157894736842, 1e-5) ||
+            !near_abs((*custom)[0].arc_deg, 11.0, 1e-3) ||
+            (*custom)[0].natal_body != qizheng::Body::Neptune ||
+            (*custom)[0].kind !=
+                qizheng::western::AspectKind::Sextile) {
+            std::puts("solar arc range search custom rate mismatch");
+            ++failures;
+        }
+
+        failures += expect_error(
+            "solar arc range search before natal",
+            qizheng::western::find_solar_arc_aspects(
+                provider, *chart, qizheng::Body::Sun,
+                kStubBaseJd - 1.0, kStubBaseJd + 1.0));
+        failures += expect_error(
+            "solar arc range search reversed range",
+            qizheng::western::find_solar_arc_aspects(
+                provider, *chart, qizheng::Body::Sun,
+                kStubBaseJd + 12.0 * 365.2422,
+                kStubBaseJd + 10.0 * 365.2422));
+        failures += expect_error(
+            "solar arc range search non-finite end",
+            qizheng::western::find_solar_arc_aspects(
+                provider, *chart, qizheng::Body::Sun,
+                kStubBaseJd + 10.0 * 365.2422, std::nan("")));
+        failures += expect_error(
+            "solar arc range search zero sample days",
+            qizheng::western::find_solar_arc_aspects(
+                provider, *chart, qizheng::Body::Sun,
+                kStubBaseJd + 10.0 * 365.2422,
+                kStubBaseJd + 12.0 * 365.2422,
+                qizheng::western::SolarArcSearchOptions{
+                    0.0, 1024, 1.0, 365.2422}));
+        qizheng::western::SolarArcSearchOptions large_sample;
+        large_sample.sample_days = 400.0;
+        failures += expect_error(
+            "solar arc range search large sample",
+            qizheng::western::find_solar_arc_aspects(
+                provider, *chart, qizheng::Body::Sun,
+                kStubBaseJd + 10.0 * 365.2422,
+                kStubBaseJd + 12.0 * 365.2422, large_sample));
+        qizheng::western::SolarArcSearchOptions one_event;
+        one_event.max_events = 1;
+        failures += expect_error(
+            "solar arc range search max events",
+            qizheng::western::find_solar_arc_aspects(
+                provider, *chart, qizheng::Body::Sun, kStubBaseJd,
+                kStubBaseJd + 40.0 * 365.2422, one_event));
+        failures += expect_error(
+            "solar arc range search unsupported body",
+            qizheng::western::find_solar_arc_aspects(
+                provider, *chart, qizheng::Body::Earth,
+                kStubBaseJd + 10.0 * 365.2422,
+                kStubBaseJd + 12.0 * 365.2422));
+        auto bad_solar_arc_time = *chart;
+        bad_solar_arc_time.request.jd_tdb = std::nan("");
+        failures += expect_error(
+            "solar arc range search non-finite natal time",
+            qizheng::western::find_solar_arc_aspects(
+                provider, bad_solar_arc_time, qizheng::Body::Sun,
+                kStubBaseJd + 10.0 * 365.2422,
+                kStubBaseJd + 12.0 * 365.2422));
+        auto bad_solar_arc_natal = *chart;
+        bad_solar_arc_natal.bodies[0].ecliptic.longitude_deg =
+            std::nan("");
+        failures += expect_error(
+            "solar arc range search non-finite natal position",
+            qizheng::western::find_solar_arc_aspects(
+                provider, bad_solar_arc_natal, qizheng::Body::Sun,
+                kStubBaseJd + 10.0 * 365.2422,
+                kStubBaseJd + 12.0 * 365.2422));
+        StubProvider solar_arc_search_failing;
+        solar_arc_search_failing.fail_sun = true;
+        failures += expect_error(
+            "solar arc range search provider failure",
+            qizheng::western::find_solar_arc_aspects(
+                solar_arc_search_failing, *chart, qizheng::Body::Sun,
+                kStubBaseJd + 10.0 * 365.2422,
+                kStubBaseJd + 12.0 * 365.2422));
+    }
+
+    if (chart) {
         qizheng::western::Chart partner = *chart;
         for (std::size_t index = 0;
              index < qizheng::western::kBodyCount; ++index) {

@@ -521,6 +521,52 @@ build_solar_arc_chart(const EphemerisProvider& provider, const Chart& natal,
                       double target_jd_tdb,
                       const SolarArcOptions& options = {});
 
+/// 太阳弧方向相位范围搜索选项。
+///
+/// `sample_days` 是目标日期的采样步长；换算为太阳推进星历步长后沿用
+/// 流年精确相位搜索。太阳弧搜索与 `build_solar_arc_chart` 使用相同压缩率，
+/// 目标日期不得早于本命（不提供逆向太阳弧搜索）。
+struct SolarArcSearchOptions {
+    double sample_days = 10.0;
+    std::size_t max_events = 1024;
+    double days_per_year = 1.0;
+    double year_days = 365.2422;
+};
+
+/// 一次次限太阳弧方向→本命精确相位事件。
+struct SolarArcAspectEvent {
+    /// 目标日期（相位成立的民用时对应的 TDB 日）。
+    double jd_tdb = 0.0;
+    /// 按次限压缩率映射后的推进星历 TDB 日。
+    double progressed_jd_tdb = 0.0;
+    /// 目标相对本命的回归年数。
+    double age_years = 0.0;
+    Body directed_body = Body::Sun;
+    Body natal_body = Body::Sun;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double directed_longitude_deg = 0.0;
+    /// 事件时刻的太阳弧（推进太阳 − 本命太阳，[0, 360)）。
+    double arc_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 在目标日期范围 `[start_jd_tdb, end_jd_tdb]` 内查找单个太阳弧方向星体
+/// 对本命十曜的精确主要相位时刻。
+///
+/// 对固定方向星体 k，目标本命星 i 的相位在太阳弧满足
+/// `natal_i ± aspect − natal_k` 时成立；通过把目标换算为推进太阳的
+/// 黄经目标，复用 `find_transit_aspects` 求精确时刻，再反算目标日期、年龄、
+/// 太阳弧和方向黄经。只支持 `kBodyOrder` 十曜作为方向星体；目标日期不得
+/// 早于本命；不按容许度截断，不包含主限、次限、方向星体自身宫位/角度或
+/// 方向星体之间的相位。
+[[nodiscard]] std::expected<std::vector<SolarArcAspectEvent>, std::string>
+find_solar_arc_aspects(const EphemerisProvider& provider,
+                       const Chart& natal, Body directed_body,
+                       double start_jd_tdb, double end_jd_tdb,
+                       const SolarArcSearchOptions& options = {});
+
 /// 返照体：太阳返照或太阴返照。其他星体可能逆行或多次回归，尚未定义。
 enum class ReturnBody : std::uint8_t {
     Sun,
