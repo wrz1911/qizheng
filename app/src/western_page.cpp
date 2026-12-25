@@ -344,6 +344,54 @@ struct PlacedLabel {
     return LIBLIUI_RESULT_OK;
 }
 
+[[nodiscard]] libliui_result draw_solar_arc_aspect_lines(
+    const Canvas& canvas, const WesternViewModel& view, float cx,
+    float cy, float radius, float scale) {
+    const double ascendant = view.chart.angles.ascendant_deg;
+    for (const WesternSolarArcLine& line : view.solar_arc_lines) {
+        const WesternBodyRow* natal = find_display_body(
+            view.bodies, line.natal_body);
+        const WesternBodyRow* directed = find_display_body(
+            view.solar_arc_bodies, line.directed_body);
+        if (natal == nullptr || directed == nullptr) {
+            continue;
+        }
+        const double natal_theta = angle_from_lambda(
+            natal->wheel_longitude_deg, ascendant);
+        const double directed_theta = angle_from_lambda(
+            directed->wheel_longitude_deg, ascendant);
+        if (std::abs(std::remainder(natal_theta - directed_theta,
+                                    360.0)) < 1e-6) {
+            continue;
+        }
+        const Point first_point =
+            point_at(cx, cy, radius, natal_theta);
+        const Point second_point =
+            point_at(cx, cy, radius, directed_theta);
+        auto path = Path::create();
+        if (!path) {
+            return path.error().code;
+        }
+        if (auto result = path->move_to(first_point.x, first_point.y);
+            !result) {
+            return result.error().code;
+        }
+        if (auto result =
+                path->line_to(second_point.x, second_point.y);
+            !result) {
+            return result.error().code;
+        }
+        Color color = aspect_color(line.kind);
+        color.a *= 0.55f;
+        if (auto result = libliui::core::stroke_path(
+                canvas, *path, color, 0.7f * scale);
+            !result) {
+            return result.error().code;
+        }
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
 [[nodiscard]] libliui_result draw_degree_ticks(
     const Canvas& canvas, const WesternViewModel& view, float cx, float cy,
     float outer_radius, float scale) {
@@ -677,7 +725,8 @@ template <std::size_t N>
     }
     const bool transit = view.transit.has_value();
     const bool relationship = !view.relationship_rows.empty();
-    const bool double_wheel = transit || relationship;
+    const bool solar_arc = !view.solar_arc_rows.empty();
+    const bool double_wheel = transit || relationship || solar_arc;
     const float zodiac_inner =
         outer_radius * (double_wheel ? 0.90f : 0.86f);
     const float aspect_circle = outer_radius * 0.40f;
@@ -714,6 +763,12 @@ template <std::size_t N>
         }
     } else if (relationship) {
         if (const auto result = draw_relationship_aspect_lines(
+                canvas, view, cx, cy, aspect_circle, scale);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    } else if (solar_arc) {
+        if (const auto result = draw_solar_arc_aspect_lines(
                 canvas, view, cx, cy, aspect_circle, scale);
             result != LIBLIUI_RESULT_OK) {
             return result;
@@ -778,8 +833,10 @@ template <std::size_t N>
         const std::array<float, 3> outer_lanes = {
             outer_radius * 0.78f, outer_radius * 0.82f,
             outer_radius * 0.86f};
-        const auto& outer_rows = transit ? view.transit_bodies
-                                         : view.relationship_bodies;
+        const auto& outer_rows =
+            transit ? view.transit_bodies
+                    : relationship ? view.relationship_bodies
+                                   : view.solar_arc_bodies;
         return draw_body_markers(
             canvas, outer_rows.data(), outer_rows.size(), ascendant,
             cx, cy, outer_radius * 0.88f, outer_lanes, scale, theme);
@@ -883,9 +940,10 @@ template <std::size_t N>
     const bool progression = !view.progression_rows.empty();
     const bool composite = !view.composite_rows.empty();
     const bool relationship = !view.relationship_rows.empty();
+    const bool solar_arc = !view.solar_arc_rows.empty();
     if (const auto result = draw_section_heading(
             surface, kLeftX, 78.0f, kLeftWidth,
-            view.transit ? "本命盘面"
+            view.transit || solar_arc ? "本命盘面"
                          : progression ? "推运盘面"
                          : composite ? "组合盘面"
                          : relationship ? "关系盘面" : "盘面");
@@ -1010,12 +1068,13 @@ template <std::size_t N>
     const bool progression = !view.progression_rows.empty();
     const bool composite = !view.composite_rows.empty();
     const bool relationship = !view.relationship_rows.empty();
+    const bool solar_arc = !view.solar_arc_rows.empty();
     if (relationship) {
         return draw_relationship_house_table(surface, view);
     }
     if (const auto result = draw_section_heading(
             surface, kLeftX, 190.0f, kLeftWidth,
-            view.transit ? "本命十二宫宫头"
+            view.transit || solar_arc ? "本命十二宫宫头"
                          : progression ? "推运十二宫宫头"
                          : composite ? "组合十二宫宫头"
                          : relationship ? "第一盘十二宫宫头"
@@ -1069,6 +1128,7 @@ template <std::size_t N>
     const bool progression = !view.progression_rows.empty();
     const bool composite = !view.composite_rows.empty();
     const bool relationship = !view.relationship_rows.empty();
+    const bool solar_arc = !view.solar_arc_rows.empty();
     const std::string composite_house_note =
         view.composite_reference_place
             ? "宫头：按参考地点重算；上升/中天取该地点实际值。"
@@ -1084,6 +1144,16 @@ template <std::size_t N>
                   "流年不含自身上升/中天/宫位；速度 ±0.5 天。",
                   "相位表给出实际角距与容许度。",
               }
+            : solar_arc
+                  ? std::array<std::string_view, 6>{
+                        "星座：热带黄道，每宫 30°。",
+                        placidus ? "宫头：Placidus 半日弧三等分。"
+                                 : "宫头：整宫制以星座 0° 为界。",
+                        "内圈本命，外圈太阳弧方向；宫位按本命宫头。",
+                        "太阳弧：推进太阳 − 本命太阳（次限压缩）。",
+                        "方向十曜：本命黄经 + 太阳弧，不重算速度。",
+                        "相位表给出实际角距与容许度。",
+                    }
             : progression
                   ? std::array<std::string_view, 6>{
                         "星座：热带黄道，每宫 30°。",
@@ -1180,10 +1250,14 @@ template <std::size_t N>
     const bool transit = view.transit.has_value();
     const bool progression = !view.progression_rows.empty();
     const bool composite = !view.composite_rows.empty();
-    const auto& rows = transit ? view.transit_bodies : view.bodies;
+    const bool solar_arc = !view.solar_arc_rows.empty();
+    const auto& rows = solar_arc
+                           ? view.solar_arc_bodies
+                           : transit ? view.transit_bodies : view.bodies;
     if (const auto result = draw_section_heading(
             surface, kRightX, 78.0f, kRightWidth,
             transit ? "流年十曜"
+                    : solar_arc ? "太阳弧十曜"
                     : progression ? "推运十曜"
                     : composite ? "组合十曜" : "十曜");
         result != LIBLIUI_RESULT_OK) {
@@ -1239,7 +1313,7 @@ template <std::size_t N>
     }
         if (const auto result = surface.text_row(
                 kHouseX, kHeaderTop, kHeaderHeight,
-                transit ? "本命宫位"
+                transit || solar_arc ? "本命宫位"
                         : composite ? "合成宫位" : "宫位", header);
         result != LIBLIUI_RESULT_OK) {
         return result;
@@ -1402,11 +1476,14 @@ template <std::size_t N>
     const bool progression = !view.progression_rows.empty();
     const bool composite = !view.composite_rows.empty();
     const bool relationship = !view.relationship_rows.empty();
+    const bool solar_arc = !view.solar_arc_rows.empty();
     const auto& aspects =
-        transit ? view.transit_aspects
+        solar_arc ? view.solar_arc_aspects
+        : transit ? view.transit_aspects
                 : relationship ? view.relationship_aspects : view.aspects;
     const std::string heading =
-        (transit ? "流年相位（"
+        (solar_arc ? "太阳弧相位（"
+                 : transit ? "流年相位（"
                  : progression ? "推运相位（"
                  : composite ? "组合相位（"
                  : relationship ? "跨盘相位（" : "主要相位（") +
@@ -1433,7 +1510,8 @@ template <std::size_t N>
     constexpr float kHeaderHeight = 18.0f;
     if (const auto result = surface.text_row(
             kRightX, kHeaderTop, kHeaderHeight,
-            transit ? "流年→本命 相位 角距/容许度"
+            solar_arc ? "太阳弧→本命 相位 角距/容许度"
+            : transit ? "流年→本命 相位 角距/容许度"
                     : relationship
                           ? "第一盘→第二盘 相位 角距/容许度"
                           : "星曜 相位 角距/容许度",
@@ -1453,7 +1531,8 @@ template <std::size_t N>
     }
     constexpr float kRowTop = 404.0f;
     const std::size_t columns =
-        (transit || relationship) && aspects.size() > 48 ? 3 : 2;
+        (transit || relationship || solar_arc) &&
+                aspects.size() > 48 ? 3 : 2;
     const std::size_t rows_per_column =
         aspects.empty()
             ? 1
@@ -1467,7 +1546,8 @@ template <std::size_t N>
                   (kAvailableBottom - kRowTop) /
                       static_cast<float>(rows_per_column));
     const float font_size = std::min(
-        (transit || relationship) && columns == 3 ? 9.4f : 10.8f,
+        (transit || relationship || solar_arc) && columns == 3
+            ? 9.4f : 10.8f,
         row_height * 0.62f);
     TextStyle body;
     if (const auto result = surface.style(
@@ -1478,7 +1558,8 @@ template <std::size_t N>
     if (aspects.empty()) {
         return surface.text_row(
             kRightX, kRowTop, row_height,
-            transit ? "无流年相位。"
+            solar_arc ? "无太阳弧相位。"
+            : transit ? "无流年相位。"
                     : progression ? "无推运相位。"
                     : relationship ? "无跨盘相位。"
                                   : "本盘无主要相位。",
@@ -1545,6 +1626,11 @@ template <std::size_t N>
     }
     if (const auto result =
             draw_rows_block(surface, view.composite_rows, "组合");
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result =
+            draw_rows_block(surface, view.solar_arc_rows, "太阳弧");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }

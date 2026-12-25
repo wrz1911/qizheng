@@ -3,7 +3,8 @@
 - 状态：已接受（2026-12-25）
 - 实现状态（2026-12-25）：`western::build_solar_arc_chart` 与
   `SolarArcOptions`/`SolarArcBodyPosition`/`SolarArcAspect`/`SolarArcChart`
-  已实现；桩 provider、真实 DE440s 与错误路径测试通过；应用页面尚未接入。
+  已实现；桩 provider、真实 DE440s 与错误路径测试通过；应用页面随后由
+  [ADR-0048](0048-app-western-solar-arc-chart.md) 接入。
 - 范围：太阳弧方向的压缩时间映射、太阳弧、方向十曜与方向→本命相位；
   不改次限推运、流年/返照/关系/组合盘、应用视图或输入面板，不新增盘种菜单
 - 承接：[ADR-0033](0033-western-secondary-progression.md)、

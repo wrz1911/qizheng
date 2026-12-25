@@ -54,6 +54,13 @@ struct WesternRelationshipLine {
     western::AspectKind kind = western::AspectKind::Conjunction;
 };
 
+/// 太阳弧角方向→本命相位连线使用的星体对与相位类型。
+struct WesternSolarArcLine {
+    Body directed_body = Body::Sun;
+    Body natal_body = Body::Sun;
+    western::AspectKind kind = western::AspectKind::Conjunction;
+};
+
 /// 西洋本命盘整页的视图数据，不依赖 libliui。
 struct WesternViewModel {
     WesternViewModel() = delete;
@@ -107,6 +114,16 @@ struct WesternViewModel {
     /// 关系盘第二盘十二宫宫头的数值黄经（供圆盘叠加细线）；其他盘种为零。
     std::array<double, western::kHouseCount>
         relationship_partner_cusps_deg{};
+    /// 太阳弧角方向的本命/目标/推进/年龄/太阳弧信息；进入其他盘种为空。
+    std::vector<WesternRow> solar_arc_rows;
+    /// 太阳弧方向十曜（外圈与右侧表）；进入其他盘种时为空行。
+    std::array<WesternBodyRow, western::kBodyCount> solar_arc_bodies{};
+    /// 太阳弧方向→本命相位表；进入其他盘种时为空。
+    std::vector<WesternAspectRow> solar_arc_aspects;
+    /// 太阳弧方向→本命相位连线；进入其他盘种时为空。
+    std::vector<WesternSolarArcLine> solar_arc_lines;
+    /// 太阳弧（度，[0,360)）；进入其他盘种为零。
+    double solar_arc_deg = 0.0;
 };
 
 /// 共享目标时刻的显式输入；为空时由流年/推运视图使用本命时刻。
@@ -140,6 +157,20 @@ make_western_return_view_model(const EphemerisProvider& provider,
 /// 宫位不计算。
 [[nodiscard]] std::expected<WesternViewModel, std::string>
 make_western_transit_view_model(
+    const EphemerisProvider& provider,
+    const western::ChartRequest& natal_request,
+    std::optional<WesternTargetMoment> target);
+
+/// 由本命请求与可选目标时刻构建太阳弧角双轮视图模型。
+///
+/// `target` 为空时目标取星盘时刻（太阳弧 0）；非空时以其 TDB 作为太阳弧
+/// 目标，按次限压缩率求推进 TDB，再由 `western::build_solar_arc_chart`
+/// 求太阳弧与方向十曜。视图容器沿用本命 `Chart`（内圈本命、宫位/角度按
+/// 本命盘），方向十曜写入 `solar_arc_bodies`（速度显示“—”），
+/// `solar_arc_aspects`/`solar_arc_lines` 列出方向→本命相位；目标早于
+/// 本命时失败。
+[[nodiscard]] std::expected<WesternViewModel, std::string>
+make_western_solar_arc_view_model(
     const EphemerisProvider& provider,
     const western::ChartRequest& natal_request,
     std::optional<WesternTargetMoment> target);

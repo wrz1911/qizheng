@@ -77,6 +77,8 @@ using libliui::ui::ThemeColor;
             return "第二盘、参考地点与第一盘可在顶部修改";
         case ChartKind::WesternRelationship:
             return "第二盘与第一盘可在顶部修改";
+        case ChartKind::WesternSolarArc:
+            return "太阳弧目标时刻与时间/地点可在顶部修改";
     }
     return {};
 }
@@ -692,7 +694,7 @@ void open_composite_panel(ShellState& state,
     }
     if (const auto result = ui_canvas.draw_text(
             layout.target_time_field.x, panel.y + 414.0f,
-            "流年/推运目标时刻（仅流年/推运盘；留空取星盘时刻）",
+            "流年/推运/太阳弧目标时刻（留空取星盘时刻）",
             TextRole::caption, ThemeColor::text_dim);
         !result) {
         return result.error().code;
@@ -2094,6 +2096,8 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
                 western_view = views.western_composite;
             } else if (state.kind == ChartKind::WesternRelationship) {
                 western_view = views.western_relationship;
+            } else if (state.kind == ChartKind::WesternSolarArc) {
+                western_view = views.western_solar_arc;
             }
             if (western_view != nullptr) {
                 page_result = draw_western_page(canvas, page_area,
@@ -2118,6 +2122,10 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
                 page_result = draw_unavailable_page(
                     canvas, page_area, theme,
                     "关系盘当前不可用，请检查两盘时刻、地点与宫制。");
+            } else if (state.kind == ChartKind::WesternSolarArc) {
+                page_result = draw_unavailable_page(
+                    canvas, page_area, theme,
+                    "太阳弧盘当前不可用，请检查目标时刻、地点与宫制。");
             } else {
                 page_result = draw_unavailable_page(
                     canvas, page_area, theme,

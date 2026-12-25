@@ -408,6 +408,124 @@ int main() {
         }
     }
     {
+        const auto empty_solar_arc =
+            qizheng::app::make_western_solar_arc_view_model(
+                provider, western_request, std::nullopt);
+        const auto domain_zero =
+            qizheng::western::build_solar_arc_chart(
+                provider, western_view->chart, kJd);
+        if (!empty_solar_arc || !domain_zero ||
+            empty_solar_arc->title != "太阳弧角" ||
+            empty_solar_arc->subtitle !=
+                "太阳弧方向 · Placidus" ||
+            empty_solar_arc->solar_arc_rows.size() != 6 ||
+            empty_solar_arc->solar_arc_rows[0].label != "本命" ||
+            empty_solar_arc->solar_arc_rows[1].label != "目标" ||
+            empty_solar_arc->solar_arc_rows[2].label != "推进" ||
+            empty_solar_arc->solar_arc_rows[3].label != "年龄" ||
+            empty_solar_arc->solar_arc_rows[4].label != "太阳弧" ||
+            empty_solar_arc->solar_arc_rows[5].label != "说明" ||
+            empty_solar_arc->solar_arc_rows[4].value != "0.000°" ||
+            empty_solar_arc->solar_arc_rows[5].value !=
+                "目标时刻留空，取星盘时刻" ||
+            !near(empty_solar_arc->solar_arc_deg, 0.0, 0.0) ||
+            !near(empty_solar_arc->chart.request.jd_tdb, kJd, 0.0) ||
+            !near(empty_solar_arc->solar_arc_bodies[0]
+                      .wheel_longitude_deg,
+                  western_view->bodies[0].wheel_longitude_deg, 1e-9) ||
+            empty_solar_arc->solar_arc_bodies[0].speed != "—" ||
+            empty_solar_arc->solar_arc_aspects.size() !=
+                domain_zero->aspects.size() ||
+            empty_solar_arc->solar_arc_lines.size() !=
+                domain_zero->aspects.size() ||
+            !contains(empty_solar_arc->footer, "推进 TDB") ||
+            !contains(empty_solar_arc->footer, "推进 UT1")) {
+            std::puts("empty solar arc view mismatch");
+            ++failures;
+        }
+        const double target_jd = kJd + 30.0 * 365.2422;
+        const auto target_tt = qizheng::tt_jd_from_tdb(target_jd);
+        const auto target_ut1 = qizheng::ut1_jd_from_tdb(target_jd);
+        if (!target_tt || !target_ut1) {
+            std::puts("solar arc target time conversion failed");
+            ++failures;
+        } else {
+            const qizheng::app::WesternTargetMoment moment{
+                target_jd, *target_ut1, *target_tt};
+            const auto solar_arc =
+                qizheng::app::make_western_solar_arc_view_model(
+                    provider, western_request, moment);
+            const auto expected =
+                qizheng::western::build_solar_arc_chart(
+                    provider, western_view->chart, target_jd);
+            if (!solar_arc || !expected ||
+                solar_arc->title != "太阳弧角" ||
+                solar_arc->subtitle != "太阳弧方向 · Placidus" ||
+                solar_arc->solar_arc_rows.size() != 5 ||
+                solar_arc->solar_arc_rows[3].value != "30.000 年" ||
+                solar_arc->solar_arc_rows[4].value != "28.500°" ||
+                !near(solar_arc->solar_arc_deg, 28.5, 1e-9) ||
+                solar_arc->solar_arc_bodies[0].speed != "—" ||
+                !contains(solar_arc->solar_arc_aspects[0].text,
+                          "弧") ||
+                !contains(solar_arc->solar_arc_aspects[0].text,
+                          "→") ||
+                solar_arc->solar_arc_aspects.size() !=
+                    expected->aspects.size() ||
+                solar_arc->solar_arc_lines.size() !=
+                    expected->aspects.size() ||
+                !contains(solar_arc->footer, "目标 TDB") ||
+                !contains(solar_arc->footer, "推进 UT1")) {
+                std::puts("explicit solar arc view mismatch");
+                ++failures;
+            } else {
+                bool bodies_ok = true;
+                for (std::size_t index = 0;
+                     index < qizheng::western::kBodyCount;
+                     ++index) {
+                    const auto expected_house =
+                        qizheng::western::house_of_longitude(
+                            western_view->chart.houses,
+                            expected->bodies[index].longitude_deg);
+                    if (!expected_house ||
+                        !near(solar_arc->solar_arc_bodies[index]
+                                  .wheel_longitude_deg,
+                              expected->bodies[index].longitude_deg,
+                              1e-9) ||
+                        std::abs(std::remainder(
+                                     solar_arc->solar_arc_bodies[index]
+                                             .wheel_longitude_deg -
+                                         (western_view->bodies[index]
+                                                  .wheel_longitude_deg +
+                                          28.5),
+                                     360.0)) > 1e-9 ||
+                        solar_arc->solar_arc_bodies[index].house !=
+                            std::to_string(*expected_house) + "宫") {
+                        bodies_ok = false;
+                    }
+                }
+                if (!bodies_ok) {
+                    std::puts("solar arc view bodies mismatch");
+                    ++failures;
+                }
+            }
+            const auto bad_solar_arc =
+                qizheng::app::make_western_solar_arc_view_model(
+                    provider, western_request,
+                    qizheng::app::WesternTargetMoment{
+                        kJd - 1.0, kJd - 1.0, *jd_tt});
+            const auto nan_solar_arc =
+                qizheng::app::make_western_solar_arc_view_model(
+                    provider, western_request,
+                    qizheng::app::WesternTargetMoment{
+                        std::nan(""), kJd, *jd_tt});
+            if (bad_solar_arc || nan_solar_arc) {
+                std::puts("invalid solar arc target succeeded");
+                ++failures;
+            }
+        }
+    }
+    {
         const double partner_jd = kJd + 10.0;
         const auto partner_tt = qizheng::tt_jd_from_tdb(partner_jd);
         if (!partner_tt) {
@@ -1161,6 +1279,7 @@ int main() {
         menu_items[5].label != "推运" ||
         menu_items[6].label != "组合盘" ||
         menu_items[7].label != "关系盘" ||
+        menu_items[8].label != "太阳弧角" ||
         menu_items[0].flags != libliui::ui::MenuItemFlag::checked ||
         menu_items[1].flags != libliui::ui::MenuItemFlag::none ||
         menu_items[2].flags != libliui::ui::MenuItemFlag::none ||
@@ -1168,7 +1287,8 @@ int main() {
         menu_items[4].flags != libliui::ui::MenuItemFlag::none ||
         menu_items[5].flags != libliui::ui::MenuItemFlag::none ||
         menu_items[6].flags != libliui::ui::MenuItemFlag::none ||
-        menu_items[7].flags != libliui::ui::MenuItemFlag::none) {
+        menu_items[7].flags != libliui::ui::MenuItemFlag::none ||
+        menu_items[8].flags != libliui::ui::MenuItemFlag::none) {
         std::puts("chart menu items mismatch");
         ++failures;
     }
@@ -1221,8 +1341,11 @@ int main() {
         open_menu, menu_state.menu_rect, 6);
     const auto relationship_item = libliui::ui::menu_item_rect(
         open_menu, menu_state.menu_rect, 7);
+    const auto solar_arc_item = libliui::ui::menu_item_rect(
+        open_menu, menu_state.menu_rect, 8);
     if (!solar_item || !lunar_item || !transit_item ||
-        !progression_item || !composite_item || !relationship_item) {
+        !progression_item || !composite_item || !relationship_item ||
+        !solar_arc_item) {
         std::puts("return chart menu geometry failed");
         ++failures;
     } else {
@@ -1317,6 +1440,24 @@ int main() {
                 qizheng::app::ChartKind::WesternRelationship ||
             menu_state.menu_open) {
             std::puts("chart menu item did not select relationship");
+            ++failures;
+        }
+        menu_state.menu_open = true;
+        libliui::core::PointerEvent solar_arc_press;
+        solar_arc_press.type =
+            libliui::core::PointerEventType::press;
+        solar_arc_press.button =
+            libliui::core::PointerButton::left;
+        solar_arc_press.x =
+            solar_arc_item->x + solar_arc_item->width * 0.5f;
+        solar_arc_press.y =
+            solar_arc_item->y + solar_arc_item->height * 0.5f;
+        if (!qizheng::app::handle_shell_pointer(
+                menu_state, shell_views, solar_arc_press) ||
+            menu_state.kind !=
+                qizheng::app::ChartKind::WesternSolarArc ||
+            menu_state.menu_open) {
+            std::puts("chart menu item did not select solar arc");
             ++failures;
         }
     }

@@ -79,13 +79,14 @@ host 的 grant 提供：
 | `qizheng:object:chart_menu.progression` | menu_item | `click` | 菜单展开时才存在；切到推运，当前项带 checked |
 | `qizheng:object:chart_menu.composite` | menu_item | `click` | 菜单展开时才存在；切到组合盘，当前项带 checked |
 | `qizheng:object:chart_menu.relationship` | menu_item | `click` | 菜单展开时才存在；切到关系盘，当前项带 checked |
+| `qizheng:object:chart_menu.solar_arc` | menu_item | `click` | 菜单展开时才存在；切到太阳弧角，当前项带 checked |
 | `qizheng:object:input.time` | text_field | `click` | 面板打开时才存在；星盘时刻文本，点击聚焦 |
 | `qizheng:object:input.local_time` | text_field | `click` | 面板打开时才存在；四柱用时（北京时间口径）文本 |
 | `qizheng:object:input.latitude` | text_field | `click` | 面板打开时才存在；纬度文本 |
 | `qizheng:object:input.longitude` | text_field | `click` | 面板打开时才存在；经度文本 |
 | `qizheng:object:input.flow_age` | text_field | `click` | 面板打开时才存在；流年虚岁文本（留空不标） |
 | `qizheng:object:input.return_target` | text_field | `click` | 面板打开时才存在；返照目标时刻文本（留空取下一返照） |
-| `qizheng:object:input.target_time` | text_field | `click` | 面板打开时才存在；流年/推运共享目标时刻文本（留空取星盘时刻） |
+| `qizheng:object:input.target_time` | text_field | `click` | 面板打开时才存在；流年/推运/太阳弧共享目标时刻文本（留空取星盘时刻） |
 | `qizheng:object:input.basis.utc` | radio_button | `click` | 面板打开时才存在；时刻基准 UTC |
 | `qizheng:object:input.basis.ut1` | radio_button | `click` | 面板打开时才存在；时刻基准 UT1 |
 | `qizheng:object:input.house.placidus` | radio_button | `click` | 面板打开时才存在；西洋宫制 Placidus |
@@ -155,11 +156,12 @@ host 的 grant 提供：
 | `state.flow_year` | 已应用流年的年柱（如 `戊寅`）；未选择时为空 |
 | `state.flow_limit_house` | 当前流年虚岁所在的大限宫名（如 `相貌`）；未选择时为空 |
 | `state.return_target_text` | 已提交的返照目标时刻文本；空表示取下一返照 |
-| `state.target_time_text` | 已提交的流年/推运目标时刻文本；空表示取星盘时刻 |
+| `state.target_time_text` | 已提交的流年/推运/太阳弧目标时刻文本；空表示取星盘时刻 |
 | `state.solar_return` | 太阳返照信息（本命/返照/目标/相差/说明）；不可用时为空 |
 | `state.lunar_return` | 太阴返照信息（本命/返照/目标/相差/说明）；不可用时为空 |
 | `state.transit` | 流年信息（本命/流年/留空说明）；不可用时为空 |
 | `state.progression` | 推运信息（本命/目标/推运/年龄/留空说明）；不可用时为空 |
+| `state.solar_arc` | 太阳弧信息（本命/目标/推进/年龄/太阳弧/留空说明）；目标早于本命或排盘失败时为空 |
 | `state.composite` | 组合盘信息（第一盘/第二盘 UT1、地点一/地点二、合成说明）；不可用时为空 |
 | `state.relationship` | 关系盘信息（第一盘/第二盘 UT1、地点一/地点二、跨盘说明）；不可用时为空 |
 | `state.relationship_partner_ascendant` | 关系盘第二盘上升（星座度数文本）；非关系盘或不可用时为空 |
@@ -243,7 +245,8 @@ LAP 客户端应使用 `observe.snapshot` 得到的 bounds，而不是假设固�
 ```
 
 `kind` 接受 `qizheng`、`western`、`solar-return`、`lunar-return`、
-`transit`、`progression`、`composite`、`relationship`，也接受中文盘种名与下划线别名。命令会关闭盘种菜单并收起已打开的时间/地点
+`transit`、`progression`、`composite`、`relationship`、`solar-arc`，也接受
+中文盘种名与下划线别名。命令会关闭盘种菜单并收起已打开的时间/地点
 面板，然后切换当前盘种；结果返回对应稳定标识，如
 `{"kind":"solar-return"}`。
 
@@ -483,15 +486,25 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   `2020-01-01T00:00:00` 后 `state.progression` 含目标 UT1 2020-01-01、
   推运 UT1 2025-07-26 与“-5.583 年（逆向）”；清空并应用恢复默认；
   真实快照核对顺向/逆向单轮推运盘与推运信息行；
+- 西洋太阳弧的 LAP 验证：以 `--chart-kind solar-arc` 启动后
+  `state.chart_kind` 为 `solar-arc`、标签为“太阳弧角”；初始
+  `state.solar_arc` 含本命/目标/推进 UT1、年龄 0、太阳弧 0.000° 与
+  “目标时刻留空，取星盘时刻”；菜单九项含 `chart_menu.solar_arc`（第 9
+  项）；在面板填写共享的 `input.target_time` 为 2055-08-01T04:00:00 并
+  应用后，`state.solar_arc` 含目标 UT1 2055-08-01、推进 UT1 2025-08、
+  年龄约 30 与太阳弧约 28.84°；写入非法时刻显示“目标时刻格式无效”并
+  保持面板；写入早于本命的目标后 `state.solar_arc` 为空且页面显示不可用；
+  清空并应用恢复默认；真实快照核对九项菜单、双轮太阳弧页与太阳弧信息行；
 - 西洋组合盘的 LAP 验证：以 `--chart-kind western` 启动并在启动参数中
   提供 `--partner-utc`/`--partner-latitude`/`--partner-longitude`；点开
-  盘种菜单确认含 `chart_menu.composite`（第 7 项），点击后
+  盘种菜单确认含 `chart_menu.composite`（第 7 项）与九项菜单，点击后
   `state.chart_kind` 为 `composite`、标签为“组合盘”；`state.composite`
   含第一盘/第二盘 UT1、地点一/地点二与“说明 中点合成 · 不合成速度”；
   打开面板修改第一盘时刻与经度并应用后组合盘保持选中，第一盘时间/地点
   更新、第二盘不变；真实快照核对组合盘单轮页、组合信息块与速度“—”；
 - 西洋关系盘的 LAP 验证：以 `--chart-kind western` 启动并在参数中提供
-  第二盘 UTC 与上海经纬度；菜单含 `chart_menu.relationship`（第 8 项），
+  第二盘 UTC 与上海经纬度；菜单含 `chart_menu.relationship`（第 8 项）与
+  第 9 项 `chart_menu.solar_arc`，
   点击后 `state.chart_kind` 为 `relationship`、标签为“关系盘”；
   `state.relationship` 含第一盘/第二盘 UT1、地点一/地点二与“说明 跨盘
   相位与互落宫位”；打开第二盘面板修改第二盘时刻并应用后

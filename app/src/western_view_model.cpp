@@ -436,6 +436,135 @@ make_western_progression_view_model(
 }
 
 std::expected<WesternViewModel, std::string>
+make_western_solar_arc_view_model(
+    const EphemerisProvider& provider,
+    const western::ChartRequest& natal_request,
+    std::optional<WesternTargetMoment> target) {
+    const WesternTargetMoment moment =
+        target.value_or(WesternTargetMoment{
+            natal_request.jd_tdb, natal_request.jd_ut1,
+            natal_request.jd_tt});
+    if (!std::isfinite(moment.jd_tdb) ||
+        !std::isfinite(moment.jd_ut1) ||
+        !std::isfinite(moment.jd_tt)) {
+        return std::unexpected("solar arc moment must be finite");
+    }
+    auto natal_view =
+        make_western_view_model(provider, natal_request);
+    if (!natal_view) {
+        return std::unexpected("solar arc natal chart: " +
+                               natal_view.error());
+    }
+    const auto solar_arc = western::build_solar_arc_chart(
+        provider, natal_view->chart, moment.jd_tdb);
+    if (!solar_arc) {
+        return std::unexpected("solar arc: " +
+                               solar_arc.error());
+    }
+    WesternViewModel view = std::move(*natal_view);
+    view.title = "太阳弧角";
+    view.subtitle = "太阳弧方向 · " + view.house_system;
+    view.solar_arc_deg = solar_arc->arc_deg;
+    for (std::size_t index = 0;
+         index < western::kBodyCount; ++index) {
+        const western::SolarArcBodyPosition& position =
+            solar_arc->bodies[index];
+        view.solar_arc_bodies[index] = make_body_row(
+            index, position.body, position.longitude_deg,
+            position.natal_house, 0.0, false);
+        view.solar_arc_bodies[index].speed = "—";
+        view.solar_arc_bodies[index].retrograde = false;
+    }
+    view.solar_arc_aspects.reserve(solar_arc->aspects.size());
+    view.solar_arc_lines.reserve(solar_arc->aspects.size());
+    for (const western::SolarArcAspect& aspect :
+         solar_arc->aspects) {
+        const auto directed = std::find(
+            western::kBodyOrder.begin(), western::kBodyOrder.end(),
+            aspect.directed_body);
+        const auto natal = std::find(
+            western::kBodyOrder.begin(), western::kBodyOrder.end(),
+            aspect.natal_body);
+        if (directed == western::kBodyOrder.end() ||
+            natal == western::kBodyOrder.end()) {
+            return std::unexpected(
+                "solar arc aspect body is not in kBodyOrder");
+        }
+        const std::size_t directed_index =
+            static_cast<std::size_t>(
+                directed - western::kBodyOrder.begin());
+        const std::size_t natal_index = static_cast<std::size_t>(
+            natal - western::kBodyOrder.begin());
+        WesternAspectRow row;
+        row.text = "弧" +
+                   std::string{kBodyShortNames[directed_index]} +
+                   "→" +
+                   std::string{kBodyShortNames[natal_index]} + " " +
+                   std::string{western::aspect_name(aspect.kind)} +
+                   " " + fixed(aspect.separation_deg, 1) + "°/" +
+                   fixed(aspect.orb_deg, 1) + "°";
+        view.solar_arc_aspects.push_back(std::move(row));
+        view.solar_arc_lines.push_back(WesternSolarArcLine{
+            aspect.directed_body, aspect.natal_body, aspect.kind});
+    }
+
+    const auto natal_civil =
+        qizheng::civil_from_ut1_jd(natal_request.jd_ut1);
+    const auto target_civil =
+        qizheng::civil_from_ut1_jd(moment.jd_ut1);
+    if (!natal_civil || !target_civil) {
+        return std::unexpected(
+            "solar arc civil time conversion failed");
+    }
+    double progressed_ut1 = 0.0;
+    double progressed_tt = 0.0;
+    if (solar_arc->moment.age_years == 0.0) {
+        progressed_ut1 = natal_request.jd_ut1;
+        progressed_tt = natal_request.jd_tt;
+    } else {
+        const auto derived_ut1 = qizheng::ut1_jd_from_tdb(
+            solar_arc->moment.progressed_jd_tdb);
+        if (!derived_ut1) {
+            return std::unexpected(
+                "solar arc UT1: " + derived_ut1.error());
+        }
+        const auto derived_tt = qizheng::tt_jd_from_tdb(
+            solar_arc->moment.progressed_jd_tdb);
+        if (!derived_tt) {
+            return std::unexpected(
+                "solar arc TT: " + derived_tt.error());
+        }
+        progressed_ut1 = *derived_ut1;
+        progressed_tt = *derived_tt;
+    }
+    const auto progressed_civil =
+        qizheng::civil_from_ut1_jd(progressed_ut1);
+    if (!progressed_civil) {
+        return std::unexpected(
+            "solar arc progressed civil time conversion failed");
+    }
+    view.solar_arc_rows = {
+        WesternRow{"本命", "UT1 " + format_civil_time(*natal_civil)},
+        WesternRow{"目标", "UT1 " + format_civil_time(*target_civil)},
+        WesternRow{"推进", "UT1 " + format_civil_time(*progressed_civil)},
+        WesternRow{"年龄",
+                   fixed(solar_arc->moment.age_years, 3) + " 年"},
+        WesternRow{"太阳弧", fixed(solar_arc->arc_deg, 3) + "°"},
+    };
+    if (!target) {
+        view.solar_arc_rows.push_back(
+            WesternRow{"说明", "目标时刻留空，取星盘时刻"});
+    }
+    view.footer =
+        "本命 TDB " + fixed(natal_request.jd_tdb, 3) + " · 目标 TDB " +
+        fixed(moment.jd_tdb, 3) + " · 推进 TDB " +
+        fixed(solar_arc->moment.progressed_jd_tdb, 3) + " · 推进 UT1 " +
+        fixed(progressed_ut1, 3) + " · 推进 TT " +
+        fixed(progressed_tt, 3);
+    return view;
+}
+
+std::expected<WesternViewModel, std::string>
 make_western_composite_view_model(
     const EphemerisProvider& provider,
     const western::ChartRequest& base_request,

@@ -402,6 +402,12 @@ void print_usage(const char* program) {
         out = qizheng::app::ChartKind::WesternRelationship;
         return true;
     }
+    if (lower == "solar-arc" || lower == "solar_arc" ||
+        lower == "solararc" || text == "太阳弧" ||
+        text == "太阳弧角") {
+        out = qizheng::app::ChartKind::WesternSolarArc;
+        return true;
+    }
     return false;
 }
 
@@ -441,6 +447,8 @@ void print_usage(const char* program) {
             return "composite";
         case qizheng::app::ChartKind::WesternRelationship:
             return "relationship";
+        case qizheng::app::ChartKind::WesternSolarArc:
+            return "solar-arc";
     }
     return "unknown";
 }
@@ -462,6 +470,8 @@ void print_usage(const char* program) {
             return "chart_menu.composite";
         case qizheng::app::ChartKind::WesternRelationship:
             return "chart_menu.relationship";
+        case qizheng::app::ChartKind::WesternSolarArc:
+            return "chart_menu.solar_arc";
     }
     return "";
 }
@@ -1512,6 +1522,24 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               "关系盘第二盘十二宫宫头",
               store(relationship_partner_houses(
                   views.western_relationship)));
+    const auto solar_arc_info =
+        [](const qizheng::app::WesternViewModel* view) {
+            std::string text;
+            if (view == nullptr) {
+                return text;
+            }
+            for (const auto& row : view->solar_arc_rows) {
+                if (!text.empty()) {
+                    text += " · ";
+                }
+                text += row.label;
+                text += " ";
+                text += row.value;
+            }
+            return text;
+        };
+    add_state("state.solar_arc", "太阳弧信息",
+              store(solar_arc_info(views.western_solar_arc)));
     add_state("state.local_time_text", "当前四柱用时文本",
               store(current.local_time_text));
     add_state("state.four_pillars_active", "四柱用时已启用",
@@ -1656,7 +1684,8 @@ libliui_result LIBLIUI_CALL lap_control_action(
                ends_with(node, "chart_menu.transit") ||
                ends_with(node, "chart_menu.progression") ||
                ends_with(node, "chart_menu.composite") ||
-               ends_with(node, "chart_menu.relationship")) {
+               ends_with(node, "chart_menu.relationship") ||
+               ends_with(node, "chart_menu.solar_arc")) {
         if (!runtime->shell->menu_open) {
             return LIBLIUI_RESULT_UNSUPPORTED;
         }
@@ -1675,6 +1704,8 @@ libliui_result LIBLIUI_CALL lap_control_action(
             index = 6;
         } else if (ends_with(node, "chart_menu.relationship")) {
             index = 7;
+        } else if (ends_with(node, "chart_menu.solar_arc")) {
+            index = 8;
         }
         const auto items = qizheng::app::chart_menu_items(
             runtime->shell->kind);
@@ -2028,6 +2059,25 @@ int main(int argc, char** argv) {
     std::optional<qizheng::app::WesternViewModel>
         western_relationship_view = build_relationship_view(
             western_request, partner_request, footer_prefix);
+    const auto build_solar_arc_view =
+        [&](const qizheng::western::ChartRequest& natal_chart,
+            std::optional<qizheng::app::WesternTargetMoment> moment,
+            const std::string& prefix)
+        -> std::optional<qizheng::app::WesternViewModel> {
+        auto result =
+            qizheng::app::make_western_solar_arc_view_model(
+                *ephemeris, natal_chart, moment);
+        if (!result) {
+            std::fprintf(stderr, "太阳弧排盘失败: %s\n",
+                         result.error().c_str());
+            return std::nullopt;
+        }
+        result->footer = prefix + result->footer;
+        return std::move(*result);
+    };
+    std::optional<qizheng::app::WesternViewModel>
+        western_solar_arc_view = build_solar_arc_view(
+            western_request, std::nullopt, footer_prefix);
 
     libliui::xun::Scene scene = qizheng::app::build_scene();
 
@@ -2061,6 +2111,7 @@ int main(int argc, char** argv) {
         western_progression_view ? &*western_progression_view : nullptr,
         western_composite_view ? &*western_composite_view : nullptr,
         western_relationship_view ? &*western_relationship_view : nullptr,
+        western_solar_arc_view ? &*western_solar_arc_view : nullptr,
         &partner_input_current, &composite_input_current};
     if (!qizheng::app::register_shell_leaf(resources, shell_views,
                                            shell_state, *theme)) {
@@ -2222,6 +2273,10 @@ int main(int argc, char** argv) {
             next_relationship_view = build_relationship_view(
                 next_western, next_partner_western,
                 next_footer_prefix);
+        std::optional<qizheng::app::WesternViewModel>
+            next_solar_arc_view = build_solar_arc_view(
+                next_western, next_target_moment,
+                next_footer_prefix);
 
         request = std::move(next_request);
         rule_input = next_rule;
@@ -2242,6 +2297,7 @@ int main(int argc, char** argv) {
         western_progression_view = std::move(next_progression_view);
         western_composite_view = std::move(next_composite_view);
         western_relationship_view = std::move(next_relationship_view);
+        western_solar_arc_view = std::move(next_solar_arc_view);
         if (parsed->time_given) {
             input_current.has_civil_time = true;
             input_current.civil_time_text =
@@ -2299,6 +2355,10 @@ int main(int argc, char** argv) {
         shell_views.western_relationship =
             western_relationship_view
                 ? &*western_relationship_view
+                : nullptr;
+        shell_views.western_solar_arc =
+            western_solar_arc_view
+                ? &*western_solar_arc_view
                 : nullptr;
         shell_state.input_error.clear();
         shell_state.input_open = false;

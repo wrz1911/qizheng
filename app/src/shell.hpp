@@ -34,7 +34,7 @@ inline constexpr float kShellPartnerPanelHeight = 310.0f;
 inline constexpr float kShellCompositePanelWidth = 540.0f;
 inline constexpr float kShellCompositePanelHeight = 310.0f;
 
-/// 应用支持的八个盘种。
+/// 应用支持的九个盘种。
 enum class ChartKind : std::uint8_t {
     Qizheng,
     Western,
@@ -44,9 +44,10 @@ enum class ChartKind : std::uint8_t {
     WesternProgression,
     WesternComposite,
     WesternRelationship,
+    WesternSolarArc,
 };
 
-inline constexpr std::size_t kChartKindCount = 8;
+inline constexpr std::size_t kChartKindCount = 9;
 
 [[nodiscard]] constexpr std::string_view chart_kind_label(
     ChartKind kind) noexcept {
@@ -59,6 +60,7 @@ inline constexpr std::size_t kChartKindCount = 8;
         case ChartKind::WesternProgression: return "推运";
         case ChartKind::WesternComposite: return "组合盘";
         case ChartKind::WesternRelationship: return "关系盘";
+        case ChartKind::WesternSolarArc: return "太阳弧角";
     }
     return "未知";
 }
@@ -75,12 +77,13 @@ inline constexpr std::size_t kChartKindCount = 8;
         case ChartKind::WesternProgression: return "progression";
         case ChartKind::WesternComposite: return "composite";
         case ChartKind::WesternRelationship: return "relationship";
+        case ChartKind::WesternSolarArc: return "solar-arc";
     }
     return "unknown";
 }
 
 /// 盘种菜单中的固定顺序：七政四余、西洋占星、太阳返照、太阴返照、流年、
-/// 推运、组合盘、关系盘。
+/// 推运、组合盘、关系盘、太阳弧角。
 [[nodiscard]] constexpr ChartKind chart_kind_at(
     std::size_t index) noexcept {
     switch (index) {
@@ -92,6 +95,7 @@ inline constexpr std::size_t kChartKindCount = 8;
         case 5: return ChartKind::WesternProgression;
         case 6: return ChartKind::WesternComposite;
         case 7: return ChartKind::WesternRelationship;
+        case 8: return ChartKind::WesternSolarArc;
         default: return ChartKind::Qizheng;
     }
 }
@@ -101,9 +105,9 @@ inline constexpr std::size_t kChartKindCount = 8;
     return kind != ChartKind::Qizheng;
 }
 
-/// 外壳绘制所需的七政、西洋本命、两种返照、流年、推运、组合盘与关系盘
-/// 视图，以及当前输入、第二盘覆盖值与组合盘参考地点设置；由主程序持有，
-/// 可能为空指针。
+/// 外壳绘制所需的七政、西洋本命、两种返照、流年、推运、组合盘、关系盘
+/// 与太阳弧角视图，以及当前输入、第二盘覆盖值与组合盘参考地点设置；由
+/// 主程序持有，可能为空指针。
 struct ShellViews {
     const ChartViewModel* qizheng = nullptr;
     const WesternViewModel* western = nullptr;
@@ -114,6 +118,7 @@ struct ShellViews {
     const WesternViewModel* western_progression = nullptr;
     const WesternViewModel* western_composite = nullptr;
     const WesternViewModel* western_relationship = nullptr;
+    const WesternViewModel* western_solar_arc = nullptr;
     const PartnerInputCurrent* partner = nullptr;
     const CompositeInputCurrent* composite_input = nullptr;
 };
