@@ -4,7 +4,8 @@
 - 实现状态（2026-12-25）：GoodStar `styles.json` 固定提交原文件已导入；
   `StarPatternMatch` 与 `star_patterns(chart)` 已实现首批 38 条明确规则；
   `qizheng.chart` 测试覆盖中立命盘、逐条正例、顺序与反例；
-  其余条目尚未实现；应用界面后由 ADR-0053 接入。
+  其余条目尚未实现；应用界面后由 ADR-0053 接入。2026-12-26 由
+  ADR-0074 扩充至 52 条（第二批 14 条）。
 - 范围：星格数据导入、38 条可由当前 `Chart` 直接判定的规则与领域 API；
   不改 `Chart` 构建、命盘字段、应用页面、输入面板或 LAP
 - 承接：[ADR-0001](0001-license-ephemeris-data.md)、

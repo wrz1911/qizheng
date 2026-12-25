@@ -193,11 +193,12 @@ ctest --test-dir build-app --output-on-failure
   见 ADR-0010/ADR-0011/ADR-0012/ADR-0014/ADR-0023/ADR-0024/ADR-0028/
   ADR-0055/ADR-0056 与 SHENSHA.md；
 - 已导入 GoodStar `styles.json`（CC BY 4.0，144 个命名星格与 7 组参数化
-  条目）并实现首批 38 条明确星格：新增 `StarPatternMatch` 与
-  `star_patterns(chart)`；仅按星曜宫支、明确宿度（日躔/月躔等）与人事宫
-  判定，固定顺序返回标准名与规则摘要；不判断生月/昼夜/命身度/神煞/相位/
-  用神/庙旺加权与吉凶，其余星格待后续；应用摘要与盘圈星格外环由
-  ADR-0053/ADR-0057 接入；见 ADR-0052、ADR-0053、ADR-0057 与
+  条目）并实现 52 条明确星格：新增 `StarPatternMatch` 与
+  `star_patterns(chart)`；按星曜宫支、明确宿度（日躔/月躔等）、命/身宫与
+  人事宫判定，固定顺序返回标准名与规则摘要；第二批 14 条由 ADR-0074
+  扩充，仍不判断生月/昼夜/命身度/神煞/相位/用神/庙旺加权与吉凶，其余
+  星格待后续；应用摘要与盘圈星格外环由 ADR-0053/ADR-0057 接入；见
+  ADR-0052、ADR-0053、ADR-0057、ADR-0074 与
   [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
 - 已实现四柱与节气月历法层：`Pillar`、`FourPillars`、
   `FourPillarsOptions`、`LateZiRule`、`pillar_name` 与 `four_pillars`；
@@ -527,6 +528,29 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政星格规则第二批（2026-12-26，已实现）**：GoodStar `styles.json`
+  共 144 个命名星格、7 组参数化条目；此前只实现首批 38 条。本轮按
+  “原典条件明确、仅依赖现有 `Chart` 字段”再编码 14 条：#9 出干入巽
+  （罗亥计巳）、#35 孛犯太阳（孛与日同宫）、#46 日东月西（日寅卯辰、
+  月申酉戌）、#50 日南月北（日巳午未、月亥子丑）、#83 水土朝北（水土
+  同子）、#84 水土相会（水土同申）、#93 泉枯牛壑（水金同丑）、#108
+  炁日同宫（炁与日同宫）、#116 罗犯太阳（罗与日同宫）、#117 罗计中分
+  （罗午计子）、#123 计犯太阳（计与日同宫）、#125 身居福地（身宫在
+  福德宫）、#143 风雷相博（水卯火巳命辰）、#144 风雷鼓舞（水巳火卯
+  命辰）；当前共 52 条，剩余 92 条命名条目与 7 组参数化条目未实现。
+  “四余侵阳”原文按四余与日同宫判定并在规则摘要中写明，不含容许度。
+  `qizheng.chart` 的中立盘为避免新规则误命中把太阳从子宫移到酉宫，
+  核对中立盘无命中、52 条各建最小命盘命中、顺序、规则非空，并保留
+  七政缺一/四余同宫反例。示例命盘新增“孛犯太阳”，命中由 6 条增至
+  7 条；无命中文案改为“首批 52 条规则”；`qizheng.app` 与 `star_patterns`
+  动态对照仍通过。重拍七政 5 张截图：默认、流年虚岁、盘种菜单更新
+  （7 个星格名绕排与左栏摘要），四柱与输入面板截图逐像素不变（该模式
+  命盘未命中新规则）。来源：`src/star_pattern.cpp`、
+  `include/qizheng/star_pattern.hpp`、`tests/chart_test.cpp`、
+  `app/src/view_model.cpp`、`app/src/wheel.cpp`、
+  `app/tests/app_test.cpp`；决定见
+  [ADR-0074](docs/adr/0074-qizheng-star-patterns-second-batch.md)、
+  `docs/STAR_PATTERNS.md`、`docs/APP.md` 与 `docs/GOODSTAR-DATA.md`。
 - **七政流年十二神煞环（2026-12-26，已实现）**：Java 七政有
   birth/now 双神煞环，`.prop` 以 `birth_master_display_list` 与
   `now_master_display_list` 分别列出约 66/36 项；按约束不复制这些
@@ -1257,7 +1281,8 @@ ctest --test-dir build-app --output-on-failure
   真实 LAP 核对默认 `state.star_patterns` 为“土在木宫、日陷奴宫、月躔
   日宿、水乘火位、荧惑居垣、金乘火位”，并重拍默认、流年虚岁、四柱、
   盘种菜单与输入面板截图确认无重叠。页面只列名称，不显示规则摘要、
-  原文、吉凶或权重；领域仍只有首批 38 条。来源：`app/src/view_model.*`、
+  原文、吉凶或权重；该轮领域为 38 条（后续第二批由 ADR-0074 扩充）。
+  来源：`app/src/view_model.*`、
   `page.cpp`、`main.cpp`、`app/tests/app_test.cpp`、
   `third_party/goodstar/styles.json`、`src/star_pattern.cpp`；决定见
   [ADR-0053](docs/adr/0053-app-star-pattern-summary.md)、
@@ -1306,7 +1331,7 @@ ctest --test-dir build-app --output-on-failure
   `0.775–0.875`（标签半径 `0.825`，介于神煞环外圆与大限环内圆之间）
   新增星格环；`star_pattern_names` 按规则表顺序从正上方顺时针等距排布，
   正立、不旋转。字号从 8.6 逐级降至 5.8，并同时检查环带半宽与相邻
-  中心距；当前窗口默认 6 条采用 8.2，首批 38 条均为四字名，8.2 字号下
+  中心距；该轮窗口默认 6 条采用 8.2，当时首批 38 条均为四字名，8.2 字号下
   可完整绕排。左栏两行摘要保留；说明行改为“星格绕排外环；神煞按落宫
   显示 99 表、十二长生与空亡/孤虚。”。默认盘与单宫 25 标签神煞极端盘
   经真实 LAP 抓图核对，无新增 CTest。来源：`app/src/wheel.*`、
@@ -1666,4 +1691,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0071](docs/adr/0071-app-solar-arc-range-search.md)
 - [ADR-0072](docs/adr/0072-qizheng-small-limit.md)
 - [ADR-0073](docs/adr/0073-qizheng-flow-year-shensha-ring.md)
+- [ADR-0074](docs/adr/0074-qizheng-star-patterns-second-batch.md)
 - [NOTICE.md](NOTICE.md)
