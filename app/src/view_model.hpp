@@ -98,6 +98,10 @@ struct ChartViewModel {
     /// 标签覆盖其中 17 类，血刃/浮沉/解神同类）。
     std::array<std::vector<std::string>, kEarthlyBranchCount>
         flow_extra_shensha_labels{};
+    /// 流年补入的年干/甲子索引六项（天厨、禄勋、羊刃、游奕、擎天、天乙），
+    /// 按宫支归组；仅在 `flow_age` 存在时非空。
+    std::array<std::vector<std::string>, kEarthlyBranchCount>
+        flow_aux_shensha_labels{};
     /// 大限各宫起岁（虚岁，已格式化，如“1”“81.5”），按 House 枚举顺序。
     std::array<std::string, kHouseCount> limit_start_ages{};
     /// 规则输入摘要，格式如“显式 甲子年 · 寅月 · 戌时”或“四柱 …”。

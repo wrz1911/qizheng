@@ -947,6 +947,10 @@ struct MansionLabel {
              view.flow_extra_shensha_labels[branch]) {
             add_label(label);
         }
+        for (const std::string& label :
+             view.flow_aux_shensha_labels[branch]) {
+            add_label(label);
+        }
         if (labels.empty()) {
             continue;
         }

@@ -469,6 +469,10 @@ ctest --test-dir build-app --output-on-failure
   豹尾、驿马、六害、华盖、劫杀、灾杀、天杀、地杀、亡神、将星、板鞍），
   生成 `flow_extra_shensha_labels`，流年环共 38 个标签；LAP 新增
   `state.flow_extra_shensha`；详见下面项目记忆；
+- 已实现七政流年神煞年干/甲子类六项：按 GoodStar 表补入天厨、禄勋、
+  羊刃、游奕、擎天、天乙（对应 Java now 名单中的天厨、禄勋、阳刃、
+  游奕、擎天、天贵），生成 `flow_aux_shensha_labels`，流年环合计 44 个
+  标签；LAP 新增 `state.flow_aux_shensha`；详见下面项目记忆；
 - 已实现西洋关系盘（合盘）领域：`RelationshipOptions`/
   `RelationshipBodyPosition`/`RelationshipAspect`/`RelationshipChart` 与
   `build_relationship_chart(base, partner, options)`；由两张已建本命盘给出
@@ -564,6 +568,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政流年神煞补入年干/甲子类（2026-12-26，已实现）**：按 GoodStar
+  `shensha.json` 的 `tianchu` 天厨、`luxun` 禄勋、`yangren` 羊刃、
+  `youyi` 游奕、`qingtian` 擎天、`tianyi` 天乙六表补齐 Java now 名单
+  的非年支项；羊刃与天乙分别对应 Java 的阳刃、天贵（GoodStar 表名保持
+  不变）。新增 `ChartViewModel::flow_aux_shensha_labels`，流年环由 38
+  个标签增至 44 个，每宫最多 8 个标签，仍用现有环带与字号自适应；
+  LAP 新增 `state.flow_aux_shensha`。`qizheng.app` 对甲子/戊寅两例核对
+  六项分布；真实 LAP 核对流年 15 岁为“子 游奕 · 丑 天乙 · 巳 禄勋 ·
+  午 天厨、羊刃、擎天”、清空与改变时支后为空；另实际捕获流年 5 岁
+  （戊辰）每宫 8 标签页面，正常绘制。仅重拍流年虚岁截图，其余 4 张
+  七政截图逐字节不变；默认 18/18、应用 19/19、严格警告 19/19 零警告。
+  来源：`app/src/view_model.*`、`app/src/wheel.cpp`、
+  `app/src/main.cpp`、`app/tests/app_test.cpp`；决定见
+  [ADR-0093](docs/adr/0093-qizheng-flow-shensha-stem-cycle.md)、
+  `docs/APP.md`、`docs/LAP.md` 与 `docs/JAVA-RENDERING.md`。
 - **七政流年神煞补全年支落宫类（2026-12-26，已实现）**：GoodStar
   `shensha.json` 的 `index=yearBranch` 表共 70 张，按十二宫支落宫向量归并
   为 36 类；既有驾前十二与驾后七共 19 个标签只覆盖 17 类（血刃、浮沉、
@@ -2094,4 +2113,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0090](docs/adr/0090-app-star-pattern-grouped-summary.md)
 - [ADR-0091](docs/adr/0091-app-input-step-buttons.md)
 - [ADR-0092](docs/adr/0092-qizheng-flow-shensha-year-branch-classes.md)
+- [ADR-0093](docs/adr/0093-qizheng-flow-shensha-stem-cycle.md)
 - [NOTICE.md](NOTICE.md)

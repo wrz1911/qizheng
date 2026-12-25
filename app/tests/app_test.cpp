@@ -1191,6 +1191,11 @@ int main() {
                     [](const std::vector<std::string>& labels) {
                         return !labels.empty();
                     }) ||
+        std::any_of(view->flow_aux_shensha_labels.begin(),
+                    view->flow_aux_shensha_labels.end(),
+                    [](const std::vector<std::string>& labels) {
+                        return !labels.empty();
+                    }) ||
         !contains(view->subtitle, "时支 戌") ||
         !contains(view->footer, "TDB") ||
         !contains(view->footer, "UT1") ||
@@ -1418,6 +1423,42 @@ int main() {
             !after_matches(flow_fifteen->flow_extra_shensha_labels,
                            kFlowFifteenExtra)) {
             std::puts("flow year extra shensha mismatch");
+            ++failures;
+        }
+        const AfterLabels kFlowOneAux = {{
+            {"擎天"},
+            {},
+            {"禄勋"},
+            {"羊刃"},
+            {},
+            {"天厨"},
+            {"游奕"},
+            {"天乙"},
+            {},
+            {},
+            {},
+            {},
+        }};
+        const AfterLabels kFlowFifteenAux = {{
+            {"游奕"},
+            {"天乙"},
+            {},
+            {},
+            {},
+            {"禄勋"},
+            {"天厨", "羊刃", "擎天"},
+            {},
+            {},
+            {},
+            {},
+            {},
+        }};
+        if (!flow_one || !flow_fifteen ||
+            !after_matches(flow_one->flow_aux_shensha_labels,
+                           kFlowOneAux) ||
+            !after_matches(flow_fifteen->flow_aux_shensha_labels,
+                           kFlowFifteenAux)) {
+            std::puts("flow year aux shensha mismatch");
             ++failures;
         }
     }

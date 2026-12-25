@@ -20,7 +20,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 仓库内可选 `app/` 现有七政四余、西洋占星、太阳返照、太阴返照、流年、推运、组合盘、关系盘、太阳弧角与比较盘十个盘种，顶部用 libliui
 > `MenuButton`/`Menu` 的“盘种”菜单切换，每个盘种仍是单一整页浅色盘面。
 > 七政四余页圆环居中，命身/图例/神煞规则/星格/卦气/说明与十一曜/年干化曜/其余化曜/规则/快捷键
-> 常显；显示真实星历命盘、起限、二十八宿带内外缘 1°/5° 刻度、命度/身度与星曜表宿度主、十二宫大限起岁环与虚岁年格、当前大限宫段与流年虚岁高亮、流年虚岁下的小限宫与流年神煞环（驾前十二、驾后七、补全年支十九；共 38 标签覆盖 36 个年支落宫类）、星格吉/忌/未分着色、
+> 常显；显示真实星历命盘、起限、二十八宿带内外缘 1°/5° 刻度、命度/身度与星曜表宿度主、十二宫大限起岁环与虚岁年格、当前大限宫段与流年虚岁高亮、流年虚岁下的小限宫与流年神煞环（驾前十二、驾后七、补全年支十九、年干/甲子六项；共 44 标签，覆盖 36 个年支落宫类）、星格吉/忌/未分着色、
 > 十一曜表、完整化曜、宫支“宫主+卦+宫支”标注、盘圈神煞环（99 表、十二长生、空亡/孤虚按落宫）与星格外环（命中名）、六条神煞规则、按吉/忌/未分分组的星格摘要、显式年柱/月支下的卦气，支持方向键切换时支与身宫法，并可在时间/地点面板直接填写或步进显式年柱/月支/时支、
 > `[`/`]` 与 `,`/`.` 步进年柱/月支，并可用 `--utc`/`--ut1` 输入单个民用时刻。
 > 顶部“时间/地点”面板另提供“四柱用时”（北京时间口径）：填写后由该时刻
@@ -176,6 +176,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 应用七政流年十二神煞环：选中流年虚岁后，以流年干支与本命月支、时支查 GoodStar 年支神煞，选出太岁、太阳、丧门、太阴、官符、死符、岁破、龙德、白虎、天德、吊客、病符，在星格环与大限环之间按宫支各显示一项；未选流年时原环层不变；LAP 新增 `state.flow_shensha`；重拍流年虚岁截图；见 [ADR-0073](docs/adr/0073-qizheng-flow-year-shensha-ring.md)；
 - [x] 应用七政流年驾后神煞：按《星学大成》卷三“总论驾后神煞歌”补入红鸾、天喜、血刃、浮沉、解神、天哭、披头七项；流年神煞环由十二项扩为 19 项，同宫多标签沿宫弧排布并用 7.6–6.0 自适应字号；LAP 新增 `state.flow_after_shensha`；未照搬 Java `.prop` 的 36 项显示名单；重拍流年虚岁截图；见 [ADR-0078](docs/adr/0078-qizheng-flow-after-shensha.md)；
 - [x] 应用七政流年神煞补全年支类：按 GoodStar 年支表的 36 个落宫等价类，为既有 19 个标签未覆盖的 19 类各补一名代表；驾前十二、驾后七不变，流年环合计 38 个标签；新增 `flow_extra_shensha_labels` 与 LAP `state.flow_extra_shensha`；仅重拍流年虚岁截图；见 [ADR-0092](docs/adr/0092-qizheng-flow-shensha-year-branch-classes.md)；
+- [x] 应用七政流年神煞补入非年支项：按 GoodStar 年干/甲子表补入天厨、禄勋、羊刃、游奕、擎天、天乙六项（对应 Java 的天厨、禄勋、阳刃、游奕、擎天、天贵，后两项按 GoodStar 表名显示为羊刃与天乙）；流年环合计 44 个标签；新增 `flow_aux_shensha_labels` 与 LAP `state.flow_aux_shensha`；仅重拍流年虚岁截图；见 [ADR-0093](docs/adr/0093-qizheng-flow-shensha-stem-cycle.md)；
 - [x] 应用七政星格常显与分组摘要：左栏神煞规则之后按吉格、忌格、未分分组显示命中名（最多八行，超出以“…”截断），无命中保留“星格：无命中”文本；盘圈外环同时以正立文字绕排全部命中名；完整命中名与分组摘要分别由 LAP `state.star_patterns` 与 `state.star_pattern_summary` 提供；见 [ADR-0090](docs/adr/0090-app-star-pattern-grouped-summary.md)；
 - [ ] 星格其余 50 个条目（需生月、昼夜、命/身度、神煞、相位、用神、庙旺等条件）、7 组参数化条目与吉凶/强弱评价；
 - [x] 应用流年日期范围搜索：流年页顶部“流年搜索”按钮打开 540×560 面板，填写起止时刻并从十曜分段选择单个流年星体；调用 `find_transit_aspects` 按精确相位时刻列出事件，面板每页 12 行、可翻页，结果摘要显示星体/条数/输入基准与事件 UT1；LAP 提供搜索字段、十曜/按钮对象、`state.transit_search*` 与完整结果行；
@@ -460,6 +461,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0090](docs/adr/0090-app-star-pattern-grouped-summary.md)：应用七政星格分组摘要
 - [ADR-0091](docs/adr/0091-app-input-step-buttons.md)：应用输入面板年柱/月支/时支步进按钮
 - [ADR-0092](docs/adr/0092-qizheng-flow-shensha-year-branch-classes.md)：七政流年神煞补全年支落宫类别
+- [ADR-0093](docs/adr/0093-qizheng-flow-shensha-stem-cycle.md)：七政流年神煞补入年干/甲子类
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞、星格）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界

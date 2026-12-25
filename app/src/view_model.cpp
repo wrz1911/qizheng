@@ -39,6 +39,12 @@ inline constexpr std::array<std::string_view, 19>
         "liuhai",  "huagai",  "jiesha",  "zaisha", "tiansha",
         "disha",   "wangshen", "jiangxing", "banan"};
 
+// Java now 名单中的非年支条目；GoodStar 中「羊刃」对应 Java「阳刃」，
+// 「天乙」对应 Java「天贵」，本应用沿用 GoodStar 表名。
+inline constexpr std::array<std::string_view, 6>
+    kFlowAuxShenshaIds = {
+        "tianchu", "luxun", "yangren", "youyi", "qingtian", "tianyi"};
+
 [[nodiscard]] std::string fixed(double value, int precision) {
     std::ostringstream out;
     out << std::fixed << std::setprecision(precision) << value;
@@ -508,6 +514,40 @@ make_chart_view_model(const EphemerisProvider& provider,
         if (flow_extra_count != kFlowExtraShenshaIds.size()) {
             return std::unexpected(
                 "flow extra shensha tables incomplete");
+        }
+        std::size_t flow_aux_count = 0;
+        for (const std::string_view id : kFlowAuxShenshaIds) {
+            const ShenshaTableEntry* table = nullptr;
+            for (const ShenshaTableEntry& candidate :
+                 flow_shensha->tables) {
+                if (candidate.id == id) {
+                    table = &candidate;
+                    break;
+                }
+            }
+            if (table == nullptr) {
+                return std::unexpected(
+                    "flow aux shensha table missing: " +
+                    std::string(id));
+            }
+            if (table->placement.count != 1) {
+                return std::unexpected(
+                    "flow aux shensha placement: " +
+                    std::string(table->name));
+            }
+            const std::size_t index = static_cast<std::size_t>(
+                table->placement.branches[0]);
+            if (index >= kEarthlyBranchCount) {
+                return std::unexpected(
+                    "flow aux shensha palace invalid");
+            }
+            view.flow_aux_shensha_labels[index].push_back(
+                node_name(table->name));
+            ++flow_aux_count;
+        }
+        if (flow_aux_count != kFlowAuxShenshaIds.size()) {
+            return std::unexpected(
+                "flow aux shensha tables incomplete");
         }
         view.flow_year = node_name(heavenly_stem_name(flow_stem)) +
                          node_name(branch_name(flow_branch));
