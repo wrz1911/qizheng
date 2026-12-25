@@ -315,7 +315,7 @@ constexpr float kWheelRadius = 372.0f;
         {"", view.shensha_stem_ranges[2]},
     }};
     constexpr float kExtraTop = 428.0f;
-    constexpr float kExtraRowHeight = 12.0f;
+    constexpr float kExtraRowHeight = 11.0f;
     for (std::size_t index = 0; index < extra_rows.size(); ++index) {
         if (const auto result = draw_label_value(
                 surface, kLeftX, kRuleValueX,
@@ -332,7 +332,7 @@ constexpr float kWheelRadius = 372.0f;
         return result;
     }
     if (const auto result =
-            surface.fill(kLeftX, 501.0f, kLeftWidth, 0.7f, border);
+            surface.fill(kLeftX, 495.0f, kLeftWidth, 0.7f, border);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -370,8 +370,8 @@ constexpr float kWheelRadius = 372.0f;
         wide_count > 2 * 3) {
         return LIBLIUI_RESULT_INTERNAL;
     }
-    constexpr float kCompactTop = 505.0f;
-    constexpr float kTableRowHeight = 13.0f;
+    constexpr float kCompactTop = 499.0f;
+    constexpr float kTableRowHeight = 12.0f;
     constexpr float kCompactCellWidth = 40.0f;
     constexpr float kCompactValueOffset = 21.0f;
     for (std::size_t position = 0; position < compact_count; ++position) {
@@ -452,10 +452,36 @@ constexpr float kWheelRadius = 372.0f;
     return LIBLIUI_RESULT_OK;
 }
 
+[[nodiscard]] libliui_result draw_star_patterns_block(
+    const PageSurface& surface, const ChartViewModel& view) {
+    TextStyle style;
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text, 10.4f, false, style);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    constexpr float kRowTop = 678.0f;
+    constexpr float kRowHeight = 16.0f;
+    for (std::size_t index = 0; index < view.star_pattern_lines.size();
+         ++index) {
+        if (view.star_pattern_lines[index].empty()) {
+            continue;
+        }
+        if (const auto result = surface.text_row(
+                kLeftX,
+                kRowTop + kRowHeight * static_cast<float>(index),
+                kRowHeight, view.star_pattern_lines[index], style);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
 [[nodiscard]] libliui_result draw_guaqi_block(
     const PageSurface& surface, const ChartViewModel& view) {
     if (const auto result = draw_section_heading(
-            surface, kLeftX, 699.0f, kLeftWidth, "卦气");
+            surface, kLeftX, 714.0f, kLeftWidth, "卦气");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -465,7 +491,7 @@ constexpr float kWheelRadius = 372.0f;
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    return surface.text_row(kLeftX, 729.0f, 21.0f,
+    return surface.text_row(kLeftX, 734.0f, 18.0f,
                             view.guaqi.empty() ? "—" : view.guaqi, style);
 }
 
@@ -824,6 +850,10 @@ constexpr float kWheelRadius = 372.0f;
         return result;
     }
     if (const auto result = draw_shensha_block(surface, view);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = draw_star_patterns_block(surface, view);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }

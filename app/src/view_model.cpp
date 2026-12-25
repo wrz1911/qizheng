@@ -10,6 +10,7 @@
 #include <utility>
 
 #include "qizheng/shensha.hpp"
+#include "qizheng/star_pattern.hpp"
 
 namespace qizheng::app {
 namespace {
@@ -18,6 +19,53 @@ namespace {
     std::ostringstream out;
     out << std::fixed << std::setprecision(precision) << value;
     return out.str();
+}
+
+[[nodiscard]] std::size_t display_units(std::string_view text) noexcept {
+    std::size_t units = 0;
+    for (const unsigned char byte : text) {
+        if (byte < 0x80) {
+            ++units;
+        } else if ((byte & 0xc0) != 0x80) {
+            units += 2;
+        }
+    }
+    return units;
+}
+
+[[nodiscard]] std::array<std::string, 2> star_pattern_text(
+    const std::vector<std::string>& names) {
+    std::array<std::string, 2> lines{};
+    if (names.empty()) {
+        lines[0] = "星格：无命中（首批 38 条规则）";
+        return lines;
+    }
+    constexpr std::size_t kLineLimit = 68;
+    std::string current = "星格：";
+    std::size_t line = 0;
+    bool truncated = false;
+    for (std::size_t index = 0; index < names.size(); ++index) {
+        const std::string token =
+            names[index] + (index + 1 < names.size() ? "、" : "");
+        if (display_units(current) + display_units(token) > kLineLimit &&
+            !current.empty()) {
+            if (line == lines.size() - 1) {
+                truncated = true;
+                break;
+            }
+            lines[line++] = current;
+            current.clear();
+        }
+        current += token;
+    }
+    if (truncated) {
+        while (current.ends_with("、")) {
+            current.resize(current.size() - 3);
+        }
+        current += "…";
+    }
+    lines[line] = current;
+    return lines;
 }
 
 [[nodiscard]] double normalize_degrees(double degrees) noexcept {
@@ -223,6 +271,12 @@ make_chart_view_model(const EphemerisProvider& provider,
     view.mansion_start_longitudes_deg = *mansions;
     view.subtitle =
         "命盘 · 时支 " + node_name(branch_name(request.hour_branch));
+    for (const StarPatternMatch& match :
+         star_patterns(view.chart)) {
+        view.star_pattern_names.emplace_back(match.name);
+    }
+    view.star_pattern_lines =
+        star_pattern_text(view.star_pattern_names);
     const std::string jidu_label =
         request.options.jidu_model == JiduModel::TrueNode ? "真交点"
                                                           : "平均交点";

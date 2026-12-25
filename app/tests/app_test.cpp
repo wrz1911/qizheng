@@ -15,6 +15,7 @@
 #include "libliui/xun.hpp"
 #include "qizheng/ganzhi.hpp"
 #include "qizheng/four_pillars.hpp"
+#include "qizheng/star_pattern.hpp"
 #include "qizheng/time.hpp"
 #include "qizheng/western.hpp"
 #include "chart_input.hpp"
@@ -1011,6 +1012,34 @@ int main() {
         }
     }
 
+    {
+        const auto expected_patterns = qizheng::star_patterns(view->chart);
+        std::string expected_names;
+        bool patterns_ok =
+            view->star_pattern_names.size() == expected_patterns.size();
+        for (std::size_t index = 0; index < expected_patterns.size();
+             ++index) {
+            if (index < view->star_pattern_names.size() &&
+                view->star_pattern_names[index] !=
+                    std::string{expected_patterns[index].name}) {
+                patterns_ok = false;
+            }
+            if (index != 0) {
+                expected_names += "、";
+            }
+            expected_names += expected_patterns[index].name;
+        }
+        const std::string lines = view->star_pattern_lines[0] +
+                                  view->star_pattern_lines[1];
+        if (!patterns_ok ||
+            (expected_patterns.empty()
+                 ? lines != "星格：无命中（首批 38 条规则）"
+                 : lines != "星格：" + expected_names) ||
+            view->star_pattern_lines[0].empty()) {
+            std::puts("star pattern view mismatch");
+            ++failures;
+        }
+    }
     if (view->chart.life.palace != qizheng::EarthlyBranch::Shen ||
         view->life_palace != "命宫 申" ||
         view->life_degree != "命度 参 1.86 古度" ||

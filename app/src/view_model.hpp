@@ -6,6 +6,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "qizheng/chart.hpp"
 #include "qizheng/ephemeris.hpp"
@@ -105,6 +106,10 @@ struct ChartViewModel {
     std::string shensha_ge_jiao;
     /// 干神起止宿度三行（每行 4 项），每项为“干神 + 起宿度 → 止宿度”。
     std::array<std::string, 3> shensha_stem_ranges{};
+    /// 命中的首批星格名（按规则表顺序）；未命中时为空。
+    std::vector<std::string> star_pattern_names;
+    /// 左栏星格块的两行摘要（含“星格：”前缀）；无命中时仅第一行有文本。
+    std::array<std::string, 2> star_pattern_lines{};
 };
 
 /// 从星历 provider、排盘请求与年柱/月支生成视图数据。

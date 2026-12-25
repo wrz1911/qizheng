@@ -4,7 +4,7 @@
 - 实现状态（2026-12-25）：GoodStar `styles.json` 固定提交原文件已导入；
   `StarPatternMatch` 与 `star_patterns(chart)` 已实现首批 38 条明确规则；
   `qizheng.chart` 测试覆盖中立命盘、逐条正例、顺序与反例；
-  其余条目与应用界面尚未实现。
+  其余条目尚未实现；应用界面后由 ADR-0053 接入。
 - 范围：星格数据导入、38 条可由当前 `Chart` 直接判定的规则与领域 API；
   不改 `Chart` 构建、命盘字段、应用页面、输入面板或 LAP
 - 承接：[ADR-0001](0001-license-ephemeris-data.md)、
@@ -84,8 +84,9 @@ README 把星格列为尚未导入的 GoodStar 数据。GoodStar `qizheng-data`
 - 仓库现在保留完整星格数据，并可直接调用首批 38 条规则；其余 106 条与
   7 组参数化条目的实现边界清晰，避免“导入数据即视为全部支持”。
 - 领域仍不依赖外部文件读取；规则是类型化 C++ 条件，符合项目惯例。
-- 应用界面没有变化；星格结果可由后续应用面板/七政页面展示。README、
-  GOODSTAR-DATA、NOTICE、AGENTS 与新增 STAR_PATTERNS 文档同步更新。
+- 本 ADR 不改变应用界面；星格结果后由 ADR-0053 接入七政整页摘要。
+  README、GOODSTAR-DATA、NOTICE、AGENTS 与新增 STAR_PATTERNS 文档同步
+  更新。
 
 ## 参考
 

@@ -152,6 +152,7 @@ host 的 grant 提供：
 | `state.four_pillars` | 当前四柱（`甲子 丙寅 …`）；未启用时为空 |
 | `state.rule_subtitle` | 当前七政规则摘要（`显式 …` 或 `四柱 …`） |
 | `state.guaqi` | 当前七政卦气摘要（如 `昼生 · 乾·亥 → 日宫卯 → 逆8步 → 壬 → 禄亥`） |
+| `state.star_patterns` | 当前七政命盘命中的首批星格名，按规则表顺序以 `、` 连接；无命中或七政视图不可用时为空 |
 | `state.flow_age` | 已应用的当前流年虚岁；未选择时为空字符串 |
 | `state.flow_year` | 已应用流年的年柱（如 `戊寅`）；未选择时为空 |
 | `state.flow_limit_house` | 当前流年虚岁所在的大限宫名（如 `相貌`）；未选择时为空 |
@@ -184,6 +185,11 @@ host 的 grant 提供：
 变为“显式 …”。年/月/时柱相关快捷键在四柱模式下暂停。
 `state.day_birth` 与 `state.guaqi` 反映已提交的昼夜和卦气摘要；日月宫
 来自当前命盘。
+`state.star_patterns` 由当前命盘调用 `star_patterns(chart)` 生成，只含
+首批 38 条的命中名；页面显示其两行摘要（前缀“星格：”，超过两行以“…”
+截断），该状态保留完整名单供 LAP 核对。无命中时状态为空，页面显示
+“星格：无命中（首批 38 条规则）”；七政视图不可用时同样为空。该状态与
+`state.guaqi` 一样由当前七政视图给出，不随盘种菜单切换自动清空。
 `state.flow_age`、`state.flow_year` 与 `state.flow_limit_house` 反映已提交
 的流年虚岁、推得的年柱及其所在大限宫；它们只影响起岁环高亮（大限宫段
 与年格）和圆心摘要，不改变星盘、四柱或卦气。流年虚岁按当前大限总区间
@@ -460,6 +466,12 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   点击 `input.apply` 后 `state.day_birth` 为 `night`、`state.guaqi` 以
   “夜生”开头且为月宫；再点击 `input.day.day` 并应用后恢复“昼生”与
   日宫；
+- 七政星格的 LAP 验证：默认七政页 `state.star_patterns` 为
+  “土在木宫、日陷奴宫、月躔日宿、水乘火位、荧惑居垣、金乘火位”，与
+  页面“星格：…”摘要一致；重拍默认、流年虚岁、四柱、盘种菜单与输入
+  面板图，核对六行紧凑规则行高 11、99 表 9 列×11 行行高 12、分隔线
+  495、宽格行高 12、星格摘要与卦气标题（714）无重叠；应用摘要的无命中
+  文本尚未单独断言；
 - 西洋返照的 LAP 验证：盘种菜单有 `chart_menu.solar_return`/
   `chart_menu.lunar_return`；点击后 `state.chart_kind` 为
   `solar-return`/`lunar-return`、`state.chart_kind_label` 为“太阳返照”/

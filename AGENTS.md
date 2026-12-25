@@ -191,8 +191,8 @@ ctest --test-dir build-app --output-on-failure
   条目）并实现首批 38 条明确星格：新增 `StarPatternMatch` 与
   `star_patterns(chart)`；仅按星曜宫支、明确宿度（日躔/月躔等）与人事宫
   判定，固定顺序返回标准名与规则摘要；不判断生月/昼夜/命身度/神煞/相位/
-  用神/庙旺加权与吉凶，其余星格与应用界面待后续；见 ADR-0052 与
-  [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
+  用神/庙旺加权与吉凶，其余星格待后续；应用摘要由 ADR-0053 接入；见
+  ADR-0052、ADR-0053 与 [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
 - 已实现四柱与节气月历法层：`Pillar`、`FourPillars`、
   `FourPillarsOptions`、`LateZiRule`、`pillar_name` 与 `four_pillars`；
   输入为不带时区的地方民用时，年柱以立春、月柱以十二节（非中气）为界，
@@ -215,7 +215,8 @@ ctest --test-dir build-app --output-on-failure
   真实 DE440s 排盘、命/身、
   十一曜表（含庙旺）、方向键切换时支/身宫法、`[`/`]` 与 `,`/`.` 的应用内
   步进年柱/月支、显式 TDB/UT1、`--utc`/`--ut1` 民用时刻、时支参数与 PNG
-  快照；左侧显示命身、图例、神煞（99 表与六条规则）、卦气与说明，右侧显示十一曜、十八化曜（三列）、
+  快照；左侧显示命身、图例、神煞（99 表与六条规则）、星格摘要、卦气与
+  说明，右侧显示十一曜、十八化曜（三列）、
   其余二十四表（六列四行）、四规则与快捷键，四凶行用危险色。
   西洋本命盘页显示按上升点定向的圆盘、
   十曜、十二宫宫头、全部主要相位与说明；太阳/太阴返照页复用其布局；
@@ -427,7 +428,7 @@ ctest --test-dir build-app --output-on-failure
   的城市库/可搜索地点列表（取两盘地点预设由 ADR-0045 实现）；推运日期
   范围搜索；再按 ADR-0016 继续比较等西洋进阶盘种；
   流年日期范围搜索应用层（领域由 ADR-0050 实现）待后续；同时流年星与
-  行限、星格其余、输入完善；
+  行限、星格其余条目、输入完善；
   星盘时刻与四柱用时仍为独立输入，统一到带时区/夏令时/真太阳时的单一
   本地出生时间也是后续工作。
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
@@ -438,7 +439,7 @@ ctest --test-dir build-app --output-on-failure
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余条目（需生月/
-  昼夜/命身度/神煞/相位/用神/庙旺等）与应用界面，以及大限虚岁到具体
+  昼夜/命身度/神煞/相位/用神/庙旺等）与吉凶评价，以及大限虚岁到具体
   历法日期的时间轴、流年星/流年神煞、
   行限/顶度；化曜 18 年干化曜、24 表与四规则已在整页显示；
   神煞全部 99 表、空亡/孤虚/四煞、十二长生、隔角、干神起止宿度与卦气
@@ -641,7 +642,8 @@ ctest --test-dir build-app --output-on-failure
   LAP/Wayland 快照；决定见
   [ADR-0027](docs/adr/0027-current-limit-segment-highlight.md)、
   `docs/LIMITS.md` 与 `docs/APP.md`。
-- **应用补齐神煞剩余三规则与左栏紧凑布局（2026-12-25，已实现）**：
+- **应用补齐神煞剩余三规则与左栏紧凑布局（2026-12-25，已实现；后由
+  ADR-0053 压缩以容纳星格摘要）**：
   领域新增只读 `shensha_stem_ranges()` 与 `ShenshaStemRange`（`value`、
   `from`/`to` 宿位、`placement`），12 段按数据顺序返回，落宫复用
   `shensha_palaces()`；数据仍来自 `goodstar_shensha.inc`。应用视图增加
@@ -1120,12 +1122,32 @@ ctest --test-dir build-app --output-on-failure
   不判断生月/昼夜/命身度/神煞/相位/用神/庙旺加权或吉凶，保留原文顺序
   规则表。`qizheng.chart` 测试以中立命盘核对无命中，38 条规则各建最小
   条件命盘核对名称、顺序、非空规则摘要，并核对七政缺一不命中、四余同宫
-  不命中；未新增 CTest 可执行项。应用界面尚未接入；来源：
+  不命中；未新增 CTest 可执行项。应用界面由 ADR-0053 接入；来源：
   `third_party/goodstar/styles.json`、`include/qizheng/star_pattern.hpp`、
   `src/star_pattern.cpp`、`tests/chart_test.cpp`；决定见
   [ADR-0052](docs/adr/0052-qizheng-star-patterns-first-batch.md)、
   [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md) 与
   `docs/GOODSTAR-DATA.md`。
+- **应用七政星格常显摘要（2026-12-25，已实现）**：`ChartViewModel` 增加
+  `star_pattern_names`（按规则表顺序的完整命中名）与 `star_pattern_lines`
+  （两行摘要）；摘要以“星格：”开头、名称以“、”连接、按显示宽度限宽 68
+  换行，最多两行，超出以“…”截断；无命中时第一行为“星格：无命中（首批
+  38 条规则）”。左栏在神煞表与卦气之间以 10.4 号 caption、起点 678、
+  行高 16 显示两行；为腾出空间把六行紧凑规则压到 428–494、行高 11，
+  分隔线移到 495，99 表起点 499、9 列×11 行、行高 12，宽格行高 12
+  （表底约 667），卦气标题/内容移到 714/734，说明 759 与页脚 838/846
+  不变。LAP 增加 `state.star_patterns`（完整名单以“、”连接；无命中或
+  七政视图不可用时为空）。`qizheng.app` 核对 `star_pattern_names` 与
+  `star_patterns(view.chart)` 逐项一致、两行摘要拼接为“星格：”加名称；
+  真实 LAP 核对默认 `state.star_patterns` 为“土在木宫、日陷奴宫、月躔
+  日宿、水乘火位、荧惑居垣、金乘火位”，并重拍默认、流年虚岁、四柱、
+  盘种菜单与输入面板截图确认无重叠。页面只列名称，不显示规则摘要、
+  原文、吉凶或权重；领域仍只有首批 38 条。来源：`app/src/view_model.*`、
+  `page.cpp`、`main.cpp`、`app/tests/app_test.cpp`、
+  `third_party/goodstar/styles.json`、`src/star_pattern.cpp`；决定见
+  [ADR-0053](docs/adr/0053-app-star-pattern-summary.md)、
+  [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)、
+  `docs/APP.md`、`docs/LAP.md` 与 `docs/images/qizheng-*.png`。
 
 ## 相关文档
 
@@ -1199,4 +1221,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0050](docs/adr/0050-western-transit-range-search.md)
 - [ADR-0051](docs/adr/0051-app-transit-own-frame-and-aspects.md)
 - [ADR-0052](docs/adr/0052-qizheng-star-patterns-first-batch.md)
+- [ADR-0053](docs/adr/0053-app-star-pattern-summary.md)
 - [NOTICE.md](NOTICE.md)
