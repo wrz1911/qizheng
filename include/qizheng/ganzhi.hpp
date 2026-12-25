@@ -43,6 +43,12 @@ inline constexpr std::size_t kWuXingCount = 5;
 /// 五行名称，如“木”“水”；无效枚举返回空串。
 [[nodiscard]] std::string_view wuxing_name(WuXing element) noexcept;
 
+/// 六十甲子序号：甲子为 0、乙丑为 1、……、癸亥为 59。
+///
+/// 天干与地支的阴阳必须相同；无效枚举报错。
+[[nodiscard]] std::expected<std::size_t, std::string>
+sixty_cycle_index(HeavenlyStem stem, EarthlyBranch branch);
+
 /// 年柱纳音五行。
 ///
 /// 天干与地支的阴阳必须相同（甲子、乙丑等六十甲子组合）；否则返回错误。

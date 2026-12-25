@@ -21,6 +21,7 @@ add_library(qizheng_core STATIC
     src/limit.cpp
     src/ganzhi.cpp
     src/huayao.cpp
+    src/shensha.cpp
     src/dignity.cpp
     src/helper.cpp
     src/ziqi.cpp

@@ -19,7 +19,7 @@ GoodStar `huayao.json` 给出 18 个年干化曜行、24 张按年干/年支/节
 
 ## 决定
 
-1. 导入 `huayao.json`，并导入 `shensha.json`；当前只从后者取
+1. 导入 `huayao.json`，并导入 `shensha.json`；本决定只从后者取
    `luxun`（禄勋）与 `yima`（驿马）两表，供禄元、马元使用。
 2. 新增 `HeavenlyStem`、`WuXing`、`nayin_element`。年柱只作为
    `HuayaoInput` 中显式给出的年干、年支，不由本库从公历/农历时刻推算。
@@ -32,8 +32,8 @@ GoodStar `huayao.json` 给出 18 个年干化曜行、24 张按年干/年支/节
 6. 原数据的 `xiong` 标记保存在年干化曜行的 `inauspicious` 字段中；
    false 只表示该行未被列为四凶，不代表吉。
 7. 化曜不进入 `Chart`，应用暂不显示；应用没有年柱与月支输入。
-8. `otherReadings` 与其他神煞表暂不实现；后续如改变输入或纳音来源，
-   需另行记录。
+8. `otherReadings` 与其他神煞表不在本决定内；神煞的其余表与规则由
+   ADR-0010 继续处理。
 
 ## 依据
 
@@ -50,5 +50,5 @@ GoodStar `huayao.json` 给出 18 个年干化曜行、24 张按年干/年支/节
   化曜；
 - `qizheng_core` 增加对 tyme4cpp 的私有链接依赖，但公共 API 仍只暴露
   本库类型；
-- 神煞表只使用两表，完整神煞仍未实现；
+- 本决定只使用神煞两表；完整神煞由 ADR-0010 继续实现；
 - 多星值不会丢失，调用方用 `ChartBodySet` 查询。

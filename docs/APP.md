@@ -145,7 +145,7 @@ app/src/main.cpp      参数、libliui 窗口、事件循环与 PNG 快照
 
 ## 验证
 
-- `qizheng.app`（应用开启时的第 16 项 CTest）使用测试 provider，
+- `qizheng.app`（应用开启时的第 17 项 CTest）使用测试 provider，
   核对命/身摘要、起限、十一曜行、宫位/宿度/庙旺字符串、紫气空黄经与轮盘位置，
   并在 1200×800 视口下无头求解 Xun 场景，检查无诊断、命盘 600×600、
   侧栏 480×600；
@@ -160,9 +160,9 @@ app/src/main.cpp      参数、libliui 窗口、事件循环与 PNG 快照
   真实窗口中注入方向键；真实窗口只验证默认与 `--self-palace hour` 快照，
   键盘映射、视图重建与测试断言由 `qizheng.app` 的测试 provider 无头核对；
 - 应用构建通过 `-Wall -Wextra -Wpedantic`，零警告；
-- 默认构建为 15/15 测试通过（含 `qizheng.limit`、`qizheng.ganzhi`、
-  `qizheng.huayao`、`qizheng.dignity`、`qizheng.helper`）；
-  开启应用后为 16/16。
+- 默认构建为 16/16 测试通过（含 `qizheng.limit`、`qizheng.ganzhi`、
+  `qizheng.huayao`、`qizheng.shensha`、`qizheng.dignity`、`qizheng.helper`）；
+  开启应用后为 17/17。
 
 PNG 快照是人工验收材料，不是自动 CTest 的像素基准。
 
@@ -171,8 +171,8 @@ PNG 快照是人工验收材料，不是自动 CTest 的像素基准。
 - 应用内日期/时间输入、时支直接选择与日/时步进、主题切换与盘面指针交互；
 - UTC→UT1、IERS EOP/DUT1、时区/夏令时与真太阳时；
 - 日落/月出两种身宫法及其观测地点、升落时刻输入；
-- 大限时间轴/行限、神煞、星格等规则及其界面；化曜已有领域 API，但应用
-  尚无年柱/月支输入与化曜面板；恩难详情面板也尚未接入；
+- 大限时间轴/行限、星格等规则及其界面；化曜与神煞已有领域 API，但应用
+  尚无年柱/月支输入与化曜/神煞面板；恩难详情面板也尚未接入；
 - 应用安装、桌面入口、发行包与独立应用仓库；
 - 响应式布局与窄窗口；当前最小窗口为 1200×800；
 - 紫气以外的其他历史四余口径选择；

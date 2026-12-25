@@ -41,6 +41,10 @@ add_executable(qizheng_huayao_test huayao_test.cpp)
 target_link_libraries(qizheng_huayao_test PRIVATE Qizheng::Core)
 add_test(NAME qizheng.huayao COMMAND qizheng_huayao_test)
 
+add_executable(qizheng_shensha_test shensha_test.cpp)
+target_link_libraries(qizheng_shensha_test PRIVATE Qizheng::Core)
+add_test(NAME qizheng.shensha COMMAND qizheng_shensha_test)
+
 add_executable(qizheng_dignity_test dignity_test.cpp)
 target_link_libraries(qizheng_dignity_test PRIVATE Qizheng::Core)
 add_test(NAME qizheng.dignity COMMAND qizheng_dignity_test)

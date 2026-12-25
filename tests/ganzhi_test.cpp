@@ -79,6 +79,15 @@ int main() {
     }
 
     for (int index = 0; index < 60; ++index) {
+        const auto cycle = qizheng::sixty_cycle_index(
+            static_cast<HeavenlyStem>(index % 10),
+            static_cast<EarthlyBranch>(index % 12));
+        if (!cycle ||
+            *cycle != static_cast<std::size_t>(index)) {
+            std::fprintf(stderr,
+                         "sixty-cycle index %d mismatch\n", index);
+            ++failures;
+        }
         const auto result = qizheng::nayin_element(
             static_cast<HeavenlyStem>(index % 10),
             static_cast<EarthlyBranch>(index % 12));
@@ -97,6 +106,18 @@ int main() {
         qizheng::nayin_element(HeavenlyStem::Jia,
                                static_cast<EarthlyBranch>(99))) {
         std::puts("invalid nayin input should error");
+        ++failures;
+    }
+    if (qizheng::sixty_cycle_index(
+            HeavenlyStem::Jia, EarthlyBranch::Chou) ||
+        qizheng::sixty_cycle_index(
+            HeavenlyStem::Yi, EarthlyBranch::Zi) ||
+        qizheng::sixty_cycle_index(
+            static_cast<HeavenlyStem>(99), EarthlyBranch::Zi) ||
+        qizheng::sixty_cycle_index(
+            HeavenlyStem::Jia,
+            static_cast<EarthlyBranch>(99))) {
+        std::puts("invalid sixty-cycle pair should error");
         ++failures;
     }
 

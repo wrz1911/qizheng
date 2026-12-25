@@ -40,8 +40,8 @@ std::string_view wuxing_name(WuXing element) noexcept {
     return index < kWuXingCount ? kWuXingNames[index] : std::string_view{};
 }
 
-std::expected<WuXing, std::string>
-nayin_element(HeavenlyStem stem, EarthlyBranch branch) {
+std::expected<std::size_t, std::string>
+sixty_cycle_index(HeavenlyStem stem, EarthlyBranch branch) {
     if (!valid_stem(stem) || !valid_branch(branch)) {
         return std::unexpected("invalid heavenly stem or earthly branch");
     }
@@ -60,8 +60,19 @@ nayin_element(HeavenlyStem stem, EarthlyBranch branch) {
     if (cycle_index < 0) {
         return std::unexpected("invalid sixty-cycle pair");
     }
+    return static_cast<std::size_t>(cycle_index);
+}
+
+std::expected<WuXing, std::string>
+nayin_element(HeavenlyStem stem, EarthlyBranch branch) {
+    const auto cycle_index = sixty_cycle_index(stem, branch);
+    if (!cycle_index) {
+        return std::unexpected(cycle_index.error());
+    }
     const auto sound =
-        tyme::SixtyCycle(cycle_index).get_sound().get_name_view();
+        tyme::SixtyCycle(static_cast<int>(*cycle_index))
+            .get_sound()
+            .get_name_view();
     if (sound.size() < 3) {
         return std::unexpected("missing nayin name");
     }

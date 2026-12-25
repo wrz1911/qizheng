@@ -1,0 +1,151 @@
+#pragma once
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <optional>
+#include <string>
+#include <string_view>
+
+#include "qizheng/ganzhi.hpp"
+#include "qizheng/life.hpp"
+#include "qizheng/mansion.hpp"
+
+namespace qizheng {
+
+/// 八卦，按乾、坤、震、巽、坎、离、艮、兑的顺序。
+enum class Trigram : std::uint8_t {
+    Qian,  // 乾
+    Kun,   // 坤
+    Zhen,  // 震
+    Xun,   // 巽
+    Kan,   // 坎
+    Li,    // 离
+    Gen,   // 艮
+    Dui,   // 兑
+};
+
+inline constexpr std::size_t kTrigramCount = 8;
+
+/// 卦名，如“乾”“巽”；无效枚举返回空串。
+[[nodiscard]] std::string_view trigram_name(Trigram trigram) noexcept;
+
+/// 神煞表取值：地支、天干、卦名或缺失。
+struct ShenshaValue {
+    enum class Kind : std::uint8_t {
+        None,
+        Branch,
+        Stem,
+        Trigram,
+    };
+
+    Kind kind = Kind::None;
+    std::uint8_t index = 0;
+
+    [[nodiscard]] constexpr bool empty() const noexcept {
+        return kind == Kind::None;
+    }
+
+    [[nodiscard]] std::optional<EarthlyBranch> branch() const noexcept;
+    [[nodiscard]] std::optional<HeavenlyStem> stem() const noexcept;
+    [[nodiscard]] std::optional<Trigram> trigram() const noexcept;
+    /// 地支、天干或卦名；缺失时为空串。
+    [[nodiscard]] std::string_view name() const noexcept;
+
+    friend constexpr bool operator==(ShenshaValue,
+                                     ShenshaValue) noexcept = default;
+};
+
+/// 神煞 99 张表的索引类型。
+enum class ShenshaIndex : std::uint8_t {
+    YearStem,
+    YearBranch,
+    MonthBranch,
+    SixtyCycle,
+    MonthBranchHourBranch,
+};
+
+inline constexpr std::size_t kShenshaTableCount = 99;
+inline constexpr std::size_t kShenshaGeJiaoCount = 8;
+
+struct ShenshaTableEntry {
+    std::string_view id;
+    std::string_view name;
+    ShenshaIndex index = ShenshaIndex::YearStem;
+    ShenshaValue value;
+};
+
+/// 十二长生阶段，按长生、沐浴、冠带、临官、帝旺、衰、病、死、墓、绝、
+/// 胎、养的顺序。
+enum class LongLifeStage : std::uint8_t {
+    ChangSheng,
+    MuYu,
+    GuanDai,
+    LinGuan,
+    DiWang,
+    Shuai,
+    Bing,
+    Si,
+    Mu,
+    Jue,
+    Tai,
+    Yang,
+};
+
+inline constexpr std::size_t kLongLifeStageCount = 12;
+
+[[nodiscard]] std::string_view
+long_life_stage_name(LongLifeStage stage) noexcept;
+
+/// 四煞宫度的四个阶段，按绝、墓、死、沐浴的顺序。
+enum class FourKillStage : std::uint8_t {
+    Jue,
+    Mu,
+    Si,
+    MuYu,
+};
+
+inline constexpr std::size_t kFourKillCount = 4;
+
+[[nodiscard]] std::string_view
+four_kill_stage_name(FourKillStage stage) noexcept;
+
+struct FourKillPosition {
+    FourKillStage stage = FourKillStage::Jue;
+    /// 古度为数据 `degree`；`degree` 为换算后的 360 度制。
+    MansionPosition position{};
+};
+
+/// 神煞输入。年柱与节气月支、时支由历法/输入层提供，本库不换算四柱。
+struct ShenshaInput {
+    HeavenlyStem year_stem = HeavenlyStem::Jia;
+    EarthlyBranch year_branch = EarthlyBranch::Zi;
+    EarthlyBranch month_branch = EarthlyBranch::Zi;
+    EarthlyBranch hour_branch = EarthlyBranch::Zi;
+};
+
+struct ShenshaResult {
+    /// 99 张表，顺序与 GoodStar JSON 一致。
+    std::array<ShenshaTableEntry, kShenshaTableCount> tables{};
+    /// 十二长生，按十二地支索引。
+    std::array<LongLifeStage, kEarthlyBranchCount> long_life{};
+    /// 隔角八支。
+    std::array<EarthlyBranch, kShenshaGeJiaoCount> ge_jiao{};
+    /// 按年柱纳音所得绝、墓、死、沐浴四煞宫度。
+    std::array<FourKillPosition, kFourKillCount> four_kill{};
+    /// 年柱所在旬的旬空两支。
+    std::array<EarthlyBranch, 2> kong_wang{};
+    /// 空亡两支各自的对宫。
+    std::array<EarthlyBranch, 2> gu_xu{};
+};
+
+/// 计算神煞表与五条规则。
+///
+/// 已实现 99 张表的查表，以及十二长生、隔角、四煞宫度、空亡、孤虚五条
+/// 规则；`stemRanges`（干神起止宿度）与 `guaqi`（卦气）尚未实现。
+/// 年干与年支必须组成合法六十甲子组合，否则报错。
+[[nodiscard]] std::expected<ShenshaResult, std::string>
+shensha(const ShenshaInput& input);
+
+}  // namespace qizheng

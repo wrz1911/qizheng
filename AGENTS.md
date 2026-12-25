@@ -46,7 +46,7 @@
   <https://goodstar.app> 并注明修改；**ΔT 年表、授时历宿度、距星、量天尺、
   起法（`methods.json`）、庙旺表（`dignity.json`）、恩难表
   （`life-helpers.json`）、大限年数表（`limits.json`）、化曜表
-  （`huayao.json`）与神煞表（`shensha.json`，当前仅用禄勋/驿马）已导入**
+  （`huayao.json`）与神煞表（`shensha.json`）已导入**
   （见 [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)），
   其余数据待导入；
   距星还须署名何柏良《中国古代天文基本参考星表》（DOI 10.12149/100877）；
@@ -154,22 +154,26 @@ ctest --test-dir build-app --output-on-failure
   `Chart::limit` 保存起岁；应用圆心显示“起限 X 岁”；见 ADR-0008 与
   LIMITS.md；用《郑氏星案》印刷命度复算 39 张，31 张相符、8 张差一岁；
 - 已导入 GoodStar `huayao.json`（CC BY 4.0）并实现化曜；同时导入
-  `shensha.json`（当前只用禄勋/驿马两表）。新增 `HeavenlyStem`、`WuXing`、
+  `shensha.json`。新增 `HeavenlyStem`、`WuXing`、
   `nayin_element`（内部用 tyme4cpp 六十甲子纳音）、`HuayaoInput`、
   `HuayaoResult`、`ChartBodySet` 与 `huayao`；18 年干化曜、24 表、
   4 规则，多星“木孛”保留为两颗；应用与 `Chart` 尚未接入化曜；
   见 ADR-0009 与 HUAYAO.md；
+- 已导入 GoodStar `shensha.json`（CC BY 4.0）并实现 99 张表与五条规则：
+  `ShenshaValue`、`ShenshaResult`、`Trigram`、`sixty_cycle_index` 与
+  `shensha`；十二长生、隔角、四煞宫度、空亡、孤虚已实现；干神起止宿度、
+  卦气未实现；神煞不进入 `Chart` 或应用；见 ADR-0010 与 SHENSHA.md；
 - 已实现可选 `app/` 首版：libliui Wayland 窗口、Xun 场景、Canvas 命盘环、
   真实 DE440s 排盘、命/身、起限、十一曜表（含庙旺）、方向键切换时支/身宫法、
   显式 TDB/UT1/时支参数与 PNG 快照；纯视图模型与场景分层，应用测试
   `qizheng.app` 无头验证布局与键盘映射；真实窗口快照已检查；
   详见 [docs/APP.md](docs/APP.md)；
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
-- 本地有数据时默认 `ctest` 为 15/15 通过；无数据时两个 JPL 依赖测试按 77 跳过；
-  开启 `QIZHENG_BUILD_APP` 后为 16/16，应用构建 `-Wall -Wextra -Wpedantic`
+- 本地有数据时默认 `ctest` 为 16/16 通过；无数据时两个 JPL 依赖测试按 77 跳过；
+  开启 `QIZHENG_BUILD_APP` 后为 17/17，应用构建 `-Wall -Wextra -Wpedantic`
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
-  宿制、日落/月出等身宫法、恩难表的用/仇项、神煞其余表与规则、星格等
+  宿制、日落/月出等身宫法、恩难表的用/仇项、神煞干神起止宿度与卦气、星格等
   其余规则，以及大限虚岁到具体历法日期的时间轴、行限/顶度；化曜已有独立
   API，但四柱/节气月推算、`Chart` 接入与应用化曜面板尚未实现；应用内
   日期/时间输入、时支直接选择/日时步进、主题与盘面指针交互、应用安装与
@@ -211,6 +215,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/HELPERS.md](docs/HELPERS.md)
 - [docs/LIMITS.md](docs/LIMITS.md)
 - [docs/HUAYAO.md](docs/HUAYAO.md)
+- [docs/SHENSHA.md](docs/SHENSHA.md)
 - [docs/ZIQI.md](docs/ZIQI.md)
 - [docs/CHART.md](docs/CHART.md)
 - [docs/APP.md](docs/APP.md)
@@ -222,4 +227,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0007](docs/adr/0007-helper-rows-and-inheritance.md)
 - [ADR-0008](docs/adr/0008-major-limit-start.md)
 - [ADR-0009](docs/adr/0009-huayao-and-nayin.md)
+- [ADR-0010](docs/adr/0010-shensha-tables-and-rules.md)
 - [NOTICE.md](NOTICE.md)

@@ -51,7 +51,7 @@ Moira 是 GPL-2.0 的 Java 排盘程序，使用旧的 Swiss Ephemeris Java 移�
   ΔT 年表、授时历宿度、距星、量天尺、起法（`methods.json`）、庙旺表
   （`dignity.json`）、恩难表（`life-helpers.json`）、大限年数表
   （`limits.json`）、化曜表（`huayao.json`）与神煞表
-  （`shensha.json`，当前仅用禄勋/驿马）已经锁定
+  （`shensha.json`）已经锁定
   （v1.0.0，见
   [docs/GOODSTAR-DATA.md](../GOODSTAR-DATA.md)）；
 - 确定其余宿制与流派；四余默认口径见

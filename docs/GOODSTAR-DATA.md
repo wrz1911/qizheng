@@ -151,15 +151,20 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
 - 对于 `huayao.json`，生成器采用 `rows`、`tables`、`rules`、`xiong`；
   `otherReadings` 尚未实现。
 
-### 神煞表（shensha.json，部分使用）
+### 神煞表（shensha.json）
 
 - 原始文件：[`../third_party/goodstar/shensha.json`](../third_party/goodstar/shensha.json)
   （源仓库 `data/shensha.json` 的未修改副本；SHA-256
   `278852fd5e059529dec2fab573fa3d401235a6cac3bcab533c5a677fb13c49bc`）
-- 当前只从该文件提取 `luxun`（禄勋）与 `yima`（驿马）两表，供化曜的
-  禄元、马元使用；输出在 `src/goodstar_huayao.inc` 中。
-- 其余 97 张表与 7 条规则（十二长生、隔角、四煞宫度、干神起止宿度、
-  卦气、空亡、孤虚）尚未实现；不得把本文件的存在视为完整神煞已实现。
+- 派生文件：[`../src/goodstar_shensha.inc`](../src/goodstar_shensha.inc)，
+  由 [`../tools/generate_goodstar_shensha.py`](../tools/generate_goodstar_shensha.py)
+  生成；同时，化曜生成器从本文件取 `luxun`（禄勋）与 `yima`（驿马）。
+- 文件含 99 张表与七条规则。99 张表索引为年干、年支、节气月支、
+  年柱、节气月支 × 时支；取值为地支、天干、卦名或空值（月合在卯、未、
+  亥月为空）。实现为类型化 `ShenshaValue`。
+- 已实现 99 张表查表与五条规则：十二长生、隔角、四煞宫度、空亡、孤虚；
+  干神起止宿度与卦气尚未实现。四煞宫度的数据度数为古度，转换成
+  `MansionPosition` 时保留古度并另给 360 度制。
 
 ## ΔT 使用约定
 
@@ -187,7 +192,8 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
 - 大限起岁、十一段年数与宫界量法见 [LIMITS.md](LIMITS.md)。
 - 化曜的十八行、二十四表、四规则、年柱纳音与显式输入见
   [HUAYAO.md](HUAYAO.md)。
-- 神煞表已导入但当前只使用禄勋、驿马两表；其余表与规则未实现。
+- 神煞 99 张表与五条规则见 [SHENSHA.md](SHENSHA.md)；干神起止宿度与
+  卦气两规则尚未实现。
 - 当前宿制只实现了 `MansionScheme::Shoushi`（授时历黄道宿度）；
   距星位置是单独的真赤道坐标接口，尚未用它定义第二套宿制。
 - `MansionStarSet::ShoushiHistorical` 只影响觜、参两宿；其他宿与
@@ -199,15 +205,15 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
   更新庙旺表时运行 `python3 tools/generate_goodstar_dignity.py`。
   更新恩难表时运行 `python3 tools/generate_goodstar_helpers.py`。
   更新大限表时运行 `python3 tools/generate_goodstar_limits.py`。
-  更新化曜或所用的神煞两表时运行
-  `python3 tools/generate_goodstar_huayao.py`。
+  更新化曜时运行 `python3 tools/generate_goodstar_huayao.py`。
+  更新神煞时运行 `python3 tools/generate_goodstar_shensha.py`；
+  化曜生成器也读取 `shensha.json` 的禄勋/驿马，神煞更新后两者应一起重跑。
 
 ## 尚未导入或尚未实现
 
 以下内容尚未实现，或数据尚未导入，不能视为已实现：
 
-- 《郑氏星案》四十盘、星格等；神煞除禄勋、驿马两表外的其余表与七条
-  规则尚未实现。
+- 《郑氏星案》四十盘、星格等；神煞的干神起止宿度与卦气两规则尚未实现。
 
 何柏良《中国古代天文基本参考星表》目前只导入了 GoodStar 整理出的 28+2
 距星条目；更广泛的星表内容尚未导入。传播距星数据时仍须同时署名原星表。

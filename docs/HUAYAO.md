@@ -8,7 +8,8 @@
 
 - [`huayao.json`](../third_party/goodstar/huayao.json)：化曜本表（CC BY 4.0）；
 - [`shensha.json`](../third_party/goodstar/shensha.json)：神煞表（CC BY 4.0），
-  当前只用其中的“禄勋”（`luxun`）和“驿马”（`yima`）两表。
+  化曜只用其中的“禄勋”（`luxun`）和“驿马”（`yima`）两表；神煞本表的
+  其余表与规则见 [SHENSHA.md](SHENSHA.md)。
 
 `huayao.json` 含：
 
@@ -136,7 +137,7 @@ huayao(const HuayaoInput& input);
 - 由公历/农历时刻推算四柱与节气月；
 - 化曜进入 `Chart` 或应用界面；当前应用没有年柱、月支输入与化曜面板；
 - `otherReadings` 中的其他说法；
-- 神煞除禄勋、驿马两表之外的表与七条规则；
+- 神煞的干神起止宿度与卦气两规则（神煞其余表与五条规则见 SHENSHA.md）；
 - 化曜吉凶的进一步判断、加权或强弱。
 
 ## 数据与许可
