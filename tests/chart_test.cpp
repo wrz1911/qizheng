@@ -365,25 +365,29 @@ int main() {
             ++failures;
         }
 
-        const std::array<std::string_view, 79> kNames = {
+        const std::array<std::string_view, 84> kNames = {
             "七政入垣", "出干入巽", "勾陈镇殿", "四余独步", "土号太常",
             "土在木宫", "土埋双女", "土好宝瓶", "土居水地", "土日合照",
-            "土水相激", "土荧相会", "土计掩月", "土金坚实", "天地开明",
+            "土水相激", "土罗相会", "土荧相会", "土计掩月", "土金坚实",
+            "天地开明",
             "太白居垣", "孛犯太阳", "山泽通气", "岁星居垣", "日东月西",
             "日到日躔", "日北月南", "日南月北", "日居日位", "日居月位",
             "日月升殿", "日月居垣", "日西月东", "日躔月度", "日陷奴宫",
             "月入月垣", "月到日宫", "月升月殿", "月躔日宿", "木入土室",
             "木入金乡", "木土相克", "木孛符印", "木打宝瓶", "木火文明",
             "木罗会合", "木蔽阳光", "朱雀衔符", "水临双女", "水乘火位",
-            "水土朝北", "水土相会", "水居土室", "水泛白羊", "水清宝瓶",
+            "水土朝北", "水土相会", "水居土室", "水泛白羊", "水润金明",
+            "水清宝瓶",
             "水火相刑", "泉枯牛壑", "火到金乡", "火土会牛", "火土高强",
-            "火孛共战", "火居水地", "火旺南离", "火罗犯日", "火金交战",
+            "火孛共战", "火居水地", "火旺南离", "火月同宵", "火烧牛角",
+            "火罗犯日", "火金交战",
             "炁日同宫", "玄武持旗", "玉女嫦娥", "白虎从驾", "罗犯太阳",
             "罗计中分", "荧惑居垣", "虎啸猿吟", "计犯太阳", "身居福地",
-            "身居闲极", "辰星居垣", "金乘火位", "金在木宫", "金骑人马",
+            "身居闲极", "辰星居垣", "金乘火位", "金在木宫", "金水相涵",
+            "金骑人马",
             "镇星居垣", "青龙扶砚", "风雷相博", "风雷鼓舞",
         };
-        constexpr std::array<std::string_view, 34> kAuspicious = {
+        constexpr std::array<std::string_view, 37> kAuspicious = {
             "七政入垣", "出干入巽", "四余独步", "土日合照",
             "土荧相会", "太白居垣", "岁星居垣", "日东月西",
             "日到日躔", "日南月北", "日居日位", "日月升殿",
@@ -393,6 +397,7 @@ int main() {
             "勾陈镇殿", "朱雀衔符", "玄武持旗", "白虎从驾",
             "青龙扶砚", "天地开明", "山泽通气", "身居闲极",
             "土金坚实", "木火文明", "火土高强",
+            "土罗相会", "火月同宵", "金水相涵",
         };
         constexpr std::array<std::string_view, 30> kInauspicious = {
             "土在木宫", "土居水地", "孛犯太阳", "日居月位",
@@ -672,6 +677,13 @@ int main() {
                      set_palace(target, qizheng::ChartBody::Mercury,
                                 qizheng::EarthlyBranch::Xu);
                  }},
+                {"水润金明",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Mercury,
+                                qizheng::EarthlyBranch::Chen);
+                     set_palace(target, qizheng::ChartBody::Venus,
+                                qizheng::EarthlyBranch::Chen);
+                 }},
                 {"水清宝瓶",
                  [&](qizheng::Chart& target) {
                      set_palace(target, qizheng::ChartBody::Mercury,
@@ -705,6 +717,13 @@ int main() {
                  [&](qizheng::Chart& target) {
                      set_palace(target, qizheng::ChartBody::Mars,
                                 qizheng::EarthlyBranch::Wu);
+                 }},
+                {"火烧牛角",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Mars,
+                                qizheng::EarthlyBranch::You);
+                     set_mansion(target, qizheng::ChartBody::Mars,
+                                 qizheng::Mansion::Wei3);
                  }},
                 {"炁日同宫",
                  [&](qizheng::Chart& target) {
@@ -770,6 +789,13 @@ int main() {
                      set_palace(target, qizheng::ChartBody::Venus,
                                 qizheng::EarthlyBranch::Hai);
                  }},
+                {"金水相涵",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Venus,
+                                qizheng::EarthlyBranch::Chou);
+                     set_palace(target, qizheng::ChartBody::Mercury,
+                                qizheng::EarthlyBranch::Chou);
+                 }},
                 {"金骑人马",
                  [&](qizheng::Chart& target) {
                      target.life.palace = qizheng::EarthlyBranch::Yin;
@@ -806,6 +832,13 @@ int main() {
                                 qizheng::EarthlyBranch::Chou);
                      set_palace(target, qizheng::ChartBody::Mercury,
                                 qizheng::EarthlyBranch::Chou);
+                 }},
+                {"土罗相会",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Saturn,
+                                qizheng::EarthlyBranch::Chen);
+                     set_palace(target, qizheng::ChartBody::LuoHou,
+                                qizheng::EarthlyBranch::Chen);
                  }},
                 {"天地开明",
                  [&](qizheng::Chart& target) {
@@ -872,7 +905,7 @@ int main() {
                                 qizheng::EarthlyBranch::Chou);
                  }},
             };
-        if (cases.size() != 68) {
+        if (cases.size() != 72) {
             std::puts("star pattern test list mismatch");
             ++failures;
         }
@@ -1125,6 +1158,59 @@ int main() {
                 ++failures;
             }
         }
+        constexpr std::size_t fire_moon_cases = 1;
+        {
+            constexpr std::array<qizheng::EarthlyBranch, 2> palaces = {
+                qizheng::EarthlyBranch::Zi,
+                qizheng::EarthlyBranch::Chou};
+            for (std::size_t index = 0; index < palaces.size(); ++index) {
+                const qizheng::EarthlyBranch palace = palaces[index];
+                const qizheng::EarthlyBranch other = palaces[1 - index];
+                qizheng::Chart candidate = neutral;
+                candidate.life.palace = palace;
+                set_palace(candidate, qizheng::ChartBody::Mars, palace);
+                set_palace(candidate, qizheng::ChartBody::Moon, palace);
+                const auto night = qizheng::star_patterns(
+                    candidate,
+                    qizheng::StarPatternContext{std::nullopt, false});
+                bool found = false;
+                for (const qizheng::StarPatternMatch& hit : night) {
+                    if (check_context_match(
+                            hit, "火月同宵",
+                            qizheng::StarPatternNature::Auspicious)) {
+                        found = true;
+                    }
+                }
+                const auto day = qizheng::star_patterns(
+                    candidate,
+                    qizheng::StarPatternContext{std::nullopt, true});
+                const auto no_context =
+                    qizheng::star_patterns(candidate);
+                qizheng::Chart outside = neutral;
+                outside.life.palace = palace;
+                set_palace(outside, qizheng::ChartBody::Mars, other);
+                set_palace(outside, qizheng::ChartBody::Moon, other);
+                const auto outside_night = qizheng::star_patterns(
+                    outside,
+                    qizheng::StarPatternContext{std::nullopt, false});
+                qizheng::Chart other_life = neutral;
+                other_life.life.palace = qizheng::EarthlyBranch::Yin;
+                set_palace(other_life, qizheng::ChartBody::Mars,
+                           qizheng::EarthlyBranch::Yin);
+                set_palace(other_life, qizheng::ChartBody::Moon,
+                           qizheng::EarthlyBranch::Yin);
+                const auto other_life_night = qizheng::star_patterns(
+                    other_life,
+                    qizheng::StarPatternContext{std::nullopt, false});
+                if (!found || has_match(day, "火月同宵") ||
+                    has_match(no_context, "火月同宵") ||
+                    has_match(outside_night, "火月同宵") ||
+                    has_match(other_life_night, "火月同宵")) {
+                    std::puts("fire-moon star pattern case mismatch");
+                    ++failures;
+                }
+            }
+        }
         {
             qizheng::Chart combined = neutral;
             set_palace(combined, qizheng::ChartBody::Sun,
@@ -1164,7 +1250,7 @@ int main() {
             }
         }
         if (cases.size() + month_cases.size() + day_cases.size() +
-                month_pair_cases.size() !=
+                month_pair_cases.size() + fire_moon_cases !=
             kNames.size()) {
             std::puts("star pattern context test list mismatch");
             ++failures;

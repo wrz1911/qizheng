@@ -86,7 +86,7 @@ namespace {
 nature_for(std::string_view name) noexcept {
     // 依 GoodStar styles.json 来源篇名标注：合格篇为吉，忌格/愚格篇为忌；
     // 仅从赋文、通微赋等篇名无法确定者保持未分类。
-    constexpr std::array<std::string_view, 34> auspicious = {
+    constexpr std::array<std::string_view, 37> auspicious = {
         "七政入垣", "出干入巽", "四余独步", "土日合照",
         "土荧相会", "太白居垣", "岁星居垣", "日东月西",
         "日到日躔", "日南月北", "日居日位", "日月升殿",
@@ -96,6 +96,7 @@ nature_for(std::string_view name) noexcept {
         "勾陈镇殿", "朱雀衔符", "玄武持旗", "白虎从驾",
         "青龙扶砚", "天地开明", "山泽通气", "身居闲极",
         "土金坚实", "木火文明", "火土高强",
+        "土罗相会", "火月同宵", "金水相涵",
     };
     constexpr std::array<std::string_view, 30> inauspicious = {
         "土在木宫", "土居水地", "孛犯太阳", "日居月位",
@@ -235,6 +236,11 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
     // #25 土水相激
     if (together(chart, ChartBody::Saturn, ChartBody::Mercury)) {
         add("土水相激", "土、水同宫");
+    }
+    // #26 土罗相会
+    if (in_palace(chart, ChartBody::Saturn, {EarthlyBranch::Chen}) &&
+        in_palace(chart, ChartBody::LuoHou, {EarthlyBranch::Chen})) {
+        add("土罗相会", "土、罗同在辰宫（用神、庙旺与夏生燥烈未计）");
     }
     // #27 土荧相会
     if (in_palace(chart, ChartBody::Saturn, {EarthlyBranch::Chou}) &&
@@ -458,6 +464,11 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
         in_palace(chart, ChartBody::Mercury, {EarthlyBranch::Xu})) {
         add("水泛白羊", "命宫在戌，水在戌宫（躔娄最紧）");
     }
+    // #87 水润金明
+    if (in_palace(chart, ChartBody::Mercury, {EarthlyBranch::Chen}) &&
+        in_palace(chart, ChartBody::Venus, {EarthlyBranch::Chen})) {
+        add("水润金明", "水、金同在辰宫");
+    }
     // #89 水清宝瓶
     if (in_palace(chart, ChartBody::Mercury, {EarthlyBranch::Zi})) {
         add("水清宝瓶", "水在子宫");
@@ -502,6 +513,20 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
     // #100 火旺南离
     if (in_palace(chart, ChartBody::Mars, {EarthlyBranch::Wu})) {
         add("火旺南离", "火居午位");
+    }
+    // #101 火月同宵
+    if (day_is(context, false) &&
+        (chart.life.palace == EarthlyBranch::Zi ||
+         chart.life.palace == EarthlyBranch::Chou) &&
+        in_palace(chart, ChartBody::Mars, {chart.life.palace}) &&
+        in_palace(chart, ChartBody::Moon, {chart.life.palace})) {
+        add("火月同宵",
+            "夜生，命宫在子丑，火、月同在命宫");
+    }
+    // #102 火烧牛角
+    if (in_palace(chart, ChartBody::Mars, {EarthlyBranch::You}) &&
+        in_mansion(chart, ChartBody::Mars, {Mansion::Wei3})) {
+        add("火烧牛角", "火在酉宫胃宿");
     }
     // #104 火罗犯日
     if (day_is(context, true) &&
@@ -588,6 +613,11 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
     if (in_palace(chart, ChartBody::Venus,
                   {EarthlyBranch::Yin, EarthlyBranch::Hai})) {
         add("金在木宫", "金在寅亥二宫");
+    }
+    // #133 金水相涵
+    if (together(chart, ChartBody::Venus, ChartBody::Mercury)) {
+        add("金水相涵",
+            "金、水同宫（冬生金寒水冷，余时昼夜皆吉）");
     }
     // #137 金骑人马
     if (chart.life.palace == EarthlyBranch::Yin) {
