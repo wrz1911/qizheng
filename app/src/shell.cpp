@@ -5,6 +5,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #include <xkbcommon/xkbcommon-keysyms.h>
 
@@ -42,6 +43,13 @@ using libliui::ui::TextFieldState;
 using libliui::ui::TextRole;
 using libliui::ui::Theme;
 using libliui::ui::ThemeColor;
+
+constexpr std::array<std::string_view, 10> kInputStemLabels = {
+    "甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"};
+
+constexpr std::array<std::string_view, 12> kInputBranchLabels = {
+    "子", "丑", "寅", "卯", "辰", "巳",
+    "午", "未", "申", "酉", "戌", "亥"};
 
 [[nodiscard]] bool contains(const Rect& rect, float x, float y) noexcept {
     return x >= rect.x && x < rect.x + rect.width && y >= rect.y &&
@@ -90,6 +98,8 @@ using libliui::ui::ThemeColor;
 void clear_input_hover(ShellState& state) noexcept {
     state.input_hovered_field = -1;
     state.input_step_hover = -1;
+    state.input_pick_hover = -1;
+    state.input_picker_hover = -1;
     state.input_basis_hover = -1;
     state.input_house_hover = -1;
     state.input_day_hover = -1;
@@ -131,7 +141,15 @@ void clear_relationship_filter_hover(
     state.relationship_filter_close_hovered = false;
 }
 
+void close_input_picker(ShellState& state) noexcept {
+    state.input_picker_field = -1;
+    state.input_picker_stem = -1;
+    state.input_picker_hover = -1;
+    state.input_picker_rect = {};
+}
+
 void close_input_panel(ShellState& state) noexcept {
+    close_input_picker(state);
     state.input_open = false;
     state.input_focus = -1;
     state.input_apply_requested = false;
@@ -319,6 +337,19 @@ void set_input_focus(ShellState& state, int field) noexcept {
     return -1;
 }
 
+[[nodiscard]] int input_pick_at(const ShellInputLayout& layout, float x,
+                                float y) noexcept {
+    const std::array<const Rect*, 3> picks = {
+        &layout.year_pillar_pick, &layout.month_branch_pick,
+        &layout.hour_branch_pick};
+    for (std::size_t index = 0; index < picks.size(); ++index) {
+        if (contains(*picks[index], x, y)) {
+            return static_cast<int>(index);
+        }
+    }
+    return -1;
+}
+
 void open_input_panel(ShellState& state, const ShellViews& views) {
     close_partner_panel(state);
     close_composite_panel(state);
@@ -330,6 +361,7 @@ void open_input_panel(ShellState& state, const ShellViews& views) {
     state.input_focus = -1;
     state.input_error.clear();
     state.input_apply_requested = false;
+    close_input_picker(state);
     clear_input_hover(state);
 
     if (!ensure_input_edits(state)) {
@@ -953,6 +985,24 @@ void open_composite_panel(ShellState& state,
         }
         return LIBLIUI_RESULT_OK;
     };
+    const auto draw_pick =
+        [&](const Rect& rect, int index) -> libliui_result {
+        ButtonDesc desc;
+        desc.label = "▾";
+        desc.kind = ButtonKind::ghost;
+        desc.height = rect.height;
+        if (!steps_enabled) {
+            desc.state = ButtonState::disabled;
+        } else if (state.input_pick_hover == index) {
+            desc.state = ButtonState::hovered;
+        }
+        if (const auto result =
+                libliui::ui::draw_button(ui_canvas, rect, desc);
+            !result) {
+            return result.error().code;
+        }
+        return LIBLIUI_RESULT_OK;
+    };
 
     if (const auto result = ui_canvas.draw_text(
             layout.time_field.x, panel.y + 72.0f,
@@ -1086,6 +1136,16 @@ void open_composite_panel(ShellState& state,
             return result;
         }
     }
+    const std::array<const Rect*, 3> picks = {
+        &layout.year_pillar_pick, &layout.month_branch_pick,
+        &layout.hour_branch_pick};
+    for (std::size_t index = 0; index < picks.size(); ++index) {
+        if (const auto result = draw_pick(
+                *picks[index], static_cast<int>(index));
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+    }
     if (const auto result =
             draw_field(5, layout.latitude_field, "39.9042");
         result != LIBLIUI_RESULT_OK) {
@@ -1202,6 +1262,38 @@ void open_composite_panel(ShellState& state,
     }
     if (const auto result = libliui::ui::draw_button(
             ui_canvas, layout.close_button, close_desc);
+        !result) {
+        return result.error().code;
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
+[[nodiscard]] libliui_result draw_input_picker(
+    libliui::ui::Canvas& ui_canvas, ShellState& state,
+    const Rect& content) {
+    if (state.input_picker_field < 0) {
+        return LIBLIUI_RESULT_OK;
+    }
+    const auto choices = input_picker_choices(state);
+    if (choices.empty()) {
+        close_input_picker(state);
+        return LIBLIUI_RESULT_OK;
+    }
+    std::vector<MenuItem> items;
+    items.reserve(choices.size());
+    for (const InputPickerChoice& choice : choices) {
+        items.push_back(MenuItem{
+            choice.label, {},
+            choice.checked ? libliui::ui::MenuItemFlag::checked
+                           : libliui::ui::MenuItemFlag::none});
+    }
+    const MenuDesc desc{items, state.input_picker_hover, -1};
+    const ShellInputLayout layout =
+        shell_input_layout(state.input_panel_rect);
+    state.input_picker_rect = shell_input_picker_rect(
+        layout, content, state.input_picker_field, choices.size());
+    if (const auto result = libliui::ui::draw_menu(
+            ui_canvas, state.input_picker_rect, desc);
         !result) {
         return result.error().code;
     }
@@ -1440,6 +1532,109 @@ void open_composite_panel(ShellState& state,
 
 }  // namespace
 
+std::vector<InputPickerChoice>
+input_picker_choices(const ShellState& state) {
+    std::vector<InputPickerChoice> choices;
+    if (state.input_picker_field == 2) {
+        std::optional<qizheng::Pillar> edit;
+        if (state.input_edits[2]) {
+            if (const auto parsed = parse_year_pillar(
+                    state.input_edits[2]->text());
+                parsed) {
+                edit = *parsed;
+            }
+        }
+        if (state.input_picker_stem < 0) {
+            for (std::size_t index = 0;
+                 index < kInputStemLabels.size(); ++index) {
+                choices.push_back(InputPickerChoice{
+                    std::string{kInputStemLabels[index]},
+                    edit &&
+                        static_cast<int>(edit->stem) ==
+                            static_cast<int>(index)});
+            }
+            return choices;
+        }
+        if (state.input_picker_stem >=
+            static_cast<int>(kHeavenlyStemCount)) {
+            return {};
+        }
+        const std::size_t parity =
+            static_cast<std::size_t>(state.input_picker_stem) % 2;
+        for (std::size_t index = 0; index < 6; ++index) {
+            const std::size_t branch_index = parity + index * 2;
+            choices.push_back(InputPickerChoice{
+                qizheng::pillar_name(qizheng::Pillar{
+                    static_cast<qizheng::HeavenlyStem>(
+                        state.input_picker_stem),
+                    static_cast<qizheng::EarthlyBranch>(
+                        branch_index)}),
+                edit &&
+                    static_cast<int>(edit->branch) ==
+                        static_cast<int>(branch_index) &&
+                    static_cast<int>(edit->stem) ==
+                        state.input_picker_stem});
+        }
+        return choices;
+    }
+    if (state.input_picker_field != 3 &&
+        state.input_picker_field != 4) {
+        return choices;
+    }
+    const std::size_t field =
+        static_cast<std::size_t>(state.input_picker_field);
+    const auto branch =
+        state.input_edits[field]
+            ? parse_branch(state.input_edits[field]->text())
+            : std::optional<qizheng::EarthlyBranch>{};
+    for (std::size_t index = 0; index < kInputBranchLabels.size();
+         ++index) {
+        choices.push_back(InputPickerChoice{
+            std::string{kInputBranchLabels[index]},
+            branch &&
+                static_cast<int>(*branch) == static_cast<int>(index)});
+    }
+    return choices;
+}
+
+Rect shell_input_picker_rect(const ShellInputLayout& layout,
+                             const Rect& content, int field,
+                             std::size_t item_count) noexcept {
+    if (field < 2 || field > 4 || item_count == 0) {
+        return {};
+    }
+    const Rect* anchor = field == 2
+                             ? &layout.year_pillar_pick
+                         : field == 3 ? &layout.month_branch_pick
+                                      : &layout.hour_branch_pick;
+    const float height =
+        kInputPickerItemHeight * static_cast<float>(item_count);
+    float x = anchor->x;
+    float y = anchor->y + anchor->height + 4.0f;
+    const float min_x = content.x + 8.0f;
+    const float min_y = content.y + 8.0f;
+    const float max_x =
+        content.x + content.width - kInputPickerWidth - 8.0f;
+    const float max_y =
+        content.y + content.height - height - 8.0f;
+    if (x > max_x) {
+        x = max_x;
+    }
+    if (x < min_x) {
+        x = min_x;
+    }
+    if (y > max_y) {
+        y = anchor->y - height - 4.0f;
+    }
+    if (y > max_y) {
+        y = max_y;
+    }
+    if (y < min_y) {
+        y = min_y;
+    }
+    return Rect{x, y, kInputPickerWidth, height};
+}
+
 ShellInputLayout shell_input_layout(const Rect& panel) noexcept {
     return ShellInputLayout{
         .time_field = Rect{panel.x + 20.0f, panel.y + 80.0f, 330.0f,
@@ -1449,22 +1644,28 @@ ShellInputLayout shell_input_layout(const Rect& panel) noexcept {
         .local_time_field = Rect{panel.x + 20.0f, panel.y + 142.0f,
                                  500.0f, 36.0f},
         .year_pillar_field = Rect{panel.x + 20.0f, panel.y + 204.0f,
-                                  122.0f, 36.0f},
+                                  104.0f, 36.0f},
         .month_branch_field = Rect{panel.x + 190.0f, panel.y + 204.0f,
-                                   122.0f, 36.0f},
+                                   104.0f, 36.0f},
         .hour_branch_field = Rect{panel.x + 360.0f, panel.y + 204.0f,
-                                  122.0f, 36.0f},
-        .year_pillar_prev = Rect{panel.x + 142.0f, panel.y + 204.0f,
+                                  104.0f, 36.0f},
+        .year_pillar_prev = Rect{panel.x + 124.0f, panel.y + 204.0f,
                                  17.0f, 36.0f},
-        .year_pillar_next = Rect{panel.x + 159.0f, panel.y + 204.0f,
+        .year_pillar_next = Rect{panel.x + 141.0f, panel.y + 204.0f,
                                  17.0f, 36.0f},
-        .month_branch_prev = Rect{panel.x + 312.0f, panel.y + 204.0f,
+        .month_branch_prev = Rect{panel.x + 294.0f, panel.y + 204.0f,
                                   17.0f, 36.0f},
-        .month_branch_next = Rect{panel.x + 329.0f, panel.y + 204.0f,
+        .month_branch_next = Rect{panel.x + 311.0f, panel.y + 204.0f,
                                   17.0f, 36.0f},
-        .hour_branch_prev = Rect{panel.x + 482.0f, panel.y + 204.0f,
+        .hour_branch_prev = Rect{panel.x + 464.0f, panel.y + 204.0f,
                                  17.0f, 36.0f},
-        .hour_branch_next = Rect{panel.x + 499.0f, panel.y + 204.0f,
+        .hour_branch_next = Rect{panel.x + 481.0f, panel.y + 204.0f,
+                                 17.0f, 36.0f},
+        .year_pillar_pick = Rect{panel.x + 158.0f, panel.y + 204.0f,
+                                 17.0f, 36.0f},
+        .month_branch_pick = Rect{panel.x + 328.0f, panel.y + 204.0f,
+                                  17.0f, 36.0f},
+        .hour_branch_pick = Rect{panel.x + 498.0f, panel.y + 204.0f,
                                  17.0f, 36.0f},
         .latitude_field = Rect{panel.x + 20.0f, panel.y + 298.0f, 240.0f,
                                36.0f},
@@ -1794,6 +1995,117 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
             state.relationship_filter_panel_rect);
     bool changed = false;
 
+    if (state.input_open && state.input_picker_field >= 0) {
+        const auto choices = input_picker_choices(state);
+        if (choices.empty()) {
+            close_input_picker(state);
+            return false;
+        }
+        std::vector<MenuItem> items;
+        items.reserve(choices.size());
+        for (const InputPickerChoice& choice : choices) {
+            items.push_back(MenuItem{
+                choice.label, {},
+                choice.checked
+                    ? libliui::ui::MenuItemFlag::checked
+                    : libliui::ui::MenuItemFlag::none});
+        }
+        const MenuDesc desc{items, -1, -1};
+        switch (event.type) {
+            case PointerEventType::move:
+            case PointerEventType::enter: {
+                int hovered = -1;
+                if (const auto hit = libliui::ui::hit_menu(
+                        desc, state.input_picker_rect, event.x,
+                        event.y);
+                    hit && hit->hit) {
+                    hovered = hit->index;
+                }
+                if (state.input_picker_hover != hovered) {
+                    state.input_picker_hover = hovered;
+                    return true;
+                }
+                return false;
+            }
+            case PointerEventType::leave:
+                if (state.input_picker_hover != -1) {
+                    state.input_picker_hover = -1;
+                    return true;
+                }
+                return false;
+            case PointerEventType::press: {
+                if (!press_left(event)) {
+                    return false;
+                }
+                const auto hit = libliui::ui::hit_menu(
+                    desc, state.input_picker_rect, event.x, event.y);
+                if (!hit || !hit->hit || hit->index < 0 ||
+                    static_cast<std::size_t>(hit->index) >=
+                        choices.size()) {
+                    close_input_picker(state);
+                    return true;
+                }
+                if (state.input_picker_field == 2 &&
+                    state.input_picker_stem < 0) {
+                    state.input_picker_stem = hit->index;
+                    state.input_picker_hover = -1;
+                    state.input_picker_rect = {};
+                    return true;
+                }
+                const std::size_t field =
+                    static_cast<std::size_t>(state.input_picker_field);
+                if (field >= state.input_edits.size() ||
+                    !state.input_edits[field]) {
+                    close_input_picker(state);
+                    return true;
+                }
+                std::string value;
+                if (field == 2) {
+                    if (state.input_picker_stem < 0 ||
+                        state.input_picker_stem >=
+                            static_cast<int>(kHeavenlyStemCount)) {
+                        close_input_picker(state);
+                        return true;
+                    }
+                    const std::size_t parity =
+                        static_cast<std::size_t>(
+                            state.input_picker_stem) %
+                        2;
+                    const std::size_t branch_index =
+                        parity +
+                        static_cast<std::size_t>(hit->index) * 2;
+                    if (branch_index >= kEarthlyBranchCount) {
+                        return true;
+                    }
+                    value = qizheng::pillar_name(qizheng::Pillar{
+                        static_cast<qizheng::HeavenlyStem>(
+                            state.input_picker_stem),
+                        static_cast<qizheng::EarthlyBranch>(
+                            branch_index)});
+                } else {
+                    if (static_cast<std::size_t>(hit->index) >=
+                        kEarthlyBranchCount) {
+                        return true;
+                    }
+                    value = qizheng::branch_name(
+                        static_cast<qizheng::EarthlyBranch>(
+                            hit->index));
+                }
+                if (!state.input_edits[field]->set_text(value)) {
+                    return true;
+                }
+                set_input_focus(state,
+                                static_cast<int>(field));
+                close_input_picker(state);
+                return true;
+            }
+            case PointerEventType::release:
+            case PointerEventType::scroll:
+            case PointerEventType::relative_motion:
+                return false;
+        }
+    }
+
     auto update_hover = [&] {
         const auto set = [&](auto& target, auto value) {
             if (target != value) {
@@ -1830,6 +2142,7 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
 
         int field = -1;
         int step = -1;
+        int pick = -1;
         int basis = -1;
         int house = -1;
         int day = -1;
@@ -1838,6 +2151,7 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
         if (state.input_open) {
             field = input_field_at(layout, event.x, event.y);
             step = input_step_at(layout, event.x, event.y);
+            pick = input_pick_at(layout, event.x, event.y);
             basis = shell_segment_at(layout.basis_control, 2, event.x,
                                      event.y);
             house = shell_segment_at(layout.house_control, 2, event.x,
@@ -1849,6 +2163,7 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
         }
         set(state.input_hovered_field, field);
         set(state.input_step_hover, step);
+        set(state.input_pick_hover, pick);
         set(state.input_basis_hover, basis);
         set(state.input_house_hover, house);
         set(state.input_day_hover, day);
@@ -2020,6 +2335,8 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
             }
             if (state.input_hovered_field != -1 ||
                 state.input_step_hover != -1 ||
+                state.input_pick_hover != -1 ||
+                state.input_picker_hover != -1 ||
                 state.input_basis_hover != -1 ||
                 state.input_house_hover != -1 ||
                 state.input_day_hover != -1 ||
@@ -2128,6 +2445,19 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                 if (state.input_step_hover >= 0) {
                     changed = step_input_draft(
                         state, views, state.input_step_hover);
+                    break;
+                }
+                if (state.input_pick_hover >= 0) {
+                    if (!state.input_edits[1] ||
+                        state.input_edits[1]->text().empty()) {
+                        state.input_picker_field =
+                            2 + state.input_pick_hover;
+                        state.input_picker_stem = -1;
+                        state.input_picker_hover = -1;
+                        state.input_picker_rect = {};
+                        state.input_error.clear();
+                        changed = true;
+                    }
                     break;
                 }
                 if (state.input_basis_hover >= 0) {
@@ -2425,6 +2755,12 @@ bool handle_shell_key(ShellState& state,
                       const libliui::core::KeyEvent& event) {
     if (state.input_open) {
         if (!event.pressed) {
+            return true;
+        }
+        if (state.input_picker_field >= 0) {
+            if (event.keysym == XKB_KEY_Escape) {
+                close_input_picker(state);
+            }
             return true;
         }
         if (event.keysym == XKB_KEY_Escape) {
@@ -3467,6 +3803,13 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
         if (const auto result = draw_input_panel(ui_canvas, state);
             result != LIBLIUI_RESULT_OK) {
             return result;
+        }
+        if (state.input_picker_field >= 0) {
+            if (const auto result =
+                    draw_input_picker(ui_canvas, state, content);
+                result != LIBLIUI_RESULT_OK) {
+                return result;
+            }
         }
     }
     if (state.partner_open) {

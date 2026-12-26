@@ -94,6 +94,10 @@ host 的 grant 提供：
 | `qizheng:object:input.month_branch.next` | button | `click` | 面板打开时才存在；显式月支草稿加一，四柱用时非空时带 disabled |
 | `qizheng:object:input.hour_branch.prev` | button | `click` | 面板打开时才存在；显式时支草稿减一，四柱用时非空时带 disabled |
 | `qizheng:object:input.hour_branch.next` | button | `click` | 面板打开时才存在；显式时支草稿加一，四柱用时非空时带 disabled |
+| `qizheng:object:input.year_pillar.pick` | button | `click` | 打开年柱选择菜单；四柱用时非空时带 disabled |
+| `qizheng:object:input.month_branch.pick` | button | `click` | 打开月支选择菜单；四柱用时非空时带 disabled |
+| `qizheng:object:input.hour_branch.pick` | button | `click` | 打开时支选择菜单；四柱用时非空时带 disabled |
+| `qizheng:object:input.picker.N` | menu_item | `click` | 选择菜单展开时才存在；N 为当前菜单的 0 起序号，点击写入对应年柱/月支/时支草稿；当前阶段由 state.input_picker 指示 |
 | `qizheng:object:input.latitude` | text_field | `click` | 面板打开时才存在；纬度文本 |
 | `qizheng:object:input.longitude` | text_field | `click` | 面板打开时才存在；经度文本 |
 | `qizheng:object:input.flow_age` | text_field | `click` | 面板打开时才存在；流年虚岁文本（留空不标） |
@@ -166,6 +170,7 @@ host 的 grant 提供：
 | `state.input_open` | 时间/地点面板是否展开 |
 | `state.input_error` | 提交校验/换算错误；空字符串表示无错误 |
 | `state.input_focus` | 文本框焦点：`none`、`time`、`local_time`、`year_pillar`、`month_branch`、`hour_branch`、`latitude`、`longitude`、`flow_age`、`return_target`、`target_time` |
+| `state.input_picker` | 干支选择菜单状态：`none`、`year_stem`、`year_branch`、`month_branch` 或 `hour_branch` |
 | `state.input_time_basis` | 面板当前选中的 UTC/UT1（草稿选择） |
 | `state.input_house_system` | 面板当前选中的宫制（草稿选择） |
 | `state.input_day_birth` | 面板当前选中的昼夜（草稿选择）：`day`/`night` |
@@ -418,6 +423,17 @@ LAP 客户端应使用 `observe.snapshot` 得到的 bounds，而不是假设固�
 `input.apply`。只处理离散鼠标滚轮，不处理 `wheel=false` 的触摸板
 平滑滚动或字段外的滚动；没有新增按钮对象。
 
+`input.year_pillar.pick`/`input.month_branch.pick`/
+`input.hour_branch.pick` 打开临时干支选择菜单，对象存在时读取当前选项
+`input.picker.0`..；选择菜单的天干/相配完整干支或十二支后只改对应草稿并
+聚焦字段，仍需 `input.apply`。`state.input_picker` 为 `none`、
+`year_stem`、`year_branch`、`month_branch` 或 `hour_branch`；年柱先选
+天干，随后六个菜单项是“甲子”式的完整干支。四柱用时非空时三个选择
+按钮带 disabled 且不打开菜单。选择、菜单外点击与 Esc 只关闭菜单，面板
+保持打开；菜单打开时由 `handle_shell_pointer`/`handle_shell_key` 优先
+消费输入。菜单内键盘上下/回车选择尚未实现；决定见
+[ADR-0123](adr/0123-app-input-pillar-branch-picker.md)。
+
 ```sh
 ../libliui/scripts/lap call --socket /tmp/qizheng-lap.sock act \
   --params '{"node":"qizheng:object:topbar.time_location","action":"click","args":{}}'
@@ -564,6 +580,12 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   用 `resolve_civil_time`/`four_pillars` 前后校验；不改动
   `ChartInputCurrent` 或已提交状态。原生命令行不新增选项，
   LAP 通过 `input.inject` 的 pointer scroll 事件覆盖该路径；
+- 干支选择菜单状态由 `ShellState::input_picker_field`/`input_picker_stem`
+  持有：年柱字段 2 先为 `-1`（天干阶段），点击天干后设为 0..9 的序号
+  （地支阶段，菜单显示六个相配完整干支）；月支/时支字段 3/4 直接使用
+  十二支。`shell_input_picker_rect` 按字段与菜单项数计算浮层矩形；
+  选择、外部点击、Esc 与输入面板关闭都清除菜单状态；选择分支只写
+  `input_edits[field]` 并 `set_input_focus`，不改已提交输入或自动应用；
 - 窗口关闭或应用正常退出时，应用先停止 host tick 线程，再销毁
   CanvasAgency、World host 与帧提供器；`lap stop` 以 SIGTERM 终止常驻
   进程，socket 由系统清理/下次 `lap run` 处理。
@@ -633,6 +655,14 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   `state.time_text=2025-08-01 12:00:00` 与
   `state.local_time_text=2025-08-01 13:00:00`。应用测试另覆盖字段为空
   且已有提交文本时以当前文本为起点；
+- 干支选择器的 LAP 验证：点击 `input.year_pillar.pick` 后
+  `state.input_picker` 为 `year_stem`，`input.picker.0..9` 名称为
+  “甲”..“癸”；选择“乙”后为 `year_branch`，六个选项名称为
+  “乙丑/乙卯/乙巳/乙未/乙酉/乙亥”；再选“乙丑”后
+  `state.input_focus=year_pillar`；`input.month_branch.pick` 选“卯”，
+  `input.hour_branch.pick` 选“亥”，应用后 `state.rule_subtitle` 为
+  “显式 乙丑年 · 卯月 · 亥时”；四柱用时非空时选择按钮不打开菜单，
+  Esc 与菜单外点击只关闭菜单且 `state.input_open` 仍为 `true`；
 - 卦气昼夜的 LAP 验证：打开面板后点击 `input.day.night`，
   `state.input_day_birth` 为 `night` 而 `state.day_birth` 仍为 `day`；
   点击 `input.apply` 后 `state.day_birth` 为 `night`、`state.guaqi` 以

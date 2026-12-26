@@ -274,7 +274,7 @@ ctest --test-dir build-app --output-on-failure
   真实 DE440s 排盘、命/身、
   十一曜表（含庙旺）、方向键切换时支/身宫法、`[`/`]` 与 `,`/`.` 的应用内
   步进年柱/月支、面板年/月/时步进按钮、显式 TDB/UT1、`--utc`/`--ut1`
-  民用时刻、星盘/四柱时刻滚轮日/时步进、时支参数与 PNG
+  民用时刻、干支下拉选择器、星盘/四柱时刻滚轮日/时步进、时支参数与 PNG
   快照；左侧显示命身、图例、神煞规则（六条）、分组星格摘要、卦气与说明，
   盘圈另有星格外环，右侧显示十一曜、十八化曜（三列）、
   其余二十四表（六列四行）、四规则与快捷键，四凶行用危险色。流年页
@@ -339,6 +339,7 @@ ctest --test-dir build-app --output-on-failure
   起岁文本、十项菜单标签/选中标志、按钮打开、菜单项选择、
   `Esc` 与菜单外关闭；另核对 `parse_chart_input` 与输入面板的预填、字段聚焦、文本
   编辑、Tab/Shift+Tab、基准/宫制/昼夜分段、星盘/四柱时刻滚轮日/时步进、
+  年柱两步菜单与月支/时支菜单、选择器禁用与菜单关闭、
   四柱用时解析/四柱摘要/锁定标记、
   显式年柱/月支/时支的中文与拼音解析、无效六十甲子/月支/时支错误、四柱用时优先、
   卦气昼夜与 `guaqi_text`、神煞 99 表数量与关键索引/取值、盘圈神煞环
@@ -352,6 +353,7 @@ ctest --test-dir build-app --output-on-failure
   观察、`render.snapshot`、`input.inject`、
   盘种菜单动作、时间/地点面板对象/动作（含 `input.local_time`、
   `input.year_pillar`、`input.month_branch`、`input.hour_branch`、
+  `input.*.pick`、`input.picker.*`、`state.input_picker`、
   `input.flow_age`、`state.four_pillars*`、`state.flow_age`/
   `state.flow_year`、`state.flow_limit_house`、`input.return_target`、
   `state.return_target_text`、`state.solar_return`/`state.lunar_return`、
@@ -403,7 +405,7 @@ ctest --test-dir build-app --output-on-failure
   `step_days` 默认 0.5 天（须 ≤1 天）、`max_events` 默认 1024；桩与真实
   DE440s 测试；应用层面板由 ADR-0054 接入；详见下面项目记忆；
 - 已实现应用西洋流年双轮盘：盘种菜单固定六项中的“流年”（LAP/CLI 标识
-  `transit`）；输入面板现为 540×672、十个字段与六个步进按钮，流年/推运共享“目标时刻”
+  `transit`）；输入面板现为 540×672、十个字段、六个步进按钮与三个干支选择按钮，流年/推运共享“目标时刻”
   为第十个文本字段（空=星盘时刻）；视图模型 `make_western_transit_view_model`
   生成流年视图，页面为内圈本命、外圈流年双轮与中心流年→本命相位；后续
   ADR-0051 加入流年自身角度/宫位与星体间相位；真实 LAP/快照验证；详见
@@ -548,7 +550,7 @@ ctest --test-dir build-app --output-on-failure
   清除时间覆盖并恢复跟随第一盘（保留坐标覆盖与面板）；LAP 增加
   `topbar.partner`、`partner_input.*`、`partner_input.clear_jd`、
   `state.partner_*`；`qizheng.app` 与真实 LAP/快照验证；第一盘面板为
-  540×672、十个字段与六个步进按钮；
+  540×672、十个字段、六个步进按钮与三个干支选择按钮；
 - 已实现应用西洋关系盘：盘种菜单扩为八项（关系盘，LAP/CLI 标识
   `relationship`）；新增 `make_western_relationship_view_model`：第一盘
   `Chart` 为内圈/宫头容器，`relationship_bodies` 为第二盘外圈十曜，
@@ -585,11 +587,12 @@ ctest --test-dir build-app --output-on-failure
   神煞全部 99 表及十二长生、空亡/孤虚已显示于盘圈神煞环，四煞、隔角、
   干神起止宿度已在左栏显示，卦气已在整页显示，星格命中名已显示于盘圈
   外环；`Chart` 接入、显式
-  时支/年柱/月支下拉选择器尚未实现（直接输入已由 ADR-0085/ADR-0086 实现，
-  面板步进按钮由 ADR-0091 实现，键盘步进与四柱用时也已存在）；
+  显式年柱/月支/时支的直接输入（ADR-0085/ADR-0086）、面板步进按钮
+  （ADR-0091）与干支下拉选择器（ADR-0123）均已实现，键盘步进与四柱
+  用时也已存在；
   星盘/四柱时刻的滚轮日/时步进已由 ADR-0122 实现；四柱/节气月领域历法层与
   应用内四柱用时已实现，但星盘时刻与四柱用时仍独立，统一本地出生时间、
-  时区/DST/真太阳时尚未实现；时支选择器/时刻按钮步进、盘面指针交互
+  时区/DST/真太阳时尚未实现；时刻按钮步进、盘面指针交互
   （已实现顶部菜单、时间/地点面板与第二盘面板的指针
   交互，圆盘本身尚无指针交互）、应用安装与视觉回归也尚未实现；盘种菜单、西洋
   本命盘单页与时间/地点输入面板、太阳/太阴返照盘、流年叠盘领域与
@@ -611,6 +614,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用输入面板干支下拉选择器（2026-12-26，已实现）**：在
+  540×672 时间/地点面板中，把显式年柱/月支/时支字段由 122 缩为 104，
+  各在步进按钮右侧增加 17 宽的“▾”选择按钮。年柱菜单第一步列十天干，
+  选定后第二步只列阴阳相配的六个完整干支（如“甲子”至“甲戌”）；月支、
+  时支直接列十二支。选择只改草稿并聚焦字段，仍需应用提交；当前草稿可
+  解析时给对应项 checked 标志；四柱用时非空时三个选择按钮与步进按钮
+  同样禁用。菜单是临时浮层：选择、外部点击或 Esc 关闭，关闭菜单不关闭
+  输入面板；打开时接管指针与键盘；不新增常驻面板、领域数据或盘种。
+  `qizheng.app` 覆盖十天干/相配六支标签、年支“甲子”、月支“寅”、时支
+  “戌”、禁用、Esc 与外部点击；真实 LAP 选择“乙丑/卯/亥”并应用得到
+  “显式 乙丑年 · 卯月 · 亥时”。五张七政截图中仅输入面板更新，另新增
+  年柱天干菜单截图。来源：`app/src/shell.*`、`app/src/main.cpp`、
+  `app/tests/app_test.cpp`；决定见
+  [ADR-0123](docs/adr/0123-app-input-pillar-branch-picker.md)、
+  `docs/APP.md`、`docs/LAP.md`、`docs/JAVA-RENDERING.md` 与 `README.md`。
 - **应用输入面板时刻滚轮日/时步进（2026-12-26，已实现）**：
   时间/地点面板的“星盘时刻”和“四柱用时”字段现支持鼠标滚轮只改草稿：
   滚轮前后 ±1 小时，Shift+滚轮前后 ±1 日；字段非空用字段文本，空字段
@@ -2766,4 +2784,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0120](docs/adr/0120-qizheng-star-patterns-house-lords-dignity.md)
 - [ADR-0121](docs/adr/0121-qizheng-star-patterns-sun-moon-stars.md)
 - [ADR-0122](docs/adr/0122-app-input-time-wheel-step.md)
+- [ADR-0123](docs/adr/0123-app-input-pillar-branch-picker.md)
 - [NOTICE.md](NOTICE.md)

@@ -3234,6 +3234,15 @@ int main() {
             std::puts("year step should be disabled with four-pillar time");
             ++failures;
         }
+        const auto [picker_year_x, picker_year_y] =
+            center(panel_layout.year_pillar_pick);
+        (void)qizheng::app::handle_shell_pointer(
+            panel_state, panel_views,
+            press_at(picker_year_x, picker_year_y));
+        if (panel_state.input_picker_field != -1) {
+            std::puts("picker should be disabled with four-pillar time");
+            ++failures;
+        }
         if (!panel_state.input_edits[1]->set_text("") ||
             !panel_state.input_edits[2]->set_text("") ||
             !panel_state.input_edits[3]->set_text("") ||
@@ -3258,6 +3267,148 @@ int main() {
             panel_state.input_focus != 4) {
             std::puts("input step buttons did not update drafts");
             ++failures;
+        }
+        const libliui::core::Rect picker_content{0.0f, 0.0f, 1620.0f,
+                                                 880.0f};
+        const auto click_picker_item =
+            [&](const libliui::core::Rect& rect,
+                std::size_t index) {
+                return qizheng::app::handle_shell_pointer(
+                    panel_state, panel_views,
+                    press_at(rect.x + rect.width * 0.5f,
+                             rect.y + 18.0f +
+                                 static_cast<float>(index) * 36.0f));
+            };
+        (void)qizheng::app::handle_shell_pointer(
+            panel_state, panel_views,
+            press_at(picker_year_x, picker_year_y));
+        if (panel_state.input_picker_field != 2 ||
+            panel_state.input_picker_stem != -1) {
+            std::puts("year picker did not open at stem stage");
+            ++failures;
+        } else {
+            const auto stem_choices =
+                qizheng::app::input_picker_choices(panel_state);
+            if (stem_choices.size() != 10 ||
+                stem_choices.front().label != "甲" ||
+                stem_choices.back().label != "癸" ||
+                !stem_choices[1].checked ||
+                stem_choices[0].checked) {
+                std::puts("year picker stem labels mismatch");
+                ++failures;
+            }
+            panel_state.input_picker_rect =
+                qizheng::app::shell_input_picker_rect(
+                    panel_layout, picker_content, 2, 10);
+            if (!click_picker_item(panel_state.input_picker_rect,
+                                   0) ||
+                panel_state.input_picker_field != 2 ||
+                panel_state.input_picker_stem != 0) {
+                std::puts("year picker did not select a stem");
+                ++failures;
+            }
+            const auto branch_choices =
+                qizheng::app::input_picker_choices(panel_state);
+            if (branch_choices.size() != 6 ||
+                branch_choices.front().label != "甲子" ||
+                branch_choices.back().label != "甲戌" ||
+                branch_choices.front().checked) {
+                std::puts("year picker branch labels mismatch");
+                ++failures;
+            }
+            panel_state.input_picker_rect =
+                qizheng::app::shell_input_picker_rect(
+                    panel_layout, picker_content, 2, 6);
+            if (!click_picker_item(panel_state.input_picker_rect,
+                                   0) ||
+                panel_state.input_edits[2]->text() != "甲子" ||
+                panel_state.input_focus != 2 ||
+                panel_state.input_picker_field != -1) {
+                std::puts("year picker did not select a branch");
+                ++failures;
+            }
+        }
+        const auto [picker_month_x, picker_month_y] =
+            center(panel_layout.month_branch_pick);
+        (void)qizheng::app::handle_shell_pointer(
+            panel_state, panel_views,
+            press_at(picker_month_x, picker_month_y));
+        if (panel_state.input_picker_field != 3) {
+            std::puts("month picker did not open");
+            ++failures;
+        } else {
+            const auto month_choices =
+                qizheng::app::input_picker_choices(panel_state);
+            if (month_choices.size() != 12 ||
+                month_choices.front().label != "子" ||
+                month_choices.back().label != "亥") {
+                std::puts("month picker labels mismatch");
+                ++failures;
+            }
+            panel_state.input_picker_rect =
+                qizheng::app::shell_input_picker_rect(
+                    panel_layout, picker_content, 3, 12);
+            if (!click_picker_item(panel_state.input_picker_rect,
+                                   2) ||
+                panel_state.input_edits[3]->text() != "寅" ||
+                panel_state.input_focus != 3 ||
+                panel_state.input_picker_field != -1) {
+                std::puts("month picker did not select a branch");
+                ++failures;
+            }
+        }
+        const auto [picker_hour_x, picker_hour_y] =
+            center(panel_layout.hour_branch_pick);
+        (void)qizheng::app::handle_shell_pointer(
+            panel_state, panel_views,
+            press_at(picker_hour_x, picker_hour_y));
+        if (panel_state.input_picker_field != 4) {
+            std::puts("hour picker did not open");
+            ++failures;
+        } else {
+            panel_state.input_picker_rect =
+                qizheng::app::shell_input_picker_rect(
+                    panel_layout, picker_content, 4, 12);
+            if (!click_picker_item(panel_state.input_picker_rect,
+                                   10) ||
+                panel_state.input_edits[4]->text() != "戌" ||
+                panel_state.input_focus != 4 ||
+                panel_state.input_picker_field != -1) {
+                std::puts("hour picker did not select a branch");
+                ++failures;
+            }
+        }
+        (void)qizheng::app::handle_shell_pointer(
+            panel_state, panel_views,
+            press_at(picker_year_x, picker_year_y));
+        if (panel_state.input_picker_field != 2) {
+            std::puts("year picker did not reopen for Escape");
+            ++failures;
+        } else if (!qizheng::app::handle_shell_key(
+                       panel_state, key_event(XKB_KEY_Escape)) ||
+                   panel_state.input_picker_field != -1 ||
+                   !panel_state.input_open) {
+            std::puts("Escape did not close the picker only");
+            ++failures;
+        }
+        (void)qizheng::app::handle_shell_pointer(
+            panel_state, panel_views,
+            press_at(picker_month_x, picker_month_y));
+        if (panel_state.input_picker_field != 3) {
+            std::puts("month picker did not reopen for outside click");
+            ++failures;
+        } else {
+            panel_state.input_picker_rect =
+                qizheng::app::shell_input_picker_rect(
+                    panel_layout, picker_content, 3, 12);
+            if (!qizheng::app::handle_shell_pointer(
+                    panel_state, panel_views,
+                    press_at(1000.0f, 700.0f)) ||
+                panel_state.input_picker_field != -1 ||
+                !panel_state.input_open) {
+                std::puts("outside click did not close the picker only");
+                ++failures;
+            }
         }
         const auto [apply_x, apply_y] =
             center(panel_layout.apply_button);

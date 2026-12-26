@@ -1141,6 +1141,81 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         layout.hour_branch_prev);
         add_step_button("input.hour_branch.next", "时支下一项",
                         layout.hour_branch_next);
+        const auto add_pick_button =
+            [&](const char* id, const char* name,
+                const libliui::core::Rect& rect) {
+                libliui_canvas_agency_object object{};
+                object.struct_size = sizeof(object);
+                object.id = id;
+                object.role = "button";
+                object.name = name;
+                object.description =
+                    "打开干支选择菜单；仅改草稿，需点“应用”提交";
+                object.bounds = libliui_rect{
+                    rect.x, rect.y, rect.width, rect.height};
+                object.flags =
+                    static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_FOCUSABLE);
+                if (!steps_enabled) {
+                    object.flags |= static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_DISABLED);
+                }
+                object.actions = kClickActions;
+                object.action_count = 1;
+                objects.push_back(object);
+            };
+        add_pick_button("input.year_pillar.pick", "选择年柱",
+                        layout.year_pillar_pick);
+        add_pick_button("input.month_branch.pick", "选择月支",
+                        layout.month_branch_pick);
+        add_pick_button("input.hour_branch.pick", "选择时支",
+                        layout.hour_branch_pick);
+
+        if (state.input_picker_field >= 0) {
+            const auto choices =
+                qizheng::app::input_picker_choices(state);
+            std::vector<libliui::ui::MenuItem> items;
+            items.reserve(choices.size());
+            for (const qizheng::app::InputPickerChoice& choice :
+                 choices) {
+                items.push_back(libliui::ui::MenuItem{
+                    choice.label, {},
+                    choice.checked
+                        ? libliui::ui::MenuItemFlag::checked
+                        : libliui::ui::MenuItemFlag::none});
+            }
+            const libliui::ui::MenuDesc desc{items, -1, -1};
+            for (std::size_t index = 0; index < choices.size();
+                 ++index) {
+                const auto item_rect = libliui::ui::menu_item_rect(
+                    desc, state.input_picker_rect,
+                    static_cast<std::uint32_t>(index));
+                if (!item_rect) {
+                    continue;
+                }
+                libliui_canvas_agency_object object{};
+                object.struct_size = sizeof(object);
+                object.id = store(
+                    "input.picker." + std::to_string(index));
+                object.role = "menu_item";
+                object.name = store(choices[index].label);
+                object.value = store(choices[index].label);
+                object.description = "写入年柱/月支/时支草稿";
+                object.bounds = libliui_rect{
+                    item_rect->x, item_rect->y, item_rect->width,
+                    item_rect->height};
+                object.flags =
+                    static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_FOCUSABLE);
+                if (choices[index].checked) {
+                    object.flags |= static_cast<std::uint32_t>(
+                        LIBLIUI_AGENCY_NODE_CHECKED);
+                }
+                object.actions = kClickActions;
+                object.action_count = 1;
+                objects.push_back(object);
+            }
+        }
     }
 
     if (state.partner_open) {
@@ -1623,6 +1698,18 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               state.menu_open ? "true" : "false");
     add_state("state.input_open", "时间/地点面板展开",
               state.input_open ? "true" : "false");
+    const char* input_picker_state = "none";
+    if (state.input_picker_field == 2) {
+        input_picker_state = state.input_picker_stem < 0
+                                 ? "year_stem"
+                                 : "year_branch";
+    } else if (state.input_picker_field == 3) {
+        input_picker_state = "month_branch";
+    } else if (state.input_picker_field == 4) {
+        input_picker_state = "hour_branch";
+    }
+    add_state("state.input_picker", "输入面板干支选择菜单",
+              input_picker_state);
     add_state("state.input_error", "时间/地点输入错误",
               store(state.input_error));
     add_state("state.input_focus", "时间/地点输入焦点",
@@ -2445,6 +2532,44 @@ libliui_result LIBLIUI_CALL lap_control_action(
     } else if (composite_open &&
                ends_with(node, "composite_input.close")) {
         rect = composite_layout.close_button;
+    } else if (input_open &&
+               runtime->shell->input_picker_field >= 0 &&
+               std::string_view{node}.find("input.picker.") !=
+                   std::string_view::npos) {
+        const auto choices =
+            qizheng::app::input_picker_choices(*runtime->shell);
+        std::vector<libliui::ui::MenuItem> items;
+        items.reserve(choices.size());
+        for (const qizheng::app::InputPickerChoice& choice :
+             choices) {
+            items.push_back(libliui::ui::MenuItem{
+                choice.label, {},
+                choice.checked
+                    ? libliui::ui::MenuItemFlag::checked
+                    : libliui::ui::MenuItemFlag::none});
+        }
+        const libliui::ui::MenuDesc desc{items, -1, -1};
+        bool found = false;
+        for (std::size_t index = 0; index < choices.size();
+             ++index) {
+            if (!ends_with(
+                    node,
+                    "input.picker." + std::to_string(index))) {
+                continue;
+            }
+            const auto item_rect = libliui::ui::menu_item_rect(
+                desc, runtime->shell->input_picker_rect,
+                static_cast<std::uint32_t>(index));
+            if (!item_rect) {
+                return item_rect.error().code;
+            }
+            rect = *item_rect;
+            found = true;
+            break;
+        }
+        if (!found) {
+            return LIBLIUI_RESULT_UNSUPPORTED;
+        }
     } else if (ends_with(node, "chart_menu.qizheng") ||
                ends_with(node, "chart_menu.western") ||
                ends_with(node, "chart_menu.solar_return") ||
@@ -2518,6 +2643,15 @@ libliui_result LIBLIUI_CALL lap_control_action(
     } else if (input_open &&
                ends_with(node, "input.hour_branch.next")) {
         rect = input_layout.hour_branch_next;
+    } else if (input_open &&
+               ends_with(node, "input.year_pillar.pick")) {
+        rect = input_layout.year_pillar_pick;
+    } else if (input_open &&
+               ends_with(node, "input.month_branch.pick")) {
+        rect = input_layout.month_branch_pick;
+    } else if (input_open &&
+               ends_with(node, "input.hour_branch.pick")) {
+        rect = input_layout.hour_branch_pick;
     } else if (input_open && ends_with(node, "input.latitude")) {
         rect = input_layout.latitude_field;
     } else if (input_open && ends_with(node, "input.longitude")) {

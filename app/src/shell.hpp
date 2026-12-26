@@ -6,6 +6,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "libliui/core/canvas.hpp"
 #include "libliui/core/input.hpp"
@@ -186,6 +187,9 @@ struct ShellInputLayout {
     libliui::core::Rect month_branch_next{};
     libliui::core::Rect hour_branch_prev{};
     libliui::core::Rect hour_branch_next{};
+    libliui::core::Rect year_pillar_pick{};
+    libliui::core::Rect month_branch_pick{};
+    libliui::core::Rect hour_branch_pick{};
     libliui::core::Rect latitude_field{};
     libliui::core::Rect longitude_field{};
     libliui::core::Rect flow_age_field{};
@@ -196,6 +200,29 @@ struct ShellInputLayout {
     libliui::core::Rect apply_button{};
     libliui::core::Rect close_button{};
 };
+
+struct ShellState;
+
+/// 输入面板干支选择菜单的一项；标签指向静态文案。
+struct InputPickerChoice {
+    std::string label;
+    bool checked = false;
+};
+
+/// 干支选择菜单每项的逻辑高度与菜单宽度，供布局和 LAP 投影共用。
+inline constexpr float kInputPickerItemHeight = 36.0f;
+inline constexpr float kInputPickerWidth = 180.0f;
+
+/// 当前输入面板下拉菜单的选项：年柱先列十个天干，选定天干后列六个
+/// 相配地支；月支、时支直接列十二支。
+[[nodiscard]] std::vector<InputPickerChoice>
+input_picker_choices(const ShellState& state);
+
+/// 计算输入面板干支菜单相对面板的矩形；将菜单放在对应选择按钮下方，
+/// 超出内容区时向上/向内收拢。
+[[nodiscard]] libliui::core::Rect shell_input_picker_rect(
+    const ShellInputLayout& layout, const libliui::core::Rect& content,
+    int field, std::size_t item_count) noexcept;
 
 [[nodiscard]] ShellInputLayout shell_input_layout(
     const libliui::core::Rect& panel) noexcept;
@@ -285,6 +312,14 @@ struct ShellState {
     int input_hovered_field = -1;
     /// 0..5 对应年柱/月支/时支的减一与加一步进按钮；-1 为未悬浮。
     int input_step_hover = -1;
+    /// 0..2 对应年柱/月支/时支的选择按钮；-1 为未悬浮。
+    int input_pick_hover = -1;
+    /// 当前打开的干支选择菜单字段：2=年柱，3=月支，4=时支；-1 关闭。
+    int input_picker_field = -1;
+    /// 年柱菜单当前选定的天干（0..9）；-1 表示仍在选择天干。
+    int input_picker_stem = -1;
+    int input_picker_hover = -1;
+    libliui::core::Rect input_picker_rect{};
     int input_basis_hover = -1;
     int input_house_hover = -1;
     int input_day_hover = -1;
