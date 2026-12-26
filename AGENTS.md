@@ -193,9 +193,10 @@ ctest --test-dir build-app --output-on-failure
   见 ADR-0010/ADR-0011/ADR-0012/ADR-0014/ADR-0023/ADR-0024/ADR-0028/
   ADR-0055/ADR-0056 与 SHENSHA.md；
 - 已导入 GoodStar `styles.json`（CC BY 4.0，144 个命名星格与 7 组参数化
-  条目）并实现 131 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
+  条目）并实现 133 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
   与 `star_patterns(chart, context)`；按星曜宫支、明确宿度（日躔/月躔等）、
-  日月黄经月相、年干/年支神煞、命/身宫、人事宫及显式月支/昼夜判定，
+  日月黄经月相、年干/年支神煞、月支/时支斗杓神煞、命/身宫、人事宫及
+  显式月支/昼夜/时支判定，
   固定顺序返回标准名
   与规则摘要；
   第二批 14 条由 ADR-0074、第三批 8 条由 ADR-0077、第四批 9 条由
@@ -218,6 +219,7 @@ ctest --test-dir build-app --output-on-failure
   第二十一批 3 条由 ADR-0106 扩充；
   第二十二批 3 条由 ADR-0107 扩充；
   第二十三批 3 条由 ADR-0108 扩充；
+  第二十四批 2 条由 ADR-0109 扩充；
   仍不判断命/身度边界、神煞组合、相位、用神或庙旺加权，
   也不计算强弱/轻重；其余星格待后续；星格吉/忌/未分按来源篇名标注，盘圈与左栏摘要按绿/红/
   正文着色，LAP 新增 `state.star_pattern_natures` 与
@@ -225,7 +227,7 @@ ctest --test-dir build-app --output-on-failure
   ADR-0053/ADR-0057/ADR-0090 接入；见 ADR-0052、ADR-0053、ADR-0057、
   ADR-0074、ADR-0075、ADR-0077、ADR-0079、ADR-0080、ADR-0082、
   ADR-0083、ADR-0084、ADR-0087、ADR-0088、ADR-0089、ADR-0090、ADR-0094、
-  ADR-0096、ADR-0097、ADR-0098、ADR-0099、ADR-0100、ADR-0101、ADR-0102、ADR-0103、ADR-0104、ADR-0106、ADR-0107、ADR-0108 与
+  ADR-0096、ADR-0097、ADR-0098、ADR-0099、ADR-0100、ADR-0101、ADR-0102、ADR-0103、ADR-0104、ADR-0106、ADR-0107、ADR-0108、ADR-0109 与
   [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
 - 已实现四柱与节气月历法层：`Pillar`、`FourPillars`、
   `FourPillarsOptions`、`LateZiRule`、`pillar_name` 与 `four_pillars`；
@@ -588,6 +590,30 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政星格第二十四批（太乙抱蟾与斗杓指禄）（2026-12-26，已实现）**：
+  新增 #33 太乙抱蟾（月孛与太阴同宫、日月黄经差 90°–270°、夜生、
+  非冬月；未分）与 #45 斗杓指禄（斗杓神煞临官禄宫；未分）。太乙抱蟾
+  沿用既有弦望与非冬月口径，原文“未宫、戌亥子丑时”加验未计；斗杓
+  按 GoodStar `doushao` 表以节气月支与出生时支定位，`StarPatternContext`
+  新增可选 `hour_branch`（追加在末尾，保持既有聚合初始化兼容），应用传入
+  `request.hour_branch`；年柱仅用于满足 `shensha()` 的合法年柱校验。
+  名称表 133、吉/忌/未分 52/46/35；基础用例保持 107，上下文用例 24→26；
+  剩余 11 个命名条目与 7 组参数化条目。默认示例盘不命中两条，保持 17 条
+  命中；应用测试上下文补齐时支，5 张七政截图重拍后与上一轮逐字节相同；
+  无命中文本更新为“首批 133 条规则”。八杀朝天因公开原文（戌/未/辰命
+  与疾厄宫主入命）与 Java 规则（戌/亥命）不一致，暂缓实现。来源：
+  `src/star_pattern.cpp`、`include/qizheng/star_pattern.hpp`、
+  `tests/chart_test.cpp`、`app/src/view_model.cpp`、`app/src/wheel.cpp`、
+  `app/tests/app_test.cpp`；决定见
+  [ADR-0109](docs/adr/0109-qizheng-star-patterns-taiyi-doushao.md)、
+  `docs/STAR_PATTERNS.md`、`docs/APP.md`、`docs/LAP.md`、
+  `docs/GOODSTAR-DATA.md` 与 `docs/JAVA-RENDERING.md`。公开核对：
+  [维基文库·古今图书集成艺术典第571卷](https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7)、
+  [星命溯源·太乙抱蟾](https://www.shidianguji.com/zh/book/SK1603/chapter/1m1emj9q33d4i)、
+  [张果星宗·诸星次格与星经杂著](https://book.wiki/v7/reader/?book=gj-001637&ch=2)。
+  环层调研：本机 Java 高分辨率观察图与 `full_`/`half_` 环配置确认默认
+  七政盘不显示独立度主环或二十四山层（二十四山属 `compass_` 罗盘配置），
+  默认层序与现有应用一致，本轮不新增环层。
 - **七政星格第二十三批（木炁连枝、木计逢鱼与金水从阳）（2026-12-26，已实现）**：
   新增 #76 木炁连枝（命宫或官禄宫在寅亥且木、炁、孛皆在寅亥；未分）、
   #79 木计逢鱼（木、计同宫且木在亥；未分）、#132 金水从阳（日、金、水
@@ -2428,4 +2454,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0106](docs/adr/0106-qizheng-star-patterns-sun-moon-batch.md)
 - [ADR-0107](docs/adr/0107-qizheng-star-patterns-all-regents-direction.md)
 - [ADR-0108](docs/adr/0108-qizheng-star-patterns-wood-venus-batch.md)
+- [ADR-0109](docs/adr/0109-qizheng-star-patterns-taiyi-doushao.md)
 - [NOTICE.md](NOTICE.md)

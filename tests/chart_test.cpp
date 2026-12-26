@@ -371,7 +371,7 @@ int main() {
             ++failures;
         }
 
-        const std::array<std::string_view, 131> kNames = {
+        const std::array<std::string_view, 133> kNames = {
             "七政入垣", "五曜连珠", "众曜拱南", "出干入坤",
             "出干入巽", "刃临妻位",
             "刃雄守命", "勾陈镇殿", "双鱼戏水", "君臣庆会",
@@ -380,11 +380,11 @@ int main() {
             "土在木宫", "土埋双女", "土好宝瓶", "土孛混杂", "土居水地",
             "土日合照",
             "土水相激", "土罗相会", "土荧相会", "土计掩月", "土金坚实",
-            "地雌战室", "天地开明", "天狗临儿",
+            "地雌战室", "天地开明", "天狗临儿", "太乙抱蟾",
             "太白居垣", "孛犯太阳", "孛罗交战", "孤月独明", "孤阳无辅",
             "寒月单行",
             "山泽沉埋", "山泽通气",
-            "岁星居垣", "戴天履地",
+            "岁星居垣", "戴天履地", "斗杓指禄",
             "日东月西",
             "日出扶桑", "日到日躔", "日北月南", "日南月北", "日居日位",
             "日居月位", "日帝居阳",
@@ -2407,10 +2407,128 @@ int main() {
                 ++failures;
             }
         }
+        constexpr std::size_t taiyi_cases = 1;
+        {
+            qizheng::Chart candidate = neutral;
+            set_palace(candidate, qizheng::ChartBody::Moon,
+                       qizheng::EarthlyBranch::Wu);
+            set_palace(candidate, qizheng::ChartBody::YueBei,
+                       qizheng::EarthlyBranch::Wu);
+            set_longitude(candidate, qizheng::ChartBody::Sun, 0.0);
+            set_longitude(candidate, qizheng::ChartBody::Moon, 180.0);
+            const qizheng::StarPatternContext context{
+                qizheng::EarthlyBranch::Yin, false};
+            const auto matching =
+                qizheng::star_patterns(candidate, context);
+            bool found = false;
+            for (const qizheng::StarPatternMatch& hit : matching) {
+                if (check_context_match(
+                        hit, "太乙抱蟾",
+                        qizheng::StarPatternNature::Unclassified)) {
+                    found = true;
+                }
+            }
+            const auto day = qizheng::star_patterns(
+                candidate,
+                qizheng::StarPatternContext{
+                    qizheng::EarthlyBranch::Yin, true});
+            const auto winter = qizheng::star_patterns(
+                candidate,
+                qizheng::StarPatternContext{
+                    qizheng::EarthlyBranch::Hai, false});
+            qizheng::Chart not_quarter = candidate;
+            set_longitude(not_quarter, qizheng::ChartBody::Moon, 10.0);
+            const auto non_phase = qizheng::star_patterns(
+                not_quarter, context);
+            qizheng::Chart separate = neutral;
+            set_palace(separate, qizheng::ChartBody::Moon,
+                       qizheng::EarthlyBranch::Wu);
+            set_palace(separate, qizheng::ChartBody::YueBei,
+                       qizheng::EarthlyBranch::Wei);
+            set_longitude(separate, qizheng::ChartBody::Sun, 0.0);
+            set_longitude(separate, qizheng::ChartBody::Moon, 180.0);
+            const auto different =
+                qizheng::star_patterns(separate, context);
+            const auto no_month = qizheng::star_patterns(
+                candidate,
+                qizheng::StarPatternContext{std::nullopt, false});
+            const auto no_day = qizheng::star_patterns(
+                candidate,
+                qizheng::StarPatternContext{
+                    qizheng::EarthlyBranch::Yin, std::nullopt});
+            if (!found || has_match(day, "太乙抱蟾") ||
+                has_match(winter, "太乙抱蟾") ||
+                has_match(non_phase, "太乙抱蟾") ||
+                has_match(different, "太乙抱蟾") ||
+                has_match(no_month, "太乙抱蟾") ||
+                has_match(no_day, "太乙抱蟾")) {
+                std::puts("taiyi star pattern mismatch");
+                ++failures;
+            }
+        }
+        constexpr std::size_t doushao_cases = 1;
+        {
+            qizheng::Chart candidate = neutral;
+            candidate.life.palace = qizheng::EarthlyBranch::Hai;
+            const qizheng::StarPatternContext context{
+                qizheng::EarthlyBranch::Yin, std::nullopt,
+                qizheng::HeavenlyStem::Jia,
+                qizheng::EarthlyBranch::Zi,
+                qizheng::EarthlyBranch::Xu};
+            const auto matching =
+                qizheng::star_patterns(candidate, context);
+            bool found = false;
+            for (const qizheng::StarPatternMatch& hit : matching) {
+                if (check_context_match(
+                        hit, "斗杓指禄",
+                        qizheng::StarPatternNature::Unclassified)) {
+                    found = true;
+                }
+            }
+            qizheng::Chart wrong_life = neutral;
+            wrong_life.life.palace = qizheng::EarthlyBranch::Zi;
+            const auto bad_life =
+                qizheng::star_patterns(wrong_life, context);
+            const auto wrong_hour = qizheng::star_patterns(
+                candidate,
+                qizheng::StarPatternContext{
+                    qizheng::EarthlyBranch::Yin, std::nullopt,
+                    qizheng::HeavenlyStem::Jia,
+                    qizheng::EarthlyBranch::Zi,
+                    qizheng::EarthlyBranch::Zi});
+            const auto no_month = qizheng::star_patterns(
+                candidate,
+                qizheng::StarPatternContext{
+                    std::nullopt, std::nullopt,
+                    qizheng::HeavenlyStem::Jia,
+                    qizheng::EarthlyBranch::Zi,
+                    qizheng::EarthlyBranch::Xu});
+            const auto no_hour = qizheng::star_patterns(
+                candidate,
+                qizheng::StarPatternContext{
+                    qizheng::EarthlyBranch::Yin, std::nullopt,
+                    qizheng::HeavenlyStem::Jia,
+                    qizheng::EarthlyBranch::Zi});
+            const auto no_year = qizheng::star_patterns(
+                candidate,
+                qizheng::StarPatternContext{
+                    qizheng::EarthlyBranch::Yin, std::nullopt,
+                    std::nullopt, std::nullopt,
+                    qizheng::EarthlyBranch::Xu});
+            if (!found || has_match(bad_life, "斗杓指禄") ||
+                has_match(wrong_hour, "斗杓指禄") ||
+                has_match(no_month, "斗杓指禄") ||
+                has_match(no_hour, "斗杓指禄") ||
+                has_match(no_year, "斗杓指禄")) {
+                std::puts("doushao star pattern mismatch");
+                ++failures;
+            }
+        }
         if (cases.size() + month_cases.size() + day_cases.size() +
                 month_pair_cases.size() + fire_moon_cases +
                 jin_yue_cases + moon_phase_cases +
-                cold_moon_cases + year_shensha_cases !=
+                cold_moon_cases + year_shensha_cases +
+                taiyi_cases + doushao_cases !=
             kNames.size()) {
             std::puts("star pattern context test list mismatch");
             ++failures;

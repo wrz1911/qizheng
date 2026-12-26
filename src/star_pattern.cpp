@@ -121,14 +121,15 @@ namespace {
     return true;
 }
 
-[[nodiscard]] std::optional<ShenshaResult> year_shensha(
+[[nodiscard]] std::optional<ShenshaResult> shensha_for_context(
     const StarPatternContext& context) {
     if (!context.year_stem || !context.year_branch) {
         return std::nullopt;
     }
     auto result = shensha(ShenshaInput{
         *context.year_stem, *context.year_branch,
-        EarthlyBranch::Zi, EarthlyBranch::Zi});
+        context.month_branch.value_or(EarthlyBranch::Zi),
+        context.hour_branch.value_or(EarthlyBranch::Zi)});
     if (!result) {
         return std::nullopt;
     }
@@ -218,7 +219,7 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
             StarPatternMatch{name, rule, nature_for(name)});
     };
     const std::optional<ShenshaResult> year_shensha_result =
-        year_shensha(context);
+        shensha_for_context(context);
 
     // GoodStar styles.json #1 七政入垣
     if (in_palace(chart, ChartBody::Sun, {EarthlyBranch::Wu}) &&
@@ -473,6 +474,17 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
             add("天狗临儿", "年支天狗临子女宫");
         }
     }
+    // #33 太乙抱蟾
+    if (together(chart, ChartBody::Moon, ChartBody::YueBei) &&
+        moon_between_quarters(chart) && day_is(context, false) &&
+        month_in(context, {EarthlyBranch::Yin, EarthlyBranch::Mao,
+                           EarthlyBranch::Chen, EarthlyBranch::Si,
+                           EarthlyBranch::Wu, EarthlyBranch::Wei,
+                           EarthlyBranch::Shen, EarthlyBranch::You,
+                           EarthlyBranch::Xu})) {
+        add("太乙抱蟾",
+            "月孛与太阴同宫，月相在上弦至下弦之间，夜生且非冬月（未宫、戌亥子丑时未计）");
+    }
     // #34 太白居垣
     if (in_palace(chart, ChartBody::Venus,
                   {EarthlyBranch::Chen, EarthlyBranch::You})) {
@@ -533,6 +545,17 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
         in_palace(chart, ChartBody::Moon,
                   {EarthlyBranch::Shen, EarthlyBranch::Si})) {
         add("戴天履地", "命宫在亥，太阴在申或巳");
+    }
+    // #45 斗杓指禄
+    if (year_shensha_result && context.month_branch &&
+        context.hour_branch) {
+        const auto doushao =
+            shensha_branch_of(*year_shensha_result, "doushao");
+        const auto career =
+            branch_of_house(House::Career, chart.life.palace);
+        if (doushao && career && *doushao == *career) {
+            add("斗杓指禄", "斗杓临官禄宫（按生月与生时起斗杓）");
+        }
     }
     // #46 日东月西
     if (in_palace(chart, ChartBody::Sun,

@@ -182,11 +182,12 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
 - 内容：144 个命名星格、7 组按宫/星/神煞名组合的参数化条目，以及各条
   `sources`（书名、版本、卷次、篇名、维基文库/扫描页链接与原文）；
   文件不再细分机读条件。
-- 实现：当前 131 条可由 `Chart`、日月黄经月相、年柱神煞与显式出生月支/昼夜上下文判定的规则编码于
+- 实现：当前 133 条可由 `Chart`、日月黄经月相、年柱神煞、月支/时支斗杓
+  神煞与显式出生月支/昼夜/时支上下文判定的规则编码于
   [`../src/star_pattern.cpp`](../src/star_pattern.cpp)，API 为
-  `qizheng::star_patterns(chart, StarPatternContext{month_branch, day_birth, year_stem, year_branch})`
+  `qizheng::star_patterns(chart, StarPatternContext{month_branch, day_birth, year_stem, year_branch, hour_branch})`
   （单参数重载以空上下文调用）；规则原文对照、取义与未实现边界见
-  [STAR_PATTERNS.md](STAR_PATTERNS.md)。剩余 13 个命名条目与 7 组
+  [STAR_PATTERNS.md](STAR_PATTERNS.md)。剩余 11 个命名条目与 7 组
   参数化条目尚未实现；吉/忌/未分只按来源篇名中的“合格”“忌格/愚格”
   标注（ADR-0075），不作强弱推断；本轮不生成派生 C++ 字符串表，直接
   保留原文件。
@@ -194,6 +195,9 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
   福宫坐刃、雄破禄宫）直接复用 `shensha.json` 的
   `yangren`/`tianxiong`/`dici`/`tiangou` 表；年柱由 `StarPatternContext`
   显式提供，不复制 Java 资源。
+- 斗杓指禄复用 `shensha.json` 的 `doushao` 表（月支/时支索引）；
+  `StarPatternContext` 新增可选出生时支，年柱仅用于满足神煞输入校验，
+  不复制 Java 资源。
 - 第十九批的水涵蟾魄、炁孛朝斗、玉猿守昆只使用星曜宫支、宿度与命度主，
   不增加神煞表读取；取义与分类见
   [STAR_PATTERNS.md](STAR_PATTERNS.md) 与
@@ -218,6 +222,11 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
   未计。取义与分类见
   [STAR_PATTERNS.md](STAR_PATTERNS.md) 与
   [ADR-0108](adr/0108-qizheng-star-patterns-wood-venus-batch.md)。
+- 第二十四批的太乙抱蟾复用既有弦望（日月黄经差 90°–270°）、夜生与
+  非冬月条件；斗杓指禄以 `doushao` 表按生月（节气月支）与生时支定位，
+  与官禄宫宫支比较。取义与分类见
+  [STAR_PATTERNS.md](STAR_PATTERNS.md) 与
+  [ADR-0109](adr/0109-qizheng-star-patterns-taiyi-doushao.md)。
 - 修改说明：`third_party/goodstar/styles.json` 保持逐字节不变；规则实现
   是独立 C++ 条件，不复制 Moira GPL 代码或资源。
 
@@ -250,7 +259,7 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
   [HUAYAO.md](HUAYAO.md)。
 - 神煞 99 张表、七条规则与干神/卦气见 [SHENSHA.md](SHENSHA.md)。
 - 星格 `styles.json` 已导入（144 个命名星格、7 组参数化条目），当前
-  131 条规则见 [STAR_PATTERNS.md](STAR_PATTERNS.md)；其余条目尚未实现。
+  133 条规则见 [STAR_PATTERNS.md](STAR_PATTERNS.md)；其余条目尚未实现。
   更新星格数据时保持 `third_party/goodstar/styles.json` 与固定提交
   原文件逐字节一致；规则表变更后同步更新 [STAR_PATTERNS.md](STAR_PATTERNS.md)。
 - 当前宿制只实现了 `MansionScheme::Shoushi`（授时历黄道宿度）；
@@ -272,7 +281,7 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
 
 以下内容尚未实现，或数据尚未导入，不能视为已实现：
 
-- 《郑氏星案》四十盘；星格其余条目（当前实现 131 条明确规则）。
+- 《郑氏星案》四十盘；星格其余条目（当前实现 133 条明确规则）。
 
 何柏良《中国古代天文基本参考星表》目前只导入了 GoodStar 整理出的 28+2
 距星条目；更广泛的星表内容尚未导入。传播距星数据时仍须同时署名原星表。
