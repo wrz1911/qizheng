@@ -465,6 +465,14 @@ ctest --test-dir build-app --output-on-failure
   与落宫；不调用星历、不写入 `Chart`、不参与相位，不改变组合盘、盘种、
   界面、LAP 或截图；见
   [ADR-0160](docs/adr/0160-western-chart-midpoints.md)；
+- 已实现西洋中点相位领域：新增 `MidpointAspectOptions`、
+  `MidpointAspect`、`MidpointAspectSet` 与 `midpoint_aspects`；以
+  12 锚点组成的 66 个较短弧中点为被相位点，检查组成锚点外的第三锚点，
+  匹配合/六合/刑/拱/冲五个主相位；默认容许度 1.5° 且可显式覆盖；
+  不调用星历、不要求宫头或黄纬、不修改 `Chart`、既有相位表、盘种、
+  界面或 LAP；不包含对点独立相位、中点与中点相位、中点树、90° 盘或
+  次相位；见
+  [ADR-0165](docs/adr/0165-western-midpoint-aspects.md)；
 - 已实现西洋法达（Firdaria）领域：新增 `FirdariaRuler`、
   `FirdariaNodePlacement`、`FirdariaOptions`、`FirdariaSubperiod`、
   `FirdariaMajorPeriod`、`FirdariaSet`、`FirdariaMoment`、
@@ -712,8 +720,8 @@ ctest --test-dir build-app --output-on-failure
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星、小行星、ACG 与主限；宫制、相位/容许度、
-  交点/莉莉丝、七点、独立中点表、法达、小限年度/月度、古典尊贵、
-  映点与赤纬核心
+  交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度、
+  古典尊贵、映点与赤纬核心
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -733,7 +741,11 @@ ctest --test-dir build-app --output-on-failure
   仍未实现；
 - 西洋独立中点表已新增独立 API（ADR-0160）：十曜、上升、中天共 66 对，
   返回较短弧中点与对点、星座/落宫；尚未接入 `Chart`、相位、盘面或
-  LAP，且不计算中点相位；
+  LAP；更多中点锚点尚未实现；
+- 西洋中点相位已有独立领域 API（ADR-0165）：第三锚点对 66 个较短弧
+  中点的五个主相位，默认 1.5° 且可覆盖；尚未接入 `Chart`、相位表、
+  盘面或 LAP；不包含对点独立相位、中点与中点相位、中点树、90° 盘、
+  宫头触发、次相位、按星体容许度或相位搜索；
 - 西洋法达已有独立领域 API（ADR-0161）：七曜主周期、七等分子周期、
   昼/夜序、节点位置、是否含节点与 1/2 轮重复；尚未接入应用盘面或
   LAP，节点主周期不细分，现代 AB 比例法与中世纪小限等尚未实现；
@@ -801,6 +813,26 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **中点相位（Midpoint Aspects）（2026-12-26，已实现）**：
+  缺口对照此前指出独立中点表已有、但中点相位仍缺。公开中点资料把中点视为
+  敏感点，其他行星或角度可对其形成相位；常用中点容许度小于普通本命
+  相位，常见入口默认约 1.5°（个别作者建议 1.5°–3°），并无所有作者统一
+  的硬规则。本轮定义 `midpoint_aspects`：以 `chart_midpoints` 相同的
+  较短弧 direct 中点为被相位点，检查除组成锚点外的第三锚点，只算合/
+  六合/刑/拱/冲五个主相位；五个主相位共用 `orb_deg`，默认 1.5° 且可
+  覆盖；对点接触以冲相出现在 direct 上，不重复输出对点合相；不要求
+  宫头、GAST、地点或黄纬。新增 `MidpointAspectOptions`、`MidpointAspect`、
+  `MidpointAspectSet` 与 `midpoint_aspects`；结果按中点对顺序再按触发锚点
+  顺序排列，每对最多一条最佳匹配；不调用星历、不改 `Chart`、既有相位表、
+  盘种、界面或 LAP；不包含对点独立相位、中点与中点相位、中点树、90° 盘、
+  宫头触发、次相位、按星体容许度或相位搜索。桩测试覆盖全部 12 锚点、
+  合/六合/刑/拱/冲、直接对点以冲相出现、排除组成锚点、结果顺序、默认
+  1.5° 与自定义 1.0°、缺星曜/非有限输入/非法容许度；真实 DE440s 核对
+  与独立中点表一致、五个主相位、角距/偏差与默认 1.5°。来源：
+  Wikipedia `Midpoint (astrology)`、公开中点接触/容许度讨论与既有
+  ADR-0160；决定见 [ADR-0165](docs/adr/0165-western-midpoint-aspects.md)
+  与 `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）
+  与全部 29 条 LAP 通过。
 - **映点与赤纬（Antiscia and Declination）（2026-12-26，已实现）**：
   缺口对照把映点、赤纬列为古典参数中的缺口。公开传统中，映点是黄道
   度数关于 0° Cancer 与 0° Capricorn 至点轴的镜像：映点为
@@ -1032,8 +1064,8 @@ ctest --test-dir build-app --output-on-failure
   这些资料只当功能清单和行为边界，不复制其反编译代码、字符串表、数据表
   或资源；须用公开标准/传统规则/公开星表自实现，沿用无 SWE、JPL DE 与
   现有许可链。优先级建议：P0 宫制、相位/容许度、交点/莉莉丝、时区/城市
-  库；P1 小限日度/中世纪、黄道释放、希腊十年、中点相位、其余古典参数与行星
-  时；P2 三限/时空/马盘/重置/独立天象/主限/泛音、恒星、ACG 与 Java 盘面
+  库；P1 小限日度/中世纪、黄道释放、希腊十年、其余古典参数与行星时；
+  P2 三限/时空/马盘/重置/独立天象/主限/泛音、恒星、ACG 与 Java 盘面
   补齐。详见 [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)。
 - **七政当前年柱与农历月日（2026-12-26，已实现）**：
   Java `ChartData` 的 `show_now` 当前块含当前年柱、虚岁、农历月日与
@@ -3871,4 +3903,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0162](docs/adr/0162-western-profections.md)
 - [ADR-0163](docs/adr/0163-western-essential-dignities.md)
 - [ADR-0164](docs/adr/0164-western-antiscia-declination.md)
+- [ADR-0165](docs/adr/0165-western-midpoint-aspects.md)
 - [NOTICE.md](NOTICE.md)

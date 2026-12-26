@@ -61,6 +61,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 月球交点/平莉莉丝独立虚点 API（未接入盘面）、
 > 七赫尔墨斯点独立领域 API（未接入盘面）、
 > 独立中点表领域 API（未接入盘面）、
+> 中点相位领域 API（未接入盘面）、
 > 法达主/子周期领域 API（未接入盘面）、
 > 小限年度/月度领域 API（未接入盘面）、
 > 古典尊贵领域 API（未接入盘面）、
@@ -141,6 +142,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 西洋交点与平莉莉丝虚点领域：新增 `NodeModel`、`LunarPointKind`、`LunarPointPosition`、`LunarPointSet` 与 `lunar_point_positions`；显式选择真/平交点，返回北/南交点与平莉莉丝的黄经、±0.5 天中心差分速度、逆行、星座/度数与落宫；调用方显式提供 TDB 与 `HouseCusps`，provider 失败、宫头不覆盖或非法输入返回错误；新增 `lunar_point_name`；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0158](docs/adr/0158-western-lunar-points.md)；
 - [x] 七赫尔墨斯点领域：新增 `LotKind`、`LotPosition`、`LotSet`、`hermetic_lots` 与 `lot_name`；按公开昼夜公式计算福点、精神点、爱欲点、必然点、勇气点、胜利点、复仇点，返回黄经、星座/度数与落宫；昼夜沿用 `part_of_fortune` 的太阳几何高度判定；要求七颗古典星曜、上升点、宫头与地点有效；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0159](docs/adr/0159-western-hermetic-lots.md)；
 - [x] 独立中点表领域：新增 `MidpointAnchor`、`MidpointPosition`、`MidpointSet`、`chart_midpoints` 与 `midpoint_anchor_name`；十曜、上升、中天两两组合共 66 对，按与组合中点盘相同的较短弧规则给出 `direct`/`opposite` 极点、星座/度数与落宫；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0160](docs/adr/0160-western-chart-midpoints.md)；
+- [x] 西洋中点相位领域：新增 `MidpointAspectOptions`、`MidpointAspect`、`MidpointAspectSet` 与 `midpoint_aspects`；第三锚点对 66 个较短弧中点求五个主相位，排除组成锚点，默认容许度 1.5° 且可显式覆盖；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0165](docs/adr/0165-western-midpoint-aspects.md)；
 - [x] 西洋法达（Firdaria）领域：新增 `FirdariaRuler`、`FirdariaNodePlacement`、`FirdariaOptions`、`FirdariaSubperiod`、`FirdariaMajorPeriod`、`FirdariaSet`、`FirdariaMoment`、`firdaria_periods`、`firdaria_at` 与 `firdaria_ruler_name`；实现七曜主周期与七等分子周期、昼夜序、南北交点位置、是否含节点与 1/2 轮选项；年长默认 365.2422 天且可覆写；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0161](docs/adr/0161-western-firdaria.md)；
 - [x] 西洋小限（Profections）领域：新增 `ProfectionRuler`、`ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、`ProfectionResult`、`profection_at` 与 `profection_ruler_name`；实现年龄 0 起的年度整宫小限、十二等分月度小限、可选起点与顺/逆计数方向；年长默认 365.2422 天且可覆写；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0162](docs/adr/0162-western-profections.md)；
 - [x] 西洋古典尊贵（Essential Dignities）领域：新增 `ClassicalRuler`、`TriplicitySystem`、`TermSystem`、`DignityOptions`、`TriplicityRulers`、`ClassicalDignity`、`ClassicalDignitySet`、`classical_dignities` 与 `classical_ruler_name`；实现七古典行星的庙、旺、三分、界、十度与陷、弱；三分支持多罗修斯/托勒密体系，界支持埃及/托勒密体系，十度采用迦勒底顺序；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0163](docs/adr/0163-western-essential-dignities.md)；
@@ -283,6 +285,9 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   中天两两组合的 66 对独立中点，返回较短弧中点、对点、星座/度数与
   落宫；不写入 `Chart` 或计算中点相位，见
   [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::midpoint_aspects(chart, options)`：求第三锚点对
+  66 个独立中点的五个主相位；默认容许度 1.5° 且可覆盖；不写入
+  `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::firdaria_periods(chart, options)`：求法达主周期和
   七等分子周期表；`firdaria_at(chart, target_jd_tdb, options)` 求目标
   TDB 所在主/子周期；不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
@@ -618,6 +623,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0162](docs/adr/0162-western-profections.md)：西洋小限（Profections）
 - [ADR-0163](docs/adr/0163-western-essential-dignities.md)：西洋古典尊贵（Essential Dignities）
 - [ADR-0164](docs/adr/0164-western-antiscia-declination.md)：西洋映点与赤纬
+- [ADR-0165](docs/adr/0165-western-midpoint-aspects.md)：西洋中点相位
 - [ADR-0127](docs/adr/0127-qizheng-star-pattern-ring-tip.md)：七政星格外环标签点击提示
 - [ADR-0128](docs/adr/0128-qizheng-shensha-ring-tip.md)：七政神煞环标签点击提示
 - [ADR-0129](docs/adr/0129-qizheng-flow-shensha-ring-tip.md)：七政流年神煞环标签点击提示

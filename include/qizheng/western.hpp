@@ -333,6 +333,47 @@ midpoint_anchor_name(MidpointAnchor anchor) noexcept;
 [[nodiscard]] std::string_view
 chart_point_name(ChartPoint point) noexcept;
 
+/// 中点相位选项；五个主相位共用 `orb_deg`，默认 1.5° 是本项目的中点
+/// 入口默认值，可由调用方覆盖；次相位不参与本函数。
+struct MidpointAspectOptions {
+    double orb_deg = 1.5;
+};
+
+/// 一条“第三锚点对本命中点（较短弧中点）的相位”。
+///
+/// `first`/`second` 组成中点并按枚举顺序排列；`trigger` 是形成相位的
+/// 第三个锚点，排除组成中点的两个锚点。中点以较短弧中点（`direct`）为
+/// 基准，对点接触会以冲相出现在 `direct` 上，不重复检查对点并另记合相。
+/// `kind` 只取五个主相位；`midpoint_longitude_deg` 是归一化后的 direct
+/// 中点黄经，`orb_deg` 是相对精确相位的偏差。
+struct MidpointAspect {
+    MidpointAnchor first = MidpointAnchor::Sun;
+    MidpointAnchor second = MidpointAnchor::Moon;
+    MidpointAnchor trigger = MidpointAnchor::Mercury;
+    AspectKind kind = AspectKind::Conjunction;
+    double midpoint_longitude_deg = 0.0;
+    double exact_angle_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 中点相位结果；`aspects` 按中点锚点对顺序、再按触发锚点顺序排列。
+struct MidpointAspectSet {
+    double allowed_orb_deg = 1.5;
+    std::vector<MidpointAspect> aspects;
+};
+
+/// 求十二锚点所成 66 个独立中点对第三锚点的五个主相位。
+///
+/// 十曜、上升、中天须齐全且黄经有限；不要求宫头，也不调用星历。对每个
+/// `first < second` 的中点，检查除组成锚点外的十个锚点，以较短弧中点
+/// 为被相位点，按 `options.orb_deg` 匹配合/六合/刑/拱/冲五项主相位。
+/// 不计算对点的独立相位、中点与中点之间的相位、宫头触发或次相位；不写入
+/// `Chart`、不修改盘种或界面。
+[[nodiscard]] std::expected<MidpointAspectSet, std::string>
+midpoint_aspects(const Chart& chart,
+                 const MidpointAspectOptions& options = {});
+
 /// 月球交点的取法；必须由调用方显式选择，不设默认偏好。
 enum class NodeModel : std::uint8_t {
     TrueNode,  // 瞬时/振动升交点

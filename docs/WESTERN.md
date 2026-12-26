@@ -256,8 +256,34 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   “木星”“土星”“天王星”“海王星”“冥王星”“上升”“中天”，未知
   枚举为空；
 - 中点表是独立领域 API：不写入 `Chart`、不参与相位、现有宫位表、盘种
-  视图、LAP 或界面；不计算中点相位，也不计算中点与星曜的相位；不改写
-  组合中点盘。见 [ADR-0160](adr/0160-western-chart-midpoints.md)。
+  视图、LAP 或界面；本函数本身不计算中点相位，相位由
+  `midpoint_aspects` 单独提供；不改写组合中点盘。见
+  [ADR-0160](adr/0160-western-chart-midpoints.md)。
+
+### 中点相位（Midpoint Aspects）
+
+`western::midpoint_aspects(chart, options)` 求第三锚点对 66 个独立
+中点的相位：
+
+- 组成中点必须是按枚举顺序排列的 `first < second`；触发锚点
+  `trigger` 是除组成锚点外的第三个 12 锚点之一，不会把组成中点本身
+  作为触发点；
+- 以 `chart_midpoints` 相同的较短弧中点（`direct`）为被相位点。第三
+  锚点落在对点附近时，会在 `direct` 上表现为冲相，不再重复输出对点
+  合相；不另设对点独立相位表；
+- 只计算五个主相位（合 0°、六合 60°、刑 90°、拱 120°、冲 180°），
+  五个主相位共用 `MidpointAspectOptions::orb_deg`，默认 1.5°（本项目
+  中点入口默认值，可由调用方覆盖）。次相位不参与；每一对中点/触发点
+  最多返回误差最小的一个相位；
+- 结果 `MidpointAspectSet` 按中点对顺序、再按触发点顺序排列；
+  `MidpointAspect` 保存组成锚点、触发点、相位类型、`direct` 中点黄经、
+  精确角、角距与 `orb_deg` 偏差。`MidpointAspectSet::allowed_orb_deg`
+  保存本次采用的容许度；
+- 需要十曜、上升与中天黄经有限；不调用星历、不需要宫头、GAST、地点或
+  星体黄纬，也不修改 `Chart`。不包含对点独立相位、中点与中点相位、
+  中点树、90° 盘、宫头触发、次相位、按星体分别设置容许度、入相/出相、
+  相位搜索或盘面显示。见
+  [ADR-0165](adr/0165-western-midpoint-aspects.md)。
 
 ### 月球交点与平莉莉丝（虚点）
 
@@ -918,6 +944,10 @@ const auto lots = *qizheng::western::hermetic_lots(chart);
 // 独立中点表：十曜、上升与中天共 66 对；每对含 direct/opposite 极点。
 const auto midpoints = *qizheng::western::chart_midpoints(chart);
 
+// 中点相位：第三锚点对 66 个较短弧中点的五个主相位，默认 1.5°。
+const auto midpoint_aspects =
+    *qizheng::western::midpoint_aspects(chart);
+
 // 法达：默认含节点、75 年一轮；options 可切换节点位、是否含节点与两轮。
 const auto firdaria = *qizheng::western::firdaria_periods(chart);
 const auto firdaria_now =
@@ -1058,6 +1088,14 @@ const qizheng::western::CompositeChart composite =
     黄经、非有限上升/中天、非有限宫头与宫头不覆盖；
   - 真实 DE440s 本命盘核对 66 对、首尾顺序、对点为 `direct + 180°`、
     星座/落宫一致，以及日月中点与盘上黄经按同一公式一致。
+- 中点相位（ADR-0165）：
+  - 桩盘以全部 12 锚点核对 66 个中点上的合/六合/刑/拱/冲、direct
+    对点以冲相出现、排除组成锚点与结果顺序；
+  - 核对每条结果的 direct 中点、精确角、角距、偏差与容许度，核对默认
+    1.5° 与自定义 1.0° 的包含/排除；确认中点相位不依赖宫头与黄纬；
+  - 错误路径覆盖缺星曜、非有限黄经、非有限上升/中天与非法容许度；
+  - 真实 DE440s 核对与独立中点表 direct 黄经一致、锚点顺序、五个主
+    相位一致性以及默认 1.5°。
 - 法达（ADR-0161）：
   - 桩盘以太阳 0°、赤道地点、真黄赤交角与 GAST 0°/180° 区分昼夜，
     核对昼生/夜生主周期顺序、起止年龄与 TDB、七个子周期及其迦勒底
@@ -1272,11 +1310,14 @@ const qizheng::western::CompositeChart composite =
   福点尚未实现（流年自身/关系第二盘/推运本命福点已接入；比较盘两张
   轮盘各自显示本命福点，十曜表不单列福点行）；
 - 七赫尔墨斯点已有独立领域 API（ADR-0159），不进入 `Chart`、相位、
-  现有宫位表或盘面；其他传统变体、177 项阿拉伯点全表与中点相位
-  尚未实现；
+  现有宫位表或盘面；其他传统变体与 177 项阿拉伯点全表尚未实现；
 - 独立中点表已有独立领域 API（ADR-0160）：十曜、上升、中天共 66 对，
   含较短弧中点与对点、星座与落宫；尚未进入 `Chart`、相位、现有宫位表、
-  盘种视图或界面，中点相位与更多中点锚点尚未实现；
+  盘种视图或界面，更多中点锚点尚未实现；
+- 中点相位已有独立领域 API（ADR-0165）：第三锚点对 66 个较短弧中点的
+  五个主相位，默认 1.5° 且可覆盖；尚未进入 `Chart`、相位表、盘面或
+  LAP；不包含对点独立相位、中点与中点相位、中点树、90° 盘、宫头触发、
+  次相位、按星体容许度或相位搜索；
 - 法达已有独立领域 API（ADR-0161）：主/子周期、昼夜序、节点位、是否
   含节点与可选两轮；尚未接入应用盘面或 LAP；节点主周期不细分，现代
   AB 比例法与中世纪小限等尚未实现；
@@ -1383,6 +1424,14 @@ const qizheng::western::CompositeChart composite =
   入口默认容许度、赤纬平行的入口默认容许度均已在代码与文档中显式标注，
   不声称是各传统作者统一的唯一数值，也不复制任何软件的代码、数据表、
   字符串表或资源。
+- 中点相位沿用 [ADR-0160](adr/0160-western-chart-midpoints.md) 与
+  组合中点盘的较短弧中点定义；公开中点概念参考
+  [Midpoint (astrology)](https://en.wikipedia.org/wiki/Midpoint_(astrology))，
+  中点接触与容许度的讨论参考
+  [Midpoints: Calculation, Dials and Planetary Pictures](https://astrobot.chat/en/library/knowledge/techniques/modern/midpoint_techniques)
+  与 [Astrological Association Journal](https://www.astrologicalassociation.com/wp-content/uploads/2021/05/c20203202-1.pdf)；
+  本仓库只使用公开概念与自身统一相位引擎，不复制其代码、数据表、
+  字符串表或资源。1.5° 是本项目的中点入口默认值，可显式覆盖。
 
 详见 [ADR-0016](adr/0016-western-astrology-and-chart-menu.md) 的范围与
 推进顺序。

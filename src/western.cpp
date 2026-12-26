@@ -2505,6 +2505,66 @@ declination_aspects(
     return result;
 }
 
+std::expected<MidpointAspectSet, std::string>
+midpoint_aspects(const Chart& chart,
+                 const MidpointAspectOptions& options) {
+    if (!std::isfinite(options.orb_deg) ||
+        options.orb_deg < 0.0) {
+        return std::unexpected(
+            "midpoint aspect orb must be finite and "
+            "non-negative");
+    }
+    const auto longitudes = collect_point_longitudes(
+        chart, "midpoint aspects");
+    if (!longitudes) {
+        return std::unexpected(longitudes.error());
+    }
+
+    AspectOrbs orbs;
+    orbs.conjunction_deg = options.orb_deg;
+    orbs.sextile_deg = options.orb_deg;
+    orbs.square_deg = options.orb_deg;
+    orbs.trine_deg = options.orb_deg;
+    orbs.opposition_deg = options.orb_deg;
+
+    MidpointAspectSet result;
+    result.allowed_orb_deg = options.orb_deg;
+    for (std::size_t first = 0;
+         first < kChartPointCount; ++first) {
+        for (std::size_t second = first + 1;
+             second < kChartPointCount; ++second) {
+            const double midpoint =
+                shorter_arc_midpoint_deg(
+                    (*longitudes)[first],
+                    (*longitudes)[second]);
+            for (std::size_t trigger = 0;
+                 trigger < kChartPointCount; ++trigger) {
+                if (trigger == first ||
+                    trigger == second) {
+                    continue;
+                }
+                const auto match = match_aspect(
+                    (*longitudes)[trigger], midpoint,
+                    orbs);
+                if (!match) {
+                    continue;
+                }
+                result.aspects.push_back(MidpointAspect{
+                    static_cast<MidpointAnchor>(first),
+                    static_cast<MidpointAnchor>(second),
+                    static_cast<MidpointAnchor>(trigger),
+                    match->kind,
+                    midpoint,
+                    match->exact_angle_deg,
+                    match->separation_deg,
+                    match->orb_deg,
+                });
+            }
+        }
+    }
+    return result;
+}
+
 std::expected<LunarPointSet, std::string> lunar_point_positions(
     const EphemerisProvider& provider, double jd_tdb,
     const HouseCusps& houses, NodeModel node_model) {

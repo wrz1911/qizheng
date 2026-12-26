@@ -1325,6 +1325,178 @@ int main() {
                         }
                     }
                 }
+                {
+                    constexpr std::array<qizheng::Body, 10>
+                        kPointBodies = {
+                            qizheng::Body::Sun,
+                            qizheng::Body::Moon,
+                            qizheng::Body::Mercury,
+                            qizheng::Body::Venus,
+                            qizheng::Body::Mars,
+                            qizheng::Body::Jupiter,
+                            qizheng::Body::Saturn,
+                            qizheng::Body::Uranus,
+                            qizheng::Body::Neptune,
+                            qizheng::Body::Pluto,
+                        };
+                    const auto point_longitude =
+                        [&](std::size_t index) -> double {
+                        if (index < kPointBodies.size()) {
+                            return natal->bodies[index]
+                                .ecliptic.longitude_deg;
+                        }
+                        return index == 10
+                                   ? natal->angles
+                                         .ascendant_deg
+                                   : natal->angles
+                                         .midheaven_deg;
+                    };
+                    const auto exact_angle =
+                        [](qizheng::western::AspectKind
+                               kind) -> double {
+                        using qizheng::western::AspectKind;
+                        switch (kind) {
+                            case AspectKind::Conjunction:
+                                return 0.0;
+                            case AspectKind::Sextile:
+                                return 60.0;
+                            case AspectKind::Square:
+                                return 90.0;
+                            case AspectKind::Trine:
+                                return 120.0;
+                            case AspectKind::Opposition:
+                                return 180.0;
+                            default:
+                                return -1.0;
+                        }
+                    };
+                    const auto known_midpoints =
+                        qizheng::western::chart_midpoints(
+                            *natal);
+                    const auto aspects =
+                        qizheng::western::midpoint_aspects(
+                            *natal);
+                    if (!aspects) {
+                        std::fprintf(
+                            stderr,
+                            "western midpoint aspects: %s\n",
+                            aspects.error().c_str());
+                        ++failures;
+                    } else {
+                        if (!near(
+                                aspects->allowed_orb_deg,
+                                1.5, 0.0)) {
+                            std::puts(
+                                "western midpoint aspect "
+                                "default orb mismatch");
+                            ++failures;
+                        }
+                        if (!known_midpoints) {
+                            std::fprintf(
+                                stderr,
+                                "western midpoint aspects "
+                                "midpoint table: %s\n",
+                                known_midpoints.error().c_str());
+                            ++failures;
+                        } else {
+                            bool first_row = true;
+                            std::size_t previous_first = 0;
+                            std::size_t previous_second = 0;
+                            std::size_t previous_trigger = 0;
+                            for (const auto& aspect :
+                                 aspects->aspects) {
+                                const std::size_t first =
+                                    static_cast<std::size_t>(
+                                        aspect.first);
+                                const std::size_t second =
+                                    static_cast<std::size_t>(
+                                        aspect.second);
+                                const std::size_t trigger =
+                                    static_cast<std::size_t>(
+                                        aspect.trigger);
+                                const qizheng::western::
+                                    MidpointPosition* midpoint =
+                                        nullptr;
+                                for (const auto& row :
+                                     known_midpoints
+                                         ->positions) {
+                                    if (row.first ==
+                                            aspect.first &&
+                                        row.second ==
+                                            aspect.second) {
+                                        midpoint = &row;
+                                        break;
+                                    }
+                                }
+                                const double exact =
+                                    exact_angle(
+                                        aspect.kind);
+                                const double separation =
+                                    std::abs(std::remainder(
+                                        normalize_degrees(
+                                            point_longitude(
+                                                trigger)) -
+                                            (midpoint
+                                                 ? midpoint
+                                                       ->direct_longitude_deg
+                                                 : 0.0),
+                                        360.0));
+                                if (first >= second ||
+                                    trigger == first ||
+                                    trigger == second ||
+                                    midpoint == nullptr ||
+                                    exact < 0.0 ||
+                                    !near(
+                                        aspect
+                                            .midpoint_longitude_deg,
+                                        midpoint
+                                            ->direct_longitude_deg,
+                                        1e-9) ||
+                                    !near(
+                                        aspect.separation_deg,
+                                        separation, 1e-9) ||
+                                    !near(
+                                        aspect.exact_angle_deg,
+                                        exact, 1e-9) ||
+                                    !near(
+                                        aspect.orb_deg,
+                                        std::abs(
+                                            separation -
+                                            exact),
+                                        1e-9) ||
+                                    aspect.orb_deg >
+                                        aspects
+                                                ->allowed_orb_deg +
+                                            1e-12) {
+                                    std::puts(
+                                        "western midpoint "
+                                        "aspect mismatch");
+                                    ++failures;
+                                }
+                                if (!first_row &&
+                                    (first <
+                                         previous_first ||
+                                     (first ==
+                                          previous_first &&
+                                      (second <
+                                           previous_second ||
+                                       (second ==
+                                            previous_second &&
+                                        trigger <=
+                                            previous_trigger))))) {
+                                    std::puts(
+                                        "western midpoint "
+                                        "aspect order mismatch");
+                                    ++failures;
+                                }
+                                first_row = false;
+                                previous_first = first;
+                                previous_second = second;
+                                previous_trigger = trigger;
+                            }
+                        }
+                    }
+                }
                 const double transit_jd = kJd + 30.0;
                 const auto transit =
                     qizheng::western::build_transit_chart(
