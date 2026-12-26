@@ -64,6 +64,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 法达主/子周期领域 API（未接入盘面）、
 > 小限年度/月度领域 API（未接入盘面）、
 > 古典尊贵领域 API（未接入盘面）、
+> 映点与赤纬领域 API（未接入盘面）、
 > 落宫；盘种菜单、西洋本命盘单页、应用内时间/地点输入、太阳/太阴返照
 > 与流年双轮页、流年页顶部“流年搜索”日期范围面板（单星体、精确
 > 相位、分页结果）、次限推运时间键与推运双轮页、次限推运相位范围搜索
@@ -143,6 +144,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 西洋法达（Firdaria）领域：新增 `FirdariaRuler`、`FirdariaNodePlacement`、`FirdariaOptions`、`FirdariaSubperiod`、`FirdariaMajorPeriod`、`FirdariaSet`、`FirdariaMoment`、`firdaria_periods`、`firdaria_at` 与 `firdaria_ruler_name`；实现七曜主周期与七等分子周期、昼夜序、南北交点位置、是否含节点与 1/2 轮选项；年长默认 365.2422 天且可覆写；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0161](docs/adr/0161-western-firdaria.md)；
 - [x] 西洋小限（Profections）领域：新增 `ProfectionRuler`、`ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、`ProfectionResult`、`profection_at` 与 `profection_ruler_name`；实现年龄 0 起的年度整宫小限、十二等分月度小限、可选起点与顺/逆计数方向；年长默认 365.2422 天且可覆写；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0162](docs/adr/0162-western-profections.md)；
 - [x] 西洋古典尊贵（Essential Dignities）领域：新增 `ClassicalRuler`、`TriplicitySystem`、`TermSystem`、`DignityOptions`、`TriplicityRulers`、`ClassicalDignity`、`ClassicalDignitySet`、`classical_dignities` 与 `classical_ruler_name`；实现七古典行星的庙、旺、三分、界、十度与陷、弱；三分支持多罗修斯/托勒密体系，界支持埃及/托勒密体系，十度采用迦勒底顺序；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0163](docs/adr/0163-western-essential-dignities.md)；
+- [x] 西洋映点与赤纬领域：新增 `ChartPoint` 别名、`AntiscionPosition`、`AntiscionSet`、`AntiscionContact`、`DeclinationPosition`、`DeclinationSet`、`DeclinationAspect`、`antiscion_positions`、`antiscion_contacts`、`declination_positions` 与 `declination_aspects` 等接口；实现映点/对映点及直接接触、赤纬位置与平行/反平行；允许按显式选项覆盖入口默认容许度；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0164](docs/adr/0164-western-antiscia-declination.md)；
 - [x] 西洋相位扩展与可选容许度：`AspectKind` 在原有五项后追加半六合 30°、半刑 45°、五分相 72°、补八分相 135°、补五分相 144°、梅花相 150°；`AspectOrbs` 为六种次相位各增一个默认空的 `std::optional<double>` 字段，赋值非负后参与匹配；流年、次限推运与太阳弧的精确相位搜索选项也接受 `aspect_orbs`，默认仍只搜索主相位，启用后按精确命中返回、不按容许度截断；默认相位集合、应用界面、LAP 与截图不变；领域测试核对默认 6 条、启用后 14 条、六种次相位逐一匹配、三类搜索启用后的结果与非法容许度；见 [ADR-0156](docs/adr/0156-western-secondary-aspects.md)；
 - [x] 西洋宫制补齐：`HouseSystem` 追加 Koch、Equal(MC)、Morinus、Topocentric；Koch 以中天半日弧三分并求各偏移上升点，极圈返回错误；Equal(MC) 以中天为第 10 宫头每 30° 一宫；Morinus 将天赤道 30° 分点投影到黄道且不依赖纬度；Topocentric 按 Polich–Page 极因子公式计算；领域测试以六组地点核对四种宫制全部 12 宫头（阈值 `1e-4°`），并核对 Koch 66°N 成功、67°N 报错；应用仅补名称映射，界面选择器、LAP 与截图不变；见 [ADR-0157](docs/adr/0157-western-house-systems-completion.md)；
 - [x] 西洋返照时刻与时间换算：`western::find_return` 查找太阳/太阴视黄经回到本命黄经的最近时刻；`ut1_jd_from_tdb` 按离线 ΔT 年表求 TDB→UT1；
@@ -290,6 +292,12 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - `qizheng::western::classical_dignities(chart, options)`：求七古典
   行星的庙、旺、三分、界、十度与陷、弱；`DignityOptions` 显式选择三分
   与界体系；不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::antiscion_positions(chart)` /
+  `antiscion_contacts(chart, options)`：求十二锚点的映点/对映点位置
+  与直接接触；
+- `qizheng::western::declination_positions(chart)` /
+  `declination_aspects(chart, options)`：求十二锚点的赤纬与
+  平行/反平行；不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::lunar_point_positions(provider, jd_tdb, houses,
   node_model)`：显式选择真/平交点，返回北/南交点与平莉莉丝的黄经、
   速度/逆行、星座与落宫；不写入 `Chart` 或相位，见
@@ -609,6 +617,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0161](docs/adr/0161-western-firdaria.md)：法达（Firdaria）
 - [ADR-0162](docs/adr/0162-western-profections.md)：西洋小限（Profections）
 - [ADR-0163](docs/adr/0163-western-essential-dignities.md)：西洋古典尊贵（Essential Dignities）
+- [ADR-0164](docs/adr/0164-western-antiscia-declination.md)：西洋映点与赤纬
 - [ADR-0127](docs/adr/0127-qizheng-star-pattern-ring-tip.md)：七政星格外环标签点击提示
 - [ADR-0128](docs/adr/0128-qizheng-shensha-ring-tip.md)：七政神煞环标签点击提示
 - [ADR-0129](docs/adr/0129-qizheng-flow-shensha-ring-tip.md)：七政流年神煞环标签点击提示

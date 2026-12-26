@@ -489,6 +489,19 @@ ctest --test-dir build-app --output-on-failure
   相位、盘种、界面、LAP 或截图；不包含评分、宫神星、接纳、映点、
   赤纬、特殊度等；见
   [ADR-0163](docs/adr/0163-western-essential-dignities.md)；
+- 已实现西洋映点与赤纬领域：新增 `ChartPoint`（`MidpointAnchor` 的
+  别名）、`AntiscionPosition`、`AntiscionSet`、
+  `AntiscionContactOptions`、`AntiscionContact`、
+  `AntiscionContactSet`、`DeclinationPosition`、`DeclinationSet`、
+  `DeclinationAspectOptions`、`DeclinationAspect`、
+  `DeclinationAspectSet`、`antiscion_longitude_deg`、
+  `contra_antiscion_longitude_deg`、`antiscion_positions`、
+  `antiscion_contacts`、`declination_deg`、`declination_positions`、
+  `declination_aspects`、`chart_point_name`、`antiscion_kind_name` 与
+  `declination_aspect_kind_name`；实现十二锚点的映点/对映点、直接接触、
+  赤纬位置与平行/反平行；不调用星历、不修改 `Chart`、相位、盘种、界面、
+  LAP 或截图；不包含宫头映点、其他映点相位、接纳、特殊度、恒星赤纬等；
+  见 [ADR-0164](docs/adr/0164-western-antiscia-declination.md)；
 - 已实现西洋福点：`western::part_of_fortune(const Chart&)` 按日生
   上升+月−日、夜生上升+日−月求福点，日夜按太阳几何高度判定；校验日月
   位置、真黄赤交角、GAST、地点与上升点；测试见 `qizheng.western`；
@@ -699,7 +712,8 @@ ctest --test-dir build-app --output-on-failure
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星、小行星、ACG 与主限；宫制、相位/容许度、
-  交点/莉莉丝、七点、独立中点表、法达、小限年度/月度与古典尊贵核心
+  交点/莉莉丝、七点、独立中点表、法达、小限年度/月度、古典尊贵、
+  映点与赤纬核心
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -729,8 +743,10 @@ ctest --test-dir build-app --output-on-failure
 - 西洋古典尊贵已有独立领域 API（ADR-0163）：七古典行星的庙、旺、
   三分、界、十度与陷、弱，三分支持多罗修斯/托勒密体系，界支持埃及/
   托勒密体系；尚未接入 `Chart`、相位、盘面或 LAP；尊贵评分、宫神星、
-  接纳、映点、赤纬、特殊度、夹宫、光线围攻/传递、定位星链与相位格局
-  尚未实现；
+  接纳、特殊度、夹宫、光线围攻/传递、定位星链与相位格局尚未实现；
+- 西洋映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接
+  接触、赤纬位置、平行/反平行；尚未接入 `Chart`、相位、盘面或 LAP；
+  不包含宫头映点、对反射点的其他相位、接纳、特殊度或恒星赤纬等；
 - 尚未实现天体视位置的 Topocentric 视差、IERS EOP/DUT1、本地时区/DST、
   基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、
@@ -785,6 +801,37 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **映点与赤纬（Antiscia and Declination）（2026-12-26，已实现）**：
+  缺口对照把映点、赤纬列为古典参数中的缺口。公开传统中，映点是黄道
+  度数关于 0° Cancer 与 0° Capricorn 至点轴的镜像：映点为
+  `(180° − λ) mod 360°`，对映点为其 180° 对点即
+  `(360° − λ) mod 360°`。映点不是赤纬平行：带黄纬的行星可以落在映点
+  上却有不同赤纬；Skyscript 的历史整理明确区分这两套概念。映点接触的
+  传统史例以直接合到映点或对映点为主，容许度大小没有统一数值；
+  本轮只做直接接触，不判断对反射点的六合/刑/拱/冲，也不计算十二宫宫头。
+  赤纬由公开球面天文公式 `sin δ = sin β cos ε + cos β sin ε sin λ`
+  求得，平行/反平行按赤纬关系判断；公开资料常见约 1°12′ 容许度，
+  本轮默认 1.2° 且可覆写。新增 `ChartPoint`（`MidpointAnchor` 别名）、
+  `AntiscionPosition`、`AntiscionSet`、`AntiscionContactOptions`、
+  `AntiscionContact`、`AntiscionContactSet`、`DeclinationPosition`、
+  `DeclinationSet`、`DeclinationAspectOptions`、`DeclinationAspect`、
+  `DeclinationAspectSet`、`antiscion_longitude_deg`、
+  `contra_antiscion_longitude_deg`、`antiscion_positions`、
+  `antiscion_contacts`、`declination_deg`、`declination_positions`、
+  `declination_aspects`、`chart_point_name`、`antiscion_kind_name` 与
+  `declination_aspect_kind_name`。映点位置需要宫头覆盖反射点；直接接触
+  与赤纬只需要十曜/上升/中天，不要求宫头；十曜赤纬使用各自黄纬，
+  上升/中天按黄纬 0°。位置函数不调用星历、不修改 `Chart`、相位、盘种、
+  界面或 LAP；不包含宫头映点、接纳、特殊度、恒星赤纬等。桩测试覆盖
+  12 锚点名称、映点公式与对合、映点位置/星座/宫位、直接接触与容差边界、
+  赤纬公式、黄纬与赤纬位置、平行/反平行的同号/异号及零赤纬约定、
+  错误路径；真实 DE440s 核对映点/对映点位置与宫位、接触结构、赤纬
+  位置与平行/反平行结构。来源：Deborah Houlding《The Classical Basis
+  of Antiscia and Contra-antiscia》（Skyscript）、Wikipedia
+  `Astrological aspect` 与 Meeus《Astronomical Algorithms》的坐标转换
+  公式；决定见 [ADR-0164](docs/adr/0164-western-antiscia-declination.md)
+  与 `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过。
 - **古典尊贵（Essential Dignities）（2026-12-26，已实现）**：
   缺口对照中西方“古典尊贵/宫神星/古典参数”列为缺失；既有七政庙旺表
   不能用于西方古典体系。公共传统规则：庙（domicile）、旺（exaltation）、
@@ -3823,4 +3870,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0161](docs/adr/0161-western-firdaria.md)
 - [ADR-0162](docs/adr/0162-western-profections.md)
 - [ADR-0163](docs/adr/0163-western-essential-dignities.md)
+- [ADR-0164](docs/adr/0164-western-antiscia-declination.md)
 - [NOTICE.md](NOTICE.md)

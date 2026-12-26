@@ -290,6 +290,16 @@ constexpr std::array<std::string_view, 7>
         "太阳", "月亮", "水星", "金星", "火星", "木星", "土星",
     };
 
+constexpr std::array<std::string_view, 2>
+    kAntiscionKindNames = {
+        "映点", "对映点",
+    };
+
+constexpr std::array<std::string_view, 2>
+    kDeclinationAspectKindNames = {
+        "平行", "反平行",
+    };
+
 constexpr std::array<ClassicalRuler, 12>
     kClassicalSignRulers = {
         ClassicalRuler::Mars,    ClassicalRuler::Venus,
@@ -659,6 +669,10 @@ std::string_view midpoint_anchor_name(MidpointAnchor anchor) noexcept {
                : std::string_view{};
 }
 
+std::string_view chart_point_name(ChartPoint point) noexcept {
+    return midpoint_anchor_name(point);
+}
+
 std::string_view firdaria_ruler_name(FirdariaRuler ruler) noexcept {
     const std::size_t index = static_cast<std::size_t>(ruler);
     return index < kFirdariaRulerNames.size()
@@ -678,6 +692,22 @@ std::string_view classical_ruler_name(ClassicalRuler ruler) noexcept {
     const std::size_t index = static_cast<std::size_t>(ruler);
     return index < kClassicalRulerNames.size()
                ? kClassicalRulerNames[index]
+               : std::string_view{};
+}
+
+std::string_view
+antiscion_kind_name(AntiscionKind kind) noexcept {
+    const std::size_t index = static_cast<std::size_t>(kind);
+    return index < kAntiscionKindNames.size()
+               ? kAntiscionKindNames[index]
+               : std::string_view{};
+}
+
+std::string_view declination_aspect_kind_name(
+    DeclinationAspectKind kind) noexcept {
+    const std::size_t index = static_cast<std::size_t>(kind);
+    return index < kDeclinationAspectKindNames.size()
+               ? kDeclinationAspectKindNames[index]
                : std::string_view{};
 }
 
@@ -2104,6 +2134,373 @@ classical_dignities(const Chart& chart,
             dignity.fall_ruler &&
             *dignity.fall_ruler == owner;
         result.bodies[index] = dignity;
+    }
+    return result;
+}
+
+namespace {
+
+struct ChartPointCoordinates {
+    std::array<double, kChartPointCount> longitudes{};
+    std::array<double, kChartPointCount> latitudes{};
+};
+
+[[nodiscard]] std::expected<
+    std::array<double, kChartPointCount>, std::string>
+collect_point_longitudes(const Chart& chart,
+                         std::string_view feature) {
+    std::array<double, kChartPointCount> longitudes{};
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        const BodyPosition* position =
+            find_chart_body(chart, kBodyOrder[index]);
+        if (position == nullptr) {
+            return std::unexpected(
+                std::string(feature) +
+                " require all ten body positions");
+        }
+        if (!std::isfinite(
+                position->ecliptic.longitude_deg)) {
+            return std::unexpected(
+                std::string(feature) +
+                " require finite body longitudes");
+        }
+        longitudes[index] =
+            position->ecliptic.longitude_deg;
+    }
+    if (!std::isfinite(chart.angles.ascendant_deg) ||
+        !std::isfinite(chart.angles.midheaven_deg)) {
+        return std::unexpected(
+            std::string(feature) +
+            " require finite ascendant and midheaven");
+    }
+    longitudes[kBodyCount] =
+        chart.angles.ascendant_deg;
+    longitudes[kBodyCount + 1] =
+        chart.angles.midheaven_deg;
+    return longitudes;
+}
+
+[[nodiscard]] std::expected<ChartPointCoordinates, std::string>
+collect_point_coordinates(const Chart& chart,
+                          std::string_view feature) {
+    const auto longitudes =
+        collect_point_longitudes(chart, feature);
+    if (!longitudes) {
+        return std::unexpected(longitudes.error());
+    }
+    ChartPointCoordinates result;
+    result.longitudes = *longitudes;
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        const BodyPosition* position =
+            find_chart_body(chart, kBodyOrder[index]);
+        if (position == nullptr) {
+            return std::unexpected(
+                std::string(feature) +
+                " require all ten body positions");
+        }
+        if (!std::isfinite(
+                position->ecliptic.latitude_deg)) {
+            return std::unexpected(
+                std::string(feature) +
+                " require finite body latitudes");
+        }
+        result.latitudes[index] =
+            position->ecliptic.latitude_deg;
+    }
+    result.latitudes[kBodyCount] = 0.0;
+    result.latitudes[kBodyCount + 1] = 0.0;
+    return result;
+}
+
+[[nodiscard]] double reflected_longitude_deg(
+    double longitude_deg, AntiscionKind kind) noexcept {
+    return normalize_degrees(
+        kind == AntiscionKind::Antiscion
+            ? 180.0 - longitude_deg
+            : 360.0 - longitude_deg);
+}
+
+}  // namespace
+
+std::expected<double, std::string>
+antiscion_longitude_deg(double longitude_deg) {
+    if (!std::isfinite(longitude_deg)) {
+        return std::unexpected(
+            "antiscion longitude must be finite");
+    }
+    return normalize_degrees(180.0 - longitude_deg);
+}
+
+std::expected<double, std::string>
+contra_antiscion_longitude_deg(double longitude_deg) {
+    if (!std::isfinite(longitude_deg)) {
+        return std::unexpected(
+            "contra-antiscion longitude must be finite");
+    }
+    return normalize_degrees(360.0 - longitude_deg);
+}
+
+std::expected<AntiscionSet, std::string>
+antiscion_positions(const Chart& chart) {
+    constexpr std::string_view kFeature =
+        "antiscion positions";
+    const auto longitudes =
+        collect_point_longitudes(chart, kFeature);
+    if (!longitudes) {
+        return std::unexpected(longitudes.error());
+    }
+    for (const double cusp :
+         chart.houses.cusp_longitudes_deg) {
+        if (!std::isfinite(cusp)) {
+            return std::unexpected(
+                "antiscion positions require finite house cusps");
+        }
+    }
+
+    AntiscionSet result;
+    for (std::size_t index = 0;
+         index < kChartPointCount; ++index) {
+        const ChartPoint point =
+            static_cast<ChartPoint>(index);
+        const double source =
+            normalize_degrees((*longitudes)[index]);
+        const auto zodiac = zodiac_position(source);
+        if (!zodiac) {
+            return std::unexpected(
+                "antiscion positions zodiac: " +
+                zodiac.error());
+        }
+        const auto antiscion =
+            antiscion_longitude_deg(source);
+        const auto contra =
+            contra_antiscion_longitude_deg(source);
+        if (!antiscion || !contra) {
+            return std::unexpected(
+                "antiscion positions reflection failed");
+        }
+        const auto antiscion_zodiac =
+            zodiac_position(*antiscion);
+        const auto contra_zodiac =
+            zodiac_position(*contra);
+        if (!antiscion_zodiac || !contra_zodiac) {
+            return std::unexpected(
+                "antiscion positions reflected zodiac "
+                "failed");
+        }
+        const auto antiscion_house = house_of_longitude(
+            chart.houses, *antiscion);
+        if (!antiscion_house) {
+            return std::unexpected(
+                std::string(chart_point_name(point)) +
+                " antiscion house: " +
+                antiscion_house.error());
+        }
+        const auto contra_house = house_of_longitude(
+            chart.houses, *contra);
+        if (!contra_house) {
+            return std::unexpected(
+                std::string(chart_point_name(point)) +
+                " contra-antiscion house: " +
+                contra_house.error());
+        }
+        result.positions[index] = AntiscionPosition{
+            point,
+            source,
+            *zodiac,
+            *antiscion,
+            *contra,
+            *antiscion_zodiac,
+            *contra_zodiac,
+            *antiscion_house,
+            *contra_house,
+        };
+    }
+    return result;
+}
+
+std::expected<AntiscionContactSet, std::string>
+antiscion_contacts(const Chart& chart,
+                   const AntiscionContactOptions& options) {
+    if (!std::isfinite(options.orb_deg) ||
+        options.orb_deg < 0.0) {
+        return std::unexpected(
+            "antiscion contact orb must be finite and "
+            "non-negative");
+    }
+    const auto longitudes = collect_point_longitudes(
+        chart, "antiscion contacts");
+    if (!longitudes) {
+        return std::unexpected(longitudes.error());
+    }
+
+    AntiscionContactSet result;
+    result.allowed_orb_deg = options.orb_deg;
+    constexpr std::array<AntiscionKind, 2> kKinds = {
+        AntiscionKind::Antiscion,
+        AntiscionKind::ContraAntiscion,
+    };
+    for (std::size_t first = 0;
+         first < kChartPointCount; ++first) {
+        for (std::size_t second = first + 1;
+             second < kChartPointCount; ++second) {
+            const double first_longitude =
+                normalize_degrees((*longitudes)[first]);
+            const double second_longitude =
+                normalize_degrees((*longitudes)[second]);
+            for (const auto kind : kKinds) {
+                const double reflected =
+                    reflected_longitude_deg(
+                        first_longitude, kind);
+                const double distance = std::abs(
+                    std::remainder(
+                        second_longitude - reflected,
+                        360.0));
+                if (distance <= options.orb_deg) {
+                    result.contacts.push_back(
+                        AntiscionContact{
+                            static_cast<ChartPoint>(first),
+                            static_cast<ChartPoint>(second),
+                            kind,
+                            reflected,
+                            distance,
+                        });
+                }
+            }
+        }
+    }
+    return result;
+}
+
+std::expected<double, std::string>
+declination_deg(double longitude_deg, double latitude_deg,
+                double true_obliquity_deg) {
+    if (!std::isfinite(longitude_deg) ||
+        !std::isfinite(latitude_deg)) {
+        return std::unexpected(
+            "declination requires finite longitude and "
+            "latitude");
+    }
+    if (latitude_deg < -90.0 || latitude_deg > 90.0) {
+        return std::unexpected(
+            "declination ecliptic latitude must be in "
+            "[-90, 90] degrees");
+    }
+    if (!valid_obliquity(true_obliquity_deg)) {
+        return std::unexpected(
+            "declination requires true obliquity finite "
+            "in (0, 90) degrees");
+    }
+    const double longitude =
+        normalize_degrees(longitude_deg) * kPi / 180.0;
+    const double latitude = latitude_deg * kPi / 180.0;
+    const double obliquity =
+        true_obliquity_deg * kPi / 180.0;
+    const double sine =
+        std::sin(latitude) * std::cos(obliquity) +
+        std::cos(latitude) * std::sin(obliquity) *
+            std::sin(longitude);
+    return std::asin(std::clamp(sine, -1.0, 1.0)) *
+           180.0 / kPi;
+}
+
+std::expected<DeclinationSet, std::string>
+declination_positions(const Chart& chart) {
+    const auto coordinates = collect_point_coordinates(
+        chart, "declination positions");
+    if (!coordinates) {
+        return std::unexpected(coordinates.error());
+    }
+    const double obliquity =
+        chart.orientation.true_obliquity_deg;
+    if (!valid_obliquity(obliquity)) {
+        return std::unexpected(
+            "declination positions require true obliquity "
+            "finite in (0, 90) degrees");
+    }
+
+    DeclinationSet result;
+    for (std::size_t index = 0;
+         index < kChartPointCount; ++index) {
+        const ChartPoint point =
+            static_cast<ChartPoint>(index);
+        const double longitude =
+            normalize_degrees(
+                coordinates->longitudes[index]);
+        const double latitude =
+            coordinates->latitudes[index];
+        const auto declination = declination_deg(
+            longitude, latitude, obliquity);
+        if (!declination) {
+            return std::unexpected(
+                std::string(chart_point_name(point)) +
+                " declination: " +
+                declination.error());
+        }
+        result.positions[index] = DeclinationPosition{
+            point,
+            longitude,
+            latitude,
+            *declination,
+        };
+    }
+    return result;
+}
+
+std::expected<DeclinationAspectSet, std::string>
+declination_aspects(
+    const Chart& chart,
+    const DeclinationAspectOptions& options) {
+    if (!std::isfinite(options.orb_deg) ||
+        options.orb_deg < 0.0) {
+        return std::unexpected(
+            "declination aspect orb must be finite and "
+            "non-negative");
+    }
+    const auto positions =
+        declination_positions(chart);
+    if (!positions) {
+        return std::unexpected(positions.error());
+    }
+
+    DeclinationAspectSet result;
+    result.allowed_orb_deg = options.orb_deg;
+    for (std::size_t first = 0;
+         first < kChartPointCount; ++first) {
+        for (std::size_t second = first + 1;
+             second < kChartPointCount; ++second) {
+            const auto& first_position =
+                positions->positions[first];
+            const auto& second_position =
+                positions->positions[second];
+            const double first_declination =
+                first_position.declination_deg;
+            const double second_declination =
+                second_position.declination_deg;
+            const bool same_hemisphere =
+                first_declination * second_declination >=
+                0.0;
+            const DeclinationAspectKind kind =
+                same_hemisphere
+                    ? DeclinationAspectKind::Parallel
+                    : DeclinationAspectKind::Contraparallel;
+            const double deviation =
+                same_hemisphere
+                    ? std::abs(first_declination -
+                               second_declination)
+                    : std::abs(first_declination +
+                               second_declination);
+            if (deviation <= options.orb_deg) {
+                result.aspects.push_back(
+                    DeclinationAspect{
+                        first_position.point,
+                        second_position.point,
+                        kind,
+                        first_declination,
+                        second_declination,
+                        deviation,
+                    });
+            }
+        }
     }
     return result;
 }

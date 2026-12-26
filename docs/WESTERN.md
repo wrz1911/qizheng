@@ -370,6 +370,37 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   相位格局。见
   [ADR-0163](adr/0163-western-essential-dignities.md)。
 
+### 映点与赤纬（Antiscia and Declination）
+
+`ChartPoint` 是已有 `MidpointAnchor` 的别名，包含十曜、上升与中天共
+12 个锚点；`chart_point_name` 返回其通用中文名。以下函数都使用同一
+锚点集合与顺序：
+
+- `antiscion_longitude_deg(longitude_deg)` 与
+  `contra_antiscion_longitude_deg(longitude_deg)` 按至点轴反射给出
+  映点 `(180° − λ) mod 360°` 与对映点 `(360° − λ) mod 360°`；
+  输入须有限，结果归一；
+- `antiscion_positions(chart)` 为 12 个锚点返回源黄经/星座、映点与
+  对映点的黄经/星座/落宫。需要十曜与上升/中天黄经有限、十二宫头有限
+  且覆盖全部反射点；不调用星历、不修改 `Chart`；不完整宫头返回错误，
+  不用整宫制代替；
+- `antiscion_contacts(chart, options)` 只判断第二锚点接近第一锚点的映点
+  或对映点的直接接触，排除自身，按锚点对顺序排列；不判断对反射点的
+  六合/刑/拱/冲，也不检查宫头。`AntiscionContactOptions::orb_deg`
+  默认 1°，是本项目入口默认值而非传统固定值；
+- `declination_deg(longitude_deg, latitude_deg, true_obliquity_deg)`
+  按 `sin δ = sin β cos ε + cos β sin ε sin λ` 由黄经、黄纬与真黄赤
+  交角求赤纬；黄纬须在 `[-90, 90]`，真黄赤交角须在 `(0, 90)`；
+- `declination_positions(chart)` 为 12 个锚点求赤纬；十曜使用各自黄纬，
+  上升与中天按黄纬 0° 计算；不要求宫头、GAST 或地点；
+- `declination_aspects(chart, options)` 判断赤纬平行/反平行：同号赤纬
+  （含任一为 0）比较 `|d1 − d2|` 记平行，严格异号比较 `|d1 + d2|`
+  记反平行；每对最多一条。`DeclinationAspectOptions::orb_deg` 默认
+  1.2°（1°12′），结果中的 `orb_deg` 是相对精确关系的偏差；
+- 不调用星历、不修改 `Chart`、不写入相位/宫位/盘种或 LAP；不包含
+  映点与宫头、其他映点相位、接纳、宫神星、特殊度、恒星赤纬等。见
+  [ADR-0164](adr/0164-western-antiscia-declination.md)。
+
 ### 返照时刻
 
 `western::find_return(provider, body, natal_longitude_deg, target_jd_tdb,
@@ -901,6 +932,16 @@ const auto profection =
 const auto dignities =
     *qizheng::western::classical_dignities(chart);
 
+// 映点/对映点位置、直接接触，以及赤纬位置与平行/反平行。
+const auto antiscia =
+    *qizheng::western::antiscion_positions(chart);
+const auto antiscion_contact_set =
+    *qizheng::western::antiscion_contacts(chart);
+const auto declinations =
+    *qizheng::western::declination_positions(chart);
+const auto declination_parallels =
+    *qizheng::western::declination_aspects(chart);
+
 // 太阳返照：目标时刻前后 3 天内查找；返回 TDB，再换算 TT/UT1 建盘。
 const auto solar_return = qizheng::western::find_return(
     provider, qizheng::western::ReturnBody::Sun,
@@ -1052,6 +1093,19 @@ const qizheng::western::CompositeChart composite =
   - 真实 DE440s 核对七曜顺序、结果与盘上位置/星座/度数一致、界区间
     覆盖、十度索引、各标志与主星一致、默认与替代选项，以及昼夜与
     法达一致。
+- 映点与赤纬（ADR-0164）：
+  - 桩盘核对 12 个锚点名称、映点/对映点纯公式与对合关系、非有限输入，
+    以及映点位置、源/反射星座与等宫宫头落宫；
+  - 核对映点与对映点直接接触的精确命中、容许度边界、类别与锚点对顺序，
+    并验证接触不依赖宫头；
+  - 核对赤纬公式的公开算例、越界/非有限输入、十曜各自黄纬与上升/中天
+    黄纬 0° 规则；
+  - 核对平行/反平行的同号/异号判定、1°12′ 默认容许度、精确例与零赤纬
+    的平行约定；
+  - 错误路径覆盖缺星曜、非有限黄经/黄纬/上升/中天/宫头、非法黄赤交角
+    与非法容许度，以及映点位置宫头不覆盖；
+  - 真实 DE440s 核对 12 锚点映点/对映点位置与宫位、直接接触的结构、
+    赤纬位置以及平行/反平行的类别与容许度约束。
 - 月球交点与平莉莉丝（ADR-0158）：
   - 桩 provider 以固定真/平交点、平远地点与线性速度核对真/平两种模式，
     包括北/南交点、南交点加 180°、莉莉丝、速度、逆行、星座/度数与落宫，
@@ -1231,8 +1285,11 @@ const qizheng::western::CompositeChart composite =
   太阳返照年界、其他月度口径与中世纪小限尚未实现；
 - 古典尊贵已有独立领域 API（ADR-0163）：七曜的庙、旺、三分、界、
   十度与陷、弱，三分/界体系可显式选择；尚未接入 `Chart`、相位、盘面
-  或 LAP；尊贵评分、宫神星、接纳、映点、赤纬、特殊度、夹宫、光线
-  围攻/传递、定位星链与相位格局尚未实现；
+  或 LAP；尊贵评分、宫神星、接纳、特殊度、夹宫、光线围攻/传递、
+  定位星链与相位格局尚未实现；
+- 映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接接触、
+  赤纬位置、平行/反平行；尚未接入 `Chart`、相位、盘面或 LAP；不包含
+  宫头映点、对反射点的其他相位、接纳、特殊度、恒星赤纬等；
 - 凯龙、谷神、智神、婚神、灶神与恒星；
 - 月球交点与平莉莉丝已有独立领域 API（ADR-0158），但尚未进入
   `Chart`、相位、现有宫位表、盘种页面或 LAP；真莉莉丝、近地点、
@@ -1317,6 +1374,15 @@ const qizheng::western::CompositeChart composite =
   十度参考 [Decan](https://en.wikipedia.org/wiki/Decan)。本仓库只按
   公开传统规则自行编码，不复制任何软件的代码、数据表、字符串表或
   资源，也不把其他来源的评分、宫神星、接纳或映点混入本结果。
+- 映点、对映点的至点轴镜像定义及其与赤纬平行的区别参考
+  [The Classical Basis of Antiscia and Contra-antiscia](https://www.skyscript.co.uk/antiscia.html)；
+  赤纬平行/反平行的概念与常用容许度说明参考
+  [Astrological aspect](https://en.wikipedia.org/wiki/Astrological_aspect)；
+  黄道坐标到赤道赤纬的转换采用 Meeus《Astronomical Algorithms》中的
+  标准球面公式。本仓库只按公开规则与公式自行实现；映点直接接触的
+  入口默认容许度、赤纬平行的入口默认容许度均已在代码与文档中显式标注，
+  不声称是各传统作者统一的唯一数值，也不复制任何软件的代码、数据表、
+  字符串表或资源。
 
 详见 [ADR-0016](adr/0016-western-astrology-and-chart-menu.md) 的范围与
 推进顺序。

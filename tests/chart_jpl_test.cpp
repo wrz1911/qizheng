@@ -1031,6 +1031,300 @@ int main() {
                             *alternate, "alternative");
                     }
                 }
+                {
+                    constexpr std::array<qizheng::Body, 10>
+                        kPointBodies = {
+                            qizheng::Body::Sun,
+                            qizheng::Body::Moon,
+                            qizheng::Body::Mercury,
+                            qizheng::Body::Venus,
+                            qizheng::Body::Mars,
+                            qizheng::Body::Jupiter,
+                            qizheng::Body::Saturn,
+                            qizheng::Body::Uranus,
+                            qizheng::Body::Neptune,
+                            qizheng::Body::Pluto,
+                        };
+                    const auto point_longitude =
+                        [&](std::size_t index) -> double {
+                        if (index < kPointBodies.size()) {
+                            return natal->bodies[index]
+                                .ecliptic.longitude_deg;
+                        }
+                        return index == 10
+                                   ? natal->angles
+                                         .ascendant_deg
+                                   : natal->angles
+                                         .midheaven_deg;
+                    };
+                    const auto same_zodiac =
+                        [&](double first, double second) {
+                        const auto first_zodiac =
+                            qizheng::western::zodiac_position(
+                                first);
+                        const auto second_zodiac =
+                            qizheng::western::zodiac_position(
+                                second);
+                        return first_zodiac &&
+                               second_zodiac &&
+                               first_zodiac->sign ==
+                                   second_zodiac->sign &&
+                               near(first_zodiac
+                                        ->degree_in_sign,
+                                    second_zodiac
+                                        ->degree_in_sign,
+                                    1e-9);
+                    };
+                    const auto antiscions =
+                        qizheng::western::antiscion_positions(
+                            *natal);
+                    if (!antiscions) {
+                        std::fprintf(
+                            stderr,
+                            "western antiscion positions: %s\n",
+                            antiscions.error().c_str());
+                        ++failures;
+                    } else {
+                        for (std::size_t index = 0;
+                             index <
+                             qizheng::western::kChartPointCount;
+                             ++index) {
+                            const auto& row =
+                                antiscions->positions[index];
+                            const double source =
+                                normalize_degrees(
+                                    point_longitude(index));
+                            const double antiscion =
+                                normalize_degrees(
+                                    180.0 - source);
+                            const double contra =
+                                normalize_degrees(
+                                    360.0 - source);
+                            const auto antiscion_house =
+                                qizheng::western::
+                                    house_of_longitude(
+                                        natal->houses,
+                                        antiscion);
+                            const auto contra_house =
+                                qizheng::western::
+                                    house_of_longitude(
+                                        natal->houses,
+                                        contra);
+                            if (row.point !=
+                                    static_cast<
+                                        qizheng::western::
+                                            ChartPoint>(index) ||
+                                !near(row.longitude_deg,
+                                      source, 1e-9) ||
+                                !same_zodiac(row.longitude_deg,
+                                             source) ||
+                                !near(row.antiscion_longitude_deg,
+                                      antiscion, 1e-9) ||
+                                !near(row.contra_antiscion_longitude_deg,
+                                      contra, 1e-9) ||
+                                !same_zodiac(
+                                    row.antiscion_longitude_deg,
+                                    antiscion) ||
+                                !same_zodiac(
+                                    row.contra_antiscion_longitude_deg,
+                                    contra) ||
+                                !antiscion_house ||
+                                !contra_house ||
+                                row.antiscion_house !=
+                                    *antiscion_house ||
+                                row.contra_antiscion_house !=
+                                    *contra_house) {
+                                std::fprintf(
+                                    stderr,
+                                    "western antiscion "
+                                    "position %zu mismatch\n",
+                                    index);
+                                ++failures;
+                            }
+                        }
+                    }
+                    const auto contacts =
+                        qizheng::western::antiscion_contacts(
+                            *natal);
+                    if (!contacts) {
+                        std::fprintf(
+                            stderr,
+                            "western antiscion contacts: %s\n",
+                            contacts.error().c_str());
+                        ++failures;
+                    } else {
+                        if (!near(contacts->allowed_orb_deg,
+                                  1.0, 0.0)) {
+                            std::puts(
+                                "western antiscion contact "
+                                "default orb mismatch");
+                            ++failures;
+                        }
+                        for (const auto& contact :
+                             contacts->contacts) {
+                            const std::size_t first =
+                                static_cast<std::size_t>(
+                                    contact.first);
+                            const std::size_t second =
+                                static_cast<std::size_t>(
+                                    contact.second);
+                            const double first_longitude =
+                                normalize_degrees(
+                                    point_longitude(first));
+                            const double second_longitude =
+                                normalize_degrees(
+                                    point_longitude(second));
+                            const double expected_reflected =
+                                contact.kind ==
+                                        qizheng::western::
+                                            AntiscionKind::
+                                                Antiscion
+                                    ? normalize_degrees(
+                                          180.0 -
+                                          first_longitude)
+                                    : normalize_degrees(
+                                          360.0 -
+                                          first_longitude);
+                            const double expected_orb =
+                                std::abs(std::remainder(
+                                    second_longitude -
+                                        expected_reflected,
+                                    360.0));
+                            if (first >= second ||
+                                !near(
+                                    contact
+                                        .reflected_longitude_deg,
+                                    expected_reflected,
+                                    1e-9) ||
+                                !near(contact.orb_deg,
+                                      expected_orb, 1e-9) ||
+                                contact.orb_deg >
+                                    contacts->allowed_orb_deg +
+                                        1e-12) {
+                                std::puts(
+                                    "western antiscion contact "
+                                    "mismatch");
+                                ++failures;
+                            }
+                        }
+                    }
+                    const auto declinations =
+                        qizheng::western::declination_positions(
+                            *natal);
+                    if (!declinations) {
+                        std::fprintf(
+                            stderr,
+                            "western declination positions: %s\n",
+                            declinations.error().c_str());
+                        ++failures;
+                    } else {
+                        for (std::size_t index = 0;
+                             index <
+                             qizheng::western::kChartPointCount;
+                             ++index) {
+                            const auto& row =
+                                declinations->positions[index];
+                            const double longitude =
+                                normalize_degrees(
+                                    point_longitude(index));
+                            const double latitude =
+                                index < kPointBodies.size()
+                                    ? natal->bodies[index]
+                                          .ecliptic
+                                          .latitude_deg
+                                    : 0.0;
+                            const auto expected =
+                                qizheng::western::
+                                    declination_deg(
+                                        longitude, latitude,
+                                        natal->orientation
+                                            .true_obliquity_deg);
+                            if (!expected ||
+                                row.point !=
+                                    static_cast<
+                                        qizheng::western::
+                                            ChartPoint>(index) ||
+                                !near(row.longitude_deg,
+                                      longitude, 1e-9) ||
+                                !near(row.latitude_deg,
+                                      latitude, 1e-9) ||
+                                !near(row.declination_deg,
+                                      *expected, 1e-9)) {
+                                std::fprintf(
+                                    stderr,
+                                    "western declination "
+                                    "position %zu mismatch\n",
+                                    index);
+                                ++failures;
+                            }
+                        }
+                    }
+                    const auto declination_aspects =
+                        qizheng::western::
+                            declination_aspects(*natal);
+                    if (!declination_aspects) {
+                        std::fprintf(
+                            stderr,
+                            "western declination aspects: %s\n",
+                            declination_aspects.error().c_str());
+                        ++failures;
+                    } else {
+                        if (!near(
+                                declination_aspects
+                                    ->allowed_orb_deg,
+                                1.2, 0.0)) {
+                            std::puts(
+                                "western declination aspect "
+                                "default orb mismatch");
+                            ++failures;
+                        }
+                        for (const auto& aspect :
+                             declination_aspects->aspects) {
+                            const std::size_t first =
+                                static_cast<std::size_t>(
+                                    aspect.first);
+                            const std::size_t second =
+                                static_cast<std::size_t>(
+                                    aspect.second);
+                            const bool same_hemisphere =
+                                aspect.first_declination_deg *
+                                    aspect
+                                        .second_declination_deg >=
+                                0.0;
+                            const bool expected_parallel =
+                                same_hemisphere;
+                            const double expected_orb =
+                                same_hemisphere
+                                    ? std::abs(
+                                          aspect
+                                                  .first_declination_deg -
+                                              aspect
+                                                  .second_declination_deg)
+                                    : std::abs(
+                                          aspect
+                                                  .first_declination_deg +
+                                              aspect
+                                                  .second_declination_deg);
+                            if (first >= second ||
+                                (aspect.kind ==
+                                 qizheng::western::
+                                     DeclinationAspectKind::
+                                         Parallel) !=
+                                    expected_parallel ||
+                                !near(aspect.orb_deg,
+                                      expected_orb, 1e-9) ||
+                                aspect.orb_deg >
+                                    declination_aspects
+                                            ->allowed_orb_deg +
+                                        1e-12) {
+                                std::puts(
+                                    "western declination "
+                                    "aspect mismatch");
+                                ++failures;
+                            }
+                        }
+                    }
+                }
                 const double transit_jd = kJd + 30.0;
                 const auto transit =
                     qizheng::western::build_transit_chart(

@@ -57,6 +57,8 @@ inline constexpr std::array<Body, kBodyCount> kBodyOrder = {
     Body::Mars,    Body::Jupiter, Body::Saturn,  Body::Uranus,
     Body::Neptune, Body::Pluto,
 };
+/// 十曜、上升与中天共 12 个通用锚点。
+inline constexpr std::size_t kChartPointCount = kBodyCount + 2;
 
 /// 热带黄道十二星座，从白羊起每 30° 一个。
 enum class ZodiacSign : std::uint8_t {
@@ -291,6 +293,9 @@ enum class MidpointAnchor : std::uint8_t {
     Midheaven,
 };
 
+/// 通用十二锚点；与 `MidpointAnchor` 为同一枚举的别名。
+using ChartPoint = MidpointAnchor;
+
 /// 一对锚点的中点轴：direct 是较短弧中点，opposite 是其 180° 对点。
 struct MidpointPosition {
     MidpointAnchor first = MidpointAnchor::Sun;
@@ -323,6 +328,10 @@ chart_midpoints(const Chart& chart);
 /// 中点锚点名称（太阳、月亮、……、上升、中天）；未知枚举值为空。
 [[nodiscard]] std::string_view
 midpoint_anchor_name(MidpointAnchor anchor) noexcept;
+
+/// 通用十二锚点名称；与 `midpoint_anchor_name` 相同，未知枚举值为空。
+[[nodiscard]] std::string_view
+chart_point_name(ChartPoint point) noexcept;
 
 /// 月球交点的取法；必须由调用方显式选择，不设默认偏好。
 enum class NodeModel : std::uint8_t {
@@ -657,6 +666,163 @@ classical_dignities(const Chart& chart,
 /// 古典七曜的中文名；未知枚举值为空。
 [[nodiscard]] std::string_view
 classical_ruler_name(ClassicalRuler ruler) noexcept;
+
+/// 映点（antiscion）与对映点（contra-antiscion）的类别。
+enum class AntiscionKind : std::uint8_t {
+    Antiscion,
+    ContraAntiscion,
+};
+
+/// 一个通用锚点及其映点、对映点。
+///
+/// `longitude_deg` 与 `zodiac` 是归一化后的源黄经与星座；两个映点同样
+/// 给出归一化黄经、星座及按本命宫头判定的落宫。映点以 0° Cancer 与
+/// 0° Capricorn 的至点轴为镜像，对映点为其 180° 对点。
+struct AntiscionPosition {
+    ChartPoint point = ChartPoint::Sun;
+    double longitude_deg = 0.0;
+    ZodiacPosition zodiac{};
+    double antiscion_longitude_deg = 0.0;
+    double contra_antiscion_longitude_deg = 0.0;
+    ZodiacPosition antiscion_zodiac{};
+    ZodiacPosition contra_antiscion_zodiac{};
+    std::uint8_t antiscion_house = 1;
+    std::uint8_t contra_antiscion_house = 1;
+};
+
+/// 十二锚点的映点与对映点，顺序为十曜（日、月、水、金、火、木、土、
+/// 天、海、冥）、上升、中天。
+struct AntiscionSet {
+    std::array<AntiscionPosition, kChartPointCount> positions{};
+};
+
+/// 由黄经求映点；输入须有限，结果归一到 [0, 360)。
+[[nodiscard]] std::expected<double, std::string>
+antiscion_longitude_deg(double longitude_deg);
+
+/// 由黄经求对映点（映点的 180° 对点）；输入须有限，结果归一到 [0, 360)。
+[[nodiscard]] std::expected<double, std::string>
+contra_antiscion_longitude_deg(double longitude_deg);
+
+/// 求十曜、上升、中天的映点与对映点。
+///
+/// 需要十曜与上升/中天黄经有限，十二宫头有限且覆盖全部映点。每点返回
+/// 源黄经/星座、映点与对映点的黄经/星座/落宫。本函数不调用星历、不修改
+/// `Chart`，不写入相位、盘种或界面，也不计算接触。
+[[nodiscard]] std::expected<AntiscionSet, std::string>
+antiscion_positions(const Chart& chart);
+
+/// 映点接触选项；`orb_deg` 须为非负有限值，默认 1° 是本项目入口默认值，
+/// 不是传统中固定的统一容许度。
+struct AntiscionContactOptions {
+    double orb_deg = 1.0;
+};
+
+/// 一条“第二锚点接近第一锚点的映点或对映点”的直接接触。
+///
+/// `first` 与 `second` 按枚举顺序排列并排除同一锚点；接触关系是对称的。
+/// `reflected_longitude_deg` 为第一锚点的映点（或对映点）黄经，
+/// `orb_deg` 为第二锚点到该反射点的圆周角距离。只判断直接合到反射点，
+/// 不判断对反射点的六合/刑/拱/冲相位，也不检查宫头。
+struct AntiscionContact {
+    ChartPoint first = ChartPoint::Sun;
+    ChartPoint second = ChartPoint::Moon;
+    AntiscionKind kind = AntiscionKind::Antiscion;
+    double reflected_longitude_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 映点直接接触表；`contacts` 按 first/second 顺序与接触类别排列。
+struct AntiscionContactSet {
+    double allowed_orb_deg = 1.0;
+    std::vector<AntiscionContact> contacts;
+};
+
+/// 求十曜、上升、中天的映点直接接触。
+///
+/// 对每一对锚点（first < second）检查 second 是否在 first 的映点或对映点
+/// 的容许度内；由于映点映射是对合，反向检查等价。只需十曜与上升/中天
+/// 黄经有限，不要求宫头。选项非法、缺星曜或黄经非有限时返回错误。
+[[nodiscard]] std::expected<AntiscionContactSet, std::string>
+antiscion_contacts(const Chart& chart,
+                   const AntiscionContactOptions& options = {});
+
+/// 一个通用锚点的赤道赤纬；`longitude_deg` 归一到 [0, 360)。
+struct DeclinationPosition {
+    ChartPoint point = ChartPoint::Sun;
+    double longitude_deg = 0.0;
+    double latitude_deg = 0.0;
+    double declination_deg = 0.0;
+};
+
+/// 十二锚点的赤纬，顺序同 `AntiscionSet`；上升与中天按黄纬 0° 计算。
+struct DeclinationSet {
+    std::array<DeclinationPosition, kChartPointCount> positions{};
+};
+
+/// 由黄经、黄纬与真黄赤交角求赤道赤纬（度）；黄纬须在 [-90, 90]，
+/// 真黄赤交角须在 (0, 90) 度，输入均须有限。
+[[nodiscard]] std::expected<double, std::string>
+declination_deg(double longitude_deg, double latitude_deg,
+                double true_obliquity_deg);
+
+/// 求十曜、上升、中天的赤纬。
+///
+/// 十曜须同时有有限黄经与黄纬；上升/中天使用黄经且黄纬取 0°；真黄赤交角
+/// 须有限且位于 (0, 90) 度。不需要宫头、GAST 或地点。本函数不调用星历、
+/// 不修改 `Chart`，也不写入相位或界面。
+[[nodiscard]] std::expected<DeclinationSet, std::string>
+declination_positions(const Chart& chart);
+
+/// 赤纬平行（同赤纬）与反平行（相反赤纬）的类别。
+enum class DeclinationAspectKind : std::uint8_t {
+    Parallel,
+    Contraparallel,
+};
+
+/// 赤纬平行/反平行的容许度选项；默认 1.2°（1°12′）是本项目入口默认值，
+/// 可由调用方覆盖。`orb_deg` 须为非负有限值。
+struct DeclinationAspectOptions {
+    double orb_deg = 1.2;
+};
+
+/// 一条赤纬平行或反平行相位。
+///
+/// `orb_deg` 是相对精确平行/反平行的偏差：平行取 |d1-d2|，反平行取
+/// |d1+d2|。只有赤纬同号（含任一为 0）才判平行；严格异号才判反平行，
+/// 因此每一对锚点最多返回一条。
+struct DeclinationAspect {
+    ChartPoint first = ChartPoint::Sun;
+    ChartPoint second = ChartPoint::Moon;
+    DeclinationAspectKind kind =
+        DeclinationAspectKind::Parallel;
+    double first_declination_deg = 0.0;
+    double second_declination_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 赤纬平行/反平行结果表；`aspects` 按锚点对顺序排列。
+struct DeclinationAspectSet {
+    double allowed_orb_deg = 1.2;
+    std::vector<DeclinationAspect> aspects;
+};
+
+/// 求十曜、上升、中天之间的赤纬平行与反平行。
+///
+/// 仅检查每对锚点（first < second），不返回锚点自身；`orb_deg` 超出容许度
+/// 的接触被排除。需要十曜黄经与黄纬、上升/中天与真黄赤交角有效；不要求
+/// 宫头、GAST 或地点。
+[[nodiscard]] std::expected<DeclinationAspectSet, std::string>
+declination_aspects(const Chart& chart,
+                    const DeclinationAspectOptions& options = {});
+
+/// 映点类别名称：映点、对映点；未知枚举值为空。
+[[nodiscard]] std::string_view
+antiscion_kind_name(AntiscionKind kind) noexcept;
+
+/// 赤纬相位类别名称：平行、反平行；未知枚举值为空。
+[[nodiscard]] std::string_view
+declination_aspect_kind_name(DeclinationAspectKind kind) noexcept;
 
 /// 流年叠盘的显式选项。默认使用与本命盘相同的五项主要相位容许度；
 /// 调用方可按流年口径显式覆盖。

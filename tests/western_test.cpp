@@ -2944,6 +2944,878 @@ int main() {
                 non_finite_location));
     }
 
+    {
+        using qizheng::Body;
+        using qizheng::western::AntiscionKind;
+        using qizheng::western::ChartPoint;
+
+        constexpr std::size_t kPointCount =
+            qizheng::western::kChartPointCount;
+        constexpr std::array<Body, 10> kPointBodies = {
+            Body::Sun,     Body::Moon,   Body::Mercury,
+            Body::Venus,   Body::Mars,   Body::Jupiter,
+            Body::Saturn,  Body::Uranus, Body::Neptune,
+            Body::Pluto,
+        };
+        constexpr std::array<double, 12> kEqualCusps = {
+            0.0,  30.0, 60.0, 90.0, 120.0, 150.0,
+            180.0, 210.0, 240.0, 270.0, 300.0, 330.0,
+        };
+        const std::array<double, kPointCount> kZeroLatitudes{};
+        const qizheng::western::ChartRequest point_request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        const auto make_point_chart =
+            [&](const std::array<double, kPointCount>& longitudes,
+                const std::array<double, kPointCount>& latitudes,
+                const std::array<double, 12>& cusps) {
+        qizheng::western::Chart chart{
+            point_request,
+            qizheng::EarthOrientation{
+                0.0, 0.0, 23.4392911},
+            qizheng::western::Angles{},
+            qizheng::western::HouseCusps{}, {}, {}};
+        for (std::size_t index = 0;
+             index < kPointBodies.size(); ++index) {
+            chart.bodies[index].body =
+                kPointBodies[index];
+            chart.bodies[index].ecliptic.longitude_deg =
+                longitudes[index];
+            chart.bodies[index].ecliptic.latitude_deg =
+                latitudes[index];
+        }
+        chart.angles.ascendant_deg =
+            longitudes[kPointCount - 2];
+        chart.angles.midheaven_deg =
+            longitudes[kPointCount - 1];
+        chart.houses.cusp_longitudes_deg = cusps;
+        return chart;
+    };
+
+        constexpr std::array<std::string_view, kPointCount>
+            kPointNames = {
+                "太阳", "月亮", "水星", "金星", "火星", "木星",
+                "土星", "天王星", "海王星", "冥王星", "上升", "中天",
+            };
+        for (std::size_t index = 0;
+             index < kPointNames.size(); ++index) {
+            if (qizheng::western::chart_point_name(
+                    static_cast<ChartPoint>(index)) !=
+                kPointNames[index]) {
+                std::fprintf(
+                    stderr,
+                    "chart point name %zu mismatch\n", index);
+                ++failures;
+            }
+        }
+        if (!qizheng::western::chart_point_name(
+                 static_cast<ChartPoint>(99))
+                 .empty()) {
+            std::puts("unknown chart point name not empty");
+            ++failures;
+        }
+        constexpr std::array<std::string_view, 2>
+            kAntiscionKindNames = {"映点", "对映点"};
+        for (std::size_t index = 0;
+             index < kAntiscionKindNames.size(); ++index) {
+            if (qizheng::western::antiscion_kind_name(
+                    static_cast<AntiscionKind>(index)) !=
+                kAntiscionKindNames[index]) {
+                std::fprintf(
+                    stderr,
+                    "antiscion kind name %zu mismatch\n",
+                    index);
+                ++failures;
+            }
+        }
+        if (!qizheng::western::antiscion_kind_name(
+                 static_cast<AntiscionKind>(99))
+                 .empty()) {
+            std::puts("unknown antiscion kind name not empty");
+            ++failures;
+        }
+
+        const auto check_antiscion =
+            [&](double input, double expected_antiscion,
+                double expected_contra) {
+            const auto antiscion =
+                qizheng::western::antiscion_longitude_deg(
+                    input);
+            const auto contra =
+                qizheng::western::
+                    contra_antiscion_longitude_deg(input);
+            if (!antiscion || !contra ||
+                !near_angle(*antiscion,
+                            expected_antiscion, 1e-9) ||
+                !near_angle(*contra, expected_contra,
+                            1e-9)) {
+                std::fprintf(
+                    stderr,
+                    "antiscion %.12f mismatch\n", input);
+                ++failures;
+                return;
+            }
+            const auto again =
+                qizheng::western::antiscion_longitude_deg(
+                    *antiscion);
+            if (!again ||
+                !near_angle(
+                    *again, normalize_degrees(input),
+                    1e-9) ||
+                !near_angle(
+                    normalize_degrees(*antiscion + 180.0),
+                    *contra, 1e-9)) {
+                std::fprintf(
+                    stderr,
+                    "antiscion involution %.12f mismatch\n",
+                    input);
+                ++failures;
+            }
+        };
+        check_antiscion(0.0, 180.0, 0.0);
+        check_antiscion(20.0, 160.0, 340.0);
+        check_antiscion(100.0, 80.0, 260.0);
+        check_antiscion(260.0, 280.0, 100.0);
+        check_antiscion(350.0, 190.0, 10.0);
+        check_antiscion(-10.0, 190.0, 10.0);
+        check_antiscion(370.0, 170.0, 350.0);
+        failures += expect_error(
+            "antiscion non-finite longitude",
+            qizheng::western::antiscion_longitude_deg(
+                std::nan("")));
+        failures += expect_error(
+            "contra-antiscion non-finite longitude",
+            qizheng::western::
+                contra_antiscion_longitude_deg(
+                    std::nan("")));
+
+        const std::array<double, kPointCount>
+            kPositionLongitudes = {
+                0.0,   190.0, 10.0,  20.0, 30.0, 40.0,
+                50.0,  180.0, 70.0,  350.0, 100.0, 15.0,
+            };
+        const auto position_chart = make_point_chart(
+            kPositionLongitudes, kZeroLatitudes,
+            kEqualCusps);
+        const auto positions =
+            qizheng::western::antiscion_positions(
+                position_chart);
+        if (!positions) {
+            std::fprintf(
+                stderr, "antiscion positions: %s\n",
+                positions.error().c_str());
+            ++failures;
+        } else {
+            const auto house_for_equal_cusps =
+                [](double longitude) {
+                return static_cast<std::uint8_t>(
+                    std::floor(
+                        normalize_degrees(longitude) /
+                        30.0) +
+                    1.0);
+            };
+            for (std::size_t index = 0;
+                 index < kPointCount; ++index) {
+                const auto& row =
+                    positions->positions[index];
+                const double source =
+                    normalize_degrees(
+                        kPositionLongitudes[index]);
+                const double antiscion =
+                    normalize_degrees(180.0 - source);
+                const double contra =
+                    normalize_degrees(360.0 - source);
+                const auto source_zodiac =
+                    qizheng::western::zodiac_position(
+                        source);
+                const auto antiscion_zodiac =
+                    qizheng::western::zodiac_position(
+                        antiscion);
+                const auto contra_zodiac =
+                    qizheng::western::zodiac_position(
+                        contra);
+                if (!source_zodiac ||
+                    !antiscion_zodiac ||
+                    !contra_zodiac ||
+                    row.point !=
+                        static_cast<ChartPoint>(index) ||
+                    !near_angle(row.longitude_deg,
+                                source, 1e-9) ||
+                    row.zodiac.sign !=
+                        source_zodiac->sign ||
+                    !near_abs(
+                        row.zodiac.degree_in_sign,
+                        source_zodiac->degree_in_sign,
+                        1e-9) ||
+                    !near_angle(
+                        row.antiscion_longitude_deg,
+                        antiscion, 1e-9) ||
+                    !near_angle(
+                        row.contra_antiscion_longitude_deg,
+                        contra, 1e-9) ||
+                    row.antiscion_zodiac.sign !=
+                        antiscion_zodiac->sign ||
+                    !near_abs(
+                        row.antiscion_zodiac
+                            .degree_in_sign,
+                        antiscion_zodiac
+                            ->degree_in_sign,
+                        1e-9) ||
+                    row.contra_antiscion_zodiac.sign !=
+                        contra_zodiac->sign ||
+                    !near_abs(
+                        row.contra_antiscion_zodiac
+                            .degree_in_sign,
+                        contra_zodiac
+                            ->degree_in_sign,
+                        1e-9) ||
+                    row.antiscion_house !=
+                        house_for_equal_cusps(antiscion) ||
+                    row.contra_antiscion_house !=
+                        house_for_equal_cusps(contra)) {
+                    std::fprintf(
+                        stderr,
+                        "antiscion position %zu mismatch\n",
+                        index);
+                    ++failures;
+                }
+            }
+            if (!near_angle(
+                    positions->positions[10]
+                        .antiscion_longitude_deg,
+                    80.0, 1e-9) ||
+                positions->positions[10]
+                        .antiscion_house != 3 ||
+                positions->positions[10]
+                        .contra_antiscion_house != 9 ||
+                positions->positions[11]
+                        .antiscion_longitude_deg != 165.0 ||
+                positions->positions[11]
+                        .antiscion_house != 6 ||
+                positions->positions[11]
+                        .contra_antiscion_house != 12) {
+                std::puts(
+                    "antiscion angle positions mismatch");
+                ++failures;
+            }
+        }
+        const std::array<double, 12> zero_cusps{};
+        failures += expect_error(
+            "antiscion positions invalid house coverage",
+            qizheng::western::antiscion_positions(
+                make_point_chart(
+                    kPositionLongitudes, kZeroLatitudes,
+                    zero_cusps)));
+        auto missing_antiscion_body = position_chart;
+        missing_antiscion_body.bodies[0].body =
+            Body::Earth;
+        failures += expect_error(
+            "antiscion positions missing body",
+            qizheng::western::antiscion_positions(
+                missing_antiscion_body));
+        auto non_finite_antiscion_longitude =
+            position_chart;
+        non_finite_antiscion_longitude.bodies[2]
+            .ecliptic.longitude_deg = std::nan("");
+        failures += expect_error(
+            "antiscion positions non-finite longitude",
+            qizheng::western::antiscion_positions(
+                non_finite_antiscion_longitude));
+        auto non_finite_antiscion_angle =
+            position_chart;
+        non_finite_antiscion_angle.angles
+            .midheaven_deg = std::nan("");
+        failures += expect_error(
+            "antiscion positions non-finite angle",
+            qizheng::western::antiscion_positions(
+                non_finite_antiscion_angle));
+        auto non_finite_antiscion_cusps = kEqualCusps;
+        non_finite_antiscion_cusps[4] = std::nan("");
+        failures += expect_error(
+            "antiscion positions non-finite cusp",
+            qizheng::western::antiscion_positions(
+                make_point_chart(
+                    kPositionLongitudes, kZeroLatitudes,
+                    non_finite_antiscion_cusps)));
+
+        const std::array<double, kPointCount>
+            kContactLongitudes = {
+                0.0,  10.0,  20.0,  30.0,  40.0,  50.0,
+                60.0, 70.0,  80.0,  100.0, 110.0, 120.0,
+            };
+        const auto contact_chart = make_point_chart(
+            kContactLongitudes, kZeroLatitudes,
+            zero_cusps);
+        qizheng::western::AntiscionContactOptions
+            exact_contact_options;
+        exact_contact_options.orb_deg = 0.0;
+        const auto exact_contacts =
+            qizheng::western::antiscion_contacts(
+                contact_chart, exact_contact_options);
+        if (!exact_contacts) {
+            std::fprintf(
+                stderr, "antiscion contacts: %s\n",
+                exact_contacts.error().c_str());
+            ++failures;
+        } else if (
+            exact_contacts->contacts.size() != 3 ||
+            !near_abs(exact_contacts->allowed_orb_deg,
+                      0.0, 0.0)) {
+            std::puts(
+                "antiscion exact contact count mismatch");
+            ++failures;
+        } else {
+            const auto& first =
+                exact_contacts->contacts[0];
+            const auto& second =
+                exact_contacts->contacts[1];
+            const auto& third =
+                exact_contacts->contacts[2];
+            if (first.first != ChartPoint::Saturn ||
+                first.second != ChartPoint::Midheaven ||
+                first.kind !=
+                    AntiscionKind::Antiscion ||
+                !near_angle(
+                    first.reflected_longitude_deg,
+                    120.0, 1e-9) ||
+                !near_abs(first.orb_deg, 0.0,
+                          1e-9) ||
+                second.first != ChartPoint::Uranus ||
+                second.second !=
+                    ChartPoint::Ascendant ||
+                second.kind !=
+                    AntiscionKind::Antiscion ||
+                !near_angle(
+                    second.reflected_longitude_deg,
+                    110.0, 1e-9) ||
+                third.first != ChartPoint::Neptune ||
+                third.second != ChartPoint::Pluto ||
+                third.kind !=
+                    AntiscionKind::Antiscion ||
+                !near_angle(
+                    third.reflected_longitude_deg,
+                    100.0, 1e-9)) {
+                std::puts(
+                    "antiscion exact contacts mismatch");
+                ++failures;
+            }
+        }
+        const auto default_contacts =
+            qizheng::western::antiscion_contacts(
+                contact_chart);
+        if (!default_contacts ||
+            default_contacts->contacts.size() != 3 ||
+            !near_abs(default_contacts->allowed_orb_deg,
+                      1.0, 0.0)) {
+            std::puts(
+                "antiscion default contact options mismatch");
+            ++failures;
+        }
+        auto shifted_contact_longitudes =
+            kContactLongitudes;
+        shifted_contact_longitudes[11] = 120.5;
+        const auto shifted_contact_chart =
+            make_point_chart(
+                shifted_contact_longitudes,
+                kZeroLatitudes, zero_cusps);
+        qizheng::western::AntiscionContactOptions
+            half_orb_options;
+        half_orb_options.orb_deg = 0.5;
+        const auto half_contacts =
+            qizheng::western::antiscion_contacts(
+                shifted_contact_chart,
+                half_orb_options);
+        qizheng::western::AntiscionContactOptions
+            tight_orb_options;
+        tight_orb_options.orb_deg = 0.25;
+        const auto tight_contacts =
+            qizheng::western::antiscion_contacts(
+                shifted_contact_chart,
+                tight_orb_options);
+        if (!half_contacts ||
+            half_contacts->contacts.size() != 3 ||
+            half_contacts->contacts[0].first !=
+                ChartPoint::Saturn ||
+            half_contacts->contacts[0].second !=
+                ChartPoint::Midheaven ||
+            !near_abs(
+                half_contacts->contacts[0].orb_deg,
+                0.5, 1e-9) ||
+            !tight_contacts ||
+            tight_contacts->contacts.size() != 2 ||
+            tight_contacts->contacts[0].first !=
+                ChartPoint::Uranus ||
+            tight_contacts->contacts[0].second !=
+                ChartPoint::Ascendant) {
+            std::puts(
+                "antiscion orb boundary contacts mismatch");
+            ++failures;
+        }
+        const std::array<double, kPointCount>
+            kContraContactLongitudes = {
+                33.0, 327.0, 0.0,  10.0, 20.0, 30.0,
+                40.0, 50.0,  60.0, 70.0, 80.0, 111.0,
+            };
+        qizheng::western::AntiscionContactOptions
+            contra_options;
+        contra_options.orb_deg = 0.0;
+        const auto contra_contacts =
+            qizheng::western::antiscion_contacts(
+                make_point_chart(
+                    kContraContactLongitudes,
+                    kZeroLatitudes, zero_cusps),
+                contra_options);
+        if (!contra_contacts ||
+            contra_contacts->contacts.size() != 1 ||
+            contra_contacts->contacts[0].first !=
+                ChartPoint::Sun ||
+            contra_contacts->contacts[0].second !=
+                ChartPoint::Moon ||
+            contra_contacts->contacts[0].kind !=
+                AntiscionKind::ContraAntiscion ||
+            !near_angle(
+                contra_contacts->contacts[0]
+                    .reflected_longitude_deg,
+                327.0, 1e-9) ||
+            !near_abs(
+                contra_contacts->contacts[0].orb_deg,
+                0.0, 1e-9)) {
+            std::puts(
+                "antiscion contra contact mismatch");
+            ++failures;
+        }
+        qizheng::western::AntiscionContactOptions
+            negative_orb;
+        negative_orb.orb_deg = -0.1;
+        failures += expect_error(
+            "antiscion contact negative orb",
+            qizheng::western::antiscion_contacts(
+                contact_chart, negative_orb));
+        qizheng::western::AntiscionContactOptions
+            non_finite_orb;
+        non_finite_orb.orb_deg = std::nan("");
+        failures += expect_error(
+            "antiscion contact non-finite orb",
+            qizheng::western::antiscion_contacts(
+                contact_chart, non_finite_orb));
+        auto missing_contact_body = contact_chart;
+        missing_contact_body.bodies[4].body =
+            Body::Earth;
+        failures += expect_error(
+            "antiscion contact missing body",
+            qizheng::western::antiscion_contacts(
+                missing_contact_body));
+        auto non_finite_contact_longitude =
+            contact_chart;
+        non_finite_contact_longitude.bodies[1]
+            .ecliptic.longitude_deg = std::nan("");
+        failures += expect_error(
+            "antiscion contact non-finite longitude",
+            qizheng::western::antiscion_contacts(
+                non_finite_contact_longitude));
+        auto non_finite_contact_angle =
+            contact_chart;
+        non_finite_contact_angle.angles
+            .ascendant_deg = std::nan("");
+        failures += expect_error(
+            "antiscion contact non-finite angle",
+            qizheng::western::antiscion_contacts(
+                non_finite_contact_angle));
+    }
+
+    {
+        using qizheng::Body;
+        using qizheng::western::ChartPoint;
+        using qizheng::western::DeclinationAspectKind;
+
+        constexpr std::size_t kPointCount =
+            qizheng::western::kChartPointCount;
+        constexpr double kObliquity = 23.4392911;
+        constexpr std::array<Body, 10> kPointBodies = {
+            Body::Sun,     Body::Moon,   Body::Mercury,
+            Body::Venus,   Body::Mars,   Body::Jupiter,
+            Body::Saturn,  Body::Uranus, Body::Neptune,
+            Body::Pluto,
+        };
+        const std::array<double, kPointCount> kZeroLatitudes{};
+        const qizheng::western::ChartRequest declination_request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        const auto make_declination_chart =
+            [&](const std::array<double, kPointCount>& longitudes,
+                const std::array<double, kPointCount>& latitudes,
+                double obliquity) {
+        qizheng::western::Chart chart{
+            declination_request,
+            qizheng::EarthOrientation{
+                0.0, 0.0, obliquity},
+            qizheng::western::Angles{},
+            qizheng::western::HouseCusps{}, {}, {}};
+        for (std::size_t index = 0;
+             index < kPointBodies.size(); ++index) {
+            chart.bodies[index].body =
+                kPointBodies[index];
+            chart.bodies[index].ecliptic.longitude_deg =
+                longitudes[index];
+            chart.bodies[index].ecliptic.latitude_deg =
+                latitudes[index];
+        }
+        chart.angles.ascendant_deg =
+            longitudes[kPointCount - 2];
+        chart.angles.midheaven_deg =
+            longitudes[kPointCount - 1];
+        return chart;
+    };
+
+        constexpr std::array<std::string_view, 2>
+            kDeclinationAspectNames = {"平行", "反平行"};
+        for (std::size_t index = 0;
+             index < kDeclinationAspectNames.size(); ++index) {
+            if (qizheng::western::
+                    declination_aspect_kind_name(
+                        static_cast<
+                            DeclinationAspectKind>(index)) !=
+                kDeclinationAspectNames[index]) {
+                std::fprintf(
+                    stderr,
+                    "declination aspect kind name %zu "
+                    "mismatch\n",
+                    index);
+                ++failures;
+            }
+        }
+        if (!qizheng::western::
+                 declination_aspect_kind_name(
+                     static_cast<
+                         DeclinationAspectKind>(99))
+                 .empty()) {
+            std::puts(
+                "unknown declination aspect kind name "
+                "not empty");
+            ++failures;
+        }
+
+        const auto check_declination =
+            [&](double longitude, double latitude,
+                double expected) {
+            const auto result =
+                qizheng::western::declination_deg(
+                    longitude, latitude, kObliquity);
+            if (!result ||
+                !near_abs(*result, expected, 1e-9)) {
+                std::fprintf(
+                    stderr,
+                    "declination %.12f/%.12f mismatch\n",
+                    longitude, latitude);
+                ++failures;
+            }
+        };
+        check_declination(0.0, 0.0, 0.0);
+        check_declination(90.0, 0.0, kObliquity);
+        check_declination(180.0, 0.0, 0.0);
+        check_declination(270.0, 0.0, -kObliquity);
+        check_declination(45.0, 0.0, 16.336072083550);
+        check_declination(45.0, 10.0, 25.869118321057);
+        check_declination(120.0, -5.0, 15.260642826903);
+        check_declination(-315.0, 0.0, 16.336072083550);
+        failures += expect_error(
+            "declination non-finite longitude",
+            qizheng::western::declination_deg(
+                std::nan(""), 0.0, kObliquity));
+        failures += expect_error(
+            "declination non-finite latitude",
+            qizheng::western::declination_deg(
+                0.0, std::nan(""), kObliquity));
+        failures += expect_error(
+            "declination high latitude",
+            qizheng::western::declination_deg(
+                0.0, 90.0001, kObliquity));
+        failures += expect_error(
+            "declination low latitude",
+            qizheng::western::declination_deg(
+                0.0, -90.0001, kObliquity));
+        failures += expect_error(
+            "declination zero obliquity",
+            qizheng::western::declination_deg(
+                0.0, 0.0, 0.0));
+        failures += expect_error(
+            "declination ninety obliquity",
+            qizheng::western::declination_deg(
+                0.0, 0.0, 90.0));
+        failures += expect_error(
+            "declination non-finite obliquity",
+            qizheng::western::declination_deg(
+                0.0, 0.0, std::nan("")));
+
+        constexpr std::array<double, kPointCount>
+            kDeclinationLongitudes = {
+                0.0,  90.0,  180.0, 270.0, 33.0, 45.0,
+                120.0, 10.0, 20.0,  30.0,  100.0, 15.0,
+            };
+        constexpr std::array<double, kPointCount>
+            kDeclinationLatitudes = {
+                0.0, 0.0, 0.0, 0.0, 0.0, 10.0,
+                -5.0, 1.0, 2.0, 3.0, 0.0, 0.0,
+            };
+        constexpr std::array<double, kPointCount>
+            kExpectedDeclinations = {
+                0.0,           23.4392911,    0.0,
+                -23.4392911,   12.512051770925, 25.869118321057,
+                15.260642826903, 4.880339277595,
+                9.670659216873, 14.278377781695,
+                23.062438730225, 5.909202789856,
+            };
+        const auto declination_chart =
+            make_declination_chart(
+                kDeclinationLongitudes,
+                kDeclinationLatitudes, kObliquity);
+        const auto declinations =
+            qizheng::western::declination_positions(
+                declination_chart);
+        if (!declinations) {
+            std::fprintf(
+                stderr, "declination positions: %s\n",
+                declinations.error().c_str());
+            ++failures;
+        } else {
+            for (std::size_t index = 0;
+                 index < kPointCount; ++index) {
+                const auto& row =
+                    declinations->positions[index];
+                const double expected_latitude =
+                    index < kPointBodies.size()
+                        ? kDeclinationLatitudes[index]
+                        : 0.0;
+                if (row.point !=
+                        static_cast<ChartPoint>(index) ||
+                    !near_angle(
+                        row.longitude_deg,
+                        normalize_degrees(
+                            kDeclinationLongitudes[index]),
+                        1e-9) ||
+                    !near_abs(row.latitude_deg,
+                              expected_latitude, 1e-9) ||
+                    !near_abs(
+                        row.declination_deg,
+                        kExpectedDeclinations[index],
+                        1e-9)) {
+                    std::fprintf(
+                        stderr,
+                        "declination position %zu mismatch\n",
+                        index);
+                    ++failures;
+                }
+            }
+        }
+        auto missing_declination_body =
+            declination_chart;
+        missing_declination_body.bodies[1].body =
+            Body::Earth;
+        failures += expect_error(
+            "declination positions missing body",
+            qizheng::western::declination_positions(
+                missing_declination_body));
+        auto non_finite_declination_longitude =
+            declination_chart;
+        non_finite_declination_longitude.bodies[3]
+            .ecliptic.longitude_deg = std::nan("");
+        failures += expect_error(
+            "declination positions non-finite longitude",
+            qizheng::western::declination_positions(
+                non_finite_declination_longitude));
+        auto non_finite_declination_latitude =
+            declination_chart;
+        non_finite_declination_latitude.bodies[4]
+            .ecliptic.latitude_deg = std::nan("");
+        failures += expect_error(
+            "declination positions non-finite latitude",
+            qizheng::western::declination_positions(
+                non_finite_declination_latitude));
+        auto non_finite_declination_angle =
+            declination_chart;
+        non_finite_declination_angle.angles
+            .ascendant_deg = std::nan("");
+        failures += expect_error(
+            "declination positions non-finite angle",
+            qizheng::western::declination_positions(
+                non_finite_declination_angle));
+        auto zero_declination_obliquity =
+            declination_chart;
+        zero_declination_obliquity.orientation
+            .true_obliquity_deg = 0.0;
+        failures += expect_error(
+            "declination positions zero obliquity",
+            qizheng::western::declination_positions(
+                zero_declination_obliquity));
+        auto non_finite_declination_obliquity =
+            declination_chart;
+        non_finite_declination_obliquity.orientation
+            .true_obliquity_deg = std::nan("");
+        failures += expect_error(
+            "declination positions non-finite obliquity",
+            qizheng::western::declination_positions(
+                non_finite_declination_obliquity));
+
+        constexpr std::array<double, kPointCount>
+            kDeclinationAspectLongitudes = {
+                20.0, 160.0, 30.0, 330.0, 5.0,  10.0,
+                40.0, 50.0,  60.0, 70.0,  80.0, 65.0,
+            };
+        const auto declination_aspect_chart =
+            make_declination_chart(
+                kDeclinationAspectLongitudes,
+                kZeroLatitudes, kObliquity);
+        qizheng::western::DeclinationAspectOptions
+            tight_declination_options;
+        tight_declination_options.orb_deg = 1e-9;
+        const auto exact_declination_aspects =
+            qizheng::western::declination_aspects(
+                declination_aspect_chart,
+                tight_declination_options);
+        if (!exact_declination_aspects) {
+            std::fprintf(
+                stderr, "declination aspects: %s\n",
+                exact_declination_aspects.error().c_str());
+            ++failures;
+        } else if (
+            exact_declination_aspects->aspects.size() != 2 ||
+            !near_abs(
+                exact_declination_aspects->allowed_orb_deg,
+                1e-9, 0.0)) {
+            std::puts(
+                "declination exact aspect count mismatch");
+            ++failures;
+        } else {
+            const auto& parallel =
+                exact_declination_aspects->aspects[0];
+            const auto& contra =
+                exact_declination_aspects->aspects[1];
+            if (parallel.first != ChartPoint::Sun ||
+                parallel.second != ChartPoint::Moon ||
+                parallel.kind !=
+                    DeclinationAspectKind::Parallel ||
+                !near_abs(
+                    parallel.first_declination_deg,
+                    7.819213430479, 1e-9) ||
+                !near_abs(
+                    parallel.second_declination_deg,
+                    7.819213430479, 1e-9) ||
+                parallel.orb_deg > 1e-9 ||
+                contra.first != ChartPoint::Mercury ||
+                contra.second != ChartPoint::Venus ||
+                contra.kind !=
+                    DeclinationAspectKind::Contraparallel ||
+                !near_abs(
+                    contra.first_declination_deg,
+                    11.471973621018, 1e-9) ||
+                !near_abs(
+                    contra.second_declination_deg,
+                    -11.471973621018, 1e-9) ||
+                contra.orb_deg > 1e-9) {
+                std::puts(
+                    "declination exact aspects mismatch");
+                ++failures;
+            }
+        }
+        const auto default_declination_aspects =
+            qizheng::western::declination_aspects(
+                declination_aspect_chart);
+        if (!default_declination_aspects ||
+            default_declination_aspects->aspects.size() !=
+                5 ||
+            !near_abs(
+                default_declination_aspects
+                    ->allowed_orb_deg,
+                1.2, 0.0) ||
+            default_declination_aspects->aspects[2].first !=
+                ChartPoint::Neptune ||
+            default_declination_aspects->aspects[2].second !=
+                ChartPoint::Midheaven ||
+            default_declination_aspects->aspects[3].first !=
+                ChartPoint::Pluto ||
+            default_declination_aspects->aspects[3].second !=
+                ChartPoint::Ascendant ||
+            default_declination_aspects->aspects[4].first !=
+                ChartPoint::Pluto ||
+            default_declination_aspects->aspects[4].second !=
+                ChartPoint::Midheaven) {
+            std::puts(
+                "declination default aspects mismatch");
+            ++failures;
+        }
+
+        constexpr std::array<double, kPointCount>
+            kZeroDeclinationLongitudes = {
+                0.0,  1.0,  30.0, 330.0, 5.0,  10.0,
+                40.0, 50.0, 60.0, 70.0,  80.0, 65.0,
+            };
+        qizheng::western::DeclinationAspectOptions
+            zero_orb_declination_options;
+        zero_orb_declination_options.orb_deg = 0.5;
+        const auto zero_declination_aspects =
+            qizheng::western::declination_aspects(
+                make_declination_chart(
+                    kZeroDeclinationLongitudes,
+                    kZeroLatitudes, kObliquity),
+                zero_orb_declination_options);
+        if (!zero_declination_aspects) {
+            std::fprintf(
+                stderr,
+                "zero declination aspects: %s\n",
+                zero_declination_aspects.error().c_str());
+            ++failures;
+        } else {
+            int sun_moon_matches = 0;
+            bool sun_moon_parallel = false;
+            bool sun_moon_orb_ok = false;
+            for (const auto& aspect :
+                 zero_declination_aspects->aspects) {
+                if (aspect.first == ChartPoint::Sun &&
+                    aspect.second == ChartPoint::Moon) {
+                    ++sun_moon_matches;
+                    sun_moon_parallel =
+                        aspect.kind ==
+                        DeclinationAspectKind::Parallel;
+                    sun_moon_orb_ok = near_abs(
+                        aspect.orb_deg,
+                        0.397760156053, 1e-9);
+                }
+            }
+            if (sun_moon_matches != 1 ||
+                !sun_moon_parallel || !sun_moon_orb_ok) {
+                std::puts(
+                    "zero declination parallel convention "
+                    "mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::DeclinationAspectOptions
+            negative_declination_orb;
+        negative_declination_orb.orb_deg = -0.1;
+        failures += expect_error(
+            "declination aspect negative orb",
+            qizheng::western::declination_aspects(
+                declination_aspect_chart,
+                negative_declination_orb));
+        qizheng::western::DeclinationAspectOptions
+            non_finite_declination_orb;
+        non_finite_declination_orb.orb_deg =
+            std::nan("");
+        failures += expect_error(
+            "declination aspect non-finite orb",
+            qizheng::western::declination_aspects(
+                declination_aspect_chart,
+                non_finite_declination_orb));
+        auto non_finite_aspect_latitude =
+            declination_aspect_chart;
+        non_finite_aspect_latitude.bodies[0]
+            .ecliptic.latitude_deg = std::nan("");
+        failures += expect_error(
+            "declination aspect non-finite latitude",
+            qizheng::western::declination_aspects(
+                non_finite_aspect_latitude));
+    }
+
     for (const auto& reference : kOrientationReference) {
         const auto orientation =
             qizheng::earth_orientation(reference.jd_ut1, reference.jd_tt);
