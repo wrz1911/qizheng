@@ -515,6 +515,18 @@ ctest --test-dir build-app --output-on-failure
   `Chart::aspects`、不修改 `Chart`、相位表、盘种、界面或 LAP；不包含
   摇篮/梯形、Group、大六合、次相位格局、角点/虚点/中点参与或解释
   文本；见 [ADR-0171](docs/adr/0171-western-aspect-patterns.md)；
+- 已实现太阳出没与行星时领域：新增 `qizheng/planetary_hours.hpp` 与
+  `src/ephemeris/planetary_hours.cpp`（加入 `qizheng_ephemeris` 目标）；
+  新增 `Weekday`、`SolarTimesOptions`、`SolarDayTimes`、`PlanetaryHour`、
+  `PlanetaryHoursSet`、`weekday_name`、`solar_day_times` 与
+  `planetary_hours`；以太阳视黄经/黄纬、UT1/TT 换算、地球定向与地方视
+  恒星时求太阳高度，日出起算太阳日，默认阈值 -0.8333° 可覆盖，二分求
+  日出/日落、对太阳时角跨零二分求上中天；行星时按显式星期与迦勒底顺序给出 24 个
+  昼/夜不等时、日主与当前时；不处理时区/DST，不接入 `Chart`、相位表、
+  界面或 LAP；不包含月相时刻、月升落、其他星体升落/中天与极区替代约定；
+  仅链接 `Qizheng::Core` 时不可用，须链接 `Qizheng::Ephemeris` 或
+  `Qizheng::Full`；见
+  [ADR-0172](docs/adr/0172-western-planetary-hours.md)；
 - 已实现西洋古典尊贵（Essential Dignities）领域：新增
   `ClassicalRuler`、`TriplicitySystem`、`TermSystem`、`DignityOptions`、
   `TriplicityRulers`、`ClassicalDignity`、`ClassicalDignitySet`、
@@ -758,14 +770,14 @@ ctest --test-dir build-app --output-on-failure
   零警告；
 - 第三方功能缺口对照（仅调研，不复制其实现）见
   [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)：按第三方 25 个西洋
-  功能域，qizheng 为 7 个完整、11 个部分、7 个缺；七政 12 块为 8 有、
+  功能域，qizheng 为 7 个完整、12 个部分、6 个缺；七政 12 块为 8 有、
   3 部分、1 缺；Java 端盘面/交互差异另列。三家的算法、数据模型、精度
   口径与输出 schema 与本仓库完全不同；我们按新架构自研，只取功能清单，
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星、小行星、ACG 与主限；宫制、相位/容许度、
   交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度/日度、
-  黄道释放 L1/L2、希腊十年 L1/L2、相位格局、
+  黄道释放 L1/L2、希腊十年 L1/L2、相位格局、太阳出没/行星时（星历目标）、
   古典尊贵、评分与宫神星、接纳、映点与赤纬核心
   已在领域补齐，
   输入时区/城市库仍
@@ -807,8 +819,13 @@ ctest --test-dir build-app --output-on-failure
   民用历月/太阳年换算、其他小年表或解释文本；
 - 西洋相位格局基础已有独立领域 API（ADR-0171）：十曜黄经上的大三角、
   T 三角、大十字、Yod、风筝、神秘矩形与同星座星群，各相位容许度独立；
-  尚未接入 `Chart`、相位表、盘面或 LAP；不包含摇篮/梯形、Group、大六合、
+ 尚未接入 `Chart`、相位表、盘面或 LAP；不包含摇篮/梯形、Group、大六合、
   次相位格局、角点/虚点/中点参与或解释文本；
+- 太阳出没与行星时已有独立领域 API（ADR-0172，位于
+  `qizheng_ephemeris`）：太阳日出/日落/下一次日出/上中天与 24 行星时
+  （含日主与当前时）；尚未接入盘面或 LAP；不包含月相时刻、月升落、
+  其他星体升落/中天、极区替代约定或逐时折射/太阳视半径/地形/视差；
+  `weekday` 由调用方提供，领域层不处理时区/DST/日期线；
 - 西洋古典尊贵已有独立领域 API（ADR-0163）：七古典行星的庙、旺、
   三分、界、十度与陷、弱，三分支持多罗修斯/托勒密体系，界支持埃及/
   托勒密体系；尚未接入 `Chart`、相位、盘面或 LAP；特殊度、夹宫、
@@ -878,6 +895,27 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **太阳出没与行星时（Planetary Hours）（2026-12-26，已实现）**：
+  缺口对照把“行星时/升落”列为缺失。公开规则：行星日从日出到下一次
+  日出，白昼与黑夜各分十二等分；日主为星期日太阳、星期一月亮、
+  星期二火星、星期三水星、星期四木星、星期五金星、星期六土星；第一
+  昼时属日主，之后 24 时按迦勒底顺序“太阳、金星、水星、月亮、土星、
+  木星、火星”连续循环；日出阈值常取太阳上缘与标准折射约 -0.8333°。
+  本轮实现太阳日出/日落/下一次日出/上中天与 24 行星时（含日主、当前
+  时与起止 TDB），默认阈值可覆盖、二分求穿越、对太阳时角跨零二分求上中天；
+  星期由调用方显式给出，领域层不做时区/DST/日期线。因需要
+  `tt_jd_from_tdb`/`ut1_jd_from_tdb` 与 `earth_orientation`，新接口放在
+  `include/qizheng/planetary_hours.hpp` 并实现于 `qizheng_ephemeris` 目标，
+  不在仅链接 Core 时可用的接口中；极昼极夜、缺少完整日出-日落-日出序列
+  或其他边界异常返回错误；不包含月相时刻、月升落、其他星体升落/中天、
+  极区替代约定、逐时折射或界面/LAP。桩线性太阳与真实 DE440s 测试都放在
+  `chart_jpl_test`（已链接星历目标），因此不改变 CTest 数量；无数据时
+  该测试整体跳过。来源：
+  [Planetary Hours: Chaldean Order, Calculation for a Date and Place, and Electional Use](https://astrobot.chat/en/library/knowledge/reference/techniques/planetary_hours)
+  与 [Approximating the upper limb elevation](https://docs.api.met.no/doc/assets/UpperLimbElevation.pdf)；
+  决定见 [ADR-0172](docs/adr/0172-western-planetary-hours.md) 与
+  `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过。
 - **相位格局（Aspect Patterns）（2026-12-26，已实现）**：
   缺口对照把相位格局列为缺失。公开资料把格局定义为三颗以上星曜由多个
   相位闭合的图形，并强调格局容许度通常比普通相位更紧，过宽会产生
@@ -1257,8 +1295,8 @@ ctest --test-dir build-app --output-on-failure
   这些资料只当功能清单和行为边界，不复制其反编译代码、字符串表、数据表
   或资源；须用公开标准/传统规则/公开星表自实现，沿用无 SWE、JPL DE 与
   现有许可链。优先级建议：P0 宫制、相位/容许度、交点/莉莉丝、时区/城市
-  库；P1 小限时度/其他日度法/中世纪、黄道释放扩展、希腊十年扩展、其余古典参数
-  与行星时；
+  库；P1 小限时度/其他日度法/中世纪、黄道释放扩展、希腊十年扩展、
+  其余古典参数与行星时扩展（月相/月升落等）；
   P2 三限/时空/马盘/重置/独立天象/主限/泛音、恒星、ACG 与 Java 盘面
   补齐。详见 [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)。
 - **七政当前年柱与农历月日（2026-12-26，已实现）**：
@@ -4104,4 +4142,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0169](docs/adr/0169-western-zodiacal-releasing.md)
 - [ADR-0170](docs/adr/0170-western-decennials.md)
 - [ADR-0171](docs/adr/0171-western-aspect-patterns.md)
+- [ADR-0172](docs/adr/0172-western-planetary-hours.md)
 - [NOTICE.md](NOTICE.md)

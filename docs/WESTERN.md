@@ -842,6 +842,38 @@ second, rows, footer}`。每盘独立计算星体、宫位、上升/中天、盘
 - 决定见 [ADR-0076](adr/0076-app-western-comparison-chart.md) 与
   [ADR-0143](adr/0143-western-comparison-aspect-table.md)。
 
+### 太阳出没与行星时（Planetary Hours）
+
+`qizheng/planetary_hours.hpp`（实现在 `qizheng_ephemeris` 目标）：
+
+- `solar_day_times(provider, target_jd_tdb, location, options)` 求目标
+  所在太阳日的日出、日落、下一次日出与太阳上中天（均为 TDB）；
+  在目标前后约 4.5 天窗口按 0.25 天采样太阳高度，捕捉阈值
+  `sunrise_altitude_deg` 的上下穿越并二分细化，太阳上中天在日出与日落
+  之间对太阳时角跨零二分求得；
+- 太阳高度由 provider 的太阳视黄经/黄纬、UT1/TT 时间换算、地球定向
+  与真黄赤交角、地方视恒星时求时角和高度；默认阈值 -0.8333°（太阳上缘
+  与标准折射的项目入口约定），可由选项覆盖且须在 (-90, 90)；
+- 太阳日按日出起算，目标属于 `[sunrise, next_sunrise)`；极昼/极夜、
+  缺少完整日出-日落-日出序列或高纬极短日照无法被采样解析时返回错误，
+  不静默采用等时、暮光或最近纬度等替代约定；
+- `planetary_hours(provider, target_jd_tdb, location, day_weekday, options)`
+  返回该太阳日 24 个行星时：`day_weekday` 由调用方给出，表示起始日出
+  所在当地民用日期的星期（星期日太阳、星期一月亮、星期二火星、星期三
+  水星、星期四木星、星期五金星、星期六土星）；昼时 0..11 从日出到日落
+  等分，夜时 12..23 从日落到下一次日出等分，各时主星从日主星起按迦勒底
+  顺序“太阳、金星、水星、月亮、土星、木星、火星”连续循环；结果含
+  `day_ruler`、`active_index` 与 24 个时段的起止 TDB；
+- 时界、太阳日边界均为左闭右开；`weekday_name` 返回中文星期名，未知
+  枚举为空；非法星期/地点/目标/阈值、边界长度非正或 provider 失败时
+  返回错误；
+- 不处理时区/DST/日期线换算；不计算月相时刻、月升落、其他星体升落或
+  中天，也不实现极区替代、逐时折射/太阳视半径/地形/视差或解释文本；
+  不接入 `Chart`、相位表、盘面或 LAP。因需要 UT1/TT/TDB 换算与地球
+  定向，调用方须链接 `Qizheng::Ephemeris` 或 `Qizheng::Full`，仅有
+  `Qizheng::Core` 时不能使用这些函数。见
+  [ADR-0172](adr/0172-western-planetary-hours.md)。
+
 ## 应用层
 
 应用的 `qizheng.shell` 叶子在顶部绘制 libliui `MenuButton`（标签
@@ -1096,6 +1128,14 @@ const auto midpoint_aspects =
 const auto patterns =
     *qizheng::western::aspect_patterns(chart);
 
+// 太阳出没与行星时（需 Qizheng::Ephemeris 目标）；day_weekday 为起始
+// 日出所在民用星期。
+const auto solar_day =
+    *qizheng::western::solar_day_times(provider, target_jd_tdb, location);
+const auto hours =
+    *qizheng::western::planetary_hours(provider, target_jd_tdb, location,
+                                       qizheng::western::Weekday::Friday);
+
 // 法达：默认含节点、75 年一轮；options 可切换节点位、是否含节点与两轮。
 const auto firdaria = *qizheng::western::firdaria_periods(chart);
 const auto firdaria_now =
@@ -1272,6 +1312,13 @@ const qizheng::western::CompositeChart composite =
     名称与未知枚举、非有限黄经与非法选项错误；确认只依赖十曜黄经；
   - 真实 DE440s 对每条返回格局独立复核几何、成员顺序、星群星座、
     去重、排序与星群阈值。
+- 太阳出没与行星时（ADR-0172，位于 `chart_jpl_test` 以链接星历目标）：
+  - 线性太阳桩 provider 核对日出/日落时太阳高度等于阈值、穿越方向、
+    日出 < 上中天 < 日落 < 下一次日出、上中天时角归零、自定义高度
+    阈值、太阳日长度与小时序列；
+  - 核对 24 行星时的连续性、昼/夜等分、日主星期映射、当前时归属与
+    边界；错误路径覆盖非法星期/地点/目标/阈值、极昼与 provider 失败；
+  - 真实 DE440s 复核北京目标的太阳日边界、日出/日落高度与 24 行星时。
 - 法达（ADR-0161）：
   - 桩盘以太阳 0°、赤道地点、真黄赤交角与 GAST 0°/180° 区分昼夜，
     核对昼生/夜生主周期顺序、起止年龄与 TDB、七个子周期及其迦勒底
@@ -1535,8 +1582,13 @@ const qizheng::western::CompositeChart composite =
   次相位、按星体容许度或相位搜索；
 - 相位格局基础已有独立领域 API（ADR-0171）：十曜黄经上的大三角、
   T 三角、大十字、Yod、风筝、神秘矩形与同星座星群，各相位容许度独立；
-  尚未进入 `Chart`、相位表、盘面或 LAP；不包含摇篮/梯形、Group、大六合、
-  次相位格局、角点/虚点/中点参与或解释文本；
+ 尚未进入 `Chart`、相位表、盘面或 LAP；不包含摇篮/梯形、Group、大六合、
+ 次相位格局、角点/虚点/中点参与或解释文本；
+- 太阳出没与行星时已有独立领域 API（ADR-0172）：太阳日出/日落/下一次
+  日出/上中天与 24 行星时（含日主与当前时），位于 `qizheng_ephemeris`；
+  尚未进入盘面或 LAP；不包含月相时刻、月升落、其他星体升落/中天、
+  极区替代约定或逐时折射/太阳视半径/地形/视差；`weekday` 由调用方提供，
+  领域层不处理时区/DST/日期线；
 - 法达已有独立领域 API（ADR-0161）：主/子周期、昼夜序、节点位、是否
   含节点与可选两轮；尚未接入应用盘面或 LAP；节点主周期不细分，现代
   AB 比例法与中世纪小限等尚未实现；
@@ -1700,6 +1752,12 @@ const qizheng::western::CompositeChart composite =
   默认容许度取该文工作范围的项目中值（六合 5°、刑/拱/冲 6°、梅花 3°），
   星群采用同星座口径，子格局报告与成员顺序是本项目显式约定；本仓库只按
   公开规则自行实现，不复制其代码、数据表、字符串表或资源。
+- 行星时的日主、迦勒底顺序、日出起算行星日与 24 时不等时参考
+  [Planetary Hours: Chaldean Order, Calculation for a Date and Place, and Electional Use](https://astrobot.chat/en/library/knowledge/reference/techniques/planetary_hours)；
+  日出/日落太阳高度 -0.8333° 的上缘与标准折射约定参考
+  [Approximating the upper limb elevation](https://docs.api.met.no/doc/assets/UpperLimbElevation.pdf)；
+  UT1/TT/TDB 与地球定向沿用 [ADR-0013](adr/0013-utc-ut1-delta-t-and-civil-time-input.md)；
+  本仓库按公开规则自行实现，不复制其代码、数据表、字符串表或资源。
 
 详见 [ADR-0016](adr/0016-western-astrology-and-chart-menu.md) 的范围与
 推进顺序。

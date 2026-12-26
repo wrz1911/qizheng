@@ -1,15 +1,20 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
+#include <expected>
 #include <filesystem>
+#include <numbers>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
 #include "qizheng/chart.hpp"
 #include "qizheng/ephemeris/jpl.hpp"
+#include "qizheng/planetary_hours.hpp"
 #include "qizheng/time.hpp"
 #include "qizheng/western.hpp"
 #include "qizheng/ziqi.hpp"
@@ -28,6 +33,121 @@ double normalize_degrees(double degrees) {
         normalized += 360.0;
     }
     return normalized;
+}
+
+struct TestSolarPosition {
+    double altitude_deg = 0.0;
+    double hour_angle_deg = 0.0;
+};
+
+std::expected<TestSolarPosition, std::string> test_solar_position(
+    const qizheng::EphemerisProvider& provider, double jd_tdb,
+    const qizheng::GeoLocation& location) {
+    const auto sun = provider.apparent_geocentric_ecliptic(
+        qizheng::Body::Sun, jd_tdb);
+    if (!sun) {
+        return std::unexpected(sun.error());
+    }
+    const auto tt = qizheng::tt_jd_from_tdb(jd_tdb);
+    if (!tt) {
+        return std::unexpected(tt.error());
+    }
+    const auto ut1 = qizheng::ut1_jd_from_tdb(jd_tdb);
+    if (!ut1) {
+        return std::unexpected(ut1.error());
+    }
+    const auto orientation =
+        qizheng::earth_orientation(*ut1, *tt);
+    if (!orientation) {
+        return std::unexpected(orientation.error());
+    }
+    const double obliquity =
+        orientation->true_obliquity_deg * std::numbers::pi / 180.0;
+    const double longitude =
+        sun->longitude_deg * std::numbers::pi / 180.0;
+    const double latitude =
+        sun->latitude_deg * std::numbers::pi / 180.0;
+    const double x = std::cos(latitude) * std::cos(longitude);
+    const double y = std::cos(latitude) * std::sin(longitude) *
+                         std::cos(obliquity) -
+                     std::sin(latitude) * std::sin(obliquity);
+    const double z = std::cos(latitude) * std::sin(longitude) *
+                         std::sin(obliquity) +
+                     std::sin(latitude) * std::cos(obliquity);
+    const double ra =
+        std::atan2(y, x) * 180.0 / std::numbers::pi;
+    const double dec = std::asin(std::clamp(z, -1.0, 1.0));
+    const double last = qizheng::local_apparent_sidereal_time_deg(
+        orientation->gast_deg, location);
+    const double hour_angle_deg =
+        std::remainder(last - ra, 360.0);
+    const double hour_angle =
+        hour_angle_deg * std::numbers::pi / 180.0;
+    const double location_latitude =
+        location.latitude_deg * std::numbers::pi / 180.0;
+    const double altitude = std::asin(std::clamp(
+        std::sin(location_latitude) * std::sin(dec) +
+            std::cos(location_latitude) * std::cos(dec) *
+                std::cos(hour_angle),
+        -1.0, 1.0));
+    return TestSolarPosition{
+        altitude * 180.0 / std::numbers::pi,
+        hour_angle_deg};
+}
+
+std::expected<double, std::string> test_solar_altitude_deg(
+    const qizheng::EphemerisProvider& provider, double jd_tdb,
+    const qizheng::GeoLocation& location) {
+    const auto position =
+        test_solar_position(provider, jd_tdb, location);
+    if (!position) {
+        return std::unexpected(position.error());
+    }
+    return position->altitude_deg;
+}
+
+class LinearSunProvider final : public qizheng::EphemerisProvider {
+public:
+    double base_jd = 0.0;
+    double base_longitude_deg = 0.0;
+    double speed_deg_per_day = 0.985647;
+    bool fail_sun = false;
+
+    std::expected<qizheng::StateVector, std::string>
+    barycentric_state(qizheng::Body, double) const override {
+        return std::unexpected("stub barycentric state is not used");
+    }
+
+    std::expected<qizheng::EclipticPosition, std::string>
+    apparent_geocentric_ecliptic(qizheng::Body body,
+                                 double jd_tdb) const override {
+        if (body != qizheng::Body::Sun) {
+            return std::unexpected("stub only supports the Sun");
+        }
+        if (fail_sun) {
+            return std::unexpected("stub Sun failure");
+        }
+        return qizheng::EclipticPosition{
+            normalize_degrees(
+                base_longitude_deg +
+                speed_deg_per_day * (jd_tdb - base_jd)),
+            0.0, 1.0};
+    }
+
+    std::expected<qizheng::LunarPoints, std::string>
+    lunar_points(double) const override {
+        return std::unexpected("stub lunar points are not used");
+    }
+};
+
+template <typename T>
+int expect_error(const char* label,
+                 const std::expected<T, std::string>& result) {
+    if (result) {
+        std::fprintf(stderr, "%s: expected an error\n", label);
+        return 1;
+    }
+    return 0;
 }
 
 }  // namespace
@@ -4090,6 +4210,537 @@ int main() {
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+
+    {
+        using qizheng::western::ClassicalRuler;
+        using qizheng::western::SolarDayTimes;
+        using qizheng::western::SolarTimesOptions;
+        using qizheng::western::Weekday;
+
+        constexpr std::array<ClassicalRuler, 7> kChaldean = {
+            ClassicalRuler::Sun,     ClassicalRuler::Venus,
+            ClassicalRuler::Mercury, ClassicalRuler::Moon,
+            ClassicalRuler::Saturn,  ClassicalRuler::Jupiter,
+            ClassicalRuler::Mars,
+        };
+        constexpr std::array<ClassicalRuler, 7> kWeekdayRulers = {
+            ClassicalRuler::Sun,     ClassicalRuler::Moon,
+            ClassicalRuler::Mars,    ClassicalRuler::Mercury,
+            ClassicalRuler::Jupiter, ClassicalRuler::Venus,
+            ClassicalRuler::Saturn,
+        };
+        constexpr double kRiseAltitude = -0.8333;
+        const qizheng::GeoLocation equator{0.0, 0.0};
+
+        LinearSunProvider stub;
+        stub.base_jd = kJd;
+        stub.base_longitude_deg = 0.0;
+        const auto initial =
+            qizheng::western::solar_day_times(
+                stub, kJd + 0.2, equator);
+        SolarDayTimes stub_day{};
+        double stub_target = 0.0;
+        bool have_stub_day = false;
+        if (!initial) {
+            std::fprintf(
+                stderr, "solar day stub initial: %s\n",
+                initial.error().c_str());
+            ++failures;
+        } else {
+            stub_target =
+                initial->sunrise_jd_tdb +
+                0.28 * (initial->sunset_jd_tdb -
+                        initial->sunrise_jd_tdb);
+            const auto day =
+                qizheng::western::solar_day_times(
+                    stub, stub_target, equator);
+            if (!day) {
+                std::fprintf(
+                    stderr, "solar day stub: %s\n",
+                    day.error().c_str());
+                ++failures;
+            } else {
+                stub_day = *day;
+                have_stub_day = true;
+                if (!(stub_day.sunrise_jd_tdb <
+                          stub_day.solar_noon_jd_tdb &&
+                      stub_day.solar_noon_jd_tdb <
+                          stub_day.sunset_jd_tdb &&
+                      stub_day.sunset_jd_tdb <
+                          stub_day.next_sunrise_jd_tdb) ||
+                    !(stub_target >=
+                          stub_day.sunrise_jd_tdb &&
+                      stub_target <
+                          stub_day.next_sunrise_jd_tdb)) {
+                    std::puts(
+                        "solar day stub order mismatch");
+                    ++failures;
+                }
+                const auto rise_altitude =
+                    test_solar_altitude_deg(
+                        stub,
+                        stub_day.sunrise_jd_tdb,
+                        equator);
+                const auto set_altitude =
+                    test_solar_altitude_deg(
+                        stub,
+                        stub_day.sunset_jd_tdb,
+                        equator);
+                const auto noon_altitude =
+                    test_solar_altitude_deg(
+                        stub,
+                        stub_day.solar_noon_jd_tdb,
+                        equator);
+                if (!rise_altitude || !set_altitude ||
+                    !noon_altitude ||
+                    !near(*rise_altitude,
+                          kRiseAltitude, 1e-6) ||
+                    !near(*set_altitude,
+                          kRiseAltitude, 1e-6) ||
+                    !(*noon_altitude >
+                      *rise_altitude + 1.0)) {
+                    std::puts(
+                        "solar day stub altitude mismatch");
+                    ++failures;
+                } else {
+                    const auto noon_position =
+                        test_solar_position(
+                            stub,
+                            stub_day.solar_noon_jd_tdb,
+                            equator);
+                    const auto rise_position =
+                        test_solar_position(
+                            stub,
+                            stub_day.sunrise_jd_tdb,
+                            equator);
+                    const auto set_position =
+                        test_solar_position(
+                            stub,
+                            stub_day.sunset_jd_tdb,
+                            equator);
+                    if (!noon_position ||
+                        !rise_position || !set_position ||
+                        std::abs(
+                            noon_position->hour_angle_deg) >
+                            1e-6 ||
+                        !(rise_position->hour_angle_deg <
+                              0.0 &&
+                          set_position->hour_angle_deg >
+                              0.0)) {
+                        std::puts(
+                            "solar noon stub hour angle "
+                            "mismatch");
+                        ++failures;
+                    }
+                }
+                const auto before_rise =
+                    test_solar_altitude_deg(
+                        stub,
+                        stub_day.sunrise_jd_tdb - 0.005,
+                        equator);
+                const auto after_rise =
+                    test_solar_altitude_deg(
+                        stub,
+                        stub_day.sunrise_jd_tdb + 0.005,
+                        equator);
+                const auto before_set =
+                    test_solar_altitude_deg(
+                        stub,
+                        stub_day.sunset_jd_tdb - 0.005,
+                        equator);
+                const auto after_set =
+                    test_solar_altitude_deg(
+                        stub,
+                        stub_day.sunset_jd_tdb + 0.005,
+                        equator);
+                if (!before_rise || !after_rise ||
+                    !before_set || !after_set ||
+                    !(*before_rise < kRiseAltitude &&
+                      *after_rise > kRiseAltitude &&
+                      *before_set > kRiseAltitude &&
+                      *after_set < kRiseAltitude)) {
+                    std::puts(
+                        "solar day stub crossing direction "
+                        "mismatch");
+                    ++failures;
+                }
+                const double day_length =
+                    stub_day.sunset_jd_tdb -
+                    stub_day.sunrise_jd_tdb;
+                if (!(day_length > 0.4 &&
+                      day_length < 0.6)) {
+                    std::puts(
+                        "solar day stub length mismatch");
+                    ++failures;
+                }
+            }
+        }
+
+        SolarTimesOptions high_sun;
+        high_sun.sunrise_altitude_deg = 5.0;
+        if (have_stub_day) {
+            const auto high =
+                qizheng::western::solar_day_times(
+                    stub, stub_target, equator,
+                    high_sun);
+            if (!high ||
+                !(high->sunrise_jd_tdb >
+                  stub_day.sunrise_jd_tdb) ||
+                !(high->sunset_jd_tdb <
+                  stub_day.sunset_jd_tdb)) {
+                std::puts(
+                    "solar day custom altitude mismatch");
+                ++failures;
+            }
+        }
+
+        LinearSunProvider polar;
+        polar.base_jd = kJd;
+        polar.base_longitude_deg = 90.0;
+        failures += expect_error(
+            "solar day polar day",
+            qizheng::western::solar_day_times(
+                polar, kJd, qizheng::GeoLocation{80.0, 0.0}));
+        stub.fail_sun = true;
+        failures += expect_error(
+            "solar day provider failure",
+            qizheng::western::solar_day_times(
+                stub, stub_target, equator));
+        stub.fail_sun = false;
+        failures += expect_error(
+            "solar day non-finite target",
+            qizheng::western::solar_day_times(
+                stub, std::nan(""), equator));
+        failures += expect_error(
+            "solar day invalid latitude",
+            qizheng::western::solar_day_times(
+                stub, stub_target,
+                qizheng::GeoLocation{95.0, 0.0}));
+        failures += expect_error(
+            "solar day non-finite longitude",
+            qizheng::western::solar_day_times(
+                stub, stub_target,
+                qizheng::GeoLocation{
+                    0.0, std::nan("")}));
+        SolarTimesOptions bad_altitude;
+        bad_altitude.sunrise_altitude_deg = 90.0;
+        failures += expect_error(
+            "solar day bad altitude",
+            qizheng::western::solar_day_times(
+                stub, stub_target, equator,
+                bad_altitude));
+
+        constexpr std::array<std::string_view, 7>
+            kWeekdayNames = {
+                "星期日", "星期一", "星期二",
+                "星期三", "星期四", "星期五",
+                "星期六",
+            };
+        for (std::size_t index = 0;
+             index < kWeekdayNames.size(); ++index) {
+            if (qizheng::western::weekday_name(
+                    static_cast<Weekday>(index)) !=
+                kWeekdayNames[index]) {
+                std::fprintf(
+                    stderr,
+                    "weekday name %zu mismatch\n",
+                    index);
+                ++failures;
+            }
+        }
+        if (!qizheng::western::weekday_name(
+                 static_cast<Weekday>(99))
+                 .empty()) {
+            std::puts(
+                "unknown weekday name should be empty");
+            ++failures;
+        }
+
+        if (have_stub_day) {
+            const auto hours =
+                qizheng::western::planetary_hours(
+                    stub, stub_target, equator,
+                    Weekday::Wednesday);
+            if (!hours) {
+                std::fprintf(
+                    stderr, "planetary hours stub: %s\n",
+                    hours.error().c_str());
+                ++failures;
+            } else {
+                const auto& rows = hours->hours;
+                bool valid = rows.size() == 24;
+                if (valid) {
+                    valid =
+                        hours->weekday ==
+                            Weekday::Wednesday &&
+                        hours->day_ruler ==
+                            ClassicalRuler::Mercury &&
+                        hours->active_index == 3 &&
+                        rows[0].ruler ==
+                            ClassicalRuler::Mercury &&
+                        rows[0].day_hour &&
+                        !rows[12].day_hour &&
+                        near(rows[0].start_jd_tdb,
+                             hours->sunrise_jd_tdb,
+                             1e-9) &&
+                        near(rows[11].end_jd_tdb,
+                             hours->sunset_jd_tdb,
+                             1e-9) &&
+                        near(rows[12].start_jd_tdb,
+                             hours->sunset_jd_tdb,
+                             1e-9) &&
+                        near(rows[23].end_jd_tdb,
+                             hours->next_sunrise_jd_tdb,
+                             1e-9);
+                }
+                const double day_hour_length =
+                    (hours->sunset_jd_tdb -
+                     hours->sunrise_jd_tdb) /
+                    12.0;
+                const double night_hour_length =
+                    (hours->next_sunrise_jd_tdb -
+                     hours->sunset_jd_tdb) /
+                    12.0;
+                for (std::size_t index = 0;
+                     valid && index < rows.size();
+                     ++index) {
+                    const auto& row = rows[index];
+                    valid =
+                        row.index == index &&
+                        row.day_hour == (index < 12) &&
+                        near(row.end_jd_tdb -
+                                 row.start_jd_tdb,
+                             index < 12
+                                 ? day_hour_length
+                                 : night_hour_length,
+                             1e-9) &&
+                        row.ruler ==
+                            kChaldean[
+                                (2 + index) % 7];
+                    if (index > 0) {
+                        valid =
+                            valid &&
+                            near(rows[index - 1]
+                                     .end_jd_tdb,
+                                 row.start_jd_tdb,
+                                 1e-9);
+                    }
+                    if (index ==
+                        hours->active_index) {
+                        valid =
+                            valid &&
+                            stub_target >=
+                                row.start_jd_tdb &&
+                            stub_target <
+                                row.end_jd_tdb;
+                    }
+                }
+                if (!valid) {
+                    std::puts(
+                        "planetary hours stub mismatch");
+                    ++failures;
+                }
+            }
+
+            for (std::size_t index = 0;
+                 index < kWeekdayRulers.size();
+                 ++index) {
+                const auto set =
+                    qizheng::western::planetary_hours(
+                        stub, stub_target, equator,
+                        static_cast<Weekday>(index));
+                if (!set ||
+                    set->day_ruler !=
+                        kWeekdayRulers[index] ||
+                    set->hours.empty() ||
+                    set->hours.front().ruler !=
+                        kWeekdayRulers[index]) {
+                    std::fprintf(
+                        stderr,
+                        "planetary hours weekday %zu "
+                        "mismatch\n",
+                        index);
+                    ++failures;
+                }
+            }
+
+            constexpr double kEpsilonDays = 1e-4;
+            const std::array<double, 4>
+                boundary_targets = {
+                    stub_day.sunrise_jd_tdb +
+                        kEpsilonDays,
+                    stub_day.sunset_jd_tdb -
+                        kEpsilonDays,
+                    stub_day.sunset_jd_tdb +
+                        kEpsilonDays,
+                    stub_day.next_sunrise_jd_tdb -
+                        kEpsilonDays,
+                };
+            constexpr std::array<std::uint8_t, 4>
+                expected_active = {0, 11, 12, 23};
+            for (std::size_t index = 0;
+                 index < boundary_targets.size();
+                 ++index) {
+                const auto set =
+                    qizheng::western::planetary_hours(
+                        stub, boundary_targets[index],
+                        equator, Weekday::Wednesday);
+                if (!set ||
+                    set->active_index !=
+                        expected_active[index]) {
+                    std::fprintf(
+                        stderr,
+                        "planetary hours boundary %zu "
+                        "mismatch\n",
+                        index);
+                    ++failures;
+                }
+            }
+        }
+
+        failures += expect_error(
+            "planetary hours invalid weekday",
+            qizheng::western::planetary_hours(
+                stub, stub_target, equator,
+                static_cast<Weekday>(7)));
+        failures += expect_error(
+            "planetary hours invalid location",
+            qizheng::western::planetary_hours(
+                stub, stub_target,
+                qizheng::GeoLocation{95.0, 0.0},
+                Weekday::Sunday));
+        failures += expect_error(
+            "planetary hours polar day",
+            qizheng::western::planetary_hours(
+                polar, kJd,
+                qizheng::GeoLocation{80.0, 0.0},
+                Weekday::Sunday));
+
+        const qizheng::GeoLocation beijing{39.9042, 116.4074};
+        const auto real_day =
+            qizheng::western::solar_day_times(
+                *ephemeris, kJd, beijing);
+        if (!real_day) {
+            std::fprintf(
+                stderr, "solar day JPL: %s\n",
+                real_day.error().c_str());
+            ++failures;
+        } else if (
+            !(real_day->sunrise_jd_tdb <
+                  real_day->solar_noon_jd_tdb &&
+              real_day->solar_noon_jd_tdb <
+                  real_day->sunset_jd_tdb &&
+              real_day->sunset_jd_tdb <
+                  real_day->next_sunrise_jd_tdb) ||
+            !(kJd >= real_day->sunrise_jd_tdb &&
+              kJd < real_day->next_sunrise_jd_tdb)) {
+            std::puts(
+                "solar day JPL order mismatch");
+            ++failures;
+        } else {
+            const auto rise_altitude =
+                test_solar_altitude_deg(
+                    *ephemeris,
+                    real_day->sunrise_jd_tdb,
+                    beijing);
+            const auto set_altitude =
+                test_solar_altitude_deg(
+                    *ephemeris,
+                    real_day->sunset_jd_tdb,
+                    beijing);
+            if (!rise_altitude || !set_altitude ||
+                !near(*rise_altitude,
+                      kRiseAltitude, 1e-5) ||
+                !near(*set_altitude,
+                      kRiseAltitude, 1e-5)) {
+                std::puts(
+                    "solar day JPL altitude mismatch");
+                ++failures;
+            }
+            const auto rise_position =
+                test_solar_position(
+                    *ephemeris,
+                    real_day->sunrise_jd_tdb,
+                    beijing);
+            const auto set_position =
+                test_solar_position(
+                    *ephemeris,
+                    real_day->sunset_jd_tdb,
+                    beijing);
+            const auto noon_position =
+                test_solar_position(
+                    *ephemeris,
+                    real_day->solar_noon_jd_tdb,
+                    beijing);
+            if (!rise_position || !set_position ||
+                !noon_position ||
+                std::abs(
+                    noon_position->hour_angle_deg) >
+                    1e-6 ||
+                !(rise_position->hour_angle_deg < 0.0 &&
+                  set_position->hour_angle_deg > 0.0)) {
+                std::puts(
+                    "solar noon JPL hour angle mismatch");
+                ++failures;
+            }
+            const double real_target =
+                real_day->sunrise_jd_tdb +
+                0.28 * (real_day->sunset_jd_tdb -
+                        real_day->sunrise_jd_tdb);
+            const auto real_hours =
+                qizheng::western::planetary_hours(
+                    *ephemeris, real_target,
+                    beijing, Weekday::Friday);
+            if (!real_hours) {
+                std::fprintf(
+                    stderr,
+                    "planetary hours JPL: %s\n",
+                    real_hours.error().c_str());
+                ++failures;
+            } else {
+                const auto& rows =
+                    real_hours->hours;
+                bool valid =
+                    rows.size() == 24 &&
+                    real_hours->day_ruler ==
+                        ClassicalRuler::Venus &&
+                    real_hours->active_index == 3 &&
+                    !rows.empty() &&
+                    rows.front().ruler ==
+                        ClassicalRuler::Venus &&
+                    near(rows.front().start_jd_tdb,
+                         real_hours->sunrise_jd_tdb,
+                         1e-9) &&
+                    near(rows.back().end_jd_tdb,
+                         real_hours->next_sunrise_jd_tdb,
+                         1e-9);
+                for (std::size_t index = 0;
+                     valid && index < rows.size();
+                     ++index) {
+                    valid =
+                        rows[index].index == index &&
+                        rows[index].day_hour ==
+                            (index < 12) &&
+                        rows[index].ruler ==
+                            kChaldean[(1 + index) % 7];
+                    if (index > 0) {
+                        valid =
+                            valid &&
+                            near(rows[index - 1]
+                                     .end_jd_tdb,
+                                 rows[index]
+                                     .start_jd_tdb,
+                                 1e-9);
+                    }
+                }
+                if (!valid) {
+                    std::puts(
+                        "planetary hours JPL mismatch");
+                    ++failures;
                 }
             }
         }

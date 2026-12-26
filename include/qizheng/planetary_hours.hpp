@@ -1,0 +1,116 @@
+#pragma once
+
+#include <cstdint>
+#include <expected>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "qizheng/ephemeris.hpp"
+#include "qizheng/geo.hpp"
+#include "qizheng/western.hpp"
+
+namespace qizheng::western {
+
+/// 民用星期（以星期日为 0）；行星时的日主由调用方按本地民用日期提供。
+enum class Weekday : std::uint8_t {
+    Sunday,
+    Monday,
+    Tuesday,
+    Wednesday,
+    Thursday,
+    Friday,
+    Saturday,
+};
+
+/// 星期名称（星期日、星期一、……、星期六）；未知枚举值为空。
+[[nodiscard]] std::string_view
+weekday_name(Weekday weekday) noexcept;
+
+/// 太阳出没与中天选项。
+///
+/// `sunrise_altitude_deg` 是判定日出/日落的太阳高度阈值，默认 -0.8333°
+/// （约等于 -0.2667° 的太阳半径加 -0.5667° 的标准折射，作为本项目入口
+/// 约定，不计算逐时折射、太阳视半径变化、地形或视差）；须为 (-90, 90) 内的有限值。
+struct SolarTimesOptions {
+    double sunrise_altitude_deg = -0.8333;
+};
+
+/// 一个太阳日（从一次日出到下一次日出）的关键时刻，均为 TDB 儒略日。
+///
+/// `sunrise_jd_tdb` 是目标时刻之前最近一次日出（目标恰在日出时取该次），
+/// `sunset_jd_tdb` 是其后第一次日落，`next_sunrise_jd_tdb` 是再下一次
+/// 日出；`solar_noon_jd_tdb` 是日出到日落之间太阳时角为零的上中天时刻。
+/// 区间左闭右开：目标属于 `[sunrise, next_sunrise)`。
+struct SolarDayTimes {
+    double target_jd_tdb = 0.0;
+    double sunrise_jd_tdb = 0.0;
+    double sunset_jd_tdb = 0.0;
+    double next_sunrise_jd_tdb = 0.0;
+    double solar_noon_jd_tdb = 0.0;
+};
+
+/// 一个行星时；`index` 为太阳日内 0..23，前 12 个为昼时、后 12 个为夜时。
+struct PlanetaryHour {
+    std::uint8_t index = 0;
+    bool day_hour = true;
+    ClassicalRuler ruler = ClassicalRuler::Sun;
+    double start_jd_tdb = 0.0;
+    double end_jd_tdb = 0.0;
+};
+
+/// 一个太阳日的完整 24 行星时与当前所在时。
+///
+/// `weekday` 是太阳日起始日出所在民用日期的星期；`day_ruler` 是该星期
+/// 的日主星（星期日太阳、星期一月亮、星期二火星、星期三水星、星期四
+/// 木星、星期五金星、星期六土星）。`hours` 以日主星为第 0 时、按迦勒底
+/// 顺序循环 24 时，除日出/日落/下一次日出恰为边界外，各时长度分别为
+/// 昼长/12 与夜长/12。`active_index` 为 `target_jd_tdb` 所在时的下标。
+struct PlanetaryHoursSet {
+    double target_jd_tdb = 0.0;
+    double sunrise_jd_tdb = 0.0;
+    double sunset_jd_tdb = 0.0;
+    double next_sunrise_jd_tdb = 0.0;
+    double solar_noon_jd_tdb = 0.0;
+    Weekday weekday = Weekday::Sunday;
+    ClassicalRuler day_ruler = ClassicalRuler::Sun;
+    std::uint8_t active_index = 0;
+    std::vector<PlanetaryHour> hours;
+};
+
+/// 求目标时刻所在太阳日的日出、日落、下一次日出与太阳上中天。
+///
+/// 目标时刻、地点、选项须有效；函数在目标前后约 4.5 天的窗口内按 0.25 天
+/// 采样太阳高度，捕捉阈值 `sunrise_altitude_deg` 的上下穿越并二分细化；
+/// 太阳上中天在日出与日落之间对太阳时角跨零二分求得。需要太阳视位置、
+/// 地球定向与时间尺度换算，因此调用 `provider`；不修改 `Chart`、不写入
+/// 相位、盘种或界面。极昼/极夜、窗口内缺少完整日出-日落-日出序列或
+/// provider 失败时返回错误；不计算月升落、月相时刻或其他星体中天。
+///
+/// 本函数位于 `qizheng_ephemeris` 目标（需要 TDB/UT1/TT 换算与地球定向），
+/// 只链接 `Qizheng::Core` 的调用方不能使用；请链接 `Qizheng::Ephemeris`
+/// 或 `Qizheng::Full`。
+[[nodiscard]] std::expected<SolarDayTimes, std::string>
+solar_day_times(const EphemerisProvider& provider,
+                double target_jd_tdb,
+                const GeoLocation& location,
+                const SolarTimesOptions& options = {});
+
+/// 求目标时刻所在太阳日的 24 行星时。
+///
+/// `day_weekday` 必须显式给出，表示该太阳日起始日出所在地的民用星期；
+/// 本项目领域层不做时区/DST 换算，目标时刻之前若在日出前，所属行星日
+/// 仍是上一次日出开始的那一天。`solar_day_times` 给出三个边界与太阳
+/// 上中天；昼时 0..11 从日出到日落等分，夜时 12..23 从日落至下一次
+/// 日出等分；各时主星从日主星起按迦勒底顺序循环。相邻区间左闭右开。
+/// 非法星期/地点/选项、极昼极夜、边界非正有限或 provider 失败时返回
+/// 错误；不计算月相、其他星体升落或解释文本。依赖目标同
+/// `solar_day_times`（`qizheng_ephemeris`）。
+[[nodiscard]] std::expected<PlanetaryHoursSet, std::string>
+planetary_hours(const EphemerisProvider& provider,
+                double target_jd_tdb,
+                const GeoLocation& location,
+                Weekday day_weekday,
+                const SolarTimesOptions& options = {});
+
+}  // namespace qizheng::western
