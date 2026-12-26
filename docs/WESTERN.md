@@ -867,8 +867,9 @@ second, rows, footer}`。每盘独立计算星体、宫位、上升/中天、盘
 - 时界、太阳日边界均为左闭右开；`weekday_name` 返回中文星期名，未知
   枚举为空；非法星期/地点/目标/阈值、边界长度非正或 provider 失败时
   返回错误；
-- 不处理时区/DST/日期线换算；不计算月相时刻、月升落、其他星体升落或
-  中天，也不实现极区替代、逐时折射/太阳视半径/地形/视差或解释文本；
+- 不处理时区/DST/日期线换算；不计算月相时刻（ADR-0173）或星体升落与
+  中天（ADR-0174），也不实现极区替代、逐时折射/太阳视半径/地形/视差
+  或解释文本；
   不接入 `Chart`、相位表、盘面或 LAP。因需要 UT1/TT/TDB 换算与地球
   定向，调用方须链接 `Qizheng::Ephemeris` 或 `Qizheng::Full`，仅有
   `Qizheng::Core` 时不能使用这些函数。见
@@ -889,9 +890,37 @@ second, rows, footer}`。每盘独立计算星体、宫位、上升/中天、盘
   日月黄经非有限时返回错误；`lunar_phase_name` 返回“新月”“上弦”
   “满月”“下弦”，未知枚举为空；
 - 只用日月视黄经，不需要黄纬、地点、宫头、地球定向或 UT1/TT 换算，
-  因此位于 `qizheng_core`；不计算月升落、其他星体升落/中天、月相照度、
-  月食/日食、时区/民用历换算或解释文本；不修改 `Chart`、相位表、盘种、
-  界面或 LAP。见 [ADR-0173](adr/0173-western-lunar-phase-times.md)。
+  因此位于 `qizheng_core`；月升落与其他星体升落/中天由 ADR-0174 提供；
+  不含月相照度、月食/日食、时区/民用历换算或解释文本；不修改 `Chart`、
+  相位表、盘种、界面或 LAP。见
+  [ADR-0173](adr/0173-western-lunar-phase-times.md)。
+
+### 星体升落与中天（Rise, Set, and Transits）
+
+`western::rise_set_events(provider, body, start_jd_tdb, end_jd_tdb,
+location, options)` 位于 `qizheng_ephemeris`：
+
+- 支持太阳、月球与水星至冥王星（不含地球）；由
+  `provider.apparent_geocentric_ecliptic` 的视黄经/黄纬与距离，经真黄赤
+  交角、地方视恒星时求高度与时角；返回 `Rise`、`Set`、`UpperTransit`
+  （时角 0°）与 `LowerTransit`（时角 ±180°）事件，按时间、再按枚举序
+  排列；
+- 默认升落阈值：太阳 -0.8333°（与 `solar_day_times` 一致）、月球
+  `0.7275 × 水平视差 − 0.5667°`（水平视差由距离与地球赤道半径
+  6378.14 km 求）、其他星体 -0.5667°；`RiseSetOptions::rise_altitude_deg`
+  可覆盖，赋值后不再需要月球距离；
+- 窗口 `[start, end]` 须为正且不超过 32 天；按 0.01 天采样并对穿越二分
+  60 次，另在上下中天处补查高纬掠地升落；起点命中按 1e-9° 容差记录，
+  同种事件在 1e-9 天内合并；
+- `RiseSetWindowState` 报告窗口内是否出现升落、是否始终高于或低于阈值
+  （仅描述本窗口的采样与中天补查，不推断永久极昼/极夜）；若两侧采样
+  与中天高度异号却未解析出升落，返回错误；
+- 时间/地点/阈值非法、窗口倒置或超长、星体无效、provider 失败、未覆盖
+  阈值时月球距离无效，返回错误；不包含恒星、时区/民用日划分、地形/
+  海拔、逐时折射、行星视半径/视差修正或解释文本；不修改 `Chart`、
+  相位表、盘种、界面或 LAP。调用方要按当地民用日显示须在上层把日界
+  换算为 UT1/TDB。见
+  [ADR-0174](adr/0174-western-rise-set-transits.md)。
 
 ## 应用层
 
@@ -1160,6 +1189,13 @@ const auto lunar_phases =
     *qizheng::western::lunar_phase_times(provider, target_jd_tdb,
                                          target_jd_tdb + 70.0);
 
+// 星体升落与中天（需 Qizheng::Ephemeris 目标）：按 UT1/TDB 窗口搜索；
+// 事件含升起、落下、上中天与下中天。
+const auto moon_events =
+    *qizheng::western::rise_set_events(provider, qizheng::Body::Moon,
+                                       target_jd_tdb, target_jd_tdb + 3.0,
+                                       location);
+
 // 法达：默认含节点、75 年一轮；options 可切换节点位、是否含节点与两轮。
 const auto firdaria = *qizheng::western::firdaria_periods(chart);
 const auto firdaria_now =
@@ -1350,6 +1386,15 @@ const qizheng::western::CompositeChart composite =
     间隔与每个事件处的日月视黄经差；
 - 月相时刻实现位于核心库，桩测试在 `western_test`；真实盘在
   `chart_jpl_test`。
+- 星体升落与中天（ADR-0174，位于 `chart_jpl_test` 以链接星历目标）：
+  - 固定星体桩核对月球默认阈值与四类事件、事件排序/去重、升落方向、
+    上下中天时角残差、起点边界；
+  - 核对木星 -0.5667°、太阳与 `solar_day_times` 的日出/日落/下一次
+    日出/上中天一致；核对极区“始终高于/始终低于”状态；
+  - 在上下中天附近构造短于采样步长的掠地窗口，核对中天补查能补出
+    升落；核对阈值覆盖可绕过无效月球距离；错误路径覆盖非法星体/
+    地点/时间/窗口/阈值与 provider 失败；
+  - 真实 DE440s 复核北京月球、木星、太阳的升落高度与上下中天时角。
 - 法达（ADR-0161）：
   - 桩盘以太阳 0°、赤道地点、真黄赤交角与 GAST 0°/180° 区分昼夜，
     核对昼生/夜生主周期顺序、起止年龄与 TDB、七个子周期及其迦勒底
@@ -1617,12 +1662,16 @@ const qizheng::western::CompositeChart composite =
  次相位格局、角点/虚点/中点参与或解释文本；
 - 太阳出没与行星时已有独立领域 API（ADR-0172）：太阳日出/日落/下一次
   日出/上中天与 24 行星时（含日主与当前时），位于 `qizheng_ephemeris`；
-  尚未进入盘面或 LAP；不包含月升落、其他星体升落/中天、
-  极区替代约定或逐时折射/太阳视半径/地形/视差；`weekday` 由调用方提供，
-  领域层不处理时区/DST/日期线；
+  尚未进入盘面或 LAP；月升落与其他星体升落/中天见 ADR-0174；不包含
+  极区替代约定或逐时折射/太阳视半径/地形/视差；`weekday` 由调用方
+  提供，领域层不处理时区/DST/日期线；
 - 月相时刻已有独立领域 API（ADR-0173）：日月视黄经差的 0°/90°/180°/
   270° 新月、上弦、满月、下弦搜索，位于 `qizheng_core`；尚未进入盘面
-  或 LAP；不含月升落、其他星体升落/中天、月相照度、食相或民用历换算；
+  或 LAP；不含月相照度、食相或民用历换算；升落见 ADR-0174；
+- 星体升落与中天已有独立领域 API（ADR-0174，位于
+  `qizheng_ephemeris`）：太阳、月球与水星至冥王星的升起/落下/上中天/
+  下中天；尚未进入盘面或 LAP；不包含恒星、时区/民用日划分、地形/
+  逐时折射或行星视半径/视差修正；
 - 法达已有独立领域 API（ADR-0161）：主/子周期、昼夜序、节点位、是否
   含节点与可选两轮；尚未接入应用盘面或 LAP；节点主周期不细分，现代
   AB 比例法与中世纪小限等尚未实现；
@@ -1797,6 +1846,14 @@ const qizheng::western::CompositeChart composite =
   与 [Sky & Telescope: How is the time of new (or full) Moon defined?](https://skyandtelescope.org/astronomy-resources/astronomy-questions-answers/how-is-the-time-of-new-or-full-moon-defined/)；
   本仓库只按公开定义自行实现搜索与二分，不复制其代码、数据表、字符串表
   或资源。
+- 星体升落与中天的定义参考
+  [Rise, Set, and Twilight Definitions](https://aa.usno.navy.mil/faq/RST_defs)
+  与 [AstroRiseSet](https://reference.wolfram.com/language/ref/AstroRiseSet.html)；
+  太阳 -0.8333°、月球 `0.7275π − 0.5667°` 与其他星体 -0.5667° 的阈值
+  说明参考
+  [CAARiseTransitSet_Calculate（skycalc，AA+ 文档）](https://rdrr.io/github/helixcn/skycalc/man/CAARiseTransitSet_Calculate.html)
+  与 Meeus *Astronomical Algorithms* 第 15 章；本仓库按公开约定自行实现
+  采样、二分与中天补查，不复制其代码或数据表。
 
 详见 [ADR-0016](adr/0016-western-astrology-and-chart-menu.md) 的范围与
 推进顺序。

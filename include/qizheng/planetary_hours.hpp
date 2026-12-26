@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <expected>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -112,5 +113,72 @@ planetary_hours(const EphemerisProvider& provider,
                 const GeoLocation& location,
                 Weekday day_weekday,
                 const SolarTimesOptions& options = {});
+
+/// 星体升落与中天事件类型。
+enum class RiseSetEventKind : std::uint8_t {
+    Rise,          ///< 升起：高度由低于阈值转为高于阈值
+    Set,           ///< 落下：高度由高于阈值转为低于阈值
+    UpperTransit,  ///< 上中天：时角为零
+    LowerTransit,  ///< 下中天：时角为 ±180°
+};
+
+/// 一次升落或中天事件；`jd_tdb` 为 TDB 儒略日。
+struct RiseSetEvent {
+    RiseSetEventKind kind = RiseSetEventKind::Rise;
+    double jd_tdb = 0.0;
+};
+
+/// 星体升落与中天搜索选项。
+///
+/// `rise_altitude_deg` 为空时按星体采用公开惯例：太阳 -0.8333°（上缘与
+/// 标准折射，与 `solar_day_times` 默认一致）；月球
+/// `0.7275 × 地平视差 − 0.5667°`（上缘、标准折射与视差；地平视差由地心
+/// 距离与地球赤道半径 6378.14 km 求得）；其他星体 -0.5667°（仅标准折射，
+/// 不计视半径与视差）。赋有限值且位于 (-90, 90) 时覆盖判定阈值；覆盖后
+/// 不再需要月球距离。
+struct RiseSetOptions {
+    std::optional<double> rise_altitude_deg;
+};
+
+/// 搜索窗口内高度相对升落阈值的关系。
+///
+/// 仅描述给定窗口的采样结果（含上下中天处的补查），不推断窗口之外的
+/// 永久极昼或极夜。
+enum class RiseSetWindowState : std::uint8_t {
+    HasRiseOrSet,                 ///< 窗口内出现升起或落下
+    AboveThresholdThroughout,     ///< 无升起/落下，采样高度均不低于阈值
+    BelowThresholdThroughout,     ///< 无升起/落下，采样高度均不高于阈值
+};
+
+/// 一次星体升落与中天搜索的结果。
+struct RiseSetResult {
+    Body body = Body::Sun;
+    double start_jd_tdb = 0.0;
+    double end_jd_tdb = 0.0;
+    RiseSetWindowState window_state =
+        RiseSetWindowState::HasRiseOrSet;
+    std::vector<RiseSetEvent> events;
+};
+
+/// 在 `[start_jd_tdb, end_jd_tdb]` 内查找星体的升起、落下、上中天与下中天。
+///
+/// 支持太阳、月球与水星至冥王星，不含地球。位置取自 provider 的地心视
+/// 黄经/黄纬与距离，以真黄赤交角、地方视恒星时求时角与高度；默认阈值
+/// 见 `RiseSetOptions`。窗口须为正且不超过 32 天；按 0.01 天步长采样并
+/// 对穿越二分 60 次，另在上下中天处补查以捕捉高纬处短于采样步长的
+/// 掠地升落。窗口包含起点与终点；起点恰好命中按 1e-9° 容差记录；事件
+/// 按时间、再按枚举序排列，同种事件在 1e-9 天内合并。时间/地点/阈值
+/// 非法、星体无效、provider 失败，或未覆盖阈值时月球距离无效，返回错误。
+/// 若采样与中天补查发现两侧高度而异号却未解析出升落，也返回错误，不静默
+/// 归类为始终高于或低于。`window_state` 只报告本窗口的采样关系。
+/// 不实现恒星、时区/民用日划分、地形/海拔、逐时折射、行星视半径/视差
+/// 修正或解释文本；不修改 `Chart`、盘种、界面或 LAP。与
+/// `solar_day_times` 一样位于 `qizheng_ephemeris`，只链接
+/// `Qizheng::Core` 时不能使用。
+[[nodiscard]] std::expected<RiseSetResult, std::string>
+rise_set_events(const EphemerisProvider& provider, Body body,
+                double start_jd_tdb, double end_jd_tdb,
+                const GeoLocation& location,
+                const RiseSetOptions& options = {});
 
 }  // namespace qizheng::western

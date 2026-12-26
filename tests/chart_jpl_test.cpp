@@ -35,18 +35,21 @@ double normalize_degrees(double degrees) {
     return normalized;
 }
 
-struct TestSolarPosition {
+struct TestBodyPosition {
     double altitude_deg = 0.0;
     double hour_angle_deg = 0.0;
+    double declination_rad = 0.0;
+    double distance_km = 0.0;
 };
 
-std::expected<TestSolarPosition, std::string> test_solar_position(
-    const qizheng::EphemerisProvider& provider, double jd_tdb,
+std::expected<TestBodyPosition, std::string> test_body_position(
+    const qizheng::EphemerisProvider& provider, qizheng::Body body,
+    double jd_tdb,
     const qizheng::GeoLocation& location) {
-    const auto sun = provider.apparent_geocentric_ecliptic(
-        qizheng::Body::Sun, jd_tdb);
-    if (!sun) {
-        return std::unexpected(sun.error());
+    const auto ecliptic = provider.apparent_geocentric_ecliptic(
+        body, jd_tdb);
+    if (!ecliptic) {
+        return std::unexpected(ecliptic.error());
     }
     const auto tt = qizheng::tt_jd_from_tdb(jd_tdb);
     if (!tt) {
@@ -64,9 +67,9 @@ std::expected<TestSolarPosition, std::string> test_solar_position(
     const double obliquity =
         orientation->true_obliquity_deg * std::numbers::pi / 180.0;
     const double longitude =
-        sun->longitude_deg * std::numbers::pi / 180.0;
+        ecliptic->longitude_deg * std::numbers::pi / 180.0;
     const double latitude =
-        sun->latitude_deg * std::numbers::pi / 180.0;
+        ecliptic->latitude_deg * std::numbers::pi / 180.0;
     const double x = std::cos(latitude) * std::cos(longitude);
     const double y = std::cos(latitude) * std::sin(longitude) *
                          std::cos(obliquity) -
@@ -90,9 +93,18 @@ std::expected<TestSolarPosition, std::string> test_solar_position(
             std::cos(location_latitude) * std::cos(dec) *
                 std::cos(hour_angle),
         -1.0, 1.0));
-    return TestSolarPosition{
+    return TestBodyPosition{
         altitude * 180.0 / std::numbers::pi,
-        hour_angle_deg};
+        hour_angle_deg,
+        dec,
+        ecliptic->distance_km};
+}
+
+std::expected<TestBodyPosition, std::string> test_solar_position(
+    const qizheng::EphemerisProvider& provider, double jd_tdb,
+    const qizheng::GeoLocation& location) {
+    return test_body_position(
+        provider, qizheng::Body::Sun, jd_tdb, location);
 }
 
 std::expected<double, std::string> test_solar_altitude_deg(
@@ -132,6 +144,41 @@ public:
                 base_longitude_deg +
                 speed_deg_per_day * (jd_tdb - base_jd)),
             0.0, 1.0};
+    }
+
+    std::expected<qizheng::LunarPoints, std::string>
+    lunar_points(double) const override {
+        return std::unexpected("stub lunar points are not used");
+    }
+};
+
+class FixedBodyProvider final : public qizheng::EphemerisProvider {
+public:
+    qizheng::Body target = qizheng::Body::Moon;
+    double longitude_deg = 0.0;
+    double latitude_deg = 0.0;
+    double distance_km = 384400.0;
+    bool fail = false;
+    bool fail_distance = false;
+
+    std::expected<qizheng::StateVector, std::string>
+    barycentric_state(qizheng::Body, double) const override {
+        return std::unexpected("stub barycentric state is not used");
+    }
+
+    std::expected<qizheng::EclipticPosition, std::string>
+    apparent_geocentric_ecliptic(qizheng::Body body,
+                                 double) const override {
+        if (body != target) {
+            return std::unexpected(
+                "stub only supports the configured body");
+        }
+        if (fail) {
+            return std::unexpected("stub body failure");
+        }
+        return qizheng::EclipticPosition{
+            longitude_deg, latitude_deg,
+            fail_distance ? 0.0 : distance_km};
     }
 
     std::expected<qizheng::LunarPoints, std::string>
@@ -4849,6 +4896,853 @@ int main() {
             if (!valid) {
                 std::puts(
                     "lunar phases JPL sequence mismatch");
+                ++failures;
+            }
+        }
+    }
+
+    {
+        using qizheng::western::RiseSetEventKind;
+        using qizheng::western::RiseSetOptions;
+        using qizheng::western::RiseSetWindowState;
+
+        const qizheng::GeoLocation equator{0.0, 0.0};
+        constexpr double kEarthRadiusKm = 6378.14;
+        constexpr double kMoonDistanceKm = 384400.0;
+        const auto moon_threshold = [](double distance_km) {
+            return 0.7275 *
+                       std::asin(kEarthRadiusKm / distance_km) *
+                       180.0 / std::numbers::pi -
+                   0.5667;
+        };
+        const auto kind_counts = [](const auto& events) {
+            std::array<int, 4> counts{};
+            for (const auto& event : events) {
+                ++counts[static_cast<std::size_t>(event.kind)];
+            }
+            return counts;
+        };
+        const auto no_duplicate_events = [](const auto& events) {
+            for (std::size_t index = 0;
+                 index < events.size(); ++index) {
+                for (std::size_t previous = 0;
+                     previous < index; ++previous) {
+                    if (events[previous].kind ==
+                            events[index].kind &&
+                        std::abs(events[previous].jd_tdb -
+                                 events[index].jd_tdb) <= 1e-9) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        };
+        const auto first_event_time = [](const auto& events,
+                                         RiseSetEventKind kind) {
+            for (const auto& event : events) {
+                if (event.kind == kind) {
+                    return event.jd_tdb;
+                }
+            }
+            return 0.0;
+        };
+        const auto sorted_events = [](const auto& events) {
+            for (std::size_t index = 1;
+                 index < events.size(); ++index) {
+                if (!(events[index].jd_tdb >
+                      events[index - 1].jd_tdb)) {
+                    return false;
+                }
+            }
+            return true;
+        };
+
+        FixedBodyProvider moon;
+        moon.target = qizheng::Body::Moon;
+        moon.distance_km = kMoonDistanceKm;
+        const double moon_threshold_deg =
+            moon_threshold(kMoonDistanceKm);
+        const auto moon_result =
+            qizheng::western::rise_set_events(
+                moon, qizheng::Body::Moon, kJd,
+                kJd + 3.0, equator);
+        if (!moon_result) {
+            std::fprintf(
+                stderr, "rise/set moon stub: %s\n",
+                moon_result.error().c_str());
+            ++failures;
+        } else {
+            const auto& events = moon_result->events;
+            const auto counts = kind_counts(events);
+            bool valid =
+                moon_result->body == qizheng::Body::Moon &&
+                near(moon_result->start_jd_tdb, kJd,
+                     1e-12) &&
+                near(moon_result->end_jd_tdb, kJd + 3.0,
+                     1e-12) &&
+                moon_result->window_state ==
+                    RiseSetWindowState::HasRiseOrSet &&
+                counts[0] >= 2 && counts[1] >= 2 &&
+                counts[2] >= 2 && counts[3] >= 2 &&
+                sorted_events(events) &&
+                no_duplicate_events(events);
+            for (std::size_t index = 0;
+                 valid && index < events.size(); ++index) {
+                const auto& event = events[index];
+                const auto position = test_body_position(
+                    moon, qizheng::Body::Moon,
+                    event.jd_tdb, equator);
+                if (!position) {
+                    valid = false;
+                    break;
+                }
+                if (event.kind ==
+                        RiseSetEventKind::Rise ||
+                    event.kind ==
+                        RiseSetEventKind::Set) {
+                    if (!near(position->altitude_deg,
+                              moon_threshold_deg, 1e-6)) {
+                        valid = false;
+                        break;
+                    }
+                    const auto before = test_body_position(
+                        moon, qizheng::Body::Moon,
+                        event.jd_tdb - 0.001, equator);
+                    const auto after = test_body_position(
+                        moon, qizheng::Body::Moon,
+                        event.jd_tdb + 0.001, equator);
+                    if (!before || !after) {
+                        valid = false;
+                        break;
+                    }
+                    if (event.kind ==
+                        RiseSetEventKind::Rise) {
+                        valid = valid &&
+                            before->altitude_deg <
+                                moon_threshold_deg &&
+                            after->altitude_deg >
+                                moon_threshold_deg;
+                    } else {
+                        valid = valid &&
+                            before->altitude_deg >
+                                moon_threshold_deg &&
+                            after->altitude_deg <
+                                moon_threshold_deg;
+                    }
+                } else if (event.kind ==
+                           RiseSetEventKind::UpperTransit) {
+                    valid = valid &&
+                        std::abs(position->hour_angle_deg) <=
+                            1e-6;
+                } else {
+                    valid = valid &&
+                        std::abs(std::remainder(
+                            position->hour_angle_deg - 180.0,
+                            360.0)) <= 1e-6;
+                }
+            }
+            if (!valid) {
+                std::puts("rise/set moon stub mismatch");
+                ++failures;
+            }
+
+            const double first_rise = first_event_time(
+                events, RiseSetEventKind::Rise);
+            const double first_upper = first_event_time(
+                events, RiseSetEventKind::UpperTransit);
+            if (first_rise > 0.0) {
+                const auto restarted =
+                    qizheng::western::rise_set_events(
+                        moon, qizheng::Body::Moon, first_rise,
+                        first_rise + 1.0, equator);
+                bool found = false;
+                if (restarted) {
+                    for (const auto& event :
+                         restarted->events) {
+                        if (event.kind ==
+                                RiseSetEventKind::Rise &&
+                            near(event.jd_tdb, first_rise,
+                                 1e-9)) {
+                            found = true;
+                        }
+                    }
+                }
+                if (!found) {
+                    std::puts(
+                        "rise/set start boundary mismatch");
+                    ++failures;
+                }
+            } else {
+                std::puts("rise/set stub has no rise");
+                ++failures;
+            }
+            if (first_upper > 0.0) {
+                const auto restarted =
+                    qizheng::western::rise_set_events(
+                        moon, qizheng::Body::Moon, first_upper,
+                        first_upper + 0.5, equator);
+                bool found = false;
+                if (restarted) {
+                    for (const auto& event :
+                         restarted->events) {
+                        if (event.kind ==
+                                RiseSetEventKind::UpperTransit &&
+                            near(event.jd_tdb, first_upper,
+                                 1e-9)) {
+                            found = true;
+                        }
+                    }
+                }
+                if (!found) {
+                    std::puts(
+                        "rise/set transit boundary mismatch");
+                    ++failures;
+                }
+            }
+        }
+
+        FixedBodyProvider jupiter;
+        jupiter.target = qizheng::Body::Jupiter;
+        const auto jupiter_result =
+            qizheng::western::rise_set_events(
+                jupiter, qizheng::Body::Jupiter, kJd,
+                kJd + 2.0, equator);
+        if (!jupiter_result) {
+            std::fprintf(
+                stderr, "rise/set planet stub: %s\n",
+                jupiter_result.error().c_str());
+            ++failures;
+        } else {
+            const auto counts =
+                kind_counts(jupiter_result->events);
+            bool valid =
+                jupiter_result->window_state ==
+                    RiseSetWindowState::HasRiseOrSet &&
+                counts[0] >= 1 && counts[1] >= 1 &&
+                counts[2] >= 1 && counts[3] >= 1 &&
+                sorted_events(jupiter_result->events) &&
+                no_duplicate_events(jupiter_result->events);
+            for (std::size_t index = 0;
+                 valid &&
+                 index < jupiter_result->events.size();
+                 ++index) {
+                const auto& event =
+                    jupiter_result->events[index];
+                const auto position = test_body_position(
+                    jupiter, qizheng::Body::Jupiter,
+                    event.jd_tdb, equator);
+                if (!position) {
+                    valid = false;
+                    break;
+                }
+                if (event.kind ==
+                        RiseSetEventKind::Rise ||
+                    event.kind == RiseSetEventKind::Set) {
+                    valid = valid &&
+                        near(position->altitude_deg,
+                             -0.5667, 1e-6);
+                } else if (event.kind ==
+                           RiseSetEventKind::UpperTransit) {
+                    valid = valid &&
+                        std::abs(position->hour_angle_deg) <=
+                            1e-6;
+                } else {
+                    valid = valid &&
+                        std::abs(std::remainder(
+                            position->hour_angle_deg - 180.0,
+                            360.0)) <= 1e-6;
+                }
+            }
+            if (!valid) {
+                std::puts("rise/set planet stub mismatch");
+                ++failures;
+            }
+        }
+
+        LinearSunProvider sun_stub;
+        sun_stub.base_jd = kJd;
+        const auto solar_day =
+            qizheng::western::solar_day_times(
+                sun_stub, kJd + 0.2, equator);
+        const auto sun_result =
+            qizheng::western::rise_set_events(
+                sun_stub, qizheng::Body::Sun, kJd - 2.0,
+                kJd + 3.0, equator);
+        if (!solar_day || !sun_result) {
+            std::fprintf(
+                stderr, "rise/set sun stub: %s\n",
+                solar_day
+                    ? sun_result.error().c_str()
+                    : solar_day.error().c_str());
+            ++failures;
+        } else {
+            const auto nearest =
+                [&](RiseSetEventKind kind, double time) {
+                    const qizheng::western::RiseSetEvent*
+                        best = nullptr;
+                    for (const auto& event :
+                         sun_result->events) {
+                        if (event.kind != kind) {
+                            continue;
+                        }
+                        if (best == nullptr ||
+                            std::abs(event.jd_tdb - time) <
+                                std::abs(best->jd_tdb - time)) {
+                            best = &event;
+                        }
+                    }
+                    return best;
+                };
+            const auto sunrise = nearest(
+                RiseSetEventKind::Rise,
+                solar_day->sunrise_jd_tdb);
+            const auto sunset = nearest(
+                RiseSetEventKind::Set,
+                solar_day->sunset_jd_tdb);
+            const auto next_sunrise = nearest(
+                RiseSetEventKind::Rise,
+                solar_day->next_sunrise_jd_tdb);
+            const auto noon = nearest(
+                RiseSetEventKind::UpperTransit,
+                solar_day->solar_noon_jd_tdb);
+            bool valid =
+                sun_result->window_state ==
+                    RiseSetWindowState::HasRiseOrSet &&
+                sorted_events(sun_result->events) &&
+                no_duplicate_events(sun_result->events) &&
+                sunrise != nullptr && sunset != nullptr &&
+                next_sunrise != nullptr && noon != nullptr &&
+                near(sunrise->jd_tdb,
+                     solar_day->sunrise_jd_tdb, 1e-6) &&
+                near(sunset->jd_tdb,
+                     solar_day->sunset_jd_tdb, 1e-6) &&
+                near(next_sunrise->jd_tdb,
+                     solar_day->next_sunrise_jd_tdb, 1e-6) &&
+                near(noon->jd_tdb,
+                     solar_day->solar_noon_jd_tdb, 1e-6);
+            if (valid) {
+                const auto rise_position =
+                    test_body_position(
+                        sun_stub, qizheng::Body::Sun,
+                        sunrise->jd_tdb, equator);
+                const auto set_position =
+                    test_body_position(
+                        sun_stub, qizheng::Body::Sun,
+                        sunset->jd_tdb, equator);
+                const auto noon_position =
+                    test_body_position(
+                        sun_stub, qizheng::Body::Sun,
+                        noon->jd_tdb, equator);
+                valid = rise_position && set_position &&
+                        noon_position &&
+                        near(rise_position->altitude_deg,
+                             -0.8333, 1e-6) &&
+                        near(set_position->altitude_deg,
+                             -0.8333, 1e-6) &&
+                        std::abs(
+                            noon_position->hour_angle_deg) <=
+                            1e-6;
+            }
+            if (!valid) {
+                std::puts("rise/set sun stub mismatch");
+                ++failures;
+            }
+        }
+
+        const qizheng::GeoLocation high_north{80.0, 0.0};
+        FixedBodyProvider above;
+        above.target = qizheng::Body::Moon;
+        above.longitude_deg = 90.0;
+        above.distance_km = kMoonDistanceKm;
+        const auto above_result =
+            qizheng::western::rise_set_events(
+                above, qizheng::Body::Moon, kJd,
+                kJd + 2.0, high_north);
+        if (!above_result) {
+            std::fprintf(
+                stderr, "rise/set always above: %s\n",
+                above_result.error().c_str());
+            ++failures;
+        } else {
+            const auto counts =
+                kind_counts(above_result->events);
+            bool valid =
+                above_result->window_state ==
+                    RiseSetWindowState::
+                        AboveThresholdThroughout &&
+                counts[0] == 0 && counts[1] == 0 &&
+                counts[2] >= 1 && counts[3] >= 1;
+            for (const auto& event :
+                 above_result->events) {
+                const auto position = test_body_position(
+                    above, qizheng::Body::Moon,
+                    event.jd_tdb, high_north);
+                valid = valid && position &&
+                        position->altitude_deg >
+                            moon_threshold_deg;
+            }
+            if (!valid) {
+                std::puts(
+                    "rise/set always above mismatch");
+                ++failures;
+            }
+        }
+
+        FixedBodyProvider below;
+        below.target = qizheng::Body::Moon;
+        below.longitude_deg = 270.0;
+        below.distance_km = kMoonDistanceKm;
+        const auto below_result =
+            qizheng::western::rise_set_events(
+                below, qizheng::Body::Moon, kJd,
+                kJd + 2.0, high_north);
+        if (!below_result) {
+            std::fprintf(
+                stderr, "rise/set always below: %s\n",
+                below_result.error().c_str());
+            ++failures;
+        } else {
+            const auto counts =
+                kind_counts(below_result->events);
+            bool valid =
+                below_result->window_state ==
+                    RiseSetWindowState::
+                        BelowThresholdThroughout &&
+                counts[0] == 0 && counts[1] == 0 &&
+                counts[2] >= 1 && counts[3] >= 1;
+            for (const auto& event :
+                 below_result->events) {
+                const auto position = test_body_position(
+                    below, qizheng::Body::Moon,
+                    event.jd_tdb, high_north);
+                valid = valid && position &&
+                        position->altitude_deg <
+                            moon_threshold_deg;
+            }
+            if (!valid) {
+                std::puts(
+                    "rise/set always below mismatch");
+                ++failures;
+            }
+        }
+
+        FixedBodyProvider grazing;
+        grazing.target = qizheng::Body::Moon;
+        grazing.longitude_deg = 90.0;
+        grazing.distance_km = kMoonDistanceKm;
+        const qizheng::GeoLocation grazing_north{
+            66.5, 0.0};
+        const auto grazing_lower_base =
+            qizheng::western::rise_set_events(
+                grazing, qizheng::Body::Moon, kJd,
+                kJd + 2.0, grazing_north);
+        if (!grazing_lower_base) {
+            std::fprintf(
+                stderr, "rise/set lower base: %s\n",
+                grazing_lower_base.error().c_str());
+            ++failures;
+        } else {
+            const double lower = first_event_time(
+                grazing_lower_base->events,
+                RiseSetEventKind::LowerTransit);
+            const auto at_lower = test_body_position(
+                grazing, qizheng::Body::Moon, lower,
+                grazing_north);
+            if (lower <= 0.0 || !at_lower) {
+                std::puts(
+                    "rise/set lower transit missing");
+                ++failures;
+            } else {
+                RiseSetOptions narrow;
+                narrow.rise_altitude_deg =
+                    at_lower->altitude_deg + 0.002;
+                const auto narrow_result =
+                    qizheng::western::rise_set_events(
+                        grazing, qizheng::Body::Moon,
+                        lower - 0.004, lower + 0.004,
+                        grazing_north, narrow);
+                bool valid = narrow_result.has_value();
+                if (narrow_result) {
+                    const auto counts =
+                        kind_counts(narrow_result->events);
+                    const double set_time =
+                        first_event_time(
+                            narrow_result->events,
+                            RiseSetEventKind::Set);
+                    const double rise_time =
+                        first_event_time(
+                            narrow_result->events,
+                            RiseSetEventKind::Rise);
+                    valid =
+                        valid &&
+                        narrow_result->window_state ==
+                            RiseSetWindowState::HasRiseOrSet &&
+                        counts[0] == 1 && counts[1] == 1 &&
+                        counts[2] == 0 && counts[3] == 1 &&
+                        set_time > 0.0 && rise_time > 0.0 &&
+                        set_time < lower && lower < rise_time;
+                }
+                if (!valid) {
+                    std::puts(
+                        "rise/set lower grazing mismatch");
+                    ++failures;
+                }
+            }
+        }
+
+        const qizheng::GeoLocation grazing_south{
+            -66.5, 0.0};
+        const auto grazing_upper_base =
+            qizheng::western::rise_set_events(
+                grazing, qizheng::Body::Moon, kJd,
+                kJd + 2.0, grazing_south);
+        if (!grazing_upper_base) {
+            std::fprintf(
+                stderr, "rise/set upper base: %s\n",
+                grazing_upper_base.error().c_str());
+            ++failures;
+        } else {
+            const double upper = first_event_time(
+                grazing_upper_base->events,
+                RiseSetEventKind::UpperTransit);
+            const auto at_upper = test_body_position(
+                grazing, qizheng::Body::Moon, upper,
+                grazing_south);
+            if (upper <= 0.0 || !at_upper ||
+                grazing_upper_base->window_state !=
+                    RiseSetWindowState::
+                        BelowThresholdThroughout) {
+                std::puts(
+                    "rise/set upper base mismatch");
+                ++failures;
+            } else {
+                RiseSetOptions narrow;
+                narrow.rise_altitude_deg =
+                    at_upper->altitude_deg - 0.002;
+                const auto narrow_result =
+                    qizheng::western::rise_set_events(
+                        grazing, qizheng::Body::Moon,
+                        upper - 0.004, upper + 0.004,
+                        grazing_south, narrow);
+                bool valid = narrow_result.has_value();
+                if (narrow_result) {
+                    const auto counts =
+                        kind_counts(narrow_result->events);
+                    const double rise_time =
+                        first_event_time(
+                            narrow_result->events,
+                            RiseSetEventKind::Rise);
+                    const double set_time =
+                        first_event_time(
+                            narrow_result->events,
+                            RiseSetEventKind::Set);
+                    valid =
+                        valid &&
+                        narrow_result->window_state ==
+                            RiseSetWindowState::HasRiseOrSet &&
+                        counts[0] == 1 && counts[1] == 1 &&
+                        counts[2] == 1 && counts[3] == 0 &&
+                        rise_time > 0.0 && rise_time < upper &&
+                        upper < set_time;
+                }
+                if (!valid) {
+                    std::puts(
+                        "rise/set upper grazing mismatch");
+                    ++failures;
+                }
+            }
+        }
+
+        FixedBodyProvider no_distance;
+        no_distance.target = qizheng::Body::Moon;
+        no_distance.fail_distance = true;
+        failures += expect_error(
+            "rise/set moon distance failure",
+            qizheng::western::rise_set_events(
+                no_distance, qizheng::Body::Moon, kJd,
+                kJd + 1.0, equator));
+        RiseSetOptions override_option;
+        override_option.rise_altitude_deg = -0.5;
+        const auto override_result =
+            qizheng::western::rise_set_events(
+                no_distance, qizheng::Body::Moon, kJd,
+                kJd + 1.0, equator, override_option);
+        if (!override_result) {
+            std::fprintf(
+                stderr, "rise/set override: %s\n",
+                override_result.error().c_str());
+            ++failures;
+        } else {
+            bool valid =
+                override_result->window_state ==
+                RiseSetWindowState::HasRiseOrSet;
+            for (const auto& event :
+                 override_result->events) {
+                if (event.kind == RiseSetEventKind::Rise ||
+                    event.kind == RiseSetEventKind::Set) {
+                    const auto position =
+                        test_body_position(
+                            no_distance, qizheng::Body::Moon,
+                            event.jd_tdb, equator);
+                    valid = valid && position &&
+                            near(position->altitude_deg,
+                                 -0.5, 1e-6);
+                }
+            }
+            if (!valid) {
+                std::puts("rise/set override mismatch");
+                ++failures;
+            }
+        }
+
+        failures += expect_error(
+            "rise/set Earth body",
+            qizheng::western::rise_set_events(
+                moon, qizheng::Body::Earth, kJd,
+                kJd + 1.0, equator));
+        failures += expect_error(
+            "rise/set invalid body",
+            qizheng::western::rise_set_events(
+                moon, static_cast<qizheng::Body>(99), kJd,
+                kJd + 1.0, equator));
+        failures += expect_error(
+            "rise/set non-finite start",
+            qizheng::western::rise_set_events(
+                moon, qizheng::Body::Moon, std::nan(""),
+                kJd + 1.0, equator));
+        failures += expect_error(
+            "rise/set non-finite end",
+            qizheng::western::rise_set_events(
+                moon, qizheng::Body::Moon, kJd,
+                std::nan(""), equator));
+        failures += expect_error(
+            "rise/set empty window",
+            qizheng::western::rise_set_events(
+                moon, qizheng::Body::Moon, kJd, kJd,
+                equator));
+        failures += expect_error(
+            "rise/set reversed window",
+            qizheng::western::rise_set_events(
+                moon, qizheng::Body::Moon, kJd + 1.0, kJd,
+                equator));
+        failures += expect_error(
+            "rise/set overlong window",
+            qizheng::western::rise_set_events(
+                moon, qizheng::Body::Moon, kJd,
+                kJd + 32.5, equator));
+        failures += expect_error(
+            "rise/set invalid latitude",
+            qizheng::western::rise_set_events(
+                moon, qizheng::Body::Moon, kJd,
+                kJd + 1.0,
+                qizheng::GeoLocation{90.0, 0.0}));
+        failures += expect_error(
+            "rise/set non-finite longitude",
+            qizheng::western::rise_set_events(
+                moon, qizheng::Body::Moon, kJd,
+                kJd + 1.0,
+                qizheng::GeoLocation{0.0, std::nan("")}));
+        RiseSetOptions bad_altitude;
+        bad_altitude.rise_altitude_deg = std::nan("");
+        failures += expect_error(
+            "rise/set non-finite altitude",
+            qizheng::western::rise_set_events(
+                moon, qizheng::Body::Moon, kJd,
+                kJd + 1.0, equator, bad_altitude));
+        bad_altitude.rise_altitude_deg = 90.0;
+        failures += expect_error(
+            "rise/set altitude 90",
+            qizheng::western::rise_set_events(
+                moon, qizheng::Body::Moon, kJd,
+                kJd + 1.0, equator, bad_altitude));
+        bad_altitude.rise_altitude_deg = -90.0;
+        failures += expect_error(
+            "rise/set altitude -90",
+            qizheng::western::rise_set_events(
+                moon, qizheng::Body::Moon, kJd,
+                kJd + 1.0, equator, bad_altitude));
+        FixedBodyProvider failing = moon;
+        failing.fail = true;
+        failures += expect_error(
+            "rise/set provider failure",
+            qizheng::western::rise_set_events(
+                failing, qizheng::Body::Moon, kJd,
+                kJd + 1.0, equator));
+    }
+
+    {
+        using qizheng::western::RiseSetEventKind;
+        using qizheng::western::RiseSetWindowState;
+
+        const qizheng::GeoLocation beijing{
+            39.9042, 116.4074};
+        constexpr double kEarthRadiusKm = 6378.14;
+        const double window_start = kJd;
+        const double window_end = kJd + 3.0;
+        const auto check_body =
+            [&](qizheng::Body body, bool moon_threshold,
+                const char* label) {
+            const auto result =
+                qizheng::western::rise_set_events(
+                    *ephemeris, body, window_start,
+                    window_end, beijing);
+            if (!result) {
+                std::fprintf(
+                    stderr, "rise/set JPL %s: %s\n", label,
+                    result.error().c_str());
+                ++failures;
+                return;
+            }
+            std::array<int, 4> counts{};
+            bool valid =
+                result->body == body &&
+                near(result->start_jd_tdb, window_start,
+                     1e-12) &&
+                near(result->end_jd_tdb, window_end,
+                     1e-12) &&
+                result->window_state ==
+                    RiseSetWindowState::HasRiseOrSet;
+            for (std::size_t index = 0;
+                 index < result->events.size(); ++index) {
+                const auto& event = result->events[index];
+                if (index > 0) {
+                    valid = valid &&
+                        event.jd_tdb >
+                            result->events[index - 1]
+                                .jd_tdb;
+                }
+                for (std::size_t previous = 0;
+                     previous < index; ++previous) {
+                    if (result->events[previous].kind ==
+                            event.kind &&
+                        std::abs(
+                            result->events[previous].jd_tdb -
+                            event.jd_tdb) <= 1e-9) {
+                        valid = false;
+                    }
+                }
+                ++counts[static_cast<std::size_t>(event.kind)];
+                const auto position = test_body_position(
+                    *ephemeris, body, event.jd_tdb,
+                    beijing);
+                if (!position) {
+                    valid = false;
+                    continue;
+                }
+                if (event.kind ==
+                        RiseSetEventKind::Rise ||
+                    event.kind == RiseSetEventKind::Set) {
+                    double threshold =
+                        body == qizheng::Body::Sun
+                            ? -0.8333
+                            : -0.5667;
+                    if (moon_threshold) {
+                        if (!std::isfinite(
+                                position->distance_km) ||
+                            !(position->distance_km >
+                              kEarthRadiusKm)) {
+                            valid = false;
+                            continue;
+                        }
+                        threshold =
+                            0.7275 *
+                                std::asin(
+                                    kEarthRadiusKm /
+                                    position->distance_km) *
+                                180.0 / std::numbers::pi -
+                            0.5667;
+                    }
+                    if (!near(position->altitude_deg,
+                              threshold, 1e-5)) {
+                        valid = false;
+                    }
+                } else if (event.kind ==
+                           RiseSetEventKind::UpperTransit) {
+                    if (std::abs(
+                            position->hour_angle_deg) >
+                        1e-5) {
+                        valid = false;
+                    }
+                } else if (std::abs(std::remainder(
+                               position->hour_angle_deg -
+                                   180.0,
+                               360.0)) > 1e-5) {
+                    valid = false;
+                }
+            }
+            valid = valid && counts[0] >= 2 &&
+                    counts[1] >= 2 && counts[2] >= 2 &&
+                    counts[3] >= 2;
+            if (!valid) {
+                std::fprintf(
+                    stderr,
+                    "rise/set JPL %s mismatch\n", label);
+                ++failures;
+            }
+        };
+        check_body(qizheng::Body::Moon, true, "Moon");
+        check_body(qizheng::Body::Jupiter, false, "Jupiter");
+        check_body(qizheng::Body::Sun, false, "Sun");
+
+        const auto solar_day =
+            qizheng::western::solar_day_times(
+                *ephemeris, kJd, beijing);
+        const auto sun_result =
+            qizheng::western::rise_set_events(
+                *ephemeris, qizheng::Body::Sun,
+                kJd - 2.0, kJd + 3.0, beijing);
+        if (!solar_day || !sun_result) {
+            std::fprintf(
+                stderr, "rise/set JPL solar day: %s\n",
+                solar_day
+                    ? sun_result.error().c_str()
+                    : solar_day.error().c_str());
+            ++failures;
+        } else {
+            const auto nearest =
+                [&](RiseSetEventKind kind, double time) {
+                    const qizheng::western::RiseSetEvent*
+                        best = nullptr;
+                    for (const auto& event :
+                         sun_result->events) {
+                        if (event.kind != kind) {
+                            continue;
+                        }
+                        if (best == nullptr ||
+                            std::abs(event.jd_tdb - time) <
+                                std::abs(best->jd_tdb - time)) {
+                            best = &event;
+                        }
+                    }
+                    return best;
+                };
+            const auto sunrise = nearest(
+                RiseSetEventKind::Rise,
+                solar_day->sunrise_jd_tdb);
+            const auto sunset = nearest(
+                RiseSetEventKind::Set,
+                solar_day->sunset_jd_tdb);
+            const auto next_sunrise = nearest(
+                RiseSetEventKind::Rise,
+                solar_day->next_sunrise_jd_tdb);
+            const auto noon = nearest(
+                RiseSetEventKind::UpperTransit,
+                solar_day->solar_noon_jd_tdb);
+            const bool valid =
+                solar_day->target_jd_tdb == kJd &&
+                sunrise != nullptr && sunset != nullptr &&
+                next_sunrise != nullptr && noon != nullptr &&
+                near(sunrise->jd_tdb,
+                     solar_day->sunrise_jd_tdb, 1e-6) &&
+                near(sunset->jd_tdb,
+                     solar_day->sunset_jd_tdb, 1e-6) &&
+                near(next_sunrise->jd_tdb,
+                     solar_day->next_sunrise_jd_tdb, 1e-6) &&
+                near(noon->jd_tdb,
+                     solar_day->solar_noon_jd_tdb, 1e-6);
+            if (!valid) {
+                std::puts(
+                    "rise/set JPL sun consistency mismatch");
                 ++failures;
             }
         }
