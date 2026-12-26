@@ -3698,6 +3698,532 @@ int main() {
 
     {
         using qizheng::Body;
+        using qizheng::western::AlmutenFigurisSet;
+        using qizheng::western::AlmutenPlace;
+        using qizheng::western::AlmutenPlaceKind;
+        using qizheng::western::ClassicalRuler;
+        using qizheng::western::DignityOptions;
+        using qizheng::western::DignityScoreSet;
+        using qizheng::western::PrenatalSyzygy;
+        using qizheng::western::SyzygyKind;
+        using qizheng::western::TermSystem;
+        using qizheng::western::TriplicitySystem;
+        using qizheng::western::ZodiacSign;
+
+        constexpr std::array<Body, 10> kScoreBodies = {
+            Body::Sun,     Body::Moon,   Body::Mercury,
+            Body::Venus,   Body::Mars,   Body::Jupiter,
+            Body::Saturn,  Body::Uranus, Body::Neptune,
+            Body::Pluto,
+        };
+        constexpr std::array<ClassicalRuler, 7> kRulers = {
+            ClassicalRuler::Sun,     ClassicalRuler::Moon,
+            ClassicalRuler::Mercury, ClassicalRuler::Venus,
+            ClassicalRuler::Mars,    ClassicalRuler::Jupiter,
+            ClassicalRuler::Saturn,
+        };
+
+        StubProvider provider;
+        constexpr double kBase = kStubBaseJd;
+        constexpr double kNewMoonDt = -151.0 / 12.25;
+        constexpr double kFullMoonDt = 29.0 / 12.25;
+        constexpr double kNewMoonLon =
+            193.0 + 13.2 * kNewMoonDt;
+        constexpr double kFullSunLon =
+            42.0 + 0.95 * kFullMoonDt;
+        constexpr double kFullMoonLon =
+            193.0 + 13.2 * kFullMoonDt;
+        const auto check_syzygy =
+            [&](const char* label,
+                const PrenatalSyzygy& syzygy,
+                SyzygyKind kind, double jd,
+                double sun_longitude,
+                double moon_longitude) {
+        if (syzygy.kind != kind ||
+            !near_abs(syzygy.jd_tdb, jd, 1e-6) ||
+            !near_angle(
+                syzygy.sun_longitude_deg,
+                sun_longitude, 1e-6) ||
+            !near_angle(
+                syzygy.moon_longitude_deg,
+                moon_longitude, 1e-6)) {
+            std::fprintf(
+                stderr, "%s syzygy mismatch\n", label);
+            ++failures;
+        }
+    };
+        const auto new_moon =
+            qizheng::western::prenatal_syzygy(
+                provider, kBase);
+        if (!new_moon) {
+            std::fprintf(
+                stderr, "new moon syzygy: %s\n",
+                new_moon.error().c_str());
+            ++failures;
+        } else {
+            check_syzygy(
+                "new moon", *new_moon,
+                SyzygyKind::NewMoon,
+                kBase + kNewMoonDt,
+                kNewMoonLon, kNewMoonLon);
+        }
+        const auto full_moon =
+            qizheng::western::prenatal_syzygy(
+                provider, kBase + 3.0);
+        if (!full_moon) {
+            std::fprintf(
+                stderr, "full moon syzygy: %s\n",
+                full_moon.error().c_str());
+            ++failures;
+        } else {
+            check_syzygy(
+                "full moon", *full_moon,
+                SyzygyKind::FullMoon,
+                kBase + kFullMoonDt,
+                kFullSunLon, kFullMoonLon);
+        }
+        const auto exact_full_moon =
+            qizheng::western::prenatal_syzygy(
+                provider, kBase + kFullMoonDt);
+        if (!exact_full_moon) {
+            std::fprintf(
+                stderr, "exact full moon syzygy: %s\n",
+                exact_full_moon.error().c_str());
+            ++failures;
+        } else {
+            check_syzygy(
+                "exact full moon", *exact_full_moon,
+                SyzygyKind::FullMoon,
+                kBase + kFullMoonDt,
+                kFullSunLon, kFullMoonLon);
+        }
+        StubProvider no_syzygy = provider;
+        no_syzygy.speeds[0] = 0.0;
+        no_syzygy.speeds[1] = 0.0;
+        failures += expect_error(
+            "prenatal syzygy none",
+            qizheng::western::prenatal_syzygy(
+                no_syzygy, kBase));
+        StubProvider slow_syzygy = provider;
+        slow_syzygy.speeds[0] = 0.0;
+        slow_syzygy.speeds[1] = 0.01;
+        failures += expect_error(
+            "prenatal syzygy slow",
+            qizheng::western::prenatal_syzygy(
+                slow_syzygy, kBase));
+        StubProvider failing_syzygy = provider;
+        failing_syzygy.fail_sun = true;
+        failures += expect_error(
+            "prenatal syzygy provider",
+            qizheng::western::prenatal_syzygy(
+                failing_syzygy, kBase));
+        failures += expect_error(
+            "prenatal syzygy non-finite jd",
+            qizheng::western::prenatal_syzygy(
+                provider, std::nan("")));
+
+        const qizheng::western::ChartRequest
+            score_request{
+                2451545.0, 2451545.0, 2451545.0,
+                qizheng::GeoLocation{0.0, 0.0}};
+        const auto make_score_chart =
+            [&](const std::array<double, 7>& longitudes,
+                double gast_deg) {
+        qizheng::western::Chart chart{
+            score_request,
+            qizheng::EarthOrientation{
+                0.0, gast_deg, 23.4392911},
+            qizheng::western::Angles{},
+            qizheng::western::HouseCusps{}, {}, {}};
+        for (std::size_t index = 0;
+             index < kScoreBodies.size(); ++index) {
+            chart.bodies[index].body =
+                kScoreBodies[index];
+        }
+        for (std::size_t index = 0;
+             index < longitudes.size(); ++index) {
+            chart.bodies[index].ecliptic
+                .longitude_deg = longitudes[index];
+            chart.bodies[index].ecliptic
+                .latitude_deg = 0.0;
+        }
+        return chart;
+    };
+        const auto check_scores =
+            [&](const char* label,
+                const DignityScoreSet& set,
+                const std::array<int, 7>& expected,
+                const std::array<bool, 7>& peregrine) {
+        for (std::size_t index = 0;
+             index < expected.size(); ++index) {
+            if (set.bodies[index].ruler !=
+                    kRulers[index] ||
+                set.bodies[index].score !=
+                    expected[index] ||
+                set.bodies[index].peregrine !=
+                    peregrine[index]) {
+                std::fprintf(
+                    stderr,
+                    "%s dignity score row %zu "
+                    "mismatch\n",
+                    label, index);
+                ++failures;
+            }
+        }
+    };
+        const std::array<double, 7> kAries{};
+        const std::array<int, 7> kAriesDayScores = {
+            7, -5, -5, -5, 6, 2, -4,
+        };
+        const std::array<int, 7> kAriesNightScores = {
+            4, -5, -5, -5, 6, 5, -4,
+        };
+        const std::array<int, 7>
+            kAriesParticipatingScores = {
+                7, -5, -5, -5, 6, 2, -1,
+            };
+        const std::array<bool, 7> kAriesPeregrine = {
+            false, true, true, false, false, false, false,
+        };
+        const auto day_scores =
+            qizheng::western::dignity_scores(
+                make_score_chart(kAries, 0.0));
+        if (!day_scores) {
+            std::fprintf(
+                stderr, "day dignity scores: %s\n",
+                day_scores.error().c_str());
+            ++failures;
+        } else if (
+            !day_scores->day_chart ||
+            day_scores->options.triplicity_system !=
+                TriplicitySystem::Dorothean ||
+            day_scores->options.term_system !=
+                TermSystem::Egyptian ||
+            day_scores->options
+                .count_participating_triplicity) {
+            std::puts(
+                "day dignity score options mismatch");
+            ++failures;
+        } else {
+            check_scores(
+                "day", *day_scores,
+                kAriesDayScores, kAriesPeregrine);
+        }
+        const auto night_scores =
+            qizheng::western::dignity_scores(
+                make_score_chart(kAries, 180.0));
+        if (!night_scores) {
+            std::fprintf(
+                stderr, "night dignity scores: %s\n",
+                night_scores.error().c_str());
+            ++failures;
+        } else if (night_scores->day_chart) {
+            std::puts(
+                "night dignity score sect mismatch");
+            ++failures;
+        } else {
+            check_scores(
+                "night", *night_scores,
+                kAriesNightScores, kAriesPeregrine);
+        }
+        DignityOptions participating;
+        participating.count_participating_triplicity = true;
+        const auto participating_scores =
+            qizheng::western::dignity_scores(
+                make_score_chart(kAries, 0.0),
+                participating);
+        if (!participating_scores) {
+            std::fprintf(
+                stderr,
+                "participating dignity scores: %s\n",
+                participating_scores.error().c_str());
+            ++failures;
+        } else if (
+            !participating_scores->options
+                 .count_participating_triplicity) {
+            std::puts(
+                "participating score option mismatch");
+            ++failures;
+        } else {
+            check_scores(
+                "participating",
+                *participating_scores,
+                kAriesParticipatingScores,
+                kAriesPeregrine);
+        }
+        auto mixed_longitudes = kAries;
+        mixed_longitudes[2] = 265.0;
+        const auto detriment_scores =
+            qizheng::western::dignity_scores(
+                make_score_chart(
+                    mixed_longitudes, 0.0));
+        if (!detriment_scores ||
+            detriment_scores->bodies[2].score != -5 ||
+            detriment_scores->bodies[2].peregrine) {
+            std::puts(
+                "detriment dignity score mismatch");
+            ++failures;
+        }
+        DignityOptions invalid_dignity;
+        invalid_dignity.triplicity_system =
+            static_cast<TriplicitySystem>(99);
+        failures += expect_error(
+            "dignity scores invalid triplicity",
+            qizheng::western::dignity_scores(
+                make_score_chart(kAries, 0.0),
+                invalid_dignity));
+        auto missing_score_body =
+            make_score_chart(kAries, 0.0);
+        missing_score_body.bodies[6].body = Body::Pluto;
+        failures += expect_error(
+            "dignity scores missing body",
+            qizheng::western::dignity_scores(
+                missing_score_body));
+        auto non_finite_score_longitude =
+            make_score_chart(kAries, 0.0);
+        non_finite_score_longitude.bodies[0]
+            .ecliptic.longitude_deg = std::nan("");
+        failures += expect_error(
+            "dignity scores non-finite longitude",
+            qizheng::western::dignity_scores(
+                non_finite_score_longitude));
+
+        const qizheng::western::ChartRequest
+            almuten_request{
+                kBase + 3.0, 0.0, 0.0,
+                qizheng::GeoLocation{0.0, 0.0}};
+        const auto make_almuten_chart =
+            [&](double gast_deg) {
+        qizheng::western::Chart chart{
+            almuten_request,
+            qizheng::EarthOrientation{
+                0.0, gast_deg, 23.4392911},
+            qizheng::western::Angles{},
+            qizheng::western::HouseCusps{}, {}, {}};
+        for (std::size_t index = 0;
+             index < kScoreBodies.size(); ++index) {
+            chart.bodies[index].body =
+                kScoreBodies[index];
+        }
+        for (std::size_t index = 0;
+             index < 7; ++index) {
+            chart.bodies[index].ecliptic
+                .latitude_deg = 0.0;
+        }
+        chart.bodies[0].ecliptic.longitude_deg = 0.0;
+        chart.bodies[1].ecliptic.longitude_deg = 90.0;
+        chart.angles.ascendant_deg = 100.0;
+        return chart;
+    };
+        const qizheng::western::Chart almuten_chart =
+            make_almuten_chart(0.0);
+        const auto fortune =
+            qizheng::western::part_of_fortune(
+                almuten_chart);
+        if (!fortune ||
+            !near_angle(*fortune, 190.0, 1e-9)) {
+            std::puts(
+                "almuten fortune mismatch");
+            ++failures;
+        }
+        const auto check_place =
+            [&](const char* label,
+                const AlmutenPlace& place,
+                AlmutenPlaceKind kind,
+                double longitude, ZodiacSign sign,
+                double degree_in_sign,
+                const std::array<int, 7>& expected,
+                const std::vector<ClassicalRuler>&
+                    expected_almutens) {
+        if (place.kind != kind ||
+            !near_abs(place.longitude_deg,
+                      longitude, 1e-6) ||
+            place.zodiac.sign != sign ||
+            !near_abs(place.zodiac.degree_in_sign,
+                      degree_in_sign, 1e-6) ||
+            place.scores != expected ||
+            place.almutens !=
+                expected_almutens) {
+            std::fprintf(
+                stderr, "%s almuten place mismatch\n",
+                label);
+            ++failures;
+        }
+    };
+        const auto day_almuten =
+            qizheng::western::almuten_figuris(
+                provider, almuten_chart);
+        if (!day_almuten) {
+            std::fprintf(
+                stderr, "day almuten: %s\n",
+                day_almuten.error().c_str());
+            ++failures;
+        } else {
+            const AlmutenFigurisSet& set = *day_almuten;
+            if (!set.day_chart ||
+                set.options.triplicity_system !=
+                    TriplicitySystem::Dorothean ||
+                set.options.term_system !=
+                    TermSystem::Egyptian ||
+                set.options
+                    .count_participating_triplicity ||
+                set.syzygy.kind !=
+                    SyzygyKind::FullMoon ||
+                !near_abs(
+                    set.syzygy.jd_tdb,
+                    kBase + kFullMoonDt, 1e-6) ||
+                !near_angle(
+                    set.syzygy.sun_longitude_deg,
+                    kFullSunLon, 1e-6) ||
+                !near_angle(
+                    set.syzygy.moon_longitude_deg,
+                    kFullMoonLon, 1e-6)) {
+                std::puts(
+                    "almuten metadata mismatch");
+                ++failures;
+            }
+            check_place(
+                "sun", set.places[0],
+                AlmutenPlaceKind::Sun, 0.0,
+                ZodiacSign::Aries, 0.0,
+                std::array<int, 7>{
+                    7, -5, -5, -5, 6, 2, -4},
+                std::vector<ClassicalRuler>{
+                    ClassicalRuler::Sun});
+            check_place(
+                "moon", set.places[1],
+                AlmutenPlaceKind::Moon, 90.0,
+                ZodiacSign::Cancer, 0.0,
+                std::array<int, 7>{
+                    -5, 5, -5, 4, -2, 4, -5},
+                std::vector<ClassicalRuler>{
+                    ClassicalRuler::Moon});
+            check_place(
+                "ascendant", set.places[2],
+                AlmutenPlaceKind::Ascendant, 100.0,
+                ZodiacSign::Cancer, 10.0,
+                std::array<int, 7>{
+                    -5, 5, 1, 5, -4, 4, -5},
+                std::vector<ClassicalRuler>{
+                    ClassicalRuler::Moon,
+                    ClassicalRuler::Venus});
+            check_place(
+                "fortune", set.places[3],
+                AlmutenPlaceKind::Fortune, 190.0,
+                ZodiacSign::Libra, 10.0,
+                std::array<int, 7>{
+                    -4, -5, 2, 5, -5, -5, 8},
+                std::vector<ClassicalRuler>{
+                    ClassicalRuler::Saturn});
+            check_place(
+                "syzygy", set.places[4],
+                AlmutenPlaceKind::Syzygy,
+                kFullMoonLon, ZodiacSign::Scorpio,
+                14.24897959183673,
+                std::array<int, 7>{
+                    1, -4, 2, -2, 5, -5, -5},
+                std::vector<ClassicalRuler>{
+                    ClassicalRuler::Mars});
+            const std::array<int, 7> kTotals = {
+                -6, -4, -5, 7, 0, 0, -11,
+            };
+            if (set.totals != kTotals ||
+                set.almutens !=
+                    std::vector<ClassicalRuler>{
+                        ClassicalRuler::Venus}) {
+                std::puts(
+                    "almuten totals mismatch");
+                ++failures;
+            }
+        }
+
+        const auto night_almuten =
+            qizheng::western::almuten_figuris(
+                provider, make_almuten_chart(180.0));
+        if (!night_almuten ||
+            night_almuten->day_chart ||
+            !near_abs(
+                night_almuten->places[3]
+                    .longitude_deg,
+                10.0, 1e-9)) {
+            std::puts(
+                "night almuten fortune mismatch");
+            ++failures;
+        }
+
+        auto no_house_almuten =
+            make_almuten_chart(0.0);
+        no_house_almuten.houses
+            .cusp_longitudes_deg.fill(std::nan(""));
+        const auto house_free_almuten =
+            qizheng::western::almuten_figuris(
+                provider, no_house_almuten);
+        if (!house_free_almuten ||
+            house_free_almuten->totals !=
+                std::array<int, 7>{
+                    -6, -4, -5, 7, 0, 0, -11}) {
+            std::puts(
+                "almuten should not require houses");
+            ++failures;
+        }
+        auto bad_almuten_jd = almuten_chart;
+        bad_almuten_jd.request.jd_tdb =
+            std::nan("");
+        failures += expect_error(
+            "almuten non-finite jd",
+            qizheng::western::almuten_figuris(
+                provider, bad_almuten_jd));
+        StubProvider failing_almuten_provider;
+        failing_almuten_provider.fail_sun = true;
+        failures += expect_error(
+            "almuten provider failure",
+            qizheng::western::almuten_figuris(
+                failing_almuten_provider,
+                almuten_chart));
+        auto missing_almuten_moon =
+            almuten_chart;
+        missing_almuten_moon.bodies[1].body =
+            Body::Pluto;
+        failures += expect_error(
+            "almuten missing Moon",
+            qizheng::western::almuten_figuris(
+                provider, missing_almuten_moon));
+        auto non_finite_almuten_asc =
+            almuten_chart;
+        non_finite_almuten_asc.angles
+            .ascendant_deg = std::nan("");
+        failures += expect_error(
+            "almuten non-finite ascendant",
+            qizheng::western::almuten_figuris(
+                provider, non_finite_almuten_asc));
+        auto non_finite_almuten_sun_latitude =
+            almuten_chart;
+        non_finite_almuten_sun_latitude.bodies[0]
+            .ecliptic.latitude_deg = std::nan("");
+        failures += expect_error(
+            "almuten non-finite Sun latitude",
+            qizheng::western::almuten_figuris(
+                provider,
+                non_finite_almuten_sun_latitude));
+        DignityOptions invalid_almuten_options;
+        invalid_almuten_options.term_system =
+            static_cast<TermSystem>(99);
+        failures += expect_error(
+            "almuten invalid terms",
+            qizheng::western::almuten_figuris(
+                provider, almuten_chart,
+                invalid_almuten_options));
+        StubProvider no_syzygy_almuten = provider;
+        no_syzygy_almuten.speeds[0] = 0.0;
+        no_syzygy_almuten.speeds[1] = 0.0;
+        failures += expect_error(
+            "almuten missing syzygy",
+            qizheng::western::almuten_figuris(
+                no_syzygy_almuten, almuten_chart));
+    }
+
+    {
+        using qizheng::Body;
         using qizheng::western::AntiscionKind;
         using qizheng::western::ChartPoint;
 

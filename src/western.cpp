@@ -2151,6 +2151,280 @@ classical_dignities(const Chart& chart,
     return result;
 }
 
+namespace {
+
+[[nodiscard]] std::expected<void, std::string>
+validate_dignity_options(
+    const DignityOptions& options) {
+    if (options.triplicity_system !=
+            TriplicitySystem::Dorothean &&
+        options.triplicity_system !=
+            TriplicitySystem::Ptolemaic) {
+        return std::unexpected(
+            "dignity scoring triplicity system is "
+            "invalid");
+    }
+    if (options.term_system != TermSystem::Egyptian &&
+        options.term_system !=
+            TermSystem::Ptolemaic) {
+        return std::unexpected(
+            "dignity scoring term system is invalid");
+    }
+    return {};
+}
+
+struct DegreeDignityProfile {
+    ZodiacPosition zodiac{};
+    std::array<int, 7> scores{};
+    std::array<bool, 7> peregrine{};
+};
+
+[[nodiscard]] std::expected<DegreeDignityProfile,
+                            std::string>
+score_degree(double longitude_deg, bool day_chart,
+             const DignityOptions& options) {
+    if (!std::isfinite(longitude_deg)) {
+        return std::unexpected(
+            "dignity score longitude must be finite");
+    }
+    if (const auto valid =
+            validate_dignity_options(options);
+        !valid) {
+        return std::unexpected(valid.error());
+    }
+
+    const double normalized =
+        normalize_degrees(longitude_deg);
+    const auto zodiac = zodiac_position(normalized);
+    if (!zodiac) {
+        return std::unexpected(
+            "dignity score zodiac: " + zodiac.error());
+    }
+    const std::size_t sign_index =
+        static_cast<std::size_t>(zodiac->sign);
+    const auto& triplicity_table =
+        options.triplicity_system ==
+                TriplicitySystem::Dorothean
+            ? kDorotheanTriplicity
+            : kPtolemaicTriplicity;
+    const auto& term_table =
+        options.term_system == TermSystem::Egyptian
+            ? kEgyptianTerms
+            : kPtolemaicTerms;
+    const TriplicityRulers& triplicity =
+        triplicity_table[sign_index % 4];
+    const auto& terms = term_table[sign_index];
+    std::size_t term_index = terms.size() - 1;
+    for (std::size_t segment = 0;
+         segment < terms.size(); ++segment) {
+        if (zodiac->degree_in_sign <
+            terms[segment].end_deg) {
+            term_index = segment;
+            break;
+        }
+    }
+    const std::size_t face_index = std::min(
+        static_cast<std::size_t>(
+            zodiac->degree_in_sign / 10.0),
+        std::size_t{2});
+    const ClassicalRuler face_ruler =
+        kChaldeanFacesFromMars[
+            (sign_index * 3 + face_index) %
+            kChaldeanFacesFromMars.size()];
+    const ClassicalRuler domicile_ruler =
+        kClassicalSignRulers[sign_index];
+    const auto exaltation_ruler =
+        kClassicalExaltations[sign_index];
+    const ClassicalRuler term_ruler =
+        terms[term_index].ruler;
+    const ClassicalRuler detriment_ruler =
+        kClassicalSignRulers[(sign_index + 6) % 12];
+    const auto fall_ruler =
+        kClassicalExaltations[(sign_index + 6) % 12];
+
+    DegreeDignityProfile result;
+    result.zodiac = *zodiac;
+    for (std::size_t index = 0;
+         index < kClassicalRulerNames.size();
+         ++index) {
+        const auto ruler =
+            static_cast<ClassicalRuler>(index);
+        bool has_dignity = false;
+        bool has_debility = false;
+        int score = 0;
+        const auto add_positive =
+            [&](bool condition, int points) {
+            if (condition) {
+                score += points;
+                has_dignity = true;
+            }
+        };
+        const auto add_negative =
+            [&](bool condition, int points) {
+            if (condition) {
+                score -= points;
+                has_debility = true;
+            }
+        };
+        add_positive(domicile_ruler == ruler, 5);
+        add_positive(exaltation_ruler &&
+                         *exaltation_ruler == ruler,
+                     4);
+        const bool triplicity_dignity =
+            (day_chart && triplicity.day == ruler) ||
+            (!day_chart && triplicity.night == ruler) ||
+            (options.count_participating_triplicity &&
+             triplicity.participating &&
+             *triplicity.participating == ruler);
+        add_positive(triplicity_dignity, 3);
+        add_positive(term_ruler == ruler, 2);
+        add_positive(face_ruler == ruler, 1);
+        add_negative(detriment_ruler == ruler, 5);
+        add_negative(fall_ruler &&
+                         *fall_ruler == ruler,
+                     4);
+        const bool peregrine =
+            !has_dignity && !has_debility;
+        if (peregrine) {
+            score -= 5;
+        }
+        result.scores[index] = score;
+        result.peregrine[index] = peregrine;
+    }
+    return result;
+}
+
+}  // namespace
+
+std::expected<DignityScoreSet, std::string>
+dignity_scores(const Chart& chart,
+               const DignityOptions& options) {
+    const auto dignities =
+        classical_dignities(chart, options);
+    if (!dignities) {
+        return std::unexpected(dignities.error());
+    }
+
+    DignityScoreSet result;
+    result.day_chart = dignities->day_chart;
+    result.options = options;
+    for (std::size_t index = 0;
+         index < result.bodies.size(); ++index) {
+        const auto profile = score_degree(
+            dignities->bodies[index].longitude_deg,
+            dignities->day_chart, options);
+        if (!profile) {
+            return std::unexpected(profile.error());
+        }
+        result.bodies[index] = DignityScore{
+            static_cast<ClassicalRuler>(index),
+            profile->scores[index],
+            profile->peregrine[index],
+        };
+    }
+    return result;
+}
+
+std::expected<AlmutenFigurisSet, std::string>
+almuten_figuris(const EphemerisProvider& provider,
+                const Chart& chart,
+                const DignityOptions& options) {
+    if (const auto valid =
+            validate_dignity_options(options);
+        !valid) {
+        return std::unexpected(valid.error());
+    }
+    const auto fortune = part_of_fortune(chart);
+    if (!fortune) {
+        return std::unexpected(
+            "almuten figuris: " + fortune.error());
+    }
+    const BodyPosition* sun =
+        find_chart_body(chart, Body::Sun);
+    const BodyPosition* moon =
+        find_chart_body(chart, Body::Moon);
+    if (sun == nullptr || moon == nullptr) {
+        return std::unexpected(
+            "almuten figuris requires Sun and Moon "
+            "positions");
+    }
+    const bool day_chart =
+        sun_above_horizon(chart, *sun);
+    const auto syzygy = prenatal_syzygy(
+        provider, chart.request.jd_tdb);
+    if (!syzygy) {
+        return std::unexpected(
+            "almuten figuris: " + syzygy.error());
+    }
+
+    const std::array<double, 5> longitudes = {
+        normalize_degrees(
+            sun->ecliptic.longitude_deg),
+        normalize_degrees(
+            moon->ecliptic.longitude_deg),
+        normalize_degrees(chart.angles.ascendant_deg),
+        normalize_degrees(*fortune),
+        normalize_degrees(syzygy->moon_longitude_deg),
+    };
+    AlmutenFigurisSet result;
+    result.day_chart = day_chart;
+    result.options = options;
+    result.syzygy = *syzygy;
+    for (std::size_t place_index = 0;
+         place_index < result.places.size();
+         ++place_index) {
+        const auto profile = score_degree(
+            longitudes[place_index], day_chart,
+            options);
+        if (!profile) {
+            return std::unexpected(profile.error());
+        }
+        AlmutenPlace place;
+        place.kind = static_cast<AlmutenPlaceKind>(
+            place_index);
+        place.longitude_deg =
+            longitudes[place_index];
+        place.zodiac = profile->zodiac;
+        place.scores = profile->scores;
+        int best = place.scores[0];
+        for (const int score : place.scores) {
+            if (score > best) {
+                best = score;
+            }
+        }
+        for (std::size_t index = 0;
+             index < place.scores.size(); ++index) {
+            if (place.scores[index] == best) {
+                place.almutens.push_back(
+                    static_cast<ClassicalRuler>(index));
+            }
+        }
+        result.places[place_index] = std::move(place);
+    }
+    for (std::size_t index = 0;
+         index < result.totals.size(); ++index) {
+        int total = 0;
+        for (const auto& place : result.places) {
+            total += place.scores[index];
+        }
+        result.totals[index] = total;
+    }
+    int best_total = result.totals[0];
+    for (const int total : result.totals) {
+        if (total > best_total) {
+            best_total = total;
+        }
+    }
+    for (std::size_t index = 0;
+         index < result.totals.size(); ++index) {
+        if (result.totals[index] == best_total) {
+            result.almutens.push_back(
+                static_cast<ClassicalRuler>(index));
+        }
+    }
+    return result;
+}
+
 std::expected<ReceptionSet, std::string>
 receptions(const Chart& chart,
            const ReceptionOptions& options) {
@@ -3777,6 +4051,159 @@ find_solar_arc_aspects(const EphemerisProvider& provider,
             separation, std::abs(separation - event.exact_angle_deg)});
     }
     return events;
+}
+
+namespace {
+
+struct SyzygyEvaluation {
+    double sin_elongation = 0.0;
+    double elongation_deg = 0.0;
+    double sun_longitude_deg = 0.0;
+    double moon_longitude_deg = 0.0;
+};
+
+[[nodiscard]] std::expected<SyzygyEvaluation,
+                            std::string>
+evaluate_syzygy(const EphemerisProvider& provider,
+                double jd_tdb) {
+    const auto sun =
+        provider.apparent_geocentric_ecliptic(
+            Body::Sun, jd_tdb);
+    if (!sun) {
+        return std::unexpected(
+            "prenatal syzygy Sun: " + sun.error());
+    }
+    const auto moon =
+        provider.apparent_geocentric_ecliptic(
+            Body::Moon, jd_tdb);
+    if (!moon) {
+        return std::unexpected(
+            "prenatal syzygy Moon: " + moon.error());
+    }
+    if (!std::isfinite(sun->longitude_deg) ||
+        !std::isfinite(moon->longitude_deg)) {
+        return std::unexpected(
+            "prenatal syzygy requires finite Sun and "
+            "Moon longitudes");
+    }
+    const double sun_longitude =
+        normalize_degrees(sun->longitude_deg);
+    const double moon_longitude =
+        normalize_degrees(moon->longitude_deg);
+    const double elongation = normalize_degrees(
+        moon_longitude - sun_longitude);
+    return SyzygyEvaluation{
+        std::sin(elongation * kPi / 180.0),
+        elongation,
+        sun_longitude,
+        moon_longitude,
+    };
+}
+
+}  // namespace
+
+std::expected<PrenatalSyzygy, std::string>
+prenatal_syzygy(const EphemerisProvider& provider,
+                double jd_tdb) {
+    if (!std::isfinite(jd_tdb)) {
+        return std::unexpected(
+            "prenatal syzygy jd_tdb must be finite");
+    }
+    constexpr double kSearchSpanDays = 16.0;
+    constexpr double kStepDays = 0.25;
+    constexpr double kSinTolerance = 1e-10;
+    const auto make_syzygy =
+        [](double jd,
+           const SyzygyEvaluation& evaluation) {
+        const SyzygyKind kind =
+            (evaluation.elongation_deg < 90.0 ||
+             evaluation.elongation_deg > 270.0)
+                ? SyzygyKind::NewMoon
+                : SyzygyKind::FullMoon;
+        return PrenatalSyzygy{
+            kind,
+            jd,
+            evaluation.sun_longitude_deg,
+            evaluation.moon_longitude_deg,
+        };
+    };
+
+    const auto birth =
+        evaluate_syzygy(provider, jd_tdb);
+    if (!birth) {
+        return std::unexpected(birth.error());
+    }
+    if (std::abs(birth->sin_elongation) <=
+        kSinTolerance) {
+        return make_syzygy(jd_tdb, *birth);
+    }
+
+    double newer_t = jd_tdb;
+    double newer_f = birth->sin_elongation;
+    const int steps = static_cast<int>(
+        std::ceil(kSearchSpanDays / kStepDays));
+    for (int step = 1; step <= steps; ++step) {
+        const double older_t =
+            jd_tdb - kStepDays * step;
+        const auto older =
+            evaluate_syzygy(provider, older_t);
+        if (!older) {
+            return std::unexpected(older.error());
+        }
+        if (std::abs(older->sin_elongation) <=
+            kSinTolerance) {
+            return make_syzygy(older_t, *older);
+        }
+        const bool crosses =
+            (older->sin_elongation < 0.0 &&
+             newer_f > 0.0) ||
+            (older->sin_elongation > 0.0 &&
+             newer_f < 0.0);
+        if (crosses) {
+            double low = older_t;
+            double high = newer_t;
+            double low_f = older->sin_elongation;
+            for (int iteration = 0;
+                 iteration < 60; ++iteration) {
+                const double middle =
+                    0.5 * (low + high);
+                const auto middle_eval =
+                    evaluate_syzygy(provider, middle);
+                if (!middle_eval) {
+                    return std::unexpected(
+                        middle_eval.error());
+                }
+                const double middle_f =
+                    middle_eval->sin_elongation;
+                if (std::abs(middle_f) <=
+                    kSinTolerance) {
+                    return make_syzygy(
+                        middle, *middle_eval);
+                }
+                if ((low_f < 0.0 &&
+                     middle_f < 0.0) ||
+                    (low_f > 0.0 &&
+                     middle_f > 0.0)) {
+                    low = middle;
+                    low_f = middle_f;
+                } else {
+                    high = middle;
+                }
+            }
+            const double root = 0.5 * (low + high);
+            const auto root_eval =
+                evaluate_syzygy(provider, root);
+            if (!root_eval) {
+                return std::unexpected(
+                    root_eval.error());
+            }
+            return make_syzygy(root, *root_eval);
+        }
+        newer_t = older_t;
+        newer_f = older->sin_elongation;
+    }
+    return std::unexpected(
+        "no prenatal syzygy within 16 days");
 }
 
 std::expected<ReturnMoment, std::string>

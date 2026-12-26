@@ -391,9 +391,9 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   需要七曜位置齐全且黄经有限、太阳黄纬有限、地球定向与真黄赤交角合法、
   地点合法；不一定需要上升点或宫头。非法选项、缺星曜、非有限位置、
   无效定向或地点时返回错误；
-- 不调用星历、不修改 `Chart`、不写入相位/宫位/盘种或 LAP；不包含
-  尊贵评分、宫神星、接纳、映点、赤纬、特殊度、夹宫、光线围攻/传递或
-  相位格局。见
+- 不调用星历、不修改 `Chart`、不写入相位/宫位/盘种或 LAP；本函数不
+  包含尊贵评分、宫神星、接纳、映点、赤纬、特殊度、夹宫、光线围攻/
+  传递或相位格局（评分、宫神星与接纳由后续独立 API 提供）。见
   [ADR-0163](adr/0163-western-essential-dignities.md)。
 
 ### 接纳（Reception）
@@ -417,6 +417,48 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
 - 不包含外行星、交点、上升/中天或宫头接纳，也不包含接纳评分/强弱、
   入相/出相、光线围攻/传递、定位星链、宫神星或特殊度。见
   [ADR-0166](adr/0166-western-receptions.md)。
+
+### 尊贵评分与宫神星（Dignity Scores and Almuten Figuris）
+
+`western::dignity_scores(chart, options)` 求七古典行星在各自本命位置上
+的 Lilly 尊贵评分：
+
+- 权重为庙 +5、旺 +4、三分 +3、界 +2、十度 +1、陷 -5、弱 -4；既无
+  尊贵也无陷/弱时为游走，再计 -5；多项同时成立时相加；
+- 三分沿用 `DignityOptions` 的体系、昼夜与参与主星规则；参与主星在
+  本项目按一次三分尊贵计 +3；界仍可显式选择埃及或托勒密体系；
+- `DignityScore` 保存行星、总分与 `peregrine`；`DignityScoreSet` 保存
+  昼夜、实际选项与七行星结果（日、月、水、金、火、木、土）；
+- 需要七曜位置、太阳黄纬、地球定向与地点有效；不要求宫头；不调用
+  星历、不读取 `Chart::aspects`、不修改 `Chart`；不包含偶然尊贵、宫位、
+  相位或接纳。
+
+`western::prenatal_syzygy(provider, jd_tdb)` 查找目标时刻当时或之前最近
+一次太阳—月亮合或冲：
+
+- 从目标时刻向前最多 16 天（大于半个会合月），以 0.25 天步长和二分
+  搜索；目标时刻恰为朔望时返回该时刻；
+- `PrenatalSyzygy` 保存 `NewMoon`/`FullMoon`、合/冲的 TDB 时刻、该时刻
+  太阳与月亮的归一黄经；provider 失败、日月黄经非有限、目标时刻非有限
+  或 16 天内无朔望时返回错误；
+- 本函数只使用 provider 的太阳/月亮视地心黄经，不写入 `Chart`、不引入
+  新的星历数据。
+
+`western::almuten_figuris(provider, chart, options)` 求宫神星：
+
+- 五处按太阳、月亮、上升、福点、出生前朔望排列；福点按既有
+  `part_of_fortune` 的昼夜公式，朔望按 `prenatal_syzygy` 搜索并取月亮
+  在朔望时的黄经；
+- 每处以与 `DignityScore` 相同的评分得到七行星分数，`AlmutenPlace` 保存
+  位置类型、黄经/星座、七行星分数与该处并列最高者；`totals` 为五处
+  合计，`almuten_figuris` 的结果 `almutens` 为总分并列最高者；并列时
+  全部按枚举顺序返回；
+- 需要太阳、月亮、上升、地球定向、真黄赤交角与地点有效，provider 用于
+  搜索朔望；不要求宫头或其他五颗古典行星的位置；不读取
+  `Chart::aspects`、不修改 `Chart`、不写入既有相位表、盘种、界面或 LAP；
+- 不包含偶然尊贵、宫位/日主/时主、中天宫神星、宫神星的中世纪加重规则、
+  接纳评分联动、特殊度、夹宫、光线围攻/传递、定位星链或界面显示。见
+  [ADR-0167](adr/0167-western-dignity-scores-almuten.md)。
 
 ### 映点与赤纬（Antiscia and Declination）
 
@@ -988,6 +1030,15 @@ const auto dignities =
 const auto reception_set =
     *qizheng::western::receptions(chart);
 
+// 尊贵评分与宫神星；朔望由 provider 搜索，结果取月亮朔望黄经。
+const auto dignity_score_set =
+    *qizheng::western::dignity_scores(chart);
+const auto prenatal_syzygy =
+    *qizheng::western::prenatal_syzygy(
+        provider, chart.request.jd_tdb);
+const auto almuten =
+    *qizheng::western::almuten_figuris(provider, chart);
+
 // 映点/对映点位置、直接接触，以及赤纬位置与平行/反平行。
 const auto antiscia =
     *qizheng::western::antiscion_positions(chart);
@@ -1168,6 +1219,16 @@ const qizheng::western::CompositeChart composite =
   - 真实 DE440s 以 `classical_dignities` 与 `Chart::aspects` 独立重建
     期望接纳表与互惠对并逐条核对，确认清空宫头或清空 `Chart::aspects`
     后结果不变。
+- 尊贵评分与宫神星（ADR-0167）：
+  - 桩 provider 核对出生前新月、满月、生日恰为满月、无朔望、慢速无
+    朔望、provider 失败与非有限目标；
+  - 桩盘核对日生/夜生、参与主星开关、游走与失势评分；核对宫神星五处
+    位置、七行星分数、每处并列最高者、五处合计与总分并列最高者，并
+    确认清空宫头不影响结果；
+  - 错误路径覆盖非法尊贵选项、缺日月、非有限日/月/上升/太阳黄纬、
+    provider 失败与无朔望；
+  - 真实 DE440s 用 `classical_dignities` 标志重算评分，核对宫神星五处、
+    每处赢家、合计与总分赢家，并复算朔望太阳/月亮黄经与合冲夹角。
 - 映点与赤纬（ADR-0164）：
   - 桩盘核对 12 个锚点名称、映点/对映点纯公式与对合关系、非有限输入，
     以及映点位置、源/反射星座与等宫宫头落宫；
@@ -1363,8 +1424,11 @@ const qizheng::western::CompositeChart composite =
   太阳返照年界、其他月度口径与中世纪小限尚未实现；
 - 古典尊贵已有独立领域 API（ADR-0163）：七曜的庙、旺、三分、界、
   十度与陷、弱，三分/界体系可显式选择；尚未接入 `Chart`、相位、盘面
-  或 LAP；尊贵评分、宫神星、特殊度、夹宫、光线围攻/传递、定位星链与
-  相位格局尚未实现；
+  或 LAP；特殊度、夹宫、光线围攻/传递、定位星链与相位格局尚未实现；
+- 尊贵评分与宫神星已有独立领域 API（ADR-0167）：Lilly 评分、出生前
+  朔望搜索与太阳/月亮/上升/福点/朔望五处宫神星；尚未接入 `Chart`、
+  现有相位表、盘面或 LAP；不包含偶然尊贵、宫位/日主/时主、中天宫神星、
+  特殊度或宫神星加重规则；
 - 接纳已有独立领域 API（ADR-0166）：七古典行星之间按五类尊贵的有向
   接纳与互惠接纳，默认不要求相位，可显式开启并接受 `AspectOrbs`；
   尚未接入 `Chart`、现有相位表、盘面或 LAP；不包含外行星/交点/上升/
@@ -1470,6 +1534,13 @@ const qizheng::western::CompositeChart composite =
   是否把两星成相作为接纳成立条件在不同传统中并不一致，因此由
   `ReceptionOptions::require_aspect` 显式选择，不把任一附加条件写成
   唯一做法，也不复制其代码、数据表或字符串表。
+- 尊贵计分 5/4/3/2/1 与陷/弱/游走参考 William Lilly《Christian
+  Astrology》(1659)；宫神星五处与出生前朔望取月亮黄经的说明参考
+  [How to Calculate the Almuten Figuris by Hand](https://traditional-astrology.com/blog/calculate-almuten-figuris.html)
+  与 [Almuten figuris: five places and dignity points](https://www.sidusvita.com/almuten)；
+  不同传统对太阳度/月亮度、宫位、日主/时主与偶然加权的差异，本项目
+  只采用本 ADR 列出的五处与固定基础权重，不把这些变体写成唯一做法，
+  也不复制其代码、数据表或字符串表。
 - 中点相位沿用 [ADR-0160](adr/0160-western-chart-midpoints.md) 与
   组合中点盘的较短弧中点定义；公开中点概念参考
   [Midpoint (astrology)](https://en.wikipedia.org/wiki/Midpoint_(astrology))，

@@ -505,6 +505,15 @@ ctest --test-dir build-app --output-on-failure
   `Chart`、既有相位表、盘种、界面或 LAP；不包含外行星/交点/上升/
   中天接纳、光线传递、强度评分或定位星链；见
   [ADR-0166](docs/adr/0166-western-receptions.md)；
+- 已实现西洋尊贵评分与宫神星领域：新增 `DignityScore`、
+  `DignityScoreSet`、`dignity_scores`、`SyzygyKind`、
+  `PrenatalSyzygy`、`prenatal_syzygy`、`AlmutenPlaceKind`、
+  `AlmutenPlace`、`AlmutenFigurisSet` 与 `almuten_figuris`；实现
+  Lilly 尊贵评分、出生前朔望搜索，以及太阳、月亮、上升、福点、朔望
+  五处宫神星；朔望采用月亮黄经；不要求宫头、其他五颗行星；不修改
+  `Chart`、既有相位表、盘种、界面或 LAP；不包含偶然尊贵、宫位/日主/
+  时主、中天宫神星、特殊度或宫神星加重；见
+  [ADR-0167](docs/adr/0167-western-dignity-scores-almuten.md)；
 - 已实现西洋映点与赤纬领域：新增 `ChartPoint`（`MidpointAnchor` 的
   别名）、`AntiscionPosition`、`AntiscionSet`、
   `AntiscionContactOptions`、`AntiscionContact`、
@@ -729,7 +738,7 @@ ctest --test-dir build-app --output-on-failure
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星、小行星、ACG 与主限；宫制、相位/容许度、
   交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度、
-  古典尊贵、接纳、映点与赤纬核心
+  古典尊贵、评分与宫神星、接纳、映点与赤纬核心
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -762,8 +771,12 @@ ctest --test-dir build-app --output-on-failure
   口径、中世纪小限未实现；
 - 西洋古典尊贵已有独立领域 API（ADR-0163）：七古典行星的庙、旺、
   三分、界、十度与陷、弱，三分支持多罗修斯/托勒密体系，界支持埃及/
-  托勒密体系；尚未接入 `Chart`、相位、盘面或 LAP；尊贵评分、宫神星、
-  特殊度、夹宫、光线围攻/传递、定位星链与相位格局尚未实现；
+  托勒密体系；尚未接入 `Chart`、相位、盘面或 LAP；特殊度、夹宫、
+  光线围攻/传递、定位星链与相位格局尚未实现；
+- 西洋尊贵评分与宫神星已有独立领域 API（ADR-0167）：Lilly 评分、
+  出生前朔望搜索与太阳/月亮/上升/福点/朔望五处宫神星；尚未接入
+  `Chart`、现有相位表、盘面或 LAP；不包含偶然尊贵、宫位/日主/时主、
+  中天宫神星、特殊度或宫神星加重；
 - 西洋接纳已有独立领域 API（ADR-0166）：七古典行星之间按五类尊贵的
   有向接纳与互惠接纳，默认不要求相位，可显式开启并接受 `AspectOrbs`；
   尚未接入 `Chart`、现有相位表、盘面或 LAP；不包含外行星/交点/上升/
@@ -825,6 +838,31 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **尊贵评分与宫神星（Dignity Scores and Almuten Figuris）（2026-12-26，已实现）**：
+  缺口对照把“尊贵评分、宫神星”列为古典参数中的缺口。Lilly
+  《Christian Astrology》给出庙 5、旺 4、三分 3、界 2、十度 1，
+  陷 -5、弱 -4、游走 -5；多项同时成立时相加。宫神星采用太阳、月亮、
+  上升、福点与出生前朔望五处，对七古典行星分别评分后合计，总分最高者
+  即宫神星；并列时全部返回。出生前朔望为出生前最近一次日月合/冲，
+  公开说明有取太阳度或月亮度的差异，本轮采用月亮黄经；目标时刻恰为
+  朔望时包含该时刻，搜索窗口为向前 16 天。新增 `DignityScore`、
+  `DignityScoreSet`、`dignity_scores`、`SyzygyKind`、`PrenatalSyzygy`、
+  `prenatal_syzygy`、`AlmutenPlaceKind`、`AlmutenPlace`、
+  `AlmutenFigurisSet` 与 `almuten_figuris`。评分沿用既有尊贵标志与
+  `DignityOptions`；参与主星在本项目按一次三分尊贵计 +3，不另设 1 分
+  权重；游走仅在既无尊贵也无陷/弱时计 -5。宫神星不要求宫头或其他五颗
+  行星，使用 provider 搜索朔望；不修改 `Chart`、既有相位表、盘种、界面
+  或 LAP；不包含偶然尊贵、宫位/日主/时主、中天宫神星、特殊度或宫神星
+  加重。桩 provider 核对新月、满月、生日恰为满月、无朔望、慢速无朔望、
+  provider 失败与非有限目标；桩盘核对日/夜、参与主星、游走、失势与
+  五处宫神星（五处合计与并列）；真实 DE440s 以 `classical_dignities`
+  标志重算评分，并复算朔望日月黄经与合冲夹角。来源：Lilly
+  《Christian Astrology》(1659)、公开宫神星手工说明
+  [How to Calculate the Almuten Figuris by Hand](https://traditional-astrology.com/blog/calculate-almuten-figuris.html)
+  与 [Almuten figuris: five places and dignity points](https://www.sidusvita.com/almuten)；
+  决定见 [ADR-0167](docs/adr/0167-western-dignity-scores-almuten.md) 与
+  `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过。
 - **接纳（Reception）（2026-12-26，已实现）**：
   缺口对照把“接纳”列为古典参数中的缺口。Lilly《Christian Astrology》
   把接纳定义为两颗象征星处于彼此尊贵中，列举庙、旺、三分、界、十度；
@@ -3939,4 +3977,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0164](docs/adr/0164-western-antiscia-declination.md)
 - [ADR-0165](docs/adr/0165-western-midpoint-aspects.md)
 - [ADR-0166](docs/adr/0166-western-receptions.md)
+- [ADR-0167](docs/adr/0167-western-dignity-scores-almuten.md)
 - [NOTICE.md](NOTICE.md)

@@ -771,6 +771,104 @@ receptions(const Chart& chart,
 [[nodiscard]] std::string_view
 reception_dignity_name(ReceptionDignity dignity) noexcept;
 
+/// 出生前最近一次太阳—月亮合或冲的类型。
+enum class SyzygyKind : std::uint8_t {
+    NewMoon,
+    FullMoon,
+};
+
+/// 出生前朔望；`jd_tdb` 为合成或冲时刻，两个黄经均归一到 [0, 360)。
+/// 宫神星按本项目口径使用 `moon_longitude_deg` 作为朔望度数。
+struct PrenatalSyzygy {
+    SyzygyKind kind = SyzygyKind::NewMoon;
+    double jd_tdb = 0.0;
+    double sun_longitude_deg = 0.0;
+    double moon_longitude_deg = 0.0;
+};
+
+/// 查找 `jd_tdb` 当时或之前最近一次太阳—月亮合/冲。
+///
+/// 在目标时刻向前搜索最多 16 天（大于半个会合月），以太阳和月亮视地心
+/// 黄经判定；目标时刻恰为朔望时返回该时刻。要求 provider 成功且日月黄经
+/// 有限；找不到朔望、provider 失败或目标时刻非有限时返回错误。本函数
+/// 不写入星盘、不调用其他星历数据。
+[[nodiscard]] std::expected<PrenatalSyzygy, std::string>
+prenatal_syzygy(const EphemerisProvider& provider, double jd_tdb);
+
+/// 一颗古典行星的尊贵总分。
+///
+/// `score` 采用 Lilly 权重：庙 +5、旺 +4、三分 +3、界 +2、十度 +1、
+/// 陷 -5、弱 -4；若既无尊贵也无陷/弱则为游走（`peregrine=true`）并
+/// 再计 -5。多项尊贵与失势同时成立时相加；三分按 `options` 的昼夜与
+/// 参与主星规则计算，参与主星在本项目中按一次三分尊贵计 +3。
+struct DignityScore {
+    ClassicalRuler ruler = ClassicalRuler::Sun;
+    int score = 0;
+    bool peregrine = false;
+};
+
+/// 七古典行星的尊贵总分；`bodies` 顺序为日、月、水、金、火、木、土。
+struct DignityScoreSet {
+    bool day_chart = false;
+    DignityOptions options{};
+    std::array<DignityScore, 7> bodies{};
+};
+
+/// 求七古典行星在各自本命位置上的尊贵总分。
+///
+/// 尊贵类别、昼夜、三分/界体系与参与主星沿用 `classical_dignities`；
+/// 需要七曜位置、太阳黄纬、地球定向与地点有效，不要求宫头。本函数
+/// 不包含偶然尊贵、宫位、相位、接纳、宫神星或特殊度；不调用星历、
+/// 不修改 `Chart`、不写入现有相位表或界面。
+[[nodiscard]] std::expected<DignityScoreSet, std::string>
+dignity_scores(const Chart& chart,
+               const DignityOptions& options = {});
+
+/// 宫神星的五个敏感位置。
+enum class AlmutenPlaceKind : std::uint8_t {
+    Sun,
+    Moon,
+    Ascendant,
+    Fortune,
+    Syzygy,
+};
+
+/// 宫神星某处的评分；`scores` 按日、月、水、金、火、木、土顺序保存
+/// 七古典行星在该黄经上的尊贵总分，`almutens` 为该处并列最高的行星。
+struct AlmutenPlace {
+    AlmutenPlaceKind kind = AlmutenPlaceKind::Sun;
+    double longitude_deg = 0.0;
+    ZodiacPosition zodiac{};
+    std::array<int, 7> scores{};
+    std::vector<ClassicalRuler> almutens;
+};
+
+/// 宫神星结果；`syzygy` 保存本次采用的出生前朔望，`places` 顺序为
+/// 太阳、月亮、上升、福点、朔望，`totals` 为七行星五处总分，
+/// `almutens` 为总分并列最高的行星。
+struct AlmutenFigurisSet {
+    bool day_chart = false;
+    DignityOptions options{};
+    PrenatalSyzygy syzygy{};
+    std::array<AlmutenPlace, 5> places{};
+    std::array<int, 7> totals{};
+    std::vector<ClassicalRuler> almutens;
+};
+
+/// 求本命宫神星（Almuten Figuris）。
+///
+/// 在太阳、月亮、上升、福点与出生前朔望五处，以 `DignityScore` 的同一
+/// 权重求七古典行星各自分数并相加，总分为最高者即宫神星；并列时全部
+/// 返回。朔望由 provider 按 `chart.request.jd_tdb` 搜索，评分度数取该
+/// 朔望的月亮黄经；福点按 `part_of_fortune` 的昼夜公式求得。需要
+/// 太阳/月亮位置、上升点、地球定向、地点与有效 provider；不要求宫头。
+/// 本函数不包含偶然尊贵、宫位/日时主星、宫神星中天版本或界主链；不修改
+/// `Chart`、不写入相位表、盘种、界面或 LAP。
+[[nodiscard]] std::expected<AlmutenFigurisSet, std::string>
+almuten_figuris(const EphemerisProvider& provider,
+                const Chart& chart,
+                const DignityOptions& options = {});
+
 /// 映点（antiscion）与对映点（contra-antiscion）的类别。
 enum class AntiscionKind : std::uint8_t {
     Antiscion,

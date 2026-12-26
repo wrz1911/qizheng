@@ -1407,6 +1407,357 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::Body;
+                    using qizheng::western::AlmutenFigurisSet;
+                    using qizheng::western::AlmutenPlaceKind;
+                    using qizheng::western::ClassicalRuler;
+                    using qizheng::western::SyzygyKind;
+
+                    const auto dignities =
+                        qizheng::western::classical_dignities(
+                            *natal);
+                    const auto scores =
+                        qizheng::western::dignity_scores(
+                            *natal);
+                    if (!dignities) {
+                        std::fprintf(
+                            stderr,
+                            "western dignity scores "
+                            "dignities: %s\n",
+                            dignities.error().c_str());
+                        ++failures;
+                    } else if (!scores) {
+                        std::fprintf(
+                            stderr,
+                            "western dignity scores: %s\n",
+                            scores.error().c_str());
+                        ++failures;
+                    } else {
+                        if (scores->day_chart !=
+                                dignities->day_chart ||
+                            scores->options
+                                    .triplicity_system !=
+                                qizheng::western::
+                                    TriplicitySystem::Dorothean ||
+                            scores->options.term_system !=
+                                qizheng::western::
+                                    TermSystem::Egyptian ||
+                            scores->options
+                                .count_participating_triplicity) {
+                            std::puts(
+                                "western dignity score "
+                                "defaults mismatch");
+                            ++failures;
+                        }
+                        for (std::size_t index = 0;
+                             index < scores->bodies.size();
+                             ++index) {
+                            const auto& dignity =
+                                dignities->bodies[index];
+                            int expected = 0;
+                            expected += dignity.domicile ? 5 : 0;
+                            expected +=
+                                dignity.exaltation ? 4 : 0;
+                            expected +=
+                                dignity.triplicity ? 3 : 0;
+                            expected += dignity.term ? 2 : 0;
+                            expected += dignity.face ? 1 : 0;
+                            expected -= dignity.detriment ? 5 : 0;
+                            expected -= dignity.fall ? 4 : 0;
+                            const bool peregrine =
+                                !dignity.domicile &&
+                                !dignity.exaltation &&
+                                !dignity.triplicity &&
+                                !dignity.term &&
+                                !dignity.face &&
+                                !dignity.detriment &&
+                                !dignity.fall;
+                            if (peregrine) {
+                                expected -= 5;
+                            }
+                            if (scores->bodies[index].ruler !=
+                                    static_cast<
+                                        ClassicalRuler>(
+                                        index) ||
+                                scores->bodies[index].score !=
+                                    expected ||
+                                scores->bodies[index]
+                                        .peregrine !=
+                                    peregrine) {
+                                std::fprintf(
+                                    stderr,
+                                    "western dignity score "
+                                    "row %zu mismatch\n",
+                                    index);
+                                ++failures;
+                            }
+                        }
+                    }
+
+                    const auto syzygy =
+                        qizheng::western::prenatal_syzygy(
+                            *ephemeris, kJd);
+                    if (!syzygy) {
+                        std::fprintf(
+                            stderr,
+                            "western prenatal syzygy: %s\n",
+                            syzygy.error().c_str());
+                        ++failures;
+                    } else {
+                        if (syzygy->jd_tdb > kJd + 1e-9 ||
+                            syzygy->jd_tdb < kJd - 16.0) {
+                            std::puts(
+                                "western prenatal syzygy "
+                                "time out of range");
+                            ++failures;
+                        }
+                        const auto sun =
+                            ephemeris
+                                ->apparent_geocentric_ecliptic(
+                                    Body::Sun,
+                                    syzygy->jd_tdb);
+                        const auto moon =
+                            ephemeris
+                                ->apparent_geocentric_ecliptic(
+                                    Body::Moon,
+                                    syzygy->jd_tdb);
+                        if (!sun || !moon) {
+                            std::puts(
+                                "western prenatal syzygy "
+                                "provider lookup failed");
+                            ++failures;
+                        } else {
+                            const double sun_lon =
+                                normalize_degrees(
+                                    sun->longitude_deg);
+                            const double moon_lon =
+                                normalize_degrees(
+                                    moon->longitude_deg);
+                            const double separation =
+                                std::abs(std::remainder(
+                                    moon_lon - sun_lon,
+                                    360.0));
+                            const double expected_separation =
+                                syzygy->kind ==
+                                        SyzygyKind::NewMoon
+                                    ? 0.0
+                                    : 180.0;
+                            if (!near(
+                                    syzygy
+                                        ->sun_longitude_deg,
+                                    sun_lon, 1e-6) ||
+                                !near(
+                                    syzygy
+                                        ->moon_longitude_deg,
+                                    moon_lon, 1e-6) ||
+                                !near(
+                                    separation,
+                                    expected_separation,
+                                    1e-6)) {
+                                std::puts(
+                                    "western prenatal syzygy "
+                                    "longitude mismatch");
+                                ++failures;
+                            }
+                        }
+                    }
+
+                    const auto fortune =
+                        qizheng::western::part_of_fortune(
+                            *natal);
+                    if (!fortune) {
+                        std::fprintf(
+                            stderr,
+                            "western almuten fortune: %s\n",
+                            fortune.error().c_str());
+                        ++failures;
+                    }
+                    const auto almuten =
+                        qizheng::western::almuten_figuris(
+                            *ephemeris, *natal);
+                    if (!almuten) {
+                        std::fprintf(
+                            stderr,
+                            "western almuten figuris: %s\n",
+                            almuten.error().c_str());
+                        ++failures;
+                    } else if (dignities && syzygy &&
+                               fortune) {
+                        const AlmutenFigurisSet& set =
+                            *almuten;
+                        if (set.day_chart !=
+                                dignities->day_chart ||
+                            set.options
+                                    .triplicity_system !=
+                                qizheng::western::
+                                    TriplicitySystem::Dorothean ||
+                            set.options.term_system !=
+                                qizheng::western::
+                                    TermSystem::Egyptian ||
+                            set.options
+                                .count_participating_triplicity ||
+                            set.syzygy.kind !=
+                                syzygy->kind ||
+                            !near(
+                                set.syzygy.jd_tdb,
+                                syzygy->jd_tdb, 1e-9) ||
+                            !near(
+                                set.syzygy
+                                    .sun_longitude_deg,
+                                syzygy
+                                    ->sun_longitude_deg,
+                                1e-9) ||
+                            !near(
+                                set.syzygy
+                                    .moon_longitude_deg,
+                                syzygy
+                                    ->moon_longitude_deg,
+                                1e-9)) {
+                            std::puts(
+                                "western almuten metadata "
+                                "mismatch");
+                            ++failures;
+                        }
+                        const std::array<double, 5>
+                            expected_longitudes = {
+                                normalize_degrees(
+                                    natal->bodies[0]
+                                        .ecliptic
+                                        .longitude_deg),
+                                normalize_degrees(
+                                    natal->bodies[1]
+                                        .ecliptic
+                                        .longitude_deg),
+                                normalize_degrees(
+                                    natal->angles
+                                        .ascendant_deg),
+                                normalize_degrees(*fortune),
+                                normalize_degrees(
+                                    syzygy
+                                        ->moon_longitude_deg),
+                            };
+                        for (std::size_t index = 0;
+                             index <
+                             set.places.size();
+                             ++index) {
+                            const auto& place =
+                                set.places[index];
+                            const auto zodiac =
+                                qizheng::western::
+                                    zodiac_position(
+                                        expected_longitudes
+                                            [index]);
+                            if (place.kind !=
+                                    static_cast<
+                                        AlmutenPlaceKind>(
+                                        index) ||
+                                !near(
+                                    place.longitude_deg,
+                                    expected_longitudes
+                                        [index],
+                                    1e-9)) {
+                                std::fprintf(
+                                    stderr,
+                                    "western almuten place "
+                                    "%zu mismatch\n",
+                                    index);
+                                ++failures;
+                                continue;
+                            }
+                            int best =
+                                place.scores[0];
+                            for (const int score :
+                                 place.scores) {
+                                if (score > best) {
+                                    best = score;
+                                }
+                            }
+                            std::vector<ClassicalRuler>
+                                expected_almutens;
+                            for (std::size_t ruler = 0;
+                                 ruler <
+                                 place.scores.size();
+                                 ++ruler) {
+                                if (place
+                                        .scores[ruler] ==
+                                    best) {
+                                    expected_almutens
+                                        .push_back(
+                                            static_cast<
+                                                ClassicalRuler>(
+                                                ruler));
+                                }
+                            }
+                            if (!zodiac ||
+                                place.zodiac.sign !=
+                                    zodiac->sign ||
+                                !near(
+                                    place.zodiac
+                                        .degree_in_sign,
+                                    zodiac
+                                        ->degree_in_sign,
+                                    1e-9) ||
+                                place.almutens !=
+                                    expected_almutens) {
+                                std::fprintf(
+                                    stderr,
+                                    "western almuten place "
+                                    "%zu almutens mismatch\n",
+                                    index);
+                                ++failures;
+                            }
+                        }
+                        std::array<int, 7> totals{};
+                        for (std::size_t index = 0;
+                             index <
+                             set.places.size();
+                             ++index) {
+                            for (std::size_t ruler = 0;
+                                 ruler < totals.size();
+                                 ++ruler) {
+                                totals[ruler] +=
+                                    set.places[index]
+                                        .scores[ruler];
+                            }
+                        }
+                        if (totals != set.totals) {
+                            std::puts(
+                                "western almuten totals "
+                                "mismatch");
+                            ++failures;
+                        }
+                        int best_total =
+                            set.totals[0];
+                        for (const int total :
+                             set.totals) {
+                            if (total > best_total) {
+                                best_total = total;
+                            }
+                        }
+                        std::vector<ClassicalRuler>
+                            expected_almutens;
+                        for (std::size_t ruler = 0;
+                             ruler < set.totals.size();
+                             ++ruler) {
+                            if (set.totals[ruler] ==
+                                best_total) {
+                                expected_almutens
+                                    .push_back(
+                                        static_cast<
+                                            ClassicalRuler>(
+                                            ruler));
+                            }
+                        }
+                        if (set.almutens !=
+                            expected_almutens) {
+                            std::puts(
+                                "western almuten winners "
+                                "mismatch");
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     constexpr std::array<qizheng::Body, 10>
                         kPointBodies = {
                             qizheng::Body::Sun,
