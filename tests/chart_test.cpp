@@ -387,7 +387,7 @@ int main() {
             ++failures;
         }
 
-        const std::array<std::string_view, 136> kNames = {
+        const std::array<std::string_view, 138> kNames = {
             "七政入垣", "五曜环阳", "五曜连珠", "众曜拱南", "出干入坤",
             "出干入巽", "刃临妻位",
             "刃雄守命", "勾陈镇殿", "双鱼戏水", "君臣庆会", "四余捧月",
@@ -420,7 +420,7 @@ int main() {
             "火月同宵", "火烧牛角",
             "火照天门", "火罗犯日", "火金交战", "火金侍月", "炁孛朝斗",
             "炁日同宫", "玄武持旗", "玉女嫦娥", "玉猿守昆", "白虎从驾",
-            "祥云捧月", "福宫坐刃",
+            "祥云捧月", "福宫坐刃", "罗月交辉",
             "罗犯太阳", "罗计中分", "群星朝北", "苍龙入井", "荧惑居垣",
             "虎啸猿吟",
             "计孛交战", "计犯太阳",
@@ -428,10 +428,11 @@ int main() {
             "身居闲极", "辰星居垣", "金乘火位", "金助月华", "金在木宫",
             "金水从阳", "金水相涵", "金罗同克", "金莺宿柳", "金计同垣",
             "金骑人马",
-            "镇星居垣", "阴阳得地", "雄破禄宫", "青龙扶砚", "风雷相博",
+            "镇星居垣", "阴阳俱晦", "阴阳得地", "雄破禄宫", "青龙扶砚",
+            "风雷相博",
             "风雷鼓舞",
         };
-        constexpr std::array<std::string_view, 55> kAuspicious = {
+        constexpr std::array<std::string_view, 56> kAuspicious = {
             "七政入垣", "出干入巽", "四余独步", "土日合照",
             "土荧相会", "太白居垣", "岁星居垣", "日东月西",
             "日到日躔", "日南月北", "日居日位", "日月升殿",
@@ -446,9 +447,9 @@ int main() {
             "五曜连珠", "木月清贵", "出干入坤", "戴天履地",
             "火金侍月", "金计同垣", "水涵蟾魄", "祥云捧月",
             "众曜拱南", "日月并明", "群星朝北", "金水从阳",
-            "五曜环阳", "四余捧月", "文武两班",
+            "五曜环阳", "四余捧月", "文武两班", "罗月交辉",
         };
-        constexpr std::array<std::string_view, 46> kInauspicious = {
+        constexpr std::array<std::string_view, 47> kInauspicious = {
             "土在木宫", "土居水地", "孛犯太阳", "日居月位",
             "日躔月度", "日陷奴宫", "月到日宫", "月躔日宿",
             "木入土室", "木入金乡", "水乘火位", "水居土室",
@@ -461,7 +462,7 @@ int main() {
             "土孛混杂", "山泽沉埋", "金罗同克",
             "刃临妻位", "天狗临儿", "福宫坐刃",
             "地雌战室", "雄破禄宫", "孤阳无辅", "水火相射",
-            "日月失垣", "日月失殿",
+            "日月失垣", "日月失殿", "阴阳俱晦",
         };
         const auto expected_nature =
             [&](std::string_view name) {
@@ -2754,11 +2755,68 @@ int main() {
                 ++failures;
             }
         }
+        constexpr std::size_t new_moon_cases = 2;
+        {
+            qizheng::Chart new_moon = neutral;
+            set_longitude(new_moon, qizheng::ChartBody::Sun, 0.0);
+            set_longitude(new_moon, qizheng::ChartBody::Moon, 30.0);
+            set_palace(new_moon, qizheng::ChartBody::Moon,
+                       qizheng::EarthlyBranch::Wu);
+            set_palace(new_moon, qizheng::ChartBody::LuoHou,
+                       qizheng::EarthlyBranch::Wu);
+            const qizheng::StarPatternContext night{
+                std::nullopt, false};
+            bool found_luo_moon = false;
+            bool found_both_dim = false;
+            for (const qizheng::StarPatternMatch& hit :
+                 qizheng::star_patterns(new_moon, night)) {
+                if (check_context_match(
+                        hit, "罗月交辉",
+                        qizheng::StarPatternNature::Auspicious)) {
+                    found_luo_moon = true;
+                }
+                if (check_context_match(
+                        hit, "阴阳俱晦",
+                        qizheng::StarPatternNature::Inauspicious)) {
+                    found_both_dim = true;
+                }
+            }
+            const auto day = qizheng::star_patterns(
+                new_moon,
+                qizheng::StarPatternContext{std::nullopt, true});
+            const auto no_day = qizheng::star_patterns(new_moon);
+            qizheng::Chart not_new_moon = neutral;
+            set_longitude(not_new_moon, qizheng::ChartBody::Sun, 0.0);
+            set_longitude(not_new_moon, qizheng::ChartBody::Moon, 90.0);
+            set_palace(not_new_moon, qizheng::ChartBody::Moon,
+                       qizheng::EarthlyBranch::Wu);
+            set_palace(not_new_moon, qizheng::ChartBody::LuoHou,
+                       qizheng::EarthlyBranch::Wu);
+            const auto not_new_night = qizheng::star_patterns(
+                not_new_moon, night);
+            qizheng::Chart separate_luo = new_moon;
+            set_palace(separate_luo, qizheng::ChartBody::LuoHou,
+                       qizheng::EarthlyBranch::Wei);
+            const auto separate_night = qizheng::star_patterns(
+                separate_luo, night);
+            if (!found_luo_moon || !found_both_dim ||
+                has_match(day, "罗月交辉") ||
+                has_match(day, "阴阳俱晦") ||
+                has_match(no_day, "罗月交辉") ||
+                has_match(no_day, "阴阳俱晦") ||
+                has_match(not_new_night, "罗月交辉") ||
+                has_match(not_new_night, "阴阳俱晦") ||
+                has_match(separate_night, "罗月交辉") ||
+                !has_match(separate_night, "阴阳俱晦")) {
+                std::puts("new-moon star pattern mismatch");
+                ++failures;
+            }
+        }
         if (cases.size() + month_cases.size() + day_cases.size() +
                 month_pair_cases.size() + fire_moon_cases +
                 jin_yue_cases + moon_phase_cases +
                 cold_moon_cases + year_shensha_cases +
-                taiyi_cases + doushao_cases !=
+                taiyi_cases + doushao_cases + new_moon_cases !=
             kNames.size()) {
             std::puts("star pattern context test list mismatch");
             ++failures;

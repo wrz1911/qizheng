@@ -1640,6 +1640,30 @@ int main() {
         std::puts("guaqi night view mismatch");
         ++failures;
     }
+    if (night_view) {
+        const auto night_patterns = qizheng::star_patterns(
+            night_view->chart,
+            qizheng::StarPatternContext{
+                kRuleInput.month_branch, false, kRuleInput.year_stem,
+                kRuleInput.year_branch, request.hour_branch});
+        bool night_ok =
+            night_view->star_pattern_names.size() ==
+                night_patterns.size() &&
+            night_view->star_pattern_natures.size() ==
+                night_patterns.size();
+        for (std::size_t index = 0;
+             night_ok && index < night_patterns.size(); ++index) {
+            night_ok =
+                night_view->star_pattern_names[index] ==
+                    std::string{night_patterns[index].name} &&
+                night_view->star_pattern_natures[index] ==
+                    night_patterns[index].nature;
+        }
+        if (!night_ok) {
+            std::puts("night star pattern view mismatch");
+            ++failures;
+        }
+    }
     const auto guaqi_day_other = qizheng::app::guaqi_text(
         qizheng::HeavenlyStem::Jia, true,
         qizheng::EarthlyBranch::You, qizheng::EarthlyBranch::Mao);

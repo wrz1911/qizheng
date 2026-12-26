@@ -174,7 +174,7 @@ namespace {
            *context.day_birth == day_birth;
 }
 
-[[nodiscard]] bool moon_between_quarters(
+[[nodiscard]] std::optional<double> moon_elongation_deg(
     const Chart& chart) noexcept {
     const ChartBodyPosition* sun =
         find_body(chart, ChartBody::Sun);
@@ -183,7 +183,7 @@ namespace {
     if (sun == nullptr || moon == nullptr ||
         !sun->ecliptic_longitude_deg ||
         !moon->ecliptic_longitude_deg) {
-        return false;
+        return std::nullopt;
     }
     double elongation =
         std::fmod(*moon->ecliptic_longitude_deg -
@@ -192,7 +192,21 @@ namespace {
     if (elongation < 0.0) {
         elongation += 360.0;
     }
-    return elongation > 90.0 && elongation < 270.0;
+    return elongation;
+}
+
+[[nodiscard]] bool moon_between_quarters(
+    const Chart& chart) noexcept {
+    const auto elongation = moon_elongation_deg(chart);
+    return elongation && *elongation > 90.0 && *elongation < 270.0;
+}
+
+/// 朔望月前近合朔窗口的项目近似：日月黄经差 ≤ 60° 或 ≥ 300°，
+/// 约相当于农历二十六日至次月初五，用于晦朔类星格。
+[[nodiscard]] bool moon_in_new_moon_window(
+    const Chart& chart) noexcept {
+    const auto elongation = moon_elongation_deg(chart);
+    return elongation && (*elongation <= 60.0 || *elongation >= 300.0);
 }
 
 [[nodiscard]] bool body_alone_in_palace(
@@ -239,7 +253,7 @@ namespace {
 nature_for(std::string_view name) noexcept {
     // 依 GoodStar styles.json 来源篇名标注：合格篇为吉，忌格/愚格篇为忌；
     // 仅从赋文、通微赋等篇名无法确定者保持未分类。
-    constexpr std::array<std::string_view, 55> auspicious = {
+    constexpr std::array<std::string_view, 56> auspicious = {
         "七政入垣", "出干入巽", "四余独步", "土日合照",
         "土荧相会", "太白居垣", "岁星居垣", "日东月西",
         "日到日躔", "日南月北", "日居日位", "日月升殿",
@@ -254,9 +268,9 @@ nature_for(std::string_view name) noexcept {
         "五曜连珠", "木月清贵", "出干入坤", "戴天履地",
         "火金侍月", "金计同垣", "水涵蟾魄", "祥云捧月",
         "众曜拱南", "日月并明", "群星朝北", "金水从阳",
-        "五曜环阳", "四余捧月", "文武两班",
+        "五曜环阳", "四余捧月", "文武两班", "罗月交辉",
     };
-    constexpr std::array<std::string_view, 46> inauspicious = {
+    constexpr std::array<std::string_view, 47> inauspicious = {
         "土在木宫", "土居水地", "孛犯太阳", "日居月位",
         "日躔月度", "日陷奴宫", "月到日宫", "月躔日宿",
         "木入土室", "木入金乡", "水乘火位", "水居土室",
@@ -269,7 +283,7 @@ nature_for(std::string_view name) noexcept {
         "土孛混杂", "山泽沉埋", "金罗同克",
         "刃临妻位", "天狗临儿", "福宫坐刃",
         "地雌战室", "雄破禄宫", "孤阳无辅", "水火相射",
-        "日月失垣", "日月失殿",
+        "日月失垣", "日月失殿", "阴阳俱晦",
     };
     for (const auto item : auspicious) {
         if (item == name) {
@@ -1105,6 +1119,12 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
             add("福宫坐刃", "年干羊刃临福德宫");
         }
     }
+    // #115 罗月交辉
+    if (together(chart, ChartBody::Moon, ChartBody::LuoHou) &&
+        moon_in_new_moon_window(chart) && day_is(context, false)) {
+        add("罗月交辉",
+            "月与罗同宫，晦朔（日月黄经差 ≤60° 或 ≥300°），夜生（寒月尤佳未另分）");
+    }
     // #116 罗犯太阳
     if (together(chart, ChartBody::LuoHou, ChartBody::Sun)) {
         add("罗犯太阳", "罗与日同宫");
@@ -1248,6 +1268,10 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
     if (in_palace(chart, ChartBody::Saturn,
                   {EarthlyBranch::Zi, EarthlyBranch::Chou})) {
         add("镇星居垣", "土在子丑二宫");
+    }
+    // #139 阴阳俱晦
+    if (moon_in_new_moon_window(chart) && day_is(context, false)) {
+        add("阴阳俱晦", "晦朔（日月黄经差 ≤60° 或 ≥300°），夜生");
     }
     // #140 阴阳得地
     if (in_palace(chart, ChartBody::Sun,

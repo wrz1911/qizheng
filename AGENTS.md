@@ -193,7 +193,7 @@ ctest --test-dir build-app --output-on-failure
   见 ADR-0010/ADR-0011/ADR-0012/ADR-0014/ADR-0023/ADR-0024/ADR-0028/
   ADR-0055/ADR-0056 与 SHENSHA.md；
 - 已导入 GoodStar `styles.json`（CC BY 4.0，144 个命名星格与 7 组参数化
-  条目）并实现 136 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
+  条目）并实现 138 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
   与 `star_patterns(chart, context)`；按星曜宫支、明确宿度（日躔/月躔等）、
   日月黄经月相、年干/年支神煞、月支/时支斗杓神煞、命/身宫、人事宫及
   显式月支/昼夜/时支判定，
@@ -221,6 +221,7 @@ ctest --test-dir build-app --output-on-failure
   第二十三批 3 条由 ADR-0108 扩充；
   第二十四批 2 条由 ADR-0109 扩充；
   第二十五批 3 条由 ADR-0110 扩充；
+  第二十六批 2 条由 ADR-0111 扩充；
   仍不判断命/身度边界、神煞组合、相位、用神或庙旺加权，
   也不计算强弱/轻重；其余星格待后续；星格吉/忌/未分按来源篇名标注，盘圈与左栏摘要按绿/红/
   正文着色，LAP 新增 `state.star_pattern_natures` 与
@@ -228,7 +229,7 @@ ctest --test-dir build-app --output-on-failure
   ADR-0053/ADR-0057/ADR-0090 接入；见 ADR-0052、ADR-0053、ADR-0057、
   ADR-0074、ADR-0075、ADR-0077、ADR-0079、ADR-0080、ADR-0082、
   ADR-0083、ADR-0084、ADR-0087、ADR-0088、ADR-0089、ADR-0090、ADR-0094、
-  ADR-0096、ADR-0097、ADR-0098、ADR-0099、ADR-0100、ADR-0101、ADR-0102、ADR-0103、ADR-0104、ADR-0106、ADR-0107、ADR-0108、ADR-0109、ADR-0110 与
+  ADR-0096、ADR-0097、ADR-0098、ADR-0099、ADR-0100、ADR-0101、ADR-0102、ADR-0103、ADR-0104、ADR-0106、ADR-0107、ADR-0108、ADR-0109、ADR-0110、ADR-0111 与
   [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
 - 已实现四柱与节气月历法层：`Pillar`、`FourPillars`、
   `FourPillarsOptions`、`LateZiRule`、`pillar_name` 与 `four_pillars`；
@@ -591,6 +592,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政星格第二十六批（罗月交辉与阴阳俱晦）（2026-12-26，已实现）**：
+  新增 #115 罗月交辉（月与罗同宫、晦朔、夜生；吉）与 #139 阴阳俱晦
+  （晦朔、夜生；忌）。首次定义“晦朔”项目近似窗口：日月黄经差 ≤60° 或
+  ≥300°，约合朔前后五日，作为 Java 以农历日 26–5 判断晦朔的近似；
+  与既有弦望（严格 90°–270°）共用抽出后的 `moon_elongation_deg()`，
+  不改旧月相条目。名称表 138、吉/忌/未分 56/47/35；基础用例保持 110，
+  上下文用例 26→28（`new_moon_cases=2`）；剩余 6 个命名条目与 7 组
+  参数化条目。默认昼生示例盘保持 17 条命中；真实卦气 LAP 切换夜生时，
+  示例盘移除“日月并明”并新增“阴阳俱晦”，罗月交辉因月罗不同宫不命中；
+  应用测试新增夜间星格名单与领域按夜间上下文逐项比对。5 张默认七政
+  截图重拍后与上一轮逐字节相同；无命中文本更新为“首批 138 条规则”。
+  来源：`src/star_pattern.cpp`、`include/qizheng/star_pattern.hpp`、
+  `tests/chart_test.cpp`、`app/src/view_model.cpp`、`app/src/wheel.cpp`、
+  `app/tests/app_test.cpp`；决定见
+  [ADR-0111](docs/adr/0111-qizheng-star-patterns-new-moon.md)、
+  `docs/STAR_PATTERNS.md`、`docs/APP.md`、`docs/LAP.md`、
+  `docs/GOODSTAR-DATA.md` 与 `docs/JAVA-RENDERING.md`。公开核对：
+  [维基文库·古今图书集成艺术典第571卷](https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7)、
+  [张果星宗·日月忌格与四余合格](https://book.wiki/v7/reader/?book=gj-001637&ch=2)。
 - **七政星格第二十五批（五曜环阳、四余捧月与文武两班）（2026-12-26，已实现）**：
   新增 #3 五曜环阳（日与五曜在黄道顺序连续）、#16 四余捧月（太阴与
   罗计孛炁连续）、#44 文武两班（七政连续，日在东/南/申且罗在寅/申），
@@ -2478,4 +2498,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0108](docs/adr/0108-qizheng-star-patterns-wood-venus-batch.md)
 - [ADR-0109](docs/adr/0109-qizheng-star-patterns-taiyi-doushao.md)
 - [ADR-0110](docs/adr/0110-qizheng-star-patterns-linked-regents.md)
+- [ADR-0111](docs/adr/0111-qizheng-star-patterns-new-moon.md)
 - [NOTICE.md](NOTICE.md)
