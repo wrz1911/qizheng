@@ -284,6 +284,18 @@ long_life_line_text(const ShenshaResult& result, std::size_t first) {
     return text;
 }
 
+[[nodiscard]] std::string shensha_index_tip(ShenshaIndex index) {
+    switch (index) {
+        case ShenshaIndex::YearStem: return "年干表";
+        case ShenshaIndex::YearBranch: return "年支表";
+        case ShenshaIndex::MonthBranch: return "月支表";
+        case ShenshaIndex::SixtyCycle: return "六十甲子表";
+        case ShenshaIndex::MonthBranchHourBranch:
+            return "月支时支表";
+    }
+    return {};
+}
+
 }  // namespace
 
 std::string four_pillars_subtitle(
@@ -635,9 +647,15 @@ make_chart_view_model(const EphemerisProvider& provider,
     view.shensha_stem_ranges[1] = stem_ranges_text(stem_ranges, 4);
     view.shensha_stem_ranges[2] = stem_ranges_text(stem_ranges, 8);
     for (std::size_t branch = 0; branch < kEarthlyBranchCount; ++branch) {
-        view.shensha_ring_labels[branch].push_back(
-            std::string(long_life_stage_name(
-                shensha_result->long_life[branch])));
+        const std::string stage{
+            long_life_stage_name(
+                shensha_result->long_life[branch])};
+        const std::string branch_text =
+            node_name(branch_name(
+                static_cast<EarthlyBranch>(branch)));
+        view.shensha_ring_labels[branch].push_back(stage);
+        view.shensha_ring_tips[branch].push_back(
+            "十二长生 · " + branch_text + " · " + stage);
     }
     for (std::size_t index = 0; index < kRuleShenshaTableCount; ++index) {
         const auto& table = shensha_result->tables[index];
@@ -648,18 +666,28 @@ make_chart_view_model(const EphemerisProvider& provider,
         const std::string name = node_name(table.name);
         for (std::size_t position = 0; position < table.placement.count;
              ++position) {
-            view.shensha_ring_labels[static_cast<std::size_t>(
-                table.placement.branches[position])]
-                .push_back(name);
+            const std::size_t branch = static_cast<std::size_t>(
+                table.placement.branches[position]);
+            view.shensha_ring_labels[branch].push_back(name);
+            view.shensha_ring_tips[branch].push_back(
+                "神煞 · " +
+                node_name(branch_name(
+                    static_cast<EarthlyBranch>(branch))) +
+                " · " + name + " · " +
+                shensha_index_tip(table.index));
         }
     }
     for (const auto branch : shensha_result->kong_wang) {
-        view.shensha_ring_labels[static_cast<std::size_t>(branch)]
-            .push_back("空亡");
+        const std::size_t index = static_cast<std::size_t>(branch);
+        view.shensha_ring_labels[index].push_back("空亡");
+        view.shensha_ring_tips[index].push_back(
+            "空亡 · " + node_name(branch_name(branch)));
     }
     for (const auto branch : shensha_result->gu_xu) {
-        view.shensha_ring_labels[static_cast<std::size_t>(branch)]
-            .push_back("孤虚");
+        const std::size_t index = static_cast<std::size_t>(branch);
+        view.shensha_ring_labels[index].push_back("孤虚");
+        view.shensha_ring_tips[index].push_back(
+            "孤虚 · " + node_name(branch_name(branch)));
     }
 
     for (std::size_t index = 0; index < kChartBodyCount; ++index) {

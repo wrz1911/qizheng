@@ -119,6 +119,19 @@ constexpr std::array<std::string_view, 12> kInputBranchLabels = {
     return nullptr;
 }
 
+[[nodiscard]] const std::string* wheel_tip_region_at(
+    const std::vector<WheelTipRegion>& regions, float x,
+    float y) noexcept {
+    for (const WheelTipRegion& region : regions) {
+        const auto& rect = region.rect;
+        if (x >= rect.x && x <= rect.x + rect.width &&
+            y >= rect.y && y <= rect.y + rect.height) {
+            return &region.text;
+        }
+    }
+    return nullptr;
+}
+
 void clear_input_hover(ShellState& state) noexcept {
     state.input_hovered_field = -1;
     state.input_step_hover = -1;
@@ -2773,6 +2786,14 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                                 state.page_area, event.x,
                                 event.y);
                     }
+                    if (!body_tip) {
+                        if (const std::string* tip =
+                                wheel_tip_region_at(
+                                    state.shensha_regions,
+                                    event.x, event.y)) {
+                            body_tip = *tip;
+                        }
+                    }
                 } else if (state.kind == ChartKind::WesternComparison &&
                            views.western_comparison != nullptr) {
                     body_tip = western_comparison_body_tip_at(
@@ -3812,10 +3833,12 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
     state.page_area = page_area;
     if (page_area.height > 0.0f) {
         libliui_result page_result = LIBLIUI_RESULT_OK;
+        state.shensha_regions.clear();
         if (state.kind == ChartKind::Qizheng) {
             if (views.qizheng != nullptr) {
                 page_result = draw_qizheng_page(canvas, page_area,
-                                                *views.qizheng, theme);
+                                                *views.qizheng, theme,
+                                                &state.shensha_regions);
             } else {
                 page_result = draw_unavailable_page(
                     canvas, page_area, theme, "七政四余盘当前不可用。");

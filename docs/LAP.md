@@ -167,7 +167,7 @@ host 的 grant 提供：
 | `state.chart_kind` | `qizheng`、`western`、`solar-return`、`lunar-return`、`transit`、`progression`、`composite`、`relationship`、`solar-arc` 或 `comparison` |
 | `state.chart_kind_label` | 当前盘种中文名 |
 | `state.menu_open` | 盘种菜单是否展开 |
-| `state.wheel_tip` | 七政/西洋（含比较盘双列）星曜圆点与七政星格外环标签点击提示文本；空表示无提示 |
+| `state.wheel_tip` | 七政/西洋（含比较盘双列）星曜圆点、七政星格外环与神煞环标签点击提示文本；空表示无提示 |
 | `state.input_open` | 时间/地点面板是否展开 |
 | `state.input_error` | 提交校验/换算错误；空字符串表示无错误 |
 | `state.input_focus` | 文本框焦点：`none`、`time`、`local_time`、`year_pillar`、`month_branch`、`hour_branch`、`latitude`、`longitude`、`flow_age`、`return_target`、`target_time` |
@@ -684,6 +684,13 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   `state.wheel_tip` 为“星格 · 吉 · 日月并明 · 日、月同宫，昼生”；
   点击 (10,50) 后为空；命中只在神煞环外缘至流年神煞环内缘之间的星格
   环带，不命中星曜圆点或神煞，不新增 LAP 命令或输入对象；
+- 七政神煞环标签提示的 LAP 验证：默认七政页的神煞环标签按绘制时的
+  字体度量生成命中矩形（本轮实测 119 个矩形两两不重叠）；点击“禄勋”
+  标签中心 (808,196) 后 `state.wheel_tip` 为
+  “神煞 · 寅 · 禄勋 · 年干表”，点击“岁驾”标签中心 (597,305) 为
+  “神煞 · 子 · 岁驾 · 年支表”，点击空亡标签 (631,606) 为“空亡 · 戌”，
+  点击孤虚标签 (1024,337) 为“孤虚 · 辰”；点击 (10,50) 后为空；
+  复用同一状态与浮层，不新增 LAP 命令或输入对象；
 - 卦气昼夜的 LAP 验证：打开面板后点击 `input.day.night`，
   `state.input_day_birth` 为 `night` 而 `state.day_birth` 仍为 `day`；
   点击 `input.apply` 后 `state.day_birth` 为 `night`、`state.guaqi` 以

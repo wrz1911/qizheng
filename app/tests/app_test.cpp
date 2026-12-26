@@ -2248,14 +2248,25 @@ int main() {
                        labels.end();
             };
         bool counts_ok = true;
+        bool tips_ok = true;
         for (std::size_t branch = 0; branch < expected_counts.size();
              ++branch) {
             if (view->shensha_ring_labels[branch].size() !=
                 expected_counts[branch]) {
                 counts_ok = false;
             }
+            if (view->shensha_ring_tips[branch].size() !=
+                view->shensha_ring_labels[branch].size()) {
+                tips_ok = false;
+            }
         }
-        if (!counts_ok ||
+        if (!counts_ok || !tips_ok ||
+            view->shensha_ring_tips[0].front() !=
+                "十二长生 · 子 · 死" ||
+            view->shensha_ring_tips[0][1] !=
+                "神煞 · 子 · 岁驾 · 年支表" ||
+            view->shensha_ring_tips[4].back() != "孤虚 · 辰" ||
+            view->shensha_ring_tips[10].back() != "空亡 · 戌" ||
             !contains_name(view->shensha_ring_labels[7], "天德贵人") ||
             !contains_name(view->shensha_ring_labels[6], "天德贵人") ||
             !contains_name(view->shensha_ring_labels[10], "月合") ||
@@ -2284,6 +2295,35 @@ int main() {
             view->shensha_ring_labels[6][1] != "红艳" ||
             view->shensha_ring_labels[0][1] != "岁驾") {
             std::puts("shensha ring grouping mismatch");
+            ++failures;
+        }
+    }
+    {
+        qizheng::app::ShellState region_state;
+        region_state.shensha_regions.push_back(
+            qizheng::app::WheelTipRegion{
+                {100.0f, 100.0f, 50.0f, 20.0f},
+                "神煞 · 子 · 岁驾 · 年支表"});
+        qizheng::app::ShellViews region_views;
+        region_views.qizheng = &*view;
+        libliui::core::PointerEvent region_press;
+        region_press.type = libliui::core::PointerEventType::press;
+        region_press.button = libliui::core::PointerButton::left;
+        region_press.x = 110.0f;
+        region_press.y = 105.0f;
+        if (!qizheng::app::handle_shell_pointer(
+                region_state, region_views, region_press) ||
+            region_state.wheel_tip !=
+                "神煞 · 子 · 岁驾 · 年支表") {
+            std::puts("shensha ring region tip did not open");
+            ++failures;
+        }
+        region_press.x = 10.0f;
+        region_press.y = 10.0f;
+        if (!qizheng::app::handle_shell_pointer(
+                region_state, region_views, region_press) ||
+            !region_state.wheel_tip.empty()) {
+            std::puts("shensha ring region tip did not clear");
             ++failures;
         }
     }

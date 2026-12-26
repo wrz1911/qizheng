@@ -275,7 +275,7 @@ ctest --test-dir build-app --output-on-failure
   十一曜表（含庙旺）、方向键切换时支/身宫法、`[`/`]` 与 `,`/`.` 的应用内
   步进年柱/月支、面板年/月/时步进按钮、显式 TDB/UT1、`--utc`/`--ut1`
   民用时刻、干支下拉选择器、七政/西洋/比较盘星曜点选提示、七政星格外环
-  标签点击提示、星盘/四柱时刻滚轮日/时步进、时支参数与 PNG
+  与神煞环标签点击提示、星盘/四柱时刻滚轮日/时步进、时支参数与 PNG
   快照；左侧显示命身、图例、神煞规则（六条）、分组星格摘要、卦气与说明，
   盘圈另有星格外环，右侧显示十一曜、十八化曜（三列）、
   其余二十四表（六列四行）、四规则与快捷键，四凶行用危险色。流年页
@@ -341,7 +341,8 @@ ctest --test-dir build-app --output-on-failure
   `Esc` 与菜单外关闭；另核对 `parse_chart_input` 与输入面板的预填、字段聚焦、文本
   编辑、Tab/Shift+Tab、基准/宫制/昼夜分段、星盘/四柱时刻滚轮日/时步进、
   年柱两步菜单与月支/时支菜单、选择器禁用与菜单关闭、七政/西洋星曜
-  圆点点选提示（含双轮内外圈与比较盘双列）与七政星格外环标签提示、
+  圆点点选提示（含双轮内外圈与比较盘双列）与七政星格外环、神煞环
+  标签提示、
   四柱用时解析/四柱摘要/锁定标记、
   显式年柱/月支/时支的中文与拼音解析、无效六十甲子/月支/时支错误、四柱用时优先、
   卦气昼夜与 `guaqi_text`、神煞 99 表数量与关键索引/取值、盘圈神煞环
@@ -596,9 +597,9 @@ ctest --test-dir build-app --output-on-failure
   星盘/四柱时刻的滚轮日/时步进已由 ADR-0122 实现；四柱/节气月领域历法层与
   应用内四柱用时已实现，但星盘时刻与四柱用时仍独立，统一本地出生时间、
   时区/DST/真太阳时尚未实现；时刻按钮步进、圆盘其余环层交互
-  （七政、西洋单/双轮与比较盘双列星曜圆点点击提示、七政星格外环标签
-  提示已由 ADR-0124/ADR-0125/ADR-0126/ADR-0127 实现，其余标签/悬停
-  尚未实现）、应用安装与
+  （七政、西洋单/双轮与比较盘双列星曜圆点点击提示、七政星格外环与
+  神煞环标签提示已由 ADR-0124/ADR-0125/ADR-0126/ADR-0127/ADR-0128
+  实现，其余标签/悬停尚未实现）、应用安装与
   视觉回归也尚未
   实现；盘种菜单、西洋
   本命盘单页与时间/地点输入面板、太阳/太阴返照盘、流年叠盘领域与
@@ -621,6 +622,28 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政神煞环标签点击提示（2026-12-26，已实现）**：
+  `ChartViewModel` 新增与 `shensha_ring_labels` 对齐的
+  `shensha_ring_tips`，十二长生为“十二长生 · 宫支 · 阶段”，99 表
+  神煞为“神煞 · 宫支 · 名称 · 表类”（表类取 `ShenshaTableEntry.index`：
+  年干/年支/月支/六十甲子/月支时支），空亡/孤虚为“空亡/孤虚 · 宫支”。
+  新增 `WheelTipRegion`，由 `draw_shensha_ring` 按实际字体度量与最终
+  落位生成窗口坐标命中矩形（边距 `0.75 * scale`，与无重叠排布间距
+  约束一致）；`draw_chart_wheel_at`/`draw_qizheng_page` 增加可选
+  `std::vector<WheelTipRegion>*` 输出参数，每帧整批刷新并存入
+  `ShellState::shensha_regions`。外壳按下按“星曜圆点 → 星格外环 →
+  神煞环矩形”顺序命中，复用 `state.wheel_tip`/浮层/清除规则。
+  `qizheng.app` 核对提示向量与标签对齐、首项/第 2 项/末项文本以及
+  `handle_shell_pointer` 注入矩形写入与清空；真实 LAP 默认页 119 个命中
+  矩形互不重叠，点击“禄勋”(808,196) 得“神煞 · 寅 · 禄勋 · 年干表”，
+  点击“岁驾”(597,305) 得“神煞 · 子 · 岁驾 · 年支表”，点击空亡
+  (631,606) 得“空亡 · 戌”，点击孤虚 (1024,337) 得“孤虚 · 辰”，点击
+  (10,50) 清空。既有七政、西洋与比较盘截图不变，新增神煞环提示截图。
+  来源：`app/src/view_model.*`、`app/src/wheel_tip.hpp`、
+  `app/src/wheel.*`、`app/src/page.*`、`app/src/shell.*`、
+  `app/tests/app_test.cpp`；决定见
+  [ADR-0128](docs/adr/0128-qizheng-shensha-ring-tip.md)、
+  `docs/APP.md`、`docs/LAP.md`、`docs/JAVA-RENDERING.md` 与 `README.md`。
 - **七政星格外环标签点击提示（2026-12-26，已实现）**：
   `ChartViewModel` 新增与 `star_pattern_names` 对齐的
   `star_pattern_rules`，直接取 `StarPatternMatch::rule`。
@@ -2860,4 +2883,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0125](docs/adr/0125-western-wheel-body-tip.md)
 - [ADR-0126](docs/adr/0126-western-comparison-body-tip.md)
 - [ADR-0127](docs/adr/0127-qizheng-star-pattern-ring-tip.md)
+- [ADR-0128](docs/adr/0128-qizheng-shensha-ring-tip.md)
 - [NOTICE.md](NOTICE.md)

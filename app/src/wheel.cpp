@@ -604,7 +604,8 @@ struct MansionLabel {
 
 [[nodiscard]] libliui_result draw_shensha_ring(
     const Canvas& canvas, const ChartViewModel& view, const Theme& theme,
-    const WheelGeometry& geometry) {
+    const WheelGeometry& geometry,
+    std::vector<WheelTipRegion>* regions) {
     TextStyle style;
     if (const auto result = resolve_text_style(
             theme, TextRole::caption, ThemeColor::text, style);
@@ -652,11 +653,13 @@ struct MansionLabel {
     struct Label {
         const std::string* text = nullptr;
         double width = 0.0;
+        std::size_t index = 0;
     };
     struct Placement {
         Point point;
         double width = 0.0;
         const std::string* text = nullptr;
+        std::size_t index = 0;
     };
     // 常规宫支用 8.6；过密时逐级缩小字号并增加候选轨道，直到全部标签
     // 无重叠落位；最小字号档仍失败则报内部错误，不回退到重叠位置。
@@ -671,6 +674,7 @@ struct MansionLabel {
         TextStyle branch_style = style;
         std::vector<Placement> placed;
         bool complete = false;
+        double text_height = 0.0;
         for (std::size_t attempt = 0; attempt < kFontSizes.size();
              ++attempt) {
             branch_style.size = kFontSizes[attempt] * geometry.scale;
@@ -680,7 +684,7 @@ struct MansionLabel {
             if (!metrics) {
                 return metrics.error().code;
             }
-            const double text_height =
+            text_height =
                 static_cast<double>(metrics->ascent + metrics->descent) +
                 1.0 * geometry.scale;
             const double padding = 1.5 * geometry.scale;
@@ -697,13 +701,16 @@ struct MansionLabel {
                 angle_from_lambda(start + width * 0.5);
             std::vector<Label> items;
             items.reserve(labels.size());
-            for (const std::string& label : labels) {
+            for (std::size_t label_index = 0;
+                 label_index < labels.size(); ++label_index) {
+                const std::string& label = labels[label_index];
                 auto measured =
                     canvas.measure_text(label, branch_style);
                 if (!measured) {
                     return measured.error().code;
                 }
-                items.push_back(Label{&label, *measured});
+                items.push_back(
+                    Label{&label, *measured, label_index});
             }
             std::stable_sort(
                 items.begin(), items.end(),
@@ -776,7 +783,8 @@ struct MansionLabel {
                     break;
                 }
                 placed.push_back(
-                    Placement{chosen, label.width, label.text});
+                    Placement{chosen, label.width, label.text,
+                              label.index});
             }
             if (all_found) {
                 complete = true;
@@ -792,6 +800,28 @@ struct MansionLabel {
                     *placement.text, branch_style);
                 result != LIBLIUI_RESULT_OK) {
                 return result;
+            }
+            if (regions != nullptr) {
+                const auto& tips = view.shensha_ring_tips[branch];
+                const std::string& tip =
+                    placement.index < tips.size()
+                        ? tips[placement.index]
+                        : *placement.text;
+                // 命中矩形采用与无重叠排布相同的一半间距，使相邻标签的
+                // 外接矩形互不重叠；具体点击半径只在标签中心附近。
+                const double padding = 0.75 * geometry.scale;
+                regions->push_back(WheelTipRegion{
+                    {static_cast<float>(
+                         placement.point.x -
+                         placement.width * 0.5 - padding),
+                     static_cast<float>(
+                         placement.point.y - text_height * 0.5 -
+                         padding),
+                     static_cast<float>(
+                         placement.width + 2.0 * padding),
+                     static_cast<float>(
+                         text_height + 2.0 * padding)},
+                    tip});
             }
         }
     }
@@ -1612,7 +1642,9 @@ limit_ring_age_angle(const ChartViewModel& view, double age) {
 libliui_result draw_chart_wheel_at(const Canvas& canvas,
                                    const ChartViewModel& view,
                                    const Theme& theme, float cx, float cy,
-                                   float outer_radius, float scale) {
+                                   float outer_radius, float scale,
+                                   std::vector<WheelTipRegion>*
+                                       shensha_regions) {
     if (outer_radius <= 0.0f) {
         return LIBLIUI_RESULT_OK;
     }
@@ -1639,7 +1671,7 @@ libliui_result draw_chart_wheel_at(const Canvas& canvas,
         return result;
     }
     if (const auto result = draw_shensha_ring(
-            canvas, view, theme, geometry);
+            canvas, view, theme, geometry, shensha_regions);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }

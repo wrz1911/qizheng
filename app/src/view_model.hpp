@@ -123,6 +123,9 @@ struct ChartViewModel {
     /// 两宫时在两个分支各出现一次，同一分支内按上述顺序保留。
     std::array<std::vector<std::string>, kEarthlyBranchCount>
         shensha_ring_labels{};
+    /// 与 `shensha_ring_labels` 对齐的点击提示文本。
+    std::array<std::vector<std::string>, kEarthlyBranchCount>
+        shensha_ring_tips{};
     /// 十二长生两行（每行 6 支，按子至亥顺序），如“子死 丑墓 …”。
     std::array<std::string, 2> shensha_long_life{};
     /// 隔角八支，如“未 申 戌 亥 丑 寅 辰 巳”。

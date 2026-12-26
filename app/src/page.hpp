@@ -2,10 +2,12 @@
 
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "libliui/core/canvas.hpp"
 #include "libliui/ui/theme.hpp"
 #include "view_model.hpp"
+#include "wheel_tip.hpp"
 
 namespace qizheng::app {
 
@@ -30,7 +32,8 @@ struct PageViewport {
 /// 在给定区域绘制七政四余整页盘面；区域会先填入页面底色。
 [[nodiscard]] libliui_result draw_qizheng_page(
     const libliui::core::Canvas& canvas, const libliui::core::Rect& area,
-    const ChartViewModel& view, const libliui::ui::Theme& theme);
+    const ChartViewModel& view, const libliui::ui::Theme& theme,
+    std::vector<WheelTipRegion>* shensha_regions = nullptr);
 
 /// 返回窗口坐标处命中的七政星曜点击提示文本；只命中 `draw_chart_wheel_at`
 /// 所画的星曜圆点（按实际黄经），不命中星名标签、神煞或宫位扇区。

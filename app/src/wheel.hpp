@@ -4,10 +4,12 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "libliui/core/canvas.hpp"
 #include "libliui/ui/theme.hpp"
 #include "view_model.hpp"
+#include "wheel_tip.hpp"
 
 namespace qizheng::app {
 
@@ -21,7 +23,8 @@ namespace qizheng::app {
 [[nodiscard]] libliui_result draw_chart_wheel_at(
     const libliui::core::Canvas& canvas, const ChartViewModel& view,
     const libliui::ui::Theme& theme, float cx, float cy,
-    float outer_radius, float scale);
+    float outer_radius, float scale,
+    std::vector<WheelTipRegion>* shensha_regions = nullptr);
 
 /// 七政宫支对应的热带星座中文名（子=水瓶、丑=摩羯、……、亥=双鱼）。
 [[nodiscard]] std::string_view

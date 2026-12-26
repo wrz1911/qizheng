@@ -847,7 +847,9 @@ constexpr float kStarPatternRowHeight = 16.0f;
                                        const ChartViewModel& view,
                                        const Theme& theme,
                                        float offset_x, float offset_y,
-                                       float scale) {
+                                       float scale,
+                                       std::vector<WheelTipRegion>*
+                                           shensha_regions) {
     const PageSurface surface(canvas, theme, offset_x, offset_y, scale);
     if (const auto result = draw_header(surface, view);
         result != LIBLIUI_RESULT_OK) {
@@ -856,7 +858,7 @@ constexpr float kStarPatternRowHeight = 16.0f;
     if (const auto result = draw_chart_wheel_at(
             canvas, view, theme, offset_x + kPageWheelCx * scale,
             offset_y + kPageWheelCy * scale,
-            kPageWheelRadius * scale, scale);
+            kPageWheelRadius * scale, scale, shensha_regions);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -932,7 +934,12 @@ PageViewport fit_page_viewport(float width, float height) noexcept {
 libliui_result draw_qizheng_page(const Canvas& canvas,
                                  const libliui::core::Rect& area,
                                  const ChartViewModel& view,
-                                 const Theme& theme) {
+                                 const Theme& theme,
+                                 std::vector<WheelTipRegion>*
+                                     shensha_regions) {
+    if (shensha_regions != nullptr) {
+        shensha_regions->clear();
+    }
     if (area.width <= 0.0f || area.height <= 0.0f) {
         return LIBLIUI_RESULT_OK;
     }
@@ -947,7 +954,7 @@ libliui_result draw_qizheng_page(const Canvas& canvas,
     }
     return draw_page(canvas, view, theme,
                      area.x + viewport.x, area.y + viewport.y,
-                     viewport.scale);
+                     viewport.scale, shensha_regions);
 }
 
 std::optional<std::string> qizheng_body_tip_at(
