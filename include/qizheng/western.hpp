@@ -1629,4 +1629,38 @@ find_return(const EphemerisProvider& provider, ReturnBody body,
             double natal_longitude_deg, double target_jd_tdb,
             double search_span_days);
 
+/// 月相事件的种类：新月（日月黄经差 0°）、上弦（90°）、满月（180°）、
+/// 下弦（270°）。
+enum class LunarPhaseKind : std::uint8_t {
+    NewMoon,
+    FirstQuarter,
+    FullMoon,
+    LastQuarter,
+};
+
+/// 一次月相事件；`jd_tdb` 是日月黄经差抵达该相位的 TDB 时刻。
+struct LunarPhaseEvent {
+    LunarPhaseKind kind = LunarPhaseKind::NewMoon;
+    double jd_tdb = 0.0;
+};
+
+/// 月相名称（新月、上弦、满月、下弦）；未知枚举值为空。
+[[nodiscard]] std::string_view
+lunar_phase_name(LunarPhaseKind kind) noexcept;
+
+/// 在 `[start_jd_tdb, end_jd_tdb]` 内查找新月、上弦、满月与下弦时刻。
+///
+/// 相位角定义为 `moon.longitude - sun.longitude` 归一到 `[0, 360)`，只用
+/// provider 的日月视地心黄经，不需要黄纬、宫头、地点、地球定向或 UT1/TT
+/// 换算。函数按 0.25 天步长采样，捕捉四个相位角（0°、90°、180°、270°）
+/// 的前向穿越并用 60 次二分细化；区间含两端，同一种相位在起点恰好命中
+/// 时也会返回，重复的边界事件会合并。返回事件按时间、再按相位枚举序
+/// 排列。窗口长度须为正且不超过 400 天；时间非有限、窗口倒置或 provider
+/// 失败时返回错误。不计算月升落、其他天体相位、容许度或解释文本，不修改
+/// `Chart`、相位表、盘种、界面或 LAP。
+[[nodiscard]] std::expected<std::vector<LunarPhaseEvent>, std::string>
+lunar_phase_times(const EphemerisProvider& provider,
+                  double start_jd_tdb,
+                  double end_jd_tdb);
+
 }  // namespace qizheng::western

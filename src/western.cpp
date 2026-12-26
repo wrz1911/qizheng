@@ -311,6 +311,11 @@ constexpr std::array<std::string_view, 7>
         "风筝", "神秘矩形", "星群",
     };
 
+constexpr std::array<std::string_view, 4>
+    kLunarPhaseNames = {
+        "新月", "上弦", "满月", "下弦",
+    };
+
 constexpr std::array<ClassicalRuler, 12>
     kClassicalSignRulers = {
         ClassicalRuler::Mars,    ClassicalRuler::Venus,
@@ -704,6 +709,15 @@ aspect_pattern_name(AspectPatternKind kind) noexcept {
         static_cast<std::size_t>(kind);
     return index < kAspectPatternNames.size()
                ? kAspectPatternNames[index]
+               : std::string_view{};
+}
+
+std::string_view
+lunar_phase_name(LunarPhaseKind kind) noexcept {
+    const std::size_t index =
+        static_cast<std::size_t>(kind);
+    return index < kLunarPhaseNames.size()
+               ? kLunarPhaseNames[index]
                : std::string_view{};
 }
 
@@ -5165,6 +5179,182 @@ find_return(const EphemerisProvider& provider, ReturnBody body,
                 : "no lunar return found within the search window");
     }
     return *best;
+}
+
+std::expected<std::vector<LunarPhaseEvent>, std::string>
+lunar_phase_times(const EphemerisProvider& provider,
+                  double start_jd_tdb,
+                  double end_jd_tdb) {
+    if (!std::isfinite(start_jd_tdb) ||
+        !std::isfinite(end_jd_tdb)) {
+        return std::unexpected(
+            "lunar phase times require finite start and "
+            "end");
+    }
+    if (!(start_jd_tdb < end_jd_tdb)) {
+        return std::unexpected(
+            "lunar phase search end must be after start");
+    }
+    constexpr double kMaxSpanDays = 400.0;
+    if (end_jd_tdb - start_jd_tdb > kMaxSpanDays) {
+        return std::unexpected(
+            "lunar phase search span must be at most 400 "
+            "days");
+    }
+
+    const auto phase_angle_deg =
+        [&](double jd_tdb)
+        -> std::expected<double, std::string> {
+        const auto sun =
+            provider.apparent_geocentric_ecliptic(
+                Body::Sun, jd_tdb);
+        if (!sun) {
+            return std::unexpected(
+                "lunar phase Sun position: " +
+                sun.error());
+        }
+        const auto moon =
+            provider.apparent_geocentric_ecliptic(
+                Body::Moon, jd_tdb);
+        if (!moon) {
+            return std::unexpected(
+                "lunar phase Moon position: " +
+                moon.error());
+        }
+        if (!std::isfinite(sun->longitude_deg) ||
+            !std::isfinite(moon->longitude_deg)) {
+            return std::unexpected(
+                "lunar phase requires finite Sun and Moon "
+                "longitudes");
+        }
+        return normalize_degrees(
+            moon->longitude_deg -
+            sun->longitude_deg);
+    };
+
+    constexpr std::array<LunarPhaseKind, 4> kKinds = {
+        LunarPhaseKind::NewMoon,
+        LunarPhaseKind::FirstQuarter,
+        LunarPhaseKind::FullMoon,
+        LunarPhaseKind::LastQuarter,
+    };
+    constexpr std::array<double, 4> kTargets = {
+        0.0, 90.0, 180.0, 270.0,
+    };
+    const auto signed_difference =
+        [](double angle, double target) {
+        return std::remainder(angle - target, 360.0);
+    };
+
+    std::vector<LunarPhaseEvent> events;
+    const auto start_angle =
+        phase_angle_deg(start_jd_tdb);
+    if (!start_angle) {
+        return std::unexpected(start_angle.error());
+    }
+    for (std::size_t index = 0;
+         index < kKinds.size(); ++index) {
+        if (std::abs(signed_difference(
+                *start_angle, kTargets[index])) <=
+            1e-9) {
+            events.push_back(
+                {kKinds[index], start_jd_tdb});
+        }
+    }
+
+    constexpr double kStepDays = 0.25;
+    const int step_count = static_cast<int>(
+        std::ceil((end_jd_tdb - start_jd_tdb) /
+                  kStepDays));
+    double previous_jd = start_jd_tdb;
+    double previous_angle = *start_angle;
+    for (int step = 1; step <= step_count; ++step) {
+        const double current_jd =
+            step == step_count
+                ? end_jd_tdb
+                : start_jd_tdb +
+                      static_cast<double>(step) *
+                          kStepDays;
+        const auto current_angle =
+            phase_angle_deg(current_jd);
+        if (!current_angle) {
+            return std::unexpected(
+                current_angle.error());
+        }
+        for (std::size_t index = 0;
+             index < kKinds.size(); ++index) {
+            const double previous_difference =
+                signed_difference(
+                    previous_angle,
+                    kTargets[index]);
+            const double current_difference =
+                signed_difference(
+                    *current_angle,
+                    kTargets[index]);
+            if (!(previous_difference < 0.0 &&
+                  current_difference >= 0.0)) {
+                continue;
+            }
+            double root_jd = current_jd;
+            if (current_difference > 0.0) {
+                double low = previous_jd;
+                double high = current_jd;
+                for (int iteration = 0;
+                     iteration < 60; ++iteration) {
+                    const double middle =
+                        0.5 * (low + high);
+                    const auto middle_angle =
+                        phase_angle_deg(middle);
+                    if (!middle_angle) {
+                        return std::unexpected(
+                            middle_angle.error());
+                    }
+                    const double middle_difference =
+                        signed_difference(
+                            *middle_angle,
+                            kTargets[index]);
+                    if (middle_difference < 0.0) {
+                        low = middle;
+                    } else {
+                        high = middle;
+                    }
+                }
+                root_jd = 0.5 * (low + high);
+            }
+            events.push_back(
+                {kKinds[index], root_jd});
+        }
+        previous_jd = current_jd;
+        previous_angle = *current_angle;
+    }
+
+    std::sort(
+        events.begin(), events.end(),
+        [](const LunarPhaseEvent& left,
+           const LunarPhaseEvent& right) {
+            if (left.jd_tdb != right.jd_tdb) {
+                return left.jd_tdb < right.jd_tdb;
+            }
+            return static_cast<unsigned>(left.kind) <
+                   static_cast<unsigned>(right.kind);
+        });
+    std::vector<LunarPhaseEvent> deduplicated;
+    deduplicated.reserve(events.size());
+    for (const auto& event : events) {
+        bool duplicate = false;
+        for (const auto& existing : deduplicated) {
+            if (existing.kind == event.kind &&
+                std::abs(existing.jd_tdb -
+                         event.jd_tdb) <= 1e-9) {
+                duplicate = true;
+                break;
+            }
+        }
+        if (!duplicate) {
+            deduplicated.push_back(event);
+        }
+    }
+    return deduplicated;
 }
 
 }  // namespace qizheng::western

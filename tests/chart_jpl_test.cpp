@@ -4746,6 +4746,114 @@ int main() {
         }
     }
 
+    {
+        using qizheng::western::LunarPhaseKind;
+        const auto phases =
+            qizheng::western::lunar_phase_times(
+                *ephemeris, kJd, kJd + 70.0);
+        if (!phases) {
+            std::fprintf(
+                stderr, "lunar phases JPL: %s\n",
+                phases.error().c_str());
+            ++failures;
+        } else if (phases->empty()) {
+            std::puts(
+                "lunar phases JPL returned no events");
+            ++failures;
+        } else {
+            constexpr std::array<LunarPhaseKind, 4>
+                kKinds = {
+                    LunarPhaseKind::NewMoon,
+                    LunarPhaseKind::FirstQuarter,
+                    LunarPhaseKind::FullMoon,
+                    LunarPhaseKind::LastQuarter,
+                };
+            constexpr std::array<double, 4>
+                kAngles = {0.0, 90.0, 180.0, 270.0};
+            std::array<bool, 4> seen{};
+            bool valid = true;
+            for (std::size_t index = 0;
+                 index < phases->size(); ++index) {
+                const auto& event = (*phases)[index];
+                std::size_t kind_index = 0;
+                for (std::size_t candidate = 0;
+                     candidate < kKinds.size();
+                     ++candidate) {
+                    if (kKinds[candidate] ==
+                        event.kind) {
+                        kind_index = candidate;
+                        break;
+                    }
+                }
+                seen[kind_index] = true;
+                if (index > 0) {
+                    const auto& previous =
+                        (*phases)[index - 1];
+                    std::size_t previous_index = 0;
+                    for (std::size_t candidate = 0;
+                         candidate < kKinds.size();
+                         ++candidate) {
+                        if (kKinds[candidate] ==
+                            previous.kind) {
+                            previous_index = candidate;
+                            break;
+                        }
+                    }
+                    valid =
+                        valid &&
+                        event.jd_tdb >
+                            previous.jd_tdb &&
+                        kind_index ==
+                            (previous_index + 1) % 4;
+                    const double gap_days =
+                        event.jd_tdb -
+                        previous.jd_tdb;
+                    valid = valid &&
+                            gap_days > 5.0 &&
+                            gap_days < 10.0;
+                }
+                const auto sun =
+                    ephemeris
+                        ->apparent_geocentric_ecliptic(
+                            qizheng::Body::Sun,
+                            event.jd_tdb);
+                const auto moon =
+                    ephemeris
+                        ->apparent_geocentric_ecliptic(
+                            qizheng::Body::Moon,
+                            event.jd_tdb);
+                if (!sun || !moon) {
+                    valid = false;
+                    continue;
+                }
+                const double angle =
+                    normalize_degrees(
+                        moon->longitude_deg -
+                        sun->longitude_deg);
+                const double difference =
+                    std::remainder(
+                        angle - kAngles[kind_index],
+                        360.0);
+                if (std::abs(difference) > 1e-5) {
+                    std::fprintf(
+                        stderr,
+                        "lunar phase JPL %zu angle "
+                        "mismatch\n",
+                        index);
+                    ++failures;
+                }
+            }
+            for (const bool found : seen) {
+                valid = valid && found;
+            }
+            if (!valid) {
+                std::puts(
+                    "lunar phases JPL sequence mismatch");
+                ++failures;
+            }
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d chart JPL test(s) failed\n", failures);
         return 1;

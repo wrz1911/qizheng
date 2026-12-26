@@ -9,6 +9,8 @@
   `src/ephemeris/planetary_hours.cpp`、`CMakeLists.txt`、
   `tests/chart_jpl_test.cpp`、`docs/WESTERN.md`、`docs/THIRD-PARTY-GAP.md`、
   `README.md`、`AGENTS.md`；不引入新星历数据、依赖或 UI 选择器
+- 后续扩展：[ADR-0173](0173-western-lunar-phase-times.md) 增加月相时刻
+  （位于 `qizheng_core`）；本轮太阳出没/行星时函数语义不变
 - 承接：[ADR-0013](0013-utc-ut1-delta-t-and-civil-time-input.md)（UT1/TT/
   TDB 离线时间尺度）、[ADR-0016](0016-western-astrology-and-chart-menu.md)
   与 [第三方功能缺口对照](../THIRD-PARTY-GAP.md) 的“行星时/升落”条目

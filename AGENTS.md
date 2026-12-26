@@ -523,10 +523,19 @@ ctest --test-dir build-app --output-on-failure
   恒星时求太阳高度，日出起算太阳日，默认阈值 -0.8333° 可覆盖，二分求
   日出/日落、对太阳时角跨零二分求上中天；行星时按显式星期与迦勒底顺序给出 24 个
   昼/夜不等时、日主与当前时；不处理时区/DST，不接入 `Chart`、相位表、
-  界面或 LAP；不包含月相时刻、月升落、其他星体升落/中天与极区替代约定；
+  界面或 LAP；不包含月升落、其他星体升落/中天与极区替代约定；
   仅链接 `Qizheng::Core` 时不可用，须链接 `Qizheng::Ephemeris` 或
   `Qizheng::Full`；见
   [ADR-0172](docs/adr/0172-western-planetary-hours.md)；
+- 已实现月相时刻领域：在核心库新增 `LunarPhaseKind`、
+  `LunarPhaseEvent`、`lunar_phase_times` 与 `lunar_phase_name`；以日月
+  视黄经差 0°/90°/180°/270° 定义新月、上弦、满月、下弦；在包含两端的
+  区间内按 0.25 天采样、60 次二分细化，窗口上限 400 天，事件按时间与
+  相位枚举序排列并合并边界重复；只用 provider 日月视黄经，不需要位置、
+  宫头、地球定向或 UT1/TT 换算，因此位于 `qizheng_core`；不修改
+  `Chart`、相位表、盘种、界面或 LAP；不包含月升落、其他星体升落/中天、
+  月相照度、食相或民用历换算；见
+  [ADR-0173](docs/adr/0173-western-lunar-phase-times.md)；
 - 已实现西洋古典尊贵（Essential Dignities）领域：新增
   `ClassicalRuler`、`TriplicitySystem`、`TermSystem`、`DignityOptions`、
   `TriplicityRulers`、`ClassicalDignity`、`ClassicalDignitySet`、
@@ -778,6 +787,7 @@ ctest --test-dir build-app --output-on-failure
   需新数据/大盘种的恒星、小行星、ACG 与主限；宫制、相位/容许度、
   交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度/日度、
   黄道释放 L1/L2、希腊十年 L1/L2、相位格局、太阳出没/行星时（星历目标）、
+  月相时刻、
   古典尊贵、评分与宫神星、接纳、映点与赤纬核心
   已在领域补齐，
   输入时区/城市库仍
@@ -823,9 +833,13 @@ ctest --test-dir build-app --output-on-failure
   次相位格局、角点/虚点/中点参与或解释文本；
 - 太阳出没与行星时已有独立领域 API（ADR-0172，位于
   `qizheng_ephemeris`）：太阳日出/日落/下一次日出/上中天与 24 行星时
-  （含日主与当前时）；尚未接入盘面或 LAP；不包含月相时刻、月升落、
+  （含日主与当前时）；尚未接入盘面或 LAP；不包含月升落、
   其他星体升落/中天、极区替代约定或逐时折射/太阳视半径/地形/视差；
   `weekday` 由调用方提供，领域层不处理时区/DST/日期线；
+- 月相时刻已有独立领域 API（ADR-0173，位于 `qizheng_core`）：日月视
+  黄经差 0°/90°/180°/270° 的新月、上弦、满月、下弦时刻，包含两端、
+  0.25 天采样与二分；尚未接入盘面或 LAP；不包含月升落、其他星体升落/
+  中天、月相照度、食相或民用历换算；
 - 西洋古典尊贵已有独立领域 API（ADR-0163）：七古典行星的庙、旺、
   三分、界、十度与陷、弱，三分支持多罗修斯/托勒密体系，界支持埃及/
   托勒密体系；尚未接入 `Chart`、相位、盘面或 LAP；特殊度、夹宫、
@@ -895,6 +909,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **月相时刻（Lunar Phases）（2026-12-26，已实现）**：
+  缺口对照把“行星时/升落”列为缺失；上轮已实现太阳出没、上中天与 24
+  行星时，本轮补月相时刻。公开天文定义：以地心视黄经计，月球视黄经减
+  太阳视黄经为 0°、90°、180°、270° 的时刻，依次为新月、上弦、满月、
+  下弦。本轮在核心库实现 `LunarPhaseKind`、`LunarPhaseEvent`、
+  `lunar_phase_times` 与 `lunar_phase_name`；在包含两端的窗口内以
+  0.25 天采样捕捉四个相位的前向穿越，60 次二分细化，窗口上限 400 天，
+  事件按时间与相位枚举序排列并合并边界重复；只读取 provider 日月视
+  黄经，不需要黄纬、地点、宫头、地球定向或 UT1/TT 换算，因此放在
+  `qizheng_core`；不修改 `Chart`、相位表、盘种、界面或 LAP；不包含
+  月升落、其他星体升落/中天、月相照度、食相或民用历换算。桩测试用
+  太阳 0.9856°/天、月亮 13.176°/天的线性模型核对四个相位与下一新月、
+  起点边界事件、空窗口与错误；真实 DE440s 核对 70 天窗口的四类相位、
+  连续次序、时间间隔与日月视黄经差。来源：
+  [USNO: Phases of the Moon](https://aa.usno.navy.mil/faq/moon_phases)
+  与 [Sky & Telescope: How is the time of new (or full) Moon defined?](https://skyandtelescope.org/astronomy-resources/astronomy-questions-answers/how-is-the-time-of-new-or-full-moon-defined/)；
+  决定见 [ADR-0173](docs/adr/0173-western-lunar-phase-times.md) 与
+  `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过。
 - **太阳出没与行星时（Planetary Hours）（2026-12-26，已实现）**：
   缺口对照把“行星时/升落”列为缺失。公开规则：行星日从日出到下一次
   日出，白昼与黑夜各分十二等分；日主为星期日太阳、星期一月亮、
@@ -907,8 +940,9 @@ ctest --test-dir build-app --output-on-failure
   `tt_jd_from_tdb`/`ut1_jd_from_tdb` 与 `earth_orientation`，新接口放在
   `include/qizheng/planetary_hours.hpp` 并实现于 `qizheng_ephemeris` 目标，
   不在仅链接 Core 时可用的接口中；极昼极夜、缺少完整日出-日落-日出序列
-  或其他边界异常返回错误；不包含月相时刻、月升落、其他星体升落/中天、
-  极区替代约定、逐时折射或界面/LAP。桩线性太阳与真实 DE440s 测试都放在
+  或其他边界异常返回错误；月相时刻另由 ADR-0173 提供，本函数不包含
+  月升落、其他星体升落/中天、极区替代约定、逐时折射或界面/LAP。
+  桩线性太阳与真实 DE440s 测试都放在
   `chart_jpl_test`（已链接星历目标），因此不改变 CTest 数量；无数据时
   该测试整体跳过。来源：
   [Planetary Hours: Chaldean Order, Calculation for a Date and Place, and Electional Use](https://astrobot.chat/en/library/knowledge/reference/techniques/planetary_hours)
@@ -1296,7 +1330,7 @@ ctest --test-dir build-app --output-on-failure
   或资源；须用公开标准/传统规则/公开星表自实现，沿用无 SWE、JPL DE 与
   现有许可链。优先级建议：P0 宫制、相位/容许度、交点/莉莉丝、时区/城市
   库；P1 小限时度/其他日度法/中世纪、黄道释放扩展、希腊十年扩展、
-  其余古典参数与行星时扩展（月相/月升落等）；
+  其余古典参数与行星时扩展（月升落/其他星体升落等）；
   P2 三限/时空/马盘/重置/独立天象/主限/泛音、恒星、ACG 与 Java 盘面
   补齐。详见 [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)。
 - **七政当前年柱与农历月日（2026-12-26，已实现）**：
@@ -4143,4 +4177,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0170](docs/adr/0170-western-decennials.md)
 - [ADR-0171](docs/adr/0171-western-aspect-patterns.md)
 - [ADR-0172](docs/adr/0172-western-planetary-hours.md)
+- [ADR-0173](docs/adr/0173-western-lunar-phase-times.md)
 - [NOTICE.md](NOTICE.md)

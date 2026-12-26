@@ -9321,6 +9321,171 @@ int main() {
                 42.0, kStubBaseJd, 1.0));
     }
 
+    {
+        using qizheng::western::LunarPhaseKind;
+
+        StubProvider phase_stub;
+        phase_stub.longitudes[0] = 0.0;
+        phase_stub.speeds[0] = 0.9856;
+        phase_stub.longitudes[1] = 0.0;
+        phase_stub.speeds[1] = 13.176;
+        const double relative_speed =
+            13.176 - 0.9856;
+        const double quarter_days =
+            90.0 / relative_speed;
+        const auto phases =
+            qizheng::western::lunar_phase_times(
+                phase_stub, kStubBaseJd,
+                kStubBaseJd + 30.0);
+        constexpr std::array<LunarPhaseKind, 5>
+            kExpectedKinds = {
+                LunarPhaseKind::NewMoon,
+                LunarPhaseKind::FirstQuarter,
+                LunarPhaseKind::FullMoon,
+                LunarPhaseKind::LastQuarter,
+                LunarPhaseKind::NewMoon,
+            };
+        if (!phases || phases->size() != 5) {
+            std::fprintf(
+                stderr, "lunar phase stub: %s\n",
+                phases ? "count mismatch"
+                       : phases.error().c_str());
+            ++failures;
+        } else {
+            for (std::size_t index = 0;
+                 index < phases->size(); ++index) {
+                const auto& event = (*phases)[index];
+                if (event.kind !=
+                        kExpectedKinds[index] ||
+                    !near_abs(
+                        event.jd_tdb,
+                        kStubBaseJd +
+                            static_cast<double>(index) *
+                                quarter_days,
+                        1e-7)) {
+                    std::fprintf(
+                        stderr,
+                        "lunar phase stub event %zu "
+                        "mismatch\n",
+                        index);
+                    ++failures;
+                }
+                const double angle =
+                    normalize_degrees(
+                        13.176 *
+                            (event.jd_tdb -
+                             kStubBaseJd) -
+                        0.9856 *
+                            (event.jd_tdb -
+                             kStubBaseJd));
+                const double expected_angle =
+                    index == 4
+                        ? 0.0
+                        : 90.0 *
+                              static_cast<double>(index);
+                if (!near_angle(angle,
+                                expected_angle,
+                                1e-6)) {
+                    std::fprintf(
+                        stderr,
+                        "lunar phase stub angle %zu "
+                        "mismatch\n",
+                        index);
+                    ++failures;
+                }
+            }
+        }
+
+        const auto no_events =
+            qizheng::western::lunar_phase_times(
+                phase_stub, kStubBaseJd + 1.0,
+                kStubBaseJd + 2.0);
+        if (!no_events || !no_events->empty()) {
+            std::puts(
+                "lunar phase stub empty window mismatch");
+            ++failures;
+        }
+        const auto first_quarter_only =
+            qizheng::western::lunar_phase_times(
+                phase_stub, kStubBaseJd + 0.1,
+                kStubBaseJd + quarter_days +
+                    0.01);
+        if (!first_quarter_only ||
+            first_quarter_only->size() != 1 ||
+            first_quarter_only->front().kind !=
+                LunarPhaseKind::FirstQuarter) {
+            std::puts(
+                "lunar phase stub first quarter "
+                "window mismatch");
+            ++failures;
+        }
+
+        constexpr std::array<LunarPhaseKind, 4>
+            kPhaseKinds = {
+                LunarPhaseKind::NewMoon,
+                LunarPhaseKind::FirstQuarter,
+                LunarPhaseKind::FullMoon,
+                LunarPhaseKind::LastQuarter,
+            };
+        constexpr std::array<std::string_view, 4>
+            kPhaseNames = {
+                "新月", "上弦", "满月", "下弦",
+            };
+        for (std::size_t index = 0;
+             index < kPhaseKinds.size(); ++index) {
+            if (qizheng::western::lunar_phase_name(
+                    kPhaseKinds[index]) !=
+                kPhaseNames[index]) {
+                std::fprintf(
+                    stderr,
+                    "lunar phase name %zu mismatch\n",
+                    index);
+                ++failures;
+            }
+        }
+        if (!qizheng::western::lunar_phase_name(
+                 static_cast<LunarPhaseKind>(99))
+                 .empty()) {
+            std::puts(
+                "unknown lunar phase name should be "
+                "empty");
+            ++failures;
+        }
+
+        failures += expect_error(
+            "lunar phase non-finite start",
+            qizheng::western::lunar_phase_times(
+                phase_stub, std::nan(""),
+                kStubBaseJd + 30.0));
+        failures += expect_error(
+            "lunar phase non-finite end",
+            qizheng::western::lunar_phase_times(
+                phase_stub, kStubBaseJd,
+                std::nan("")));
+        failures += expect_error(
+            "lunar phase inverted window",
+            qizheng::western::lunar_phase_times(
+                phase_stub, kStubBaseJd + 1.0,
+                kStubBaseJd));
+        failures += expect_error(
+            "lunar phase empty window",
+            qizheng::western::lunar_phase_times(
+                phase_stub, kStubBaseJd,
+                kStubBaseJd));
+        failures += expect_error(
+            "lunar phase span too wide",
+            qizheng::western::lunar_phase_times(
+                phase_stub, kStubBaseJd,
+                kStubBaseJd + 400.5));
+        StubProvider failing_phase;
+        failing_phase.fail_sun = true;
+        failures += expect_error(
+            "lunar phase provider failure",
+            qizheng::western::lunar_phase_times(
+                failing_phase, kStubBaseJd,
+                kStubBaseJd + 30.0));
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

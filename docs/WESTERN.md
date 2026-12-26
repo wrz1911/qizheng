@@ -874,6 +874,25 @@ second, rows, footer}`。每盘独立计算星体、宫位、上升/中天、盘
   `Qizheng::Core` 时不能使用这些函数。见
   [ADR-0172](adr/0172-western-planetary-hours.md)。
 
+### 月相时刻（Lunar Phases）
+
+`western::lunar_phase_times(provider, start_jd_tdb, end_jd_tdb)` 在核心库
+按日月视黄经差求主要月相：
+
+- 相位角为 `moon.longitude - sun.longitude` 归一到 `[0, 360)`，两者取自
+  `provider.apparent_geocentric_ecliptic`；0° 为新月、90° 为上弦、180°
+  为满月、270° 为下弦；
+- 在包含两端的 `[start, end]` 内按 0.25 天采样，捕捉四个相位角的
+  前向穿越并用 60 次二分细化；返回 `LunarPhaseEvent` 按时间、再按
+  相位枚举序排列，同一种相位在 1e-9 天内的边界重复会合并；
+- 窗口须为正且不超过 400 天；非有限时间、窗口倒置、provider 失败或
+  日月黄经非有限时返回错误；`lunar_phase_name` 返回“新月”“上弦”
+  “满月”“下弦”，未知枚举为空；
+- 只用日月视黄经，不需要黄纬、地点、宫头、地球定向或 UT1/TT 换算，
+  因此位于 `qizheng_core`；不计算月升落、其他星体升落/中天、月相照度、
+  月食/日食、时区/民用历换算或解释文本；不修改 `Chart`、相位表、盘种、
+  界面或 LAP。见 [ADR-0173](adr/0173-western-lunar-phase-times.md)。
+
 ## 应用层
 
 应用的 `qizheng.shell` 叶子在顶部绘制 libliui `MenuButton`（标签
@@ -1136,6 +1155,11 @@ const auto hours =
     *qizheng::western::planetary_hours(provider, target_jd_tdb, location,
                                        qizheng::western::Weekday::Friday);
 
+// 月相时刻：在给定 TDB 窗口内搜索新月、上弦、满月、下弦。
+const auto lunar_phases =
+    *qizheng::western::lunar_phase_times(provider, target_jd_tdb,
+                                         target_jd_tdb + 70.0);
+
 // 法达：默认含节点、75 年一轮；options 可切换节点位、是否含节点与两轮。
 const auto firdaria = *qizheng::western::firdaria_periods(chart);
 const auto firdaria_now =
@@ -1319,6 +1343,13 @@ const qizheng::western::CompositeChart composite =
   - 核对 24 行星时的连续性、昼/夜等分、日主星期映射、当前时归属与
     边界；错误路径覆盖非法星期/地点/目标/阈值、极昼与 provider 失败；
   - 真实 DE440s 复核北京目标的太阳日边界、日出/日落高度与 24 行星时。
+- 月相时刻（ADR-0173）：
+  - 桩盘用太阳 0.9856°/天、月亮 13.176°/天核对四个相位角和下一新月
+    的时刻、起点边界事件、无事件窗口、名称与错误路径；
+  - 真实 DE440s 核对 70 天窗口内四类相位齐全、连续相位次序、时间递增、
+    间隔与每个事件处的日月视黄经差；
+- 月相时刻实现位于核心库，桩测试在 `western_test`；真实盘在
+  `chart_jpl_test`。
 - 法达（ADR-0161）：
   - 桩盘以太阳 0°、赤道地点、真黄赤交角与 GAST 0°/180° 区分昼夜，
     核对昼生/夜生主周期顺序、起止年龄与 TDB、七个子周期及其迦勒底
@@ -1586,9 +1617,12 @@ const qizheng::western::CompositeChart composite =
  次相位格局、角点/虚点/中点参与或解释文本；
 - 太阳出没与行星时已有独立领域 API（ADR-0172）：太阳日出/日落/下一次
   日出/上中天与 24 行星时（含日主与当前时），位于 `qizheng_ephemeris`；
-  尚未进入盘面或 LAP；不包含月相时刻、月升落、其他星体升落/中天、
+  尚未进入盘面或 LAP；不包含月升落、其他星体升落/中天、
   极区替代约定或逐时折射/太阳视半径/地形/视差；`weekday` 由调用方提供，
   领域层不处理时区/DST/日期线；
+- 月相时刻已有独立领域 API（ADR-0173）：日月视黄经差的 0°/90°/180°/
+  270° 新月、上弦、满月、下弦搜索，位于 `qizheng_core`；尚未进入盘面
+  或 LAP；不含月升落、其他星体升落/中天、月相照度、食相或民用历换算；
 - 法达已有独立领域 API（ADR-0161）：主/子周期、昼夜序、节点位、是否
   含节点与可选两轮；尚未接入应用盘面或 LAP；节点主周期不细分，现代
   AB 比例法与中世纪小限等尚未实现；
@@ -1758,6 +1792,11 @@ const qizheng::western::CompositeChart composite =
   [Approximating the upper limb elevation](https://docs.api.met.no/doc/assets/UpperLimbElevation.pdf)；
   UT1/TT/TDB 与地球定向沿用 [ADR-0013](adr/0013-utc-ut1-delta-t-and-civil-time-input.md)；
   本仓库按公开规则自行实现，不复制其代码、数据表、字符串表或资源。
+- 月相时刻的黄经差定义参考
+  [USNO: Phases of the Moon and Percent of the Moon Illuminated](https://aa.usno.navy.mil/faq/moon_phases)
+  与 [Sky & Telescope: How is the time of new (or full) Moon defined?](https://skyandtelescope.org/astronomy-resources/astronomy-questions-answers/how-is-the-time-of-new-or-full-moon-defined/)；
+  本仓库只按公开定义自行实现搜索与二分，不复制其代码、数据表、字符串表
+  或资源。
 
 详见 [ADR-0016](adr/0016-western-astrology-and-chart-menu.md) 的范围与
 推进顺序。
