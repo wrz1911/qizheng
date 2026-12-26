@@ -15,7 +15,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 并实现授时历黄道宿度、距星真赤道位置、十二宫过宫、命宫与命度、
 > 身宫与身度、庙旺查表、恩难查表、大限起岁、宫段年数与十二段虚岁区间、
 > 化曜查表与六十甲子纳音、神煞查表与七条规则（六条在 `shensha`，卦气由独立
-> `guaqi` 计算；含干神起止宿度落宫）、当前 140 条星格规则、紫气推算、
+> `guaqi` 计算；含干神起止宿度落宫）、当前 142 条星格规则、紫气推算、
 > 十二人事宫，以及十一曜与命身的最小排盘对象。
 > 仓库内可选 `app/` 现有七政四余、西洋占星、太阳返照、太阴返照、流年、推运、组合盘、关系盘、太阳弧角与比较盘十个盘种，顶部用 libliui
 > `MenuButton`/`Menu` 的“盘种”菜单切换，每个盘种仍是单一整页浅色盘面。
@@ -122,7 +122,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 大限起岁、命宫以后十一段年数、含命宫在内的十二段虚岁区间、盘面起岁环与虚岁年格（GoodStar `limits.json`；星案 31/39）；
 - [x] 化曜（GoodStar `huayao.json`；18 年干化曜、24 表、四规则；应用整页全部显示；六十甲子纳音）；
 - [x] 神煞 99 张表与七条规则（GoodStar `shensha.json`；`shensha` 六条 + 独立 `guaqi`；卦气需昼夜与日/月宫）；
-- [x] 星格规则：导入 GoodStar `styles.json`（144 个命名星格、7 组参数化条目、古典出处），当前实现 140 条可由命盘或显式上下文判定的规则（第二批 14 条见 [ADR-0074](docs/adr/0074-qizheng-star-patterns-second-batch.md)，第三批 8 条见 [ADR-0077](docs/adr/0077-qizheng-star-patterns-third-batch.md)，第四批 9 条见 [ADR-0079](docs/adr/0079-qizheng-star-patterns-fourth-batch.md)，身居闲极补遗见 [ADR-0080](docs/adr/0080-qizheng-star-patterns-self-idle.md)，第五批 4 条见 [ADR-0082](docs/adr/0082-qizheng-star-patterns-fifth-batch.md)，第六批 5 条见 [ADR-0083](docs/adr/0083-qizheng-star-patterns-sixth-batch.md)，第七批 5 条见 [ADR-0084](docs/adr/0084-qizheng-star-patterns-seventh-batch.md)，第八批 4 条见 [ADR-0087](docs/adr/0087-qizheng-star-patterns-eighth-batch.md)，第九批 3 条见 [ADR-0088](docs/adr/0088-qizheng-star-patterns-ninth-batch.md)，第十批 3 条见 [ADR-0089](docs/adr/0089-qizheng-star-patterns-tenth-batch.md)，第十一批 3 条见 [ADR-0094](docs/adr/0094-qizheng-star-patterns-eleventh-batch.md)，第十二批 3 条见 [ADR-0096](docs/adr/0096-qizheng-star-patterns-twelfth-batch.md)，第十三批 2 条见 [ADR-0097](docs/adr/0097-qizheng-star-patterns-thirteenth-batch.md)，第十四批 2 条见 [ADR-0098](docs/adr/0098-qizheng-star-patterns-fourteenth-batch.md)，第十五批 3 条见 [ADR-0099](docs/adr/0099-qizheng-star-patterns-fifteenth-batch.md)，第十六批 3 条见 [ADR-0100](docs/adr/0100-qizheng-star-patterns-sixteenth-batch.md)，第十七批 3 条见 [ADR-0101](docs/adr/0101-qizheng-star-patterns-year-shensha.md)，第十八批 3 条见 [ADR-0102](docs/adr/0102-qizheng-star-patterns-more-year-shensha.md)，第十九批 3 条见 [ADR-0103](docs/adr/0103-qizheng-star-patterns-water-qi-ape.md)，第二十批 3 条见 [ADR-0104](docs/adr/0104-qizheng-star-patterns-sun-water-cloud.md)，第二十一批 3 条见 [ADR-0106](docs/adr/0106-qizheng-star-patterns-sun-moon-batch.md)，第二十二批 3 条见 [ADR-0107](docs/adr/0107-qizheng-star-patterns-all-regents-direction.md)，第二十三批 3 条见 [ADR-0108](docs/adr/0108-qizheng-star-patterns-wood-venus-batch.md)，第二十四批 2 条见 [ADR-0109](docs/adr/0109-qizheng-star-patterns-taiyi-doushao.md)，第二十五批 3 条见 [ADR-0110](docs/adr/0110-qizheng-star-patterns-linked-regents.md)，第二十六批 2 条见 [ADR-0111](docs/adr/0111-qizheng-star-patterns-new-moon.md)，第二十七批 2 条见 [ADR-0112](docs/adr/0112-qizheng-star-patterns-two-fork-boundary.md)）；`qizheng::star_patterns(chart, StarPatternContext{月支, 昼夜, 年干, 年支, 时支})` 返回标准名与规则摘要（单参数重载等价于空上下文）；吉/忌/未分按来源篇名标注（吉 56、忌 47、未分 37），星格环与左栏摘要按绿/红/正文色显示（见 [ADR-0075](docs/adr/0075-qizheng-star-pattern-nature-colors.md)）；第十二批首次使用日月黄经月相判定，孤月独明/木月清贵在缺少月支、昼夜或黄经时不命中；其余条目与强弱评价待后续；应用摘要见下一条；
+- [x] 星格规则：导入 GoodStar `styles.json`（144 个命名星格、7 组参数化条目、古典出处），当前实现 142 条可由命盘或显式上下文判定的规则（第二批 14 条见 [ADR-0074](docs/adr/0074-qizheng-star-patterns-second-batch.md)，第三批 8 条见 [ADR-0077](docs/adr/0077-qizheng-star-patterns-third-batch.md)，第四批 9 条见 [ADR-0079](docs/adr/0079-qizheng-star-patterns-fourth-batch.md)，身居闲极补遗见 [ADR-0080](docs/adr/0080-qizheng-star-patterns-self-idle.md)，第五批 4 条见 [ADR-0082](docs/adr/0082-qizheng-star-patterns-fifth-batch.md)，第六批 5 条见 [ADR-0083](docs/adr/0083-qizheng-star-patterns-sixth-batch.md)，第七批 5 条见 [ADR-0084](docs/adr/0084-qizheng-star-patterns-seventh-batch.md)，第八批 4 条见 [ADR-0087](docs/adr/0087-qizheng-star-patterns-eighth-batch.md)，第九批 3 条见 [ADR-0088](docs/adr/0088-qizheng-star-patterns-ninth-batch.md)，第十批 3 条见 [ADR-0089](docs/adr/0089-qizheng-star-patterns-tenth-batch.md)，第十一批 3 条见 [ADR-0094](docs/adr/0094-qizheng-star-patterns-eleventh-batch.md)，第十二批 3 条见 [ADR-0096](docs/adr/0096-qizheng-star-patterns-twelfth-batch.md)，第十三批 2 条见 [ADR-0097](docs/adr/0097-qizheng-star-patterns-thirteenth-batch.md)，第十四批 2 条见 [ADR-0098](docs/adr/0098-qizheng-star-patterns-fourteenth-batch.md)，第十五批 3 条见 [ADR-0099](docs/adr/0099-qizheng-star-patterns-fifteenth-batch.md)，第十六批 3 条见 [ADR-0100](docs/adr/0100-qizheng-star-patterns-sixteenth-batch.md)，第十七批 3 条见 [ADR-0101](docs/adr/0101-qizheng-star-patterns-year-shensha.md)，第十八批 3 条见 [ADR-0102](docs/adr/0102-qizheng-star-patterns-more-year-shensha.md)，第十九批 3 条见 [ADR-0103](docs/adr/0103-qizheng-star-patterns-water-qi-ape.md)，第二十批 3 条见 [ADR-0104](docs/adr/0104-qizheng-star-patterns-sun-water-cloud.md)，第二十一批 3 条见 [ADR-0106](docs/adr/0106-qizheng-star-patterns-sun-moon-batch.md)，第二十二批 3 条见 [ADR-0107](docs/adr/0107-qizheng-star-patterns-all-regents-direction.md)，第二十三批 3 条见 [ADR-0108](docs/adr/0108-qizheng-star-patterns-wood-venus-batch.md)，第二十四批 2 条见 [ADR-0109](docs/adr/0109-qizheng-star-patterns-taiyi-doushao.md)，第二十五批 3 条见 [ADR-0110](docs/adr/0110-qizheng-star-patterns-linked-regents.md)，第二十六批 2 条见 [ADR-0111](docs/adr/0111-qizheng-star-patterns-new-moon.md)，第二十七批 2 条见 [ADR-0112](docs/adr/0112-qizheng-star-patterns-two-fork-boundary.md)，第二十八批 2 条见 [ADR-0113](docs/adr/0113-qizheng-star-patterns-bafang-jinmu.md)）；`qizheng::star_patterns(chart, StarPatternContext{月支, 昼夜, 年干, 年支, 时支})` 返回标准名与规则摘要（单参数重载等价于空上下文）；吉/忌/未分按来源篇名标注（吉 56、忌 47、未分 39），星格环与左栏摘要按绿/红/正文色显示（见 [ADR-0075](docs/adr/0075-qizheng-star-pattern-nature-colors.md)）；第十二批首次使用日月黄经月相判定，孤月独明/木月清贵在缺少月支、昼夜或黄经时不命中；其余条目与强弱评价待后续；应用摘要见下一条；
 - [x] 四柱与节气月历法：由地方民用时推算年/月/日/时柱；年柱以立春、月柱以十二节为界；晚子时 NextDay/SameDay 两种规则；节气沿用 tyme4cpp 北京时间口径，年份 2..3000；应用已通过“四柱用时”接入；
 - [x] 西洋占星共享基础：`GeoLocation`、地球定向/IAU 2006 恒星时、真黄赤交角、上升/中天、Placidus 与整宫制；
 - [x] 西洋本命盘领域：十曜视位置、±0.5 天中心差分速度/逆行、热带星座与度数、主要相位与容许度、宫位落宫；
@@ -280,7 +280,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   取值与落宫，以及十二长生、隔角、四煞宫度、干神起止宿度、空亡、孤虚；
   卦气不在该结果中；
 - `qizheng::star_patterns(chart[, context])` / `star_pattern_nature_name(...)`：
-  返回命盘命中的当前 140 条明确星格
+  返回命盘命中的当前 142 条明确星格
   （标准名、判定摘要与吉/忌/未分）；判断星曜宫支、明确宿度、命/身宫
   与人事宫，月支/昼夜/时支条件由 `StarPatternContext` 显式传入；不含强弱/权重
   或未分类推断；应用通过视图模型显示摘要（见
@@ -484,6 +484,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0110](docs/adr/0110-qizheng-star-patterns-linked-regents.md)：七政星格第二十五批
 - [ADR-0111](docs/adr/0111-qizheng-star-patterns-new-moon.md)：七政星格第二十六批
 - [ADR-0112](docs/adr/0112-qizheng-star-patterns-two-fork-boundary.md)：七政星格第二十七批
+- [ADR-0113](docs/adr/0113-qizheng-star-patterns-bafang-jinmu.md)：七政星格第二十八批
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞、星格）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界
@@ -495,7 +496,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/LIMITS.md](docs/LIMITS.md)：大限年数、起岁、虚岁区间、小限、宫界边界与 API
 - [docs/HUAYAO.md](docs/HUAYAO.md)：化曜、六十甲子纳音与显式四柱输入
 - [docs/SHENSHA.md](docs/SHENSHA.md)：神煞 99 表、七条规则、干神/卦气与未实现边界
-- [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)：星格数据来源、当前 140 条规则、API 与未实现边界
+- [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)：星格数据来源、当前 142 条规则、API 与未实现边界
 - [docs/SIZHU.md](docs/SIZHU.md)：四柱、节气月、晚子时口径与验证
 - [docs/ZIQI.md](docs/ZIQI.md)：紫气推算、时间尺度与验证边界
 - [docs/CHART.md](docs/CHART.md)：最小排盘对象、四余组合与输入边界

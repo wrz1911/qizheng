@@ -390,8 +390,9 @@ int main() {
             ++failures;
         }
 
-        const std::array<std::string_view, 140> kNames = {
-            "七政入垣", "五曜环阳", "五曜连珠", "众曜拱南", "出干入坤",
+        const std::array<std::string_view, 142> kNames = {
+            "七政入垣", "五曜环阳", "五曜连珠", "众曜拱南", "八杀朝天",
+            "出干入坤",
             "出干入巽", "刃临妻位",
             "刃雄守命", "勾陈镇殿", "双鱼戏水", "君臣庆会", "命坐两歧",
             "四余捧月",
@@ -430,7 +431,7 @@ int main() {
             "计孛交战", "计犯太阳", "身坐两歧",
             "身居福地",
             "身居闲极", "辰星居垣", "金乘火位", "金助月华", "金在木宫",
-            "金水从阳", "金水相涵", "金罗同克", "金莺宿柳", "金计同垣",
+            "金木同宫", "金水从阳", "金水相涵", "金罗同克", "金莺宿柳", "金计同垣",
             "金骑人马",
             "镇星居垣", "阴阳俱晦", "阴阳得地", "雄破禄宫", "青龙扶砚",
             "风雷相博",
@@ -1353,8 +1354,21 @@ int main() {
                          qizheng::Mansion::Fang;
                      target.self.position.degree = 0.5;
                  }},
+                {"八杀朝天",
+                 [&](qizheng::Chart& target) {
+                     target.life.palace = qizheng::EarthlyBranch::Xu;
+                     set_palace(target, qizheng::ChartBody::Mars,
+                                qizheng::EarthlyBranch::Xu);
+                 }},
+                {"金木同宫",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Venus,
+                                qizheng::EarthlyBranch::Wu);
+                     set_palace(target, qizheng::ChartBody::Jupiter,
+                                qizheng::EarthlyBranch::Wu);
+                 }},
             };
-        if (cases.size() != 112) {
+        if (cases.size() != 114) {
             std::puts("star pattern test list mismatch");
             ++failures;
         }
@@ -1583,6 +1597,50 @@ int main() {
                 has_pattern(qizheng::star_patterns(self_no_edge),
                             "身坐两歧")) {
                 std::puts("two-fork boundary pattern mismatch");
+                ++failures;
+            }
+            qizheng::Chart bafang_xu = neutral;
+            bafang_xu.life.palace = qizheng::EarthlyBranch::Xu;
+            set_palace(bafang_xu, qizheng::ChartBody::Mars,
+                       qizheng::EarthlyBranch::Xu);
+            qizheng::Chart bafang_hai = neutral;
+            bafang_hai.life.palace = qizheng::EarthlyBranch::Hai;
+            set_palace(bafang_hai, qizheng::ChartBody::Venus,
+                       qizheng::EarthlyBranch::Hai);
+            qizheng::Chart bafang_wei = neutral;
+            bafang_wei.life.palace = qizheng::EarthlyBranch::Wei;
+            set_palace(bafang_wei, qizheng::ChartBody::Saturn,
+                       qizheng::EarthlyBranch::Wei);
+            qizheng::Chart bafang_chen = neutral;
+            bafang_chen.life.palace = qizheng::EarthlyBranch::Chen;
+            set_palace(bafang_chen, qizheng::ChartBody::Venus,
+                       qizheng::EarthlyBranch::Chen);
+            qizheng::Chart bafang_no_ruler = neutral;
+            bafang_no_ruler.life.palace = qizheng::EarthlyBranch::Xu;
+            qizheng::Chart bafang_other_life = neutral;
+            bafang_other_life.life.palace = qizheng::EarthlyBranch::Zi;
+            set_palace(bafang_other_life, qizheng::ChartBody::Mercury,
+                       qizheng::EarthlyBranch::Zi);
+            qizheng::Chart jin_mu_different = neutral;
+            set_palace(jin_mu_different, qizheng::ChartBody::Venus,
+                       qizheng::EarthlyBranch::Wu);
+            set_palace(jin_mu_different, qizheng::ChartBody::Jupiter,
+                       qizheng::EarthlyBranch::Wei);
+            if (!has_pattern(qizheng::star_patterns(bafang_xu),
+                             "八杀朝天") ||
+                !has_pattern(qizheng::star_patterns(bafang_hai),
+                             "八杀朝天") ||
+                !has_pattern(qizheng::star_patterns(bafang_wei),
+                             "八杀朝天") ||
+                !has_pattern(qizheng::star_patterns(bafang_chen),
+                             "八杀朝天") ||
+                has_pattern(qizheng::star_patterns(bafang_no_ruler),
+                            "八杀朝天") ||
+                has_pattern(qizheng::star_patterns(bafang_other_life),
+                            "八杀朝天") ||
+                has_pattern(qizheng::star_patterns(jin_mu_different),
+                            "金木同宫")) {
+                std::puts("bafang/jinmu star pattern mismatch");
                 ++failures;
             }
         }

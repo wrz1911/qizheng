@@ -512,6 +512,24 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
         add("众曜拱南",
             "日、月、金、木、水、火、土七曜皆在巳午未宫（坐命于此未计）");
     }
+    // #7 八杀朝天
+    {
+        const auto health =
+            branch_of_house(House::Health, chart.life.palace);
+        const bool life_at_gate =
+            chart.life.palace == EarthlyBranch::Xu ||
+            chart.life.palace == EarthlyBranch::Hai ||
+            chart.life.palace == EarthlyBranch::Wei ||
+            chart.life.palace == EarthlyBranch::Chen;
+        if (health && life_at_gate) {
+            const auto ruler = branch_ruler(*health);
+            if (ruler &&
+                in_palace(chart, *ruler, {chart.life.palace})) {
+                add("八杀朝天",
+                    "命宫在戌、亥、未、辰，疾厄宫主星入命（独守、得时、夜生未计）");
+            }
+        }
+    }
     // #8 出干入坤
     if (chart.life.palace == EarthlyBranch::Hai &&
         in_palace(chart, ChartBody::Moon, {EarthlyBranch::Hai}) &&
@@ -1348,6 +1366,11 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
     if (in_palace(chart, ChartBody::Venus,
                   {EarthlyBranch::Yin, EarthlyBranch::Hai})) {
         add("金在木宫", "金在寅亥二宫");
+    }
+    // #131 金木同宫
+    if (together(chart, ChartBody::Venus, ChartBody::Jupiter)) {
+        add("金木同宫",
+            "金、木同宫（金木共躔/金木相克；主来源篇名未分）");
     }
     // #132 金水从阳
     if (together(chart, ChartBody::Sun, ChartBody::Venus) &&
