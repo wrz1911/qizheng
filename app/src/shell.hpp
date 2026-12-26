@@ -298,6 +298,8 @@ struct ShellState {
     /// 最近一次七政页面绘制得到的星名、神煞环/流年神煞环标签命中矩形
     /// 与提示文本。
     std::vector<WheelTipRegion> shensha_regions;
+    /// 最近一次西洋单/双轮页面绘制得到的星名标签命中矩形与提示文本。
+    std::vector<WheelTipRegion> western_body_regions;
     bool menu_open = false;
     bool button_hovered = false;
     int hovered_item = -1;

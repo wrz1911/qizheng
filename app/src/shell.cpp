@@ -2829,6 +2829,14 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                     body_tip = western_body_tip_at(
                         *western, state.page_area, event.x, event.y);
                     if (!body_tip) {
+                        if (const std::string* tip =
+                                wheel_tip_region_at(
+                                    state.western_body_regions,
+                                    event.x, event.y)) {
+                            body_tip = *tip;
+                        }
+                    }
+                    if (!body_tip) {
                         body_tip = western_ring_tip_at(
                             *western, state.page_area, event.x,
                             event.y);
@@ -3864,6 +3872,7 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
     if (page_area.height > 0.0f) {
         libliui_result page_result = LIBLIUI_RESULT_OK;
         state.shensha_regions.clear();
+        state.western_body_regions.clear();
         if (state.kind == ChartKind::Qizheng) {
             if (views.qizheng != nullptr) {
                 page_result = draw_qizheng_page(canvas, page_area,
@@ -3903,7 +3912,8 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
             }
             if (western_view != nullptr) {
                 page_result = draw_western_page(canvas, page_area,
-                                                *western_view, theme);
+                                                *western_view, theme,
+                                                &state.western_body_regions);
             } else if (state.kind == ChartKind::Western) {
                 page_result = draw_unavailable_page(
                     canvas, page_area, theme,

@@ -70,7 +70,8 @@
 ## 未实现
 
 - 比较盘双列的星座/宫位环提示（后由
-  [ADR-0136](0136-western-comparison-ring-tip.md) 补齐）与星名标签点击、
+  [ADR-0136](0136-western-comparison-ring-tip.md) 补齐）；西洋单/双轮
+  星名标签（后由 [ADR-0137](0137-western-body-label-tip.md) 补齐）与
   相位线提示；
 - 鼠标悬停、键盘选择、提示内跳转或持久选择；
 - 当前时刻星盘与按当前日期驱动的流年星体、Java 悬停 tip 全文；
@@ -85,4 +86,5 @@
   不变。
 
 > 后续：[ADR-0136](0136-western-comparison-ring-tip.md) 把星座带与宫位环
-> 提示扩展到比较盘左右两列；星名标签、相位线与悬停仍未实现。
+> 提示扩展到比较盘左右两列；[ADR-0137](0137-western-body-label-tip.md)
+> 补入单/双轮星名标签；相位线与悬停仍未实现。

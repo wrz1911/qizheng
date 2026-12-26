@@ -17,6 +17,7 @@
 #include "qizheng/life.hpp"
 #include "page.hpp"
 #include "paint.hpp"
+#include "wheel_tip.hpp"
 
 namespace qizheng::app {
 namespace {
@@ -59,18 +60,23 @@ struct Marker {
     TextStyle style;
     Color color;
     float label_radius = 0.0f;
+    std::string tip_text;
 };
 
 struct ExtraBodyMarker {
     double longitude_deg = 0.0;
     std::string_view short_name;
     ThemeColor color = ThemeColor::accent;
+    std::string tip_text;
 };
 
 struct PlacedLabel {
     double theta_rad = 0.0;
     double width = 0.0;
 };
+
+[[nodiscard]] std::string western_body_tip_text(
+    const WesternBodyRow& row, std::string_view prefix);
 
 [[nodiscard]] double normalize_degrees(double degrees) noexcept {
     double normalized = std::fmod(degrees, 360.0);
@@ -752,7 +758,9 @@ template <std::size_t N>
     double ascendant, float cx, float cy, float marker_radius,
     const std::array<float, N>& label_radii, float scale,
     const Theme& theme, const ExtraBodyMarker* extras = nullptr,
-    std::size_t extra_count = 0) {
+    std::size_t extra_count = 0,
+    std::vector<WheelTipRegion>* regions = nullptr,
+    std::string_view prefix = {}) {
     std::vector<Marker> markers;
     markers.reserve(row_count);
     for (std::size_t index = 0; index < row_count; ++index) {
@@ -779,6 +787,7 @@ template <std::size_t N>
             return width.error().code;
         }
         marker.width = *width;
+        marker.tip_text = western_body_tip_text(row, prefix);
         markers.push_back(marker);
     }
     for (std::size_t index = 0; index < extra_count; ++index) {
@@ -804,6 +813,13 @@ template <std::size_t N>
             return width.error().code;
         }
         marker.width = *width;
+        if (!extra.tip_text.empty()) {
+            marker.tip_text = std::string{prefix};
+            if (!marker.tip_text.empty()) {
+                marker.tip_text += " ";
+            }
+            marker.tip_text += "福 · " + extra.tip_text;
+        }
         markers.push_back(std::move(marker));
     }
 
@@ -884,13 +900,31 @@ template <std::size_t N>
             result != LIBLIUI_RESULT_OK) {
             return result;
         }
+        if (regions != nullptr && !marker.tip_text.empty()) {
+            const auto metrics = canvas.text_metrics(marker.style);
+            if (!metrics) {
+                return metrics.error().code;
+            }
+            const double text_height =
+                static_cast<double>(metrics->ascent + metrics->descent);
+            const double padding = 0.5 * scale;
+            regions->push_back(WheelTipRegion{
+                {static_cast<float>(
+                     label_point.x - marker.width * 0.5 - padding),
+                 static_cast<float>(
+                     label_point.y - text_height * 0.5 - padding),
+                 static_cast<float>(marker.width + 2.0 * padding),
+                 static_cast<float>(text_height + 2.0 * padding)},
+                marker.tip_text});
+        }
     }
     return LIBLIUI_RESULT_OK;
 }
 
 [[nodiscard]] libliui_result draw_western_wheel_at(
     const Canvas& canvas, const WesternViewModel& view, const Theme& theme,
-    float cx, float cy, float outer_radius, float scale) {
+    float cx, float cy, float outer_radius, float scale,
+    std::vector<WheelTipRegion>* regions = nullptr) {
     if (outer_radius <= 0.0f || scale <= 0.0f) {
         return LIBLIUI_RESULT_OK;
     }
@@ -1016,6 +1050,7 @@ template <std::size_t N>
         fortune_marker.longitude_deg = view.fortune_longitude_deg;
         fortune_marker.short_name = "福";
         fortune_marker.color = ThemeColor::accent;
+        fortune_marker.tip_text = view.fortune;
     }
     ExtraBodyMarker second_fortune_marker;
     bool has_second_fortune = false;
@@ -1035,8 +1070,22 @@ template <std::size_t N>
     if (has_second_fortune) {
         second_fortune_marker.short_name = "福";
         second_fortune_marker.color = ThemeColor::accent;
+        second_fortune_marker.tip_text =
+            progression ? view.progression_natal_fortune
+            : transit   ? view.transit_own_fortune
+                        : view.relationship_partner_fortune;
     }
     if (double_wheel) {
+        std::string_view outer_prefix = "外圈";
+        if (progression) {
+            outer_prefix = "外圈 推运";
+        } else if (transit) {
+            outer_prefix = "外圈 流年";
+        } else if (relationship) {
+            outer_prefix = "外圈 关系";
+        } else if (solar_arc) {
+            outer_prefix = "外圈 太阳弧";
+        }
         const std::array<float, 4> natal_lanes = {
             outer_radius * 0.56f, outer_radius * 0.52f,
             outer_radius * 0.48f, outer_radius * 0.44f};
@@ -1057,7 +1106,7 @@ template <std::size_t N>
         if (const auto result = draw_body_markers(
                 canvas, inner_rows.data(), inner_rows.size(), ascendant,
                 cx, cy, outer_radius * 0.60f, natal_lanes, scale, theme,
-                inner_extra, inner_extra_count);
+                inner_extra, inner_extra_count, regions, "内圈");
             result != LIBLIUI_RESULT_OK) {
             return result;
         }
@@ -1083,7 +1132,7 @@ template <std::size_t N>
         return draw_body_markers(
             canvas, outer_rows.data(), outer_rows.size(), ascendant,
             cx, cy, outer_radius * 0.74f, outer_lanes, scale, theme,
-            outer_extra, outer_extra_count);
+            outer_extra, outer_extra_count, regions, outer_prefix);
     }
     const std::array<float, 4> label_radii = {
         outer_radius * 0.64f, outer_radius * 0.58f,
@@ -1093,7 +1142,8 @@ template <std::size_t N>
                              outer_radius * 0.71f, label_radii, scale,
                              theme,
                              has_fortune ? &fortune_marker : nullptr,
-                             has_fortune ? std::size_t{1} : std::size_t{0});
+                             has_fortune ? std::size_t{1} : std::size_t{0},
+                             regions);
 }
 
 [[nodiscard]] libliui_result draw_header(const PageSurface& surface,
@@ -1965,7 +2015,8 @@ template <std::size_t N>
 
 [[nodiscard]] libliui_result draw_western_page_at(
     const Canvas& canvas, const WesternViewModel& view, const Theme& theme,
-    float offset_x, float offset_y, float scale) {
+    float offset_x, float offset_y, float scale,
+    std::vector<WheelTipRegion>* regions = nullptr) {
     const PageSurface surface(canvas, theme, offset_x, offset_y, scale);
     if (const auto result = draw_header(surface, view);
         result != LIBLIUI_RESULT_OK) {
@@ -1973,7 +2024,8 @@ template <std::size_t N>
     }
     if (const auto result = draw_western_wheel_at(
             canvas, view, theme, offset_x + kWheelCx * scale,
-            offset_y + kWheelCy * scale, kWheelRadius * scale, scale);
+            offset_y + kWheelCy * scale, kWheelRadius * scale, scale,
+            regions);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -2647,7 +2699,8 @@ std::optional<std::string> western_comparison_ring_tip_at(
 libliui_result draw_western_page(const Canvas& canvas,
                                  const libliui::core::Rect& area,
                                  const WesternViewModel& view,
-                                 const Theme& theme) {
+                                 const Theme& theme,
+                                 std::vector<WheelTipRegion>* regions) {
     if (area.width <= 0.0f || area.height <= 0.0f) {
         return LIBLIUI_RESULT_OK;
     }
@@ -2661,7 +2714,8 @@ libliui_result draw_western_page(const Canvas& canvas,
         return LIBLIUI_RESULT_OK;
     }
     return draw_western_page_at(canvas, view, theme, area.x + viewport.x,
-                                area.y + viewport.y, viewport.scale);
+                                area.y + viewport.y, viewport.scale,
+                                regions);
 }
 
 libliui_result draw_western_comparison_page(

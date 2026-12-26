@@ -274,7 +274,7 @@ ctest --test-dir build-app --output-on-failure
   真实 DE440s 排盘、命/身、
   十一曜表（含庙旺）、方向键切换时支/身宫法、`[`/`]` 与 `,`/`.` 的应用内
   步进年柱/月支、面板年/月/时步进按钮、显式 TDB/UT1、`--utc`/`--ut1`
-  民用时刻、干支下拉选择器、七政/西洋/比较盘星曜点选提示、七政星名标签、
+  民用时刻、干支下拉选择器、七政/西洋/比较盘星曜点选提示、七政/西洋星名标签、
   星格外环、神煞环、流年神煞环、大限起岁环、二十八宿带与十二宫环标签
   与中心摘要、西洋/比较盘星座带与宫位环点击提示、星盘/四柱时刻滚轮日/
   时步进、时支参数与 PNG
@@ -604,8 +604,8 @@ ctest --test-dir build-app --output-on-failure
   星格外环、神煞环、流年神煞环、大限起岁环、二十八宿带与十二宫环标签
   与中心摘要、西洋与比较盘星座带/宫位环提示已由 ADR-0124/ADR-0125/
   ADR-0126/ADR-0127/ADR-0128/ADR-0129/ADR-0130/ADR-0131/ADR-0132/
-  ADR-0133/ADR-0134/ADR-0135/ADR-0136 实现，西洋盘星名/相位提示与
-  比较盘双列星名/相位提示、悬停尚未实现）、应用安装与
+  ADR-0133/ADR-0134/ADR-0135/ADR-0136/ADR-0137 实现，西洋盘相位提示与
+  中心提示、比较盘双列星名/相位提示、悬停尚未实现）、应用安装与
   视觉回归也尚未
   实现；盘种菜单、西洋
   本命盘单页与时间/地点输入面板、太阳/太阴返照盘、流年叠盘领域与
@@ -628,6 +628,26 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋盘星名标签点击提示（2026-12-26，已实现）**：
+  `Marker`/`ExtraBodyMarker` 保存提示文本；星曜行复用
+  `western_body_tip_text(row, prefix)`，福点标签为“prefix 福 · 文本”。
+  `draw_body_markers` 增加可选 `regions`/`prefix`，绘制标签后按最终
+  `label_radius`、实测宽度与 `text_metrics` 高度生成窗口坐标命中矩形
+  （边距 `0.5 * scale`）；双轮内圈前缀“内圈”、外圈按盘种为
+  “外圈 流年/推运/关系/太阳弧”，与圆点提示一致。`draw_western_wheel_at`
+  与 `draw_western_page` 输出列表，`ShellState` 新增
+  `western_body_regions` 并在每次绘制前清空；外壳顺序为星曜圆点 →
+  星名标签矩形 → 星座带/宫位环。真实 LAP 单轮点击太阳标签
+  (1027,507) 得“太阳 · 狮子 9°30′ · 6宫 · 顺 0.96°/日”、月亮标签
+  (860,242) 得“月亮 · 天蝎 9°11′ · 8宫 · 顺 11.86°/日”；流年双轮
+  内圈月亮标签 (854,269) 得“内圈 月亮 · …”，外圈太阳标签
+  (1027,507) 得“外圈 流年 太阳 · …”，内/外圈福点标签
+  (809,264)/(809,236) 分别为“内圈 福 · 天蝎 22°36′”与“外圈 流年
+  福 · 天蝎 22°36′”；点击空白和标签/圆点间空白均为空。既有七政、西洋
+  与比较盘截图不变，新增西洋星名标签提示截图。来源：
+  `app/src/western_page.*`、`app/src/shell.*`、`app/src/shell.hpp`；
+  决定见 [ADR-0137](docs/adr/0137-western-body-label-tip.md)、
+  `docs/APP.md`、`docs/LAP.md`、`docs/JAVA-RENDERING.md` 与 `README.md`。
 - **西洋比较盘双列环点击提示（2026-12-26，已实现）**：
   `western_comparison_ring_tip_at` 经 `fit_page_viewport` 换算窗口
   坐标后对两列分别调用 `western_wheel_ring_tip_at`，使用各自中心
@@ -3044,4 +3064,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0134](docs/adr/0134-qizheng-center-tip.md)
 - [ADR-0135](docs/adr/0135-western-ring-tip.md)
 - [ADR-0136](docs/adr/0136-western-comparison-ring-tip.md)
+- [ADR-0137](docs/adr/0137-western-body-label-tip.md)
 - [NOTICE.md](NOTICE.md)
