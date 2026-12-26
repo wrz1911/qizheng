@@ -7,6 +7,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "qizheng/ephemeris.hpp"
@@ -2134,5 +2135,90 @@ lunar_phase_name(LunarPhaseKind kind) noexcept;
 lunar_phase_times(const EphemerisProvider& provider,
                   double start_jd_tdb,
                   double end_jd_tdb);
+
+/// 龙首盘（draconic chart）结果。
+///
+/// `chart` 为按北交点黄经整体平移后的盘：十曜、上升、中天与十二宫头都
+/// 减去同一节点黄经，星座内度数随之重算；星体黄纬/速度/逆行、相位表与
+/// 落宫编号保持不变。`chart.request` 与 `orientation` 仍保留本命来源，
+/// 用于标识原盘请求，不代表节点平移后的新观测时刻。
+struct DraconicChart {
+    Chart chart;
+    double node_longitude_deg = 0.0;
+    NodeModel node_model = NodeModel::TrueNode;
+
+    DraconicChart(Chart chart_value, double node_longitude,
+                  NodeModel model)
+        : chart(std::move(chart_value)),
+          node_longitude_deg(node_longitude),
+          node_model(model) {}
+};
+
+/// 由本命盘构建龙首盘。
+///
+/// 取 `natal.request.jd_tdb` 时 `provider.lunar_points` 的北交点
+/// （`node_model` 选择真交点或平交点），从十曜、上升/中天与十二宫头
+/// 黄经中整体减去该节点黄经（模 360）。相位表与落宫编号直接保留：
+/// 整体平移不改变星体间角距与宫头相对关系。要求 `node_model` 为
+/// `TrueNode` 或 `MeanNode`，本命时间/十曜/上升/中天/十二宫头有限且
+/// 十曜齐全，节点黄经有限；provider 失败时返回错误，错误带
+/// `draconic chart` 上下文。不修改 `natal`，不重算星体黄纬/速度/
+/// 相位，不接入盘面、界面或 LAP；不处理南交点起盘或显式节点黄经。
+[[nodiscard]] std::expected<DraconicChart, std::string>
+build_draconic_chart(
+    const EphemerisProvider& provider,
+    const Chart& natal,
+    NodeModel node_model = NodeModel::TrueNode);
+
+/// 泛音盘选项；`aspect_orbs` 决定泛音盘中十二锚点之间的相位集合与容许度，
+/// 默认沿用 `AspectOrbs` 的主要五项。
+struct HarmonicChartOptions {
+    AspectOrbs aspect_orbs{};
+};
+
+/// 泛音盘中的一个锚点位置。
+struct HarmonicPoint {
+    ChartPoint point = ChartPoint::Sun;
+    double longitude_deg = 0.0;
+    ZodiacPosition zodiac{};
+};
+
+/// 泛音盘中的一条相位；只由十二锚点两两匹配产生。
+struct HarmonicAspect {
+    ChartPoint first = ChartPoint::Sun;
+    ChartPoint second = ChartPoint::Moon;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 泛音盘结果：谐波数、采用的容许度与变换后的十二锚点/相位。
+///
+/// `harmonic` 为大于等于 1 且不超过 360 的整数；`points` 按 `ChartPoint`
+/// 枚举序保存十曜、上升与中天；`aspects` 按 `first < second` 的锚点对
+/// 顺序排列，每对最多一条最佳匹配。不保存宫头或落宫，因为宫头不随谐波
+/// 变换、也不参与本结果。
+struct HarmonicChart {
+    std::uint32_t harmonic = 1;
+    AspectOrbs aspect_orbs{};
+    std::array<HarmonicPoint, kChartPointCount> points{};
+    std::vector<HarmonicAspect> aspects;
+};
+
+/// 由本命盘构建泛音盘（harmonic chart）。
+///
+/// 将十曜、上升与中天的归一化黄经乘以整数 `harmonic` 后归一到
+/// `[0,360)`，重算星座内度数，并在十二锚点之间按 `options.aspect_orbs`
+/// 求相位。谐波数须在 1..360；只读取十二锚点的归一化黄经，不读取宫头、
+/// 黄纬、地点、相位表或地球定向，不调用星历、不修改 `Chart`。十曜、
+/// 上升与中天须齐全且黄经有限，容许度或谐波数非法时返回错误；错误带
+/// `harmonic chart` 上下文。不生成宫头/落宫、不解释谐波含义、不接入
+/// 盘面、界面或 LAP。
+[[nodiscard]] std::expected<HarmonicChart, std::string>
+build_harmonic_chart(
+    const Chart& chart,
+    std::uint32_t harmonic,
+    const HarmonicChartOptions& options = {});
 
 }  // namespace qizheng::western

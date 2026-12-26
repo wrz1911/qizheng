@@ -83,6 +83,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 古典特殊度数领域 API（未接入盘面）、
 > 光线围攻领域 API（未接入盘面）、
 > 固定恒星目录与视位置/合相接触领域 API（位于星历目标，未接入盘面）、
+> 龙首盘与泛音盘领域 API（未接入盘面）、
 > 尊贵评分与宫神星领域 API（未接入盘面）、
 > 映点与赤纬领域 API（未接入盘面）、
 > 落宫；盘种菜单、西洋本命盘单页、应用内时间/地点输入、太阳/太阴返照
@@ -190,6 +191,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 西洋尊贵评分与宫神星领域：新增 `DignityScore`、`DignityScoreSet`、`dignity_scores`、`SyzygyKind`、`PrenatalSyzygy`、`prenatal_syzygy`、`AlmutenPlaceKind`、`AlmutenPlace`、`AlmutenFigurisSet` 与 `almuten_figuris`；实现 Lilly 尊贵评分、出生前朔望搜索，以及太阳、月亮、上升、福点、朔望五处宫神星；朔望采用月亮黄经；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0167](docs/adr/0167-western-dignity-scores-almuten.md)；
 - [x] 西洋映点与赤纬领域：新增 `ChartPoint` 别名、`AntiscionPosition`、`AntiscionSet`、`AntiscionContact`、`DeclinationPosition`、`DeclinationSet`、`DeclinationAspect`、`antiscion_positions`、`antiscion_contacts`、`declination_positions` 与 `declination_aspects` 等接口；实现映点/对映点及直接接触、赤纬位置与平行/反平行；允许按显式选项覆盖入口默认容许度；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0164](docs/adr/0164-western-antiscia-declination.md)；
 - [x] 西洋固定恒星目录与视位置/合相接触：新增 `include/qizheng/western_stars.hpp`、`FixedStar`（60 颗 BSC5 子集，ADR-0192）、`FixedStarDefinition`、`FixedStarPosition` 与 `FixedStarContact*`；实现 `fixed_star_catalog`/`name`/`designation`、`fixed_star_position`（线性自行、周年光行差、IAU 2006 岁差与 IAU 2000B 章动）与 `fixed_star_contacts`（十曜/上升/中天黄经合相）；数据源 BSC5，派生表 `src/fixed_stars.inc`；实现属于 `qizheng_ephemeris`；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；真实 DE440s 测试；见 [ADR-0192](docs/adr/0192-western-fixed-stars.md)；
+- [x] 西洋龙首盘与泛音盘领域：新增 `DraconicChart`/`build_draconic_chart` 与 `HarmonicChartOptions`/`HarmonicPoint`/`HarmonicAspect`/`HarmonicChart`/`build_harmonic_chart`；龙首盘按真/平北交点整体平移十曜、上升/中天与十二宫头并保留相位/落宫；泛音盘变换十二锚点（谐波 1..360）并按 `AspectOrbs` 重算相位、不使用宫头；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0194](docs/adr/0194-western-draconic-harmonic-charts.md)；
 - [x] 西洋相位扩展与可选容许度：`AspectKind` 在原有五项后追加半六合 30°、半刑 45°、五分相 72°、补八分相 135°、补五分相 144°、梅花相 150°；`AspectOrbs` 为六种次相位各增一个默认空的 `std::optional<double>` 字段，赋值非负后参与匹配；流年、次限推运与太阳弧的精确相位搜索选项也接受 `aspect_orbs`，默认仍只搜索主相位，启用后按精确命中返回、不按容许度截断；默认相位集合、应用界面、LAP 与截图不变；领域测试核对默认 6 条、启用后 14 条、六种次相位逐一匹配、三类搜索启用后的结果与非法容许度；见 [ADR-0156](docs/adr/0156-western-secondary-aspects.md)；
 - [x] 西洋宫制补齐：`HouseSystem` 追加 Koch、Equal(MC)、Morinus、Topocentric；Koch 以中天半日弧三分并求各偏移上升点，极圈返回错误；Equal(MC) 以中天为第 10 宫头每 30° 一宫；Morinus 将天赤道 30° 分点投影到黄道且不依赖纬度；Topocentric 按 Polich–Page 极因子公式计算；领域测试以六组地点核对四种宫制全部 12 宫头（阈值 `1e-4°`），并核对 Koch 66°N 成功、67°N 报错；应用仅补名称映射，界面选择器、LAP 与截图不变；见 [ADR-0157](docs/adr/0157-western-house-systems-completion.md)；
 - [x] 西洋返照时刻与时间换算：`western::find_return` 查找太阳/太阴视黄经回到本命黄经的最近时刻；`ut1_jd_from_tdb` 按离线 ΔT 年表求 TDB→UT1；
@@ -407,6 +409,11 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   `fixed_star_contacts(provider, chart, options)`：60 颗 BSC5 固定恒星
   目录、名称与 Bayer 缩写、日期视位置与十曜/上升/中天黄经合相接触；
   需要链接 `Qizheng::Ephemeris`；见 [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::build_draconic_chart(provider, natal, node_model)`：
+  由本命盘与真/平北交点构建龙首盘（整体平移十曜、上升/中天与十二
+  宫头，保留相位/落宫）；`build_harmonic_chart(chart, harmonic,
+  options)`：变换十曜/上升/中天十二锚点并重算相位；不写入本命盘，
+  见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::special_degree_at(longitude_deg)` /
   `special_degree_positions(chart)`：按 Lilly 古典度表求陷度（deep/
   pitted）、慢病（lame/deficient/Azimene）与增福（increasing fortune）
@@ -795,6 +802,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0191](docs/adr/0191-western-ray-besiegement.md)：西洋光线围攻（Ray Besiegement）
 - [ADR-0192](docs/adr/0192-western-fixed-stars.md)：西洋固定恒星表与视位置/合相接触
 - [ADR-0193](docs/adr/0193-western-progression-charts.md)：西洋次限与三限推运盘领域构建
+- [ADR-0194](docs/adr/0194-western-draconic-harmonic-charts.md)：西洋龙首盘与泛音盘领域构建
 - [ADR-0127](docs/adr/0127-qizheng-star-pattern-ring-tip.md)：七政星格外环标签点击提示
 - [ADR-0128](docs/adr/0128-qizheng-shensha-ring-tip.md)：七政神煞环标签点击提示
 - [ADR-0129](docs/adr/0129-qizheng-flow-shensha-ring-tip.md)：七政流年神煞环标签点击提示
@@ -821,7 +829,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/APP.md](docs/APP.md)：libliui 应用首版、构建运行、界面口径与限制
 - [docs/JAVA-RENDERING.md](docs/JAVA-RENDERING.md)：Java 版 Moira 排盘渲染的行为参考与对齐状态
 - [docs/LAP.md](docs/LAP.md)：应用 LAP 启动、语义对象、命令、输入注入与截图
-- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、上升/中天、宫位制、本命盘、重置盘、戴维森时空盘、马盘、返照时刻、流年叠盘与相位范围搜索、次限推运时间键与相位搜索、三限推运 T I 时间键与相位搜索、次限/三限推运盘构建（星历目标）、关系盘与组合中点盘（含参考地点宫头法）、固定恒星目录与视位置/合相接触（星历目标）、太阳出没与行星时（星历目标）、月相时刻、星体升落与中天（星历目标）领域与应用返照/流年/推运/组合盘/关系盘/比较盘
+- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、上升/中天、宫位制、本命盘、重置盘、戴维森时空盘、马盘、返照时刻、流年叠盘与相位范围搜索、次限推运时间键与相位搜索、三限推运 T I 时间键与相位搜索、次限/三限推运盘构建（星历目标）、关系盘与组合中点盘（含参考地点宫头法）、固定恒星目录与视位置/合相接触（星历目标）、龙首盘与泛音盘、太阳出没与行星时（星历目标）、月相时刻、星体升落与中天（星历目标）领域与应用返照/流年/推运/组合盘/关系盘/比较盘
 - [docs/ASTRONOMY.md](docs/ASTRONOMY.md)：当前天文归算范围、公式与精度边界
 - [NOTICE.md](NOTICE.md)：第三方来源与许可
 

@@ -9663,6 +9663,207 @@ int main() {
         }
     }
 
+    {
+        const auto special_tt =
+            qizheng::tt_jd_from_tdb(kJd);
+        const auto special_ut1 =
+            qizheng::ut1_jd_from_tdb(kJd);
+        if (!special_tt || !special_ut1) {
+            std::puts(
+                "special chart time conversion failed");
+            ++failures;
+        } else {
+            const auto natal =
+                qizheng::western::build_chart(
+                    *ephemeris,
+                    qizheng::western::ChartRequest{
+                        kJd, *special_ut1,
+                        *special_tt,
+                        qizheng::GeoLocation{
+                            39.9042, 116.4074}});
+            if (!natal) {
+                std::fprintf(
+                    stderr,
+                    "special chart natal: %s\n",
+                    natal.error().c_str());
+                ++failures;
+            } else {
+                const auto draconic =
+                    qizheng::western::
+                        build_draconic_chart(
+                            *ephemeris, *natal,
+                            qizheng::western::
+                                NodeModel::TrueNode);
+                const auto lunar =
+                    ephemeris->lunar_points(kJd);
+                bool draconic_ok =
+                    draconic && lunar &&
+                    near(draconic->node_longitude_deg,
+                         normalize_degrees(
+                             lunar->true_node_deg),
+                         1e-9) &&
+                    near(draconic->chart.request
+                             .jd_tdb,
+                         kJd, 1e-12) &&
+                    near(draconic->chart.request
+                             .jd_ut1,
+                         natal->request.jd_ut1,
+                         1e-12) &&
+                    near(draconic->chart.request
+                             .jd_tt,
+                         natal->request.jd_tt,
+                         1e-12) &&
+                    draconic->chart.aspects.size() ==
+                        natal->aspects.size();
+                if (draconic_ok) {
+                    for (std::size_t index = 0;
+                         index <
+                         qizheng::western::kBodyCount;
+                         ++index) {
+                        const auto& source =
+                            natal->bodies[index];
+                        const auto& target =
+                            draconic->chart.bodies[index];
+                        const double expected =
+                            normalize_degrees(
+                                source.ecliptic
+                                        .longitude_deg -
+                                draconic
+                                    ->node_longitude_deg);
+                        const auto zodiac =
+                            qizheng::western::
+                                zodiac_position(
+                                    expected);
+                        if (!zodiac ||
+                            !near(target.ecliptic
+                                      .longitude_deg,
+                                  expected, 1e-9) ||
+                            target.zodiac.sign !=
+                                zodiac->sign ||
+                            !near(
+                                target.zodiac
+                                    .degree_in_sign,
+                                zodiac
+                                    ->degree_in_sign,
+                                1e-9) ||
+                            !near(
+                                target.ecliptic
+                                    .latitude_deg,
+                                source.ecliptic
+                                    .latitude_deg,
+                                1e-12) ||
+                            !near(
+                                target
+                                    .longitude_speed_deg_per_day,
+                                source
+                                    .longitude_speed_deg_per_day,
+                                1e-12) ||
+                            target.house !=
+                                source.house ||
+                            target.retrograde !=
+                                source.retrograde) {
+                            draconic_ok = false;
+                            break;
+                        }
+                    }
+                }
+                if (draconic_ok) {
+                    for (std::size_t index = 0;
+                         index <
+                         qizheng::western::kHouseCount;
+                         ++index) {
+                        if (!near(
+                                draconic->chart.houses
+                                    .cusp_longitudes_deg
+                                        [index],
+                                normalize_degrees(
+                                    natal->houses
+                                        .cusp_longitudes_deg
+                                            [index] -
+                                    draconic
+                                        ->node_longitude_deg),
+                                1e-9)) {
+                            draconic_ok = false;
+                            break;
+                        }
+                    }
+                }
+                if (!draconic_ok) {
+                    std::puts(
+                        "draconic chart JPL mismatch");
+                    ++failures;
+                }
+                const auto harmonic =
+                    qizheng::western::
+                        build_harmonic_chart(
+                            *natal, 5);
+                bool harmonic_ok =
+                    harmonic &&
+                    harmonic->harmonic == 5;
+                std::array<double,
+                           qizheng::western::
+                               kChartPointCount>
+                    source_longitudes{};
+                for (std::size_t index = 0;
+                     index <
+                     qizheng::western::kBodyCount;
+                     ++index) {
+                    source_longitudes[index] =
+                        natal->bodies[index]
+                            .ecliptic.longitude_deg;
+                }
+                source_longitudes[10] =
+                    natal->angles.ascendant_deg;
+                source_longitudes[11] =
+                    natal->angles.midheaven_deg;
+                if (harmonic_ok) {
+                    for (std::size_t index = 0;
+                         index <
+                         source_longitudes.size();
+                         ++index) {
+                        const double expected =
+                            normalize_degrees(
+                                5.0 *
+                                normalize_degrees(
+                                    source_longitudes
+                                        [index]));
+                        const auto& point =
+                            harmonic->points[index];
+                        const auto zodiac =
+                            qizheng::western::
+                                zodiac_position(
+                                    expected);
+                        if (!zodiac ||
+                            point.point !=
+                                static_cast<
+                                    qizheng::western::
+                                        ChartPoint>(
+                                    index) ||
+                            !near(
+                                point.longitude_deg,
+                                expected, 1e-9) ||
+                            point.zodiac.sign !=
+                                zodiac->sign ||
+                            !near(
+                                point.zodiac
+                                    .degree_in_sign,
+                                zodiac
+                                    ->degree_in_sign,
+                                1e-9)) {
+                            harmonic_ok = false;
+                            break;
+                        }
+                    }
+                }
+                if (!harmonic_ok) {
+                    std::puts(
+                        "harmonic chart JPL mismatch");
+                    ++failures;
+                }
+            }
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d chart JPL test(s) failed\n", failures);
         return 1;

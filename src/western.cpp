@@ -6919,4 +6919,161 @@ lunar_phase_times(const EphemerisProvider& provider,
     return deduplicated;
 }
 
+std::expected<DraconicChart, std::string>
+build_draconic_chart(
+    const EphemerisProvider& provider,
+    const Chart& natal,
+    NodeModel node_model) {
+    constexpr std::string_view kFeature =
+        "draconic chart";
+    if (!std::isfinite(natal.request.jd_tdb)) {
+        return std::unexpected(
+            std::string(kFeature) +
+            ": natal jd_tdb must be finite");
+    }
+    if (node_model != NodeModel::TrueNode &&
+        node_model != NodeModel::MeanNode) {
+        return std::unexpected(
+            std::string(kFeature) +
+            ": node model is invalid");
+    }
+    const auto lunar =
+        provider.lunar_points(natal.request.jd_tdb);
+    if (!lunar) {
+        return std::unexpected(
+            std::string(kFeature) + ": " +
+            lunar.error());
+    }
+    const double raw_node =
+        node_model == NodeModel::TrueNode
+            ? lunar->true_node_deg
+            : lunar->mean_node_deg;
+    if (!std::isfinite(raw_node)) {
+        return std::unexpected(
+            std::string(kFeature) +
+            ": node longitude must be finite");
+    }
+    const double node_longitude =
+        normalize_degrees(raw_node);
+    const auto longitudes =
+        collect_point_longitudes(natal, kFeature);
+    if (!longitudes) {
+        return std::unexpected(longitudes.error());
+    }
+    for (const double cusp :
+         natal.houses.cusp_longitudes_deg) {
+        if (!std::isfinite(cusp)) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " require finite house cusps");
+        }
+    }
+    Chart transformed = natal;
+    for (auto& body : transformed.bodies) {
+        if (!std::isfinite(
+                body.ecliptic.longitude_deg)) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " require finite body longitudes");
+        }
+        body.ecliptic.longitude_deg =
+            normalize_degrees(
+                body.ecliptic.longitude_deg -
+                node_longitude);
+        const auto zodiac = zodiac_position(
+            body.ecliptic.longitude_deg);
+        if (!zodiac) {
+            return std::unexpected(
+                std::string(kFeature) + ": " +
+                zodiac.error());
+        }
+        body.zodiac = *zodiac;
+    }
+    transformed.angles.ascendant_deg =
+        normalize_degrees(
+            transformed.angles.ascendant_deg -
+            node_longitude);
+    transformed.angles.midheaven_deg =
+        normalize_degrees(
+            transformed.angles.midheaven_deg -
+            node_longitude);
+    for (double& cusp :
+         transformed.houses.cusp_longitudes_deg) {
+        cusp = normalize_degrees(
+            cusp - node_longitude);
+    }
+    return DraconicChart{
+        std::move(transformed), node_longitude,
+        node_model};
+}
+
+std::expected<HarmonicChart, std::string>
+build_harmonic_chart(
+    const Chart& chart,
+    std::uint32_t harmonic,
+    const HarmonicChartOptions& options) {
+    constexpr std::string_view kFeature =
+        "harmonic chart";
+    if (harmonic < 1 || harmonic > 360) {
+        return std::unexpected(
+            std::string(kFeature) +
+            ": harmonic must be between 1 and 360");
+    }
+    if (const auto valid =
+            validate_aspect_orbs(options.aspect_orbs);
+        !valid) {
+        return std::unexpected(
+            std::string(kFeature) + ": " +
+            valid.error());
+    }
+    const auto longitudes =
+        collect_point_longitudes(chart, kFeature);
+    if (!longitudes) {
+        return std::unexpected(longitudes.error());
+    }
+    HarmonicChart result;
+    result.harmonic = harmonic;
+    result.aspect_orbs = options.aspect_orbs;
+    for (std::size_t index = 0;
+         index < kChartPointCount; ++index) {
+        const double original =
+            normalize_degrees((*longitudes)[index]);
+        const double transformed =
+            normalize_degrees(
+                static_cast<double>(harmonic) *
+                original);
+        const auto zodiac =
+            zodiac_position(transformed);
+        if (!zodiac) {
+            return std::unexpected(
+                std::string(kFeature) + ": " +
+                zodiac.error());
+        }
+        result.points[index] = HarmonicPoint{
+            static_cast<ChartPoint>(index),
+            transformed, *zodiac};
+    }
+    for (std::size_t first = 0;
+         first < kChartPointCount; ++first) {
+        for (std::size_t second = first + 1;
+             second < kChartPointCount; ++second) {
+            const auto match = match_aspect(
+                result.points[first].longitude_deg,
+                result.points[second].longitude_deg,
+                options.aspect_orbs);
+            if (!match) {
+                continue;
+            }
+            result.aspects.push_back(HarmonicAspect{
+                static_cast<ChartPoint>(first),
+                static_cast<ChartPoint>(second),
+                match->kind,
+                match->exact_angle_deg,
+                match->separation_deg,
+                match->orb_deg});
+        }
+    }
+    return result;
+}
+
 }  // namespace qizheng::western

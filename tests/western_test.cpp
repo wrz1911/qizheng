@@ -12164,6 +12164,560 @@ int main() {
                 missing_ray_body));
     }
 
+    {
+        using qizheng::Body;
+        using qizheng::western::AspectKind;
+        using qizheng::western::ChartPoint;
+        using qizheng::western::NodeModel;
+
+        StubProvider special_provider;
+        const auto lunar =
+            special_provider.lunar_points(kStubBaseJd);
+        const std::array<double, 12> base_longitudes = {
+            0.0,   12.0,  18.0,  24.0,  36.0,  50.0,
+            70.0,  90.0,  100.0, 110.0, 0.0,   10.0,
+        };
+        const auto make_special_chart =
+            [&](bool valid_cusps) {
+                const qizheng::western::ChartRequest
+                    request{
+                        kStubBaseJd, kStubBaseJd,
+                        kStubBaseJd,
+                        qizheng::GeoLocation{0.0, 0.0}};
+                qizheng::western::Chart chart{
+                    request,
+                    qizheng::EarthOrientation{},
+                    qizheng::western::Angles{},
+                    qizheng::western::HouseCusps{},
+                    {},
+                    {}};
+                for (std::size_t index = 0;
+                     index < qizheng::western::kBodyCount;
+                     ++index) {
+                    chart.bodies[index].body =
+                        qizheng::western::kBodyOrder[index];
+                    chart.bodies[index].ecliptic
+                        .longitude_deg =
+                        base_longitudes[index];
+                    chart.bodies[index].ecliptic
+                        .latitude_deg = 0.0;
+                    chart.bodies[index]
+                        .longitude_speed_deg_per_day = 0.0;
+                    chart.bodies[index].house =
+                        static_cast<std::uint8_t>(
+                            index + 1);
+                }
+                chart.angles.ascendant_deg =
+                    base_longitudes[10];
+                chart.angles.midheaven_deg =
+                    base_longitudes[11];
+                for (std::size_t index = 0;
+                     index <
+                     qizheng::western::kHouseCount;
+                     ++index) {
+                    chart.houses
+                        .cusp_longitudes_deg[index] =
+                        valid_cusps
+                            ? 30.0 *
+                                  static_cast<double>(
+                                      index)
+                            : std::nan("");
+                }
+                chart.aspects.push_back(
+                    qizheng::western::Aspect{
+                        Body::Sun, Body::Uranus,
+                        AspectKind::Square, 90.0,
+                        90.0, 0.0});
+                return chart;
+            };
+        const auto base_chart =
+            make_special_chart(true);
+        if (!lunar) {
+            std::puts(
+                "special chart lunar points failed");
+            ++failures;
+        } else {
+            const auto check_draconic =
+                [&](NodeModel node_model,
+                    double node_longitude) {
+                    const auto draconic =
+                        qizheng::western::
+                            build_draconic_chart(
+                                special_provider,
+                                base_chart,
+                                node_model);
+                    if (!draconic ||
+                        draconic->node_model !=
+                            node_model ||
+                        !near_abs(
+                            draconic
+                                ->node_longitude_deg,
+                            normalize_degrees(
+                                node_longitude),
+                            1e-9) ||
+                        !near_abs(
+                            draconic->chart.request
+                                .jd_tdb,
+                            kStubBaseJd, 1e-12) ||
+                        !near_abs(
+                            draconic->chart.request
+                                .jd_ut1,
+                            kStubBaseJd, 1e-12) ||
+                        !near_abs(
+                            draconic->chart.request
+                                .jd_tt,
+                            kStubBaseJd, 1e-12) ||
+                        draconic->chart.aspects.size() !=
+                            1) {
+                        std::puts(
+                            "draconic chart header mismatch");
+                        ++failures;
+                        return;
+                    }
+                    const double node =
+                        normalize_degrees(node_longitude);
+                    for (std::size_t index = 0;
+                         index <
+                         qizheng::western::kBodyCount;
+                         ++index) {
+                        const auto& body =
+                            draconic->chart.bodies[index];
+                        const double expected =
+                            normalize_degrees(
+                                base_longitudes[index] -
+                                node);
+                        const auto zodiac =
+                            qizheng::western::
+                                zodiac_position(
+                                    expected);
+                        if (!zodiac ||
+                            !near_abs(
+                                body.ecliptic
+                                    .longitude_deg,
+                                expected, 1e-9) ||
+                            body.zodiac.sign !=
+                                zodiac->sign ||
+                            !near_abs(
+                                body.zodiac
+                                    .degree_in_sign,
+                                zodiac
+                                    ->degree_in_sign,
+                                1e-9) ||
+                            !near_abs(
+                                body.ecliptic
+                                    .latitude_deg,
+                                0.0, 1e-12) ||
+                            !near_abs(
+                                body.longitude_speed_deg_per_day,
+                                0.0, 1e-12) ||
+                            body.retrograde ||
+                            body.house !=
+                                static_cast<
+                                    std::uint8_t>(
+                                    index + 1)) {
+                            std::fprintf(
+                                stderr,
+                                "draconic body %zu mismatch\n",
+                                index);
+                            ++failures;
+                        }
+                    }
+                    if (!near_abs(
+                            draconic->chart.angles
+                                .ascendant_deg,
+                            normalize_degrees(
+                                base_longitudes[10] -
+                                node),
+                            1e-9) ||
+                        !near_abs(
+                            draconic->chart.angles
+                                .midheaven_deg,
+                            normalize_degrees(
+                                base_longitudes[11] -
+                                node),
+                            1e-9)) {
+                        std::puts(
+                            "draconic angle mismatch");
+                        ++failures;
+                    }
+                    for (std::size_t index = 0;
+                         index <
+                         qizheng::western::kHouseCount;
+                         ++index) {
+                        if (!near_abs(
+                                draconic->chart
+                                    .houses
+                                    .cusp_longitudes_deg
+                                        [index],
+                                normalize_degrees(
+                                    30.0 *
+                                        static_cast<
+                                            double>(
+                                            index) -
+                                    node),
+                                1e-9)) {
+                            std::fprintf(
+                                stderr,
+                                "draconic cusp %zu mismatch\n",
+                                index);
+                            ++failures;
+                        }
+                    }
+                    const auto& aspect =
+                        draconic->chart.aspects
+                            .front();
+                    if (aspect.first != Body::Sun ||
+                        aspect.second != Body::Uranus ||
+                        aspect.kind !=
+                            AspectKind::Square ||
+                        !near_abs(
+                            aspect.orb_deg, 0.0,
+                            1e-12)) {
+                        std::puts(
+                            "draconic aspect copy mismatch");
+                        ++failures;
+                    }
+                };
+            check_draconic(NodeModel::TrueNode,
+                           lunar->true_node_deg);
+            check_draconic(NodeModel::MeanNode,
+                           lunar->mean_node_deg);
+
+            failures += expect_error(
+                "draconic invalid node model",
+                qizheng::western::
+                    build_draconic_chart(
+                        special_provider, base_chart,
+                        static_cast<NodeModel>(99)));
+            StubProvider failing_special =
+                special_provider;
+            failing_special.fail_lunar_points = true;
+            failures += expect_error(
+                "draconic provider failure",
+                qizheng::western::
+                    build_draconic_chart(
+                        failing_special, base_chart));
+            StubProvider non_finite_node =
+                special_provider;
+            non_finite_node.lunar_longitudes[1] =
+                std::nan("");
+            failures += expect_error(
+                "draconic non-finite node",
+                qizheng::western::
+                    build_draconic_chart(
+                        non_finite_node, base_chart,
+                        NodeModel::MeanNode));
+            auto missing_special_body =
+                base_chart;
+            missing_special_body.bodies[0].body =
+                Body::Uranus;
+            failures += expect_error(
+                "draconic missing body",
+                qizheng::western::
+                    build_draconic_chart(
+                        special_provider,
+                        missing_special_body));
+            auto non_finite_special_body =
+                base_chart;
+            non_finite_special_body.bodies[2]
+                .ecliptic.longitude_deg =
+                std::nan("");
+            failures += expect_error(
+                "draconic non-finite body",
+                qizheng::western::
+                    build_draconic_chart(
+                        special_provider,
+                        non_finite_special_body));
+            auto non_finite_special_angle =
+                base_chart;
+            non_finite_special_angle.angles
+                .ascendant_deg = std::nan("");
+            failures += expect_error(
+                "draconic non-finite angle",
+                qizheng::western::
+                    build_draconic_chart(
+                        special_provider,
+                        non_finite_special_angle));
+            auto non_finite_special_cusp =
+                base_chart;
+            non_finite_special_cusp.houses
+                .cusp_longitudes_deg[3] =
+                std::nan("");
+            failures += expect_error(
+                "draconic non-finite cusp",
+                qizheng::western::
+                    build_draconic_chart(
+                        special_provider,
+                        non_finite_special_cusp));
+        }
+
+        struct ExpectedHarmonicMatch {
+            AspectKind kind = AspectKind::Conjunction;
+            double exact = 0.0;
+            double separation = 0.0;
+            double orb = 0.0;
+        };
+        const auto expected_match =
+            [](double first, double second)
+            -> std::optional<
+                ExpectedHarmonicMatch> {
+            constexpr std::array<AspectKind, 5>
+                kKinds = {
+                    AspectKind::Conjunction,
+                    AspectKind::Sextile,
+                    AspectKind::Square,
+                    AspectKind::Trine,
+                    AspectKind::Opposition,
+                };
+            constexpr std::array<double, 5>
+                kAngles = {0.0, 60.0, 90.0,
+                           120.0, 180.0};
+            constexpr std::array<double, 5>
+                kOrbs = {8.0, 6.0, 7.0, 7.0,
+                         8.0};
+            const double separation =
+                std::abs(std::remainder(
+                    first - second, 360.0));
+            std::optional<ExpectedHarmonicMatch>
+                best;
+            for (std::size_t index = 0;
+                 index < kKinds.size(); ++index) {
+                const double orb =
+                    std::abs(separation -
+                             kAngles[index]);
+                if (orb <= kOrbs[index] &&
+                    (!best || orb < best->orb)) {
+                    best = ExpectedHarmonicMatch{
+                        kKinds[index],
+                        kAngles[index],
+                        separation, orb};
+                }
+            }
+            return best;
+        };
+        const auto check_harmonic =
+            [&](std::uint32_t harmonic,
+                const qizheng::western::
+                    HarmonicChartOptions& options) {
+                const auto harmonic_chart =
+                    qizheng::western::
+                        build_harmonic_chart(
+                            base_chart, harmonic,
+                            options);
+                if (!harmonic_chart ||
+                    harmonic_chart->harmonic !=
+                        harmonic ||
+                    !near_abs(
+                        harmonic_chart->aspect_orbs
+                            .conjunction_deg,
+                        options.aspect_orbs
+                            .conjunction_deg,
+                        1e-12)) {
+                    std::puts(
+                        "harmonic chart header mismatch");
+                    ++failures;
+                    return;
+                }
+                std::array<double, 12>
+                    harmonic_longitudes{};
+                for (std::size_t index = 0;
+                     index <
+                     harmonic_longitudes.size();
+                     ++index) {
+                    harmonic_longitudes[index] =
+                        normalize_degrees(
+                            static_cast<double>(
+                                harmonic) *
+                            normalize_degrees(
+                                base_longitudes[index]));
+                    const auto& point =
+                        harmonic_chart->points[index];
+                    const auto zodiac =
+                        qizheng::western::
+                            zodiac_position(
+                                harmonic_longitudes[index]);
+                    if (!zodiac ||
+                        point.point !=
+                            static_cast<ChartPoint>(
+                                index) ||
+                        !near_abs(
+                            point.longitude_deg,
+                            harmonic_longitudes[index],
+                            1e-9) ||
+                        point.zodiac.sign !=
+                            zodiac->sign ||
+                        !near_abs(
+                            point.zodiac.degree_in_sign,
+                            zodiac->degree_in_sign,
+                            1e-9)) {
+                        std::fprintf(
+                            stderr,
+                            "harmonic point %zu mismatch\n",
+                            index);
+                        ++failures;
+                    }
+                }
+                std::vector<qizheng::western::
+                                HarmonicAspect>
+                    expected;
+                for (std::size_t first = 0;
+                     first <
+                     harmonic_longitudes.size();
+                     ++first) {
+                    for (std::size_t second =
+                             first + 1;
+                         second <
+                         harmonic_longitudes.size();
+                         ++second) {
+                        const auto match =
+                            expected_match(
+                                harmonic_longitudes[first],
+                                harmonic_longitudes[second]);
+                        if (!match) {
+                            continue;
+                        }
+                        expected.push_back(
+                            {static_cast<ChartPoint>(
+                                 first),
+                             static_cast<ChartPoint>(
+                                 second),
+                             match->kind,
+                             match->exact,
+                             match->separation,
+                             match->orb});
+                    }
+                }
+                if (harmonic_chart->aspects.size() !=
+                    expected.size()) {
+                    std::puts(
+                        "harmonic aspect count mismatch");
+                    ++failures;
+                    return;
+                }
+                for (std::size_t index = 0;
+                     index < expected.size();
+                     ++index) {
+                    const auto& actual =
+                        harmonic_chart
+                            ->aspects[index];
+                    const auto& want =
+                        expected[index];
+                    if (actual.first !=
+                            want.first ||
+                        actual.second !=
+                            want.second ||
+                        actual.kind != want.kind ||
+                        !near_abs(
+                            actual.exact_angle_deg,
+                            want.exact_angle_deg,
+                            1e-12) ||
+                        !near_abs(
+                            actual.separation_deg,
+                            want.separation_deg,
+                            1e-12) ||
+                        !near_abs(actual.orb_deg,
+                                  want.orb_deg,
+                                  1e-12)) {
+                        std::fprintf(
+                            stderr,
+                            "harmonic aspect %zu mismatch\n",
+                            index);
+                        ++failures;
+                    }
+                }
+            };
+        qizheng::western::HarmonicChartOptions
+            default_harmonic;
+        check_harmonic(5, default_harmonic);
+        check_harmonic(1, default_harmonic);
+        qizheng::western::HarmonicChartOptions
+            optional_harmonic;
+        optional_harmonic.aspect_orbs
+            .semi_sextile_deg = 5.0;
+        const auto optional_result =
+            qizheng::western::
+                build_harmonic_chart(
+                    base_chart, 5,
+                    optional_harmonic);
+        if (!optional_result) {
+            std::puts(
+                "harmonic optional aspect failed");
+            ++failures;
+        } else {
+            bool found = false;
+            for (const auto& aspect :
+                 optional_result->aspects) {
+                if (aspect.first ==
+                        ChartPoint::Moon &&
+                    aspect.second ==
+                        ChartPoint::Mercury &&
+                    aspect.kind ==
+                        AspectKind::SemiSextile) {
+                    found = true;
+                }
+            }
+            if (!found) {
+                std::puts(
+                    "harmonic optional aspect missing");
+                ++failures;
+            }
+        }
+        qizheng::western::HarmonicChartOptions
+            invalid_harmonic_orbs;
+        invalid_harmonic_orbs.aspect_orbs
+            .sextile_deg = -1.0;
+        failures += expect_error(
+            "harmonic invalid orbs",
+            qizheng::western::
+                build_harmonic_chart(
+                    base_chart, 5,
+                    invalid_harmonic_orbs));
+        failures += expect_error(
+            "harmonic zero harmonic",
+            qizheng::western::
+                build_harmonic_chart(base_chart, 0));
+        failures += expect_error(
+            "harmonic too large",
+            qizheng::western::
+                build_harmonic_chart(base_chart, 361));
+        auto missing_harmonic_body = base_chart;
+        missing_harmonic_body.bodies[1].body =
+            Body::Uranus;
+        failures += expect_error(
+            "harmonic missing body",
+            qizheng::western::
+                build_harmonic_chart(
+                    missing_harmonic_body, 5));
+        auto non_finite_harmonic_body =
+            base_chart;
+        non_finite_harmonic_body.bodies[2]
+            .ecliptic.longitude_deg =
+            std::nan("");
+        failures += expect_error(
+            "harmonic non-finite body",
+            qizheng::western::
+                build_harmonic_chart(
+                    non_finite_harmonic_body, 5));
+        auto non_finite_harmonic_angle =
+            base_chart;
+        non_finite_harmonic_angle.angles
+            .midheaven_deg = std::nan("");
+        failures += expect_error(
+            "harmonic non-finite angle",
+            qizheng::western::
+                build_harmonic_chart(
+                    non_finite_harmonic_angle, 5));
+        const auto without_houses =
+            make_special_chart(false);
+        if (!qizheng::western::
+                build_harmonic_chart(
+                    without_houses, 5)) {
+            std::puts(
+                "harmonic should ignore houses");
+            ++failures;
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

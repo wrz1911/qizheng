@@ -43,6 +43,8 @@
 宫神星等古典参数已有独立领域 API，尚未接入盘面或 LAP；详见下文各节。
 固定恒星目录、视位置与合相接触领域 API 已实现（ADR-0192，位于
 `qizheng_ephemeris`，60 颗 BSC5 子集），尚未接入盘面、恒星环或 LAP。
+龙首盘（draconic）与泛音盘（harmonic）领域构建已实现（ADR-0194），
+尚未接入盘面或 LAP。
 
 ## 已实现
 
@@ -822,6 +824,38 @@ Astrology》的“Two necessary tables of the signs”求三类古典特殊度�
 - 不实现更多恒星或完整 BSC5、恒星之间相位、非合相相位、黄纬接触、
   恒星升落/中天、视差/引力偏折/透视加速、恒星环界面、页面或 LAP。
   见 [ADR-0192](adr/0192-western-fixed-stars.md)。
+
+### 龙首盘与泛音盘（Draconic and Harmonic Charts）
+
+`western::build_draconic_chart(provider, natal, node_model = NodeModel::TrueNode)`
+构建龙首盘（核心库）：
+
+- 在 `natal.request.jd_tdb` 调用 `provider.lunar_points`，按
+  `node_model` 取真/平北交点黄经；从十曜、上升/中天与十二宫头黄经中
+  整体减去该节点黄经并归一到 `[0, 360)`，重算星体星座内度数；
+- `DraconicChart` 保存 `chart`、`node_longitude_deg` 与 `node_model`；
+  星体黄纬、速度、逆行、落宫编号、`Chart::aspects`、`request` 与
+  `orientation` 直接保留（整体平移不改变相对角距与宫头关系；
+  `request`/`orientation` 只是本命来源标识）；
+- 要求 `node_model` 为真/平交点、本命时间/十曜/上升/中天/十二宫头
+  有限且十曜齐全、节点黄经有限；provider 失败、节点非有限、缺星曜或
+  非有限字段返回错误，带 `draconic chart` 上下文；不修改 `natal`；
+- 不处理南交点起盘、显式节点黄经、重算相位、盘面、界面或 LAP。
+
+`western::build_harmonic_chart(chart, harmonic, options = {})` 构建泛音盘：
+
+- 选项 `HarmonicChartOptions { AspectOrbs aspect_orbs{}; }`；
+  `harmonic` 须为 1..360 的整数；
+- 将十曜、上升、中天（`ChartPoint` 十二锚点）的归一化黄经乘以
+  `harmonic` 后归一到 `[0, 360)`，重算星座内度数；不读取或变换宫头、
+  黄纬、地点、相位表或地球定向；
+- `HarmonicChart` 保存 `harmonic`、`aspect_orbs`、`points`（十二锚点）
+  与 `aspects`；在变换后的十二锚点之间按 `options.aspect_orbs` 的最佳
+  匹配求相位，结果按 `first < second` 的锚点对顺序排列；
+- 非法谐波数/容许度、缺锚点或非有限黄经返回错误，带
+  `harmonic chart` 上下文；不输出宫头/落宫、不解释谐波含义、不接入
+  盘面、界面或 LAP。见
+  [ADR-0194](adr/0194-western-draconic-harmonic-charts.md)。
 
 ### 返照时刻
 
@@ -2014,6 +2048,17 @@ const qizheng::western::Chart marks_a =
     合相接触与独立枚举一致；覆盖外行星（天王星）、上升/中天、排序与
     orb；错误路径覆盖非法恒星、非有限时间/provider、负/非有限 orb、
     缺曜、非有限黄经/上升/中天与 provider 失败。
+- 龙首盘与泛音盘（ADR-0194）：
+  - 桩盘龙首盘用 `StubProvider` 真/平北交点核对节点、全部十曜/上升/
+    中天/十二宫头的整体平移、星座度数、黄纬/速度/逆行/落宫与相位复制
+    及 `request` 保留；错误路径覆盖非法节点模型、provider 失败、
+    非有限节点、缺星曜、非有限黄经/角度/宫头；
+  - 桩盘泛音盘核对 `harmonic=5` 与 `1` 的十二锚点变换、星座与锚点
+    顺序，并用独立五项主相位枚举逐条核对 `aspects`；核对显式
+    `semi_sextile_deg` 的六相位结果；覆盖非法谐波/容许度、缺星曜、
+    非有限黄经/角度与忽略宫头（宫头 NaN）；
+  - 真实 DE440s 核对真实交点龙首盘的平移/宫头/相位保留与泛音盘
+    `harmonic=5` 的十二锚点变换。
 - 月球交点与平莉莉丝（ADR-0158）：
   - 桩 provider 以固定真/平交点、平远地点与线性速度核对真/平两种模式，
     包括北/南交点、南交点加 180°、莉莉丝、速度、逆行、星座/度数与落宫，
@@ -2326,6 +2371,11 @@ const qizheng::western::Chart marks_a =
   光行差+岁差/章动）与十曜、上升、中天的黄经合相接触；尚未接入盘面、
   恒星环或 LAP；不包含更多恒星、非合相相位、恒星之间相位、恒星升落、
   视差/引力偏折、透视加速或页面；
+- 龙首盘与泛音盘已有独立领域 API（ADR-0194）：龙首盘按真/平北交点
+  整体平移十曜、上升/中天与十二宫头并保留相位/落宫；泛音盘变换
+  十曜/上升/中天（谐波 1..360）并重算相位；尚未接入盘面或 LAP；
+  不包含主限、矫正、12/13 分盘、南交点起盘、显式节点黄经、泛音宫头
+  或解释文本；
 - 凯龙、谷神、智神、婚神、灶神；
 - 月球交点与平莉莉丝已有独立领域 API（ADR-0158），但尚未进入
   `Chart`、相位、现有宫位表、盘种页面或 LAP；真莉莉丝、近地点、
@@ -2351,6 +2401,16 @@ const qizheng::western::Chart marks_a =
   原表要求引用；派生 C++ 表为 `src/fixed_stars.inc`，来源与修改记录见
   [NOTICE.md](../NOTICE.md)；本仓库不复制第三方软件的 134 星表、代码或
   资源；
+- 龙首盘“从所有热带黄经中减去北交点黄经、整体平移不改变相位与落宫
+  编号”的公开说明参考
+  [Draconic Chart Calculator](https://reguapp.com/tools/draconic-chart-calculator)
+  与 [龙脉占星术简介](https://www.douban.com/note/216442939/)；
+  泛音盘“绝对黄经乘以谐波数后对 360° 取模”的定义参考
+  John Addey, *Harmonics in Astrology*（1977）公开文本与
+  [Harmonic Chart Calculator](https://sirauysal.com/en/tools/harmonic-chart/)；
+  宫头不随谐波变换的说明另参考
+  [horoscop LaTeX 文档](https://ctan.math.utah.edu/ctan/tex-archive/macros/latex2e/contrib/horoscop/horoscop.dtx)；
+  本仓库只按公开定义自行编码，不复制其代码、数据表、字符串表或资源；
 - IAU 2006 岁差/黄赤交角与 IAU 2000B 章动：沿用现有
   `qizheng_ephemeris` 的同一套 tyme4cpp 章动实现；
 - 参考验证：ERFA 2.0.1（pyerfa）、Swiss Ephemeris 2.10.03 与

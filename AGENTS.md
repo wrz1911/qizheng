@@ -822,6 +822,15 @@ ctest --test-dir build-app --output-on-failure
   LAP；真实 DE440s 测试（零岁、推进、逆向、自定义推进率、直建星盘
   对照、错误路径）；见
   [ADR-0193](docs/adr/0193-western-progression-charts.md)；
+- 已实现西洋龙首盘与泛音盘领域构建（ADR-0194）：新增
+  `DraconicChart`/`build_draconic_chart`、
+  `HarmonicChartOptions`/`HarmonicPoint`/`HarmonicAspect`/
+  `HarmonicChart`/`build_harmonic_chart`；龙首盘按
+  `provider.lunar_points` 的真/平北交点整体平移十曜、上升/中天与十二
+  宫头，保留黄纬/速度/逆行/落宫/相位/request/orientation；泛音盘变换
+  十曜+上升+中天十二锚点（谐波 1..360）并按 `AspectOrbs` 重算相位，
+  不使用宫头；不修改 `Chart`、界面或 LAP；桩与真实 DE440s 测试；见
+  [ADR-0194](docs/adr/0194-western-draconic-harmonic-charts.md)；
 - 已实现西洋次限推运相位范围搜索领域：`ProgressionSearchOptions`/
   `ProgressionAspectEvent`/`find_progression_aspects`；先用次限时间键
   把目标范围映射为推进范围，再按换算后的推进步长复用
@@ -981,7 +990,7 @@ ctest --test-dir build-app --output-on-failure
   零警告；
 - 第三方功能缺口对照（仅调研，不复制其实现）见
   [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)：按第三方 25 个西洋
-  功能域，qizheng 为 8 个完整、14 个部分、3 个缺；七政 12 块为 8 有、
+  功能域，qizheng 为 8 个完整、15 个部分、2 个缺；七政 12 块为 8 有、
   3 部分、1 缺；Java 端盘面/交互差异另列。三家的算法、数据模型、精度
   口径与输出 schema 与本仓库完全不同；我们按新架构自研，只取功能清单，
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
@@ -989,7 +998,7 @@ ctest --test-dir build-app --output-on-failure
   需新数据/大盘种的恒星环/页面、小行星、ACG 与主限；宫制、相位/容许度、
   交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度/日度、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
-  月相时刻、星体升落与中天（星历目标）、三限推运 T I 时间键与相位范围搜索（领域层）、次限/三限推运盘构建（星历目标）、
+  月相时刻、星体升落与中天（星历目标）、三限推运 T I 时间键与相位范围搜索（领域层）、次限/三限推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
   古典尊贵、特殊度数、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录与视位置/合相接触（星历目标）
   已在领域补齐，
@@ -1112,6 +1121,10 @@ ctest --test-dir build-app --output-on-failure
   岁差/章动）与十曜、上升、中天黄经合相接触；尚未接入盘面、恒星环或
   LAP；不包含更多恒星、非合相相位、恒星间相位、恒星升落、视差/引力
   偏折、透视加速或解释文本；
+- 西洋龙首盘与泛音盘已有独立领域 API（ADR-0194）：龙首盘按真/平北交点
+  整体平移十曜、上升/中天与十二宫头并保留相位/落宫，泛音盘变换十曜/
+  上升/中天（谐波 1..360）并重算相位；尚未接入盘面或 LAP；不包含主限、
+  矫正、12/13 分盘、南交点起盘、显式节点黄经、泛音宫头或解释文本；
 - 尚未实现天体视位置的 Topocentric 视差、IERS EOP/DUT1、本地时区/DST、
   基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、
@@ -1166,6 +1179,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **龙首盘与泛音盘（Draconic and Harmonic Charts）（2026-12-28，已实现）**：
+  缺口第 24 域“特殊盘型”原为缺，列有主限、矫正、龙首、泛音、
+  12/13 分盘。公开资料：龙首盘从所有热带黄经（十曜、上升/中天、宫头）
+  中减去北交点黄经（默认真交点，可选平交点），整体平移不改变相位与
+  落宫编号；泛音盘把绝对黄经乘以谐波整数后对 360° 取模，宫头通常不
+  参与或直接不用。本轮新增 `DraconicChart`/`build_draconic_chart` 与
+  `HarmonicChartOptions`/`HarmonicPoint`/`HarmonicAspect`/
+  `HarmonicChart`/`build_harmonic_chart`：龙首盘读取
+  `provider.lunar_points` 的真/平北交点，平移十曜、上升/中天与十二
+  宫头，保留黄纬/速度/逆行/落宫/相位/request/orientation；泛音盘变换
+  十曜、上升、中天十二锚点（harmonic 1..360），按 `AspectOrbs` 重算
+  相位，不使用宫头。桩与真实 DE440s 测试覆盖节点平移、复制、谐波
+  变换、独立相位枚举、可选次相位与错误路径。未实现主限、矫正、
+  12/13 分盘、南交点起盘、显式节点黄经、泛音宫头/解释、应用盘种/页面
+  或 LAP；来源见 ADR-0194 与 `docs/WESTERN.md`。三套构建零警告、CTest
+  （18/18、19/19、19/19）与全部 29 条 LAP 通过。
 - **次限/三限推运盘领域构建（Progression Charts）（2026-12-28，已实现）**：
   次限已有时间键与应用双轮页，三限已有 T I 时间键与相位搜索，但缺口仍列
   “无三限盘种、页面”。本轮新增 `include/qizheng/western_progressions.hpp`
@@ -2006,7 +2035,7 @@ ctest --test-dir build-app --output-on-failure
   其余古典参数（特殊度数、光线围攻已补）；行星时与升落领域已补齐，待接入盘面/LAP 与精化；
   P2 三限盘与页面（T I 时间键、相位搜索与领域盘构建已有）、时空盘页面（戴维森领域 API
   已有）/马盘页面（领域 API 已有）/重置盘页面（领域 API 已有）/独立
-  天象/主限/泛音、恒星环/页面、ACG 与 Java 盘面补齐。详见
+  天象/主限、恒星环/页面、ACG 与 Java 盘面补齐。详见
   [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)。
 - **七政当前年柱与农历月日（2026-12-26，已实现）**：
   Java `ChartData` 的 `show_now` 当前块含当前年柱、虚岁、农历月日与
@@ -4873,4 +4902,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0191](docs/adr/0191-western-ray-besiegement.md)
 - [ADR-0192](docs/adr/0192-western-fixed-stars.md)
 - [ADR-0193](docs/adr/0193-western-progression-charts.md)
+- [ADR-0194](docs/adr/0194-western-draconic-harmonic-charts.md)
 - [NOTICE.md](NOTICE.md)
