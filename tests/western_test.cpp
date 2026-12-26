@@ -2417,6 +2417,155 @@ int main() {
             ++failures;
         }
 
+        ZodiacalReleasingOptions depth_four;
+        depth_four.max_level = 4;
+        const auto deep =
+            qizheng::western::zodiacal_releasing(
+                kStartJd, 150.0, 20.0, depth_four);
+        if (!deep || deep->max_level != 4 ||
+            deep->periods.size() != 1) {
+            std::puts(
+                "zodiacal releasing L3/L4 header mismatch");
+            ++failures;
+        } else if (deep->periods[0].children.size() !=
+                   15) {
+            std::puts(
+                "zodiacal releasing L3/L4 L2 count "
+                "mismatch");
+            ++failures;
+        } else {
+            const auto& aquarius_l2 =
+                deep->periods[0].children[5];
+            const double l2_start = kStartJd + 2460.0;
+            const double l2_end = kStartJd + 3360.0;
+            if (aquarius_l2.level != 2 ||
+                aquarius_l2.sign !=
+                    ZodiacSign::Aquarius ||
+                !near_abs(aquarius_l2.start_jd_tdb,
+                          l2_start, 1e-9) ||
+                !near_abs(aquarius_l2.end_jd_tdb,
+                          l2_end, 1e-9) ||
+                aquarius_l2.children.size() != 21) {
+                std::fprintf(
+                    stderr,
+                    "zodiacal releasing L3 count "
+                    "mismatch: %zu\n",
+                    aquarius_l2.children.size());
+                ++failures;
+            } else {
+                const auto& first_l3 =
+                    aquarius_l2.children[0];
+                const auto& lb_l3 =
+                    aquarius_l2.children[12];
+                const auto& last_l3 =
+                    aquarius_l2.children.back();
+                if (first_l3.level != 3 ||
+                    first_l3.sign !=
+                        ZodiacSign::Aquarius ||
+                    first_l3.is_loosing_of_the_bond ||
+                    !near_abs(first_l3.start_jd_tdb,
+                              l2_start, 1e-9) ||
+                    !near_abs(first_l3.end_jd_tdb,
+                              l2_start + 75.0,
+                              1e-9) ||
+                    lb_l3.sign != ZodiacSign::Leo ||
+                    !lb_l3.is_loosing_of_the_bond ||
+                    !near_abs(lb_l3.start_jd_tdb,
+                              l2_start + 527.5,
+                              1e-9) ||
+                    !near_abs(lb_l3.end_jd_tdb,
+                              l2_start + 575.0,
+                              1e-9) ||
+                    last_l3.sign !=
+                        ZodiacSign::Aries ||
+                    last_l3.is_loosing_of_the_bond ||
+                    !near_abs(last_l3.start_jd_tdb,
+                              l2_start + 885.0,
+                              1e-9) ||
+                    !near_abs(last_l3.end_jd_tdb,
+                              l2_end, 1e-9)) {
+                    std::puts(
+                        "zodiacal releasing L3 metadata "
+                        "mismatch");
+                    ++failures;
+                } else if (
+                    first_l3.children.size() != 21) {
+                    std::fprintf(
+                        stderr,
+                        "zodiacal releasing L4 count "
+                        "mismatch: %zu\n",
+                        first_l3.children.size());
+                    ++failures;
+                } else {
+                    const auto& first_l4 =
+                        first_l3.children[0];
+                    const auto& lb_l4 =
+                        first_l3.children[12];
+                    const auto& last_l4 =
+                        first_l3.children.back();
+                    const double l4_unit =
+                        kYearDays / 1728.0;
+                    if (first_l4.level != 4 ||
+                        first_l4.sign !=
+                            ZodiacSign::Aquarius ||
+                        first_l4.is_loosing_of_the_bond ||
+                        !first_l4.children.empty() ||
+                        !near_abs(
+                            first_l4.start_jd_tdb,
+                            l2_start, 1e-9) ||
+                        !near_abs(
+                            first_l4.end_jd_tdb,
+                            l2_start + 6.25,
+                            1e-9) ||
+                        lb_l4.sign != ZodiacSign::Leo ||
+                        !lb_l4.is_loosing_of_the_bond ||
+                        !near_abs(
+                            lb_l4.start_jd_tdb,
+                            l2_start + 211.0 * l4_unit,
+                            1e-9) ||
+                        last_l4.sign !=
+                            ZodiacSign::Aries ||
+                        last_l4.is_loosing_of_the_bond ||
+                        !last_l4.children.empty() ||
+                        !near_abs(
+                            last_l4.start_jd_tdb,
+                            l2_start + 73.75,
+                            1e-9) ||
+                        !near_abs(
+                            last_l4.end_jd_tdb,
+                            l2_start + 75.0,
+                            1e-9)) {
+                        std::puts(
+                            "zodiacal releasing L4 metadata "
+                            "mismatch");
+                        ++failures;
+                    }
+                }
+            }
+        }
+
+        ZodiacalReleasingOptions depth_three;
+        depth_three.max_level = 3;
+        const auto deep_three =
+            qizheng::western::zodiacal_releasing(
+                kStartJd, 150.0, 20.0, depth_three);
+        if (!deep_three ||
+            deep_three->max_level != 3 ||
+            deep_three->periods.size() != 1 ||
+            deep_three->periods[0].children.size() !=
+                15 ||
+            deep_three->periods[0]
+                    .children[5]
+                    .children.size() != 21 ||
+            !deep_three->periods[0]
+                 .children[5]
+                 .children[0]
+                 .children.empty()) {
+            std::puts(
+                "zodiacal releasing L3 stop mismatch");
+            ++failures;
+        }
+
         const auto late_degree =
             qizheng::western::zodiacal_releasing(
                 kStartJd, 179.9, 20.0);
@@ -2495,12 +2644,19 @@ int main() {
                 kStartJd, 150.0, 20.0,
                 non_finite_year));
         ZodiacalReleasingOptions bad_level;
-        bad_level.max_level = 3;
+        bad_level.max_level = 5;
         failures += expect_error(
             "zodiacal releasing invalid level",
             qizheng::western::zodiacal_releasing(
                 kStartJd, 150.0, 20.0,
                 bad_level));
+        ZodiacalReleasingOptions zero_level;
+        zero_level.max_level = 0;
+        failures += expect_error(
+            "zodiacal releasing zero level",
+            qizheng::western::zodiacal_releasing(
+                kStartJd, 150.0, 20.0,
+                zero_level));
         failures += expect_error(
             "zodiacal releasing overflowing end",
             qizheng::western::zodiacal_releasing(

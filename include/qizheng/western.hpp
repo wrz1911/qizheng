@@ -965,20 +965,20 @@ almuten_figuris(const EphemerisProvider& provider,
 /// 黄道释放（Zodiacal Releasing）选项。
 ///
 /// `year_days` 为一年天数，默认 360 天的古典口径，可显式覆写；
-/// `max_level` 支持 1（只返回主周期）或 2（主周期加子周期）。
+/// `max_level` 支持 1..4，逐级嵌套子周期；默认 2。
 struct ZodiacalReleasingOptions {
     double year_days = 360.0;
     std::uint8_t max_level = 2;
 };
 
-/// 一个黄道释放周期；`children` 是该主周期内的子周期。
+/// 一个黄道释放周期；`children` 是该周期内的子周期。
 struct ZodiacalReleasingPeriod {
     std::uint8_t level = 1;
     ZodiacSign sign = ZodiacSign::Aries;
     ClassicalRuler ruler = ClassicalRuler::Sun;
     double start_jd_tdb = 0.0;
     double end_jd_tdb = 0.0;
-    /// L2 子周期是否由 LB（loosing of the bond）跳转而来。
+    /// 该周期是否由父周期内 LB（loosing of the bond）跳转而来；L1 恒为 false。
     bool is_loosing_of_the_bond = false;
     std::vector<ZodiacalReleasingPeriod> children;
 };
@@ -993,7 +993,7 @@ struct ZodiacalReleasingSet {
     std::vector<ZodiacalReleasingPeriod> periods;
 };
 
-/// 从显式起运时间与黄经求黄道释放（Zodiacal Releasing）的 L1/L2 周期。
+/// 从显式起运时间与黄经求黄道释放（Zodiacal Releasing）的 L1..L4 周期。
 ///
 /// 十二星座的年限依次为白羊 15、金牛 8、双子 20、巨蟹 25、狮子 19、
 /// 处女 20、天秤 8、天蝎 15、射手 12、摩羯 27、水瓶 30、双鱼 12；
@@ -1001,18 +1001,19 @@ struct ZodiacalReleasingSet {
 /// `金牛数 × year_days`；起运黄经只决定起始星座，不按度数缩短首段。
 /// L1 超过双鱼后继续从白羊循环；本函数不计算 L1 的 LB。
 ///
-/// L2 在每个 L1 内从该 L1 星座起按黄道顺序排列，每段为
-/// `金牛数 × year_days / 12`；若 L1 长度超过 211 个 L2 单位（即
-/// `211 × year_days / 12` 天），走完十二星座后跳到该 L1 起始星座的
-/// 对宫并继续按黄道顺序，跳转后的第一个子周期标记
-/// `is_loosing_of_the_bond`。每个 L2 的末段截断到父周期终点；短 L1
-/// 不会产生 LB。`span_years` 为目标分析跨度，最后一个 L1 及其中子周期
-/// 截断到 `start_jd_tdb + span_years × year_days`。
+/// 每个更深的子周期都在父周期内从父星座起按黄道顺序排列：L2、L3、L4
+/// 的单位长度依次为 `year_days / 12`、`year_days / 144`、
+/// `year_days / 1728`，每段为该星座小年数乘该层单位。若父周期长度
+/// 超过 211 个该层子单位，走完十二星座后跳到父星座的对宫并继续按黄道
+/// 顺序，跳转后的第一个子周期标记 `is_loosing_of_the_bond`；短父周期
+/// 的最后子周期截断到父周期终点。L1 不产生 LB。`span_years` 为目标分析
+/// 跨度，最后一个 L1 及其中所有子周期截断到
+/// `start_jd_tdb + span_years × year_days`。
 ///
 /// 只使用显式时间、黄经与选项，不读取 `Chart`、不调用星历、不修改
-/// 既有相位表或盘种；不实现 L3/L4、峰值/角宫标记、Fortune/Spirit
-/// 自动起运、同宫时精神点前移或其他解释层。时间、黄经、跨度、年长非有限、
-/// 跨度或年长非正、`max_level` 不在 1..2 时返回错误。
+/// 既有相位表或盘种；不实现峰值/角宫标记、Fortune/Spirit 自动起运、
+/// 同宫时精神点前移或其他解释层。时间、黄经、跨度、年长非有限、跨度或
+/// 年长非正、`max_level` 不在 1..4 时返回错误。
 [[nodiscard]] std::expected<ZodiacalReleasingSet, std::string>
 zodiacal_releasing(double start_jd_tdb,
                    double start_longitude_deg,

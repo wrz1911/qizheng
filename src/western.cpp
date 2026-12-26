@@ -2538,6 +2538,68 @@ almuten_figuris(const EphemerisProvider& provider,
     return result;
 }
 
+namespace {
+
+[[nodiscard]] ZodiacalReleasingPeriod
+build_zodiacal_releasing_period(
+    std::uint8_t level,
+    std::size_t sign_index,
+    double start_jd_tdb,
+    double end_jd_tdb,
+    double unit_days,
+    std::uint8_t max_level) {
+    ZodiacalReleasingPeriod period;
+    period.level = level;
+    period.sign = static_cast<ZodiacSign>(sign_index);
+    period.ruler = kClassicalSignRulers[sign_index];
+    period.start_jd_tdb = start_jd_tdb;
+    period.end_jd_tdb = end_jd_tdb;
+    if (level >= max_level || start_jd_tdb >= end_jd_tdb) {
+        return period;
+    }
+    const double child_unit = unit_days / 12.0;
+    double cursor = start_jd_tdb;
+    for (std::size_t offset = 0;
+         offset < 12 && cursor < end_jd_tdb; ++offset) {
+        const std::size_t child_sign =
+            (sign_index + offset) % 12;
+        const double child_length =
+            kZodiacalReleasingYears[child_sign] * child_unit;
+        const double child_end =
+            std::min(cursor + child_length, end_jd_tdb);
+        period.children.push_back(
+            build_zodiacal_releasing_period(
+                static_cast<std::uint8_t>(level + 1),
+                child_sign, cursor, child_end, child_unit,
+                max_level));
+        cursor = child_end;
+    }
+    if (cursor < end_jd_tdb) {
+        std::size_t child_sign =
+            (sign_index + 6) % 12;
+        bool first_after_loosing = true;
+        while (cursor < end_jd_tdb) {
+            const double child_length =
+                kZodiacalReleasingYears[child_sign] * child_unit;
+            const double child_end =
+                std::min(cursor + child_length, end_jd_tdb);
+            auto child = build_zodiacal_releasing_period(
+                static_cast<std::uint8_t>(level + 1),
+                child_sign, cursor, child_end, child_unit,
+                max_level);
+            child.is_loosing_of_the_bond =
+                first_after_loosing;
+            period.children.push_back(std::move(child));
+            first_after_loosing = false;
+            cursor = child_end;
+            child_sign = (child_sign + 1) % 12;
+        }
+    }
+    return period;
+}
+
+}  // namespace
+
 std::expected<ZodiacalReleasingSet, std::string>
 zodiacal_releasing(double start_jd_tdb,
                    double start_longitude_deg,
@@ -2565,11 +2627,11 @@ zodiacal_releasing(double start_jd_tdb,
             "zodiacal releasing year_days must be "
             "positive and finite");
     }
-    if (options.max_level != 1 &&
-        options.max_level != 2) {
+    if (options.max_level < 1 ||
+        options.max_level > 4) {
         return std::unexpected(
-            "zodiacal releasing max_level must be 1 "
-            "or 2");
+            "zodiacal releasing max_level must be "
+            "between 1 and 4");
     }
     const double end_jd_tdb =
         start_jd_tdb +
@@ -2594,7 +2656,6 @@ zodiacal_releasing(double start_jd_tdb,
     result.max_level = options.max_level;
     result.start_zodiac = *start_zodiac;
 
-    const double l2_unit = options.year_days / 12.0;
     double cursor = start_jd_tdb;
     std::size_t sign_index =
         static_cast<std::size_t>(start_zodiac->sign);
@@ -2604,74 +2665,10 @@ zodiacal_releasing(double start_jd_tdb,
             options.year_days;
         const double period_end =
             std::min(cursor + period_length, end_jd_tdb);
-        ZodiacalReleasingPeriod root;
-        root.level = 1;
-        root.sign =
-            static_cast<ZodiacSign>(sign_index);
-        root.ruler = kClassicalSignRulers[sign_index];
-        root.start_jd_tdb = cursor;
-        root.end_jd_tdb = period_end;
-        if (options.max_level == 2) {
-            double child_cursor = cursor;
-            const auto add_child =
-                [&](std::size_t child_sign,
-                    double child_start,
-                    double child_end,
-                    bool is_loosing) {
-                root.children.push_back(
-                    ZodiacalReleasingPeriod{
-                        2,
-                        static_cast<ZodiacSign>(
-                            child_sign),
-                        kClassicalSignRulers[child_sign],
-                        child_start,
-                        child_end,
-                        is_loosing,
-                        {},
-                    });
-            };
-            for (std::size_t index = 0;
-                 index < 12 && child_cursor < period_end;
-                 ++index) {
-                const std::size_t child_sign =
-                    (sign_index + index) % 12;
-                const double child_length =
-                    kZodiacalReleasingYears[child_sign] *
-                    l2_unit;
-                const double child_end = std::min(
-                    child_cursor + child_length,
-                    period_end);
-                add_child(
-                    child_sign, child_cursor,
-                    child_end, false);
-                child_cursor = child_end;
-            }
-            if (child_cursor < period_end) {
-                std::size_t child_sign =
-                    (sign_index + 6) % 12;
-                bool first_after_loosing = true;
-                while (child_cursor < period_end) {
-                    const double child_length =
-                        kZodiacalReleasingYears
-                            [child_sign] *
-                        l2_unit;
-                    const double child_end =
-                        std::min(
-                            child_cursor +
-                                child_length,
-                            period_end);
-                    add_child(
-                        child_sign, child_cursor,
-                        child_end,
-                        first_after_loosing);
-                    first_after_loosing = false;
-                    child_cursor = child_end;
-                    child_sign =
-                        (child_sign + 1) % 12;
-                }
-            }
-        }
-        result.periods.push_back(std::move(root));
+        result.periods.push_back(
+            build_zodiacal_releasing_period(
+                1, sign_index, cursor, period_end,
+                options.year_days, options.max_level));
         cursor = period_end;
         sign_index = (sign_index + 1) % 12;
     }

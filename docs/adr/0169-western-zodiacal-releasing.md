@@ -16,6 +16,10 @@
 - 决定：先交付无需宫头与星历的 L1/L2 核心；起运点由调用方显式给出
   时间与黄经；不实现 L3/L4、峰值、Fortune/Spirit 自动起运或解释层
 
+> 后续扩展：[ADR-0178](0178-western-zodiacal-releasing-deeper-levels.md)
+> 将 `max_level` 扩展到 1..4，增加 L3/L4 递归周期、各级 LB 与截断；
+> 默认层级与 L1/L2 语义不变。
+
 ## 背景
 
 黄道释放（Zodiacal Releasing）是希腊化时间主术：从福点或精神点的

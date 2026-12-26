@@ -426,7 +426,7 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
 ### 黄道释放（Zodiacal Releasing）
 
 `western::zodiacal_releasing(start_jd_tdb, start_longitude_deg,
-span_years, options)` 从显式起运时刻与黄经求 L1/L2 周期：
+span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
 
 - 星座小年依次为白羊 15、金牛 8、双子 20、巨蟹 25、狮子 19、处女 20、
   天秤 8、天蝎 15、射手 12、摩羯 27、水瓶 30、双鱼 12，合计 211；
@@ -435,18 +435,21 @@ span_years, options)` 从显式起运时刻与黄经求 L1/L2 周期：
 - L1 每段为 `小年 × year_days`；`year_days` 默认 360 天（古典年），
   可显式覆写；`span_years` 为分析跨度，`end_jd_tdb = start_jd_tdb +
   span_years × year_days`，最后一个 L1 及其中子周期截断到终点；
-- L2 在每个 L1 内从该 L1 的星座起按黄道顺序，每段为
-  `小年 × year_days / 12`；若 L1 长度超过 211 个 L2 单位，十二星座
-  走完后跳到该 L1 起始星座的对宫并继续，跳转后的第一个子周期
-  `is_loosing_of_the_bond=true`；否则最后一个 L2 截断到父周期终点；
-- `ZodiacalReleasingOptions::max_level` 只支持 1（只 L1）或 2；结果
-  `ZodiacalReleasingSet` 以 L1 为根，`children` 保存 L2；周期保存
-  层号、星座、守护星、起止 TDB 与 LB 标记；
+- 更深层子周期在各自父周期内从父星座起按黄道顺序，L2/L3/L4 单位
+  依次为 `year_days / 12`、`year_days / 144`、`year_days / 1728`；
+  每段为该星座小年数乘该层单位。父周期若超过 211 个该层子单位，
+  十二星座走完后跳到父星座的对宫并继续，跳转后的第一个子周期
+  `is_loosing_of_the_bond=true`；短父周期的最后一个子周期截断到
+  父周期终点；L1 不产生 LB；
+- `ZodiacalReleasingOptions::max_level` 支持 1..4，默认 2；结果
+  `ZodiacalReleasingSet` 以 L1 为根，`children` 逐层保存 L2/L3/L4；
+  周期保存层号、星座、守护星、起止 TDB 与 LB 标记；`max_level=4`
+  时 L4 为叶子；
 - 只使用显式时间、黄经与选项，不调用星历、不读取 `Chart`、不修改
-  既有相位表、盘种、界面或 LAP；不包含 L3/L4、峰值或角宫标记、
-  Fortune/Spirit 或任意点自动起运、二者同宫时精神点前移、其他小年表、
-  解释文本、盘面显示或搜索。见
-  [ADR-0169](adr/0169-western-zodiacal-releasing.md)。
+  既有相位表、盘种、界面或 LAP；不包含峰值或角宫标记、Fortune/Spirit
+  或任意点自动起运、二者同宫时精神点前移、其他小年表、解释文本、
+  盘面显示或搜索。见 [ADR-0169](adr/0169-western-zodiacal-releasing.md)
+  与 [ADR-0178](adr/0178-western-zodiacal-releasing-deeper-levels.md)。
 
 ### 希腊十年（Decennials）
 
@@ -1291,9 +1294,14 @@ const auto firdaria_now =
 const auto profection =
     *qizheng::western::profection_at(chart, target_jd_tdb);
 
-// 黄道释放：显式起运时刻与黄经；L1/L2，默认 360 天古典年。
+// 黄道释放：显式起运时刻与黄经；L1..L4，默认 360 天古典年、默认到 L2。
 const auto releasing = *qizheng::western::zodiacal_releasing(
     chart.request.jd_tdb, fortune_longitude_deg, 30.0);
+// 需要更深层时显式要求 L3/L4：
+qizheng::western::ZodiacalReleasingOptions zr_options;
+zr_options.max_level = 4;
+const auto deep_releasing = *qizheng::western::zodiacal_releasing(
+    chart.request.jd_tdb, fortune_longitude_deg, 30.0, zr_options);
 
 // 希腊十年：由本命七曜黄经与昼夜定序列；L1/L2，默认 360 天分配年。
 const auto decades =
@@ -1534,7 +1542,11 @@ const qizheng::western::Chart davison =
   - 错误路径覆盖非有限起运/黄经/跨度/年长、零或负跨度/年长、非法
     `max_level` 与终点溢出；
   - 真实 DE440s 用本命福点作为显式起运黄经，核对起运星座、L1 长度与
-    L2 首末段截断。
+    L2 首末段截断；`max_level=4` 时核对 L1/L2 与默认调用一致、四层
+    嵌套且 L4 为叶子（ADR-0178）；
+  - L3/L4 深层（ADR-0178）：桩盘核对水瓶 L2 的 21 个 L3、首个 L3 的
+    21 个 L4、L3 在 527.5 天后的 LB 跳狮子、L4 在 211 个单位后的 LB
+    跳狮子、末段截断、`max_level=3` 不生成 L4 与 `max_level=5` 报错。
 - 希腊十年（ADR-0170）：
   - 桩盘核对昼夜起算光体与七曜黄经排序（含跨越白羊 0°），L1 固定
     129 个月、L2 按小年月数与同一序列循环，以及末段截断；
@@ -1819,10 +1831,10 @@ const qizheng::western::Chart davison =
   十二等分的日度、可选起点、顺/逆计数方向与固定回归年边界；尚未接入
   应用盘面或 LAP；时度、其他日度法、太阳返照年界/月界、其他月度口径
   与中世纪小限尚未实现；
-- 黄道释放基础已有独立领域 API（ADR-0169）：显式起运时刻/黄经的
-  L1/L2、L2 的 LB 与末段截断、360 天或自定义年长；尚未接入 `Chart`、
-  现有相位表、盘面或 LAP；不包含 L3/L4、峰值/角宫、Fortune/Spirit 或
-  任意点自动起运、同宫精神点前移、其他小年表或解释文本；
+- 黄道释放已有独立领域 API（ADR-0169、ADR-0178）：显式起运时刻/黄经的
+  L1..L4、逐层 LB 与末段截断、360 天或自定义年长；尚未接入 `Chart`、
+  现有相位表、盘面或 LAP；不包含峰值/角宫、Fortune/Spirit 或任意点
+  自动起运、同宫精神点前移、其他小年表或解释文本；
 - 希腊十年基础已有独立领域 API（ADR-0170）：由本命七曜与太阳高度
   判定的昼夜/黄经序列、129 个月 L1、L2 小年月数与末段截断、360 天或
   自定义分配年；尚未接入盘面或 LAP；不包含 L3/L4、其他起算约定、
@@ -1917,12 +1929,13 @@ const qizheng::western::Chart davison =
   与 [Monthly and Daily Profections Based on the SR Month Length](https://forum.jcremers.com/index.php/topic,395.msg2805.html)；
   本仓库只按公开规则自行实现，不复制其代码、数据表、字符串表或资源，
   也不声称覆盖其他历史月度或日度口径。
-- 黄道释放的小年表、L1/L2、211 单位、LB 与 360/365.2422 天年长变体，
-  参考
+- 黄道释放的小年表、L1..L4、211 单位、各级 LB、360/365.2422 天年长
+  变体与层级细分，参考
   [Zodiacal Releasing: The Chapters of Fortune and Spirit](https://astrobot.chat/en/library/knowledge/techniques/ancient/zodiacal_releasing)
-  与 [Vettius Valens, Anthology Book IV](https://ia803105.us.archive.org/24/items/livingsignsii/Vettius%20Valens%20Book%20IV_text.pdf)；
+  与 [Vettius Valens, Anthology Book IV](https://ia803105.us.archive.org/24/items/livingsignsii/Vettius%20Valens%20Book%20IV_text.pdf)，
+  以及 [Zodiacal Releasing (Aphesis) 文档](https://github.com/g-battaglia/kerykeion/blob/b81527d689991f806f8ea991364b7c3fed4c4c41/site/docs/zodiacal_releasing_factory.md)；
   本仓库只按公开规则自行编码，不复制其代码、数据表、字符串表或资源，
-  也不把 L3/L4、峰值或解释层混入本结果。
+  也不把峰值或解释层混入本结果。
 - 希腊十年的 129 个月主周期、七主周期、光体起算、按本命黄经排序与
   L2 小年月数参考
   [Decennials: Planetary Periods of Life](https://astrobot.chat/en/library/knowledge/techniques/ancient/decennials)

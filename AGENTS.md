@@ -102,7 +102,7 @@ cmake --build build-app
 ctest --test-dir build-app --output-on-failure
 ```
 
-当前进度（2026-12-26）：
+当前进度（2026-12-27）：
 
 - `qizheng_core` 提供 `EphemerisProvider`、`Body`、`StateVector` 和
   `EclipticPosition`、`geocentric_state`；
@@ -515,9 +515,16 @@ ctest --test-dir build-app --output-on-failure
   `ZodiacalReleasingSet` 与 `zodiacal_releasing`；实现显式起运时间/
   黄经下的 L1/L2、十二星座小年表、211 单位满圈后的 LB、末段截断、
   `max_level` 1/2 与 360 天或自定义年长；不调用星历、不读取
-  `Chart`、不修改相位表、盘种、界面或 LAP；不包含 L3/L4、峰值/角宫、
+  `Chart`、不修改相位表、盘种、界面或 LAP；基础版本不包含峰值/角宫、
   Fortune/Spirit 自动起运、同宫前移或其他解释层；见
   [ADR-0169](docs/adr/0169-western-zodiacal-releasing.md)；
+- 已实现西洋黄道释放 L3/L4：`zodiacal_releasing` 的 `max_level` 扩展到
+  1..4；L2/L3/L4 递归子周期，L3/L4 单位依次为 `year_days / 144` 与
+  `year_days / 1728`；每层从父星座起按黄道顺序，父周期超过 211 个该层
+  子单位时跳对宫并标记 LB，末段截断；默认仍为 2，L1/L2 结果不变；
+  `max_level` 不在 1..4 时返回错误；不实现峰值/角宫、Fortune/Spirit
+  自动起运、同宫前移或解释层；见
+  [ADR-0178](docs/adr/0178-western-zodiacal-releasing-deeper-levels.md)；
 - 已实现西洋希腊十年（Decennials）基础领域：新增 `DecennialsOptions`、
   `DecennialsPeriod`、`DecennialsSet` 与 `decennials`；实现由本命七曜
   黄经与太阳高度判定的昼夜序列、昼生太阳/夜生月亮起算、129 个月 L1
@@ -827,7 +834,7 @@ ctest --test-dir build-app --output-on-failure
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星、小行星、ACG 与主限；宫制、相位/容许度、
   交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度/日度、
-  黄道释放 L1/L2、希腊十年 L1/L2、相位格局、太阳出没/行星时（星历目标）、
+  黄道释放 L1..L4、希腊十年 L1/L2、相位格局、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I 时间键（领域层）、
   重置盘（领域层）、戴维森时空盘（领域层）、
   古典尊贵、评分与宫神星、接纳、映点与赤纬核心
@@ -861,9 +868,9 @@ ctest --test-dir build-app --output-on-failure
 - 西洋小限已有独立领域 API（ADR-0162、ADR-0168）：年度/月度/每月份
   十二等分日度、可选起点、顺/逆方向；尚未接入应用盘面或 LAP，时度、
   其他日度法、太阳返照年界/月界、其他月度口径与中世纪小限未实现；
-- 西洋黄道释放基础已有独立领域 API（ADR-0169）：显式起运时间/黄经的
-  L1/L2、L2 的 LB 与末段截断、360 天或自定义年长；尚未接入 `Chart`、
-  现有相位表、盘面或 LAP；不包含 L3/L4、峰值/角宫、Fortune/Spirit 或
+- 西洋黄道释放已有独立领域 API（ADR-0169、ADR-0178）：显式起运时间/
+  黄经的 L1..L4、逐层 LB 与末段截断、360 天或自定义年长；尚未接入
+  `Chart`、现有相位表、盘面或 LAP；不包含峰值/角宫、Fortune/Spirit 或
   任意点自动起运、同宫前移、其他小年表或解释文本；
 - 西洋希腊十年基础已有独立领域 API（ADR-0170）：由本命七曜与太阳高度
   判定的昼夜/黄经序列、129 个月 L1、L2 小年月数、末段截断与 360 天或
@@ -968,6 +975,26 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **黄道释放 L3/L4（Zodiacal Releasing Deeper Levels）（2026-12-27，已实现）**：
+  ADR-0169 的基础实现只到 L2。公开资料把黄道释放描述为 L1/L2/L3/L4
+  四级递归：L1 以年、L2 以月、L3 以日、L4 更细；每一层从父周期所在
+  星座起按黄道顺序，子周期长度为该星座小年数乘该层单位（L2 为
+  `year_days / 12`、L3 为 `year_days / 144`、L4 为 `year_days / 1728`）。
+  父周期走完 211 个该层单位后跳至父星座对宫，跳转后的首个周期为 LB；
+  短父周期的末段子周期截断到父周期终点。本轮把 `zodiacal_releasing`
+  的 `max_level` 扩展到 1..4 并改为递归构造；每个父周期最多一次 LB：
+  父周期长度最多为子单位的 360 倍，而一圈为 211 个单位，剩余不足第二圈。
+  默认仍为 2，L1/L2 结果不变；`max_level` 不在 1..4 时返回错误。
+  桩测试以处女 20 年核对水瓶 L2 的 21 个 L3、首个 L3 的 21 个 L4、
+  L3 在 527.5 天后的 LB 跳狮子、L4 在 211 个单位后的 LB 跳狮子、末段
+  截断与 `max_level=3` 停止；真实 DE440s 以福点起运核对四层嵌套且 L4
+  为叶子。来源：
+  [Zodiacal Releasing (Aphesis) 文档](https://github.com/g-battaglia/kerykeion/blob/b81527d689991f806f8ea991364b7c3fed4c4c41/site/docs/zodiacal_releasing_factory.md)
+  与 ADR-0169 的公开来源；本仓库只按公开规则自行实现，未复制其代码、
+  数据表、字符串表或资源。决定见
+  [ADR-0178](docs/adr/0178-western-zodiacal-releasing-deeper-levels.md) 与
+  `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过。
 - **戴维森时空盘（Davison Chart）（2026-12-26，已实现）**：
   缺口对照第 10 域“组合盘/时空盘/马盘”缺时空盘（戴维森盘）。公开定义：
   取两人出生时刻（先换算为世界时）的时间中点与出生地点中点，随后以该
@@ -1484,7 +1511,7 @@ ctest --test-dir build-app --output-on-failure
   这些资料只当功能清单和行为边界，不复制其反编译代码、字符串表、数据表
   或资源；须用公开标准/传统规则/公开星表自实现，沿用无 SWE、JPL DE 与
   现有许可链。优先级建议：P0 宫制、相位/容许度、交点/莉莉丝、时区/城市
-  库；P1 小限时度/其他日度法/中世纪、黄道释放扩展、希腊十年扩展、
+  库；P1 小限时度/其他日度法/中世纪、黄道释放峰值/自动起运、希腊十年扩展、
   其余古典参数；行星时与升落领域已补齐，待接入盘面/LAP 与精化；
   P2 三限盘与相位搜索（T I 时间键已有）、时空盘页面（戴维森领域 API
   已有）/马盘/重置盘页面（领域 API 已有）/独立天象/主限/泛音、恒星、
@@ -4339,4 +4366,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0175](docs/adr/0175-western-tertiary-progression-time-key.md)
 - [ADR-0176](docs/adr/0176-western-relocation-chart.md)
 - [ADR-0177](docs/adr/0177-western-davison-chart.md)
+- [ADR-0178](docs/adr/0178-western-zodiacal-releasing-deeper-levels.md)
 - [NOTICE.md](NOTICE.md)

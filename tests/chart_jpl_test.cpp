@@ -1246,6 +1246,101 @@ int main() {
                                     "releasing L1/L2 mismatch");
                                 ++failures;
                             }
+
+                            qizheng::western::ZodiacalReleasingOptions
+                                deep_options;
+                            deep_options.max_level = 4;
+                            const auto deep_releasing =
+                                qizheng::western::zodiacal_releasing(
+                                    natal->request.jd_tdb,
+                                    *fortune, 25.0,
+                                    deep_options);
+                            if (!deep_releasing) {
+                                std::fprintf(
+                                    stderr,
+                                    "western zodiacal releasing "
+                                    "deep: %s\n",
+                                    deep_releasing.error()
+                                        .c_str());
+                                ++failures;
+                            } else if (
+                                deep_releasing->max_level !=
+                                    4 ||
+                                deep_releasing->periods.empty()) {
+                                std::puts(
+                                    "western zodiacal "
+                                    "releasing deep metadata "
+                                    "mismatch");
+                                ++failures;
+                            } else {
+                                const auto& deep_root =
+                                    deep_releasing->periods
+                                        .front();
+                                bool deep_ok =
+                                    !deep_root.children
+                                         .empty() &&
+                                    !deep_root.children
+                                         .front()
+                                         .children.empty() &&
+                                    !deep_root.children
+                                         .front()
+                                         .children.front()
+                                         .children.empty();
+                                if (deep_ok) {
+                                    const auto& deep_l2 =
+                                        deep_root.children
+                                            .front();
+                                    const auto& deep_l3 =
+                                        deep_l2.children
+                                            .front();
+                                    const auto& deep_l4 =
+                                        deep_l3.children
+                                            .front();
+                                    deep_ok =
+                                        deep_l2.level == 2 &&
+                                        deep_l3.level == 3 &&
+                                        deep_l4.level == 4 &&
+                                        deep_l4.children
+                                            .empty() &&
+                                        deep_l2.sign ==
+                                            first.children
+                                                .front()
+                                                .sign &&
+                                        near(
+                                            deep_l2
+                                                .start_jd_tdb,
+                                            first.children
+                                                .front()
+                                                .start_jd_tdb,
+                                            0.0) &&
+                                        near(
+                                            deep_l2
+                                                .end_jd_tdb,
+                                            first.children
+                                                .front()
+                                                .end_jd_tdb,
+                                            0.0);
+                                }
+                                if (deep_root.sign !=
+                                        first.sign ||
+                                    !near(
+                                        deep_root
+                                            .start_jd_tdb,
+                                        first.start_jd_tdb,
+                                        0.0) ||
+                                    !near(
+                                        deep_root
+                                            .end_jd_tdb,
+                                        first.end_jd_tdb,
+                                        0.0) ||
+                                    !deep_ok) {
+                                    std::puts(
+                                        "western zodiacal "
+                                        "releasing L3/L4 "
+                                        "nesting mismatch");
+                                    ++failures;
+                                }
+                            }
                         }
                     }
                 }
