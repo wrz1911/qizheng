@@ -321,6 +321,14 @@ constexpr std::array<double, 12>
         8.0, 15.0, 12.0, 27.0, 30.0, 12.0,
     };
 
+// 希腊十年每个 L2 子周期按月计的固定长度，按 ClassicalRuler 顺序：
+// 太阳 19、月亮 25、水星 20、金星 8、火星 15、木星 12、土星 30；
+// 合计 129 个月，正好等于一个主周期。
+constexpr std::array<double, 7>
+    kDecennialMinorMonths = {
+        19.0, 25.0, 20.0, 8.0, 15.0, 12.0, 30.0,
+    };
+
 constexpr std::array<std::optional<ClassicalRuler>, 12>
     kClassicalExaltations = {
         ClassicalRuler::Sun,     ClassicalRuler::Moon,
@@ -2616,6 +2624,198 @@ zodiacal_releasing(double start_jd_tdb,
         result.periods.push_back(std::move(root));
         cursor = period_end;
         sign_index = (sign_index + 1) % 12;
+    }
+    return result;
+}
+
+std::expected<DecennialsSet, std::string>
+decennials(const Chart& chart,
+           double span_years,
+           const DecennialsOptions& options) {
+    if (!std::isfinite(span_years) ||
+        span_years <= 0.0) {
+        return std::unexpected(
+            "decennials span_years must be positive and "
+            "finite");
+    }
+    if (!std::isfinite(options.year_days) ||
+        options.year_days <= 0.0) {
+        return std::unexpected(
+            "decennials year_days must be positive and "
+            "finite");
+    }
+    if (options.max_level != 1 &&
+        options.max_level != 2) {
+        return std::unexpected(
+            "decennials max_level must be 1 or 2");
+    }
+    if (!std::isfinite(chart.request.jd_tdb)) {
+        return std::unexpected(
+            "decennials natal jd_tdb must be finite");
+    }
+    if (!std::isfinite(
+            chart.request.location.longitude_deg) ||
+        !valid_latitude(
+            chart.request.location.latitude_deg)) {
+        return std::unexpected(
+            "decennials requires a valid geographic "
+            "location");
+    }
+    if (!std::isfinite(chart.orientation.gast_deg) ||
+        !std::isfinite(
+            chart.orientation.true_obliquity_deg) ||
+        !valid_obliquity(
+            chart.orientation.true_obliquity_deg)) {
+        return std::unexpected(
+            "decennials requires finite Earth orientation "
+            "and obliquity in (0, 90) degrees");
+    }
+
+    constexpr std::array<Body, 7> kClassicalBodies = {
+        Body::Sun,     Body::Moon,   Body::Mercury,
+        Body::Venus,   Body::Mars,   Body::Jupiter,
+        Body::Saturn,
+    };
+    std::array<const BodyPosition*, 7> positions{};
+    for (std::size_t index = 0;
+         index < kClassicalBodies.size(); ++index) {
+        positions[index] =
+            find_chart_body(chart, kClassicalBodies[index]);
+        if (positions[index] == nullptr) {
+            return std::unexpected(
+                "decennials requires all seven classical "
+                "planets");
+        }
+        const double longitude =
+            positions[index]->ecliptic.longitude_deg;
+        if (!std::isfinite(longitude) ||
+            (index == 0 &&
+             !std::isfinite(
+                 positions[index]->ecliptic
+                     .latitude_deg))) {
+            return std::unexpected(
+                "decennials requires finite classical planet "
+                "longitudes and a finite Sun latitude");
+        }
+    }
+
+    const bool day_chart =
+        sun_above_horizon(chart, *positions[0]);
+    const std::size_t sect_index =
+        day_chart ? 0 : 1;
+    const double sect_longitude =
+        positions[sect_index]->ecliptic.longitude_deg;
+
+    struct OrderedPlanet {
+        double arc_deg = 0.0;
+        ClassicalRuler ruler = ClassicalRuler::Sun;
+    };
+    std::vector<OrderedPlanet> ordered;
+    ordered.reserve(6);
+    for (std::size_t index = 0;
+         index < kClassicalBodies.size(); ++index) {
+        if (index == sect_index) {
+            continue;
+        }
+        const double arc_deg = normalize_degrees(
+            positions[index]->ecliptic.longitude_deg -
+            sect_longitude);
+        if (arc_deg == 0.0) {
+            return std::unexpected(
+                "decennials cannot order a classical planet "
+                "at the same longitude as the sect light");
+        }
+        for (const OrderedPlanet& prior : ordered) {
+            if (prior.arc_deg == arc_deg) {
+                return std::unexpected(
+                    "decennials cannot order classical "
+                    "planets with identical longitudes");
+            }
+        }
+        ordered.push_back(
+            {arc_deg,
+             static_cast<ClassicalRuler>(index)});
+    }
+    std::sort(
+        ordered.begin(), ordered.end(),
+        [](const OrderedPlanet& left,
+           const OrderedPlanet& right) {
+            return left.arc_deg < right.arc_deg;
+        });
+
+    DecennialsSet result;
+    result.natal_jd_tdb = chart.request.jd_tdb;
+    result.start_jd_tdb = chart.request.jd_tdb;
+    result.end_jd_tdb =
+        chart.request.jd_tdb +
+        span_years * options.year_days;
+    if (!std::isfinite(result.end_jd_tdb)) {
+        return std::unexpected(
+            "decennials end jd_tdb must be finite");
+    }
+    const double estimated_major_periods =
+        std::ceil(span_years / 10.75);
+    if (!std::isfinite(estimated_major_periods) ||
+        estimated_major_periods > 10000.0) {
+        return std::unexpected(
+            "decennials span produces too many major "
+            "periods");
+    }
+    result.year_days = options.year_days;
+    result.max_level = options.max_level;
+    result.day_chart = day_chart;
+    result.first_ruler =
+        static_cast<ClassicalRuler>(sect_index);
+    result.sequence[0] = result.first_ruler;
+    for (std::size_t index = 0;
+         index < ordered.size(); ++index) {
+        result.sequence[index + 1] = ordered[index].ruler;
+    }
+
+    const double month_days = options.year_days / 12.0;
+    constexpr double kMajorMonths = 129.0;
+    const double major_days = kMajorMonths * month_days;
+    double cursor = chart.request.jd_tdb;
+    std::size_t sequence_index = 0;
+    while (cursor < result.end_jd_tdb) {
+        const double period_end =
+            std::min(cursor + major_days,
+                     result.end_jd_tdb);
+        DecennialsPeriod root;
+        root.level = 1;
+        root.ruler = result.sequence[sequence_index];
+        root.start_jd_tdb = cursor;
+        root.end_jd_tdb = period_end;
+        if (options.max_level == 2) {
+            double child_cursor = cursor;
+            for (std::size_t offset = 0;
+                 offset < 7 && child_cursor < period_end;
+                 ++offset) {
+                const ClassicalRuler child_ruler =
+                    result.sequence[
+                        (sequence_index + offset) % 7];
+                const double child_length =
+                    kDecennialMinorMonths
+                        [static_cast<std::size_t>(
+                            child_ruler)] *
+                    month_days;
+                const double child_end = std::min(
+                    child_cursor + child_length,
+                    period_end);
+                root.children.push_back(
+                    DecennialsPeriod{
+                        2,
+                        child_ruler,
+                        child_cursor,
+                        child_end,
+                        {},
+                    });
+                child_cursor = child_end;
+            }
+        }
+        result.periods.push_back(std::move(root));
+        cursor = period_end;
+        sequence_index = (sequence_index + 1) % 7;
     }
     return result;
 }

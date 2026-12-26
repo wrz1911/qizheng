@@ -979,6 +979,270 @@ int main() {
                     }
                 }
                 {
+                    const auto dec =
+                        qizheng::western::decennials(
+                            *natal, 80.0);
+                    const auto fird =
+                        qizheng::western::firdaria_periods(
+                            *natal);
+                    constexpr std::array<qizheng::Body, 7>
+                        kDecBodies = {
+                            qizheng::Body::Sun,
+                            qizheng::Body::Moon,
+                            qizheng::Body::Mercury,
+                            qizheng::Body::Venus,
+                            qizheng::Body::Mars,
+                            qizheng::Body::Jupiter,
+                            qizheng::Body::Saturn,
+                        };
+                    std::array<double, 7> longitudes{};
+                    bool have_all_bodies = true;
+                    for (std::size_t index = 0;
+                         index < kDecBodies.size();
+                         ++index) {
+                        bool found = false;
+                        for (const auto& body :
+                             natal->bodies) {
+                            if (body.body ==
+                                kDecBodies[index]) {
+                                longitudes[index] =
+                                    body.ecliptic
+                                        .longitude_deg;
+                                found = true;
+                                break;
+                            }
+                        }
+                        if (!found) {
+                            have_all_bodies = false;
+                        }
+                    }
+                    if (!dec || !fird || !have_all_bodies) {
+                        std::fprintf(
+                            stderr,
+                            "western decennials setup: %s\n",
+                            !dec ? dec.error().c_str()
+                                 : !fird
+                                       ? fird.error().c_str()
+                                       : "missing body");
+                        ++failures;
+                    } else {
+                        const bool day =
+                            fird->day_chart;
+                        const std::size_t sect_index =
+                            day ? 0 : 1;
+                        std::array<
+                            qizheng::western::ClassicalRuler,
+                            7>
+                            expected_sequence{};
+                        expected_sequence[0] =
+                            static_cast<
+                                qizheng::western::ClassicalRuler>(
+                                sect_index);
+                        std::vector<std::pair<
+                            double,
+                            qizheng::western::ClassicalRuler>>
+                            ordered;
+                        for (std::size_t index = 0;
+                             index < 7; ++index) {
+                            if (index == sect_index) {
+                                continue;
+                            }
+                            ordered.push_back({
+                                normalize_degrees(
+                                    longitudes[index] -
+                                    longitudes[sect_index]),
+                                static_cast<
+                                    qizheng::western::ClassicalRuler>(
+                                    index),
+                            });
+                        }
+                        std::sort(
+                            ordered.begin(),
+                            ordered.end(),
+                            [](const auto& left,
+                               const auto& right) {
+                                return left.first <
+                                       right.first;
+                            });
+                        for (std::size_t index = 0;
+                             index < ordered.size();
+                             ++index) {
+                            expected_sequence[index + 1] =
+                                ordered[index].second;
+                        }
+                        const auto minor_months =
+                            [](qizheng::western::ClassicalRuler
+                                   ruler) -> double {
+                            using qizheng::western::ClassicalRuler;
+                            switch (ruler) {
+                                case ClassicalRuler::Sun: return 19.0;
+                                case ClassicalRuler::Moon: return 25.0;
+                                case ClassicalRuler::Mercury: return 20.0;
+                                case ClassicalRuler::Venus: return 8.0;
+                                case ClassicalRuler::Mars: return 15.0;
+                                case ClassicalRuler::Jupiter: return 12.0;
+                                case ClassicalRuler::Saturn: return 30.0;
+                            }
+                            return 0.0;
+                        };
+                        const double natal_jd =
+                            natal->request.jd_tdb;
+                        const double majors_days =
+                            129.0 * 30.0;
+                        if (dec->day_chart != day ||
+                            dec->first_ruler !=
+                                expected_sequence[0] ||
+                            dec->sequence !=
+                                expected_sequence ||
+                            dec->periods.size() != 8 ||
+                            !near(
+                                dec->natal_jd_tdb,
+                                natal_jd, 0.0) ||
+                            !near(
+                                dec->start_jd_tdb,
+                                natal_jd, 0.0) ||
+                            !near(
+                                dec->end_jd_tdb,
+                                natal_jd + 80.0 * 360.0,
+                                1e-9)) {
+                            std::puts(
+                                "western decennials header "
+                                "mismatch");
+                            ++failures;
+                        } else {
+                            const std::size_t last_index =
+                                dec->periods.size() - 1;
+                            double total = 0.0;
+                            for (std::size_t index = 0;
+                                 index <
+                                 dec->periods.size();
+                                 ++index) {
+                                const auto& period =
+                                    dec->periods[index];
+                                const double expected_start =
+                                    natal_jd +
+                                    static_cast<double>(index) *
+                                        majors_days;
+                                const double expected_end =
+                                    std::min(
+                                        expected_start +
+                                            majors_days,
+                                        natal_jd +
+                                            80.0 * 360.0);
+                                if (period.level != 1 ||
+                                    period.ruler !=
+                                        expected_sequence[
+                                            index % 7] ||
+                                    !near(
+                                        period.start_jd_tdb,
+                                        expected_start,
+                                        1e-9) ||
+                                    !near(
+                                        period.end_jd_tdb,
+                                        expected_end,
+                                        1e-9) ||
+                                    period.children.empty()) {
+                                    std::fprintf(
+                                        stderr,
+                                        "western decennials "
+                                        "major %zu mismatch\n",
+                                        index);
+                                    ++failures;
+                                    continue;
+                                }
+                                double child_sum = 0.0;
+                                for (std::size_t offset = 0;
+                                     offset <
+                                     period.children.size();
+                                     ++offset) {
+                                    const auto& child =
+                                        period.children[offset];
+                                    const auto expected_ruler =
+                                        expected_sequence[
+                                            (index + offset) %
+                                            7];
+                                    const double full_length =
+                                        minor_months(
+                                            expected_ruler) *
+                                        30.0;
+                                    const double child_start =
+                                        period.start_jd_tdb +
+                                        child_sum;
+                                    const double child_end =
+                                        std::min(
+                                            child_start +
+                                                full_length,
+                                            period.end_jd_tdb);
+                                    if (child.level != 2 ||
+                                        child.ruler !=
+                                            expected_ruler ||
+                                        !near(
+                                            child.start_jd_tdb,
+                                            child_start,
+                                            1e-9) ||
+                                        !near(
+                                            child.end_jd_tdb,
+                                            child_end,
+                                            1e-9) ||
+                                        !near(
+                                            child.end_jd_tdb -
+                                                child.start_jd_tdb,
+                                            std::min(
+                                                full_length,
+                                                period.end_jd_tdb -
+                                                    child_start),
+                                            1e-9)) {
+                                        std::fprintf(
+                                            stderr,
+                                            "western decennials "
+                                            "major %zu sub %zu "
+                                            "mismatch\n",
+                                            index, offset);
+                                        ++failures;
+                                    }
+                                    child_sum =
+                                        child_end -
+                                        period.start_jd_tdb;
+                                }
+                                if (!near(
+                                        child_sum,
+                                        period.end_jd_tdb -
+                                            period.start_jd_tdb,
+                                        1e-9)) {
+                                    std::fprintf(
+                                        stderr,
+                                        "western decennials "
+                                        "major %zu child sum "
+                                        "mismatch\n",
+                                        index);
+                                    ++failures;
+                                }
+                                total +=
+                                    period.end_jd_tdb -
+                                    period.start_jd_tdb;
+                            }
+                            if (!near(total,
+                                      80.0 * 360.0, 1e-9) ||
+                                !near(
+                                    dec->periods[last_index]
+                                            .end_jd_tdb -
+                                        dec->periods[last_index]
+                                            .start_jd_tdb,
+                                    natal_jd +
+                                        80.0 * 360.0 -
+                                        (natal_jd +
+                                         7.0 *
+                                             majors_days),
+                                    1e-9)) {
+                                std::puts(
+                                    "western decennials total "
+                                    "mismatch");
+                                ++failures;
+                            }
+                        }
+                    }
+                }
+                {
                     constexpr std::array<qizheng::Body, 7>
                         kClassicalBodies = {
                             qizheng::Body::Sun,

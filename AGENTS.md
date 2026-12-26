@@ -498,6 +498,14 @@ ctest --test-dir build-app --output-on-failure
   `Chart`、不修改相位表、盘种、界面或 LAP；不包含 L3/L4、峰值/角宫、
   Fortune/Spirit 自动起运、同宫前移或其他解释层；见
   [ADR-0169](docs/adr/0169-western-zodiacal-releasing.md)；
+- 已实现西洋希腊十年（Decennials）基础领域：新增 `DecennialsOptions`、
+  `DecennialsPeriod`、`DecennialsSet` 与 `decennials`；实现由本命七曜
+  黄经与太阳高度判定的昼夜序列、昼生太阳/夜生月亮起算、129 个月 L1
+  主周期、L2 小年月数、七主周期循环与末段截断、`max_level` 1/2 与
+  360 天或自定义分配年；不调用星历、不修改 `Chart`、相位表、盘种、
+  界面或 LAP；不包含 L3/L4、其他起算约定、民用历月/太阳年换算、
+  其他小年表或解释文本；见
+  [ADR-0170](docs/adr/0170-western-decennials.md)；
 - 已实现西洋古典尊贵（Essential Dignities）领域：新增
   `ClassicalRuler`、`TriplicitySystem`、`TermSystem`、`DignityOptions`、
   `TriplicityRulers`、`ClassicalDignity`、`ClassicalDignitySet`、
@@ -741,14 +749,14 @@ ctest --test-dir build-app --output-on-failure
   零警告；
 - 第三方功能缺口对照（仅调研，不复制其实现）见
   [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)：按第三方 25 个西洋
-  功能域，qizheng 为 7 个完整、9 个部分、9 个缺；七政 12 块为 8 有、
+  功能域，qizheng 为 7 个完整、10 个部分、8 个缺；七政 12 块为 8 有、
   3 部分、1 缺；Java 端盘面/交互差异另列。三家的算法、数据模型、精度
   口径与输出 schema 与本仓库完全不同；我们按新架构自研，只取功能清单，
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星、小行星、ACG 与主限；宫制、相位/容许度、
   交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度/日度、
-  黄道释放 L1/L2、
+  黄道释放 L1/L2、希腊十年 L1/L2、
   古典尊贵、评分与宫神星、接纳、映点与赤纬核心
   已在领域补齐，
   输入时区/城市库仍
@@ -784,6 +792,10 @@ ctest --test-dir build-app --output-on-failure
   L1/L2、L2 的 LB 与末段截断、360 天或自定义年长；尚未接入 `Chart`、
   现有相位表、盘面或 LAP；不包含 L3/L4、峰值/角宫、Fortune/Spirit 或
   任意点自动起运、同宫前移、其他小年表或解释文本；
+- 西洋希腊十年基础已有独立领域 API（ADR-0170）：由本命七曜与太阳高度
+  判定的昼夜/黄经序列、129 个月 L1、L2 小年月数、末段截断与 360 天或
+  自定义分配年；尚未接入盘面或 LAP；不包含 L3/L4、其他起算约定、
+  民用历月/太阳年换算、其他小年表或解释文本；
 - 西洋古典尊贵已有独立领域 API（ADR-0163）：七古典行星的庙、旺、
   三分、界、十度与陷、弱，三分支持多罗修斯/托勒密体系，界支持埃及/
   托勒密体系；尚未接入 `Chart`、相位、盘面或 LAP；特殊度、夹宫、
@@ -853,6 +865,26 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **希腊十年（Decennials）（2026-12-26，已实现）**：
+  缺口对照把希腊十年列为缺失。公开规则：七主周期各 129 个月（10 年
+  9 个月），共 903 个月（75 年 3 个月）；129 是七曜小年之和（太阳 19、
+  月亮 25、水星 20、金星 8、火星 15、木星 12、土星 30）；昼生太阳、
+  夜生月亮为起算光体，其余六曜按本命黄经从光体起的顺行黄道弧升序排列；
+  每主周期内 L2 从主星起按同一序列循环，长度取各曜小年月数。公开资料
+  另有其他起算、年长与月制变体。本轮实现 L1/L2、129 个月主周期、
+  360 天分配年（一月 = 年长/12）且可覆写、光体起算序列、七主周期循环、
+  末段截断与 `max_level` 1/2；行星黄经并列或与光体同黄经时显式报错；
+  预计主周期超过 10000 也报错。新增 `DecennialsOptions`、
+  `DecennialsPeriod`、`DecennialsSet` 与 `decennials`；不调用星历、
+  不修改 `Chart`、相位表、盘种、界面或 LAP；不包含 L3/L4、其他起算
+  约定、民用历月/太阳年换算、其他小年表或解释文本。桩测试核对昼夜序列、
+  L1/L2、截断、自定义年长与错误路径；真实 DE440s 以法达的昼夜标志
+  交叉核对，并从真实黄经独立重算序列。来源：
+  [Decennials: Planetary Periods of Life](https://astrobot.chat/en/library/knowledge/techniques/ancient/decennials)
+  与 [Vettius Valens, Anthology（Mark T. Riley 译本整理）](https://github.com/janegca/latex-valens)；
+  决定见 [ADR-0170](docs/adr/0170-western-decennials.md) 与
+  `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过。
 - **黄道释放（Zodiacal Releasing）（2026-12-26，已实现）**：
   缺口对照把黄道释放列为缺失。公开规则：十二星座小年依次为白羊 15、
   金牛 8、双子 20、巨蟹 25、狮子 19、处女 20、天秤 8、天蝎 15、
@@ -1190,7 +1222,7 @@ ctest --test-dir build-app --output-on-failure
   这些资料只当功能清单和行为边界，不复制其反编译代码、字符串表、数据表
   或资源；须用公开标准/传统规则/公开星表自实现，沿用无 SWE、JPL DE 与
   现有许可链。优先级建议：P0 宫制、相位/容许度、交点/莉莉丝、时区/城市
-  库；P1 小限时度/其他日度法/中世纪、黄道释放扩展、希腊十年、其余古典参数
+  库；P1 小限时度/其他日度法/中世纪、黄道释放扩展、希腊十年扩展、其余古典参数
   与行星时；
   P2 三限/时空/马盘/重置/独立天象/主限/泛音、恒星、ACG 与 Java 盘面
   补齐。详见 [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)。
@@ -4035,4 +4067,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0167](docs/adr/0167-western-dignity-scores-almuten.md)
 - [ADR-0168](docs/adr/0168-western-profections-daily.md)
 - [ADR-0169](docs/adr/0169-western-zodiacal-releasing.md)
+- [ADR-0170](docs/adr/0170-western-decennials.md)
 - [NOTICE.md](NOTICE.md)

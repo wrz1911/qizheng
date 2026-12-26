@@ -2509,6 +2509,450 @@ int main() {
     {
         using qizheng::Body;
         using qizheng::western::ClassicalRuler;
+        using qizheng::western::DecennialsOptions;
+
+        const qizheng::western::ChartRequest dec_request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        constexpr std::array<Body, 10> kDecBodies = {
+            Body::Sun,     Body::Moon,   Body::Mercury,
+            Body::Venus,   Body::Mars,   Body::Jupiter,
+            Body::Saturn,  Body::Uranus, Body::Neptune,
+            Body::Pluto,
+        };
+        constexpr std::array<double, 7> kLongitudes = {
+            0.0, 200.0, 30.0, 60.0, 90.0, 120.0, 300.0,
+        };
+        const auto make_dec_chart =
+            [&](double gast_deg,
+                const std::array<double, 7>& longitudes) {
+                qizheng::western::Chart chart{
+                    dec_request,
+                    qizheng::EarthOrientation{
+                        0.0, gast_deg, 23.4392911},
+                    qizheng::western::Angles{},
+                    qizheng::western::HouseCusps{}, {}, {}};
+                for (std::size_t index = 0;
+                     index < kDecBodies.size(); ++index) {
+                    chart.bodies[index].body =
+                        kDecBodies[index];
+                }
+                for (std::size_t index = 0;
+                     index < longitudes.size(); ++index) {
+                    chart.bodies[index]
+                        .ecliptic.longitude_deg =
+                        longitudes[index];
+                    chart.bodies[index]
+                        .ecliptic.latitude_deg = 0.0;
+                }
+                return chart;
+            };
+        const auto day_chart =
+            make_dec_chart(0.0, kLongitudes);
+        const auto night_chart =
+            make_dec_chart(180.0, kLongitudes);
+        const double natal = dec_request.jd_tdb;
+        constexpr double kYearDays = 360.0;
+        constexpr double kMonthDays = 30.0;
+        constexpr double kMajorDays = 129.0 * kMonthDays;
+        const std::array<ClassicalRuler, 7>
+            kDaySequence = {
+                ClassicalRuler::Sun,
+                ClassicalRuler::Mercury,
+                ClassicalRuler::Venus,
+                ClassicalRuler::Mars,
+                ClassicalRuler::Jupiter,
+                ClassicalRuler::Moon,
+                ClassicalRuler::Saturn,
+            };
+        const std::array<ClassicalRuler, 7>
+            kNightSequence = {
+                ClassicalRuler::Moon,
+                ClassicalRuler::Saturn,
+                ClassicalRuler::Sun,
+                ClassicalRuler::Mercury,
+                ClassicalRuler::Venus,
+                ClassicalRuler::Mars,
+                ClassicalRuler::Jupiter,
+            };
+        const auto minor_days =
+            [&](ClassicalRuler ruler) -> double {
+            double months = 0.0;
+            switch (ruler) {
+                case ClassicalRuler::Sun: months = 19.0; break;
+                case ClassicalRuler::Moon: months = 25.0; break;
+                case ClassicalRuler::Mercury: months = 20.0; break;
+                case ClassicalRuler::Venus: months = 8.0; break;
+                case ClassicalRuler::Mars: months = 15.0; break;
+                case ClassicalRuler::Jupiter: months = 12.0; break;
+                case ClassicalRuler::Saturn: months = 30.0; break;
+            }
+            return months * kMonthDays;
+        };
+
+        const auto day =
+            qizheng::western::decennials(
+                day_chart, 80.0);
+        if (!day) {
+            std::fprintf(
+                stderr, "decennials day: %s\n",
+                day.error().c_str());
+            ++failures;
+        } else {
+            if (!day->day_chart ||
+                day->first_ruler !=
+                    ClassicalRuler::Sun ||
+                day->sequence != kDaySequence ||
+                day->max_level != 2 ||
+                !near_abs(day->year_days,
+                          kYearDays, 0.0) ||
+                !near_abs(day->natal_jd_tdb,
+                          natal, 0.0) ||
+                !near_abs(day->start_jd_tdb,
+                          natal, 0.0) ||
+                !near_abs(
+                    day->end_jd_tdb,
+                    natal + 80.0 * kYearDays,
+                    1e-9) ||
+                day->periods.size() != 8) {
+                std::puts(
+                    "decennials day header mismatch");
+                ++failures;
+            }
+            for (std::size_t index = 0;
+                 index < 7 &&
+                 index < day->periods.size();
+                 ++index) {
+                const auto& period =
+                    day->periods[index];
+                if (period.level != 1 ||
+                    period.ruler !=
+                        kDaySequence[index] ||
+                    !near_abs(
+                        period.start_jd_tdb,
+                        natal +
+                            static_cast<double>(index) *
+                                kMajorDays,
+                        1e-9) ||
+                    !near_abs(
+                        period.end_jd_tdb,
+                        natal +
+                            static_cast<double>(index + 1) *
+                                kMajorDays,
+                        1e-9) ||
+                    period.children.size() != 7) {
+                    std::fprintf(
+                        stderr,
+                        "decennials day major %zu "
+                        "mismatch\n",
+                        index);
+                    ++failures;
+                    continue;
+                }
+                double child_sum = 0.0;
+                for (std::size_t offset = 0;
+                     offset < period.children.size();
+                     ++offset) {
+                    const auto& child =
+                        period.children[offset];
+                    const ClassicalRuler expected =
+                        kDaySequence[
+                            (index + offset) % 7];
+                    if (child.level != 2 ||
+                        child.ruler != expected ||
+                        !near_abs(
+                            child.start_jd_tdb,
+                            period.start_jd_tdb +
+                                child_sum,
+                            1e-9) ||
+                        !near_abs(
+                            child.end_jd_tdb,
+                            period.start_jd_tdb +
+                                child_sum +
+                                minor_days(expected),
+                            1e-9)) {
+                        std::fprintf(
+                            stderr,
+                            "decennials day major %zu "
+                            "sub %zu mismatch\n",
+                            index, offset);
+                        ++failures;
+                    }
+                    child_sum += minor_days(expected);
+                }
+                if (!near_abs(child_sum, kMajorDays,
+                              1e-9)) {
+                    std::fprintf(
+                        stderr,
+                        "decennials day major %zu sum "
+                        "mismatch\n",
+                        index);
+                    ++failures;
+                }
+            }
+            if (day->periods.size() == 8) {
+                const auto& last = day->periods[7];
+                if (last.ruler !=
+                        kDaySequence[0] ||
+                    !near_abs(
+                        last.start_jd_tdb,
+                        natal +
+                            7.0 * kMajorDays,
+                        1e-9) ||
+                    !near_abs(
+                        last.end_jd_tdb,
+                        natal + 80.0 * kYearDays,
+                        1e-9) ||
+                    last.children.size() != 4 ||
+                    !near_abs(
+                        last.children[0].end_jd_tdb -
+                            last.children[0].start_jd_tdb,
+                        minor_days(
+                            ClassicalRuler::Sun),
+                        1e-9) ||
+                    !near_abs(
+                        last.children[3].ruler ==
+                                ClassicalRuler::Mars
+                            ? last.children[3]
+                                  .end_jd_tdb -
+                                  last.children[3]
+                                      .start_jd_tdb
+                            : 0.0,
+                        300.0, 1e-9) ||
+                    !near_abs(
+                        last.children.back()
+                            .end_jd_tdb,
+                        last.end_jd_tdb, 1e-9)) {
+                    std::puts(
+                        "decennials day final truncation "
+                        "mismatch");
+                    ++failures;
+                }
+            }
+        }
+
+        const auto night =
+            qizheng::western::decennials(
+                night_chart, 15.0);
+        if (!night) {
+            std::fprintf(
+                stderr, "decennials night: %s\n",
+                night.error().c_str());
+            ++failures;
+        } else if (
+            night->day_chart ||
+            night->first_ruler !=
+                ClassicalRuler::Moon ||
+            night->sequence != kNightSequence ||
+            night->periods.size() != 2 ||
+            night->periods[0].ruler !=
+                ClassicalRuler::Moon ||
+            night->periods[1].ruler !=
+                ClassicalRuler::Saturn ||
+            night->periods[0].children.size() != 7 ||
+            !near_abs(
+                night->periods[1].end_jd_tdb,
+                natal + 15.0 * kYearDays,
+                1e-9)) {
+            std::puts(
+                "decennials night header mismatch");
+            ++failures;
+        } else {
+            for (std::size_t offset = 0;
+                 offset <
+                 night->periods[0].children.size();
+                 ++offset) {
+                const auto& child =
+                    night->periods[0].children[offset];
+                if (child.ruler !=
+                        kNightSequence[offset] ||
+                    !near_abs(
+                        child.end_jd_tdb -
+                            child.start_jd_tdb,
+                        minor_days(
+                            child.ruler),
+                        1e-9)) {
+                    std::fprintf(
+                        stderr,
+                        "decennials night sub %zu "
+                        "mismatch\n",
+                        offset);
+                    ++failures;
+                }
+            }
+        }
+
+        const auto short_span =
+            qizheng::western::decennials(
+                day_chart, 5.0);
+        if (!short_span ||
+            short_span->periods.size() != 1 ||
+            short_span->periods[0].children.size() !=
+                4 ||
+            !near_abs(
+                short_span->periods[0]
+                    .children.back().end_jd_tdb,
+                natal + 5.0 * kYearDays,
+                1e-9) ||
+            !near_abs(
+                short_span->periods[0]
+                    .children[3]
+                    .end_jd_tdb -
+                    short_span->periods[0]
+                        .children[3]
+                        .start_jd_tdb,
+                390.0, 1e-9)) {
+            std::puts(
+                "decennials short span truncation "
+                "mismatch");
+            ++failures;
+        }
+
+        DecennialsOptions level_one;
+        level_one.max_level = 1;
+        const auto l1_only =
+            qizheng::western::decennials(
+                day_chart, 80.0, level_one);
+        if (!l1_only ||
+            l1_only->max_level != 1 ||
+            l1_only->periods.size() != 8) {
+            std::puts(
+                "decennials L1-only header mismatch");
+            ++failures;
+        } else {
+            for (const auto& period :
+                 l1_only->periods) {
+                if (!period.children.empty()) {
+                    std::puts(
+                        "decennials L1-only has "
+                        "children");
+                    ++failures;
+                    break;
+                }
+            }
+        }
+
+        DecennialsOptions custom_year;
+        custom_year.year_days = 365.2422;
+        const double custom_month =
+            custom_year.year_days / 12.0;
+        const auto with_custom_year =
+            qizheng::western::decennials(
+                day_chart, 20.0, custom_year);
+        if (!with_custom_year ||
+            !near_abs(
+                with_custom_year->year_days,
+                custom_year.year_days, 0.0) ||
+            with_custom_year->periods.empty() ||
+            !near_abs(
+                with_custom_year->periods[0]
+                    .end_jd_tdb,
+                natal + 129.0 * custom_month,
+                1e-9) ||
+            with_custom_year->periods[0]
+                    .children.empty() ||
+            !near_abs(
+                with_custom_year->periods[0]
+                    .children[0].end_jd_tdb,
+                natal + 19.0 * custom_month,
+                1e-9) ||
+            !near_abs(
+                with_custom_year->end_jd_tdb,
+                natal + 20.0 *
+                    custom_year.year_days,
+                1e-9)) {
+            std::puts(
+                "decennials custom year mismatch");
+            ++failures;
+        }
+
+        failures += expect_error(
+            "decennials non-finite span",
+            qizheng::western::decennials(
+                day_chart, std::nan("")));
+        failures += expect_error(
+            "decennials zero span",
+            qizheng::western::decennials(
+                day_chart, 0.0));
+        failures += expect_error(
+            "decennials negative span",
+            qizheng::western::decennials(
+                day_chart, -1.0));
+        DecennialsOptions non_finite_year;
+        non_finite_year.year_days = std::nan("");
+        failures += expect_error(
+            "decennials non-finite year_days",
+            qizheng::western::decennials(
+                day_chart, 20.0,
+                non_finite_year));
+        DecennialsOptions zero_year;
+        zero_year.year_days = 0.0;
+        failures += expect_error(
+            "decennials zero year_days",
+            qizheng::western::decennials(
+                day_chart, 20.0, zero_year));
+        DecennialsOptions bad_level;
+        bad_level.max_level = 3;
+        failures += expect_error(
+            "decennials invalid level",
+            qizheng::western::decennials(
+                day_chart, 20.0, bad_level));
+        failures += expect_error(
+            "decennials overflowing end",
+            qizheng::western::decennials(
+                day_chart, 1e308));
+        failures += expect_error(
+            "decennials too many periods",
+            qizheng::western::decennials(
+                day_chart, 200000.0));
+
+        auto missing_body_chart = day_chart;
+        missing_body_chart.bodies[0].body =
+            Body::Uranus;
+        failures += expect_error(
+            "decennials missing classical body",
+            qizheng::western::decennials(
+                missing_body_chart, 20.0));
+        std::array<double, 7> nan_longitudes =
+            kLongitudes;
+        nan_longitudes[3] = std::nan("");
+        const auto nan_chart =
+            make_dec_chart(0.0, nan_longitudes);
+        failures += expect_error(
+            "decennials non-finite longitude",
+            qizheng::western::decennials(
+                nan_chart, 20.0));
+        std::array<double, 7> tied_longitudes =
+            kLongitudes;
+        tied_longitudes[2] = 60.0;
+        tied_longitudes[3] = 60.0;
+        const auto tied_chart =
+            make_dec_chart(0.0, tied_longitudes);
+        failures += expect_error(
+            "decennials tied longitudes",
+            qizheng::western::decennials(
+                tied_chart, 20.0));
+        std::array<double, 7> tied_sect =
+            kLongitudes;
+        tied_sect[1] = 0.0;
+        const auto tied_sect_chart =
+            make_dec_chart(0.0, tied_sect);
+        failures += expect_error(
+            "decennials tie with sect light",
+            qizheng::western::decennials(
+                tied_sect_chart, 20.0));
+        auto bad_location_chart = day_chart;
+        bad_location_chart.request.location
+            .latitude_deg = 95.0;
+        failures += expect_error(
+            "decennials invalid location",
+            qizheng::western::decennials(
+                bad_location_chart, 20.0));
+    }
+
+    {
+        using qizheng::Body;
+        using qizheng::western::ClassicalRuler;
         using qizheng::western::DignityOptions;
         using qizheng::western::TermSystem;
         using qizheng::western::TriplicitySystem;

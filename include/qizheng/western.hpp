@@ -933,6 +933,66 @@ zodiacal_releasing(double start_jd_tdb,
                    double span_years,
                    const ZodiacalReleasingOptions& options = {});
 
+/// 希腊十年（Decennials）选项。
+///
+/// `year_days` 为分配年天数，默认 360 天的古典口径；一月为
+/// `year_days / 12`，因此默认一月 30 天、一主周期 129 月 = 3870 天。
+/// `max_level` 支持 1（只返回主周期）或 2（主周期加子周期）。
+struct DecennialsOptions {
+    double year_days = 360.0;
+    std::uint8_t max_level = 2;
+};
+
+/// 一个希腊十年周期；`children` 是该主周期内的子周期。
+struct DecennialsPeriod {
+    std::uint8_t level = 1;
+    ClassicalRuler ruler = ClassicalRuler::Sun;
+    double start_jd_tdb = 0.0;
+    double end_jd_tdb = 0.0;
+    std::vector<DecennialsPeriod> children;
+};
+
+/// 希腊十年周期表；`periods` 为 L1 主周期，子周期保存在其 `children`。
+struct DecennialsSet {
+    double natal_jd_tdb = 0.0;
+    double start_jd_tdb = 0.0;
+    double end_jd_tdb = 0.0;
+    double year_days = 360.0;
+    std::uint8_t max_level = 2;
+    bool day_chart = false;
+    /// 起算光体：昼生为太阳，夜生为月亮。
+    ClassicalRuler first_ruler = ClassicalRuler::Sun;
+    /// 由本命七曜黄经从起算光体起按黄道顺序得到的固定序列。
+    std::array<ClassicalRuler, 7> sequence{};
+    std::vector<DecennialsPeriod> periods;
+};
+
+/// 由本命盘求希腊十年（Decennials）的 L1/L2 周期。
+///
+/// 昼夜沿用 `part_of_fortune` 的太阳几何高度判定（高度 `> 0°` 为昼生），
+/// 昼生从太阳起、夜生从月亮起；其余六曜按本命黄经从该光体起的顺行
+/// 黄道弧升序排列，绕白羊 0° 继续。起点光体始终第一；若两颗不同行星
+/// 黄经完全相等而无法确定顺序，则返回错误，不私设规则。七曜为日、月、
+/// 水、金、火、木、土，不取外行星。
+///
+/// 每个 L1 主周期固定为 129 个月（10 年 9 个月），七主周期共 903 个月；
+/// 七颗行星按上述序列轮流主事，超过一整轮后重复。每个主周期从该主星起
+/// 按同一序列分配七个 L2 子周期，长度依次为各曜小年对应的月数：太阳 19、
+/// 月亮 25、水星 20、金星 8、火星 15、木星 12、土星 30，合计 129 个月。
+/// `span_years` 为分析跨度，`end = natal + span_years × year_days`，
+/// 最后一个 L1 及其 L2 截断到分析终点。
+///
+/// 只读取本命时刻、七曜黄经、地点与地球定向以判定昼夜，不需要宫头或
+/// 相位；不调用星历、不修改 `Chart`，不写入相位/盘项，不接入 LAP 或
+/// 界面。不实现 L3/L4、其他起始约定、其他主星序列、月制变体、其他小年表、
+/// 解释文本或农历/民用历月换算。相邻周期左闭右开；时间/黄经/跨度/年长
+/// 非有限、跨度或年长非正、`max_level` 不在 1..2、终点溢出、七曜缺失
+/// 或黄经未定、昼夜判定所需数据无效时返回错误。
+[[nodiscard]] std::expected<DecennialsSet, std::string>
+decennials(const Chart& chart,
+           double span_years,
+           const DecennialsOptions& options = {});
+
 /// 映点（antiscion）与对映点（contra-antiscion）的类别。
 enum class AntiscionKind : std::uint8_t {
     Antiscion,
