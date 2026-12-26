@@ -2128,6 +2128,204 @@ int main() {
             }
         }
         {
+            struct HouseLordDignityCase {
+                qizheng::House house;
+                std::string_view ascend;
+                std::string_view in_wall;
+                std::string_view lose_mansion;
+                std::string_view lose_wall;
+            };
+            constexpr std::array<HouseLordDignityCase, 6>
+                house_lord_dignity_cases = {{
+                    {qizheng::House::Wealth, "财星升殿", "财星居垣",
+                     "财星失躔", "财星失垣"},
+                    {qizheng::House::Property, "田星升殿", "田星居垣",
+                     "田星失躔", "田星失垣"},
+                    {qizheng::House::Career, "官星升殿", "官星居垣",
+                     "官星失躔", "官星失垣"},
+                    {qizheng::House::Fortune, "福星升殿", "福星居垣",
+                     "福星失躔", "福星失垣"},
+                    {qizheng::House::Spouse, "妻星升殿", "妻星居垣",
+                     "妻星失躔", "妻星失垣"},
+                    {qizheng::House::Children, "嗣星升殿", "嗣星居垣",
+                     "嗣星失躔", "嗣星失垣"},
+                }};
+            const auto killer =
+                [](qizheng::ChartBody body)
+                    -> std::optional<qizheng::ChartBody> {
+                switch (body) {
+                    case qizheng::ChartBody::Sun:
+                        return qizheng::ChartBody::Moon;
+                    case qizheng::ChartBody::Moon:
+                        return qizheng::ChartBody::Sun;
+                    case qizheng::ChartBody::Mercury:
+                        return qizheng::ChartBody::Saturn;
+                    case qizheng::ChartBody::Venus:
+                        return qizheng::ChartBody::Mars;
+                    case qizheng::ChartBody::Mars:
+                        return qizheng::ChartBody::Mercury;
+                    case qizheng::ChartBody::Jupiter:
+                        return qizheng::ChartBody::Venus;
+                    case qizheng::ChartBody::Saturn:
+                        return qizheng::ChartBody::Jupiter;
+                    default:
+                        return std::nullopt;
+                }
+            };
+            const auto ruled_mansion =
+                [](qizheng::ChartBody ruler)
+                    -> std::optional<qizheng::Mansion> {
+                for (std::size_t index = 0;
+                     index < qizheng::kMansionCount; ++index) {
+                    const auto mansion =
+                        static_cast<qizheng::Mansion>(index);
+                    if (qizheng::mansion_ruler(mansion) == ruler) {
+                        return mansion;
+                    }
+                }
+                return std::nullopt;
+            };
+            const auto ruled_palace =
+                [](qizheng::ChartBody ruler)
+                    -> std::optional<qizheng::EarthlyBranch> {
+                for (std::size_t index = 0;
+                     index < qizheng::kEarthlyBranchCount; ++index) {
+                    const auto branch =
+                        static_cast<qizheng::EarthlyBranch>(index);
+                    if (qizheng::branch_ruler(branch) == ruler) {
+                        return branch;
+                    }
+                }
+                return std::nullopt;
+            };
+            std::array<bool, 24> covered{};
+            for (std::size_t house_index = 0;
+                 house_index < house_lord_dignity_cases.size();
+                 ++house_index) {
+                const HouseLordDignityCase& item =
+                    house_lord_dignity_cases[house_index];
+                for (std::size_t life_index = 0;
+                     life_index < qizheng::kEarthlyBranchCount;
+                     ++life_index) {
+                    const auto life_palace =
+                        static_cast<qizheng::EarthlyBranch>(
+                            life_index);
+                    const auto lord_branch =
+                        qizheng::branch_of_house(item.house,
+                                                 life_palace);
+                    if (!lord_branch) {
+                        std::puts(
+                            "house-lord dignity branch missing");
+                        ++failures;
+                        continue;
+                    }
+                    const auto ruler =
+                        qizheng::branch_ruler(*lord_branch);
+                    if (!ruler) {
+                        std::puts(
+                            "house-lord dignity ruler missing");
+                        ++failures;
+                        continue;
+                    }
+                    const auto enemy = killer(*ruler);
+                    const auto own_mansion = ruled_mansion(*ruler);
+                    const auto enemy_mansion =
+                        enemy ? ruled_mansion(*enemy) : std::nullopt;
+                    const auto own_palace = ruled_palace(*ruler);
+                    const auto enemy_palace =
+                        enemy ? ruled_palace(*enemy)
+                              : std::nullopt;
+                    if (!enemy || !own_mansion ||
+                        !enemy_mansion || !own_palace ||
+                        !enemy_palace) {
+                        std::puts(
+                            "house-lord dignity target missing");
+                        ++failures;
+                        continue;
+                    }
+                    for (int kind = 0; kind < 4; ++kind) {
+                        qizheng::Chart chart = neutral;
+                        chart.life.palace = life_palace;
+                        switch (kind) {
+                            case 0:
+                                set_mansion(chart, *ruler,
+                                            *own_mansion);
+                                break;
+                            case 1:
+                                set_palace(chart, *ruler,
+                                           *own_palace);
+                                break;
+                            case 2:
+                                set_mansion(chart, *ruler,
+                                            *enemy_mansion);
+                                break;
+                            default:
+                                set_palace(chart, *ruler,
+                                           *enemy_palace);
+                                break;
+                        }
+                        const std::string_view expected =
+                            kind == 0
+                                ? item.ascend
+                                : kind == 1
+                                      ? item.in_wall
+                                      : kind == 2
+                                            ? item.lose_mansion
+                                            : item.lose_wall;
+                        const std::string_view opposite =
+                            kind == 0
+                                ? item.lose_mansion
+                                : kind == 1
+                                      ? item.lose_wall
+                                      : kind == 2
+                                            ? item.ascend
+                                            : item.in_wall;
+                        const qizheng::StarPatternNature nature =
+                            kind < 2
+                                ? qizheng::StarPatternNature::
+                                      Auspicious
+                                : qizheng::StarPatternNature::
+                                      Inauspicious;
+                        bool found = false;
+                        bool nature_ok = false;
+                        bool opposite_hit = false;
+                        for (const qizheng::StarPatternMatch& hit :
+                             qizheng::star_patterns(chart)) {
+                            if (hit.name == expected) {
+                                found = true;
+                                nature_ok =
+                                    hit.nature == nature;
+                            }
+                            if (hit.name == opposite) {
+                                opposite_hit = true;
+                            }
+                        }
+                        if (!found || !nature_ok ||
+                            opposite_hit) {
+                            std::printf(
+                                "house-lord dignity mismatch: %.*s\n",
+                                static_cast<int>(
+                                    expected.size()),
+                                expected.data());
+                            ++failures;
+                        }
+                        if (found) {
+                            covered[house_index * 4 +
+                                    static_cast<std::size_t>(
+                                        kind)] = true;
+                        }
+                    }
+                }
+            }
+            for (const bool value : covered) {
+                if (!value) {
+                    std::puts(
+                        "house-lord dignity name uncovered");
+                    ++failures;
+                }
+            }
+        }
+        {
             const qizheng::StarPatternContext full_context{
                 qizheng::EarthlyBranch::Yin, true,
                 qizheng::HeavenlyStem::Jia, qizheng::EarthlyBranch::Zi,

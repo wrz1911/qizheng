@@ -386,6 +386,30 @@ inline constexpr double kTwoForkBoundaryDeg = 1.0;
     return false;
 }
 
+/// 失垣、失躔所用的克制星：日月按既有“日月失垣/日月失殿”口径互换光体，
+/// 五曜按五行相克取克星；四余不参与本参数化条目的宫主判定。
+[[nodiscard]] std::optional<ChartBody> overcoming_body(
+    ChartBody body) noexcept {
+    switch (body) {
+        case ChartBody::Sun:
+            return ChartBody::Moon;
+        case ChartBody::Moon:
+            return ChartBody::Sun;
+        case ChartBody::Mercury:
+            return ChartBody::Saturn;
+        case ChartBody::Venus:
+            return ChartBody::Mars;
+        case ChartBody::Mars:
+            return ChartBody::Mercury;
+        case ChartBody::Jupiter:
+            return ChartBody::Venus;
+        case ChartBody::Saturn:
+            return ChartBody::Jupiter;
+        default:
+            return std::nullopt;
+    }
+}
+
 [[nodiscard]] bool body_alone_in_palace(
     const Chart& chart, ChartBody body) noexcept {
     const ChartBodyPosition* target = find_body(chart, body);
@@ -754,6 +778,75 @@ constexpr std::array<HouseLordPattern, 67> kHouseLordPatterns = {{
     {House::Children, House::Siblings, "子居闲极",
      StarPatternNature::Inauspicious},
 }};
+
+/// 六宫宫主星殿垣类参数化条目的判定类型。
+enum class HouseLordDignityKind : std::uint8_t {
+    Ascend,       // 升殿
+    InWall,       // 居垣
+    LoseMansion,  // 失躔
+    LoseWall,     // 失垣
+};
+
+/// GoodStar 参数化条目“财田官福妻嗣失躔垣、星殿垣”的逐宫展开。
+/// 名称取 Java 逐项名；来源原文的“入垣/失次”在 Java 显示为“居垣/失躔”。
+struct HouseLordDignityPattern {
+    House lord_house;
+    HouseLordDignityKind kind;
+    std::string_view name;
+    StarPatternNature nature;
+};
+
+constexpr std::array<HouseLordDignityPattern, 24>
+    kHouseLordDignityPatterns = {{
+        {House::Wealth, HouseLordDignityKind::Ascend, "财星升殿",
+         StarPatternNature::Auspicious},
+        {House::Wealth, HouseLordDignityKind::InWall, "财星居垣",
+         StarPatternNature::Auspicious},
+        {House::Property, HouseLordDignityKind::Ascend, "田星升殿",
+         StarPatternNature::Auspicious},
+        {House::Property, HouseLordDignityKind::InWall, "田星居垣",
+         StarPatternNature::Auspicious},
+        {House::Career, HouseLordDignityKind::Ascend, "官星升殿",
+         StarPatternNature::Auspicious},
+        {House::Career, HouseLordDignityKind::InWall, "官星居垣",
+         StarPatternNature::Auspicious},
+        {House::Fortune, HouseLordDignityKind::Ascend, "福星升殿",
+         StarPatternNature::Auspicious},
+        {House::Fortune, HouseLordDignityKind::InWall, "福星居垣",
+         StarPatternNature::Auspicious},
+        {House::Spouse, HouseLordDignityKind::Ascend, "妻星升殿",
+         StarPatternNature::Auspicious},
+        {House::Spouse, HouseLordDignityKind::InWall, "妻星居垣",
+         StarPatternNature::Auspicious},
+        {House::Children, HouseLordDignityKind::Ascend, "嗣星升殿",
+         StarPatternNature::Auspicious},
+        {House::Children, HouseLordDignityKind::InWall, "嗣星居垣",
+         StarPatternNature::Auspicious},
+        {House::Wealth, HouseLordDignityKind::LoseMansion, "财星失躔",
+         StarPatternNature::Inauspicious},
+        {House::Wealth, HouseLordDignityKind::LoseWall, "财星失垣",
+         StarPatternNature::Inauspicious},
+        {House::Property, HouseLordDignityKind::LoseMansion, "田星失躔",
+         StarPatternNature::Inauspicious},
+        {House::Property, HouseLordDignityKind::LoseWall, "田星失垣",
+         StarPatternNature::Inauspicious},
+        {House::Career, HouseLordDignityKind::LoseMansion, "官星失躔",
+         StarPatternNature::Inauspicious},
+        {House::Career, HouseLordDignityKind::LoseWall, "官星失垣",
+         StarPatternNature::Inauspicious},
+        {House::Fortune, HouseLordDignityKind::LoseMansion, "福星失躔",
+         StarPatternNature::Inauspicious},
+        {House::Fortune, HouseLordDignityKind::LoseWall, "福星失垣",
+         StarPatternNature::Inauspicious},
+        {House::Spouse, HouseLordDignityKind::LoseMansion, "妻星失躔",
+         StarPatternNature::Inauspicious},
+        {House::Spouse, HouseLordDignityKind::LoseWall, "妻星失垣",
+         StarPatternNature::Inauspicious},
+        {House::Children, HouseLordDignityKind::LoseMansion, "嗣星失躔",
+         StarPatternNature::Inauspicious},
+        {House::Children, HouseLordDignityKind::LoseWall, "嗣星失垣",
+         StarPatternNature::Inauspicious},
+    }};
 
 /// 命宫、身宫临神煞参数化条目的上下文要求。
 enum class LifeSelfNeed : std::uint8_t {
@@ -2039,6 +2132,55 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
             matches.push_back(StarPatternMatch{
                 pattern.name,
                 "本宫宫主星入目标人事宫（得经、居垣、乘旺等未计）",
+                pattern.nature});
+        }
+    }
+    // GoodStar 参数化条目“财田官福妻嗣失躔垣、星殿垣”。
+    for (const HouseLordDignityPattern& pattern :
+         kHouseLordDignityPatterns) {
+        const auto lord_branch =
+            branch_of_house(pattern.lord_house, chart.life.palace);
+        if (!lord_branch) {
+            continue;
+        }
+        const auto ruler = branch_ruler(*lord_branch);
+        if (!ruler) {
+            continue;
+        }
+        const ChartBodyPosition* position = find_body(chart, *ruler);
+        if (position == nullptr) {
+            continue;
+        }
+        bool matched = false;
+        switch (pattern.kind) {
+            case HouseLordDignityKind::Ascend:
+                matched = mansion_ruler(
+                              position->mansion.mansion) ==
+                          *ruler;
+                break;
+            case HouseLordDignityKind::InWall:
+                matched = branch_ruler(position->palace) == *ruler;
+                break;
+            case HouseLordDignityKind::LoseMansion: {
+                const auto killer = overcoming_body(*ruler);
+                matched =
+                    killer &&
+                    mansion_ruler(position->mansion.mansion) ==
+                        *killer;
+                break;
+            }
+            case HouseLordDignityKind::LoseWall: {
+                const auto killer = overcoming_body(*ruler);
+                matched =
+                    killer &&
+                    branch_ruler(position->palace) == *killer;
+                break;
+            }
+        }
+        if (matched) {
+            matches.push_back(StarPatternMatch{
+                pattern.name,
+                "六宫宫主星在本宿/本宫或克星宿/宫（日月按光体互换口径）",
                 pattern.nature});
         }
     }
