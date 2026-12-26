@@ -1319,7 +1319,7 @@ int main() {
             expected_names += expected_patterns[index].name;
         }
         const std::array<std::string, 8> expected_lines = {
-            "吉格：火金侍月、荧惑居垣、金水相涵",
+            "吉格：日月并明、火金侍月、荧惑居垣、金水相涵",
             "忌格：土在木宫、地雌战室、孛犯太阳、日陷奴宫、月躔日宿、"
             "水乘火位",
             "　　　水火相刑、火孛共战、火罗犯日、火金交战、金乘火位",
@@ -1328,9 +1328,10 @@ int main() {
         if (!patterns_ok || !natures_ok ||
             view->star_pattern_lines != expected_lines ||
             expected_names !=
-                "土在木宫、地雌战室、孛犯太阳、日出扶桑、日陷奴宫、"
-                "月躔日宿、水乘火位、水火相刑、火孛共战、火罗犯日、"
-                "火金交战、火金侍月、荧惑居垣、金乘火位、金水相涵") {
+                "土在木宫、地雌战室、孛犯太阳、日出扶桑、日月并明、"
+                "日陷奴宫、月躔日宿、水乘火位、水火相刑、火孛共战、"
+                "火罗犯日、火金交战、火金侍月、荧惑居垣、金乘火位、"
+                "金水相涵") {
             std::puts("star pattern view mismatch");
             ++failures;
         }

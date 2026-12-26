@@ -193,7 +193,7 @@ ctest --test-dir build-app --output-on-failure
   见 ADR-0010/ADR-0011/ADR-0012/ADR-0014/ADR-0023/ADR-0024/ADR-0028/
   ADR-0055/ADR-0056 与 SHENSHA.md；
 - 已导入 GoodStar `styles.json`（CC BY 4.0，144 个命名星格与 7 组参数化
-  条目）并实现 125 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
+  条目）并实现 128 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
   与 `star_patterns(chart, context)`；按星曜宫支、明确宿度（日躔/月躔等）、
   日月黄经月相、年干/年支神煞、命/身宫、人事宫及显式月支/昼夜判定，
   固定顺序返回标准名
@@ -216,6 +216,7 @@ ctest --test-dir build-app --output-on-failure
   第十九批 3 条由 ADR-0103 扩充；
   第二十批 3 条由 ADR-0104 扩充；
   第二十一批 3 条由 ADR-0106 扩充；
+  第二十二批 3 条由 ADR-0107 扩充；
   仍不判断命/身度边界、神煞组合、相位、用神或庙旺加权，
   也不计算强弱/轻重；其余星格待后续；星格吉/忌/未分按来源篇名标注，盘圈与左栏摘要按绿/红/
   正文着色，LAP 新增 `state.star_pattern_natures` 与
@@ -223,7 +224,7 @@ ctest --test-dir build-app --output-on-failure
   ADR-0053/ADR-0057/ADR-0090 接入；见 ADR-0052、ADR-0053、ADR-0057、
   ADR-0074、ADR-0075、ADR-0077、ADR-0079、ADR-0080、ADR-0082、
   ADR-0083、ADR-0084、ADR-0087、ADR-0088、ADR-0089、ADR-0090、ADR-0094、
-  ADR-0096、ADR-0097、ADR-0098、ADR-0099、ADR-0100、ADR-0101、ADR-0102、ADR-0103、ADR-0104、ADR-0106 与
+  ADR-0096、ADR-0097、ADR-0098、ADR-0099、ADR-0100、ADR-0101、ADR-0102、ADR-0103、ADR-0104、ADR-0106、ADR-0107 与
   [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
 - 已实现四柱与节气月历法层：`Pillar`、`FourPillars`、
   `FourPillarsOptions`、`LateZiRule`、`pillar_name` 与 `four_pillars`；
@@ -586,6 +587,26 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政星格第二十二批（众曜拱南、日月并明与群星朝北）（2026-12-26，已实现）**：
+  新增 #6 众曜拱南（日、月、金、木、水、火、土七曜皆在巳午未；吉）、
+  #59 日月并明（日、月同宫且显式昼生；吉）、#118 群星朝北（七曜皆在
+  亥子丑；吉）。众曜拱南“更坐命于此”、群星朝北“宜安命于此”的命宫
+  加验未计；日月并明缺少昼夜或夜生时不命中。名称数组扩为 128、吉/忌/
+  未分分类为 51/46/31；命盘用例 102→104、上下文用例 23→24（DayCase
+  增加期望分类字段并加入“日月并明”）；剩余 16 个命名条目与 7 组
+  参数化条目。默认示例盘日月同在卯宫且昼生，新增“日月并明”后命中
+  15→16、吉忌序列与四行摘要更新；应用测试与流年 LAP 期望同步，5 张
+  七政截图重拍（默认盘、流年虚岁与盘种菜单 3 张更新，四柱与输入面板
+  逐字节不变）；无命中文本更新为“首批 128 条规则”。来源：
+  `src/star_pattern.cpp`、`tests/chart_test.cpp`、
+  `include/qizheng/star_pattern.hpp`、`app/src/view_model.cpp`、
+  `app/src/wheel.cpp`、`app/tests/app_test.cpp`；决定见
+  [ADR-0107](docs/adr/0107-qizheng-star-patterns-all-regents-direction.md)、
+  `docs/STAR_PATTERNS.md`、`docs/APP.md`、`docs/LAP.md`、
+  `docs/GOODSTAR-DATA.md` 与 `docs/JAVA-RENDERING.md`。公开核对：
+  [维基文库·古今图书集成艺术典第571卷](https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7)、
+  [古今图书集成·艺术典（政余合格与日月合格）](https://www.shidianguji.com/mid-page/7597555536830578734)、
+  [张果星宗·政余合格与日月合格原文](https://book.wiki/v7/reader/?book=gj-001637&ch=2)。
 - **七政星格第二十一批（日月失垣、失殿与联辉）（2026-12-26，已实现）**：
   新增 #55 日月失垣（日在未、月在午；忌）、#57 日月失殿（日躔月度
   心张危毕、月躔日宿星虚房昴；忌）、#60 日月联辉（日、月、木、火、土、
@@ -2384,4 +2405,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0104](docs/adr/0104-qizheng-star-patterns-sun-water-cloud.md)
 - [ADR-0105](docs/adr/0105-qizheng-wheel-zodiac-ring.md)
 - [ADR-0106](docs/adr/0106-qizheng-star-patterns-sun-moon-batch.md)
+- [ADR-0107](docs/adr/0107-qizheng-star-patterns-all-regents-direction.md)
 - [NOTICE.md](NOTICE.md)

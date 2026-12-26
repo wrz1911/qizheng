@@ -371,8 +371,9 @@ int main() {
             ++failures;
         }
 
-        const std::array<std::string_view, 125> kNames = {
-            "七政入垣", "五曜连珠", "出干入坤", "出干入巽", "刃临妻位",
+        const std::array<std::string_view, 128> kNames = {
+            "七政入垣", "五曜连珠", "众曜拱南", "出干入坤",
+            "出干入巽", "刃临妻位",
             "刃雄守命", "勾陈镇殿", "双鱼戏水", "君臣庆会",
             "四余独步",
             "土号太常",
@@ -388,7 +389,7 @@ int main() {
             "日出扶桑", "日到日躔", "日北月南", "日南月北", "日居日位",
             "日居月位", "日帝居阳",
             "日月升殿", "日月失垣", "日月失所", "日月失殿", "日月居垣",
-            "日月联辉", "日西月东", "日躔月度",
+            "日月并明", "日月联辉", "日西月东", "日躔月度",
             "日陷奴宫",
             "月入月垣", "月到日宫", "月升月殿", "月在沧海", "月躔日宿",
             "木入土室", "木入金乡", "木土相克", "木孛符印", "木打宝瓶",
@@ -403,7 +404,8 @@ int main() {
             "火照天门", "火罗犯日", "火金交战", "火金侍月", "炁孛朝斗",
             "炁日同宫", "玄武持旗", "玉女嫦娥", "玉猿守昆", "白虎从驾",
             "祥云捧月", "福宫坐刃",
-            "罗犯太阳", "罗计中分", "苍龙入井", "荧惑居垣", "虎啸猿吟",
+            "罗犯太阳", "罗计中分", "群星朝北", "苍龙入井", "荧惑居垣",
+            "虎啸猿吟",
             "计孛交战", "计犯太阳",
             "身居福地",
             "身居闲极", "辰星居垣", "金乘火位", "金助月华", "金在木宫",
@@ -411,7 +413,7 @@ int main() {
             "镇星居垣", "阴阳得地", "雄破禄宫", "青龙扶砚", "风雷相博",
             "风雷鼓舞",
         };
-        constexpr std::array<std::string_view, 48> kAuspicious = {
+        constexpr std::array<std::string_view, 51> kAuspicious = {
             "七政入垣", "出干入巽", "四余独步", "土日合照",
             "土荧相会", "太白居垣", "岁星居垣", "日东月西",
             "日到日躔", "日南月北", "日居日位", "日月升殿",
@@ -425,6 +427,7 @@ int main() {
             "金助月华", "阴阳得地", "君臣庆会",
             "五曜连珠", "木月清贵", "出干入坤", "戴天履地",
             "火金侍月", "金计同垣", "水涵蟾魄", "祥云捧月",
+            "众曜拱南", "日月并明", "群星朝北",
         };
         constexpr std::array<std::string_view, 46> kInauspicious = {
             "土在木宫", "土居水地", "孛犯太阳", "日居月位",
@@ -1176,8 +1179,43 @@ int main() {
                                     qizheng::EarthlyBranch::Wu);
                      }
                  }},
+                {"众曜拱南",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Sun,
+                                qizheng::EarthlyBranch::Si);
+                     set_palace(target, qizheng::ChartBody::Moon,
+                                qizheng::EarthlyBranch::Wu);
+                     set_palace(target, qizheng::ChartBody::Mercury,
+                                qizheng::EarthlyBranch::Wei);
+                     set_palace(target, qizheng::ChartBody::Venus,
+                                qizheng::EarthlyBranch::Si);
+                     set_palace(target, qizheng::ChartBody::Mars,
+                                qizheng::EarthlyBranch::Wu);
+                     set_palace(target, qizheng::ChartBody::Jupiter,
+                                qizheng::EarthlyBranch::Wei);
+                     set_palace(target, qizheng::ChartBody::Saturn,
+                                qizheng::EarthlyBranch::Si);
+                 }},
+                {"群星朝北",
+                 [&](qizheng::Chart& target) {
+                     target.life.palace = qizheng::EarthlyBranch::Wu;
+                     set_palace(target, qizheng::ChartBody::Sun,
+                                qizheng::EarthlyBranch::Hai);
+                     set_palace(target, qizheng::ChartBody::Moon,
+                                qizheng::EarthlyBranch::Zi);
+                     set_palace(target, qizheng::ChartBody::Mercury,
+                                qizheng::EarthlyBranch::Chou);
+                     set_palace(target, qizheng::ChartBody::Venus,
+                                qizheng::EarthlyBranch::Hai);
+                     set_palace(target, qizheng::ChartBody::Mars,
+                                qizheng::EarthlyBranch::Zi);
+                     set_palace(target, qizheng::ChartBody::Jupiter,
+                                qizheng::EarthlyBranch::Chou);
+                     set_palace(target, qizheng::ChartBody::Saturn,
+                                qizheng::EarthlyBranch::Hai);
+                 }},
             };
-        if (cases.size() != 102) {
+        if (cases.size() != 104) {
             std::puts("star pattern test list mismatch");
             ++failures;
         }
@@ -1650,6 +1688,47 @@ int main() {
                 std::puts("sun-moon star pattern mismatch");
                 ++failures;
             }
+            qizheng::Chart sun_moon_separate = neutral;
+            set_palace(sun_moon_separate, qizheng::ChartBody::Sun,
+                       qizheng::EarthlyBranch::Wu);
+            set_palace(sun_moon_separate, qizheng::ChartBody::Moon,
+                       qizheng::EarthlyBranch::Zi);
+            const auto separate_day = qizheng::star_patterns(
+                sun_moon_separate,
+                qizheng::StarPatternContext{std::nullopt, true});
+            if (has_match(separate_day, "日月并明")) {
+                std::puts("sun-moon separate pattern mismatch");
+                ++failures;
+            }
+        }
+        {
+            constexpr std::array<qizheng::ChartBody, 7> seven_bodies = {
+                qizheng::ChartBody::Sun,     qizheng::ChartBody::Moon,
+                qizheng::ChartBody::Mercury, qizheng::ChartBody::Venus,
+                qizheng::ChartBody::Mars,    qizheng::ChartBody::Jupiter,
+                qizheng::ChartBody::Saturn,
+            };
+            qizheng::Chart missing_south = neutral;
+            for (const qizheng::ChartBody body : seven_bodies) {
+                set_palace(missing_south, body,
+                           qizheng::EarthlyBranch::Wu);
+            }
+            set_palace(missing_south, qizheng::ChartBody::Saturn,
+                       qizheng::EarthlyBranch::Yin);
+            qizheng::Chart missing_north = neutral;
+            for (const qizheng::ChartBody body : seven_bodies) {
+                set_palace(missing_north, body,
+                           qizheng::EarthlyBranch::Zi);
+            }
+            set_palace(missing_north, qizheng::ChartBody::Saturn,
+                       qizheng::EarthlyBranch::Yin);
+            if (has_match(qizheng::star_patterns(missing_south),
+                          "众曜拱南") ||
+                has_match(qizheng::star_patterns(missing_north),
+                          "群星朝北")) {
+                std::puts("all-regents direction pattern mismatch");
+                ++failures;
+            }
         }
         constexpr std::size_t year_shensha_cases = 6;
         {
@@ -1978,17 +2057,21 @@ int main() {
             qizheng::ChartBody companion;
             qizheng::ChartBody alternative;
             bool day_birth;
+            qizheng::StarPatternNature nature;
         };
-        const std::array<DayCase, 3> day_cases = {{
+        const std::array<DayCase, 4> day_cases = {{
             {"土计掩月", qizheng::ChartBody::Moon,
              qizheng::ChartBody::Saturn, qizheng::ChartBody::JiDu,
-             false},
+             false, qizheng::StarPatternNature::Inauspicious},
             {"木蔽阳光", qizheng::ChartBody::Sun,
              qizheng::ChartBody::Jupiter, qizheng::ChartBody::ZiQi,
-             true},
+             true, qizheng::StarPatternNature::Inauspicious},
             {"火罗犯日", qizheng::ChartBody::Sun,
              qizheng::ChartBody::Mars, qizheng::ChartBody::LuoHou,
-             true},
+             true, qizheng::StarPatternNature::Inauspicious},
+            {"日月并明", qizheng::ChartBody::Sun,
+             qizheng::ChartBody::Moon, qizheng::ChartBody::Moon,
+             true, qizheng::StarPatternNature::Auspicious},
         }};
         for (const DayCase& item : day_cases) {
             for (const qizheng::ChartBody companion :
@@ -2006,7 +2089,7 @@ int main() {
                 for (const qizheng::StarPatternMatch& hit : matching) {
                     if (check_context_match(
                             hit, item.name,
-                            qizheng::StarPatternNature::Inauspicious)) {
+                            item.nature)) {
                         found = true;
                     }
                 }
