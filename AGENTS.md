@@ -193,7 +193,7 @@ ctest --test-dir build-app --output-on-failure
   见 ADR-0010/ADR-0011/ADR-0012/ADR-0014/ADR-0023/ADR-0024/ADR-0028/
   ADR-0055/ADR-0056 与 SHENSHA.md；
 - 已导入 GoodStar `styles.json`（CC BY 4.0，144 个命名星格与 7 组参数化
-  条目）并实现 119 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
+  条目）并实现 122 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
   与 `star_patterns(chart, context)`；按星曜宫支、明确宿度（日躔/月躔等）、
   日月黄经月相、年干/年支神煞、命/身宫、人事宫及显式月支/昼夜判定，
   固定顺序返回标准名
@@ -214,6 +214,7 @@ ctest --test-dir build-app --output-on-failure
   第十七批 3 条由 ADR-0101 扩充；
   第十八批 3 条由 ADR-0102 扩充；
   第十九批 3 条由 ADR-0103 扩充；
+  第二十批 3 条由 ADR-0104 扩充；
   仍不判断命/身度边界、神煞组合、相位、用神或庙旺加权，
   也不计算强弱/轻重；其余星格待后续；星格吉/忌/未分按来源篇名标注，盘圈与左栏摘要按绿/红/
   正文着色，LAP 新增 `state.star_pattern_natures` 与
@@ -221,7 +222,7 @@ ctest --test-dir build-app --output-on-failure
   ADR-0053/ADR-0057/ADR-0090 接入；见 ADR-0052、ADR-0053、ADR-0057、
   ADR-0074、ADR-0075、ADR-0077、ADR-0079、ADR-0080、ADR-0082、
   ADR-0083、ADR-0084、ADR-0087、ADR-0088、ADR-0089、ADR-0090、ADR-0094、
-  ADR-0096、ADR-0097、ADR-0098、ADR-0099、ADR-0100、ADR-0101、ADR-0102、ADR-0103 与
+  ADR-0096、ADR-0097、ADR-0098、ADR-0099、ADR-0100、ADR-0101、ADR-0102、ADR-0103、ADR-0104 与
   [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
 - 已实现四柱与节气月历法层：`Pillar`、`FourPillars`、
   `FourPillarsOptions`、`LateZiRule`、`pillar_name` 与 `four_pillars`；
@@ -550,7 +551,7 @@ ctest --test-dir build-app --output-on-failure
   开启 `QIZHENG_BUILD_APP` 后为 19/19，应用构建 `-Wall -Wextra -Wpedantic`
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
-  宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余 25 条（需命/身度、
+  宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余 22 条（需命/身度、
   神煞/相位/用神/庙旺等）与吉凶评价，以及大限虚岁到具体
   历法日期的时间轴、按当前日期的流年星/now 环、
   行限/顶度；化曜 18 年干化曜、24 表与四规则已在整页显示；
@@ -583,6 +584,26 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政星格再增太阳孤居、水火相射与祥云捧月（2026-12-26，已实现）**：
+  新增 #38 孤阳无辅（太阳独居一宫；忌）、#91 水火相射（水在午火在子，
+  或水在卯戌而火在巳申；忌）、#113 祥云捧月（夜生、月相上弦至下弦、
+  炁与月同宫；吉）。孤阳无辅未计金水拱夹、三方吉星与煞夹；水火相射
+  按公开注文实现两组组合；祥云捧月沿用木月清贵的弦望口径，冬月次之
+  不排除。名称数组扩为 122、吉/忌分类数组扩为 48/44，未分 30；命盘
+  用例 97→99，上下文用例 22→23（月相组 2→3）；剩余 22 个命名条目与
+  7 组参数化条目。测试基准盘将水星与太阳同宫，以免孤阳无辅误命中。
+  示例盘仍为 15 条命中，名单与吉忌序列不变；5 张七政截图重拍后逐字节
+  相同；应用无命中文本更新为“首批 122 条规则”。来源：
+  `src/star_pattern.cpp`、`tests/chart_test.cpp`、
+  `include/qizheng/star_pattern.hpp`、`app/src/view_model.cpp`、
+  `app/src/wheel.cpp`；决定见
+  [ADR-0104](docs/adr/0104-qizheng-star-patterns-sun-water-cloud.md)、
+  `docs/STAR_PATTERNS.md`、`docs/APP.md`、`docs/LAP.md`、
+  `docs/GOODSTAR-DATA.md` 与 `docs/JAVA-RENDERING.md`。公开核对：
+  [七政四余太阳论（太阳独守一宫、无金水拱夹）](http://mp.weixin.qq.com/s?__biz=MzYyNTM1NjcyNA==&mid=2247493910&idx=1&sn=49e1ba6806b68d0a541e32ef787b7e7c)、
+  [果老星宗全卷（水火相射注）](http://www.360doc.com/content/22/1018/22/15815596_1052253536.shtml)、
+  [古今图书集成·艺术典（祥云捧月）](https://www.shidianguji.com/mid-page/7597555536830562350)、
+  [七政四余月亮贵格（上弦到满月、炁月同宫）](https://www.douban.com/group/topic/345471148/)。
 - **七政星格再增水、炁孛与命度格局（2026-12-26，已实现）**：新增 #88
   水涵蟾魄（太阴在未宫且水星同宫；吉）、#107 炁孛朝斗（紫气、月孛同躔
   斗宿；未分）、#111 玉猿守昆（水星躔参宿、与日同宫且命度主为水；
@@ -2326,4 +2347,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0101](docs/adr/0101-qizheng-star-patterns-year-shensha.md)
 - [ADR-0102](docs/adr/0102-qizheng-star-patterns-more-year-shensha.md)
 - [ADR-0103](docs/adr/0103-qizheng-star-patterns-water-qi-ape.md)
+- [ADR-0104](docs/adr/0104-qizheng-star-patterns-sun-water-cloud.md)
 - [NOTICE.md](NOTICE.md)

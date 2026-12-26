@@ -106,16 +106,15 @@ namespace {
     return elongation > 90.0 && elongation < 270.0;
 }
 
-[[nodiscard]] bool moon_alone_in_palace(
-    const Chart& chart) noexcept {
-    const ChartBodyPosition* moon =
-        find_body(chart, ChartBody::Moon);
-    if (moon == nullptr) {
+[[nodiscard]] bool body_alone_in_palace(
+    const Chart& chart, ChartBody body) noexcept {
+    const ChartBodyPosition* target = find_body(chart, body);
+    if (target == nullptr) {
         return false;
     }
     for (const ChartBodyPosition& position : chart.bodies) {
-        if (position.body != ChartBody::Moon &&
-            position.palace == moon->palace) {
+        if (position.body != body &&
+            position.palace == target->palace) {
             return false;
         }
     }
@@ -150,7 +149,7 @@ namespace {
 nature_for(std::string_view name) noexcept {
     // 依 GoodStar styles.json 来源篇名标注：合格篇为吉，忌格/愚格篇为忌；
     // 仅从赋文、通微赋等篇名无法确定者保持未分类。
-    constexpr std::array<std::string_view, 47> auspicious = {
+    constexpr std::array<std::string_view, 48> auspicious = {
         "七政入垣", "出干入巽", "四余独步", "土日合照",
         "土荧相会", "太白居垣", "岁星居垣", "日东月西",
         "日到日躔", "日南月北", "日居日位", "日月升殿",
@@ -163,9 +162,9 @@ nature_for(std::string_view name) noexcept {
         "土罗相会", "火月同宵", "金水相涵",
         "金助月华", "阴阳得地", "君臣庆会",
         "五曜连珠", "木月清贵", "出干入坤", "戴天履地",
-        "火金侍月", "金计同垣", "水涵蟾魄",
+        "火金侍月", "金计同垣", "水涵蟾魄", "祥云捧月",
     };
-    constexpr std::array<std::string_view, 42> inauspicious = {
+    constexpr std::array<std::string_view, 44> inauspicious = {
         "土在木宫", "土居水地", "孛犯太阳", "日居月位",
         "日躔月度", "日陷奴宫", "月到日宫", "月躔日宿",
         "木入土室", "木入金乡", "水乘火位", "水居土室",
@@ -177,7 +176,7 @@ nature_for(std::string_view name) noexcept {
         "孛罗交战", "计孛交战", "寒月单行",
         "土孛混杂", "山泽沉埋", "金罗同克",
         "刃临妻位", "天狗临儿", "福宫坐刃",
-        "地雌战室", "雄破禄宫",
+        "地雌战室", "雄破禄宫", "孤阳无辅", "水火相射",
     };
     for (const auto item : auspicious) {
         if (item == name) {
@@ -463,7 +462,7 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
     }
     // #37 孤月独明
     if (moon_between_quarters(chart) &&
-        moon_alone_in_palace(chart) &&
+        body_alone_in_palace(chart, ChartBody::Moon) &&
         day_is(context, false) &&
         month_in(context, {EarthlyBranch::Yin, EarthlyBranch::Mao,
                            EarthlyBranch::Chen, EarthlyBranch::Si,
@@ -473,10 +472,15 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
         add("孤月独明",
             "月相在上弦至下弦之间，月独居一宫，夜生且非冬月");
     }
+    // #38 孤阳无辅
+    if (body_alone_in_palace(chart, ChartBody::Sun)) {
+        add("孤阳无辅",
+            "太阳独居一宫（金水拱夹、三方吉星与煞夹未计）");
+    }
     // #39 寒月单行
     if (month_in(context, {EarthlyBranch::Hai, EarthlyBranch::Zi,
                            EarthlyBranch::Chou}) &&
-        moon_alone_in_palace(chart) &&
+        body_alone_in_palace(chart, ChartBody::Moon) &&
         day_is(context, false)) {
         add("寒月单行", "冬月生，太阴独居一宫，夜生");
     }
@@ -730,6 +734,18 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
     if (together(chart, ChartBody::Mercury, ChartBody::Mars)) {
         add("水火相刑", "水、火同宫");
     }
+    // #91 水火相射
+    if ((in_palace(chart, ChartBody::Mercury,
+                   {EarthlyBranch::Wu}) &&
+         in_palace(chart, ChartBody::Mars,
+                   {EarthlyBranch::Zi})) ||
+        (in_palace(chart, ChartBody::Mercury,
+                   {EarthlyBranch::Mao, EarthlyBranch::Xu}) &&
+         in_palace(chart, ChartBody::Mars,
+                   {EarthlyBranch::Si, EarthlyBranch::Shen}))) {
+        add("水火相射",
+            "水在午、火在子，或水在卯戌、火在巳申");
+    }
     // #92 水计相刑
     if (together(chart, ChartBody::Mercury, ChartBody::JiDu)) {
         add("水计相刑", "水、计同宫（居辰地或在命宫尤忌）");
@@ -844,6 +860,13 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
     if (month_in(context, {EarthlyBranch::Shen, EarthlyBranch::You}) &&
         together(chart, ChartBody::Venus, ChartBody::Sun)) {
         add("白虎从驾", "申酉月，金与日同宫");
+    }
+    // #113 祥云捧月
+    if (together(chart, ChartBody::ZiQi, ChartBody::Moon) &&
+        moon_between_quarters(chart) &&
+        day_is(context, false)) {
+        add("祥云捧月",
+            "月相在上弦至下弦之间，夜生，炁与月同宫（冬月次之未另分）");
     }
     // #114 福宫坐刃
     if (year_shensha_result) {
