@@ -480,6 +480,15 @@ ctest --test-dir build-app --output-on-failure
   计数方向；只在 7 古典行星中取传统守护星；不调用星历、不修改
   `Chart`、相位、盘种、界面、LAP 或截图；见
   [ADR-0162](docs/adr/0162-western-profections.md)；
+- 已实现西洋古典尊贵（Essential Dignities）领域：新增
+  `ClassicalRuler`、`TriplicitySystem`、`TermSystem`、`DignityOptions`、
+  `TriplicityRulers`、`ClassicalDignity`、`ClassicalDignitySet`、
+  `classical_dignities` 与 `classical_ruler_name`；实现七古典行星的
+  庙、旺、三分、界、十度与陷、弱，三分支持多罗修斯/托勒密体系，界支持
+  埃及/托勒密体系，十度采用迦勒底顺序；不调用星历、不修改 `Chart`、
+  相位、盘种、界面、LAP 或截图；不包含评分、宫神星、接纳、映点、
+  赤纬、特殊度等；见
+  [ADR-0163](docs/adr/0163-western-essential-dignities.md)；
 - 已实现西洋福点：`western::part_of_fortune(const Chart&)` 按日生
   上升+月−日、夜生上升+日−月求福点，日夜按太阳几何高度判定；校验日月
   位置、真黄赤交角、GAST、地点与上升点；测试见 `qizheng.western`；
@@ -684,13 +693,14 @@ ctest --test-dir build-app --output-on-failure
   零警告；
 - 第三方功能缺口对照（仅调研，不复制其实现）见
   [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)：按第三方 25 个西洋
-  功能域，qizheng 为 7 个完整、7 个部分、11 个缺；七政 12 块为 8 有、
+  功能域，qizheng 为 7 个完整、8 个部分、10 个缺；七政 12 块为 8 有、
   3 部分、1 缺；Java 端盘面/交互差异另列。三家的算法、数据模型、精度
   口径与输出 schema 与本仓库完全不同；我们按新架构自研，只取功能清单，
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星、小行星、ACG 与主限；宫制、相位/容许度、
-  交点/莉莉丝、七点、独立中点表、法达与小限年度/月度核心已在领域补齐，
+  交点/莉莉丝、七点、独立中点表、法达、小限年度/月度与古典尊贵核心
+  已在领域补齐，
   输入时区/城市库仍
   待做；
 - 西洋宫制领域已支持 11 种：Placidus、整宫制、Porphyry、Equal、
@@ -716,6 +726,11 @@ ctest --test-dir build-app --output-on-failure
 - 西洋小限已有独立领域 API（ADR-0162）：年度/月度、可选起点、顺/逆
   方向；尚未接入应用盘面或 LAP，日度/时度、太阳返照年界、其他月度
   口径、中世纪小限未实现；
+- 西洋古典尊贵已有独立领域 API（ADR-0163）：七古典行星的庙、旺、
+  三分、界、十度与陷、弱，三分支持多罗修斯/托勒密体系，界支持埃及/
+  托勒密体系；尚未接入 `Chart`、相位、盘面或 LAP；尊贵评分、宫神星、
+  接纳、映点、赤纬、特殊度、夹宫、光线围攻/传递、定位星链与相位格局
+  尚未实现；
 - 尚未实现天体视位置的 Topocentric 视差、IERS EOP/DUT1、本地时区/DST、
   基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、
@@ -770,6 +785,32 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **古典尊贵（Essential Dignities）（2026-12-26，已实现）**：
+  缺口对照中西方“古典尊贵/宫神星/古典参数”列为缺失；既有七政庙旺表
+  不能用于西方古典体系。公共传统规则：庙（domicile）、旺（exaltation）、
+  三分（triplicity）、界（terms/bounds）、十度（face），以及陷（detriment）
+  与弱（fall）两项失势。旺、陷、弱按整星座判定，不按旺的精确度数加权。
+  三分有体系差异：多罗修斯有昼/夜/参与三位主星；托勒密只有昼/夜两位，
+  水象三分昼/夜均为火星（Lilly 亦明确按昼夜取主星与水象例外）。界有
+  埃及界与托勒密界两套；埃及界按《Tetrabiblos》的行星度数合计（水 76、
+  金 82、火 66、木 79、土 57）核对，公开整理中偶见天蝎/射手异文未采用；
+  托勒密界采用 Oxford 星盘术语页列表。十度用迦勒底秩序，从白羊第一段
+  火星起循环。新增 `ClassicalRuler`、`TriplicitySystem`、`TermSystem`、
+  `DignityOptions`、`TriplicityRulers`、`ClassicalDignity`、
+  `ClassicalDignitySet`、`classical_dignities` 与 `classical_ruler_name`；
+  结果按日、月、水、金、火、木、土给出庙/旺/三分/界/十度与陷/弱标志、
+  界区间、十度序号与各层主星。三分与界体系、是否计入参与主星均显式；
+  昼夜沿用 `part_of_fortune` 的太阳几何高度口径。不调用星历、不修改
+  `Chart`、相位、盘种、界面或 LAP；不包含评分、宫神星、接纳、映点、
+  赤纬、特殊度、夹宫、光线围攻/传递、定位星链或相位格局。桩测试覆盖
+  12 星座庙旺陷弱、七曜名称、昼夜与两套三分、界表 12×5 全段/边界/度数
+  合计、36 个十度与边界、混合星盘及错误路径；真实 DE440s 核对七曜位置、
+  界区间、十度索引、标志与主星、默认/替代选项与昼夜一致性。来源：
+  Ptolemy《Tetrabiblos》I.23–24 公开英译、Oxford 星盘术语页、Wikipedia
+  `Triplicity` 与 `Decan`、Lilly《Christian Astrology》p.127；决定见
+  [ADR-0163](docs/adr/0163-western-essential-dignities.md) 与
+  `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过。
 - **小限（Profections）（2026-12-26，已实现）**：
   缺口对照把小限列为缺失，并注明七政小限是另一体系、不能与西方
   Profections 混算。公开规则：年龄 0 至第一年末为第一宫，此后每完成
@@ -933,8 +974,8 @@ ctest --test-dir build-app --output-on-failure
   只借功能清单与用户可见能力，不复现其算法/数值/schema，也不以其输出
   作为数值验收真值。结论：按同一 25 个西洋
   功能域，qizheng 现有 7 个完整（本命、行运、次限、太阳/太阴返照、太阳弧、
-  比较盘）、7 个部分（天象单盘、组合/时空/马盘、阿拉伯点/lots、中点、法达、
-  小限、恒星黄道与宫制）、11 个缺；两家移动端分别为 16/25 与 25/25。七政 12 块中
+  比较盘）、8 个部分（天象单盘、组合/时空/马盘、阿拉伯点/lots、中点、法达、
+  小限、古典尊贵、恒星黄道与宫制）、10 个缺；两家移动端分别为 16/25 与 25/25。七政 12 块中
   qizheng 为 8 有、3 部分（命/身宫度与命主/身主/阴阳、庙旺中的独立“殿”）
   与 1 缺（五行生克制化）；qizheng 现有授时历宿度、99 表神煞、18+24
   化曜与 144+244 星格比第三方移动端更完整，不回退到其表。Java 端额外
@@ -944,7 +985,7 @@ ctest --test-dir build-app --output-on-failure
   这些资料只当功能清单和行为边界，不复制其反编译代码、字符串表、数据表
   或资源；须用公开标准/传统规则/公开星表自实现，沿用无 SWE、JPL DE 与
   现有许可链。优先级建议：P0 宫制、相位/容许度、交点/莉莉丝、时区/城市
-  库；P1 小限日度/中世纪、黄道释放、希腊十年、中点相位、古典尊贵与行星
+  库；P1 小限日度/中世纪、黄道释放、希腊十年、中点相位、其余古典参数与行星
   时；P2 三限/时空/马盘/重置/独立天象/主限/泛音、恒星、ACG 与 Java 盘面
   补齐。详见 [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)。
 - **七政当前年柱与农历月日（2026-12-26，已实现）**：
@@ -3781,4 +3822,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0160](docs/adr/0160-western-chart-midpoints.md)
 - [ADR-0161](docs/adr/0161-western-firdaria.md)
 - [ADR-0162](docs/adr/0162-western-profections.md)
+- [ADR-0163](docs/adr/0163-western-essential-dignities.md)
 - [NOTICE.md](NOTICE.md)

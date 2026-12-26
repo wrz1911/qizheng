@@ -2097,6 +2097,853 @@ int main() {
                 profection_chart, natal + 1e300));
     }
 
+    {
+        using qizheng::Body;
+        using qizheng::western::ClassicalRuler;
+        using qizheng::western::DignityOptions;
+        using qizheng::western::TermSystem;
+        using qizheng::western::TriplicitySystem;
+
+        constexpr std::array<ClassicalRuler, 7> kClassicalRulers = {
+            ClassicalRuler::Sun,     ClassicalRuler::Moon,
+            ClassicalRuler::Mercury, ClassicalRuler::Venus,
+            ClassicalRuler::Mars,    ClassicalRuler::Jupiter,
+            ClassicalRuler::Saturn,
+        };
+        constexpr std::array<Body, 7> kClassicalBodies = {
+            Body::Sun,     Body::Moon,   Body::Mercury,
+            Body::Venus,   Body::Mars,   Body::Jupiter,
+            Body::Saturn,
+        };
+        constexpr std::array<Body, 10> kDignityBodies = {
+            Body::Sun,     Body::Moon,   Body::Mercury,
+            Body::Venus,   Body::Mars,   Body::Jupiter,
+            Body::Saturn,  Body::Uranus, Body::Neptune,
+            Body::Pluto,
+        };
+        const qizheng::western::ChartRequest dignity_request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        const auto make_dignity_chart =
+            [&](const std::array<double, 7>& longitudes,
+                double gast_deg) {
+        qizheng::western::Chart chart{
+            dignity_request,
+            qizheng::EarthOrientation{
+                0.0, gast_deg, 23.4392911},
+            qizheng::western::Angles{},
+            qizheng::western::HouseCusps{}, {}, {}};
+        for (std::size_t index = 0;
+             index < kDignityBodies.size(); ++index) {
+            chart.bodies[index].body =
+                kDignityBodies[index];
+        }
+        for (std::size_t index = 0;
+             index < longitudes.size(); ++index) {
+            chart.bodies[index].ecliptic.longitude_deg =
+                longitudes[index];
+            chart.bodies[index].ecliptic.latitude_deg = 0.0;
+        }
+        return chart;
+    };
+        const auto chart_with_all =
+            [&](double longitude, double gast_deg) {
+        const std::array<double, 7> longitudes = {
+            longitude, longitude, longitude, longitude,
+            longitude, longitude, longitude,
+        };
+        return make_dignity_chart(longitudes, gast_deg);
+    };
+
+        constexpr std::array<std::string_view, 7>
+            kRulerNames = {
+                "太阳", "月亮", "水星", "金星",
+                "火星", "木星", "土星",
+            };
+        for (std::size_t index = 0;
+             index < kRulerNames.size(); ++index) {
+            if (qizheng::western::classical_ruler_name(
+                    kClassicalRulers[index]) !=
+                kRulerNames[index]) {
+                std::fprintf(
+                    stderr,
+                    "classical ruler name %zu mismatch\n",
+                    index);
+                ++failures;
+            }
+        }
+        if (!qizheng::western::classical_ruler_name(
+                 static_cast<ClassicalRuler>(99))
+                 .empty()) {
+            std::puts("classical ruler unknown name not empty");
+            ++failures;
+        }
+
+        constexpr std::array<ClassicalRuler, 12>
+            kSignRulers = {
+                ClassicalRuler::Mars,    ClassicalRuler::Venus,
+                ClassicalRuler::Mercury, ClassicalRuler::Moon,
+                ClassicalRuler::Sun,     ClassicalRuler::Mercury,
+                ClassicalRuler::Venus,   ClassicalRuler::Mars,
+                ClassicalRuler::Jupiter, ClassicalRuler::Saturn,
+                ClassicalRuler::Saturn,  ClassicalRuler::Jupiter,
+            };
+        constexpr std::array<std::optional<ClassicalRuler>, 12>
+            kSignExaltations = {
+                ClassicalRuler::Sun,    ClassicalRuler::Moon,
+                std::nullopt,           ClassicalRuler::Jupiter,
+                std::nullopt,           ClassicalRuler::Mercury,
+                ClassicalRuler::Saturn, std::nullopt,
+                std::nullopt,           ClassicalRuler::Mars,
+                std::nullopt,           ClassicalRuler::Venus,
+            };
+        constexpr std::array<ClassicalRuler, 12>
+            kSignDetriments = {
+                ClassicalRuler::Venus,   ClassicalRuler::Mars,
+                ClassicalRuler::Jupiter, ClassicalRuler::Saturn,
+                ClassicalRuler::Saturn,  ClassicalRuler::Jupiter,
+                ClassicalRuler::Mars,    ClassicalRuler::Venus,
+                ClassicalRuler::Mercury, ClassicalRuler::Moon,
+                ClassicalRuler::Sun,     ClassicalRuler::Mercury,
+            };
+        constexpr std::array<std::optional<ClassicalRuler>, 12>
+            kSignFalls = {
+                ClassicalRuler::Saturn, std::nullopt,
+                std::nullopt,           ClassicalRuler::Mars,
+                std::nullopt,           ClassicalRuler::Venus,
+                ClassicalRuler::Sun,    ClassicalRuler::Moon,
+                std::nullopt,           ClassicalRuler::Jupiter,
+                std::nullopt,           ClassicalRuler::Mercury,
+            };
+        for (std::size_t sign = 0; sign < 12; ++sign) {
+            const auto result =
+                qizheng::western::classical_dignities(
+                    chart_with_all(
+                        static_cast<double>(sign) * 30.0 +
+                            15.0,
+                        0.0));
+            if (!result) {
+                std::fprintf(
+                    stderr,
+                    "classical sign %zu: %s\n", sign,
+                    result.error().c_str());
+                ++failures;
+                continue;
+            }
+            for (std::size_t index = 0;
+                 index < kClassicalRulers.size(); ++index) {
+                const auto own = kClassicalRulers[index];
+                const auto& dignity =
+                    result->bodies[index];
+                const bool expected_domicile =
+                    kSignRulers[sign] == own;
+                const bool expected_exaltation =
+                    kSignExaltations[sign] &&
+                    *kSignExaltations[sign] == own;
+                const bool expected_detriment =
+                    kSignDetriments[sign] == own;
+                const bool expected_fall =
+                    kSignFalls[sign] &&
+                    *kSignFalls[sign] == own;
+                if (dignity.body !=
+                        kClassicalBodies[index] ||
+                    dignity.zodiac.sign !=
+                        static_cast<qizheng::western::ZodiacSign>(
+                            sign) ||
+                    !near_abs(
+                        dignity.zodiac.degree_in_sign,
+                        15.0, 1e-9) ||
+                    !near_abs(
+                        dignity.longitude_deg,
+                        static_cast<double>(sign) * 30.0 +
+                            15.0,
+                        1e-9) ||
+                    dignity.domicile_ruler !=
+                        kSignRulers[sign] ||
+                    dignity.exaltation_ruler !=
+                        kSignExaltations[sign] ||
+                    dignity.detriment_ruler !=
+                        kSignDetriments[sign] ||
+                    dignity.fall_ruler !=
+                        kSignFalls[sign] ||
+                    dignity.domicile != expected_domicile ||
+                    dignity.exaltation != expected_exaltation ||
+                    dignity.detriment != expected_detriment ||
+                    dignity.fall != expected_fall) {
+                    std::fprintf(
+                        stderr,
+                        "classical sign %zu body %zu "
+                        "mismatch\n",
+                        sign, index);
+                    ++failures;
+                }
+            }
+        }
+
+        const auto daytime =
+            qizheng::western::classical_dignities(
+                chart_with_all(0.0, 0.0));
+        const auto nighttime =
+            qizheng::western::classical_dignities(
+                chart_with_all(0.0, 180.0));
+        if (!daytime || !daytime->day_chart ||
+            !nighttime || nighttime->day_chart) {
+            std::puts(
+                "classical day/night sect mismatch");
+            ++failures;
+        }
+
+        struct ExpectedTriplicity {
+            ClassicalRuler day;
+            ClassicalRuler night;
+            std::optional<ClassicalRuler> participating;
+        };
+        constexpr std::array<ExpectedTriplicity, 4>
+            kExpectedDorothean = {{
+                {ClassicalRuler::Sun, ClassicalRuler::Jupiter,
+                 ClassicalRuler::Saturn},
+                {ClassicalRuler::Venus, ClassicalRuler::Moon,
+                 ClassicalRuler::Mars},
+                {ClassicalRuler::Saturn,
+                 ClassicalRuler::Mercury,
+                 ClassicalRuler::Jupiter},
+                {ClassicalRuler::Venus, ClassicalRuler::Mars,
+                 ClassicalRuler::Moon},
+            }};
+        constexpr std::array<ExpectedTriplicity, 4>
+            kExpectedPtolemaic = {{
+                {ClassicalRuler::Sun, ClassicalRuler::Jupiter,
+                 std::nullopt},
+                {ClassicalRuler::Venus, ClassicalRuler::Moon,
+                 std::nullopt},
+                {ClassicalRuler::Saturn,
+                 ClassicalRuler::Mercury,
+                 std::nullopt},
+                {ClassicalRuler::Mars, ClassicalRuler::Mars,
+                 std::nullopt},
+            }};
+        constexpr std::array<TriplicitySystem, 2> kSystems = {
+            TriplicitySystem::Dorothean,
+            TriplicitySystem::Ptolemaic,
+        };
+        bool saw_day = false;
+        bool saw_night = false;
+        for (const auto system : kSystems) {
+            for (const bool participating : {false, true}) {
+                for (const double gast : {0.0, 180.0}) {
+                    for (std::size_t sign = 0;
+                         sign < 12; ++sign) {
+                        DignityOptions options;
+                        options.triplicity_system = system;
+                        options.count_participating_triplicity =
+                            participating;
+                        const auto result =
+                            qizheng::western::classical_dignities(
+                                chart_with_all(
+                                    static_cast<double>(sign) *
+                                            30.0 +
+                                        5.0,
+                                    gast),
+                                options);
+                        if (!result) {
+                            std::fprintf(
+                                stderr,
+                                "classical triplicity sign "
+                                "%zu: %s\n",
+                                sign,
+                                result.error().c_str());
+                            ++failures;
+                            continue;
+                        }
+                        saw_day = saw_day ||
+                                  result->day_chart;
+                        saw_night = saw_night ||
+                                    !result->day_chart;
+                        const auto expected =
+                            (system ==
+                                     TriplicitySystem::Dorothean
+                                 ? kExpectedDorothean
+                                 : kExpectedPtolemaic)
+                                [sign % 4];
+                        if (result->options.triplicity_system !=
+                                system ||
+                            result->options
+                                    .count_participating_triplicity !=
+                                participating) {
+                            std::fprintf(
+                                stderr,
+                                "classical triplicity rulers "
+                                "mismatch sign %zu\n",
+                                sign);
+                            ++failures;
+                        }
+                        for (std::size_t index = 0;
+                             index <
+                             kClassicalRulers.size();
+                             ++index) {
+                            const auto own =
+                                kClassicalRulers[index];
+                            if (result->bodies[index]
+                                        .triplicity_rulers.day !=
+                                    expected.day ||
+                                result->bodies[index]
+                                        .triplicity_rulers.night !=
+                                    expected.night ||
+                                result->bodies[index]
+                                        .triplicity_rulers
+                                        .participating !=
+                                    expected.participating) {
+                                std::fprintf(
+                                    stderr,
+                                    "classical triplicity rulers "
+                                    "mismatch sign %zu body "
+                                    "%zu\n",
+                                    sign, index);
+                                ++failures;
+                            }
+                            bool expected_active =
+                                result->day_chart
+                                    ? expected.day == own
+                                    : expected.night == own;
+                            if (participating &&
+                                system ==
+                                    TriplicitySystem::Dorothean &&
+                                expected.participating &&
+                                *expected.participating == own) {
+                                expected_active = true;
+                            }
+                            if (result->bodies[index]
+                                    .triplicity !=
+                                expected_active) {
+                                std::fprintf(
+                                    stderr,
+                                    "classical triplicity "
+                                    "flag mismatch sign %zu "
+                                    "body %zu\n",
+                                    sign, index);
+                                ++failures;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (!saw_day || !saw_night) {
+            std::puts(
+                "classical triplicity did not exercise day and "
+                "night charts");
+            ++failures;
+        }
+
+        struct ExpectedTerm {
+            double end_deg;
+            ClassicalRuler ruler;
+        };
+        constexpr std::array<
+            std::array<ExpectedTerm, 5>, 12>
+            kExpectedEgyptianTerms = {{
+                {{{6.0, ClassicalRuler::Jupiter},
+                  {12.0, ClassicalRuler::Venus},
+                  {20.0, ClassicalRuler::Mercury},
+                  {25.0, ClassicalRuler::Mars},
+                  {30.0, ClassicalRuler::Saturn}}},
+                {{{8.0, ClassicalRuler::Venus},
+                  {14.0, ClassicalRuler::Mercury},
+                  {22.0, ClassicalRuler::Jupiter},
+                  {27.0, ClassicalRuler::Saturn},
+                  {30.0, ClassicalRuler::Mars}}},
+                {{{6.0, ClassicalRuler::Mercury},
+                  {12.0, ClassicalRuler::Jupiter},
+                  {17.0, ClassicalRuler::Venus},
+                  {24.0, ClassicalRuler::Mars},
+                  {30.0, ClassicalRuler::Saturn}}},
+                {{{7.0, ClassicalRuler::Mars},
+                  {13.0, ClassicalRuler::Venus},
+                  {19.0, ClassicalRuler::Mercury},
+                  {26.0, ClassicalRuler::Jupiter},
+                  {30.0, ClassicalRuler::Saturn}}},
+                {{{6.0, ClassicalRuler::Jupiter},
+                  {11.0, ClassicalRuler::Venus},
+                  {18.0, ClassicalRuler::Saturn},
+                  {24.0, ClassicalRuler::Mercury},
+                  {30.0, ClassicalRuler::Mars}}},
+                {{{7.0, ClassicalRuler::Mercury},
+                  {17.0, ClassicalRuler::Venus},
+                  {21.0, ClassicalRuler::Jupiter},
+                  {28.0, ClassicalRuler::Mars},
+                  {30.0, ClassicalRuler::Saturn}}},
+                {{{6.0, ClassicalRuler::Saturn},
+                  {14.0, ClassicalRuler::Mercury},
+                  {21.0, ClassicalRuler::Jupiter},
+                  {28.0, ClassicalRuler::Venus},
+                  {30.0, ClassicalRuler::Mars}}},
+                {{{7.0, ClassicalRuler::Mars},
+                  {11.0, ClassicalRuler::Venus},
+                  {19.0, ClassicalRuler::Mercury},
+                  {24.0, ClassicalRuler::Jupiter},
+                  {30.0, ClassicalRuler::Saturn}}},
+                {{{12.0, ClassicalRuler::Jupiter},
+                  {17.0, ClassicalRuler::Venus},
+                  {21.0, ClassicalRuler::Mercury},
+                  {26.0, ClassicalRuler::Saturn},
+                  {30.0, ClassicalRuler::Mars}}},
+                {{{7.0, ClassicalRuler::Mercury},
+                  {14.0, ClassicalRuler::Jupiter},
+                  {22.0, ClassicalRuler::Venus},
+                  {26.0, ClassicalRuler::Saturn},
+                  {30.0, ClassicalRuler::Mars}}},
+                {{{7.0, ClassicalRuler::Mercury},
+                  {13.0, ClassicalRuler::Venus},
+                  {20.0, ClassicalRuler::Jupiter},
+                  {25.0, ClassicalRuler::Mars},
+                  {30.0, ClassicalRuler::Saturn}}},
+                {{{12.0, ClassicalRuler::Venus},
+                  {16.0, ClassicalRuler::Jupiter},
+                  {19.0, ClassicalRuler::Mercury},
+                  {28.0, ClassicalRuler::Mars},
+                  {30.0, ClassicalRuler::Saturn}}},
+            }};
+        constexpr std::array<
+            std::array<ExpectedTerm, 5>, 12>
+            kExpectedPtolemaicTerms = {{
+                {{{6.0, ClassicalRuler::Jupiter},
+                  {14.0, ClassicalRuler::Venus},
+                  {21.0, ClassicalRuler::Mercury},
+                  {26.0, ClassicalRuler::Mars},
+                  {30.0, ClassicalRuler::Saturn}}},
+                {{{8.0, ClassicalRuler::Venus},
+                  {15.0, ClassicalRuler::Mercury},
+                  {22.0, ClassicalRuler::Jupiter},
+                  {24.0, ClassicalRuler::Saturn},
+                  {30.0, ClassicalRuler::Mars}}},
+                {{{7.0, ClassicalRuler::Mercury},
+                  {13.0, ClassicalRuler::Jupiter},
+                  {20.0, ClassicalRuler::Venus},
+                  {26.0, ClassicalRuler::Mars},
+                  {30.0, ClassicalRuler::Saturn}}},
+                {{{6.0, ClassicalRuler::Mars},
+                  {13.0, ClassicalRuler::Venus},
+                  {20.0, ClassicalRuler::Mercury},
+                  {27.0, ClassicalRuler::Jupiter},
+                  {30.0, ClassicalRuler::Saturn}}},
+                {{{6.0, ClassicalRuler::Jupiter},
+                  {13.0, ClassicalRuler::Venus},
+                  {19.0, ClassicalRuler::Saturn},
+                  {25.0, ClassicalRuler::Mercury},
+                  {30.0, ClassicalRuler::Mars}}},
+                {{{7.0, ClassicalRuler::Mercury},
+                  {13.0, ClassicalRuler::Venus},
+                  {18.0, ClassicalRuler::Jupiter},
+                  {24.0, ClassicalRuler::Mars},
+                  {30.0, ClassicalRuler::Saturn}}},
+                {{{6.0, ClassicalRuler::Saturn},
+                  {11.0, ClassicalRuler::Mercury},
+                  {19.0, ClassicalRuler::Jupiter},
+                  {24.0, ClassicalRuler::Venus},
+                  {30.0, ClassicalRuler::Mars}}},
+                {{{6.0, ClassicalRuler::Mars},
+                  {12.0, ClassicalRuler::Venus},
+                  {21.0, ClassicalRuler::Mercury},
+                  {24.0, ClassicalRuler::Jupiter},
+                  {30.0, ClassicalRuler::Saturn}}},
+                {{{8.0, ClassicalRuler::Jupiter},
+                  {14.0, ClassicalRuler::Venus},
+                  {19.0, ClassicalRuler::Mercury},
+                  {25.0, ClassicalRuler::Saturn},
+                  {30.0, ClassicalRuler::Mars}}},
+                {{{6.0, ClassicalRuler::Mercury},
+                  {12.0, ClassicalRuler::Jupiter},
+                  {19.0, ClassicalRuler::Venus},
+                  {25.0, ClassicalRuler::Saturn},
+                  {30.0, ClassicalRuler::Mars}}},
+                {{{6.0, ClassicalRuler::Mercury},
+                  {12.0, ClassicalRuler::Venus},
+                  {20.0, ClassicalRuler::Jupiter},
+                  {25.0, ClassicalRuler::Mars},
+                  {30.0, ClassicalRuler::Saturn}}},
+                {{{8.0, ClassicalRuler::Venus},
+                  {14.0, ClassicalRuler::Jupiter},
+                  {20.0, ClassicalRuler::Mercury},
+                  {26.0, ClassicalRuler::Mars},
+                  {30.0, ClassicalRuler::Saturn}}},
+            }};
+        const auto check_terms =
+            [&](const char* label,
+                const std::array<
+                    std::array<ExpectedTerm, 5>,
+                    12>& expected,
+                TermSystem system,
+                const std::array<double, 7>&
+                    expected_totals) {
+            DignityOptions options;
+            options.term_system = system;
+            std::array<double, 7> totals{};
+            for (std::size_t sign = 0; sign < 12;
+                 ++sign) {
+                double start = 0.0;
+                for (std::size_t segment = 0;
+                     segment < 5; ++segment) {
+                    const auto& term =
+                        expected[sign][segment];
+                    const double mid =
+                        (start + term.end_deg) / 2.0;
+                    const auto result =
+                        qizheng::western::classical_dignities(
+                            chart_with_all(
+                                static_cast<double>(sign) *
+                                        30.0 +
+                                    mid,
+                                0.0),
+                            options);
+                    if (!result) {
+                        std::fprintf(
+                            stderr,
+                            "%s sign %zu term %zu: %s\n",
+                            label, sign, segment,
+                            result.error().c_str());
+                        ++failures;
+                        start = term.end_deg;
+                        continue;
+                    }
+                    const auto& dignity =
+                        result->bodies[0];
+                    if (dignity.term_ruler !=
+                            term.ruler ||
+                        dignity.term !=
+                            (term.ruler ==
+                             ClassicalRuler::Sun) ||
+                        !near_abs(dignity.term_start_deg,
+                                  start, 1e-9) ||
+                        !near_abs(dignity.term_end_deg,
+                                  term.end_deg, 1e-9)) {
+                        std::fprintf(
+                            stderr,
+                            "%s sign %zu term %zu "
+                            "mismatch\n",
+                            label, sign, segment);
+                        ++failures;
+                    }
+                    totals[static_cast<std::size_t>(
+                        dignity.term_ruler)] +=
+                        dignity.term_end_deg -
+                        dignity.term_start_deg;
+                    start = term.end_deg;
+                }
+                for (std::size_t segment = 0;
+                     segment < 4; ++segment) {
+                    const double boundary =
+                        expected[sign][segment].end_deg;
+                    const auto& next =
+                        expected[sign][segment + 1];
+                    const auto result =
+                        qizheng::western::classical_dignities(
+                            chart_with_all(
+                                static_cast<double>(sign) *
+                                        30.0 +
+                                    boundary,
+                                0.0),
+                            options);
+                    if (!result) {
+                        std::fprintf(
+                            stderr,
+                            "%s sign %zu boundary %zu: %s\n",
+                            label, sign, segment,
+                            result.error().c_str());
+                        ++failures;
+                        continue;
+                    }
+                    const auto& dignity =
+                        result->bodies[0];
+                    if (dignity.term_ruler != next.ruler ||
+                        !near_abs(dignity.term_start_deg,
+                                  boundary, 1e-9) ||
+                        !near_abs(dignity.term_end_deg,
+                                  next.end_deg, 1e-9)) {
+                        std::fprintf(
+                            stderr,
+                            "%s sign %zu boundary %zu "
+                            "mismatch\n",
+                            label, sign, segment);
+                        ++failures;
+                    }
+                }
+            }
+            for (std::size_t index = 0; index < 7;
+                 ++index) {
+                if (!near_abs(totals[index],
+                              expected_totals[index],
+                              1e-9)) {
+                    std::fprintf(
+                        stderr,
+                        "%s term degree total %zu "
+                        "mismatch: %.12f vs %.12f\n",
+                        label, index, totals[index],
+                        expected_totals[index]);
+                    ++failures;
+                }
+            }
+        };
+        check_terms(
+            "egyptian", kExpectedEgyptianTerms,
+            TermSystem::Egyptian,
+            {0.0, 0.0, 76.0, 82.0, 66.0, 79.0, 57.0});
+        check_terms(
+            "ptolemaic", kExpectedPtolemaicTerms,
+            TermSystem::Ptolemaic,
+            {0.0, 0.0, 78.0, 81.0, 67.0, 76.0, 58.0});
+
+        constexpr std::array<ClassicalRuler, 36>
+            kExpectedFaces = {
+                ClassicalRuler::Mars,    ClassicalRuler::Sun,
+                ClassicalRuler::Venus,   ClassicalRuler::Mercury,
+                ClassicalRuler::Moon,    ClassicalRuler::Saturn,
+                ClassicalRuler::Jupiter, ClassicalRuler::Mars,
+                ClassicalRuler::Sun,     ClassicalRuler::Venus,
+                ClassicalRuler::Mercury, ClassicalRuler::Moon,
+                ClassicalRuler::Saturn,  ClassicalRuler::Jupiter,
+                ClassicalRuler::Mars,    ClassicalRuler::Sun,
+                ClassicalRuler::Venus,   ClassicalRuler::Mercury,
+                ClassicalRuler::Moon,    ClassicalRuler::Saturn,
+                ClassicalRuler::Jupiter, ClassicalRuler::Mars,
+                ClassicalRuler::Sun,     ClassicalRuler::Venus,
+                ClassicalRuler::Mercury, ClassicalRuler::Moon,
+                ClassicalRuler::Saturn,  ClassicalRuler::Jupiter,
+                ClassicalRuler::Mars,    ClassicalRuler::Sun,
+                ClassicalRuler::Venus,   ClassicalRuler::Mercury,
+                ClassicalRuler::Moon,    ClassicalRuler::Saturn,
+                ClassicalRuler::Jupiter, ClassicalRuler::Mars,
+            };
+        for (std::size_t sign = 0; sign < 12; ++sign) {
+            for (std::size_t face = 0; face < 3; ++face) {
+                const double longitude =
+                    static_cast<double>(sign) * 30.0 +
+                    static_cast<double>(face) * 10.0 +
+                    5.0;
+                const auto result =
+                    qizheng::western::classical_dignities(
+                        chart_with_all(longitude, 0.0));
+                if (!result) {
+                    std::fprintf(
+                        stderr,
+                        "classical face sign %zu face %zu: "
+                        "%s\n",
+                        sign, face,
+                        result.error().c_str());
+                    ++failures;
+                    continue;
+                }
+                const auto& dignity = result->bodies[0];
+                const auto expected =
+                    kExpectedFaces[sign * 3 + face];
+                if (dignity.face_index != face + 1 ||
+                    dignity.face_ruler != expected ||
+                    dignity.face !=
+                        (expected ==
+                         ClassicalRuler::Sun)) {
+                    std::fprintf(
+                        stderr,
+                        "classical face sign %zu face %zu "
+                        "mismatch\n",
+                        sign, face);
+                    ++failures;
+                }
+            }
+            for (std::size_t face = 1; face < 3; ++face) {
+                const double longitude =
+                    static_cast<double>(sign) * 30.0 +
+                    static_cast<double>(face) * 10.0;
+                const auto result =
+                    qizheng::western::classical_dignities(
+                        chart_with_all(longitude, 0.0));
+                if (!result) {
+                    std::fprintf(
+                        stderr,
+                        "classical face boundary sign %zu "
+                        "face %zu: %s\n",
+                        sign, face,
+                        result.error().c_str());
+                    ++failures;
+                    continue;
+                }
+                const auto& dignity = result->bodies[0];
+                const auto expected =
+                    kExpectedFaces[sign * 3 + face];
+                if (dignity.face_index != face + 1 ||
+                    dignity.face_ruler != expected) {
+                    std::fprintf(
+                        stderr,
+                        "classical face boundary sign %zu "
+                        "face %zu mismatch\n",
+                        sign, face);
+                    ++failures;
+                }
+            }
+        }
+
+        struct ExpectedMixedDignity {
+            double longitude_deg;
+            double term_start_deg;
+            double term_end_deg;
+            ClassicalRuler term_ruler;
+            std::uint8_t face_index;
+            ClassicalRuler face_ruler;
+            bool domicile;
+            bool exaltation;
+            bool term;
+            bool face;
+            bool detriment;
+            bool fall;
+        };
+        constexpr std::array<ExpectedMixedDignity, 7>
+            kExpectedMixed = {{
+                {19.0, 12.0, 20.0, ClassicalRuler::Mercury,
+                 2, ClassicalRuler::Sun, false, true, false,
+                 true, false, false},
+                {215.0, 0.0, 7.0, ClassicalRuler::Mars, 1,
+                 ClassicalRuler::Mars, false, false, false,
+                 false, false, true},
+                {155.0, 0.0, 7.0, ClassicalRuler::Mercury,
+                 1, ClassicalRuler::Sun, true, true, true,
+                 false, false, false},
+                {345.0, 12.0, 16.0, ClassicalRuler::Jupiter,
+                 2, ClassicalRuler::Jupiter, false, true,
+                 false, false, false, false},
+                {229.0, 19.0, 24.0, ClassicalRuler::Jupiter,
+                 2, ClassicalRuler::Sun, true, false, false,
+                 false, false, false},
+                {115.0, 19.0, 26.0, ClassicalRuler::Jupiter,
+                 3, ClassicalRuler::Moon, false, true, true,
+                 false, false, false},
+                {310.0, 7.0, 13.0, ClassicalRuler::Venus,
+                 2, ClassicalRuler::Mercury, true, false, false,
+                 false, false, false},
+            }};
+        const std::array<double, 7> kMixedLongitudes = {
+            19.0, 215.0, 155.0, 345.0,
+            229.0, 115.0, 310.0,
+        };
+        const auto mixed =
+            qizheng::western::classical_dignities(
+                make_dignity_chart(kMixedLongitudes, 0.0));
+        if (!mixed) {
+            std::fprintf(
+                stderr, "classical mixed chart: %s\n",
+                mixed.error().c_str());
+            ++failures;
+        } else {
+            for (std::size_t index = 0;
+                 index < kExpectedMixed.size(); ++index) {
+                const auto& expected =
+                    kExpectedMixed[index];
+                const auto& dignity =
+                    mixed->bodies[index];
+                if (!near_abs(dignity.longitude_deg,
+                              expected.longitude_deg,
+                              1e-9) ||
+                    !near_abs(dignity.term_start_deg,
+                              expected.term_start_deg,
+                              1e-9) ||
+                    !near_abs(dignity.term_end_deg,
+                              expected.term_end_deg,
+                              1e-9) ||
+                    dignity.term_ruler !=
+                        expected.term_ruler ||
+                    dignity.face_index !=
+                        expected.face_index ||
+                    dignity.face_ruler !=
+                        expected.face_ruler ||
+                    dignity.domicile !=
+                        expected.domicile ||
+                    dignity.exaltation !=
+                        expected.exaltation ||
+                    dignity.term != expected.term ||
+                    dignity.face != expected.face ||
+                    dignity.detriment !=
+                        expected.detriment ||
+                    dignity.fall != expected.fall) {
+                    std::fprintf(
+                        stderr,
+                        "classical mixed chart body %zu "
+                        "mismatch\n",
+                        index);
+                    ++failures;
+                }
+            }
+        }
+
+        const auto baseline =
+            chart_with_all(0.0, 0.0);
+        DignityOptions bad_triplicity;
+        bad_triplicity.triplicity_system =
+            static_cast<TriplicitySystem>(99);
+        failures += expect_error(
+            "classical invalid triplicity system",
+            qizheng::western::classical_dignities(
+                baseline, bad_triplicity));
+        DignityOptions bad_terms;
+        bad_terms.term_system =
+            static_cast<TermSystem>(99);
+        failures += expect_error(
+            "classical invalid term system",
+            qizheng::western::classical_dignities(
+                baseline, bad_terms));
+        auto missing_body = baseline;
+        missing_body.bodies[0].body = Body::Earth;
+        failures += expect_error(
+            "classical missing body",
+            qizheng::western::classical_dignities(
+                missing_body));
+        auto non_finite_longitude = baseline;
+        non_finite_longitude.bodies[2]
+            .ecliptic.longitude_deg = std::nan("");
+        failures += expect_error(
+            "classical non-finite longitude",
+            qizheng::western::classical_dignities(
+                non_finite_longitude));
+        auto non_finite_sun_latitude = baseline;
+        non_finite_sun_latitude.bodies[0]
+            .ecliptic.latitude_deg = std::nan("");
+        failures += expect_error(
+            "classical non-finite sun latitude",
+            qizheng::western::classical_dignities(
+                non_finite_sun_latitude));
+        auto non_finite_gast = baseline;
+        non_finite_gast.orientation.gast_deg =
+            std::nan("");
+        failures += expect_error(
+            "classical non-finite gast",
+            qizheng::western::classical_dignities(
+                non_finite_gast));
+        auto invalid_obliquity = baseline;
+        invalid_obliquity.orientation
+            .true_obliquity_deg = 0.0;
+        failures += expect_error(
+            "classical invalid obliquity",
+            qizheng::western::classical_dignities(
+                invalid_obliquity));
+        auto non_finite_obliquity = baseline;
+        non_finite_obliquity.orientation
+            .true_obliquity_deg = std::nan("");
+        failures += expect_error(
+            "classical non-finite obliquity",
+            qizheng::western::classical_dignities(
+                non_finite_obliquity));
+        auto invalid_latitude = baseline;
+        invalid_latitude.request.location.latitude_deg =
+            90.0;
+        failures += expect_error(
+            "classical invalid latitude",
+            qizheng::western::classical_dignities(
+                invalid_latitude));
+        auto non_finite_location = baseline;
+        non_finite_location.request.location
+            .longitude_deg = std::nan("");
+        failures += expect_error(
+            "classical non-finite location",
+            qizheng::western::classical_dignities(
+                non_finite_location));
+    }
+
     for (const auto& reference : kOrientationReference) {
         const auto orientation =
             qizheng::earth_orientation(reference.jd_ut1, reference.jd_tt);

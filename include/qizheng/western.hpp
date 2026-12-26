@@ -558,6 +558,106 @@ profection_at(const Chart& chart, double target_jd_tdb,
 [[nodiscard]] std::string_view
 profection_ruler_name(ProfectionRuler ruler) noexcept;
 
+/// 古典占星的七位行星统治者；不含三王与南北交点。
+enum class ClassicalRuler : std::uint8_t {
+    Sun,
+    Moon,
+    Mercury,
+    Venus,
+    Mars,
+    Jupiter,
+    Saturn,
+};
+
+/// 三分主星体系。多罗修斯体系有昼/夜/参与三主星；托勒密体系只有昼/夜
+/// 主星，且水象三分昼/夜均由火星主宰。
+enum class TriplicitySystem : std::uint8_t {
+    Dorothean,
+    Ptolemaic,
+};
+
+/// 界（terms/bounds）体系。两种体系都只由七古典行星主宰，各星座分五段。
+enum class TermSystem : std::uint8_t {
+    Egyptian,
+    Ptolemaic,
+};
+
+/// 古典尊贵选项。默认采用多罗修斯三分与埃及界；各项口径均显式给出。
+struct DignityOptions {
+    TriplicitySystem triplicity_system =
+        TriplicitySystem::Dorothean;
+    TermSystem term_system = TermSystem::Egyptian;
+    /// 是否把多罗修斯三分体系的参与主星也计为三分尊贵；默认不计。
+    /// 托勒密体系没有参与主星，此选项对其无效。
+    bool count_participating_triplicity = false;
+};
+
+/// 某个星座的三分主星；`participating` 仅多罗修斯体系有值。
+struct TriplicityRulers {
+    ClassicalRuler day = ClassicalRuler::Sun;
+    ClassicalRuler night = ClassicalRuler::Sun;
+    std::optional<ClassicalRuler> participating;
+};
+
+/// 某古典行星在本命盘中的五项尊贵与两项失势。
+///
+/// 庙（domicile）、旺（exaltation）、陷（detriment）、弱（fall）按星座
+/// 判定；旺与弱并非每个星座都有主星，因此对应字段为可选。三分按出生
+/// 昼夜选昼主星或夜主星，`count_participating_triplicity` 为真时多罗修斯
+/// 的参与主星也计；`triplicity_rulers` 同时保留全部主星。界与十度按星座
+/// 内度数判定，`term_start_deg`/`term_end_deg` 为界的星座内起止度，
+/// 区间左闭右开；十度采用迦勒底秩序，`face_index` 为 1..3。
+///
+/// 本类型不提供评分、宫神星、接纳、映点、赤纬、特殊度、夹宫或光线
+/// 传递；也不把失势与尊贵合并为一个“等级”。
+struct ClassicalDignity {
+    Body body = Body::Sun;
+    /// 归一到 [0, 360) 的黄经。
+    double longitude_deg = 0.0;
+    ZodiacPosition zodiac{};
+    ClassicalRuler domicile_ruler = ClassicalRuler::Sun;
+    std::optional<ClassicalRuler> exaltation_ruler;
+    TriplicityRulers triplicity_rulers{};
+    ClassicalRuler term_ruler = ClassicalRuler::Sun;
+    double term_start_deg = 0.0;
+    double term_end_deg = 0.0;
+    ClassicalRuler face_ruler = ClassicalRuler::Sun;
+    std::uint8_t face_index = 1;
+    ClassicalRuler detriment_ruler = ClassicalRuler::Sun;
+    std::optional<ClassicalRuler> fall_ruler;
+    /// 该行星自身持有的尊贵与失势。
+    bool domicile = false;
+    bool exaltation = false;
+    bool triplicity = false;
+    bool term = false;
+    bool face = false;
+    bool detriment = false;
+    bool fall = false;
+};
+
+/// 七古典行星的古典尊贵结果；`bodies` 顺序为日、月、水、金、火、木、土。
+struct ClassicalDignitySet {
+    bool day_chart = false;
+    DignityOptions options{};
+    std::array<ClassicalDignity, 7> bodies{};
+};
+
+/// 计算本命盘七古典行星的庙/旺/三分/界/十度与陷/弱。
+///
+/// 需要日、月、水、金、火、木、土七曜位置齐全且黄经有限、太阳黄纬有限；
+/// 昼夜按本命太阳几何高度（大于 0° 为昼生）判定，沿用 `part_of_fortune`
+/// 的几何口径，因此还要求地球定向、真黄赤交角与地点有效。旺、陷、弱
+/// 按整星座判定，不要求精确的旺度；三分和界的选择由 `options` 显式给出。
+/// 本函数不调用星历、不修改 `Chart`、不写入相位或宫位表，也不提供评分、
+/// 宫神星、接纳、映点、赤纬、特殊度或其他古典判断。
+[[nodiscard]] std::expected<ClassicalDignitySet, std::string>
+classical_dignities(const Chart& chart,
+                    const DignityOptions& options = {});
+
+/// 古典七曜的中文名；未知枚举值为空。
+[[nodiscard]] std::string_view
+classical_ruler_name(ClassicalRuler ruler) noexcept;
+
 /// 流年叠盘的显式选项。默认使用与本命盘相同的五项主要相位容许度；
 /// 调用方可按流年口径显式覆盖。
 struct TransitOptions {

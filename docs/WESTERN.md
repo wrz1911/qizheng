@@ -339,6 +339,37 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   外行星守护或中世纪小限。见
   [ADR-0162](adr/0162-western-profections.md)。
 
+### 古典尊贵（Essential Dignities）
+
+`western::classical_dignities(chart, options)` 求七古典行星的庙、旺、
+三分、界、十度与陷、弱；结果 `ClassicalDignitySet` 的 `bodies` 固定按
+日、月、水、金、火、木、土排列：
+
+- `ClassicalRuler` 只含七古典行星；`classical_ruler_name` 返回对应
+  中文名，未知枚举值为空；
+- 庙、旺、陷、弱按星座判定：庙为星座守护星，旺为星座的传统旺主星，
+  陷为对宫守护星，弱为对宫旺主星；旺与弱不是每个星座都有主星，
+  `exaltation_ruler`/`fall_ruler` 用 `optional` 表示，且不按旺的精确
+  度数加权；对应布尔标志表示该行星是否持有该尊贵或失势；
+- `DignityOptions::triplicity_system` 可选 `Dorothean`（默认，昼/夜/
+  参与三位主星）或 `Ptolemaic`（两层主星，水象三分昼/夜均为火星）；
+  `triplicity_rulers` 始终返回该体系全部主星，`triplicity` 标志只按
+  当前昼夜与所选体系判断；`count_participating_triplicity` 默认假，
+  只在多罗修斯体系下把参与主星另行计入；
+- `DignityOptions::term_system` 可选 `Egyptian`（默认）或 `Ptolemaic`；
+  每星座分五段，`term_start_deg`/`term_end_deg` 为星座内度数，区间按
+  左闭右开；段上给出界主星与行星的 `term` 标志；
+- 十度采用迦勒底秩序（白羊第一段为火星），`face_index` 为 1..3，
+  `face_ruler` 与 `face` 标志按星座内度数求得；不采用三分十度变体；
+- 昼夜沿用 `part_of_fortune` 的太阳几何高度判定（高度大于 0° 为昼生）。
+  需要七曜位置齐全且黄经有限、太阳黄纬有限、地球定向与真黄赤交角合法、
+  地点合法；不一定需要上升点或宫头。非法选项、缺星曜、非有限位置、
+  无效定向或地点时返回错误；
+- 不调用星历、不修改 `Chart`、不写入相位/宫位/盘种或 LAP；不包含
+  尊贵评分、宫神星、接纳、映点、赤纬、特殊度、夹宫、光线围攻/传递或
+  相位格局。见
+  [ADR-0163](adr/0163-western-essential-dignities.md)。
+
 ### 返照时刻
 
 `western::find_return(provider, body, natal_longitude_deg, target_jd_tdb,
@@ -866,6 +897,10 @@ const auto firdaria_now =
 const auto profection =
     *qizheng::western::profection_at(chart, target_jd_tdb);
 
+// 古典尊贵：七曜的庙/旺/三分/界/十度与陷/弱；options 可切换三分、界体系。
+const auto dignities =
+    *qizheng::western::classical_dignities(chart);
+
 // 太阳返照：目标时刻前后 3 天内查找；返回 TDB，再换算 TT/UT1 建盘。
 const auto solar_return = qizheng::western::find_return(
     provider, qizheng::western::ReturnBody::Sun,
@@ -1004,6 +1039,19 @@ const qizheng::western::CompositeChart composite =
     非法方向、非有限起点、过大年龄与缺少有限上升点；
   - 真实 DE440s 本命盘核对出生点、一周年、自定义太阳起点、逆行的
     前一行星与早于本命错误。
+- 古典尊贵（ADR-0163）：
+  - 桩盘核对 12 星座的庙、旺、陷、弱，七古典行星顺序、名称与未知
+    枚举空名称；以太阳几何高度区分昼夜，核对两套三分主星体系、
+    参与主星开关与四个元素在当前昼夜下的生效三分主星；
+  - 逐一核对埃及界与托勒密界的 12×5 段中值、四个内部边界、起止度数
+    与行星度数合计（埃及界与《Tetrabiblos》合计一致）；
+  - 核对 36 个十度与 10°/20° 边界，以及混合星盘上的界、十度、庙旺
+    陷弱标志；
+  - 错误路径覆盖非法三分/界体系、缺古典行星、非有限黄经与太阳黄纬、
+    非有限恒星时/黄赤交角、非法黄赤交角与非法地点；
+  - 真实 DE440s 核对七曜顺序、结果与盘上位置/星座/度数一致、界区间
+    覆盖、十度索引、各标志与主星一致、默认与替代选项，以及昼夜与
+    法达一致。
 - 月球交点与平莉莉丝（ADR-0158）：
   - 桩 provider 以固定真/平交点、平远地点与线性速度核对真/平两种模式，
     包括北/南交点、南交点加 180°、莉莉丝、速度、逆行、星座/度数与落宫，
@@ -1181,6 +1229,10 @@ const qizheng::western::CompositeChart composite =
 - 小限已有独立领域 API（ADR-0162）：年度＋月度、可选起点、顺/逆计数
   方向与固定回归年边界；尚未接入应用盘面或 LAP；日度/时度小限、
   太阳返照年界、其他月度口径与中世纪小限尚未实现；
+- 古典尊贵已有独立领域 API（ADR-0163）：七曜的庙、旺、三分、界、
+  十度与陷、弱，三分/界体系可显式选择；尚未接入 `Chart`、相位、盘面
+  或 LAP；尊贵评分、宫神星、接纳、映点、赤纬、特殊度、夹宫、光线
+  围攻/传递、定位星链与相位格局尚未实现；
 - 凯龙、谷神、智神、婚神、灶神与恒星；
 - 月球交点与平莉莉丝已有独立领域 API（ADR-0158），但尚未进入
   `Chart`、相位、现有宫位表、盘种页面或 LAP；真莉莉丝、近地点、
@@ -1252,6 +1304,19 @@ const qizheng::western::CompositeChart composite =
   年界沿用 ADR-0033 的回归年常量，月度十二等分是本项目的算术约定，
   逆行计数是显式研究选项；本仓库只按公开规则自行实现，不复制其代码、
   数据表、字符串表或资源，也不声称覆盖其他历史月度或日度口径。
+- 古典尊贵的庙、旺、陷、弱、三分、界与十度参考公开传统的规则表：
+  埃及界与托勒密界见 Ptolemy《Tetrabiblos》I.23–24 的公开英译
+  [Terms](https://sacred-texts.com/book/ptolemy-s-tetrabiblos/reader/chapter-xxiii-the-disposition-of-the-terms)
+  与 Oxford 星盘术语页
+  [Astrolabe Glossary: Terms](https://www.mhs.ox.ac.uk/astrolabe/catalogue/Glossary/mainGlossary/Glossary_ID=49.html)；
+  埃及界采用与《Tetrabiblos》行星度数合计一致的版本，公开整理中的
+  天蝎/射手异文不采用。三分主星参考
+  [Triplicity](https://en.wikipedia.org/wiki/Triplicity)，昼夜取主星
+  与水象火星例外参考
+  [Christian Astrology (1659), p. 127](https://en.wikisource.org/wiki/Page:Christian_Astrology_(Lilly,_1659).djvu/127)；
+  十度参考 [Decan](https://en.wikipedia.org/wiki/Decan)。本仓库只按
+  公开传统规则自行编码，不复制任何软件的代码、数据表、字符串表或
+  资源，也不把其他来源的评分、宫神星、接纳或映点混入本结果。
 
 详见 [ADR-0016](adr/0016-western-astrology-and-chart-menu.md) 的范围与
 推进顺序。

@@ -285,6 +285,196 @@ constexpr std::array<ProfectionRuler, 12>
         ProfectionRuler::Saturn,  ProfectionRuler::Jupiter,
     };
 
+constexpr std::array<std::string_view, 7>
+    kClassicalRulerNames = {
+        "太阳", "月亮", "水星", "金星", "火星", "木星", "土星",
+    };
+
+constexpr std::array<ClassicalRuler, 12>
+    kClassicalSignRulers = {
+        ClassicalRuler::Mars,    ClassicalRuler::Venus,
+        ClassicalRuler::Mercury, ClassicalRuler::Moon,
+        ClassicalRuler::Sun,     ClassicalRuler::Mercury,
+        ClassicalRuler::Venus,   ClassicalRuler::Mars,
+        ClassicalRuler::Jupiter, ClassicalRuler::Saturn,
+        ClassicalRuler::Saturn,  ClassicalRuler::Jupiter,
+    };
+
+constexpr std::array<std::optional<ClassicalRuler>, 12>
+    kClassicalExaltations = {
+        ClassicalRuler::Sun,     ClassicalRuler::Moon,
+        std::nullopt,            ClassicalRuler::Jupiter,
+        std::nullopt,            ClassicalRuler::Mercury,
+        ClassicalRuler::Saturn,  std::nullopt,
+        std::nullopt,            ClassicalRuler::Mars,
+        std::nullopt,            ClassicalRuler::Venus,
+    };
+
+constexpr std::array<TriplicityRulers, 4>
+    kDorotheanTriplicity = {{
+        {ClassicalRuler::Sun, ClassicalRuler::Jupiter,
+         ClassicalRuler::Saturn},
+        {ClassicalRuler::Venus, ClassicalRuler::Moon,
+         ClassicalRuler::Mars},
+        {ClassicalRuler::Saturn, ClassicalRuler::Mercury,
+         ClassicalRuler::Jupiter},
+        {ClassicalRuler::Venus, ClassicalRuler::Mars,
+         ClassicalRuler::Moon},
+    }};
+
+constexpr std::array<TriplicityRulers, 4>
+    kPtolemaicTriplicity = {{
+        {ClassicalRuler::Sun, ClassicalRuler::Jupiter,
+         std::nullopt},
+        {ClassicalRuler::Venus, ClassicalRuler::Moon,
+         std::nullopt},
+        {ClassicalRuler::Saturn, ClassicalRuler::Mercury,
+         std::nullopt},
+        {ClassicalRuler::Mars, ClassicalRuler::Mars,
+         std::nullopt},
+    }};
+
+constexpr std::array<ClassicalRuler, 7>
+    kChaldeanFacesFromMars = {
+        ClassicalRuler::Mars,    ClassicalRuler::Sun,
+        ClassicalRuler::Venus,   ClassicalRuler::Mercury,
+        ClassicalRuler::Moon,    ClassicalRuler::Saturn,
+        ClassicalRuler::Jupiter,
+    };
+
+struct TermSpan {
+    double end_deg = 0.0;
+    ClassicalRuler ruler = ClassicalRuler::Sun;
+};
+
+constexpr std::array<std::array<TermSpan, 5>, 12>
+    kEgyptianTerms = {{
+        {{{6.0, ClassicalRuler::Jupiter},
+          {12.0, ClassicalRuler::Venus},
+          {20.0, ClassicalRuler::Mercury},
+          {25.0, ClassicalRuler::Mars},
+          {30.0, ClassicalRuler::Saturn}}},
+        {{{8.0, ClassicalRuler::Venus},
+          {14.0, ClassicalRuler::Mercury},
+          {22.0, ClassicalRuler::Jupiter},
+          {27.0, ClassicalRuler::Saturn},
+          {30.0, ClassicalRuler::Mars}}},
+        {{{6.0, ClassicalRuler::Mercury},
+          {12.0, ClassicalRuler::Jupiter},
+          {17.0, ClassicalRuler::Venus},
+          {24.0, ClassicalRuler::Mars},
+          {30.0, ClassicalRuler::Saturn}}},
+        {{{7.0, ClassicalRuler::Mars},
+          {13.0, ClassicalRuler::Venus},
+          {19.0, ClassicalRuler::Mercury},
+          {26.0, ClassicalRuler::Jupiter},
+          {30.0, ClassicalRuler::Saturn}}},
+        {{{6.0, ClassicalRuler::Jupiter},
+          {11.0, ClassicalRuler::Venus},
+          {18.0, ClassicalRuler::Saturn},
+          {24.0, ClassicalRuler::Mercury},
+          {30.0, ClassicalRuler::Mars}}},
+        {{{7.0, ClassicalRuler::Mercury},
+          {17.0, ClassicalRuler::Venus},
+          {21.0, ClassicalRuler::Jupiter},
+          {28.0, ClassicalRuler::Mars},
+          {30.0, ClassicalRuler::Saturn}}},
+        {{{6.0, ClassicalRuler::Saturn},
+          {14.0, ClassicalRuler::Mercury},
+          {21.0, ClassicalRuler::Jupiter},
+          {28.0, ClassicalRuler::Venus},
+          {30.0, ClassicalRuler::Mars}}},
+        {{{7.0, ClassicalRuler::Mars},
+          {11.0, ClassicalRuler::Venus},
+          {19.0, ClassicalRuler::Mercury},
+          {24.0, ClassicalRuler::Jupiter},
+          {30.0, ClassicalRuler::Saturn}}},
+        {{{12.0, ClassicalRuler::Jupiter},
+          {17.0, ClassicalRuler::Venus},
+          {21.0, ClassicalRuler::Mercury},
+          {26.0, ClassicalRuler::Saturn},
+          {30.0, ClassicalRuler::Mars}}},
+        {{{7.0, ClassicalRuler::Mercury},
+          {14.0, ClassicalRuler::Jupiter},
+          {22.0, ClassicalRuler::Venus},
+          {26.0, ClassicalRuler::Saturn},
+          {30.0, ClassicalRuler::Mars}}},
+        {{{7.0, ClassicalRuler::Mercury},
+          {13.0, ClassicalRuler::Venus},
+          {20.0, ClassicalRuler::Jupiter},
+          {25.0, ClassicalRuler::Mars},
+          {30.0, ClassicalRuler::Saturn}}},
+        {{{12.0, ClassicalRuler::Venus},
+          {16.0, ClassicalRuler::Jupiter},
+          {19.0, ClassicalRuler::Mercury},
+          {28.0, ClassicalRuler::Mars},
+          {30.0, ClassicalRuler::Saturn}}},
+    }};
+
+constexpr std::array<std::array<TermSpan, 5>, 12>
+    kPtolemaicTerms = {{
+        {{{6.0, ClassicalRuler::Jupiter},
+          {14.0, ClassicalRuler::Venus},
+          {21.0, ClassicalRuler::Mercury},
+          {26.0, ClassicalRuler::Mars},
+          {30.0, ClassicalRuler::Saturn}}},
+        {{{8.0, ClassicalRuler::Venus},
+          {15.0, ClassicalRuler::Mercury},
+          {22.0, ClassicalRuler::Jupiter},
+          {24.0, ClassicalRuler::Saturn},
+          {30.0, ClassicalRuler::Mars}}},
+        {{{7.0, ClassicalRuler::Mercury},
+          {13.0, ClassicalRuler::Jupiter},
+          {20.0, ClassicalRuler::Venus},
+          {26.0, ClassicalRuler::Mars},
+          {30.0, ClassicalRuler::Saturn}}},
+        {{{6.0, ClassicalRuler::Mars},
+          {13.0, ClassicalRuler::Venus},
+          {20.0, ClassicalRuler::Mercury},
+          {27.0, ClassicalRuler::Jupiter},
+          {30.0, ClassicalRuler::Saturn}}},
+        {{{6.0, ClassicalRuler::Jupiter},
+          {13.0, ClassicalRuler::Venus},
+          {19.0, ClassicalRuler::Saturn},
+          {25.0, ClassicalRuler::Mercury},
+          {30.0, ClassicalRuler::Mars}}},
+        {{{7.0, ClassicalRuler::Mercury},
+          {13.0, ClassicalRuler::Venus},
+          {18.0, ClassicalRuler::Jupiter},
+          {24.0, ClassicalRuler::Mars},
+          {30.0, ClassicalRuler::Saturn}}},
+        {{{6.0, ClassicalRuler::Saturn},
+          {11.0, ClassicalRuler::Mercury},
+          {19.0, ClassicalRuler::Jupiter},
+          {24.0, ClassicalRuler::Venus},
+          {30.0, ClassicalRuler::Mars}}},
+        {{{6.0, ClassicalRuler::Mars},
+          {12.0, ClassicalRuler::Venus},
+          {21.0, ClassicalRuler::Mercury},
+          {24.0, ClassicalRuler::Jupiter},
+          {30.0, ClassicalRuler::Saturn}}},
+        {{{8.0, ClassicalRuler::Jupiter},
+          {14.0, ClassicalRuler::Venus},
+          {19.0, ClassicalRuler::Mercury},
+          {25.0, ClassicalRuler::Saturn},
+          {30.0, ClassicalRuler::Mars}}},
+        {{{6.0, ClassicalRuler::Mercury},
+          {12.0, ClassicalRuler::Jupiter},
+          {19.0, ClassicalRuler::Venus},
+          {25.0, ClassicalRuler::Saturn},
+          {30.0, ClassicalRuler::Mars}}},
+        {{{6.0, ClassicalRuler::Mercury},
+          {12.0, ClassicalRuler::Venus},
+          {20.0, ClassicalRuler::Jupiter},
+          {25.0, ClassicalRuler::Mars},
+          {30.0, ClassicalRuler::Saturn}}},
+        {{{8.0, ClassicalRuler::Venus},
+          {14.0, ClassicalRuler::Jupiter},
+          {20.0, ClassicalRuler::Mercury},
+          {26.0, ClassicalRuler::Mars},
+          {30.0, ClassicalRuler::Saturn}}},
+    }};
+
 constexpr std::array<std::pair<AspectKind, double>, 11> kAspects = {{
     {AspectKind::Conjunction, 0.0},
     {AspectKind::Sextile, 60.0},
@@ -481,6 +671,13 @@ profection_ruler_name(ProfectionRuler ruler) noexcept {
     const std::size_t index = static_cast<std::size_t>(ruler);
     return index < kProfectionRulerNames.size()
                ? kProfectionRulerNames[index]
+               : std::string_view{};
+}
+
+std::string_view classical_ruler_name(ClassicalRuler ruler) noexcept {
+    const std::size_t index = static_cast<std::size_t>(ruler);
+    return index < kClassicalRulerNames.size()
+               ? kClassicalRulerNames[index]
                : std::string_view{};
 }
 
@@ -1747,6 +1944,167 @@ std::expected<ProfectionResult, std::string> profection_at(
         month_start,
         month_end,
     };
+    return result;
+}
+
+std::expected<ClassicalDignitySet, std::string>
+classical_dignities(const Chart& chart,
+                    const DignityOptions& options) {
+    if (options.triplicity_system !=
+            TriplicitySystem::Dorothean &&
+        options.triplicity_system !=
+            TriplicitySystem::Ptolemaic) {
+        return std::unexpected(
+            "classical dignities triplicity system is invalid");
+    }
+    if (options.term_system != TermSystem::Egyptian &&
+        options.term_system != TermSystem::Ptolemaic) {
+        return std::unexpected(
+            "classical dignities term system is invalid");
+    }
+
+    constexpr std::array<Body, 7> kRequired = {
+        Body::Sun,     Body::Moon,   Body::Mercury,
+        Body::Venus,   Body::Mars,   Body::Jupiter,
+        Body::Saturn,
+    };
+    constexpr std::array<ClassicalRuler, 7> kOwners = {
+        ClassicalRuler::Sun,     ClassicalRuler::Moon,
+        ClassicalRuler::Mercury, ClassicalRuler::Venus,
+        ClassicalRuler::Mars,    ClassicalRuler::Jupiter,
+        ClassicalRuler::Saturn,
+    };
+    std::array<const BodyPosition*, 7> positions{};
+    for (std::size_t index = 0; index < kRequired.size();
+         ++index) {
+        positions[index] = find_chart_body(chart, kRequired[index]);
+        if (positions[index] == nullptr) {
+            return std::unexpected(
+                "classical dignities require Sun, Moon, Mercury, "
+                "Venus, Mars, Jupiter and Saturn positions");
+        }
+        if (!std::isfinite(
+                positions[index]->ecliptic.longitude_deg)) {
+            return std::unexpected(
+                "classical dignities require finite classical "
+                "planet longitudes");
+        }
+    }
+    if (!std::isfinite(
+            positions[0]->ecliptic.latitude_deg)) {
+        return std::unexpected(
+            "classical dignities require a finite Sun latitude");
+    }
+    if (!std::isfinite(chart.orientation.gast_deg) ||
+        !std::isfinite(chart.orientation.true_obliquity_deg) ||
+        !valid_obliquity(chart.orientation.true_obliquity_deg)) {
+        return std::unexpected(
+            "classical dignities require finite Earth orientation "
+            "and obliquity in (0, 90) degrees");
+    }
+    if (!std::isfinite(
+            chart.request.location.longitude_deg) ||
+        !valid_latitude(
+            chart.request.location.latitude_deg)) {
+        return std::unexpected(
+            "classical dignities require a valid geographic "
+            "location");
+    }
+
+    const bool day_chart =
+        sun_above_horizon(chart, *positions[0]);
+    const auto& triplicity_table =
+        options.triplicity_system ==
+                TriplicitySystem::Dorothean
+            ? kDorotheanTriplicity
+            : kPtolemaicTriplicity;
+    const auto& term_table =
+        options.term_system == TermSystem::Egyptian
+            ? kEgyptianTerms
+            : kPtolemaicTerms;
+
+    ClassicalDignitySet result;
+    result.day_chart = day_chart;
+    result.options = options;
+    for (std::size_t index = 0; index < kRequired.size();
+         ++index) {
+        const double normalized = normalize_degrees(
+            positions[index]->ecliptic.longitude_deg);
+        const auto zodiac = zodiac_position(normalized);
+        if (!zodiac) {
+            return std::unexpected(
+                "classical dignities zodiac: " +
+                zodiac.error());
+        }
+        const std::size_t sign_index =
+            static_cast<std::size_t>(zodiac->sign);
+        const TriplicityRulers& triplicity =
+            triplicity_table[sign_index % 4];
+        const auto& terms = term_table[sign_index];
+        std::size_t term_index = terms.size() - 1;
+        for (std::size_t segment = 0;
+             segment < terms.size(); ++segment) {
+            if (zodiac->degree_in_sign <
+                terms[segment].end_deg) {
+                term_index = segment;
+                break;
+            }
+        }
+        const double term_start =
+            term_index == 0
+                ? 0.0
+                : terms[term_index - 1].end_deg;
+        const std::size_t face_index = std::min(
+            static_cast<std::size_t>(
+                zodiac->degree_in_sign / 10.0),
+            std::size_t{2});
+        const std::size_t face_global =
+            sign_index * 3 + face_index;
+        const ClassicalRuler face_ruler =
+            kChaldeanFacesFromMars[
+                face_global % kChaldeanFacesFromMars.size()];
+
+        const ClassicalRuler owner = kOwners[index];
+        ClassicalDignity dignity;
+        dignity.body = kRequired[index];
+        dignity.longitude_deg = normalized;
+        dignity.zodiac = *zodiac;
+        dignity.domicile_ruler =
+            kClassicalSignRulers[sign_index];
+        dignity.exaltation_ruler =
+            kClassicalExaltations[sign_index];
+        dignity.triplicity_rulers = triplicity;
+        dignity.term_ruler = terms[term_index].ruler;
+        dignity.term_start_deg = term_start;
+        dignity.term_end_deg =
+            terms[term_index].end_deg;
+        dignity.face_ruler = face_ruler;
+        dignity.face_index =
+            static_cast<std::uint8_t>(face_index + 1);
+        dignity.detriment_ruler =
+            kClassicalSignRulers[(sign_index + 6) % 12];
+        dignity.fall_ruler =
+            kClassicalExaltations[(sign_index + 6) % 12];
+        dignity.domicile =
+            dignity.domicile_ruler == owner;
+        dignity.exaltation =
+            dignity.exaltation_ruler &&
+            *dignity.exaltation_ruler == owner;
+        dignity.triplicity =
+            (day_chart && triplicity.day == owner) ||
+            (!day_chart && triplicity.night == owner) ||
+            (options.count_participating_triplicity &&
+             triplicity.participating &&
+             *triplicity.participating == owner);
+        dignity.term = dignity.term_ruler == owner;
+        dignity.face = dignity.face_ruler == owner;
+        dignity.detriment =
+            dignity.detriment_ruler == owner;
+        dignity.fall =
+            dignity.fall_ruler &&
+            *dignity.fall_ruler == owner;
+        result.bodies[index] = dignity;
+    }
     return result;
 }
 

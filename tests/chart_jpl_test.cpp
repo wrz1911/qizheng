@@ -834,6 +834,203 @@ int main() {
                         }
                     }
                 }
+                {
+                    constexpr std::array<qizheng::Body, 7>
+                        kClassicalBodies = {
+                            qizheng::Body::Sun,
+                            qizheng::Body::Moon,
+                            qizheng::Body::Mercury,
+                            qizheng::Body::Venus,
+                            qizheng::Body::Mars,
+                            qizheng::Body::Jupiter,
+                            qizheng::Body::Saturn,
+                        };
+                    constexpr std::array<
+                        qizheng::western::ClassicalRuler, 7>
+                        kClassicalRulers = {
+                            qizheng::western::ClassicalRuler::Sun,
+                            qizheng::western::ClassicalRuler::Moon,
+                            qizheng::western::ClassicalRuler::Mercury,
+                            qizheng::western::ClassicalRuler::Venus,
+                            qizheng::western::ClassicalRuler::Mars,
+                            qizheng::western::ClassicalRuler::Jupiter,
+                            qizheng::western::ClassicalRuler::Saturn,
+                        };
+                    const auto firdaria =
+                        qizheng::western::firdaria_periods(
+                            *natal);
+                    const auto check_real_dignities =
+                        [&](const qizheng::western::ClassicalDignitySet&
+                                set,
+                            const char* label) {
+                        if (firdaria &&
+                            set.day_chart !=
+                                firdaria->day_chart) {
+                            std::fprintf(
+                                stderr,
+                                "western %s dignity sect "
+                                "mismatch\n",
+                                label);
+                            ++failures;
+                        }
+                        for (std::size_t index = 0;
+                             index < kClassicalBodies.size();
+                             ++index) {
+                            const auto& dignity =
+                                set.bodies[index];
+                            const auto& natal_body =
+                                natal->bodies[index];
+                            const auto zodiac =
+                                qizheng::western::zodiac_position(
+                                    natal_body.ecliptic
+                                        .longitude_deg);
+                            if (!zodiac ||
+                                dignity.body !=
+                                    kClassicalBodies[index] ||
+                                !near(
+                                    dignity.longitude_deg,
+                                    normalize_degrees(
+                                        natal_body.ecliptic
+                                            .longitude_deg),
+                                    1e-9) ||
+                                dignity.zodiac.sign !=
+                                    zodiac->sign ||
+                                !near(
+                                    dignity.zodiac
+                                        .degree_in_sign,
+                                    zodiac->degree_in_sign,
+                                    1e-9) ||
+                                !std::isfinite(
+                                    dignity.term_start_deg) ||
+                                !std::isfinite(
+                                    dignity.term_end_deg) ||
+                                dignity.zodiac.degree_in_sign <
+                                    dignity.term_start_deg ||
+                                dignity.zodiac.degree_in_sign >=
+                                    dignity.term_end_deg ||
+                                dignity.face_index < 1 ||
+                                dignity.face_index > 3 ||
+                                dignity.domicile !=
+                                    (dignity.domicile_ruler ==
+                                     kClassicalRulers[index]) ||
+                                dignity.exaltation !=
+                                    (dignity.exaltation_ruler &&
+                                     *dignity.exaltation_ruler ==
+                                         kClassicalRulers[index]) ||
+                                dignity.term !=
+                                    (dignity.term_ruler ==
+                                     kClassicalRulers[index]) ||
+                                dignity.face !=
+                                    (dignity.face_ruler ==
+                                     kClassicalRulers[index]) ||
+                                dignity.detriment !=
+                                    (dignity.detriment_ruler ==
+                                     kClassicalRulers[index]) ||
+                                dignity.fall !=
+                                    (dignity.fall_ruler &&
+                                     *dignity.fall_ruler ==
+                                         kClassicalRulers[index])) {
+                                std::fprintf(
+                                    stderr,
+                                    "western %s dignity body "
+                                    "%zu mismatch\n",
+                                    label, index);
+                                ++failures;
+                            }
+                            const bool expected_triplicity =
+                                (set.day_chart &&
+                                 dignity.triplicity_rulers.day ==
+                                     kClassicalRulers[index]) ||
+                                (!set.day_chart &&
+                                 dignity.triplicity_rulers.night ==
+                                     kClassicalRulers[index]) ||
+                                (set.options
+                                     .count_participating_triplicity &&
+                                 dignity.triplicity_rulers
+                                     .participating &&
+                                 *dignity.triplicity_rulers
+                                      .participating ==
+                                     kClassicalRulers[index]);
+                            if (dignity.triplicity !=
+                                expected_triplicity) {
+                                std::fprintf(
+                                    stderr,
+                                    "western %s dignity "
+                                    "triplicity body %zu "
+                                    "mismatch\n",
+                                    label, index);
+                                ++failures;
+                            }
+                        }
+                    };
+                    const auto dignities =
+                        qizheng::western::classical_dignities(
+                            *natal);
+                    if (!dignities) {
+                        std::fprintf(
+                            stderr,
+                            "western classical dignities: %s\n",
+                            dignities.error().c_str());
+                        ++failures;
+                    } else {
+                        if (dignities->options.triplicity_system !=
+                                qizheng::western::
+                                    TriplicitySystem::Dorothean ||
+                            dignities->options.term_system !=
+                                qizheng::western::
+                                    TermSystem::Egyptian ||
+                            dignities->options
+                                .count_participating_triplicity ||
+                            !dignities->bodies[0]
+                                 .triplicity_rulers
+                                 .participating) {
+                            std::puts(
+                                "western classical dignity defaults "
+                                "mismatch");
+                            ++failures;
+                        }
+                        check_real_dignities(
+                            *dignities, "default");
+                    }
+                    qizheng::western::DignityOptions alternative;
+                    alternative.triplicity_system =
+                        qizheng::western::
+                            TriplicitySystem::Ptolemaic;
+                    alternative.term_system =
+                        qizheng::western::TermSystem::Ptolemaic;
+                    alternative.count_participating_triplicity =
+                        true;
+                    const auto alternate =
+                        qizheng::western::classical_dignities(
+                            *natal, alternative);
+                    if (!alternate) {
+                        std::fprintf(
+                            stderr,
+                            "western classical dignities "
+                            "alternative: %s\n",
+                            alternate.error().c_str());
+                        ++failures;
+                    } else {
+                        if (alternate->options.triplicity_system !=
+                                qizheng::western::
+                                    TriplicitySystem::Ptolemaic ||
+                            alternate->options.term_system !=
+                                qizheng::western::
+                                    TermSystem::Ptolemaic ||
+                            !alternate->options
+                                 .count_participating_triplicity ||
+                            alternate->bodies[0]
+                                .triplicity_rulers
+                                .participating) {
+                            std::puts(
+                                "western classical dignity "
+                                "alternative options mismatch");
+                            ++failures;
+                        }
+                        check_real_dignities(
+                            *alternate, "alternative");
+                    }
+                }
                 const double transit_jd = kJd + 30.0;
                 const auto transit =
                     qizheng::western::build_transit_chart(
