@@ -276,7 +276,8 @@ ctest --test-dir build-app --output-on-failure
   步进年柱/月支、面板年/月/时步进按钮、显式 TDB/UT1、`--utc`/`--ut1`
   民用时刻、干支下拉选择器、七政/西洋/比较盘星曜点选提示、七政/西洋/比较盘星名标签、
   星格外环、神煞环、流年神煞环、大限起岁环、大限年格行限、大限公历年份、
-  飞限、童限、当前虚岁月限与年格年柱/小限、中心提示 UT1 日期与农历日期、
+  飞限、童限、当前虚岁月限与年格年柱/小限、宿带宿名/度主双行、
+  中心提示 UT1 日期与农历日期、
   二十八宿带与
   十二宫环标签与中心摘要、西洋/比较盘星座带与宫位环、升/顶标记与相位线
   点击提示、比较盘两列盘内相位文本表、星盘/四柱
@@ -663,6 +664,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政二十八宿带内行度主（2026-12-26，已实现）**：
+  Java `full_stellar_signs` 为“婁金”“胃土”等“宿名+度主”全名，
+  `half_stellar_signs` 为单字宿名；此前调研确认默认 Java 七政盘不显示
+  独立度主环或二十四山层（二十四山属 `compass_` 配置）。本轮不新增
+  环带，在 `draw_mansion_band` 的宿带内行显示度主：先按现有两层半径
+  放置宿名，若 28 个单字宿名全部落外行，则在内行
+  `mansion_label_radii[1]` 用 8.8×scale 显示 `mansion_ruler` 对应的
+  `chart_body_name`（角→木、胃→土等）；任一宿名落内行时跳过度主行，
+  避免叠字。宿界、1°/5° 刻度、命中扇区、提示文本与星曜标签不变；
+  不复制 Java GPL 资源，度主映射沿用仓库 `mansion_ruler`。现有
+  `qizheng.chart` 已全量核对 28 宿度主映射；三套构建、CTest 与 29 条
+  LAP 通过；重拍全部 18 张含七政盘截图（默认、流年、四柱、盘种菜单、
+  输入面板/选择器、中心、童限、当前虚岁月限、流年神煞、大限起岁、
+  大限年格、宿带、宫环、神煞环、星格、星名标签、星曜圆点），西洋与
+  比较盘截图不变。来源：`app/src/wheel.cpp`、`app/src/wheel.hpp`、
+  `tests/chart_test.cpp`；决定见
+  [ADR-0149](docs/adr/0149-qizheng-mansion-ruler-row.md)、`docs/APP.md`、
+  `docs/JAVA-RENDERING.md` 与 `README.md`。
 - **七政当前虚岁月限（2026-12-26，已实现）**：
   Java `ChartData.getMonthLimit(cur_age)` 以当前农历月减出生农历月，负值
   加 12 并改用 `age-2` 位移，否则用 `age-1`，再按每宫 30° 从命宫取宫。
@@ -3346,4 +3365,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0146](docs/adr/0146-qizheng-child-limit.md)
 - [ADR-0147](docs/adr/0147-qizheng-center-lunar-date.md)
 - [ADR-0148](docs/adr/0148-qizheng-month-limit.md)
+- [ADR-0149](docs/adr/0149-qizheng-mansion-ruler-row.md)
 - [NOTICE.md](NOTICE.md)

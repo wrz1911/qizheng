@@ -1291,6 +1291,41 @@ struct MansionLabel {
             return result;
         }
     }
+    bool all_outer = true;
+    for (const MansionLabel& label : labels) {
+        if (std::abs(label.radius -
+                     geometry.mansion_label_radii[0]) > 0.01f) {
+            all_outer = false;
+            break;
+        }
+    }
+    if (all_outer) {
+        TextStyle ruler_style;
+        if (const auto result = resolve_text_style(
+                theme, TextRole::caption, ThemeColor::text_dim,
+                ruler_style);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        ruler_style.size = 8.8f * geometry.scale;
+        for (const MansionLabel& label : labels) {
+            const auto ruler =
+                mansion_ruler(static_cast<Mansion>(label.index));
+            if (!ruler) {
+                continue;
+            }
+            const Point point =
+                point_at(geometry.cx, geometry.cy,
+                         geometry.mansion_label_radii[1],
+                         label.theta_rad * 180.0 / kPi);
+            if (const auto result = draw_centered_text(
+                    canvas, point.x, point.y,
+                    chart_body_name(*ruler), ruler_style);
+                result != LIBLIUI_RESULT_OK) {
+                return result;
+            }
+        }
+    }
     return LIBLIUI_RESULT_OK;
 }
 
