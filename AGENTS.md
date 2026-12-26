@@ -506,6 +506,15 @@ ctest --test-dir build-app --output-on-failure
   界面或 LAP；不包含 L3/L4、其他起算约定、民用历月/太阳年换算、
   其他小年表或解释文本；见
   [ADR-0170](docs/adr/0170-western-decennials.md)；
+- 已实现西洋相位格局（Aspect Patterns）基础领域：新增
+  `AspectPatternKind`、`AspectPattern`、`AspectPatternOptions`、
+  `AspectPatternSet`、`aspect_patterns` 与 `aspect_pattern_name`；实现
+  十曜黄经上的大三角、T 三角、大十字、Yod、风筝、神秘矩形与同星座
+  星群，各相位容许度独立且可覆盖（默认六合 5°、刑/拱/冲 6°、梅花 3°），
+  输出固定成员顺序并列出所有可行子格局；不调用星历、不读取
+  `Chart::aspects`、不修改 `Chart`、相位表、盘种、界面或 LAP；不包含
+  摇篮/梯形、Group、大六合、次相位格局、角点/虚点/中点参与或解释
+  文本；见 [ADR-0171](docs/adr/0171-western-aspect-patterns.md)；
 - 已实现西洋古典尊贵（Essential Dignities）领域：新增
   `ClassicalRuler`、`TriplicitySystem`、`TermSystem`、`DignityOptions`、
   `TriplicityRulers`、`ClassicalDignity`、`ClassicalDignitySet`、
@@ -749,14 +758,14 @@ ctest --test-dir build-app --output-on-failure
   零警告；
 - 第三方功能缺口对照（仅调研，不复制其实现）见
   [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)：按第三方 25 个西洋
-  功能域，qizheng 为 7 个完整、10 个部分、8 个缺；七政 12 块为 8 有、
+  功能域，qizheng 为 7 个完整、11 个部分、7 个缺；七政 12 块为 8 有、
   3 部分、1 缺；Java 端盘面/交互差异另列。三家的算法、数据模型、精度
   口径与输出 schema 与本仓库完全不同；我们按新架构自研，只取功能清单，
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星、小行星、ACG 与主限；宫制、相位/容许度、
   交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度/日度、
-  黄道释放 L1/L2、希腊十年 L1/L2、
+  黄道释放 L1/L2、希腊十年 L1/L2、相位格局、
   古典尊贵、评分与宫神星、接纳、映点与赤纬核心
   已在领域补齐，
   输入时区/城市库仍
@@ -796,10 +805,14 @@ ctest --test-dir build-app --output-on-failure
   判定的昼夜/黄经序列、129 个月 L1、L2 小年月数、末段截断与 360 天或
   自定义分配年；尚未接入盘面或 LAP；不包含 L3/L4、其他起算约定、
   民用历月/太阳年换算、其他小年表或解释文本；
+- 西洋相位格局基础已有独立领域 API（ADR-0171）：十曜黄经上的大三角、
+  T 三角、大十字、Yod、风筝、神秘矩形与同星座星群，各相位容许度独立；
+  尚未接入 `Chart`、相位表、盘面或 LAP；不包含摇篮/梯形、Group、大六合、
+  次相位格局、角点/虚点/中点参与或解释文本；
 - 西洋古典尊贵已有独立领域 API（ADR-0163）：七古典行星的庙、旺、
   三分、界、十度与陷、弱，三分支持多罗修斯/托勒密体系，界支持埃及/
   托勒密体系；尚未接入 `Chart`、相位、盘面或 LAP；特殊度、夹宫、
-  光线围攻/传递、定位星链与相位格局尚未实现；
+  光线围攻/传递与定位星链尚未实现；
 - 西洋尊贵评分与宫神星已有独立领域 API（ADR-0167）：Lilly 评分、
   出生前朔望搜索与太阳/月亮/上升/福点/朔望五处宫神星；尚未接入
   `Chart`、现有相位表、盘面或 LAP；不包含偶然尊贵、宫位/日主/时主、
@@ -865,6 +878,28 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **相位格局（Aspect Patterns）（2026-12-26，已实现）**：
+  缺口对照把相位格局列为缺失。公开资料把格局定义为三颗以上星曜由多个
+  相位闭合的图形，并强调格局容许度通常比普通相位更紧，过宽会产生
+  “近似格局”。本轮实现十曜黄经上的大三角（三拱）、T 三角（冲相加
+  两刑）、大十字（两冲加四刑）、Yod（六合加两梅花）、风筝（大三角
+  加一曜与一顶点对冲、与另两顶点六合）、神秘矩形（两冲加两拱两六合）
+  与同星座星群；各相位容许度独立，默认六合 5°、刑/拱/冲 6°、梅花 3°
+  （取公开资料工作范围的项目中值），可逐项覆盖；星群按同星座分组、
+  默认至少 3 曜且阈值只接受 3..10。只读取 `Chart::bodies` 的十曜黄经，
+  不读取 `Chart::aspects`、角点、虚点或中点，不调用星历；成员顺序固定，
+  所有可行子格局都会报告（大十字含其 T 三角，风筝连同大三角）。新增
+  `AspectPatternKind`、`AspectPattern`、`AspectPatternOptions`、
+  `AspectPatternSet`、`aspect_patterns` 与 `aspect_pattern_name`；
+  不修改 `Chart`、相位表、盘种、界面或 LAP；不包含摇篮/梯形、
+  Group、大六合、次相位格局、角点/虚点/中点参与或解释文本。桩测试
+  逐一构造七类并核对子格局、成员顺序、容许度边界、星群阈值、名称与
+  错误路径；真实 DE440s 逐条复核几何、成员顺序、星群星座、去重与排序。
+  来源：
+  [Aspect Configurations: Geometry, Orbs and Practical Interpretation](https://astrobot.chat/en/library/knowledge/reference/configurations/aspect_configurations)；
+  决定见 [ADR-0171](docs/adr/0171-western-aspect-patterns.md) 与
+  `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过。
 - **希腊十年（Decennials）（2026-12-26，已实现）**：
   缺口对照把希腊十年列为缺失。公开规则：七主周期各 129 个月（10 年
   9 个月），共 903 个月（75 年 3 个月）；129 是七曜小年之和（太阳 19、
@@ -4068,4 +4103,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0168](docs/adr/0168-western-profections-daily.md)
 - [ADR-0169](docs/adr/0169-western-zodiacal-releasing.md)
 - [ADR-0170](docs/adr/0170-western-decennials.md)
+- [ADR-0171](docs/adr/0171-western-aspect-patterns.md)
 - [NOTICE.md](NOTICE.md)

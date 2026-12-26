@@ -1243,6 +1243,488 @@ int main() {
                     }
                 }
                 {
+                    const auto patterns =
+                        qizheng::western::aspect_patterns(
+                            *natal);
+                    if (!patterns) {
+                        std::fprintf(
+                            stderr,
+                            "western aspect patterns: %s\n",
+                            patterns.error().c_str());
+                        ++failures;
+                    } else {
+                        constexpr std::array<
+                            qizheng::Body, 10>
+                            kPatternBodies = {
+                                qizheng::Body::Sun,
+                                qizheng::Body::Moon,
+                                qizheng::Body::Mercury,
+                                qizheng::Body::Venus,
+                                qizheng::Body::Mars,
+                                qizheng::Body::Jupiter,
+                                qizheng::Body::Saturn,
+                                qizheng::Body::Uranus,
+                                qizheng::Body::Neptune,
+                                qizheng::Body::Pluto,
+                            };
+                        std::array<double, 10>
+                            longitudes{};
+                        bool have_all_bodies = true;
+                        for (const qizheng::Body body :
+                             kPatternBodies) {
+                            bool found = false;
+                            for (const auto& row :
+                                 natal->bodies) {
+                                if (row.body == body) {
+                                    longitudes[
+                                        static_cast<
+                                            std::size_t>(
+                                            body)] =
+                                        row.ecliptic
+                                            .longitude_deg;
+                                    found = true;
+                                    break;
+                                }
+                            }
+                            if (!found) {
+                                have_all_bodies = false;
+                            }
+                        }
+                        if (!have_all_bodies ||
+                            patterns->body_count != 10) {
+                            std::puts(
+                                "western aspect patterns "
+                                "body set mismatch");
+                            ++failures;
+                        }
+                        const auto& options =
+                            patterns->options;
+                        const auto separation =
+                            [&](qizheng::Body left,
+                                qizheng::Body right) {
+                            return std::abs(
+                                std::remainder(
+                                    longitudes[
+                                        static_cast<
+                                            std::size_t>(
+                                            left)] -
+                                        longitudes[
+                                            static_cast<
+                                                std::size_t>(
+                                                right)],
+                                    360.0));
+                        };
+                        const auto within =
+                            [&](qizheng::Body left,
+                                qizheng::Body right,
+                                double exact,
+                                double orb) {
+                            return std::abs(
+                                       separation(
+                                           left, right) -
+                                       exact) <=
+                                   orb;
+                        };
+                        const auto body_less =
+                            [](qizheng::Body left,
+                               qizheng::Body right) {
+                            return static_cast<
+                                       unsigned>(left) <
+                                   static_cast<
+                                       unsigned>(right);
+                        };
+                        const auto ascending =
+                            [&](const std::vector<
+                                    qizheng::Body>& bodies,
+                                std::size_t begin,
+                                std::size_t end) {
+                            for (std::size_t index =
+                                     begin + 1;
+                                 index < end; ++index) {
+                                if (body_less(
+                                        bodies[index],
+                                        bodies[index -
+                                               1])) {
+                                    return false;
+                                }
+                            }
+                            return true;
+                        };
+                        for (std::size_t index = 0;
+                             index <
+                             patterns->patterns.size();
+                             ++index) {
+                            const auto& pattern =
+                                patterns->patterns[index];
+                            const auto& body =
+                                pattern.bodies;
+                            bool valid = true;
+                            for (std::size_t left = 0;
+                                 left < body.size();
+                                 ++left) {
+                                for (std::size_t right =
+                                         left + 1;
+                                     right < body.size();
+                                     ++right) {
+                                    if (body[left] ==
+                                        body[right]) {
+                                        valid = false;
+                                    }
+                                }
+                            }
+                            if (pattern.kind !=
+                                qizheng::western::
+                                    AspectPatternKind::
+                                        Stellium) {
+                                valid = valid &&
+                                        !pattern.sign;
+                            }
+                            switch (pattern.kind) {
+                                case qizheng::western::
+                                    AspectPatternKind::
+                                        GrandTrine:
+                                    valid = valid &&
+                                        body.size() == 3 &&
+                                        ascending(
+                                            body, 0, 3) &&
+                                        within(
+                                            body[0],
+                                            body[1], 120.0,
+                                            options
+                                                .trine_orb_deg) &&
+                                        within(
+                                            body[1],
+                                            body[2], 120.0,
+                                            options
+                                                .trine_orb_deg) &&
+                                        within(
+                                            body[0],
+                                            body[2], 120.0,
+                                            options
+                                                .trine_orb_deg);
+                                    break;
+                                case qizheng::western::
+                                    AspectPatternKind::
+                                        TSquare:
+                                    valid = valid &&
+                                        body.size() == 3 &&
+                                        ascending(
+                                            body, 0, 2) &&
+                                        within(
+                                            body[0],
+                                            body[1], 180.0,
+                                            options
+                                                .opposition_orb_deg) &&
+                                        within(
+                                            body[0],
+                                            body[2], 90.0,
+                                            options
+                                                .square_orb_deg) &&
+                                        within(
+                                            body[1],
+                                            body[2], 90.0,
+                                            options
+                                                .square_orb_deg);
+                                    break;
+                                case qizheng::western::
+                                    AspectPatternKind::
+                                        GrandCross:
+                                    valid = valid &&
+                                        body.size() == 4 &&
+                                        ascending(
+                                            body, 0, 2) &&
+                                        ascending(
+                                            body, 2, 4) &&
+                                        body_less(
+                                            body[0],
+                                            body[2]) &&
+                                        within(
+                                            body[0],
+                                            body[1], 180.0,
+                                            options
+                                                .opposition_orb_deg) &&
+                                        within(
+                                            body[2],
+                                            body[3], 180.0,
+                                            options
+                                                .opposition_orb_deg) &&
+                                        within(
+                                            body[0],
+                                            body[2], 90.0,
+                                            options
+                                                .square_orb_deg) &&
+                                        within(
+                                            body[0],
+                                            body[3], 90.0,
+                                            options
+                                                .square_orb_deg) &&
+                                        within(
+                                            body[1],
+                                            body[2], 90.0,
+                                            options
+                                                .square_orb_deg) &&
+                                        within(
+                                            body[1],
+                                            body[3], 90.0,
+                                            options
+                                                .square_orb_deg);
+                                    break;
+                                case qizheng::western::
+                                    AspectPatternKind::
+                                        Yod:
+                                    valid = valid &&
+                                        body.size() == 3 &&
+                                        ascending(
+                                            body, 0, 2) &&
+                                        within(
+                                            body[0],
+                                            body[1], 60.0,
+                                            options
+                                                .sextile_orb_deg) &&
+                                        within(
+                                            body[0],
+                                            body[2], 150.0,
+                                            options
+                                                .quincunx_orb_deg) &&
+                                        within(
+                                            body[1],
+                                            body[2], 150.0,
+                                            options
+                                                .quincunx_orb_deg);
+                                    break;
+                                case qizheng::western::
+                                    AspectPatternKind::
+                                        Kite:
+                                    valid = valid &&
+                                        body.size() == 4 &&
+                                        ascending(
+                                            body, 2, 4) &&
+                                        within(
+                                            body[0],
+                                            body[1], 180.0,
+                                            options
+                                                .opposition_orb_deg) &&
+                                        within(
+                                            body[0],
+                                            body[2], 60.0,
+                                            options
+                                                .sextile_orb_deg) &&
+                                        within(
+                                            body[0],
+                                            body[3], 60.0,
+                                            options
+                                                .sextile_orb_deg) &&
+                                        within(
+                                            body[1],
+                                            body[2], 120.0,
+                                            options
+                                                .trine_orb_deg) &&
+                                        within(
+                                            body[1],
+                                            body[3], 120.0,
+                                            options
+                                                .trine_orb_deg) &&
+                                        within(
+                                            body[2],
+                                            body[3], 120.0,
+                                            options
+                                                .trine_orb_deg);
+                                    break;
+                                case qizheng::western::
+                                    AspectPatternKind::
+                                        MysticRectangle:
+                                    valid = valid &&
+                                        body.size() == 4 &&
+                                        ascending(
+                                            body, 0, 2) &&
+                                        ascending(
+                                            body, 2, 4) &&
+                                        body_less(
+                                            body[0],
+                                            body[2]) &&
+                                        within(
+                                            body[0],
+                                            body[1], 180.0,
+                                            options
+                                                .opposition_orb_deg) &&
+                                        within(
+                                            body[2],
+                                            body[3], 180.0,
+                                            options
+                                                .opposition_orb_deg) &&
+                                        ((within(
+                                              body[0],
+                                              body[2], 120.0,
+                                              options
+                                                  .trine_orb_deg) &&
+                                          within(
+                                              body[0],
+                                              body[3], 60.0,
+                                              options
+                                                  .sextile_orb_deg) &&
+                                          within(
+                                              body[1],
+                                              body[2], 60.0,
+                                              options
+                                                  .sextile_orb_deg) &&
+                                          within(
+                                              body[1],
+                                              body[3], 120.0,
+                                              options
+                                                  .trine_orb_deg)) ||
+                                         (within(
+                                              body[0],
+                                              body[2], 60.0,
+                                              options
+                                                  .sextile_orb_deg) &&
+                                          within(
+                                              body[0],
+                                              body[3], 120.0,
+                                              options
+                                                  .trine_orb_deg) &&
+                                          within(
+                                              body[1],
+                                              body[2], 120.0,
+                                              options
+                                                  .trine_orb_deg) &&
+                                          within(
+                                              body[1],
+                                              body[3], 60.0,
+                                              options
+                                                  .sextile_orb_deg)));
+                                    break;
+                                case qizheng::western::
+                                    AspectPatternKind::
+                                        Stellium:
+                                    valid = valid &&
+                                        body.size() >=
+                                            options
+                                                .min_stellium_bodies &&
+                                        ascending(
+                                            body, 0,
+                                            body.size()) &&
+                                        pattern.sign
+                                            .has_value();
+                                    if (valid) {
+                                        for (const auto
+                                                 member :
+                                             body) {
+                                            const auto sign =
+                                                static_cast<
+                                                    std::size_t>(
+                                                    longitudes[
+                                                        static_cast<
+                                                            std::size_t>(
+                                                            member)] /
+                                                    30.0);
+                                            if (sign !=
+                                                static_cast<
+                                                    std::size_t>(
+                                                    *pattern
+                                                         .sign)) {
+                                                valid = false;
+                                                break;
+                                            }
+                                        }
+                                    }
+                                    break;
+                            }
+                            if (!valid) {
+                                std::fprintf(
+                                    stderr,
+                                    "western aspect pattern "
+                                    "%zu invalid\n",
+                                    index);
+                                ++failures;
+                            }
+                        }
+                        for (std::size_t left = 0;
+                             left <
+                             patterns->patterns.size();
+                             ++left) {
+                            for (std::size_t right =
+                                     left + 1;
+                                 right <
+                                 patterns->patterns.size();
+                                 ++right) {
+                                const auto& first =
+                                    patterns
+                                        ->patterns[left];
+                                const auto& second =
+                                    patterns
+                                        ->patterns[right];
+                                if (first.kind ==
+                                        second.kind &&
+                                    first.bodies ==
+                                        second.bodies &&
+                                    first.sign ==
+                                        second.sign) {
+                                    std::puts(
+                                        "western aspect "
+                                        "patterns duplicate");
+                                    ++failures;
+                                }
+                            }
+                        }
+                        bool sorted = true;
+                        for (std::size_t index = 1;
+                             index <
+                             patterns->patterns.size();
+                             ++index) {
+                            if (patterns
+                                    ->patterns[index - 1]
+                                    .kind >
+                                patterns
+                                    ->patterns[index]
+                                    .kind) {
+                                sorted = false;
+                                break;
+                            }
+                        }
+                        if (!sorted) {
+                            std::puts(
+                                "western aspect patterns "
+                                "order mismatch");
+                            ++failures;
+                        }
+
+                        qizheng::western::
+                            AspectPatternOptions no_stellium;
+                        no_stellium.min_stellium_bodies = 10;
+                        const auto without_stellium =
+                            qizheng::western::
+                                aspect_patterns(
+                                    *natal,
+                                    no_stellium);
+                        if (!without_stellium) {
+                            std::fprintf(
+                                stderr,
+                                "western aspect patterns no "
+                                "stellium: %s\n",
+                                without_stellium
+                                    .error()
+                                    .c_str());
+                            ++failures;
+                        } else {
+                            for (const auto& pattern :
+                                 without_stellium
+                                     ->patterns) {
+                                if (pattern.kind ==
+                                    qizheng::western::
+                                        AspectPatternKind::
+                                            Stellium) {
+                                    std::puts(
+                                        "western aspect "
+                                        "patterns stellium "
+                                        "threshold mismatch");
+                                    ++failures;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+                {
                     constexpr std::array<qizheng::Body, 7>
                         kClassicalBodies = {
                             qizheng::Body::Sun,

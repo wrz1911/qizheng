@@ -374,6 +374,78 @@ struct MidpointAspectSet {
 midpoint_aspects(const Chart& chart,
                  const MidpointAspectOptions& options = {});
 
+/// 西方相位格局类型。
+enum class AspectPatternKind : std::uint8_t {
+    GrandTrine,     // 大三角：三曜两两拱相
+    TSquare,        // T 三角：两曜对冲，第三曜与二者皆刑
+    GrandCross,     // 大十字：两组对冲、四边皆刑
+    Yod,            // Yod：两曜六合，第三曜与二者皆梅花相
+    Kite,           // 风筝：大三角加一曜，与大三角一顶点对冲、与另两顶点六合
+    MysticRectangle,  // 神秘矩形：两组对冲，两侧为两拱两六合
+    Stellium,       // 星群：同一星座内不少于 min_stellium_bodies 曜
+};
+
+/// 一个检测到的相位格局。
+///
+/// `bodies` 是组成星曜，顺序固定以便核对：
+/// - 大三角、星群：按 `Body` 枚举升序；
+/// - T 三角：先列冲相两曜（枚举升序），再列与二者皆刑的顶点；
+/// - 大十字、神秘矩形：两组冲相，组内按枚举升序，组间按首曜枚举升序；
+/// - Yod：先列六合两曜（枚举升序），再列与二者皆梅花相的顶点；
+/// - 风筝：先列与大三角一顶点对冲的第四曜（尾），再列被冲的大三角
+///   顶点，最后列其余两翼（枚举升序）。
+/// 仅星群填写 `sign`（共同星座）；其余格局的 `sign` 为空。
+struct AspectPattern {
+    AspectPatternKind kind = AspectPatternKind::GrandTrine;
+    std::vector<Body> bodies;
+    std::optional<ZodiacSign> sign;
+};
+
+/// 相位格局的容许度与星群阈值。
+///
+/// 各相位类型使用各自的容许度，默认值比普通相位网格更紧，以便格局真正
+/// 闭合：六合 5°、刑 6°、拱 6°、冲 6°、梅花 3°；公开教学资料给出的
+/// 格局工作范围约为六合 4°–6°、刑/拱/冲 5°–7°、梅花 2°–3°。这些默认值
+/// 是显式入口约定，不声称是各传统统一的唯一数值，调用方可逐项覆盖。
+struct AspectPatternOptions {
+    double sextile_orb_deg = 5.0;
+    double square_orb_deg = 6.0;
+    double trine_orb_deg = 6.0;
+    double opposition_orb_deg = 6.0;
+    double quincunx_orb_deg = 3.0;
+    std::uint8_t min_stellium_bodies = 3;
+};
+
+/// 相位格局结果；`patterns` 按 `AspectPatternKind` 枚举序排列，同类型中
+/// 星群按星座、其余按 `bodies` 字典序排列。
+struct AspectPatternSet {
+    AspectPatternOptions options{};
+    std::size_t body_count = 0;
+    std::vector<AspectPattern> patterns;
+};
+
+/// 由本命盘十曜黄经检测西方相位格局。
+///
+/// 使用 `Chart::bodies` 的十曜（按 `kBodyOrder`），不读取 `Chart::aspects`，
+/// 不包含上升、中天、虚点、阿拉伯点或中点。按黄经差与 60°、90°、120°、
+/// 180°、150° 的精确角比较，差值不超过对应 `options.*_orb_deg` 即计入；
+/// 同一相位类型内各容许度独立。检测大三角、T 三角、大十字、Yod、风筝、
+/// 神秘矩形与同星座星群；后者要求同一星座（黄经每 30° 一宫，按归一化
+/// 黄经判定）内至少 `min_stellium_bodies` 曜。所有可行子格局都会返回，
+/// 例如大十字中的每个 T 三角仍单独列出。
+///
+/// 黄经非有限、容许度非有限或为负、`min_stellium_bodies` 不在 3..10 时
+/// 返回错误。不调用星历、不修改 `Chart`；不检测摇篮/Group/大六合、
+/// 相位组之外的图形、与角点/虚点/中点相关的格局，也不输出解释文本。
+[[nodiscard]] std::expected<AspectPatternSet, std::string>
+aspect_patterns(const Chart& chart,
+                const AspectPatternOptions& options = {});
+
+/// 相位格局名称（大三角、T 三角、大十字、Yod、风筝、神秘矩形、星群）；
+/// 未知枚举值为空。
+[[nodiscard]] std::string_view
+aspect_pattern_name(AspectPatternKind kind) noexcept;
+
 /// 月球交点的取法；必须由调用方显式选择，不设默认偏好。
 enum class NodeModel : std::uint8_t {
     TrueNode,  // 瞬时/振动升交点

@@ -285,6 +285,32 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   相位搜索或盘面显示。见
   [ADR-0165](adr/0165-western-midpoint-aspects.md)。
 
+### 相位格局（Aspect Patterns）
+
+`western::aspect_patterns(chart, options)` 由本命十曜黄经检测闭合格局：
+
+- 大三角：三曜两两拱相；T 三角：两曜对冲、第三曜与二者皆刑；大十字：
+  两组对冲且四边皆刑；Yod：两曜六合、第三曜与二者皆梅花相；风筝：
+  大三角加一曜，该曜与一个顶点对冲并与另两顶点六合；神秘矩形：两组
+  对冲、两侧为两拱两六合；星群：同一星座内不少于
+  `min_stellium_bodies` 曜；
+- 只读取 `Chart::bodies` 的十曜黄经，不读取 `Chart::aspects`、宫头、
+  角度、虚点、阿拉伯点或中点，不需要地球定向或纬度，也不调用星历；
+  各相位容许度独立并可在选项中覆盖：默认六合 5°、刑 6°、拱 6°、冲
+  6°、梅花 3°；判定为最小角距与精确角之差不超过对应容许度；
+- 星群按归一化黄经每 30° 一宫的同一星座分组，默认至少 3 曜，阈值只
+  接受 3..10；它是同星座口径，不是全盘合相角宽度；
+- 所有可行子格局都会列出（例如大十字中的每个 T 三角，风筝也会同时
+  报告其大三角）；成员顺序固定：大三角与星群按 `Body` 枚举序，T 三角
+  与 Yod 先列基础两曜再列顶点，大十字与神秘矩形按组内枚举序、组间按
+  首曜枚举序，风筝先列第四曜（尾）再列被冲顶点与两翼；结果按类型
+  枚举序排列；
+- 黄经非有限、任一容许度非有限或为负、`min_stellium_bodies` 越界时
+  返回错误；不修改 `Chart`、既有相位表、盘种、界面或 LAP；不包含
+  摇篮/梯形（Cradle/Trapeze）、Group、大六合、次相位格局、与角点/
+  虚点/中点相关的格局或解释文本。见
+  [ADR-0171](adr/0171-western-aspect-patterns.md)。
+
 ### 月球交点与平莉莉丝（虚点）
 
 `western::lunar_point_positions(provider, jd_tdb, houses, node_model)`
@@ -1066,6 +1092,10 @@ const auto midpoints = *qizheng::western::chart_midpoints(chart);
 const auto midpoint_aspects =
     *qizheng::western::midpoint_aspects(chart);
 
+// 相位格局：十曜黄经上的大三角、T 三角等；默认使用较紧的格局容许度。
+const auto patterns =
+    *qizheng::western::aspect_patterns(chart);
+
 // 法达：默认含节点、75 年一轮；options 可切换节点位、是否含节点与两轮。
 const auto firdaria = *qizheng::western::firdaria_periods(chart);
 const auto firdaria_now =
@@ -1235,6 +1265,13 @@ const qizheng::western::CompositeChart composite =
   - 错误路径覆盖缺星曜、非有限黄经、非有限上升/中天与非法容许度；
   - 真实 DE440s 核对与独立中点表 direct 黄经一致、锚点顺序、五个主
     相位一致性以及默认 1.5°。
+- 相位格局（ADR-0171）：
+  - 桩盘逐一构造大三角、T 三角、大十字、Yod、风筝、神秘矩形与星群，
+    核对成员顺序、子格局（大十字含 4 个 T 三角）、星群星座与结果顺序；
+  - 核对默认与自定义容许度边界（拱、刑、梅花相各自生效）、星群阈值、
+    名称与未知枚举、非有限黄经与非法选项错误；确认只依赖十曜黄经；
+  - 真实 DE440s 对每条返回格局独立复核几何、成员顺序、星群星座、
+    去重、排序与星群阈值。
 - 法达（ADR-0161）：
   - 桩盘以太阳 0°、赤道地点、真黄赤交角与 GAST 0°/180° 区分昼夜，
     核对昼生/夜生主周期顺序、起止年龄与 TDB、七个子周期及其迦勒底
@@ -1496,6 +1533,10 @@ const qizheng::western::CompositeChart composite =
   五个主相位，默认 1.5° 且可覆盖；尚未进入 `Chart`、相位表、盘面或
   LAP；不包含对点独立相位、中点与中点相位、中点树、90° 盘、宫头触发、
   次相位、按星体容许度或相位搜索；
+- 相位格局基础已有独立领域 API（ADR-0171）：十曜黄经上的大三角、
+  T 三角、大十字、Yod、风筝、神秘矩形与同星座星群，各相位容许度独立；
+  尚未进入 `Chart`、相位表、盘面或 LAP；不包含摇篮/梯形、Group、大六合、
+  次相位格局、角点/虚点/中点参与或解释文本；
 - 法达已有独立领域 API（ADR-0161）：主/子周期、昼夜序、节点位、是否
   含节点与可选两轮；尚未接入应用盘面或 LAP；节点主周期不细分，现代
   AB 比例法与中世纪小限等尚未实现；
@@ -1513,7 +1554,7 @@ const qizheng::western::CompositeChart composite =
   民用历月/太阳年换算、其他小年表或解释文本；
 - 古典尊贵已有独立领域 API（ADR-0163）：七曜的庙、旺、三分、界、
   十度与陷、弱，三分/界体系可显式选择；尚未接入 `Chart`、相位、盘面
-  或 LAP；特殊度、夹宫、光线围攻/传递、定位星链与相位格局尚未实现；
+  或 LAP；特殊度、夹宫、光线围攻/传递与定位星链尚未实现；
 - 尊贵评分与宫神星已有独立领域 API（ADR-0167）：Lilly 评分、出生前
   朔望搜索与太阳/月亮/上升/福点/朔望五处宫神星；尚未接入 `Chart`、
   现有相位表、盘面或 LAP；不包含偶然尊贵、宫位/日主/时主、中天宫神星、
@@ -1654,6 +1695,11 @@ const qizheng::western::CompositeChart composite =
   与 [Astrological Association Journal](https://www.astrologicalassociation.com/wp-content/uploads/2021/05/c20203202-1.pdf)；
   本仓库只使用公开概念与自身统一相位引擎，不复制其代码、数据表、
   字符串表或资源。1.5° 是本项目的中点入口默认值，可显式覆盖。
+- 相位格局的几何、闭合条件与工作容许度参考
+  [Aspect Configurations: Geometry, Orbs and Practical Interpretation](https://astrobot.chat/en/library/knowledge/reference/configurations/aspect_configurations)；
+  默认容许度取该文工作范围的项目中值（六合 5°、刑/拱/冲 6°、梅花 3°），
+  星群采用同星座口径，子格局报告与成员顺序是本项目显式约定；本仓库只按
+  公开规则自行实现，不复制其代码、数据表、字符串表或资源。
 
 详见 [ADR-0016](adr/0016-western-astrology-and-chart-menu.md) 的范围与
 推进顺序。

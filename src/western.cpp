@@ -305,6 +305,12 @@ constexpr std::array<std::string_view, 2>
         "平行", "反平行",
     };
 
+constexpr std::array<std::string_view, 7>
+    kAspectPatternNames = {
+        "大三角", "T 三角", "大十字", "Yod",
+        "风筝", "神秘矩形", "星群",
+    };
+
 constexpr std::array<ClassicalRuler, 12>
     kClassicalSignRulers = {
         ClassicalRuler::Mars,    ClassicalRuler::Venus,
@@ -690,6 +696,15 @@ std::string_view midpoint_anchor_name(MidpointAnchor anchor) noexcept {
 
 std::string_view chart_point_name(ChartPoint point) noexcept {
     return midpoint_anchor_name(point);
+}
+
+std::string_view
+aspect_pattern_name(AspectPatternKind kind) noexcept {
+    const std::size_t index =
+        static_cast<std::size_t>(kind);
+    return index < kAspectPatternNames.size()
+               ? kAspectPatternNames[index]
+               : std::string_view{};
 }
 
 std::string_view firdaria_ruler_name(FirdariaRuler ruler) noexcept {
@@ -3351,6 +3366,445 @@ midpoint_aspects(const Chart& chart,
             }
         }
     }
+    return result;
+}
+
+std::expected<AspectPatternSet, std::string>
+aspect_patterns(const Chart& chart,
+                const AspectPatternOptions& options) {
+    const auto valid_orb = [](double orb) {
+        return std::isfinite(orb) && orb >= 0.0;
+    };
+    if (!valid_orb(options.sextile_orb_deg) ||
+        !valid_orb(options.square_orb_deg) ||
+        !valid_orb(options.trine_orb_deg) ||
+        !valid_orb(options.opposition_orb_deg) ||
+        !valid_orb(options.quincunx_orb_deg)) {
+        return std::unexpected(
+            "aspect pattern orbs must be finite and "
+            "non-negative");
+    }
+    if (options.min_stellium_bodies < 3 ||
+        options.min_stellium_bodies > kBodyCount) {
+        return std::unexpected(
+            "aspect pattern min_stellium_bodies must be "
+            "between 3 and 10");
+    }
+
+    std::array<double, kBodyCount> longitudes{};
+    std::array<Body, kBodyCount> bodies{};
+    for (std::size_t index = 0;
+         index < kBodyCount; ++index) {
+        const double longitude =
+            chart.bodies[index].ecliptic.longitude_deg;
+        if (!std::isfinite(longitude)) {
+            return std::unexpected(
+                "aspect pattern requires finite body "
+                "longitudes");
+        }
+        const double normalized =
+            normalize_degrees(longitude);
+        longitudes[index] =
+            normalized >= 360.0 ? 0.0 : normalized;
+        bodies[index] = chart.bodies[index].body;
+    }
+
+    AspectPatternSet result;
+    result.options = options;
+    result.body_count = kBodyCount;
+
+    const auto separation =
+        [&](std::size_t left,
+            std::size_t right) {
+        return std::abs(std::remainder(
+            longitudes[left] -
+                longitudes[right],
+            360.0));
+    };
+    const auto matches =
+        [&](std::size_t left,
+            std::size_t right,
+            double exact,
+            double orb) {
+        return std::abs(
+                   separation(left, right) - exact) <=
+               orb;
+    };
+    const auto by_body =
+        [&](std::size_t left,
+            std::size_t right) {
+        return static_cast<unsigned>(
+                   bodies[left]) <
+               static_cast<unsigned>(
+                   bodies[right]);
+    };
+    const auto append =
+        [&](AspectPatternKind kind,
+            const std::vector<std::size_t>& indices,
+            std::optional<ZodiacSign> sign =
+                std::nullopt) {
+        AspectPattern pattern;
+        pattern.kind = kind;
+        pattern.sign = sign;
+        pattern.bodies.reserve(indices.size());
+        for (const std::size_t index : indices) {
+            pattern.bodies.push_back(
+                bodies[index]);
+        }
+        result.patterns.push_back(
+            std::move(pattern));
+    };
+    const auto append_axes =
+        [&](AspectPatternKind kind,
+            std::size_t first_a,
+            std::size_t first_b,
+            std::size_t second_a,
+            std::size_t second_b) {
+        std::pair<std::size_t, std::size_t> first = {
+            first_a, first_b};
+        std::pair<std::size_t, std::size_t> second = {
+            second_a, second_b};
+        if (by_body(first.second, first.first)) {
+            std::swap(first.first, first.second);
+        }
+        if (by_body(second.second, second.first)) {
+            std::swap(second.first, second.second);
+        }
+        if (by_body(second.first, first.first)) {
+            std::swap(first, second);
+        }
+        append(kind,
+               {first.first, first.second,
+                second.first, second.second});
+    };
+
+    for (std::size_t a = 0;
+         a < kBodyCount; ++a) {
+        for (std::size_t b = a + 1;
+             b < kBodyCount; ++b) {
+            for (std::size_t c = b + 1;
+                 c < kBodyCount; ++c) {
+                if (!matches(a, b, 120.0,
+                             options.trine_orb_deg) ||
+                    !matches(b, c, 120.0,
+                             options.trine_orb_deg) ||
+                    !matches(a, c, 120.0,
+                             options.trine_orb_deg)) {
+                    continue;
+                }
+                std::array<std::size_t, 3> members = {
+                    a, b, c};
+                std::sort(
+                    members.begin(), members.end(),
+                    by_body);
+                append(
+                    AspectPatternKind::GrandTrine,
+                    {members[0], members[1],
+                     members[2]});
+            }
+        }
+    }
+
+    for (std::size_t a = 0;
+         a < kBodyCount; ++a) {
+        for (std::size_t b = a + 1;
+             b < kBodyCount; ++b) {
+            if (!matches(a, b, 180.0,
+                         options
+                             .opposition_orb_deg)) {
+                continue;
+            }
+            for (std::size_t apex = 0;
+                 apex < kBodyCount; ++apex) {
+                if (apex == a || apex == b) {
+                    continue;
+                }
+                if (!matches(a, apex, 90.0,
+                             options.square_orb_deg) ||
+                    !matches(b, apex, 90.0,
+                             options.square_orb_deg)) {
+                    continue;
+                }
+                std::array<std::size_t, 2> pair = {
+                    a, b};
+                if (by_body(pair[1], pair[0])) {
+                    std::swap(pair[0], pair[1]);
+                }
+                append(
+                    AspectPatternKind::TSquare,
+                    {pair[0], pair[1], apex});
+            }
+        }
+    }
+
+    for (std::size_t a = 0;
+         a < kBodyCount; ++a) {
+        for (std::size_t b = a + 1;
+             b < kBodyCount; ++b) {
+            if (!matches(a, b, 60.0,
+                         options
+                             .sextile_orb_deg)) {
+                continue;
+            }
+            for (std::size_t apex = 0;
+                 apex < kBodyCount; ++apex) {
+                if (apex == a || apex == b) {
+                    continue;
+                }
+                if (!matches(a, apex, 150.0,
+                             options
+                                 .quincunx_orb_deg) ||
+                    !matches(b, apex, 150.0,
+                             options
+                                 .quincunx_orb_deg)) {
+                    continue;
+                }
+                std::array<std::size_t, 2> pair = {
+                    a, b};
+                if (by_body(pair[1], pair[0])) {
+                    std::swap(pair[0], pair[1]);
+                }
+                append(
+                    AspectPatternKind::Yod,
+                    {pair[0], pair[1], apex});
+            }
+        }
+    }
+
+    for (std::size_t a = 0;
+         a < kBodyCount; ++a) {
+        for (std::size_t b = a + 1;
+             b < kBodyCount; ++b) {
+            for (std::size_t c = b + 1;
+                 c < kBodyCount; ++c) {
+                for (std::size_t d = c + 1;
+                     d < kBodyCount; ++d) {
+                    const auto try_cross =
+                        [&](std::size_t p,
+                            std::size_t q,
+                            std::size_t r,
+                            std::size_t s) {
+                        if (!matches(p, q, 180.0,
+                                     options
+                                         .opposition_orb_deg) ||
+                            !matches(r, s, 180.0,
+                                     options
+                                         .opposition_orb_deg)) {
+                            return false;
+                        }
+                        if (!matches(p, r, 90.0,
+                                     options
+                                         .square_orb_deg) ||
+                            !matches(p, s, 90.0,
+                                     options
+                                         .square_orb_deg) ||
+                            !matches(q, r, 90.0,
+                                     options
+                                         .square_orb_deg) ||
+                            !matches(q, s, 90.0,
+                                     options
+                                         .square_orb_deg)) {
+                            return false;
+                        }
+                        append_axes(
+                            AspectPatternKind::
+                                GrandCross,
+                            p, q, r, s);
+                        return true;
+                    };
+                    const auto try_rectangle =
+                        [&](std::size_t p,
+                            std::size_t q,
+                            std::size_t r,
+                            std::size_t s) {
+                        if (!matches(p, q, 180.0,
+                                     options
+                                         .opposition_orb_deg) ||
+                            !matches(r, s, 180.0,
+                                     options
+                                         .opposition_orb_deg)) {
+                            return false;
+                        }
+                        const bool trine_first =
+                            matches(p, r, 120.0,
+                                    options
+                                        .trine_orb_deg) &&
+                            matches(p, s, 60.0,
+                                    options
+                                        .sextile_orb_deg) &&
+                            matches(q, r, 60.0,
+                                    options
+                                        .sextile_orb_deg) &&
+                            matches(q, s, 120.0,
+                                    options
+                                        .trine_orb_deg);
+                        const bool sextile_first =
+                            matches(p, r, 60.0,
+                                    options
+                                        .sextile_orb_deg) &&
+                            matches(p, s, 120.0,
+                                    options
+                                        .trine_orb_deg) &&
+                            matches(q, r, 120.0,
+                                    options
+                                        .trine_orb_deg) &&
+                            matches(q, s, 60.0,
+                                    options
+                                        .sextile_orb_deg);
+                        if (!trine_first &&
+                            !sextile_first) {
+                            return false;
+                        }
+                        append_axes(
+                            AspectPatternKind::
+                                MysticRectangle,
+                            p, q, r, s);
+                        return true;
+                    };
+                    const std::array<
+                        std::array<std::size_t, 4>, 3>
+                        pairings = {{
+                            {{a, b, c, d}},
+                            {{a, c, b, d}},
+                            {{a, d, b, c}},
+                        }};
+                    for (const auto& pairing : pairings) {
+                        if (try_cross(
+                                pairing[0], pairing[1],
+                                pairing[2], pairing[3])) {
+                            break;
+                        }
+                    }
+                    for (const auto& pairing : pairings) {
+                        if (try_rectangle(
+                                pairing[0], pairing[1],
+                                pairing[2], pairing[3])) {
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    for (std::size_t a = 0;
+         a < kBodyCount; ++a) {
+        for (std::size_t b = a + 1;
+             b < kBodyCount; ++b) {
+            for (std::size_t c = b + 1;
+                 c < kBodyCount; ++c) {
+                const std::array<std::size_t, 3>
+                    trine = {a, b, c};
+                if (!matches(trine[0], trine[1],
+                             120.0,
+                             options.trine_orb_deg) ||
+                    !matches(trine[1], trine[2],
+                             120.0,
+                             options.trine_orb_deg) ||
+                    !matches(trine[0], trine[2],
+                             120.0,
+                             options.trine_orb_deg)) {
+                    continue;
+                }
+                for (std::size_t tail = 0;
+                     tail < kBodyCount; ++tail) {
+                    if (tail == a || tail == b ||
+                        tail == c) {
+                        continue;
+                    }
+                    std::size_t apex = kBodyCount;
+                    std::size_t opposed = 0;
+                    for (const std::size_t member :
+                         trine) {
+                        if (matches(
+                                tail, member,
+                                180.0,
+                                options
+                                    .opposition_orb_deg)) {
+                            apex = member;
+                            ++opposed;
+                        }
+                    }
+                    if (opposed != 1) {
+                        continue;
+                    }
+                    std::array<std::size_t, 2>
+                        wings{};
+                    std::size_t wing_count = 0;
+                    for (const std::size_t member :
+                         trine) {
+                        if (member != apex) {
+                            wings[wing_count++] =
+                                member;
+                        }
+                    }
+                    if (!matches(
+                            tail, wings[0], 60.0,
+                            options
+                                .sextile_orb_deg) ||
+                        !matches(
+                            tail, wings[1], 60.0,
+                            options
+                                .sextile_orb_deg)) {
+                        continue;
+                    }
+                    if (by_body(wings[1], wings[0])) {
+                        std::swap(wings[0], wings[1]);
+                    }
+                    append(
+                        AspectPatternKind::Kite,
+                        {tail, apex, wings[0],
+                         wings[1]});
+                }
+            }
+        }
+    }
+
+    std::array<std::vector<std::size_t>, 12>
+        sign_groups{};
+    for (std::size_t index = 0;
+         index < kBodyCount; ++index) {
+        const std::size_t sign = static_cast<std::size_t>(
+            longitudes[index] / 30.0);
+        if (sign < sign_groups.size()) {
+            sign_groups[sign].push_back(index);
+        }
+    }
+    for (std::size_t sign = 0;
+         sign < sign_groups.size(); ++sign) {
+        auto& group = sign_groups[sign];
+        if (group.size() <
+            options.min_stellium_bodies) {
+            continue;
+        }
+        std::sort(group.begin(), group.end(),
+                  by_body);
+        append(
+            AspectPatternKind::Stellium, group,
+            static_cast<ZodiacSign>(sign));
+    }
+
+    std::sort(
+        result.patterns.begin(),
+        result.patterns.end(),
+        [](const AspectPattern& left,
+           const AspectPattern& right) {
+            if (left.kind != right.kind) {
+                return left.kind < right.kind;
+            }
+            if (left.sign != right.sign) {
+                return left.sign < right.sign;
+            }
+            return std::lexicographical_compare(
+                left.bodies.begin(),
+                left.bodies.end(),
+                right.bodies.begin(),
+                right.bodies.end(),
+                [](Body a, Body b) {
+                    return static_cast<unsigned>(a) <
+                           static_cast<unsigned>(b);
+                });
+        });
     return result;
 }
 
