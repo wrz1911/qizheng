@@ -2349,6 +2349,198 @@ int main() {
                 auto no_year = full_context;
                 no_year.year_stem.reset();
                 no_year.year_branch.reset();
+                struct SunMoonShenshaCase {
+                    std::string_view arch_name;
+                    std::string_view flank_name;
+                    std::string_view table_id;
+                    qizheng::StarPatternNature nature;
+                };
+                constexpr std::array<SunMoonShenshaCase, 24>
+                    sun_moon_shensha_cases = {{
+                        {"日月拱紫微", "日月夹紫微", "tiane",
+                         qizheng::StarPatternNature::Auspicious},
+                        {"日月拱禄勋", "日月夹禄勋", "luxun",
+                         qizheng::StarPatternNature::Auspicious},
+                        {"日月拱驿马", "日月夹驿马", "yima",
+                         qizheng::StarPatternNature::Auspicious},
+                        {"日月拱岁驾", "日月夹岁驾", "suijia",
+                         qizheng::StarPatternNature::Auspicious},
+                        {"日月拱岁殿", "日月夹岁殿", "suidian",
+                         qizheng::StarPatternNature::Auspicious},
+                        {"日月拱斗杓", "日月夹斗杓", "doushao",
+                         qizheng::StarPatternNature::Auspicious},
+                        {"日月拱唐符", "日月夹唐符", "tangfu",
+                         qizheng::StarPatternNature::Auspicious},
+                        {"日月拱国印", "日月夹国印", "guoyin",
+                         qizheng::StarPatternNature::Auspicious},
+                        {"日月拱贵人", "日月夹贵人", "tianyi",
+                         qizheng::StarPatternNature::Auspicious},
+                        {"日月拱刃", "日月夹刃", "yangren",
+                         qizheng::StarPatternNature::Inauspicious},
+                        {"日月拱天雄", "日月夹天雄", "tianxiong",
+                         qizheng::StarPatternNature::Inauspicious},
+                        {"日月拱的杀", "日月夹的杀", "desha",
+                         qizheng::StarPatternNature::Inauspicious},
+                        {"日月拱劫杀", "日月夹劫杀", "jiesha",
+                         qizheng::StarPatternNature::Inauspicious},
+                        {"日月拱飞廉", "日月夹飞廉", "feilian",
+                         qizheng::StarPatternNature::Inauspicious},
+                        {"日月拱剑锋", "日月夹剑锋", "jianfeng",
+                         qizheng::StarPatternNature::Inauspicious},
+                        {"日月拱大耗", "日月夹大耗", "dahao",
+                         qizheng::StarPatternNature::Inauspicious},
+                        {"日月拱天耗", "日月夹天耗", "tianhao",
+                         qizheng::StarPatternNature::Inauspicious},
+                        {"日月拱地耗", "日月夹地耗", "dihao",
+                         qizheng::StarPatternNature::Inauspicious},
+                        {"日月拱死符", "日月夹死符", "sifu",
+                         qizheng::StarPatternNature::Inauspicious},
+                        {"日月拱病符", "日月夹病符", "bingfu",
+                         qizheng::StarPatternNature::Inauspicious},
+                        {"日月拱孤辰", "日月夹孤辰", "guchen",
+                         qizheng::StarPatternNature::Inauspicious},
+                        {"日月拱寡宿", "日月夹寡宿", "guaxiu",
+                         qizheng::StarPatternNature::Inauspicious},
+                        {"日月拱三刑", "日月夹三刑", "sanxing",
+                         qizheng::StarPatternNature::Inauspicious},
+                        {"日月拱六害", "日月夹六害", "liuhai",
+                         qizheng::StarPatternNature::Inauspicious},
+                    }};
+                const auto shifted = [](qizheng::EarthlyBranch branch,
+                                        int offset) {
+                    constexpr int count = static_cast<int>(
+                        qizheng::kEarthlyBranchCount);
+                    int index =
+                        (static_cast<int>(branch) + offset) % count;
+                    if (index < 0) {
+                        index += count;
+                    }
+                    return static_cast<qizheng::EarthlyBranch>(index);
+                };
+                const auto chart_for_arch =
+                    [&](qizheng::EarthlyBranch target, int offset) {
+                        qizheng::Chart chart = neutral;
+                        set_palace(chart, qizheng::ChartBody::Sun,
+                                   shifted(target, offset));
+                        set_palace(chart, qizheng::ChartBody::Moon,
+                                   shifted(target, -offset));
+                        return chart;
+                    };
+                const auto exact_name =
+                    [](const std::vector<qizheng::StarPatternMatch>& hits,
+                       std::string_view name,
+                       qizheng::StarPatternNature nature) {
+                        for (const qizheng::StarPatternMatch& hit : hits) {
+                            if (hit.name == name) {
+                                return hit.nature == nature;
+                            }
+                        }
+                        return false;
+                    };
+                for (const SunMoonShenshaCase& item :
+                     sun_moon_shensha_cases) {
+                    const auto target =
+                        shensha_branch(item.table_id);
+                    if (!target) {
+                        std::printf(
+                            "sun-moon shensha target missing: %.*s\n",
+                            static_cast<int>(item.arch_name.size()),
+                            item.arch_name.data());
+                        ++failures;
+                        continue;
+                    }
+                    for (const bool reverse : {false, true}) {
+                        const auto arch_hits = qizheng::star_patterns(
+                            chart_for_arch(*target, reverse ? -4 : 4),
+                            full_context);
+                        if (!exact_name(arch_hits, item.arch_name,
+                                        item.nature) ||
+                            has_name(arch_hits, item.flank_name)) {
+                            std::printf(
+                                "sun-moon arch shensha mismatch: %.*s\n",
+                                static_cast<int>(item.arch_name.size()),
+                                item.arch_name.data());
+                            ++failures;
+                        }
+                        const auto flank_hits = qizheng::star_patterns(
+                            chart_for_arch(*target, reverse ? -1 : 1),
+                            full_context);
+                        if (!exact_name(flank_hits, item.flank_name,
+                                        item.nature) ||
+                            has_name(flank_hits, item.arch_name)) {
+                            std::printf(
+                                "sun-moon flank shensha mismatch: %.*s\n",
+                                static_cast<int>(item.flank_name.size()),
+                                item.flank_name.data());
+                            ++failures;
+                        }
+                    }
+                }
+                const auto tianyi = shensha_branch("tianyi");
+                const auto yutang = shensha_branch("yutang");
+                if (tianyi) {
+                    if (has_name(
+                            qizheng::star_patterns(
+                                chart_for_arch(*tianyi, 4), no_day),
+                            "日月拱贵人")) {
+                        std::puts(
+                            "sun-moon noble ignored missing day_birth");
+                        ++failures;
+                    }
+                }
+                if (yutang) {
+                    auto night_context = full_context;
+                    night_context.day_birth = false;
+                    const auto night_hits = qizheng::star_patterns(
+                        chart_for_arch(*yutang, 4), night_context);
+                    if (!exact_name(
+                            night_hits, "日月拱贵人",
+                            qizheng::StarPatternNature::Auspicious) ||
+                        has_name(night_hits, "日月夹贵人")) {
+                        std::puts(
+                            "sun-moon night noble arch mismatch");
+                        ++failures;
+                    }
+                }
+                const auto shensha_tianhao =
+                    shensha_branch("tianhao");
+                if (shensha_tianhao &&
+                    has_name(
+                        qizheng::star_patterns(
+                            chart_for_arch(*shensha_tianhao, 4),
+                            no_month),
+                        "日月拱天耗")) {
+                    std::puts(
+                        "sun-moon tianhao ignored missing month");
+                    ++failures;
+                }
+                const auto shensha_doushao =
+                    shensha_branch("doushao");
+                if (shensha_doushao &&
+                    (has_name(
+                         qizheng::star_patterns(
+                             chart_for_arch(*shensha_doushao, 4),
+                             no_month),
+                         "日月拱斗杓") ||
+                     has_name(
+                         qizheng::star_patterns(
+                             chart_for_arch(*shensha_doushao, 4),
+                             no_hour),
+                         "日月拱斗杓"))) {
+                    std::puts(
+                        "sun-moon doushao ignored missing month/hour");
+                    ++failures;
+                }
+                const auto tiane = shensha_branch("tiane");
+                if (tiane &&
+                    has_name(
+                        qizheng::star_patterns(
+                            chart_for_arch(*tiane, 4), no_year),
+                        "日月拱紫微")) {
+                    std::puts(
+                        "sun-moon ziwei ignored missing year");
+                    ++failures;
+                }
                 qizheng::Chart guaqi_chart =
                     chart_for_life(guaqi_value->lu_palace);
                 if (has_name(qizheng::star_patterns(guaqi_chart, no_day),

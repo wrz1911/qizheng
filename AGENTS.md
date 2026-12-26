@@ -193,11 +193,11 @@ ctest --test-dir build-app --output-on-failure
   见 ADR-0010/ADR-0011/ADR-0012/ADR-0014/ADR-0023/ADR-0024/ADR-0028/
   ADR-0055/ADR-0056 与 SHENSHA.md；
 - 已导入 GoodStar `styles.json`（CC BY 4.0，144 个命名星格与 7 组参数化
-  条目）并实现 144 条明确星格，另将参数化 5 组展开为 148 个实例
-  （日月拱夹十二人事宫 24 个；命主星、身主星入宫 22 个，命主/身主取
-  命宫/身宫宫支主星；财田官福妻嗣宫主守/入宫 67 个，名称按 Java 别名与
-  《十二宫定格》；命临/身临神煞 35 个，吉 13、忌 22；共 292 个可命中
-  项）：新增
+  条目）并实现 144 条明确星格，另将参数化 6 组展开为 196 个实例
+  （日月拱夹十二人事宫 24 个；日月拱夹某神煞 48 个，吉 18、忌 30；
+  命主星、身主星入宫 22 个，命主/身主取命宫/身宫宫支主星；
+  财田官福妻嗣宫主守/入宫 67 个，名称按 Java 别名与《十二宫定格》；
+  命临/身临神煞 35 个，吉 13、忌 22；共 340 个可命中项）：新增
   `StarPatternMatch`、`StarPatternContext`
   与 `star_patterns(chart, context)`；按星曜宫支、明确宿度（日躔/月躔等）、
   日月黄经月相、年干/年支神煞、月支/时支斗杓神煞、命/身宫、人事宫及
@@ -234,15 +234,16 @@ ctest --test-dir build-app --output-on-failure
   命主星与身主星入宫 22 个实例由 ADR-0116 追加；
   财田官福妻嗣宫主守/入宫 67 个实例由 ADR-0117 追加；
   命临/身临神煞 35 个实例由 ADR-0118 追加；
+  日月拱夹某神煞 48 个实例由 ADR-0119 追加；
   仍不判断命/身度强弱、神煞组合、相位、用神或庙旺加权，
-  也不计算强弱/轻重；其余 2 组参数化条目、第一组星主变体待后续；
+  也不计算强弱/轻重；其余 1 组参数化条目、第一组星主变体待后续；
   星格吉/忌/未分按来源篇名标注，盘圈与左栏摘要按绿/红/
   正文着色，LAP 新增 `state.star_pattern_natures` 与
   `state.star_pattern_summary`；应用分组摘要与盘圈星格外环由
   ADR-0053/ADR-0057/ADR-0090 接入；见 ADR-0052、ADR-0053、ADR-0057、
   ADR-0074、ADR-0075、ADR-0077、ADR-0079、ADR-0080、ADR-0082、
   ADR-0083、ADR-0084、ADR-0087、ADR-0088、ADR-0089、ADR-0090、ADR-0094、
-  ADR-0096、ADR-0097、ADR-0098、ADR-0099、ADR-0100、ADR-0101、ADR-0102、ADR-0103、ADR-0104、ADR-0106、ADR-0107、ADR-0108、ADR-0109、ADR-0110、ADR-0111、ADR-0112、ADR-0113、ADR-0114、ADR-0115、ADR-0116、ADR-0117、ADR-0118 与
+  ADR-0096、ADR-0097、ADR-0098、ADR-0099、ADR-0100、ADR-0101、ADR-0102、ADR-0103、ADR-0104、ADR-0106、ADR-0107、ADR-0108、ADR-0109、ADR-0110、ADR-0111、ADR-0112、ADR-0113、ADR-0114、ADR-0115、ADR-0116、ADR-0117、ADR-0118、ADR-0119 与
   [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
 - 已实现四柱与节气月历法层：`Pillar`、`FourPillars`、
   `FourPillarsOptions`、`LateZiRule`、`pillar_name` 与 `four_pillars`；
@@ -562,7 +563,7 @@ ctest --test-dir build-app --output-on-failure
 - 下一步（尚未实现）：参考地点
   的城市库/可搜索地点列表（取两盘地点预设由 ADR-0045 实现）；主限
   搜索；再按 ADR-0016 继续主限等西洋进阶盘种；同时流年星与
-  行限、星格其余 2 组参数化条目、第一组星主变体、输入完善；
+  行限、星格其余 1 组参数化条目、第一组星主变体、输入完善；
   星盘时刻与四柱用时仍为独立输入，统一到带时区/夏令时/真太阳时的单一
   本地出生时间也是后续工作。
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
@@ -572,7 +573,7 @@ ctest --test-dir build-app --output-on-failure
   开启 `QIZHENG_BUILD_APP` 后为 19/19，应用构建 `-Wall -Wextra -Wpedantic`
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
-  宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余 2 组参数化条目、
+  宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余 1 组参数化条目、
   第一组星主变体与强弱评价，以及大限虚岁到具体
   历法日期的时间轴、按当前日期的流年星/now 环、
   行限/顶度；化曜 18 年干化曜、24 表与四规则已在整页显示；
@@ -605,6 +606,29 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政星格参数化日月拱夹神煞（2026-12-26，已实现）**：
+  新增 48 个实例：24 个神煞目标 × 拱（±4）/夹（±1），吉 18、忌 30。
+  正例目标为紫微、禄勋、驿马、岁驾、岁殿、斗杓、唐符、国印、贵人；
+  忌例为刃、天雄、的杀、劫杀、飞廉、剑锋、大耗、天耗、地耗、死符、
+  病符、孤辰、寡宿、三刑、六害。目标落宫取 GoodStar `shensha.json`；
+  紫微按 Java 的“天厄=暴败,紫微,龙德”取 `tiane`，贵人的天贵/玉贵
+  对应 `tianyi`/`yutang`（十干落宫与 Java 天干表逐项一致），刃取
+  `yangren`，名称沿用 Java 的“日月拱刃/日月夹刃”。读取 Java 实际展开
+  确认完整目标表与名称，未复制其代码或资源；Java 规则引擎编译与观测程序
+  只放在 /tmp。神煞表需年干和年支，天耗、地耗另需月支，斗杓另需月支和
+  时支，贵人需昼夜；缺上下文不命中。名称表 144、基础 114、上下文 30
+  不变；新增 24 目标 × 2 顺序 × 拱/夹专项用例与缺昼夜、缺月支、缺时支、
+  缺年柱反例。`star_patterns` 当前返回 144 条命名与 196 个参数化展开，
+  共 340 个可命中项（参数化吉 98、忌 98）。默认显式示例盘与四柱用时图
+  均不命中新增展开，28 条/16 条名单与吉忌序列不变，5 张七政截图保持
+  上一轮字节。剩余 GoodStar 参数化 1 组（失躔垣/星殿垣）与第一组
+  星/主变体。来源：`src/star_pattern.cpp`、`include/qizheng/star_pattern.hpp`、
+  `tests/chart_test.cpp`；决定见
+  [ADR-0119](docs/adr/0119-qizheng-star-patterns-sun-moon-shensha.md)、
+  `docs/STAR_PATTERNS.md`、`docs/APP.md`、`docs/LAP.md`、
+  `docs/GOODSTAR-DATA.md` 与 `docs/JAVA-RENDERING.md`。公开核对：
+  [维基文库·古今图书集成艺术典第571卷](https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7)、
+  [张果星宗·日月合格与日月忌格](https://hhl.cnkgraph.com/Book/%e5%ad%90%e9%83%a8/%e9%a1%9e%e6%9b%b8%e9%a1%9e/%e6%ac%bd%e5%ae%9a%e5%8f%a4%e4%bb%8a%e5%9c%96%e6%9b%b8%e9%9b%86%e6%88%90.%e5%8d%9a%e7%89%a9%e5%bd%99%e7%b7%a8.%e8%97%9d%e8%a1%93%e5%85%b8/14367/KR7a0017_571)。
 - **七政星格参数化命临身临神煞（2026-12-26，已实现）**：
   新增 35 个实例：命宫 7 吉 + 11 忌、身宫 6 吉 + 11 忌（吉 13、忌 22）。
   卦气取 `guaqi().lu_palace`，长生/帝旺取 `shensha().long_life`，其余按
@@ -2672,4 +2696,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0116](docs/adr/0116-qizheng-star-patterns-ruler-houses.md)
 - [ADR-0117](docs/adr/0117-qizheng-star-patterns-house-lords.md)
 - [ADR-0118](docs/adr/0118-qizheng-star-patterns-life-self-shensha.md)
+- [ADR-0119](docs/adr/0119-qizheng-star-patterns-sun-moon-shensha.md)
 - [NOTICE.md](NOTICE.md)

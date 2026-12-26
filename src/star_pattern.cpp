@@ -505,6 +505,78 @@ constexpr std::array<SunMoonHouseTarget, 12> kSunMoonHouseTargets = {{
      StarPatternNature::Inauspicious},
 }};
 
+/// 日月拱夹神煞条目对上下文的依赖。
+enum class SunMoonShenshaNeed : std::uint8_t {
+    Year,
+    Month,
+    MonthHour,
+    YearDay,
+};
+
+/// GoodStar 参数化条目“日月拱某神煞、日月夹某神煞”的逐神煞展开。
+/// 名称取 Java 逐项名称；正例 9 项、忌例 15 项，各分拱、夹。
+/// “紫微”取天厄表的别名，“贵人”昼取天乙、夜取玉堂。
+struct SunMoonShenshaTarget {
+    std::string_view day_table_id;
+    std::string_view night_table_id;
+    std::string_view arch_name;
+    std::string_view flank_name;
+    StarPatternNature nature;
+    SunMoonShenshaNeed need;
+};
+
+constexpr std::array<SunMoonShenshaTarget, 24>
+    kSunMoonShenshaTargets = {{
+        {"tiane", "tiane", "日月拱紫微", "日月夹紫微",
+         StarPatternNature::Auspicious, SunMoonShenshaNeed::Year},
+        {"luxun", "luxun", "日月拱禄勋", "日月夹禄勋",
+         StarPatternNature::Auspicious, SunMoonShenshaNeed::Year},
+        {"yima", "yima", "日月拱驿马", "日月夹驿马",
+         StarPatternNature::Auspicious, SunMoonShenshaNeed::Year},
+        {"suijia", "suijia", "日月拱岁驾", "日月夹岁驾",
+         StarPatternNature::Auspicious, SunMoonShenshaNeed::Year},
+        {"suidian", "suidian", "日月拱岁殿", "日月夹岁殿",
+         StarPatternNature::Auspicious, SunMoonShenshaNeed::Year},
+        {"doushao", "doushao", "日月拱斗杓", "日月夹斗杓",
+         StarPatternNature::Auspicious, SunMoonShenshaNeed::MonthHour},
+        {"tangfu", "tangfu", "日月拱唐符", "日月夹唐符",
+         StarPatternNature::Auspicious, SunMoonShenshaNeed::Year},
+        {"guoyin", "guoyin", "日月拱国印", "日月夹国印",
+         StarPatternNature::Auspicious, SunMoonShenshaNeed::Year},
+        {"tianyi", "yutang", "日月拱贵人", "日月夹贵人",
+         StarPatternNature::Auspicious, SunMoonShenshaNeed::YearDay},
+        {"yangren", "yangren", "日月拱刃", "日月夹刃",
+         StarPatternNature::Inauspicious, SunMoonShenshaNeed::Year},
+        {"tianxiong", "tianxiong", "日月拱天雄", "日月夹天雄",
+         StarPatternNature::Inauspicious, SunMoonShenshaNeed::Year},
+        {"desha", "desha", "日月拱的杀", "日月夹的杀",
+         StarPatternNature::Inauspicious, SunMoonShenshaNeed::Year},
+        {"jiesha", "jiesha", "日月拱劫杀", "日月夹劫杀",
+         StarPatternNature::Inauspicious, SunMoonShenshaNeed::Year},
+        {"feilian", "feilian", "日月拱飞廉", "日月夹飞廉",
+         StarPatternNature::Inauspicious, SunMoonShenshaNeed::Year},
+        {"jianfeng", "jianfeng", "日月拱剑锋", "日月夹剑锋",
+         StarPatternNature::Inauspicious, SunMoonShenshaNeed::Year},
+        {"dahao", "dahao", "日月拱大耗", "日月夹大耗",
+         StarPatternNature::Inauspicious, SunMoonShenshaNeed::Year},
+        {"tianhao", "tianhao", "日月拱天耗", "日月夹天耗",
+         StarPatternNature::Inauspicious, SunMoonShenshaNeed::Month},
+        {"dihao", "dihao", "日月拱地耗", "日月夹地耗",
+         StarPatternNature::Inauspicious, SunMoonShenshaNeed::Month},
+        {"sifu", "sifu", "日月拱死符", "日月夹死符",
+         StarPatternNature::Inauspicious, SunMoonShenshaNeed::Year},
+        {"bingfu", "bingfu", "日月拱病符", "日月夹病符",
+         StarPatternNature::Inauspicious, SunMoonShenshaNeed::Year},
+        {"guchen", "guchen", "日月拱孤辰", "日月夹孤辰",
+         StarPatternNature::Inauspicious, SunMoonShenshaNeed::Year},
+        {"guaxiu", "guaxiu", "日月拱寡宿", "日月夹寡宿",
+         StarPatternNature::Inauspicious, SunMoonShenshaNeed::Year},
+        {"sanxing", "sanxing", "日月拱三刑", "日月夹三刑",
+         StarPatternNature::Inauspicious, SunMoonShenshaNeed::Year},
+        {"liuhai", "liuhai", "日月拱六害", "日月夹六害",
+         StarPatternNature::Inauspicious, SunMoonShenshaNeed::Year},
+    }};
+
 /// GoodStar 参数化条目“命入某宫”“身居某宫”的宫位展开。
 /// 命主、身主分别取命宫、身宫宫支的宫主星；名称取 Java 展开与
 /// GoodStar 忌格名称，身宫在兄弟宫沿用既有的“身居兄弟”避免与
@@ -1871,6 +1943,48 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
             matches.push_back(StarPatternMatch{
                 target.flank_name,
                 "日、月分居目标宫两侧相邻宫（顺序不限；宫主星未计）",
+                target.nature});
+        }
+    }
+    // GoodStar 参数化条目“日月拱某神煞、日月夹某神煞”。
+    for (const SunMoonShenshaTarget& target :
+         kSunMoonShenshaTargets) {
+        const bool year_available = year_shensha_result.has_value();
+        const bool month_available =
+            year_available && context.month_branch.has_value();
+        const bool context_ok =
+            target.need == SunMoonShenshaNeed::Month
+                ? month_available
+                : target.need == SunMoonShenshaNeed::MonthHour
+                      ? month_available &&
+                            context.hour_branch.has_value()
+                      : target.need == SunMoonShenshaNeed::YearDay
+                            ? year_available &&
+                                  context.day_birth.has_value()
+                            : year_available;
+        if (!context_ok) {
+            continue;
+        }
+        const bool use_day =
+            !context.day_birth.has_value() || *context.day_birth;
+        const std::string_view table_id =
+            use_day ? target.day_table_id
+                    : target.night_table_id;
+        const auto branch =
+            shensha_branch_of(*year_shensha_result, table_id);
+        if (!branch) {
+            continue;
+        }
+        if (sun_moon_straddle_palace(chart, *branch, 4)) {
+            matches.push_back(StarPatternMatch{
+                target.arch_name,
+                "日、月分居神煞落宫两侧四位（顺序不限）",
+                target.nature});
+        }
+        if (sun_moon_straddle_palace(chart, *branch, 1)) {
+            matches.push_back(StarPatternMatch{
+                target.flank_name,
+                "日、月分居神煞落宫两侧相邻宫（顺序不限）",
                 target.nature});
         }
     }
