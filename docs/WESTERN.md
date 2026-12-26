@@ -13,7 +13,7 @@
 相位，见 [ADR-0049](adr/0049-app-progression-double-wheel.md)）；
 次限推运相位范围搜索领域（`find_progression_aspects`）已实现，应用层
 推运搜索面板已由 [ADR-0069](adr/0069-app-progression-range-search.md) 接入；
-三限推运 T I 时间键已有独立领域 API（ADR-0175），尚未接入盘面或 LAP；
+三限推运 T I 时间键与相位范围搜索已有独立领域 API（ADR-0175、ADR-0189），尚未接入盘面或 LAP；
 太阳弧角方向领域（`build_solar_arc_chart`）与双轮页面已接入应用；
 太阳弧相位范围搜索领域（`find_solar_arc_aspects`）已实现，应用层
 太阳弧搜索面板已由 [ADR-0071](adr/0071-app-solar-arc-range-search.md) 接入；
@@ -851,8 +851,9 @@ options)` 把真实世界目标时刻映射为次限推运的星历时刻：
 - 该函数只做时间键映射，以 TDB 天为单位，不处理民用日期、时区/DST，
   不生成星盘。调用方需用 `tt_jd_from_tdb`/`ut1_jd_from_tdb` 把推进 TDB
   换算为 TT/UT1，再以本命地点/宫制构造 `ChartRequest` 后调用
-  `build_chart`。不含三限盘种、三限相位范围搜索、T II（1 个月 = 1 年）
-  或 minor/quaternary 推运、主限与界面；见
+  `build_chart`。本函数不含三限盘种、T II（1 个月 = 1 年）
+  或 minor/quaternary 推运、主限与界面；三限相位范围搜索由下方
+  `find_tertiary_progression_aspects` 提供。时间键决定见
   [ADR-0175](adr/0175-western-tertiary-progression-time-key.md)。
 
 ### 次限推运相位范围搜索（progression search）
@@ -885,6 +886,36 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个推运�
   1e-3 天容差（真实星历另核对推进黄经、角距与残差）。应用层推运搜索
   面板已由 [ADR-0069](adr/0069-app-progression-range-search.md) 接入；
   领域决定见 [ADR-0068](adr/0068-western-progression-range-search.md)。
+
+### 三限推运相位范围搜索（tertiary progression search）
+
+`western::find_tertiary_progression_aspects(provider, natal, progressed_body, start_jd_tdb, end_jd_tdb, options)`
+在目标日期范围内查找单个三限推运（T I）星体对本命十曜的精确相位时刻
+（默认主要相位）：
+
+- 选项 `TertiaryProgressionSearchOptions`：`sample_days` 默认 10.0，是
+  目标日期采样步长；按 T I 推进率换算的推进星历步长
+  `sample_days × days_per_month / month_days` 必须为正且不超过 1.0 天；
+  `max_events` 默认 1024；`progression` 复用 `TertiaryProgressionOptions`
+  （默认 1 天 = 1 回归月 27.321582 天，含 `allow_converse`）；
+  `aspect_orbs` 传入精确相位搜索，默认只启用主相位，为次相位赋值后加入
+  搜索；不按容许度截断事件；
+- 计算：先用 `tertiary_progression_moment` 把目标起止 TDB 映射为推进
+  TDB 范围，按换算后的推进步长调用 `find_transit_aspects` 求精确事件，
+  再把每个推进时刻反算为目标日期：
+  `age_months = (progressed - natal) / days_per_month`，
+  `target = natal + age_months * month_days`；事件按目标日期升序；
+- 结果 `TertiaryProgressionAspectEvent` 保存目标 TDB、推进 TDB、年龄
+  月数、推运体、本命体、相位类型、精确相位角、推运黄经、实际角距与
+  `orb_deg` 残差；
+- 只支持 `kBodyOrder` 十曜作为推运体；目标早于本命时的允许与否由
+  `progression.allow_converse` 控制；不按容许度截断，不包含 T II/minor/
+  quaternary、推运星体自身宫位/角度、推运星体之间的相位、主限、太阳弧
+  或三限盘构建；
+- 目标日期由推进根反算，时间误差会按 `month_days / days_per_month`
+  放大；真实星历测试逐事件核对范围、年龄月数、推进黄经、角距与残差；
+  领域决定见
+  [ADR-0189](adr/0189-western-tertiary-progression-range-search.md)。
 
 ### 太阳弧角方向（solar arc）
 
@@ -1892,6 +1923,14 @@ const qizheng::western::Chart marks_a =
     `allow_converse=true` 时目标早于本命 12 个月得到 -12 月与提前 12 天
     的推进 TDB；
   - 本轮只做纯时间键，不新增星历数据测试或应用页面。
+- 三限推运相位范围搜索（ADR-0189）：
+  - 真实 DE440s 在本命后 1–30 年搜索太阳三限相位，逐事件核对目标范围/
+    升序、目标/推进 TDB、年龄月数、推进黄经、角距、精确角与残差；
+  - 自定义推进率 0.5 天/回归月时核对年龄与推进时刻；逆向
+    `allow_converse=true` 时在本命前 30–1 年返回结果，事件目标与年龄
+    为负且满足 T I 反算关系；
+  - 错误路径覆盖范围倒置、零采样步长、推进步长超过 1 天、零事件上限、
+    非十曜推运体与默认拒绝逆向。
 - 次限推运相位范围搜索（ADR-0068）：
   - 桩 provider 核对本命后 10–12 年的太阳→海王六合约 11.579 年、本命
     前 45–43 年（逆向）太阳→冥王六合约 -44.211 年、自定义推进率
@@ -2030,10 +2069,10 @@ const qizheng::western::Chart marks_a =
 - 重置盘领域 API 已实现（ADR-0176）：同出生时刻与选项、仅换地点重建
   上升/中天、宫头与落宫；尚未接入盘面、输入面板或 LAP；不含迁移地点的
   流年/推运/三限/返照或解释文本；
-- 三限推运时间键（T I）已有独立领域 API（ADR-0175）：默认
-  1 天 = 1 回归月（27.321582 天），可覆盖月长与推进率并支持逆向；尚未
-  接入盘面或 LAP；不含三限盘种、三限相位范围搜索、T II/minor/quaternary
-  推运；
+- 三限推运时间键与相位范围搜索已有独立领域 API（ADR-0175、ADR-0189）：
+  默认 1 天 = 1 回归月（27.321582 天），可覆盖月长与推进率并支持逆向；
+  相位范围搜索复用流年引擎，按 T I 时间键反算目标日期与年龄；尚未接入
+  盘面或 LAP；不含三限盘种、T II/minor/quaternary 推运与页面；
 - 更多少见宫制与恒星黄道/ayanamsa；
 - 应用输入面板的宫制选择器仍只有 Placidus/整宫制；领域已支持的新增
   宫制尚未接入界面或 LAP；

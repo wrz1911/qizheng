@@ -1749,7 +1749,7 @@ struct TertiaryProgressionMoment {
     double natal_jd_tdb = 0.0;
     double target_jd_tdb = 0.0;
     double progressed_jd_tdb = 0.0;
-    /// target 相对 natal 的回归月数；逆向三限为负。
+    /// target 相对 natal 的 T I 月数；逆向三限为负。
     double age_months = 0.0;
 };
 
@@ -1813,6 +1813,64 @@ find_progression_aspects(const EphemerisProvider& provider,
                          const Chart& natal, Body progressed_body,
                          double start_jd_tdb, double end_jd_tdb,
                          const ProgressionSearchOptions& options = {});
+
+/// 三限推运（T I）相位范围搜索选项。
+///
+/// `sample_days` 是目标日期采样步长；按 T I 推进率
+/// `days_per_month / month_days` 换算为推进星历时段后沿用
+/// `find_transit_aspects` 的精确相位搜索。换算后的推进步长必须为正且
+/// 不超过 1.0 天。`progression` 复用 T I 时间键（含 `allow_converse`）；
+/// `aspect_orbs` 传入精确相位搜索，默认只启用主相位，为次相位赋值后
+/// 加入搜索；它不按容许度截断事件。
+struct TertiaryProgressionSearchOptions {
+    double sample_days = 10.0;
+    std::size_t max_events = 1024;
+    TertiaryProgressionOptions progression{};
+    AspectOrbs aspect_orbs{};
+};
+
+/// 一次三限推运→本命精确相位事件。
+struct TertiaryProgressionAspectEvent {
+    /// 目标日期（相位成立的民用时对应的 TDB 日）。
+    double jd_tdb = 0.0;
+    /// 按 T I 时间键映射后的推进星历 TDB 日。
+    double progressed_jd_tdb = 0.0;
+    /// 目标相对本命的 T I 月数；逆向三限为负。
+    double age_months = 0.0;
+    Body progressed_body = Body::Sun;
+    Body natal_body = Body::Sun;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double progressed_longitude_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 在目标日期范围 `[start_jd_tdb, end_jd_tdb]` 内查找单个三限推运（T I）
+/// 星体对本命十曜的精确相位时刻；默认只搜索主要五项，`aspect_orbs` 中的
+/// 次相位可显式启用。
+///
+/// 先用 `tertiary_progression_moment` 把目标起止日期映射为推进 TDB 范围，
+/// 再以 `sample_days * days_per_month / month_days` 作为推进步长复用
+/// `find_transit_aspects` 搜索精确事件，最后把每个事件按同一 T I 时间键
+/// 反算回目标日期与年龄月数：
+/// `age_months = (progressed − natal) / days_per_month`，
+/// `target = natal + age_months * month_days`。事件按目标日期升序；
+/// `orb_deg` 为根求解残差。
+///
+/// 只支持 `kBodyOrder` 中十曜为推运体；目标早于本命时的允许与否由
+/// `options.progression.allow_converse` 控制；不按容许度截断，不包含
+/// T II/minor/quaternary、推运星体之间的相位、主限、太阳弧或三限盘
+/// 构建。
+[[nodiscard]] std::expected<
+    std::vector<TertiaryProgressionAspectEvent>, std::string>
+find_tertiary_progression_aspects(
+    const EphemerisProvider& provider,
+    const Chart& natal,
+    Body progressed_body,
+    double start_jd_tdb,
+    double end_jd_tdb,
+    const TertiaryProgressionSearchOptions& options = {});
 
 /// 太阳弧角方向盘的显式选项：推进压缩率与次限相同（默认 1 天 =
 /// 1 回归年），相位容许度由调用方显式给出。

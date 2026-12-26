@@ -770,6 +770,14 @@ ctest --test-dir build-app --output-on-failure
   支持逆向（负月数与提前推进 TDB）；只做时间键，不生成星盘；不修改
   次限、`Chart`、盘种、界面或 LAP；见
   [ADR-0175](docs/adr/0175-western-tertiary-progression-time-key.md)；
+- 已实现西洋三限推运相位范围搜索领域：
+  `TertiaryProgressionSearchOptions`/`TertiaryProgressionAspectEvent`/
+  `find_tertiary_progression_aspects`；先用 T I 时间键把目标范围映射为
+  推进范围，再按换算后的推进步长复用 `find_transit_aspects` 求精确相位
+  并反算目标日期/年龄月数；支持自定义月长/推进率与逆向；真实 DE440s
+  测试（默认/自定义推进率、逆向与错误路径）；不修改次限搜索、`Chart`、
+  盘种、应用界面、LAP 或截图；见
+  [ADR-0189](docs/adr/0189-western-tertiary-progression-range-search.md)；
 - 已实现西洋次限推运相位范围搜索领域：`ProgressionSearchOptions`/
   `ProgressionAspectEvent`/`find_progression_aspects`；先用次限时间键
   把目标范围映射为推进范围，再按换算后的推进步长复用
@@ -937,7 +945,7 @@ ctest --test-dir build-app --output-on-failure
   需新数据/大盘种的恒星、小行星、ACG 与主限；宫制、相位/容许度、
   交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度/日度、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
-  月相时刻、星体升落与中天（星历目标）、三限推运 T I 时间键（领域层）、
+  月相时刻、星体升落与中天（星历目标）、三限推运 T I 时间键与相位范围搜索（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
   古典尊贵、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、映点与赤纬核心
   已在领域补齐，
@@ -1011,11 +1019,13 @@ ctest --test-dir build-app --output-on-failure
   本命与戴维森关系盘的请求 UT1/地点再做一次戴维森中点，两方各得一张；
   尚未接入盘面、输入面板或 LAP；不含两方一次返回两张马盘的高级封装、
   时区/DST/城市库、大圆中点、关系盘或马盘的推运/返照、解释文本；
-- 三限推运 T I 时间键已有独立领域 API（ADR-0175）：`TertiaryProgressionOptions`、
-  `TertiaryProgressionMoment` 与 `tertiary_progression_moment`，默认
-  1 天 = 1 回归月（27.321582 天），可覆盖月长/推进率并支持逆向；尚未
-  接入盘面或 LAP；不含 T II/minor/quaternary、三限盘种、三限相位范围
-  搜索或解释文本；
+- 三限推运 T I 时间键与相位范围搜索已有独立领域 API（ADR-0175、
+  ADR-0189）：`TertiaryProgressionOptions`、`TertiaryProgressionMoment`
+  与 `tertiary_progression_moment` 默认 1 天 = 1 回归月（27.321582 天），
+  可覆盖月长/推进率并支持逆向；`TertiaryProgressionSearchOptions`、
+  `TertiaryProgressionAspectEvent` 与 `find_tertiary_progression_aspects`
+  按 T I 时间键复用流年相位搜索并反算目标日期/年龄月数；尚未接入盘面或
+  LAP；不含 T II/minor/quaternary、三限盘种或页面；
 - 西洋古典尊贵已有独立领域 API（ADR-0163）：七古典行星的庙、旺、
   三分、界、十度与陷、弱，三分支持多罗修斯/托勒密体系，界支持埃及/
   托勒密体系；尚未接入 `Chart`、相位、盘面或 LAP；特殊度、光线围攻
@@ -1097,6 +1107,26 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **三限推运相位范围搜索（Tertiary Progression Range Search）（2026-12-28，已实现）**：
+  缺口第 5 域仍列“无三限相位范围搜索”。次限已有 ADR-0068 的搜索口径：
+  目标区间经时间键映射为推进区间，复用 `find_transit_aspects` 求精确
+  相位后反算目标日期。本轮新增 `TertiaryProgressionSearchOptions`（目标
+  采样步长 10 天、事件上限 1024、T I 选项与相位容许度）、
+  `TertiaryProgressionAspectEvent` 与 `find_tertiary_progression_aspects`：
+  推进步长为 `sample_days × days_per_month / month_days`（须正且 ≤ 1 天），
+  事件反算 `age_months = (progressed − natal) / days_per_month`、
+  `target = natal + age_months × month_days`；只支持十曜推运体，逆向由
+  `allow_converse` 控制，不按容许度截断。范围、步长、上限、推运体、
+  本命时刻、推进步长与结果非有限的错误带 `tertiary progression search`
+  上下文；`aspect_orbs` 与 T I 选项错误原样返回；底层流年搜索失败带
+  `tertiary progression search:` 前缀。真实 DE440s 测试覆盖本命后 1–30
+  年逐事件核对、`days_per_month = 0.5` 自定义推进率、`allow_converse=true`
+  本命前 30–1 年逆向事件与错误路径。未实现三限盘、T II/minor/
+  quaternary、页面/LAP、主限、太阳弧或推运体自身宫位/角度；来源沿用
+  ADR-0175、ADR-0068 与 ADR-0050 的既有公开资料。决定见
+  [ADR-0189](docs/adr/0189-western-tertiary-progression-range-search.md) 与
+  `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与全部
+  29 条 LAP 通过。
 - **黄道释放角宫分级与任意黄经起运（Zodiacal Releasing Grades and Explicit Start）（2026-12-28，已实现）**：
   缺口第 14 域仍列 major/moderate/minor 细分与任意点自动起运。公开
   资料：峰值以福点为锚（福点起 1/4/7/10），1/10 为 major、7 为
@@ -1836,7 +1866,7 @@ ctest --test-dir build-app --output-on-failure
   现有许可链。优先级建议：P0 宫制、相位/容许度、交点/莉莉丝、时区/城市
   库；P1 小限时度/其他日度法/中世纪、黄道释放任意点自动起运/其他变体、希腊十年扩展、
   其余古典参数；行星时与升落领域已补齐，待接入盘面/LAP 与精化；
-  P2 三限盘与相位搜索（T I 时间键已有）、时空盘页面（戴维森领域 API
+  P2 三限盘与页面（T I 时间键与相位搜索已有）、时空盘页面（戴维森领域 API
   已有）/马盘页面（领域 API 已有）/重置盘页面（领域 API 已有）/独立
   天象/主限/泛音、恒星、ACG 与 Java 盘面补齐。详见
   [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)。
@@ -4700,4 +4730,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0186](docs/adr/0186-western-aspect-pattern-supplement.md)
 - [ADR-0187](docs/adr/0187-western-besiegement.md)
 - [ADR-0188](docs/adr/0188-western-zodiacal-releasing-grades-and-explicit-start.md)
+- [ADR-0189](docs/adr/0189-western-tertiary-progression-range-search.md)
 - [NOTICE.md](NOTICE.md)
