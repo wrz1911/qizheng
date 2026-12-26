@@ -371,7 +371,7 @@ int main() {
             ++failures;
         }
 
-        const std::array<std::string_view, 122> kNames = {
+        const std::array<std::string_view, 125> kNames = {
             "七政入垣", "五曜连珠", "出干入坤", "出干入巽", "刃临妻位",
             "刃雄守命", "勾陈镇殿", "双鱼戏水", "君臣庆会",
             "四余独步",
@@ -387,7 +387,8 @@ int main() {
             "日东月西",
             "日出扶桑", "日到日躔", "日北月南", "日南月北", "日居日位",
             "日居月位", "日帝居阳",
-            "日月升殿", "日月失所", "日月居垣", "日西月东", "日躔月度",
+            "日月升殿", "日月失垣", "日月失所", "日月失殿", "日月居垣",
+            "日月联辉", "日西月东", "日躔月度",
             "日陷奴宫",
             "月入月垣", "月到日宫", "月升月殿", "月在沧海", "月躔日宿",
             "木入土室", "木入金乡", "木土相克", "木孛符印", "木打宝瓶",
@@ -425,7 +426,7 @@ int main() {
             "五曜连珠", "木月清贵", "出干入坤", "戴天履地",
             "火金侍月", "金计同垣", "水涵蟾魄", "祥云捧月",
         };
-        constexpr std::array<std::string_view, 44> kInauspicious = {
+        constexpr std::array<std::string_view, 46> kInauspicious = {
             "土在木宫", "土居水地", "孛犯太阳", "日居月位",
             "日躔月度", "日陷奴宫", "月到日宫", "月躔日宿",
             "木入土室", "木入金乡", "水乘火位", "水居土室",
@@ -438,6 +439,7 @@ int main() {
             "土孛混杂", "山泽沉埋", "金罗同克",
             "刃临妻位", "天狗临儿", "福宫坐刃",
             "地雌战室", "雄破禄宫", "孤阳无辅", "水火相射",
+            "日月失垣", "日月失殿",
         };
         const auto expected_nature =
             [&](std::string_view name) {
@@ -1146,8 +1148,36 @@ int main() {
                      set_palace(target, qizheng::ChartBody::Mars,
                                 qizheng::EarthlyBranch::Zi);
                  }},
+                {"日月失垣",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Sun,
+                                qizheng::EarthlyBranch::Wei);
+                     set_palace(target, qizheng::ChartBody::Moon,
+                                qizheng::EarthlyBranch::Wu);
+                 }},
+                {"日月失殿",
+                 [&](qizheng::Chart& target) {
+                     set_mansion(target, qizheng::ChartBody::Sun,
+                                 qizheng::Mansion::Xin);
+                     set_mansion(target, qizheng::ChartBody::Moon,
+                                 qizheng::Mansion::Xing);
+                 }},
+                {"日月联辉",
+                 [&](qizheng::Chart& target) {
+                     for (const qizheng::ChartBody body :
+                          {qizheng::ChartBody::Sun,
+                           qizheng::ChartBody::Moon,
+                           qizheng::ChartBody::Mercury,
+                           qizheng::ChartBody::Venus,
+                           qizheng::ChartBody::Mars,
+                           qizheng::ChartBody::Jupiter,
+                           qizheng::ChartBody::Saturn}) {
+                         set_palace(target, body,
+                                    qizheng::EarthlyBranch::Wu);
+                     }
+                 }},
             };
-        if (cases.size() != 99) {
+        if (cases.size() != 102) {
             std::puts("star pattern test list mismatch");
             ++failures;
         }
@@ -1571,6 +1601,53 @@ int main() {
                     qizheng::star_patterns(water_fire_fire_mismatch),
                     "水火相射")) {
                 std::puts("gu-yang/shui-huo pattern mismatch");
+                ++failures;
+            }
+        }
+        {
+            qizheng::Chart sun_wei_moon_wei = neutral;
+            set_palace(sun_wei_moon_wei, qizheng::ChartBody::Sun,
+                       qizheng::EarthlyBranch::Wei);
+            set_palace(sun_wei_moon_wei, qizheng::ChartBody::Moon,
+                       qizheng::EarthlyBranch::Wei);
+            qizheng::Chart sun_wu_moon_wu = neutral;
+            set_palace(sun_wu_moon_wu, qizheng::ChartBody::Sun,
+                       qizheng::EarthlyBranch::Wu);
+            set_palace(sun_wu_moon_wu, qizheng::ChartBody::Moon,
+                       qizheng::EarthlyBranch::Wu);
+            qizheng::Chart sun_xin_moon_jing = neutral;
+            set_mansion(sun_xin_moon_jing, qizheng::ChartBody::Sun,
+                        qizheng::Mansion::Xin);
+            set_mansion(sun_xin_moon_jing, qizheng::ChartBody::Moon,
+                        qizheng::Mansion::Jing);
+            qizheng::Chart sun_di_moon_fang = neutral;
+            set_mansion(sun_di_moon_fang, qizheng::ChartBody::Sun,
+                        qizheng::Mansion::Di);
+            set_mansion(sun_di_moon_fang, qizheng::ChartBody::Moon,
+                        qizheng::Mansion::Fang);
+            qizheng::Chart six_together = neutral;
+            for (const qizheng::ChartBody body :
+                 {qizheng::ChartBody::Sun, qizheng::ChartBody::Moon,
+                  qizheng::ChartBody::Mercury,
+                  qizheng::ChartBody::Venus,
+                  qizheng::ChartBody::Mars,
+                  qizheng::ChartBody::Jupiter}) {
+                set_palace(six_together, body,
+                           qizheng::EarthlyBranch::Wu);
+            }
+            set_palace(six_together, qizheng::ChartBody::Saturn,
+                       qizheng::EarthlyBranch::Chou);
+            if (has_match(qizheng::star_patterns(sun_wei_moon_wei),
+                          "日月失垣") ||
+                has_match(qizheng::star_patterns(sun_wu_moon_wu),
+                          "日月失垣") ||
+                has_match(qizheng::star_patterns(sun_xin_moon_jing),
+                          "日月失殿") ||
+                has_match(qizheng::star_patterns(sun_di_moon_fang),
+                          "日月失殿") ||
+                has_match(qizheng::star_patterns(six_together),
+                          "日月联辉")) {
+                std::puts("sun-moon star pattern mismatch");
                 ++failures;
             }
         }

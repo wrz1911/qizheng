@@ -164,7 +164,7 @@ nature_for(std::string_view name) noexcept {
         "五曜连珠", "木月清贵", "出干入坤", "戴天履地",
         "火金侍月", "金计同垣", "水涵蟾魄", "祥云捧月",
     };
-    constexpr std::array<std::string_view, 44> inauspicious = {
+    constexpr std::array<std::string_view, 46> inauspicious = {
         "土在木宫", "土居水地", "孛犯太阳", "日居月位",
         "日躔月度", "日陷奴宫", "月到日宫", "月躔日宿",
         "木入土室", "木入金乡", "水乘火位", "水居土室",
@@ -177,6 +177,7 @@ nature_for(std::string_view name) noexcept {
         "土孛混杂", "山泽沉埋", "金罗同克",
         "刃临妻位", "天狗临儿", "福宫坐刃",
         "地雌战室", "雄破禄宫", "孤阳无辅", "水火相射",
+        "日月失垣", "日月失殿",
     };
     for (const auto item : auspicious) {
         if (item == name) {
@@ -566,6 +567,11 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
                     Mansion::Xin})) {
         add("日月升殿", "日躔日度（星虚房昴），月躔月度（张危毕心）");
     }
+    // #55 日月失垣
+    if (in_palace(chart, ChartBody::Sun, {EarthlyBranch::Wei}) &&
+        in_palace(chart, ChartBody::Moon, {EarthlyBranch::Wu})) {
+        add("日月失垣", "日在未宫、月在午宫");
+    }
     // #56 日月失所
     if (in_palace(chart, ChartBody::Sun,
                   {EarthlyBranch::Shen, EarthlyBranch::You,
@@ -577,10 +583,29 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
                    EarthlyBranch::Wu, EarthlyBranch::Wei})) {
         add("日月失所", "日居西北，月在东南");
     }
+    // #57 日月失殿
+    if (in_mansion(chart, ChartBody::Sun,
+                   {Mansion::Xin, Mansion::Zhang, Mansion::Wei2,
+                    Mansion::Bi3}) &&
+        in_mansion(chart, ChartBody::Moon,
+                   {Mansion::Xing, Mansion::Xu, Mansion::Fang,
+                    Mansion::Mao})) {
+        add("日月失殿", "日躔月度、月躔日度");
+    }
     // #58 日月居垣
     if (in_palace(chart, ChartBody::Sun, {EarthlyBranch::Wu}) &&
         in_palace(chart, ChartBody::Moon, {EarthlyBranch::Wei})) {
         add("日月居垣", "日居午、月居未");
+    }
+    // #60 日月联辉
+    if (together(chart, ChartBody::Sun, ChartBody::Moon) &&
+        together(chart, ChartBody::Sun, ChartBody::Mercury) &&
+        together(chart, ChartBody::Sun, ChartBody::Venus) &&
+        together(chart, ChartBody::Sun, ChartBody::Mars) &&
+        together(chart, ChartBody::Sun, ChartBody::Jupiter) &&
+        together(chart, ChartBody::Sun, ChartBody::Saturn)) {
+        add("日月联辉",
+            "日、月、木、火、土、金、水同在宫（相生未计）");
     }
     // #61 日西月东
     if (in_palace(chart, ChartBody::Sun,
