@@ -35,6 +35,8 @@
 顶部“参考地点”面板切换中点/参考地点宫头法并填写第三地点（ADR-0041）。
 戴维森时空盘（Davison）领域 API 已实现（ADR-0177）：以两侧显式 UT1 的
 时间中点、纬度算术平均与较短弧经度中点重建真实星盘；尚未接入应用页面。
+马盘（Marks chart）领域 API 已实现（ADR-0181）：以一方本命与戴维森
+关系盘再做一次戴维森中点，两方各得一张；尚未接入应用页面。
 
 ## 已实现
 
@@ -916,9 +918,32 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
   Placidus）时返回错误，错误带 `davison chart` 上下文；不静默改用其他
   宫制、地点或平均 TDB/UT1/TT；
 - 不处理 UTC/时区/DST 到 UT1 的输入换算、城市库、大圆空间中点、校正
-  中天的 Davison 变体、马盘、戴维森的推运/流年/返照、解释文本、盘种、
+  中天的 Davison 变体、马盘（由下节 `build_marks_chart` 单独提供）、
+  戴维森的推运/流年/返照、解释文本、盘种、
   界面或 LAP；不修改 `Chart`、组合盘或关系盘。见
   [ADR-0177](adr/0177-western-davison-chart.md)。
+
+### 马盘（Marks chart）
+
+`western::build_marks_chart(provider, natal, relationship, options)`（公共头
+`qizheng/davison.hpp`，实现位于 `qizheng_ephemeris`）由一方本命盘与
+戴维森关系盘构建该方的马盘：
+
+- 公开定义：先由双方出生建立戴维森关系盘，再取一方本命与该关系盘做
+  第二张戴维森盘；两方各得一张马盘；
+- `natal` 为该方本命 `Chart`，`relationship` 为戴维森关系 `Chart`；
+  只读取两者 `request.jd_ut1` 与 `request.location`，不读取其他时刻字段、
+  星曜/宫头或各自 `ChartOptions`；`relationship` 应为
+  `build_davison_chart` 的结果，本函数不验证其来源；
+- 时间与空间复用戴维森中点：时间取两盘 UT1 平均（A 马盘为
+  `0.75A + 0.25B`，B 马盘为 `0.25A + 0.75B`），再反算 TT/TDB；纬度取
+  算术平均，经度取两次较短弧中点；按 `options.chart_options` 调用
+  `build_chart`，结果为真实时刻/地点的 `Chart`；
+- 错误边界同 `build_davison_chart`（非有限 UT1、非法地点、时间反算
+  失败、provider 失败、极区 Placidus 等），错误带 `marks chart` 前缀；
+- 不包含两方出生一次返回两张马盘的高级封装、时区/DST/城市库、大圆
+  中点、关系盘或马盘的推运/返照、解释文本、盘面或 LAP。见
+  [ADR-0181](adr/0181-western-marks-chart.md)。
 
 ### 比较盘（comparison）
 
@@ -1444,6 +1469,10 @@ const qizheng::western::DavisonBirth davison_second{
 const qizheng::western::Chart davison =
     *qizheng::western::build_davison_chart(
         provider, davison_first, davison_second);
+// 马盘：一方本命与戴维森关系盘再做一次戴维森中点；两方各调用一次。
+const qizheng::western::Chart marks_a =
+    *qizheng::western::build_marks_chart(
+        provider, chart, davison);
 ```
 
 ## 验证与精度
@@ -1764,6 +1793,14 @@ const qizheng::western::Chart davison =
     provider 失败与中点地点极区 Placidus；
   - 真实 DE440s 以北京/纽约两方 UT1 2460889/2461889 复核戴维森盘与直接
     中点 `build_chart` 一致，并核对太阳位置与 provider 一致。
+- 马盘（ADR-0181，位于 `chart_jpl_test`）：
+  - 桩盘以北京/纽约两方构建关系盘，核对两方马盘的 UT1 2460896.85/
+    2460912.55、地点中点（纬度 40.10635/40.51065、经度 158.80405/
+    243.59735）、选项保持与直接 `build_chart` 完整一致；
+  - 把输入非 UT1 时刻字段置 NaN 后结果不变；错误路径覆盖 UT1 非有限、
+    非法地点、provider 失败与极区 Placidus；
+  - 真实 DE440s 以 UT1 2460889.0/2461889.0 复核两方马盘 UT1
+    2461139.0/2461639.0、地点中点与直接 `build_chart` 一致。
 - 应用层：`qizheng.app` 用桩 provider 核对太阳返照视图（标题、返照盘
   副标题、四行返照信息、与目标相差 -0.500 天、返照时太阳黄经回到本命）、
   太阴默认下一返照（五行含说明、返照时太阴黄经回到本命）及目标窗口内
@@ -1824,7 +1861,11 @@ const qizheng::western::Chart davison =
 - 戴维森时空盘已有独立领域 API（ADR-0177，位于 `qizheng_ephemeris`）：
   两侧显式 UT1 时间中点、纬度算术平均与经度较短弧中点，按
   `ChartOptions` 重建真实星盘；尚未接入盘面或 LAP；不含大圆中点、校正
-  中天、马盘、戴维森推运/流年/返照变体或解释文本；
+  中天、戴维森推运/流年/返照变体或解释文本；
+- 马盘已有独立领域 API（ADR-0181，位于 `qizheng_ephemeris`）：由一方
+  本命与戴维森关系盘的请求 UT1/地点再做戴维森中点，两方各得一张；
+  尚未接入盘面、输入面板或 LAP；不包含两方一次返回两张马盘的高级封装、
+  时区/DST/城市库、大圆中点、关系盘或马盘的推运/返照或解释文本；
 - 重置盘领域 API 已实现（ADR-0176）：同出生时刻与选项、仅换地点重建
   上升/中天、宫头与落宫；尚未接入盘面、输入面板或 LAP；不含迁移地点的
   流年/推运/三限/返照或解释文本；

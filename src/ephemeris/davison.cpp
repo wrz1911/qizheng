@@ -96,4 +96,25 @@ build_davison_chart(const EphemerisProvider& provider,
     return chart;
 }
 
+std::expected<Chart, std::string>
+build_marks_chart(const EphemerisProvider& provider,
+                  const Chart& natal,
+                  const Chart& relationship,
+                  const DavisonOptions& options) {
+    const DavisonBirth natal_birth{
+        natal.request.jd_ut1,
+        natal.request.location};
+    const DavisonBirth relationship_birth{
+        relationship.request.jd_ut1,
+        relationship.request.location};
+    const auto chart = build_davison_chart(
+        provider, natal_birth, relationship_birth,
+        options);
+    if (!chart) {
+        return std::unexpected(
+            "marks chart: " + chart.error());
+    }
+    return chart;
+}
+
 }  // namespace qizheng::western

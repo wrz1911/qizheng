@@ -6337,6 +6337,240 @@ int main() {
             }
         }
 
+        const auto make_natal =
+            [&](const DavisonBirth& birth)
+            -> std::expected<qizheng::western::Chart,
+                             std::string> {
+            const auto tt =
+                qizheng::tt_jd_from_ut1(birth.jd_ut1);
+            if (!tt) {
+                return std::unexpected(tt.error());
+            }
+            const auto tdb =
+                qizheng::tdb_jd_from_ut1(birth.jd_ut1);
+            if (!tdb) {
+                return std::unexpected(tdb.error());
+            }
+            return qizheng::western::build_chart(
+                davison_provider,
+                qizheng::western::ChartRequest{
+                    *tdb, birth.jd_ut1, *tt,
+                    birth.location,
+                    davison_options.chart_options});
+        };
+        const auto natal_first = make_natal(first);
+        const auto natal_second = make_natal(second);
+        if (!natal_first || !natal_second || !davison) {
+            std::puts("marks chart stub natal setup failed");
+            ++failures;
+        } else {
+            const auto marks_first =
+                qizheng::western::build_marks_chart(
+                    davison_provider, *natal_first,
+                    *davison, davison_options);
+            const auto marks_second =
+                qizheng::western::build_marks_chart(
+                    davison_provider, *natal_second,
+                    *davison, davison_options);
+            constexpr double kMarksFirstUt1 =
+                2460896.85;
+            constexpr double kMarksSecondUt1 =
+                2460912.55;
+            constexpr double kMarksFirstLatitude =
+                40.10635;
+            constexpr double kMarksFirstLongitude =
+                158.80405;
+            constexpr double kMarksSecondLatitude =
+                40.51065;
+            constexpr double kMarksSecondLongitude =
+                243.59735;
+            const auto marks_first_tt =
+                qizheng::tt_jd_from_ut1(kMarksFirstUt1);
+            const auto marks_first_tdb =
+                qizheng::tdb_jd_from_ut1(kMarksFirstUt1);
+            const auto marks_second_tt =
+                qizheng::tt_jd_from_ut1(kMarksSecondUt1);
+            const auto marks_second_tdb =
+                qizheng::tdb_jd_from_ut1(kMarksSecondUt1);
+            if (!marks_first || !marks_second ||
+                !marks_first_tt || !marks_first_tdb ||
+                !marks_second_tt || !marks_second_tdb) {
+                std::fprintf(
+                    stderr, "marks chart stub: %s\n",
+                    !marks_first
+                        ? marks_first.error().c_str()
+                        : (!marks_second
+                               ? marks_second.error().c_str()
+                               : "time conversion failed"));
+                ++failures;
+            } else {
+                const auto marks_first_direct =
+                    qizheng::western::build_chart(
+                        davison_provider,
+                        qizheng::western::ChartRequest{
+                            *marks_first_tdb,
+                            kMarksFirstUt1,
+                            *marks_first_tt,
+                            qizheng::GeoLocation{
+                                kMarksFirstLatitude,
+                                kMarksFirstLongitude},
+                            davison_options.chart_options});
+                const auto marks_second_direct =
+                    qizheng::western::build_chart(
+                        davison_provider,
+                        qizheng::western::ChartRequest{
+                            *marks_second_tdb,
+                            kMarksSecondUt1,
+                            *marks_second_tt,
+                            qizheng::GeoLocation{
+                                kMarksSecondLatitude,
+                                kMarksSecondLongitude},
+                            davison_options.chart_options});
+                bool valid =
+                    near(marks_first->request.jd_ut1,
+                         0.75 * first.jd_ut1 +
+                             0.25 * second.jd_ut1,
+                         1e-12) &&
+                    near(marks_second->request.jd_ut1,
+                         0.25 * first.jd_ut1 +
+                             0.75 * second.jd_ut1,
+                         1e-12) &&
+                    near(marks_first->request.jd_ut1,
+                         kMarksFirstUt1, 1e-12) &&
+                    near(marks_second->request.jd_ut1,
+                         kMarksSecondUt1, 1e-12) &&
+                    near(marks_first->request.jd_tt,
+                         *marks_first_tt, 1e-12) &&
+                    near(marks_second->request.jd_tt,
+                         *marks_second_tt, 1e-12) &&
+                    near(marks_first->request.jd_tdb,
+                         *marks_first_tdb, 1e-12) &&
+                    near(marks_second->request.jd_tdb,
+                         *marks_second_tdb, 1e-12) &&
+                    near(marks_first->request.location
+                             .latitude_deg,
+                         kMarksFirstLatitude, 1e-12) &&
+                    near(marks_first->request.location
+                             .longitude_deg,
+                         kMarksFirstLongitude, 1e-12) &&
+                    near(marks_second->request.location
+                             .latitude_deg,
+                         kMarksSecondLatitude, 1e-12) &&
+                    near(marks_second->request.location
+                             .longitude_deg,
+                         kMarksSecondLongitude, 1e-12) &&
+                    marks_first->request.options
+                            .house_system ==
+                        qizheng::western::HouseSystem::Equal &&
+                    marks_second->request.options
+                            .house_system ==
+                        qizheng::western::HouseSystem::Equal &&
+                    near(marks_first->request.options
+                             .aspect_orbs.sextile_deg,
+                         3.0, 0.0) &&
+                    near(marks_second->request.options
+                             .aspect_orbs.sextile_deg,
+                         3.0, 0.0) &&
+                    marks_first_direct &&
+                    marks_second_direct &&
+                    same_western_chart(
+                        *marks_first,
+                        *marks_first_direct) &&
+                    same_western_chart(
+                        *marks_second,
+                        *marks_second_direct);
+                if (!valid) {
+                    std::puts(
+                        "marks chart stub mismatch");
+                    ++failures;
+                }
+                auto relaxed_natal = *natal_first;
+                relaxed_natal.request.jd_tdb =
+                    std::nan("");
+                relaxed_natal.request.jd_tt =
+                    std::nan("");
+                const auto relaxed_marks_natal =
+                    qizheng::western::build_marks_chart(
+                        davison_provider,
+                        relaxed_natal, *davison,
+                        davison_options);
+                auto relaxed_relationship = *davison;
+                relaxed_relationship.request.jd_tdb =
+                    std::nan("");
+                relaxed_relationship.request.jd_tt =
+                    std::nan("");
+                const auto relaxed_marks_relationship =
+                    qizheng::western::build_marks_chart(
+                        davison_provider, *natal_first,
+                        relaxed_relationship,
+                        davison_options);
+                if (!relaxed_marks_natal ||
+                    !relaxed_marks_relationship ||
+                    !same_western_chart(
+                        *marks_first,
+                        *relaxed_marks_natal) ||
+                    !same_western_chart(
+                        *marks_first,
+                        *relaxed_marks_relationship)) {
+                    std::puts(
+                        "marks chart input time leakage");
+                    ++failures;
+                }
+                auto bad_natal_time = *natal_first;
+                bad_natal_time.request.jd_ut1 =
+                    std::nan("");
+                failures += expect_error(
+                    "marks chart non-finite natal time",
+                    qizheng::western::build_marks_chart(
+                        davison_provider,
+                        bad_natal_time, *davison));
+                auto bad_relationship_time = *davison;
+                bad_relationship_time.request.jd_ut1 =
+                    std::nan("");
+                failures += expect_error(
+                    "marks chart non-finite relationship time",
+                    qizheng::western::build_marks_chart(
+                        davison_provider, *natal_first,
+                        bad_relationship_time));
+                auto bad_natal_latitude = *natal_first;
+                bad_natal_latitude.request.location
+                    .latitude_deg = 90.0;
+                failures += expect_error(
+                    "marks chart invalid natal latitude",
+                    qizheng::western::build_marks_chart(
+                        davison_provider,
+                        bad_natal_latitude, *davison));
+                auto bad_relationship_longitude =
+                    *davison;
+                bad_relationship_longitude.request
+                    .location.longitude_deg =
+                    std::nan("");
+                failures += expect_error(
+                    "marks chart invalid relationship longitude",
+                    qizheng::western::build_marks_chart(
+                        davison_provider, *natal_first,
+                        bad_relationship_longitude));
+                FixedBodiesProvider failing_marks;
+                failing_marks.fail = true;
+                failures += expect_error(
+                    "marks chart provider failure",
+                    qizheng::western::build_marks_chart(
+                        failing_marks, *natal_first,
+                        *davison, davison_options));
+                auto north_natal = *natal_first;
+                north_natal.request.location
+                    .latitude_deg = 60.0;
+                auto north_relationship = *davison;
+                north_relationship.request.location
+                    .latitude_deg = 80.0;
+                failures += expect_error(
+                    "marks chart polar Placidus",
+                    qizheng::western::build_marks_chart(
+                        davison_provider, north_natal,
+                        north_relationship));
+            }
+        }
+
         const DavisonBirth wrap_first{
             2460889.0, qizheng::GeoLocation{0.0, 350.0}};
         const DavisonBirth wrap_second{
@@ -6478,6 +6712,167 @@ int main() {
             if (!valid) {
                 std::puts("davison chart JPL mismatch");
                 ++failures;
+            }
+        }
+
+        if (davison) {
+            const auto make_natal =
+                [&](double ut1_jd,
+                    const qizheng::GeoLocation& location)
+                -> std::expected<
+                    qizheng::western::Chart,
+                    std::string> {
+                const auto tt =
+                    qizheng::tt_jd_from_ut1(ut1_jd);
+                if (!tt) {
+                    return std::unexpected(tt.error());
+                }
+                const auto tdb =
+                    qizheng::tdb_jd_from_ut1(ut1_jd);
+                if (!tdb) {
+                    return std::unexpected(tdb.error());
+                }
+                return qizheng::western::build_chart(
+                    *ephemeris,
+                    qizheng::western::ChartRequest{
+                        *tdb, ut1_jd, *tt, location,
+                        davison_options.chart_options});
+            };
+            const auto natal_first = make_natal(
+                first.jd_ut1, first.location);
+            const auto natal_second = make_natal(
+                second.jd_ut1, second.location);
+            if (!natal_first || !natal_second) {
+                std::fprintf(
+                    stderr, "marks chart JPL natal: %s\n",
+                    !natal_first
+                        ? natal_first.error().c_str()
+                        : natal_second.error().c_str());
+                ++failures;
+            } else {
+                const auto marks_first =
+                    qizheng::western::build_marks_chart(
+                        *ephemeris, *natal_first,
+                        *davison, davison_options);
+                const auto marks_second =
+                    qizheng::western::build_marks_chart(
+                        *ephemeris, *natal_second,
+                        *davison, davison_options);
+                constexpr double kMarksFirstUt1 =
+                    2461139.0;
+                constexpr double kMarksSecondUt1 =
+                    2461639.0;
+                constexpr double kMarksFirstLatitude =
+                    40.10635;
+                constexpr double kMarksFirstLongitude =
+                    158.80405;
+                constexpr double kMarksSecondLatitude =
+                    40.51065;
+                constexpr double kMarksSecondLongitude =
+                    243.59735;
+                const auto marks_first_tt =
+                    qizheng::tt_jd_from_ut1(kMarksFirstUt1);
+                const auto marks_first_tdb =
+                    qizheng::tdb_jd_from_ut1(kMarksFirstUt1);
+                const auto marks_second_tt =
+                    qizheng::tt_jd_from_ut1(kMarksSecondUt1);
+                const auto marks_second_tdb =
+                    qizheng::tdb_jd_from_ut1(kMarksSecondUt1);
+                if (!marks_first || !marks_second ||
+                    !marks_first_tt || !marks_first_tdb ||
+                    !marks_second_tt || !marks_second_tdb) {
+                    std::fprintf(
+                        stderr, "marks chart JPL: %s\n",
+                        !marks_first
+                            ? marks_first.error().c_str()
+                            : (!marks_second
+                                   ? marks_second.error().c_str()
+                                   : "time conversion failed"));
+                    ++failures;
+                } else {
+                    const auto marks_first_direct =
+                        qizheng::western::build_chart(
+                            *ephemeris,
+                            qizheng::western::ChartRequest{
+                                *marks_first_tdb,
+                                kMarksFirstUt1,
+                                *marks_first_tt,
+                                qizheng::GeoLocation{
+                                    kMarksFirstLatitude,
+                                    kMarksFirstLongitude},
+                                davison_options.chart_options});
+                    const auto marks_second_direct =
+                        qizheng::western::build_chart(
+                            *ephemeris,
+                            qizheng::western::ChartRequest{
+                                *marks_second_tdb,
+                                kMarksSecondUt1,
+                                *marks_second_tt,
+                                qizheng::GeoLocation{
+                                    kMarksSecondLatitude,
+                                    kMarksSecondLongitude},
+                                davison_options.chart_options});
+                    const bool valid =
+                        near(marks_first->request.jd_ut1,
+                             0.75 * first.jd_ut1 +
+                                 0.25 * second.jd_ut1,
+                             1e-12) &&
+                        near(marks_second->request.jd_ut1,
+                             0.25 * first.jd_ut1 +
+                                 0.75 * second.jd_ut1,
+                             1e-12) &&
+                        near(marks_first->request.jd_ut1,
+                             kMarksFirstUt1, 1e-12) &&
+                        near(marks_second->request.jd_ut1,
+                             kMarksSecondUt1, 1e-12) &&
+                        near(marks_first->request.jd_tt,
+                             *marks_first_tt, 1e-12) &&
+                        near(marks_second->request.jd_tt,
+                             *marks_second_tt, 1e-12) &&
+                        near(marks_first->request.jd_tdb,
+                             *marks_first_tdb, 1e-12) &&
+                        near(marks_second->request.jd_tdb,
+                             *marks_second_tdb, 1e-12) &&
+                        near(marks_first->request.location
+                                 .latitude_deg,
+                             kMarksFirstLatitude, 1e-12) &&
+                        near(marks_first->request.location
+                                 .longitude_deg,
+                             kMarksFirstLongitude, 1e-12) &&
+                        near(marks_second->request.location
+                                 .latitude_deg,
+                             kMarksSecondLatitude, 1e-12) &&
+                        near(marks_second->request.location
+                                 .longitude_deg,
+                             kMarksSecondLongitude, 1e-12) &&
+                        marks_first->request.options
+                                .house_system ==
+                            qizheng::western::
+                                HouseSystem::Equal &&
+                        marks_second->request.options
+                                .house_system ==
+                            qizheng::western::
+                                HouseSystem::Equal &&
+                        near(marks_first->request.options
+                                 .aspect_orbs.sextile_deg,
+                             3.0, 0.0) &&
+                        near(marks_second->request.options
+                                 .aspect_orbs.sextile_deg,
+                             3.0, 0.0) &&
+                        marks_first_direct &&
+                        marks_second_direct &&
+                        same_western_chart(
+                            *marks_first,
+                            *marks_first_direct) &&
+                        same_western_chart(
+                            *marks_second,
+                            *marks_second_direct);
+                    if (!valid) {
+                        std::puts(
+                            "marks chart JPL mismatch");
+                        ++failures;
+                    }
+                }
             }
         }
     }

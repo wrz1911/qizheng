@@ -68,6 +68,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 星体升落与中天领域 API（位于星历目标，未接入盘面）、
 > 重置盘领域 API（未接入盘面）、
 > 戴维森时空盘领域 API（位于星历目标，未接入盘面）、
+> 马盘领域 API（位于星历目标，未接入盘面）、
 > 三限推运 T I 时间键领域 API（未接入盘面）、
 > 法达主/子周期领域 API（未接入盘面）、
 > 小限年度/月度/日度领域 API（未接入盘面）、
@@ -167,6 +168,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 星体升落与中天领域：在 `qizheng/planetary_hours.hpp`（`qizheng_ephemeris` 目标）新增 `RiseSetEventKind`、`RiseSetEvent`、`RiseSetOptions`、`RiseSetWindowState`、`RiseSetResult` 与 `rise_set_events`；实现太阳、月球与水星至冥王星的升起/落下/上中天/下中天，默认阈值按太阳 -0.8333°、月球 0.7275π−0.5667°、其他星体 -0.5667°，可覆盖；窗口不超过 32 天，按 0.01 天采样并对上下中天补查掠地升落；不改 `Chart`、相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0174](docs/adr/0174-western-rise-set-transits.md)；
 - [x] 西洋重置盘领域：新增 `build_relocation_chart(provider, natal, new_location)`；以本命请求的同一 TDB/UT1/TT 与 `ChartOptions`、仅替换地点重建盘；星体位置/速度与相位不变，上升/中天、十二宫头与落宫按新地点重算；不修改本命盘、`Chart` 已有字段、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0176](docs/adr/0176-western-relocation-chart.md)；
 - [x] 西洋戴维森时空盘领域：在 `qizheng/davison.hpp`（`qizheng_ephemeris` 目标）新增 `DavisonBirth`、`DavisonOptions` 与 `build_davison_chart`；时间取两侧显式 UT1 平均并由新增 `tt_jd_from_ut1`/`tdb_jd_from_ut1` 反算，空间取纬度算术平均与经度较短弧平均，按 `ChartOptions` 重建真实中点星盘；不改 `Chart`、组合盘/关系盘、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0177](docs/adr/0177-western-davison-chart.md)；
+- [x] 西洋马盘（Marks chart）领域：新增 `build_marks_chart(provider, natal, relationship, options)`；由一方本命与戴维森关系盘的请求 UT1/地点再做一次戴维森中点，按 `ChartOptions` 重建真实星盘；两方各调用一次；不改 `Chart`、组合盘/关系盘、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0181](docs/adr/0181-western-marks-chart.md)；
 - [x] 西洋古典尊贵（Essential Dignities）领域：新增 `ClassicalRuler`、`TriplicitySystem`、`TermSystem`、`DignityOptions`、`TriplicityRulers`、`ClassicalDignity`、`ClassicalDignitySet`、`classical_dignities` 与 `classical_ruler_name`；实现七古典行星的庙、旺、三分、界、十度与陷、弱；三分支持多罗修斯/托勒密体系，界支持埃及/托勒密体系，十度采用迦勒底顺序；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0163](docs/adr/0163-western-essential-dignities.md)；
 - [x] 西洋接纳（Reception）领域：新增 `ReceptionDignity`、`ReceptionOptions`、`Reception`、`MutualReception`、`ReceptionSet`、`receptions` 与 `reception_dignity_name`；实现七古典行星之间按庙、旺、三分、界、十度的有向接纳与互惠接纳；默认不要求相位，可由 `require_aspect` 开启并按 `AspectOrbs` 匹配；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0166](docs/adr/0166-western-receptions.md)；
 - [x] 西洋尊贵评分与宫神星领域：新增 `DignityScore`、`DignityScoreSet`、`dignity_scores`、`SyzygyKind`、`PrenatalSyzygy`、`prenatal_syzygy`、`AlmutenPlaceKind`、`AlmutenPlace`、`AlmutenFigurisSet` 与 `almuten_figuris`；实现 Lilly 尊贵评分、出生前朔望搜索，以及太阳、月亮、上升、福点、朔望五处宫神星；朔望采用月亮黄经；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0167](docs/adr/0167-western-dignity-scores-almuten.md)；
@@ -416,6 +418,10 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   按 `DavisonOptions::chart_options` 重建真实戴维森星盘；需链接
   `Qizheng::Ephemeris` 或 `Qizheng::Full`；见
   [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::build_marks_chart(provider, natal, relationship, options)`：
+  由一方本命与戴维森关系盘的请求 UT1/地点再做戴维森中点，得到该方
+  马盘；两方各调用一次；需链接 `Qizheng::Ephemeris` 或
+  `Qizheng::Full`；见 [docs/WESTERN.md](docs/WESTERN.md)；
 
 - `qizheng::locate_mansion(...)` / `qizheng::mansion_start_longitudes_deg(...)`：
   授时历黄道宿度定位与宿度边界；`MansionOptions`/`MansionScheme` 显式选择宿制；
@@ -717,6 +723,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0178](docs/adr/0178-western-zodiacal-releasing-deeper-levels.md)：西洋黄道释放 L3/L4
 - [ADR-0179](docs/adr/0179-western-zodiacal-releasing-lot-start.md)：西洋黄道释放福点/精神点自动起运
 - [ADR-0180](docs/adr/0180-western-zodiacal-releasing-peak-flags.md)：西洋黄道释放峰值/角宫标记
+- [ADR-0181](docs/adr/0181-western-marks-chart.md)：西洋马盘（Marks chart）
 - [ADR-0127](docs/adr/0127-qizheng-star-pattern-ring-tip.md)：七政星格外环标签点击提示
 - [ADR-0128](docs/adr/0128-qizheng-shensha-ring-tip.md)：七政神煞环标签点击提示
 - [ADR-0129](docs/adr/0129-qizheng-flow-shensha-ring-tip.md)：七政流年神煞环标签点击提示
@@ -743,7 +750,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/APP.md](docs/APP.md)：libliui 应用首版、构建运行、界面口径与限制
 - [docs/JAVA-RENDERING.md](docs/JAVA-RENDERING.md)：Java 版 Moira 排盘渲染的行为参考与对齐状态
 - [docs/LAP.md](docs/LAP.md)：应用 LAP 启动、语义对象、命令、输入注入与截图
-- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、上升/中天、宫位制、本命盘、重置盘、戴维森时空盘、返照时刻、流年叠盘与相位范围搜索、次限推运时间键、三限推运 T I 时间键、关系盘与组合中点盘（含参考地点宫头法）、太阳出没与行星时（星历目标）、月相时刻、星体升落与中天（星历目标）领域与应用返照/流年/推运/组合盘/关系盘/比较盘
+- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、上升/中天、宫位制、本命盘、重置盘、戴维森时空盘、马盘、返照时刻、流年叠盘与相位范围搜索、次限推运时间键、三限推运 T I 时间键、关系盘与组合中点盘（含参考地点宫头法）、太阳出没与行星时（星历目标）、月相时刻、星体升落与中天（星历目标）领域与应用返照/流年/推运/组合盘/关系盘/比较盘
 - [docs/ASTRONOMY.md](docs/ASTRONOMY.md)：当前天文归算范围、公式与精度边界
 - [NOTICE.md](NOTICE.md)：第三方来源与许可
 

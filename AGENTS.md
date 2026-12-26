@@ -451,6 +451,14 @@ ctest --test-dir build-app --output-on-failure
   非法 UT1/地点、时间反算失败、provider 失败或极区宫制排盘失败返回错误；
   不修改 `Chart`、组合盘、关系盘、盘种、界面或 LAP；见
   [ADR-0177](docs/adr/0177-western-davison-chart.md)；
+- 已实现西洋马盘（Marks chart）领域：新增
+  `build_marks_chart(provider, natal, relationship, options)`；只取一方
+  本命与戴维森关系盘的 `request.jd_ut1` 与 `location`，再做一次戴维森
+  中点（时间 UT1 平均、纬度算术平均、经度较短弧平均），按
+  `options.chart_options` 重建真实星盘；两方各调用一次得到各自马盘；
+  不读取其他时刻字段或各自 `ChartOptions`；不修改 `Chart`、组合盘、
+  关系盘、盘种、界面或 LAP；见
+  [ADR-0181](docs/adr/0181-western-marks-chart.md)；
 - 已实现西洋相位扩展与可选容许度：`AspectKind` 保留原有五项并在末尾
   追加半六合 30°、半刑 45°、五分相 72°、补八分相 135°、补五分相 144°、
   梅花相 150°；`AspectOrbs` 新增六个默认空的
@@ -852,7 +860,7 @@ ctest --test-dir build-app --output-on-failure
   交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度/日度、
   黄道释放 L1..L4、自动起运与峰值/角宫、希腊十年 L1/L2、相位格局、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I 时间键（领域层）、
-  重置盘（领域层）、戴维森时空盘（领域层）、
+  重置盘（领域层）、戴维森时空盘与马盘（领域层）、
   古典尊贵、评分与宫神星、接纳、映点与赤纬核心
   已在领域补齐，
   输入时区/城市库仍
@@ -918,7 +926,11 @@ ctest --test-dir build-app --output-on-failure
 - 戴维森时空盘已有独立领域 API（ADR-0177，位于
   `qizheng_ephemeris`）：双方显式 UT1 时间中点、纬度算术平均与经度较短
   弧中点重建真实星盘；尚未接入盘面、输入面板或 LAP；不含大圆中点、校正
-  中天、马盘、戴维森推运/流年/返照变体或解释文本；
+  中天、戴维森推运/流年/返照变体或解释文本；
+- 马盘已有独立领域 API（ADR-0181，位于 `qizheng_ephemeris`）：由一方
+  本命与戴维森关系盘的请求 UT1/地点再做一次戴维森中点，两方各得一张；
+  尚未接入盘面、输入面板或 LAP；不含两方一次返回两张马盘的高级封装、
+  时区/DST/城市库、大圆中点、关系盘或马盘的推运/返照、解释文本；
 - 三限推运 T I 时间键已有独立领域 API（ADR-0175）：`TertiaryProgressionOptions`、
   `TertiaryProgressionMoment` 与 `tertiary_progression_moment`，默认
   1 天 = 1 回归月（27.321582 天），可覆盖月长/推进率并支持逆向；尚未
@@ -993,6 +1005,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **马盘（Marks Chart）（2026-12-27，已实现）**：
+  缺口对照第 10 域“组合盘/时空盘/马盘”缺马盘。公开定义：先以双方
+  出生数据建立戴维森关系盘，再分别取一方本命与该关系盘做第二张戴维森
+  盘；一段关系得到两张马盘（各方的本命 + 同一关系盘），时间权重为
+  3/4 自身 + 1/4 对方，空间为两次较短弧中点。本轮新增
+  `build_marks_chart(provider, natal, relationship, options)`：只读取两盘
+  `request.jd_ut1` 与 `location`，复用 `build_davison_chart`；关系盘应
+  为戴维森盘结果，函数不验证来源；两方各调用一次。桩测试核对两方马盘
+  UT1 2460896.85/2460912.55、地点中点与直接建盘一致，并覆盖输入非 UT1
+  字段忽略、非法时间/地点、provider 失败与极区 Placidus；真实 DE440s
+  核对两方 UT1 2461139/2461639 与地点中点。来源：
+  [Relationship Astrology: The Different Compatibility Charts & How To Read Them](https://www.hercampus.com/school/ucla/relationship-astrology-the-different-compatibility-charts-how-to-read-them/)、
+  [Comparing Marks charts](https://astrogarden.proboards.com/thread/1054/comparing-marks-charts?page=1&scrollTo=18270)
+  与 [合盘大全：对比盘、组合盘、时空盘和马克思盘之比较](https://www.douban.com/note/859831053/)；
+  本仓库只按公开规则自行实现，未复制其代码、数据表、字符串表或资源。
+  决定见 [ADR-0181](docs/adr/0181-western-marks-chart.md) 与
+  `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过。
 - **黄道释放峰值/角宫（Zodiacal Releasing Peak/Angular）（2026-12-27，已实现）**：
   公开资料通常以福点起的 1/4/7/10 四角为角宫，但对“峰值（peak）”有
   两种用法：一种把四角统称峰值，另一种把第十宫单列峰值并进一步区分
@@ -1569,8 +1599,8 @@ ctest --test-dir build-app --output-on-failure
   库；P1 小限时度/其他日度法/中世纪、黄道释放任意点自动起运/其他变体、希腊十年扩展、
   其余古典参数；行星时与升落领域已补齐，待接入盘面/LAP 与精化；
   P2 三限盘与相位搜索（T I 时间键已有）、时空盘页面（戴维森领域 API
-  已有）/马盘/重置盘页面（领域 API 已有）/独立天象/主限/泛音、恒星、
-  ACG 与 Java 盘面补齐。详见
+  已有）/马盘页面（领域 API 已有）/重置盘页面（领域 API 已有）/独立
+  天象/主限/泛音、恒星、ACG 与 Java 盘面补齐。详见
   [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)。
 - **七政当前年柱与农历月日（2026-12-26，已实现）**：
   Java `ChartData` 的 `show_now` 当前块含当前年柱、虚岁、农历月日与
@@ -4424,4 +4454,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0178](docs/adr/0178-western-zodiacal-releasing-deeper-levels.md)
 - [ADR-0179](docs/adr/0179-western-zodiacal-releasing-lot-start.md)
 - [ADR-0180](docs/adr/0180-western-zodiacal-releasing-peak-flags.md)
+- [ADR-0181](docs/adr/0181-western-marks-chart.md)
 - [NOTICE.md](NOTICE.md)
