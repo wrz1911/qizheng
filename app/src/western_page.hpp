@@ -27,6 +27,14 @@ namespace qizheng::app {
     const WesternViewModel& view, const libliui::core::Rect& area,
     float x, float y);
 
+/// 返回窗口坐标处命中的西洋星座带或宫位环提示文本。星座带
+/// （`0.83R–1.0R`）显示“星座 · 星座名 · 宫支 · 宫主 · 卦”；宫位环
+/// （`0.74R–0.83R`）按宫头扇区显示“宫位 · 宫名 · 宫头 · 宫支 · 宫主 ·
+/// 卦”。不命中更内侧的星曜或相位区域。
+[[nodiscard]] std::optional<std::string> western_ring_tip_at(
+    const WesternViewModel& view, const libliui::core::Rect& area,
+    float x, float y);
+
 /// 返回比较盘左右两列星曜圆点的点击提示文本；按比较盘双列轮盘几何
 /// 命中，命中文本带“第一盘”或“第二盘”前缀。
 [[nodiscard]] std::optional<std::string>

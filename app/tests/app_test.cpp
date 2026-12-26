@@ -846,6 +846,71 @@ int main() {
             std::puts("western shell body tip did not clear");
             ++failures;
         }
+        const double first_cusp =
+            western_view->chart.houses.cusp_longitudes_deg[0];
+        const double second_cusp =
+            western_view->chart.houses.cusp_longitudes_deg[1];
+        double house_width =
+            std::fmod(second_cusp - first_cusp, 360.0);
+        if (house_width < 0.0) {
+            house_width += 360.0;
+        }
+        const auto [house_x, house_y] = marker_xy(
+            first_cusp + house_width * 0.5,
+            western_view->chart.angles.ascendant_deg,
+            scale_radius * 0.77f);
+        const auto [sign_x, sign_y] = marker_xy(
+            15.0, western_view->chart.angles.ascendant_deg,
+            scale_radius * 0.925f);
+        const auto [inner_x, inner_y] = marker_xy(
+            first_cusp + house_width * 0.5,
+            western_view->chart.angles.ascendant_deg,
+            scale_radius * 0.50f);
+        const auto house_tip =
+            qizheng::app::western_ring_tip_at(
+                *western_view, area, house_x, house_y);
+        const auto sign_tip =
+            qizheng::app::western_ring_tip_at(
+                *western_view, area, sign_x, sign_y);
+        if (!house_tip || !contains(*house_tip, "宫位") ||
+            !contains(*house_tip, "命宫") ||
+            !contains(*house_tip, "宫头") ||
+            !contains(*house_tip, "宫支") ||
+            !contains(*house_tip, "宫主") ||
+            !contains(*house_tip, "卦") || !sign_tip ||
+            !contains(*sign_tip, "星座") ||
+            !contains(*sign_tip, "白羊") ||
+            !contains(*sign_tip, "宫支") ||
+            !contains(*sign_tip, "宫主") ||
+            !contains(*sign_tip, "卦") ||
+            qizheng::app::western_ring_tip_at(
+                *western_view, area, 10.0f, 50.0f) ||
+            qizheng::app::western_ring_tip_at(
+                *western_view, area, inner_x, inner_y)) {
+            std::puts("western ring tip hit/miss mismatch");
+            ++failures;
+        }
+        libliui::core::PointerEvent ring_press;
+        ring_press.type =
+            libliui::core::PointerEventType::press;
+        ring_press.button = libliui::core::PointerButton::left;
+        ring_press.x = sign_x;
+        ring_press.y = sign_y;
+        if (!qizheng::app::handle_shell_pointer(
+                tip_state, tip_views, ring_press) ||
+            !contains(tip_state.wheel_tip, "星座") ||
+            !contains(tip_state.wheel_tip, "白羊")) {
+            std::puts("western shell ring tip did not open");
+            ++failures;
+        }
+        ring_press.x = 10.0f;
+        ring_press.y = 50.0f;
+        if (!qizheng::app::handle_shell_pointer(
+                tip_state, tip_views, ring_press) ||
+            !tip_state.wheel_tip.empty()) {
+            std::puts("western shell ring tip did not clear");
+            ++failures;
+        }
         const auto transit_view =
             qizheng::app::make_western_transit_view_model(
                 provider, western_request, std::nullopt);

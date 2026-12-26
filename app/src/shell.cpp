@@ -2823,6 +2823,11 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                                western_view_for_kind(state.kind, views)) {
                     body_tip = western_body_tip_at(
                         *western, state.page_area, event.x, event.y);
+                    if (!body_tip) {
+                        body_tip = western_ring_tip_at(
+                            *western, state.page_area, event.x,
+                            event.y);
+                    }
                 }
                 if (body_tip) {
                     state.wheel_tip = *body_tip;

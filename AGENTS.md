@@ -276,7 +276,8 @@ ctest --test-dir build-app --output-on-failure
   步进年柱/月支、面板年/月/时步进按钮、显式 TDB/UT1、`--utc`/`--ut1`
   民用时刻、干支下拉选择器、七政/西洋/比较盘星曜点选提示、七政星名标签、
   星格外环、神煞环、流年神煞环、大限起岁环、二十八宿带与十二宫环标签
-  与中心摘要点击提示、星盘/四柱时刻滚轮日/时步进、时支参数与 PNG
+  与中心摘要、西洋星座带/宫位环点击提示、星盘/四柱时刻滚轮日/时步进、
+  时支参数与 PNG
   快照；左侧显示命身、图例、神煞规则（六条）、分组星格摘要、卦气与说明，
   盘圈另有星格外环，右侧显示十一曜、十八化曜（三列）、
   其余二十四表（六列四行）、四规则与快捷键，四凶行用危险色。流年页
@@ -344,7 +345,7 @@ ctest --test-dir build-app --output-on-failure
   年柱两步菜单与月支/时支菜单、选择器禁用与菜单关闭、七政/西洋星曜
   圆点点选提示（含双轮内外圈与比较盘双列）与七政星名标签、星格外环、
   神煞环、流年神煞环、大限起岁环、二十八宿带、十二宫环标签与中心摘要
-  提示、
+  提示、西洋星座带/宫位环提示、
   四柱用时解析/四柱摘要/锁定标记、
   显式年柱/月支/时支的中文与拼音解析、无效六十甲子/月支/时支错误、四柱用时优先、
   卦气昼夜与 `guaqi_text`、神煞 99 表数量与关键索引/取值、盘圈神煞环
@@ -601,9 +602,10 @@ ctest --test-dir build-app --output-on-failure
   时区/DST/真太阳时尚未实现；时刻按钮步进、圆盘其余环层交互
   （七政、西洋单/双轮与比较盘双列星曜圆点点击提示、七政星名标签、
   星格外环、神煞环、流年神煞环、大限起岁环、二十八宿带与十二宫环标签
-  与中心摘要提示已由 ADR-0124/ADR-0125/ADR-0126/ADR-0127/ADR-0128/
-  ADR-0129/ADR-0130/ADR-0131/ADR-0132/ADR-0133/ADR-0134 实现，西洋盘
-  星名/宫位/相位提示与悬停尚未实现）、应用安装与
+  与中心摘要、西洋星座带/宫位环提示已由 ADR-0124/ADR-0125/ADR-0126/
+  ADR-0127/ADR-0128/ADR-0129/ADR-0130/ADR-0131/ADR-0132/ADR-0133/
+  ADR-0134/ADR-0135 实现，西洋盘星名/相位提示与比较盘双列环提示、
+  悬停尚未实现）、应用安装与
   视觉回归也尚未
   实现；盘种菜单、西洋
   本命盘单页与时间/地点输入面板、太阳/太阴返照盘、流年叠盘领域与
@@ -626,6 +628,26 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋盘星座带与宫位环点击提示（2026-12-26，已实现）**：
+  `western_wheel_ring_tip_at` 只处理 `0.74R–1.0R`：以
+  `lambda = normalize_degrees(270 + ascendant - theta)` 换算黄经；
+  `0.83R–1.0R` 星座带按 `floor(lambda / 30)` 取星座，用既有
+  `kSignBranches`、`branch_ruler`、`branch_trigram` 得宫支/宫主/卦，
+  返回“星座 · 星座名 · 宫支 · 宫主 · 卦”；`0.74R–0.83R` 宫位环按
+  `cusp_longitudes_deg` 的宫头区间取宫位，返回“宫位 · 宫名 · 宫头 ·
+  宫支 · 宫主 · 卦”，宫头文本取 `view.houses[index].value`。公共
+  `western_ring_tip_at` 经 `fit_page_viewport` 换算窗口坐标；外壳在
+  西洋分支先查星曜圆点/福点，未命中再查环层提示，复用
+  `state.wheel_tip`/浮层/清除规则。`qizheng.app` 核对第一宫 `0.77R`
+  宫位提示、白羊 `0.925R` 星座提示、`0.50R` 与 (10,50) 未命中、外壳
+  写入/清空；真实 LAP 以西洋本命盘 2025-08-01 12:00 UTC 北京点击
+  (1077.3,458.1) 得“宫位 · 夫妻 · 宫头 狮子 22°17′ · 宫支 午 ·
+  宫主 日 · 卦 离”，点击 (1131.2,458.1) 得“星座 · 狮子 · 宫支 午 ·
+  宫主 日 · 卦 离”，圆心与 (10,50) 为空。既有七政、西洋与比较盘截图
+  不变，新增西洋环提示截图。来源：`app/src/western_page.*`、
+  `app/src/shell.cpp`、`app/tests/app_test.cpp`；决定见
+  [ADR-0135](docs/adr/0135-western-ring-tip.md)、`docs/APP.md`、
+  `docs/LAP.md`、`docs/JAVA-RENDERING.md` 与 `README.md`。
 - **七政中心摘要点击提示（2026-12-26，已实现）**：
   `wheel_center_tip_at` 只命中中心小圆 `0.14R`（`distance <=
   center_disc_radius`），复用 `life_palace`、`self_palace`、`limit_age`
@@ -3003,4 +3025,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0132](docs/adr/0132-qizheng-house-ring-tip.md)
 - [ADR-0133](docs/adr/0133-qizheng-body-label-tip.md)
 - [ADR-0134](docs/adr/0134-qizheng-center-tip.md)
+- [ADR-0135](docs/adr/0135-western-ring-tip.md)
 - [NOTICE.md](NOTICE.md)

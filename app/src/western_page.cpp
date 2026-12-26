@@ -2470,7 +2470,101 @@ western_wheel_body_tip_at(const WesternViewModel& view, float cx,
     return candidates[static_cast<std::size_t>(best_index)].text;
 }
 
+std::optional<std::string> western_wheel_ring_tip_at(
+    const WesternViewModel& view, float cx, float cy, float radius,
+    float scale, float x, float y) {
+    if (!(radius > 0.0f) || !(scale > 0.0f) ||
+        !std::isfinite(cx) || !std::isfinite(cy) ||
+        !std::isfinite(x) || !std::isfinite(y)) {
+        return std::nullopt;
+    }
+    const double dx = static_cast<double>(x) - cx;
+    const double dy = static_cast<double>(y) - cy;
+    const double distance = std::hypot(dx, dy);
+    if (!(distance > 0.0) || distance > radius) {
+        return std::nullopt;
+    }
+    double theta = std::atan2(dx, -dy) * 180.0 / kPi;
+    if (theta < 0.0) {
+        theta += 360.0;
+    }
+    const double ascendant = view.chart.angles.ascendant_deg;
+    const double lambda =
+        normalize_degrees(270.0 + ascendant - theta);
+    if (distance >= radius * 0.83f) {
+        const std::size_t sign_index =
+            static_cast<std::size_t>(
+                std::floor(normalize_degrees(lambda) / 30.0)) %
+            western::kZodiacSignCount;
+        const auto sign =
+            static_cast<western::ZodiacSign>(sign_index);
+        const EarthlyBranch branch = kSignBranches[sign_index];
+        const auto ruler = branch_ruler(branch);
+        if (!ruler) {
+            return std::nullopt;
+        }
+        return "星座 · " +
+               std::string{western::zodiac_sign_name(sign)} +
+               " · 宫支 " + std::string{branch_name(branch)} +
+               " · 宫主 " + std::string{chart_body_name(*ruler)} +
+               " · 卦 " + std::string{branch_trigram(branch)};
+    }
+    if (!(distance >= radius * 0.74f)) {
+        return std::nullopt;
+    }
+    for (std::size_t index = 0; index < western::kHouseCount; ++index) {
+        const double start =
+            view.chart.houses.cusp_longitudes_deg[index];
+        const double next =
+            view.chart.houses.cusp_longitudes_deg[
+                (index + 1) % western::kHouseCount];
+        const double width = normalize_degrees(next - start);
+        if (width <= 0.0) {
+            continue;
+        }
+        if (normalize_degrees(lambda - start) > width + 1e-9) {
+            continue;
+        }
+        const double cusp = normalize_degrees(start);
+        const std::size_t sign_index =
+            static_cast<std::size_t>(cusp / 30.0) %
+            western::kZodiacSignCount;
+        const EarthlyBranch branch = kSignBranches[sign_index];
+        const auto ruler = branch_ruler(branch);
+        if (!ruler) {
+            return std::nullopt;
+        }
+        return "宫位 · " +
+               std::string{house_name(static_cast<House>(index))} +
+               " · 宫头 " + view.houses[index].value +
+               " · 宫支 " + std::string{branch_name(branch)} +
+               " · 宫主 " + std::string{chart_body_name(*ruler)} +
+               " · 卦 " + std::string{branch_trigram(branch)};
+    }
+    return std::nullopt;
+}
+
 }  // namespace
+
+std::optional<std::string> western_ring_tip_at(
+    const WesternViewModel& view, const libliui::core::Rect& area,
+    float x, float y) {
+    if (area.width <= 0.0f || area.height <= 0.0f) {
+        return std::nullopt;
+    }
+    const PageViewport viewport =
+        fit_page_viewport(area.width, area.height);
+    if (!(viewport.scale > 0.0f)) {
+        return std::nullopt;
+    }
+    const float page_x =
+        (x - area.x - viewport.x) / viewport.scale;
+    const float page_y =
+        (y - area.y - viewport.y) / viewport.scale;
+    return western_wheel_ring_tip_at(
+        view, kWheelCx, kWheelCy, kWheelRadius, viewport.scale,
+        page_x, page_y);
+}
 
 std::optional<std::string> western_body_tip_at(
     const WesternViewModel& view, const libliui::core::Rect& area,
