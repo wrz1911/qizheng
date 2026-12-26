@@ -14,6 +14,8 @@
 #include "libliui/core/canvas.hpp"
 #include "libliui/core/path.hpp"
 #include "libliui/ui/canvas.hpp"
+#include "qizheng/ganzhi.hpp"
+#include "qizheng/limit.hpp"
 #include "qizheng/star_pattern.hpp"
 #include "qizheng/western.hpp"
 #include "scene.hpp"
@@ -1669,6 +1671,29 @@ struct MansionLabel {
            std::to_string(last_year) + " 年";
 }
 
+[[nodiscard]] std::string year_pillar_for_age(
+    const ChartViewModel& view, int age) {
+    if (!view.rule_year_cycle || age < 1) {
+        return {};
+    }
+    const int index =
+        (*view.rule_year_cycle + age - 1) % 60;
+    std::string text{heavenly_stem_name(
+        static_cast<HeavenlyStem>(index % 10))};
+    text += branch_name(
+        static_cast<EarthlyBranch>(index % 12));
+    return text;
+}
+
+[[nodiscard]] std::string small_limit_for_age(
+    const ChartViewModel& view, int age) {
+    if (const auto palace =
+            small_limit_palace(view.chart.life.palace, age)) {
+        return "小限 " + std::string{branch_name(*palace)};
+    }
+    return {};
+}
+
 [[nodiscard]] std::string fixed_degrees(double value) {
     std::ostringstream out;
     out << std::fixed << std::setprecision(2) << value;
@@ -2112,6 +2137,9 @@ std::optional<std::string> wheel_center_tip_at(
         if (!view.flow_small_limit.empty()) {
             tip += " · " + view.flow_small_limit;
         }
+        if (!view.flow_fly_limit.empty()) {
+            tip += " · " + view.flow_fly_limit;
+        }
         if (!view.flow_limit_house.empty()) {
             tip += " · 大限 " + view.flow_limit_house;
         }
@@ -2269,6 +2297,21 @@ std::optional<std::string> wheel_limit_year_tip_at(
                       " 岁";
     if (const auto year = limit_year_for_age(view, year_age)) {
         tip += " · " + std::to_string(*year) + " 年";
+    }
+    const std::string year_pillar =
+        year_pillar_for_age(view, static_cast<int>(year_age));
+    if (!year_pillar.empty()) {
+        tip += " · " + year_pillar;
+    }
+    const std::string small =
+        small_limit_for_age(view, static_cast<int>(year_age));
+    if (!small.empty()) {
+        tip += " · " + small;
+    }
+    const std::string fly =
+        fly_limit_text(view, static_cast<int>(year_age));
+    if (!fly.empty()) {
+        tip += " · " + fly;
     }
     tip += " · " + start_text + "–" + end_text;
     return tip;

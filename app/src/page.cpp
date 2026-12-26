@@ -165,6 +165,9 @@ constexpr float kStarPatternRowHeight = 16.0f;
     if (!view.flow_small_limit.empty()) {
         limit_text += " · " + view.flow_small_limit;
     }
+    if (!view.flow_fly_limit.empty()) {
+        limit_text += " · " + view.flow_fly_limit;
+    }
     return surface.text_row(kLeftX, kRowTop + kRowHeight * 4.0f,
                             kRowHeight, limit_text, dim);
 }

@@ -87,6 +87,9 @@ struct ChartViewModel {
     std::string flow_limit_house;
     /// 当前流年虚岁的小限宫（如“小限 午”）；仅在 `flow_age` 存在时非空。
     std::string flow_small_limit;
+    /// 当前流年虚岁的飞限宫（如“飞限 酉”或“飞限 酉、戌 各半年”）；
+    /// 仅在 `flow_age` 存在且落在飞限区间内时非空。
+    std::string flow_fly_limit;
     /// 流年十二神煞，按宫支索引；仅在 `flow_age` 存在时非空。
     std::array<std::string, kEarthlyBranchCount> flow_shensha_labels{};
     /// 流年驾后七神煞（红鸾、天喜、血刃、浮沉、解神、天哭、披头），
@@ -111,6 +114,8 @@ struct ChartViewModel {
     /// 星盘时刻的 UT1 民用年份；用于把大限虚岁换算为公历年份。
     /// 时刻无法换算为 1..3000 民用日历时为空。
     std::optional<int> birth_year;
+    /// 活动年柱的六十甲子序号（甲子为 0）；用于按虚岁推进年格年柱。
+    std::optional<int> rule_year_cycle;
     /// 规则输入摘要，格式如“显式 甲子年 · 寅月 · 戌时”或“四柱 …”。
     std::string rule_subtitle;
     /// 当前四柱是否由“四柱用时”驱动；页面据此标注被暂停的快捷键。
@@ -162,6 +167,11 @@ make_chart_view_model(const EphemerisProvider& provider,
                       const RuleInput& rule_input,
                       bool day_birth = true,
                       std::optional<int> flow_age = std::nullopt);
+
+/// 某虚岁年的飞限宫文本，如“飞限 酉”或“飞限 酉、戌 各半年”；
+/// 年龄不在大限区间或无法计算时为空。
+[[nodiscard]] std::string fly_limit_text(const ChartViewModel& view,
+                                         int age);
 
 /// 按年干、昼夜与日月宫支计算并格式化卦气摘要。
 [[nodiscard]] std::expected<std::string, std::string>

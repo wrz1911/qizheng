@@ -758,6 +758,7 @@ int main() {
                     *flow_view, area, cx, cy);
             if (!flow_tip ||
                 !contains(*flow_tip, "小限") ||
+                !contains(*flow_tip, "飞限") ||
                 !contains(*flow_tip, "大限") ||
                 !contains(*flow_tip, "流年") ||
                 !contains(*flow_tip, "15 岁")) {
@@ -2968,16 +2969,26 @@ int main() {
                 static_cast<float>(
                     cy - radius * 0.93 * std::cos(rad))};
         };
-        const std::array<std::pair<double, std::string>, 2>
-            samples = {{{15.5, "相貌"}, {25.5, "福德"}}};
+        struct YearTipSample {
+            double age;
+            std::string house;
+            std::string year_pillar;
+            std::string small_limit;
+            std::string fly_limit;
+        };
+        const std::array<YearTipSample, 2> samples = {{
+            {15.5, "相貌", "戊寅", "小限 午", "飞限 酉"},
+            {25.5, "福德", "戊子", "小限 申", "飞限 戌"},
+        }};
         bool ok = true;
-        for (const auto& [age, house] : samples) {
+        for (const auto& sample : samples) {
+            const double age = sample.age;
             const auto [x, y] = point_for_age(age);
             const auto tip =
                 qizheng::app::qizheng_limit_year_tip_at(
                     *view, area, x, y);
             if (!tip || !contains(*tip, "行限") ||
-                !contains(*tip, house) ||
+                !contains(*tip, sample.house) ||
                 !contains(*tip,
                           std::to_string(static_cast<int>(age))) ||
                 !contains(*tip, " 岁") ||
@@ -2986,6 +2997,9 @@ int main() {
                           std::to_string(*view->birth_year +
                                          static_cast<int>(age) - 1) +
                               " 年") ||
+                !contains(*tip, sample.year_pillar) ||
+                !contains(*tip, sample.small_limit) ||
+                !contains(*tip, sample.fly_limit) ||
                 !contains(*tip, "°–")) {
                 ok = false;
             }
@@ -3042,6 +3056,9 @@ int main() {
         const auto flow_ninety_six =
             qizheng::app::make_chart_view_model(
                 provider, request, kRuleInput, true, 96);
+        const auto flow_eighty_one =
+            qizheng::app::make_chart_view_model(
+                provider, request, kRuleInput, true, 81);
         const auto flow_over = qizheng::app::make_chart_view_model(
             provider, request, kRuleInput, true, 101);
         const auto flow_zero = qizheng::app::make_chart_view_model(
@@ -3050,25 +3067,38 @@ int main() {
             *flow_one->flow_age != 1 || flow_one->flow_year != "甲子" ||
             flow_one->flow_limit_house != "命宫" ||
             flow_one->flow_small_limit != "小限 申" ||
+            flow_one->flow_fly_limit != "飞限 申" ||
             !flow_fifteen || !flow_fifteen->flow_age ||
             *flow_fifteen->flow_age != 15 ||
+            !flow_fifteen->rule_year_cycle ||
+            *flow_fifteen->rule_year_cycle != 0 ||
             flow_fifteen->flow_year != "戊寅" ||
             flow_fifteen->flow_limit_house != "相貌" ||
             flow_fifteen->flow_small_limit != "小限 午" ||
+            flow_fifteen->flow_fly_limit != "飞限 酉" ||
             !flow_hundred || !flow_hundred->flow_age ||
             *flow_hundred->flow_age != 100 ||
             flow_hundred->flow_year != "癸卯" ||
             flow_hundred->flow_limit_house != "财帛" ||
             flow_hundred->flow_small_limit != "小限 巳" ||
+            flow_hundred->flow_fly_limit != "飞限 卯" ||
             !flow_twenty_five || !flow_twenty_five->flow_age ||
             flow_twenty_five->flow_limit_house != "福德" ||
             flow_twenty_five->flow_small_limit != "小限 申" ||
+            flow_twenty_five->flow_fly_limit != "飞限 戌" ||
             !flow_ninety_five || !flow_ninety_five->flow_age ||
             flow_ninety_five->flow_limit_house != "兄弟" ||
             flow_ninety_five->flow_small_limit != "小限 戌" ||
+            flow_ninety_five->flow_fly_limit !=
+                "飞限 戌、未 各半年" ||
             !flow_ninety_six || !flow_ninety_six->flow_age ||
             flow_ninety_six->flow_limit_house != "财帛" ||
-            flow_ninety_six->flow_small_limit != "小限 酉" || flow_over ||
+            flow_ninety_six->flow_small_limit != "小限 酉" ||
+            flow_ninety_six->flow_fly_limit != "飞限 未" ||
+            !flow_eighty_one || !flow_eighty_one->flow_age ||
+            flow_eighty_one->flow_fly_limit !=
+                "飞限 亥、辰 各半年" ||
+            flow_over ||
             flow_over.error() != "流年虚岁须在 1 至 100 之间" ||
             flow_zero || !flow_zero.error().starts_with("流年虚岁须在")) {
             std::puts("flow year view mismatch");

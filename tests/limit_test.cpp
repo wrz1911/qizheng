@@ -116,6 +116,86 @@ int main() {
         }
     }
 
+    {
+        using qizheng::EarthlyBranch;
+        qizheng::LimitStart start;
+        start.first_age = 11;
+        const auto ranges = qizheng::limit_ranges(start);
+        if (!ranges) {
+            std::puts("fly limit ranges failed");
+            ++failures;
+        } else {
+            const auto expect = [&](EarthlyBranch life, int age,
+                                    EarthlyBranch first,
+                                    std::optional<EarthlyBranch> second) {
+                const auto value =
+                    qizheng::fly_limit_palace(life, *ranges, age);
+                if (!value || value->first != first ||
+                    value->second != second) {
+                    std::fprintf(stderr,
+                                 "fly limit mismatch: age %d\n", age);
+                    ++failures;
+                }
+            };
+            // 命宫午、起限 11 岁：与《洞微飞限》午宫立命示例核对。
+            expect(EarthlyBranch::Wu, 11, EarthlyBranch::Wei,
+                   std::nullopt);
+            expect(EarthlyBranch::Wu, 13, EarthlyBranch::Chou,
+                   std::nullopt);
+            expect(EarthlyBranch::Wu, 15, EarthlyBranch::Mao,
+                   std::nullopt);
+            expect(EarthlyBranch::Wu, 16, EarthlyBranch::Hai,
+                   std::nullopt);
+            expect(EarthlyBranch::Wu, 77, EarthlyBranch::You,
+                   EarthlyBranch::Yin);
+            expect(EarthlyBranch::Wu, 86, EarthlyBranch::Hai,
+                   EarthlyBranch::Chen);
+            expect(EarthlyBranch::Wu, 90, EarthlyBranch::Xu,
+                   EarthlyBranch::Shen);
+            if (qizheng::fly_limit_palace(
+                    static_cast<EarthlyBranch>(99), *ranges, 11) ||
+                qizheng::fly_limit_palace(
+                    EarthlyBranch::Wu, *ranges, 0) ||
+                qizheng::fly_limit_palace(
+                    EarthlyBranch::Wu, *ranges, 100)) {
+                std::puts("fly limit invalid input mismatch");
+                ++failures;
+            }
+        }
+    }
+
+    {
+        using qizheng::EarthlyBranch;
+        qizheng::LimitStart start;
+        start.first_age = 15;
+        const auto ranges = qizheng::limit_ranges(start);
+        if (!ranges) {
+            std::puts("fly limit default ranges failed");
+            ++failures;
+        } else {
+            const auto expect = [&](int age, EarthlyBranch first,
+                                    std::optional<EarthlyBranch> second) {
+                const auto value = qizheng::fly_limit_palace(
+                    EarthlyBranch::Shen, *ranges, age);
+                if (!value || value->first != first ||
+                    value->second != second) {
+                    std::fprintf(stderr,
+                                 "default fly limit mismatch: age %d\n",
+                                 age);
+                    ++failures;
+                }
+            };
+            expect(1, EarthlyBranch::Shen, std::nullopt);
+            expect(15, EarthlyBranch::You, std::nullopt);
+            expect(25, EarthlyBranch::Xu, std::nullopt);
+            expect(77, EarthlyBranch::Mao, std::nullopt);
+            expect(81, EarthlyBranch::Hai, EarthlyBranch::Chen);
+            expect(90, EarthlyBranch::Chou, EarthlyBranch::Wu);
+            expect(95, EarthlyBranch::Xu, EarthlyBranch::Wei);
+            expect(100, EarthlyBranch::Mao, std::nullopt);
+        }
+    }
+
     // GoodStar shoushi-mansions: 卯宫界在量天尺上为氐 1.1452 古度。
     const qizheng::MansionPosition mao_edge_position{
         qizheng::Mansion::Di, 1.1452 * kDu, 1.1452};

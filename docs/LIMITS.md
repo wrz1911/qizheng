@@ -118,9 +118,23 @@ GoodStar 星案 `printed.limits` 从“相貌”列出年龄，例如第 2 盘�
 
 `small_limit_palace(life_palace, age)` 返回小限宫支；`age < 1` 或无效
 命宫返回空值，年龄按 12 取模。小限宫与大限宫序（命宫→相貌→福德……）
-不同，本函数不复用 `limit_ranges`，也不改变大限数据；月限、飞限、
-童限与按今天日期自动取年龄尚未实现。口径见
+不同，本函数不复用 `limit_ranges`，也不改变大限数据；月限、童限与
+按今天日期自动取年龄尚未实现。口径见
 [ADR-0072](adr/0072-qizheng-small-limit.md)。
+
+## 飞限
+
+`fly_limit_palace(life_palace, ranges, age)` 按实际大限区间求某虚岁年的
+飞限宫。规则按公开《洞微飞限歌》：以当前大限宫为本宫，依次为
+本宫两年、对宫两年、两个三合宫各一年，六年循环；换大限宫时重新起
+本宫。按本仓库宫支枚举序号增加方向，阳宫三合依次取 +4、+8，阴宫
+依次取 +8、+4。
+
+返回值 `FlyLimit{first, second}` 按该虚岁年 `[age, age+1)` 的顺序给出
+一个或两个宫支；年内跨大限半岁边界时 `second` 为后半年的宫支，显示为
+“飞限 酉、戌 各半年”。命宫、年龄无效或年龄不在大限区间时返回空值。
+本函数只使用现有大限区间与宫支，不依赖星历、当前日期、农历月或 Java
+的预计算表；口径与公开算例见 [ADR-0145](adr/0145-qizheng-fly-limit.md)。
 
 ## 公共 API
 
@@ -162,6 +176,18 @@ limit_ranges(const LimitStart& start);
 
 [[nodiscard]] std::optional<EarthlyBranch>
 small_limit_palace(EarthlyBranch life_palace, int age) noexcept;
+
+struct FlyLimit {
+    EarthlyBranch first = EarthlyBranch::Zi;
+    std::optional<EarthlyBranch> second;
+
+    friend constexpr bool operator==(FlyLimit, FlyLimit) noexcept = default;
+};
+
+[[nodiscard]] std::optional<FlyLimit>
+fly_limit_palace(EarthlyBranch life_palace,
+                 const std::array<LimitRange, kLimitRangeCount>& ranges,
+                 int age) noexcept;
 ```
 
 `limit_years()` 的数组顺序与 `kLimitHouseOrder` 一致。`limit_start` 对无效
@@ -169,7 +195,8 @@ small_limit_palace(EarthlyBranch life_palace, int age) noexcept;
 `limit_ranges` 的数组顺序为命宫后接 `kLimitHouseOrder`，每个区间为
 `[start_age, end_age)`。`Chart::limit` 由 `build_chart` 在命宫/命度确定
 后填入。`small_limit_palace` 只做命宫与虚岁到小限宫支的查表，不依赖
-星历或大限区间。
+星历或大限区间。`fly_limit_palace` 需要传入实际大限区间，按当前大限宫
+与虚岁年查飞限宫；不复制 Java 的飞限数值表。
 
 ## 应用显示
 
@@ -189,9 +216,11 @@ small_limit_palace(EarthlyBranch life_palace, int age) noexcept;
 `[虚岁, min(虚岁+1, 末段终点))` 年格；圆心在“起限”下方显示
 “大限 宫名”，再追加“流年 年柱 · N 岁”。流年年柱由当前活动年柱加
 虚岁减 1 推出；例如甲子年虚岁 15 为“戊寅”，虚岁 100 为“癸卯”。
-左侧“命身”块的最后一行同时追加小限宫支，如“起限 15 岁 · 小限 午”
-（命宫申时，小限按 1 岁申、2 岁未、3 岁午推得 15 岁为午）；未选择
-流年虚岁时不追加；选择后圆心起限行也追加对应小限，圆心仍为五行。
+左侧“命身”块的最后一行同时追加小限与飞限宫支，如
+“起限 15 岁 · 小限 午 · 飞限 酉”（命宫申时，小限按 1 岁申、2 岁未、
+3 岁午推得 15 岁为午；飞限按相貌宫酉、起岁 15 从本宫起）；未选择
+流年虚岁时不追加；选择后圆心起限行仍只追加小限，点击中心的提示追加
+小限与飞限，圆心仍为五行。
 时支改变（从而命宫与区间改变）会清除已应用的流年选择。见
 [ADR-0026](adr/0026-app-flow-year-age.md) 与
 [ADR-0027](adr/0027-current-limit-segment-highlight.md)；圆心小限见
@@ -201,7 +230,8 @@ small_limit_palace(EarthlyBranch life_palace, int age) noexcept;
 虚岁换算到公历月日的时间轴、流年星或各段切换；行限年度宿度范围已由
 大限年格提示实现（[ADR-0139](adr/0139-qizheng-limit-year-tip.md)），
 大限起岁与年格提示的公历年份显示见
-[ADR-0144](adr/0144-qizheng-limit-year-gregorian.md)。
+[ADR-0144](adr/0144-qizheng-limit-year-gregorian.md)。飞限与年格提示的
+活动年柱、小限见 [ADR-0145](adr/0145-qizheng-fly-limit.md)。
 
 ## 验证
 
@@ -219,11 +249,19 @@ small_limit_palace(EarthlyBranch life_palace, int age) noexcept;
   财帛）、0/101 的越界错误，以及真实 LAP 输入的流年选择、清除、
   越界/格式错误、大限宫段高亮与年格高亮；核对 1/15/25/95/96/100 岁
   的小限宫为申/午/申/戌/酉/巳；
-- 核对大限年格行限提示：15.5 岁年格显示“行限 · 相貌 · 15 岁 · 2039 年
-  · 宿度起止”，25.5 岁年格显示“行限 · 福德 · 25 岁 · 2049 年”，
+- 核对飞限：午宫、起限 11 岁与公开算例的 11、13、15、16、77、86、
+  90 岁一致（77/86/90 岁含跨半年第二宫）；默认盘起限 15 岁核对
+  1/15/25/77/81/90/95/100 岁；无效命宫、年龄 0 与超出区间返回空值；
+  应用核对 `flow_fly_limit` 为“飞限 申”“飞限 酉”“飞限 戌”
+  “飞限 亥、辰 各半年”“飞限 戌、未 各半年”“飞限 未”“飞限 卯”；
+- 核对大限年格行限提示：15.5 岁年格显示“行限 · 相貌 · 15 岁 ·
+  2039 年 · 戊寅 · 小限 午 · 飞限 酉 · 宿度起止”，25.5 岁年格显示
+  “行限 · 福德 · 25 岁 · 2049 年 · 戊子 · 小限 申 · 飞限 戌 ·
+  宿度起止”，
   起岁标签含按宫段虚岁换算的公历年份范围；圆心与 (10,50) 未
   命中；真实 LAP 点击年格 (727.0,770.2) 得“行限 · 相貌 · 15 岁 ·
-  2039 年 · 毕月 6.78°–毕月 3.82°”，起岁标签 (661.46,735.02) 仍优先
+  2039 年 · 戊寅 · 小限 午 · 飞限 酉 · 毕月 6.78°–毕月 3.82°”，
+  起岁标签 (661.46,735.02) 仍优先
   返回“大限 · 相貌 · 15–25 岁 · 2039–2048 年”；
 
 ## 尚未实现
@@ -233,10 +271,11 @@ small_limit_palace(EarthlyBranch life_palace, int age) noexcept;
 - 不依赖流年虚岁的独立大限选择、流年星体与按当前日期计算的流年
   神煞；按当前日期自动取行限、顶度、顶星等（应用年格的行限宿度提示
   已由 ADR-0139 实现，不依赖当前日期）；
-- 月限、飞限、童限与根据当前日期自动定位小限年龄（应用“当前”按钮
+- 月限、童限与根据当前日期自动定位小限年龄（应用“当前”按钮
   只按当前年份填流年虚岁草稿，见
   [ADR-0141](adr/0141-app-current-flow-age-button.md)）；小限的独立
-  圆盘环/点显示；
+  圆盘环/点显示；飞限已由 [ADR-0145](adr/0145-qizheng-fly-limit.md)
+  实现，但不按当前日期自动定位；
 - 命度落在宫界外时的生产口径；本版只复现 GoodStar 可见参考实现的取模；
 - 其他古籍或流派的宫段年数与大限起法。
 

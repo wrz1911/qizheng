@@ -276,6 +276,7 @@ ctest --test-dir build-app --output-on-failure
   步进年柱/月支、面板年/月/时步进按钮、显式 TDB/UT1、`--utc`/`--ut1`
   民用时刻、干支下拉选择器、七政/西洋/比较盘星曜点选提示、七政/西洋/比较盘星名标签、
   星格外环、神煞环、流年神煞环、大限起岁环、大限年格行限、大限公历年份、
+  飞限与年格年柱/小限、
   二十八宿带与
   十二宫环标签与中心摘要、西洋/比较盘星座带与宫位环、升/顶标记与相位线
   点击提示、比较盘两列盘内相位文本表、星盘/四柱
@@ -359,6 +360,7 @@ ctest --test-dir build-app --output-on-failure
   `limit_ring_age_angle` 的年龄角度/越界检查、
   `qizheng_limit_year_tip_at` 的 15.5/25.5 岁年格行限文本、圆心/空白
   未命中与外壳清空、大限起岁/年格提示的出生年换算与公历年份范围、
+  年格的活动年柱/小限/飞限、
   `western_angle_tip_at`/`western_comparison_angle_tip_at` 的升/中天与
   内缘圆点命中、比较盘前缀、空白未命中与外壳清空、
   `western_aspect_tip_at`/`western_comparison_aspect_tip_at` 的单轮本命、
@@ -368,6 +370,7 @@ ctest --test-dir build-app --output-on-failure
   输入面板“当前”按钮按“星盘时刻”草稿/已提交民用时刻与当前本地年份
   填流年虚岁草稿、聚焦与无民用日期报错、
  流年虚岁解析/视图校验与年柱推导（甲子年 1/15/100 → 甲子/戊寅/癸卯）、
+  飞限宫（1/15/25/81/95/96/100 岁）、
   大限宫推导与半岁边界（25/95/96 岁 → 福德/兄弟/财帛）、
   应用/回车、取消、`Esc`、外部点击与菜单互斥；真实窗口快照已检查；
   `--agency SOCKET` 可启用 libliui LAP host/World/CanvasAgency，提供语义
@@ -377,7 +380,8 @@ ctest --test-dir build-app --output-on-failure
   `input.*.pick`、`input.picker.*`、`state.input_picker`、
   `state.wheel_tip`、
   `input.flow_age`、`state.four_pillars*`、`state.flow_age`/
-  `state.flow_year`、`state.flow_limit_house`、`input.return_target`、
+  `state.flow_year`、`state.flow_limit_house`、`state.flow_fly_limit`、
+  `input.return_target`、
   `state.return_target_text`、`state.solar_return`/`state.lunar_return`、
   `input.target_time`、`state.target_time_text`、`state.transit`/
   `state.progression`、`state.composite`、`state.relationship`、
@@ -608,8 +612,9 @@ ctest --test-dir build-app --output-on-failure
   强弱评价，以及大限虚岁到具体
   历法日期的时间轴（大限提示已显示公历年份，ADR-0144 实现）、按当前
   日期的流年星/now 环、
-  顶度/顶星、月限/飞限/童限与按当前日期自动取行限（大限年格行限提示
-  已由 ADR-0139 实现）；按当前日期自动定位当前大限/小限并在盘面常显
+  顶度/顶星、月限/童限与按当前日期自动取行限（大限年格行限提示
+  已由 ADR-0139 实现，飞限与年格年柱/小限由 ADR-0145 实现）；按当前
+  日期自动定位当前大限/小限并在盘面常显
   当前虚岁尚未实现（输入面板“当前”按钮按当前年份填流年虚岁草稿已由
   ADR-0141 实现）；化曜 18 年干化曜、24 表与四规则已在整页显示；
   神煞全部 99 表及十二长生、空亡/孤虚已显示于盘圈神煞环，四煞、隔角、
@@ -651,6 +656,30 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政飞限与年格提示（2026-12-26，已实现）**：
+  公开《洞微飞限歌》与午宫立命算例给出飞限规则：以当前大限宫为本宫，
+  本、本、对、对、三合一、三合二各一年，六年循环，阳宫三合按宫支
+  枚举序号 +4、+8，阴宫 +8、+4；改大限宫时重新起本宫。详见
+  易德轩转载（<https://m.yi958.com/yixuebj/posts/60216>）与《星学大成》
+  全览。Java `ChartData.getLimitTip` 的年格提示含年柱、小限、飞限等，
+  但 `fly_seq_*` 是固定预计算表（GPL 资源），本项目不复制；改为
+  `include/qizheng/limit.hpp` 的 `FlyLimit` 与 `fly_limit_palace`，
+  按实际 `limit_ranges` 独立计算，跨半岁交宫时返回两个宫支。默认盘
+  起限 15 岁核对 1 申、15 酉、25 戌、81 亥·辰各半年、95 戌·未各半年、
+  100 卯；午宫起限 11 岁与公开算例 11、13、15、16、77、86、90 岁一致。
+  `ChartViewModel` 新增 `rule_year_cycle` 与 `flow_fly_limit`，年格提示
+  按活动年柱推进年柱并追加小限、飞限：
+  “行限 · 相貌 · 15 岁 · 2039 年 · 戊寅 · 小限 午 · 飞限 酉 · 宿度”；
+  左栏命身末行与点击中心提示追加飞限，圆心常显起限行仍只追加小限。
+  应用测试核对 `flow_fly_limit` 与年格文本；真实 LAP 核对
+  `state.flow_fly_limit`、年格全文本与中心提示；只重拍流年页、流年神煞
+  环提示与大限年格提示三张截图。来源：`include/qizheng/limit.hpp`、
+  `src/limit.cpp`、`app/src/view_model.*`、`app/src/wheel.cpp`、
+  `app/src/page.cpp`、`app/src/main.cpp`、`tests/limit_test.cpp`、
+  `app/tests/app_test.cpp`；决定见
+  [ADR-0145](docs/adr/0145-qizheng-fly-limit.md)、`docs/APP.md`、
+  `docs/LIMITS.md`、`docs/LAP.md`、`docs/JAVA-RENDERING.md` 与
+  `README.md`。
 - **七政大限提示公历年份（2026-12-26，已实现）**：
   `ChartViewModel` 增加 `std::optional<int> birth_year`，在
   `make_chart_view_model` 中以 `chart.request.jd_ut1` 经
@@ -3234,4 +3263,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0142](docs/adr/0142-western-aspect-tip.md)
 - [ADR-0143](docs/adr/0143-western-comparison-aspect-table.md)
 - [ADR-0144](docs/adr/0144-qizheng-limit-year-gregorian.md)
+- [ADR-0145](docs/adr/0145-qizheng-fly-limit.md)
 - [NOTICE.md](NOTICE.md)

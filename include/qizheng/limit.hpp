@@ -83,4 +83,28 @@ limit_ranges(const LimitStart& start);
 [[nodiscard]] std::optional<EarthlyBranch>
 small_limit_palace(EarthlyBranch life_palace, int age) noexcept;
 
+/// 一虚岁年内的飞限宫结果。大限区间可能以半岁交宫，例如 77 岁年跨过
+/// 4.5 年宫段的 77.5 岁起点，此时同一虚岁年先落前宫的飞限、后落后宫的
+/// 飞限，`second` 为后半年的宫支。
+struct FlyLimit {
+    EarthlyBranch first = EarthlyBranch::Zi;
+    std::optional<EarthlyBranch> second;
+
+    friend constexpr bool operator==(FlyLimit, FlyLimit) noexcept = default;
+};
+
+/// 飞限宫：按实际大限区间与当前大限宫的阴阳，从本宫起依次排列
+/// “本、本、对、对、三合一、三合二”，每步一年，六年循环；换大限宫
+/// 时重新从本宫起。阳宫先取顺行三合（宫支序号 +4），后取另一三合
+/// （+8）；阴宫先取 +8，后取 +4。
+///
+/// `age` 为虚岁；返回该虚岁年 `[age, age+1)` 内的一个或两个飞限宫支。
+/// 年内跨大限半岁边界时 `second` 存在；年龄不在大限区间内、命宫或
+/// 年龄无效时返回空值。本函数只查表，不依赖星历、当前日期或大限年数
+/// 之外的数据；月限、童限不在此处。
+[[nodiscard]] std::optional<FlyLimit>
+fly_limit_palace(EarthlyBranch life_palace,
+                 const std::array<LimitRange, kLimitRangeCount>& ranges,
+                 int age) noexcept;
+
 }  // namespace qizheng

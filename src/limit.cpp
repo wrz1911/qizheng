@@ -37,6 +37,47 @@ palace_edge_on_ruler_deg(EarthlyBranch branch) noexcept {
     return std::nullopt;
 }
 
+[[nodiscard]] std::optional<EarthlyBranch>
+fly_limit_branch_at(
+    EarthlyBranch life_palace,
+    const std::array<LimitRange, kLimitRangeCount>& ranges,
+    double age) noexcept {
+    if (!valid_branch(life_palace) || !std::isfinite(age) || age < 1.0) {
+        return std::nullopt;
+    }
+    for (const LimitRange& range : ranges) {
+        if (static_cast<std::size_t>(range.house) >= kHouseCount) {
+            return std::nullopt;
+        }
+        if (!(age >= range.start_age && age < range.end_age)) {
+            continue;
+        }
+        const int home =
+            (static_cast<int>(life_palace) -
+             static_cast<int>(range.house) +
+             static_cast<int>(kEarthlyBranchCount)) %
+            static_cast<int>(kEarthlyBranchCount);
+        const bool yang = home % 2 == 0;
+        constexpr std::array<int, 6> kYangOffsets = {0, 0, 6, 6, 4, 8};
+        constexpr std::array<int, 6> kYinOffsets = {0, 0, 6, 6, 8, 4};
+        const auto& offsets = yang ? kYangOffsets : kYinOffsets;
+        const double delta = age - range.start_age;
+        if (!std::isfinite(delta) || delta < 0.0) {
+            return std::nullopt;
+        }
+        const auto step = static_cast<int>(std::floor(delta + 1e-9));
+        if (step < 0) {
+            return std::nullopt;
+        }
+        const int branch =
+            (home + offsets[static_cast<std::size_t>(step) %
+                            offsets.size()]) %
+            static_cast<int>(kEarthlyBranchCount);
+        return static_cast<EarthlyBranch>(branch);
+    }
+    return std::nullopt;
+}
+
 }  // namespace
 
 static_assert(std::size(detail::kLimitPalaceYears) == kLimitSegmentCount);
@@ -107,6 +148,30 @@ small_limit_palace(EarthlyBranch life_palace, int age) noexcept {
         index += static_cast<int>(kEarthlyBranchCount);
     }
     return static_cast<EarthlyBranch>(index);
+}
+
+std::optional<FlyLimit>
+fly_limit_palace(
+    EarthlyBranch life_palace,
+    const std::array<LimitRange, kLimitRangeCount>& ranges,
+    int age) noexcept {
+    if (age < 1) {
+        return std::nullopt;
+    }
+    const auto first =
+        fly_limit_branch_at(life_palace, ranges,
+                            static_cast<double>(age));
+    if (!first) {
+        return std::nullopt;
+    }
+    FlyLimit result{*first, std::nullopt};
+    const auto last = fly_limit_branch_at(
+        life_palace, ranges,
+        static_cast<double>(age) + 1.0 - 1e-6);
+    if (last && *last != *first) {
+        result.second = *last;
+    }
+    return result;
 }
 
 }  // namespace qizheng

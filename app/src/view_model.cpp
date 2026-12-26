@@ -356,6 +356,7 @@ make_chart_view_model(const EphemerisProvider& provider,
     if (const auto civil = qizheng::civil_from_ut1_jd(request.jd_ut1)) {
         view.birth_year = civil->year;
     }
+    view.rule_year_cycle = static_cast<int>(*cycle);
     view.palace_start_longitudes_deg = *palaces;
     view.mansion_start_longitudes_deg = *mansions;
     view.subtitle =
@@ -621,6 +622,7 @@ make_chart_view_model(const EphemerisProvider& provider,
             view.flow_small_limit =
                 "小限 " + node_name(branch_name(*small_limit));
         }
+        view.flow_fly_limit = fly_limit_text(view, *flow_age);
         if (view.flow_limit_house.empty()) {
             return std::unexpected("流年虚岁不在大限区间内");
         }
@@ -754,6 +756,25 @@ make_chart_view_model(const EphemerisProvider& provider,
         }
     }
     return view;
+}
+
+std::string fly_limit_text(const ChartViewModel& view, int age) {
+    const auto ranges = qizheng::limit_ranges(view.chart.limit);
+    if (!ranges) {
+        return {};
+    }
+    const auto fly = qizheng::fly_limit_palace(
+        view.chart.life.palace, *ranges, age);
+    if (!fly) {
+        return {};
+    }
+    std::string text =
+        "飞限 " + node_name(branch_name(fly->first));
+    if (fly->second) {
+        text += "、" + node_name(branch_name(*fly->second)) +
+                " 各半年";
+    }
+    return text;
 }
 
 }  // namespace qizheng::app

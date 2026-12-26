@@ -2226,6 +2226,10 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.qizheng != nullptr
                         ? views.qizheng->flow_small_limit
                         : std::string{}));
+    add_state("state.flow_fly_limit", "当前流年飞限宫",
+              store(views.qizheng != nullptr
+                        ? views.qizheng->flow_fly_limit
+                        : std::string{}));
     const auto flow_shensha_state =
         [](const qizheng::app::ChartViewModel* view) {
             std::string text;
