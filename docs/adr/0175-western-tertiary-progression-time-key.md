@@ -20,6 +20,9 @@
 > 后续扩展：[ADR-0189](0189-western-tertiary-progression-range-search.md)
 > 在 T I 时间键上增加三限推运相位范围搜索；本 ADR 的时间键语义不变。
 
+> 后续扩展：[ADR-0193](0193-western-progression-charts.md) 增加三限推运盘
+> 领域构建；本 ADR 的时间键语义不变。
+
 ## 背景
 
 第三方功能缺口表的“三限”条目原先为缺失：本仓库只有次限推运时间键、

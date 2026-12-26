@@ -17,6 +17,8 @@
   接入时仍须遵守每盘单一整页、浅色、信息常显的约束。
 - 后续：[ADR-0034](0034-app-western-progression-chart.md) 已把次限推运
   接入应用单轮页（共享目标时刻）；本 ADR 的领域时间键接口保持不变。
+- 后续扩展：[ADR-0193](0193-western-progression-charts.md) 增加次限
+  推运盘领域构建；本 ADR 的时间键语义不变。
 
 ## 背景
 

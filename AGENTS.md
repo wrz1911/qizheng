@@ -811,6 +811,17 @@ ctest --test-dir build-app --output-on-failure
   测试（默认/自定义推进率、逆向与错误路径）；不修改次限搜索、`Chart`、
   盘种、应用界面、LAP 或截图；见
   [ADR-0189](docs/adr/0189-western-tertiary-progression-range-search.md)；
+- 已实现西洋次限/三限推运盘领域构建（ADR-0193，位于
+  `qizheng_ephemeris`）：新增
+  `include/qizheng/western_progressions.hpp`、
+  `SecondaryProgressionChart`/`TertiaryProgressionChart`、
+  `build_secondary_progression_chart`/`build_tertiary_progression_chart`；
+  先用既有时间键求推进 TDB；零岁沿用本命 UT1/TT、其他由推进 TDB 反算
+  UT1/TT；以推进时刻、本命地点与 `ChartOptions` 调用 `build_chart` 重算
+  完整星盘；结果保存 `moment` 与 `chart`；不修改时间键、`Chart`、界面或
+  LAP；真实 DE440s 测试（零岁、推进、逆向、自定义推进率、直建星盘
+  对照、错误路径）；见
+  [ADR-0193](docs/adr/0193-western-progression-charts.md)；
 - 已实现西洋次限推运相位范围搜索领域：`ProgressionSearchOptions`/
   `ProgressionAspectEvent`/`find_progression_aspects`；先用次限时间键
   把目标范围映射为推进范围，再按换算后的推进步长复用
@@ -978,7 +989,7 @@ ctest --test-dir build-app --output-on-failure
   需新数据/大盘种的恒星环/页面、小行星、ACG 与主限；宫制、相位/容许度、
   交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度/日度、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
-  月相时刻、星体升落与中天（星历目标）、三限推运 T I 时间键与相位范围搜索（领域层）、
+  月相时刻、星体升落与中天（星历目标）、三限推运 T I 时间键与相位范围搜索（领域层）、次限/三限推运盘构建（星历目标）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
   古典尊贵、特殊度数、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录与视位置/合相接触（星历目标）
   已在领域补齐，
@@ -1052,13 +1063,14 @@ ctest --test-dir build-app --output-on-failure
   本命与戴维森关系盘的请求 UT1/地点再做一次戴维森中点，两方各得一张；
   尚未接入盘面、输入面板或 LAP；不含两方一次返回两张马盘的高级封装、
   时区/DST/城市库、大圆中点、关系盘或马盘的推运/返照、解释文本；
-- 三限推运 T I 时间键与相位范围搜索已有独立领域 API（ADR-0175、
-  ADR-0189）：`TertiaryProgressionOptions`、`TertiaryProgressionMoment`
-  与 `tertiary_progression_moment` 默认 1 天 = 1 回归月（27.321582 天），
-  可覆盖月长/推进率并支持逆向；`TertiaryProgressionSearchOptions`、
-  `TertiaryProgressionAspectEvent` 与 `find_tertiary_progression_aspects`
-  按 T I 时间键复用流年相位搜索并反算目标日期/年龄月数；尚未接入盘面或
-  LAP；不含 T II/minor/quaternary、三限盘种或页面；
+- 三限推运 T I 时间键、相位范围搜索与推运盘领域构建已有独立领域 API
+  （ADR-0175、ADR-0189、ADR-0193）：`TertiaryProgressionOptions`、
+  `TertiaryProgressionMoment` 与 `tertiary_progression_moment` 默认
+  1 天 = 1 回归月（27.321582 天），可覆盖月长/推进率并支持逆向；
+  `TertiaryProgressionSearchOptions`、`TertiaryProgressionAspectEvent`
+  与 `find_tertiary_progression_aspects` 按 T I 时间键复用流年相位搜索；
+  `build_tertiary_progression_chart` 在推进时刻重建完整星盘；尚未接入
+  应用盘面或 LAP；不含应用三限盘种、页面、T II/minor/quaternary；
 - 西洋古典尊贵已有独立领域 API（ADR-0163）：七古典行星的庙、旺、
   三分、界、十度与陷、弱，三分支持多罗修斯/托勒密体系，界支持埃及/
   托勒密体系；尚未接入 `Chart`、相位、盘面或 LAP；其他围攻口径尚未
@@ -1154,6 +1166,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **次限/三限推运盘领域构建（Progression Charts）（2026-12-28，已实现）**：
+  次限已有时间键与应用双轮页，三限已有 T I 时间键与相位搜索，但缺口仍列
+  “无三限盘种、页面”。本轮新增 `include/qizheng/western_progressions.hpp`
+  与 `src/ephemeris/western_progressions.cpp`，实现
+  `SecondaryProgressionChart`/`TertiaryProgressionChart` 与
+  `build_secondary_progression_chart`/`build_tertiary_progression_chart`；
+  先用既有时间键求推进 TDB；年龄为 0 时沿用本命 UT1/TT，否则由推进 TDB
+  经 `ut1_jd_from_tdb`/`tt_jd_from_tdb` 反算；以推进时刻、本命地点与
+  本命 `ChartOptions` 调用 `build_chart` 重算星体、速度、角度、宫头、
+  落宫与盘内相位；结果保存 `moment` 与 `chart`；不修改既有时间键、
+  `Chart`、应用界面或 LAP。真实 DE440s 测试核对推进时刻/UT1/TT、地点/
+  选项复制、与直接 `build_chart` 相同；零岁沿用本命 UT1/TT 且与本命盘
+  相同；默认拒绝逆向、`allow_converse=true` 得负年龄/更早盘；自定义
+  推进率、非法选项、非有限目标与 provider 失败。未实现应用三限盘/
+  页面、LAP、主限、太阳弧、T II/minor/quaternary 或地点/盘选项覆盖；
+  来源沿用 ADR-0033/0044/0175 与现有星历时间换算。决定见
+  [ADR-0193](docs/adr/0193-western-progression-charts.md) 与
+  `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与全部
+  29 条 LAP 通过。
 - **固定恒星目录与视位置/合相接触（Fixed Stars）（2026-12-28，已实现）**：
   缺口第 20 域“恒星”原为缺，注明二十八宿距星不算此项。公开的
   Yale Bright Star Catalogue, 5th Revised Ed.（BSC5）含 9,110 条记录，
@@ -1973,7 +2004,7 @@ ctest --test-dir build-app --output-on-failure
   现有许可链。优先级建议：P0 宫制、相位/容许度、交点/莉莉丝、时区/城市
   库；P1 小限时度/其他日度法/中世纪、黄道释放其他同宫变体/其他变体、希腊十年扩展、
   其余古典参数（特殊度数、光线围攻已补）；行星时与升落领域已补齐，待接入盘面/LAP 与精化；
-  P2 三限盘与页面（T I 时间键与相位搜索已有）、时空盘页面（戴维森领域 API
+  P2 三限盘与页面（T I 时间键、相位搜索与领域盘构建已有）、时空盘页面（戴维森领域 API
   已有）/马盘页面（领域 API 已有）/重置盘页面（领域 API 已有）/独立
   天象/主限/泛音、恒星环/页面、ACG 与 Java 盘面补齐。详见
   [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)。
@@ -4841,4 +4872,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0190](docs/adr/0190-western-special-degrees.md)
 - [ADR-0191](docs/adr/0191-western-ray-besiegement.md)
 - [ADR-0192](docs/adr/0192-western-fixed-stars.md)
+- [ADR-0193](docs/adr/0193-western-progression-charts.md)
 - [NOTICE.md](NOTICE.md)

@@ -70,6 +70,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 戴维森时空盘领域 API（位于星历目标，未接入盘面）、
 > 马盘领域 API（位于星历目标，未接入盘面）、
 > 三限推运 T I 时间键与相位范围搜索领域 API（未接入盘面）、
+> 次限/三限推运盘构建领域 API（位于星历目标，未接入盘面）、
 > 法达主/子周期领域 API（未接入盘面）、
 > 小限年度/月度/日度领域 API（未接入盘面）、
 > 黄道释放 L1..L4、自动起运、角宫分级与任意黄经起运领域 API（未接入盘面）、
@@ -197,6 +198,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 西洋次限推运时间键：`western::secondary_progression_moment` 按 `days_per_year`/`year_days` 把目标 TDB 映射为推进 TDB（默认 1 天 = 1 回归年）；只做映射，不生成星盘；默认拒绝目标早于本命，`allow_converse=true` 时支持逆向（负年龄与提前推进 TDB）；非法输入/选项返回错误；
 - [x] 西洋三限推运时间键（T I）：新增 `TertiaryProgressionOptions`、`TertiaryProgressionMoment` 与 `tertiary_progression_moment`；按 `days_per_month`/`month_days` 把目标 TDB 映射为推进 TDB（默认 1 天 = 1 回归月，27.321582 天；恒星月/朔望月/恒星日键可显式覆盖）；默认拒绝目标早于本命，`allow_converse=true` 时支持逆向（负月数与提前推进 TDB）；只做映射，不生成星盘；不改次限、`Chart`、盘种、应用界面、LAP 或截图；见 [ADR-0175](docs/adr/0175-western-tertiary-progression-time-key.md)；
 - [x] 西洋三限推运相位范围搜索领域：`western::find_tertiary_progression_aspects` 在目标日期范围内查找单个三限推运（T I）星体对本命十曜的精确相位；经 T I 时间键映射后复用流年精确搜索并反算目标日期与年龄月数；`TertiaryProgressionSearchOptions` 给出目标采样步长、事件上限、T I 选项与相位容许度，支持自定义推进率与逆向；真实 DE440s 测试（含默认/自定义推进率、逆向与错误路径）；不改次限搜索、`Chart`、盘种、应用界面、LAP 或截图；见 [ADR-0189](docs/adr/0189-western-tertiary-progression-range-search.md)；
+- [x] 西洋次限/三限推运盘领域构建：新增 `SecondaryProgressionChart`、`TertiaryProgressionChart`、`build_secondary_progression_chart` 与 `build_tertiary_progression_chart`；先用既有时间键求推进 TDB；零岁沿用本命 UT1/TT，其他由推进 TDB 反算 UT1/TT；以推进时刻、本命地点与 `ChartOptions` 调用 `build_chart` 重算星盘；结果保存 `moment` 与 `chart`；实现属于 `qizheng_ephemeris`；不改既有时间键/相位搜索、`Chart`、应用界面、LAP 或截图；真实 DE440s 测试；见 [ADR-0193](docs/adr/0193-western-progression-charts.md)；
 - [x] 西洋次限推运相位范围搜索领域：`western::find_progression_aspects` 在目标日期范围内查找单个推运星体对本命十曜的精确主要相位，经时间键映射后复用流年精确搜索并反算目标日期/年龄；`ProgressionSearchOptions` 显式给出目标采样步长、事件上限与推运选项，支持逆向；桩（顺向/逆向/自定义推进率/错误路径）与真实 DE440s 测试；应用层面板见下条；
 - [x] 西洋太阳弧相位范围搜索领域：`western::find_solar_arc_aspects` 在目标日期范围内查找单个太阳弧方向星体对本命十曜的精确主要相位；把所需太阳弧换算为推进太阳目标黄经，复用流年精确搜索并反算目标日期、年龄、弧与方向黄经；`SolarArcSearchOptions` 给出采样步长、事件上限与压缩率，目标不得早于本命；桩（太阳/月亮方向体、自定义压缩率、错误路径）与真实 DE440s 测试；应用层面板见下条；
 - [x] 应用西洋推运单轮盘：盘种菜单新增“推运”，输入面板第七字段改为流年/推运共享“目标时刻”；推运页按次限时间键与推运目标重算单轮盘，显示本命/目标/推运 UT1、年龄、推运十曜与推运相位；共享目标时刻为空取星盘时刻；
@@ -444,6 +446,12 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   `TertiaryProgressionAspectEvent`：在目标日期范围内搜索单个三限推运
   星体对本命十曜的精确相位，按 T I 时间键反算目标日期与年龄月数；支持
   自定义月长/推进率与逆向；见 [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::build_secondary_progression_chart(...)` /
+  `build_tertiary_progression_chart(...)`：由本命盘与目标 TDB 构建推进
+  时刻的完整星盘（`SecondaryProgressionChart`/`TertiaryProgressionChart`），
+  零岁沿用本命 UT1/TT，其余由推进 TDB 反算 UT1/TT，并保留本命地点与
+  `ChartOptions`；需要链接 `Qizheng::Ephemeris`，见
+  [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::find_progression_aspects(...)` /
   `ProgressionAspectEvent`：在目标日期范围内搜索单个推运星体对本命十曜
   的精确主要相位，按次限时间键反算目标日期与年龄；支持自定义推进率与
@@ -786,6 +794,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0190](docs/adr/0190-western-special-degrees.md)：西洋古典特殊度数（Special Degrees）
 - [ADR-0191](docs/adr/0191-western-ray-besiegement.md)：西洋光线围攻（Ray Besiegement）
 - [ADR-0192](docs/adr/0192-western-fixed-stars.md)：西洋固定恒星表与视位置/合相接触
+- [ADR-0193](docs/adr/0193-western-progression-charts.md)：西洋次限与三限推运盘领域构建
 - [ADR-0127](docs/adr/0127-qizheng-star-pattern-ring-tip.md)：七政星格外环标签点击提示
 - [ADR-0128](docs/adr/0128-qizheng-shensha-ring-tip.md)：七政神煞环标签点击提示
 - [ADR-0129](docs/adr/0129-qizheng-flow-shensha-ring-tip.md)：七政流年神煞环标签点击提示
@@ -812,7 +821,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/APP.md](docs/APP.md)：libliui 应用首版、构建运行、界面口径与限制
 - [docs/JAVA-RENDERING.md](docs/JAVA-RENDERING.md)：Java 版 Moira 排盘渲染的行为参考与对齐状态
 - [docs/LAP.md](docs/LAP.md)：应用 LAP 启动、语义对象、命令、输入注入与截图
-- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、上升/中天、宫位制、本命盘、重置盘、戴维森时空盘、马盘、返照时刻、流年叠盘与相位范围搜索、次限推运时间键与相位搜索、三限推运 T I 时间键与相位搜索、关系盘与组合中点盘（含参考地点宫头法）、固定恒星目录与视位置/合相接触（星历目标）、太阳出没与行星时（星历目标）、月相时刻、星体升落与中天（星历目标）领域与应用返照/流年/推运/组合盘/关系盘/比较盘
+- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、上升/中天、宫位制、本命盘、重置盘、戴维森时空盘、马盘、返照时刻、流年叠盘与相位范围搜索、次限推运时间键与相位搜索、三限推运 T I 时间键与相位搜索、次限/三限推运盘构建（星历目标）、关系盘与组合中点盘（含参考地点宫头法）、固定恒星目录与视位置/合相接触（星历目标）、太阳出没与行星时（星历目标）、月相时刻、星体升落与中天（星历目标）领域与应用返照/流年/推运/组合盘/关系盘/比较盘
 - [docs/ASTRONOMY.md](docs/ASTRONOMY.md)：当前天文归算范围、公式与精度边界
 - [NOTICE.md](NOTICE.md)：第三方来源与许可
 
