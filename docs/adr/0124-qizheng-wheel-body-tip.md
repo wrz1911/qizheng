@@ -23,7 +23,8 @@
 > 大限起岁环标签；[ADR-0131](0131-qizheng-mansion-band-tip.md) 再扩展到
 > 二十八宿带；[ADR-0132](0132-qizheng-house-ring-tip.md) 再扩展到十二宫
 > 环的宫支、星座与人事宫三排标签；[ADR-0133](0133-qizheng-body-label-tip.md)
-> 再扩展到七政星名标签。
+> 再扩展到七政星名标签；[ADR-0134](0134-qizheng-center-tip.md) 最后补
+> 齐中心摘要小圆。
 
 ## 背景
 

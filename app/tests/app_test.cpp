@@ -661,6 +661,78 @@ int main() {
             ++failures;
         }
     }
+    {
+        const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
+        const qizheng::app::PageViewport viewport =
+            qizheng::app::fit_page_viewport(area.width, area.height);
+        const float cx =
+            static_cast<float>(viewport.x +
+                               qizheng::app::kPageWheelCx *
+                                   viewport.scale);
+        const float cy = static_cast<float>(
+            area.y + viewport.y +
+            qizheng::app::kPageWheelCy * viewport.scale);
+        const float outer = static_cast<float>(
+            qizheng::app::kPageWheelRadius * viewport.scale);
+        const auto center_tip =
+            qizheng::app::qizheng_center_tip_at(
+                *view, area, cx, cy);
+        if (!center_tip || !contains(*center_tip, "中心") ||
+            !contains(*center_tip, "命宫") ||
+            !contains(*center_tip, "身宫") ||
+            !contains(*center_tip, "起限") ||
+            qizheng::app::qizheng_center_tip_at(
+                *view, area, cx, cy + outer * 0.20f) ||
+            qizheng::app::qizheng_center_tip_at(
+                *view, area, 10.0f, 50.0f)) {
+            std::puts("center tip hit/miss mismatch");
+            ++failures;
+        }
+        qizheng::app::ShellState tip_state;
+        tip_state.page_area = area;
+        qizheng::app::ShellViews tip_views;
+        tip_views.qizheng = &*view;
+        libliui::core::PointerEvent tip_press;
+        tip_press.type =
+            libliui::core::PointerEventType::press;
+        tip_press.button = libliui::core::PointerButton::left;
+        tip_press.x = cx;
+        tip_press.y = cy;
+        if (!qizheng::app::handle_shell_pointer(
+                tip_state, tip_views, tip_press) ||
+            !contains(tip_state.wheel_tip, "中心") ||
+            !contains(tip_state.wheel_tip, "命宫")) {
+            std::puts("shell center tip did not open");
+            ++failures;
+        }
+        tip_press.x = 10.0f;
+        tip_press.y = 50.0f;
+        if (!qizheng::app::handle_shell_pointer(
+                tip_state, tip_views, tip_press) ||
+            !tip_state.wheel_tip.empty()) {
+            std::puts("shell center tip did not clear");
+            ++failures;
+        }
+        const auto flow_view =
+            qizheng::app::make_chart_view_model(
+                provider, request, kRuleInput, true, 15);
+        if (!flow_view) {
+            std::puts("center flow tip view failed");
+            ++failures;
+        } else {
+            const auto flow_tip =
+                qizheng::app::qizheng_center_tip_at(
+                    *flow_view, area, cx, cy);
+            if (!flow_tip ||
+                !contains(*flow_tip, "小限") ||
+                !contains(*flow_tip, "大限") ||
+                !contains(*flow_tip, "流年") ||
+                !contains(*flow_tip, "15 岁")) {
+                std::puts("center flow tip mismatch");
+                ++failures;
+            }
+        }
+    }
     const auto jd_tt = qizheng::tt_jd_from_tdb(kJd);
     if (!jd_tt) {
         std::fprintf(stderr, "TT: %s\n", jd_tt.error().c_str());

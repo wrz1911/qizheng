@@ -2053,4 +2053,37 @@ std::optional<std::string> wheel_house_ring_tip_at(
     return std::nullopt;
 }
 
+std::optional<std::string> wheel_center_tip_at(
+    const ChartViewModel& view, float cx, float cy, float radius,
+    float scale, float x, float y) {
+    if (!(radius > 0.0f) || !(scale > 0.0f) ||
+        !std::isfinite(cx) || !std::isfinite(cy) ||
+        !std::isfinite(x) || !std::isfinite(y)) {
+        return std::nullopt;
+    }
+    const WheelGeometry geometry =
+        geometry_for(cx, cy, radius, scale,
+                     view.flow_age.has_value());
+    const double dx = static_cast<double>(x) - cx;
+    const double dy = static_cast<double>(y) - cy;
+    if (std::hypot(dx, dy) > geometry.center_disc_radius) {
+        return std::nullopt;
+    }
+    std::string tip = "中心 · " + view.life_palace + " · " +
+                      view.self_palace + " · " + view.limit_age;
+    if (view.flow_age.has_value()) {
+        if (!view.flow_small_limit.empty()) {
+            tip += " · " + view.flow_small_limit;
+        }
+        if (!view.flow_limit_house.empty()) {
+            tip += " · 大限 " + view.flow_limit_house;
+        }
+        if (!view.flow_year.empty()) {
+            tip += " · 流年 " + view.flow_year;
+        }
+        tip += " · " + std::to_string(*view.flow_age) + " 岁";
+    }
+    return tip;
+}
+
 }  // namespace qizheng::app

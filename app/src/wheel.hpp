@@ -74,4 +74,11 @@ limit_ring_age_angle(const ChartViewModel& view, double age);
     const ChartViewModel& view, float cx, float cy, float radius,
     float scale, float x, float y);
 
+/// 在给定圆心的页面坐标中命中中心小圆（`0.14R`），返回“中心 · 命宫 ·
+/// 身宫 · 起限”，选中流年时追加小限、大限、流年与虚岁。不命中中心
+/// 小圆之外。
+[[nodiscard]] std::optional<std::string> wheel_center_tip_at(
+    const ChartViewModel& view, float cx, float cy, float radius,
+    float scale, float x, float y);
+
 }  // namespace qizheng::app

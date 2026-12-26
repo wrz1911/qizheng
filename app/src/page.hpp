@@ -67,4 +67,10 @@ struct PageViewport {
     const ChartViewModel& view, const libliui::core::Rect& area,
     float x, float y);
 
+/// 返回窗口坐标处命中的中心摘要提示文本；只命中中心小圆（`0.14R`），
+/// 给出命宫、身宫与起限，选中流年时追加小限、大限、流年与虚岁。
+[[nodiscard]] std::optional<std::string> qizheng_center_tip_at(
+    const ChartViewModel& view, const libliui::core::Rect& area,
+    float x, float y);
+
 }  // namespace qizheng::app
