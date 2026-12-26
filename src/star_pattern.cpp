@@ -529,6 +529,43 @@ constexpr std::array<SunMoonHouseTarget, 12> kSunMoonHouseTargets = {{
      StarPatternNature::Inauspicious},
 }};
 
+/// GoodStar 参数化第一组的“某星/某主”变体。
+/// 目标取该宫宫主星当前所在宫；正式七宫按原典用“命主/财星/田主/官星/
+/// 福星/妻主/嗣星”，忌格五宫沿用 Java 短名“奴星/疾星/迁星/兄星/相星”。
+struct SunMoonStarTarget {
+    House house;
+    std::string_view arch_name;
+    std::string_view flank_name;
+    StarPatternNature nature;
+};
+
+constexpr std::array<SunMoonStarTarget, 12> kSunMoonStarTargets = {{
+    {House::Life, "日月拱命主", "日月夹命主",
+     StarPatternNature::Auspicious},
+    {House::Wealth, "日月拱财星", "日月夹财星",
+     StarPatternNature::Auspicious},
+    {House::Property, "日月拱田主", "日月夹田主",
+     StarPatternNature::Auspicious},
+    {House::Career, "日月拱官星", "日月夹官星",
+     StarPatternNature::Auspicious},
+    {House::Fortune, "日月拱福星", "日月夹福星",
+     StarPatternNature::Auspicious},
+    {House::Spouse, "日月拱妻主", "日月夹妻主",
+     StarPatternNature::Auspicious},
+    {House::Children, "日月拱嗣星", "日月夹嗣星",
+     StarPatternNature::Auspicious},
+    {House::Servants, "日月拱奴星", "日月夹奴星",
+     StarPatternNature::Inauspicious},
+    {House::Health, "日月拱疾星", "日月夹疾星",
+     StarPatternNature::Inauspicious},
+    {House::Travel, "日月拱迁星", "日月夹迁星",
+     StarPatternNature::Inauspicious},
+    {House::Siblings, "日月拱兄星", "日月夹兄星",
+     StarPatternNature::Inauspicious},
+    {House::Appearance, "日月拱相星", "日月夹相星",
+     StarPatternNature::Inauspicious},
+}};
+
 /// 日月拱夹神煞条目对上下文的依赖。
 enum class SunMoonShenshaNeed : std::uint8_t {
     Year,
@@ -2019,7 +2056,6 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
         add("风雷鼓舞", "水在巳、火在卯、命宫在辰");
     }
     // GoodStar 参数化条目第一组：日月拱某宫、日月夹某宫。
-    // 仅展开宫位；原文附带的“某星/某主”变体尚未计。
     for (const SunMoonHouseTarget& target : kSunMoonHouseTargets) {
         const auto branch =
             branch_of_house(target.house, chart.life.palace);
@@ -2036,6 +2072,34 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
             matches.push_back(StarPatternMatch{
                 target.flank_name,
                 "日、月分居目标宫两侧相邻宫（顺序不限；宫主星未计）",
+                target.nature});
+        }
+    }
+    // 第一组的“某星/某主”变体：拱夹该宫宫主星当前所在宫。
+    for (const SunMoonStarTarget& target : kSunMoonStarTargets) {
+        const auto house_branch =
+            branch_of_house(target.house, chart.life.palace);
+        if (!house_branch) {
+            continue;
+        }
+        const auto ruler = branch_ruler(*house_branch);
+        if (!ruler) {
+            continue;
+        }
+        const ChartBodyPosition* position = find_body(chart, *ruler);
+        if (position == nullptr) {
+            continue;
+        }
+        if (sun_moon_straddle_palace(chart, position->palace, 4)) {
+            matches.push_back(StarPatternMatch{
+                target.arch_name,
+                "日、月分居本宫宫主星所在宫两侧四位（顺序不限）",
+                target.nature});
+        }
+        if (sun_moon_straddle_palace(chart, position->palace, 1)) {
+            matches.push_back(StarPatternMatch{
+                target.flank_name,
+                "日、月分居本宫宫主星所在宫两侧相邻宫（顺序不限）",
                 target.nature});
         }
     }

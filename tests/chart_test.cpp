@@ -1732,12 +1732,16 @@ int main() {
                     return static_cast<qizheng::EarthlyBranch>(index);
                 };
             const auto sun_moon_family_names =
-                [](const std::vector<qizheng::StarPatternMatch>& hits) {
+                [&](const std::vector<qizheng::StarPatternMatch>& hits) {
                     std::vector<std::string_view> names;
                     for (const qizheng::StarPatternMatch& hit : hits) {
-                        if (hit.name.starts_with("日月拱") ||
-                            hit.name.starts_with("日月夹")) {
-                            names.push_back(hit.name);
+                        for (const SunMoonHouseCase& candidate :
+                             sun_moon_house_cases) {
+                            if (hit.name == candidate.arch_name ||
+                                hit.name == candidate.flank_name) {
+                                names.push_back(hit.name);
+                                break;
+                            }
                         }
                     }
                     return names;
@@ -1810,6 +1814,194 @@ int main() {
                      .empty()) {
                 std::puts("non-straddling sun-moon matched expansion");
                 ++failures;
+            }
+        }
+        {
+            struct SunMoonStarCase {
+                qizheng::House house;
+                std::string_view arch_name;
+                std::string_view flank_name;
+                qizheng::StarPatternNature nature;
+            };
+            constexpr std::array<SunMoonStarCase, 12>
+                sun_moon_star_cases = {{
+                    {qizheng::House::Life, "日月拱命主",
+                     "日月夹命主",
+                     qizheng::StarPatternNature::Auspicious},
+                    {qizheng::House::Wealth, "日月拱财星",
+                     "日月夹财星",
+                     qizheng::StarPatternNature::Auspicious},
+                    {qizheng::House::Property, "日月拱田主",
+                     "日月夹田主",
+                     qizheng::StarPatternNature::Auspicious},
+                    {qizheng::House::Career, "日月拱官星",
+                     "日月夹官星",
+                     qizheng::StarPatternNature::Auspicious},
+                    {qizheng::House::Fortune, "日月拱福星",
+                     "日月夹福星",
+                     qizheng::StarPatternNature::Auspicious},
+                    {qizheng::House::Spouse, "日月拱妻主",
+                     "日月夹妻主",
+                     qizheng::StarPatternNature::Auspicious},
+                    {qizheng::House::Children, "日月拱嗣星",
+                     "日月夹嗣星",
+                     qizheng::StarPatternNature::Auspicious},
+                    {qizheng::House::Servants, "日月拱奴星",
+                     "日月夹奴星",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {qizheng::House::Health, "日月拱疾星",
+                     "日月夹疾星",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {qizheng::House::Travel, "日月拱迁星",
+                     "日月夹迁星",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {qizheng::House::Siblings, "日月拱兄星",
+                     "日月夹兄星",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {qizheng::House::Appearance, "日月拱相星",
+                     "日月夹相星",
+                     qizheng::StarPatternNature::Inauspicious},
+                }};
+            const auto shifted = [](qizheng::EarthlyBranch branch,
+                                    int offset) {
+                constexpr int count = static_cast<int>(
+                    qizheng::kEarthlyBranchCount);
+                int index =
+                    (static_cast<int>(branch) + offset) % count;
+                if (index < 0) {
+                    index += count;
+                }
+                return static_cast<qizheng::EarthlyBranch>(index);
+            };
+            const auto has_name =
+                [](const std::vector<qizheng::StarPatternMatch>& hits,
+                   std::string_view name) {
+                    for (const qizheng::StarPatternMatch& hit : hits) {
+                        if (hit.name == name) {
+                            return true;
+                        }
+                    }
+                    return false;
+                };
+            const auto exact_name =
+                [](const std::vector<qizheng::StarPatternMatch>& hits,
+                   std::string_view name,
+                   qizheng::StarPatternNature nature) {
+                    for (const qizheng::StarPatternMatch& hit : hits) {
+                        if (hit.name == name) {
+                            return hit.nature == nature;
+                        }
+                    }
+                    return false;
+                };
+            std::array<bool, 12> covered{};
+            for (std::size_t case_index = 0;
+                 case_index < sun_moon_star_cases.size();
+                 ++case_index) {
+                const SunMoonStarCase& item =
+                    sun_moon_star_cases[case_index];
+                for (std::size_t life_index = 0;
+                     life_index < qizheng::kEarthlyBranchCount;
+                     ++life_index) {
+                    const auto life_palace =
+                        static_cast<qizheng::EarthlyBranch>(
+                            life_index);
+                    const auto house_branch =
+                        qizheng::branch_of_house(item.house,
+                                                 life_palace);
+                    if (!house_branch) {
+                        std::puts(
+                            "sun-moon star house missing");
+                        ++failures;
+                        continue;
+                    }
+                    const auto ruler =
+                        qizheng::branch_ruler(*house_branch);
+                    if (!ruler) {
+                        std::puts(
+                            "sun-moon star ruler missing");
+                        ++failures;
+                        continue;
+                    }
+                    const auto target =
+                        neutral
+                            .bodies[static_cast<std::size_t>(
+                                *ruler)]
+                            .palace;
+                    if (*ruler == qizheng::ChartBody::Sun ||
+                        *ruler == qizheng::ChartBody::Moon) {
+                        qizheng::Chart chart = neutral;
+                        chart.life.palace = life_palace;
+                        const auto hits =
+                            qizheng::star_patterns(chart);
+                        if (has_name(hits, item.arch_name) ||
+                            has_name(hits, item.flank_name)) {
+                            std::printf(
+                                "self-referential sun-moon star "
+                                "matched: %.*s\n",
+                                static_cast<int>(
+                                    item.arch_name.size()),
+                                item.arch_name.data());
+                            ++failures;
+                        }
+                        continue;
+                    }
+                    for (const bool reverse : {false, true}) {
+                        qizheng::Chart arch = neutral;
+                        arch.life.palace = life_palace;
+                        set_palace(arch, qizheng::ChartBody::Sun,
+                                   shifted(target,
+                                           reverse ? -4 : 4));
+                        set_palace(arch, qizheng::ChartBody::Moon,
+                                   shifted(target,
+                                           reverse ? 4 : -4));
+                        const auto arch_hits =
+                            qizheng::star_patterns(arch);
+                        if (!exact_name(arch_hits, item.arch_name,
+                                        item.nature) ||
+                            has_name(arch_hits, item.flank_name)) {
+                            std::printf(
+                                "sun-moon star arch mismatch: %.*s\n",
+                                static_cast<int>(
+                                    item.arch_name.size()),
+                                item.arch_name.data());
+                            ++failures;
+                        }
+                        qizheng::Chart flank = neutral;
+                        flank.life.palace = life_palace;
+                        set_palace(flank, qizheng::ChartBody::Sun,
+                                   shifted(target,
+                                           reverse ? -1 : 1));
+                        set_palace(flank, qizheng::ChartBody::Moon,
+                                   shifted(target,
+                                           reverse ? 1 : -1));
+                        const auto flank_hits =
+                            qizheng::star_patterns(flank);
+                        if (!exact_name(flank_hits, item.flank_name,
+                                        item.nature) ||
+                            has_name(flank_hits, item.arch_name)) {
+                            std::printf(
+                                "sun-moon star flank mismatch: %.*s\n",
+                                static_cast<int>(
+                                    item.flank_name.size()),
+                                item.flank_name.data());
+                            ++failures;
+                        }
+                        if (exact_name(arch_hits, item.arch_name,
+                                       item.nature) &&
+                            exact_name(flank_hits, item.flank_name,
+                                       item.nature)) {
+                            covered[case_index] = true;
+                        }
+                    }
+                }
+                if (!covered[case_index]) {
+                    std::printf(
+                        "sun-moon star name uncovered: %.*s\n",
+                        static_cast<int>(item.arch_name.size()),
+                        item.arch_name.data());
+                    ++failures;
+                }
             }
         }
         {
