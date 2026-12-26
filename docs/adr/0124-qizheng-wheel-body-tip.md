@@ -22,7 +22,8 @@
 > 流年神煞环标签；[ADR-0130](0130-qizheng-limit-ring-tip.md) 再扩展到
 > 大限起岁环标签；[ADR-0131](0131-qizheng-mansion-band-tip.md) 再扩展到
 > 二十八宿带；[ADR-0132](0132-qizheng-house-ring-tip.md) 再扩展到十二宫
-> 环的宫支、星座与人事宫三排标签。
+> 环的宫支、星座与人事宫三排标签；[ADR-0133](0133-qizheng-body-label-tip.md)
+> 再扩展到七政星名标签。
 
 ## 背景
 

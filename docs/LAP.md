@@ -167,7 +167,7 @@ host 的 grant 提供：
 | `state.chart_kind` | `qizheng`、`western`、`solar-return`、`lunar-return`、`transit`、`progression`、`composite`、`relationship`、`solar-arc` 或 `comparison` |
 | `state.chart_kind_label` | 当前盘种中文名 |
 | `state.menu_open` | 盘种菜单是否展开 |
-| `state.wheel_tip` | 七政/西洋（含比较盘双列）星曜圆点、七政星格外环、神煞环、流年神煞环、大限起岁环、二十八宿带与十二宫环标签点击提示文本；空表示无提示 |
+| `state.wheel_tip` | 七政/西洋（含比较盘双列）星曜圆点、七政星名标签、星格外环、神煞环、流年神煞环、大限起岁环、二十八宿带与十二宫环标签点击提示文本；空表示无提示 |
 | `state.input_open` | 时间/地点面板是否展开 |
 | `state.input_error` | 提交校验/换算错误；空字符串表示无错误 |
 | `state.input_focus` | 文本框焦点：`none`、`time`、`local_time`、`year_pillar`、`month_branch`、`hour_branch`、`latitude`、`longitude`、`flow_age`、`return_target`、`target_time` |
@@ -715,6 +715,12 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   点击宫位排命宫 (810.98,564.02) 为“宫位 · 命宫 · 宫支 申 · 宫主 水”；
   点击圆心与 (10,50) 均为空；命中宫环 `0.17R–0.34R` 内按宫界扇区与
   标签半径三排区分，不命中环带之外；
+- 七政星名标签提示的 LAP 验证：默认七政页点击日星名标签中心
+  (917,281) 后 `state.wheel_tip` 为“日 · 奴仆·卯 · 氐土 13.25° ·
+  黄经 238.92°”，点击月星名标签中心 (892,268) 为“月 · 奴仆·卯 ·
+  房日 4.74° · 黄经 246.70° · 庙旺 喜”；点击 (10,50) 后为空；星名
+  标签与对应星曜圆点返回同一文本，命中矩形按绘制时三层标签半径与
+  实测宽度生成；
 - 卦气昼夜的 LAP 验证：打开面板后点击 `input.day.night`，
   `state.input_day_birth` 为 `night` 而 `state.day_birth` 仍为 `day`；
   点击 `input.apply` 后 `state.day_birth` 为 `night`、`state.guaqi` 以

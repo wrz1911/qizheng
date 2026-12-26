@@ -1339,9 +1339,27 @@ struct MansionLabel {
     return LIBLIUI_RESULT_OK;
 }
 
+[[nodiscard]] std::string body_tip_text(const BodyRow& row) {
+    std::string tip = row.name;
+    if (!row.house.empty() || !row.branch.empty()) {
+        tip += " · " + row.house + "·" + row.branch;
+    }
+    if (!row.mansion.empty()) {
+        tip += " · " + row.mansion + " " + row.mansion_degree + "°";
+    }
+    if (!row.longitude.empty() && row.longitude != "—") {
+        tip += " · 黄经 " + row.longitude;
+    }
+    if (!row.dignity.empty() && row.dignity != "—") {
+        tip += " · 庙旺 " + row.dignity;
+    }
+    return tip;
+}
+
 [[nodiscard]] libliui_result draw_body_markers(
     const Canvas& canvas, const ChartViewModel& view, const Theme& theme,
-    const WheelGeometry& geometry) {
+    const WheelGeometry& geometry,
+    std::vector<WheelTipRegion>* regions) {
     std::vector<Marker> markers;
     markers.reserve(kChartBodyCount);
     for (std::size_t index = 0; index < kChartBodyCount; ++index) {
@@ -1456,6 +1474,23 @@ struct MansionLabel {
                 view.rows[marker.row_index].name, marker.style);
             result != LIBLIUI_RESULT_OK) {
             return result;
+        }
+        if (regions != nullptr) {
+            const auto metrics = canvas.text_metrics(marker.style);
+            if (!metrics) {
+                return metrics.error().code;
+            }
+            const double text_height =
+                static_cast<double>(metrics->ascent + metrics->descent);
+            const double padding = 0.5 * geometry.scale;
+            regions->push_back(WheelTipRegion{
+                {static_cast<float>(
+                     label_point.x - marker.width * 0.5 - padding),
+                 static_cast<float>(
+                     label_point.y - text_height * 0.5 - padding),
+                 static_cast<float>(marker.width + 2.0 * padding),
+                 static_cast<float>(text_height + 2.0 * padding)},
+                body_tip_text(view.rows[marker.row_index])});
         }
     }
     return LIBLIUI_RESULT_OK;
@@ -1740,7 +1775,8 @@ libliui_result draw_chart_wheel_at(const Canvas& canvas,
         return result;
     }
     if (const auto result =
-            draw_body_markers(canvas, view, theme, geometry);
+            draw_body_markers(canvas, view, theme, geometry,
+                              shensha_regions);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -1780,22 +1816,8 @@ std::optional<std::string> wheel_body_tip_at(
     if (best_index < 0) {
         return std::nullopt;
     }
-    const BodyRow& row =
-        view.rows[static_cast<std::size_t>(best_index)];
-    std::string tip = row.name;
-    if (!row.house.empty() || !row.branch.empty()) {
-        tip += " · " + row.house + "·" + row.branch;
-    }
-    if (!row.mansion.empty()) {
-        tip += " · " + row.mansion + " " + row.mansion_degree + "°";
-    }
-    if (!row.longitude.empty() && row.longitude != "—") {
-        tip += " · 黄经 " + row.longitude;
-    }
-    if (!row.dignity.empty() && row.dignity != "—") {
-        tip += " · 庙旺 " + row.dignity;
-    }
-    return tip;
+    return body_tip_text(
+        view.rows[static_cast<std::size_t>(best_index)]);
 }
 
 std::optional<std::string> wheel_star_pattern_tip_at(

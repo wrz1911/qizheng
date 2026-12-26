@@ -17,6 +17,8 @@
 > 后续：[ADR-0129](0129-qizheng-flow-shensha-ring-tip.md) 把同一绘制时
 > 命中矩形机制扩展到流年神煞环；本 ADR 的出生神煞环范围与此处未实现
 > 边界不变。
+> [ADR-0133](0133-qizheng-body-label-tip.md) 再把星名标签加入同一命中
+> 矩形列表。
 
 ## 背景
 
