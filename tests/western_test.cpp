@@ -458,6 +458,12 @@ public:
         kStubLongitudes;
     std::array<double, qizheng::western::kBodyCount> speeds =
         kStubSpeeds;
+    std::array<double, 3> lunar_longitudes = {
+        345.2702251557569, 344.34121337076607, 236.662567000886};
+    std::array<double, 3> lunar_speeds = {-0.05, -0.04, 0.11};
+    bool fail_lunar_points = false;
+    bool fail_lunar_points_before = false;
+    bool fail_lunar_points_after = false;
 
     std::expected<qizheng::StateVector, std::string>
     barycentric_state(qizheng::Body, double) const override {
@@ -484,8 +490,23 @@ public:
     }
 
     std::expected<qizheng::LunarPoints, std::string>
-    lunar_points(double) const override {
-        return std::unexpected("stub lunar points are not used");
+    lunar_points(double jd_tdb) const override {
+        if (fail_lunar_points) {
+            return std::unexpected("stub lunar points failure");
+        }
+        if (fail_lunar_points_before && jd_tdb < kStubBaseJd) {
+            return std::unexpected("stub lunar before failure");
+        }
+        if (fail_lunar_points_after && jd_tdb > kStubBaseJd) {
+            return std::unexpected("stub lunar after failure");
+        }
+        std::array<double, 3> result{};
+        for (std::size_t index = 0; index < result.size(); ++index) {
+            result[index] = normalize_degrees(
+                lunar_longitudes[index] +
+                lunar_speeds[index] * (jd_tdb - kStubBaseJd));
+        }
+        return qizheng::LunarPoints{result[0], result[1], result[2]};
     }
 };
 
@@ -1014,6 +1035,154 @@ int main() {
             ++failures;
         }
     }
+
+    constexpr std::array<std::string_view, 3> kLunarPointNames = {
+        "北交点", "南交点", "莉莉丝",
+    };
+    for (std::size_t index = 0; index < kLunarPointNames.size(); ++index) {
+        const auto kind = static_cast<qizheng::western::LunarPointKind>(
+            index);
+        if (qizheng::western::lunar_point_name(kind) !=
+            kLunarPointNames[index]) {
+            std::fprintf(stderr, "lunar point %zu name mismatch\n",
+                         index);
+            ++failures;
+        }
+    }
+    if (!qizheng::western::lunar_point_name(
+             static_cast<qizheng::western::LunarPointKind>(99))
+             .empty()) {
+        std::puts("unknown lunar point name should be empty");
+        ++failures;
+    }
+
+    struct ExpectedLunarPoint {
+        qizheng::western::LunarPointKind kind;
+        double longitude_deg;
+        double speed_deg_per_day;
+        bool retrograde;
+        qizheng::western::ZodiacSign sign;
+        double degree_in_sign;
+        std::uint8_t house;
+    };
+    constexpr std::array<ExpectedLunarPoint, 3> kLunarTrue = {{
+        {qizheng::western::LunarPointKind::NorthNode,
+         345.2702251557569, -0.05, true,
+         qizheng::western::ZodiacSign::Pisces, 15.2702251557569, 1},
+        {qizheng::western::LunarPointKind::SouthNode,
+         165.2702251557569, -0.05, true,
+         qizheng::western::ZodiacSign::Virgo, 15.2702251557569, 7},
+        {qizheng::western::LunarPointKind::MeanLilith,
+         236.662567000886, 0.11, false,
+         qizheng::western::ZodiacSign::Scorpio, 26.662567000886, 9},
+    }};
+    constexpr std::array<ExpectedLunarPoint, 3> kLunarMean = {{
+        {qizheng::western::LunarPointKind::NorthNode,
+         344.34121337076607, -0.04, true,
+         qizheng::western::ZodiacSign::Pisces, 14.34121337076607, 1},
+        {qizheng::western::LunarPointKind::SouthNode,
+         164.34121337076607, -0.04, true,
+         qizheng::western::ZodiacSign::Virgo, 14.34121337076607, 7},
+        {qizheng::western::LunarPointKind::MeanLilith,
+         236.662567000886, 0.11, false,
+         qizheng::western::ZodiacSign::Scorpio, 26.662567000886, 9},
+    }};
+    const auto check_lunar_points =
+        [&](qizheng::western::NodeModel model,
+            const std::array<ExpectedLunarPoint, 3>& expected,
+            const char* label) {
+            const auto points = qizheng::western::lunar_point_positions(
+                provider, kStubBaseJd, beijing_houses, model);
+            if (!points) {
+                std::fprintf(stderr, "%s lunar points: %s\n", label,
+                             points.error().c_str());
+                ++failures;
+                return;
+            }
+            if (!near_abs(points->jd_tdb, kStubBaseJd, 0.0) ||
+                points->node_model != model) {
+                std::fprintf(stderr, "%s lunar point header mismatch\n",
+                             label);
+                ++failures;
+            }
+            for (std::size_t index = 0; index < expected.size();
+                 ++index) {
+                const auto& actual = points->positions[index];
+                const auto& want = expected[index];
+                if (actual.kind != want.kind ||
+                    !near_abs(actual.longitude_deg,
+                              want.longitude_deg, 1e-9) ||
+                    !near_abs(actual.speed_deg_per_day,
+                              want.speed_deg_per_day, 1e-9) ||
+                    actual.retrograde != want.retrograde ||
+                    actual.zodiac.sign != want.sign ||
+                    !near_abs(actual.zodiac.degree_in_sign,
+                              want.degree_in_sign, 1e-9) ||
+                    actual.house != want.house) {
+                    std::fprintf(stderr,
+                                 "%s lunar point %zu mismatch\n",
+                                 label, index);
+                    ++failures;
+                }
+            }
+        };
+    check_lunar_points(qizheng::western::NodeModel::TrueNode,
+                       kLunarTrue, "true node");
+    check_lunar_points(qizheng::western::NodeModel::MeanNode,
+                       kLunarMean, "mean node");
+
+    failures += expect_error(
+        "lunar points non-finite time",
+        qizheng::western::lunar_point_positions(
+            provider, std::nan(""), beijing_houses,
+            qizheng::western::NodeModel::TrueNode));
+    failures += expect_error(
+        "lunar points invalid node model",
+        qizheng::western::lunar_point_positions(
+            provider, kStubBaseJd, beijing_houses,
+            static_cast<qizheng::western::NodeModel>(99)));
+    qizheng::western::HouseCusps bad_lunar_houses = beijing_houses;
+    bad_lunar_houses.cusp_longitudes_deg[3] = std::nan("");
+    failures += expect_error(
+        "lunar points non-finite house cusp",
+        qizheng::western::lunar_point_positions(
+            provider, kStubBaseJd, bad_lunar_houses,
+            qizheng::western::NodeModel::TrueNode));
+    StubProvider lunar_failing;
+    lunar_failing.fail_lunar_points = true;
+    failures += expect_error(
+        "lunar points central provider failure",
+        qizheng::western::lunar_point_positions(
+            lunar_failing, kStubBaseJd, beijing_houses,
+            qizheng::western::NodeModel::TrueNode));
+    StubProvider lunar_before_failing;
+    lunar_before_failing.fail_lunar_points_before = true;
+    failures += expect_error(
+        "lunar points before provider failure",
+        qizheng::western::lunar_point_positions(
+            lunar_before_failing, kStubBaseJd, beijing_houses,
+            qizheng::western::NodeModel::TrueNode));
+    StubProvider lunar_after_failing;
+    lunar_after_failing.fail_lunar_points_after = true;
+    failures += expect_error(
+        "lunar points after provider failure",
+        qizheng::western::lunar_point_positions(
+            lunar_after_failing, kStubBaseJd, beijing_houses,
+            qizheng::western::NodeModel::TrueNode));
+    StubProvider lunar_non_finite;
+    lunar_non_finite.lunar_longitudes[0] = std::nan("");
+    failures += expect_error(
+        "lunar points non-finite longitude",
+        qizheng::western::lunar_point_positions(
+            lunar_non_finite, kStubBaseJd, beijing_houses,
+            qizheng::western::NodeModel::TrueNode));
+    qizheng::western::HouseCusps uncovered_lunar_houses;
+    uncovered_lunar_houses.cusp_longitudes_deg.fill(0.0);
+    failures += expect_error(
+        "lunar points house coverage",
+        qizheng::western::lunar_point_positions(
+            provider, kStubBaseJd, uncovered_lunar_houses,
+            qizheng::western::NodeModel::TrueNode));
 
     qizheng::western::ChartOptions whole_sign_options;
     whole_sign_options.house_system =

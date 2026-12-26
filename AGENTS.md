@@ -442,6 +442,15 @@ ctest --test-dir build-app --output-on-failure
   `aspect_orbs`，默认仍只搜索主相位；给定次相位容许度后将其加入精确
   搜索目标，不按该值截断事件。默认相位集合、应用界面、LAP 与截图不变；
   见 [ADR-0156](docs/adr/0156-western-secondary-aspects.md)；
+- 已实现西洋交点与平莉莉丝虚点领域：新增 `NodeModel`（真/平交点，
+  由调用方显式选择）、`LunarPointKind`（北交点/南交点/平莉莉丝）、
+  `LunarPointPosition`、`LunarPointSet`、`lunar_point_positions` 与
+  `lunar_point_name`；函数显式接收 TDB 与宫头，调用
+  `provider.lunar_points` 的中心与前/后 ±0.5 天求中心差分速度，
+  南交点为北交点加 180°，莉莉丝取 `mean_apogee_deg`，并计算星座与
+  落宫；输入/覆盖/provider 失败返回错误。不写入 `Chart`、不参与相位，
+  不改现有盘种、界面、LAP 或截图；见
+  [ADR-0158](docs/adr/0158-western-lunar-points.md)；
 - 已实现西洋福点：`western::part_of_fortune(const Chart&)` 按日生
   上升+月−日、夜生上升+日−月求福点，日夜按太阳几何高度判定；校验日月
   位置、真黄赤交角、GAST、地点与上升点；测试见 `qizheng.western`；
@@ -649,9 +658,10 @@ ctest --test-dir build-app --output-on-failure
   功能域，qizheng 为 7 个完整、4 个部分、14 个缺；七政 12 块为 8 有、
   3 部分、1 缺；Java 端盘面/交互差异另列。三家的算法、数据模型、精度
   口径与输出 schema 与本仓库完全不同；我们按新架构自研，只取功能清单，
-  不以其算法/数值/schema 为复现或验收目标。建议顺序是先补宫制、相位/
+  不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
-  需新数据/大盘种的恒星、小行星、ACG 与主限；
+  需新数据/大盘种的恒星、小行星、ACG 与主限；前三项的核心已在领域补齐，
+  输入时区/城市库仍待做；
 - 西洋宫制领域已支持 11 种：Placidus、整宫制、Porphyry、Equal、
   Alcabitius、Campanus、Regiomontanus（ADR-0155）与 Koch、Equal(MC)、
   Morinus、Topocentric（ADR-0157）；应用输入面板的宫制选择器仍只有
@@ -661,6 +671,11 @@ ctest --test-dir build-app --output-on-failure
   `AspectOrbs` 可选字段启用；三类精确相位搜索选项可接收同一容许度
   配置，默认仍只搜索主相位。应用界面与 LAP 仍只使用主相位；入相/出相、
   按星体/相位组合的容许度与按盘种覆写尚未实现；
+- 西洋交点与平莉莉丝虚点领域已新增独立 API（ADR-0158）：显式选择
+  真/平交点，返回北/南交点与平莉莉丝的黄经、中心差分速度、逆行、
+  星座与落宫；尚未接入 `Chart`、相位、盘面或 LAP（独立 API 可按调用方
+  给定宫头计算落宫）；真莉莉丝、近地点、Vertex、宿命点、东升点与
+  日月中点等仍未实现；
 - 尚未实现天体视位置的 Topocentric 视差、IERS EOP/DUT1、本地时区/DST、
   基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、
@@ -715,6 +730,27 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋交点与平莉莉丝虚点（2026-12-26，已实现）**：
+  缺口对照把南北交点与莉莉丝列为 P0“星体与点”缺口；既有
+  `provider.lunar_points` 已返回真升交点、平升交点与平远地点，无需
+  新星历。公开定义核实：真交点为月球瞬时/振动交点，平交点为平滑平均
+  交点；通常所称 Black Moon Lilith 是平月球远地点（Mean Lilith），
+  true Lilith 需另算。新增 `NodeModel`（必须显式选择 TrueNode/MeanNode）
+  与 `LunarPointKind`（NorthNode/SouthNode/MeanLilith）；函数显式接收
+  TDB 与宫头，三次调用 provider 月球点（中心与前后 ±0.5 天）求虚点
+  中心差分速度；南交点为所选北交点加 180°，莉莉丝固定取
+  `mean_apogee_deg`；星座用 `zodiac_position`，落宫用
+  `house_of_longitude`。时间、交点取法、宫头/provider 失败、虚点黄经
+  非有限或宫头不覆盖时返回错误，不静默选择交点或宫位。桩测试核对
+  真/平两种模式的北/南交点、莉莉丝、速度、逆行、星座与落宫及错误
+  路径；真实 DE440s 端到端核对 provider 月球点、速度、星座与落宫。
+  不修改 `Chart`、相位、现有盘种、界面或 LAP；三套构建零警告、CTest
+  （18/18、19/19、19/19）与全部 29 条 LAP 通过。来源：
+  `include/qizheng/western.hpp`、
+  `src/western.cpp`、`tests/western_test.cpp`、
+  `tests/chart_jpl_test.cpp`；决定见
+  [ADR-0158](docs/adr/0158-western-lunar-points.md) 与
+  `docs/WESTERN.md`。
 - **西洋宫制补齐（2026-12-26，已实现）**：
   第三方缺口对照列出的主要宫制中，Koch、Morinus、Topocentric 与
   Equal(MC) 尚未实现。按公开宫制文献与球面几何独立推导：
@@ -3627,4 +3663,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0155](docs/adr/0155-western-house-systems-extension.md)
 - [ADR-0156](docs/adr/0156-western-secondary-aspects.md)
 - [ADR-0157](docs/adr/0157-western-house-systems-completion.md)
+- [ADR-0158](docs/adr/0158-western-lunar-points.md)
 - [NOTICE.md](NOTICE.md)

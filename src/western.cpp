@@ -252,6 +252,10 @@ constexpr std::array<std::string_view, 11> kAspectNames = {
     "半刑",   "五分相",   "补八分相", "补五分相",   "梅花相",
 };
 
+constexpr std::array<std::string_view, 3> kLunarPointNames = {
+    "北交点", "南交点", "莉莉丝",
+};
+
 constexpr std::array<std::pair<AspectKind, double>, 11> kAspects = {{
     {AspectKind::Conjunction, 0.0},
     {AspectKind::Sextile, 60.0},
@@ -415,6 +419,12 @@ std::string_view aspect_name(AspectKind kind) noexcept {
     const std::size_t index = static_cast<std::size_t>(kind);
     return index < kAspectNames.size() ? kAspectNames[index]
                                        : std::string_view{};
+}
+
+std::string_view lunar_point_name(LunarPointKind kind) noexcept {
+    const std::size_t index = static_cast<std::size_t>(kind);
+    return index < kLunarPointNames.size() ? kLunarPointNames[index]
+                                           : std::string_view{};
 }
 
 std::expected<ZodiacPosition, std::string>
@@ -1055,6 +1065,106 @@ part_of_fortune(const Chart& chart) {
         moon->ecliptic.longitude_deg - sun->ecliptic.longitude_deg);
     return normalize_degrees(chart.angles.ascendant_deg +
                              (day_chart ? gap : -gap));
+}
+
+std::expected<LunarPointSet, std::string> lunar_point_positions(
+    const EphemerisProvider& provider, double jd_tdb,
+    const HouseCusps& houses, NodeModel node_model) {
+    if (!std::isfinite(jd_tdb)) {
+        return std::unexpected(
+            "lunar point jd_tdb must be finite");
+    }
+    if (node_model != NodeModel::TrueNode &&
+        node_model != NodeModel::MeanNode) {
+        return std::unexpected("lunar point node model is invalid");
+    }
+    for (const double cusp : houses.cusp_longitudes_deg) {
+        if (!std::isfinite(cusp)) {
+            return std::unexpected(
+                "lunar point house cusps must be finite");
+        }
+    }
+
+    const auto central = provider.lunar_points(jd_tdb);
+    if (!central) {
+        return std::unexpected("lunar points at chart time: " +
+                               central.error());
+    }
+    const auto before = provider.lunar_points(jd_tdb - 0.5);
+    if (!before) {
+        return std::unexpected("lunar points before chart time: " +
+                               before.error());
+    }
+    const auto after = provider.lunar_points(jd_tdb + 0.5);
+    if (!after) {
+        return std::unexpected("lunar points after chart time: " +
+                               after.error());
+    }
+
+    const auto node_longitude = [node_model](
+                                    const LunarPoints& values) noexcept {
+        return node_model == NodeModel::TrueNode
+                   ? values.true_node_deg
+                   : values.mean_node_deg;
+    };
+    const auto point_longitude =
+        [&](const LunarPoints& values,
+            LunarPointKind kind) noexcept {
+            switch (kind) {
+                case LunarPointKind::NorthNode:
+                    return normalize_degrees(node_longitude(values));
+                case LunarPointKind::SouthNode:
+                    return normalize_degrees(
+                        node_longitude(values) + 180.0);
+                case LunarPointKind::MeanLilith:
+                    return normalize_degrees(values.mean_apogee_deg);
+            }
+            return 0.0;
+        };
+
+    constexpr std::array<LunarPointKind, 3> kKinds = {
+        LunarPointKind::NorthNode,
+        LunarPointKind::SouthNode,
+        LunarPointKind::MeanLilith,
+    };
+    constexpr std::array<const char*, 3> kLabels = {
+        "north node", "south node", "lilith",
+    };
+    LunarPointSet result;
+    result.jd_tdb = jd_tdb;
+    result.node_model = node_model;
+    for (std::size_t index = 0; index < kKinds.size(); ++index) {
+        const LunarPointKind kind = kKinds[index];
+        const double before_longitude =
+            point_longitude(*before, kind);
+        const double central_longitude =
+            point_longitude(*central, kind);
+        const double after_longitude =
+            point_longitude(*after, kind);
+        if (!std::isfinite(before_longitude) ||
+            !std::isfinite(central_longitude) ||
+            !std::isfinite(after_longitude)) {
+            return std::unexpected(std::string(kLabels[index]) +
+                                   " longitude must be finite");
+        }
+        const double speed =
+            std::remainder(after_longitude - before_longitude, 360.0);
+        const auto zodiac = zodiac_position(central_longitude);
+        if (!zodiac) {
+            return std::unexpected(std::string(kLabels[index]) +
+                                   " zodiac: " + zodiac.error());
+        }
+        const auto house =
+            house_of_longitude(houses, central_longitude);
+        if (!house) {
+            return std::unexpected(std::string(kLabels[index]) +
+                                   " house: " + house.error());
+        }
+        result.positions[index] = LunarPointPosition{
+            kind, central_longitude, speed, speed < 0.0, *zodiac,
+            *house};
+    }
+    return result;
 }
 
 std::expected<TransitChart, std::string> build_transit_chart(

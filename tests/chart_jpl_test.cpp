@@ -241,6 +241,123 @@ int main() {
                              natal.error().c_str());
                 ++failures;
             } else {
+                {
+                    const auto before_lunar =
+                        ephemeris->lunar_points(kJd - 0.5);
+                    const auto after_lunar =
+                        ephemeris->lunar_points(kJd + 0.5);
+                    if (!before_lunar || !after_lunar) {
+                        std::puts(
+                            "western lunar point before/after provider failed");
+                        ++failures;
+                    } else {
+                        const auto check_lunar =
+                            [&](qizheng::western::NodeModel model,
+                                double north_node_deg) {
+                                const auto points =
+                                    qizheng::western::lunar_point_positions(
+                                        *ephemeris, kJd, natal->houses,
+                                        model);
+                                if (!points) {
+                                    std::fprintf(
+                                        stderr,
+                                        "western lunar points: %s\n",
+                                        points.error().c_str());
+                                    ++failures;
+                                    return;
+                                }
+                                const double north_speed =
+                                    std::remainder(
+                                        (model ==
+                                                 qizheng::western::NodeModel::
+                                                     TrueNode
+                                             ? after_lunar->true_node_deg
+                                             : after_lunar->mean_node_deg) -
+                                            (model ==
+                                                     qizheng::western::NodeModel::
+                                                         TrueNode
+                                                 ? before_lunar
+                                                       ->true_node_deg
+                                                 : before_lunar
+                                                       ->mean_node_deg),
+                                        360.0);
+                                const double lilith_speed =
+                                    std::remainder(
+                                        after_lunar->mean_apogee_deg -
+                                            before_lunar->mean_apogee_deg,
+                                        360.0);
+                                const std::array<double, 3> expected_lon = {
+                                    normalize_degrees(north_node_deg),
+                                    normalize_degrees(
+                                        north_node_deg + 180.0),
+                                    normalize_degrees(
+                                        lunar->mean_apogee_deg),
+                                };
+                                const std::array<double, 3>
+                                    expected_speed = {
+                                        north_speed, north_speed,
+                                        lilith_speed};
+                                const std::array<
+                                    qizheng::western::LunarPointKind, 3>
+                                    expected_kind = {
+                                        qizheng::western::LunarPointKind::
+                                            NorthNode,
+                                        qizheng::western::LunarPointKind::
+                                            SouthNode,
+                                        qizheng::western::LunarPointKind::
+                                            MeanLilith,
+                                    };
+                                if (!near(points->jd_tdb, kJd, 0.0) ||
+                                    points->node_model != model) {
+                                    std::puts(
+                                        "western lunar point header mismatch");
+                                    ++failures;
+                                }
+                                for (std::size_t index = 0;
+                                     index < expected_lon.size();
+                                     ++index) {
+                                    const auto& row =
+                                        points->positions[index];
+                                    const auto zodiac =
+                                        qizheng::western::zodiac_position(
+                                            expected_lon[index]);
+                                    const auto house =
+                                        qizheng::western::house_of_longitude(
+                                            natal->houses,
+                                            expected_lon[index]);
+                                    if (!zodiac || !house ||
+                                        row.kind != expected_kind[index] ||
+                                        !near(row.longitude_deg,
+                                              expected_lon[index],
+                                              1e-9) ||
+                                        !near(row.speed_deg_per_day,
+                                              expected_speed[index],
+                                              1e-9) ||
+                                        row.retrograde !=
+                                            (expected_speed[index] < 0.0) ||
+                                        row.zodiac.sign !=
+                                            zodiac->sign ||
+                                        !near(
+                                            row.zodiac.degree_in_sign,
+                                            zodiac->degree_in_sign,
+                                            1e-9) ||
+                                        row.house != *house) {
+                                        std::fprintf(
+                                            stderr,
+                                            "western lunar point %zu mismatch\n",
+                                            index);
+                                        ++failures;
+                                    }
+                                }
+                            };
+                        check_lunar(
+                            qizheng::western::NodeModel::TrueNode,
+                            lunar->true_node_deg);
+                        check_lunar(
+                            qizheng::western::NodeModel::MeanNode,
+                            lunar->mean_node_deg);
+                    }
+                }
                 const double transit_jd = kJd + 30.0;
                 const auto transit =
                     qizheng::western::build_transit_chart(

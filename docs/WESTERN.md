@@ -202,6 +202,31 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
 该函数的日夜边界是几何地平线，与 Java 采用日出/日落时刻的口径在近
 地平线处可能有小差异；见 [ADR-0064](adr/0064-western-part-of-fortune.md)。
 
+### 月球交点与平莉莉丝（虚点）
+
+`western::lunar_point_positions(provider, jd_tdb, houses, node_model)`
+在指定 TDB 时刻求北交点、南交点与平莉莉丝：
+
+- `NodeModel` 由调用方显式选择：`TrueNode` 取 provider 的
+  `true_node_deg`（由月球瞬时轨道求出的升交点），`MeanNode` 取
+  `mean_node_deg`（平升交点）；不设默认偏好；
+- `LunarPointKind` 为 `NorthNode`、`SouthNode`、`MeanLilith`，结果
+  `positions` 固定按该顺序排列；南交点为所选北交点加 180°；莉莉丝
+  始终取 `provider.lunar_points` 的 `mean_apogee_deg`（平月球远地点，
+  Mean Lilith），不计算 true Lilith；
+- 每个 `LunarPointPosition` 保存黄经、速度、逆行、星座/度数与宫位；
+  速度由 provider 在 `jd_tdb ± 0.5` 天求同一虚点黄经后中心差分，
+  黄经跨越 360° 时用 `remainder` 处理；速度小于 0 为逆行；宫位由传入
+  的 `HouseCusps` 判定；
+- 函数会分别调用 provider 的中心、前、后三次 `lunar_points`；时间非
+  有限、交点取法非法、宫头非有限、任一 provider 调用失败、所选虚点
+  黄经非有限、宫头不覆盖虚点时返回错误；不静默把虚点放入某宫；
+- `lunar_point_name` 返回“北交点”“南交点”“莉莉丝”，未知枚举为空。
+
+虚点目前是独立领域 API：可计算自身落宫，但不写入 `Chart`、不参与相位
+或现有盘种视图、LAP 与界面；见
+[ADR-0158](adr/0158-western-lunar-points.md)。
+
 ### 返照时刻
 
 `western::find_return(provider, body, natal_longitude_deg, target_jd_tdb,
@@ -811,6 +836,14 @@ const qizheng::western::CompositeChart composite =
   - 相位选择与自定义容许度见 `western_test.cpp`。
 - 福点（ADR-0064）：以人工盘（升 100°、日 0°、月 90°、赤道地点）核对
   日生 190°、夜生 10°（阈值 `1e-10°`），并核对非法黄赤交角报错。
+- 月球交点与平莉莉丝（ADR-0158）：
+  - 桩 provider 以固定真/平交点、平远地点与线性速度核对真/平两种模式，
+    包括北/南交点、南交点加 180°、莉莉丝、速度、逆行、星座/度数与落宫，
+    以及三个中文名称和未知枚举名的空值；
+  - 错误路径覆盖非有限时间、非法交点取法、非有限宫头、中心/前后
+    provider 失败、非有限虚点黄经与宫头不覆盖；
+  - 真实 DE440s 在本命盘上核对真/平交点、南交点、平莉莉丝与 provider
+    月球点一致，并核对速度、星座与落宫。
 - 返照与时间尺度：
   - 桩 provider 的线性太阳/太阴速度核对太阳返照、太阴返照、目标时刻
     恰在返照、区间内多个太阴返照的最近选择、无返照、非法体/非有限输入、
@@ -969,6 +1002,9 @@ const qizheng::western::CompositeChart composite =
   福点尚未实现（流年自身/关系第二盘/推运本命福点已接入；比较盘两张
   轮盘各自显示本命福点，十曜表不单列福点行）；
 - 凯龙、谷神、智神、婚神、灶神、恒星与中点；
+- 月球交点与平莉莉丝已有独立领域 API（ADR-0158），但尚未进入
+  `Chart`、相位、现有宫位表、盘种页面或 LAP；真莉莉丝、近地点、
+  Vertex、宿命点、东升点与日月中点等仍未实现；
 - 天体视位置的 Topocentric 视差、观测者高程、IERS EOP/DUT1，以及本地
   时区/夏令时、真太阳时与城市库；
 - 相位只看星体黄经，不含上升/中天/宫头；流年相位只算流年十曜→本命
@@ -1008,6 +1044,11 @@ const qizheng::western::CompositeChart composite =
   [公开宫制说明](https://github.com/g-battaglia/libephemeris/blob/8651f148d91f6a0aee0f3aefc0d9b50071376332/docs/reference/house-systems.md)
   的公式整理；本仓库按上述球面几何独立实现，不复制其代码、数据表或
   资源。
+- 交点真/平口径与平莉莉丝（Mean Lilith，平月球远地点）沿用
+  `qizheng_ephemeris` 的既有月球模型及其 Meeus 平均要素/真交点参考；
+  Mean Lilith 与 true Lilith 的区分另参考
+  [公开远地点说明](https://github.com/g-battaglia/libephemeris/blob/60cd8e52dad37c55788724612788175877d222f9/docs/methodology/interpolated-apogee.md)；
+  本仓库只复用自身月球模型，不复制对应软件的代码、数据表或资源。
 
 详见 [ADR-0016](adr/0016-western-astrology-and-chart-menu.md) 的范围与
 推进顺序。

@@ -234,6 +234,55 @@ build_chart(const EphemerisProvider& provider, const ChartRequest& request);
 [[nodiscard]] std::expected<double, std::string>
 part_of_fortune(const Chart& chart);
 
+/// 月球交点的取法；必须由调用方显式选择，不设默认偏好。
+enum class NodeModel : std::uint8_t {
+    TrueNode,  // 瞬时/振动升交点
+    MeanNode,  // 平升交点
+};
+
+/// 西洋盘虚点类型；`MeanLilith` 是平月球远地点（Mean Lilith）。
+enum class LunarPointKind : std::uint8_t {
+    NorthNode,
+    SouthNode,
+    MeanLilith,
+};
+
+/// 一个虚点的黄经、中心差分速度、逆行标志、星座与落宫。
+struct LunarPointPosition {
+    LunarPointKind kind = LunarPointKind::NorthNode;
+    double longitude_deg = 0.0;
+    /// 黄经速度（度/天），由 provider.lunar_points 在 TDB ±0.5 天的
+    /// 中心差分得到；正值顺行、负值逆行。
+    double speed_deg_per_day = 0.0;
+    bool retrograde = false;
+    ZodiacPosition zodiac{};
+    /// 按调用方提供的宫头判定的宫位，1..12。
+    std::uint8_t house = 1;
+};
+
+/// 交点与莉莉丝结果；`positions` 顺序固定为北交点、南交点、莉莉丝，
+/// 南交点为所选北交点加 180°，莉莉丝始终取平远地点。
+struct LunarPointSet {
+    double jd_tdb = 0.0;
+    NodeModel node_model = NodeModel::TrueNode;
+    std::array<LunarPointPosition, 3> positions{};
+};
+
+/// 求指定 TDB 时刻的月球交点与平莉莉丝，并按 `houses` 判定落宫。
+///
+/// 北/南交点采用 `node_model` 显式选择的真/平交点，莉莉丝固定采用
+/// `provider.lunar_points` 的平远地点（Mean Lilith）；不计算真莉莉丝。
+/// `provider.lunar_points` 在 `jd_tdb` 与 `jd_tdb ± 0.5` 天调用，三次
+/// 调用中用于交点与莉莉丝的黄经必须有限；速度为三点中心差分。`houses`
+/// 的宫头必须有限且覆盖三个虚点；时间、交点取法、宫头或 provider 结果
+/// 非法时返回错误。
+[[nodiscard]] std::expected<LunarPointSet, std::string>
+lunar_point_positions(const EphemerisProvider& provider, double jd_tdb,
+                      const HouseCusps& houses, NodeModel node_model);
+
+/// 虚点名称：北交点、南交点、莉莉丝；未知枚举值为空。
+[[nodiscard]] std::string_view lunar_point_name(LunarPointKind kind) noexcept;
+
 /// 流年叠盘的显式选项。默认使用与本命盘相同的五项主要相位容许度；
 /// 调用方可按流年口径显式覆盖。
 struct TransitOptions {
