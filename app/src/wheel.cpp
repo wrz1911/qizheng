@@ -823,8 +823,8 @@ struct MansionLabel {
         return result;
     }
     // 星格名不绑定宫支，绕整圈等间距排布；全部名称保持正立。初始 8.6，
-    // 按环带宽度与相邻间距逐级选可用字号；首批 144 条均为四字名，可完整
-    // 绕排而不截断。
+    // 按环带宽度与相邻间距逐级选可用字号；命名条目为四字名，日月拱夹
+    // 展开为四至五字名，均按实测宽度完整绕排而不截断。
     constexpr std::array<float, 8> kFontSizes = {
         8.6f, 8.2f, 7.8f, 7.4f, 7.0f, 6.6f, 6.2f, 5.8f};
     const double band_inner = geometry.shensha_outer_radius;

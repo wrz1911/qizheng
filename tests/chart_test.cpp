@@ -1382,6 +1382,15 @@ int main() {
             bool ordered = true;
             bool nature_ok = true;
             for (const qizheng::StarPatternMatch& hit : hits) {
+                if (hit.name.starts_with("日月拱") ||
+                    hit.name.starts_with("日月夹")) {
+                    // 参数化展开由后面的十二宫用例单独核对，
+                    // 不计入 144 条命名条目的固定顺序与分类断言。
+                    if (hit.rule.empty()) {
+                        ordered = false;
+                    }
+                    continue;
+                }
                 if (hit.nature != expected_nature(hit.name)) {
                     nature_ok = false;
                 }
@@ -1642,6 +1651,132 @@ int main() {
                 has_pattern(qizheng::star_patterns(jin_mu_different),
                             "金木同宫")) {
                 std::puts("bafang/jinmu star pattern mismatch");
+                ++failures;
+            }
+        }
+        {
+            struct SunMoonHouseCase {
+                qizheng::House house;
+                std::string_view arch_name;
+                std::string_view flank_name;
+                qizheng::StarPatternNature nature;
+            };
+            constexpr std::array<SunMoonHouseCase, 12>
+                sun_moon_house_cases = {{
+                    {qizheng::House::Life, "日月拱命", "日月夹命",
+                     qizheng::StarPatternNature::Auspicious},
+                    {qizheng::House::Wealth, "日月拱财", "日月夹财",
+                     qizheng::StarPatternNature::Auspicious},
+                    {qizheng::House::Property, "日月拱田", "日月夹田",
+                     qizheng::StarPatternNature::Auspicious},
+                    {qizheng::House::Career, "日月拱官", "日月夹官",
+                     qizheng::StarPatternNature::Auspicious},
+                    {qizheng::House::Fortune, "日月拱福", "日月夹福",
+                     qizheng::StarPatternNature::Auspicious},
+                    {qizheng::House::Spouse, "日月拱妻", "日月夹妻",
+                     qizheng::StarPatternNature::Auspicious},
+                    {qizheng::House::Children, "日月拱嗣", "日月夹嗣",
+                     qizheng::StarPatternNature::Auspicious},
+                    {qizheng::House::Servants, "日月拱奴仆", "日月夹奴仆",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {qizheng::House::Health, "日月拱疾厄", "日月夹疾厄",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {qizheng::House::Travel, "日月拱迁移", "日月夹迁移",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {qizheng::House::Siblings, "日月拱兄弟", "日月夹兄弟",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {qizheng::House::Appearance, "日月拱相貌", "日月夹相貌",
+                     qizheng::StarPatternNature::Inauspicious},
+                }};
+            const auto shifted_branch =
+                [](qizheng::EarthlyBranch branch, int offset) {
+                    constexpr int count =
+                        static_cast<int>(qizheng::kEarthlyBranchCount);
+                    int index =
+                        (static_cast<int>(branch) + offset) % count;
+                    if (index < 0) {
+                        index += count;
+                    }
+                    return static_cast<qizheng::EarthlyBranch>(index);
+                };
+            const auto sun_moon_family_names =
+                [](const std::vector<qizheng::StarPatternMatch>& hits) {
+                    std::vector<std::string_view> names;
+                    for (const qizheng::StarPatternMatch& hit : hits) {
+                        if (hit.name.starts_with("日月拱") ||
+                            hit.name.starts_with("日月夹")) {
+                            names.push_back(hit.name);
+                        }
+                    }
+                    return names;
+                };
+            for (const SunMoonHouseCase& item : sun_moon_house_cases) {
+                const auto target = qizheng::branch_of_house(
+                    item.house, qizheng::EarthlyBranch::Zi);
+                if (!target) {
+                    std::puts("sun-moon house target missing");
+                    ++failures;
+                    continue;
+                }
+                for (const bool reverse : {false, true}) {
+                    qizheng::Chart arch = neutral;
+                    arch.life.palace = qizheng::EarthlyBranch::Zi;
+                    set_palace(arch, qizheng::ChartBody::Sun,
+                               shifted_branch(*target, reverse ? -4 : 4));
+                    set_palace(arch, qizheng::ChartBody::Moon,
+                               shifted_branch(*target, reverse ? 4 : -4));
+                    const auto arch_hits = qizheng::star_patterns(arch);
+                    const auto arch_names =
+                        sun_moon_family_names(arch_hits);
+                    bool arch_nature = false;
+                    for (const qizheng::StarPatternMatch& hit :
+                         arch_hits) {
+                        if (hit.name == item.arch_name) {
+                            arch_nature = hit.nature == item.nature;
+                        }
+                    }
+                    if (arch_names.size() != 1 ||
+                        arch_names[0] != item.arch_name ||
+                        !arch_nature) {
+                        std::puts("sun-moon arch star pattern mismatch");
+                        ++failures;
+                    }
+
+                    qizheng::Chart flank = neutral;
+                    flank.life.palace = qizheng::EarthlyBranch::Zi;
+                    set_palace(flank, qizheng::ChartBody::Sun,
+                               shifted_branch(*target, reverse ? -1 : 1));
+                    set_palace(flank, qizheng::ChartBody::Moon,
+                               shifted_branch(*target, reverse ? 1 : -1));
+                    const auto flank_hits =
+                        qizheng::star_patterns(flank);
+                    const auto flank_names =
+                        sun_moon_family_names(flank_hits);
+                    bool flank_nature = false;
+                    for (const qizheng::StarPatternMatch& hit :
+                         flank_hits) {
+                        if (hit.name == item.flank_name) {
+                            flank_nature = hit.nature == item.nature;
+                        }
+                    }
+                    if (flank_names.size() != 1 ||
+                        flank_names[0] != item.flank_name ||
+                        !flank_nature) {
+                        std::puts("sun-moon flank star pattern mismatch");
+                        ++failures;
+                    }
+                }
+            }
+            qizheng::Chart not_straddling = neutral;
+            not_straddling.life.palace = qizheng::EarthlyBranch::Zi;
+            set_palace(not_straddling, qizheng::ChartBody::Sun,
+                       qizheng::EarthlyBranch::Chen);
+            set_palace(not_straddling, qizheng::ChartBody::Moon,
+                       qizheng::EarthlyBranch::Si);
+            if (!sun_moon_family_names(
+                     qizheng::star_patterns(not_straddling))
+                     .empty()) {
+                std::puts("non-straddling sun-moon matched expansion");
                 ++failures;
             }
         }

@@ -251,17 +251,18 @@ host 的 grant 提供：
 `state.day_birth` 与 `state.guaqi` 反映已提交的昼夜和卦气摘要；日月宫
 来自当前命盘。
 `state.star_patterns` 由当前命盘调用
-`star_patterns(chart, StarPatternContext{month_branch, day_birth, year_stem, year_branch})`
+`star_patterns(chart, StarPatternContext{month_branch, day_birth, year_stem, year_branch, hour_branch})`
 生成（月支取当前四柱/节气月支或显式规则输入，昼夜取已提交值，年柱取
-当前活动年柱），只含
-当前 144 条规则的命中名（第十二批的孤月独明/木月清贵另由命盘日月黄经
-差判定月相，缺黄经时不命中）；页面按吉格/忌格/未分分组显示左栏摘要
+当前活动年柱，时支取当前命盘时支），含
+144 条命名规则与 24 个日月拱夹宫参数化展开（共 168 个可命中项；第十二批
+的孤月独明/木月清贵另由命盘日月黄经差判定月相，缺黄经时不命中）；
+页面按吉格/忌格/未分分组显示左栏摘要
 （最多八行，超过八行以“…”截断），`state.star_pattern_summary` 以换行
 连接这些非空摘要行，该状态与 `state.star_patterns` 分别保留展示文本
 与完整名单供 LAP 核对；`state.star_pattern_natures`
 按同一顺序给出 `吉`/`忌`/`未分`。无命中时名单状态为空，页面与摘要状态
 显示
-“星格：无命中（首批 144 条规则）”；七政视图不可用时名单与摘要状态
+“星格：无命中（144 条命名规则与日月拱夹展开）”；七政视图不可用时名单与摘要状态
 同样为空。该状态与
 `state.guaqi` 一样由当前七政视图给出，不随盘种菜单切换自动清空。
 `state.flow_age`、`state.flow_year`、`state.flow_limit_house`、
@@ -647,6 +648,7 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   第二十七批的命坐两歧不命中默认示例盘，身坐两歧命中（未分）；
   第二十八批的八杀朝天/金木同宫在默认示例盘上不命中；
   第二十九批的五星随月/五曜随阳在默认昼生示例盘上不命中；
+  参数化第一组日月拱夹十二宫在默认昼生示例盘上不命中；
   18 条名单与吉忌序列按新规则更新；
   重拍默认、
   流年虚岁、四柱、盘种菜单与输入面板图，核对左栏神煞规则、盘圈神煞环

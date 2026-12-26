@@ -184,12 +184,14 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
   文件不再细分机读条件。
 - 实现：当前 144 条可由 `Chart`、日月黄经月相、七政/四余黄道连续、
   年柱神煞、月支/时支斗杓神煞与显式出生月支/昼夜/时支上下文判定的
-  规则编码于
+  命名规则，以及参数化第一组“日月拱某宫、日月夹某宫”按十二人事宫
+  展开的 24 个实例（吉 14、忌 10）编码于
   [`../src/star_pattern.cpp`](../src/star_pattern.cpp)，API 为
   `qizheng::star_patterns(chart, StarPatternContext{month_branch, day_birth, year_stem, year_branch, hour_branch})`
   （单参数重载以空上下文调用）；规则原文对照、取义与未实现边界见
   [STAR_PATTERNS.md](STAR_PATTERNS.md)。144 个命名星格条目已全部实现；
-  7 组参数化条目尚未实现；吉/忌/未分只按来源篇名中的“合格”“忌格/愚格”
+  参数化第一组已按十二人事宫展开，其余 6 组与第一组星主变体尚未实现；
+  吉/忌/未分只按来源篇名中的“合格”“忌格/愚格”
   标注（ADR-0075），不作强弱推断；本轮不生成派生 C++ 字符串表，直接
   保留原文件。
 - 年干/年支神煞类星格（刃临妻位、刃雄守命、地雌战室、天狗临儿、
@@ -254,6 +256,11 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
   其明确意图实现。取义与分类见
   [STAR_PATTERNS.md](STAR_PATTERNS.md) 与
   [ADR-0114](adr/0114-qizheng-star-patterns-leading-sun-moon.md)。
+- 参数化第一组的日月拱夹按十二人事宫展开为 24 个实例：拱取日月在目标
+  宫支两侧各四位，夹取两侧各一位，顺序不限；命、财、田、官、福、妻、嗣
+  为吉，奴仆、疾厄、迁移、兄弟、相貌为忌；“某星/某主”变体未计。取义
+  与分类见 [STAR_PATTERNS.md](STAR_PATTERNS.md) 与
+  [ADR-0115](adr/0115-qizheng-star-patterns-sun-moon-houses.md)。
 - 修改说明：`third_party/goodstar/styles.json` 保持逐字节不变；规则实现
   是独立 C++ 条件，不复制 Moira GPL 代码或资源。
 
@@ -286,7 +293,8 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
   [HUAYAO.md](HUAYAO.md)。
 - 神煞 99 张表、七条规则与干神/卦气见 [SHENSHA.md](SHENSHA.md)。
 - 星格 `styles.json` 已导入（144 个命名星格、7 组参数化条目），当前
-  144 条规则见 [STAR_PATTERNS.md](STAR_PATTERNS.md)；其余条目尚未实现。
+  144 条命名规则与日月拱夹宫展开见 [STAR_PATTERNS.md](STAR_PATTERNS.md)；
+  其余 6 组参数化条目尚未实现。
   更新星格数据时保持 `third_party/goodstar/styles.json` 与固定提交
   原文件逐字节一致；规则表变更后同步更新 [STAR_PATTERNS.md](STAR_PATTERNS.md)。
 - 当前宿制只实现了 `MansionScheme::Shoushi`（授时历黄道宿度）；
@@ -308,7 +316,8 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
 
 以下内容尚未实现，或数据尚未导入，不能视为已实现：
 
-- 《郑氏星案》四十盘；星格 7 组参数化条目（144 条命名规则已全部实现）。
+- 《郑氏星案》四十盘；星格其余 6 组参数化条目与第一组星主变体
+  （144 条命名规则已全部实现，参数化第一组已展开）。
 
 何柏良《中国古代天文基本参考星表》目前只导入了 GoodStar 整理出的 28+2
 距星条目；更广泛的星表内容尚未导入。传播距星数据时仍须同时署名原星表。

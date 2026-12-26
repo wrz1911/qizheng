@@ -232,6 +232,25 @@ namespace {
            *context.day_birth == day_birth;
 }
 
+/// 日、月是否分居目标宫支两侧 `offset` 个宫位（顺序不限）。
+/// `offset=4` 为三合拱宫，`offset=1` 为相邻夹宫。
+[[nodiscard]] bool sun_moon_straddle_palace(
+    const Chart& chart, EarthlyBranch target, int offset) noexcept {
+    const ChartBodyPosition* sun = find_body(chart, ChartBody::Sun);
+    const ChartBodyPosition* moon = find_body(chart, ChartBody::Moon);
+    if (sun == nullptr || moon == nullptr || offset <= 0) {
+        return false;
+    }
+    const int count = static_cast<int>(kEarthlyBranchCount);
+    const int target_index = static_cast<int>(target);
+    const int plus = (target_index + offset) % count;
+    const int minus = (target_index - offset + count) % count;
+    const int sun_index = static_cast<int>(sun->palace);
+    const int moon_index = static_cast<int>(moon->palace);
+    return (sun_index == plus && moon_index == minus) ||
+           (sun_index == minus && moon_index == plus);
+}
+
 [[nodiscard]] std::optional<double> moon_elongation_deg(
     const Chart& chart) noexcept {
     const ChartBodyPosition* sun =
@@ -456,6 +475,35 @@ nature_for(std::string_view name) noexcept {
     }
     return StarPatternNature::Unclassified;
 }
+
+/// GoodStar 参数化条目“日月拱某宫、日月夹某宫”的十二人事宫展开。
+/// 名称取《张果星宗五·日月合格/日月忌格》的条目名；分类按所在篇名。
+struct SunMoonHouseTarget {
+    House house;
+    std::string_view arch_name;
+    std::string_view flank_name;
+    StarPatternNature nature;
+};
+
+constexpr std::array<SunMoonHouseTarget, 12> kSunMoonHouseTargets = {{
+    {House::Life, "日月拱命", "日月夹命", StarPatternNature::Auspicious},
+    {House::Wealth, "日月拱财", "日月夹财", StarPatternNature::Auspicious},
+    {House::Property, "日月拱田", "日月夹田", StarPatternNature::Auspicious},
+    {House::Career, "日月拱官", "日月夹官", StarPatternNature::Auspicious},
+    {House::Fortune, "日月拱福", "日月夹福", StarPatternNature::Auspicious},
+    {House::Spouse, "日月拱妻", "日月夹妻", StarPatternNature::Auspicious},
+    {House::Children, "日月拱嗣", "日月夹嗣", StarPatternNature::Auspicious},
+    {House::Servants, "日月拱奴仆", "日月夹奴仆",
+     StarPatternNature::Inauspicious},
+    {House::Health, "日月拱疾厄", "日月夹疾厄",
+     StarPatternNature::Inauspicious},
+    {House::Travel, "日月拱迁移", "日月夹迁移",
+     StarPatternNature::Inauspicious},
+    {House::Siblings, "日月拱兄弟", "日月夹兄弟",
+     StarPatternNature::Inauspicious},
+    {House::Appearance, "日月拱相貌", "日月夹相貌",
+     StarPatternNature::Inauspicious},
+}};
 
 }  // namespace
 
@@ -1522,6 +1570,27 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
         in_palace(chart, ChartBody::Mars, {EarthlyBranch::Mao}) &&
         chart.life.palace == EarthlyBranch::Chen) {
         add("风雷鼓舞", "水在巳、火在卯、命宫在辰");
+    }
+    // GoodStar 参数化条目第一组：日月拱某宫、日月夹某宫。
+    // 仅展开宫位；原文附带的“某星/某主”变体尚未计。
+    for (const SunMoonHouseTarget& target : kSunMoonHouseTargets) {
+        const auto branch =
+            branch_of_house(target.house, chart.life.palace);
+        if (!branch) {
+            continue;
+        }
+        if (sun_moon_straddle_palace(chart, *branch, 4)) {
+            matches.push_back(StarPatternMatch{
+                target.arch_name,
+                "日、月分居目标宫两侧四位（顺序不限；宫主星未计）",
+                target.nature});
+        }
+        if (sun_moon_straddle_palace(chart, *branch, 1)) {
+            matches.push_back(StarPatternMatch{
+                target.flank_name,
+                "日、月分居目标宫两侧相邻宫（顺序不限；宫主星未计）",
+                target.nature});
+        }
     }
     return matches;
 }

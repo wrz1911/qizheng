@@ -193,7 +193,9 @@ ctest --test-dir build-app --output-on-failure
   见 ADR-0010/ADR-0011/ADR-0012/ADR-0014/ADR-0023/ADR-0024/ADR-0028/
   ADR-0055/ADR-0056 与 SHENSHA.md；
 - 已导入 GoodStar `styles.json`（CC BY 4.0，144 个命名星格与 7 组参数化
-  条目）并实现 144 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
+  条目）并实现 144 条明确星格，另将参数化第一组“日月拱某宫、日月夹某宫”
+  按十二人事宫展开为 24 个实例（共 168 个可命中项）：新增
+  `StarPatternMatch`、`StarPatternContext`
   与 `star_patterns(chart, context)`；按星曜宫支、明确宿度（日躔/月躔等）、
   日月黄经月相、年干/年支神煞、月支/时支斗杓神煞、命/身宫、人事宫及
   显式月支/昼夜/时支判定，
@@ -225,14 +227,16 @@ ctest --test-dir build-app --output-on-failure
   第二十七批 2 条由 ADR-0112 扩充；
   第二十八批 2 条由 ADR-0113 扩充；
   第二十九批 2 条由 ADR-0114 扩充；
+  参数化第一组 24 个实例由 ADR-0115 追加；
   仍不判断命/身度强弱、神煞组合、相位、用神或庙旺加权，
-  也不计算强弱/轻重；其余 7 组参数化条目待后续；星格吉/忌/未分按来源篇名标注，盘圈与左栏摘要按绿/红/
+  也不计算强弱/轻重；其余 6 组参数化条目、第一组星主变体待后续；
+  星格吉/忌/未分按来源篇名标注，盘圈与左栏摘要按绿/红/
   正文着色，LAP 新增 `state.star_pattern_natures` 与
   `state.star_pattern_summary`；应用分组摘要与盘圈星格外环由
   ADR-0053/ADR-0057/ADR-0090 接入；见 ADR-0052、ADR-0053、ADR-0057、
   ADR-0074、ADR-0075、ADR-0077、ADR-0079、ADR-0080、ADR-0082、
   ADR-0083、ADR-0084、ADR-0087、ADR-0088、ADR-0089、ADR-0090、ADR-0094、
-  ADR-0096、ADR-0097、ADR-0098、ADR-0099、ADR-0100、ADR-0101、ADR-0102、ADR-0103、ADR-0104、ADR-0106、ADR-0107、ADR-0108、ADR-0109、ADR-0110、ADR-0111、ADR-0112、ADR-0113、ADR-0114 与
+  ADR-0096、ADR-0097、ADR-0098、ADR-0099、ADR-0100、ADR-0101、ADR-0102、ADR-0103、ADR-0104、ADR-0106、ADR-0107、ADR-0108、ADR-0109、ADR-0110、ADR-0111、ADR-0112、ADR-0113、ADR-0114、ADR-0115 与
   [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
 - 已实现四柱与节气月历法层：`Pillar`、`FourPillars`、
   `FourPillarsOptions`、`LateZiRule`、`pillar_name` 与 `four_pillars`；
@@ -552,7 +556,7 @@ ctest --test-dir build-app --output-on-failure
 - 下一步（尚未实现）：参考地点
   的城市库/可搜索地点列表（取两盘地点预设由 ADR-0045 实现）；主限
   搜索；再按 ADR-0016 继续主限等西洋进阶盘种；同时流年星与
-  行限、星格 7 组参数化条目、输入完善；
+  行限、星格其余 6 组参数化条目、第一组星主变体、输入完善；
   星盘时刻与四柱用时仍为独立输入，统一到带时区/夏令时/真太阳时的单一
   本地出生时间也是后续工作。
 - 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
@@ -562,8 +566,8 @@ ctest --test-dir build-app --output-on-failure
   开启 `QIZHENG_BUILD_APP` 后为 19/19，应用构建 `-Wall -Wextra -Wpedantic`
   零警告；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
-  宿制、日落/月出等身宫法、恩难表的用/仇项、星格 7 组参数化条目与
-  强弱评价，以及大限虚岁到具体
+  宿制、日落/月出等身宫法、恩难表的用/仇项、星格其余 6 组参数化条目、
+  第一组星主变体与强弱评价，以及大限虚岁到具体
   历法日期的时间轴、按当前日期的流年星/now 环、
   行限/顶度；化曜 18 年干化曜、24 表与四规则已在整页显示；
   神煞全部 99 表及十二长生、空亡/孤虚已显示于盘圈神煞环，四煞、隔角、
@@ -595,6 +599,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政星格参数化第一组（日月拱夹十二人事宫）（2026-12-26，已实现）**：
+  新增 24 个实例：命、财、田、官、福、妻、嗣各拱/夹（吉 14），奴仆、
+  疾厄、迁移、兄弟、相貌各拱/夹（忌 10）。目标宫支经
+  `branch_of_house` 取得；拱要求日、月分居目标宫两侧各四位（±4），
+  夹要求位于两侧各一位（±1），顺序不限；只展开宫位，星/主变体与
+  日月拱夹神煞未计。名称表 144、基础用例 114、上下文用例 30 不变；
+  新增十二宫专项循环（12 宫 × 拱/夹 × 2 顺序 = 48 布局）与不相夹拱
+  反例；`star_patterns` 返回 168 个可命中项。无命中文本改为
+  “星格：无命中（144 条命名规则与日月拱夹展开）”。默认显式示例盘与
+  四柱用时图均不命中新增展开，5 张七政截图重拍后逐字节相同。
+  来源：`src/star_pattern.cpp`、`include/qizheng/star_pattern.hpp`、
+  `tests/chart_test.cpp`、`app/src/view_model.cpp`、`app/src/wheel.cpp`；
+  决定见
+  [ADR-0115](docs/adr/0115-qizheng-star-patterns-sun-moon-houses.md)、
+  `docs/STAR_PATTERNS.md`、`docs/APP.md`、`docs/LAP.md`、
+  `docs/GOODSTAR-DATA.md` 与 `docs/JAVA-RENDERING.md`。公开核对：
+  [维基文库·古今图书集成艺术典第571卷](https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7)、
+  [张果星宗·日月合格与日月忌格](https://hhl.cnkgraph.com/Book/%e5%ad%90%e9%83%a8/%e9%a1%9e%e6%9b%b8%e9%a1%9e/%e6%ac%bd%e5%ae%9a%e5%8f%a4%e4%bb%8a%e5%9c%96%e6%9b%b8%e9%9b%86%e6%88%90.%e5%8d%9a%e7%89%a9%e5%bd%99%e7%b7%a8.%e8%97%9d%e8%a1%93%e5%85%b8/14367/KR7a0017_571)。
 - **七政星格第二十九批（五星随月与五曜随阳）（2026-12-26，已实现）**：
   新增 #2 五星随月（五曜连续紧接太阴之后，夜生）、#5 五曜随阳（五曜
   连续紧接太阳之后，昼生），均为吉；144 个命名星格条目至此全部实现。
@@ -2568,4 +2590,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0112](docs/adr/0112-qizheng-star-patterns-two-fork-boundary.md)
 - [ADR-0113](docs/adr/0113-qizheng-star-patterns-bafang-jinmu.md)
 - [ADR-0114](docs/adr/0114-qizheng-star-patterns-leading-sun-moon.md)
+- [ADR-0115](docs/adr/0115-qizheng-star-patterns-sun-moon-houses.md)
 - [NOTICE.md](NOTICE.md)
