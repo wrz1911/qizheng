@@ -1397,7 +1397,15 @@ int main() {
                     hit.name.starts_with("命入") ||
                     hit.name.starts_with("身居") ||
                     hit.name.starts_with("身临") ||
-                    hit.name.starts_with("身入");
+                    hit.name.starts_with("身入") ||
+                    hit.name.starts_with("财") ||
+                    hit.name.starts_with("田") ||
+                    hit.name.starts_with("官") ||
+                    hit.name.starts_with("福") ||
+                    hit.name.starts_with("妻") ||
+                    hit.name.starts_with("子") ||
+                    hit.name.starts_with("嗣") ||
+                    hit.name.starts_with("禄");
                 const bool named_entry =
                     std::find(kNames.begin(), kNames.end(), hit.name) !=
                     kNames.end();
@@ -1919,6 +1927,198 @@ int main() {
                 !collect_ruler_names(no_move_hits, false).empty()) {
                 std::puts("stationary rulers matched house expansion");
                 ++failures;
+            }
+        }
+        {
+            struct HouseLordCase {
+                qizheng::House lord_house;
+                qizheng::House target_house;
+                std::string_view name;
+                qizheng::StarPatternNature nature;
+            };
+            constexpr std::array<HouseLordCase, 67> house_lord_cases = {{
+                // 正格
+                {qizheng::House::Wealth, qizheng::House::Fortune,
+                 "财入福宫", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Wealth, qizheng::House::Spouse,
+                 "财守妻宫", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Wealth, qizheng::House::Wealth,
+                 "财居财位", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Wealth, qizheng::House::Property,
+                 "财入田垣", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Wealth, qizheng::House::Career,
+                 "财居官禄", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Wealth, qizheng::House::Children,
+                 "财星守儿", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Property, qizheng::House::Life,
+                 "田主守命", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Property, qizheng::House::Fortune,
+                 "田入福宫", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Property, qizheng::House::Spouse,
+                 "田守妻宫", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Property, qizheng::House::Wealth,
+                 "田入财垣", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Property, qizheng::House::Property,
+                 "田居田位", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Property, qizheng::House::Career,
+                 "田入官禄", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Property, qizheng::House::Children,
+                 "田居儿位", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Career, qizheng::House::Life,
+                 "官星守命", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Career, qizheng::House::Fortune,
+                 "禄居福位", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Career, qizheng::House::Spouse,
+                 "禄守妻宫", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Career, qizheng::House::Wealth,
+                 "禄守财宫", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Career, qizheng::House::Property,
+                 "官禄临田", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Career, qizheng::House::Career,
+                 "官曜居宫", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Career, qizheng::House::Children,
+                 "禄守儿宫", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Fortune, qizheng::House::Life,
+                 "福星守命", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Fortune, qizheng::House::Fortune,
+                 "福星守福", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Fortune, qizheng::House::Spouse,
+                 "福守妻妾", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Fortune, qizheng::House::Wealth,
+                 "福守财宫", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Fortune, qizheng::House::Property,
+                 "福居田宅", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Fortune, qizheng::House::Career,
+                 "福入禄宫", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Fortune, qizheng::House::Children,
+                 "福守儿宫", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Spouse, qizheng::House::Life,
+                 "妻星守命", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Spouse, qizheng::House::Fortune,
+                 "妻居福德", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Spouse, qizheng::House::Spouse,
+                 "妻居妻位", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Spouse, qizheng::House::Wealth,
+                 "妻守财宫", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Spouse, qizheng::House::Property,
+                 "妻居田宅", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Spouse, qizheng::House::Career,
+                 "妻居禄地", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Spouse, qizheng::House::Children,
+                 "妻守儿宫", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Children, qizheng::House::Life,
+                 "嗣星守命", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Children, qizheng::House::Fortune,
+                 "子居福地", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Children, qizheng::House::Spouse,
+                 "嗣守妻宫", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Children, qizheng::House::Wealth,
+                 "子居财帛", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Children, qizheng::House::Property,
+                 "子入田宫", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Children, qizheng::House::Career,
+                 "子居官禄", qizheng::StarPatternNature::Auspicious},
+                {qizheng::House::Children, qizheng::House::Children,
+                 "子居子位", qizheng::StarPatternNature::Auspicious},
+                // 忌格
+                {qizheng::House::Wealth, qizheng::House::Travel,
+                 "财入迁移", qizheng::StarPatternNature::Inauspicious},
+                {qizheng::House::Wealth, qizheng::House::Health,
+                 "财临疾厄", qizheng::StarPatternNature::Inauspicious},
+                {qizheng::House::Wealth, qizheng::House::Appearance,
+                 "财居相貌", qizheng::StarPatternNature::Inauspicious},
+                {qizheng::House::Wealth, qizheng::House::Siblings,
+                 "财入兄弟", qizheng::StarPatternNature::Inauspicious},
+                {qizheng::House::Property, qizheng::House::Servants,
+                 "田入奴宫", qizheng::StarPatternNature::Inauspicious},
+                {qizheng::House::Property, qizheng::House::Health,
+                 "田居疾厄", qizheng::StarPatternNature::Inauspicious},
+                {qizheng::House::Property, qizheng::House::Appearance,
+                 "田居相貌", qizheng::StarPatternNature::Inauspicious},
+                {qizheng::House::Property, qizheng::House::Siblings,
+                 "田入闲极", qizheng::StarPatternNature::Inauspicious},
+                {qizheng::House::Career, qizheng::House::Servants,
+                 "禄陷奴宫", qizheng::StarPatternNature::Inauspicious},
+                {qizheng::House::Career, qizheng::House::Health,
+                 "禄入疾厄", qizheng::StarPatternNature::Inauspicious},
+                {qizheng::House::Career, qizheng::House::Travel,
+                 "禄守迁移", qizheng::StarPatternNature::Inauspicious},
+                {qizheng::House::Career, qizheng::House::Appearance,
+                 "禄居相貌", qizheng::StarPatternNature::Inauspicious},
+                {qizheng::House::Career, qizheng::House::Siblings,
+                 "禄居闲极", qizheng::StarPatternNature::Inauspicious},
+                {qizheng::House::Fortune, qizheng::House::Servants,
+                 "福陷奴宫", qizheng::StarPatternNature::Inauspicious},
+                {qizheng::House::Fortune, qizheng::House::Health,
+                 "福居厄地", qizheng::StarPatternNature::Inauspicious},
+                {qizheng::House::Fortune, qizheng::House::Travel,
+                 "福入迁移", qizheng::StarPatternNature::Inauspicious},
+                {qizheng::House::Fortune, qizheng::House::Appearance,
+                 "福居相貌", qizheng::StarPatternNature::Inauspicious},
+                {qizheng::House::Spouse, qizheng::House::Servants,
+                 "妻陷奴宫", qizheng::StarPatternNature::Inauspicious},
+                {qizheng::House::Spouse, qizheng::House::Health,
+                 "妻临疾厄", qizheng::StarPatternNature::Inauspicious},
+                {qizheng::House::Spouse, qizheng::House::Travel,
+                 "妻居迁移", qizheng::StarPatternNature::Inauspicious},
+                {qizheng::House::Spouse, qizheng::House::Appearance,
+                 "妻居貌位", qizheng::StarPatternNature::Inauspicious},
+                {qizheng::House::Children, qizheng::House::Servants,
+                 "子入奴宫", qizheng::StarPatternNature::Inauspicious},
+                {qizheng::House::Children, qizheng::House::Health,
+                 "嗣守疾厄", qizheng::StarPatternNature::Inauspicious},
+                {qizheng::House::Children, qizheng::House::Travel,
+                 "嗣居迁移", qizheng::StarPatternNature::Inauspicious},
+                {qizheng::House::Children, qizheng::House::Appearance,
+                 "子居貌位", qizheng::StarPatternNature::Inauspicious},
+                {qizheng::House::Children, qizheng::House::Siblings,
+                 "子居闲极", qizheng::StarPatternNature::Inauspicious},
+            }};
+            for (const HouseLordCase& item : house_lord_cases) {
+                const auto lord_branch =
+                    qizheng::branch_of_house(
+                        item.lord_house, qizheng::EarthlyBranch::Zi);
+                const auto target_branch =
+                    qizheng::branch_of_house(
+                        item.target_house, qizheng::EarthlyBranch::Zi);
+                if (!lord_branch || !target_branch) {
+                    std::puts("house-lord target missing");
+                    ++failures;
+                    continue;
+                }
+                const auto ruler = qizheng::branch_ruler(*lord_branch);
+                if (!ruler) {
+                    std::puts("house-lord ruler missing");
+                    ++failures;
+                    continue;
+                }
+                qizheng::Chart chart = neutral;
+                chart.life.palace = qizheng::EarthlyBranch::Zi;
+                set_palace(chart, *ruler, *target_branch);
+                const auto hits = qizheng::star_patterns(chart);
+                std::vector<std::string_view> names;
+                bool nature_ok = false;
+                for (const qizheng::StarPatternMatch& hit : hits) {
+                    for (const HouseLordCase& candidate :
+                         house_lord_cases) {
+                        if (candidate.lord_house == item.lord_house &&
+                            hit.name == candidate.name) {
+                            names.push_back(hit.name);
+                            break;
+                        }
+                    }
+                    if (hit.name == item.name) {
+                        nature_ok = hit.nature == item.nature;
+                    }
+                }
+                if (names.size() != 1 ||
+                    names[0] != item.name || !nature_ok) {
+                    std::printf(
+                        "house-lord pattern mismatch: %.*s\n",
+                        static_cast<int>(item.name.size()),
+                        item.name.data());
+                    ++failures;
+                }
             }
         }
 
@@ -3012,7 +3212,15 @@ int main() {
                      hit.name.starts_with("命入") ||
                      hit.name.starts_with("身居") ||
                      hit.name.starts_with("身临") ||
-                     hit.name.starts_with("身入"))) {
+                     hit.name.starts_with("身入") ||
+                     hit.name.starts_with("财") ||
+                     hit.name.starts_with("田") ||
+                     hit.name.starts_with("官") ||
+                     hit.name.starts_with("福") ||
+                     hit.name.starts_with("妻") ||
+                     hit.name.starts_with("子") ||
+                     hit.name.starts_with("嗣") ||
+                     hit.name.starts_with("禄"))) {
                     continue;
                 }
                 if (index == kNames.size() ||

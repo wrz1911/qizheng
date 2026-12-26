@@ -535,6 +535,154 @@ constexpr std::array<RulerHouseTarget, 11> kRulerHouseTargets = {{
      StarPatternNature::Inauspicious},
 }};
 
+/// GoodStar 参数化条目“财田官福妻嗣守某宫、入某宫”的宫主星入宫展开。
+/// 宫主星取本宫宫支的宫主；名称按 Java 的公开别名与《十二宫定格》。
+struct HouseLordPattern {
+    House lord_house;
+    House target_house;
+    std::string_view name;
+    StarPatternNature nature;
+};
+
+constexpr std::array<HouseLordPattern, 67> kHouseLordPatterns = {{
+    // 正格：各宫主星入财、田、官、福、妻、嗣、命之吉宫。
+    {House::Wealth, House::Fortune, "财入福宫",
+     StarPatternNature::Auspicious},
+    {House::Wealth, House::Spouse, "财守妻宫",
+     StarPatternNature::Auspicious},
+    {House::Wealth, House::Wealth, "财居财位",
+     StarPatternNature::Auspicious},
+    {House::Wealth, House::Property, "财入田垣",
+     StarPatternNature::Auspicious},
+    {House::Wealth, House::Career, "财居官禄",
+     StarPatternNature::Auspicious},
+    {House::Wealth, House::Children, "财星守儿",
+     StarPatternNature::Auspicious},
+    {House::Property, House::Life, "田主守命",
+     StarPatternNature::Auspicious},
+    {House::Property, House::Fortune, "田入福宫",
+     StarPatternNature::Auspicious},
+    {House::Property, House::Spouse, "田守妻宫",
+     StarPatternNature::Auspicious},
+    {House::Property, House::Wealth, "田入财垣",
+     StarPatternNature::Auspicious},
+    {House::Property, House::Property, "田居田位",
+     StarPatternNature::Auspicious},
+    {House::Property, House::Career, "田入官禄",
+     StarPatternNature::Auspicious},
+    {House::Property, House::Children, "田居儿位",
+     StarPatternNature::Auspicious},
+    {House::Career, House::Life, "官星守命",
+     StarPatternNature::Auspicious},
+    {House::Career, House::Fortune, "禄居福位",
+     StarPatternNature::Auspicious},
+    {House::Career, House::Spouse, "禄守妻宫",
+     StarPatternNature::Auspicious},
+    {House::Career, House::Wealth, "禄守财宫",
+     StarPatternNature::Auspicious},
+    {House::Career, House::Property, "官禄临田",
+     StarPatternNature::Auspicious},
+    {House::Career, House::Career, "官曜居宫",
+     StarPatternNature::Auspicious},
+    {House::Career, House::Children, "禄守儿宫",
+     StarPatternNature::Auspicious},
+    {House::Fortune, House::Life, "福星守命",
+     StarPatternNature::Auspicious},
+    {House::Fortune, House::Fortune, "福星守福",
+     StarPatternNature::Auspicious},
+    {House::Fortune, House::Spouse, "福守妻妾",
+     StarPatternNature::Auspicious},
+    {House::Fortune, House::Wealth, "福守财宫",
+     StarPatternNature::Auspicious},
+    {House::Fortune, House::Property, "福居田宅",
+     StarPatternNature::Auspicious},
+    {House::Fortune, House::Career, "福入禄宫",
+     StarPatternNature::Auspicious},
+    {House::Fortune, House::Children, "福守儿宫",
+     StarPatternNature::Auspicious},
+    {House::Spouse, House::Life, "妻星守命",
+     StarPatternNature::Auspicious},
+    {House::Spouse, House::Fortune, "妻居福德",
+     StarPatternNature::Auspicious},
+    {House::Spouse, House::Spouse, "妻居妻位",
+     StarPatternNature::Auspicious},
+    {House::Spouse, House::Wealth, "妻守财宫",
+     StarPatternNature::Auspicious},
+    {House::Spouse, House::Property, "妻居田宅",
+     StarPatternNature::Auspicious},
+    {House::Spouse, House::Career, "妻居禄地",
+     StarPatternNature::Auspicious},
+    {House::Spouse, House::Children, "妻守儿宫",
+     StarPatternNature::Auspicious},
+    {House::Children, House::Life, "嗣星守命",
+     StarPatternNature::Auspicious},
+    {House::Children, House::Fortune, "子居福地",
+     StarPatternNature::Auspicious},
+    {House::Children, House::Spouse, "嗣守妻宫",
+     StarPatternNature::Auspicious},
+    {House::Children, House::Wealth, "子居财帛",
+     StarPatternNature::Auspicious},
+    {House::Children, House::Property, "子入田宫",
+     StarPatternNature::Auspicious},
+    {House::Children, House::Career, "子居官禄",
+     StarPatternNature::Auspicious},
+    {House::Children, House::Children, "子居子位",
+     StarPatternNature::Auspicious},
+    // 忌格：各宫主星入奴、疾、迁、貌、闲之凶宫。
+    {House::Wealth, House::Travel, "财入迁移",
+     StarPatternNature::Inauspicious},
+    {House::Wealth, House::Health, "财临疾厄",
+     StarPatternNature::Inauspicious},
+    {House::Wealth, House::Appearance, "财居相貌",
+     StarPatternNature::Inauspicious},
+    {House::Wealth, House::Siblings, "财入兄弟",
+     StarPatternNature::Inauspicious},
+    {House::Property, House::Servants, "田入奴宫",
+     StarPatternNature::Inauspicious},
+    {House::Property, House::Health, "田居疾厄",
+     StarPatternNature::Inauspicious},
+    {House::Property, House::Appearance, "田居相貌",
+     StarPatternNature::Inauspicious},
+    {House::Property, House::Siblings, "田入闲极",
+     StarPatternNature::Inauspicious},
+    {House::Career, House::Servants, "禄陷奴宫",
+     StarPatternNature::Inauspicious},
+    {House::Career, House::Health, "禄入疾厄",
+     StarPatternNature::Inauspicious},
+    {House::Career, House::Travel, "禄守迁移",
+     StarPatternNature::Inauspicious},
+    {House::Career, House::Appearance, "禄居相貌",
+     StarPatternNature::Inauspicious},
+    {House::Career, House::Siblings, "禄居闲极",
+     StarPatternNature::Inauspicious},
+    {House::Fortune, House::Servants, "福陷奴宫",
+     StarPatternNature::Inauspicious},
+    {House::Fortune, House::Health, "福居厄地",
+     StarPatternNature::Inauspicious},
+    {House::Fortune, House::Travel, "福入迁移",
+     StarPatternNature::Inauspicious},
+    {House::Fortune, House::Appearance, "福居相貌",
+     StarPatternNature::Inauspicious},
+    {House::Spouse, House::Servants, "妻陷奴宫",
+     StarPatternNature::Inauspicious},
+    {House::Spouse, House::Health, "妻临疾厄",
+     StarPatternNature::Inauspicious},
+    {House::Spouse, House::Travel, "妻居迁移",
+     StarPatternNature::Inauspicious},
+    {House::Spouse, House::Appearance, "妻居貌位",
+     StarPatternNature::Inauspicious},
+    {House::Children, House::Servants, "子入奴宫",
+     StarPatternNature::Inauspicious},
+    {House::Children, House::Health, "嗣守疾厄",
+     StarPatternNature::Inauspicious},
+    {House::Children, House::Travel, "嗣居迁移",
+     StarPatternNature::Inauspicious},
+    {House::Children, House::Appearance, "子居貌位",
+     StarPatternNature::Inauspicious},
+    {House::Children, House::Siblings, "子居闲极",
+     StarPatternNature::Inauspicious},
+}};
+
 }  // namespace
 
 std::string_view
@@ -1651,6 +1799,29 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
                     "身主星（身宫宫主）入目标人事宫",
                     target.nature});
             }
+        }
+    }
+    // GoodStar 参数化条目“财田官福妻嗣守某宫、入某宫”。
+    for (const HouseLordPattern& pattern : kHouseLordPatterns) {
+        const auto lord_branch =
+            branch_of_house(pattern.lord_house, chart.life.palace);
+        if (!lord_branch) {
+            continue;
+        }
+        const auto ruler = branch_ruler(*lord_branch);
+        if (!ruler) {
+            continue;
+        }
+        const auto target_branch =
+            branch_of_house(pattern.target_house, chart.life.palace);
+        if (!target_branch) {
+            continue;
+        }
+        if (in_palace(chart, *ruler, {*target_branch})) {
+            matches.push_back(StarPatternMatch{
+                pattern.name,
+                "本宫宫主星入目标人事宫（得经、居垣、乘旺等未计）",
+                pattern.nature});
         }
     }
     return matches;
