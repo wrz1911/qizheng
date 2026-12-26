@@ -97,6 +97,16 @@ child_limit_end_age(double degree_in_palace) noexcept;
 [[nodiscard]] std::optional<EarthlyBranch>
 child_limit_palace(EarthlyBranch life_palace, int age) noexcept;
 
+/// 月限宫：按 Java `getMonthLimit` 的公式，以出生农历月、当前农历月和
+/// 虚岁求宫。`current_lunar_month - birth_lunar_month` 为负时先加 12
+/// 并改用 `age - 2` 作为位移，否则用 `age - 1`；再按黄经每宫 30°
+/// 从命宫起取宫支。农历月参数为 1..12，闰月标记忽略（与 Java 的
+/// 月数字段一致）；`age < 1`、无效命宫或月份越界返回空值。
+[[nodiscard]] std::optional<EarthlyBranch>
+month_limit_palace(EarthlyBranch life_palace, int age,
+                   int birth_lunar_month,
+                   int current_lunar_month) noexcept;
+
 /// 一虚岁年内的飞限宫结果。大限区间可能以半岁交宫，例如 77 岁年跨过
 /// 4.5 年宫段的 77.5 岁起点，此时同一虚岁年先落前宫的飞限、后落后宫的
 /// 飞限，`second` 为后半年的宫支。

@@ -218,6 +218,7 @@ host 的 grant 提供：
 | `state.flow_limit_house` | 当前流年虚岁所在的大限宫名（如 `相貌`）；未选择时为空 |
 | `state.flow_child_limit` | 当前流年虚岁的童限宫（如 `童限 戌`）；未选择或超过童限止岁时为空 |
 | `state.flow_small_limit` | 当前流年虚岁的小限宫（如 `小限 午`）；未选择时为空 |
+| `state.flow_month_limit` | 当前虚岁等于流年虚岁时按当前农历月求得的月限宫（如 `月限 午`）；其他流年虚岁或未选择时为空 |
 | `state.flow_fly_limit` | 当前流年虚岁的飞限宫（如 `飞限 酉` 或 `飞限 酉、戌 各半年`）；未选择时为空 |
 | `state.flow_shensha` | 当前流年十二神煞按子至亥排列，如 `吊客 子 · 病符 丑 · … · 天德 亥`；未选择时为空 |
 | `state.flow_after_shensha` | 当前流年驾后七神煞按有标签的宫支排列，如 `丑 红鸾 · 寅 披头 · … · 申 血刃、浮沉、解神`；未选择时为空 |
@@ -276,11 +277,13 @@ host 的 grant 提供：
 同样为空。该状态与
 `state.guaqi` 一样由当前七政视图给出，不随盘种菜单切换自动清空。
 `state.flow_age`、`state.flow_year`、`state.flow_limit_house`、
-`state.flow_child_limit`、`state.flow_small_limit`、`state.flow_fly_limit`、
+`state.flow_child_limit`、`state.flow_small_limit`、`state.flow_month_limit`、
+`state.flow_fly_limit`、
 `state.flow_shensha` 与
 `state.flow_after_shensha`/`state.flow_extra_shensha`/`state.flow_aux_shensha`
 反映已提交的流年虚岁、
-推得的年柱、所在大限宫、童限宫、小限宫、飞限宫与流年神煞；它们影响起岁环高亮
+推得的年柱、所在大限宫、童限宫、小限宫、月限宫（仅当前虚岁）、飞限宫与
+流年神煞；它们影响起岁环高亮
 （大限宫段与年格）、圆心摘要、左栏命身块末行与盘圈的流年神煞环，
 不改变星盘、四柱或卦气。流年虚岁按当前大限总区间校验；改变时支会
 清除已应用的流年选择及对应大限宫、童限、小限与流年神煞。
@@ -436,7 +439,9 @@ LAP 客户端应使用 `observe.snapshot` 得到的 bounds，而不是假设固�
 草稿中的民用年份，草稿为空时取已提交星盘时刻的民用年份，按
 `当前本地年份 - 出生年份 + 1` 写入 `input.flow_age` 并聚焦，仍需
 `input.apply` 才重建视图。没有民用日期或格式无效时写入
-`state.input_error`，保留面板且不改草稿。
+`state.input_error`，保留面板且不改草稿。应用后的流年虚岁等于当前
+虚岁时，`state.flow_month_limit` 按当前农历月与出生农历月给出月限；
+其他流年虚岁为空。
 
 `input.year_pillar.pick`/`input.month_branch.pick`/
 `input.hour_branch.pick` 打开临时干支选择菜单，对象存在时读取当前选项
@@ -1039,13 +1044,14 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   2000-01-01T12:00:00 后重开面板再点该按钮，`input.flow_age` 为当前
   本地年份 − 2000 + 1，`state.input_focus` 为 `flow_age`，而
   `state.flow_age` 仍为空；再点 `input.apply` 后 `state.flow_age` 与草稿
-  一致，流年年柱、大限宫与小限宫非空；
+  一致，流年年柱、大限宫、小限与月限非空，`state.flow_month_limit`
+  以“月限 ”开头且取值为十二宫支之一；
 - 流年虚岁的 LAP 验证：`input.flow_age` 存在，十个文本字段的 Tab 顺序为
   time/local_time/year_pillar/month_branch/hour_branch/latitude/longitude/flow_age/return_target/target_time；写入 15 并应用后
   `state.flow_age` 为 `15`、`state.flow_year` 为 `戊寅`、
   `state.flow_limit_house` 为 `相貌`、`state.flow_small_limit` 为
   `小限 午`、`state.flow_fly_limit` 为 `飞限 酉`、
-  `state.flow_child_limit` 为空、
+  `state.flow_child_limit` 为空、`state.flow_month_limit` 为空、
   `state.flow_shensha` 以“吊客 子 · 病符 丑 · 太岁 寅”
   开头并以“天德 亥”结尾、`state.flow_after_shensha` 为
   “丑 红鸾 · 寅 披头 · 辰 天哭 · 未 天喜 · 申 血刃、浮沉、解神”、
@@ -1060,7 +1066,7 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   “流年虚岁无效：请输入正整数”，两者均保持面板打开且不改变已应用值；
   清空并应用后 `state.flow_age`/`state.flow_year`/
   `state.flow_limit_house`/`state.flow_child_limit`/`state.flow_small_limit`/
-  `state.flow_fly_limit`/`state.flow_shensha`/
+  `state.flow_month_limit`/`state.flow_fly_limit`/`state.flow_shensha`/
   `state.flow_after_shensha`/`state.flow_extra_shensha`/`state.flow_aux_shensha`
   为空；再次应用 15 后注入
   `Right` 改变时支，`state.flow_age` 被清空且规则摘要更新；真实快照核对

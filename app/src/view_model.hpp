@@ -90,6 +90,9 @@ struct ChartViewModel {
     std::string flow_child_limit;
     /// 当前流年虚岁的小限宫（如“小限 午”）；仅在 `flow_age` 存在时非空。
     std::string flow_small_limit;
+    /// 当前流年虚岁等于当前虚岁时，按当前农历月与出生农历月求得的
+    /// 月限宫（如“月限 午”）；其他虚岁或无法换算时为空。
+    std::string flow_month_limit;
     /// 当前流年虚岁的飞限宫（如“飞限 酉”或“飞限 酉、戌 各半年”）；
     /// 仅在 `flow_age` 存在且落在飞限区间内时非空。
     std::string flow_fly_limit;
@@ -175,7 +178,9 @@ make_chart_view_model(const EphemerisProvider& provider,
                       const ChartRequest& request,
                       const RuleInput& rule_input,
                       bool day_birth = true,
-                      std::optional<int> flow_age = std::nullopt);
+                      std::optional<int> flow_age = std::nullopt,
+                      std::optional<qizheng::CivilDateTime> now_local =
+                          std::nullopt);
 
 /// 某虚岁年的飞限宫文本，如“飞限 酉”或“飞限 酉、戌 各半年”；
 /// 年龄不在大限区间或无法计算时为空。

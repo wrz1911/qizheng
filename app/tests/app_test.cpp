@@ -791,6 +791,25 @@ int main() {
                 ++failures;
             }
         }
+        const qizheng::CivilDateTime fixed_now{
+            2026, 12, 26, 12, 0, 0.0};
+        const auto current_view =
+            qizheng::app::make_chart_view_model(
+                provider, request, kRuleInput, true, 2, fixed_now);
+        if (!current_view) {
+            std::puts("center current-age tip view failed");
+            ++failures;
+        } else {
+            const auto current_tip =
+                qizheng::app::qizheng_center_tip_at(
+                    *current_view, area, cx, cy);
+            if (!current_tip ||
+                !contains(*current_tip, "月限 午") ||
+                !contains(*current_tip, "小限 未")) {
+                std::puts("center current-age tip mismatch");
+                ++failures;
+            }
+        }
     }
     const auto jd_tt = qizheng::tt_jd_from_tdb(kJd);
     if (!jd_tt) {
@@ -3098,6 +3117,14 @@ int main() {
         const auto flow_eighty_one =
             qizheng::app::make_chart_view_model(
                 provider, request, kRuleInput, true, 81);
+        const qizheng::CivilDateTime fixed_now{
+            2026, 12, 26, 12, 0, 0.0};
+        const auto flow_current =
+            qizheng::app::make_chart_view_model(
+                provider, request, kRuleInput, true, 2, fixed_now);
+        const auto flow_current_fifteen =
+            qizheng::app::make_chart_view_model(
+                provider, request, kRuleInput, true, 15, fixed_now);
         const auto flow_over = qizheng::app::make_chart_view_model(
             provider, request, kRuleInput, true, 101);
         const auto flow_zero = qizheng::app::make_chart_view_model(
@@ -3146,6 +3173,16 @@ int main() {
             !flow_eighty_one || !flow_eighty_one->flow_age ||
             flow_eighty_one->flow_fly_limit !=
                 "飞限 亥、辰 各半年" ||
+            !flow_current || !flow_current->flow_age ||
+            *flow_current->flow_age != 2 ||
+            flow_current->flow_year != "乙丑" ||
+            flow_current->flow_limit_house != "命宫" ||
+            flow_current->flow_child_limit != "童限 未" ||
+            flow_current->flow_small_limit != "小限 未" ||
+            flow_current->flow_month_limit != "月限 午" ||
+            flow_current->flow_fly_limit != "飞限 申" ||
+            !flow_current_fifteen ||
+            !flow_current_fifteen->flow_month_limit.empty() ||
             flow_over ||
             flow_over.error() != "流年虚岁须在 1 至 100 之间" ||
             flow_zero || !flow_zero.error().starts_with("流年虚岁须在")) {

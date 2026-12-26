@@ -2230,6 +2230,10 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.qizheng != nullptr
                         ? views.qizheng->flow_small_limit
                         : std::string{}));
+    add_state("state.flow_month_limit", "当前流年月限宫",
+              store(views.qizheng != nullptr
+                        ? views.qizheng->flow_month_limit
+                        : std::string{}));
     add_state("state.flow_fly_limit", "当前流年飞限宫",
               store(views.qizheng != nullptr
                         ? views.qizheng->flow_fly_limit
@@ -2903,7 +2907,8 @@ int main(int argc, char** argv) {
     sync_input_current();
     auto view = qizheng::app::make_chart_view_model(
         *ephemeris, request, rule_input, input_current.day_birth,
-        input_current.flow_age);
+        input_current.flow_age,
+        qizheng::app::current_local_civil());
     if (!view) {
         std::fprintf(stderr, "排盘失败: %s\n", view.error().c_str());
         return 1;
@@ -3138,7 +3143,8 @@ int main(int argc, char** argv) {
         auto next =
             qizheng::app::make_chart_view_model(
                 *ephemeris, request, rule_input,
-                input_current.day_birth, input_current.flow_age);
+                input_current.day_birth, input_current.flow_age,
+                qizheng::app::current_local_civil());
         if (!next) {
             std::fprintf(stderr, "排盘失败: %s\n",
                          next.error().c_str());
@@ -3222,7 +3228,8 @@ int main(int argc, char** argv) {
         }
         auto next_view = qizheng::app::make_chart_view_model(
             *ephemeris, next_request, next_rule, parsed->day_birth,
-            parsed->flow_age);
+            parsed->flow_age,
+            qizheng::app::current_local_civil());
         if (!next_view) {
             if (next_view.error().starts_with("流年虚岁")) {
                 shell_state.input_error = next_view.error();

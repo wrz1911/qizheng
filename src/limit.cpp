@@ -185,6 +185,30 @@ child_limit_palace(EarthlyBranch life_palace, int age) noexcept {
     return static_cast<EarthlyBranch>(branch);
 }
 
+std::optional<EarthlyBranch>
+month_limit_palace(EarthlyBranch life_palace, int age,
+                   int birth_lunar_month,
+                   int current_lunar_month) noexcept {
+    if (!valid_branch(life_palace) || age < 1 ||
+        birth_lunar_month < 1 || birth_lunar_month > 12 ||
+        current_lunar_month < 1 || current_lunar_month > 12) {
+        return std::nullopt;
+    }
+    int index = current_lunar_month - birth_lunar_month;
+    if (index < 0) {
+        index += 12;
+        index += age - 2;
+    } else {
+        index += age - 1;
+    }
+    int branch = static_cast<int>(life_palace) - index;
+    branch %= static_cast<int>(kEarthlyBranchCount);
+    if (branch < 0) {
+        branch += static_cast<int>(kEarthlyBranchCount);
+    }
+    return static_cast<EarthlyBranch>(branch);
+}
+
 std::optional<FlyLimit>
 fly_limit_palace(
     EarthlyBranch life_palace,

@@ -15,4 +15,9 @@ namespace qizheng {
 [[nodiscard]] std::optional<std::string>
 lunar_day_text(const CivilDateTime& civil) noexcept;
 
+/// 农历月数字（1..12，忽略闰月标记）。支持年份、校验与
+/// `lunar_day_text` 相同；非法日期或转换失败时返回空值。
+[[nodiscard]] std::optional<int>
+lunar_month_number(const CivilDateTime& civil) noexcept;
+
 }  // namespace qizheng

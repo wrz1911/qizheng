@@ -118,8 +118,8 @@ GoodStar 星案 `printed.limits` 从“相貌”列出年龄，例如第 2 盘�
 
 `small_limit_palace(life_palace, age)` 返回小限宫支；`age < 1` 或无效
 命宫返回空值，年龄按 12 取模。小限宫与大限宫序（命宫→相貌→福德……）
-不同，本函数不复用 `limit_ranges`，也不改变大限数据；月限与按今天
-日期自动取年龄尚未实现。口径见
+不同，本函数不复用 `limit_ranges`，也不改变大限数据；按今天日期
+自动取年龄尚未实现。口径见
 [ADR-0072](adr/0072-qizheng-small-limit.md)。
 
 ## 童限
@@ -135,6 +135,20 @@ GoodStar 星案 `printed.limits` 从“相貌”列出年龄，例如第 2 盘�
 `age > 15` 沿用 Java 的钳制继续取命宫。命宫度取本仓库
 `LimitStart::degree_in_palace`，与既有大限起岁同源，不取 Java 的
 `life_sign_pos mod 30`；口径见 [ADR-0146](adr/0146-qizheng-child-limit.md)。
+
+## 月限
+
+`month_limit_palace(life_palace, age, birth_lunar_month, current_lunar_month)`
+按 Java `getMonthLimit` 的公式求月限宫：当前农历月减出生农历月；若为负，
+先加 12 并改用 `age - 2` 作为位移，否则用 `age - 1`，再按黄经每宫 30°
+从命宫起取宫支。农历月参数为 1..12，闰月标记忽略；无效命宫、年龄或
+月份返回空值。`lunar_month_number` 提供民用日期到该月数字的转换。
+
+应用只在已应用的流年虚岁等于当前虚岁时显示月限：当前虚岁按
+当前本地年份减星盘 UT1 出生年份加 1，当前农历月取本机本地日期；其他
+虚岁不显示月限，也不自动选择或改变流年虚岁。因此月限只在“当前”按钮
+或手动填入当前虚岁并应用后出现，年格提示仍不含月限。口径见
+[ADR-0148](adr/0148-qizheng-month-limit.md)。
 
 ## 飞限
 
@@ -197,6 +211,11 @@ child_limit_end_age(double degree_in_palace) noexcept;
 [[nodiscard]] std::optional<EarthlyBranch>
 child_limit_palace(EarthlyBranch life_palace, int age) noexcept;
 
+[[nodiscard]] std::optional<EarthlyBranch>
+month_limit_palace(EarthlyBranch life_palace, int age,
+                   int birth_lunar_month,
+                   int current_lunar_month) noexcept;
+
 struct FlyLimit {
     EarthlyBranch first = EarthlyBranch::Zi;
     std::optional<EarthlyBranch> second;
@@ -219,6 +238,8 @@ fly_limit_palace(EarthlyBranch life_palace,
 与虚岁年查飞限宫；不复制 Java 的飞限数值表。`child_limit_end_age` 与
 `child_limit_palace` 分别按本仓库命宫度求童限止岁、按公开童限歌查宫，
 年龄超过十五时仍取命宫。
+`month_limit_palace` 只做宫支查表，输入为出生/当前农历月与虚岁；当前
+虚岁的判断、农历月转换和“只在当前虚岁显示”的规则由应用层处理。
 
 ## 应用显示
 
@@ -238,12 +259,14 @@ fly_limit_palace(EarthlyBranch life_palace,
 `[虚岁, min(虚岁+1, 末段终点))` 年格；圆心在“起限”下方显示
 “大限 宫名”，再追加“流年 年柱 · N 岁”。流年年柱由当前活动年柱加
 虚岁减 1 推出；例如甲子年虚岁 15 为“戊寅”，虚岁 100 为“癸卯”。
-左侧“命身”块的最后一行按童限（适用时）、小限、飞限的顺序追加，
-如 15 岁为“起限 15 岁 · 小限 午 · 飞限 酉”（命宫申时，小限按 1 岁申、
-2 岁未、3 岁午推得 15 岁为午；飞限按相貌宫酉、起岁 15 从本宫起），
-5 岁为“起限 15 岁 · 童限 戌 · 小限 辰 · 飞限 子”；未选择流年虚岁
-时不追加；选择后圆心起限行仍只追加小限，点击中心的提示依次追加童限
-（适用时）、小限与飞限，圆心仍为五行。
+左侧“命身”块的最后一行按童限（适用时）、小限、月限（仅当前虚岁）、
+飞限的顺序追加，如 15 岁为“起限 15 岁 · 小限 午 · 飞限 酉”（命宫申时，
+小限按 1 岁申、2 岁未、3 岁午推得 15 岁为午；飞限按相貌宫酉、起岁 15
+从本宫起），5 岁为“起限 15 岁 · 童限 戌 · 小限 辰 · 飞限 子”，当前
+虚岁 2 岁（本机日期 2026-12-26）为“起限 15 岁 · 童限 未 · 小限 未 ·
+月限 午 · 飞限 申”；未选择流年虚岁时不追加；选择后圆心起限行仍只追加
+小限，点击中心的提示依次追加童限（适用时）、小限、月限（仅当前虚岁）
+与飞限，圆心仍为五行。
 时支改变（从而命宫与区间改变）会清除已应用的流年选择。见
 [ADR-0026](adr/0026-app-flow-year-age.md) 与
 [ADR-0027](adr/0027-current-limit-segment-highlight.md)；圆心小限见
@@ -255,7 +278,8 @@ fly_limit_palace(EarthlyBranch life_palace,
 大限起岁与年格提示的公历年份显示见
 [ADR-0144](adr/0144-qizheng-limit-year-gregorian.md)。飞限与年格提示的
 活动年柱、小限见 [ADR-0145](adr/0145-qizheng-fly-limit.md)；童限见
-[ADR-0146](adr/0146-qizheng-child-limit.md)。年格提示在活动年柱之后
+[ADR-0146](adr/0146-qizheng-child-limit.md)，当前虚岁月限见
+[ADR-0148](adr/0148-qizheng-month-limit.md)。年格提示在活动年柱之后
 依次追加童限（适用时）、小限与飞限，如 5.5 岁为
 “行限 · 命宫 · 5 岁 · 2029 年 · 戊辰 · 童限 戌 · 小限 辰 · 飞限 子 ·
 宿度起止”。
@@ -286,6 +310,12 @@ fly_limit_palace(EarthlyBranch life_palace,
   1/15/25/77/81/90/95/100 岁；无效命宫、年龄 0 与超出区间返回空值；
   应用核对 `flow_fly_limit` 为“飞限 申”“飞限 酉”“飞限 戌”
   “飞限 亥、辰 各半年”“飞限 戌、未 各半年”“飞限 未”“飞限 卯”；
+- 核对月限：`lunar_month_number` 对 2025-11-21/2023-03-22（闰二月）/
+  2026-12-26 为 10/2/11；`month_limit_palace` 命宫申、虚岁 15、
+  出生月 10 时当前月 10/12/2 分别为午/辰/卯；虚岁 2、出生月 10、
+  当前月 11 为午；无效命宫、年龄与月份为空；应用以固定本地日期
+  2026-12-26 核对流年 2 岁 `flow_month_limit` 为“月限 午”、15 岁为空；
+  真实 LAP 当前虚岁应用后 `state.flow_month_limit` 以“月限 ”开头；
 - 核对大限年格行限提示：5.5 岁年格显示“行限 · 命宫 · 5 岁 · 2029 年 ·
   戊辰 · 童限 戌 · 小限 辰 · 飞限 子 · 宿度起止”，15.5 岁年格显示
   “行限 · 相貌 · 15 岁 ·
@@ -305,12 +335,14 @@ fly_limit_palace(EarthlyBranch life_palace,
 - 不依赖流年虚岁的独立大限选择、流年星体与按当前日期计算的流年
   神煞；按当前日期自动取行限、顶度、顶星等（应用年格的行限宿度提示
   已由 ADR-0139 实现，不依赖当前日期）；
-- 月限与根据当前日期自动定位小限年龄（应用“当前”按钮
+- 根据当前日期自动定位小限年龄（应用“当前”按钮
   只按当前年份填流年虚岁草稿，见
-  [ADR-0141](adr/0141-app-current-flow-age-button.md)）；小限的独立
-  圆盘环/点显示；飞限已由 [ADR-0145](adr/0145-qizheng-fly-limit.md)
-  实现，童限已由 [ADR-0146](adr/0146-qizheng-child-limit.md) 实现，
-  但都不按当前日期自动定位；
+  [ADR-0141](adr/0141-app-current-flow-age-button.md)）；当前农历日期、
+  now 环与自动定位；小限的独立圆盘环/点显示；飞限已由
+  [ADR-0145](adr/0145-qizheng-fly-limit.md)、童限由
+  [ADR-0146](adr/0146-qizheng-child-limit.md)、当前虚岁月限由
+  [ADR-0148](adr/0148-qizheng-month-limit.md) 实现，但都不自动切换
+  流年虚岁或按当前日期定位；
 - 命度落在宫界外时的生产口径；本版只复现 GoodStar 可见参考实现的取模；
 - 其他古籍或流派的宫段年数与大限起法。
 

@@ -276,7 +276,7 @@ ctest --test-dir build-app --output-on-failure
   步进年柱/月支、面板年/月/时步进按钮、显式 TDB/UT1、`--utc`/`--ut1`
   民用时刻、干支下拉选择器、七政/西洋/比较盘星曜点选提示、七政/西洋/比较盘星名标签、
   星格外环、神煞环、流年神煞环、大限起岁环、大限年格行限、大限公历年份、
-  飞限、童限与年格年柱/小限、中心提示 UT1 日期与农历日期、
+  飞限、童限、当前虚岁月限与年格年柱/小限、中心提示 UT1 日期与农历日期、
   二十八宿带与
   十二宫环标签与中心摘要、西洋/比较盘星座带与宫位环、升/顶标记与相位线
   点击提示、比较盘两列盘内相位文本表、星盘/四柱
@@ -359,6 +359,7 @@ ctest --test-dir build-app --output-on-failure
   十二长生/隔角/干神起止宿度格式化文本、
   农历日期转换（2025-11-21 → 农历乙巳年十月初二、2023-03-22 闰二月初一）、
   中心提示的 UT1 日期与农历日期、
+  当前虚岁月限（固定本地日期 2026-12-26：流年 2 岁月限午、15 岁为空）、
   `limit_ring_age_angle` 的年龄角度/越界检查、
   `qizheng_limit_year_tip_at` 的 5.5/15.5/25.5 岁年格行限文本、圆心/空白
   未命中与外壳清空、大限起岁/年格提示的出生年换算与公历年份范围、
@@ -384,7 +385,7 @@ ctest --test-dir build-app --output-on-failure
   `state.wheel_tip`、
   `input.flow_age`、`state.four_pillars*`、`state.flow_age`/
   `state.flow_year`、`state.flow_limit_house`、`state.flow_child_limit`、
-  `state.flow_fly_limit`、
+  `state.flow_small_limit`、`state.flow_month_limit`、`state.flow_fly_limit`、
   `input.return_target`、
   `state.return_target_text`、`state.solar_return`/`state.lunar_return`、
   `input.target_time`、`state.target_time_text`、`state.transit`/
@@ -616,9 +617,10 @@ ctest --test-dir build-app --output-on-failure
   强弱评价，以及大限虚岁到具体
   历法日期的时间轴（大限提示已显示公历年份，ADR-0144 实现）、按当前
   日期的流年星/now 环、
-  当前农历日期、顶度/顶星、月限与按当前日期自动取行限（大限年格行限提示
+  当前农历日期、顶度/顶星与按当前日期自动取行限（大限年格行限提示
   已由 ADR-0139 实现，飞限与年格年柱/小限由 ADR-0145 实现，童限由
-  ADR-0146 实现，出生 UT1 日期与农历日期由 ADR-0147 实现）；按当前
+  ADR-0146 实现，出生 UT1 日期与农历日期由 ADR-0147 实现，当前虚岁
+  月限由 ADR-0148 实现）；按当前
   日期自动定位当前大限/小限并在盘面常显
   当前虚岁尚未实现（输入面板“当前”按钮按当前年份填流年虚岁草稿已由
   ADR-0141 实现）；化曜 18 年干化曜、24 表与四规则已在整页显示；
@@ -661,6 +663,31 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政当前虚岁月限（2026-12-26，已实现）**：
+  Java `ChartData.getMonthLimit(cur_age)` 以当前农历月减出生农历月，负值
+  加 12 并改用 `age-2` 位移，否则用 `age-1`，再按每宫 30° 从命宫取宫。
+  领域新增 `lunar_month_number`（1..12，闰月按同月数字）与
+  `month_limit_palace`；`make_chart_view_model` 增加可选
+  `now_local`，应用主程序传 `current_local_civil()`，仅在
+  `flow_age == now_local.year - birth_year + 1` 时用本机当前农历月与
+  星盘 UT1 出生农历月求 `flow_month_limit`。不自动选择/切换流年虚岁；
+  其他流年虚岁为空，年格提示不含月限；左栏与中心提示按“童限、小限、
+  月限、飞限”显示。默认盘按固定本地日期 2026-12-26 核对：流年 2 岁
+  “月限 午”、童限未、小限未、飞限申；流年 15 岁月限为空。真实
+  `flow_now` LAP 用出生 2000-01-01 的当前虚岁核对
+  `state.flow_month_limit` 以“月限 ”开头。新增
+  `qizheng-current-age-month-limit-2026.png`，抓帧时本机日期
+  2026-12-26、当前虚岁 2、当前农历十一月。时间口径：出生农历月取
+  星盘 UT1 日期，当前农历月取本机本地日期，当前虚岁取当前本地年份减
+  UT1 出生年份加 1，因此跨午夜/跨时区可能与 Java 本地月限不同；不显示
+  当前农历日期、now 环或自动定位。来源：`include/qizheng/lunar.hpp`、
+  `src/lunar.cpp`、`include/qizheng/limit.hpp`、`src/limit.cpp`、
+  `app/src/view_model.*`、`app/src/page.cpp`、`app/src/wheel.cpp`、
+  `app/src/main.cpp`、`app/src/time_input.*`、`tests/four_pillars_test.cpp`、
+  `tests/limit_test.cpp`、`app/tests/app_test.cpp`；决定见
+  [ADR-0148](docs/adr/0148-qizheng-month-limit.md)、`docs/LIMITS.md`、
+  `docs/APP.md`、`docs/LAP.md`、`docs/JAVA-RENDERING.md`、
+  `docs/SIZHU.md` 与 `README.md`。
 - **七政中心提示 UT1 日期与农历日期（2026-12-26，已实现）**：
   领域新增 `qizheng::lunar_day_text(const CivilDateTime&)`
   （`include/qizheng/lunar.hpp`、`src/lunar.cpp`），只用年/月/日经
@@ -3318,4 +3345,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0145](docs/adr/0145-qizheng-fly-limit.md)
 - [ADR-0146](docs/adr/0146-qizheng-child-limit.md)
 - [ADR-0147](docs/adr/0147-qizheng-center-lunar-date.md)
+- [ADR-0148](docs/adr/0148-qizheng-month-limit.md)
 - [NOTICE.md](NOTICE.md)

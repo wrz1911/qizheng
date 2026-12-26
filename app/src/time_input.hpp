@@ -1,6 +1,7 @@
 #pragma once
 
 #include <expected>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -32,5 +33,10 @@ format_civil_time(const qizheng::CivilDateTime& civil);
 /// 1..3000，跨越上下界时返回错误。
 [[nodiscard]] std::expected<qizheng::CivilDateTime, std::string>
 shift_civil_time(const qizheng::CivilDateTime& civil, int hours);
+
+/// 读取本机当前本地民用日期时间（`std::localtime` 口径）；无法读取时为空。
+/// 仅用于“当前”相关交互与月限的当前虚岁判断，不用于历史排盘换算。
+[[nodiscard]] std::optional<qizheng::CivilDateTime>
+current_local_civil() noexcept;
 
 }  // namespace qizheng::app

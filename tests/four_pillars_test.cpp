@@ -286,6 +286,26 @@ int main() {
                      "农历辛酉年十一月廿八");
         expect_lunar({3000, 12, 31, 12, 0, 0.0},
                      "农历庚申年十一月十四");
+        const auto expect_month = [&](CivilDateTime civil, int expected) {
+            const auto month = qizheng::lunar_month_number(civil);
+            if (!month || *month != expected) {
+                std::fprintf(stderr,
+                             "lunar month mismatch for %04d-%02d-%02d\n",
+                             civil.year, civil.month, civil.day);
+                ++failures;
+            }
+        };
+        expect_month({2025, 11, 21, 12, 0, 0.0}, 10);
+        expect_month({2023, 3, 22, 12, 0, 0.0}, 2);
+        expect_month({2026, 12, 26, 12, 0, 0.0}, 11);
+        for (const auto& civil : invalid) {
+            if (qizheng::lunar_month_number(civil)) {
+                std::fprintf(stderr,
+                             "invalid lunar month %04d-%02d-%02d should fail\n",
+                             civil.year, civil.month, civil.day);
+                ++failures;
+            }
+        }
     }
 
     if (failures != 0) {

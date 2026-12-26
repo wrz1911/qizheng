@@ -333,7 +333,8 @@ std::expected<ChartViewModel, std::string>
 make_chart_view_model(const EphemerisProvider& provider,
                       const ChartRequest& request,
                       const RuleInput& rule_input, bool day_birth,
-                      std::optional<int> flow_age) {
+                      std::optional<int> flow_age,
+                      std::optional<qizheng::CivilDateTime> now_local) {
     const auto cycle =
         sixty_cycle_index(rule_input.year_stem, rule_input.year_branch);
     if (!cycle) {
@@ -354,12 +355,16 @@ make_chart_view_model(const EphemerisProvider& provider,
         return std::unexpected("mansion starts: " + mansions.error());
     }
 
+    std::optional<int> birth_lunar_month;
     ChartViewModel view{std::move(*chart)};
     if (const auto civil = qizheng::civil_from_ut1_jd(request.jd_ut1)) {
         view.birth_year = civil->year;
         view.birth_civil_text = format_civil_time(*civil);
         if (const auto lunar = qizheng::lunar_day_text(*civil)) {
             view.birth_lunar_text = *lunar;
+        }
+        if (const auto month = qizheng::lunar_month_number(*civil)) {
+            birth_lunar_month = *month;
         }
     }
     view.rule_year_cycle = static_cast<int>(*cycle);
@@ -630,6 +635,18 @@ make_chart_view_model(const EphemerisProvider& provider,
         }
         view.flow_child_limit = child_limit_text(view, *flow_age);
         view.flow_fly_limit = fly_limit_text(view, *flow_age);
+        if (now_local && view.birth_year && birth_lunar_month &&
+            *flow_age == now_local->year - *view.birth_year + 1) {
+            if (const auto now_month =
+                    qizheng::lunar_month_number(*now_local)) {
+                if (const auto palace = qizheng::month_limit_palace(
+                        view.chart.life.palace, *flow_age,
+                        *birth_lunar_month, *now_month)) {
+                    view.flow_month_limit =
+                        "月限 " + node_name(branch_name(*palace));
+                }
+            }
+        }
         if (view.flow_limit_house.empty()) {
             return std::unexpected("流年虚岁不在大限区间内");
         }

@@ -173,6 +173,38 @@ int main() {
 
     {
         using qizheng::EarthlyBranch;
+        const auto expect = [&](EarthlyBranch life, int age,
+                                int birth_month, int current_month,
+                                EarthlyBranch expected) {
+            const auto palace = qizheng::month_limit_palace(
+                life, age, birth_month, current_month);
+            if (!palace || *palace != expected) {
+                std::fprintf(stderr,
+                             "month limit mismatch: age %d, %d->%d\n",
+                             age, birth_month, current_month);
+                ++failures;
+            }
+        };
+        expect(EarthlyBranch::Shen, 15, 10, 10, EarthlyBranch::Wu);
+        expect(EarthlyBranch::Shen, 15, 10, 12, EarthlyBranch::Chen);
+        expect(EarthlyBranch::Shen, 15, 10, 2, EarthlyBranch::Mao);
+        expect(EarthlyBranch::Shen, 2, 10, 11, EarthlyBranch::Wu);
+        expect(EarthlyBranch::Shen, 1, 10, 9, EarthlyBranch::Xu);
+        if (qizheng::month_limit_palace(
+                EarthlyBranch::Shen, 0, 10, 11) ||
+            qizheng::month_limit_palace(
+                EarthlyBranch::Shen, 15, 0, 11) ||
+            qizheng::month_limit_palace(
+                EarthlyBranch::Shen, 15, 10, 13) ||
+            qizheng::month_limit_palace(
+                static_cast<EarthlyBranch>(99), 15, 10, 11)) {
+            std::puts("month limit invalid input mismatch");
+            ++failures;
+        }
+    }
+
+    {
+        using qizheng::EarthlyBranch;
         qizheng::LimitStart start;
         start.first_age = 11;
         const auto ranges = qizheng::limit_ranges(start);

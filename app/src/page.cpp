@@ -168,6 +168,9 @@ constexpr float kStarPatternRowHeight = 16.0f;
     if (!view.flow_small_limit.empty()) {
         limit_text += " · " + view.flow_small_limit;
     }
+    if (!view.flow_month_limit.empty()) {
+        limit_text += " · " + view.flow_month_limit;
+    }
     if (!view.flow_fly_limit.empty()) {
         limit_text += " · " + view.flow_fly_limit;
     }

@@ -4,6 +4,8 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <ctime>
+#include <optional>
 #include <string>
 
 namespace qizheng::app {
@@ -183,6 +185,18 @@ shift_civil_time(const qizheng::CivilDateTime& civil, int hours) {
         ++day_carry;
     }
     return result;
+}
+
+std::optional<qizheng::CivilDateTime> current_local_civil() noexcept {
+    const std::time_t now = std::time(nullptr);
+    const std::tm* local = std::localtime(&now);
+    if (local == nullptr) {
+        return std::nullopt;
+    }
+    return qizheng::CivilDateTime{
+        local->tm_year + 1900, local->tm_mon + 1, local->tm_mday,
+        local->tm_hour, local->tm_min,
+        static_cast<double>(local->tm_sec)};
 }
 
 }  // namespace qizheng::app

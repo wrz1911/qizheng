@@ -2140,6 +2140,9 @@ std::optional<std::string> wheel_center_tip_at(
         if (!view.flow_small_limit.empty()) {
             tip += " · " + view.flow_small_limit;
         }
+        if (!view.flow_month_limit.empty()) {
+            tip += " · " + view.flow_month_limit;
+        }
         if (!view.flow_fly_limit.empty()) {
             tip += " · " + view.flow_fly_limit;
         }
