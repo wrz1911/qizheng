@@ -149,6 +149,13 @@ std::string format_civil_time(const qizheng::CivilDateTime& civil) {
     return buffer;
 }
 
+std::string format_civil_date(const qizheng::CivilDateTime& civil) {
+    char buffer[16] = {};
+    std::snprintf(buffer, sizeof(buffer), "%04d-%02d-%02d",
+                  civil.year, civil.month, civil.day);
+    return buffer;
+}
+
 std::expected<qizheng::CivilDateTime, std::string>
 shift_civil_time(const qizheng::CivilDateTime& civil, int hours) {
     if (!valid_date(civil) ||

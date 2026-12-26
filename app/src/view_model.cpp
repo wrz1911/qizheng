@@ -329,6 +329,20 @@ guaqi_text(HeavenlyStem year_stem, bool day_birth,
            node_name(branch_name(result->lu_palace));
 }
 
+std::string current_date_line(const ChartViewModel& view) {
+    std::string text;
+    if (!view.current_date_text.empty()) {
+        text = "今日 " + view.current_date_text;
+    }
+    if (!view.current_lunar_text.empty()) {
+        if (!text.empty()) {
+            text += " · ";
+        }
+        text += view.current_lunar_text;
+    }
+    return text;
+}
+
 std::expected<ChartViewModel, std::string>
 make_chart_view_model(const EphemerisProvider& provider,
                       const ChartRequest& request,
@@ -365,6 +379,12 @@ make_chart_view_model(const EphemerisProvider& provider,
         }
         if (const auto month = qizheng::lunar_month_number(*civil)) {
             birth_lunar_month = *month;
+        }
+    }
+    if (now_local) {
+        view.current_date_text = format_civil_date(*now_local);
+        if (const auto lunar = qizheng::lunar_day_text(*now_local)) {
+            view.current_lunar_text = *lunar;
         }
     }
     view.rule_year_cycle = static_cast<int>(*cycle);

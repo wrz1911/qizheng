@@ -132,6 +132,12 @@ int main() {
         std::fprintf(stderr, "view model: %s\n", view.error().c_str());
         return 1;
     }
+    if (!view->current_date_text.empty() ||
+        !view->current_lunar_text.empty() ||
+        !qizheng::app::current_date_line(*view).empty()) {
+        std::puts("view model current date without now_local mismatch");
+        ++failures;
+    }
     {
         constexpr std::array<std::string_view, qizheng::kEarthlyBranchCount>
             kExpectedZodiacLabels = {
@@ -800,6 +806,14 @@ int main() {
             std::puts("center current-age tip view failed");
             ++failures;
         } else {
+            if (current_view->current_date_text != "2026-12-26" ||
+                current_view->current_lunar_text !=
+                    "农历丙午年十一月十八" ||
+                qizheng::app::current_date_line(*current_view) !=
+                    "今日 2026-12-26 · 农历丙午年十一月十八") {
+                std::puts("current date line mismatch");
+                ++failures;
+            }
             const auto current_tip =
                 qizheng::app::qizheng_center_tip_at(
                     *current_view, area, cx, cy);

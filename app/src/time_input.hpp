@@ -27,6 +27,10 @@ resolve_civil_time(const qizheng::CivilDateTime& civil,
 [[nodiscard]] std::string
 format_civil_time(const qizheng::CivilDateTime& civil);
 
+/// 格式化为 “YYYY-MM-DD”，忽略时刻与秒的小数部分。
+[[nodiscard]] std::string
+format_civil_date(const qizheng::CivilDateTime& civil);
+
 /// 按民用时字面量加减小时（可为 ±1、±24 等），保留秒的小数部分。
 /// 只做民用日历运算，不按 UTC 闰秒、UT1/ΔT 或四柱用时换算；1582-10-04
 /// 加一日到 1582-10-15，1582-10-15 减一日到 1582-10-04。年份限定

@@ -174,8 +174,25 @@ constexpr float kStarPatternRowHeight = 16.0f;
     if (!view.flow_fly_limit.empty()) {
         limit_text += " · " + view.flow_fly_limit;
     }
-    return surface.text_row(kLeftX, kRowTop + kRowHeight * 4.0f,
-                            kRowHeight, limit_text, dim);
+    if (const auto result = surface.text_row(
+            kLeftX, kRowTop + kRowHeight * 4.0f, kRowHeight,
+            limit_text, dim);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    const std::string today_line = current_date_line(view);
+    if (today_line.empty()) {
+        return LIBLIUI_RESULT_OK;
+    }
+    TextStyle today_style;
+    if (const auto result = surface.style(
+            TextRole::caption, ThemeColor::text_dim, 10.6f, false,
+            today_style);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    return surface.text_row(kLeftX, kRowTop + kRowHeight * 5.0f,
+                            16.0f, today_line, today_style);
 }
 
 [[nodiscard]] libliui_result draw_legend(const PageSurface& surface) {

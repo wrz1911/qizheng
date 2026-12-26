@@ -275,7 +275,7 @@ ctest --test-dir build-app --output-on-failure
   十一曜表（含庙旺）、方向键切换时支/身宫法、`[`/`]` 与 `,`/`.` 的应用内
   步进年柱/月支、面板年/月/时步进按钮、显式 TDB/UT1、`--utc`/`--ut1`
   民用时刻、干支下拉选择器、七政/西洋/比较盘星曜点选提示、七政/西洋/比较盘星名标签、
-  西洋与比较盘中心摘要提示、
+  西洋与比较盘中心摘要提示、七政左栏今日日期行、
   星格外环、神煞环、流年神煞环、大限起岁环、大限年格行限、大限公历年份、
   飞限、童限、当前虚岁月限与年格年柱/小限、宿带宿名/度主双行、
   中心提示 UT1 日期与农历日期、
@@ -283,7 +283,7 @@ ctest --test-dir build-app --output-on-failure
   十二宫环标签与中心摘要、西洋/比较盘星座带与宫位环、升/顶标记、中心摘要与相位线
   点击提示、比较盘两列盘内相位文本表、星盘/四柱
   时刻滚轮日/时步进、输入面板“当前”虚岁按钮、时支参数与 PNG
-  快照；左侧显示命身、图例、神煞规则（六条）、分组星格摘要、卦气与说明，
+  快照；左侧显示命身（含今日公历与农历日期）、图例、神煞规则（六条）、分组星格摘要、卦气与说明，
   盘圈另有星格外环，右侧显示十一曜、十八化曜（三列）、
   其余二十四表（六列四行）、四规则与快捷键，四凶行用危险色。流年页
   顶部另有“流年搜索”按钮，推运页顶部另有“推运搜索”、太阳弧页顶部另有
@@ -362,6 +362,8 @@ ctest --test-dir build-app --output-on-failure
   农历日期转换（2025-11-21 → 农历乙巳年十月初二、2023-03-22 闰二月初一）、
   中心提示的 UT1 日期与农历日期、
   当前虚岁月限（固定本地日期 2026-12-26：流年 2 岁月限午、15 岁为空）、
+  当前日期字段与“今日 公历 · 农历”行（固定 2026-12-26 → 2026-12-26 /
+  农历丙午年十一月十八；未传当前日期时为空）、
   `limit_ring_age_angle` 的年龄角度/越界检查、
   `qizheng_limit_year_tip_at` 的 5.5/15.5/25.5 岁年格行限文本、圆心/空白
   未命中与外壳清空、大限起岁/年格提示的出生年换算与公历年份范围、
@@ -390,6 +392,7 @@ ctest --test-dir build-app --output-on-failure
   `input.flow_age`、`state.four_pillars*`、`state.flow_age`/
   `state.flow_year`、`state.flow_limit_house`、`state.flow_child_limit`、
   `state.flow_small_limit`、`state.flow_month_limit`、`state.flow_fly_limit`、
+  `state.current_date`/`state.current_lunar`、
   `input.return_target`、
   `state.return_target_text`、`state.solar_return`/`state.lunar_return`、
   `input.target_time`、`state.target_time_text`、`state.transit`/
@@ -621,10 +624,10 @@ ctest --test-dir build-app --output-on-failure
   强弱评价，以及大限虚岁到具体
   历法日期的时间轴（大限提示已显示公历年份，ADR-0144 实现）、按当前
   日期的流年星/now 环、
-  当前农历日期、顶度/顶星与按当前日期自动取行限（大限年格行限提示
+  顶度/顶星与按当前日期自动取行限（大限年格行限提示
   已由 ADR-0139 实现，飞限与年格年柱/小限由 ADR-0145 实现，童限由
   ADR-0146 实现，出生 UT1 日期与农历日期由 ADR-0147 实现，当前虚岁
-  月限由 ADR-0148 实现）；按当前
+  月限由 ADR-0148 实现，当前日期行由 ADR-0151 实现）；按当前
   日期自动定位当前大限/小限并在盘面常显
   当前虚岁尚未实现（输入面板“当前”按钮按当前年份填流年虚岁草稿已由
   ADR-0141 实现）；化曜 18 年干化曜、24 表与四规则已在整页显示；
@@ -667,6 +670,28 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政左栏当前日期行（2026-12-26，已实现）**：
+  Java `ChartData` 在非取盘、非西洋模式下默认启用 `show_now`，资料栏与
+  `center_tip` 输出当前年柱、农历月日与当前年龄的童限/小限/月限/飞限；
+  本应用已有出生 UT1 日期/农历（ADR-0147）与当前虚岁月限
+  （ADR-0148），但盘面没有当前日期。本轮新增
+  `ChartViewModel::current_date_text`/`current_lunar_text`：
+  `make_chart_view_model` 复用已有 `now_local` 参数，用
+  `format_civil_date` 与 `lunar_day_text` 生成；`current_date_line`
+  拼成“今日 2026-12-26 · 农历丙午年十一月十八”。`page.cpp` 在七政
+  左栏命身块末行（`y=213`）以 10.6 号 dim 色常显该行；未传 `now_local`
+  时为空。主程序原本已传 `current_local_civil()`；时间为本机本地日期，
+  不是星盘 UT1 日期；仅在视图重建时刷新，不自动选择流年虚岁或显示当前
+  年龄的限。LAP 新增 `state.current_date`/`state.current_lunar`；
+  `qizheng.app` 核对未传当前日期时为空、固定 2026-12-26 的字段与行
+  文本；真实 `flow_now` LAP 核对运行日期的公历/农历状态并确认提交后
+  不变。重拍全部 18 张含七政盘截图，西洋与比较盘截图不变；三套构建、
+  CTest、29 条 LAP 与链接检查通过。来源：
+  `app/src/view_model.*`、`app/src/time_input.*`、`app/src/page.cpp`、
+  `app/src/main.cpp`、`app/tests/app_test.cpp`；决定见
+  [ADR-0151](docs/adr/0151-qizheng-current-date-line.md)、
+  `docs/APP.md`、`docs/LAP.md`、`docs/JAVA-RENDERING.md` 与
+  `README.md`。
 - **西洋与比较盘中心摘要提示（2026-12-26，已实现）**：
   Java `ChartData` 的 `center_tip` 只用于七政；西洋盘此前中心区域没有
   点击提示。新增 `western_center_tip_at`/`western_comparison_center_tip_at`：
@@ -3389,4 +3414,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0148](docs/adr/0148-qizheng-month-limit.md)
 - [ADR-0149](docs/adr/0149-qizheng-mansion-ruler-row.md)
 - [ADR-0150](docs/adr/0150-western-center-tip.md)
+- [ADR-0151](docs/adr/0151-qizheng-current-date-line.md)
 - [NOTICE.md](NOTICE.md)

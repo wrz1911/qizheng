@@ -214,6 +214,8 @@ host 的 grant 提供：
 | `state.star_pattern_natures` | 与 `state.star_patterns` 同序的吉/忌/未分，以 `、` 连接；无命中或七政视图不可用时为空 |
 | `state.star_pattern_summary` | 当前七政星格左栏分组摘要，按吉格/忌格/未分分行，行间以换行连接；无命中时为无命中文本，七政视图不可用时为空 |
 | `state.flow_age` | 已应用的当前流年虚岁；未选择时为空字符串 |
+| `state.current_date` | 七政视图重建时的本机本地公历日期（`YYYY-MM-DD`）；未提供当前本地日期时为空 |
+| `state.current_lunar` | 同一日期的农历文本（如 `农历丙午年十一月十八`）；未提供当前日期或转换失败时为空 |
 | `state.flow_year` | 已应用流年的年柱（如 `戊寅`）；未选择时为空 |
 | `state.flow_limit_house` | 当前流年虚岁所在的大限宫名（如 `相貌`）；未选择时为空 |
 | `state.flow_child_limit` | 当前流年虚岁的童限宫（如 `童限 戌`）；未选择或超过童限止岁时为空 |
@@ -276,7 +278,9 @@ host 的 grant 提供：
 “星格：无命中（144 条命名规则与参数化展开）”；七政视图不可用时名单与摘要状态
 同样为空。该状态与
 `state.guaqi` 一样由当前七政视图给出，不随盘种菜单切换自动清空。
-`state.flow_age`、`state.flow_year`、`state.flow_limit_house`、
+`state.current_date`/`state.current_lunar` 给出视图重建时的本机当前公历与
+农历日期，与出生时刻和流年虚岁无关；`state.flow_age`、`state.flow_year`、
+`state.flow_limit_house`、
 `state.flow_child_limit`、`state.flow_small_limit`、`state.flow_month_limit`、
 `state.flow_fly_limit`、
 `state.flow_shensha` 与
@@ -1049,14 +1053,17 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   应用后重开组合盘宫头面板，点击第二预设得到 `31.2304`/`120.0000`，
   应用后说明为“参考地点 31.23°,120.00°”；真实快照核对带预设按钮的面板
   与预填值；
-- 当前虚岁按钮的 LAP 验证：默认盘（无民用时刻）打开面板点击
+- 当前虚岁按钮的 LAP 验证：默认七政页启动时 `state.current_date` 为运行
+  日期的 `YYYY-MM-DD`，`state.current_lunar` 以“农历”开头并含“年”
+  “月”；默认盘（无民用时刻）打开面板点击
   `input.flow_now` 后 `state.input_error` 为“星盘时刻没有民用日期，无法
   填入当前虚岁”，`input.flow_age` 仍为空且焦点不在该字段；输入并应用
   2000-01-01T12:00:00 后重开面板再点该按钮，`input.flow_age` 为当前
   本地年份 − 2000 + 1，`state.input_focus` 为 `flow_age`，而
   `state.flow_age` 仍为空；再点 `input.apply` 后 `state.flow_age` 与草稿
   一致，流年年柱、大限宫、小限与月限非空，`state.flow_month_limit`
-  以“月限 ”开头且取值为十二宫支之一；
+  以“月限 ”开头且取值为十二宫支之一，`state.current_date` 与
+  `state.current_lunar` 保持不变；
 - 流年虚岁的 LAP 验证：`input.flow_age` 存在，十个文本字段的 Tab 顺序为
   time/local_time/year_pillar/month_branch/hour_branch/latitude/longitude/flow_age/return_target/target_time；写入 15 并应用后
   `state.flow_age` 为 `15`、`state.flow_year` 为 `戊寅`、
