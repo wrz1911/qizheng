@@ -1451,6 +1451,45 @@ secondary_progression_moment(
     double natal_jd_tdb, double target_jd_tdb,
     const SecondaryProgressionOptions& options = {});
 
+/// 三限推运时间键选项（T I，“一天代表一月”）。
+///
+/// 默认每个回归月（`month_days = 27.321582` TDB 天）推进
+/// `days_per_month = 1.0` 个星历日，对应公开资料的 Tertiary I 约定，
+/// 并与次限默认采用回归年（365.2422 天）的取向一致。可用
+/// `month_days` 显式改为恒星月 27.321661、朔望月 29.530588 或自定义月长；
+/// 若需要“1 恒星日 = 1 恒星月”的恒星日键，可将 `days_per_month` 设为
+/// 0.99726966 并配合恒星月。`allow_converse` 为 true 时允许目标早于本命
+/// （逆向三限）。T II（1 个月 = 1 年）与 minor/quaternary 推运不使用本
+/// 结构；本函数以 TDB 天为单位，不把民用日期、时区或 DST 纳入。
+struct TertiaryProgressionOptions {
+    double days_per_month = 1.0;
+    double month_days = 27.321582;
+    bool allow_converse = false;
+};
+
+/// 三限推运时间映射结果。
+struct TertiaryProgressionMoment {
+    double natal_jd_tdb = 0.0;
+    double target_jd_tdb = 0.0;
+    double progressed_jd_tdb = 0.0;
+    /// target 相对 natal 的回归月数；逆向三限为负。
+    double age_months = 0.0;
+};
+
+/// 把目标时刻映射为三限推运（T I）的星历时刻。
+///
+/// 以 TDB 天为单位：`age_months = (target - natal) / month_days`，
+/// `progressed = natal + age_months * days_per_month`。只做时间键映射，
+/// 不生成星盘、角度、宫位、相位或解释文本；调用方需显式把推进 TDB
+/// 换算为 UT1/TT，并以本命地点与宫制构造 `ChartRequest`。输入非有限、
+/// `days_per_month`/`month_days` 非正或非有限、目标早于本命且未允许
+/// 逆向、结果非有限时返回错误。不处理 T II/minor 推运、次限、太阳弧、
+/// 主限或盘面显示。
+[[nodiscard]] std::expected<TertiaryProgressionMoment, std::string>
+tertiary_progression_moment(
+    double natal_jd_tdb, double target_jd_tdb,
+    const TertiaryProgressionOptions& options = {});
+
 /// 次限推运相位范围搜索选项。
 ///
 /// `sample_days` 是目标日期的采样步长，不是推进星历日的步长；它先按

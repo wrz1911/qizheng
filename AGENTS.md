@@ -634,6 +634,13 @@ ctest --test-dir build-app --output-on-failure
   1 天 = 1 回归年（365.2422 天），把目标 TDB 映射为推进 TDB；默认拒绝
   目标早于本命，`allow_converse=true` 支持逆向（负年龄与提前推进 TDB，
   ADR-0044）；真实 DE440s 以 30 年目标重建推运盘验证；
+- 已实现西洋三限推运时间键（T I）：`TertiaryProgressionOptions`/
+  `TertiaryProgressionMoment`/`tertiary_progression_moment`；默认
+  1 天 = 1 回归月（27.321582 天），以 `days_per_month`/`month_days`
+  显式覆盖月长与推进率；默认拒绝目标早于本命，`allow_converse=true`
+  支持逆向（负月数与提前推进 TDB）；只做时间键，不生成星盘；不修改
+  次限、`Chart`、盘种、界面或 LAP；见
+  [ADR-0175](docs/adr/0175-western-tertiary-progression-time-key.md)；
 - 已实现西洋次限推运相位范围搜索领域：`ProgressionSearchOptions`/
   `ProgressionAspectEvent`/`find_progression_aspects`；先用次限时间键
   把目标范围映射为推进范围，再按换算后的推进步长复用
@@ -793,7 +800,7 @@ ctest --test-dir build-app --output-on-failure
   零警告；
 - 第三方功能缺口对照（仅调研，不复制其实现）见
   [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)：按第三方 25 个西洋
-  功能域，qizheng 为 8 个完整、11 个部分、6 个缺；七政 12 块为 8 有、
+  功能域，qizheng 为 8 个完整、12 个部分、5 个缺；七政 12 块为 8 有、
   3 部分、1 缺；Java 端盘面/交互差异另列。三家的算法、数据模型、精度
   口径与输出 schema 与本仓库完全不同；我们按新架构自研，只取功能清单，
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
@@ -801,7 +808,7 @@ ctest --test-dir build-app --output-on-failure
   需新数据/大盘种的恒星、小行星、ACG 与主限；宫制、相位/容许度、
   交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度/日度、
   黄道释放 L1/L2、希腊十年 L1/L2、相位格局、太阳出没/行星时（星历目标）、
-  月相时刻、星体升落与中天（星历目标）、
+  月相时刻、星体升落与中天（星历目标）、三限推运 T I 时间键（领域层）、
   古典尊贵、评分与宫神星、接纳、映点与赤纬核心
   已在领域补齐，
   输入时区/城市库仍
@@ -858,6 +865,11 @@ ctest --test-dir build-app --output-on-failure
   `qizheng_ephemeris`）：太阳、月球与水星至冥王星的升起/落下/上中天/
   下中天，默认阈值按星体区分且可覆盖；尚未接入盘面或 LAP；不含恒星、
   时区/民用日划分、地形/逐时折射或行星视半径/视差修正；
+- 三限推运 T I 时间键已有独立领域 API（ADR-0175）：`TertiaryProgressionOptions`、
+  `TertiaryProgressionMoment` 与 `tertiary_progression_moment`，默认
+  1 天 = 1 回归月（27.321582 天），可覆盖月长/推进率并支持逆向；尚未
+  接入盘面或 LAP；不含 T II/minor/quaternary、三限盘种、三限相位范围
+  搜索或解释文本；
 - 西洋古典尊贵已有独立领域 API（ADR-0163）：七古典行星的庙、旺、
   三分、界、十度与陷、弱，三分支持多罗修斯/托勒密体系，界支持埃及/
   托勒密体系；尚未接入 `Chart`、相位、盘面或 LAP；特殊度、夹宫、
@@ -927,6 +939,29 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **三限推运时间键（Tertiary Progression T I）（2026-12-26，已实现）**：
+  缺口对照把“三限”列为缺失，当时只有次限推运时间键、盘面与相位搜索。
+  公开定义：T I 为“一天代表一月”（出生后一天象征生命一个太阴月），
+  T II 为“一月代表一年”，后者也常称 minor/quaternary；公开资料对 T I
+  的月长有回归月 27.321582 天、恒星月 27.321661 天、朔望月 29.530588
+  天以及恒星日/恒星月等变体。本轮新增 `TertiaryProgressionOptions`、
+  `TertiaryProgressionMoment` 与 `tertiary_progression_moment`；默认
+  `days_per_month = 1.0`、`month_days = 27.321582`（回归月），与次限
+  默认采用回归年（365.2422 天）一致；`age_months = (target - natal) /
+  month_days`，`progressed = natal + age_months * days_per_month`；
+  月长、推进率显式可覆盖（如恒星月/朔望月，或 `days_per_month =
+  0.99726966` 的恒星日键）；默认拒绝目标早于本命，`allow_converse=true`
+  支持逆向；输入/选项非有限、非正与结果非有限返回错误。函数只做时间键，
+  不生成星盘，以 TDB 天为单位，不处理时区/DST；不修改次限、`Chart`、
+  盘种、界面或 LAP；不含 T II/minor/quaternary、三限盘种、三限相位
+  范围搜索或页面。桩测试覆盖默认 12 月映射、零月、半回归月、自定义
+  月长/推进率、恒星日键、逆向与错误路径。来源：
+  [Astrological progression](https://en.wikipedia.org/wiki/Astrological_progression)、
+  [Astrodienst Forum Archive: Tertiary progressions](https://www.astro.com/forarch/pdf/1462025728.pdf)
+  与 [Progressions in astrology](https://archive.org/download/ProgressionsInAstrology/Progressions%20in%20astrology.pdf)；
+  决定见 [ADR-0175](docs/adr/0175-western-tertiary-progression-time-key.md)
+  与 `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过。
 - **星体升落与中天（Rise, Set, and Transits）（2026-12-26，已实现）**：
   缺口对照把“行星时/升落”列为缺失；前两轮已补太阳出没/行星时与月相
   时刻，本轮补月亮与其他星体的升落和上下中天，使该域在领域层完整。
@@ -1377,8 +1412,9 @@ ctest --test-dir build-app --output-on-failure
   现有许可链。优先级建议：P0 宫制、相位/容许度、交点/莉莉丝、时区/城市
   库；P1 小限时度/其他日度法/中世纪、黄道释放扩展、希腊十年扩展、
   其余古典参数；行星时与升落领域已补齐，待接入盘面/LAP 与精化；
-  P2 三限/时空/马盘/重置/独立天象/主限/泛音、恒星、ACG 与 Java 盘面
-  补齐。详见 [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)。
+  P2 三限盘与相位搜索（T I 时间键已有）、时空/马盘/重置/独立天象/主限/
+  泛音、恒星、ACG 与 Java 盘面补齐。详见
+  [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)。
 - **七政当前年柱与农历月日（2026-12-26，已实现）**：
   Java `ChartData` 的 `show_now` 当前块含当前年柱、虚岁、农历月日与
   当前限；本应用已在左栏今日行与中心当前块显示当前虚岁/限（ADR-0151、
@@ -4225,4 +4261,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0172](docs/adr/0172-western-planetary-hours.md)
 - [ADR-0173](docs/adr/0173-western-lunar-phase-times.md)
 - [ADR-0174](docs/adr/0174-western-rise-set-transits.md)
+- [ADR-0175](docs/adr/0175-western-tertiary-progression-time-key.md)
 - [NOTICE.md](NOTICE.md)

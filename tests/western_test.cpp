@@ -9122,6 +9122,132 @@ int main() {
                 natal_jd, natal_jd + 1.0, infinite_days));
     }
 
+    {
+        constexpr double natal_jd = 2461000.5;
+        constexpr double kTropicalMonth = 27.321582;
+
+        const double target_jd =
+            natal_jd + 12.0 * kTropicalMonth;
+        const auto progression =
+            qizheng::western::tertiary_progression_moment(
+                natal_jd, target_jd);
+        if (!progression ||
+            !near_abs(progression->natal_jd_tdb, natal_jd, 0.0) ||
+            !near_abs(progression->target_jd_tdb, target_jd, 0.0) ||
+            !near_abs(progression->age_months, 12.0, 1e-9) ||
+            !near_abs(progression->progressed_jd_tdb,
+                      natal_jd + 12.0, 1e-9)) {
+            std::puts(
+                "tertiary progression default mapping mismatch");
+            ++failures;
+        }
+        const auto same =
+            qizheng::western::tertiary_progression_moment(
+                natal_jd, natal_jd);
+        if (!same || !near_abs(same->age_months, 0.0, 0.0) ||
+            !near_abs(same->progressed_jd_tdb, natal_jd, 0.0)) {
+            std::puts(
+                "tertiary progression zero-age mapping mismatch");
+            ++failures;
+        }
+        qizheng::western::TertiaryProgressionOptions custom_options;
+        custom_options.days_per_month = 0.5;
+        custom_options.month_days = 360.0;
+        const auto custom =
+            qizheng::western::tertiary_progression_moment(
+                natal_jd, natal_jd + 10.0 * 360.0,
+                custom_options);
+        if (!custom || !near_abs(custom->age_months, 10.0, 1e-9) ||
+            !near_abs(custom->progressed_jd_tdb,
+                      natal_jd + 5.0, 1e-9)) {
+            std::puts(
+                "tertiary progression custom options mismatch");
+            ++failures;
+        }
+        const auto half =
+            qizheng::western::tertiary_progression_moment(
+                natal_jd, natal_jd + 0.5 * kTropicalMonth);
+        if (!half || !near_abs(half->age_months, 0.5, 1e-9) ||
+            !near_abs(half->progressed_jd_tdb,
+                      natal_jd + 0.5, 1e-9)) {
+            std::puts(
+                "tertiary progression fractional age mismatch");
+            ++failures;
+        }
+        qizheng::western::TertiaryProgressionOptions sidereal_options;
+        sidereal_options.days_per_month = 0.99726966;
+        sidereal_options.month_days = 27.321661;
+        const auto sidereal =
+            qizheng::western::tertiary_progression_moment(
+                natal_jd,
+                natal_jd + sidereal_options.month_days,
+                sidereal_options);
+        if (!sidereal || !near_abs(sidereal->age_months, 1.0, 1e-9) ||
+            !near_abs(sidereal->progressed_jd_tdb,
+                      natal_jd + 0.99726966, 1e-9)) {
+            std::puts(
+                "tertiary progression sidereal-day mapping mismatch");
+            ++failures;
+        }
+        failures += expect_error(
+            "tertiary progression target before natal",
+            qizheng::western::tertiary_progression_moment(
+                natal_jd, natal_jd - 1.0));
+        qizheng::western::TertiaryProgressionOptions converse_options;
+        converse_options.allow_converse = true;
+        const auto converse =
+            qizheng::western::tertiary_progression_moment(
+                natal_jd, natal_jd - 12.0 * kTropicalMonth,
+                converse_options);
+        if (!converse ||
+            !near_abs(converse->age_months, -12.0, 1e-9) ||
+            !near_abs(converse->progressed_jd_tdb,
+                      natal_jd - 12.0, 1e-9)) {
+            std::puts(
+                "tertiary converse progression mapping mismatch");
+            ++failures;
+        }
+        failures += expect_error(
+            "tertiary progression non-finite natal",
+            qizheng::western::tertiary_progression_moment(
+                std::nan(""), natal_jd));
+        failures += expect_error(
+            "tertiary progression non-finite target",
+            qizheng::western::tertiary_progression_moment(
+                natal_jd, std::nan("")));
+        auto zero_days = custom_options;
+        zero_days.days_per_month = 0.0;
+        failures += expect_error(
+            "tertiary progression zero advance",
+            qizheng::western::tertiary_progression_moment(
+                natal_jd, natal_jd + 1.0, zero_days));
+        auto bad_month = custom_options;
+        bad_month.month_days = -1.0;
+        failures += expect_error(
+            "tertiary progression negative month length",
+            qizheng::western::tertiary_progression_moment(
+                natal_jd, natal_jd + 1.0, bad_month));
+        auto infinite_days = custom_options;
+        infinite_days.days_per_month = INFINITY;
+        failures += expect_error(
+            "tertiary progression infinite advance",
+            qizheng::western::tertiary_progression_moment(
+                natal_jd, natal_jd + 1.0, infinite_days));
+        auto infinite_month = custom_options;
+        infinite_month.month_days = INFINITY;
+        failures += expect_error(
+            "tertiary progression infinite month length",
+            qizheng::western::tertiary_progression_moment(
+                natal_jd, natal_jd + 1.0, infinite_month));
+        qizheng::western::TertiaryProgressionOptions overflow;
+        overflow.days_per_month = 1e308;
+        overflow.month_days = 1.0;
+        failures += expect_error(
+            "tertiary progression overflow",
+            qizheng::western::tertiary_progression_moment(
+                natal_jd, natal_jd + 2.0, overflow));
+    }
+
     failures += expect_error(
         "NaN UT1",
         qizheng::earth_orientation(std::nan(""), 2451545.0));
