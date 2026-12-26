@@ -76,6 +76,10 @@ constexpr std::array<std::string_view, western::kBodyCount> kBodyShortNames =
         case western::HouseSystem::Campanus: return "Campanus";
         case western::HouseSystem::Regiomontanus:
             return "Regiomontanus";
+        case western::HouseSystem::Koch: return "Koch";
+        case western::HouseSystem::EqualMC: return "Equal(MC)";
+        case western::HouseSystem::Morinus: return "Morinus";
+        case western::HouseSystem::Topocentric: return "Topocentric";
     }
     return "未知";
 }

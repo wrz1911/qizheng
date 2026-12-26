@@ -27,6 +27,10 @@ enum class HouseSystem : std::uint8_t {
     Alcabitius,
     Campanus,
     Regiomontanus,
+    Koch,
+    EqualMC,
+    Morinus,
+    Topocentric,
 };
 
 /// 上升与中天的黄经。
@@ -37,8 +41,11 @@ struct Angles {
 
 /// 十二宫宫头黄经，按第一宫到第十二宫排列。
 ///
-/// 对 Placidus，宫头 1 与 10 分别是上升与中天；对整宫制，宫头是宫头所在
-/// 星座的起点，因此不直接等于上升度数。
+/// 对 Placidus、Porphyry、Alcabitius、Campanus、Regiomontanus、Koch、
+/// Topocentric，宫头 1 与 10 分别是上升与中天；Equal 的第 1 宫头取上升但
+/// 第 10 宫头不保证与中天重合；整宫制的宫头是宫头所在星座的起点；
+/// Equal(MC) 的第 10 宫头取中天而第 1 宫头不保证与上升重合；
+/// Morinus 的宫头由天赤道投影得到，两者都不保证重合。
 struct HouseCusps {
     std::array<double, kHouseCount> cusp_longitudes_deg{};
 };

@@ -422,7 +422,8 @@ ctest --test-dir build-app --output-on-failure
   `tt_jd_from_tdb`、`ut1_jd_from_tdb`、`western::angles` 与
   `western::house_cusps`
   （Placidus、整宫制、Porphyry、Equal、Alcabitius、Campanus、
-  Regiomontanus 七种宫制；应用输入面板目前仍只提供 Placidus/整宫制）；
+  Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric 十一种宫制；
+  应用输入面板目前仍只提供 Placidus/整宫制）；
   天王/海王/冥王视位置参照已加入
   `qizheng.jpl`；测试见 `qizheng.western` 与
   [docs/WESTERN.md](docs/WESTERN.md)；
@@ -651,16 +652,17 @@ ctest --test-dir build-app --output-on-failure
   不以其算法/数值/schema 为复现或验收目标。建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星、小行星、ACG 与主限；
-- 西洋宫制领域已新增 Porphyry、Equal、Alcabitius、Campanus、
-  Regiomontanus（ADR-0155）；尚未实现 Koch、Morinus、Topocentric、
-  Equal(MC) 等其余宫制，应用输入面板的宫制选择器仍只有
-  Placidus/整宫制；
+- 西洋宫制领域已支持 11 种：Placidus、整宫制、Porphyry、Equal、
+  Alcabitius、Campanus、Regiomontanus（ADR-0155）与 Koch、Equal(MC)、
+  Morinus、Topocentric（ADR-0157）；应用输入面板的宫制选择器仍只有
+  Placidus/整宫制，更多少见宫制与恒星黄道/ayanamsa 尚未实现；
 - 西洋相位领域已扩为 11 种（ADR-0156）：主相位五项始终启用，半六合/
   半刑/五分相/补八分相/补五分相/梅花相六项由默认空的
   `AspectOrbs` 可选字段启用；三类精确相位搜索选项可接收同一容许度
   配置，默认仍只搜索主相位。应用界面与 LAP 仍只使用主相位；入相/出相、
   按星体/相位组合的容许度与按盘种覆写尚未实现；
-- 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
+- 尚未实现天体视位置的 Topocentric 视差、IERS EOP/DUT1、本地时区/DST、
+  基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、
   强弱评价，以及大限虚岁到具体
   历法日期的时间轴（大限提示已显示公历年份，ADR-0144 实现）、按当前
@@ -713,6 +715,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋宫制补齐（2026-12-26，已实现）**：
+  第三方缺口对照列出的主要宫制中，Koch、Morinus、Topocentric 与
+  Equal(MC) 尚未实现。按公开宫制文献与球面几何独立推导：
+  Koch 以中天赤纬 `δ_MC=asin(sin MC·sin ε)` 求半日弧
+  `SA=acos(−tan φ·tan δ_MC)`，11/12/2/3 宫头分别取
+  `Asc(θ−2SA/3)`、`Asc(θ−SA/3)`、`Asc(θ+SA/3)`、`Asc(θ+2SA/3)`；
+  Equal(MC) 以中天为第 10 宫头每 30° 一宫；Morinus 将天赤道按
+  `θ+(n−10)·30°` 分段，以 `λ=atan2(sinα·cosε, cosα)` 投影到黄道，
+  与纬度无关；Topocentric 用 Polich–Page 极因子 1/3、2/3 与
+  H=30/60/120/150 公式。Koch 在 `|φ| ≥ 90°−ε` 或半日弧无定义时返回
+  错误，不静默退化；其余宫制保持显式输入校验与错误策略。测试以六组
+  地点（含 65°N、南纬 33.9°）核对四种宫制全部 12 宫头（阈值
+  `1e-4°`），并核对 Koch 66°N 成功、67°N 报错。三套构建、CTest、
+  29 条 LAP 通过；应用仅补名称映射，选择器、LAP 与截图不变。来源：
+  `include/qizheng/western.hpp`、`src/western.cpp`、
+  `tests/western_test.cpp`、`app/src/western_view_model.cpp`；
+  决定见
+  [ADR-0157](docs/adr/0157-western-house-systems-completion.md) 与
+  `docs/WESTERN.md`。
 - **西洋次相位与可选容许度（2026-12-26，已实现）**：
   第三方缺口对照把“扩到 11 种相位”列为 P0，原有领域只有五项主相位。
   公开资料给出六种次相位的几何角：半六合 30°、半刑 45°、五分相 72°、
@@ -3605,4 +3626,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0154](docs/adr/0154-qizheng-current-year-pillar-lunar-month-day.md)
 - [ADR-0155](docs/adr/0155-western-house-systems-extension.md)
 - [ADR-0156](docs/adr/0156-western-secondary-aspects.md)
+- [ADR-0157](docs/adr/0157-western-house-systems-completion.md)
 - [NOTICE.md](NOTICE.md)

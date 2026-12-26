@@ -80,7 +80,7 @@
 ### 宫位制
 
 `qizheng::western::house_cusps(system, last, true_obliquity, latitude)`
-目前支持七种宫制：
+目前支持十一种宫制：
 
 - **Placidus**：按每个宫头黄道点的半日弧三等分。
   记 `θ` 为地方视恒星时、`ε` 为真黄赤交角、`φ` 为纬度，
@@ -110,16 +110,38 @@
   确定的位置圈与黄道相交得到宫头。11/12 宫头分别取
   `RAMC+30°/+60°` 的赤道分点，2/3 宫头取 `RAMC+120°/+150°`；
   5/6/8/9 为 11/12/2/3 的 180° 对宫。
+- **Koch**：先求中天点赤纬 `δ_MC=asin(sin MC·sin ε)` 的半日弧
+  `SA=acos(−tan φ·tan δ_MC)`；11/12/2/3 宫头分别取
+  `Asc(θ−2SA/3)`、`Asc(θ−SA/3)`、`Asc(θ+SA/3)`、`Asc(θ+2SA/3)`，
+  其中 `θ` 为地方视恒星时；1/4/7/10 宫头取上升、天底、下降与中天，
+  5/6/8/9 取对应宫头的 180° 对宫。`|φ| ≥ 90°−ε`、半日弧无定义或
+  `SA` 余弦自变量越界时返回错误，不静默改用其他宫制。
+- **Equal(MC)**：第 10 宫头取精确中天 `MC`，第 n 宫头为
+  `MC + (n−10)·30°`（模 360°）；第 1 宫头是 `MC+90°`，不保证与上升
+  重合。
+- **Morinus**：把天赤道按 `θ+(n−10)·30°` 的赤经分为十二等段，将各
+  赤道点投影到黄道：`λ=atan2(sin α·cos ε, cos α)`；宫头不依赖地理
+  纬度，第 10 宫头一般不等于精确中天。
+- **Topocentric**：对 11/12/2/3 宫头分别取 `H=30°/60°/120°/150°` 和
+  极因子 `1/3、2/3、2/3、1/3`，令 `tan P=tan φ·factor`，
+  `R=θ+H−90°`，宫头为
+  `λ=atan2(cos R, −(sin R·cos ε + tan P·sin ε))`；1/4/7/10 宫头取
+  上升、天底、下降与中天，5/6/8/9 取对应宫头的 180° 对宫。
 
 Placidus 在约 66.56° 以上可能因黄道点变成拱极而不可定义；测试覆盖
-65°N 成功与 70°N 返回错误的边界。Porphyry、Equal、Alcabitius、
-Campanus、Regiomontanus 在参考用例中覆盖 65°N 与南纬 33.9°；
-Campanus/Regiomontanus 的候选根无法落入对应半弧时返回错误，不静默
-改用其他宫制。所有宫制共用 LAST、真黄赤交角与纬度的输入校验。
+65°N 成功与 70°N 返回错误的边界。Koch 以 `|φ| ≥ 90°−ε` 为极圈边界，
+测试覆盖 66°N 成功与 67°N 返回错误；Porphyry、Equal、Alcabitius、
+Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
+南纬 33.9°；Campanus/Regiomontanus 的候选根无法落入对应半弧时返回
+错误。所有宫制共用 LAST、真黄赤交角与纬度的输入校验；不静默改用
+其他宫制。
 
-领域 `HouseSystem` 枚举已包含以上七种值；应用输入面板的宫制选择器
+领域 `HouseSystem` 枚举已包含以上十一种值；应用输入面板的宫制选择器
 当前仍只提供 Placidus 与整宫制，新增宫制的界面选择与 LAP 选项留待
 后续 UI 阶段接入。
+
+新增 Koch、Equal(MC)、Morinus、Topocentric 的决定与验证见
+[ADR-0157](adr/0157-western-house-systems-completion.md)。
 
 ### 本命盘领域
 
@@ -767,7 +789,9 @@ const qizheng::western::CompositeChart composite =
   - Swiss Ephemeris 2.10.03 的 Placidus 宫头与上升/中天参考，覆盖
     J2000、北京、赤道、60°N、悉尼（南半球）和 65°N，阈值 `1e-4°`；
   - 同一组六个参考地点核对 Porphyry、Equal、Alcabitius、Campanus、
-    Regiomontanus 宫头（O/E/B/C/R），阈值 `1e-4°`；
+    Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric 宫头
+    （O/E/B/C/R/K/D/M/T），阈值 `1e-4°`；
+  - Koch 在 66°N 可计算、67°N 返回错误；
   - 整宫制宫头与上升星座起点的一致性；
   - 非法 UT1/TT、黄赤交角、纬度、未知宫制及 70°N Placidus 的错误路径；
   - `local_apparent_sidereal_time_deg` 的经纬度归一化。
@@ -938,15 +962,15 @@ const qizheng::western::CompositeChart composite =
   自身速度/宫头/角度或方向星体间相位）；太阳弧相位范围搜索领域
   （`find_solar_arc_aspects`）与应用层搜索面板已实现；比较盘页面已由
   ADR-0076 接入；主限等西洋盘种尚未接入；
-- Koch、Morinus、Topocentric、Equal(MC) 等其他宫制；
+- 更多少见宫制与恒星黄道/ayanamsa；
 - 应用输入面板的宫制选择器仍只有 Placidus/整宫制；领域已支持的新增
   宫制尚未接入界面或 LAP；
 - 福点不进入相位、宫位或速度表；太阳弧方向层与组合盘两张源盘各自的
   福点尚未实现（流年自身/关系第二盘/推运本命福点已接入；比较盘两张
   轮盘各自显示本命福点，十曜表不单列福点行）；
 - 凯龙、谷神、智神、婚神、灶神、恒星与中点；
-- Topocentric 视差、观测者高程、IERS EOP/DUT1，以及本地时区/夏令时、
-  真太阳时与城市库；
+- 天体视位置的 Topocentric 视差、观测者高程、IERS EOP/DUT1，以及本地
+  时区/夏令时、真太阳时与城市库；
 - 相位只看星体黄经，不含上升/中天/宫头；流年相位只算流年十曜→本命
   十曜，不含流年星体之间的相位或流年星体对本命上升/中天/宫头的相位；
   尚未检测入相/出相，也不支持按星体或按相位分别配置容许度；
@@ -976,6 +1000,14 @@ const qizheng::western::CompositeChart composite =
   Geography》的 Campanus/Alcabitius 章节、Regiomontanus《Tabulae
   directionum profectionumque》及 [House (astrology)](https://en.wikipedia.org/wiki/House_(astrology))；
   本仓库按其定义的球面几何独立推导和实现，不复制软件代码或数据表。
+- Koch、Equal(MC)、Morinus、Topocentric 的几何定义参考公开宫制文献：
+  Holden《The Elements of House Division》（1977）；Walter Koch 与
+  Elisabeth Knappich《Geburtsort-Häusertabellen》；Jean-Baptiste Morin
+  《Astrologia Gallica》（1661）第十七卷；Wendel Polich 与
+  A. P. Nelson Page《The Topocentric System of Houses》（1961），以及
+  [公开宫制说明](https://github.com/g-battaglia/libephemeris/blob/8651f148d91f6a0aee0f3aefc0d9b50071376332/docs/reference/house-systems.md)
+  的公式整理；本仓库按上述球面几何独立实现，不复制其代码、数据表或
+  资源。
 
 详见 [ADR-0016](adr/0016-western-astrology-and-chart-menu.md) 的范围与
 推进顺序。
