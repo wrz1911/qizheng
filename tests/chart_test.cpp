@@ -344,6 +344,22 @@ int main() {
                 target.bodies[static_cast<std::size_t>(body)]
                     .ecliptic_longitude_deg = value;
             };
+        const auto set_order_longitude =
+            [&](qizheng::Chart& target, qizheng::ChartBody body,
+                double value) {
+                qizheng::ChartBodyPosition& position =
+                    target.bodies[static_cast<std::size_t>(body)];
+                if (body == qizheng::ChartBody::ZiQi) {
+                    const auto mansion = qizheng::locate_mansion(
+                        value, target.request.jd_tdb,
+                        target.request.options.mansion);
+                    if (mansion) {
+                        position.mansion = *mansion;
+                    }
+                } else {
+                    position.ecliptic_longitude_deg = value;
+                }
+            };
         set_palace(neutral, qizheng::ChartBody::Sun,
                    qizheng::EarthlyBranch::You);
         set_palace(neutral, qizheng::ChartBody::Moon,
@@ -371,10 +387,10 @@ int main() {
             ++failures;
         }
 
-        const std::array<std::string_view, 133> kNames = {
-            "七政入垣", "五曜连珠", "众曜拱南", "出干入坤",
+        const std::array<std::string_view, 136> kNames = {
+            "七政入垣", "五曜环阳", "五曜连珠", "众曜拱南", "出干入坤",
             "出干入巽", "刃临妻位",
-            "刃雄守命", "勾陈镇殿", "双鱼戏水", "君臣庆会",
+            "刃雄守命", "勾陈镇殿", "双鱼戏水", "君臣庆会", "四余捧月",
             "四余独步",
             "土号太常",
             "土在木宫", "土埋双女", "土好宝瓶", "土孛混杂", "土居水地",
@@ -384,7 +400,7 @@ int main() {
             "太白居垣", "孛犯太阳", "孛罗交战", "孤月独明", "孤阳无辅",
             "寒月单行",
             "山泽沉埋", "山泽通气",
-            "岁星居垣", "戴天履地", "斗杓指禄",
+            "岁星居垣", "戴天履地", "文武两班", "斗杓指禄",
             "日东月西",
             "日出扶桑", "日到日躔", "日北月南", "日南月北", "日居日位",
             "日居月位", "日帝居阳",
@@ -415,7 +431,7 @@ int main() {
             "镇星居垣", "阴阳得地", "雄破禄宫", "青龙扶砚", "风雷相博",
             "风雷鼓舞",
         };
-        constexpr std::array<std::string_view, 52> kAuspicious = {
+        constexpr std::array<std::string_view, 55> kAuspicious = {
             "七政入垣", "出干入巽", "四余独步", "土日合照",
             "土荧相会", "太白居垣", "岁星居垣", "日东月西",
             "日到日躔", "日南月北", "日居日位", "日月升殿",
@@ -430,6 +446,7 @@ int main() {
             "五曜连珠", "木月清贵", "出干入坤", "戴天履地",
             "火金侍月", "金计同垣", "水涵蟾魄", "祥云捧月",
             "众曜拱南", "日月并明", "群星朝北", "金水从阳",
+            "五曜环阳", "四余捧月", "文武两班",
         };
         constexpr std::array<std::string_view, 46> kInauspicious = {
             "土在木宫", "土居水地", "孛犯太阳", "日居月位",
@@ -1242,8 +1259,87 @@ int main() {
                      set_palace(target, qizheng::ChartBody::Mercury,
                                 qizheng::EarthlyBranch::Wu);
                  }},
+                {"五曜环阳",
+                 [&](qizheng::Chart& target) {
+                     set_order_longitude(target, qizheng::ChartBody::Sun,
+                                         10.0);
+                     set_order_longitude(target, qizheng::ChartBody::Mercury,
+                                         20.0);
+                     set_order_longitude(target, qizheng::ChartBody::Venus,
+                                         30.0);
+                     set_order_longitude(target, qizheng::ChartBody::Mars,
+                                         40.0);
+                     set_order_longitude(target, qizheng::ChartBody::Jupiter,
+                                         50.0);
+                     set_order_longitude(target, qizheng::ChartBody::Saturn,
+                                         60.0);
+                     set_order_longitude(target, qizheng::ChartBody::ZiQi,
+                                         100.0);
+                     set_order_longitude(target, qizheng::ChartBody::Moon,
+                                         200.0);
+                     set_order_longitude(target, qizheng::ChartBody::YueBei,
+                                         210.0);
+                     set_order_longitude(target, qizheng::ChartBody::LuoHou,
+                                         220.0);
+                     set_order_longitude(target, qizheng::ChartBody::JiDu,
+                                         230.0);
+                 }},
+                {"四余捧月",
+                 [&](qizheng::Chart& target) {
+                     set_order_longitude(target, qizheng::ChartBody::Moon,
+                                         10.0);
+                     set_order_longitude(target, qizheng::ChartBody::ZiQi,
+                                         20.0);
+                     set_order_longitude(target, qizheng::ChartBody::YueBei,
+                                         30.0);
+                     set_order_longitude(target, qizheng::ChartBody::LuoHou,
+                                         40.0);
+                     set_order_longitude(target, qizheng::ChartBody::JiDu,
+                                         50.0);
+                     set_order_longitude(target, qizheng::ChartBody::Sun,
+                                         100.0);
+                     set_order_longitude(target, qizheng::ChartBody::Mercury,
+                                         110.0);
+                     set_order_longitude(target, qizheng::ChartBody::Venus,
+                                         120.0);
+                     set_order_longitude(target, qizheng::ChartBody::Mars,
+                                         130.0);
+                     set_order_longitude(target, qizheng::ChartBody::Jupiter,
+                                         140.0);
+                     set_order_longitude(target, qizheng::ChartBody::Saturn,
+                                         150.0);
+                 }},
+                {"文武两班",
+                 [&](qizheng::Chart& target) {
+                     set_order_longitude(target, qizheng::ChartBody::Sun,
+                                         10.0);
+                     set_order_longitude(target, qizheng::ChartBody::Moon,
+                                         20.0);
+                     set_order_longitude(target, qizheng::ChartBody::Mercury,
+                                         30.0);
+                     set_order_longitude(target, qizheng::ChartBody::Venus,
+                                         40.0);
+                     set_order_longitude(target, qizheng::ChartBody::Mars,
+                                         50.0);
+                     set_order_longitude(target, qizheng::ChartBody::Jupiter,
+                                         60.0);
+                     set_order_longitude(target, qizheng::ChartBody::Saturn,
+                                         70.0);
+                     set_order_longitude(target, qizheng::ChartBody::ZiQi,
+                                         200.0);
+                     set_order_longitude(target, qizheng::ChartBody::YueBei,
+                                         210.0);
+                     set_order_longitude(target, qizheng::ChartBody::LuoHou,
+                                         220.0);
+                     set_order_longitude(target, qizheng::ChartBody::JiDu,
+                                         230.0);
+                     set_palace(target, qizheng::ChartBody::Sun,
+                                qizheng::EarthlyBranch::Shen);
+                     set_palace(target, qizheng::ChartBody::LuoHou,
+                                qizheng::EarthlyBranch::Yin);
+                 }},
             };
-        if (cases.size() != 107) {
+        if (cases.size() != 110) {
             std::puts("star pattern test list mismatch");
             ++failures;
         }
@@ -1307,6 +1403,140 @@ int main() {
                 std::puts("shared-palace four-remainders matched");
                 ++failures;
                 break;
+            }
+        }
+        {
+            const auto has_pattern =
+                [](const std::vector<qizheng::StarPatternMatch>& hits,
+                   std::string_view name) {
+                    for (const qizheng::StarPatternMatch& hit : hits) {
+                        if (hit.name == name) {
+                            return true;
+                        }
+                    }
+                    return false;
+                };
+            qizheng::Chart broken_sun_ring = neutral;
+            set_order_longitude(broken_sun_ring,
+                                qizheng::ChartBody::Sun, 10.0);
+            set_order_longitude(broken_sun_ring,
+                                qizheng::ChartBody::Mercury, 20.0);
+            set_order_longitude(broken_sun_ring,
+                                qizheng::ChartBody::ZiQi, 25.0);
+            set_order_longitude(broken_sun_ring,
+                                qizheng::ChartBody::Venus, 30.0);
+            set_order_longitude(broken_sun_ring,
+                                qizheng::ChartBody::Mars, 40.0);
+            set_order_longitude(broken_sun_ring,
+                                qizheng::ChartBody::Jupiter, 50.0);
+            set_order_longitude(broken_sun_ring,
+                                qizheng::ChartBody::Saturn, 60.0);
+            set_order_longitude(broken_sun_ring,
+                                qizheng::ChartBody::Moon, 200.0);
+            set_order_longitude(broken_sun_ring,
+                                qizheng::ChartBody::YueBei, 210.0);
+            set_order_longitude(broken_sun_ring,
+                                qizheng::ChartBody::LuoHou, 220.0);
+            set_order_longitude(broken_sun_ring,
+                                qizheng::ChartBody::JiDu, 230.0);
+            qizheng::Chart broken_moon_ring = neutral;
+            set_order_longitude(broken_moon_ring,
+                                qizheng::ChartBody::Moon, 10.0);
+            set_order_longitude(broken_moon_ring,
+                                qizheng::ChartBody::ZiQi, 20.0);
+            set_order_longitude(broken_moon_ring,
+                                qizheng::ChartBody::YueBei, 30.0);
+            set_order_longitude(broken_moon_ring,
+                                qizheng::ChartBody::LuoHou, 40.0);
+            set_order_longitude(broken_moon_ring,
+                                qizheng::ChartBody::JiDu, 50.0);
+            set_order_longitude(broken_moon_ring,
+                                qizheng::ChartBody::Sun, 25.0);
+            set_order_longitude(broken_moon_ring,
+                                qizheng::ChartBody::Mercury, 110.0);
+            set_order_longitude(broken_moon_ring,
+                                qizheng::ChartBody::Venus, 120.0);
+            set_order_longitude(broken_moon_ring,
+                                qizheng::ChartBody::Mars, 130.0);
+            set_order_longitude(broken_moon_ring,
+                                qizheng::ChartBody::Jupiter, 140.0);
+            set_order_longitude(broken_moon_ring,
+                                qizheng::ChartBody::Saturn, 150.0);
+            if (has_pattern(qizheng::star_patterns(broken_sun_ring),
+                            "五曜环阳") ||
+                has_pattern(qizheng::star_patterns(broken_moon_ring),
+                            "四余捧月")) {
+                std::puts("contiguous five-planets/four-remainders mismatch");
+                ++failures;
+            }
+
+            const auto set_seven_link = [&](qizheng::Chart& target,
+                                            double first) {
+                constexpr std::array<qizheng::ChartBody, 7> bodies = {
+                    qizheng::ChartBody::Sun,
+                    qizheng::ChartBody::Moon,
+                    qizheng::ChartBody::Mercury,
+                    qizheng::ChartBody::Venus,
+                    qizheng::ChartBody::Mars,
+                    qizheng::ChartBody::Jupiter,
+                    qizheng::ChartBody::Saturn};
+                for (std::size_t index = 0; index < bodies.size();
+                     ++index) {
+                    set_order_longitude(
+                        target, bodies[index],
+                        first + static_cast<double>(index) * 10.0);
+                }
+                set_order_longitude(target, qizheng::ChartBody::ZiQi, 200.0);
+                set_order_longitude(target, qizheng::ChartBody::YueBei, 210.0);
+                set_order_longitude(target, qizheng::ChartBody::LuoHou, 220.0);
+                set_order_longitude(target, qizheng::ChartBody::JiDu, 230.0);
+            };
+            qizheng::Chart bad_sun_direction = neutral;
+            set_seven_link(bad_sun_direction, 10.0);
+            set_palace(bad_sun_direction, qizheng::ChartBody::Sun,
+                       qizheng::EarthlyBranch::Zi);
+            set_palace(bad_sun_direction, qizheng::ChartBody::LuoHou,
+                       qizheng::EarthlyBranch::Yin);
+            qizheng::Chart bad_luo_direction = neutral;
+            set_seven_link(bad_luo_direction, 10.0);
+            set_palace(bad_luo_direction, qizheng::ChartBody::Sun,
+                       qizheng::EarthlyBranch::Shen);
+            set_palace(bad_luo_direction, qizheng::ChartBody::LuoHou,
+                       qizheng::EarthlyBranch::Wu);
+            qizheng::Chart broken_seven = neutral;
+            set_seven_link(broken_seven, 10.0);
+            set_order_longitude(broken_seven, qizheng::ChartBody::LuoHou,
+                                15.0);
+            set_palace(broken_seven, qizheng::ChartBody::Sun,
+                       qizheng::EarthlyBranch::Shen);
+            set_palace(broken_seven, qizheng::ChartBody::LuoHou,
+                       qizheng::EarthlyBranch::Yin);
+            qizheng::Chart wrapped_seven = neutral;
+            set_seven_link(wrapped_seven, 300.0);
+            set_order_longitude(wrapped_seven, qizheng::ChartBody::Saturn,
+                                5.0);
+            set_order_longitude(wrapped_seven, qizheng::ChartBody::ZiQi,
+                                100.0);
+            set_order_longitude(wrapped_seven, qizheng::ChartBody::YueBei,
+                                110.0);
+            set_order_longitude(wrapped_seven, qizheng::ChartBody::LuoHou,
+                                120.0);
+            set_order_longitude(wrapped_seven, qizheng::ChartBody::JiDu,
+                                130.0);
+            set_palace(wrapped_seven, qizheng::ChartBody::Sun,
+                       qizheng::EarthlyBranch::Shen);
+            set_palace(wrapped_seven, qizheng::ChartBody::LuoHou,
+                       qizheng::EarthlyBranch::Yin);
+            if (has_pattern(qizheng::star_patterns(bad_sun_direction),
+                            "文武两班") ||
+                has_pattern(qizheng::star_patterns(bad_luo_direction),
+                            "文武两班") ||
+                has_pattern(qizheng::star_patterns(broken_seven),
+                            "文武两班") ||
+                !has_pattern(qizheng::star_patterns(wrapped_seven),
+                             "文武两班")) {
+                std::puts("seven-regent contiguous pattern mismatch");
+                ++failures;
             }
         }
 

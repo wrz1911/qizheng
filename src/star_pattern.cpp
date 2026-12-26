@@ -2,10 +2,13 @@
 
 #include "qizheng/shensha.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <initializer_list>
+#include <optional>
+#include <utility>
 #include <vector>
 
 namespace qizheng {
@@ -19,6 +22,92 @@ namespace {
         }
     }
     return nullptr;
+}
+
+[[nodiscard]] bool body_is_in(
+    ChartBody body, std::initializer_list<ChartBody> members) noexcept {
+    for (const ChartBody member : members) {
+        if (member == body) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// 连珠类星格按黄道顺序比较星曜位置。紫气没有实测黄经，按授时历宿度
+/// 尺上的宿与入宿度加上该宿在日期的黄经起点还原为排序用黄经。
+[[nodiscard]] std::optional<double> ordering_longitude(
+    const Chart& chart, const ChartBodyPosition& position) {
+    if (position.ecliptic_longitude_deg) {
+        return *position.ecliptic_longitude_deg;
+    }
+    if (position.body != ChartBody::ZiQi) {
+        return std::nullopt;
+    }
+    const auto starts = mansion_start_longitudes_deg(
+        chart.request.jd_tdb, chart.request.options.mansion);
+    if (!starts) {
+        return std::nullopt;
+    }
+    double longitude =
+        (*starts)[static_cast<std::size_t>(position.mansion.mansion)] +
+        position.mansion.degree;
+    longitude = std::fmod(longitude, 360.0);
+    if (longitude < 0.0) {
+        longitude += 360.0;
+    }
+    return longitude;
+}
+
+/// 给定星曜组是否在全部可用星曜的黄道顺序中连续出现（可跨 360°）。
+/// 与 Java 特殊格相同：只比较七政与四余；缺失排序位置的星曜不参与。
+[[nodiscard]] bool bodies_form_contiguous_block(
+    const Chart& chart, std::initializer_list<ChartBody> members) {
+    if (members.size() == 0 || members.size() > chart.bodies.size()) {
+        return false;
+    }
+    std::vector<std::pair<double, ChartBody>> ordered;
+    ordered.reserve(chart.bodies.size());
+    for (const ChartBodyPosition& position : chart.bodies) {
+        const auto longitude = ordering_longitude(chart, position);
+        if (longitude) {
+            ordered.emplace_back(*longitude, position.body);
+        }
+    }
+    if (ordered.size() < members.size()) {
+        return false;
+    }
+    for (const ChartBody member : members) {
+        bool present = false;
+        for (const auto& entry : ordered) {
+            if (entry.second == member) {
+                present = true;
+                break;
+            }
+        }
+        if (!present) {
+            return false;
+        }
+    }
+    std::stable_sort(ordered.begin(), ordered.end(),
+                     [](const auto& left, const auto& right) {
+                         return left.first < right.first;
+                     });
+    for (std::size_t start = 0; start < ordered.size(); ++start) {
+        bool contiguous = true;
+        for (std::size_t offset = 0; offset < members.size(); ++offset) {
+            const ChartBody body =
+                ordered[(start + offset) % ordered.size()].second;
+            if (!body_is_in(body, members)) {
+                contiguous = false;
+                break;
+            }
+        }
+        if (contiguous) {
+            return true;
+        }
+    }
+    return false;
 }
 
 [[nodiscard]] bool in_palace(
@@ -150,7 +239,7 @@ namespace {
 nature_for(std::string_view name) noexcept {
     // 依 GoodStar styles.json 来源篇名标注：合格篇为吉，忌格/愚格篇为忌；
     // 仅从赋文、通微赋等篇名无法确定者保持未分类。
-    constexpr std::array<std::string_view, 52> auspicious = {
+    constexpr std::array<std::string_view, 55> auspicious = {
         "七政入垣", "出干入巽", "四余独步", "土日合照",
         "土荧相会", "太白居垣", "岁星居垣", "日东月西",
         "日到日躔", "日南月北", "日居日位", "日月升殿",
@@ -165,6 +254,7 @@ nature_for(std::string_view name) noexcept {
         "五曜连珠", "木月清贵", "出干入坤", "戴天履地",
         "火金侍月", "金计同垣", "水涵蟾魄", "祥云捧月",
         "众曜拱南", "日月并明", "群星朝北", "金水从阳",
+        "五曜环阳", "四余捧月", "文武两班",
     };
     constexpr std::array<std::string_view, 46> inauspicious = {
         "土在木宫", "土居水地", "孛犯太阳", "日居月位",
@@ -236,6 +326,14 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
                   {EarthlyBranch::Zi, EarthlyBranch::Chou})) {
         add("七政入垣",
             "日居午、月居未、木居寅亥、火居卯戌、土居子丑、金居辰酉、水居巳申");
+    }
+    // #3 五曜环阳
+    if (bodies_form_contiguous_block(
+            chart, {ChartBody::Sun, ChartBody::Mercury,
+                    ChartBody::Venus, ChartBody::Mars,
+                    ChartBody::Jupiter, ChartBody::Saturn})) {
+        add("五曜环阳",
+            "日在五曜黄道连续区块内或紧邻（木火土金水顺序、辅日于东南未计）");
     }
     // #4 五曜连珠
     {
@@ -351,6 +449,14 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
         (chart.life.palace == EarthlyBranch::Wu ||
          chart.life.palace == EarthlyBranch::Wei)) {
         add("君臣庆会", "日居午、月居未，命宫在午或未");
+    }
+    // #16 四余捧月
+    if (bodies_form_contiguous_block(
+            chart, {ChartBody::Moon, ChartBody::JiDu,
+                    ChartBody::LuoHou, ChartBody::YueBei,
+                    ChartBody::ZiQi})) {
+        add("四余捧月",
+            "太阴与罗、计、孛、炁在黄道顺序中连续无间（单行、捧月于西北未计）");
     }
     // #17 四余独步
     {
@@ -545,6 +651,22 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
         in_palace(chart, ChartBody::Moon,
                   {EarthlyBranch::Shen, EarthlyBranch::Si})) {
         add("戴天履地", "命宫在亥，太阴在申或巳");
+    }
+    // #44 文武两班
+    if (bodies_form_contiguous_block(
+            chart, {ChartBody::Sun, ChartBody::Moon,
+                    ChartBody::Mercury, ChartBody::Venus,
+                    ChartBody::Mars, ChartBody::Jupiter,
+                    ChartBody::Saturn}) &&
+        in_palace(chart, ChartBody::Sun,
+                  {EarthlyBranch::Yin, EarthlyBranch::Mao,
+                   EarthlyBranch::Chen, EarthlyBranch::Si,
+                   EarthlyBranch::Wu, EarthlyBranch::Wei,
+                   EarthlyBranch::Shen}) &&
+        in_palace(chart, ChartBody::LuoHou,
+                  {EarthlyBranch::Yin, EarthlyBranch::Shen})) {
+        add("文武两班",
+            "七政在黄道顺序中连续，日在东/南/申且罗在寅或申（文东武西其他条件未计）");
     }
     // #45 斗杓指禄
     if (year_shensha_result && context.month_branch &&
