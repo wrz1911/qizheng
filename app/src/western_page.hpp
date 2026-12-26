@@ -27,4 +27,11 @@ namespace qizheng::app {
     const WesternViewModel& view, const libliui::core::Rect& area,
     float x, float y);
 
+/// 返回比较盘左右两列星曜圆点的点击提示文本；按比较盘双列轮盘几何
+/// 命中，命中文本带“第一盘”或“第二盘”前缀。
+[[nodiscard]] std::optional<std::string>
+western_comparison_body_tip_at(
+    const WesternComparisonViewModel& view,
+    const libliui::core::Rect& area, float x, float y);
+
 }  // namespace qizheng::app

@@ -1460,6 +1460,115 @@ int main() {
     }
 
     {
+        const double partner_jd = kJd + 10.0;
+        const auto partner_tt = qizheng::tt_jd_from_tdb(partner_jd);
+        if (!partner_tt) {
+            std::puts("comparison tip partner TT conversion failed");
+            ++failures;
+        } else {
+            const qizheng::GeoLocation shanghai{31.2304,
+                                                 121.4737};
+            const qizheng::western::ChartRequest partner_request{
+                partner_jd, partner_jd, *partner_tt, shanghai};
+            const auto comparison =
+                qizheng::app::make_western_comparison_view_model(
+                    provider, western_request, partner_request);
+            if (!comparison) {
+                std::puts("comparison tip view failed");
+                ++failures;
+            } else {
+                const libliui::core::Rect area{0.0f, 40.0f, 1620.0f,
+                                               840.0f};
+                const qizheng::app::PageViewport viewport =
+                    qizheng::app::fit_page_viewport(area.width,
+                                                    area.height);
+                const auto marker_xy =
+                    [&](const qizheng::app::WesternViewModel& chart,
+                        float page_cx, double longitude) {
+                        double theta = std::fmod(
+                            270.0 + chart.chart.angles.ascendant_deg -
+                                longitude,
+                            360.0);
+                        if (theta < 0.0) {
+                            theta += 360.0;
+                        }
+                        const double theta_rad =
+                            theta *
+                            3.14159265358979323846 / 180.0;
+                        const float cx =
+                            area.x + viewport.x +
+                            page_cx * viewport.scale;
+                        const float cy =
+                            area.y + viewport.y +
+                            330.0f * viewport.scale;
+                        const float marker_radius =
+                            235.0f * 0.71f * viewport.scale;
+                        return std::pair{
+                            cx + marker_radius *
+                                     static_cast<float>(
+                                         std::sin(theta_rad)),
+                            cy - marker_radius *
+                                     static_cast<float>(
+                                         std::cos(theta_rad))};
+                    };
+                const auto [first_x, first_y] = marker_xy(
+                    comparison->first, 420.0f,
+                    comparison->first.bodies[0]
+                        .wheel_longitude_deg);
+                const auto [second_x, second_y] = marker_xy(
+                    comparison->second, 1230.0f,
+                    comparison->second.bodies[0]
+                        .wheel_longitude_deg);
+                const auto first_tip =
+                    qizheng::app::western_comparison_body_tip_at(
+                        *comparison, area, first_x, first_y);
+                const auto second_tip =
+                    qizheng::app::western_comparison_body_tip_at(
+                        *comparison, area, second_x, second_y);
+                if (!first_tip || !second_tip ||
+                    !contains(*first_tip, "第一盘") ||
+                    !contains(*first_tip, "太阳") ||
+                    !contains(*second_tip, "第二盘") ||
+                    !contains(*second_tip, "太阳") ||
+                    qizheng::app::western_comparison_body_tip_at(
+                        *comparison, area, 10.0f, 50.0f)) {
+                    std::puts("comparison body tip mismatch");
+                    ++failures;
+                }
+                qizheng::app::ShellState tip_state;
+                tip_state.kind =
+                    qizheng::app::ChartKind::WesternComparison;
+                tip_state.page_area = area;
+                qizheng::app::ShellViews tip_views;
+                tip_views.western_comparison = &*comparison;
+                libliui::core::PointerEvent tip_press;
+                tip_press.type =
+                    libliui::core::PointerEventType::press;
+                tip_press.button =
+                    libliui::core::PointerButton::left;
+                tip_press.x = first_x;
+                tip_press.y = first_y;
+                if (!qizheng::app::handle_shell_pointer(
+                        tip_state, tip_views, tip_press) ||
+                    !contains(tip_state.wheel_tip, "第一盘") ||
+                    !contains(tip_state.wheel_tip, "太阳")) {
+                    std::puts("comparison shell body tip did not open");
+                    ++failures;
+                }
+                tip_press.x = 10.0f;
+                tip_press.y = 50.0f;
+                if (!qizheng::app::handle_shell_pointer(
+                        tip_state, tip_views, tip_press) ||
+                    !tip_state.wheel_tip.empty()) {
+                    std::puts(
+                        "comparison shell body tip did not clear");
+                    ++failures;
+                }
+            }
+        }
+    }
+
+    {
         const auto expected_patterns = qizheng::star_patterns(
             view->chart,
             qizheng::StarPatternContext{
