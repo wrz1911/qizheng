@@ -150,7 +150,7 @@ namespace {
 nature_for(std::string_view name) noexcept {
     // 依 GoodStar styles.json 来源篇名标注：合格篇为吉，忌格/愚格篇为忌；
     // 仅从赋文、通微赋等篇名无法确定者保持未分类。
-    constexpr std::array<std::string_view, 46> auspicious = {
+    constexpr std::array<std::string_view, 47> auspicious = {
         "七政入垣", "出干入巽", "四余独步", "土日合照",
         "土荧相会", "太白居垣", "岁星居垣", "日东月西",
         "日到日躔", "日南月北", "日居日位", "日月升殿",
@@ -163,7 +163,7 @@ nature_for(std::string_view name) noexcept {
         "土罗相会", "火月同宵", "金水相涵",
         "金助月华", "阴阳得地", "君臣庆会",
         "五曜连珠", "木月清贵", "出干入坤", "戴天履地",
-        "火金侍月", "金计同垣",
+        "火金侍月", "金计同垣", "水涵蟾魄",
     };
     constexpr std::array<std::string_view, 42> inauspicious = {
         "土在木宫", "土居水地", "孛犯太阳", "日居月位",
@@ -716,6 +716,12 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
         in_palace(chart, ChartBody::Venus, {EarthlyBranch::Chen})) {
         add("水润金明", "水、金同在辰宫");
     }
+    // #88 水涵蟾魄
+    if (in_palace(chart, ChartBody::Moon, {EarthlyBranch::Wei}) &&
+        together(chart, ChartBody::Mercury, ChartBody::Moon)) {
+        add("水涵蟾魄",
+            "太阴在未宫且与水星同宫（月寒水冷、望前望后未计）");
+    }
     // #89 水清宝瓶
     if (in_palace(chart, ChartBody::Mercury, {EarthlyBranch::Zi})) {
         add("水清宝瓶", "水在子宫");
@@ -808,6 +814,11 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
         add("火金侍月",
             "火、金、月同宫（火金为用神、临垣庙与夜生未计）");
     }
+    // #107 炁孛朝斗
+    if (in_mansion(chart, ChartBody::ZiQi, {Mansion::Dou}) &&
+        in_mansion(chart, ChartBody::YueBei, {Mansion::Dou})) {
+        add("炁孛朝斗", "紫气、月孛同躔斗宿");
+    }
     // #108 炁日同宫
     if (together(chart, ChartBody::ZiQi, ChartBody::Sun)) {
         add("炁日同宫", "炁与日同宫");
@@ -822,6 +833,12 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
         in_mansion(chart, ChartBody::Moon, {Mansion::Zhang}) &&
         chart.life.position.mansion == Mansion::Ji) {
         add("玉女嫦娥", "水躔轸、月躔张，命度在箕");
+    }
+    // #111 玉猿守昆
+    if (in_mansion(chart, ChartBody::Mercury, {Mansion::Shen}) &&
+        together(chart, ChartBody::Mercury, ChartBody::Sun) &&
+        mansion_ruler(chart.life.position.mansion) == ChartBody::Mercury) {
+        add("玉猿守昆", "水躔参宿、与日同宫，命度主为水");
     }
     // #112 白虎从驾
     if (month_in(context, {EarthlyBranch::Shen, EarthlyBranch::You}) &&

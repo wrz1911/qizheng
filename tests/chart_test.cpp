@@ -371,7 +371,7 @@ int main() {
             ++failures;
         }
 
-        const std::array<std::string_view, 116> kNames = {
+        const std::array<std::string_view, 119> kNames = {
             "七政入垣", "五曜连珠", "出干入坤", "出干入巽", "刃临妻位",
             "刃雄守命", "勾陈镇殿", "双鱼戏水", "君臣庆会",
             "四余独步",
@@ -393,12 +393,13 @@ int main() {
             "木月清贵", "木火文明",
             "木罗会合", "木蔽阳光", "朱雀衔符", "水临双女", "水乘火位",
             "水土朝北", "水土相会", "水居土室", "水泛白羊", "水润金明",
-            "水清宝瓶",
+            "水涵蟾魄", "水清宝瓶",
             "水火相刑", "水计相刑", "泉枯牛壑", "火到金乡", "火土会牛",
             "火土高强", "火孛共战", "火孛擎天", "火居水地", "火旺南离",
             "火月同宵", "火烧牛角",
-            "火照天门", "火罗犯日", "火金交战", "火金侍月",
-            "炁日同宫", "玄武持旗", "玉女嫦娥", "白虎从驾", "福宫坐刃",
+            "火照天门", "火罗犯日", "火金交战", "火金侍月", "炁孛朝斗",
+            "炁日同宫", "玄武持旗", "玉女嫦娥", "玉猿守昆", "白虎从驾",
+            "福宫坐刃",
             "罗犯太阳", "罗计中分", "苍龙入井", "荧惑居垣", "虎啸猿吟",
             "计孛交战", "计犯太阳",
             "身居福地",
@@ -407,7 +408,7 @@ int main() {
             "镇星居垣", "阴阳得地", "雄破禄宫", "青龙扶砚", "风雷相博",
             "风雷鼓舞",
         };
-        constexpr std::array<std::string_view, 46> kAuspicious = {
+        constexpr std::array<std::string_view, 47> kAuspicious = {
             "七政入垣", "出干入巽", "四余独步", "土日合照",
             "土荧相会", "太白居垣", "岁星居垣", "日东月西",
             "日到日躔", "日南月北", "日居日位", "日月升殿",
@@ -420,7 +421,7 @@ int main() {
             "土罗相会", "火月同宵", "金水相涵",
             "金助月华", "阴阳得地", "君臣庆会",
             "五曜连珠", "木月清贵", "出干入坤", "戴天履地",
-            "火金侍月", "金计同垣",
+            "火金侍月", "金计同垣", "水涵蟾魄",
         };
         constexpr std::array<std::string_view, 42> kInauspicious = {
             "土在木宫", "土居水地", "孛犯太阳", "日居月位",
@@ -1101,8 +1102,33 @@ int main() {
                      set_palace(target, qizheng::ChartBody::LuoHou,
                                 qizheng::EarthlyBranch::Wei);
                  }},
+                {"水涵蟾魄",
+                 [&](qizheng::Chart& target) {
+                     set_palace(target, qizheng::ChartBody::Mercury,
+                                qizheng::EarthlyBranch::Wei);
+                     set_palace(target, qizheng::ChartBody::Moon,
+                                qizheng::EarthlyBranch::Wei);
+                 }},
+                {"炁孛朝斗",
+                 [&](qizheng::Chart& target) {
+                     set_mansion(target, qizheng::ChartBody::ZiQi,
+                                 qizheng::Mansion::Dou);
+                     set_mansion(target, qizheng::ChartBody::YueBei,
+                                 qizheng::Mansion::Dou);
+                 }},
+                {"玉猿守昆",
+                 [&](qizheng::Chart& target) {
+                     target.life.position.mansion =
+                         qizheng::Mansion::Shen;
+                     set_palace(target, qizheng::ChartBody::Mercury,
+                                qizheng::EarthlyBranch::Wu);
+                     set_palace(target, qizheng::ChartBody::Sun,
+                                qizheng::EarthlyBranch::Wu);
+                     set_mansion(target, qizheng::ChartBody::Mercury,
+                                 qizheng::Mansion::Shen);
+                 }},
             };
-        if (cases.size() != 94) {
+        if (cases.size() != 97) {
             std::puts("star pattern test list mismatch");
             ++failures;
         }
@@ -1392,6 +1418,77 @@ int main() {
                 has_match(qizheng::star_patterns(separated_jin_luo),
                           "金罗同克")) {
                 std::puts("tu-bei/shan-ze/jin-luo pattern mismatch");
+                ++failures;
+            }
+        }
+        {
+            qizheng::Chart moon_wei_mercury_elsewhere = neutral;
+            set_palace(moon_wei_mercury_elsewhere,
+                       qizheng::ChartBody::Moon,
+                       qizheng::EarthlyBranch::Wei);
+            set_palace(moon_wei_mercury_elsewhere,
+                       qizheng::ChartBody::Mercury,
+                       qizheng::EarthlyBranch::Wu);
+            qizheng::Chart moon_wu_mercury_same = neutral;
+            set_palace(moon_wu_mercury_same, qizheng::ChartBody::Moon,
+                       qizheng::EarthlyBranch::Wu);
+            set_palace(moon_wu_mercury_same,
+                       qizheng::ChartBody::Mercury,
+                       qizheng::EarthlyBranch::Wu);
+            qizheng::Chart qi_dou_bei_elsewhere = neutral;
+            set_mansion(qi_dou_bei_elsewhere,
+                        qizheng::ChartBody::ZiQi,
+                        qizheng::Mansion::Dou);
+            set_mansion(qi_dou_bei_elsewhere,
+                        qizheng::ChartBody::YueBei,
+                        qizheng::Mansion::Ji);
+            qizheng::Chart yu_apex_non_water_life = neutral;
+            yu_apex_non_water_life.life.position.mansion =
+                qizheng::Mansion::Jiao;
+            set_palace(yu_apex_non_water_life,
+                       qizheng::ChartBody::Sun,
+                       qizheng::EarthlyBranch::Wu);
+            set_palace(yu_apex_non_water_life,
+                       qizheng::ChartBody::Mercury,
+                       qizheng::EarthlyBranch::Wu);
+            set_mansion(yu_apex_non_water_life,
+                        qizheng::ChartBody::Mercury,
+                        qizheng::Mansion::Shen);
+            qizheng::Chart yu_apex_not_shen = neutral;
+            yu_apex_not_shen.life.position.mansion =
+                qizheng::Mansion::Shen;
+            set_palace(yu_apex_not_shen, qizheng::ChartBody::Sun,
+                       qizheng::EarthlyBranch::Wu);
+            set_palace(yu_apex_not_shen, qizheng::ChartBody::Mercury,
+                       qizheng::EarthlyBranch::Wu);
+            set_mansion(yu_apex_not_shen, qizheng::ChartBody::Mercury,
+                        qizheng::Mansion::Jing);
+            qizheng::Chart yu_apex_ji_life = neutral;
+            yu_apex_ji_life.life.position.mansion =
+                qizheng::Mansion::Ji;
+            set_palace(yu_apex_ji_life, qizheng::ChartBody::Sun,
+                       qizheng::EarthlyBranch::Wu);
+            set_palace(yu_apex_ji_life, qizheng::ChartBody::Mercury,
+                       qizheng::EarthlyBranch::Wu);
+            set_mansion(yu_apex_ji_life, qizheng::ChartBody::Mercury,
+                        qizheng::Mansion::Shen);
+            if (has_match(
+                    qizheng::star_patterns(
+                        moon_wei_mercury_elsewhere),
+                    "水涵蟾魄") ||
+                has_match(qizheng::star_patterns(moon_wu_mercury_same),
+                          "水涵蟾魄") ||
+                has_match(qizheng::star_patterns(qi_dou_bei_elsewhere),
+                          "炁孛朝斗") ||
+                has_match(
+                    qizheng::star_patterns(yu_apex_non_water_life),
+                    "玉猿守昆") ||
+                has_match(qizheng::star_patterns(yu_apex_not_shen),
+                          "玉猿守昆") ||
+                !has_match(qizheng::star_patterns(yu_apex_ji_life),
+                           "玉猿守昆")) {
+                std::puts(
+                    "shui-han/qi-bei/yu-yuan pattern mismatch");
                 ++failures;
             }
         }
