@@ -47,6 +47,49 @@ constexpr std::array<std::string_view, kChartBodyCount> kChartBodyNames = {
     return static_cast<std::size_t>(branch) < kEarthlyBranchCount;
 }
 
+[[nodiscard]] std::expected<PalaceDegree, std::string>
+palace_degree_summary(EarthlyBranch palace,
+                      const MansionPosition& position,
+                      std::string_view label) {
+    const auto yin_yang = branch_yin_yang(palace);
+    if (!yin_yang) {
+        return std::unexpected(
+            "life self summary: invalid " + std::string(label) +
+            " palace");
+    }
+    const auto palace_ruler = branch_ruler(palace);
+    if (!palace_ruler) {
+        return std::unexpected(
+            "life self summary: missing " + std::string(label) +
+            " palace ruler");
+    }
+    if (static_cast<std::size_t>(position.mansion) >= kMansionCount) {
+        return std::unexpected(
+            "life self summary: invalid " + std::string(label) +
+            " mansion");
+    }
+    if (!std::isfinite(position.degree) || position.degree < 0.0 ||
+        position.degree >= 360.0) {
+        return std::unexpected(
+            "life self summary: " + std::string(label) +
+            " mansion degree must be in [0, 360)");
+    }
+    if (!std::isfinite(position.ancient_degree) ||
+        position.ancient_degree < 0.0) {
+        return std::unexpected(
+            "life self summary: " + std::string(label) +
+            " ancient degree must be finite and non-negative");
+    }
+    const auto degree_ruler = mansion_ruler(position.mansion);
+    if (!degree_ruler) {
+        return std::unexpected(
+            "life self summary: missing " + std::string(label) +
+            " degree ruler");
+    }
+    return PalaceDegree{palace, *yin_yang, *palace_ruler,
+                        position, *degree_ruler};
+}
+
 [[nodiscard]] std::optional<ChartBodyPosition> position_from_longitude(
     ChartBody body, double longitude_deg, double jd_tdb,
     MansionOptions options, std::string& error) {
@@ -111,6 +154,21 @@ std::optional<ChartBody> mansion_ruler(Mansion mansion) noexcept {
         ChartBody::Mercury,
     };
     return kRulers[index];
+}
+
+std::expected<LifeSelfSummary, std::string>
+life_self_summary(const Chart& chart) {
+    const auto life = palace_degree_summary(
+        chart.life.palace, chart.life.position, "life");
+    if (!life) {
+        return std::unexpected(life.error());
+    }
+    const auto self = palace_degree_summary(
+        chart.self.palace, chart.self.position, "self");
+    if (!self) {
+        return std::unexpected(self.error());
+    }
+    return LifeSelfSummary{*life, *self};
 }
 
 std::expected<Chart, std::string>

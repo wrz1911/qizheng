@@ -322,6 +322,152 @@ int main() {
     }
 
     {
+        using qizheng::BranchYinYang;
+        constexpr std::array<BranchYinYang, qizheng::kEarthlyBranchCount>
+            kExpectedYinYang = {
+                BranchYinYang::Yang, BranchYinYang::Yin,
+                BranchYinYang::Yang, BranchYinYang::Yin,
+                BranchYinYang::Yang, BranchYinYang::Yin,
+                BranchYinYang::Yang, BranchYinYang::Yin,
+                BranchYinYang::Yang, BranchYinYang::Yin,
+                BranchYinYang::Yang, BranchYinYang::Yin,
+            };
+        bool yin_yang_ok = true;
+        for (std::size_t index = 0;
+             index < qizheng::kEarthlyBranchCount; ++index) {
+            const auto branch =
+                static_cast<qizheng::EarthlyBranch>(index);
+            const auto actual = qizheng::branch_yin_yang(branch);
+            if (!actual || *actual != kExpectedYinYang[index]) {
+                yin_yang_ok = false;
+            }
+        }
+        if (!yin_yang_ok ||
+            qizheng::branch_yin_yang(
+                static_cast<qizheng::EarthlyBranch>(99)) ||
+            qizheng::branch_yin_yang_name(BranchYinYang::Yin) != "阴" ||
+            qizheng::branch_yin_yang_name(BranchYinYang::Yang) != "阳" ||
+            !qizheng::branch_yin_yang_name(
+                 static_cast<BranchYinYang>(99)).empty()) {
+            std::puts("branch yin-yang mismatch");
+            ++failures;
+        }
+    }
+
+    {
+        const auto summary = qizheng::life_self_summary(chart);
+        if (!summary) {
+            std::fprintf(stderr, "life self summary: %s\n",
+                         summary.error().c_str());
+            ++failures;
+        } else {
+            const auto life_ruler =
+                qizheng::branch_ruler(chart.life.palace);
+            const auto self_ruler =
+                qizheng::branch_ruler(chart.self.palace);
+            const auto life_degree_ruler =
+                qizheng::mansion_ruler(chart.life.position.mansion);
+            const auto self_degree_ruler =
+                qizheng::mansion_ruler(chart.self.position.mansion);
+            const auto life_yin_yang =
+                qizheng::branch_yin_yang(chart.life.palace);
+            const auto self_yin_yang =
+                qizheng::branch_yin_yang(chart.self.palace);
+            if (!life_ruler || !self_ruler || !life_degree_ruler ||
+                !self_degree_ruler || !life_yin_yang || !self_yin_yang ||
+                summary->life.palace != chart.life.palace ||
+                summary->life.yin_yang != *life_yin_yang ||
+                summary->life.palace_ruler != *life_ruler ||
+                summary->life.position.mansion !=
+                    chart.life.position.mansion ||
+                !near(summary->life.position.degree,
+                      chart.life.position.degree, 1e-12) ||
+                !near(summary->life.position.ancient_degree,
+                      chart.life.position.ancient_degree, 1e-12) ||
+                summary->life.degree_ruler != *life_degree_ruler ||
+                summary->self.palace != chart.self.palace ||
+                summary->self.yin_yang != *self_yin_yang ||
+                summary->self.palace_ruler != *self_ruler ||
+                summary->self.position.mansion !=
+                    chart.self.position.mansion ||
+                !near(summary->self.position.degree,
+                      chart.self.position.degree, 1e-12) ||
+                !near(summary->self.position.ancient_degree,
+                      chart.self.position.ancient_degree, 1e-12) ||
+                summary->self.degree_ruler != *self_degree_ruler) {
+                std::puts("life self summary mismatch");
+                ++failures;
+            }
+        }
+    }
+
+    if (hour_self_chart) {
+        const auto summary =
+            qizheng::life_self_summary(*hour_self_chart);
+        const auto& moon = hour_self_chart->bodies[static_cast<
+            std::size_t>(qizheng::ChartBody::Moon)];
+        const auto self_ruler =
+            qizheng::branch_ruler(hour_self_chart->self.palace);
+        if (!summary || !self_ruler ||
+            summary->self.palace != qizheng::EarthlyBranch::Chen ||
+            summary->self.palace_ruler != *self_ruler ||
+            summary->self.position.mansion != moon.mansion.mansion ||
+            !near(summary->self.position.degree,
+                  moon.mansion.degree, 1e-12)) {
+            std::puts("hour-to-you life self summary mismatch");
+            ++failures;
+        }
+    }
+
+    {
+        const auto expect_summary_error =
+            [&](const qizheng::Chart& broken,
+                const char* fragment) {
+                const auto result =
+                    qizheng::life_self_summary(broken);
+                if (result ||
+                    result.error().find("life self summary") ==
+                        std::string::npos ||
+                    result.error().find(fragment) ==
+                        std::string::npos) {
+                    std::fprintf(
+                        stderr,
+                        "expected life self summary error containing %s\n",
+                        fragment);
+                    ++failures;
+                }
+            };
+        qizheng::Chart broken = chart;
+        broken.life.palace =
+            static_cast<qizheng::EarthlyBranch>(99);
+        expect_summary_error(broken, "life palace");
+        broken = chart;
+        broken.self.palace =
+            static_cast<qizheng::EarthlyBranch>(99);
+        expect_summary_error(broken, "self palace");
+        broken = chart;
+        broken.life.position.mansion =
+            static_cast<qizheng::Mansion>(99);
+        expect_summary_error(broken, "life mansion");
+        broken = chart;
+        broken.self.position.mansion =
+            static_cast<qizheng::Mansion>(99);
+        expect_summary_error(broken, "self mansion");
+        broken = chart;
+        broken.life.position.degree = std::nan("");
+        expect_summary_error(broken, "life mansion degree");
+        broken = chart;
+        broken.self.position.degree = 360.0;
+        expect_summary_error(broken, "self mansion degree");
+        broken = chart;
+        broken.life.position.ancient_degree = -1.0;
+        expect_summary_error(broken, "life ancient degree");
+        broken = chart;
+        broken.self.position.ancient_degree = std::nan("");
+        expect_summary_error(broken, "self ancient degree");
+    }
+
+    {
         qizheng::Chart neutral = chart;
         neutral.life.palace = qizheng::EarthlyBranch::Zi;
         neutral.life.ruler_position_deg = 5.0;

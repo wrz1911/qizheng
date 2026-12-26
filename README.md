@@ -13,7 +13,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > （`life-helpers.json`）、大限年数表（`limits.json`）、化曜表
 > （`huayao.json`）、神煞表（`shensha.json`）与星格（`styles.json`），
 > 并实现授时历黄道宿度、距星真赤道位置、十二宫过宫、命宫与命度、
-> 身宫与身度、庙旺查表、恩难查表、大限起岁、宫段年数与十二段虚岁区间、
+> 身宫与身度、命身宫度摘要（宫支阴阳、命主/身主与度主）、庙旺查表、恩难查表、大限起岁、宫段年数与十二段虚岁区间、
 > 化曜查表与六十甲子纳音、神煞查表与七条规则（六条在 `shensha`，卦气由独立
 > `guaqi` 计算；含干神起止宿度落宫）、当前 144 条命名星格规则与
 > 244 个参数化星格展开（日月拱夹宫、日月拱夹星主、日月拱夹神煞、命主/身主入宫、财田官福妻嗣宫主守入宫、失躔垣/星殿垣、命身临神煞）、紫气推算、
@@ -103,7 +103,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 
 `qizheng` 是领域库，不是 GUI 框架。它负责：
 
-- 七政与四余的星曜位置输入、命宫/命度、身宫/身度、十二宫、二十八宿；
+- 七政与四余的星曜位置输入、命宫/命度、身宫/身度、命身宫度与主星摘要、十二宫、二十八宿；
 - 庙旺、恩难仇用、化曜、神煞、星格、大限与其他七政四余规则；
 - 纯值、显式选项、可追溯数据来源的排盘结果；
 - 可选的 JPL DE 星历后端。
@@ -149,6 +149,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 最小排盘对象 `ChartRequest`/`Chart`：十一曜宿度/宫支/人事宫、命宫/命度与身宫/身度；
 - [x] 月球真/平交点与平远地点（Meeus/IERS 平均要素、章动与黄道投影）；
 - [x] 身宫/身度（默认太阴为身；可选生时逆酉；身度取太阴宿度）；
+- [x] 七政命身宫度摘要：`BranchYinYang`/`branch_yin_yang`/`branch_yin_yang_name` 与 `PalaceDegree`/`LifeSelfSummary`/`life_self_summary`；独立输出命宫/身宫的宫支、宫支阴阳、宫主（命主/身主）、命度/身度（宿与入宿度）与宿度主（度主）；命主/身主取宫支主星，阴阳按宫支奇偶，不改变命度/身度坐标、身宫取法或恩难表；桩与真实 DE440s 测试；见 [ADR-0195](docs/adr/0195-qizheng-life-self-summary.md)；
 - [x] 庙旺查表（GoodStar `dignity.json`；六状态、多状态集合）；
 - [x] 恩难关系（GoodStar `life-helpers.json`；仅数据已有恩/难，四余随正曜）；
 - [x] 大限起岁、命宫以后十一段年数、含命宫在内的十二段虚岁区间、盘面起岁环与虚岁年格（GoodStar `limits.json`；星案 31/39）；
@@ -500,6 +501,10 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - `qizheng::self_palace(...)` / `self_point(...)`：身宫与身度；
   `SelfPalaceModel` 显式选择太阴为身（默认）或生时逆酉；
   身度取太阴的授时历宿度；
+- `qizheng::life_self_summary(chart)` / `PalaceDegree` /
+  `LifeSelfSummary`：汇总命宫与身宫的宫支、宫支阴阳、宫主
+  （命主/身主）、命度/身度与度主；`branch_yin_yang` 给出宫支阴阳；
+  只读 `Chart`，见 [docs/LIFE.md](docs/LIFE.md)；
 - `qizheng::house_name(...)` / `house_of(...)` / `branch_of_house(...)`：
   十二人事宫名称与由命宫起宫位；规则见 [docs/HOUSES.md](docs/HOUSES.md)；
 - `qizheng::branch_ruler(branch)`：十二宫支主星（宫主）查表，如子/丑为土、
@@ -803,6 +808,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0192](docs/adr/0192-western-fixed-stars.md)：西洋固定恒星表与视位置/合相接触
 - [ADR-0193](docs/adr/0193-western-progression-charts.md)：西洋次限与三限推运盘领域构建
 - [ADR-0194](docs/adr/0194-western-draconic-harmonic-charts.md)：西洋龙首盘与泛音盘领域构建
+- [ADR-0195](docs/adr/0195-qizheng-life-self-summary.md)：七政命身宫度与主星摘要
 - [ADR-0127](docs/adr/0127-qizheng-star-pattern-ring-tip.md)：七政星格外环标签点击提示
 - [ADR-0128](docs/adr/0128-qizheng-shensha-ring-tip.md)：七政神煞环标签点击提示
 - [ADR-0129](docs/adr/0129-qizheng-flow-shensha-ring-tip.md)：七政流年神煞环标签点击提示
@@ -814,7 +820,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
 - [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞、星格）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界
-- [docs/LIFE.md](docs/LIFE.md)：十二宫过宫、命宫、命度与量天尺口径
+- [docs/LIFE.md](docs/LIFE.md)：十二宫过宫、命宫、命度与量天尺、命身宫度摘要口径
 - [docs/HOUSES.md](docs/HOUSES.md)：十二人事宫的宫名、宫序与 API
 - [docs/SELF.md](docs/SELF.md)：身宫取法、身度口径、公式与验证
 - [docs/DIGNITY.md](docs/DIGNITY.md)：庙旺六状态、查表 API 与多状态语义

@@ -65,7 +65,12 @@ fly_limit_branch_at(
              static_cast<int>(range.house) +
              static_cast<int>(kEarthlyBranchCount)) %
             static_cast<int>(kEarthlyBranchCount);
-        const bool yang = home % 2 == 0;
+        const auto yin_yang = branch_yin_yang(
+            static_cast<EarthlyBranch>(home));
+        if (!yin_yang) {
+            return std::nullopt;
+        }
+        const bool yang = *yin_yang == BranchYinYang::Yang;
         constexpr std::array<int, 6> kYangOffsets = {0, 0, 6, 6, 4, 8};
         constexpr std::array<int, 6> kYinOffsets = {0, 0, 6, 6, 8, 4};
         const auto& offsets = yang ? kYangOffsets : kYinOffsets;

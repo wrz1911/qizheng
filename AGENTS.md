@@ -156,6 +156,13 @@ ctest --test-dir build-app --output-on-failure
   已接入；应用单页左侧显示命宫/命度、身宫/身度与起限，圆心显示
   命宫/身宫/起限摘要，页脚显示身法，命令行 `--self-palace`；
   口径见 ADR-0005；
+- 已实现七政命身宫度摘要：新增 `BranchYinYang`、`branch_yin_yang`、
+  `branch_yin_yang_name`、`PalaceDegree`、`LifeSelfSummary` 与
+  `life_self_summary`；命主/身主取宫支主星（`palace_ruler`），另给
+  宿度主（`degree_ruler`）与宫支阴阳；命度/身度坐标、身宫取法与恩难表
+  不变；飞限阴阳判断改用同一 helper（输出不变）；只读 `Chart`、不调用
+  星历；桩与真实 DE440s 测试；见
+  [ADR-0195](docs/adr/0195-qizheng-life-self-summary.md)；
 - 已导入 GoodStar `dignity.json`（CC BY 4.0）并实现庙旺查表：
   `DignityState`（垣、庙、旺、乐、喜、怒）、`DignitySet`、`dignity_set`、
   `dignity_name`；`ChartBodyPosition::dignities` 保留同宫全部匹配状态，
@@ -990,8 +997,8 @@ ctest --test-dir build-app --output-on-failure
   零警告；
 - 第三方功能缺口对照（仅调研，不复制其实现）见
   [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)：按第三方 25 个西洋
-  功能域，qizheng 为 8 个完整、15 个部分、2 个缺；七政 12 块为 8 有、
-  3 部分、1 缺；Java 端盘面/交互差异另列。三家的算法、数据模型、精度
+  功能域，qizheng 为 8 个完整、15 个部分、2 个缺；七政 12 块为 10 有、
+  1 部分、1 缺；Java 端盘面/交互差异另列。三家的算法、数据模型、精度
   口径与输出 schema 与本仓库完全不同；我们按新架构自研，只取功能清单，
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
@@ -1125,6 +1132,10 @@ ctest --test-dir build-app --output-on-failure
   整体平移十曜、上升/中天与十二宫头并保留相位/落宫，泛音盘变换十曜/
   上升/中天（谐波 1..360）并重算相位；尚未接入盘面或 LAP；不包含主限、
   矫正、12/13 分盘、南交点起盘、显式节点黄经、泛音宫头或解释文本；
+- 七政命身宫度与主星摘要已有独立领域 API（ADR-0195）：命宫/身宫的
+  宫支、宫支阴阳、宫主（命主/身主）、命度/身度宿度与度主；尚未接入
+  页面或 LAP；不包含五行生克制化、独立“殿”状态、现代 360 宿制或
+  其他身宫取法；
 - 尚未实现天体视位置的 Topocentric 视差、IERS EOP/DUT1、本地时区/DST、
   基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、
@@ -1179,6 +1190,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政命身宫度与主星摘要（Life-Self Palace Degree Summary）（2026-12-28，已实现）**：
+  缺口第 4 节第 6、7 块原为部分：命度/身度/宿度已有，命主/身主只在
+  星格参数化上下文中使用，宫支阴阳无独立输出。公开《张果星宗》
+  “宫度主论”“身度主论”以宫主、度主分论命身，《儒门崇理折衷堪舆
+  完孝录》称“凡太阳所到宫度是命，太阴所到宫度是身”；宫支阴阳按
+  子寅辰午申戌为阳、丑卯巳未酉亥为阴，与既有洞微飞限一致。本轮新增
+  `BranchYinYang`/`branch_yin_yang`/`branch_yin_yang_name` 与
+  `PalaceDegree`/`LifeSelfSummary`/`life_self_summary`：命主/身主取
+  宫主、另给度主，阴阳只按宫支奇偶；命度仍取量天尺命度、身度仍取
+  太阴授时历宿度，不改变坐标、身宫取法或恩难表。桩与真实 DE440s
+  测试覆盖十二支阴阳、摘要字段、生时逆酉身宫与全部错误路径。未实现
+  五行生克制化、独立“殿”、现代 360 宿制、其他身宫取法、页面或 LAP；
+  来源见 ADR-0195 与 `docs/LIFE.md`。三套构建零警告、CTest
+  （18/18、19/19、19/19）与全部 29 条 LAP 通过；本地 Markdown 链接
+  无缺失，应用界面与截图未改动。
 - **龙首盘与泛音盘（Draconic and Harmonic Charts）（2026-12-28，已实现）**：
   缺口第 24 域“特殊盘型”原为缺，列有主限、矫正、龙首、泛音、
   12/13 分盘。公开资料：龙首盘从所有热带黄经（十曜、上升/中天、宫头）
@@ -4903,4 +4929,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0192](docs/adr/0192-western-fixed-stars.md)
 - [ADR-0193](docs/adr/0193-western-progression-charts.md)
 - [ADR-0194](docs/adr/0194-western-draconic-harmonic-charts.md)
+- [ADR-0195](docs/adr/0195-qizheng-life-self-summary.md)
 - [NOTICE.md](NOTICE.md)

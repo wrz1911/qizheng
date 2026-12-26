@@ -102,6 +102,34 @@ struct Chart {
     LimitStart limit;
 };
 
+/// 命宫或身宫的宫度摘要。
+///
+/// 宫主 `palace_ruler` 取宫支主星：命宫时即命主，身宫时即身主。
+/// `position` 为命度/身度的宿与入宿度，`degree_ruler` 为该宿的度主。
+/// 宫支阴阳仅表示宫支奇偶，不涉及年干阴阳或昼夜。
+struct PalaceDegree {
+    EarthlyBranch palace = EarthlyBranch::Zi;
+    BranchYinYang yin_yang = BranchYinYang::Yin;
+    ChartBody palace_ruler = ChartBody::Sun;
+    MansionPosition position;
+    ChartBody degree_ruler = ChartBody::Sun;
+};
+
+/// 命宫与身宫的独立宫度摘要。
+struct LifeSelfSummary {
+    PalaceDegree life;
+    PalaceDegree self;
+};
+
+/// 汇总命宫与身宫的宫度、宫主、度主与宫支阴阳。
+///
+/// `life` 取 `chart.life` 的命宫与量天尺命度，`self` 取 `chart.self`
+/// 的身宫与太阴宿度（身度），不重新排盘，也不改变身宫取法。命宫与
+/// 身宫宫支、宿、入宿度必须有效；查表缺少宫主或度主时返回错误，错误
+/// 带 `life self summary` 上下文。
+[[nodiscard]] std::expected<LifeSelfSummary, std::string>
+life_self_summary(const Chart& chart);
+
 /// 由星历 provider、TDB/UT1 儒略日与时支生成最小排盘结果。
 [[nodiscard]] std::expected<Chart, std::string>
 build_chart(const EphemerisProvider& provider, const ChartRequest& request);

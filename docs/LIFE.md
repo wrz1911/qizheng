@@ -11,6 +11,10 @@
   离、坤、兑、乾）；子坎，丑寅艮，卯震，辰巳巽，午离，未申坤，酉兑，
   戌亥乾；无效宫支返回空值。口径与来源见
   [ADR-0060](adr/0060-western-sign-branch-ruler-ring.md)。
+- `BranchYinYang` / `branch_yin_yang(branch)` /
+  `branch_yin_yang_name(...)`：宫支阴阳；子、寅、辰、午、申、戌为阳，
+  丑、卯、巳、未、酉、亥为阴，无效输入返回空值。见
+  [ADR-0195](adr/0195-qizheng-life-self-summary.md)。
 - `palace_of_longitude(lambda, jd_tdb, options)`：输入日期的太阳视黄经，
   返回所在宫支。
 - `palace_start_longitudes_deg(jd_tdb, options)`：返回十二宫宫支起点在
@@ -25,6 +29,10 @@
   见 [HOUSES.md](HOUSES.md)。
 - `self_palace(...)` / `self_point(...)`：与命宫/命度并列的身宫/身度；
   取法与身度定义见 [SELF.md](SELF.md)。
+- `life_self_summary(chart)`：由已排好的 `Chart` 汇总命宫/身宫的宫支、
+  宫支阴阳、宫主（命主/身主）、命度/身度与宿度主（度主），返回
+  `LifeSelfSummary`；见下节与
+  [ADR-0195](adr/0195-qizheng-life-self-summary.md)。
 
 ## 十二宫过宫
 
@@ -78,6 +86,31 @@ life_palace_index = (sun_palace_index + steps) mod 12
 `LifePoint::ruler_position_deg` 是从角宿初度量起的量天尺位置。
 大限起岁使用同一量天尺位置与过宫宫界，见 [LIMITS.md](LIMITS.md)。
 
+## 命身宫度摘要
+
+`life_self_summary(chart)` 把已排好的 `Chart` 中命宫/命度与身宫/身度
+汇总为两个 `PalaceDegree`：
+
+- `PalaceDegree` 含 `palace`（宫支）、`yin_yang`（宫支阴阳）、
+  `palace_ruler`（宫主；命宫时即命主、身宫时即身主）、`position`
+  （命度或身度的宿与入宿度）与 `degree_ruler`（宿度主，即度主）；
+- `LifeSelfSummary` 含 `life` 与 `self` 各一个上述结构。
+
+命主/身主取宫支主星，与本仓库星格中命主/身主的取法一致；命度主/身度主
+另由宿度主给出。命度仍取量天尺（`LifePoint::position`），身度仍取太阴的
+授时历黄道宿度（`SelfPoint::position`）；`self.palace` 仍由
+`SelfPalaceModel` 决定。摘要不新增另一套宫内数字度数，也不改变既有
+坐标或身宫取法。
+
+`branch_yin_yang` 按宫支奇偶判断：子、寅、辰、午、申、戌为阳，丑、卯、
+巳、未、酉、亥为阴；`branch_yin_yang_name` 返回“阴/阳”。该阴阳只表示
+宫支本身，不涉及年干、昼夜或“阳男阴女”。
+
+函数只读 `chart.life`/`chart.self`，不调用星历；宫支或宿非法、入宿度
+非有限或越出 `[0,360)`、古度负或非有限、查表缺少宫主/度主时返回带
+`life self summary` 上下文的错误。口径见
+[ADR-0195](adr/0195-qizheng-life-self-summary.md)。
+
 ## 验证
 
 测试数据取自 GoodStar `zheng-charts.json`（CC BY 4.0）中部分星案，
@@ -101,6 +134,7 @@ GoodStar README 报告其自身重算四十盘的结果为：命宫 40/40 相同
 
 - 星格等规则；
 - 完整四十盘数据集的导入与回归。
+- 五行生克制化、独立“殿”状态、现代 360° 宿制与其他身宫取法。
 
 ## 数据与许可
 

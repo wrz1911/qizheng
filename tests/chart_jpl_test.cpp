@@ -328,6 +328,48 @@ int main() {
     }
     int failures = 0;
 
+    {
+        const auto summary = qizheng::life_self_summary(*chart);
+        const auto life_ruler =
+            qizheng::branch_ruler(chart->life.palace);
+        const auto self_ruler =
+            qizheng::branch_ruler(chart->self.palace);
+        const auto life_degree_ruler =
+            qizheng::mansion_ruler(chart->life.position.mansion);
+        const auto self_degree_ruler =
+            qizheng::mansion_ruler(chart->self.position.mansion);
+        const auto life_yin_yang =
+            qizheng::branch_yin_yang(chart->life.palace);
+        const auto self_yin_yang =
+            qizheng::branch_yin_yang(chart->self.palace);
+        if (!summary || !life_ruler || !self_ruler ||
+            !life_degree_ruler || !self_degree_ruler ||
+            !life_yin_yang || !self_yin_yang ||
+            summary->life.palace != chart->life.palace ||
+            summary->life.yin_yang != *life_yin_yang ||
+            summary->life.palace_ruler != *life_ruler ||
+            summary->life.position.mansion !=
+                chart->life.position.mansion ||
+            !near(summary->life.position.degree,
+                  chart->life.position.degree, 1e-12) ||
+            !near(summary->life.position.ancient_degree,
+                  chart->life.position.ancient_degree, 1e-12) ||
+            summary->life.degree_ruler != *life_degree_ruler ||
+            summary->self.palace != chart->self.palace ||
+            summary->self.yin_yang != *self_yin_yang ||
+            summary->self.palace_ruler != *self_ruler ||
+            summary->self.position.mansion !=
+                chart->self.position.mansion ||
+            !near(summary->self.position.degree,
+                  chart->self.position.degree, 1e-12) ||
+            !near(summary->self.position.ancient_degree,
+                  chart->self.position.ancient_degree, 1e-12) ||
+            summary->self.degree_ruler != *self_degree_ruler) {
+            std::puts("life self summary JPL mismatch");
+            ++failures;
+        }
+    }
+
     constexpr std::array<std::pair<qizheng::ChartBody, qizheng::Body>, 7>
         kAstroBodies = {{
             {qizheng::ChartBody::Sun, qizheng::Body::Sun},

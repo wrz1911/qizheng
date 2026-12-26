@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -34,6 +35,23 @@ inline constexpr std::size_t kEarthlyBranchCount = 12;
 /// 十二宫支所属的后天八卦卦名（坎、艮、震、巽、离、坤、兑、乾）。
 /// 子坎，丑寅艮，卯震，辰巳巽，午离，未申坤，酉兑，戌亥乾；无效宫支返回空。
 [[nodiscard]] std::string_view branch_trigram(EarthlyBranch branch) noexcept;
+
+/// 宫支阴阳：子、寅、辰、午、申、戌为阳，丑、卯、巳、未、酉、亥为阴。
+///
+/// 与洞微飞限的阳宫/阴宫口径一致；这里只表示宫支本身的阴阳，不由年干
+/// 或昼夜另行推算。
+enum class BranchYinYang : std::uint8_t {
+    Yin,
+    Yang,
+};
+
+/// 宫支阴阳；无效宫支返回空值。
+[[nodiscard]] std::optional<BranchYinYang>
+branch_yin_yang(EarthlyBranch branch) noexcept;
+
+/// 阴阳名称：“阴”或“阳”；无效枚举返回空串。
+[[nodiscard]] std::string_view
+branch_yin_yang_name(BranchYinYang value) noexcept;
 
 /// 十二人事宫，顺序为命宫、财帛、兄弟、田宅、男女、奴仆、夫妻、疾厄、
 /// 迁移、官禄、福德、相貌。

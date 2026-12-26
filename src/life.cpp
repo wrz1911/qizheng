@@ -85,6 +85,23 @@ std::string_view branch_trigram(EarthlyBranch branch) noexcept {
                                        : std::string_view{};
 }
 
+std::optional<BranchYinYang>
+branch_yin_yang(EarthlyBranch branch) noexcept {
+    const auto index = static_cast<std::size_t>(branch);
+    if (index >= kEarthlyBranchCount) {
+        return std::nullopt;
+    }
+    return index % 2 == 0 ? BranchYinYang::Yang : BranchYinYang::Yin;
+}
+
+std::string_view branch_yin_yang_name(BranchYinYang value) noexcept {
+    switch (value) {
+        case BranchYinYang::Yin: return "阴";
+        case BranchYinYang::Yang: return "阳";
+    }
+    return std::string_view{};
+}
+
 std::string_view house_name(House house) noexcept {
     const auto index = static_cast<std::size_t>(house);
     return index < kHouseCount ? kHouseNames[index] : std::string_view{};
