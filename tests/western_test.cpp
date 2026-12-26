@@ -2233,6 +2233,244 @@ int main() {
     }
 
     {
+        using qizheng::western::MedievalProfectionOptions;
+        using qizheng::western::ProfectionDirection;
+        using qizheng::western::ProfectionRuler;
+        using qizheng::western::ZodiacSign;
+        constexpr double kYearDays = 365.2422;
+        const qizheng::western::ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        qizheng::western::Chart chart{
+            request,
+            qizheng::EarthOrientation{},
+            qizheng::western::Angles{100.0, 10.0},
+            qizheng::western::HouseCusps{}, {}, {}};
+        const double natal = chart.request.jd_tdb;
+
+        const auto at_birth =
+            qizheng::western::medieval_profection_at(
+                chart, natal);
+        const auto half_year =
+            qizheng::western::medieval_profection_at(
+                chart, natal + 0.5 * kYearDays);
+        const auto one_year =
+            qizheng::western::medieval_profection_at(
+                chart, natal + kYearDays);
+        if (!at_birth || !half_year || !one_year ||
+            at_birth->completed_years != 0 ||
+            !near_abs(at_birth->age_years, 0.0, 1e-12) ||
+            at_birth->origin_zodiac.sign !=
+                ZodiacSign::Cancer ||
+            !near_abs(at_birth->origin_zodiac.degree_in_sign,
+                      10.0, 1e-9) ||
+            !near_abs(at_birth->shift_deg, 0.0, 1e-12) ||
+            !near_abs(at_birth->progressed_longitude_deg,
+                      100.0, 1e-9) ||
+            at_birth->progressed_zodiac.sign !=
+                ZodiacSign::Cancer ||
+            !near_abs(
+                at_birth->progressed_zodiac.degree_in_sign,
+                10.0, 1e-9) ||
+            at_birth->year_sign != ZodiacSign::Cancer ||
+            at_birth->year_ruler != ProfectionRuler::Moon ||
+            at_birth->direction !=
+                ProfectionDirection::Direct ||
+            half_year->completed_years != 0 ||
+            !near_abs(half_year->shift_deg, 15.0, 1e-9) ||
+            !near_abs(half_year->progressed_longitude_deg,
+                      115.0, 1e-9) ||
+            half_year->progressed_zodiac.sign !=
+                ZodiacSign::Cancer ||
+            !near_abs(
+                half_year->progressed_zodiac.degree_in_sign,
+                25.0, 1e-9) ||
+            half_year->year_sign != ZodiacSign::Cancer ||
+            half_year->year_ruler != ProfectionRuler::Moon ||
+            one_year->completed_years != 1 ||
+            !near_abs(one_year->shift_deg, 30.0, 1e-9) ||
+            !near_abs(one_year->progressed_longitude_deg,
+                      130.0, 1e-9) ||
+            one_year->progressed_zodiac.sign !=
+                ZodiacSign::Leo ||
+            !near_abs(
+                one_year->progressed_zodiac.degree_in_sign,
+                10.0, 1e-9) ||
+            one_year->year_sign != ZodiacSign::Leo ||
+            one_year->year_ruler != ProfectionRuler::Sun) {
+            std::puts("medieval profection basic mismatch");
+            ++failures;
+        }
+
+        qizheng::western::MedievalProfectionOptions
+            public_case;
+        public_case.origin_longitude_deg = 345.0;
+        const auto public_example =
+            qizheng::western::medieval_profection_at(
+                chart, natal + 12.5 * kYearDays, public_case);
+        if (!public_example ||
+            public_example->completed_years != 12 ||
+            !near_abs(public_example->shift_deg,
+                      375.0, 1e-9) ||
+            !near_abs(public_example->progressed_longitude_deg,
+                      0.0, 1e-9) ||
+            public_example->progressed_zodiac.sign !=
+                ZodiacSign::Aries ||
+            public_example->year_sign != ZodiacSign::Pisces ||
+            public_example->year_ruler !=
+                ProfectionRuler::Jupiter ||
+            public_example->origin_zodiac.sign !=
+                ZodiacSign::Pisces ||
+            !near_abs(
+                public_example->origin_zodiac.degree_in_sign,
+                15.0, 1e-9)) {
+            std::puts(
+                "medieval profection 12.5 year example mismatch");
+            ++failures;
+        }
+
+        qizheng::western::MedievalProfectionOptions
+            converse;
+        converse.direction =
+            ProfectionDirection::Converse;
+        const auto converse_result =
+            qizheng::western::medieval_profection_at(
+                chart, natal + 1.5 * kYearDays,
+                converse);
+        if (!converse_result ||
+            converse_result->completed_years != 1 ||
+            !near_abs(converse_result->shift_deg,
+                      -45.0, 1e-9) ||
+            !near_abs(
+                converse_result->progressed_longitude_deg,
+                55.0, 1e-9) ||
+            converse_result->progressed_zodiac.sign !=
+                ZodiacSign::Taurus ||
+            converse_result->year_sign !=
+                ZodiacSign::Gemini ||
+            converse_result->year_ruler !=
+                ProfectionRuler::Mercury) {
+            std::puts("medieval profection converse mismatch");
+            ++failures;
+        }
+
+        qizheng::western::MedievalProfectionOptions
+            custom_year;
+        custom_year.year_days = 365.25;
+        const auto custom_year_result =
+            qizheng::western::medieval_profection_at(
+                chart, natal + 365.25, custom_year);
+        if (!custom_year_result ||
+            custom_year_result->completed_years != 1 ||
+            !near_abs(custom_year_result->shift_deg,
+                      30.0, 1e-9) ||
+            !near_abs(custom_year_result->year_days,
+                      365.25, 0.0) ||
+            custom_year_result->year_sign !=
+                ZodiacSign::Leo ||
+            custom_year_result->year_ruler !=
+                ProfectionRuler::Sun) {
+            std::puts(
+                "medieval profection custom year mismatch");
+            ++failures;
+        }
+
+        const double year_boundary =
+            natal + kYearDays;
+        const auto before_year =
+            qizheng::western::medieval_profection_at(
+                chart,
+                std::nextafter(year_boundary, 0.0));
+        const auto after_year =
+            qizheng::western::medieval_profection_at(
+                chart, year_boundary + 1e-6);
+        if (!before_year || !after_year ||
+            before_year->completed_years != 0 ||
+            before_year->year_sign != ZodiacSign::Cancer ||
+            before_year->year_ruler !=
+                ProfectionRuler::Moon ||
+            after_year->completed_years != 1 ||
+            after_year->year_sign != ZodiacSign::Leo ||
+            after_year->year_ruler !=
+                ProfectionRuler::Sun) {
+            std::puts(
+                "medieval profection year boundary mismatch");
+            ++failures;
+        }
+
+        auto missing_ascendant = chart;
+        missing_ascendant.angles.ascendant_deg = std::nan("");
+        const auto explicit_origin =
+            qizheng::western::medieval_profection_at(
+                missing_ascendant,
+                natal + 12.5 * kYearDays, public_case);
+        if (!explicit_origin ||
+            explicit_origin->year_sign !=
+                ZodiacSign::Pisces ||
+            explicit_origin->year_ruler !=
+                ProfectionRuler::Jupiter ||
+            !near_abs(
+                explicit_origin->progressed_longitude_deg,
+                0.0, 1e-9)) {
+            std::puts(
+                "medieval profection explicit origin mismatch");
+            ++failures;
+        }
+
+        failures += expect_error(
+            "medieval profection before birth",
+            qizheng::western::medieval_profection_at(
+                chart, natal - 1.0));
+        failures += expect_error(
+            "medieval profection non-finite target",
+            qizheng::western::medieval_profection_at(
+                chart, std::nan("")));
+        auto non_finite_natal = chart;
+        non_finite_natal.request.jd_tdb = std::nan("");
+        failures += expect_error(
+            "medieval profection non-finite natal",
+            qizheng::western::medieval_profection_at(
+                non_finite_natal, natal));
+        qizheng::western::MedievalProfectionOptions
+            bad_year;
+        bad_year.year_days = 0.0;
+        failures += expect_error(
+            "medieval profection zero year_days",
+            qizheng::western::medieval_profection_at(
+                chart, natal, bad_year));
+        qizheng::western::MedievalProfectionOptions
+            non_finite_year;
+        non_finite_year.year_days = std::nan("");
+        failures += expect_error(
+            "medieval profection non-finite year_days",
+            qizheng::western::medieval_profection_at(
+                chart, natal, non_finite_year));
+        qizheng::western::MedievalProfectionOptions
+            bad_direction;
+        bad_direction.direction =
+            static_cast<ProfectionDirection>(99);
+        failures += expect_error(
+            "medieval profection invalid direction",
+            qizheng::western::medieval_profection_at(
+                chart, natal, bad_direction));
+        qizheng::western::MedievalProfectionOptions
+            non_finite_origin;
+        non_finite_origin.origin_longitude_deg = std::nan("");
+        failures += expect_error(
+            "medieval profection non-finite origin",
+            qizheng::western::medieval_profection_at(
+                chart, natal, non_finite_origin));
+        failures += expect_error(
+            "medieval profection missing ascendant",
+            qizheng::western::medieval_profection_at(
+                missing_ascendant, natal));
+        failures += expect_error(
+            "medieval profection excessively large age",
+            qizheng::western::medieval_profection_at(
+                chart, natal + 1e300));
+    }
+
+    {
         using qizheng::western::ClassicalRuler;
         using qizheng::western::ZodiacalReleasingOptions;
         using qizheng::western::ZodiacalReleasingSet;

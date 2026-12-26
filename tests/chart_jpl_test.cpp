@@ -1197,6 +1197,100 @@ int main() {
                                 "western profection accepted target before birth");
                             ++failures;
                         }
+                        const auto medieval_birth =
+                            qizheng::western::medieval_profection_at(
+                                *natal, natal_jd);
+                        const auto medieval_one_year =
+                            qizheng::western::medieval_profection_at(
+                                *natal, natal_jd + year_days);
+                        const auto medieval_12_5 =
+                            qizheng::western::medieval_profection_at(
+                                *natal,
+                                natal_jd + 12.5 * year_days);
+                        const auto progressed_12_5 =
+                            qizheng::western::zodiac_position(
+                                normalize_degrees(
+                                natal->angles.ascendant_deg +
+                                375.0));
+                        if (!ascendant_zodiac || !at_birth ||
+                            !at_one_year || !medieval_birth ||
+                            !medieval_one_year || !medieval_12_5 ||
+                            !progressed_12_5 ||
+                            medieval_birth->completed_years != 0 ||
+                            !near(medieval_birth->shift_deg,
+                                  0.0, 1e-12) ||
+                            !near(
+                                medieval_birth->origin_longitude_deg,
+                                normalize_degrees(
+                                    natal->angles.ascendant_deg),
+                                1e-9) ||
+                            medieval_birth->origin_zodiac.sign !=
+                                ascendant_zodiac->sign ||
+                            !near(
+                                medieval_birth
+                                    ->origin_zodiac.degree_in_sign,
+                                ascendant_zodiac->degree_in_sign,
+                                1e-9) ||
+                            !near(
+                                medieval_birth
+                                    ->progressed_longitude_deg,
+                                normalize_degrees(
+                                    natal->angles.ascendant_deg),
+                                1e-9) ||
+                            medieval_birth->progressed_zodiac.sign !=
+                                ascendant_zodiac->sign ||
+                            medieval_birth->year_sign !=
+                                at_birth->year.sign ||
+                            medieval_birth->year_ruler !=
+                                at_birth->year.ruler ||
+                            medieval_one_year->completed_years != 1 ||
+                            !near(medieval_one_year->shift_deg,
+                                  30.0, 1e-9) ||
+                            !near(
+                                medieval_one_year
+                                    ->progressed_longitude_deg,
+                                normalize_degrees(
+                                    natal->angles.ascendant_deg +
+                                    30.0),
+                                1e-9) ||
+                            medieval_one_year->year_sign !=
+                                at_one_year->year.sign ||
+                            medieval_one_year->year_ruler !=
+                                at_one_year->year.ruler ||
+                            medieval_12_5->completed_years != 12 ||
+                            !near(medieval_12_5->shift_deg,
+                                  375.0, 1e-9) ||
+                            !near(
+                                medieval_12_5
+                                    ->progressed_longitude_deg,
+                                normalize_degrees(
+                                    natal->angles.ascendant_deg +
+                                    375.0),
+                                1e-9) ||
+                            medieval_12_5->year_sign !=
+                                at_birth->year.sign ||
+                            medieval_12_5->year_ruler !=
+                                at_birth->year.ruler ||
+                            !near(
+                                medieval_12_5
+                                    ->progressed_zodiac
+                                    .degree_in_sign,
+                                progressed_12_5
+                                    ->degree_in_sign,
+                                1e-9) ||
+                            medieval_12_5->progressed_zodiac.sign !=
+                                progressed_12_5->sign) {
+                            std::puts(
+                                "western medieval profection mismatch");
+                            ++failures;
+                        }
+                        if (qizheng::western::
+                                medieval_profection_at(
+                                    *natal, natal_jd - 1.0)) {
+                            std::puts(
+                                "western medieval profection accepted target before birth");
+                            ++failures;
+                        }
                     }
                 }
                 {

@@ -723,10 +723,68 @@ struct ProfectionResult {
 /// `Chart`。选项非法、时间非有限、目标早于本命、起点非法、年龄过大
 /// 或缺少有限上升点时返回错误。月度与日度均采用固定年长的等分模型，
 /// 不使用太阳返照时刻或太阳逐宫月份；时度、其他日度法、太阳返照年界
-/// 与中世纪小限不在本函数范围。
+/// 与中世纪小限不在本函数范围；连续度数小限由
+/// `medieval_profection_at` 提供。
 [[nodiscard]] std::expected<ProfectionResult, std::string>
 profection_at(const Chart& chart, double target_jd_tdb,
               const ProfectionOptions& options = {});
+
+/// 中世纪小限（连续度数小限）选项。
+struct MedievalProfectionOptions {
+    /// 一个回归年的 TDB 天数，须为正有限值；默认为 365.2422。
+    double year_days = 365.2422;
+    /// 可选起点黄经；空值取本命上升点。与整宫小限不同，这里使用起点的
+    /// 完整度数，不是只取所在星座。
+    std::optional<double> origin_longitude_deg;
+    /// 推进方向。公开传统通例为顺行；逆行为显式研究选项。
+    ProfectionDirection direction = ProfectionDirection::Direct;
+};
+
+/// 目标时刻的连续度数小限结果。
+struct MedievalProfectionResult {
+    double natal_jd_tdb = 0.0;
+    double target_jd_tdb = 0.0;
+    double year_days = 365.2422;
+    double age_years = 0.0;
+    std::uint64_t completed_years = 0;
+    double origin_longitude_deg = 0.0;
+    ZodiacPosition origin_zodiac{};
+    ProfectionDirection direction = ProfectionDirection::Direct;
+    /// 连续推进的累计度数（未取模）：30 × age_years；逆行为负。
+    double shift_deg = 0.0;
+    /// 起点按连续推进后的黄经，归一到 [0, 360)。
+    double progressed_longitude_deg = 0.0;
+    ZodiacPosition progressed_zodiac{};
+    /// 完成整年处的年主星座与守护星；年主不随年内进入下一星座而改变。
+    ZodiacSign year_sign = ZodiacSign::Aries;
+    ProfectionRuler year_ruler = ProfectionRuler::Sun;
+};
+
+/// 求目标 TDB 时刻的中世纪小限（连续度数小限）。
+///
+/// 起点默认为本命上升点，可为任意显式黄经；`age_years = (target - natal)
+/// / year_days`，以每年 30° 连续推进起点黄经：`shift_deg = 30 × age_years`
+/// （`Converse` 取负），`progressed_longitude_deg` 为起点加位移后归一到
+/// `[0, 360)`；距 0° 不足 `1e-9°` 的结果按 0° 处理，以吸收儒略日基点带来
+/// 的浮点边界误差。与整宫小限不同，本函数使用起点的完整度数，不把起点
+/// 先截到星座；也不取年度/月度/日度整宫序号。
+///
+/// 年主按完成整年处的整宫星座给出：`year_sign` 是起点星座按
+/// `completed_years` 前进（或逆行）得到的星座，`year_ruler` 是其传统
+/// 守护星。即使连续推进在年内进入下一星座，年主保持不变；这与公开的
+/// 波斯-中世纪度数小限口径一致。年龄 0 对应出生时刻；年界为
+/// `natal + n * year_days`，不使用太阳返照时刻。顺行为传统通例，逆行是
+/// 显式研究选项。
+///
+/// 只读取本命 TDB 与起点黄经（默认上升点），不调用星历、不修改 `Chart`；
+/// 不计算精确推进相位时刻、整盘旋转列表、年/月/日整宫序号、太阳返照
+/// 边界、其他起始点体系或界面。选项非法、时间非有限、目标早于本命、起点
+/// 非法、年龄过大或缺少有限上升点时返回错误，错误带 `medieval profection`
+/// 上下文。
+[[nodiscard]] std::expected<MedievalProfectionResult, std::string>
+medieval_profection_at(
+    const Chart& chart, double target_jd_tdb,
+    const MedievalProfectionOptions& options = {});
 
 /// 小限统治者名称：太阳、月亮、水星、金星、火星、木星、土星；
 /// 未知枚举值为空。

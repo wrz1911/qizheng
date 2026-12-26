@@ -182,6 +182,13 @@ ctest --test-dir build-app --output-on-failure
   升殿；两参数 `dignity_set` 的六状态行为、`Chart`、应用庙旺列、LAP 与
   截图不变；GoodStar 派生表维度固定为六行；见
   [ADR-0197](docs/adr/0197-qizheng-ascend-dignity.md)；
+- 已实现西洋中世纪小限（连续度数小限）：新增
+  `MedievalProfectionOptions`、`MedievalProfectionResult` 与
+  `medieval_profection_at`；默认以本命上升为完整度数起点、每年连续推进
+  30°，返回累计位移、推进黄经/星座与按完成整年处整宫星座给出的年主；
+  支持自定义起点/年长、显式顺/逆与缺上升但显式起点；不改既有整宫小限、
+  `Chart`、应用界面、LAP 或截图；见
+  [ADR-0198](docs/adr/0198-western-medieval-profections.md)；
 - 已导入 GoodStar `life-helpers.json`（CC BY 4.0）并实现恩、难查表：
   `HelperKind`（恩、难）、`HelperSet`、`helper_set`、`helper_name`；
   七政直接查表，四余随正曜继承（水→孛、木→炁、火→罗、土→计）；
@@ -1012,7 +1019,7 @@ ctest --test-dir build-app --output-on-failure
   零警告；
 - 第三方功能缺口对照（仅调研，不复制其实现）见
   [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)：按第三方 25 个西洋
-  功能域，qizheng 为 8 个完整、15 个部分、2 个缺；七政 12 块为 12 有、
+  功能域，qizheng 为 8 个完整、16 个部分、1 个缺；七政 12 块为 12 有、
   0 部分、0 缺；Java 端盘面/交互差异另列。三家的算法、数据模型、精度
   口径与输出 schema 与本仓库完全不同；我们按新架构自研，只取功能清单，
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
@@ -1049,10 +1056,12 @@ ctest --test-dir build-app --output-on-failure
   宫头触发、次相位、按星体容许度或相位搜索；
 - 西洋法达已有独立领域 API（ADR-0161）：七曜主周期、七等分子周期、
   昼/夜序、节点位置、是否含节点与 1/2 轮重复；尚未接入应用盘面或
-  LAP，节点主周期不细分，现代 AB 比例法与中世纪小限等尚未实现；
+  LAP，节点主周期不细分，现代 AB 比例法等尚未实现；
 - 西洋小限已有独立领域 API（ADR-0162、ADR-0168）：年度/月度/每月份
   十二等分日度、可选起点、顺/逆方向；尚未接入应用盘面或 LAP，时度、
-  其他日度法、太阳返照年界/月界、其他月度口径与中世纪小限未实现；
+  其他日度法、太阳返照年界/月界与其他月度口径未实现；中世纪连续度数
+  小限另见 ADR-0198，但精确推进相位搜索、整盘旋转点列表与其他起点体系
+  未实现；
 - 西洋黄道释放已有独立领域 API（ADR-0169、ADR-0178、ADR-0179、
   ADR-0180、ADR-0188）：显式起运时间/黄经的 L1..L4、逐层 LB 与末段
   截断、福点/精神点自动起运与精神点同宫前移、福点锚点的峰值/角宫及
@@ -1215,6 +1224,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋中世纪小限（Medieval Continuous Profections）（2026-12-28，已实现）**：
+  西洋缺口第 16 域“中世纪小限”原为缺。公开资料将其定义为波斯-中世纪
+  连续度数小限：起点每年连续推进 30°，不同于每年跳一宫的整宫小限；
+  典型算例为本命上升双鱼 15°，12.5 岁时推进上升为白羊 0°，但年主仍
+  按完成整年处的整宫星座（双鱼/木星）决定；主要用于精确推进相位定时。
+  本轮新增 `MedievalProfectionOptions`、`MedievalProfectionResult` 与
+  `medieval_profection_at`：默认本命上升为完整度数起点，`shift_deg` 为
+  累计位移、`progressed_longitude_deg` 为归一推进黄经，年主按完成整年
+  处整宫星座给出；支持自定义起点/年长、显式顺/逆与缺上升但显式起点；
+  0° 边界在 `1e-9°` 内归零以吸收儒略日浮点误差。未实现精确推进相位
+  搜索、整盘旋转点列表、其他起点体系、太阳返照年界/月界、Chart/页面/
+  LAP 接入；不改既有整宫小限或 `Chart`。桩测试与真实 DE440s 校准
+  覆盖出生、半年、一周年、双鱼 15°/12.5 岁、逆行、自定义年长、年界
+  与错误路径。来源见 ADR-0198 与 `docs/WESTERN.md`。三套构建零警告、
+  CTest（18/18、19/19、19/19）与全部 29 条 LAP 通过；
+  本地 Markdown 链接无缺失，应用界面与截图未改动。
 - **七政升殿（Ascend Dignity）（2026-12-28，已实现）**：
   缺口第 4 节第 8 块原为部分：GoodStar `dignity.json` 只有垣、庙、旺、
   乐、喜、怒六种按宫支查的状态，无独立“殿”。公开规则区分入垣与升殿：
@@ -4988,4 +5013,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0195](docs/adr/0195-qizheng-life-self-summary.md)
 - [ADR-0196](docs/adr/0196-qizheng-wuxing-life-palace-relations.md)
 - [ADR-0197](docs/adr/0197-qizheng-ascend-dignity.md)
+- [ADR-0198](docs/adr/0198-western-medieval-profections.md)
 - [NOTICE.md](NOTICE.md)

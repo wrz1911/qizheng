@@ -2825,6 +2825,174 @@ std::expected<ProfectionResult, std::string> profection_at(
     return result;
 }
 
+std::expected<MedievalProfectionResult, std::string>
+medieval_profection_at(
+    const Chart& chart, double target_jd_tdb,
+    const MedievalProfectionOptions& options) {
+    constexpr std::string_view kFeature =
+        "medieval profection";
+    if (!std::isfinite(options.year_days) ||
+        options.year_days <= 0.0) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " year_days must be positive and finite");
+    }
+    if (options.direction !=
+            ProfectionDirection::Direct &&
+        options.direction !=
+            ProfectionDirection::Converse) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " direction is invalid");
+    }
+    if (!std::isfinite(chart.request.jd_tdb)) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " natal jd_tdb must be finite");
+    }
+    if (!std::isfinite(target_jd_tdb)) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " target jd_tdb must be finite");
+    }
+    if (target_jd_tdb < chart.request.jd_tdb) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " target must not be before birth");
+    }
+
+    double origin_longitude = 0.0;
+    if (options.origin_longitude_deg) {
+        if (!std::isfinite(
+                *options.origin_longitude_deg)) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " origin longitude must be finite");
+        }
+        origin_longitude =
+            *options.origin_longitude_deg;
+    } else {
+        if (!std::isfinite(
+                chart.angles.ascendant_deg)) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " requires a finite ascendant or explicit origin");
+        }
+        origin_longitude =
+            chart.angles.ascendant_deg;
+    }
+    const double normalized_origin =
+        normalize_degrees(origin_longitude);
+    const auto origin_zodiac =
+        zodiac_position(normalized_origin);
+    if (!origin_zodiac) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " origin zodiac: " +
+            origin_zodiac.error());
+    }
+
+    const double natal = chart.request.jd_tdb;
+    const double age_years =
+        (target_jd_tdb - natal) / options.year_days;
+    if (!std::isfinite(age_years)) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " age is not finite");
+    }
+    constexpr double kMaxExactAgeYears =
+        9007199254740992.0;  // 2^53
+    if (age_years >= kMaxExactAgeYears) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " age is too large");
+    }
+    const double floored = std::floor(age_years);
+    std::uint64_t completed_years =
+        floored <= 0.0
+            ? 0
+            : static_cast<std::uint64_t>(floored);
+    while (completed_years > 0 &&
+           target_jd_tdb <
+               natal +
+                   static_cast<double>(completed_years) *
+                       options.year_days) {
+        --completed_years;
+    }
+    while (target_jd_tdb >=
+           natal +
+               static_cast<double>(completed_years + 1) *
+                   options.year_days) {
+        ++completed_years;
+    }
+
+    const double sign =
+        options.direction ==
+                ProfectionDirection::Direct
+            ? 1.0
+            : -1.0;
+    const double shift_deg =
+        sign * 30.0 * age_years;
+    if (!std::isfinite(shift_deg)) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " shift is not finite");
+    }
+    const double progressed_longitude_deg =
+        normalize_degrees(
+            normalized_origin + shift_deg);
+    constexpr double kBoundaryEpsilonDeg = 1e-9;
+    double normalized_progressed =
+        progressed_longitude_deg;
+    if (normalized_progressed >=
+        360.0 - kBoundaryEpsilonDeg) {
+        normalized_progressed = 0.0;
+    }
+    const auto progressed_zodiac =
+        zodiac_position(normalized_progressed);
+    if (!progressed_zodiac) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " progressed zodiac: " +
+            progressed_zodiac.error());
+    }
+
+    const std::size_t origin_index =
+        static_cast<std::size_t>(
+            origin_zodiac->sign);
+    const std::size_t year_steps =
+        static_cast<std::size_t>(
+            completed_years % 12);
+    const std::size_t effective =
+        options.direction ==
+                ProfectionDirection::Direct
+            ? year_steps
+            : (12 - year_steps) % 12;
+    const ZodiacSign year_sign =
+        static_cast<ZodiacSign>(
+            (origin_index + effective) % 12);
+
+    MedievalProfectionResult result;
+    result.natal_jd_tdb = natal;
+    result.target_jd_tdb = target_jd_tdb;
+    result.year_days = options.year_days;
+    result.age_years = age_years;
+    result.completed_years = completed_years;
+    result.origin_longitude_deg = normalized_origin;
+    result.origin_zodiac = *origin_zodiac;
+    result.direction = options.direction;
+    result.shift_deg = shift_deg;
+    result.progressed_longitude_deg =
+        normalized_progressed;
+    result.progressed_zodiac = *progressed_zodiac;
+    result.year_sign = year_sign;
+    result.year_ruler =
+        kProfectionSignRulers[
+            static_cast<std::size_t>(
+                year_sign)];
+    return result;
+}
+
 std::expected<ClassicalDignitySet, std::string>
 classical_dignities(const Chart& chart,
                     const DignityOptions& options) {

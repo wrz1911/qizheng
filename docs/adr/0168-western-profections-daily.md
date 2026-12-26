@@ -4,6 +4,8 @@
 - 实现状态（2026-12-26）：扩展 `ProfectionResult`（新增 `day_index`、
   `day`）并让 `profection_at` 计算日度小限；不新增函数、不修改 `Chart`、
   既有相位表、应用界面、LAP 或截图
+- 后续扩展：[ADR-0198](0198-western-medieval-profections.md) 增加中世纪
+  连续度数小限；本 ADR 的整宫日度结果不变
 - 范围：`include/qizheng/western.hpp`、`src/western.cpp`、
   `tests/western_test.cpp`、`tests/chart_jpl_test.cpp`、
   `docs/WESTERN.md`、`docs/THIRD-PARTY-GAP.md`、`README.md`、
