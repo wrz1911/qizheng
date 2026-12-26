@@ -101,6 +101,7 @@ host 的 grant 提供：
 | `qizheng:object:input.latitude` | text_field | `click` | 面板打开时才存在；纬度文本 |
 | `qizheng:object:input.longitude` | text_field | `click` | 面板打开时才存在；经度文本 |
 | `qizheng:object:input.flow_age` | text_field | `click` | 面板打开时才存在；流年虚岁文本（留空不标） |
+| `qizheng:object:input.flow_now` | button | `click` | 面板打开时才存在；按当前本地年份与星盘出生年份把当前虚岁写入流年虚岁草稿并聚焦，不自动应用 |
 | `qizheng:object:input.return_target` | text_field | `click` | 面板打开时才存在；返照目标时刻文本（留空取下一返照） |
 | `qizheng:object:input.target_time` | text_field | `click` | 面板打开时才存在；流年/推运/太阳弧共享目标时刻文本（留空取星盘时刻） |
 | `qizheng:object:input.basis.utc` | radio_button | `click` | 面板打开时才存在；时刻基准 UTC |
@@ -422,7 +423,13 @@ LAP 客户端应使用 `observe.snapshot` 得到的 bounds，而不是假设固�
 前进/后退一小时；`mods` 含 Shift 时前进/后退一日。该动作只改草稿，
 字段为空且有已提交值时以当前文本起步；成功后焦点落在该字段，仍需
 `input.apply`。只处理离散鼠标滚轮，不处理 `wheel=false` 的触摸板
-平滑滚动或字段外的滚动；没有新增按钮对象。
+平滑滚动或字段外的滚动；滚动步进本身没有新增按钮对象。
+
+`input.flow_now` 是流年虚岁字段右侧的“当前”按钮：优先取“星盘时刻”
+草稿中的民用年份，草稿为空时取已提交星盘时刻的民用年份，按
+`当前本地年份 - 出生年份 + 1` 写入 `input.flow_age` 并聚焦，仍需
+`input.apply` 才重建视图。没有民用日期或格式无效时写入
+`state.input_error`，保留面板且不改草稿。
 
 `input.year_pillar.pick`/`input.month_branch.pick`/
 `input.hour_branch.pick` 打开临时干支选择菜单，对象存在时读取当前选项
@@ -993,6 +1000,13 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   应用后重开组合盘宫头面板，点击第二预设得到 `31.2304`/`120.0000`，
   应用后说明为“参考地点 31.23°,120.00°”；真实快照核对带预设按钮的面板
   与预填值；
+- 当前虚岁按钮的 LAP 验证：默认盘（无民用时刻）打开面板点击
+  `input.flow_now` 后 `state.input_error` 为“星盘时刻没有民用日期，无法
+  填入当前虚岁”，`input.flow_age` 仍为空且焦点不在该字段；输入并应用
+  2000-01-01T12:00:00 后重开面板再点该按钮，`input.flow_age` 为当前
+  本地年份 − 2000 + 1，`state.input_focus` 为 `flow_age`，而
+  `state.flow_age` 仍为空；再点 `input.apply` 后 `state.flow_age` 与草稿
+  一致，流年年柱、大限宫与小限宫非空；
 - 流年虚岁的 LAP 验证：`input.flow_age` 存在，十个文本字段的 Tab 顺序为
   time/local_time/year_pillar/month_branch/hour_branch/latitude/longitude/flow_age/return_target/target_time；写入 15 并应用后
   `state.flow_age` 为 `15`、`state.flow_year` 为 `戊寅`、

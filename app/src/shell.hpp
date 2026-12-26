@@ -194,6 +194,7 @@ struct ShellInputLayout {
     libliui::core::Rect latitude_field{};
     libliui::core::Rect longitude_field{};
     libliui::core::Rect flow_age_field{};
+    libliui::core::Rect flow_age_now_button{};
     libliui::core::Rect return_target_field{};
     libliui::core::Rect target_time_field{};
     libliui::core::Rect house_control{};
@@ -335,6 +336,7 @@ struct ShellState {
     int input_day_hover = -1;
     bool input_apply_hovered = false;
     bool input_close_hovered = false;
+    bool input_flow_now_hovered = false;
     bool input_apply_requested = false;
     bool partner_button_hovered = false;
     libliui::core::Rect partner_button_rect{};

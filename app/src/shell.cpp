@@ -1,6 +1,7 @@
 #include "shell.hpp"
 
 #include <algorithm>
+#include <ctime>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -142,6 +143,7 @@ void clear_input_hover(ShellState& state) noexcept {
     state.input_day_hover = -1;
     state.input_apply_hovered = false;
     state.input_close_hovered = false;
+    state.input_flow_now_hovered = false;
 }
 
 void clear_partner_hover(ShellState& state) noexcept {
@@ -236,6 +238,49 @@ void set_input_focus(ShellState& state, int field) noexcept {
         --end;
     }
     return std::string{text.substr(begin, end - begin)};
+}
+
+[[nodiscard]] bool fill_current_flow_age(ShellState& state,
+                                         const ShellViews& views) {
+    std::string birth_text;
+    if (state.input_edits[0]) {
+        birth_text = trim_ascii(state.input_edits[0]->text());
+    }
+    if (birth_text.empty() && views.input != nullptr) {
+        birth_text = trim_ascii(views.input->civil_time_text);
+    }
+    if (birth_text.empty()) {
+        state.input_error =
+            "星盘时刻没有民用日期，无法填入当前虚岁";
+        return false;
+    }
+    const auto civil = parse_civil_time(birth_text);
+    if (!civil) {
+        state.input_error =
+            "星盘时刻格式无效，无法填入当前虚岁：" +
+            civil.error();
+        return false;
+    }
+    const std::time_t now = std::time(nullptr);
+    const std::tm* local = std::localtime(&now);
+    if (local == nullptr) {
+        state.input_error = "无法读取当前日期";
+        return false;
+    }
+    const int age =
+        (local->tm_year + 1900) - civil->year + 1;
+    if (age < 1) {
+        state.input_error =
+            "当前年份早于出生年份，无法填入当前虚岁";
+        return false;
+    }
+    if (!ensure_input_edits(state) || !state.input_edits[7] ||
+        !state.input_edits[7]->set_text(std::to_string(age))) {
+        state.input_error = "无法写入流年虚岁字段";
+        return false;
+    }
+    set_input_focus(state, 7);
+    return true;
 }
 
 [[nodiscard]] bool step_input_draft(ShellState& state,
@@ -1198,6 +1243,18 @@ void open_composite_panel(ShellState& state,
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
+    ButtonDesc flow_now_desc;
+    flow_now_desc.label = "当前";
+    flow_now_desc.kind = ButtonKind::secondary;
+    flow_now_desc.height = layout.flow_age_now_button.height;
+    if (state.input_flow_now_hovered) {
+        flow_now_desc.state = ButtonState::hovered;
+    }
+    if (const auto result = libliui::ui::draw_button(
+            ui_canvas, layout.flow_age_now_button, flow_now_desc);
+        !result) {
+        return result.error().code;
+    }
     if (const auto result =
             draw_field(8, layout.return_target_field,
                        "YYYY-MM-DDTHH:MM:SS");
@@ -1708,8 +1765,10 @@ ShellInputLayout shell_input_layout(const Rect& panel) noexcept {
                                36.0f},
         .longitude_field = Rect{panel.x + 280.0f, panel.y + 298.0f,
                                 240.0f, 36.0f},
-        .flow_age_field = Rect{panel.x + 20.0f, panel.y + 360.0f, 500.0f,
+        .flow_age_field = Rect{panel.x + 20.0f, panel.y + 360.0f, 390.0f,
                                36.0f},
+        .flow_age_now_button = Rect{panel.x + 420.0f,
+                                    panel.y + 360.0f, 100.0f, 36.0f},
         .return_target_field = Rect{panel.x + 20.0f, panel.y + 422.0f,
                                     500.0f, 36.0f},
         .target_time_field = Rect{panel.x + 20.0f, panel.y + 484.0f,
@@ -2192,6 +2251,7 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
         int day = -1;
         bool apply = false;
         bool close = false;
+        bool flow_now = false;
         if (state.input_open) {
             field = input_field_at(layout, event.x, event.y);
             step = input_step_at(layout, event.x, event.y);
@@ -2204,6 +2264,8 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                                    event.y);
             apply = contains(layout.apply_button, event.x, event.y);
             close = contains(layout.close_button, event.x, event.y);
+            flow_now = contains(layout.flow_age_now_button,
+                                event.x, event.y);
         }
         set(state.input_hovered_field, field);
         set(state.input_step_hover, step);
@@ -2213,6 +2275,7 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
         set(state.input_day_hover, day);
         set(state.input_apply_hovered, apply);
         set(state.input_close_hovered, close);
+        set(state.input_flow_now_hovered, flow_now);
 
         int partner_field = -1;
         int partner_basis = -1;
@@ -2385,6 +2448,7 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                 state.input_house_hover != -1 ||
                 state.input_day_hover != -1 ||
                 state.input_apply_hovered || state.input_close_hovered ||
+                state.input_flow_now_hovered ||
                 state.partner_hovered_field != -1 ||
                 state.partner_basis_hover != -1 ||
                 state.partner_apply_hovered ||
@@ -2525,6 +2589,12 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                 if (state.input_day_hover >= 0) {
                     state.input_day_birth = state.input_day_hover == 0;
                     state.input_error.clear();
+                    changed = true;
+                    break;
+                }
+                if (contains(layout.flow_age_now_button, event.x,
+                             event.y)) {
+                    (void)fill_current_flow_age(state, views);
                     changed = true;
                     break;
                 }

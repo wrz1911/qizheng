@@ -1103,6 +1103,8 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
             };
         add_button("input.apply", "应用", layout.apply_button);
         add_button("input.close", "取消", layout.close_button);
+        add_button("input.flow_now", "填入当前虚岁",
+                   layout.flow_age_now_button);
         const bool steps_enabled =
             !state.input_edits[1] ||
             state.input_edits[1]->text().empty();
@@ -2660,6 +2662,8 @@ libliui_result LIBLIUI_CALL lap_control_action(
         rect = input_layout.longitude_field;
     } else if (input_open && ends_with(node, "input.flow_age")) {
         rect = input_layout.flow_age_field;
+    } else if (input_open && ends_with(node, "input.flow_now")) {
+        rect = input_layout.flow_age_now_button;
     } else if (input_open &&
                ends_with(node, "input.return_target")) {
         rect = input_layout.return_target_field;

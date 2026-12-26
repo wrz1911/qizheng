@@ -195,7 +195,9 @@ small_limit_palace(EarthlyBranch life_palace, int age) noexcept;
 时支改变（从而命宫与区间改变）会清除已应用的流年选择。见
 [ADR-0026](adr/0026-app-flow-year-age.md) 与
 [ADR-0027](adr/0027-current-limit-segment-highlight.md)；圆心小限见
-[ADR-0081](adr/0081-qizheng-center-small-limit.md)。应用尚无由
+[ADR-0081](adr/0081-qizheng-center-small-limit.md)。输入面板“当前”按钮
+按当前年份与出生年份填入流年虚岁草稿（仍需应用），见
+[ADR-0141](adr/0141-app-current-flow-age-button.md)。应用尚无由
 虚岁换算到公历日期的时间轴、流年星或各段切换；行限年度宿度范围已由
 大限年格提示实现（[ADR-0139](adr/0139-qizheng-limit-year-tip.md)）。
 
@@ -227,8 +229,10 @@ small_limit_palace(EarthlyBranch life_palace, int age) noexcept;
 - 不依赖流年虚岁的独立大限选择、流年星体与按当前日期计算的流年
   神煞；按当前日期自动取行限、顶度、顶星等（应用年格的行限宿度提示
   已由 ADR-0139 实现，不依赖当前日期）；
-- 月限、飞限、童限与根据当前日期自动计算小限年龄；小限的独立圆盘
-  环/点显示；
+- 月限、飞限、童限与根据当前日期自动定位小限年龄（应用“当前”按钮
+  只按当前年份填流年虚岁草稿，见
+  [ADR-0141](adr/0141-app-current-flow-age-button.md)）；小限的独立
+  圆盘环/点显示；
 - 命度落在宫界外时的生产口径；本版只复现 GoodStar 可见参考实现的取模；
 - 其他古籍或流派的宫段年数与大限起法。
 

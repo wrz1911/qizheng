@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <ctime>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -4172,6 +4173,27 @@ int main() {
             std::puts("time/location panel prefill mismatch");
             ++failures;
         }
+        const std::time_t current_time = std::time(nullptr);
+        const std::tm* current_local =
+            std::localtime(&current_time);
+        const int current_year =
+            current_local != nullptr
+                ? current_local->tm_year + 1900
+                : 0;
+        const int expected_current_age = current_year - 2025 + 1;
+        const auto [flow_now_x, flow_now_y] =
+            center(panel_layout.flow_age_now_button);
+        if (expected_current_age < 1 ||
+            !qizheng::app::handle_shell_pointer(
+                panel_state, panel_views,
+                press_at(flow_now_x, flow_now_y)) ||
+            panel_state.input_edits[7]->text() !=
+                std::to_string(expected_current_age) ||
+            panel_state.input_focus != 7 ||
+            !panel_state.input_error.empty()) {
+            std::puts("current flow age button mismatch");
+            ++failures;
+        }
         const auto [scroll_time_x, scroll_time_y] =
             center(panel_layout.time_field);
         if (!qizheng::app::handle_shell_pointer(
@@ -4650,6 +4672,73 @@ int main() {
                 panel_state, panel_views, press_at(40.0f, 18.0f)) ||
             !panel_state.menu_open || panel_state.input_open) {
             std::puts("chart menu should close the input panel");
+            ++failures;
+        }
+    }
+
+    {
+        const auto press_at = [](float x, float y) {
+            libliui::core::PointerEvent event;
+            event.type = libliui::core::PointerEventType::press;
+            event.button = libliui::core::PointerButton::left;
+            event.x = x;
+            event.y = y;
+            return event;
+        };
+        const auto center = [](const libliui::core::Rect& rect) {
+            return std::pair{rect.x + rect.width * 0.5f,
+                             rect.y + rect.height * 0.5f};
+        };
+        qizheng::app::ChartInputCurrent no_date_current;
+        qizheng::app::ShellViews no_date_views{
+            &*view, &*western_view, &no_date_current};
+        qizheng::app::ShellState no_date_state;
+        no_date_state.button_rect = {14.0f, 5.0f, 149.0f, 30.0f};
+        no_date_state.input_button_rect = {171.0f, 5.0f, 93.0f, 30.0f};
+        no_date_state.input_panel_rect = {171.0f, 39.0f, 540.0f,
+                                          672.0f};
+        if (!qizheng::app::handle_shell_pointer(
+                no_date_state, no_date_views,
+                press_at(200.0f, 20.0f)) ||
+            !no_date_state.input_open) {
+            std::puts("current flow age panel did not open");
+            ++failures;
+        }
+        const auto no_date_layout =
+            qizheng::app::shell_input_layout(
+                no_date_state.input_panel_rect);
+        const auto [no_date_x, no_date_y] =
+            center(no_date_layout.flow_age_now_button);
+        if (!qizheng::app::handle_shell_pointer(
+                no_date_state, no_date_views,
+                press_at(no_date_x, no_date_y)) ||
+            !contains(no_date_state.input_error,
+                      "星盘时刻没有民用日期") ||
+            !no_date_state.input_edits[7]->text().empty() ||
+            no_date_state.input_focus == 7) {
+            std::puts("current flow age without civil time mismatch");
+            ++failures;
+        }
+        no_date_current.has_civil_time = true;
+        no_date_current.civil_time_text = "2025-08-01 12:00:00";
+        const std::time_t current_time = std::time(nullptr);
+        const std::tm* current_local =
+            std::localtime(&current_time);
+        const int current_year =
+            current_local != nullptr
+                ? current_local->tm_year + 1900
+                : 0;
+        const int expected_current_age = current_year - 2025 + 1;
+        if (expected_current_age < 1 ||
+            !qizheng::app::handle_shell_pointer(
+                no_date_state, no_date_views,
+                press_at(no_date_x, no_date_y)) ||
+            no_date_state.input_edits[7]->text() !=
+                std::to_string(expected_current_age) ||
+            !no_date_state.input_error.empty() ||
+            no_date_state.input_focus != 7) {
+            std::puts(
+                "current flow age applied-time fallback mismatch");
             ++failures;
         }
     }
