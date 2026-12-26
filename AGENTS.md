@@ -458,6 +458,13 @@ ctest --test-dir build-app --output-on-failure
   七古典星曜、上升点、宫头与地点有效；返回黄经、星座/度数与落宫，
   不写入 `Chart`、不参与相位，不改现有盘种、界面、LAP 或截图；
   见 [ADR-0159](docs/adr/0159-western-hermetic-lots.md)；
+- 已实现独立中点表领域：新增 `MidpointAnchor`（十曜、上升、中天）、
+  `MidpointPosition`、`MidpointSet`、`chart_midpoints` 与
+  `midpoint_anchor_name`；按 `first < second` 枚举 12 个锚点的 66 对，
+  以与组合盘相同的较短弧中点给出 `direct`/`opposite` 极点、星座/度数
+  与落宫；不调用星历、不写入 `Chart`、不参与相位，不改变组合盘、盘种、
+  界面、LAP 或截图；见
+  [ADR-0160](docs/adr/0160-western-chart-midpoints.md)；
 - 已实现西洋福点：`western::part_of_fortune(const Chart&)` 按日生
   上升+月−日、夜生上升+日−月求福点，日夜按太阳几何高度判定；校验日月
   位置、真黄赤交角、GAST、地点与上升点；测试见 `qizheng.western`；
@@ -662,13 +669,14 @@ ctest --test-dir build-app --output-on-failure
   零警告；
 - 第三方功能缺口对照（仅调研，不复制其实现）见
   [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)：按第三方 25 个西洋
-  功能域，qizheng 为 7 个完整、4 个部分、14 个缺；七政 12 块为 8 有、
+  功能域，qizheng 为 7 个完整、5 个部分、13 个缺；七政 12 块为 8 有、
   3 部分、1 缺；Java 端盘面/交互差异另列。三家的算法、数据模型、精度
   口径与输出 schema 与本仓库完全不同；我们按新架构自研，只取功能清单，
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
-  需新数据/大盘种的恒星、小行星、ACG 与主限；前三项的核心已在领域补齐，
-  输入时区/城市库仍待做；
+  需新数据/大盘种的恒星、小行星、ACG 与主限；宫制、相位/容许度、
+  交点/莉莉丝、七点与独立中点表核心已在领域补齐，输入时区/城市库仍
+  待做；
 - 西洋宫制领域已支持 11 种：Placidus、整宫制、Porphyry、Equal、
   Alcabitius、Campanus、Regiomontanus（ADR-0155）与 Koch、Equal(MC)、
   Morinus、Topocentric（ADR-0157）；应用输入面板的宫制选择器仍只有
@@ -681,8 +689,11 @@ ctest --test-dir build-app --output-on-failure
 - 西洋交点与平莉莉丝虚点领域已新增独立 API（ADR-0158）：显式选择
   真/平交点，返回北/南交点与平莉莉丝的黄经、中心差分速度、逆行、
   星座与落宫；尚未接入 `Chart`、相位、盘面或 LAP（独立 API 可按调用方
-  给定宫头计算落宫）；真莉莉丝、近地点、Vertex、宿命点、东升点与
-  日月中点等仍未实现；
+  给定宫头计算落宫）；真莉莉丝、近地点、Vertex、宿命点、东升点等
+  仍未实现；
+- 西洋独立中点表已新增独立 API（ADR-0160）：十曜、上升、中天共 66 对，
+  返回较短弧中点与对点、星座/落宫；尚未接入 `Chart`、相位、盘面或
+  LAP，且不计算中点相位；
 - 尚未实现天体视位置的 Topocentric 视差、IERS EOP/DUT1、本地时区/DST、
   基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、
@@ -737,6 +748,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **独立中点表（2026-12-26，已实现）**：
+  缺口对照把“中点”列为缺失，并指出此前只有组合盘内部中点。公开中点
+  概念是两黄经在较短弧上的中点，且对宫点同样敏感；为与组合中点盘一致，
+  将已有较短弧中点公式抽为内部共用 `shorter_arc_midpoint_deg`，组合盘
+  中天与星体调用点不变。新增 `MidpointAnchor`（十曜与上升、中天）、
+  `MidpointPosition`、`MidpointSet`、`chart_midpoints` 与
+  `midpoint_anchor_name`；固定枚举 66 对，返回 `direct`/`opposite`
+  黄经、星座/度数与落宫。要求十曜黄经、上升/中天与宫头有限且宫头覆盖
+  两个极点，错误显式返回；不修改 `Chart`、相位、盘种、界面或 LAP；
+  不计算中点相位。桩测试覆盖 66 对、跨 0°/恰 180°/跨 180°、名称与
+  错误路径；真实 DE440s 核对顺序、对宫、星座/落宫与日月中点。来源：
+  `include/qizheng/western.hpp`、`src/western.cpp`、
+  `tests/western_test.cpp`、`tests/chart_jpl_test.cpp`；决定见
+  [ADR-0160](docs/adr/0160-western-chart-midpoints.md) 与
+  `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过。
 - **七赫尔墨斯点（2026-12-26，已实现）**：
   缺口对照中阿拉伯点只实现了福点。按 Paulus Alexandrinus 传统的七个
   赫尔墨斯点与公开公式表：福点和精神点互换日/月相减项；爱欲点为
@@ -845,8 +872,8 @@ ctest --test-dir build-app --output-on-failure
   只借功能清单与用户可见能力，不复现其算法/数值/schema，也不以其输出
   作为数值验收真值。结论：按同一 25 个西洋
   功能域，qizheng 现有 7 个完整（本命、行运、次限、太阳/太阴返照、太阳弧、
-  比较盘）、4 个部分（天象单盘、组合/时空/马盘、阿拉伯点/lots、恒星
-  黄道与宫制）、14 个缺；两家移动端分别为 16/25 与 25/25。七政 12 块中
+  比较盘）、5 个部分（天象单盘、组合/时空/马盘、阿拉伯点/lots、中点、
+  恒星黄道与宫制）、13 个缺；两家移动端分别为 16/25 与 25/25。七政 12 块中
   qizheng 为 8 有、3 部分（命/身宫度与命主/身主/阴阳、庙旺中的独立“殿”）
   与 1 缺（五行生克制化）；qizheng 现有授时历宿度、99 表神煞、18+24
   化曜与 144+244 星格比第三方移动端更完整，不回退到其表。Java 端额外
@@ -856,7 +883,7 @@ ctest --test-dir build-app --output-on-failure
   这些资料只当功能清单和行为边界，不复制其反编译代码、字符串表、数据表
   或资源；须用公开标准/传统规则/公开星表自实现，沿用无 SWE、JPL DE 与
   现有许可链。优先级建议：P0 宫制、相位/容许度、交点/莉莉丝、时区/城市
-  库；P1 法达、小限、黄道释放、希腊十年、阿拉伯点/中点、古典尊贵与行星
+  库；P1 法达、小限、黄道释放、希腊十年、中点相位、古典尊贵与行星
   时；P2 三限/时空/马盘/重置/独立天象/主限/泛音、恒星、ACG 与 Java 盘面
   补齐。详见 [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)。
 - **七政当前年柱与农历月日（2026-12-26，已实现）**：
@@ -3690,4 +3717,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0157](docs/adr/0157-western-house-systems-completion.md)
 - [ADR-0158](docs/adr/0158-western-lunar-points.md)
 - [ADR-0159](docs/adr/0159-western-hermetic-lots.md)
+- [ADR-0160](docs/adr/0160-western-chart-midpoints.md)
 - [NOTICE.md](NOTICE.md)

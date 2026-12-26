@@ -412,6 +412,120 @@ int main() {
                         }
                     }
                 }
+                {
+                    const auto midpoints =
+                        qizheng::western::chart_midpoints(*natal);
+                    if (!midpoints) {
+                        std::fprintf(stderr,
+                                     "western midpoints: %s\n",
+                                     midpoints.error().c_str());
+                        ++failures;
+                    } else if (
+                        midpoints->positions.size() != 66 ||
+                        midpoints->positions.front().first !=
+                            qizheng::western::MidpointAnchor::Sun ||
+                        midpoints->positions.front().second !=
+                            qizheng::western::MidpointAnchor::Moon ||
+                        midpoints->positions.back().first !=
+                            qizheng::western::MidpointAnchor::Ascendant ||
+                        midpoints->positions.back().second !=
+                            qizheng::western::MidpointAnchor::Midheaven) {
+                        std::puts(
+                            "western midpoint count or order mismatch");
+                        ++failures;
+                    } else {
+                        for (const auto& row :
+                             midpoints->positions) {
+                            const auto direct_zodiac =
+                                qizheng::western::zodiac_position(
+                                    row.direct_longitude_deg);
+                            const auto opposite_zodiac =
+                                qizheng::western::zodiac_position(
+                                    row.opposite_longitude_deg);
+                            const auto direct_house =
+                                qizheng::western::house_of_longitude(
+                                    natal->houses,
+                                    row.direct_longitude_deg);
+                            const auto opposite_house =
+                                qizheng::western::house_of_longitude(
+                                    natal->houses,
+                                    row.opposite_longitude_deg);
+                            if (static_cast<int>(row.first) >=
+                                    static_cast<int>(row.second) ||
+                                !std::isfinite(
+                                    row.direct_longitude_deg) ||
+                                !std::isfinite(
+                                    row.opposite_longitude_deg) ||
+                                !near(row.opposite_longitude_deg,
+                                      normalize_degrees(
+                                          row.direct_longitude_deg +
+                                          180.0),
+                                      1e-9) ||
+                                !direct_zodiac || !opposite_zodiac ||
+                                row.direct_zodiac.sign !=
+                                    direct_zodiac->sign ||
+                                !near(
+                                    row.direct_zodiac.degree_in_sign,
+                                    direct_zodiac->degree_in_sign,
+                                    1e-9) ||
+                                row.opposite_zodiac.sign !=
+                                    opposite_zodiac->sign ||
+                                !near(
+                                    row.opposite_zodiac.degree_in_sign,
+                                    opposite_zodiac->degree_in_sign,
+                                    1e-9) ||
+                                !direct_house || !opposite_house ||
+                                row.direct_house != *direct_house ||
+                                row.opposite_house !=
+                                    *opposite_house) {
+                                std::puts(
+                                    "western midpoint field mismatch");
+                                ++failures;
+                            }
+                        }
+                        const auto find_body =
+                            [&](qizheng::Body body)
+                            -> const qizheng::western::BodyPosition* {
+                            for (const auto& position :
+                                 natal->bodies) {
+                                if (position.body == body) {
+                                    return &position;
+                                }
+                            }
+                            return nullptr;
+                        };
+                        const auto* sun_position =
+                            find_body(qizheng::Body::Sun);
+                        const auto* moon_position =
+                            find_body(qizheng::Body::Moon);
+                        if (sun_position == nullptr ||
+                            moon_position == nullptr) {
+                            std::puts(
+                                "western midpoint missing Sun or Moon");
+                            ++failures;
+                        } else {
+                            const double a = normalize_degrees(
+                                sun_position->ecliptic.longitude_deg);
+                            const double b = normalize_degrees(
+                                moon_position->ecliptic.longitude_deg);
+                            double expected_direct =
+                                0.5 * (a + b);
+                            if (std::abs(a - b) > 180.0) {
+                                expected_direct -= 180.0;
+                            }
+                            expected_direct =
+                                normalize_degrees(expected_direct);
+                            if (!near(
+                                    midpoints->positions.front()
+                                        .direct_longitude_deg,
+                                    expected_direct, 1e-9)) {
+                                std::puts(
+                                    "western Sun/Moon midpoint mismatch");
+                                ++failures;
+                            }
+                        }
+                    }
+                }
                 const double transit_jd = kJd + 30.0;
                 const auto transit =
                     qizheng::western::build_transit_chart(

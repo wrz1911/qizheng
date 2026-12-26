@@ -752,6 +752,219 @@ int main() {
             qizheng::western::hermetic_lots(uncovered_lot_cusps));
     }
 
+    {
+        const qizheng::western::ChartRequest midpoint_request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        qizheng::western::Chart midpoint_chart{
+            midpoint_request, qizheng::EarthOrientation{},
+            qizheng::western::Angles{100.0, 15.0},
+            qizheng::western::HouseCusps{}, {}, {}};
+        constexpr std::array<qizheng::Body, 10> kMidpointBodies = {
+            qizheng::Body::Sun,     qizheng::Body::Moon,
+            qizheng::Body::Mercury, qizheng::Body::Venus,
+            qizheng::Body::Mars,    qizheng::Body::Jupiter,
+            qizheng::Body::Saturn,  qizheng::Body::Uranus,
+            qizheng::Body::Neptune, qizheng::Body::Pluto,
+        };
+        constexpr std::array<double, 10> kMidpointLongitudes = {
+            0.0, 190.0, 10.0, 20.0, 30.0,
+            40.0, 50.0, 180.0, 70.0, 350.0,
+        };
+        for (std::size_t index = 0; index < kMidpointBodies.size();
+             ++index) {
+            midpoint_chart.bodies[index].body =
+                kMidpointBodies[index];
+            midpoint_chart.bodies[index].ecliptic.longitude_deg =
+                kMidpointLongitudes[index];
+        }
+        for (std::size_t index = 0; index < 12; ++index) {
+            midpoint_chart.houses.cusp_longitudes_deg[index] =
+                normalize_degrees(100.0 + 30.0 *
+                                            static_cast<double>(index));
+        }
+
+        constexpr std::array<std::string_view, 12>
+            kMidpointAnchorNames = {
+                "太阳",   "月亮",   "水星", "金星",   "火星",   "木星",
+                "土星",   "天王星", "海王星", "冥王星", "上升", "中天",
+            };
+        for (std::size_t index = 0;
+             index < kMidpointAnchorNames.size(); ++index) {
+            const auto anchor =
+                static_cast<qizheng::western::MidpointAnchor>(index);
+            if (qizheng::western::midpoint_anchor_name(anchor) !=
+                kMidpointAnchorNames[index]) {
+                std::fprintf(stderr,
+                             "midpoint anchor %zu name mismatch\n",
+                             index);
+                ++failures;
+            }
+        }
+        if (!qizheng::western::midpoint_anchor_name(
+                 static_cast<qizheng::western::MidpointAnchor>(99))
+                 .empty()) {
+            std::puts("unknown midpoint anchor name should be empty");
+            ++failures;
+        }
+
+        struct ExpectedMidpoint {
+            qizheng::western::MidpointAnchor first;
+            qizheng::western::MidpointAnchor second;
+            double direct_longitude_deg;
+            double opposite_longitude_deg;
+            std::uint8_t direct_house;
+            std::uint8_t opposite_house;
+        };
+        constexpr std::array<ExpectedMidpoint, 8>
+            kExpectedMidpoints = {{
+                {qizheng::western::MidpointAnchor::Sun,
+                 qizheng::western::MidpointAnchor::Moon, 275.0, 95.0,
+                 6, 12},
+                {qizheng::western::MidpointAnchor::Sun,
+                 qizheng::western::MidpointAnchor::Mercury, 5.0,
+                 185.0, 9, 3},
+                {qizheng::western::MidpointAnchor::Sun,
+                 qizheng::western::MidpointAnchor::Uranus, 90.0,
+                 270.0, 12, 6},
+                {qizheng::western::MidpointAnchor::Sun,
+                 qizheng::western::MidpointAnchor::Pluto, 355.0,
+                 175.0, 9, 3},
+                {qizheng::western::MidpointAnchor::Mercury,
+                 qizheng::western::MidpointAnchor::Midheaven, 12.5,
+                 192.5, 10, 4},
+                {qizheng::western::MidpointAnchor::Moon,
+                 qizheng::western::MidpointAnchor::Midheaven, 102.5,
+                 282.5, 1, 7},
+                {qizheng::western::MidpointAnchor::Ascendant,
+                 qizheng::western::MidpointAnchor::Midheaven, 57.5,
+                 237.5, 11, 5},
+                {qizheng::western::MidpointAnchor::Pluto,
+                 qizheng::western::MidpointAnchor::Ascendant, 45.0,
+                 225.0, 11, 5},
+            }};
+
+        const auto midpoints =
+            qizheng::western::chart_midpoints(midpoint_chart);
+        if (!midpoints) {
+            std::fprintf(stderr, "chart midpoints: %s\n",
+                         midpoints.error().c_str());
+            ++failures;
+        } else {
+            if (midpoints->positions.size() != 66 ||
+                midpoints->positions.front().first !=
+                    qizheng::western::MidpointAnchor::Sun ||
+                midpoints->positions.front().second !=
+                    qizheng::western::MidpointAnchor::Moon ||
+                midpoints->positions.back().first !=
+                    qizheng::western::MidpointAnchor::Ascendant ||
+                midpoints->positions.back().second !=
+                    qizheng::western::MidpointAnchor::Midheaven) {
+                std::puts("midpoint count or order mismatch");
+                ++failures;
+            }
+            for (const auto& row : midpoints->positions) {
+                if (!near_angle(
+                        row.opposite_longitude_deg,
+                        normalize_degrees(
+                            row.direct_longitude_deg + 180.0),
+                        1e-9)) {
+                    std::puts("midpoint opposite pole mismatch");
+                    ++failures;
+                }
+            }
+            const auto find_midpoint =
+                [&](qizheng::western::MidpointAnchor first,
+                    qizheng::western::MidpointAnchor second)
+                -> const qizheng::western::MidpointPosition* {
+                for (const auto& row : midpoints->positions) {
+                    if (row.first == first &&
+                        row.second == second) {
+                        return &row;
+                    }
+                }
+                return nullptr;
+            };
+            for (const auto& expected : kExpectedMidpoints) {
+                const auto* row = find_midpoint(
+                    expected.first, expected.second);
+                const auto direct_zodiac =
+                    qizheng::western::zodiac_position(
+                        expected.direct_longitude_deg);
+                const auto opposite_zodiac =
+                    qizheng::western::zodiac_position(
+                        expected.opposite_longitude_deg);
+                if (row == nullptr ||
+                    !near_angle(row->direct_longitude_deg,
+                                expected.direct_longitude_deg,
+                                1e-9) ||
+                    !near_angle(row->opposite_longitude_deg,
+                                expected.opposite_longitude_deg,
+                                1e-9) ||
+                    row->direct_house != expected.direct_house ||
+                    row->opposite_house !=
+                        expected.opposite_house ||
+                    !direct_zodiac || !opposite_zodiac ||
+                    row->direct_zodiac.sign !=
+                        direct_zodiac->sign ||
+                    !near_abs(row->direct_zodiac.degree_in_sign,
+                              direct_zodiac->degree_in_sign,
+                              1e-9) ||
+                    row->opposite_zodiac.sign !=
+                        opposite_zodiac->sign ||
+                    !near_abs(row->opposite_zodiac.degree_in_sign,
+                              opposite_zodiac->degree_in_sign,
+                              1e-9)) {
+                    std::fprintf(stderr,
+                                 "midpoint %d/%d mismatch\n",
+                                 static_cast<int>(expected.first),
+                                 static_cast<int>(expected.second));
+                    ++failures;
+                }
+            }
+        }
+
+        auto missing_midpoint_body = midpoint_chart;
+        missing_midpoint_body.bodies[9].body = qizheng::Body::Earth;
+        failures += expect_error(
+            "midpoints missing body",
+            qizheng::western::chart_midpoints(missing_midpoint_body));
+        auto non_finite_midpoint_body = midpoint_chart;
+        non_finite_midpoint_body.bodies[8].ecliptic.longitude_deg =
+            std::nan("");
+        failures += expect_error(
+            "midpoints non-finite body",
+            qizheng::western::chart_midpoints(
+                non_finite_midpoint_body));
+        auto non_finite_midpoint_ascendant = midpoint_chart;
+        non_finite_midpoint_ascendant.angles.ascendant_deg =
+            std::nan("");
+        failures += expect_error(
+            "midpoints non-finite ascendant",
+            qizheng::western::chart_midpoints(
+                non_finite_midpoint_ascendant));
+        auto non_finite_midpoint_midheaven = midpoint_chart;
+        non_finite_midpoint_midheaven.angles.midheaven_deg =
+            std::nan("");
+        failures += expect_error(
+            "midpoints non-finite midheaven",
+            qizheng::western::chart_midpoints(
+                non_finite_midpoint_midheaven));
+        auto non_finite_midpoint_cusps = midpoint_chart;
+        non_finite_midpoint_cusps.houses.cusp_longitudes_deg[3] =
+            std::nan("");
+        failures += expect_error(
+            "midpoints non-finite house cusp",
+            qizheng::western::chart_midpoints(
+                non_finite_midpoint_cusps));
+        auto uncovered_midpoint_cusps = midpoint_chart;
+        uncovered_midpoint_cusps.houses.cusp_longitudes_deg.fill(0.0);
+        failures += expect_error(
+            "midpoints house coverage",
+            qizheng::western::chart_midpoints(
+                uncovered_midpoint_cusps));
+    }
+
     for (const auto& reference : kOrientationReference) {
         const auto orientation =
             qizheng::earth_orientation(reference.jd_ut1, reference.jd_tt);

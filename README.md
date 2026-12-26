@@ -60,6 +60,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 十曜位置/速度/逆行、星座、主相位与可选的六种次相位、
 > 月球交点/平莉莉丝独立虚点 API（未接入盘面）、
 > 七赫尔墨斯点独立领域 API（未接入盘面）、
+> 独立中点表领域 API（未接入盘面）、
 > 落宫；盘种菜单、西洋本命盘单页、应用内时间/地点输入、太阳/太阴返照
 > 与流年双轮页、流年页顶部“流年搜索”日期范围面板（单星体、精确
 > 相位、分页结果）、次限推运时间键与推运双轮页、次限推运相位范围搜索
@@ -135,6 +136,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 西洋本命盘领域：十曜视位置、±0.5 天中心差分速度/逆行、热带星座与度数、主相位与可选次相位、容许度、宫位落宫；
 - [x] 西洋交点与平莉莉丝虚点领域：新增 `NodeModel`、`LunarPointKind`、`LunarPointPosition`、`LunarPointSet` 与 `lunar_point_positions`；显式选择真/平交点，返回北/南交点与平莉莉丝的黄经、±0.5 天中心差分速度、逆行、星座/度数与落宫；调用方显式提供 TDB 与 `HouseCusps`，provider 失败、宫头不覆盖或非法输入返回错误；新增 `lunar_point_name`；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0158](docs/adr/0158-western-lunar-points.md)；
 - [x] 七赫尔墨斯点领域：新增 `LotKind`、`LotPosition`、`LotSet`、`hermetic_lots` 与 `lot_name`；按公开昼夜公式计算福点、精神点、爱欲点、必然点、勇气点、胜利点、复仇点，返回黄经、星座/度数与落宫；昼夜沿用 `part_of_fortune` 的太阳几何高度判定；要求七颗古典星曜、上升点、宫头与地点有效；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0159](docs/adr/0159-western-hermetic-lots.md)；
+- [x] 独立中点表领域：新增 `MidpointAnchor`、`MidpointPosition`、`MidpointSet`、`chart_midpoints` 与 `midpoint_anchor_name`；十曜、上升、中天两两组合共 66 对，按与组合中点盘相同的较短弧规则给出 `direct`/`opposite` 极点、星座/度数与落宫；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0160](docs/adr/0160-western-chart-midpoints.md)；
 - [x] 西洋相位扩展与可选容许度：`AspectKind` 在原有五项后追加半六合 30°、半刑 45°、五分相 72°、补八分相 135°、补五分相 144°、梅花相 150°；`AspectOrbs` 为六种次相位各增一个默认空的 `std::optional<double>` 字段，赋值非负后参与匹配；流年、次限推运与太阳弧的精确相位搜索选项也接受 `aspect_orbs`，默认仍只搜索主相位，启用后按精确命中返回、不按容许度截断；默认相位集合、应用界面、LAP 与截图不变；领域测试核对默认 6 条、启用后 14 条、六种次相位逐一匹配、三类搜索启用后的结果与非法容许度；见 [ADR-0156](docs/adr/0156-western-secondary-aspects.md)；
 - [x] 西洋宫制补齐：`HouseSystem` 追加 Koch、Equal(MC)、Morinus、Topocentric；Koch 以中天半日弧三分并求各偏移上升点，极圈返回错误；Equal(MC) 以中天为第 10 宫头每 30° 一宫；Morinus 将天赤道 30° 分点投影到黄道且不依赖纬度；Topocentric 按 Polich–Page 极因子公式计算；领域测试以六组地点核对四种宫制全部 12 宫头（阈值 `1e-4°`），并核对 Koch 66°N 成功、67°N 报错；应用仅补名称映射，界面选择器、LAP 与截图不变；见 [ADR-0157](docs/adr/0157-western-house-systems-completion.md)；
 - [x] 西洋返照时刻与时间换算：`western::find_return` 查找太阳/太阴视黄经回到本命黄经的最近时刻；`ut1_jd_from_tdb` 按离线 ΔT 年表求 TDB→UT1；
@@ -268,6 +270,10 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::hermetic_lots(chart)`：按昼夜公式求七个赫尔墨斯点，
   返回黄经、星座/度数与落宫；不写入 `Chart` 或相位，见
+  [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::chart_midpoints(chart)`：由已建西文盘求十曜、上升、
+  中天两两组合的 66 对独立中点，返回较短弧中点、对点、星座/度数与
+  落宫；不写入 `Chart` 或计算中点相位，见
   [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::lunar_point_positions(provider, jd_tdb, houses,
   node_model)`：显式选择真/平交点，返回北/南交点与平莉莉丝的黄经、
@@ -584,6 +590,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0157](docs/adr/0157-western-house-systems-completion.md)：西洋宫制补齐（Koch、Equal(MC)、Morinus、Topocentric）
 - [ADR-0158](docs/adr/0158-western-lunar-points.md)：西洋交点与平莉莉丝虚点
 - [ADR-0159](docs/adr/0159-western-hermetic-lots.md)：七赫尔墨斯点
+- [ADR-0160](docs/adr/0160-western-chart-midpoints.md)：独立中点表
 - [ADR-0127](docs/adr/0127-qizheng-star-pattern-ring-tip.md)：七政星格外环标签点击提示
 - [ADR-0128](docs/adr/0128-qizheng-shensha-ring-tip.md)：七政神煞环标签点击提示
 - [ADR-0129](docs/adr/0129-qizheng-flow-shensha-ring-tip.md)：七政流年神煞环标签点击提示

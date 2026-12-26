@@ -260,6 +260,11 @@ constexpr std::array<std::string_view, 7> kLotNames = {
     "福点", "精神点", "爱欲点", "必然点", "勇气点", "胜利点", "复仇点",
 };
 
+constexpr std::array<std::string_view, 12> kMidpointAnchorNames = {
+    "太阳", "月亮", "水星",   "金星",   "火星",   "木星",
+    "土星", "天王星", "海王星", "冥王星", "上升", "中天",
+};
+
 constexpr std::array<std::pair<AspectKind, double>, 11> kAspects = {{
     {AspectKind::Conjunction, 0.0},
     {AspectKind::Sextile, 60.0},
@@ -435,6 +440,13 @@ std::string_view lot_name(LotKind kind) noexcept {
     const std::size_t index = static_cast<std::size_t>(kind);
     return index < kLotNames.size() ? kLotNames[index]
                                     : std::string_view{};
+}
+
+std::string_view midpoint_anchor_name(MidpointAnchor anchor) noexcept {
+    const std::size_t index = static_cast<std::size_t>(anchor);
+    return index < kMidpointAnchorNames.size()
+               ? kMidpointAnchorNames[index]
+               : std::string_view{};
 }
 
 std::expected<ZodiacPosition, std::string>
@@ -1013,6 +1025,20 @@ namespace {
     return nullptr;
 }
 
+// Shared by composite charts and the independent midpoint table: the
+// arithmetic mean of the two normalized longitudes, shifted by 180° when
+// the raw difference is wider than a semicircle.
+[[nodiscard]] double shorter_arc_midpoint_deg(
+    double first, double second) noexcept {
+    const double a = normalize_degrees(first);
+    const double b = normalize_degrees(second);
+    double value = 0.5 * (a + b);
+    if (std::abs(a - b) > 180.0) {
+        value -= 180.0;
+    }
+    return normalize_degrees(value);
+}
+
 // Both Part of Fortune and the Hermetic lots use the Sun's geometric
 // altitude to decide the diurnal/nocturnal formula. Callers validate the
 // chart and solar coordinates first.
@@ -1195,6 +1221,81 @@ std::expected<LotSet, std::string> hermetic_lots(const Chart& chart) {
         result.positions[index] =
             LotPosition{kKinds[index], longitudes[index], *zodiac,
                         *house};
+    }
+    return result;
+}
+
+std::expected<MidpointSet, std::string> chart_midpoints(
+    const Chart& chart) {
+    constexpr std::size_t kAnchorCount = kBodyCount + 2;
+    std::array<double, kAnchorCount> longitudes{};
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        const BodyPosition* position =
+            find_chart_body(chart, kBodyOrder[index]);
+        if (position == nullptr) {
+            return std::unexpected(
+                "midpoints require all ten body positions");
+        }
+        if (!std::isfinite(position->ecliptic.longitude_deg)) {
+            return std::unexpected(
+                "midpoints require finite body longitudes");
+        }
+        longitudes[index] = position->ecliptic.longitude_deg;
+    }
+    if (!std::isfinite(chart.angles.ascendant_deg) ||
+        !std::isfinite(chart.angles.midheaven_deg)) {
+        return std::unexpected(
+            "midpoints require finite ascendant and midheaven");
+    }
+    longitudes[kBodyCount] = chart.angles.ascendant_deg;
+    longitudes[kBodyCount + 1] = chart.angles.midheaven_deg;
+    for (const double cusp : chart.houses.cusp_longitudes_deg) {
+        if (!std::isfinite(cusp)) {
+            return std::unexpected(
+                "midpoints require finite house cusps");
+        }
+    }
+
+    MidpointSet result;
+    result.positions.reserve(kAnchorCount * (kAnchorCount - 1) / 2);
+    for (std::size_t first = 0; first < kAnchorCount; ++first) {
+        for (std::size_t second = first + 1;
+             second < kAnchorCount; ++second) {
+            const auto first_anchor =
+                static_cast<MidpointAnchor>(first);
+            const auto second_anchor =
+                static_cast<MidpointAnchor>(second);
+            const double direct = shorter_arc_midpoint_deg(
+                longitudes[first], longitudes[second]);
+            const double opposite =
+                normalize_degrees(direct + 180.0);
+            const auto direct_zodiac = zodiac_position(direct);
+            const auto opposite_zodiac = zodiac_position(opposite);
+            const auto direct_house =
+                house_of_longitude(chart.houses, direct);
+            const auto opposite_house =
+                house_of_longitude(chart.houses, opposite);
+            const std::string label =
+                std::string(midpoint_anchor_name(first_anchor)) +
+                "/" + std::string(midpoint_anchor_name(second_anchor));
+            if (!direct_zodiac || !opposite_zodiac) {
+                return std::unexpected(
+                    label + ": zodiac position failed");
+            }
+            if (!direct_house) {
+                return std::unexpected(
+                    label + " direct house: " + direct_house.error());
+            }
+            if (!opposite_house) {
+                return std::unexpected(
+                    label + " opposite house: " +
+                    opposite_house.error());
+            }
+            result.positions.push_back(MidpointPosition{
+                first_anchor, second_anchor, direct, opposite,
+                *direct_zodiac, *opposite_zodiac, *direct_house,
+                *opposite_house});
+        }
     }
     return result;
 }
@@ -1794,16 +1895,6 @@ build_composite_chart(const Chart& base, const Chart& partner,
         return std::unexpected(valid.error());
     }
 
-    const auto short_arc_midpoint = [](double first,
-                                       double second) noexcept {
-        const double a = normalize_degrees(first);
-        const double b = normalize_degrees(second);
-        double value = 0.5 * (a + b);
-        if (std::abs(a - b) > 180.0) {
-            value -= 180.0;
-        }
-        return normalize_degrees(value);
-    };
     const auto unwrap_houses = [](const HouseCusps& houses) {
         std::array<double, kHouseCount> result{};
         result[0] =
@@ -1820,7 +1911,7 @@ build_composite_chart(const Chart& base, const Chart& partner,
     };
 
     CompositeChart composite;
-    const double midheaven = short_arc_midpoint(
+    const double midheaven = shorter_arc_midpoint_deg(
         base.houses.cusp_longitudes_deg[9],
         partner.houses.cusp_longitudes_deg[9]);
     if (options.reference_place) {
@@ -1891,7 +1982,7 @@ build_composite_chart(const Chart& base, const Chart& partner,
     }
 
     for (std::size_t index = 0; index < kBodyCount; ++index) {
-        const double longitude = short_arc_midpoint(
+        const double longitude = shorter_arc_midpoint_deg(
             base.bodies[index].ecliptic.longitude_deg,
             partner.bodies[index].ecliptic.longitude_deg);
         const auto zodiac = zodiac_position(longitude);

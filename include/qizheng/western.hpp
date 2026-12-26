@@ -275,6 +275,55 @@ hermetic_lots(const Chart& chart);
 /// 未知枚举值为空。
 [[nodiscard]] std::string_view lot_name(LotKind kind) noexcept;
 
+/// 独立中点表的锚点；前十项顺序与 `kBodyOrder` 一致，随后是上升与中天。
+enum class MidpointAnchor : std::uint8_t {
+    Sun,
+    Moon,
+    Mercury,
+    Venus,
+    Mars,
+    Jupiter,
+    Saturn,
+    Uranus,
+    Neptune,
+    Pluto,
+    Ascendant,
+    Midheaven,
+};
+
+/// 一对锚点的中点轴：direct 是较短弧中点，opposite 是其 180° 对点。
+struct MidpointPosition {
+    MidpointAnchor first = MidpointAnchor::Sun;
+    MidpointAnchor second = MidpointAnchor::Moon;
+    double direct_longitude_deg = 0.0;
+    double opposite_longitude_deg = 0.0;
+    ZodiacPosition direct_zodiac{};
+    ZodiacPosition opposite_zodiac{};
+    std::uint8_t direct_house = 1;
+    std::uint8_t opposite_house = 1;
+};
+
+/// 独立中点表；`positions` 按 `first < second` 的 `MidpointAnchor` 枚举序
+/// 排列，覆盖十曜、上升与中天的全部两两组合。
+struct MidpointSet {
+    std::vector<MidpointPosition> positions;
+};
+
+/// 求 `chart` 的独立中点表（十曜、上升、中天两两组合）。
+///
+/// `direct` 采用与组合中点盘相同的较短弧中点规则：先取两黄经归一化的
+/// 算术平均，差值超过 180° 时减 180°；恰为 180° 时保留该根，`opposite`
+/// 恒为 `direct + 180°`。每对返回两个极点的黄经、星座/度数与按本命宫头
+/// 判定的落宫；中点没有独立速度或逆行。要求十曜、上升、中天与宫头有限，
+/// 且宫头覆盖全部中点，否则返回错误。本函数不写入 `Chart`、不计算中点
+/// 相位或中点与星曜的相位，也不改写组合中点盘。
+[[nodiscard]] std::expected<MidpointSet, std::string>
+chart_midpoints(const Chart& chart);
+
+/// 中点锚点名称（太阳、月亮、……、上升、中天）；未知枚举值为空。
+[[nodiscard]] std::string_view
+midpoint_anchor_name(MidpointAnchor anchor) noexcept;
+
 /// 月球交点的取法；必须由调用方显式选择，不设默认偏好。
 enum class NodeModel : std::uint8_t {
     TrueNode,  // 瞬时/振动升交点

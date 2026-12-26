@@ -236,6 +236,29 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   视图、LAP 或界面；不等同于 177 项阿拉伯点全表，也不提供其他传统
   变体或自定义公式。见 [ADR-0159](adr/0159-western-hermetic-lots.md)。
 
+### 独立中点表（Midpoints）
+
+`western::chart_midpoints(chart)` 从已建西洋盘求独立中点表：
+
+- `MidpointAnchor` 共 12 个锚点，顺序为十曜（按 `kBodyOrder`）再加
+  上升与中天；`MidpointSet::positions` 按 `first < second` 枚举全部
+  两两组合，共 66 对；
+- 每对 `MidpointPosition` 给出 `direct_longitude_deg`（较短弧中点）与
+  `opposite_longitude_deg`（对点），以及两个极点的星座/度数与按本命
+  宫头判定的落宫；中点没有独立速度或逆行；
+- 较短弧中点与组合中点盘共用同一规则：双方黄经归一化后取算术平均；
+  若 `|a − b| > 180°` 则减 180°，再归一到 `[0, 360)`；恰为 180° 时
+  保留归一化算术平均。对点恒为 `direct + 180°` 后归一化；
+- 只使用 `Chart` 已有的十曜黄经、上升/中天与十二宫头，不调用星历；
+  要求十曜齐全且黄经有限、上升/中天有限、宫头有限并覆盖全部中点，
+  否则返回错误；
+- `midpoint_anchor_name` 返回“太阳”“月亮”“水星”“金星”“火星”
+  “木星”“土星”“天王星”“海王星”“冥王星”“上升”“中天”，未知
+  枚举为空；
+- 中点表是独立领域 API：不写入 `Chart`、不参与相位、现有宫位表、盘种
+  视图、LAP 或界面；不计算中点相位，也不计算中点与星曜的相位；不改写
+  组合中点盘。见 [ADR-0160](adr/0160-western-chart-midpoints.md)。
+
 ### 月球交点与平莉莉丝（虚点）
 
 `western::lunar_point_positions(provider, jd_tdb, houses, node_model)`
@@ -775,6 +798,9 @@ const double fortune = *qizheng::western::part_of_fortune(chart);
 // 胜利点、复仇点；lot.day_chart 为昼夜判定，结果含黄经、星座与落宫。
 const auto lots = *qizheng::western::hermetic_lots(chart);
 
+// 独立中点表：十曜、上升与中天共 66 对；每对含 direct/opposite 极点。
+const auto midpoints = *qizheng::western::chart_midpoints(chart);
+
 // 太阳返照：目标时刻前后 3 天内查找；返回 TDB，再换算 TT/UT1 建盘。
 const auto solar_return = qizheng::western::find_return(
     provider, qizheng::western::ReturnBody::Sun,
@@ -883,6 +909,14 @@ const qizheng::western::CompositeChart composite =
     上升点、非有限宫头与宫头不覆盖；
   - 真实 DE440s 本命盘上核对 `hermetic_lots` 可计算、顺序正确、福点与
     `part_of_fortune` 一致、各点星座度数与落宫字段和盘一致。
+- 独立中点表（ADR-0160）：
+  - 桩盘以 `Angles{100°, 15°}`、十曜含 0°/190°、0°/180°、0°/350° 与
+    等宫宫头，核对 66 对、首尾顺序、较短弧中点、对点、星座/度数与落宫，
+    覆盖跨 0°、恰 180° 与跨 180° 情形；
+  - 核对 12 个锚点中文名与未知枚举空值；错误路径覆盖缺星曜、非有限
+    黄经、非有限上升/中天、非有限宫头与宫头不覆盖；
+  - 真实 DE440s 本命盘核对 66 对、首尾顺序、对点为 `direct + 180°`、
+    星座/落宫一致，以及日月中点与盘上黄经按同一公式一致。
 - 月球交点与平莉莉丝（ADR-0158）：
   - 桩 provider 以固定真/平交点、平远地点与线性速度核对真/平两种模式，
     包括北/南交点、南交点加 180°、莉莉丝、速度、逆行、星座/度数与落宫，
@@ -1049,12 +1083,15 @@ const qizheng::western::CompositeChart composite =
   福点尚未实现（流年自身/关系第二盘/推运本命福点已接入；比较盘两张
   轮盘各自显示本命福点，十曜表不单列福点行）；
 - 七赫尔墨斯点已有独立领域 API（ADR-0159），不进入 `Chart`、相位、
-  现有宫位表或盘面；其他传统变体、177 项阿拉伯点全表、独立中点表与
-  中点相位尚未实现；
-- 凯龙、谷神、智神、婚神、灶神、恒星与中点；
+  现有宫位表或盘面；其他传统变体、177 项阿拉伯点全表与中点相位
+  尚未实现；
+- 独立中点表已有独立领域 API（ADR-0160）：十曜、上升、中天共 66 对，
+  含较短弧中点与对点、星座与落宫；尚未进入 `Chart`、相位、现有宫位表、
+  盘种视图或界面，中点相位与更多中点锚点尚未实现；
+- 凯龙、谷神、智神、婚神、灶神与恒星；
 - 月球交点与平莉莉丝已有独立领域 API（ADR-0158），但尚未进入
   `Chart`、相位、现有宫位表、盘种页面或 LAP；真莉莉丝、近地点、
-  Vertex、宿命点、东升点与日月中点等仍未实现；
+  Vertex、宿命点、东升点等仍未实现；
 - 天体视位置的 Topocentric 视差、观测者高程、IERS EOP/DUT1，以及本地
   时区/夏令时、真太阳时与城市库；
 - 相位只看星体黄经，不含上升/中天/宫头；流年相位只算流年十曜→本命
@@ -1103,6 +1140,10 @@ const qizheng::western::CompositeChart composite =
   Matters》（4 世纪）与公开条目 [Arabic parts](https://en.wikipedia.org/wiki/Arabic_parts)；
   本仓库只按七点的公开公式自行实现，不复制任何软件的阿拉伯点表、
   字符串表或数据。
+- 独立中点表沿用组合中点盘的较短弧中点定义（[ADR-0036](adr/0036-western-composite-domain.md)）；
+  公开的中点概念参考
+  [Midpoint (astrology)](https://en.wikipedia.org/api/rest_v1/page/mobile-html/Midpoints_in_astrology)；
+  本仓库只使用自身组合盘规则与公开概念，不复制任何软件实现或数据表。
 
 详见 [ADR-0016](adr/0016-western-astrology-and-chart-menu.md) 的范围与
 推进顺序。
