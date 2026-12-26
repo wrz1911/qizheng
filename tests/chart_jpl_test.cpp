@@ -3,8 +3,10 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "qizheng/chart.hpp"
 #include "qizheng/ephemeris/jpl.hpp"
@@ -1029,6 +1031,379 @@ int main() {
                         }
                         check_real_dignities(
                             *alternate, "alternative");
+                    }
+                }
+                {
+                    using qizheng::Body;
+                    using qizheng::western::AspectKind;
+                    using qizheng::western::ClassicalRuler;
+                    using qizheng::western::MutualReception;
+                    using qizheng::western::Reception;
+                    using qizheng::western::ReceptionDignity;
+                    using qizheng::western::ReceptionOptions;
+                    using qizheng::western::ReceptionSet;
+
+                    constexpr std::array<Body, 7>
+                        kClassicalBodies = {
+                            Body::Sun,
+                            Body::Moon,
+                            Body::Mercury,
+                            Body::Venus,
+                            Body::Mars,
+                            Body::Jupiter,
+                            Body::Saturn,
+                        };
+                    constexpr std::array<ClassicalRuler, 7>
+                        kClassicalRulers = {
+                            ClassicalRuler::Sun,
+                            ClassicalRuler::Moon,
+                            ClassicalRuler::Mercury,
+                            ClassicalRuler::Venus,
+                            ClassicalRuler::Mars,
+                            ClassicalRuler::Jupiter,
+                            ClassicalRuler::Saturn,
+                        };
+                    const auto dignities =
+                        qizheng::western::classical_dignities(
+                            *natal);
+                    const auto reception_set =
+                        qizheng::western::receptions(*natal);
+                    if (!dignities) {
+                        std::fprintf(
+                            stderr,
+                            "western classical dignities for "
+                            "reception: %s\n",
+                            dignities.error().c_str());
+                        ++failures;
+                    } else if (!reception_set) {
+                        std::fprintf(
+                            stderr,
+                            "western receptions: %s\n",
+                            reception_set.error().c_str());
+                        ++failures;
+                    } else {
+                        const auto same_receptions =
+                            [](const ReceptionSet& first,
+                               const ReceptionSet& second) {
+                            if (first.receptions.size() !=
+                                    second.receptions.size() ||
+                                first.mutual_receptions.size() !=
+                                    second.mutual_receptions.size()) {
+                                return false;
+                            }
+                            for (std::size_t index = 0;
+                                 index <
+                                 first.receptions.size();
+                                 ++index) {
+                                const auto& a =
+                                    first.receptions[index];
+                                const auto& b =
+                                    second.receptions[index];
+                                if (a.receiver != b.receiver ||
+                                    a.received != b.received ||
+                                    a.dignity != b.dignity ||
+                                    a.aspect != b.aspect) {
+                                    return false;
+                                }
+                            }
+                            for (std::size_t index = 0;
+                                 index < first
+                                             .mutual_receptions
+                                             .size();
+                                 ++index) {
+                                const auto& a = first
+                                                    .mutual_receptions
+                                                    [index];
+                                const auto& b = second
+                                                    .mutual_receptions
+                                                    [index];
+                                if (a.first != b.first ||
+                                    a.second != b.second) {
+                                    return false;
+                                }
+                            }
+                            return true;
+                        };
+                        if (reception_set->day_chart !=
+                                dignities->day_chart ||
+                            reception_set->require_aspect ||
+                            reception_set->dignity_options
+                                    .triplicity_system !=
+                                qizheng::western::
+                                    TriplicitySystem::Dorothean ||
+                            reception_set->dignity_options
+                                    .term_system !=
+                                qizheng::western::
+                                    TermSystem::Egyptian ||
+                            reception_set->dignity_options
+                                .count_participating_triplicity ||
+                            !near(
+                                reception_set->aspect_orbs
+                                    .conjunction_deg,
+                                8.0, 0.0) ||
+                            !near(
+                                reception_set->aspect_orbs
+                                    .sextile_deg,
+                                6.0, 0.0) ||
+                            reception_set->aspect_orbs
+                                .quintile_deg) {
+                            std::puts(
+                                "western reception defaults "
+                                "mismatch");
+                            ++failures;
+                        }
+                        const auto aspect_between =
+                            [&](Body first, Body second)
+                                -> std::optional<AspectKind> {
+                            for (const auto& aspect :
+                                 natal->aspects) {
+                                if ((aspect.first == first &&
+                                     aspect.second == second) ||
+                                    (aspect.first == second &&
+                                     aspect.second == first)) {
+                                    return aspect.kind;
+                                }
+                            }
+                            return std::nullopt;
+                        };
+                        std::vector<Reception> expected;
+                        for (std::size_t receiver_index = 0;
+                             receiver_index <
+                             kClassicalRulers.size();
+                             ++receiver_index) {
+                            const auto receiver =
+                                kClassicalRulers
+                                    [receiver_index];
+                            for (std::size_t received_index = 0;
+                                 received_index <
+                                 kClassicalRulers.size();
+                                 ++received_index) {
+                                if (receiver_index ==
+                                    received_index) {
+                                    continue;
+                                }
+                                const auto received =
+                                    kClassicalRulers
+                                        [received_index];
+                                const auto& dignity =
+                                    dignities
+                                        ->bodies[received_index];
+                                const auto aspect =
+                                    aspect_between(
+                                        kClassicalBodies
+                                            [received_index],
+                                        kClassicalBodies
+                                            [receiver_index]);
+                                const auto add =
+                                    [&](ReceptionDignity
+                                            kind) {
+                                    expected.push_back(
+                                        Reception{
+                                            receiver,
+                                            received,
+                                            kind,
+                                            aspect,
+                                        });
+                                };
+                                if (dignity.domicile_ruler ==
+                                    receiver) {
+                                    add(ReceptionDignity::
+                                            Domicile);
+                                }
+                                if (dignity.exaltation_ruler &&
+                                    *dignity
+                                         .exaltation_ruler ==
+                                        receiver) {
+                                    add(ReceptionDignity::
+                                            Exaltation);
+                                }
+                                const auto triplicity_ruler =
+                                    dignities->day_chart
+                                        ? dignity
+                                              .triplicity_rulers
+                                              .day
+                                        : dignity
+                                              .triplicity_rulers
+                                              .night;
+                                if (triplicity_ruler ==
+                                    receiver) {
+                                    add(ReceptionDignity::
+                                            Triplicity);
+                                }
+                                if (dignity.term_ruler ==
+                                    receiver) {
+                                    add(ReceptionDignity::
+                                            Term);
+                                }
+                                if (dignity.face_ruler ==
+                                    receiver) {
+                                    add(ReceptionDignity::
+                                            Face);
+                                }
+                            }
+                        }
+                        std::array<
+                            std::array<bool,
+                                       kClassicalRulers.size()>,
+                            kClassicalRulers.size()>
+                            received_by{};
+                        for (const auto& reception :
+                             expected) {
+                            const auto receiver =
+                                static_cast<std::size_t>(
+                                    reception.receiver);
+                            const auto received =
+                                static_cast<std::size_t>(
+                                    reception.received);
+                            received_by[receiver]
+                                       [received] = true;
+                            if (receiver == received) {
+                                std::puts(
+                                    "western reception "
+                                    "self relation");
+                                ++failures;
+                            }
+                        }
+                        std::vector<MutualReception>
+                            expected_mutual;
+                        for (std::size_t first = 0;
+                             first <
+                             kClassicalRulers.size();
+                             ++first) {
+                            for (std::size_t second = first + 1;
+                                 second <
+                                 kClassicalRulers.size();
+                                 ++second) {
+                                if (received_by[first][second] &&
+                                    received_by[second][first]) {
+                                    expected_mutual.push_back(
+                                        MutualReception{
+                                            kClassicalRulers
+                                                [first],
+                                            kClassicalRulers
+                                                [second],
+                                        });
+                                }
+                            }
+                        }
+                        if (reception_set->receptions.size() !=
+                                expected.size() ||
+                            reception_set->mutual_receptions
+                                    .size() !=
+                                expected_mutual.size()) {
+                            std::puts(
+                                "western reception count "
+                                "mismatch");
+                            ++failures;
+                        } else {
+                            for (std::size_t index = 0;
+                                 index < expected.size();
+                                 ++index) {
+                                const auto& actual =
+                                    reception_set
+                                        ->receptions[index];
+                                const auto& wanted =
+                                    expected[index];
+                                if (actual.receiver !=
+                                        wanted.receiver ||
+                                    actual.received !=
+                                        wanted.received ||
+                                    actual.dignity !=
+                                        wanted.dignity ||
+                                    actual.aspect !=
+                                        wanted.aspect) {
+                                    std::fprintf(
+                                        stderr,
+                                        "western reception row "
+                                        "%zu mismatch\n",
+                                        index);
+                                    ++failures;
+                                }
+                            }
+                            for (std::size_t index = 0;
+                                 index <
+                                 expected_mutual.size();
+                                 ++index) {
+                                const auto& actual =
+                                    reception_set
+                                        ->mutual_receptions
+                                            [index];
+                                const auto& wanted =
+                                    expected_mutual[index];
+                                if (actual.first !=
+                                        wanted.first ||
+                                    actual.second !=
+                                        wanted.second) {
+                                    std::fprintf(
+                                        stderr,
+                                        "western mutual "
+                                        "reception row %zu "
+                                        "mismatch\n",
+                                        index);
+                                    ++failures;
+                                }
+                            }
+                        }
+                        auto without_houses = *natal;
+                        without_houses.houses
+                            .cusp_longitudes_deg.fill(
+                                std::nan(""));
+                        const auto house_free =
+                            qizheng::western::receptions(
+                                without_houses);
+                        if (!house_free ||
+                            !same_receptions(
+                                *reception_set,
+                                *house_free)) {
+                            std::puts(
+                                "western reception should "
+                                "not require houses");
+                            ++failures;
+                        }
+                        ReceptionOptions required;
+                        required.require_aspect = true;
+                        const auto with_aspect =
+                            qizheng::western::receptions(
+                                *natal, required);
+                        auto without_aspect_list = *natal;
+                        without_aspect_list.aspects.clear();
+                        const auto recomputed_aspects =
+                            qizheng::western::receptions(
+                                without_aspect_list,
+                                required);
+                        const auto expected_with_aspect =
+                            static_cast<std::size_t>(
+                                std::count_if(
+                                    expected.begin(),
+                                    expected.end(),
+                                    [](const Reception&
+                                           reception) {
+                                        return reception
+                                            .aspect
+                                            .has_value();
+                                    }));
+                        if (!with_aspect ||
+                            !recomputed_aspects ||
+                            with_aspect->receptions.size() !=
+                                expected_with_aspect ||
+                            !std::all_of(
+                                with_aspect->receptions
+                                    .begin(),
+                                with_aspect->receptions
+                                    .end(),
+                                [](const Reception&
+                                       reception) {
+                                    return reception.aspect
+                                        .has_value();
+                                }) ||
+                            !same_receptions(
+                                *with_aspect,
+                                *recomputed_aspects)) {
+                            std::puts(
+                                "western reception aspect "
+                                "mismatch");
+                            ++failures;
+                        }
                     }
                 }
                 {

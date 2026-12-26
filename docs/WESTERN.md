@@ -396,6 +396,28 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   相位格局。见
   [ADR-0163](adr/0163-western-essential-dignities.md)。
 
+### 接纳（Reception）
+
+`western::receptions(chart, options)` 求七古典行星之间的有向接纳：
+
+- 接收者是拥有该项尊贵的行星，被接收者是位于该接收者庙、旺、三分、
+  界或十度中的行星；排除行星接纳自身，旺主星不存在时跳过；三分沿用
+  `DignityOptions` 的昼夜、体系和参与主星开关，不另造三分表；
+- 同一对行星可因多项尊贵出现多条接纳；结果按接收者、被接收者、尊贵
+  类别（庙、旺、三分、界、十度）的枚举顺序排列；
+- 默认 `require_aspect=false`，只按尊贵关系确定接纳；设为真时，两星须
+  按 `AspectOrbs` 匹配到相位（默认只启用五个主相位，六个次相位须显式
+  赋值）。`Reception::aspect` 保存最佳匹配，无相位时为 `nullopt`；
+  `ReceptionSet` 保存实际采用的尊贵与相位选项；
+- 互惠接纳对 `mutual_receptions` 为两个方向都存在且满足当前选项的行星
+  对，`first < second` 按 `ClassicalRuler` 枚举顺序排列；
+- 需要七古典行星齐全、黄经有限、太阳黄纬有限、地球定向与真黄赤交角
+  合法、地点合法；不要求宫头、上升或中天，不读取 `Chart::aspects`，
+  不调用星历；不修改 `Chart`、既有相位表、盘种、界面或 LAP；
+- 不包含外行星、交点、上升/中天或宫头接纳，也不包含接纳评分/强弱、
+  入相/出相、光线围攻/传递、定位星链、宫神星或特殊度。见
+  [ADR-0166](adr/0166-western-receptions.md)。
+
 ### 映点与赤纬（Antiscia and Declination）
 
 `ChartPoint` 是已有 `MidpointAnchor` 的别名，包含十曜、上升与中天共
@@ -962,6 +984,10 @@ const auto profection =
 const auto dignities =
     *qizheng::western::classical_dignities(chart);
 
+// 七古典行星之间的接纳；默认只按尊贵关系，可显式要求相位。
+const auto reception_set =
+    *qizheng::western::receptions(chart);
+
 // 映点/对映点位置、直接接触，以及赤纬位置与平行/反平行。
 const auto antiscia =
     *qizheng::western::antiscion_positions(chart);
@@ -1131,6 +1157,17 @@ const qizheng::western::CompositeChart composite =
   - 真实 DE440s 核对七曜顺序、结果与盘上位置/星座/度数一致、界区间
     覆盖、十度索引、各标志与主星一致、默认与替代选项，以及昼夜与
     法达一致。
+- 接纳（ADR-0166）：
+  - 桩盘以日生 `GAST=0°` 与夜生 `GAST=180°` 核对庙、旺、三分、界、
+    十度与全部七曜，默认 25 条有向接纳、4 对互惠接纳及排序；
+  - 核对夜生三分切换、参与主星开关（新增 5 条与太阳—土星互惠对）、
+    `require_aspect` 过滤（20 条与 3 对互惠）、自定义 sextile 容许度与
+    显式 quintile 次相位；
+  - 错误路径覆盖缺古典行星、非有限黄经/太阳黄纬/GAST/地点/容许度与
+    非法尊贵选项；确认外行星黄经非有限不影响结果；
+  - 真实 DE440s 以 `classical_dignities` 与 `Chart::aspects` 独立重建
+    期望接纳表与互惠对并逐条核对，确认清空宫头或清空 `Chart::aspects`
+    后结果不变。
 - 映点与赤纬（ADR-0164）：
   - 桩盘核对 12 个锚点名称、映点/对映点纯公式与对合关系、非有限输入，
     以及映点位置、源/反射星座与等宫宫头落宫；
@@ -1326,11 +1363,15 @@ const qizheng::western::CompositeChart composite =
   太阳返照年界、其他月度口径与中世纪小限尚未实现；
 - 古典尊贵已有独立领域 API（ADR-0163）：七曜的庙、旺、三分、界、
   十度与陷、弱，三分/界体系可显式选择；尚未接入 `Chart`、相位、盘面
-  或 LAP；尊贵评分、宫神星、接纳、特殊度、夹宫、光线围攻/传递、
-  定位星链与相位格局尚未实现；
+  或 LAP；尊贵评分、宫神星、特殊度、夹宫、光线围攻/传递、定位星链与
+  相位格局尚未实现；
+- 接纳已有独立领域 API（ADR-0166）：七古典行星之间按五类尊贵的有向
+  接纳与互惠接纳，默认不要求相位，可显式开启并接受 `AspectOrbs`；
+  尚未接入 `Chart`、现有相位表、盘面或 LAP；不包含外行星/交点/上升/
+  中天接纳、强度评分、入相/出相、光线传递或定位星链；
 - 映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接接触、
   赤纬位置、平行/反平行；尚未接入 `Chart`、相位、盘面或 LAP；不包含
-  宫头映点、对反射点的其他相位、接纳、特殊度、恒星赤纬等；
+  宫头映点、对反射点的其他相位、特殊度、恒星赤纬等；
 - 凯龙、谷神、智神、婚神、灶神与恒星；
 - 月球交点与平莉莉丝已有独立领域 API（ADR-0158），但尚未进入
   `Chart`、相位、现有宫位表、盘种页面或 LAP；真莉莉丝、近地点、
@@ -1424,6 +1465,11 @@ const qizheng::western::CompositeChart composite =
   入口默认容许度、赤纬平行的入口默认容许度均已在代码与文档中显式标注，
   不声称是各传统作者统一的唯一数值，也不复制任何软件的代码、数据表、
   字符串表或资源。
+- 接纳与互惠接纳的定义参考 William Lilly《Christian Astrology》(1659)
+  与 [Mutual reception](https://en.wikipedia.org/wiki/Mutual_reception)；
+  是否把两星成相作为接纳成立条件在不同传统中并不一致，因此由
+  `ReceptionOptions::require_aspect` 显式选择，不把任一附加条件写成
+  唯一做法，也不复制其代码、数据表或字符串表。
 - 中点相位沿用 [ADR-0160](adr/0160-western-chart-midpoints.md) 与
   组合中点盘的较短弧中点定义；公开中点概念参考
   [Midpoint (astrology)](https://en.wikipedia.org/wiki/Midpoint_(astrology))，

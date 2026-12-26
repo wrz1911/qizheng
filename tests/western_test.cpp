@@ -2946,6 +2946,758 @@ int main() {
 
     {
         using qizheng::Body;
+        using qizheng::western::AspectKind;
+        using qizheng::western::ClassicalRuler;
+        using qizheng::western::DignityOptions;
+        using qizheng::western::MutualReception;
+        using qizheng::western::Reception;
+        using qizheng::western::ReceptionDignity;
+        using qizheng::western::ReceptionOptions;
+        using qizheng::western::ReceptionSet;
+        using qizheng::western::TermSystem;
+        using qizheng::western::TriplicitySystem;
+
+        constexpr std::array<Body, 10> kReceptionBodies = {
+            Body::Sun,     Body::Moon,   Body::Mercury,
+            Body::Venus,   Body::Mars,   Body::Jupiter,
+            Body::Saturn,  Body::Uranus, Body::Neptune,
+            Body::Pluto,
+        };
+        constexpr std::array<double, 7>
+            kBaseLongitudes = {
+                0.0, 90.0, 0.0, 30.0, 60.0, 90.0, 120.0,
+            };
+        const qizheng::western::ChartRequest
+            reception_request{
+                2451545.0, 2451545.0, 2451545.0,
+                qizheng::GeoLocation{0.0, 0.0}};
+        const auto make_reception_chart =
+            [&](const std::array<double, 7>& longitudes,
+                double gast_deg) {
+        qizheng::western::Chart chart{
+            reception_request,
+            qizheng::EarthOrientation{
+                0.0, gast_deg, 23.4392911},
+            qizheng::western::Angles{},
+            qizheng::western::HouseCusps{}, {}, {}};
+        for (std::size_t index = 0;
+             index < kReceptionBodies.size(); ++index) {
+            chart.bodies[index].body =
+                kReceptionBodies[index];
+        }
+        for (std::size_t index = 0;
+             index < longitudes.size(); ++index) {
+            chart.bodies[index].ecliptic.longitude_deg =
+                longitudes[index];
+            chart.bodies[index].ecliptic.latitude_deg =
+                0.0;
+        }
+        return chart;
+    };
+        const auto base_chart =
+            make_reception_chart(kBaseLongitudes, 0.0);
+        const auto shifted_chart =
+            [&](std::size_t index, double longitude) {
+        auto chart = base_chart;
+        chart.bodies[index].ecliptic.longitude_deg =
+            longitude;
+        return chart;
+    };
+        const auto has_dignity_name =
+            [](ReceptionDignity dignity,
+               std::string_view expected) {
+        return qizheng::western::
+                   reception_dignity_name(dignity) ==
+               expected;
+    };
+        const std::array<std::pair<ReceptionDignity,
+                                   std::string_view>,
+                         5>
+            kDignityNames = {{
+                {ReceptionDignity::Domicile, "庙"},
+                {ReceptionDignity::Exaltation, "旺"},
+                {ReceptionDignity::Triplicity, "三分"},
+                {ReceptionDignity::Term, "界"},
+                {ReceptionDignity::Face, "十度"},
+            }};
+        for (const auto& [dignity, name] :
+             kDignityNames) {
+            if (!has_dignity_name(dignity, name)) {
+                std::fprintf(
+                    stderr,
+                    "reception dignity name %s mismatch\n",
+                    std::string(name).c_str());
+                ++failures;
+            }
+        }
+        if (!qizheng::western::reception_dignity_name(
+                 static_cast<ReceptionDignity>(99))
+                 .empty()) {
+            std::puts(
+                "reception unknown dignity name not empty");
+            ++failures;
+        }
+
+        struct ExpectedReception {
+            ClassicalRuler receiver;
+            ClassicalRuler received;
+            ReceptionDignity dignity;
+            std::optional<AspectKind> aspect;
+        };
+        constexpr std::array<ExpectedReception, 25>
+            kExpectedReceptions = {{
+                {ClassicalRuler::Sun,
+                 ClassicalRuler::Mercury,
+                 ReceptionDignity::Exaltation,
+                 AspectKind::Conjunction},
+                {ClassicalRuler::Sun,
+                 ClassicalRuler::Mercury,
+                 ReceptionDignity::Triplicity,
+                 AspectKind::Conjunction},
+                {ClassicalRuler::Sun,
+                 ClassicalRuler::Saturn,
+                 ReceptionDignity::Domicile,
+                 AspectKind::Trine},
+                {ClassicalRuler::Sun,
+                 ClassicalRuler::Saturn,
+                 ReceptionDignity::Triplicity,
+                 AspectKind::Trine},
+                {ClassicalRuler::Moon,
+                 ClassicalRuler::Venus,
+                 ReceptionDignity::Exaltation,
+                 AspectKind::Sextile},
+                {ClassicalRuler::Moon,
+                 ClassicalRuler::Jupiter,
+                 ReceptionDignity::Domicile,
+                 AspectKind::Conjunction},
+                {ClassicalRuler::Mercury,
+                 ClassicalRuler::Venus,
+                 ReceptionDignity::Face,
+                 std::nullopt},
+                {ClassicalRuler::Mercury,
+                 ClassicalRuler::Mars,
+                 ReceptionDignity::Domicile,
+                 AspectKind::Sextile},
+                {ClassicalRuler::Mercury,
+                 ClassicalRuler::Mars,
+                 ReceptionDignity::Term,
+                 AspectKind::Sextile},
+                {ClassicalRuler::Venus,
+                 ClassicalRuler::Moon,
+                 ReceptionDignity::Triplicity,
+                 AspectKind::Sextile},
+                {ClassicalRuler::Venus,
+                 ClassicalRuler::Moon,
+                 ReceptionDignity::Face,
+                 AspectKind::Sextile},
+                {ClassicalRuler::Venus,
+                 ClassicalRuler::Jupiter,
+                 ReceptionDignity::Triplicity,
+                 AspectKind::Sextile},
+                {ClassicalRuler::Venus,
+                 ClassicalRuler::Jupiter,
+                 ReceptionDignity::Face,
+                 AspectKind::Sextile},
+                {ClassicalRuler::Mars,
+                 ClassicalRuler::Sun,
+                 ReceptionDignity::Domicile,
+                 AspectKind::Sextile},
+                {ClassicalRuler::Mars,
+                 ClassicalRuler::Sun,
+                 ReceptionDignity::Face,
+                 AspectKind::Sextile},
+                {ClassicalRuler::Mars,
+                 ClassicalRuler::Moon,
+                 ReceptionDignity::Term,
+                 std::nullopt},
+                {ClassicalRuler::Mars,
+                 ClassicalRuler::Mercury,
+                 ReceptionDignity::Domicile,
+                 AspectKind::Sextile},
+                {ClassicalRuler::Mars,
+                 ClassicalRuler::Mercury,
+                 ReceptionDignity::Face,
+                 AspectKind::Sextile},
+                {ClassicalRuler::Mars,
+                 ClassicalRuler::Jupiter,
+                 ReceptionDignity::Term,
+                 std::nullopt},
+                {ClassicalRuler::Jupiter,
+                 ClassicalRuler::Sun,
+                 ReceptionDignity::Term,
+                 AspectKind::Square},
+                {ClassicalRuler::Jupiter,
+                 ClassicalRuler::Moon,
+                 ReceptionDignity::Exaltation,
+                 AspectKind::Conjunction},
+                {ClassicalRuler::Jupiter,
+                 ClassicalRuler::Mercury,
+                 ReceptionDignity::Term,
+                 AspectKind::Square},
+                {ClassicalRuler::Jupiter,
+                 ClassicalRuler::Mars,
+                 ReceptionDignity::Face,
+                 std::nullopt},
+                {ClassicalRuler::Jupiter,
+                 ClassicalRuler::Saturn,
+                 ReceptionDignity::Term,
+                 std::nullopt},
+                {ClassicalRuler::Saturn,
+                 ClassicalRuler::Mars,
+                 ReceptionDignity::Triplicity,
+                 AspectKind::Sextile},
+            }};
+        constexpr std::array<MutualReception, 4>
+            kExpectedMutual = {{
+                {ClassicalRuler::Moon,
+                 ClassicalRuler::Venus},
+                {ClassicalRuler::Moon,
+                 ClassicalRuler::Jupiter},
+                {ClassicalRuler::Mercury,
+                 ClassicalRuler::Mars},
+                {ClassicalRuler::Mars,
+                 ClassicalRuler::Jupiter},
+            }};
+        const auto has_reception =
+            [](const ReceptionSet& set,
+               ClassicalRuler receiver,
+               ClassicalRuler received,
+               ReceptionDignity dignity) {
+        return std::any_of(
+            set.receptions.begin(),
+            set.receptions.end(),
+            [&](const Reception& reception) {
+                return reception.receiver == receiver &&
+                       reception.received == received &&
+                       reception.dignity == dignity;
+            });
+    };
+        const auto has_mutual =
+            [](const ReceptionSet& set,
+               ClassicalRuler first,
+               ClassicalRuler second) {
+        return std::any_of(
+            set.mutual_receptions.begin(),
+            set.mutual_receptions.end(),
+            [&](const MutualReception& mutual) {
+                return mutual.first == first &&
+                       mutual.second == second;
+            });
+    };
+        const auto ordering_ok =
+            [](const ReceptionSet& set) {
+        for (std::size_t index = 1;
+             index < set.receptions.size(); ++index) {
+            const auto& previous =
+                set.receptions[index - 1];
+            const auto& current =
+                set.receptions[index];
+            const std::array<std::size_t, 3>
+                previous_key{
+                    static_cast<std::size_t>(
+                        previous.receiver),
+                    static_cast<std::size_t>(
+                        previous.received),
+                    static_cast<std::size_t>(
+                        previous.dignity),
+                };
+            const std::array<std::size_t, 3>
+                current_key{
+                    static_cast<std::size_t>(
+                        current.receiver),
+                    static_cast<std::size_t>(
+                        current.received),
+                    static_cast<std::size_t>(
+                        current.dignity),
+                };
+            if (previous_key > current_key) {
+                return false;
+            }
+        }
+        for (std::size_t index = 1;
+             index < set.mutual_receptions.size();
+             ++index) {
+            const auto& previous =
+                set.mutual_receptions[index - 1];
+            const auto& current =
+                set.mutual_receptions[index];
+            const std::array<std::size_t, 2>
+                previous_key{
+                    static_cast<std::size_t>(
+                        previous.first),
+                    static_cast<std::size_t>(
+                        previous.second),
+                };
+            const std::array<std::size_t, 2>
+                current_key{
+                    static_cast<std::size_t>(
+                        current.first),
+                    static_cast<std::size_t>(
+                        current.second),
+                };
+            if (previous_key > current_key ||
+                static_cast<std::size_t>(
+                    current.first) >=
+                    static_cast<std::size_t>(
+                        current.second)) {
+                return false;
+            }
+        }
+        return true;
+    };
+
+        const auto day =
+            qizheng::western::receptions(base_chart);
+        if (!day) {
+            std::fprintf(
+                stderr, "receptions: %s\n",
+                day.error().c_str());
+            ++failures;
+        } else if (
+            !day->day_chart ||
+            day->require_aspect ||
+            day->dignity_options.triplicity_system !=
+                TriplicitySystem::Dorothean ||
+            day->dignity_options.term_system !=
+                TermSystem::Egyptian ||
+            day->dignity_options
+                .count_participating_triplicity ||
+            !near_abs(day->aspect_orbs.conjunction_deg,
+                      8.0, 0.0) ||
+            !near_abs(day->aspect_orbs.sextile_deg,
+                      6.0, 0.0) ||
+            day->aspect_orbs.quintile_deg ||
+            day->receptions.size() !=
+                kExpectedReceptions.size() ||
+            day->mutual_receptions.size() !=
+                kExpectedMutual.size() ||
+            !ordering_ok(*day)) {
+            std::puts(
+                "reception base metadata/count mismatch");
+            ++failures;
+        } else {
+            for (std::size_t index = 0;
+                 index < kExpectedReceptions.size();
+                 ++index) {
+                const auto& actual =
+                    day->receptions[index];
+                const auto& expected =
+                    kExpectedReceptions[index];
+                if (actual.receiver !=
+                        expected.receiver ||
+                    actual.received !=
+                        expected.received ||
+                    actual.dignity !=
+                        expected.dignity ||
+                    actual.aspect !=
+                        expected.aspect) {
+                    std::fprintf(
+                        stderr,
+                        "reception base row %zu mismatch\n",
+                        index);
+                    ++failures;
+                }
+            }
+            for (std::size_t index = 0;
+                 index < kExpectedMutual.size();
+                 ++index) {
+                if (day->mutual_receptions[index]
+                        .first !=
+                        kExpectedMutual[index].first ||
+                    day->mutual_receptions[index]
+                        .second !=
+                        kExpectedMutual[index].second) {
+                    std::fprintf(
+                        stderr,
+                        "reception mutual row %zu mismatch\n",
+                        index);
+                    ++failures;
+                }
+            }
+            if (day->receptions.front().receiver !=
+                    ClassicalRuler::Sun ||
+                day->receptions.back().receiver !=
+                    ClassicalRuler::Saturn) {
+                std::puts(
+                    "reception base endpoint mismatch");
+                ++failures;
+            }
+        }
+
+        const auto find_reception =
+            [](const ReceptionSet& set,
+               ClassicalRuler receiver,
+               ClassicalRuler received,
+               ReceptionDignity dignity)
+                -> const Reception* {
+        for (const auto& reception : set.receptions) {
+            if (reception.receiver == receiver &&
+                reception.received == received &&
+                reception.dignity == dignity) {
+                return &reception;
+            }
+        }
+        return nullptr;
+    };
+        if (day) {
+            if (!has_reception(
+                    *day, ClassicalRuler::Sun,
+                    ClassicalRuler::Mercury,
+                    ReceptionDignity::Triplicity) ||
+                !has_reception(
+                    *day, ClassicalRuler::Saturn,
+                    ClassicalRuler::Mars,
+                    ReceptionDignity::Triplicity) ||
+                has_reception(
+                    *day, ClassicalRuler::Mercury,
+                    ClassicalRuler::Mars,
+                    ReceptionDignity::Triplicity) ||
+                has_reception(
+                    *day, ClassicalRuler::Jupiter,
+                    ClassicalRuler::Mercury,
+                    ReceptionDignity::Triplicity)) {
+                std::puts(
+                    "reception day triplicity mismatch");
+                ++failures;
+            }
+        }
+
+        const auto night = qizheng::western::receptions(
+            make_reception_chart(kBaseLongitudes, 180.0));
+        if (!night) {
+            std::fprintf(
+                stderr, "night receptions: %s\n",
+                night.error().c_str());
+            ++failures;
+        } else if (
+            night->day_chart ||
+            night->receptions.size() != 27 ||
+            !ordering_ok(*night)) {
+            std::puts(
+                "reception night count/sect mismatch");
+            ++failures;
+        } else if (
+            has_reception(
+                *night, ClassicalRuler::Sun,
+                ClassicalRuler::Mercury,
+                ReceptionDignity::Triplicity) ||
+            !has_reception(
+                *night, ClassicalRuler::Jupiter,
+                ClassicalRuler::Mercury,
+                ReceptionDignity::Triplicity) ||
+            !has_reception(
+                *night, ClassicalRuler::Mercury,
+                ClassicalRuler::Mars,
+                ReceptionDignity::Triplicity) ||
+            !has_reception(
+                *night, ClassicalRuler::Mars,
+                ClassicalRuler::Moon,
+                ReceptionDignity::Triplicity) ||
+            has_reception(
+                *night, ClassicalRuler::Saturn,
+                ClassicalRuler::Mars,
+                ReceptionDignity::Triplicity)) {
+            std::puts(
+                "reception night triplicity mismatch");
+            ++failures;
+        }
+
+        ReceptionOptions participating;
+        participating.dignities
+            .count_participating_triplicity = true;
+        const auto with_participating =
+            qizheng::western::receptions(
+                base_chart, participating);
+        if (!with_participating) {
+            std::fprintf(
+                stderr, "participating receptions: %s\n",
+                with_participating.error().c_str());
+            ++failures;
+        } else if (
+            with_participating->receptions.size() != 30 ||
+            with_participating->mutual_receptions
+                    .size() != 5 ||
+            !with_participating->dignity_options
+                 .count_participating_triplicity ||
+            !ordering_ok(*with_participating) ||
+            !has_reception(
+                *with_participating,
+                ClassicalRuler::Moon,
+                ClassicalRuler::Jupiter,
+                ReceptionDignity::Triplicity) ||
+            !has_mutual(
+                *with_participating,
+                ClassicalRuler::Sun,
+                ClassicalRuler::Saturn)) {
+            std::puts(
+                "reception participating mismatch");
+            ++failures;
+        }
+
+        ReceptionOptions required;
+        required.require_aspect = true;
+        const auto with_aspect =
+            qizheng::western::receptions(
+                base_chart, required);
+        if (!with_aspect) {
+            std::fprintf(
+                stderr, "aspect receptions: %s\n",
+                with_aspect.error().c_str());
+            ++failures;
+        } else if (
+            with_aspect->receptions.size() != 20 ||
+            with_aspect->mutual_receptions.size() != 3 ||
+            !with_aspect->require_aspect ||
+            !ordering_ok(*with_aspect) ||
+            std::any_of(
+                with_aspect->receptions.begin(),
+                with_aspect->receptions.end(),
+                [](const Reception& reception) {
+                    return !reception.aspect;
+                }) ||
+            has_reception(
+                *with_aspect, ClassicalRuler::Mercury,
+                ClassicalRuler::Venus,
+                ReceptionDignity::Face) ||
+            has_reception(
+                *with_aspect, ClassicalRuler::Mars,
+                ClassicalRuler::Moon,
+                ReceptionDignity::Term) ||
+            has_reception(
+                *with_aspect, ClassicalRuler::Jupiter,
+                ClassicalRuler::Mars,
+                ReceptionDignity::Face) ||
+            has_reception(
+                *with_aspect, ClassicalRuler::Jupiter,
+                ClassicalRuler::Saturn,
+                ReceptionDignity::Term) ||
+            has_reception(
+                *with_aspect, ClassicalRuler::Mars,
+                ClassicalRuler::Jupiter,
+                ReceptionDignity::Term) ||
+            !has_mutual(
+                *with_aspect, ClassicalRuler::Moon,
+                ClassicalRuler::Venus) ||
+            !has_mutual(
+                *with_aspect, ClassicalRuler::Moon,
+                ClassicalRuler::Jupiter) ||
+            !has_mutual(
+                *with_aspect, ClassicalRuler::Mercury,
+                ClassicalRuler::Mars) ||
+            has_mutual(
+                *with_aspect, ClassicalRuler::Mars,
+                ClassicalRuler::Jupiter)) {
+            std::puts(
+                "reception aspect filter mismatch");
+            ++failures;
+        }
+
+        const auto shifted_63 =
+            shifted_chart(4, 63.0);
+        ReceptionOptions required_default;
+        required_default.require_aspect = true;
+        const auto shifted_63_default =
+            qizheng::western::receptions(
+                shifted_63, required_default);
+        if (!shifted_63_default) {
+            std::fprintf(
+                stderr, "shifted 63 receptions: %s\n",
+                shifted_63_default.error().c_str());
+            ++failures;
+        } else {
+            const auto* merc_mars =
+                find_reception(
+                    *shifted_63_default,
+                    ClassicalRuler::Mercury,
+                    ClassicalRuler::Mars,
+                    ReceptionDignity::Domicile);
+            if (merc_mars == nullptr ||
+                merc_mars->aspect !=
+                    AspectKind::Sextile ||
+                !has_reception(
+                    *shifted_63_default,
+                    ClassicalRuler::Mars,
+                    ClassicalRuler::Mercury,
+                    ReceptionDignity::Domicile) ||
+                !has_mutual(
+                    *shifted_63_default,
+                    ClassicalRuler::Mercury,
+                    ClassicalRuler::Mars)) {
+                std::puts(
+                    "reception default sextile mismatch");
+                ++failures;
+            }
+        }
+
+        ReceptionOptions strict_sextile;
+        strict_sextile.require_aspect = true;
+        strict_sextile.aspect_orbs.sextile_deg = 2.0;
+        const auto shifted_63_strict =
+            qizheng::western::receptions(
+                shifted_63, strict_sextile);
+        if (!shifted_63_strict) {
+            std::fprintf(
+                stderr, "strict sextile receptions: %s\n",
+                shifted_63_strict.error().c_str());
+            ++failures;
+        } else if (
+            has_reception(
+                *shifted_63_strict,
+                ClassicalRuler::Mercury,
+                ClassicalRuler::Mars,
+                ReceptionDignity::Domicile) ||
+            has_reception(
+                *shifted_63_strict,
+                ClassicalRuler::Mars,
+                ClassicalRuler::Mercury,
+                ReceptionDignity::Domicile) ||
+            has_mutual(
+                *shifted_63_strict,
+                ClassicalRuler::Mercury,
+                ClassicalRuler::Mars)) {
+            std::puts(
+                "reception custom sextile orb mismatch");
+            ++failures;
+        }
+
+        const auto shifted_73 =
+            shifted_chart(4, 73.0);
+        const auto shifted_73_required =
+            qizheng::western::receptions(
+                shifted_73, required_default);
+        if (!shifted_73_required) {
+            std::fprintf(
+                stderr, "shifted 73 receptions: %s\n",
+                shifted_73_required.error().c_str());
+            ++failures;
+        } else if (
+            find_reception(
+                *shifted_73_required,
+                ClassicalRuler::Mercury,
+                ClassicalRuler::Mars,
+                ReceptionDignity::Domicile) != nullptr ||
+            has_mutual(
+                *shifted_73_required,
+                ClassicalRuler::Mercury,
+                ClassicalRuler::Mars)) {
+            std::puts(
+                "reception unexpected major aspect");
+            ++failures;
+        }
+
+        ReceptionOptions quintile;
+        quintile.require_aspect = true;
+        quintile.aspect_orbs.quintile_deg = 1.0;
+        const auto shifted_73_quintile =
+            qizheng::western::receptions(
+                shifted_73, quintile);
+        if (!shifted_73_quintile) {
+            std::fprintf(
+                stderr, "quintile receptions: %s\n",
+                shifted_73_quintile.error().c_str());
+            ++failures;
+        } else {
+            const auto* merc_mars =
+                find_reception(
+                    *shifted_73_quintile,
+                    ClassicalRuler::Mercury,
+                    ClassicalRuler::Mars,
+                    ReceptionDignity::Domicile);
+            if (merc_mars == nullptr ||
+                merc_mars->aspect !=
+                    AspectKind::Quintile ||
+                !has_mutual(
+                    *shifted_73_quintile,
+                    ClassicalRuler::Mercury,
+                    ClassicalRuler::Mars)) {
+                std::puts(
+                    "reception quintile mismatch");
+                ++failures;
+            }
+        }
+
+        auto outer_irrelevant = base_chart;
+        for (std::size_t index = 7;
+             index < outer_irrelevant.bodies.size();
+             ++index) {
+            outer_irrelevant.bodies[index].ecliptic
+                .longitude_deg = std::nan("");
+        }
+        const auto without_outer =
+            qizheng::western::receptions(
+                outer_irrelevant);
+        if (!without_outer ||
+            without_outer->receptions.size() != 25) {
+            std::puts(
+                "reception should ignore outer planets");
+            ++failures;
+        }
+
+        auto missing_body = base_chart;
+        missing_body.bodies[6].body = Body::Pluto;
+        failures += expect_error(
+            "reception missing classical body",
+            qizheng::western::receptions(
+                missing_body));
+        auto non_finite_longitude = base_chart;
+        non_finite_longitude.bodies[0].ecliptic
+            .longitude_deg = std::nan("");
+        failures += expect_error(
+            "reception non-finite longitude",
+            qizheng::western::receptions(
+                non_finite_longitude));
+        auto non_finite_sun_latitude = base_chart;
+        non_finite_sun_latitude.bodies[0].ecliptic
+            .latitude_deg = std::nan("");
+        failures += expect_error(
+            "reception non-finite Sun latitude",
+            qizheng::western::receptions(
+                non_finite_sun_latitude));
+        auto non_finite_gast = base_chart;
+        non_finite_gast.orientation.gast_deg = std::nan("");
+        failures += expect_error(
+            "reception non-finite GAST",
+            qizheng::western::receptions(
+                non_finite_gast));
+        auto non_finite_location = base_chart;
+        non_finite_location.request.location
+            .longitude_deg = std::nan("");
+        failures += expect_error(
+            "reception non-finite location",
+            qizheng::western::receptions(
+                non_finite_location));
+
+        ReceptionOptions negative_orb;
+        negative_orb.aspect_orbs.conjunction_deg = -1.0;
+        failures += expect_error(
+            "reception negative orb",
+            qizheng::western::receptions(
+                base_chart, negative_orb));
+        ReceptionOptions non_finite_orb;
+        non_finite_orb.aspect_orbs.quintile_deg =
+            std::nan("");
+        failures += expect_error(
+            "reception non-finite orb",
+            qizheng::western::receptions(
+                base_chart, non_finite_orb));
+        ReceptionOptions invalid_triplicity;
+        invalid_triplicity.dignities.triplicity_system =
+            static_cast<TriplicitySystem>(99);
+        failures += expect_error(
+            "reception invalid triplicity",
+            qizheng::western::receptions(
+                base_chart, invalid_triplicity));
+        ReceptionOptions invalid_terms;
+        invalid_terms.dignities.term_system =
+            static_cast<TermSystem>(99);
+        failures += expect_error(
+            "reception invalid terms",
+            qizheng::western::receptions(
+                base_chart, invalid_terms));
+    }
+
+    {
+        using qizheng::Body;
         using qizheng::western::AntiscionKind;
         using qizheng::western::ChartPoint;
 

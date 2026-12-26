@@ -290,6 +290,11 @@ constexpr std::array<std::string_view, 7>
         "太阳", "月亮", "水星", "金星", "火星", "木星", "土星",
     };
 
+constexpr std::array<std::string_view, 5>
+    kReceptionDignityNames = {
+        "庙", "旺", "三分", "界", "十度",
+    };
+
 constexpr std::array<std::string_view, 2>
     kAntiscionKindNames = {
         "映点", "对映点",
@@ -692,6 +697,14 @@ std::string_view classical_ruler_name(ClassicalRuler ruler) noexcept {
     const std::size_t index = static_cast<std::size_t>(ruler);
     return index < kClassicalRulerNames.size()
                ? kClassicalRulerNames[index]
+               : std::string_view{};
+}
+
+std::string_view reception_dignity_name(
+    ReceptionDignity dignity) noexcept {
+    const std::size_t index = static_cast<std::size_t>(dignity);
+    return index < kReceptionDignityNames.size()
+               ? kReceptionDignityNames[index]
                : std::string_view{};
 }
 
@@ -2134,6 +2147,113 @@ classical_dignities(const Chart& chart,
             dignity.fall_ruler &&
             *dignity.fall_ruler == owner;
         result.bodies[index] = dignity;
+    }
+    return result;
+}
+
+std::expected<ReceptionSet, std::string>
+receptions(const Chart& chart,
+           const ReceptionOptions& options) {
+    if (const auto valid =
+            validate_aspect_orbs(options.aspect_orbs);
+        !valid) {
+        return std::unexpected(valid.error());
+    }
+    const auto dignities =
+        classical_dignities(chart, options.dignities);
+    if (!dignities) {
+        return std::unexpected(dignities.error());
+    }
+
+    ReceptionSet result;
+    result.day_chart = dignities->day_chart;
+    result.dignity_options = options.dignities;
+    result.require_aspect = options.require_aspect;
+    result.aspect_orbs = options.aspect_orbs;
+
+    constexpr std::size_t kRulerCount = 7;
+    std::array<std::array<bool, kRulerCount>,
+               kRulerCount>
+        received_by{};
+    for (std::size_t receiver_index = 0;
+         receiver_index < kRulerCount;
+         ++receiver_index) {
+        const auto receiver =
+            static_cast<ClassicalRuler>(receiver_index);
+        for (std::size_t received_index = 0;
+             received_index < kRulerCount;
+             ++received_index) {
+            if (receiver_index == received_index) {
+                continue;
+            }
+            const auto received =
+                static_cast<ClassicalRuler>(
+                    received_index);
+            const auto& dignity =
+                dignities->bodies[received_index];
+            const auto aspect = match_aspect(
+                dignity.longitude_deg,
+                dignities->bodies[receiver_index]
+                    .longitude_deg,
+                options.aspect_orbs);
+            if (options.require_aspect && !aspect) {
+                continue;
+            }
+            const std::optional<AspectKind> aspect_kind =
+                aspect
+                    ? std::optional<AspectKind>(
+                          aspect->kind)
+                    : std::nullopt;
+            const auto add =
+                [&](ReceptionDignity kind) {
+                result.receptions.push_back(
+                    Reception{receiver, received,
+                              kind, aspect_kind});
+                received_by[receiver_index]
+                           [received_index] = true;
+            };
+            if (dignity.domicile_ruler == receiver) {
+                add(ReceptionDignity::Domicile);
+            }
+            if (dignity.exaltation_ruler &&
+                *dignity.exaltation_ruler == receiver) {
+                add(ReceptionDignity::Exaltation);
+            }
+            const auto& triplicity =
+                dignity.triplicity_rulers;
+            const bool triplicity_receives =
+                (result.day_chart &&
+                 triplicity.day == receiver) ||
+                (!result.day_chart &&
+                 triplicity.night == receiver) ||
+                (options.dignities
+                     .count_participating_triplicity &&
+                 triplicity.participating &&
+                 *triplicity.participating == receiver);
+            if (triplicity_receives) {
+                add(ReceptionDignity::Triplicity);
+            }
+            if (dignity.term_ruler == receiver) {
+                add(ReceptionDignity::Term);
+            }
+            if (dignity.face_ruler == receiver) {
+                add(ReceptionDignity::Face);
+            }
+        }
+    }
+    for (std::size_t first = 0;
+         first < kRulerCount; ++first) {
+        for (std::size_t second = first + 1;
+             second < kRulerCount; ++second) {
+            if (received_by[first][second] &&
+                received_by[second][first]) {
+                result.mutual_receptions.push_back(
+                    MutualReception{
+                        static_cast<ClassicalRuler>(first),
+                        static_cast<ClassicalRuler>(second),
+                    });
+            }
+        }
     }
     return result;
 }

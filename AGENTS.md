@@ -497,6 +497,14 @@ ctest --test-dir build-app --output-on-failure
   相位、盘种、界面、LAP 或截图；不包含评分、宫神星、接纳、映点、
   赤纬、特殊度等；见
   [ADR-0163](docs/adr/0163-western-essential-dignities.md)；
+- 已实现西洋接纳（Reception）领域：新增 `ReceptionDignity`、
+  `ReceptionOptions`、`Reception`、`MutualReception`、`ReceptionSet`、
+  `receptions` 与 `reception_dignity_name`；实现七古典行星之间按庙、
+  旺、三分、界、十度的有向接纳与互惠接纳，默认不要求相位，可由
+  `require_aspect` 开启并按 `AspectOrbs` 匹配；不调用星历、不修改
+  `Chart`、既有相位表、盘种、界面或 LAP；不包含外行星/交点/上升/
+  中天接纳、光线传递、强度评分或定位星链；见
+  [ADR-0166](docs/adr/0166-western-receptions.md)；
 - 已实现西洋映点与赤纬领域：新增 `ChartPoint`（`MidpointAnchor` 的
   别名）、`AntiscionPosition`、`AntiscionSet`、
   `AntiscionContactOptions`、`AntiscionContact`、
@@ -721,7 +729,7 @@ ctest --test-dir build-app --output-on-failure
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星、小行星、ACG 与主限；宫制、相位/容许度、
   交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度、
-  古典尊贵、映点与赤纬核心
+  古典尊贵、接纳、映点与赤纬核心
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -755,10 +763,14 @@ ctest --test-dir build-app --output-on-failure
 - 西洋古典尊贵已有独立领域 API（ADR-0163）：七古典行星的庙、旺、
   三分、界、十度与陷、弱，三分支持多罗修斯/托勒密体系，界支持埃及/
   托勒密体系；尚未接入 `Chart`、相位、盘面或 LAP；尊贵评分、宫神星、
-  接纳、特殊度、夹宫、光线围攻/传递、定位星链与相位格局尚未实现；
+  特殊度、夹宫、光线围攻/传递、定位星链与相位格局尚未实现；
+- 西洋接纳已有独立领域 API（ADR-0166）：七古典行星之间按五类尊贵的
+  有向接纳与互惠接纳，默认不要求相位，可显式开启并接受 `AspectOrbs`；
+  尚未接入 `Chart`、现有相位表、盘面或 LAP；不包含外行星/交点/上升/
+  中天接纳、强度评分、入相/出相、光线传递或定位星链；
 - 西洋映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接
   接触、赤纬位置、平行/反平行；尚未接入 `Chart`、相位、盘面或 LAP；
-  不包含宫头映点、对反射点的其他相位、接纳、特殊度或恒星赤纬等；
+  不包含宫头映点、对反射点的其他相位、特殊度或恒星赤纬等；
 - 尚未实现天体视位置的 Topocentric 视差、IERS EOP/DUT1、本地时区/DST、
   基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、
@@ -813,6 +825,28 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **接纳（Reception）（2026-12-26，已实现）**：
+  缺口对照把“接纳”列为古典参数中的缺口。Lilly《Christian Astrology》
+  把接纳定义为两颗象征星处于彼此尊贵中，列举庙、旺、三分、界、十度；
+  一颗行星位于另一颗的尊贵中时，后者是接收者。互惠接纳是两个方向都
+  成立。传统对是否把两星成相作为成立条件分歧明显，因此本轮默认
+  `require_aspect=false`（Lilly 的尊贵定义），可由调用方开启并要求
+  `AspectOrbs` 匹配；不读取 `Chart::aspects`，相位由七曜黄经计算。
+  新增 `ReceptionDignity`、`ReceptionOptions`、`Reception`、
+  `MutualReception`、`ReceptionSet`、`receptions` 与
+  `reception_dignity_name`；只处理七古典行星，排除自身；五类尊贵都
+  参与，三分沿用既有 `DignityOptions`；默认不要求宫头、上升/中天，不
+  调用星历，不改 `Chart`、既有相位表、盘种、界面或 LAP；不包含外行星、
+  交点、角度接纳，不包含评分、入相/出相、光线传递、定位星链、宫神星
+  或特殊度。桩测试核对日/夜生、25 条默认接纳与 4 对互惠、参与主星
+  （30 条/5 对）、相位过滤（20 条/3 对）、自定义 sextile 与显式
+  quintile、错误路径及外行星无关；真实 DE440s 以尊贵结果和
+  `Chart::aspects` 独立重建并逐条核对，确认清空宫头或 `Chart::aspects`
+  不改变结果。来源：William Lilly《Christian Astrology》(1659) 的接纳
+  章节与 Wikipedia `Mutual reception`；决定见
+  [ADR-0166](docs/adr/0166-western-receptions.md) 与
+  `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过。
 - **中点相位（Midpoint Aspects）（2026-12-26，已实现）**：
   缺口对照此前指出独立中点表已有、但中点相位仍缺。公开中点资料把中点视为
   敏感点，其他行星或角度可对其形成相位；常用中点容许度小于普通本命
@@ -3904,4 +3938,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0163](docs/adr/0163-western-essential-dignities.md)
 - [ADR-0164](docs/adr/0164-western-antiscia-declination.md)
 - [ADR-0165](docs/adr/0165-western-midpoint-aspects.md)
+- [ADR-0166](docs/adr/0166-western-receptions.md)
 - [NOTICE.md](NOTICE.md)

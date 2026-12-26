@@ -708,6 +708,69 @@ classical_dignities(const Chart& chart,
 [[nodiscard]] std::string_view
 classical_ruler_name(ClassicalRuler ruler) noexcept;
 
+/// 接纳所依据的尊贵类别。
+enum class ReceptionDignity : std::uint8_t {
+    Domicile,
+    Exaltation,
+    Triplicity,
+    Term,
+    Face,
+};
+
+/// 接纳选项；默认只在七古典行星之间按尊贵关系求接纳，不要求成相。
+/// 部分传统作者把两星成相作为接纳成立条件，可由 `require_aspect` 显式
+/// 开启；这是本项目入口口径，不是所有作者统一的硬规则。
+struct ReceptionOptions {
+    DignityOptions dignities{};
+    bool require_aspect = false;
+    AspectOrbs aspect_orbs{};
+};
+
+/// 一条有向接纳：`received` 落在 `receiver` 的某一项尊贵中。
+/// `aspect` 记录两星按 `ReceptionOptions::aspect_orbs` 匹配到的最佳相位；
+/// 无相位或未启用相位时为 `nullopt`。
+struct Reception {
+    ClassicalRuler receiver = ClassicalRuler::Sun;
+    ClassicalRuler received = ClassicalRuler::Sun;
+    ReceptionDignity dignity = ReceptionDignity::Domicile;
+    std::optional<AspectKind> aspect;
+};
+
+/// 互惠接纳对；`first < second` 按 `ClassicalRuler` 枚举顺序排列，且两个
+/// 方向都存在满足当前选项的接纳。
+struct MutualReception {
+    ClassicalRuler first = ClassicalRuler::Sun;
+    ClassicalRuler second = ClassicalRuler::Moon;
+};
+
+/// 接纳结果；`receptions` 按接收者、被接收者、尊贵类别的顺序排列，
+/// `mutual_receptions` 按 `first`、`second` 的枚举顺序排列。
+struct ReceptionSet {
+    bool day_chart = false;
+    DignityOptions dignity_options{};
+    bool require_aspect = false;
+    AspectOrbs aspect_orbs{};
+    std::vector<Reception> receptions;
+    std::vector<MutualReception> mutual_receptions;
+};
+
+/// 求七古典行星之间的接纳关系。
+///
+/// 依次以庙、旺、三分、界、十度判断接收者；排除行星接纳自身。接纳只
+/// 使用七曜位置与公开尊贵规则，不要求宫头；`classical_dignities` 的输入
+/// 与选项校验同样适用。默认不要求成相；`options.require_aspect` 为真时，
+/// 两星须按 `options.aspect_orbs` 匹配到相位才算接纳。相位直接从七曜
+/// 黄经计算，不读取 `Chart::aspects`。本函数不调用星历、不修改 `Chart`、
+/// 不写入现有相位表、盘种、界面或 LAP；不包含外行星、交点、上升/中天
+/// 的接纳，也不提供接纳强弱评分、入相/出相或光线传递。
+[[nodiscard]] std::expected<ReceptionSet, std::string>
+receptions(const Chart& chart,
+           const ReceptionOptions& options = {});
+
+/// 接纳尊贵类别的中文名（庙、旺、三分、界、十度）；未知枚举值为空。
+[[nodiscard]] std::string_view
+reception_dignity_name(ReceptionDignity dignity) noexcept;
+
 /// 映点（antiscion）与对映点（contra-antiscion）的类别。
 enum class AntiscionKind : std::uint8_t {
     Antiscion,
