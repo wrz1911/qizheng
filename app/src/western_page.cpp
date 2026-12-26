@@ -2700,6 +2700,35 @@ std::optional<std::string> western_wheel_angle_tip_at(
            std::string{marker.text};
 }
 
+std::optional<std::string> western_wheel_center_tip_at(
+    const WesternViewModel& view, float cx, float cy, float radius,
+    float scale, float x, float y) {
+    if (!(radius > 0.0f) || !(scale > 0.0f) ||
+        !std::isfinite(cx) || !std::isfinite(cy) ||
+        !std::isfinite(x) || !std::isfinite(y)) {
+        return std::nullopt;
+    }
+    if (std::hypot(static_cast<double>(x) - cx,
+                   static_cast<double>(y) - cy) >
+        static_cast<double>(radius * 0.10f)) {
+        return std::nullopt;
+    }
+    std::string tip = "中心";
+    if (!view.subtitle.empty()) {
+        tip += " · " + view.subtitle;
+    }
+    if (!view.ascendant.empty()) {
+        tip += " · 上升 " + view.ascendant;
+    }
+    if (!view.midheaven.empty()) {
+        tip += " · 中天 " + view.midheaven;
+    }
+    if (view.fortune_available && !view.fortune.empty()) {
+        tip += " · 福点 " + view.fortune;
+    }
+    return tip;
+}
+
 [[nodiscard]] double point_segment_distance(
     const Point& point, const Point& from, const Point& to) noexcept {
     const double dx = static_cast<double>(to.x) - from.x;
@@ -2926,6 +2955,26 @@ std::optional<std::string> western_angle_tip_at(
         page_x, page_y);
 }
 
+std::optional<std::string> western_center_tip_at(
+    const WesternViewModel& view, const libliui::core::Rect& area,
+    float x, float y) {
+    if (area.width <= 0.0f || area.height <= 0.0f) {
+        return std::nullopt;
+    }
+    const PageViewport viewport =
+        fit_page_viewport(area.width, area.height);
+    if (!(viewport.scale > 0.0f)) {
+        return std::nullopt;
+    }
+    const float page_x =
+        (x - area.x - viewport.x) / viewport.scale;
+    const float page_y =
+        (y - area.y - viewport.y) / viewport.scale;
+    return western_wheel_center_tip_at(
+        view, kWheelCx, kWheelCy, kWheelRadius, viewport.scale,
+        page_x, page_y);
+}
+
 std::optional<std::string> western_aspect_tip_at(
     const WesternViewModel& view, const libliui::core::Rect& area,
     float x, float y) {
@@ -3043,6 +3092,35 @@ std::optional<std::string> western_comparison_angle_tip_at(
         const WesternViewModel& chart =
             index == 0 ? view.first : view.second;
         if (const auto tip = western_wheel_angle_tip_at(
+                chart, kComparisonWheelCx[index],
+                kComparisonWheelCy, kComparisonWheelRadius,
+                viewport.scale, page_x, page_y)) {
+            return std::string{index == 0 ? "第一盘" : "第二盘"} +
+                   " · " + *tip;
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<std::string> western_comparison_center_tip_at(
+    const WesternComparisonViewModel& view,
+    const libliui::core::Rect& area, float x, float y) {
+    if (area.width <= 0.0f || area.height <= 0.0f) {
+        return std::nullopt;
+    }
+    const PageViewport viewport =
+        fit_page_viewport(area.width, area.height);
+    if (!(viewport.scale > 0.0f)) {
+        return std::nullopt;
+    }
+    const float page_x =
+        (x - area.x - viewport.x) / viewport.scale;
+    const float page_y =
+        (y - area.y - viewport.y) / viewport.scale;
+    for (std::size_t index = 0; index < 2; ++index) {
+        const WesternViewModel& chart =
+            index == 0 ? view.first : view.second;
+        if (const auto tip = western_wheel_center_tip_at(
                 chart, kComparisonWheelCx[index],
                 kComparisonWheelCy, kComparisonWheelRadius,
                 viewport.scale, page_x, page_y)) {

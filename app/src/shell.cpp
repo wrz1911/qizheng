@@ -2914,6 +2914,12 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                     }
                     if (!body_tip) {
                         body_tip =
+                            western_comparison_center_tip_at(
+                                *views.western_comparison,
+                                state.page_area, event.x, event.y);
+                    }
+                    if (!body_tip) {
+                        body_tip =
                             western_comparison_aspect_tip_at(
                                 *views.western_comparison,
                                 state.page_area, event.x, event.y);
@@ -2937,6 +2943,11 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                     }
                     if (!body_tip) {
                         body_tip = western_angle_tip_at(
+                            *western, state.page_area, event.x,
+                            event.y);
+                    }
+                    if (!body_tip) {
+                        body_tip = western_center_tip_at(
                             *western, state.page_area, event.x,
                             event.y);
                     }

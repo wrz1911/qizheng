@@ -1039,6 +1039,45 @@ int main() {
             std::puts("western shell angle tip did not clear");
             ++failures;
         }
+        const float center_x =
+            viewport.x +
+            qizheng::app::kPageWheelCx * viewport.scale;
+        const float center_y =
+            area.y + viewport.y +
+            qizheng::app::kPageWheelCy * viewport.scale;
+        const auto center_tip =
+            qizheng::app::western_center_tip_at(
+                *western_view, area, center_x, center_y);
+        if (!center_tip || !contains(*center_tip, "中心") ||
+            !contains(*center_tip, western_view->subtitle) ||
+            !contains(*center_tip, "上升") ||
+            !contains(*center_tip, western_view->ascendant) ||
+            !contains(*center_tip, "中天") ||
+            !contains(*center_tip, western_view->midheaven) ||
+            (western_view->fortune_available &&
+             !contains(*center_tip, western_view->fortune)) ||
+            qizheng::app::western_center_tip_at(
+                *western_view, area,
+                center_x + scale_radius * 0.20f, center_y)) {
+            std::puts("western center tip hit/miss mismatch");
+            ++failures;
+        }
+        tip_press.x = center_x;
+        tip_press.y = center_y;
+        if (!qizheng::app::handle_shell_pointer(
+                tip_state, tip_views, tip_press) ||
+            !contains(tip_state.wheel_tip, "中心")) {
+            std::puts("western shell center tip did not open");
+            ++failures;
+        }
+        tip_press.x = 10.0f;
+        tip_press.y = 50.0f;
+        if (!qizheng::app::handle_shell_pointer(
+                tip_state, tip_views, tip_press) ||
+            !tip_state.wheel_tip.empty()) {
+            std::puts("western shell center tip did not clear");
+            ++failures;
+        }
         const auto transit_view =
             qizheng::app::make_western_transit_view_model(
                 provider, western_request, std::nullopt);
@@ -2693,6 +2732,58 @@ int main() {
                     !tip_state.wheel_tip.empty()) {
                     std::puts(
                         "comparison shell body tip did not clear");
+                    ++failures;
+                }
+                const float first_center_x =
+                    area.x + viewport.x + 420.0f * viewport.scale;
+                const float first_center_y =
+                    area.y + viewport.y + 330.0f * viewport.scale;
+                const float second_center_x =
+                    area.x + viewport.x + 1230.0f * viewport.scale;
+                const auto first_center =
+                    qizheng::app::western_comparison_center_tip_at(
+                        *comparison, area, first_center_x,
+                        first_center_y);
+                const auto second_center =
+                    qizheng::app::western_comparison_center_tip_at(
+                        *comparison, area, second_center_x,
+                        first_center_y);
+                const auto first_center_miss =
+                    qizheng::app::western_comparison_center_tip_at(
+                        *comparison, area,
+                        first_center_x +
+                            235.0f * 0.20f * viewport.scale,
+                        first_center_y);
+                if (!first_center || !second_center ||
+                    first_center_miss ||
+                    !contains(*first_center, "第一盘") ||
+                    !contains(*first_center, "中心") ||
+                    !contains(*first_center,
+                              comparison->first.ascendant) ||
+                    !contains(*second_center, "第二盘") ||
+                    !contains(*second_center, "中心") ||
+                    !contains(*second_center,
+                              comparison->second.ascendant)) {
+                    std::puts("comparison center tip mismatch");
+                    ++failures;
+                }
+                tip_press.x = first_center_x;
+                tip_press.y = first_center_y;
+                if (!qizheng::app::handle_shell_pointer(
+                        tip_state, tip_views, tip_press) ||
+                    !contains(tip_state.wheel_tip, "第一盘") ||
+                    !contains(tip_state.wheel_tip, "中心")) {
+                    std::puts(
+                        "comparison shell center tip did not open");
+                    ++failures;
+                }
+                tip_press.x = 10.0f;
+                tip_press.y = 50.0f;
+                if (!qizheng::app::handle_shell_pointer(
+                        tip_state, tip_views, tip_press) ||
+                    !tip_state.wheel_tip.empty()) {
+                    std::puts(
+                        "comparison shell center tip did not clear");
                     ++failures;
                 }
                 const auto ring_xy =

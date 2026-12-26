@@ -275,11 +275,12 @@ ctest --test-dir build-app --output-on-failure
   十一曜表（含庙旺）、方向键切换时支/身宫法、`[`/`]` 与 `,`/`.` 的应用内
   步进年柱/月支、面板年/月/时步进按钮、显式 TDB/UT1、`--utc`/`--ut1`
   民用时刻、干支下拉选择器、七政/西洋/比较盘星曜点选提示、七政/西洋/比较盘星名标签、
+  西洋与比较盘中心摘要提示、
   星格外环、神煞环、流年神煞环、大限起岁环、大限年格行限、大限公历年份、
   飞限、童限、当前虚岁月限与年格年柱/小限、宿带宿名/度主双行、
   中心提示 UT1 日期与农历日期、
   二十八宿带与
-  十二宫环标签与中心摘要、西洋/比较盘星座带与宫位环、升/顶标记与相位线
+  十二宫环标签与中心摘要、西洋/比较盘星座带与宫位环、升/顶标记、中心摘要与相位线
   点击提示、比较盘两列盘内相位文本表、星盘/四柱
   时刻滚轮日/时步进、输入面板“当前”虚岁按钮、时支参数与 PNG
   快照；左侧显示命身、图例、神煞规则（六条）、分组星格摘要、卦气与说明，
@@ -351,7 +352,7 @@ ctest --test-dir build-app --output-on-failure
   年柱两步菜单与月支/时支菜单、选择器禁用与菜单关闭、七政/西洋星曜
   圆点点选提示（含双轮内外圈与比较盘双列）与七政星名标签、星格外环、
   神煞环、流年神煞环、大限起岁环、大限年格行限、二十八宿带、十二宫环
-  标签与中心摘要提示、西洋与比较盘星座带/宫位环、升/顶标记与相位线
+  标签与中心摘要提示、西洋与比较盘星座带/宫位环、升/顶标记、中心摘要与相位线
   提示、
   四柱用时解析/四柱摘要/锁定标记、
   显式年柱/月支/时支的中文与拼音解析、无效六十甲子/月支/时支错误、四柱用时优先、
@@ -367,6 +368,8 @@ ctest --test-dir build-app --output-on-failure
   年格的活动年柱/童限/小限/飞限、
   `western_angle_tip_at`/`western_comparison_angle_tip_at` 的升/中天与
   内缘圆点命中、比较盘前缀、空白未命中与外壳清空、
+  `western_center_tip_at`/`western_comparison_center_tip_at` 的中心摘要、
+  `0.20R` 与空白未命中、比较盘前缀与外壳清空、
   `western_aspect_tip_at`/`western_comparison_aspect_tip_at` 的单轮本命、
   流年跨盘、推运自身/跨盘、太阳弧、关系盘跨盘与比较盘双列相位线文本、
   `0.40R` 外未命中与外壳清空、
@@ -639,9 +642,9 @@ ctest --test-dir build-app --output-on-failure
   与中心摘要、西洋与比较盘星座带/宫位环、升/顶标记与相位线提示已由
   ADR-0124/ADR-0125/ADR-0126/ADR-0127/ADR-0128/ADR-0129/ADR-0130/
   ADR-0131/ADR-0132/ADR-0133/ADR-0134/ADR-0135/ADR-0136/ADR-0137/
-  ADR-0138/ADR-0139/ADR-0140/ADR-0142/ADR-0143 实现；比较盘两列盘内相位
-  文本表由 ADR-0143 实现，西洋盘中心提示、比较盘跨盘相位提示/跨盘
-  表格式文本、悬停尚未实现）、应用安装与
+  ADR-0138/ADR-0139/ADR-0140/ADR-0142/ADR-0143/ADR-0150 实现；比较盘
+  两列盘内相位文本表由 ADR-0143 实现，比较盘跨盘相位提示/跨盘表格式
+  文本、悬停尚未实现）、应用安装与
   视觉回归也尚未
   实现；盘种菜单、西洋
   本命盘单页与时间/地点输入面板、太阳/太阴返照盘、流年叠盘领域与
@@ -664,6 +667,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋与比较盘中心摘要提示（2026-12-26，已实现）**：
+  Java `ChartData` 的 `center_tip` 只用于七政；西洋盘此前中心区域没有
+  点击提示。新增 `western_center_tip_at`/`western_comparison_center_tip_at`：
+  单轮按中心 `(820,448)`、半径 `372` 的 `0.10R` 小圆命中，比较盘两列
+  各按 `(420/1230,330)`、半径 `235` 的 `0.10R` 命中；文本为“中心 ·
+  副标题 · 上升 · 中天”，福点可用时追加“· 福点 …”，比较盘带
+  “第一盘 · / 第二盘 ·”前缀；副标题为空时不追加空段。外壳派发顺序为
+  星曜圆点、圆点命中区域、星座带/宫位环、升/顶标记、中心摘要、相位线，
+  因此中心小圆不再被经过圆心的相位线抢占，环层或圆点仍先命中。
+  不改变盘面绘制、LAP 状态或既有截图；新增
+  `qizheng-western-center-tip-2025.png` 与
+  `qizheng-western-comparison-center-tip-2025.png`。应用测试核对中心/
+  中心外命中、文本与外壳打开/清除；真实 LAP 核对单轮 (810,458.1) 与
+  比较盘两列 (436.7,348.0)/(1192.7,348.0)；环层 LAP 中原先点击圆心
+  断言为空的检查改为核对中心摘要，原先比较盘圆心预期相位文本的检查
+  改为中心摘要。来源：`app/src/western_page.*`、
+  `app/src/shell.cpp`、`app/tests/app_test.cpp`；决定见
+  [ADR-0150](docs/adr/0150-western-center-tip.md)、`docs/APP.md`、
+  `docs/LAP.md`、`docs/JAVA-RENDERING.md` 与 `README.md`。
 - **七政二十八宿带内行度主（2026-12-26，已实现）**：
   Java `full_stellar_signs` 为“婁金”“胃土”等“宿名+度主”全名，
   `half_stellar_signs` 为单字宿名；此前调研确认默认 Java 七政盘不显示
@@ -3366,4 +3388,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0147](docs/adr/0147-qizheng-center-lunar-date.md)
 - [ADR-0148](docs/adr/0148-qizheng-month-limit.md)
 - [ADR-0149](docs/adr/0149-qizheng-mansion-ruler-row.md)
+- [ADR-0150](docs/adr/0150-western-center-tip.md)
 - [NOTICE.md](NOTICE.md)
