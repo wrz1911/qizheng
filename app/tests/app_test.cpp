@@ -134,6 +134,8 @@ int main() {
     }
     if (!view->current_date_text.empty() ||
         !view->current_lunar_text.empty() ||
+        view->current_age.has_value() ||
+        !qizheng::app::current_limits_line(*view).empty() ||
         !qizheng::app::current_date_line(*view).empty()) {
         std::puts("view model current date without now_local mismatch");
         ++failures;
@@ -809,8 +811,16 @@ int main() {
             if (current_view->current_date_text != "2026-12-26" ||
                 current_view->current_lunar_text !=
                     "农历丙午年十一月十八" ||
+                current_view->current_age != 2 ||
+                current_view->current_child_limit != "童限 未" ||
+                current_view->current_small_limit != "小限 未" ||
+                current_view->current_month_limit != "月限 午" ||
+                current_view->current_fly_limit != "飞限 申" ||
+                qizheng::app::current_limits_line(*current_view) !=
+                    "童限 未 · 小限 未 · 月限 午 · 飞限 申" ||
                 qizheng::app::current_date_line(*current_view) !=
-                    "今日 2026-12-26 · 农历丙午年十一月十八") {
+                    "今日 2026-12-26 · 农历丙午年十一月十八 · "
+                    "虚岁 2") {
                 std::puts("current date line mismatch");
                 ++failures;
             }
@@ -819,9 +829,38 @@ int main() {
                     *current_view, area, cx, cy);
             if (!current_tip ||
                 !contains(*current_tip, "月限 午") ||
-                !contains(*current_tip, "小限 未")) {
+                !contains(*current_tip, "小限 未") ||
+                current_tip->find("当前") != std::string::npos) {
                 std::puts("center current-age tip mismatch");
                 ++failures;
+            }
+            const auto current_default =
+                qizheng::app::make_chart_view_model(
+                    provider, request, kRuleInput, true,
+                    std::nullopt, fixed_now);
+            const auto current_other =
+                qizheng::app::make_chart_view_model(
+                    provider, request, kRuleInput, true, 15,
+                    fixed_now);
+            if (!current_default || !current_other) {
+                std::puts("current default/other view failed");
+                ++failures;
+            } else {
+                const auto default_tip =
+                    qizheng::app::qizheng_center_tip_at(
+                        *current_default, area, cx, cy);
+                const auto other_tip =
+                    qizheng::app::qizheng_center_tip_at(
+                        *current_other, area, cx, cy);
+                if (!default_tip || !other_tip ||
+                    !contains(*default_tip, "当前 2 岁") ||
+                    !contains(*default_tip, "童限 未") ||
+                    !contains(*default_tip, "月限 午") ||
+                    !contains(*other_tip, "当前 2 岁") ||
+                    !contains(*other_tip, "15 岁")) {
+                    std::puts("current default/other tip mismatch");
+                    ++failures;
+                }
             }
         }
     }

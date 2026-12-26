@@ -132,6 +132,15 @@ struct ChartViewModel {
     /// 当前本地日期对应的农历文本，如“农历丙午年十一月十八”；
     /// 未提供当前日期或转换失败时为空。
     std::string current_lunar_text;
+    /// 运行时当前虚岁（当前本地年份 − 星盘 UT1 出生年份 + 1）；
+    /// 当前日期或出生年份缺失、或结果小于 1 时为空。
+    std::optional<int> current_age;
+    /// 当前虚岁的童限、小限、月限、飞限文本；与已选流年虚岁独立，
+    /// 各项无法计算时为空。
+    std::string current_child_limit;
+    std::string current_small_limit;
+    std::string current_month_limit;
+    std::string current_fly_limit;
     /// 活动年柱的六十甲子序号（甲子为 0）；用于按虚岁推进年格年柱。
     std::optional<int> rule_year_cycle;
     /// 规则输入摘要，格式如“显式 甲子年 · 寅月 · 戌时”或“四柱 …”。
@@ -191,6 +200,10 @@ make_chart_view_model(const EphemerisProvider& provider,
 /// 七政左栏“今日”行：如“今日 2026-12-26 · 农历丙午年十一月十八”。
 /// 当前公历日期或农历日期缺失时按可用部分拼接；两者都为空时为空。
 [[nodiscard]] std::string current_date_line(const ChartViewModel& view);
+
+/// 当前虚岁的限文本：按“童限、小限、月限、飞限”顺序以“ · ”连接；
+/// 缺项省略，全部为空时为空。与已选流年虚岁的 `flow_*` 字段独立。
+[[nodiscard]] std::string current_limits_line(const ChartViewModel& view);
 
 /// 某虚岁年的飞限宫文本，如“飞限 酉”或“飞限 酉、戌 各半年”；
 /// 年龄不在大限区间或无法计算时为空。

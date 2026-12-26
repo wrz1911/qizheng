@@ -2222,6 +2222,16 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.qizheng != nullptr
                         ? views.qizheng->current_lunar_text
                         : std::string{}));
+    add_state("state.current_age", "当前虚岁",
+              store(views.qizheng != nullptr &&
+                            views.qizheng->current_age
+                        ? std::to_string(*views.qizheng->current_age)
+                        : std::string{}));
+    add_state("state.current_limits", "当前虚岁的限",
+              store(views.qizheng != nullptr
+                        ? qizheng::app::current_limits_line(
+                              *views.qizheng)
+                        : std::string{}));
     add_state("state.flow_year", "当前流年年柱",
               store(views.qizheng != nullptr
                         ? views.qizheng->flow_year

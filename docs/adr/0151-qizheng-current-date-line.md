@@ -12,6 +12,8 @@
 - 承接：[ADR-0147](0147-qizheng-center-lunar-date.md) 的出生 UT1
   日期/农历显示与 [ADR-0148](0148-qizheng-month-limit.md) 的当前
   虚岁月限
+- 后续：[ADR-0152](0152-qizheng-current-age-limits.md) 在今日行追加
+  当前虚岁，并在中心提示追加当前虚岁与当前限
 - 决定：复用现有 `now_local` 参数和本机本地日期入口，不新增环境变量、
   时钟调用点、输入字段或盘面环层；不复制 Java Moira 的 GPL 代码、
   `.prop` 表或截图资源

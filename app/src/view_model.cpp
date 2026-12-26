@@ -340,6 +340,30 @@ std::string current_date_line(const ChartViewModel& view) {
         }
         text += view.current_lunar_text;
     }
+    if (view.current_age) {
+        if (!text.empty()) {
+            text += " · ";
+        }
+        text += "虚岁 " + std::to_string(*view.current_age);
+    }
+    return text;
+}
+
+std::string current_limits_line(const ChartViewModel& view) {
+    std::string text;
+    const auto add = [&text](const std::string& part) {
+        if (part.empty()) {
+            return;
+        }
+        if (!text.empty()) {
+            text += " · ";
+        }
+        text += part;
+    };
+    add(view.current_child_limit);
+    add(view.current_small_limit);
+    add(view.current_month_limit);
+    add(view.current_fly_limit);
     return text;
 }
 
@@ -379,6 +403,12 @@ make_chart_view_model(const EphemerisProvider& provider,
         }
         if (const auto month = qizheng::lunar_month_number(*civil)) {
             birth_lunar_month = *month;
+        }
+    }
+    if (now_local && view.birth_year) {
+        const int age = now_local->year - *view.birth_year + 1;
+        if (age >= 1) {
+            view.current_age = age;
         }
     }
     if (now_local) {
@@ -670,6 +700,28 @@ make_chart_view_model(const EphemerisProvider& provider,
         if (view.flow_limit_house.empty()) {
             return std::unexpected("流年虚岁不在大限区间内");
         }
+    }
+    if (view.current_age && now_local) {
+        view.current_child_limit =
+            child_limit_text(view, *view.current_age);
+        if (const auto small = small_limit_palace(
+                view.chart.life.palace, *view.current_age)) {
+            view.current_small_limit =
+                "小限 " + node_name(branch_name(*small));
+        }
+        if (birth_lunar_month) {
+            if (const auto current_month =
+                    qizheng::lunar_month_number(*now_local)) {
+                if (const auto palace = qizheng::month_limit_palace(
+                        view.chart.life.palace, *view.current_age,
+                        *birth_lunar_month, *current_month)) {
+                    view.current_month_limit =
+                        "月限 " + node_name(branch_name(*palace));
+                }
+            }
+        }
+        view.current_fly_limit =
+            fly_limit_text(view, *view.current_age);
     }
     view.rule_subtitle =
         "显式 " +
