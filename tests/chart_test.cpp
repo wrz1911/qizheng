@@ -321,6 +321,9 @@ int main() {
     {
         qizheng::Chart neutral = chart;
         neutral.life.palace = qizheng::EarthlyBranch::Zi;
+        neutral.life.ruler_position_deg = 5.0;
+        neutral.self.position.mansion = qizheng::Mansion::Dou;
+        neutral.self.position.degree = 20.0;
         for (qizheng::ChartBodyPosition& position : neutral.bodies) {
             position.palace = qizheng::EarthlyBranch::Zi;
             position.mansion.mansion = qizheng::Mansion::Jiao;
@@ -387,10 +390,11 @@ int main() {
             ++failures;
         }
 
-        const std::array<std::string_view, 138> kNames = {
+        const std::array<std::string_view, 140> kNames = {
             "七政入垣", "五曜环阳", "五曜连珠", "众曜拱南", "出干入坤",
             "出干入巽", "刃临妻位",
-            "刃雄守命", "勾陈镇殿", "双鱼戏水", "君臣庆会", "四余捧月",
+            "刃雄守命", "勾陈镇殿", "双鱼戏水", "君臣庆会", "命坐两歧",
+            "四余捧月",
             "四余独步",
             "土号太常",
             "土在木宫", "土埋双女", "土好宝瓶", "土孛混杂", "土居水地",
@@ -423,7 +427,7 @@ int main() {
             "祥云捧月", "福宫坐刃", "罗月交辉",
             "罗犯太阳", "罗计中分", "群星朝北", "苍龙入井", "荧惑居垣",
             "虎啸猿吟",
-            "计孛交战", "计犯太阳",
+            "计孛交战", "计犯太阳", "身坐两歧",
             "身居福地",
             "身居闲极", "辰星居垣", "金乘火位", "金助月华", "金在木宫",
             "金水从阳", "金水相涵", "金罗同克", "金莺宿柳", "金计同垣",
@@ -1339,8 +1343,18 @@ int main() {
                      set_palace(target, qizheng::ChartBody::LuoHou,
                                 qizheng::EarthlyBranch::Yin);
                  }},
+                {"命坐两歧",
+                 [&](qizheng::Chart& target) {
+                     target.life.ruler_position_deg = 0.5;
+                 }},
+                {"身坐两歧",
+                 [&](qizheng::Chart& target) {
+                     target.self.position.mansion =
+                         qizheng::Mansion::Fang;
+                     target.self.position.degree = 0.5;
+                 }},
             };
-        if (cases.size() != 110) {
+        if (cases.size() != 112) {
             std::puts("star pattern test list mismatch");
             ++failures;
         }
@@ -1537,6 +1551,38 @@ int main() {
                 !has_pattern(qizheng::star_patterns(wrapped_seven),
                              "文武两班")) {
                 std::puts("seven-regent contiguous pattern mismatch");
+                ++failures;
+            }
+            qizheng::Chart life_palace_edge = neutral;
+            life_palace_edge.life.ruler_position_deg = 22.05;
+            qizheng::Chart life_mansion_edge = neutral;
+            life_mansion_edge.life.ruler_position_deg = 0.5;
+            qizheng::Chart life_no_edge = neutral;
+            life_no_edge.life.ruler_position_deg = 5.0;
+            qizheng::Chart self_palace_edge = neutral;
+            self_palace_edge.self.position.mansion =
+                qizheng::Mansion::Dou;
+            self_palace_edge.self.position.degree = 3.548;
+            qizheng::Chart self_mansion_edge = neutral;
+            self_mansion_edge.self.position.mansion =
+                qizheng::Mansion::Fang;
+            self_mansion_edge.self.position.degree = 0.5;
+            qizheng::Chart self_no_edge = neutral;
+            self_no_edge.self.position.mansion = qizheng::Mansion::Dou;
+            self_no_edge.self.position.degree = 20.0;
+            if (!has_pattern(qizheng::star_patterns(life_palace_edge),
+                             "命坐两歧") ||
+                !has_pattern(qizheng::star_patterns(life_mansion_edge),
+                             "命坐两歧") ||
+                has_pattern(qizheng::star_patterns(life_no_edge),
+                            "命坐两歧") ||
+                !has_pattern(qizheng::star_patterns(self_palace_edge),
+                             "身坐两歧") ||
+                !has_pattern(qizheng::star_patterns(self_mansion_edge),
+                             "身坐两歧") ||
+                has_pattern(qizheng::star_patterns(self_no_edge),
+                            "身坐两歧")) {
+                std::puts("two-fork boundary pattern mismatch");
                 ++failures;
             }
         }

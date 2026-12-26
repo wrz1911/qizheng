@@ -193,7 +193,7 @@ ctest --test-dir build-app --output-on-failure
   见 ADR-0010/ADR-0011/ADR-0012/ADR-0014/ADR-0023/ADR-0024/ADR-0028/
   ADR-0055/ADR-0056 与 SHENSHA.md；
 - 已导入 GoodStar `styles.json`（CC BY 4.0，144 个命名星格与 7 组参数化
-  条目）并实现 138 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
+  条目）并实现 140 条明确星格：新增 `StarPatternMatch`、`StarPatternContext`
   与 `star_patterns(chart, context)`；按星曜宫支、明确宿度（日躔/月躔等）、
   日月黄经月相、年干/年支神煞、月支/时支斗杓神煞、命/身宫、人事宫及
   显式月支/昼夜/时支判定，
@@ -222,6 +222,7 @@ ctest --test-dir build-app --output-on-failure
   第二十四批 2 条由 ADR-0109 扩充；
   第二十五批 3 条由 ADR-0110 扩充；
   第二十六批 2 条由 ADR-0111 扩充；
+  第二十七批 2 条由 ADR-0112 扩充；
   仍不判断命/身度边界、神煞组合、相位、用神或庙旺加权，
   也不计算强弱/轻重；其余星格待后续；星格吉/忌/未分按来源篇名标注，盘圈与左栏摘要按绿/红/
   正文着色，LAP 新增 `state.star_pattern_natures` 与
@@ -229,7 +230,7 @@ ctest --test-dir build-app --output-on-failure
   ADR-0053/ADR-0057/ADR-0090 接入；见 ADR-0052、ADR-0053、ADR-0057、
   ADR-0074、ADR-0075、ADR-0077、ADR-0079、ADR-0080、ADR-0082、
   ADR-0083、ADR-0084、ADR-0087、ADR-0088、ADR-0089、ADR-0090、ADR-0094、
-  ADR-0096、ADR-0097、ADR-0098、ADR-0099、ADR-0100、ADR-0101、ADR-0102、ADR-0103、ADR-0104、ADR-0106、ADR-0107、ADR-0108、ADR-0109、ADR-0110、ADR-0111 与
+  ADR-0096、ADR-0097、ADR-0098、ADR-0099、ADR-0100、ADR-0101、ADR-0102、ADR-0103、ADR-0104、ADR-0106、ADR-0107、ADR-0108、ADR-0109、ADR-0110、ADR-0111、ADR-0112 与
   [docs/STAR_PATTERNS.md](docs/STAR_PATTERNS.md)；
 - 已实现四柱与节气月历法层：`Pillar`、`FourPillars`、
   `FourPillarsOptions`、`LateZiRule`、`pillar_name` 与 `four_pillars`；
@@ -592,6 +593,27 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政星格第二十七批（命坐两歧与身坐两歧）（2026-12-26，已实现）**：
+  新增 #15 命坐两歧、#124 身坐两歧（均未分）。“两岐”按公开注疏取
+  十二宫宫界与二十八宿宿界；距最近边界严格小于 1° 即命中（容差沿用
+  Java）。命度用 `LifePoint::ruler_position_deg` 在量天尺上比较，
+  身度用 `SelfPoint::position` 还原到授时历黄道宿度后比较；在
+  `star_pattern.cpp` 内部复用既有 GoodStar 宫界/宿度数据，不新增公共
+  API。官福等其他星的坐歧未计。名称表 140、吉/忌/未分 56/47/37；
+  基础用例 110→112，上下文用例保持 28；剩余 4 个命名条目与 7 组
+  参数化条目。中性测试盘重置命/身度到安全位置；默认示例盘身度为房日
+  4.74 古度，距房宿末约 0.73°，新增“身坐两歧”，命中 17→18，
+  名单、吉忌序列与摘要更新；应用测试与流年 LAP 期望同步；5 张七政
+  截图重拍后默认盘、流年虚岁与盘种菜单 3 张更新，四柱与输入面板
+  逐字节不变；无命中文本更新为“首批 140 条规则”。来源：
+  `src/star_pattern.cpp`、`include/qizheng/star_pattern.hpp`、
+  `tests/chart_test.cpp`、`app/src/view_model.cpp`、`app/src/wheel.cpp`、
+  `app/tests/app_test.cpp`；决定见
+  [ADR-0112](docs/adr/0112-qizheng-star-patterns-two-fork-boundary.md)、
+  `docs/STAR_PATTERNS.md`、`docs/APP.md`、`docs/LAP.md`、
+  `docs/GOODSTAR-DATA.md` 与 `docs/JAVA-RENDERING.md`。公开核对：
+  [维基文库·古今图书集成艺术典第571卷](https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC571%E5%8D%B7)、
+  [儒门崇理折衷堪舆完孝录·两岐隔界](https://www.shidianguji.com/zh/mid-page/7377498085498568730)。
 - **七政星格第二十六批（罗月交辉与阴阳俱晦）（2026-12-26，已实现）**：
   新增 #115 罗月交辉（月与罗同宫、晦朔、夜生；吉）与 #139 阴阳俱晦
   （晦朔、夜生；忌）。首次定义“晦朔”项目近似窗口：日月黄经差 ≤60° 或
@@ -2499,4 +2521,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0109](docs/adr/0109-qizheng-star-patterns-taiyi-doushao.md)
 - [ADR-0110](docs/adr/0110-qizheng-star-patterns-linked-regents.md)
 - [ADR-0111](docs/adr/0111-qizheng-star-patterns-new-moon.md)
+- [ADR-0112](docs/adr/0112-qizheng-star-patterns-two-fork-boundary.md)
 - [NOTICE.md](NOTICE.md)

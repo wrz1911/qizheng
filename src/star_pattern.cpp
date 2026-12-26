@@ -2,6 +2,9 @@
 
 #include "qizheng/shensha.hpp"
 
+#include "goodstar_life_ruler.inc"
+#include "mansion_internal.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -207,6 +210,106 @@ namespace {
     const Chart& chart) noexcept {
     const auto elongation = moon_elongation_deg(chart);
     return elongation && (*elongation <= 60.0 || *elongation >= 300.0);
+}
+
+/// “两岐”边界容差：距最近宫界或宿界不足 1° 即视为坐歧。
+inline constexpr double kTwoForkBoundaryDeg = 1.0;
+
+[[nodiscard]] double cyclic_distance_deg(double left,
+                                        double right) noexcept {
+    double difference = std::fmod(std::fabs(left - right), 360.0);
+    if (difference > 180.0) {
+        difference = 360.0 - difference;
+    }
+    return difference;
+}
+
+[[nodiscard]] bool life_near_palace_edge(
+    const LifePoint& life) noexcept {
+    if (!std::isfinite(life.ruler_position_deg) ||
+        life.ruler_position_deg < 0.0 ||
+        life.ruler_position_deg >= 360.0) {
+        return false;
+    }
+    for (const auto& palace : detail::kShoushiPalaces) {
+        const auto index = static_cast<std::size_t>(palace.mansion);
+        const double edge =
+            detail::kLifeRulerStartDeg[index] +
+            palace.degree_du * detail::kDegreesPerAncientDegree;
+        if (cyclic_distance_deg(life.ruler_position_deg, edge) <
+            kTwoForkBoundaryDeg) {
+            return true;
+        }
+    }
+    return false;
+}
+
+[[nodiscard]] bool life_near_mansion_edge(
+    const LifePoint& life) noexcept {
+    if (!std::isfinite(life.ruler_position_deg) ||
+        life.ruler_position_deg < 0.0 ||
+        life.ruler_position_deg >= 360.0) {
+        return false;
+    }
+    for (const double edge : detail::kLifeRulerStartDeg) {
+        if (cyclic_distance_deg(life.ruler_position_deg, edge) <
+            kTwoForkBoundaryDeg) {
+            return true;
+        }
+    }
+    return false;
+}
+
+[[nodiscard]] std::optional<double> self_ecliptic_position_x(
+    const SelfPoint& self) noexcept {
+    if (static_cast<std::size_t>(self.position.mansion) >=
+            kMansionCount ||
+        !std::isfinite(self.position.degree) ||
+        self.position.degree < 0.0 ||
+        self.position.degree >= 360.0) {
+        return std::nullopt;
+    }
+    return detail::normalize_degrees(
+        detail::shoushi_mansion_start_from_ji_deg(
+            self.position.mansion) +
+        self.position.degree);
+}
+
+[[nodiscard]] bool self_near_palace_edge(
+    const SelfPoint& self) noexcept {
+    const auto position = self_ecliptic_position_x(self);
+    if (!position) {
+        return false;
+    }
+    for (const auto& palace : detail::kShoushiPalaces) {
+        const double edge =
+            detail::shoushi_mansion_start_from_ji_deg(
+                palace.mansion) +
+            palace.degree_du * detail::kDegreesPerAncientDegree;
+        if (cyclic_distance_deg(*position, edge) <
+            kTwoForkBoundaryDeg) {
+            return true;
+        }
+    }
+    return false;
+}
+
+[[nodiscard]] bool self_near_mansion_edge(
+    const SelfPoint& self) noexcept {
+    const auto position = self_ecliptic_position_x(self);
+    if (!position) {
+        return false;
+    }
+    for (std::size_t index = 0; index < kMansionCount; ++index) {
+        const double edge =
+            detail::shoushi_mansion_start_from_ji_deg(
+                static_cast<Mansion>(index));
+        if (cyclic_distance_deg(*position, edge) <
+            kTwoForkBoundaryDeg) {
+            return true;
+        }
+    }
+    return false;
 }
 
 [[nodiscard]] bool body_alone_in_palace(
@@ -463,6 +566,12 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
         (chart.life.palace == EarthlyBranch::Wu ||
          chart.life.palace == EarthlyBranch::Wei)) {
         add("君臣庆会", "日居午、月居未，命宫在午或未");
+    }
+    // #15 命坐两歧
+    if (life_near_palace_edge(chart.life) ||
+        life_near_mansion_edge(chart.life)) {
+        add("命坐两歧",
+            "命度距十二宫界或二十八宿界不足 1°（官福等两歧未计）");
     }
     // #16 四余捧月
     if (bodies_form_contiguous_block(
@@ -1189,6 +1298,12 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
     // #123 计犯太阳
     if (together(chart, ChartBody::JiDu, ChartBody::Sun)) {
         add("计犯太阳", "计与日同宫");
+    }
+    // #124 身坐两歧
+    if (self_near_palace_edge(chart.self) ||
+        self_near_mansion_edge(chart.self)) {
+        add("身坐两歧",
+            "身度距十二宫界或二十八宿界不足 1°（官福等两歧未计）");
     }
     // #125 身居福地
     {
