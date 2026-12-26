@@ -61,4 +61,10 @@ struct PageViewport {
     const ChartViewModel& view, const libliui::core::Rect& area,
     float x, float y);
 
+/// 返回窗口坐标处命中的十二宫环标签提示文本；按扇区与半径区分宫支、
+/// 星座和宫位三排；不命中宫位环带之外。
+[[nodiscard]] std::optional<std::string> qizheng_house_ring_tip_at(
+    const ChartViewModel& view, const libliui::core::Rect& area,
+    float x, float y);
+
 }  // namespace qizheng::app

@@ -275,8 +275,8 @@ ctest --test-dir build-app --output-on-failure
   十一曜表（含庙旺）、方向键切换时支/身宫法、`[`/`]` 与 `,`/`.` 的应用内
   步进年柱/月支、面板年/月/时步进按钮、显式 TDB/UT1、`--utc`/`--ut1`
   民用时刻、干支下拉选择器、七政/西洋/比较盘星曜点选提示、七政星格外环、
-  神煞环、流年神煞环、大限起岁环与二十八宿带点击提示、星盘/四柱时刻
-  滚轮日/时步进、时支参数与 PNG
+  神煞环、流年神煞环、大限起岁环、二十八宿带与十二宫环标签点击提示、
+  星盘/四柱时刻滚轮日/时步进、时支参数与 PNG
   快照；左侧显示命身、图例、神煞规则（六条）、分组星格摘要、卦气与说明，
   盘圈另有星格外环，右侧显示十一曜、十八化曜（三列）、
   其余二十四表（六列四行）、四规则与快捷键，四凶行用危险色。流年页
@@ -343,7 +343,7 @@ ctest --test-dir build-app --output-on-failure
   编辑、Tab/Shift+Tab、基准/宫制/昼夜分段、星盘/四柱时刻滚轮日/时步进、
   年柱两步菜单与月支/时支菜单、选择器禁用与菜单关闭、七政/西洋星曜
   圆点点选提示（含双轮内外圈与比较盘双列）与七政星格外环、神煞环、
-  流年神煞环、大限起岁环、二十八宿带提示、
+  流年神煞环、大限起岁环、二十八宿带与十二宫环标签提示、
   四柱用时解析/四柱摘要/锁定标记、
   显式年柱/月支/时支的中文与拼音解析、无效六十甲子/月支/时支错误、四柱用时优先、
   卦气昼夜与 `guaqi_text`、神煞 99 表数量与关键索引/取值、盘圈神煞环
@@ -599,9 +599,9 @@ ctest --test-dir build-app --output-on-failure
   应用内四柱用时已实现，但星盘时刻与四柱用时仍独立，统一本地出生时间、
   时区/DST/真太阳时尚未实现；时刻按钮步进、圆盘其余环层交互
   （七政、西洋单/双轮与比较盘双列星曜圆点点击提示、七政星格外环、
-  神煞环、流年神煞环、大限起岁环与二十八宿带提示已由
-  ADR-0124/ADR-0125/ADR-0126/ADR-0127/ADR-0128/ADR-0129/ADR-0130/ADR-0131
-  实现，其余标签/悬停尚未实现）、应用安装与
+  神煞环、流年神煞环、大限起岁环、二十八宿带与十二宫环标签提示已由
+  ADR-0124/ADR-0125/ADR-0126/ADR-0127/ADR-0128/ADR-0129/ADR-0130/ADR-0131/
+  ADR-0132 实现，其余标签/悬停尚未实现）、应用安装与
   视觉回归也尚未
   实现；盘种菜单、西洋
   本命盘单页与时间/地点输入面板、太阳/太阴返照盘、流年叠盘领域与
@@ -624,6 +624,26 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政十二宫环标签点击提示（2026-12-26，已实现）**：
+  `wheel_house_ring_tip_at` 只命中宫环 `0.17R–0.34R`，按
+  `palace_start_longitudes_deg` 的宫界扇区确定宫支，并以标签半径中点
+  区分三排：宫支排返回“宫支 · 宫支 · 宫主 · 卦”，星座排返回“星座 ·
+  星座名 · 宫支”，宫位排返回“宫位 · 宫名 · 宫支 · 宫主”；映射使用
+  `branch_ruler`、`branch_trigram`、`zodiac_label_for_branch`、
+  `house_of` 与 `house_name`。`qizheng_house_ring_tip_at` 经
+  `fit_page_viewport` 换算窗口坐标；外壳在七政页面依次检查星曜圆点、
+  星格外环、神煞命中矩形、起岁标签、宿带与宫环，复用
+  `state.wheel_tip`/浮层/清除规则。`qizheng.app` 对十二宫支在
+  `0.215R`、`0.260R`、`0.305R` 分别核对三排提示，圆心 `0.10R`、
+  `0.40R` 与 (10,50) 未命中，外壳点击/清空通过；真实 LAP 点击宫支排
+  子支 (746.80,418.42) 得“宫支 · 子 · 宫主 土 · 卦 坎”，星座排申支
+  (810.84,548.40) 得“星座 · 双子 · 宫支 申”，宫位排命宫
+  (810.98,564.02) 得“宫位 · 命宫 · 宫支 申 · 宫主 水”，圆心与
+  (10,50) 均为空。既有七政、西洋与比较盘截图不变，新增宫环提示截图。
+  来源：`app/src/wheel.*`、`app/src/page.*`、`app/src/shell.cpp`、
+  `app/tests/app_test.cpp`；决定见
+  [ADR-0132](docs/adr/0132-qizheng-house-ring-tip.md)、
+  `docs/APP.md`、`docs/LAP.md`、`docs/JAVA-RENDERING.md` 与 `README.md`。
 - **七政二十八宿带点击提示（2026-12-26，已实现）**：
   `wheel_mansion_tip_at` 只命中宿带 `0.36R–0.45R`，把指针屏幕角换算回
   黄经 `normalize_degrees(270 - theta)`，与
@@ -2947,4 +2967,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0129](docs/adr/0129-qizheng-flow-shensha-ring-tip.md)
 - [ADR-0130](docs/adr/0130-qizheng-limit-ring-tip.md)
 - [ADR-0131](docs/adr/0131-qizheng-mansion-band-tip.md)
+- [ADR-0132](docs/adr/0132-qizheng-house-ring-tip.md)
 - [NOTICE.md](NOTICE.md)

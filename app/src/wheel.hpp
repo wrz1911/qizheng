@@ -67,4 +67,11 @@ limit_ring_age_angle(const ChartViewModel& view, double age);
     const ChartViewModel& view, float cx, float cy, float radius,
     float scale, float x, float y);
 
+/// 在给定圆心的页面坐标中命中十二宫环（`0.17R–0.34R`），按宫界扇区与
+/// 半径区分三排：宫支排返回“宫支 · 宫支 · 宫主 · 卦”，星座排返回
+/// “星座 · 星座名 · 宫支”，宫位排返回“宫位 · 宫名 · 宫支 · 宫主”。
+[[nodiscard]] std::optional<std::string> wheel_house_ring_tip_at(
+    const ChartViewModel& view, float cx, float cy, float radius,
+    float scale, float x, float y);
+
 }  // namespace qizheng::app

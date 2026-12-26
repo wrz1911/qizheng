@@ -540,6 +540,127 @@ int main() {
             ++failures;
         }
     }
+    {
+        const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
+        const qizheng::app::PageViewport viewport =
+            qizheng::app::fit_page_viewport(area.width, area.height);
+        const double cx =
+            viewport.x +
+            qizheng::app::kPageWheelCx * viewport.scale;
+        const double cy =
+            area.y + viewport.y +
+            qizheng::app::kPageWheelCy * viewport.scale;
+        const auto ring_point = [&](std::size_t index,
+                                    double radius_factor) {
+            const double start =
+                view->palace_start_longitudes_deg[index];
+            const double end =
+                view->palace_start_longitudes_deg[
+                    (index + qizheng::kEarthlyBranchCount - 1) %
+                    qizheng::kEarthlyBranchCount];
+            double width = std::fmod(end - start, 360.0);
+            if (width < 0.0) {
+                width += 360.0;
+            }
+            double theta =
+                std::fmod(270.0 - (start + width * 0.5), 360.0);
+            if (theta < 0.0) {
+                theta += 360.0;
+            }
+            const double rad =
+                theta * 3.14159265358979323846 / 180.0;
+            const double r =
+                qizheng::app::kPageWheelRadius * viewport.scale *
+                radius_factor;
+            return std::pair{
+                static_cast<float>(cx + r * std::sin(rad)),
+                static_cast<float>(cy - r * std::cos(rad))};
+        };
+        bool all_layers = true;
+        for (std::size_t index = 0;
+             index < qizheng::kEarthlyBranchCount; ++index) {
+            const auto branch =
+                static_cast<qizheng::EarthlyBranch>(index);
+            const auto house = qizheng::house_of(
+                branch, view->chart.life.palace);
+            const auto [bx, by] = ring_point(index, 0.215);
+            const auto [zx, zy] = ring_point(index, 0.260);
+            const auto [hx, hy] = ring_point(index, 0.305);
+            const auto branch_tip =
+                qizheng::app::qizheng_house_ring_tip_at(
+                    *view, area, bx, by);
+            const auto zodiac_tip =
+                qizheng::app::qizheng_house_ring_tip_at(
+                    *view, area, zx, zy);
+            const auto house_tip =
+                qizheng::app::qizheng_house_ring_tip_at(
+                    *view, area, hx, hy);
+            if (!branch_tip || !zodiac_tip || !house_tip ||
+                !contains(*branch_tip, "宫支") ||
+                !contains(*branch_tip,
+                          qizheng::branch_name(branch)) ||
+                !contains(*branch_tip, "宫主") ||
+                !contains(*branch_tip, "卦") ||
+                !contains(*zodiac_tip, "星座") ||
+                !contains(
+                    *zodiac_tip,
+                    qizheng::app::zodiac_label_for_branch(branch)) ||
+                !contains(*zodiac_tip, "宫支") ||
+                !contains(*zodiac_tip,
+                          qizheng::branch_name(branch)) ||
+                !contains(*house_tip, "宫位") ||
+                !contains(*house_tip, "宫支") ||
+                !contains(*house_tip, "宫主") || !house ||
+                !contains(*house_tip,
+                          qizheng::house_name(*house))) {
+                all_layers = false;
+            }
+        }
+        const auto [bx, by] = ring_point(0, 0.305);
+        if (!all_layers ||
+            qizheng::app::qizheng_house_ring_tip_at(
+                *view, area, 10.0f, 50.0f) ||
+            qizheng::app::qizheng_house_ring_tip_at(
+                *view, area,
+                static_cast<float>(cx),
+                static_cast<float>(
+                    cy - qizheng::app::kPageWheelRadius *
+                             viewport.scale * 0.10)) ||
+            qizheng::app::qizheng_house_ring_tip_at(
+                *view, area,
+                static_cast<float>(cx),
+                static_cast<float>(
+                    cy - qizheng::app::kPageWheelRadius *
+                             viewport.scale * 0.40))) {
+            std::puts("house ring tip hit/miss mismatch");
+            ++failures;
+        }
+        qizheng::app::ShellState tip_state;
+        tip_state.page_area = area;
+        qizheng::app::ShellViews tip_views;
+        tip_views.qizheng = &*view;
+        libliui::core::PointerEvent tip_press;
+        tip_press.type =
+            libliui::core::PointerEventType::press;
+        tip_press.button = libliui::core::PointerButton::left;
+        tip_press.x = bx;
+        tip_press.y = by;
+        if (!qizheng::app::handle_shell_pointer(
+                tip_state, tip_views, tip_press) ||
+            !contains(tip_state.wheel_tip, "宫位") ||
+            !contains(tip_state.wheel_tip, "宫支")) {
+            std::puts("shell house ring tip did not open");
+            ++failures;
+        }
+        tip_press.x = 10.0f;
+        tip_press.y = 50.0f;
+        if (!qizheng::app::handle_shell_pointer(
+                tip_state, tip_views, tip_press) ||
+            !tip_state.wheel_tip.empty()) {
+            std::puts("shell house ring tip did not clear");
+            ++failures;
+        }
+    }
     const auto jd_tt = qizheng::tt_jd_from_tdb(kJd);
     if (!jd_tt) {
         std::fprintf(stderr, "TT: %s\n", jd_tt.error().c_str());

@@ -1958,4 +1958,77 @@ std::optional<std::string> wheel_mansion_tip_at(
     return std::nullopt;
 }
 
+std::optional<std::string> wheel_house_ring_tip_at(
+    const ChartViewModel& view, float cx, float cy, float radius,
+    float scale, float x, float y) {
+    if (!(radius > 0.0f) || !(scale > 0.0f) ||
+        !std::isfinite(cx) || !std::isfinite(cy) ||
+        !std::isfinite(x) || !std::isfinite(y)) {
+        return std::nullopt;
+    }
+    const WheelGeometry geometry =
+        geometry_for(cx, cy, radius, scale,
+                     view.flow_age.has_value());
+    const double dx = static_cast<double>(x) - cx;
+    const double dy = static_cast<double>(y) - cy;
+    const double distance = std::hypot(dx, dy);
+    if (!(distance >= geometry.house_ring_inner) ||
+        !(distance <= geometry.house_ring_outer) ||
+        distance == 0.0) {
+        return std::nullopt;
+    }
+    double theta_deg = std::atan2(dx, -dy) * 180.0 / kPi;
+    if (theta_deg < 0.0) {
+        theta_deg += 360.0;
+    }
+    const double lambda = normalize_degrees(270.0 - theta_deg);
+    for (std::size_t index = 0; index < kEarthlyBranchCount;
+         ++index) {
+        const double start =
+            view.palace_start_longitudes_deg[index];
+        const double end =
+            view.palace_start_longitudes_deg[
+                (index + kEarthlyBranchCount - 1) %
+                kEarthlyBranchCount];
+        const double width = normalize_degrees(end - start);
+        if (width <= 0.0) {
+            continue;
+        }
+        if (normalize_degrees(lambda - start) > width + 1e-9) {
+            continue;
+        }
+        const auto branch = static_cast<EarthlyBranch>(index);
+        const auto ruler = branch_ruler(branch);
+        if (!ruler) {
+            return std::nullopt;
+        }
+        const std::string branch_text{branch_name(branch)};
+        const double branch_threshold =
+            0.5 * (geometry.branch_label_radius +
+                   geometry.zodiac_label_radius);
+        const double zodiac_threshold =
+            0.5 * (geometry.zodiac_label_radius +
+                   geometry.house_label_radius);
+        if (distance < branch_threshold) {
+            return "宫支 · " + branch_text + " · 宫主 " +
+                   std::string{chart_body_name(*ruler)} + " · 卦 " +
+                   std::string{branch_trigram(branch)};
+        }
+        if (distance < zodiac_threshold) {
+            return "星座 · " +
+                   std::string{zodiac_label_for_branch(branch)} +
+                   " · 宫支 " + branch_text;
+        }
+        const auto house =
+            house_of(branch, view.chart.life.palace);
+        if (!house) {
+            return std::nullopt;
+        }
+        return "宫位 · " + std::string{house_name(*house)} +
+               " · 宫支 " + branch_text + " · 宫主 " +
+               std::string{chart_body_name(*ruler)};
+    }
+    return std::nullopt;
+}
+
 }  // namespace qizheng::app
