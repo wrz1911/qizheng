@@ -5748,6 +5748,179 @@ int main() {
         }
     }
 
+    {
+        const auto western_tt = qizheng::tt_jd_from_tdb(kJd);
+        const auto western_ut1 = qizheng::ut1_jd_from_tdb(kJd);
+        if (!western_tt || !western_ut1) {
+            std::puts("relocation JPL time conversion failed");
+            ++failures;
+        } else {
+            const qizheng::GeoLocation beijing{
+                39.9042, 116.4074};
+            const qizheng::GeoLocation new_york{
+                40.7128, -74.0060};
+            const qizheng::western::ChartRequest natal_request{
+                kJd, *western_ut1, *western_tt, beijing};
+            const auto natal = qizheng::western::build_chart(
+                *ephemeris, natal_request);
+            if (!natal) {
+                std::fprintf(
+                    stderr, "relocation JPL natal: %s\n",
+                    natal.error().c_str());
+                ++failures;
+            } else {
+                const auto relocated =
+                    qizheng::western::build_relocation_chart(
+                        *ephemeris, *natal, new_york);
+                const auto direct =
+                    qizheng::western::build_chart(
+                        *ephemeris,
+                        qizheng::western::ChartRequest{
+                            kJd, *western_ut1, *western_tt,
+                            new_york});
+                if (!relocated || !direct) {
+                    std::fprintf(
+                        stderr, "relocation JPL: %s\n",
+                        relocated ? direct.error().c_str()
+                                  : relocated.error().c_str());
+                    ++failures;
+                } else {
+                    bool valid =
+                        relocated->request.jd_tdb ==
+                            natal->request.jd_tdb &&
+                        relocated->request.jd_ut1 ==
+                            natal->request.jd_ut1 &&
+                        relocated->request.jd_tt ==
+                            natal->request.jd_tt &&
+                        near(
+                            relocated->request.location
+                                .latitude_deg,
+                            new_york.latitude_deg, 0.0) &&
+                        near(
+                            relocated->request.location
+                                .longitude_deg,
+                            new_york.longitude_deg, 0.0) &&
+                        relocated->request.options
+                                .house_system ==
+                            natal->request.options
+                                .house_system &&
+                        near(
+                            relocated->request.options
+                                .aspect_orbs.sextile_deg,
+                            natal->request.options
+                                .aspect_orbs.sextile_deg,
+                            0.0) &&
+                        near(
+                            relocated->angles.ascendant_deg,
+                            direct->angles.ascendant_deg,
+                            1e-12) &&
+                        near(
+                            relocated->angles.midheaven_deg,
+                            direct->angles.midheaven_deg,
+                            1e-12) &&
+                        !near(
+                            relocated->angles.ascendant_deg,
+                            natal->angles.ascendant_deg,
+                            1e-3);
+                    for (std::size_t index = 0;
+                         valid &&
+                         index < qizheng::western::kBodyCount;
+                         ++index) {
+                        const auto& actual =
+                            relocated->bodies[index];
+                        const auto& original =
+                            natal->bodies[index];
+                        valid = valid &&
+                            near(
+                                actual.ecliptic.longitude_deg,
+                                original.ecliptic.longitude_deg,
+                                1e-12) &&
+                            near(
+                                actual.ecliptic.latitude_deg,
+                                original.ecliptic.latitude_deg,
+                                1e-12) &&
+                            near(
+                                actual.longitude_speed_deg_per_day,
+                                original.longitude_speed_deg_per_day,
+                                1e-12) &&
+                            actual.house ==
+                                direct->bodies[index].house;
+                    }
+                    for (std::size_t index = 0;
+                         valid &&
+                         index <
+                             relocated->houses
+                                 .cusp_longitudes_deg.size();
+                         ++index) {
+                        valid = valid &&
+                            near(
+                                relocated->houses
+                                    .cusp_longitudes_deg[index],
+                                direct->houses
+                                    .cusp_longitudes_deg[index],
+                                1e-12);
+                    }
+                    valid = valid &&
+                        relocated->aspects.size() ==
+                            natal->aspects.size();
+                    for (std::size_t index = 0;
+                         valid &&
+                         index < natal->aspects.size();
+                         ++index) {
+                        const auto& actual =
+                            relocated->aspects[index];
+                        const auto& original =
+                            natal->aspects[index];
+                        valid = valid &&
+                            actual.first == original.first &&
+                            actual.second == original.second &&
+                            actual.kind == original.kind &&
+                            near(actual.exact_angle_deg,
+                                 original.exact_angle_deg,
+                                 1e-12) &&
+                            near(actual.separation_deg,
+                                 original.separation_deg,
+                                 1e-12) &&
+                            near(actual.orb_deg,
+                                 original.orb_deg, 1e-12);
+                    }
+                    valid = valid &&
+                        near(
+                            natal->request.location.latitude_deg,
+                            beijing.latitude_deg, 0.0) &&
+                        near(
+                            natal->request.location.longitude_deg,
+                            beijing.longitude_deg, 0.0);
+                    bool house_changed = false;
+                    for (std::size_t index = 0;
+                         index < qizheng::western::kBodyCount;
+                         ++index) {
+                        if (natal->bodies[index].house !=
+                            relocated->bodies[index].house) {
+                            house_changed = true;
+                        }
+                    }
+                    valid = valid && house_changed;
+                    if (!valid) {
+                        std::puts(
+                            "relocation chart JPL mismatch");
+                        ++failures;
+                    }
+                }
+                failures += expect_error(
+                    "relocation JPL invalid latitude",
+                    qizheng::western::build_relocation_chart(
+                        *ephemeris, *natal,
+                        qizheng::GeoLocation{90.0, 0.0}));
+                failures += expect_error(
+                    "relocation JPL polar Placidus",
+                    qizheng::western::build_relocation_chart(
+                        *ephemeris, *natal,
+                        qizheng::GeoLocation{70.0, 0.0}));
+            }
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d chart JPL test(s) failed\n", failures);
         return 1;

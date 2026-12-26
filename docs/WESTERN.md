@@ -187,6 +187,26 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
 上升/中天、宫头、十曜位置与相位列表。位置或速度错误按星体名返回；
 相位容许度为负或非有限、地点非法时在调用 provider 前报错。
 
+### 重置盘（relocation chart）
+
+`western::build_relocation_chart(provider, natal, new_location)` 由已建本命
+盘构建换地点盘：
+
+- 复制 `natal.request` 的 `jd_tdb`、`jd_ut1`、`jd_tt` 与 `ChartOptions`
+  （宫制与全部相位容许度），仅替换 `location` 为 `new_location`，再调用
+  `build_chart`；
+- 结果的 `request.location` 为新地点；上升、中天、十二宫头与每颗星的
+  落宫按新地点重算；星体黄经/黄纬、速度/逆行与相位由同一 provider 在
+  同一时刻重建，应与本命一致；不修改输入 `natal`；
+- 新地点经度须有限、纬度须位于 `(-90, 90)`；provider 失败、时间非法或
+  新地点下排盘失败（如极区 Placidus）时返回错误，错误带
+  `relocation chart:` 前缀（地点校验错误除外）。不静默改用其他宫制或
+  其他地点；
+- 不处理时区/DST/真太阳时、城市库、迁移地点的流年/推运/三限/返照或
+  解释文本，不新增盘种、界面或 LAP。调用方若需要其他宫制，须先在
+  `ChartRequest` 中显式选择并重建本命，再调用本函数。见
+  [ADR-0176](adr/0176-western-relocation-chart.md)。
+
 ### 福点（Part of Fortune）
 
 `western::part_of_fortune(chart)` 从已建 `Chart` 求福点黄经（`[0, 360)`）：
@@ -1186,6 +1206,12 @@ const qizheng::western::ChartRequest request{
     jd_tdb, jd_ut1, jd_tt, location};
 const qizheng::western::Chart chart =
     *qizheng::western::build_chart(provider, request);
+
+// 重置盘：保持本命时刻与选项，仅更换地点；上升/中天/宫头与落宫重算。
+const qizheng::GeoLocation new_location{40.7128, -74.0060};
+const auto relocated_chart =
+    *qizheng::western::build_relocation_chart(provider, chart, new_location);
+
 const double fortune = *qizheng::western::part_of_fortune(chart);
 
 // 七赫尔墨斯点：固定顺序为福点、精神点、爱欲点、必然点、勇气点、
@@ -1370,6 +1396,14 @@ const qizheng::western::CompositeChart composite =
     10–12 年各由 1 条增至 2 条（半六合与六合同刻）；三类搜索的负可选
     容许度均返回错误；
   - 相位选择与自定义容许度见 `western_test.cpp`。
+- 重置盘（ADR-0176）：
+  - 桩盘以同一时刻、自定义 Equal 宫制与六合容许度、北京地点构建本命，
+    换到纽约后核对请求时刻/宫制/容许度保持不变、星体与相位不变，
+    上升/中天/宫头/落宫与直接 `build_chart` 新地点结果一致；核对本命盘
+    对象未被修改；
+  - 真实 DE440s 以北京本命→纽约重置盘复核同类不变项与差异项，并覆盖
+    非法地点与新地点下极区 Placidus 的错误路径；
+  - 错误路径另覆盖 provider 失败与非有限本命时刻。
 - 福点（ADR-0064）：以人工盘（升 100°、日 0°、月 90°、赤道地点）核对
   日生 190°、夜生 10°（阈值 `1e-10°`），并核对非法黄赤交角报错。
 - 七赫尔墨斯点（ADR-0159）：
@@ -1680,6 +1714,9 @@ const qizheng::western::CompositeChart composite =
   自身速度/宫头/角度或方向星体间相位）；太阳弧相位范围搜索领域
   （`find_solar_arc_aspects`）与应用层搜索面板已实现；比较盘页面已由
   ADR-0076 接入；主限等西洋盘种尚未接入；
+- 重置盘领域 API 已实现（ADR-0176）：同出生时刻与选项、仅换地点重建
+  上升/中天、宫头与落宫；尚未接入盘面、输入面板或 LAP；不含迁移地点的
+  流年/推运/三限/返照或解释文本；
 - 三限推运时间键（T I）已有独立领域 API（ADR-0175）：默认
   1 天 = 1 回归月（27.321582 天），可覆盖月长与推进率并支持逆向；尚未
   接入盘面或 LAP；不含三限盘种、三限相位范围搜索、T II/minor/quaternary

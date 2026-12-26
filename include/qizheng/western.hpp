@@ -229,6 +229,20 @@ struct Chart {
 [[nodiscard]] std::expected<Chart, std::string>
 build_chart(const EphemerisProvider& provider, const ChartRequest& request);
 
+/// 由已建本命盘构建重置盘（relocation chart）。
+///
+/// 重置盘保持本命请求的 `jd_tdb`、`jd_ut1`、`jd_tt` 与 `ChartOptions`
+/// （宫制与相位容许度），只把观测地点替换为 `new_location`，再按该地点
+/// 重算上升、中天、十二宫头与星体落宫；星体位置、速度与相位由同一
+/// provider 在同一时刻重建，应与本命一致。不修改 `natal`，不处理
+/// 时区/DST/真太阳时、城市库、迁移地点的流年/推运/三限/返照或解释文本。
+/// 新地点非法、provider 失败或新地点下排盘失败（如极区 Placidus）时返回
+/// 错误。不新增盘种、界面或 LAP，调用方需自行决定如何显示与命名。
+[[nodiscard]] std::expected<Chart, std::string>
+build_relocation_chart(const EphemerisProvider& provider,
+                       const Chart& natal,
+                       const GeoLocation& new_location);
+
 /// 福点（Part of Fortune）：日生为上升 + 月 − 日，夜生为上升 + 日 − 月，
 /// 均归一到 [0, 360)。日夜按太阳几何高度是否大于 0° 判定（不计算视差、
 /// 大气折射或太阳上缘）；`chart` 必须含太阳、月亮位置、上升点、真黄赤

@@ -7189,6 +7189,177 @@ int main() {
         }
     }
 
+    {
+        qizheng::western::ChartOptions relocation_options;
+        relocation_options.house_system =
+            qizheng::western::HouseSystem::Equal;
+        relocation_options.aspect_orbs.sextile_deg = 3.0;
+        const auto natal_chart = qizheng::western::build_chart(
+            provider,
+            qizheng::western::ChartRequest{
+                kStubBaseJd, 2460889.0000007767,
+                2460889.0008007409, beijing,
+                relocation_options});
+        if (!natal_chart) {
+            std::fprintf(stderr, "relocation natal: %s\n",
+                         natal_chart.error().c_str());
+            ++failures;
+        } else {
+            const qizheng::GeoLocation new_location{
+                40.7128, -74.0060};
+            const auto relocated =
+                qizheng::western::build_relocation_chart(
+                    provider, *natal_chart, new_location);
+            const auto direct = qizheng::western::build_chart(
+                provider,
+                qizheng::western::ChartRequest{
+                    kStubBaseJd, 2460889.0000007767,
+                    2460889.0008007409, new_location,
+                    relocation_options});
+            if (!relocated || !direct) {
+                std::fprintf(
+                    stderr, "relocation chart: %s\n",
+                    relocated ? direct.error().c_str()
+                              : relocated.error().c_str());
+                ++failures;
+            } else {
+                bool valid =
+                    relocated->request.jd_tdb ==
+                        natal_chart->request.jd_tdb &&
+                    relocated->request.jd_ut1 ==
+                        natal_chart->request.jd_ut1 &&
+                    relocated->request.jd_tt ==
+                        natal_chart->request.jd_tt &&
+                    near_abs(
+                        relocated->request.location.latitude_deg,
+                        new_location.latitude_deg, 0.0) &&
+                    near_abs(
+                        relocated->request.location.longitude_deg,
+                        new_location.longitude_deg, 0.0) &&
+                    relocated->request.options.house_system ==
+                        qizheng::western::HouseSystem::Equal &&
+                    near_abs(
+                        relocated->request.options.aspect_orbs
+                            .sextile_deg,
+                        3.0, 0.0) &&
+                    near_angle(relocated->angles.ascendant_deg,
+                               direct->angles.ascendant_deg,
+                               1e-12) &&
+                    near_angle(relocated->angles.midheaven_deg,
+                               direct->angles.midheaven_deg,
+                               1e-12) &&
+                    !near_angle(
+                        relocated->angles.ascendant_deg,
+                        natal_chart->angles.ascendant_deg,
+                        1e-3);
+                for (std::size_t index = 0;
+                     valid &&
+                     index < qizheng::western::kBodyCount;
+                     ++index) {
+                    const auto& actual =
+                        relocated->bodies[index];
+                    const auto& natal =
+                        natal_chart->bodies[index];
+                    valid = valid &&
+                        near_abs(actual.ecliptic.longitude_deg,
+                                 natal.ecliptic.longitude_deg,
+                                 1e-12) &&
+                        near_abs(actual.ecliptic.latitude_deg,
+                                 natal.ecliptic.latitude_deg,
+                                 1e-12) &&
+                        near_abs(
+                            actual.longitude_speed_deg_per_day,
+                            natal.longitude_speed_deg_per_day,
+                            1e-12) &&
+                        actual.house ==
+                            direct->bodies[index].house;
+                }
+                for (std::size_t index = 0;
+                     valid &&
+                     index <
+                         relocated->houses.cusp_longitudes_deg
+                             .size();
+                     ++index) {
+                    valid = valid &&
+                        near_angle(
+                            relocated->houses
+                                .cusp_longitudes_deg[index],
+                            direct->houses
+                                .cusp_longitudes_deg[index],
+                            1e-12);
+                }
+                valid = valid &&
+                    relocated->aspects.size() ==
+                        natal_chart->aspects.size();
+                for (std::size_t index = 0;
+                     valid &&
+                     index < natal_chart->aspects.size();
+                     ++index) {
+                    const auto& actual =
+                        relocated->aspects[index];
+                    const auto& natal =
+                        natal_chart->aspects[index];
+                    valid = valid &&
+                        actual.first == natal.first &&
+                        actual.second == natal.second &&
+                        actual.kind == natal.kind &&
+                        near_abs(actual.exact_angle_deg,
+                                 natal.exact_angle_deg,
+                                 1e-12) &&
+                        near_abs(actual.separation_deg,
+                                 natal.separation_deg,
+                                 1e-12) &&
+                        near_abs(actual.orb_deg,
+                                 natal.orb_deg, 1e-12);
+                }
+                valid = valid &&
+                    near_abs(
+                        natal_chart->request.location.latitude_deg,
+                        beijing.latitude_deg, 0.0) &&
+                    near_abs(
+                        natal_chart->request.location.longitude_deg,
+                        beijing.longitude_deg, 0.0);
+                bool house_changed = false;
+                for (std::size_t index = 0;
+                     index < qizheng::western::kBodyCount;
+                     ++index) {
+                    if (natal_chart->bodies[index].house !=
+                        relocated->bodies[index].house) {
+                        house_changed = true;
+                    }
+                }
+                valid = valid && house_changed;
+                if (!valid) {
+                    std::puts("relocation chart stub mismatch");
+                    ++failures;
+                }
+            }
+            failures += expect_error(
+                "relocation invalid latitude",
+                qizheng::western::build_relocation_chart(
+                    provider, *natal_chart,
+                    qizheng::GeoLocation{90.0, 0.0}));
+            failures += expect_error(
+                "relocation non-finite longitude",
+                qizheng::western::build_relocation_chart(
+                    provider, *natal_chart,
+                    qizheng::GeoLocation{0.0, std::nan("")}));
+            StubProvider relocation_failure;
+            relocation_failure.fail_pluto = true;
+            failures += expect_error(
+                "relocation provider failure",
+                qizheng::western::build_relocation_chart(
+                    relocation_failure, *natal_chart,
+                    new_location));
+            auto bad_natal = *natal_chart;
+            bad_natal.request.jd_tdb = std::nan("");
+            failures += expect_error(
+                "relocation non-finite natal time",
+                qizheng::western::build_relocation_chart(
+                    provider, bad_natal, new_location));
+        }
+    }
+
     struct MinorAspectCase {
         qizheng::western::AspectKind kind;
         double exact_angle_deg;

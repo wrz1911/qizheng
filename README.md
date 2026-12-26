@@ -66,6 +66,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 太阳出没与行星时领域 API（位于星历目标，未接入盘面）、
 > 月相时刻领域 API（未接入盘面）、
 > 星体升落与中天领域 API（位于星历目标，未接入盘面）、
+> 重置盘领域 API（未接入盘面）、
 > 三限推运 T I 时间键领域 API（未接入盘面）、
 > 法达主/子周期领域 API（未接入盘面）、
 > 小限年度/月度/日度领域 API（未接入盘面）、
@@ -160,6 +161,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 太阳出没与行星时领域：在 `qizheng/planetary_hours.hpp`（`qizheng_ephemeris` 目标）新增 `Weekday`、`SolarTimesOptions`、`SolarDayTimes`、`PlanetaryHour`、`PlanetaryHoursSet`、`weekday_name`、`solar_day_times` 与 `planetary_hours`；实现太阳日出/日落/下一次日出/上中天与 24 个不等长行星时（含日主与当前时）；默认太阳高度阈值 -0.8333° 可覆盖；需链接 `Qizheng::Ephemeris` 或 `Qizheng::Full`；不改 `Chart`、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0172](docs/adr/0172-western-planetary-hours.md)；
 - [x] 月相时刻领域：新增 `LunarPhaseKind`、`LunarPhaseEvent`、`lunar_phase_times` 与 `lunar_phase_name`；由日月视黄经差搜索新月 0°、上弦 90°、满月 180°、下弦 270°，按 0.25 天采样并二分细化，范围包含两端且窗口不超过 400 天；位于 `qizheng_core`，不依赖 UT1/TT；不改 `Chart`、相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0173](docs/adr/0173-western-lunar-phase-times.md)；
 - [x] 星体升落与中天领域：在 `qizheng/planetary_hours.hpp`（`qizheng_ephemeris` 目标）新增 `RiseSetEventKind`、`RiseSetEvent`、`RiseSetOptions`、`RiseSetWindowState`、`RiseSetResult` 与 `rise_set_events`；实现太阳、月球与水星至冥王星的升起/落下/上中天/下中天，默认阈值按太阳 -0.8333°、月球 0.7275π−0.5667°、其他星体 -0.5667°，可覆盖；窗口不超过 32 天，按 0.01 天采样并对上下中天补查掠地升落；不改 `Chart`、相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0174](docs/adr/0174-western-rise-set-transits.md)；
+- [x] 西洋重置盘领域：新增 `build_relocation_chart(provider, natal, new_location)`；以本命请求的同一 TDB/UT1/TT 与 `ChartOptions`、仅替换地点重建盘；星体位置/速度与相位不变，上升/中天、十二宫头与落宫按新地点重算；不修改本命盘、`Chart` 已有字段、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0176](docs/adr/0176-western-relocation-chart.md)；
 - [x] 西洋古典尊贵（Essential Dignities）领域：新增 `ClassicalRuler`、`TriplicitySystem`、`TermSystem`、`DignityOptions`、`TriplicityRulers`、`ClassicalDignity`、`ClassicalDignitySet`、`classical_dignities` 与 `classical_ruler_name`；实现七古典行星的庙、旺、三分、界、十度与陷、弱；三分支持多罗修斯/托勒密体系，界支持埃及/托勒密体系，十度采用迦勒底顺序；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0163](docs/adr/0163-western-essential-dignities.md)；
 - [x] 西洋接纳（Reception）领域：新增 `ReceptionDignity`、`ReceptionOptions`、`Reception`、`MutualReception`、`ReceptionSet`、`receptions` 与 `reception_dignity_name`；实现七古典行星之间按庙、旺、三分、界、十度的有向接纳与互惠接纳；默认不要求相位，可由 `require_aspect` 开启并按 `AspectOrbs` 匹配；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0166](docs/adr/0166-western-receptions.md)；
 - [x] 西洋尊贵评分与宫神星领域：新增 `DignityScore`、`DignityScoreSet`、`dignity_scores`、`SyzygyKind`、`PrenatalSyzygy`、`prenatal_syzygy`、`AlmutenPlaceKind`、`AlmutenPlace`、`AlmutenFigurisSet` 与 `almuten_figuris`；实现 Lilly 尊贵评分、出生前朔望搜索，以及太阳、月亮、上升、福点、朔望五处宫神星；朔望采用月亮黄经；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0167](docs/adr/0167-western-dignity-scores-almuten.md)；
@@ -293,6 +295,10 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - `qizheng::western::ChartRequest` / `Chart` / `build_chart(...)`：
   十曜视位置、速度/逆行、热带星座、主相位与可选次相位、宫头与落宫；
   `ChartOptions` 显式选择宫制与 `AspectOrbs`；见 [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::build_relocation_chart(provider, natal, new_location)`：
+  保持本命请求的 TDB/UT1/TT 与 `ChartOptions`，仅更换地点重建重置盘；
+  星体与相位不变，上升/中天、宫头与落宫按新地点重算；不修改本命盘；
+  见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::part_of_fortune(chart)`：由已建西文盘求福点黄经；
   日生用上升＋月－日、夜生用上升＋日－月，日夜按太阳几何高度判定；见
   [docs/WESTERN.md](docs/WESTERN.md)；
@@ -690,6 +696,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0173](docs/adr/0173-western-lunar-phase-times.md)：西洋月相时刻
 - [ADR-0174](docs/adr/0174-western-rise-set-transits.md)：西洋星体升落与中天
 - [ADR-0175](docs/adr/0175-western-tertiary-progression-time-key.md)：西洋三限推运时间键（T I）
+- [ADR-0176](docs/adr/0176-western-relocation-chart.md)：西洋重置盘
 - [ADR-0127](docs/adr/0127-qizheng-star-pattern-ring-tip.md)：七政星格外环标签点击提示
 - [ADR-0128](docs/adr/0128-qizheng-shensha-ring-tip.md)：七政神煞环标签点击提示
 - [ADR-0129](docs/adr/0129-qizheng-flow-shensha-ring-tip.md)：七政流年神煞环标签点击提示
@@ -716,7 +723,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/APP.md](docs/APP.md)：libliui 应用首版、构建运行、界面口径与限制
 - [docs/JAVA-RENDERING.md](docs/JAVA-RENDERING.md)：Java 版 Moira 排盘渲染的行为参考与对齐状态
 - [docs/LAP.md](docs/LAP.md)：应用 LAP 启动、语义对象、命令、输入注入与截图
-- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、上升/中天、宫位制、本命盘、返照时刻、流年叠盘与相位范围搜索、次限推运时间键、三限推运 T I 时间键、关系盘与组合中点盘（含参考地点宫头法）、太阳出没与行星时（星历目标）、月相时刻、星体升落与中天（星历目标）领域与应用返照/流年/推运/组合盘/关系盘/比较盘
+- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、上升/中天、宫位制、本命盘、重置盘、返照时刻、流年叠盘与相位范围搜索、次限推运时间键、三限推运 T I 时间键、关系盘与组合中点盘（含参考地点宫头法）、太阳出没与行星时（星历目标）、月相时刻、星体升落与中天（星历目标）领域与应用返照/流年/推运/组合盘/关系盘/比较盘
 - [docs/ASTRONOMY.md](docs/ASTRONOMY.md)：当前天文归算范围、公式与精度边界
 - [NOTICE.md](NOTICE.md)：第三方来源与许可
 

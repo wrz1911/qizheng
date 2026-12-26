@@ -1331,6 +1331,27 @@ build_chart(const EphemerisProvider& provider,
     return chart;
 }
 
+std::expected<Chart, std::string>
+build_relocation_chart(const EphemerisProvider& provider,
+                       const Chart& natal,
+                       const GeoLocation& new_location) {
+    if (!std::isfinite(new_location.longitude_deg) ||
+        !std::isfinite(new_location.latitude_deg) ||
+        !(new_location.latitude_deg > -90.0 &&
+          new_location.latitude_deg < 90.0)) {
+        return std::unexpected(
+            "relocation chart requires a valid geographic "
+            "location");
+    }
+    ChartRequest relocated = natal.request;
+    relocated.location = new_location;
+    const auto chart = build_chart(provider, relocated);
+    if (!chart) {
+        return std::unexpected("relocation chart: " + chart.error());
+    }
+    return chart;
+}
+
 namespace {
 
 [[nodiscard]] const BodyPosition* find_chart_body(

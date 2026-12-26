@@ -431,6 +431,13 @@ ctest --test-dir build-app --output-on-failure
   冥王）视位置、±0.5 天中心差分速度与逆行、热带星座/度数、主相位与
   可选次相位、`AspectOrbs`、宫头到落宫、`ChartRequest`/`Chart`/`build_chart`；
   测试见 `qizheng.western`；见 [docs/WESTERN.md](docs/WESTERN.md)；
+- 已实现西洋重置盘领域：新增
+  `build_relocation_chart(provider, natal, new_location)`；复制本命请求的
+  TDB/UT1/TT 与 `ChartOptions`，仅替换地点并调用 `build_chart`；
+  星体位置/速度与相位由同一 provider/时刻重建，上升/中天/宫头与落宫
+  按新地点重算；不修改本命盘；非法地点、provider 失败或极区宫制排盘
+  失败返回错误；不修改盘种、界面或 LAP；见
+  [ADR-0176](docs/adr/0176-western-relocation-chart.md)；
 - 已实现西洋相位扩展与可选容许度：`AspectKind` 保留原有五项并在末尾
   追加半六合 30°、半刑 45°、五分相 72°、补八分相 135°、补五分相 144°、
   梅花相 150°；`AspectOrbs` 新增六个默认空的
@@ -800,7 +807,7 @@ ctest --test-dir build-app --output-on-failure
   零警告；
 - 第三方功能缺口对照（仅调研，不复制其实现）见
   [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)：按第三方 25 个西洋
-  功能域，qizheng 为 8 个完整、12 个部分、5 个缺；七政 12 块为 8 有、
+  功能域，qizheng 为 8 个完整、13 个部分、4 个缺；七政 12 块为 8 有、
   3 部分、1 缺；Java 端盘面/交互差异另列。三家的算法、数据模型、精度
   口径与输出 schema 与本仓库完全不同；我们按新架构自研，只取功能清单，
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
@@ -809,6 +816,7 @@ ctest --test-dir build-app --output-on-failure
   交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度/日度、
   黄道释放 L1/L2、希腊十年 L1/L2、相位格局、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I 时间键（领域层）、
+  重置盘（领域层）、
   古典尊贵、评分与宫神星、接纳、映点与赤纬核心
   已在领域补齐，
   输入时区/城市库仍
@@ -865,6 +873,10 @@ ctest --test-dir build-app --output-on-failure
   `qizheng_ephemeris`）：太阳、月球与水星至冥王星的升起/落下/上中天/
   下中天，默认阈值按星体区分且可覆盖；尚未接入盘面或 LAP；不含恒星、
   时区/民用日划分、地形/逐时折射或行星视半径/视差修正；
+- 重置盘已有独立领域 API（ADR-0176）：`build_relocation_chart` 以本命
+  请求的同一 TDB/UT1/TT 与 `ChartOptions`、仅换地点重建上升/中天、宫头
+  与落宫；尚未接入盘面、输入面板或 LAP；不含迁移地点的流年/推运/三限/
+  返照页面或解释文本；
 - 三限推运 T I 时间键已有独立领域 API（ADR-0175）：`TertiaryProgressionOptions`、
   `TertiaryProgressionMoment` 与 `tertiary_progression_moment`，默认
   1 天 = 1 回归月（27.321582 天），可覆盖月长/推进率并支持逆向；尚未
@@ -939,6 +951,27 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **重置盘（Relocation Chart）（2026-12-26，已实现）**：
+  缺口对照把“重置盘”列为缺失。公开定义：出生时刻不变，星体在本命盘的
+  星座/度数与彼此相位不变，仅按新经纬度重算上升/中天与十二宫头，因而
+  落宫可改变；时区/输入层负责先固定同一出生瞬间。本轮在
+  `qizheng/western.hpp` 与 `src/western.cpp` 新增
+  `build_relocation_chart(provider, natal, new_location)`：复制本命请求的
+  TDB/UT1/TT 与 `ChartOptions`，仅替换地点并调用 `build_chart`，不修改
+  本命盘。结果保留星体/相位，上升/中天/宫头与落宫按新地点重算；新地点
+  非法、provider 失败或极区 Placidus 等排盘错误时返回错误，不静默降级。
+  不处理时区/DST/城市库、迁移地点的流年/推运/三限/返照或解释文本；
+  不新增盘种、界面或 LAP。桩测试以 Equal 宫制与自定义六合容许度核对
+  请求时刻/选项保持、星体/相位不变、角度/宫头与落宫重算并以直接
+  `build_chart` 核对，覆盖非法地点/provider 失败/非有限本命时刻；
+  真实 DE440s 以北京本命→纽约重置盘复核不变项/差异项及极区 Placidus
+  错误。来源：
+  [generateRelocationChart](https://pub.dev/documentation/roxyapi/latest/roxyapi/AstrologyApi/generateRelocationChart.html)、
+  [Relocated Chart Factory](https://github.com/g-battaglia/kerykeion/blob/b81527d689991f806f8ea991364b7c3fed4c4c41/site/docs/relocated_chart_factory.md)
+  与 [US Patent 4,304,554](http://patentimages.storage.googleapis.com/cc/ba/2f/22ae2d35e3d2f6/US4304554.pdf)；
+  决定见 [ADR-0176](docs/adr/0176-western-relocation-chart.md) 与
+  `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过。
 - **三限推运时间键（Tertiary Progression T I）（2026-12-26，已实现）**：
   缺口对照把“三限”列为缺失，当时只有次限推运时间键、盘面与相位搜索。
   公开定义：T I 为“一天代表一月”（出生后一天象征生命一个太阴月），
@@ -1412,8 +1445,8 @@ ctest --test-dir build-app --output-on-failure
   现有许可链。优先级建议：P0 宫制、相位/容许度、交点/莉莉丝、时区/城市
   库；P1 小限时度/其他日度法/中世纪、黄道释放扩展、希腊十年扩展、
   其余古典参数；行星时与升落领域已补齐，待接入盘面/LAP 与精化；
-  P2 三限盘与相位搜索（T I 时间键已有）、时空/马盘/重置/独立天象/主限/
-  泛音、恒星、ACG 与 Java 盘面补齐。详见
+  P2 三限盘与相位搜索（T I 时间键已有）、时空/马盘/重置盘页面（领域
+  API 已有）/独立天象/主限/泛音、恒星、ACG 与 Java 盘面补齐。详见
   [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)。
 - **七政当前年柱与农历月日（2026-12-26，已实现）**：
   Java `ChartData` 的 `show_now` 当前块含当前年柱、虚岁、农历月日与
@@ -4262,4 +4295,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0173](docs/adr/0173-western-lunar-phase-times.md)
 - [ADR-0174](docs/adr/0174-western-rise-set-transits.md)
 - [ADR-0175](docs/adr/0175-western-tertiary-progression-time-key.md)
+- [ADR-0176](docs/adr/0176-western-relocation-chart.md)
 - [NOTICE.md](NOTICE.md)
