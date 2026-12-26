@@ -3490,6 +3490,166 @@ int main() {
                             }
                         }
                     }
+                    {
+                        using qizheng::western::Besiegement;
+
+                        std::array<double, 7>
+                            besiege_longitudes{};
+                        bool have_besiege_bodies = true;
+                        for (std::size_t index = 0;
+                             index < 7; ++index) {
+                            bool found = false;
+                            for (const auto& row :
+                                 natal->bodies) {
+                                if (row.body !=
+                                    kClassicalBodies[index]) {
+                                    continue;
+                                }
+                                double value = std::fmod(
+                                    row.ecliptic
+                                        .longitude_deg,
+                                    360.0);
+                                if (value < 0.0) {
+                                    value += 360.0;
+                                }
+                                besiege_longitudes[index] =
+                                    value;
+                                found = true;
+                                break;
+                            }
+                            if (!found) {
+                                have_besiege_bodies = false;
+                            }
+                        }
+                        std::vector<Besiegement>
+                            expected_besiegements;
+                        if (have_besiege_bodies) {
+                            const auto normalize =
+                                [](double value) {
+                                    double result = std::fmod(
+                                        value, 360.0);
+                                    if (result < 0.0) {
+                                        result += 360.0;
+                                    }
+                                    return result;
+                                };
+                            const double mars =
+                                besiege_longitudes[4];
+                            const double saturn =
+                                besiege_longitudes[6];
+                            for (std::size_t index = 0;
+                                 index < 7; ++index) {
+                                if (index == 4 ||
+                                    index == 6) {
+                                    continue;
+                                }
+                                const double target =
+                                    besiege_longitudes[index];
+                                const double mars_behind =
+                                    normalize(target - mars);
+                                const double mars_ahead =
+                                    normalize(mars - target);
+                                const double saturn_behind =
+                                    normalize(target -
+                                              saturn);
+                                const double saturn_ahead =
+                                    normalize(saturn -
+                                              target);
+                                const bool mars_first =
+                                    mars_behind > 0.0 &&
+                                    saturn_ahead > 0.0 &&
+                                    mars_behind <= 12.0 &&
+                                    saturn_ahead <= 12.0;
+                                const bool saturn_first =
+                                    saturn_behind > 0.0 &&
+                                    mars_ahead > 0.0 &&
+                                    saturn_behind <= 12.0 &&
+                                    mars_ahead <= 12.0;
+                                if (mars_first == saturn_first) {
+                                    continue;
+                                }
+                                Besiegement event;
+                                event.target =
+                                    kClassicalBodies[index];
+                                if (mars_first) {
+                                    event.behind = Body::Mars;
+                                    event.ahead =
+                                        Body::Saturn;
+                                    event.behind_gap_deg =
+                                        mars_behind;
+                                    event.ahead_gap_deg =
+                                        saturn_ahead;
+                                } else {
+                                    event.behind =
+                                        Body::Saturn;
+                                    event.ahead = Body::Mars;
+                                    event.behind_gap_deg =
+                                        saturn_behind;
+                                    event.ahead_gap_deg =
+                                        mars_ahead;
+                                }
+                                expected_besiegements
+                                    .push_back(event);
+                            }
+                        }
+                        const auto besiegement_result =
+                            qizheng::western::
+                                besiegements(*natal);
+                        bool valid_besiege =
+                            have_besiege_bodies &&
+                            besiegement_result &&
+                            besiegement_result->size() ==
+                                expected_besiegements
+                                    .size();
+                        if (valid_besiege) {
+                            for (std::size_t index = 0;
+                                 index <
+                                 expected_besiegements
+                                     .size();
+                                 ++index) {
+                                const auto& actual =
+                                    (*besiegement_result)
+                                        [index];
+                                const auto& expected =
+                                    expected_besiegements
+                                        [index];
+                                if (actual.target !=
+                                        expected.target ||
+                                    actual.behind !=
+                                        expected.behind ||
+                                    actual.ahead !=
+                                        expected.ahead ||
+                                    !near(
+                                        actual
+                                            .behind_gap_deg,
+                                        expected
+                                            .behind_gap_deg,
+                                        1e-9) ||
+                                    !near(
+                                        actual
+                                            .ahead_gap_deg,
+                                        expected
+                                            .ahead_gap_deg,
+                                        1e-9)) {
+                                    valid_besiege = false;
+                                    break;
+                                }
+                            }
+                        }
+                        if (!besiegement_result) {
+                            std::fprintf(
+                                stderr,
+                                "western besiegements: %s\n",
+                                besiegement_result
+                                    .error()
+                                    .c_str());
+                        }
+                        if (!valid_besiege) {
+                            std::puts(
+                                "western besiegement mismatch");
+                            ++failures;
+                        }
+                    }
                     if (!dignities) {
                         std::fprintf(
                             stderr,

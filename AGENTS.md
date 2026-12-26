@@ -674,6 +674,16 @@ ctest --test-dir build-app --output-on-failure
   表、盘种、界面或 LAP；不实现提问象征星/宫主判断、历史/未来入相
   搜索或解释层；见
   [ADR-0185](docs/adr/0185-western-translation-collection-of-light.md)；
+- 已实现西洋夹宫/身体围攻（Besiegement）领域：新增
+  `BesiegementOptions`、`Besiegement` 与 `besiegements`；仅七古典行星，
+  火星与土星为凶星，目标为其余五颗；只按黄经判断目标是否在火星与土星
+  之间：两段间距均严格为正且各自不超过 `orb_deg`（默认 12°，须有限、
+  非负且小于 180°）；不要求同星座，也不要求凶星是最近邻；只读取七曜
+  归一化黄经，不读取速度、相位、宫头、角度、地点或地球定向，不调用
+  星历；结果按 target 枚举序，每个目标最多一条、多个目标可同时满足；
+  不修改 `Chart`、既有相位表、盘种、界面或 LAP；不实现光线围攻、吉星
+  解救、Bonatus 定义、吉星夹持或解释层；见
+  [ADR-0187](docs/adr/0187-western-besiegement.md)；
 - 已实现西洋尊贵评分与宫神星领域：新增 `DignityScore`、
   `DignityScoreSet`、`dignity_scores`、`SyzygyKind`、
   `PrenatalSyzygy`、`prenatal_syzygy`、`AlmutenPlaceKind`、
@@ -917,7 +927,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运与峰值/角宫、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I 时间键（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、评分与宫神星、接纳、定位星链、光线传递与收集、映点与赤纬核心
+  古典尊贵、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、映点与赤纬核心
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -996,8 +1006,8 @@ ctest --test-dir build-app --output-on-failure
   搜索或解释文本；
 - 西洋古典尊贵已有独立领域 API（ADR-0163）：七古典行星的庙、旺、
   三分、界、十度与陷、弱，三分支持多罗修斯/托勒密体系，界支持埃及/
-  托勒密体系；尚未接入 `Chart`、相位、盘面或 LAP；特殊度、夹宫、
-  光线围攻尚未实现；
+  托勒密体系；尚未接入 `Chart`、相位、盘面或 LAP；特殊度、光线围攻
+  尚未实现；
 - 西洋尊贵评分与宫神星已有独立领域 API（ADR-0167）：Lilly 评分、
   出生前朔望搜索与太阳/月亮/上升/福点/朔望五处宫神星；尚未接入
   `Chart`、现有相位表、盘面或 LAP；不包含偶然尊贵、宫位/日主/时主、
@@ -1014,6 +1024,10 @@ ctest --test-dir build-app --output-on-failure
   轻重序与当前入相/出相求传递/收集事件，只读七曜黄经与速度；尚未接入
   盘面或 LAP；不包含提问象征星/宫主判断、历史/未来入相搜索、外行星
   参与或解释文本；
+- 西洋夹宫/身体围攻已有独立领域 API（ADR-0187）：七古典行星以火星、
+  土星为凶星、目标位于二者黄经两侧且各自在默认 12° 容差内；只读七曜
+  黄经；尚未接入盘面或 LAP；不包含光线围攻、吉星解救、同星座/最近邻
+  限制、Bonatus 定义、外行星参与或解释文本；
 - 西洋映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接
   接触、赤纬位置、平行/反平行；尚未接入 `Chart`、相位、盘面或 LAP；
   不包含宫头映点、对反射点的其他相位、特殊度或恒星赤纬等；
@@ -1071,6 +1085,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **夹宫/身体围攻（Besiegement）（2026-12-28，已实现）**：
+  缺口第 18 域列有“夹宫、光线围攻”。公开资料对夹宫有不同表述：
+  Skyscript 词条指出 Bonatus 描述为行星从一颗凶星分离并向另一颗入相，
+  Lilly 描述为位于火星与土星的身体之间（示例火星 10° 白羊、金星 13°
+  白羊、土星 15° 白羊），并称通常也接受相位/光线围攻；有的作者还要求
+  同星座、最近邻或吉星解救。本轮只实现身体夹宫：目标位于火星与土星
+  黄经两侧、两颗凶星各自间距不超过默认 12° 容差（可覆盖，须小于
+  180°），且间距均大于 0；不要求同星座或最近邻，不检查解救/相位/
+  Bonatus 定义/吉星夹持。只读七古典行星黄经；结果按 target 枚举序，
+  每目标最多一条。桩测试覆盖 Lilly 示例、凶星互换、跨 0°、跨星座、
+  容差边界、多目标顺序、与凶星同经排除、隔离与错误；真实 DE440s 独立
+  枚举比对。来源：
+  [Skyscript Glossary: Besieged](https://www.skyscript.co.uk/glossary/besiegement-1/)、
+  [Moira Lexicon: Besiegement](https://moira-astro.com/lexicon/besiegement)
+  与 [Malefic planet](https://en.wikipedia.org/wiki/Malefic_planet)；
+  本仓库只按公开描述自行实现，未复制其代码、数据表、字符串表或资源。
+  决定见 [ADR-0187](docs/adr/0187-western-besiegement.md) 与
+  `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过。
 - **相位格局补遗（小三角、楔形、回旋镖 Yod、雷神之锤）（Aspect Pattern Supplement）（2026-12-28，已实现）**：
   缺口第 19 域“格局”仍列 Group、次相位格局与角点/虚点/中点参与未实现。
   公开结构：小三角（Minor Grand Trine）为两曜拱相、第三曜与二者皆六合；
@@ -4631,4 +4664,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0184](docs/adr/0184-western-aspect-sextile-chain.md)
 - [ADR-0185](docs/adr/0185-western-translation-collection-of-light.md)
 - [ADR-0186](docs/adr/0186-western-aspect-pattern-supplement.md)
+- [ADR-0187](docs/adr/0187-western-besiegement.md)
 - [NOTICE.md](NOTICE.md)

@@ -11225,6 +11225,264 @@ int main() {
                 collection_chart, invalid_orbs));
     }
 
+    {
+        using qizheng::Body;
+        using qizheng::western::BesiegementOptions;
+
+        const qizheng::western::ChartRequest
+            besiegement_request{
+                2451545.0, 2451545.0, 2451545.0,
+                qizheng::GeoLocation{0.0, 0.0}};
+        const auto make_besiegement_chart =
+            [&](const std::array<double, 7>& longitudes) {
+                qizheng::western::Chart chart{
+                    besiegement_request,
+                    qizheng::EarthOrientation{},
+                    qizheng::western::Angles{},
+                    qizheng::western::HouseCusps{},
+                    {},
+                    {}};
+                for (std::size_t index = 0;
+                     index < qizheng::western::kBodyCount;
+                     ++index) {
+                    chart.bodies[index].body =
+                        qizheng::western::kBodyOrder[index];
+                    chart.bodies[index].ecliptic
+                        .longitude_deg = 200.0;
+                    chart.bodies[index]
+                        .longitude_speed_deg_per_day = 0.0;
+                }
+                for (std::size_t index = 0;
+                     index < longitudes.size(); ++index) {
+                    chart.bodies[index].ecliptic
+                        .longitude_deg = longitudes[index];
+                }
+                return chart;
+            };
+        const auto matches_event =
+            [](const auto& result, Body target,
+               Body behind, Body ahead,
+               double behind_gap,
+               double ahead_gap) {
+                if (!result || result->size() != 1) {
+                    return false;
+                }
+                const auto& event = result->front();
+                return event.target == target &&
+                       event.behind == behind &&
+                       event.ahead == ahead &&
+                       near_abs(event.behind_gap_deg,
+                                behind_gap, 1e-9) &&
+                       near_abs(event.ahead_gap_deg,
+                                ahead_gap, 1e-9);
+            };
+        const std::array<double, 7> lilly = {
+            200.0, 220.0, 250.0, 13.0, 10.0,
+            300.0, 15.0,
+        };
+        const auto lilly_chart =
+            make_besiegement_chart(lilly);
+        if (!matches_event(
+                qizheng::western::besiegements(
+                    lilly_chart),
+                Body::Venus, Body::Mars,
+                Body::Saturn, 3.0, 2.0)) {
+            std::puts(
+                "besiegement lilly example "
+                "mismatch");
+            ++failures;
+        }
+        const std::array<double, 7> swapped = {
+            200.0, 220.0, 250.0, 13.0, 15.0,
+            300.0, 10.0,
+        };
+        if (!matches_event(
+                qizheng::western::besiegements(
+                    make_besiegement_chart(swapped)),
+                Body::Venus, Body::Saturn,
+                Body::Mars, 3.0, 2.0)) {
+            std::puts(
+                "besiegement swapped malefics "
+                "mismatch");
+            ++failures;
+        }
+        const std::array<double, 7> wrapped = {
+            200.0, 220.0, 250.0, 1.0, 359.0,
+            300.0, 3.0,
+        };
+        if (!matches_event(
+                qizheng::western::besiegements(
+                    make_besiegement_chart(wrapped)),
+                Body::Venus, Body::Mars,
+                Body::Saturn, 2.0, 2.0)) {
+            std::puts(
+                "besiegement wrap mismatch");
+            ++failures;
+        }
+        const std::array<double, 7> cross_sign = {
+            200.0, 220.0, 250.0, 29.0, 27.0,
+            300.0, 31.0,
+        };
+        if (!matches_event(
+                qizheng::western::besiegements(
+                    make_besiegement_chart(cross_sign)),
+                Body::Venus, Body::Mars,
+                Body::Saturn, 2.0, 2.0)) {
+            std::puts(
+                "besiegement cross-sign mismatch");
+            ++failures;
+        }
+        const std::array<double, 7> orb_edge = {
+            200.0, 220.0, 250.0, 13.0, 10.0,
+            300.0, 26.0,
+        };
+        const auto orb_chart =
+            make_besiegement_chart(orb_edge);
+        const auto default_orb_result =
+            qizheng::western::besiegements(
+                orb_chart);
+        BesiegementOptions wide;
+        wide.orb_deg = 13.0;
+        const auto wide_orb_result =
+            qizheng::western::besiegements(
+                orb_chart, wide);
+        if (!default_orb_result ||
+            !default_orb_result->empty() ||
+            !matches_event(
+                wide_orb_result, Body::Venus,
+                Body::Mars, Body::Saturn,
+                3.0, 13.0)) {
+            std::puts(
+                "besiegement orb boundary "
+                "mismatch");
+            ++failures;
+        }
+        const std::array<double, 7> two_targets = {
+            200.0, 6.0, 250.0, 5.0, 0.0,
+            300.0, 10.0,
+        };
+        const auto two_result =
+            qizheng::western::besiegements(
+                make_besiegement_chart(two_targets));
+        bool two_ok =
+            two_result && two_result->size() == 2;
+        if (two_ok) {
+            const auto& moon = (*two_result)[0];
+            const auto& venus = (*two_result)[1];
+            two_ok =
+                moon.target == Body::Moon &&
+                moon.behind == Body::Mars &&
+                moon.ahead == Body::Saturn &&
+                near_abs(moon.behind_gap_deg,
+                         6.0, 1e-9) &&
+                near_abs(moon.ahead_gap_deg,
+                         4.0, 1e-9) &&
+                venus.target == Body::Venus &&
+                venus.behind == Body::Mars &&
+                venus.ahead == Body::Saturn &&
+                near_abs(venus.behind_gap_deg,
+                         5.0, 1e-9) &&
+                near_abs(venus.ahead_gap_deg,
+                         5.0, 1e-9);
+        }
+        if (!two_ok) {
+            std::puts(
+                "besiegement multiple targets or "
+                "ordering mismatch");
+            ++failures;
+        }
+        const std::array<double, 7>
+            conjunct_malefic = {
+                200.0, 220.0, 250.0, 10.0, 10.0,
+                300.0, 20.0,
+            };
+        const auto conjunct_result =
+            qizheng::western::besiegements(
+                make_besiegement_chart(
+                    conjunct_malefic));
+        if (!conjunct_result ||
+            !conjunct_result->empty()) {
+            std::puts(
+                "besiegement conjunct malefic "
+                "mismatch");
+            ++failures;
+        }
+        auto isolated =
+            make_besiegement_chart(lilly);
+        for (std::size_t index = 0; index < 7;
+             ++index) {
+            isolated.bodies[index]
+                .longitude_speed_deg_per_day =
+                std::nan("");
+        }
+        isolated.bodies[0].ecliptic
+            .latitude_deg = std::nan("");
+        isolated.bodies[7].ecliptic
+            .longitude_deg = std::nan("");
+        isolated.bodies[8].ecliptic
+            .longitude_deg = std::nan("");
+        isolated.bodies[9].ecliptic
+            .longitude_deg = std::nan("");
+        isolated.bodies[7]
+            .longitude_speed_deg_per_day =
+            std::nan("");
+        isolated.bodies[8]
+            .longitude_speed_deg_per_day =
+            std::nan("");
+        isolated.bodies[9]
+            .longitude_speed_deg_per_day =
+            std::nan("");
+        isolated.angles.ascendant_deg =
+            std::nan("");
+        isolated.angles.midheaven_deg =
+            std::nan("");
+        isolated.houses.cusp_longitudes_deg
+            .fill(std::nan(""));
+        if (!matches_event(
+                qizheng::western::besiegements(
+                    isolated),
+                Body::Venus, Body::Mars,
+                Body::Saturn, 3.0, 2.0)) {
+            std::puts(
+                "besiegement isolation mismatch");
+            ++failures;
+        }
+        auto non_finite_lon =
+            make_besiegement_chart(lilly);
+        non_finite_lon.bodies[1].ecliptic
+            .longitude_deg = std::nan("");
+        failures += expect_error(
+            "besiegement non-finite longitude",
+            qizheng::western::besiegements(
+                non_finite_lon));
+        auto missing_body =
+            make_besiegement_chart(lilly);
+        missing_body.bodies[0].body =
+            qizheng::Body::Uranus;
+        failures += expect_error(
+            "besiegement missing classical body",
+            qizheng::western::besiegements(
+                missing_body));
+        BesiegementOptions negative;
+        negative.orb_deg = -1.0;
+        failures += expect_error(
+            "besiegement negative orb",
+            qizheng::western::besiegements(
+                lilly_chart, negative));
+        BesiegementOptions non_finite_orb;
+        non_finite_orb.orb_deg = std::nan("");
+        failures += expect_error(
+            "besiegement non-finite orb",
+            qizheng::western::besiegements(
+                lilly_chart, non_finite_orb));
+        BesiegementOptions half_circle;
+        half_circle.orb_deg = 180.0;
+        failures += expect_error(
+            "besiegement orb not less than 180",
+            qizheng::western::besiegements(
+                lilly_chart, half_circle));
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

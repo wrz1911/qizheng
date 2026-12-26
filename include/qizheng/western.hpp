@@ -1016,6 +1016,50 @@ translations_of_light(const Chart& chart,
 collections_of_light(const Chart& chart,
                      const AspectOrbs& orbs = {});
 
+/// 夹宫（besiegement）选项。
+struct BesiegementOptions {
+    /// 两颗凶星与目标的最大黄经间距（度），须有限、非负且小于 180°。
+    /// 12° 是本项目入口默认值，不是所有传统统一的数值。
+    double orb_deg = 12.0;
+};
+
+/// 一条夹宫（body besiegement）结果。
+///
+/// `target` 位于 `behind` 与 `ahead` 之间；`behind` 是沿黄经倒退
+/// （从目标向后数）一侧的凶星，`ahead` 是沿黄经前进（从目标向前数）
+/// 一侧的凶星；两者恰为火星与土星，且间隙各自不超过
+/// `BesiegementOptions::orb_deg`。`behind_gap_deg` 为
+/// `(target − behind) mod 360`，`ahead_gap_deg` 为
+/// `(ahead − target) mod 360`。
+struct Besiegement {
+    Body target = Body::Sun;
+    Body behind = Body::Mars;
+    Body ahead = Body::Saturn;
+    double behind_gap_deg = 0.0;
+    double ahead_gap_deg = 0.0;
+};
+
+/// 求七古典行星中的夹宫（body besiegement）。
+///
+/// 只以火星、土星为凶星，目标为其余五颗（日、月、水、金、木）。目标须
+/// 位于火星与土星之间的黄经区段：火星在目标向后（沿黄经倒退）且土星
+/// 在目标向前（沿黄经前进），或二者互换，且两颗凶星各自与目标的间距
+/// 都不超过 `options.orb_deg`。不要求三者同星座，也不要求凶星是目标的
+/// 最近邻居（其他行星可以位于目标与凶星之间）；不检查吉星解救、相位/
+/// 光线围攻、Bonatus 的“分离于一颗凶星并入相另一颗”定义、偶然尊贵或
+/// 其他条件。目标与某颗凶星同经（间距为 0）时不报告；外行星、交点与
+/// 虚点不参与。
+///
+/// 只读取 `Chart::bodies` 中七古典行星的归一化黄经；不读取
+/// `Chart::aspects`、速度、宫头、角度、地点或地球定向，不调用星历，不
+/// 修改 `Chart`。结果按 `target` 的 `Body` 枚举序排列，每个目标最多
+/// 一条；多个目标可同时满足。七古典黄经非有限、缺少七古典之一或
+/// `orb_deg` 非有限/为负/不小于 180° 时返回错误。不实现光线围攻、
+/// 吉凶星解救、同星座限制、外行星/交点参与、解释文本、盘面或 LAP。
+[[nodiscard]] std::expected<std::vector<Besiegement>, std::string>
+besiegements(const Chart& chart,
+             const BesiegementOptions& options = {});
+
 /// 出生前最近一次太阳—月亮合或冲的类型。
 enum class SyzygyKind : std::uint8_t {
     NewMoon,

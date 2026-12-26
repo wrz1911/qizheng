@@ -729,6 +729,42 @@ classical_planet_states(const Chart& chart,
     return states;
 }
 
+[[nodiscard]] std::expected<
+    std::array<double, 7>, std::string>
+classical_planet_longitudes(const Chart& chart,
+                            std::string_view context) {
+    std::array<double, 7> longitudes{};
+    for (const Body body : kClassicalBodyOrder) {
+        const std::size_t index =
+            static_cast<std::size_t>(body);
+        bool found = false;
+        for (const auto& position : chart.bodies) {
+            if (position.body != body) {
+                continue;
+            }
+            const double longitude =
+                position.ecliptic.longitude_deg;
+            if (!std::isfinite(longitude)) {
+                return std::unexpected(
+                    std::string(context) +
+                    " requires finite classical longitudes");
+            }
+            const double normalized =
+                normalize_degrees(longitude);
+            longitudes[index] =
+                normalized >= 360.0 ? 0.0 : normalized;
+            found = true;
+            break;
+        }
+        if (!found) {
+            return std::unexpected(
+                std::string(context) +
+                " requires all seven classical bodies");
+        }
+    }
+    return longitudes;
+}
+
 enum class AspectApplication {
     Applying,
     Separating,
@@ -1228,6 +1264,84 @@ collections_of_light(const Chart& chart,
                 result.push_back(event);
             }
         }
+    }
+    return result;
+}
+
+std::expected<std::vector<Besiegement>, std::string>
+besiegements(const Chart& chart,
+             const BesiegementOptions& options) {
+    if (!valid_orb(options.orb_deg) ||
+        options.orb_deg >= 180.0) {
+        return std::unexpected(
+            "besiegements: orb must be finite, "
+            "non-negative and less than 180");
+    }
+    const auto longitudes_result =
+        classical_planet_longitudes(
+            chart, "besiegements");
+    if (!longitudes_result) {
+        return std::unexpected(
+            longitudes_result.error());
+    }
+    const auto& longitudes = *longitudes_result;
+    const double mars_longitude =
+        longitudes[static_cast<std::size_t>(
+            Body::Mars)];
+    const double saturn_longitude =
+        longitudes[static_cast<std::size_t>(
+            Body::Saturn)];
+    std::vector<Besiegement> result;
+    for (std::size_t target_index = 0;
+         target_index < longitudes.size();
+         ++target_index) {
+        const Body target =
+            kClassicalBodyOrder[target_index];
+        if (target == Body::Mars ||
+            target == Body::Saturn) {
+            continue;
+        }
+        const double target_longitude =
+            longitudes[target_index];
+        const double mars_behind =
+            normalize_degrees(
+                target_longitude - mars_longitude);
+        const double mars_ahead =
+            normalize_degrees(
+                mars_longitude - target_longitude);
+        const double saturn_behind =
+            normalize_degrees(
+                target_longitude - saturn_longitude);
+        const double saturn_ahead =
+            normalize_degrees(
+                saturn_longitude - target_longitude);
+        const bool mars_first =
+            mars_behind > 0.0 &&
+            saturn_ahead > 0.0 &&
+            mars_behind <= options.orb_deg &&
+            saturn_ahead <= options.orb_deg;
+        const bool saturn_first =
+            saturn_behind > 0.0 &&
+            mars_ahead > 0.0 &&
+            saturn_behind <= options.orb_deg &&
+            mars_ahead <= options.orb_deg;
+        if (mars_first == saturn_first) {
+            continue;
+        }
+        Besiegement event;
+        event.target = target;
+        if (mars_first) {
+            event.behind = Body::Mars;
+            event.ahead = Body::Saturn;
+            event.behind_gap_deg = mars_behind;
+            event.ahead_gap_deg = saturn_ahead;
+        } else {
+            event.behind = Body::Saturn;
+            event.ahead = Body::Mars;
+            event.behind_gap_deg = saturn_behind;
+            event.ahead_gap_deg = mars_ahead;
+        }
+        result.push_back(event);
     }
     return result;
 }
