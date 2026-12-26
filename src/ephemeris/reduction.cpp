@@ -252,6 +252,59 @@ Vec3 icrs_to_true_equator_of_date(const Vec3& direction, double jd_tdb) {
     return normalize(apply(matrix, direction));
 }
 
+std::expected<ApparentStarPlace, std::string>
+apparent_star_of_date(const EphemerisProvider& provider,
+                      const Vec3& icrs_direction, double jd_tdb) {
+    if (!std::isfinite(jd_tdb)) {
+        return std::unexpected(
+            "apparent star jd_tdb must be finite");
+    }
+    const double direction_norm = norm(icrs_direction);
+    if (!(direction_norm > 0.0) ||
+        !std::isfinite(direction_norm)) {
+        return std::unexpected(
+            "apparent star direction is invalid");
+    }
+    const auto earth =
+        provider.barycentric_state(Body::Earth, jd_tdb);
+    if (!earth) {
+        return std::unexpected(earth.error());
+    }
+    const auto sun =
+        provider.barycentric_state(Body::Sun, jd_tdb);
+    if (!sun) {
+        return std::unexpected(sun.error());
+    }
+    const Vec3 sun_direction =
+        subtract(sun->position, earth->position);
+    const double sun_distance_au =
+        norm(sun_direction) / kAuKm;
+    if (!(sun_distance_au > 0.0) ||
+        !std::isfinite(sun_distance_au)) {
+        return std::unexpected(
+            "invalid Sun-observer distance");
+    }
+    const Vec3 proper = aberrate(
+        normalize(icrs_direction), earth->velocity,
+        sun_distance_au);
+    const double t = (jd_tdb - kJ2000) / kDaysPerCentury;
+    double true_eps = 0.0;
+    const Matrix3 matrix =
+        nutation_precession_matrix(t, true_eps);
+    const Vec3 equatorial =
+        normalize(apply(matrix, proper));
+    const double cos_eps = std::cos(true_eps);
+    const double sin_eps = std::sin(true_eps);
+    const Vec3 ecliptic = normalize(Vec3{
+        equatorial.x,
+        cos_eps * equatorial.y +
+            sin_eps * equatorial.z,
+        -sin_eps * equatorial.y +
+            cos_eps * equatorial.z,
+    });
+    return ApparentStarPlace{equatorial, ecliptic};
+}
+
 std::expected<EclipticPosition, std::string>
 apparent_geocentric_ecliptic(const EphemerisProvider& provider, Body body,
                              double jd_tdb) {

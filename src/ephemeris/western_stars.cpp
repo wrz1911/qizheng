@@ -1,0 +1,249 @@
+#include "qizheng/western_stars.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <numbers>
+#include <string>
+#include <string_view>
+
+#include "ephemeris/reduction.hpp"
+
+namespace qizheng::western {
+namespace {
+
+constexpr double kPi = std::numbers::pi;
+constexpr double kJ2000 = 2451545.0;
+constexpr double kDaysPerYear = 365.25;
+constexpr double kArcsecToRad = kPi / (180.0 * 3600.0);
+
+constexpr std::array<FixedStarDefinition, kFixedStarCount>
+    kFixedStarTable = {{
+#include "fixed_stars.inc"
+    }};
+
+static_assert(kFixedStarTable.size() == kFixedStarCount);
+
+[[nodiscard]] double
+normalize_degrees(double degrees) noexcept {
+    double normalized = std::fmod(degrees, 360.0);
+    if (normalized < 0.0) {
+        normalized += 360.0;
+    }
+    return normalized;
+}
+
+[[nodiscard]] Vec3 normalize(const Vec3& value) noexcept {
+    const double length = std::sqrt(
+        value.x * value.x + value.y * value.y +
+        value.z * value.z);
+    if (!(length > 0.0)) {
+        return Vec3{};
+    }
+    return Vec3{value.x / length, value.y / length,
+                value.z / length};
+}
+
+[[nodiscard]] std::expected<
+    std::array<double, kChartPointCount>, std::string>
+chart_point_longitudes(const Chart& chart) {
+    std::array<double, kChartPointCount> result{};
+    for (std::size_t index = 0;
+         index < kBodyCount; ++index) {
+        const Body body = kBodyOrder[index];
+        const BodyPosition* found = nullptr;
+        for (const auto& position : chart.bodies) {
+            if (position.body == body) {
+                found = &position;
+                break;
+            }
+        }
+        if (found == nullptr) {
+            return std::unexpected(
+                "fixed star contacts require all ten "
+                "body positions");
+        }
+        if (!std::isfinite(
+                found->ecliptic.longitude_deg)) {
+            return std::unexpected(
+                "fixed star contacts require finite "
+                "body longitudes");
+        }
+        result[index] =
+            found->ecliptic.longitude_deg;
+    }
+    if (!std::isfinite(chart.angles.ascendant_deg) ||
+        !std::isfinite(
+            chart.angles.midheaven_deg)) {
+        return std::unexpected(
+            "fixed star contacts require finite "
+            "ascendant and midheaven");
+    }
+    result[kBodyCount] =
+        chart.angles.ascendant_deg;
+    result[kBodyCount + 1] =
+        chart.angles.midheaven_deg;
+    return result;
+}
+
+}  // namespace
+
+std::span<const FixedStarDefinition>
+fixed_star_catalog() noexcept {
+    return kFixedStarTable;
+}
+
+std::string_view
+fixed_star_name(FixedStar star) noexcept {
+    const std::size_t index =
+        static_cast<std::size_t>(star);
+    return index < kFixedStarTable.size()
+               ? kFixedStarTable[index].name
+               : std::string_view{};
+}
+
+std::string_view
+fixed_star_designation(FixedStar star) noexcept {
+    const std::size_t index =
+        static_cast<std::size_t>(star);
+    return index < kFixedStarTable.size()
+               ? kFixedStarTable[index].designation
+               : std::string_view{};
+}
+
+std::expected<FixedStarPosition, std::string>
+fixed_star_position(const EphemerisProvider& provider,
+                    FixedStar star, double jd_tdb) {
+    const std::size_t index =
+        static_cast<std::size_t>(star);
+    if (index >= kFixedStarTable.size()) {
+        return std::unexpected(
+            "fixed star position: invalid star");
+    }
+    if (!std::isfinite(jd_tdb)) {
+        return std::unexpected(
+            "fixed star position: jd_tdb must be "
+            "finite");
+    }
+    const FixedStarDefinition& entry =
+        kFixedStarTable[index];
+    const double ra =
+        entry.ra_j2000_deg * kPi / 180.0;
+    const double dec =
+        entry.dec_j2000_deg * kPi / 180.0;
+    const double cos_ra = std::cos(ra);
+    const double sin_ra = std::sin(ra);
+    const double cos_dec = std::cos(dec);
+    const double sin_dec = std::sin(dec);
+    const Vec3 position0{
+        cos_dec * cos_ra, cos_dec * sin_ra,
+        sin_dec};
+    const Vec3 east{-sin_ra, cos_ra, 0.0};
+    const Vec3 north{
+        -cos_ra * sin_dec, -sin_ra * sin_dec,
+        cos_dec};
+    const double years =
+        (jd_tdb - kJ2000) / kDaysPerYear;
+    const double pm_ra =
+        entry.pm_ra_arcsec_per_year *
+        kArcsecToRad;
+    const double pm_dec =
+        entry.pm_dec_arcsec_per_year *
+        kArcsecToRad;
+    const Vec3 icrs = normalize(Vec3{
+        position0.x + east.x * pm_ra * years +
+            north.x * pm_dec * years,
+        position0.y + east.y * pm_ra * years +
+            north.y * pm_dec * years,
+        position0.z + east.z * pm_ra * years +
+            north.z * pm_dec * years,
+    });
+    const auto place =
+        detail::apparent_star_of_date(
+            provider, icrs, jd_tdb);
+    if (!place) {
+        return std::unexpected(
+            "fixed star position: " +
+            place.error());
+    }
+    const Vec3& eq = place->equatorial;
+    const Vec3& ecl = place->ecliptic;
+    FixedStarPosition result;
+    result.star = star;
+    result.right_ascension_deg =
+        normalize_degrees(
+            std::atan2(eq.y, eq.x) * 180.0 / kPi);
+    result.declination_deg =
+        std::asin(std::clamp(eq.z, -1.0, 1.0)) *
+        180.0 / kPi;
+    result.ecliptic_longitude_deg =
+        normalize_degrees(
+            std::atan2(ecl.y, ecl.x) * 180.0 /
+            kPi);
+    result.ecliptic_latitude_deg =
+        std::asin(std::clamp(ecl.z, -1.0, 1.0)) *
+        180.0 / kPi;
+    return result;
+}
+
+std::expected<FixedStarContactSet, std::string>
+fixed_star_contacts(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    const FixedStarContactOptions& options) {
+    if (!std::isfinite(options.orb_deg) ||
+        options.orb_deg < 0.0) {
+        return std::unexpected(
+            "fixed star contacts: orb must be finite "
+            "and non-negative");
+    }
+    if (!std::isfinite(chart.request.jd_tdb)) {
+        return std::unexpected(
+            "fixed star contacts: natal jd_tdb must be "
+            "finite");
+    }
+    const auto longitudes =
+        chart_point_longitudes(chart);
+    if (!longitudes) {
+        return std::unexpected(longitudes.error());
+    }
+    FixedStarContactSet result;
+    result.allowed_orb_deg = options.orb_deg;
+    for (std::size_t star_index = 0;
+         star_index < kFixedStarCount;
+         ++star_index) {
+        const FixedStar star =
+            static_cast<FixedStar>(star_index);
+        const auto position =
+            fixed_star_position(
+                provider, star,
+                chart.request.jd_tdb);
+        if (!position) {
+            return std::unexpected(
+                "fixed star contacts: " +
+                position.error());
+        }
+        for (std::size_t point_index = 0;
+             point_index < kChartPointCount;
+             ++point_index) {
+            const double orb = std::abs(
+                std::remainder(
+                    position
+                            ->ecliptic_longitude_deg -
+                        (*longitudes)[point_index],
+                    360.0));
+            if (orb <= options.orb_deg) {
+                result.contacts.push_back(
+                    FixedStarContact{
+                        star,
+                        static_cast<ChartPoint>(
+                            point_index),
+                        orb});
+            }
+        }
+    }
+    return result;
+}
+
+}  // namespace qizheng::western

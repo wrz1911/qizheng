@@ -39,6 +39,8 @@
 关系盘再做一次戴维森中点，两方各得一张；尚未接入应用页面。
 古典尊贵、特殊度数、接纳、定位星链、光线传递/收集、夹宫、光线围攻与尊贵评分/
 宫神星等古典参数已有独立领域 API，尚未接入盘面或 LAP；详见下文各节。
+固定恒星目录、视位置与合相接触领域 API 已实现（ADR-0192，位于
+`qizheng_ephemeris`，60 颗 BSC5 子集），尚未接入盘面、恒星环或 LAP。
 
 ## 已实现
 
@@ -780,6 +782,44 @@ Astrology》的“Two necessary tables of the signs”求三类古典特殊度�
 - 不调用星历、不修改 `Chart`、不写入相位/宫位/盘种或 LAP；不包含
   映点与宫头、其他映点相位、接纳、宫神星、特殊度、恒星赤纬等。见
   [ADR-0164](adr/0164-western-antiscia-declination.md)。
+
+### 固定恒星（Fixed Stars）
+
+`qizheng/western_stars.hpp`（实现属于 `qizheng_ephemeris`）提供 60 颗
+传统固定恒星的目录、视位置与黄经合相接触：
+
+- `FixedStar` 为 60 颗星的枚举（Achernar、Acubens、Adhara、Alcyone、
+  Aldebaran、Algenib、Algol、Alhena、Alioth、Alkaid、Alphard、
+  Alpheratz、Altair、Aludra、Antares、Arcturus、Bellatrix、Betelgeuse、
+  Canopus、Capella、Caph、Deneb、Deneb Algedi、Deneb Kaitos、Denebola、
+  Dubhe、Elnath、Fomalhaut、Gomeisa、Hamal、Kaus Australis、Kochab、
+  Megrez、Menkar、Merak、Mirach、Mirfak、Mirzam、Nashira、Nunki、
+  Phecda、Polaris、Pollux、Procyon、Regulus、Rigel、Sadalmelik、
+  Sadalsuud、Saiph、Scheat、Schedar、Shaula、Sheratan、Sirius、Spica、
+  Vega、Vindemiatrix、Wezen、Zosma、Zubeneschamali）；
+  `FixedStarDefinition` 保存英文名、Bayer 缩写、HR 编号、BSC5 J2000
+  赤经/赤纬、自行运动（RA 分量为 μα*）与视星等；`fixed_star_catalog`
+  返回全部 60 项，`fixed_star_name`/`fixed_star_designation` 返回名称与
+  Bayer 缩写，未知枚举值为空；
+- `fixed_star_position(provider, star, jd_tdb)` 从 J2000 位置出发，按
+  线性自行运动到目标时刻，再应用周年光行差（provider 的地球速度与
+  日地距离）、IAU 2006 岁差与 IAU 2000B 章动，返回日期真赤道
+  RA/Dec 与日期真黄道黄经/黄纬（热带黄道口径）；恒星视为无穷远，
+  不做光行时、视差、太阳引力偏折或径向速度透视加速；
+- `fixed_star_contacts(provider, chart, options)` 以
+  `chart.request.jd_tdb` 的恒星视黄经，与十曜、上升、中天的黄经比较
+  圆周角距，小于等于 `options.orb_deg`（默认 1°）时报告
+  `FixedStarContact`（star、point、orb）；结果按恒星枚举序、再按
+  `ChartPoint` 枚举序排列；只判断黄经合相，不判断其他相位、黄纬、
+  落宫或恒星之间相位；
+- 接触只读取 `Chart::request.jd_tdb`、十曜黄经与上升/中天黄经；
+  不读取黄纬、宫头、地点、相位表或地球定向，不修改 `Chart`；十曜
+  须齐全且黄经有限、上升/中天须有限；非法恒星、非有限时间、provider
+  失败、orb 非有限或为负、缺失/非有限星体或角度时返回错误；函数
+  实现属于 `qizheng_ephemeris`，仅链接 `Qizheng::Core` 时不可用；
+- 不实现更多恒星或完整 BSC5、恒星之间相位、非合相相位、黄纬接触、
+  恒星升落/中天、视差/引力偏折/透视加速、恒星环界面、页面或 LAP。
+  见 [ADR-0192](adr/0192-western-fixed-stars.md)。
 
 ### 返照时刻
 
@@ -1931,6 +1971,17 @@ const qizheng::western::Chart marks_a =
     与非法容许度，以及映点位置宫头不覆盖；
   - 真实 DE440s 核对 12 锚点映点/对映点位置与宫位、直接接触的结构、
     赤纬位置以及平行/反平行的类别与容许度约束。
+- 固定恒星（ADR-0192）：
+  - 星表核对 60 项、枚举与字典序、HR 唯一、坐标/自行/星等范围，
+    以及 Sirius（HR 2491）、Regulus（HR 3982）、Vega（HR 7001）与
+    Spica（HR 5056）的已知 J2000 值和名称/Bayer 缩写；
+  - 真实 DE440s 核对 Regulus、Spica、Aldebaran、Antares、Fomalhaut
+    在 J2000 的公开黄经/黄纬，Regulus J2000 赤道坐标在 BSC5 值附近，
+    以及 kJd 时 Regulus、Spica、Sirius、Vega 的视黄经；
+  - 以 Regulus 与 Spica 的星位构造锚点，核对默认 1°、2°、0.25° 三组
+    合相接触与独立枚举一致；覆盖外行星（天王星）、上升/中天、排序与
+    orb；错误路径覆盖非法恒星、非有限时间/provider、负/非有限 orb、
+    缺曜、非有限黄经/上升/中天与 provider 失败。
 - 月球交点与平莉莉丝（ADR-0158）：
   - 桩 provider 以固定真/平交点、平远地点与线性速度核对真/平两种模式，
     包括北/南交点、南交点加 180°、莉莉丝、速度、逆行、星座/度数与落宫，
@@ -2227,7 +2278,12 @@ const qizheng::western::Chart marks_a =
 - 映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接接触、
   赤纬位置、平行/反平行；尚未接入 `Chart`、相位、盘面或 LAP；不包含
   宫头映点、对反射点的其他相位、特殊度、恒星赤纬等；
-- 凯龙、谷神、智神、婚神、灶神与恒星；
+- 固定恒星已有独立领域 API（ADR-0192，位于 `qizheng_ephemeris`）：
+  60 颗 BSC5 子集的目录、名称/Bayer 缩写、视位置（自行运动+周年
+  光行差+岁差/章动）与十曜、上升、中天的黄经合相接触；尚未接入盘面、
+  恒星环或 LAP；不包含更多恒星、非合相相位、恒星之间相位、恒星升落、
+  视差/引力偏折、透视加速或页面；
+- 凯龙、谷神、智神、婚神、灶神；
 - 月球交点与平莉莉丝已有独立领域 API（ADR-0158），但尚未进入
   `Chart`、相位、现有宫位表、盘种页面或 LAP；真莉莉丝、近地点、
   Vertex、宿命点、东升点等仍未实现；
@@ -2245,6 +2301,13 @@ const qizheng::western::Chart marks_a =
 
 - IERS Conventions (2010), chapter 5：ERA 与 ERA 型 GMST 表达式；
   <https://iers-conventions.obspm.fr/content/chapter5/additional_info/tab5.2e.txt>；
+- 固定恒星目录使用 Yale Bright Star Catalogue, 5th Revised Ed.（BSC5，
+  Hoffleit & Warren）的 60 颗传统明星 J2000 坐标、自行运动与视星等；
+  镜像与字段说明见
+  [HEASARC Bright Star Catalog](https://heasarc.gsfc.nasa.gov/W3Browse/star-catalog/bsc5p.html)；
+  原表要求引用；派生 C++ 表为 `src/fixed_stars.inc`，来源与修改记录见
+  [NOTICE.md](../NOTICE.md)；本仓库不复制第三方软件的 134 星表、代码或
+  资源；
 - IAU 2006 岁差/黄赤交角与 IAU 2000B 章动：沿用现有
   `qizheng_ephemeris` 的同一套 tyme4cpp 章动实现；
 - 参考验证：ERFA 2.0.1（pyerfa）、Swiss Ephemeris 2.10.03 与

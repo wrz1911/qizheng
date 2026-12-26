@@ -18,6 +18,7 @@
 #include "qizheng/planetary_hours.hpp"
 #include "qizheng/time.hpp"
 #include "qizheng/western.hpp"
+#include "qizheng/western_stars.hpp"
 #include "qizheng/ziqi.hpp"
 
 namespace {
@@ -8747,6 +8748,472 @@ int main() {
                     }
                 }
             }
+        }
+    }
+
+    {
+        using qizheng::western::FixedStar;
+        const auto catalog =
+            qizheng::western::fixed_star_catalog();
+        bool catalog_ok =
+            catalog.size() ==
+                qizheng::western::kFixedStarCount &&
+            catalog.size() == 60;
+        std::array<bool, 10000> seen_hr{};
+        for (std::size_t index = 0;
+             index < catalog.size(); ++index) {
+            const auto& entry = catalog[index];
+            if (entry.star !=
+                    static_cast<FixedStar>(index) ||
+                entry.name.empty() ||
+                entry.designation.empty() ||
+                entry.hr_number == 0 ||
+                entry.hr_number >= seen_hr.size() ||
+                seen_hr[entry.hr_number] ||
+                !(entry.ra_j2000_deg >= 0.0 &&
+                  entry.ra_j2000_deg < 360.0) ||
+                !(entry.dec_j2000_deg >= -90.0 &&
+                  entry.dec_j2000_deg <= 90.0) ||
+                !std::isfinite(
+                    entry.pm_ra_arcsec_per_year) ||
+                !std::isfinite(
+                    entry.pm_dec_arcsec_per_year) ||
+                !std::isfinite(
+                    entry.visual_magnitude) ||
+                qizheng::western::fixed_star_name(
+                    entry.star) != entry.name ||
+                qizheng::western::fixed_star_designation(
+                    entry.star) != entry.designation) {
+                catalog_ok = false;
+            }
+            if (entry.hr_number < seen_hr.size()) {
+                seen_hr[entry.hr_number] = true;
+            }
+            if (index > 0 &&
+                !(catalog[index - 1].name <
+                  entry.name)) {
+                catalog_ok = false;
+            }
+        }
+        const auto& sirius =
+            catalog[static_cast<std::size_t>(
+                FixedStar::Sirius)];
+        const auto& regulus =
+            catalog[static_cast<std::size_t>(
+                FixedStar::Regulus)];
+        const auto& vega =
+            catalog[static_cast<std::size_t>(
+                FixedStar::Vega)];
+        const auto& spica =
+            catalog[static_cast<std::size_t>(
+                FixedStar::Spica)];
+        if (sirius.hr_number != 2491 ||
+            !near(sirius.ra_j2000_deg, 101.2871,
+                  1e-6) ||
+            !near(sirius.dec_j2000_deg, -16.7161,
+                  1e-6) ||
+            !near(sirius.pm_ra_arcsec_per_year,
+                  -0.553, 1e-6) ||
+            !near(sirius.pm_dec_arcsec_per_year,
+                  -1.205, 1e-6) ||
+            !near(sirius.visual_magnitude, -1.46,
+                  1e-6) ||
+            sirius.designation != "Alp CMa" ||
+            regulus.hr_number != 3982 ||
+            !near(regulus.ra_j2000_deg, 152.0929,
+                  1e-6) ||
+            !near(regulus.dec_j2000_deg, 11.9672,
+                  1e-6) ||
+            vega.hr_number != 7001 ||
+            !near(vega.ra_j2000_deg, 279.2346,
+                  1e-6) ||
+            !near(vega.dec_j2000_deg, 38.7836,
+                  1e-6) ||
+            spica.hr_number != 5056 ||
+            !near(spica.ra_j2000_deg, 201.2983,
+                  1e-6) ||
+            !near(spica.dec_j2000_deg, -11.1614,
+                  1e-6)) {
+            catalog_ok = false;
+        }
+        if (!qizheng::western::fixed_star_name(
+                 static_cast<FixedStar>(200))
+                 .empty() ||
+            !qizheng::western::fixed_star_designation(
+                 static_cast<FixedStar>(200))
+                 .empty()) {
+            catalog_ok = false;
+        }
+        if (!catalog_ok) {
+            std::puts("fixed star catalog mismatch");
+            ++failures;
+        }
+    }
+    {
+        using qizheng::western::FixedStar;
+        const auto check_star_position =
+            [&](FixedStar star, double jd_tdb,
+                double expected_lon,
+                double expected_lat) {
+                const auto position =
+                    qizheng::western::
+                        fixed_star_position(
+                            *ephemeris, star, jd_tdb);
+                if (!position ||
+                    position->star != star ||
+                    !std::isfinite(
+                        position->right_ascension_deg) ||
+                    !std::isfinite(
+                        position->declination_deg) ||
+                    !(position->ecliptic_longitude_deg >=
+                          0.0 &&
+                      position->ecliptic_longitude_deg <
+                          360.0) ||
+                    !(position->declination_deg >=
+                          -90.0 &&
+                      position->declination_deg <= 90.0) ||
+                    !(position->ecliptic_latitude_deg >=
+                          -90.0 &&
+                      position->ecliptic_latitude_deg <=
+                          90.0) ||
+                    !near(
+                        position->ecliptic_longitude_deg,
+                        expected_lon, 0.03) ||
+                    !near(
+                        position->ecliptic_latitude_deg,
+                        expected_lat, 0.02)) {
+                    std::fprintf(
+                        stderr,
+                        "fixed star position mismatch at %.1f JD\n",
+                        jd_tdb);
+                    ++failures;
+                }
+            };
+        check_star_position(FixedStar::Regulus,
+                            2451545.0, 149.829, 0.465);
+        check_star_position(FixedStar::Spica,
+                            2451545.0, 203.836, -2.054);
+        check_star_position(FixedStar::Aldebaran,
+                            2451545.0, 69.790, -5.468);
+        check_star_position(FixedStar::Antares,
+                            2451545.0, 249.753, -4.570);
+        check_star_position(FixedStar::Fomalhaut,
+                            2451545.0, 333.853, -21.137);
+        check_star_position(FixedStar::Regulus,
+                            kJd, 150.190, 0.466);
+        check_star_position(FixedStar::Spica,
+                            kJd, 204.199, -2.056);
+        check_star_position(FixedStar::Sirius,
+                            kJd, 104.444, -39.608);
+        check_star_position(FixedStar::Vega,
+                            kJd, 285.672, 61.735);
+        const auto regulus_j2000 =
+            qizheng::western::fixed_star_position(
+                *ephemeris, FixedStar::Regulus,
+                2451545.0);
+        if (!regulus_j2000 ||
+            !near(
+                regulus_j2000->right_ascension_deg,
+                152.0929, 0.02) ||
+            !near(regulus_j2000->declination_deg,
+                  11.9672, 0.02)) {
+            std::puts(
+                "fixed star J2000 RA/Dec mismatch");
+            ++failures;
+        }
+        failures += expect_error(
+            "fixed star invalid enum",
+            qizheng::western::fixed_star_position(
+                *ephemeris,
+                static_cast<FixedStar>(
+                    qizheng::western::
+                        kFixedStarCount),
+                2451545.0));
+        failures += expect_error(
+            "fixed star non-finite jd",
+            qizheng::western::fixed_star_position(
+                *ephemeris, FixedStar::Regulus,
+                std::nan("")));
+        LinearSunProvider failing_star_provider;
+        failures += expect_error(
+            "fixed star provider failure",
+            qizheng::western::fixed_star_position(
+                failing_star_provider,
+                FixedStar::Regulus, 2451545.0));
+    }
+    {
+        using qizheng::Body;
+        using qizheng::western::ChartPoint;
+        using qizheng::western::FixedStar;
+        using qizheng::western::FixedStarContact;
+        const auto regulus =
+            qizheng::western::fixed_star_position(
+                *ephemeris, FixedStar::Regulus, kJd);
+        const auto spica =
+            qizheng::western::fixed_star_position(
+                *ephemeris, FixedStar::Spica, kJd);
+        if (!regulus || !spica) {
+            std::puts(
+                "fixed star contact fixture position failed");
+            ++failures;
+        } else {
+            const qizheng::western::ChartRequest
+                request{kJd, kJd, kJd,
+                        qizheng::GeoLocation{0.0, 0.0}};
+            qizheng::western::Chart chart{
+                request,
+                qizheng::EarthOrientation{},
+                qizheng::western::Angles{},
+                qizheng::western::HouseCusps{},
+                {},
+                {}};
+            constexpr std::array<Body, 10> kBodies = {
+                Body::Sun,     Body::Moon,   Body::Mercury,
+                Body::Venus,   Body::Mars,   Body::Jupiter,
+                Body::Saturn,  Body::Uranus, Body::Neptune,
+                Body::Pluto,
+            };
+            const std::array<double, 10> body_lons = {
+                regulus->ecliptic_longitude_deg + 0.5,
+                regulus->ecliptic_longitude_deg + 1.5,
+                spica->ecliptic_longitude_deg,
+                spica->ecliptic_longitude_deg - 0.75,
+                10.0,
+                60.0,
+                120.0,
+                regulus->ecliptic_longitude_deg,
+                200.0,
+                250.0,
+            };
+            for (std::size_t index = 0;
+                 index < kBodies.size(); ++index) {
+                chart.bodies[index].body =
+                    kBodies[index];
+                chart.bodies[index].ecliptic
+                    .longitude_deg =
+                    body_lons[index];
+                chart.bodies[index].ecliptic
+                    .latitude_deg = 0.0;
+            }
+            chart.angles.ascendant_deg =
+                regulus->ecliptic_longitude_deg;
+            chart.angles.midheaven_deg =
+                spica->ecliptic_longitude_deg;
+            std::array<double,
+                       qizheng::western::
+                           kChartPointCount>
+                point_lons{};
+            for (std::size_t index = 0;
+                 index < kBodies.size(); ++index) {
+                point_lons[index] = body_lons[index];
+            }
+            point_lons[10] =
+                chart.angles.ascendant_deg;
+            point_lons[11] =
+                chart.angles.midheaven_deg;
+            bool positions_ok = true;
+            const auto expected_contacts =
+                [&](double orb_limit) {
+                    std::vector<FixedStarContact>
+                        expected;
+                    for (std::size_t star_index = 0;
+                         star_index <
+                         qizheng::western::
+                             kFixedStarCount;
+                         ++star_index) {
+                        const FixedStar star =
+                            static_cast<FixedStar>(
+                                star_index);
+                        const auto position =
+                            qizheng::western::
+                                fixed_star_position(
+                                    *ephemeris, star,
+                                    kJd);
+                        if (!position) {
+                            positions_ok = false;
+                            return expected;
+                        }
+                        for (std::size_t point_index = 0;
+                             point_index <
+                             point_lons.size();
+                             ++point_index) {
+                            const double orb =
+                                std::abs(
+                                    std::remainder(
+                                        position
+                                                ->ecliptic_longitude_deg -
+                                            point_lons
+                                                [point_index],
+                                        360.0));
+                            if (orb <= orb_limit) {
+                                expected.push_back(
+                                    FixedStarContact{
+                                        star,
+                                        static_cast<
+                                            ChartPoint>(
+                                            point_index),
+                                        orb});
+                            }
+                        }
+                    }
+                    return expected;
+                };
+            const auto compare_contacts =
+                [&](double orb_limit) {
+                    const auto actual =
+                        qizheng::western::
+                            fixed_star_contacts(
+                                *ephemeris, chart,
+                                qizheng::western::
+                                    FixedStarContactOptions{
+                                        orb_limit});
+                    const auto expected =
+                        expected_contacts(orb_limit);
+                    if (!positions_ok || !actual ||
+                        actual->contacts.size() !=
+                            expected.size() ||
+                        !near(actual->allowed_orb_deg,
+                              orb_limit, 0.0)) {
+                        std::fprintf(
+                            stderr,
+                            "fixed star contacts mismatch at orb %.3f\n",
+                            orb_limit);
+                        ++failures;
+                        return;
+                    }
+                    for (std::size_t index = 0;
+                         index < expected.size();
+                         ++index) {
+                        const auto& got =
+                            actual->contacts[index];
+                        const auto& want =
+                            expected[index];
+                        if (got.star != want.star ||
+                            got.point != want.point ||
+                            !near(got.orb_deg,
+                                  want.orb_deg,
+                                  1e-12)) {
+                            std::fprintf(
+                                stderr,
+                                "fixed star contact %zu mismatch\n",
+                                index);
+                            ++failures;
+                            return;
+                        }
+                    }
+                };
+            compare_contacts(1.0);
+            compare_contacts(2.0);
+            compare_contacts(0.25);
+            const auto contacts =
+                qizheng::western::fixed_star_contacts(
+                    *ephemeris, chart);
+            const auto has_contact =
+                [](const auto& result, FixedStar star,
+                   ChartPoint point) {
+                    if (!result) {
+                        return false;
+                    }
+                    for (const auto& contact :
+                         result->contacts) {
+                        if (contact.star == star &&
+                            contact.point == point) {
+                            return true;
+                        }
+                    }
+                    return false;
+                };
+            if (!has_contact(
+                    contacts, FixedStar::Regulus,
+                    ChartPoint::Sun) ||
+                !has_contact(
+                    contacts, FixedStar::Regulus,
+                    ChartPoint::Uranus) ||
+                !has_contact(
+                    contacts, FixedStar::Regulus,
+                    ChartPoint::Ascendant) ||
+                has_contact(
+                    contacts, FixedStar::Regulus,
+                    ChartPoint::Moon) ||
+                !has_contact(
+                    contacts, FixedStar::Spica,
+                    ChartPoint::Mercury) ||
+                !has_contact(
+                    contacts, FixedStar::Spica,
+                    ChartPoint::Venus) ||
+                !has_contact(
+                    contacts, FixedStar::Spica,
+                    ChartPoint::Midheaven)) {
+                std::puts(
+                    "fixed star contact fixture mismatch");
+                ++failures;
+            }
+            qizheng::western::
+                FixedStarContactOptions negative_orb;
+            negative_orb.orb_deg = -1.0;
+            failures += expect_error(
+                "fixed star contacts negative orb",
+                qizheng::western::
+                    fixed_star_contacts(
+                        *ephemeris, chart,
+                        negative_orb));
+            qizheng::western::
+                FixedStarContactOptions nan_orb;
+            nan_orb.orb_deg = std::nan("");
+            failures += expect_error(
+                "fixed star contacts non-finite orb",
+                qizheng::western::
+                    fixed_star_contacts(
+                        *ephemeris, chart,
+                        nan_orb));
+            auto missing_body = chart;
+            missing_body.bodies[0].body =
+                Body::Earth;
+            failures += expect_error(
+                "fixed star contacts missing body",
+                qizheng::western::
+                    fixed_star_contacts(
+                        *ephemeris, missing_body));
+            auto non_finite_body = chart;
+            non_finite_body.bodies[2].ecliptic
+                .longitude_deg = std::nan("");
+            failures += expect_error(
+                "fixed star contacts non-finite body",
+                qizheng::western::
+                    fixed_star_contacts(
+                        *ephemeris, non_finite_body));
+            auto non_finite_angle = chart;
+            non_finite_angle.angles.ascendant_deg =
+                std::nan("");
+            failures += expect_error(
+                "fixed star contacts non-finite ascendant",
+                qizheng::western::
+                    fixed_star_contacts(
+                        *ephemeris, non_finite_angle));
+            auto non_finite_mc = chart;
+            non_finite_mc.angles.midheaven_deg =
+                std::nan("");
+            failures += expect_error(
+                "fixed star contacts non-finite midheaven",
+                qizheng::western::
+                    fixed_star_contacts(
+                        *ephemeris, non_finite_mc));
+            auto non_finite_time = chart;
+            non_finite_time.request.jd_tdb =
+                std::nan("");
+            failures += expect_error(
+                "fixed star contacts non-finite time",
+                qizheng::western::
+                    fixed_star_contacts(
+                        *ephemeris, non_finite_time));
+            LinearSunProvider
+                failing_star_provider;
+            failures += expect_error(
+                "fixed star contacts provider failure",
+                qizheng::western::
+                    fixed_star_contacts(
+                        failing_star_provider,
+                        chart));
         }
     }
 

@@ -12,6 +12,19 @@ namespace qizheng::detail {
 [[nodiscard]] Vec3 icrs_to_true_equator_of_date(const Vec3& direction,
                                                 double jd_tdb);
 
+/// 恒星视位置：ICRS 单位方向 → 日期真赤道与真黄道单位向量。
+///
+/// 含周年光行差、IAU 2006 岁差、IAU 2000B 章动与框架偏差；不含光行时、
+/// 视差与太阳引力偏折。`provider` 提供地球速度与日地距离。
+struct ApparentStarPlace {
+    Vec3 equatorial{};
+    Vec3 ecliptic{};
+};
+
+[[nodiscard]] std::expected<ApparentStarPlace, std::string>
+apparent_star_of_date(const EphemerisProvider& provider,
+                      const Vec3& icrs_direction, double jd_tdb);
+
 /// 由 provider 的质心状态做光行时、周年光行差、岁差/章动与黄道转换。
 [[nodiscard]] std::expected<EclipticPosition, std::string>
 apparent_geocentric_ecliptic(const EphemerisProvider& provider, Body body,

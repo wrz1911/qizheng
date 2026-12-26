@@ -1,0 +1,184 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <span>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "qizheng/ephemeris.hpp"
+#include "qizheng/western.hpp"
+
+namespace qizheng::western {
+
+/// 本头文件的函数实现均属于 `qizheng_ephemeris`；仅链接 `Qizheng::Core`
+/// 时不可用。星表数据本身不需要星历，但位置与接触函数需要天文归约。
+
+/// 本库采用的固定恒星（BSC5 子集，按英文名排序）。
+enum class FixedStar : std::uint8_t {
+    Achernar,
+    Acubens,
+    Adhara,
+    Alcyone,
+    Aldebaran,
+    Algenib,
+    Algol,
+    Alhena,
+    Alioth,
+    Alkaid,
+    Alphard,
+    Alpheratz,
+    Altair,
+    Aludra,
+    Antares,
+    Arcturus,
+    Bellatrix,
+    Betelgeuse,
+    Canopus,
+    Capella,
+    Caph,
+    Deneb,
+    DenebAlgedi,
+    DenebKaitos,
+    Denebola,
+    Dubhe,
+    Elnath,
+    Fomalhaut,
+    Gomeisa,
+    Hamal,
+    KausAustralis,
+    Kochab,
+    Megrez,
+    Menkar,
+    Merak,
+    Mirach,
+    Mirfak,
+    Mirzam,
+    Nashira,
+    Nunki,
+    Phecda,
+    Polaris,
+    Pollux,
+    Procyon,
+    Regulus,
+    Rigel,
+    Sadalmelik,
+    Sadalsuud,
+    Saiph,
+    Scheat,
+    Schedar,
+    Shaula,
+    Sheratan,
+    Sirius,
+    Spica,
+    Vega,
+    Vindemiatrix,
+    Wezen,
+    Zosma,
+    Zubeneschamali,
+    Count,
+};
+
+/// 固定恒星数量（不含枚举哨兵 `Count`）。
+inline constexpr std::size_t kFixedStarCount =
+    static_cast<std::size_t>(FixedStar::Count);
+
+/// 一颗固定恒星的星表记录。
+///
+/// `ra_j2000_deg`/`dec_j2000_deg` 为 BSC5 的 J2000 赤道坐标（度）；
+/// `pm_ra_arcsec_per_year` 与 `pm_dec_arcsec_per_year` 为角秒/年的自行
+/// （RA 分量采用已包含 cos δ 的 μα*）；`designation` 为去掉 Flamsteed
+/// 前缀后的 BSC5 Bayer 缩写（如 `Alp Leo`）。`hr_number` 为 Yale
+/// Bright Star Catalogue 的 HR 编号。
+struct FixedStarDefinition {
+    FixedStar star = FixedStar::Sirius;
+    std::string_view name;
+    std::string_view designation;
+    std::uint16_t hr_number = 0;
+    double ra_j2000_deg = 0.0;
+    double dec_j2000_deg = 0.0;
+    double pm_ra_arcsec_per_year = 0.0;
+    double pm_dec_arcsec_per_year = 0.0;
+    double visual_magnitude = 0.0;
+};
+
+/// 固定恒星目录（60 项，顺序与 `FixedStar` 枚举一致）。
+///
+/// 数据来自公开的 Yale Bright Star Catalogue, 5th Revised Ed.（BSC5）；
+/// 只含 J2000 坐标、自行与视星等，不含星历计算。未知枚举值不在此目录。
+[[nodiscard]] std::span<const FixedStarDefinition>
+fixed_star_catalog() noexcept;
+
+/// 恒星英文常用名；未知枚举值为空。
+[[nodiscard]] std::string_view fixed_star_name(FixedStar star) noexcept;
+
+/// 恒星 BSC5 Bayer 缩写；未知枚举值为空。
+[[nodiscard]] std::string_view
+fixed_star_designation(FixedStar star) noexcept;
+
+/// 固定恒星在目标时刻的视位置。
+///
+/// `right_ascension_deg`/`declination_deg` 为日期真赤道/真春分点坐标；
+/// `ecliptic_longitude_deg`/`ecliptic_latitude_deg` 为日期真黄道/真春分点
+/// 坐标（热带黄道口径）。两者均含周年光行差与岁差/章动。
+struct FixedStarPosition {
+    FixedStar star = FixedStar::Sirius;
+    double right_ascension_deg = 0.0;
+    double declination_deg = 0.0;
+    double ecliptic_longitude_deg = 0.0;
+    double ecliptic_latitude_deg = 0.0;
+};
+
+/// 由 provider 求固定恒星在 `jd_tdb` 的视位置。
+///
+/// 从 BSC5 的 J2000 位置出发，按线性自行运动到目标时刻，再应用周年
+/// 光行差（使用 provider 的地球速度与日地距离）、IAU 2006 岁差与
+/// IAU 2000B 章动，换算到日期真赤道/真黄道。恒星视为无穷远，不做
+/// 光行时、视差或太阳引力偏折；自行运动为线性，不含径向速度引起的
+/// 透视加速。`star` 非法、`jd_tdb` 非有限、provider 状态失败或方向
+/// 退化时返回错误。需要 `Qizheng::Ephemeris`；只链接 `Qizheng::Core`
+/// 时不可用。
+[[nodiscard]] std::expected<FixedStarPosition, std::string>
+fixed_star_position(const EphemerisProvider& provider,
+                    FixedStar star, double jd_tdb);
+
+/// 固定恒星合相接触选项。
+///
+/// `orb_deg` 为黄经合相的最大角距，须有限且非负；默认 1° 是本项目
+/// 入口约定，不是传统统一常数。
+struct FixedStarContactOptions {
+    double orb_deg = 1.0;
+};
+
+/// 一颗固定恒星与一个本命锚点的黄经合相接触。
+///
+/// `orb_deg` 为恒星视黄经与锚点黄经的圆周角距离；只判断黄经合相，
+/// 不判断其他相位、黄纬、落宫或恒星之间的相位。
+struct FixedStarContact {
+    FixedStar star = FixedStar::Sirius;
+    ChartPoint point = ChartPoint::Sun;
+    double orb_deg = 0.0;
+};
+
+/// 固定恒星合相接触结果；`contacts` 按恒星枚举序、再按锚点枚举序排列。
+struct FixedStarContactSet {
+    double allowed_orb_deg = 1.0;
+    std::vector<FixedStarContact> contacts;
+};
+
+/// 求固定恒星与十曜、上升、中天的黄经合相接触。
+///
+/// 恒星位置取 `chart.request.jd_tdb` 的视黄经；锚点为十曜（日、月、水、
+/// 金、火、木、土、天、海、冥）、上升与中天。只读取 `Chart::request.jd_tdb`、
+/// 十曜黄经与上升/中天黄经；不读取黄纬、宫头、地点、相位或地球定向，
+/// 不修改 `Chart`。锚点要求十曜齐全且黄经有限、上升/中天黄经有限；
+/// `orb_deg` 非有限/为负、本命时刻非有限或 provider 失败时返回错误。
+/// 本函数需要 `Qizheng::Ephemeris`；只链接 `Qizheng::Core` 时不可用。
+[[nodiscard]] std::expected<FixedStarContactSet, std::string>
+fixed_star_contacts(const EphemerisProvider& provider,
+                    const Chart& chart,
+                    const FixedStarContactOptions& options = {});
+
+}  // namespace qizheng::western

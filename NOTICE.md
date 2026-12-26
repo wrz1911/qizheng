@@ -12,6 +12,8 @@ GoodStar `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星、
 （`life-helpers.json`）、大限年数表（`limits.json`）、化曜表
 （`huayao.json`）与神煞表（`shensha.json`，99 表与七条规则），
 均为 CC BY 4.0；JPL DE 星历文件不进入 Git，仍由本地 `data/` 提供。
+另从公开 Yale Bright Star Catalogue（BSC5）选取 60 颗传统明星的
+J2000 坐标、自行运动与视星等（见下）。
 仓库内的可选 `app/` 首版还会在显式开启
 `QIZHENG_BUILD_APP` 时链接 libliui（含 LAP 的 agency/agency_host/
 canvas_agency 模块）、libpng、nlohmann_json 与 xkbcommon；领域库及默认
@@ -111,6 +113,17 @@ canvas_agency 模块）、libpng、nlohmann_json 与 xkbcommon；领域库及默
   禄勋支；取值与关系未改动。已实现 99 张表与七条规则：六条由 `shensha`
   返回，卦气由独立 `guaqi` 按《张果星宗》卷 568 算例计算；化曜的禄勋、
   驿马也来自本文件。
+- **Yale Bright Star Catalogue, 5th Revised Ed.（BSC5）固定星子集**：
+  公开星表（Hoffleit & Warren）；HEASARC `heasarc_bsc5p` 镜像与字段
+  说明见
+  [Bright Star Catalog](https://heasarc.gsfc.nasa.gov/W3Browse/star-catalog/bsc5p.html)
+  与 CDS V/50（
+  <https://cdsarc.cds.unistra.fr/viz-bin/Cat/V/50>）；原表要求引用。
+  本轮选取 60 颗传统明星，派生 C++ 表为
+  [`src/fixed_stars.inc`](src/fixed_stars.inc)；修改为选取子集、保留
+  HR 编号与 J2000 赤经/赤纬、自行运动（RA 分量为 μα*）与视星等，
+  并把 BSC5 `alt_name` 的 Flamsteed 前缀去掉作为 Bayer 缩写，数值
+  未改动。未复制任何第三方软件的 134 星表、代码或资源。
 
 ## 待导入或待实现
 

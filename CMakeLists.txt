@@ -45,7 +45,8 @@ add_library(qizheng_ephemeris STATIC
     src/ephemeris/time.cpp
     src/ephemeris/planetary_hours.cpp
     src/ephemeris/davison.cpp
-    src/ephemeris/mansion_star.cpp)
+    src/ephemeris/mansion_star.cpp
+    src/ephemeris/western_stars.cpp)
 add_library(Qizheng::Ephemeris ALIAS qizheng_ephemeris)
 target_compile_features(qizheng_ephemeris PUBLIC cxx_std_26)
 target_include_directories(qizheng_ephemeris PRIVATE

@@ -717,6 +717,18 @@ ctest --test-dir build-app --output-on-failure
   身体夹宫、吉星围合、Porphyry/al-Biruni 口径、六合/拱相、救应/
   介入/接收、历史/未来搜索或解释层；桩与真实 DE440s 测试；见
   [ADR-0191](docs/adr/0191-western-ray-besiegement.md)；
+- 已实现西洋固定恒星目录与视位置/合相接触（ADR-0192，位于
+  `qizheng_ephemeris`）：新增 `include/qizheng/western_stars.hpp`、
+  `FixedStar`（60 颗 BSC5 子集）、`FixedStarDefinition`、
+  `FixedStarPosition`、`FixedStarContactOptions`、`FixedStarContact`、
+  `FixedStarContactSet`、`fixed_star_catalog`、`fixed_star_name`、
+  `fixed_star_designation`、`fixed_star_position` 与
+  `fixed_star_contacts`；数据源 BSC5（J2000 坐标、自行、视星等，派生表
+  `src/fixed_stars.inc`）；位置含线性自行、周年光行差与岁差/章动；
+  接触为十曜/上升/中天黄经合相（默认 1°）；不修改 `Chart`、相位表、
+  盘种、界面或 LAP；不含更多恒星、非合相/恒星间相位、恒星升落、恒星环
+  或页面；真实 DE440s 测试；见
+  [ADR-0192](docs/adr/0192-western-fixed-stars.md)；
 - 已实现西洋尊贵评分与宫神星领域：新增 `DignityScore`、
   `DignityScoreSet`、`dignity_scores`、`SyzygyKind`、
   `PrenatalSyzygy`、`prenatal_syzygy`、`AlmutenPlaceKind`、
@@ -958,17 +970,17 @@ ctest --test-dir build-app --output-on-failure
   零警告；
 - 第三方功能缺口对照（仅调研，不复制其实现）见
   [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)：按第三方 25 个西洋
-  功能域，qizheng 为 8 个完整、13 个部分、4 个缺；七政 12 块为 8 有、
+  功能域，qizheng 为 8 个完整、14 个部分、3 个缺；七政 12 块为 8 有、
   3 部分、1 缺；Java 端盘面/交互差异另列。三家的算法、数据模型、精度
   口径与输出 schema 与本仓库完全不同；我们按新架构自研，只取功能清单，
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
-  需新数据/大盘种的恒星、小行星、ACG 与主限；宫制、相位/容许度、
+  需新数据/大盘种的恒星环/页面、小行星、ACG 与主限；宫制、相位/容许度、
   交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度/日度、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I 时间键与相位范围搜索（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心
+  古典尊贵、特殊度数、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录与视位置/合相接触（星历目标）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1083,6 +1095,11 @@ ctest --test-dir build-app --output-on-failure
 - 西洋映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接
   接触、赤纬位置、平行/反平行；尚未接入 `Chart`、相位、盘面或 LAP；
   不包含宫头映点、对反射点的其他相位、特殊度或恒星赤纬等；
+- 西洋固定恒星已有独立领域 API（ADR-0192，位于 `qizheng_ephemeris`）：
+  60 颗 BSC5 子集的目录、名称/Bayer 缩写、视位置（线性自行+周年光行差+
+  岁差/章动）与十曜、上升、中天黄经合相接触；尚未接入盘面、恒星环或
+  LAP；不包含更多恒星、非合相相位、恒星间相位、恒星升落、视差/引力
+  偏折、透视加速或解释文本；
 - 尚未实现天体视位置的 Topocentric 视差、IERS EOP/DUT1、本地时区/DST、
   基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、
@@ -1137,6 +1154,30 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **固定恒星目录与视位置/合相接触（Fixed Stars）（2026-12-28，已实现）**：
+  缺口第 20 域“恒星”原为缺，注明二十八宿距星不算此项。公开的
+  Yale Bright Star Catalogue, 5th Revised Ed.（BSC5）含 9,110 条记录，
+  提供 J2000 坐标、自行与视星等（HEASARC 公开镜像要求引用）。
+  本轮从 BSC5 自行选取 60 颗传统明星（HR 唯一），生成
+  `src/fixed_stars.inc`，不复制第三方软件的 134 星表；新增
+  `western_stars.hpp` 与 `src/ephemeris/western_stars.cpp`，实现
+  `FixedStar`、`FixedStarDefinition`、`fixed_star_catalog`/`name`/
+  `designation`、`fixed_star_position` 与 `fixed_star_contacts`。
+  位置从 J2000 出发，按线性自行（μα*，含 cos δ）运动，再经新增内部
+  `detail::apparent_star_of_date` 应用周年光行差、IAU 2006 岁差与
+  IAU 2000B 章动，返回日期真赤道 RA/Dec 与真黄道黄经/黄纬；不做
+  光行时、视差、太阳引力偏折或透视加速。接触只判断恒星视黄经与
+  十曜/上升/中天黄经合相（默认 1°），按恒星枚举序、锚点枚举序排列；
+  只读 chart.request.jd_tdb、十曜黄经与上升/中天黄经，不修改 Chart。
+  真实 DE440s 核对 J2000/kJd 的 Regulus、Spica、Aldebaran、Antares、
+  Fomalhaut、Sirius、Vega 黄经与 J2000 赤道坐标，并用 Regulus/Spica
+  星位核对默认/2°/0.25° 接触与独立枚举、外行星/角度和错误路径。
+  BSC5 来源见
+  [HEASARC Bright Star Catalog](https://heasarc.gsfc.nasa.gov/W3Browse/star-catalog/bsc5p.html)
+  与 `NOTICE.md`；未实现更多恒星、非合相/恒星间相位、恒星升落、恒星环
+  或页面；决定见
+  [ADR-0192](docs/adr/0192-western-fixed-stars.md) 与 `docs/WESTERN.md`。
+  三套构建零警告、CTest（18/18、19/19、19/19）与全部 29 条 LAP 通过。
 - **光线围攻（Ray Besiegement）（2026-12-28，已实现）**：
   缺口第 18 域仍列“光线围攻”。公开资料对 besieged 有身体、相位、
   Bonatus 分离—入相、Porphyry、al-Biruni 等不同口径；本轮选择 Sahl
@@ -1934,7 +1975,7 @@ ctest --test-dir build-app --output-on-failure
   其余古典参数（特殊度数、光线围攻已补）；行星时与升落领域已补齐，待接入盘面/LAP 与精化；
   P2 三限盘与页面（T I 时间键与相位搜索已有）、时空盘页面（戴维森领域 API
   已有）/马盘页面（领域 API 已有）/重置盘页面（领域 API 已有）/独立
-  天象/主限/泛音、恒星、ACG 与 Java 盘面补齐。详见
+  天象/主限/泛音、恒星环/页面、ACG 与 Java 盘面补齐。详见
   [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)。
 - **七政当前年柱与农历月日（2026-12-26，已实现）**：
   Java `ChartData` 的 `show_now` 当前块含当前年柱、虚岁、农历月日与
@@ -4799,4 +4840,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0189](docs/adr/0189-western-tertiary-progression-range-search.md)
 - [ADR-0190](docs/adr/0190-western-special-degrees.md)
 - [ADR-0191](docs/adr/0191-western-ray-besiegement.md)
+- [ADR-0192](docs/adr/0192-western-fixed-stars.md)
 - [NOTICE.md](NOTICE.md)
