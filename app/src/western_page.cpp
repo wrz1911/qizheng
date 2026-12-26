@@ -2364,6 +2364,62 @@ constexpr float kComparisonWheelScale = 0.632f;
             return result;
         }
     }
+    constexpr float kAspectX = 420.0f;
+    constexpr float kAspectWidth = 350.0f;
+    constexpr float kAspectRowTop = 624.0f;
+    constexpr float kAspectRowBottom = 786.0f;
+    TextStyle aspect_heading;
+    if (const auto result = surface.style(
+            TextRole::label, ThemeColor::accent, 10.4f, true,
+            aspect_heading);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (const auto result = surface.text_row(
+            column_x + kAspectX, kTableHeaderTop, kTableHeaderHeight,
+            "盘内相位（" + std::to_string(view.aspects.size()) + "）",
+            aspect_heading);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    if (!view.aspects.empty()) {
+        const std::size_t count = view.aspects.size();
+        const std::size_t columns =
+            count > 32 ? 4 : (count > 12 ? 3 : 2);
+        const std::size_t rows_per_column =
+            (count + columns - 1) / columns;
+        const float row_height = std::min(
+            18.0f, (kAspectRowBottom - kAspectRowTop) /
+                       static_cast<float>(rows_per_column));
+        const float font_size =
+            std::min(10.4f, row_height * 0.62f);
+        TextStyle aspect_body;
+        if (const auto result = surface.style(
+                TextRole::caption, ThemeColor::text, font_size,
+                false, aspect_body);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+        const float aspect_column_width =
+            kAspectWidth / static_cast<float>(columns);
+        for (std::size_t index = 0; index < count; ++index) {
+            const std::size_t column = index / rows_per_column;
+            const std::size_t row = index % rows_per_column;
+            const float top =
+                kAspectRowTop +
+                row_height * static_cast<float>(row);
+            const float left =
+                column_x + kAspectX +
+                aspect_column_width *
+                    static_cast<float>(column);
+            if (const auto result = surface.text_row(
+                    left, top, row_height,
+                    view.aspects[index].text, aspect_body);
+                result != LIBLIUI_RESULT_OK) {
+                return result;
+            }
+        }
+    }
     TextStyle footer;
     if (const auto result = surface.style(
             TextRole::caption, ThemeColor::text_dim, 8.8f, false,
@@ -2377,19 +2433,7 @@ constexpr float kComparisonWheelScale = 0.632f;
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
-    TextStyle aspect_note;
-    if (const auto result = surface.style(
-            TextRole::caption, ThemeColor::text_dim, 9.2f, false,
-            aspect_note);
-        result != LIBLIUI_RESULT_OK) {
-        return result;
-    }
-    const std::string aspect_text =
-        "盘内相位 " + std::to_string(view.aspects.size()) +
-        " 条（盘内连线）";
-    return surface.text_row(
-        center_x, 810.0f, 12.0f, aspect_text, aspect_note,
-        TextAnchor::center);
+    return LIBLIUI_RESULT_OK;
 }
 
 struct WesternTipCandidate {

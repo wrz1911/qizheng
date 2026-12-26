@@ -277,7 +277,7 @@ ctest --test-dir build-app --output-on-failure
   民用时刻、干支下拉选择器、七政/西洋/比较盘星曜点选提示、七政/西洋/比较盘星名标签、
   星格外环、神煞环、流年神煞环、大限起岁环、大限年格行限、二十八宿带与
   十二宫环标签与中心摘要、西洋/比较盘星座带与宫位环、升/顶标记与相位线
-  点击提示、星盘/四柱
+  点击提示、比较盘两列盘内相位文本表、星盘/四柱
   时刻滚轮日/时步进、输入面板“当前”虚岁按钮、时支参数与 PNG
   快照；左侧显示命身、图例、神煞规则（六条）、分组星格摘要、卦气与说明，
   盘圈另有星格外环，右侧显示十一曜、十八化曜（三列）、
@@ -363,6 +363,7 @@ ctest --test-dir build-app --output-on-failure
   `western_aspect_tip_at`/`western_comparison_aspect_tip_at` 的单轮本命、
   流年跨盘、推运自身/跨盘、太阳弧、关系盘跨盘与比较盘双列相位线文本、
   `0.40R` 外未命中与外壳清空、
+  比较盘两盘 `aspects` 文本与其本命视图一致、
   输入面板“当前”按钮按“星盘时刻”草稿/已提交民用时刻与当前本地年份
   填流年虚岁草稿、聚焦与无民用日期报错、
  流年虚岁解析/视图校验与年柱推导（甲子年 1/15/100 → 甲子/戊寅/癸卯）、
@@ -379,6 +380,7 @@ ctest --test-dir build-app --output-on-failure
   `state.return_target_text`、`state.solar_return`/`state.lunar_return`、
   `input.target_time`、`state.target_time_text`、`state.transit`/
   `state.progression`、`state.composite`、`state.relationship`、
+  `state.comparison`/`state.comparison_aspects`、
   `chart_menu.progression`/`chart_menu.composite`/
   `chart_menu.relationship`、`topbar.partner`、`partner_input.*`、
   `state.partner_open`、`state.partner_input_focus`/
@@ -478,10 +480,11 @@ ctest --test-dir build-app --output-on-failure
   `comparison`）；`WesternComparisonViewModel` 保存两张独立本命
   `WesternViewModel`、四行时间/角度摘要与页脚；页面为 1640×900 的左右
   并排双轮（各自完整本命盘，半径 235、中心 x=420/1230、y=330），各列
-  本盘 UT1/地点、上升/中天/宫制、十曜表、盘内相位条数与福点；不计算
+  本盘 UT1/地点、上升/中天/宫制、十曜表、盘内相位文本表与福点；不计算
   跨盘相位、互落宫位或组合中点；第二盘沿用现有输入面板；`qizheng.app`
   核对双盘独立性、四行摘要与第十项菜单；真实 LAP 核对菜单切换、
-  `state.comparison`、第二盘提交/清空重建与截图；详见下面项目记忆；
+  `state.comparison`/`state.comparison_aspects`、第二盘提交/清空重建与
+  截图；详见下面项目记忆；
 - 已实现应用西洋次限推运单轮盘（后由 ADR-0049 扩为双轮）：盘种菜单扩为
   六项（推运，LAP/CLI 标识 `progression`）；共享目标时刻在推运盘作目标
   日期；视图模型 `make_western_progression_view_model` 以次限时间键重建
@@ -621,8 +624,9 @@ ctest --test-dir build-app --output-on-failure
   与中心摘要、西洋与比较盘星座带/宫位环、升/顶标记与相位线提示已由
   ADR-0124/ADR-0125/ADR-0126/ADR-0127/ADR-0128/ADR-0129/ADR-0130/
   ADR-0131/ADR-0132/ADR-0133/ADR-0134/ADR-0135/ADR-0136/ADR-0137/
-  ADR-0138/ADR-0139/ADR-0140/ADR-0142 实现，西洋盘中心提示、比较盘
-  跨盘相位提示/表格式文本、悬停尚未实现）、应用安装与
+  ADR-0138/ADR-0139/ADR-0140/ADR-0142/ADR-0143 实现；比较盘两列盘内相位
+  文本表由 ADR-0143 实现，西洋盘中心提示、比较盘跨盘相位提示/跨盘
+  表格式文本、悬停尚未实现）、应用安装与
   视觉回归也尚未
   实现；盘种菜单、西洋
   本命盘单页与时间/地点输入面板、太阳/太阴返照盘、流年叠盘领域与
@@ -645,6 +649,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **比较盘盘内相位文本表（2026-12-26，已实现）**：
+  ADR-0076 维持比较盘为两张独立本命盘的左右并排页，不改为 Java 的双盘
+  跨盘相位布局；每列原只有十曜表与“盘内相位 N 条”摘要。本轮在每列
+  右半栏（列内 `x=420`、宽 `350`）增加“盘内相位（N）”表，行文本直接
+  取该盘 `WesternViewModel::aspects`；表头与十曜表同高（`y=604`），
+  行区 `y=624..786`。条数 ≤12 用 2 列、13..32 用 3 列、≥33 用 4 列；
+  行高 `min(18, 162/rows_per_column)`，字号 `min(10.4, 0.62×行高)`。
+  原轮盘下方“盘内相位 N 条（盘内连线）”不再单独绘制，计数并入标题；
+  本盘 TDB/UT1/TT 仍居中在 `y=796`。LAP 新增
+  `state.comparison_aspects`，以“第一盘：… | 第二盘：…”列出两盘全部
+  相位行；真实比较盘（第一盘 2025-08-01 04:00 UTC 北京、第二盘
+  2010-05-15 08:30 UTC 上海）核对第一盘 22 条、第二盘 16 条，首尾
+  行与 36 个“ · ”分隔；“qizheng.app”既有比较盘视图测试继续核对两盘
+  aspects 数据。重拍比较盘基础截图与星曜圆点/宫位环/星名标签三张提示
+  截图，其余截图不变。来源：`app/src/western_page.cpp`、
+  `app/src/main.cpp`、`docs/WESTERN.md`；决定见
+  [ADR-0143](docs/adr/0143-western-comparison-aspect-table.md)、
+  `docs/APP.md`、`docs/LAP.md`、`docs/JAVA-RENDERING.md` 与 `README.md`。
 - **西洋盘相位线点击提示（2026-12-26，已实现）**：
   `western_wheel_aspect_tip_at` 按与绘制相同的来源重建 `0.40R` 相位圆
   内的候选线段：单轮本命/返照/组合盘用 `chart.aspects` + `view.aspects`；
@@ -3188,4 +3210,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0140](docs/adr/0140-western-angle-tip.md)
 - [ADR-0141](docs/adr/0141-app-current-flow-age-button.md)
 - [ADR-0142](docs/adr/0142-western-aspect-tip.md)
+- [ADR-0143](docs/adr/0143-western-comparison-aspect-table.md)
 - [NOTICE.md](NOTICE.md)

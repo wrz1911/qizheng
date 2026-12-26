@@ -2085,6 +2085,34 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
         };
     add_state("state.comparison", "比较盘信息",
               store(comparison_info(views.western_comparison)));
+    const auto comparison_aspects_info =
+        [](const qizheng::app::WesternComparisonViewModel* view) {
+            std::string text;
+            if (view == nullptr) {
+                return text;
+            }
+            const auto append =
+                [&](const char* label,
+                    const qizheng::app::WesternViewModel& chart) {
+                    if (!text.empty()) {
+                        text += " | ";
+                    }
+                    text += label;
+                    text += "：";
+                    for (std::size_t index = 0;
+                         index < chart.aspects.size(); ++index) {
+                        if (index > 0) {
+                            text += " · ";
+                        }
+                        text += chart.aspects[index].text;
+                    }
+                };
+            append("第一盘", view->first);
+            append("第二盘", view->second);
+            return text;
+        };
+    add_state("state.comparison_aspects", "比较盘盘内相位",
+              store(comparison_aspects_info(views.western_comparison)));
     const auto solar_arc_info =
         [](const qizheng::app::WesternViewModel* view) {
             std::string text;

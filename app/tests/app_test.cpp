@@ -2482,6 +2482,24 @@ int main() {
                         ok = false;
                     }
                 }
+                for (std::size_t index = 0;
+                     index < comparison->first.aspects.size() &&
+                     index < western_view->aspects.size();
+                     ++index) {
+                    if (comparison->first.aspects[index].text !=
+                        western_view->aspects[index].text) {
+                        ok = false;
+                    }
+                }
+                for (std::size_t index = 0;
+                     index < comparison->second.aspects.size() &&
+                     index < partner_view->aspects.size();
+                     ++index) {
+                    if (comparison->second.aspects[index].text !=
+                        partner_view->aspects[index].text) {
+                        ok = false;
+                    }
+                }
                 if (!ok) {
                     std::puts("comparison view mismatch");
                     ++failures;
