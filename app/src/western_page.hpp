@@ -38,6 +38,13 @@ namespace qizheng::app {
     const WesternViewModel& view, const libliui::core::Rect& area,
     float x, float y);
 
+/// 返回窗口坐标处命中的西洋上升/中天标记提示文本；命中上升/中天标签
+/// 半径 `0.36R` 或内缘圆点 `0.40R`，显示“上升 · 星座度数”或
+/// “中天 · 星座度数”；不命中更外侧的星曜或环层。
+[[nodiscard]] std::optional<std::string> western_angle_tip_at(
+    const WesternViewModel& view, const libliui::core::Rect& area,
+    float x, float y);
+
 /// 返回比较盘左右两列星曜圆点的点击提示文本；按比较盘双列轮盘几何
 /// 命中，命中文本带“第一盘”或“第二盘”前缀。
 [[nodiscard]] std::optional<std::string>
@@ -50,6 +57,13 @@ western_comparison_body_tip_at(
 /// 相位区域。
 [[nodiscard]] std::optional<std::string>
 western_comparison_ring_tip_at(
+    const WesternComparisonViewModel& view,
+    const libliui::core::Rect& area, float x, float y);
+
+/// 返回比较盘左右两列上升/中天标记的点击提示文本；两列各用自己的
+/// 轮盘几何，命中文本带“第一盘 ·”或“第二盘 ·”前缀。
+[[nodiscard]] std::optional<std::string>
+western_comparison_angle_tip_at(
     const WesternComparisonViewModel& view,
     const libliui::core::Rect& area, float x, float y);
 

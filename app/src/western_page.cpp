@@ -2607,6 +2607,55 @@ std::optional<std::string> western_wheel_ring_tip_at(
     return std::nullopt;
 }
 
+std::optional<std::string> western_wheel_angle_tip_at(
+    const WesternViewModel& view, float cx, float cy, float radius,
+    float scale, float x, float y) {
+    if (!(radius > 0.0f) || !(scale > 0.0f) ||
+        !std::isfinite(cx) || !std::isfinite(cy) ||
+        !std::isfinite(x) || !std::isfinite(y)) {
+        return std::nullopt;
+    }
+    const double ascendant = view.chart.angles.ascendant_deg;
+    struct AngleMarker {
+        double longitude_deg = 0.0;
+        std::string_view label;
+        std::string_view text;
+    };
+    const std::array<AngleMarker, 2> markers = {{
+        {ascendant, "上升", view.ascendant},
+        {view.chart.angles.midheaven_deg, "中天", view.midheaven},
+    }};
+    const float hit_radius =
+        std::max(8.0f / scale, radius * 0.02f);
+    int best_index = -1;
+    float best_distance = hit_radius;
+    for (std::size_t index = 0; index < markers.size(); ++index) {
+        if (markers[index].text.empty()) {
+            continue;
+        }
+        const double theta = angle_from_lambda(
+            markers[index].longitude_deg, ascendant);
+        for (const float factor : {0.36f, 0.40f}) {
+            const Point point =
+                point_at(cx, cy, radius * factor, theta);
+            const float dx = x - point.x;
+            const float dy = y - point.y;
+            const float distance = std::sqrt(dx * dx + dy * dy);
+            if (distance <= best_distance) {
+                best_distance = distance;
+                best_index = static_cast<int>(index);
+            }
+        }
+    }
+    if (best_index < 0) {
+        return std::nullopt;
+    }
+    const AngleMarker& marker =
+        markers[static_cast<std::size_t>(best_index)];
+    return std::string{marker.label} + " · " +
+           std::string{marker.text};
+}
+
 }  // namespace
 
 std::optional<std::string> western_ring_tip_at(
@@ -2625,6 +2674,26 @@ std::optional<std::string> western_ring_tip_at(
     const float page_y =
         (y - area.y - viewport.y) / viewport.scale;
     return western_wheel_ring_tip_at(
+        view, kWheelCx, kWheelCy, kWheelRadius, viewport.scale,
+        page_x, page_y);
+}
+
+std::optional<std::string> western_angle_tip_at(
+    const WesternViewModel& view, const libliui::core::Rect& area,
+    float x, float y) {
+    if (area.width <= 0.0f || area.height <= 0.0f) {
+        return std::nullopt;
+    }
+    const PageViewport viewport =
+        fit_page_viewport(area.width, area.height);
+    if (!(viewport.scale > 0.0f)) {
+        return std::nullopt;
+    }
+    const float page_x =
+        (x - area.x - viewport.x) / viewport.scale;
+    const float page_y =
+        (y - area.y - viewport.y) / viewport.scale;
+    return western_wheel_angle_tip_at(
         view, kWheelCx, kWheelCy, kWheelRadius, viewport.scale,
         page_x, page_y);
 }
@@ -2697,6 +2766,35 @@ std::optional<std::string> western_comparison_ring_tip_at(
         const WesternViewModel& chart =
             index == 0 ? view.first : view.second;
         if (const auto tip = western_wheel_ring_tip_at(
+                chart, kComparisonWheelCx[index],
+                kComparisonWheelCy, kComparisonWheelRadius,
+                viewport.scale, page_x, page_y)) {
+            return std::string{index == 0 ? "第一盘" : "第二盘"} +
+                   " · " + *tip;
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<std::string> western_comparison_angle_tip_at(
+    const WesternComparisonViewModel& view,
+    const libliui::core::Rect& area, float x, float y) {
+    if (area.width <= 0.0f || area.height <= 0.0f) {
+        return std::nullopt;
+    }
+    const PageViewport viewport =
+        fit_page_viewport(area.width, area.height);
+    if (!(viewport.scale > 0.0f)) {
+        return std::nullopt;
+    }
+    const float page_x =
+        (x - area.x - viewport.x) / viewport.scale;
+    const float page_y =
+        (y - area.y - viewport.y) / viewport.scale;
+    for (std::size_t index = 0; index < 2; ++index) {
+        const WesternViewModel& chart =
+            index == 0 ? view.first : view.second;
+        if (const auto tip = western_wheel_angle_tip_at(
                 chart, kComparisonWheelCx[index],
                 kComparisonWheelCy, kComparisonWheelRadius,
                 viewport.scale, page_x, page_y)) {

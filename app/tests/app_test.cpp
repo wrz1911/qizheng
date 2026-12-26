@@ -911,6 +911,56 @@ int main() {
             std::puts("western shell ring tip did not clear");
             ++failures;
         }
+        const double ascendant =
+            western_view->chart.angles.ascendant_deg;
+        const double midheaven =
+            western_view->chart.angles.midheaven_deg;
+        const auto [angle_asc_x, angle_asc_y] = marker_xy(
+            ascendant, ascendant, scale_radius * 0.36f);
+        const auto [angle_mc_x, angle_mc_y] = marker_xy(
+            midheaven, ascendant, scale_radius * 0.36f);
+        const auto [angle_rim_x, angle_rim_y] = marker_xy(
+            ascendant, ascendant, scale_radius * 0.40f);
+        const auto [angle_inner_x, angle_inner_y] = marker_xy(
+            ascendant, ascendant, scale_radius * 0.20f);
+        const auto asc_tip =
+            qizheng::app::western_angle_tip_at(
+                *western_view, area, angle_asc_x, angle_asc_y);
+        const auto mc_tip =
+            qizheng::app::western_angle_tip_at(
+                *western_view, area, angle_mc_x, angle_mc_y);
+        const auto rim_tip =
+            qizheng::app::western_angle_tip_at(
+                *western_view, area, angle_rim_x, angle_rim_y);
+        if (!asc_tip || !contains(*asc_tip, "上升") ||
+            !contains(*asc_tip, western_view->ascendant) ||
+            !mc_tip || !contains(*mc_tip, "中天") ||
+            !contains(*mc_tip, western_view->midheaven) ||
+            !rim_tip || !contains(*rim_tip, "上升") ||
+            qizheng::app::western_angle_tip_at(
+                *western_view, area, 10.0f, 50.0f) ||
+            qizheng::app::western_angle_tip_at(
+                *western_view, area, angle_inner_x,
+                angle_inner_y)) {
+            std::puts("western angle tip hit/miss mismatch");
+            ++failures;
+        }
+        ring_press.x = angle_asc_x;
+        ring_press.y = angle_asc_y;
+        if (!qizheng::app::handle_shell_pointer(
+                tip_state, tip_views, ring_press) ||
+            !contains(tip_state.wheel_tip, "上升")) {
+            std::puts("western shell angle tip did not open");
+            ++failures;
+        }
+        ring_press.x = 10.0f;
+        ring_press.y = 50.0f;
+        if (!qizheng::app::handle_shell_pointer(
+                tip_state, tip_views, ring_press) ||
+            !tip_state.wheel_tip.empty()) {
+            std::puts("western shell angle tip did not clear");
+            ++failures;
+        }
         const auto transit_view =
             qizheng::app::make_western_transit_view_model(
                 provider, western_request, std::nullopt);
@@ -2226,6 +2276,58 @@ int main() {
                     !tip_state.wheel_tip.empty()) {
                     std::puts(
                         "comparison shell ring tip did not clear");
+                    ++failures;
+                }
+                const auto [first_angle_x, first_angle_y] =
+                    ring_xy(comparison->first, 420.0f,
+                            comparison->first.chart.angles
+                                .ascendant_deg,
+                            0.36);
+                const auto [second_angle_x, second_angle_y] =
+                    ring_xy(comparison->second, 1230.0f,
+                            comparison->second.chart.angles
+                                .ascendant_deg,
+                            0.36);
+                const auto first_angle =
+                    qizheng::app::western_comparison_angle_tip_at(
+                        *comparison, area, first_angle_x,
+                        first_angle_y);
+                const auto second_angle =
+                    qizheng::app::western_comparison_angle_tip_at(
+                        *comparison, area, second_angle_x,
+                        second_angle_y);
+                if (!first_angle || !second_angle ||
+                    !contains(*first_angle, "第一盘") ||
+                    !contains(*first_angle, "上升") ||
+                    !contains(*first_angle,
+                              comparison->first.ascendant) ||
+                    !contains(*second_angle, "第二盘") ||
+                    !contains(*second_angle, "上升") ||
+                    !contains(*second_angle,
+                              comparison->second.ascendant) ||
+                    qizheng::app::
+                        western_comparison_angle_tip_at(
+                            *comparison, area, 10.0f, 50.0f)) {
+                    std::puts("comparison angle tip mismatch");
+                    ++failures;
+                }
+                tip_press.x = first_angle_x;
+                tip_press.y = first_angle_y;
+                if (!qizheng::app::handle_shell_pointer(
+                        tip_state, tip_views, tip_press) ||
+                    !contains(tip_state.wheel_tip, "第一盘") ||
+                    !contains(tip_state.wheel_tip, "上升")) {
+                    std::puts(
+                        "comparison shell angle tip did not open");
+                    ++failures;
+                }
+                tip_press.x = 10.0f;
+                tip_press.y = 50.0f;
+                if (!qizheng::app::handle_shell_pointer(
+                        tip_state, tip_views, tip_press) ||
+                    !tip_state.wheel_tip.empty()) {
+                    std::puts(
+                        "comparison shell angle tip did not clear");
                     ++failures;
                 }
             }

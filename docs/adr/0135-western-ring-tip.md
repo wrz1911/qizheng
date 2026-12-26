@@ -88,3 +88,6 @@
 > 后续：[ADR-0136](0136-western-comparison-ring-tip.md) 把星座带与宫位环
 > 提示扩展到比较盘左右两列；[ADR-0137](0137-western-body-label-tip.md)
 > 补入单/双轮星名标签；相位线与悬停仍未实现。
+
+> 另见 [ADR-0140](0140-western-angle-tip.md)：西洋单/双轮与比较盘的
+> 上升/中天标记点击提示。

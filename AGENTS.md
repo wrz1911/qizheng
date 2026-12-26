@@ -276,7 +276,7 @@ ctest --test-dir build-app --output-on-failure
   步进年柱/月支、面板年/月/时步进按钮、显式 TDB/UT1、`--utc`/`--ut1`
   民用时刻、干支下拉选择器、七政/西洋/比较盘星曜点选提示、七政/西洋/比较盘星名标签、
   星格外环、神煞环、流年神煞环、大限起岁环、大限年格行限、二十八宿带与
-  十二宫环标签与中心摘要、西洋/比较盘星座带与宫位环点击提示、星盘/四柱
+  十二宫环标签与中心摘要、西洋/比较盘星座带与宫位环、升/顶标记点击提示、星盘/四柱
   时刻滚轮日/时步进、时支参数与 PNG
   快照；左侧显示命身、图例、神煞规则（六条）、分组星格摘要、卦气与说明，
   盘圈另有星格外环，右侧显示十一曜、十八化曜（三列）、
@@ -345,7 +345,7 @@ ctest --test-dir build-app --output-on-failure
   年柱两步菜单与月支/时支菜单、选择器禁用与菜单关闭、七政/西洋星曜
   圆点点选提示（含双轮内外圈与比较盘双列）与七政星名标签、星格外环、
   神煞环、流年神煞环、大限起岁环、大限年格行限、二十八宿带、十二宫环
-  标签与中心摘要提示、西洋与比较盘星座带/宫位环提示、
+  标签与中心摘要提示、西洋与比较盘星座带/宫位环、升/顶标记提示、
   四柱用时解析/四柱摘要/锁定标记、
   显式年柱/月支/时支的中文与拼音解析、无效六十甲子/月支/时支错误、四柱用时优先、
   卦气昼夜与 `guaqi_text`、神煞 99 表数量与关键索引/取值、盘圈神煞环
@@ -354,6 +354,8 @@ ctest --test-dir build-app --output-on-failure
   `limit_ring_age_angle` 的年龄角度/越界检查、
   `qizheng_limit_year_tip_at` 的 15.5/25.5 岁年格行限文本、圆心/空白
   未命中与外壳清空、
+  `western_angle_tip_at`/`western_comparison_angle_tip_at` 的升/中天与
+  内缘圆点命中、比较盘前缀、空白未命中与外壳清空、
   流年虚岁解析/视图校验与年柱推导（甲子年 1/15/100 → 甲子/戊寅/癸卯）、
   大限宫推导与半岁边界（25/95/96 岁 → 福德/兄弟/财帛）、
   应用/回车、取消、`Esc`、外部点击与菜单互斥；真实窗口快照已检查；
@@ -605,10 +607,11 @@ ctest --test-dir build-app --output-on-failure
   时区/DST/真太阳时尚未实现；时刻按钮步进、圆盘其余环层交互
   （七政、西洋单/双轮与比较盘双列星曜圆点点击提示、七政星名标签、
   星格外环、神煞环、流年神煞环、大限起岁环、二十八宿带与十二宫环标签
-  与中心摘要、西洋与比较盘星座带/宫位环提示已由 ADR-0124/ADR-0125/
-  ADR-0126/ADR-0127/ADR-0128/ADR-0129/ADR-0130/ADR-0131/ADR-0132/
-  ADR-0133/ADR-0134/ADR-0135/ADR-0136/ADR-0137/ADR-0138/ADR-0139 实现，
-  西洋盘相位提示与中心提示、比较盘双列相位提示、悬停尚未实现）、应用安装与
+  与中心摘要、西洋与比较盘星座带/宫位环、升/顶标记提示已由
+  ADR-0124/ADR-0125/ADR-0126/ADR-0127/ADR-0128/ADR-0129/ADR-0130/
+  ADR-0131/ADR-0132/ADR-0133/ADR-0134/ADR-0135/ADR-0136/ADR-0137/
+  ADR-0138/ADR-0139/ADR-0140 实现，西洋盘相位提示与中心提示、比较盘
+  双列相位提示、悬停尚未实现）、应用安装与
   视觉回归也尚未
   实现；盘种菜单、西洋
   本命盘单页与时间/地点输入面板、太阳/太阴返照盘、流年叠盘领域与
@@ -631,6 +634,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋盘上升/中天标记点击提示（2026-12-26，已实现）**：
+  `western_wheel_angle_tip_at` 以 `angle_from_lambda(角度, 上升)` 定位
+  上升/中天，检查标签半径 `0.36R` 与相位圆内缘圆点 `0.40R` 两处，取
+  `max(8/scale, 0.02R)` 页面半径内最近者，返回“上升/中天 · 星座度数”
+  （取视图 `ascendant`/`midheaven`）。`western_angle_tip_at` 经
+  `fit_page_viewport` 换算窗口坐标；`western_comparison_angle_tip_at`
+  对两列使用各自中心/半径与本命角度并加“第一盘 · / 第二盘 ·”前缀；
+  外壳在圆点、标签、环提示之后检查角度标记，复用
+  `state.wheel_tip`/浮层/清除规则。`qizheng.app` 核对本命上升/中天标签
+  与上升内缘圆点文本、`0.20R` 与 (10,50) 未命中、外壳点击/清空以及
+  比较盘两列前缀；真实 LAP 本命 (685.0,458.1)/(775.1,338.1)/
+  (671.1,458.1) 得“上升 · 水瓶 22°17′”/“中天 · 射手 8°29′”/
+  “上升 · 水瓶 22°17′”，比较盘 (357.7,348.0)/(1113.7,348.0) 得
+  “第一盘 · 上升 · 天秤 29°00′”/“第二盘 · 上升 · 天秤 27°25′”，
+  空白清空。既有七政、西洋与比较盘截图不变，新增西洋角度提示截图。
+  来源：`app/src/western_page.*`、`app/src/shell.cpp`、
+  `app/tests/app_test.cpp`；决定见
+  [ADR-0140](docs/adr/0140-western-angle-tip.md)、`docs/APP.md`、
+  `docs/LAP.md`、`docs/JAVA-RENDERING.md` 与 `README.md`。
 - **七政大限年格行限提示（2026-12-26，已实现）**：
   `wheel_limit_year_tip_at` 只命中 `limit_ring_inner`–`limit_ring_outer`，
   用与 `limit_ring_age_angle` 相同的十二段宫界比例把环上角度反推为连续
@@ -3103,4 +3125,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0137](docs/adr/0137-western-body-label-tip.md)
 - [ADR-0138](docs/adr/0138-western-comparison-label-tip.md)
 - [ADR-0139](docs/adr/0139-qizheng-limit-year-tip.md)
+- [ADR-0140](docs/adr/0140-western-angle-tip.md)
 - [NOTICE.md](NOTICE.md)
