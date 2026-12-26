@@ -12,6 +12,8 @@
 > 时间/地点输入与四柱/节气月领域历法层；应用内四柱用时接入由
 > [ADR-0020](0020-app-four-pillars-integration.md) 完成。本 ADR 的
 > `--utc`/`--ut1` 星盘时间路径仍不推算四柱，四柱用时不改变 TDB/UT1。
+> 后续扩展：[ADR-0177](0177-western-davison-chart.md) 增加 UT1→TT 与
+> UT1→TDB 反算；原有 UTC/UT1 正向换算语义不变。
 
 ## 背景
 

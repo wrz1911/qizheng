@@ -247,6 +247,60 @@ int main() {
         ++failures;
     }
 
+    for (const auto& expected : kUtcReference) {
+        const auto ut1 = qizheng::ut1_jd_from_civil(
+            expected.civil, qizheng::CivilTimeBasis::Utc);
+        const auto tt = ut1
+                            ? qizheng::tt_jd_from_ut1(*ut1)
+                            : std::expected<double, std::string>{
+                                  std::unexpected(ut1.error())};
+        const auto tdb = ut1
+                             ? qizheng::tdb_jd_from_ut1(*ut1)
+                             : std::expected<double, std::string>{
+                                   std::unexpected(ut1.error())};
+        if (!ut1 || !tt || !tdb ||
+            !near(*tt, expected.tt_jd, 2e-9) ||
+            !near(*tdb, expected.tdb_jd, 2e-9)) {
+            std::fprintf(
+                stderr,
+                "%s UT1-to-TT/TDB mismatch: got %.17g/%.17g, expected "
+                "%.17g/%.17g\n",
+                expected.label, tt ? *tt : 0.0,
+                tdb ? *tdb : 0.0, expected.tt_jd,
+                expected.tdb_jd);
+            ++failures;
+        }
+    }
+    for (const auto& expected : kUt1Reference) {
+        const auto ut1 = qizheng::ut1_jd_from_civil(
+            expected.civil, qizheng::CivilTimeBasis::Ut1);
+        const auto tt = ut1
+                            ? qizheng::tt_jd_from_ut1(*ut1)
+                            : std::expected<double, std::string>{
+                                  std::unexpected(ut1.error())};
+        constexpr double tolerance_seconds = 0.1;
+        if (!ut1 || !tt ||
+            !near(*tt, expected.tt_jd,
+                  tolerance_seconds / 86400.0)) {
+            std::fprintf(
+                stderr,
+                "%s UT1-to-TT reference mismatch: got %.17g, "
+                "expected %.17g\n",
+                expected.label, tt ? *tt : 0.0,
+                expected.tt_jd);
+            ++failures;
+        }
+    }
+    failures += expect_error(
+        "non-finite UT1 to TT", qizheng::tt_jd_from_ut1(std::nan("")));
+    failures += expect_error(
+        "non-finite UT1 to TDB",
+        qizheng::tdb_jd_from_ut1(INFINITY));
+    failures += expect_error(
+        "out-of-range UT1 to TT", qizheng::tt_jd_from_ut1(0.0));
+    failures += expect_error(
+        "out-of-range UT1 to TDB", qizheng::tdb_jd_from_ut1(0.0));
+
     const auto ut1_civil_2025 = qizheng::civil_from_ut1_jd(2460889.0);
     const auto ut1_civil_2000 = qizheng::civil_from_ut1_jd(2451545.0);
     if (!ut1_civil_2025 || !ut1_civil_2000 ||

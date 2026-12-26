@@ -118,7 +118,9 @@ ctest --test-dir build-app --output-on-failure
   与 `ut1_jd_from_civil`；UTC 使用 IERS 闰秒表，UT1 使用已导入的 GoodStar
   ΔT 年表（Catmull-Rom 插值），`ut1_jd_from_civil` 的 UTC 分支按 ΔT 年表
   迭代求 UTC→UT1（离线模型，不是 IERS EOP），新增 `ut1_jd_from_tdb`
-  由 TDB 经 TT 求 UT1；TDB−TT 使用 USNO Circular 179 第 2.6 节级数；
+  由 TDB 经 TT 求 UT1；新增 `tt_jd_from_ut1`/`tdb_jd_from_ut1` 由 UT1
+  反算 TT/TDB（离线 ΔT 年表，年份 1..3000）；TDB−TT 使用 USNO
+  Circular 179 第 2.6 节级数；
   已用 Skyfield、GoodStar 与独立计算验证；
 - 已导入 GoodStar `qizheng-data` v1.0.0 的 ΔT 年表（CC BY 4.0，署名
   GoodStar；原始 JSON、生成表、许可与修改记录见 `third_party/goodstar/`、
@@ -438,6 +440,17 @@ ctest --test-dir build-app --output-on-failure
   按新地点重算；不修改本命盘；非法地点、provider 失败或极区宫制排盘
   失败返回错误；不修改盘种、界面或 LAP；见
   [ADR-0176](docs/adr/0176-western-relocation-chart.md)；
+- 已实现西洋戴维森时空盘领域：新增 `qizheng/davison.hpp`、
+  `src/ephemeris/davison.cpp`（加入 `qizheng_ephemeris` 目标）、
+  `DavisonBirth`、`DavisonOptions` 与
+  `build_davison_chart(provider, first, second, options)`；双方取显式
+  UT1 时间中点，由新增 `tt_jd_from_ut1`/`tdb_jd_from_ut1` 反算 TT/TDB；
+  空间取纬度算术平均与经度较短弧平均（恰 180° 取归一化算术平均）；
+  按 `DavisonOptions::chart_options` 调用 `build_chart` 重建真实中点
+  星盘；仅用双方 UT1 与地点，不读取各自 TDB/TT 或 `ChartOptions`；
+  非法 UT1/地点、时间反算失败、provider 失败或极区宫制排盘失败返回错误；
+  不修改 `Chart`、组合盘、关系盘、盘种、界面或 LAP；见
+  [ADR-0177](docs/adr/0177-western-davison-chart.md)；
 - 已实现西洋相位扩展与可选容许度：`AspectKind` 保留原有五项并在末尾
   追加半六合 30°、半刑 45°、五分相 72°、补八分相 135°、补五分相 144°、
   梅花相 150°；`AspectOrbs` 新增六个默认空的
@@ -816,7 +829,7 @@ ctest --test-dir build-app --output-on-failure
   交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度/日度、
   黄道释放 L1/L2、希腊十年 L1/L2、相位格局、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I 时间键（领域层）、
-  重置盘（领域层）、
+  重置盘（领域层）、戴维森时空盘（领域层）、
   古典尊贵、评分与宫神星、接纳、映点与赤纬核心
   已在领域补齐，
   输入时区/城市库仍
@@ -877,6 +890,10 @@ ctest --test-dir build-app --output-on-failure
   请求的同一 TDB/UT1/TT 与 `ChartOptions`、仅换地点重建上升/中天、宫头
   与落宫；尚未接入盘面、输入面板或 LAP；不含迁移地点的流年/推运/三限/
   返照页面或解释文本；
+- 戴维森时空盘已有独立领域 API（ADR-0177，位于
+  `qizheng_ephemeris`）：双方显式 UT1 时间中点、纬度算术平均与经度较短
+  弧中点重建真实星盘；尚未接入盘面、输入面板或 LAP；不含大圆中点、校正
+  中天、马盘、戴维森推运/流年/返照变体或解释文本；
 - 三限推运 T I 时间键已有独立领域 API（ADR-0175）：`TertiaryProgressionOptions`、
   `TertiaryProgressionMoment` 与 `tertiary_progression_moment`，默认
   1 天 = 1 回归月（27.321582 天），可覆盖月长/推进率并支持逆向；尚未
@@ -951,6 +968,30 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **戴维森时空盘（Davison Chart）（2026-12-26，已实现）**：
+  缺口对照第 10 域“组合盘/时空盘/马盘”缺时空盘（戴维森盘）。公开定义：
+  取两人出生时刻（先换算为世界时）的时间中点与出生地点中点，随后以该
+  真实时刻/地点起一张星盘；真正戴维森用数据算术平均，大圆中点是关系盘
+  变体，另存在校正中天以对齐组合中天的变体。本轮在
+  `qizheng/davison.hpp`/`src/ephemeris/davison.cpp`（`qizheng_ephemeris`）
+  新增 `DavisonBirth`、`DavisonOptions` 与
+  `build_davison_chart(provider, first, second, options)`；时间以双方显式
+  UT1 的算术平均，新增 `tt_jd_from_ut1`/`tdb_jd_from_ut1` 反算 TT/TDB；
+  空间取纬度算术平均、经度较短弧平均（恰 180° 取归一化算术平均）；
+  按 `ChartOptions` 调用 `build_chart` 重建真实中点星盘。仅用双方 UT1 与
+  地点，不读取其他时刻字段或各自选项；错误覆盖非有限/越界 UT1、非法
+  地点、provider 失败与极区宫制，不静默降级。不处理 UTC/时区/DST/城市库、
+  大圆中点、校正中天、马盘、戴维森推运/流年/返照、解释文本、盘种、
+  界面或 LAP。桩测试核对北京/纽约中点、时间反算、交换对称、经度跨
+  0°/360° 与恰 180°、选项保持与错误路径；真实 DE440s 以 UT1
+  2460889/2461889 复核中点盘与直接 build_chart 一致。来源：
+  [Overview chart types](https://www.astro.com/cgi/xa.cgi/faq/fq_fh_owtype_e.htm)、
+  [Circular charts FAQ](https://www.astro.com/cgi/xa.cgi/faq/fq_fh_round_e.htm)、
+  [Skymates（公开档案）](https://archive.org/stream/Book1964LouisMacNeiceAstrology/Book_1949_Jodie%20%26%20Steven%20Forrest_Skymates_djvu.txt)
+  与 [astrology-calculators](https://github.com/fahimafrit/astrology-calculators)；
+  决定见 [ADR-0177](docs/adr/0177-western-davison-chart.md) 与
+  `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过。
 - **重置盘（Relocation Chart）（2026-12-26，已实现）**：
   缺口对照把“重置盘”列为缺失。公开定义：出生时刻不变，星体在本命盘的
   星座/度数与彼此相位不变，仅按新经纬度重算上升/中天与十二宫头，因而
@@ -1445,8 +1486,9 @@ ctest --test-dir build-app --output-on-failure
   现有许可链。优先级建议：P0 宫制、相位/容许度、交点/莉莉丝、时区/城市
   库；P1 小限时度/其他日度法/中世纪、黄道释放扩展、希腊十年扩展、
   其余古典参数；行星时与升落领域已补齐，待接入盘面/LAP 与精化；
-  P2 三限盘与相位搜索（T I 时间键已有）、时空/马盘/重置盘页面（领域
-  API 已有）/独立天象/主限/泛音、恒星、ACG 与 Java 盘面补齐。详见
+  P2 三限盘与相位搜索（T I 时间键已有）、时空盘页面（戴维森领域 API
+  已有）/马盘/重置盘页面（领域 API 已有）/独立天象/主限/泛音、恒星、
+  ACG 与 Java 盘面补齐。详见
   [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)。
 - **七政当前年柱与农历月日（2026-12-26，已实现）**：
   Java `ChartData` 的 `show_now` 当前块含当前年柱、虚岁、农历月日与
@@ -4296,4 +4338,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0174](docs/adr/0174-western-rise-set-transits.md)
 - [ADR-0175](docs/adr/0175-western-tertiary-progression-time-key.md)
 - [ADR-0176](docs/adr/0176-western-relocation-chart.md)
+- [ADR-0177](docs/adr/0177-western-davison-chart.md)
 - [NOTICE.md](NOTICE.md)

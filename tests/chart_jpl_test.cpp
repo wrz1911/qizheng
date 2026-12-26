@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "qizheng/chart.hpp"
+#include "qizheng/davison.hpp"
 #include "qizheng/ephemeris/jpl.hpp"
 #include "qizheng/planetary_hours.hpp"
 #include "qizheng/time.hpp"
@@ -25,6 +26,63 @@ constexpr double kJd = 2461000.5;
 
 bool near(double actual, double expected, double tolerance) {
     return std::abs(actual - expected) <= tolerance;
+}
+
+bool same_western_chart(const qizheng::western::Chart& left,
+                        const qizheng::western::Chart& right) {
+    if (!near(left.angles.ascendant_deg,
+              right.angles.ascendant_deg, 1e-12) ||
+        !near(left.angles.midheaven_deg,
+              right.angles.midheaven_deg, 1e-12) ||
+        !near(left.orientation.gast_deg,
+              right.orientation.gast_deg, 1e-12) ||
+        !near(left.orientation.true_obliquity_deg,
+              right.orientation.true_obliquity_deg, 1e-12)) {
+        return false;
+    }
+    for (std::size_t index = 0;
+         index < left.houses.cusp_longitudes_deg.size();
+         ++index) {
+        if (!near(left.houses.cusp_longitudes_deg[index],
+                  right.houses.cusp_longitudes_deg[index],
+                  1e-12)) {
+            return false;
+        }
+    }
+    for (std::size_t index = 0;
+         index < qizheng::western::kBodyCount; ++index) {
+        const auto& first = left.bodies[index];
+        const auto& second = right.bodies[index];
+        if (!near(first.ecliptic.longitude_deg,
+                  second.ecliptic.longitude_deg, 1e-12) ||
+            !near(first.ecliptic.latitude_deg,
+                  second.ecliptic.latitude_deg, 1e-12) ||
+            !near(first.longitude_speed_deg_per_day,
+                  second.longitude_speed_deg_per_day, 1e-12) ||
+            first.house != second.house ||
+            first.retrograde != second.retrograde) {
+            return false;
+        }
+    }
+    if (left.aspects.size() != right.aspects.size()) {
+        return false;
+    }
+    for (std::size_t index = 0;
+         index < left.aspects.size(); ++index) {
+        const auto& first = left.aspects[index];
+        const auto& second = right.aspects[index];
+        if (first.first != second.first ||
+            first.second != second.second ||
+            first.kind != second.kind ||
+            !near(first.exact_angle_deg,
+                  second.exact_angle_deg, 1e-12) ||
+            !near(first.separation_deg,
+                  second.separation_deg, 1e-12) ||
+            !near(first.orb_deg, second.orb_deg, 1e-12)) {
+            return false;
+        }
+    }
+    return true;
 }
 
 double normalize_degrees(double degrees) {
@@ -184,6 +242,52 @@ public:
     std::expected<qizheng::LunarPoints, std::string>
     lunar_points(double) const override {
         return std::unexpected("stub lunar points are not used");
+    }
+};
+
+class FixedBodiesProvider final : public qizheng::EphemerisProvider {
+public:
+    std::array<qizheng::EclipticPosition,
+               qizheng::western::kBodyCount>
+        positions = [] {
+            std::array<qizheng::EclipticPosition,
+                       qizheng::western::kBodyCount>
+                result{};
+            for (std::size_t index = 0;
+                 index < result.size(); ++index) {
+                result[index] = qizheng::EclipticPosition{
+                    static_cast<double>(index) * 30.0,
+                    0.0, 1.0};
+            }
+            return result;
+        }();
+    bool fail = false;
+
+    std::expected<qizheng::StateVector, std::string>
+    barycentric_state(qizheng::Body, double) const override {
+        return std::unexpected(
+            "stub barycentric state is not used");
+    }
+
+    std::expected<qizheng::EclipticPosition, std::string>
+    apparent_geocentric_ecliptic(qizheng::Body body,
+                                 double) const override {
+        if (fail) {
+            return std::unexpected("stub body failure");
+        }
+        const std::size_t index =
+            static_cast<std::size_t>(body);
+        if (index >= positions.size()) {
+            return std::unexpected(
+                "stub body is not supported");
+        }
+        return positions[index];
+    }
+
+    std::expected<qizheng::LunarPoints, std::string>
+    lunar_points(double) const override {
+        return std::unexpected(
+            "stub lunar points are not used");
     }
 };
 
@@ -5917,6 +6021,227 @@ int main() {
                     qizheng::western::build_relocation_chart(
                         *ephemeris, *natal,
                         qizheng::GeoLocation{70.0, 0.0}));
+            }
+        }
+    }
+
+    {
+        using qizheng::western::ChartOptions;
+        using qizheng::western::DavisonBirth;
+        using qizheng::western::DavisonOptions;
+
+        FixedBodiesProvider davison_provider;
+        const DavisonBirth first{
+            2460889.0, qizheng::GeoLocation{39.9042, 116.4074}};
+        const DavisonBirth second{
+            2460920.4, qizheng::GeoLocation{40.7128, -74.0060}};
+        DavisonOptions davison_options;
+        davison_options.chart_options.house_system =
+            qizheng::western::HouseSystem::Equal;
+        davison_options.chart_options.aspect_orbs.sextile_deg =
+            3.0;
+        constexpr double kExpectedUt1 = 2460904.7;
+        constexpr double kExpectedLatitude = 40.3085;
+        constexpr double kExpectedLongitude = 201.2007;
+        const auto expected_tt =
+            qizheng::tt_jd_from_ut1(kExpectedUt1);
+        const auto expected_tdb =
+            qizheng::tdb_jd_from_ut1(kExpectedUt1);
+        const auto davison =
+            qizheng::western::build_davison_chart(
+                davison_provider, first, second,
+                davison_options);
+        const auto direct =
+            qizheng::western::build_chart(
+                davison_provider,
+                qizheng::western::ChartRequest{
+                    expected_tdb ? *expected_tdb : 0.0,
+                    kExpectedUt1,
+                    expected_tt ? *expected_tt : 0.0,
+                    qizheng::GeoLocation{
+                        kExpectedLatitude,
+                        kExpectedLongitude},
+                    davison_options.chart_options});
+        if (!expected_tt || !expected_tdb || !davison ||
+            !direct) {
+            std::fprintf(
+                stderr, "davison chart stub: %s\n",
+                !davison
+                    ? davison.error().c_str()
+                    : (!direct ? direct.error().c_str()
+                               : "time conversion failed"));
+            ++failures;
+        } else {
+            const auto swapped =
+                qizheng::western::build_davison_chart(
+                    davison_provider, second, first,
+                    davison_options);
+            bool valid =
+                near(davison->request.jd_ut1, kExpectedUt1,
+                     1e-12) &&
+                near(davison->request.jd_tt, *expected_tt,
+                     1e-12) &&
+                near(davison->request.jd_tdb, *expected_tdb,
+                     1e-12) &&
+                near(davison->request.location.latitude_deg,
+                     kExpectedLatitude, 1e-12) &&
+                near(davison->request.location.longitude_deg,
+                     kExpectedLongitude, 1e-12) &&
+                davison->request.options.house_system ==
+                    qizheng::western::HouseSystem::Equal &&
+                near(davison->request.options.aspect_orbs
+                         .sextile_deg,
+                     3.0, 0.0) &&
+                same_western_chart(*davison, *direct) &&
+                swapped &&
+                same_western_chart(*davison, *swapped);
+            if (!valid) {
+                std::puts("davison chart stub mismatch");
+                ++failures;
+            }
+        }
+
+        const DavisonBirth wrap_first{
+            2460889.0, qizheng::GeoLocation{0.0, 350.0}};
+        const DavisonBirth wrap_second{
+            2460920.4, qizheng::GeoLocation{0.0, 10.0}};
+        const auto wrapped =
+            qizheng::western::build_davison_chart(
+                davison_provider, wrap_first, wrap_second);
+        const DavisonBirth tie_first{
+            2460889.0, qizheng::GeoLocation{0.0, 0.0}};
+        const DavisonBirth tie_second{
+            2460920.4, qizheng::GeoLocation{0.0, 180.0}};
+        const auto tied =
+            qizheng::western::build_davison_chart(
+                davison_provider, tie_first, tie_second);
+        if (!wrapped || !tied ||
+            !near(wrapped->request.location.longitude_deg,
+                  0.0, 1e-12) ||
+            !near(tied->request.location.longitude_deg,
+                  90.0, 1e-12)) {
+            std::puts(
+                "davison chart longitude midpoint mismatch");
+            ++failures;
+        }
+
+        auto bad_first = first;
+        bad_first.jd_ut1 = std::nan("");
+        failures += expect_error(
+            "davison non-finite first time",
+            qizheng::western::build_davison_chart(
+                davison_provider, bad_first, second));
+        auto bad_second = second;
+        bad_second.jd_ut1 = std::nan("");
+        failures += expect_error(
+            "davison non-finite second time",
+            qizheng::western::build_davison_chart(
+                davison_provider, first, bad_second));
+        auto bad_latitude = first;
+        bad_latitude.location.latitude_deg = 90.0;
+        failures += expect_error(
+            "davison invalid latitude",
+            qizheng::western::build_davison_chart(
+                davison_provider, bad_latitude, second));
+        auto bad_longitude = second;
+        bad_longitude.location.longitude_deg = std::nan("");
+        failures += expect_error(
+            "davison non-finite longitude",
+            qizheng::western::build_davison_chart(
+                davison_provider, first, bad_longitude));
+        auto out_of_range = first;
+        out_of_range.jd_ut1 = 0.0;
+        failures += expect_error(
+            "davison out-of-range time",
+            qizheng::western::build_davison_chart(
+                davison_provider, out_of_range, second));
+        FixedBodiesProvider failing_provider;
+        failing_provider.fail = true;
+        failures += expect_error(
+            "davison provider failure",
+            qizheng::western::build_davison_chart(
+                failing_provider, first, second));
+        const DavisonBirth north_first{
+            2460889.0, qizheng::GeoLocation{60.0, 0.0}};
+        const DavisonBirth north_second{
+            2460920.4, qizheng::GeoLocation{80.0, 0.0}};
+        failures += expect_error(
+            "davison polar Placidus",
+            qizheng::western::build_davison_chart(
+                davison_provider, north_first, north_second));
+    }
+
+    {
+        using qizheng::western::DavisonBirth;
+        using qizheng::western::DavisonOptions;
+
+        const DavisonBirth first{
+            2460889.0, qizheng::GeoLocation{39.9042, 116.4074}};
+        const DavisonBirth second{
+            2461889.0, qizheng::GeoLocation{40.7128, -74.0060}};
+        DavisonOptions davison_options;
+        davison_options.chart_options.house_system =
+            qizheng::western::HouseSystem::Equal;
+        davison_options.chart_options.aspect_orbs.sextile_deg =
+            3.0;
+        constexpr double kExpectedUt1 = 2461389.0;
+        constexpr double kExpectedLatitude = 40.3085;
+        constexpr double kExpectedLongitude = 201.2007;
+        const auto expected_tt =
+            qizheng::tt_jd_from_ut1(kExpectedUt1);
+        const auto expected_tdb =
+            qizheng::tdb_jd_from_ut1(kExpectedUt1);
+        const auto davison =
+            qizheng::western::build_davison_chart(
+                *ephemeris, first, second, davison_options);
+        const auto direct =
+            qizheng::western::build_chart(
+                *ephemeris,
+                qizheng::western::ChartRequest{
+                    expected_tdb ? *expected_tdb : 0.0,
+                    kExpectedUt1,
+                    expected_tt ? *expected_tt : 0.0,
+                    qizheng::GeoLocation{
+                        kExpectedLatitude,
+                        kExpectedLongitude},
+                    davison_options.chart_options});
+        if (!expected_tt || !expected_tdb || !davison ||
+            !direct) {
+            std::fprintf(
+                stderr, "davison chart JPL: %s\n",
+                !davison
+                    ? davison.error().c_str()
+                    : (!direct ? direct.error().c_str()
+                               : "time conversion failed"));
+            ++failures;
+        } else {
+            const auto sun =
+                ephemeris->apparent_geocentric_ecliptic(
+                    qizheng::Body::Sun,
+                    davison->request.jd_tdb);
+            const bool valid =
+                near(davison->request.jd_ut1, kExpectedUt1,
+                     1e-12) &&
+                near(davison->request.jd_tt, *expected_tt,
+                     1e-12) &&
+                near(davison->request.jd_tdb, *expected_tdb,
+                     1e-12) &&
+                near(davison->request.location.latitude_deg,
+                     kExpectedLatitude, 1e-12) &&
+                near(davison->request.location.longitude_deg,
+                     kExpectedLongitude, 1e-12) &&
+                davison->request.options.house_system ==
+                    qizheng::western::HouseSystem::Equal &&
+                near(davison->request.options.aspect_orbs
+                         .sextile_deg,
+                     3.0, 0.0) &&
+                same_western_chart(*davison, *direct) &&
+                sun &&
+                near(davison->bodies[0].ecliptic.longitude_deg,
+                     sun->longitude_deg, 1e-9);
+            if (!valid) {
+                std::puts("davison chart JPL mismatch");
+                ++failures;
             }
         }
     }

@@ -33,6 +33,8 @@
 输入，未覆盖字段沿用第一盘；合成中天重算宫头（参考地点宫头法）领域由
 [ADR-0040](adr/0040-western-composite-reference-place.md) 实现，应用可由
 顶部“参考地点”面板切换中点/参考地点宫头法并填写第三地点（ADR-0041）。
+戴维森时空盘（Davison）领域 API 已实现（ADR-0177）：以两侧显式 UT1 的
+时间中点、纬度算术平均与较短弧经度中点重建真实星盘；尚未接入应用页面。
 
 ## 已实现
 
@@ -41,6 +43,11 @@
 - `qizheng::GeoLocation`：经度东经为正、纬度北纬为正，单位度。
 - `qizheng::tt_jd_from_tdb(jd_tdb)`：TDB 儒略日到 TT 的反演；按
   `tdb_minus_tt_seconds` 迭代四次，用于把星历 TDB 输入转成恒星时所需的 TT。
+- `qizheng::tt_jd_from_ut1(jd_ut1)`：由 UT1 求 TT，按 UT1 历日年份处的
+  GoodStar ΔT 年表计算并用 TT 年份再迭代一次；年份须在 1..3000 内，
+  非有限、越界或结果非有限返回错误；是离线模型，不是 IERS EOP/DUT1。
+- `qizheng::tdb_jd_from_ut1(jd_ut1)`：先由 UT1 求 TT，再加 TDB−TT 级数；
+  用于由 UT1 时间中点构造自洽的 `ChartRequest`。
 - `qizheng::ut1_jd_from_tdb(jd_tdb)`：先求 TT，再在 UT1 历日年份处用
   GoodStar ΔT 年表迭代求 `TT − ΔT`；是离线 ΔT 模型，不是 IERS
   EOP/DUT1。供返照时刻等只有 TDB 的结果换算 UT1 使用。
@@ -865,6 +872,31 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
   见 [ADR-0036](adr/0036-western-composite-domain.md) 与
   [ADR-0040](adr/0040-western-composite-reference-place.md)。
 
+### 戴维森时空盘（Davison chart）
+
+`western::build_davison_chart(provider, first, second, options)`（公共头
+`qizheng/davison.hpp`，实现位于 `qizheng_ephemeris`）由两人显式 UT1 瞬时
+与地点构建真正戴维森盘（uncorrected）：
+
+- `DavisonBirth { jd_ut1, location }`；`DavisonOptions { chart_options }`。
+  两方只使用 UT1 与地点，不读取其 TDB/TT 字段或各自 `ChartOptions`；
+- 时间中点：`mid_ut1 = 0.5 × first.jd_ut1 + 0.5 × second.jd_ut1`，再由
+  `tt_jd_from_ut1` / `tdb_jd_from_ut1` 求 TT 与 TDB；
+- 空间中点：纬度为两侧算术平均；经度沿用组合盘/独立中点表的较短弧
+  平均（两侧归一后差值 > 180° 时从算术平均减 180°，恰 180° 时取归一化
+  算术平均）；
+- 以 `mid_tdb`、`mid_ut1`、`mid_tt`、中点地点和 `options.chart_options`
+  构造 `ChartRequest` 并调用 `build_chart`；结果为该真实时刻/地点的
+  `Chart`，星体、速度、宫位、角度与相位均按中点重算；
+- 非有限 UT1、经度非有限/纬度不在 `(-90,90)`、UT1 年份越界、时间反算
+  失败、provider 失败、宫制/容许度非法或中点地点排盘失败（如极区
+  Placidus）时返回错误，错误带 `davison chart` 上下文；不静默改用其他
+  宫制、地点或平均 TDB/UT1/TT；
+- 不处理 UTC/时区/DST 到 UT1 的输入换算、城市库、大圆空间中点、校正
+  中天的 Davison 变体、马盘、戴维森的推运/流年/返照、解释文本、盘种、
+  界面或 LAP；不修改 `Chart`、组合盘或关系盘。见
+  [ADR-0177](adr/0177-western-davison-chart.md)。
+
 ### 比较盘（comparison）
 
 比较盘不新增领域算法：`make_western_comparison_view_model(provider,
@@ -1365,6 +1397,16 @@ const qizheng::western::CompositeChart composite =
     *qizheng::western::build_composite_chart(chart, partner_chart);
 // composite.bodies[] 为合成十曜；composite.houses 为合成宫头；
 // composite.aspects[] 为合成盘内部相位；默认主要五项，次相位可选启用。
+
+// 戴维森时空盘（需 Qizheng::Ephemeris 目标）：显式 UT1 与地点；时间取
+// UT1 平均，空间取纬度平均与较短弧经度平均，再重建中点时刻/地点的真实盘。
+const qizheng::western::DavisonBirth davison_first{
+    jd_ut1, location};
+const qizheng::western::DavisonBirth davison_second{
+    jd_ut1 + 1000.0, qizheng::GeoLocation{40.7128, -74.0060}};
+const qizheng::western::Chart davison =
+    *qizheng::western::build_davison_chart(
+        provider, davison_first, davison_second);
 ```
 
 ## 验证与精度
@@ -1657,6 +1699,20 @@ const qizheng::western::CompositeChart composite =
     不同于第一宫宫头；同盘参考本命地点恢复本命角度/宫头；非法纬度、非
     有限经度、极区 Placidus、未知宫制与无效真黄赤交角报错；真实 DE440s
     以香港为参考地点核对 Placidus 中天/上升/宫头关系与整宫制宫头。
+- 时间反算（ADR-0177，位于 `time_test`）：
+  - 以 1972–2025 的 UTC 参考与 1312/2000/2025 的 UT1 参考核对
+    `tt_jd_from_ut1`、`tdb_jd_from_ut1`，阈值按既有时间参考分别为
+    `2e-9` 天与 0.1 秒；覆盖非有限输入、越界 JD 返回错误（不抛出内部
+    `tyme` 异常）。
+- 戴维森时空盘（ADR-0177，位于 `chart_jpl_test`）：
+  - 固定十曜桩核对两人 UT1 平均、北京/纽约地点中点（纬度 40.3085、
+    经度 201.2007）、TT/TDB 反算、自定义 Equal 宫制与六合容许度保持，
+    结果与直接 `build_chart` 中点请求的完整星盘一致，且交换两方对称；
+  - 核对跨 0°/360° 经度（350°/10°→0°）与恰差 180°（0°/180°→90°）的
+    较短弧规则；错误路径覆盖非有限 UT1、非法纬度/经度、UT1 越界、
+    provider 失败与中点地点极区 Placidus；
+  - 真实 DE440s 以北京/纽约两方 UT1 2460889/2461889 复核戴维森盘与直接
+    中点 `build_chart` 一致，并核对太阳位置与 provider 一致。
 - 应用层：`qizheng.app` 用桩 provider 核对太阳返照视图（标题、返照盘
   副标题、四行返照信息、与目标相差 -0.500 天、返照时太阳黄经回到本命）、
   太阴默认下一返照（五行含说明、返照时太阴黄经回到本命）及目标窗口内
@@ -1714,6 +1770,10 @@ const qizheng::western::CompositeChart composite =
   自身速度/宫头/角度或方向星体间相位）；太阳弧相位范围搜索领域
   （`find_solar_arc_aspects`）与应用层搜索面板已实现；比较盘页面已由
   ADR-0076 接入；主限等西洋盘种尚未接入；
+- 戴维森时空盘已有独立领域 API（ADR-0177，位于 `qizheng_ephemeris`）：
+  两侧显式 UT1 时间中点、纬度算术平均与经度较短弧中点，按
+  `ChartOptions` 重建真实星盘；尚未接入盘面或 LAP；不含大圆中点、校正
+  中天、马盘、戴维森推运/流年/返照变体或解释文本；
 - 重置盘领域 API 已实现（ADR-0176）：同出生时刻与选项、仅换地点重建
   上升/中天、宫头与落宫；尚未接入盘面、输入面板或 LAP；不含迁移地点的
   流年/推运/三限/返照或解释文本；

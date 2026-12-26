@@ -1,6 +1,7 @@
 #include "qizheng/time.hpp"
 
 #include <cmath>
+#include <exception>
 #include <string>
 
 #include "goodstar_delta_t.inc"
@@ -300,6 +301,49 @@ std::expected<double, std::string> tt_jd_from_tdb(double jd_tdb) {
         tt_jd = jd_tdb - tdb_minus_tt_seconds(tt_jd) / kSecondsPerDay;
     }
     return tt_jd;
+}
+
+std::expected<double, std::string> tt_jd_from_ut1(double jd_ut1) {
+    if (!std::isfinite(jd_ut1)) {
+        return std::unexpected("jd_ut1 must be finite");
+    }
+    int year = 0;
+    try {
+        year = tyme::JulianDay(jd_ut1)
+                   .get_solar_day()
+                   .get_year();
+    } catch (const std::exception&) {
+        return std::unexpected(
+            "UT1 civil year is outside the supported range 1..3000");
+    }
+    if (year < kMinYear || year > kMaxYear) {
+        return std::unexpected(
+            "UT1 civil year is outside the supported range 1..3000");
+    }
+    double decimal_year = decimal_year_from_jd(year, jd_ut1);
+    double tt_jd =
+        jd_ut1 + delta_t_seconds(decimal_year) / kSecondsPerDay;
+    decimal_year = decimal_year_from_jd(year, tt_jd);
+    tt_jd = jd_ut1 + delta_t_seconds(decimal_year) / kSecondsPerDay;
+    if (!std::isfinite(tt_jd)) {
+        return std::unexpected(
+            "UT1-to-TT result is not finite");
+    }
+    return tt_jd;
+}
+
+std::expected<double, std::string> tdb_jd_from_ut1(double jd_ut1) {
+    const auto tt = tt_jd_from_ut1(jd_ut1);
+    if (!tt) {
+        return std::unexpected(tt.error());
+    }
+    const double tdb_jd =
+        *tt + tdb_minus_tt_seconds(*tt) / kSecondsPerDay;
+    if (!std::isfinite(tdb_jd)) {
+        return std::unexpected(
+            "UT1-to-TDB result is not finite");
+    }
+    return tdb_jd;
 }
 
 std::expected<double, std::string> ut1_jd_from_tdb(double jd_tdb) {
