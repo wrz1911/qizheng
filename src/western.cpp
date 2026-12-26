@@ -305,10 +305,10 @@ constexpr std::array<std::string_view, 2>
         "平行", "反平行",
     };
 
-constexpr std::array<std::string_view, 7>
+constexpr std::array<std::string_view, 9>
     kAspectPatternNames = {
         "大三角", "T 三角", "大十字", "Yod",
-        "风筝", "神秘矩形", "星群",
+        "风筝", "神秘矩形", "星群", "摇篮", "大六合",
     };
 
 constexpr std::array<std::string_view, 4>
@@ -3866,6 +3866,166 @@ aspect_patterns(const Chart& chart,
             }
         }
     }
+
+    for (std::size_t a = 0;
+         a < kBodyCount; ++a) {
+        for (std::size_t b = a + 1;
+             b < kBodyCount; ++b) {
+            for (std::size_t c = b + 1;
+                 c < kBodyCount; ++c) {
+                for (std::size_t d = c + 1;
+                     d < kBodyCount; ++d) {
+                    const std::array<std::size_t, 4>
+                        group = {a, b, c, d};
+                    bool matched = false;
+                    for (std::size_t axis_first = 0;
+                         axis_first < group.size() &&
+                         !matched;
+                         ++axis_first) {
+                        for (std::size_t axis_second =
+                                 axis_first + 1;
+                             axis_second < group.size() &&
+                             !matched;
+                             ++axis_second) {
+                            const std::size_t axis_a =
+                                group[axis_first];
+                            const std::size_t axis_b =
+                                group[axis_second];
+                            if (!matches(
+                                    axis_a, axis_b,
+                                    180.0,
+                                    options
+                                        .opposition_orb_deg)) {
+                                continue;
+                            }
+                            std::array<std::size_t, 2>
+                                support{};
+                            std::size_t support_count = 0;
+                            for (const std::size_t member :
+                                 group) {
+                                if (member != axis_a &&
+                                    member != axis_b) {
+                                    support[support_count++] =
+                                        member;
+                                }
+                            }
+                            for (std::size_t order = 0;
+                                 order < 2; ++order) {
+                                const std::size_t q =
+                                    support[order];
+                                const std::size_t r =
+                                    support[1 - order];
+                                if (!matches(
+                                        axis_a, q, 120.0,
+                                        options
+                                            .trine_orb_deg) ||
+                                    !matches(
+                                        r, axis_b, 120.0,
+                                        options
+                                            .trine_orb_deg) ||
+                                    !matches(
+                                        q, r, 60.0,
+                                        options
+                                            .sextile_orb_deg) ||
+                                    !matches(
+                                        axis_a, r, 60.0,
+                                        options
+                                            .sextile_orb_deg) ||
+                                    !matches(
+                                        q, axis_b, 60.0,
+                                        options
+                                            .sextile_orb_deg)) {
+                                    continue;
+                                }
+                                std::array<std::size_t, 2>
+                                    axis = {
+                                        axis_a, axis_b};
+                                if (by_body(
+                                        axis[1],
+                                        axis[0])) {
+                                    std::swap(
+                                        axis[0],
+                                        axis[1]);
+                                }
+                                std::array<std::size_t, 2>
+                                    supports = {q, r};
+                                if (by_body(
+                                        supports[1],
+                                        supports[0])) {
+                                    std::swap(
+                                        supports[0],
+                                        supports[1]);
+                                }
+                                append(
+                                    AspectPatternKind::
+                                        Cradle,
+                                    {axis[0], axis[1],
+                                     supports[0],
+                                     supports[1]});
+                                matched = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    std::array<std::size_t, 6> sextile_group{};
+    const auto detect_grand_sextile =
+        [&](auto&& self,
+            const std::size_t start,
+            const std::size_t depth) -> void {
+        if (depth == sextile_group.size()) {
+            std::array<std::size_t, 6> ordered =
+                sextile_group;
+            std::sort(
+                ordered.begin(), ordered.end(),
+                [&](std::size_t left,
+                    std::size_t right) {
+                    return longitudes[left] <
+                           longitudes[right];
+                });
+            for (std::size_t index = 0;
+                 index < ordered.size(); ++index) {
+                const std::size_t left = ordered[index];
+                const std::size_t right =
+                    ordered[(index + 1) %
+                            ordered.size()];
+                double gap =
+                    longitudes[right] -
+                    longitudes[left];
+                if (gap < 0.0) {
+                    gap += 360.0;
+                }
+                if (std::abs(gap - 60.0) >
+                    options.sextile_orb_deg) {
+                    return;
+                }
+            }
+            std::array<std::size_t, 6> members =
+                sextile_group;
+            std::sort(
+                members.begin(), members.end(),
+                by_body);
+            append(
+                AspectPatternKind::GrandSextile,
+                {members[0], members[1],
+                 members[2], members[3],
+                 members[4], members[5]});
+            return;
+        }
+        for (std::size_t index = start;
+             index + (sextile_group.size() -
+                      depth) <= kBodyCount;
+             ++index) {
+            sextile_group[depth] = index;
+            self(self, index + 1, depth + 1);
+        }
+    };
+    detect_grand_sextile(
+        detect_grand_sextile, 0, 0);
 
     std::array<std::vector<std::size_t>, 12>
         sign_groups{};

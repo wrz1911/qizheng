@@ -6962,6 +6962,108 @@ int main() {
             }
         }
 
+        const std::array<double, 10> kCradle = {
+            0.0, 60.0, 120.0, 180.0, 45.0,
+            45.0, 45.0, 45.0, 45.0, 45.0,
+        };
+        const auto cradle =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kCradle),
+                aspect_only);
+        if (!cradle ||
+            count_kind(
+                *cradle,
+                AspectPatternKind::Cradle) != 1 ||
+            !has_pattern(
+                *cradle, AspectPatternKind::Cradle,
+                {Body::Sun, Body::Venus,
+                 Body::Moon, Body::Mercury})) {
+            std::puts(
+                "aspect pattern cradle mismatch");
+            ++failures;
+        }
+
+        const std::array<double, 10> kGrandSextile = {
+            0.0, 60.0, 120.0, 180.0, 240.0,
+            300.0, 45.0, 45.0, 45.0, 45.0,
+        };
+        const auto grand_sextile =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kGrandSextile),
+                aspect_only);
+        if (!grand_sextile ||
+            count_kind(
+                *grand_sextile,
+                AspectPatternKind::GrandSextile) != 1 ||
+            !has_pattern(
+                *grand_sextile,
+                AspectPatternKind::GrandSextile,
+                {Body::Sun, Body::Moon,
+                 Body::Mercury, Body::Venus,
+                 Body::Mars, Body::Jupiter})) {
+            std::puts(
+                "aspect pattern grand sextile "
+                "mismatch");
+            ++failures;
+        }
+
+        const std::array<double, 10> kOffCradle = {
+            0.0, 60.0, 127.0, 180.0, 45.0,
+            45.0, 45.0, 45.0, 45.0, 45.0,
+        };
+        const auto default_off_cradle =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kOffCradle),
+                aspect_only);
+        AspectPatternOptions wide_cradle = aspect_only;
+        wide_cradle.sextile_orb_deg = 8.0;
+        wide_cradle.trine_orb_deg = 8.0;
+        const auto wide_off_cradle =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kOffCradle),
+                wide_cradle);
+        if (!default_off_cradle ||
+            count_kind(
+                *default_off_cradle,
+                AspectPatternKind::Cradle) != 0 ||
+            !wide_off_cradle ||
+            count_kind(
+                *wide_off_cradle,
+                AspectPatternKind::Cradle) != 1) {
+            std::puts(
+                "aspect pattern cradle orb mismatch");
+            ++failures;
+        }
+
+        const std::array<double, 10>
+            kOffGrandSextile = {
+                0.0, 60.0, 120.0, 180.0, 240.0,
+                306.0, 45.0, 45.0, 45.0, 45.0,
+            };
+        const auto default_off_grand_sextile =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kOffGrandSextile),
+                aspect_only);
+        AspectPatternOptions wide_sextile = aspect_only;
+        wide_sextile.sextile_orb_deg = 6.0;
+        const auto wide_off_grand_sextile =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kOffGrandSextile),
+                wide_sextile);
+        if (!default_off_grand_sextile ||
+            count_kind(
+                *default_off_grand_sextile,
+                AspectPatternKind::GrandSextile) != 0 ||
+            !wide_off_grand_sextile ||
+            count_kind(
+                *wide_off_grand_sextile,
+                AspectPatternKind::GrandSextile) != 1) {
+            std::puts(
+                "aspect pattern grand sextile orb "
+                "mismatch");
+            ++failures;
+        }
+
         const std::array<double, 10> kStellium = {
             10.0, 15.0, 20.0, 50.0, 110.0,
             170.0, 230.0, 290.0, 320.0, 340.0,
@@ -7148,7 +7250,7 @@ int main() {
             ++failures;
         }
 
-        constexpr std::array<AspectPatternKind, 7>
+        constexpr std::array<AspectPatternKind, 9>
             kPatternKinds = {
                 AspectPatternKind::GrandTrine,
                 AspectPatternKind::TSquare,
@@ -7157,11 +7259,14 @@ int main() {
                 AspectPatternKind::Kite,
                 AspectPatternKind::MysticRectangle,
                 AspectPatternKind::Stellium,
+                AspectPatternKind::Cradle,
+                AspectPatternKind::GrandSextile,
             };
-        constexpr std::array<std::string_view, 7>
+        constexpr std::array<std::string_view, 9>
             kPatternNames = {
                 "大三角", "T 三角", "大十字",
                 "Yod", "风筝", "神秘矩形", "星群",
+                "摇篮", "大六合",
             };
         for (std::size_t index = 0;
              index < kPatternKinds.size();

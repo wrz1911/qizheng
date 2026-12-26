@@ -564,8 +564,19 @@ ctest --test-dir build-app --output-on-failure
   星群，各相位容许度独立且可覆盖（默认六合 5°、刑/拱/冲 6°、梅花 3°），
   输出固定成员顺序并列出所有可行子格局；不调用星历、不读取
   `Chart::aspects`、不修改 `Chart`、相位表、盘种、界面或 LAP；不包含
-  摇篮/梯形、Group、大六合、次相位格局、角点/虚点/中点参与或解释
-  文本；见 [ADR-0171](docs/adr/0171-western-aspect-patterns.md)；
+  梯形/六合链、Group、次相位格局、角点/虚点/中点参与或解释文本（摇篮
+  与大六合由 ADR-0182 补充）；见
+  [ADR-0171](docs/adr/0171-western-aspect-patterns.md)；
+- 已实现西洋相位格局变体（摇篮与大六合）：在 `AspectPatternKind` 末尾
+  追加 `Cradle` 与 `GrandSextile`，`aspect_pattern_name` 追加“摇篮”
+  “大六合”；摇篮按四曜 1 冲 + 2 拱 + 3 六合检测（对冲两曜为轴，另两曜
+  为支撑，各边分别用既有冲/拱/六合容许度）；大六合按六曜黄经排序后
+  相邻（含首尾回绕）间隔 60° ± 六合容许度检测，隐含的拱/冲不作为额外
+  门槛；成员顺序：摇篮先轴两曜再支撑两曜（各自 `Body` 枚举序），大六合
+  按枚举序；不新增选项字段，不读取 `Chart::aspects`、角点/虚点/中点，
+  不调用星历，不修改 `Chart`、相位表、盘种、界面或 LAP；不实现梯形/
+  六合链、Group、次相位格局或解释文本；见
+  [ADR-0182](docs/adr/0182-western-aspect-pattern-variants.md)；
 - 已实现太阳出没与行星时领域：新增 `qizheng/planetary_hours.hpp` 与
   `src/ephemeris/planetary_hours.cpp`（加入 `qizheng_ephemeris` 目标）；
   新增 `Weekday`、`SolarTimesOptions`、`SolarDayTimes`、`PlanetaryHour`、
@@ -858,7 +869,7 @@ ctest --test-dir build-app --output-on-failure
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星、小行星、ACG 与主限；宫制、相位/容许度、
   交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度/日度、
-  黄道释放 L1..L4、自动起运与峰值/角宫、希腊十年 L1/L2、相位格局、太阳出没/行星时（星历目标）、
+  黄道释放 L1..L4、自动起运与峰值/角宫、希腊十年 L1/L2、相位格局（含摇篮与大六合）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I 时间键（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
   古典尊贵、评分与宫神星、接纳、映点与赤纬核心
@@ -902,10 +913,10 @@ ctest --test-dir build-app --output-on-failure
   判定的昼夜/黄经序列、129 个月 L1、L2 小年月数、末段截断与 360 天或
   自定义分配年；尚未接入盘面或 LAP；不包含 L3/L4、其他起算约定、
   民用历月/太阳年换算、其他小年表或解释文本；
-- 西洋相位格局基础已有独立领域 API（ADR-0171）：十曜黄经上的大三角、
-  T 三角、大十字、Yod、风筝、神秘矩形与同星座星群，各相位容许度独立；
- 尚未接入 `Chart`、相位表、盘面或 LAP；不包含摇篮/梯形、Group、大六合、
-  次相位格局、角点/虚点/中点参与或解释文本；
+- 西洋相位格局已有独立领域 API（ADR-0171、ADR-0182）：十曜黄经上的
+  大三角、T 三角、大十字、Yod、风筝、神秘矩形、同星座星群、摇篮与
+  大六合，各相位容许度独立；尚未接入 `Chart`、相位表、盘面或 LAP；
+  不包含梯形/六合链、Group、次相位格局、角点/虚点/中点参与或解释文本；
 - 太阳出没与行星时已有独立领域 API（ADR-0172，位于
   `qizheng_ephemeris`）：太阳日出/日落/下一次日出/上中天与 24 行星时
   （含日主与当前时）；尚未接入盘面或 LAP；月升落与其他星体升落/中天
@@ -1005,6 +1016,26 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **相位格局变体（摇篮与大六合）（Aspect Pattern Variants）（2026-12-28，已实现）**：
+  缺口对照把格局列为部分：基础七类已有，摇篮/梯形、Group、大六合与
+  次相位格局未做。公开结构：摇篮（Cradle，亦常称 Trapeze）为四曜
+  1 冲 + 2 拱 + 3 六合，四点沿半圆约每 60°；大六合（Grand Sextile/
+  Star of David）为六曜约每 60°，构成闭合六条六合，几何上另含两个大
+  三角与三条对冲。本轮只追加 `Cradle` 与 `GrandSextile`：前者按轴对冲
+  与两支撑的六条边逐一核对（沿用六合/拱/冲容许度），后者按黄经排序
+  相邻（含回绕）间隔 60° ± 六合容许度；不把大六合的隐含拱/冲作为额外
+  门槛，不新增选项字段。成员顺序：摇篮轴两曜 + 支撑两曜（各自 `Body`
+  枚举序），大六合按枚举序。桩测试核对两类正例、成员顺序与默认/放宽
+  容许度边界；真实 DE440s 独立复核扩展到新增结构分支。未实现梯形/
+  六合链、Group、次相位格局、角点/虚点/中点参与或解释层。来源：
+  [Cradle Aspect Pattern](https://astrologist.com/learn/aspects/cradle)、
+  [Grand sextile (astrology) 定义](http://alexandria.sensagent.com/alexandria-workstation-2011/v2.1/search.main.jsp?w=Grand+sextile+(astrology)&sl=en&tl1=en&dl=en)
+  与 [moira patterns](https://github.com/TheDaniel166/moira/blob/main/moira/patterns.py)；
+  本仓库只按公开结构规则自行实现，未复制其代码、数据表、字符串表或
+  资源。决定见
+  [ADR-0182](docs/adr/0182-western-aspect-pattern-variants.md) 与
+  `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过。
 - **马盘（Marks Chart）（2026-12-27，已实现）**：
   缺口对照第 10 域“组合盘/时空盘/马盘”缺马盘。公开定义：先以双方
   出生数据建立戴维森关系盘，再分别取一方本命与该关系盘做第二张戴维森
@@ -1230,8 +1261,9 @@ ctest --test-dir build-app --output-on-failure
   所有可行子格局都会报告（大十字含其 T 三角，风筝连同大三角）。新增
   `AspectPatternKind`、`AspectPattern`、`AspectPatternOptions`、
   `AspectPatternSet`、`aspect_patterns` 与 `aspect_pattern_name`；
-  不修改 `Chart`、相位表、盘种、界面或 LAP；不包含摇篮/梯形、
-  Group、大六合、次相位格局、角点/虚点/中点参与或解释文本。桩测试
+  不修改 `Chart`、相位表、盘种、界面或 LAP；本 ADR 当时不包含梯形/
+  六合链、Group、大六合、次相位格局、角点/虚点/中点参与或解释文本
+  （摇篮与大六合后由 ADR-0182 补充）。桩测试
   逐一构造七类并核对子格局、成员顺序、容许度边界、星群阈值、名称与
   错误路径；真实 DE440s 逐条复核几何、成员顺序、星群星座、去重与排序。
   来源：
@@ -4455,4 +4487,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0179](docs/adr/0179-western-zodiacal-releasing-lot-start.md)
 - [ADR-0180](docs/adr/0180-western-zodiacal-releasing-peak-flags.md)
 - [ADR-0181](docs/adr/0181-western-marks-chart.md)
+- [ADR-0182](docs/adr/0182-western-aspect-pattern-variants.md)
 - [NOTICE.md](NOTICE.md)

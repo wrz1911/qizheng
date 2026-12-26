@@ -323,7 +323,9 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   两组对冲且四边皆刑；Yod：两曜六合、第三曜与二者皆梅花相；风筝：
   大三角加一曜，该曜与一个顶点对冲并与另两顶点六合；神秘矩形：两组
   对冲、两侧为两拱两六合；星群：同一星座内不少于
-  `min_stellium_bodies` 曜；
+  `min_stellium_bodies` 曜；摇篮：四曜含 1 个对冲、2 个拱相与 3 个
+  六合（四点约每 60° 沿半圆排列）；大六合：六曜按黄经排序后相邻
+  （含首尾回绕）间隔约 60°，构成闭合六条六合；
 - 只读取 `Chart::bodies` 的十曜黄经，不读取 `Chart::aspects`、宫头、
   角度、虚点、阿拉伯点或中点，不需要地球定向或纬度，也不调用星历；
   各相位容许度独立并可在选项中覆盖：默认六合 5°、刑 6°、拱 6°、冲
@@ -333,13 +335,15 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
 - 所有可行子格局都会列出（例如大十字中的每个 T 三角，风筝也会同时
   报告其大三角）；成员顺序固定：大三角与星群按 `Body` 枚举序，T 三角
   与 Yod 先列基础两曜再列顶点，大十字与神秘矩形按组内枚举序、组间按
-  首曜枚举序，风筝先列第四曜（尾）再列被冲顶点与两翼；结果按类型
-  枚举序排列；
+  首曜枚举序，风筝先列第四曜（尾）再列被冲顶点与两翼，摇篮先列对冲
+  轴两曜（枚举序）再列两支撑（枚举序），大六合按 `Body` 枚举序；
+  结果按类型枚举序排列；
 - 黄经非有限、任一容许度非有限或为负、`min_stellium_bodies` 越界时
   返回错误；不修改 `Chart`、既有相位表、盘种、界面或 LAP；不包含
-  摇篮/梯形（Cradle/Trapeze）、Group、大六合、次相位格局、与角点/
+  梯形/六合链（Trapeze/Sextile Chain）、Group、次相位格局、与角点/
   虚点/中点相关的格局或解释文本。见
-  [ADR-0171](adr/0171-western-aspect-patterns.md)。
+  [ADR-0171](adr/0171-western-aspect-patterns.md) 与
+  [ADR-0182](adr/0182-western-aspect-pattern-variants.md)。
 
 ### 月球交点与平莉莉丝（虚点）
 
@@ -1546,6 +1550,10 @@ const qizheng::western::Chart marks_a =
     名称与未知枚举、非有限黄经与非法选项错误；确认只依赖十曜黄经；
   - 真实 DE440s 对每条返回格局独立复核几何、成员顺序、星群星座、
     去重、排序与星群阈值。
+  - 摇篮与大六合（ADR-0182）：桩盘核对 0°/60°/120°/180° 摇篮与
+    0°/60°/120°/180°/240°/300° 大六合的成员顺序（轴+支撑、Body
+    枚举序）；默认容许度下偏移 6° 的边界用例不检出、放宽后检出；
+    真实 DE440s 的独立复核扩展到新增两类的结构分支。
 - 太阳出没与行星时（ADR-0172，位于 `chart_jpl_test` 以链接星历目标）：
   - 线性太阳桩 provider 核对日出/日落时太阳高度等于阈值、穿越方向、
     日出 < 上中天 < 日落 < 下一次日出、上中天时角归零、自定义高度
@@ -1888,10 +1896,10 @@ const qizheng::western::Chart marks_a =
   五个主相位，默认 1.5° 且可覆盖；尚未进入 `Chart`、相位表、盘面或
   LAP；不包含对点独立相位、中点与中点相位、中点树、90° 盘、宫头触发、
   次相位、按星体容许度或相位搜索；
-- 相位格局基础已有独立领域 API（ADR-0171）：十曜黄经上的大三角、
-  T 三角、大十字、Yod、风筝、神秘矩形与同星座星群，各相位容许度独立；
- 尚未进入 `Chart`、相位表、盘面或 LAP；不包含摇篮/梯形、Group、大六合、
- 次相位格局、角点/虚点/中点参与或解释文本；
+- 相位格局基础已有独立领域 API（ADR-0171、ADR-0182）：十曜黄经上的
+  大三角、T 三角、大十字、Yod、风筝、神秘矩形、同星座星群、摇篮与
+  大六合，各相位容许度独立；尚未进入 `Chart`、相位表、盘面或 LAP；
+  不包含梯形/六合链、Group、次相位格局、角点/虚点/中点参与或解释文本；
 - 太阳出没与行星时已有独立领域 API（ADR-0172）：太阳日出/日落/下一次
   日出/上中天与 24 行星时（含日主与当前时），位于 `qizheng_ephemeris`；
   尚未进入盘面或 LAP；月升落与其他星体升落/中天见 ADR-0174；不包含
@@ -2075,6 +2083,14 @@ const qizheng::western::Chart marks_a =
   默认容许度取该文工作范围的项目中值（六合 5°、刑/拱/冲 6°、梅花 3°），
   星群采用同星座口径，子格局报告与成员顺序是本项目显式约定；本仓库只按
   公开规则自行实现，不复制其代码、数据表、字符串表或资源。
+- 摇篮的 1 冲 + 2 拱 + 3 六合与四点约每 60° 排列、大六合的六条闭合
+  六合与约每 60° 的六曜结构参考
+  [Cradle Aspect Pattern](https://astrologist.com/learn/aspects/cradle)、
+  [Grand sextile (astrology) 定义](http://alexandria.sensagent.com/alexandria-workstation-2011/v2.1/search.main.jsp?w=Grand+sextile+(astrology)&sl=en&tl1=en&dl=en)
+  与公开仓库
+  [moira patterns](https://github.com/TheDaniel166/moira/blob/main/moira/patterns.py)；
+  本仓库只按公开结构规则自行实现检测与排序，不复制其代码、数据表、
+  字符串表或资源。
 - 行星时的日主、迦勒底顺序、日出起算行星日与 24 时不等时参考
   [Planetary Hours: Chaldean Order, Calculation for a Date and Place, and Electional Use](https://astrobot.chat/en/library/knowledge/reference/techniques/planetary_hours)；
   日出/日落太阳高度 -0.8333° 的上缘与标准折射约定参考

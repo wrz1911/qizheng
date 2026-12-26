@@ -62,7 +62,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 七赫尔墨斯点独立领域 API（未接入盘面）、
 > 独立中点表领域 API（未接入盘面）、
 > 中点相位领域 API（未接入盘面）、
-> 相位格局领域 API（未接入盘面）、
+> 相位格局（含摇篮与大六合）领域 API（未接入盘面）、
 > 太阳出没与行星时领域 API（位于星历目标，未接入盘面）、
 > 月相时刻领域 API（未接入盘面）、
 > 星体升落与中天领域 API（位于星历目标，未接入盘面）、
@@ -163,6 +163,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 西洋黄道释放峰值/角宫：`ZodiacalReleasingPeriod` 新增 `is_angular` 与 `is_peak`；`zodiacal_releasing_from_chart` 以本命福点为锚点，对 L1..L4 每个周期标记（1/4/7/10 为角宫，第十宫为 peak）；显式 `zodiacal_releasing` 字段保持 false；不改周期长度/LB/起运、`Chart`、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0180](docs/adr/0180-western-zodiacal-releasing-peak-flags.md)；
 - [x] 西洋希腊十年（Decennials）基础领域：新增 `DecennialsOptions`、`DecennialsPeriod`、`DecennialsSet` 与 `decennials`；实现由本命七曜黄经与太阳高度判定的昼夜序列、光体起算、129 个月 L1 主周期、L2 小年月数、七主周期循环与末段截断、`max_level` 1/2 与 360 天或自定义分配年；不改 `Chart`、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0170](docs/adr/0170-western-decennials.md)；
 - [x] 西洋相位格局基础领域：新增 `AspectPatternKind`、`AspectPattern`、`AspectPatternOptions`、`AspectPatternSet`、`aspect_patterns` 与 `aspect_pattern_name`；实现十曜黄经上的大三角、T 三角、大十字、Yod、风筝、神秘矩形与同星座星群，各相位容许度独立（默认六合 5°、刑/拱/冲 6°、梅花 3°）并可覆盖；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0171](docs/adr/0171-western-aspect-patterns.md)；
+- [x] 西洋相位格局变体（摇篮与大六合）：`AspectPatternKind` 末尾追加 `Cradle` 与 `GrandSextile`；摇篮按四曜 1 冲 + 2 拱 + 3 六合检测（轴两曜 + 两支撑），大六合按六曜黄经排序相邻（含回绕）间隔 60° ± 六合容许度检测；沿用既有六合/拱/冲容许度选项，不新增字段；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0182](docs/adr/0182-western-aspect-pattern-variants.md)；
 - [x] 太阳出没与行星时领域：在 `qizheng/planetary_hours.hpp`（`qizheng_ephemeris` 目标）新增 `Weekday`、`SolarTimesOptions`、`SolarDayTimes`、`PlanetaryHour`、`PlanetaryHoursSet`、`weekday_name`、`solar_day_times` 与 `planetary_hours`；实现太阳日出/日落/下一次日出/上中天与 24 个不等长行星时（含日主与当前时）；默认太阳高度阈值 -0.8333° 可覆盖；需链接 `Qizheng::Ephemeris` 或 `Qizheng::Full`；不改 `Chart`、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0172](docs/adr/0172-western-planetary-hours.md)；
 - [x] 月相时刻领域：新增 `LunarPhaseKind`、`LunarPhaseEvent`、`lunar_phase_times` 与 `lunar_phase_name`；由日月视黄经差搜索新月 0°、上弦 90°、满月 180°、下弦 270°，按 0.25 天采样并二分细化，范围包含两端且窗口不超过 400 天；位于 `qizheng_core`，不依赖 UT1/TT；不改 `Chart`、相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0173](docs/adr/0173-western-lunar-phase-times.md)；
 - [x] 星体升落与中天领域：在 `qizheng/planetary_hours.hpp`（`qizheng_ephemeris` 目标）新增 `RiseSetEventKind`、`RiseSetEvent`、`RiseSetOptions`、`RiseSetWindowState`、`RiseSetResult` 与 `rise_set_events`；实现太阳、月球与水星至冥王星的升起/落下/上中天/下中天，默认阈值按太阳 -0.8333°、月球 0.7275π−0.5667°、其他星体 -0.5667°，可覆盖；窗口不超过 32 天，按 0.01 天采样并对上下中天补查掠地升落；不改 `Chart`、相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0174](docs/adr/0174-western-rise-set-transits.md)；
@@ -321,8 +322,8 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   66 个独立中点的五个主相位；默认容许度 1.5° 且可覆盖；不写入
   `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::aspect_patterns(chart, options)`：由本命十曜黄经
-  检测大三角、T 三角、大十字、Yod、风筝、神秘矩形与同星座星群；
-  各相位容许度独立可覆盖；不写入 `Chart`，见
+  检测大三角、T 三角、大十字、Yod、风筝、神秘矩形、同星座星群、摇篮
+  与大六合；各相位容许度独立可覆盖；不写入 `Chart`，见
   [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng/planetary_hours.hpp`（`qizheng_ephemeris` 目标）：
   `qizheng::western::solar_day_times(provider, target_jd_tdb, location, options)`
@@ -724,6 +725,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0179](docs/adr/0179-western-zodiacal-releasing-lot-start.md)：西洋黄道释放福点/精神点自动起运
 - [ADR-0180](docs/adr/0180-western-zodiacal-releasing-peak-flags.md)：西洋黄道释放峰值/角宫标记
 - [ADR-0181](docs/adr/0181-western-marks-chart.md)：西洋马盘（Marks chart）
+- [ADR-0182](docs/adr/0182-western-aspect-pattern-variants.md)：西洋相位格局变体（摇篮与大六合）
 - [ADR-0127](docs/adr/0127-qizheng-star-pattern-ring-tip.md)：七政星格外环标签点击提示
 - [ADR-0128](docs/adr/0128-qizheng-shensha-ring-tip.md)：七政神煞环标签点击提示
 - [ADR-0129](docs/adr/0129-qizheng-flow-shensha-ring-tip.md)：七政流年神煞环标签点击提示

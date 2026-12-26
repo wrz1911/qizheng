@@ -2135,6 +2135,118 @@ int main() {
                                         }
                                     }
                                     break;
+                                case qizheng::western::
+                                    AspectPatternKind::
+                                        Cradle:
+                                    valid = valid &&
+                                        body.size() == 4 &&
+                                        ascending(
+                                            body, 0, 2) &&
+                                        ascending(
+                                            body, 2, 4) &&
+                                        within(
+                                            body[0],
+                                            body[1], 180.0,
+                                            options
+                                                .opposition_orb_deg) &&
+                                        ((within(
+                                              body[0],
+                                              body[2], 120.0,
+                                              options
+                                                  .trine_orb_deg) &&
+                                          within(
+                                              body[3],
+                                              body[1], 120.0,
+                                              options
+                                                  .trine_orb_deg) &&
+                                          within(
+                                              body[2],
+                                              body[3], 60.0,
+                                              options
+                                                  .sextile_orb_deg) &&
+                                          within(
+                                              body[0],
+                                              body[3], 60.0,
+                                              options
+                                                  .sextile_orb_deg) &&
+                                          within(
+                                              body[2],
+                                              body[1], 60.0,
+                                              options
+                                                  .sextile_orb_deg)) ||
+                                         (within(
+                                              body[0],
+                                              body[3], 120.0,
+                                              options
+                                                  .trine_orb_deg) &&
+                                          within(
+                                              body[2],
+                                              body[1], 120.0,
+                                              options
+                                                  .trine_orb_deg) &&
+                                          within(
+                                              body[2],
+                                              body[3], 60.0,
+                                              options
+                                                  .sextile_orb_deg) &&
+                                          within(
+                                              body[0],
+                                              body[2], 60.0,
+                                              options
+                                                  .sextile_orb_deg) &&
+                                          within(
+                                              body[3],
+                                              body[1], 60.0,
+                                              options
+                                                  .sextile_orb_deg)));
+                                    break;
+                                case qizheng::western::
+                                    AspectPatternKind::
+                                        GrandSextile: {
+                                    valid = valid &&
+                                        body.size() == 6 &&
+                                        ascending(
+                                            body, 0, 6);
+                                    if (valid) {
+                                        std::array<double, 6>
+                                            ordered{};
+                                        for (std::size_t
+                                                 member = 0;
+                                             member < 6;
+                                             ++member) {
+                                            ordered[member] =
+                                                longitudes[
+                                                    static_cast<
+                                                        std::size_t>(
+                                                        body[member])];
+                                        }
+                                        std::sort(
+                                            ordered.begin(),
+                                            ordered.end());
+                                        for (std::size_t
+                                                 member = 0;
+                                             member < 6;
+                                             ++member) {
+                                            double gap =
+                                                ordered[(member +
+                                                         1) %
+                                                        6] -
+                                                ordered[member];
+                                            if (gap <= 0.0) {
+                                                gap += 360.0;
+                                            }
+                                            if (std::abs(
+                                                    gap -
+                                                    60.0) >
+                                                options
+                                                    .sextile_orb_deg) {
+                                                valid = false;
+                                                break;
+                                            }
+                                        }
+                                    }
+                                    break;
+                                }
                             }
                             if (!valid) {
                                 std::fprintf(

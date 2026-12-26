@@ -397,6 +397,8 @@ enum class AspectPatternKind : std::uint8_t {
     Kite,           // 风筝：大三角加一曜，与大三角一顶点对冲、与另两顶点六合
     MysticRectangle,  // 神秘矩形：两组对冲，两侧为两拱两六合
     Stellium,       // 星群：同一星座内不少于 min_stellium_bodies 曜
+    Cradle,         // 摇篮：四曜含一冲、两拱、三六合，四点约每 60° 沿半圆排列
+    GrandSextile,   // 大六合：六曜约每 60° 一颗，闭合六条六合
 };
 
 /// 一个检测到的相位格局。
@@ -408,6 +410,8 @@ enum class AspectPatternKind : std::uint8_t {
 /// - Yod：先列六合两曜（枚举升序），再列与二者皆梅花相的顶点；
 /// - 风筝：先列与大三角一顶点对冲的第四曜（尾），再列被冲的大三角
 ///   顶点，最后列其余两翼（枚举升序）。
+/// - 摇篮：先列对冲两曜（轴，枚举升序），再列两支撑（枚举升序）；
+/// - 大六合：按 `Body` 枚举升序。
 /// 仅星群填写 `sign`（共同星座）；其余格局的 `sign` 为空。
 struct AspectPattern {
     AspectPatternKind kind = AspectPatternKind::GrandTrine;
@@ -445,18 +449,23 @@ struct AspectPatternSet {
 /// 180°、150° 的精确角比较，差值不超过对应 `options.*_orb_deg` 即计入；
 /// 同一相位类型内各容许度独立。检测大三角、T 三角、大十字、Yod、风筝、
 /// 神秘矩形与同星座星群；后者要求同一星座（黄经每 30° 一宫，按归一化
-/// 黄经判定）内至少 `min_stellium_bodies` 曜。所有可行子格局都会返回，
-/// 例如大十字中的每个 T 三角仍单独列出。
+/// 黄经判定）内至少 `min_stellium_bodies` 曜。另检测摇篮与大六合：摇篮
+/// 要求四曜间恰有 1 个对冲、2 个拱相与 3 个六合（对冲两曜为轴，另两曜
+/// 位于轴同侧且约每 60° 排列；即公开定义的 1 冲 + 2 拱 + 3 六合）；大
+/// 六合要求六曜按黄经排序后相邻（含首尾回绕）黄经差都在 60° ± 六合
+/// 容许度内，即构成闭合六条六合；不额外以隐含的拱/冲作为入门槛。
+/// 所有可行子格局都会返回，例如大十字中的每个 T 三角仍单独列出；同一
+/// 四曜只返回一条摇篮，同一六曜只返回一条大六合。
 ///
 /// 黄经非有限、容许度非有限或为负、`min_stellium_bodies` 不在 3..10 时
-/// 返回错误。不调用星历、不修改 `Chart`；不检测摇篮/Group/大六合、
+/// 返回错误。不调用星历、不修改 `Chart`；不检测梯形/六合链、Group、
 /// 相位组之外的图形、与角点/虚点/中点相关的格局，也不输出解释文本。
 [[nodiscard]] std::expected<AspectPatternSet, std::string>
 aspect_patterns(const Chart& chart,
                 const AspectPatternOptions& options = {});
 
-/// 相位格局名称（大三角、T 三角、大十字、Yod、风筝、神秘矩形、星群）；
-/// 未知枚举值为空。
+/// 相位格局名称（大三角、T 三角、大十字、Yod、风筝、神秘矩形、星群、
+/// 摇篮、大六合）；未知枚举值为空。
 [[nodiscard]] std::string_view
 aspect_pattern_name(AspectPatternKind kind) noexcept;
 
