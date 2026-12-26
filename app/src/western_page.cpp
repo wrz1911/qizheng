@@ -924,7 +924,8 @@ template <std::size_t N>
 [[nodiscard]] libliui_result draw_western_wheel_at(
     const Canvas& canvas, const WesternViewModel& view, const Theme& theme,
     float cx, float cy, float outer_radius, float scale,
-    std::vector<WheelTipRegion>* regions = nullptr) {
+    std::vector<WheelTipRegion>* regions = nullptr,
+    std::string_view label_prefix = {}) {
     if (outer_radius <= 0.0f || scale <= 0.0f) {
         return LIBLIUI_RESULT_OK;
     }
@@ -1086,6 +1087,14 @@ template <std::size_t N>
         } else if (solar_arc) {
             outer_prefix = "外圈 太阳弧";
         }
+        std::string inner_prefix = "内圈";
+        std::string outer_prefix_text{outer_prefix};
+        if (!label_prefix.empty()) {
+            inner_prefix =
+                std::string{label_prefix} + " " + inner_prefix;
+            outer_prefix_text =
+                std::string{label_prefix} + " " + outer_prefix_text;
+        }
         const std::array<float, 4> natal_lanes = {
             outer_radius * 0.56f, outer_radius * 0.52f,
             outer_radius * 0.48f, outer_radius * 0.44f};
@@ -1106,7 +1115,7 @@ template <std::size_t N>
         if (const auto result = draw_body_markers(
                 canvas, inner_rows.data(), inner_rows.size(), ascendant,
                 cx, cy, outer_radius * 0.60f, natal_lanes, scale, theme,
-                inner_extra, inner_extra_count, regions, "内圈");
+                inner_extra, inner_extra_count, regions, inner_prefix);
             result != LIBLIUI_RESULT_OK) {
             return result;
         }
@@ -1132,7 +1141,7 @@ template <std::size_t N>
         return draw_body_markers(
             canvas, outer_rows.data(), outer_rows.size(), ascendant,
             cx, cy, outer_radius * 0.74f, outer_lanes, scale, theme,
-            outer_extra, outer_extra_count, regions, outer_prefix);
+            outer_extra, outer_extra_count, regions, outer_prefix_text);
     }
     const std::array<float, 4> label_radii = {
         outer_radius * 0.64f, outer_radius * 0.58f,
@@ -1143,7 +1152,7 @@ template <std::size_t N>
                              theme,
                              has_fortune ? &fortune_marker : nullptr,
                              has_fortune ? std::size_t{1} : std::size_t{0},
-                             regions);
+                             regions, label_prefix);
 }
 
 [[nodiscard]] libliui_result draw_header(const PageSurface& surface,
@@ -2176,7 +2185,8 @@ constexpr float kComparisonWheelScale = 0.632f;
 [[nodiscard]] libliui_result draw_comparison_column(
     const PageSurface& surface, const Canvas& canvas, const Theme& theme,
     const WesternComparisonViewModel& comparison, std::size_t index,
-    float offset_x, float offset_y, float scale) {
+    float offset_x, float offset_y, float scale,
+    std::vector<WheelTipRegion>* body_regions = nullptr) {
     const WesternViewModel& view =
         index == 0 ? comparison.first : comparison.second;
     const float column_x = kComparisonColumnX[index];
@@ -2199,7 +2209,8 @@ constexpr float kComparisonWheelScale = 0.632f;
             canvas, view, theme, offset_x + center_x * scale,
             offset_y + kComparisonWheelCy * scale,
             kComparisonWheelRadius * scale,
-            scale * kComparisonWheelScale);
+            scale * kComparisonWheelScale, body_regions,
+            index == 0 ? "第一盘 ·" : "第二盘 ·");
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -2720,7 +2731,8 @@ libliui_result draw_western_page(const Canvas& canvas,
 
 libliui_result draw_western_comparison_page(
     const Canvas& canvas, const libliui::core::Rect& area,
-    const WesternComparisonViewModel& view, const Theme& theme) {
+    const WesternComparisonViewModel& view, const Theme& theme,
+    std::vector<WheelTipRegion>* body_regions) {
     if (area.width <= 0.0f || area.height <= 0.0f) {
         return LIBLIUI_RESULT_OK;
     }
@@ -2744,7 +2756,7 @@ libliui_result draw_western_comparison_page(
     for (std::size_t index = 0; index < 2; ++index) {
         if (const auto result = draw_comparison_column(
                 surface, canvas, theme, view, index, offset_x, offset_y,
-                viewport.scale);
+                viewport.scale, body_regions);
             result != LIBLIUI_RESULT_OK) {
             return result;
         }

@@ -274,7 +274,7 @@ ctest --test-dir build-app --output-on-failure
   真实 DE440s 排盘、命/身、
   十一曜表（含庙旺）、方向键切换时支/身宫法、`[`/`]` 与 `,`/`.` 的应用内
   步进年柱/月支、面板年/月/时步进按钮、显式 TDB/UT1、`--utc`/`--ut1`
-  民用时刻、干支下拉选择器、七政/西洋/比较盘星曜点选提示、七政/西洋星名标签、
+  民用时刻、干支下拉选择器、七政/西洋/比较盘星曜点选提示、七政/西洋/比较盘星名标签、
   星格外环、神煞环、流年神煞环、大限起岁环、二十八宿带与十二宫环标签
   与中心摘要、西洋/比较盘星座带与宫位环点击提示、星盘/四柱时刻滚轮日/
   时步进、时支参数与 PNG
@@ -604,8 +604,8 @@ ctest --test-dir build-app --output-on-failure
   星格外环、神煞环、流年神煞环、大限起岁环、二十八宿带与十二宫环标签
   与中心摘要、西洋与比较盘星座带/宫位环提示已由 ADR-0124/ADR-0125/
   ADR-0126/ADR-0127/ADR-0128/ADR-0129/ADR-0130/ADR-0131/ADR-0132/
-  ADR-0133/ADR-0134/ADR-0135/ADR-0136/ADR-0137 实现，西洋盘相位提示与
-  中心提示、比较盘双列星名/相位提示、悬停尚未实现）、应用安装与
+  ADR-0133/ADR-0134/ADR-0135/ADR-0136/ADR-0137/ADR-0138 实现，西洋盘
+  相位提示与中心提示、比较盘双列相位提示、悬停尚未实现）、应用安装与
   视觉回归也尚未
   实现；盘种菜单、西洋
   本命盘单页与时间/地点输入面板、太阳/太阴返照盘、流年叠盘领域与
@@ -628,6 +628,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋比较盘双列星名标签点击提示（2026-12-26，已实现）**：
+  `draw_western_wheel_at` 增加 `label_prefix`；比较盘列绘制传
+  “第一盘 · ”/“第二盘 · ”，`draw_western_page_at` 与双轮路径保持原有
+  前缀。`draw_comparison_column`/`draw_western_comparison_page` 输出
+  `WheelTipRegion` 列表，星曜与福点标签按各列实际落位与字体度量生成
+  矩形；外壳比较盘分支先查圆点、再查 `western_body_regions`、最后查
+  环提示，绘制前清空列表。真实 LAP 点击第一盘太阳标签 (412,210) 得
+  “第一盘 · 太阳 · 狮子 9°10′ · 10宫 · 顺 0.96°/日”，与第一盘太阳
+  圆点相同；第二盘月亮标签 (1295,251) 得“第二盘 · 月亮 · 双子 10°52′ ·
+  8宫 · 顺 13.68°/日”；第一/第二盘福点标签 (427,488)/(1058,388) 得
+  “第一盘 · 福 · 摩羯 25°03′”/“第二盘 · 福 · 天蝎 13°52′”；空白清空。
+  既有七政、西洋与比较盘截图不变，新增比较盘星名标签提示截图。
+  来源：`app/src/western_page.*`、`app/src/shell.cpp`；决定见
+  [ADR-0138](docs/adr/0138-western-comparison-label-tip.md)、
+  `docs/APP.md`、`docs/LAP.md`、`docs/JAVA-RENDERING.md` 与 `README.md`。
 - **西洋盘星名标签点击提示（2026-12-26，已实现）**：
   `Marker`/`ExtraBodyMarker` 保存提示文本；星曜行复用
   `western_body_tip_text(row, prefix)`，福点标签为“prefix 福 · 文本”。
@@ -3065,4 +3080,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0135](docs/adr/0135-western-ring-tip.md)
 - [ADR-0136](docs/adr/0136-western-comparison-ring-tip.md)
 - [ADR-0137](docs/adr/0137-western-body-label-tip.md)
+- [ADR-0138](docs/adr/0138-western-comparison-label-tip.md)
 - [NOTICE.md](NOTICE.md)

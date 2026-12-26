@@ -20,7 +20,8 @@ namespace qizheng::app {
 [[nodiscard]] libliui_result draw_western_comparison_page(
     const libliui::core::Canvas& canvas, const libliui::core::Rect& area,
     const WesternComparisonViewModel& view,
-    const libliui::ui::Theme& theme);
+    const libliui::ui::Theme& theme,
+    std::vector<WheelTipRegion>* body_regions = nullptr);
 
 /// 返回窗口坐标处命中的西洋单/双轮星曜点击提示文本；按当前页面几何
 /// 的星曜圆点（单轮 0.71R，双轮内圈 0.60R、外圈 0.74R）命中，包含

@@ -64,7 +64,8 @@ UTC→UT1 的 ΔT 模型与民用时输入见
 [ADR-0135](adr/0135-western-ring-tip.md)，西洋星名标签点选见
 [ADR-0137](adr/0137-western-body-label-tip.md)，比较盘星曜点选见
 [ADR-0126](adr/0126-western-comparison-body-tip.md)，比较盘环点选见
-[ADR-0136](adr/0136-western-comparison-ring-tip.md)，星格外环点选见
+[ADR-0136](adr/0136-western-comparison-ring-tip.md)，比较盘星名标签点选见
+[ADR-0138](adr/0138-western-comparison-label-tip.md)，星格外环点选见
 [ADR-0127](adr/0127-qizheng-star-pattern-ring-tip.md)，神煞环点选见
 [ADR-0128](adr/0128-qizheng-shensha-ring-tip.md)，流年神煞环点选见
 [ADR-0129](adr/0129-qizheng-flow-shensha-ring-tip.md)，大限起岁环点选见
@@ -1063,9 +1064,11 @@ Placidus。圆盘内圈为第一盘、外圈为第二盘，宫头以第一盘为
   在指针附近显示临时提示：“第一盘 · 星曜名 · 星座度数 · 宫位 · 速度”
   或“第二盘 · …”；点击其他位置清除，菜单或面板打开时不绘制；比较盘
   两列的星座带与宫位环按同一规则显示“第一盘/第二盘 · 星座 · …”或
-  “第一盘/第二盘 · 宫位 · 宫名 · 宫头 · …”；星名标签与相位线仍不响应
-  点击；见 [ADR-0126](adr/0126-western-comparison-body-tip.md) 与
-  [ADR-0136](adr/0136-western-comparison-ring-tip.md)；
+  “第一盘/第二盘 · 宫位 · 宫名 · 宫头 · …”；两列星曜与福点标签也显示
+  与圆点相同的提示并带“第一盘 · / 第二盘 ·”前缀；相位线仍不响应点击；见
+  [ADR-0126](adr/0126-western-comparison-body-tip.md)、
+  [ADR-0136](adr/0136-western-comparison-ring-tip.md) 与
+  [ADR-0138](adr/0138-western-comparison-label-tip.md)；
 - 决定见 [ADR-0076](adr/0076-app-western-comparison-chart.md)。
 
 ![西洋比较盘](images/qizheng-western-comparison-2025.png)
@@ -1087,6 +1090,12 @@ Placidus。圆盘内圈为第一盘、外圈为第二盘，宫头以第一盘为
 宫头 白羊 1°48′ · 宫支 戌 · 宫主 火 · 卦 乾”；点击左列星座带会得到
 “第一盘 · 星座 · 白羊 · 宫支 戌 · 宫主 火 · 卦 乾”。提示不改变两盘
 轮盘、宫头或底表。
+
+![比较盘星名标签点击提示](images/qizheng-western-comparison-label-tip-2025.png)
+
+上图为同一比较盘点击第一盘太阳星名标签后的临时提示：“第一盘 · 太阳 ·
+狮子 9°10′ · 10宫 · 顺 0.96°/日”，与点击对应圆点相同；第二盘星名与
+两盘福点标签同样可点击并带各自前缀。提示不改变两盘轮盘或底表。
 
 ## 键盘交互
 
@@ -1489,7 +1498,9 @@ app/src/main.cpp              参数、libliui 窗口、事件循环、快照、
   清空；核对
   西洋星名标签与圆点共用 `western_body_tip_text`，由真实 LAP 单/双轮
   核对标签文本、内外圈前缀与福点标签；
-  `star_pattern_rules` 与星格名等长，
+  比较盘双列星名标签与福点标签由真实 LAP 核对“第一盘 · / 第二盘 ·”
+  前缀、与圆点文本一致及空白清空；
+   `star_pattern_rules` 与星格名等长，
   `qizheng_star_pattern_tip_at` 命中星格标签并含名称、吉忌与规则，
   圆心未命中；`handle_shell_pointer` 点击星格标签写入
   `state.wheel_tip`、点击空白清空；流年虚岁 15 时按 `0.820R` 命中；
@@ -1807,6 +1818,8 @@ app/src/main.cpp              参数、libliui 窗口、事件循环、快照、
   比较盘截图不变，新增比较盘环提示截图；
   ADR-0137 为西洋单/双轮星名标签加入点击提示后，既有七政、西洋与比较盘
   截图不变，新增西洋星名标签提示截图；
+  ADR-0138 为比较盘双列星名标签加入点击提示后，既有七政、西洋与比较盘
+  截图不变，新增比较盘星名标签提示截图；
   ADR-0092 补全流年神煞年支落宫类后，仅重拍流年虚岁截图（核对 38 个
   流年标签与 36 个落宫类），其余 4 张七政截图逐字节不变；
   ADR-0093 补入年干/甲子索引六项后，仅重拍流年虚岁截图（核对 44 个
@@ -2107,8 +2120,8 @@ PNG 快照是人工验收材料，不是自动 CTest 的像素基准。
 
 - 圆盘其余环层交互（七政、西洋单/双轮与比较盘双列星曜圆点点击提示、
   七政星格外环、神煞环、流年神煞环、大限起岁环、二十八宿带与十二宫环
-  三排标签、七政星名标签、中心摘要、西洋星名标签与西洋/比较盘星座带、
-  宫位环提示已实现；西洋盘相位与中心提示、比较盘双列星名与相位提示
+  三排标签、七政星名标签、中心摘要、西洋与比较盘星名标签、西洋/比较盘
+  星座带与宫位环提示已实现；西洋盘相位与中心提示、比较盘双列相位提示
   尚未实现）；时刻字段
   按钮步进与菜单内键盘上下/回车选择尚未实现；
 - IERS EOP/DUT1、时区/夏令时与真太阳时；UTC→UT1 目前只有 ΔT 年表模型；

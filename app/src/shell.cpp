@@ -2820,6 +2820,14 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                         *views.western_comparison, state.page_area,
                         event.x, event.y);
                     if (!body_tip) {
+                        if (const std::string* tip =
+                                wheel_tip_region_at(
+                                    state.western_body_regions,
+                                    event.x, event.y)) {
+                            body_tip = *tip;
+                        }
+                    }
+                    if (!body_tip) {
                         body_tip = western_comparison_ring_tip_at(
                             *views.western_comparison,
                             state.page_area, event.x, event.y);
@@ -3885,7 +3893,8 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
         } else if (state.kind == ChartKind::WesternComparison) {
             if (views.western_comparison != nullptr) {
                 page_result = draw_western_comparison_page(
-                    canvas, page_area, *views.western_comparison, theme);
+                    canvas, page_area, *views.western_comparison, theme,
+                    &state.western_body_regions);
             } else {
                 page_result = draw_unavailable_page(
                     canvas, page_area, theme,
