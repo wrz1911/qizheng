@@ -22,6 +22,11 @@ inline constexpr std::size_t kHouseCount = 12;
 enum class HouseSystem : std::uint8_t {
     Placidus,
     WholeSign,
+    Porphyry,
+    Equal,
+    Alcabitius,
+    Campanus,
+    Regiomontanus,
 };
 
 /// 上升与中天的黄经。
@@ -134,6 +139,11 @@ angles(double local_apparent_sidereal_time_deg,
 ///
 /// Placidus 按每个宫头所在黄道点的半日弧三等分迭代；在极圈附近不能定义
 /// 时返回错误，不静默退化为其他宫制。整宫制以宫头所在星座的起点为宫头。
+/// Porphyry 把四象限黄道弧各三等分；Equal 以精确上升点起每 30° 一宫；
+/// Alcabitius 按上升点半日弧三等分后投影；Campanus 与 Regiomontanus
+/// 分别把卯酉圈与天赤道分成 30° 弧再投影到黄道。这些宫制在上升/中天
+/// 可定义时均可计算；根值无法落入对应半弧时返回错误。
+/// 输入 LAST、真黄赤交角与纬度先按公共校验检查；不静默改用其他宫制。
 [[nodiscard]] std::expected<HouseCusps, std::string>
 house_cusps(HouseSystem system,
             double local_apparent_sidereal_time_deg,

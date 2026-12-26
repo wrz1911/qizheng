@@ -70,6 +70,12 @@ constexpr std::array<std::string_view, western::kBodyCount> kBodyShortNames =
     switch (system) {
         case western::HouseSystem::Placidus: return "Placidus";
         case western::HouseSystem::WholeSign: return "整宫制";
+        case western::HouseSystem::Porphyry: return "Porphyry";
+        case western::HouseSystem::Equal: return "Equal";
+        case western::HouseSystem::Alcabitius: return "Alcabitius";
+        case western::HouseSystem::Campanus: return "Campanus";
+        case western::HouseSystem::Regiomontanus:
+            return "Regiomontanus";
     }
     return "未知";
 }

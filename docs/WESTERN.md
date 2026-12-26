@@ -80,7 +80,7 @@
 ### 宫位制
 
 `qizheng::western::house_cusps(system, last, true_obliquity, latitude)`
-目前支持两种宫制：
+目前支持七种宫制：
 
 - **Placidus**：按每个宫头黄道点的半日弧三等分。
   记 `θ` 为地方视恒星时、`ε` 为真黄赤交角、`φ` 为纬度，
@@ -92,9 +92,34 @@
   迭代不收敛或遇到极圈附近未定义的半日弧时返回错误，不静默改用其他宫制。
 - **Whole Sign（整宫制）**：第一宫宫头是上升所在星座的 `0°`，后续宫头
   每 30° 一个，与上升的精确度数无关；精确上升/中天仍由 `angles` 单独返回。
+- **Porphyry**：令 `A` 为上升、`M` 为中天、`I=M+180°`（天底）、
+  `D=A+180°`（下降）；四个黄道象限 `A→I`、`I→D`、`D→M`、`M→A`
+  各三等分。1/4/7/10 宫头分别为 `A/I/D/M`，2/3、5/6、8/9、11/12
+  宫头为对应象限的前两分点。
+- **Equal**：第一宫头取精确上升 `A`，其余宫头依次为
+  `A+30°(n−1)`；中天不一定与第 10 宫头重合。
+- **Alcabitius**：以黄经到赤经公式求上升点的赤经 `α_A`，把上升点的
+  半日弧 `α_A − RAMC` 三等分，得到 11/12 宫头的赤经；再把
+  `RAMC+180°` 到 `α_A` 的弧三等分，得到 2/3 宫头。赤经投影回黄道用
+  `λ=atan2(sin α, cos α cos ε)`。4/7/10 宫头分别取天底、下降与中天。
+- **Campanus**：把卯酉圈按 30° 分段；每个分点与地平圈南北点确定一个
+  位置圈，其与黄道的前向交点即宫头。12/11 宫头分别取地平线上方
+  `+30°/+60°` 的卯酉圈分点，2/3 宫头取下方 `−30°/−60°`；5/6 与
+  11/12、8/9 与 2/3 互为 180° 对宫。
+- **Regiomontanus**：把天赤道按 30° 分段；每个分点与地平圈南北点
+  确定的位置圈与黄道相交得到宫头。11/12 宫头分别取
+  `RAMC+30°/+60°` 的赤道分点，2/3 宫头取 `RAMC+120°/+150°`；
+  5/6/8/9 为 11/12/2/3 的 180° 对宫。
 
 Placidus 在约 66.56° 以上可能因黄道点变成拱极而不可定义；测试覆盖
-65°N 成功与 70°N 返回错误的边界。
+65°N 成功与 70°N 返回错误的边界。Porphyry、Equal、Alcabitius、
+Campanus、Regiomontanus 在参考用例中覆盖 65°N 与南纬 33.9°；
+Campanus/Regiomontanus 的候选根无法落入对应半弧时返回错误，不静默
+改用其他宫制。所有宫制共用 LAST、真黄赤交角与纬度的输入校验。
+
+领域 `HouseSystem` 枚举已包含以上七种值；应用输入面板的宫制选择器
+当前仍只提供 Placidus 与整宫制，新增宫制的界面选择与 LAP 选项留待
+后续 UI 阶段接入。
 
 ### 本命盘领域
 
@@ -727,6 +752,8 @@ const qizheng::western::CompositeChart composite =
     允许微小模式差；
   - Swiss Ephemeris 2.10.03 的 Placidus 宫头与上升/中天参考，覆盖
     J2000、北京、赤道、60°N、悉尼（南半球）和 65°N，阈值 `1e-4°`；
+  - 同一组六个参考地点核对 Porphyry、Equal、Alcabitius、Campanus、
+    Regiomontanus 宫头（O/E/B/C/R），阈值 `1e-4°`；
   - 整宫制宫头与上升星座起点的一致性；
   - 非法 UT1/TT、黄赤交角、纬度、未知宫制及 70°N Placidus 的错误路径；
   - `local_apparent_sidereal_time_deg` 的经纬度归一化。
@@ -888,7 +915,9 @@ const qizheng::western::CompositeChart composite =
   自身速度/宫头/角度或方向星体间相位）；太阳弧相位范围搜索领域
   （`find_solar_arc_aspects`）与应用层搜索面板已实现；比较盘页面已由
   ADR-0076 接入；主限等西洋盘种尚未接入；
-- Koch、Porphyry、Regiomontanus、Campanus、Equal 等其他宫制；
+- Koch、Morinus、Topocentric、Equal(MC) 等其他宫制；
+- 应用输入面板的宫制选择器仍只有 Placidus/整宫制；领域已支持的新增
+  宫制尚未接入界面或 LAP；
 - 福点不进入相位、宫位或速度表；太阳弧方向层与组合盘两张源盘各自的
   福点尚未实现（流年自身/关系第二盘/推运本命福点已接入；比较盘两张
   轮盘各自显示本命福点，十曜表不单列福点行）；
@@ -911,6 +940,11 @@ const qizheng::western::CompositeChart composite =
   Skyfield 1.55 只用于开发期数值对照，不进入构建依赖、运行路径或数据；
 - Placidus 与整宫制的几何定义按上述半日弧/星座起点公式实现，不复制
   Swiss Ephemeris 或 Moira 的源码、数据或 GPL 资源。
+- Porphyry、Equal、Alcabitius、Campanus、Regiomontanus 的几何定义参考
+  公开宫制文献：William Leybourn《An Introduction to Astronomy and
+  Geography》的 Campanus/Alcabitius 章节、Regiomontanus《Tabulae
+  directionum profectionumque》及 [House (astrology)](https://en.wikipedia.org/wiki/House_(astrology))；
+  本仓库按其定义的球面几何独立推导和实现，不复制软件代码或数据表。
 
 详见 [ADR-0016](adr/0016-western-astrology-and-chart-menu.md) 的范围与
 推进顺序。

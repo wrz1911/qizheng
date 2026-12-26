@@ -421,7 +421,9 @@ ctest --test-dir build-app --output-on-failure
   `earth_orientation`、`local_apparent_sidereal_time_deg`、
   `tt_jd_from_tdb`、`ut1_jd_from_tdb`、`western::angles` 与
   `western::house_cusps`
-  （Placidus 与整宫制）；天王/海王/冥王视位置参照已加入
+  （Placidus、整宫制、Porphyry、Equal、Alcabitius、Campanus、
+  Regiomontanus 七种宫制；应用输入面板目前仍只提供 Placidus/整宫制）；
+  天王/海王/冥王视位置参照已加入
   `qizheng.jpl`；测试见 `qizheng.western` 与
   [docs/WESTERN.md](docs/WESTERN.md)；
 - 已实现西洋本命盘领域：十曜（日、月、水、金、火、木、土、天王、海王、
@@ -637,6 +639,10 @@ ctest --test-dir build-app --output-on-failure
   不以其算法/数值/schema 为复现或验收目标。建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星、小行星、ACG 与主限；
+- 西洋宫制领域已新增 Porphyry、Equal、Alcabitius、Campanus、
+  Regiomontanus（ADR-0155）；尚未实现 Koch、Morinus、Topocentric、
+  Equal(MC) 等其余宫制，应用输入面板的宫制选择器仍只有
+  Placidus/整宫制；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、
   强弱评价，以及大限虚岁到具体
@@ -690,6 +696,26 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋宫制扩展（2026-12-26，已实现）**：
+  第三方缺口对照的 P0 基础项先从多宫制开始；现有
+  `HouseSystem` 只有 Placidus/整宫制。新增 Porphyry、Equal、Alcabitius、
+  Campanus、Regiomontanus 五个值，并按公开宫制定义用本仓库球面几何独立
+  推导：Porphyry 四象限三分；Equal 从精确上升每 30°；Alcabitius 按
+  上升点半日弧 RA 三分再投影；Campanus 按卯酉圈 30° 分点的位置圈；
+  Regiomontanus 按天赤道 30° 分点的位置圈；后两者由闭式交点方程的
+  两根按 `Asc→Desc`/`Desc→Asc` 半弧选根。现有 Placidus 极区报错与
+  整宫制行为不变；新宫制候选根无法落入对应半弧时同样报错，不静默
+  改用他制。应用仅补 `house_system_name` 名称映射；输入面板/CLI/LAP
+  仍只提供 Placidus/整宫制，故不改变界面、说明或截图。领域测试新增
+  六组地点（J2000、北京、赤道、60°N 10°W、悉尼、65°N）对五种宫制
+  全部 12 宫头的参考核对（阈值 `1e-4°`）；参考值来自公开定义的
+  开发期计算，不进入运行时。三套构建零警告、CTest（18/18、19/19、
+  19/19）、应用测试与既有 29 条 LAP 全部通过；不改星历、依赖、界面
+  或数据。来源：`include/qizheng/western.hpp`、
+  `src/western.cpp`、`tests/western_test.cpp`、
+  `app/src/western_view_model.cpp`；决定见
+  [ADR-0155](docs/adr/0155-western-house-systems-extension.md)、
+  `docs/WESTERN.md`、`docs/THIRD-PARTY-GAP.md` 与 `README.md`。
 - **第三方功能缺口对照（2026-12-26，仅调研，未改业务代码）**：
   只读梳理三家第三方参照（两家移动端与一家 Java 端；按用户要求不写
   具体名称）的功能域、可见行为、默认值与边界。明确原则：三家的算法、
@@ -3536,4 +3562,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0152](docs/adr/0152-qizheng-current-age-limits.md)
 - [ADR-0153](docs/adr/0153-qizheng-current-limit-highlight.md)
 - [ADR-0154](docs/adr/0154-qizheng-current-year-pillar-lunar-month-day.md)
+- [ADR-0155](docs/adr/0155-western-house-systems-extension.md)
 - [NOTICE.md](NOTICE.md)

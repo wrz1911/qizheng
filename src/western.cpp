@@ -79,6 +79,111 @@ struct RadianAngles {
     return result;
 }
 
+struct DegreeAngles {
+    double ascendant = 0.0;
+    double midheaven = 0.0;
+};
+
+[[nodiscard]] DegreeAngles degree_angles(
+    double local_apparent_sidereal_time_deg, double true_obliquity_deg,
+    double latitude_deg) noexcept {
+    const RadianAngles radians =
+        angle_radians(local_apparent_sidereal_time_deg, true_obliquity_deg,
+                      latitude_deg);
+    return {
+        normalize_degrees(radians.ascendant * 180.0 / kPi),
+        normalize_degrees(radians.midheaven * 180.0 / kPi),
+    };
+}
+
+[[nodiscard]] double right_ascension_deg(double longitude_deg,
+                                         double obliquity_deg) noexcept {
+    const double longitude = longitude_deg * kPi / 180.0;
+    const double obliquity = obliquity_deg * kPi / 180.0;
+    return normalize_degrees(
+        std::atan2(std::sin(longitude) * std::cos(obliquity),
+                   std::cos(longitude)) *
+        180.0 / kPi);
+}
+
+[[nodiscard]] double ecliptic_longitude_from_ra_deg(
+    double right_ascension_deg_value, double obliquity_deg) noexcept {
+    const double right_ascension =
+        right_ascension_deg_value * kPi / 180.0;
+    const double obliquity = obliquity_deg * kPi / 180.0;
+    return normalize_degrees(
+        std::atan2(std::sin(right_ascension),
+                   std::cos(right_ascension) * std::cos(obliquity)) *
+        180.0 / kPi);
+}
+
+[[nodiscard]] bool open_arc_contains(double longitude_deg,
+                                     double start_deg,
+                                     double end_deg) noexcept {
+    const double width = normalize_degrees(end_deg - start_deg);
+    const double delta = normalize_degrees(longitude_deg - start_deg);
+    return delta > 0.0 && delta < width;
+}
+
+[[nodiscard]] std::optional<double> select_cusp_root(
+    double first_root_deg, double start_deg, double end_deg) noexcept {
+    const double first = normalize_degrees(first_root_deg);
+    if (open_arc_contains(first, start_deg, end_deg)) {
+        return first;
+    }
+    const double second = normalize_degrees(first + 180.0);
+    if (open_arc_contains(second, start_deg, end_deg)) {
+        return second;
+    }
+    return std::nullopt;
+}
+
+[[nodiscard]] double campanus_root_deg(
+    double ramc_rad, double obliquity_rad, double latitude_rad,
+    double prime_vertical_height_deg) noexcept {
+    const double alpha =
+        (90.0 - prime_vertical_height_deg) * kPi / 180.0;
+    const double cos_alpha = std::cos(alpha);
+    const double sin_alpha = std::sin(alpha);
+    const double cos_ramc = std::cos(ramc_rad);
+    const double sin_ramc = std::sin(ramc_rad);
+    const double cos_latitude = std::cos(latitude_rad);
+    const double sin_latitude = std::sin(latitude_rad);
+    const double cos_obliquity = std::cos(obliquity_rad);
+    const double sin_obliquity = std::sin(obliquity_rad);
+    const double a =
+        cos_alpha * (-sin_ramc) -
+        sin_alpha * (cos_ramc * cos_latitude);
+    const double b =
+        cos_alpha * (cos_ramc * cos_obliquity) -
+        sin_alpha * (sin_ramc * cos_obliquity * cos_latitude +
+                     sin_obliquity * sin_latitude);
+    return normalize_degrees(std::atan2(-a, b) * 180.0 / kPi);
+}
+
+[[nodiscard]] double regiomontanus_root_deg(
+    double ramc_rad, double obliquity_rad, double latitude_rad,
+    double equator_offset_deg) noexcept {
+    const double hour_angle = -equator_offset_deg * kPi / 180.0;
+    const double cos_hour_angle = std::cos(hour_angle);
+    const double sin_hour_angle = std::sin(hour_angle);
+    const double cos_ramc = std::cos(ramc_rad);
+    const double sin_ramc = std::sin(ramc_rad);
+    const double cos_latitude = std::cos(latitude_rad);
+    const double sin_latitude = std::sin(latitude_rad);
+    const double cos_obliquity = std::cos(obliquity_rad);
+    const double sin_obliquity = std::sin(obliquity_rad);
+    const double nx = cos_hour_angle * cos_latitude;
+    const double nz = sin_hour_angle;
+    const double a =
+        -nx * sin_ramc + nz * cos_ramc * cos_latitude;
+    const double b =
+        nx * cos_ramc * cos_obliquity +
+        nz * (sin_ramc * cos_obliquity * cos_latitude +
+              sin_obliquity * sin_latitude);
+    return normalize_degrees(std::atan2(-a, b) * 180.0 / kPi);
+}
+
 [[nodiscard]] std::expected<double, std::string> placidus_cusp(
     double ramc_rad, double obliquity_rad, double latitude_rad,
     double semi_diurnal_fraction, double offset_deg) {
@@ -341,6 +446,207 @@ house_cusps(HouseSystem system, double local_apparent_sidereal_time_deg,
                     normalize_degrees(sign_start +
                                       30.0 * static_cast<double>(house));
             }
+            return result;
+        }
+        case HouseSystem::Porphyry: {
+            const DegreeAngles angles_deg =
+                degree_angles(local_apparent_sidereal_time_deg,
+                              true_obliquity_deg, latitude_deg);
+            const double ascendant = angles_deg.ascendant;
+            const double midheaven = angles_deg.midheaven;
+            const double imum_coeli =
+                normalize_degrees(midheaven + 180.0);
+            const double descendant =
+                normalize_degrees(ascendant + 180.0);
+            const auto trisect = [](double from, double to,
+                                    double fraction) noexcept {
+                return normalize_degrees(
+                    from + normalize_degrees(to - from) * fraction);
+            };
+            result.cusp_longitudes_deg[0] = ascendant;
+            result.cusp_longitudes_deg[1] =
+                trisect(ascendant, imum_coeli, 1.0 / 3.0);
+            result.cusp_longitudes_deg[2] =
+                trisect(ascendant, imum_coeli, 2.0 / 3.0);
+            result.cusp_longitudes_deg[3] = imum_coeli;
+            result.cusp_longitudes_deg[4] =
+                trisect(imum_coeli, descendant, 1.0 / 3.0);
+            result.cusp_longitudes_deg[5] =
+                trisect(imum_coeli, descendant, 2.0 / 3.0);
+            result.cusp_longitudes_deg[6] = descendant;
+            result.cusp_longitudes_deg[7] =
+                trisect(descendant, midheaven, 1.0 / 3.0);
+            result.cusp_longitudes_deg[8] =
+                trisect(descendant, midheaven, 2.0 / 3.0);
+            result.cusp_longitudes_deg[9] = midheaven;
+            result.cusp_longitudes_deg[10] =
+                trisect(midheaven, ascendant, 1.0 / 3.0);
+            result.cusp_longitudes_deg[11] =
+                trisect(midheaven, ascendant, 2.0 / 3.0);
+            return result;
+        }
+        case HouseSystem::Equal: {
+            const DegreeAngles angles_deg =
+                degree_angles(local_apparent_sidereal_time_deg,
+                              true_obliquity_deg, latitude_deg);
+            for (std::size_t house = 0; house < kHouseCount; ++house) {
+                result.cusp_longitudes_deg[house] = normalize_degrees(
+                    angles_deg.ascendant +
+                    30.0 * static_cast<double>(house));
+            }
+            return result;
+        }
+        case HouseSystem::Alcabitius: {
+            const DegreeAngles angles_deg =
+                degree_angles(local_apparent_sidereal_time_deg,
+                              true_obliquity_deg, latitude_deg);
+            const double ascendant = angles_deg.ascendant;
+            const double midheaven = angles_deg.midheaven;
+            const double imum_coeli =
+                normalize_degrees(midheaven + 180.0);
+            const double descendant =
+                normalize_degrees(ascendant + 180.0);
+            const double ramc_deg =
+                normalize_degrees(local_apparent_sidereal_time_deg);
+            const double ra_ascendant =
+                right_ascension_deg(ascendant, true_obliquity_deg);
+            const double ra_imum_coeli =
+                normalize_degrees(ramc_deg + 180.0);
+            const double arc_mc_to_asc =
+                normalize_degrees(ra_ascendant - ramc_deg);
+            const double arc_asc_to_ic =
+                normalize_degrees(ra_imum_coeli - ra_ascendant);
+            const double cusp_two = ecliptic_longitude_from_ra_deg(
+                normalize_degrees(ra_ascendant +
+                                  arc_asc_to_ic / 3.0),
+                true_obliquity_deg);
+            const double cusp_three = ecliptic_longitude_from_ra_deg(
+                normalize_degrees(ra_ascendant +
+                                  2.0 * arc_asc_to_ic / 3.0),
+                true_obliquity_deg);
+            const double cusp_eleven = ecliptic_longitude_from_ra_deg(
+                normalize_degrees(ramc_deg + arc_mc_to_asc / 3.0),
+                true_obliquity_deg);
+            const double cusp_twelve = ecliptic_longitude_from_ra_deg(
+                normalize_degrees(ramc_deg +
+                                  2.0 * arc_mc_to_asc / 3.0),
+                true_obliquity_deg);
+            result.cusp_longitudes_deg[0] = ascendant;
+            result.cusp_longitudes_deg[1] = cusp_two;
+            result.cusp_longitudes_deg[2] = cusp_three;
+            result.cusp_longitudes_deg[3] = imum_coeli;
+            result.cusp_longitudes_deg[4] =
+                normalize_degrees(cusp_eleven + 180.0);
+            result.cusp_longitudes_deg[5] =
+                normalize_degrees(cusp_twelve + 180.0);
+            result.cusp_longitudes_deg[6] = descendant;
+            result.cusp_longitudes_deg[7] =
+                normalize_degrees(cusp_two + 180.0);
+            result.cusp_longitudes_deg[8] =
+                normalize_degrees(cusp_three + 180.0);
+            result.cusp_longitudes_deg[9] = midheaven;
+            result.cusp_longitudes_deg[10] = cusp_eleven;
+            result.cusp_longitudes_deg[11] = cusp_twelve;
+            return result;
+        }
+        case HouseSystem::Campanus: {
+            const DegreeAngles angles_deg =
+                degree_angles(local_apparent_sidereal_time_deg,
+                              true_obliquity_deg, latitude_deg);
+            const double ascendant = angles_deg.ascendant;
+            const double midheaven = angles_deg.midheaven;
+            const double imum_coeli =
+                normalize_degrees(midheaven + 180.0);
+            const double descendant =
+                normalize_degrees(ascendant + 180.0);
+            const double ramc = normalize_degrees(
+                local_apparent_sidereal_time_deg) * kPi / 180.0;
+            const double obliquity = true_obliquity_deg * kPi / 180.0;
+            const double latitude = latitude_deg * kPi / 180.0;
+            const auto cusp = [&](double height) {
+                return select_cusp_root(
+                    campanus_root_deg(ramc, obliquity, latitude, height),
+                    ascendant, descendant);
+            };
+            const auto cusp_two = cusp(-30.0);
+            const auto cusp_three = cusp(-60.0);
+            const auto cusp_eleven = select_cusp_root(
+                campanus_root_deg(ramc, obliquity, latitude, 60.0),
+                descendant, ascendant);
+            const auto cusp_twelve = select_cusp_root(
+                campanus_root_deg(ramc, obliquity, latitude, 30.0),
+                descendant, ascendant);
+            if (!cusp_two || !cusp_three || !cusp_eleven ||
+                !cusp_twelve) {
+                return std::unexpected(
+                    "Campanus house cusp is undefined at this latitude");
+            }
+            result.cusp_longitudes_deg[0] = ascendant;
+            result.cusp_longitudes_deg[1] = *cusp_two;
+            result.cusp_longitudes_deg[2] = *cusp_three;
+            result.cusp_longitudes_deg[3] = imum_coeli;
+            result.cusp_longitudes_deg[4] =
+                normalize_degrees(*cusp_eleven + 180.0);
+            result.cusp_longitudes_deg[5] =
+                normalize_degrees(*cusp_twelve + 180.0);
+            result.cusp_longitudes_deg[6] = descendant;
+            result.cusp_longitudes_deg[7] =
+                normalize_degrees(*cusp_two + 180.0);
+            result.cusp_longitudes_deg[8] =
+                normalize_degrees(*cusp_three + 180.0);
+            result.cusp_longitudes_deg[9] = midheaven;
+            result.cusp_longitudes_deg[10] = *cusp_eleven;
+            result.cusp_longitudes_deg[11] = *cusp_twelve;
+            return result;
+        }
+        case HouseSystem::Regiomontanus: {
+            const DegreeAngles angles_deg =
+                degree_angles(local_apparent_sidereal_time_deg,
+                              true_obliquity_deg, latitude_deg);
+            const double ascendant = angles_deg.ascendant;
+            const double midheaven = angles_deg.midheaven;
+            const double imum_coeli =
+                normalize_degrees(midheaven + 180.0);
+            const double descendant =
+                normalize_degrees(ascendant + 180.0);
+            const double ramc = normalize_degrees(
+                local_apparent_sidereal_time_deg) * kPi / 180.0;
+            const double obliquity = true_obliquity_deg * kPi / 180.0;
+            const double latitude = latitude_deg * kPi / 180.0;
+            const auto cusp_two = select_cusp_root(
+                regiomontanus_root_deg(ramc, obliquity, latitude, 120.0),
+                ascendant, descendant);
+            const auto cusp_three = select_cusp_root(
+                regiomontanus_root_deg(ramc, obliquity, latitude, 150.0),
+                ascendant, descendant);
+            const auto cusp_eleven = select_cusp_root(
+                regiomontanus_root_deg(ramc, obliquity, latitude, 30.0),
+                descendant, ascendant);
+            const auto cusp_twelve = select_cusp_root(
+                regiomontanus_root_deg(ramc, obliquity, latitude, 60.0),
+                descendant, ascendant);
+            if (!cusp_two || !cusp_three || !cusp_eleven ||
+                !cusp_twelve) {
+                return std::unexpected(
+                    "Regiomontanus house cusp is undefined at this "
+                    "latitude");
+            }
+            result.cusp_longitudes_deg[0] = ascendant;
+            result.cusp_longitudes_deg[1] = *cusp_two;
+            result.cusp_longitudes_deg[2] = *cusp_three;
+            result.cusp_longitudes_deg[3] = imum_coeli;
+            result.cusp_longitudes_deg[4] =
+                normalize_degrees(*cusp_eleven + 180.0);
+            result.cusp_longitudes_deg[5] =
+                normalize_degrees(*cusp_twelve + 180.0);
+            result.cusp_longitudes_deg[6] = descendant;
+            result.cusp_longitudes_deg[7] =
+                normalize_degrees(*cusp_two + 180.0);
+            result.cusp_longitudes_deg[8] =
+                normalize_degrees(*cusp_three + 180.0);
+            result.cusp_longitudes_deg[9] = midheaven;
+            result.cusp_longitudes_deg[10] = *cusp_eleven;
+            result.cusp_longitudes_deg[11] = *cusp_twelve;
             return result;
         }
         case HouseSystem::Placidus: {
