@@ -83,6 +83,20 @@ limit_ranges(const LimitStart& start);
 [[nodiscard]] std::optional<EarthlyBranch>
 small_limit_palace(EarthlyBranch life_palace, int age) noexcept;
 
+/// 童限止岁（虚岁，含）：由命宫度按 `9 + 命宫度 / 3` 四舍五入得到。
+/// Java 的 `getChildLimit(true)` 使用同一算式；本仓库的命宫度取
+/// `LimitStart::degree_in_palace`，不是 Java 的 `life_sign_pos mod 30`。
+/// 非有限或负数返回空值。
+[[nodiscard]] std::optional<int>
+child_limit_end_age(double degree_in_palace) noexcept;
+
+/// 童限宫：按公开《星学大成》童限歌“一命二财三疾厄，四妻五福顺行流，
+/// 六岁却从官禄起，看看移到命宫休”取宫序：命、财、疾厄、妻、福、官、
+/// 迁、疾厄、妻、奴、男女、田宅、兄弟、财、命。十五岁以后仍回到命宫；
+/// `age` 为虚岁，`age < 1` 或无效命宫返回空值。
+[[nodiscard]] std::optional<EarthlyBranch>
+child_limit_palace(EarthlyBranch life_palace, int age) noexcept;
+
 /// 一虚岁年内的飞限宫结果。大限区间可能以半岁交宫，例如 77 岁年跨过
 /// 4.5 年宫段的 77.5 岁起点，此时同一虚岁年先落前宫的飞限、后落后宫的
 /// 飞限，`second` 为后半年的宫支。

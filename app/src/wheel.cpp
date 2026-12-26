@@ -2134,6 +2134,9 @@ std::optional<std::string> wheel_center_tip_at(
     std::string tip = "中心 · " + view.life_palace + " · " +
                       view.self_palace + " · " + view.limit_age;
     if (view.flow_age.has_value()) {
+        if (!view.flow_child_limit.empty()) {
+            tip += " · " + view.flow_child_limit;
+        }
         if (!view.flow_small_limit.empty()) {
             tip += " · " + view.flow_small_limit;
         }
@@ -2302,6 +2305,11 @@ std::optional<std::string> wheel_limit_year_tip_at(
         year_pillar_for_age(view, static_cast<int>(year_age));
     if (!year_pillar.empty()) {
         tip += " · " + year_pillar;
+    }
+    const std::string child =
+        child_limit_text(view, static_cast<int>(year_age));
+    if (!child.empty()) {
+        tip += " · " + child;
     }
     const std::string small =
         small_limit_for_age(view, static_cast<int>(year_age));

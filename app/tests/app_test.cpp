@@ -766,6 +766,24 @@ int main() {
                 ++failures;
             }
         }
+        const auto child_view =
+            qizheng::app::make_chart_view_model(
+                provider, request, kRuleInput, true, 5);
+        if (!child_view) {
+            std::puts("center child tip view failed");
+            ++failures;
+        } else {
+            const auto child_tip =
+                qizheng::app::qizheng_center_tip_at(
+                    *child_view, area, cx, cy);
+            if (!child_tip ||
+                !contains(*child_tip, "童限") ||
+                !contains(*child_tip, "小限") ||
+                !contains(*child_tip, "飞限")) {
+                std::puts("center child tip mismatch");
+                ++failures;
+            }
+        }
     }
     const auto jd_tt = qizheng::tt_jd_from_tdb(kJd);
     if (!jd_tt) {
@@ -2919,6 +2937,12 @@ int main() {
             ++failures;
         }
     }
+    if (qizheng::child_limit_end_age(
+            view->chart.limit.degree_in_palace) !=
+        std::optional<int>{13}) {
+        std::puts("child limit default end mismatch");
+        ++failures;
+    }
     {
         const auto angle_one =
             qizheng::app::limit_ring_age_angle(*view, 1.0);
@@ -2973,12 +2997,14 @@ int main() {
             double age;
             std::string house;
             std::string year_pillar;
+            std::string child_limit;
             std::string small_limit;
             std::string fly_limit;
         };
-        const std::array<YearTipSample, 2> samples = {{
-            {15.5, "相貌", "戊寅", "小限 午", "飞限 酉"},
-            {25.5, "福德", "戊子", "小限 申", "飞限 戌"},
+        const std::array<YearTipSample, 3> samples = {{
+            {5.5, "命宫", "戊辰", "童限 戌", "小限 辰", "飞限 子"},
+            {15.5, "相貌", "戊寅", "", "小限 午", "飞限 酉"},
+            {25.5, "福德", "戊子", "", "小限 申", "飞限 戌"},
         }};
         bool ok = true;
         for (const auto& sample : samples) {
@@ -2998,6 +3024,10 @@ int main() {
                                          static_cast<int>(age) - 1) +
                               " 年") ||
                 !contains(*tip, sample.year_pillar) ||
+                (!sample.child_limit.empty() &&
+                 !contains(*tip, sample.child_limit)) ||
+                (sample.child_limit.empty() &&
+                 contains(*tip, "童限")) ||
                 !contains(*tip, sample.small_limit) ||
                 !contains(*tip, sample.fly_limit) ||
                 !contains(*tip, "°–")) {
@@ -3043,6 +3073,8 @@ int main() {
     {
         const auto flow_one = qizheng::app::make_chart_view_model(
             provider, request, kRuleInput, true, 1);
+        const auto flow_five = qizheng::app::make_chart_view_model(
+            provider, request, kRuleInput, true, 5);
         const auto flow_fifteen = qizheng::app::make_chart_view_model(
             provider, request, kRuleInput, true, 15);
         const auto flow_hundred = qizheng::app::make_chart_view_model(
@@ -3066,14 +3098,23 @@ int main() {
         if (!flow_one || !flow_one->flow_age ||
             *flow_one->flow_age != 1 || flow_one->flow_year != "甲子" ||
             flow_one->flow_limit_house != "命宫" ||
+            flow_one->flow_child_limit != "童限 申" ||
             flow_one->flow_small_limit != "小限 申" ||
             flow_one->flow_fly_limit != "飞限 申" ||
+            !flow_five || !flow_five->flow_age ||
+            *flow_five->flow_age != 5 ||
+            flow_five->flow_year != "戊辰" ||
+            flow_five->flow_limit_house != "命宫" ||
+            flow_five->flow_child_limit != "童限 戌" ||
+            flow_five->flow_small_limit != "小限 辰" ||
+            flow_five->flow_fly_limit != "飞限 子" ||
             !flow_fifteen || !flow_fifteen->flow_age ||
             *flow_fifteen->flow_age != 15 ||
             !flow_fifteen->rule_year_cycle ||
             *flow_fifteen->rule_year_cycle != 0 ||
             flow_fifteen->flow_year != "戊寅" ||
             flow_fifteen->flow_limit_house != "相貌" ||
+            !flow_fifteen->flow_child_limit.empty() ||
             flow_fifteen->flow_small_limit != "小限 午" ||
             flow_fifteen->flow_fly_limit != "飞限 酉" ||
             !flow_hundred || !flow_hundred->flow_age ||

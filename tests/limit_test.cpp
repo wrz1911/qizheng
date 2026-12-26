@@ -117,6 +117,61 @@ int main() {
     }
 
     {
+        const auto expect_end = [&](double degree, int expected) {
+            const auto end = qizheng::child_limit_end_age(degree);
+            if (!end || *end != expected) {
+                std::fprintf(stderr,
+                             "child limit end mismatch: %.3f\n", degree);
+                ++failures;
+            }
+        };
+        expect_end(0.0, 9);
+        expect_end(2.0, 10);
+        expect_end(3.0, 10);
+        expect_end(12.5, 13);
+        expect_end(13.5, 14);
+        expect_end(29.9, 19);
+        if (qizheng::child_limit_end_age(-0.1) ||
+            qizheng::child_limit_end_age(std::nan(""))) {
+            std::puts("child limit end invalid input mismatch");
+            ++failures;
+        }
+    }
+
+    {
+        using qizheng::EarthlyBranch;
+        constexpr std::array<EarthlyBranch, 15> kChildLimitPalaces = {
+            EarthlyBranch::Shen, EarthlyBranch::Wei,
+            EarthlyBranch::Chou, EarthlyBranch::Yin,
+            EarthlyBranch::Xu,   EarthlyBranch::Hai,
+            EarthlyBranch::Zi,   EarthlyBranch::Chou,
+            EarthlyBranch::Yin,  EarthlyBranch::Mao,
+            EarthlyBranch::Chen, EarthlyBranch::Si,
+            EarthlyBranch::Wu,   EarthlyBranch::Wei,
+            EarthlyBranch::Shen};
+        for (std::size_t age = 1; age <= kChildLimitPalaces.size(); ++age) {
+            const auto palace = qizheng::child_limit_palace(
+                EarthlyBranch::Shen, static_cast<int>(age));
+            if (!palace || *palace != kChildLimitPalaces[age - 1]) {
+                std::fprintf(stderr,
+                             "child limit sequence mismatch: age %zu\n",
+                             age);
+                ++failures;
+            }
+        }
+        if (qizheng::child_limit_palace(
+                EarthlyBranch::Shen, 16) !=
+                std::optional<EarthlyBranch>{EarthlyBranch::Shen} ||
+            qizheng::child_limit_palace(
+                EarthlyBranch::Shen, 0) ||
+            qizheng::child_limit_palace(
+                static_cast<EarthlyBranch>(99), 1)) {
+            std::puts("child limit clamp/boundary mismatch");
+            ++failures;
+        }
+    }
+
+    {
         using qizheng::EarthlyBranch;
         qizheng::LimitStart start;
         start.first_age = 11;

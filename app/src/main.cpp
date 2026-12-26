@@ -2222,6 +2222,10 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.qizheng != nullptr
                         ? views.qizheng->flow_limit_house
                         : std::string{}));
+    add_state("state.flow_child_limit", "当前流年童限宫",
+              store(views.qizheng != nullptr
+                        ? views.qizheng->flow_child_limit
+                        : std::string{}));
     add_state("state.flow_small_limit", "当前流年小限宫",
               store(views.qizheng != nullptr
                         ? views.qizheng->flow_small_limit

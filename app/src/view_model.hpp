@@ -85,6 +85,9 @@ struct ChartViewModel {
     std::string flow_year;
     /// 当前流年虚岁所在的大限宫名（如“相貌”）；仅在 `flow_age` 存在时非空。
     std::string flow_limit_house;
+    /// 当前流年虚岁的童限宫（如“童限 戌”）；仅在 `flow_age` 存在且
+    /// 虚岁不超过童限止岁时非空。
+    std::string flow_child_limit;
     /// 当前流年虚岁的小限宫（如“小限 午”）；仅在 `flow_age` 存在时非空。
     std::string flow_small_limit;
     /// 当前流年虚岁的飞限宫（如“飞限 酉”或“飞限 酉、戌 各半年”）；
@@ -172,6 +175,11 @@ make_chart_view_model(const EphemerisProvider& provider,
 /// 年龄不在大限区间或无法计算时为空。
 [[nodiscard]] std::string fly_limit_text(const ChartViewModel& view,
                                          int age);
+
+/// 某虚岁年的童限宫文本，如“童限 戌”；虚岁不在童限范围内或无法计算
+/// 时为空。
+[[nodiscard]] std::string child_limit_text(const ChartViewModel& view,
+                                           int age);
 
 /// 按年干、昼夜与日月宫支计算并格式化卦气摘要。
 [[nodiscard]] std::expected<std::string, std::string>

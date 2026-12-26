@@ -20,6 +20,14 @@ namespace {
 inline constexpr int kLimitBaseAge = 11;
 inline constexpr double kLimitDegreesPerYear = 3.0;
 
+inline constexpr std::array<House, 15> kChildLimitHouses = {
+    House::Life,     House::Wealth,   House::Health,
+    House::Spouse,   House::Fortune,  House::Career,
+    House::Travel,   House::Health,   House::Spouse,
+    House::Servants, House::Children, House::Property,
+    House::Siblings, House::Wealth,   House::Life,
+};
+
 [[nodiscard]] bool valid_branch(EarthlyBranch branch) noexcept {
     return static_cast<std::size_t>(branch) < kEarthlyBranchCount;
 }
@@ -148,6 +156,33 @@ small_limit_palace(EarthlyBranch life_palace, int age) noexcept {
         index += static_cast<int>(kEarthlyBranchCount);
     }
     return static_cast<EarthlyBranch>(index);
+}
+
+std::optional<int>
+child_limit_end_age(double degree_in_palace) noexcept {
+    if (!std::isfinite(degree_in_palace) || degree_in_palace < 0.0) {
+        return std::nullopt;
+    }
+    return static_cast<int>(
+        std::lround(9.0 + degree_in_palace / kLimitDegreesPerYear));
+}
+
+std::optional<EarthlyBranch>
+child_limit_palace(EarthlyBranch life_palace, int age) noexcept {
+    if (!valid_branch(life_palace) || age < 1) {
+        return std::nullopt;
+    }
+    std::size_t index = static_cast<std::size_t>(age - 1);
+    if (index >= kChildLimitHouses.size()) {
+        index = kChildLimitHouses.size() - 1;
+    }
+    int branch = static_cast<int>(life_palace) -
+                 static_cast<int>(kChildLimitHouses[index]);
+    branch %= static_cast<int>(kEarthlyBranchCount);
+    if (branch < 0) {
+        branch += static_cast<int>(kEarthlyBranchCount);
+    }
+    return static_cast<EarthlyBranch>(branch);
 }
 
 std::optional<FlyLimit>

@@ -622,6 +622,7 @@ make_chart_view_model(const EphemerisProvider& provider,
             view.flow_small_limit =
                 "小限 " + node_name(branch_name(*small_limit));
         }
+        view.flow_child_limit = child_limit_text(view, *flow_age);
         view.flow_fly_limit = fly_limit_text(view, *flow_age);
         if (view.flow_limit_house.empty()) {
             return std::unexpected("流年虚岁不在大限区间内");
@@ -775,6 +776,21 @@ std::string fly_limit_text(const ChartViewModel& view, int age) {
                 " 各半年";
     }
     return text;
+}
+
+std::string child_limit_text(const ChartViewModel& view, int age) {
+    const auto end_age =
+        qizheng::child_limit_end_age(
+            view.chart.limit.degree_in_palace);
+    if (!end_age || age < 1 || age > *end_age) {
+        return {};
+    }
+    const auto palace =
+        qizheng::child_limit_palace(view.chart.life.palace, age);
+    if (!palace) {
+        return {};
+    }
+    return "童限 " + node_name(branch_name(*palace));
 }
 
 }  // namespace qizheng::app

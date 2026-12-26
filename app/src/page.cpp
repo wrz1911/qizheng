@@ -162,6 +162,9 @@ constexpr float kStarPatternRowHeight = 16.0f;
         return result;
     }
     std::string limit_text = view.limit_age;
+    if (!view.flow_child_limit.empty()) {
+        limit_text += " · " + view.flow_child_limit;
+    }
     if (!view.flow_small_limit.empty()) {
         limit_text += " · " + view.flow_small_limit;
     }
