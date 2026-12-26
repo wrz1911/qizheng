@@ -527,9 +527,17 @@ ctest --test-dir build-app --output-on-failure
   12 锚点组成的 66 个较短弧中点为被相位点，检查组成锚点外的第三锚点，
   匹配合/六合/刑/拱/冲五个主相位；默认容许度 1.5° 且可显式覆盖；
   不调用星历、不要求宫头或黄纬、不修改 `Chart`、既有相位表、盘种、
-  界面或 LAP；不包含对点独立相位、中点与中点相位、中点树、90° 盘或
-  次相位；见
+  界面或 LAP；不包含对点独立相位、中点与中点相位、宫头触发、次相位、
+  按星体容许度或相位搜索；见
   [ADR-0165](docs/adr/0165-western-midpoint-aspects.md)；
+- 已实现西洋 90°盘与中点树领域：新增 `Dial90Options`、
+  `Dial90Position`、`Dial90Contact`、`Dial90MidpointPicture`、
+  `Dial90TreeEntry`、`Dial90Set` 与 `dial90`；十二锚点黄经对 90°取模，
+  默认 1.0°容许度下按最近的合/刑/冲记录硬相位接触，并按焦点分组检查
+  不含焦点自身的锚点对较短弧中点图像；不要求宫头或黄纬、不调用星历、
+  不修改 `Chart`、现有中点表/相位、盘种、界面或 LAP；不包含 45°/22.5°
+  盘、对点独立相位、半刑/补八分相独立处理、中点与中点相位或更多锚点；见
+  [ADR-0199](docs/adr/0199-western-dial90-midpoint-tree.md)；
 - 已实现西洋法达（Firdaria）领域：新增 `FirdariaRuler`、
   `FirdariaNodePlacement`、`FirdariaOptions`、`FirdariaSubperiod`、
   `FirdariaMajorPeriod`、`FirdariaSet`、`FirdariaMoment`、
@@ -1052,8 +1060,8 @@ ctest --test-dir build-app --output-on-failure
   LAP；更多中点锚点尚未实现；
 - 西洋中点相位已有独立领域 API（ADR-0165）：第三锚点对 66 个较短弧
   中点的五个主相位，默认 1.5° 且可覆盖；尚未接入 `Chart`、相位表、
-  盘面或 LAP；不包含对点独立相位、中点与中点相位、中点树、90° 盘、
-  宫头触发、次相位、按星体容许度或相位搜索；
+  盘面或 LAP；不包含对点独立相位、中点与中点相位、宫头触发、次相位、
+  按星体容许度或相位搜索；90°盘与中点树另见 ADR-0199；
 - 西洋法达已有独立领域 API（ADR-0161）：七曜主周期、七等分子周期、
   昼/夜序、节点位置、是否含节点与 1/2 轮重复；尚未接入应用盘面或
   LAP，节点主周期不细分，现代 AB 比例法等尚未实现；
@@ -1224,6 +1232,23 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋 90°盘与中点树（Dial 90 and Midpoint Tree）（2026-12-28，已实现）**：
+  缺口第 21 域“中点”已有独立中点表与中点相位，缺中点树与 90°盘。
+  公开 90°盘把黄经对 90°取模，合/刑/冲落到同一盘面位置；汉堡学派
+  中点树要求焦点锚点落在另外两锚点较短弧中点的盘上合相容许度内，且
+  焦点不能是生成中点的两锚点之一。本轮新增 `Dial90Options`、
+  `Dial90Position`、`Dial90Contact`、`Dial90MidpointPicture`、
+  `Dial90TreeEntry`、`Dial90Set` 与 `dial90`：默认 1.0°容许度；接触
+  按 `first < second` 取最近的合/刑/冲，树按焦点保存图像并按焦点排除
+  自身；0/90 边界在 `1e-9°` 内归零；不要求宫头/黄纬，不调用星历、
+  不修改 `Chart`、现有点相位或盘种。桩测试覆盖 12 锚点盘面位置、
+  合/刑/冲接触、水星/金星/火星在日月中点上的合/刑/冲图像、木星 75°
+  被排除、30°容许度、边界归零与错误路径；真实 DE440s 核对位置、
+  接触界限与树不变量。未实现 45°/22.5°盘、对点独立相位、半刑/补八分相
+  独立处理、
+  中点与中点相位、更多锚点、页面或 LAP；来源见 ADR-0199 与
+  `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过；本地 Markdown 链接无缺失，应用界面与截图未改动。
 - **西洋中世纪小限（Medieval Continuous Profections）（2026-12-28，已实现）**：
   西洋缺口第 16 域“中世纪小限”原为缺。公开资料将其定义为波斯-中世纪
   连续度数小限：起点每年连续推进 30°，不同于每年跳一宫的整宫小限；
@@ -1895,8 +1920,9 @@ ctest --test-dir build-app --output-on-failure
   宫头、GAST、地点或黄纬。新增 `MidpointAspectOptions`、`MidpointAspect`、
   `MidpointAspectSet` 与 `midpoint_aspects`；结果按中点对顺序再按触发锚点
   顺序排列，每对最多一条最佳匹配；不调用星历、不改 `Chart`、既有相位表、
-  盘种、界面或 LAP；不包含对点独立相位、中点与中点相位、中点树、90° 盘、
-  宫头触发、次相位、按星体容许度或相位搜索。桩测试覆盖全部 12 锚点、
+  盘种、界面或 LAP；不包含对点独立相位、中点与中点相位、宫头触发、
+  次相位、按星体容许度或相位搜索（90°盘与中点树由后续 ADR-0199 追加）。
+  桩测试覆盖全部 12 锚点、
   合/六合/刑/拱/冲、直接对点以冲相出现、排除组成锚点、结果顺序、默认
   1.5° 与自定义 1.0°、缺星曜/非有限输入/非法容许度；真实 DE440s 核对
   与独立中点表一致、五个主相位、角距/偏差与默认 1.5°。来源：
@@ -5014,4 +5040,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0196](docs/adr/0196-qizheng-wuxing-life-palace-relations.md)
 - [ADR-0197](docs/adr/0197-qizheng-ascend-dignity.md)
 - [ADR-0198](docs/adr/0198-western-medieval-profections.md)
+- [ADR-0199](docs/adr/0199-western-dial90-midpoint-tree.md)
 - [NOTICE.md](NOTICE.md)

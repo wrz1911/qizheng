@@ -389,6 +389,86 @@ struct MidpointAspectSet {
 midpoint_aspects(const Chart& chart,
                  const MidpointAspectOptions& options = {});
 
+/// 90° 盘选项；`orb_deg` 是盘上合相（即黄道合/刑/冲）的容许度，默认
+/// 1.0°。
+struct Dial90Options {
+    double orb_deg = 1.0;
+};
+
+/// 十二锚点在 90° 盘上的位置。
+struct Dial90Position {
+    ChartPoint point = ChartPoint::Sun;
+    /// 归一化后的黄经，[0, 360)。
+    double longitude_deg = 0.0;
+    /// 黄经对 90° 取模，[0, 90)；距 90° 不足 1e-9° 时按 0° 处理。
+    double dial_position_deg = 0.0;
+};
+
+/// 90° 盘上的一对锚点接触：黄道间隔落在合/刑/冲之一的 `orb_deg` 内。
+struct Dial90Contact {
+    ChartPoint first = ChartPoint::Sun;
+    ChartPoint second = ChartPoint::Moon;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    /// 两锚点的黄道间隔，归一化到 [0, 180]。
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 中点树中的一条行星图像：焦点锚点落在另两锚点较短弧中点的 90° 盘
+/// 合相容许度内。
+struct Dial90MidpointPicture {
+    ChartPoint focus = ChartPoint::Sun;
+    ChartPoint first = ChartPoint::Moon;
+    ChartPoint second = ChartPoint::Mercury;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    /// 组成中点对的较短弧中点黄经（[0, 360)）。
+    double midpoint_longitude_deg = 0.0;
+    /// 上述中点对 90° 取模后的位置（[0, 90)）。
+    double midpoint_dial_position_deg = 0.0;
+    /// 焦点黄经与较短弧中点的黄道间隔，归一化到 [0, 180]。
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 中点树中一个焦点锚点的条目。
+struct Dial90TreeEntry {
+    ChartPoint focus = ChartPoint::Sun;
+    std::vector<Dial90MidpointPicture> pictures;
+};
+
+/// 90° 盘与中点树结果。
+struct Dial90Set {
+    double allowed_orb_deg = 1.0;
+    std::array<Dial90Position, kChartPointCount> points{};
+    /// 盘上相距不超过容许度的锚点对；按 `first < second` 排列。
+    std::vector<Dial90Contact> contacts;
+    /// 按 `ChartPoint` 顺序排列的 12 个焦点节点；每节点的 `pictures` 按
+    /// `first < second` 排列，焦点不在生成中点的两个锚点中。
+    std::array<Dial90TreeEntry, kChartPointCount> midpoint_tree{};
+};
+
+/// 求十二锚点的 90° 盘位置、硬相位接触与中点树。
+///
+/// 与汉堡学派的 90° 盘口径一致：黄经对 90° 取模，黄道合、刑、冲在盘上
+/// 落到同一位置；45°/135° 不在本函数的合并范围内（需要 45° 盘）。对
+/// `first < second` 的锚点对，若其黄道间隔落在合/刑/冲之一的
+/// `options.orb_deg` 内，则记入 `contacts`，`kind` 取最近的硬相位。
+///
+/// 中点树对每个焦点锚点检查不含该焦点的两两锚点对：以它们的较短弧中点
+/// 为被合相点，若焦点与中点的黄道间隔落在合/刑/冲之一的容许度内，即
+/// 产生一条 `Dial90MidpointPicture`；焦点不会与自身组成中点对。结果按
+/// 焦点、`first < second` 的锚点对顺序排列，同一条目只取最近的硬相位。
+///
+/// 只读取十曜、上升、中天的黄经；不要求宫头，不调用星历、不修改 `Chart`，
+/// 不写入盘种、相位表、界面或 LAP。缺曜、黄经非有限、非法容许度时返回
+/// 错误，错误带 `dial 90` 上下文；不包含 45°/22.5° 盘、对点独立相位、
+/// 中点与中点相位、月日交点/虚点或解释文本。
+[[nodiscard]] std::expected<Dial90Set, std::string>
+dial90(const Chart& chart,
+       const Dial90Options& options = {});
+
 /// 西方相位格局类型。
 enum class AspectPatternKind : std::uint8_t {
     GrandTrine,     // 大三角：三曜两两拱相

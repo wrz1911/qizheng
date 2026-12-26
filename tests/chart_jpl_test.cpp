@@ -5014,6 +5014,124 @@ int main() {
                             }
                         }
                     }
+                    const auto dial =
+                        qizheng::western::dial90(*natal);
+                    if (!dial) {
+                        std::fprintf(
+                            stderr, "western dial 90: %s\n",
+                            dial.error().c_str());
+                        ++failures;
+                    } else {
+                        bool dial_ok =
+                            near(dial->allowed_orb_deg,
+                                 1.0, 0.0) &&
+                            dial->points.size() ==
+                                qizheng::western::
+                                    kChartPointCount;
+                        for (std::size_t index = 0;
+                             index <
+                             qizheng::western::
+                                 kChartPointCount;
+                             ++index) {
+                            const double longitude =
+                                point_longitude(index);
+                            double expected_dial = std::fmod(
+                                normalize_degrees(longitude),
+                                90.0);
+                            if (expected_dial < 0.0) {
+                                expected_dial += 90.0;
+                            }
+                            if (expected_dial >=
+                                90.0 - 1e-9) {
+                                expected_dial = 0.0;
+                            }
+                            if (dial->points[index].point !=
+                                    static_cast<
+                                        qizheng::western::
+                                            ChartPoint>(
+                                        index) ||
+                                !near(
+                                    dial->points[index]
+                                        .longitude_deg,
+                                    normalize_degrees(
+                                        longitude),
+                                    1e-9) ||
+                                !near(
+                                    dial->points[index]
+                                        .dial_position_deg,
+                                    expected_dial,
+                                    1e-9)) {
+                                dial_ok = false;
+                            }
+                        }
+                        for (const auto& contact :
+                             dial->contacts) {
+                            const double first =
+                                point_longitude(
+                                    static_cast<std::size_t>(
+                                        contact.first));
+                            const double second =
+                                point_longitude(
+                                    static_cast<std::size_t>(
+                                        contact.second));
+                            const double separation =
+                                std::abs(std::remainder(
+                                    normalize_degrees(first) -
+                                        normalize_degrees(second),
+                                    360.0));
+                            if (contact.first >=
+                                    contact.second ||
+                                contact.orb_deg >
+                                    dial->allowed_orb_deg +
+                                        1e-12 ||
+                                !near(contact.separation_deg,
+                                      separation, 1e-9) ||
+                                !near(
+                                    contact.orb_deg,
+                                    std::abs(
+                                        separation -
+                                        contact
+                                            .exact_angle_deg),
+                                    1e-9)) {
+                                dial_ok = false;
+                            }
+                        }
+                        for (std::size_t focus = 0;
+                             focus <
+                             dial->midpoint_tree.size();
+                             ++focus) {
+                            const auto& entry =
+                                dial->midpoint_tree[focus];
+                            if (entry.focus !=
+                                static_cast<
+                                    qizheng::western::
+                                        ChartPoint>(
+                                    focus)) {
+                                dial_ok = false;
+                            }
+                            for (const auto& picture :
+                                 entry.pictures) {
+                                if (picture.focus !=
+                                        entry.focus ||
+                                    picture.focus ==
+                                        picture.first ||
+                                    picture.focus ==
+                                        picture.second ||
+                                    picture.first >=
+                                        picture.second ||
+                                    picture.orb_deg >
+                                        dial->allowed_orb_deg +
+                                            1e-12) {
+                                    dial_ok = false;
+                                }
+                            }
+                        }
+                        if (!dial_ok) {
+                            std::puts(
+                                "western dial 90 mismatch");
+                            ++failures;
+                        }
+                    }
                 }
                 const double transit_jd = kJd + 30.0;
                 const auto transit =

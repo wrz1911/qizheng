@@ -7058,6 +7058,303 @@ int main() {
 
     {
         using qizheng::Body;
+        using qizheng::western::AspectKind;
+        using qizheng::western::ChartPoint;
+        using qizheng::western::Dial90Options;
+        const qizheng::western::ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        constexpr std::array<Body, 10> kDialBodies = {
+            Body::Sun,     Body::Moon,    Body::Mercury,
+            Body::Venus,   Body::Mars,    Body::Jupiter,
+            Body::Saturn,  Body::Uranus,  Body::Neptune,
+            Body::Pluto,
+        };
+        const std::array<double, 12> kLongitudes = {
+            10.0,  40.0,  25.0,  115.0, 205.0, 100.0,
+            190.0, 130.0, 280.0, 300.0, 55.0,  145.0,
+        };
+        qizheng::western::Chart chart{
+            request,
+            qizheng::EarthOrientation{},
+            qizheng::western::Angles{},
+            qizheng::western::HouseCusps{}, {}, {}};
+        for (std::size_t index = 0;
+             index < kDialBodies.size(); ++index) {
+            chart.bodies[index].body = kDialBodies[index];
+            chart.bodies[index].ecliptic.longitude_deg =
+                kLongitudes[index];
+            chart.bodies[index].ecliptic.latitude_deg = 0.0;
+        }
+        chart.angles.ascendant_deg = kLongitudes[10];
+        chart.angles.midheaven_deg = kLongitudes[11];
+
+        const auto result = qizheng::western::dial90(chart);
+        if (!result) {
+            std::fprintf(stderr, "dial 90: %s\n",
+                         result.error().c_str());
+            ++failures;
+        } else {
+            if (!near_abs(result->allowed_orb_deg,
+                          1.0, 0.0)) {
+                std::puts("dial 90 default orb mismatch");
+                ++failures;
+            }
+            for (std::size_t index = 0;
+                 index < result->points.size(); ++index) {
+                const auto point =
+                    static_cast<ChartPoint>(index);
+                if (result->points[index].point != point ||
+                    !near_abs(result->points[index].longitude_deg,
+                              kLongitudes[index], 1e-9)) {
+                    std::fprintf(
+                        stderr, "dial 90 point %zu mismatch\n",
+                        index);
+                    ++failures;
+                }
+            }
+            if (!near_abs(
+                    result->points[0].dial_position_deg,
+                    10.0, 1e-9) ||
+                !near_abs(
+                    result->points[3].dial_position_deg,
+                    25.0, 1e-9) ||
+                !near_abs(
+                    result->points[10].dial_position_deg,
+                    55.0, 1e-9) ||
+                !near_abs(
+                    result->points[11].dial_position_deg,
+                    55.0, 1e-9)) {
+                std::puts("dial 90 position mismatch");
+                ++failures;
+            }
+            const auto has_contact =
+                [&](ChartPoint first, ChartPoint second,
+                    AspectKind kind) {
+                    for (const auto& contact :
+                         result->contacts) {
+                        if (contact.first == first &&
+                            contact.second == second &&
+                            contact.kind == kind) {
+                            return true;
+                        }
+                    }
+                    return false;
+                };
+            if (!has_contact(ChartPoint::Sun,
+                             ChartPoint::Jupiter,
+                             AspectKind::Square) ||
+                !has_contact(ChartPoint::Sun,
+                             ChartPoint::Saturn,
+                             AspectKind::Opposition) ||
+                !has_contact(ChartPoint::Moon,
+                             ChartPoint::Uranus,
+                             AspectKind::Square) ||
+                !has_contact(ChartPoint::Mercury,
+                             ChartPoint::Venus,
+                             AspectKind::Square) ||
+                has_contact(ChartPoint::Sun,
+                            ChartPoint::Moon,
+                            AspectKind::Conjunction) ||
+                has_contact(ChartPoint::Saturn,
+                            ChartPoint::Uranus,
+                            AspectKind::Square)) {
+                std::puts("dial 90 contacts mismatch");
+                ++failures;
+            }
+            if (result->contacts.size() == 0 ||
+                result->contacts.front().first >=
+                    result->contacts.front().second) {
+                std::puts("dial 90 contact order mismatch");
+                ++failures;
+            }
+
+            const auto has_picture =
+                [&](ChartPoint focus, ChartPoint first,
+                    ChartPoint second, AspectKind kind) {
+                    const auto& entry =
+                        result->midpoint_tree[static_cast<
+                            std::size_t>(focus)];
+                    for (const auto& picture :
+                         entry.pictures) {
+                        if (picture.first == first &&
+                            picture.second == second &&
+                            picture.kind == kind) {
+                            return true;
+                        }
+                    }
+                    return false;
+                };
+            if (!has_picture(ChartPoint::Mercury,
+                             ChartPoint::Sun,
+                             ChartPoint::Moon,
+                             AspectKind::Conjunction) ||
+                !has_picture(ChartPoint::Venus,
+                             ChartPoint::Sun,
+                             ChartPoint::Moon,
+                             AspectKind::Square) ||
+                !has_picture(ChartPoint::Mars,
+                             ChartPoint::Sun,
+                             ChartPoint::Moon,
+                             AspectKind::Opposition) ||
+                has_picture(ChartPoint::Jupiter,
+                            ChartPoint::Sun,
+                            ChartPoint::Moon,
+                            AspectKind::Square)) {
+                std::puts("dial 90 midpoint tree mismatch");
+                ++failures;
+            }
+            bool tree_ok = true;
+            for (std::size_t focus = 0;
+                 focus < result->midpoint_tree.size();
+                 ++focus) {
+                const auto& entry =
+                    result->midpoint_tree[focus];
+                if (entry.focus !=
+                    static_cast<ChartPoint>(focus)) {
+                    tree_ok = false;
+                }
+                for (const auto& picture : entry.pictures) {
+                    if (picture.focus != entry.focus ||
+                        picture.focus == picture.first ||
+                        picture.focus == picture.second ||
+                        picture.first >= picture.second ||
+                        picture.orb_deg >
+                            result->allowed_orb_deg + 1e-12) {
+                        tree_ok = false;
+                    }
+                }
+            }
+            if (!tree_ok) {
+                std::puts("dial 90 tree invariants mismatch");
+                ++failures;
+            }
+            const auto mercury_tree =
+                result->midpoint_tree[static_cast<
+                    std::size_t>(ChartPoint::Mercury)];
+            bool exact_picture = false;
+            for (const auto& picture :
+                 mercury_tree.pictures) {
+                if (picture.first == ChartPoint::Sun &&
+                    picture.second == ChartPoint::Moon &&
+                    picture.kind ==
+                        AspectKind::Conjunction) {
+                    exact_picture =
+                        near_abs(
+                            picture.midpoint_longitude_deg,
+                            25.0, 1e-9) &&
+                        near_abs(
+                            picture.midpoint_dial_position_deg,
+                            25.0, 1e-9) &&
+                        near_abs(picture.separation_deg,
+                                 0.0, 1e-9) &&
+                        near_abs(picture.orb_deg,
+                                 0.0, 1e-9);
+                }
+            }
+            if (!exact_picture) {
+                std::puts(
+                    "dial 90 exact midpoint picture mismatch");
+                ++failures;
+            }
+        }
+
+        Dial90Options wide;
+        wide.orb_deg = 30.0;
+        const auto wide_result =
+            qizheng::western::dial90(chart, wide);
+        if (!wide_result) {
+            std::fprintf(stderr, "dial 90 wide: %s\n",
+                         wide_result.error().c_str());
+            ++failures;
+        } else {
+            bool found_wide = false;
+            for (const auto& contact :
+                 wide_result->contacts) {
+                if (contact.first == ChartPoint::Sun &&
+                    contact.second == ChartPoint::Moon &&
+                    contact.kind ==
+                        AspectKind::Conjunction &&
+                    near_abs(contact.separation_deg,
+                             30.0, 1e-9) &&
+                    near_abs(contact.orb_deg,
+                             30.0, 1e-9)) {
+                    found_wide = true;
+                }
+            }
+            if (!found_wide) {
+                std::puts(
+                    "dial 90 wide-orb contact mismatch");
+                ++failures;
+            }
+        }
+
+        auto boundary_chart = chart;
+        boundary_chart.bodies[0].ecliptic.longitude_deg =
+            89.9999999995;
+        const auto boundary =
+            qizheng::western::dial90(boundary_chart);
+        if (!boundary ||
+            !near_abs(
+                boundary->points[0].dial_position_deg,
+                0.0, 0.0)) {
+            std::puts("dial 90 boundary snap mismatch");
+            ++failures;
+        }
+
+        Dial90Options negative_orb;
+        negative_orb.orb_deg = -0.1;
+        failures += expect_error(
+            "dial 90 negative orb",
+            qizheng::western::dial90(
+                chart, negative_orb));
+        Dial90Options non_finite_orb;
+        non_finite_orb.orb_deg = std::nan("");
+        failures += expect_error(
+            "dial 90 non-finite orb",
+            qizheng::western::dial90(
+                chart, non_finite_orb));
+        auto missing_body = chart;
+        missing_body.bodies[0].body = Body::Earth;
+        failures += expect_error(
+            "dial 90 missing body",
+            qizheng::western::dial90(missing_body));
+        auto non_finite_longitude = chart;
+        non_finite_longitude.bodies[2].ecliptic
+            .longitude_deg = std::nan("");
+        failures += expect_error(
+            "dial 90 non-finite body longitude",
+            qizheng::western::dial90(
+                non_finite_longitude));
+        auto non_finite_angle = chart;
+        non_finite_angle.angles.ascendant_deg = std::nan("");
+        failures += expect_error(
+            "dial 90 non-finite angle",
+            qizheng::western::dial90(non_finite_angle));
+        auto non_finite_latitude = chart;
+        non_finite_latitude.bodies[0].ecliptic
+            .latitude_deg = std::nan("");
+        if (!qizheng::western::dial90(
+                non_finite_latitude)) {
+            std::puts(
+                "dial 90 should not require body latitudes");
+            ++failures;
+        }
+        auto non_finite_houses = chart;
+        for (double& cusp :
+             non_finite_houses.houses.cusp_longitudes_deg) {
+            cusp = std::nan("");
+        }
+        if (!qizheng::western::dial90(
+                non_finite_houses)) {
+            std::puts(
+                "dial 90 should not require house cusps");
+            ++failures;
+        }
+    }
+
+    {
+        using qizheng::Body;
         using qizheng::western::AspectPatternKind;
         using qizheng::western::AspectPatternOptions;
         using qizheng::western::AspectPatternSet;

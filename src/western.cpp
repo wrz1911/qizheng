@@ -4503,6 +4503,147 @@ midpoint_aspects(const Chart& chart,
     return result;
 }
 
+namespace {
+
+struct Dial90HardMatch {
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+[[nodiscard]] double
+dial90_position_deg(double longitude_deg) noexcept {
+    double position =
+        std::fmod(normalize_degrees(longitude_deg), 90.0);
+    if (position < 0.0) {
+        position += 90.0;
+    }
+    constexpr double kBoundaryEpsilonDeg = 1e-9;
+    if (position >= 90.0 - kBoundaryEpsilonDeg) {
+        position = 0.0;
+    }
+    return position;
+}
+
+[[nodiscard]] std::optional<Dial90HardMatch>
+dial90_hard_match(double first_longitude_deg,
+                  double second_longitude_deg,
+                  double orb_deg) noexcept {
+    const double separation = std::abs(
+        std::remainder(
+            first_longitude_deg - second_longitude_deg, 360.0));
+    Dial90HardMatch best;
+    bool found = false;
+    const auto consider = [&](AspectKind kind, double exact) {
+        const double error = std::abs(separation - exact);
+        if (error <= orb_deg &&
+            (!found || error < best.orb_deg)) {
+            best = Dial90HardMatch{
+                kind, exact, separation, error};
+            found = true;
+        }
+    };
+    consider(AspectKind::Conjunction, 0.0);
+    consider(AspectKind::Square, 90.0);
+    consider(AspectKind::Opposition, 180.0);
+    if (!found) {
+        return std::nullopt;
+    }
+    return best;
+}
+
+}  // namespace
+
+std::expected<Dial90Set, std::string>
+dial90(const Chart& chart, const Dial90Options& options) {
+    if (!std::isfinite(options.orb_deg) ||
+        options.orb_deg < 0.0) {
+        return std::unexpected(
+            "dial 90 orb must be finite and non-negative");
+    }
+    const auto longitudes =
+        collect_point_longitudes(chart, "dial 90");
+    if (!longitudes) {
+        return std::unexpected(longitudes.error());
+    }
+
+    Dial90Set result;
+    result.allowed_orb_deg = options.orb_deg;
+    for (std::size_t index = 0;
+         index < kChartPointCount; ++index) {
+        const double longitude =
+            normalize_degrees((*longitudes)[index]);
+        result.points[index] = Dial90Position{
+            static_cast<ChartPoint>(index),
+            longitude,
+            dial90_position_deg(longitude),
+        };
+    }
+    for (std::size_t first = 0;
+         first < kChartPointCount; ++first) {
+        for (std::size_t second = first + 1;
+             second < kChartPointCount; ++second) {
+            const auto match = dial90_hard_match(
+                (*longitudes)[first],
+                (*longitudes)[second],
+                options.orb_deg);
+            if (!match) {
+                continue;
+            }
+            result.contacts.push_back(Dial90Contact{
+                static_cast<ChartPoint>(first),
+                static_cast<ChartPoint>(second),
+                match->kind,
+                match->exact_angle_deg,
+                match->separation_deg,
+                match->orb_deg,
+            });
+        }
+    }
+    for (std::size_t focus = 0;
+         focus < kChartPointCount; ++focus) {
+        auto& entry = result.midpoint_tree[focus];
+        entry.focus = static_cast<ChartPoint>(focus);
+        for (std::size_t first = 0;
+             first < kChartPointCount; ++first) {
+            if (first == focus) {
+                continue;
+            }
+            for (std::size_t second = first + 1;
+                 second < kChartPointCount; ++second) {
+                if (second == focus) {
+                    continue;
+                }
+                const double midpoint =
+                    shorter_arc_midpoint_deg(
+                        (*longitudes)[first],
+                        (*longitudes)[second]);
+                const auto match = dial90_hard_match(
+                    (*longitudes)[focus],
+                    midpoint,
+                    options.orb_deg);
+                if (!match) {
+                    continue;
+                }
+                entry.pictures.push_back(
+                    Dial90MidpointPicture{
+                        static_cast<ChartPoint>(focus),
+                        static_cast<ChartPoint>(first),
+                        static_cast<ChartPoint>(second),
+                        match->kind,
+                        match->exact_angle_deg,
+                        midpoint,
+                        dial90_position_deg(midpoint),
+                        match->separation_deg,
+                        match->orb_deg,
+                    });
+            }
+        }
+    }
+    return result;
+}
+
 std::expected<AspectPatternSet, std::string>
 aspect_patterns(const Chart& chart,
                 const AspectPatternOptions& options) {

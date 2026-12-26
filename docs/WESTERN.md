@@ -319,9 +319,36 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   保存本次采用的容许度；
 - 需要十曜、上升与中天黄经有限；不调用星历、不需要宫头、GAST、地点或
   星体黄纬，也不修改 `Chart`。不包含对点独立相位、中点与中点相位、
-  中点树、90° 盘、宫头触发、次相位、按星体分别设置容许度、入相/出相、
-  相位搜索或盘面显示。见
+  宫头触发、次相位、按星体分别设置容许度、入相/出相、相位搜索或盘面
+  显示；90°盘与中点树由下方 `dial90` 单独提供。见
   [ADR-0165](adr/0165-western-midpoint-aspects.md)。
+
+### 90°盘与中点树（90° Dial and Midpoint Tree）
+
+`western::dial90(chart, options)` 求十二锚点的 90°盘位置、硬相位接触与
+中点树：
+
+- `Dial90Position` 保存归一化黄经与 `dial_position_deg = normalize(longitude)
+  mod 90`；距 90°不足 `1e-9°` 时归零；顺序与 `ChartPoint` 枚举一致；
+- 90°盘把黄道折成四份，黄道合/刑/冲在盘上落到同一位置；本函数只在
+  合（0°）、刑（90°）、冲（180°）中取最近者，不对 45°/135°做盘上合并，
+  也不实现 45°/22.5°盘；
+- `Dial90Contact` 对 `first < second` 的锚点对记录硬相位接触：保存相位
+  类型、精确角、黄道间隔（0..180）与偏差；误差超过 `orb_deg` 的不列入；
+- `Dial90Set::midpoint_tree` 按焦点保存中点图像；对每个焦点检查不含该
+  焦点的两两锚点对，以较短弧中点为被合相点，若焦点与中点在合/刑/冲
+  之一的误差不超过 `orb_deg`，生成 `Dial90MidpointPicture`；焦点不会
+  出现在生成中点的两个锚点中；同一焦点/锚点对至多一条图像；
+- 图像保存中点黄经、盘面位置、焦点与中点的黄道间隔、相位类型与偏差；
+  `Dial90Options::orb_deg` 默认 1.0°，`Dial90Set::allowed_orb_deg` 保存
+  本次采用值；接触按 `first < second`，树按焦点顺序、图像按 `first <
+  second` 排列；
+- 只读取十曜、上升、中天的黄经；不要求宫头、黄纬、GAST、地点或速度，
+  不调用星历、不修改 `Chart`，不写入相位表、盘种、界面或 LAP；无效
+  容许度、缺曜或非有限黄经时返回错误，错误带 `dial 90` 上下文；
+- 不包含 45°/135°半刑/补八分相的独立处理、对点独立相位、中点与中点
+  相位、宫头/虚点/中点参与、按星体容许度、相位搜索或页面/LAP。见
+  [ADR-0199](adr/0199-western-dial90-midpoint-tree.md)。
 
 ### 相位格局（Aspect Patterns）
 
@@ -1858,6 +1885,16 @@ const qizheng::western::Chart marks_a =
   - 错误路径覆盖缺星曜、非有限黄经、非有限上升/中天与非法容许度；
   - 真实 DE440s 核对与独立中点表 direct 黄经一致、锚点顺序、五个主
     相位一致性以及默认 1.5°。
+- 90°盘与中点树（ADR-0199）：
+  - 桩盘以 12 个确定黄经核对十二锚点的黄经与盘面位置、默认 1.0°；
+  - 核对合/刑/冲接触的锚点顺序、相位类型、精确角、黄道间隔与偏差，
+    确认六合 60°等非硬相位不进入接触；
+  - 核对太阳/月亮中点的合/刑/冲图像、木星 75°不出现默认容许度内图像、
+    焦点排除自身、`first < second`、图像中点黄经/盘面位置与顺序；
+  - 核对 30°容许度下 30°间隔按最近硬相位合相进入接触、89.9999999995°
+    在盘上归零，以及负/非有限容许度、缺曜、非有限黄经错误；
+  - 确认不依赖黄纬与宫头；真实 DE440s 核对盘位置、接触界限、焦点排除
+    与树顺序。
 - 相位格局（ADR-0171）：
   - 桩盘逐一构造大三角、T 三角、大十字、Yod、风筝、神秘矩形与星群，
     核对成员顺序、子格局（大十字含 4 个 T 三角）、星群星座与结果顺序；
@@ -2325,8 +2362,8 @@ const qizheng::western::Chart marks_a =
   盘种视图或界面，更多中点锚点尚未实现；
 - 中点相位已有独立领域 API（ADR-0165）：第三锚点对 66 个较短弧中点的
   五个主相位，默认 1.5° 且可覆盖；尚未进入 `Chart`、相位表、盘面或
-  LAP；不包含对点独立相位、中点与中点相位、中点树、90° 盘、宫头触发、
-  次相位、按星体容许度或相位搜索；
+  LAP；不包含对点独立相位、中点与中点相位、宫头触发、次相位、按星体
+  容许度或相位搜索；90°盘与中点树由 ADR-0199 另行提供；
 - 相位格局已有独立领域 API（ADR-0171、ADR-0182、ADR-0184、ADR-0186）：
   十曜黄经上的大三角、T 三角、大十字、Yod、风筝、神秘矩形、同星座
   星群、摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod 与雷神之锤，
@@ -2606,6 +2643,12 @@ const qizheng::western::Chart marks_a =
   与 [Astrological Association Journal](https://www.astrologicalassociation.com/wp-content/uploads/2021/05/c20203202-1.pdf)；
   本仓库只使用公开概念与自身统一相位引擎，不复制其代码、数据表、
   字符串表或资源。1.5° 是本项目的中点入口默认值，可显式覆盖。
+- 90°盘与中点树参考 90°盘将黄道折成四份、合/刑/冲盘面位置重合的
+  公开说明
+  [Midpoint dial Lexicon](https://moira-astro.com/lexicon/midpoint-dial)
+  与 [Midpoints: Calculation, Dials and Planetary Pictures](https://astrobot.chat/en/library/knowledge/techniques/modern/midpoint_techniques)；
+  本仓库只按公开概念与自身十二锚点/较短弧中点定义自行编码，不复制其
+  代码、数据表、字符串表或资源。
 - 相位格局的几何、闭合条件与工作容许度参考
   [Aspect Configurations: Geometry, Orbs and Practical Interpretation](https://astrobot.chat/en/library/knowledge/reference/configurations/aspect_configurations)；
   默认容许度取该文工作范围的项目中值（六合 5°、刑/拱/冲 6°、梅花 3°），

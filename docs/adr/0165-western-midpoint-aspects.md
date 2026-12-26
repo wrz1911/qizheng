@@ -4,6 +4,8 @@
 - 实现状态（2026-12-26）：新增 `MidpointAspectOptions`、`MidpointAspect`、
   `MidpointAspectSet` 与 `midpoint_aspects`；实现对 66 个独立中点的五个
   主相位判定；不修改 `Chart`、既有相位表、应用界面、LAP 或截图
+- 后续扩展：[ADR-0199](0199-western-dial90-midpoint-tree.md) 增加 90°盘
+  与中点树；本 ADR 的 360°中点相位与默认 1.5°不变
 - 范围：`include/qizheng/western.hpp`、`src/western.cpp`、
   `tests/western_test.cpp`、`tests/chart_jpl_test.cpp`、
   `docs/WESTERN.md`、`docs/THIRD-PARTY-GAP.md`、`README.md`、
@@ -79,8 +81,9 @@
   五个主相位；结果仍不写入 `Chart`，不改变已有相位表或盘面，也不提供
   中点树或相位搜索。
 - 缺口表中的“中点”仍为“部分”：独立中点表与中点相位已有领域 API，
-  但中点树、90° 盘、更多中点锚点、宫头触发及中点相位搜索等尚未实现。
-  本轮不改变 25 域的总体计数。
+  更多中点锚点、宫头触发及中点相位搜索等尚未实现；中点树与 90°盘
+  已由 [ADR-0199](0199-western-dial90-midpoint-tree.md) 追加。本 ADR
+  不改变 25 域的总体计数。
 
 ## 来源与边界
 
