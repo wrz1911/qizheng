@@ -352,6 +352,7 @@ make_chart_view_model(const EphemerisProvider& provider,
                                           request.hour_branch})) {
         view.star_pattern_names.emplace_back(match.name);
         view.star_pattern_natures.push_back(match.nature);
+        view.star_pattern_rules.emplace_back(match.rule);
     }
     view.star_pattern_lines =
         star_pattern_text(view.star_pattern_names,

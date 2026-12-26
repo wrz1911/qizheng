@@ -1725,4 +1725,49 @@ std::optional<std::string> wheel_body_tip_at(
     return tip;
 }
 
+std::optional<std::string> wheel_star_pattern_tip_at(
+    const ChartViewModel& view, float cx, float cy, float radius,
+    float scale, float x, float y) {
+    if (!(radius > 0.0f) || !(scale > 0.0f) ||
+        !std::isfinite(cx) || !std::isfinite(cy) ||
+        !std::isfinite(x) || !std::isfinite(y) ||
+        view.star_pattern_names.empty()) {
+        return std::nullopt;
+    }
+    const WheelGeometry geometry =
+        geometry_for(cx, cy, radius, scale,
+                     view.flow_age.has_value());
+    const double dx = static_cast<double>(x) - cx;
+    const double dy = static_cast<double>(y) - cy;
+    const double distance = std::hypot(dx, dy);
+    if (!(distance >= geometry.shensha_outer_radius) ||
+        !(distance <= geometry.flow_shensha_inner_radius) ||
+        distance == 0.0) {
+        return std::nullopt;
+    }
+    double theta_deg =
+        std::atan2(dx, -dy) * 180.0 / kPi;
+    if (theta_deg < 0.0) {
+        theta_deg += 360.0;
+    }
+    const std::size_t count = view.star_pattern_names.size();
+    const double step = 360.0 / static_cast<double>(count);
+    const std::size_t index =
+        static_cast<std::size_t>(
+            std::llround(theta_deg / step)) %
+        count;
+    std::string tip = "星格";
+    if (index < view.star_pattern_natures.size()) {
+        tip += " · ";
+        tip += star_pattern_nature_name(
+            view.star_pattern_natures[index]);
+    }
+    tip += " · " + view.star_pattern_names[index];
+    if (index < view.star_pattern_rules.size() &&
+        !view.star_pattern_rules[index].empty()) {
+        tip += " · " + view.star_pattern_rules[index];
+    }
+    return tip;
+}
+
 }  // namespace qizheng::app

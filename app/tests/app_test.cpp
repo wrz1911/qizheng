@@ -224,6 +224,121 @@ int main() {
             ++failures;
         }
     }
+    {
+        const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
+        const qizheng::app::PageViewport viewport =
+            qizheng::app::fit_page_viewport(area.width, area.height);
+        const auto label_window =
+            [&](const qizheng::app::ChartViewModel& chart,
+                std::size_t index) {
+                const bool has_flow = chart.flow_age.has_value();
+                const float label_radius =
+                    qizheng::app::kPageWheelRadius *
+                    (has_flow ? 0.820f : 0.825f);
+                const double theta =
+                    360.0 *
+                    static_cast<double>(index) /
+                    static_cast<double>(
+                        chart.star_pattern_names.size());
+                const double theta_rad =
+                    theta * 3.14159265358979323846 / 180.0;
+                return std::pair{
+                    viewport.x +
+                        qizheng::app::kPageWheelCx *
+                            viewport.scale +
+                        label_radius * viewport.scale *
+                            static_cast<float>(
+                                std::sin(theta_rad)),
+                    area.y + viewport.y +
+                        qizheng::app::kPageWheelCy *
+                            viewport.scale -
+                        label_radius * viewport.scale *
+                            static_cast<float>(
+                                std::cos(theta_rad))};
+            };
+        if (view->star_pattern_names.empty() ||
+            view->star_pattern_rules.size() !=
+                view->star_pattern_names.size()) {
+            std::puts("star pattern tip view data missing");
+            ++failures;
+        } else {
+            const auto [label_x, label_y] =
+                label_window(*view, 0);
+            const auto label_tip =
+                qizheng::app::qizheng_star_pattern_tip_at(
+                    *view, area, label_x, label_y);
+            if (!label_tip ||
+                !contains(*label_tip, "星格") ||
+                !contains(*label_tip,
+                          view->star_pattern_names[0]) ||
+                !contains(
+                    *label_tip,
+                    qizheng::star_pattern_nature_name(
+                        view->star_pattern_natures[0])) ||
+                !contains(*label_tip,
+                          view->star_pattern_rules[0]) ||
+                qizheng::app::qizheng_star_pattern_tip_at(
+                    *view, area,
+                    viewport.x +
+                        qizheng::app::kPageWheelCx *
+                            viewport.scale,
+                    area.y + viewport.y +
+                        qizheng::app::kPageWheelCy *
+                            viewport.scale)) {
+                std::puts("star pattern tip hit/miss mismatch");
+                ++failures;
+            }
+            qizheng::app::ShellState tip_state;
+            tip_state.page_area = area;
+            qizheng::app::ShellViews tip_views;
+            tip_views.qizheng = &*view;
+            libliui::core::PointerEvent tip_press;
+            tip_press.type =
+                libliui::core::PointerEventType::press;
+            tip_press.button =
+                libliui::core::PointerButton::left;
+            tip_press.x = label_x;
+            tip_press.y = label_y;
+            if (!qizheng::app::handle_shell_pointer(
+                    tip_state, tip_views, tip_press) ||
+                !contains(tip_state.wheel_tip, "星格") ||
+                !contains(tip_state.wheel_tip,
+                          view->star_pattern_names[0])) {
+                std::puts(
+                    "shell star pattern tip did not open");
+                ++failures;
+            }
+            tip_press.x = 10.0f;
+            tip_press.y = 50.0f;
+            if (!qizheng::app::handle_shell_pointer(
+                    tip_state, tip_views, tip_press) ||
+                !tip_state.wheel_tip.empty()) {
+                std::puts(
+                    "shell star pattern tip did not clear");
+                ++failures;
+            }
+        }
+        const auto flow_tip_view =
+            qizheng::app::make_chart_view_model(
+                provider, request, kRuleInput, true, 15);
+        if (!flow_tip_view ||
+            flow_tip_view->star_pattern_names.empty()) {
+            std::puts("star pattern flow tip view failed");
+            ++failures;
+        } else {
+            const auto [flow_x, flow_y] =
+                label_window(*flow_tip_view, 0);
+            const auto flow_tip =
+                qizheng::app::qizheng_star_pattern_tip_at(
+                    *flow_tip_view, area, flow_x, flow_y);
+            if (!flow_tip || !contains(*flow_tip, "星格") ||
+                !contains(*flow_tip,
+                          flow_tip_view->star_pattern_names[0])) {
+                std::puts("star pattern flow tip mismatch");
+                ++failures;
+            }
+        }
+    }
     const auto jd_tt = qizheng::tt_jd_from_tdb(kJd);
     if (!jd_tt) {
         std::fprintf(stderr, "TT: %s\n", jd_tt.error().c_str());

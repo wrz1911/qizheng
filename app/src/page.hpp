@@ -39,4 +39,11 @@ struct PageViewport {
     const ChartViewModel& view, const libliui::core::Rect& area,
     float x, float y);
 
+/// 返回窗口坐标处命中的七政星格外环标签提示文本；只命中神煞环外缘至
+/// 流年神煞环内缘之间的星格环带，按最近标签给出名称、吉忌分类与规则
+/// 摘要；不命中星曜圆点、神煞或宫位。未命中、区域无效或视图为空时返回空。
+[[nodiscard]] std::optional<std::string> qizheng_star_pattern_tip_at(
+    const ChartViewModel& view, const libliui::core::Rect& area,
+    float x, float y);
+
 }  // namespace qizheng::app

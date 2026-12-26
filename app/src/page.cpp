@@ -970,4 +970,24 @@ std::optional<std::string> qizheng_body_tip_at(
                              page_x, page_y);
 }
 
+std::optional<std::string> qizheng_star_pattern_tip_at(
+    const ChartViewModel& view, const libliui::core::Rect& area,
+    float x, float y) {
+    if (area.width <= 0.0f || area.height <= 0.0f) {
+        return std::nullopt;
+    }
+    const PageViewport viewport =
+        fit_page_viewport(area.width, area.height);
+    if (!(viewport.scale > 0.0f)) {
+        return std::nullopt;
+    }
+    const float page_x =
+        (x - area.x - viewport.x) / viewport.scale;
+    const float page_y =
+        (y - area.y - viewport.y) / viewport.scale;
+    return wheel_star_pattern_tip_at(
+        view, kPageWheelCx, kPageWheelCy, kPageWheelRadius,
+        viewport.scale, page_x, page_y);
+}
+
 }  // namespace qizheng::app

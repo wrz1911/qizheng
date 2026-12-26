@@ -43,4 +43,12 @@ limit_ring_age_angle(const ChartViewModel& view, double age);
     const ChartViewModel& view, float cx, float cy, float radius,
     float scale, float x, float y);
 
+/// 在给定圆心的页面坐标中命中七政星格外环标签。星格名沿整圈等间距排布，
+/// 标签半径按是否选中流年取 `0.825R` 或 `0.820R`；只命中星格环带
+/// （神煞环外缘至流年神煞环内缘），按最近标签返回“星格 · 吉/忌/未分 ·
+/// 名称 · 规则摘要”。不命中星曜圆点、神煞、宫位或大限环。
+[[nodiscard]] std::optional<std::string> wheel_star_pattern_tip_at(
+    const ChartViewModel& view, float cx, float cy, float radius,
+    float scale, float x, float y);
+
 }  // namespace qizheng::app

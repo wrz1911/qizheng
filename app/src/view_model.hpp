@@ -133,6 +133,8 @@ struct ChartViewModel {
     std::vector<std::string> star_pattern_names;
     /// 与 `star_pattern_names` 对齐的吉/忌/未分分类。
     std::vector<StarPatternNature> star_pattern_natures;
+    /// 与 `star_pattern_names` 对齐的规则摘要（当前实现的判定条件）。
+    std::vector<std::string> star_pattern_rules;
     /// 左栏星格块的分组摘要（吉/忌/未分）；无命中时仅第一行有文本。
     /// 最多八行，超出容量的名称截断并以“…”结尾。
     std::array<std::string, 8> star_pattern_lines{};

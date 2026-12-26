@@ -15,6 +15,9 @@
 
 > 后续：[ADR-0125](0125-western-wheel-body-tip.md) 把同一窗口提示机制扩展
 > 到西洋单轮/双轮页面的星曜圆点；本 ADR 的七政范围与此处未实现边界不变。
+> [ADR-0126](0126-western-comparison-body-tip.md) 再扩展到比较盘双列；
+> [ADR-0127](0127-qizheng-star-pattern-ring-tip.md) 把七政窗口提示扩展到
+> 星格外环标签。
 
 ## 背景
 
