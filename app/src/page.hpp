@@ -55,4 +55,10 @@ struct PageViewport {
     const ChartViewModel& view, const libliui::core::Rect& area,
     float x, float y);
 
+/// 返回窗口坐标处命中的二十八宿带提示文本；按黄经落入的宿界给出宿名、
+/// 度主与宿界范围；不命中宿带之外。
+[[nodiscard]] std::optional<std::string> qizheng_mansion_tip_at(
+    const ChartViewModel& view, const libliui::core::Rect& area,
+    float x, float y);
+
 }  // namespace qizheng::app

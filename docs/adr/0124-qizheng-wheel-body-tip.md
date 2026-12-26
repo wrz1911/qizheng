@@ -20,7 +20,8 @@
 > 星格外环标签；[ADR-0128](0128-qizheng-shensha-ring-tip.md) 再扩展到
 > 神煞环标签；[ADR-0129](0129-qizheng-flow-shensha-ring-tip.md) 再扩展到
 > 流年神煞环标签；[ADR-0130](0130-qizheng-limit-ring-tip.md) 再扩展到
-> 大限起岁环标签。
+> 大限起岁环标签；[ADR-0131](0131-qizheng-mansion-band-tip.md) 再扩展到
+> 二十八宿带。
 
 ## 背景
 

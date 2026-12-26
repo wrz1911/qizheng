@@ -1602,6 +1602,12 @@ struct MansionLabel {
     return out.str();
 }
 
+[[nodiscard]] std::string fixed_degrees(double value) {
+    std::ostringstream out;
+    out << std::fixed << std::setprecision(2) << value;
+    return out.str();
+}
+
 }  // namespace
 
 std::string_view zodiac_label_for_branch(EarthlyBranch branch) noexcept {
@@ -1895,6 +1901,58 @@ std::optional<std::string> wheel_limit_tip_at(
         tip += house_name(*house);
         tip += " · " + limit_age_text(range.start_age) + "–" +
                limit_age_text(range.end_age) + " 岁";
+        return tip;
+    }
+    return std::nullopt;
+}
+
+std::optional<std::string> wheel_mansion_tip_at(
+    const ChartViewModel& view, float cx, float cy, float radius,
+    float scale, float x, float y) {
+    if (!(radius > 0.0f) || !(scale > 0.0f) ||
+        !std::isfinite(cx) || !std::isfinite(cy) ||
+        !std::isfinite(x) || !std::isfinite(y)) {
+        return std::nullopt;
+    }
+    const WheelGeometry geometry =
+        geometry_for(cx, cy, radius, scale,
+                     view.flow_age.has_value());
+    const double dx = static_cast<double>(x) - cx;
+    const double dy = static_cast<double>(y) - cy;
+    const double distance = std::hypot(dx, dy);
+    if (!(distance >= geometry.mansion_inner_radius) ||
+        !(distance <= geometry.mansion_outer_radius) ||
+        distance == 0.0) {
+        return std::nullopt;
+    }
+    double theta_deg = std::atan2(dx, -dy) * 180.0 / kPi;
+    if (theta_deg < 0.0) {
+        theta_deg += 360.0;
+    }
+    const double lambda = normalize_degrees(270.0 - theta_deg);
+    for (std::size_t index = 0; index < kMansionCount; ++index) {
+        const double start =
+            view.mansion_start_longitudes_deg[index];
+        const double end =
+            view.mansion_start_longitudes_deg[
+                (index + 1) % kMansionCount];
+        const double width = normalize_degrees(end - start);
+        if (width <= 0.0) {
+            continue;
+        }
+        if (normalize_degrees(lambda - start) > width + 1e-9) {
+            continue;
+        }
+        const auto mansion = static_cast<Mansion>(index);
+        std::string tip =
+            "二十八宿 · " + std::string{mansion_name(mansion)};
+        if (const auto ruler = mansion_ruler(mansion)) {
+            tip += " · 度主 " + std::string{chart_body_name(*ruler)};
+        }
+        tip += " · 宿界 " +
+               fixed_degrees(normalize_degrees(start)) + "°–" +
+               fixed_degrees(normalize_degrees(start + width)) +
+               "°";
         return tip;
     }
     return std::nullopt;

@@ -446,6 +446,100 @@ int main() {
             }
         }
     }
+    {
+        const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
+        const qizheng::app::PageViewport viewport =
+            qizheng::app::fit_page_viewport(area.width, area.height);
+        const double band_radius =
+            qizheng::app::kPageWheelRadius * viewport.scale * 0.40;
+        const double cx =
+            viewport.x +
+            qizheng::app::kPageWheelCx * viewport.scale;
+        const double cy =
+            area.y + viewport.y +
+            qizheng::app::kPageWheelCy * viewport.scale;
+        const auto band_point =
+            [&](std::size_t index) {
+                const double start =
+                    view->mansion_start_longitudes_deg[index];
+                const double end =
+                    view->mansion_start_longitudes_deg[
+                        (index + 1) % qizheng::kMansionCount];
+                double width = std::fmod(end - start, 360.0);
+                if (width < 0.0) {
+                    width += 360.0;
+                }
+                double theta =
+                    std::fmod(270.0 - (start + width * 0.5), 360.0);
+                if (theta < 0.0) {
+                    theta += 360.0;
+                }
+                const double rad =
+                    theta * 3.14159265358979323846 / 180.0;
+                return std::pair{
+                    static_cast<float>(
+                        cx + band_radius * std::sin(rad)),
+                    static_cast<float>(
+                        cy - band_radius * std::cos(rad))};
+            };
+        bool all_mansions = true;
+        for (std::size_t index = 0;
+             index < qizheng::kMansionCount; ++index) {
+            const auto [x, y] = band_point(index);
+            const auto tip =
+                qizheng::app::qizheng_mansion_tip_at(
+                    *view, area, x, y);
+            if (!tip || !contains(*tip, "二十八宿") ||
+                !contains(
+                    *tip,
+                    qizheng::mansion_name(
+                        static_cast<qizheng::Mansion>(index))) ||
+                !contains(*tip, "度主") ||
+                !contains(*tip, "宿界")) {
+                all_mansions = false;
+            }
+        }
+        const auto [first_x, first_y] = band_point(0);
+        if (!all_mansions ||
+            qizheng::app::qizheng_mansion_tip_at(
+                *view, area, 10.0f, 50.0f) ||
+            qizheng::app::qizheng_mansion_tip_at(
+                *view, area,
+                static_cast<float>(cx),
+                static_cast<float>(
+                    cy - qizheng::app::kPageWheelRadius *
+                             viewport.scale * 0.20))) {
+            std::puts("mansion band tip hit/miss mismatch");
+            ++failures;
+        }
+        qizheng::app::ShellState tip_state;
+        tip_state.page_area = area;
+        qizheng::app::ShellViews tip_views;
+        tip_views.qizheng = &*view;
+        libliui::core::PointerEvent tip_press;
+        tip_press.type =
+            libliui::core::PointerEventType::press;
+        tip_press.button = libliui::core::PointerButton::left;
+        tip_press.x = first_x;
+        tip_press.y = first_y;
+        if (!qizheng::app::handle_shell_pointer(
+                tip_state, tip_views, tip_press) ||
+            !contains(tip_state.wheel_tip, "二十八宿") ||
+            !contains(tip_state.wheel_tip,
+                      qizheng::mansion_name(
+                          qizheng::Mansion::Jiao))) {
+            std::puts("shell mansion band tip did not open");
+            ++failures;
+        }
+        tip_press.x = 10.0f;
+        tip_press.y = 50.0f;
+        if (!qizheng::app::handle_shell_pointer(
+                tip_state, tip_views, tip_press) ||
+            !tip_state.wheel_tip.empty()) {
+            std::puts("shell mansion band tip did not clear");
+            ++failures;
+        }
+    }
     const auto jd_tt = qizheng::tt_jd_from_tdb(kJd);
     if (!jd_tt) {
         std::fprintf(stderr, "TT: %s\n", jd_tt.error().c_str());

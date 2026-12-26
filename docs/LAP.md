@@ -167,7 +167,7 @@ host 的 grant 提供：
 | `state.chart_kind` | `qizheng`、`western`、`solar-return`、`lunar-return`、`transit`、`progression`、`composite`、`relationship`、`solar-arc` 或 `comparison` |
 | `state.chart_kind_label` | 当前盘种中文名 |
 | `state.menu_open` | 盘种菜单是否展开 |
-| `state.wheel_tip` | 七政/西洋（含比较盘双列）星曜圆点、七政星格外环、神煞环、流年神煞环与大限起岁环标签点击提示文本；空表示无提示 |
+| `state.wheel_tip` | 七政/西洋（含比较盘双列）星曜圆点、七政星格外环、神煞环、流年神煞环、大限起岁环与二十八宿带点击提示文本；空表示无提示 |
 | `state.input_open` | 时间/地点面板是否展开 |
 | `state.input_error` | 提交校验/换算错误；空字符串表示无错误 |
 | `state.input_focus` | 文本框焦点：`none`、`time`、`local_time`、`year_pillar`、`month_branch`、`hour_branch`、`latitude`、`longitude`、`flow_age`、`return_target`、`target_time` |
@@ -705,6 +705,10 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   标签 (812.91,772.34) 为“大限 · 命宫 · 1–15 岁”；点击圆心和
   (10,50) 均为空；只命中十二个起岁标签中心约 8 窗口像素内，不命中
   大限整段、年格或其他环层；
+- 七政二十八宿带提示的 LAP 验证：默认七政页点击角宿带
+  (930.15,388.48) 后 `state.wheel_tip` 为“二十八宿 · 角 · 度主 木 ·
+  宿界 203.76°–216.44°”；点击圆心与 (10,50) 均为空；命中宿带
+  `0.36R–0.45R` 内按黄经落入宿界，不命中宿带之外；
 - 卦气昼夜的 LAP 验证：打开面板后点击 `input.day.night`，
   `state.input_day_birth` 为 `night` 而 `state.day_birth` 仍为 `day`；
   点击 `input.apply` 后 `state.day_birth` 为 `night`、`state.guaqi` 以

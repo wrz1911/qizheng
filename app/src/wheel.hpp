@@ -61,4 +61,10 @@ limit_ring_age_angle(const ChartViewModel& view, double age);
     const ChartViewModel& view, float cx, float cy, float radius,
     float scale, float x, float y);
 
+/// 在给定圆心的页面坐标中命中二十八宿带（`0.36R–0.45R`），按黄经落入
+/// 的宿界返回“二十八宿 · 宿名 · 度主 · 宿界 起°–止°”。不命中宿带之外。
+[[nodiscard]] std::optional<std::string> wheel_mansion_tip_at(
+    const ChartViewModel& view, float cx, float cy, float radius,
+    float scale, float x, float y);
+
 }  // namespace qizheng::app
