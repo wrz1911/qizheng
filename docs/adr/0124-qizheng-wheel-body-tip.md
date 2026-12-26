@@ -18,7 +18,8 @@
 > [ADR-0126](0126-western-comparison-body-tip.md) 再扩展到比较盘双列；
 > [ADR-0127](0127-qizheng-star-pattern-ring-tip.md) 把七政窗口提示扩展到
 > 星格外环标签；[ADR-0128](0128-qizheng-shensha-ring-tip.md) 再扩展到
-> 神煞环标签。
+> 神煞环标签；[ADR-0129](0129-qizheng-flow-shensha-ring-tip.md) 再扩展到
+> 流年神煞环标签。
 
 ## 背景
 

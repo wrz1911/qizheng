@@ -102,6 +102,10 @@ struct ChartViewModel {
     /// 按宫支归组；仅在 `flow_age` 存在时非空。
     std::array<std::vector<std::string>, kEarthlyBranchCount>
         flow_aux_shensha_labels{};
+    /// 与流年神煞环实际绘制顺序（驾前、驾后、补全年支、年干/甲子）
+    /// 对齐的点击提示文本，按宫支归组并在组间按名称去重。
+    std::array<std::vector<std::string>, kEarthlyBranchCount>
+        flow_shensha_tips{};
     /// 大限各宫起岁（虚岁，已格式化，如“1”“81.5”），按 House 枚举顺序。
     std::array<std::string, kHouseCount> limit_start_ages{};
     /// 规则输入摘要，格式如“显式 甲子年 · 寅月 · 戌时”或“四柱 …”。

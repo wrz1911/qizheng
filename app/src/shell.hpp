@@ -295,7 +295,7 @@ struct ShellState {
     std::string wheel_tip;
     float wheel_tip_x = 0.0f;
     float wheel_tip_y = 0.0f;
-    /// 最近一次七政页面绘制得到的标签命中矩形与提示文本。
+    /// 最近一次七政页面绘制得到的神煞环/流年神煞环标签命中矩形与提示文本。
     std::vector<WheelTipRegion> shensha_regions;
     bool menu_open = false;
     bool button_hovered = false;

@@ -928,7 +928,8 @@ struct MansionLabel {
 
 [[nodiscard]] libliui_result draw_flow_shensha_ring(
     const Canvas& canvas, const ChartViewModel& view, const Theme& theme,
-    const WheelGeometry& geometry) {
+    const WheelGeometry& geometry,
+    std::vector<WheelTipRegion>* regions) {
     if (!view.flow_age) {
         return LIBLIUI_RESULT_OK;
     }
@@ -1072,6 +1073,28 @@ struct MansionLabel {
                         branch_style);
                     result != LIBLIUI_RESULT_OK) {
                     return result;
+                }
+                if (regions != nullptr) {
+                    const auto& tips =
+                        view.flow_shensha_tips[branch];
+                    const std::string& tip =
+                        index < tips.size() ? tips[index]
+                                            : *labels[index];
+                    // 相邻标签的弧向间距在最少两个标签时为 0.5×scale；
+                    // 每侧 0.25×scale 可保证命中矩形不越过可见文字间距。
+                    const double padding = 0.25 * geometry.scale;
+                    regions->push_back(WheelTipRegion{
+                        {static_cast<float>(
+                             point.x - widths[index] * 0.5 -
+                             padding),
+                         static_cast<float>(
+                             point.y - text_height * 0.5 -
+                             padding),
+                         static_cast<float>(
+                             widths[index] + 2.0 * padding),
+                         static_cast<float>(
+                             text_height + 2.0 * padding)},
+                        tip});
                 }
                 cursor += widths[index] + gap;
             }
@@ -1681,7 +1704,7 @@ libliui_result draw_chart_wheel_at(const Canvas& canvas,
         return result;
     }
     if (const auto result = draw_flow_shensha_ring(
-            canvas, view, theme, geometry);
+            canvas, view, theme, geometry, shensha_regions);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }

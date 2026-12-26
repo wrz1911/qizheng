@@ -1769,6 +1769,11 @@ int main() {
                     [](const std::vector<std::string>& labels) {
                         return !labels.empty();
                     }) ||
+        std::any_of(view->flow_shensha_tips.begin(),
+                    view->flow_shensha_tips.end(),
+                    [](const std::vector<std::string>& tips) {
+                        return !tips.empty();
+                    }) ||
         !contains(view->subtitle, "时支 戌") ||
         !contains(view->footer, "TDB") ||
         !contains(view->footer, "UT1") ||
@@ -2032,6 +2037,22 @@ int main() {
             !after_matches(flow_fifteen->flow_aux_shensha_labels,
                            kFlowFifteenAux)) {
             std::puts("flow year aux shensha mismatch");
+            ++failures;
+        }
+        if (!flow_fifteen ||
+            flow_fifteen->flow_shensha_tips[0] !=
+                std::vector<std::string>{
+                    "流年神煞 · 子 · 吊客 · 年支表",
+                    "流年神煞 · 子 · 灾杀 · 年支表",
+                    "流年神煞 · 子 · 游奕 · 六十甲子表"} ||
+            flow_fifteen->flow_shensha_tips[1] !=
+                std::vector<std::string>{
+                    "流年神煞 · 丑 · 病符 · 年支表",
+                    "流年神煞 · 丑 · 红鸾 · 年支表",
+                    "流年神煞 · 丑 · 寡宿 · 年支表",
+                    "流年神煞 · 丑 · 天杀 · 年支表",
+                    "流年神煞 · 丑 · 天乙 · 年干表"}) {
+            std::puts("flow shensha tips mismatch");
             ++failures;
         }
     }

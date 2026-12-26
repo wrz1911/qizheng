@@ -1,5 +1,6 @@
 #include "view_model.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -434,6 +435,33 @@ make_chart_view_model(const EphemerisProvider& provider,
             return std::unexpected("flow shensha: " +
                                    flow_shensha.error());
         }
+        std::array<std::vector<std::string>, kEarthlyBranchCount>
+            flow_tip_labels;
+        const auto flow_tip =
+            [](std::size_t branch, const std::string& name,
+               ShenshaIndex index) {
+                return "流年神煞 · " +
+                       node_name(branch_name(
+                           static_cast<EarthlyBranch>(branch))) +
+                       " · " + name + " · " +
+                       shensha_index_tip(index);
+            };
+        const auto add_flow_tip =
+            [&view, &flow_tip_labels](
+                std::size_t branch, const std::string& name,
+                std::string tip) {
+                if (name.empty()) {
+                    return;
+                }
+                auto& seen = flow_tip_labels[branch];
+                if (std::find(seen.begin(), seen.end(), name) !=
+                    seen.end()) {
+                    return;
+                }
+                seen.push_back(name);
+                view.flow_shensha_tips[branch].push_back(
+                    std::move(tip));
+            };
         std::size_t flow_shensha_count = 0;
         for (const auto& table : flow_shensha->tables) {
             bool selected = false;
@@ -456,8 +484,10 @@ make_chart_view_model(const EphemerisProvider& provider,
                 !view.flow_shensha_labels[index].empty()) {
                 return std::unexpected("flow shensha palace invalid");
             }
-            view.flow_shensha_labels[index] =
-                node_name(table.name);
+            const std::string name = node_name(table.name);
+            view.flow_shensha_labels[index] = name;
+            add_flow_tip(
+                index, name, flow_tip(index, name, table.index));
             ++flow_shensha_count;
         }
         if (flow_shensha_count != kFlowYearShenshaIds.size()) {
@@ -489,8 +519,10 @@ make_chart_view_model(const EphemerisProvider& provider,
                 return std::unexpected(
                     "flow after shensha palace invalid");
             }
-            view.flow_after_shensha_labels[index].push_back(
-                node_name(table->name));
+            const std::string name = node_name(table->name);
+            view.flow_after_shensha_labels[index].push_back(name);
+            add_flow_tip(
+                index, name, flow_tip(index, name, table->index));
             ++flow_after_count;
         }
         if (flow_after_count != kFlowAfterShenshaIds.size()) {
@@ -523,8 +555,10 @@ make_chart_view_model(const EphemerisProvider& provider,
                 return std::unexpected(
                     "flow extra shensha palace invalid");
             }
-            view.flow_extra_shensha_labels[index].push_back(
-                node_name(table->name));
+            const std::string name = node_name(table->name);
+            view.flow_extra_shensha_labels[index].push_back(name);
+            add_flow_tip(
+                index, name, flow_tip(index, name, table->index));
             ++flow_extra_count;
         }
         if (flow_extra_count != kFlowExtraShenshaIds.size()) {
@@ -557,8 +591,10 @@ make_chart_view_model(const EphemerisProvider& provider,
                 return std::unexpected(
                     "flow aux shensha palace invalid");
             }
-            view.flow_aux_shensha_labels[index].push_back(
-                node_name(table->name));
+            const std::string name = node_name(table->name);
+            view.flow_aux_shensha_labels[index].push_back(name);
+            add_flow_tip(
+                index, name, flow_tip(index, name, table->index));
             ++flow_aux_count;
         }
         if (flow_aux_count != kFlowAuxShenshaIds.size()) {
