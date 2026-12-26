@@ -232,28 +232,42 @@ constexpr std::array<std::string_view, kZodiacSignCount> kZodiacIds = {
     "sagittarius", "capricorn", "aquarius", "pisces",
 };
 
-constexpr std::array<std::string_view, 5> kAspectNames = {
-    "合相", "六合", "刑相", "拱相", "冲相",
+constexpr std::array<std::string_view, 11> kAspectNames = {
+    "合相",   "六合",     "刑相",     "拱相",       "冲相", "半六合",
+    "半刑",   "五分相",   "补八分相", "补五分相",   "梅花相",
 };
 
-constexpr std::array<std::pair<AspectKind, double>, 5> kAspects = {{
+constexpr std::array<std::pair<AspectKind, double>, 11> kAspects = {{
     {AspectKind::Conjunction, 0.0},
     {AspectKind::Sextile, 60.0},
     {AspectKind::Square, 90.0},
     {AspectKind::Trine, 120.0},
     {AspectKind::Opposition, 180.0},
+    {AspectKind::SemiSextile, 30.0},
+    {AspectKind::SemiSquare, 45.0},
+    {AspectKind::Quintile, 72.0},
+    {AspectKind::Sesquiquadrate, 135.0},
+    {AspectKind::Biquintile, 144.0},
+    {AspectKind::Quincunx, 150.0},
 }};
 
-[[nodiscard]] double aspect_orb(const AspectOrbs& orbs,
-                                AspectKind kind) noexcept {
+[[nodiscard]] std::optional<double> aspect_orb(
+    const AspectOrbs& orbs, AspectKind kind) noexcept {
     switch (kind) {
         case AspectKind::Conjunction: return orbs.conjunction_deg;
         case AspectKind::Sextile: return orbs.sextile_deg;
         case AspectKind::Square: return orbs.square_deg;
         case AspectKind::Trine: return orbs.trine_deg;
         case AspectKind::Opposition: return orbs.opposition_deg;
+        case AspectKind::SemiSextile: return orbs.semi_sextile_deg;
+        case AspectKind::SemiSquare: return orbs.semi_square_deg;
+        case AspectKind::Quintile: return orbs.quintile_deg;
+        case AspectKind::Sesquiquadrate:
+            return orbs.sesquiquadrate_deg;
+        case AspectKind::Biquintile: return orbs.biquintile_deg;
+        case AspectKind::Quincunx: return orbs.quincunx_deg;
     }
-    return 0.0;
+    return std::nullopt;
 }
 
 [[nodiscard]] bool valid_orb(double orb) noexcept {
@@ -262,10 +276,19 @@ constexpr std::array<std::pair<AspectKind, double>, 5> kAspects = {{
 
 [[nodiscard]] std::expected<void, std::string>
 validate_aspect_orbs(const AspectOrbs& orbs) {
+    const auto valid_optional = [](const std::optional<double>& orb) {
+        return !orb || valid_orb(*orb);
+    };
     if (!valid_orb(orbs.conjunction_deg) ||
         !valid_orb(orbs.sextile_deg) || !valid_orb(orbs.square_deg) ||
         !valid_orb(orbs.trine_deg) ||
-        !valid_orb(orbs.opposition_deg)) {
+        !valid_orb(orbs.opposition_deg) ||
+        !valid_optional(orbs.semi_sextile_deg) ||
+        !valid_optional(orbs.semi_square_deg) ||
+        !valid_optional(orbs.quintile_deg) ||
+        !valid_optional(orbs.sesquiquadrate_deg) ||
+        !valid_optional(orbs.biquintile_deg) ||
+        !valid_optional(orbs.quincunx_deg)) {
         return std::unexpected(
             "aspect orbs must be finite and non-negative");
     }
@@ -287,7 +310,8 @@ struct AspectMatch {
     std::optional<AspectMatch> best;
     for (const auto& [kind, exact] : kAspects) {
         const double orb = std::abs(separation - exact);
-        if (orb <= aspect_orb(orbs, kind) &&
+        const auto orb_limit = aspect_orb(orbs, kind);
+        if (orb_limit && orb <= *orb_limit &&
             (!best || orb < best->orb_deg)) {
             best = AspectMatch{kind, exact, separation, orb};
         }
@@ -981,6 +1005,10 @@ find_transit_aspects(const EphemerisProvider& provider,
         return std::unexpected(
             "transit search max_events must be positive");
     }
+    if (const auto valid = validate_aspect_orbs(options.aspect_orbs);
+        !valid) {
+        return std::unexpected(valid.error());
+    }
     if (std::find(kBodyOrder.begin(), kBodyOrder.end(),
                   transit_body) == kBodyOrder.end()) {
         return std::unexpected(
@@ -1009,6 +1037,9 @@ find_transit_aspects(const EphemerisProvider& provider,
         const double natal_longitude = normalize_degrees(
             natal.bodies[natal_index].ecliptic.longitude_deg);
         for (const auto& [kind, exact] : kAspects) {
+            if (!aspect_orb(options.aspect_orbs, kind)) {
+                continue;
+            }
             targets.push_back(SearchTarget{
                 normalize_degrees(natal_longitude + exact), exact,
                 kind, natal_index});
@@ -1573,6 +1604,10 @@ find_progression_aspects(const EphemerisProvider& provider,
         return std::unexpected(
             "progression search max_events must be positive");
     }
+    if (const auto valid = validate_aspect_orbs(options.aspect_orbs);
+        !valid) {
+        return std::unexpected(valid.error());
+    }
     if (std::find(kBodyOrder.begin(), kBodyOrder.end(),
                   progressed_body) == kBodyOrder.end()) {
         return std::unexpected(
@@ -1609,6 +1644,7 @@ find_progression_aspects(const EphemerisProvider& provider,
     TransitSearchOptions transit_options;
     transit_options.step_days = progressed_step_days;
     transit_options.max_events = options.max_events;
+    transit_options.aspect_orbs = options.aspect_orbs;
     const auto transit_events = find_transit_aspects(
         provider, natal, progressed_body,
         start_moment->progressed_jd_tdb,
@@ -1756,6 +1792,10 @@ find_solar_arc_aspects(const EphemerisProvider& provider,
         return std::unexpected(
             "solar arc search max_events must be positive");
     }
+    if (const auto valid = validate_aspect_orbs(options.aspect_orbs);
+        !valid) {
+        return std::unexpected(valid.error());
+    }
     if (std::find(kBodyOrder.begin(), kBodyOrder.end(),
                   directed_body) == kBodyOrder.end()) {
         return std::unexpected(
@@ -1823,6 +1863,7 @@ find_solar_arc_aspects(const EphemerisProvider& provider,
     TransitSearchOptions transit_options;
     transit_options.step_days = progressed_step_days;
     transit_options.max_events = options.max_events;
+    transit_options.aspect_orbs = options.aspect_orbs;
     const auto sun_events = find_transit_aspects(
         provider, synthetic, Body::Sun,
         start_moment->progressed_jd_tdb,

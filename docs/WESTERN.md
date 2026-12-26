@@ -140,13 +140,22 @@ provider 的解析速度。
 `house_of_longitude(houses, longitude)` 判断：宫头本身属于以它为起点的
 宫位，宫位取相邻宫头之间的前向黄道弧。
 
-主要相位：
+相位：
 
-- `AspectKind`：合相 0°、六合 60°、刑相 90°、拱相 120°、冲相 180°；
-- `AspectOrbs` 默认值：合 8°、六合 6°、刑 7°、拱 7°、冲 8°，可在
-  `ChartOptions` 中显式覆盖；
-- 对每对星曜取角距误差最小且落在对应容许度内的相位；`Aspect` 保存双方、
-  类型、精确角、实际角距与误差。
+- 主相位始终启用：合相 0°、六合 60°、刑相 90°、拱相 120°、冲相 180°；
+  `AspectOrbs` 默认值合 8°、六合 6°、刑 7°、拱 7°、冲 8°，可在
+  `ChartOptions` 等显式选项中覆盖；
+- 次相位默认不启用：半六合 30°、半刑 45°、五分相 72°、补八分相 135°、
+  补五分相 144°、梅花相 150°。`AspectOrbs` 为每项提供
+  `std::optional<double>` 字段（`semi_sextile_deg`、`semi_square_deg`、
+  `quintile_deg`、`sesquiquadrate_deg`、`biquintile_deg`、
+  `quincunx_deg`），默认空；赋值有限且非负后参与匹配与相位搜索；
+  `aspect_name` 返回上列中文名，未知枚举值为空；
+- 对每对星曜取角距误差最小且落在对应容许度内的已启用相位；`Aspect`
+  保存双方、类型、精确角、实际角距与误差。
+
+相位扩展与搜索选项的完整决定见
+[ADR-0156](adr/0156-western-secondary-aspects.md)。
 
 `ChartRequest` 显式保存 TDB、UT1、TT、地理坐标、宫制与相位容许度；
 TT 可由 [time.hpp](../include/qizheng/time.hpp) 的 `tt_jd_from_tdb` 从
@@ -207,9 +216,9 @@ search_span_days)` 查找太阳或太阴的视地心黄经回到本命黄经的�
 - `aspects` 是 `TransitAspect` 的列表，只包含流年十曜对本命十曜的相位；
   每项显式保存 `transit_body`、`natal_body`、相位类型、精确角、实际角距
   与容许度误差。遍历顺序固定：外层为流年十曜、内层为本命十曜；
-- `TransitOptions` 显式提供五项主要相位容许度，默认沿用本命盘的默认值
+- `TransitOptions` 显式提供相位容许度，默认沿用本命盘的默认主相位值
   （合 8°、六合 6°、刑 7°、拱 7°、冲 8°）；调用方可用
-  `TransitOptions::aspect_orbs` 覆盖。
+  `TransitOptions::aspect_orbs` 覆盖，并为次相位赋值以启用它们。
 
 本函数不计算流年时刻自身的上升/中天、流年宫头，也不计算流年星体之间
 的相位；按日期范围的精确相位搜索由单独的 `find_transit_aspects` 提供。
@@ -222,18 +231,20 @@ TDB，应用显示时间时显式换算 UT1/TT。实现与 Java 版盘种列表�
 
 `western::find_transit_aspects(provider, natal, transit_body,
 start_jd_tdb, end_jd_tdb, options)` 在日期区间内搜索**单个流年星体**对
-本命十曜的精确主要相位时刻：
+本命十曜的精确相位时刻（默认主要相位）：
 
 - 选项 `TransitSearchOptions`：`step_days` 默认 `0.5` 天，须为正、有限
   且不超过 `1.0` 天（更小步长更可靠地捕捉逆行回摆）；`max_events` 默认
-  `1024`，须为正；
+  `1024`，须为正；`aspect_orbs` 决定启用哪些相位，主相位始终启用、
+  次相位默认空，赋值非负后加入搜索，仍是精确相位搜索、不按容许度
+  截断；
 - 返回 `std::expected<std::vector<TransitAspectEvent>, std::string>`；
   事件按 `jd_tdb` 升序，包含 `transit_body`、`natal_body`、相位类型、
   精确相位角、流年黄经、实际角距与 `orb_deg` 残差；区间起止均包含，
   同一相位在逆行中多次过境会分别列出；
-- 对每颗本命星分别以五项主要相位生成目标黄经：合相与冲相各一个目标，
-  六合、刑、拱各两个带符号目标；不按 `AspectOrbs` 截断，只在精确命中
-  时刻返回（`orb_deg` 为根求解残差，不是容许度阈值）；
+- 对每颗本命星分别以已启用相位生成目标黄经：0° 与 180° 各一个目标，
+  其余角度各两个带符号目标；默认只搜索主相位，不按 `AspectOrbs` 截断，
+  只在精确命中时刻返回（`orb_deg` 为根求解残差，不是容许度阈值）；
 - 实现以采样点间的连续（解缠）黄经判断目标整数圈跨越，并对每个区间做
   二分细化；单步黄经差为 180° 时方向无法判定，返回错误。步长、时间、
   本命黄经非法，日期倒置，流年体不在 `kBodyOrder`，provider 失败或事件
@@ -271,7 +282,7 @@ options)` 把真实世界目标时刻映射为次限推运的星历时刻：
 
 `western::find_progression_aspects(provider, natal, progressed_body,
 start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个推运星体对
-本命十曜的精确主要相位时刻：
+本命十曜的精确相位时刻（默认主要相位）：
 
 - 选项 `ProgressionSearchOptions`：
   - `sample_days` 默认 `10.0`，是目标日期的采样步长；换算为推进星历
@@ -279,8 +290,10 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个推运�
     1.0 天；
   - `max_events` 默认 `1024`；
   - `progression` 与 `SecondaryProgressionOptions` 相同（默认 1 天 =
-    1 回归年）；目标早于本命时是否允许由
-    `progression.allow_converse` 控制。
+     1 回归年）；目标早于本命时是否允许由
+     `progression.allow_converse` 控制；
+  - `aspect_orbs` 传入精确相位搜索，默认只启用主相位，为次相位赋值
+     后加入搜索；它不按容许度截断事件。
 - 计算：先把目标起止 TDB 映射为推进 TDB 范围，按上述推进步长调用
   `find_transit_aspects` 求精确事件，再把每个推进时刻反算为目标日期：
   `age = (progressed - natal) / days_per_year`，
@@ -302,17 +315,17 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个推运�
 由已建本命盘与目标时刻派生太阳弧方向结果：
 
 - 选项 `SolarArcOptions`：`days_per_year` 默认 `1.0`、`year_days` 默认
-  `365.2422`，压缩率与次限推运相同；`aspect_orbs` 默认沿用本命盘五项
-  主要相位容许度。目标早于本命按次限默认规则返回错误，本轮不提供逆向
-  太阳弧；
+  `365.2422`，压缩率与次限推运相同；`aspect_orbs` 默认沿用本命盘的
+  主相位容许度，为次相位赋值即可启用。目标早于本命按次限默认规则
+  返回错误，本轮不提供逆向太阳弧；
 - 计算：先用次限压缩率求推进 TDB（结果保存为 `moment`），再由同一
   provider 在推进 TDB 求太阳视黄经；太阳弧为
   `normalize(推进太阳 − 本命太阳)`（[0, 360)）；
 - 结果 `SolarArcChart`：`arc_deg` 为太阳弧，`bodies` 按 `kBodyOrder`
   排列，方向星曜黄经统一为 `normalize(本命黄经 + arc_deg)`，按方向黄经求
   热带星座/度数、按本命宫头求宫位；`aspects` 只含方向十曜→本命十曜的
-  10×10 主要相位（含同曜组合），记录双方星体、相位类型、精确相位角、
-  实际角距与容许度误差；
+  10×10 已启用相位（默认主相位，含同曜组合），记录双方星体、相位类型、
+  精确相位角、实际角距与容许度误差；
 - 不保留或重算方向星体的速度/逆行，不生成方向自身上升/中天、宫头，
   不含方向星体之间的相位、日期范围搜索或应用盘种；
 - 本命十曜黄经或宫头非有限、容许度非法、目标早于本命、星历失败或宫头
@@ -326,14 +339,15 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个推运�
 
 `western::find_solar_arc_aspects(provider, natal, directed_body,
 start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳弧方向
-星体对本命十曜的精确主要相位时刻：
+星体对本命十曜的精确相位时刻（默认主要相位）：
 
 - 选项 `SolarArcSearchOptions`：`sample_days` 默认 `10.0`，是目标日期的
   采样步长，换算为推进星历步长
   `sample_days * days_per_year / year_days` 后必须为正且不超过 1 天；
   `max_events` 默认 `1024`；`days_per_year` 默认 `1.0`、`year_days`
-  默认 `365.2422`，与太阳弧盘压缩率相同。目标日期不得早于本命，不提供
-  逆向太阳弧搜索；
+  默认 `365.2422`，与太阳弧盘压缩率相同；`aspect_orbs` 默认只启用主
+  相位，为次相位赋值后加入搜索。目标日期不得早于本命，不提供逆向
+  太阳弧搜索；
 - 计算：固定方向星体 k 后，本命星体 i 的相位要求太阳弧
   `arc = natal_i ± aspect − natal_k`，对应推进太阳目标黄经
   `natal_sun + arc`。实现把合成十曜黄经设为
@@ -356,9 +370,9 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
 `western::build_relationship_chart(base, partner, options)` 由两张已建
 本命盘派生关系盘（合盘）领域结果，不调用星历、不重算或修改任何一方盘：
 
-- 选项 `RelationshipOptions`：`aspect_orbs` 默认沿用本命盘的五项主要
-  相位容许度（合 8°、六合 6°、刑 7°、拱 7°、冲 8°），可由调用方显式
-  覆盖；
+- 选项 `RelationshipOptions`：`aspect_orbs` 默认沿用本命盘的主相位
+  容许度（合 8°、六合 6°、刑 7°、拱 7°、冲 8°），可由调用方显式
+  覆盖；为次相位赋值即启用对应次相位；
 - 结果 `RelationshipChart`：`base_bodies`/`partner_bodies` 各按
   `kBodyOrder` 排列，保留该方 `ecliptic`、`zodiac`、速度与逆行，并新增
   `other_house`——base 星体按 partner 宫头求宫位、partner 星体按 base
@@ -382,9 +396,9 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
 `western::build_composite_chart(base, partner, options)` 由两张已建本命盘
 派生组合中点盘；不调用星历、不修改双方盘：
 
-- 选项 `CompositeOptions`：`aspect_orbs` 默认沿用本命盘五项主要相位
-  容许度；`reference_place` 为空时使用默认中点宫头法，有值时使用参考
-  地点宫头法（见下）；
+- 选项 `CompositeOptions`：`aspect_orbs` 默认沿用本命盘主相位容许度，
+  次相位可显式启用；`reference_place` 为空时使用默认中点宫头法，有值
+  时使用参考地点宫头法（见下）；
 - 星曜：`CompositeChart::bodies` 按 `kBodyOrder` 排列，每颗取双方对应
   黄经的较短弧中点（`|a−b| > 180°` 时减去 180°；角距恰为 180° 时取归一化
   算术平均）；含 `longitude_deg`、`zodiac` 与按合成宫头判定的 `house`；
@@ -688,7 +702,7 @@ const qizheng::western::TransitChart transit =
     *qizheng::western::build_transit_chart(provider, chart, jd_tdb + 30.0);
 // transit.bodies[] 为流年十曜；transit.aspects[] 为流年→本命相位。
 
-// 流年相位范围搜索：单个流年星体在本命十曜中的精确主要相位时刻。
+// 流年相位范围搜索：单个流年星体在本命十曜中的精确相位时刻。
 const auto transit_events = *qizheng::western::find_transit_aspects(
     provider, chart, qizheng::Body::Sun, jd_tdb, jd_tdb + 30.0);
 // transit_events[] 按时间升序；每项含本命星体、相位、瞬时时黄经/角距。
@@ -720,7 +734,7 @@ const qizheng::western::SolarArcChart solar_arc =
     *qizheng::western::build_solar_arc_chart(
         provider, chart, jd_tdb + 30.0 * 365.2422);
 // solar_arc.arc_deg 为太阳弧；bodies[] 为方向十曜并按本命宫头落宫；
-// solar_arc.aspects[] 为方向→本命主要相位。
+// solar_arc.aspects[] 为方向→本命相位；默认主要五项，次相位可选启用。
 
 // 太阳弧相位范围搜索：目标日期范围先映射为推进时段再搜索太阳。
 const auto solar_arc_events =
@@ -741,7 +755,7 @@ const qizheng::western::RelationshipChart relationship =
 const qizheng::western::CompositeChart composite =
     *qizheng::western::build_composite_chart(chart, partner_chart);
 // composite.bodies[] 为合成十曜；composite.houses 为合成宫头；
-// composite.aspects[] 为合成盘内部主要相位。
+// composite.aspects[] 为合成盘内部相位；默认主要五项，次相位可选启用。
 ```
 
 ## 验证与精度
@@ -760,7 +774,16 @@ const qizheng::western::CompositeChart composite =
 - 同一测试还使用桩 provider 的十曜固定视位置与速度：
   - 核对十曜顺序、经度、速度、逆行、星座/度数与宫位；
   - 用 2025-08-01、北京 Placidus 盘核对上/中天与宫头，并覆盖全部五类
-    主要相位、单条相位容许度覆盖、provider 失败和非法请求；
+    主相位与六个可选次相位、单条相位容许度覆盖、provider 失败和非法请求；
+  - 默认仍为 6 条主相位；六个可选容许度全设为 2° 后核对 14 条相位
+    （新增 8 条次相位），逐条核对双方、类型、精确角、实际角距与误差；
+  - 六种次相位分别在隔离桩中核对：其余星体同在 0°、主相位容许度为 0，
+    目标星体置于精确角，每种得到 9 条对应次相位且太阳→太阴数值正确；
+    同时核对 11 个中文名与六个可选容许度的负值错误；
+  - 流年/推运/太阳弧精确搜索默认只返回主相位；半六合容许度设为 1°
+    后，流年 30 天由 4 条增至 8 条（新增 4 条半六合），推运与太阳弧
+    10–12 年各由 1 条增至 2 条（半六合与六合同刻）；三类搜索的负可选
+    容许度均返回错误；
   - 相位选择与自定义容许度见 `western_test.cpp`。
 - 福点（ADR-0064）：以人工盘（升 100°、日 0°、月 90°、赤道地点）核对
   日生 190°、夜生 10°（阈值 `1e-10°`），并核对非法黄赤交角报错。
@@ -927,6 +950,8 @@ const qizheng::western::CompositeChart composite =
 - 相位只看星体黄经，不含上升/中天/宫头；流年相位只算流年十曜→本命
   十曜，不含流年星体之间的相位或流年星体对本命上升/中天/宫头的相位；
   尚未检测入相/出相，也不支持按星体或按相位分别配置容许度；
+- 六种次相位目前只在领域层通过 `AspectOrbs` 显式启用；应用输入界面、
+  盘面筛选与 LAP 仍只用五项主相位，界面与截图不变；
 - 西洋本命盘已进入应用视图与单页；宫位、相位与逆行仍未进入七政四余的
   `Chart`。
 
@@ -938,6 +963,12 @@ const qizheng::western::CompositeChart composite =
   `qizheng_ephemeris` 的同一套 tyme4cpp 章动实现；
 - 参考验证：ERFA 2.0.1（pyerfa）、Swiss Ephemeris 2.10.03 与
   Skyfield 1.55 只用于开发期数值对照，不进入构建依赖、运行路径或数据；
+- 六种次相位的角度名称参考
+  [Astrological aspect](https://en.wikipedia.org/wiki/Astrological_aspect)、
+  [Western astrology](https://en.wikipedia.org/wiki/Western_astrology)
+  与 George Wharton 1683 年的公开文献；只采用几何角定义，公开资料对
+  容许度并无统一值，本项目按调用方显式提供的值启用，不复制软件实现或
+  数据表；
 - Placidus 与整宫制的几何定义按上述半日弧/星座起点公式实现，不复制
   Swiss Ephemeris 或 Moira 的源码、数据或 GPL 资源。
 - Porphyry、Equal、Alcabitius、Campanus、Regiomontanus 的几何定义参考

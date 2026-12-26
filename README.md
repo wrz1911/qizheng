@@ -56,9 +56,9 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 西洋占星共享基础与本命盘领域已实现：地理坐标、IAU 2006 恒星时、
 > 上升/中天、七种宫制（Placidus、整宫制、Porphyry、Equal、Alcabitius、
 > Campanus、Regiomontanus；应用选择器暂仍提供 Placidus/整宫制）、
-> 十曜位置/速度/逆行、星座、主要相位与
+> 十曜位置/速度/逆行、星座、主相位与可选的六种次相位、
 > 落宫；盘种菜单、西洋本命盘单页、应用内时间/地点输入、太阳/太阴返照
-> 与流年双轮页、流年页顶部“流年搜索”日期范围面板（单星体、精确主要
+> 与流年双轮页、流年页顶部“流年搜索”日期范围面板（单星体、精确
 > 相位、分页结果）、次限推运时间键与推运双轮页、次限推运相位范围搜索
 > 领域与推运搜索面板已实现；太阳弧相位范围搜索领域与太阳弧搜索面板已实现；
 > 关系盘（合盘）与
@@ -129,7 +129,8 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 四柱与节气月历法：由地方民用时推算年/月/日/时柱；年柱以立春、月柱以十二节为界；晚子时 NextDay/SameDay 两种规则；节气沿用 tyme4cpp 北京时间口径，年份 2..3000；应用已通过“四柱用时”接入；
 - [x] 西洋占星共享基础：`GeoLocation`、地球定向/IAU 2006 恒星时、真黄赤交角、上升/中天、Placidus、整宫制、Porphyry、Equal、Alcabitius、Campanus、Regiomontanus 七种宫制（新增五种本轮仅进入领域，应用输入面板与 LAP 选择器仍只提供前两种）；
 - [x] 西洋宫制扩展：`HouseSystem` 新增 Porphyry、Equal、Alcabitius、Campanus、Regiomontanus；按公开宫制文献与球面几何自行推导实现，Campanus/Regiomontanus 由卯酉圈/天赤道 30° 分点的位置圈求黄道交点，Alcabitius 由上升点半日弧三分后按赤经投影；保留原 Placidus/整宫制行为与错误策略；领域测试以六组地点（含 65°N、南纬 33.9°）核对全部 12 宫头，阈值 `1e-4°`；三套构建、CTest 与 29 条 LAP 通过；应用仅增加宫制名称映射，选择器与截图不变；见 [ADR-0155](docs/adr/0155-western-house-systems-extension.md)；
-- [x] 西洋本命盘领域：十曜视位置、±0.5 天中心差分速度/逆行、热带星座与度数、主要相位与容许度、宫位落宫；
+- [x] 西洋本命盘领域：十曜视位置、±0.5 天中心差分速度/逆行、热带星座与度数、主相位与可选次相位、容许度、宫位落宫；
+- [x] 西洋相位扩展与可选容许度：`AspectKind` 在原有五项后追加半六合 30°、半刑 45°、五分相 72°、补八分相 135°、补五分相 144°、梅花相 150°；`AspectOrbs` 为六种次相位各增一个默认空的 `std::optional<double>` 字段，赋值非负后参与匹配；流年、次限推运与太阳弧的精确相位搜索选项也接受 `aspect_orbs`，默认仍只搜索主相位，启用后按精确命中返回、不按容许度截断；默认相位集合、应用界面、LAP 与截图不变；领域测试核对默认 6 条、启用后 14 条、六种次相位逐一匹配、三类搜索启用后的结果与非法容许度；见 [ADR-0156](docs/adr/0156-western-secondary-aspects.md)；
 - [x] 西洋返照时刻与时间换算：`western::find_return` 查找太阳/太阴视黄经回到本命黄经的最近时刻；`ut1_jd_from_tdb` 按离线 ΔT 年表求 TDB→UT1；
 - [x] 西洋流年叠盘领域：`western::build_transit_chart` 在已建本命盘上叠加流年时刻的十曜位置/速度/逆行，按本命宫头落宫并列出流年十曜→本命十曜的主要相位；显式流年相位容许度；不计算流年自身角度/宫位、流年星体间相位或相位搜索表；
 - [x] 西洋流年相位范围搜索领域：`western::find_transit_aspects` 对单个流年星体在本命十曜中搜索指定日期范围内的精确主要相位时刻，返回 `TransitAspectEvent`（时间、流年/本命星体、相位、精确角、实际角距与残差）；含起止边界与逆行多次过境，采样步长默认 0.5 天（须不超过 1 天）、事件上限 1024；桩（含水星逆行）与真实 DE440s 测试；不计算流年自身角度/宫位或流年星体间相位；
@@ -253,8 +254,8 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   Placidus、整宫制、Porphyry、Equal、Alcabitius、Campanus、
   Regiomontanus 七种宫头；见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::ChartRequest` / `Chart` / `build_chart(...)`：
-  十曜视位置、速度/逆行、热带星座、主要相位、宫头与落宫；`ChartOptions`
-  显式选择宫制与 `AspectOrbs`；见 [docs/WESTERN.md](docs/WESTERN.md)；
+  十曜视位置、速度/逆行、热带星座、主相位与可选次相位、宫头与落宫；
+  `ChartOptions` 显式选择宫制与 `AspectOrbs`；见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::part_of_fortune(chart)`：由已建西文盘求福点黄经；
   日生用上升＋月－日、夜生用上升＋日－月，日夜按太阳几何高度判定；见
   [docs/WESTERN.md](docs/WESTERN.md)；
@@ -565,6 +566,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0153](docs/adr/0153-qizheng-current-limit-highlight.md)：七政默认当前虚岁高亮大限与年格
 - [ADR-0154](docs/adr/0154-qizheng-current-year-pillar-lunar-month-day.md)：七政当前年柱与农历月日
 - [ADR-0155](docs/adr/0155-western-house-systems-extension.md)：西洋宫制扩展
+- [ADR-0156](docs/adr/0156-western-secondary-aspects.md)：西洋次相位与可选容许度
 - [ADR-0127](docs/adr/0127-qizheng-star-pattern-ring-tip.md)：七政星格外环标签点击提示
 - [ADR-0128](docs/adr/0128-qizheng-shensha-ring-tip.md)：七政神煞环标签点击提示
 - [ADR-0129](docs/adr/0129-qizheng-flow-shensha-ring-tip.md)：七政流年神煞环标签点击提示

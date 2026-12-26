@@ -84,25 +84,42 @@ struct ZodiacPosition {
 [[nodiscard]] std::expected<ZodiacPosition, std::string>
 zodiac_position(double longitude_deg);
 
-/// 西洋本命盘的主要相位类型。
+/// 西洋本命盘的相位类型。
+///
+/// 前五项是原有主要相位；后六项是可选次相位，默认不启用（见
+/// `AspectOrbs` 中对应的可选容许度）。新增项追加在末尾，以保持既有
+/// 枚举值不变。
 enum class AspectKind : std::uint8_t {
     Conjunction,  // 合相 0°
     Sextile,      // 六合 60°
     Square,       // 刑相 90°
     Trine,        // 拱相 120°
     Opposition,   // 冲相 180°
+    SemiSextile,  // 半六合 30°
+    SemiSquare,   // 半刑 45°
+    Quintile,     // 五分相 72°
+    Sesquiquadrate,  // 补八分相 135°
+    Biquintile,   // 补五分相 144°
+    Quincunx,     // 梅花相 150°
 };
 
 [[nodiscard]] std::string_view aspect_name(AspectKind kind) noexcept;
 
-/// 主要相位的容许度（orb），单位度；由调用方显式提供，默认值只是入口
-/// 选项，不是隐式全局偏好。
+/// 相位的容许度（orb），单位度；由调用方显式提供，默认值只是入口选项，
+/// 不是隐式全局偏好。主相位使用 double 字段，始终启用；次相位使用
+/// optional 字段，默认空（不启用），赋非负值后参与匹配与相位搜索。
 struct AspectOrbs {
     double conjunction_deg = 8.0;
     double sextile_deg = 6.0;
     double square_deg = 7.0;
     double trine_deg = 7.0;
     double opposition_deg = 8.0;
+    std::optional<double> semi_sextile_deg;
+    std::optional<double> semi_square_deg;
+    std::optional<double> quintile_deg;
+    std::optional<double> sesquiquadrate_deg;
+    std::optional<double> biquintile_deg;
+    std::optional<double> quincunx_deg;
 };
 
 /// 两颗星曜之间的一条相位；`orb_deg` 是实际角距与精确相位角的绝对差。
@@ -197,8 +214,9 @@ struct Chart {
 /// 由星历 provider 与显式输入构建西洋本命盘。
 ///
 /// 星体位置由 provider 的视地心黄经得到；速度采用 ±0.5 天的中心差分，
-/// 仅用于逆行判断与速度显示。相位先取主要五项，按 `AspectOrbs` 判定；
-/// 若多类相位同时落在容许度内，取角距误差最小者。
+/// 仅用于逆行判断与速度显示。相位默认取主要五项，按 `AspectOrbs` 判定；
+/// 若为六项次相位提供了非负容许度则一并匹配。多类相位同时落在容许度内
+/// 时，取角距误差最小者。
 [[nodiscard]] std::expected<Chart, std::string>
 build_chart(const EphemerisProvider& provider, const ChartRequest& request);
 
@@ -226,7 +244,7 @@ struct TransitBodyPosition {
     std::uint8_t natal_house = 1;
 };
 
-/// 一条流年→本命主要相位；`transit_body` 是流年星体，
+/// 一条流年→本命相位（默认主要五项，次相位需显式启用）；`transit_body` 是流年星体，
 /// `natal_body` 是本命星体。
 struct TransitAspect {
     Body transit_body = Body::Sun;
@@ -260,10 +278,13 @@ build_transit_chart(const EphemerisProvider& provider, const Chart& natal,
 ///
 /// `step_days` 是采样步长（默认 0.5 天，须为正且不超过 1.0 天；更小步长
 /// 更可靠地捕捉逆行回摆）。`max_events` 限制返回事件数（默认 1024），
-/// 超过时返回错误。
+/// 超过时返回错误。`aspect_orbs` 只用于选择启用哪些相位：主相位始终
+/// 启用，次相位默认空（不参与搜索）；搜索仍是精确相位搜索，不按
+/// 容许度截断事件。
 struct TransitSearchOptions {
     double step_days = 0.5;
     std::size_t max_events = 1024;
+    AspectOrbs aspect_orbs{};
 };
 
 /// 一次流年→本命精确相位事件；`jd_tdb` 是相位精确成立的 TDB 时刻。
@@ -279,14 +300,15 @@ struct TransitAspectEvent {
 };
 
 /// 在 `[start_jd_tdb, end_jd_tdb]` 内查找单个流年星体对本命十曜的精确
-/// 主要相位时刻。
+/// 相位时刻。
 ///
-/// 对本命十曜的每颗星与五项主要相位分别搜索目标黄经：合相、冲相各一个
-/// 目标，六合、刑、拱各两个带符号目标；不按容许度截断，事件在精确命中
-/// 时刻返回（`orb_deg` 为根求解后的残差）。只支持 `kBodyOrder` 中十曜为
+/// 默认只搜索五项主要相位；`aspect_orbs` 中赋了非负值的次相位也会加入。
+/// 对本命十曜的每颗星与每个已启用相位分别搜索目标黄经：0°、180° 各一个
+/// 目标，其余角度各两个带符号目标；不按容许度截断，事件在精确命中时刻
+/// 返回（`orb_deg` 为根求解后的残差）。只支持 `kBodyOrder` 中十曜为
 /// 流年体；流年星体自身宫位/角度、流年星体之间的相位和日期以外的筛选
-/// 不在本函数范围。时间或本命黄经非有限、日期倒置、选项非法（含步长超过
-/// 1.0 天）、provider 失败或事件数超过 `max_events` 时返回错误。
+/// 不在本函数范围。时间或本命黄经非有限、日期倒置、选项或容许度非法
+/// （含步长超过 1.0 天）、provider 失败或事件数超过 `max_events` 时返回错误。
 [[nodiscard]] std::expected<std::vector<TransitAspectEvent>, std::string>
 find_transit_aspects(const EphemerisProvider& provider, const Chart& natal,
                      Body transit_body, double start_jd_tdb,
@@ -311,7 +333,8 @@ struct RelationshipBodyPosition {
     std::uint8_t other_house = 1;
 };
 
-/// 一条 base → partner 的跨盘主要相位。
+/// 一条 base → partner 的跨盘相位；默认主要五项，次相位可经 `AspectOrbs`
+/// 启用。
 struct RelationshipAspect {
     Body base_body = Body::Sun;
     Body partner_body = Body::Sun;
@@ -371,7 +394,7 @@ struct CompositeBodyPosition {
 };
 
 /// 组合中点盘结果：星曜按 `kBodyOrder` 排列，宫头按 1..12 宫排列；
-/// `aspects` 为合成盘内部的全部主要相位。中点宫头法下 `angles` 的上升/
+/// `aspects` 为合成盘内部的全部已启用相位（默认主要五项）。中点宫头法下 `angles` 的上升/
 /// 中天取合成第一宫与第十宫宫头；参考地点宫头法下 `angles` 为参考地点上
 /// 由合成中天反推的实际上升与中天（Placidus 与第 1/10 宫头一致，整宫制
 /// 的第一宫宫头仍取上升所在星座起点）。
@@ -439,11 +462,12 @@ secondary_progression_moment(
 /// `progression.days_per_year / progression.year_days` 换算为推进时段，
 /// 再沿用 `find_transit_aspects` 的推进星历时间搜索。换算后的推进步长
 /// 必须为正且不超过 1.0 天。`progression.allow_converse` 控制是否允许
-/// 目标范围早于本命。
+/// 目标范围早于本命。`aspect_orbs` 传入精确相位搜索，默认只启用主相位。
 struct ProgressionSearchOptions {
     double sample_days = 10.0;
     std::size_t max_events = 1024;
     SecondaryProgressionOptions progression{};
+    AspectOrbs aspect_orbs{};
 };
 
 /// 一次次限推运→本命精确相位事件。
@@ -464,7 +488,8 @@ struct ProgressionAspectEvent {
 };
 
 /// 在目标日期范围 `[start_jd_tdb, end_jd_tdb]` 内查找单个次限推运星体对
-/// 本命十曜的精确主要相位时刻。
+/// 本命十曜的精确相位时刻；默认只搜索主要五项，`aspect_orbs` 中的次相位
+/// 可显式启用。
 ///
 /// 先用 `secondary_progression_moment` 把目标起止日期映射为推进 TDB 范围，
 /// 再以换算后的推进步长复用流年精确相位搜索，最后把每个事件的推进时刻
@@ -496,7 +521,7 @@ struct SolarArcBodyPosition {
     std::uint8_t natal_house = 1;
 };
 
-/// 一条太阳弧方向→本命主要相位；`directed_body` 是方向星曜，
+/// 一条太阳弧方向→本命相位（默认主要五项，次相位需显式启用）；`directed_body` 是方向星曜，
 /// `natal_body` 是本命星曜。
 struct SolarArcAspect {
     Body directed_body = Body::Sun;
@@ -541,6 +566,7 @@ struct SolarArcSearchOptions {
     std::size_t max_events = 1024;
     double days_per_year = 1.0;
     double year_days = 365.2422;
+    AspectOrbs aspect_orbs{};
 };
 
 /// 一次次限太阳弧方向→本命精确相位事件。
@@ -563,7 +589,8 @@ struct SolarArcAspectEvent {
 };
 
 /// 在目标日期范围 `[start_jd_tdb, end_jd_tdb]` 内查找单个太阳弧方向星体
-/// 对本命十曜的精确主要相位时刻。
+/// 对本命十曜的精确相位时刻；默认只搜索主要五项，`aspect_orbs` 中的次相位
+/// 可显式启用。
 ///
 /// 对固定方向星体 k，目标本命星 i 的相位在太阳弧满足
 /// `natal_i ± aspect − natal_k` 时成立；通过把目标换算为推进太阳的

@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <iterator>
 #include <numbers>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -309,10 +310,46 @@ constexpr std::array<ExpectedAspect, 6> kStubAspects = {{
      qizheng::western::AspectKind::Opposition, 180.0, 173.0, 7.0},
 }};
 
+// Same stub chart with all six optional minor aspect orbs set to 2.0°.
+constexpr std::array<ExpectedAspect, 14> kStubExtendedAspects = {{
+    {qizheng::Body::Sun, qizheng::Body::Moon,
+     qizheng::western::AspectKind::Quincunx, 150.0, 151.0, 1.0},
+    {qizheng::Body::Sun, qizheng::Body::Mercury,
+     qizheng::western::AspectKind::Trine, 120.0, 119.0, 1.0},
+    {qizheng::Body::Sun, qizheng::Body::Jupiter,
+     qizheng::western::AspectKind::SemiSextile, 30.0, 28.0, 2.0},
+    {qizheng::Body::Sun, qizheng::Body::Neptune,
+     qizheng::western::AspectKind::Quintile, 72.0, 71.0, 1.0},
+    {qizheng::Body::Moon, qizheng::Body::Mercury,
+     qizheng::western::AspectKind::SemiSextile, 30.0, 32.0, 2.0},
+    {qizheng::Body::Moon, qizheng::Body::Jupiter,
+     qizheng::western::AspectKind::Opposition, 180.0, 179.0, 1.0},
+    {qizheng::Body::Venus, qizheng::Body::Uranus,
+     qizheng::western::AspectKind::Square, 90.0, 90.0, 0.0},
+    {qizheng::Body::Mars, qizheng::Body::Saturn,
+     qizheng::western::AspectKind::Conjunction, 0.0, 2.0, 2.0},
+    {qizheng::Body::Mars, qizheng::Body::Neptune,
+     qizheng::western::AspectKind::SemiSextile, 30.0, 30.0, 0.0},
+    {qizheng::Body::Mars, qizheng::Body::Pluto,
+     qizheng::western::AspectKind::Biquintile, 144.0, 143.0, 1.0},
+    {qizheng::Body::Jupiter, qizheng::Body::Pluto,
+     qizheng::western::AspectKind::Quintile, 72.0, 74.0, 2.0},
+    {qizheng::Body::Saturn, qizheng::Body::Neptune,
+     qizheng::western::AspectKind::SemiSextile, 30.0, 32.0, 2.0},
+    {qizheng::Body::Uranus, qizheng::Body::Pluto,
+     qizheng::western::AspectKind::Sextile, 60.0, 64.0, 4.0},
+    {qizheng::Body::Neptune, qizheng::Body::Pluto,
+     qizheng::western::AspectKind::Opposition, 180.0, 173.0, 7.0},
+}};
+
 class StubProvider final : public qizheng::EphemerisProvider {
 public:
     bool fail_pluto = false;
     bool fail_sun = false;
+    std::array<double, qizheng::western::kBodyCount> longitudes =
+        kStubLongitudes;
+    std::array<double, qizheng::western::kBodyCount> speeds =
+        kStubSpeeds;
 
     std::expected<qizheng::StateVector, std::string>
     barycentric_state(qizheng::Body, double) const override {
@@ -333,8 +370,8 @@ public:
             return std::unexpected("stub body is not supported");
         }
         const double longitude = normalize_degrees(
-            kStubLongitudes[index] +
-            kStubSpeeds[index] * (jd_tdb - kStubBaseJd));
+            longitudes[index] +
+            speeds[index] * (jd_tdb - kStubBaseJd));
         return qizheng::EclipticPosition{longitude, 0.0, 1.0};
     }
 
@@ -590,13 +627,25 @@ int main() {
         !qizheng::western::zodiac_sign_id(
              static_cast<qizheng::western::ZodiacSign>(99))
              .empty() ||
-        qizheng::western::aspect_name(
-            qizheng::western::AspectKind::Conjunction) != "合相" ||
         !qizheng::western::aspect_name(
              static_cast<qizheng::western::AspectKind>(99))
              .empty()) {
-        std::puts("zodiac or aspect name mismatch");
+        std::puts("zodiac or unknown aspect name mismatch");
         ++failures;
+    }
+    constexpr std::array<std::string_view, 11> kAspectNames = {
+        "合相",   "六合",     "刑相",     "拱相",
+        "冲相",   "半六合",   "半刑",     "五分相",
+        "补八分相", "补五分相", "梅花相",
+    };
+    for (std::size_t index = 0; index < kAspectNames.size(); ++index) {
+        const auto kind =
+            static_cast<qizheng::western::AspectKind>(index);
+        if (qizheng::western::aspect_name(kind) !=
+            kAspectNames[index]) {
+            std::fprintf(stderr, "aspect %zu name mismatch\n", index);
+            ++failures;
+        }
     }
 
     struct ZodiacCase {
@@ -748,6 +797,114 @@ int main() {
                    })) {
         std::puts("custom aspect orb kept a sextile");
         ++failures;
+    }
+
+    qizheng::western::ChartOptions extended_options;
+    extended_options.aspect_orbs.semi_sextile_deg = 2.0;
+    extended_options.aspect_orbs.semi_square_deg = 2.0;
+    extended_options.aspect_orbs.quintile_deg = 2.0;
+    extended_options.aspect_orbs.sesquiquadrate_deg = 2.0;
+    extended_options.aspect_orbs.biquintile_deg = 2.0;
+    extended_options.aspect_orbs.quincunx_deg = 2.0;
+    const auto extended_chart = qizheng::western::build_chart(
+        provider,
+        qizheng::western::ChartRequest{
+            kStubBaseJd, 2460889.0000007767, 2460889.0008007409,
+            beijing, extended_options});
+    if (!extended_chart) {
+        std::fprintf(stderr, "extended aspect chart: %s\n",
+                     extended_chart.error().c_str());
+        ++failures;
+    } else if (extended_chart->aspects.size() !=
+               kStubExtendedAspects.size()) {
+        std::fprintf(stderr, "extended aspect count %zu (want %zu)\n",
+                     extended_chart->aspects.size(),
+                     kStubExtendedAspects.size());
+        ++failures;
+    } else {
+        for (std::size_t index = 0;
+             index < kStubExtendedAspects.size(); ++index) {
+            const auto& actual = extended_chart->aspects[index];
+            const auto& expected = kStubExtendedAspects[index];
+            if (actual.first != expected.first ||
+                actual.second != expected.second ||
+                actual.kind != expected.kind ||
+                !near_abs(actual.exact_angle_deg,
+                          expected.exact_angle_deg, 1e-9) ||
+                !near_abs(actual.separation_deg,
+                          expected.separation_deg, 1e-9) ||
+                !near_abs(actual.orb_deg, expected.orb_deg, 1e-9)) {
+                std::fprintf(stderr,
+                             "extended aspect %zu mismatch\n", index);
+                ++failures;
+            }
+        }
+    }
+
+    struct MinorAspectCase {
+        qizheng::western::AspectKind kind;
+        double exact_angle_deg;
+        std::optional<double> qizheng::western::AspectOrbs::*field;
+    };
+    constexpr std::array<MinorAspectCase, 6> kMinorAspectCases = {{
+        {qizheng::western::AspectKind::SemiSextile, 30.0,
+         &qizheng::western::AspectOrbs::semi_sextile_deg},
+        {qizheng::western::AspectKind::SemiSquare, 45.0,
+         &qizheng::western::AspectOrbs::semi_square_deg},
+        {qizheng::western::AspectKind::Quintile, 72.0,
+         &qizheng::western::AspectOrbs::quintile_deg},
+        {qizheng::western::AspectKind::Sesquiquadrate, 135.0,
+         &qizheng::western::AspectOrbs::sesquiquadrate_deg},
+        {qizheng::western::AspectKind::Biquintile, 144.0,
+         &qizheng::western::AspectOrbs::biquintile_deg},
+        {qizheng::western::AspectKind::Quincunx, 150.0,
+         &qizheng::western::AspectOrbs::quincunx_deg},
+    }};
+    for (const auto& test : kMinorAspectCases) {
+        qizheng::western::ChartOptions options;
+        options.aspect_orbs.conjunction_deg = 0.0;
+        options.aspect_orbs.sextile_deg = 0.0;
+        options.aspect_orbs.square_deg = 0.0;
+        options.aspect_orbs.trine_deg = 0.0;
+        options.aspect_orbs.opposition_deg = 0.0;
+        options.aspect_orbs.*(test.field) = 1.0;
+        StubProvider minor_provider;
+        minor_provider.longitudes.fill(0.0);
+        minor_provider.speeds.fill(0.0);
+        minor_provider.longitudes[1] = test.exact_angle_deg;
+        const auto minor_chart = qizheng::western::build_chart(
+            minor_provider,
+            qizheng::western::ChartRequest{
+                kStubBaseJd, 2460889.0000007767,
+                2460889.0008007409, beijing, options});
+        if (!minor_chart) {
+            std::fprintf(stderr, "minor aspect chart: %s\n",
+                         minor_chart.error().c_str());
+            ++failures;
+            continue;
+        }
+        std::size_t matches = 0;
+        bool saw_pair = false;
+        for (const auto& aspect : minor_chart->aspects) {
+            if (aspect.kind != test.kind) {
+                continue;
+            }
+            ++matches;
+            if (aspect.first == qizheng::Body::Sun &&
+                aspect.second == qizheng::Body::Moon &&
+                near_abs(aspect.exact_angle_deg, test.exact_angle_deg,
+                         1e-9) &&
+                near_abs(aspect.separation_deg, test.exact_angle_deg,
+                         1e-9) &&
+                near_abs(aspect.orb_deg, 0.0, 1e-9)) {
+                saw_pair = true;
+            }
+        }
+        if (matches != 9 || !saw_pair) {
+            std::fprintf(stderr, "minor aspect case %d mismatch\n",
+                         static_cast<int>(test.kind));
+            ++failures;
+        }
     }
 
     qizheng::western::ChartOptions whole_sign_options;
@@ -1167,6 +1324,55 @@ int main() {
             std::puts("transit range search forward mismatch");
             ++failures;
         }
+        qizheng::western::TransitSearchOptions minor_search;
+        minor_search.aspect_orbs.semi_sextile_deg = 1.0;
+        const auto minor_forward =
+            qizheng::western::find_transit_aspects(
+                provider, *chart, qizheng::Body::Sun, kStubBaseJd,
+                kStubBaseJd + 30.0, minor_search);
+        if (!minor_forward || minor_forward->size() != 8) {
+            std::puts("transit range search minor aspect count mismatch");
+            ++failures;
+        } else {
+            constexpr std::array<double, 4> kMinorTimes = {
+                2.105263157895, 9.473684210526,
+                11.578947368421, 23.157894736842,
+            };
+            constexpr std::array<qizheng::Body, 4> kMinorBodies = {
+                qizheng::Body::Jupiter, qizheng::Body::Saturn,
+                qizheng::Body::Mars, qizheng::Body::Venus,
+            };
+            std::size_t minor_count = 0;
+            for (const auto& event : *minor_forward) {
+                if (event.kind !=
+                    qizheng::western::AspectKind::SemiSextile) {
+                    continue;
+                }
+                if (minor_count >= kMinorTimes.size() ||
+                    !near_abs(event.jd_tdb - kStubBaseJd,
+                              kMinorTimes[minor_count], 1e-5) ||
+                    event.natal_body != kMinorBodies[minor_count] ||
+                    !near_abs(event.exact_angle_deg, 30.0, 1e-9) ||
+                    event.orb_deg > 1e-4) {
+                    std::fprintf(stderr,
+                                 "transit minor event %zu mismatch\n",
+                                 minor_count);
+                    ++failures;
+                }
+                ++minor_count;
+            }
+            if (minor_count != kMinorTimes.size()) {
+                std::puts("transit minor event count mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::TransitSearchOptions bad_minor_search;
+        bad_minor_search.aspect_orbs.semi_sextile_deg = -1.0;
+        failures += expect_error(
+            "transit range search negative optional orb",
+            qizheng::western::find_transit_aspects(
+                provider, *chart, qizheng::Body::Sun, kStubBaseJd,
+                kStubBaseJd + 30.0, bad_minor_search));
         const auto backward = qizheng::western::find_transit_aspects(
             provider, *chart, qizheng::Body::Mercury, kStubBaseJd,
             kStubBaseJd + 30.0);
@@ -1297,6 +1503,50 @@ int main() {
             std::puts("progression range search forward mismatch");
             ++failures;
         }
+        qizheng::western::ProgressionSearchOptions minor_options;
+        minor_options.aspect_orbs.semi_sextile_deg = 1.0;
+        const auto minor =
+            qizheng::western::find_progression_aspects(
+                provider, *chart, qizheng::Body::Sun,
+                kStubBaseJd + 10.0 * 365.2422,
+                kStubBaseJd + 12.0 * 365.2422, minor_options);
+        if (!minor || minor->size() != 2) {
+            std::puts("progression range search minor count mismatch");
+            ++failures;
+        } else {
+            bool saw_minor = false;
+            bool saw_major = false;
+            for (const auto& event : *minor) {
+                if (!near_abs(event.jd_tdb,
+                              kStubBaseJd + 4229.120210526316,
+                              1e-3)) {
+                    std::puts("progression minor time mismatch");
+                    ++failures;
+                }
+                if (event.kind ==
+                    qizheng::western::AspectKind::SemiSextile) {
+                    saw_minor =
+                        event.natal_body == qizheng::Body::Mars;
+                }
+                if (event.kind ==
+                    qizheng::western::AspectKind::Sextile) {
+                    saw_major =
+                        event.natal_body == qizheng::Body::Neptune;
+                }
+            }
+            if (!saw_minor || !saw_major) {
+                std::puts("progression minor event mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::ProgressionSearchOptions bad_minor_options;
+        bad_minor_options.aspect_orbs.semi_sextile_deg = -1.0;
+        failures += expect_error(
+            "progression range search negative optional orb",
+            qizheng::western::find_progression_aspects(
+                provider, *chart, qizheng::Body::Sun,
+                kStubBaseJd + 10.0 * 365.2422,
+                kStubBaseJd + 12.0 * 365.2422, bad_minor_options));
 
         qizheng::western::ProgressionSearchOptions converse_options;
         converse_options.progression.allow_converse = true;
@@ -1445,6 +1695,50 @@ int main() {
             std::puts("solar arc range search forward mismatch");
             ++failures;
         }
+        qizheng::western::SolarArcSearchOptions minor_options;
+        minor_options.aspect_orbs.semi_sextile_deg = 1.0;
+        const auto minor =
+            qizheng::western::find_solar_arc_aspects(
+                provider, *chart, qizheng::Body::Sun,
+                kStubBaseJd + 10.0 * 365.2422,
+                kStubBaseJd + 12.0 * 365.2422, minor_options);
+        if (!minor || minor->size() != 2) {
+            std::puts("solar arc range search minor count mismatch");
+            ++failures;
+        } else {
+            bool saw_minor = false;
+            bool saw_major = false;
+            for (const auto& event : *minor) {
+                if (!near_abs(event.jd_tdb,
+                              kStubBaseJd + 4229.120210526316,
+                              1e-3)) {
+                    std::puts("solar arc minor time mismatch");
+                    ++failures;
+                }
+                if (event.kind ==
+                    qizheng::western::AspectKind::SemiSextile) {
+                    saw_minor =
+                        event.natal_body == qizheng::Body::Mars;
+                }
+                if (event.kind ==
+                    qizheng::western::AspectKind::Sextile) {
+                    saw_major =
+                        event.natal_body == qizheng::Body::Neptune;
+                }
+            }
+            if (!saw_minor || !saw_major) {
+                std::puts("solar arc minor event mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::SolarArcSearchOptions bad_minor_options;
+        bad_minor_options.aspect_orbs.semi_sextile_deg = -1.0;
+        failures += expect_error(
+            "solar arc range search negative optional orb",
+            qizheng::western::find_solar_arc_aspects(
+                provider, *chart, qizheng::Body::Sun,
+                kStubBaseJd + 10.0 * 365.2422,
+                kStubBaseJd + 12.0 * 365.2422, bad_minor_options));
 
         const auto moon =
             qizheng::western::find_solar_arc_aspects(
@@ -2387,6 +2681,24 @@ int main() {
     failures += expect_error(
         "negative aspect orb",
         qizheng::western::build_chart(provider, bad_orb_request));
+    constexpr std::array<
+        std::optional<double> qizheng::western::AspectOrbs::*, 6>
+        kMinorOrbFields = {
+            &qizheng::western::AspectOrbs::semi_sextile_deg,
+            &qizheng::western::AspectOrbs::semi_square_deg,
+            &qizheng::western::AspectOrbs::quintile_deg,
+            &qizheng::western::AspectOrbs::sesquiquadrate_deg,
+            &qizheng::western::AspectOrbs::biquintile_deg,
+            &qizheng::western::AspectOrbs::quincunx_deg,
+        };
+    for (const auto field : kMinorOrbFields) {
+        auto bad_minor_request = stub_request;
+        bad_minor_request.options.aspect_orbs.*field = -1.0;
+        failures += expect_error(
+            "negative optional aspect orb",
+            qizheng::western::build_chart(provider,
+                                          bad_minor_request));
+    }
     auto bad_latitude_request = stub_request;
     bad_latitude_request.location.latitude_deg = 90.0;
     failures += expect_error(

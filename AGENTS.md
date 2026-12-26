@@ -427,9 +427,20 @@ ctest --test-dir build-app --output-on-failure
   `qizheng.jpl`；测试见 `qizheng.western` 与
   [docs/WESTERN.md](docs/WESTERN.md)；
 - 已实现西洋本命盘领域：十曜（日、月、水、金、火、木、土、天王、海王、
-  冥王）视位置、±0.5 天中心差分速度与逆行、热带星座/度数、主要相位与
-  `AspectOrbs`、宫头到落宫、`ChartRequest`/`Chart`/`build_chart`；
+  冥王）视位置、±0.5 天中心差分速度与逆行、热带星座/度数、主相位与
+  可选次相位、`AspectOrbs`、宫头到落宫、`ChartRequest`/`Chart`/`build_chart`；
   测试见 `qizheng.western`；见 [docs/WESTERN.md](docs/WESTERN.md)；
+- 已实现西洋相位扩展与可选容许度：`AspectKind` 保留原有五项并在末尾
+  追加半六合 30°、半刑 45°、五分相 72°、补八分相 135°、补五分相 144°、
+  梅花相 150°；`AspectOrbs` 新增六个默认空的
+  `std::optional<double>` 字段（半六合/半刑/五分相/补八分相/补五分相/
+  梅花相），赋值有限且非负后参与匹配；`build_chart`、流年/推运/太阳弧/
+  关系/组合的相位匹配与命中优先规则随之支持次相位。流年、次限推运、
+  太阳弧的精确相位搜索选项（`TransitSearchOptions`/*
+  `ProgressionSearchOptions`/`SolarArcSearchOptions`）各增加
+  `aspect_orbs`，默认仍只搜索主相位；给定次相位容许度后将其加入精确
+  搜索目标，不按该值截断事件。默认相位集合、应用界面、LAP 与截图不变；
+  见 [ADR-0156](docs/adr/0156-western-secondary-aspects.md)；
 - 已实现西洋福点：`western::part_of_fortune(const Chart&)` 按日生
   上升+月−日、夜生上升+日−月求福点，日夜按太阳几何高度判定；校验日月
   位置、真黄赤交角、GAST、地点与上升点；测试见 `qizheng.western`；
@@ -451,8 +462,9 @@ ctest --test-dir build-app --output-on-failure
   主要相位；详见下面项目记忆；
 - 已实现西洋流年相位范围搜索领域：`TransitSearchOptions`/
   `TransitAspectEvent` 与 `find_transit_aspects`；在 `[start,end]` 内对
-  单个流年星体搜索相对本命十曜的五项主要相位精确命中时刻（合/冲各一目标，
-  六合/刑/拱各两个带符号目标），含逆行多次过境、起止边界与区间二分；
+  单个流年星体搜索相对本命十曜的精确相位命中时刻（默认五项主要相位：
+  合/冲各一目标，六合/刑/拱各两个带符号目标；`aspect_orbs` 为次相位
+  赋值后一并加入），含逆行多次过境、起止边界与区间二分；
   `step_days` 默认 0.5 天（须 ≤1 天）、`max_events` 默认 1024；桩与真实
   DE440s 测试；应用层面板由 ADR-0054 接入；详见下面项目记忆；
 - 已实现应用西洋流年双轮盘：盘种菜单固定六项中的“流年”（LAP/CLI 标识
@@ -643,6 +655,11 @@ ctest --test-dir build-app --output-on-failure
   Regiomontanus（ADR-0155）；尚未实现 Koch、Morinus、Topocentric、
   Equal(MC) 等其余宫制，应用输入面板的宫制选择器仍只有
   Placidus/整宫制；
+- 西洋相位领域已扩为 11 种（ADR-0156）：主相位五项始终启用，半六合/
+  半刑/五分相/补八分相/补五分相/梅花相六项由默认空的
+  `AspectOrbs` 可选字段启用；三类精确相位搜索选项可接收同一容许度
+  配置，默认仍只搜索主相位。应用界面与 LAP 仍只使用主相位；入相/出相、
+  按星体/相位组合的容许度与按盘种覆写尚未实现；
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、
   强弱评价，以及大限虚岁到具体
@@ -696,6 +713,29 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋次相位与可选容许度（2026-12-26，已实现）**：
+  第三方缺口对照把“扩到 11 种相位”列为 P0，原有领域只有五项主相位。
+  公开资料给出六种次相位的几何角：半六合 30°、半刑 45°、五分相 72°、
+  补八分相 135°、补五分相 144°、梅花相 150°；容许度没有统一标准，
+  不同传统与星体口径不同，因此只采用几何角、不设置次相位默认容许度、
+  不导入任何软件的相位/容许度表。`AspectKind` 在原有五项后追加六项，
+  `AspectOrbs` 新增六个默认空的 `std::optional<double>`；匹配只检查
+  已启用项并沿用最小误差规则，默认输出不变，主相位仍先于次相位。
+  `TransitSearchOptions`、`ProgressionSearchOptions`、
+  `SolarArcSearchOptions` 各追加 `aspect_orbs`，精确搜索只把已启用
+  相位加入目标，不用容许度截断事件。应用只补 `aspect_color` 的
+  `default` 以避免严格构建警告，不改界面、LAP 或截图。测试核对默认
+  6 条、启用后 14 条、六种次相位逐一匹配、三类搜索启用后的结果与
+  非法值；三套构建零警告、CTest（18/18、19/19、19/19）与全部 29 条
+  LAP 通过。来源：
+  `include/qizheng/western.hpp`、`src/western.cpp`、
+  `tests/western_test.cpp`、`app/src/western_page.cpp`；
+  公开定义见
+  [Astrological aspect](https://en.wikipedia.org/wiki/Astrological_aspect)、
+  [Western astrology](https://en.wikipedia.org/wiki/Western_astrology)
+  与 George Wharton（1683）的公开文献；决定见
+  [ADR-0156](docs/adr/0156-western-secondary-aspects.md) 与
+  `docs/WESTERN.md`。
 - **西洋宫制扩展（2026-12-26，已实现）**：
   第三方缺口对照的 P0 基础项先从多宫制开始；现有
   `HouseSystem` 只有 Placidus/整宫制。新增 Porphyry、Equal、Alcabitius、
@@ -2424,11 +2464,12 @@ ctest --test-dir build-app --output-on-failure
   [ERFA](https://github.com/liberfa/erfa)、
   [Swiss Ephemeris](https://www.astro.com/swisseph/)（仅开发期对照）。
 - **西洋本命盘领域（2026-12-25，已实现）**：十曜使用现有 JPL provider
-  的视地心黄经；五类主要相位为本项目定义，默认容许度合 8°、六合 6°、
+  的视地心黄经；当时五类主要相位为本项目定义，默认容许度合 8°、六合 6°、
   刑 7°、拱 7°、冲 8°，可由 `AspectOrbs` 显式覆盖，不复制 Moira 的
   `aspects_orb` 配置。速度使用 TDB ±0.5 天中心差分；落宫由相邻宫头的
   前向黄道弧判断。桩 provider 测试覆盖顺序/经度/速度/逆行/星座/宫位/
   相位/错误路径；真实星历位置与天王/海王/冥王已有 Skyfield/DE440s 参照。
+  六种次相位与可选容许度由 ADR-0156 追加，默认仍只启用原五项。
 - **盘种菜单与西洋本命盘单页（2026-12-25，已实现）**：libliui 的
   `MenuButton` 只有 measure/draw，没有公开点击命中；菜单项使用
   `Menu` 的 `measure_menu`、`menu_item_rect` 与 `hit_menu`。因此外壳
@@ -3563,4 +3604,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0153](docs/adr/0153-qizheng-current-limit-highlight.md)
 - [ADR-0154](docs/adr/0154-qizheng-current-year-pillar-lunar-month-day.md)
 - [ADR-0155](docs/adr/0155-western-house-systems-extension.md)
+- [ADR-0156](docs/adr/0156-western-secondary-aspects.md)
 - [NOTICE.md](NOTICE.md)

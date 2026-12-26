@@ -166,6 +166,7 @@ struct PlacedLabel {
         case western::AspectKind::Square: return rgb(0xcf5e4d);
         case western::AspectKind::Trine: return rgb(0x3e9468);
         case western::AspectKind::Opposition: return rgb(0x805eb8);
+        default: break;
     }
     return rgb(0x8791a8);
 }
