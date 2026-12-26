@@ -2138,6 +2138,96 @@ int main() {
                         "comparison shell body tip did not clear");
                     ++failures;
                 }
+                const auto ring_xy =
+                    [&](const qizheng::app::WesternViewModel& chart,
+                        float page_cx, double longitude,
+                        double factor) {
+                        double theta = std::fmod(
+                            270.0 + chart.chart.angles.ascendant_deg -
+                                longitude,
+                            360.0);
+                        if (theta < 0.0) {
+                            theta += 360.0;
+                        }
+                        const double theta_rad =
+                            theta *
+                            3.14159265358979323846 / 180.0;
+                        const float cx =
+                            area.x + viewport.x +
+                            page_cx * viewport.scale;
+                        const float cy =
+                            area.y + viewport.y +
+                            330.0f * viewport.scale;
+                        const float marker_radius =
+                            235.0f * static_cast<float>(factor) *
+                            viewport.scale;
+                        return std::pair{
+                            cx + marker_radius *
+                                     static_cast<float>(
+                                         std::sin(theta_rad)),
+                            cy - marker_radius *
+                                     static_cast<float>(
+                                         std::cos(theta_rad))};
+                    };
+                const double first_cusp =
+                    comparison->first.chart.houses
+                        .cusp_longitudes_deg[0];
+                const double second_cusp =
+                    comparison->first.chart.houses
+                        .cusp_longitudes_deg[1];
+                double house_width =
+                    std::fmod(second_cusp - first_cusp, 360.0);
+                if (house_width < 0.0) {
+                    house_width += 360.0;
+                }
+                const auto [first_house_x, first_house_y] =
+                    ring_xy(comparison->first, 420.0f,
+                            first_cusp + house_width * 0.5, 0.77);
+                const auto [second_sign_x, second_sign_y] =
+                    ring_xy(comparison->second, 1230.0f, 15.0, 0.925);
+                const auto first_ring =
+                    qizheng::app::western_comparison_ring_tip_at(
+                        *comparison, area, first_house_x,
+                        first_house_y);
+                const auto second_ring =
+                    qizheng::app::western_comparison_ring_tip_at(
+                        *comparison, area, second_sign_x,
+                        second_sign_y);
+                if (!first_ring || !second_ring ||
+                    !contains(*first_ring, "第一盘") ||
+                    !contains(*first_ring, "宫位") ||
+                    !contains(*first_ring, "命宫") ||
+                    !contains(*first_ring, "宫头") ||
+                    !contains(*first_ring, "宫支") ||
+                    !contains(*second_ring, "第二盘") ||
+                    !contains(*second_ring, "星座") ||
+                    !contains(*second_ring, "白羊") ||
+                    !contains(*second_ring, "宫支") ||
+                    !contains(*second_ring, "宫主") ||
+                    qizheng::app::western_comparison_ring_tip_at(
+                        *comparison, area, 10.0f, 50.0f)) {
+                    std::puts("comparison ring tip mismatch");
+                    ++failures;
+                }
+                tip_press.x = first_house_x;
+                tip_press.y = first_house_y;
+                if (!qizheng::app::handle_shell_pointer(
+                        tip_state, tip_views, tip_press) ||
+                    !contains(tip_state.wheel_tip, "第一盘") ||
+                    !contains(tip_state.wheel_tip, "宫位")) {
+                    std::puts(
+                        "comparison shell ring tip did not open");
+                    ++failures;
+                }
+                tip_press.x = 10.0f;
+                tip_press.y = 50.0f;
+                if (!qizheng::app::handle_shell_pointer(
+                        tip_state, tip_views, tip_press) ||
+                    !tip_state.wheel_tip.empty()) {
+                    std::puts(
+                        "comparison shell ring tip did not clear");
+                    ++failures;
+                }
             }
         }
     }

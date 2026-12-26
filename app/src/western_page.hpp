@@ -42,4 +42,12 @@ western_comparison_body_tip_at(
     const WesternComparisonViewModel& view,
     const libliui::core::Rect& area, float x, float y);
 
+/// 返回比较盘左右两列星座带或宫位环的点击提示文本；两列各用自己的
+/// 轮盘几何，命中文本带“第一盘”或“第二盘”前缀；不命中更内侧的星曜或
+/// 相位区域。
+[[nodiscard]] std::optional<std::string>
+western_comparison_ring_tip_at(
+    const WesternComparisonViewModel& view,
+    const libliui::core::Rect& area, float x, float y);
+
 }  // namespace qizheng::app

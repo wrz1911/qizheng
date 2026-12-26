@@ -167,7 +167,7 @@ host 的 grant 提供：
 | `state.chart_kind` | `qizheng`、`western`、`solar-return`、`lunar-return`、`transit`、`progression`、`composite`、`relationship`、`solar-arc` 或 `comparison` |
 | `state.chart_kind_label` | 当前盘种中文名 |
 | `state.menu_open` | 盘种菜单是否展开 |
-| `state.wheel_tip` | 七政/西洋（含比较盘双列）星曜圆点、西洋星座带/宫位环、七政星名标签、星格外环、神煞环、流年神煞环、大限起岁环、二十八宿带、十二宫环标签与中心摘要点击提示文本；空表示无提示 |
+| `state.wheel_tip` | 七政/西洋（含比较盘双列）星曜圆点、西洋与比较盘双列星座带/宫位环、七政星名标签、星格外环、神煞环、流年神煞环、大限起岁环、二十八宿带、十二宫环标签与中心摘要点击提示文本；空表示无提示 |
 | `state.input_open` | 时间/地点面板是否展开 |
 | `state.input_error` | 提交校验/换算错误；空字符串表示无错误 |
 | `state.input_focus` | 文本框焦点：`none`、`time`、`local_time`、`year_pillar`、`month_branch`、`hour_branch`、`latitude`、`longitude`、`flow_age`、`return_target`、`target_time` |
@@ -684,6 +684,12 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   “第一盘 · 太阳 · 狮子 9°10′ · 10宫 · 顺 0.96°/日”与
   “第二盘 · 太阳 · 金牛 24°25′ · 7宫 · 顺 0.96°/日”；点击
   (1200,800) 后为空；复用同一状态与浮层，不新增 LAP 命令或输入对象；
+- 比较盘双列环提示的 LAP 验证：同一比较盘点击左列星座带
+  (639.55,348.0) 后 `state.wheel_tip` 为“第一盘 · 星座 · 白羊 ·
+  宫支 戌 · 宫主 火 · 卦 乾”，点击右列宫位环 (1361.53,348.0) 为
+  “第二盘 · 宫位 · 奴仆 · 宫头 白羊 1°48′ · 宫支 戌 · 宫主 火 ·
+  卦 乾”；点击两列中心与 (10,50) 均为空；两列各用自己的中心/半径与
+  本命视图，星曜圆点仍先命中；
 - 七政星格外环标签提示的 LAP 验证：默认七政页的 `state.star_patterns`
   为 34 个命中，点击“日月并明”标签（约 (1002.97,246.45)）后
   `state.wheel_tip` 为“星格 · 吉 · 日月并明 · 日、月同宫，昼生”；
