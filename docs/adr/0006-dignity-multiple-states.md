@@ -42,3 +42,10 @@ GoodStar `qizheng-data` 的 `dignity.json` 把庙旺按垣、庙、旺、乐、�
   不能改变 `DignitySet` 或现有查表语义；
 - 本决定只实现查表，不引入恩难仇用、化曜、神煞、星格、大限或强弱加权；
 - 数据来源、修改与署名继续遵守 CC BY 4.0 要求。
+
+## 后续扩展
+
+- [ADR-0197](0197-qizheng-ascend-dignity.md) 在不改变本 ADR 六种宫支表
+  状态与两参数 `dignity_set` 行为的前提下，追加独立的
+  `DignityState::Dian`（殿）与带 `Mansion` 的三参数重载，按“宿度主等于
+  本星”判定升殿；GoodStar 表仍为六行。

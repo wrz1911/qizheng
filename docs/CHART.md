@@ -44,7 +44,8 @@
 - `house`：所在的人事宫；由 `palace` 与命宫按 `house_of` 求得，
   见 [HOUSES.md](HOUSES.md)。
 - `dignities`：庙旺六状态集合；由 `body` 与 `palace` 查
-  [DIGNITY.md](DIGNITY.md) 表求得，多个状态全部保留。
+  [DIGNITY.md](DIGNITY.md) 表求得，多个状态全部保留；不包含按宿度判定
+  的“殿”，需要时调用带 `Mansion` 的 `dignity_set` 重载。
 
 ## 计算顺序
 
@@ -65,7 +66,7 @@
    宿度，身宫按显式取法。
 8. 人事宫：以每个星曜的宫支和命宫调用 `house_of`，填入
    `ChartBodyPosition::house`。
-9. 庙旺：以每个星曜的宫支调用 `dignity_set`，填入
+9. 庙旺：以每个星曜的宫支调用两参数 `dignity_set`，填入
    `ChartBodyPosition::dignities`。
 
 ## 输入与边界

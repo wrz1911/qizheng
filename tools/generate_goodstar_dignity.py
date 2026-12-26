@@ -99,7 +99,7 @@ def main() -> None:
         "// Rows: 垣, 庙, 旺, 乐, 喜, 怒; columns: 日, 月, 水, 金, 火,",
         "// 木, 土, 罗, 计, 孛, 炁. A set bit is the branch index, 子 = 0.",
         "inline constexpr std::uint16_t "
-        "kDignityPalaceMasks[kDignityStateCount][kChartBodyCount] = {",
+        "kDignityPalaceMasks[6][kChartBodyCount] = {",
     ]
     for state_name, row in zip(STATE_NAMES, masks):
         lines.append("    {")

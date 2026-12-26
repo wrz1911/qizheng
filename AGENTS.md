@@ -172,9 +172,16 @@ ctest --test-dir build-app --output-on-failure
   不变；见
   [ADR-0196](docs/adr/0196-qizheng-wuxing-life-palace-relations.md)；
 - 已导入 GoodStar `dignity.json`（CC BY 4.0）并实现庙旺查表：
-  `DignityState`（垣、庙、旺、乐、喜、怒）、`DignitySet`、`dignity_set`、
+  `DignityState`（垣、庙、旺、乐、喜、怒；后追加殿，见 ADR-0197）、
+  `DignitySet`、`dignity_set`、
   `dignity_name`；`ChartBodyPosition::dignities` 保留同宫全部匹配状态，
   不设优先级；应用十一曜表增加庙旺列；见 ADR-0006 与 DIGNITY.md；
+- 已实现七政升殿（殿）状态：`DignityState` 末尾追加 `Dian`，
+  `kDignityStateCount` 为 7；新增
+  `dignity_set(body, palace, mansion)` 重载，按“宿度主等于本星”判定
+  升殿；两参数 `dignity_set` 的六状态行为、`Chart`、应用庙旺列、LAP 与
+  截图不变；GoodStar 派生表维度固定为六行；见
+  [ADR-0197](docs/adr/0197-qizheng-ascend-dignity.md)；
 - 已导入 GoodStar `life-helpers.json`（CC BY 4.0）并实现恩、难查表：
   `HelperKind`（恩、难）、`HelperSet`、`helper_set`、`helper_name`；
   七政直接查表，四余随正曜继承（水→孛、木→炁、火→罗、土→计）；
@@ -1005,8 +1012,8 @@ ctest --test-dir build-app --output-on-failure
   零警告；
 - 第三方功能缺口对照（仅调研，不复制其实现）见
   [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)：按第三方 25 个西洋
-  功能域，qizheng 为 8 个完整、15 个部分、2 个缺；七政 12 块为 11 有、
-  1 部分、0 缺；Java 端盘面/交互差异另列。三家的算法、数据模型、精度
+  功能域，qizheng 为 8 个完整、15 个部分、2 个缺；七政 12 块为 12 有、
+  0 部分、0 缺；Java 端盘面/交互差异另列。三家的算法、数据模型、精度
   口径与输出 schema 与本仓库完全不同；我们按新架构自研，只取功能清单，
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
@@ -1150,6 +1157,10 @@ ctest --test-dir build-app --output-on-failure
   `life_palace_wuxing_relations` 按公开命宫表给出恩用仇难（午未按日月
   专表）；不回填现有恩难表；尚未接入页面或 LAP；不包含四时宜忌、强弱、
   恩受制等组合判断、变五行或坐山化气五行；
+- 七政升殿已有独立领域 API（ADR-0197）：`DignityState::Dian` 与带
+  `Mansion` 的 `dignity_set` 重载，按宿度主等于本星判定；两参数查表仍
+  只返回六种宫支表状态；尚未接入 `Chart`、页面或 LAP；不包含失殿/
+  失躔独立状态、强弱、加权或其他古籍异说；
 - 尚未实现天体视位置的 Topocentric 视差、IERS EOP/DUT1、本地时区/DST、
   基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、
@@ -1204,6 +1215,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政升殿（Ascend Dignity）（2026-12-28，已实现）**：
+  缺口第 4 节第 8 块原为部分：GoodStar `dignity.json` 只有垣、庙、旺、
+  乐、喜、怒六种按宫支查的状态，无独立“殿”。公开规则区分入垣与升殿：
+  “入垣只到其宫即是，而升殿须各分度下。如子宫太阴在危度为升殿，在
+  虚、女度，即非升殿”；本仓库星格参数化条目也已按“星所在宿的度主
+  等于该星”判断升殿。本轮在 `DignityState` 末尾追加 `Dian`，
+  `kDignityStateCount` 为 7；新增带 `Mansion` 的 `dignity_set` 重载，
+  两参数查表仍只返回六种宫支表状态；四余无宿度主不升殿，日、月各四宿。
+  GoodStar 生成表维度与七状态枚举解耦为六行；`Chart`、应用庙旺列、LAP
+  与截图不变。测试对 11 曜 × 12 宫 × 28 宿全量核对，并覆盖太阴在子宫
+  危宿/虚女宿、日在午宫星宿/角宿、罗睺在午宫星宿及错误路径。未实现
+  失殿/失躔独立状态、强弱、加权、其他古籍异说、Chart/页面/LAP 接入；
+  来源见 ADR-0197 与 `docs/DIGNITY.md`。三套构建零警告、CTest
+  （18/18、19/19、19/19）与全部 29 条 LAP 通过；本地 Markdown 链接
+  无缺失，应用界面与截图未改动。
 - **七政五行生克与命宫恩用仇难（Wuxing and Life-Palace En/Yong/Chou/Nan）（2026-12-28，已实现）**：
   缺口第 4 节第 9 块原为缺，备注“当前只有恩/难表；不自动从五行生克
   推导恩难”。公开《七政四余天星择日高级班授课讲义》给出“生我者为恩，
@@ -4961,4 +4987,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0194](docs/adr/0194-western-draconic-harmonic-charts.md)
 - [ADR-0195](docs/adr/0195-qizheng-life-self-summary.md)
 - [ADR-0196](docs/adr/0196-qizheng-wuxing-life-palace-relations.md)
+- [ADR-0197](docs/adr/0197-qizheng-ascend-dignity.md)
 - [NOTICE.md](NOTICE.md)
