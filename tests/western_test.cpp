@@ -2714,11 +2714,42 @@ int main() {
         const auto night_same =
             make_chart(180.0, 10.0);
 
+        const auto check_peak_flags =
+            [&](auto&& self,
+                const qizheng::western::
+                    ZodiacalReleasingPeriod& period,
+                qizheng::western::ZodiacSign
+                    fortune_sign,
+                const char* label) -> void {
+                const int offset =
+                    (static_cast<int>(period.sign) -
+                     static_cast<int>(fortune_sign) +
+                     12) %
+                    12;
+                const bool angular =
+                    offset == 0 || offset == 3 ||
+                    offset == 6 || offset == 9;
+                const bool peak = offset == 9;
+                if (period.is_angular != angular ||
+                    period.is_peak != peak) {
+                    std::fprintf(
+                        stderr,
+                        "%s peak flags mismatch\n",
+                        label);
+                    ++failures;
+                }
+                for (const auto& child : period.children) {
+                    self(self, child, fortune_sign,
+                         label);
+                }
+            };
         const auto check_auto_start =
             [&](const char* label,
                 const qizheng::western::Chart& chart,
                 LotKind lot,
-                double expected_longitude) {
+                double expected_longitude,
+                qizheng::western::ZodiacSign
+                    fortune_sign) {
                 const auto automatic =
                     qizheng::western::
                         zodiacal_releasing_from_chart(
@@ -2759,38 +2790,89 @@ int main() {
                             .end_jd_tdb,
                         direct->periods.front()
                             .end_jd_tdb,
-                        1e-9)) {
+                        1e-9) ||
+                    direct->periods.front().is_angular ||
+                    direct->periods.front().is_peak) {
                     std::fprintf(
                         stderr,
                         "%s auto start mismatch\n",
                         label);
                     ++failures;
                 }
+                if (automatic) {
+                    for (const auto& period :
+                         automatic->periods) {
+                        check_peak_flags(
+                            check_peak_flags, period,
+                            fortune_sign, label);
+                    }
+                }
             };
         check_auto_start(
             "day different lots fortune",
-            day_different, LotKind::Fortune, 190.0);
+            day_different, LotKind::Fortune, 190.0,
+            qizheng::western::ZodiacSign::Libra);
         check_auto_start(
             "day different lots spirit",
-            day_different, LotKind::Spirit, 10.0);
+            day_different, LotKind::Spirit, 10.0,
+            qizheng::western::ZodiacSign::Libra);
         check_auto_start(
             "day same-sign fortune",
-            day_same, LotKind::Fortune, 110.0);
+            day_same, LotKind::Fortune, 110.0,
+            qizheng::western::ZodiacSign::Cancer);
         check_auto_start(
             "day same-sign spirit",
-            day_same, LotKind::Spirit, 120.0);
+            day_same, LotKind::Spirit, 120.0,
+            qizheng::western::ZodiacSign::Cancer);
         check_auto_start(
             "night different lots fortune",
-            night_different, LotKind::Fortune, 10.0);
+            night_different, LotKind::Fortune, 10.0,
+            qizheng::western::ZodiacSign::Aries);
         check_auto_start(
             "night different lots spirit",
-            night_different, LotKind::Spirit, 190.0);
+            night_different, LotKind::Spirit, 190.0,
+            qizheng::western::ZodiacSign::Aries);
         check_auto_start(
             "night same-sign fortune",
-            night_same, LotKind::Fortune, 90.0);
+            night_same, LotKind::Fortune, 90.0,
+            qizheng::western::ZodiacSign::Cancer);
         check_auto_start(
             "night same-sign spirit",
-            night_same, LotKind::Spirit, 140.0);
+            night_same, LotKind::Spirit, 140.0,
+            qizheng::western::ZodiacSign::Cancer);
+
+        ZodiacalReleasingOptions deep_peak_options;
+        deep_peak_options.max_level = 4;
+        const auto deep_peak_auto =
+            qizheng::western::
+                zodiacal_releasing_from_chart(
+                    day_same, LotKind::Spirit,
+                    20.0, deep_peak_options);
+        if (!deep_peak_auto ||
+            deep_peak_auto->max_level != 4 ||
+            deep_peak_auto->periods.empty() ||
+            deep_peak_auto->periods.front()
+                .children.empty() ||
+            deep_peak_auto->periods.front()
+                .children.front()
+                .children.empty() ||
+            deep_peak_auto->periods.front()
+                .children.front()
+                .children.front()
+                .children.empty()) {
+            std::puts(
+                "zodiacal releasing from chart "
+                "deep flags setup mismatch");
+            ++failures;
+        } else {
+            for (const auto& period :
+                 deep_peak_auto->periods) {
+                check_peak_flags(
+                    check_peak_flags, period,
+                    qizheng::western::ZodiacSign::Cancer,
+                    "deep auto");
+            }
+        }
 
         failures += expect_error(
             "zodiacal releasing from chart unsupported lot",

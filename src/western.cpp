@@ -2598,6 +2598,23 @@ build_zodiacal_releasing_period(
     return period;
 }
 
+void mark_zodiacal_releasing_peaks(
+    ZodiacalReleasingPeriod& period,
+    ZodiacSign fortune_sign) {
+    const int offset =
+        (static_cast<int>(period.sign) -
+         static_cast<int>(fortune_sign) + 12) %
+        12;
+    period.is_angular =
+        offset == 0 || offset == 3 ||
+        offset == 6 || offset == 9;
+    period.is_peak = offset == 9;
+    for (auto& child : period.children) {
+        mark_zodiacal_releasing_peaks(
+            child, fortune_sign);
+    }
+}
+
 }  // namespace
 
 std::expected<ZodiacalReleasingSet, std::string>
@@ -2693,15 +2710,20 @@ zodiacal_releasing_from_chart(
             "zodiacal releasing from chart: " +
             fortune.error());
     }
+    const auto fortune_zodiac =
+        zodiac_position(*fortune);
+    if (!fortune_zodiac) {
+        return std::unexpected(
+            "zodiacal releasing from chart: "
+            "invalid lot zodiac");
+    }
     double start_longitude = *fortune;
     if (lot == LotKind::Spirit) {
         start_longitude = normalize_degrees(
             2.0 * chart.angles.ascendant_deg - *fortune);
-        const auto fortune_zodiac =
-            zodiac_position(*fortune);
         const auto spirit_zodiac =
             zodiac_position(start_longitude);
-        if (!fortune_zodiac || !spirit_zodiac) {
+        if (!spirit_zodiac) {
             return std::unexpected(
                 "zodiacal releasing from chart: "
                 "invalid lot zodiac");
@@ -2713,13 +2735,17 @@ zodiacal_releasing_from_chart(
                     start_longitude + 30.0);
         }
     }
-    const auto result = zodiacal_releasing(
+    auto result = zodiacal_releasing(
         chart.request.jd_tdb, start_longitude,
         span_years, options);
     if (!result) {
         return std::unexpected(
             "zodiacal releasing from chart: " +
             result.error());
+    }
+    for (auto& period : result->periods) {
+        mark_zodiacal_releasing_peaks(
+            period, fortune_zodiac->sign);
     }
     return result;
 }

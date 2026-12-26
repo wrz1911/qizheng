@@ -1430,6 +1430,58 @@ int main() {
                                     "mismatch");
                                 ++failures;
                             }
+
+                            const auto check_real_peak_flags =
+                                [&](auto&& self,
+                                    const qizheng::western::
+                                        ZodiacalReleasingPeriod&
+                                            period) -> void {
+                                    const int offset =
+                                        (static_cast<int>(
+                                             period.sign) -
+                                         static_cast<int>(
+                                             fortune_zodiac
+                                                 ->sign) +
+                                         12) %
+                                        12;
+                                    const bool angular =
+                                        offset == 0 ||
+                                        offset == 3 ||
+                                        offset == 6 ||
+                                        offset == 9;
+                                    const bool peak =
+                                        offset == 9;
+                                    if (period.is_angular !=
+                                            angular ||
+                                        period.is_peak !=
+                                            peak) {
+                                        std::puts(
+                                            "western zodiacal "
+                                            "releasing peak "
+                                            "flags mismatch");
+                                        ++failures;
+                                    }
+                                    for (const auto& child :
+                                         period.children) {
+                                        self(self, child);
+                                    }
+                                };
+                            if (fortune_auto) {
+                                for (const auto& period :
+                                     fortune_auto->periods) {
+                                    check_real_peak_flags(
+                                        check_real_peak_flags,
+                                        period);
+                                }
+                            }
+                            if (spirit_auto) {
+                                for (const auto& period :
+                                     spirit_auto->periods) {
+                                    check_real_peak_flags(
+                                        check_real_peak_flags,
+                                        period);
+                                }
+                            }
                         }
                     }
                 }

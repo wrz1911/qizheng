@@ -446,8 +446,8 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
   周期保存层号、星座、守护星、起止 TDB 与 LB 标记；`max_level=4`
   时 L4 为叶子；
 - 只使用显式时间、黄经与选项，不调用星历、不读取 `Chart`、不修改
-  既有相位表、盘种、界面或 LAP；本函数只接受显式起点，不包含峰值或
-  角宫标记、任意点自动起运、同宫前移、其他小年表、解释文本、盘面
+  既有相位表、盘种、界面或 LAP；本函数不接收福点、不标记峰值/角宫
+  （字段保持 false），也不包含任意点自动起运、同宫前移、其他小年表、解释文本、盘面
   显示或搜索。见 [ADR-0169](adr/0169-western-zodiacal-releasing.md)
   与 [ADR-0178](adr/0178-western-zodiacal-releasing-deeper-levels.md)。
 
@@ -462,8 +462,14 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
 - 其余周期规则、选项与错误边界同 `zodiacal_releasing`；非法 lot、
   缺太阳/月亮/上升点、非法地球定向/地点/本命时间、跨度/年长/层级非法
   或终点溢出时返回错误，错误带 `zodiacal releasing from chart` 上下文；
-- 不包含峰值/角宫标记、任意点自动起运、其他同宫变体、解释文本、盘面
-  或 LAP。见 [ADR-0179](adr/0179-western-zodiacal-releasing-lot-start.md)。
+- 每个周期（L1..L4）的 `is_angular` 表示位于福点起的 1/4/7/10 四角，
+  `is_peak` 表示位于福点起第十宫；福点是固定锚点，不随起运 lot 改变，
+  精神点同宫前移时仍相对原始福点判断；部分资料把四角统称峰值，本库
+  用两个字段区分；
+- 不包含 major/moderate/minor 细分、任意点自动起运、其他同宫变体、
+  解释文本、盘面或 LAP。见
+  [ADR-0179](adr/0179-western-zodiacal-releasing-lot-start.md) 与
+  [ADR-0180](adr/0180-western-zodiacal-releasing-peak-flags.md)。
 
 ### 希腊十年（Decennials）
 
@@ -1323,6 +1329,8 @@ const auto fortune_releasing =
 const auto spirit_releasing =
     *qizheng::western::zodiacal_releasing_from_chart(
         chart, qizheng::western::LotKind::Spirit, 30.0);
+// fortune_releasing / spirit_releasing 的每个周期带 is_angular 与 is_peak；
+// 两者都以福点为锚点，is_peak 仅指福点起第十宫。
 
 // 希腊十年：由本命七曜黄经与昼夜定序列；L1/L2，默认 360 天分配年。
 const auto decades =
@@ -1574,6 +1582,10 @@ const qizheng::western::Chart davison =
     未知枚举、缺太阳/月亮、非有限上升点、非法黄赤交角/地点/本命时间、
     零跨度与非法层级；真实 DE440s 核对福点/精神点自动起运与直接起运、
     镜像公式及同宫前移结果。
+  - 峰值/角宫（ADR-0180）：桩盘在八组自动起运树中递归核对
+    `is_angular`/`is_peak` 与福点锚点一致，并核对 `max_level=4` 时
+    L1..L4 均被标记；显式 `zodiacal_releasing` 字段保持 false；真实
+    DE440s 对福点/精神点自动起运树递归核对标记。
 - 希腊十年（ADR-0170）：
   - 桩盘核对昼夜起算光体与七曜黄经排序（含跨越白羊 0°），L1 固定
     129 个月、L2 按小年月数与同一序列循环，以及末段截断；
@@ -1858,11 +1870,11 @@ const qizheng::western::Chart davison =
   十二等分的日度、可选起点、顺/逆计数方向与固定回归年边界；尚未接入
   应用盘面或 LAP；时度、其他日度法、太阳返照年界/月界、其他月度口径
   与中世纪小限尚未实现；
-- 黄道释放已有独立领域 API（ADR-0169、ADR-0178、ADR-0179）：显式
-  起运时刻/黄经的 L1..L4、逐层 LB 与末段截断、福点/精神点自动起运与
-  精神点同宫前移、360 天或自定义年长；尚未接入 `Chart`、现有相位表、
-  盘面或 LAP；不包含峰值/角宫、任意点自动起运、其他同宫变体、其他
-  小年表或解释文本；
+- 黄道释放已有独立领域 API（ADR-0169、ADR-0178、ADR-0179、ADR-0180）：
+  显式起运时刻/黄经的 L1..L4、逐层 LB 与末段截断、福点/精神点自动
+  起运与精神点同宫前移、福点锚点的峰值/角宫标记、360 天或自定义年长；
+  尚未接入 `Chart`、现有相位表、盘面或 LAP；不包含 major/moderate/
+  minor 细分、任意点自动起运、其他同宫变体、其他小年表或解释文本；
 - 希腊十年基础已有独立领域 API（ADR-0170）：由本命七曜与太阳高度
   判定的昼夜/黄经序列、129 个月 L1、L2 小年月数与末段截断、360 天或
   自定义分配年；尚未接入盘面或 LAP；不包含 L3/L4、其他起算约定、
@@ -1965,8 +1977,11 @@ const qizheng::western::Chart davison =
   福点/精神点镜像与同宫前移另参考
   [The Lots of Fortune and Spirit in Vettius Valens](https://works.hcommons.org/records/qz3w6-4kr29/files/paper.pdf?download=1)
   与 [ZR: Sources, Reconstruction, and Contested Points](https://github.com/katelouie/stellium/blob/4df853d127b85f9689e0c384ac9c68448f9684f4/docs/methodology/research/zodiacal-releasing.md)；
+  角宫四角、第十宫为峰值的约定另参考
+  [stellium CHANGELOG](https://github.com/katelouie/stellium/blob/main/CHANGELOG.md)
+  与 [Major Peak Period](https://www.augurine.com/tools/major-peak-period)；
   本仓库只按公开规则自行编码，不复制其代码、数据表、字符串表或资源，
-  也不把峰值或解释层混入本结果。
+  也不把 major/moderate/minor 细分或解释层混入本结果。
 - 希腊十年的 129 个月主周期、七主周期、光体起算、按本命黄经排序与
   L2 小年月数参考
   [Decennials: Planetary Periods of Life](https://astrobot.chat/en/library/knowledge/techniques/ancient/decennials)

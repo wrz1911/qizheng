@@ -981,6 +981,12 @@ struct ZodiacalReleasingPeriod {
     /// 该周期是否由父周期内 LB（loosing of the bond）跳转而来；L1 恒为 false。
     bool is_loosing_of_the_bond = false;
     std::vector<ZodiacalReleasingPeriod> children;
+    /// 是否位于福点起的四角星座（1/4/7/10）；仅由
+    /// `zodiacal_releasing_from_chart` 标记。
+    bool is_angular = false;
+    /// 是否位于福点起第十宫星座；仅由 `zodiacal_releasing_from_chart`
+    /// 标记。部分资料把四角统称为峰值，本库用 `is_angular` 区分。
+    bool is_peak = false;
 };
 
 /// 黄道释放的结果；`periods` 为 L1 主周期，子周期保存在其 `children`。
@@ -1011,9 +1017,9 @@ struct ZodiacalReleasingSet {
 /// `start_jd_tdb + span_years × year_days`。
 ///
 /// 只使用显式时间、黄经与选项，不读取 `Chart`、不调用星历、不修改
-/// 既有相位表或盘种；不实现峰值/角宫标记、Fortune/Spirit 自动起运、
-/// 同宫时精神点前移或其他解释层。时间、黄经、跨度、年长非有限、跨度或
-/// 年长非正、`max_level` 不在 1..4 时返回错误。
+/// 既有相位表或盘种；不标记峰值/角宫（周期字段保持 false）、不自动
+/// 起运 Fortune/Spirit、不做同宫时精神点前移或其他解释层。时间、黄经、
+/// 跨度、年长非有限、跨度或年长非正、`max_level` 不在 1..4 时返回错误。
 [[nodiscard]] std::expected<ZodiacalReleasingSet, std::string>
 zodiacal_releasing(double start_jd_tdb,
                    double start_longitude_deg,
@@ -1029,9 +1035,14 @@ zodiacal_releasing(double start_jd_tdb,
 /// Spirit，生效起运黄经前移 30°（下一星座、保留度数）；福点不移动。
 /// 结果中的 `start_zodiac` 即生效起运星座/度数。
 ///
-/// 不实现峰值/角宫标记、任意点自动起运、其他同宫变体、解释文本、
-/// 盘面或 LAP。`lot` 非法、缺日月/上升点、地球定向/地点/时间/跨度/
-/// 年长/层级非法或终点溢出时返回错误；基础周期与福点错误带
+/// 每个周期（L1..L4）的 `is_angular` 表示该周期星座位于福点起的
+/// 1/4/7/10 角宫，`is_peak` 表示位于福点起第十宫；部分公开资料把四角
+/// 统称为峰值，本库用两个字段区分。福点始终是标记的锚点，不随起运
+/// lot 改变。
+///
+/// 不实现任意点自动起运、其他同宫变体、解释文本、盘面或 LAP。
+/// `lot` 非法、缺日月/上升点、地球定向/地点/时间/跨度/年长/层级非法或
+/// 终点溢出时返回错误；基础周期与福点错误带
 /// `zodiacal releasing from chart` 上下文。
 [[nodiscard]] std::expected<ZodiacalReleasingSet, std::string>
 zodiacal_releasing_from_chart(

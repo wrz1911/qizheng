@@ -20,6 +20,10 @@
 - 决定：只做福点/精神点的自动起运与精神点同宫前移；峰值/角宫、任意点
   自动起运与其他同宫变体仍由后续决定
 
+> 后续扩展：[ADR-0180](0180-western-zodiacal-releasing-peak-flags.md)
+> 在本函数结果中标记 `is_angular`/`is_peak`（以福点为锚点）；显式
+> `zodiacal_releasing` 仍不标记。
+
 ## 背景
 
 黄道释放的核心周期已有显式起运接口（ADR-0169）与 L1..L4 递归扩展

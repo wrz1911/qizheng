@@ -17,7 +17,9 @@
   Fortune/Spirit 自动起运或同宫前移混入本函数
 
 > 后续扩展：[ADR-0179](0179-western-zodiacal-releasing-lot-start.md)
-> 增加福点/精神点自动起运与精神点同宫前移；峰值/角宫仍未实现。
+> 增加福点/精神点自动起运与精神点同宫前移；
+> [ADR-0180](0180-western-zodiacal-releasing-peak-flags.md) 增加福点
+> 锚点的峰值/角宫标记。
 
 ## 背景
 
