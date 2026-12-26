@@ -358,6 +358,60 @@ int main() {
                             lunar->mean_node_deg);
                     }
                 }
+                {
+                    const auto lots =
+                        qizheng::western::hermetic_lots(*natal);
+                    if (!lots) {
+                        std::fprintf(stderr,
+                                     "western hermetic lots: %s\n",
+                                     lots.error().c_str());
+                        ++failures;
+                    } else {
+                        constexpr std::array<
+                            qizheng::western::LotKind, 7>
+                            kLotKinds = {
+                                qizheng::western::LotKind::Fortune,
+                                qizheng::western::LotKind::Spirit,
+                                qizheng::western::LotKind::Eros,
+                                qizheng::western::LotKind::Necessity,
+                                qizheng::western::LotKind::Courage,
+                                qizheng::western::LotKind::Victory,
+                                qizheng::western::LotKind::Nemesis,
+                            };
+                        const auto fortune =
+                            qizheng::western::part_of_fortune(*natal);
+                        if (!fortune ||
+                            !near(lots->positions[0].longitude_deg,
+                                  *fortune, 1e-9)) {
+                            std::puts(
+                                "western fortune lot and part_of_fortune mismatch");
+                            ++failures;
+                        }
+                        for (std::size_t index = 0;
+                             index < kLotKinds.size(); ++index) {
+                            const auto& row = lots->positions[index];
+                            const auto zodiac =
+                                qizheng::western::zodiac_position(
+                                    row.longitude_deg);
+                            const auto house =
+                                qizheng::western::house_of_longitude(
+                                    natal->houses, row.longitude_deg);
+                            if (row.kind != kLotKinds[index] ||
+                                !std::isfinite(row.longitude_deg) ||
+                                !zodiac || !house ||
+                                row.zodiac.sign != zodiac->sign ||
+                                !near(row.zodiac.degree_in_sign,
+                                      zodiac->degree_in_sign, 1e-9) ||
+                                row.house != *house) {
+                                std::fprintf(
+                                    stderr,
+                                    "western hermetic lot %zu mismatch\n",
+                                    index);
+                                ++failures;
+                            }
+                        }
+                    }
+                }
                 const double transit_jd = kJd + 30.0;
                 const auto transit =
                     qizheng::western::build_transit_chart(

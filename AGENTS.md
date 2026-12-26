@@ -451,6 +451,13 @@ ctest --test-dir build-app --output-on-failure
   落宫；输入/覆盖/provider 失败返回错误。不写入 `Chart`、不参与相位，
   不改现有盘种、界面、LAP 或截图；见
   [ADR-0158](docs/adr/0158-western-lunar-points.md)；
+- 已实现七赫尔墨斯点领域：新增 `LotKind`（福点/精神点/爱欲点/必然点/
+  勇气点/胜利点/复仇点）、`LotPosition`、`LotSet`、`hermetic_lots` 与
+  `lot_name`；按公开昼夜公式计算七个点，昼夜判定沿用
+  `part_of_fortune` 的太阳几何高度；要求日、月、水、金、火、木、土
+  七古典星曜、上升点、宫头与地点有效；返回黄经、星座/度数与落宫，
+  不写入 `Chart`、不参与相位，不改现有盘种、界面、LAP 或截图；
+  见 [ADR-0159](docs/adr/0159-western-hermetic-lots.md)；
 - 已实现西洋福点：`western::part_of_fortune(const Chart&)` 按日生
   上升+月−日、夜生上升+日−月求福点，日夜按太阳几何高度判定；校验日月
   位置、真黄赤交角、GAST、地点与上升点；测试见 `qizheng.western`；
@@ -730,6 +737,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七赫尔墨斯点（2026-12-26，已实现）**：
+  缺口对照中阿拉伯点只实现了福点。按 Paulus Alexandrinus 传统的七个
+  赫尔墨斯点与公开公式表：福点和精神点互换日/月相减项；爱欲点为
+  `Venus - Spirit`（夜生反向）；必然点/勇气点/复仇点分别为
+  `Fortune - Mercury/Mars/Saturn`（夜生反向）；胜利点为
+  `Jupiter - Spirit`（夜生反向）。昼夜继续由太阳几何高度判定，复用
+  `part_of_fortune` 的同一几何实现；新增 `LotKind`、`LotPosition`、
+  `LotSet` 与 `hermetic_lots`，结果含 `day_chart` 与固定顺序七个点的
+  黄经、星座/度数、落宫，`lot_name` 返回中文名。要求七个古典星曜、
+  太阳黄纬、上升点与十二宫头有限且宫头覆盖七点，错误显式返回。
+  不修改 `Chart`、相位、既有宫位表、盘种、界面或 LAP；桩测试核对
+  昼/夜两组公式、福点与 `part_of_fortune` 一致、名称与错误路径；
+  真实 DE440s 核对本命盘七点结果与福点一致性、星座/落宫字段。
+  来源：`include/qizheng/western.hpp`、`src/western.cpp`、
+  `tests/western_test.cpp`、`tests/chart_jpl_test.cpp`；决定见
+  [ADR-0159](docs/adr/0159-western-hermetic-lots.md) 与
+  `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过。
 - **西洋交点与平莉莉丝虚点（2026-12-26，已实现）**：
   缺口对照把南北交点与莉莉丝列为 P0“星体与点”缺口；既有
   `provider.lunar_points` 已返回真升交点、平升交点与平远地点，无需
@@ -3664,4 +3689,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0156](docs/adr/0156-western-secondary-aspects.md)
 - [ADR-0157](docs/adr/0157-western-house-systems-completion.md)
 - [ADR-0158](docs/adr/0158-western-lunar-points.md)
+- [ADR-0159](docs/adr/0159-western-hermetic-lots.md)
 - [NOTICE.md](NOTICE.md)

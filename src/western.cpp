@@ -256,6 +256,10 @@ constexpr std::array<std::string_view, 3> kLunarPointNames = {
     "北交点", "南交点", "莉莉丝",
 };
 
+constexpr std::array<std::string_view, 7> kLotNames = {
+    "福点", "精神点", "爱欲点", "必然点", "勇气点", "胜利点", "复仇点",
+};
+
 constexpr std::array<std::pair<AspectKind, double>, 11> kAspects = {{
     {AspectKind::Conjunction, 0.0},
     {AspectKind::Sextile, 60.0},
@@ -425,6 +429,12 @@ std::string_view lunar_point_name(LunarPointKind kind) noexcept {
     const std::size_t index = static_cast<std::size_t>(kind);
     return index < kLunarPointNames.size() ? kLunarPointNames[index]
                                            : std::string_view{};
+}
+
+std::string_view lot_name(LotKind kind) noexcept {
+    const std::size_t index = static_cast<std::size_t>(kind);
+    return index < kLotNames.size() ? kLotNames[index]
+                                    : std::string_view{};
 }
 
 std::expected<ZodiacPosition, std::string>
@@ -991,6 +1001,59 @@ build_chart(const EphemerisProvider& provider,
     return chart;
 }
 
+namespace {
+
+[[nodiscard]] const BodyPosition* find_chart_body(
+    const Chart& chart, Body body) noexcept {
+    for (const BodyPosition& position : chart.bodies) {
+        if (position.body == body) {
+            return &position;
+        }
+    }
+    return nullptr;
+}
+
+// Both Part of Fortune and the Hermetic lots use the Sun's geometric
+// altitude to decide the diurnal/nocturnal formula. Callers validate the
+// chart and solar coordinates first.
+[[nodiscard]] bool sun_above_horizon(
+    const Chart& chart, const BodyPosition& sun) noexcept {
+    const double obliquity =
+        chart.orientation.true_obliquity_deg * kPi / 180.0;
+    const double sun_longitude =
+        sun.ecliptic.longitude_deg * kPi / 180.0;
+    const double sun_latitude =
+        sun.ecliptic.latitude_deg * kPi / 180.0;
+    const double cos_sun_latitude = std::cos(sun_latitude);
+    const double equinox_x = cos_sun_latitude * std::cos(sun_longitude);
+    const double equinox_y =
+        cos_sun_latitude * std::sin(sun_longitude) * std::cos(obliquity) -
+        std::sin(sun_latitude) * std::sin(obliquity);
+    const double equinox_z =
+        cos_sun_latitude * std::sin(sun_longitude) * std::sin(obliquity) +
+        std::sin(sun_latitude) * std::cos(obliquity);
+    const double right_ascension_deg =
+        std::atan2(equinox_y, equinox_x) * 180.0 / kPi;
+    const double declination =
+        std::asin(std::clamp(equinox_z, -1.0, 1.0));
+    const double local_sidereal_deg =
+        qizheng::local_apparent_sidereal_time_deg(
+            chart.orientation.gast_deg, chart.request.location);
+    const double hour_angle =
+        normalize_degrees(local_sidereal_deg - right_ascension_deg) *
+        kPi / 180.0;
+    const double latitude =
+        chart.request.location.latitude_deg * kPi / 180.0;
+    const double sun_altitude = std::asin(std::clamp(
+        std::sin(latitude) * std::sin(declination) +
+            std::cos(latitude) * std::cos(declination) *
+                std::cos(hour_angle),
+        -1.0, 1.0));
+    return sun_altitude > 0.0;
+}
+
+}  // namespace
+
 std::expected<double, std::string>
 part_of_fortune(const Chart& chart) {
     const BodyPosition* sun = nullptr;
@@ -1029,42 +1092,111 @@ part_of_fortune(const Chart& chart) {
             "part of fortune requires a finite ascendant");
     }
 
-    const double obliquity =
-        chart.orientation.true_obliquity_deg * kPi / 180.0;
-    const double sun_longitude =
-        sun->ecliptic.longitude_deg * kPi / 180.0;
-    const double sun_latitude =
-        sun->ecliptic.latitude_deg * kPi / 180.0;
-    const double cos_sun_latitude = std::cos(sun_latitude);
-    const double equinox_x = cos_sun_latitude * std::cos(sun_longitude);
-    const double equinox_y =
-        cos_sun_latitude * std::sin(sun_longitude) * std::cos(obliquity) -
-        std::sin(sun_latitude) * std::sin(obliquity);
-    const double equinox_z =
-        cos_sun_latitude * std::sin(sun_longitude) * std::sin(obliquity) +
-        std::sin(sun_latitude) * std::cos(obliquity);
-    const double right_ascension_deg =
-        std::atan2(equinox_y, equinox_x) * 180.0 / kPi;
-    const double declination = std::asin(
-        std::clamp(equinox_z, -1.0, 1.0));
-    const double local_sidereal_deg =
-        qizheng::local_apparent_sidereal_time_deg(
-            chart.orientation.gast_deg, chart.request.location);
-    const double hour_angle =
-        normalize_degrees(local_sidereal_deg - right_ascension_deg) *
-        kPi / 180.0;
-    const double latitude =
-        chart.request.location.latitude_deg * kPi / 180.0;
-    const double sun_altitude = std::asin(std::clamp(
-        std::sin(latitude) * std::sin(declination) +
-            std::cos(latitude) * std::cos(declination) *
-                std::cos(hour_angle),
-        -1.0, 1.0));
-    const bool day_chart = sun_altitude > 0.0;
+    const bool day_chart = sun_above_horizon(chart, *sun);
     const double gap = normalize_degrees(
         moon->ecliptic.longitude_deg - sun->ecliptic.longitude_deg);
     return normalize_degrees(chart.angles.ascendant_deg +
                              (day_chart ? gap : -gap));
+}
+
+std::expected<LotSet, std::string> hermetic_lots(const Chart& chart) {
+    constexpr std::array<Body, 7> kRequired = {
+        Body::Sun, Body::Moon, Body::Mercury, Body::Venus,
+        Body::Mars, Body::Jupiter, Body::Saturn,
+    };
+    std::array<const BodyPosition*, 7> positions{};
+    for (std::size_t index = 0; index < kRequired.size(); ++index) {
+        positions[index] = find_chart_body(chart, kRequired[index]);
+        if (positions[index] == nullptr) {
+            return std::unexpected(
+                "hermetic lots require Sun, Moon, Mercury, Venus, "
+                "Mars, Jupiter and Saturn positions");
+        }
+    }
+    for (std::size_t index = 0; index < positions.size(); ++index) {
+        if (!std::isfinite(positions[index]->ecliptic.longitude_deg) ||
+            (index == 0 &&
+             !std::isfinite(positions[index]->ecliptic.latitude_deg))) {
+            return std::unexpected(
+                "hermetic lots require finite Sun, Moon, Mercury, "
+                "Venus, Mars, Jupiter and Saturn positions");
+        }
+    }
+    if (!std::isfinite(chart.orientation.gast_deg) ||
+        !std::isfinite(chart.orientation.true_obliquity_deg) ||
+        !valid_obliquity(chart.orientation.true_obliquity_deg)) {
+        return std::unexpected(
+            "hermetic lots require finite Earth orientation and "
+            "obliquity in (0, 90) degrees");
+    }
+    if (!std::isfinite(chart.request.location.longitude_deg) ||
+        !valid_latitude(chart.request.location.latitude_deg)) {
+        return std::unexpected(
+            "hermetic lots require a valid geographic location");
+    }
+    if (!std::isfinite(chart.angles.ascendant_deg)) {
+        return std::unexpected(
+            "hermetic lots require a finite ascendant");
+    }
+    for (const double cusp : chart.houses.cusp_longitudes_deg) {
+        if (!std::isfinite(cusp)) {
+            return std::unexpected(
+                "hermetic lots require finite house cusps");
+        }
+    }
+
+    const bool day_chart = sun_above_horizon(chart, *positions[0]);
+    const double ascendant = chart.angles.ascendant_deg;
+    const double sun = positions[0]->ecliptic.longitude_deg;
+    const double moon = positions[1]->ecliptic.longitude_deg;
+    const double mercury = positions[2]->ecliptic.longitude_deg;
+    const double venus = positions[3]->ecliptic.longitude_deg;
+    const double mars = positions[4]->ecliptic.longitude_deg;
+    const double jupiter = positions[5]->ecliptic.longitude_deg;
+    const double saturn = positions[6]->ecliptic.longitude_deg;
+    const auto lot = [&](double day_add, double day_subtract) noexcept {
+        return normalize_degrees(
+            ascendant +
+            (day_chart ? day_add - day_subtract
+                       : day_subtract - day_add));
+    };
+    const double fortune = lot(moon, sun);
+    const double spirit = lot(sun, moon);
+    const std::array<double, 7> longitudes = {
+        fortune,
+        spirit,
+        lot(venus, spirit),
+        lot(fortune, mercury),
+        lot(fortune, mars),
+        lot(jupiter, spirit),
+        lot(fortune, saturn),
+    };
+    constexpr std::array<LotKind, 7> kKinds = {
+        LotKind::Fortune,   LotKind::Spirit,  LotKind::Eros,
+        LotKind::Necessity, LotKind::Courage, LotKind::Victory,
+        LotKind::Nemesis,
+    };
+    LotSet result;
+    result.day_chart = day_chart;
+    for (std::size_t index = 0; index < kKinds.size(); ++index) {
+        const auto zodiac = zodiac_position(longitudes[index]);
+        if (!zodiac) {
+            return std::unexpected(
+                std::string(lot_name(kKinds[index])) +
+                " zodiac: " + zodiac.error());
+        }
+        const auto house =
+            house_of_longitude(chart.houses, longitudes[index]);
+        if (!house) {
+            return std::unexpected(
+                std::string(lot_name(kKinds[index])) +
+                " house: " + house.error());
+        }
+        result.positions[index] =
+            LotPosition{kKinds[index], longitudes[index], *zodiac,
+                        *house};
+    }
+    return result;
 }
 
 std::expected<LunarPointSet, std::string> lunar_point_positions(

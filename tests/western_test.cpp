@@ -563,6 +563,195 @@ int main() {
         }
     }
 
+    {
+        const qizheng::western::ChartRequest lot_request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        qizheng::western::Chart lot_chart{
+            lot_request,
+            qizheng::EarthOrientation{0.0, 0.0, 23.4392911},
+            qizheng::western::Angles{100.0, 10.0},
+            qizheng::western::HouseCusps{},
+            {},
+            {}};
+        constexpr std::array<qizheng::Body, 10> kLotBodies = {
+            qizheng::Body::Sun,     qizheng::Body::Moon,
+            qizheng::Body::Mercury, qizheng::Body::Venus,
+            qizheng::Body::Mars,    qizheng::Body::Jupiter,
+            qizheng::Body::Saturn,  qizheng::Body::Uranus,
+            qizheng::Body::Neptune, qizheng::Body::Pluto,
+        };
+        constexpr std::array<double, 10> kLotLongitudes = {
+            0.0, 90.0, 10.0, 20.0, 30.0,
+            40.0, 50.0, 60.0, 70.0, 80.0,
+        };
+        for (std::size_t index = 0; index < kLotBodies.size();
+             ++index) {
+            lot_chart.bodies[index].body = kLotBodies[index];
+            lot_chart.bodies[index].ecliptic.longitude_deg =
+                kLotLongitudes[index];
+        }
+        for (std::size_t index = 0; index < 12; ++index) {
+            lot_chart.houses.cusp_longitudes_deg[index] =
+                normalize_degrees(100.0 + 30.0 *
+                                            static_cast<double>(index));
+        }
+
+        constexpr std::array<std::string_view, 7> kLotNames = {
+            "福点", "精神点", "爱欲点", "必然点",
+            "勇气点", "胜利点", "复仇点",
+        };
+        for (std::size_t index = 0; index < kLotNames.size(); ++index) {
+            const auto kind = static_cast<qizheng::western::LotKind>(
+                index);
+            if (qizheng::western::lot_name(kind) != kLotNames[index]) {
+                std::fprintf(stderr, "lot %zu name mismatch\n", index);
+                ++failures;
+            }
+        }
+        if (!qizheng::western::lot_name(
+                 static_cast<qizheng::western::LotKind>(99))
+                 .empty()) {
+            std::puts("unknown lot name should be empty");
+            ++failures;
+        }
+
+        struct ExpectedLot {
+            qizheng::western::LotKind kind;
+            double longitude_deg;
+            std::uint8_t house;
+        };
+        constexpr std::array<ExpectedLot, 7> kDayLots = {{
+            {qizheng::western::LotKind::Fortune, 190.0, 4},
+            {qizheng::western::LotKind::Spirit, 10.0, 10},
+            {qizheng::western::LotKind::Eros, 110.0, 1},
+            {qizheng::western::LotKind::Necessity, 280.0, 7},
+            {qizheng::western::LotKind::Courage, 260.0, 6},
+            {qizheng::western::LotKind::Victory, 130.0, 2},
+            {qizheng::western::LotKind::Nemesis, 240.0, 5},
+        }};
+        constexpr std::array<ExpectedLot, 7> kNightLots = {{
+            {qizheng::western::LotKind::Fortune, 10.0, 10},
+            {qizheng::western::LotKind::Spirit, 190.0, 4},
+            {qizheng::western::LotKind::Eros, 270.0, 6},
+            {qizheng::western::LotKind::Necessity, 100.0, 1},
+            {qizheng::western::LotKind::Courage, 120.0, 1},
+            {qizheng::western::LotKind::Victory, 250.0, 6},
+            {qizheng::western::LotKind::Nemesis, 140.0, 2},
+        }};
+        const auto check_lots =
+            [&](const qizheng::western::LotSet& lots,
+                const std::array<ExpectedLot, 7>& expected,
+                bool day_chart, const char* label) {
+                if (lots.day_chart != day_chart) {
+                    std::fprintf(stderr, "%s lot day/night flag mismatch\n",
+                                 label);
+                    ++failures;
+                }
+                for (std::size_t index = 0; index < expected.size();
+                     ++index) {
+                    const auto& actual = lots.positions[index];
+                    const auto& want = expected[index];
+                    const auto zodiac =
+                        qizheng::western::zodiac_position(
+                            want.longitude_deg);
+                    if (actual.kind != want.kind ||
+                        !near_angle(actual.longitude_deg,
+                                    want.longitude_deg, 1e-10) ||
+                        actual.house != want.house || !zodiac ||
+                        actual.zodiac.sign != zodiac->sign ||
+                        !near_abs(actual.zodiac.degree_in_sign,
+                                  zodiac->degree_in_sign, 1e-9)) {
+                        std::fprintf(stderr,
+                                     "%s lot %zu mismatch\n", label,
+                                     index);
+                        ++failures;
+                    }
+                }
+            };
+
+        const auto day_lots = qizheng::western::hermetic_lots(lot_chart);
+        if (!day_lots) {
+            std::fprintf(stderr, "day hermetic lots: %s\n",
+                         day_lots.error().c_str());
+            ++failures;
+        } else {
+            check_lots(*day_lots, kDayLots, true, "day");
+        }
+        const auto day_fortune =
+            qizheng::western::part_of_fortune(lot_chart);
+        if (!day_fortune || !day_lots ||
+            !near_angle(day_lots->positions[0].longitude_deg,
+                        *day_fortune, 1e-10)) {
+            std::puts("day fortune lot and part_of_fortune mismatch");
+            ++failures;
+        }
+
+        lot_chart.orientation.gast_deg = 180.0;
+        const auto night_lots =
+            qizheng::western::hermetic_lots(lot_chart);
+        if (!night_lots) {
+            std::fprintf(stderr, "night hermetic lots: %s\n",
+                         night_lots.error().c_str());
+            ++failures;
+        } else {
+            check_lots(*night_lots, kNightLots, false, "night");
+        }
+        const auto night_fortune =
+            qizheng::western::part_of_fortune(lot_chart);
+        if (!night_fortune || !night_lots ||
+            !near_angle(night_lots->positions[0].longitude_deg,
+                        *night_fortune, 1e-10)) {
+            std::puts("night fortune lot and part_of_fortune mismatch");
+            ++failures;
+        }
+
+        auto missing_lot_body = lot_chart;
+        missing_lot_body.bodies[2].body = qizheng::Body::Earth;
+        failures += expect_error(
+            "hermetic lots missing body",
+            qizheng::western::hermetic_lots(missing_lot_body));
+        auto non_finite_lot_body = lot_chart;
+        non_finite_lot_body.bodies[2].ecliptic.longitude_deg =
+            std::nan("");
+        failures += expect_error(
+            "hermetic lots non-finite body",
+            qizheng::western::hermetic_lots(non_finite_lot_body));
+        auto non_finite_lot_sun = lot_chart;
+        non_finite_lot_sun.bodies[0].ecliptic.latitude_deg =
+            std::nan("");
+        failures += expect_error(
+            "hermetic lots non-finite Sun latitude",
+            qizheng::western::hermetic_lots(non_finite_lot_sun));
+        auto invalid_lot_orientation = lot_chart;
+        invalid_lot_orientation.orientation.true_obliquity_deg = 0.0;
+        failures += expect_error(
+            "hermetic lots invalid orientation",
+            qizheng::western::hermetic_lots(invalid_lot_orientation));
+        auto invalid_lot_location = lot_chart;
+        invalid_lot_location.request.location.longitude_deg =
+            std::nan("");
+        failures += expect_error(
+            "hermetic lots invalid location",
+            qizheng::western::hermetic_lots(invalid_lot_location));
+        auto non_finite_lot_ascendant = lot_chart;
+        non_finite_lot_ascendant.angles.ascendant_deg = std::nan("");
+        failures += expect_error(
+            "hermetic lots non-finite ascendant",
+            qizheng::western::hermetic_lots(non_finite_lot_ascendant));
+        auto non_finite_lot_cusps = lot_chart;
+        non_finite_lot_cusps.houses.cusp_longitudes_deg[3] =
+            std::nan("");
+        failures += expect_error(
+            "hermetic lots non-finite house cusp",
+            qizheng::western::hermetic_lots(non_finite_lot_cusps));
+        auto uncovered_lot_cusps = lot_chart;
+        uncovered_lot_cusps.houses.cusp_longitudes_deg.fill(0.0);
+        failures += expect_error(
+            "hermetic lots house coverage",
+            qizheng::western::hermetic_lots(uncovered_lot_cusps));
+    }
+
     for (const auto& reference : kOrientationReference) {
         const auto orientation =
             qizheng::earth_orientation(reference.jd_ut1, reference.jd_tt);

@@ -234,6 +234,47 @@ build_chart(const EphemerisProvider& provider, const ChartRequest& request);
 [[nodiscard]] std::expected<double, std::string>
 part_of_fortune(const Chart& chart);
 
+/// 七赫尔墨斯点（传统阿拉伯点中的七个核心点）。
+enum class LotKind : std::uint8_t {
+    Fortune,
+    Spirit,
+    Eros,
+    Necessity,
+    Courage,
+    Victory,
+    Nemesis,
+};
+
+/// 一个点的黄经、星座与按调用方宫头判定的落宫；点没有独立速度或逆行。
+struct LotPosition {
+    LotKind kind = LotKind::Fortune;
+    double longitude_deg = 0.0;
+    ZodiacPosition zodiac{};
+    std::uint8_t house = 1;
+};
+
+/// 七赫尔墨斯点结果；`positions` 顺序为福点、精神点、爱欲点、必然点、
+/// 勇气点、胜利点、复仇点。`day_chart` 与 `part_of_fortune` 使用同一
+/// 太阳几何高度判定。
+struct LotSet {
+    bool day_chart = false;
+    std::array<LotPosition, 7> positions{};
+};
+
+/// 由已建西洋盘计算七赫尔墨斯点，并按本命宫头判定落宫。
+///
+/// 福点/精神点由太阳、月亮与上升求得；爱欲点、必然点、勇气点、胜利点、
+/// 复仇点再分别用金星、水星、火星、木星、土星与福点或精神点按公开的
+/// 昼夜公式求得。要求日、月、水、金、火、木、土、上升点与宫头有限，
+/// 真黄赤交角、地点有效，且宫头覆盖全部七个点；否则返回错误。
+/// 本函数不写入 `Chart`、不参与相位，也不提供 177 项阿拉伯点全表。
+[[nodiscard]] std::expected<LotSet, std::string>
+hermetic_lots(const Chart& chart);
+
+/// 点名称：福点、精神点、爱欲点、必然点、勇气点、胜利点、复仇点；
+/// 未知枚举值为空。
+[[nodiscard]] std::string_view lot_name(LotKind kind) noexcept;
+
 /// 月球交点的取法；必须由调用方显式选择，不设默认偏好。
 enum class NodeModel : std::uint8_t {
     TrueNode,  // 瞬时/振动升交点

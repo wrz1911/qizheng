@@ -202,6 +202,40 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
 该函数的日夜边界是几何地平线，与 Java 采用日出/日落时刻的口径在近
 地平线处可能有小差异；见 [ADR-0064](adr/0064-western-part-of-fortune.md)。
 
+### 七赫尔墨斯点（Arabic lots）
+
+`western::hermetic_lots(chart)` 从已建西洋盘计算七个赫尔墨斯点：
+福点、精神点、爱欲点、必然点、勇气点、胜利点、复仇点。结果
+`LotSet` 保存 `day_chart` 与固定顺序的 `positions`；每个
+`LotPosition` 保存点类型、黄经、星座/度数与按本命宫头判定的宫位。
+点没有独立速度或逆行标志。
+
+令 `Asc` 为上升，各行星取本命盘视黄经；每个点均按
+`Asc + 昼生加项 − 昼生减项` 计算，夜生交换加/减项后归一到
+`[0, 360)`：
+
+| 点 | 昼生 | 夜生 |
+|---|---|---|
+| 福点 | `Asc + Moon − Sun` | `Asc + Sun − Moon` |
+| 精神点 | `Asc + Sun − Moon` | `Asc + Moon − Sun` |
+| 爱欲点 | `Asc + Venus − Spirit` | `Asc + Spirit − Venus` |
+| 必然点 | `Asc + Fortune − Mercury` | `Asc + Mercury − Fortune` |
+| 勇气点 | `Asc + Fortune − Mars` | `Asc + Mars − Fortune` |
+| 胜利点 | `Asc + Jupiter − Spirit` | `Asc + Spirit − Jupiter` |
+| 复仇点 | `Asc + Fortune − Saturn` | `Asc + Saturn − Fortune` |
+
+- 昼夜与 `part_of_fortune` 使用同一太阳几何高度判定：位置由真黄赤
+  交角、GAST、地点与太阳视黄经/黄纬换算，高度 `> 0°` 为昼生，否则
+  夜生；福点结果与 `part_of_fortune` 一致；
+- 要求日、月、水、金、火、木、土七个古典星曜存在且黄经有限、太阳
+  黄纬有限，真黄赤交角在 `(0, 90)`、地点合法、上升点与十二宫头有限；
+  十二宫头还必须覆盖七个点，否则返回错误；
+- `lot_name` 返回“福点”“精神点”“爱欲点”“必然点”“勇气点”
+  “胜利点”“复仇点”，未知枚举值为空；
+- 七点是独立领域 API：不写入 `Chart`、不参与相位、现有宫位表、盘种
+  视图、LAP 或界面；不等同于 177 项阿拉伯点全表，也不提供其他传统
+  变体或自定义公式。见 [ADR-0159](adr/0159-western-hermetic-lots.md)。
+
 ### 月球交点与平莉莉丝（虚点）
 
 `western::lunar_point_positions(provider, jd_tdb, houses, node_model)`
@@ -737,6 +771,10 @@ const qizheng::western::Chart chart =
     *qizheng::western::build_chart(provider, request);
 const double fortune = *qizheng::western::part_of_fortune(chart);
 
+// 七赫尔墨斯点：固定顺序为福点、精神点、爱欲点、必然点、勇气点、
+// 胜利点、复仇点；lot.day_chart 为昼夜判定，结果含黄经、星座与落宫。
+const auto lots = *qizheng::western::hermetic_lots(chart);
+
 // 太阳返照：目标时刻前后 3 天内查找；返回 TDB，再换算 TT/UT1 建盘。
 const auto solar_return = qizheng::western::find_return(
     provider, qizheng::western::ReturnBody::Sun,
@@ -836,6 +874,15 @@ const qizheng::western::CompositeChart composite =
   - 相位选择与自定义容许度见 `western_test.cpp`。
 - 福点（ADR-0064）：以人工盘（升 100°、日 0°、月 90°、赤道地点）核对
   日生 190°、夜生 10°（阈值 `1e-10°`），并核对非法黄赤交角报错。
+- 七赫尔墨斯点（ADR-0159）：
+  - 桩盘以 `Asc=100°`、日 0°、月 90°、水 10°、金 20°、火 30°、
+    木 40°、土 50° 与等宫宫头，核对昼生/夜生两组七个点的黄经、顺序、
+    星座度数与落宫；核对七个中文名称和未知枚举名空值；
+  - 核对两种昼夜下福点与 `part_of_fortune` 一致，并覆盖缺少古典星曜、
+    非有限星曜黄经、非有限太阳黄纬、非法黄赤交角、非法地点、非有限
+    上升点、非有限宫头与宫头不覆盖；
+  - 真实 DE440s 本命盘上核对 `hermetic_lots` 可计算、顺序正确、福点与
+    `part_of_fortune` 一致、各点星座度数与落宫字段和盘一致。
 - 月球交点与平莉莉丝（ADR-0158）：
   - 桩 provider 以固定真/平交点、平远地点与线性速度核对真/平两种模式，
     包括北/南交点、南交点加 180°、莉莉丝、速度、逆行、星座/度数与落宫，
@@ -1001,6 +1048,9 @@ const qizheng::western::CompositeChart composite =
 - 福点不进入相位、宫位或速度表；太阳弧方向层与组合盘两张源盘各自的
   福点尚未实现（流年自身/关系第二盘/推运本命福点已接入；比较盘两张
   轮盘各自显示本命福点，十曜表不单列福点行）；
+- 七赫尔墨斯点已有独立领域 API（ADR-0159），不进入 `Chart`、相位、
+  现有宫位表或盘面；其他传统变体、177 项阿拉伯点全表、独立中点表与
+  中点相位尚未实现；
 - 凯龙、谷神、智神、婚神、灶神、恒星与中点；
 - 月球交点与平莉莉丝已有独立领域 API（ADR-0158），但尚未进入
   `Chart`、相位、现有宫位表、盘种页面或 LAP；真莉莉丝、近地点、
@@ -1049,6 +1099,10 @@ const qizheng::western::CompositeChart composite =
   Mean Lilith 与 true Lilith 的区分另参考
   [公开远地点说明](https://github.com/g-battaglia/libephemeris/blob/60cd8e52dad37c55788724612788175877d222f9/docs/methodology/interpolated-apogee.md)；
   本仓库只复用自身月球模型，不复制对应软件的代码、数据表或资源。
+- 七赫尔墨斯点的传统归属与昼夜公式参考 Paulus Alexandrinus《Introductory
+  Matters》（4 世纪）与公开条目 [Arabic parts](https://en.wikipedia.org/wiki/Arabic_parts)；
+  本仓库只按七点的公开公式自行实现，不复制任何软件的阿拉伯点表、
+  字符串表或数据。
 
 详见 [ADR-0016](adr/0016-western-astrology-and-chart-menu.md) 的范围与
 推进顺序。
