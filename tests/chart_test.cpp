@@ -3,12 +3,14 @@
 #include <cmath>
 #include <cstdio>
 #include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
 #include "qizheng/chart.hpp"
+#include "qizheng/shensha.hpp"
 #include "qizheng/star_pattern.hpp"
 
 namespace {
@@ -1395,9 +1397,13 @@ int main() {
                     hit.name.starts_with("命临") ||
                     hit.name.starts_with("命居") ||
                     hit.name.starts_with("命入") ||
+                    hit.name.starts_with("命坐") ||
+                    hit.name.starts_with("命安") ||
+                    hit.name.starts_with("命登") ||
                     hit.name.starts_with("身居") ||
                     hit.name.starts_with("身临") ||
                     hit.name.starts_with("身入") ||
+                    hit.name.starts_with("身坐") ||
                     hit.name.starts_with("财") ||
                     hit.name.starts_with("田") ||
                     hit.name.starts_with("官") ||
@@ -2117,6 +2123,272 @@ int main() {
                         "house-lord pattern mismatch: %.*s\n",
                         static_cast<int>(item.name.size()),
                         item.name.data());
+                    ++failures;
+                }
+            }
+        }
+        {
+            const qizheng::StarPatternContext full_context{
+                qizheng::EarthlyBranch::Yin, true,
+                qizheng::HeavenlyStem::Jia, qizheng::EarthlyBranch::Zi,
+                qizheng::EarthlyBranch::Xu};
+            const auto table_result = qizheng::shensha(
+                qizheng::ShenshaInput{
+                    qizheng::HeavenlyStem::Jia,
+                    qizheng::EarthlyBranch::Zi,
+                    qizheng::EarthlyBranch::Yin,
+                    qizheng::EarthlyBranch::Xu});
+            const auto sun_palace =
+                neutral.bodies[static_cast<std::size_t>(
+                                    qizheng::ChartBody::Sun)]
+                    .palace;
+            const auto moon_palace =
+                neutral.bodies[static_cast<std::size_t>(
+                                    qizheng::ChartBody::Moon)]
+                    .palace;
+            const auto guaqi_value = qizheng::guaqi(
+                qizheng::GuaqiInput{
+                    qizheng::HeavenlyStem::Jia, true, sun_palace,
+                    moon_palace});
+            if (!table_result || !guaqi_value) {
+                std::puts("life/self shensha setup failed");
+                ++failures;
+            } else {
+                struct LifeSelfCase {
+                    std::string_view name;
+                    std::string_view counterpart;
+                    bool self;
+                    std::string_view source;
+                    std::string_view table_id;
+                    qizheng::StarPatternNature nature;
+                };
+                constexpr std::array<LifeSelfCase, 35> life_self_cases = {{
+                    // 吉·命
+                    {"命临卦气", "身临卦气", false, "guaqi", "",
+                     qizheng::StarPatternNature::Auspicious},
+                    {"命坐禄勋", "身坐禄勋", false, "table", "luxun",
+                     qizheng::StarPatternNature::Auspicious},
+                    {"命安马地", "", false, "table", "yima",
+                     qizheng::StarPatternNature::Auspicious},
+                    {"命坐斗杓", "身居斗杓", false, "table", "doushao",
+                     qizheng::StarPatternNature::Auspicious},
+                    {"命临长生", "身坐长生", false, "changsheng", "",
+                     qizheng::StarPatternNature::Auspicious},
+                    {"命临帝旺", "身居帝旺", false, "diwang", "",
+                     qizheng::StarPatternNature::Auspicious},
+                    {"命登岁驾", "", false, "table", "suijia",
+                     qizheng::StarPatternNature::Auspicious},
+                    // 吉·身
+                    {"身临卦气", "命临卦气", true, "guaqi", "",
+                     qizheng::StarPatternNature::Auspicious},
+                    {"身坐禄勋", "命坐禄勋", true, "table", "luxun",
+                     qizheng::StarPatternNature::Auspicious},
+                    {"身居斗杓", "命坐斗杓", true, "table", "doushao",
+                     qizheng::StarPatternNature::Auspicious},
+                    {"身坐长生", "命临长生", true, "changsheng", "",
+                     qizheng::StarPatternNature::Auspicious},
+                    {"身居帝旺", "命临帝旺", true, "diwang", "",
+                     qizheng::StarPatternNature::Auspicious},
+                    {"身居国印", "", true, "table", "guoyin",
+                     qizheng::StarPatternNature::Auspicious},
+                    // 忌·命
+                    {"命临飞廉", "身临飞廉", false, "table", "feilian",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {"命临剑锋", "身临剑锋", false, "table", "jianfeng",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {"命临大耗", "身临大耗", false, "table", "dahao",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {"命临天耗", "身临天耗", false, "table", "tianhao",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {"命临地耗", "身临地耗", false, "table", "dihao",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {"命临死符", "身临死符", false, "table", "sifu",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {"命临病符", "身临病符", false, "table", "bingfu",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {"命临的杀", "身临的杀", false, "table", "desha",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {"命临劫杀", "身临劫杀", false, "table", "jiesha",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {"命坐天雄", "身坐天雄", false, "table", "tianxiong",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {"命坐刃乡", "身坐刃乡", false, "table", "yangren",
+                     qizheng::StarPatternNature::Inauspicious},
+                    // 忌·身
+                    {"身临飞廉", "命临飞廉", true, "table", "feilian",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {"身临剑锋", "命临剑锋", true, "table", "jianfeng",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {"身临大耗", "命临大耗", true, "table", "dahao",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {"身临天耗", "命临天耗", true, "table", "tianhao",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {"身临地耗", "命临地耗", true, "table", "dihao",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {"身临死符", "命临死符", true, "table", "sifu",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {"身临病符", "命临病符", true, "table", "bingfu",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {"身临的杀", "命临的杀", true, "table", "desha",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {"身临劫杀", "命临劫杀", true, "table", "jiesha",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {"身坐刃乡", "命坐刃乡", true, "table", "yangren",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {"身坐天雄", "命坐天雄", true, "table", "tianxiong",
+                     qizheng::StarPatternNature::Inauspicious},
+                }};
+                const auto shensha_branch =
+                    [&](std::string_view id)
+                    -> std::optional<qizheng::EarthlyBranch> {
+                    for (const qizheng::ShenshaTableEntry& table :
+                         table_result->tables) {
+                        if (table.id == id) {
+                            return table.value.branch();
+                        }
+                    }
+                    return std::nullopt;
+                };
+                const auto long_life_branch =
+                    [&](qizheng::LongLifeStage stage)
+                    -> std::optional<qizheng::EarthlyBranch> {
+                    for (std::size_t index = 0;
+                         index < qizheng::kEarthlyBranchCount; ++index) {
+                        if (table_result->long_life[index] == stage) {
+                            return static_cast<qizheng::EarthlyBranch>(
+                                index);
+                        }
+                    }
+                    return std::nullopt;
+                };
+                const auto adjacent =
+                    [](qizheng::EarthlyBranch branch) {
+                        constexpr int count =
+                            static_cast<int>(
+                                qizheng::kEarthlyBranchCount);
+                        return static_cast<qizheng::EarthlyBranch>(
+                            (static_cast<int>(branch) + 1) % count);
+                    };
+                const auto has_name =
+                    [](const std::vector<qizheng::StarPatternMatch>& hits,
+                       std::string_view name) {
+                        for (const qizheng::StarPatternMatch& hit : hits) {
+                            if (hit.name == name) {
+                                return true;
+                            }
+                        }
+                        return false;
+                    };
+                const auto chart_for_life =
+                    [&](qizheng::EarthlyBranch branch) {
+                        qizheng::Chart chart = neutral;
+                        chart.life.palace = branch;
+                        chart.self.palace = adjacent(branch);
+                        return chart;
+                    };
+                for (const LifeSelfCase& item : life_self_cases) {
+                    std::optional<qizheng::EarthlyBranch> target;
+                    if (item.source == "table") {
+                        target = shensha_branch(item.table_id);
+                    } else if (item.source == "guaqi") {
+                        target = guaqi_value->lu_palace;
+                    } else if (item.source == "changsheng") {
+                        target = long_life_branch(
+                            qizheng::LongLifeStage::ChangSheng);
+                    } else {
+                        target = long_life_branch(
+                            qizheng::LongLifeStage::DiWang);
+                    }
+                    if (!target) {
+                        std::printf(
+                            "life/self shensha target missing: %.*s\n",
+                            static_cast<int>(item.name.size()),
+                            item.name.data());
+                        ++failures;
+                        continue;
+                    }
+                    qizheng::Chart chart = neutral;
+                    const qizheng::EarthlyBranch other =
+                        adjacent(*target);
+                    if (item.self) {
+                        chart.self.palace = *target;
+                        chart.life.palace = other;
+                    } else {
+                        chart.life.palace = *target;
+                        chart.self.palace = other;
+                    }
+                    const auto hits =
+                        qizheng::star_patterns(chart, full_context);
+                    bool found = false;
+                    bool nature_ok = false;
+                    bool counterpart_hit = false;
+                    for (const qizheng::StarPatternMatch& hit : hits) {
+                        if (hit.name == item.name) {
+                            found = true;
+                            nature_ok = hit.nature == item.nature;
+                        }
+                        if (!item.counterpart.empty() &&
+                            hit.name == item.counterpart) {
+                            counterpart_hit = true;
+                        }
+                    }
+                    if (!found || !nature_ok || counterpart_hit) {
+                        std::printf(
+                            "life/self shensha mismatch: %.*s\n",
+                            static_cast<int>(item.name.size()),
+                            item.name.data());
+                        ++failures;
+                    }
+                }
+                auto no_day = full_context;
+                no_day.day_birth.reset();
+                auto no_month = full_context;
+                no_month.month_branch.reset();
+                auto no_hour = full_context;
+                no_hour.hour_branch.reset();
+                auto no_year = full_context;
+                no_year.year_stem.reset();
+                no_year.year_branch.reset();
+                qizheng::Chart guaqi_chart =
+                    chart_for_life(guaqi_value->lu_palace);
+                if (has_name(qizheng::star_patterns(guaqi_chart, no_day),
+                             "命临卦气") ||
+                    has_name(qizheng::star_patterns(guaqi_chart, no_year),
+                             "命临卦气")) {
+                    std::puts("guaqi life rule ignored missing context");
+                    ++failures;
+                }
+                const auto doushao =
+                    shensha_branch("doushao");
+                const auto tianhao =
+                    shensha_branch("tianhao");
+                const auto luxun = shensha_branch("luxun");
+                if (doushao &&
+                    (has_name(
+                         qizheng::star_patterns(
+                             chart_for_life(*doushao), no_month),
+                         "命坐斗杓") ||
+                     has_name(
+                         qizheng::star_patterns(
+                             chart_for_life(*doushao), no_hour),
+                         "命坐斗杓"))) {
+                    std::puts("doushao life rule ignored missing month/hour");
+                    ++failures;
+                }
+                if (tianhao &&
+                    has_name(
+                        qizheng::star_patterns(
+                            chart_for_life(*tianhao), no_month),
+                        "命临天耗")) {
+                    std::puts("tianhao life rule ignored missing month");
+                    ++failures;
+                }
+                if (luxun &&
+                    has_name(
+                        qizheng::star_patterns(
+                            chart_for_life(*luxun), no_year),
+                        "命坐禄勋")) {
+                    std::puts("luxun life rule ignored missing year");
                     ++failures;
                 }
             }
@@ -3210,9 +3482,13 @@ int main() {
                      hit.name.starts_with("命临") ||
                      hit.name.starts_with("命居") ||
                      hit.name.starts_with("命入") ||
+                     hit.name.starts_with("命坐") ||
+                     hit.name.starts_with("命安") ||
+                     hit.name.starts_with("命登") ||
                      hit.name.starts_with("身居") ||
                      hit.name.starts_with("身临") ||
                      hit.name.starts_with("身入") ||
+                     hit.name.starts_with("身坐") ||
                      hit.name.starts_with("财") ||
                      hit.name.starts_with("田") ||
                      hit.name.starts_with("官") ||

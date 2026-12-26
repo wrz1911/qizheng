@@ -683,6 +683,110 @@ constexpr std::array<HouseLordPattern, 67> kHouseLordPatterns = {{
      StarPatternNature::Inauspicious},
 }};
 
+/// 命宫、身宫临神煞参数化条目的上下文要求。
+enum class LifeSelfNeed : std::uint8_t {
+    Year,
+    Month,
+    MonthHour,
+    YearDay,
+};
+
+/// 命宫、身宫临神煞的判定来源。
+enum class LifeSelfSource : std::uint8_t {
+    Table,
+    Guaqi,
+    ChangSheng,
+    DiWang,
+};
+
+/// GoodStar 参数化条目“命临某神煞、身临某神煞”的逐神煞展开。
+/// 名称取 Java 逐项名称；GoodStar 合称到单项的对应见 ADR-0118。
+struct LifeSelfPattern {
+    LifeSelfSource source;
+    std::string_view table_id;
+    bool self;
+    std::string_view name;
+    StarPatternNature nature;
+    LifeSelfNeed need;
+};
+
+constexpr std::array<LifeSelfPattern, 35> kLifeSelfPatterns = {{
+    // 吉：命宫
+    {LifeSelfSource::Guaqi, "", false, "命临卦气",
+     StarPatternNature::Auspicious, LifeSelfNeed::YearDay},
+    {LifeSelfSource::Table, "luxun", false, "命坐禄勋",
+     StarPatternNature::Auspicious, LifeSelfNeed::Year},
+    {LifeSelfSource::Table, "yima", false, "命安马地",
+     StarPatternNature::Auspicious, LifeSelfNeed::Year},
+    {LifeSelfSource::Table, "doushao", false, "命坐斗杓",
+     StarPatternNature::Auspicious, LifeSelfNeed::MonthHour},
+    {LifeSelfSource::ChangSheng, "", false, "命临长生",
+     StarPatternNature::Auspicious, LifeSelfNeed::Year},
+    {LifeSelfSource::DiWang, "", false, "命临帝旺",
+     StarPatternNature::Auspicious, LifeSelfNeed::Year},
+    {LifeSelfSource::Table, "suijia", false, "命登岁驾",
+     StarPatternNature::Auspicious, LifeSelfNeed::Year},
+    // 吉：身宫
+    {LifeSelfSource::Guaqi, "", true, "身临卦气",
+     StarPatternNature::Auspicious, LifeSelfNeed::YearDay},
+    {LifeSelfSource::Table, "luxun", true, "身坐禄勋",
+     StarPatternNature::Auspicious, LifeSelfNeed::Year},
+    {LifeSelfSource::Table, "doushao", true, "身居斗杓",
+     StarPatternNature::Auspicious, LifeSelfNeed::MonthHour},
+    {LifeSelfSource::ChangSheng, "", true, "身坐长生",
+     StarPatternNature::Auspicious, LifeSelfNeed::Year},
+    {LifeSelfSource::DiWang, "", true, "身居帝旺",
+     StarPatternNature::Auspicious, LifeSelfNeed::Year},
+    {LifeSelfSource::Table, "guoyin", true, "身居国印",
+     StarPatternNature::Auspicious, LifeSelfNeed::Year},
+    // 忌：命宫
+    {LifeSelfSource::Table, "feilian", false, "命临飞廉",
+     StarPatternNature::Inauspicious, LifeSelfNeed::Year},
+    {LifeSelfSource::Table, "jianfeng", false, "命临剑锋",
+     StarPatternNature::Inauspicious, LifeSelfNeed::Year},
+    {LifeSelfSource::Table, "dahao", false, "命临大耗",
+     StarPatternNature::Inauspicious, LifeSelfNeed::Year},
+    {LifeSelfSource::Table, "tianhao", false, "命临天耗",
+     StarPatternNature::Inauspicious, LifeSelfNeed::Month},
+    {LifeSelfSource::Table, "dihao", false, "命临地耗",
+     StarPatternNature::Inauspicious, LifeSelfNeed::Month},
+    {LifeSelfSource::Table, "sifu", false, "命临死符",
+     StarPatternNature::Inauspicious, LifeSelfNeed::Year},
+    {LifeSelfSource::Table, "bingfu", false, "命临病符",
+     StarPatternNature::Inauspicious, LifeSelfNeed::Year},
+    {LifeSelfSource::Table, "desha", false, "命临的杀",
+     StarPatternNature::Inauspicious, LifeSelfNeed::Year},
+    {LifeSelfSource::Table, "jiesha", false, "命临劫杀",
+     StarPatternNature::Inauspicious, LifeSelfNeed::Year},
+    {LifeSelfSource::Table, "tianxiong", false, "命坐天雄",
+     StarPatternNature::Inauspicious, LifeSelfNeed::Year},
+    {LifeSelfSource::Table, "yangren", false, "命坐刃乡",
+     StarPatternNature::Inauspicious, LifeSelfNeed::Year},
+    // 忌：身宫
+    {LifeSelfSource::Table, "feilian", true, "身临飞廉",
+     StarPatternNature::Inauspicious, LifeSelfNeed::Year},
+    {LifeSelfSource::Table, "jianfeng", true, "身临剑锋",
+     StarPatternNature::Inauspicious, LifeSelfNeed::Year},
+    {LifeSelfSource::Table, "dahao", true, "身临大耗",
+     StarPatternNature::Inauspicious, LifeSelfNeed::Year},
+    {LifeSelfSource::Table, "tianhao", true, "身临天耗",
+     StarPatternNature::Inauspicious, LifeSelfNeed::Month},
+    {LifeSelfSource::Table, "dihao", true, "身临地耗",
+     StarPatternNature::Inauspicious, LifeSelfNeed::Month},
+    {LifeSelfSource::Table, "sifu", true, "身临死符",
+     StarPatternNature::Inauspicious, LifeSelfNeed::Year},
+    {LifeSelfSource::Table, "bingfu", true, "身临病符",
+     StarPatternNature::Inauspicious, LifeSelfNeed::Year},
+    {LifeSelfSource::Table, "desha", true, "身临的杀",
+     StarPatternNature::Inauspicious, LifeSelfNeed::Year},
+    {LifeSelfSource::Table, "jiesha", true, "身临劫杀",
+     StarPatternNature::Inauspicious, LifeSelfNeed::Year},
+    {LifeSelfSource::Table, "yangren", true, "身坐刃乡",
+     StarPatternNature::Inauspicious, LifeSelfNeed::Year},
+    {LifeSelfSource::Table, "tianxiong", true, "身坐天雄",
+     StarPatternNature::Inauspicious, LifeSelfNeed::Year},
+}};
+
 }  // namespace
 
 std::string_view
@@ -1822,6 +1926,70 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
                 pattern.name,
                 "本宫宫主星入目标人事宫（得经、居垣、乘旺等未计）",
                 pattern.nature});
+        }
+    }
+    // GoodStar 参数化条目“命临某神煞、身临某神煞”。
+    std::optional<GuaqiResult> guaqi_result;
+    if (context.year_stem && context.day_birth.has_value()) {
+        const ChartBodyPosition* sun = find_body(chart, ChartBody::Sun);
+        const ChartBodyPosition* moon = find_body(chart, ChartBody::Moon);
+        if (sun != nullptr && moon != nullptr) {
+            auto result = guaqi(GuaqiInput{
+                *context.year_stem, *context.day_birth,
+                sun->palace, moon->palace});
+            if (result) {
+                guaqi_result = *result;
+            }
+        }
+    }
+    for (const LifeSelfPattern& rule : kLifeSelfPatterns) {
+        const EarthlyBranch palace =
+            rule.self ? chart.self.palace : chart.life.palace;
+        bool matched = false;
+        switch (rule.source) {
+            case LifeSelfSource::Table: {
+                const bool year_available =
+                    year_shensha_result.has_value();
+                const bool month_available =
+                    year_available && context.month_branch.has_value();
+                const bool context_ok =
+                    rule.need == LifeSelfNeed::Month
+                        ? month_available
+                        : rule.need == LifeSelfNeed::MonthHour
+                              ? month_available &&
+                                    context.hour_branch.has_value()
+                              : year_available;
+                if (context_ok) {
+                    const auto branch = shensha_branch_of(
+                        *year_shensha_result, rule.table_id);
+                    matched = branch && *branch == palace;
+                }
+                break;
+            }
+            case LifeSelfSource::Guaqi:
+                matched = guaqi_result &&
+                          guaqi_result->lu_palace == palace;
+                break;
+            case LifeSelfSource::ChangSheng:
+                matched =
+                    year_shensha_result &&
+                    (*year_shensha_result)
+                            .long_life[static_cast<std::size_t>(palace)] ==
+                        LongLifeStage::ChangSheng;
+                break;
+            case LifeSelfSource::DiWang:
+                matched =
+                    year_shensha_result &&
+                    (*year_shensha_result)
+                            .long_life[static_cast<std::size_t>(palace)] ==
+                        LongLifeStage::DiWang;
+                break;
+        }
+        if (matched) {
+            matches.push_back(StarPatternMatch{
+                rule.name,
+                "命宫或身宫临指定神煞（合称到单项的对应见文档）",
+                rule.nature});
         }
     }
     return matches;
