@@ -2,6 +2,7 @@
 
 #include <expected>
 #include <string>
+#include <string_view>
 
 #include "libliui/core/canvas.hpp"
 #include "libliui/ui/theme.hpp"
@@ -11,7 +12,7 @@ namespace qizheng::app {
 
 /// 在给定圆心的页面坐标中绘制命盘环。
 ///
-/// 环层自内向外为：命身摘要、十二支与人事宫、二十八宿名与实际宿度
+/// 环层自内向外为：命身摘要、十二宫主/宫支、十二星座名、十二人事宫、二十八宿名与实际宿度
 /// （宿带内外缘各有度数刻度）、星曜位置与标签、依落宫归并的神煞名称、
 /// 命中星格名、大限起岁环与最外侧度数刻度。命盘、星曜与宿度均按实际
 /// 黄经绘制；神煞环按宫支分区并做无重叠逐名排布，星格环只承载命中名单、
@@ -20,6 +21,10 @@ namespace qizheng::app {
     const libliui::core::Canvas& canvas, const ChartViewModel& view,
     const libliui::ui::Theme& theme, float cx, float cy,
     float outer_radius, float scale);
+
+/// 七政宫支对应的热带星座中文名（子=水瓶、丑=摩羯、……、亥=双鱼）。
+[[nodiscard]] std::string_view
+zodiac_label_for_branch(EarthlyBranch branch) noexcept;
 
 /// 将大限虚岁年龄映射到大限起岁环上的屏幕顺时针角（度，未取模）。
 ///

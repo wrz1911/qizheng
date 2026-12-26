@@ -128,6 +128,29 @@ int main() {
         std::fprintf(stderr, "view model: %s\n", view.error().c_str());
         return 1;
     }
+    {
+        constexpr std::array<std::string_view, qizheng::kEarthlyBranchCount>
+            kExpectedZodiacLabels = {
+                "水瓶", "摩羯", "射手", "天蝎", "天秤", "处女",
+                "狮子", "巨蟹", "双子", "金牛", "白羊", "双鱼",
+            };
+        for (std::size_t index = 0;
+             index < kExpectedZodiacLabels.size(); ++index) {
+            const auto branch =
+                static_cast<qizheng::EarthlyBranch>(index);
+            if (qizheng::app::zodiac_label_for_branch(branch) !=
+                kExpectedZodiacLabels[index]) {
+                std::puts("zodiac branch label mismatch");
+                ++failures;
+            }
+        }
+        if (!qizheng::app::zodiac_label_for_branch(
+                 static_cast<qizheng::EarthlyBranch>(12))
+                 .empty()) {
+            std::puts("invalid zodiac branch label mismatch");
+            ++failures;
+        }
+    }
     const auto jd_tt = qizheng::tt_jd_from_tdb(kJd);
     if (!jd_tt) {
         std::fprintf(stderr, "TT: %s\n", jd_tt.error().c_str());

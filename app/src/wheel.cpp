@@ -13,6 +13,7 @@
 #include "libliui/core/path.hpp"
 #include "libliui/ui/canvas.hpp"
 #include "qizheng/star_pattern.hpp"
+#include "qizheng/western.hpp"
 #include "scene.hpp"
 
 namespace qizheng::app {
@@ -43,6 +44,7 @@ struct WheelGeometry {
     float house_ring_inner = 0.0f;
     float house_ring_outer = 0.0f;
     float branch_label_radius = 0.0f;
+    float zodiac_label_radius = 0.0f;
     float house_label_radius = 0.0f;
     float limit_ring_inner = 0.0f;
     float limit_ring_outer = 0.0f;
@@ -193,6 +195,7 @@ struct MansionLabel {
     geometry.house_ring_inner = radius * 0.17f;
     geometry.house_ring_outer = radius * 0.34f;
     geometry.branch_label_radius = radius * 0.215f;
+    geometry.zodiac_label_radius = radius * 0.260f;
     geometry.house_label_radius = radius * 0.305f;
     geometry.limit_ring_outer = radius * 0.945f;
     geometry.limit_tick_inner = radius * 0.925f;
@@ -328,6 +331,14 @@ struct MansionLabel {
     house_style.size = 10.6f * geometry.scale;
     life_style.size = 10.6f * geometry.scale;
 
+    TextStyle zodiac_style;
+    if (const auto result = resolve_text_style(
+            theme, TextRole::caption, ThemeColor::text_dim, zodiac_style);
+        result != LIBLIUI_RESULT_OK) {
+        return result;
+    }
+    zodiac_style.size = 9.4f * geometry.scale;
+
     for (std::size_t branch = 0; branch < kEarthlyBranchCount; ++branch) {
         const double start_lambda =
             view.palace_start_longitudes_deg[branch];
@@ -359,6 +370,21 @@ struct MansionLabel {
         if (const auto result = draw_centered_text(
                 canvas, branch_point.x, branch_point.y,
                 branch_label, branch_style);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
+        }
+
+        const std::string_view zodiac_label =
+            zodiac_label_for_branch(branch_enum);
+        if (zodiac_label.empty()) {
+            return LIBLIUI_RESULT_INTERNAL;
+        }
+        const Point zodiac_point =
+            point_at(geometry.cx, geometry.cy,
+                     geometry.zodiac_label_radius, middle);
+        if (const auto result = draw_centered_text(
+                canvas, zodiac_point.x, zodiac_point.y, zodiac_label,
+                zodiac_style);
             result != LIBLIUI_RESULT_OK) {
             return result;
         }
@@ -1512,6 +1538,22 @@ struct MansionLabel {
 }
 
 }  // namespace
+
+std::string_view zodiac_label_for_branch(EarthlyBranch branch) noexcept {
+    const std::size_t index = static_cast<std::size_t>(branch);
+    if (index >= kEarthlyBranchCount) {
+        return {};
+    }
+    constexpr std::array<western::ZodiacSign, kEarthlyBranchCount> kSigns = {
+        western::ZodiacSign::Aquarius,   western::ZodiacSign::Capricorn,
+        western::ZodiacSign::Sagittarius, western::ZodiacSign::Scorpio,
+        western::ZodiacSign::Libra,      western::ZodiacSign::Virgo,
+        western::ZodiacSign::Leo,        western::ZodiacSign::Cancer,
+        western::ZodiacSign::Gemini,     western::ZodiacSign::Taurus,
+        western::ZodiacSign::Aries,      western::ZodiacSign::Pisces,
+    };
+    return western::zodiac_sign_name(kSigns[index]);
+}
 
 std::expected<double, std::string>
 limit_ring_age_angle(const ChartViewModel& view, double age) {

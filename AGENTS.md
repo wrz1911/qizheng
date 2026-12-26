@@ -240,7 +240,8 @@ ctest --test-dir build-app --output-on-failure
   1640×900 基准的单一整页浅色盘面，页面区域变化时等比缩放，不增加
   显示模式或主题切换。七政四余页的圆环按实际宫界、宿界
   与度数排布，二十八宿带内外缘各有一圈按实际黄经的 1°/5° 刻度，命度/身度
-  与十一曜表的宿名带度主（如“参水”“氐土”），宫支环显示“宫主+卦+宫支”（如“土坎子”“金兑酉”），圆心为命宫/身宫/
+  与十一曜表的宿名带度主（如“参水”“氐土”），宫支环显示“宫主+卦+宫支”（如“土坎子”“金兑酉”），
+  其外另有十二星座中文名内圈（中心 0.260R，子=水瓶……亥=双鱼，见 ADR-0105），圆心为命宫/身宫/
   起限摘要，宫位环外是十二宫大限起岁环
   及虚岁年格细刻度；选择流年虚岁后圆心追加“大限 宫名”与
   “流年 年柱 · N 岁”（排成五行），环上以蓝色高亮所在大限宫段、
@@ -584,6 +585,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政内圈十二星座环（2026-12-26，已实现）**：对照本机 Java 高分辨率
+  观察图的内圈层序（宫主+宫支、十二星座 Leo/Can 等、人事宫名），在
+  `app/src/wheel.cpp` 的宫支标签 `0.215R` 与人事宫名 `0.305R` 之间新增
+  十二星座中文名环，中心 `0.260R`、字号 9.4、`text_dim` 色；宫支固定
+  映射（子=水瓶、丑=摩羯、……、亥=双鱼），复用
+  `western::zodiac_sign_name`，并新增 `app::zodiac_label_for_branch`
+  供应用测试；`qizheng/western.hpp` 仅用于取星座名称，不改领域边界。
+  Java 的同层使用 Leo/Can 等缩写，本应用使用中文名。`qizheng.app`
+  新增 12 条映射断言与非法宫支空值；默认 18/18、应用 19/19、严格警告
+  19/19 零警告；流年/卦气/直接输入 LAP 通过；5 张七政截图重拍后更新，
+  检查星座名与宫支、宫名不相交。来源：`app/src/wheel.hpp`、
+  `app/src/wheel.cpp`、`app/tests/app_test.cpp`；决定见
+  [ADR-0105](docs/adr/0105-qizheng-wheel-zodiac-ring.md)、`docs/APP.md`、
+  `docs/JAVA-RENDERING.md`、`README.md`。参考：
+  [Java 现代版上游源码](https://github.com/wrz1911/moira-modern)
+  与本机临时高分辨率截图观察（不进入仓库）。
 - **七政星格再增太阳孤居、水火相射与祥云捧月（2026-12-26，已实现）**：
   新增 #38 孤阳无辅（太阳独居一宫；忌）、#91 水火相射（水在午火在子，
   或水在卯戌而火在巳申；忌）、#113 祥云捧月（夜生、月相上弦至下弦、
@@ -2348,4 +2365,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0102](docs/adr/0102-qizheng-star-patterns-more-year-shensha.md)
 - [ADR-0103](docs/adr/0103-qizheng-star-patterns-water-qi-ape.md)
 - [ADR-0104](docs/adr/0104-qizheng-star-patterns-sun-water-cloud.md)
+- [ADR-0105](docs/adr/0105-qizheng-wheel-zodiac-ring.md)
 - [NOTICE.md](NOTICE.md)
