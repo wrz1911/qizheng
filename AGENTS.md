@@ -549,6 +549,18 @@ ctest --test-dir build-app --output-on-failure
   显式 `zodiacal_releasing` 不标记（字段保持 false）；不实现
   major/moderate/minor 细分、任意点自动起运或解释层；见
   [ADR-0180](docs/adr/0180-western-zodiacal-releasing-peak-flags.md)；
+- 已实现西洋黄道释放角宫分级与任意黄经起运：
+  `ZodiacalReleasingPeriod` 末尾追加 `is_major`、`is_moderate`、
+  `is_minor`（福点起 1/10、7、4）；`is_angular` 仍为四角、`is_peak`
+  仍为第十宫；新增
+  `zodiacal_releasing_from_chart_longitude(chart, start_longitude_deg,
+  span_years, options)`：起运时刻取本命 TDB，任意显式黄经起运、不应用
+  Fortune/Spirit 同宫前移；两个按盘起运函数以本命福点为锚递归标记
+  L1..L4 的五个字段；显式 `zodiacal_releasing` 保持 false；错误带
+  `zodiacal releasing from chart longitude` 上下文；不修改 `Chart`、
+  相位表、盘种、界面或 LAP；不实现 lot 枚举、其他同宫变体或解释层；
+  见
+  [ADR-0188](docs/adr/0188-western-zodiacal-releasing-grades-and-explicit-start.md)；
 - 已实现西洋希腊十年（Decennials）基础领域：新增 `DecennialsOptions`、
   `DecennialsPeriod`、`DecennialsSet` 与 `decennials`；实现由本命七曜
   黄经与太阳高度判定的昼夜序列、昼生太阳/夜生月亮起算、129 个月 L1
@@ -924,7 +936,7 @@ ctest --test-dir build-app --output-on-failure
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星、小行星、ACG 与主限；宫制、相位/容许度、
   交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度/日度、
-  黄道释放 L1..L4、自动起运与峰值/角宫、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
+  黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I 时间键（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
   古典尊贵、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、映点与赤纬核心
@@ -959,11 +971,11 @@ ctest --test-dir build-app --output-on-failure
   十二等分日度、可选起点、顺/逆方向；尚未接入应用盘面或 LAP，时度、
   其他日度法、太阳返照年界/月界、其他月度口径与中世纪小限未实现；
 - 西洋黄道释放已有独立领域 API（ADR-0169、ADR-0178、ADR-0179、
-  ADR-0180）：显式起运时间/黄经的 L1..L4、逐层 LB 与末段截断、福点/
-  精神点自动起运与精神点同宫前移、福点锚点的峰值/角宫标记、360 天或
-  自定义年长；尚未接入 `Chart`、现有相位表、盘面或 LAP；不包含
-  major/moderate/minor 细分、任意点自动起运、其他同宫变体、其他小年表
-  或解释文本；
+  ADR-0180、ADR-0188）：显式起运时间/黄经的 L1..L4、逐层 LB 与末段
+  截断、福点/精神点自动起运与精神点同宫前移、福点锚点的峰值/角宫及
+  major/moderate/minor 分级、按盘显式黄经起运、360 天或自定义年长；
+  尚未接入 `Chart`、现有相位表、盘面或 LAP；不包含 lot 自动枚举、其他
+  同宫变体、其他小年表或解释文本；
 - 西洋希腊十年基础已有独立领域 API（ADR-0170）：由本命七曜与太阳高度
   判定的昼夜/黄经序列、129 个月 L1、L2 小年月数、末段截断与 360 天或
   自定义分配年；尚未接入盘面或 LAP；不包含 L3/L4、其他起算约定、
@@ -1085,6 +1097,28 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **黄道释放角宫分级与任意黄经起运（Zodiacal Releasing Grades and Explicit Start）（2026-12-28，已实现）**：
+  缺口第 14 域仍列 major/moderate/minor 细分与任意点自动起运。公开
+  资料：峰值以福点为锚（福点起 1/4/7/10），1/10 为 major、7 为
+  moderate、4 为 minor；可从任意 lot 或点起运而峰值仍以福点为锚。
+  本轮在 `ZodiacalReleasingPeriod` 末尾新增
+  `is_major`/`is_moderate`/`is_minor`（`is_angular`=四角、`is_peak`=
+  第十宫不变）；新增
+  `zodiacal_releasing_from_chart_longitude(chart, start_longitude_deg,
+  span_years, options)`，按本命时刻与显式黄经起运、不应用同宫前移；
+  两个按盘起运函数递归标记 L1..L4 五个字段，显式 `zodiacal_releasing`
+  保持 false。桩测试覆盖八组自动起运树/`max_level=4` 全部字段、日异宫
+  100° 与日同宫原始精神点 90° 的任意黄经起运、同宫不前移与错误；真实
+  DE440s 核对自动起运全部标记与原始精神点显式起运。未实现 lot 枚举、
+  其他同宫变体或解释层。来源：
+  [Major Peak Period](https://www.augurine.com/tools/major-peak-period)、
+  [ZR: Sources, Reconstruction, and Contested Points](https://github.com/katelouie/stellium/blob/4df853d127b85f9689e0c384ac9c68448f9684f4/docs/methodology/research/zodiacal-releasing.md)
+  与 [Moira timelords](https://github.com/TheDaniel166/moira/blob/main/moira/timelords.py)；
+  本仓库只按公开规则自行实现，未复制其代码、数据表、字符串表或资源。
+  决定见
+  [ADR-0188](docs/adr/0188-western-zodiacal-releasing-grades-and-explicit-start.md)
+  与 `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过。
 - **夹宫/身体围攻（Besiegement）（2026-12-28，已实现）**：
   缺口第 18 域列有“夹宫、光线围攻”。公开资料对夹宫有不同表述：
   Skyscript 词条指出 Bonatus 描述为行星从一颗凶星分离并向另一颗入相，
@@ -4665,4 +4699,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0185](docs/adr/0185-western-translation-collection-of-light.md)
 - [ADR-0186](docs/adr/0186-western-aspect-pattern-supplement.md)
 - [ADR-0187](docs/adr/0187-western-besiegement.md)
+- [ADR-0188](docs/adr/0188-western-zodiacal-releasing-grades-and-explicit-start.md)
 - [NOTICE.md](NOTICE.md)

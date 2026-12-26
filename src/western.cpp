@@ -3204,6 +3204,9 @@ void mark_zodiacal_releasing_peaks(
         offset == 0 || offset == 3 ||
         offset == 6 || offset == 9;
     period.is_peak = offset == 9;
+    period.is_major = offset == 0 || offset == 9;
+    period.is_moderate = offset == 6;
+    period.is_minor = offset == 3;
     for (auto& child : period.children) {
         mark_zodiacal_releasing_peaks(
             child, fortune_sign);
@@ -3337,6 +3340,40 @@ zodiacal_releasing_from_chart(
         return std::unexpected(
             "zodiacal releasing from chart: " +
             result.error());
+    }
+    for (auto& period : result->periods) {
+        mark_zodiacal_releasing_peaks(
+            period, fortune_zodiac->sign);
+    }
+    return result;
+}
+
+std::expected<ZodiacalReleasingSet, std::string>
+zodiacal_releasing_from_chart_longitude(
+    const Chart& chart,
+    double start_longitude_deg,
+    double span_years,
+    const ZodiacalReleasingOptions& options) {
+    auto result = zodiacal_releasing(
+        chart.request.jd_tdb, start_longitude_deg,
+        span_years, options);
+    if (!result) {
+        return std::unexpected(
+            "zodiacal releasing from chart longitude: " +
+            result.error());
+    }
+    const auto fortune = part_of_fortune(chart);
+    if (!fortune) {
+        return std::unexpected(
+            "zodiacal releasing from chart longitude: " +
+            fortune.error());
+    }
+    const auto fortune_zodiac =
+        zodiac_position(*fortune);
+    if (!fortune_zodiac) {
+        return std::unexpected(
+            "zodiacal releasing from chart longitude: "
+            "invalid fortune zodiac");
     }
     for (auto& period : result->periods) {
         mark_zodiacal_releasing_peaks(

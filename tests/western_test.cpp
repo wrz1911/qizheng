@@ -2730,8 +2730,15 @@ int main() {
                     offset == 0 || offset == 3 ||
                     offset == 6 || offset == 9;
                 const bool peak = offset == 9;
+                const bool major =
+                    offset == 0 || offset == 9;
+                const bool moderate = offset == 6;
+                const bool minor = offset == 3;
                 if (period.is_angular != angular ||
-                    period.is_peak != peak) {
+                    period.is_peak != peak ||
+                    period.is_major != major ||
+                    period.is_moderate != moderate ||
+                    period.is_minor != minor) {
                     std::fprintf(
                         stderr,
                         "%s peak flags mismatch\n",
@@ -2792,10 +2799,82 @@ int main() {
                             .end_jd_tdb,
                         1e-9) ||
                     direct->periods.front().is_angular ||
-                    direct->periods.front().is_peak) {
+                    direct->periods.front().is_peak ||
+                    direct->periods.front().is_major ||
+                    direct->periods.front().is_moderate ||
+                    direct->periods.front().is_minor) {
                     std::fprintf(
                         stderr,
                         "%s auto start mismatch\n",
+                        label);
+                    ++failures;
+                }
+                if (automatic) {
+                    for (const auto& period :
+                         automatic->periods) {
+                        check_peak_flags(
+                            check_peak_flags, period,
+                            fortune_sign, label);
+                    }
+                }
+            };
+        const auto check_from_longitude =
+            [&](const char* label,
+                const qizheng::western::Chart& chart,
+                double start_longitude,
+                qizheng::western::ZodiacSign
+                    fortune_sign) {
+                const auto automatic =
+                    qizheng::western::
+                        zodiacal_releasing_from_chart_longitude(
+                            chart, start_longitude,
+                            20.0);
+                const auto direct =
+                    qizheng::western::zodiacal_releasing(
+                        kNatalJd, start_longitude,
+                        20.0);
+                const auto zodiac =
+                    qizheng::western::zodiac_position(
+                        start_longitude);
+                const bool valid =
+                    automatic && direct && zodiac &&
+                    near_abs(automatic->start_jd_tdb,
+                             kNatalJd, 0.0) &&
+                    near_abs(automatic->end_jd_tdb,
+                             direct->end_jd_tdb, 1e-9) &&
+                    automatic->start_zodiac.sign ==
+                        zodiac->sign &&
+                    near_abs(
+                        automatic->start_zodiac
+                            .degree_in_sign,
+                        zodiac->degree_in_sign,
+                        1e-9) &&
+                    automatic->periods.size() ==
+                        direct->periods.size() &&
+                    !automatic->periods.empty() &&
+                    automatic->periods.front().sign ==
+                        direct->periods.front().sign &&
+                    near_abs(
+                        automatic->periods.front()
+                            .start_jd_tdb,
+                        direct->periods.front()
+                            .start_jd_tdb,
+                        0.0) &&
+                    near_abs(
+                        automatic->periods.front()
+                            .end_jd_tdb,
+                        direct->periods.front()
+                            .end_jd_tdb,
+                        1e-9) &&
+                    !direct->periods.front().is_angular &&
+                    !direct->periods.front().is_peak &&
+                    !direct->periods.front().is_major &&
+                    !direct->periods.front().is_moderate &&
+                    !direct->periods.front().is_minor;
+                if (!valid) {
+                    std::fprintf(
+                        stderr,
+                        "%s chart longitude mismatch\n",
                         label);
                     ++failures;
                 }
@@ -2839,6 +2918,14 @@ int main() {
         check_auto_start(
             "night same-sign spirit",
             night_same, LotKind::Spirit, 140.0,
+            qizheng::western::ZodiacSign::Cancer);
+        check_from_longitude(
+            "day different explicit point",
+            day_different, 100.0,
+            qizheng::western::ZodiacSign::Libra);
+        check_from_longitude(
+            "day same-sign explicit point",
+            day_same, 90.0,
             qizheng::western::ZodiacSign::Cancer);
 
         ZodiacalReleasingOptions deep_peak_options;
@@ -2949,6 +3036,26 @@ int main() {
                 zodiacal_releasing_from_chart(
                     day_same, LotKind::Fortune,
                     20.0, bad_level));
+        failures += expect_error(
+            "zodiacal releasing from chart longitude non-finite longitude",
+            qizheng::western::
+                zodiacal_releasing_from_chart_longitude(
+                    day_same, std::nan(""), 20.0));
+        failures += expect_error(
+            "zodiacal releasing from chart longitude missing Sun",
+            qizheng::western::
+                zodiacal_releasing_from_chart_longitude(
+                    missing_sun, 100.0, 20.0));
+        failures += expect_error(
+            "zodiacal releasing from chart longitude zero span",
+            qizheng::western::
+                zodiacal_releasing_from_chart_longitude(
+                    day_same, 100.0, 0.0));
+        failures += expect_error(
+            "zodiacal releasing from chart longitude invalid level",
+            qizheng::western::
+                zodiacal_releasing_from_chart_longitude(
+                    day_same, 100.0, 20.0, bad_level));
     }
 
     {

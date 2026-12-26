@@ -1451,10 +1451,23 @@ int main() {
                                         offset == 9;
                                     const bool peak =
                                         offset == 9;
+                                    const bool major =
+                                        offset == 0 ||
+                                        offset == 9;
+                                    const bool moderate =
+                                        offset == 6;
+                                    const bool minor =
+                                        offset == 3;
                                     if (period.is_angular !=
                                             angular ||
                                         period.is_peak !=
-                                            peak) {
+                                            peak ||
+                                        period.is_major !=
+                                            major ||
+                                        period.is_moderate !=
+                                            moderate ||
+                                        period.is_minor !=
+                                            minor) {
                                         std::puts(
                                             "western zodiacal "
                                             "releasing peak "
@@ -1477,6 +1490,65 @@ int main() {
                             if (spirit_auto) {
                                 for (const auto& period :
                                      spirit_auto->periods) {
+                                    check_real_peak_flags(
+                                        check_real_peak_flags,
+                                        period);
+                                }
+                            }
+                            const auto explicit_auto =
+                                qizheng::western::
+                                    zodiacal_releasing_from_chart_longitude(
+                                        *natal, spirit_raw,
+                                        25.0);
+                            const auto explicit_direct =
+                                qizheng::western::
+                                    zodiacal_releasing(
+                                        natal->request.jd_tdb,
+                                        spirit_raw, 25.0);
+                            bool explicit_valid =
+                                explicit_auto &&
+                                explicit_direct &&
+                                spirit_zodiac &&
+                                near(
+                                    explicit_auto->start_jd_tdb,
+                                    natal->request.jd_tdb,
+                                    0.0) &&
+                                near(
+                                    explicit_auto->end_jd_tdb,
+                                    explicit_direct->end_jd_tdb,
+                                    1e-9) &&
+                                explicit_auto->start_zodiac.sign ==
+                                    spirit_zodiac->sign &&
+                                near(
+                                    explicit_auto->start_zodiac
+                                        .degree_in_sign,
+                                    spirit_zodiac
+                                        ->degree_in_sign,
+                                    1e-9) &&
+                                !explicit_auto->periods.empty() &&
+                                explicit_auto->periods.front().sign ==
+                                    spirit_zodiac->sign &&
+                                explicit_auto->periods.size() ==
+                                    explicit_direct->periods.size() &&
+                                !explicit_direct->periods.front()
+                                     .is_angular &&
+                                !explicit_direct->periods.front()
+                                     .is_peak &&
+                                !explicit_direct->periods.front()
+                                     .is_major &&
+                                !explicit_direct->periods.front()
+                                     .is_moderate &&
+                                !explicit_direct->periods.front()
+                                     .is_minor;
+                            if (!explicit_valid) {
+                                std::puts(
+                                    "western zodiacal releasing "
+                                    "explicit point mismatch");
+                                ++failures;
+                            }
+                            if (explicit_auto) {
+                                for (const auto& period :
+                                     explicit_auto->periods) {
                                     check_real_peak_flags(
                                         check_real_peak_flags,
                                         period);

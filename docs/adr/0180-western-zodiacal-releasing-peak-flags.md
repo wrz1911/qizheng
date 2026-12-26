@@ -21,6 +21,10 @@
   1/4/7/10 四个星座，峰值为其中第十宫；只由具有本命福点的自动起运
   路径标记
 
+> 后续扩展：[ADR-0188](0188-western-zodiacal-releasing-grades-and-explicit-start.md)
+> 增加 major/moderate/minor 分级与按盘显式黄经起运；本 ADR 的
+> `is_angular`/`is_peak` 语义不变。
+
 ## 背景
 
 黄道释放的公开说明通常把福点起的四角星座（1st、4th、7th、10th，

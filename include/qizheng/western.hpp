@@ -1178,11 +1178,22 @@ struct ZodiacalReleasingPeriod {
     bool is_loosing_of_the_bond = false;
     std::vector<ZodiacalReleasingPeriod> children;
     /// 是否位于福点起的四角星座（1/4/7/10）；仅由
-    /// `zodiacal_releasing_from_chart` 标记。
+    /// `zodiacal_releasing_from_chart` 与
+    /// `zodiacal_releasing_from_chart_longitude` 标记。
     bool is_angular = false;
-    /// 是否位于福点起第十宫星座；仅由 `zodiacal_releasing_from_chart`
-    /// 标记。部分资料把四角统称为峰值，本库用 `is_angular` 区分。
+    /// 是否位于福点起第十宫星座；仅由两个按盘起运函数标记。部分资料把
+    /// 四角统称为峰值，本库以 `is_angular` 区分；本字段只表示第十宫，
+    /// 不等同于 `is_major`（第 1 与第 10 宫）。
     bool is_peak = false;
+    /// 是否位于福点起第 1 或第 10 宫星座（major peak）；仅由两个按盘
+    /// 起运函数标记。
+    bool is_major = false;
+    /// 是否位于福点起第 7 宫星座（moderate peak）；仅由两个按盘起运
+    /// 函数标记。
+    bool is_moderate = false;
+    /// 是否位于福点起第 4 宫星座（minor peak）；仅由两个按盘起运函数
+    /// 标记。
+    bool is_minor = false;
 };
 
 /// 黄道释放的结果；`periods` 为 L1 主周期，子周期保存在其 `children`。
@@ -1231,12 +1242,16 @@ zodiacal_releasing(double start_jd_tdb,
 /// Spirit，生效起运黄经前移 30°（下一星座、保留度数）；福点不移动。
 /// 结果中的 `start_zodiac` 即生效起运星座/度数。
 ///
-/// 每个周期（L1..L4）的 `is_angular` 表示该周期星座位于福点起的
-/// 1/4/7/10 角宫，`is_peak` 表示位于福点起第十宫；部分公开资料把四角
-/// 统称为峰值，本库用两个字段区分。福点始终是标记的锚点，不随起运
-/// lot 改变。
+/// 每个周期（L1..L4）以福点为锚点标记：`is_angular` 表示福点起
+/// 1/4/7/10 角宫，`is_peak` 表示第十宫，`is_major` 表示第 1 或第 10 宫，
+/// `is_moderate` 表示第 7 宫，`is_minor` 表示第 4 宫；部分公开资料把
+/// 四角统称为峰值，本库用 `is_angular` 与各细分字段区分。福点始终是
+/// 标记的锚点，不随起运 lot 改变。
 ///
-/// 不实现任意点自动起运、其他同宫变体、解释文本、盘面或 LAP。
+/// 任意显式起运黄经的按盘起运由下方
+/// `zodiacal_releasing_from_chart_longitude` 提供；本函数只处理
+/// Fortune/Spirit 与精神点同宫前移，不实现其他同宫变体、解释文本、
+/// 盘面或 LAP。
 /// `lot` 非法、缺日月/上升点、地球定向/地点/时间/跨度/年长/层级非法或
 /// 终点溢出时返回错误；基础周期与福点错误带
 /// `zodiacal releasing from chart` 上下文。
@@ -1244,6 +1259,26 @@ zodiacal_releasing(double start_jd_tdb,
 zodiacal_releasing_from_chart(
     const Chart& chart,
     LotKind lot,
+    double span_years,
+    const ZodiacalReleasingOptions& options = {});
+
+/// 由本命盘按显式起运黄经求黄道释放（任意 lot 或点）。
+///
+/// 起运时刻取 `chart.request.jd_tdb`；起运黄经由调用方给定，不应用
+/// Fortune/Spirit 同宫前移规则；周期、LB、年长与跨度等规则同
+/// `zodiacal_releasing`。每个周期（L1..L4）以本命福点为锚点标记
+/// `is_angular`、`is_peak`、`is_major`、`is_moderate` 与 `is_minor`
+/// （含义同 `zodiacal_releasing_from_chart`）；福点由
+/// `part_of_fortune` 求。不枚举 lot，不判断起运点的来历。
+///
+/// 起运黄经非有限、缺福点所需的日/月/上升/定向/地点、本命时间/跨度/
+/// 年长/层级非法或终点溢出时返回错误，带
+/// `zodiacal releasing from chart longitude` 上下文。不实现 lot 自动
+/// 枚举、其他同宫变体、解释文本、盘面或 LAP；不修改 `Chart`。
+[[nodiscard]] std::expected<ZodiacalReleasingSet, std::string>
+zodiacal_releasing_from_chart_longitude(
+    const Chart& chart,
+    double start_longitude_deg,
     double span_years,
     const ZodiacalReleasingOptions& options = {});
 
