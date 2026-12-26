@@ -661,6 +661,112 @@ compute_body_position(const EphemerisProvider& provider, Body body,
     return position;
 }
 
+constexpr std::array<Body, 7> kClassicalBodyOrder = {
+    Body::Sun, Body::Moon, Body::Mercury, Body::Venus,
+    Body::Mars, Body::Jupiter, Body::Saturn,
+};
+
+// 迦勒底轻重序（轻 → 重）：月、水、金、日、火、木、土。
+constexpr std::array<Body, 7> kClassicalWeightOrder = {
+    Body::Moon, Body::Mercury, Body::Venus, Body::Sun,
+    Body::Mars, Body::Jupiter, Body::Saturn,
+};
+
+[[nodiscard]] int classical_body_weight(Body body) noexcept {
+    for (std::size_t index = 0;
+         index < kClassicalWeightOrder.size(); ++index) {
+        if (kClassicalWeightOrder[index] == body) {
+            return static_cast<int>(index);
+        }
+    }
+    return -1;
+}
+
+struct ClassicalPlanetState {
+    double longitude_deg = 0.0;
+    double speed_deg_per_day = 0.0;
+};
+
+[[nodiscard]] std::expected<
+    std::array<ClassicalPlanetState, 7>, std::string>
+classical_planet_states(const Chart& chart,
+                        std::string_view context) {
+    std::array<ClassicalPlanetState, 7> states{};
+    for (const Body body : kClassicalBodyOrder) {
+        const std::size_t index =
+            static_cast<std::size_t>(body);
+        bool found = false;
+        for (const auto& position : chart.bodies) {
+            if (position.body != body) {
+                continue;
+            }
+            const double longitude =
+                position.ecliptic.longitude_deg;
+            const double speed =
+                position.longitude_speed_deg_per_day;
+            if (!std::isfinite(longitude) ||
+                !std::isfinite(speed)) {
+                return std::unexpected(
+                    std::string(context) +
+                    " requires finite classical "
+                    "longitudes and speeds");
+            }
+            const double normalized =
+                normalize_degrees(longitude);
+            states[index].longitude_deg =
+                normalized >= 360.0 ? 0.0 : normalized;
+            states[index].speed_deg_per_day = speed;
+            found = true;
+            break;
+        }
+        if (!found) {
+            return std::unexpected(
+                std::string(context) +
+                " requires all seven classical bodies");
+        }
+    }
+    return states;
+}
+
+enum class AspectApplication {
+    Applying,
+    Separating,
+    Neither,
+};
+
+[[nodiscard]] AspectApplication aspect_application(
+    double first_longitude_deg,
+    double first_speed_deg_per_day,
+    double second_longitude_deg,
+    double second_speed_deg_per_day,
+    const AspectMatch& match) noexcept {
+    const double difference = std::remainder(
+        first_longitude_deg - second_longitude_deg,
+        360.0);
+    const double error =
+        match.separation_deg - match.exact_angle_deg;
+    if (std::abs(error) <= 1e-12) {
+        return AspectApplication::Neither;
+    }
+    const double direction =
+        difference > 0.0
+            ? 1.0
+            : (difference < 0.0 ? -1.0 : 0.0);
+    const double rate =
+        direction *
+        (first_speed_deg_per_day -
+         second_speed_deg_per_day);
+    const double error_rate =
+        (error > 0.0 ? 1.0 : -1.0) * rate;
+    if (error_rate < 0.0) {
+        return AspectApplication::Applying;
+    }
+    if (error_rate > 0.0) {
+        return AspectApplication::Separating;
+    }
+    return AspectApplication::Neither;
+}
+
 }  // namespace
 
 std::string_view zodiac_sign_name(ZodiacSign sign) noexcept {
@@ -901,6 +1007,228 @@ std::string_view reception_dignity_name(
     return index < kReceptionDignityNames.size()
                ? kReceptionDignityNames[index]
                : std::string_view{};
+}
+
+std::expected<std::vector<TranslationOfLight>, std::string>
+translations_of_light(const Chart& chart,
+                      const AspectOrbs& orbs) {
+    const auto valid_orbs = validate_aspect_orbs(orbs);
+    if (!valid_orbs) {
+        return std::unexpected(
+            "translations of light: " +
+            valid_orbs.error());
+    }
+    const auto states_result =
+        classical_planet_states(
+            chart, "translations of light");
+    if (!states_result) {
+        return std::unexpected(states_result.error());
+    }
+    const auto& states = *states_result;
+    std::vector<TranslationOfLight> result;
+    for (std::size_t translator_index = 0;
+         translator_index < states.size();
+         ++translator_index) {
+        const Body translator =
+            kClassicalBodyOrder[translator_index];
+        const int translator_weight =
+            classical_body_weight(translator);
+        for (std::size_t source_index = 0;
+             source_index < states.size();
+             ++source_index) {
+            if (source_index == translator_index) {
+                continue;
+            }
+            const Body source =
+                kClassicalBodyOrder[source_index];
+            if (classical_body_weight(source) <=
+                translator_weight) {
+                continue;
+            }
+            const auto source_match = match_aspect(
+                states[translator_index].longitude_deg,
+                states[source_index].longitude_deg,
+                orbs);
+            if (!source_match ||
+                aspect_application(
+                    states[translator_index]
+                        .longitude_deg,
+                    states[translator_index]
+                        .speed_deg_per_day,
+                    states[source_index]
+                        .longitude_deg,
+                    states[source_index]
+                        .speed_deg_per_day,
+                    *source_match) !=
+                    AspectApplication::Separating) {
+                continue;
+            }
+            for (std::size_t target_index = 0;
+                 target_index < states.size();
+                 ++target_index) {
+                if (target_index ==
+                        translator_index ||
+                    target_index == source_index) {
+                    continue;
+                }
+                const Body target =
+                    kClassicalBodyOrder[target_index];
+                if (classical_body_weight(target) <=
+                    translator_weight) {
+                    continue;
+                }
+                const auto target_match = match_aspect(
+                    states[translator_index]
+                        .longitude_deg,
+                    states[target_index]
+                        .longitude_deg,
+                    orbs);
+                if (!target_match ||
+                    aspect_application(
+                        states[translator_index]
+                            .longitude_deg,
+                        states[translator_index]
+                            .speed_deg_per_day,
+                        states[target_index]
+                            .longitude_deg,
+                        states[target_index]
+                            .speed_deg_per_day,
+                        *target_match) !=
+                        AspectApplication::Applying) {
+                    continue;
+                }
+                TranslationOfLight event;
+                event.translator = translator;
+                event.source = source;
+                event.target = target;
+                event.source_aspect =
+                    source_match->kind;
+                event.target_aspect =
+                    target_match->kind;
+                event.source_orb_deg =
+                    source_match->orb_deg;
+                event.target_orb_deg =
+                    target_match->orb_deg;
+                result.push_back(event);
+            }
+        }
+    }
+    return result;
+}
+
+std::expected<std::vector<CollectionOfLight>, std::string>
+collections_of_light(const Chart& chart,
+                     const AspectOrbs& orbs) {
+    const auto valid_orbs = validate_aspect_orbs(orbs);
+    if (!valid_orbs) {
+        return std::unexpected(
+            "collections of light: " +
+            valid_orbs.error());
+    }
+    const auto states_result =
+        classical_planet_states(
+            chart, "collections of light");
+    if (!states_result) {
+        return std::unexpected(states_result.error());
+    }
+    const auto& states = *states_result;
+    std::vector<CollectionOfLight> result;
+    for (std::size_t collector_index = 0;
+         collector_index < states.size();
+         ++collector_index) {
+        const Body collector =
+            kClassicalBodyOrder[collector_index];
+        const int collector_weight =
+            classical_body_weight(collector);
+        for (std::size_t first_index = 0;
+             first_index < states.size();
+             ++first_index) {
+            if (first_index == collector_index) {
+                continue;
+            }
+            const Body first =
+                kClassicalBodyOrder[first_index];
+            if (classical_body_weight(first) >=
+                collector_weight) {
+                continue;
+            }
+            const auto first_match = match_aspect(
+                states[collector_index].longitude_deg,
+                states[first_index].longitude_deg,
+                orbs);
+            if (!first_match ||
+                aspect_application(
+                    states[collector_index]
+                        .longitude_deg,
+                    states[collector_index]
+                        .speed_deg_per_day,
+                    states[first_index]
+                        .longitude_deg,
+                    states[first_index]
+                        .speed_deg_per_day,
+                    *first_match) !=
+                    AspectApplication::Applying) {
+                continue;
+            }
+            for (std::size_t second_index =
+                     first_index + 1;
+                 second_index < states.size();
+                 ++second_index) {
+                if (second_index ==
+                    collector_index) {
+                    continue;
+                }
+                const Body second =
+                    kClassicalBodyOrder[second_index];
+                if (classical_body_weight(second) >=
+                    collector_weight) {
+                    continue;
+                }
+                const auto second_match = match_aspect(
+                    states[collector_index]
+                        .longitude_deg,
+                    states[second_index]
+                        .longitude_deg,
+                    orbs);
+                if (!second_match ||
+                    aspect_application(
+                        states[collector_index]
+                            .longitude_deg,
+                        states[collector_index]
+                            .speed_deg_per_day,
+                        states[second_index]
+                            .longitude_deg,
+                        states[second_index]
+                            .speed_deg_per_day,
+                        *second_match) !=
+                        AspectApplication::Applying) {
+                    continue;
+                }
+                if (match_aspect(
+                        states[first_index]
+                            .longitude_deg,
+                        states[second_index]
+                            .longitude_deg,
+                        orbs)) {
+                    continue;
+                }
+                CollectionOfLight event;
+                event.collector = collector;
+                event.first = first;
+                event.second = second;
+                event.first_aspect =
+                    first_match->kind;
+                event.second_aspect =
+                    second_match->kind;
+                event.first_orb_deg =
+                    first_match->orb_deg;
+                event.second_orb_deg =
+                    second_match->orb_deg;
+                result.push_back(event);
+            }
+        }
+    }
+    return result;
 }
 
 std::string_view

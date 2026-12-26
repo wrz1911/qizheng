@@ -2870,6 +2870,519 @@ int main() {
                             }
                         }
                     }
+                    {
+                        using qizheng::western::CollectionOfLight;
+                        using qizheng::western::TranslationOfLight;
+
+                        std::array<double, 7>
+                            light_longitudes{};
+                        std::array<double, 7>
+                            light_speeds{};
+                        bool have_light_bodies = true;
+                        for (std::size_t index = 0;
+                             index < 7; ++index) {
+                            bool found = false;
+                            for (const auto& row :
+                                 natal->bodies) {
+                                if (row.body !=
+                                    kClassicalBodies[index]) {
+                                    continue;
+                                }
+                                double value = std::fmod(
+                                    row.ecliptic
+                                        .longitude_deg,
+                                    360.0);
+                                if (value < 0.0) {
+                                    value += 360.0;
+                                }
+                                light_longitudes[index] =
+                                    value;
+                                light_speeds[index] =
+                                    row
+                                        .longitude_speed_deg_per_day;
+                                found = true;
+                                break;
+                            }
+                            if (!found) {
+                                have_light_bodies = false;
+                            }
+                        }
+                        if (!have_light_bodies) {
+                            std::puts(
+                                "western light transfer "
+                                "bodies missing");
+                            ++failures;
+                        } else {
+                            constexpr std::array<
+                                Body, 7>
+                                kLightWeightOrder = {
+                                    Body::Moon,
+                                    Body::Mercury,
+                                    Body::Venus,
+                                    Body::Sun,
+                                    Body::Mars,
+                                    Body::Jupiter,
+                                    Body::Saturn,
+                                };
+                            const auto light_weight =
+                                [&](Body body) {
+                                    std::size_t result =
+                                        kLightWeightOrder
+                                            .size();
+                                    for (std::size_t index =
+                                             0;
+                                         index <
+                                         kLightWeightOrder
+                                             .size();
+                                         ++index) {
+                                        if (kLightWeightOrder
+                                                [index] ==
+                                            body) {
+                                            result = index;
+                                            break;
+                                        }
+                                    }
+                                    return result;
+                                };
+                            constexpr std::array<
+                                AspectKind, 5>
+                                kLightAspects = {
+                                    AspectKind::Conjunction,
+                                    AspectKind::Sextile,
+                                    AspectKind::Square,
+                                    AspectKind::Trine,
+                                    AspectKind::Opposition,
+                                };
+                            constexpr std::array<
+                                double, 5>
+                                kLightAngles = {
+                                    0.0, 60.0, 90.0,
+                                    120.0, 180.0,
+                                };
+                            constexpr std::array<
+                                double, 5>
+                                kLightOrbs = {
+                                    8.0, 6.0, 7.0, 7.0,
+                                    8.0,
+                                };
+                            struct LightMatch {
+                                std::size_t index = 0;
+                                double exact = 0.0;
+                                double separation = 0.0;
+                                double orb = 0.0;
+                            };
+                            const auto major_match =
+                                [&](double first,
+                                    double second)
+                                -> std::optional<
+                                    LightMatch> {
+                                const double separation =
+                                    std::abs(
+                                        std::remainder(
+                                            first -
+                                                second,
+                                            360.0));
+                                std::optional<
+                                    LightMatch>
+                                    best;
+                                for (std::size_t index =
+                                         0;
+                                     index <
+                                     kLightAspects
+                                         .size();
+                                     ++index) {
+                                    const double orb =
+                                        std::abs(
+                                            separation -
+                                            kLightAngles
+                                                [index]);
+                                    if (orb <=
+                                            kLightOrbs
+                                                [index] &&
+                                        (!best ||
+                                         orb <
+                                             best
+                                                 ->orb)) {
+                                        best = LightMatch{
+                                            index,
+                                            kLightAngles
+                                                [index],
+                                            separation,
+                                            orb};
+                                    }
+                                }
+                                return best;
+                            };
+                            enum class LightDirection {
+                                Applying,
+                                Separating,
+                                Neither,
+                            };
+                            const auto light_direction =
+                                [&](std::size_t first,
+                                    std::size_t second,
+                                    const LightMatch&
+                                        match) {
+                                    const double
+                                        difference =
+                                            std::remainder(
+                                                light_longitudes
+                                                        [first] -
+                                                    light_longitudes
+                                                        [second],
+                                                360.0);
+                                    const double error =
+                                        match
+                                            .separation -
+                                        match.exact;
+                                    if (std::abs(error) <=
+                                        1e-12) {
+                                        return LightDirection::
+                                            Neither;
+                                    }
+                                    const double direction =
+                                        difference > 0.0
+                                            ? 1.0
+                                            : (difference <
+                                                       0.0
+                                                   ? -1.0
+                                                   : 0.0);
+                                    const double rate =
+                                        direction *
+                                        (light_speeds
+                                             [first] -
+                                         light_speeds
+                                             [second]);
+                                    const double
+                                        error_rate =
+                                            (error > 0.0
+                                                 ? 1.0
+                                                 : -1.0) *
+                                            rate;
+                                    if (error_rate <
+                                        0.0) {
+                                        return LightDirection::
+                                            Applying;
+                                    }
+                                    if (error_rate >
+                                        0.0) {
+                                        return LightDirection::
+                                            Separating;
+                                    }
+                                    return LightDirection::
+                                        Neither;
+                                };
+                            std::vector<TranslationOfLight>
+                                expected_translations;
+                            for (std::size_t translator = 0;
+                                 translator < 7;
+                                 ++translator) {
+                                for (std::size_t source = 0;
+                                     source < 7; ++source) {
+                                    if (source == translator) {
+                                        continue;
+                                    }
+                                    if (light_weight(
+                                            kClassicalBodies[
+                                                translator]) >=
+                                        light_weight(
+                                            kClassicalBodies[
+                                                source])) {
+                                        continue;
+                                    }
+                                    const auto source_match =
+                                        major_match(
+                                            light_longitudes[
+                                                translator],
+                                            light_longitudes[
+                                                source]);
+                                    if (!source_match ||
+                                        light_direction(
+                                            translator, source,
+                                            *source_match) !=
+                                            LightDirection::
+                                                Separating) {
+                                        continue;
+                                    }
+                                    for (std::size_t target = 0;
+                                         target < 7;
+                                         ++target) {
+                                        if (target == translator ||
+                                            target == source) {
+                                            continue;
+                                        }
+                                        if (light_weight(
+                                                kClassicalBodies[
+                                                    translator]) >=
+                                            light_weight(
+                                                kClassicalBodies[
+                                                    target])) {
+                                            continue;
+                                        }
+                                        const auto target_match =
+                                            major_match(
+                                                light_longitudes[
+                                                    translator],
+                                                light_longitudes[
+                                                    target]);
+                                        if (!target_match ||
+                                            light_direction(
+                                                translator,
+                                                target,
+                                                *target_match) !=
+                                                LightDirection::
+                                                    Applying) {
+                                            continue;
+                                        }
+                                        TranslationOfLight event;
+                                        event.translator =
+                                            kClassicalBodies[
+                                                translator];
+                                        event.source =
+                                            kClassicalBodies[
+                                                source];
+                                        event.target =
+                                            kClassicalBodies[
+                                                target];
+                                        event.source_aspect =
+                                            kLightAspects[
+                                                source_match
+                                                    ->index];
+                                        event.target_aspect =
+                                            kLightAspects[
+                                                target_match
+                                                    ->index];
+                                        event.source_orb_deg =
+                                            source_match->orb;
+                                        event.target_orb_deg =
+                                            target_match->orb;
+                                        expected_translations
+                                            .push_back(event);
+                                    }
+                                }
+                            }
+                            std::vector<CollectionOfLight>
+                                expected_collections;
+                            for (std::size_t collector = 0;
+                                 collector < 7;
+                                 ++collector) {
+                                for (std::size_t first = 0;
+                                     first < 7; ++first) {
+                                    if (first == collector) {
+                                        continue;
+                                    }
+                                    if (light_weight(
+                                            kClassicalBodies[
+                                                first]) >=
+                                        light_weight(
+                                            kClassicalBodies[
+                                                collector])) {
+                                        continue;
+                                    }
+                                    const auto first_match =
+                                        major_match(
+                                            light_longitudes[
+                                                collector],
+                                            light_longitudes[
+                                                first]);
+                                    if (!first_match ||
+                                        light_direction(
+                                            collector, first,
+                                            *first_match) !=
+                                            LightDirection::
+                                                Applying) {
+                                        continue;
+                                    }
+                                    for (std::size_t second =
+                                             first + 1;
+                                         second < 7; ++second) {
+                                        if (second == collector) {
+                                            continue;
+                                        }
+                                        if (light_weight(
+                                                kClassicalBodies[
+                                                    second]) >=
+                                            light_weight(
+                                                kClassicalBodies[
+                                                    collector])) {
+                                            continue;
+                                        }
+                                        const auto second_match =
+                                            major_match(
+                                                light_longitudes[
+                                                    collector],
+                                                light_longitudes[
+                                                    second]);
+                                        if (!second_match ||
+                                            light_direction(
+                                                collector,
+                                                second,
+                                                *second_match) !=
+                                                LightDirection::
+                                                    Applying) {
+                                            continue;
+                                        }
+                                        if (major_match(
+                                                light_longitudes[
+                                                    first],
+                                                light_longitudes[
+                                                    second])) {
+                                            continue;
+                                        }
+                                        CollectionOfLight event;
+                                        event.collector =
+                                            kClassicalBodies[
+                                                collector];
+                                        event.first =
+                                            kClassicalBodies[
+                                                first];
+                                        event.second =
+                                            kClassicalBodies[
+                                                second];
+                                        event.first_aspect =
+                                            kLightAspects[
+                                                first_match
+                                                    ->index];
+                                        event.second_aspect =
+                                            kLightAspects[
+                                                second_match
+                                                    ->index];
+                                        event.first_orb_deg =
+                                            first_match->orb;
+                                        event.second_orb_deg =
+                                            second_match->orb;
+                                        expected_collections
+                                            .push_back(event);
+                                    }
+                                }
+                            }
+                            const auto translations_result =
+                                qizheng::western::
+                                    translations_of_light(
+                                        *natal);
+                            const auto collections_result =
+                                qizheng::western::
+                                    collections_of_light(
+                                        *natal);
+                            bool valid_light =
+                                translations_result &&
+                                collections_result &&
+                                translations_result->size() ==
+                                    expected_translations
+                                        .size() &&
+                                collections_result->size() ==
+                                    expected_collections
+                                        .size();
+                            if (valid_light) {
+                                for (std::size_t index = 0;
+                                     index <
+                                     expected_translations
+                                         .size();
+                                     ++index) {
+                                    const auto& actual =
+                                        (*translations_result)
+                                            [index];
+                                    const auto& expected =
+                                        expected_translations
+                                            [index];
+                                    if (actual.translator !=
+                                            expected
+                                                .translator ||
+                                        actual.source !=
+                                            expected.source ||
+                                        actual.target !=
+                                            expected.target ||
+                                        actual.source_aspect !=
+                                            expected
+                                                .source_aspect ||
+                                        actual.target_aspect !=
+                                            expected
+                                                .target_aspect ||
+                                        !near(
+                                            actual
+                                                .source_orb_deg,
+                                            expected
+                                                .source_orb_deg,
+                                            1e-9) ||
+                                        !near(
+                                            actual
+                                                .target_orb_deg,
+                                            expected
+                                                .target_orb_deg,
+                                            1e-9)) {
+                                        valid_light = false;
+                                        break;
+                                    }
+                                }
+                            }
+                            if (valid_light) {
+                                for (std::size_t index = 0;
+                                     index <
+                                     expected_collections
+                                         .size();
+                                     ++index) {
+                                    const auto& actual =
+                                        (*collections_result)
+                                            [index];
+                                    const auto& expected =
+                                        expected_collections
+                                            [index];
+                                    if (actual.collector !=
+                                            expected
+                                                .collector ||
+                                        actual.first !=
+                                            expected.first ||
+                                        actual.second !=
+                                            expected.second ||
+                                        actual.first_aspect !=
+                                            expected
+                                                .first_aspect ||
+                                        actual.second_aspect !=
+                                            expected
+                                                .second_aspect ||
+                                        !near(
+                                            actual
+                                                .first_orb_deg,
+                                            expected
+                                                .first_orb_deg,
+                                            1e-9) ||
+                                        !near(
+                                            actual
+                                                .second_orb_deg,
+                                            expected
+                                                .second_orb_deg,
+                                            1e-9)) {
+                                        valid_light = false;
+                                        break;
+                                    }
+                                }
+                            }
+                            if (!translations_result) {
+                                std::fprintf(
+                                    stderr,
+                                    "western translations of "
+                                    "light: %s\n",
+                                    translations_result
+                                        .error()
+                                        .c_str());
+                            }
+                            if (!collections_result) {
+                                std::fprintf(
+                                    stderr,
+                                    "western collections of "
+                                    "light: %s\n",
+                                    collections_result
+                                        .error()
+                                        .c_str());
+                            }
+                            if (!valid_light) {
+                                std::puts(
+                                    "western light transfer "
+                                    "mismatch");
+                                ++failures;
+                            }
+                        }
+                    }
                     if (!dignities) {
                         std::fprintf(
                             stderr,

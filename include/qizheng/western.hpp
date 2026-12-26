@@ -936,6 +936,70 @@ receptions(const Chart& chart,
 [[nodiscard]] std::string_view
 reception_dignity_name(ReceptionDignity dignity) noexcept;
 
+/// 光线传递（translation of light）事件。
+///
+/// `translator`（较轻）从 `source` 的相位分离后，正向 `target` 的相位
+/// 入相；`source`、`target` 都比 `translator` 重且三者互异。
+/// `source_aspect`/`target_aspect` 是当前按 `AspectOrbs` 匹配到的相位，
+/// `source_orb_deg`/`target_orb_deg` 为实际角距与精确角的绝对差。
+/// 结果按 `translator`、`source`、`target` 的 `Body` 枚举序排列。
+struct TranslationOfLight {
+    Body translator = Body::Moon;
+    Body source = Body::Saturn;
+    Body target = Body::Jupiter;
+    AspectKind source_aspect = AspectKind::Conjunction;
+    AspectKind target_aspect = AspectKind::Conjunction;
+    double source_orb_deg = 0.0;
+    double target_orb_deg = 0.0;
+};
+
+/// 光线收集（collection of light）事件。
+///
+/// `collector` 比 `first`、`second` 都重；`first`、`second` 都与
+/// `collector` 匹配到相位且正向精确相位入相，二者彼此当前不匹配任何
+/// 启用相位。`first < second` 按 `Body` 枚举序。结果按 `collector`、
+/// `first`、`second` 排列。
+struct CollectionOfLight {
+    Body collector = Body::Saturn;
+    Body first = Body::Mercury;
+    Body second = Body::Venus;
+    AspectKind first_aspect = AspectKind::Conjunction;
+    AspectKind second_aspect = AspectKind::Conjunction;
+    double first_orb_deg = 0.0;
+    double second_orb_deg = 0.0;
+};
+
+/// 求七古典行星的传递光线事件。
+///
+/// 轻重按迦勒底序（重→轻）：土星、木星、火星、太阳、金星、水星、月亮。
+/// 只读取 `Chart::bodies` 中七古典行星的黄经与视黄经速度，按 `orbs`
+/// 匹配相位（默认合、六合、刑、拱、冲；六个次相位字段显式赋值时按其
+/// 启用集合参与）。当前时刻 `translator` 与 `source` 在容许度内且正在
+/// 分离、与 `target` 在容许度内且正在入相，且 `translator` 比两者都轻、
+/// 三者互异时列入。入相/出相由双方当前速度与角距误差方向判定；误差恰
+/// 为 0 或相对速度为 0 时两类都不算。`source` 与 `target` 之间是否成相
+/// 不限制，也不判断象征星、宫主、问题或时间窗口。
+///
+/// 不读取 `Chart::aspects`、外行星、交点、虚点、宫头、角度或地球定向，
+/// 不调用星历，不修改 `Chart`；七古典黄经或速度非有限、缺少七古典之一
+/// 或 `orbs` 非法时返回错误。不实现入相/出相搜索、未来完美化、解释文本、
+/// 盘面或 LAP。
+[[nodiscard]] std::expected<std::vector<TranslationOfLight>, std::string>
+translations_of_light(const Chart& chart,
+                      const AspectOrbs& orbs = {});
+
+/// 求七古典行星的收集光线事件。
+///
+/// `collector` 比 `first`、`second` 都重；两星均按 `orbs` 与 collector
+/// 匹配到相位且正向精确相位入相，同时两星彼此当前不匹配任何启用相位。
+/// `first < second` 按 `Body` 枚举序。只读取七古典行星的黄经与速度；轻重、
+/// 相位集合、入相判定与错误边界同 `translations_of_light`。不判断两星
+/// 历史或未来是否成相，不判断象征星或问题背景，不修改 `Chart`；不实现
+/// 解释文本、盘面或 LAP。
+[[nodiscard]] std::expected<std::vector<CollectionOfLight>, std::string>
+collections_of_light(const Chart& chart,
+                     const AspectOrbs& orbs = {});
+
 /// 出生前最近一次太阳—月亮合或冲的类型。
 enum class SyzygyKind : std::uint8_t {
     NewMoon,

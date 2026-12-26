@@ -77,6 +77,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 古典尊贵领域 API（未接入盘面）、
 > 接纳领域 API（未接入盘面）、
 > 定位星链领域 API（未接入盘面）、
+> 光线传递与收集领域 API（未接入盘面）、
 > 尊贵评分与宫神星领域 API（未接入盘面）、
 > 映点与赤纬领域 API（未接入盘面）、
 > 落宫；盘种菜单、西洋本命盘单页、应用内时间/地点输入、太阳/太阴返照
@@ -175,6 +176,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 西洋古典尊贵（Essential Dignities）领域：新增 `ClassicalRuler`、`TriplicitySystem`、`TermSystem`、`DignityOptions`、`TriplicityRulers`、`ClassicalDignity`、`ClassicalDignitySet`、`classical_dignities` 与 `classical_ruler_name`；实现七古典行星的庙、旺、三分、界、十度与陷、弱；三分支持多罗修斯/托勒密体系，界支持埃及/托勒密体系，十度采用迦勒底顺序；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0163](docs/adr/0163-western-essential-dignities.md)；
 - [x] 西洋接纳（Reception）领域：新增 `ReceptionDignity`、`ReceptionOptions`、`Reception`、`MutualReception`、`ReceptionSet`、`receptions` 与 `reception_dignity_name`；实现七古典行星之间按庙、旺、三分、界、十度的有向接纳与互惠接纳；默认不要求相位，可由 `require_aspect` 开启并按 `AspectOrbs` 匹配；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0166](docs/adr/0166-western-receptions.md)；
 - [x] 西洋定位星链（Dispositor Chains）领域：新增 `DispositorTermination`、`DispositorChain`、`DispositorSet` 与 `dispositor_chains`；仅七古典行星与传统庙主，自庙终点或闭环（含庙主互容）终止；只读取七曜黄经，汇总 `final_dispositors` 与去重排序的 `cycles`；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0183](docs/adr/0183-western-dispositor-chains.md)；
+- [x] 西洋光线传递与收集（Translation and Collection of Light）领域：新增 `TranslationOfLight`、`CollectionOfLight`、`translations_of_light` 与 `collections_of_light`；仅七古典行星与迦勒底轻重序，按当前黄经速度判入相/出相；只读取七曜黄经与速度，不读取 `Chart::aspects`；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0185](docs/adr/0185-western-translation-collection-of-light.md)；
 - [x] 西洋尊贵评分与宫神星领域：新增 `DignityScore`、`DignityScoreSet`、`dignity_scores`、`SyzygyKind`、`PrenatalSyzygy`、`prenatal_syzygy`、`AlmutenPlaceKind`、`AlmutenPlace`、`AlmutenFigurisSet` 与 `almuten_figuris`；实现 Lilly 尊贵评分、出生前朔望搜索，以及太阳、月亮、上升、福点、朔望五处宫神星；朔望采用月亮黄经；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0167](docs/adr/0167-western-dignity-scores-almuten.md)；
 - [x] 西洋映点与赤纬领域：新增 `ChartPoint` 别名、`AntiscionPosition`、`AntiscionSet`、`AntiscionContact`、`DeclinationPosition`、`DeclinationSet`、`DeclinationAspect`、`antiscion_positions`、`antiscion_contacts`、`declination_positions` 与 `declination_aspects` 等接口；实现映点/对映点及直接接触、赤纬位置与平行/反平行；允许按显式选项覆盖入口默认容许度；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0164](docs/adr/0164-western-antiscia-declination.md)；
 - [x] 西洋相位扩展与可选容许度：`AspectKind` 在原有五项后追加半六合 30°、半刑 45°、五分相 72°、补八分相 135°、补五分相 144°、梅花相 150°；`AspectOrbs` 为六种次相位各增一个默认空的 `std::optional<double>` 字段，赋值非负后参与匹配；流年、次限推运与太阳弧的精确相位搜索选项也接受 `aspect_orbs`，默认仍只搜索主相位，启用后按精确命中返回、不按容许度截断；默认相位集合、应用界面、LAP 与截图不变；领域测试核对默认 6 条、启用后 14 条、六种次相位逐一匹配、三类搜索启用后的结果与非法容许度；见 [ADR-0156](docs/adr/0156-western-secondary-aspects.md)；
@@ -371,6 +373,10 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   传统庙主求定位星链；自庙终点为 `FinalDispositor`，闭环（含庙主
   互容）为 `TerminalCycle`；汇总 `final_dispositors` 与 `cycles`；
   不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::translations_of_light(chart, orbs)` /
+  `collections_of_light(chart, orbs)`：七古典行星按迦勒底轻重序与当前
+  黄经速度求传递/收集光线；不写入 `Chart`，见
+  [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::dignity_scores(chart, options)`：按 Lilly 权重求
   七古典行星在各自位置的尊贵评分；`prenatal_syzygy(provider, jd_tdb)`
   查找出生前最近一次合/冲；`almuten_figuris(provider, chart, options)`
@@ -735,6 +741,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0182](docs/adr/0182-western-aspect-pattern-variants.md)：西洋相位格局变体（摇篮与大六合）
 - [ADR-0183](docs/adr/0183-western-dispositor-chains.md)：西洋定位星链（Dispositor Chains）
 - [ADR-0184](docs/adr/0184-western-aspect-sextile-chain.md)：西洋相位格局六合链（Sextile Chain）
+- [ADR-0185](docs/adr/0185-western-translation-collection-of-light.md)：西洋光线传递与收集（Translation and Collection of Light）
 - [ADR-0127](docs/adr/0127-qizheng-star-pattern-ring-tip.md)：七政星格外环标签点击提示
 - [ADR-0128](docs/adr/0128-qizheng-shensha-ring-tip.md)：七政神煞环标签点击提示
 - [ADR-0129](docs/adr/0129-qizheng-flow-shensha-ring-tip.md)：七政流年神煞环标签点击提示

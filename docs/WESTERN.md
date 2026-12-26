@@ -586,6 +586,32 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
   宫位/宫主定位、未解决终止分类、评分或解释文本。见
   [ADR-0183](adr/0183-western-dispositor-chains.md)。
 
+### 光线传递与收集（Translation and Collection of Light）
+
+`western::translations_of_light(chart, orbs)` 与
+`collections_of_light(chart, orbs)` 求七古典行星的两种传统关系：
+
+- 参与星曜只限七古典行星，按 `Body` 枚举序；轻重采用迦勒底序（重→轻）：
+  土星、木星、火星、太阳、金星、水星、月亮；
+- 只读取 `Chart::bodies` 的七古典行星黄经与视黄经速度；不读取外行星、
+  交点、虚点、宫头、角度、地球定向或 `Chart::aspects`，不调用星历；
+- 相位匹配沿用 `AspectOrbs` 与最佳匹配规则；默认合、六合、刑、拱、冲，
+  六个次相位字段显式赋值时按其启用集合参与。入相/出相由双方当前速度与
+  角距误差方向判定；误差为 0 或相对速度为 0 时两者都不算；
+- 传递（`TranslationOfLight`）：`translator` 比 `source`、`target` 都轻
+  且三者互异；当前与 `source` 在容许度内且正在分离、与 `target` 在
+  容许度内且正在入相；`source` 与 `target` 是否成相不限；结果按
+  `translator`、`source`、`target` 的 `Body` 枚举序排列；
+- 收集（`CollectionOfLight`）：`collector` 比 `first`、`second` 都重；
+  两星当前都与 `collector` 在容许度内且正在入相，且两星彼此当前不匹配
+  任何启用相位；`first < second` 按 `Body` 枚举序；结果按 `collector`、
+  `first`、`second` 排列；
+- 只报告当前时刻仍在容许度内的关系，不搜索超出容许度或历史/未来的
+  入相，不判断提问象征星、宫主、完美化先后或宫位；七古典黄经或速度
+  非有限、缺七曜之一、`orbs` 非法时返回错误；不修改 `Chart`、既有相位
+  表、盘种、界面或 LAP；不包含外行星/交点参与、解释文本或页面。见
+  [ADR-0185](adr/0185-western-translation-collection-of-light.md)。
+
 ### 尊贵评分与宫神星（Dignity Scores and Almuten Figuris）
 
 `western::dignity_scores(chart, options)` 求七古典行星在各自本命位置上
@@ -1701,6 +1727,18 @@ const qizheng::western::Chart marks_a =
     错误；
   - 真实 DE440s 独立复核链内庙主转移、无重复、终止分类、环成员与
     汇总排序去重。
+- 光线传递与收集（ADR-0185）：
+  - 桩盘传递：月亮 5°（+13°/天）、土星 0°、木星 10° 时仅返回
+    Moon 从 Saturn 分离并向 Jupiter 入相（均为合相，orb 5°）；
+    月亮同时向土星 10° 与木星 12° 入相、以及木星从月亮分离并向土星
+    入相（轻重不符）时均无事件；
+  - 桩盘收集：土星 0°、水星 58°（+1.2°/天）、金星 92°（−1.5°/天）
+    返回 Saturn 收集 Mercury（六合 orb 2°）与 Venus（刑 orb 2°）；
+    两星同时向土星入相但彼此成合相时无收集；
+  - 把外行星黄经/速度、角度、宫头设为 NaN 后结果不变；七古典速度
+    非有限、缺七曜之一与非法容许度返回错误；
+  - 真实 DE440s 独立枚举预期传递/收集事件并逐项比较数量、成员、相位
+    类型与 orb。
 - 尊贵评分与宫神星（ADR-0167）：
   - 桩 provider 核对出生前新月、满月、生日恰为满月、无朔望、慢速无
     朔望、provider 失败与非有限目标；
@@ -1977,11 +2015,15 @@ const qizheng::western::Chart marks_a =
   民用历月/太阳年换算、其他小年表或解释文本；
 - 古典尊贵已有独立领域 API（ADR-0163）：七曜的庙、旺、三分、界、
   十度与陷、弱，三分/界体系可显式选择；尚未接入 `Chart`、相位、盘面
-  或 LAP；特殊度、夹宫、光线围攻/传递尚未实现；
+  或 LAP；特殊度、夹宫、光线围攻尚未实现；
 - 定位星链已有独立领域 API（ADR-0183）：七古典行星的传统庙主有向链，
   自庙终点与闭环（含二元互容）终止，仅读取七曜黄经；尚未接入盘面或
   LAP；不含外行星/交点参与、旺/三分/界/十度/宫位/现代守护定位、
   宫位/宫主定位或解释文本；
+- 光线传递与收集已有独立领域 API（ADR-0185）：七古典行星按迦勒底轻重
+  序、当前速度判入相/出相，求传递与收集事件；只读取七曜黄经与速度，
+  不读取 `Chart::aspects`；尚未接入盘面或 LAP；不包含提问象征星/宫主
+  判断、历史/未来入相搜索、外行星参与或解释文本；
 - 尊贵评分与宫神星已有独立领域 API（ADR-0167）：Lilly 评分、出生前
   朔望搜索与太阳/月亮/上升/福点/朔望五处宫神星；尚未接入 `Chart`、
   现有相位表、盘面或 LAP；不包含偶然尊贵、宫位/日主/时主、中天宫神星、
@@ -2103,6 +2145,13 @@ const qizheng::western::Chart marks_a =
 - 定位星链的“庙主反复查询”、最终定位星与终止环（含二元互容）区分，
   以及只限七古典行星与传统庙主的政策参考
   [Dispositorship Doctrine](https://github.com/TheDaniel166/moira/blob/main/wiki/01_doctrines/dispositorship/dispositorship_doctrine.md)；
+  本仓库按公开规则自行实现，不复制其代码、数据表、字符串表或资源。
+- 光线传递的“轻星从较重星的身体或相位分离，随即向另一较重星入相”与
+  收集的“两星不相位、共同向第三颗更重星入相”定义参考
+  [John Middleton, Practical Astrology](https://quod.lib.umich.edu/e/eebo2/A50786.0001.001/1:8.8?print=1;rgn=div2;vid=61484;view=fulltext)、
+  [William Ramesey, Astrologia Restaurata](https://quod.lib.umich.edu/e/eebo2/A57689.0001.001/1:15.43?rgn=div2;view=fulltext)
+  与 [Lilly Digested, Volume 1](http://www.worldastrology.net/wp-content/uploads/2008/12/lilly-digested-volume-1-by-jane-griscti.pdf)；
+  轻重所依据的迦勒底序参考 [Decan](https://en.wikipedia.org/wiki/Decan)；
   本仓库按公开规则自行实现，不复制其代码、数据表、字符串表或资源。
 - 映点、对映点的至点轴镜像定义及其与赤纬平行的区别参考
   [The Classical Basis of Antiscia and Contra-antiscia](https://www.skyscript.co.uk/antiscia.html)；

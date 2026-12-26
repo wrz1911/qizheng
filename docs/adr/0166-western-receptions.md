@@ -17,6 +17,9 @@
 - 决定：以既有尊贵规则求有向接纳；默认不要求两星成相，可由
   `require_aspect` 显式开启，并复用统一 `AspectOrbs` 计算最佳匹配
 
+> 后续扩展：[ADR-0185](0185-western-translation-collection-of-light.md)
+> 提供传递/收集光线领域 API；本 ADR 的接纳语义不变。
+
 ## 背景
 
 Lilly 在《Christian Astrology》（1659）中把接纳描述为：两颗象征星

@@ -10815,6 +10815,271 @@ int main() {
                 missing_body));
     }
 
+    {
+        using qizheng::Body;
+        using qizheng::western::AspectKind;
+        using qizheng::western::AspectOrbs;
+
+        const qizheng::western::ChartRequest
+            light_request{
+                2451545.0, 2451545.0, 2451545.0,
+                qizheng::GeoLocation{0.0, 0.0}};
+        const auto make_light_chart =
+            [&](const std::array<double, 7>& longitudes,
+                const std::array<double, 7>& speeds) {
+                qizheng::western::Chart chart{
+                    light_request,
+                    qizheng::EarthOrientation{},
+                    qizheng::western::Angles{},
+                    qizheng::western::HouseCusps{},
+                    {},
+                    {}};
+                for (std::size_t index = 0;
+                     index < qizheng::western::kBodyCount;
+                     ++index) {
+                    chart.bodies[index].body =
+                        qizheng::western::kBodyOrder[index];
+                    chart.bodies[index].ecliptic
+                        .longitude_deg = 200.0;
+                    chart.bodies[index]
+                        .longitude_speed_deg_per_day = 0.0;
+                }
+                for (std::size_t index = 0;
+                     index < longitudes.size(); ++index) {
+                    chart.bodies[index].ecliptic
+                        .longitude_deg = longitudes[index];
+                    chart.bodies[index]
+                        .longitude_speed_deg_per_day =
+                        speeds[index];
+                }
+                return chart;
+            };
+
+        const std::array<double, 7> translation_lon = {
+            255.0, 5.0, 25.0, 40.0, 80.0, 10.0, 0.0,
+        };
+        const std::array<double, 7> translation_speed = {
+            0.0, 13.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        };
+        const auto translation_chart =
+            make_light_chart(translation_lon,
+                             translation_speed);
+        const auto translations =
+            qizheng::western::translations_of_light(
+                translation_chart);
+        if (!translations) {
+            std::fprintf(
+                stderr,
+                "translations of light: %s\n",
+                translations.error().c_str());
+            ++failures;
+        } else if (translations->size() != 1) {
+            std::fprintf(
+                stderr,
+                "translations of light count %zu\n",
+                translations->size());
+            ++failures;
+        } else {
+            const auto& event = translations->front();
+            if (event.translator != Body::Moon ||
+                event.source != Body::Saturn ||
+                event.target != Body::Jupiter ||
+                event.source_aspect !=
+                    AspectKind::Conjunction ||
+                event.target_aspect !=
+                    AspectKind::Conjunction ||
+                !near_abs(event.source_orb_deg,
+                          5.0, 1e-9) ||
+                !near_abs(event.target_orb_deg,
+                          5.0, 1e-9)) {
+                std::puts(
+                    "translations of light mismatch");
+                ++failures;
+            }
+        }
+
+        const std::array<double, 7> applying_both_lon = {
+            255.0, 5.0, 25.0, 40.0, 80.0, 12.0,
+            10.0,
+        };
+        const auto no_translation =
+            qizheng::western::translations_of_light(
+                make_light_chart(
+                    applying_both_lon,
+                    translation_speed));
+        if (!no_translation ||
+            !no_translation->empty()) {
+            std::puts(
+                "translations of light requiring "
+                "separation mismatch");
+            ++failures;
+        }
+
+        const std::array<double, 7>
+            heavy_translator_lon = {
+                255.0, 0.0, 25.0, 40.0, 80.0, 5.0,
+                10.0,
+            };
+        const std::array<double, 7>
+            heavy_translator_speed = {
+                0.0, 0.0, 0.0, 0.0, 0.0, 13.0, 0.0,
+            };
+        const auto no_weight_translation =
+            qizheng::western::translations_of_light(
+                make_light_chart(
+                    heavy_translator_lon,
+                    heavy_translator_speed));
+        if (!no_weight_translation ||
+            !no_weight_translation->empty()) {
+            std::puts(
+                "translations of light weight "
+                "mismatch");
+            ++failures;
+        }
+
+        const std::array<double, 7> collection_lon = {
+            200.0, 250.0, 58.0, 92.0, 300.0, 40.0,
+            0.0,
+        };
+        const std::array<double, 7> collection_speed = {
+            0.0, 0.0, 1.2, -1.5, 0.0, 0.0, 0.0,
+        };
+        const auto collection_chart =
+            make_light_chart(collection_lon,
+                             collection_speed);
+        const auto collections =
+            qizheng::western::collections_of_light(
+                collection_chart);
+        if (!collections) {
+            std::fprintf(
+                stderr,
+                "collections of light: %s\n",
+                collections.error().c_str());
+            ++failures;
+        } else if (collections->size() != 1) {
+            std::fprintf(
+                stderr,
+                "collections of light count %zu\n",
+                collections->size());
+            ++failures;
+        } else {
+            const auto& event = collections->front();
+            if (event.collector != Body::Saturn ||
+                event.first != Body::Mercury ||
+                event.second != Body::Venus ||
+                event.first_aspect !=
+                    AspectKind::Sextile ||
+                event.second_aspect !=
+                    AspectKind::Square ||
+                !near_abs(event.first_orb_deg,
+                          2.0, 1e-9) ||
+                !near_abs(event.second_orb_deg,
+                          2.0, 1e-9)) {
+                std::puts(
+                    "collections of light mismatch");
+                ++failures;
+            }
+        }
+
+        const std::array<double, 7>
+            collection_aspect_lon = {
+                200.0, 250.0, 58.0, 62.0, 300.0, 40.0,
+                0.0,
+            };
+        const std::array<double, 7>
+            collection_aspect_speed = {
+                0.0, 0.0, 1.2, -1.2, 0.0, 0.0, 0.0,
+            };
+        const auto no_collection =
+            qizheng::western::collections_of_light(
+                make_light_chart(
+                    collection_aspect_lon,
+                    collection_aspect_speed));
+        if (!no_collection ||
+            !no_collection->empty()) {
+            std::puts(
+                "collections of light requiring "
+                "non-aspect mismatch");
+            ++failures;
+        }
+
+        auto isolated = make_light_chart(
+            collection_lon, collection_speed);
+        isolated.bodies[0].ecliptic
+            .latitude_deg = std::nan("");
+        isolated.bodies[7].ecliptic
+            .longitude_deg = std::nan("");
+        isolated.bodies[8].ecliptic
+            .longitude_deg = std::nan("");
+        isolated.bodies[9].ecliptic
+            .longitude_deg = std::nan("");
+        isolated.bodies[7]
+            .longitude_speed_deg_per_day =
+            std::nan("");
+        isolated.bodies[8]
+            .longitude_speed_deg_per_day =
+            std::nan("");
+        isolated.bodies[9]
+            .longitude_speed_deg_per_day =
+            std::nan("");
+        isolated.angles.ascendant_deg =
+            std::nan("");
+        isolated.angles.midheaven_deg =
+            std::nan("");
+        isolated.houses.cusp_longitudes_deg
+            .fill(std::nan(""));
+        const auto isolated_collections =
+            qizheng::western::collections_of_light(
+                isolated);
+        if (!isolated_collections ||
+            isolated_collections->size() != 1 ||
+            isolated_collections->front().collector !=
+                Body::Saturn) {
+            std::puts(
+                "collections of light isolation "
+                "mismatch");
+            ++failures;
+        }
+
+        auto non_finite_speed = make_light_chart(
+            translation_lon, translation_speed);
+        non_finite_speed.bodies[1]
+            .longitude_speed_deg_per_day =
+            std::nan("");
+        failures += expect_error(
+            "translations of light non-finite speed",
+            qizheng::western::translations_of_light(
+                non_finite_speed));
+        failures += expect_error(
+            "collections of light non-finite speed",
+            qizheng::western::collections_of_light(
+                non_finite_speed));
+
+        auto missing_light_body = make_light_chart(
+            translation_lon, translation_speed);
+        missing_light_body.bodies[0].body =
+            qizheng::Body::Uranus;
+        failures += expect_error(
+            "translations of light missing body",
+            qizheng::western::translations_of_light(
+                missing_light_body));
+        failures += expect_error(
+            "collections of light missing body",
+            qizheng::western::collections_of_light(
+                missing_light_body));
+
+        AspectOrbs invalid_orbs;
+        invalid_orbs.trine_deg = -1.0;
+        failures += expect_error(
+            "translations of light invalid orbs",
+            qizheng::western::translations_of_light(
+                translation_chart, invalid_orbs));
+        failures += expect_error(
+            "collections of light invalid orbs",
+            qizheng::western::collections_of_light(
+                collection_chart, invalid_orbs));
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

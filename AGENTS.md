@@ -649,6 +649,19 @@ ctest --test-dir build-app --output-on-failure
   尊贵/接纳 API、盘种、界面或 LAP；不含外行星/交点参与、旺/三分/界/
   十度/宫位/现代守护定位或解释层；见
   [ADR-0183](docs/adr/0183-western-dispositor-chains.md)；
+- 已实现西洋光线传递与收集（Translation and Collection of Light）
+  领域：新增 `TranslationOfLight`、`CollectionOfLight`、
+  `translations_of_light` 与 `collections_of_light`；仅七古典行星，
+  轻重按迦勒底序（土、木、火、日、金、水、月由重到轻）；只读取七曜
+  黄经与视黄经速度，按 `AspectOrbs` 匹配相位（默认合与五主相位，
+  次相位在显式赋值时参与），由双方当前速度与角距误差方向判入相/出相；
+  传递要求较轻的 translator 比 source/target 都轻、与 source 正在分离
+  且与 target 正在入相；收集要求 collector 比两星都重、两星均向
+  collector 入相且彼此当前不成相；不读取 `Chart::aspects`、外行星、
+  交点、宫头、角度或地球定向，不调用星历；不修改 `Chart`、既有相位
+  表、盘种、界面或 LAP；不实现提问象征星/宫主判断、历史/未来入相
+  搜索或解释层；见
+  [ADR-0185](docs/adr/0185-western-translation-collection-of-light.md)；
 - 已实现西洋尊贵评分与宫神星领域：新增 `DignityScore`、
   `DignityScoreSet`、`dignity_scores`、`SyzygyKind`、
   `PrenatalSyzygy`、`prenatal_syzygy`、`AlmutenPlaceKind`、
@@ -892,7 +905,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运与峰值/角宫、希腊十年 L1/L2、相位格局（含摇篮、大六合与六合链）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I 时间键（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、评分与宫神星、接纳、定位星链、映点与赤纬核心
+  古典尊贵、评分与宫神星、接纳、定位星链、光线传递与收集、映点与赤纬核心
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -970,7 +983,7 @@ ctest --test-dir build-app --output-on-failure
 - 西洋古典尊贵已有独立领域 API（ADR-0163）：七古典行星的庙、旺、
   三分、界、十度与陷、弱，三分支持多罗修斯/托勒密体系，界支持埃及/
   托勒密体系；尚未接入 `Chart`、相位、盘面或 LAP；特殊度、夹宫、
-  光线围攻/传递尚未实现；
+  光线围攻尚未实现；
 - 西洋尊贵评分与宫神星已有独立领域 API（ADR-0167）：Lilly 评分、
   出生前朔望搜索与太阳/月亮/上升/福点/朔望五处宫神星；尚未接入
   `Chart`、现有相位表、盘面或 LAP；不包含偶然尊贵、宫位/日主/时主、
@@ -983,6 +996,10 @@ ctest --test-dir build-app --output-on-failure
   自庙终点与闭环（含二元互容）终止、只读七曜黄经；尚未接入盘面或
   LAP；不包含外行星/交点参与、旺/三分/界/十度/宫位/现代守护定位、
   宫位/宫主定位、unresolved 终止或解释文本；
+- 西洋光线传递与收集已有独立领域 API（ADR-0185）：七古典行星按迦勒底
+  轻重序与当前入相/出相求传递/收集事件，只读七曜黄经与速度；尚未接入
+  盘面或 LAP；不包含提问象征星/宫主判断、历史/未来入相搜索、外行星
+  参与或解释文本；
 - 西洋映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接
   接触、赤纬位置、平行/反平行；尚未接入 `Chart`、相位、盘面或 LAP；
   不包含宫头映点、对反射点的其他相位、特殊度或恒星赤纬等；
@@ -1040,6 +1057,28 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **光线传递与收集（Translation and Collection of Light）（2026-12-28，已实现）**：
+  缺口第 18 域把“光线围攻/传递”列为未实现。公开定义：传递光线为一颗
+  较轻星曜从较重星曜的身体/相位分离、随即入相另一颗较重星曜；收集
+  光线为两颗主要象征星彼此不成相，却都向第三颗更重星曜入相，由该星
+  收集两星之光。Middleton 明确说明分离星可“仍在 platick 相位中”，
+  轻重采用迦勒底序（土、木、火、日、金、水、月由重到轻）。本轮新增
+  `TranslationOfLight`、`CollectionOfLight`、`translations_of_light` 与
+  `collections_of_light`：只读七古典行星黄经与视黄经速度，沿用
+  `AspectOrbs` 与最佳匹配，由当前速度与角距误差方向判别入相/出相；
+  传递要求 translator 比 source/target 都轻且与 source 分离、与 target
+  入相；收集要求 collector 比两星都重、两星均向其入相且彼此当前不成相。
+  桩测试覆盖传递正例/反向/轻重不符、收集正例与两星成相排除、隔离与
+  错误；真实 DE440s 独立枚举并逐项比对。未实现象征星/宫主判断、历史
+  与未来入相搜索、外行星参与或解释层。来源：
+  [John Middleton, Practical Astrology](https://quod.lib.umich.edu/e/eebo2/A50786.0001.001/1:8.8?print=1;rgn=div2;vid=61484;view=fulltext)、
+  [William Ramesey, Astrologia Restaurata](https://quod.lib.umich.edu/e/eebo2/A57689.0001.001/1:15.43?rgn=div2;view=fulltext)
+  与 [Lilly Digested, Volume 1](http://www.worldastrology.net/wp-content/uploads/2008/12/lilly-digested-volume-1-by-jane-griscti.pdf)；
+  轻重序参考 [Decan](https://en.wikipedia.org/wiki/Decan)；本仓库只按
+  公开规则自行实现，未复制其代码、数据表、字符串表或资源。决定见
+  [ADR-0185](docs/adr/0185-western-translation-collection-of-light.md)
+  与 `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过。
 - **相位格局六合链（Sextile Chain）（2026-12-28，已实现）**：
   缺口第 19 域“梯形/六合链”仍未实现。公开结构：六合链（Sextile Chain，
   部分资料称 legacy Trapeze）为四曜三条连续六合且两端成冲：A 六合 B、
@@ -4555,4 +4594,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0182](docs/adr/0182-western-aspect-pattern-variants.md)
 - [ADR-0183](docs/adr/0183-western-dispositor-chains.md)
 - [ADR-0184](docs/adr/0184-western-aspect-sextile-chain.md)
+- [ADR-0185](docs/adr/0185-western-translation-collection-of-light.md)
 - [NOTICE.md](NOTICE.md)
