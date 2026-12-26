@@ -95,6 +95,30 @@ constexpr std::array<std::string_view, 12> kInputBranchLabels = {
     return {};
 }
 
+[[nodiscard]] const WesternViewModel* western_view_for_kind(
+    ChartKind kind, const ShellViews& views) noexcept {
+    switch (kind) {
+        case ChartKind::Western: return views.western;
+        case ChartKind::WesternSolarReturn:
+            return views.western_solar_return;
+        case ChartKind::WesternLunarReturn:
+            return views.western_lunar_return;
+        case ChartKind::WesternTransit: return views.western_transit;
+        case ChartKind::WesternProgression:
+            return views.western_progression;
+        case ChartKind::WesternComposite:
+            return views.western_composite;
+        case ChartKind::WesternRelationship:
+            return views.western_relationship;
+        case ChartKind::WesternSolarArc:
+            return views.western_solar_arc;
+        case ChartKind::WesternComparison:
+        case ChartKind::Qizheng:
+            return nullptr;
+    }
+    return nullptr;
+}
+
 void clear_input_hover(ShellState& state) noexcept {
     state.input_hovered_field = -1;
     state.input_step_hover = -1;
@@ -2731,17 +2755,24 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                     changed = true;
                 }
             }
-            if (!was_menu_open && state.kind == ChartKind::Qizheng &&
-                views.qizheng != nullptr && !state.input_open &&
+            if (!was_menu_open && !state.input_open &&
                 !state.partner_open && !state.composite_open &&
                 !state.transit_search_open &&
                 !state.relationship_filter_open &&
                 !state.menu_open) {
-                if (const auto tip =
-                        qizheng_body_tip_at(*views.qizheng,
-                                            state.page_area,
-                                            event.x, event.y)) {
-                    state.wheel_tip = *tip;
+                std::optional<std::string> body_tip;
+                if (state.kind == ChartKind::Qizheng &&
+                    views.qizheng != nullptr) {
+                    body_tip = qizheng_body_tip_at(
+                        *views.qizheng, state.page_area, event.x,
+                        event.y);
+                } else if (const WesternViewModel* western =
+                               western_view_for_kind(state.kind, views)) {
+                    body_tip = western_body_tip_at(
+                        *western, state.page_area, event.x, event.y);
+                }
+                if (body_tip) {
+                    state.wheel_tip = *body_tip;
                     state.wheel_tip_x = event.x;
                     state.wheel_tip_y = event.y;
                     changed = true;
@@ -3847,8 +3878,7 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
         state.menu_open || state.input_open || state.partner_open ||
         state.composite_open || state.transit_search_open ||
         state.relationship_filter_open;
-    if (!overlay_open && state.kind == ChartKind::Qizheng &&
-        !state.wheel_tip.empty()) {
+    if (!overlay_open && !state.wheel_tip.empty()) {
         if (const auto result =
                 draw_wheel_tip(ui_canvas, state, content);
             result != LIBLIUI_RESULT_OK) {

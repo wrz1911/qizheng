@@ -26,6 +26,7 @@
 #include "time_input.hpp"
 #include "transit_search.hpp"
 #include "view_model.hpp"
+#include "western_page.hpp"
 #include "western_view_model.hpp"
 #include "wheel.hpp"
 
@@ -269,6 +270,103 @@ int main() {
         !contains(western_view->footer, "TT ")) {
         std::puts("western view summary mismatch");
         ++failures;
+    }
+    {
+        const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
+        const qizheng::app::PageViewport viewport =
+            qizheng::app::fit_page_viewport(area.width, area.height);
+        const auto marker_xy =
+            [&](double longitude, double ascendant,
+                float marker_radius) {
+                double theta =
+                    std::fmod(270.0 + ascendant - longitude, 360.0);
+                if (theta < 0.0) {
+                    theta += 360.0;
+                }
+                const double theta_rad =
+                    theta * 3.14159265358979323846 / 180.0;
+                const float cx =
+                    viewport.x +
+                    qizheng::app::kPageWheelCx * viewport.scale;
+                const float cy =
+                    area.y + viewport.y +
+                    qizheng::app::kPageWheelCy * viewport.scale;
+                return std::pair{
+                    cx + marker_radius *
+                             static_cast<float>(std::sin(theta_rad)),
+                    cy - marker_radius *
+                             static_cast<float>(std::cos(theta_rad))};
+            };
+        const float scale_radius =
+            qizheng::app::kPageWheelRadius * viewport.scale;
+        const auto [sun_x, sun_y] = marker_xy(
+            western_view->bodies[0].wheel_longitude_deg,
+            western_view->chart.angles.ascendant_deg,
+            scale_radius * 0.71f);
+        const auto western_tip = qizheng::app::western_body_tip_at(
+            *western_view, area, sun_x, sun_y);
+        if (!western_tip ||
+            !contains(*western_tip, "太阳") ||
+            !contains(*western_tip, "天蝎 28°55′") ||
+            qizheng::app::western_body_tip_at(
+                *western_view, area, 10.0f, 50.0f)) {
+            std::puts("western body tip hit/miss mismatch");
+            ++failures;
+        }
+        qizheng::app::ShellState tip_state;
+        tip_state.kind = qizheng::app::ChartKind::Western;
+        tip_state.page_area = area;
+        qizheng::app::ShellViews tip_views;
+        tip_views.western = &*western_view;
+        libliui::core::PointerEvent tip_press;
+        tip_press.type = libliui::core::PointerEventType::press;
+        tip_press.button = libliui::core::PointerButton::left;
+        tip_press.x = sun_x;
+        tip_press.y = sun_y;
+        if (!qizheng::app::handle_shell_pointer(
+                tip_state, tip_views, tip_press) ||
+            !contains(tip_state.wheel_tip, "太阳")) {
+            std::puts("western shell body tip did not open");
+            ++failures;
+        }
+        tip_press.x = 10.0f;
+        tip_press.y = 50.0f;
+        if (!qizheng::app::handle_shell_pointer(
+                tip_state, tip_views, tip_press) ||
+            !tip_state.wheel_tip.empty()) {
+            std::puts("western shell body tip did not clear");
+            ++failures;
+        }
+        const auto transit_view =
+            qizheng::app::make_western_transit_view_model(
+                provider, western_request, std::nullopt);
+        if (!transit_view) {
+            std::puts("western transit view for tip failed");
+            ++failures;
+        } else {
+            const auto [inner_x, inner_y] = marker_xy(
+                transit_view->bodies[0].wheel_longitude_deg,
+                transit_view->chart.angles.ascendant_deg,
+                scale_radius * 0.60f);
+            const auto [outer_x, outer_y] = marker_xy(
+                transit_view->transit_bodies[0].wheel_longitude_deg,
+                transit_view->chart.angles.ascendant_deg,
+                scale_radius * 0.74f);
+            const auto inner_tip =
+                qizheng::app::western_body_tip_at(
+                    *transit_view, area, inner_x, inner_y);
+            const auto outer_tip =
+                qizheng::app::western_body_tip_at(
+                    *transit_view, area, outer_x, outer_y);
+            if (!inner_tip || !outer_tip ||
+                !contains(*inner_tip, "内圈") ||
+                !contains(*inner_tip, "太阳") ||
+                !contains(*outer_tip, "外圈 流年") ||
+                !contains(*outer_tip, "太阳")) {
+                std::puts("western double-wheel body tip mismatch");
+                ++failures;
+            }
+        }
     }
     const qizheng::GeoLocation santiago{-33.4489, -70.6693};
     const auto santiago_view = qizheng::app::make_western_view_model(

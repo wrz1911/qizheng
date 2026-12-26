@@ -1,5 +1,8 @@
 #pragma once
 
+#include <optional>
+#include <string>
+
 #include "libliui/core/canvas.hpp"
 #include "libliui/ui/theme.hpp"
 #include "western_view_model.hpp"
@@ -16,5 +19,12 @@ namespace qizheng::app {
     const libliui::core::Canvas& canvas, const libliui::core::Rect& area,
     const WesternComparisonViewModel& view,
     const libliui::ui::Theme& theme);
+
+/// 返回窗口坐标处命中的西洋单/双轮星曜点击提示文本；按当前页面几何
+/// 的星曜圆点（单轮 0.71R，双轮内圈 0.60R、外圈 0.74R）命中，包含
+/// 本命福点或对应外圈福点；比较盘双列不在本函数范围。
+[[nodiscard]] std::optional<std::string> western_body_tip_at(
+    const WesternViewModel& view, const libliui::core::Rect& area,
+    float x, float y);
 
 }  // namespace qizheng::app

@@ -2329,7 +2329,168 @@ constexpr float kComparisonWheelScale = 0.632f;
         TextAnchor::center);
 }
 
+struct WesternTipCandidate {
+    double longitude_deg = 0.0;
+    float marker_radius = 0.0f;
+    std::string text;
+};
+
+[[nodiscard]] std::string western_body_tip_text(
+    const WesternBodyRow& row, std::string_view prefix) {
+    std::string tip;
+    if (!prefix.empty()) {
+        tip = std::string{prefix} + " ";
+    }
+    tip += row.name;
+    if (!row.sign_degree.empty()) {
+        tip += " · " + row.sign_degree;
+    }
+    if (!row.house.empty()) {
+        tip += " · " + row.house;
+    }
+    if (!row.speed.empty() && row.speed != "—") {
+        tip += " · " + row.speed;
+    }
+    return tip;
+}
+
+[[nodiscard]] std::optional<std::string>
+western_wheel_body_tip_at(const WesternViewModel& view, float cx,
+                          float cy, float radius, float scale, float x,
+                          float y) {
+    if (!(radius > 0.0f) || !(scale > 0.0f) ||
+        !std::isfinite(cx) || !std::isfinite(cy) ||
+        !std::isfinite(x) || !std::isfinite(y)) {
+        return std::nullopt;
+    }
+    std::vector<WesternTipCandidate> candidates;
+    const auto add_rows = [&](const auto& rows, float marker_radius,
+                              std::string_view prefix) {
+        for (const WesternBodyRow& row : rows) {
+            candidates.push_back(WesternTipCandidate{
+                row.wheel_longitude_deg, marker_radius,
+                western_body_tip_text(row, prefix)});
+        }
+    };
+    const auto add_fortune = [&](bool available, double longitude_deg,
+                                 float marker_radius,
+                                 std::string_view prefix,
+                                 std::string_view text) {
+        if (!available || text.empty()) {
+            return;
+        }
+        std::string tip;
+        if (!prefix.empty()) {
+            tip = std::string{prefix} + " ";
+        }
+        tip += "福 · " + std::string{text};
+        candidates.push_back(
+            WesternTipCandidate{longitude_deg, marker_radius,
+                                std::move(tip)});
+    };
+    const bool transit = view.transit.has_value();
+    const bool relationship = !view.relationship_rows.empty();
+    const bool progression = !view.progression_rows.empty();
+    const bool solar_arc = !view.solar_arc_rows.empty();
+    const bool double_wheel =
+        transit || relationship || progression || solar_arc;
+    if (double_wheel) {
+        const auto& inner_rows =
+            progression ? view.progression_natal_bodies : view.bodies;
+        add_rows(inner_rows, radius * 0.60f, "内圈");
+        if (progression) {
+            add_fortune(
+                view.progression_natal_fortune_available,
+                view.progression_natal_fortune_longitude_deg,
+                radius * 0.60f, "内圈",
+                view.progression_natal_fortune);
+        } else {
+            add_fortune(view.fortune_available,
+                        view.fortune_longitude_deg, radius * 0.60f,
+                        "内圈", view.fortune);
+        }
+        std::string_view outer_prefix = "外圈";
+        if (progression) {
+            outer_prefix = "外圈 推运";
+        } else if (transit) {
+            outer_prefix = "外圈 流年";
+        } else if (relationship) {
+            outer_prefix = "外圈 关系";
+        } else if (solar_arc) {
+            outer_prefix = "外圈 太阳弧";
+        }
+        const auto& outer_rows =
+            progression ? view.bodies
+            : transit ? view.transit_bodies
+            : relationship ? view.relationship_bodies
+                           : view.solar_arc_bodies;
+        add_rows(outer_rows, radius * 0.74f, outer_prefix);
+        if (progression) {
+            add_fortune(view.fortune_available,
+                        view.fortune_longitude_deg, radius * 0.74f,
+                        outer_prefix, view.fortune);
+        } else if (transit) {
+            add_fortune(view.transit_own_fortune_available,
+                        view.transit_own_fortune_longitude_deg,
+                        radius * 0.74f, outer_prefix,
+                        view.transit_own_fortune);
+        } else if (relationship) {
+            add_fortune(view.relationship_partner_fortune_available,
+                        view.relationship_partner_fortune_longitude_deg,
+                        radius * 0.74f, outer_prefix,
+                        view.relationship_partner_fortune);
+        }
+    } else {
+        add_rows(view.bodies, radius * 0.71f, {});
+        add_fortune(view.fortune_available, view.fortune_longitude_deg,
+                    radius * 0.71f, {}, view.fortune);
+    }
+    const double ascendant = view.chart.angles.ascendant_deg;
+    const float hit_radius =
+        std::max(8.0f / scale, radius * 0.02f);
+    int best_index = -1;
+    float best_distance = hit_radius;
+    for (std::size_t index = 0; index < candidates.size(); ++index) {
+        const WesternTipCandidate& candidate = candidates[index];
+        const double theta_deg =
+            angle_from_lambda(candidate.longitude_deg, ascendant);
+        const Point dot = point_at(cx, cy, candidate.marker_radius,
+                                   theta_deg);
+        const float dx = x - dot.x;
+        const float dy = y - dot.y;
+        const float distance = std::sqrt(dx * dx + dy * dy);
+        if (distance <= best_distance) {
+            best_distance = distance;
+            best_index = static_cast<int>(index);
+        }
+    }
+    if (best_index < 0) {
+        return std::nullopt;
+    }
+    return candidates[static_cast<std::size_t>(best_index)].text;
+}
+
 }  // namespace
+
+std::optional<std::string> western_body_tip_at(
+    const WesternViewModel& view, const libliui::core::Rect& area,
+    float x, float y) {
+    if (area.width <= 0.0f || area.height <= 0.0f) {
+        return std::nullopt;
+    }
+    const PageViewport viewport =
+        fit_page_viewport(area.width, area.height);
+    if (!(viewport.scale > 0.0f)) {
+        return std::nullopt;
+    }
+    const float page_x =
+        (x - area.x - viewport.x) / viewport.scale;
+    const float page_y =
+        (y - area.y - viewport.y) / viewport.scale;
+    return western_wheel_body_tip_at(
+        view, kWheelCx, kWheelCy, kWheelRadius, viewport.scale,
+        page_x, page_y);
+}
 
 libliui_result draw_western_page(const Canvas& canvas,
                                  const libliui::core::Rect& area,
