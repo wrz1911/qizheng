@@ -562,7 +562,7 @@ struct ProfectionPeriod {
     double end_jd_tdb = 0.0;
 };
 
-/// 某目标时刻的年度与月度小限。
+/// 某目标时刻的年度、月度与日度小限。
 struct ProfectionResult {
     double natal_jd_tdb = 0.0;
     double target_jd_tdb = 0.0;
@@ -577,9 +577,13 @@ struct ProfectionResult {
     std::uint8_t month_index = 0;
     ProfectionPeriod year{};
     ProfectionPeriod month{};
+    /// 月内日度小限的序号，0..11。
+    std::uint8_t day_index = 0;
+    /// 月内日度小限；每月份再等分为十二份。
+    ProfectionPeriod day{};
 };
 
-/// 求目标 TDB 时刻的年度与月度小限。
+/// 求目标 TDB 时刻的年度、月度与日度小限。
 ///
 /// 年龄以 `chart.request.jd_tdb` 为起点，按
 /// `age_years = (target_jd_tdb - natal_jd_tdb) / year_days` 计算；完成年数
@@ -589,16 +593,19 @@ struct ProfectionResult {
 /// 星座，按整宫制从该星座起数。
 ///
 /// 一年等分为 12 个月，目标所在月份 `month_index = 0..11`；月份从当年
-/// 小限星座起，每月前进一宫。`direction` 为 `Direct` 时按星座顺行计数，
+/// 小限星座起，每月前进一宫。每个月再等分为 12 个日度小限，
+/// `day_index = 0..11`，每份长度为 `year_days / 144`；日度从该月小限
+/// 星座起再每份前进一宫。`direction` 为 `Direct` 时按星座顺行计数，
 /// `Converse` 时按逆行计数；`house` 始终是从起点沿所选方向数的序号。
-/// 年主／月主是所得星座的传统守护星：白羊/天蝎火星，金牛/天秤金星，
-/// 双子/处女水星，巨蟹月亮，狮子太阳，射手/双鱼木星，
+/// 年主／月主／日主是所得星座的传统守护星：白羊/天蝎火星，金牛/天秤
+/// 金星，双子/处女水星，巨蟹月亮，狮子太阳，射手/双鱼木星，
 /// 摩羯/水瓶土星。
 ///
 /// 只读取本命 TDB 与起点黄经（默认本命上升点）；不调用星历、不修改
 /// `Chart`。选项非法、时间非有限、目标早于本命、起点非法、年龄过大
-/// 或缺少有限上升点时返回错误。日度/时度小限与中世纪小限不在本函数
-/// 范围；月度采用等分十二份，不使用太阳返照或太阳逐宫月份。
+/// 或缺少有限上升点时返回错误。月度与日度均采用固定年长的等分模型，
+/// 不使用太阳返照时刻或太阳逐宫月份；时度、其他日度法、太阳返照年界
+/// 与中世纪小限不在本函数范围。
 [[nodiscard]] std::expected<ProfectionResult, std::string>
 profection_at(const Chart& chart, double target_jd_tdb,
               const ProfectionOptions& options = {});

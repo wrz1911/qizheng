@@ -1931,6 +1931,40 @@ std::expected<ProfectionResult, std::string> profection_at(
             : year_start +
                   static_cast<double>(month_index + 1) *
                       month_length;
+    const double day_length = month_length / 12.0;
+    std::uint8_t day_index = 0;
+    if (target_jd_tdb > month_start) {
+        const double day_position = std::floor(
+            (target_jd_tdb - month_start) /
+            day_length);
+        if (day_position > 0.0) {
+            day_index = static_cast<std::uint8_t>(
+                std::min(day_position, 11.0));
+        }
+    }
+    while (day_index > 0 &&
+           target_jd_tdb <
+               month_start +
+                   static_cast<double>(day_index) *
+                       day_length) {
+        --day_index;
+    }
+    while (day_index < 11 &&
+           target_jd_tdb >=
+               month_start +
+                   static_cast<double>(day_index + 1) *
+                       day_length) {
+        ++day_index;
+    }
+    const double day_start =
+        month_start +
+        static_cast<double>(day_index) * day_length;
+    const double day_end =
+        day_index == 11
+            ? month_end
+            : month_start +
+                  static_cast<double>(day_index + 1) *
+                      day_length;
 
     const std::size_t origin_index =
         static_cast<std::size_t>(
@@ -1962,6 +1996,13 @@ std::expected<ProfectionResult, std::string> profection_at(
         12;
     const ZodiacSign month_sign =
         profected_sign(month_steps);
+    const std::size_t day_steps =
+        (year_steps +
+         static_cast<std::size_t>(month_index) +
+         static_cast<std::size_t>(day_index)) %
+        12;
+    const ZodiacSign day_sign =
+        profected_sign(day_steps);
 
     ProfectionResult result;
     result.natal_jd_tdb = natal;
@@ -1986,6 +2027,14 @@ std::expected<ProfectionResult, std::string> profection_at(
         static_cast<std::uint8_t>(month_steps + 1),
         month_start,
         month_end,
+    };
+    result.day_index = day_index;
+    result.day = ProfectionPeriod{
+        day_sign,
+        ruler_for_sign(day_sign),
+        static_cast<std::uint8_t>(day_steps + 1),
+        day_start,
+        day_end,
     };
     return result;
 }

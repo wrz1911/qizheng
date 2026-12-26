@@ -730,6 +730,13 @@ int main() {
                                 ascendant_zodiac->sign ||
                             at_birth->year.house != 1 ||
                             at_birth->month.house != 1 ||
+                            at_birth->day_index != 0 ||
+                            at_birth->day.sign !=
+                                at_birth->month.sign ||
+                            at_birth->day.ruler !=
+                                at_birth->month.ruler ||
+                            at_birth->day.house !=
+                                at_birth->month.house ||
                             at_birth->year.sign !=
                                 at_birth->month.sign ||
                             at_birth->year.ruler !=
@@ -747,6 +754,14 @@ int main() {
                             !near(
                                 at_birth->month.end_jd_tdb,
                                 natal_jd + year_days / 12.0,
+                                1e-9) ||
+                            !near(
+                                at_birth->day.start_jd_tdb,
+                                natal_jd, 1e-9) ||
+                            !near(
+                                at_birth->day.end_jd_tdb,
+                                natal_jd +
+                                    year_days / 144.0,
                                 1e-9)) {
                             std::puts(
                                 "western profection birth fields mismatch");
@@ -760,6 +775,10 @@ int main() {
                             at_one_year->month_index != 0 ||
                             at_one_year->year.house != 2 ||
                             at_one_year->month.house != 2 ||
+                            at_one_year->day_index != 0 ||
+                            at_one_year->day.sign !=
+                                at_one_year->month.sign ||
+                            at_one_year->day.house != 2 ||
                             !ascendant_zodiac ||
                             at_one_year->year.sign !=
                                 static_cast<qizheng::western::ZodiacSign>(
@@ -802,7 +821,11 @@ int main() {
                                     sun_zodiac->sign ||
                                 at_sun_origin->year.sign !=
                                     sun_zodiac->sign ||
-                                at_sun_origin->year.house != 1) {
+                                at_sun_origin->year.house != 1 ||
+                                at_sun_origin->day_index != 0 ||
+                                at_sun_origin->day.sign !=
+                                    at_sun_origin->month.sign ||
+                                at_sun_origin->day.house != 1) {
                                 std::puts(
                                     "western profection Sun origin mismatch");
                                 ++failures;
@@ -823,9 +846,34 @@ int main() {
                                     (static_cast<std::size_t>(
                                          ascendant_zodiac->sign) +
                                      11) %
-                                    12)) {
+                                    12) ||
+                            converse_year->day_index != 0 ||
+                            converse_year->day.sign !=
+                                converse_year->year.sign ||
+                            converse_year->day.house != 2) {
                             std::puts(
                                 "western profection converse mismatch");
+                            ++failures;
+                        }
+                        const auto at_first_day =
+                            qizheng::western::profection_at(
+                                *natal,
+                                natal_jd + year_days / 144.0);
+                        if (!at_first_day ||
+                            at_first_day->completed_years != 0 ||
+                            at_first_day->month_index != 0 ||
+                            at_first_day->day_index != 1 ||
+                            !ascendant_zodiac ||
+                            at_first_day->day.sign !=
+                                static_cast<
+                                    qizheng::western::ZodiacSign>(
+                                    (static_cast<std::size_t>(
+                                         ascendant_zodiac->sign) +
+                                     1) %
+                                    12) ||
+                            at_first_day->day.house != 2) {
+                            std::puts(
+                                "western profection first day mismatch");
                             ++failures;
                         }
                         if (qizheng::western::profection_at(

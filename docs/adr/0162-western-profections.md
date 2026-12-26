@@ -3,9 +3,11 @@
 - 状态：已接受（2026-12-26）
 - 实现状态（2026-12-26）：新增 `ProfectionRuler`、
   `ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、
-  `ProfectionResult`、`profection_at` 与 `profection_ruler_name`；
+   `ProfectionResult`、`profection_at` 与 `profection_ruler_name`；
   实现年度与月度小限、可选起点、顺/逆计数方向；不修改 `Chart`、相位、
   应用界面、LAP 或截图
+- 后续扩展：[ADR-0168](0168-western-profections-daily.md) 增加每月份
+  十二等分的日度层；年度与月度语义不变
 - 范围：`include/qizheng/western.hpp`、`src/western.cpp`、
   `tests/western_test.cpp`、`tests/chart_jpl_test.cpp`、
   `docs/WESTERN.md`、`docs/THIRD-PARTY-GAP.md`、`README.md`、
@@ -14,8 +16,8 @@
   [ADR-0033](0033-western-secondary-progression.md)（固定回归年约定）
   与 [第三方功能缺口对照](../THIRD-PARTY-GAP.md) 的“小限”条目
 - 决定：只实现年度与月度小限的独立领域 API，采用整宫计数；年界按
-  本命 TDB 与可覆写的固定回归年计算，月度按十二等分；不实现日度/时度、
-  中世纪小限或太阳返照边界
+  本命 TDB 与可覆写的固定回归年计算，月度按十二等分；本 ADR 当时不实现
+  日度/时度、中世纪小限或太阳返照边界；日度由后续 ADR-0168 追加
 
 ## 背景
 
@@ -65,8 +67,9 @@ Profections 混算。公开传统规则中，小限以本命起点（通常是�
    必须有限；年龄达到 `2^53` 年时返回“过大”错误，避免整数转换溢出。
    错误显式返回，不静默选择起点、宫位或方向。
 7. 本函数只读取本命 TDB 与起点黄经（默认上升点），不调用星历、不修改
-   `Chart`、不写入相位、现有宫位表、盘种、界面或 LAP；不计算日度/时度
-   小限、太阳返照小限、其他月度口径、外行星守护或中世纪小限。
+   `Chart`、不写入相位、现有宫位表、盘种、界面或 LAP；不计算时度小限、
+   太阳返照小限、其他月度口径、外行星守护或中世纪小限。日度小限由
+   ADR-0168 以每月份十二等分追加，不改变本 ADR 的年度/月度语义。
 8. 测试：
    - 桩盘以 `Asc=100°`（巨蟹）核对年龄 0–13 的年度星座、宫序与守护星
      循环，以及历次 `year`/`month` 的起止 TDB；

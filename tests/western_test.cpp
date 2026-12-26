@@ -1649,6 +1649,10 @@ int main() {
         const double natal = profection_request.jd_tdb;
         const auto base_origin =
             qizheng::western::zodiac_position(100.0);
+        const double month_length =
+            kProfectionYearDays / 12.0;
+        const double day_length =
+            kProfectionYearDays / 144.0;
 
         constexpr std::array<std::string_view, 7>
             kProfectionNames = {
@@ -1774,6 +1778,10 @@ int main() {
                 row.month.sign != row.year.sign ||
                 row.month.ruler != row.year.ruler ||
                 row.month.house != row.year.house ||
+                row.day_index != 0 ||
+                row.day.sign != row.year.sign ||
+                row.day.ruler != row.year.ruler ||
+                row.day.house != row.year.house ||
                 !near_abs(row.origin_longitude_deg,
                           100.0, 1e-9) ||
                 !base_origin ||
@@ -1803,6 +1811,15 @@ int main() {
                     row.month.end_jd_tdb,
                     row.year.start_jd_tdb +
                         kProfectionYearDays / 12.0,
+                    1e-9) ||
+                !near_abs(
+                    row.day.start_jd_tdb,
+                    row.year.start_jd_tdb,
+                    1e-9) ||
+                !near_abs(
+                    row.day.end_jd_tdb,
+                    row.year.start_jd_tdb +
+                        day_length,
                     1e-9)) {
                 std::fprintf(
                     stderr,
@@ -1811,8 +1828,6 @@ int main() {
             }
         }
 
-        const double month_length =
-            kProfectionYearDays / 12.0;
         for (std::size_t month = 0;
              month < kMonthSigns.size(); ++month) {
             const double target =
@@ -1835,6 +1850,14 @@ int main() {
                 result->month.house !=
                     static_cast<std::uint8_t>(
                         month + 1) ||
+                result->day_index != 0 ||
+                result->day.sign !=
+                    kMonthSigns[month] ||
+                result->day.ruler !=
+                    kMonthRulers[month] ||
+                result->day.house !=
+                    static_cast<std::uint8_t>(
+                        month + 1) ||
                 !near_abs(
                     result->month.start_jd_tdb,
                     natal +
@@ -1848,6 +1871,15 @@ int main() {
                         : natal +
                               static_cast<double>(month + 1) *
                                   month_length,
+                    1e-9) ||
+                !near_abs(
+                    result->day.start_jd_tdb,
+                    result->month.start_jd_tdb,
+                    1e-9) ||
+                !near_abs(
+                    result->day.end_jd_tdb,
+                    result->month.start_jd_tdb +
+                        day_length,
                     1e-9)) {
                 std::fprintf(
                     stderr,
@@ -1855,6 +1887,77 @@ int main() {
                     month);
                 ++failures;
             }
+        }
+
+        for (std::size_t day = 0;
+             day < kMonthSigns.size(); ++day) {
+            const double target =
+                natal +
+                static_cast<double>(day) * day_length;
+            const auto result =
+                qizheng::western::profection_at(
+                    profection_chart, target);
+            if (!result ||
+                result->completed_years != 0 ||
+                result->month_index != 0 ||
+                result->day_index !=
+                    static_cast<std::uint8_t>(day) ||
+                result->year.sign != kYearSigns[0] ||
+                result->month.sign != kMonthSigns[0] ||
+                result->day.sign != kMonthSigns[day] ||
+                result->day.ruler !=
+                    kMonthRulers[day] ||
+                result->day.house !=
+                    static_cast<std::uint8_t>(
+                        day + 1) ||
+                !near_abs(
+                    result->day.start_jd_tdb,
+                    natal +
+                        static_cast<double>(day) *
+                            day_length,
+                    1e-9) ||
+                !near_abs(
+                    result->day.end_jd_tdb,
+                    day == 11
+                        ? natal + month_length
+                        : natal +
+                              static_cast<double>(day + 1) *
+                                  day_length,
+                    1e-9)) {
+                std::fprintf(
+                    stderr,
+                    "profection day %zu mismatch\n",
+                    day);
+                ++failures;
+            }
+        }
+
+        const double day_boundary =
+            natal + 3.0 * day_length;
+        const auto at_day_boundary =
+            qizheng::western::profection_at(
+                profection_chart, day_boundary);
+        if (!at_day_boundary ||
+            at_day_boundary->day_index != 3 ||
+            at_day_boundary->day.sign !=
+                kMonthSigns[3] ||
+            at_day_boundary->day.house != 4) {
+            std::puts(
+                "profection day boundary mismatch");
+            ++failures;
+        }
+        const auto before_day_boundary =
+            qizheng::western::profection_at(
+                profection_chart,
+                std::nextafter(day_boundary, 0.0));
+        if (!before_day_boundary ||
+            before_day_boundary->day_index != 2 ||
+            before_day_boundary->day.sign !=
+                kMonthSigns[2] ||
+            before_day_boundary->day.house != 3) {
+            std::puts(
+                "profection before day boundary mismatch");
+            ++failures;
         }
 
         const double month_boundary =
@@ -1866,7 +1969,11 @@ int main() {
             at_month_boundary->month_index != 6 ||
             at_month_boundary->month.sign !=
                 kMonthSigns[6] ||
-            at_month_boundary->month.house != 7) {
+            at_month_boundary->month.house != 7 ||
+            at_month_boundary->day_index != 0 ||
+            at_month_boundary->day.sign !=
+                kMonthSigns[6] ||
+            at_month_boundary->day.house != 7) {
             std::puts(
                 "profection month boundary mismatch");
             ++failures;
@@ -1879,7 +1986,8 @@ int main() {
             before_month_boundary->month_index != 5 ||
             before_month_boundary->month.sign !=
                 kMonthSigns[5] ||
-            before_month_boundary->month.house != 6) {
+            before_month_boundary->month.house != 6 ||
+            before_month_boundary->day_index != 11) {
             std::puts(
                 "profection before month boundary mismatch");
             ++failures;
@@ -1894,7 +2002,11 @@ int main() {
             at_year_boundary->month_index != 0 ||
             at_year_boundary->year.sign !=
                 kYearSigns[1] ||
-            at_year_boundary->year.house != 2) {
+            at_year_boundary->year.house != 2 ||
+            at_year_boundary->day_index != 0 ||
+            at_year_boundary->day.sign !=
+                kYearSigns[1] ||
+            at_year_boundary->day.house != 2) {
             std::puts(
                 "profection year boundary mismatch");
             ++failures;
@@ -1911,7 +2023,8 @@ int main() {
             before_year_boundary->year.house != 1 ||
             before_year_boundary->month.sign !=
                 kMonthSigns[11] ||
-            before_year_boundary->month.house != 12) {
+            before_year_boundary->month.house != 12 ||
+            before_year_boundary->day_index != 11) {
             std::puts(
                 "profection before year boundary mismatch");
             ++failures;
@@ -1992,9 +2105,30 @@ int main() {
                 kYearSigns[0] ||
             converse_month->month.sign !=
                 qizheng::western::ZodiacSign::Gemini ||
-            converse_month->month.house != 2) {
+            converse_month->month.house != 2 ||
+            converse_month->day_index != 0 ||
+            converse_month->day.sign !=
+                converse_month->month.sign ||
+            converse_month->day.house != 2) {
             std::puts(
                 "profection converse month mismatch");
+            ++failures;
+        }
+        const auto converse_day =
+            qizheng::western::profection_at(
+                profection_chart,
+                natal + day_length, converse);
+        if (!converse_day ||
+            converse_day->completed_years != 0 ||
+            converse_day->month_index != 0 ||
+            converse_day->day_index != 1 ||
+            converse_day->day.sign !=
+                qizheng::western::ZodiacSign::Gemini ||
+            converse_day->day.ruler !=
+                ProfectionRuler::Mercury ||
+            converse_day->day.house != 2) {
+            std::puts(
+                "profection converse day mismatch");
             ++failures;
         }
 
