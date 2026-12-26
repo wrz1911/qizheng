@@ -45,6 +45,14 @@ namespace qizheng::app {
     const WesternViewModel& view, const libliui::core::Rect& area,
     float x, float y);
 
+/// 返回窗口坐标处命中的西洋相位线点击提示文本；相位线位于 `0.40R`
+/// 相位圆内，按最近线段显示“相位 · 右表相位文本”。按页面当前画出的
+/// 相位线区分单轮本命/返照/组合、流年跨盘、推运自身/跨盘、太阳弧与
+/// 关系盘跨盘（含关系相位筛选）；比较盘双列不在本函数范围。
+[[nodiscard]] std::optional<std::string> western_aspect_tip_at(
+    const WesternViewModel& view, const libliui::core::Rect& area,
+    float x, float y);
+
 /// 返回比较盘左右两列星曜圆点的点击提示文本；按比较盘双列轮盘几何
 /// 命中，命中文本带“第一盘”或“第二盘”前缀。
 [[nodiscard]] std::optional<std::string>
@@ -64,6 +72,13 @@ western_comparison_ring_tip_at(
 /// 轮盘几何，命中文本带“第一盘 ·”或“第二盘 ·”前缀。
 [[nodiscard]] std::optional<std::string>
 western_comparison_angle_tip_at(
+    const WesternComparisonViewModel& view,
+    const libliui::core::Rect& area, float x, float y);
+
+/// 返回比较盘左右两列相位线的点击提示文本；两列各用自己的轮盘几何与
+/// 盘内相位线，命中文本带“第一盘 ·”或“第二盘 ·”前缀。
+[[nodiscard]] std::optional<std::string>
+western_comparison_aspect_tip_at(
     const WesternComparisonViewModel& view,
     const libliui::core::Rect& area, float x, float y);
 

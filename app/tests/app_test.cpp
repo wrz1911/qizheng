@@ -4,9 +4,11 @@
 #include <cstdint>
 #include <cstdio>
 #include <ctime>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #include <xkbcommon/xkbcommon-keysyms.h>
 
@@ -990,6 +992,417 @@ int main() {
                 !contains(*outer_tip, "太阳")) {
                 std::puts("western double-wheel body tip mismatch");
                 ++failures;
+            }
+        }
+    }
+    {
+        const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
+        const qizheng::app::PageViewport viewport =
+            qizheng::app::fit_page_viewport(area.width, area.height);
+        struct AspectCase {
+            double first = 0.0;
+            double second = 0.0;
+            std::string expected;
+        };
+        const auto longitude_of = [](const auto& rows,
+                                     qizheng::Body body)
+            -> std::optional<double> {
+            for (const auto& row : rows) {
+                if (row.body == body) {
+                    return row.wheel_longitude_deg;
+                }
+            }
+            return std::nullopt;
+        };
+        const auto aspect_midpoint =
+            [&](const qizheng::app::WesternViewModel& view,
+                float page_cx, float page_cy, float page_radius,
+                double first_longitude,
+                double second_longitude)
+            -> std::optional<std::pair<float, float>> {
+            const auto point_at = [&](double longitude) {
+                double theta = std::fmod(
+                    270.0 + view.chart.angles.ascendant_deg -
+                        longitude,
+                    360.0);
+                if (theta < 0.0) {
+                    theta += 360.0;
+                }
+                const double radians =
+                    theta * 3.14159265358979323846 / 180.0;
+                const float cx = area.x + viewport.x +
+                                 page_cx * viewport.scale;
+                const float cy = area.y + viewport.y +
+                                 page_cy * viewport.scale;
+                const float radius =
+                    page_radius * viewport.scale * 0.40f;
+                return std::pair{
+                    cx + radius *
+                             static_cast<float>(std::sin(radians)),
+                    cy - radius *
+                             static_cast<float>(std::cos(radians))};
+            };
+            const auto first = point_at(first_longitude);
+            const auto second = point_at(second_longitude);
+            if (std::hypot(second.first - first.first,
+                           second.second - first.second) < 0.01f) {
+                return std::nullopt;
+            }
+            return std::pair{
+                (first.first + second.first) * 0.5f,
+                (first.second + second.second) * 0.5f};
+        };
+        const auto single_cases =
+            [&](const qizheng::app::WesternViewModel& view) {
+                std::vector<AspectCase> cases;
+                for (std::size_t index = 0;
+                     index < view.chart.aspects.size() &&
+                     index < view.aspects.size();
+                     ++index) {
+                    const auto& aspect = view.chart.aspects[index];
+                    const auto first =
+                        longitude_of(view.bodies, aspect.first);
+                    const auto second =
+                        longitude_of(view.bodies, aspect.second);
+                    if (first && second) {
+                        cases.push_back(AspectCase{
+                            *first, *second,
+                            view.aspects[index].text});
+                    }
+                }
+                return cases;
+            };
+        const auto find_aspect_hit =
+            [&](const qizheng::app::WesternViewModel& view,
+                const std::vector<AspectCase>& cases, float page_cx,
+                float page_cy, float page_radius)
+            -> std::optional<std::pair<float, float>> {
+            for (const AspectCase& item : cases) {
+                const auto midpoint = aspect_midpoint(
+                    view, page_cx, page_cy, page_radius,
+                    item.first, item.second);
+                if (!midpoint) {
+                    continue;
+                }
+                const auto tip = qizheng::app::western_aspect_tip_at(
+                    view, area, midpoint->first, midpoint->second);
+                if (tip && *tip == "相位 · " + item.expected) {
+                    return midpoint;
+                }
+            }
+            return std::nullopt;
+        };
+        const auto single_cases_view = single_cases(*western_view);
+        const auto natal_aspect_point = find_aspect_hit(
+            *western_view, single_cases_view,
+            qizheng::app::kPageWheelCx,
+            qizheng::app::kPageWheelCy,
+            qizheng::app::kPageWheelRadius);
+        if (!natal_aspect_point ||
+            qizheng::app::western_aspect_tip_at(
+                *western_view, area, 10.0f, 50.0f)) {
+            std::puts("western natal aspect tip mismatch");
+            ++failures;
+        }
+        const float wheel_cx = area.x + viewport.x +
+                               qizheng::app::kPageWheelCx *
+                                   viewport.scale;
+        const float wheel_cy = area.y + viewport.y +
+                               qizheng::app::kPageWheelCy *
+                                   viewport.scale;
+        const float outside_radius =
+            qizheng::app::kPageWheelRadius * viewport.scale * 0.45f;
+        if (qizheng::app::western_aspect_tip_at(
+                *western_view, area, wheel_cx - outside_radius,
+                wheel_cy)) {
+            std::puts("western aspect tip hit outside phase circle");
+            ++failures;
+        }
+        if (natal_aspect_point) {
+            const auto expected = qizheng::app::western_aspect_tip_at(
+                *western_view, area, natal_aspect_point->first,
+                natal_aspect_point->second);
+            qizheng::app::ShellState tip_state;
+            tip_state.kind = qizheng::app::ChartKind::Western;
+            tip_state.page_area = area;
+            qizheng::app::ShellViews tip_views;
+            tip_views.western = &*western_view;
+            libliui::core::PointerEvent tip_press;
+            tip_press.type =
+                libliui::core::PointerEventType::press;
+            tip_press.button = libliui::core::PointerButton::left;
+            tip_press.x = natal_aspect_point->first;
+            tip_press.y = natal_aspect_point->second;
+            if (!expected ||
+                !qizheng::app::handle_shell_pointer(
+                    tip_state, tip_views, tip_press) ||
+                tip_state.wheel_tip != *expected) {
+                std::puts("western shell aspect tip did not open");
+                ++failures;
+            }
+            tip_press.x = 10.0f;
+            tip_press.y = 50.0f;
+            if (!qizheng::app::handle_shell_pointer(
+                    tip_state, tip_views, tip_press) ||
+                !tip_state.wheel_tip.empty()) {
+                std::puts("western shell aspect tip did not clear");
+                ++failures;
+            }
+        }
+        const auto transit_view =
+            qizheng::app::make_western_transit_view_model(
+                provider, western_request, std::nullopt);
+        if (!transit_view || !transit_view->transit) {
+            std::puts("western transit view for aspect tip failed");
+            ++failures;
+        } else {
+            std::vector<AspectCase> cases;
+            for (std::size_t index = 0;
+                 index < transit_view->transit->aspects.size() &&
+                 index < transit_view->transit_aspects.size();
+                 ++index) {
+                const auto& aspect =
+                    transit_view->transit->aspects[index];
+                const auto first = longitude_of(
+                    transit_view->transit_bodies,
+                    aspect.transit_body);
+                const auto second = longitude_of(
+                    transit_view->bodies, aspect.natal_body);
+                if (first && second) {
+                    cases.push_back(AspectCase{
+                        *first, *second,
+                        transit_view->transit_aspects[index].text});
+                }
+            }
+            if (!find_aspect_hit(
+                    *transit_view, cases,
+                    qizheng::app::kPageWheelCx,
+                    qizheng::app::kPageWheelCy,
+                    qizheng::app::kPageWheelRadius)) {
+                std::puts("western transit aspect tip mismatch");
+                ++failures;
+            }
+        }
+        const double progression_target_jd =
+            kJd + 30.0 * 365.2422;
+        const auto progression_target_tt =
+            qizheng::tt_jd_from_tdb(progression_target_jd);
+        const auto progression_target_ut1 =
+            qizheng::ut1_jd_from_tdb(progression_target_jd);
+        std::optional<qizheng::app::WesternTargetMoment>
+            progression_target;
+        if (progression_target_tt && progression_target_ut1) {
+            progression_target =
+                qizheng::app::WesternTargetMoment{
+                    progression_target_jd, *progression_target_ut1,
+                    *progression_target_tt};
+        } else {
+            std::puts(
+                "western progression aspect target time failed");
+            ++failures;
+        }
+        const auto progression =
+            qizheng::app::make_western_progression_view_model(
+                provider, western_request, progression_target);
+        if (!progression) {
+            std::puts("western progression view for aspect tip failed");
+            ++failures;
+        } else {
+            if (!find_aspect_hit(
+                    *progression, single_cases(*progression),
+                    qizheng::app::kPageWheelCx,
+                    qizheng::app::kPageWheelCy,
+                    qizheng::app::kPageWheelRadius)) {
+                std::puts("western progression own aspect tip mismatch");
+                ++failures;
+            }
+            std::vector<AspectCase> cases;
+            for (std::size_t index = 0;
+                 index < progression->progression_lines.size() &&
+                 index < progression->progression_cross_aspects.size();
+                 ++index) {
+                const auto& line =
+                    progression->progression_lines[index];
+                const auto first = longitude_of(
+                    progression->bodies, line.progressed_body);
+                const auto second = longitude_of(
+                    progression->progression_natal_bodies,
+                    line.natal_body);
+                if (first && second) {
+                    cases.push_back(AspectCase{
+                        *first, *second,
+                        progression->progression_cross_aspects[index]
+                            .text});
+                }
+            }
+            if (!find_aspect_hit(
+                    *progression, cases,
+                    qizheng::app::kPageWheelCx,
+                    qizheng::app::kPageWheelCy,
+                    qizheng::app::kPageWheelRadius)) {
+                std::puts("western progression cross aspect tip mismatch");
+                ++failures;
+            }
+        }
+        const auto solar_arc =
+            qizheng::app::make_western_solar_arc_view_model(
+                provider, western_request, std::nullopt);
+        if (!solar_arc) {
+            std::puts("western solar arc view for aspect tip failed");
+            ++failures;
+        } else {
+            std::vector<AspectCase> cases;
+            for (std::size_t index = 0;
+                 index < solar_arc->solar_arc_lines.size() &&
+                 index < solar_arc->solar_arc_aspects.size();
+                 ++index) {
+                const auto& line = solar_arc->solar_arc_lines[index];
+                const auto first = longitude_of(
+                    solar_arc->bodies, line.natal_body);
+                const auto second = longitude_of(
+                    solar_arc->solar_arc_bodies,
+                    line.directed_body);
+                if (first && second) {
+                    cases.push_back(AspectCase{
+                        *first, *second,
+                        solar_arc->solar_arc_aspects[index].text});
+                }
+            }
+            if (!find_aspect_hit(
+                    *solar_arc, cases,
+                    qizheng::app::kPageWheelCx,
+                    qizheng::app::kPageWheelCy,
+                    qizheng::app::kPageWheelRadius)) {
+                std::puts("western solar arc aspect tip mismatch");
+                ++failures;
+            }
+        }
+        const double partner_jd = kJd + 30.0;
+        const auto partner_tt =
+            qizheng::tt_jd_from_tdb(partner_jd);
+        const auto partner_ut1 =
+            qizheng::ut1_jd_from_tdb(partner_jd);
+        if (!partner_tt || !partner_ut1) {
+            std::puts("western aspect tip partner time failed");
+            ++failures;
+        } else {
+            const qizheng::western::ChartRequest partner_request{
+                partner_jd, *partner_ut1, *partner_tt, beijing};
+            const auto relationship =
+                qizheng::app::make_western_relationship_view_model(
+                    provider, western_request, partner_request);
+            if (!relationship) {
+                std::puts(
+                    "western relationship view for aspect tip failed");
+                ++failures;
+            } else {
+                std::vector<AspectCase> cases;
+                for (std::size_t index = 0;
+                     index < relationship->relationship_lines.size() &&
+                     index <
+                         relationship->relationship_aspects.size();
+                     ++index) {
+                    const auto& line =
+                        relationship->relationship_lines[index];
+                    const auto first = longitude_of(
+                        relationship->bodies, line.base_body);
+                    const auto second = longitude_of(
+                        relationship->relationship_bodies,
+                        line.partner_body);
+                    if (first && second) {
+                        cases.push_back(AspectCase{
+                            *first, *second,
+                            relationship->relationship_aspects[index]
+                                .text});
+                    }
+                }
+                if (!find_aspect_hit(
+                        *relationship, cases,
+                        qizheng::app::kPageWheelCx,
+                        qizheng::app::kPageWheelCy,
+                        qizheng::app::kPageWheelRadius)) {
+                    std::puts(
+                        "western relationship aspect tip mismatch");
+                    ++failures;
+                }
+            }
+            const auto comparison =
+                qizheng::app::make_western_comparison_view_model(
+                    provider, western_request, partner_request);
+            if (!comparison) {
+                std::puts(
+                    "western comparison view for aspect tip failed");
+                ++failures;
+            } else {
+                const auto comparison_hit =
+                    [&](std::size_t column) {
+                        const qizheng::app::WesternViewModel& chart =
+                            column == 0 ? comparison->first
+                                        : comparison->second;
+                        const float page_cx =
+                            column == 0 ? 420.0f : 1230.0f;
+                        const auto cases = single_cases(chart);
+                        for (const AspectCase& item : cases) {
+                            const auto midpoint = aspect_midpoint(
+                                chart, page_cx, 330.0f, 235.0f,
+                                item.first, item.second);
+                            if (!midpoint) {
+                                continue;
+                            }
+                            const auto tip = qizheng::app::
+                                western_comparison_aspect_tip_at(
+                                    *comparison, area,
+                                    midpoint->first, midpoint->second);
+                            const std::string expected =
+                                std::string{column == 0 ? "第一盘"
+                                                         : "第二盘"} +
+                                " · 相位 · " + item.expected;
+                            if (tip && *tip == expected) {
+                                return midpoint;
+                            }
+                        }
+                        return std::optional<
+                            std::pair<float, float>>{};
+                    };
+                const auto first_point = comparison_hit(0);
+                const auto second_point = comparison_hit(1);
+                if (!first_point || !second_point) {
+                    std::puts(
+                        "western comparison aspect tip mismatch");
+                    ++failures;
+                }
+                if (first_point) {
+                    qizheng::app::ShellState tip_state;
+                    tip_state.kind =
+                        qizheng::app::ChartKind::WesternComparison;
+                    tip_state.page_area = area;
+                    qizheng::app::ShellViews tip_views;
+                    tip_views.western_comparison = &*comparison;
+                    libliui::core::PointerEvent tip_press;
+                    tip_press.type =
+                        libliui::core::PointerEventType::press;
+                    tip_press.button =
+                        libliui::core::PointerButton::left;
+                    tip_press.x = first_point->first;
+                    tip_press.y = first_point->second;
+                    if (!qizheng::app::handle_shell_pointer(
+                            tip_state, tip_views, tip_press) ||
+                        !contains(tip_state.wheel_tip, "第一盘") ||
+                        !contains(tip_state.wheel_tip, "相位")) {
+                        std::puts(
+                            "comparison shell aspect tip did not open");
+                        ++failures;
+                    }
+                    tip_press.x = 10.0f;
+                    tip_press.y = 50.0f;
+                    if (!qizheng::app::handle_shell_pointer(
+                            tip_state, tip_views, tip_press) ||
+                        !tip_state.wheel_tip.empty()) {
+                        std::puts(
+                            "comparison shell aspect tip did not clear");
+                        ++failures;
+                    }
+                }
             }
         }
     }

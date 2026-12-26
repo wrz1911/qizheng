@@ -2912,6 +2912,12 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                             *views.western_comparison,
                             state.page_area, event.x, event.y);
                     }
+                    if (!body_tip) {
+                        body_tip =
+                            western_comparison_aspect_tip_at(
+                                *views.western_comparison,
+                                state.page_area, event.x, event.y);
+                    }
                 } else if (const WesternViewModel* western =
                                western_view_for_kind(state.kind, views)) {
                     body_tip = western_body_tip_at(
@@ -2931,6 +2937,11 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                     }
                     if (!body_tip) {
                         body_tip = western_angle_tip_at(
+                            *western, state.page_area, event.x,
+                            event.y);
+                    }
+                    if (!body_tip) {
+                        body_tip = western_aspect_tip_at(
                             *western, state.page_area, event.x,
                             event.y);
                     }

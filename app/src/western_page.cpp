@@ -2656,6 +2656,190 @@ std::optional<std::string> western_wheel_angle_tip_at(
            std::string{marker.text};
 }
 
+[[nodiscard]] double point_segment_distance(
+    const Point& point, const Point& from, const Point& to) noexcept {
+    const double dx = static_cast<double>(to.x) - from.x;
+    const double dy = static_cast<double>(to.y) - from.y;
+    const double length_sq = dx * dx + dy * dy;
+    if (!(length_sq > 0.0)) {
+        return std::hypot(static_cast<double>(point.x) - from.x,
+                          static_cast<double>(point.y) - from.y);
+    }
+    double t = ((static_cast<double>(point.x) - from.x) * dx +
+                (static_cast<double>(point.y) - from.y) * dy) /
+               length_sq;
+    t = std::clamp(t, 0.0, 1.0);
+    const double nearest_x = from.x + dx * t;
+    const double nearest_y = from.y + dy * t;
+    return std::hypot(static_cast<double>(point.x) - nearest_x,
+                      static_cast<double>(point.y) - nearest_y);
+}
+
+std::optional<std::string> western_wheel_aspect_tip_at(
+    const WesternViewModel& view, float cx, float cy, float radius,
+    float scale, float x, float y) {
+    if (!(radius > 0.0f) || !(scale > 0.0f) ||
+        !std::isfinite(cx) || !std::isfinite(cy) ||
+        !std::isfinite(x) || !std::isfinite(y)) {
+        return std::nullopt;
+    }
+    const float aspect_radius = radius * 0.40f;
+    if (std::hypot(static_cast<double>(x) - cx,
+                   static_cast<double>(y) - cy) >
+        static_cast<double>(aspect_radius)) {
+        return std::nullopt;
+    }
+    struct Segment {
+        Point from;
+        Point to;
+        std::string text;
+    };
+    std::vector<Segment> segments;
+    const double ascendant = view.chart.angles.ascendant_deg;
+    const auto add_segment = [&](double first_longitude,
+                                 double second_longitude,
+                                 const std::string& row_text) {
+        if (row_text.empty()) {
+            return;
+        }
+        const double first_theta =
+            angle_from_lambda(first_longitude, ascendant);
+        const double second_theta =
+            angle_from_lambda(second_longitude, ascendant);
+        if (std::abs(std::remainder(first_theta - second_theta,
+                                    360.0)) < 1e-6) {
+            return;
+        }
+        segments.push_back(Segment{
+            point_at(cx, cy, aspect_radius, first_theta),
+            point_at(cx, cy, aspect_radius, second_theta),
+            "相位 · " + row_text,
+        });
+    };
+    const bool transit = view.transit.has_value();
+    const bool relationship = !view.relationship_rows.empty();
+    const bool solar_arc = !view.solar_arc_rows.empty();
+    const bool progression = !view.progression_rows.empty();
+    if (transit) {
+        if (view.transit) {
+            for (std::size_t index = 0;
+                 index < view.transit->aspects.size() &&
+                 index < view.transit_aspects.size();
+                 ++index) {
+                const western::TransitAspect& aspect =
+                    view.transit->aspects[index];
+                const western::TransitBodyPosition* first =
+                    find_transit_body(*view.transit,
+                                      aspect.transit_body);
+                const western::BodyPosition* second =
+                    find_body(view.chart, aspect.natal_body);
+                if (first == nullptr || second == nullptr) {
+                    continue;
+                }
+                add_segment(first->ecliptic.longitude_deg,
+                            second->ecliptic.longitude_deg,
+                            view.transit_aspects[index].text);
+            }
+        }
+    } else if (relationship) {
+        for (std::size_t index = 0;
+             index < view.relationship_lines.size() &&
+             index < view.relationship_aspects.size();
+             ++index) {
+            const WesternRelationshipLine& line =
+                view.relationship_lines[index];
+            const WesternBodyRow* base =
+                find_display_body(view.bodies, line.base_body);
+            const WesternBodyRow* partner = find_display_body(
+                view.relationship_bodies, line.partner_body);
+            if (base == nullptr || partner == nullptr) {
+                continue;
+            }
+            add_segment(base->wheel_longitude_deg,
+                        partner->wheel_longitude_deg,
+                        view.relationship_aspects[index].text);
+        }
+    } else if (solar_arc) {
+        for (std::size_t index = 0;
+             index < view.solar_arc_lines.size() &&
+             index < view.solar_arc_aspects.size();
+             ++index) {
+            const WesternSolarArcLine& line =
+                view.solar_arc_lines[index];
+            const WesternBodyRow* natal =
+                find_display_body(view.bodies, line.natal_body);
+            const WesternBodyRow* directed = find_display_body(
+                view.solar_arc_bodies, line.directed_body);
+            if (natal == nullptr || directed == nullptr) {
+                continue;
+            }
+            add_segment(natal->wheel_longitude_deg,
+                        directed->wheel_longitude_deg,
+                        view.solar_arc_aspects[index].text);
+        }
+    } else {
+        for (std::size_t index = 0;
+             index < view.chart.aspects.size() &&
+             index < view.aspects.size();
+             ++index) {
+            const western::Aspect& aspect =
+                view.chart.aspects[index];
+            const western::BodyPosition* first =
+                find_body(view.chart, aspect.first);
+            const western::BodyPosition* second =
+                find_body(view.chart, aspect.second);
+            if (first == nullptr || second == nullptr) {
+                continue;
+            }
+            add_segment(first->ecliptic.longitude_deg,
+                        second->ecliptic.longitude_deg,
+                        view.aspects[index].text);
+        }
+        if (progression) {
+            for (std::size_t index = 0;
+                 index < view.progression_lines.size() &&
+                 index < view.progression_cross_aspects.size();
+                 ++index) {
+                const WesternProgressedLine& line =
+                    view.progression_lines[index];
+                const WesternBodyRow* progressed =
+                    find_display_body(view.bodies,
+                                      line.progressed_body);
+                const WesternBodyRow* natal = find_display_body(
+                    view.progression_natal_bodies,
+                    line.natal_body);
+                if (progressed == nullptr || natal == nullptr) {
+                    continue;
+                }
+                add_segment(
+                    progressed->wheel_longitude_deg,
+                    natal->wheel_longitude_deg,
+                    view.progression_cross_aspects[index].text);
+            }
+        }
+    }
+    if (segments.empty()) {
+        return std::nullopt;
+    }
+    const Point clicked{x, y};
+    const float hit_radius = std::max(6.0f / scale, radius * 0.015f);
+    float best_distance = hit_radius;
+    int best_index = -1;
+    for (std::size_t index = 0; index < segments.size(); ++index) {
+        const float distance = static_cast<float>(
+            point_segment_distance(
+                clicked, segments[index].from, segments[index].to));
+        if (distance <= best_distance) {
+            best_distance = distance;
+            best_index = static_cast<int>(index);
+        }
+    }
+    if (best_index < 0) {
+        return std::nullopt;
+    }
+    return segments[static_cast<std::size_t>(best_index)].text;
+}
+
 }  // namespace
 
 std::optional<std::string> western_ring_tip_at(
@@ -2694,6 +2878,26 @@ std::optional<std::string> western_angle_tip_at(
     const float page_y =
         (y - area.y - viewport.y) / viewport.scale;
     return western_wheel_angle_tip_at(
+        view, kWheelCx, kWheelCy, kWheelRadius, viewport.scale,
+        page_x, page_y);
+}
+
+std::optional<std::string> western_aspect_tip_at(
+    const WesternViewModel& view, const libliui::core::Rect& area,
+    float x, float y) {
+    if (area.width <= 0.0f || area.height <= 0.0f) {
+        return std::nullopt;
+    }
+    const PageViewport viewport =
+        fit_page_viewport(area.width, area.height);
+    if (!(viewport.scale > 0.0f)) {
+        return std::nullopt;
+    }
+    const float page_x =
+        (x - area.x - viewport.x) / viewport.scale;
+    const float page_y =
+        (y - area.y - viewport.y) / viewport.scale;
+    return western_wheel_aspect_tip_at(
         view, kWheelCx, kWheelCy, kWheelRadius, viewport.scale,
         page_x, page_y);
 }
@@ -2795,6 +2999,35 @@ std::optional<std::string> western_comparison_angle_tip_at(
         const WesternViewModel& chart =
             index == 0 ? view.first : view.second;
         if (const auto tip = western_wheel_angle_tip_at(
+                chart, kComparisonWheelCx[index],
+                kComparisonWheelCy, kComparisonWheelRadius,
+                viewport.scale, page_x, page_y)) {
+            return std::string{index == 0 ? "第一盘" : "第二盘"} +
+                   " · " + *tip;
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<std::string> western_comparison_aspect_tip_at(
+    const WesternComparisonViewModel& view,
+    const libliui::core::Rect& area, float x, float y) {
+    if (area.width <= 0.0f || area.height <= 0.0f) {
+        return std::nullopt;
+    }
+    const PageViewport viewport =
+        fit_page_viewport(area.width, area.height);
+    if (!(viewport.scale > 0.0f)) {
+        return std::nullopt;
+    }
+    const float page_x =
+        (x - area.x - viewport.x) / viewport.scale;
+    const float page_y =
+        (y - area.y - viewport.y) / viewport.scale;
+    for (std::size_t index = 0; index < 2; ++index) {
+        const WesternViewModel& chart =
+            index == 0 ? view.first : view.second;
+        if (const auto tip = western_wheel_aspect_tip_at(
                 chart, kComparisonWheelCx[index],
                 kComparisonWheelCy, kComparisonWheelRadius,
                 viewport.scale, page_x, page_y)) {
