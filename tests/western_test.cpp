@@ -10332,6 +10332,414 @@ int main() {
                 kStubBaseJd + 30.0));
     }
 
+    {
+        using qizheng::Body;
+        using qizheng::western::ClassicalRuler;
+        using qizheng::western::DispositorSet;
+        using qizheng::western::DispositorTermination;
+
+        const qizheng::western::ChartRequest
+            dispositor_request{
+                2451545.0, 2451545.0, 2451545.0,
+                qizheng::GeoLocation{0.0, 0.0}};
+        const auto make_dispositor_chart =
+            [&](const std::array<double, 7>& longitudes) {
+                qizheng::western::Chart chart{
+                    dispositor_request,
+                    qizheng::EarthOrientation{},
+                    qizheng::western::Angles{},
+                    qizheng::western::HouseCusps{},
+                    {},
+                    {}};
+                for (std::size_t index = 0;
+                     index < qizheng::western::kBodyCount;
+                     ++index) {
+                    chart.bodies[index].body =
+                        qizheng::western::kBodyOrder[index];
+                    chart.bodies[index].ecliptic
+                        .longitude_deg = 45.0;
+                }
+                for (std::size_t index = 0;
+                     index < longitudes.size(); ++index) {
+                    chart.bodies[index].ecliptic
+                        .longitude_deg = longitudes[index];
+                }
+                return chart;
+            };
+        const auto same_dispositors =
+            [](const DispositorSet& left,
+               const DispositorSet& right) {
+                if (left.final_dispositors !=
+                        right.final_dispositors ||
+                    left.cycles != right.cycles) {
+                    return false;
+                }
+                for (std::size_t index = 0; index < 7;
+                     ++index) {
+                    const auto& a = left.chains[index];
+                    const auto& b = right.chains[index];
+                    if (a.subject != b.subject ||
+                        a.chain != b.chain ||
+                        a.termination != b.termination ||
+                        a.cycle_members !=
+                            b.cycle_members ||
+                        a.is_self_disposed !=
+                            b.is_self_disposed) {
+                        return false;
+                    }
+                }
+                return true;
+            };
+        const auto is_self_final =
+            [](const DispositorSet& set,
+               std::size_t index) {
+                const auto& chain = set.chains[index];
+                const auto expected =
+                    static_cast<ClassicalRuler>(index);
+                return chain.subject == expected &&
+                       chain.chain.size() == 1 &&
+                       chain.chain[0] == expected &&
+                       chain.termination ==
+                           DispositorTermination::
+                               FinalDispositor &&
+                       chain.cycle_members.empty() &&
+                       chain.is_self_disposed;
+            };
+
+        const std::array<double, 7> all_self = {
+            130.0, 100.0, 70.0, 40.0, 10.0,
+            250.0, 280.0,
+        };
+        const auto all_self_result =
+            qizheng::western::dispositor_chains(
+                make_dispositor_chart(all_self));
+        if (!all_self_result) {
+            std::fprintf(
+                stderr,
+                "dispositor chains all self: %s\n",
+                all_self_result.error().c_str());
+            ++failures;
+        } else {
+            bool valid =
+                all_self_result->final_dispositors.size() ==
+                    7 &&
+                all_self_result->cycles.empty();
+            for (std::size_t index = 0;
+                 index < 7 && valid; ++index) {
+                if (!is_self_final(
+                        *all_self_result, index) ||
+                    all_self_result
+                            ->final_dispositors[index] !=
+                        static_cast<ClassicalRuler>(
+                            index)) {
+                    valid = false;
+                }
+            }
+            if (!valid) {
+                std::puts(
+                    "dispositor chains all self "
+                    "mismatch");
+                ++failures;
+            }
+        }
+
+        const std::array<double, 7> chains_to_final = {
+            130.0, 10.0, 70.0, 40.0, 135.0,
+            250.0, 280.0,
+        };
+        const auto chains_to_final_result =
+            qizheng::western::dispositor_chains(
+                make_dispositor_chart(
+                    chains_to_final));
+        if (!chains_to_final_result) {
+            std::fprintf(
+                stderr,
+                "dispositor chains final: %s\n",
+                chains_to_final_result
+                    .error()
+                    .c_str());
+            ++failures;
+        } else {
+            const auto& moon =
+                chains_to_final_result->chains[1];
+            const auto& mars =
+                chains_to_final_result->chains[4];
+            const bool valid =
+                moon.chain ==
+                    std::vector<ClassicalRuler>{
+                        ClassicalRuler::Moon,
+                        ClassicalRuler::Mars,
+                        ClassicalRuler::Sun} &&
+                moon.termination ==
+                    DispositorTermination::
+                        FinalDispositor &&
+                moon.cycle_members.empty() &&
+                !moon.is_self_disposed &&
+                mars.chain ==
+                    std::vector<ClassicalRuler>{
+                        ClassicalRuler::Mars,
+                        ClassicalRuler::Sun} &&
+                mars.termination ==
+                    DispositorTermination::
+                        FinalDispositor &&
+                mars.cycle_members.empty() &&
+                !mars.is_self_disposed &&
+                chains_to_final_result
+                        ->final_dispositors ==
+                    std::vector<ClassicalRuler>{
+                        ClassicalRuler::Sun,
+                        ClassicalRuler::Mercury,
+                        ClassicalRuler::Venus,
+                        ClassicalRuler::Jupiter,
+                        ClassicalRuler::Saturn} &&
+                chains_to_final_result->cycles.empty();
+            if (!valid) {
+                std::puts(
+                    "dispositor chains final "
+                    "mismatch");
+                ++failures;
+            }
+        }
+
+        const std::array<double, 7> mutual = {
+            130.0, 100.0, 250.0, 40.0, 10.0,
+            70.0, 280.0,
+        };
+        const auto mutual_result =
+            qizheng::western::dispositor_chains(
+                make_dispositor_chart(mutual));
+        if (!mutual_result) {
+            std::fprintf(
+                stderr,
+                "dispositor chains mutual: %s\n",
+                mutual_result.error().c_str());
+            ++failures;
+        } else {
+            const auto& mercury =
+                mutual_result->chains[2];
+            const auto& jupiter =
+                mutual_result->chains[5];
+            const bool valid =
+                mercury.chain ==
+                    std::vector<ClassicalRuler>{
+                        ClassicalRuler::Mercury,
+                        ClassicalRuler::Jupiter} &&
+                mercury.termination ==
+                    DispositorTermination::
+                        TerminalCycle &&
+                mercury.cycle_members ==
+                    std::vector<ClassicalRuler>{
+                        ClassicalRuler::Mercury,
+                        ClassicalRuler::Jupiter} &&
+                !mercury.is_self_disposed &&
+                jupiter.chain ==
+                    std::vector<ClassicalRuler>{
+                        ClassicalRuler::Jupiter,
+                        ClassicalRuler::Mercury} &&
+                jupiter.termination ==
+                    DispositorTermination::
+                        TerminalCycle &&
+                jupiter.cycle_members ==
+                    std::vector<ClassicalRuler>{
+                        ClassicalRuler::Jupiter,
+                        ClassicalRuler::Mercury} &&
+                !jupiter.is_self_disposed &&
+                mutual_result->final_dispositors ==
+                    std::vector<ClassicalRuler>{
+                        ClassicalRuler::Sun,
+                        ClassicalRuler::Moon,
+                        ClassicalRuler::Venus,
+                        ClassicalRuler::Mars,
+                        ClassicalRuler::Saturn} &&
+                mutual_result->cycles.size() == 1 &&
+                mutual_result->cycles[0] ==
+                    std::vector<ClassicalRuler>{
+                        ClassicalRuler::Mercury,
+                        ClassicalRuler::Jupiter};
+            if (!valid) {
+                std::puts(
+                    "dispositor chains mutual "
+                    "mismatch");
+                ++failures;
+            }
+        }
+
+        const std::array<double, 7> three_cycle = {
+            100.0, 280.0, 70.0, 40.0, 100.0,
+            250.0, 130.0,
+        };
+        const auto three_cycle_result =
+            qizheng::western::dispositor_chains(
+                make_dispositor_chart(three_cycle));
+        if (!three_cycle_result) {
+            std::fprintf(
+                stderr,
+                "dispositor chains three cycle: "
+                "%s\n",
+                three_cycle_result
+                    .error()
+                    .c_str());
+            ++failures;
+        } else {
+            const auto& sun =
+                three_cycle_result->chains[0];
+            const auto& moon =
+                three_cycle_result->chains[1];
+            const auto& mars =
+                three_cycle_result->chains[4];
+            const auto& saturn =
+                three_cycle_result->chains[6];
+            const bool valid =
+                sun.chain ==
+                    std::vector<ClassicalRuler>{
+                        ClassicalRuler::Sun,
+                        ClassicalRuler::Moon,
+                        ClassicalRuler::Saturn} &&
+                sun.cycle_members ==
+                    std::vector<ClassicalRuler>{
+                        ClassicalRuler::Sun,
+                        ClassicalRuler::Moon,
+                        ClassicalRuler::Saturn} &&
+                moon.chain ==
+                    std::vector<ClassicalRuler>{
+                        ClassicalRuler::Moon,
+                        ClassicalRuler::Saturn,
+                        ClassicalRuler::Sun} &&
+                moon.cycle_members ==
+                    std::vector<ClassicalRuler>{
+                        ClassicalRuler::Moon,
+                        ClassicalRuler::Saturn,
+                        ClassicalRuler::Sun} &&
+                saturn.chain ==
+                    std::vector<ClassicalRuler>{
+                        ClassicalRuler::Saturn,
+                        ClassicalRuler::Sun,
+                        ClassicalRuler::Moon} &&
+                mars.chain ==
+                    std::vector<ClassicalRuler>{
+                        ClassicalRuler::Mars,
+                        ClassicalRuler::Moon,
+                        ClassicalRuler::Saturn,
+                        ClassicalRuler::Sun} &&
+                mars.cycle_members ==
+                    std::vector<ClassicalRuler>{
+                        ClassicalRuler::Moon,
+                        ClassicalRuler::Saturn,
+                        ClassicalRuler::Sun} &&
+                mars.termination ==
+                    DispositorTermination::
+                        TerminalCycle &&
+                !mars.is_self_disposed &&
+                three_cycle_result
+                        ->final_dispositors ==
+                    std::vector<ClassicalRuler>{
+                        ClassicalRuler::Mercury,
+                        ClassicalRuler::Venus,
+                        ClassicalRuler::Jupiter} &&
+                three_cycle_result->cycles.size() ==
+                    1 &&
+                three_cycle_result->cycles[0] ==
+                    std::vector<ClassicalRuler>{
+                        ClassicalRuler::Sun,
+                        ClassicalRuler::Moon,
+                        ClassicalRuler::Saturn};
+            if (!valid) {
+                std::puts(
+                    "dispositor chains three "
+                    "cycle mismatch");
+                ++failures;
+            }
+        }
+
+        const std::array<double, 7> normalized = {
+            130.0, 100.0, 70.0, -10.0, 10.0,
+            250.0, 280.0,
+        };
+        const auto normalized_result =
+            qizheng::western::dispositor_chains(
+                make_dispositor_chart(normalized));
+        if (!normalized_result) {
+            std::fprintf(
+                stderr,
+                "dispositor chains normalized: %s\n",
+                normalized_result.error().c_str());
+            ++failures;
+        } else {
+            const auto& venus =
+                normalized_result->chains[3];
+            if (venus.chain !=
+                    std::vector<ClassicalRuler>{
+                        ClassicalRuler::Venus,
+                        ClassicalRuler::Jupiter} ||
+                venus.termination !=
+                    DispositorTermination::
+                        FinalDispositor ||
+                venus.is_self_disposed ||
+                normalized_result
+                        ->final_dispositors !=
+                    std::vector<ClassicalRuler>{
+                        ClassicalRuler::Sun,
+                        ClassicalRuler::Moon,
+                        ClassicalRuler::Mercury,
+                        ClassicalRuler::Mars,
+                        ClassicalRuler::Jupiter,
+                        ClassicalRuler::Saturn}) {
+                std::puts(
+                    "dispositor chains normalized "
+                    "mismatch");
+                ++failures;
+            }
+        }
+
+        if (chains_to_final_result) {
+            auto isolated = make_dispositor_chart(
+                chains_to_final);
+            isolated.bodies[0].ecliptic
+                .latitude_deg = std::nan("");
+            isolated.bodies[7].ecliptic
+                .longitude_deg = std::nan("");
+            isolated.bodies[8].ecliptic
+                .longitude_deg = std::nan("");
+            isolated.bodies[9].ecliptic
+                .longitude_deg = std::nan("");
+            isolated.angles.ascendant_deg =
+                std::nan("");
+            isolated.angles.midheaven_deg =
+                std::nan("");
+            isolated.houses.cusp_longitudes_deg
+                .fill(std::nan(""));
+            const auto isolated_result =
+                qizheng::western::dispositor_chains(
+                    isolated);
+            if (!isolated_result ||
+                !same_dispositors(
+                    *isolated_result,
+                    *chains_to_final_result)) {
+                std::puts(
+                    "dispositor chains isolation "
+                    "mismatch");
+                ++failures;
+            }
+        }
+
+        auto non_finite =
+            make_dispositor_chart(chains_to_final);
+        non_finite.bodies[0].ecliptic
+            .longitude_deg = std::nan("");
+        failures += expect_error(
+            "dispositor chains non-finite",
+            qizheng::western::dispositor_chains(
+                non_finite));
+        auto missing_body =
+            make_dispositor_chart(chains_to_final);
+        missing_body.bodies[0].body =
+            qizheng::Body::Uranus;
+        failures += expect_error(
+            "dispositor chains missing classical body",
+            qizheng::western::dispositor_chains(
+                missing_body));
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

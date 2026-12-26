@@ -810,6 +810,63 @@ classical_dignities(const Chart& chart,
 [[nodiscard]] std::string_view
 classical_ruler_name(ClassicalRuler ruler) noexcept;
 
+/// 定位星链的终止类型。
+///
+/// `FinalDispositor`：链终止于位于自身庙宫的星曜；`TerminalCycle`：链进入
+/// 不含自庙终点的闭环（两颗庙主互容是其二元情形）。当前七古典行星与
+/// 传统庙主范围不会产生无法终止的结果。
+enum class DispositorTermination : std::uint8_t {
+    FinalDispositor,
+    TerminalCycle,
+};
+
+/// 单颗七古典行星的定位星链。
+///
+/// `chain` 从 `subject` 起按“所在星座庙主 → 其所在星座庙主 → …”排列，
+/// 每个星曜至多出现一次；终止为 `FinalDispositor` 时末尾即该自庙星，
+/// 终止为 `TerminalCycle` 时末尾为闭环的入口，`cycle_members` 按链中
+/// 从入口起的顺序列出环成员（不含再次出现的重复入口）。
+/// `is_self_disposed` 表示 `subject` 位于自己的庙宫（此时 `chain` 只有
+/// 该星且终止为 `FinalDispositor`）。
+struct DispositorChain {
+    ClassicalRuler subject = ClassicalRuler::Sun;
+    std::vector<ClassicalRuler> chain;
+    DispositorTermination termination =
+        DispositorTermination::FinalDispositor;
+    std::vector<ClassicalRuler> cycle_members;
+    bool is_self_disposed = false;
+};
+
+/// 七古典行星的定位星链汇总。
+///
+/// `chains` 按 `ClassicalRuler` 枚举序（日、月、水、金、火、木、土）
+/// 逐星给出；`final_dispositors` 是实际作为某条链终点的自庙星（去重、
+/// 按枚举序）；`cycles` 是实际到达的闭环（去重；每个环成员按枚举序，
+/// 环间按成员序列字典序）。`DispositorChain::cycle_members` 与 `cycles`
+/// 的成员顺序约定不同：前者保留链中从入口起的遍历顺序，后者是排序后
+/// 的环集合。
+struct DispositorSet {
+    std::array<DispositorChain, 7> chains{};
+    std::vector<ClassicalRuler> final_dispositors;
+    std::vector<std::vector<ClassicalRuler>> cycles;
+};
+
+/// 计算本命盘七古典行星的定位星链（dispositor chains）。
+///
+/// 只使用传统庙主：白羊/天蝎→火星、金牛/天秤→金星、双子/处女→水星、
+/// 巨蟹→月亮、狮子→太阳、射手/双鱼→木星、摩羯/水瓶→土星；沿“所在
+/// 星座庙主”反复查询成链。只读取 `Chart::bodies` 的七古典行星黄经
+/// （按归一化黄经判星座），不读取外行星、交点、虚点、宫头、相位或
+/// 地球定向，不调用星历；不使用旺/三分/界/十度/宫位或现代守护。
+/// 自庙星终止为 `FinalDispositor`；进入闭环（含两颗庙主互容）终止为
+/// `TerminalCycle`，不把环当作最终定位星。七古典行星黄经非有限时返回
+/// 错误。
+///
+/// 不实现外行星/交点参与、庙主以外的定位体系、宫位或宫主定位、
+/// unresolved 终止分类、评分或解释文本；不修改 `Chart`。
+[[nodiscard]] std::expected<DispositorSet, std::string>
+dispositor_chains(const Chart& chart);
+
 /// 接纳所依据的尊贵类别。
 enum class ReceptionDignity : std::uint8_t {
     Domicile,

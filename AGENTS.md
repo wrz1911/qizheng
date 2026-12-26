@@ -629,6 +629,16 @@ ctest --test-dir build-app --output-on-failure
   `Chart`、既有相位表、盘种、界面或 LAP；不包含外行星/交点/上升/
   中天接纳、光线传递、强度评分或定位星链；见
   [ADR-0166](docs/adr/0166-western-receptions.md)；
+- 已实现西洋定位星链（Dispositor Chains）领域：新增
+  `DispositorTermination`、`DispositorChain`、`DispositorSet` 与
+  `dispositor_chains`；仅七古典行星与传统庙主，按“所在星座庙主”反复
+  查询；只读取七曜黄经，不读取外行星/交点/宫头/相位/地球定向，不调用
+  星历；自庙终点为 `FinalDispositor`，进入闭环（含庙主互容）为
+  `TerminalCycle`；`cycle_members` 按链中从入口起顺序，汇总
+  `final_dispositors` 与去重排序的 `cycles`；不修改 `Chart`、既有
+  尊贵/接纳 API、盘种、界面或 LAP；不含外行星/交点参与、旺/三分/界/
+  十度/宫位/现代守护定位或解释层；见
+  [ADR-0183](docs/adr/0183-western-dispositor-chains.md)；
 - 已实现西洋尊贵评分与宫神星领域：新增 `DignityScore`、
   `DignityScoreSet`、`dignity_scores`、`SyzygyKind`、
   `PrenatalSyzygy`、`prenatal_syzygy`、`AlmutenPlaceKind`、
@@ -872,7 +882,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运与峰值/角宫、希腊十年 L1/L2、相位格局（含摇篮与大六合）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I 时间键（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、评分与宫神星、接纳、映点与赤纬核心
+  古典尊贵、评分与宫神星、接纳、定位星链、映点与赤纬核心
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -950,7 +960,7 @@ ctest --test-dir build-app --output-on-failure
 - 西洋古典尊贵已有独立领域 API（ADR-0163）：七古典行星的庙、旺、
   三分、界、十度与陷、弱，三分支持多罗修斯/托勒密体系，界支持埃及/
   托勒密体系；尚未接入 `Chart`、相位、盘面或 LAP；特殊度、夹宫、
-  光线围攻/传递与定位星链尚未实现；
+  光线围攻/传递尚未实现；
 - 西洋尊贵评分与宫神星已有独立领域 API（ADR-0167）：Lilly 评分、
   出生前朔望搜索与太阳/月亮/上升/福点/朔望五处宫神星；尚未接入
   `Chart`、现有相位表、盘面或 LAP；不包含偶然尊贵、宫位/日主/时主、
@@ -959,6 +969,10 @@ ctest --test-dir build-app --output-on-failure
   有向接纳与互惠接纳，默认不要求相位，可显式开启并接受 `AspectOrbs`；
   尚未接入 `Chart`、现有相位表、盘面或 LAP；不包含外行星/交点/上升/
   中天接纳、强度评分、入相/出相、光线传递或定位星链；
+- 西洋定位星链已有独立领域 API（ADR-0183）：七古典行星传统庙主链、
+  自庙终点与闭环（含二元互容）终止、只读七曜黄经；尚未接入盘面或
+  LAP；不包含外行星/交点参与、旺/三分/界/十度/宫位/现代守护定位、
+  宫位/宫主定位、unresolved 终止或解释文本；
 - 西洋映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接
   接触、赤纬位置、平行/反平行；尚未接入 `Chart`、相位、盘面或 LAP；
   不包含宫头映点、对反射点的其他相位、特殊度或恒星赤纬等；
@@ -1016,6 +1030,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **定位星链（Dispositor Chains）（2026-12-28，已实现）**：
+  缺口对照第 18 域“古典参数”列有定位星链。公开定义：定位星是某星曜
+  所在星座的庙主，反复查询形成有向链；链终止于位于自己庙宫的星曜称
+  final dispositor，进入闭环（不含自庙终点）称 terminal cycle，两星
+  庙主互容是常见的二元环；公开资料强调参与星曜与守护体系必须显式
+  固定，外行星或现代守护不能默认混入。本轮新增
+  `DispositorTermination`、`DispositorChain`、`DispositorSet` 与
+  `dispositor_chains`：仅七古典行星与传统庙主，只读取七曜黄经；自庙
+  星终止为 `FinalDispositor`，闭环为 `TerminalCycle`，`cycle_members`
+  按链中从入口起列出，汇总 `final_dispositors` 与 `cycles`（环成员按
+  枚举序）。桩测试覆盖全自庙、链到自庙终点、二元/三元环与从尾部入环、
+  黄经归一化、隔离与错误路径；真实 DE440s 独立复核链内转移、终止、
+  去重与排序。未实现外行星/交点、旺/三分/界/十度/宫位/现代守护定位、
+  宫位定位、unresolved、评分或解释层。来源：
+  [Dispositorship Doctrine](https://github.com/TheDaniel166/moira/blob/main/wiki/01_doctrines/dispositorship/dispositorship_doctrine.md)；
+  本仓库只按公开规则自行实现，未复制其代码、数据表、字符串表或资源。
+  决定见 [ADR-0183](docs/adr/0183-western-dispositor-chains.md) 与
+  `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过。
 - **相位格局变体（摇篮与大六合）（Aspect Pattern Variants）（2026-12-28，已实现）**：
   缺口对照把格局列为部分：基础七类已有，摇篮/梯形、Group、大六合与
   次相位格局未做。公开结构：摇篮（Cradle，亦常称 Trapeze）为四曜
@@ -4488,4 +4521,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0180](docs/adr/0180-western-zodiacal-releasing-peak-flags.md)
 - [ADR-0181](docs/adr/0181-western-marks-chart.md)
 - [ADR-0182](docs/adr/0182-western-aspect-pattern-variants.md)
+- [ADR-0183](docs/adr/0183-western-dispositor-chains.md)
 - [NOTICE.md](NOTICE.md)

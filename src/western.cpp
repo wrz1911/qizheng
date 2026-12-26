@@ -743,6 +743,157 @@ std::string_view classical_ruler_name(ClassicalRuler ruler) noexcept {
                : std::string_view{};
 }
 
+std::expected<DispositorSet, std::string>
+dispositor_chains(const Chart& chart) {
+    constexpr std::array<Body, 7> kClassicalBodies = {
+        Body::Sun, Body::Moon, Body::Mercury, Body::Venus,
+        Body::Mars, Body::Jupiter, Body::Saturn,
+    };
+    std::array<double, 7> longitudes{};
+    for (std::size_t index = 0;
+         index < kClassicalBodies.size(); ++index) {
+        bool found = false;
+        for (const auto& position : chart.bodies) {
+            if (position.body != kClassicalBodies[index]) {
+                continue;
+            }
+            const double longitude =
+                position.ecliptic.longitude_deg;
+            if (!std::isfinite(longitude)) {
+                return std::unexpected(
+                    "dispositor chains require finite "
+                    "classical body longitudes");
+            }
+            const double normalized =
+                normalize_degrees(longitude);
+            longitudes[index] =
+                normalized >= 360.0 ? 0.0 : normalized;
+            found = true;
+            break;
+        }
+        if (!found) {
+            return std::unexpected(
+                "dispositor chains require all seven "
+                "classical bodies");
+        }
+    }
+
+    const auto ruler_of = [&](ClassicalRuler ruler) {
+        const std::size_t ruler_index =
+            static_cast<std::size_t>(ruler);
+        const std::size_t sign =
+            static_cast<std::size_t>(
+                longitudes[ruler_index] / 30.0);
+        return kClassicalSignRulers[sign];
+    };
+    const auto less_ruler =
+        [](ClassicalRuler left,
+           ClassicalRuler right) {
+            return static_cast<unsigned>(left) <
+                   static_cast<unsigned>(right);
+        };
+
+    DispositorSet result;
+    for (std::size_t subject_index = 0;
+         subject_index < result.chains.size();
+         ++subject_index) {
+        DispositorChain chain;
+        const ClassicalRuler subject =
+            static_cast<ClassicalRuler>(subject_index);
+        chain.subject = subject;
+        chain.is_self_disposed =
+            ruler_of(subject) == subject;
+        std::array<bool, 7> visited{};
+        ClassicalRuler current = subject;
+        for (;;) {
+            chain.chain.push_back(current);
+            visited[static_cast<std::size_t>(current)] =
+                true;
+            const ClassicalRuler dispositor =
+                ruler_of(current);
+            if (dispositor == current) {
+                chain.termination =
+                    DispositorTermination::FinalDispositor;
+                break;
+            }
+            if (visited[static_cast<std::size_t>(
+                    dispositor)]) {
+                chain.termination =
+                    DispositorTermination::TerminalCycle;
+                std::size_t entry = chain.chain.size();
+                for (std::size_t member_index = 0;
+                     member_index < chain.chain.size();
+                     ++member_index) {
+                    if (chain.chain[member_index] ==
+                        dispositor) {
+                        entry = member_index;
+                        break;
+                    }
+                }
+                for (std::size_t member_index = entry;
+                     member_index < chain.chain.size();
+                     ++member_index) {
+                    chain.cycle_members.push_back(
+                        chain.chain[member_index]);
+                }
+                break;
+            }
+            current = dispositor;
+        }
+        result.chains[subject_index] =
+            std::move(chain);
+    }
+
+    for (const auto& chain : result.chains) {
+        if (chain.termination !=
+            DispositorTermination::FinalDispositor) {
+            continue;
+        }
+        const ClassicalRuler final_ruler =
+            chain.chain.back();
+        if (std::find(
+                result.final_dispositors.begin(),
+                result.final_dispositors.end(),
+                final_ruler) ==
+            result.final_dispositors.end()) {
+            result.final_dispositors.push_back(
+                final_ruler);
+        }
+    }
+    std::sort(
+        result.final_dispositors.begin(),
+        result.final_dispositors.end(),
+        less_ruler);
+
+    for (const auto& chain : result.chains) {
+        if (chain.termination !=
+            DispositorTermination::TerminalCycle) {
+            continue;
+        }
+        auto members = chain.cycle_members;
+        std::sort(
+            members.begin(), members.end(),
+            less_ruler);
+        if (std::find(
+                result.cycles.begin(),
+                result.cycles.end(),
+                members) == result.cycles.end()) {
+            result.cycles.push_back(
+                std::move(members));
+        }
+    }
+    std::sort(
+        result.cycles.begin(), result.cycles.end(),
+        [&](const auto& left,
+            const auto& right) {
+            return std::lexicographical_compare(
+                left.begin(), left.end(),
+                right.begin(), right.end(),
+                less_ruler);
+        });
+    return result;
+}
+
 std::string_view reception_dignity_name(
     ReceptionDignity dignity) noexcept {
     const std::size_t index = static_cast<std::size_t>(dignity);

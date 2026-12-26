@@ -2544,6 +2544,7 @@ int main() {
                     using qizheng::Body;
                     using qizheng::western::AspectKind;
                     using qizheng::western::ClassicalRuler;
+                    using qizheng::western::DispositorTermination;
                     using qizheng::western::MutualReception;
                     using qizheng::western::Reception;
                     using qizheng::western::ReceptionDignity;
@@ -2575,6 +2576,271 @@ int main() {
                             *natal);
                     const auto reception_set =
                         qizheng::western::receptions(*natal);
+                    const auto dispositions =
+                        qizheng::western::dispositor_chains(
+                            *natal);
+                    if (!dispositions) {
+                        std::fprintf(
+                            stderr,
+                            "western dispositor chains: "
+                            "%s\n",
+                            dispositions.error().c_str());
+                        ++failures;
+                    } else {
+                        constexpr std::array<
+                            ClassicalRuler, 12>
+                            kDomicile = {
+                                ClassicalRuler::Mars,
+                                ClassicalRuler::Venus,
+                                ClassicalRuler::Mercury,
+                                ClassicalRuler::Moon,
+                                ClassicalRuler::Sun,
+                                ClassicalRuler::Mercury,
+                                ClassicalRuler::Venus,
+                                ClassicalRuler::Mars,
+                                ClassicalRuler::Jupiter,
+                                ClassicalRuler::Saturn,
+                                ClassicalRuler::Saturn,
+                                ClassicalRuler::Jupiter,
+                            };
+                        std::array<double, 7>
+                            longitude{};
+                        bool have_all = true;
+                        for (std::size_t index = 0;
+                             index < 7; ++index) {
+                            bool found = false;
+                            for (const auto& row :
+                                 natal->bodies) {
+                                if (row.body !=
+                                    kClassicalBodies[index]) {
+                                    continue;
+                                }
+                                double value =
+                                    std::fmod(
+                                        row.ecliptic
+                                            .longitude_deg,
+                                        360.0);
+                                if (value < 0.0) {
+                                    value += 360.0;
+                                }
+                                longitude[index] = value;
+                                found = true;
+                                break;
+                            }
+                            if (!found) {
+                                have_all = false;
+                            }
+                        }
+                        if (!have_all) {
+                            std::puts(
+                                "western dispositor chains "
+                                "bodies missing");
+                            ++failures;
+                        } else {
+                            const auto ruler_of =
+                                [&](ClassicalRuler ruler) {
+                                    const std::size_t index =
+                                        static_cast<
+                                            std::size_t>(
+                                            ruler);
+                                    const std::size_t sign =
+                                        static_cast<
+                                            std::size_t>(
+                                            longitude[index] /
+                                            30.0);
+                                    return kDomicile[sign];
+                                };
+                            const auto ruler_less =
+                                [](ClassicalRuler left,
+                                   ClassicalRuler right) {
+                                    return static_cast<
+                                               unsigned>(
+                                               left) <
+                                           static_cast<
+                                               unsigned>(
+                                               right);
+                                };
+                            bool valid = true;
+                            for (std::size_t index = 0;
+                                 index < 7 && valid;
+                                 ++index) {
+                                const auto& chain =
+                                    dispositions
+                                        ->chains[index];
+                                if (chain.subject !=
+                                        kClassicalRulers[
+                                            index] ||
+                                    chain.chain.empty() ||
+                                    chain.chain.front() !=
+                                        chain.subject ||
+                                    chain.is_self_disposed !=
+                                        (ruler_of(
+                                             chain.subject) ==
+                                         chain.subject)) {
+                                    valid = false;
+                                    break;
+                                }
+                                std::array<bool, 7>
+                                    seen{};
+                                for (const auto member :
+                                     chain.chain) {
+                                    const std::size_t
+                                        member_index =
+                                            static_cast<
+                                                std::size_t>(
+                                                member);
+                                    if (member_index >= 7 ||
+                                        seen[member_index]) {
+                                        valid = false;
+                                        break;
+                                    }
+                                    seen[member_index] =
+                                        true;
+                                }
+                                if (!valid) {
+                                    break;
+                                }
+                                for (std::size_t step = 0;
+                                     step + 1 <
+                                     chain.chain.size();
+                                     ++step) {
+                                    if (ruler_of(
+                                            chain.chain[
+                                                step]) !=
+                                        chain.chain[step +
+                                                    1]) {
+                                        valid = false;
+                                        break;
+                                    }
+                                }
+                                if (!valid) {
+                                    break;
+                                }
+                                if (chain.termination ==
+                                    DispositorTermination::
+                                        FinalDispositor) {
+                                    if (ruler_of(
+                                            chain.chain
+                                                .back()) !=
+                                            chain.chain
+                                                .back() ||
+                                        !chain.cycle_members
+                                             .empty()) {
+                                        valid = false;
+                                        break;
+                                    }
+                                } else {
+                                    const ClassicalRuler entry =
+                                        ruler_of(
+                                            chain.chain
+                                                .back());
+                                    const auto found =
+                                        std::find(
+                                            chain.chain
+                                                .begin(),
+                                            chain.chain
+                                                .end(),
+                                            entry);
+                                    if (found ==
+                                            chain.chain
+                                                .end() ||
+                                        chain.is_self_disposed) {
+                                        valid = false;
+                                        break;
+                                    }
+                                    const std::vector<
+                                        ClassicalRuler>
+                                        expected(
+                                            found,
+                                            chain.chain
+                                                .end());
+                                    if (chain.cycle_members !=
+                                        expected) {
+                                        valid = false;
+                                        break;
+                                    }
+                                }
+                            }
+                            std::vector<ClassicalRuler>
+                                final_expected;
+                            std::vector<std::vector<
+                                ClassicalRuler>>
+                                cycles_expected;
+                            for (const auto& chain :
+                                 dispositions->chains) {
+                                if (chain.termination ==
+                                    DispositorTermination::
+                                        FinalDispositor) {
+                                    const ClassicalRuler
+                                        final_ruler =
+                                            chain.chain
+                                                .back();
+                                    if (std::find(
+                                            final_expected
+                                                .begin(),
+                                            final_expected
+                                                .end(),
+                                            final_ruler) ==
+                                        final_expected
+                                            .end()) {
+                                        final_expected
+                                            .push_back(
+                                                final_ruler);
+                                    }
+                                } else {
+                                    auto members =
+                                        chain
+                                            .cycle_members;
+                                    std::sort(
+                                        members.begin(),
+                                        members.end(),
+                                        ruler_less);
+                                    if (std::find(
+                                            cycles_expected
+                                                .begin(),
+                                            cycles_expected
+                                                .end(),
+                                            members) ==
+                                        cycles_expected
+                                            .end()) {
+                                        cycles_expected
+                                            .push_back(
+                                                std::move(
+                                                    members));
+                                    }
+                                }
+                            }
+                            std::sort(
+                                final_expected.begin(),
+                                final_expected.end(),
+                                ruler_less);
+                            std::sort(
+                                cycles_expected.begin(),
+                                cycles_expected.end(),
+                                [&](const auto& left,
+                                    const auto& right) {
+                                    return std::
+                                        lexicographical_compare(
+                                            left.begin(),
+                                            left.end(),
+                                            right.begin(),
+                                            right.end(),
+                                            ruler_less);
+                                });
+                            valid = valid &&
+                                dispositions
+                                        ->final_dispositors ==
+                                    final_expected &&
+                                dispositions->cycles ==
+                                    cycles_expected;
+                            if (!valid) {
+                                std::puts(
+                                    "western dispositor "
+                                    "chains mismatch");
+                                ++failures;
+                            }
+                        }
+                    }
                     if (!dignities) {
                         std::fprintf(
                             stderr,

@@ -555,6 +555,33 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
   入相/出相、光线围攻/传递、定位星链、宫神星或特殊度。见
   [ADR-0166](adr/0166-western-receptions.md)。
 
+### 定位星链（Dispositor Chains）
+
+`western::dispositor_chains(chart)` 由本命七古典行星黄经求定位星链：
+
+- 参与星曜只限七古典行星（日、月、水、金、火、木、土），守护体系只用
+  传统庙主（白羊/天蝎→火星、金牛/天秤→金星、双子/处女→水星、巨蟹→
+  月亮、狮子→太阳、射手/双鱼→木星、摩羯/水瓶→土星）；每颗星的定位星
+  为其所在星座的庙主；
+- 只读取 `Chart::bodies` 的七古典行星黄经，按归一化黄经每 30° 一宫判
+  星座；不读取外行星、交点、虚点、宫头、相位或地球定向，不调用星历；
+  不使用旺/三分/界/十度/宫位或现代守护；
+- `DispositorChain`：`chain` 从 `subject` 起到终止，每个星曜至多一次；
+  自庙星终止为 `FinalDispositor`；进入已出现星曜的闭环（含庙主互容）
+  终止为 `TerminalCycle`，`cycle_members` 按链中从环入口起的顺序列出
+  （不含重复入口）；`is_self_disposed` 表示 `subject` 在自己的庙宫
+  （此时链仅含该星）；
+- `DispositorSet`：`chains` 固定按 `ClassicalRuler` 枚举序（日、月、水、
+  金、火、木、土）给出七条；`final_dispositors` 只列实际作为某条链终点
+  的自庙星（去重、枚举序）；`cycles` 只列本盘实际到达的闭环（去重；
+  每环成员按枚举序、环间按字典序）；当前范围不会产生 unresolved 终止；
+- 七古典黄经非有限或手工构造的 `Chart` 缺少七曜之一时返回错误；其他
+  字段非有限不影响；不修改 `Chart`、既有接纳/尊贵 API、盘种、界面或
+  LAP；
+- 不包含外行星/交点参与、旺/三分/界/十度/宫位或现代守护的定位体系、
+  宫位/宫主定位、未解决终止分类、评分或解释文本。见
+  [ADR-0183](adr/0183-western-dispositor-chains.md)。
+
 ### 尊贵评分与宫神星（Dignity Scores and Almuten Figuris）
 
 `western::dignity_scores(chart, options)` 求七古典行星在各自本命位置上
@@ -1655,6 +1682,16 @@ const qizheng::western::Chart marks_a =
   - 真实 DE440s 以 `classical_dignities` 与 `Chart::aspects` 独立重建
     期望接纳表与互惠对并逐条核对，确认清空宫头或清空 `Chart::aspects`
     后结果不变。
+- 定位星链（ADR-0183）：
+  - 桩盘核对全部自庙、Moon→Mars→Sun 与 Mars→Sun 的最终定位星链、
+    Mercury↔Jupiter 二元环、Sun→Moon→Saturn 三元环与 Mars 经 Moon
+    入环的尾部链；核对 `final_dispositors` 不含环内星、`cycles` 去重
+    与排序、`is_self_disposed`、`cycle_members` 从入口起；
+  - 将外行星黄经、全部黄纬、角度与宫头设为 NaN 后结果不变；黄经
+    `-10°` 归一化到双鱼→木星；七古典黄经非有限与缺失七曜之一返回
+    错误；
+  - 真实 DE440s 独立复核链内庙主转移、无重复、终止分类、环成员与
+    汇总排序去重。
 - 尊贵评分与宫神星（ADR-0167）：
   - 桩 provider 核对出生前新月、满月、生日恰为满月、无朔望、慢速无
     朔望、provider 失败与非有限目标；
@@ -1930,7 +1967,11 @@ const qizheng::western::Chart marks_a =
   民用历月/太阳年换算、其他小年表或解释文本；
 - 古典尊贵已有独立领域 API（ADR-0163）：七曜的庙、旺、三分、界、
   十度与陷、弱，三分/界体系可显式选择；尚未接入 `Chart`、相位、盘面
-  或 LAP；特殊度、夹宫、光线围攻/传递与定位星链尚未实现；
+  或 LAP；特殊度、夹宫、光线围攻/传递尚未实现；
+- 定位星链已有独立领域 API（ADR-0183）：七古典行星的传统庙主有向链，
+  自庙终点与闭环（含二元互容）终止，仅读取七曜黄经；尚未接入盘面或
+  LAP；不含外行星/交点参与、旺/三分/界/十度/宫位/现代守护定位、
+  宫位/宫主定位或解释文本；
 - 尊贵评分与宫神星已有独立领域 API（ADR-0167）：Lilly 评分、出生前
   朔望搜索与太阳/月亮/上升/福点/朔望五处宫神星；尚未接入 `Chart`、
   现有相位表、盘面或 LAP；不包含偶然尊贵、宫位/日主/时主、中天宫神星、
@@ -2049,6 +2090,10 @@ const qizheng::western::Chart marks_a =
   十度参考 [Decan](https://en.wikipedia.org/wiki/Decan)。本仓库只按
   公开传统规则自行编码，不复制任何软件的代码、数据表、字符串表或
   资源，也不把其他来源的评分、宫神星、接纳或映点混入本结果。
+- 定位星链的“庙主反复查询”、最终定位星与终止环（含二元互容）区分，
+  以及只限七古典行星与传统庙主的政策参考
+  [Dispositorship Doctrine](https://github.com/TheDaniel166/moira/blob/main/wiki/01_doctrines/dispositorship/dispositorship_doctrine.md)；
+  本仓库按公开规则自行实现，不复制其代码、数据表、字符串表或资源。
 - 映点、对映点的至点轴镜像定义及其与赤纬平行的区别参考
   [The Classical Basis of Antiscia and Contra-antiscia](https://www.skyscript.co.uk/antiscia.html)；
   赤纬平行/反平行的概念与常用容许度说明参考
