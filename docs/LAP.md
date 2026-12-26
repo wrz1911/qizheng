@@ -83,8 +83,8 @@ host 的 grant 提供：
 | `qizheng:object:chart_menu.relationship` | menu_item | `click` | 菜单展开时才存在；切到关系盘，当前项带 checked |
 | `qizheng:object:chart_menu.solar_arc` | menu_item | `click` | 菜单展开时才存在；切到太阳弧角，当前项带 checked |
 | `qizheng:object:chart_menu.comparison` | menu_item | `click` | 菜单展开时才存在；切到比较盘，当前项带 checked |
-| `qizheng:object:input.time` | text_field | `click` | 面板打开时才存在；星盘时刻文本，点击聚焦 |
-| `qizheng:object:input.local_time` | text_field | `click` | 面板打开时才存在；四柱用时（北京时间口径）文本 |
+| `qizheng:object:input.time` | text_field | `click` | 面板打开时才存在；星盘时刻文本，点击聚焦；字段内滚轮步进草稿 |
+| `qizheng:object:input.local_time` | text_field | `click` | 面板打开时才存在；四柱用时（北京时间）文本；字段内滚轮步进草稿 |
 | `qizheng:object:input.year_pillar` | text_field | `click` | 面板打开时才存在；显式年柱（如甲子或拼音）；留空沿用当前，四柱用时非空时忽略 |
 | `qizheng:object:input.month_branch` | text_field | `click` | 面板打开时才存在；显式月支（如寅或拼音）；留空沿用当前，四柱用时非空时忽略 |
 | `qizheng:object:input.hour_branch` | text_field | `click` | 面板打开时才存在；显式时支（如戌或拼音）；留空沿用当前，四柱用时非空时忽略 |
@@ -411,6 +411,13 @@ LAP 客户端应使用 `observe.snapshot` 得到的 bounds，而不是假设固�
 年柱/月支/时支起步；只改草稿，不自动 `apply`。四柱用时非空时这些对象
 带 disabled 标志，点击不生效且不移动焦点。步进成功后焦点落在对应字段。
 
+`input.time` 与 `input.local_time` 还接受 `input.inject` 的 pointer
+`scroll` 事件：指针位于字段内且 `wheel=true` 时，`scroll_y` 正/负分别
+前进/后退一小时；`mods` 含 Shift 时前进/后退一日。该动作只改草稿，
+字段为空且有已提交值时以当前文本起步；成功后焦点落在该字段，仍需
+`input.apply`。只处理离散鼠标滚轮，不处理 `wheel=false` 的触摸板
+平滑滚动或字段外的滚动；没有新增按钮对象。
+
 ```sh
 ../libliui/scripts/lap call --socket /tmp/qizheng-lap.sock act \
   --params '{"node":"qizheng:object:topbar.time_location","action":"click","args":{}}'
@@ -551,6 +558,12 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   大限区间与盘面。四柱模式下年/月/时柱快捷键被锁，`↑`/`↓` 身法仍可用；
   六个步进按钮共用 `handle_shell_pointer`；字段为空时以
   `ChartInputCurrent` 当前活动值为起点，四柱用时非空时按钮禁用；
+- `input.time`/`input.local_time` 的滚轮步进也走
+  `handle_shell_pointer` 的 scroll 分支：只接受 `wheel=true`，按
+  `scroll_y` 方向调整小时或 Shift 日，经 `shift_civil_time` 修改草稿后
+  用 `resolve_civil_time`/`four_pillars` 前后校验；不改动
+  `ChartInputCurrent` 或已提交状态。原生命令行不新增选项，
+  LAP 通过 `input.inject` 的 pointer scroll 事件覆盖该路径；
 - 窗口关闭或应用正常退出时，应用先停止 host tick 线程，再销毁
   CanvasAgency、World host 与帧提供器；`lap stop` 以 SIGTERM 终止常驻
   进程，socket 由系统清理/下次 `lap run` 处理。
@@ -611,6 +624,15 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   `input.year_pillar.next` 点击把空年柱草稿改为“乙丑”，
   `state.rule_subtitle` 仍保持“显式 甲子年 · 寅月 · 戌时”，证明步进
   只改草稿；四柱用时非空时六个步进按钮对象带 disabled 标志；
+- 时刻字段滚轮步进的 LAP 验证：打开面板并在 `input.time`/
+  `input.local_time` 写入 `2025-08-01T12:00:00` 后，向两个字段中心注入
+  pointer scroll（`wheel=true`）：滚轮加一小时得到 `13:00:00`，Shift
+  滚轮加一日得到次日 `13:00:00`，反向步进回到原位；步进后
+  `state.input_focus` 分别为 `time`/`local_time`，而 `state.time_text`/
+  `state.local_time_text` 尚未改变；随后应用得到
+  `state.time_text=2025-08-01 12:00:00` 与
+  `state.local_time_text=2025-08-01 13:00:00`。应用测试另覆盖字段为空
+  且已有提交文本时以当前文本为起点；
 - 卦气昼夜的 LAP 验证：打开面板后点击 `input.day.night`，
   `state.input_day_birth` 为 `night` 而 `state.day_birth` 仍为 `day`；
   点击 `input.apply` 后 `state.day_birth` 为 `night`、`state.guaqi` 以

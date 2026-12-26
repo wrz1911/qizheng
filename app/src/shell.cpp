@@ -167,6 +167,22 @@ void set_input_focus(ShellState& state, int field) noexcept {
     }
 }
 
+[[nodiscard]] std::string trim_ascii(std::string_view text) {
+    std::size_t begin = 0;
+    std::size_t end = text.size();
+    while (begin < end &&
+           (text[begin] == ' ' || text[begin] == '\t' ||
+            text[begin] == '\n' || text[begin] == '\r')) {
+        ++begin;
+    }
+    while (end > begin &&
+           (text[end - 1] == ' ' || text[end - 1] == '\t' ||
+            text[end - 1] == '\n' || text[end - 1] == '\r')) {
+        --end;
+    }
+    return std::string{text.substr(begin, end - begin)};
+}
+
 [[nodiscard]] bool step_input_draft(ShellState& state,
                                     const ShellViews& views,
                                     int step) {
@@ -221,6 +237,54 @@ void set_input_focus(ShellState& state, int field) noexcept {
         return false;
     }
     set_input_focus(state, static_cast<int>(field_index));
+    return true;
+}
+
+[[nodiscard]] bool step_time_draft(ShellState& state,
+                                   const ShellViews& views,
+                                   int field, int direction,
+                                   bool whole_days) {
+    if ((field != 0 && field != 1) || direction == 0 ||
+        !state.input_edits[static_cast<std::size_t>(field)]) {
+        return false;
+    }
+    auto& edit = state.input_edits[static_cast<std::size_t>(field)];
+    std::string text = trim_ascii(edit->text());
+    if (text.empty() && views.input != nullptr) {
+        text = trim_ascii(field == 0
+                              ? views.input->civil_time_text
+                              : views.input->local_time_text);
+    }
+    if (text.empty()) {
+        return false;
+    }
+    const auto civil = parse_civil_time(text);
+    if (!civil) {
+        return false;
+    }
+    if (field == 0) {
+        if (!resolve_civil_time(*civil, state.input_time_basis)) {
+            return false;
+        }
+    } else if (!qizheng::four_pillars(*civil)) {
+        return false;
+    }
+    const int hours = (whole_days ? 24 : 1) * direction;
+    const auto shifted = shift_civil_time(*civil, hours);
+    if (!shifted) {
+        return false;
+    }
+    if (field == 0) {
+        if (!resolve_civil_time(*shifted, state.input_time_basis)) {
+            return false;
+        }
+    } else if (!qizheng::four_pillars(*shifted)) {
+        return false;
+    }
+    if (!edit->set_text(format_civil_time(*shifted))) {
+        return false;
+    }
+    set_input_focus(state, field);
     return true;
 }
 
@@ -891,7 +955,8 @@ void open_composite_panel(ShellState& state,
     };
 
     if (const auto result = ui_canvas.draw_text(
-            layout.time_field.x, panel.y + 72.0f, "星盘时刻",
+            layout.time_field.x, panel.y + 72.0f,
+            "星盘时刻（滚轮：时，Shift：日）",
             TextRole::caption, ThemeColor::text_dim);
         !result) {
         return result.error().code;
@@ -904,7 +969,8 @@ void open_composite_panel(ShellState& state,
     }
     if (const auto result = ui_canvas.draw_text(
             layout.local_time_field.x, panel.y + 134.0f,
-            "四柱用时（北京时间口径）", TextRole::caption,
+            "四柱用时（北京时间；滚轮：时，Shift：日）",
+            TextRole::caption,
             ThemeColor::text_dim);
         !result) {
         return result.error().code;
@@ -2330,9 +2396,27 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
             }
             break;
         case PointerEventType::release:
-        case PointerEventType::scroll:
         case PointerEventType::relative_motion:
             break;
+        case PointerEventType::scroll: {
+            if (!state.input_open || !event.wheel ||
+                event.scroll_y == 0.0f) {
+                break;
+            }
+            const int field =
+                input_field_at(layout, event.x, event.y);
+            if (field != 0 && field != 1) {
+                break;
+            }
+            const bool whole_days =
+                (event.mods & libliui::core::modifier_shift) != 0;
+            if (step_time_draft(state, views, field,
+                                event.scroll_y > 0.0f ? 1 : -1,
+                                whole_days)) {
+                changed = true;
+            }
+            break;
+        }
     }
     return changed;
 }

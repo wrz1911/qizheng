@@ -2918,6 +2918,17 @@ int main() {
             return std::pair{rect.x + rect.width * 0.5f,
                              rect.y + rect.height * 0.5f};
         };
+        const auto scroll_at = [](float x, float y, float delta,
+                                  std::uint32_t mods) {
+            libliui::core::PointerEvent event;
+            event.type = libliui::core::PointerEventType::scroll;
+            event.x = x;
+            event.y = y;
+            event.scroll_y = delta;
+            event.wheel = true;
+            event.mods = mods;
+            return event;
+        };
         qizheng::app::ChartInputCurrent panel_current;
         panel_current.has_civil_time = true;
         panel_current.civil_time_text = "2025-08-01 12:00:00";
@@ -2974,6 +2985,67 @@ int main() {
             prefilled.house_system !=
                 qizheng::western::HouseSystem::WholeSign) {
             std::puts("time/location panel prefill mismatch");
+            ++failures;
+        }
+        const auto [scroll_time_x, scroll_time_y] =
+            center(panel_layout.time_field);
+        if (!qizheng::app::handle_shell_pointer(
+                panel_state, panel_views,
+                scroll_at(scroll_time_x, scroll_time_y, 1.0f, 0)) ||
+            panel_state.input_edits[0]->text() !=
+                "2025-08-01 13:00:00" ||
+            panel_state.input_focus != 0 ||
+            !qizheng::app::handle_shell_pointer(
+                panel_state, panel_views,
+                scroll_at(scroll_time_x, scroll_time_y, 1.0f,
+                          libliui::core::modifier_shift)) ||
+            panel_state.input_edits[0]->text() !=
+                "2025-08-02 13:00:00" ||
+            !qizheng::app::handle_shell_pointer(
+                panel_state, panel_views,
+                scroll_at(scroll_time_x, scroll_time_y, -1.0f,
+                          libliui::core::modifier_shift)) ||
+            panel_state.input_edits[0]->text() !=
+                "2025-08-01 13:00:00" ||
+            !qizheng::app::handle_shell_pointer(
+                panel_state, panel_views,
+                scroll_at(scroll_time_x, scroll_time_y, -1.0f, 0)) ||
+            panel_state.input_edits[0]->text() !=
+                "2025-08-01 12:00:00") {
+            std::puts("chart time wheel step mismatch");
+            ++failures;
+        }
+        const auto [scroll_local_x, scroll_local_y] =
+            center(panel_layout.local_time_field);
+        if (!qizheng::app::handle_shell_pointer(
+                panel_state, panel_views,
+                scroll_at(scroll_local_x, scroll_local_y, 1.0f, 0)) ||
+            panel_state.input_edits[1]->text() !=
+                "2025-08-01 13:00:00" ||
+            panel_state.input_focus != 1 ||
+            !qizheng::app::handle_shell_pointer(
+                panel_state, panel_views,
+                scroll_at(scroll_local_x, scroll_local_y, 1.0f,
+                          libliui::core::modifier_shift)) ||
+            panel_state.input_edits[1]->text() !=
+                "2025-08-02 13:00:00") {
+            std::puts("four-pillar time wheel step mismatch");
+            ++failures;
+        }
+        if (!panel_state.input_edits[1]->set_text("")) {
+            std::puts("four-pillar time empty setup failed");
+            ++failures;
+        } else if (!qizheng::app::handle_shell_pointer(
+                       panel_state, panel_views,
+                       scroll_at(scroll_local_x, scroll_local_y, 1.0f,
+                                 0)) ||
+                   panel_state.input_edits[1]->text() !=
+                       "2025-08-01 13:00:00") {
+            std::puts("four-pillar empty time wheel fallback mismatch");
+            ++failures;
+        } else if (!panel_state.input_edits[1]->set_text(
+                       "2025-08-01 12:00:00")) {
+            std::puts("four-pillar time restore failed");
             ++failures;
         }
         const auto [time_x, time_y] = center(panel_layout.time_field);
@@ -4076,6 +4148,85 @@ int main() {
             *invalid_date, qizheng::CivilTimeBasis::Utc)) {
         std::puts("invalid civil date should be rejected");
         ++failures;
+    }
+    {
+        const auto base =
+            qizheng::app::parse_civil_time("2025-08-01T12:00:00.5");
+        const auto leap_day =
+            qizheng::app::parse_civil_time("2024-02-28T12:00:00");
+        const auto cutover_before =
+            qizheng::app::parse_civil_time("1582-10-04T12:00:00");
+        const auto cutover_after =
+            qizheng::app::parse_civil_time("1582-10-15T12:00:00");
+        const auto year_start =
+            qizheng::app::parse_civil_time("0001-01-01T00:00:00");
+        const auto year_end =
+            qizheng::app::parse_civil_time("3000-12-31T23:00:00");
+        const auto year_rollover =
+            qizheng::app::parse_civil_time("2025-01-01T00:30:00");
+        if (!base || !leap_day || !cutover_before || !cutover_after ||
+            !year_rollover ||
+            !year_start || !year_end) {
+            std::puts("civil shift setup parse failed");
+            ++failures;
+        } else {
+            const auto hour_forward =
+                qizheng::app::shift_civil_time(*base, 1);
+            const auto day_forward =
+                qizheng::app::shift_civil_time(*base, 24);
+            const auto hour_backward =
+                qizheng::app::shift_civil_time(*base, -1);
+            if (!hour_forward || !day_forward || !hour_backward ||
+                qizheng::app::format_civil_time(*hour_forward) !=
+                    "2025-08-01 13:00:00.500" ||
+                qizheng::app::format_civil_time(*day_forward) !=
+                    "2025-08-02 12:00:00.500" ||
+                qizheng::app::format_civil_time(*hour_backward) !=
+                    "2025-08-01 11:00:00.500") {
+                std::puts("civil hour/day shift mismatch");
+                ++failures;
+            }
+            const auto leap_next =
+                qizheng::app::shift_civil_time(*leap_day, 24);
+            const auto leap_after =
+                qizheng::app::shift_civil_time(*leap_day, 48);
+            if (!leap_next || !leap_after ||
+                qizheng::app::format_civil_time(*leap_next) !=
+                    "2024-02-29 12:00:00" ||
+                qizheng::app::format_civil_time(*leap_after) !=
+                    "2024-03-01 12:00:00") {
+                std::puts("civil leap-day shift mismatch");
+                ++failures;
+            }
+            const auto to_gregorian =
+                qizheng::app::shift_civil_time(*cutover_before, 24);
+            const auto to_julian =
+                qizheng::app::shift_civil_time(*cutover_after, -24);
+            if (!to_gregorian || !to_julian ||
+                qizheng::app::format_civil_time(*to_gregorian) !=
+                    "1582-10-15 12:00:00" ||
+                qizheng::app::format_civil_time(*to_julian) !=
+                    "1582-10-04 12:00:00") {
+                std::puts("civil 1582 cutover shift mismatch");
+                ++failures;
+            }
+            const auto previous_year =
+                qizheng::app::shift_civil_time(*year_rollover, -1);
+            if (!previous_year ||
+                qizheng::app::format_civil_time(*previous_year) !=
+                    "2024-12-31 23:30:00") {
+                std::puts("civil year rollover shift mismatch");
+                ++failures;
+            }
+            if (qizheng::app::shift_civil_time(*year_start, -1) ||
+                qizheng::app::shift_civil_time(*year_end, 1) ||
+                qizheng::app::shift_civil_time(
+                    qizheng::CivilDateTime{1582, 10, 5, 12, 0, 0.0},
+                    1)) {
+                std::puts("civil shift bounds should be rejected");
+                ++failures;
+            }
+        }
     }
 
     {
