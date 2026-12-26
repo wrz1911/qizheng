@@ -216,6 +216,8 @@ host 的 grant 提供：
 | `state.flow_age` | 已应用的当前流年虚岁；未选择时为空字符串 |
 | `state.current_date` | 七政视图重建时的本机本地公历日期（`YYYY-MM-DD`）；未提供当前本地日期时为空 |
 | `state.current_lunar` | 同一日期的农历文本（如 `农历丙午年十一月十八`）；未提供当前日期或转换失败时为空 |
+| `state.current_year_pillar` | 按同一当前本地日期由 `four_pillars` 求得的年柱（如 `丙午`）；年柱以立春为界，可能与农历年不同；未提供当前日期或四柱失败时为空 |
+| `state.current_lunar_month_day` | 同一当前日期的农历月日（如 `十一月十八`），是 `state.current_lunar` 的后缀；未提供当前日期或转换失败时为空 |
 | `state.current_age` | 视图重建时的当前虚岁（当前本地年份 − 星盘 UT1 出生年份 + 1）；当前日期或出生年份缺失、或结果小于 1 时为空 |
 | `state.current_limits` | 当前虚岁的限文本，按“童限、小限、月限、飞限”顺序以 ` · ` 连接；缺项省略，全部为空时为空 |
 | `state.flow_year` | 已应用流年的年柱（如 `戊寅`）；未选择时为空 |
@@ -280,10 +282,17 @@ host 的 grant 提供：
 “星格：无命中（144 条命名规则与参数化展开）”；七政视图不可用时名单与摘要状态
 同样为空。该状态与
 `state.guaqi` 一样由当前七政视图给出，不随盘种菜单切换自动清空。
-`state.current_date`/`state.current_lunar`/`state.current_age`/
+`state.current_date`/`state.current_lunar`/`state.current_year_pillar`/
+`state.current_lunar_month_day`/`state.current_age`/
 `state.current_limits` 给出视图重建时的本机当前公历日期、农历日期、
-当前虚岁与当前虚岁的限；公历/农历日期与出生时刻、流年虚岁无关，
-当前虚岁与当前限随出生年份更新；`state.flow_age`、`state.flow_year`、
+当前年柱、农历月日、当前虚岁与当前虚岁的限；公历/农历日期、年柱与
+月日与出生时刻、流年虚岁无关，当前虚岁与当前限随出生年份更新；
+年柱按当前本地日期以立春为界，可能与农历年不同；当前年柱与农历月日
+只影响中心提示当前块（与虚岁、当前限一起显示，所选流年虚岁等于
+当前虚岁时不追加该块），不写入 `flow_age`，也不改变流年选择；
+当前日期与虚岁还用于左栏今日行，当前虚岁在未选流年时默认高亮大限/
+年格；
+`state.flow_age`、`state.flow_year`、
 `state.flow_limit_house`、
 `state.flow_child_limit`、`state.flow_small_limit`、`state.flow_month_limit`、
 `state.flow_fly_limit`、
@@ -822,19 +831,21 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   实测宽度生成；
 - 七政中心摘要提示的 LAP 验证：默认七政页点击中心 (810,458.1) 后
   `state.wheel_tip` 为“中心 · 命宫 申 · 身宫 卯 · 起限 15 岁 ·
-  UT1 2025-11-21 00:00:00 · 农历乙巳年十月初二 · 当前 2 岁 ·
-  童限 未 · 小限 未 · 月限 午 · 飞限 申”，
+  UT1 2025-11-21 00:00:00 · 农历乙巳年十月初二 · 当前 丙午年 ·
+  2 岁 · 农历十一月十八 · 童限 未 · 小限 未 · 月限 午 · 飞限 申”，
   点击 (10,50) 清空；打开面板设流年虚岁 15 后点击中心为
   “中心 · 命宫 申 · 身宫 卯 · 起限 15 岁 · 小限 午 · 飞限 酉 · 大限 相貌 ·
   流年 戊寅 · 15 岁 · UT1 2025-11-21 00:00:00 · 农历乙巳年十月初二 ·
-  当前 2 岁 · 童限 未 · 小限 未 · 月限 午 · 飞限 申”，
+  当前 丙午年 · 2 岁 · 农历十一月十八 · 童限 未 · 小限 未 ·
+  月限 午 · 飞限 申”，
   再次点击 (10,50) 清空；流年虚岁 5 时
   `state.flow_child_limit` 为“童限 戌”、`state.flow_small_limit` 为
   “小限 辰”、`state.flow_fly_limit` 为“飞限 子”，点击中心为
   “中心 · 命宫 申 · 身宫 卯 · 起限 15 岁 · 童限 戌 · 小限 辰 ·
   飞限 子 · 大限 命宫 · 流年 戊辰 · 5 岁 · UT1 2025-11-21 00:00:00 ·
-  农历乙巳年十月初二 · 当前 2 岁 · 童限 未 · 小限 未 · 月限 午 ·
-  飞限 申”；所选流年虚岁等于当前虚岁时不重复追加当前块；只命中
+  农历乙巳年十月初二 · 当前 丙午年 · 2 岁 · 农历十一月十八 ·
+  童限 未 · 小限 未 · 月限 午 · 飞限 申”；所选流年虚岁等于当前虚岁
+  时不重复追加当前块；只命中
   `0.14R` 中心小圆，不命中宫环或环外；
 - 卦气昼夜的 LAP 验证：打开面板后点击 `input.day.night`，
   `state.input_day_birth` 为 `night` 而 `state.day_birth` 仍为 `day`；
@@ -1065,7 +1076,9 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   与预填值；
 - 当前虚岁按钮的 LAP 验证：默认七政页启动时 `state.current_date` 为运行
   日期的 `YYYY-MM-DD`，`state.current_lunar` 以“农历”开头并含“年”
-  “月”，`state.current_age` 为当前虚岁、`state.current_limits` 含
+  “月”，`state.current_year_pillar` 为两个汉字、
+  `state.current_lunar_month_day` 为 `state.current_lunar` 的后缀，
+  `state.current_age` 为当前虚岁、`state.current_limits` 含
   “小限 ”与“月限 ”；默认盘（无民用时刻）打开面板点击
   `input.flow_now` 后 `state.input_error` 为“星盘时刻没有民用日期，无法
   填入当前虚岁”，`input.flow_age` 仍为空且焦点不在该字段；输入并应用
@@ -1076,8 +1089,9 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   `state.flow_age` 仍为空；再点 `input.apply` 后 `state.flow_age` 与草稿
   一致，流年年柱、大限宫、小限与月限非空，`state.flow_month_limit`
   以“月限 ”开头且取值为十二宫支之一，`state.current_date` 与
-  `state.current_lunar` 保持不变，`state.current_age`/`state.current_limits`
-  与当前出生年份对应；
+  `state.current_lunar` 保持不变，`state.current_year_pillar` 与
+  `state.current_lunar_month_day` 也保持不变，
+  `state.current_age`/`state.current_limits` 与当前出生年份对应；
 - 流年虚岁的 LAP 验证：`input.flow_age` 存在，十个文本字段的 Tab 顺序为
   time/local_time/year_pillar/month_branch/hour_branch/latitude/longitude/flow_age/return_target/target_time；写入 15 并应用后
   `state.flow_age` 为 `15`、`state.flow_year` 为 `戊寅`、

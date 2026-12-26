@@ -2222,6 +2222,14 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.qizheng != nullptr
                         ? views.qizheng->current_lunar_text
                         : std::string{}));
+    add_state("state.current_year_pillar", "当前年柱（按当前本地日期）",
+              store(views.qizheng != nullptr
+                        ? views.qizheng->current_year_pillar
+                        : std::string{}));
+    add_state("state.current_lunar_month_day", "当前农历月日（本机本地日期）",
+              store(views.qizheng != nullptr
+                        ? views.qizheng->current_lunar_month_day_text
+                        : std::string{}));
     add_state("state.current_age", "当前虚岁",
               store(views.qizheng != nullptr &&
                             views.qizheng->current_age

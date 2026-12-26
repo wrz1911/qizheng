@@ -134,6 +134,8 @@ int main() {
     }
     if (!view->current_date_text.empty() ||
         !view->current_lunar_text.empty() ||
+        !view->current_year_pillar.empty() ||
+        !view->current_lunar_month_day_text.empty() ||
         view->current_age.has_value() ||
         !qizheng::app::current_limits_line(*view).empty() ||
         !qizheng::app::current_date_line(*view).empty()) {
@@ -815,6 +817,9 @@ int main() {
             if (current_view->current_date_text != "2026-12-26" ||
                 current_view->current_lunar_text !=
                     "农历丙午年十一月十八" ||
+                current_view->current_year_pillar != "丙午" ||
+                current_view->current_lunar_month_day_text !=
+                    "十一月十八" ||
                 current_view->current_age != 2 ||
                 current_view->current_child_limit != "童限 未" ||
                 current_view->current_small_limit != "小限 未" ||
@@ -857,10 +862,12 @@ int main() {
                     qizheng::app::qizheng_center_tip_at(
                         *current_other, area, cx, cy);
                 if (!default_tip || !other_tip ||
-                    !contains(*default_tip, "当前 2 岁") ||
+                    !contains(*default_tip,
+                              "当前 丙午年 · 2 岁 · 农历十一月十八") ||
                     !contains(*default_tip, "童限 未") ||
                     !contains(*default_tip, "月限 午") ||
-                    !contains(*other_tip, "当前 2 岁") ||
+                    !contains(*other_tip,
+                              "当前 丙午年 · 2 岁 · 农历十一月十八") ||
                     !contains(*other_tip, "15 岁")) {
                     std::puts("current default/other tip mismatch");
                     ++failures;
@@ -877,6 +884,25 @@ int main() {
                     ++failures;
                 }
             }
+        }
+    }
+    {
+        const qizheng::CivilDateTime boundary_now{
+            2026, 2, 10, 12, 0, 0.0};
+        const auto boundary_view =
+            qizheng::app::make_chart_view_model(
+                provider, request, kRuleInput, true, std::nullopt,
+                boundary_now);
+        if (!boundary_view ||
+            boundary_view->current_year_pillar != "丙午" ||
+            boundary_view->current_lunar_text !=
+                "农历乙巳年十二月廿三" ||
+            boundary_view->current_lunar_month_day_text != "十二月廿三" ||
+            boundary_view->current_age != 2 ||
+            qizheng::app::current_date_line(*boundary_view) !=
+                "今日 2026-02-10 · 农历乙巳年十二月廿三 · 虚岁 2") {
+            std::puts("current year pillar/lunar month-day mismatch");
+            ++failures;
         }
     }
     const auto jd_tt = qizheng::tt_jd_from_tdb(kJd);

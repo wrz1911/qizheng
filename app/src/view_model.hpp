@@ -132,6 +132,12 @@ struct ChartViewModel {
     /// 当前本地日期对应的农历文本，如“农历丙午年十一月十八”；
     /// 未提供当前日期或转换失败时为空。
     std::string current_lunar_text;
+    /// 按当前本地日期由四柱求得的年柱，如“丙午”；年柱以立春为界，
+    /// 可能与农历年不同。未提供当前日期或四柱计算失败时为空。
+    std::string current_year_pillar;
+    /// 当前本地日期对应的农历月日文本，如“十一月十八”（不含“农历”与
+    /// 年）；未提供当前日期或转换失败时为空。
+    std::string current_lunar_month_day_text;
     /// 运行时当前虚岁（当前本地年份 − 星盘 UT1 出生年份 + 1）；
     /// 当前日期或出生年份缺失、或结果小于 1 时为空。
     std::optional<int> current_age;

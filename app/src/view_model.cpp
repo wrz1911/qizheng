@@ -13,6 +13,7 @@
 #include "qizheng/shensha.hpp"
 #include "qizheng/star_pattern.hpp"
 #include "qizheng/time.hpp"
+#include "qizheng/four_pillars.hpp"
 #include "qizheng/lunar.hpp"
 #include "time_input.hpp"
 
@@ -415,6 +416,14 @@ make_chart_view_model(const EphemerisProvider& provider,
         view.current_date_text = format_civil_date(*now_local);
         if (const auto lunar = qizheng::lunar_day_text(*now_local)) {
             view.current_lunar_text = *lunar;
+        }
+        if (const auto month_day =
+                qizheng::lunar_month_day_text(*now_local)) {
+            view.current_lunar_month_day_text = *month_day;
+        }
+        if (const auto pillars = qizheng::four_pillars(*now_local)) {
+            view.current_year_pillar =
+                qizheng::pillar_name(pillars->year);
         }
     }
     view.rule_year_cycle = static_cast<int>(*cycle);

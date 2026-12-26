@@ -12,6 +12,8 @@
   [ADR-0027](0027-current-limit-segment-highlight.md) 的大限宫段高亮、
   [ADR-0151](0151-qizheng-current-date-line.md) 的当前日期行与
   [ADR-0152](0152-qizheng-current-age-limits.md) 的当前虚岁/当前限
+- 后续：[ADR-0154](0154-qizheng-current-year-pillar-lunar-month-day.md)
+  在中心提示当前块中补充当前年柱与农历月日
 - 决定：沿用既有淡蓝大限段与淡粉年格颜色，不新增环层、选择状态或 LAP
   命令；不复制 Java Moira 的 GPL 代码、`.prop` 表或截图资源
 

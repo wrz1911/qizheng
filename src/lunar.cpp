@@ -34,6 +34,19 @@ lunar_day_text(const CivilDateTime& civil) noexcept {
     return day->to_string();
 }
 
+std::optional<std::string>
+lunar_month_day_text(const CivilDateTime& civil) noexcept {
+    const auto day = lunar_day(civil);
+    if (!day) {
+        return std::nullopt;
+    }
+    try {
+        return day->get_lunar_month().get_name() + day->get_name();
+    } catch (...) {
+        return std::nullopt;
+    }
+}
+
 std::optional<int>
 lunar_month_number(const CivilDateTime& civil) noexcept {
     const auto day = lunar_day(civil);

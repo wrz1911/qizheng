@@ -111,6 +111,9 @@ UTC/UT1 时刻仍是独立字段，不会被四柱用时换算。具体交互、
 [[nodiscard]] std::optional<std::string>
 lunar_day_text(const CivilDateTime& civil) noexcept;
 
+[[nodiscard]] std::optional<std::string>
+lunar_month_day_text(const CivilDateTime& civil) noexcept;
+
 [[nodiscard]] std::optional<int>
 lunar_month_number(const CivilDateTime& civil) noexcept;
 ```
@@ -120,7 +123,11 @@ lunar_month_number(const CivilDateTime& civil) noexcept;
 支持 2..3000 年，非法日期或转换失败返回空值且不抛异常。函数不做
 时区、夏令时、真太阳时或 UTC/UT1 换算，日界由调用方给出的民用日期
 决定。应用以星盘时刻的 UT1 民用日期作为该日期，在七政中心提示末尾
-显示 UT1 日期时间与农历日期；不显示当前农历日期。
+显示 UT1 日期时间与农历日期；以本机本地当前日期显示今日行、当前虚岁
+与中心提示当前块（ADR-0151、ADR-0152）。`lunar_month_day_text` 返回
+同一民用日期的农历月名加日名，不含“农历”和年，如“十一月十八”
+“十二月廿三”“闰二月初一”；范围与非法日期口径同 `lunar_day_text`，
+供中心提示当前块显示农历月日（ADR-0154）。
 `lunar_month_number` 返回同一民用日期的农历月数字（1..12，闰月按同月
 数字处理）；当前虚岁月限另由本机当前农历月与出生农历月计算，见
 [ADR-0148](adr/0148-qizheng-month-limit.md)。口径见
@@ -145,6 +152,10 @@ lunar_month_number(const CivilDateTime& civil) noexcept;
   2025-01-28/2025-01-29 分别为甲辰年十二月廿九与乙巳年正月初一，
   2024-02-10 为甲辰年正月初一，2023-03-22 为癸卯年闰二月初一；
   1 年、13 月、2 月 30 日、0 日返回空值；2 年和 3000 年边界可转换。
+- 农历月日：2025-11-21→“十月初二”、2025-01-28→“十二月廿九”、
+  2025-01-29→“正月初一”、2024-02-10→“正月初一”、
+  2023-03-22→“闰二月初一”、2026-02-10→“十二月廿三”、
+  2026-12-26→“十一月十八”；非法日期返回空值。
 - 农历月数字：2025-11-21→10、2023-03-22（闰二月）→2、
   2026-12-26→11；非法日期返回空值。
 

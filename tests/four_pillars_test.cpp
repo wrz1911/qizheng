@@ -267,6 +267,23 @@ int main() {
                      "农历甲辰年正月初一");
         expect_lunar({2023, 3, 22, 12, 0, 0.0},
                      "农历癸卯年闰二月初一");
+        const auto expect_month_day = [&](CivilDateTime civil,
+                                          std::string_view expected) {
+            const auto text = qizheng::lunar_month_day_text(civil);
+            if (!text || *text != expected) {
+                std::fprintf(stderr,
+                             "lunar month/day mismatch for %04d-%02d-%02d\n",
+                             civil.year, civil.month, civil.day);
+                ++failures;
+            }
+        };
+        expect_month_day({2025, 11, 21, 12, 0, 0.0}, "十月初二");
+        expect_month_day({2025, 1, 28, 12, 0, 0.0}, "十二月廿九");
+        expect_month_day({2025, 1, 29, 12, 0, 0.0}, "正月初一");
+        expect_month_day({2024, 2, 10, 12, 0, 0.0}, "正月初一");
+        expect_month_day({2023, 3, 22, 12, 0, 0.0}, "闰二月初一");
+        expect_month_day({2026, 2, 10, 12, 0, 0.0}, "十二月廿三");
+        expect_month_day({2026, 12, 26, 12, 0, 0.0}, "十一月十八");
 
         const CivilDateTime invalid[] = {
             {1, 1, 1, 12, 0, 0.0},
@@ -275,7 +292,8 @@ int main() {
             {2025, 1, 0, 12, 0, 0.0},
         };
         for (const auto& civil : invalid) {
-            if (qizheng::lunar_day_text(civil)) {
+            if (qizheng::lunar_day_text(civil) ||
+                qizheng::lunar_month_day_text(civil)) {
                 std::fprintf(stderr,
                              "invalid lunar date %04d-%02d-%02d should fail\n",
                              civil.year, civil.month, civil.day);

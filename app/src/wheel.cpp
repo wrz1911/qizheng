@@ -2216,9 +2216,26 @@ std::optional<std::string> wheel_center_tip_at(
     if (!view.birth_lunar_text.empty()) {
         tip += " · " + view.birth_lunar_text;
     }
-    if (view.current_age &&
-        (!view.flow_age || *view.flow_age != *view.current_age)) {
-        tip += " · 当前 " + std::to_string(*view.current_age) + " 岁";
+    const bool has_current_info =
+        !view.current_year_pillar.empty() || view.current_age.has_value() ||
+        !view.current_lunar_month_day_text.empty();
+    const bool same_flow_current =
+        view.current_age && view.flow_age &&
+        *view.current_age == *view.flow_age;
+    if (has_current_info && !same_flow_current) {
+        std::string current_block = "当前";
+        if (!view.current_year_pillar.empty()) {
+            current_block += " " + view.current_year_pillar + "年";
+        }
+        if (view.current_age.has_value()) {
+            current_block += " · " +
+                             std::to_string(*view.current_age) + " 岁";
+        }
+        if (!view.current_lunar_month_day_text.empty()) {
+            current_block += " · 农历" +
+                             view.current_lunar_month_day_text;
+        }
+        tip += " · " + current_block;
         const std::string current_limits = current_limits_line(view);
         if (!current_limits.empty()) {
             tip += " · " + current_limits;

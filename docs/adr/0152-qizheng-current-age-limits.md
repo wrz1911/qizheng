@@ -14,7 +14,9 @@
   [ADR-0145](0145-qizheng-fly-limit.md) 的飞限与
   [ADR-0146](0146-qizheng-child-limit.md) 的童限
 - 后续：[ADR-0153](0153-qizheng-current-limit-highlight.md) 在未选
-  流年时默认按当前虚岁高亮大限宫段与年格
+  流年时默认按当前虚岁高亮大限宫段与年格；
+  [ADR-0154](0154-qizheng-current-year-pillar-lunar-month-day.md) 在
+  中心提示当前块中补充当前年柱与农历月日
 - 决定：复用现有 `now_local` 参数与当前限函数，不改出生时刻、流年
   选择或大限区间；不复制 Java Moira 的 GPL 代码、`.prop` 表或截图
   资源
