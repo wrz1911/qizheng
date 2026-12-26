@@ -151,6 +151,78 @@ int main() {
             ++failures;
         }
     }
+    {
+        const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
+        const qizheng::app::PageViewport viewport =
+            qizheng::app::fit_page_viewport(area.width, area.height);
+        const double longitude =
+            view->rows[0].wheel_longitude_deg;
+        double theta = std::fmod(270.0 - longitude, 360.0);
+        if (theta < 0.0) {
+            theta += 360.0;
+        }
+        const double theta_rad = theta * 3.14159265358979323846 / 180.0;
+        const float dot_radius =
+            qizheng::app::kPageWheelRadius * viewport.scale * 0.62f;
+        const float page_dot_radius =
+            qizheng::app::kPageWheelRadius * 0.62f;
+        const float page_label_radius =
+            qizheng::app::kPageWheelRadius * 0.595f;
+        const float tip_x =
+            viewport.x +
+            qizheng::app::kPageWheelCx * viewport.scale +
+            dot_radius * static_cast<float>(std::sin(theta_rad));
+        const float tip_y =
+            area.y + viewport.y +
+            qizheng::app::kPageWheelCy * viewport.scale -
+            dot_radius * static_cast<float>(std::cos(theta_rad));
+        if (!qizheng::app::wheel_body_tip_at(
+                *view, 0.0f, 0.0f,
+                qizheng::app::kPageWheelRadius, 1.0f,
+                page_dot_radius *
+                    static_cast<float>(std::sin(theta_rad)),
+                -page_dot_radius *
+                    static_cast<float>(std::cos(theta_rad))) ||
+            qizheng::app::wheel_body_tip_at(
+                *view, 0.0f, 0.0f,
+                qizheng::app::kPageWheelRadius, 1.0f, 0.0f, 0.0f) ||
+            qizheng::app::wheel_body_tip_at(
+                *view, 0.0f, 0.0f,
+                qizheng::app::kPageWheelRadius, 1.0f,
+                page_label_radius *
+                    static_cast<float>(std::sin(theta_rad)),
+                -page_label_radius *
+                    static_cast<float>(std::cos(theta_rad)))) {
+            std::puts("wheel body tip hit/miss mismatch");
+            ++failures;
+        }
+        qizheng::app::ShellState tip_state;
+        tip_state.page_area = area;
+        qizheng::app::ShellViews tip_views;
+        tip_views.qizheng = &*view;
+        libliui::core::PointerEvent tip_press;
+        tip_press.type = libliui::core::PointerEventType::press;
+        tip_press.button = libliui::core::PointerButton::left;
+        tip_press.x = tip_x;
+        tip_press.y = tip_y;
+        if (!qizheng::app::handle_shell_pointer(
+                tip_state, tip_views, tip_press) ||
+            !contains(tip_state.wheel_tip, "日") ||
+            !contains(tip_state.wheel_tip, "奴仆·卯") ||
+            !contains(tip_state.wheel_tip, "氐土") ||
+            !contains(tip_state.wheel_tip, "黄经 238.92°")) {
+            std::puts("shell body tip did not open");
+            ++failures;
+        }
+        tip_press.x = 10.0f;
+        tip_press.y = 50.0f;
+        if (!qizheng::app::handle_shell_pointer(
+                tip_state, tip_views, tip_press) ||
+            !tip_state.wheel_tip.empty()) {
+            std::puts("shell body tip did not clear");
+            ++failures;
+        }
+    }
     const auto jd_tt = qizheng::tt_jd_from_tdb(kJd);
     if (!jd_tt) {
         std::fprintf(stderr, "TT: %s\n", jd_tt.error().c_str());

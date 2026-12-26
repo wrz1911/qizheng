@@ -1,5 +1,8 @@
 #pragma once
 
+#include <optional>
+#include <string>
+
 #include "libliui/core/canvas.hpp"
 #include "libliui/ui/theme.hpp"
 #include "view_model.hpp"
@@ -9,6 +12,9 @@ namespace qizheng::app {
 /// 整页排盘的基准坐标。页面内容按该尺寸排版，再等比缩放到窗口。
 inline constexpr float kPageBaseWidth = 1640.0f;
 inline constexpr float kPageBaseHeight = 900.0f;
+inline constexpr float kPageWheelCx = 820.0f;
+inline constexpr float kPageWheelCy = 448.0f;
+inline constexpr float kPageWheelRadius = 372.0f;
 
 /// 页面在窗口内容区域中的缩放与居中偏移。
 struct PageViewport {
@@ -25,5 +31,12 @@ struct PageViewport {
 [[nodiscard]] libliui_result draw_qizheng_page(
     const libliui::core::Canvas& canvas, const libliui::core::Rect& area,
     const ChartViewModel& view, const libliui::ui::Theme& theme);
+
+/// 返回窗口坐标处命中的七政星曜点击提示文本；只命中 `draw_chart_wheel_at`
+/// 所画的星曜圆点（按实际黄经），不命中星名标签、神煞或宫位扇区。
+/// 未命中、区域无效或视图为空时返回空。
+[[nodiscard]] std::optional<std::string> qizheng_body_tip_at(
+    const ChartViewModel& view, const libliui::core::Rect& area,
+    float x, float y);
 
 }  // namespace qizheng::app

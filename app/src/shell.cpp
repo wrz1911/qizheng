@@ -1957,8 +1957,10 @@ bool select_chart_kind(ShellState& state, ChartKind kind) noexcept {
                          state.hovered_item != -1 || state.input_open ||
                          state.partner_open || state.composite_open ||
                          state.transit_search_open ||
-                         state.relationship_filter_open;
+                         state.relationship_filter_open ||
+                         !state.wheel_tip.empty();
     state.kind = kind;
+    state.wheel_tip.clear();
     state.menu_open = false;
     state.hovered_item = -1;
     if (state.input_open) {
@@ -1994,6 +1996,11 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
         shell_relationship_filter_layout(
             state.relationship_filter_panel_rect);
     bool changed = false;
+    if (event.type == PointerEventType::press &&
+        !state.wheel_tip.empty()) {
+        state.wheel_tip.clear();
+        changed = true;
+    }
 
     if (state.input_open && state.input_picker_field >= 0) {
         const auto choices = input_picker_choices(state);
@@ -2724,6 +2731,22 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                     changed = true;
                 }
             }
+            if (!was_menu_open && state.kind == ChartKind::Qizheng &&
+                views.qizheng != nullptr && !state.input_open &&
+                !state.partner_open && !state.composite_open &&
+                !state.transit_search_open &&
+                !state.relationship_filter_open &&
+                !state.menu_open) {
+                if (const auto tip =
+                        qizheng_body_tip_at(*views.qizheng,
+                                            state.page_area,
+                                            event.x, event.y)) {
+                    state.wheel_tip = *tip;
+                    state.wheel_tip_x = event.x;
+                    state.wheel_tip_y = event.y;
+                    changed = true;
+                }
+            }
             break;
         case PointerEventType::release:
         case PointerEventType::relative_motion:
@@ -3346,6 +3369,53 @@ CompositeInputDraft shell_composite_input_draft(
     return LIBLIUI_RESULT_OK;
 }
 
+[[nodiscard]] libliui_result draw_wheel_tip(
+    libliui::ui::Canvas& ui_canvas, const ShellState& state,
+    const Rect& content) {
+    if (state.wheel_tip.empty()) {
+        return LIBLIUI_RESULT_OK;
+    }
+    auto width = ui_canvas.measure_text(
+        state.wheel_tip, TextRole::caption, ThemeColor::text);
+    if (!width) {
+        return width.error().code;
+    }
+    const float box_width = *width + 24.0f;
+    const float box_height = 30.0f;
+    float x = state.wheel_tip_x + 14.0f;
+    float y = state.wheel_tip_y + 14.0f;
+    if (x + box_width > content.x + content.width - 8.0f) {
+        x = content.x + content.width - box_width - 8.0f;
+    }
+    if (y + box_height > content.y + content.height - 8.0f) {
+        y = state.wheel_tip_y - box_height - 14.0f;
+    }
+    if (x < content.x + 8.0f) {
+        x = content.x + 8.0f;
+    }
+    if (y < content.y + 8.0f) {
+        y = content.y + 8.0f;
+    }
+    const Rect box{x, y, box_width, box_height};
+    if (const auto result =
+            ui_canvas.fill(box, 6.0f, ThemeColor::elevated);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result =
+            ui_canvas.stroke(box, 6.0f, 1.0f, ThemeColor::border);
+        !result) {
+        return result.error().code;
+    }
+    if (const auto result = ui_canvas.draw_text(
+            x + 12.0f, y + 7.0f, state.wheel_tip,
+            TextRole::caption, ThemeColor::text);
+        !result) {
+        return result.error().code;
+    }
+    return LIBLIUI_RESULT_OK;
+}
+
 libliui_result draw_shell_page(libliui_core_canvas* target,
                                const libliui::xun::SolvedNode& node,
                                const ShellViews& views, ShellState& state,
@@ -3696,6 +3766,7 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
 
     const Rect page_area{content.x, content.y + bar_height,
                          content.width, content.height - bar_height};
+    state.page_area = page_area;
     if (page_area.height > 0.0f) {
         libliui_result page_result = LIBLIUI_RESULT_OK;
         if (state.kind == ChartKind::Qizheng) {
@@ -3770,6 +3841,18 @@ libliui_result draw_shell_page(libliui_core_canvas* target,
         }
         if (page_result != LIBLIUI_RESULT_OK) {
             return page_result;
+        }
+    }
+    const bool overlay_open =
+        state.menu_open || state.input_open || state.partner_open ||
+        state.composite_open || state.transit_search_open ||
+        state.relationship_filter_open;
+    if (!overlay_open && state.kind == ChartKind::Qizheng &&
+        !state.wheel_tip.empty()) {
+        if (const auto result =
+                draw_wheel_tip(ui_canvas, state, content);
+            result != LIBLIUI_RESULT_OK) {
+            return result;
         }
     }
 

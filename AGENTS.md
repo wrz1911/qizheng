@@ -274,7 +274,8 @@ ctest --test-dir build-app --output-on-failure
   真实 DE440s 排盘、命/身、
   十一曜表（含庙旺）、方向键切换时支/身宫法、`[`/`]` 与 `,`/`.` 的应用内
   步进年柱/月支、面板年/月/时步进按钮、显式 TDB/UT1、`--utc`/`--ut1`
-  民用时刻、干支下拉选择器、星盘/四柱时刻滚轮日/时步进、时支参数与 PNG
+  民用时刻、干支下拉选择器、星曜点选提示、星盘/四柱时刻滚轮日/时步进、
+  时支参数与 PNG
   快照；左侧显示命身、图例、神煞规则（六条）、分组星格摘要、卦气与说明，
   盘圈另有星格外环，右侧显示十一曜、十八化曜（三列）、
   其余二十四表（六列四行）、四规则与快捷键，四凶行用危险色。流年页
@@ -339,7 +340,7 @@ ctest --test-dir build-app --output-on-failure
   起岁文本、十项菜单标签/选中标志、按钮打开、菜单项选择、
   `Esc` 与菜单外关闭；另核对 `parse_chart_input` 与输入面板的预填、字段聚焦、文本
   编辑、Tab/Shift+Tab、基准/宫制/昼夜分段、星盘/四柱时刻滚轮日/时步进、
-  年柱两步菜单与月支/时支菜单、选择器禁用与菜单关闭、
+  年柱两步菜单与月支/时支菜单、选择器禁用与菜单关闭、星曜圆点点选提示、
   四柱用时解析/四柱摘要/锁定标记、
   显式年柱/月支/时支的中文与拼音解析、无效六十甲子/月支/时支错误、四柱用时优先、
   卦气昼夜与 `guaqi_text`、神煞 99 表数量与关键索引/取值、盘圈神煞环
@@ -354,6 +355,7 @@ ctest --test-dir build-app --output-on-failure
   盘种菜单动作、时间/地点面板对象/动作（含 `input.local_time`、
   `input.year_pillar`、`input.month_branch`、`input.hour_branch`、
   `input.*.pick`、`input.picker.*`、`state.input_picker`、
+  `state.wheel_tip`、
   `input.flow_age`、`state.four_pillars*`、`state.flow_age`/
   `state.flow_year`、`state.flow_limit_house`、`input.return_target`、
   `state.return_target_text`、`state.solar_return`/`state.lunar_return`、
@@ -592,9 +594,9 @@ ctest --test-dir build-app --output-on-failure
   用时也已存在；
   星盘/四柱时刻的滚轮日/时步进已由 ADR-0122 实现；四柱/节气月领域历法层与
   应用内四柱用时已实现，但星盘时刻与四柱用时仍独立，统一本地出生时间、
-  时区/DST/真太阳时尚未实现；时刻按钮步进、盘面指针交互
-  （已实现顶部菜单、时间/地点面板与第二盘面板的指针
-  交互，圆盘本身尚无指针交互）、应用安装与视觉回归也尚未实现；盘种菜单、西洋
+  时区/DST/真太阳时尚未实现；时刻按钮步进、圆盘其余环层交互
+  （星曜圆点点击提示已由 ADR-0124 实现，其余标签/悬停与西洋盘
+  提示尚未实现）、应用安装与视觉回归也尚未实现；盘种菜单、西洋
   本命盘单页与时间/地点输入面板、太阳/太阴返照盘、流年叠盘领域与
   双轮流年页、流年相位范围搜索领域、次限推运时间键与推运双轮页已实现
   （含逆向次限推运与推运→本命相位），流年日期搜索应用层已实现、
@@ -614,6 +616,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政圆盘星曜点选提示（2026-12-26，已实现）**：七政四余页的星曜
+  圆点支持点击提示。`wheel_body_tip_at` 按实际黄经与 `0.62R` 圆点半径
+  命中，窗口命中半径约 8 像素，取最近星曜；`qizheng_body_tip_at` 经
+  `fit_page_viewport` 把窗口坐标换算为页面坐标。提示文本取
+  `ChartViewModel::rows`：星曜名、人事宫·宫支、宿名与古度、黄经，
+  有庙旺时追加“庙旺”。`ShellState` 保存 `page_area` 与
+  `wheel_tip/x/y`；无菜单或面板时点击圆点写入提示，任意下次按下先清除，
+  浮层画在页面上方并在菜单/面板下方。真实 LAP 在默认窗口点击太阳圆点
+  得到“日 · 奴仆·卯 · 氐土 13.25° · 黄经 238.92°”，点击其他位置清空；
+  `qizheng.app` 覆盖圆点命中/未命中、外壳点选与清空；默认盘等 5 张既有
+  截图不重拍，新增星曜点选提示截图。来源：
+  `app/src/page.*`、`app/src/wheel.*`、`app/src/shell.*`、
+  `app/src/main.cpp`、`app/tests/app_test.cpp`；决定见
+  [ADR-0124](docs/adr/0124-qizheng-wheel-body-tip.md)、
+  `docs/APP.md`、`docs/LAP.md`、`docs/JAVA-RENDERING.md` 与 `README.md`。
 - **应用输入面板干支下拉选择器（2026-12-26，已实现）**：在
   540×672 时间/地点面板中，把显式年柱/月支/时支字段由 122 缩为 104，
   各在步进按钮右侧增加 17 宽的“▾”选择按钮。年柱菜单第一步列十天干，
@@ -2785,4 +2802,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0121](docs/adr/0121-qizheng-star-patterns-sun-moon-stars.md)
 - [ADR-0122](docs/adr/0122-app-input-time-wheel-step.md)
 - [ADR-0123](docs/adr/0123-app-input-pillar-branch-picker.md)
+- [ADR-0124](docs/adr/0124-qizheng-wheel-body-tip.md)
 - [NOTICE.md](NOTICE.md)

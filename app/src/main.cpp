@@ -1696,6 +1696,8 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                   qizheng::app::chart_kind_label(state.kind)}));
     add_state("state.menu_open", "盘种菜单展开",
               state.menu_open ? "true" : "false");
+    add_state("state.wheel_tip", "七政星曜点选提示",
+              store(state.wheel_tip));
     add_state("state.input_open", "时间/地点面板展开",
               state.input_open ? "true" : "false");
     const char* input_picker_state = "none";

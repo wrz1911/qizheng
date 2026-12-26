@@ -167,6 +167,7 @@ host 的 grant 提供：
 | `state.chart_kind` | `qizheng`、`western`、`solar-return`、`lunar-return`、`transit`、`progression`、`composite`、`relationship`、`solar-arc` 或 `comparison` |
 | `state.chart_kind_label` | 当前盘种中文名 |
 | `state.menu_open` | 盘种菜单是否展开 |
+| `state.wheel_tip` | 七政星曜圆点点击提示文本；空表示无提示 |
 | `state.input_open` | 时间/地点面板是否展开 |
 | `state.input_error` | 提交校验/换算错误；空字符串表示无错误 |
 | `state.input_focus` | 文本框焦点：`none`、`time`、`local_time`、`year_pillar`、`month_branch`、`hour_branch`、`latitude`、`longitude`、`flow_age`、`return_target`、`target_time` |
@@ -663,6 +664,11 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   `input.hour_branch.pick` 选“亥”，应用后 `state.rule_subtitle` 为
   “显式 乙丑年 · 卯月 · 亥时”；四柱用时非空时选择按钮不打开菜单，
   Esc 与菜单外点击只关闭菜单且 `state.input_open` 仍为 `true`；
+- 星曜点选提示的 LAP 验证：默认七政页（1620×880 窗口）向太阳圆点注入
+  pointer press 后 `state.wheel_tip` 为
+  “日 · 奴仆·卯 · 氐土 13.25° · 黄经 238.92°”；点击 (1200,800) 后
+  `state.wheel_tip` 为空。提示只由真实指针点击写入，不新增 LAP 命令或
+  输入对象；
 - 卦气昼夜的 LAP 验证：打开面板后点击 `input.day.night`，
   `state.input_day_birth` 为 `night` 而 `state.day_birth` 仍为 `day`；
   点击 `input.apply` 后 `state.day_birth` 为 `night`、`state.guaqi` 以

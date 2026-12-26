@@ -1,6 +1,7 @@
 #pragma once
 
 #include <expected>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -33,5 +34,13 @@ zodiac_label_for_branch(EarthlyBranch branch) noexcept;
 /// 也不包含当前流年选择、顶度或流年星。年龄超出大限区间时返回错误。
 [[nodiscard]] std::expected<double, std::string>
 limit_ring_age_angle(const ChartViewModel& view, double age);
+
+/// 在给定圆心的页面坐标中命中星曜圆点。圆点半径取 `0.62 * radius` 并按
+/// 实际黄经放置；`x`/`y` 为页面坐标，`scale` 为整页缩放，用于保证
+/// 命中区域在窗口坐标中约为固定像素。只返回命中的星曜提示文本，不改变
+/// 视图、选择状态或绘制。
+[[nodiscard]] std::optional<std::string> wheel_body_tip_at(
+    const ChartViewModel& view, float cx, float cy, float radius,
+    float scale, float x, float y);
 
 }  // namespace qizheng::app

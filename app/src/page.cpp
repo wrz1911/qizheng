@@ -29,9 +29,6 @@ constexpr float kLeftWidth = 360.0f;
 constexpr float kRightX = 1248.0f;
 constexpr float kRightWidth = 360.0f;
 constexpr float kContentRight = 1610.0f;
-constexpr float kWheelCx = 820.0f;
-constexpr float kWheelCy = 448.0f;
-constexpr float kWheelRadius = 372.0f;
 constexpr float kStarPatternTop = 522.0f;
 constexpr float kStarPatternRowHeight = 16.0f;
 
@@ -857,8 +854,9 @@ constexpr float kStarPatternRowHeight = 16.0f;
         return result;
     }
     if (const auto result = draw_chart_wheel_at(
-            canvas, view, theme, offset_x + kWheelCx * scale,
-            offset_y + kWheelCy * scale, kWheelRadius * scale, scale);
+            canvas, view, theme, offset_x + kPageWheelCx * scale,
+            offset_y + kPageWheelCy * scale,
+            kPageWheelRadius * scale, scale);
         result != LIBLIUI_RESULT_OK) {
         return result;
     }
@@ -950,6 +948,26 @@ libliui_result draw_qizheng_page(const Canvas& canvas,
     return draw_page(canvas, view, theme,
                      area.x + viewport.x, area.y + viewport.y,
                      viewport.scale);
+}
+
+std::optional<std::string> qizheng_body_tip_at(
+    const ChartViewModel& view, const libliui::core::Rect& area,
+    float x, float y) {
+    if (area.width <= 0.0f || area.height <= 0.0f) {
+        return std::nullopt;
+    }
+    const PageViewport viewport =
+        fit_page_viewport(area.width, area.height);
+    if (!(viewport.scale > 0.0f)) {
+        return std::nullopt;
+    }
+    const float page_x =
+        (x - area.x - viewport.x) / viewport.scale;
+    const float page_y =
+        (y - area.y - viewport.y) / viewport.scale;
+    return wheel_body_tip_at(view, kPageWheelCx, kPageWheelCy,
+                             kPageWheelRadius, viewport.scale,
+                             page_x, page_y);
 }
 
 }  // namespace qizheng::app

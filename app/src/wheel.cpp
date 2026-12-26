@@ -1674,4 +1674,55 @@ libliui_result draw_chart_wheel_at(const Canvas& canvas,
     return draw_center_text(canvas, view, theme, geometry);
 }
 
+std::optional<std::string> wheel_body_tip_at(
+    const ChartViewModel& view, float cx, float cy, float radius,
+    float scale, float x, float y) {
+    if (!(radius > 0.0f) || !(scale > 0.0f) ||
+        !std::isfinite(cx) || !std::isfinite(cy) ||
+        !std::isfinite(x) || !std::isfinite(y)) {
+        return std::nullopt;
+    }
+    const float dot_radius = radius * 0.62f;
+    const float hit_radius =
+        std::max(8.0f / scale, radius * 0.02f);
+    int best_index = -1;
+    float best_distance = hit_radius;
+    for (std::size_t index = 0; index < view.rows.size(); ++index) {
+        const BodyRow& row = view.rows[index];
+        if (!std::isfinite(row.wheel_longitude_deg)) {
+            continue;
+        }
+        const double theta_deg =
+            angle_from_lambda(row.wheel_longitude_deg);
+        const Point dot =
+            point_at(cx, cy, dot_radius, theta_deg);
+        const float dx = x - dot.x;
+        const float dy = y - dot.y;
+        const float distance = std::sqrt(dx * dx + dy * dy);
+        if (distance <= best_distance) {
+            best_distance = distance;
+            best_index = static_cast<int>(index);
+        }
+    }
+    if (best_index < 0) {
+        return std::nullopt;
+    }
+    const BodyRow& row =
+        view.rows[static_cast<std::size_t>(best_index)];
+    std::string tip = row.name;
+    if (!row.house.empty() || !row.branch.empty()) {
+        tip += " · " + row.house + "·" + row.branch;
+    }
+    if (!row.mansion.empty()) {
+        tip += " · " + row.mansion + " " + row.mansion_degree + "°";
+    }
+    if (!row.longitude.empty() && row.longitude != "—") {
+        tip += " · 黄经 " + row.longitude;
+    }
+    if (!row.dignity.empty() && row.dignity != "—") {
+        tip += " · 庙旺 " + row.dignity;
+    }
+    return tip;
+}
+
 }  // namespace qizheng::app

@@ -290,6 +290,10 @@ shell_relationship_filter_layout(
 /// 供指针事件命中。
 struct ShellState {
     ChartKind kind = ChartKind::Qizheng;
+    libliui::core::Rect page_area{};
+    std::string wheel_tip;
+    float wheel_tip_x = 0.0f;
+    float wheel_tip_y = 0.0f;
     bool menu_open = false;
     bool button_hovered = false;
     int hovered_item = -1;
