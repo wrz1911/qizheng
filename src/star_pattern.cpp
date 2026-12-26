@@ -113,6 +113,61 @@ namespace {
     return false;
 }
 
+/// 领星（日或月）之后是否紧接着给定星曜组的完整连续块。
+/// 用于“五星随日/随月”的 Java 特殊块意图判定。
+[[nodiscard]] bool bodies_form_leading_block(
+    const Chart& chart, ChartBody leader,
+    std::initializer_list<ChartBody> followers) {
+    if (followers.size() == 0) {
+        return false;
+    }
+    std::vector<std::pair<double, ChartBody>> ordered;
+    ordered.reserve(chart.bodies.size());
+    for (const ChartBodyPosition& position : chart.bodies) {
+        const auto longitude = ordering_longitude(chart, position);
+        if (longitude) {
+            ordered.emplace_back(*longitude, position.body);
+        }
+    }
+    if (ordered.size() < followers.size() + 1) {
+        return false;
+    }
+    for (const ChartBody follower : followers) {
+        bool present = false;
+        for (const auto& entry : ordered) {
+            if (entry.second == follower) {
+                present = true;
+                break;
+            }
+        }
+        if (!present) {
+            return false;
+        }
+    }
+    std::stable_sort(ordered.begin(), ordered.end(),
+                     [](const auto& left, const auto& right) {
+                         return left.first < right.first;
+                     });
+    std::size_t leader_index = ordered.size();
+    for (std::size_t index = 0; index < ordered.size(); ++index) {
+        if (ordered[index].second == leader) {
+            leader_index = index;
+            break;
+        }
+    }
+    if (leader_index == ordered.size()) {
+        return false;
+    }
+    for (std::size_t offset = 1; offset <= followers.size(); ++offset) {
+        const ChartBody body =
+            ordered[(leader_index + offset) % ordered.size()].second;
+        if (!body_is_in(body, followers)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 [[nodiscard]] bool in_palace(
     const Chart& chart, ChartBody body,
     std::initializer_list<EarthlyBranch> palaces) noexcept {
@@ -356,7 +411,7 @@ inline constexpr double kTwoForkBoundaryDeg = 1.0;
 nature_for(std::string_view name) noexcept {
     // 依 GoodStar styles.json 来源篇名标注：合格篇为吉，忌格/愚格篇为忌；
     // 仅从赋文、通微赋等篇名无法确定者保持未分类。
-    constexpr std::array<std::string_view, 56> auspicious = {
+    constexpr std::array<std::string_view, 58> auspicious = {
         "七政入垣", "出干入巽", "四余独步", "土日合照",
         "土荧相会", "太白居垣", "岁星居垣", "日东月西",
         "日到日躔", "日南月北", "日居日位", "日月升殿",
@@ -372,6 +427,7 @@ nature_for(std::string_view name) noexcept {
         "火金侍月", "金计同垣", "水涵蟾魄", "祥云捧月",
         "众曜拱南", "日月并明", "群星朝北", "金水从阳",
         "五曜环阳", "四余捧月", "文武两班", "罗月交辉",
+        "五星随月", "五曜随阳",
     };
     constexpr std::array<std::string_view, 47> inauspicious = {
         "土在木宫", "土居水地", "孛犯太阳", "日居月位",
@@ -444,6 +500,15 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
         add("七政入垣",
             "日居午、月居未、木居寅亥、火居卯戌、土居子丑、金居辰酉、水居巳申");
     }
+    // #2 五星随月
+    if (day_is(context, false) &&
+        bodies_form_leading_block(
+            chart, ChartBody::Moon,
+            {ChartBody::Mercury, ChartBody::Venus, ChartBody::Mars,
+             ChartBody::Jupiter, ChartBody::Saturn})) {
+        add("五星随月",
+            "五曜连续紧接太阴之后，夜生（五星次序、顺度相生未计）");
+    }
     // #3 五曜环阳
     if (bodies_form_contiguous_block(
             chart, {ChartBody::Sun, ChartBody::Mercury,
@@ -486,6 +551,15 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
             add("五曜连珠",
                 "木、火、土、金、水五星按黄道顺行方向依次位于连续宫位");
         }
+    }
+    // #5 五曜随阳
+    if (day_is(context, true) &&
+        bodies_form_leading_block(
+            chart, ChartBody::Sun,
+            {ChartBody::Mercury, ChartBody::Venus, ChartBody::Mars,
+             ChartBody::Jupiter, ChartBody::Saturn})) {
+        add("五曜随阳",
+            "五曜连续紧接太阳之后，昼生（五星次序、顺度相生未计）");
     }
     // #6 众曜拱南
     if (in_palace(chart, ChartBody::Sun,

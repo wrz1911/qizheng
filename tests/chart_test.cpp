@@ -390,9 +390,9 @@ int main() {
             ++failures;
         }
 
-        const std::array<std::string_view, 142> kNames = {
-            "七政入垣", "五曜环阳", "五曜连珠", "众曜拱南", "八杀朝天",
-            "出干入坤",
+        const std::array<std::string_view, 144> kNames = {
+            "七政入垣", "五星随月", "五曜环阳", "五曜连珠", "五曜随阳",
+            "众曜拱南", "八杀朝天", "出干入坤",
             "出干入巽", "刃临妻位",
             "刃雄守命", "勾陈镇殿", "双鱼戏水", "君臣庆会", "命坐两歧",
             "四余捧月",
@@ -437,7 +437,7 @@ int main() {
             "风雷相博",
             "风雷鼓舞",
         };
-        constexpr std::array<std::string_view, 56> kAuspicious = {
+        constexpr std::array<std::string_view, 58> kAuspicious = {
             "七政入垣", "出干入巽", "四余独步", "土日合照",
             "土荧相会", "太白居垣", "岁星居垣", "日东月西",
             "日到日躔", "日南月北", "日居日位", "日月升殿",
@@ -453,6 +453,7 @@ int main() {
             "火金侍月", "金计同垣", "水涵蟾魄", "祥云捧月",
             "众曜拱南", "日月并明", "群星朝北", "金水从阳",
             "五曜环阳", "四余捧月", "文武两班", "罗月交辉",
+            "五星随月", "五曜随阳",
         };
         constexpr std::array<std::string_view, 47> kInauspicious = {
             "土在木宫", "土居水地", "孛犯太阳", "日居月位",
@@ -2916,11 +2917,117 @@ int main() {
                 ++failures;
             }
         }
+        constexpr std::size_t leading_regent_cases = 2;
+        {
+            qizheng::Chart moon_leading = neutral;
+            set_order_longitude(moon_leading, qizheng::ChartBody::Moon,
+                                10.0);
+            set_order_longitude(moon_leading, qizheng::ChartBody::Mercury,
+                                20.0);
+            set_order_longitude(moon_leading, qizheng::ChartBody::Venus,
+                                30.0);
+            set_order_longitude(moon_leading, qizheng::ChartBody::Mars,
+                                40.0);
+            set_order_longitude(moon_leading, qizheng::ChartBody::Jupiter,
+                                50.0);
+            set_order_longitude(moon_leading, qizheng::ChartBody::Saturn,
+                                60.0);
+            set_order_longitude(moon_leading, qizheng::ChartBody::Sun,
+                                200.0);
+            set_order_longitude(moon_leading, qizheng::ChartBody::ZiQi,
+                                210.0);
+            set_order_longitude(moon_leading, qizheng::ChartBody::YueBei,
+                                220.0);
+            set_order_longitude(moon_leading, qizheng::ChartBody::LuoHou,
+                                230.0);
+            set_order_longitude(moon_leading, qizheng::ChartBody::JiDu,
+                                240.0);
+            const auto night = qizheng::star_patterns(
+                moon_leading,
+                qizheng::StarPatternContext{std::nullopt, false});
+            bool found = false;
+            for (const qizheng::StarPatternMatch& hit : night) {
+                if (check_context_match(
+                        hit, "五星随月",
+                        qizheng::StarPatternNature::Auspicious)) {
+                    found = true;
+                }
+            }
+            const auto day = qizheng::star_patterns(
+                moon_leading,
+                qizheng::StarPatternContext{std::nullopt, true});
+            const auto no_day = qizheng::star_patterns(moon_leading);
+            qizheng::Chart moon_blocked = moon_leading;
+            set_order_longitude(moon_blocked, qizheng::ChartBody::Sun,
+                                15.0);
+            const auto blocked_night = qizheng::star_patterns(
+                moon_blocked,
+                qizheng::StarPatternContext{std::nullopt, false});
+            if (!found || has_match(day, "五星随月") ||
+                has_match(no_day, "五星随月") ||
+                has_match(blocked_night, "五星随月")) {
+                std::puts("moon-leading star pattern mismatch");
+                ++failures;
+            }
+        }
+        {
+            qizheng::Chart sun_leading = neutral;
+            set_order_longitude(sun_leading, qizheng::ChartBody::Sun,
+                                10.0);
+            set_order_longitude(sun_leading, qizheng::ChartBody::Mercury,
+                                20.0);
+            set_order_longitude(sun_leading, qizheng::ChartBody::Venus,
+                                30.0);
+            set_order_longitude(sun_leading, qizheng::ChartBody::Mars,
+                                40.0);
+            set_order_longitude(sun_leading, qizheng::ChartBody::Jupiter,
+                                50.0);
+            set_order_longitude(sun_leading, qizheng::ChartBody::Saturn,
+                                60.0);
+            set_order_longitude(sun_leading, qizheng::ChartBody::Moon,
+                                200.0);
+            set_order_longitude(sun_leading, qizheng::ChartBody::ZiQi,
+                                210.0);
+            set_order_longitude(sun_leading, qizheng::ChartBody::YueBei,
+                                220.0);
+            set_order_longitude(sun_leading, qizheng::ChartBody::LuoHou,
+                                230.0);
+            set_order_longitude(sun_leading, qizheng::ChartBody::JiDu,
+                                240.0);
+            const auto day = qizheng::star_patterns(
+                sun_leading,
+                qizheng::StarPatternContext{std::nullopt, true});
+            bool found = false;
+            for (const qizheng::StarPatternMatch& hit : day) {
+                if (check_context_match(
+                        hit, "五曜随阳",
+                        qizheng::StarPatternNature::Auspicious)) {
+                    found = true;
+                }
+            }
+            const auto night = qizheng::star_patterns(
+                sun_leading,
+                qizheng::StarPatternContext{std::nullopt, false});
+            const auto no_day = qizheng::star_patterns(sun_leading);
+            qizheng::Chart sun_blocked = sun_leading;
+            set_order_longitude(sun_blocked, qizheng::ChartBody::Moon,
+                                15.0);
+            const auto blocked_day = qizheng::star_patterns(
+                sun_blocked,
+                qizheng::StarPatternContext{std::nullopt, true});
+            if (!found || has_match(night, "五曜随阳") ||
+                has_match(no_day, "五曜随阳") ||
+                has_match(blocked_day, "五曜随阳")) {
+                std::puts("sun-leading star pattern mismatch");
+                ++failures;
+            }
+        }
         if (cases.size() + month_cases.size() + day_cases.size() +
                 month_pair_cases.size() + fire_moon_cases +
                 jin_yue_cases + moon_phase_cases +
                 cold_moon_cases + year_shensha_cases +
-                taiyi_cases + doushao_cases + new_moon_cases !=
+                taiyi_cases + doushao_cases + new_moon_cases +
+                leading_regent_cases !=
             kNames.size()) {
             std::puts("star pattern context test list mismatch");
             ++failures;
