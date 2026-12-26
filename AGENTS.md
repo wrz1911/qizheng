@@ -275,8 +275,8 @@ ctest --test-dir build-app --output-on-failure
   十一曜表（含庙旺）、方向键切换时支/身宫法、`[`/`]` 与 `,`/`.` 的应用内
   步进年柱/月支、面板年/月/时步进按钮、显式 TDB/UT1、`--utc`/`--ut1`
   民用时刻、干支下拉选择器、七政/西洋/比较盘星曜点选提示、七政星格外环、
-  神煞环与流年神煞环标签点击提示、星盘/四柱时刻滚轮日/时步进、时支参数
-  与 PNG
+  神煞环、流年神煞环与大限起岁环标签点击提示、星盘/四柱时刻滚轮日/时步进、
+  时支参数与 PNG
   快照；左侧显示命身、图例、神煞规则（六条）、分组星格摘要、卦气与说明，
   盘圈另有星格外环，右侧显示十一曜、十八化曜（三列）、
   其余二十四表（六列四行）、四规则与快捷键，四凶行用危险色。流年页
@@ -343,7 +343,7 @@ ctest --test-dir build-app --output-on-failure
   编辑、Tab/Shift+Tab、基准/宫制/昼夜分段、星盘/四柱时刻滚轮日/时步进、
   年柱两步菜单与月支/时支菜单、选择器禁用与菜单关闭、七政/西洋星曜
   圆点点选提示（含双轮内外圈与比较盘双列）与七政星格外环、神煞环、
-  流年神煞环标签提示、
+  流年神煞环、大限起岁环标签提示、
   四柱用时解析/四柱摘要/锁定标记、
   显式年柱/月支/时支的中文与拼音解析、无效六十甲子/月支/时支错误、四柱用时优先、
   卦气昼夜与 `guaqi_text`、神煞 99 表数量与关键索引/取值、盘圈神煞环
@@ -599,9 +599,9 @@ ctest --test-dir build-app --output-on-failure
   应用内四柱用时已实现，但星盘时刻与四柱用时仍独立，统一本地出生时间、
   时区/DST/真太阳时尚未实现；时刻按钮步进、圆盘其余环层交互
   （七政、西洋单/双轮与比较盘双列星曜圆点点击提示、七政星格外环、
-  神煞环与流年神煞环标签提示已由
-  ADR-0124/ADR-0125/ADR-0126/ADR-0127/ADR-0128/ADR-0129 实现，
-  其余标签/悬停尚未实现）、应用安装与
+  神煞环、流年神煞环与大限起岁环标签提示已由
+  ADR-0124/ADR-0125/ADR-0126/ADR-0127/ADR-0128/ADR-0129/ADR-0130
+  实现，其余标签/悬停尚未实现）、应用安装与
   视觉回归也尚未
   实现；盘种菜单、西洋
   本命盘单页与时间/地点输入面板、太阳/太阴返照盘、流年叠盘领域与
@@ -624,6 +624,26 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政大限起岁环标签点击提示（2026-12-26，已实现）**：
+  `wheel_limit_tip_at` 复用 `geometry_for` 与 `view.flow_age`：起岁标签
+  中心取各宫支扇区中点（`palace_start_longitudes_deg` 起止宽度）与
+  `limit_ring_label_radius`（未选流年 `0.905R`、选中流年 `0.915R`），
+  命中半径为 `max(8 / scale, 0.02 * radius)` 页面单位，取最近标签；
+  不经 `house_of` 与 `limit_ranges` 取宫名与起止虚岁，返回“大限 ·
+  宫名 · 起岁–止岁 岁”。`qizheng_limit_tip_at` 经
+  `fit_page_viewport` 换算窗口坐标；外壳在七政页面依次检查星曜圆点、
+  星格外环、神煞命中矩形与起岁标签，复用 `state.wheel_tip`/浮层/清除
+  规则。`qizheng.app` 核对子支起岁标签命中并含“大限”、宫名与
+  `limit_start_ages`、空白未命中、外壳点击/清空及流年虚岁 15 的
+  `0.915R` 命中；真实 LAP 点击相貌标签 (661.46,735.02) 得
+  “大限 · 相貌 · 15–25 岁”，夫妻标签 (807.14,143.93) 得
+  “大限 · 夫妻 · 66–77 岁”，命宫标签 (812.91,772.34) 得
+  “大限 · 命宫 · 1–15 岁”，圆心与 (10,50) 均为空。既有七政、西洋与
+  比较盘截图不变，新增大限环提示截图。来源：`app/src/wheel.*`、
+  `app/src/page.*`、`app/src/shell.cpp`、`app/tests/app_test.cpp`；
+  决定见
+  [ADR-0130](docs/adr/0130-qizheng-limit-ring-tip.md)、
+  `docs/APP.md`、`docs/LAP.md`、`docs/JAVA-RENDERING.md` 与 `README.md`。
 - **七政流年神煞环标签点击提示（2026-12-26，已实现）**：
   `ChartViewModel` 新增 `flow_shensha_tips`，按宫支与
   `draw_flow_shensha_ring` 的实际绘制顺序（驾前十二、驾后七、补全年支
@@ -2908,4 +2928,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0127](docs/adr/0127-qizheng-star-pattern-ring-tip.md)
 - [ADR-0128](docs/adr/0128-qizheng-shensha-ring-tip.md)
 - [ADR-0129](docs/adr/0129-qizheng-flow-shensha-ring-tip.md)
+- [ADR-0130](docs/adr/0130-qizheng-limit-ring-tip.md)
 - [NOTICE.md](NOTICE.md)

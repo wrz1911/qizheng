@@ -5,6 +5,8 @@
 #include <cmath>
 #include <cstddef>
 #include <initializer_list>
+#include <iomanip>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -1590,6 +1592,16 @@ struct MansionLabel {
         flow_text, flow);
 }
 
+[[nodiscard]] std::string limit_age_text(double age) {
+    const double rounded = std::round(age);
+    if (std::abs(age - rounded) < 1e-9) {
+        return std::to_string(static_cast<long long>(rounded));
+    }
+    std::ostringstream out;
+    out << std::fixed << std::setprecision(1) << age;
+    return out.str();
+}
+
 }  // namespace
 
 std::string_view zodiac_label_for_branch(EarthlyBranch branch) noexcept {
@@ -1823,6 +1835,69 @@ std::optional<std::string> wheel_star_pattern_tip_at(
         tip += " · " + view.star_pattern_rules[index];
     }
     return tip;
+}
+
+std::optional<std::string> wheel_limit_tip_at(
+    const ChartViewModel& view, float cx, float cy, float radius,
+    float scale, float x, float y) {
+    if (!(radius > 0.0f) || !(scale > 0.0f) ||
+        !std::isfinite(cx) || !std::isfinite(cy) ||
+        !std::isfinite(x) || !std::isfinite(y)) {
+        return std::nullopt;
+    }
+    const WheelGeometry geometry =
+        geometry_for(cx, cy, radius, scale,
+                     view.flow_age.has_value());
+    const float hit_radius =
+        std::max(8.0f / scale, radius * 0.02f);
+    const auto ranges = limit_ranges(view.chart.limit);
+    if (!ranges) {
+        return std::nullopt;
+    }
+    int best_branch = -1;
+    float best_distance = hit_radius;
+    for (std::size_t branch = 0; branch < kEarthlyBranchCount;
+         ++branch) {
+        const double start_lambda =
+            view.palace_start_longitudes_deg[branch];
+        const double end_lambda =
+            view.palace_start_longitudes_deg[
+                (branch + kEarthlyBranchCount - 1) %
+                kEarthlyBranchCount];
+        const double width =
+            normalize_degrees(end_lambda - start_lambda);
+        const double middle =
+            angle_from_lambda(start_lambda + width * 0.5);
+        const Point label = point_at(
+            cx, cy, geometry.limit_ring_label_radius, middle);
+        const float dx = x - label.x;
+        const float dy = y - label.y;
+        const float distance = std::sqrt(dx * dx + dy * dy);
+        if (distance <= best_distance) {
+            best_distance = distance;
+            best_branch = static_cast<int>(branch);
+        }
+    }
+    if (best_branch < 0) {
+        return std::nullopt;
+    }
+    const auto house = house_of(
+        static_cast<EarthlyBranch>(best_branch),
+        view.chart.life.palace);
+    if (!house) {
+        return std::nullopt;
+    }
+    for (const LimitRange& range : *ranges) {
+        if (range.house != *house) {
+            continue;
+        }
+        std::string tip = "大限 · ";
+        tip += house_name(*house);
+        tip += " · " + limit_age_text(range.start_age) + "–" +
+               limit_age_text(range.end_age) + " 岁";
+        return tip;
+    }
+    return std::nullopt;
 }
 
 }  // namespace qizheng::app

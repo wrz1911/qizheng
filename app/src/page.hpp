@@ -49,4 +49,10 @@ struct PageViewport {
     const ChartViewModel& view, const libliui::core::Rect& area,
     float x, float y);
 
+/// 返回窗口坐标处命中的大限起岁标签提示文本；只命中起岁环的十二个
+/// 起岁标签中心约 8 窗口像素内，给出宫名与起止虚岁；不命中其他环层。
+[[nodiscard]] std::optional<std::string> qizheng_limit_tip_at(
+    const ChartViewModel& view, const libliui::core::Rect& area,
+    float x, float y);
+
 }  // namespace qizheng::app

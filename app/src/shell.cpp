@@ -2794,6 +2794,11 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                             body_tip = *tip;
                         }
                     }
+                    if (!body_tip) {
+                        body_tip = qizheng_limit_tip_at(
+                            *views.qizheng, state.page_area,
+                            event.x, event.y);
+                    }
                 } else if (state.kind == ChartKind::WesternComparison &&
                            views.western_comparison != nullptr) {
                     body_tip = western_comparison_body_tip_at(

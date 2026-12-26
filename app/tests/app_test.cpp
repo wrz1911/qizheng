@@ -339,6 +339,113 @@ int main() {
             }
         }
     }
+    {
+        const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
+        const qizheng::app::PageViewport viewport =
+            qizheng::app::fit_page_viewport(area.width, area.height);
+        const auto label_window =
+            [&](const qizheng::app::ChartViewModel& chart) {
+                const bool has_flow = chart.flow_age.has_value();
+                const float label_radius =
+                    qizheng::app::kPageWheelRadius *
+                    (has_flow ? 0.915f : 0.905f);
+                const double start =
+                    chart.palace_start_longitudes_deg[0];
+                const double end =
+                    chart.palace_start_longitudes_deg[11];
+                double width = std::fmod(end - start, 360.0);
+                if (width < 0.0) {
+                    width += 360.0;
+                }
+                double theta =
+                    std::fmod(270.0 - (start + width * 0.5),
+                              360.0);
+                if (theta < 0.0) {
+                    theta += 360.0;
+                }
+                const double rad =
+                    theta * 3.14159265358979323846 / 180.0;
+                return std::pair{
+                    viewport.x +
+                        qizheng::app::kPageWheelCx *
+                            viewport.scale +
+                        label_radius * viewport.scale *
+                            static_cast<float>(std::sin(rad)),
+                    area.y + viewport.y +
+                        qizheng::app::kPageWheelCy *
+                            viewport.scale -
+                        label_radius * viewport.scale *
+                            static_cast<float>(std::cos(rad))};
+            };
+        const auto house = qizheng::house_of(
+            qizheng::EarthlyBranch::Zi,
+            view->chart.life.palace);
+        if (!house) {
+            std::puts("limit tip house lookup failed");
+            ++failures;
+        } else {
+            const auto [label_x, label_y] = label_window(*view);
+            const auto label_tip =
+                qizheng::app::qizheng_limit_tip_at(
+                    *view, area, label_x, label_y);
+            if (!label_tip || !contains(*label_tip, "大限") ||
+                !contains(*label_tip,
+                          qizheng::house_name(*house)) ||
+                !contains(
+                    *label_tip,
+                    view->limit_start_ages[
+                        static_cast<std::size_t>(*house)]) ||
+                qizheng::app::qizheng_limit_tip_at(
+                    *view, area, 10.0f, 50.0f)) {
+                std::puts("limit ring tip hit/miss mismatch");
+                ++failures;
+            }
+            qizheng::app::ShellState tip_state;
+            tip_state.page_area = area;
+            qizheng::app::ShellViews tip_views;
+            tip_views.qizheng = &*view;
+            libliui::core::PointerEvent tip_press;
+            tip_press.type =
+                libliui::core::PointerEventType::press;
+            tip_press.button =
+                libliui::core::PointerButton::left;
+            tip_press.x = label_x;
+            tip_press.y = label_y;
+            if (!qizheng::app::handle_shell_pointer(
+                    tip_state, tip_views, tip_press) ||
+                !contains(tip_state.wheel_tip, "大限") ||
+                !contains(tip_state.wheel_tip,
+                          qizheng::house_name(*house))) {
+                std::puts("shell limit ring tip did not open");
+                ++failures;
+            }
+            tip_press.x = 10.0f;
+            tip_press.y = 50.0f;
+            if (!qizheng::app::handle_shell_pointer(
+                    tip_state, tip_views, tip_press) ||
+                !tip_state.wheel_tip.empty()) {
+                std::puts("shell limit ring tip did not clear");
+                ++failures;
+            }
+        }
+        const auto flow_view =
+            qizheng::app::make_chart_view_model(
+                provider, request, kRuleInput, true, 15);
+        if (!flow_view) {
+            std::puts("limit flow tip view failed");
+            ++failures;
+        } else {
+            const auto [flow_x, flow_y] =
+                label_window(*flow_view);
+            const auto flow_tip =
+                qizheng::app::qizheng_limit_tip_at(
+                    *flow_view, area, flow_x, flow_y);
+            if (!flow_tip || !contains(*flow_tip, "大限")) {
+                std::puts("limit flow tip mismatch");
+                ++failures;
+            }
+        }
+    }
     const auto jd_tt = qizheng::tt_jd_from_tdb(kJd);
     if (!jd_tt) {
         std::fprintf(stderr, "TT: %s\n", jd_tt.error().c_str());

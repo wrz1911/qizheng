@@ -54,4 +54,11 @@ limit_ring_age_angle(const ChartViewModel& view, double age);
     const ChartViewModel& view, float cx, float cy, float radius,
     float scale, float x, float y);
 
+/// 在给定圆心的页面坐标中命中大限起岁环的起岁标签。标签中心位于各宫支
+/// 中点、半径按是否选中流年取 `0.905R` 或 `0.915R`，窗口命中半径约
+/// 8 像素；返回“大限 · 宫名 · 起岁–止岁 岁”。不命中其他环层。
+[[nodiscard]] std::optional<std::string> wheel_limit_tip_at(
+    const ChartViewModel& view, float cx, float cy, float radius,
+    float scale, float x, float y);
+
 }  // namespace qizheng::app
