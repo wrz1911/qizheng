@@ -315,6 +315,12 @@ constexpr std::array<ClassicalRuler, 12>
         ClassicalRuler::Saturn,  ClassicalRuler::Jupiter,
     };
 
+constexpr std::array<double, 12>
+    kZodiacalReleasingYears = {
+        15.0, 8.0, 20.0, 25.0, 19.0, 20.0,
+        8.0, 15.0, 12.0, 27.0, 30.0, 12.0,
+    };
+
 constexpr std::array<std::optional<ClassicalRuler>, 12>
     kClassicalExaltations = {
         ClassicalRuler::Sun,     ClassicalRuler::Moon,
@@ -2470,6 +2476,146 @@ almuten_figuris(const EphemerisProvider& provider,
             result.almutens.push_back(
                 static_cast<ClassicalRuler>(index));
         }
+    }
+    return result;
+}
+
+std::expected<ZodiacalReleasingSet, std::string>
+zodiacal_releasing(double start_jd_tdb,
+                   double start_longitude_deg,
+                   double span_years,
+                   const ZodiacalReleasingOptions& options) {
+    if (!std::isfinite(start_jd_tdb)) {
+        return std::unexpected(
+            "zodiacal releasing start jd_tdb must be "
+            "finite");
+    }
+    if (!std::isfinite(start_longitude_deg)) {
+        return std::unexpected(
+            "zodiacal releasing start longitude must be "
+            "finite");
+    }
+    if (!std::isfinite(span_years) ||
+        span_years <= 0.0) {
+        return std::unexpected(
+            "zodiacal releasing span_years must be "
+            "positive and finite");
+    }
+    if (!std::isfinite(options.year_days) ||
+        options.year_days <= 0.0) {
+        return std::unexpected(
+            "zodiacal releasing year_days must be "
+            "positive and finite");
+    }
+    if (options.max_level != 1 &&
+        options.max_level != 2) {
+        return std::unexpected(
+            "zodiacal releasing max_level must be 1 "
+            "or 2");
+    }
+    const double end_jd_tdb =
+        start_jd_tdb +
+        span_years * options.year_days;
+    if (!std::isfinite(end_jd_tdb)) {
+        return std::unexpected(
+            "zodiacal releasing end jd_tdb must be "
+            "finite");
+    }
+    const auto start_zodiac = zodiac_position(
+        normalize_degrees(start_longitude_deg));
+    if (!start_zodiac) {
+        return std::unexpected(
+            "zodiacal releasing start zodiac: " +
+            start_zodiac.error());
+    }
+
+    ZodiacalReleasingSet result;
+    result.start_jd_tdb = start_jd_tdb;
+    result.end_jd_tdb = end_jd_tdb;
+    result.year_days = options.year_days;
+    result.max_level = options.max_level;
+    result.start_zodiac = *start_zodiac;
+
+    const double l2_unit = options.year_days / 12.0;
+    double cursor = start_jd_tdb;
+    std::size_t sign_index =
+        static_cast<std::size_t>(start_zodiac->sign);
+    while (cursor < end_jd_tdb) {
+        const double period_length =
+            kZodiacalReleasingYears[sign_index] *
+            options.year_days;
+        const double period_end =
+            std::min(cursor + period_length, end_jd_tdb);
+        ZodiacalReleasingPeriod root;
+        root.level = 1;
+        root.sign =
+            static_cast<ZodiacSign>(sign_index);
+        root.ruler = kClassicalSignRulers[sign_index];
+        root.start_jd_tdb = cursor;
+        root.end_jd_tdb = period_end;
+        if (options.max_level == 2) {
+            double child_cursor = cursor;
+            const auto add_child =
+                [&](std::size_t child_sign,
+                    double child_start,
+                    double child_end,
+                    bool is_loosing) {
+                root.children.push_back(
+                    ZodiacalReleasingPeriod{
+                        2,
+                        static_cast<ZodiacSign>(
+                            child_sign),
+                        kClassicalSignRulers[child_sign],
+                        child_start,
+                        child_end,
+                        is_loosing,
+                        {},
+                    });
+            };
+            for (std::size_t index = 0;
+                 index < 12 && child_cursor < period_end;
+                 ++index) {
+                const std::size_t child_sign =
+                    (sign_index + index) % 12;
+                const double child_length =
+                    kZodiacalReleasingYears[child_sign] *
+                    l2_unit;
+                const double child_end = std::min(
+                    child_cursor + child_length,
+                    period_end);
+                add_child(
+                    child_sign, child_cursor,
+                    child_end, false);
+                child_cursor = child_end;
+            }
+            if (child_cursor < period_end) {
+                std::size_t child_sign =
+                    (sign_index + 6) % 12;
+                bool first_after_loosing = true;
+                while (child_cursor < period_end) {
+                    const double child_length =
+                        kZodiacalReleasingYears
+                            [child_sign] *
+                        l2_unit;
+                    const double child_end =
+                        std::min(
+                            child_cursor +
+                                child_length,
+                            period_end);
+                    add_child(
+                        child_sign, child_cursor,
+                        child_end,
+                        first_after_loosing);
+                    first_after_loosing = false;
+                    child_cursor = child_end;
+                    child_sign =
+                        (child_sign + 1) % 12;
+                }
+            }
+        }
+        result.periods.push_back(std::move(root));
+        cursor = period_end;
+        sign_index = (sign_index + 1) % 12;
     }
     return result;
 }

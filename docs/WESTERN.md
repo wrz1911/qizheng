@@ -369,6 +369,31 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   [ADR-0162](adr/0162-western-profections.md) 与
   [ADR-0168](adr/0168-western-profections-daily.md)。
 
+### 黄道释放（Zodiacal Releasing）
+
+`western::zodiacal_releasing(start_jd_tdb, start_longitude_deg,
+span_years, options)` 从显式起运时刻与黄经求 L1/L2 周期：
+
+- 星座小年依次为白羊 15、金牛 8、双子 20、巨蟹 25、狮子 19、处女 20、
+  天秤 8、天蝎 15、射手 12、摩羯 27、水瓶 30、双鱼 12，合计 211；
+  起运黄经归一后只决定起始星座，不按度数缩短首段；L1 从该星座起按
+  黄道顺序，经过双鱼后继续白羊，L1 不触发 LB；
+- L1 每段为 `小年 × year_days`；`year_days` 默认 360 天（古典年），
+  可显式覆写；`span_years` 为分析跨度，`end_jd_tdb = start_jd_tdb +
+  span_years × year_days`，最后一个 L1 及其中子周期截断到终点；
+- L2 在每个 L1 内从该 L1 的星座起按黄道顺序，每段为
+  `小年 × year_days / 12`；若 L1 长度超过 211 个 L2 单位，十二星座
+  走完后跳到该 L1 起始星座的对宫并继续，跳转后的第一个子周期
+  `is_loosing_of_the_bond=true`；否则最后一个 L2 截断到父周期终点；
+- `ZodiacalReleasingOptions::max_level` 只支持 1（只 L1）或 2；结果
+  `ZodiacalReleasingSet` 以 L1 为根，`children` 保存 L2；周期保存
+  层号、星座、守护星、起止 TDB 与 LB 标记；
+- 只使用显式时间、黄经与选项，不调用星历、不读取 `Chart`、不修改
+  既有相位表、盘种、界面或 LAP；不包含 L3/L4、峰值或角宫标记、
+  Fortune/Spirit 或任意点自动起运、二者同宫时精神点前移、其他小年表、
+  解释文本、盘面显示或搜索。见
+  [ADR-0169](adr/0169-western-zodiacal-releasing.md)。
+
 ### 古典尊贵（Essential Dignities）
 
 `western::classical_dignities(chart, options)` 求七古典行星的庙、旺、
@@ -1026,6 +1051,10 @@ const auto firdaria_now =
 const auto profection =
     *qizheng::western::profection_at(chart, target_jd_tdb);
 
+// 黄道释放：显式起运时刻与黄经；L1/L2，默认 360 天古典年。
+const auto releasing = *qizheng::western::zodiacal_releasing(
+    chart.request.jd_tdb, fortune_longitude_deg, 30.0);
+
 // 古典尊贵：七曜的庙/旺/三分/界/十度与陷/弱；options 可切换三分、界体系。
 const auto dignities =
     *qizheng::western::classical_dignities(chart);
@@ -1200,6 +1229,15 @@ const qizheng::western::CompositeChart composite =
     非法方向、非有限起点、过大年龄与缺少有限上升点；
   - 真实 DE440s 本命盘核对出生点、日度、一周年、自定义太阳起点、逆行
     的前一行星与早于本命错误。
+- 黄道释放（ADR-0169）：
+  - 桩盘以处女 20 年为例核对 L1、15 个 L2 子周期、211 个月后的 LB
+    跳转、星座/守护星与起止 TDB；
+  - 核对 30 年跨度下的 L1 循环与末项截断、`max_level=1`、起运黄经
+    不缩短首段与自定义 `year_days`；
+  - 错误路径覆盖非有限起运/黄经/跨度/年长、零或负跨度/年长、非法
+    `max_level` 与终点溢出；
+  - 真实 DE440s 用本命福点作为显式起运黄经，核对起运星座、L1 长度与
+    L2 首末段截断。
 - 古典尊贵（ADR-0163）：
   - 桩盘核对 12 星座的庙、旺、陷、弱，七古典行星顺序、名称与未知
     枚举空名称；以太阳几何高度区分昼夜，核对两套三分主星体系、
@@ -1428,6 +1466,10 @@ const qizheng::western::CompositeChart composite =
   十二等分的日度、可选起点、顺/逆计数方向与固定回归年边界；尚未接入
   应用盘面或 LAP；时度、其他日度法、太阳返照年界/月界、其他月度口径
   与中世纪小限尚未实现；
+- 黄道释放基础已有独立领域 API（ADR-0169）：显式起运时刻/黄经的
+  L1/L2、L2 的 LB 与末段截断、360 天或自定义年长；尚未接入 `Chart`、
+  现有相位表、盘面或 LAP；不包含 L3/L4、峰值/角宫、Fortune/Spirit 或
+  任意点自动起运、同宫精神点前移、其他小年表或解释文本；
 - 古典尊贵已有独立领域 API（ADR-0163）：七曜的庙、旺、三分、界、
   十度与陷、弱，三分/界体系可显式选择；尚未接入 `Chart`、相位、盘面
   或 LAP；特殊度、夹宫、光线围攻/传递、定位星链与相位格局尚未实现；
@@ -1518,6 +1560,12 @@ const qizheng::western::CompositeChart composite =
   与 [Monthly and Daily Profections Based on the SR Month Length](https://forum.jcremers.com/index.php/topic,395.msg2805.html)；
   本仓库只按公开规则自行实现，不复制其代码、数据表、字符串表或资源，
   也不声称覆盖其他历史月度或日度口径。
+- 黄道释放的小年表、L1/L2、211 单位、LB 与 360/365.2422 天年长变体，
+  参考
+  [Zodiacal Releasing: The Chapters of Fortune and Spirit](https://astrobot.chat/en/library/knowledge/techniques/ancient/zodiacal_releasing)
+  与 [Vettius Valens, Anthology Book IV](https://ia803105.us.archive.org/24/items/livingsignsii/Vettius%20Valens%20Book%20IV_text.pdf)；
+  本仓库只按公开规则自行编码，不复制其代码、数据表、字符串表或资源，
+  也不把 L3/L4、峰值或解释层混入本结果。
 - 古典尊贵的庙、旺、陷、弱、三分、界与十度参考公开传统的规则表：
   埃及界与托勒密界见 Ptolemy《Tetrabiblos》I.23–24 的公开英译
   [Terms](https://sacred-texts.com/book/ptolemy-s-tetrabiblos/reader/chapter-xxiii-the-disposition-of-the-terms)

@@ -64,6 +64,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 中点相位领域 API（未接入盘面）、
 > 法达主/子周期领域 API（未接入盘面）、
 > 小限年度/月度/日度领域 API（未接入盘面）、
+> 黄道释放基础领域 API（未接入盘面）、
 > 古典尊贵领域 API（未接入盘面）、
 > 接纳领域 API（未接入盘面）、
 > 尊贵评分与宫神星领域 API（未接入盘面）、
@@ -147,6 +148,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 西洋中点相位领域：新增 `MidpointAspectOptions`、`MidpointAspect`、`MidpointAspectSet` 与 `midpoint_aspects`；第三锚点对 66 个较短弧中点求五个主相位，排除组成锚点，默认容许度 1.5° 且可显式覆盖；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0165](docs/adr/0165-western-midpoint-aspects.md)；
 - [x] 西洋法达（Firdaria）领域：新增 `FirdariaRuler`、`FirdariaNodePlacement`、`FirdariaOptions`、`FirdariaSubperiod`、`FirdariaMajorPeriod`、`FirdariaSet`、`FirdariaMoment`、`firdaria_periods`、`firdaria_at` 与 `firdaria_ruler_name`；实现七曜主周期与七等分子周期、昼夜序、南北交点位置、是否含节点与 1/2 轮选项；年长默认 365.2422 天且可覆写；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0161](docs/adr/0161-western-firdaria.md)；
 - [x] 西洋小限（Profections）领域：新增 `ProfectionRuler`、`ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、`ProfectionResult`、`profection_at` 与 `profection_ruler_name`；实现年龄 0 起的年度整宫小限、十二等分月度小限、每月份十二等分日度小限、可选起点与顺/逆计数方向；年长默认 365.2422 天且可覆写；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0162](docs/adr/0162-western-profections.md) 与 [ADR-0168](docs/adr/0168-western-profections-daily.md)；
+- [x] 西洋黄道释放（Zodiacal Releasing）基础领域：新增 `ZodiacalReleasingOptions`、`ZodiacalReleasingPeriod`、`ZodiacalReleasingSet` 与 `zodiacal_releasing`；实现显式起运时间/黄经的 L1/L2、十二星座小年表、211 单位满圈后的 LB、末段截断、`max_level` 1/2 与 360 天或自定义年长；不改 `Chart`、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0169](docs/adr/0169-western-zodiacal-releasing.md)；
 - [x] 西洋古典尊贵（Essential Dignities）领域：新增 `ClassicalRuler`、`TriplicitySystem`、`TermSystem`、`DignityOptions`、`TriplicityRulers`、`ClassicalDignity`、`ClassicalDignitySet`、`classical_dignities` 与 `classical_ruler_name`；实现七古典行星的庙、旺、三分、界、十度与陷、弱；三分支持多罗修斯/托勒密体系，界支持埃及/托勒密体系，十度采用迦勒底顺序；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0163](docs/adr/0163-western-essential-dignities.md)；
 - [x] 西洋接纳（Reception）领域：新增 `ReceptionDignity`、`ReceptionOptions`、`Reception`、`MutualReception`、`ReceptionSet`、`receptions` 与 `reception_dignity_name`；实现七古典行星之间按庙、旺、三分、界、十度的有向接纳与互惠接纳；默认不要求相位，可由 `require_aspect` 开启并按 `AspectOrbs` 匹配；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0166](docs/adr/0166-western-receptions.md)；
 - [x] 西洋尊贵评分与宫神星领域：新增 `DignityScore`、`DignityScoreSet`、`dignity_scores`、`SyzygyKind`、`PrenatalSyzygy`、`prenatal_syzygy`、`AlmutenPlaceKind`、`AlmutenPlace`、`AlmutenFigurisSet` 与 `almuten_figuris`；实现 Lilly 尊贵评分、出生前朔望搜索，以及太阳、月亮、上升、福点、朔望五处宫神星；朔望采用月亮黄经；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0167](docs/adr/0167-western-dignity-scores-almuten.md)；
@@ -298,6 +300,10 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - `qizheng::western::profection_at(chart, target_jd_tdb, options)`：
   求目标时刻的年度、月度与日度小限，返回星座、守护星、宫序与起止 TDB；
   不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::zodiacal_releasing(start_jd_tdb,
+  start_longitude_deg, span_years, options)`：从显式起运时刻/黄经求
+  L1/L2 黄道释放周期，含 L2 的 LB；不读取 `Chart`，见
+  [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::classical_dignities(chart, options)`：求七古典
   行星的庙、旺、三分、界、十度与陷、弱；`DignityOptions` 显式选择三分
   与界体系；不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
@@ -640,6 +646,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0166](docs/adr/0166-western-receptions.md)：西洋接纳（Reception）
 - [ADR-0167](docs/adr/0167-western-dignity-scores-almuten.md)：西洋尊贵评分与宫神星
 - [ADR-0168](docs/adr/0168-western-profections-daily.md)：西洋小限日度（每月份十二等分）
+- [ADR-0169](docs/adr/0169-western-zodiacal-releasing.md)：西洋黄道释放基础
 - [ADR-0127](docs/adr/0127-qizheng-star-pattern-ring-tip.md)：七政星格外环标签点击提示
 - [ADR-0128](docs/adr/0128-qizheng-shensha-ring-tip.md)：七政神煞环标签点击提示
 - [ADR-0129](docs/adr/0129-qizheng-flow-shensha-ring-tip.md)：七政流年神煞环标签点击提示

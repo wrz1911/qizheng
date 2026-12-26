@@ -885,6 +885,100 @@ int main() {
                     }
                 }
                 {
+                    const auto fortune =
+                        qizheng::western::part_of_fortune(
+                            *natal);
+                    const auto releasing =
+                        qizheng::western::zodiacal_releasing(
+                            natal->request.jd_tdb,
+                            fortune ? *fortune : 0.0,
+                            25.0);
+                    if (!fortune) {
+                        std::fprintf(
+                            stderr,
+                            "western zodiacal releasing "
+                            "fortune: %s\n",
+                            fortune.error().c_str());
+                        ++failures;
+                    } else if (!releasing) {
+                        std::fprintf(
+                            stderr,
+                            "western zodiacal releasing: %s\n",
+                            releasing.error().c_str());
+                        ++failures;
+                    } else {
+                        const auto fortune_zodiac =
+                            qizheng::western::zodiac_position(
+                                *fortune);
+                        constexpr std::array<double, 12>
+                            kYears = {
+                                15.0, 8.0, 20.0, 25.0,
+                                19.0, 20.0, 8.0, 15.0,
+                                12.0, 27.0, 30.0, 12.0,
+                            };
+                        if (!fortune_zodiac ||
+                            releasing->max_level != 2 ||
+                            !near(
+                                releasing->start_jd_tdb,
+                                natal->request.jd_tdb,
+                                0.0) ||
+                            !near(
+                                releasing->end_jd_tdb,
+                                natal->request.jd_tdb +
+                                    25.0 * 360.0,
+                                1e-9) ||
+                            releasing->start_zodiac.sign !=
+                                fortune_zodiac->sign ||
+                            releasing->periods.empty()) {
+                            std::puts(
+                                "western zodiacal releasing "
+                                "metadata mismatch");
+                            ++failures;
+                        } else {
+                            const auto& first =
+                                releasing->periods.front();
+                            const std::size_t sign =
+                                static_cast<std::size_t>(
+                                    first.sign);
+                            const double expected_end =
+                                std::min(
+                                    natal->request.jd_tdb +
+                                        kYears[sign] * 360.0,
+                                    natal->request.jd_tdb +
+                                        25.0 * 360.0);
+                            if (first.level != 1 ||
+                                first.sign !=
+                                    fortune_zodiac->sign ||
+                                !near(
+                                    first.start_jd_tdb,
+                                    natal->request.jd_tdb,
+                                    0.0) ||
+                                !near(
+                                    first.end_jd_tdb,
+                                    expected_end,
+                                    1e-9) ||
+                                first.children.empty() ||
+                                first.children.front()
+                                        .sign != first.sign ||
+                                !near(
+                                    first.children.front()
+                                        .start_jd_tdb,
+                                    first.start_jd_tdb,
+                                    0.0) ||
+                                !near(
+                                    first.children.back()
+                                        .end_jd_tdb,
+                                    first.end_jd_tdb,
+                                    1e-9)) {
+                                std::puts(
+                                    "western zodiacal "
+                                    "releasing L1/L2 mismatch");
+                                ++failures;
+                            }
+                        }
+                    }
+                }
+                {
                     constexpr std::array<qizheng::Body, 7>
                         kClassicalBodies = {
                             qizheng::Body::Sun,

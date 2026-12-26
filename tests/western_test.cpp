@@ -2232,6 +2232,281 @@ int main() {
     }
 
     {
+        using qizheng::western::ClassicalRuler;
+        using qizheng::western::ZodiacalReleasingOptions;
+        using qizheng::western::ZodiacalReleasingSet;
+        using qizheng::western::ZodiacSign;
+
+        constexpr double kStartJd = 2451545.0;
+        constexpr double kYearDays = 360.0;
+        const std::array<ZodiacSign, 15>
+            kVirgoL2Signs = {
+                ZodiacSign::Virgo, ZodiacSign::Libra,
+                ZodiacSign::Scorpio,
+                ZodiacSign::Sagittarius,
+                ZodiacSign::Capricorn,
+                ZodiacSign::Aquarius,
+                ZodiacSign::Pisces, ZodiacSign::Aries,
+                ZodiacSign::Taurus,
+                ZodiacSign::Gemini,
+                ZodiacSign::Cancer, ZodiacSign::Leo,
+                ZodiacSign::Pisces, ZodiacSign::Aries,
+                ZodiacSign::Taurus,
+            };
+        const std::array<double, 15>
+            kVirgoL2Days = {
+                600.0, 240.0, 450.0, 360.0, 810.0,
+                900.0, 360.0, 450.0, 240.0, 600.0,
+                750.0, 570.0, 360.0, 450.0, 60.0,
+            };
+        const std::array<ClassicalRuler, 15>
+            kVirgoL2Rulers = {
+                ClassicalRuler::Mercury,
+                ClassicalRuler::Venus,
+                ClassicalRuler::Mars,
+                ClassicalRuler::Jupiter,
+                ClassicalRuler::Saturn,
+                ClassicalRuler::Saturn,
+                ClassicalRuler::Jupiter,
+                ClassicalRuler::Mars,
+                ClassicalRuler::Venus,
+                ClassicalRuler::Mercury,
+                ClassicalRuler::Moon,
+                ClassicalRuler::Sun,
+                ClassicalRuler::Jupiter,
+                ClassicalRuler::Mars,
+                ClassicalRuler::Venus,
+            };
+        const auto virgo =
+            qizheng::western::zodiacal_releasing(
+                kStartJd, 150.0, 20.0);
+        if (!virgo) {
+            std::fprintf(
+                stderr, "zodiacal releasing Virgo: %s\n",
+                virgo.error().c_str());
+            ++failures;
+        } else if (
+            !near_abs(virgo->start_jd_tdb,
+                      kStartJd, 0.0) ||
+            !near_abs(virgo->end_jd_tdb,
+                      kStartJd + 20.0 * kYearDays,
+                      1e-9) ||
+            !near_abs(virgo->year_days,
+                      kYearDays, 0.0) ||
+            virgo->max_level != 2 ||
+            virgo->start_zodiac.sign !=
+                ZodiacSign::Virgo ||
+            !near_abs(
+                virgo->start_zodiac.degree_in_sign,
+                0.0, 0.0) ||
+            virgo->periods.size() != 1) {
+            std::puts(
+                "zodiacal releasing Virgo metadata mismatch");
+            ++failures;
+        } else {
+            const auto& root = virgo->periods[0];
+            if (root.level != 1 ||
+                root.sign != ZodiacSign::Virgo ||
+                root.ruler != ClassicalRuler::Mercury ||
+                !near_abs(root.start_jd_tdb,
+                          kStartJd, 0.0) ||
+                !near_abs(root.end_jd_tdb,
+                          kStartJd +
+                              20.0 * kYearDays,
+                          1e-9) ||
+                root.is_loosing_of_the_bond ||
+                root.children.size() != 15) {
+                std::puts(
+                    "zodiacal releasing Virgo L1 mismatch");
+                ++failures;
+            } else {
+                double cursor = root.start_jd_tdb;
+                for (std::size_t index = 0;
+                     index < root.children.size();
+                     ++index) {
+                    const auto& child =
+                        root.children[index];
+                    const bool expected_loosing =
+                        index == 12;
+                    if (child.level != 2 ||
+                        child.sign !=
+                            kVirgoL2Signs[index] ||
+                        child.ruler !=
+                            kVirgoL2Rulers[index] ||
+                        !near_abs(
+                            child.start_jd_tdb,
+                            cursor, 1e-9) ||
+                        !near_abs(
+                            child.end_jd_tdb,
+                            cursor +
+                                kVirgoL2Days[index],
+                            1e-9) ||
+                        child.is_loosing_of_the_bond !=
+                            expected_loosing) {
+                        std::fprintf(
+                            stderr,
+                            "zodiacal releasing Virgo L2 "
+                            "%zu mismatch\n",
+                            index);
+                        ++failures;
+                    }
+                    cursor = child.end_jd_tdb;
+                }
+            }
+        }
+
+        const auto clipped =
+            qizheng::western::zodiacal_releasing(
+                kStartJd, 150.0, 30.0);
+        if (!clipped || clipped->periods.size() != 3) {
+            std::puts(
+                "zodiacal releasing clipped L1 count mismatch");
+            ++failures;
+        } else {
+            const auto& first = clipped->periods[0];
+            const auto& second = clipped->periods[1];
+            const auto& third = clipped->periods[2];
+            if (first.sign != ZodiacSign::Virgo ||
+                second.sign != ZodiacSign::Libra ||
+                third.sign != ZodiacSign::Scorpio ||
+                !near_abs(
+                    second.start_jd_tdb,
+                    kStartJd + 20.0 * kYearDays,
+                    1e-9) ||
+                !near_abs(
+                    third.start_jd_tdb,
+                    kStartJd + 28.0 * kYearDays,
+                    1e-9) ||
+                !near_abs(
+                    third.end_jd_tdb,
+                    kStartJd + 30.0 * kYearDays,
+                    1e-9) ||
+                third.children.size() != 2 ||
+                third.children[0].sign !=
+                    ZodiacSign::Scorpio ||
+                !near_abs(
+                    third.children[0].end_jd_tdb,
+                    third.start_jd_tdb + 450.0,
+                    1e-9) ||
+                third.children[1].sign !=
+                    ZodiacSign::Sagittarius ||
+                !near_abs(
+                    third.children[1].end_jd_tdb,
+                    third.end_jd_tdb, 1e-9)) {
+                std::puts(
+                    "zodiacal releasing clipped L1 mismatch");
+                ++failures;
+            }
+        }
+
+        ZodiacalReleasingOptions level_one;
+        level_one.max_level = 1;
+        const auto l1_only =
+            qizheng::western::zodiacal_releasing(
+                kStartJd, 150.0, 30.0,
+                level_one);
+        if (!l1_only ||
+            l1_only->periods.size() != 3 ||
+            l1_only->max_level != 1 ||
+            !l1_only->periods[0].children.empty() ||
+            !l1_only->periods[1].children.empty() ||
+            !l1_only->periods[2].children.empty()) {
+            std::puts(
+                "zodiacal releasing L1-only mismatch");
+            ++failures;
+        }
+
+        const auto late_degree =
+            qizheng::western::zodiacal_releasing(
+                kStartJd, 179.9, 20.0);
+        if (!late_degree ||
+            late_degree->start_zodiac.sign !=
+                ZodiacSign::Virgo ||
+            !near_abs(
+                late_degree->start_zodiac
+                    .degree_in_sign,
+                29.9, 1e-9) ||
+            late_degree->periods.size() != 1 ||
+            !near_abs(
+                late_degree->periods[0]
+                    .end_jd_tdb,
+                kStartJd + 20.0 * kYearDays,
+                1e-9)) {
+            std::puts(
+                "zodiacal releasing degree shortening "
+                "mismatch");
+            ++failures;
+        }
+
+        ZodiacalReleasingOptions civil;
+        civil.year_days = 365.2422;
+        const auto civil_result =
+            qizheng::western::zodiacal_releasing(
+                kStartJd, 150.0, 20.0, civil);
+        if (!civil_result ||
+            civil_result->periods.size() != 1 ||
+            !near_abs(
+                civil_result->periods[0]
+                    .end_jd_tdb,
+                kStartJd +
+                    20.0 * 365.2422,
+                1e-6) ||
+            !near_abs(
+                civil_result->periods[0]
+                    .children[0]
+                    .end_jd_tdb,
+                kStartJd +
+                    20.0 * (365.2422 / 12.0),
+                1e-6)) {
+            std::puts(
+                "zodiacal releasing custom year mismatch");
+            ++failures;
+        }
+
+        failures += expect_error(
+            "zodiacal releasing non-finite start",
+            qizheng::western::zodiacal_releasing(
+                std::nan(""), 150.0, 20.0));
+        failures += expect_error(
+            "zodiacal releasing non-finite longitude",
+            qizheng::western::zodiacal_releasing(
+                kStartJd, std::nan(""), 20.0));
+        failures += expect_error(
+            "zodiacal releasing zero span",
+            qizheng::western::zodiacal_releasing(
+                kStartJd, 150.0, 0.0));
+        failures += expect_error(
+            "zodiacal releasing non-finite span",
+            qizheng::western::zodiacal_releasing(
+                kStartJd, 150.0, std::nan("")));
+        ZodiacalReleasingOptions zero_year;
+        zero_year.year_days = 0.0;
+        failures += expect_error(
+            "zodiacal releasing zero year",
+            qizheng::western::zodiacal_releasing(
+                kStartJd, 150.0, 20.0,
+                zero_year));
+        ZodiacalReleasingOptions non_finite_year;
+        non_finite_year.year_days = std::nan("");
+        failures += expect_error(
+            "zodiacal releasing non-finite year",
+            qizheng::western::zodiacal_releasing(
+                kStartJd, 150.0, 20.0,
+                non_finite_year));
+        ZodiacalReleasingOptions bad_level;
+        bad_level.max_level = 3;
+        failures += expect_error(
+            "zodiacal releasing invalid level",
+            qizheng::western::zodiacal_releasing(
+                kStartJd, 150.0, 20.0,
+                bad_level));
+        failures += expect_error(
+            "zodiacal releasing overflowing end",
+            qizheng::western::zodiacal_releasing(
+                1e308, 150.0, 1e308));
+    }
+
+    {
         using qizheng::Body;
         using qizheng::western::ClassicalRuler;
         using qizheng::western::DignityOptions;
