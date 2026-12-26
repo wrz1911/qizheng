@@ -71,7 +71,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 三限推运 T I 时间键领域 API（未接入盘面）、
 > 法达主/子周期领域 API（未接入盘面）、
 > 小限年度/月度/日度领域 API（未接入盘面）、
-> 黄道释放 L1..L4 领域 API（未接入盘面）、
+> 黄道释放 L1..L4 与自动起运领域 API（未接入盘面）、
 > 希腊十年基础领域 API（未接入盘面）、
 > 古典尊贵领域 API（未接入盘面）、
 > 接纳领域 API（未接入盘面）、
@@ -158,6 +158,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 西洋小限（Profections）领域：新增 `ProfectionRuler`、`ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、`ProfectionResult`、`profection_at` 与 `profection_ruler_name`；实现年龄 0 起的年度整宫小限、十二等分月度小限、每月份十二等分日度小限、可选起点与顺/逆计数方向；年长默认 365.2422 天且可覆写；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0162](docs/adr/0162-western-profections.md) 与 [ADR-0168](docs/adr/0168-western-profections-daily.md)；
 - [x] 西洋黄道释放（Zodiacal Releasing）基础领域：新增 `ZodiacalReleasingOptions`、`ZodiacalReleasingPeriod`、`ZodiacalReleasingSet` 与 `zodiacal_releasing`；实现显式起运时间/黄经的 L1/L2、十二星座小年表、211 单位满圈后的 LB、末段截断、`max_level` 1/2 与 360 天或自定义年长；不改 `Chart`、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0169](docs/adr/0169-western-zodiacal-releasing.md)；
 - [x] 西洋黄道释放 L3/L4 深层：`max_level` 扩展到 1..4；L2/L3/L4 递归子周期，各层沿用十二星座小年、211 单位 LB、对宫跳转与末段截断；默认仍为 2，L1/L2 结果不变；`max_level=5` 报错；不改 `Chart`、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0178](docs/adr/0178-western-zodiacal-releasing-deeper-levels.md)；
+- [x] 西洋黄道释放自动起运：新增 `zodiacal_releasing_from_chart(chart, lot, span_years, options)`；起运时刻取本命 TDB，福点复用 `part_of_fortune`，精神点取福点关于上升点的镜像；福点与精神点同星座且从精神点起运时，生效起点前移 30°；`lot` 只接受 Fortune/Spirit；不改 `Chart`、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0179](docs/adr/0179-western-zodiacal-releasing-lot-start.md)；
 - [x] 西洋希腊十年（Decennials）基础领域：新增 `DecennialsOptions`、`DecennialsPeriod`、`DecennialsSet` 与 `decennials`；实现由本命七曜黄经与太阳高度判定的昼夜序列、光体起算、129 个月 L1 主周期、L2 小年月数、七主周期循环与末段截断、`max_level` 1/2 与 360 天或自定义分配年；不改 `Chart`、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0170](docs/adr/0170-western-decennials.md)；
 - [x] 西洋相位格局基础领域：新增 `AspectPatternKind`、`AspectPattern`、`AspectPatternOptions`、`AspectPatternSet`、`aspect_patterns` 与 `aspect_pattern_name`；实现十曜黄经上的大三角、T 三角、大十字、Yod、风筝、神秘矩形与同星座星群，各相位容许度独立（默认六合 5°、刑/拱/冲 6°、梅花 3°）并可覆盖；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0171](docs/adr/0171-western-aspect-patterns.md)；
 - [x] 太阳出没与行星时领域：在 `qizheng/planetary_hours.hpp`（`qizheng_ephemeris` 目标）新增 `Weekday`、`SolarTimesOptions`、`SolarDayTimes`、`PlanetaryHour`、`PlanetaryHoursSet`、`weekday_name`、`solar_day_times` 与 `planetary_hours`；实现太阳日出/日落/下一次日出/上中天与 24 个不等长行星时（含日主与当前时）；默认太阳高度阈值 -0.8333° 可覆盖；需链接 `Qizheng::Ephemeris` 或 `Qizheng::Full`；不改 `Chart`、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0172](docs/adr/0172-western-planetary-hours.md)；
@@ -343,6 +344,10 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - `qizheng::western::zodiacal_releasing(start_jd_tdb,
   start_longitude_deg, span_years, options)`：从显式起运时刻/黄经求
   L1..L4 黄道释放周期，含各层 LB，默认到 L2；不读取 `Chart`，见
+  [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::zodiacal_releasing_from_chart(chart, lot,
+  span_years, options)`：由本命时刻与福点/精神点自动起运；福点与精神点
+  同星座且从精神点起运时，生效起点前移 30°；不实现峰值/角宫，见
   [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::decennials(chart, span_years, options)`：由本命盘
   求 L1/L2 希腊十年周期，含光体起算的七曜序列与 129 个月主周期；
@@ -708,6 +713,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0176](docs/adr/0176-western-relocation-chart.md)：西洋重置盘
 - [ADR-0177](docs/adr/0177-western-davison-chart.md)：西洋戴维森时空盘
 - [ADR-0178](docs/adr/0178-western-zodiacal-releasing-deeper-levels.md)：西洋黄道释放 L3/L4
+- [ADR-0179](docs/adr/0179-western-zodiacal-releasing-lot-start.md)：西洋黄道释放福点/精神点自动起运
 - [ADR-0127](docs/adr/0127-qizheng-star-pattern-ring-tip.md)：七政星格外环标签点击提示
 - [ADR-0128](docs/adr/0128-qizheng-shensha-ring-tip.md)：七政神煞环标签点击提示
 - [ADR-0129](docs/adr/0129-qizheng-flow-shensha-ring-tip.md)：七政流年神煞环标签点击提示

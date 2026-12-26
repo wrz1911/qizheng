@@ -2665,6 +2665,212 @@ int main() {
 
     {
         using qizheng::Body;
+        using qizheng::western::LotKind;
+        using qizheng::western::ZodiacalReleasingOptions;
+
+        constexpr double kNatalJd = 2451545.0;
+        const qizheng::western::ChartRequest request{
+            kNatalJd, kNatalJd, kNatalJd,
+            qizheng::GeoLocation{0.0, 0.0}};
+        constexpr std::array<Body, 10> kBodies = {
+            Body::Sun,     Body::Moon,   Body::Mercury,
+            Body::Venus,   Body::Mars,   Body::Jupiter,
+            Body::Saturn,  Body::Uranus, Body::Neptune,
+            Body::Pluto,
+        };
+        const auto make_chart = [&](double gast_deg,
+                                    double moon_longitude_deg) {
+            qizheng::western::Chart chart{
+                request,
+                qizheng::EarthOrientation{
+                    0.0, gast_deg, 23.4392911},
+                qizheng::western::Angles{100.0, 10.0},
+                qizheng::western::HouseCusps{},
+                {},
+                {}};
+            for (std::size_t index = 0;
+                 index < kBodies.size(); ++index) {
+                chart.bodies[index].body =
+                    kBodies[index];
+                chart.bodies[index].ecliptic
+                    .longitude_deg =
+                    static_cast<double>(index) *
+                    10.0;
+                chart.bodies[index].ecliptic
+                    .latitude_deg = 0.0;
+            }
+            chart.bodies[0].ecliptic.longitude_deg =
+                0.0;
+            chart.bodies[1].ecliptic.longitude_deg =
+                moon_longitude_deg;
+            return chart;
+        };
+        const auto day_different =
+            make_chart(0.0, 90.0);
+        const auto day_same =
+            make_chart(0.0, 10.0);
+        const auto night_different =
+            make_chart(180.0, 90.0);
+        const auto night_same =
+            make_chart(180.0, 10.0);
+
+        const auto check_auto_start =
+            [&](const char* label,
+                const qizheng::western::Chart& chart,
+                LotKind lot,
+                double expected_longitude) {
+                const auto automatic =
+                    qizheng::western::
+                        zodiacal_releasing_from_chart(
+                            chart, lot, 20.0);
+                const auto direct =
+                    qizheng::western::zodiacal_releasing(
+                        kNatalJd, expected_longitude,
+                        20.0);
+                const auto zodiac =
+                    qizheng::western::zodiac_position(
+                        expected_longitude);
+                if (!automatic || !direct || !zodiac ||
+                    !near_abs(automatic->start_jd_tdb,
+                              kNatalJd, 0.0) ||
+                    !near_abs(automatic->end_jd_tdb,
+                              direct->end_jd_tdb,
+                              1e-9) ||
+                    automatic->start_zodiac.sign !=
+                        zodiac->sign ||
+                    !near_abs(
+                        automatic->start_zodiac
+                            .degree_in_sign,
+                        zodiac->degree_in_sign,
+                        1e-9) ||
+                    automatic->periods.size() !=
+                        direct->periods.size() ||
+                    automatic->periods.empty() ||
+                    automatic->periods.front().sign !=
+                        direct->periods.front().sign ||
+                    !near_abs(
+                        automatic->periods.front()
+                            .start_jd_tdb,
+                        direct->periods.front()
+                            .start_jd_tdb,
+                        0.0) ||
+                    !near_abs(
+                        automatic->periods.front()
+                            .end_jd_tdb,
+                        direct->periods.front()
+                            .end_jd_tdb,
+                        1e-9)) {
+                    std::fprintf(
+                        stderr,
+                        "%s auto start mismatch\n",
+                        label);
+                    ++failures;
+                }
+            };
+        check_auto_start(
+            "day different lots fortune",
+            day_different, LotKind::Fortune, 190.0);
+        check_auto_start(
+            "day different lots spirit",
+            day_different, LotKind::Spirit, 10.0);
+        check_auto_start(
+            "day same-sign fortune",
+            day_same, LotKind::Fortune, 110.0);
+        check_auto_start(
+            "day same-sign spirit",
+            day_same, LotKind::Spirit, 120.0);
+        check_auto_start(
+            "night different lots fortune",
+            night_different, LotKind::Fortune, 10.0);
+        check_auto_start(
+            "night different lots spirit",
+            night_different, LotKind::Spirit, 190.0);
+        check_auto_start(
+            "night same-sign fortune",
+            night_same, LotKind::Fortune, 90.0);
+        check_auto_start(
+            "night same-sign spirit",
+            night_same, LotKind::Spirit, 140.0);
+
+        failures += expect_error(
+            "zodiacal releasing from chart unsupported lot",
+            qizheng::western::
+                zodiacal_releasing_from_chart(
+                    day_same, LotKind::Eros, 20.0));
+        failures += expect_error(
+            "zodiacal releasing from chart unknown lot",
+            qizheng::western::
+                zodiacal_releasing_from_chart(
+                    day_same,
+                    static_cast<LotKind>(99), 20.0));
+        auto missing_sun = day_same;
+        missing_sun.bodies[0].body = Body::Earth;
+        failures += expect_error(
+            "zodiacal releasing from chart missing Sun",
+            qizheng::western::
+                zodiacal_releasing_from_chart(
+                    missing_sun, LotKind::Fortune,
+                    20.0));
+        auto missing_moon = day_same;
+        missing_moon.bodies[1].body = Body::Earth;
+        failures += expect_error(
+            "zodiacal releasing from chart missing Moon",
+            qizheng::western::
+                zodiacal_releasing_from_chart(
+                    missing_moon, LotKind::Spirit,
+                    20.0));
+        auto non_finite_ascendant = day_same;
+        non_finite_ascendant.angles.ascendant_deg =
+            std::nan("");
+        failures += expect_error(
+            "zodiacal releasing from chart non-finite ascendant",
+            qizheng::western::
+                zodiacal_releasing_from_chart(
+                    non_finite_ascendant,
+                    LotKind::Fortune, 20.0));
+        auto invalid_orientation = day_same;
+        invalid_orientation.orientation
+            .true_obliquity_deg = 0.0;
+        failures += expect_error(
+            "zodiacal releasing from chart invalid orientation",
+            qizheng::western::
+                zodiacal_releasing_from_chart(
+                    invalid_orientation,
+                    LotKind::Spirit, 20.0));
+        auto invalid_location = day_same;
+        invalid_location.request.location
+            .longitude_deg = std::nan("");
+        failures += expect_error(
+            "zodiacal releasing from chart invalid location",
+            qizheng::western::
+                zodiacal_releasing_from_chart(
+                    invalid_location,
+                    LotKind::Fortune, 20.0));
+        auto invalid_time = day_same;
+        invalid_time.request.jd_tdb = std::nan("");
+        failures += expect_error(
+            "zodiacal releasing from chart non-finite time",
+            qizheng::western::
+                zodiacal_releasing_from_chart(
+                    invalid_time, LotKind::Fortune,
+                    20.0));
+        failures += expect_error(
+            "zodiacal releasing from chart zero span",
+            qizheng::western::
+                zodiacal_releasing_from_chart(
+                    day_same, LotKind::Fortune, 0.0));
+        ZodiacalReleasingOptions bad_level;
+        bad_level.max_level = 5;
+        failures += expect_error(
+            "zodiacal releasing from chart invalid level",
+            qizheng::western::
+                zodiacal_releasing_from_chart(
+                    day_same, LotKind::Fortune,
+                    20.0, bad_level));
+    }
+
+    {
+        using qizheng::Body;
         using qizheng::western::ClassicalRuler;
         using qizheng::western::DecennialsOptions;
 

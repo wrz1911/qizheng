@@ -522,9 +522,18 @@ ctest --test-dir build-app --output-on-failure
   1..4；L2/L3/L4 递归子周期，L3/L4 单位依次为 `year_days / 144` 与
   `year_days / 1728`；每层从父星座起按黄道顺序，父周期超过 211 个该层
   子单位时跳对宫并标记 LB，末段截断；默认仍为 2，L1/L2 结果不变；
-  `max_level` 不在 1..4 时返回错误；不实现峰值/角宫、Fortune/Spirit
-  自动起运、同宫前移或解释层；见
+  `max_level` 不在 1..4 时返回错误；不实现峰值/角宫或解释层；见
   [ADR-0178](docs/adr/0178-western-zodiacal-releasing-deeper-levels.md)；
+- 已实现西洋黄道释放自动起运：新增
+  `zodiacal_releasing_from_chart(chart, lot, span_years, options)`；
+  起运时刻取本命 TDB；`lot` 只接受 `LotKind::Fortune` 或
+  `LotKind::Spirit`；福点沿用 `part_of_fortune`，精神点取
+  `2 × 上升 − 福点` 的镜像；福点与精神点同星座且从精神点起运时，
+  生效起点前移 30°（下一星座、保留度数），福点不动；其余年长/跨度/
+  层级与周期结构沿用 `zodiacal_releasing`；非法 lot、缺日月/上升点、
+  非法地球定向/地点/本命时间、跨度/年长/层级非法或终点溢出返回错误；
+  不实现峰值/角宫、任意点自动起运、其他同宫变体或解释层；见
+  [ADR-0179](docs/adr/0179-western-zodiacal-releasing-lot-start.md)；
 - 已实现西洋希腊十年（Decennials）基础领域：新增 `DecennialsOptions`、
   `DecennialsPeriod`、`DecennialsSet` 与 `decennials`；实现由本命七曜
   黄经与太阳高度判定的昼夜序列、昼生太阳/夜生月亮起算、129 个月 L1
@@ -834,7 +843,7 @@ ctest --test-dir build-app --output-on-failure
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星、小行星、ACG 与主限；宫制、相位/容许度、
   交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度/日度、
-  黄道释放 L1..L4、希腊十年 L1/L2、相位格局、太阳出没/行星时（星历目标）、
+  黄道释放 L1..L4 与自动起运、希腊十年 L1/L2、相位格局、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I 时间键（领域层）、
   重置盘（领域层）、戴维森时空盘（领域层）、
   古典尊贵、评分与宫神星、接纳、映点与赤纬核心
@@ -868,10 +877,11 @@ ctest --test-dir build-app --output-on-failure
 - 西洋小限已有独立领域 API（ADR-0162、ADR-0168）：年度/月度/每月份
   十二等分日度、可选起点、顺/逆方向；尚未接入应用盘面或 LAP，时度、
   其他日度法、太阳返照年界/月界、其他月度口径与中世纪小限未实现；
-- 西洋黄道释放已有独立领域 API（ADR-0169、ADR-0178）：显式起运时间/
-  黄经的 L1..L4、逐层 LB 与末段截断、360 天或自定义年长；尚未接入
-  `Chart`、现有相位表、盘面或 LAP；不包含峰值/角宫、Fortune/Spirit 或
-  任意点自动起运、同宫前移、其他小年表或解释文本；
+- 西洋黄道释放已有独立领域 API（ADR-0169、ADR-0178、ADR-0179）：
+  显式起运时间/黄经的 L1..L4、逐层 LB 与末段截断、福点/精神点自动
+  起运与精神点同宫前移、360 天或自定义年长；尚未接入 `Chart`、现有
+  相位表、盘面或 LAP；不包含峰值/角宫、任意点自动起运、其他同宫
+  变体、其他小年表或解释文本；
 - 西洋希腊十年基础已有独立领域 API（ADR-0170）：由本命七曜与太阳高度
   判定的昼夜/黄经序列、129 个月 L1、L2 小年月数、末段截断与 360 天或
   自定义分配年；尚未接入盘面或 LAP；不包含 L3/L4、其他起算约定、
@@ -975,6 +985,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **黄道释放自动起运（Zodiacal Releasing Lot Start）（2026-12-27，已实现）**：
+  ADR-0169/0178 的周期接口只接受显式起运时刻与黄经。公开传统从福点或
+  精神点起运；福点与精神点互为关于上升点的镜像，`精神点 = 2 × 上升 −
+  福点`（与昼/夜公式等价）；另有同宫规则：福点与精神点同星座时，从
+  精神点起运需把精神点前移一个星座，福点不动。本轮新增
+  `zodiacal_releasing_from_chart(chart, lot, span_years, options)`，起运
+  时刻取本命 TDB，`lot` 只接受 Fortune/Spirit，福点沿用
+  `part_of_fortune`，精神点用镜像公式；同宫且从精神点起运时生效起点
+  前移 30°（保留度数）；其余使用既有 L1..L4 周期与选项。桩测试覆盖
+  昼/夜、异宫/同宫四组与错误路径；真实 DE440s 与直接起运比对。
+  峰值/角宫未实现：公开资料对“四角均为峰值”与“仅第十宫为峰值”有
+  不同用法，留待单独决定。来源：
+  [The Lots of Fortune and Spirit in Vettius Valens](https://works.hcommons.org/records/qz3w6-4kr29/files/paper.pdf?download=1)、
+  [ZR: Sources, Reconstruction, and Contested Points](https://github.com/katelouie/stellium/blob/4df853d127b85f9689e0c384ac9c68448f9684f4/docs/methodology/research/zodiacal-releasing.md)
+  与 [Vettius Valens, Anthology Book IV](https://ia803105.us.archive.org/24/items/livingsignsii/Vettius%20Valens%20Book%20IV_text.pdf)；
+  本仓库只按公开规则自行实现，未复制其代码、数据表、字符串表或资源。
+  决定见 [ADR-0179](docs/adr/0179-western-zodiacal-releasing-lot-start.md)
+  与 `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过。
 - **黄道释放 L3/L4（Zodiacal Releasing Deeper Levels）（2026-12-27，已实现）**：
   ADR-0169 的基础实现只到 L2。公开资料把黄道释放描述为 L1/L2/L3/L4
   四级递归：L1 以年、L2 以月、L3 以日、L4 更细；每一层从父周期所在
@@ -1511,7 +1540,7 @@ ctest --test-dir build-app --output-on-failure
   这些资料只当功能清单和行为边界，不复制其反编译代码、字符串表、数据表
   或资源；须用公开标准/传统规则/公开星表自实现，沿用无 SWE、JPL DE 与
   现有许可链。优先级建议：P0 宫制、相位/容许度、交点/莉莉丝、时区/城市
-  库；P1 小限时度/其他日度法/中世纪、黄道释放峰值/自动起运、希腊十年扩展、
+  库；P1 小限时度/其他日度法/中世纪、黄道释放峰值/角宫、希腊十年扩展、
   其余古典参数；行星时与升落领域已补齐，待接入盘面/LAP 与精化；
   P2 三限盘与相位搜索（T I 时间键已有）、时空盘页面（戴维森领域 API
   已有）/马盘/重置盘页面（领域 API 已有）/独立天象/主限/泛音、恒星、
@@ -4367,4 +4396,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0176](docs/adr/0176-western-relocation-chart.md)
 - [ADR-0177](docs/adr/0177-western-davison-chart.md)
 - [ADR-0178](docs/adr/0178-western-zodiacal-releasing-deeper-levels.md)
+- [ADR-0179](docs/adr/0179-western-zodiacal-releasing-lot-start.md)
 - [NOTICE.md](NOTICE.md)

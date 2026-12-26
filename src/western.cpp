@@ -2675,6 +2675,55 @@ zodiacal_releasing(double start_jd_tdb,
     return result;
 }
 
+std::expected<ZodiacalReleasingSet, std::string>
+zodiacal_releasing_from_chart(
+    const Chart& chart,
+    LotKind lot,
+    double span_years,
+    const ZodiacalReleasingOptions& options) {
+    if (lot != LotKind::Fortune &&
+        lot != LotKind::Spirit) {
+        return std::unexpected(
+            "zodiacal releasing from chart supports only "
+            "Fortune or Spirit");
+    }
+    const auto fortune = part_of_fortune(chart);
+    if (!fortune) {
+        return std::unexpected(
+            "zodiacal releasing from chart: " +
+            fortune.error());
+    }
+    double start_longitude = *fortune;
+    if (lot == LotKind::Spirit) {
+        start_longitude = normalize_degrees(
+            2.0 * chart.angles.ascendant_deg - *fortune);
+        const auto fortune_zodiac =
+            zodiac_position(*fortune);
+        const auto spirit_zodiac =
+            zodiac_position(start_longitude);
+        if (!fortune_zodiac || !spirit_zodiac) {
+            return std::unexpected(
+                "zodiacal releasing from chart: "
+                "invalid lot zodiac");
+        }
+        if (fortune_zodiac->sign ==
+            spirit_zodiac->sign) {
+            start_longitude =
+                normalize_degrees(
+                    start_longitude + 30.0);
+        }
+    }
+    const auto result = zodiacal_releasing(
+        chart.request.jd_tdb, start_longitude,
+        span_years, options);
+    if (!result) {
+        return std::unexpected(
+            "zodiacal releasing from chart: " +
+            result.error());
+    }
+    return result;
+}
+
 std::expected<DecennialsSet, std::string>
 decennials(const Chart& chart,
            double span_years,

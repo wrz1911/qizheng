@@ -1020,6 +1020,26 @@ zodiacal_releasing(double start_jd_tdb,
                    double span_years,
                    const ZodiacalReleasingOptions& options = {});
 
+/// 由本命盘自动起运黄道释放（福点或精神点）。
+///
+/// 起运时刻取 `chart.request.jd_tdb`。`lot` 只接受 `LotKind::Fortune`
+/// 或 `LotKind::Spirit`；福点由 `part_of_fortune` 求，精神点取福点关于
+/// 上升点的镜像（`2 × 上升 − 福点`，等价于昼生上升+日−月、夜生
+/// 上升+月−日）。按传统同宫规则，若福点与精神点同星座且 `lot` 为
+/// Spirit，生效起运黄经前移 30°（下一星座、保留度数）；福点不移动。
+/// 结果中的 `start_zodiac` 即生效起运星座/度数。
+///
+/// 不实现峰值/角宫标记、任意点自动起运、其他同宫变体、解释文本、
+/// 盘面或 LAP。`lot` 非法、缺日月/上升点、地球定向/地点/时间/跨度/
+/// 年长/层级非法或终点溢出时返回错误；基础周期与福点错误带
+/// `zodiacal releasing from chart` 上下文。
+[[nodiscard]] std::expected<ZodiacalReleasingSet, std::string>
+zodiacal_releasing_from_chart(
+    const Chart& chart,
+    LotKind lot,
+    double span_years,
+    const ZodiacalReleasingOptions& options = {});
+
 /// 希腊十年（Decennials）选项。
 ///
 /// `year_days` 为分配年天数，默认 360 天的古典口径；一月为

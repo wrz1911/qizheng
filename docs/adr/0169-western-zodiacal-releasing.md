@@ -18,7 +18,8 @@
 
 > 后续扩展：[ADR-0178](0178-western-zodiacal-releasing-deeper-levels.md)
 > 将 `max_level` 扩展到 1..4，增加 L3/L4 递归周期、各级 LB 与截断；
-> 默认层级与 L1/L2 语义不变。
+> 默认层级与 L1/L2 语义不变；[ADR-0179](0179-western-zodiacal-releasing-lot-start.md)
+> 增加福点/精神点自动起运与精神点同宫前移。
 
 ## 背景
 

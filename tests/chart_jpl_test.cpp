@@ -1341,6 +1341,95 @@ int main() {
                                     ++failures;
                                 }
                             }
+
+                            const double spirit_raw =
+                                normalize_degrees(
+                                    2.0 *
+                                        natal->angles
+                                            .ascendant_deg -
+                                    *fortune);
+                            const auto spirit_zodiac =
+                                qizheng::western::zodiac_position(
+                                    spirit_raw);
+                            const bool same_sign =
+                                spirit_zodiac &&
+                                fortune_zodiac->sign ==
+                                    spirit_zodiac->sign;
+                            const double spirit_start =
+                                same_sign
+                                    ? normalize_degrees(
+                                          spirit_raw + 30.0)
+                                    : spirit_raw;
+                            const auto spirit_start_zodiac =
+                                qizheng::western::zodiac_position(
+                                    spirit_start);
+                            const auto fortune_auto =
+                                qizheng::western::
+                                    zodiacal_releasing_from_chart(
+                                        *natal,
+                                        qizheng::western::
+                                            LotKind::Fortune,
+                                        25.0);
+                            const auto spirit_auto =
+                                qizheng::western::
+                                    zodiacal_releasing_from_chart(
+                                        *natal,
+                                        qizheng::western::
+                                            LotKind::Spirit,
+                                        25.0);
+                            const auto spirit_direct =
+                                qizheng::western::zodiacal_releasing(
+                                    natal->request.jd_tdb,
+                                    spirit_start, 25.0);
+                            if (!fortune_auto || !spirit_auto ||
+                                !spirit_start_zodiac ||
+                                !spirit_direct ||
+                                !near(
+                                    fortune_auto->start_jd_tdb,
+                                    natal->request.jd_tdb,
+                                    0.0) ||
+                                !near(
+                                    spirit_auto->start_jd_tdb,
+                                    natal->request.jd_tdb,
+                                    0.0) ||
+                                fortune_auto->start_zodiac.sign !=
+                                    fortune_zodiac->sign ||
+                                !near(
+                                    fortune_auto->start_zodiac
+                                        .degree_in_sign,
+                                    fortune_zodiac
+                                        ->degree_in_sign,
+                                    1e-9) ||
+                                spirit_auto->start_zodiac.sign !=
+                                    spirit_start_zodiac->sign ||
+                                !near(
+                                    spirit_auto->start_zodiac
+                                        .degree_in_sign,
+                                    spirit_start_zodiac
+                                        ->degree_in_sign,
+                                    1e-9) ||
+                                fortune_auto->periods.empty() ||
+                                spirit_auto->periods.empty() ||
+                                fortune_auto->periods.front()
+                                        .sign !=
+                                    fortune_zodiac->sign ||
+                                spirit_auto->periods.front()
+                                        .sign !=
+                                    spirit_start_zodiac->sign ||
+                                !near(
+                                    fortune_auto->end_jd_tdb,
+                                    releasing->end_jd_tdb,
+                                    1e-9) ||
+                                !near(
+                                    spirit_auto->end_jd_tdb,
+                                    spirit_direct->end_jd_tdb,
+                                    1e-9)) {
+                                std::puts(
+                                    "western zodiacal "
+                                    "releasing auto-start "
+                                    "mismatch");
+                                ++failures;
+                            }
                         }
                     }
                 }
