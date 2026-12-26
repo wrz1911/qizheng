@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdio>
@@ -385,10 +386,6 @@ int main() {
                    qizheng::EarthlyBranch::Zi);
         set_palace(neutral, qizheng::ChartBody::JiDu,
                    qizheng::EarthlyBranch::Wu);
-        if (!qizheng::star_patterns(neutral).empty()) {
-            std::puts("neutral chart unexpectedly matched star patterns");
-            ++failures;
-        }
 
         const std::array<std::string_view, 144> kNames = {
             "七政入垣", "五星随月", "五曜环阳", "五曜连珠", "五曜随阳",
@@ -437,6 +434,16 @@ int main() {
             "风雷相博",
             "风雷鼓舞",
         };
+        for (const qizheng::StarPatternMatch& hit :
+             qizheng::star_patterns(neutral)) {
+            if (std::find(kNames.begin(), kNames.end(), hit.name) !=
+                kNames.end()) {
+                std::puts(
+                    "neutral chart unexpectedly matched named star patterns");
+                ++failures;
+                break;
+            }
+        }
         constexpr std::array<std::string_view, 58> kAuspicious = {
             "七政入垣", "出干入巽", "四余独步", "土日合照",
             "土荧相会", "太白居垣", "岁星居垣", "日东月西",
@@ -1382,9 +1389,20 @@ int main() {
             bool ordered = true;
             bool nature_ok = true;
             for (const qizheng::StarPatternMatch& hit : hits) {
-                if (hit.name.starts_with("日月拱") ||
-                    hit.name.starts_with("日月夹")) {
-                    // 参数化展开由后面的十二宫用例单独核对，
+                const bool parameterized_name =
+                    hit.name.starts_with("日月拱") ||
+                    hit.name.starts_with("日月夹") ||
+                    hit.name.starts_with("命临") ||
+                    hit.name.starts_with("命居") ||
+                    hit.name.starts_with("命入") ||
+                    hit.name.starts_with("身居") ||
+                    hit.name.starts_with("身临") ||
+                    hit.name.starts_with("身入");
+                const bool named_entry =
+                    std::find(kNames.begin(), kNames.end(), hit.name) !=
+                    kNames.end();
+                if (parameterized_name && !named_entry) {
+                    // 参数化展开由后面的专项用例单独核对，
                     // 不计入 144 条命名条目的固定顺序与分类断言。
                     if (hit.rule.empty()) {
                         ordered = false;
@@ -1777,6 +1795,129 @@ int main() {
                      qizheng::star_patterns(not_straddling))
                      .empty()) {
                 std::puts("non-straddling sun-moon matched expansion");
+                ++failures;
+            }
+        }
+        {
+            struct RulerHouseCase {
+                qizheng::House house;
+                std::string_view life_name;
+                std::string_view self_name;
+                qizheng::StarPatternNature nature;
+            };
+            constexpr std::array<RulerHouseCase, 11>
+                ruler_house_cases = {{
+                    {qizheng::House::Wealth, "命临财帛", "身居财帛",
+                     qizheng::StarPatternNature::Auspicious},
+                    {qizheng::House::Property, "命临田宅", "身居田宅",
+                     qizheng::StarPatternNature::Auspicious},
+                    {qizheng::House::Career, "命临官禄", "身居官禄",
+                     qizheng::StarPatternNature::Auspicious},
+                    {qizheng::House::Fortune, "命临福德", "身居福德",
+                     qizheng::StarPatternNature::Auspicious},
+                    {qizheng::House::Spouse, "命临妻位", "身居妻妾",
+                     qizheng::StarPatternNature::Auspicious},
+                    {qizheng::House::Children, "命临子位", "身居男女",
+                     qizheng::StarPatternNature::Auspicious},
+                    {qizheng::House::Servants, "命居奴仆", "身入奴宫",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {qizheng::House::Health, "命临疾厄", "身临疾厄",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {qizheng::House::Travel, "命居迁移", "身居迁移",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {qizheng::House::Siblings, "命入闲极", "身居兄弟",
+                     qizheng::StarPatternNature::Inauspicious},
+                    {qizheng::House::Appearance, "命临相貌", "身居相貌",
+                     qizheng::StarPatternNature::Inauspicious},
+                }};
+            const auto collect_ruler_names =
+                [&](const std::vector<qizheng::StarPatternMatch>& hits,
+                    bool life) {
+                    std::vector<std::string_view> names;
+                    for (const qizheng::StarPatternMatch& hit : hits) {
+                        for (const RulerHouseCase& item :
+                             ruler_house_cases) {
+                            const std::string_view expected =
+                                life ? item.life_name : item.self_name;
+                            if (hit.name == expected) {
+                                names.push_back(hit.name);
+                                break;
+                            }
+                        }
+                    }
+                    return names;
+                };
+            const auto has_nature =
+                [](const std::vector<qizheng::StarPatternMatch>& hits,
+                   std::string_view name,
+                   qizheng::StarPatternNature nature) {
+                    for (const qizheng::StarPatternMatch& hit : hits) {
+                        if (hit.name == name) {
+                            return hit.nature == nature;
+                        }
+                    }
+                    return false;
+                };
+            for (const RulerHouseCase& item : ruler_house_cases) {
+                const auto target = qizheng::branch_of_house(
+                    item.house, qizheng::EarthlyBranch::Zi);
+                if (!target) {
+                    std::puts("ruler house target missing");
+                    ++failures;
+                    continue;
+                }
+                qizheng::Chart life_chart = neutral;
+                life_chart.life.palace = qizheng::EarthlyBranch::Zi;
+                life_chart.self.palace = qizheng::EarthlyBranch::Yin;
+                set_palace(life_chart, qizheng::ChartBody::Saturn,
+                           *target);
+                set_palace(life_chart, qizheng::ChartBody::Jupiter,
+                           qizheng::EarthlyBranch::Zi);
+                const auto life_hits =
+                    qizheng::star_patterns(life_chart);
+                const auto life_names =
+                    collect_ruler_names(life_hits, true);
+                if (life_names.size() != 1 ||
+                    life_names[0] != item.life_name ||
+                    !has_nature(life_hits, item.life_name,
+                                item.nature) ||
+                    !collect_ruler_names(life_hits, false).empty()) {
+                    std::puts("life-ruler house pattern mismatch");
+                    ++failures;
+                }
+
+                qizheng::Chart self_chart = neutral;
+                self_chart.life.palace = qizheng::EarthlyBranch::Zi;
+                self_chart.self.palace = qizheng::EarthlyBranch::Yin;
+                set_palace(self_chart, qizheng::ChartBody::Saturn,
+                           qizheng::EarthlyBranch::Zi);
+                set_palace(self_chart, qizheng::ChartBody::Jupiter,
+                           *target);
+                const auto self_hits =
+                    qizheng::star_patterns(self_chart);
+                const auto self_names =
+                    collect_ruler_names(self_hits, false);
+                if (self_names.size() != 1 ||
+                    self_names[0] != item.self_name ||
+                    !has_nature(self_hits, item.self_name,
+                                item.nature) ||
+                    !collect_ruler_names(self_hits, true).empty()) {
+                    std::puts("self-ruler house pattern mismatch");
+                    ++failures;
+                }
+            }
+            qizheng::Chart no_ruler_move = neutral;
+            no_ruler_move.life.palace = qizheng::EarthlyBranch::Zi;
+            no_ruler_move.self.palace = qizheng::EarthlyBranch::Yin;
+            set_palace(no_ruler_move, qizheng::ChartBody::Saturn,
+                       qizheng::EarthlyBranch::Zi);
+            set_palace(no_ruler_move, qizheng::ChartBody::Jupiter,
+                       qizheng::EarthlyBranch::Zi);
+            const auto no_move_hits =
+                qizheng::star_patterns(no_ruler_move);
+            if (!collect_ruler_names(no_move_hits, true).empty() ||
+                !collect_ruler_names(no_move_hits, false).empty()) {
+                std::puts("stationary rulers matched house expansion");
                 ++failures;
             }
         }
@@ -2862,6 +3003,17 @@ int main() {
                 while (index < kNames.size() &&
                        kNames[index] != hit.name) {
                     ++index;
+                }
+                if (index == kNames.size() &&
+                    (hit.name.starts_with("日月拱") ||
+                     hit.name.starts_with("日月夹") ||
+                     hit.name.starts_with("命临") ||
+                     hit.name.starts_with("命居") ||
+                     hit.name.starts_with("命入") ||
+                     hit.name.starts_with("身居") ||
+                     hit.name.starts_with("身临") ||
+                     hit.name.starts_with("身入"))) {
+                    continue;
                 }
                 if (index == kNames.size() ||
                     static_cast<int>(index) <= previous) {

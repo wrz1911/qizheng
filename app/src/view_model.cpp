@@ -74,7 +74,7 @@ inline constexpr std::array<std::string_view, 6>
     constexpr std::string_view kContinuation = "　　　";
     std::array<std::string, kLineCount> lines{};
     if (names.empty()) {
-        lines[0] = "星格：无命中（144 条命名规则与日月拱夹展开）";
+        lines[0] = "星格：无命中（144 条命名规则与参数化展开）";
         return lines;
     }
     std::array<std::vector<std::string_view>, 3> groups;

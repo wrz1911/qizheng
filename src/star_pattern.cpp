@@ -505,6 +505,36 @@ constexpr std::array<SunMoonHouseTarget, 12> kSunMoonHouseTargets = {{
      StarPatternNature::Inauspicious},
 }};
 
+/// GoodStar 参数化条目“命入某宫”“身居某宫”的宫位展开。
+/// 命主、身主分别取命宫、身宫宫支的宫主星；名称取 Java 展开与
+/// GoodStar 忌格名称，身宫在兄弟宫沿用既有的“身居兄弟”避免与
+/// 命名条目“身居闲极”重名。
+struct RulerHouseTarget {
+    House house;
+    std::string_view life_name;
+    std::string_view self_name;
+    StarPatternNature nature;
+};
+
+constexpr std::array<RulerHouseTarget, 11> kRulerHouseTargets = {{
+    {House::Wealth, "命临财帛", "身居财帛", StarPatternNature::Auspicious},
+    {House::Property, "命临田宅", "身居田宅", StarPatternNature::Auspicious},
+    {House::Career, "命临官禄", "身居官禄", StarPatternNature::Auspicious},
+    {House::Fortune, "命临福德", "身居福德", StarPatternNature::Auspicious},
+    {House::Spouse, "命临妻位", "身居妻妾", StarPatternNature::Auspicious},
+    {House::Children, "命临子位", "身居男女", StarPatternNature::Auspicious},
+    {House::Servants, "命居奴仆", "身入奴宫",
+     StarPatternNature::Inauspicious},
+    {House::Health, "命临疾厄", "身临疾厄",
+     StarPatternNature::Inauspicious},
+    {House::Travel, "命居迁移", "身居迁移",
+     StarPatternNature::Inauspicious},
+    {House::Siblings, "命入闲极", "身居兄弟",
+     StarPatternNature::Inauspicious},
+    {House::Appearance, "命临相貌", "身居相貌",
+     StarPatternNature::Inauspicious},
+}};
+
 }  // namespace
 
 std::string_view
@@ -1590,6 +1620,37 @@ star_patterns(const Chart& chart, const StarPatternContext& context) {
                 target.flank_name,
                 "日、月分居目标宫两侧相邻宫（顺序不限；宫主星未计）",
                 target.nature});
+        }
+    }
+    // GoodStar 参数化条目“命入某宫”“身居某宫”：命主星、身主星入宫。
+    const std::optional<ChartBody> life_ruler =
+        branch_ruler(chart.life.palace);
+    if (life_ruler) {
+        for (const RulerHouseTarget& target : kRulerHouseTargets) {
+            const auto branch =
+                branch_of_house(target.house, chart.life.palace);
+            if (branch &&
+                in_palace(chart, *life_ruler, {*branch})) {
+                matches.push_back(StarPatternMatch{
+                    target.life_name,
+                    "命主星（命宫宫主）入目标人事宫",
+                    target.nature});
+            }
+        }
+    }
+    const std::optional<ChartBody> self_ruler =
+        branch_ruler(chart.self.palace);
+    if (self_ruler) {
+        for (const RulerHouseTarget& target : kRulerHouseTargets) {
+            const auto branch =
+                branch_of_house(target.house, chart.life.palace);
+            if (branch &&
+                in_palace(chart, *self_ruler, {*branch})) {
+                matches.push_back(StarPatternMatch{
+                    target.self_name,
+                    "身主星（身宫宫主）入目标人事宫",
+                    target.nature});
+            }
         }
     }
     return matches;
