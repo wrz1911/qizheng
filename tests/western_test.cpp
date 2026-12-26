@@ -965,6 +965,673 @@ int main() {
                 uncovered_midpoint_cusps));
     }
 
+    {
+        using FirdariaNodePlacement =
+            qizheng::western::FirdariaNodePlacement;
+        using FirdariaRuler =
+            qizheng::western::FirdariaRuler;
+        const qizheng::western::ChartRequest firdaria_request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        constexpr std::array<qizheng::Body, 10> kFirdariaBodies = {
+            qizheng::Body::Sun,     qizheng::Body::Moon,
+            qizheng::Body::Mercury, qizheng::Body::Venus,
+            qizheng::Body::Mars,    qizheng::Body::Jupiter,
+            qizheng::Body::Saturn,  qizheng::Body::Uranus,
+            qizheng::Body::Neptune, qizheng::Body::Pluto,
+        };
+        const auto make_firdaria_chart =
+            [&](double gast_deg) {
+        qizheng::western::Chart chart{
+            firdaria_request,
+            qizheng::EarthOrientation{
+                0.0, gast_deg, 23.4392911},
+            qizheng::western::Angles{},
+            qizheng::western::HouseCusps{}, {}, {}};
+        for (std::size_t index = 0;
+             index < kFirdariaBodies.size(); ++index) {
+            chart.bodies[index].body =
+                kFirdariaBodies[index];
+        }
+        chart.bodies[0].ecliptic.longitude_deg = 0.0;
+        chart.bodies[0].ecliptic.latitude_deg = 0.0;
+        return chart;
+    };
+        const auto day_chart = make_firdaria_chart(0.0);
+        const auto night_chart =
+            make_firdaria_chart(180.0);
+
+        constexpr std::array<qizheng::western::FirdariaRuler, 7>
+            kChaldeanCycle = {
+                FirdariaRuler::Sun, FirdariaRuler::Venus,
+                FirdariaRuler::Mercury, FirdariaRuler::Moon,
+                FirdariaRuler::Saturn,
+                FirdariaRuler::Jupiter,
+                FirdariaRuler::Mars,
+            };
+        const auto major_years =
+            [](FirdariaRuler ruler) -> double {
+            switch (ruler) {
+                case FirdariaRuler::Sun: return 10.0;
+                case FirdariaRuler::Venus: return 8.0;
+                case FirdariaRuler::Mercury: return 13.0;
+                case FirdariaRuler::Moon: return 9.0;
+                case FirdariaRuler::Saturn: return 11.0;
+                case FirdariaRuler::Jupiter: return 12.0;
+                case FirdariaRuler::Mars: return 7.0;
+                case FirdariaRuler::NorthNode: return 3.0;
+                case FirdariaRuler::SouthNode: return 2.0;
+            }
+            return 0.0;
+        };
+        const auto cycle_index =
+            [&](FirdariaRuler ruler) -> std::size_t {
+            for (std::size_t index = 0;
+                 index < kChaldeanCycle.size(); ++index) {
+                if (kChaldeanCycle[index] == ruler) {
+                    return index;
+                }
+            }
+            return 0;
+        };
+        const auto check_sequence =
+            [&](const char* label,
+                const qizheng::western::FirdariaSet& set,
+                const auto& expected_rulers,
+                const auto& expected_starts) -> int {
+            int sequence_failures = 0;
+            if (set.majors.size() !=
+                expected_rulers.size()) {
+                std::fprintf(stderr,
+                             "%s: major count mismatch\n",
+                             label);
+                return 1;
+            }
+            for (std::size_t index = 0;
+                 index < set.majors.size(); ++index) {
+                const auto& major = set.majors[index];
+                const double years =
+                    major_years(major.ruler);
+                const double end_age =
+                    major.start_age_years + years;
+                const bool is_node =
+                    major.ruler ==
+                        FirdariaRuler::NorthNode ||
+                    major.ruler ==
+                        FirdariaRuler::SouthNode;
+                if (major.ruler !=
+                        expected_rulers[index] ||
+                    !near_abs(major.start_age_years,
+                              expected_starts[index],
+                              1e-9) ||
+                    !near_abs(major.end_age_years, end_age,
+                              1e-9) ||
+                    !near_abs(major.start_jd_tdb,
+                              set.natal_jd_tdb +
+                                  major.start_age_years *
+                                      set.year_days,
+                              1e-9) ||
+                    !near_abs(major.end_jd_tdb,
+                              set.natal_jd_tdb +
+                                  major.end_age_years *
+                                      set.year_days,
+                              1e-9)) {
+                    std::fprintf(stderr,
+                                 "%s: major %zu mismatch\n",
+                                 label, index);
+                    ++sequence_failures;
+                }
+                if (is_node) {
+                    if (!major.subperiods.empty()) {
+                        std::fprintf(
+                            stderr,
+                            "%s: node major %zu has subperiods\n",
+                            label, index);
+                        ++sequence_failures;
+                    }
+                    continue;
+                }
+                if (major.subperiods.size() != 7) {
+                    std::fprintf(
+                        stderr,
+                        "%s: major %zu subperiod count mismatch\n",
+                        label, index);
+                    ++sequence_failures;
+                    continue;
+                }
+                const std::size_t start =
+                    cycle_index(major.ruler);
+                const double step = years / 7.0;
+                for (std::size_t sub = 0; sub < 7; ++sub) {
+                    const auto& subperiod =
+                        major.subperiods[sub];
+                    const double sub_start_age =
+                        major.start_age_years +
+                        step * static_cast<double>(sub);
+                    const double sub_end_age =
+                        sub + 1 == 7
+                            ? major.end_age_years
+                            : major.start_age_years +
+                                  step *
+                                      static_cast<double>(
+                                          sub + 1);
+                    if (subperiod.ruler !=
+                            kChaldeanCycle[
+                                (start + sub) %
+                                kChaldeanCycle.size()] ||
+                        !near_abs(
+                            subperiod.start_age_years,
+                            sub_start_age, 1e-9) ||
+                        !near_abs(subperiod.end_age_years,
+                                  sub_end_age, 1e-9) ||
+                        !near_abs(
+                            subperiod.start_jd_tdb,
+                            set.natal_jd_tdb +
+                                subperiod
+                                        .start_age_years *
+                                    set.year_days,
+                            1e-9) ||
+                        !near_abs(
+                            subperiod.end_jd_tdb,
+                            set.natal_jd_tdb +
+                                subperiod.end_age_years *
+                                    set.year_days,
+                            1e-9)) {
+                        std::fprintf(
+                            stderr,
+                            "%s: major %zu subperiod %zu "
+                            "mismatch\n",
+                            label, index, sub);
+                        ++sequence_failures;
+                    }
+                }
+            }
+            return sequence_failures;
+        };
+
+        constexpr std::array<std::string_view, 9>
+            kFirdariaNames = {
+                "太阳", "月亮", "水星", "金星", "火星",
+                "木星", "土星", "北交点", "南交点",
+            };
+        for (std::size_t index = 0;
+             index < kFirdariaNames.size(); ++index) {
+            if (qizheng::western::firdaria_ruler_name(
+                    static_cast<FirdariaRuler>(index)) !=
+                kFirdariaNames[index]) {
+                std::fprintf(
+                    stderr,
+                    "firdaria ruler %zu name mismatch\n",
+                    index);
+                ++failures;
+            }
+        }
+        if (!qizheng::western::firdaria_ruler_name(
+                 static_cast<FirdariaRuler>(99))
+                 .empty()) {
+            std::puts(
+                "unknown firdaria ruler name should be empty");
+            ++failures;
+        }
+
+        constexpr std::array<FirdariaRuler, 9>
+            kDayRulers = {
+                FirdariaRuler::Sun, FirdariaRuler::Venus,
+                FirdariaRuler::Mercury,
+                FirdariaRuler::Moon,
+                FirdariaRuler::Saturn,
+                FirdariaRuler::Jupiter,
+                FirdariaRuler::Mars,
+                FirdariaRuler::NorthNode,
+                FirdariaRuler::SouthNode,
+            };
+        constexpr std::array<double, 9>
+            kDayStarts = {0.0, 10.0, 18.0, 31.0, 40.0,
+                          51.0, 63.0, 70.0, 73.0};
+        constexpr std::array<FirdariaRuler, 9>
+            kNightRulers = {
+                FirdariaRuler::Moon,
+                FirdariaRuler::Saturn,
+                FirdariaRuler::Jupiter,
+                FirdariaRuler::Mars,
+                FirdariaRuler::Sun, FirdariaRuler::Venus,
+                FirdariaRuler::Mercury,
+                FirdariaRuler::NorthNode,
+                FirdariaRuler::SouthNode,
+            };
+        constexpr std::array<double, 9>
+            kNightStarts = {0.0, 9.0, 20.0, 32.0, 39.0,
+                            49.0, 57.0, 70.0, 73.0};
+        constexpr std::array<FirdariaRuler, 9>
+            kNightAfterMarsRulers = {
+                FirdariaRuler::Moon,
+                FirdariaRuler::Saturn,
+                FirdariaRuler::Jupiter,
+                FirdariaRuler::Mars,
+                FirdariaRuler::NorthNode,
+                FirdariaRuler::SouthNode,
+                FirdariaRuler::Sun, FirdariaRuler::Venus,
+                FirdariaRuler::Mercury,
+            };
+        constexpr std::array<double, 9>
+            kNightAfterMarsStarts = {0.0, 9.0, 20.0, 32.0,
+                                     39.0, 42.0, 44.0, 54.0,
+                                     62.0};
+        constexpr std::array<FirdariaRuler, 7>
+            kNoNodeDayRulers = {
+                FirdariaRuler::Sun, FirdariaRuler::Venus,
+                FirdariaRuler::Mercury,
+                FirdariaRuler::Moon,
+                FirdariaRuler::Saturn,
+                FirdariaRuler::Jupiter,
+                FirdariaRuler::Mars,
+            };
+        constexpr std::array<double, 7>
+            kNoNodeDayStarts = {0.0, 10.0, 18.0, 31.0,
+                                40.0, 51.0, 63.0};
+
+        const auto day_set =
+            qizheng::western::firdaria_periods(day_chart);
+        if (!day_set) {
+            std::fprintf(stderr, "firdaria day: %s\n",
+                         day_set.error().c_str());
+            ++failures;
+        } else {
+            if (!day_set->day_chart ||
+                !day_set->include_nodes ||
+                day_set->node_placement !=
+                    FirdariaNodePlacement::AfterAllPlanets ||
+                day_set->cycle_count != 1 ||
+                !near_abs(day_set->natal_jd_tdb,
+                          2451545.0, 0.0) ||
+                !near_abs(day_set->year_days, 365.2422,
+                          0.0) ||
+                !near_abs(
+                    day_set->majors.back().end_age_years,
+                    75.0, 1e-9)) {
+                std::puts("firdaria day fields mismatch");
+                ++failures;
+            }
+            failures += check_sequence(
+                "firdaria day", *day_set, kDayRulers,
+                kDayStarts);
+        }
+
+        const auto night_set =
+            qizheng::western::firdaria_periods(night_chart);
+        if (!night_set) {
+            std::fprintf(stderr, "firdaria night: %s\n",
+                         night_set.error().c_str());
+            ++failures;
+        } else {
+            if (night_set->day_chart) {
+                std::puts("firdaria night chart detected as day");
+                ++failures;
+            }
+            failures += check_sequence(
+                "firdaria night", *night_set, kNightRulers,
+                kNightStarts);
+        }
+
+        qizheng::western::FirdariaOptions after_mars;
+        after_mars.node_placement =
+            FirdariaNodePlacement::AfterMars;
+        const auto night_after_mars =
+            qizheng::western::firdaria_periods(
+                night_chart, after_mars);
+        if (!night_after_mars) {
+            std::fprintf(stderr,
+                         "firdaria night after Mars: %s\n",
+                         night_after_mars.error().c_str());
+            ++failures;
+        } else {
+            if (night_after_mars->node_placement !=
+                FirdariaNodePlacement::AfterMars) {
+                std::puts(
+                    "firdaria after-Mars placement not recorded");
+                ++failures;
+            }
+            failures += check_sequence(
+                "firdaria night after Mars",
+                *night_after_mars,
+                kNightAfterMarsRulers,
+                kNightAfterMarsStarts);
+        }
+        const auto day_after_mars =
+            qizheng::western::firdaria_periods(
+                day_chart, after_mars);
+        if (!day_after_mars) {
+            std::fprintf(stderr,
+                         "firdaria day after Mars: %s\n",
+                         day_after_mars.error().c_str());
+            ++failures;
+        } else {
+            failures += check_sequence(
+                "firdaria day after Mars",
+                *day_after_mars, kDayRulers, kDayStarts);
+        }
+
+        qizheng::western::FirdariaOptions no_nodes;
+        no_nodes.include_nodes = false;
+        const auto day_no_nodes =
+            qizheng::western::firdaria_periods(
+                day_chart, no_nodes);
+        if (!day_no_nodes) {
+            std::fprintf(stderr,
+                         "firdaria day without nodes: %s\n",
+                         day_no_nodes.error().c_str());
+            ++failures;
+        } else {
+            if (day_no_nodes->include_nodes ||
+                !near_abs(
+                    day_no_nodes->majors.back()
+                        .end_age_years,
+                    70.0, 1e-9)) {
+                std::puts(
+                    "firdaria no-node fields mismatch");
+                ++failures;
+            }
+            failures += check_sequence(
+                "firdaria day without nodes",
+                *day_no_nodes, kNoNodeDayRulers,
+                kNoNodeDayStarts);
+        }
+
+        qizheng::western::FirdariaOptions two_cycles;
+        two_cycles.cycle_count = 2;
+        const auto day_two_cycles =
+            qizheng::western::firdaria_periods(
+                day_chart, two_cycles);
+        if (!day_two_cycles) {
+            std::fprintf(stderr,
+                         "firdaria two cycles: %s\n",
+                         day_two_cycles.error().c_str());
+            ++failures;
+        } else {
+            if (day_two_cycles->majors.size() != 18 ||
+                !near_abs(
+                    day_two_cycles->majors.back()
+                        .end_age_years,
+                    150.0, 1e-9)) {
+                std::puts(
+                    "firdaria two-cycle count or end mismatch");
+                ++failures;
+            }
+            for (std::size_t index = 0;
+                 index < 9 &&
+                 index + 9 <
+                     day_two_cycles->majors.size();
+                 ++index) {
+                const auto& first =
+                    day_two_cycles->majors[index];
+                const auto& second =
+                    day_two_cycles->majors[index + 9];
+                if (first.ruler != second.ruler ||
+                    !near_abs(
+                        second.start_age_years,
+                        first.start_age_years + 75.0,
+                        1e-9)) {
+                    std::fprintf(
+                        stderr,
+                        "firdaria second cycle %zu mismatch\n",
+                        index);
+                    ++failures;
+                }
+            }
+        }
+
+        qizheng::western::FirdariaOptions custom_year;
+        custom_year.year_days = 365.25;
+        const auto day_custom =
+            qizheng::western::firdaria_periods(
+                day_chart, custom_year);
+        if (!day_custom) {
+            std::fprintf(stderr,
+                         "firdaria custom year: %s\n",
+                         day_custom.error().c_str());
+            ++failures;
+        } else {
+            if (!near_abs(day_custom->year_days, 365.25,
+                          0.0) ||
+                !near_abs(
+                    day_custom->majors.back()
+                        .end_jd_tdb,
+                    2451545.0 + 75.0 * 365.25, 1e-6)) {
+                std::puts(
+                    "firdaria custom year JD mismatch");
+                ++failures;
+            }
+            failures += check_sequence(
+                "firdaria custom year", *day_custom,
+                kDayRulers, kDayStarts);
+        }
+
+        if (day_set) {
+            const auto at_birth =
+                qizheng::western::firdaria_at(
+                    day_chart, day_set->natal_jd_tdb);
+            if (!at_birth || !at_birth->subperiod ||
+                at_birth->major.ruler !=
+                    FirdariaRuler::Sun ||
+                at_birth->subperiod->ruler !=
+                    FirdariaRuler::Sun ||
+                !near_abs(at_birth->age_years, 0.0, 0.0)) {
+                std::puts(
+                    "firdaria at birth mismatch");
+                ++failures;
+            }
+            const auto at_venus =
+                qizheng::western::firdaria_at(
+                    day_chart,
+                    day_set->majors[1].start_jd_tdb);
+            if (!at_venus || !at_venus->subperiod ||
+                at_venus->major.ruler !=
+                    FirdariaRuler::Venus ||
+                at_venus->subperiod->ruler !=
+                    FirdariaRuler::Venus ||
+                !near_abs(at_venus->age_years, 10.0,
+                          1e-9)) {
+                std::puts(
+                    "firdaria at major boundary mismatch");
+                ++failures;
+            }
+            const auto at_second_sub =
+                qizheng::western::firdaria_at(
+                    day_chart,
+                    day_set->majors[0]
+                        .subperiods[1].start_jd_tdb);
+            if (!at_second_sub ||
+                !at_second_sub->subperiod ||
+                at_second_sub->major.ruler !=
+                    FirdariaRuler::Sun ||
+                at_second_sub->subperiod->ruler !=
+                    FirdariaRuler::Venus) {
+                std::puts(
+                    "firdaria at subperiod boundary mismatch");
+                ++failures;
+            }
+            const auto at_nodes =
+                qizheng::western::firdaria_at(
+                    day_chart,
+                    2451545.0 + 71.0 * 365.2422);
+            if (!at_nodes || at_nodes->subperiod ||
+                at_nodes->major.ruler !=
+                    FirdariaRuler::NorthNode) {
+                std::puts(
+                    "firdaria node major lookup mismatch");
+                ++failures;
+            }
+            const auto day_after_end =
+                qizheng::western::firdaria_at(
+                    day_chart,
+                    2451545.0 + 75.0 * 365.2422);
+            if (day_after_end) {
+                std::puts(
+                    "firdaria accepted target at cycle end");
+                ++failures;
+            }
+            const auto day_before_birth =
+                qizheng::western::firdaria_at(
+                    day_chart, 2451544.0);
+            if (day_before_birth) {
+                std::puts(
+                    "firdaria accepted target before birth");
+                ++failures;
+            }
+            if (day_two_cycles) {
+                const auto second_cycle =
+                    qizheng::western::firdaria_at(
+                        day_chart,
+                        2451545.0 + 75.0 * 365.2422,
+                        two_cycles);
+                if (!second_cycle ||
+                    !second_cycle->subperiod ||
+                    second_cycle->major.ruler !=
+                        FirdariaRuler::Sun ||
+                    !near_abs(second_cycle->age_years,
+                              75.0, 1e-9)) {
+                    std::puts(
+                        "firdaria second-cycle lookup mismatch");
+                    ++failures;
+                }
+            }
+        }
+        if (night_set) {
+            const auto at_night_cross =
+                qizheng::western::firdaria_at(
+                    night_chart,
+                    2451545.0 + 71.0 * 365.2422);
+            if (!at_night_cross ||
+                at_night_cross->subperiod ||
+                at_night_cross->major.ruler !=
+                    FirdariaRuler::NorthNode) {
+                std::puts(
+                    "firdaria night node lookup mismatch");
+                ++failures;
+            }
+        }
+        if (night_after_mars) {
+            const auto at_after_mars_node =
+                qizheng::western::firdaria_at(
+                    night_chart,
+                    2451545.0 + 40.0 * 365.2422,
+                    after_mars);
+            if (!at_after_mars_node ||
+                at_after_mars_node->subperiod ||
+                at_after_mars_node->major.ruler !=
+                    FirdariaRuler::NorthNode) {
+                std::puts(
+                    "firdaria after-Mars node lookup mismatch");
+                ++failures;
+            }
+            const auto at_after_mars_sun =
+                qizheng::western::firdaria_at(
+                    night_chart,
+                    2451545.0 + 44.0 * 365.2422,
+                    after_mars);
+            if (!at_after_mars_sun ||
+                !at_after_mars_sun->subperiod ||
+                at_after_mars_sun->major.ruler !=
+                    FirdariaRuler::Sun ||
+                at_after_mars_sun->subperiod->ruler !=
+                    FirdariaRuler::Sun) {
+                std::puts(
+                    "firdaria after-Mars Sun lookup mismatch");
+                ++failures;
+            }
+        }
+
+        auto missing_sun = day_chart;
+        missing_sun.bodies[0].body = qizheng::Body::Earth;
+        failures += expect_error(
+            "firdaria missing Sun",
+            qizheng::western::firdaria_periods(
+                missing_sun));
+        auto non_finite_sun_longitude = day_chart;
+        non_finite_sun_longitude.bodies[0]
+            .ecliptic.longitude_deg = std::nan("");
+        failures += expect_error(
+            "firdaria non-finite Sun longitude",
+            qizheng::western::firdaria_periods(
+                non_finite_sun_longitude));
+        auto non_finite_sun_latitude = day_chart;
+        non_finite_sun_latitude.bodies[0]
+            .ecliptic.latitude_deg = std::nan("");
+        failures += expect_error(
+            "firdaria non-finite Sun latitude",
+            qizheng::western::firdaria_periods(
+                non_finite_sun_latitude));
+        auto non_finite_natal = day_chart;
+        non_finite_natal.request.jd_tdb = std::nan("");
+        failures += expect_error(
+            "firdaria non-finite natal",
+            qizheng::western::firdaria_periods(
+                non_finite_natal));
+        auto invalid_gast = day_chart;
+        invalid_gast.orientation.gast_deg = std::nan("");
+        failures += expect_error(
+            "firdaria non-finite GAST",
+            qizheng::western::firdaria_periods(
+                invalid_gast));
+        auto invalid_obliquity = day_chart;
+        invalid_obliquity.orientation
+            .true_obliquity_deg = 0.0;
+        failures += expect_error(
+            "firdaria invalid obliquity",
+            qizheng::western::firdaria_periods(
+                invalid_obliquity));
+        auto invalid_longitude = day_chart;
+        invalid_longitude.request.location.longitude_deg =
+            std::nan("");
+        failures += expect_error(
+            "firdaria non-finite location longitude",
+            qizheng::western::firdaria_periods(
+                invalid_longitude));
+        auto invalid_latitude = day_chart;
+        invalid_latitude.request.location.latitude_deg =
+            90.0;
+        failures += expect_error(
+            "firdaria invalid location latitude",
+            qizheng::western::firdaria_periods(
+                invalid_latitude));
+
+        qizheng::western::FirdariaOptions bad_year;
+        bad_year.year_days = 0.0;
+        failures += expect_error(
+            "firdaria zero year_days",
+            qizheng::western::firdaria_periods(
+                day_chart, bad_year));
+        qizheng::western::FirdariaOptions non_finite_year;
+        non_finite_year.year_days = std::nan("");
+        failures += expect_error(
+            "firdaria non-finite year_days",
+            qizheng::western::firdaria_periods(
+                day_chart, non_finite_year));
+        qizheng::western::FirdariaOptions zero_cycles;
+        zero_cycles.cycle_count = 0;
+        failures += expect_error(
+            "firdaria zero cycles",
+            qizheng::western::firdaria_periods(
+                day_chart, zero_cycles));
+        qizheng::western::FirdariaOptions bad_cycles;
+        bad_cycles.cycle_count = 3;
+        failures += expect_error(
+            "firdaria invalid cycle count",
+            qizheng::western::firdaria_periods(
+                day_chart, bad_cycles));
+        qizheng::western::FirdariaOptions bad_placement;
+        bad_placement.node_placement =
+            static_cast<FirdariaNodePlacement>(99);
+        failures += expect_error(
+            "firdaria invalid node placement",
+            qizheng::western::firdaria_periods(
+                day_chart, bad_placement));
+        failures += expect_error(
+            "firdaria non-finite target",
+            qizheng::western::firdaria_at(
+                day_chart, std::nan("")));
+    }
+
     for (const auto& reference : kOrientationReference) {
         const auto orientation =
             qizheng::earth_orientation(reference.jd_ut1, reference.jd_tt);

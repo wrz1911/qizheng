@@ -373,6 +373,109 @@ lunar_point_positions(const EphemerisProvider& provider, double jd_tdb,
 /// 虚点名称：北交点、南交点、莉莉丝；未知枚举值为空。
 [[nodiscard]] std::string_view lunar_point_name(LunarPointKind kind) noexcept;
 
+/// 法达（Firdaria）主周期的统治者：七古典行星与南北交点。
+enum class FirdariaRuler : std::uint8_t {
+    Sun,
+    Moon,
+    Mercury,
+    Venus,
+    Mars,
+    Jupiter,
+    Saturn,
+    NorthNode,
+    SouthNode,
+};
+
+/// 夜生盘南北交点的两种传统排法。
+///
+/// `AfterAllPlanets`：阿布·马沙尔/比鲁尼一系，昼生与夜生都把交点放在
+/// 七曜之后（70–75 岁）；`AfterMars`：博纳蒂/佐勒一系，夜生把交点放在
+/// 火星之后（39–44 岁），昼生仍与前者相同。
+enum class FirdariaNodePlacement : std::uint8_t {
+    AfterAllPlanets,
+    AfterMars,
+};
+
+/// 法达选项。年长默认采用 365.2422 天；节点主周期不细分。
+struct FirdariaOptions {
+    /// 一个法达年的 TDB 天数，须为正有限值。
+    double year_days = 365.2422;
+    /// 是否包含北/南交点主周期。
+    bool include_nodes = true;
+    /// 夜生盘节点位置；昼生两种排法相同。
+    FirdariaNodePlacement node_placement =
+        FirdariaNodePlacement::AfterAllPlanets;
+    /// 完整周期的重复轮数；只接受 1（75/70 年）或 2（150/140 年）。
+    std::uint8_t cycle_count = 1;
+};
+
+/// 法达子周期。行星主周期被分成七个等长的行星子周期；
+/// 节点主周期没有子周期。
+struct FirdariaSubperiod {
+    FirdariaRuler ruler = FirdariaRuler::Sun;
+    double start_age_years = 0.0;
+    double end_age_years = 0.0;
+    double start_jd_tdb = 0.0;
+    double end_jd_tdb = 0.0;
+};
+
+/// 法达主周期；`subperiods` 对行星为七项，对南北交点为 0 项。
+struct FirdariaMajorPeriod {
+    FirdariaRuler ruler = FirdariaRuler::Sun;
+    double start_age_years = 0.0;
+    double end_age_years = 0.0;
+    double start_jd_tdb = 0.0;
+    double end_jd_tdb = 0.0;
+    std::vector<FirdariaSubperiod> subperiods;
+};
+
+/// 法达周期表；`majors` 按时间顺序排列。
+struct FirdariaSet {
+    double natal_jd_tdb = 0.0;
+    double year_days = 365.2422;
+    bool day_chart = false;
+    bool include_nodes = true;
+    FirdariaNodePlacement node_placement =
+        FirdariaNodePlacement::AfterAllPlanets;
+    std::uint8_t cycle_count = 1;
+    std::vector<FirdariaMajorPeriod> majors;
+};
+
+/// 指定时刻所在的法达主/子周期；节点主周期没有 `subperiod`。
+struct FirdariaMoment {
+    double age_years = 0.0;
+    FirdariaMajorPeriod major{};
+    std::optional<FirdariaSubperiod> subperiod;
+};
+
+/// 由本命盘求法达周期表（主周期与行星子周期）。
+///
+/// 昼夜沿用 `part_of_fortune` 的太阳几何高度判定（高度 `> 0°` 为昼生），
+/// 因此只需本命太阳位置、真黄赤交角、GAST 与地点有限有效；不需要十曜
+/// 齐全或宫头。七曜主周期按迦勒底顺序从昼生太阳/夜生月亮开始：
+/// 太阳 10、金星 8、水星 13、月亮 9、土星 11、木星 12、火星 7 年；
+/// 含节点时北交点 3 年、南交点 2 年；每颗行星主周期分成七个等长行星
+/// 子周期，从该主周期统治者起沿迦勒底顺序循环；节点主周期不细分。
+/// 从 `chart.request.jd_tdb` 起算，`year_days` 可由调用方覆盖；超过一轮
+/// 后按同一顺序重复。要求选项有限/合法，否则返回错误。本函数不调用
+/// 星历、不修改 `Chart`、不写入相位或盘项，也不接入 LAP/界面。
+[[nodiscard]] std::expected<FirdariaSet, std::string>
+firdaria_periods(const Chart& chart,
+                 const FirdariaOptions& options = {});
+
+/// 求目标 TDB 时刻所在的法达主/子周期。
+///
+/// 区间按左闭右开处理；目标早于本命或晚于本次周期表末尾时返回错误。
+/// 节点主周期没有子周期。其余输入、昼夜与选项规则同 `firdaria_periods`。
+[[nodiscard]] std::expected<FirdariaMoment, std::string>
+firdaria_at(const Chart& chart, double target_jd_tdb,
+            const FirdariaOptions& options = {});
+
+/// 法达统治者名称：太阳、月亮、水星、金星、火星、木星、土星、
+/// 北交点、南交点；未知枚举值为空。
+[[nodiscard]] std::string_view
+firdaria_ruler_name(FirdariaRuler ruler) noexcept;
+
 /// 流年叠盘的显式选项。默认使用与本命盘相同的五项主要相位容许度；
 /// 调用方可按流年口径显式覆盖。
 struct TransitOptions {

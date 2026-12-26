@@ -465,6 +465,14 @@ ctest --test-dir build-app --output-on-failure
   与落宫；不调用星历、不写入 `Chart`、不参与相位，不改变组合盘、盘种、
   界面、LAP 或截图；见
   [ADR-0160](docs/adr/0160-western-chart-midpoints.md)；
+- 已实现西洋法达（Firdaria）领域：新增 `FirdariaRuler`、
+  `FirdariaNodePlacement`、`FirdariaOptions`、`FirdariaSubperiod`、
+  `FirdariaMajorPeriod`、`FirdariaSet`、`FirdariaMoment`、
+  `firdaria_periods`、`firdaria_at` 与 `firdaria_ruler_name`；实现七曜
+  主周期、七等分子周期、昼/夜序、南北交点位置、是否含节点、1/2 轮
+  重复与可覆写年长；不调用星历、不修改 `Chart`、相位、盘种、界面、
+  LAP 或截图；见
+  [ADR-0161](docs/adr/0161-western-firdaria.md)；
 - 已实现西洋福点：`western::part_of_fortune(const Chart&)` 按日生
   上升+月−日、夜生上升+日−月求福点，日夜按太阳几何高度判定；校验日月
   位置、真黄赤交角、GAST、地点与上升点；测试见 `qizheng.western`；
@@ -669,13 +677,13 @@ ctest --test-dir build-app --output-on-failure
   零警告；
 - 第三方功能缺口对照（仅调研，不复制其实现）见
   [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)：按第三方 25 个西洋
-  功能域，qizheng 为 7 个完整、5 个部分、13 个缺；七政 12 块为 8 有、
+  功能域，qizheng 为 7 个完整、6 个部分、12 个缺；七政 12 块为 8 有、
   3 部分、1 缺；Java 端盘面/交互差异另列。三家的算法、数据模型、精度
   口径与输出 schema 与本仓库完全不同；我们按新架构自研，只取功能清单，
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星、小行星、ACG 与主限；宫制、相位/容许度、
-  交点/莉莉丝、七点与独立中点表核心已在领域补齐，输入时区/城市库仍
+  交点/莉莉丝、七点、独立中点表与法达核心已在领域补齐，输入时区/城市库仍
   待做；
 - 西洋宫制领域已支持 11 种：Placidus、整宫制、Porphyry、Equal、
   Alcabitius、Campanus、Regiomontanus（ADR-0155）与 Koch、Equal(MC)、
@@ -694,6 +702,9 @@ ctest --test-dir build-app --output-on-failure
 - 西洋独立中点表已新增独立 API（ADR-0160）：十曜、上升、中天共 66 对，
   返回较短弧中点与对点、星座/落宫；尚未接入 `Chart`、相位、盘面或
   LAP，且不计算中点相位；
+- 西洋法达已有独立领域 API（ADR-0161）：七曜主周期、七等分子周期、
+  昼/夜序、节点位置、是否含节点与 1/2 轮重复；尚未接入应用盘面或
+  LAP，节点主周期不细分，现代 AB 比例法与中世纪小限等尚未实现；
 - 尚未实现天体视位置的 Topocentric 视差、IERS EOP/DUT1、本地时区/DST、
   基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、
@@ -748,6 +759,26 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **法达（Firdaria）（2026-12-26，已实现）**：
+  缺口对照把法达列为缺失，并列出主/子周期、昼夜序、节点位与可选两轮。
+  公开传统规则：七曜主周期太阳 10、金星 8、水星 13、月亮 9、土星 11、
+  木星 12、火星 7 年；北交点 3 年、南交点 2 年；昼生太阳起、夜生月亮起，
+  均按迦勒底顺序循环；每颗行星主周期分成七个等长行星子周期，从主周期
+  统治者起沿同一顺序循环；节点主周期不细分；75 年后周期重来。夜生
+  交点位置存在两派：阿布·马沙尔/比鲁尼置于全部七曜后（70–75 岁），
+  博纳蒂/佐勒置于火星后（39–44 岁），昼生两派相同。新增
+  `FirdariaRuler`、`FirdariaNodePlacement`、`FirdariaOptions`、
+  `FirdariaSubperiod`、`FirdariaMajorPeriod`、`FirdariaSet`、
+  `FirdariaMoment`、`firdaria_periods`、`firdaria_at` 与
+  `firdaria_ruler_name`；节点位置、是否含节点、1/2 轮重复均在选项中
+  显式给出，年长默认 365.2422 天可覆写，昼夜沿用太阳几何高度判定。
+  不修改 `Chart`、相位、盘种、界面或 LAP；不实现节点子周期或现代
+  AB 比例法。桩测试覆盖昼/夜顺序、节点两派、子周期、轮数与自定义年长、
+  目标边界和错误路径；真实 DE440s 核对 9 主周期、75 年、子周期结构与
+  查询。来源：Wikipedia `Firdaria` 与 AstrologyNew 的节点位置历史综述；
+  决定见 [ADR-0161](docs/adr/0161-western-firdaria.md) 与
+  `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过。
 - **独立中点表（2026-12-26，已实现）**：
   缺口对照把“中点”列为缺失，并指出此前只有组合盘内部中点。公开中点
   概念是两黄经在较短弧上的中点，且对宫点同样敏感；为与组合中点盘一致，
@@ -872,8 +903,8 @@ ctest --test-dir build-app --output-on-failure
   只借功能清单与用户可见能力，不复现其算法/数值/schema，也不以其输出
   作为数值验收真值。结论：按同一 25 个西洋
   功能域，qizheng 现有 7 个完整（本命、行运、次限、太阳/太阴返照、太阳弧、
-  比较盘）、5 个部分（天象单盘、组合/时空/马盘、阿拉伯点/lots、中点、
-  恒星黄道与宫制）、13 个缺；两家移动端分别为 16/25 与 25/25。七政 12 块中
+  比较盘）、6 个部分（天象单盘、组合/时空/马盘、阿拉伯点/lots、中点、法达、
+  恒星黄道与宫制）、12 个缺；两家移动端分别为 16/25 与 25/25。七政 12 块中
   qizheng 为 8 有、3 部分（命/身宫度与命主/身主/阴阳、庙旺中的独立“殿”）
   与 1 缺（五行生克制化）；qizheng 现有授时历宿度、99 表神煞、18+24
   化曜与 144+244 星格比第三方移动端更完整，不回退到其表。Java 端额外
@@ -883,7 +914,7 @@ ctest --test-dir build-app --output-on-failure
   这些资料只当功能清单和行为边界，不复制其反编译代码、字符串表、数据表
   或资源；须用公开标准/传统规则/公开星表自实现，沿用无 SWE、JPL DE 与
   现有许可链。优先级建议：P0 宫制、相位/容许度、交点/莉莉丝、时区/城市
-  库；P1 法达、小限、黄道释放、希腊十年、中点相位、古典尊贵与行星
+  库；P1 小限、黄道释放、希腊十年、中点相位、古典尊贵与行星
   时；P2 三限/时空/马盘/重置/独立天象/主限/泛音、恒星、ACG 与 Java 盘面
   补齐。详见 [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)。
 - **七政当前年柱与农历月日（2026-12-26，已实现）**：
@@ -3718,4 +3749,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0158](docs/adr/0158-western-lunar-points.md)
 - [ADR-0159](docs/adr/0159-western-hermetic-lots.md)
 - [ADR-0160](docs/adr/0160-western-chart-midpoints.md)
+- [ADR-0161](docs/adr/0161-western-firdaria.md)
 - [NOTICE.md](NOTICE.md)

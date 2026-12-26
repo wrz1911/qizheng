@@ -265,6 +265,11 @@ constexpr std::array<std::string_view, 12> kMidpointAnchorNames = {
     "土星", "天王星", "海王星", "冥王星", "上升", "中天",
 };
 
+constexpr std::array<std::string_view, 9> kFirdariaRulerNames = {
+    "太阳", "月亮", "水星", "金星", "火星",
+    "木星", "土星", "北交点", "南交点",
+};
+
 constexpr std::array<std::pair<AspectKind, double>, 11> kAspects = {{
     {AspectKind::Conjunction, 0.0},
     {AspectKind::Sextile, 60.0},
@@ -446,6 +451,13 @@ std::string_view midpoint_anchor_name(MidpointAnchor anchor) noexcept {
     const std::size_t index = static_cast<std::size_t>(anchor);
     return index < kMidpointAnchorNames.size()
                ? kMidpointAnchorNames[index]
+               : std::string_view{};
+}
+
+std::string_view firdaria_ruler_name(FirdariaRuler ruler) noexcept {
+    const std::size_t index = static_cast<std::size_t>(ruler);
+    return index < kFirdariaRulerNames.size()
+               ? kFirdariaRulerNames[index]
                : std::string_view{};
 }
 
@@ -1298,6 +1310,229 @@ std::expected<MidpointSet, std::string> chart_midpoints(
         }
     }
     return result;
+}
+
+std::expected<FirdariaSet, std::string> firdaria_periods(
+    const Chart& chart, const FirdariaOptions& options) {
+    if (!std::isfinite(options.year_days) ||
+        options.year_days <= 0.0) {
+        return std::unexpected(
+            "firdaria year_days must be positive and finite");
+    }
+    if (options.cycle_count != 1 && options.cycle_count != 2) {
+        return std::unexpected(
+            "firdaria cycle_count must be 1 or 2");
+    }
+    if (options.node_placement !=
+            FirdariaNodePlacement::AfterAllPlanets &&
+        options.node_placement !=
+            FirdariaNodePlacement::AfterMars) {
+        return std::unexpected(
+            "firdaria node placement is invalid");
+    }
+    if (!std::isfinite(chart.request.jd_tdb)) {
+        return std::unexpected(
+            "firdaria natal jd_tdb must be finite");
+    }
+    const BodyPosition* sun =
+        find_chart_body(chart, Body::Sun);
+    if (sun == nullptr) {
+        return std::unexpected(
+            "firdaria requires a Sun position");
+    }
+    if (!std::isfinite(sun->ecliptic.longitude_deg) ||
+        !std::isfinite(sun->ecliptic.latitude_deg)) {
+        return std::unexpected(
+            "firdaria requires finite Sun longitude and latitude");
+    }
+    if (!std::isfinite(chart.orientation.gast_deg) ||
+        !std::isfinite(
+            chart.orientation.true_obliquity_deg) ||
+        !valid_obliquity(
+            chart.orientation.true_obliquity_deg)) {
+        return std::unexpected(
+            "firdaria requires finite Earth orientation and "
+            "obliquity in (0, 90) degrees");
+    }
+    if (!std::isfinite(
+            chart.request.location.longitude_deg) ||
+        !valid_latitude(
+            chart.request.location.latitude_deg)) {
+        return std::unexpected(
+            "firdaria requires a valid geographic location");
+    }
+
+    const bool day_chart = sun_above_horizon(chart, *sun);
+    constexpr std::array<FirdariaRuler, 7> kChaldeanCycle = {
+        FirdariaRuler::Sun, FirdariaRuler::Venus,
+        FirdariaRuler::Mercury, FirdariaRuler::Moon,
+        FirdariaRuler::Saturn, FirdariaRuler::Jupiter,
+        FirdariaRuler::Mars,
+    };
+    const auto major_years =
+        [](FirdariaRuler ruler) -> double {
+        switch (ruler) {
+            case FirdariaRuler::Sun: return 10.0;
+            case FirdariaRuler::Venus: return 8.0;
+            case FirdariaRuler::Mercury: return 13.0;
+            case FirdariaRuler::Moon: return 9.0;
+            case FirdariaRuler::Saturn: return 11.0;
+            case FirdariaRuler::Jupiter: return 12.0;
+            case FirdariaRuler::Mars: return 7.0;
+            case FirdariaRuler::NorthNode: return 3.0;
+            case FirdariaRuler::SouthNode: return 2.0;
+        }
+        return 0.0;
+    };
+    const auto cycle_index =
+        [&](FirdariaRuler ruler) -> std::size_t {
+        for (std::size_t index = 0;
+             index < kChaldeanCycle.size(); ++index) {
+            if (kChaldeanCycle[index] == ruler) {
+                return index;
+            }
+        }
+        return 0;
+    };
+
+    struct MajorSpec {
+        FirdariaRuler ruler = FirdariaRuler::Sun;
+        double years = 0.0;
+    };
+    std::vector<MajorSpec> sequence;
+    const std::size_t start_index = day_chart ? 0 : 3;
+    for (std::size_t offset = 0;
+         offset < kChaldeanCycle.size(); ++offset) {
+        const FirdariaRuler ruler =
+            kChaldeanCycle[(start_index + offset) %
+                           kChaldeanCycle.size()];
+        sequence.push_back({ruler, major_years(ruler)});
+    }
+    if (options.include_nodes) {
+        std::size_t insert_at = sequence.size();
+        if (!day_chart &&
+            options.node_placement ==
+                FirdariaNodePlacement::AfterMars) {
+            for (std::size_t index = 0;
+                 index < sequence.size(); ++index) {
+                if (sequence[index].ruler ==
+                    FirdariaRuler::Mars) {
+                    insert_at = index + 1;
+                    break;
+                }
+            }
+        }
+        const std::array<MajorSpec, 2> nodes = {{
+            {FirdariaRuler::NorthNode,
+             major_years(FirdariaRuler::NorthNode)},
+            {FirdariaRuler::SouthNode,
+             major_years(FirdariaRuler::SouthNode)},
+        }};
+        sequence.insert(
+            sequence.begin() +
+                static_cast<std::ptrdiff_t>(insert_at),
+            nodes.begin(), nodes.end());
+    }
+
+    FirdariaSet result;
+    result.natal_jd_tdb = chart.request.jd_tdb;
+    result.year_days = options.year_days;
+    result.day_chart = day_chart;
+    result.include_nodes = options.include_nodes;
+    result.node_placement = options.node_placement;
+    result.cycle_count = options.cycle_count;
+    result.majors.reserve(
+        sequence.size() * options.cycle_count);
+    double age_years = 0.0;
+    for (std::size_t cycle = 0; cycle < options.cycle_count;
+         ++cycle) {
+        for (const MajorSpec& spec : sequence) {
+            FirdariaMajorPeriod major;
+            major.ruler = spec.ruler;
+            major.start_age_years = age_years;
+            major.end_age_years = age_years + spec.years;
+            major.start_jd_tdb =
+                chart.request.jd_tdb +
+                major.start_age_years * options.year_days;
+            major.end_jd_tdb =
+                chart.request.jd_tdb +
+                major.end_age_years * options.year_days;
+            if (spec.ruler != FirdariaRuler::NorthNode &&
+                spec.ruler != FirdariaRuler::SouthNode) {
+                const std::size_t start =
+                    cycle_index(spec.ruler);
+                const double step = spec.years / 7.0;
+                for (std::size_t index = 0; index < 7;
+                     ++index) {
+                    const double start_age =
+                        major.start_age_years +
+                        step * static_cast<double>(index);
+                    const double end_age =
+                        index + 1 == 7
+                            ? major.end_age_years
+                            : major.start_age_years +
+                                  step *
+                                      static_cast<double>(
+                                          index + 1);
+                    major.subperiods.push_back(
+                        FirdariaSubperiod{
+                            kChaldeanCycle[
+                                (start + index) %
+                                kChaldeanCycle.size()],
+                            start_age,
+                            end_age,
+                            chart.request.jd_tdb +
+                                start_age * options.year_days,
+                            chart.request.jd_tdb +
+                                end_age * options.year_days,
+                        });
+                }
+            }
+            age_years = major.end_age_years;
+            result.majors.push_back(std::move(major));
+        }
+    }
+    return result;
+}
+
+std::expected<FirdariaMoment, std::string> firdaria_at(
+    const Chart& chart, double target_jd_tdb,
+    const FirdariaOptions& options) {
+    if (!std::isfinite(target_jd_tdb)) {
+        return std::unexpected(
+            "firdaria target jd_tdb must be finite");
+    }
+    const auto periods = firdaria_periods(chart, options);
+    if (!periods) {
+        return std::unexpected(periods.error());
+    }
+    if (target_jd_tdb < periods->natal_jd_tdb) {
+        return std::unexpected(
+            "firdaria target must not be before birth");
+    }
+    for (const FirdariaMajorPeriod& major :
+         periods->majors) {
+        if (target_jd_tdb < major.start_jd_tdb ||
+            target_jd_tdb >= major.end_jd_tdb) {
+            continue;
+        }
+        FirdariaMoment moment;
+        moment.age_years =
+            (target_jd_tdb - periods->natal_jd_tdb) /
+            periods->year_days;
+        moment.major = major;
+        for (const FirdariaSubperiod& subperiod :
+             major.subperiods) {
+            if (target_jd_tdb >= subperiod.start_jd_tdb &&
+                target_jd_tdb < subperiod.end_jd_tdb) {
+                moment.subperiod = subperiod;
+                break;
+            }
+        }
+        return moment;
+    }
+    return std::unexpected(
+        "firdaria target is outside the period table");
 }
 
 std::expected<LunarPointSet, std::string> lunar_point_positions(

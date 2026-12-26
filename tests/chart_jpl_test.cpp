@@ -526,6 +526,175 @@ int main() {
                         }
                     }
                 }
+                {
+                    const auto firdaria =
+                        qizheng::western::firdaria_periods(
+                            *natal);
+                    if (!firdaria) {
+                        std::fprintf(stderr,
+                                     "western firdaria: %s\n",
+                                     firdaria.error().c_str());
+                        ++failures;
+                    } else {
+                        if (!near(
+                                firdaria->natal_jd_tdb,
+                                natal->request.jd_tdb, 0.0) ||
+                            firdaria->majors.size() != 9 ||
+                            !near(
+                                firdaria->majors.front()
+                                    .start_age_years,
+                                0.0, 0.0) ||
+                            !near(
+                                firdaria->majors.back()
+                                    .end_age_years,
+                                75.0, 1e-9)) {
+                            std::puts(
+                                "western firdaria structure mismatch");
+                            ++failures;
+                        }
+                        const auto first_ruler =
+                            firdaria->day_chart
+                                ? qizheng::western::FirdariaRuler::Sun
+                                : qizheng::western::FirdariaRuler::Moon;
+                        if (firdaria->majors.front().ruler !=
+                            first_ruler) {
+                            std::puts(
+                                "western firdaria sect ruler mismatch");
+                            ++failures;
+                        }
+                        for (std::size_t index = 0;
+                             index < firdaria->majors.size();
+                             ++index) {
+                            const auto& major =
+                                firdaria->majors[index];
+                            const bool is_node =
+                                major.ruler ==
+                                    qizheng::western::FirdariaRuler::NorthNode ||
+                                major.ruler ==
+                                    qizheng::western::FirdariaRuler::SouthNode;
+                            if (!std::isfinite(
+                                    major.start_age_years) ||
+                                !std::isfinite(
+                                    major.end_age_years) ||
+                                !std::isfinite(
+                                    major.start_jd_tdb) ||
+                                !std::isfinite(
+                                    major.end_jd_tdb) ||
+                                major.end_age_years <=
+                                    major.start_age_years ||
+                                !near(
+                                    major.start_jd_tdb,
+                                    firdaria->natal_jd_tdb +
+                                        major.start_age_years *
+                                            firdaria->year_days,
+                                    1e-9) ||
+                                !near(
+                                    major.end_jd_tdb,
+                                    firdaria->natal_jd_tdb +
+                                        major.end_age_years *
+                                            firdaria->year_days,
+                                    1e-9) ||
+                                (is_node &&
+                                 !major.subperiods.empty()) ||
+                                (!is_node &&
+                                 major.subperiods.size() != 7)) {
+                                std::fprintf(
+                                    stderr,
+                                    "western firdaria major %zu mismatch\n",
+                                    index);
+                                ++failures;
+                            }
+                            if (!is_node &&
+                                !major.subperiods.empty()) {
+                                const auto& first_sub =
+                                    major.subperiods.front();
+                                const auto& last_sub =
+                                    major.subperiods.back();
+                                if (first_sub.ruler !=
+                                        major.ruler ||
+                                    !near(
+                                        first_sub.start_age_years,
+                                        major.start_age_years,
+                                        1e-9) ||
+                                    !near(
+                                        last_sub.end_age_years,
+                                        major.end_age_years,
+                                        1e-9)) {
+                                    std::fprintf(
+                                        stderr,
+                                        "western firdaria subperiod %zu mismatch\n",
+                                        index);
+                                    ++failures;
+                                }
+                            }
+                        }
+                        const auto at_birth =
+                            qizheng::western::firdaria_at(
+                                *natal,
+                                natal->request.jd_tdb);
+                        if (!at_birth ||
+                            !at_birth->subperiod ||
+                            at_birth->major.ruler !=
+                                first_ruler ||
+                            at_birth->subperiod->ruler !=
+                                first_ruler ||
+                            !near(at_birth->age_years, 0.0,
+                                  0.0)) {
+                            std::puts(
+                                "western firdaria birth lookup mismatch");
+                            ++failures;
+                        }
+                        const auto at_nodes =
+                            qizheng::western::firdaria_at(
+                                *natal,
+                                natal->request.jd_tdb +
+                                    71.0 * firdaria->year_days);
+                        if (!at_nodes ||
+                            at_nodes->subperiod ||
+                            at_nodes->major.ruler !=
+                                qizheng::western::FirdariaRuler::NorthNode) {
+                            std::puts(
+                                "western firdaria node lookup mismatch");
+                            ++failures;
+                        }
+                        qizheng::western::FirdariaOptions no_nodes;
+                        no_nodes.include_nodes = false;
+                        const auto without_nodes =
+                            qizheng::western::firdaria_periods(
+                                *natal, no_nodes);
+                        if (!without_nodes ||
+                            without_nodes->majors.size() != 7 ||
+                            !near(
+                                without_nodes->majors.back()
+                                    .end_age_years,
+                                70.0, 1e-9)) {
+                            std::puts(
+                                "western firdaria without nodes mismatch");
+                            ++failures;
+                        }
+                        qizheng::western::FirdariaOptions two_cycles;
+                        two_cycles.cycle_count = 2;
+                        const auto repeated =
+                            qizheng::western::firdaria_periods(
+                                *natal, two_cycles);
+                        if (!repeated ||
+                            repeated->majors.size() != 18 ||
+                            !near(
+                                repeated->majors.back()
+                                    .end_age_years,
+                                150.0, 1e-9) ||
+                            repeated->majors[9].ruler !=
+                                first_ruler ||
+                            !near(
+                                repeated->majors[9]
+                                    .start_age_years,
+                                75.0, 1e-9)) {
+                            std::puts(
+                                "western firdaria repeated cycle mismatch");
+                            ++failures;
+                        }
+                    }
+                }
                 const double transit_jd = kJd + 30.0;
                 const auto transit =
                     qizheng::western::build_transit_chart(

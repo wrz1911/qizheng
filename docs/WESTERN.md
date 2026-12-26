@@ -284,6 +284,35 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
 或现有盘种视图、LAP 与界面；见
 [ADR-0158](adr/0158-western-lunar-points.md)。
 
+### 法达（Firdaria）
+
+`western::firdaria_periods(chart, options)` 求本命盘的法达周期表，
+`western::firdaria_at(chart, target_jd_tdb, options)` 求目标 TDB 所在的
+主/子周期：
+
+- `FirdariaRuler` 包含七古典行星与北/南交点；`firdaria_ruler_name`
+  返回“太阳”“月亮”“水星”“金星”“火星”“木星”“土星”“北交点”
+  “南交点”，未知枚举值为空；
+- 昼夜沿用 `part_of_fortune` 的太阳几何高度判定（高度 `> 0°` 为昼生，
+  否则夜生）；只要求太阳位置、真黄赤交角、GAST 与地点有效；
+- 昼生从太阳开始、夜生从月亮开始，按迦勒底顺序循环；主周期长度为
+  太阳 10、金星 8、水星 13、月亮 9、土星 11、木星 12、火星 7 年；
+  `FirdariaOptions::include_nodes` 为真时追加北交点 3 年与南交点 2 年，
+  否则只保留七曜；每颗行星主周期分为七个等长行星子周期，从该主周期
+  统治者起沿同一迦勒底顺序循环；节点主周期没有子周期；
+- `FirdariaNodePlacement` 显式选择夜生节点位置：`AfterAllPlanets`
+  表示南北交点在全部七曜之后（70–75 岁，默认），`AfterMars` 表示夜生
+  在火星之后（39–44 岁）；昼生两种排法结果相同；
+- 从 `chart.request.jd_tdb` 起算，`year_days` 默认 365.2422 天且可覆盖；
+  `cycle_count` 只接受 1 或 2，超过一轮后按同一顺序重复一轮；
+- `FirdariaSet` 保存昼夜、选项与 `majors`；每个主周期保存统治者、起止
+  年龄与起止 TDB，行星主周期的 `subperiods` 为七项；`firdaria_at`
+  按左闭右开返回当前主/子周期，节点主周期的 `subperiod` 为空；
+- 要求选项与太阳/地球定向/地点输入合法，缺少太阳、非有限输入或目标
+  早于本命/超出周期表时返回错误；不调用星历、不修改 `Chart`、不写入
+  相位、盘种、LAP 或界面；不包含现代 AB 比例法或节点子周期。
+  见 [ADR-0161](adr/0161-western-firdaria.md)。
+
 ### 返照时刻
 
 `western::find_return(provider, body, natal_longitude_deg, target_jd_tdb,
@@ -801,6 +830,11 @@ const auto lots = *qizheng::western::hermetic_lots(chart);
 // 独立中点表：十曜、上升与中天共 66 对；每对含 direct/opposite 极点。
 const auto midpoints = *qizheng::western::chart_midpoints(chart);
 
+// 法达：默认含节点、75 年一轮；options 可切换节点位、是否含节点与两轮。
+const auto firdaria = *qizheng::western::firdaria_periods(chart);
+const auto firdaria_now =
+    *qizheng::western::firdaria_at(chart, target_jd_tdb);
+
 // 太阳返照：目标时刻前后 3 天内查找；返回 TDB，再换算 TT/UT1 建盘。
 const auto solar_return = qizheng::western::find_return(
     provider, qizheng::western::ReturnBody::Sun,
@@ -917,6 +951,18 @@ const qizheng::western::CompositeChart composite =
     黄经、非有限上升/中天、非有限宫头与宫头不覆盖；
   - 真实 DE440s 本命盘核对 66 对、首尾顺序、对点为 `direct + 180°`、
     星座/落宫一致，以及日月中点与盘上黄经按同一公式一致。
+- 法达（ADR-0161）：
+  - 桩盘以太阳 0°、赤道地点、真黄赤交角与 GAST 0°/180° 区分昼夜，
+    核对昼生/夜生主周期顺序、起止年龄与 TDB、七个子周期及其迦勒底
+    循环、节点主周期无子周期；
+  - 核对夜生 `AfterAllPlanets` 与 `AfterMars` 两派、昼生两派一致、
+    `include_nodes=false`、`cycle_count=2` 与自定义 `year_days`；
+  - `firdaria_at` 核对出生点、主周期/子周期边界、节点主周期无子周期、
+    第二轮起点以及早于本命/超出末轮/非有限目标；
+  - 错误路径覆盖缺太阳、非有限太阳黄经/黄纬、非有限本命时刻、非有限
+    GAST、非法黄赤交角、非法地点，以及非法年长、轮数与节点排法；
+  - 真实 DE440s 本命盘核对 9 个主周期、首轮 75 年、首周期与昼夜一致、
+    行星七子周期、`firdaria_at` 出生/节点查询、不含节点与两轮周期。
 - 月球交点与平莉莉丝（ADR-0158）：
   - 桩 provider 以固定真/平交点、平远地点与线性速度核对真/平两种模式，
     包括北/南交点、南交点加 180°、莉莉丝、速度、逆行、星座/度数与落宫，
@@ -1088,6 +1134,9 @@ const qizheng::western::CompositeChart composite =
 - 独立中点表已有独立领域 API（ADR-0160）：十曜、上升、中天共 66 对，
   含较短弧中点与对点、星座与落宫；尚未进入 `Chart`、相位、现有宫位表、
   盘种视图或界面，中点相位与更多中点锚点尚未实现；
+- 法达已有独立领域 API（ADR-0161）：主/子周期、昼夜序、节点位、是否
+  含节点与可选两轮；尚未接入应用盘面或 LAP；节点主周期不细分，现代
+  AB 比例法与中世纪小限等尚未实现；
 - 凯龙、谷神、智神、婚神、灶神与恒星；
 - 月球交点与平莉莉丝已有独立领域 API（ADR-0158），但尚未进入
   `Chart`、相位、现有宫位表、盘种页面或 LAP；真莉莉丝、近地点、
@@ -1144,6 +1193,14 @@ const qizheng::western::CompositeChart composite =
   公开的中点概念参考
   [Midpoint (astrology)](https://en.wikipedia.org/api/rest_v1/page/mobile-html/Midpoints_in_astrology)；
   本仓库只使用自身组合盘规则与公开概念，不复制任何软件实现或数据表。
+- 法达的主周期年数、昼/夜序、子周期、节点长度与 75 年后重来参考
+  [Firdaria](https://en.wikipedia.org/wiki/Firdaria)；夜生节点两派与
+  “节点主周期不细分”的历史综述参考
+  [Firdaria Node Placement](https://astrologynew.com/blog/tutorials/firdaria-node-placement/)；
+  年长 `365.2422` 沿用本仓库次限推运的回归年常量
+  （[ADR-0033](adr/0033-western-secondary-progression.md)）。本仓库只按
+  公开规则自行实现，不复制其代码、数据表、字符串表或资源，也不采用
+  现代 AB 比例法。
 
 详见 [ADR-0016](adr/0016-western-astrology-and-chart-menu.md) 的范围与
 推进顺序。
