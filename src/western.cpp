@@ -305,10 +305,11 @@ constexpr std::array<std::string_view, 2>
         "平行", "反平行",
     };
 
-constexpr std::array<std::string_view, 9>
+constexpr std::array<std::string_view, 10>
     kAspectPatternNames = {
         "大三角", "T 三角", "大十字", "Yod",
         "风筝", "神秘矩形", "星群", "摇篮", "大六合",
+        "六合链",
     };
 
 constexpr std::array<std::string_view, 4>
@@ -4177,6 +4178,83 @@ aspect_patterns(const Chart& chart,
     };
     detect_grand_sextile(
         detect_grand_sextile, 0, 0);
+
+    for (std::size_t a = 0;
+         a < kBodyCount; ++a) {
+        for (std::size_t b = a + 1;
+             b < kBodyCount; ++b) {
+            for (std::size_t c = b + 1;
+                 c < kBodyCount; ++c) {
+                for (std::size_t d = c + 1;
+                     d < kBodyCount; ++d) {
+                    const std::array<std::size_t, 4>
+                        group = {a, b, c, d};
+                    bool matched = false;
+                    for (std::size_t end_first = 0;
+                         end_first < group.size() &&
+                         !matched;
+                         ++end_first) {
+                        for (std::size_t end_second =
+                                 end_first + 1;
+                             end_second < group.size() &&
+                             !matched;
+                             ++end_second) {
+                            const std::size_t end_a =
+                                group[end_first];
+                            const std::size_t end_b =
+                                group[end_second];
+                            if (!matches(
+                                    end_a, end_b,
+                                    180.0,
+                                    options
+                                        .opposition_orb_deg)) {
+                                continue;
+                            }
+                            std::array<std::size_t, 2>
+                                middle{};
+                            std::size_t middle_count = 0;
+                            for (const std::size_t member :
+                                 group) {
+                                if (member != end_a &&
+                                    member != end_b) {
+                                    middle[middle_count++] =
+                                        member;
+                                }
+                            }
+                            for (std::size_t order = 0;
+                                 order < 2; ++order) {
+                                const std::size_t q =
+                                    middle[order];
+                                const std::size_t r =
+                                    middle[1 - order];
+                                if (!matches(
+                                        end_a, q, 60.0,
+                                        options
+                                            .sextile_orb_deg) ||
+                                    !matches(
+                                        q, r, 60.0,
+                                        options
+                                            .sextile_orb_deg) ||
+                                    !matches(
+                                        r, end_b, 60.0,
+                                        options
+                                            .sextile_orb_deg)) {
+                                    continue;
+                                }
+                                append(
+                                    AspectPatternKind::
+                                        SextileChain,
+                                    {end_a, q, r,
+                                     end_b});
+                                matched = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     std::array<std::vector<std::size_t>, 12>
         sign_groups{};

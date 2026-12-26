@@ -16,6 +16,9 @@
 - 决定：只追加摇篮与大六合两类；沿用既有六合/拱/冲容许度选项，不新增
   选项字段；不实现梯形/六合链、Group、次相位格局或角点/虚点/中点参与
 
+> 后续扩展：[ADR-0184](0184-western-aspect-sextile-chain.md) 增加六合链
+> （Sextile Chain）；本 ADR 的摇篮与大六合语义不变。
+
 ## 背景
 
 [ADR-0171](0171-western-aspect-patterns.md) 交付了十曜黄经上的基础七类

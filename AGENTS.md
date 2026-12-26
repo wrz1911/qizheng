@@ -575,8 +575,18 @@ ctest --test-dir build-app --output-on-failure
   门槛；成员顺序：摇篮先轴两曜再支撑两曜（各自 `Body` 枚举序），大六合
   按枚举序；不新增选项字段，不读取 `Chart::aspects`、角点/虚点/中点，
   不调用星历，不修改 `Chart`、相位表、盘种、界面或 LAP；不实现梯形/
-  六合链、Group、次相位格局或解释文本；见
+  六合链、Group、次相位格局或解释文本（六合链由 ADR-0184 补充）；见
   [ADR-0182](docs/adr/0182-western-aspect-pattern-variants.md)；
+- 已实现西洋相位格局六合链（Sextile Chain）：在 `AspectPatternKind`
+  末尾追加 `SextileChain`，`aspect_pattern_name` 追加“六合链”；检测
+  四曜端→中→中→端三条连续六合且两端成冲，不要求两条对角线拱相；
+  对每个四曜组合寻找一组成冲的端星，其余两曜按两种顺序检查三条六合；
+  成员顺序为对冲两端（枚举较小端在前）加链序的两个中间星曜；同一
+  四曜最多一条；沿用既有六合/冲容许度选项，不新增字段；完整 60° 排列
+  时摇篮与六合链同时报告；不读取 `Chart::aspects`、角点/虚点/中点，
+  不调用星历，不修改 `Chart`、相位表、盘种、界面或 LAP；不实现 Group、
+  次相位格局或解释文本；见
+  [ADR-0184](docs/adr/0184-western-aspect-sextile-chain.md)；
 - 已实现太阳出没与行星时领域：新增 `qizheng/planetary_hours.hpp` 与
   `src/ephemeris/planetary_hours.cpp`（加入 `qizheng_ephemeris` 目标）；
   新增 `Weekday`、`SolarTimesOptions`、`SolarDayTimes`、`PlanetaryHour`、
@@ -879,7 +889,7 @@ ctest --test-dir build-app --output-on-failure
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星、小行星、ACG 与主限；宫制、相位/容许度、
   交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度/日度、
-  黄道释放 L1..L4、自动起运与峰值/角宫、希腊十年 L1/L2、相位格局（含摇篮与大六合）、太阳出没/行星时（星历目标）、
+  黄道释放 L1..L4、自动起运与峰值/角宫、希腊十年 L1/L2、相位格局（含摇篮、大六合与六合链）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I 时间键（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
   古典尊贵、评分与宫神星、接纳、定位星链、映点与赤纬核心
@@ -923,10 +933,10 @@ ctest --test-dir build-app --output-on-failure
   判定的昼夜/黄经序列、129 个月 L1、L2 小年月数、末段截断与 360 天或
   自定义分配年；尚未接入盘面或 LAP；不包含 L3/L4、其他起算约定、
   民用历月/太阳年换算、其他小年表或解释文本；
-- 西洋相位格局已有独立领域 API（ADR-0171、ADR-0182）：十曜黄经上的
-  大三角、T 三角、大十字、Yod、风筝、神秘矩形、同星座星群、摇篮与
-  大六合，各相位容许度独立；尚未接入 `Chart`、相位表、盘面或 LAP；
-  不包含梯形/六合链、Group、次相位格局、角点/虚点/中点参与或解释文本；
+- 西洋相位格局已有独立领域 API（ADR-0171、ADR-0182、ADR-0184）：十曜
+  黄经上的大三角、T 三角、大十字、Yod、风筝、神秘矩形、同星座星群、
+  摇篮、大六合与六合链，各相位容许度独立；尚未接入 `Chart`、相位表、
+  盘面或 LAP；不包含 Group、次相位格局、角点/虚点/中点参与或解释文本；
 - 太阳出没与行星时已有独立领域 API（ADR-0172，位于
   `qizheng_ephemeris`）：太阳日出/日落/下一次日出/上中天与 24 行星时
   （含日主与当前时）；尚未接入盘面或 LAP；月升落与其他星体升落/中天
@@ -1030,6 +1040,28 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **相位格局六合链（Sextile Chain）（2026-12-28，已实现）**：
+  缺口第 19 域“梯形/六合链”仍未实现。公开结构：六合链（Sextile Chain，
+  部分资料称 legacy Trapeze）为四曜三条连续六合且两端成冲：A 六合 B、
+  B 六合 C、C 六合 D、A 冲 D；不要求两条对角线拱相。与摇篮（1 冲 +
+  2 拱 + 3 六合的六边结构）不同，完整 60° 排列时两者同时成立，作为
+  子格局分别报告。部分资料把 Trapeze 当作摇篮同义词，本库不单独新增
+  `Trapeze` 枚举，而以 `SextileChain` 表示较弱的链。本轮在
+  `AspectPatternKind` 末尾追加 `SextileChain`，名称表追加“六合链”；检测
+  对每个四曜组合寻找对冲两端，按两种中间顺序检查三条六合；成员顺序为
+  对冲两端（枚举较小端在前）加按链序的两个中间星曜；同一四曜最多一条；
+  沿用既有六合/冲容许度选项，不新增字段。桩测试覆盖仅六合链（摇篮 0）、
+  完整排列时两者同时报告与容许度边界；真实 DE440s 独立复核扩展六合链
+  结构分支。未实现 Group、次相位格局、角点/虚点/中点参与或解释层。
+  来源：
+  [moira patterns](https://github.com/TheDaniel166/moira/blob/main/moira/patterns.py)、
+  [Cradle Aspect Pattern](https://astrologist.com/learn/aspects/cradle) 与
+  [An Astrologer's Guide To Aspect Patterns](https://www.nylon.com/life/aspect-patterns-in-astrology-explained)；
+  本仓库只按公开结构规则自行实现，未复制其代码、数据表、字符串表或
+  资源。决定见
+  [ADR-0184](docs/adr/0184-western-aspect-sextile-chain.md) 与
+  `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过。
 - **定位星链（Dispositor Chains）（2026-12-28，已实现）**：
   缺口对照第 18 域“古典参数”列有定位星链。公开定义：定位星是某星曜
   所在星座的庙主，反复查询形成有向链；链终止于位于自己庙宫的星曜称
@@ -4522,4 +4554,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0181](docs/adr/0181-western-marks-chart.md)
 - [ADR-0182](docs/adr/0182-western-aspect-pattern-variants.md)
 - [ADR-0183](docs/adr/0183-western-dispositor-chains.md)
+- [ADR-0184](docs/adr/0184-western-aspect-sextile-chain.md)
 - [NOTICE.md](NOTICE.md)

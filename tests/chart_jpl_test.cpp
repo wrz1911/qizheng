@@ -2247,6 +2247,35 @@ int main() {
                                     }
                                     break;
                                 }
+                                case qizheng::western::
+                                    AspectPatternKind::
+                                        SextileChain:
+                                    valid = valid &&
+                                        body.size() == 4 &&
+                                        body_less(
+                                            body[0],
+                                            body[3]) &&
+                                        within(
+                                            body[0],
+                                            body[1], 60.0,
+                                            options
+                                                .sextile_orb_deg) &&
+                                        within(
+                                            body[1],
+                                            body[2], 60.0,
+                                            options
+                                                .sextile_orb_deg) &&
+                                        within(
+                                            body[2],
+                                            body[3], 60.0,
+                                            options
+                                                .sextile_orb_deg) &&
+                                        within(
+                                            body[0],
+                                            body[3], 180.0,
+                                            options
+                                                .opposition_orb_deg);
+                                    break;
                             }
                             if (!valid) {
                                 std::fprintf(

@@ -7064,6 +7064,80 @@ int main() {
             ++failures;
         }
 
+        const std::array<double, 10> kSextileChain = {
+            0.0, 65.0, 130.0, 185.0, 45.0,
+            45.0, 45.0, 45.0, 45.0, 45.0,
+        };
+        const auto sextile_chain_only =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kSextileChain),
+                aspect_only);
+        if (!sextile_chain_only ||
+            count_kind(
+                *sextile_chain_only,
+                AspectPatternKind::SextileChain) !=
+                1 ||
+            count_kind(
+                *sextile_chain_only,
+                AspectPatternKind::Cradle) != 0 ||
+            !has_pattern(
+                *sextile_chain_only,
+                AspectPatternKind::SextileChain,
+                {Body::Sun, Body::Moon,
+                 Body::Mercury, Body::Venus})) {
+            std::puts(
+                "aspect pattern sextile chain "
+                "mismatch");
+            ++failures;
+        }
+        if (cradle &&
+            (count_kind(
+                 *cradle,
+                 AspectPatternKind::SextileChain) !=
+                 1 ||
+             !has_pattern(
+                 *cradle,
+                 AspectPatternKind::SextileChain,
+                 {Body::Sun, Body::Moon,
+                  Body::Mercury, Body::Venus}))) {
+            std::puts(
+                "aspect pattern cradle sextile chain "
+                "overlap mismatch");
+            ++failures;
+        }
+
+        const std::array<double, 10>
+            kOffSextileChain = {
+                0.0, 66.0, 131.0, 185.0, 45.0,
+                45.0, 45.0, 45.0, 45.0, 45.0,
+            };
+        const auto default_off_sextile_chain =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kOffSextileChain),
+                aspect_only);
+        AspectPatternOptions wide_sextile_chain =
+            aspect_only;
+        wide_sextile_chain.sextile_orb_deg = 6.0;
+        const auto wide_off_sextile_chain =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kOffSextileChain),
+                wide_sextile_chain);
+        if (!default_off_sextile_chain ||
+            count_kind(
+                *default_off_sextile_chain,
+                AspectPatternKind::SextileChain) !=
+                0 ||
+            !wide_off_sextile_chain ||
+            count_kind(
+                *wide_off_sextile_chain,
+                AspectPatternKind::SextileChain) !=
+                1) {
+            std::puts(
+                "aspect pattern sextile chain orb "
+                "mismatch");
+            ++failures;
+        }
+
         const std::array<double, 10> kStellium = {
             10.0, 15.0, 20.0, 50.0, 110.0,
             170.0, 230.0, 290.0, 320.0, 340.0,
@@ -7250,7 +7324,7 @@ int main() {
             ++failures;
         }
 
-        constexpr std::array<AspectPatternKind, 9>
+        constexpr std::array<AspectPatternKind, 10>
             kPatternKinds = {
                 AspectPatternKind::GrandTrine,
                 AspectPatternKind::TSquare,
@@ -7261,12 +7335,13 @@ int main() {
                 AspectPatternKind::Stellium,
                 AspectPatternKind::Cradle,
                 AspectPatternKind::GrandSextile,
+                AspectPatternKind::SextileChain,
             };
-        constexpr std::array<std::string_view, 9>
+        constexpr std::array<std::string_view, 10>
             kPatternNames = {
                 "大三角", "T 三角", "大十字",
                 "Yod", "风筝", "神秘矩形", "星群",
-                "摇篮", "大六合",
+                "摇篮", "大六合", "六合链",
             };
         for (std::size_t index = 0;
              index < kPatternKinds.size();

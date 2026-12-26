@@ -399,6 +399,7 @@ enum class AspectPatternKind : std::uint8_t {
     Stellium,       // 星群：同一星座内不少于 min_stellium_bodies 曜
     Cradle,         // 摇篮：四曜含一冲、两拱、三六合，四点约每 60° 沿半圆排列
     GrandSextile,   // 大六合：六曜约每 60° 一颗，闭合六条六合
+    SextileChain,   // 六合链：端—中—中—端的连续三条六合，两端成冲
 };
 
 /// 一个检测到的相位格局。
@@ -412,6 +413,8 @@ enum class AspectPatternKind : std::uint8_t {
 ///   顶点，最后列其余两翼（枚举升序）。
 /// - 摇篮：先列对冲两曜（轴，枚举升序），再列两支撑（枚举升序）；
 /// - 大六合：按 `Body` 枚举升序。
+/// - 六合链：先列对冲两端（枚举较小端在前），再按链序列出两个中间星曜，
+///   形成端→中→中→端的连续三条六合；不要求两条对角线拱相。
 /// 仅星群填写 `sign`（共同星座）；其余格局的 `sign` 为空。
 struct AspectPattern {
     AspectPatternKind kind = AspectPatternKind::GrandTrine;
@@ -454,18 +457,21 @@ struct AspectPatternSet {
 /// 位于轴同侧且约每 60° 排列；即公开定义的 1 冲 + 2 拱 + 3 六合）；大
 /// 六合要求六曜按黄经排序后相邻（含首尾回绕）黄经差都在 60° ± 六合
 /// 容许度内，即构成闭合六条六合；不额外以隐含的拱/冲作为入门槛。
+/// 另检测六合链：四曜形成端—中—中—端的连续三条六合，且两端成冲
+/// （A 六合 B、B 六合 C、C 六合 D、A 冲 D）；不要求两条对角线拱相，
+/// 因此完整 60° 排列时摇篮与六合链可以同时报告。
 /// 所有可行子格局都会返回，例如大十字中的每个 T 三角仍单独列出；同一
-/// 四曜只返回一条摇篮，同一六曜只返回一条大六合。
+/// 四曜只返回一条摇篮与一条六合链，同一六曜只返回一条大六合。
 ///
 /// 黄经非有限、容许度非有限或为负、`min_stellium_bodies` 不在 3..10 时
-/// 返回错误。不调用星历、不修改 `Chart`；不检测梯形/六合链、Group、
+/// 返回错误。不调用星历、不修改 `Chart`；不检测 Group、
 /// 相位组之外的图形、与角点/虚点/中点相关的格局，也不输出解释文本。
 [[nodiscard]] std::expected<AspectPatternSet, std::string>
 aspect_patterns(const Chart& chart,
                 const AspectPatternOptions& options = {});
 
 /// 相位格局名称（大三角、T 三角、大十字、Yod、风筝、神秘矩形、星群、
-/// 摇篮、大六合）；未知枚举值为空。
+/// 摇篮、大六合、六合链）；未知枚举值为空。
 [[nodiscard]] std::string_view
 aspect_pattern_name(AspectPatternKind kind) noexcept;
 
