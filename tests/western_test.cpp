@@ -1632,6 +1632,471 @@ int main() {
                 day_chart, std::nan("")));
     }
 
+    {
+        using ProfectionDirection =
+            qizheng::western::ProfectionDirection;
+        using ProfectionRuler =
+            qizheng::western::ProfectionRuler;
+        const qizheng::western::ChartRequest profection_request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        qizheng::western::Chart profection_chart{
+            profection_request,
+            qizheng::EarthOrientation{},
+            qizheng::western::Angles{100.0, 10.0},
+            qizheng::western::HouseCusps{}, {}, {}};
+        constexpr double kProfectionYearDays = 365.2422;
+        const double natal = profection_request.jd_tdb;
+        const auto base_origin =
+            qizheng::western::zodiac_position(100.0);
+
+        constexpr std::array<std::string_view, 7>
+            kProfectionNames = {
+                "太阳", "月亮", "水星", "金星",
+                "火星", "木星", "土星",
+            };
+        for (std::size_t index = 0;
+             index < kProfectionNames.size(); ++index) {
+            if (qizheng::western::profection_ruler_name(
+                    static_cast<ProfectionRuler>(index)) !=
+                kProfectionNames[index]) {
+                std::fprintf(
+                    stderr,
+                    "profection ruler %zu name mismatch\n",
+                    index);
+                ++failures;
+            }
+        }
+        if (!qizheng::western::profection_ruler_name(
+                 static_cast<ProfectionRuler>(99))
+                 .empty()) {
+            std::puts(
+                "unknown profection ruler name should be empty");
+            ++failures;
+        }
+
+        constexpr std::array<qizheng::western::ZodiacSign, 14>
+            kYearSigns = {
+                qizheng::western::ZodiacSign::Cancer,
+                qizheng::western::ZodiacSign::Leo,
+                qizheng::western::ZodiacSign::Virgo,
+                qizheng::western::ZodiacSign::Libra,
+                qizheng::western::ZodiacSign::Scorpio,
+                qizheng::western::ZodiacSign::Sagittarius,
+                qizheng::western::ZodiacSign::Capricorn,
+                qizheng::western::ZodiacSign::Aquarius,
+                qizheng::western::ZodiacSign::Pisces,
+                qizheng::western::ZodiacSign::Aries,
+                qizheng::western::ZodiacSign::Taurus,
+                qizheng::western::ZodiacSign::Gemini,
+                qizheng::western::ZodiacSign::Cancer,
+                qizheng::western::ZodiacSign::Leo,
+            };
+        constexpr std::array<ProfectionRuler, 14>
+            kYearRulers = {
+                ProfectionRuler::Moon,
+                ProfectionRuler::Sun,
+                ProfectionRuler::Mercury,
+                ProfectionRuler::Venus,
+                ProfectionRuler::Mars,
+                ProfectionRuler::Jupiter,
+                ProfectionRuler::Saturn,
+                ProfectionRuler::Saturn,
+                ProfectionRuler::Jupiter,
+                ProfectionRuler::Mars,
+                ProfectionRuler::Venus,
+                ProfectionRuler::Mercury,
+                ProfectionRuler::Moon,
+                ProfectionRuler::Sun,
+            };
+        constexpr std::array<qizheng::western::ZodiacSign, 12>
+            kMonthSigns = {
+                qizheng::western::ZodiacSign::Cancer,
+                qizheng::western::ZodiacSign::Leo,
+                qizheng::western::ZodiacSign::Virgo,
+                qizheng::western::ZodiacSign::Libra,
+                qizheng::western::ZodiacSign::Scorpio,
+                qizheng::western::ZodiacSign::Sagittarius,
+                qizheng::western::ZodiacSign::Capricorn,
+                qizheng::western::ZodiacSign::Aquarius,
+                qizheng::western::ZodiacSign::Pisces,
+                qizheng::western::ZodiacSign::Aries,
+                qizheng::western::ZodiacSign::Taurus,
+                qizheng::western::ZodiacSign::Gemini,
+            };
+        constexpr std::array<ProfectionRuler, 12>
+            kMonthRulers = {
+                ProfectionRuler::Moon,
+                ProfectionRuler::Sun,
+                ProfectionRuler::Mercury,
+                ProfectionRuler::Venus,
+                ProfectionRuler::Mars,
+                ProfectionRuler::Jupiter,
+                ProfectionRuler::Saturn,
+                ProfectionRuler::Saturn,
+                ProfectionRuler::Jupiter,
+                ProfectionRuler::Mars,
+                ProfectionRuler::Venus,
+                ProfectionRuler::Mercury,
+            };
+
+        for (std::size_t age = 0;
+             age < kYearSigns.size(); ++age) {
+            const double target =
+                natal +
+                static_cast<double>(age) *
+                    kProfectionYearDays;
+            const auto result =
+                qizheng::western::profection_at(
+                    profection_chart, target);
+            if (!result) {
+                std::fprintf(
+                    stderr,
+                    "profection age %zu: %s\n", age,
+                    result.error().c_str());
+                ++failures;
+                continue;
+            }
+            const auto& row = *result;
+            if (row.completed_years !=
+                    static_cast<std::uint64_t>(age) ||
+                !near_abs(row.age_years,
+                          static_cast<double>(age),
+                          1e-9) ||
+                row.month_index != 0 ||
+                row.direction !=
+                    ProfectionDirection::Direct ||
+                row.year.sign != kYearSigns[age] ||
+                row.year.ruler != kYearRulers[age] ||
+                row.year.house !=
+                    static_cast<std::uint8_t>(
+                        age % 12 + 1) ||
+                row.month.sign != row.year.sign ||
+                row.month.ruler != row.year.ruler ||
+                row.month.house != row.year.house ||
+                !near_abs(row.origin_longitude_deg,
+                          100.0, 1e-9) ||
+                !base_origin ||
+                row.origin_zodiac.sign !=
+                    base_origin->sign ||
+                !near_abs(
+                    row.origin_zodiac.degree_in_sign,
+                    base_origin->degree_in_sign,
+                    1e-9) ||
+                !near_abs(
+                    row.year.start_jd_tdb,
+                    natal +
+                        static_cast<double>(age) *
+                            kProfectionYearDays,
+                    1e-9) ||
+                !near_abs(
+                    row.year.end_jd_tdb,
+                    natal +
+                        static_cast<double>(age + 1) *
+                            kProfectionYearDays,
+                    1e-9) ||
+                !near_abs(
+                    row.month.start_jd_tdb,
+                    row.year.start_jd_tdb,
+                    1e-9) ||
+                !near_abs(
+                    row.month.end_jd_tdb,
+                    row.year.start_jd_tdb +
+                        kProfectionYearDays / 12.0,
+                    1e-9)) {
+                std::fprintf(
+                    stderr,
+                    "profection age %zu mismatch\n", age);
+                ++failures;
+            }
+        }
+
+        const double month_length =
+            kProfectionYearDays / 12.0;
+        for (std::size_t month = 0;
+             month < kMonthSigns.size(); ++month) {
+            const double target =
+                natal +
+                static_cast<double>(month) *
+                    month_length;
+            const auto result =
+                qizheng::western::profection_at(
+                    profection_chart, target);
+            if (!result ||
+                result->completed_years != 0 ||
+                result->month_index !=
+                    static_cast<std::uint8_t>(month) ||
+                result->year.sign != kYearSigns[0] ||
+                result->year.ruler != kYearRulers[0] ||
+                result->year.house != 1 ||
+                result->month.sign != kMonthSigns[month] ||
+                result->month.ruler !=
+                    kMonthRulers[month] ||
+                result->month.house !=
+                    static_cast<std::uint8_t>(
+                        month + 1) ||
+                !near_abs(
+                    result->month.start_jd_tdb,
+                    natal +
+                        static_cast<double>(month) *
+                            month_length,
+                    1e-9) ||
+                !near_abs(
+                    result->month.end_jd_tdb,
+                    month == 11
+                        ? natal + kProfectionYearDays
+                        : natal +
+                              static_cast<double>(month + 1) *
+                                  month_length,
+                    1e-9)) {
+                std::fprintf(
+                    stderr,
+                    "profection month %zu mismatch\n",
+                    month);
+                ++failures;
+            }
+        }
+
+        const double month_boundary =
+            natal + 6.0 * month_length;
+        const auto at_month_boundary =
+            qizheng::western::profection_at(
+                profection_chart, month_boundary);
+        if (!at_month_boundary ||
+            at_month_boundary->month_index != 6 ||
+            at_month_boundary->month.sign !=
+                kMonthSigns[6] ||
+            at_month_boundary->month.house != 7) {
+            std::puts(
+                "profection month boundary mismatch");
+            ++failures;
+        }
+        const auto before_month_boundary =
+            qizheng::western::profection_at(
+                profection_chart,
+                std::nextafter(month_boundary, 0.0));
+        if (!before_month_boundary ||
+            before_month_boundary->month_index != 5 ||
+            before_month_boundary->month.sign !=
+                kMonthSigns[5] ||
+            before_month_boundary->month.house != 6) {
+            std::puts(
+                "profection before month boundary mismatch");
+            ++failures;
+        }
+        const double year_boundary =
+            natal + kProfectionYearDays;
+        const auto at_year_boundary =
+            qizheng::western::profection_at(
+                profection_chart, year_boundary);
+        if (!at_year_boundary ||
+            at_year_boundary->completed_years != 1 ||
+            at_year_boundary->month_index != 0 ||
+            at_year_boundary->year.sign !=
+                kYearSigns[1] ||
+            at_year_boundary->year.house != 2) {
+            std::puts(
+                "profection year boundary mismatch");
+            ++failures;
+        }
+        const auto before_year_boundary =
+            qizheng::western::profection_at(
+                profection_chart,
+                std::nextafter(year_boundary, 0.0));
+        if (!before_year_boundary ||
+            before_year_boundary->completed_years != 0 ||
+            before_year_boundary->month_index != 11 ||
+            before_year_boundary->year.sign !=
+                kYearSigns[0] ||
+            before_year_boundary->year.house != 1 ||
+            before_year_boundary->month.sign !=
+                kMonthSigns[11] ||
+            before_year_boundary->month.house != 12) {
+            std::puts(
+                "profection before year boundary mismatch");
+            ++failures;
+        }
+
+        qizheng::western::ProfectionOptions custom_origin;
+        custom_origin.origin_longitude_deg = 0.0;
+        const auto from_aries =
+            qizheng::western::profection_at(
+                profection_chart, year_boundary,
+                custom_origin);
+        if (!from_aries ||
+            from_aries->origin_longitude_deg != 0.0 ||
+            from_aries->origin_zodiac.sign !=
+                qizheng::western::ZodiacSign::Aries ||
+            from_aries->year.sign !=
+                qizheng::western::ZodiacSign::Taurus ||
+            from_aries->year.ruler !=
+                ProfectionRuler::Venus ||
+            from_aries->year.house != 2) {
+            std::puts(
+                "profection custom origin mismatch");
+            ++failures;
+        }
+        qizheng::western::ProfectionOptions negative_origin;
+        negative_origin.origin_longitude_deg = -10.0;
+        const auto from_normalized_origin =
+            qizheng::western::profection_at(
+                profection_chart, year_boundary,
+                negative_origin);
+        if (!from_normalized_origin ||
+            !near_abs(
+                from_normalized_origin
+                    ->origin_longitude_deg,
+                350.0, 1e-9) ||
+            from_normalized_origin
+                    ->origin_zodiac.sign !=
+                qizheng::western::ZodiacSign::Pisces ||
+            !near_abs(
+                from_normalized_origin
+                    ->origin_zodiac.degree_in_sign,
+                20.0, 1e-9) ||
+            from_normalized_origin->year.sign !=
+                qizheng::western::ZodiacSign::Aries ||
+            from_normalized_origin->year.ruler !=
+                ProfectionRuler::Mars) {
+            std::puts(
+                "profection normalized origin mismatch");
+            ++failures;
+        }
+
+        qizheng::western::ProfectionOptions converse;
+        converse.direction =
+            ProfectionDirection::Converse;
+        const auto converse_year =
+            qizheng::western::profection_at(
+                profection_chart, year_boundary,
+                converse);
+        if (!converse_year ||
+            converse_year->completed_years != 1 ||
+            converse_year->year.sign !=
+                qizheng::western::ZodiacSign::Gemini ||
+            converse_year->year.ruler !=
+                ProfectionRuler::Mercury ||
+            converse_year->year.house != 2) {
+            std::puts(
+                "profection converse year mismatch");
+            ++failures;
+        }
+        const auto converse_month =
+            qizheng::western::profection_at(
+                profection_chart,
+                natal + month_length, converse);
+        if (!converse_month ||
+            converse_month->completed_years != 0 ||
+            converse_month->month_index != 1 ||
+            converse_month->year.sign !=
+                kYearSigns[0] ||
+            converse_month->month.sign !=
+                qizheng::western::ZodiacSign::Gemini ||
+            converse_month->month.house != 2) {
+            std::puts(
+                "profection converse month mismatch");
+            ++failures;
+        }
+
+        auto custom_origin_chart = profection_chart;
+        custom_origin_chart.angles.ascendant_deg =
+            std::nan("");
+        const auto with_explicit_origin =
+            qizheng::western::profection_at(
+                custom_origin_chart, natal,
+                custom_origin);
+        if (!with_explicit_origin ||
+            with_explicit_origin->year.sign !=
+                qizheng::western::ZodiacSign::Aries ||
+            with_explicit_origin->year.house != 1) {
+            std::puts(
+                "profection explicit origin with missing "
+                "ascendant mismatch");
+            ++failures;
+        }
+
+        qizheng::western::ProfectionOptions custom_year;
+        custom_year.year_days = 365.25;
+        const auto with_custom_year =
+            qizheng::western::profection_at(
+                profection_chart,
+                natal + 365.25, custom_year);
+        if (!with_custom_year ||
+            with_custom_year->completed_years != 1 ||
+            with_custom_year->year.sign !=
+                kYearSigns[1] ||
+            with_custom_year->year.house != 2 ||
+            !near_abs(with_custom_year->year_days,
+                      365.25, 0.0)) {
+            std::puts(
+                "profection custom year mismatch");
+            ++failures;
+        }
+
+        failures += expect_error(
+            "profection before birth",
+            qizheng::western::profection_at(
+                profection_chart, natal - 1.0));
+        failures += expect_error(
+            "profection non-finite target",
+            qizheng::western::profection_at(
+                profection_chart, std::nan("")));
+        auto non_finite_profection_natal =
+            profection_chart;
+        non_finite_profection_natal.request.jd_tdb =
+            std::nan("");
+        failures += expect_error(
+            "profection non-finite natal",
+            qizheng::western::profection_at(
+                non_finite_profection_natal, natal));
+        qizheng::western::ProfectionOptions bad_profection_year;
+        bad_profection_year.year_days = 0.0;
+        failures += expect_error(
+            "profection zero year_days",
+            qizheng::western::profection_at(
+                profection_chart, natal,
+                bad_profection_year));
+        qizheng::western::ProfectionOptions
+            non_finite_profection_year;
+        non_finite_profection_year.year_days =
+            std::nan("");
+        failures += expect_error(
+            "profection non-finite year_days",
+            qizheng::western::profection_at(
+                profection_chart, natal,
+                non_finite_profection_year));
+        qizheng::western::ProfectionOptions
+            bad_profection_direction;
+        bad_profection_direction.direction =
+            static_cast<ProfectionDirection>(99);
+        failures += expect_error(
+            "profection invalid direction",
+            qizheng::western::profection_at(
+                profection_chart, natal,
+                bad_profection_direction));
+        qizheng::western::ProfectionOptions
+            non_finite_profection_origin;
+        non_finite_profection_origin
+            .origin_longitude_deg = std::nan("");
+        failures += expect_error(
+            "profection non-finite origin",
+            qizheng::western::profection_at(
+                profection_chart, natal,
+                non_finite_profection_origin));
+        auto missing_profection_ascendant =
+            profection_chart;
+        missing_profection_ascendant.angles
+            .ascendant_deg = std::nan("");
+        failures += expect_error(
+            "profection missing ascendant",
+            qizheng::western::profection_at(
+                missing_profection_ascendant, natal));
+        failures += expect_error(
+            "profection excessively large age",
+            qizheng::western::profection_at(
+                profection_chart, natal + 1e300));
+    }
+
     for (const auto& reference : kOrientationReference) {
         const auto orientation =
             qizheng::earth_orientation(reference.jd_ut1, reference.jd_tt);

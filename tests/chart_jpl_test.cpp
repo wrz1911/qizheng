@@ -695,6 +695,145 @@ int main() {
                         }
                     }
                 }
+                {
+                    const double natal_jd =
+                        natal->request.jd_tdb;
+                    const double year_days = 365.2422;
+                    const auto at_birth =
+                        qizheng::western::profection_at(
+                            *natal, natal_jd);
+                    if (!at_birth) {
+                        std::fprintf(
+                            stderr,
+                            "western profection at birth: %s\n",
+                            at_birth.error().c_str());
+                        ++failures;
+                    } else {
+                        const auto ascendant_zodiac =
+                            qizheng::western::zodiac_position(
+                                natal->angles.ascendant_deg);
+                        if (!ascendant_zodiac ||
+                            at_birth->completed_years != 0 ||
+                            !near(at_birth->age_years, 0.0,
+                                  0.0) ||
+                            at_birth->month_index != 0 ||
+                            at_birth->direction !=
+                                qizheng::western::ProfectionDirection::Direct ||
+                            !near(
+                                at_birth->origin_longitude_deg,
+                                normalize_degrees(
+                                    natal->angles.ascendant_deg),
+                                1e-9) ||
+                            at_birth->origin_zodiac.sign !=
+                                ascendant_zodiac->sign ||
+                            at_birth->year.house != 1 ||
+                            at_birth->month.house != 1 ||
+                            at_birth->year.sign !=
+                                at_birth->month.sign ||
+                            at_birth->year.ruler !=
+                                at_birth->month.ruler ||
+                            !near(
+                                at_birth->year.start_jd_tdb,
+                                natal_jd, 1e-9) ||
+                            !near(
+                                at_birth->year.end_jd_tdb,
+                                natal_jd + year_days,
+                                1e-9) ||
+                            !near(
+                                at_birth->month.start_jd_tdb,
+                                natal_jd, 1e-9) ||
+                            !near(
+                                at_birth->month.end_jd_tdb,
+                                natal_jd + year_days / 12.0,
+                                1e-9)) {
+                            std::puts(
+                                "western profection birth fields mismatch");
+                            ++failures;
+                        }
+                        const auto at_one_year =
+                            qizheng::western::profection_at(
+                                *natal, natal_jd + year_days);
+                        if (!at_one_year ||
+                            at_one_year->completed_years != 1 ||
+                            at_one_year->month_index != 0 ||
+                            at_one_year->year.house != 2 ||
+                            at_one_year->month.house != 2 ||
+                            !ascendant_zodiac ||
+                            at_one_year->year.sign !=
+                                static_cast<qizheng::western::ZodiacSign>(
+                                    (static_cast<std::size_t>(
+                                         ascendant_zodiac->sign) +
+                                     1) %
+                                    12)) {
+                            std::puts(
+                                "western profection year mismatch");
+                            ++failures;
+                        }
+                        const qizheng::western::BodyPosition*
+                            sun_position =
+                            nullptr;
+                        for (const auto& position :
+                             natal->bodies) {
+                            if (position.body ==
+                                qizheng::Body::Sun) {
+                                sun_position = &position;
+                                break;
+                            }
+                        }
+                        if (sun_position != nullptr) {
+                            qizheng::western::ProfectionOptions
+                                sun_origin;
+                            sun_origin.origin_longitude_deg =
+                                sun_position->ecliptic
+                                    .longitude_deg;
+                            const auto at_sun_origin =
+                                qizheng::western::profection_at(
+                                    *natal, natal_jd,
+                                    sun_origin);
+                            const auto sun_zodiac =
+                                qizheng::western::zodiac_position(
+                                    sun_position->ecliptic
+                                        .longitude_deg);
+                            if (!at_sun_origin ||
+                                !sun_zodiac ||
+                                at_sun_origin->origin_zodiac.sign !=
+                                    sun_zodiac->sign ||
+                                at_sun_origin->year.sign !=
+                                    sun_zodiac->sign ||
+                                at_sun_origin->year.house != 1) {
+                                std::puts(
+                                    "western profection Sun origin mismatch");
+                                ++failures;
+                            }
+                        }
+                        qizheng::western::ProfectionOptions
+                            converse;
+                        converse.direction =
+                            qizheng::western::ProfectionDirection::Converse;
+                        const auto converse_year =
+                            qizheng::western::profection_at(
+                                *natal, natal_jd + year_days,
+                                converse);
+                        if (!converse_year ||
+                            !ascendant_zodiac ||
+                            converse_year->year.sign !=
+                                static_cast<qizheng::western::ZodiacSign>(
+                                    (static_cast<std::size_t>(
+                                         ascendant_zodiac->sign) +
+                                     11) %
+                                    12)) {
+                            std::puts(
+                                "western profection converse mismatch");
+                            ++failures;
+                        }
+                        if (qizheng::western::profection_at(
+                                *natal, natal_jd - 1.0)) {
+                            std::puts(
+                                "western profection accepted target before birth");
+                            ++failures;
+                        }
+                    }
+                }
                 const double transit_jd = kJd + 30.0;
                 const auto transit =
                     qizheng::western::build_transit_chart(

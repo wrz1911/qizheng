@@ -473,6 +473,13 @@ ctest --test-dir build-app --output-on-failure
   重复与可覆写年长；不调用星历、不修改 `Chart`、相位、盘种、界面、
   LAP 或截图；见
   [ADR-0161](docs/adr/0161-western-firdaria.md)；
+- 已实现西洋小限（Profections）领域：新增 `ProfectionRuler`、
+  `ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、
+  `ProfectionResult`、`profection_at` 与 `profection_ruler_name`；
+  实现年龄 0 起的年度整宫小限、十二等分月度小限、可选起点与顺/逆
+  计数方向；只在 7 古典行星中取传统守护星；不调用星历、不修改
+  `Chart`、相位、盘种、界面、LAP 或截图；见
+  [ADR-0162](docs/adr/0162-western-profections.md)；
 - 已实现西洋福点：`western::part_of_fortune(const Chart&)` 按日生
   上升+月−日、夜生上升+日−月求福点，日夜按太阳几何高度判定；校验日月
   位置、真黄赤交角、GAST、地点与上升点；测试见 `qizheng.western`；
@@ -677,13 +684,14 @@ ctest --test-dir build-app --output-on-failure
   零警告；
 - 第三方功能缺口对照（仅调研，不复制其实现）见
   [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)：按第三方 25 个西洋
-  功能域，qizheng 为 7 个完整、6 个部分、12 个缺；七政 12 块为 8 有、
+  功能域，qizheng 为 7 个完整、7 个部分、11 个缺；七政 12 块为 8 有、
   3 部分、1 缺；Java 端盘面/交互差异另列。三家的算法、数据模型、精度
   口径与输出 schema 与本仓库完全不同；我们按新架构自研，只取功能清单，
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星、小行星、ACG 与主限；宫制、相位/容许度、
-  交点/莉莉丝、七点、独立中点表与法达核心已在领域补齐，输入时区/城市库仍
+  交点/莉莉丝、七点、独立中点表、法达与小限年度/月度核心已在领域补齐，
+  输入时区/城市库仍
   待做；
 - 西洋宫制领域已支持 11 种：Placidus、整宫制、Porphyry、Equal、
   Alcabitius、Campanus、Regiomontanus（ADR-0155）与 Koch、Equal(MC)、
@@ -705,6 +713,9 @@ ctest --test-dir build-app --output-on-failure
 - 西洋法达已有独立领域 API（ADR-0161）：七曜主周期、七等分子周期、
   昼/夜序、节点位置、是否含节点与 1/2 轮重复；尚未接入应用盘面或
   LAP，节点主周期不细分，现代 AB 比例法与中世纪小限等尚未实现；
+- 西洋小限已有独立领域 API（ADR-0162）：年度/月度、可选起点、顺/逆
+  方向；尚未接入应用盘面或 LAP，日度/时度、太阳返照年界、其他月度
+  口径、中世纪小限未实现；
 - 尚未实现天体视位置的 Topocentric 视差、IERS EOP/DUT1、本地时区/DST、
   基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、
@@ -759,6 +770,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **小限（Profections）（2026-12-26，已实现）**：
+  缺口对照把小限列为缺失，并注明七政小限是另一体系、不能与西方
+  Profections 混算。公开规则：年龄 0 至第一年末为第一宫，此后每完成
+  一年前进一个星座，按整宫计；起点通常取上升，也可显式指定其他起点；
+  传统按顺行推进，逆行计数作为本轮显式研究选项。月度有太阳度、回归年
+  十二等分、十三等分等不同口径，Ptolemy 等文献还记载日度小限。本轮只
+  实现年度＋月度：年龄 0 起、整宫计数、默认上升、可选任意黄经起点、
+  固定回归年边界（默认 365.2422 TDB 天）、一年十二等分；只用七古典
+  行星为星座守护星。新增 `ProfectionRuler`、`ProfectionDirection`、
+  `ProfectionOptions`、`ProfectionPeriod`、`ProfectionResult`、
+  `profection_at` 与 `profection_ruler_name`。不调用星历、不修改 `Chart`、
+  相位、盘种、界面或 LAP；日度/时度、太阳返照年界、十三等分等其他
+  月制与中世纪小限未实现。桩测试覆盖年龄 0–13 的整宫循环、月度十二
+  等分与边界、自定义起点、顺/逆方向、自定义年长与错误路径；真实
+  DE440s 核对出生、一周年、自定义太阳起点、逆行及早于本命错误。来源：
+  公开 Hellenistic timing 整理（援引 Vettius Valens、al-Bīrūnī、Ptolemy）
+  与年度小限说明；决定见 [ADR-0162](docs/adr/0162-western-profections.md)
+  与 `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过。
 - **法达（Firdaria）（2026-12-26，已实现）**：
   缺口对照把法达列为缺失，并列出主/子周期、昼夜序、节点位与可选两轮。
   公开传统规则：七曜主周期太阳 10、金星 8、水星 13、月亮 9、土星 11、
@@ -903,8 +933,8 @@ ctest --test-dir build-app --output-on-failure
   只借功能清单与用户可见能力，不复现其算法/数值/schema，也不以其输出
   作为数值验收真值。结论：按同一 25 个西洋
   功能域，qizheng 现有 7 个完整（本命、行运、次限、太阳/太阴返照、太阳弧、
-  比较盘）、6 个部分（天象单盘、组合/时空/马盘、阿拉伯点/lots、中点、法达、
-  恒星黄道与宫制）、12 个缺；两家移动端分别为 16/25 与 25/25。七政 12 块中
+  比较盘）、7 个部分（天象单盘、组合/时空/马盘、阿拉伯点/lots、中点、法达、
+  小限、恒星黄道与宫制）、11 个缺；两家移动端分别为 16/25 与 25/25。七政 12 块中
   qizheng 为 8 有、3 部分（命/身宫度与命主/身主/阴阳、庙旺中的独立“殿”）
   与 1 缺（五行生克制化）；qizheng 现有授时历宿度、99 表神煞、18+24
   化曜与 144+244 星格比第三方移动端更完整，不回退到其表。Java 端额外
@@ -914,7 +944,7 @@ ctest --test-dir build-app --output-on-failure
   这些资料只当功能清单和行为边界，不复制其反编译代码、字符串表、数据表
   或资源；须用公开标准/传统规则/公开星表自实现，沿用无 SWE、JPL DE 与
   现有许可链。优先级建议：P0 宫制、相位/容许度、交点/莉莉丝、时区/城市
-  库；P1 小限、黄道释放、希腊十年、中点相位、古典尊贵与行星
+  库；P1 小限日度/中世纪、黄道释放、希腊十年、中点相位、古典尊贵与行星
   时；P2 三限/时空/马盘/重置/独立天象/主限/泛音、恒星、ACG 与 Java 盘面
   补齐。详见 [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)。
 - **七政当前年柱与农历月日（2026-12-26，已实现）**：
@@ -3750,4 +3780,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0159](docs/adr/0159-western-hermetic-lots.md)
 - [ADR-0160](docs/adr/0160-western-chart-midpoints.md)
 - [ADR-0161](docs/adr/0161-western-firdaria.md)
+- [ADR-0162](docs/adr/0162-western-profections.md)
 - [NOTICE.md](NOTICE.md)

@@ -313,6 +313,32 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   相位、盘种、LAP 或界面；不包含现代 AB 比例法或节点子周期。
   见 [ADR-0161](adr/0161-western-firdaria.md)。
 
+### 小限（Profections）
+
+`western::profection_at(chart, target_jd_tdb, options)` 求目标时刻的
+年度与月度小限；它与七政四余的“小限”是两套独立体系，不能混算：
+
+- 以 `chart.request.jd_tdb` 为本命时刻，按
+  `age_years = (target - natal) / year_days` 求年龄；年龄 0 为出生至
+  第一年末，之后每完成一年前进一个星座；年界为
+  `natal + n * year_days`，`year_days` 默认 365.2422 且可覆盖；
+- 按整宫计数，不使用 `chart.houses` 的分宫宫头；起点默认为本命上升点，
+  也可由 `ProfectionOptions::origin_longitude_deg` 显式传入任意黄经，
+  结果中归一到 `[0, 360)`；起点所在星座为第一宫；
+- `ProfectionDirection` 显式选择顺/逆计数：`Direct` 为公开传统通例，
+  `Converse` 为显式研究选项；`house` 始终是从起点沿所选方向数的 1..12；
+- 一年等分为十二个月，`month_index` 为 0..11；月份从当年小限星座起，
+  每月前进一个星座；年、月结果都含星座、传统守护星、宫序与起止 TDB；
+- 传统守护星：白羊/天蝎火星、金牛/天秤金星、双子/处女水星、巨蟹月亮、
+  狮子太阳、射手/双鱼木星、摩羯/水瓶土星；`profection_ruler_name`
+  返回“太阳”“月亮”“水星”“金星”“火星”“木星”“土星”，未知为空；
+- 目标早于本命、非有限时间/选项、非法方向、非有限起点、年龄达到
+  `2^53` 年或缺少有限上升点时返回错误；不调用星历、不修改 `Chart`，
+  不写入相位、宫位表、
+  盘种、LAP 或界面；不包含日度/时度、太阳返照年界、其他月度口径、
+  外行星守护或中世纪小限。见
+  [ADR-0162](adr/0162-western-profections.md)。
+
 ### 返照时刻
 
 `western::find_return(provider, body, natal_longitude_deg, target_jd_tdb,
@@ -835,6 +861,11 @@ const auto firdaria = *qizheng::western::firdaria_periods(chart);
 const auto firdaria_now =
     *qizheng::western::firdaria_at(chart, target_jd_tdb);
 
+// 小限：默认从上升点整宫计；返回年度与十二等分月度的星座、守护星、
+// 宫序与起止 TDB。
+const auto profection =
+    *qizheng::western::profection_at(chart, target_jd_tdb);
+
 // 太阳返照：目标时刻前后 3 天内查找；返回 TDB，再换算 TT/UT1 建盘。
 const auto solar_return = qizheng::western::find_return(
     provider, qizheng::western::ReturnBody::Sun,
@@ -963,6 +994,16 @@ const qizheng::western::CompositeChart composite =
     GAST、非法黄赤交角、非法地点，以及非法年长、轮数与节点排法；
   - 真实 DE440s 本命盘核对 9 个主周期、首轮 75 年、首周期与昼夜一致、
     行星七子周期、`firdaria_at` 出生/节点查询、不含节点与两轮周期。
+- 小限（ADR-0162）：
+  - 桩盘以 `Asc=100°`（巨蟹）核对年龄 0–13 的年度星座、宫序与守护星
+    循环，以及年度/月度起止 TDB；
+  - 核对年龄 0 年内的十二个月度星座、宫序、守护星与首尾月界，覆盖
+    月初/年末边界；核对自定义起点（白羊、归一化双鱼）、顺/逆方向、
+    自定义年长与缺少上升点但提供显式起点；
+  - 错误路径覆盖早于本命、非有限本命/目标、零或非有限 `year_days`、
+    非法方向、非有限起点、过大年龄与缺少有限上升点；
+  - 真实 DE440s 本命盘核对出生点、一周年、自定义太阳起点、逆行的
+    前一行星与早于本命错误。
 - 月球交点与平莉莉丝（ADR-0158）：
   - 桩 provider 以固定真/平交点、平远地点与线性速度核对真/平两种模式，
     包括北/南交点、南交点加 180°、莉莉丝、速度、逆行、星座/度数与落宫，
@@ -1137,6 +1178,9 @@ const qizheng::western::CompositeChart composite =
 - 法达已有独立领域 API（ADR-0161）：主/子周期、昼夜序、节点位、是否
   含节点与可选两轮；尚未接入应用盘面或 LAP；节点主周期不细分，现代
   AB 比例法与中世纪小限等尚未实现；
+- 小限已有独立领域 API（ADR-0162）：年度＋月度、可选起点、顺/逆计数
+  方向与固定回归年边界；尚未接入应用盘面或 LAP；日度/时度小限、
+  太阳返照年界、其他月度口径与中世纪小限尚未实现；
 - 凯龙、谷神、智神、婚神、灶神与恒星；
 - 月球交点与平莉莉丝已有独立领域 API（ADR-0158），但尚未进入
   `Chart`、相位、现有宫位表、盘种页面或 LAP；真莉莉丝、近地点、
@@ -1201,6 +1245,13 @@ const qizheng::western::CompositeChart composite =
   （[ADR-0033](adr/0033-western-secondary-progression.md)）。本仓库只按
   公开规则自行实现，不复制其代码、数据表、字符串表或资源，也不采用
   现代 AB 比例法。
+- 小限的年龄 0 起算、整宫进一宫、可选起点与年度/月度划分参考
+  [Hellenistic timing techniques](https://github.com/zodiacs-org/engine/blob/main/docs/timing-hellenistic.md)
+  对 Vettius Valens、al-Bīrūnī 与 Ptolemy 的整理，以及
+  [Annual profections 说明](https://yourhearth.org/tag/timing-techniques/)；
+  年界沿用 ADR-0033 的回归年常量，月度十二等分是本项目的算术约定，
+  逆行计数是显式研究选项；本仓库只按公开规则自行实现，不复制其代码、
+  数据表、字符串表或资源，也不声称覆盖其他历史月度或日度口径。
 
 详见 [ADR-0016](adr/0016-western-astrology-and-chart-menu.md) 的范围与
 推进顺序。

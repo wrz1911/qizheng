@@ -476,6 +476,88 @@ firdaria_at(const Chart& chart, double target_jd_tdb,
 [[nodiscard]] std::string_view
 firdaria_ruler_name(FirdariaRuler ruler) noexcept;
 
+/// 小限（Profections）年主／月主的传统星座统治者（七古典行星）。
+enum class ProfectionRuler : std::uint8_t {
+    Sun,
+    Moon,
+    Mercury,
+    Venus,
+    Mars,
+    Jupiter,
+    Saturn,
+};
+
+/// 小限的计数方向。顺行是传统通例；逆行计数是显式研究选项，不作为默认。
+enum class ProfectionDirection : std::uint8_t {
+    Direct,
+    Converse,
+};
+
+/// 小限选项。
+struct ProfectionOptions {
+    /// 一个回归年的 TDB 天数，须为正有限值；默认为 365.2422。
+    double year_days = 365.2422;
+    /// 可选起点黄经；空值取本命上升点。起点只取所在星座，按整宫计数。
+    std::optional<double> origin_longitude_deg;
+    /// 从起点向前或向后计数。
+    ProfectionDirection direction = ProfectionDirection::Direct;
+};
+
+/// 一个年或月的小限结果；`house` 是自起点沿计数方向数的 1..12。
+struct ProfectionPeriod {
+    ZodiacSign sign = ZodiacSign::Aries;
+    ProfectionRuler ruler = ProfectionRuler::Sun;
+    std::uint8_t house = 1;
+    double start_jd_tdb = 0.0;
+    double end_jd_tdb = 0.0;
+};
+
+/// 某目标时刻的年度与月度小限。
+struct ProfectionResult {
+    double natal_jd_tdb = 0.0;
+    double target_jd_tdb = 0.0;
+    double year_days = 365.2422;
+    double age_years = 0.0;
+    std::uint64_t completed_years = 0;
+    double origin_longitude_deg = 0.0;
+    ZodiacPosition origin_zodiac{};
+    ProfectionDirection direction =
+        ProfectionDirection::Direct;
+    /// 目标所在的小限月份，0..11。
+    std::uint8_t month_index = 0;
+    ProfectionPeriod year{};
+    ProfectionPeriod month{};
+};
+
+/// 求目标 TDB 时刻的年度与月度小限。
+///
+/// 年龄以 `chart.request.jd_tdb` 为起点，按
+/// `age_years = (target_jd_tdb - natal_jd_tdb) / year_days` 计算；完成年数
+/// 为年龄的整数年，年界为 `natal + n * year_days`。年龄 0（出生至第一年
+/// 末）为第一宫，之后每完成一年前进一宫，每 12 年循环。起点默认为本命
+/// 上升点，也可用 `origin_longitude_deg` 显式给出任意黄经；仅取起点所在
+/// 星座，按整宫制从该星座起数。
+///
+/// 一年等分为 12 个月，目标所在月份 `month_index = 0..11`；月份从当年
+/// 小限星座起，每月前进一宫。`direction` 为 `Direct` 时按星座顺行计数，
+/// `Converse` 时按逆行计数；`house` 始终是从起点沿所选方向数的序号。
+/// 年主／月主是所得星座的传统守护星：白羊/天蝎火星，金牛/天秤金星，
+/// 双子/处女水星，巨蟹月亮，狮子太阳，射手/双鱼木星，
+/// 摩羯/水瓶土星。
+///
+/// 只读取本命 TDB 与起点黄经（默认本命上升点）；不调用星历、不修改
+/// `Chart`。选项非法、时间非有限、目标早于本命、起点非法、年龄过大
+/// 或缺少有限上升点时返回错误。日度/时度小限与中世纪小限不在本函数
+/// 范围；月度采用等分十二份，不使用太阳返照或太阳逐宫月份。
+[[nodiscard]] std::expected<ProfectionResult, std::string>
+profection_at(const Chart& chart, double target_jd_tdb,
+              const ProfectionOptions& options = {});
+
+/// 小限统治者名称：太阳、月亮、水星、金星、火星、木星、土星；
+/// 未知枚举值为空。
+[[nodiscard]] std::string_view
+profection_ruler_name(ProfectionRuler ruler) noexcept;
+
 /// 流年叠盘的显式选项。默认使用与本命盘相同的五项主要相位容许度；
 /// 调用方可按流年口径显式覆盖。
 struct TransitOptions {
