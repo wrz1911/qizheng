@@ -2086,4 +2086,150 @@ std::optional<std::string> wheel_center_tip_at(
     return tip;
 }
 
+namespace {
+
+[[nodiscard]] std::optional<double> limit_ring_age_at_angle(
+    const ChartViewModel& view, double theta) {
+    const auto ranges = limit_ranges(view.chart.limit);
+    if (!ranges) {
+        return std::nullopt;
+    }
+    for (std::size_t index = 0; index < ranges->size(); ++index) {
+        const auto& range = ranges->at(index);
+        const auto branch =
+            branch_of_house(range.house, view.chart.life.palace);
+        const auto previous_house =
+            ranges->at((index + ranges->size() - 1) % ranges->size())
+                .house;
+        const auto previous_branch = branch_of_house(
+            previous_house, view.chart.life.palace);
+        if (!branch || !previous_branch) {
+            return std::nullopt;
+        }
+        const double start = angle_from_lambda(
+            view.palace_start_longitudes_deg[static_cast<std::size_t>(
+                *previous_branch)]);
+        const double end = angle_from_lambda(
+            view.palace_start_longitudes_deg[static_cast<std::size_t>(
+                *branch)]);
+        const double width = normalize_degrees(end - start);
+        if (!(width > 0.0)) {
+            continue;
+        }
+        const double offset = normalize_degrees(theta - start);
+        if (offset <= width + 1e-9 ||
+            index + 1 == ranges->size()) {
+            const double fraction =
+                std::clamp(offset / width, 0.0, 1.0);
+            return range.start_age +
+                   fraction * (range.end_age - range.start_age);
+        }
+    }
+    return std::nullopt;
+}
+
+[[nodiscard]] std::string limit_mansion_text(
+    const ChartViewModel& view, double lambda) {
+    for (std::size_t index = 0; index < kMansionCount; ++index) {
+        const double start = normalize_degrees(
+            view.mansion_start_longitudes_deg[index]);
+        const double end = normalize_degrees(
+            view.mansion_start_longitudes_deg[
+                (index + 1) % kMansionCount]);
+        const double width = normalize_degrees(end - start);
+        if (!(width > 0.0)) {
+            continue;
+        }
+        const double offset = normalize_degrees(lambda - start);
+        if (offset > width + 1e-9) {
+            continue;
+        }
+        const auto mansion = static_cast<Mansion>(index);
+        const auto ruler = mansion_ruler(mansion);
+        if (!ruler) {
+            return {};
+        }
+        return std::string{mansion_name(mansion)} +
+               std::string{chart_body_name(*ruler)} + " " +
+               fixed_degrees(offset) + "°";
+    }
+    return {};
+}
+
+}  // namespace
+
+std::optional<std::string> wheel_limit_year_tip_at(
+    const ChartViewModel& view, float cx, float cy, float radius,
+    float scale, float x, float y) {
+    if (!(radius > 0.0f) || !(scale > 0.0f) ||
+        !std::isfinite(cx) || !std::isfinite(cy) ||
+        !std::isfinite(x) || !std::isfinite(y)) {
+        return std::nullopt;
+    }
+    const WheelGeometry geometry =
+        geometry_for(cx, cy, radius, scale,
+                     view.flow_age.has_value());
+    const double dx = static_cast<double>(x) - cx;
+    const double dy = static_cast<double>(y) - cy;
+    const double distance = std::hypot(dx, dy);
+    if (!(distance >= geometry.limit_ring_inner) ||
+        !(distance <= geometry.limit_ring_outer)) {
+        return std::nullopt;
+    }
+    double theta = std::atan2(dx, -dy) * 180.0 / kPi;
+    if (theta < 0.0) {
+        theta += 360.0;
+    }
+    const auto age = limit_ring_age_at_angle(view, theta);
+    if (!age) {
+        return std::nullopt;
+    }
+    const auto ranges = limit_ranges(view.chart.limit);
+    if (!ranges) {
+        return std::nullopt;
+    }
+    const double first_age = ranges->front().start_age;
+    const double final_age = ranges->back().end_age;
+    if (*age < first_age - 1e-9 || *age > final_age + 1e-9) {
+        return std::nullopt;
+    }
+    double year_age = std::floor(*age + 1e-9);
+    if (year_age < first_age) {
+        year_age = first_age;
+    }
+    if (year_age >= final_age - 1e-9) {
+        year_age = std::floor(final_age - 1e-9);
+    }
+    if (year_age < first_age) {
+        return std::nullopt;
+    }
+    const double year_end = std::min(year_age + 1.0, final_age);
+    const auto start_theta = limit_ring_age_angle(view, year_age);
+    const auto end_theta = limit_ring_age_angle(view, year_end);
+    if (!start_theta || !end_theta) {
+        return std::nullopt;
+    }
+    const std::string start_text = limit_mansion_text(
+        view, normalize_degrees(270.0 - *start_theta));
+    const std::string end_text = limit_mansion_text(
+        view, normalize_degrees(270.0 - *end_theta));
+    if (start_text.empty() || end_text.empty()) {
+        return std::nullopt;
+    }
+    std::string house;
+    for (const auto& range : *ranges) {
+        if (year_age >= range.start_age - 1e-9 &&
+            year_age < range.end_age - 1e-9) {
+            house = house_name(range.house);
+            break;
+        }
+    }
+    if (house.empty()) {
+        house = house_name(ranges->back().house);
+    }
+    return "行限 · " + house + " · " +
+           std::to_string(static_cast<int>(year_age)) + " 岁 · " +
+           start_text + "–" + end_text;
+}
+
 }  // namespace qizheng::app

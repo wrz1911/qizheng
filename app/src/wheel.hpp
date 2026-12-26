@@ -81,4 +81,12 @@ limit_ring_age_angle(const ChartViewModel& view, double age);
     const ChartViewModel& view, float cx, float cy, float radius,
     float scale, float x, float y);
 
+/// 在给定圆心的页面坐标中命中大限起岁环的年格（`limit_ring_inner`–`limit
+/// ring_outer`），按环上角度反推虚岁并返回该虚岁年度的行限度数范围：
+/// “行限 · 大限宫名 · N 岁 · 宿名 度主 起°–宿名 度主 止°”。不命中环带
+/// 之外；起岁标签仍由 `wheel_limit_tip_at` 优先命中。
+[[nodiscard]] std::optional<std::string> wheel_limit_year_tip_at(
+    const ChartViewModel& view, float cx, float cy, float radius,
+    float scale, float x, float y);
+
 }  // namespace qizheng::app

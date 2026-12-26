@@ -73,4 +73,10 @@ struct PageViewport {
     const ChartViewModel& view, const libliui::core::Rect& area,
     float x, float y);
 
+/// 返回窗口坐标处命中的大限年格行限提示文本；按大限环带角度反推虚岁，
+/// 给出大限宫名、岁数与该年度对应的宿度起止；不命中环带之外。
+[[nodiscard]] std::optional<std::string> qizheng_limit_year_tip_at(
+    const ChartViewModel& view, const libliui::core::Rect& area,
+    float x, float y);
+
 }  // namespace qizheng::app

@@ -2379,6 +2379,85 @@ int main() {
         }
     }
     {
+        const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
+        const qizheng::app::PageViewport viewport =
+            qizheng::app::fit_page_viewport(area.width, area.height);
+        const double cx =
+            viewport.x +
+            qizheng::app::kPageWheelCx * viewport.scale;
+        const double cy =
+            area.y + viewport.y +
+            qizheng::app::kPageWheelCy * viewport.scale;
+        const double radius =
+            qizheng::app::kPageWheelRadius * viewport.scale;
+        const auto point_for_age = [&](double age) {
+            const auto theta =
+                qizheng::app::limit_ring_age_angle(*view, age);
+            if (!theta) {
+                return std::pair{-1.0f, -1.0f};
+            }
+            const double rad =
+                *theta * 3.14159265358979323846 / 180.0;
+            return std::pair{
+                static_cast<float>(
+                    cx + radius * 0.93 * std::sin(rad)),
+                static_cast<float>(
+                    cy - radius * 0.93 * std::cos(rad))};
+        };
+        const std::array<std::pair<double, std::string>, 2>
+            samples = {{{15.5, "相貌"}, {25.5, "福德"}}};
+        bool ok = true;
+        for (const auto& [age, house] : samples) {
+            const auto [x, y] = point_for_age(age);
+            const auto tip =
+                qizheng::app::qizheng_limit_year_tip_at(
+                    *view, area, x, y);
+            if (!tip || !contains(*tip, "行限") ||
+                !contains(*tip, house) ||
+                !contains(*tip,
+                          std::to_string(static_cast<int>(age))) ||
+                !contains(*tip, " 岁") ||
+                !contains(*tip, "°–")) {
+                ok = false;
+            }
+        }
+        if (!ok ||
+            qizheng::app::qizheng_limit_year_tip_at(
+                *view, area, 10.0f, 50.0f) ||
+            qizheng::app::qizheng_limit_year_tip_at(
+                *view, area, static_cast<float>(cx),
+                static_cast<float>(cy))) {
+            std::puts("limit year tip hit/miss mismatch");
+            ++failures;
+        }
+        const auto [year_x, year_y] = point_for_age(15.5);
+        qizheng::app::ShellState tip_state;
+        tip_state.page_area = area;
+        qizheng::app::ShellViews tip_views;
+        tip_views.qizheng = &*view;
+        libliui::core::PointerEvent tip_press;
+        tip_press.type =
+            libliui::core::PointerEventType::press;
+        tip_press.button = libliui::core::PointerButton::left;
+        tip_press.x = year_x;
+        tip_press.y = year_y;
+        if (!qizheng::app::handle_shell_pointer(
+                tip_state, tip_views, tip_press) ||
+            !contains(tip_state.wheel_tip, "行限") ||
+            !contains(tip_state.wheel_tip, "相貌")) {
+            std::puts("shell limit year tip did not open");
+            ++failures;
+        }
+        tip_press.x = 10.0f;
+        tip_press.y = 50.0f;
+        if (!qizheng::app::handle_shell_pointer(
+                tip_state, tip_views, tip_press) ||
+            !tip_state.wheel_tip.empty()) {
+            std::puts("shell limit year tip did not clear");
+            ++failures;
+        }
+    }
+    {
         const auto flow_one = qizheng::app::make_chart_view_model(
             provider, request, kRuleInput, true, 1);
         const auto flow_fifteen = qizheng::app::make_chart_view_model(

@@ -2800,6 +2800,11 @@ bool handle_shell_pointer(ShellState& state, const ShellViews& views,
                             event.x, event.y);
                     }
                     if (!body_tip) {
+                        body_tip = qizheng_limit_year_tip_at(
+                            *views.qizheng, state.page_area,
+                            event.x, event.y);
+                    }
+                    if (!body_tip) {
                         body_tip = qizheng_mansion_tip_at(
                             *views.qizheng, state.page_area,
                             event.x, event.y);
