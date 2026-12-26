@@ -1110,6 +1110,54 @@ struct Besiegement {
 besiegements(const Chart& chart,
              const BesiegementOptions& options = {});
 
+/// 光线围攻（ray besiegement，Sahl 口径）选项。
+///
+/// 只使用合、刑、冲三项容许度；三者均须有限且非负。默认值与
+/// `AspectOrbs` 的同名默认值一致；六合、拱相与其他次相位不参与本函数。
+struct RayBesiegementOptions {
+    double conjunction_deg = 8.0;
+    double square_deg = 7.0;
+    double opposition_deg = 8.0;
+};
+
+/// 一条光线围攻（ray besiegement）结果。
+///
+/// 目标从 `separating_from` 所表示的凶星以合、刑或冲正在分离，并向
+/// `applying_to` 所表示的凶星以合、刑或冲正在入相；两颗凶星均须当前
+/// 在容许度内。`separating_orb_deg` 与 `applying_orb_deg` 分别为对应
+/// 相位实际角距与精确角的绝对差。
+struct RayBesiegement {
+    Body target = Body::Sun;
+    Body separating_from = Body::Mars;
+    Body applying_to = Body::Saturn;
+    AspectKind separating_aspect = AspectKind::Conjunction;
+    AspectKind applying_aspect = AspectKind::Conjunction;
+    double separating_orb_deg = 0.0;
+    double applying_orb_deg = 0.0;
+};
+
+/// 求七古典行星中的光线围攻（ray besiegement，Sahl 口径）。
+///
+/// 只以火星、土星为凶星，目标为其余五颗（日、月、水、金、木）。目标
+/// 当前与一颗凶星以合、刑或冲成相且正在分离，并与另一颗凶星以合、刑
+/// 或冲成相且正在入相时报告一条结果；两颗凶星都须在当前容许度内。
+/// 入相/出相由目标与凶星的当前视黄经速度及角距误差方向判定（口径同
+/// `translations_of_light`）；误差恰为 0 或相对速度为 0 时两者都不算。
+/// 六合、拱相与其他次相位不参与；不要求目标位于两凶星黄经之间，也不
+/// 检查救应/介入、接纳、偶然尊贵或其他条件。
+///
+/// 只读取 `Chart::bodies` 中七古典行星的黄经与视黄经速度；不读取
+/// `Chart::aspects`、外行星、交点、宫头、角度、地点或地球定向，不调用
+/// 星历，不修改 `Chart`。结果按 `target` 的 `Body` 枚举序排列，每个
+/// 目标最多一条；七古典黄经或速度非有限、缺少七古典之一，或选项容许度
+/// 非有限/为负时返回错误。不实现身体围攻（由 `besiegements` 提供）、
+/// Bonatus 或 Porphyry 的其他口径、未来/历史入相搜索、解释文本、盘面或
+/// LAP。
+[[nodiscard]] std::expected<std::vector<RayBesiegement>, std::string>
+ray_besiegements(
+    const Chart& chart,
+    const RayBesiegementOptions& options = {});
+
 /// 出生前最近一次太阳—月亮合或冲的类型。
 enum class SyzygyKind : std::uint8_t {
     NewMoon,

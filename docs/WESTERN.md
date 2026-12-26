@@ -37,7 +37,7 @@
 时间中点、纬度算术平均与较短弧经度中点重建真实星盘；尚未接入应用页面。
 马盘（Marks chart）领域 API 已实现（ADR-0181）：以一方本命与戴维森
 关系盘再做一次戴维森中点，两方各得一张；尚未接入应用页面。
-古典尊贵、特殊度数、接纳、定位星链、光线传递/收集、夹宫与尊贵评分/
+古典尊贵、特殊度数、接纳、定位星链、光线传递/收集、夹宫、光线围攻与尊贵评分/
 宫神星等古典参数已有独立领域 API，尚未接入盘面或 LAP；详见下文各节。
 
 ## 已实现
@@ -660,6 +660,29 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
 - 不实现光线围攻、吉星解救、同星座限制、最近邻限制、Bonatus 定义、
   吉星夹持、外行星/交点参与、解释文本、盘面或 LAP。见
   [ADR-0187](adr/0187-western-besiegement.md)。
+
+### 光线围攻（Ray Besiegement）
+
+`western::ray_besiegements(chart, options)` 按 Sahl 口径求七古典行星中的
+光线围攻：
+
+- 选项 `RayBesiegementOptions`：`conjunction_deg`（默认 8°）、
+  `square_deg`（默认 7°）与 `opposition_deg`（默认 8°），须有限且非负；
+  只使用合/刑/冲，六合、拱与其他次相位不参与；
+- 只以火星、土星为凶星，目标为其余五颗（日、月、水、金、木）；目标
+  与一颗凶星以硬相位正在分离、与另一颗以硬相位正在入相，且两对关系
+  当前都在容许度内时，报告一条 `RayBesiegement`：`target`、
+  `separating_from`、`applying_to`、两边相位类型与 `orb` 残差；
+- 入相/出相由目标与凶星当前视黄经速度和角距误差方向判定（口径同
+  `translations_of_light`）；精确相位（误差 0）或相对速度为 0 不算；
+  不要求目标在两凶星黄经之间，也不检查救应/介入、接收、偶然尊贵；
+- 只读取七古典行星黄经与速度，不读取 `Chart::aspects`、外行星、宫头、
+  角度、地点或地球定向，不调用星历，不修改 `Chart`；结果按 `target`
+  的 `Body` 枚举序排列，每个目标最多一条；选项非法、缺曜、黄经或速度
+  非有限时返回错误；
+- 不实现身体夹宫（见 `besiegements`）、吉星围合、Porphyry/al-Biruni
+  口径、同星座限制、其他相位、历史/未来搜索、解释文本、盘面或 LAP。
+  见 [ADR-0191](adr/0191-western-ray-besiegement.md)。
 
 ### 特殊度数（Special Degrees）
 
@@ -1866,6 +1889,16 @@ const qizheng::western::Chart marks_a =
   - 速度、外行星黄经、角度、宫头设为 NaN 后结果不变；七古典黄经非有限、
     缺七曜之一、负/非有限/不小于 180° 的容差返回错误；
   - 真实 DE440s 独立枚举预期夹宫并逐项比较。
+- 光线围攻（ADR-0191）：
+  - 桩盘：金星 10°（+1°/天）、火星 96°、土星 284° 时返回金星从火星
+    以刑相分离（orb 4°）、向土星以刑相入相（orb 4°）；交换凶星位置
+    方向反转；核对合相与冲相；
+  - 六合/拱相不参与，精确相位与零相对速度不报告；`square_deg=3` 无
+    结果、4 命中；多目标按 target 枚举序（月亮、金星）；
+  - 外行星、宫头、角度与 `Chart::aspects` 设为 NaN 后结果不变；负/
+    非有限选项、非有限黄经/速度、缺古典行星返回错误；
+  - 真实 DE440s（TDB 2461001.5）独立枚举硬相位与入相/出相并逐项比较，
+    并确认该夹具至少有一条事件。
 - 特殊度数（ADR-0190）：
   - 桩测试遍历 12 星座 × 30 个星座内度数，在 0°00'、中点与 59'59.4"
     三处分界核对三类标记、星座、0-based 度序号与归一化黄经；覆盖巨蟹
@@ -2161,7 +2194,7 @@ const qizheng::western::Chart marks_a =
   民用历月/太阳年换算、其他小年表或解释文本；
 - 古典尊贵已有独立领域 API（ADR-0163）：七曜的庙、旺、三分、界、
   十度与陷、弱，三分/界体系可显式选择；尚未接入 `Chart`、相位、盘面
-  或 LAP；光线围攻尚未实现；
+  或 LAP；
 - 古典特殊度数已有独立领域 API（ADR-0190）：Lilly 度表的陷度、慢病
   与增福三类；`special_degree_at` 按黄经查表（0-based 度序号），
   `special_degree_positions` 返回十曜、上升、中天的 12 个锚点；尚未
@@ -2177,8 +2210,12 @@ const qizheng::western::Chart marks_a =
   判断、历史/未来入相搜索、外行星参与或解释文本；
 - 夹宫/身体围攻已有独立领域 API（ADR-0187）：以火星、土星为凶星，
   目标位于二者黄经两侧且各自间距不超过 12° 默认容差；只读取七曜黄经；
-  尚未接入盘面或 LAP；不包含光线围攻、吉星解救、同星座/最近邻限制、
+  尚未接入盘面或 LAP；不包含光线围攻（见 ADR-0191）、吉星解救、同星座/最近邻限制、
   Bonatus 定义、外行星参与或解释文本；
+- 光线围攻已有独立领域 API（ADR-0191）：Sahl 口径，目标从一颗凶星以
+  合/刑/冲分离并向另一颗以合/刑/冲入相，两边均须在容许度内；只读取
+  七曜黄经与速度；尚未接入盘面或 LAP；不包含身体夹宫、吉星围合、
+  Porphyry/al-Biruni 口径、六合/拱相、历史/未来搜索或解释文本；
 - 尊贵评分与宫神星已有独立领域 API（ADR-0167）：Lilly 评分、出生前
   朔望搜索与太阳/月亮/上升/福点/朔望五处宫神星；尚未接入 `Chart`、
   现有相位表、盘面或 LAP；不包含偶然尊贵、宫位/日主/时主、中天宫神星、
@@ -2328,6 +2365,14 @@ const qizheng::western::Chart marks_a =
   与 [Malefic planet](https://en.wikipedia.org/wiki/Malefic_planet)；
   本仓库只按公开描述自行实现黄经判断与容差选项，不复制其代码、数据表、
   字符串表或资源；12° 是项目入口约定。
+- 光线围攻的 Sahl 口径（从一颗凶星分离、以合/刑/冲向另一颗入相）与
+  硬相位范围参考
+  [Şira Nur Uysal: Besiegement in Classical Sources](https://sirauysal.com/en/blog/besiegement-classical-sources)
+  与 [Moira Lexicon: Besiegement](https://moira-astro.com/lexicon/besiegement)；
+  Bonatus 的分离—入相定义与“可由相位”说明另参考
+  [Skyscript Glossary: Besieged](https://www.skyscript.co.uk/glossary/besiegement-1/)；
+  本仓库只按公开描述自行编码，不复制其代码、数据表、字符串表或资源；
+  8°/7°/8° 是项目 `AspectOrbs` 默认值，不是传统统一常数。
 - 映点、对映点的至点轴镜像定义及其与赤纬平行的区别参考
   [The Classical Basis of Antiscia and Contra-antiscia](https://www.skyscript.co.uk/antiscia.html)；
   赤纬平行/反平行的概念与常用容许度说明参考

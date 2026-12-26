@@ -599,6 +599,29 @@ struct AspectMatch {
     return best;
 }
 
+[[nodiscard]] std::optional<AspectMatch> match_hard_aspect(
+    double first_longitude_deg, double second_longitude_deg,
+    const RayBesiegementOptions& options) noexcept {
+    const double separation = std::abs(std::remainder(
+        first_longitude_deg - second_longitude_deg, 360.0));
+    std::optional<AspectMatch> best;
+    const auto consider = [&](AspectKind kind, double exact,
+                              double orb_limit) {
+        const double orb = std::abs(separation - exact);
+        if (orb <= orb_limit &&
+            (!best || orb < best->orb_deg)) {
+            best = AspectMatch{kind, exact, separation, orb};
+        }
+    };
+    consider(AspectKind::Conjunction, 0.0,
+             options.conjunction_deg);
+    consider(AspectKind::Square, 90.0,
+             options.square_deg);
+    consider(AspectKind::Opposition, 180.0,
+             options.opposition_deg);
+    return best;
+}
+
 [[nodiscard]] std::expected<BodyPosition, std::string>
 compute_body_position(const EphemerisProvider& provider, Body body,
                       double jd_tdb, const HouseCusps& houses) {
@@ -1340,6 +1363,110 @@ besiegements(const Chart& chart,
             event.ahead = Body::Mars;
             event.behind_gap_deg = saturn_behind;
             event.ahead_gap_deg = mars_ahead;
+        }
+        result.push_back(event);
+    }
+    return result;
+}
+
+std::expected<std::vector<RayBesiegement>, std::string>
+ray_besiegements(
+    const Chart& chart,
+    const RayBesiegementOptions& options) {
+    if (!valid_orb(options.conjunction_deg) ||
+        !valid_orb(options.square_deg) ||
+        !valid_orb(options.opposition_deg)) {
+        return std::unexpected(
+            "ray besiegements: orbs must be finite and "
+            "non-negative");
+    }
+    const auto states_result =
+        classical_planet_states(chart,
+                                "ray besiegements");
+    if (!states_result) {
+        return std::unexpected(states_result.error());
+    }
+    const auto& states = *states_result;
+    struct Relation {
+        AspectMatch match{};
+        AspectApplication application =
+            AspectApplication::Neither;
+    };
+    const auto relation =
+        [&](std::size_t target_index,
+            Body malefic) -> std::optional<Relation> {
+        const auto& target = states[target_index];
+        const auto& other =
+            states[static_cast<std::size_t>(malefic)];
+        const auto match = match_hard_aspect(
+            target.longitude_deg, other.longitude_deg,
+            options);
+        if (!match) {
+            return std::nullopt;
+        }
+        const AspectApplication application =
+            aspect_application(
+                target.longitude_deg,
+                target.speed_deg_per_day,
+                other.longitude_deg,
+                other.speed_deg_per_day, *match);
+        if (application == AspectApplication::Neither) {
+            return std::nullopt;
+        }
+        return Relation{*match, application};
+    };
+
+    std::vector<RayBesiegement> result;
+    for (std::size_t target_index = 0;
+         target_index < states.size();
+         ++target_index) {
+        const Body target =
+            kClassicalBodyOrder[target_index];
+        if (target == Body::Mars ||
+            target == Body::Saturn) {
+            continue;
+        }
+        const auto mars =
+            relation(target_index, Body::Mars);
+        const auto saturn =
+            relation(target_index, Body::Saturn);
+        if (!mars || !saturn) {
+            continue;
+        }
+        const bool separates_from_mars =
+            mars->application ==
+                AspectApplication::Separating &&
+            saturn->application ==
+                AspectApplication::Applying;
+        const bool separates_from_saturn =
+            saturn->application ==
+                AspectApplication::Separating &&
+            mars->application ==
+                AspectApplication::Applying;
+        if (!separates_from_mars &&
+            !separates_from_saturn) {
+            continue;
+        }
+        RayBesiegement event;
+        event.target = target;
+        if (separates_from_mars) {
+            event.separating_from = Body::Mars;
+            event.applying_to = Body::Saturn;
+            event.separating_aspect = mars->match.kind;
+            event.applying_aspect = saturn->match.kind;
+            event.separating_orb_deg =
+                mars->match.orb_deg;
+            event.applying_orb_deg =
+                saturn->match.orb_deg;
+        } else {
+            event.separating_from = Body::Saturn;
+            event.applying_to = Body::Mars;
+            event.separating_aspect = saturn->match.kind;
+            event.applying_aspect = mars->match.kind;
+            event.separating_orb_deg =
+                saturn->match.orb_deg;
+            event.applying_orb_deg =
+                mars->match.orb_deg;
         }
         result.push_back(event);
     }

@@ -11879,6 +11879,291 @@ int main() {
                 non_finite_special_mc));
     }
 
+    {
+        using qizheng::Body;
+        using qizheng::western::AspectKind;
+        using qizheng::western::RayBesiegementOptions;
+
+        const qizheng::western::ChartRequest ray_request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        const auto make_ray_chart =
+            [&](const std::array<double, 7>& longitudes,
+                const std::array<double, 7>& speeds) {
+                qizheng::western::Chart chart{
+                    ray_request,
+                    qizheng::EarthOrientation{},
+                    qizheng::western::Angles{},
+                    qizheng::western::HouseCusps{},
+                    {},
+                    {}};
+                for (std::size_t index = 0;
+                     index < qizheng::western::kBodyCount;
+                     ++index) {
+                    chart.bodies[index].body =
+                        qizheng::western::kBodyOrder[index];
+                    chart.bodies[index].ecliptic
+                        .longitude_deg = 200.0;
+                    chart.bodies[index]
+                        .longitude_speed_deg_per_day = 0.0;
+                }
+                for (std::size_t index = 0;
+                     index < longitudes.size(); ++index) {
+                    chart.bodies[index].ecliptic
+                        .longitude_deg = longitudes[index];
+                    chart.bodies[index]
+                        .longitude_speed_deg_per_day =
+                        speeds[index];
+                }
+                return chart;
+            };
+        const auto matches_ray =
+            [](const auto& result, Body target,
+               Body separating_from, Body applying_to,
+               AspectKind separating_aspect,
+               AspectKind applying_aspect,
+               double separating_orb,
+               double applying_orb) {
+                if (!result || result->size() != 1) {
+                    return false;
+                }
+                const auto& event = result->front();
+                return event.target == target &&
+                       event.separating_from ==
+                           separating_from &&
+                       event.applying_to == applying_to &&
+                       event.separating_aspect ==
+                           separating_aspect &&
+                       event.applying_aspect ==
+                           applying_aspect &&
+                       near_abs(event.separating_orb_deg,
+                                separating_orb, 1e-9) &&
+                       near_abs(event.applying_orb_deg,
+                                applying_orb, 1e-9);
+            };
+        const std::array<double, 7> unit_speed = {
+            0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0,
+        };
+        // 金星 10° +1°/天：对火星 96°（刑，分离）、土星 284°
+        // （刑，入相）。
+        const std::array<double, 7> square_lon = {
+            200.0, 200.0, 200.0, 10.0, 96.0, 200.0,
+            284.0,
+        };
+        const auto square_chart =
+            make_ray_chart(square_lon, unit_speed);
+        if (!matches_ray(
+                qizheng::western::ray_besiegements(
+                    square_chart),
+                Body::Venus, Body::Mars, Body::Saturn,
+                AspectKind::Square, AspectKind::Square,
+                4.0, 4.0)) {
+            std::puts(
+                "ray besiegement square mismatch");
+            ++failures;
+        }
+        const std::array<double, 7> swapped = {
+            200.0, 200.0, 200.0, 10.0, 284.0, 200.0,
+            96.0,
+        };
+        if (!matches_ray(
+                qizheng::western::ray_besiegements(
+                    make_ray_chart(swapped, unit_speed)),
+                Body::Venus, Body::Saturn, Body::Mars,
+                AspectKind::Square, AspectKind::Square,
+                4.0, 4.0)) {
+            std::puts(
+                "ray besiegement malefic swap mismatch");
+            ++failures;
+        }
+        const std::array<double, 7> conjunction_lon = {
+            200.0, 200.0, 200.0, 10.0, 6.0, 200.0,
+            14.0,
+        };
+        if (!matches_ray(
+                qizheng::western::ray_besiegements(
+                    make_ray_chart(conjunction_lon,
+                                   unit_speed)),
+                Body::Venus, Body::Mars, Body::Saturn,
+                AspectKind::Conjunction,
+                AspectKind::Conjunction, 4.0, 4.0)) {
+            std::puts(
+                "ray besiegement conjunction mismatch");
+            ++failures;
+        }
+        const std::array<double, 7> opposition_lon = {
+            200.0, 200.0, 200.0, 10.0, 186.0, 200.0,
+            194.0,
+        };
+        if (!matches_ray(
+                qizheng::western::ray_besiegements(
+                    make_ray_chart(opposition_lon,
+                                   unit_speed)),
+                Body::Venus, Body::Mars, Body::Saturn,
+                AspectKind::Opposition,
+                AspectKind::Opposition, 4.0, 4.0)) {
+            std::puts(
+                "ray besiegement opposition mismatch");
+            ++failures;
+        }
+        const std::array<std::array<double, 7>, 2>
+            soft_lon = {{
+                {200.0, 200.0, 200.0, 10.0, 66.0, 200.0,
+                 284.0},
+                {200.0, 200.0, 200.0, 10.0, 126.0, 200.0,
+                 284.0},
+            }};
+        for (const auto& longitudes : soft_lon) {
+            const auto soft_result =
+                qizheng::western::ray_besiegements(
+                    make_ray_chart(longitudes,
+                                   unit_speed));
+            if (!soft_result || !soft_result->empty()) {
+                std::puts(
+                    "ray besiegement soft aspect mismatch");
+                ++failures;
+            }
+        }
+        const std::array<double, 7> exact_lon = {
+            200.0, 200.0, 200.0, 10.0, 100.0, 200.0,
+            280.0,
+        };
+        const auto exact_result =
+            qizheng::western::ray_besiegements(
+                make_ray_chart(exact_lon, unit_speed));
+        if (!exact_result || !exact_result->empty()) {
+            std::puts(
+                "ray besiegement exact aspect mismatch");
+            ++failures;
+        }
+        const std::array<double, 7> zero_speed{};
+        const auto zero_speed_result =
+            qizheng::western::ray_besiegements(
+                make_ray_chart(square_lon,
+                               zero_speed));
+        if (!zero_speed_result ||
+            !zero_speed_result->empty()) {
+            std::puts(
+                "ray besiegement zero relative speed mismatch");
+            ++failures;
+        }
+        RayBesiegementOptions narrow;
+        narrow.square_deg = 3.0;
+        const auto narrow_result =
+            qizheng::western::ray_besiegements(
+                square_chart, narrow);
+        if (!narrow_result || !narrow_result->empty()) {
+            std::puts(
+                "ray besiegement orb boundary mismatch");
+            ++failures;
+        }
+        RayBesiegementOptions exact_orb;
+        exact_orb.square_deg = 4.0;
+        if (!matches_ray(
+                qizheng::western::ray_besiegements(
+                    square_chart, exact_orb),
+                Body::Venus, Body::Mars, Body::Saturn,
+                AspectKind::Square, AspectKind::Square,
+                4.0, 4.0)) {
+            std::puts(
+                "ray besiegement exact orb mismatch");
+            ++failures;
+        }
+        const std::array<double, 7> two_lon = {
+            200.0, 10.0, 200.0, 10.0, 96.0, 200.0,
+            284.0,
+        };
+        const std::array<double, 7> two_speed = {
+            0.0, 2.0, 0.0, 1.0, 0.0, 0.0, 0.0,
+        };
+        const auto two_result =
+            qizheng::western::ray_besiegements(
+                make_ray_chart(two_lon, two_speed));
+        if (!two_result || two_result->size() != 2 ||
+            (*two_result)[0].target != Body::Moon ||
+            (*two_result)[1].target != Body::Venus ||
+            (*two_result)[0].separating_from !=
+                Body::Mars ||
+            (*two_result)[1].separating_from !=
+                Body::Mars) {
+            std::puts(
+                "ray besiegement target ordering mismatch");
+            ++failures;
+        }
+        auto isolated_ray = square_chart;
+        for (std::size_t index =
+                 static_cast<std::size_t>(
+                     qizheng::Body::Uranus);
+             index < qizheng::western::kBodyCount;
+             ++index) {
+            isolated_ray.bodies[index].ecliptic
+                .longitude_deg = std::nan("");
+            isolated_ray.bodies[index].ecliptic
+                .latitude_deg = std::nan("");
+            isolated_ray.bodies[index]
+                .longitude_speed_deg_per_day =
+                std::nan("");
+        }
+        isolated_ray.houses.cusp_longitudes_deg
+            .fill(std::nan(""));
+        isolated_ray.angles.ascendant_deg =
+            std::nan("");
+        isolated_ray.angles.midheaven_deg =
+            std::nan("");
+        qizheng::western::Aspect fake_aspect;
+        fake_aspect.orb_deg = std::nan("");
+        isolated_ray.aspects.push_back(fake_aspect);
+        if (!matches_ray(
+                qizheng::western::ray_besiegements(
+                    isolated_ray),
+                Body::Venus, Body::Mars, Body::Saturn,
+                AspectKind::Square, AspectKind::Square,
+                4.0, 4.0)) {
+            std::puts(
+                "ray besiegement isolation mismatch");
+            ++failures;
+        }
+        RayBesiegementOptions negative_conjunction;
+        negative_conjunction.conjunction_deg = -1.0;
+        failures += expect_error(
+            "ray besiegement negative conjunction orb",
+            qizheng::western::ray_besiegements(
+                square_chart, negative_conjunction));
+        RayBesiegementOptions non_finite_square;
+        non_finite_square.square_deg = std::nan("");
+        failures += expect_error(
+            "ray besiegement non-finite square orb",
+            qizheng::western::ray_besiegements(
+                square_chart, non_finite_square));
+        RayBesiegementOptions negative_opposition;
+        negative_opposition.opposition_deg = -2.0;
+        failures += expect_error(
+            "ray besiegement negative opposition orb",
+            qizheng::western::ray_besiegements(
+                square_chart, negative_opposition));
+        auto non_finite_ray_longitude = square_chart;
+        non_finite_ray_longitude.bodies[3].ecliptic
+            .longitude_deg = std::nan("");
+        failures += expect_error(
+            "ray besiegement non-finite longitude",
+            qizheng::western::ray_besiegements(
+                non_finite_ray_longitude));
+        auto non_finite_ray_speed = square_chart;
+        non_finite_ray_speed.bodies[3]
+            .longitude_speed_deg_per_day =
+            std::nan("");
+        failures += expect_error(
+            "ray besiegement non-finite speed",
+            qizheng::western::ray_besiegements(
+                non_finite_ray_speed));
+        auto missing_ray_body = square_chart;
+        missing_ray_body.bodies[0].body = Body::Uranus;
+        failures += expect_error(
+            "ray besiegement missing body",
+            qizheng::western::ray_besiegements(
+                missing_ray_body));
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

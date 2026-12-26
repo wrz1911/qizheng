@@ -8459,6 +8459,297 @@ int main() {
         }
     }
 
+    {
+        constexpr double kRayJd = 2461001.5;
+        const auto ray_tt =
+            qizheng::tt_jd_from_tdb(kRayJd);
+        const auto ray_ut1 =
+            qizheng::ut1_jd_from_tdb(kRayJd);
+        if (!ray_tt || !ray_ut1) {
+            std::puts(
+                "ray besiegement time conversion failed");
+            ++failures;
+        } else {
+            const auto ray_natal =
+                qizheng::western::build_chart(
+                    *ephemeris,
+                    qizheng::western::ChartRequest{
+                        kRayJd, *ray_ut1, *ray_tt,
+                        qizheng::GeoLocation{
+                            39.9042, 116.4074}});
+            if (!ray_natal) {
+                std::fprintf(
+                    stderr, "ray besiegement natal: %s\n",
+                    ray_natal.error().c_str());
+                ++failures;
+            } else {
+                const auto actual =
+                    qizheng::western::
+                        ray_besiegements(*ray_natal);
+                if (!actual) {
+                    std::fprintf(
+                        stderr,
+                        "ray besiegements JPL: %s\n",
+                        actual.error().c_str());
+                    ++failures;
+                } else {
+                    constexpr std::array<
+                        qizheng::Body, 7>
+                        kClassical = {
+                            qizheng::Body::Sun,
+                            qizheng::Body::Moon,
+                            qizheng::Body::Mercury,
+                            qizheng::Body::Venus,
+                            qizheng::Body::Mars,
+                            qizheng::Body::Jupiter,
+                            qizheng::Body::Saturn,
+                        };
+                    std::array<double, 7> longitudes{};
+                    std::array<double, 7> speeds{};
+                    bool complete = true;
+                    for (std::size_t index = 0;
+                         index < kClassical.size();
+                         ++index) {
+                        const auto found = std::find_if(
+                            ray_natal->bodies.begin(),
+                            ray_natal->bodies.end(),
+                            [&](const qizheng::western::
+                                    BodyPosition& position) {
+                                return position.body ==
+                                       kClassical[index];
+                            });
+                        if (found ==
+                            ray_natal->bodies.end()) {
+                            complete = false;
+                            break;
+                        }
+                        longitudes[index] =
+                            found->ecliptic.longitude_deg;
+                        speeds[index] =
+                            found->longitude_speed_deg_per_day;
+                    }
+                    if (!complete) {
+                        std::puts(
+                            "ray besiegement bodies missing");
+                        ++failures;
+                    } else {
+                        enum class Direction {
+                            Applying,
+                            Separating,
+                            Neither,
+                        };
+                        struct HardAspect {
+                            qizheng::western::AspectKind
+                                kind =
+                                    qizheng::western::
+                                        AspectKind::Conjunction;
+                            double exact = 0.0;
+                            double orb_limit = 0.0;
+                        };
+                        struct HardRelation {
+                            qizheng::western::AspectKind
+                                kind =
+                                    qizheng::western::
+                                        AspectKind::Conjunction;
+                            double orb = 0.0;
+                            Direction direction =
+                                Direction::Neither;
+                        };
+                        constexpr std::array<HardAspect, 3>
+                            kHard = {{
+                                {qizheng::western::
+                                     AspectKind::Conjunction,
+                                 0.0, 8.0},
+                                {qizheng::western::
+                                     AspectKind::Square,
+                                 90.0, 7.0},
+                                {qizheng::western::
+                                     AspectKind::Opposition,
+                                 180.0, 8.0},
+                            }};
+                        const auto relation =
+                            [&](std::size_t target,
+                                std::size_t malefic)
+                            -> std::optional<
+                                HardRelation> {
+                            const double separation =
+                                std::abs(std::remainder(
+                                    longitudes[target] -
+                                        longitudes[malefic],
+                                    360.0));
+                            std::optional<HardAspect> best;
+                            double best_orb = 0.0;
+                            for (const auto& aspect :
+                                 kHard) {
+                                const double orb =
+                                    std::abs(
+                                        separation -
+                                        aspect.exact);
+                                if (orb <= aspect.orb_limit &&
+                                    (!best ||
+                                     orb < best_orb)) {
+                                    best = aspect;
+                                    best_orb = orb;
+                                }
+                            }
+                            if (!best) {
+                                return std::nullopt;
+                            }
+                            const double difference =
+                                std::remainder(
+                                    longitudes[target] -
+                                        longitudes[malefic],
+                                    360.0);
+                            const double error =
+                                separation - best->exact;
+                            Direction direction =
+                                Direction::Neither;
+                            if (std::abs(error) > 1e-12) {
+                                const double direction_sign =
+                                    difference > 0.0
+                                        ? 1.0
+                                        : (difference < 0.0
+                                               ? -1.0
+                                               : 0.0);
+                                const double rate =
+                                    direction_sign *
+                                    (speeds[target] -
+                                     speeds[malefic]);
+                                const double error_rate =
+                                    (error > 0.0 ? 1.0
+                                                 : -1.0) *
+                                    rate;
+                                if (error_rate < 0.0) {
+                                    direction =
+                                        Direction::Applying;
+                                } else if (error_rate >
+                                           0.0) {
+                                    direction =
+                                        Direction::Separating;
+                                }
+                            }
+                            if (direction ==
+                                Direction::Neither) {
+                                return std::nullopt;
+                            }
+                            return HardRelation{
+                                best->kind, best_orb,
+                                direction};
+                        };
+                        struct ExpectedRay {
+                            qizheng::Body target =
+                                qizheng::Body::Sun;
+                            qizheng::Body from =
+                                qizheng::Body::Mars;
+                            qizheng::Body to =
+                                qizheng::Body::Saturn;
+                            qizheng::western::AspectKind
+                                from_kind =
+                                    qizheng::western::
+                                        AspectKind::Conjunction;
+                            qizheng::western::AspectKind
+                                to_kind =
+                                    qizheng::western::
+                                        AspectKind::Conjunction;
+                            double from_orb = 0.0;
+                            double to_orb = 0.0;
+                        };
+                        std::vector<ExpectedRay> expected;
+                        for (std::size_t target = 0;
+                             target < kClassical.size();
+                             ++target) {
+                            const qizheng::Body body =
+                                kClassical[target];
+                            if (body == qizheng::Body::Mars ||
+                                body == qizheng::Body::Saturn) {
+                                continue;
+                            }
+                            const auto mars =
+                                relation(target, 4);
+                            const auto saturn =
+                                relation(target, 6);
+                            if (!mars || !saturn) {
+                                continue;
+                            }
+                            if (mars->direction ==
+                                    Direction::Separating &&
+                                saturn->direction ==
+                                    Direction::Applying) {
+                                expected.push_back(
+                                    {body,
+                                     qizheng::Body::Mars,
+                                     qizheng::Body::Saturn,
+                                     mars->kind,
+                                     saturn->kind,
+                                     mars->orb,
+                                     saturn->orb});
+                            } else if (
+                                saturn->direction ==
+                                    Direction::Separating &&
+                                mars->direction ==
+                                    Direction::Applying) {
+                                expected.push_back(
+                                    {body,
+                                     qizheng::Body::Saturn,
+                                     qizheng::Body::Mars,
+                                     saturn->kind,
+                                     mars->kind,
+                                     saturn->orb,
+                                     mars->orb});
+                            }
+                        }
+                        if (expected.empty()) {
+                            std::puts(
+                                "ray besiegements JPL fixture has no events");
+                            ++failures;
+                        }
+                        bool valid =
+                            actual->size() ==
+                            expected.size();
+                        if (valid) {
+                            for (std::size_t index = 0;
+                                 index < expected.size();
+                                 ++index) {
+                                const auto& event =
+                                    (*actual)[index];
+                                const auto& want =
+                                    expected[index];
+                                if (event.target !=
+                                        want.target ||
+                                    event.separating_from !=
+                                        want.from ||
+                                    event.applying_to !=
+                                        want.to ||
+                                    event.separating_aspect !=
+                                        want.from_kind ||
+                                    event.applying_aspect !=
+                                        want.to_kind ||
+                                    !near(
+                                        event
+                                            .separating_orb_deg,
+                                        want.from_orb,
+                                        1e-9) ||
+                                    !near(
+                                        event
+                                            .applying_orb_deg,
+                                        want.to_orb,
+                                        1e-9)) {
+                                    valid = false;
+                                    break;
+                                }
+                            }
+                        }
+                        if (!valid) {
+                            std::puts(
+                                "ray besiegements JPL mismatch");
+                            ++failures;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d chart JPL test(s) failed\n", failures);
         return 1;

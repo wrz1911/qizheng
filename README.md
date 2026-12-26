@@ -80,6 +80,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 光线传递与收集领域 API（未接入盘面）、
 > 夹宫/身体围攻领域 API（未接入盘面）、
 > 古典特殊度数领域 API（未接入盘面）、
+> 光线围攻领域 API（未接入盘面）、
 > 尊贵评分与宫神星领域 API（未接入盘面）、
 > 映点与赤纬领域 API（未接入盘面）、
 > 落宫；盘种菜单、西洋本命盘单页、应用内时间/地点输入、太阳/太阴返照
@@ -182,6 +183,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 西洋定位星链（Dispositor Chains）领域：新增 `DispositorTermination`、`DispositorChain`、`DispositorSet` 与 `dispositor_chains`；仅七古典行星与传统庙主，自庙终点或闭环（含庙主互容）终止；只读取七曜黄经，汇总 `final_dispositors` 与去重排序的 `cycles`；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0183](docs/adr/0183-western-dispositor-chains.md)；
 - [x] 西洋光线传递与收集（Translation and Collection of Light）领域：新增 `TranslationOfLight`、`CollectionOfLight`、`translations_of_light` 与 `collections_of_light`；仅七古典行星与迦勒底轻重序，按当前黄经速度判入相/出相；只读取七曜黄经与速度，不读取 `Chart::aspects`；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0185](docs/adr/0185-western-translation-collection-of-light.md)；
 - [x] 西洋夹宫/身体围攻（Besiegement）领域：新增 `BesiegementOptions`、`Besiegement` 与 `besiegements`；以火星、土星为凶星，目标位于二者黄经两侧且各自间距不超过默认 12° 容差；只读取七古典黄经，不读取速度/相位/宫头等；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0187](docs/adr/0187-western-besiegement.md)；
+- [x] 西洋光线围攻（Ray Besiegement）领域：新增 `RayBesiegementOptions`、`RayBesiegement` 与 `ray_besiegements`；按 Sahl 口径以火星、土星为凶星，目标从一颗凶星以合/刑/冲分离并向另一颗以合/刑/冲入相，两边均须在容许度内；只读取七古典黄经与视黄经速度，不读取 `Chart::aspects`、宫头等；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0191](docs/adr/0191-western-ray-besiegement.md)；
 - [x] 西洋古典特殊度数（Special Degrees）领域：新增 `SpecialDegreeInfo`、`SpecialDegreePosition`、`SpecialDegreeSet`、`special_degree_at` 与 `special_degree_positions`；按 Lilly《Christian Astrology》“Two necessary tables of the signs”实现陷度（deep or pitted）、慢病（lame or deficient，亦称 Azimene）与增福（increasing fortune）；星座内度序号按 0-based，原表 Dg. N 对应 N−1；纯黄经版与十曜+上升+中天十二锚点版；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0190](docs/adr/0190-western-special-degrees.md)；
 - [x] 西洋尊贵评分与宫神星领域：新增 `DignityScore`、`DignityScoreSet`、`dignity_scores`、`SyzygyKind`、`PrenatalSyzygy`、`prenatal_syzygy`、`AlmutenPlaceKind`、`AlmutenPlace`、`AlmutenFigurisSet` 与 `almuten_figuris`；实现 Lilly 尊贵评分、出生前朔望搜索，以及太阳、月亮、上升、福点、朔望五处宫神星；朔望采用月亮黄经；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0167](docs/adr/0167-western-dignity-scores-almuten.md)；
 - [x] 西洋映点与赤纬领域：新增 `ChartPoint` 别名、`AntiscionPosition`、`AntiscionSet`、`AntiscionContact`、`DeclinationPosition`、`DeclinationSet`、`DeclinationAspect`、`antiscion_positions`、`antiscion_contacts`、`declination_positions` 与 `declination_aspects` 等接口；实现映点/对映点及直接接触、赤纬位置与平行/反平行；允许按显式选项覆盖入口默认容许度；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0164](docs/adr/0164-western-antiscia-declination.md)；
@@ -391,6 +393,10 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - `qizheng::western::besiegements(chart, options)`：以火星、土星为凶星，
   目标位于二者黄经两侧且各自在 `BesiegementOptions::orb_deg` 内（默认
   12°）时求夹宫；只读取七曜黄经；不写入 `Chart`，见
+  [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::ray_besiegements(chart, options)`：按 Sahl 口径求
+  光线围攻；目标从一颗凶星以合/刑/冲分离并向另一颗以合/刑/冲入相，
+  两边均须在当前容许度内；只读取七古典黄经与速度；不写入 `Chart`，见
   [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::special_degree_at(longitude_deg)` /
   `special_degree_positions(chart)`：按 Lilly 古典度表求陷度（deep/
@@ -771,6 +777,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0188](docs/adr/0188-western-zodiacal-releasing-grades-and-explicit-start.md)：西洋黄道释放角宫分级与任意黄经起运
 - [ADR-0189](docs/adr/0189-western-tertiary-progression-range-search.md)：西洋三限推运相位范围搜索（T I）
 - [ADR-0190](docs/adr/0190-western-special-degrees.md)：西洋古典特殊度数（Special Degrees）
+- [ADR-0191](docs/adr/0191-western-ray-besiegement.md)：西洋光线围攻（Ray Besiegement）
 - [ADR-0127](docs/adr/0127-qizheng-star-pattern-ring-tip.md)：七政星格外环标签点击提示
 - [ADR-0128](docs/adr/0128-qizheng-shensha-ring-tip.md)：七政神煞环标签点击提示
 - [ADR-0129](docs/adr/0129-qizheng-flow-shensha-ring-tip.md)：七政流年神煞环标签点击提示

@@ -708,6 +708,15 @@ ctest --test-dir build-app --output-on-failure
   现代 critical degrees、anaretic 29°、单度主星、light/dark/smoky/void、
   其他点、解释/评分或落宫；桩与真实 DE440s 测试；见
   [ADR-0190](docs/adr/0190-western-special-degrees.md)；
+- 已实现西洋光线围攻（Ray Besiegement）领域：新增
+  `RayBesiegementOptions`、`RayBesiegement` 与 `ray_besiegements`；
+  按 Sahl 口径，目标从一颗凶星以合/刑/冲分离并向另一颗以合/刑/冲
+  入相，两边均须在容许度内；只读取七古典行星黄经与速度，不读取
+  `Chart::aspects`、宫头、角度、地点或地球定向；入相/出相口径同
+  ADR-0185；不修改 `Chart`、既有相位表、盘种、界面或 LAP；不包含
+  身体夹宫、吉星围合、Porphyry/al-Biruni 口径、六合/拱相、救应/
+  介入/接收、历史/未来搜索或解释层；桩与真实 DE440s 测试；见
+  [ADR-0191](docs/adr/0191-western-ray-besiegement.md)；
 - 已实现西洋尊贵评分与宫神星领域：新增 `DignityScore`、
   `DignityScoreSet`、`dignity_scores`、`SyzygyKind`、
   `PrenatalSyzygy`、`prenatal_syzygy`、`AlmutenPlaceKind`、
@@ -959,7 +968,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I 时间键与相位范围搜索（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、映点与赤纬核心
+  古典尊贵、特殊度数、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1040,8 +1049,8 @@ ctest --test-dir build-app --output-on-failure
   LAP；不含 T II/minor/quaternary、三限盘种或页面；
 - 西洋古典尊贵已有独立领域 API（ADR-0163）：七古典行星的庙、旺、
   三分、界、十度与陷、弱，三分支持多罗修斯/托勒密体系，界支持埃及/
-  托勒密体系；尚未接入 `Chart`、相位、盘面或 LAP；光线围攻尚未实现；
-  特殊度数另见 ADR-0190；
+  托勒密体系；尚未接入 `Chart`、相位、盘面或 LAP；其他围攻口径尚未
+  实现；特殊度数另见 ADR-0190；光线围攻见 ADR-0191；
 - 西洋古典特殊度数已有独立领域 API（ADR-0190）：Lilly 度表的陷度、
   慢病与增福，`special_degree_at` 按黄经查表（0-based 度序号），
   `special_degree_positions` 返回十曜、上升、中天的 12 个锚点；尚未
@@ -1065,8 +1074,12 @@ ctest --test-dir build-app --output-on-failure
   参与或解释文本；
 - 西洋夹宫/身体围攻已有独立领域 API（ADR-0187）：七古典行星以火星、
   土星为凶星、目标位于二者黄经两侧且各自在默认 12° 容差内；只读七曜
-  黄经；尚未接入盘面或 LAP；不包含光线围攻、吉星解救、同星座/最近邻
+  黄经；尚未接入盘面或 LAP；不包含光线围攻（另见 ADR-0191）、吉星解救、同星座/最近邻
   限制、Bonatus 定义、外行星参与或解释文本；
+- 西洋光线围攻已有独立领域 API（ADR-0191）：Sahl 口径，目标从一颗凶星
+  以合/刑/冲分离并向另一颗以合/刑/冲入相，两边均须在容许度内；只读取
+  七古典黄经与速度；尚未接入盘面或 LAP；不包含身体夹宫、吉星围合、
+  Porphyry/al-Biruni 口径、六合/拱相或历史/未来搜索；
 - 西洋映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接
   接触、赤纬位置、平行/反平行；尚未接入 `Chart`、相位、盘面或 LAP；
   不包含宫头映点、对反射点的其他相位、特殊度或恒星赤纬等；
@@ -1124,6 +1137,20 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **光线围攻（Ray Besiegement）（2026-12-28，已实现）**：
+  缺口第 18 域仍列“光线围攻”。公开资料对 besieged 有身体、相位、
+  Bonatus 分离—入相、Porphyry、al-Biruni 等不同口径；本轮选择 Sahl
+  口径：目标从一颗凶星以合/刑/冲分离、并向另一颗以合/刑/冲入相，
+  两边均须当前在容许度内；六合、拱与其他次相位不参与。新增
+  `RayBesiegementOptions`（合 8°、刑 7°、冲 8°，须有限非负）、
+  `RayBesiegement` 与 `ray_besiegements`；复用
+  `classical_planet_states`/`aspect_application` 与自定义硬相位匹配，
+  只读七古典黄经与速度，按 target 枚举序输出。真实 DE440s（TDB
+  2461001.5）独立枚举并比较（月亮从火星合相分离、向土星刑相入相），
+  并确认夹具至少有一条事件。未实现身体夹宫（已有 ADR-0187）、吉星
+  围合、Porphyry/al-Biruni、同星座限制、六合/拱、救应/介入/接收、
+  历史/未来搜索或页面/LAP；来源见 ADR-0191 与 `docs/WESTERN.md`。
+  三套构建零警告、CTest（18/18、19/19、19/19）与全部 29 条 LAP 通过。
 - **古典特殊度数（Special Degrees）（2026-12-28，已实现）**：
   缺口第 18 域把“特殊度”列为未实现。公开古典资料指向 Lilly
   《Christian Astrology》“Two necessary tables of the signs”的三类度数：
@@ -1904,7 +1931,7 @@ ctest --test-dir build-app --output-on-failure
   或资源；须用公开标准/传统规则/公开星表自实现，沿用无 SWE、JPL DE 与
   现有许可链。优先级建议：P0 宫制、相位/容许度、交点/莉莉丝、时区/城市
   库；P1 小限时度/其他日度法/中世纪、黄道释放其他同宫变体/其他变体、希腊十年扩展、
-  其余古典参数（特殊度数已补，光线围攻等待做）；行星时与升落领域已补齐，待接入盘面/LAP 与精化；
+  其余古典参数（特殊度数、光线围攻已补）；行星时与升落领域已补齐，待接入盘面/LAP 与精化；
   P2 三限盘与页面（T I 时间键与相位搜索已有）、时空盘页面（戴维森领域 API
   已有）/马盘页面（领域 API 已有）/重置盘页面（领域 API 已有）/独立
   天象/主限/泛音、恒星、ACG 与 Java 盘面补齐。详见
@@ -4771,4 +4798,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0188](docs/adr/0188-western-zodiacal-releasing-grades-and-explicit-start.md)
 - [ADR-0189](docs/adr/0189-western-tertiary-progression-range-search.md)
 - [ADR-0190](docs/adr/0190-western-special-degrees.md)
+- [ADR-0191](docs/adr/0191-western-ray-besiegement.md)
 - [NOTICE.md](NOTICE.md)
