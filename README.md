@@ -13,7 +13,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > （`life-helpers.json`）、大限年数表（`limits.json`）、化曜表
 > （`huayao.json`）、神煞表（`shensha.json`）与星格（`styles.json`），
 > 并实现授时历黄道宿度、距星真赤道位置、十二宫过宫、命宫与命度、
-> 身宫与身度、命身宫度摘要（宫支阴阳、命主/身主与度主）、庙旺查表、恩难查表、大限起岁、宫段年数与十二段虚岁区间、
+> 身宫与身度、命身宫度摘要（宫支阴阳、命主/身主与度主）、庙旺查表、恩难查表、五行生克与命宫恩用仇难、大限起岁、宫段年数与十二段虚岁区间、
 > 化曜查表与六十甲子纳音、神煞查表与七条规则（六条在 `shensha`，卦气由独立
 > `guaqi` 计算；含干神起止宿度落宫）、当前 144 条命名星格规则与
 > 244 个参数化星格展开（日月拱夹宫、日月拱夹星主、日月拱夹神煞、命主/身主入宫、财田官福妻嗣宫主守入宫、失躔垣/星殿垣、命身临神煞）、紫气推算、
@@ -103,7 +103,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 
 `qizheng` 是领域库，不是 GUI 框架。它负责：
 
-- 七政与四余的星曜位置输入、命宫/命度、身宫/身度、命身宫度与主星摘要、十二宫、二十八宿；
+- 七政与四余的星曜位置输入、命宫/命度、身宫/身度、命身宫度与主星摘要、五行生克与命宫恩用仇难、十二宫、二十八宿；
 - 庙旺、恩难仇用、化曜、神煞、星格、大限与其他七政四余规则；
 - 纯值、显式选项、可追溯数据来源的排盘结果；
 - 可选的 JPL DE 星历后端。
@@ -152,6 +152,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 七政命身宫度摘要：`BranchYinYang`/`branch_yin_yang`/`branch_yin_yang_name` 与 `PalaceDegree`/`LifeSelfSummary`/`life_self_summary`；独立输出命宫/身宫的宫支、宫支阴阳、宫主（命主/身主）、命度/身度（宿与入宿度）与宿度主（度主）；命主/身主取宫支主星，阴阳按宫支奇偶，不改变命度/身度坐标、身宫取法或恩难表；桩与真实 DE440s 测试；见 [ADR-0195](docs/adr/0195-qizheng-life-self-summary.md)；
 - [x] 庙旺查表（GoodStar `dignity.json`；六状态、多状态集合）；
 - [x] 恩难关系（GoodStar `life-helpers.json`；仅数据已有恩/难，四余随正曜）；
+- [x] 五行生克与命宫恩用仇难：新增 `WuXingRelation`、`WuXingRelationSet`、`wuxing_relation_name`、`wuxing_generates`、`wuxing_overcomes`、`chart_body_wuxing`、`life_palace_wuxing` 与 `life_palace_wuxing_relations`；普通十宫按宫五行与五曜四余生克，午宫按太阳、未宫按太阴专表；五曜四余五行与四余随正曜，日、月不参与普通五行；不回填、不替换 GoodStar 恩难表；见 [ADR-0196](docs/adr/0196-qizheng-wuxing-life-palace-relations.md)；
 - [x] 大限起岁、命宫以后十一段年数、含命宫在内的十二段虚岁区间、盘面起岁环与虚岁年格（GoodStar `limits.json`；星案 31/39）；
 - [x] 化曜（GoodStar `huayao.json`；18 年干化曜、24 表、四规则；应用整页全部显示；六十甲子纳音）；
 - [x] 神煞 99 张表与七条规则（GoodStar `shensha.json`；`shensha` 六条 + 独立 `guaqi`；卦气需昼夜与日/月宫）；
@@ -519,6 +520,12 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   `ChartBodyPosition::dignities`；
 - `qizheng::helper_set(...)` / `helper_name(...)`：恩、难星曜集合与关系名称；
   四余随正曜继承，原表未列的恩/难组合为空；数据没有用/仇行；
+- `qizheng::life_palace_wuxing_relations(...)` / `WuXingRelationSet`
+  与 `WuXingRelation`：按公开命宫口径从五行生克推导恩、用、仇、难星曜
+  集合（普通十宫按生克，午、未按太阳、太阴专表）；`wuxing_generates` /
+  `wuxing_overcomes` 给出五行相生/相克，`chart_body_wuxing` 与
+  `life_palace_wuxing` 给出星曜/命宫五行；不回填现有恩难表；见
+  [docs/WUXING.md](docs/WUXING.md)；
 - `qizheng::nayin_element(...)` / `sixty_cycle_index(...)`：年柱纳音五行与
   六十甲子序号；`HeavenlyStem`、`WuXing` 提供天干与五行类型；
 - `qizheng::four_pillars(...)` / `pillar_name(...)`：由不带时区的
@@ -809,6 +816,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0193](docs/adr/0193-western-progression-charts.md)：西洋次限与三限推运盘领域构建
 - [ADR-0194](docs/adr/0194-western-draconic-harmonic-charts.md)：西洋龙首盘与泛音盘领域构建
 - [ADR-0195](docs/adr/0195-qizheng-life-self-summary.md)：七政命身宫度与主星摘要
+- [ADR-0196](docs/adr/0196-qizheng-wuxing-life-palace-relations.md)：七政五行生克与命宫恩用仇难
 - [ADR-0127](docs/adr/0127-qizheng-star-pattern-ring-tip.md)：七政星格外环标签点击提示
 - [ADR-0128](docs/adr/0128-qizheng-shensha-ring-tip.md)：七政神煞环标签点击提示
 - [ADR-0129](docs/adr/0129-qizheng-flow-shensha-ring-tip.md)：七政流年神煞环标签点击提示
@@ -825,6 +833,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/SELF.md](docs/SELF.md)：身宫取法、身度口径、公式与验证
 - [docs/DIGNITY.md](docs/DIGNITY.md)：庙旺六状态、查表 API 与多状态语义
 - [docs/HELPERS.md](docs/HELPERS.md)：恩难表、四余随正曜与 API 边界
+- [docs/WUXING.md](docs/WUXING.md)：五行相生/相克、五曜四余五行与命宫恩用仇难
 - [docs/LIMITS.md](docs/LIMITS.md)：大限年数、起岁、虚岁区间、小限、宫界边界与 API
 - [docs/HUAYAO.md](docs/HUAYAO.md)：化曜、六十甲子纳音与显式四柱输入
 - [docs/SHENSHA.md](docs/SHENSHA.md)：神煞 99 表、七条规则、干神/卦气与未实现边界

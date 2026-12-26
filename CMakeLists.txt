@@ -27,6 +27,7 @@ add_library(qizheng_core STATIC
     src/star_pattern.cpp
     src/dignity.cpp
     src/helper.cpp
+    src/wuxing.cpp
     src/ziqi.cpp
     src/chart.cpp
     src/sidereal.cpp

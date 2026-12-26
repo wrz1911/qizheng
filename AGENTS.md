@@ -163,6 +163,14 @@ ctest --test-dir build-app --output-on-failure
   不变；飞限阴阳判断改用同一 helper（输出不变）；只读 `Chart`、不调用
   星历；桩与真实 DE440s 测试；见
   [ADR-0195](docs/adr/0195-qizheng-life-self-summary.md)；
+- 已实现七政五行生克与命宫恩用仇难：新增 `include/qizheng/wuxing.hpp`、
+  `src/wuxing.cpp`、`WuXingRelation`、`WuXingRelationSet`、
+  `wuxing_relation_name`、`wuxing_generates`、`wuxing_overcomes`、
+  `chart_body_wuxing`、`life_palace_wuxing` 与
+  `life_palace_wuxing_relations`；五曜四余五行与四余随正曜，普通十宫按
+  五行生克，午宫按太阳、未宫按太阴专表；`helper_set` 与现有恩难表保持
+  不变；见
+  [ADR-0196](docs/adr/0196-qizheng-wuxing-life-palace-relations.md)；
 - 已导入 GoodStar `dignity.json`（CC BY 4.0）并实现庙旺查表：
   `DignityState`（垣、庙、旺、乐、喜、怒）、`DignitySet`、`dignity_set`、
   `dignity_name`；`ChartBodyPosition::dignities` 保留同宫全部匹配状态，
@@ -997,8 +1005,8 @@ ctest --test-dir build-app --output-on-failure
   零警告；
 - 第三方功能缺口对照（仅调研，不复制其实现）见
   [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)：按第三方 25 个西洋
-  功能域，qizheng 为 8 个完整、15 个部分、2 个缺；七政 12 块为 10 有、
-  1 部分、1 缺；Java 端盘面/交互差异另列。三家的算法、数据模型、精度
+  功能域，qizheng 为 8 个完整、15 个部分、2 个缺；七政 12 块为 11 有、
+  1 部分、0 缺；Java 端盘面/交互差异另列。三家的算法、数据模型、精度
   口径与输出 schema 与本仓库完全不同；我们按新架构自研，只取功能清单，
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
@@ -1134,8 +1142,14 @@ ctest --test-dir build-app --output-on-failure
   矫正、12/13 分盘、南交点起盘、显式节点黄经、泛音宫头或解释文本；
 - 七政命身宫度与主星摘要已有独立领域 API（ADR-0195）：命宫/身宫的
   宫支、宫支阴阳、宫主（命主/身主）、命度/身度宿度与度主；尚未接入
-  页面或 LAP；不包含五行生克制化、独立“殿”状态、现代 360 宿制或
-  其他身宫取法；
+  页面或 LAP；不包含五行生克/命宫恩用仇难（另见 ADR-0196）、独立“殿”
+  状态、现代 360 宿制或其他身宫取法；
+- 七政五行生克与命宫恩用仇难已有独立领域 API（ADR-0196）：
+  `wuxing_generates`/`wuxing_overcomes` 给出五行相生/相克，
+  `chart_body_wuxing`/`life_palace_wuxing` 给出五曜四余与普通十宫五行，
+  `life_palace_wuxing_relations` 按公开命宫表给出恩用仇难（午未按日月
+  专表）；不回填现有恩难表；尚未接入页面或 LAP；不包含四时宜忌、强弱、
+  恩受制等组合判断、变五行或坐山化气五行；
 - 尚未实现天体视位置的 Topocentric 视差、IERS EOP/DUT1、本地时区/DST、
   基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、
@@ -1190,6 +1204,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政五行生克与命宫恩用仇难（Wuxing and Life-Palace En/Yong/Chou/Nan）（2026-12-28，已实现）**：
+  缺口第 4 节第 9 块原为缺，备注“当前只有恩/难表；不自动从五行生克
+  推导恩难”。公开《七政四余天星择日高级班授课讲义》给出“生我者为恩，
+  我生者为用，我克者为仇，克我者为难”和十二命宫表：子丑土、寅亥木、
+  卯戌火、辰酉金、巳申水按五行生克；午宫属太阳（恩金水、用火罗、
+  难木气、仇土计），未宫属太阴（恩金、用木气、难土计、仇火罗）；命宫
+  表只用五曜四余，不含日月与同我。本轮新增 `WuXingRelation`、
+  `WuXingRelationSet`、五行相生/相克函数、五曜四余五行、命宫五行与
+  `life_palace_wuxing_relations`；普通十宫按生克，午未按日月专表；
+  `helper_set` 与 GoodStar 恩难表保持原样，不回填、不互推；测试核对
+  十二宫全部集合、与恩难表非空项的子集一致性、五行相生相克 25 组元素对
+  及错误路径。未实现四时宜忌、恩用仇难强弱、恩受制/仇伤恩等组合、
+  变五行/十干化禄、坐山化气五行、页面或 LAP；来源见 ADR-0196 与
+  `docs/WUXING.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过；本地 Markdown 链接无缺失，应用界面与截图未改动。
 - **七政命身宫度与主星摘要（Life-Self Palace Degree Summary）（2026-12-28，已实现）**：
   缺口第 4 节第 6、7 块原为部分：命度/身度/宿度已有，命主/身主只在
   星格参数化上下文中使用，宫支阴阳无独立输出。公开《张果星宗》
@@ -1201,8 +1230,8 @@ ctest --test-dir build-app --output-on-failure
   宫主、另给度主，阴阳只按宫支奇偶；命度仍取量天尺命度、身度仍取
   太阴授时历宿度，不改变坐标、身宫取法或恩难表。桩与真实 DE440s
   测试覆盖十二支阴阳、摘要字段、生时逆酉身宫与全部错误路径。未实现
-  五行生克制化、独立“殿”、现代 360 宿制、其他身宫取法、页面或 LAP；
-  来源见 ADR-0195 与 `docs/LIFE.md`。三套构建零警告、CTest
+  五行生克制化（另见 ADR-0196）、独立“殿”、现代 360 宿制、其他身宫
+  取法、页面或 LAP；来源见 ADR-0195 与 `docs/LIFE.md`。三套构建零警告、CTest
   （18/18、19/19、19/19）与全部 29 条 LAP 通过；本地 Markdown 链接
   无缺失，应用界面与截图未改动。
 - **龙首盘与泛音盘（Draconic and Harmonic Charts）（2026-12-28，已实现）**：
@@ -4726,6 +4755,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/SELF.md](docs/SELF.md)
 - [docs/DIGNITY.md](docs/DIGNITY.md)
 - [docs/HELPERS.md](docs/HELPERS.md)
+- [docs/WUXING.md](docs/WUXING.md)
 - [docs/LIMITS.md](docs/LIMITS.md)
 - [docs/HUAYAO.md](docs/HUAYAO.md)
 - [docs/SHENSHA.md](docs/SHENSHA.md)
@@ -4930,4 +4960,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0193](docs/adr/0193-western-progression-charts.md)
 - [ADR-0194](docs/adr/0194-western-draconic-harmonic-charts.md)
 - [ADR-0195](docs/adr/0195-qizheng-life-self-summary.md)
+- [ADR-0196](docs/adr/0196-qizheng-wuxing-life-palace-relations.md)
 - [NOTICE.md](NOTICE.md)
