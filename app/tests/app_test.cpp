@@ -140,6 +140,10 @@ int main() {
         std::puts("view model current date without now_local mismatch");
         ++failures;
     }
+    if (qizheng::app::limit_highlight_age(*view)) {
+        std::puts("limit highlight without now_local mismatch");
+        ++failures;
+    }
     {
         constexpr std::array<std::string_view, qizheng::kEarthlyBranchCount>
             kExpectedZodiacLabels = {
@@ -859,6 +863,17 @@ int main() {
                     !contains(*other_tip, "当前 2 岁") ||
                     !contains(*other_tip, "15 岁")) {
                     std::puts("current default/other tip mismatch");
+                    ++failures;
+                }
+                auto out_of_range = *current_default;
+                out_of_range.current_age = 0;
+                if (qizheng::app::limit_highlight_age(
+                        *current_default) != 2 ||
+                    qizheng::app::limit_highlight_age(
+                        *current_other) != 15 ||
+                    qizheng::app::limit_highlight_age(
+                        out_of_range)) {
+                    std::puts("limit highlight age mismatch");
                     ++failures;
                 }
             }

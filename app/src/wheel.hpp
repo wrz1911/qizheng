@@ -38,6 +38,11 @@ zodiac_label_for_branch(EarthlyBranch branch) noexcept;
 [[nodiscard]] std::expected<double, std::string>
 limit_ring_age_angle(const ChartViewModel& view, double age);
 
+/// 大限起岁环高亮使用的虚岁：已选流年时取所选虚岁；未选流年时取当前
+/// 虚岁，且仅当当前虚岁落在某个大限区间内时有效；两者均无有效值时为空。
+[[nodiscard]] std::optional<int>
+limit_highlight_age(const ChartViewModel& view);
+
 /// 在给定圆心的页面坐标中命中星曜圆点。圆点半径取 `0.62 * radius` 并按
 /// 实际黄经放置；`x`/`y` 为页面坐标，`scale` 为整页缩放，用于保证
 /// 命中区域在窗口坐标中约为固定像素。只返回命中的星曜提示文本，不改变

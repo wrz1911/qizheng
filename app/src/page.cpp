@@ -388,9 +388,10 @@ constexpr float kStarPatternRowHeight = 16.0f;
         return result;
     }
     constexpr float kRowHeight = 21.0f;
-    constexpr std::array<std::string_view, 3> kNotes = {
+    constexpr std::array<std::string_view, 4> kNotes = {
         "命度、宿度采用授时历黄道宿度；四柱由显式输入或四柱用时给出。",
-        "大限环数字为虚岁起岁，细刻度为年格；时间源、星历、身法见页脚。",
+        "大限环数字为虚岁起岁，细刻度为年格；高亮未选时取当前虚岁。",
+        "时间源、星历、身法见页脚。",
         "星格按来源篇名着色：绿=吉、红=忌、正文=未分。",
     };
     for (std::size_t index = 0; index < kNotes.size(); ++index) {

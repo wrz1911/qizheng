@@ -439,8 +439,9 @@ struct MansionLabel {
         return LIBLIUI_RESULT_INTERNAL;
     }
     const double final_age = ranges->back().end_age;
-    if (view.flow_age) {
-        const double age = static_cast<double>(*view.flow_age);
+    const std::optional<int> highlight_age = limit_highlight_age(view);
+    if (highlight_age) {
+        const double age = static_cast<double>(*highlight_age);
         const qizheng::LimitRange* current_limit = nullptr;
         for (const auto& range : *ranges) {
             if (age >= range.start_age && age < range.end_age) {
@@ -474,11 +475,11 @@ struct MansionLabel {
             }
         }
     }
-    if (view.flow_age) {
+    if (highlight_age) {
         const auto start_theta = limit_ring_age_angle(
-            view, static_cast<double>(*view.flow_age));
+            view, static_cast<double>(*highlight_age));
         const auto end_theta = limit_ring_age_angle(
-            view, std::min(static_cast<double>(*view.flow_age) + 1.0,
+            view, std::min(static_cast<double>(*highlight_age) + 1.0,
                            final_age));
         if (!start_theta || !end_theta) {
             return LIBLIUI_RESULT_INTERNAL;
@@ -1751,6 +1752,26 @@ std::string_view zodiac_label_for_branch(EarthlyBranch branch) noexcept {
         western::ZodiacSign::Aries,      western::ZodiacSign::Pisces,
     };
     return western::zodiac_sign_name(kSigns[index]);
+}
+
+std::optional<int> limit_highlight_age(const ChartViewModel& view) {
+    if (view.flow_age) {
+        return view.flow_age;
+    }
+    if (!view.current_age) {
+        return std::nullopt;
+    }
+    const auto ranges = limit_ranges(view.chart.limit);
+    if (!ranges) {
+        return std::nullopt;
+    }
+    const double age = static_cast<double>(*view.current_age);
+    for (const auto& range : *ranges) {
+        if (age >= range.start_age && age < range.end_age) {
+            return view.current_age;
+        }
+    }
+    return std::nullopt;
 }
 
 std::expected<double, std::string>
