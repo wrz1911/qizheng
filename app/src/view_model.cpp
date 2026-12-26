@@ -12,6 +12,7 @@
 
 #include "qizheng/shensha.hpp"
 #include "qizheng/star_pattern.hpp"
+#include "qizheng/time.hpp"
 
 namespace qizheng::app {
 namespace {
@@ -352,6 +353,9 @@ make_chart_view_model(const EphemerisProvider& provider,
     }
 
     ChartViewModel view{std::move(*chart)};
+    if (const auto civil = qizheng::civil_from_ut1_jd(request.jd_ut1)) {
+        view.birth_year = civil->year;
+    }
     view.palace_start_longitudes_deg = *palaces;
     view.mansion_start_longitudes_deg = *mansions;
     view.subtitle =

@@ -387,6 +387,33 @@ int main() {
             std::puts("limit tip house lookup failed");
             ++failures;
         } else {
+            const auto ranges = qizheng::limit_ranges(view->chart.limit);
+            std::string expected_years;
+            if (view->birth_year && ranges) {
+                for (const auto& range : *ranges) {
+                    if (range.house != *house) {
+                        continue;
+                    }
+                    const int first_age = std::max(
+                        1, static_cast<int>(
+                               std::floor(range.start_age + 1e-9)));
+                    const int last_age = std::max(
+                        first_age,
+                        static_cast<int>(
+                            std::ceil(range.end_age - 1e-9)) -
+                            1);
+                    expected_years = std::to_string(
+                        *view->birth_year + first_age - 1);
+                    if (last_age > first_age) {
+                        expected_years +=
+                            "–" +
+                            std::to_string(*view->birth_year +
+                                           last_age - 1);
+                    }
+                    expected_years += " 年";
+                    break;
+                }
+            }
             const auto [label_x, label_y] = label_window(*view);
             const auto label_tip =
                 qizheng::app::qizheng_limit_tip_at(
@@ -398,6 +425,9 @@ int main() {
                     *label_tip,
                     view->limit_start_ages[
                         static_cast<std::size_t>(*house)]) ||
+                !view->birth_year || *view->birth_year != 2025 ||
+                expected_years.empty() ||
+                !contains(*label_tip, expected_years) ||
                 qizheng::app::qizheng_limit_tip_at(
                     *view, area, 10.0f, 50.0f)) {
                 std::puts("limit ring tip hit/miss mismatch");
@@ -2951,6 +2981,11 @@ int main() {
                 !contains(*tip,
                           std::to_string(static_cast<int>(age))) ||
                 !contains(*tip, " 岁") ||
+                !view->birth_year ||
+                !contains(*tip,
+                          std::to_string(*view->birth_year +
+                                         static_cast<int>(age) - 1) +
+                              " 年") ||
                 !contains(*tip, "°–")) {
                 ok = false;
             }

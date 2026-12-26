@@ -1637,6 +1637,38 @@ struct MansionLabel {
     return out.str();
 }
 
+[[nodiscard]] std::optional<int> limit_year_for_age(
+    const ChartViewModel& view, double age) {
+    if (!view.birth_year || !std::isfinite(age)) {
+        return std::nullopt;
+    }
+    const int age_cell =
+        static_cast<int>(std::floor(age + 1e-9));
+    if (age_cell < 1) {
+        return std::nullopt;
+    }
+    return *view.birth_year + age_cell - 1;
+}
+
+[[nodiscard]] std::string limit_year_range_text(
+    const ChartViewModel& view, double start_age, double end_age) {
+    if (!view.birth_year) {
+        return {};
+    }
+    const int first_age = std::max(
+        1, static_cast<int>(std::floor(start_age + 1e-9)));
+    const int last_age = std::max(
+        first_age,
+        static_cast<int>(std::ceil(end_age - 1e-9)) - 1);
+    const int first_year = *view.birth_year + first_age - 1;
+    const int last_year = *view.birth_year + last_age - 1;
+    if (last_year <= first_year) {
+        return std::to_string(first_year) + " 年";
+    }
+    return std::to_string(first_year) + "–" +
+           std::to_string(last_year) + " 年";
+}
+
 [[nodiscard]] std::string fixed_degrees(double value) {
     std::ostringstream out;
     out << std::fixed << std::setprecision(2) << value;
@@ -1923,6 +1955,11 @@ std::optional<std::string> wheel_limit_tip_at(
         tip += house_name(*house);
         tip += " · " + limit_age_text(range.start_age) + "–" +
                limit_age_text(range.end_age) + " 岁";
+        const std::string years =
+            limit_year_range_text(view, range.start_age, range.end_age);
+        if (!years.empty()) {
+            tip += " · " + years;
+        }
         return tip;
     }
     return std::nullopt;
@@ -2227,9 +2264,14 @@ std::optional<std::string> wheel_limit_year_tip_at(
     if (house.empty()) {
         house = house_name(ranges->back().house);
     }
-    return "行限 · " + house + " · " +
-           std::to_string(static_cast<int>(year_age)) + " 岁 · " +
-           start_text + "–" + end_text;
+    std::string tip = "行限 · " + house + " · " +
+                      std::to_string(static_cast<int>(year_age)) +
+                      " 岁";
+    if (const auto year = limit_year_for_age(view, year_age)) {
+        tip += " · " + std::to_string(*year) + " 年";
+    }
+    tip += " · " + start_text + "–" + end_text;
+    return tip;
 }
 
 }  // namespace qizheng::app

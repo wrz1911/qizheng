@@ -275,7 +275,8 @@ ctest --test-dir build-app --output-on-failure
   十一曜表（含庙旺）、方向键切换时支/身宫法、`[`/`]` 与 `,`/`.` 的应用内
   步进年柱/月支、面板年/月/时步进按钮、显式 TDB/UT1、`--utc`/`--ut1`
   民用时刻、干支下拉选择器、七政/西洋/比较盘星曜点选提示、七政/西洋/比较盘星名标签、
-  星格外环、神煞环、流年神煞环、大限起岁环、大限年格行限、二十八宿带与
+  星格外环、神煞环、流年神煞环、大限起岁环、大限年格行限、大限公历年份、
+  二十八宿带与
   十二宫环标签与中心摘要、西洋/比较盘星座带与宫位环、升/顶标记与相位线
   点击提示、比较盘两列盘内相位文本表、星盘/四柱
   时刻滚轮日/时步进、输入面板“当前”虚岁按钮、时支参数与 PNG
@@ -357,7 +358,7 @@ ctest --test-dir build-app --output-on-failure
   十二长生/隔角/干神起止宿度格式化文本、
   `limit_ring_age_angle` 的年龄角度/越界检查、
   `qizheng_limit_year_tip_at` 的 15.5/25.5 岁年格行限文本、圆心/空白
-  未命中与外壳清空、
+  未命中与外壳清空、大限起岁/年格提示的出生年换算与公历年份范围、
   `western_angle_tip_at`/`western_comparison_angle_tip_at` 的升/中天与
   内缘圆点命中、比较盘前缀、空白未命中与外壳清空、
   `western_aspect_tip_at`/`western_comparison_aspect_tip_at` 的单轮本命、
@@ -605,7 +606,8 @@ ctest --test-dir build-app --output-on-failure
 - 尚未实现 Topocentric、IERS EOP/DUT1、本地时区/DST、基于距星另行定义的
   宿制、日落/月出等身宫法、恩难表的用/仇项、
   强弱评价，以及大限虚岁到具体
-  历法日期的时间轴、按当前日期的流年星/now 环、
+  历法日期的时间轴（大限提示已显示公历年份，ADR-0144 实现）、按当前
+  日期的流年星/now 环、
   顶度/顶星、月限/飞限/童限与按当前日期自动取行限（大限年格行限提示
   已由 ADR-0139 实现）；按当前日期自动定位当前大限/小限并在盘面常显
   当前虚岁尚未实现（输入面板“当前”按钮按当前年份填流年虚岁草稿已由
@@ -649,6 +651,26 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政大限提示公历年份（2026-12-26，已实现）**：
+  `ChartViewModel` 增加 `std::optional<int> birth_year`，在
+  `make_chart_view_model` 中以 `chart.request.jd_ut1` 经
+  `qizheng::civil_from_ut1_jd` 取 UT1 民用年份；无法换算时为空。
+  `wheel.cpp` 新增 `limit_year_for_age` 与 `limit_year_range_text`：
+  整数虚岁年格 N 对应 `birth_year + N - 1`；起岁标签的公历范围取
+  `floor(start_age)` 至 `ceil(end_age) - 1` 的整数年格并换算为
+  “首–末 年”；年格行限在“N 岁”后插入“ · YYYY 年”。无
+  `birth_year` 时保持旧文本，不显示月日、不依赖当前日期、不改变
+  起岁环几何/年格刻度/高亮与命中优先级。测试基准 `jd_ut1=2461000.5`
+  的民用年为 2025；`qizheng.app` 核对起岁标签年份范围、15.5/25.5 岁
+  年格分别含 2039/2049 年；真实 LAP 默认盘起岁标签为
+  “大限 · 相貌 · 15–25 岁 · 2039–2048 年”“大限 · 夫妻 · 66–77 岁 ·
+  2090–2100 年”“大限 · 命宫 · 1–15 岁 · 2025–2038 年”，年格为
+  “行限 · 相貌 · 15 岁 · 2039 年 · 毕月 6.78°–毕月 3.82°”。
+  仅重拍大限起岁与大限年格两张提示截图，其余截图不变。来源：
+  `app/src/view_model.*`、`app/src/wheel.cpp`、`app/tests/app_test.cpp`；
+  决定见 [ADR-0144](docs/adr/0144-qizheng-limit-year-gregorian.md)、
+  `docs/APP.md`、`docs/LIMITS.md`、`docs/LAP.md`、
+  `docs/JAVA-RENDERING.md` 与 `README.md`。
 - **比较盘盘内相位文本表（2026-12-26，已实现）**：
   ADR-0076 维持比较盘为两张独立本命盘的左右并排页，不改为 Java 的双盘
   跨盘相位布局；每列原只有十曜表与“盘内相位 N 条”摘要。本轮在每列
@@ -3211,4 +3233,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0141](docs/adr/0141-app-current-flow-age-button.md)
 - [ADR-0142](docs/adr/0142-western-aspect-tip.md)
 - [ADR-0143](docs/adr/0143-western-comparison-aspect-table.md)
+- [ADR-0144](docs/adr/0144-qizheng-limit-year-gregorian.md)
 - [NOTICE.md](NOTICE.md)
