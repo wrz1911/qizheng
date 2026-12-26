@@ -696,6 +696,18 @@ ctest --test-dir build-app --output-on-failure
   不修改 `Chart`、既有相位表、盘种、界面或 LAP；不实现光线围攻、吉星
   解救、Bonatus 定义、吉星夹持或解释层；见
   [ADR-0187](docs/adr/0187-western-besiegement.md)；
+- 已实现西洋古典特殊度数（Special Degrees）领域：新增
+  `SpecialDegreeInfo`、`SpecialDegreePosition`、`SpecialDegreeSet`、
+  `special_degree_at` 与 `special_degree_positions`；按 Lilly
+  《Christian Astrology》“Two necessary tables of the signs”实现陷度
+  （deep or pitted）、慢病（lame or deficient，亦称 Azimene）与增福
+  （increasing fortune）三类；原表 1-based “Dg.” 转为 0-based 星座内
+  度序号；纯黄经函数校验有限并归一到 [0, 360)，返回三类布尔；盘函数
+  按 `AntiscionSet` 顺序返回十曜、上升、中天的 12 个锚点；只读取黄经，
+  不调用星历、不修改 `Chart`、既有相位表、盘种、界面或 LAP；不包含
+  现代 critical degrees、anaretic 29°、单度主星、light/dark/smoky/void、
+  其他点、解释/评分或落宫；桩与真实 DE440s 测试；见
+  [ADR-0190](docs/adr/0190-western-special-degrees.md)；
 - 已实现西洋尊贵评分与宫神星领域：新增 `DignityScore`、
   `DignityScoreSet`、`dignity_scores`、`SyzygyKind`、
   `PrenatalSyzygy`、`prenatal_syzygy`、`AlmutenPlaceKind`、
@@ -947,7 +959,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I 时间键与相位范围搜索（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、映点与赤纬核心
+  古典尊贵、特殊度数、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、映点与赤纬核心
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1028,12 +1040,17 @@ ctest --test-dir build-app --output-on-failure
   LAP；不含 T II/minor/quaternary、三限盘种或页面；
 - 西洋古典尊贵已有独立领域 API（ADR-0163）：七古典行星的庙、旺、
   三分、界、十度与陷、弱，三分支持多罗修斯/托勒密体系，界支持埃及/
-  托勒密体系；尚未接入 `Chart`、相位、盘面或 LAP；特殊度、光线围攻
-  尚未实现；
+  托勒密体系；尚未接入 `Chart`、相位、盘面或 LAP；光线围攻尚未实现；
+  特殊度数另见 ADR-0190；
+- 西洋古典特殊度数已有独立领域 API（ADR-0190）：Lilly 度表的陷度、
+  慢病与增福，`special_degree_at` 按黄经查表（0-based 度序号），
+  `special_degree_positions` 返回十曜、上升、中天的 12 个锚点；尚未
+  接入盘面或 LAP；不包含现代 critical degrees、anaretic 29°、其他度表、
+  其他点或解释/评分；
 - 西洋尊贵评分与宫神星已有独立领域 API（ADR-0167）：Lilly 评分、
   出生前朔望搜索与太阳/月亮/上升/福点/朔望五处宫神星；尚未接入
   `Chart`、现有相位表、盘面或 LAP；不包含偶然尊贵、宫位/日主/时主、
-  中天宫神星、特殊度或宫神星加重；
+  中天宫神星或宫神星加重；特殊度数另见 ADR-0190；
 - 西洋接纳已有独立领域 API（ADR-0166）：七古典行星之间按五类尊贵的
   有向接纳与互惠接纳，默认不要求相位，可显式开启并接受 `AspectOrbs`；
   尚未接入 `Chart`、现有相位表、盘面或 LAP；不包含外行星/交点/上升/
@@ -1107,6 +1124,28 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **古典特殊度数（Special Degrees）（2026-12-28，已实现）**：
+  缺口第 18 域把“特殊度”列为未实现。公开古典资料指向 Lilly
+  《Christian Astrology》“Two necessary tables of the signs”的三类度数：
+  陷度（deep or pitted）、慢病（lame or deficient，亦称 Azimene）与
+  增福（increasing fortune）；原表 “Dg. 1” 对应 0°00'–0°59'（1-based），
+  本库转为 0-based 星座内度序号（Dg. N 对应 N−1）。本轮新增
+  `SpecialDegreeInfo`、`SpecialDegreePosition`、`SpecialDegreeSet`、
+  `special_degree_at` 与 `special_degree_positions`；内部以 12 星座 ×
+  30 度的三类位掩码查表，同一度可同时命中多类（巨蟹 Dg. 12 为陷度+
+  慢病，Dg. 15 为慢病+增福）；纯函数校验有限、归一到 [0, 360) 并返回
+  三类布尔，盘函数按 `AntiscionSet` 顺序返回十曜、上升、中天 12 锚点，
+  只读取黄经（缺曜或黄经/角度非有限报错），不调用星历、不修改
+  `Chart`。数值来自 Lilly 原表，并以两份公开转录交叉核对：
+  [Wikisource: Christian Astrology p.127](https://en.wikisource.org/wiki/Page:Christian_Astrology_(Lilly,_1659).djvu/127)、
+  [Skyscript: Zodiac Degree Influences](https://www.skyscript.co.uk/deginf1.html)
+  与 [Astronomicon: The qualities of the degrees](https://astronomicon.io/en/learn/degree-qualities/)；
+  只按公开历史度表自行编码，未复制现代第三方软件代码、数据表、字符串
+  或资源。未实现现代 critical degrees、anaretic 29°、单度主星、
+  light/dark/smoky/void、其他点、解释/评分/落宫、盘面或 LAP；决定见
+  [ADR-0190](docs/adr/0190-western-special-degrees.md) 与
+  `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与全部
+  29 条 LAP 通过。
 - **三限推运相位范围搜索（Tertiary Progression Range Search）（2026-12-28，已实现）**：
   缺口第 5 域仍列“无三限相位范围搜索”。次限已有 ADR-0068 的搜索口径：
   目标区间经时间键映射为推进区间，复用 `find_transit_aspects` 求精确
@@ -1864,8 +1903,8 @@ ctest --test-dir build-app --output-on-failure
   这些资料只当功能清单和行为边界，不复制其反编译代码、字符串表、数据表
   或资源；须用公开标准/传统规则/公开星表自实现，沿用无 SWE、JPL DE 与
   现有许可链。优先级建议：P0 宫制、相位/容许度、交点/莉莉丝、时区/城市
-  库；P1 小限时度/其他日度法/中世纪、黄道释放任意点自动起运/其他变体、希腊十年扩展、
-  其余古典参数；行星时与升落领域已补齐，待接入盘面/LAP 与精化；
+  库；P1 小限时度/其他日度法/中世纪、黄道释放其他同宫变体/其他变体、希腊十年扩展、
+  其余古典参数（特殊度数已补，光线围攻等待做）；行星时与升落领域已补齐，待接入盘面/LAP 与精化；
   P2 三限盘与页面（T I 时间键与相位搜索已有）、时空盘页面（戴维森领域 API
   已有）/马盘页面（领域 API 已有）/重置盘页面（领域 API 已有）/独立
   天象/主限/泛音、恒星、ACG 与 Java 盘面补齐。详见
@@ -4731,4 +4770,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0187](docs/adr/0187-western-besiegement.md)
 - [ADR-0188](docs/adr/0188-western-zodiacal-releasing-grades-and-explicit-start.md)
 - [ADR-0189](docs/adr/0189-western-tertiary-progression-range-search.md)
+- [ADR-0190](docs/adr/0190-western-special-degrees.md)
 - [NOTICE.md](NOTICE.md)

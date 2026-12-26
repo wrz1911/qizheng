@@ -37,6 +37,8 @@
 时间中点、纬度算术平均与较短弧经度中点重建真实星盘；尚未接入应用页面。
 马盘（Marks chart）领域 API 已实现（ADR-0181）：以一方本命与戴维森
 关系盘再做一次戴维森中点，两方各得一张；尚未接入应用页面。
+古典尊贵、特殊度数、接纳、定位星链、光线传递/收集、夹宫与尊贵评分/
+宫神星等古典参数已有独立领域 API，尚未接入盘面或 LAP；详见下文各节。
 
 ## 已实现
 
@@ -558,7 +560,8 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
   无效定向或地点时返回错误；
 - 不调用星历、不修改 `Chart`、不写入相位/宫位/盘种或 LAP；本函数不
   包含尊贵评分、宫神星、接纳、映点、赤纬、特殊度、夹宫、光线围攻/
-  传递或相位格局（评分、宫神星与接纳由后续独立 API 提供）。见
+  传递或相位格局（评分、宫神星与接纳由后续独立 API 提供；特殊度数见
+  下方“特殊度数”一节与 ADR-0190）。见
   [ADR-0163](adr/0163-western-essential-dignities.md)。
 
 ### 接纳（Reception）
@@ -657,6 +660,30 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
 - 不实现光线围攻、吉星解救、同星座限制、最近邻限制、Bonatus 定义、
   吉星夹持、外行星/交点参与、解释文本、盘面或 LAP。见
   [ADR-0187](adr/0187-western-besiegement.md)。
+
+### 特殊度数（Special Degrees）
+
+`western::special_degree_at(longitude_deg)` 与
+`western::special_degree_positions(chart)` 按 William Lilly《Christian
+Astrology》的“Two necessary tables of the signs”求三类古典特殊度数：
+
+- 三类为陷度（deep or pitted）、慢病（lame or deficient，亦称
+  Azimene）与增福（increasing fortune）；原表用 1-based “Dg. 1” 表示
+  0°00'–0°59'，本库用 0-based `degree_index` 0..29 表示同一序号
+  （Dg. N 对应 N−1）；同一度可同时命中多类；
+- `special_degree_at(longitude_deg)` 校验黄经有限并归一到 [0, 360)，
+  返回 `SpecialDegreeInfo`：归一化黄经、`ZodiacPosition`、
+  `degree_index` 与 `deep`/`lame`/`increasing_fortune` 三个布尔；
+  不属于任何一类时三个布尔均为 false；黄经非有限时返回错误；
+- `special_degree_positions(chart)` 按 `AntiscionSet` 的锚点顺序返回
+  十曜、上升、中天的 12 个 `SpecialDegreePosition`（每项含 `point` 与
+  `SpecialDegreeInfo`）；要求十曜齐全且黄经有限、上升/中天黄经有限，
+  错误带 `special degree positions` 上下文；
+- 只读取十二锚点的黄经，不读取黄纬、宫头、地点、相位或地球定向，
+  不调用星历、不修改 `Chart`；不包含现代 critical degrees（关键度数）、
+  anaretic 29°、单度主星、light/dark/smoky/void、masculine/feminine
+  等其他度表、福点/宫头等其他点、解释文本、吉凶评分、落宫、盘面或
+  LAP。见 [ADR-0190](adr/0190-western-special-degrees.md)。
 
 ### 尊贵评分与宫神星（Dignity Scores and Almuten Figuris）
 
@@ -1839,6 +1866,15 @@ const qizheng::western::Chart marks_a =
   - 速度、外行星黄经、角度、宫头设为 NaN 后结果不变；七古典黄经非有限、
     缺七曜之一、负/非有限/不小于 180° 的容差返回错误；
   - 真实 DE440s 独立枚举预期夹宫并逐项比较。
+- 特殊度数（ADR-0190）：
+  - 桩测试遍历 12 星座 × 30 个星座内度数，在 0°00'、中点与 59'59.4"
+    三处分界核对三类标记、星座、0-based 度序号与归一化黄经；覆盖巨蟹
+    Dg. 12（陷度+慢病）与 Dg. 15（慢病+增福）、360° 与负黄经归一化、
+    非有限黄经错误；
+  - 桩盘以多类标记的十二锚点黄经核对 `special_degree_positions` 与
+    `special_degree_at` 一致、锚点顺序与 `ChartPoint`；覆盖缺曜、星体
+    黄经非有限、上升/中天非有限；
+  - 真实 DE440s 由本命盘核对十二锚点结果与纯函数一致。
 - 尊贵评分与宫神星（ADR-0167）：
   - 桩 provider 核对出生前新月、满月、生日恰为满月、无朔望、慢速无
     朔望、provider 失败与非有限目标；
@@ -2125,7 +2161,12 @@ const qizheng::western::Chart marks_a =
   民用历月/太阳年换算、其他小年表或解释文本；
 - 古典尊贵已有独立领域 API（ADR-0163）：七曜的庙、旺、三分、界、
   十度与陷、弱，三分/界体系可显式选择；尚未接入 `Chart`、相位、盘面
-  或 LAP；特殊度、光线围攻尚未实现；
+  或 LAP；光线围攻尚未实现；
+- 古典特殊度数已有独立领域 API（ADR-0190）：Lilly 度表的陷度、慢病
+  与增福三类；`special_degree_at` 按黄经查表（0-based 度序号），
+  `special_degree_positions` 返回十曜、上升、中天的 12 个锚点；尚未
+  接入盘面或 LAP；不包含现代 critical degrees、anaretic 29°、其他度表、
+  其他点、解释/评分或落宫；
 - 定位星链已有独立领域 API（ADR-0183）：七古典行星的传统庙主有向链，
   自庙终点与闭环（含二元互容）终止，仅读取七曜黄经；尚未接入盘面或
   LAP；不含外行星/交点参与、旺/三分/界/十度/宫位/现代守护定位、
@@ -2258,6 +2299,17 @@ const qizheng::western::Chart marks_a =
   十度参考 [Decan](https://en.wikipedia.org/wiki/Decan)。本仓库只按
   公开传统规则自行编码，不复制任何软件的代码、数据表、字符串表或
   资源，也不把其他来源的评分、宫神星、接纳或映点混入本结果。
+- 古典特殊度数的三类（deep or pitted、lame or deficient/Azimene、
+  increasing fortune）与 1-based “Dg.” 语义参考 William Lilly,
+  *Christian Astrology* (1647/1659) 第一册“Two necessary tables of the
+  signs”：[Wikisource 页面](https://en.wikisource.org/wiki/Page:Christian_Astrology_(Lilly,_1659).djvu/127)
+  与 [Wellcome Collection 扫描](https://wellcomecollection.org/works/s7z7c46y/items?canvas=152)；
+  数值与两份公开转录
+  [Skyscript: Zodiac Degree Influences](https://www.skyscript.co.uk/deginf1.html)
+  和 [Astronomicon: The qualities of the degrees](https://astronomicon.io/en/learn/degree-qualities/)
+  交叉核对；本仓库只按公开历史度表自行编码，不复制现代软件的代码、
+  数据表、字符串表或资源，也不把现代 critical degrees、anaretic 29° 或
+  light/dark/smoky/void 等其他度表混入本结果。
 - 定位星链的“庙主反复查询”、最终定位星与终止环（含二元互容）区分，
   以及只限七古典行星与传统庙主的政策参考
   [Dispositorship Doctrine](https://github.com/TheDaniel166/moira/blob/main/wiki/01_doctrines/dispositorship/dispositorship_doctrine.md)；

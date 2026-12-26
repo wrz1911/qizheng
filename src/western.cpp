@@ -3763,7 +3763,107 @@ collect_point_coordinates(const Chart& chart,
             : 360.0 - longitude_deg);
 }
 
+struct SpecialDegreeMasks {
+    std::uint32_t deep = 0;
+    std::uint32_t lame = 0;
+    std::uint32_t increasing_fortune = 0;
+};
+
+// Lilly《Christian Astrology》“Two necessary tables of the signs”三类度数；
+// 每类为 30 位掩码，位 i 表示星座内 0-based 第 i 度，即 Dg. (i + 1)。
+// 注释中的 Dg. 保留原表 1-based 序号。
+constexpr std::array<SpecialDegreeMasks, 12>
+    kSpecialDegreeTable = {{
+        // Aries: deep Dg. 6, 11, 16, 23, 29; lame none; IF 19
+        {0x10408420u, 0x00000000u, 0x00040000u},
+        // Taurus: deep Dg. 5, 12, 24, 25; lame 6-10; IF 3, 15, 27
+        {0x01800810u, 0x000003E0u, 0x04004004u},
+        // Gemini: deep Dg. 2, 12, 17, 26, 30; lame none; IF 11
+        {0x22010802u, 0x00000000u, 0x00000400u},
+        // Cancer: deep Dg. 12, 17, 23, 26, 30; lame 9-15; IF 1-4, 15
+        {0x22410800u, 0x00007F00u, 0x0000400Fu},
+        // Leo: deep Dg. 6, 13, 15, 22, 23, 28; lame 18, 27, 28;
+        // IF 2, 5, 7, 19
+        {0x08605020u, 0x0C020000u, 0x00040052u},
+        // Virgo: deep Dg. 8, 13, 16, 21, 22; lame none; IF 3, 14, 20
+        {0x00309080u, 0x00000000u, 0x00082004u},
+        // Libra: deep Dg. 1, 7, 20, 30; lame none; IF 3, 15, 21
+        {0x20080041u, 0x00000000u, 0x00104004u},
+        // Scorpio: deep Dg. 9, 10, 22, 23, 27; lame 19, 28;
+        // IF 7, 18, 20
+        {0x04600300u, 0x08040000u, 0x000A0040u},
+        // Sagittarius: deep Dg. 7, 12, 15, 24, 27, 30;
+        // lame 1, 7, 8, 18, 19; IF 13, 20
+        {0x24804840u, 0x000600C1u, 0x00081000u},
+        // Capricorn: deep Dg. 7, 17, 22, 24, 29; lame 26-29;
+        // IF 12, 13, 14, 20
+        {0x10A10040u, 0x1E000000u, 0x00083800u},
+        // Aquarius: deep Dg. 1, 12, 17, 22, 24, 29; lame 18, 19;
+        // IF 7, 16, 17, 20
+        {0x10A10801u, 0x00060000u, 0x00098040u},
+        // Pisces: deep Dg. 4, 9, 24, 27, 28; lame none; IF 13, 20
+        {0x0C800108u, 0x00000000u, 0x00081000u},
+    }};
+
 }  // namespace
+
+std::expected<SpecialDegreeInfo, std::string>
+special_degree_at(double longitude_deg) {
+    if (!std::isfinite(longitude_deg)) {
+        return std::unexpected(
+            "special degree longitude must be finite");
+    }
+    const double normalized = normalize_degrees(longitude_deg);
+    const auto zodiac = zodiac_position(normalized);
+    if (!zodiac) {
+        return std::unexpected(
+            "special degree: " + zodiac.error());
+    }
+    const std::uint8_t degree_index =
+        static_cast<std::uint8_t>(
+            std::floor(zodiac->degree_in_sign));
+    if (degree_index >= 30) {
+        return std::unexpected(
+            "special degree: invalid degree index");
+    }
+    const auto sign_index =
+        static_cast<std::size_t>(zodiac->sign);
+    const auto& row = kSpecialDegreeTable[sign_index];
+    const std::uint32_t bit = 1u << degree_index;
+    return SpecialDegreeInfo{
+        normalized,
+        *zodiac,
+        degree_index,
+        (row.deep & bit) != 0u,
+        (row.lame & bit) != 0u,
+        (row.increasing_fortune & bit) != 0u,
+    };
+}
+
+std::expected<SpecialDegreeSet, std::string>
+special_degree_positions(const Chart& chart) {
+    constexpr std::string_view kFeature =
+        "special degree positions";
+    const auto longitudes =
+        collect_point_longitudes(chart, kFeature);
+    if (!longitudes) {
+        return std::unexpected(longitudes.error());
+    }
+    SpecialDegreeSet result;
+    for (std::size_t index = 0;
+         index < kChartPointCount; ++index) {
+        const auto info =
+            special_degree_at((*longitudes)[index]);
+        if (!info) {
+            return std::unexpected(
+                std::string(kFeature) + ": " +
+                info.error());
+        }
+        result.positions[index] = SpecialDegreePosition{
+            static_cast<ChartPoint>(index), *info};
+    }
+    return result;
+}
 
 std::expected<double, std::string>
 antiscion_longitude_deg(double longitude_deg) {

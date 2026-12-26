@@ -8328,6 +8328,137 @@ int main() {
         }
     }
 
+    {
+        const auto special_tt =
+            qizheng::tt_jd_from_tdb(kJd);
+        const auto special_ut1 =
+            qizheng::ut1_jd_from_tdb(kJd);
+        if (!special_tt || !special_ut1) {
+            std::puts(
+                "special degree time conversion failed");
+            ++failures;
+        } else {
+            const auto special_natal =
+                qizheng::western::build_chart(
+                    *ephemeris,
+                    qizheng::western::ChartRequest{
+                        kJd, *special_ut1, *special_tt,
+                        qizheng::GeoLocation{
+                            39.9042, 116.4074}});
+            if (!special_natal) {
+                std::fprintf(
+                    stderr, "special degree natal: %s\n",
+                    special_natal.error().c_str());
+                ++failures;
+            } else {
+                const auto positions =
+                    qizheng::western::
+                        special_degree_positions(
+                            *special_natal);
+                if (!positions) {
+                    std::fprintf(
+                        stderr,
+                        "special degree positions JPL: %s\n",
+                        positions.error().c_str());
+                    ++failures;
+                } else {
+                    constexpr std::array<qizheng::Body, 10>
+                        kBodies = {
+                            qizheng::Body::Sun,
+                            qizheng::Body::Moon,
+                            qizheng::Body::Mercury,
+                            qizheng::Body::Venus,
+                            qizheng::Body::Mars,
+                            qizheng::Body::Jupiter,
+                            qizheng::Body::Saturn,
+                            qizheng::Body::Uranus,
+                            qizheng::Body::Neptune,
+                            qizheng::Body::Pluto,
+                        };
+                    std::array<double,
+                               qizheng::western::
+                                   kChartPointCount>
+                        longitudes{};
+                    bool all_bodies = true;
+                    for (std::size_t index = 0;
+                         index < kBodies.size();
+                         ++index) {
+                        const auto found = std::find_if(
+                            special_natal->bodies.begin(),
+                            special_natal->bodies.end(),
+                            [&](const qizheng::western::
+                                    BodyPosition& position) {
+                                return position.body ==
+                                       kBodies[index];
+                            });
+                        if (found ==
+                            special_natal->bodies.end()) {
+                            all_bodies = false;
+                            break;
+                        }
+                        longitudes[index] =
+                            found->ecliptic.longitude_deg;
+                    }
+                    longitudes[10] =
+                        special_natal->angles
+                            .ascendant_deg;
+                    longitudes[11] =
+                        special_natal->angles
+                            .midheaven_deg;
+                    if (!all_bodies) {
+                        std::puts(
+                            "special degree natal bodies missing");
+                        ++failures;
+                    } else {
+                        for (std::size_t index = 0;
+                             index < longitudes.size();
+                             ++index) {
+                            const auto expected =
+                                qizheng::western::
+                                    special_degree_at(
+                                        longitudes[index]);
+                            const auto& position =
+                                positions->positions[index];
+                            if (!expected ||
+                                position.point !=
+                                    static_cast<qizheng::western::
+                                                    ChartPoint>(
+                                        index) ||
+                                !near(
+                                    position.info.longitude_deg,
+                                    expected->longitude_deg,
+                                    1e-12) ||
+                                position.info.zodiac.sign !=
+                                    expected->zodiac.sign ||
+                                position.info.degree_index !=
+                                    expected->degree_index ||
+                                !near(
+                                    position.info.zodiac
+                                        .degree_in_sign,
+                                    expected->zodiac
+                                        .degree_in_sign,
+                                    1e-12) ||
+                                position.info.deep !=
+                                    expected->deep ||
+                                position.info.lame !=
+                                    expected->lame ||
+                                position.info
+                                        .increasing_fortune !=
+                                    expected->
+                                        increasing_fortune) {
+                                std::fprintf(
+                                    stderr,
+                                    "special degree JPL position %zu mismatch\n",
+                                    index);
+                                ++failures;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d chart JPL test(s) failed\n", failures);
         return 1;

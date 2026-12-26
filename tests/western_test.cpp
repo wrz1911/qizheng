@@ -11590,6 +11590,295 @@ int main() {
                 lilly_chart, half_circle));
     }
 
+    {
+        using qizheng::Body;
+        using qizheng::western::ChartPoint;
+
+        // Lilly 原表为 1-based Dg.；以下列表为 0-based 度序号。
+        const std::array<std::vector<std::uint8_t>, 12>
+            kExpectedDeep = {{
+                {5, 10, 15, 22, 28},
+                {4, 11, 23, 24},
+                {1, 11, 16, 25, 29},
+                {11, 16, 22, 25, 29},
+                {5, 12, 14, 21, 22, 27},
+                {7, 12, 15, 20, 21},
+                {0, 6, 19, 29},
+                {8, 9, 21, 22, 26},
+                {6, 11, 14, 23, 26, 29},
+                {6, 16, 21, 23, 28},
+                {0, 11, 16, 21, 23, 28},
+                {3, 8, 23, 26, 27},
+            }};
+        const std::array<std::vector<std::uint8_t>, 12>
+            kExpectedLame = {{
+                {},
+                {5, 6, 7, 8, 9},
+                {},
+                {8, 9, 10, 11, 12, 13, 14},
+                {17, 26, 27},
+                {},
+                {},
+                {18, 27},
+                {0, 6, 7, 17, 18},
+                {25, 26, 27, 28},
+                {17, 18},
+                {},
+            }};
+        const std::array<std::vector<std::uint8_t>, 12>
+            kExpectedIncreasing = {{
+                {18},
+                {2, 14, 26},
+                {10},
+                {0, 1, 2, 3, 14},
+                {1, 4, 6, 18},
+                {2, 13, 19},
+                {2, 14, 20},
+                {6, 17, 19},
+                {12, 19},
+                {11, 12, 13, 19},
+                {6, 15, 16, 19},
+                {12, 19},
+            }};
+        const auto contains =
+            [](const std::vector<std::uint8_t>& degrees,
+               std::uint8_t degree) {
+                return std::find(degrees.begin(), degrees.end(),
+                                 degree) != degrees.end();
+            };
+        const auto check_special =
+            [&](double longitude, std::size_t sign_index,
+                std::uint8_t degree_index, bool deep,
+                bool lame, bool increasing) {
+                const auto info =
+                    qizheng::western::special_degree_at(longitude);
+                const double normalized =
+                    normalize_degrees(longitude);
+                if (!info ||
+                    info->zodiac.sign !=
+                        static_cast<qizheng::western::ZodiacSign>(
+                            sign_index) ||
+                    info->degree_index != degree_index ||
+                    !near_abs(info->longitude_deg, normalized,
+                              1e-9) ||
+                    !near_abs(info->zodiac.degree_in_sign,
+                              normalized -
+                                  30.0 * static_cast<double>(sign_index),
+                              1e-9) ||
+                    info->deep != deep || info->lame != lame ||
+                    info->increasing_fortune != increasing) {
+                    std::fprintf(
+                        stderr,
+                        "special degree %.6f mismatch\n",
+                        longitude);
+                    ++failures;
+                }
+            };
+        for (std::size_t sign_index = 0; sign_index < 12;
+             ++sign_index) {
+            for (std::uint8_t degree_index = 0;
+                 degree_index < 30; ++degree_index) {
+                const bool deep =
+                    contains(kExpectedDeep[sign_index],
+                             degree_index);
+                const bool lame =
+                    contains(kExpectedLame[sign_index],
+                             degree_index);
+                const bool increasing =
+                    contains(kExpectedIncreasing[sign_index],
+                             degree_index);
+                const double base =
+                    30.0 * static_cast<double>(sign_index) +
+                    static_cast<double>(degree_index);
+                check_special(base, sign_index, degree_index,
+                              deep, lame, increasing);
+                check_special(base + 0.5, sign_index,
+                              degree_index, deep, lame,
+                              increasing);
+                check_special(base + 0.9999, sign_index,
+                              degree_index, deep, lame,
+                              increasing);
+            }
+        }
+        const auto cancer_twelfth =
+            qizheng::western::special_degree_at(90.0 + 11.5);
+        if (!cancer_twelfth ||
+            !cancer_twelfth->deep ||
+            !cancer_twelfth->lame ||
+            cancer_twelfth->increasing_fortune) {
+            std::puts(
+                "special degree Cancer 12 overlap mismatch");
+            ++failures;
+        }
+        const auto cancer_fifteenth =
+            qizheng::western::special_degree_at(90.0 + 14.5);
+        if (!cancer_fifteenth ||
+            cancer_fifteenth->deep ||
+            !cancer_fifteenth->lame ||
+            !cancer_fifteenth->increasing_fortune) {
+            std::puts(
+                "special degree Cancer 15 overlap mismatch");
+            ++failures;
+        }
+        const auto wrapped =
+            qizheng::western::special_degree_at(365.5);
+        const auto negative =
+            qizheng::western::special_degree_at(-354.5);
+        if (!wrapped || !negative ||
+            !near_abs(wrapped->longitude_deg, 5.5, 1e-9) ||
+            !near_abs(negative->longitude_deg, 5.5, 1e-9) ||
+            wrapped->zodiac.sign !=
+                qizheng::western::ZodiacSign::Aries ||
+            negative->zodiac.sign !=
+                qizheng::western::ZodiacSign::Aries ||
+            wrapped->degree_index != 5 ||
+            negative->degree_index != 5 || !wrapped->deep ||
+            !negative->deep) {
+            std::puts(
+                "special degree longitude normalization mismatch");
+            ++failures;
+        }
+        failures += expect_error(
+            "special degree non-finite longitude",
+            qizheng::western::special_degree_at(
+                std::nan("")));
+
+        constexpr std::array<Body, 10> kSpecialBodies = {
+            Body::Sun,     Body::Moon,   Body::Mercury,
+            Body::Venus,   Body::Mars,   Body::Jupiter,
+            Body::Saturn,  Body::Uranus, Body::Neptune,
+            Body::Pluto,
+        };
+        const qizheng::western::ChartRequest special_request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        const std::array<double,
+                         qizheng::western::kChartPointCount>
+            kSpecialLongitudes = {
+                5.5,   35.5,  41.5,  70.5,  90.5,  101.5,
+                125.5, 157.5, 199.5, 227.5, 246.5, 328.5,
+            };
+        const auto make_special_chart =
+            [&](const std::array<
+                    double,
+                    qizheng::western::kChartPointCount>&
+                    longitudes) {
+                qizheng::western::Chart chart{
+                    special_request,
+                    qizheng::EarthOrientation{
+                        0.0, 0.0, 23.4392911},
+                    qizheng::western::Angles{},
+                    qizheng::western::HouseCusps{}, {}, {}};
+                for (std::size_t index = 0;
+                     index < kSpecialBodies.size();
+                     ++index) {
+                    chart.bodies[index].body =
+                        kSpecialBodies[index];
+                    chart.bodies[index].ecliptic
+                        .longitude_deg =
+                        longitudes[index];
+                    chart.bodies[index].ecliptic
+                        .latitude_deg = 0.0;
+                }
+                chart.angles.ascendant_deg =
+                    longitudes[10];
+                chart.angles.midheaven_deg =
+                    longitudes[11];
+                return chart;
+            };
+        const auto special_chart =
+            make_special_chart(kSpecialLongitudes);
+        const auto chart_special =
+            qizheng::western::special_degree_positions(
+                special_chart);
+        if (!chart_special) {
+            std::fprintf(
+                stderr, "special degree positions: %s\n",
+                chart_special.error().c_str());
+            ++failures;
+        } else {
+            for (std::size_t index = 0;
+                 index < kSpecialLongitudes.size();
+                 ++index) {
+                const auto expected =
+                    qizheng::western::special_degree_at(
+                        kSpecialLongitudes[index]);
+                const auto& position =
+                    chart_special->positions[index];
+                if (!expected ||
+                    position.point !=
+                        static_cast<ChartPoint>(index) ||
+                    !near_abs(position.info
+                                  .longitude_deg,
+                              expected->longitude_deg,
+                              1e-9) ||
+                    position.info.zodiac.sign !=
+                        expected->zodiac.sign ||
+                    !near_abs(position.info.zodiac
+                                  .degree_in_sign,
+                              expected->zodiac
+                                  .degree_in_sign,
+                              1e-9) ||
+                    position.info.degree_index !=
+                        expected->degree_index ||
+                    position.info.deep != expected->deep ||
+                    position.info.lame != expected->lame ||
+                    position.info.increasing_fortune !=
+                        expected->increasing_fortune) {
+                    std::fprintf(
+                        stderr,
+                        "special degree position %zu "
+                        "mismatch\n",
+                        index);
+                    ++failures;
+                }
+            }
+            const auto& jupiter =
+                chart_special->positions[5].info;
+            const auto& ascendant =
+                chart_special->positions[10].info;
+            const auto& venus =
+                chart_special->positions[3].info;
+            if (!jupiter.deep || !jupiter.lame ||
+                jupiter.increasing_fortune ||
+                !ascendant.deep || !ascendant.lame ||
+                ascendant.increasing_fortune ||
+                venus.deep || venus.lame ||
+                !venus.increasing_fortune) {
+                std::puts(
+                    "special degree chart flags mismatch");
+                ++failures;
+            }
+        }
+        auto missing_special = special_chart;
+        missing_special.bodies[0].body = Body::Earth;
+        failures += expect_error(
+            "special degree positions missing body",
+            qizheng::western::special_degree_positions(
+                missing_special));
+        auto non_finite_special_body = special_chart;
+        non_finite_special_body.bodies[2]
+            .ecliptic.longitude_deg = std::nan("");
+        failures += expect_error(
+            "special degree positions non-finite body",
+            qizheng::western::special_degree_positions(
+                non_finite_special_body));
+        auto non_finite_special_asc = special_chart;
+        non_finite_special_asc.angles.ascendant_deg =
+            std::nan("");
+        failures += expect_error(
+            "special degree positions non-finite ascendant",
+            qizheng::western::special_degree_positions(
+                non_finite_special_asc));
+        auto non_finite_special_mc = special_chart;
+        non_finite_special_mc.angles.midheaven_deg =
+            std::nan("");
+        failures += expect_error(
+            "special degree positions non-finite midheaven",
+            qizheng::western::special_degree_positions(
+                non_finite_special_mc));
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

@@ -832,6 +832,56 @@ classical_dignities(const Chart& chart,
 [[nodiscard]] std::string_view
 classical_ruler_name(ClassicalRuler ruler) noexcept;
 
+/// 古典特殊度数的查表结果（Lilly 度表）。
+///
+/// 三类为陷度（deep or pitted）、慢病（lame or deficient，亦称 Azimene）
+/// 与增福（increasing fortune），源自 William Lilly《Christian Astrology》
+/// 的“Two necessary tables of the signs”。原表按“Dg. 1”表示
+/// 0°00'–0°59' 的 1-based 序号，本库用 `degree_index` 表示同一位置的
+/// 0-based 序号（Dg. N 对应 N−1）；三类可同时命中。
+struct SpecialDegreeInfo {
+    /// 归一化到 [0, 360) 的源黄经。
+    double longitude_deg = 0.0;
+    ZodiacPosition zodiac{};
+    /// 星座内整数度序号 0..29（0 表示 0°00'–0°59'）。
+    std::uint8_t degree_index = 0;
+    /// 是否位于陷度（deep or pitted）。
+    bool deep = false;
+    /// 是否位于慢病（lame or deficient，亦称 Azimene）。
+    bool lame = false;
+    /// 是否位于增福度（increasing fortune）。
+    bool increasing_fortune = false;
+};
+
+/// 由黄经求该位置在 Lilly 特殊度数表中的三类标记。
+///
+/// 输入须有限，结果按 [0, 360) 归一化；只查表，不调用星历、不读取
+/// `Chart`、不判断解释或吉凶。三类可以同时为真；不属于任何一类时三个
+/// 布尔均为 false。黄经非有限时返回错误。
+[[nodiscard]] std::expected<SpecialDegreeInfo, std::string>
+special_degree_at(double longitude_deg);
+
+/// 一个通用锚点的特殊度数。
+struct SpecialDegreePosition {
+    ChartPoint point = ChartPoint::Sun;
+    SpecialDegreeInfo info{};
+};
+
+/// 十曜、上升与中天的特殊度数，顺序同 `AntiscionSet`。
+struct SpecialDegreeSet {
+    std::array<SpecialDegreePosition, kChartPointCount> positions{};
+};
+
+/// 求十曜、上升、中天的特殊度数。
+///
+/// 顺序为十曜（日、月、水、金、火、木、土、天、海、冥）、上升、中天；
+/// 只读取这些锚点的黄经，不读取黄纬、宫头、地点、相位或地球定向，不调用
+/// 星历、不修改 `Chart`。十曜须齐全且黄经有限、上升/中天黄经有限；
+/// 不判断解释文本、吉凶或落宫，不包含单度主星等其他度数体系、福点/宫头
+/// 等其他点或界面。
+[[nodiscard]] std::expected<SpecialDegreeSet, std::string>
+special_degree_positions(const Chart& chart);
+
 /// 定位星链的终止类型。
 ///
 /// `FinalDispositor`：链终止于位于自身庙宫的星曜；`TerminalCycle`：链进入
