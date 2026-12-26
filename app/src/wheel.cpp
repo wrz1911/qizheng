@@ -2151,6 +2151,12 @@ std::optional<std::string> wheel_center_tip_at(
         }
         tip += " · " + std::to_string(*view.flow_age) + " 岁";
     }
+    if (!view.birth_civil_text.empty()) {
+        tip += " · UT1 " + view.birth_civil_text;
+    }
+    if (!view.birth_lunar_text.empty()) {
+        tip += " · " + view.birth_lunar_text;
+    }
     return tip;
 }
 

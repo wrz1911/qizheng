@@ -21,6 +21,7 @@ add_library(qizheng_core STATIC
     src/limit.cpp
     src/ganzhi.cpp
     src/four_pillars.cpp
+    src/lunar.cpp
     src/huayao.cpp
     src/shensha.cpp
     src/star_pattern.cpp

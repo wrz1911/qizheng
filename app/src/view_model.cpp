@@ -13,6 +13,8 @@
 #include "qizheng/shensha.hpp"
 #include "qizheng/star_pattern.hpp"
 #include "qizheng/time.hpp"
+#include "qizheng/lunar.hpp"
+#include "time_input.hpp"
 
 namespace qizheng::app {
 namespace {
@@ -355,6 +357,10 @@ make_chart_view_model(const EphemerisProvider& provider,
     ChartViewModel view{std::move(*chart)};
     if (const auto civil = qizheng::civil_from_ut1_jd(request.jd_ut1)) {
         view.birth_year = civil->year;
+        view.birth_civil_text = format_civil_time(*civil);
+        if (const auto lunar = qizheng::lunar_day_text(*civil)) {
+            view.birth_lunar_text = *lunar;
+        }
     }
     view.rule_year_cycle = static_cast<int>(*cycle);
     view.palace_start_longitudes_deg = *palaces;

@@ -276,7 +276,7 @@ ctest --test-dir build-app --output-on-failure
   步进年柱/月支、面板年/月/时步进按钮、显式 TDB/UT1、`--utc`/`--ut1`
   民用时刻、干支下拉选择器、七政/西洋/比较盘星曜点选提示、七政/西洋/比较盘星名标签、
   星格外环、神煞环、流年神煞环、大限起岁环、大限年格行限、大限公历年份、
-  飞限、童限与年格年柱/小限、
+  飞限、童限与年格年柱/小限、中心提示 UT1 日期与农历日期、
   二十八宿带与
   十二宫环标签与中心摘要、西洋/比较盘星座带与宫位环、升/顶标记与相位线
   点击提示、比较盘两列盘内相位文本表、星盘/四柱
@@ -357,6 +357,8 @@ ctest --test-dir build-app --output-on-failure
   卦气昼夜与 `guaqi_text`、神煞 99 表数量与关键索引/取值、盘圈神煞环
   的落宫分组、同宫顺序与每宫十二长生/空亡/孤虚标签、星格外环与左栏摘要、
   十二长生/隔角/干神起止宿度格式化文本、
+  农历日期转换（2025-11-21 → 农历乙巳年十月初二、2023-03-22 闰二月初一）、
+  中心提示的 UT1 日期与农历日期、
   `limit_ring_age_angle` 的年龄角度/越界检查、
   `qizheng_limit_year_tip_at` 的 5.5/15.5/25.5 岁年格行限文本、圆心/空白
   未命中与外壳清空、大限起岁/年格提示的出生年换算与公历年份范围、
@@ -614,9 +616,9 @@ ctest --test-dir build-app --output-on-failure
   强弱评价，以及大限虚岁到具体
   历法日期的时间轴（大限提示已显示公历年份，ADR-0144 实现）、按当前
   日期的流年星/now 环、
-  顶度/顶星、月限与按当前日期自动取行限（大限年格行限提示
+  当前农历日期、顶度/顶星、月限与按当前日期自动取行限（大限年格行限提示
   已由 ADR-0139 实现，飞限与年格年柱/小限由 ADR-0145 实现，童限由
-  ADR-0146 实现）；按当前
+  ADR-0146 实现，出生 UT1 日期与农历日期由 ADR-0147 实现）；按当前
   日期自动定位当前大限/小限并在盘面常显
   当前虚岁尚未实现（输入面板“当前”按钮按当前年份填流年虚岁草稿已由
   ADR-0141 实现）；化曜 18 年干化曜、24 表与四规则已在整页显示；
@@ -659,6 +661,28 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政中心提示 UT1 日期与农历日期（2026-12-26，已实现）**：
+  领域新增 `qizheng::lunar_day_text(const CivilDateTime&)`
+  （`include/qizheng/lunar.hpp`、`src/lunar.cpp`），只用年/月/日经
+  tyme4cpp 的 `SolarTime` → `LunarDay` 返回“农历乙巳年十月初二”
+  等文本；支持 2..3000 年，非法日期或异常返回空值。函数不做时区、
+  夏令时、真太阳时或 UTC/UT1 换算。`ChartViewModel` 由
+  `request.jd_ut1` 的 UT1 民用日期保存 `birth_civil_text` 与
+  `birth_lunar_text`；点击七政中心的提示在原有内容末尾追加
+  “UT1 日期时间 · 农历日期”，默认盘为
+  “中心 · 命宫 申 · 身宫 卯 · 起限 15 岁 · UT1 2025-11-21 00:00:00 ·
+  农历乙巳年十月初二”。不把 UT1 日期冒充地方时或四柱用时，因此跨午夜
+  或跨时区时可能与 Java 的本地农历日期不同。`qizheng.four_pillars`
+  核对 2025-11-21、2025-01-28/29、2024-02-10、2023-03-22（闰二月）
+  与非法日期；`qizheng.app` 核对默认中心提示；真实 LAP 核对默认、
+  流年 15 岁与流年 5 岁中心提示。只重拍中心提示与流年 5 岁童限提示
+  两张截图。不显示当前农历日期，月限仍未实现。来源：
+  `include/qizheng/lunar.hpp`、`src/lunar.cpp`、`app/src/view_model.*`、
+  `app/src/wheel.cpp`、`tests/four_pillars_test.cpp`、
+  `app/tests/app_test.cpp`；决定见
+  [ADR-0147](docs/adr/0147-qizheng-center-lunar-date.md)、
+  `docs/SIZHU.md`、`docs/APP.md`、`docs/LAP.md`、
+  `docs/JAVA-RENDERING.md` 与 `README.md`。
 - **七政童限（2026-12-26，已实现）**：
   公开《星学大成》童限歌（[维基文库全览](https://zh.wikisource.org/wiki/%E6%98%9F%E5%AD%B8%E5%A4%A7%E6%88%90_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%85%A8%E8%A6%BD)）
   “一命二财三疾厄，四妻五福顺行流，六岁却从
@@ -3293,4 +3317,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0144](docs/adr/0144-qizheng-limit-year-gregorian.md)
 - [ADR-0145](docs/adr/0145-qizheng-fly-limit.md)
 - [ADR-0146](docs/adr/0146-qizheng-child-limit.md)
+- [ADR-0147](docs/adr/0147-qizheng-center-lunar-date.md)
 - [NOTICE.md](NOTICE.md)

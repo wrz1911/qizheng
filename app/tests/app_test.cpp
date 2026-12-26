@@ -710,10 +710,17 @@ int main() {
         const auto center_tip =
             qizheng::app::qizheng_center_tip_at(
                 *view, area, cx, cy);
+        if (view->birth_civil_text != "2025-11-21 00:00:00" ||
+            view->birth_lunar_text != "农历乙巳年十月初二") {
+            std::puts("birth date/lunar text mismatch");
+            ++failures;
+        }
         if (!center_tip || !contains(*center_tip, "中心") ||
             !contains(*center_tip, "命宫") ||
             !contains(*center_tip, "身宫") ||
             !contains(*center_tip, "起限") ||
+            !contains(*center_tip, "UT1 2025-11-21 00:00:00") ||
+            !contains(*center_tip, "农历乙巳年十月初二") ||
             qizheng::app::qizheng_center_tip_at(
                 *view, area, cx, cy + outer * 0.20f) ||
             qizheng::app::qizheng_center_tip_at(

@@ -117,6 +117,12 @@ struct ChartViewModel {
     /// 星盘时刻的 UT1 民用年份；用于把大限虚岁换算为公历年份。
     /// 时刻无法换算为 1..3000 民用日历时为空。
     std::optional<int> birth_year;
+    /// 星盘时刻的 UT1 民用日期时间，格式如“2025-11-21 00:00:00”；
+    /// 无法换算民用日期时为空。用于中心提示的时间依据。
+    std::string birth_civil_text;
+    /// 按星盘 UT1 民用日期换算的农历日期，如“农历乙巳年十月初二”；
+    /// 无法换算时为空。
+    std::string birth_lunar_text;
     /// 活动年柱的六十甲子序号（甲子为 0）；用于按虚岁推进年格年柱。
     std::optional<int> rule_year_cycle;
     /// 规则输入摘要，格式如“显式 甲子年 · 寅月 · 戌时”或“四柱 …”。

@@ -6,6 +6,7 @@
 #include <string_view>
 
 #include "qizheng/four_pillars.hpp"
+#include "qizheng/lunar.hpp"
 
 namespace {
 
@@ -241,6 +242,50 @@ int main() {
             {qizheng::kFourPillarsMaxYear, 12, 31, 12, 0, 0.0})) {
         std::puts("four-pillar year boundary should be supported");
         ++failures;
+    }
+
+    {
+        const auto expect_lunar = [&](CivilDateTime civil,
+                                      std::string_view expected) {
+            const auto text = qizheng::lunar_day_text(civil);
+            if (!text || *text != expected) {
+                std::fprintf(stderr,
+                             "lunar date mismatch for %04d-%02d-%02d\n",
+                             civil.year, civil.month, civil.day);
+                ++failures;
+            }
+        };
+        expect_lunar({2025, 11, 21, 0, 0, 0.0},
+                     "农历乙巳年十月初二");
+        expect_lunar({2025, 11, 21, 23, 59, 59.0},
+                     "农历乙巳年十月初二");
+        expect_lunar({2025, 1, 28, 12, 0, 0.0},
+                     "农历甲辰年十二月廿九");
+        expect_lunar({2025, 1, 29, 12, 0, 0.0},
+                     "农历乙巳年正月初一");
+        expect_lunar({2024, 2, 10, 12, 0, 0.0},
+                     "农历甲辰年正月初一");
+        expect_lunar({2023, 3, 22, 12, 0, 0.0},
+                     "农历癸卯年闰二月初一");
+
+        const CivilDateTime invalid[] = {
+            {1, 1, 1, 12, 0, 0.0},
+            {2025, 13, 1, 12, 0, 0.0},
+            {2025, 2, 30, 12, 0, 0.0},
+            {2025, 1, 0, 12, 0, 0.0},
+        };
+        for (const auto& civil : invalid) {
+            if (qizheng::lunar_day_text(civil)) {
+                std::fprintf(stderr,
+                             "invalid lunar date %04d-%02d-%02d should fail\n",
+                             civil.year, civil.month, civil.day);
+                ++failures;
+            }
+        }
+        expect_lunar({2, 1, 1, 12, 0, 0.0},
+                     "农历辛酉年十一月廿八");
+        expect_lunar({3000, 12, 31, 12, 0, 0.0},
+                     "农历庚申年十一月十四");
     }
 
     if (failures != 0) {
