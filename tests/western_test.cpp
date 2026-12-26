@@ -6803,6 +6803,10 @@ int main() {
             !near_abs(
                 grand_trine->options.quincunx_orb_deg,
                 3.0, 0.0) ||
+            !near_abs(
+                grand_trine->options
+                    .sesquiquadrate_orb_deg,
+                2.0, 0.0) ||
             grand_trine->options
                     .min_stellium_bodies != 10 ||
             count_kind(
@@ -7138,6 +7142,133 @@ int main() {
             ++failures;
         }
 
+        const std::array<double, 10>
+            kMinorGrandTrine = {
+                0.0, 120.0, 60.0, 45.0, 45.0,
+                45.0, 45.0, 45.0, 45.0, 45.0,
+            };
+        const auto minor_grand_trine =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kMinorGrandTrine),
+                aspect_only);
+        if (!minor_grand_trine ||
+            count_kind(
+                *minor_grand_trine,
+                AspectPatternKind::MinorGrandTrine) !=
+                1 ||
+            !has_pattern(
+                *minor_grand_trine,
+                AspectPatternKind::MinorGrandTrine,
+                {Body::Sun, Body::Moon,
+                 Body::Mercury})) {
+            std::puts(
+                "aspect pattern minor grand trine "
+                "mismatch");
+            ++failures;
+        }
+
+        const std::array<double, 10> kWedge = {
+            0.0, 180.0, 60.0, 45.0, 45.0,
+            45.0, 45.0, 45.0, 45.0, 45.0,
+        };
+        const auto wedge =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kWedge),
+                aspect_only);
+        if (!wedge ||
+            count_kind(
+                *wedge,
+                AspectPatternKind::Wedge) != 1 ||
+            !has_pattern(
+                *wedge, AspectPatternKind::Wedge,
+                {Body::Sun, Body::Moon,
+                 Body::Mercury})) {
+            std::puts(
+                "aspect pattern wedge mismatch");
+            ++failures;
+        }
+
+        const std::array<double, 10>
+            kBoomerangYod = {
+                0.0, 60.0, 210.0, 30.0, 45.0,
+                45.0, 45.0, 45.0, 45.0, 45.0,
+            };
+        const auto boomerang_yod =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kBoomerangYod),
+                aspect_only);
+        if (!boomerang_yod ||
+            count_kind(
+                *boomerang_yod,
+                AspectPatternKind::BoomerangYod) !=
+                1 ||
+            !has_pattern(
+                *boomerang_yod,
+                AspectPatternKind::BoomerangYod,
+                {Body::Sun, Body::Moon,
+                 Body::Mercury, Body::Venus})) {
+            std::puts(
+                "aspect pattern boomerang Yod "
+                "mismatch");
+            ++failures;
+        }
+
+        const std::array<double, 10>
+            kThorHammer = {
+                0.0, 90.0, 225.0, 45.0, 45.0,
+                45.0, 45.0, 45.0, 45.0, 45.0,
+            };
+        const auto thor_hammer =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kThorHammer),
+                aspect_only);
+        if (!thor_hammer ||
+            count_kind(
+                *thor_hammer,
+                AspectPatternKind::ThorHammer) !=
+                1 ||
+            !has_pattern(
+                *thor_hammer,
+                AspectPatternKind::ThorHammer,
+                {Body::Sun, Body::Moon,
+                 Body::Mercury})) {
+            std::puts(
+                "aspect pattern thor hammer "
+                "mismatch");
+            ++failures;
+        }
+
+        const std::array<double, 10>
+            kOffThorHammer = {
+                0.0, 90.0, 228.0, 45.0, 45.0,
+                45.0, 45.0, 45.0, 45.0, 45.0,
+            };
+        const auto default_off_thor =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kOffThorHammer),
+                aspect_only);
+        AspectPatternOptions wide_thor = aspect_only;
+        wide_thor.sesquiquadrate_orb_deg = 3.0;
+        const auto wide_off_thor =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kOffThorHammer),
+                wide_thor);
+        if (!default_off_thor ||
+            count_kind(
+                *default_off_thor,
+                AspectPatternKind::ThorHammer) !=
+                0 ||
+            !wide_off_thor ||
+            count_kind(
+                *wide_off_thor,
+                AspectPatternKind::ThorHammer) !=
+                1) {
+            std::puts(
+                "aspect pattern thor hammer orb "
+                "mismatch");
+            ++failures;
+        }
+
         const std::array<double, 10> kStellium = {
             10.0, 15.0, 20.0, 50.0, 110.0,
             170.0, 230.0, 290.0, 320.0, 340.0,
@@ -7324,7 +7455,7 @@ int main() {
             ++failures;
         }
 
-        constexpr std::array<AspectPatternKind, 10>
+        constexpr std::array<AspectPatternKind, 14>
             kPatternKinds = {
                 AspectPatternKind::GrandTrine,
                 AspectPatternKind::TSquare,
@@ -7336,12 +7467,18 @@ int main() {
                 AspectPatternKind::Cradle,
                 AspectPatternKind::GrandSextile,
                 AspectPatternKind::SextileChain,
+                AspectPatternKind::MinorGrandTrine,
+                AspectPatternKind::Wedge,
+                AspectPatternKind::BoomerangYod,
+                AspectPatternKind::ThorHammer,
             };
-        constexpr std::array<std::string_view, 10>
+        constexpr std::array<std::string_view, 14>
             kPatternNames = {
                 "大三角", "T 三角", "大十字",
                 "Yod", "风筝", "神秘矩形", "星群",
                 "摇篮", "大六合", "六合链",
+                "小三角", "楔形", "回旋镖 Yod",
+                "雷神之锤",
             };
         for (std::size_t index = 0;
              index < kPatternKinds.size();
@@ -7381,6 +7518,14 @@ int main() {
             qizheng::western::aspect_patterns(
                 make_pattern_chart(kGrandTrine),
                 non_finite_pattern_orb));
+        AspectPatternOptions negative_sesquiquadrate;
+        negative_sesquiquadrate
+            .sesquiquadrate_orb_deg = -0.1;
+        failures += expect_error(
+            "aspect pattern negative sesquiquadrate orb",
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kGrandTrine),
+                negative_sesquiquadrate));
         AspectPatternOptions small_stellium;
         small_stellium.min_stellium_bodies = 2;
         failures += expect_error(

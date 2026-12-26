@@ -587,6 +587,18 @@ ctest --test-dir build-app --output-on-failure
   不调用星历，不修改 `Chart`、相位表、盘种、界面或 LAP；不实现 Group、
   次相位格局或解释文本；见
   [ADR-0184](docs/adr/0184-western-aspect-sextile-chain.md)；
+- 已实现西洋相位格局补遗（小三角、楔形、回旋镖 Yod、雷神之锤）：在
+  `AspectPatternKind` 末尾追加 `MinorGrandTrine`、`Wedge`、
+  `BoomerangYod`、`ThorHammer`，名称表追加“小三角”“楔形”“回旋镖
+  Yod”“雷神之锤”；`AspectPatternOptions` 末尾追加
+  `sesquiquadrate_orb_deg`（默认 2°）；检测：小三角两曜拱相、第三曜与
+  二者皆六合；楔形两曜对冲、第三曜与一曜拱相并与另一曜六合；回旋镖 Yod
+  为标准 Yod 加第四曜冲顶点；雷神之锤两曜刑相、第三曜与二者皆补八分相；
+  成员顺序为基础两曜（枚举序）再顶点（回旋镖 Yod 再列第四曜）；同一
+  三曜/四曜各最多一条；只读十曜黄经，不读取 `Chart::aspects`、角点/
+  虚点/中点，不调用星历，不修改 `Chart`、相位表、盘种、界面或 LAP；
+  不实现 Group、其他次相位/谐波格局或解释层；见
+  [ADR-0186](docs/adr/0186-western-aspect-pattern-supplement.md)；
 - 已实现太阳出没与行星时领域：新增 `qizheng/planetary_hours.hpp` 与
   `src/ephemeris/planetary_hours.cpp`（加入 `qizheng_ephemeris` 目标）；
   新增 `Weekday`、`SolarTimesOptions`、`SolarDayTimes`、`PlanetaryHour`、
@@ -902,7 +914,7 @@ ctest --test-dir build-app --output-on-failure
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星、小行星、ACG 与主限；宫制、相位/容许度、
   交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度/日度、
-  黄道释放 L1..L4、自动起运与峰值/角宫、希腊十年 L1/L2、相位格局（含摇篮、大六合与六合链）、太阳出没/行星时（星历目标）、
+  黄道释放 L1..L4、自动起运与峰值/角宫、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I 时间键（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
   古典尊贵、评分与宫神星、接纳、定位星链、光线传递与收集、映点与赤纬核心
@@ -946,10 +958,12 @@ ctest --test-dir build-app --output-on-failure
   判定的昼夜/黄经序列、129 个月 L1、L2 小年月数、末段截断与 360 天或
   自定义分配年；尚未接入盘面或 LAP；不包含 L3/L4、其他起算约定、
   民用历月/太阳年换算、其他小年表或解释文本；
-- 西洋相位格局已有独立领域 API（ADR-0171、ADR-0182、ADR-0184）：十曜
-  黄经上的大三角、T 三角、大十字、Yod、风筝、神秘矩形、同星座星群、
-  摇篮、大六合与六合链，各相位容许度独立；尚未接入 `Chart`、相位表、
-  盘面或 LAP；不包含 Group、次相位格局、角点/虚点/中点参与或解释文本；
+- 西洋相位格局已有独立领域 API（ADR-0171、ADR-0182、ADR-0184、
+  ADR-0186）：十曜黄经上的大三角、T 三角、大十字、Yod、风筝、神秘
+  矩形、同星座星群、摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod
+  与雷神之锤，各相位容许度独立（补八分相默认 2°）；尚未接入 `Chart`、
+  相位表、盘面或 LAP；不包含 Group、未列出的次相位/谐波格局、角点/
+  虚点/中点参与或解释文本；
 - 太阳出没与行星时已有独立领域 API（ADR-0172，位于
   `qizheng_ephemeris`）：太阳日出/日落/下一次日出/上中天与 24 行星时
   （含日主与当前时）；尚未接入盘面或 LAP；月升落与其他星体升落/中天
@@ -1057,6 +1071,27 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **相位格局补遗（小三角、楔形、回旋镖 Yod、雷神之锤）（Aspect Pattern Supplement）（2026-12-28，已实现）**：
+  缺口第 19 域“格局”仍列 Group、次相位格局与角点/虚点/中点参与未实现。
+  公开结构：小三角（Minor Grand Trine）为两曜拱相、第三曜与二者皆六合；
+  楔形（Wedge/Arrowhead）为两曜对冲、第三曜与一曜拱相并与另一曜六合；
+  回旋镖 Yod（Boomerang Yod）为标准 Yod 加第四曜冲顶点；雷神之锤
+  （Thor's Hammer/God's Fist）为两曜刑相、第三曜与二者皆补八分相
+  （135°）。本轮追加这四个枚举与 `sesquiquadrate_orb_deg`（默认 2°），
+  检测并追加名称；小三角/楔形/雷神之锤成员为基础两曜（枚举序）+顶点，
+  回旋镖 Yod 为六合两曜+顶点+冲顶点第四曜；同一三曜/四曜各最多一条；
+  只读十曜黄经。桩测试覆盖四个正例、雷神之锤顶点 228° 的默认/放宽
+  边界、名称表 14 项与负补八分相容许度错误；真实 DE440s 独立复核扩展
+  四类结构分支。未实现 Group、未列出的次相位/谐波格局、角点/虚点/中点
+  参与或解释层。来源：
+  [moira patterns](https://github.com/TheDaniel166/moira/blob/main/moira/patterns.py)
+  与
+  [Aspect Configurations: Geometry, Orbs and Practical Interpretation](https://astrobot.chat/en/library/knowledge/reference/configurations/aspect_configurations)；
+  本仓库只按公开结构规则自行实现，未复制其代码、数据表、字符串表或资源。
+  决定见
+  [ADR-0186](docs/adr/0186-western-aspect-pattern-supplement.md) 与
+  `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过。
 - **光线传递与收集（Translation and Collection of Light）（2026-12-28，已实现）**：
   缺口第 18 域把“光线围攻/传递”列为未实现。公开定义：传递光线为一颗
   较轻星曜从较重星曜的身体/相位分离、随即入相另一颗较重星曜；收集
@@ -4595,4 +4630,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0183](docs/adr/0183-western-dispositor-chains.md)
 - [ADR-0184](docs/adr/0184-western-aspect-sextile-chain.md)
 - [ADR-0185](docs/adr/0185-western-translation-collection-of-light.md)
+- [ADR-0186](docs/adr/0186-western-aspect-pattern-supplement.md)
 - [NOTICE.md](NOTICE.md)

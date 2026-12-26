@@ -305,11 +305,12 @@ constexpr std::array<std::string_view, 2>
         "平行", "反平行",
     };
 
-constexpr std::array<std::string_view, 10>
+constexpr std::array<std::string_view, 14>
     kAspectPatternNames = {
         "大三角", "T 三角", "大十字", "Yod",
         "风筝", "神秘矩形", "星群", "摇篮", "大六合",
-        "六合链",
+        "六合链", "小三角", "楔形", "回旋镖 Yod",
+        "雷神之锤",
     };
 
 constexpr std::array<std::string_view, 4>
@@ -3966,7 +3967,8 @@ aspect_patterns(const Chart& chart,
         !valid_orb(options.square_orb_deg) ||
         !valid_orb(options.trine_orb_deg) ||
         !valid_orb(options.opposition_orb_deg) ||
-        !valid_orb(options.quincunx_orb_deg)) {
+        !valid_orb(options.quincunx_orb_deg) ||
+        !valid_orb(options.sesquiquadrate_orb_deg)) {
         return std::unexpected(
             "aspect pattern orbs must be finite and "
             "non-negative");
@@ -4579,6 +4581,232 @@ aspect_patterns(const Chart& chart,
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+
+    for (std::size_t a = 0;
+         a < kBodyCount; ++a) {
+        for (std::size_t b = a + 1;
+             b < kBodyCount; ++b) {
+            for (std::size_t c = b + 1;
+                 c < kBodyCount; ++c) {
+                const std::array<std::size_t, 3>
+                    group = {a, b, c};
+                for (std::size_t apex_index = 0;
+                     apex_index < group.size();
+                     ++apex_index) {
+                    const std::size_t apex =
+                        group[apex_index];
+                    std::array<std::size_t, 2> base{};
+                    std::size_t base_count = 0;
+                    for (const std::size_t member :
+                         group) {
+                        if (member != apex) {
+                            base[base_count++] = member;
+                        }
+                    }
+                    if (!matches(
+                            base[0], base[1], 120.0,
+                            options.trine_orb_deg) ||
+                        !matches(
+                            base[0], apex, 60.0,
+                            options.sextile_orb_deg) ||
+                        !matches(
+                            base[1], apex, 60.0,
+                            options.sextile_orb_deg)) {
+                        continue;
+                    }
+                    append(
+                        AspectPatternKind::
+                            MinorGrandTrine,
+                        {base[0], base[1], apex});
+                    break;
+                }
+            }
+        }
+    }
+
+    for (std::size_t a = 0;
+         a < kBodyCount; ++a) {
+        for (std::size_t b = a + 1;
+             b < kBodyCount; ++b) {
+            for (std::size_t c = b + 1;
+                 c < kBodyCount; ++c) {
+                const std::array<std::size_t, 3>
+                    group = {a, b, c};
+                bool matched = false;
+                for (std::size_t pair_first = 0;
+                     pair_first < group.size() &&
+                     !matched;
+                     ++pair_first) {
+                    for (std::size_t pair_second =
+                             pair_first + 1;
+                         pair_second < group.size() &&
+                         !matched;
+                         ++pair_second) {
+                        const std::size_t first =
+                            group[pair_first];
+                        const std::size_t second =
+                            group[pair_second];
+                        if (!matches(
+                                first, second, 180.0,
+                                options
+                                    .opposition_orb_deg)) {
+                            continue;
+                        }
+                        std::size_t apex = 0;
+                        for (const std::size_t member :
+                             group) {
+                            if (member != first &&
+                                member != second) {
+                                apex = member;
+                                break;
+                            }
+                        }
+                        const bool first_trine =
+                            matches(
+                                first, apex, 120.0,
+                                options.trine_orb_deg) &&
+                            matches(
+                                second, apex, 60.0,
+                                options.sextile_orb_deg);
+                        const bool second_trine =
+                            matches(
+                                first, apex, 60.0,
+                                options.sextile_orb_deg) &&
+                            matches(
+                                second, apex, 120.0,
+                                options.trine_orb_deg);
+                        if (!first_trine &&
+                            !second_trine) {
+                            continue;
+                        }
+                        append(
+                            AspectPatternKind::Wedge,
+                            {first, second, apex});
+                        matched = true;
+                    }
+                }
+            }
+        }
+    }
+
+    for (std::size_t a = 0;
+         a < kBodyCount; ++a) {
+        for (std::size_t b = a + 1;
+             b < kBodyCount; ++b) {
+            for (std::size_t c = b + 1;
+                 c < kBodyCount; ++c) {
+                for (std::size_t d = c + 1;
+                     d < kBodyCount; ++d) {
+                    const std::array<std::size_t, 4>
+                        group = {a, b, c, d};
+                    bool matched = false;
+                    for (std::size_t apex_index = 0;
+                         apex_index < group.size() &&
+                         !matched;
+                         ++apex_index) {
+                        const std::size_t apex =
+                            group[apex_index];
+                        std::array<std::size_t, 3>
+                            others{};
+                        std::size_t others_count = 0;
+                        for (const std::size_t member :
+                             group) {
+                            if (member != apex) {
+                                others[others_count++] =
+                                    member;
+                            }
+                        }
+                        for (std::size_t tail_index = 0;
+                             tail_index < others.size() &&
+                             !matched;
+                             ++tail_index) {
+                            const std::size_t tail =
+                                others[tail_index];
+                            std::array<std::size_t, 2>
+                                base{};
+                            std::size_t base_count = 0;
+                            for (const std::size_t member :
+                                 others) {
+                                if (member != tail) {
+                                    base[base_count++] =
+                                        member;
+                                }
+                            }
+                            if (!matches(
+                                    base[0], base[1],
+                                    60.0,
+                                    options
+                                        .sextile_orb_deg) ||
+                                !matches(
+                                    base[0], apex, 150.0,
+                                    options
+                                        .quincunx_orb_deg) ||
+                                !matches(
+                                    base[1], apex, 150.0,
+                                    options
+                                        .quincunx_orb_deg) ||
+                                !matches(
+                                    tail, apex, 180.0,
+                                    options
+                                        .opposition_orb_deg)) {
+                                continue;
+                            }
+                            append(
+                                AspectPatternKind::
+                                    BoomerangYod,
+                                {base[0], base[1], apex,
+                                 tail});
+                            matched = true;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    for (std::size_t a = 0;
+         a < kBodyCount; ++a) {
+        for (std::size_t b = a + 1;
+             b < kBodyCount; ++b) {
+            for (std::size_t c = b + 1;
+                 c < kBodyCount; ++c) {
+                const std::array<std::size_t, 3>
+                    group = {a, b, c};
+                for (std::size_t apex_index = 0;
+                     apex_index < group.size();
+                     ++apex_index) {
+                    const std::size_t apex =
+                        group[apex_index];
+                    std::array<std::size_t, 2> base{};
+                    std::size_t base_count = 0;
+                    for (const std::size_t member :
+                         group) {
+                        if (member != apex) {
+                            base[base_count++] = member;
+                        }
+                    }
+                    if (!matches(
+                            base[0], base[1], 90.0,
+                            options.square_orb_deg) ||
+                        !matches(
+                            base[0], apex, 135.0,
+                            options
+                                .sesquiquadrate_orb_deg) ||
+                        !matches(
+                            base[1], apex, 135.0,
+                            options
+                                .sesquiquadrate_orb_deg)) {
+                        continue;
+                    }
+                    append(
+                        AspectPatternKind::
+                            ThorHammer,
+                        {base[0], base[1], apex});
+                    break;
                 }
             }
         }

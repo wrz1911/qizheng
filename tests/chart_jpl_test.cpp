@@ -2276,6 +2276,113 @@ int main() {
                                             options
                                                 .opposition_orb_deg);
                                     break;
+                                case qizheng::western::
+                                    AspectPatternKind::
+                                        MinorGrandTrine:
+                                    valid = valid &&
+                                        body.size() == 3 &&
+                                        ascending(
+                                            body, 0, 2) &&
+                                        within(
+                                            body[0],
+                                            body[1], 120.0,
+                                            options
+                                                .trine_orb_deg) &&
+                                        within(
+                                            body[0],
+                                            body[2], 60.0,
+                                            options
+                                                .sextile_orb_deg) &&
+                                        within(
+                                            body[1],
+                                            body[2], 60.0,
+                                            options
+                                                .sextile_orb_deg);
+                                    break;
+                                case qizheng::western::
+                                    AspectPatternKind::
+                                        Wedge:
+                                    valid = valid &&
+                                        body.size() == 3 &&
+                                        ascending(
+                                            body, 0, 2) &&
+                                        within(
+                                            body[0],
+                                            body[1], 180.0,
+                                            options
+                                                .opposition_orb_deg) &&
+                                        ((within(
+                                              body[0],
+                                              body[2], 120.0,
+                                              options
+                                                  .trine_orb_deg) &&
+                                          within(
+                                              body[1],
+                                              body[2], 60.0,
+                                              options
+                                                  .sextile_orb_deg)) ||
+                                         (within(
+                                              body[0],
+                                              body[2], 60.0,
+                                              options
+                                                  .sextile_orb_deg) &&
+                                          within(
+                                              body[1],
+                                              body[2], 120.0,
+                                              options
+                                                  .trine_orb_deg)));
+                                    break;
+                                case qizheng::western::
+                                    AspectPatternKind::
+                                        BoomerangYod:
+                                    valid = valid &&
+                                        body.size() == 4 &&
+                                        ascending(
+                                            body, 0, 2) &&
+                                        within(
+                                            body[0],
+                                            body[1], 60.0,
+                                            options
+                                                .sextile_orb_deg) &&
+                                        within(
+                                            body[0],
+                                            body[2], 150.0,
+                                            options
+                                                .quincunx_orb_deg) &&
+                                        within(
+                                            body[1],
+                                            body[2], 150.0,
+                                            options
+                                                .quincunx_orb_deg) &&
+                                        within(
+                                            body[2],
+                                            body[3], 180.0,
+                                            options
+                                                .opposition_orb_deg);
+                                    break;
+                                case qizheng::western::
+                                    AspectPatternKind::
+                                        ThorHammer:
+                                    valid = valid &&
+                                        body.size() == 3 &&
+                                        ascending(
+                                            body, 0, 2) &&
+                                        within(
+                                            body[0],
+                                            body[1], 90.0,
+                                            options
+                                                .square_orb_deg) &&
+                                        within(
+                                            body[0],
+                                            body[2], 135.0,
+                                            options
+                                                .sesquiquadrate_orb_deg) &&
+                                        within(
+                                            body[1],
+                                            body[2], 135.0,
+                                            options
+                                                .sesquiquadrate_orb_deg);
+                                    break;
                             }
                             if (!valid) {
                                 std::fprintf(
