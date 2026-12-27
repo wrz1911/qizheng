@@ -1249,6 +1249,37 @@ medieval_profection_aspects(
     const Chart& chart,
     const MedievalProfectionAspectOptions& options = {});
 
+/// 中世纪小限旋转后的一个锚点。
+///
+/// `point` 为本命锚点（十曜、上升、中天）；`natal_longitude_deg` 为其
+/// 本命黄经；`progressed_longitude_deg` 为按当前小限推进后的黄经
+/// （`normalize(natal_longitude_deg + shift_deg)`）。
+struct MedievalProfectionPoint {
+    ChartPoint point = ChartPoint::Sun;
+    double natal_longitude_deg = 0.0;
+    double progressed_longitude_deg = 0.0;
+};
+
+/// 求中世纪小限下的整盘旋转点列表。
+///
+/// 先按 `medieval_profection_at(chart, target_jd_tdb, options)` 求该时刻
+/// 的连续度数小限位移 `shift_deg`，再把本命十曜（含天王、海王、冥王）、
+/// 上升点与中天的黄经统一加 `shift_deg` 并归一到 [0, 360)，返回
+/// `MedievalProfectionPoint` 列表，按 `ChartPoint` 枚举序排列（十曜与
+/// `kBodyOrder` 同序，随后上升、中天）。
+///
+/// 时间早于本命、选项非法、起点非有限或缺少有限上升点等错误沿用
+/// `medieval_profection_at`；另需十曜齐全且本命黄经、上升点与中天有限，
+/// 否则返回 `medieval profection points` 上下文错误。只读取本命时刻、
+/// 十曜黄经、上升/中天与选项，不读取宫头、速度、相位、地点或地球定向，
+/// 不调用星历、不修改 `Chart`；不包含宫头旋转、其他锚点（福点、交点、
+/// 虚点、中点）、整宫序号或盘面/LAP。见
+/// [ADR-0239](../../docs/adr/0239-western-medieval-profection-points.md)。
+[[nodiscard]] std::expected<std::vector<MedievalProfectionPoint>, std::string>
+medieval_profection_points(
+    const Chart& chart, double target_jd_tdb,
+    const MedievalProfectionOptions& options = {});
+
 /// 小限统治者名称：太阳、月亮、水星、金星、火星、木星、土星；
 /// 未知枚举值为空。
 [[nodiscard]] std::string_view

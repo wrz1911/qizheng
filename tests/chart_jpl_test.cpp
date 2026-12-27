@@ -6888,6 +6888,131 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::ChartPoint;
+                    using qizheng::western::
+                        MedievalProfectionOptions;
+                    using qizheng::western::
+                        ProfectionDirection;
+                    const double natal_jd =
+                        natal->request.jd_tdb;
+                    const double target =
+                        natal_jd + 5.0 * 365.2422;
+                    const auto profection =
+                        qizheng::western::
+                            medieval_profection_at(
+                                *natal, target);
+                    const auto points =
+                        qizheng::western::
+                            medieval_profection_points(
+                                *natal, target);
+                    if (!profection || !points ||
+                        points->size() !=
+                            qizheng::western::
+                                kChartPointCount) {
+                        std::puts(
+                            "western medieval profection "
+                            "points missing");
+                        ++failures;
+                    } else {
+                        bool valid = true;
+                        for (std::size_t index = 0;
+                             index < qizheng::western::
+                                         kBodyCount;
+                             ++index) {
+                            const auto& point =
+                                points->at(index);
+                            if (point.point !=
+                                static_cast<ChartPoint>(
+                                    index)) {
+                                valid = false;
+                                break;
+                            }
+                            const double natal_longitude =
+                                natal->bodies[index]
+                                    .ecliptic
+                                    .longitude_deg;
+                            const double expected =
+                                normalize_degrees(
+                                    natal_longitude +
+                                    profection->shift_deg);
+                            if (!near(
+                                    point.natal_longitude_deg,
+                                    normalize_degrees(
+                                        natal_longitude),
+                                    1e-9) ||
+                                !near(
+                                    point.progressed_longitude_deg,
+                                    expected, 1e-9)) {
+                                valid = false;
+                                break;
+                            }
+                        }
+                        const std::array<double, 2>
+                            angle_natal = {
+                                natal->angles
+                                    .ascendant_deg,
+                                natal->angles
+                                    .midheaven_deg};
+                        for (std::size_t index = 0;
+                             index < 2; ++index) {
+                            const auto& point =
+                                points->at(
+                                    qizheng::western::
+                                        kBodyCount +
+                                    index);
+                            if (point.point !=
+                                static_cast<ChartPoint>(
+                                    qizheng::western::
+                                        kBodyCount +
+                                    index)) {
+                                valid = false;
+                                break;
+                            }
+                            const double expected =
+                                normalize_degrees(
+                                    angle_natal[index] +
+                                    profection->shift_deg);
+                            if (!near(
+                                    point.natal_longitude_deg,
+                                    normalize_degrees(
+                                        angle_natal[index]),
+                                    1e-9) ||
+                                !near(
+                                    point.progressed_longitude_deg,
+                                    expected, 1e-9)) {
+                                valid = false;
+                                break;
+                            }
+                        }
+                        if (!valid) {
+                            std::puts(
+                                "western medieval profection "
+                                "points mismatch");
+                            ++failures;
+                        }
+                        MedievalProfectionOptions reverse;
+                        reverse.direction =
+                            ProfectionDirection::Converse;
+                        const auto reverse_points =
+                            qizheng::western::
+                                medieval_profection_points(
+                                    *natal, target, reverse);
+                        if (!reverse_points ||
+                            reverse_points->size() !=
+                                qizheng::western::
+                                    kChartPointCount ||
+                            reverse_points->at(0)
+                                    .progressed_longitude_deg ==
+                                points->at(0)
+                                    .progressed_longitude_deg) {
+                            std::puts(
+                                "western medieval profection "
+                                "points converse missing");
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     using qizheng::western::
                         ProfectionDirection;
                     using qizheng::western::

@@ -102,3 +102,6 @@
 - 精确推进相位搜索由
   [ADR-0238](0238-western-medieval-profection-aspects.md) 的
   `medieval_profection_aspects` 提供；本 ADR 的推进位置与年主规则不变。
+- 整盘旋转点列表由
+  [ADR-0239](0239-western-medieval-profection-points.md) 的
+  `medieval_profection_points` 提供；本 ADR 的推进位置与年主规则不变。

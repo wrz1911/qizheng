@@ -3341,6 +3341,252 @@ int main() {
     }
 
     {
+        using qizheng::Body;
+        using qizheng::western::ChartPoint;
+        using qizheng::western::MedievalProfectionOptions;
+        using qizheng::western::MedievalProfectionPoint;
+        using qizheng::western::ProfectionDirection;
+        constexpr double kYearDays = 365.2422;
+        const qizheng::western::ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        const auto make_chart =
+            [&](const std::array<double, 10>& longitudes,
+                double ascendant, double midheaven) {
+                qizheng::western::Chart chart{
+                    request,
+                    qizheng::EarthOrientation{},
+                    qizheng::western::Angles{
+                        ascendant, midheaven},
+                    qizheng::western::HouseCusps{},
+                    {},
+                    {}};
+                for (std::size_t index = 0;
+                     index < qizheng::western::kBodyCount;
+                     ++index) {
+                    chart.bodies[index].body =
+                        qizheng::western::kBodyOrder[index];
+                    chart.bodies[index].ecliptic
+                        .longitude_deg = longitudes[index];
+                    chart.bodies[index]
+                        .longitude_speed_deg_per_day = 0.0;
+                }
+                return chart;
+            };
+        const std::array<double, 10> values = {
+            60.0, 0.0, 90.0, 150.0, 180.0,
+            210.0, 240.0, 270.0, 300.0, 330.0,
+        };
+        const auto chart =
+            make_chart(values, 350.0, 10.0);
+        const double natal = chart.request.jd_tdb;
+        const auto normalize = [](double value) {
+            double result = std::fmod(value, 360.0);
+            if (result < 0.0) {
+                result += 360.0;
+            }
+            return result;
+        };
+        const auto find_point =
+            [](const auto& result, ChartPoint point)
+            -> const MedievalProfectionPoint* {
+                if (!result) {
+                    return nullptr;
+                }
+                for (const auto& event : *result) {
+                    if (event.point == point) {
+                        return &event;
+                    }
+                }
+                return nullptr;
+            };
+        const auto matches_point =
+            [&](const auto& result, ChartPoint point,
+                double natal_longitude,
+                double progressed_longitude) {
+                const auto* event =
+                    find_point(result, point);
+                return event != nullptr &&
+                       near_abs(
+                           event->natal_longitude_deg,
+                           natal_longitude, 1e-9) &&
+                       near_abs(
+                           event->progressed_longitude_deg,
+                           progressed_longitude, 1e-9);
+            };
+        const auto at_birth =
+            qizheng::western::
+                medieval_profection_points(chart, natal);
+        if (!at_birth || at_birth->size() !=
+                              qizheng::western::
+                                  kChartPointCount ||
+            !matches_point(at_birth,
+                           ChartPoint::Sun, 60.0,
+                           60.0) ||
+            !matches_point(at_birth,
+                           ChartPoint::Ascendant, 350.0,
+                           350.0) ||
+            !matches_point(at_birth,
+                           ChartPoint::Midheaven, 10.0,
+                           10.0)) {
+            std::puts(
+                "medieval profection points birth mismatch");
+            ++failures;
+        }
+        const auto one_year =
+            qizheng::western::
+                medieval_profection_points(
+                    chart, natal + kYearDays);
+        if (!one_year || one_year->size() !=
+                             qizheng::western::
+                                 kChartPointCount) {
+            std::puts(
+                "medieval profection points one-year "
+                "size mismatch");
+            ++failures;
+        } else {
+            bool valid = true;
+            for (std::size_t index = 0;
+                 index < one_year->size();
+                 ++index) {
+                if (one_year->at(index).point !=
+                    static_cast<ChartPoint>(index)) {
+                    valid = false;
+                    break;
+                }
+            }
+            for (std::size_t index = 0;
+                 index < values.size(); ++index) {
+                if (!matches_point(
+                        one_year,
+                        static_cast<ChartPoint>(index),
+                        values[index],
+                        normalize(
+                            values[index] + 30.0))) {
+                    valid = false;
+                    break;
+                }
+            }
+            if (!matches_point(one_year,
+                               ChartPoint::Ascendant,
+                               350.0, 20.0) ||
+                !matches_point(one_year,
+                               ChartPoint::Midheaven,
+                               10.0, 40.0)) {
+                valid = false;
+            }
+            if (!valid) {
+                std::puts(
+                    "medieval profection points one-year "
+                    "mismatch");
+                ++failures;
+            }
+        }
+        MedievalProfectionOptions converse;
+        converse.direction =
+            ProfectionDirection::Converse;
+        const auto converse_points =
+            qizheng::western::
+                medieval_profection_points(
+                    chart, natal + kYearDays,
+                    converse);
+        if (!matches_point(converse_points,
+                           ChartPoint::Sun, 60.0,
+                           30.0) ||
+            !matches_point(converse_points,
+                           ChartPoint::Ascendant, 350.0,
+                           320.0)) {
+            std::puts(
+                "medieval profection points converse "
+                "mismatch");
+            ++failures;
+        }
+        auto missing_body = chart;
+        missing_body.bodies[7].body = Body::Sun;
+        failures += expect_error(
+            "medieval profection points missing body",
+            qizheng::western::
+                medieval_profection_points(
+                    missing_body, natal));
+        auto non_finite_body = chart;
+        non_finite_body.bodies[8].ecliptic
+            .longitude_deg = std::nan("");
+        failures += expect_error(
+            "medieval profection points non-finite "
+            "body",
+            qizheng::western::
+                medieval_profection_points(
+                    non_finite_body, natal));
+        auto missing_ascendant = chart;
+        missing_ascendant.angles.ascendant_deg =
+            std::nan("");
+        failures += expect_error(
+            "medieval profection points missing "
+            "ascendant",
+            qizheng::western::
+                medieval_profection_points(
+                    missing_ascendant, natal));
+        auto missing_midheaven = chart;
+        missing_midheaven.angles.midheaven_deg =
+            std::nan("");
+        failures += expect_error(
+            "medieval profection points missing "
+            "midheaven",
+            qizheng::western::
+                medieval_profection_points(
+                    missing_midheaven, natal));
+        MedievalProfectionOptions explicit_origin;
+        explicit_origin.origin_longitude_deg = 100.0;
+        failures += expect_error(
+            "medieval profection points explicit "
+            "origin still needs angles",
+            qizheng::western::
+                medieval_profection_points(
+                    missing_ascendant, natal,
+                    explicit_origin));
+        failures += expect_error(
+            "medieval profection points before birth",
+            qizheng::western::
+                medieval_profection_points(
+                    chart, natal - 1.0));
+        failures += expect_error(
+            "medieval profection points non-finite "
+            "target",
+            qizheng::western::
+                medieval_profection_points(
+                    chart, std::nan("")));
+        MedievalProfectionOptions bad_year;
+        bad_year.year_days = 0.0;
+        failures += expect_error(
+            "medieval profection points zero year",
+            qizheng::western::
+                medieval_profection_points(
+                    chart, natal, bad_year));
+        auto isolated = chart;
+        for (std::size_t index = 0;
+             index < qizheng::western::kBodyCount;
+             ++index) {
+            isolated.bodies[index]
+                .longitude_speed_deg_per_day =
+                std::nan("");
+        }
+        isolated.bodies[0].ecliptic.latitude_deg =
+            std::nan("");
+        isolated.houses.cusp_longitudes_deg
+            .fill(std::nan(""));
+        if (!matches_point(
+                qizheng::western::
+                    medieval_profection_points(
+                        isolated, natal + kYearDays),
+                ChartPoint::Sun, 60.0, 90.0)) {
+            std::puts(
+                "medieval profection points isolation "
+                "mismatch");
+            ++failures;
+        }
+    }
+
+    {
         using qizheng::western::ClassicalRuler;
         using qizheng::western::ZodiacalReleasingOptions;
         using qizheng::western::ZodiacalReleasingSet;

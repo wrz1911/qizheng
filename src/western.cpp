@@ -4246,6 +4246,69 @@ medieval_profection_aspects(
     return result;
 }
 
+std::expected<std::vector<MedievalProfectionPoint>, std::string>
+medieval_profection_points(
+    const Chart& chart, double target_jd_tdb,
+    const MedievalProfectionOptions& options) {
+    constexpr std::string_view kFeature =
+        "medieval profection points";
+    const auto profection =
+        medieval_profection_at(chart, target_jd_tdb,
+                               options);
+    if (!profection) {
+        return std::unexpected(profection.error());
+    }
+    const double shift = profection->shift_deg;
+    std::vector<MedievalProfectionPoint> result;
+    result.reserve(kChartPointCount);
+    for (std::size_t index = 0;
+         index < kBodyCount; ++index) {
+        const Body body = kBodyOrder[index];
+        const BodyPosition* position =
+            find_chart_body(chart, body);
+        if (position == nullptr ||
+            !std::isfinite(
+                position->ecliptic.longitude_deg)) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " requires finite longitudes for all ten "
+                "bodies");
+        }
+        MedievalProfectionPoint point;
+        point.point =
+            static_cast<ChartPoint>(index);
+        point.natal_longitude_deg =
+            normalize_degrees(
+                position->ecliptic.longitude_deg);
+        point.progressed_longitude_deg =
+            normalize_degrees(
+                position->ecliptic.longitude_deg +
+                shift);
+        result.push_back(point);
+    }
+    const std::array<double, 2> angles = {
+        chart.angles.ascendant_deg,
+        chart.angles.midheaven_deg};
+    for (std::size_t index = 0;
+         index < angles.size(); ++index) {
+        if (!std::isfinite(angles[index])) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " requires finite ascendant and midheaven");
+        }
+        MedievalProfectionPoint point;
+        point.point = static_cast<ChartPoint>(
+            kBodyCount + index);
+        point.natal_longitude_deg =
+            normalize_degrees(angles[index]);
+        point.progressed_longitude_deg =
+            normalize_degrees(angles[index] +
+                              shift);
+        result.push_back(point);
+    }
+    return result;
+}
+
 std::expected<ClassicalDignitySet, std::string>
 classical_dignities(const Chart& chart,
                     const DignityOptions& options) {

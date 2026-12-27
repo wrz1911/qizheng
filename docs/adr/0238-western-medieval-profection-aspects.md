@@ -95,3 +95,9 @@
 - 本仓库按 ADR-0198 的既有推进口径与自身 `Chart` 黄经独立解析计算，
   不复制其代码、数据表、字符串表或资源；不包含上升/中天或虚点相位、
   其他起点体系、其他时间键、整宫序号或界面/LAP 接入。
+
+## 后续
+
+- 整盘旋转点列表由
+  [ADR-0239](0239-western-medieval-profection-points.md) 的
+  `medieval_profection_points` 提供；本 ADR 的精确相位搜索规则不变。
