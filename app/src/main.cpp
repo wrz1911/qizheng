@@ -2332,6 +2332,23 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                               ->antiscion_positions
                               ->entries_text
                         : std::string{}));
+    add_state("state.antiscion_contacts", "映点接触",
+              store(views.western != nullptr &&
+                            views.western
+                                ->antiscion_contacts
+                        ? views.western
+                              ->antiscion_contacts
+                              ->summary
+                        : std::string{}));
+    add_state("state.antiscion_contacts_list",
+              "映点接触列表",
+              store(views.western != nullptr &&
+                            views.western
+                                ->antiscion_contacts
+                        ? views.western
+                              ->antiscion_contacts
+                              ->entries_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -3962,6 +3979,19 @@ int main(int argc, char** argv) {
             western_result->antiscion_positions =
                 std::move(*antiscion_positions);
         }
+        const auto antiscion_contacts =
+            qizheng::app::
+                make_western_antiscion_contact_view_model(
+                    western_result->chart);
+        if (!antiscion_contacts) {
+            std::fprintf(
+                stderr,
+                "映点接触视图失败: %s\n",
+                antiscion_contacts.error().c_str());
+        } else {
+            western_result->antiscion_contacts =
+                std::move(*antiscion_contacts);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -4946,6 +4976,22 @@ int main(int argc, char** argv) {
                     antiscion_positions =
                         std::move(
                             *antiscion_positions);
+            }
+            const auto antiscion_contacts =
+                qizheng::app::
+                    make_western_antiscion_contact_view_model(
+                        next_western_result->chart);
+            if (!antiscion_contacts) {
+                std::fprintf(
+                    stderr,
+                    "映点接触视图失败: %s\n",
+                    antiscion_contacts
+                        .error().c_str());
+            } else {
+                next_western_result->
+                    antiscion_contacts =
+                        std::move(
+                            *antiscion_contacts);
             }
             const auto fixed_stars =
                 qizheng::app::

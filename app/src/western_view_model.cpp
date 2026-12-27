@@ -4453,6 +4453,47 @@ make_western_antiscion_position_view_model(
     return view;
 }
 
+std::expected<WesternAntiscionContactViewModel, std::string>
+make_western_antiscion_contact_view_model(
+    const western::Chart& chart,
+    const western::AntiscionContactOptions& options) {
+    const auto set =
+        western::antiscion_contacts(chart, options);
+    if (!set) {
+        return std::unexpected(
+            "antiscion contact view: " +
+            set.error());
+    }
+    WesternAntiscionContactViewModel view;
+    view.entries.reserve(set->contacts.size());
+    for (const auto& item : set->contacts) {
+        std::string text{
+            western::chart_point_name(item.first)};
+        text += " 与 ";
+        text += western::chart_point_name(item.second);
+        text += ' ';
+        text += western::antiscion_kind_name(item.kind);
+        text += " 接触 反射 " +
+                fixed(item.reflected_longitude_deg, 3) +
+                "° 容许 " +
+                fixed(item.orb_deg, 3) + "°";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary =
+        "映点接触 " +
+        std::to_string(view.entries.size()) +
+        " 条 · 容许 " +
+        fixed(set->allowed_orb_deg, 3) + "°";
+    for (std::size_t index = 0;
+         index < view.entries.size(); ++index) {
+        if (index != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[index];
+    }
+    return view;
+}
+
 std::expected<WesternPlanetaryHoursViewModel, std::string>
 make_western_planetary_hours_view_model(
     const EphemerisProvider& provider,

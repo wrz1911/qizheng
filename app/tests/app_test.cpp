@@ -6099,6 +6099,86 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::antiscion_contacts(
+                chart);
+        const auto view =
+            qizheng::app::
+                make_western_antiscion_contact_view_model(
+                    chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        if (!set || !view) {
+            std::fprintf(
+                stderr, "antiscion contact view: %s\n",
+                !view ? view.error().c_str()
+                      : set.error().c_str());
+            ++failures;
+        } else {
+            std::vector<std::string> expected;
+            for (const auto& item : set->contacts) {
+                std::string text{
+                    qizheng::western::chart_point_name(
+                        item.first)};
+                text += " 与 ";
+                text += qizheng::western::chart_point_name(
+                    item.second);
+                text += ' ';
+                text += qizheng::western::antiscion_kind_name(
+                    item.kind);
+                text += " 接触 反射 " +
+                        fixed3(
+                            item.reflected_longitude_deg) +
+                        "° 容许 " +
+                        fixed3(item.orb_deg) + "°";
+                expected.push_back(std::move(text));
+            }
+            if (view->entries != expected) {
+                std::puts(
+                    "antiscion contact entries mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->entries_text != expected_text) {
+                std::puts(
+                    "antiscion contact join mismatch");
+                ++failures;
+            }
+            if (view->summary !=
+                "映点接触 " +
+                    std::to_string(expected.size()) +
+                    " 条 · 容许 " +
+                    fixed3(set->allowed_orb_deg) +
+                    "°") {
+                std::puts(
+                    "antiscion contact summary mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::AntiscionContactOptions
+            bad_options;
+        bad_options.orb_deg = -1.0;
+        if (qizheng::app::
+                make_western_antiscion_contact_view_model(
+                    chart, bad_options)) {
+            std::puts(
+                "antiscion contact view accepted invalid orb");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

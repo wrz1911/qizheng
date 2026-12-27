@@ -556,6 +556,19 @@ struct WesternAntiscionPositionViewModel {
     std::string entries_text;
 };
 
+/// 应用映点直接接触语义视图。
+///
+/// `summary` 含条数与容许度，如 `映点接触 2 条 · 容许 1.000°`；
+/// `entries` 按领域顺序保存每条 `太阳 与 冥王星 映点 接触 反射
+/// 301.078° 容许 0.628°`（第一锚点、`与`、第二锚点、`映点`/`对映点`、
+/// `接触`、第一锚点的反射黄经与圆周偏差，均三位小数）；`entries_text`
+/// 以 ` · ` 连接，无条目时为空。
+struct WesternAntiscionContactViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -1031,6 +1044,9 @@ struct WesternViewModel {
     /// 映点与对映点位置语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAntiscionPositionViewModel>
         antiscion_positions;
+    /// 映点直接接触语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternAntiscionContactViewModel>
+        antiscion_contacts;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -1646,6 +1662,21 @@ make_western_unmitigated_besiegement_view_model(
                              std::string>
 make_western_antiscion_position_view_model(
     const western::Chart& chart);
+
+/// 由已建本命盘构建映点直接接触语义视图。
+///
+/// 以 `options`（默认 `AntiscionContactOptions{}`：容许度 1°）调用
+/// `antiscion_contacts(chart, options)`，生成第一/第二锚点、`映点`/
+/// `对映点`、`接触`、反射黄经与圆周偏差文本；`summary` 为
+/// `映点接触 N 条 · 容许 X.XXX°`；计算失败时返回带
+/// `antiscion contact view` 上下文的错误。不依赖星历 provider、不修改
+/// `Chart`、不改变界面视觉或既有视图字段；不含映点位置、映点相位、
+/// 宫头映点、赤纬或页面。
+[[nodiscard]] std::expected<WesternAntiscionContactViewModel,
+                             std::string>
+make_western_antiscion_contact_view_model(
+    const western::Chart& chart,
+    const western::AntiscionContactOptions& options = {});
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///

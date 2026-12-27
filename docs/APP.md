@@ -2037,6 +2037,16 @@ options)`，生成目标、`夹宫`/`围合`、前后夹持星与各自角距文
 `WesternViewModel::antiscion_positions`，只供只读 LAP 语义状态与测试
 使用，不改变页面、盘种或布局；不含映点接触、映点相位、宫头映点、赤纬
 位置/平行/反平行、宫头赤纬或页面；
+`make_western_antiscion_contact_view_model` 以默认
+`AntiscionContactOptions{}`（容许度 1°）调用
+`antiscion_contacts(chart, options)`，经 `chart_point_name`、
+`antiscion_kind_name` 生成第一/第二锚点、`映点`/`对映点`、`接触`、
+反射黄经与圆周偏差文本；`summary` 如 `映点接触 2 条 · 容许 1.000°`，
+`entries` 如 `太阳 与 冥王星 映点 接触 反射 301.078° 容许 0.628°`，
+`entries_text` 以 ` · ` 连接；主程序在本命视图初始构建与每次重建后
+写入 `WesternViewModel::antiscion_contacts`，只供只读 LAP 语义状态与
+测试使用，不改变页面、盘种或布局；不含映点位置、映点相位、宫头映点、
+赤纬位置/平行/反平行、宫头赤纬或页面；
 `make_western_planetary_hours_view_model` 以默认 `SolarTimesOptions`
 （日出/日落高度 -0.8333°）先调用 `solar_day_times`，并按日出时刻的
 UT1 民用日期确定星期（未接入时区/DST），再调用
@@ -2548,6 +2558,12 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   `state.antiscion_positions`（`映点位置 12 点`，首条 `太阳 黄经
   238.922° 映点 301.078° 水瓶 6宫 对映点 121.078° 狮子 12宫`）与
   `state.antiscion_positions_list`（12 条）；
+- 同一测试以本命盘独立调用 `antiscion_contacts` 核对映点接触视图：
+  `summary`（条数与容许度）、逐条第一/第二锚点/`映点`或`对映点`/反射
+  黄经/圆周偏差与 `entries_text`；负 `orb_deg` 返回错误；真实 LAP 读取
+  `state.antiscion_contacts`（`映点接触 2 条 · 容许 1.000°`，首条 `太阳
+  与 冥王星 映点 接触 反射 301.078° 容许 0.628°`）与
+  `state.antiscion_contacts_list`（2 条）；
 - 同一测试以桩 provider 核对太阳出没与 24 行星时视图：独立调用
   `solar_day_times` 与 `planetary_hours`（星期取日出 UT1 日期）核对
   `summary`、24 条逐条文本与 `hours_text`；极区纬度 90° 返回错误；真实
