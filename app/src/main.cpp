@@ -2727,6 +2727,28 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                               ->extended_midpoint_to_midpoint_aspects
                               ->entries_text
                         : std::string{}));
+    add_state("state.dial90", "90°盘",
+              store(views.western != nullptr &&
+                            views.western->dial90
+                        ? views.western->dial90->summary
+                        : std::string{}));
+    add_state("state.dial90_list", "90°盘锚点位置",
+              store(views.western != nullptr &&
+                            views.western->dial90
+                        ? views.western->dial90->entries_text
+                        : std::string{}));
+    add_state("state.dial90_contacts", "90°盘接触",
+              store(views.western != nullptr &&
+                            views.western->dial90
+                        ? views.western->dial90
+                              ->contacts_text
+                        : std::string{}));
+    add_state("state.dial90_midpoint_tree", "90°盘中点树",
+              store(views.western != nullptr &&
+                            views.western->dial90
+                        ? views.western->dial90
+                              ->midpoint_tree_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -4705,6 +4727,18 @@ int main(int argc, char** argv) {
                 std::move(
                     *extended_midpoint_to_midpoint_view);
         }
+        const auto dial90_view =
+            qizheng::app::make_western_dial90_view_model(
+                western_result->chart);
+        if (!dial90_view) {
+            std::fprintf(
+                stderr,
+                "90°盘视图失败: %s\n",
+                dial90_view.error().c_str());
+        } else {
+            western_result->dial90 =
+                std::move(*dial90_view);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -6069,6 +6103,19 @@ int main(int argc, char** argv) {
                     ->extended_midpoint_to_midpoint_aspects =
                     std::move(
                         *extended_midpoint_to_midpoint_view);
+            }
+            const auto dial90_view =
+                qizheng::app::
+                    make_western_dial90_view_model(
+                        next_western_result->chart);
+            if (!dial90_view) {
+                std::fprintf(
+                    stderr,
+                    "90°盘视图失败: %s\n",
+                    dial90_view.error().c_str());
+            } else {
+                next_western_result->dial90 =
+                    std::move(*dial90_view);
             }
             const auto fixed_stars =
                 qizheng::app::

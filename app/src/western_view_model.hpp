@@ -1097,6 +1097,25 @@ struct WesternExtendedMidpointToMidpointAspectViewModel {
     std::string entries_text;
 };
 
+/// 应用 90°盘与中点树语义视图。
+///
+/// `summary` 含锚点数、接触数、中点树图像数与容许度，如 `90°盘 12 锚点 ·
+/// 0 接触 · 0 图像 · 容许 1.000°`；`entries` 按 `ChartPoint` 枚举序保存
+/// 每条 `太阳 黄经 238.922° 盘位 58.922°`（黄经与对 90°取模后的盘位三位
+/// 小数）；`contacts` 按领域顺序保存每条 `太阳 刑相 月亮 分离 90.273°
+/// 容许 0.273°`；`midpoint_tree` 按焦点与中点对顺序保存每条 `太阳
+/// 月亮/水星 合相 中点 120.000° 盘位 30.000° 分离 1.000° 容许 0.000°`；
+/// 三组文本各自以 ` · ` 连接。
+struct WesternDial90ViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+    std::vector<std::string> contacts;
+    std::string contacts_text;
+    std::vector<std::string> midpoint_tree;
+    std::string midpoint_tree_text;
+};
+
 /// 应用黄道释放语义视图中的一级周期（从 L1 到最深命中层）。
 struct WesternZodiacalReleasingLevel {
     std::uint8_t level = 1;
@@ -1432,6 +1451,9 @@ struct WesternViewModel {
     /// 扩展中点与中点相位语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternExtendedMidpointToMidpointAspectViewModel>
         extended_midpoint_to_midpoint_aspects;
+    /// 90°盘与中点树语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternDial90ViewModel>
+        dial90;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -2413,6 +2435,20 @@ make_western_midpoint_to_midpoint_aspect_view_model(
 make_western_extended_midpoint_to_midpoint_aspect_view_model(
     const western::Chart& chart,
     const western::MidpointToMidpointAspectOptions& options = {});
+
+/// 由已建西洋盘与 90°盘选项构建 90°盘与中点树语义视图。
+///
+/// 调用 `dial90(chart, options)`（默认 `Dial90Options{}`：`orb_deg=1.0`）
+/// 求十二锚点的 90°盘位置、硬相位接触与按焦点分组的中点树；`summary`
+/// 含锚点数、接触数、图像数与容许度；`entries` 保存黄经与盘位文本；
+/// `contacts` 保存接触文本；`midpoint_tree` 保存焦点对中点对的图像文本；
+/// 计算失败时返回带 `dial 90 view` 上下文的错误。不调用星历、不修改
+/// `Chart`、不改变界面视觉或既有视图字段；不含 45°/22.5°盘、对点独立
+/// 相位、中点与中点相位或页面。
+[[nodiscard]] std::expected<WesternDial90ViewModel, std::string>
+make_western_dial90_view_model(
+    const western::Chart& chart,
+    const western::Dial90Options& options = {});
 
 /// 由星历 provider 与已建本命盘构建龙首盘语义视图。
 ///

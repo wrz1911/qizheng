@@ -10489,6 +10489,211 @@ int main() {
         }
     }
     {
+        const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::dial90(chart);
+        const auto view =
+            qizheng::app::make_western_dial90_view_model(
+                chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        const auto join_text =
+            [](const std::vector<std::string>& items) {
+                std::string text;
+                for (std::size_t index = 0;
+                     index < items.size(); ++index) {
+                    if (index != 0) {
+                        text += " · ";
+                    }
+                    text += items[index];
+                }
+                return text;
+            };
+        if (!set || !view) {
+            std::fprintf(
+                stderr,
+                "dial 90 view: %s\n",
+                !view ? view.error().c_str()
+                      : set.error().c_str());
+            ++failures;
+        } else {
+            std::vector<std::string> expected_entries;
+            for (const auto& item : set->points) {
+                std::string text{
+                    qizheng::western::chart_point_name(
+                        item.point)};
+                text += " 黄经 " +
+                        fixed3(item.longitude_deg) +
+                        "° 盘位 " +
+                        fixed3(item.dial_position_deg) +
+                        "°";
+                expected_entries.push_back(
+                    std::move(text));
+            }
+            if (view->entries != expected_entries) {
+                std::puts(
+                    "dial 90 entries mismatch");
+                ++failures;
+            }
+            if (view->entries_text !=
+                join_text(expected_entries)) {
+                std::puts(
+                    "dial 90 entries join mismatch");
+                ++failures;
+            }
+            if (view->entries.size() != 12) {
+                std::puts(
+                    "dial 90 entry count mismatch");
+                ++failures;
+            }
+            std::vector<std::string> expected_contacts;
+            for (const auto& item : set->contacts) {
+                std::string text{
+                    qizheng::western::chart_point_name(
+                        item.first)};
+                text += ' ';
+                text += qizheng::western::aspect_name(
+                    item.kind);
+                text += ' ';
+                text += qizheng::western::chart_point_name(
+                    item.second);
+                text += " 分离 " +
+                        fixed3(item.separation_deg) +
+                        "° 容许 " +
+                        fixed3(item.orb_deg) + "°";
+                expected_contacts.push_back(
+                    std::move(text));
+            }
+            if (view->contacts != expected_contacts) {
+                std::puts(
+                    "dial 90 contacts mismatch");
+                ++failures;
+            }
+            if (view->contacts_text !=
+                join_text(expected_contacts)) {
+                std::puts(
+                    "dial 90 contacts join mismatch");
+                ++failures;
+            }
+            std::vector<std::string> expected_tree;
+            for (const auto& entry :
+                 set->midpoint_tree) {
+                for (const auto& picture :
+                     entry.pictures) {
+                    std::string text{
+                        qizheng::western::
+                            chart_point_name(
+                                picture.focus)};
+                    text += ' ';
+                    text += qizheng::western::
+                        chart_point_name(picture.first);
+                    text += '/';
+                    text += qizheng::western::
+                        chart_point_name(picture.second);
+                    text += ' ';
+                    text += qizheng::western::aspect_name(
+                        picture.kind);
+                    text += " 中点 " +
+                            fixed3(
+                                picture
+                                    .midpoint_longitude_deg) +
+                            "° 盘位 " +
+                            fixed3(
+                                picture
+                                    .midpoint_dial_position_deg) +
+                            "° 分离 " +
+                            fixed3(
+                                picture.separation_deg) +
+                            "° 容许 " +
+                            fixed3(picture.orb_deg) +
+                            "°";
+                    expected_tree.push_back(
+                        std::move(text));
+                }
+            }
+            if (view->midpoint_tree !=
+                expected_tree) {
+                std::puts(
+                    "dial 90 midpoint tree mismatch");
+                ++failures;
+            }
+            if (view->midpoint_tree_text !=
+                join_text(expected_tree)) {
+                std::puts(
+                    "dial 90 midpoint tree join mismatch");
+                ++failures;
+            }
+            if (view->summary !=
+                "90°盘 12 锚点 · " +
+                    std::to_string(
+                        set->contacts.size()) +
+                    " 接触 · " +
+                    std::to_string(
+                        expected_tree.size()) +
+                    " 图像 · 容许 " +
+                    fixed3(set->allowed_orb_deg) +
+                    "°") {
+                std::puts(
+                    "dial 90 summary mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::Dial90Options wide;
+        wide.orb_deg = 2.0;
+        const auto wide_set =
+            qizheng::western::dial90(chart, wide);
+        const auto wide_view =
+            qizheng::app::make_western_dial90_view_model(
+                chart, wide);
+        if (!wide_set || !wide_view) {
+            std::fprintf(
+                stderr,
+                "dial 90 wide orb view: %s\n",
+                !wide_view
+                    ? wide_view.error().c_str()
+                    : wide_set.error().c_str());
+            ++failures;
+        } else {
+            std::size_t picture_count = 0;
+            for (const auto& entry :
+                 wide_set->midpoint_tree) {
+                picture_count += entry.pictures.size();
+            }
+            if (wide_view->summary !=
+                "90°盘 12 锚点 · " +
+                    std::to_string(
+                        wide_set->contacts.size()) +
+                    " 接触 · " +
+                    std::to_string(picture_count) +
+                    " 图像 · 容许 2.000°") {
+                std::puts(
+                    "dial 90 wide orb check failed");
+                ++failures;
+            }
+        }
+        qizheng::western::Dial90Options bad_orb;
+        bad_orb.orb_deg = -1.0;
+        if (qizheng::app::make_western_dial90_view_model(
+                chart, bad_orb)) {
+            std::puts(
+                "dial 90 view accepted negative orb");
+            ++failures;
+        }
+        auto bad_chart = chart;
+        bad_chart.angles.ascendant_deg =
+            std::nan("");
+        if (qizheng::app::make_western_dial90_view_model(
+                bad_chart)) {
+            std::puts(
+                "dial 90 view accepted non-finite ascendant");
+            ++failures;
+        }
+    }
+    {
         const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
         const qizheng::app::PageViewport viewport =
             qizheng::app::fit_page_viewport(area.width, area.height);

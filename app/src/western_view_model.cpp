@@ -2621,6 +2621,102 @@ make_western_extended_midpoint_to_midpoint_aspect_view_model(
     return view;
 }
 
+std::expected<WesternDial90ViewModel, std::string>
+make_western_dial90_view_model(
+    const western::Chart& chart,
+    const western::Dial90Options& options) {
+    const auto set = western::dial90(chart, options);
+    if (!set) {
+        return std::unexpected(
+            "dial 90 view: " + set.error());
+    }
+    WesternDial90ViewModel view;
+    view.entries.reserve(set->points.size());
+    for (const auto& item : set->points) {
+        std::string text{
+            western::chart_point_name(item.point)};
+        text += " 黄经 " +
+                fixed(item.longitude_deg, 3) +
+                "° 盘位 " +
+                fixed(item.dial_position_deg, 3) + "°";
+        view.entries.push_back(std::move(text));
+    }
+    view.contacts.reserve(set->contacts.size());
+    for (const auto& item : set->contacts) {
+        std::string text{
+            western::chart_point_name(item.first)};
+        text += ' ';
+        text += western::aspect_name(item.kind);
+        text += ' ';
+        text += western::chart_point_name(item.second);
+        text += " 分离 " +
+                fixed(item.separation_deg, 3) +
+                "° 容许 " +
+                fixed(item.orb_deg, 3) + "°";
+        view.contacts.push_back(std::move(text));
+    }
+    for (const auto& entry : set->midpoint_tree) {
+        for (const auto& picture : entry.pictures) {
+            std::string text{
+                western::chart_point_name(
+                    picture.focus)};
+            text += ' ';
+            text += western::chart_point_name(
+                picture.first);
+            text += '/';
+            text += western::chart_point_name(
+                picture.second);
+            text += ' ';
+            text += western::aspect_name(picture.kind);
+            text += " 中点 " +
+                    fixed(
+                        picture.midpoint_longitude_deg,
+                        3) +
+                    "° 盘位 " +
+                    fixed(
+                        picture
+                            .midpoint_dial_position_deg,
+                        3) +
+                    "° 分离 " +
+                    fixed(picture.separation_deg, 3) +
+                    "° 容许 " +
+                    fixed(picture.orb_deg, 3) + "°";
+            view.midpoint_tree.push_back(
+                std::move(text));
+        }
+    }
+    view.summary =
+        "90°盘 12 锚点 · " +
+        std::to_string(view.contacts.size()) +
+        " 接触 · " +
+        std::to_string(view.midpoint_tree.size()) +
+        " 图像 · 容许 " +
+        fixed(set->allowed_orb_deg, 3) + "°";
+    for (std::size_t index = 0;
+         index < view.entries.size(); ++index) {
+        if (index != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[index];
+    }
+    for (std::size_t index = 0;
+         index < view.contacts.size(); ++index) {
+        if (index != 0) {
+            view.contacts_text += " · ";
+        }
+        view.contacts_text += view.contacts[index];
+    }
+    for (std::size_t index = 0;
+         index < view.midpoint_tree.size(); ++index) {
+        if (index != 0) {
+            view.midpoint_tree_text += " · ";
+        }
+        view.midpoint_tree_text +=
+            view.midpoint_tree[index];
+    }
+    return view;
+}
+
 std::expected<WesternAspectPatternViewModel, std::string>
 make_western_aspect_pattern_view_model(
     const western::Chart& chart,

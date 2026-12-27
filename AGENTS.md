@@ -1167,9 +1167,10 @@ ctest --test-dir build-app --output-on-failure
   `Dial90TreeEntry`、`Dial90Set` 与 `dial90`；十二锚点黄经对 90°取模，
   默认 1.0°容许度下按最近的合/刑/冲记录硬相位接触，并按焦点分组检查
   不含焦点自身的锚点对较短弧中点图像；不要求宫头或黄纬、不调用星历、
-  不修改 `Chart`、现有中点表/相位、盘种、界面或 LAP；不包含 45°/22.5°
-  盘（后续由 ADR-0210 提供）、对点独立相位、半刑/补八分相独立处理、
-  中点与中点相位或更多锚点；见
+  不修改 `Chart`、现有中点表/相位、盘种、界面或 LAP；应用 90°盘与中点树
+  视图与只读 LAP 语义状态由 ADR-0396 接入（不改变视觉）；不包含
+  45°/22.5°盘（后续由 ADR-0210 提供）、对点独立相位、半刑/补八分相独立
+  处理、中点与中点相位或更多锚点；见
   [ADR-0199](docs/adr/0199-western-dial90-midpoint-tree.md)；
 - 已实现扩展 90°盘与中点树：新增 `ExtendedDial90Position`、
   `ExtendedDial90Contact`、`ExtendedDial90MidpointPicture`、
@@ -2165,6 +2166,17 @@ ctest --test-dir build-app --output-on-failure
   布局、绘制或截图；app 测试覆盖逐条/摘要文本、共锚排除与对点选项、
   负容许度与上升黄经 NaN 错误；真实 LAP 读取 1053 条；见
   [ADR-0395](docs/adr/0395-app-extended-midpoint-to-midpoint-aspect-view-lap-state.md)；
+- 已实现应用 90°盘与中点树视图及 LAP 语义状态：新增
+  `WesternDial90ViewModel` 与
+  `make_western_dial90_view_model(chart, options = {})`，以默认
+  `Dial90Options`（1.0°）调用 `dial90(chart, options)`，经
+  `chart_point_name`、`aspect_name` 生成 12 锚点盘位、硬相位接触与中点树
+  图像文本；`WesternViewModel` 追加可选 `dial90`，主程序在本命视图初始与
+  每次重建后填充；LAP 新增只读 `state.dial90`、`state.dial90_list`、
+  `state.dial90_contacts` 与 `state.dial90_midpoint_tree`；不改变页面、
+  盘种、布局、绘制或截图；app 测试覆盖逐条/摘要文本、宽容许度、负容许度
+  与上升黄经 NaN 错误；真实 LAP 读取 12 锚点、3 接触、25 图像；见
+  [ADR-0396](docs/adr/0396-app-dial90-midpoint-tree-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3601,7 +3613,7 @@ ctest --test-dir build-app --output-on-failure
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星环/页面、小行星、ACG 城市/地图/页面与主限其他形式；宫制、相位/容许度、
-  交点/莉莉丝/近地点（含真莉莉丝）、七点、独立中点表（应用中点表视图与只读 LAP 语义状态见 ADR-0390）、中点相位（应用中点相位视图与只读 LAP 语义状态见 ADR-0391）、显式对点独立相位、90°盘/中点树、45°/22.5°折叠盘、法达（含 AB 比例子周期）、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月/等分十二月/十三月、
+  交点/莉莉丝/近地点（含真莉莉丝）、七点、独立中点表（应用中点表视图与只读 LAP 语义状态见 ADR-0390）、中点相位（应用中点相位视图与只读 LAP 语义状态见 ADR-0391）、显式对点独立相位、90°盘/中点树（应用 90°盘与中点树视图与只读 LAP 语义状态见 ADR-0396）、45°/22.5°折叠盘、法达（含 AB 比例子周期）、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月/等分十二月/十三月、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1..L4（含比例再分与起算规则推导）、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标；应用视图与只读 LAP 语义状态见 ADR-0336）、
   月相时刻（应用视图与只读 LAP 语义状态见 ADR-0337）、星体升落与中天（星历目标；应用视图与只读 LAP 语义状态见 ADR-0338）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层；应用视图与只读 LAP 语义状态见 ADR-0388、ADR-0389）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
@@ -4139,6 +4151,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用 90°盘与中点树视图及 LAP 语义状态（2026-12-28，已实现）**：缺口
+  第 21 域“中点”已有 90°盘与中点树领域 API（ADR-0199）而未接入应用视图
+  或 LAP。本轮沿用只读语义接入做法：新增 `WesternDial90ViewModel` 与
+  `make_western_dial90_view_model(chart, options = {})`，以默认
+  `Dial90Options`（`orb_deg=1.0`）调用 `dial90(chart, options)`，经
+  `chart_point_name`、`aspect_name` 生成 12 锚点盘位、硬相位接触与中点树
+  图像文本；`summary` 如 `90°盘 12 锚点 · 3 接触 · 25 图像 · 容许
+  1.000°`；`WesternViewModel` 追加可选 `dial90`，`main.cpp` 在本命视图
+  初始与每次重建后填充；LAP 新增只读 `state.dial90`、`state.dial90_list`、
+  `state.dial90_contacts` 与 `state.dial90_midpoint_tree`；不改页面、盘种
+  或布局。验证：app 测试独立调用 `dial90(chart)`，按 `chart_point_name`、
+  `aspect_name` 与三位小数逐条拼期望，核对 `entries`、`entries_text`、
+  `contacts`、`contacts_text`、`midpoint_tree`、`midpoint_tree_text` 与
+  `summary`；以 `orb_deg=2.0` 核对摘要的容许度与条数，并核对负容许度与
+  上升黄经 NaN 错误；真实 LAP 读取 `state.dial90`（`90°盘 12 锚点 · 3
+  接触 · 25 图像 · 容许 1.000°`）、12 条锚点、3 条接触与 25 条中点树
+  （首条 `太阳 水星/天王星 刑相 中点 148.476° 盘位 58.476° 分离
+  90.446° 容许 0.446°`），启动到读取约 7.92 秒。见
+  [ADR-0396](docs/adr/0396-app-dial90-midpoint-tree-view-lap-state.md)。
 - **应用扩展中点与中点相位视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口第 21 域“中点”已有扩展中点与中点相位领域 API（ADR-0252、
   ADR-0254）而未接入应用视图或 LAP。本轮沿用只读语义接入做法：新增
