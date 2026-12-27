@@ -17573,6 +17573,319 @@ int main() {
                 100.0, kJ2000,
                 static_cast<AyanamsaSystem>(2),
                 AyanamsaKind::Mean));
+        {
+            using qizheng::Body;
+            using qizheng::GeoLocation;
+            using qizheng::western::Angles;
+            using qizheng::western::Aspect;
+            using qizheng::western::AspectKind;
+            using qizheng::western::Chart;
+            using qizheng::western::ChartRequest;
+            using qizheng::western::HouseCusps;
+            using qizheng::western::ZodiacPosition;
+            using qizheng::western::ZodiacSign;
+            constexpr double kSiderealJd = kJ2000;
+            const ChartRequest request{
+                kSiderealJd, kSiderealJd, kSiderealJd,
+                GeoLocation{0.0, 0.0}};
+            HouseCusps houses{};
+            for (std::size_t index = 0;
+                 index < 12; ++index) {
+                houses.cusp_longitudes_deg[index] =
+                    30.0 *
+                        static_cast<double>(index) +
+                    0.5;
+            }
+            Chart source{
+                request,
+                qizheng::EarthOrientation{},
+                Angles{10.0, 20.0},
+                houses,
+                {},
+                {}};
+            for (std::size_t index = 0;
+                 index < qizheng::western::kBodyCount;
+                 ++index) {
+                auto& body = source.bodies[index];
+                body.body =
+                    qizheng::western::kBodyOrder[index];
+                body.ecliptic.longitude_deg =
+                    25.0 +
+                    31.0 * static_cast<double>(index);
+                body.ecliptic.latitude_deg = 1.5;
+                body.longitude_speed_deg_per_day =
+                    index == 0
+                        ? 0.00001
+                        : 1.0 +
+                              0.25 *
+                                  static_cast<double>(
+                                      index);
+                body.retrograde = false;
+                body.zodiac = ZodiacPosition{
+                    ZodiacSign::Aries, 0.0};
+                body.house =
+                    static_cast<std::uint8_t>(
+                        index + 1);
+            }
+            source.aspects.push_back(Aspect{
+                Body::Sun, Body::Moon,
+                AspectKind::Square, 90.0, 88.0,
+                2.0});
+            const Chart original = source;
+            const auto sidereal_result =
+                qizheng::western::sidereal_chart(
+                    source, AyanamsaSystem::Lahiri,
+                    AyanamsaKind::Mean);
+            if (!sidereal_result) {
+                std::fprintf(
+                    stderr, "sidereal chart: %s\n",
+                    sidereal_result.error().c_str());
+                ++failures;
+            } else {
+                const double ayanamsa =
+                    kLahiriJ2000Deg;
+                const auto before =
+                    qizheng::ayanamsa_deg(
+                        kSiderealJd - 0.5,
+                        AyanamsaSystem::Lahiri,
+                        AyanamsaKind::Mean);
+                const auto after =
+                    qizheng::ayanamsa_deg(
+                        kSiderealJd + 0.5,
+                        AyanamsaSystem::Lahiri,
+                        AyanamsaKind::Mean);
+                if (!before || !after) {
+                    ++failures;
+                } else {
+                    const double speed =
+                        std::remainder(
+                            *after - *before, 360.0);
+                    check(
+                        sidereal_result->system ==
+                                AyanamsaSystem::Lahiri &&
+                            sidereal_result->kind ==
+                                AyanamsaKind::Mean &&
+                            near_abs(
+                                sidereal_result
+                                    ->ayanamsa_deg,
+                                ayanamsa, 1e-12) &&
+                            near_abs(
+                                sidereal_result
+                                    ->ayanamsa_speed_deg_per_day,
+                                speed, 1e-12) &&
+                            sidereal_result->chart
+                                    .request.jd_tt ==
+                                kSiderealJd,
+                        "sidereal chart header mismatch");
+                    for (std::size_t index = 0;
+                         index <
+                         qizheng::western::kBodyCount;
+                         ++index) {
+                        const auto& body =
+                            source.bodies[index];
+                        const auto& converted =
+                            sidereal_result->chart
+                                .bodies[index];
+                        const double expected =
+                            normalize_degrees(
+                                body.ecliptic
+                                        .longitude_deg -
+                                ayanamsa);
+                        const auto zodiac =
+                            qizheng::western::
+                                zodiac_position(
+                                    expected);
+                        check(
+                            near_abs(
+                                converted.ecliptic
+                                    .longitude_deg,
+                                expected, 1e-12) &&
+                                zodiac &&
+                                converted.zodiac.sign ==
+                                    zodiac->sign &&
+                                near_abs(
+                                    converted.zodiac
+                                        .degree_in_sign,
+                                    zodiac
+                                        ->degree_in_sign,
+                                    1e-12),
+                            "sidereal chart body position mismatch");
+                        check(
+                            near_abs(
+                                converted.ecliptic
+                                    .latitude_deg,
+                                body.ecliptic
+                                    .latitude_deg,
+                                1e-12) &&
+                                converted.house ==
+                                    body.house &&
+                                near_abs(
+                                    converted
+                                        .longitude_speed_deg_per_day,
+                                    body
+                                            .longitude_speed_deg_per_day -
+                                        speed,
+                                    1e-12) &&
+                                converted.retrograde ==
+                                    (converted
+                                         .longitude_speed_deg_per_day <
+                                     0.0),
+                            "sidereal chart body fields mismatch");
+                    }
+                    check(
+                        near_abs(
+                            sidereal_result->chart
+                                .angles.ascendant_deg,
+                            normalize_degrees(
+                                10.0 - ayanamsa),
+                            1e-12) &&
+                            near_abs(
+                                sidereal_result->chart
+                                    .angles.midheaven_deg,
+                                normalize_degrees(
+                                    20.0 - ayanamsa),
+                                1e-12),
+                        "sidereal chart angles mismatch");
+                    for (std::size_t index = 0;
+                         index < 12; ++index) {
+                        check(
+                            near_abs(
+                                sidereal_result->chart
+                                    .houses
+                                    .cusp_longitudes_deg
+                                        [index],
+                                normalize_degrees(
+                                    30.0 *
+                                            static_cast<double>(
+                                                index) +
+                                        0.5 - ayanamsa),
+                                1e-12),
+                            "sidereal chart cusp mismatch");
+                    }
+                    check(
+                        sidereal_result->chart.aspects
+                                    .size() == 1 &&
+                            sidereal_result->chart
+                                    .aspects.front()
+                                    .exact_angle_deg ==
+                                90.0 &&
+                            sidereal_result->chart
+                                    .aspects.front()
+                                    .separation_deg ==
+                                88.0 &&
+                            sidereal_result->chart
+                                    .aspects.front()
+                                    .orb_deg == 2.0,
+                        "sidereal chart aspects changed");
+                }
+            }
+            check(
+                source.bodies[0].ecliptic
+                        .longitude_deg ==
+                    original.bodies[0].ecliptic
+                        .longitude_deg &&
+                    source.bodies[0].zodiac.sign ==
+                        original.bodies[0].zodiac.sign &&
+                    source.aspects.size() ==
+                        original.aspects.size(),
+                "sidereal chart mutated source");
+            check(
+                sidereal_result &&
+                    sidereal_result->chart.bodies[0]
+                        .retrograde &&
+                    !sidereal_result->chart.bodies[1]
+                         .retrograde,
+                "sidereal chart retrograde recomputation mismatch");
+            Chart true_chart = source;
+            true_chart.request.jd_tdb =
+                kNutationJd;
+            true_chart.request.jd_ut1 =
+                kNutationJd;
+            true_chart.request.jd_tt =
+                kNutationJd;
+            const auto true_result =
+                qizheng::western::sidereal_chart(
+                    true_chart,
+                    AyanamsaSystem::FaganBradley,
+                    AyanamsaKind::True);
+            const auto true_ayanamsa =
+                qizheng::ayanamsa_deg(
+                    kNutationJd,
+                    AyanamsaSystem::FaganBradley,
+                    AyanamsaKind::True);
+            check(
+                true_result && true_ayanamsa &&
+                    true_result->kind ==
+                        AyanamsaKind::True &&
+                    near_abs(
+                        true_result->ayanamsa_deg,
+                        *true_ayanamsa, 1e-12) &&
+                    near_abs(
+                        true_result->chart.bodies[2]
+                            .ecliptic.longitude_deg,
+                        normalize_degrees(
+                            source.bodies[2].ecliptic
+                                    .longitude_deg -
+                                *true_ayanamsa),
+                        1e-12),
+                "sidereal chart true conversion mismatch");
+            auto bad_tt = source;
+            bad_tt.request.jd_tt = std::nan("");
+            failures += expect_error(
+                "sidereal chart non-finite TT",
+                qizheng::western::sidereal_chart(
+                    bad_tt, AyanamsaSystem::Lahiri,
+                    AyanamsaKind::Mean));
+            auto bad_body = source;
+            bad_body.bodies[1].ecliptic
+                .longitude_deg = std::nan("");
+            failures += expect_error(
+                "sidereal chart non-finite body",
+                qizheng::western::sidereal_chart(
+                    bad_body,
+                    AyanamsaSystem::Lahiri,
+                    AyanamsaKind::Mean));
+            auto bad_speed = source;
+            bad_speed.bodies[2]
+                .longitude_speed_deg_per_day =
+                std::nan("");
+            failures += expect_error(
+                "sidereal chart non-finite speed",
+                qizheng::western::sidereal_chart(
+                    bad_speed,
+                    AyanamsaSystem::Lahiri,
+                    AyanamsaKind::Mean));
+            auto bad_angle = source;
+            bad_angle.angles.midheaven_deg =
+                std::nan("");
+            failures += expect_error(
+                "sidereal chart non-finite angle",
+                qizheng::western::sidereal_chart(
+                    bad_angle,
+                    AyanamsaSystem::Lahiri,
+                    AyanamsaKind::Mean));
+            auto bad_cusp = source;
+            bad_cusp.houses.cusp_longitudes_deg[3] =
+                std::nan("");
+            failures += expect_error(
+                "sidereal chart non-finite cusp",
+                qizheng::western::sidereal_chart(
+                    bad_cusp,
+                    AyanamsaSystem::Lahiri,
+                    AyanamsaKind::Mean));
+            failures += expect_error(
+                "sidereal chart invalid system",
+                qizheng::western::sidereal_chart(
+                    source,
+                    static_cast<AyanamsaSystem>(2),
+                    AyanamsaKind::Mean));
+            failures += expect_error(
+                "sidereal chart invalid kind",
+                qizheng::western::sidereal_chart(
+                    source,
+                    AyanamsaSystem::Lahiri,
+                    static_cast<AyanamsaKind>(2)));
+        }
     }
 
     {

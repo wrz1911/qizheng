@@ -562,6 +562,19 @@ ctest --test-dir build-app --output-on-failure
   不调用星历、不依赖 UT1/ΔT、不修改 `Chart`、宫头/角度、相位、盘种、
   界面或 LAP；尚未接入盘种；见
   [ADR-0216](docs/adr/0216-ayanamsa-sidereal-zodiac.md)；
+- 已实现西洋恒星黄道化 Chart：新增 `western::SiderealChart` 与
+  `western::sidereal_chart(chart, system, kind)`（位于
+  `qizheng_core`，头文件 `qizheng/ayanamsa.hpp`）；以
+  `chart.request.jd_tt` 与显式 `AyanamsaSystem`/`AyanamsaKind` 求
+  ayanamsa，将十曜视黄经、星座/度数、视黄经速度（减去 ayanamsa 在
+  TT ±0.5 天的中心差分速率并重算逆行）、上升/中天与十二宫宫头按
+  `normalize(tropical - ayanamsa)` 转为恒星黄经；`Chart::request`、
+  `Chart::orientation`、`Chart::aspects`、黄纬与落宫保留，传入 Chart
+  不改；结果记录 system/kind/ayanamsa/ayanamsa 速度；需要 jd_tt、
+  十曜黄经与速度、上升/中天、十二宫头有限及合法枚举；不调用星历、
+  不含 `ChartOptions`/`build_chart` 恒星模式、盘种、界面或 LAP；
+  桩与真实 DE440s 测试；见
+  [ADR-0231](docs/adr/0231-western-sidereal-chart.md)；
 - 已实现西洋太阳附近状态：新增 `SolarProximityKind`
   （`Cazimi`/`Combust`/`UnderBeams`/`Free`）、
   `SolarProximityOptions`、`SolarProximity`、`SolarProximitySet`、
@@ -1405,7 +1418,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围与 Lilly 容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa（领域层）、主限十曜至四角点（领域层）
+  古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围与 Lilly 容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa 与 Chart 恒星黄道化（领域层）、主限十曜至四角点（领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1413,7 +1426,10 @@ ctest --test-dir build-app --output-on-failure
   Alcabitius、Campanus、Regiomontanus（ADR-0155）与 Koch、Equal(MC)、
   Morinus、Topocentric（ADR-0157）；应用输入面板的宫制选择器仍只有
   Placidus/整宫制；更多少见宫制尚未实现；恒星黄道 ayanamsa 已有独立
-  领域 API（ADR-0216），但尚未接入 `Chart`、盘种或界面；
+  领域 API（ADR-0216），并已由 ADR-0231 的 `sidereal_chart` 将热带
+  `Chart` 转为恒星盘（十曜、星座、速度、上升/中天与宫头；相位/落宫
+  保留），但尚未接入 `ChartOptions`/`build_chart` 恒星模式、盘种或
+  界面；
 - 西洋相位领域已扩为 11 种（ADR-0156）：主相位五项始终启用，半六合/
   半刑/五分相/补八分相/补五分相/梅花相六项由默认空的
   `AspectOrbs` 可选字段启用；三类精确相位搜索选项可接收同一容许度
@@ -1659,6 +1675,16 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋恒星黄道接入 Chart（2026-12-27，已实现）**：
+  ADR-0216 的 ayanamsa 只提供独立黄经换算，未接入 `Chart`。新增
+  `sidereal_chart` 以 `chart.request.jd_tt` 与显式体系/平真把十曜黄经、
+  星座、视黄经速度（减 ayanamsa 中心差分速率并重算逆行）、上升/中天
+  与宫头转换为恒星黄经；保留相位、落宫、黄纬、请求与源 Chart。不改
+  `Chart` 布局或 `build_chart`，不含 `ChartOptions`/盘种/界面/LAP。
+  桩与真实 DE440s 测试。三套构建零警告、CTest（18/18、19/19、19/19）
+  与应用 LAP 启动/输入面板冒烟通过；此前 29 条临时 LAP 脚本在重启后
+  已被清理，本轮未逐条重跑；本轮未修改应用界面；本地 Markdown 链接
+  无缺失，应用界面与截图未改动。
 - **西洋吉星围合（benefic besiegement）（2026-12-27，已实现）**：
   公开 Moira Lexicon 说明较广的 Hellenistic 围攻包括两颗吉星（金星、
   木星）围合，作为保护而非凶兆；公开资料还对 Porphyry 7° 距离、
@@ -5967,4 +5993,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0228](docs/adr/0228-western-void-of-course-lilly-orb.md)
 - [ADR-0229](docs/adr/0229-western-ephemeris-dignity-totals.md)
 - [ADR-0230](docs/adr/0230-western-benefic-besiegement.md)
+- [ADR-0231](docs/adr/0231-western-sidereal-chart.md)
 - [NOTICE.md](NOTICE.md)

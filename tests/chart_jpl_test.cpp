@@ -5130,6 +5130,207 @@ int main() {
                                 NodeModel::TrueNode));
                 }
                 {
+                    using qizheng::AyanamsaKind;
+                    using qizheng::AyanamsaSystem;
+                    const auto sidereal =
+                        qizheng::western::sidereal_chart(
+                            *natal,
+                            AyanamsaSystem::Lahiri,
+                            AyanamsaKind::True);
+                    const auto offset =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt,
+                            AyanamsaSystem::Lahiri,
+                            AyanamsaKind::True);
+                    const auto before_offset =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt - 0.5,
+                            AyanamsaSystem::Lahiri,
+                            AyanamsaKind::True);
+                    const auto after_offset =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt + 0.5,
+                            AyanamsaSystem::Lahiri,
+                            AyanamsaKind::True);
+                    if (!sidereal || !offset ||
+                        !before_offset || !after_offset) {
+                        std::fprintf(
+                            stderr,
+                            "western sidereal chart: %s\n",
+                            !sidereal
+                                ? sidereal.error().c_str()
+                                : !offset
+                                      ? offset.error()
+                                            .c_str()
+                                      : !before_offset
+                                            ? before_offset
+                                                  .error()
+                                                  .c_str()
+                                            : after_offset
+                                                  .error()
+                                                  .c_str());
+                        ++failures;
+                    } else {
+                        bool ok =
+                            sidereal->system ==
+                                AyanamsaSystem::Lahiri &&
+                            sidereal->kind ==
+                                AyanamsaKind::True &&
+                            near(
+                                sidereal->ayanamsa_deg,
+                                *offset, 1e-12) &&
+                            near(
+                                sidereal
+                                    ->ayanamsa_speed_deg_per_day,
+                                std::remainder(
+                                    *after_offset -
+                                        *before_offset,
+                                    360.0),
+                                1e-12) &&
+                            sidereal->chart.request.jd_tt ==
+                                natal->request.jd_tt &&
+                            sidereal->chart.request.jd_tdb ==
+                                natal->request.jd_tdb &&
+                            sidereal->chart.aspects.size() ==
+                                natal->aspects.size();
+                        for (std::size_t index = 0;
+                             index <
+                                 qizheng::western::kBodyCount &&
+                             ok;
+                             ++index) {
+                            const auto& before =
+                                natal->bodies[index];
+                            const auto& after =
+                                sidereal->chart
+                                    .bodies[index];
+                            const double expected =
+                                normalize_degrees(
+                                    before.ecliptic
+                                            .longitude_deg -
+                                        *offset);
+                            const auto zodiac =
+                                qizheng::western::
+                                    zodiac_position(expected);
+                            ok =
+                                near(
+                                    after.ecliptic
+                                        .longitude_deg,
+                                    expected, 1e-12) &&
+                                zodiac &&
+                                after.zodiac.sign ==
+                                    zodiac->sign &&
+                                near(
+                                    after.zodiac
+                                        .degree_in_sign,
+                                    zodiac
+                                        ->degree_in_sign,
+                                    1e-12) &&
+                                near(
+                                    after.ecliptic
+                                        .latitude_deg,
+                                    before.ecliptic
+                                        .latitude_deg,
+                                    1e-12) &&
+                                after.house ==
+                                    before.house &&
+                                near(
+                                    after
+                                        .longitude_speed_deg_per_day,
+                                    before
+                                            .longitude_speed_deg_per_day -
+                                        sidereal
+                                            ->ayanamsa_speed_deg_per_day,
+                                    1e-12) &&
+                                after.retrograde ==
+                                    (after
+                                         .longitude_speed_deg_per_day <
+                                     0.0);
+                        }
+                        ok =
+                            ok &&
+                            near(
+                                sidereal->chart.angles
+                                    .ascendant_deg,
+                                normalize_degrees(
+                                    natal->angles
+                                            .ascendant_deg -
+                                        *offset),
+                                1e-12) &&
+                            near(
+                                sidereal->chart.angles
+                                    .midheaven_deg,
+                                normalize_degrees(
+                                    natal->angles
+                                            .midheaven_deg -
+                                        *offset),
+                                1e-12);
+                        for (std::size_t index = 0;
+                             index <
+                                 qizheng::western::
+                                     kHouseCount &&
+                             ok;
+                             ++index) {
+                            ok = near(
+                                sidereal->chart.houses
+                                    .cusp_longitudes_deg
+                                        [index],
+                                normalize_degrees(
+                                    natal->houses
+                                            .cusp_longitudes_deg
+                                                [index] -
+                                        *offset),
+                                1e-12);
+                        }
+                        for (std::size_t index = 0;
+                             index <
+                                 natal->aspects.size() &&
+                             ok;
+                             ++index) {
+                            const auto& before =
+                                natal->aspects[index];
+                            const auto& after =
+                                sidereal->chart
+                                    .aspects[index];
+                            ok =
+                                before.first ==
+                                    after.first &&
+                                before.second ==
+                                    after.second &&
+                                before.kind ==
+                                    after.kind &&
+                                near(
+                                    before.exact_angle_deg,
+                                    after.exact_angle_deg,
+                                    1e-12) &&
+                                near(
+                                    before.separation_deg,
+                                    after.separation_deg,
+                                    1e-12) &&
+                                near(
+                                    before.orb_deg,
+                                    after.orb_deg,
+                                    1e-12);
+                        }
+                        const auto sun_offset =
+                            qizheng::sidereal_longitude_deg(
+                                natal->bodies[0]
+                                    .ecliptic.longitude_deg,
+                                natal->request.jd_tt,
+                                AyanamsaSystem::Lahiri,
+                                AyanamsaKind::True);
+                        ok = ok && sun_offset &&
+                             near(*sun_offset,
+                                  sidereal->chart.bodies[0]
+                                      .ecliptic.longitude_deg,
+                                  1e-12);
+                        if (!ok) {
+                            std::puts(
+                                "western sidereal chart mismatch");
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     const auto primary =
                         qizheng::western::primary_directions(
                             *natal);

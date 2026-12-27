@@ -111,3 +111,10 @@ ayanamsa 的历史体系很多，定义历元与进动模型也不完全一致�
 - 章动使用本仓库既有的 IAU 2000B 实现与星历/时间转换一致的模型。本
   仓库按公开定义自行设计锚点表与换算 API，不复制其代码、数据表、字符
   串表或软件资源；其他 ayanamsa 体系与恒星黄道盘种接入不在本轮范围内。
+
+## 后续
+
+- `Chart` 恒星黄道化由
+  [ADR-0231](0231-western-sidereal-chart.md) 的
+  `western::sidereal_chart` 提供；本 ADR 的 ayanamsa 与黄经换算 API
+  不变。

@@ -180,8 +180,25 @@ Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
   自定义锚点或恒星宫头算法。见
   [ADR-0216](adr/0216-ayanamsa-sidereal-zodiac.md)。
 
-恒星黄道目前只有上述独立领域 API，尚未接入 `Chart`、宫头/角度、相位、
-盘种、应用界面或 LAP；既有盘仍只用热带黄道。
+`qizheng::western::sidereal_chart(chart, system, kind)` 将热带 `Chart`
+转换为恒星黄道盘，结果 `SiderealChart` 保存转换后的 `chart`、实际
+`system`/`kind`、`ayanamsa_deg` 与 ayanamsa 在 TT ±0.5 天的中心差分
+速率 `ayanamsa_speed_deg_per_day`：
+
+- 以 `chart.request.jd_tt` 求 ayanamsa；`True` 适用于真黄道/真春分点
+  （`build_chart` 输出），`Mean` 适用于平黄道输入；
+- 十曜视黄经、星座/度数、上升/中天与十二宫宫头换算为
+  `normalize(tropical - ayanamsa)`；星体视黄经速度减去 ayanamsa 速率
+  并按新速度重算 `retrograde`；黄纬与落宫保留；
+- `Chart::request`、`Chart::orientation` 与 `Chart::aspects` 不变（相位
+  角距不随整体平移改变）；传入的 `Chart` 不被修改；
+- 需要 `jd_tt`、十曜黄经/速度、上升/中天与十二宫宫头有限，`system`/
+  `kind` 已定义；不调用星历、不重新对 provider 做中心差分；不包含
+  `ChartOptions`/`build_chart` 恒星模式、界面/LAP 开关、固定恒星接入、
+  其他盘种恒星化或其他 ayanamsa 体系。见
+  [ADR-0231](adr/0231-western-sidereal-chart.md)。
+
+`build_chart` 本身仍只输出热带盘；应用界面与 LAP 尚未提供恒星开关。
 
 ### 本命盘领域
 
@@ -2305,7 +2322,12 @@ const double sidereal_sun =
         chart.bodies[0].ecliptic.longitude_deg, jd_tt,
         qizheng::AyanamsaSystem::Lahiri,
         qizheng::AyanamsaKind::True);
-// 只做黄经换算；恒星黄道尚未接入 Chart 或盘种。
+// 单独的黄经换算；把整张 Chart 转为恒星黄道见下方。
+const auto sidereal =
+    *qizheng::western::sidereal_chart(
+        chart, qizheng::AyanamsaSystem::Lahiri,
+        qizheng::AyanamsaKind::True);
+// sidereal.chart 为恒星黄道 Chart；相位与落宫保持不变。
 
 // 重置盘：保持本命时刻与选项，仅更换地点；上升/中天/宫头与落宫重算。
 const qizheng::GeoLocation new_location{40.7128, -74.0060};
@@ -2645,6 +2667,11 @@ const qizheng::western::Chart marks_a =
     非法 TT/黄经/枚举错误路径；
   - 真实 DE440s 核对本命 TT 的真/平 ayanamsa 与 GAST−GMST 推出的章动
     一致，并对本命太阳视黄经做热带↔恒星换算往返。
+  - 恒星黄道化 `Chart`（ADR-0231）：桩盘核对 Lahiri/Mean 的十曜黄经、
+    星座/度数、速度与逆行重算、黄纬与落宫保留、上升/中天与十二宫头、
+    相位与请求不变、源 `Chart` 不变；Fagan/Bradley/True 已知章动时刻；
+    非有限输入与非法枚举错误。真实 DE440s 以 Lahiri/True 逐项核对并
+    以 `sidereal_longitude_deg` 交叉核对。
 - 同一测试还使用桩 provider 的十曜固定视位置与速度：
   - 核对十曜顺序、经度、速度、逆行、星座/度数与宫位；
   - 用 2025-08-01、北京 Placidus 盘核对上/中天与宫头，并覆盖全部五类
@@ -3426,9 +3453,11 @@ const qizheng::western::Chart marks_a =
   应用三限盘种、页面与更多时间键变体；
 - 更多少见宫制；
 - 恒星黄道/ayanamsa 已有独立领域 API（ADR-0216：Fagan/Bradley 与
-  Lahiri 的平/真 ayanamsa、双向黄经换算），但尚未接入 `Chart`、宫头/
-  角度、盘种、应用界面或 LAP；其他 ayanamsa 体系与星位定义动态
-  ayanamsa 仍未实现；
+  Lahiri 的平/真 ayanamsa、双向黄经换算），并已提供
+  `sidereal_chart` 将热带 `Chart` 转为恒星盘（ADR-0231：十曜黄经、
+  星座、速度、上升/中天与宫头；相位/落宫保留），但尚未接入
+  `ChartOptions`/`build_chart` 恒星模式、盘种、应用界面或 LAP；其他
+  ayanamsa 体系与星位定义动态 ayanamsa 仍未实现；
 - 应用输入面板的宫制选择器仍只有 Placidus/整宫制；领域已支持的新增
   宫制尚未接入界面或 LAP；
 - 福点不进入相位、宫位或速度表；太阳弧方向层与组合盘两张源盘各自的
