@@ -1641,7 +1641,11 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
   判断分离与入相：若月亮仍在上一相位的共同半容许度内，或在下一次
   相位进入共同容许度时仍在当前星座内（精确可在离开星座后），即判
   非空亡；该模型不使用后 12° 首十度规则，也不使用两个月亮容许度
-  选项。`void_of_course_model_name` 返回“精确成相”“Lilly 容许度”
+  选项。`LillyMoiety` 的星体容许度默认取 Lilly 表，可由
+  `VoidOfCourseOptions::lilly_body_orbs_deg` 逐星覆写（默认日 15、月 12、
+  水 7、金 7、火 8、木 9、土 9、三王 0；每项须有限、非负且 <180°），
+  月亮或某星为 0 时该星不参与 moiety 匹配；只影响 `LillyMoiety`。
+  `void_of_course_model_name` 返回“精确成相”“Lilly 容许度”
   “Lilly 分离容许度”“Lilly 半容许度”；
 - 只使用 `Chart` 中月亮与参与星体的黄经和当前黄经速度，按恒定速度
   线性推算；`VoidOfCourseResult` 保存范围、口径、是否空亡、月亮黄经
@@ -1659,15 +1663,18 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
   的后 12° 口径或 `LillyMoiety` 的入相口径下可能为真；
 - 要求月亮与所选范围星体齐全、黄经与速度有限，月亮速度严格大于 0；
   `moon_applying_orb_deg` 与 `moon_separating_orb_deg` 须有限、非负且
-  小于 180°；不读取上升/中天、宫头、角度、地点、`Chart::aspects`、
+  小于 180°；`lilly_body_orbs_deg` 每项也须有限、非负且小于 180°；
+  不读取上升/中天、宫头、角度、地点、`Chart::aspects`、
   黄纬或地球定向，不调用星历、不修改 `Chart`；
 - 8.5° 分离与共同半容许度由 `LillySeparating`/`LillyMoiety` 提供；
-  `LillyMoiety` 的星体容许度为固定 Lilly 默认值，不提供逐星覆写。
+  `LillyMoiety` 的星体容许度默认为 Lilly 表，可由
+  `lilly_body_orbs_deg` 逐星覆写（默认值不变，只影响 `LillyMoiety`）。
   不包含四星座改变空亡判定、次相位、交点/莉莉丝、解释文本或页面/
   LAP；Lilly 容许度变体是公开解释之一，不是唯一口径。见
   [ADR-0218](adr/0218-western-void-of-course-moon.md)、
-  [ADR-0228](adr/0228-western-void-of-course-lilly-orb.md) 与
-  [ADR-0249](adr/0249-western-void-of-course-moiety.md)。
+  [ADR-0228](adr/0228-western-void-of-course-lilly-orb.md)、
+  [ADR-0249](adr/0249-western-void-of-course-moiety.md) 与
+  [ADR-0305](adr/0305-western-void-of-course-lilly-body-orb-override.md)。
 
 ### 喜乐宫与昼夜宗派（Planetary Joys and Sect）
 
@@ -4599,6 +4606,10 @@ const qizheng::western::Chart marks_a =
   - 真实 DE440s 对真实盘与月亮 117° 构造盘、传统/现代两范围分别独立
     重算两个新模型的 `next_aspect`、`previous_aspect`、天数、离开星座
     标记与空亡判定。
+  - 逐星容许度覆写（ADR-0305）：同一 8.5° 分离桩盘把太阳 Lilly 容许度
+    改为 0（共同半容许度 6°）或月亮改为 1°（共同 8°）后
+    `LillyMoiety` 判空亡且无 `previous_aspect`；只把水星改为 0 时结果
+    不变；负值、180° 与 NaN 的逐星容许度返回错误。
 - 喜乐宫与宗派（ADR-0219）：
   - 桩盘核对九宫表、七曜喜乐宫实际落宫、全部不喜乐与第 9 宫头边界；
     修改 GMST/地点/角度/速度/缓存宫位不改变喜乐结果；缺星、非有限
@@ -5230,7 +5241,8 @@ const qizheng::western::Chart marks_a =
   推算离开星座前的托勒密入相），并由 ADR-0228 追加 Lilly 容许度变体
   （后 12°、12.5° 应用容许度、另一星座首十度；四星座仅作标记）；
   ADR-0249 再追加 `LillySeparating`（8.5° 分离容许度）与 `LillyMoiety`
-  （Lilly 共同半容许度）两个模型及 `previous_aspect`；喜乐宫与昼夜宗派另有独立领域 API
+  （Lilly 共同半容许度）两个模型及 `previous_aspect`；ADR-0305 再为
+  `LillyMoiety` 追加逐星容许度覆盖 `lilly_body_orbs_deg`（默认 Lilly 表）；喜乐宫与昼夜宗派另有独立领域 API
   （ADR-0219：常见喜乐表、按太阳高度判昼夜、水星为共）；宗派半球与
   hayz 另有独立领域 API（ADR-0221：al-Biruni 口径的 halb 与按行星
   自身性别的 hayz，水星中性不判定）；行星黄经相位（oriental/

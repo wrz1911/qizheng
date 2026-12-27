@@ -333,6 +333,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋月空亡：新增 `VoidOfCourseScope`、`VoidOfCourseOptions`、`VoidOfCourseAspect`、`VoidOfCourseResult`、`void_of_course_scope_name` 与 `void_of_course_moon`；按月亮离开当前星座前是否还有托勒密入相判定，传统范围为七古典行星、现代范围含三王；用当前黄经速度线性推算未来精确相位，不读取宫头/角度/容许度/相位表；不改 `Chart`、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0218](docs/adr/0218-western-void-of-course-moon.md)；
 - [x] 西洋月空亡 Lilly 容许度变体：新增 `VoidOfCourseModel`（`Perfection`/`LillyOrb`）与 `void_of_course_model_name`；`VoidOfCourseOptions` 追加 `model`、`moon_applying_orb_deg`（默认 12.5°，须有限、非负且 <180°）；`VoidOfCourseResult` 追加 `model`、`next_aspect_after_sign_exit`、`sign_mitigation`；`LillyOrb` 在月亮星座后 12°（星座内 ≥18°）且无离开星座前精确相位时，若 12.5° 应用容许度内对另一星座首十度行星有应用相位则非空亡，前 18° 仍按精确成相；四星座只作标记，不改变判定；不含 8.5° 分离条件、moiety、次相位或交点；不调用星历、不修改 `Chart`；桩与真实 DE440s 测试；见 [ADR-0228](docs/adr/0228-western-void-of-course-lilly-orb.md)；
 - [x] 西洋月空亡分离与半容许度模型：`VoidOfCourseModel` 追加 `LillySeparating` 与 `LillyMoiety`；`VoidOfCourseOptions` 追加 `moon_separating_orb_deg`（默认 8.5°，须有限、非负且 <180°）；`VoidOfCourseResult` 追加 `previous_aspect`；`LillySeparating` 在 `LillyOrb` 上增加 8.5° 分离容许度条件，`LillyMoiety` 以 Lilly 七政容许度的共同半容许度判断分离与入相（入相以离开星座前进入容许度为准，不使用后 12° 首十度规则）；新模型满足 `void_of_course = !next_aspect && !previous_aspect`，旧模型结果与名称不变；不改 `Chart`、盘种、界面或 LAP；桩与真实 DE440s 测试；见 [ADR-0249](docs/adr/0249-western-void-of-course-moiety.md)；
+- [x] 西洋月空亡逐星容许度覆写：`VoidOfCourseOptions` 末尾追加 `lilly_body_orbs_deg`（`std::array<double, kBodyCount>`，按 `kBodyOrder`，默认 Lilly 七政表 日 15/月 12/水 7/金 7/火 8/木 9/土 9、三王 0）；`void_of_course_moon` 校验每项有限、非负且 <180° 并只在 `VoidOfCourseModel::LillyMoiety` 使用，月亮或某星为 0 时不参与 moiety 匹配；其余模型与默认结果不变；不改 `Chart`、星历、盘种、界面或 LAP；桩测试；见 [ADR-0305](docs/adr/0305-western-void-of-course-lilly-body-orb-override.md)；
 - [x] 西洋喜乐宫与昼夜宗派：新增 `PlanetaryJoy`、`PlanetaryJoySet`、`planetary_joy_house`、`planetary_joys` 与 `ChartSect`、`SectMembership`、`SectStatus`、`PlanetarySect`、`SectSet`、`chart_sect_name`、`sect_membership_name`、`sect_status_name`、`planetary_sects`；喜乐表为日 9/月 3/水 1/金 5/火 6/木 11/土 12，实际落宫由宫头与黄经重算；宗派按太阳几何高度判昼夜，水星为共；不读取速度/黄纬/角度/相位，不调用星历、不修改 `Chart`、宫位/相位、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0219](docs/adr/0219-western-planetary-joys-and-sect.md)；
 - [x] 西洋宗派半球与 hayz：新增 `PlanetaryGender`、`PlanetaryHayz`、`HayzSet` 与 `planetary_hayz`；按 al-Biruni 口径分别判定 halb（昼生星昼盘在上/夜盘在下，夜生星相反）与 hayz（halb 且所在星座性别与行星自身性别一致）；行星高度由黄经/黄纬与当地几何求，水星中性不判定；未接入盘面或 LAP；桩与真实 DE440s 测试；见 [ADR-0221](docs/adr/0221-western-halb-hayz.md)；
 - [x] 西洋行星黄经相位（oriental/occidental）：新增 `PlanetaryPhaseKind`（东出/西入/未定）、`PlanetaryPhase`、`PlanetaryPhaseSet`、`planetary_phase_kind_name`、`planetary_phase_at` 与 `planetary_phases`；只对水、金、火、木、土按“行星→太阳顺行角距”判定东出（<180°）/西入（>180°），合/冲边界 1e-12° 内未定；不读取速度/黄纬/宫头/角度/地点/相位，不调用星历、不修改 `Chart`、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0222](docs/adr/0222-western-planetary-phases.md)；
@@ -603,8 +604,9 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::void_of_course_moon(chart, options)`：求月亮离开
   当前星座前是否仍有托勒密入相；范围可选传统/现代，口径可选精确成相、
-  Lilly 容许度、8.5° 分离容许度或 Lilly 半容许度（moiety）；不写入
-  `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
+  Lilly 容许度、8.5° 分离容许度或 Lilly 半容许度（moiety）；
+  `options.lilly_body_orbs_deg` 可覆写 `LillyMoiety` 的逐星容许度（默认
+  Lilly 表）；不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::planetary_joys(chart)`：求七古典行星的传统喜乐宫
   与实际落宫；`planetary_joy_house` 返回对应宫号；
 - `qizheng::western::planetary_sects(chart)`：求本命昼夜宗派与七曜
@@ -1273,6 +1275,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0302](docs/adr/0302-western-hourly-profections.md)：西洋小限时度（等分时度）
 - [ADR-0303](docs/adr/0303-western-quintile-septile-triangles.md)：西洋相位格局之五分相三角与七分相三角
 - [ADR-0304](docs/adr/0304-western-zodiacal-releasing-trine-loosing-bond.md)：黄道释放 LB 的“向三角宫位”跳转变体
+- [ADR-0305](docs/adr/0305-western-void-of-course-lilly-body-orb-override.md)：西洋月空亡 Lilly 半容许度的逐星容许度覆写
 - [ADR-0297](docs/adr/0297-western-aspect-patterns-with-lunar-points.md)：西洋相位格局的月球虚点参与
 - [ADR-0171](docs/adr/0171-western-aspect-patterns.md)：西洋相位格局基础
 - [ADR-0172](docs/adr/0172-western-planetary-hours.md)：太阳出没与行星时

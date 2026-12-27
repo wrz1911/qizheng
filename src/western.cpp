@@ -6701,13 +6701,6 @@ constexpr std::array<double, 8> kVocAspectTargets = {
     0.0, 60.0, 90.0, 120.0, 180.0, 240.0, 270.0, 300.0,
 };
 
-// 与 PhasedAspectOptions 默认一致的 Lilly 七政容许度（日、月、水、金、
-// 火、木、土；三王为 0，不参与 moiety 匹配）。
-constexpr std::array<double, kBodyCount> kVocLillyBodyOrbs = {
-    15.0, 12.0, 7.0, 7.0, 8.0,
-    9.0,  9.0,  0.0, 0.0, 0.0,
-};
-
 [[nodiscard]] AspectKind voc_aspect_kind(
     double target_deg) noexcept {
     switch (static_cast<int>(target_deg)) {
@@ -6805,6 +6798,17 @@ void_of_course_moon(const Chart& chart,
             "finite, non-negative and less than 180 "
             "degrees");
     }
+    for (const double body_orb :
+         options.lilly_body_orbs_deg) {
+        if (!std::isfinite(body_orb) ||
+            body_orb < 0.0 ||
+            !(body_orb < 180.0)) {
+            return std::unexpected(
+                "void of course lilly body orbs must be "
+                "finite, non-negative and less than 180 "
+                "degrees");
+        }
+    }
     const BodyPosition* moon =
         find_chart_body(chart, Body::Moon);
     if (moon == nullptr) {
@@ -6854,7 +6858,8 @@ void_of_course_moon(const Chart& chart,
         options.model == VoidOfCourseModel::LillySeparating;
     const bool lilly_moiety =
         options.model == VoidOfCourseModel::LillyMoiety;
-    const double moon_lilly_orb = kVocLillyBodyOrbs[1];
+    const double moon_lilly_orb =
+        options.lilly_body_orbs_deg[1];
 
     VoidOfCourseResult result;
     result.scope = options.scope;
@@ -6887,7 +6892,7 @@ void_of_course_moon(const Chart& chart,
                 " longitude and speed");
         }
         const double body_lilly_orb =
-            kVocLillyBodyOrbs[
+            options.lilly_body_orbs_deg[
                 static_cast<std::size_t>(body)];
         const double joint_moiety =
             lilly_moiety && moon_lilly_orb > 0.0 &&

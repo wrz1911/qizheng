@@ -32452,6 +32452,58 @@ int main() {
                   separating_far->void_of_course,
               "void of course moiety far boundary mismatch");
 
+        VoidOfCourseOptions moiety_sun_override =
+            moiety_options;
+        moiety_sun_override.lilly_body_orbs_deg[0] = 0.0;
+        const auto moiety_sun_override_result =
+            qizheng::western::void_of_course_moon(
+                sep_85_chart, moiety_sun_override);
+        check(moiety_sun_override_result &&
+                  moiety_sun_override_result->void_of_course &&
+                  !moiety_sun_override_result->previous_aspect,
+              "void of course lilly body override sun "
+              "mismatch");
+        VoidOfCourseOptions moiety_moon_override =
+            moiety_options;
+        moiety_moon_override.lilly_body_orbs_deg[1] = 1.0;
+        const auto moiety_moon_override_result =
+            qizheng::western::void_of_course_moon(
+                sep_85_chart, moiety_moon_override);
+        check(moiety_moon_override_result &&
+                  moiety_moon_override_result->void_of_course &&
+                  !moiety_moon_override_result->previous_aspect,
+              "void of course lilly body override moon "
+              "mismatch");
+        VoidOfCourseOptions moiety_unrelated_override =
+            moiety_options;
+        moiety_unrelated_override.lilly_body_orbs_deg[2] = 0.0;
+        const auto moiety_unrelated_result =
+            qizheng::western::void_of_course_moon(
+                sep_85_chart, moiety_unrelated_override);
+        check(moiety_unrelated_result &&
+                  !moiety_unrelated_result->void_of_course &&
+                  moiety_unrelated_result->previous_aspect &&
+                  moiety_unrelated_result->previous_aspect->body ==
+                      Body::Sun,
+              "void of course lilly body override unrelated "
+              "mismatch");
+        VoidOfCourseOptions bad_body_orb = moiety_options;
+        bad_body_orb.lilly_body_orbs_deg[0] = -1.0;
+        failures += expect_error(
+            "void of course negative lilly body orb",
+            qizheng::western::void_of_course_moon(
+                sep_85_chart, bad_body_orb));
+        bad_body_orb.lilly_body_orbs_deg[0] = 180.0;
+        failures += expect_error(
+            "void of course lilly body orb 180",
+            qizheng::western::void_of_course_moon(
+                sep_85_chart, bad_body_orb));
+        bad_body_orb.lilly_body_orbs_deg[0] = std::nan("");
+        failures += expect_error(
+            "void of course non-finite lilly body orb",
+            qizheng::western::void_of_course_moon(
+                sep_85_chart, bad_body_orb));
+
         const auto sep_lilly =
             qizheng::western::void_of_course_moon(
                 lilly_chart, separating_options);

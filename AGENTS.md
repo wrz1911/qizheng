@@ -830,6 +830,15 @@ ctest --test-dir build-app --output-on-failure
   `LillyOrb` 的结果、名称及 `previous_aspect` 为空不变；不调用星历、
   不修改 `Chart`、盘种、界面或 LAP；桩与真实 DE440s 测试；见
   [ADR-0249](docs/adr/0249-western-void-of-course-moiety.md)；
+- 已实现西洋月空亡 Lilly 半容许度逐星容许度覆写：`VoidOfCourseOptions`
+  末尾追加 `std::array<double, kBodyCount> lilly_body_orbs_deg`（按
+  `kBodyOrder`，默认 Lilly 七政表 日 15/月 12/水 7/金 7/火 8/木 9/
+  土 9，三王 0）；`void_of_course_moon` 在计算前校验每项有限、非负且
+  <180°（否则 `void of course lilly body orbs ...` 错误），并只在
+  `LillyMoiety` 中采用；月亮或某星为 0 时不参与 moiety 匹配；
+  `LillyOrb`/`LillySeparating`/`Perfection` 不受影响；默认结果与既有
+  测试不变；不修改 `Chart`、星历、盘种、界面或 LAP；见
+  [ADR-0305](docs/adr/0305-western-void-of-course-lilly-body-orb-override.md)；
 - 已实现西洋古典喜乐宫与昼夜宗派：新增 `PlanetaryJoy`、
   `PlanetaryJoySet`、`planetary_joy_house`、`planetary_joys` 与
   `ChartSect`、`SectMembership`、`SectStatus`、`PlanetarySect`、
@@ -2613,7 +2622,9 @@ ctest --test-dir build-app --output-on-failure
   托勒密入相），并由 ADR-0228 追加 Lilly 容许度变体（后 12°、12.5° 应用
   容许度、另一星座首十度；四星座仅作标记）；ADR-0249 再追加
   `LillySeparating`（8.5° 分离容许度）与 `LillyMoiety`（Lilly 共同
-  半容许度）两个模型及 `previous_aspect`；喜乐宫与昼夜宗派另有独立
+  半容许度）两个模型及 `previous_aspect`；ADR-0305 再为 `LillyMoiety`
+  追加逐星容许度覆盖 `lilly_body_orbs_deg`（默认 Lilly 表）；喜乐宫与
+  昼夜宗派另有独立
   领域 API（ADR-0219：常见
   喜乐表与按太阳几何高度的宗派，水星为共）；宗派半球与 hayz 另有独立
   领域 API（ADR-0221：al-Biruni 口径的 halb 与按行星自身性别的 hayz，
@@ -2803,6 +2814,15 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋月空亡 Lilly 半容许度逐星容许度覆写（2026-12-27，已实现）**：
+  缺口第 18 域仍记“月空亡其他历史变体（逐星容许度覆写、其他作者差异
+  等）”。本轮为 `LillyMoiety` 增加 `lilly_body_orbs_deg` 逐星覆盖，
+  默认即既有 Lilly 七政表（日 15/月 12/水 7/金 7/火 8/木 9/土 9，
+  三王 0），每项校验有限、非负且 <180°，只在 `LillyMoiety` 使用。
+  验证：桩盘太阳/月亮覆写后 8.5° 分离由非空亡转空亡、只改水星不变、
+  负值/180°/NaN 报错；三套构建零告警、CTest 19/19、20/20、20/20、
+  LAP 通过、文档链接无缺失。见
+  [ADR-0305](docs/adr/0305-western-void-of-course-lilly-body-orb-override.md)。
 - **黄道释放 LB 向三角宫位变体（2026-12-27，已实现）**：
   缺口第 14 域仍记“其他同宫变体与其他变体未实现”。公开整理
   （Hellenistic timing techniques 引 Valens《Anthology》IV.4：“some

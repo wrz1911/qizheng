@@ -2762,6 +2762,15 @@ struct VoidOfCourseOptions {
     /// `LillySeparating` 的月亮分离容许度（度）；须有限、非负且
     /// <180°。默认 8.5°，来源页面给出的 Lilly 月亮分离容许度。
     double moon_separating_orb_deg = 8.5;
+    /// `LillyMoiety` 的逐星 Lilly 容许度覆盖，顺序按 `kBodyOrder`
+    /// （日、月、水、金、火、木、土、天王、海王、冥王）；默认与 Lilly
+    /// 七政容许度一致：日 15、月 12、水 7、金 7、火 8、木 9、土 9，
+    /// 三王 0。每项须有限、非负且小于 180°；月亮或某星为 0 时不参与
+    /// 该星的半数容许度匹配。只影响 `VoidOfCourseModel::LillyMoiety`。
+    std::array<double, kBodyCount> lilly_body_orbs_deg = {
+        15.0, 12.0, 7.0, 7.0, 8.0,
+        9.0,  9.0,  0.0, 0.0, 0.0,
+    };
 };
 
 /// 月亮离开本星座前仍会入相的某个托勒密相位。
