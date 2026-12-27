@@ -18151,6 +18151,176 @@ int main() {
                 0.0, 23.4, 90.0));
     }
 
+    {
+        using qizheng::western::GauquelinSectorSet;
+        bool gauquelin_ok = true;
+        for (const double last : {0.0, 100.0, 210.0}) {
+            for (const double eps : {23.4, 10.0}) {
+                for (const double lat :
+                     {0.0, 40.0, -30.0}) {
+                    const auto sectors =
+                        qizheng::western::gauquelin_sectors(
+                            last, eps, lat);
+                    const auto axes =
+                        qizheng::western::angles(
+                            last, eps, lat);
+                    const auto placidus =
+                        qizheng::western::house_cusps(
+                            qizheng::western::HouseSystem::
+                                Placidus,
+                            last, eps, lat);
+                    if (!sectors || !axes || !placidus) {
+                        gauquelin_ok = false;
+                        continue;
+                    }
+                    if (!near_angle(
+                            sectors
+                                ->cusp_longitudes_deg[0],
+                            axes->ascendant_deg, 1e-9) ||
+                        !near_angle(
+                            sectors
+                                ->cusp_longitudes_deg[9],
+                            axes->midheaven_deg, 1e-9) ||
+                        !near_angle(
+                            sectors
+                                ->cusp_longitudes_deg[18],
+                            normalize_degrees(
+                                axes->ascendant_deg +
+                                180.0),
+                            1e-9) ||
+                        !near_angle(
+                            sectors
+                                ->cusp_longitudes_deg[27],
+                            normalize_degrees(
+                                axes->midheaven_deg +
+                                180.0),
+                            1e-9)) {
+                        gauquelin_ok = false;
+                    }
+                    constexpr std::array<
+                        std::pair<std::size_t,
+                                  std::size_t>,
+                        8>
+                        kPlacidusMatches = {{
+                            {3, 11},  {6, 10},
+                            {12, 8},  {15, 7},
+                            {21, 5},  {24, 4},
+                            {30, 2},  {33, 1},
+                        }};
+                    for (const auto& [gauquelin_index,
+                                      placidus_index] :
+                         kPlacidusMatches) {
+                        if (!near_angle(
+                                sectors
+                                    ->cusp_longitudes_deg
+                                        [gauquelin_index],
+                                placidus
+                                    ->cusp_longitudes_deg
+                                        [placidus_index],
+                                1e-9)) {
+                            gauquelin_ok = false;
+                        }
+                    }
+                    double total_width = 0.0;
+                    for (std::size_t index = 0;
+                         index < 36; ++index) {
+                        const double start =
+                            normalize_degrees(
+                                sectors
+                                    ->cusp_longitudes_deg
+                                        [index]);
+                        const double end =
+                            normalize_degrees(
+                                sectors
+                                    ->cusp_longitudes_deg
+                                        [(index + 1) %
+                                         36]);
+                        const double width =
+                            normalize_degrees(
+                                start - end);
+                        total_width += width;
+                        const auto at_start =
+                            qizheng::western::
+                                gauquelin_sector_of(
+                                    *sectors, start);
+                        const auto at_mid =
+                            qizheng::western::
+                                gauquelin_sector_of(
+                                    *sectors,
+                                    normalize_degrees(
+                                        start -
+                                        width * 0.5));
+                        const auto before_start =
+                            qizheng::western::
+                                gauquelin_sector_of(
+                                    *sectors,
+                                    normalize_degrees(
+                                        start + 1e-6));
+                        const auto after_start =
+                            qizheng::western::
+                                gauquelin_sector_of(
+                                    *sectors,
+                                    normalize_degrees(
+                                        start - 1e-6));
+                        const std::uint8_t sector =
+                            static_cast<std::uint8_t>(
+                                index + 1);
+                        const std::uint8_t previous =
+                            index == 0
+                                ? std::uint8_t{36}
+                                : static_cast<std::uint8_t>(
+                                      index);
+                        if (!(width > 0.0) ||
+                            !at_start ||
+                            *at_start != sector ||
+                            !at_mid ||
+                            *at_mid != sector ||
+                            !after_start ||
+                            *after_start != sector ||
+                            !before_start ||
+                            *before_start != previous) {
+                            gauquelin_ok = false;
+                        }
+                    }
+                    if (!near_abs(total_width, 360.0,
+                                  1e-6)) {
+                        gauquelin_ok = false;
+                    }
+                }
+            }
+        }
+        if (!gauquelin_ok) {
+            std::puts(
+                "Gauquelin sectors mismatch");
+            ++failures;
+        }
+        failures += expect_error(
+            "Gauquelin non-finite LAST",
+            qizheng::western::gauquelin_sectors(
+                std::nan(""), 23.4, 40.0));
+        failures += expect_error(
+            "Gauquelin invalid obliquity",
+            qizheng::western::gauquelin_sectors(
+                0.0, 0.0, 40.0));
+        failures += expect_error(
+            "Gauquelin invalid latitude",
+            qizheng::western::gauquelin_sectors(
+                0.0, 23.4, 90.0));
+        failures += expect_error(
+            "Gauquelin polar latitude",
+            qizheng::western::gauquelin_sectors(
+                0.0, 23.4, 89.0));
+        failures += expect_error(
+            "Gauquelin sector non-finite longitude",
+            qizheng::western::gauquelin_sector_of(
+                GauquelinSectorSet{}, std::nan("")));
+        GauquelinSectorSet bad_sectors{};
+        failures += expect_error(
+            "Gauquelin sector invalid cusps",
+            qizheng::western::gauquelin_sector_of(
+                bad_sectors, 0.0));
+    }
+
     constexpr std::array<std::string_view, 12> kSignNames = {
         "白羊", "金牛", "双子", "巨蟹", "狮子", "处女",
         "天秤", "天蝎", "射手", "摩羯", "水瓶", "双鱼",

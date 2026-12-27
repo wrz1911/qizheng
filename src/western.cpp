@@ -3113,6 +3113,164 @@ house_of_longitude(const HouseCusps& houses, double longitude_deg) {
         "longitude is not covered by the house cusps");
 }
 
+std::expected<GauquelinSectorSet, std::string>
+gauquelin_sectors(double local_apparent_sidereal_time_deg,
+                  double true_obliquity_deg,
+                  double latitude_deg) {
+    if (!valid_last(local_apparent_sidereal_time_deg)) {
+        return std::unexpected(
+            "gauquelin sectors: local apparent sidereal "
+            "time must be finite");
+    }
+    if (!valid_obliquity(true_obliquity_deg)) {
+        return std::unexpected(
+            "gauquelin sectors: true obliquity must be "
+            "in (0, 90) degrees");
+    }
+    if (!valid_latitude(latitude_deg)) {
+        return std::unexpected(
+            "gauquelin sectors: latitude must be in "
+            "(-90, 90) degrees");
+    }
+    const double ramc =
+        local_apparent_sidereal_time_deg * kPi / 180.0;
+    const double obliquity =
+        true_obliquity_deg * kPi / 180.0;
+    const double latitude = latitude_deg * kPi / 180.0;
+    const DegreeAngles axis =
+        degree_angles(local_apparent_sidereal_time_deg,
+                      true_obliquity_deg, latitude_deg);
+    const double ascendant =
+        normalize_degrees(axis.ascendant);
+    const double midheaven =
+        normalize_degrees(axis.midheaven);
+    GauquelinSectorSet result;
+    const auto first_quadrant_point =
+        [&](int k)
+        -> std::expected<double, std::string> {
+        return placidus_cusp(
+            ramc, obliquity, latitude,
+            static_cast<double>(k) / 9.0, 0.0);
+    };
+    const auto second_quadrant_point =
+        [&](int k)
+        -> std::expected<double, std::string> {
+        return placidus_cusp(
+            ramc, obliquity, latitude,
+            1.0 - static_cast<double>(k) / 9.0,
+            20.0 * static_cast<double>(k));
+    };
+    const auto wrap_error =
+        [](const std::string& message) {
+        return std::unexpected(
+            "gauquelin sectors: " + message);
+    };
+
+    result.cusp_longitudes_deg[0] = ascendant;
+    for (int index = 1; index <= 8; ++index) {
+        const auto cusp = first_quadrant_point(9 - index);
+        if (!cusp) {
+            return wrap_error(cusp.error());
+        }
+        result.cusp_longitudes_deg[index] = *cusp;
+    }
+    result.cusp_longitudes_deg[9] = midheaven;
+    for (int index = 10; index <= 18; ++index) {
+        const auto cusp =
+            second_quadrant_point(18 - index);
+        if (!cusp) {
+            return wrap_error(cusp.error());
+        }
+        result.cusp_longitudes_deg[index] =
+            normalize_degrees(*cusp + 180.0);
+    }
+    for (int index = 19; index <= 27; ++index) {
+        const auto cusp =
+            first_quadrant_point(27 - index);
+        if (!cusp) {
+            return wrap_error(cusp.error());
+        }
+        result.cusp_longitudes_deg[index] =
+            normalize_degrees(*cusp + 180.0);
+    }
+    for (int index = 28; index <= 35; ++index) {
+        const auto cusp =
+            second_quadrant_point(36 - index);
+        if (!cusp) {
+            return wrap_error(cusp.error());
+        }
+        result.cusp_longitudes_deg[index] = *cusp;
+    }
+
+    double total_width = 0.0;
+    for (std::size_t index = 0;
+         index < result.cusp_longitudes_deg.size();
+         ++index) {
+        const double start = normalize_degrees(
+            result.cusp_longitudes_deg[index]);
+        const double end = normalize_degrees(
+            result.cusp_longitudes_deg[
+                (index + 1) %
+                result.cusp_longitudes_deg.size()]);
+        const double width =
+            normalize_degrees(start - end);
+        if (!(width > 0.0) || !std::isfinite(width)) {
+            return wrap_error(
+                "adjacent cusps coincide");
+        }
+        total_width += width;
+    }
+    if (std::abs(total_width - 360.0) > 1e-6) {
+        return wrap_error(
+            "sectors do not cover the ecliptic");
+    }
+    return result;
+}
+
+std::expected<std::uint8_t, std::string>
+gauquelin_sector_of(const GauquelinSectorSet& sectors,
+                    double longitude_deg) {
+    for (const double cusp :
+         sectors.cusp_longitudes_deg) {
+        if (!std::isfinite(cusp)) {
+            return std::unexpected(
+                "gauquelin sectors: cusps must be "
+                "finite");
+        }
+    }
+    if (!std::isfinite(longitude_deg)) {
+        return std::unexpected(
+            "gauquelin sectors: longitude must be "
+            "finite");
+    }
+    const double longitude =
+        normalize_degrees(longitude_deg);
+    for (std::size_t index = 0;
+         index < sectors.cusp_longitudes_deg.size();
+         ++index) {
+        const double start = normalize_degrees(
+            sectors.cusp_longitudes_deg[index]);
+        const double end = normalize_degrees(
+            sectors.cusp_longitudes_deg[
+                (index + 1) %
+                sectors.cusp_longitudes_deg.size()]);
+        const double width =
+            normalize_degrees(start - end);
+        if (!(width > 0.0) || !std::isfinite(width)) {
+            continue;
+        }
+        const double delta =
+            normalize_degrees(start - longitude);
+        if (delta < width) {
+            return static_cast<std::uint8_t>(
+                index + 1);
+        }
+    }
+    return std::unexpected(
+        "longitude is not covered by the Gauquelin "
+        "sectors");
+}
+
 std::expected<Chart, std::string>
 build_chart(const EphemerisProvider& provider,
             const ChartRequest& request) {

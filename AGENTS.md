@@ -554,7 +554,9 @@ ctest --test-dir build-app --output-on-failure
   （Placidus、整宫制、Porphyry、Equal、Alcabitius、Campanus、
   Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric、Vehlow、Meridian、
   Pullen SD、Pullen SR、Sripati、Krusinski、Savard-A、Carter Poli-Equatorial、
-  APC、Natural Gradient 二十一种宫制；应用输入面板目前仍只提供 Placidus/整宫制）；
+  APC、Natural Gradient 二十一种宫制；另有高奎林 36 扇区领域 API
+  （ADR-0287，1=上升/10=中天/19=下降/28=天底，每象限 Placidus 半弧
+  九分，非 `HouseSystem`）；应用输入面板目前仍只提供 Placidus/整宫制）；
   天王/海王/冥王视位置参照已加入
   `qizheng.jpl`；测试见 `qizheng.western` 与
   [docs/WESTERN.md](docs/WESTERN.md)；
@@ -1240,6 +1242,21 @@ ctest --test-dir build-app --output-on-failure
   恒为 0..330 与 `house_of_longitude` 的 0°/30°/359°→1/2/12 宫；非有限
   LAST、0° 交角、90° 纬度报错；见
   [ADR-0281](docs/adr/0281-western-natural-gradient-house-system.md)；
+- 已实现西洋高奎林 36 扇区：新增 `GauquelinSectorSet`、
+  `gauquelin_sectors(last, obliquity, latitude)` 与
+  `gauquelin_sector_of(sectors, longitude)`；扇区 1 起于上升点、10 起于
+  中天、19 起于下降点、28 起于天底，每象限按 Placidus 比例半日弧九等分
+  （`q1(k) = placidus_cusp(..., k/9, 0°)`、`q2(k) = placidus_cusp(...,
+  1−k/9, 20k°)`，其余象限 +180°，与 Placidus 宫头同源），沿黄经递减
+  （日周运动）方向编号 1..36；扇区 s 覆盖 `cusp[s-1]` 到
+  `cusp[s % 36]` 的弧（起点属于该扇区）；校验相邻宽度为正且和为 360°；
+  输入校验同 `house_cusps`，高于 Placidus 可定义纬圈（如 89°N）返回错误，
+  不静默退化为等分口径；不修改 `HouseSystem`、`Chart`、既有宫制、界面或
+  LAP；测试（`western_test`）：LAST {0,100,210} × 交角 {23.4,10} × 纬度
+  {0,40,−30} 核对 4 轴、8 个 Placidus 宫头对应、宽度与扇区归属（起点/
+  中点/两侧 1e-6°），错误路径覆盖 LAST NaN、交角 0°、纬度 90°/89°N、
+  黄经 NaN 与全零边界；见
+  [ADR-0287](docs/adr/0287-western-gauquelin-sectors.md)；
 - 已实现西洋小限（Profections）领域：新增 `ProfectionRuler`、
   `ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、
   `ProfectionResult`、`profection_at` 与 `profection_ruler_name`；
@@ -2592,6 +2609,15 @@ ctest --test-dir build-app --output-on-failure
   −12°、恒星阈值 0° 与错误路径；三套构建零告警、CTest 18/18、19/19、
   19/19、LAP 通过、文档链接无缺失。见
   [ADR-0283](docs/adr/0283-western-fixed-star-heliacal-events.md)。
+- **西洋高奎林 36 扇区（2026-12-27，已实现）**：
+  缺口第 3 节“高奎林扇区/Gauquelin”原为“无”；公开定义把圆周分 36 扇区，
+  编号沿日周方向从上升点起（1=Asc、10=MC、19=Desc、28=IC），每象限
+  昼/夜半弧九分。实现复用 `placidus_cusp` 的九分推广（q1/q2 公式见
+  进度条目），不引入新数据或星历；不修改 `HouseSystem`、界面或 LAP。
+  验证：18 组 LAST/交角/纬度核对 4 轴、8 个 Placidus 宫头、宽度和 360°、
+  扇区归属（起点/中点/两侧）及错误路径；三套构建零告警、CTest 18/18、
+  19/19、19/19、LAP 通过、文档链接无缺失。见
+  [ADR-0287](docs/adr/0287-western-gauquelin-sectors.md)。
 - **西洋宫制 Natural Gradient（2026-12-27，已实现）**：
   缺口清单宫制剩余仍有少见宫制；Natural Gradient 有公开固定口径
   （白羊 0° 起等宫，每 30° 一宫）。边界：宫头固定 0..330、不依赖

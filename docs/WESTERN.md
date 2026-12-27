@@ -347,6 +347,29 @@ Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
 新增 Natural Gradient 的决定与验证见
 [ADR-0281](adr/0281-western-natural-gradient-house-system.md)。
 
+### 高奎林扇区（Gauquelin sectors）
+
+`qizheng/western.hpp`（`qizheng_core`）提供高奎林 36 扇区的边界与归属
+查询，不改变上面的二十一种宫制：
+
+- `GauquelinSectorSet { cusp_longitudes_deg[36] }` 按扇区 1..36 的起点
+  顺序给出边界黄经（[0,360)）：扇区 1 起于上升点、扇区 10 起于中天、
+  扇区 19 起于下降点、扇区 28 起于天底；
+- `gauquelin_sectors(LAST, true_obliquity, latitude)` 按 Placidus 比例
+  半日弧九等分构造每象限 9 个扇区：从 MC 到 ASC 取半日弧 k/9
+  （k=1..8）、从 ASC 到 IC 取夜半弧方向的九分（`1−k/9` 与偏移 `20k°`），
+  与 Placidus 宫头共用 `placidus_cusp`（扇区 4/7/13/16/22/25/31/34
+  分别对应 Placidus 12/11/9/8/6/5/3/2 宫）；输入 LAST 有限、交角
+  `(0,90)`、纬度 `(-90,90)`，高于 Placidus 可定义纬圈或相邻边界重合
+  时返回错误，不静默退化为等分口径；
+- `gauquelin_sector_of(sectors, longitude_deg)` 返回 1..36 的扇区号：
+  扇区 s 覆盖从 `cusp[s-1]` 沿黄经递减方向（图表顺时针、日周运动）到
+  `cusp[s % 36]` 的弧，起点属于该扇区、终点属于下一扇区；边界全部有限
+  且未覆盖时返回错误；
+- 只做 36 扇区边界与归属；不含高奎林扇区统计/分类（1–3、10–12 区）、
+  百分位、解释文本、应用界面或 LAP。见
+  [ADR-0287](adr/0287-western-gauquelin-sectors.md)。
+
 ### 恒星黄道与 ayanamsa
 
 `qizheng::ayanamsa_deg(jd_tt, system, kind)` 求恒星黄道与热带黄道的
@@ -3607,6 +3630,13 @@ const qizheng::western::Chart marks_a =
     0/40/−30/89 组合下核对 12 宫头恒为 0..330，`house_of_longitude` 将
     0°/30°/359° 判为 1/2/12 宫；非有限 LAST、0° 交角、90° 纬度报错；
   - 非法 UT1/TT、黄赤交角、纬度、未知宫制及 70°N Placidus 的错误路径；
+  - 高奎林 36 扇区（ADR-0287）：LAST {0,100,210} × 交角 {23.4,10} ×
+    纬度 {0,40,−30} 共 18 组，核对扇区起点 1/10/19/28 等于上升/中天/
+    下降/天底、8 个扇区起点与对应 Placidus 宫头一致（1e-9°）、36 个宽度
+    为正且和为 360°；对每个起点核对 `sector_of` 的起点/中点/两侧边界
+    归属（起点顺时针 1e-6° 属于该扇区、逆时针属于前一扇区，扇区 1 的
+    前一扇区为 36）；错误路径覆盖 LAST NaN、交角 0°、纬度 90°、89°N、
+    黄经 NaN 与全零边界；
   - `local_apparent_sidereal_time_deg` 的经纬度归一化。
   - ayanamsa（ADR-0216）：Lahiri 的 J2000 官方锚定值、Fagan/Bradley 的
     B1950 字面锚定与 J2000 公共值、P03 世纪进动、真值与

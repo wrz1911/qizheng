@@ -275,6 +275,38 @@ house_cusps(HouseSystem system,
 [[nodiscard]] std::expected<std::uint8_t, std::string>
 house_of_longitude(const HouseCusps& houses, double longitude_deg);
 
+/// 高奎林 36 扇区（Gauquelin sectors）的边界黄经。
+///
+/// `cusp_longitudes_deg` 按扇区 1..36 的起点顺序排列：`[0]` 为扇区 1 的
+/// 起点（上升点）、`[9]` 为扇区 10 的起点（中天）、`[18]` 为扇区 19 的
+/// 起点（下降点）、`[27]` 为扇区 28 的起点（天底）。扇区沿日周运动方向
+///（图表顺时针、黄经递减方向）由 1 到 36 编号：扇区 s 覆盖从
+/// `cusp_longitudes_deg[s-1]` 出发沿黄经递减方向到
+/// `cusp_longitudes_deg[s % 36]` 的弧；起点属于该扇区，终点不属于。
+struct GauquelinSectorSet {
+    std::array<double, 36> cusp_longitudes_deg{};
+};
+
+/// 由地方视恒星时、真黄赤交角与地理纬度求高奎林 36 扇区边界黄经。
+///
+/// 扇区 1 起于上升点、扇区 10 起于中天、扇区 19 起于下降点、扇区 28
+/// 起于天底；每象限按 Placidus 比例半日弧九等分（与 Placidus 宫头同一
+/// 构造）：从 MC 到 ASC 取半日弧 k/9、k = 1..8；从 ASC 到 IC 取夜半弧
+/// 方向的比例九分（`1 − k/9` 与偏移 `20k°`）。输入 LAST、真黄赤交角与
+/// 纬度先按公共校验检查；高于 Placidus 可定义纬圈或相邻边界重合时返回
+/// 错误，不静默退化为等分口径。不调用星历、不修改 `Chart`，不含扇区
+/// 归属函数 `gauquelin_sector_of` 以外的页面或 LAP。
+[[nodiscard]] std::expected<GauquelinSectorSet, std::string>
+gauquelin_sectors(double local_apparent_sidereal_time_deg,
+                  double true_obliquity_deg, double latitude_deg);
+
+/// 某黄经所在的高奎林扇区号（1..36）；边界黄经属于以它为起点的扇区。
+///
+/// 扇区边界须全部有限且相邻不重合；否则返回错误。
+[[nodiscard]] std::expected<std::uint8_t, std::string>
+gauquelin_sector_of(const GauquelinSectorSet& sectors,
+                    double longitude_deg);
+
 /// 恒星黄道输出选项；默认关闭，保持热带黄道。
 struct SiderealOptions {
     bool enabled = false;
