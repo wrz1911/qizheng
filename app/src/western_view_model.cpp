@@ -80,6 +80,8 @@ constexpr std::array<std::string_view, western::kBodyCount> kBodyShortNames =
         case western::HouseSystem::EqualMC: return "Equal(MC)";
         case western::HouseSystem::Morinus: return "Morinus";
         case western::HouseSystem::Topocentric: return "Topocentric";
+        case western::HouseSystem::Vehlow: return "Vehlow";
+        case western::HouseSystem::Meridian: return "Meridian";
     }
     return "未知";
 }

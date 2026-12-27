@@ -227,6 +227,14 @@ ctest --test-dir build-app --output-on-failure
   黄纬、相位表、地点或地球定向，不调用星历、不修改 `Chart`、既有小限
   API、盘种、界面或 LAP；桩与真实 DE440s 测试；见
   [ADR-0240](docs/adr/0240-western-medieval-profection-angle-aspects.md)；
+- 已实现西洋宫制 Vehlow 与 Meridian：`HouseSystem` 末尾追加 `Vehlow`
+  与 `Meridian`；`Vehlow` 为等宫变体，宫头 1 = 上升 − 15°、每宫 30°、
+  上升点位于第一宫中间；`Meridian`（Axial Rotation）把天赤道按赤经每
+  30° 等分，以 `λ=atan2(sinα, cosα·cosε)` 投影到黄道，宫头 10 为中天、
+  宫头 1 为赤道上升点，不依赖地理纬度；两者在 89°N 可计算；
+  `app/src/western_view_model.cpp` 仅补名称映射，界面选择器、LAP 与
+  截图不变；见
+  [ADR-0241](docs/adr/0241-western-vehlow-meridian-house-systems.md)；
 - 已导入 GoodStar `life-helpers.json`（CC BY 4.0）并实现恩、难查表：
   `HelperKind`（恩、难）、`HelperSet`、`helper_set`、`helper_name`；
   七政直接查表，四余随正曜继承（水→孛、木→炁、火→罗、土→计）；
@@ -491,8 +499,8 @@ ctest --test-dir build-app --output-on-failure
   `tt_jd_from_tdb`、`ut1_jd_from_tdb`、`western::angles` 与
   `western::house_cusps`
   （Placidus、整宫制、Porphyry、Equal、Alcabitius、Campanus、
-  Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric 十一种宫制；
-  应用输入面板目前仍只提供 Placidus/整宫制）；
+  Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric、Vehlow、Meridian
+  十三种宫制；应用输入面板目前仍只提供 Placidus/整宫制）；
   天王/海王/冥王视位置参照已加入
   `qizheng.jpl`；测试见 `qizheng.western` 与
   [docs/WESTERN.md](docs/WESTERN.md)；
@@ -1545,10 +1553,11 @@ ctest --test-dir build-app --output-on-failure
   已在领域补齐，
   输入时区/城市库仍
   待做；
-- 西洋宫制领域已支持 11 种：Placidus、整宫制、Porphyry、Equal、
-  Alcabitius、Campanus、Regiomontanus（ADR-0155）与 Koch、Equal(MC)、
-  Morinus、Topocentric（ADR-0157）；应用输入面板的宫制选择器仍只有
-  Placidus/整宫制；更多少见宫制尚未实现；恒星黄道 ayanamsa 已有独立
+- 西洋宫制领域已支持 13 种：Placidus、整宫制、Porphyry、Equal、
+  Alcabitius、Campanus、Regiomontanus（ADR-0155）、Koch、Equal(MC)、
+  Morinus、Topocentric（ADR-0157）与 Vehlow、Meridian（ADR-0241）；
+  应用输入面板的宫制选择器仍只有 Placidus/整宫制；更多少见宫制尚未
+  实现；恒星黄道 ayanamsa 已有独立
   领域 API（ADR-0216），并已由 ADR-0231 的 `sidereal_chart` 将热带
   `Chart` 转为恒星盘（十曜、星座、速度、上升/中天与宫头；相位/落宫
   保留），并以 ADR-0232 的 `ChartOptions::sidereal` 接入 `build_chart`
@@ -1841,6 +1850,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋宫制 Vehlow 与 Meridian（2026-12-27，已实现）**：
+  ADR-0155/0157 已支持 Placidus、整宫制、Porphyry、Equal、Alcabitius、
+  Campanus、Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric 共 11
+  种，缺口仍记“更多少见宫制”。公开说明中 Vehlow 是上升点位于第一宫
+  中间的等宫变体（宫头 1 = 上升 − 15°，每宫 30°），Meridian（Axial
+  Rotation）把天赤道从本地恒星时起每 30° 分十二段并以时圈投影到黄道
+  （宫头 10 为中天、宫头 1 为赤道上升点，不依赖纬度）。本轮新增
+  `HouseSystem::Vehlow` 与 `HouseSystem::Meridian`，在 `house_cusps`
+  中实现上述几何；以六组参考地点（J2000、北京、赤道、60°N、悉尼、
+  65°N）独立生成参考宫头并核对全部 12 宫头，另核对 Vehlow 的 30° 等分
+  与上升 15°、Meridian 与纬度无关及中天/天底一致、两者 89°N 可计算；
+  应用仅补名称映射，选择器、LAP 与截图不变。参考来源：
+  [libephemeris-core Vehlow 文档](https://docs.rs/libephemeris-core/1.0.0-beta.1/libephemeris_core/houses/fn.houses_vehlow.html)、
+  [公开宫位制说明](https://aminoapps.com/c/astrology42/page/item/house-systems/VoV3_K3FvI3jKY42aMlRwWmNJQqaVd8jEl#1)、
+  [Astrodienst 论坛存档](https://www.astro.com/forarch/pdf/1593564616.pdf)；
+  本仓库按公开定义自行实现，不复制其代码、数据表或资源。三套构建零
+  警告、CTest（18/18、19/19、19/19）与应用 LAP 启动/输入面板冒烟通过；
+  此前 29 条临时 LAP 脚本在重启后已被清理，本轮未逐条重跑；应用仅补
+  宫制名称映射，界面与截图未改动；本地 Markdown 链接无缺失。
 - **西洋中世纪小限上升/中天精确相位搜索（2026-12-27，已实现）**：
   ADR-0238 的连续度数小限精确相位搜索只覆盖本命七古典行星，并明确
   “上升/中天或其他点的相位”不在该轮范围。本轮沿用同一解析口径，
@@ -6316,4 +6344,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0238](docs/adr/0238-western-medieval-profection-aspects.md)
 - [ADR-0239](docs/adr/0239-western-medieval-profection-points.md)
 - [ADR-0240](docs/adr/0240-western-medieval-profection-angle-aspects.md)
+- [ADR-0241](docs/adr/0241-western-vehlow-meridian-house-systems.md)
 - [NOTICE.md](NOTICE.md)

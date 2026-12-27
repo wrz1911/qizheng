@@ -33,6 +33,8 @@ enum class HouseSystem : std::uint8_t {
     EqualMC,
     Morinus,
     Topocentric,
+    Vehlow,
+    Meridian,
 };
 
 /// 上升与中天的黄经。
@@ -47,7 +49,11 @@ struct Angles {
 /// Topocentric，宫头 1 与 10 分别是上升与中天；Equal 的第 1 宫头取上升但
 /// 第 10 宫头不保证与中天重合；整宫制的宫头是宫头所在星座的起点；
 /// Equal(MC) 的第 10 宫头取中天而第 1 宫头不保证与上升重合；
-/// Morinus 的宫头由天赤道投影得到，两者都不保证重合。
+/// Morinus 的宫头由天赤道投影得到，两者都不保证重合；Vehlow 是等宫
+/// 变体，上升点落在第一宫中间（宫头 1 = 上升 − 15°），每宫 30°；
+/// Meridian（Axial Rotation）把天赤道从本地恒星时起每 30° 分十二段并
+/// 以时圈投影到黄道，宫头 10 取中天、宫头 1 是赤道上升点，不保证与
+/// 真上升重合，且不依赖地理纬度。
 struct HouseCusps {
     std::array<double, kHouseCount> cusp_longitudes_deg{};
 };
@@ -227,7 +233,10 @@ angles(double local_apparent_sidereal_time_deg,
 /// Porphyry 把四象限黄道弧各三等分；Equal 以精确上升点起每 30° 一宫；
 /// Alcabitius 按上升点半日弧三等分后投影；Campanus 与 Regiomontanus
 /// 分别把卯酉圈与天赤道分成 30° 弧再投影到黄道。这些宫制在上升/中天
-/// 可定义时均可计算；根值无法落入对应半弧时返回错误。
+/// 可定义时均可计算；根值无法落入对应半弧时返回错误。Vehlow 为等宫
+/// 变体，上升点位于第一宫中间（宫头 1 = 上升 − 15°）；Meridian 从
+/// 本地恒星时起按赤经每 30° 取一个黄道点，不依赖纬度，宫头 1 是赤道
+/// 上升点而非真上升。
 /// 输入 LAST、真黄赤交角与纬度先按公共校验检查；不静默改用其他宫制。
 [[nodiscard]] std::expected<HouseCusps, std::string>
 house_cusps(HouseSystem system,

@@ -365,6 +365,60 @@ constexpr AdditionalHouseReference kAdditionalHouseReference[] = {
           22.642165597240, 47.033525601271, 83.074679191275,
           127.935987094760, 163.679582153092, 186.962845986857},
      }}},
+    {qizheng::western::HouseSystem::Vehlow, "Vehlow",
+     {{
+         {9.290548683510, 39.290548683510, 69.290548683510,
+          99.290548683510, 129.290548683510, 159.290548683510,
+          189.290548683510, 219.290548683510, 249.290548683510,
+          279.290548683510, 309.290548683510, 339.290548683510},
+         {307.290970588487, 337.290970588487, 7.290970588487,
+          37.290970588487, 67.290970588487, 97.290970588487,
+          127.290970588487, 157.290970588487, 187.290970588487,
+          217.290970588487, 247.290970588487, 277.290970588487},
+         {207.799526854726, 237.799526854726, 267.799526854726,
+          297.799526854726, 327.799526854726, 357.799526854726,
+          27.799526854726, 57.799526854726, 87.799526854726,
+          117.799526854726, 147.799526854726, 177.799526854726},
+         {183.842502692303, 213.842502692303, 243.842502692303,
+          273.842502692303, 303.842502692303, 333.842502692303,
+          3.842502692303, 33.842502692303, 63.842502692303,
+          93.842502692303, 123.842502692303, 153.842502692303},
+         {354.753224409090, 24.753224409090, 54.753224409090,
+          84.753224409090, 114.753224409090, 144.753224409090,
+          174.753224409090, 204.753224409090, 234.753224409090,
+          264.753224409090, 294.753224409090, 324.753224409090},
+         {187.642165597240, 217.642165597240, 247.642165597240,
+          277.642165597240, 307.642165597240, 337.642165597240,
+          7.642165597240, 37.642165597240, 67.642165597240,
+          97.642165597240, 127.642165597240, 157.642165597240},
+     }}},
+    {qizheng::western::HouseSystem::Meridian, "Meridian",
+     {{
+         {11.375506437769, 42.908146092288, 71.962239326901,
+          99.612455913693, 128.041979763919, 158.851007662144,
+          191.375506437769, 222.908146092288, 251.962239326901,
+          279.612455913693, 308.041979763919, 338.851007662144},
+         {334.916384175171, 7.359664383493, 39.150282456467,
+          68.494214164800, 96.205175260684, 124.423899275557,
+          154.916384175171, 187.359664383493, 219.150282456467,
+          248.494214164800, 276.205175260684, 304.423899275557},
+         {222.799526927168, 251.861743896082, 279.513089636851,
+          307.935987120443, 338.735958366962, 11.258913710108,
+          42.799526927168, 71.861743896082, 99.513089636851,
+          127.935987120443, 158.735958366962, 191.258913710108},
+         {212.546176742856, 242.424324948845, 270.321919585282,
+          298.246028883577, 328.184345656492, 0.382423566440,
+          32.546176742856, 62.424324948845, 90.321919585282,
+          118.246028883577, 148.184345656492, 180.382423566440},
+         {12.568073574924, 44.019098529196, 72.990278827088,
+          100.628990921112, 129.126429746009, 160.028147998438,
+          192.568073574924, 224.019098529196, 252.990278827088,
+          280.628990921112, 309.126429746009, 340.028147998437},
+         {222.799526927168, 251.861743896082, 279.513089636851,
+          307.935987120443, 338.735958366962, 11.258913710108,
+          42.799526927168, 71.861743896082, 99.513089636851,
+          127.935987120443, 158.735958366962, 191.258913710108},
+     }}},
 };
 
 constexpr double kStubBaseJd = 2460889.0008007325;
@@ -10237,6 +10291,145 @@ int main() {
                         reference.label, additional.label, index + 1,
                         cusps->cusp_longitudes_deg[index],
                         additional.cusps_deg[reference_index][index]);
+                    ++failures;
+                }
+            }
+        }
+    }
+
+    {
+        using qizheng::western::HouseSystem;
+        const auto& reference = kHouseReference[0];
+        const auto orientation =
+            qizheng::earth_orientation(
+                reference.jd_ut1, reference.jd_tt);
+        if (!orientation) {
+            std::fprintf(
+                stderr,
+                "new house system orientation: %s\n",
+                orientation.error().c_str());
+            ++failures;
+        } else {
+            const double last =
+                qizheng::local_apparent_sidereal_time_deg(
+                    orientation->gast_deg,
+                    qizheng::GeoLocation{
+                        reference.latitude_deg,
+                        reference.longitude_deg});
+            const double obliquity =
+                orientation->true_obliquity_deg;
+            const auto angles = qizheng::western::angles(
+                last, obliquity,
+                reference.latitude_deg);
+            if (!angles) {
+                std::fprintf(stderr,
+                             "new house system angles: %s\n",
+                             angles.error().c_str());
+                ++failures;
+            } else {
+                const auto vehlow =
+                    qizheng::western::house_cusps(
+                        HouseSystem::Vehlow, last,
+                        obliquity,
+                        reference.latitude_deg);
+                if (!vehlow) {
+                    std::fprintf(stderr, "Vehlow: %s\n",
+                                 vehlow.error().c_str());
+                    ++failures;
+                } else {
+                    const double start =
+                        normalize_degrees(
+                            angles->ascendant_deg -
+                            15.0);
+                    bool valid = true;
+                    for (std::size_t index = 0;
+                         index < qizheng::western::
+                                     kHouseCount;
+                         ++index) {
+                        if (!near_angle(
+                                vehlow
+                                    ->cusp_longitudes_deg
+                                        [index],
+                                normalize_degrees(
+                                    start +
+                                    30.0 *
+                                        static_cast<double>(
+                                            index)),
+                                1e-9)) {
+                            valid = false;
+                        }
+                    }
+                    if (!valid) {
+                        std::puts(
+                            "Vehlow property mismatch");
+                        ++failures;
+                    }
+                }
+                const auto meridian =
+                    qizheng::western::house_cusps(
+                        HouseSystem::Meridian, last,
+                        obliquity,
+                        reference.latitude_deg);
+                const auto meridian_south =
+                    qizheng::western::house_cusps(
+                        HouseSystem::Meridian, last,
+                        obliquity, -60.0);
+                if (!meridian || !meridian_south) {
+                    std::fprintf(
+                        stderr, "Meridian: %s\n",
+                        meridian
+                            ? meridian_south
+                                  .error()
+                                  .c_str()
+                            : meridian.error().c_str());
+                    ++failures;
+                } else {
+                    bool same = true;
+                    for (std::size_t index = 0;
+                         index < qizheng::western::
+                                     kHouseCount;
+                         ++index) {
+                        if (!near_angle(
+                                meridian
+                                    ->cusp_longitudes_deg
+                                        [index],
+                                meridian_south
+                                    ->cusp_longitudes_deg
+                                        [index],
+                                1e-12)) {
+                            same = false;
+                        }
+                    }
+                    if (!same ||
+                        !near_angle(
+                            meridian
+                                ->cusp_longitudes_deg[9],
+                            angles->midheaven_deg,
+                            1e-9) ||
+                        !near_angle(
+                            meridian
+                                ->cusp_longitudes_deg[3],
+                            normalize_degrees(
+                                angles->midheaven_deg +
+                                180.0),
+                            1e-9)) {
+                        std::puts(
+                            "Meridian property mismatch");
+                        ++failures;
+                    }
+                }
+                const auto vehlow_polar =
+                    qizheng::western::house_cusps(
+                        HouseSystem::Vehlow, last,
+                        obliquity, 89.0);
+                const auto meridian_polar =
+                    qizheng::western::house_cusps(
+                        HouseSystem::Meridian, last,
+                        obliquity, 89.0);
+                if (!vehlow_polar ||
+                    !meridian_polar) {
+                    std::puts(
+                        "new house systems at 89N failed");
                     ++failures;
                 }
             }

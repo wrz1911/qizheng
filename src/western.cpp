@@ -2123,6 +2123,53 @@ house_cusps(HouseSystem system, double local_apparent_sidereal_time_deg,
             }
             return result;
         }
+        case HouseSystem::Vehlow: {
+            const DegreeAngles angles_deg =
+                degree_angles(
+                    local_apparent_sidereal_time_deg,
+                    true_obliquity_deg, latitude_deg);
+            const double start =
+                normalize_degrees(
+                    angles_deg.ascendant - 15.0);
+            for (std::size_t house = 0;
+                 house < kHouseCount; ++house) {
+                result.cusp_longitudes_deg[house] =
+                    normalize_degrees(
+                        start +
+                        30.0 *
+                            static_cast<double>(
+                                house));
+            }
+            return result;
+        }
+        case HouseSystem::Meridian: {
+            const double ramc_deg =
+                normalize_degrees(
+                    local_apparent_sidereal_time_deg);
+            const double obliquity =
+                true_obliquity_deg * kPi / 180.0;
+            for (std::size_t house = 0;
+                 house < kHouseCount; ++house) {
+                const double ra_deg =
+                    normalize_degrees(
+                        ramc_deg + 90.0 +
+                        30.0 *
+                            static_cast<double>(
+                                house));
+                const double ra =
+                    ra_deg * kPi / 180.0;
+                const double longitude_rad =
+                    std::atan2(
+                        std::sin(ra),
+                        std::cos(ra) *
+                            std::cos(obliquity));
+                result.cusp_longitudes_deg[house] =
+                    normalize_degrees(
+                        longitude_rad * 180.0 /
+                        kPi);
+            }
+            return result;
+        }
         case HouseSystem::Porphyry: {
             const DegreeAngles angles_deg =
                 degree_angles(local_apparent_sidereal_time_deg,

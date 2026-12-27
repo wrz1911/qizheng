@@ -99,7 +99,7 @@
 ### 宫位制
 
 `qizheng::western::house_cusps(system, last, true_obliquity, latitude)`
-目前支持十一种宫制：
+目前支持十三种宫制：
 
 - **Placidus**：按每个宫头黄道点的半日弧三等分。
   记 `θ` 为地方视恒星时、`ε` 为真黄赤交角、`φ` 为纬度，
@@ -146,21 +146,33 @@
   `R=θ+H−90°`，宫头为
   `λ=atan2(cos R, −(sin R·cos ε + tan P·sin ε))`；1/4/7/10 宫头取
   上升、天底、下降与中天，5/6/8/9 取对应宫头的 180° 对宫。
+- **Vehlow**：等宫变体；上升点落在第一宫中间，第 1 宫头为 `A − 15°`，
+  第 n 宫头为 `A − 15° + 30°(n−1)`（模 360°）；每宫 30°，第 10 宫头
+  一般不等于精确中天。
+- **Meridian（Axial Rotation）**：把天赤道按赤经等分十二段并以时圈投影到
+  黄道；第 1..12 宫头取 `α = θ + 90° + 30°(n−1)`（模 360°），
+  `λ = atan2(sin α, cos α cos ε)`。第 10 宫头为精确中天（`α=θ`），
+  第 1 宫头是赤道上升点，不保证与真上升重合；不依赖地理纬度。
 
 Placidus 在约 66.56° 以上可能因黄道点变成拱极而不可定义；测试覆盖
 65°N 成功与 70°N 返回错误的边界。Koch 以 `|φ| ≥ 90°−ε` 为极圈边界，
 测试覆盖 66°N 成功与 67°N 返回错误；Porphyry、Equal、Alcabitius、
 Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
 南纬 33.9°；Campanus/Regiomontanus 的候选根无法落入对应半弧时返回
-错误。所有宫制共用 LAST、真黄赤交角与纬度的输入校验；不静默改用
-其他宫制。
+错误。Vehlow 与 Meridian 在同一组六个参考地点核对，另核对 Vehlow 的
+30° 等分与上升点位于第一宫 15°、Meridian 与纬度无关且第 10/4 宫头等于
+中天/天底，以及两者在 89°N 的可计算性。所有宫制共用 LAST、真黄赤交角
+与纬度的输入校验；不静默改用其他宫制。
 
-领域 `HouseSystem` 枚举已包含以上十一种值；应用输入面板的宫制选择器
+领域 `HouseSystem` 枚举已包含以上十三种值；应用输入面板的宫制选择器
 当前仍只提供 Placidus 与整宫制，新增宫制的界面选择与 LAP 选项留待
 后续 UI 阶段接入。
 
 新增 Koch、Equal(MC)、Morinus、Topocentric 的决定与验证见
 [ADR-0157](adr/0157-western-house-systems-completion.md)。
+
+新增 Vehlow 与 Meridian 的决定与验证见
+[ADR-0241](adr/0241-western-vehlow-meridian-house-systems.md)。
 
 ### 恒星黄道与 ayanamsa
 
@@ -2833,7 +2845,10 @@ const qizheng::western::Chart marks_a =
     J2000、北京、赤道、60°N、悉尼（南半球）和 65°N，阈值 `1e-4°`；
   - 同一组六个参考地点核对 Porphyry、Equal、Alcabitius、Campanus、
     Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric 宫头
-    （O/E/B/C/R/K/D/M/T），阈值 `1e-4°`；
+    （O/E/B/C/R/K/D/M/T），阈值 `1e-4°`；Vehlow 与 Meridian 另以同一
+    组地点核对（参考值由 ERFA GAST 与参考上升/中天按公开公式独立推出），
+    并核对 Vehlow 的 30° 等分、Meridian 与纬度无关及第 10/4 宫头等于
+    中天/天底、两者在 89°N 的可计算性；
   - Koch 在 66°N 可计算、67°N 返回错误；
   - 整宫制宫头与上升星座起点的一致性；
   - 非法 UT1/TT、黄赤交角、纬度、未知宫制及 70°N Placidus 的错误路径；
@@ -3996,6 +4011,13 @@ const qizheng::western::Chart marks_a =
   [公开宫制说明](https://github.com/g-battaglia/libephemeris/blob/8651f148d91f6a0aee0f3aefc0d9b50071376332/docs/reference/house-systems.md)
   的公式整理；本仓库按上述球面几何独立实现，不复制其代码、数据表或
   资源。
+- Vehlow 的“上升点位于第一宫中间、宫头 1 = 上升 − 15°”定义与
+  Meridian（Axial Rotation）的“天赤道十二等分、以时圈投影到黄道”定义
+  参考
+  [libephemeris-core Vehlow 文档](https://docs.rs/libephemeris-core/1.0.0-beta.1/libephemeris_core/houses/fn.houses_vehlow.html)、
+  [公开宫位制说明](https://aminoapps.com/c/astrology42/page/item/house-systems/VoV3_K3FvI3jKY42aMlRwWmNJQqaVd8jEl#1)
+  与 [Astrodienst 论坛存档](https://www.astro.com/forarch/pdf/1593564616.pdf)；
+  本仓库按公开几何定义独立实现，不复制其代码、数据表或资源。
 - 交点真/平口径与平莉莉丝（Mean Lilith，平月球远地点）沿用
   `qizheng_ephemeris` 的既有月球模型及其 Meeus 平均要素/真交点参考；
   Mean Lilith 与 true Lilith 的区分另参考
