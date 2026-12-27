@@ -7746,4 +7746,226 @@ astrocartography(const Chart& chart,
     return result;
 }
 
+namespace {
+
+constexpr double kPrimaryDirectionArcEpsilon = 1e-9;
+
+struct PrimaryDirectionRadical {
+    double right_ascension_deg = 0.0;
+    double declination_deg = 0.0;
+    double ascensional_difference_deg = 0.0;
+    double oblique_ascension_deg = 0.0;
+    double oblique_descension_deg = 0.0;
+};
+
+}  // namespace
+
+std::string_view primary_direction_target_name(
+    PrimaryDirectionTarget target) noexcept {
+    switch (target) {
+        case PrimaryDirectionTarget::Midheaven: return "中天";
+        case PrimaryDirectionTarget::ImumCoeli: return "天底";
+        case PrimaryDirectionTarget::Ascendant: return "上升";
+        case PrimaryDirectionTarget::Descendant: return "下降";
+    }
+    return std::string_view{};
+}
+
+std::expected<PrimaryDirectionSet, std::string>
+primary_directions(const Chart& chart,
+                   const PrimaryDirectionOptions& options) {
+    if (!std::isfinite(options.arc_deg_per_year) ||
+        !(options.arc_deg_per_year > 0.0)) {
+        return std::unexpected(
+            "primary directions arc_deg_per_year must be finite "
+            "and greater than zero");
+    }
+    if (!std::isfinite(options.year_days) ||
+        !(options.year_days > 0.0)) {
+        return std::unexpected(
+            "primary directions year_days must be finite and "
+            "greater than zero");
+    }
+    if (!std::isfinite(chart.request.jd_tdb)) {
+        return std::unexpected(
+            "primary directions requires a finite natal TDB");
+    }
+    if (!std::isfinite(chart.orientation.gast_deg)) {
+        return std::unexpected(
+            "primary directions requires a finite Greenwich apparent "
+            "sidereal time");
+    }
+    if (!valid_obliquity(
+            chart.orientation.true_obliquity_deg)) {
+        return std::unexpected(
+            "primary directions requires true obliquity finite in "
+            "(0, 90) degrees");
+    }
+    if (!valid_latitude(
+            chart.request.location.latitude_deg) ||
+        !std::isfinite(
+            chart.request.location.longitude_deg)) {
+        return std::unexpected(
+            "primary directions requires a valid geographic "
+            "location");
+    }
+
+    const double ramc = qizheng::local_apparent_sidereal_time_deg(
+        chart.orientation.gast_deg, chart.request.location);
+    const double latitude_radians =
+        chart.request.location.latitude_deg * kPi / 180.0;
+    const double tan_latitude = std::tan(latitude_radians);
+    std::array<PrimaryDirectionRadical, kBodyCount> radicals{};
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        const Body body = kBodyOrder[index];
+        const BodyPosition* position =
+            find_chart_body(chart, body);
+        if (position == nullptr) {
+            return std::unexpected(
+                "primary directions requires all ten body "
+                "positions");
+        }
+        const double longitude =
+            position->ecliptic.longitude_deg;
+        const double latitude =
+            position->ecliptic.latitude_deg;
+        if (!std::isfinite(longitude) ||
+            !std::isfinite(latitude)) {
+            return std::unexpected(
+                "primary directions requires finite ecliptic "
+                "longitude and latitude for all ten bodies");
+        }
+        if (latitude < -90.0 || latitude > 90.0) {
+            return std::unexpected(
+                "primary directions ecliptic latitude must be in "
+                "[-90, 90] degrees");
+        }
+        const AstrocartographyEquatorial equatorial =
+            equatorial_from_ecliptic(
+                longitude, latitude,
+                chart.orientation.true_obliquity_deg);
+        if (std::abs(equatorial.declination_deg) >=
+            90.0 - 1e-12) {
+            return std::unexpected(
+                "primary directions cannot compute an ascensional "
+                "difference for " +
+                std::string(qizheng::body_name(body)) +
+                " at the natal latitude");
+        }
+        const double declination_radians =
+            equatorial.declination_deg * kPi / 180.0;
+        const double argument =
+            tan_latitude * std::tan(declination_radians);
+        if (!std::isfinite(argument) ||
+            argument < -1.0 - 1e-12 ||
+            argument > 1.0 + 1e-12) {
+            return std::unexpected(
+                "primary directions cannot compute an ascensional "
+                "difference for " +
+                std::string(qizheng::body_name(body)) +
+                " at the natal latitude");
+        }
+        const double ascensional_difference =
+            std::asin(std::clamp(argument, -1.0, 1.0)) *
+            180.0 / kPi;
+        radicals[index] = PrimaryDirectionRadical{
+            equatorial.right_ascension_deg,
+            equatorial.declination_deg,
+            ascensional_difference,
+            normalize_degrees(
+                equatorial.right_ascension_deg -
+                ascensional_difference),
+            normalize_degrees(
+                equatorial.right_ascension_deg +
+                ascensional_difference),
+        };
+    }
+
+    PrimaryDirectionSet result;
+    result.natal_jd_tdb = chart.request.jd_tdb;
+    result.ramc_deg = ramc;
+    result.arc_deg_per_year = options.arc_deg_per_year;
+    result.year_days = options.year_days;
+    result.directions.reserve(kBodyCount * 4);
+    constexpr std::array<PrimaryDirectionTarget, 4> kTargets = {
+        PrimaryDirectionTarget::Midheaven,
+        PrimaryDirectionTarget::ImumCoeli,
+        PrimaryDirectionTarget::Ascendant,
+        PrimaryDirectionTarget::Descendant,
+    };
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        const PrimaryDirectionRadical& radical = radicals[index];
+        for (const PrimaryDirectionTarget target : kTargets) {
+            double source_deg = 0.0;
+            double target_deg = 0.0;
+            switch (target) {
+                case PrimaryDirectionTarget::Midheaven:
+                    source_deg =
+                        radical.right_ascension_deg;
+                    target_deg = ramc;
+                    break;
+                case PrimaryDirectionTarget::ImumCoeli:
+                    source_deg =
+                        radical.right_ascension_deg;
+                    target_deg = ramc + 180.0;
+                    break;
+                case PrimaryDirectionTarget::Ascendant:
+                    source_deg =
+                        radical.oblique_ascension_deg;
+                    target_deg = ramc + 90.0;
+                    break;
+                case PrimaryDirectionTarget::Descendant:
+                    source_deg =
+                        radical.oblique_descension_deg;
+                    target_deg = ramc + 270.0;
+                    break;
+            }
+            double direct_arc =
+                normalize_degrees(source_deg - target_deg);
+            if (direct_arc < kPrimaryDirectionArcEpsilon ||
+                direct_arc >
+                    360.0 - kPrimaryDirectionArcEpsilon) {
+                direct_arc = 0.0;
+            }
+            const double converse_arc =
+                direct_arc == 0.0 ? 0.0 : 360.0 - direct_arc;
+            const double direct_years =
+                direct_arc / options.arc_deg_per_year;
+            const double converse_years =
+                converse_arc == 0.0
+                    ? 0.0
+                    : -converse_arc /
+                          options.arc_deg_per_year;
+            const double direct_jd =
+                chart.request.jd_tdb +
+                direct_years * options.year_days;
+            const double converse_jd =
+                chart.request.jd_tdb +
+                converse_years * options.year_days;
+            if (!std::isfinite(direct_arc) ||
+                !std::isfinite(converse_arc) ||
+                !std::isfinite(direct_years) ||
+                !std::isfinite(converse_years) ||
+                !std::isfinite(direct_jd) ||
+                !std::isfinite(converse_jd)) {
+                return std::unexpected(
+                    "primary directions produces a non-finite "
+                    "direction or date");
+            }
+            result.directions.push_back(
+                PrimaryDirection{
+                    kBodyOrder[index],
+                    target,
+                    direct_arc,
+                    converse_arc,
+                    direct_years,
+                    converse_years,
+                    direct_jd,
+                    converse_jd,
+                });
+        }
+    }
+    return result;
+}
+
 }  // namespace qizheng::western

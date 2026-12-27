@@ -521,6 +521,17 @@ ctest --test-dir build-app --output-on-failure
   不调用星历、不修改 `Chart`、既有相位表、盘种、界面或 LAP；不包含
   城市沿线、Parans、地方空间线、地图投影或页面；见
   [ADR-0201](docs/adr/0201-western-astrocartography-lines.md)；
+- 已实现西洋主限（十曜至四角点）领域：新增 `PrimaryDirectionTarget`、
+  `primary_direction_target_name`、`PrimaryDirectionOptions`、
+  `PrimaryDirection`、`PrimaryDirectionSet` 与 `primary_directions`；
+  由十曜视黄经/黄纬与真黄赤交角求 RA/δ，按本命地点求 RAMC、斜升差
+  `asin(tan φ tan δ)`、OA/OD，再求十曜到中天/天底/上升/下降的直接与
+  逆向弧；直接/逆向非精确时和为 360°，默认 1°/年（Ptolemy 键），
+  可用 Naibod `0.9856` 或其他正速率，`year_days` 默认 365.2422；
+  不读取宫头、角度、速度、相位或 GMST，不调用星历、不修改 `Chart`、
+  既有推运/相位、盘种、界面或 LAP；不包含行星至行星主限、黄道投影/
+  恒星黄道方向、平行/反平行、半日弧/极球法或其他方向点；见
+  [ADR-0202](docs/adr/0202-western-primary-direction-arcs.md)；
 - 已实现西洋交点与平莉莉丝虚点领域：新增 `NodeModel`（真/平交点，
   由调用方显式选择）、`LunarPointKind`（北交点/南交点/平莉莉丝）、
   `LunarPointPosition`、`LunarPointSet`、`lunar_point_positions` 与
@@ -1054,12 +1065,12 @@ ctest --test-dir build-app --output-on-failure
   口径与输出 schema 与本仓库完全不同；我们按新架构自研，只取功能清单，
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
-  需新数据/大盘种的恒星环/页面、小行星、ACG 城市/地图/页面与主限；宫制、相位/容许度、
+  需新数据/大盘种的恒星环/页面、小行星、ACG 城市/地图/页面与主限其他形式；宫制、相位/容许度、
   交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度/日度、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I 时间键与相位范围搜索（领域层）、次限/三限推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录与视位置/合相接触（星历目标）、占星地理线（领域层）
+  古典尊贵、特殊度数、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录与视位置/合相接触（星历目标）、占星地理线（领域层）、主限十曜至四角点（领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1080,6 +1091,12 @@ ctest --test-dir build-app --output-on-failure
   步长 1°，固定 40 条线；不读取宫头、上升/中天、地点、速度与相位，
   不调用星历、不修改 `Chart`；尚未接入盘面或 LAP，不含城市沿线、
   Parans、地方空间线、地图投影或页面；
+- 西洋主限已有独立领域 API（ADR-0202）：十曜至中天/天底/上升/下降的
+  in-mundo 直接/逆向弧；按 RA/δ、斜升差、OA/OD 求四角点弧，默认
+  1°/年（Ptolemy 键）并可用 Naibod 或自定义速率，`year_days` 默认
+  365.2422；固定 40 条；不读取宫头、上升/中天、速度、相位与 GMST，
+  不调用星历、不修改 `Chart`；尚未接入盘面或 LAP，不含行星至行星主限、
+  黄道投影、平行/反平行、半日弧/极球法或其他方向点；
 - 西洋交点与平莉莉丝虚点领域已新增独立 API（ADR-0158）：显式选择
   真/平交点，返回北/南交点与平莉莉丝的黄经、中心差分速度、逆行、
   星座与落宫；尚未接入 `Chart`、相位、盘面或 LAP（独立 API 可按调用方
@@ -1262,6 +1279,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋主限：十曜至四角点（Primary Directions: Bodies to Angles）（2026-12-27，已实现）**：
+  缺口第 24 域“特殊盘型”原有龙首盘与泛音盘，缺主限。公开主限以日周
+  运动推动主星与象征星相遇，并以弧长按时间键换算年龄。公开定义参考
+  [Primary direction (astrology)](https://en.wikipedia.org/wiki/Primary_direction_%28astrology%29)、
+  Alan Leo 的 [Primary Directions](https://archive.org/download/alan-leo-primary-directions/Alan%20Leo%20Primary%20Directions.pdf)
+  与 [The Progressed Horoscope](https://archive.org/stream/bub_gb_OY7ZLx4jQmcC/bub_gb_OY7ZLx4jQmcC_djvu.txt)，
+  时间键参考 [Considerations 的主限讨论](http://www.archive.org/download/considerations-21-1/considerations-08-4_text.pdf)。
+  本轮新增 `PrimaryDirectionTarget`/`primary_direction_target_name`/
+  `PrimaryDirectionOptions`/`PrimaryDirection`/`PrimaryDirectionSet` 与
+  `primary_directions`：十曜按 RA/δ、本命纬度 AD、OA/OD 求四角点弧；
+  直接/逆向弧、Ptolemy/Naibod/自定义键与 TDB 符号日期；默认 1°/年、
+  `year_days=365.2422`，固定 40 条；极轴或极圈外不能升落的星体返回
+  错误。不读取宫头、角度、速度、相位或 GMST，不调用星历、不修改
+  `Chart`；未实现行星至行星主限、黄道投影、平行/反平行、半日弧/极球法、
+  其他主限时间键或页面。桩与真实 DE440s 测试覆盖四角点零弧、太阳→天底
+  180°、含 5°黄纬木星与南赤纬火星、极轴/极圈、选项与输入错误。三套构建、
+  CTest（18/18、19/19、19/19）与全部 29 条 LAP 通过；本地 Markdown 链接
+  无缺失，应用界面与截图未改动。
 - **西洋占星地理线（Astrocartography Lines）（2026-12-27，已实现）**：
   缺口第 23 域原为“缺”：没有星体在某地成为角点的地理线。公开口径把
   给定时刻的星体映射到地球：MC/IC 由赤经与格林尼治视恒星时确定，
@@ -5108,4 +5143,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0199](docs/adr/0199-western-dial90-midpoint-tree.md)
 - [ADR-0200](docs/adr/0200-western-phased-aspects-body-orbs.md)
 - [ADR-0201](docs/adr/0201-western-astrocartography-lines.md)
+- [ADR-0202](docs/adr/0202-western-primary-direction-arcs.md)
 - [NOTICE.md](NOTICE.md)

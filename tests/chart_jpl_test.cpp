@@ -1087,6 +1087,324 @@ int main() {
                     }
                 }
                 {
+                    const auto primary =
+                        qizheng::western::primary_directions(
+                            *natal);
+                    if (!primary) {
+                        std::fprintf(
+                            stderr,
+                            "western primary directions: %s\n",
+                            primary.error().c_str());
+                        ++failures;
+                    } else {
+                        bool primary_ok =
+                            primary->directions.size() == 40 &&
+                            near(primary->natal_jd_tdb,
+                                 natal->request.jd_tdb,
+                                 1e-12) &&
+                            near(primary->ramc_deg,
+                                 qizheng::local_apparent_sidereal_time_deg(
+                                     natal->orientation.gast_deg,
+                                     natal->request.location),
+                                 1e-9) &&
+                            near(primary->arc_deg_per_year, 1.0,
+                                 1e-12) &&
+                            near(primary->year_days, 365.2422,
+                                 1e-12);
+                        const auto ecliptic_to_equatorial =
+                            [&](double longitude_deg,
+                                double latitude_deg) {
+                                const double obliquity =
+                                    natal->orientation
+                                        .true_obliquity_deg *
+                                    std::numbers::pi / 180.0;
+                                const double longitude =
+                                    longitude_deg *
+                                    std::numbers::pi / 180.0;
+                                const double latitude =
+                                    latitude_deg *
+                                    std::numbers::pi / 180.0;
+                                const double cos_latitude =
+                                    std::cos(latitude);
+                                const double sin_latitude =
+                                    std::sin(latitude);
+                                const double x =
+                                    cos_latitude *
+                                    std::cos(longitude);
+                                const double y =
+                                    cos_latitude *
+                                        std::sin(longitude) *
+                                        std::cos(obliquity) -
+                                    sin_latitude *
+                                        std::sin(obliquity);
+                                const double z =
+                                    cos_latitude *
+                                        std::sin(longitude) *
+                                        std::sin(obliquity) +
+                                    sin_latitude *
+                                        std::cos(obliquity);
+                                return std::pair<double, double>{
+                                    normalize_degrees(
+                                        std::atan2(y, x) * 180.0 /
+                                        std::numbers::pi),
+                                    std::asin(std::clamp(
+                                        z, -1.0, 1.0)) *
+                                        180.0 / std::numbers::pi};
+                            };
+                        const double latitude_rad =
+                            natal->request.location.latitude_deg *
+                            std::numbers::pi / 180.0;
+                        const double tan_latitude =
+                            std::tan(latitude_rad);
+                        const auto mc_equatorial =
+                            ecliptic_to_equatorial(
+                                natal->angles.midheaven_deg,
+                                0.0);
+                        if (!near(
+                                std::remainder(
+                                    mc_equatorial.first -
+                                        primary->ramc_deg,
+                                    360.0),
+                                0.0, 1e-8)) {
+                            primary_ok = false;
+                        }
+                        const auto asc_equatorial =
+                            ecliptic_to_equatorial(
+                                natal->angles.ascendant_deg,
+                                0.0);
+                        const double asc_argument =
+                            tan_latitude *
+                            std::tan(
+                                asc_equatorial.second *
+                                std::numbers::pi / 180.0);
+                        const double asc_ad =
+                            std::asin(std::clamp(
+                                asc_argument, -1.0, 1.0)) *
+                            180.0 / std::numbers::pi;
+                        if (!near(
+                                std::remainder(
+                                    normalize_degrees(
+                                        asc_equatorial.first -
+                                        asc_ad) -
+                                        (primary->ramc_deg +
+                                         90.0),
+                                    360.0),
+                                0.0, 1e-8)) {
+                            primary_ok = false;
+                        }
+                        const auto dsc_equatorial =
+                            ecliptic_to_equatorial(
+                                normalize_degrees(
+                                    natal->angles
+                                        .ascendant_deg +
+                                    180.0),
+                                0.0);
+                        const double dsc_argument =
+                            tan_latitude *
+                            std::tan(
+                                dsc_equatorial.second *
+                                std::numbers::pi / 180.0);
+                        const double dsc_ad =
+                            std::asin(std::clamp(
+                                dsc_argument, -1.0, 1.0)) *
+                            180.0 / std::numbers::pi;
+                        if (!near(
+                                std::remainder(
+                                    normalize_degrees(
+                                        dsc_equatorial.first +
+                                        dsc_ad) -
+                                        (primary->ramc_deg +
+                                         270.0),
+                                    360.0),
+                                0.0, 1e-8)) {
+                            primary_ok = false;
+                        }
+                        constexpr std::array<
+                            qizheng::western::
+                                PrimaryDirectionTarget,
+                            4>
+                            kTargets = {
+                                qizheng::western::
+                                    PrimaryDirectionTarget::
+                                        Midheaven,
+                                qizheng::western::
+                                    PrimaryDirectionTarget::
+                                        ImumCoeli,
+                                qizheng::western::
+                                    PrimaryDirectionTarget::
+                                        Ascendant,
+                                qizheng::western::
+                                    PrimaryDirectionTarget::
+                                        Descendant};
+                        if (primary->directions.size() == 40) {
+                            for (std::size_t body_index = 0;
+                                 body_index <
+                                 qizheng::western::kBodyCount;
+                                 ++body_index) {
+                                const auto& body =
+                                    natal->bodies[body_index];
+                                const auto eq =
+                                    ecliptic_to_equatorial(
+                                        body.ecliptic
+                                            .longitude_deg,
+                                        body.ecliptic
+                                            .latitude_deg);
+                                const double argument =
+                                    tan_latitude *
+                                    std::tan(
+                                        eq.second *
+                                        std::numbers::pi /
+                                        180.0);
+                                if (!(argument >= -1.0 -
+                                          1e-12 &&
+                                      argument <= 1.0 +
+                                          1e-12)) {
+                                    primary_ok = false;
+                                    continue;
+                                }
+                                const double ad =
+                                    std::asin(std::clamp(
+                                        argument, -1.0, 1.0)) *
+                                    180.0 / std::numbers::pi;
+                                const double oa =
+                                    normalize_degrees(
+                                        eq.first - ad);
+                                const double od =
+                                    normalize_degrees(
+                                        eq.first + ad);
+                                for (std::size_t target_index = 0;
+                                     target_index <
+                                     kTargets.size();
+                                     ++target_index) {
+                                    const auto& direction =
+                                        primary->directions
+                                            [body_index *
+                                                 kTargets.size() +
+                                             target_index];
+                                    if (direction.body !=
+                                            body.body ||
+                                        direction.target !=
+                                            kTargets[target_index] ||
+                                        direction.direct_arc_deg <
+                                            0.0 ||
+                                        direction.direct_arc_deg >=
+                                            360.0 ||
+                                        direction.converse_arc_deg <
+                                            0.0 ||
+                                        direction.converse_arc_deg >=
+                                            360.0) {
+                                        primary_ok = false;
+                                    }
+                                    if (direction.direct_arc_deg ==
+                                        0.0) {
+                                        if (direction
+                                                .converse_arc_deg !=
+                                            0.0) {
+                                            primary_ok = false;
+                                        }
+                                    } else if (!near(
+                                                   direction
+                                                           .direct_arc_deg +
+                                                       direction
+                                                           .converse_arc_deg,
+                                                   360.0,
+                                                   1e-9)) {
+                                        primary_ok = false;
+                                    }
+                                    if (!near(
+                                            direction.direct_years,
+                                            direction
+                                                .direct_arc_deg,
+                                            1e-9) ||
+                                        !near(
+                                            direction
+                                                .converse_years,
+                                            -direction
+                                                 .converse_arc_deg,
+                                            1e-9) ||
+                                        !near(
+                                            direction.direct_jd_tdb,
+                                            natal->request
+                                                    .jd_tdb +
+                                                direction
+                                                        .direct_years *
+                                                    365.2422,
+                                            1e-6) ||
+                                        !near(
+                                            direction
+                                                .converse_jd_tdb,
+                                            natal->request
+                                                    .jd_tdb +
+                                                direction
+                                                        .converse_years *
+                                                    365.2422,
+                                            1e-6)) {
+                                        primary_ok = false;
+                                    }
+                                    double source_deg = 0.0;
+                                    double target_deg = 0.0;
+                                    switch (kTargets[target_index]) {
+                                        case qizheng::western::
+                                            PrimaryDirectionTarget::
+                                                Midheaven:
+                                            source_deg = eq.first;
+                                            target_deg =
+                                                primary->ramc_deg;
+                                            break;
+                                        case qizheng::western::
+                                            PrimaryDirectionTarget::
+                                                ImumCoeli:
+                                            source_deg = eq.first;
+                                            target_deg =
+                                                primary->ramc_deg +
+                                                180.0;
+                                            break;
+                                        case qizheng::western::
+                                            PrimaryDirectionTarget::
+                                                Ascendant:
+                                            source_deg = oa;
+                                            target_deg =
+                                                primary->ramc_deg +
+                                                90.0;
+                                            break;
+                                        case qizheng::western::
+                                            PrimaryDirectionTarget::
+                                                Descendant:
+                                            source_deg = od;
+                                            target_deg =
+                                                primary->ramc_deg +
+                                                270.0;
+                                            break;
+                                    }
+                                    double expected_arc =
+                                        normalize_degrees(
+                                            source_deg -
+                                            target_deg);
+                                    if (expected_arc < 1e-9 ||
+                                        expected_arc >
+                                            360.0 - 1e-9) {
+                                        expected_arc = 0.0;
+                                    }
+                                    if (!near(
+                                            std::remainder(
+                                                direction
+                                                        .direct_arc_deg -
+                                                    expected_arc,
+                                                360.0),
+                                            0.0, 1e-9)) {
+                                        primary_ok = false;
+                                    }
+                                }
+                            }
+                        }
+                        if (!primary_ok) {
+                            std::puts(
+                                "western primary directions mismatch");
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     const auto lots =
                         qizheng::western::hermetic_lots(*natal);
                     if (!lots) {

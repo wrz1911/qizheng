@@ -2517,4 +2517,83 @@ astrocartography(
     const Chart& chart,
     const AstrocartographyOptions& options = {});
 
+/// 主限（primary directions）的目标角点。
+enum class PrimaryDirectionTarget : std::uint8_t {
+    Midheaven,   ///< 中天
+    ImumCoeli,   ///< 天底
+    Ascendant,   ///< 上升
+    Descendant,  ///< 下降
+};
+
+/// 主限角点名称（“中天”“天底”“上升”“下降”）；未知枚举值为空。
+[[nodiscard]] std::string_view primary_direction_target_name(
+    PrimaryDirectionTarget target) noexcept;
+
+/// 主限弧方向选项。
+///
+/// `arc_deg_per_year` 是每年对应的赤道弧长，须有限且大于 0。默认 `1.0`
+/// 是 Ptolemy 键（1° = 1 年）；Naibod 键通常用 `0.9856`（约 59′08″ = 1 年），
+/// 也可显式传入其他正数。`year_days` 是符号年龄换算为 TDB 天的回归年
+/// 长度，须有限且大于 0，默认 `365.2422`。本函数不做星历时刻搜索，
+/// 返回的 `jd_tdb` 是两个时间键算术映射结果，不是实际天象时刻。
+struct PrimaryDirectionOptions {
+    double arc_deg_per_year = 1.0;
+    double year_days = 365.2422;
+};
+
+/// 一颗星体到四角点之一的主限弧方向。
+///
+/// `direct_arc_deg` 为沿日周运动方向（地方视恒星时增加方向）的弧，
+/// `converse_arc_deg` 为反方向的弧；两者均在 `[0, 360)`。除出生时精确
+/// 成相（两条弧均为 0）外，二者之和为 360°。1e-9° 内的弧视为出生时
+/// 精确。`direct_years` 非负、`converse_years` 非正（精确时均为 0）；
+/// `direct_jd_tdb` /
+/// `converse_jd_tdb` 以 `options.arc_deg_per_year` 与 `options.year_days`
+/// 映射，逆向方向可早于本命。
+struct PrimaryDirection {
+    Body body = Body::Sun;
+    PrimaryDirectionTarget target =
+        PrimaryDirectionTarget::Midheaven;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 主限结果：本命时刻、RAMC、采用的时间键参数与 40 条星体→角点弧。
+struct PrimaryDirectionSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    std::vector<PrimaryDirection> directions;
+};
+
+/// 本命盘的十曜至四角点主限结果。
+///
+/// `directions` 按 `kBodyOrder` 排列星体，每个星体内按
+/// `PrimaryDirectionTarget` 枚举顺序排列，固定 40 条；`ramc_deg` 是地方
+/// 视恒星时（RAMC，[0,360)）。`direct_arc_deg` 的定义是：
+/// - 中天：`RA - RAMC`；
+/// - 天底：`RA - (RAMC + 180°)`；
+/// - 上升：`OA - (RAMC + 90°)`；
+/// - 下降：`OD - (RAMC + 270°)`；
+/// 其中 `RA`/`δ` 由星体视黄经、视黄纬与日期真黄赤交角求日期真赤道坐标，
+/// `AD = asin(tan φ tan δ)`（φ 为本命地理纬度），`OA = RA - AD`、
+/// `OD = RA + AD`。这些是星体本身到达四角点的 in-mundo 日周弧，不是
+/// 黄道投影；不要求本命宫头或上升/中天，不调用星历、不修改 `Chart`。
+/// 需要十曜齐全且黄经/黄纬有限、本命时刻与地理经度有限、地理纬度在
+/// `(-90,90)`、GAST 有限、真黄赤交角在 `(0,90)`；每颗星体的
+/// `tan φ tan δ` 须落在 `[-1,1]`（否则该星体不能在本命纬度升落）。
+/// 选项、输入、极圈或结果溢出时返回错误，错误带 `primary directions`
+/// 上下文。不包含行星至行星主限、黄道投影/恒星黄道方向、平行/反平行、
+/// 半日弧或极球法、其他主限时间键、解释文本、页面或 LAP。见
+/// [ADR-0202](../../docs/adr/0202-western-primary-direction-arcs.md)。
+[[nodiscard]] std::expected<PrimaryDirectionSet, std::string>
+primary_directions(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
 }  // namespace qizheng::western

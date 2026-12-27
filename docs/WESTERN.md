@@ -1202,6 +1202,43 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
   应用层太阳弧搜索面板已由 [ADR-0071](adr/0071-app-solar-arc-range-search.md)
   接入；领域决定见 [ADR-0070](adr/0070-western-solar-arc-range-search.md)。
 
+### 主限：十曜至四角点（Primary Directions）
+
+`western::primary_directions(chart, options)` 求十曜到中天、天底、上升、
+下降的 in-mundo 主限弧方向：
+
+- `PrimaryDirectionTarget` 有 `Midheaven`、`ImumCoeli`、`Ascendant`、
+  `Descendant` 四项；`primary_direction_target_name` 返回“中天”“天底”
+  “上升”“下降”，未知枚举为空；
+- 由十曜的视黄经与视黄纬、`Chart::orientation` 的真黄赤交角求日期真
+  赤道 `RA`/`δ`；由本命地点、GAST 求地方视恒星时 `RAMC`（即本命的
+  `RAMC`）；地理纬度为 φ；
+- 斜升差 `AD = asin(tan φ tan δ)`（带符号）；斜升
+  `OA = RA - AD`，斜降 `OD = RA + AD`；直接弧归一到 `[0, 360)`：
+  - 中天：`RA - RAMC`；
+  - 天底：`RA - (RAMC + 180°)`；
+  - 上升：`OA - (RAMC + 90°)`；
+  - 下降：`OD - (RAMC + 270°)`；
+- 直接弧沿日周运动方向（地方视恒星时增加方向），`1e-9°` 内视为出生时
+  精确；`converse_arc_deg` 是反方向弧，非零时与直接弧之和为 360°，
+  精确时二者均为 0；
+- `PrimaryDirectionOptions`：`arc_deg_per_year` 默认 `1.0`（Ptolemy 键，
+  1° = 1 年；Naibod 键可用约 `0.9856`），`year_days` 默认 `365.2422`；
+  两者须有限且大于 0。`direct_years` 为弧/速率、`converse_years` 为负的
+  逆向弧/速率；`direct_jd_tdb`/`converse_jd_tdb` 是 TDB 符号日期，
+  不是星历搜索或真实天象事件；
+- `PrimaryDirectionSet` 保存本命 TDB、`ramc_deg`、采用的选项与
+  `directions`；`directions` 按 `kBodyOrder` 排列星体、每个星体内按目标
+  枚举顺序排列，固定 40 条；
+- 需要十曜齐全、黄经/黄纬有限、本命时刻与地点有效、GAST 有限、真黄赤
+  交角在 `(0, 90)`，且每颗星体的 `tan φ tan δ` 落在 `[-1, 1]`
+  （极轴或极圈外不能升落的星体返回错误）。只读取十曜黄经/黄纬、本命
+  TDB、地点、GAST 与真黄赤交角；不读取宫头、本命上升/中天、宫位、
+  速度或 `Chart::aspects`，不读取 GMST、不调用星历、不修改 `Chart`；
+- 不包含行星至行星主限、黄道投影/恒星黄道方向、平行/反平行、半日弧/
+  极球法、其他主限时间键、其他方向点、解释文本或页面/LAP。见
+  [ADR-0202](adr/0202-western-primary-direction-arcs.md)。
+
 ### 关系盘（relationship/合盘）
 
 `western::build_relationship_chart(base, partner, options)` 由两张已建
@@ -1716,6 +1753,12 @@ const auto geo_lines =
 // geo_lines.bodies[] 为十曜的 RA/δ 与 MC/IC 经度；
 // geo_lines.lines[] 按角点顺序、再按 kBodyOrder 排列，固定 40 条。
 
+// 主限：十曜到 MC/IC/ASC/DSC 的直接与逆向 in-mundo 弧；默认 1°/年。
+const auto primary =
+    *qizheng::western::primary_directions(chart);
+// primary.directions[] 按 kBodyOrder、再按目标枚举顺序，固定 40 条；
+// 直接与逆向弧、years 与符号 TDB 日期均在每条记录中。
+
 // 太阳出没与行星时（需 Qizheng::Ephemeris 目标）；day_weekday 为起始
 // 日出所在民用星期。
 const auto solar_day =
@@ -1935,6 +1978,16 @@ const qizheng::western::Chart marks_a =
   - 真实 DE440s 核对默认 40 条线、RA/δ 与既有赤纬结果一致、经度范围、
     纬度单调性、极圈/采样端点；每条线最接近赤道的采样点用 provider
     独立重算的时角和高度满足中天/天底或上升/下降条件。
+- 主限（ADR-0202）：
+  - 桩盘把日、月、水、金精确放在中天、天底、上升、下降，核对四条弧
+    与出生时精确结果；太阳→天底弧 180° 的直接/逆向年份与符号日期；
+  - 核对默认 1°/年与 Naibod `0.9856` 的弧/years/日期；用含 5°黄纬的
+    木星和南赤纬火星独立重算 RA/δ、AD、OA 后核对上升弧；
+  - 覆盖 40 条顺序、目标名称、极轴与极圈错误、缺曜、非有限/越界坐标、
+    非有限/非法选项、无效地点与本命 TDB；确认不读取宫头、角度、GMST
+    或速度；
+  - 真实 DE440s 核对 40 条主限、RAMC、弧与符号日期；用本命中天/上升/
+    下降角点独立核对 RAMC、OA 与 OD 关系，并逐星逐角重算 RA/δ、AD、OA/OD。
 - 重置盘（ADR-0176）：
   - 桩盘以同一时刻、自定义 Equal 宫制与六合容许度、北京地点构建本命，
     换到纽约后核对请求时刻/宫制/容许度保持不变、星体与相位不变，
@@ -2416,7 +2469,7 @@ const qizheng::western::Chart marks_a =
   太阳弧角方向领域与双轮页已接入应用（目标早于本命不可用；不含方向
   自身速度/宫头/角度或方向星体间相位）；太阳弧相位范围搜索领域
   （`find_solar_arc_aspects`）与应用层搜索面板已实现；比较盘页面已由
-  ADR-0076 接入；主限等西洋盘种尚未接入；
+  ADR-0076 接入；主限等西洋盘种页面尚未接入；
 - 戴维森时空盘已有独立领域 API（ADR-0177，位于 `qizheng_ephemeris`）：
   两侧显式 UT1 时间中点、纬度算术平均与经度较短弧中点，按
   `ChartOptions` 重建真实星盘；尚未接入盘面或 LAP；不含大圆中点、校正
@@ -2528,13 +2581,17 @@ const qizheng::western::Chart marks_a =
 - 龙首盘与泛音盘已有独立领域 API（ADR-0194）：龙首盘按真/平北交点
   整体平移十曜、上升/中天与十二宫头并保留相位/落宫；泛音盘变换
   十曜/上升/中天（谐波 1..360）并重算相位；尚未接入盘面或 LAP；
-  不包含主限、矫正、12/13 分盘、南交点起盘、显式节点黄经、泛音宫头
-  或解释文本；
+  不包含矫正、12/13 分盘、南交点起盘、显式节点黄经、泛音宫头或解释
+  文本（主限另见 ADR-0202）；
 - 占星地理线已有独立领域 API（ADR-0201）：十曜在给定本命时刻的
   中天/天底/上升/下降线；MC/IC 为解析经度，AC/DC 按纬度采样与极圈
   截断，默认纬度上限 89°、步长 1°，输出 40 条线；尚未接入盘面或 LAP；
   不包含城市沿线、地图投影、Parans、地方空间线、恒星/虚点/中点地理线
   或时区/地形/折射修正；
+- 主限已有独立领域 API（ADR-0202）：十曜至中天/天底/上升/下降的
+  in-mundo 直接/逆向弧，默认 1°/年（Ptolemy 键）并可用 Naibod 或自定义
+  速率；尚未接入盘面或 LAP；不包含行星至行星主限、黄道投影/恒星黄道
+  方向、平行/反平行、半日弧/极球法或其他方向点；
 - 凯龙、谷神、智神、婚神、灶神；
 - 月球交点与平莉莉丝已有独立领域 API（ADR-0158），但尚未进入
   `Chart`、相位、现有宫位表、盘种页面或 LAP；真莉莉丝、近地点、
@@ -2597,6 +2654,14 @@ const qizheng::western::Chart marks_a =
   [Hour angle](https://en.wikipedia.org/wiki/Hour_angle)；本仓库只按公开
   定义与自身地球定向口径自行实现，不复制软件代码、城市表、地图投影或
   资源；
+- 主限由日周运动推动主星与象征星相遇的定义参考
+  [Primary direction (astrology)](https://en.wikipedia.org/wiki/Primary_direction_%28astrology%29)；
+  斜升差、斜升/斜降、四角点弧差与直接/逆向运动的公式参考 Alan Leo 的
+  [Primary Directions](https://archive.org/download/alan-leo-primary-directions/Alan%20Leo%20Primary%20Directions.pdf)
+  与 [The Progressed Horoscope](https://archive.org/stream/bub_gb_OY7ZLx4jQmcC/bub_gb_OY7ZLx4jQmcC_djvu.txt)；
+  Ptolemy 键（1° = 1 年）与 Naibod 键（约 0.9856°/年）的公开说明参考
+  [Considerations 的主限时间键讨论](http://www.archive.org/download/considerations-21-1/considerations-08-4_text.pdf)；
+  本仓库只按公开球面天文关系自行实现，不复制其表格、示例、数据或软件。
 - Placidus 与整宫制的几何定义按上述半日弧/星座起点公式实现，不复制
   Swiss Ephemeris 或 Moira 的源码、数据或 GPL 资源。
 - Porphyry、Equal、Alcabitius、Campanus、Regiomontanus 的几何定义参考

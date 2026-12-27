@@ -14038,6 +14038,494 @@ int main() {
                                                options));
     }
 
+    {
+        using qizheng::Body;
+        using qizheng::GeoLocation;
+        using qizheng::western::PrimaryDirectionOptions;
+        using qizheng::western::PrimaryDirectionTarget;
+        const qizheng::western::ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            GeoLocation{40.0, 30.0}};
+        constexpr double kGast = 100.0;
+        constexpr double kObliquity = 23.4392911;
+        const auto radical_angles =
+            qizheng::western::angles(130.0, kObliquity, 40.0);
+        if (!radical_angles) {
+            std::fprintf(stderr, "primary direction angles: %s\n",
+                         radical_angles.error().c_str());
+            ++failures;
+        } else {
+            qizheng::western::Chart chart{
+                request,
+                qizheng::EarthOrientation{
+                    0.0, kGast, kObliquity},
+                qizheng::western::Angles{},
+                qizheng::western::HouseCusps{},
+                {},
+                {}};
+            const std::array<double,
+                             qizheng::western::kBodyCount>
+                longitudes = {
+                    radical_angles->midheaven_deg,
+                    normalize_degrees(
+                        radical_angles->midheaven_deg +
+                        180.0),
+                    radical_angles->ascendant_deg,
+                    normalize_degrees(
+                        radical_angles->ascendant_deg +
+                        180.0),
+                    270.0, 45.0, 135.0, 225.0, 315.0, 10.0};
+            const std::array<double,
+                             qizheng::western::kBodyCount>
+                latitudes = {
+                    0.0, 0.0, 0.0, 0.0, 0.0,
+                    5.0, 0.0, 0.0, 0.0, 0.0};
+            for (std::size_t index = 0;
+                 index < qizheng::western::kBodyCount;
+                 ++index) {
+                chart.bodies[index].body =
+                    qizheng::western::kBodyOrder[index];
+                chart.bodies[index].ecliptic
+                    .longitude_deg = longitudes[index];
+                chart.bodies[index].ecliptic
+                    .latitude_deg = latitudes[index];
+            }
+            const auto check =
+                [&failures](bool condition,
+                            const char* message) {
+                    if (!condition) {
+                        std::fprintf(stderr, "%s\n", message);
+                        ++failures;
+                    }
+                };
+            constexpr std::array<PrimaryDirectionTarget, 4>
+                kTargets = {
+                    PrimaryDirectionTarget::Midheaven,
+                    PrimaryDirectionTarget::ImumCoeli,
+                    PrimaryDirectionTarget::Ascendant,
+                    PrimaryDirectionTarget::Descendant};
+            constexpr std::array<std::string_view, 4>
+                kTargetNames = {
+                    "中天", "天底", "上升", "下降"};
+            for (std::size_t index = 0;
+                 index < kTargets.size(); ++index) {
+                check(qizheng::western::
+                              primary_direction_target_name(
+                                  kTargets[index]) ==
+                          kTargetNames[index],
+                      "primary direction target name mismatch");
+            }
+            check(qizheng::western::
+                          primary_direction_target_name(
+                              static_cast<
+                                  PrimaryDirectionTarget>(4))
+                          .empty(),
+                  "primary direction invalid target name should "
+                  "be empty");
+
+            const PrimaryDirectionOptions options;
+            const auto result =
+                qizheng::western::primary_directions(
+                    chart, options);
+            if (!result) {
+                std::fprintf(stderr, "primary directions: %s\n",
+                             result.error().c_str());
+                ++failures;
+            } else {
+                check(near_abs(result->natal_jd_tdb,
+                               2451545.0, 1e-12),
+                      "primary direction natal TDB echo mismatch");
+                check(near_abs(result->ramc_deg, 130.0, 1e-9),
+                      "primary direction RAMC mismatch");
+                check(near_abs(result->arc_deg_per_year, 1.0,
+                               1e-12) &&
+                          near_abs(result->year_days,
+                                   365.2422, 1e-12),
+                      "primary direction options echo mismatch");
+                check(result->directions.size() == 40,
+                      "primary direction count mismatch");
+                if (result->directions.size() == 40) {
+                    for (std::size_t body_index = 0;
+                         body_index <
+                         qizheng::western::kBodyCount;
+                         ++body_index) {
+                        for (std::size_t target_index = 0;
+                             target_index < kTargets.size();
+                             ++target_index) {
+                            const auto& direction =
+                                result->directions
+                                    [body_index *
+                                         kTargets.size() +
+                                     target_index];
+                            check(direction.body ==
+                                      qizheng::western::
+                                          kBodyOrder[body_index] &&
+                                      direction.target ==
+                                          kTargets[target_index],
+                                  "primary direction order mismatch");
+                            check(direction.direct_arc_deg >= 0.0 &&
+                                      direction.direct_arc_deg <
+                                          360.0 &&
+                                      direction.converse_arc_deg >=
+                                          0.0 &&
+                                      direction.converse_arc_deg <
+                                          360.0,
+                                  "primary direction arc range "
+                                  "mismatch");
+                            if (direction.direct_arc_deg == 0.0) {
+                                check(direction.converse_arc_deg ==
+                                          0.0,
+                                      "primary direction exact "
+                                      "converse mismatch");
+                            } else {
+                                check(near_abs(
+                                          direction
+                                                  .converse_arc_deg,
+                                          360.0 -
+                                              direction
+                                                  .direct_arc_deg,
+                                          1e-9),
+                                      "primary direction arc sum "
+                                      "mismatch");
+                            }
+                            check(near_abs(
+                                      direction.direct_years,
+                                      direction.direct_arc_deg,
+                                      1e-9) &&
+                                      near_abs(
+                                          direction.converse_years,
+                                          -direction
+                                               .converse_arc_deg,
+                                          1e-9),
+                                  "primary direction years mismatch");
+                            check(near_abs(
+                                      direction.direct_jd_tdb,
+                                      2451545.0 +
+                                          direction.direct_years *
+                                              365.2422,
+                                      1e-6) &&
+                                      near_abs(
+                                          direction
+                                              .converse_jd_tdb,
+                                          2451545.0 +
+                                              direction
+                                                  .converse_years *
+                                                  365.2422,
+                                          1e-6),
+                                  "primary direction date mismatch");
+                        }
+                    }
+                    const auto check_zero_arc =
+                        [&](std::size_t body_index,
+                            std::size_t target_index,
+                            const char* message) {
+                            const auto& direction =
+                                result->directions
+                                    [body_index *
+                                         kTargets.size() +
+                                     target_index];
+                            check(direction.direct_arc_deg == 0.0 &&
+                                      direction.converse_arc_deg ==
+                                          0.0 &&
+                                      direction.direct_years == 0.0 &&
+                                      direction.converse_years ==
+                                          0.0 &&
+                                      near_abs(
+                                          direction.direct_jd_tdb,
+                                          2451545.0, 0.0) &&
+                                      near_abs(
+                                          direction
+                                              .converse_jd_tdb,
+                                          2451545.0, 0.0),
+                                  message);
+                        };
+                    check_zero_arc(
+                        0, 0,
+                        "primary direction Sun-MC should be exact");
+                    check_zero_arc(
+                        1, 1,
+                        "primary direction Moon-IC should be exact");
+                    check_zero_arc(
+                        2, 2,
+                        "primary direction Mercury-ASC should be "
+                        "exact");
+                    check_zero_arc(
+                        3, 3,
+                        "primary direction Venus-DSC should be "
+                        "exact");
+                    const auto& sun_ic =
+                        result->directions[0 * 4 + 1];
+                    check(near_abs(sun_ic.direct_arc_deg, 180.0,
+                                   1e-9) &&
+                              near_abs(sun_ic.converse_arc_deg,
+                                       180.0, 1e-9) &&
+                              near_abs(sun_ic.direct_years,
+                                       180.0, 1e-9) &&
+                              near_abs(sun_ic.converse_years,
+                                       -180.0, 1e-9),
+                          "primary direction Sun-IC arc mismatch");
+                    check(near_abs(
+                              sun_ic.direct_jd_tdb,
+                              2451545.0 + 180.0 * 365.2422,
+                              1e-6) &&
+                              near_abs(
+                                  sun_ic.converse_jd_tdb,
+                                  2451545.0 -
+                                      180.0 * 365.2422,
+                                  1e-6),
+                          "primary direction Sun-IC date mismatch");
+
+                    const auto expected_arc_to_ascendant =
+                        [&](std::size_t body_index) {
+                            const double longitude =
+                                longitudes[body_index];
+                            const double latitude =
+                                latitudes[body_index];
+                            const double longitude_rad =
+                                longitude *
+                                std::numbers::pi / 180.0;
+                            const double latitude_rad =
+                                latitude *
+                                std::numbers::pi / 180.0;
+                            const double obliquity_rad =
+                                kObliquity *
+                                std::numbers::pi / 180.0;
+                            const double cos_latitude =
+                                std::cos(latitude_rad);
+                            const double sin_latitude =
+                                std::sin(latitude_rad);
+                            const double x =
+                                cos_latitude *
+                                std::cos(longitude_rad);
+                            const double y =
+                                cos_latitude *
+                                    std::sin(longitude_rad) *
+                                    std::cos(obliquity_rad) -
+                                sin_latitude *
+                                    std::sin(obliquity_rad);
+                            const double z =
+                                cos_latitude *
+                                    std::sin(longitude_rad) *
+                                    std::sin(obliquity_rad) +
+                                sin_latitude *
+                                    std::cos(obliquity_rad);
+                            const double right_ascension =
+                                normalize_degrees(
+                                    std::atan2(y, x) *
+                                    180.0 /
+                                    std::numbers::pi);
+                            const double declination =
+                                std::asin(std::clamp(
+                                    z, -1.0, 1.0)) *
+                                180.0 / std::numbers::pi;
+                            const double argument =
+                                std::tan(
+                                    40.0 *
+                                    std::numbers::pi / 180.0) *
+                                std::tan(
+                                    declination *
+                                    std::numbers::pi / 180.0);
+                            const double ascensional_difference =
+                                std::asin(std::clamp(
+                                    argument, -1.0, 1.0)) *
+                                180.0 / std::numbers::pi;
+                            const double oblique_ascension =
+                                normalize_degrees(
+                                    right_ascension -
+                                    ascensional_difference);
+                            double arc = normalize_degrees(
+                                oblique_ascension - 220.0);
+                            if (arc < 1e-9 ||
+                                arc > 360.0 - 1e-9) {
+                                arc = 0.0;
+                            }
+                            return arc;
+                        };
+                    check(near_angle(
+                              result->directions[5 * 4 + 2]
+                                  .direct_arc_deg,
+                              expected_arc_to_ascendant(5),
+                              1e-9),
+                          "primary direction Jupiter-ASC latitude "
+                          "mismatch");
+                    check(near_angle(
+                              result->directions[4 * 4 + 2]
+                                  .direct_arc_deg,
+                              expected_arc_to_ascendant(4),
+                              1e-9),
+                          "primary direction Mars-ASC southern "
+                          "declination mismatch");
+                }
+            }
+
+            const PrimaryDirectionOptions naibod_options{
+                0.9856, 365.25};
+            const auto naibod_result =
+                qizheng::western::primary_directions(
+                    chart, naibod_options);
+            if (!naibod_result) {
+                std::fprintf(stderr,
+                             "primary directions naibod: %s\n",
+                             naibod_result.error().c_str());
+                ++failures;
+            } else {
+                check(near_abs(
+                          naibod_result->arc_deg_per_year,
+                          0.9856, 1e-12) &&
+                          near_abs(naibod_result->year_days,
+                                   365.25, 1e-12) &&
+                          naibod_result->directions.size() == 40,
+                      "primary direction naibod options mismatch");
+                if (naibod_result->directions.size() == 40) {
+                    const auto& sun_ic =
+                        naibod_result->directions[0 * 4 + 1];
+                    check(near_abs(sun_ic.direct_arc_deg, 180.0,
+                                   1e-9) &&
+                              near_abs(
+                                  sun_ic.direct_years,
+                                  180.0 / 0.9856, 1e-9) &&
+                              near_abs(
+                                  sun_ic.converse_years,
+                                  -180.0 / 0.9856, 1e-9) &&
+                              near_abs(
+                                  sun_ic.direct_jd_tdb,
+                                  2451545.0 +
+                                      sun_ic.direct_years *
+                                          365.25,
+                                  1e-6),
+                          "primary direction naibod mapping mismatch");
+                }
+            }
+
+            auto ignored_inputs = chart;
+            ignored_inputs.angles.ascendant_deg = std::nan("");
+            ignored_inputs.angles.midheaven_deg = std::nan("");
+            ignored_inputs.orientation.gmst_deg = std::nan("");
+            for (double& cusp :
+                 ignored_inputs.houses.cusp_longitudes_deg) {
+                cusp = std::nan("");
+            }
+            for (auto& position : ignored_inputs.bodies) {
+                position.longitude_speed_deg_per_day =
+                    std::nan("");
+                position.house = 0;
+            }
+            const auto ignored_result =
+                qizheng::western::primary_directions(
+                    ignored_inputs, options);
+            check(ignored_result &&
+                      ignored_result->directions.size() == 40,
+                  "primary directions should ignore angles, houses, "
+                  "GMST and speeds");
+
+            PrimaryDirectionOptions bad_options = options;
+            bad_options.arc_deg_per_year = 0.0;
+            failures += expect_error(
+                "primary direction zero rate",
+                qizheng::western::primary_directions(
+                    chart, bad_options));
+            bad_options.arc_deg_per_year = -1.0;
+            failures += expect_error(
+                "primary direction negative rate",
+                qizheng::western::primary_directions(
+                    chart, bad_options));
+            bad_options.arc_deg_per_year = std::nan("");
+            failures += expect_error(
+                "primary direction non-finite rate",
+                qizheng::western::primary_directions(
+                    chart, bad_options));
+            bad_options = options;
+            bad_options.year_days = 0.0;
+            failures += expect_error(
+                "primary direction zero year days",
+                qizheng::western::primary_directions(
+                    chart, bad_options));
+            bad_options.year_days = -1.0;
+            failures += expect_error(
+                "primary direction negative year days",
+                qizheng::western::primary_directions(
+                    chart, bad_options));
+            bad_options.year_days = std::nan("");
+            failures += expect_error(
+                "primary direction non-finite year days",
+                qizheng::western::primary_directions(
+                    chart, bad_options));
+
+            auto missing_body = chart;
+            missing_body.bodies[4].body = Body::Sun;
+            failures += expect_error(
+                "primary direction missing body",
+                qizheng::western::primary_directions(
+                    missing_body, options));
+            auto non_finite_longitude = chart;
+            non_finite_longitude.bodies[4].ecliptic
+                .longitude_deg = std::nan("");
+            failures += expect_error(
+                "primary direction non-finite longitude",
+                qizheng::western::primary_directions(
+                    non_finite_longitude, options));
+            auto non_finite_latitude = chart;
+            non_finite_latitude.bodies[5].ecliptic.latitude_deg =
+                std::nan("");
+            failures += expect_error(
+                "primary direction non-finite ecliptic latitude",
+                qizheng::western::primary_directions(
+                    non_finite_latitude, options));
+            auto out_of_range_latitude = chart;
+            out_of_range_latitude.bodies[6].ecliptic
+                .latitude_deg = 91.0;
+            failures += expect_error(
+                "primary direction ecliptic latitude out of range",
+                qizheng::western::primary_directions(
+                    out_of_range_latitude, options));
+            auto non_finite_gast = chart;
+            non_finite_gast.orientation.gast_deg = std::nan("");
+            failures += expect_error(
+                "primary direction non-finite GAST",
+                qizheng::western::primary_directions(
+                    non_finite_gast, options));
+            auto bad_obliquity = chart;
+            bad_obliquity.orientation.true_obliquity_deg = 90.0;
+            failures += expect_error(
+                "primary direction bad obliquity",
+                qizheng::western::primary_directions(
+                    bad_obliquity, options));
+            auto bad_location = chart;
+            bad_location.request.location.latitude_deg = 90.0;
+            failures += expect_error(
+                "primary direction invalid location latitude",
+                qizheng::western::primary_directions(
+                    bad_location, options));
+            bad_location = chart;
+            bad_location.request.location.longitude_deg =
+                std::nan("");
+            failures += expect_error(
+                "primary direction invalid location longitude",
+                qizheng::western::primary_directions(
+                    bad_location, options));
+            auto non_finite_birth = chart;
+            non_finite_birth.request.jd_tdb = std::nan("");
+            failures += expect_error(
+                "primary direction non-finite birth TDB",
+                qizheng::western::primary_directions(
+                    non_finite_birth, options));
+            auto high_latitude = chart;
+            high_latitude.request.location.latitude_deg = 80.0;
+            failures += expect_error(
+                "primary direction circumpolar latitude",
+                qizheng::western::primary_directions(
+                    high_latitude, options));
+            auto pole_body = chart;
+            pole_body.bodies[4].ecliptic.longitude_deg = 90.0;
+            pole_body.bodies[4].ecliptic.latitude_deg =
+                90.0 - kObliquity;
+            failures += expect_error(
+                "primary direction celestial pole body",
+                qizheng::western::primary_directions(
+                    pole_body, options));
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);
