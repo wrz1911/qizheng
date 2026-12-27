@@ -484,20 +484,33 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
 - 昼生从太阳开始、夜生从月亮开始，按迦勒底顺序循环；主周期长度为
   太阳 10、金星 8、水星 13、月亮 9、土星 11、木星 12、火星 7 年；
   `FirdariaOptions::include_nodes` 为真时追加北交点 3 年与南交点 2 年，
-  否则只保留七曜；每颗行星主周期分为七个等长行星子周期，从该主周期
-  统治者起沿同一迦勒底顺序循环；节点主周期没有子周期；
+  否则只保留七曜；默认 `FirdariaOptions::subperiod_method` 为
+  `FirdariaSubperiodMethod::Equal`，每颗行星主周期分为七个等长行星
+  子周期，从该主周期统治者起沿同一迦勒底顺序循环；节点主周期没有
+  子周期；
+- 设 `subperiod_method=FirdariaSubperiodMethod::AbProportional` 时启用
+  现代 AB 比例法：必须 `include_nodes=true`，行星主周期取本命主序列
+  （七曜加南北交点，已由昼夜与 `node_placement` 排定）从主周期统治者
+  处循环出九位参与者，每位时长为主周期年数乘该参与者自身法达年数再
+  除以 75；节点主周期仍不细分。公开资料未唯一规定节点在九位子周期中
+  的轮转位置，本实现明确沿用本命主序列的节点位置；这是项目约定，
+  不声称是所有 AB 资料的唯一版本；
 - `FirdariaNodePlacement` 显式选择夜生节点位置：`AfterAllPlanets`
   表示南北交点在全部七曜之后（70–75 岁，默认），`AfterMars` 表示夜生
   在火星之后（39–44 岁）；昼生两种排法结果相同；
 - 从 `chart.request.jd_tdb` 起算，`year_days` 默认 365.2422 天且可覆盖；
   `cycle_count` 只接受 1 或 2，超过一轮后按同一顺序重复一轮；
 - `FirdariaSet` 保存昼夜、选项与 `majors`；每个主周期保存统治者、起止
-  年龄与起止 TDB，行星主周期的 `subperiods` 为七项；`firdaria_at`
-  按左闭右开返回当前主/子周期，节点主周期的 `subperiod` 为空；
+  年龄与起止 TDB，行星主周期的 `subperiods` 在 `Equal` 下为七项、在
+  `AbProportional` 下为九位；`FirdariaSet::subperiod_method` 记录本次
+  采用的方法；`firdaria_at` 按左闭右开返回当前主/子周期，节点主周期
+  的 `subperiod` 为空；
 - 要求选项与太阳/地球定向/地点输入合法，缺少太阳、非有限输入或目标
   早于本命/超出周期表时返回错误；不调用星历、不修改 `Chart`、不写入
-  相位、盘种、LAP 或界面；不包含现代 AB 比例法或节点子周期。
-  见 [ADR-0161](adr/0161-western-firdaria.md)。
+  相位、盘种、LAP 或界面；AB 与无节点组合、非法子周期方法返回错误；
+  不包含节点主周期的细分、无节点 AB 版本或第三层细分。见
+  [ADR-0161](adr/0161-western-firdaria.md) 与
+  [ADR-0212](adr/0212-western-firdaria-ab-subperiods.md)。
 
 ### 小限（Profections）
 
@@ -1955,6 +1968,12 @@ const auto star_pair_aspects =
 const auto firdaria = *qizheng::western::firdaria_periods(chart);
 const auto firdaria_now =
     *qizheng::western::firdaria_at(chart, target_jd_tdb);
+// 显式选用 AB 比例子周期：要求含节点，行星主周期九位参与者按 75 年加权。
+qizheng::western::FirdariaOptions firdaria_ab;
+firdaria_ab.subperiod_method =
+    qizheng::western::FirdariaSubperiodMethod::AbProportional;
+const auto firdaria_ab_periods =
+    *qizheng::western::firdaria_periods(chart, firdaria_ab);
 
 // 小限：默认从上升点整宫计；返回年度、十二等分月度与每月份十二等分
 // 日度的星座、守护星、宫序与起止 TDB。
@@ -2328,6 +2347,15 @@ const qizheng::western::Chart marks_a =
     GAST、非法黄赤交角、非法地点，以及非法年长、轮数与节点排法；
   - 真实 DE440s 本命盘核对 9 个主周期、首轮 75 年、首周期与昼夜一致、
     行星七子周期、`firdaria_at` 出生/节点查询、不含节点与两轮周期。
+- 法达 AB 比例子周期（ADR-0212）：
+  - 默认 `subperiod_method` 为 `Equal`，既有七等分结果不变；
+  - 桩盘核对日生太阳主周期九位顺序（七曜后南北交点）、金星主周期从
+    金星起轮转、夜生月亮主周期与夜生 `AfterMars` 火星主周期中节点位置；
+  - 核对每位时长为主周期年数乘参与者年数除以 75、起止年龄/TDB 连续、
+    节点主周期无子周期、`firdaria_at` 在 AB 子周期边界定位正确；
+  - 错误路径覆盖 AB 与无节点组合、非法子周期方法；
+  - 真实 DE440s 核对 AB 九子周期的顺序（按本命主序列轮转）、权重、
+    连续边界、首尾贴合主周期与节点主周期无子周期。
 - 小限（ADR-0162、ADR-0168）：
   - 桩盘以 `Asc=100°`（巨蟹）核对年龄 0–13 的年度星座、宫序与守护星
     循环，以及年度/月度/日度起止 TDB；
@@ -2798,9 +2826,10 @@ const qizheng::western::Chart marks_a =
   `qizheng_ephemeris`）：太阳、月球与水星至冥王星的升起/落下/上中天/
   下中天；尚未进入盘面或 LAP；不包含恒星、时区/民用日划分、地形/
   逐时折射或行星视半径/视差修正；
-- 法达已有独立领域 API（ADR-0161）：主/子周期、昼夜序、节点位、是否
-  含节点与可选两轮；尚未接入应用盘面或 LAP；节点主周期不细分，现代
-  AB 比例法等尚未实现；
+- 法达已有独立领域 API（ADR-0161、ADR-0212）：主/子周期、昼夜序、节点
+  位、是否含节点、可选两轮与显式 AB 比例子周期；尚未接入应用盘面或
+  LAP；节点主周期不细分，AB 尚无节点主周期细分、无节点版本或第三层
+  细分；
 - 小限已有独立领域 API（ADR-0162、ADR-0168、ADR-0205、ADR-0209）：
   年度/月度/每月份十二或十三等分日度、可选起点、顺/逆计数方向与固定
   回归年边界，以及独立的太阳返照年/太阳 30° 月入口；尚未接入应用盘面
@@ -2978,8 +3007,13 @@ const qizheng::western::Chart marks_a =
   [Firdaria Node Placement](https://astrologynew.com/blog/tutorials/firdaria-node-placement/)；
   年长 `365.2422` 沿用本仓库次限推运的回归年常量
   （[ADR-0033](adr/0033-western-secondary-progression.md)）。本仓库只按
-  公开规则自行实现，不复制其代码、数据表、字符串表或资源，也不采用
-  现代 AB 比例法。
+  公开规则自行实现，不复制其代码、数据表、字符串表或资源。AB 比例法
+  的 75 年权重与七曜加南北交点九位参与者另参考
+  [Modified Fardars or Firdariyyah](https://www.aswinsubramanyan.com/post/modified-fardars-or-firdaria)；
+  节点参与与节点主周期不细分的历史综述参考
+  [Firdaria: Sources, Values, and Contested Points](https://raw.githubusercontent.com/katelouie/stellium/refs/heads/main/docs/methodology/research/firdaria.md)；
+  九位子周期的节点轮转位置与节点主周期不细分是本仓库的显式约定，不
+  声称与所有公开 AB 资料或软件一致。
 - T II/minor/quaternary 的“一月代表一年”时间键、朔望月默认值及恒星月/
   恒星年等变体参考
   [Astrological progression](https://en.wikipedia.org/wiki/Astrological_progression)、

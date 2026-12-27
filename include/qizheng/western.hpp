@@ -811,6 +811,16 @@ enum class FirdariaNodePlacement : std::uint8_t {
     AfterMars,
 };
 
+/// 行星法达主周期的子周期划分方法。
+///
+/// `Equal`：古典七等分，每颗行星主周期分成七个等长行星子周期，从主星起
+/// 沿迦勒底顺序循环；`AbProportional`：现代 AB 比例法，七曜与南北交点
+/// 共九位参与者，每位按自身法达年数占 75 年的比例分得主周期年数。
+enum class FirdariaSubperiodMethod : std::uint8_t {
+    Equal,
+    AbProportional,
+};
+
 /// 法达选项。年长默认采用 365.2422 天；节点主周期不细分。
 struct FirdariaOptions {
     /// 一个法达年的 TDB 天数，须为正有限值。
@@ -822,10 +832,14 @@ struct FirdariaOptions {
         FirdariaNodePlacement::AfterAllPlanets;
     /// 完整周期的重复轮数；只接受 1（75/70 年）或 2（150/140 年）。
     std::uint8_t cycle_count = 1;
+    /// 行星主周期的子周期划分方法；默认古典七等分。AB 比例法只接受
+    /// `include_nodes=true`，且仍不给节点主周期生成子周期。
+    FirdariaSubperiodMethod subperiod_method =
+        FirdariaSubperiodMethod::Equal;
 };
 
-/// 法达子周期。行星主周期被分成七个等长的行星子周期；
-/// 节点主周期没有子周期。
+/// 法达子周期。默认行星主周期被分成七个等长的行星子周期；AB 比例法下
+/// 分成七曜加南北交点共九个按年数加权的子周期；节点主周期没有子周期。
 struct FirdariaSubperiod {
     FirdariaRuler ruler = FirdariaRuler::Sun;
     double start_age_years = 0.0;
@@ -834,7 +848,8 @@ struct FirdariaSubperiod {
     double end_jd_tdb = 0.0;
 };
 
-/// 法达主周期；`subperiods` 对行星为七项，对南北交点为 0 项。
+/// 法达主周期；`subperiods` 在经典法下对行星为七项、AB 比例法下为九项，
+/// 对南北交点始终为 0 项。
 struct FirdariaMajorPeriod {
     FirdariaRuler ruler = FirdariaRuler::Sun;
     double start_age_years = 0.0;
@@ -852,6 +867,8 @@ struct FirdariaSet {
     bool include_nodes = true;
     FirdariaNodePlacement node_placement =
         FirdariaNodePlacement::AfterAllPlanets;
+    FirdariaSubperiodMethod subperiod_method =
+        FirdariaSubperiodMethod::Equal;
     std::uint8_t cycle_count = 1;
     std::vector<FirdariaMajorPeriod> majors;
 };
@@ -871,6 +888,11 @@ struct FirdariaMoment {
 /// 太阳 10、金星 8、水星 13、月亮 9、土星 11、木星 12、火星 7 年；
 /// 含节点时北交点 3 年、南交点 2 年；每颗行星主周期分成七个等长行星
 /// 子周期，从该主周期统治者起沿迦勒底顺序循环；节点主周期不细分。
+/// `options.subperiod_method=AbProportional` 时改用现代 AB 比例法：行星
+/// 主周期分成九个子周期，参与者为依本命昼夜与节点位置排定的七曜加南北
+/// 交点序列，从主周期统治者起循环；每位时长为主周期年数乘该参与者自身
+/// 法达年数再除以 75。AB 法要求 `include_nodes=true`，节点主周期仍不
+/// 细分。
 /// 从 `chart.request.jd_tdb` 起算，`year_days` 可由调用方覆盖；超过一轮
 /// 后按同一顺序重复。要求选项有限/合法，否则返回错误。本函数不调用
 /// 星历、不修改 `Chart`、不写入相位或盘项，也不接入 LAP/界面。

@@ -599,6 +599,16 @@ ctest --test-dir build-app --output-on-failure
   重复与可覆写年长；不调用星历、不修改 `Chart`、相位、盘种、界面、
   LAP 或截图；见
   [ADR-0161](docs/adr/0161-western-firdaria.md)；
+- 已实现西洋法达 AB 比例子周期：新增 `FirdariaSubperiodMethod`
+  （`Equal`/`AbProportional`），在 `FirdariaOptions` 中增加
+  `subperiod_method`（默认 `Equal`），在 `FirdariaSet` 中记录方法；
+  扩展 `firdaria_periods`/`firdaria_at`；AB 要求 `include_nodes=true`，
+  行星主周期按本命九位主序列从主周期统治者处循环，每位参与者按
+  “主周期年数 × 参与者自身法达年数 / 75”加权，节点主周期仍不细分；
+  默认七等分结果不变；不调用星历、不修改 `Chart`、既有默认法达、
+  盘种、界面或 LAP；未实现节点主周期细分、无节点 AB 版本与第三层细分；
+  桩与真实 DE440s 测试；见
+  [ADR-0212](docs/adr/0212-western-firdaria-ab-subperiods.md)；
 - 已实现西洋小限（Profections）领域：新增 `ProfectionRuler`、
   `ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、
   `ProfectionResult`、`profection_at` 与 `profection_ruler_name`；
@@ -1170,7 +1180,7 @@ ctest --test-dir build-app --output-on-failure
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星环/页面、小行星、ACG 城市/地图/页面与主限其他形式；宫制、相位/容许度、
-  交点/莉莉丝、七点、独立中点表、中点相位、显式对点独立相位、90°盘/中点树、45°/22.5°折叠盘、法达、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月、
+  交点/莉莉丝、七点、独立中点表、中点相位、显式对点独立相位、90°盘/中点树、45°/22.5°折叠盘、法达（含 AB 比例子周期）、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
@@ -1215,9 +1225,10 @@ ctest --test-dir build-app --output-on-failure
   尚未接入 `Chart`、相位表、盘面或 LAP；不包含对点次相位、按极向分别
   设置容许度、中点与中点相位、宫头触发、次相位、按星体容许度或相位
   搜索；90°盘与中点树另见 ADR-0199，45°/22.5°折叠盘另见 ADR-0210；
-- 西洋法达已有独立领域 API（ADR-0161）：七曜主周期、七等分子周期、
-  昼/夜序、节点位置、是否含节点与 1/2 轮重复；尚未接入应用盘面或
-  LAP，节点主周期不细分，现代 AB 比例法等尚未实现；
+- 西洋法达已有独立领域 API（ADR-0161、ADR-0212）：七曜主周期、七等分
+  子周期、昼/夜序、节点位置、是否含节点与 1/2 轮重复，以及显式 AB
+  比例子周期；尚未接入应用盘面或 LAP，节点主周期不细分，AB 尚无节点
+  主周期细分、无节点版本或第三层细分；
 - 西洋小限已有独立领域 API（ADR-0162、ADR-0168、ADR-0205、ADR-0209）：
   年度/月度/每月份十二或十三等分日度、可选起点、顺/逆方向，以及
   独立的太阳返照年/太阳 30° 月；尚未接入应用盘面或 LAP，时度、一日
@@ -1397,6 +1408,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋法达 AB 比例子周期（Firdaria AB Subperiods）（2026-12-27，已实现）**：
+  缺口第 11 域已有法达主/子周期，但明确尚无现代 AB 比例法。公开 AB
+  资料把行星主周期的子周期改为按各统治者自身法达年数加权：每位时长
+  为主周期年数乘参与者年数再除以 75，并让七古典行星与南北交点共九位
+  参与；节点主周期仍不细分。公开资料没有唯一规定节点在九位子周期中的
+  轮转位置，本项目采用本命九位主序列（受昼夜与节点位置选项影响）从
+  主周期统治者处循环的显式约定。新增 `FirdariaSubperiodMethod`、
+  `FirdariaOptions::subperiod_method`（默认 `Equal`）与
+  `FirdariaSet::subperiod_method`；AB 要求 `include_nodes=true`，
+  默认七等分结果不变。未实现节点主周期细分、无节点 AB 版本、第三层
+  细分、页面或 LAP；不修改 `Chart`、既有默认法达、盘种或界面。桩测试
+  核对日生太阳/金星、夜生月亮与夜生火星后节点的九位顺序、75 年权重、
+  连续边界、AB 子周期查询与错误路径；真实 DE440s 核对九子周期顺序、
+  权重、连续边界与节点主周期无子周期。三套构建零警告、CTest
+  （18/18、19/19、19/19）与全部 29 条 LAP 通过；本地 Markdown 链接无
+  缺失，应用界面与截图未改动。
 - **西洋中点对点独立相位（Midpoint Opposite Aspects）（2026-12-27，已实现）**：
   缺口第 21 域已有中点相位，但既有 ADR-0165 只检查 direct 短弧中点，
   把对点接触以 direct 冲相表示，明确不设对点独立表。公开中点资料把
@@ -2380,8 +2407,8 @@ ctest --test-dir build-app --output-on-failure
   `FirdariaMoment`、`firdaria_periods`、`firdaria_at` 与
   `firdaria_ruler_name`；节点位置、是否含节点、1/2 轮重复均在选项中
   显式给出，年长默认 365.2422 天可覆写，昼夜沿用太阳几何高度判定。
-  不修改 `Chart`、相位、盘种、界面或 LAP；不实现节点子周期或现代
-  AB 比例法。桩测试覆盖昼/夜顺序、节点两派、子周期、轮数与自定义年长、
+  不修改 `Chart`、相位、盘种、界面或 LAP；不实现节点子周期（现代
+  AB 比例法后续由 ADR-0212 追加）。桩测试覆盖昼/夜顺序、节点两派、子周期、轮数与自定义年长、
   目标边界和错误路径；真实 DE440s 核对 9 主周期、75 年、子周期结构与
   查询。来源：Wikipedia `Firdaria` 与 AstrologyNew 的节点位置历史综述；
   决定见 [ADR-0161](docs/adr/0161-western-firdaria.md) 与
@@ -5412,4 +5439,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0209](docs/adr/0209-western-solar-profections.md)
 - [ADR-0210](docs/adr/0210-western-midpoint-dials-45-225.md)
 - [ADR-0211](docs/adr/0211-western-midpoint-opposite-aspects.md)
+- [ADR-0212](docs/adr/0212-western-firdaria-ab-subperiods.md)
 - [NOTICE.md](NOTICE.md)

@@ -76,7 +76,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 马盘领域 API（位于星历目标，未接入盘面）、
 > 三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索领域 API（未接入盘面）、
 > 次限/三限/T II 推运盘构建领域 API（位于星历目标，未接入盘面）、
-> 法达主/子周期领域 API（未接入盘面）、
+> 法达主/子周期（含显式 AB 比例子周期）领域 API（未接入盘面）、
 > 小限年度/月度/日度（十二/十三等分）、太阳返照年/30°月与中世纪连续度数小限领域 API（未接入盘面）、
 > 黄道释放 L1..L4、自动起运、角宫分级与任意黄经起运领域 API（未接入盘面）、
 > 希腊十年基础领域 API（未接入盘面）、
@@ -174,6 +174,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 西洋 90°盘与中点树领域：新增 `Dial90Options`、`Dial90Position`、`Dial90Contact`、`Dial90MidpointPicture`、`Dial90TreeEntry`、`Dial90Set` 与 `dial90`；十二锚点取模 90°、默认 1.0°容许度的合/刑/冲接触，以及按焦点分组且排除焦点自身的中点图像；不改 `Chart`、既有中点表/中点相位、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0199](docs/adr/0199-western-dial90-midpoint-tree.md)；
 - [x] 西洋 45°/22.5°折叠中点盘：新增 `MidpointDialKind`、`MidpointDialOptions`、`MidpointDialPosition`、`MidpointDialContact`、`MidpointDialPicture`、`MidpointDialTreeEntry`、`MidpointDialSet` 与 `midpoint_dial`；45°/22.5°盘位置、盘面倍数接触（数值精确角）与中点树；不改 `Chart`、既有 `dial90`、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0210](docs/adr/0210-western-midpoint-dials-45-225.md)；
 - [x] 西洋法达（Firdaria）领域：新增 `FirdariaRuler`、`FirdariaNodePlacement`、`FirdariaOptions`、`FirdariaSubperiod`、`FirdariaMajorPeriod`、`FirdariaSet`、`FirdariaMoment`、`firdaria_periods`、`firdaria_at` 与 `firdaria_ruler_name`；实现七曜主周期与七等分子周期、昼夜序、南北交点位置、是否含节点与 1/2 轮选项；年长默认 365.2422 天且可覆写；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0161](docs/adr/0161-western-firdaria.md)；
+- [x] 西洋法达 AB 比例子周期：新增 `FirdariaSubperiodMethod`；`FirdariaOptions::subperiod_method` 默认 `Equal`、`FirdariaSet` 记录方法；`AbProportional` 要求含节点，行星主周期按本命九位主序列从主星轮转出九位参与者，每位按“主周期年数 × 参与者年数 / 75”加权，节点主周期仍不细分；默认七等分结果不变；不改 `Chart`、相位、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0212](docs/adr/0212-western-firdaria-ab-subperiods.md)；
 - [x] 西洋小限（Profections）领域：新增 `ProfectionRuler`、`ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、`ProfectionResult`、`profection_at` 与 `profection_ruler_name`；实现年龄 0 起的年度整宫小限、十二等分月度小限、每月份十二等分日度小限、可选起点与顺/逆计数方向；年长默认 365.2422 天且可覆写；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0162](docs/adr/0162-western-profections.md) 与 [ADR-0168](docs/adr/0168-western-profections-daily.md)；
 - [x] 西洋小限十三等分月/日：新增 `ProfectionDivision`（`TwelveEqual`/`ThirteenEqual`），`ProfectionOptions::division` 默认十二等分、`ProfectionResult::division` 记录口径；十三等分下一年十三等分月、每月十三等分日，第十三月/日重复年/月主星座，固定回归年与整宫计数不变；不改既有十二等分、`Chart`、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0205](docs/adr/0205-western-profections-thirteen-divisions.md)；
 - [x] 西洋太阳返照年/月小限：新增 `SolarProfectionOptions`、`SolarProfectionResult` 与 `solar_profection_at`；以 provider 太阳视黄经和 `find_return` 求太阳返照年界，以太阳相对本命推进 30° 求月界；支持可选起点与顺/逆方向；不修改 `Chart`、既有固定回归年小限、应用界面、LAP 或截图；真实 DE440s 测试；见 [ADR-0209](docs/adr/0209-western-solar-profections.md)；
@@ -400,8 +401,9 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   默认阈值随太阳/月球/其他星体区分且可覆盖；仅链接 `Qizheng::Core` 时
   不可用，见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::firdaria_periods(chart, options)`：求法达主周期和
-  七等分子周期表；`firdaria_at(chart, target_jd_tdb, options)` 求目标
-  TDB 所在主/子周期；不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
+  子周期表；默认七等分，`subperiod_method` 可显式选用 AB 九位加权比例
+  子周期；`firdaria_at(chart, target_jd_tdb, options)` 求目标 TDB 所在
+  主/子周期；不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::profection_at(chart, target_jd_tdb, options)`：
   求目标时刻的年度、月度与日度小限，返回星座、守护星、宫序与起止 TDB；
   `ProfectionOptions::division` 可选默认十二等分或十三等分月/日；
@@ -902,6 +904,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0209](docs/adr/0209-western-solar-profections.md)：西洋太阳返照年/月小限
 - [ADR-0210](docs/adr/0210-western-midpoint-dials-45-225.md)：西洋 45°/22.5°折叠中点盘
 - [ADR-0211](docs/adr/0211-western-midpoint-opposite-aspects.md)：西洋中点对点独立相位
+- [ADR-0212](docs/adr/0212-western-firdaria-ab-subperiods.md)：西洋法达 AB 比例子周期
 - [ADR-0127](docs/adr/0127-qizheng-star-pattern-ring-tip.md)：七政星格外环标签点击提示
 - [ADR-0128](docs/adr/0128-qizheng-shensha-ring-tip.md)：七政神煞环标签点击提示
 - [ADR-0129](docs/adr/0129-qizheng-flow-shensha-ring-tip.md)：七政流年神煞环标签点击提示
@@ -929,7 +932,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/APP.md](docs/APP.md)：libliui 应用首版、构建运行、界面口径与限制
 - [docs/JAVA-RENDERING.md](docs/JAVA-RENDERING.md)：Java 版 Moira 排盘渲染的行为参考与对齐状态
 - [docs/LAP.md](docs/LAP.md)：应用 LAP 启动、语义对象、命令、输入注入与截图
-- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、上升/中天、宫位制、本命盘、星体容许度与入相/出相、重置盘、戴维森时空盘、马盘、返照时刻、流年叠盘与相位范围搜索、次限推运时间键与相位搜索、三限推运 T I/T II/minor 时间键与 T I/T II 相位搜索、次限/三限/T II 推运盘构建（星历目标）、主限：十曜至四角点、关系盘与组合中点盘（含参考地点宫头法）、固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、90°盘与中点树、45°/22.5°折叠盘、中点对点独立相位、占星地理线、龙首盘与泛音盘、太阳出没与行星时（星历目标）、月相时刻、星体升落与中天（星历目标）、小限（十二/十三等分、太阳返照年/30°月）与中世纪连续小限领域与应用返照/流年/推运/组合盘/关系盘/比较盘
+- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、上升/中天、宫位制、本命盘、星体容许度与入相/出相、重置盘、戴维森时空盘、马盘、返照时刻、流年叠盘与相位范围搜索、次限推运时间键与相位搜索、三限推运 T I/T II/minor 时间键与 T I/T II 相位搜索、次限/三限/T II 推运盘构建（星历目标）、主限：十曜至四角点、关系盘与组合中点盘（含参考地点宫头法）、固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、90°盘与中点树、45°/22.5°折叠盘、中点对点独立相位、法达（含 AB 比例子周期）、占星地理线、龙首盘与泛音盘、太阳出没与行星时（星历目标）、月相时刻、星体升落与中天（星历目标）、小限（十二/十三等分、太阳返照年/30°月）与中世纪连续小限领域与应用返照/流年/推运/组合盘/关系盘/比较盘
 - [docs/ASTRONOMY.md](docs/ASTRONOMY.md)：当前天文归算范围、公式与精度边界
 - [NOTICE.md](NOTICE.md)：第三方来源与许可
 

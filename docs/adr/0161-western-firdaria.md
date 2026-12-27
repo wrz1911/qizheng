@@ -10,11 +10,14 @@
   `tests/western_test.cpp`、`tests/chart_jpl_test.cpp`、
   `docs/WESTERN.md`、`docs/THIRD-PARTY-GAP.md`、`README.md`、
   `AGENTS.md`；不引入星历、依赖、数据、盘种结构或 UI 选择器
+- 后续扩展：[ADR-0212](0212-western-firdaria-ab-subperiods.md) 增加显式
+  AB 比例法子周期；本 ADR 的默认七等分、主周期与节点位语义不变
 - 承接：[ADR-0016](0016-western-astrology-and-chart-menu.md)、
   [ADR-0064](0064-western-part-of-fortune.md)（同一太阳几何高度昼夜判定）
   与 [第三方功能缺口对照](../THIRD-PARTY-GAP.md) 的“法达”条目
 - 决定：只按公开传统规则和已建本命盘计算法达主/子周期；不引入第三方
-  软件表、代码或数据，不实现现代 AB 比例法
+  软件表、代码或数据；本 ADR 的决定不包含现代 AB 比例法（后续由
+  ADR-0212 提供）
 
 ## 背景
 

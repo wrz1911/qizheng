@@ -1791,6 +1791,188 @@ int main() {
                                 "western firdaria repeated cycle mismatch");
                             ++failures;
                         }
+                        const auto firdaria_years =
+                            [](qizheng::western::FirdariaRuler
+                                   ruler) -> double {
+                            using qizheng::western::FirdariaRuler;
+                            switch (ruler) {
+                                case FirdariaRuler::Sun:
+                                    return 10.0;
+                                case FirdariaRuler::Venus:
+                                    return 8.0;
+                                case FirdariaRuler::Mercury:
+                                    return 13.0;
+                                case FirdariaRuler::Moon:
+                                    return 9.0;
+                                case FirdariaRuler::Saturn:
+                                    return 11.0;
+                                case FirdariaRuler::Jupiter:
+                                    return 12.0;
+                                case FirdariaRuler::Mars:
+                                    return 7.0;
+                                case FirdariaRuler::NorthNode:
+                                    return 3.0;
+                                case FirdariaRuler::SouthNode:
+                                    return 2.0;
+                            }
+                            return 0.0;
+                        };
+                        qizheng::western::FirdariaOptions
+                            ab_options;
+                        ab_options.subperiod_method =
+                            qizheng::western::
+                                FirdariaSubperiodMethod::
+                                    AbProportional;
+                        const auto ab_periods =
+                            qizheng::western::firdaria_periods(
+                                *natal, ab_options);
+                        if (!ab_periods) {
+                            std::fprintf(
+                                stderr,
+                                "western firdaria AB: %s\n",
+                                ab_periods.error().c_str());
+                            ++failures;
+                        } else {
+                            bool ab_ok =
+                                ab_periods->subperiod_method ==
+                                    qizheng::western::
+                                        FirdariaSubperiodMethod::
+                                            AbProportional &&
+                                ab_periods->majors.size() == 9 &&
+                                near(
+                                    ab_periods->majors.back()
+                                        .end_age_years,
+                                    75.0, 1e-9);
+                            for (std::size_t index = 0;
+                                 index <
+                                     ab_periods->majors.size();
+                                 ++index) {
+                                const auto& major =
+                                    ab_periods->majors[index];
+                                const bool is_node =
+                                    major.ruler ==
+                                        qizheng::western::
+                                            FirdariaRuler::
+                                                NorthNode ||
+                                    major.ruler ==
+                                        qizheng::western::
+                                            FirdariaRuler::
+                                                SouthNode;
+                                if (is_node) {
+                                    if (!major.subperiods.empty()) {
+                                        ab_ok = false;
+                                    }
+                                    continue;
+                                }
+                                if (major.subperiods.size() != 9) {
+                                    ab_ok = false;
+                                    continue;
+                                }
+                                const double major_length =
+                                    firdaria_years(major.ruler);
+                                if (!near(
+                                        major.subperiods.front()
+                                            .start_age_years,
+                                        major.start_age_years,
+                                        1e-9) ||
+                                    !near(
+                                        major.subperiods.back()
+                                            .end_age_years,
+                                        major.end_age_years,
+                                        1e-9)) {
+                                    ab_ok = false;
+                                }
+                                for (std::size_t sub = 0;
+                                     sub <
+                                     major.subperiods.size();
+                                     ++sub) {
+                                    const auto& subperiod =
+                                        major.subperiods[sub];
+                                    const auto expected_ruler =
+                                        ab_periods->majors[
+                                            (index + sub) %
+                                            ab_periods->majors
+                                                .size()]
+                                            .ruler;
+                                    if (subperiod.ruler !=
+                                            expected_ruler ||
+                                        !near(
+                                            subperiod
+                                                    .end_age_years -
+                                                subperiod
+                                                    .start_age_years,
+                                            major_length *
+                                                firdaria_years(
+                                                    subperiod
+                                                        .ruler) /
+                                                75.0,
+                                            1e-9) ||
+                                        !near(
+                                            subperiod
+                                                .start_jd_tdb,
+                                            ab_periods
+                                                    ->natal_jd_tdb +
+                                                subperiod
+                                                        .start_age_years *
+                                                    ab_periods
+                                                        ->year_days,
+                                            1e-9) ||
+                                        !near(
+                                            subperiod
+                                                .end_jd_tdb,
+                                            ab_periods
+                                                    ->natal_jd_tdb +
+                                                subperiod
+                                                        .end_age_years *
+                                                    ab_periods
+                                                        ->year_days,
+                                            1e-9)) {
+                                        ab_ok = false;
+                                    }
+                                    if (sub > 0 &&
+                                        !near(
+                                            subperiod
+                                                .start_age_years,
+                                            major
+                                                .subperiods[sub -
+                                                            1]
+                                                .end_age_years,
+                                            1e-9)) {
+                                        ab_ok = false;
+                                    }
+                                }
+                            }
+                            if (!ab_ok) {
+                                std::puts(
+                                    "western firdaria AB mismatch");
+                                ++failures;
+                            }
+                            const auto& first_ab_major =
+                                ab_periods->majors.front();
+                            if (first_ab_major.subperiods.size() >=
+                                2) {
+                                const auto at_ab_second =
+                                    qizheng::western::
+                                        firdaria_at(
+                                            *natal,
+                                            first_ab_major
+                                                .subperiods[1]
+                                                .start_jd_tdb,
+                                            ab_options);
+                                if (!at_ab_second ||
+                                    !at_ab_second->subperiod ||
+                                    at_ab_second->subperiod
+                                            ->ruler !=
+                                        first_ab_major
+                                            .subperiods[1]
+                                            .ruler) {
+                                    std::puts(
+                                        "western firdaria AB "
+                                        "lookup mismatch");
+                                    ++failures;
+                                }
+                            }
+                        }
                     }
                 }
                 {
