@@ -642,6 +642,19 @@ struct WesternAntiscionAspectViewModel {
     std::string entries_text;
 };
 
+/// 应用宫头映点/对映点相位语义视图。
+///
+/// `summary` 含条数，如 `宫头映点相位 146 条`；`entries` 按领域顺序保存
+/// 每条 `1宫 与 木星 映点 刑相 反射黄经 31.921° 精确 90.000° 角距
+/// 83.087° 容许 6.913°`（宫号、`与`、锚点、`映点`/`对映点`、相位名、
+/// 反射黄经、精确相位角、实际角距与偏差，均三位小数）；`entries_text`
+/// 以 ` · ` 连接，无条目时为空。
+struct WesternHouseCuspAntiscionAspectViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -1138,6 +1151,9 @@ struct WesternViewModel {
     /// 映点/对映点相位语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAntiscionAspectViewModel>
         antiscion_aspects;
+    /// 宫头映点/对映点相位语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternHouseCuspAntiscionAspectViewModel>
+        house_cusp_antiscion_aspects;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -1848,6 +1864,20 @@ make_western_house_cusp_declination_aspect_view_model(
 make_western_antiscion_aspect_view_model(
     const western::Chart& chart,
     const western::AntiscionAspectOptions& options = {});
+
+/// 由已建本命盘求宫头映点/对映点相位语义视图。
+///
+/// 以默认 `HouseCuspAntiscionAspectOptions{}`（五项主相位默认容许度）
+/// 调用 `house_cusp_antiscion_aspects(chart, options)`，按宫头、锚点、
+/// `映点`/`对映点` 与相位生成文本；`summary` 为 `宫头映点相位 N 条`；
+/// 计算失败时返回带 `house cusp antiscion aspect view` 上下文的错误。
+/// 不依赖星历 provider、不修改 `Chart`、不改变界面视觉或既有视图字段；
+/// 不含宫头映点位置、锚点映点相位或页面。
+[[nodiscard]] std::expected<WesternHouseCuspAntiscionAspectViewModel,
+                             std::string>
+make_western_house_cusp_antiscion_aspect_view_model(
+    const western::Chart& chart,
+    const western::HouseCuspAntiscionAspectOptions& options = {});
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///

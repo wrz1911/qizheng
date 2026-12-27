@@ -2102,6 +2102,17 @@ LAP 语义状态与测试使用，不改变页面、盘种或布局；不含宫�
 `WesternViewModel::antiscion_aspects`，只供只读 LAP 语义状态与测试
 使用，不改变页面、盘种或布局；不含映点位置、映点直接接触、宫头映点
 相位或页面；
+`make_western_house_cusp_antiscion_aspect_view_model` 以默认
+`HouseCuspAntiscionAspectOptions{}`（五项主相位默认容许度）调用
+`house_cusp_antiscion_aspects(chart, options)`，经 `chart_point_name`、
+`antiscion_kind_name`、`aspect_name` 生成宫号、`与`、锚点、`映点`/
+`对映点`、相位名、反射黄经、精确相位角、实际角距与偏差文本；`summary`
+如 `宫头映点相位 146 条`，`entries` 如 `1宫 与 木星 映点 刑相 反射
+黄经 31.921° 精确 90.000° 角距 83.087° 容许 6.913°`，`entries_text`
+以 ` · ` 连接；主程序在本命视图初始构建与每次重建后写入
+`WesternViewModel::house_cusp_antiscion_aspects`，只供只读 LAP 语义
+状态与测试使用，不改变页面、盘种或布局；不含宫头映点位置、锚点映点
+相位或页面；
 `make_western_planetary_hours_view_model` 以默认 `SolarTimesOptions`
 （日出/日落高度 -0.8333°）先调用 `solar_day_times`，并按日出时刻的
 UT1 民用日期确定星期（未接入时区/DST），再调用
@@ -2656,6 +2667,13 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   `state.antiscion_aspects`（`映点相位 144 条`，首条 `太阳 与 月亮
   映点 六合 反射黄经 301.078° 精确 60.000° 角距 54.377° 容许
   5.623°`）与 `state.antiscion_aspects_list`（144 条）；
+- 同一测试以本命盘独立调用 `house_cusp_antiscion_aspects` 核对宫头映点
+  与对映点相位视图：用 `chart_point_name`、`antiscion_kind_name`、
+  `aspect_name` 与三位小数逐条拼期望，比较 `entries`、`entries_text` 与
+  `summary`；负 `conjunction_deg` 返回错误；真实 LAP 读取
+  `state.house_cusp_antiscion_aspects`（`宫头映点相位 146 条`，首条
+  `1宫 与 木星 映点 刑相 反射黄经 31.921° 精确 90.000° 角距 83.087°
+  容许 6.913°`）与 `state.house_cusp_antiscion_aspects_list`（146 条）；
 - 同一测试以桩 provider 核对太阳出没与 24 行星时视图：独立调用
   `solar_day_times` 与 `planetary_hours`（星期取日出 UT1 日期）核对
   `summary`、24 条逐条文本与 `hours_text`；极区纬度 90° 返回错误；真实

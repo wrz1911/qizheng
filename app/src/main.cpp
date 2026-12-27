@@ -2451,6 +2451,24 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->antiscion_aspects
                               ->entries_text
                         : std::string{}));
+    add_state("state.house_cusp_antiscion_aspects",
+              "宫头映点相位",
+              store(views.western != nullptr &&
+                            views.western
+                                ->house_cusp_antiscion_aspects
+                        ? views.western
+                              ->house_cusp_antiscion_aspects
+                              ->summary
+                        : std::string{}));
+    add_state("state.house_cusp_antiscion_aspects_list",
+              "宫头映点相位列表",
+              store(views.western != nullptr &&
+                            views.western
+                                ->house_cusp_antiscion_aspects
+                        ? views.western
+                              ->house_cusp_antiscion_aspects
+                              ->entries_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -4176,6 +4194,22 @@ int main(int argc, char** argv) {
             western_result->antiscion_aspects =
                 std::move(*antiscion_aspects);
         }
+        const auto house_cusp_antiscion_aspects =
+            qizheng::app::
+                make_western_house_cusp_antiscion_aspect_view_model(
+                    western_result->chart);
+        if (!house_cusp_antiscion_aspects) {
+            std::fprintf(
+                stderr,
+                "宫头映点相位视图失败: %s\n",
+                house_cusp_antiscion_aspects
+                    .error().c_str());
+        } else {
+            western_result->
+                house_cusp_antiscion_aspects =
+                    std::move(
+                        *house_cusp_antiscion_aspects);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -5269,6 +5303,22 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->antiscion_aspects =
                     std::move(*antiscion_aspects);
+            }
+            const auto house_cusp_antiscion_aspects =
+                qizheng::app::
+                    make_western_house_cusp_antiscion_aspect_view_model(
+                        next_western_result->chart);
+            if (!house_cusp_antiscion_aspects) {
+                std::fprintf(
+                    stderr,
+                    "宫头映点相位视图失败: %s\n",
+                    house_cusp_antiscion_aspects
+                        .error().c_str());
+            } else {
+                next_western_result->
+                    house_cusp_antiscion_aspects =
+                        std::move(
+                            *house_cusp_antiscion_aspects);
             }
             const auto fixed_stars =
                 qizheng::app::

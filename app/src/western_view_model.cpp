@@ -4749,6 +4749,52 @@ make_western_antiscion_aspect_view_model(
     return view;
 }
 
+std::expected<WesternHouseCuspAntiscionAspectViewModel, std::string>
+make_western_house_cusp_antiscion_aspect_view_model(
+    const western::Chart& chart,
+    const western::HouseCuspAntiscionAspectOptions& options) {
+    const auto set =
+        western::house_cusp_antiscion_aspects(
+            chart, options);
+    if (!set) {
+        return std::unexpected(
+            "house cusp antiscion aspect view: " +
+            set.error());
+    }
+    WesternHouseCuspAntiscionAspectViewModel view;
+    view.entries.reserve(set->aspects.size());
+    for (const auto& item : set->aspects) {
+        std::string text =
+            std::to_string(item.house) + "宫 与 ";
+        text += western::chart_point_name(item.point);
+        text += ' ';
+        text += western::antiscion_kind_name(item.kind);
+        text += ' ';
+        text += western::aspect_name(item.aspect);
+        text += " 反射黄经 ";
+        text += fixed(item.reflected_longitude_deg, 3);
+        text += "° 精确 ";
+        text += fixed(item.exact_angle_deg, 3);
+        text += "° 角距 ";
+        text += fixed(item.separation_deg, 3);
+        text += "° 容许 ";
+        text += fixed(item.orb_deg, 3);
+        text += "°";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary =
+        "宫头映点相位 " +
+        std::to_string(view.entries.size()) + " 条";
+    for (std::size_t index = 0;
+         index < view.entries.size(); ++index) {
+        if (index != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[index];
+    }
+    return view;
+}
+
 std::expected<WesternPlanetaryHoursViewModel, std::string>
 make_western_planetary_hours_view_model(
     const EphemerisProvider& provider,
