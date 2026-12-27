@@ -1015,9 +1015,29 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   （同 `profection_at`）；
 - 不使用年度小限年界；不调用星历、不修改 `Chart`；错误前缀
   `fixed month profection`；
-- 不包含时度、一日一宫等其他历史日度法、其他月制、年界绑定变体、
-  页面或 LAP；本口径为连续固定月长，不等同于把固定月与年界绑定的
-  历史变体。见 [ADR-0278](adr/0278-western-fixed-month-profections.md)。
+- 不包含时度、一日一宫（另由 `fixed_day_profection_at` 提供）、其他
+  月制、年界绑定变体、页面或 LAP；本口径为连续固定月长，不等同于把
+  固定月与年界绑定的历史变体。见
+  [ADR-0278](adr/0278-western-fixed-month-profections.md)。
+
+#### 固定日长（一日一宫）小限（fixed day profections）
+
+`western::fixed_day_profection_at(chart, target_jd_tdb, options)` 与
+年等分日/月内日度并列，不改变 `profection_at`：
+
+- `FixedDayProfectionOptions`：`days_per_house`（默认 1，须正有限）、
+  `origin_longitude_deg`（默认本命上升，只取所在星座）与 `direction`；
+- 自本命起每 `days_per_house` 天推进一宫（默认一日一宫）：`completed_days`
+  为完整步数，`day_index = completed_days % 12`，`day.house =
+  day_index + 1`，区间为
+  `[natal + n*days_per_house, natal + (n+1)*days_per_house)`；
+- 日主星座从起点星座按顺/逆整宫每步推进一宫，日主为传统守护星
+  （同 `profection_at`）；
+- 不使用年度小限年界；不调用星历、不修改 `Chart`；错误前缀
+  `fixed day profection`；
+- 不包含时度、其他历史日度法、其他年/月制、页面或 LAP；本口径为连续
+  一日一宫（日长可覆写），不等同于年等分月/月内日度。见
+  [ADR-0282](adr/0282-western-fixed-day-profections.md)。
 
 #### 太阳返照年/月小限（solar return profections）
 
@@ -3963,6 +3983,13 @@ const qizheng::western::Chart marks_a =
     30 天月长与月界，以及既有 `profection_at` 在 +28 天仍为月序号 0；
   - 错误路径覆盖零/非有限 `days_per_month`、非法方向、非有限起点、
     缺少上升、早于本命、非有限目标与过大月数。
+- 固定日长小限（ADR-0282）：
+  - 桩盘 `Asc=100°` 核对出生、第一天界前后与 +1 天的 `completed_days`、
+    `day_index`、星座、守护星、宫序与起止 TDB；逐日 0..12 验证 12 宫循环；
+  - 核对逆行（双子/水星）、显式起点 345° +2 天（金牛/金星）、自定义
+    2 天步长与边界，以及既有 `profection_at` 在 +1 天仍为日序号 0；
+  - 错误路径覆盖零/非有限 `days_per_house`、非法方向、非有限起点、
+    缺少上升、早于本命、非有限目标与过大步数。
 - 太阳返照年/月小限（ADR-0209）：
   - 真实 DE440s 核对出生、第一次太阳返照后 +1 天、第二次太阳返照后
     +1 天、第一次返照后 40 天：年/月起止 TDB、目标太阳视黄经、推进角、
@@ -4728,10 +4755,11 @@ const qizheng::western::Chart marks_a =
   （Equal 七等分、AB 九位比例）；尚未接入应用盘面或 LAP；仍无第四层
   细分与其他可选变体；
 - 小限已有独立领域 API（ADR-0162、ADR-0168、ADR-0205、ADR-0209、
-  ADR-0278）：年度/月度/每月份十二或十三等分日度、可选起点、顺/逆计数
-  方向与固定回归年边界，以及独立的太阳返照年/太阳 30° 月入口与固定
-  月长（28 天）连续月入口；尚未接入应用盘面或 LAP；时度、一日一宫等
-  其他历史日度法、其他年界/月制尚未实现；中世纪连续度数小限另由
+  ADR-0278、ADR-0282）：年度/月度/每月份十二或十三等分日度、可选起点、
+  顺/逆计数方向与固定回归年边界，以及独立的太阳返照年/太阳 30° 月入口、
+  固定月长（28 天）连续月入口与固定日长（一日一宫）连续日入口；尚未
+  接入应用盘面或 LAP；时度等其他历史日度法、其他年界/月制尚未实现；
+  中世纪连续度数小限另由
   ADR-0198 提供，精确推进相位搜索由
   ADR-0238 提供，整盘旋转点列表由 ADR-0239 提供，上升/中天精确相位
   搜索由 ADR-0240 提供，福点/精神点精确相位搜索由 ADR-0243 提供，

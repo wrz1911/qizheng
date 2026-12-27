@@ -5633,6 +5633,225 @@ int main() {
                         profection_chart,
                         natal + 1e300));
         }
+        {
+            using FixedDayProfectionOptions =
+                qizheng::western::
+                    FixedDayProfectionOptions;
+            const auto day_birth =
+                qizheng::western::
+                    fixed_day_profection_at(
+                        profection_chart, natal);
+            const auto day_one =
+                qizheng::western::
+                    fixed_day_profection_at(
+                        profection_chart, natal + 1.0);
+            const auto day_just_before =
+                qizheng::western::
+                    fixed_day_profection_at(
+                        profection_chart,
+                        natal + 1.0 - 1e-9);
+            if (!day_birth || !day_one ||
+                !day_just_before ||
+                day_birth->completed_days != 0 ||
+                day_birth->day_index != 0 ||
+                day_birth->day.sign != kMonthSigns[0] ||
+                day_birth->day.ruler != kMonthRulers[0] ||
+                day_birth->day.house != 1 ||
+                !near_abs(day_birth->day.start_jd_tdb,
+                          natal, 1e-9) ||
+                !near_abs(day_birth->day.end_jd_tdb,
+                          natal + 1.0, 1e-9) ||
+                !near_abs(day_birth->days_per_house,
+                          1.0, 1e-12) ||
+                day_just_before->completed_days != 0 ||
+                day_just_before->day_index != 0 ||
+                day_one->completed_days != 1 ||
+                day_one->day_index != 1 ||
+                day_one->day.sign != kMonthSigns[1] ||
+                day_one->day.ruler != kMonthRulers[1] ||
+                day_one->day.house != 2 ||
+                !near_abs(day_one->day.start_jd_tdb,
+                          natal + 1.0, 1e-9) ||
+                !near_abs(day_one->day.end_jd_tdb,
+                          natal + 2.0, 1e-9)) {
+                std::puts(
+                    "fixed day profection basic mismatch");
+                ++failures;
+            }
+            for (std::size_t day = 0; day < 13;
+                 ++day) {
+                const double target =
+                    natal + static_cast<double>(day);
+                const auto result =
+                    qizheng::western::
+                        fixed_day_profection_at(
+                            profection_chart, target);
+                const std::size_t sign_index = day % 12;
+                if (!result ||
+                    result->completed_days != day ||
+                    result->day_index !=
+                        static_cast<std::uint8_t>(
+                            sign_index) ||
+                    result->day.sign !=
+                        kMonthSigns[sign_index] ||
+                    result->day.ruler !=
+                        kMonthRulers[sign_index] ||
+                    result->day.house !=
+                        static_cast<std::uint8_t>(
+                            sign_index + 1) ||
+                    !near_abs(
+                        result->day.start_jd_tdb,
+                        target, 1e-9) ||
+                    !near_abs(
+                        result->day.end_jd_tdb,
+                        target + 1.0, 1e-9)) {
+                    std::fprintf(
+                        stderr,
+                        "fixed day profection day %zu "
+                        "mismatch\n",
+                        day);
+                    ++failures;
+                }
+            }
+            FixedDayProfectionOptions converse;
+            converse.direction =
+                ProfectionDirection::Converse;
+            const auto day_converse =
+                qizheng::western::
+                    fixed_day_profection_at(
+                        profection_chart, natal + 1.0,
+                        converse);
+            if (!day_converse ||
+                day_converse->day.sign !=
+                    qizheng::western::ZodiacSign::
+                        Gemini ||
+                day_converse->day.ruler !=
+                    qizheng::western::
+                        ProfectionRuler::Mercury ||
+                day_converse->day.house != 2) {
+                std::puts(
+                    "fixed day profection converse "
+                    "mismatch");
+                ++failures;
+            }
+            FixedDayProfectionOptions explicit_origin;
+            explicit_origin.origin_longitude_deg = 345.0;
+            const auto day_explicit =
+                qizheng::western::
+                    fixed_day_profection_at(
+                        profection_chart, natal + 2.0,
+                        explicit_origin);
+            if (!day_explicit ||
+                day_explicit->day.sign !=
+                    qizheng::western::ZodiacSign::
+                        Taurus ||
+                day_explicit->day.ruler !=
+                    qizheng::western::
+                        ProfectionRuler::Venus ||
+                day_explicit->day.house != 3 ||
+                !near_abs(
+                    day_explicit->origin_longitude_deg,
+                    345.0, 1e-9)) {
+                std::puts(
+                    "fixed day profection explicit "
+                    "origin mismatch");
+                ++failures;
+            }
+            FixedDayProfectionOptions custom_days;
+            custom_days.days_per_house = 2.0;
+            const auto day_custom_before =
+                qizheng::western::
+                    fixed_day_profection_at(
+                        profection_chart, natal + 1.9,
+                        custom_days);
+            const auto day_custom_at =
+                qizheng::western::
+                    fixed_day_profection_at(
+                        profection_chart, natal + 2.0,
+                        custom_days);
+            if (!day_custom_before ||
+                day_custom_before->completed_days != 0 ||
+                !day_custom_at ||
+                day_custom_at->completed_days != 1 ||
+                day_custom_at->day.sign !=
+                    kMonthSigns[1]) {
+                std::puts(
+                    "fixed day profection custom days "
+                    "mismatch");
+                ++failures;
+            }
+            const auto equal_day_still =
+                qizheng::western::profection_at(
+                    profection_chart, natal + 1.0);
+            if (!equal_day_still ||
+                equal_day_still->day_index != 0) {
+                std::puts(
+                    "fixed day profection changed "
+                    "equal day behavior");
+                ++failures;
+            }
+            FixedDayProfectionOptions bad_days;
+            bad_days.days_per_house = 0.0;
+            failures += expect_error(
+                "fixed day profection zero days",
+                qizheng::western::
+                    fixed_day_profection_at(
+                        profection_chart, natal,
+                        bad_days));
+            bad_days.days_per_house = std::nan("");
+            failures += expect_error(
+                "fixed day profection non-finite days",
+                qizheng::western::
+                    fixed_day_profection_at(
+                        profection_chart, natal,
+                        bad_days));
+            FixedDayProfectionOptions bad_direction;
+            bad_direction.direction =
+                static_cast<ProfectionDirection>(99);
+            failures += expect_error(
+                "fixed day profection invalid "
+                "direction",
+                qizheng::western::
+                    fixed_day_profection_at(
+                        profection_chart, natal,
+                        bad_direction));
+            FixedDayProfectionOptions bad_origin;
+            bad_origin.origin_longitude_deg = std::nan("");
+            failures += expect_error(
+                "fixed day profection non-finite "
+                "origin",
+                qizheng::western::
+                    fixed_day_profection_at(
+                        profection_chart, natal,
+                        bad_origin));
+            auto missing_day_asc = profection_chart;
+            missing_day_asc.angles.ascendant_deg =
+                std::nan("");
+            failures += expect_error(
+                "fixed day profection missing "
+                "ascendant",
+                qizheng::western::
+                    fixed_day_profection_at(
+                        missing_day_asc, natal));
+            failures += expect_error(
+                "fixed day profection before birth",
+                qizheng::western::
+                    fixed_day_profection_at(
+                        profection_chart, natal - 1.0));
+            failures += expect_error(
+                "fixed day profection non-finite "
+                "target",
+                qizheng::western::
+                    fixed_day_profection_at(
+                        profection_chart, std::nan("")));
+            failures += expect_error(
+                "fixed day profection excessively "
+                "large age",
+                qizheng::western::
+                    fixed_day_profection_at(
+                        profection_chart,
+                        natal + 1e300));
+        }
     }
 
     {

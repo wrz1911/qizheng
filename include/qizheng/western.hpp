@@ -1618,6 +1618,49 @@ struct ProfectionResult {
 profection_at(const Chart& chart, double target_jd_tdb,
               const ProfectionOptions& options = {});
 
+/// 固定日长小限选项；与 `profection_at` 的年等分日、月内日度相互独立。
+struct FixedDayProfectionOptions {
+    /// 每宫推进天数，须为正有限值；默认为 1（一日一宫）。
+    double days_per_house = 1.0;
+    /// 可选起点黄经；空值取本命上升点。起点只取所在星座，按整宫计数。
+    std::optional<double> origin_longitude_deg;
+    /// 从起点向前或向后计数。
+    ProfectionDirection direction = ProfectionDirection::Direct;
+};
+
+/// 固定日长小限结果；`day` 是自本命起连续推进的固定日。
+struct FixedDayProfectionResult {
+    double natal_jd_tdb = 0.0;
+    double target_jd_tdb = 0.0;
+    double days_per_house = 1.0;
+    double origin_longitude_deg = 0.0;
+    ZodiacPosition origin_zodiac{};
+    ProfectionDirection direction = ProfectionDirection::Direct;
+    /// 自本命起完成的完整日数。
+    std::uint64_t completed_days = 0;
+    /// 日序号 `completed_days % 12`，0..11。
+    std::uint8_t day_index = 0;
+    /// 目标所在固定日的小限日主与区间。
+    ProfectionPeriod day{};
+};
+
+/// 求目标 TDB 时刻所在的固定日长小限（一日一宫）。
+///
+/// 自本命时刻起每 `days_per_house`（默认 1）天推进一宫：`completed_days`
+/// 为完整步数、`day_index = completed_days % 12`；日主星座从起点星座
+///（默认本命上升，只取所在星座）出发，按 `direction` 每步沿整宫前进
+/// 一宫（逆行时后退一宫），日主为该星座的传统守护星，
+/// `day.house = day_index + 1`，区间为
+/// `[natal + n*days_per_house, natal + (n+1)*days_per_house)`。
+/// 本函数不使用年度小限年界，也不等同于 `profection_at` 的年等分日或
+/// 月内日度；只读取本命 TDB 与起点黄经（默认本命上升点），不调用星历、
+/// 不修改 `Chart`。选项非法、时间非有限、目标早于本命、起点非法、缺少
+/// 有限上升点或步数过大时返回错误。不包含时度小限、其他年/月制、页面
+/// 或 LAP。
+[[nodiscard]] std::expected<FixedDayProfectionResult, std::string>
+fixed_day_profection_at(const Chart& chart, double target_jd_tdb,
+                        const FixedDayProfectionOptions& options = {});
+
 /// 固定月长小限选项；与 `profection_at` 的年等分月相互独立。
 struct FixedMonthProfectionOptions {
     /// 每月天数，须为正有限值；默认为 28。
@@ -1655,8 +1698,9 @@ struct FixedMonthProfectionResult {
 /// 本函数不使用年度小限年界，也不等同于 `profection_at` 的年等分月或
 /// 太阳返照月；只读取本命 TDB 与起点黄经（默认本命上升点），不调用
 /// 星历、不修改 `Chart`。选项非法、时间非有限、目标早于本命、起点非法、
-/// 缺少有限上升点或月数过大时返回错误。不包含时度小限、一日一宫、
-/// 固定 28 天以外的其他月制、页面或 LAP。
+/// 缺少有限上升点或月数过大时返回错误。不包含时度小限、固定日长日度法
+///（另由 `fixed_day_profection_at` 提供）、固定 28 天以外的其他月制、
+/// 页面或 LAP。
 [[nodiscard]] std::expected<FixedMonthProfectionResult, std::string>
 fixed_month_profection_at(const Chart& chart, double target_jd_tdb,
                           const FixedMonthProfectionOptions& options = {});

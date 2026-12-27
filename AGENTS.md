@@ -1282,6 +1282,18 @@ ctest --test-dir build-app --output-on-failure
   循环、逆行、显式起点、自定义 30 天与错误路径，并核对既有
   `profection_at` 在 +28 天仍为月序号 0；见
   [ADR-0278](docs/adr/0278-western-fixed-month-profections.md)；
+- 已实现西洋固定日长（一日一宫）小限：新增 `FixedDayProfectionOptions`、
+  `FixedDayProfectionResult` 与 `fixed_day_profection_at`；自本命起每
+  `days_per_house`（默认 1）天推进一宫，`completed_days` 为完整步数、
+  `day_index = completed_days % 12`、`day.house = day_index + 1`，区间
+  `[natal+n*days, natal+(n+1)*days)`；日主星座从起点星座（默认本命上升，
+  只取所在星座）按顺/逆整宫每步推进一宫，日主取传统守护星；不使用年度
+  小限年界、不与 `profection_at` 年等分日混算；错误前缀 `fixed day
+  profection`；不调用星历、不修改 `Chart`、既有小限 API、应用界面、
+  LAP 或截图；桩盘测试覆盖出生、第一天界前后、逐日 0..12 循环、逆行、
+  显式起点 345°、自定义 2 天与错误路径，并核对既有 `profection_at` 在
+  +1 天仍为日序号 0；见
+  [ADR-0282](docs/adr/0282-western-fixed-day-profections.md)；
 - 已实现西洋黄道释放（Zodiacal Releasing）基础领域：新增
   `ZodiacalReleasingOptions`、`ZodiacalReleasingPeriod`、
   `ZodiacalReleasingSet` 与 `zodiacal_releasing`；实现显式起运时间/
@@ -2181,13 +2193,14 @@ ctest --test-dir build-app --output-on-failure
   `max_level = 3` 的第三层细分（Equal 七等分 / AB 九位比例）；尚未接入
   应用盘面或 LAP，仍无第四层细分；
 - 西洋小限已有独立领域 API（ADR-0162、ADR-0168、ADR-0205、ADR-0209、
-  ADR-0278）：年度/月度/每月份十二或十三等分日度、可选起点、顺/逆
-  方向，以及独立的太阳返照年/太阳 30° 月与固定月长（28 天）连续月
-  入口；尚未接入应用盘面或 LAP，时度、一日一宫等其他历史日度法与
-  其他年/月制未实现；中世纪连续度数小限另见 ADR-0198，精确推进相位
-  搜索由 ADR-0238 提供，整盘旋转点列表由 ADR-0239 提供，上升/中天
-  精确相位搜索由 ADR-0240 提供，福点/精神点精确相位搜索由 ADR-0243
-  提供，七赫尔墨斯点精确相位搜索由 ADR-0244 提供；其他起点体系未实现；
+  ADR-0278、ADR-0282）：年度/月度/每月份十二或十三等分日度、可选起点、
+  顺/逆方向，以及独立的太阳返照年/太阳 30° 月、固定月长（28 天）连续
+  月与固定日长（一日一宫）连续日入口；尚未接入应用盘面或 LAP，时度等
+  其他历史日度法与其他年/月制未实现；中世纪连续度数小限另见 ADR-0198，
+  精确推进相位搜索由 ADR-0238 提供，整盘旋转点列表由 ADR-0239 提供，
+  上升/中天精确相位搜索由 ADR-0240 提供，福点/精神点精确相位搜索由
+  ADR-0243 提供，七赫尔墨斯点精确相位搜索由 ADR-0244 提供；其他起点
+  体系未实现；
 - 西洋中世纪小限精确相位搜索已有独立领域 API（ADR-0238）：按连续度数
   小限的 30°/年推进解析求与本命七古典行星五主相位的精确相位年龄与
   TDB 时刻；`max_age_years` 默认 100、`year_days` 默认 365.2422；
@@ -2474,6 +2487,17 @@ ctest --test-dir build-app --output-on-failure
   错误与数值行为不变；tyme4cpp 4/4 测试与 qizheng 测试均通过；见
   qizheng [ADR-0277](docs/adr/0277-local-time-rule-conversion.md) 与
   tyme4cpp `docs/TIME-SCALES.md`。
+- **西洋固定日长（一日一宫）小限（2026-12-27，已实现）**：
+  缺口清单 #12 小限仍缺“一日一宫”等历史日度法；既有 `profection_at`
+  的日度是年等分月内 12/13 等分（约 2.54/2.16 天一份），固定月长覆盖
+  28 天月，故新增连续固定日长入口 `fixed_day_profection_at`（默认
+  一日一宫、12 天循环、不使用年界）。边界：`days_per_house` 可覆写；
+  日主整宫推进、守护星同既有；目标早于本命/选项非法/缺上升/过大步数
+  错误；不调用星历、不修改 `Chart` 与既有小限默认行为。验证：桩盘
+  出生/第一天界/逐日 0..12 循环、逆行、显式起点 345°、自定义 2 天、
+  旧 `profection_at` 在 +1 天仍日序号 0；错误路径；三套构建零告警、
+  CTest 18/18、19/19、19/19、LAP 通过、文档链接无缺失。见
+  [ADR-0282](docs/adr/0282-western-fixed-day-profections.md)。
 - **西洋宫制 Natural Gradient（2026-12-27，已实现）**：
   缺口清单宫制剩余仍有少见宫制；Natural Gradient 有公开固定口径
   （白羊 0° 起等宫，每 30° 一宫）。边界：宫头固定 0..330、不依赖
