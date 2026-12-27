@@ -2143,6 +2143,24 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->dispositors
                               ->chains_text
                         : std::string{}));
+    add_state("state.light_translations", "光线传递与收集",
+              store(views.western != nullptr &&
+                            views.western->light_transfer
+                        ? views.western->light_transfer
+                              ->summary
+                        : std::string{}));
+    add_state("state.light_translations_list", "传递光线列表",
+              store(views.western != nullptr &&
+                            views.western->light_transfer
+                        ? views.western->light_transfer
+                              ->translations_text
+                        : std::string{}));
+    add_state("state.light_collections", "收集光线列表",
+              store(views.western != nullptr &&
+                            views.western->light_transfer
+                        ? views.western->light_transfer
+                              ->collections_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -3612,6 +3630,18 @@ int main(int argc, char** argv) {
             western_result->dispositors =
                 std::move(*dispositors);
         }
+        const auto light_transfer =
+            qizheng::app::
+                make_western_light_transfer_view_model(
+                    western_result->chart);
+        if (!light_transfer) {
+            std::fprintf(stderr,
+                         "光线传递视图失败: %s\n",
+                         light_transfer.error().c_str());
+        } else {
+            western_result->light_transfer =
+                std::move(*light_transfer);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -4422,6 +4452,18 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->dispositors =
                     std::move(*dispositors);
+            }
+            const auto light_transfer =
+                qizheng::app::
+                    make_western_light_transfer_view_model(
+                        next_western_result->chart);
+            if (!light_transfer) {
+                std::fprintf(
+                    stderr, "光线传递视图失败: %s\n",
+                    light_transfer.error().c_str());
+            } else {
+                next_western_result->light_transfer =
+                    std::move(*light_transfer);
             }
             const auto fixed_stars =
                 qizheng::app::

@@ -1664,6 +1664,18 @@ ctest --test-dir build-app --output-on-failure
   测试覆盖 7 条链文本/汇总与太阳黄经 NaN 错误；真实 LAP 读取 7 条
   定位星链；见
   [ADR-0357](docs/adr/0357-app-dispositor-view-lap-state.md)；
+- 已实现应用古典行星光线传递与收集视图及 LAP 语义状态：新增
+  `WesternLightTransferViewModel` 与
+  `make_western_light_transfer_view_model(chart, orbs)`
+  （`app/src/western_view_model.hpp/.cpp`，默认 `AspectOrbs{}`），调用
+  `translations_of_light` 与 `collections_of_light`，生成七古典行星的
+  传递光线与收集光线文本；`WesternViewModel` 追加可选 `light_transfer`，
+  主程序在本命视图初始与每次重建后填充；LAP 新增只读
+  `state.light_translations`、`state.light_translations_list` 与
+  `state.light_collections`；不改变页面、盘种、布局、绘制或截图；app
+  测试覆盖传递/收集逐条文本与汇总、负 `opposition_deg` 错误；真实 LAP
+  读取 3 条传递、0 条收集；见
+  [ADR-0358](docs/adr/0358-app-light-transfer-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -2378,7 +2390,8 @@ ctest --test-dir build-app --output-on-failure
   collector 入相且彼此当前不成相；不读取 `Chart::aspects`、外行星、
   交点、宫头、角度或地球定向，不调用星历；不修改 `Chart`、既有相位
   表、盘种、界面或 LAP；不实现提问象征星/宫主判断、历史/未来入相
-  搜索或解释层；见
+  搜索或解释层；不修改 `Chart`、既有相位表、盘种或界面；应用光线传递与
+  收集视图与只读 LAP 语义状态由 ADR-0358 接入（不改变视觉）；见
   [ADR-0185](docs/adr/0185-western-translation-collection-of-light.md)；
 - 已实现西洋夹宫/身体围攻（Besiegement）领域：新增
   `BesiegementOptions`、`Besiegement` 与 `besiegements`；仅七古典行星，
@@ -3404,8 +3417,9 @@ ctest --test-dir build-app --output-on-failure
   接入盘面；不包含外行星/交点参与、旺/三分/界/十度/宫位/现代守护
   定位、宫位/宫主定位、unresolved 终止或解释文本；
 - 西洋光线传递与收集已有独立领域 API（ADR-0185）：七古典行星按迦勒底
-  轻重序与当前入相/出相求传递/收集事件，只读七曜黄经与速度；尚未接入
-  盘面或 LAP；不包含提问象征星/宫主判断、历史/未来入相搜索、外行星
+  轻重序与当前入相/出相求传递/收集事件，只读七曜黄经与速度；应用光线
+  传递与收集视图与只读 LAP 语义状态已由 ADR-0358 接入（不改变视觉），
+  尚未接入盘面；不包含提问象征星/宫主判断、历史/未来入相搜索、外行星
   参与或解释文本；
 - 西洋夹宫/身体围攻已有独立领域 API（ADR-0187）：七古典行星以火星、
   土星为凶星、目标位于二者黄经两侧且各自在默认 12° 容差内；只读七曜
@@ -3568,6 +3582,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用古典行星光线传递与收集视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口“古典参数”节记光线传递与收集已有独立领域 API（ADR-0185）而未
+  接入应用。本轮沿用既有做法只做语义接入：新增
+  `WesternLightTransferViewModel` 与
+  `make_western_light_transfer_view_model(chart, orbs)`（默认
+  `AspectOrbs{}`），调用 `translations_of_light` 与
+  `collections_of_light`，生成七古典行星的传递光线（传递者、源星及相位/
+  角距误差、目标星及相位/角距误差）与收集光线（收集者、第一/第二星及
+  相位/角距误差）文本；`WesternViewModel` 追加可选 `light_transfer`，
+  `main.cpp` 在本命视图初始与每次重建后填充；LAP 新增只读
+  `state.light_translations`、`state.light_translations_list` 与
+  `state.light_collections`；不改页面、盘种或布局。验证：app 测试以本命
+  盘独立调用两个领域函数，核对摘要、逐条文本与连接字段、负
+  `opposition_deg` 错误；真实 LAP 读取 `state.light_translations`
+  （`传递 3 条 · 收集 0 条`）、`state.light_translations_list` 3 条
+  （首条 `月亮 传递 太阳 合相（7.779°）→ 火星 合相（5.221°）`）与空
+  收集列表，启动到读取约 7.91 秒。见
+  [ADR-0358](docs/adr/0358-app-light-transfer-view-lap-state.md)。
 - **应用古典行星定位星链视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口“古典参数”节记定位星链已有独立领域 API（ADR-0183）而未接入
   应用。本轮沿用既有做法只做语义接入：新增 `WesternDispositorViewModel`

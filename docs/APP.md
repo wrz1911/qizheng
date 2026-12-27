@@ -1915,6 +1915,16 @@ LAP 语义状态与测试使用，不改变页面、盘种或布局；不含交�
 `WesternViewModel::dispositors`，只供只读 LAP 语义状态与测试使用，不
 改变页面、盘种或布局；不含外行星、旺/三分/界/十度/宫位或现代守护
 定位或页面；
+`make_western_light_transfer_view_model` 以默认 `AspectOrbs{}` 调用
+`translations_of_light(chart, orbs)` 与 `collections_of_light(chart,
+orbs)`，生成七古典行星的传递光线（传递者、源星及相位/角距误差、目标星
+及相位/角距误差）与收集光线（收集者、第一/第二星及相位/角距误差）
+文本；`summary` 如 `传递 3 条 · 收集 0 条`，`translations` 如首条
+`月亮 传递 太阳 合相（7.779°）→ 火星 合相（5.221°）`，`collections`
+如 `土星 收集 水星 合相（0.123°）/ 金星 合相（0.456°）`；主程序在本命
+视图初始构建与每次重建后写入 `WesternViewModel::light_transfer`，只供
+只读 LAP 语义状态与测试使用，不改变页面、盘种或布局；不含象征星/宫主
+判断、历史/未来入相搜索、外行星参与或页面；
 `make_western_planetary_hours_view_model` 以默认 `SolarTimesOptions`
 （日出/日落高度 -0.8333°）先调用 `solar_day_times`，并按日出时刻的
 UT1 民用日期确定星期（未接入时区/DST），再调用
@@ -2353,6 +2363,13 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   `state.dispositors`（`7 古典行星 · 终点 无 · 闭环 1`）与
   `state.dispositors_list`（7 条，首条 `太阳 → 火星 → 木星 → 月亮
   闭环`）；
+- 同一测试以本命盘独立调用 `translations_of_light` 与
+  `collections_of_light` 核对光线传递与收集视图：`summary`（传递/收集
+  条数）、传递/收集逐条文本（传递者/收集者、源/目标星、相位与角距误差）
+  与两个连接字段；负 `opposition_deg` 返回错误；真实 LAP 读取
+  `state.light_translations`（`传递 3 条 · 收集 0 条`）、
+  `state.light_translations_list`（3 条，首条 `月亮 传递 太阳 合相
+  （7.779°）→ 火星 合相（5.221°）`）与 `state.light_collections`（空）；
 - 同一测试以桩 provider 核对太阳出没与 24 行星时视图：独立调用
   `solar_day_times` 与 `planetary_hours`（星期取日出 UT1 日期）核对
   `summary`、24 条逐条文本与 `hours_text`；极区纬度 90° 返回错误；真实

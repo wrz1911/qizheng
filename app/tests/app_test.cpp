@@ -4658,6 +4658,166 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto translations =
+            qizheng::western::translations_of_light(
+                chart);
+        const auto collections =
+            qizheng::western::collections_of_light(
+                chart);
+        const auto view =
+            qizheng::app::
+                make_western_light_transfer_view_model(
+                    chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        constexpr std::array<std::string_view,
+            qizheng::western::kBodyCount>
+            kNames = {
+                "太阳", "月亮", "水星", "金星",
+                "火星", "木星", "土星", "天王星",
+                "海王星", "冥王星"};
+        const auto body_text = [&](qizheng::Body body) {
+            const auto found = std::find(
+                qizheng::western::kBodyOrder.begin(),
+                qizheng::western::kBodyOrder.end(),
+                body);
+            if (found ==
+                qizheng::western::kBodyOrder.end()) {
+                return std::string{};
+            }
+            return std::string{
+                kNames[static_cast<std::size_t>(
+                    found -
+                    qizheng::western::kBodyOrder
+                        .begin())]};
+        };
+        if (!translations || !collections || !view) {
+            std::fprintf(
+                stderr, "light transfer view: %s\n",
+                !view ? view.error().c_str()
+                      : (!translations
+                             ? translations.error().c_str()
+                             : collections.error().c_str()));
+            ++failures;
+        } else {
+            std::vector<std::string> expected_translations;
+            for (const auto& item : *translations) {
+                std::string text{
+                    body_text(item.translator)};
+                text += " 传递 ";
+                text += body_text(item.source);
+                text += ' ';
+                text += qizheng::western::aspect_name(
+                    item.source_aspect);
+                text += "（" +
+                        fixed3(item.source_orb_deg) +
+                        "°）→ " +
+                        body_text(item.target) + " " +
+                        qizheng::western::aspect_name(
+                            item.target_aspect) +
+                        "（" +
+                        fixed3(item.target_orb_deg) +
+                        "°）";
+                expected_translations.push_back(
+                    std::move(text));
+            }
+            if (view->translations !=
+                expected_translations) {
+                std::puts(
+                    "light transfer translations mismatch");
+                ++failures;
+            }
+            std::vector<std::string> expected_collections;
+            for (const auto& item : *collections) {
+                std::string text{
+                    body_text(item.collector)};
+                text += " 收集 ";
+                text += body_text(item.first);
+                text += ' ';
+                text += qizheng::western::aspect_name(
+                    item.first_aspect);
+                text += "（" +
+                        fixed3(item.first_orb_deg) +
+                        "°）/ " +
+                        body_text(item.second) + " " +
+                        qizheng::western::aspect_name(
+                            item.second_aspect) +
+                        "（" +
+                        fixed3(item.second_orb_deg) +
+                        "°）";
+                expected_collections.push_back(
+                    std::move(text));
+            }
+            if (view->collections !=
+                expected_collections) {
+                std::puts(
+                    "light transfer collections mismatch");
+                ++failures;
+            }
+            std::string expected_translations_text;
+            for (std::size_t index = 0;
+                 index <
+                 expected_translations.size();
+                 ++index) {
+                if (index != 0) {
+                    expected_translations_text += " · ";
+                }
+                expected_translations_text +=
+                    expected_translations[index];
+            }
+            if (view->translations_text !=
+                expected_translations_text) {
+                std::puts(
+                    "light transfer translations join mismatch");
+                ++failures;
+            }
+            std::string expected_collections_text;
+            for (std::size_t index = 0;
+                 index <
+                 expected_collections.size();
+                 ++index) {
+                if (index != 0) {
+                    expected_collections_text += " · ";
+                }
+                expected_collections_text +=
+                    expected_collections[index];
+            }
+            if (view->collections_text !=
+                expected_collections_text) {
+                std::puts(
+                    "light transfer collections join mismatch");
+                ++failures;
+            }
+            const std::string expected_summary =
+                "传递 " +
+                std::to_string(
+                    expected_translations.size()) +
+                " 条 · 收集 " +
+                std::to_string(
+                    expected_collections.size()) +
+                " 条";
+            if (view->summary != expected_summary) {
+                std::puts(
+                    "light transfer summary mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::AspectOrbs bad_orbs;
+        bad_orbs.opposition_deg = -1.0;
+        if (qizheng::app::
+                make_western_light_transfer_view_model(
+                    chart, bad_orbs)) {
+            std::puts(
+                "light transfer view accepted invalid orb");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

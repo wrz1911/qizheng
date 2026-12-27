@@ -295,6 +295,9 @@ host 的 grant 提供：
 | `state.dignity_scores_list` | 七古典行星必然尊贵评分（`星体 分数 分 游走/非游走`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.dispositors` | 定位星链摘要（`7 古典行星 · 终点 … · 闭环 N`）；视图不可用时为空 |
 | `state.dispositors_list` | 七古典行星定位星链（链以 ` → ` 连接，闭环追加 ` 闭环`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.light_translations` | 光线传递与收集摘要（`传递 N 条 · 收集 M 条`）；视图不可用时为空 |
+| `state.light_translations_list` | 传递光线（`传递者 传递 源星 相位（角距）→ 目标星 相位（角距）`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.light_collections` | 收集光线（`收集者 收集 第一星 相位（角距）/ 第二星 相位（角距）`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.planetary_hours` | 太阳出没与行星时摘要（地点、日出/日落/下一次日出/上中天 UT1、星期与日主、当前行星时）；视图不可用时为空 |
 | `state.planetary_hours_list` | 24 行星时（`第01时 昼 木星 …–… UT1`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.lunar_phases` | 月相时刻摘要（`窗口 UT1 起–止 UT1 · N 条月相时刻`）；视图不可用时为空 |
@@ -650,6 +653,14 @@ node_model)`（默认 `NodeModel::TrueNode`），生成 6 个日月虚点的名�
 ` 闭环`）。摘要如 `7 古典行星 · 终点 无 · 闭环 1`；`state.dispositors_list`
 为 7 条（首条 `太阳 → 火星 → 木星 → 月亮 闭环`）。只读；本命视图缺失或
 计算失败时为空；不改变页面、盘种或视觉。
+
+`state.light_translations` 对应应用古典行星光线传递与收集语义视图：以
+默认 `AspectOrbs{}` 调用 `translations_of_light(chart, orbs)` 与
+`collections_of_light(chart, orbs)`，生成七古典行星的传递光线与收集
+光线文本。摘要如 `传递 3 条 · 收集 0 条`；`state.light_translations_list`
+为 3 条（首条 `月亮 传递 太阳 合相（7.779°）→ 火星 合相（5.221°）`）；
+`state.light_collections` 为空。只读；本命视图缺失或计算失败时为空；
+不改变页面、盘种或视觉。
 
 `state.planetary_hours` 对应应用太阳出没与 24 行星时语义视图：以默认
 `SolarTimesOptions`（日出/日落高度 -0.8333°）调用 `solar_day_times`，

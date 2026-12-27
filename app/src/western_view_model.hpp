@@ -385,6 +385,22 @@ struct WesternDispositorViewModel {
     std::string chains_text;
 };
 
+/// 应用古典行星光线传递与收集语义视图。
+///
+/// `summary` 含传递与收集条数，如 `传递 3 条 · 收集 0 条`；`translations`
+/// 按领域顺序保存每条 `月亮 传递 太阳 合相（7.779°）→ 火星 合相（5.221°）`
+/// （传递者、源星与相位/角距误差、目标星与相位/角距误差）；
+/// `collections` 按领域顺序保存每条 `土星 收集 水星 合相（0.123°）/ 金星
+/// 合相（0.456°）`（收集者、第一/第二星与相位/角距误差）；两个 `_text`
+/// 字段分别以 ` · ` 连接。
+struct WesternLightTransferViewModel {
+    std::string summary;
+    std::vector<std::string> translations;
+    std::string translations_text;
+    std::vector<std::string> collections;
+    std::string collections_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -830,6 +846,8 @@ struct WesternViewModel {
     std::optional<WesternDignityScoreViewModel> dignity_scores;
     /// 古典行星定位星链语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternDispositorViewModel> dispositors;
+    /// 古典行星光线传递与收集语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternLightTransferViewModel> light_transfer;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -1269,6 +1287,21 @@ make_western_dignity_score_view_model(
 [[nodiscard]] std::expected<WesternDispositorViewModel, std::string>
 make_western_dispositor_view_model(
     const western::Chart& chart);
+
+/// 由已建本命盘构建古典行星光线传递与收集语义视图。
+///
+/// 以 `orbs`（默认 `AspectOrbs{}`：合、六合、刑、拱、冲；六个次相位字段
+/// 显式赋值时参与）调用 `translations_of_light(chart, orbs)` 与
+/// `collections_of_light(chart, orbs)`，生成七古典行星的传递光线（传递者、
+/// 源星及相位/角距误差、目标星及相位/角距误差）与收集光线（收集者、
+/// 第一/第二星及相位/角距误差）文本；计算失败时返回带
+/// `light transfer view` 上下文的错误。不依赖星历 provider、不修改
+/// `Chart`、不改变界面视觉或既有视图字段；不含象征星/宫主判断、历史/
+/// 未来入相搜索、外行星参与或页面。
+[[nodiscard]] std::expected<WesternLightTransferViewModel, std::string>
+make_western_light_transfer_view_model(
+    const western::Chart& chart,
+    const western::AspectOrbs& orbs = {});
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///

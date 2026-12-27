@@ -3577,6 +3577,92 @@ make_western_dispositor_view_model(
     return view;
 }
 
+std::expected<WesternLightTransferViewModel, std::string>
+make_western_light_transfer_view_model(
+    const western::Chart& chart,
+    const western::AspectOrbs& orbs) {
+    const auto translations =
+        western::translations_of_light(chart, orbs);
+    if (!translations) {
+        return std::unexpected(
+            "light transfer view: " +
+            translations.error());
+    }
+    const auto collections =
+        western::collections_of_light(chart, orbs);
+    if (!collections) {
+        return std::unexpected(
+            "light transfer view: " +
+            collections.error());
+    }
+    const auto body_text =
+        [](Body body) -> std::string {
+            const auto found = std::find(
+                western::kBodyOrder.begin(),
+                western::kBodyOrder.end(), body);
+            if (found == western::kBodyOrder.end()) {
+                return {};
+            }
+            return std::string{
+                kBodyNames[static_cast<std::size_t>(
+                    found - western::kBodyOrder.begin())]};
+        };
+    WesternLightTransferViewModel view;
+    view.translations.reserve(translations->size());
+    for (const auto& item : *translations) {
+        std::string text{
+            body_text(item.translator)};
+        text += " 传递 ";
+        text += body_text(item.source);
+        text += ' ';
+        text += western::aspect_name(item.source_aspect);
+        text += "（" + fixed(item.source_orb_deg, 3) +
+                "°）→ ";
+        text += body_text(item.target);
+        text += ' ';
+        text += western::aspect_name(item.target_aspect);
+        text += "（" + fixed(item.target_orb_deg, 3) +
+                "°）";
+        view.translations.push_back(std::move(text));
+    }
+    view.collections.reserve(collections->size());
+    for (const auto& item : *collections) {
+        std::string text{
+            body_text(item.collector)};
+        text += " 收集 ";
+        text += body_text(item.first);
+        text += ' ';
+        text += western::aspect_name(item.first_aspect);
+        text += "（" + fixed(item.first_orb_deg, 3) +
+                "°）/ ";
+        text += body_text(item.second);
+        text += ' ';
+        text += western::aspect_name(item.second_aspect);
+        text += "（" + fixed(item.second_orb_deg, 3) +
+                "°）";
+        view.collections.push_back(std::move(text));
+    }
+    view.summary =
+        "传递 " + std::to_string(view.translations.size()) +
+        " 条 · 收集 " +
+        std::to_string(view.collections.size()) + " 条";
+    for (std::size_t index = 0;
+         index < view.translations.size(); ++index) {
+        if (index != 0) {
+            view.translations_text += " · ";
+        }
+        view.translations_text += view.translations[index];
+    }
+    for (std::size_t index = 0;
+         index < view.collections.size(); ++index) {
+        if (index != 0) {
+            view.collections_text += " · ";
+        }
+        view.collections_text += view.collections[index];
+    }
+    return view;
+}
+
 std::expected<WesternPlanetaryHoursViewModel, std::string>
 make_western_planetary_hours_view_model(
     const EphemerisProvider& provider,
