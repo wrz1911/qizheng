@@ -106,3 +106,10 @@
   实现，不复制软件代码、数据表、字符串表或资源；本 ADR 明确“两个不同
   中点的 direct 黄经之间的五主相位，默认包含共享锚点、可选排除”是本
   项目的独立接口定义，不把它写成唯一的历史做法。
+
+## 后续
+
+- 19 个扩展锚点的中点与中点相位由
+  [ADR-0252](0252-western-extended-midpoint-to-midpoint-aspects.md) 的
+  `midpoint_to_midpoint_aspects_extended` 提供；本 ADR 的 12 锚点口径
+  不变。

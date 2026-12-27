@@ -921,6 +921,20 @@ ctest --test-dir build-app --output-on-failure
   不调用星历、不写入 `Chart`、不修改既有中点表/中点相位/扩展中点 API、
   盘种、界面或 LAP；桩与真实 DE440s 测试；见
   [ADR-0250](docs/adr/0250-western-midpoint-to-midpoint-aspects.md)；
+- 已实现扩展中点与中点相位：新增
+  `ExtendedMidpointToMidpointAspect`、
+  `ExtendedMidpointToMidpointAspectSet` 与
+  `midpoint_to_midpoint_aspects_extended(chart, options)`；复用
+  `MidpointToMidpointAspectOptions`（`orb_deg` 默认 1.5°、
+  `exclude_shared_anchors` 默认 false）；锚点为十曜、上升、中天与
+  `hermetic_lots` 七点，按 `ExtendedMidpointAnchor` 枚举序取 171 个
+  较短弧 direct 中点，按 `chart_midpoints_extended` 中点对顺序两两
+  比较五主相位，每对至多一条；结果保存两组锚点、相位、两 direct 中点
+  黄经、精确角、间隔与偏差；需要十曜/上升/中天黄经有限并满足
+  `hermetic_lots` 的全部输入（错误原样传播）；不要求宫头覆盖全部
+  171 个中点；不调用星历、不修改 `Chart`、12 锚点中点间相位、扩展
+  中点表/中点相位、盘种、界面或 LAP；桩与真实 DE440s 测试；见
+  [ADR-0252](docs/adr/0252-western-extended-midpoint-to-midpoint-aspects.md)；
 - 已实现西洋中点相位领域：新增 `MidpointAspectOptions`、
   `MidpointAspect`、`MidpointAspectSet` 与 `midpoint_aspects`；以
   12 锚点组成的 66 个较短弧中点为被相位点，检查组成锚点外的第三锚点，
@@ -1733,8 +1747,14 @@ ctest --test-dir build-app --output-on-failure
 - 西洋中点与中点相位已有独立领域 API（ADR-0250）：12 锚点 66 个
   较短弧 direct 中点两两五主相位比较；`orb_deg` 默认 1.5°，默认包含
   共享组成锚点，`exclude_shared_anchors=true` 时排除；尚未进入 `Chart`、
-  相位表、盘面或 LAP；不包含 19 锚点扩展中点对、opposite 极点独立行、
-  次相位或宫头/虚点锚点；
+  相位表、盘面或 LAP；不包含 19 锚点扩展中点对（另由 ADR-0252 提供）、
+  opposite 极点独立行、次相位或宫头/虚点锚点；
+- 西洋扩展中点与中点相位已有独立领域 API（ADR-0252）：19 个扩展锚点
+  （十曜、上升、中天与七赫尔墨斯点）的 171 个直接中点两两五主相位
+  比较；复用 `MidpointToMidpointAspectOptions`（默认 1.5°、默认包含
+  共享组成锚点，可排除）；需要 `hermetic_lots` 的输入；尚未进入
+  `Chart`、相位表、盘面或 LAP；不包含 opposite 极点独立行、次相位或
+  宫头/虚点/交点锚点；
 - 西洋扩展 90°盘与中点树已有独立领域 API（ADR-0247）：19 个扩展锚点
   的 90°盘位置、合/刑/冲硬相位接触与按焦点分组的中点树；复用
   `Dial90Options`（默认 1.0°）；需要 `hermetic_lots` 的输入；尚未进入
@@ -2016,6 +2036,26 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋扩展中点与中点相位（2026-12-27，已实现）**：
+  ADR-0250 补齐 12 锚点 66 个中点两两五主相位，但 19 锚点扩展中点之间
+  的相位仍缺；ADR-0245 已把七赫尔墨斯点接入扩展中点表、扩展中点相位、
+  90°盘与折叠盘。公开中点资料以 `X = Y/Z` 讨论中点图像与中点轴关系，
+  本仓库按自身较短弧中点与统一五主相位规则扩展。本轮新增
+  `ExtendedMidpointToMidpointAspect`、
+  `ExtendedMidpointToMidpointAspectSet` 与
+  `midpoint_to_midpoint_aspects_extended`，复用
+  `MidpointToMidpointAspectOptions`；19 锚点 171 个 direct 中点按
+  `chart_midpoints_extended` 顺序两两比较五主相位，默认包含共享组成
+  锚点，可显式排除；需要十曜、上升/中天与 `hermetic_lots` 输入；
+  不调用星历、不修改既有 12 锚点 API 或 `Chart`。桩测试以月亮 90.4°
+  盘核对默认 1544、排除共享 1272、0.5/0.2/0.1 的 1520/920/451 与
+  773/434 条，隔离宫头偏移与速度/非太阳黄纬，并覆盖错误路径；真实
+  DE440s 独立重算默认、排除共享与 0.5 三种选项。决定见
+  [ADR-0252](docs/adr/0252-western-extended-midpoint-to-midpoint-aspects.md)。
+  三套构建零警告、CTest（18/18、19/19、19/19）与应用 LAP 启动/输入
+  面板冒烟通过；此前 29 条临时 LAP 脚本在重启后已被清理，本轮未逐条
+  重跑；本轮未改动应用代码，界面与截图未改动；本地 Markdown 链接无
+  缺失。
 - **西洋法达节点主周期细分（2026-12-27，已实现）**：
   ADR-0161/ADR-0212 保持“节点主周期不细分”，缺口清单记录节点细分
   未实现。公开法达资料多数把节点主周期视为单个未细分周期；Moira 的
@@ -6662,8 +6702,8 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0246](docs/adr/0246-western-extended-midpoint-aspects.md)
 - [ADR-0247](docs/adr/0247-western-extended-dial90-midpoint-tree.md)
 - [ADR-0248](docs/adr/0248-western-extended-folded-midpoint-dials.md)
-- [ADR-0250](docs/adr/0250-western-midpoint-to-midpoint-aspects.md)
-- [ADR-0251](docs/adr/0251-western-firdaria-node-subperiods.md)
 - [ADR-0249](docs/adr/0249-western-void-of-course-moiety.md)
 - [ADR-0250](docs/adr/0250-western-midpoint-to-midpoint-aspects.md)
+- [ADR-0251](docs/adr/0251-western-firdaria-node-subperiods.md)
+- [ADR-0252](docs/adr/0252-western-extended-midpoint-to-midpoint-aspects.md)
 - [NOTICE.md](NOTICE.md)

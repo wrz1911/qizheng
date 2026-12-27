@@ -8079,6 +8079,136 @@ midpoint_to_midpoint_aspects(
     return result;
 }
 
+std::expected<ExtendedMidpointToMidpointAspectSet, std::string>
+midpoint_to_midpoint_aspects_extended(
+    const Chart& chart,
+    const MidpointToMidpointAspectOptions& options) {
+    if (!std::isfinite(options.orb_deg) ||
+        options.orb_deg < 0.0) {
+        return std::unexpected(
+            "extended midpoint to midpoint aspect orb "
+            "must be finite and non-negative");
+    }
+    constexpr std::size_t kAnchorCount =
+        kExtendedMidpointAnchorCount;
+    std::array<double, kAnchorCount> longitudes{};
+    for (std::size_t index = 0; index < kBodyCount;
+         ++index) {
+        const BodyPosition* position =
+            find_chart_body(chart, kBodyOrder[index]);
+        if (position == nullptr) {
+            return std::unexpected(
+                "extended midpoint to midpoint aspects "
+                "require all ten body positions");
+        }
+        if (!std::isfinite(
+                position->ecliptic.longitude_deg)) {
+            return std::unexpected(
+                "extended midpoint to midpoint aspects "
+                "require finite body longitudes");
+        }
+        longitudes[index] =
+            position->ecliptic.longitude_deg;
+    }
+    if (!std::isfinite(chart.angles.ascendant_deg) ||
+        !std::isfinite(chart.angles.midheaven_deg)) {
+        return std::unexpected(
+            "extended midpoint to midpoint aspects require "
+            "finite ascendant and midheaven");
+    }
+    longitudes[kBodyCount] =
+        chart.angles.ascendant_deg;
+    longitudes[kBodyCount + 1] =
+        chart.angles.midheaven_deg;
+    const auto lots = hermetic_lots(chart);
+    if (!lots) {
+        return std::unexpected(lots.error());
+    }
+    for (std::size_t index = 0; index < 7; ++index) {
+        const double longitude =
+            lots->positions[index].longitude_deg;
+        if (!std::isfinite(longitude)) {
+            return std::unexpected(
+                "extended midpoint to midpoint aspects "
+                "require finite hermetic lot longitudes");
+        }
+        longitudes[kBodyCount + 2 + index] =
+            longitude;
+    }
+
+    struct MidpointInfo {
+        std::size_t first = 0;
+        std::size_t second = 0;
+        double longitude = 0.0;
+    };
+    std::vector<MidpointInfo> midpoints;
+    midpoints.reserve(
+        kAnchorCount * (kAnchorCount - 1) / 2);
+    for (std::size_t first = 0;
+         first < kAnchorCount; ++first) {
+        for (std::size_t second = first + 1;
+             second < kAnchorCount; ++second) {
+            midpoints.push_back(MidpointInfo{
+                first,
+                second,
+                shorter_arc_midpoint_deg(
+                    longitudes[first],
+                    longitudes[second]),
+            });
+        }
+    }
+
+    AspectOrbs orbs;
+    orbs.conjunction_deg = options.orb_deg;
+    orbs.sextile_deg = options.orb_deg;
+    orbs.square_deg = options.orb_deg;
+    orbs.trine_deg = options.orb_deg;
+    orbs.opposition_deg = options.orb_deg;
+
+    ExtendedMidpointToMidpointAspectSet result;
+    result.allowed_orb_deg = options.orb_deg;
+    result.exclude_shared_anchors =
+        options.exclude_shared_anchors;
+    for (std::size_t left = 0;
+         left < midpoints.size(); ++left) {
+        for (std::size_t right = left + 1;
+             right < midpoints.size(); ++right) {
+            const auto& a = midpoints[left];
+            const auto& b = midpoints[right];
+            if (options.exclude_shared_anchors &&
+                (a.first == b.first ||
+                 a.first == b.second ||
+                 a.second == b.first ||
+                 a.second == b.second)) {
+                continue;
+            }
+            const auto match = match_aspect(
+                a.longitude, b.longitude, orbs);
+            if (!match) {
+                continue;
+            }
+            result.aspects.push_back(
+                ExtendedMidpointToMidpointAspect{
+                    static_cast<
+                        ExtendedMidpointAnchor>(a.first),
+                    static_cast<
+                        ExtendedMidpointAnchor>(a.second),
+                    static_cast<
+                        ExtendedMidpointAnchor>(b.first),
+                    static_cast<
+                        ExtendedMidpointAnchor>(b.second),
+                    match->kind,
+                    a.longitude,
+                    b.longitude,
+                    match->exact_angle_deg,
+                    match->separation_deg,
+                    match->orb_deg,
+                });
+        }
+    }
+    return result;
+}
+
 std::expected<SpecialDegreeInfo, std::string>
 special_degree_at(double longitude_deg) {
     if (!std::isfinite(longitude_deg)) {

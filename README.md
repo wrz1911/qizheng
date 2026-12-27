@@ -66,6 +66,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 含七赫尔墨斯点的扩展中点表领域 API（未接入盘面）、
 > 扩展中点相位领域 API（未接入盘面）、
 > 中点与中点相位领域 API（未接入盘面）、
+> 扩展中点与中点相位领域 API（未接入盘面）、
 > 扩展 90°盘与中点树领域 API（未接入盘面）、
 > 扩展 45°/22.5°折叠盘领域 API（未接入盘面）、
 > 中点相位（含对点独立选项）领域 API（未接入盘面）、
@@ -207,6 +208,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 含七赫尔墨斯点的扩展中点表：新增 `ExtendedMidpointAnchor`（19 锚点：十曜、上升、中天与七赫尔墨斯点）、`ExtendedMidpointPosition`、`ExtendedMidpointSet`、`chart_midpoints_extended` 与 `extended_midpoint_anchor_name`；按 `first < second` 枚举 171 对，沿用较短弧中点与对点规则，前 12 锚点的 66 对与 `chart_midpoints` 一致；需要 `hermetic_lots` 的全部输入（七古典行星、宫头、地球定向、真黄赤交角与地点）；不改 `MidpointAnchor`/`ChartPoint`、既有中点表、`hermetic_lots`、`Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0245](docs/adr/0245-western-extended-midpoints-with-hermetic-lots.md)；
 - [x] 扩展中点相位：新增 `ExtendedMidpointAspect`、`ExtendedMidpointAspectSet` 与 `midpoint_aspects_extended`；复用 `MidpointAspectOptions` 与 `MidpointPole`；以 19 个扩展锚点的 171 个中点为被相位点，检查除组成锚点外的 17 个扩展锚点，五个主相位共用 `orb_deg`（默认 1.5°），`include_opposite` 可选 direct/opposite；需要 `hermetic_lots` 的输入，不要求宫头覆盖全部 171 个中点；不改 `midpoint_aspects`、`chart_midpoints_extended`、`hermetic_lots`、`Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0246](docs/adr/0246-western-extended-midpoint-aspects.md)；
 - [x] 中点与中点相位：新增 `MidpointToMidpointAspectOptions`、`MidpointToMidpointAspect`、`MidpointToMidpointAspectSet` 与 `midpoint_to_midpoint_aspects`；对 12 锚点 66 个较短弧中点两两求五主相位，`orb_deg` 默认 1.5°，默认包含共享组成锚点，`exclude_shared_anchors=true` 时仅保留四个锚点互异的组合；只读取十曜、上升与中天黄经，不要求宫头/速度/黄纬/定向，不改 `Chart`、既有中点表/中点相位/扩展中点 API、盘种、界面或 LAP；桩与真实 DE440s 测试；见 [ADR-0250](docs/adr/0250-western-midpoint-to-midpoint-aspects.md)；
+- [x] 扩展中点与中点相位：新增 `ExtendedMidpointToMidpointAspect`、`ExtendedMidpointToMidpointAspectSet` 与 `midpoint_to_midpoint_aspects_extended`；复用 `MidpointToMidpointAspectOptions`；对 19 个扩展锚点（十曜、上升、中天与七赫尔墨斯点）的 171 个较短弧 direct 中点两两求五主相位，`orb_deg` 默认 1.5°，默认包含共享组成锚点，`exclude_shared_anchors=true` 时仅保留四个锚点互异的组合；需要 `hermetic_lots` 的输入与十曜/上升/中天黄经有限，不改 `Chart`、12 锚点中点间相位、扩展中点表/中点相位、盘种、界面或 LAP；桩与真实 DE440s 测试；见 [ADR-0252](docs/adr/0252-western-extended-midpoint-to-midpoint-aspects.md)；
 - [x] 扩展 90°盘与中点树：新增 `ExtendedDial90Position`、`ExtendedDial90Contact`、`ExtendedDial90MidpointPicture`、`ExtendedDial90TreeEntry`、`ExtendedDial90Set` 与 `dial90_extended`；复用 `Dial90Options`；以 19 个扩展锚点的盘面位置（模 90）、合/刑/冲硬相位接触与按焦点分组的 19×153 对中点树为输出；需要 `hermetic_lots` 的输入，不要求宫头覆盖全部扩展中点；不改 `dial90`、`chart_midpoints_extended`、`midpoint_aspects_extended`、`hermetic_lots`、`Chart`、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0247](docs/adr/0247-western-extended-dial90-midpoint-tree.md)；
 - [x] 扩展 45°/22.5°折叠盘：新增 `ExtendedMidpointDialPosition`、`ExtendedMidpointDialContact`、`ExtendedMidpointDialPicture`、`ExtendedMidpointDialTreeEntry`、`ExtendedMidpointDialSet` 与 `midpoint_dial_extended`；复用 `MidpointDialKind` 与 `MidpointDialOptions`；以 19 个扩展锚点的 45°/22.5° 盘面位置、盘面倍数数值接触与按焦点分组的中点树为输出；需要 `hermetic_lots` 的输入，不要求宫头覆盖全部扩展中点；不改 `midpoint_dial`、`dial90_extended`、`chart_midpoints_extended`、`midpoint_aspects_extended`、`hermetic_lots`、`Chart`、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0248](docs/adr/0248-western-extended-folded-midpoint-dials.md)；
 - [x] 西洋中点相位领域：新增 `MidpointAspectOptions`、`MidpointAspect`、`MidpointAspectSet` 与 `midpoint_aspects`；第三锚点对 66 个较短弧中点求五个主相位，排除组成锚点，默认容许度 1.5° 且可显式覆盖；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0165](docs/adr/0165-western-midpoint-aspects.md)；
@@ -453,6 +455,10 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   求 12 锚点 66 个独立中点之间两两的五主相位；默认容许度 1.5°，
   可排除共享组成锚点的组合，不写入 `Chart`，见
   [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::midpoint_to_midpoint_aspects_extended(chart,
+  options)`：求 19 个扩展锚点 171 个独立中点之间两两的五主相位；复用
+  `MidpointToMidpointAspectOptions`，需要 `hermetic_lots` 的输入，
+  不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::dial90(chart, options)`：求十二锚点的 90°盘位置、
   合/刑/冲接触与按焦点分组的中点树；默认容许度 1.0°，不写入 `Chart`，
   见 [docs/WESTERN.md](docs/WESTERN.md)；
@@ -1093,6 +1099,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0249](docs/adr/0249-western-void-of-course-moiety.md)：西洋月空亡的 Lilly 分离与半容许度模型
 - [ADR-0250](docs/adr/0250-western-midpoint-to-midpoint-aspects.md)：西洋中点与中点相位
 - [ADR-0251](docs/adr/0251-western-firdaria-node-subperiods.md)：西洋法达节点主周期细分
+- [ADR-0252](docs/adr/0252-western-extended-midpoint-to-midpoint-aspects.md)：西洋扩展中点与中点相位
 - [ADR-0199](docs/adr/0199-western-dial90-midpoint-tree.md)：西洋 90°盘与中点树
 - [ADR-0200](docs/adr/0200-western-phased-aspects-body-orbs.md)：西洋星体容许度与入相/出相分析
 - [ADR-0201](docs/adr/0201-western-astrocartography-lines.md)：西洋占星地理线
@@ -1159,7 +1166,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/APP.md](docs/APP.md)：libliui 应用首版、构建运行、界面口径与限制
 - [docs/JAVA-RENDERING.md](docs/JAVA-RENDERING.md)：Java 版 Moira 排盘渲染的行为参考与对齐状态
 - [docs/LAP.md](docs/LAP.md)：应用 LAP 启动、语义对象、命令、输入注入与截图
-- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式、上升/中天、宫位制、本命盘、星体容许度与入相/出相、重置盘、戴维森时空盘、马盘、返照时刻、流年叠盘与相位范围搜索、次限推运时间键与相位搜索、三限推运 T I/T II/minor 时间键与 T I/T II 相位搜索、次限/三限/T II 推运盘构建（星历目标）、主限：十曜至四角点、关系盘与组合中点盘（含参考地点宫头法）、固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、90°盘与中点树、45°/22.5°折叠盘、扩展 45°/22.5°折叠盘、扩展中点表与扩展中点相位、中点与中点相位、扩展 90°盘与中点树、中点对点独立相位、法达（含 AB 比例子周期与节点主周期细分）、占星地理线、地方空间线、Parans（同时成角）、辅助点（宿命点/反宿命点/东升点/西降点）、太阳附近状态（日核/焦伤/光束下）、月空亡（传统/现代范围、Lilly 容许度、分离与半容许度变体）、吉星围合（金星/木星）、al-Biruni 围合（同星座/相邻星座）与光线围困、围困干预、遏制、围攻虐待、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星合相）、星历层尊贵合计、尊贵合计、任意度数/中天/宫头宫神星、真莉莉丝与平/真近地点、龙首盘与泛音盘、太阳出没与行星时（星历目标）、月相时刻、星体升落与中天（星历目标）、小限（十二/十三等分、太阳返照年/30°月）与中世纪连续小限、精确相位搜索、整盘旋转点列表、上升/中天、福点/精神点与七赫尔墨斯点精确相位搜索领域与应用返照/流年/推运/组合盘/关系盘/比较盘
+- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式、上升/中天、宫位制、本命盘、星体容许度与入相/出相、重置盘、戴维森时空盘、马盘、返照时刻、流年叠盘与相位范围搜索、次限推运时间键与相位搜索、三限推运 T I/T II/minor 时间键与 T I/T II 相位搜索、次限/三限/T II 推运盘构建（星历目标）、主限：十曜至四角点、关系盘与组合中点盘（含参考地点宫头法）、固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、90°盘与中点树、45°/22.5°折叠盘、扩展 45°/22.5°折叠盘、扩展中点表与扩展中点相位、中点与中点相位、扩展中点与中点相位、扩展 90°盘与中点树、中点对点独立相位、法达（含 AB 比例子周期与节点主周期细分）、占星地理线、地方空间线、Parans（同时成角）、辅助点（宿命点/反宿命点/东升点/西降点）、太阳附近状态（日核/焦伤/光束下）、月空亡（传统/现代范围、Lilly 容许度、分离与半容许度变体）、吉星围合（金星/木星）、al-Biruni 围合（同星座/相邻星座）与光线围困、围困干预、遏制、围攻虐待、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星合相）、星历层尊贵合计、尊贵合计、任意度数/中天/宫头宫神星、真莉莉丝与平/真近地点、龙首盘与泛音盘、太阳出没与行星时（星历目标）、月相时刻、星体升落与中天（星历目标）、小限（十二/十三等分、太阳返照年/30°月）与中世纪连续小限、精确相位搜索、整盘旋转点列表、上升/中天、福点/精神点与七赫尔墨斯点精确相位搜索领域与应用返照/流年/推运/组合盘/关系盘/比较盘
 - [docs/ASTRONOMY.md](docs/ASTRONOMY.md)：当前天文归算范围、公式与精度边界
 - [NOTICE.md](NOTICE.md)：第三方来源与许可
 

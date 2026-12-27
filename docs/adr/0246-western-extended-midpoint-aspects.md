@@ -121,3 +121,7 @@
 - 12 锚点的中点与中点相位由
   [ADR-0250](0250-western-midpoint-to-midpoint-aspects.md) 的
   `midpoint_to_midpoint_aspects` 提供；本 ADR 的 19 锚点触发口径不变。
+- 19 个扩展锚点的中点与中点相位由
+  [ADR-0252](0252-western-extended-midpoint-to-midpoint-aspects.md) 的
+  `midpoint_to_midpoint_aspects_extended` 提供；本 ADR 的锚点对中点
+  相位口径不变。
