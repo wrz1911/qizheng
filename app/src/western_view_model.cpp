@@ -3369,6 +3369,69 @@ make_western_void_of_course_view_model(
     return view;
 }
 
+std::expected<WesternHouseAlmutenViewModel, std::string>
+make_western_house_almuten_view_model(
+    const western::Chart& chart,
+    const western::DignityOptions& options) {
+    const auto set =
+        western::house_almutens(chart, options);
+    if (!set) {
+        return std::unexpected(
+            "house almuten view: " + set.error());
+    }
+    WesternHouseAlmutenViewModel view;
+    view.day_chart = set->day_chart;
+    std::array<std::size_t, 7> counts{};
+    view.houses.reserve(set->houses.size());
+    for (std::size_t index = 0;
+         index < set->houses.size(); ++index) {
+        const auto& house = set->houses[index];
+        std::string text =
+            "第" + std::to_string(index + 1) + "宫 ";
+        text += sign_degree_text(house.longitude_deg);
+        text += ' ';
+        if (house.almutens.empty()) {
+            text += "—";
+        } else {
+            for (std::size_t ruler_index = 0;
+                 ruler_index < house.almutens.size();
+                 ++ruler_index) {
+                if (ruler_index != 0) {
+                    text += "、";
+                }
+                const auto ruler =
+                    house.almutens[ruler_index];
+                text += western::classical_ruler_name(ruler);
+                const auto counted =
+                    static_cast<std::size_t>(ruler);
+                if (counted < counts.size()) {
+                    ++counts[counted];
+                }
+            }
+        }
+        view.houses.push_back(std::move(text));
+    }
+    view.summary =
+        std::string{set->day_chart ? "昼盘" : "夜盘"} +
+        " · 12 宫头";
+    for (std::size_t index = 0;
+         index < counts.size(); ++index) {
+        view.summary += " · ";
+        view.summary += western::classical_ruler_name(
+            static_cast<western::ClassicalRuler>(index));
+        view.summary += ' ';
+        view.summary += std::to_string(counts[index]);
+    }
+    for (std::size_t index = 0;
+         index < view.houses.size(); ++index) {
+        if (index != 0) {
+            view.houses_text += " · ";
+        }
+        view.houses_text += view.houses[index];
+    }
+    return view;
+}
+
 std::expected<WesternPlanetaryHoursViewModel, std::string>
 make_western_planetary_hours_view_model(
     const EphemerisProvider& provider,

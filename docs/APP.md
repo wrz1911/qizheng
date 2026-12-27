@@ -1881,6 +1881,16 @@ LAP 语义状态与测试使用，不改变页面、盘种或布局；不含交�
 主程序在本命视图初始构建与每次重建后写入
 `WesternViewModel::void_of_course`，只供只读 LAP 语义状态与测试使用，
 不改变页面、盘种或布局；不含次相位、交点/莉莉丝、偶然尊贵或页面；
+`make_western_house_almuten_view_model` 以默认 `DignityOptions{}`（多罗
+修斯三分、埃及界、不把参与主星计入三分）调用
+`house_almutens(chart, options)`，生成十二宫宫头的星座/度数与并列宫神星
+文本，以及昼夜与各行星宫神星计数摘要；`summary` 如 `夜盘 · 12 宫头 ·
+太阳 1 · 月亮 3 · 水星 1 · 金星 1 · 火星 3 · 木星 1 · 土星 3`，
+`houses` 如 `第1宫 狮子 28°04′ 太阳`（并列如 `第9宫 金牛 2°26′ 月亮、
+金星`）；主程序在本命视图初始构建与每次重建后写入
+`WesternViewModel::house_almutens`，只供只读 LAP 语义状态与测试使用，
+不改变页面、盘种或布局；不含五处敏感位置、中天宫神星、宫位/日主/时主
+加权、宫神星加重或页面；
 `make_western_planetary_hours_view_model` 以默认 `SolarTimesOptions`
 （日出/日落高度 -0.8333°）先调用 `solar_day_times`，并按日出时刻的
 UT1 民用日期确定星期（未接入时区/DST），再调用
@@ -2297,6 +2307,12 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   `state.void_of_course`（`传统 · 精确成相 · 非空亡`）与
   `state.void_of_course_details`（`月亮 黄经 246.701° 速度 11.879°/日
   离星座 1.961 天 · 下一相位 火星 合相 0.468 天 · 星座例外`）；
+- 同一测试以本命盘独立调用 `house_almutens` 核对十二宫宫头宫神星视图：
+  `summary`（昼夜与七行星宫神星计数）、12 条宫头文本（含并列顿号）与
+  `houses_text`；非法三分体系枚举返回错误；真实 LAP 读取
+  `state.house_almutens`（`夜盘 · 12 宫头 · 太阳 1 · 月亮 3 · 水星 1 ·
+  金星 1 · 火星 3 · 木星 1 · 土星 3`）与 `state.house_almutens_list`
+  （12 条，首条 `第1宫 狮子 28°04′ 太阳`）；
 - 同一测试以桩 provider 核对太阳出没与 24 行星时视图：独立调用
   `solar_day_times` 与 `planetary_hours`（星期取日出 UT1 日期）核对
   `summary`、24 条逐条文本与 `hours_text`；极区纬度 90° 返回错误；真实

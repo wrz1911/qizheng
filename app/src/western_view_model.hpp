@@ -330,6 +330,21 @@ struct WesternVoidOfCourseViewModel {
     std::string details_text;
 };
 
+/// 应用十二宫宫头宫神星语义视图。
+///
+/// `day_chart` 沿用领域计算所用的昼夜；`summary` 含昼夜与七古典行星
+/// 作为宫神星出现的宫头次数，如 `夜盘 · 12 宫头 · 太阳 1 · 月亮 3 · 水星
+/// 1 · 金星 1 · 火星 3 · 木星 1 · 土星 3`（并列时每颗都计入）；`houses`
+/// 按第 1..12 宫头顺序保存每条 `第1宫 狮子 28°04′ 太阳`（宫号、宫头
+/// 星座/度数与并列宫神星中文名用 `、` 连接，如 `第9宫 金牛 2°26′
+/// 月亮、金星`）；`houses_text` 以 ` · ` 连接。
+struct WesternHouseAlmutenViewModel {
+    bool day_chart = false;
+    std::string summary;
+    std::vector<std::string> houses;
+    std::string houses_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -767,6 +782,8 @@ struct WesternViewModel {
     std::optional<WesternSolarProximityViewModel> solar_proximity;
     /// 月空亡语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternVoidOfCourseViewModel> void_of_course;
+    /// 十二宫宫头宫神星语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternHouseAlmutenViewModel> house_almutens;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -1155,6 +1172,19 @@ make_western_solar_proximity_view_model(
 make_western_void_of_course_view_model(
     const western::Chart& chart,
     const western::VoidOfCourseOptions& options = {});
+
+/// 由已建本命盘构建十二宫宫头宫神星语义视图。
+///
+/// 以 `options`（默认 `DignityOptions{}`：多罗修斯三分、埃及界、不把
+/// 参与主星计入三分）调用 `house_almutens(chart, options)`，生成十二宫
+/// 宫头的星座/度数与并列宫神星文本，以及昼夜与各行星宫神星计数摘要；
+/// 计算失败时返回带 `house almuten view` 上下文的错误。不依赖星历
+/// provider、不修改 `Chart`、不改变界面视觉或既有视图字段；不含宫位/
+/// 日主/时主加权、宫神星加重、偶然尊贵或其他宫神星变体。
+[[nodiscard]] std::expected<WesternHouseAlmutenViewModel, std::string>
+make_western_house_almuten_view_model(
+    const western::Chart& chart,
+    const western::DignityOptions& options = {});
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///

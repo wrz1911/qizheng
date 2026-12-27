@@ -2097,6 +2097,18 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->void_of_course
                               ->details_text
                         : std::string{}));
+    add_state("state.house_almutens", "十二宫宫头宫神星",
+              store(views.western != nullptr &&
+                            views.western->house_almutens
+                        ? views.western->house_almutens
+                              ->summary
+                        : std::string{}));
+    add_state("state.house_almutens_list", "宫神星列表",
+              store(views.western != nullptr &&
+                            views.western->house_almutens
+                        ? views.western->house_almutens
+                              ->houses_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -3518,6 +3530,18 @@ int main(int argc, char** argv) {
             western_result->void_of_course =
                 std::move(*void_of_course);
         }
+        const auto house_almutens =
+            qizheng::app::
+                make_western_house_almuten_view_model(
+                    western_result->chart);
+        if (!house_almutens) {
+            std::fprintf(stderr,
+                         "宫神星视图失败: %s\n",
+                         house_almutens.error().c_str());
+        } else {
+            western_result->house_almutens =
+                std::move(*house_almutens);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -4280,6 +4304,18 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->void_of_course =
                     std::move(*void_of_course);
+            }
+            const auto house_almutens =
+                qizheng::app::
+                    make_western_house_almuten_view_model(
+                        next_western_result->chart);
+            if (!house_almutens) {
+                std::fprintf(
+                    stderr, "宫神星视图失败: %s\n",
+                    house_almutens.error().c_str());
+            } else {
+                next_western_result->house_almutens =
+                    std::move(*house_almutens);
             }
             const auto fixed_stars =
                 qizheng::app::

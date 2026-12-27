@@ -979,8 +979,9 @@ ctest --test-dir build-app --output-on-failure
   `house_almutens` 对 `Chart::houses.cusp_longitudes_deg[0..11]` 逐一
   调用 `almuten_of_degree`；需要太阳黄经/黄纬、地球定向、真黄赤交角
   与地点有效，宫头须全部有限；不要求其他行星、宫头（前两个函数）、
-  角度、速度或相位；不调用星历、不修改 `Chart`、盘种、界面或 LAP；
-  不含日主/时主/宫位加权、宫神星加重、偶然尊贵或互容加分，不改变
+  角度、速度或相位；不调用星历、不修改 `Chart`、盘种或界面；应用十二宫
+  宫头宫神星视图与只读 LAP 语义状态由 ADR-0354 接入（不改变视觉）；不含
+  日主/时主/宫位加权、宫神星加重、偶然尊贵或互容加分，不改变
   `almuten_figuris` 五处结果；桩与真实 DE440s 测试；见
   [ADR-0226](docs/adr/0226-western-degree-and-house-almutens.md)；
 - 已实现西洋偶然尊贵星历扩展：`AccidentalDignityKind` 追加北交点合相/
@@ -1616,6 +1617,17 @@ ctest --test-dir build-app --output-on-failure
   与负 `moon_applying_orb_deg` 错误；真实 LAP 读取 `传统 · 精确成相 ·
   非空亡` 与详情；见
   [ADR-0353](docs/adr/0353-app-void-of-course-view-lap-state.md)；
+- 已实现应用十二宫宫头宫神星视图及 LAP 语义状态：新增
+  `WesternHouseAlmutenViewModel` 与
+  `make_western_house_almuten_view_model(chart, options)`
+  （`app/src/western_view_model.hpp/.cpp`，默认 `DignityOptions{}`），
+  调用 `house_almutens(chart, options)`，生成十二宫宫头的星座/度数与
+  并列宫神星文本，以及昼夜与各行星宫神星计数摘要；`WesternViewModel`
+  追加可选 `house_almutens`，主程序在本命视图初始与每次重建后填充；
+  LAP 新增只读 `state.house_almutens` 与 `state.house_almutens_list`；
+  不改变页面、盘种、布局、绘制或截图；app 测试覆盖 12 条宫头/汇总文本
+  与非法三分体系错误；真实 LAP 读取 12 条宫头宫神星；见
+  [ADR-0354](docs/adr/0354-app-house-almuten-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3338,8 +3350,9 @@ ctest --test-dir build-app --output-on-failure
   接入盘面或 LAP；不包含现代 critical degrees、anaretic 29°、其他度表、
   其他点或解释/评分；
 - 西洋尊贵评分与宫神星已有独立领域 API（ADR-0167）：Lilly 评分、
-  出生前朔望搜索与太阳/月亮/上升/福点/朔望五处宫神星；尚未接入
-  `Chart`、现有相位表、盘面或 LAP；不包含偶然尊贵、宫位/日主/时主、
+  出生前朔望搜索与太阳/月亮/上升/福点/朔望五处宫神星；应用十二宫宫头
+  宫神星视图与只读 LAP 语义状态已由 ADR-0354 接入（不改变视觉），尚未
+  接入 `Chart`、现有相位表或盘面；不包含偶然尊贵、宫位/日主/时主、
   中天宫神星或宫神星加重；特殊度数另见 ADR-0190；
 - 西洋接纳已有独立领域 API（ADR-0166）：七古典行星之间按五类尊贵的
   有向接纳与互惠接纳，默认不要求相位，可显式开启并接受 `AspectOrbs`；
@@ -3515,6 +3528,23 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用十二宫宫头宫神星视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口“尊贵评分与宫神星”节记宫神星已有独立领域 API（ADR-0167/0226）而
+  未接入应用。本轮沿用既有做法只做语义接入：新增
+  `WesternHouseAlmutenViewModel` 与
+  `make_western_house_almuten_view_model(chart, options)`（默认
+  `DignityOptions{}`），调用 `house_almutens(chart, options)`，生成
+  十二宫宫头的星座/度数与并列宫神星文本，以及昼夜与各行星宫神星计数
+  摘要；`WesternViewModel` 追加可选 `house_almutens`，`main.cpp` 在本命
+  视图初始与每次重建后填充；LAP 新增只读 `state.house_almutens` 与
+  `state.house_almutens_list`；不改页面、盘种或布局。验证：app 测试以
+  本命盘独立调用 `house_almutens`，核对摘要、12 条宫头文本（含并列
+  顿号）与 `houses_text`、非法三分体系枚举错误；真实 LAP 读取
+  `state.house_almutens`（`夜盘 · 12 宫头 · 太阳 1 · 月亮 3 · 水星 1 ·
+  金星 1 · 火星 3 · 木星 1 · 土星 3`）与 `state.house_almutens_list`
+  （12 条，首条 `第1宫 狮子 28°04′ 太阳`，第9宫并列 `第9宫 金牛 2°26′
+  月亮、金星`），启动到读取约 7.15 秒。见
+  [ADR-0354](docs/adr/0354-app-house-almuten-view-lap-state.md)。
 - **应用月空亡视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口“古典尊贵”节记月空亡已有独立领域 API（ADR-0218 及
   ADR-0228/0249/0305 模型扩展）而未接入应用。本轮沿用既有做法只做

@@ -4274,6 +4274,130 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::house_almutens(chart);
+        const auto view =
+            qizheng::app::
+                make_western_house_almuten_view_model(
+                    chart);
+        const auto sign_text = [](double longitude_deg) {
+            const auto position =
+                qizheng::western::zodiac_position(
+                    longitude_deg);
+            if (!position) {
+                return std::string{};
+            }
+            int total_minutes =
+                static_cast<int>(std::floor(
+                    position->degree_in_sign * 60.0 +
+                    1e-9));
+            total_minutes =
+                std::clamp(total_minutes, 0, 1799);
+            std::string text{
+                qizheng::western::zodiac_sign_name(
+                    position->sign)};
+            text += ' ';
+            text += std::to_string(total_minutes / 60);
+            text += "°";
+            const int minutes = total_minutes % 60;
+            if (minutes < 10) {
+                text += '0';
+            }
+            text += std::to_string(minutes);
+            text += "′";
+            return text;
+        };
+        if (!set || !view) {
+            std::fprintf(
+                stderr, "house almuten view: %s\n",
+                !view ? view.error().c_str()
+                      : set.error().c_str());
+            ++failures;
+        } else {
+            std::array<std::size_t, 7> counts{};
+            std::vector<std::string> expected;
+            for (std::size_t index = 0;
+                 index < set->houses.size(); ++index) {
+                const auto& house = set->houses[index];
+                std::string text =
+                    "第" + std::to_string(index + 1) +
+                    "宫 " +
+                    sign_text(house.longitude_deg) + " ";
+                if (house.almutens.empty()) {
+                    text += "—";
+                } else {
+                    for (std::size_t i = 0;
+                         i < house.almutens.size(); ++i) {
+                        if (i != 0) {
+                            text += "、";
+                        }
+                        const auto ruler =
+                            house.almutens[i];
+                        text +=
+                            qizheng::western::
+                                classical_ruler_name(
+                                    ruler);
+                        ++counts[static_cast<std::size_t>(
+                            ruler)];
+                    }
+                }
+                expected.push_back(std::move(text));
+            }
+            if (view->houses != expected) {
+                std::puts(
+                    "house almuten houses mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->houses_text != expected_text) {
+                std::puts(
+                    "house almuten join mismatch");
+                ++failures;
+            }
+            constexpr std::array<std::string_view, 7>
+                kRulerNames = {
+                    "太阳", "月亮", "水星", "金星",
+                    "火星", "木星", "土星"};
+            std::string expected_summary =
+                std::string{
+                    set->day_chart ? "昼盘" : "夜盘"} +
+                " · 12 宫头";
+            for (std::size_t index = 0;
+                 index < counts.size(); ++index) {
+                expected_summary += " · ";
+                expected_summary += kRulerNames[index];
+                expected_summary += ' ';
+                expected_summary +=
+                    std::to_string(counts[index]);
+            }
+            if (view->summary != expected_summary ||
+                view->day_chart != set->day_chart) {
+                std::puts(
+                    "house almuten summary mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::DignityOptions bad_options;
+        bad_options.triplicity_system =
+            static_cast<qizheng::western::TriplicitySystem>(
+                99);
+        if (qizheng::app::
+                make_western_house_almuten_view_model(
+                    chart, bad_options)) {
+            std::puts(
+                "house almuten view accepted invalid system");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);
