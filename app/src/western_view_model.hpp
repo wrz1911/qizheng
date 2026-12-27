@@ -543,6 +543,19 @@ struct WesternUnmitigatedBesiegementViewModel {
     std::string entries_text;
 };
 
+/// 应用映点与对映点位置语义视图。
+///
+/// `summary` 含锚点数，如 `映点位置 12 点`；`entries` 按 `ChartPoint`
+/// 枚举序（十曜、上升、中天）保存每条 `太阳 黄经 238.922° 映点
+/// 301.078° 水瓶 6宫 对映点 121.078° 狮子 12宫`（锚点名、源黄经、映点/
+/// 对映点黄经、星座与落宫，黄经三位小数）；`entries_text` 以 ` · `
+/// 连接。
+struct WesternAntiscionPositionViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -1015,6 +1028,9 @@ struct WesternViewModel {
     /// 围攻虐待（未受干预的身体围困）语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternUnmitigatedBesiegementViewModel>
         unmitigated_besiegements;
+    /// 映点与对映点位置语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternAntiscionPositionViewModel>
+        antiscion_positions;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -1618,6 +1634,18 @@ make_western_containment_view_model(const western::Chart& chart);
 make_western_unmitigated_besiegement_view_model(
     const western::Chart& chart,
     const western::UnmitigatedBesiegementOptions& options = {});
+
+/// 由已建本命盘构建映点与对映点位置语义视图。
+///
+/// 调用 `antiscion_positions(chart)`，生成十曜、上升、中天的源黄经、
+/// 映点/对映点黄经、星座与落宫文本；`summary` 为 `映点位置 N 点`；计算
+/// 失败时返回带 `antiscion position view` 上下文的错误。不依赖星历
+/// provider、不修改 `Chart`、不改变界面视觉或既有视图字段；不含映点
+/// 接触、映点相位、宫头映点、赤纬或页面。
+[[nodiscard]] std::expected<WesternAntiscionPositionViewModel,
+                             std::string>
+make_western_antiscion_position_view_model(
+    const western::Chart& chart);
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///

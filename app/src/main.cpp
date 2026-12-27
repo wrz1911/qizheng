@@ -2315,6 +2315,23 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                               ->unmitigated_besiegements
                               ->entries_text
                         : std::string{}));
+    add_state("state.antiscion_positions", "映点位置",
+              store(views.western != nullptr &&
+                            views.western
+                                ->antiscion_positions
+                        ? views.western
+                              ->antiscion_positions
+                              ->summary
+                        : std::string{}));
+    add_state("state.antiscion_positions_list",
+              "映点位置列表",
+              store(views.western != nullptr &&
+                            views.western
+                                ->antiscion_positions
+                        ? views.western
+                              ->antiscion_positions
+                              ->entries_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -3932,6 +3949,19 @@ int main(int argc, char** argv) {
             western_result->unmitigated_besiegements =
                 std::move(*unmitigated_besiegements);
         }
+        const auto antiscion_positions =
+            qizheng::app::
+                make_western_antiscion_position_view_model(
+                    western_result->chart);
+        if (!antiscion_positions) {
+            std::fprintf(
+                stderr,
+                "映点位置视图失败: %s\n",
+                antiscion_positions.error().c_str());
+        } else {
+            western_result->antiscion_positions =
+                std::move(*antiscion_positions);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -4900,6 +4930,22 @@ int main(int argc, char** argv) {
                     unmitigated_besiegements =
                         std::move(
                             *unmitigated_besiegements);
+            }
+            const auto antiscion_positions =
+                qizheng::app::
+                    make_western_antiscion_position_view_model(
+                        next_western_result->chart);
+            if (!antiscion_positions) {
+                std::fprintf(
+                    stderr,
+                    "映点位置视图失败: %s\n",
+                    antiscion_positions
+                        .error().c_str());
+            } else {
+                next_western_result->
+                    antiscion_positions =
+                        std::move(
+                            *antiscion_positions);
             }
             const auto fixed_stars =
                 qizheng::app::

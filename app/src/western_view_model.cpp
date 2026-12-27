@@ -4402,6 +4402,57 @@ make_western_unmitigated_besiegement_view_model(
     return view;
 }
 
+std::expected<WesternAntiscionPositionViewModel, std::string>
+make_western_antiscion_position_view_model(
+    const western::Chart& chart) {
+    const auto set =
+        western::antiscion_positions(chart);
+    if (!set) {
+        return std::unexpected(
+            "antiscion position view: " +
+            set.error());
+    }
+    WesternAntiscionPositionViewModel view;
+    view.entries.reserve(set->positions.size());
+    for (const auto& item : set->positions) {
+        std::string text{
+            western::chart_point_name(item.point)};
+        text += " 黄经 " +
+                fixed(item.longitude_deg, 3) +
+                "° 映点 " +
+                fixed(item.antiscion_longitude_deg, 3) +
+                "° ";
+        text += western::zodiac_sign_name(
+            item.antiscion_zodiac.sign);
+        text += ' ';
+        text += std::to_string(
+            item.antiscion_house);
+        text += "宫 对映点 " +
+                fixed(
+                    item.contra_antiscion_longitude_deg,
+                    3) +
+                "° ";
+        text += western::zodiac_sign_name(
+            item.contra_antiscion_zodiac.sign);
+        text += ' ';
+        text += std::to_string(
+            item.contra_antiscion_house);
+        text += "宫";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary =
+        "映点位置 " +
+        std::to_string(view.entries.size()) + " 点";
+    for (std::size_t index = 0;
+         index < view.entries.size(); ++index) {
+        if (index != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[index];
+    }
+    return view;
+}
+
 std::expected<WesternPlanetaryHoursViewModel, std::string>
 make_western_planetary_hours_view_model(
     const EphemerisProvider& provider,

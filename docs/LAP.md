@@ -321,6 +321,8 @@ host 的 grant 提供：
 | `state.containments_list` | 遏制条目（`目标 被 包围星 遏制 目标 星座 后 星座 相位 前 星座 相位`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.unmitigated_besiegements` | 围攻虐待摘要（`围攻虐待 N 条 · 凶星/吉星`）；视图不可用时为空 |
 | `state.unmitigated_besiegements_list` | 围攻虐待条目（`目标 夹宫/围合 后 夹持星 N.NNN° 前 夹持星 N.NNN°`，以 ` · ` 连接）；视图不可用或默认盘时为空 |
+| `state.antiscion_positions` | 映点与对映点位置摘要（`映点位置 N 点`）；视图不可用时为空 |
+| `state.antiscion_positions_list` | 映点与对映点位置条目（`锚点 黄经 N.NNN° 映点 N.NNN° 星座 N宫 对映点 N.NNN° 星座 N宫`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.planetary_hours` | 太阳出没与行星时摘要（地点、日出/日落/下一次日出/上中天 UT1、星期与日主、当前行星时）；视图不可用时为空 |
 | `state.planetary_hours_list` | 24 行星时（`第01时 昼 木星 …–… UT1`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.lunar_phases` | 月相时刻摘要（`窗口 UT1 起–止 UT1 · N 条月相时刻`）；视图不可用时为空 |
@@ -767,6 +769,14 @@ options)`，生成七古典行星（日、月、水、金、火、木、土）�
 生成目标、`夹宫`/`围合`、前后夹持星与角距文本。摘要如 `围攻虐待 0 条
 · 凶星`；`state.unmitigated_besiegements_list` 为条目文本，默认盘为空。
 只读；本命视图缺失或计算失败时为空；不改变页面、盘种或视觉。
+
+`state.antiscion_positions` 对应应用映点与对映点位置语义视图：调用
+`antiscion_positions(chart)`，经 `chart_point_name`、`zodiac_sign_name`
+生成十曜、上升、中天的源黄经、映点/对映点黄经、星座与落宫文本。摘要
+如 `映点位置 12 点`；`state.antiscion_positions_list` 为 12 条条目
+（首条 `太阳 黄经 238.922° 映点 301.078° 水瓶 6宫 对映点 121.078°
+狮子 12宫`）。只读；本命视图缺失或计算失败时为空；不改变页面、盘种或
+视觉。
 
 `state.planetary_hours` 对应应用太阳出没与 24 行星时语义视图：以默认
 `SolarTimesOptions`（日出/日落高度 -0.8333°）调用 `solar_day_times`，

@@ -2028,6 +2028,15 @@ options)`，生成目标、`夹宫`/`围合`、前后夹持星与各自角距文
 重建后写入 `WesternViewModel::unmitigated_besiegements`，只供只读 LAP
 语义状态与测试使用，不改变页面、盘种或布局；不含光线围困、遏制、其他
 围攻口径、救应/解除或页面；
+`make_western_antiscion_position_view_model` 调用
+`antiscion_positions(chart)`，经 `chart_point_name`、`zodiac_sign_name`
+生成十曜、上升、中天的源黄经、映点/对映点黄经、星座与落宫文本；
+`summary` 如 `映点位置 12 点`，`entries` 如 `太阳 黄经 238.922° 映点
+301.078° 水瓶 6宫 对映点 121.078° 狮子 12宫`，`entries_text` 以
+` · ` 连接；主程序在本命视图初始构建与每次重建后写入
+`WesternViewModel::antiscion_positions`，只供只读 LAP 语义状态与测试
+使用，不改变页面、盘种或布局；不含映点接触、映点相位、宫头映点、赤纬
+位置/平行/反平行、宫头赤纬或页面；
 `make_western_planetary_hours_view_model` 以默认 `SolarTimesOptions`
 （日出/日落高度 -0.8333°）先调用 `solar_day_times`，并按日出时刻的
 UT1 民用日期确定星期（未接入时区/DST），再调用
@@ -2533,6 +2542,12 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   与角距、`entries_text`；负 `body_orb_deg` 返回错误；真实 LAP 读取
   `state.unmitigated_besiegements`（`围攻虐待 0 条 · 凶星`）与
   `state.unmitigated_besiegements_list`（空）；
+- 同一测试以本命盘独立调用 `antiscion_positions` 核对映点位置视图：
+  `summary`（12 点）、逐条锚点名/源黄经/映点与对映点黄经/星座/落宫、
+  `entries_text`；太阳黄经 NaN 的盘副本返回错误；真实 LAP 读取
+  `state.antiscion_positions`（`映点位置 12 点`，首条 `太阳 黄经
+  238.922° 映点 301.078° 水瓶 6宫 对映点 121.078° 狮子 12宫`）与
+  `state.antiscion_positions_list`（12 条）；
 - 同一测试以桩 provider 核对太阳出没与 24 行星时视图：独立调用
   `solar_day_times` 与 `planetary_hours`（星期取日出 UT1 日期）核对
   `summary`、24 条逐条文本与 `hours_text`；极区纬度 90° 返回错误；真实

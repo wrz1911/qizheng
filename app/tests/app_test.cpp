@@ -6011,6 +6011,94 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::antiscion_positions(
+                chart);
+        const auto view =
+            qizheng::app::
+                make_western_antiscion_position_view_model(
+                    chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        if (!set || !view) {
+            std::fprintf(
+                stderr, "antiscion position view: %s\n",
+                !view ? view.error().c_str()
+                      : set.error().c_str());
+            ++failures;
+        } else {
+            std::vector<std::string> expected;
+            for (const auto& item : set->positions) {
+                std::string text{
+                    qizheng::western::chart_point_name(
+                        item.point)};
+                text += " 黄经 " +
+                        fixed3(item.longitude_deg) +
+                        "° 映点 " +
+                        fixed3(
+                            item.antiscion_longitude_deg) +
+                        "° ";
+                text += qizheng::western::zodiac_sign_name(
+                    item.antiscion_zodiac.sign);
+                text += ' ';
+                text += std::to_string(
+                    item.antiscion_house);
+                text += "宫 对映点 " +
+                        fixed3(
+                            item.contra_antiscion_longitude_deg) +
+                        "° ";
+                text += qizheng::western::zodiac_sign_name(
+                    item.contra_antiscion_zodiac.sign);
+                text += ' ';
+                text += std::to_string(
+                    item.contra_antiscion_house);
+                text += "宫";
+                expected.push_back(std::move(text));
+            }
+            if (view->entries != expected) {
+                std::puts(
+                    "antiscion position entries mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->entries_text != expected_text) {
+                std::puts(
+                    "antiscion position join mismatch");
+                ++failures;
+            }
+            if (view->summary !=
+                "映点位置 " +
+                    std::to_string(expected.size()) +
+                    " 点") {
+                std::puts(
+                    "antiscion position summary mismatch");
+                ++failures;
+            }
+        }
+        auto bad_chart = chart;
+        bad_chart.bodies[0].ecliptic.longitude_deg =
+            std::nan("");
+        if (qizheng::app::
+                make_western_antiscion_position_view_model(
+                    bad_chart)) {
+            std::puts(
+                "antiscion position view accepted non-finite sun");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

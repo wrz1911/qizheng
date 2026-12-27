@@ -1815,6 +1815,18 @@ ctest --test-dir build-app --output-on-failure
   或截图；app 测试覆盖逐条/摘要文本与负 `body_orb_deg` 错误；真实 LAP
   读取摘要 0 条与空列表；见
   [ADR-0369](docs/adr/0369-app-unmitigated-besiegement-view-lap-state.md)；
+- 已实现应用映点与对映点位置视图及 LAP 语义状态：新增
+  `WesternAntiscionPositionViewModel` 与
+  `make_western_antiscion_position_view_model(chart)`
+  （`app/src/western_view_model.hpp/.cpp`），调用
+  `antiscion_positions(chart)`，经 `chart_point_name`/`zodiac_sign_name`
+  生成十曜、上升、中天的源黄经、映点/对映点黄经、星座与落宫文本；
+  `WesternViewModel` 追加可选 `antiscion_positions`，主程序在本命视图
+  初始与每次重建后填充；LAP 新增只读 `state.antiscion_positions` 与
+  `state.antiscion_positions_list`；不改变页面、盘种、布局、绘制或
+  截图；app 测试覆盖逐条/摘要文本与太阳黄经 NaN 错误；真实 LAP 读取
+  12 条；见
+  [ADR-0370](docs/adr/0370-app-antiscion-position-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -2878,9 +2890,10 @@ ctest --test-dir build-app --output-on-failure
   `antiscion_contacts`、`declination_deg`、`declination_positions`、
   `declination_aspects`、`chart_point_name`、`antiscion_kind_name` 与
   `declination_aspect_kind_name`；实现十二锚点的映点/对映点、直接接触、
-  赤纬位置与平行/反平行；不调用星历、不修改 `Chart`、相位、盘种、界面、
-  LAP 或截图；不包含宫头映点、其他映点相位、接纳、特殊度、恒星赤纬等；
-  见 [ADR-0164](docs/adr/0164-western-antiscia-declination.md)；
+  赤纬位置与平行/反平行；不调用星历、不修改 `Chart`、相位、盘种或
+  界面；应用映点与对映点位置视图与只读 LAP 语义状态由 ADR-0370 接入
+  （不改变视觉）；不包含宫头映点、其他映点相位、接纳、特殊度、恒星
+  赤纬等；见 [ADR-0164](docs/adr/0164-western-antiscia-declination.md)；
 - 已实现西洋宫头映点与对映点：新增 `HouseCuspAntiscion`、
   `HouseCuspAntiscionSet` 与 `house_cusp_antiscia(chart)`；按
   `Chart::houses.cusp_longitudes_deg` 十二宫头逐一求源黄经/星座、映点
@@ -3628,7 +3641,8 @@ ctest --test-dir build-app --output-on-failure
   映点/对映点相位由 ADR-0272 追加，宫头映点/对映点相位由 ADR-0275
   追加，宫头赤纬与宫头赤纬相位由 ADR-0276 追加；固定恒星与本命锚点、
   恒星之间的赤纬平行/反平行分别由 ADR-0269、ADR-0270 追加（星历层）；
-  尚未接入 `Chart`、相位、盘面或 LAP；不包含宫头映点彼此相位、宫头
+  应用映点与对映点位置视图与只读 LAP 语义状态已由 ADR-0370 接入（不改变
+  视觉），尚未接入 `Chart`、相位或盘面；不包含宫头映点彼此相位、宫头
   之间赤纬关系、特殊度等；
 - 本地时区与夏令时规则已有独立领域 API（ADR-0277，位于
   `qizheng/local_time.hpp`；实现位于 tyme4cpp 1.4.0 的 `tyme::time`）：
@@ -3744,6 +3758,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用映点与对映点位置视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口记映点/对映点位置与直接接触、赤纬位置与平行/反平行（ADR-0164）
+  已有独立领域 API 而未接入应用。本轮沿用既有做法只做语义接入：新增
+  `WesternAntiscionPositionViewModel` 与
+  `make_western_antiscion_position_view_model(chart)`，调用
+  `antiscion_positions(chart)`，经 `chart_point_name`/`zodiac_sign_name`
+  生成十曜、上升、中天的源黄经、映点/对映点黄经、星座与落宫文本；
+  `WesternViewModel` 追加可选 `antiscion_positions`，`main.cpp` 在本命
+  视图初始与每次重建后填充；LAP 新增只读 `state.antiscion_positions`
+  与 `state.antiscion_positions_list`；不改页面、盘种或布局。验证：app
+  测试以本命盘独立调用 `antiscion_positions`，核对摘要、12 条条目与
+  `entries_text`、太阳黄经 NaN 错误；真实 LAP 读取
+  `state.antiscion_positions`（`映点位置 12 点`，首条 `太阳 黄经
+  238.922° 映点 301.078° 水瓶 6宫 对映点 121.078° 狮子 12宫`）与
+  12 条列表，启动到读取约 7.87 秒。见
+  [ADR-0370](docs/adr/0370-app-antiscion-position-view-lap-state.md)。
 - **应用围攻虐待（未受干预的身体围困）视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口“古典参数”节记围攻虐待（ADR-0237）已有独立领域 API 而未接入
   应用。本轮沿用既有做法只做语义接入：新增
