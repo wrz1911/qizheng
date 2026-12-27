@@ -9401,6 +9401,72 @@ antiscion_aspects(const Chart& chart,
     return result;
 }
 
+std::expected<HouseCuspAntiscionAspectSet, std::string>
+house_cusp_antiscion_aspects(
+    const Chart& chart,
+    const HouseCuspAntiscionAspectOptions& options) {
+    if (const auto valid =
+            validate_aspect_orbs(options.aspect_orbs);
+        !valid) {
+        return std::unexpected(
+            "house cusp antiscion aspects: " +
+            valid.error());
+    }
+    const auto longitudes = collect_point_longitudes(
+        chart, "house cusp antiscion aspects");
+    if (!longitudes) {
+        return std::unexpected(longitudes.error());
+    }
+    for (const double cusp :
+         chart.houses.cusp_longitudes_deg) {
+        if (!std::isfinite(cusp)) {
+            return std::unexpected(
+                "house cusp antiscion aspects require "
+                "finite house cusps");
+        }
+    }
+    HouseCuspAntiscionAspectSet result;
+    result.aspect_orbs = options.aspect_orbs;
+    constexpr std::array<AntiscionKind, 2> kKinds = {
+        AntiscionKind::Antiscion,
+        AntiscionKind::ContraAntiscion,
+    };
+    for (std::size_t house = 0;
+         house < kHouseCount; ++house) {
+        const double cusp = normalize_degrees(
+            chart.houses.cusp_longitudes_deg[house]);
+        for (std::size_t point = 0;
+             point < kChartPointCount; ++point) {
+            const double point_longitude =
+                normalize_degrees((*longitudes)[point]);
+            for (const auto kind : kKinds) {
+                const double reflected =
+                    reflected_longitude_deg(
+                        cusp, kind);
+                const auto match = match_aspect(
+                    reflected, point_longitude,
+                    options.aspect_orbs);
+                if (!match) {
+                    continue;
+                }
+                result.aspects.push_back(
+                    HouseCuspAntiscionAspect{
+                        static_cast<std::uint8_t>(
+                            house + 1),
+                        static_cast<ChartPoint>(point),
+                        kind,
+                        match->kind,
+                        reflected,
+                        match->exact_angle_deg,
+                        match->separation_deg,
+                        match->orb_deg,
+                    });
+            }
+        }
+    }
+    return result;
+}
+
 std::expected<double, std::string>
 declination_deg(double longitude_deg, double latitude_deg,
                 double true_obliquity_deg) {

@@ -3676,6 +3676,50 @@ struct AntiscionAspectSet {
 antiscion_aspects(const Chart& chart,
                   const AntiscionAspectOptions& options = {});
 
+/// 宫头映点/对映点相位选项；默认沿用 `AspectOrbs` 的主相位容许度。
+struct HouseCuspAntiscionAspectOptions {
+    AspectOrbs aspect_orbs{};
+};
+
+/// 一条本命锚点对宫头映点/对映点的相位。
+///
+/// `house` 为 1..12（`point` 成相的是该宫头的映点或对映点）；`point`
+/// 为本命十曜、上升或中天；`kind` 为映点/对映点；`aspect` 为已启用相位中
+/// `|角距 − 精确相位角|` 最小者；`reflected_longitude_deg` 为该宫头
+/// 映点/对映点黄经，`exact_angle_deg`/`separation_deg`/`orb_deg` 分别为
+/// 精确相位角、实际角距与偏差。每一 (house, point, kind) 至多一条。
+struct HouseCuspAntiscionAspect {
+    std::uint8_t house = 1;
+    ChartPoint point = ChartPoint::Sun;
+    AntiscionKind kind = AntiscionKind::Antiscion;
+    AspectKind aspect = AspectKind::Conjunction;
+    double reflected_longitude_deg = 0.0;
+    double exact_angle_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 宫头映点/对映点相位结果；`aspects` 按 house、point、
+/// `AntiscionKind` 枚举序排列。
+struct HouseCuspAntiscionAspectSet {
+    AspectOrbs aspect_orbs{};
+    std::vector<HouseCuspAntiscionAspect> aspects;
+};
+
+/// 求本命锚点对十二宫头映点/对映点的相位。
+///
+/// 对每个宫头（1..12）、每个本命锚点（十曜、上升、中天）与两种
+/// `AntiscionKind`：由宫头黄经求映点/对映点，再以 `AspectOrbs` 取锚点与
+/// 反射点之间所有已启用相位中 `|角距 − 精确相位角|` 最小者；同差按
+/// `AspectKind` 顺序；仅当偏差不超过对应容许度时加入；每 (house, point,
+/// kind) 至多一条。默认五项主相位，次相位显式赋非负值后参与。需要十二
+/// 宫头与十二锚点黄经有限；不调用星历、不修改 `Chart`；不判断宫头映点
+/// 之间的相位、宫头与锚点直接相位或入相/出相。
+[[nodiscard]] std::expected<HouseCuspAntiscionAspectSet, std::string>
+house_cusp_antiscion_aspects(
+    const Chart& chart,
+    const HouseCuspAntiscionAspectOptions& options = {});
+
 /// 一个通用锚点的赤道赤纬；`longitude_deg` 归一到 [0, 360)。
 struct DeclinationPosition {
     ChartPoint point = ChartPoint::Sun;

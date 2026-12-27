@@ -134,7 +134,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、盘点与恒星之间赤纬平行/反平行、每日升落/中天领域 API（位于星历目标，未接入盘面）、
 > 龙首盘与泛音盘领域 API（未接入盘面）、
 > 尊贵评分与宫神星领域 API（未接入盘面）、
-> 映点与赤纬（含宫头映点）领域 API（未接入盘面）、
+> 映点与赤纬（含宫头映点与相位）领域 API（未接入盘面）、
 > 本地真太阳时、平太阳时与均时差领域 API（未接入界面或 LAP）、
 > 落宫；盘种菜单、西洋本命盘单页、应用内时间/地点输入、太阳/太阴返照
 > 与流年双轮页、流年页顶部“流年搜索”日期范围面板（单星体、精确
@@ -278,6 +278,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋映点与赤纬领域：新增 `ChartPoint` 别名、`AntiscionPosition`、`AntiscionSet`、`AntiscionContact`、`DeclinationPosition`、`DeclinationSet`、`DeclinationAspect`、`antiscion_positions`、`antiscion_contacts`、`declination_positions` 与 `declination_aspects` 等接口；实现映点/对映点及直接接触、赤纬位置与平行/反平行；允许按显式选项覆盖入口默认容许度；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0164](docs/adr/0164-western-antiscia-declination.md)；
 - [x] 西洋宫头映点与对映点：新增 `HouseCuspAntiscion`、`HouseCuspAntiscionSet` 与 `house_cusp_antiscia(chart)`；按 `Chart::houses` 十二宫头逐一求源黄经/星座、映点与对映点的黄经/星座/落宫，映点为 `(180°−λ)`、对映点为 `(360°−λ)`，落宫由 `house_of_longitude` 判定；需要十二宫头有限且覆盖反射点，否则报错；不调用星历、不修改 `Chart`、相位、盘种、界面或 LAP；桩盘测试；见 [ADR-0271](docs/adr/0271-western-house-cusp-antiscia.md)；
 - [x] 西洋映点/对映点相位：新增 `AntiscionAspectOptions`、`AntiscionAspect`、`AntiscionAspectSet` 与 `antiscion_aspects(chart, options)`；对 12 锚点的每个有序对 `(first, second)`（`first != second`）与两种映点类别，用 `AspectOrbs`（默认五项主相位，次相位可显式启用）求 `second` 与 `first` 映点/对映点的最佳相位；每 (first, second, kind) 至多一条，按 first、second、`AntiscionKind` 枚举序排列；同差按 `AspectKind` 顺序；只读十曜与上升/中天黄经、不要求宫头；不含直接接触（另由 `antiscion_contacts` 提供）、宫头映点相位或入相/出相；不修改 `Chart`、既有映点/赤纬 API、应用界面、LAP 或截图；桩盘测试；见 [ADR-0272](docs/adr/0272-western-antiscion-aspects.md)；
+- [x] 西洋宫头映点/对映点相位：新增 `HouseCuspAntiscionAspectOptions`、`HouseCuspAntiscionAspect`、`HouseCuspAntiscionAspectSet` 与 `house_cusp_antiscion_aspects(chart, options)`；对十二宫头 × 十二锚点（十曜、上升、中天）× 两种映点类别，用 `AspectOrbs`（默认主相位，次相位可显式启用）求锚点与宫头映点/对映点的最佳相位；每 (house, point, kind) 至多一条，按 house、point、`AntiscionKind` 枚举序；同差按 `AspectKind` 顺序；需要宫头与锚点黄经有限；不判断宫头映点彼此相位、宫头与锚点直接相位或入相/出相；不调用星历、不修改 `Chart`、既有映点/赤纬 API、应用界面、LAP 或截图；桩盘测试；见 [ADR-0275](docs/adr/0275-western-house-cusp-antiscion-aspects.md)；
 - [x] 西洋真太阳时：新增 `ApparentSolarTime` 与 `apparent_solar_time` 标量/`Chart` 入口；视太阳黄经/黄纬与真黄赤交角求日期真赤道赤经，地方时角 `H=normalize(GAST+东经−α)`，真太阳时 `hours=(12+H/15) mod 24`；`Chart` 入口读取本命太阳与地球定向，恒星黄道盘、缺太阳或非有限输入报错；不调用星历、不修改 `Chart`、既有 API、界面或 LAP；桩盘测试；不含时区、夏令时、均时差、平均太阳时、城市库或页面；见 [ADR-0273](docs/adr/0273-western-apparent-solar-time.md)；
 - [x] 西洋平太阳时与均时差：新增 `MeanSolarTime`、`EquationOfTime` 与 `mean_solar_time`/`equation_of_time` 标量/`Chart` 入口；平太阳时按 UT1 当日时刻 + 东经/15° 求（模 24 小时）；均时差为真太阳时 − 平太阳时，差值按 24 小时取主值并归一到 (−12,12]，返回 hours/degrees/minutes；`Chart` 入口读取 `jd_ut1`、请求地点东经与真太阳时；不调用星历、不修改 `Chart`、既有 API、界面或 LAP；桩盘测试；不含时区、夏令时、民用日期、城市库或页面；见 [ADR-0274](docs/adr/0274-western-mean-solar-time-equation-of-time.md)；
 - [x] 西洋固定恒星目录与视位置/合相接触：新增 `include/qizheng/western_stars.hpp`、`FixedStar`（60 颗 BSC5 子集，ADR-0192）、`FixedStarDefinition`、`FixedStarPosition` 与 `FixedStarContact*`；实现 `fixed_star_catalog`/`name`/`designation`、`fixed_star_position`（线性自行、周年光行差、IAU 2006 岁差与 IAU 2000B 章动）与 `fixed_star_contacts`（十曜/上升/中天黄经合相）；数据源 BSC5，派生表 `src/fixed_stars.inc`；实现属于 `qizheng_ephemeris`；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；真实 DE440s 测试；见 [ADR-0192](docs/adr/0192-western-fixed-stars.md)；
@@ -754,6 +755,9 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - `qizheng::western::antiscion_aspects(chart, options)`：求十二锚点对
   彼此映点/对映点的最佳已启用相位（默认主相位，次相位可显式启用）；
   不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::house_cusp_antiscion_aspects(chart, options)`：求
+  十二锚点对十二宫头映点/对映点的最佳已启用相位（默认主相位，次相位
+  可显式启用）；不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::apparent_solar_time(...)` /
   `apparent_solar_time(chart)`：本地真太阳时（视太阳地方时角与
   `(12 + H/15) mod 24` 小时）；恒星黄道盘拒绝；不写入 `Chart`，见
@@ -1204,6 +1208,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0272](docs/adr/0272-western-antiscion-aspects.md)：西洋映点/对映点相位
 - [ADR-0273](docs/adr/0273-western-apparent-solar-time.md)：西洋真太阳时（视太阳时）
 - [ADR-0274](docs/adr/0274-western-mean-solar-time-equation-of-time.md)：西洋平太阳时与均时差
+- [ADR-0275](docs/adr/0275-western-house-cusp-antiscion-aspects.md)：西洋宫头映点/对映点相位
 - [ADR-0252](docs/adr/0252-western-extended-midpoint-to-midpoint-aspects.md)：西洋扩展中点与中点相位
 - [ADR-0253](docs/adr/0253-western-astrocartography-place-proximities.md)：西洋占星地理线地点最近距离
 - [ADR-0257](docs/adr/0257-map-projection.md)：地图投影（等距圆柱/墨卡托）供 ACG 线使用

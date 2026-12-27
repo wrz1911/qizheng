@@ -1699,6 +1699,22 @@ ctest --test-dir build-app --output-on-failure
   回绕、均时差零/负/回绕/−12 取 +12、Chart 接线（`earth_orientation`
   构盘）与标量/Chart 非有限输入和恒星盘拒绝；见
   [ADR-0274](docs/adr/0274-western-mean-solar-time-equation-of-time.md)；
+- 已实现西洋宫头映点/对映点相位：新增
+  `HouseCuspAntiscionAspectOptions`、
+  `HouseCuspAntiscionAspect`、
+  `HouseCuspAntiscionAspectSet` 与
+  `house_cusp_antiscion_aspects(chart, options)`；对十二宫头（1..12）×
+  十二锚点（十曜、上升、中天）× 两种 `AntiscionKind`，以 `AspectOrbs`
+  求锚点与宫头映点/对映点的最佳已启用相位（最小偏差、同差按
+  `AspectKind` 顺序；默认五项主相位、次相位可显式启用）；每 (house,
+  point, kind) 至多一条，按 house、point、`AntiscionKind` 枚举序；需要
+  十二宫头与十二锚点黄经有限；选项非法、宫头非有限或锚点缺失/非有限
+  报错；只读宫头与锚点黄经；不判断宫头映点彼此相位、宫头与锚点直接
+  相位或入相/出相；不调用星历、不修改 `Chart`、既有映点/赤纬 API、
+  盘种、界面或 LAP；桩盘以独立相位表重算 12×12×2 组默认与自定义
+  （半六合/半刑/补八分相各 1°）结果；错误路径覆盖负/非有限容许度、
+  非有限宫头与非有限锚点；见
+  [ADR-0275](docs/adr/0275-western-house-cusp-antiscion-aspects.md)；
 - 已实现西洋福点：`western::part_of_fortune(const Chart&)` 按日生
   上升+月−日、夜生上升+日−月求福点，日夜按太阳几何高度判定；校验日月
   位置、真黄赤交角、GAST、地点与上升点；测试见 `qizheng.western`；
@@ -2263,9 +2279,10 @@ ctest --test-dir build-app --output-on-failure
   尚未接入盘面或 LAP；不包含其他围攻口径、救应/解除变体或解释文本；
 - 西洋映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接
   接触、赤纬位置、平行/反平行；宫头映点/对映点由 ADR-0271 追加，
-  映点/对映点相位由 ADR-0272 追加；固定恒星与本命锚点、恒星之间的
-  赤纬平行/反平行分别由 ADR-0269、ADR-0270 追加（星历层）；尚未接入
-  `Chart`、相位、盘面或 LAP；不包含宫头映点相位、特殊度等；
+  映点/对映点相位由 ADR-0272 追加，宫头映点/对映点相位由 ADR-0275
+  追加；固定恒星与本命锚点、恒星之间的赤纬平行/反平行分别由
+  ADR-0269、ADR-0270 追加（星历层）；尚未接入 `Chart`、相位、盘面或
+  LAP；不包含宫头映点彼此相位、特殊度等；
 - 本地真太阳时已有独立领域 API（ADR-0273）：`ApparentSolarTime` 与
   `apparent_solar_time` 标量/`Chart` 入口；时角与真太阳时按视太阳赤经、
   GAST 与东经求；恒星黄道盘拒绝；尚未接入界面或 LAP；不包含时区、
@@ -2354,6 +2371,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋宫头映点/对映点相位（2026-12-27，已实现）**：
+  缺口清单“映点与赤纬”仍记“宫头映点相位”未实现。既有映点/对映点
+  定义（ADR-0164）、宫头映点位置（ADR-0271）与锚点映点相位（ADR-0272）；
+  本轮把“锚点对本命十二宫头映点/对映点的相位”补齐：新增
+  `HouseCuspAntiscionAspectOptions`、
+  `HouseCuspAntiscionAspect`、
+  `HouseCuspAntiscionAspectSet` 与
+  `house_cusp_antiscion_aspects(chart, options)`（`qizheng_core`）：对
+  每个宫头（1..12）× 每个锚点（十曜、上升、中天）× 两种映点类别，用
+  `AspectOrbs` 求最佳已启用相位；默认五项主相位、次相位可显式启用；
+  同差按 `AspectKind` 顺序；每 (house, point, kind) 至多一条；结果按
+  house、point、`AntiscionKind` 枚举序；需要十二宫头与十二锚点黄经
+  有限；不判断宫头映点彼此相位、宫头与锚点直接相位或入相/出相。边界：
+  仅领域层；不调用星历、不修改 `Chart`、既有映点/赤纬 API、界面或
+  LAP。验证：等宫十二宫头与桩盘 12 锚点用独立相位表重算 12×12×2 组
+  默认与启用半六合/半刑/补八分相（各 1°）结果；错误路径负/非有限容许
+  度、非有限宫头与非有限锚点；三套构建零告警、CTest 18/18、19/19、
+  19/19、LAP 通过、文档链接无缺失。见
+  [ADR-0275](docs/adr/0275-western-house-cusp-antiscion-aspects.md)。
 - **西洋平太阳时与均时差（2026-12-27，已实现）**：
   缺口清单 P0“输入基础”已由 ADR-0273 补真太阳时；平太阳时与均时差原
   未提供。本轮新增 `MeanSolarTime`、`EquationOfTime` 与

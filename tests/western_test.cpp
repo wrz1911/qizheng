@@ -12060,6 +12060,193 @@ int main() {
             "antiscion aspects non-finite point",
             qizheng::western::antiscion_aspects(
                 non_finite_aspect));
+
+        const auto expected_house_cusp_antiscion_aspects =
+            [&](const qizheng::western::AspectOrbs& orbs) {
+            std::vector<
+                qizheng::western::
+                    HouseCuspAntiscionAspect>
+                values;
+            for (std::size_t house = 0;
+                 house <
+                 qizheng::western::kHouseCount;
+                 ++house) {
+                const double cusp =
+                    normalize_degrees(
+                        kEqualCusps[house]);
+                for (std::size_t point = 0;
+                     point < kPointCount; ++point) {
+                    const double point_lon =
+                        normalize_degrees(
+                            kPositionLongitudes[
+                                point]);
+                    for (const auto kind :
+                         {qizheng::western::AntiscionKind::
+                              Antiscion,
+                          qizheng::western::AntiscionKind::
+                              ContraAntiscion}) {
+                        const double reflected =
+                            normalize_degrees(
+                                kind ==
+                                        qizheng::western::
+                                            AntiscionKind::
+                                            Antiscion
+                                    ? 180.0 - cusp
+                                    : 360.0 - cusp);
+                        const double separation =
+                            std::abs(std::remainder(
+                                point_lon - reflected,
+                                360.0));
+                        std::optional<
+                            qizheng::western::
+                                HouseCuspAntiscionAspect>
+                            best;
+                        for (const auto& [aspect, exact] :
+                             kAntiscionAspectTable) {
+                            const auto limit =
+                                antiscion_orb_for(
+                                    orbs, aspect);
+                            if (!limit) {
+                                continue;
+                            }
+                            const double orb = std::abs(
+                                separation - exact);
+                            if (orb <= *limit &&
+                                (!best ||
+                                 orb < best->orb_deg)) {
+                                best =
+                                    qizheng::western::
+                                        HouseCuspAntiscionAspect{
+                                            static_cast<
+                                                std::uint8_t>(
+                                                house + 1),
+                                            static_cast<
+                                                qizheng::western::
+                                                    ChartPoint>(
+                                                point),
+                                            kind,
+                                            aspect,
+                                            reflected,
+                                            exact,
+                                            separation,
+                                            orb};
+                            }
+                        }
+                        if (best) {
+                            values.push_back(*best);
+                        }
+                    }
+                }
+            }
+            return values;
+        };
+        const auto compare_house_cusp_antiscion_aspects =
+            [&](const qizheng::western::
+                    HouseCuspAntiscionAspectOptions& options,
+                const char* label) {
+            const auto actual =
+                qizheng::western::
+                    house_cusp_antiscion_aspects(
+                        position_chart, options);
+            const auto want =
+                expected_house_cusp_antiscion_aspects(
+                    options.aspect_orbs);
+            if (!actual ||
+                actual->aspects.size() != want.size()) {
+                std::fprintf(
+                    stderr,
+                    "house cusp antiscion aspects %s "
+                    "count mismatch\n",
+                    label);
+                ++failures;
+                return;
+            }
+            for (std::size_t index = 0;
+                 index < want.size(); ++index) {
+                const auto& got = actual->aspects[index];
+                const auto& want_item = want[index];
+                if (got.house != want_item.house ||
+                    got.point != want_item.point ||
+                    got.kind != want_item.kind ||
+                    got.aspect != want_item.aspect ||
+                    !near_angle(
+                        got.reflected_longitude_deg,
+                        want_item.reflected_longitude_deg,
+                        1e-9) ||
+                    !near_abs(got.exact_angle_deg,
+                              want_item.exact_angle_deg,
+                              1e-9) ||
+                    !near_abs(got.separation_deg,
+                              want_item.separation_deg,
+                              1e-9) ||
+                    !near_abs(got.orb_deg,
+                              want_item.orb_deg,
+                              1e-9)) {
+                    std::fprintf(
+                        stderr,
+                        "house cusp antiscion aspects %s "
+                        "item %zu mismatch\n",
+                        label, index);
+                    ++failures;
+                    return;
+                }
+            }
+        };
+        qizheng::western::
+            HouseCuspAntiscionAspectOptions
+                house_aspect_options;
+        compare_house_cusp_antiscion_aspects(
+            house_aspect_options, "default");
+        house_aspect_options.aspect_orbs
+            .semi_sextile_deg = 1.0;
+        house_aspect_options.aspect_orbs
+            .semi_square_deg = 1.0;
+        house_aspect_options.aspect_orbs
+            .sesquiquadrate_deg = 1.0;
+        compare_house_cusp_antiscion_aspects(
+            house_aspect_options, "custom");
+
+        qizheng::western::
+            HouseCuspAntiscionAspectOptions
+                bad_house_aspect;
+        bad_house_aspect.aspect_orbs
+            .semi_sextile_deg = -1.0;
+        failures += expect_error(
+            "house cusp antiscion aspects negative "
+            "optional orb",
+            qizheng::western::
+                house_cusp_antiscion_aspects(
+                    position_chart,
+                    bad_house_aspect));
+        bad_house_aspect = {};
+        bad_house_aspect.aspect_orbs.conjunction_deg =
+            std::nan("");
+        failures += expect_error(
+            "house cusp antiscion aspects non-finite "
+            "orb",
+            qizheng::western::
+                house_cusp_antiscion_aspects(
+                    position_chart,
+                    bad_house_aspect));
+        auto non_finite_cusp_chart = position_chart;
+        non_finite_cusp_chart.houses
+            .cusp_longitudes_deg[2] = std::nan("");
+        failures += expect_error(
+            "house cusp antiscion aspects non-finite "
+            "cusp",
+            qizheng::western::
+                house_cusp_antiscion_aspects(
+                    non_finite_cusp_chart));
+        auto non_finite_house_point_chart =
+            position_chart;
+        non_finite_house_point_chart.bodies[2]
+            .ecliptic.longitude_deg = std::nan("");
+        failures += expect_error(
+            "house cusp antiscion aspects non-finite "
+            "point",
+            qizheng::western::
+                house_cusp_antiscion_aspects(
+                    non_finite_house_point_chart));
     }
 
     {
