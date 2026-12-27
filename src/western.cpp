@@ -2363,6 +2363,119 @@ house_cusps(HouseSystem system, double local_apparent_sidereal_time_deg,
             }
             return result;
         }
+        case HouseSystem::Krusinski: {
+            const DegreeAngles angles_deg =
+                degree_angles(
+                    local_apparent_sidereal_time_deg,
+                    true_obliquity_deg, latitude_deg);
+            const double ascendant = angles_deg.ascendant;
+            const double midheaven = angles_deg.midheaven;
+            const double imum_coeli =
+                normalize_degrees(midheaven + 180.0);
+            const double descendant =
+                normalize_degrees(ascendant + 180.0);
+            const double quadrant_one =
+                normalize_degrees(imum_coeli - ascendant);
+            const double quadrant_two =
+                normalize_degrees(descendant - imum_coeli);
+            if (std::abs(quadrant_one + quadrant_two - 180.0) >
+                1e-9) {
+                return std::unexpected(
+                    "Krusinski house cusps require ordered "
+                    "ecliptic quadrants");
+            }
+            const double asc_rad =
+                ascendant * kPi / 180.0;
+            const double eps =
+                true_obliquity_deg * kPi / 180.0;
+            const double lat_rad =
+                latitude_deg * kPi / 180.0;
+            const double last_rad =
+                local_apparent_sidereal_time_deg *
+                kPi / 180.0;
+            const std::array<double, 3> asc_vec = {
+                std::cos(asc_rad),
+                std::sin(asc_rad) * std::cos(eps),
+                std::sin(asc_rad) * std::sin(eps),
+            };
+            const std::array<double, 3> zenith = {
+                std::cos(lat_rad) * std::cos(last_rad),
+                std::cos(lat_rad) * std::sin(last_rad),
+                std::sin(lat_rad),
+            };
+            const double projection =
+                asc_vec[0] * zenith[0] +
+                asc_vec[1] * zenith[1] +
+                asc_vec[2] * zenith[2];
+            std::array<double, 3> up = {
+                zenith[0] - projection * asc_vec[0],
+                zenith[1] - projection * asc_vec[1],
+                zenith[2] - projection * asc_vec[2],
+            };
+            const double up_length =
+                std::sqrt(up[0] * up[0] + up[1] * up[1] +
+                          up[2] * up[2]);
+            if (!(up_length > 1e-12)) {
+                return std::unexpected(
+                    "Krusinski house cusps require distinct "
+                    "ascendant and zenith directions");
+            }
+            up[0] /= up_length;
+            up[1] /= up_length;
+            up[2] /= up_length;
+            const auto cusp_at =
+                [&](double arc_deg)
+                -> std::expected<double, std::string> {
+                const double arc = arc_deg * kPi / 180.0;
+                const double x =
+                    std::cos(arc) * asc_vec[0] +
+                    std::sin(arc) * up[0];
+                const double y =
+                    std::cos(arc) * asc_vec[1] +
+                    std::sin(arc) * up[1];
+                if (std::abs(x) + std::abs(y) <= 1e-15) {
+                    return std::unexpected(
+                        "Krusinski house cusps cannot project a "
+                        "polar division point onto the ecliptic");
+                }
+                return normalize_degrees(
+                    std::atan2(y, x * std::cos(eps)) *
+                    180.0 / kPi);
+            };
+            const auto cusp_twelve = cusp_at(30.0);
+            const auto cusp_eleven = cusp_at(60.0);
+            const auto cusp_two = cusp_at(-30.0);
+            const auto cusp_three = cusp_at(-60.0);
+            if (!cusp_twelve) {
+                return std::unexpected(cusp_twelve.error());
+            }
+            if (!cusp_eleven) {
+                return std::unexpected(cusp_eleven.error());
+            }
+            if (!cusp_two) {
+                return std::unexpected(cusp_two.error());
+            }
+            if (!cusp_three) {
+                return std::unexpected(cusp_three.error());
+            }
+            result.cusp_longitudes_deg[0] = ascendant;
+            result.cusp_longitudes_deg[1] = *cusp_two;
+            result.cusp_longitudes_deg[2] = *cusp_three;
+            result.cusp_longitudes_deg[3] = imum_coeli;
+            result.cusp_longitudes_deg[4] =
+                normalize_degrees(*cusp_eleven + 180.0);
+            result.cusp_longitudes_deg[5] =
+                normalize_degrees(*cusp_twelve + 180.0);
+            result.cusp_longitudes_deg[6] = descendant;
+            result.cusp_longitudes_deg[7] =
+                normalize_degrees(*cusp_two + 180.0);
+            result.cusp_longitudes_deg[8] =
+                normalize_degrees(*cusp_three + 180.0);
+            result.cusp_longitudes_deg[9] = midheaven;
+            result.cusp_longitudes_deg[10] = *cusp_eleven;
+            result.cusp_longitudes_deg[11] = *cusp_twelve;
+            return result;
+        }
         case HouseSystem::Equal: {
             const DegreeAngles angles_deg =
                 degree_angles(local_apparent_sidereal_time_deg,

@@ -99,7 +99,7 @@
 ### 宫位制
 
 `qizheng::western::house_cusps(system, last, true_obliquity, latitude)`
-目前支持十六种宫制：
+目前支持十七种宫制：
 
 - **Placidus**：按每个宫头黄道点的半日弧三等分。
   记 `θ` 为地方视恒星时、`ε` 为真黄赤交角、`φ` 为纬度，
@@ -169,6 +169,18 @@
   宫头 1/10 不等于上升/中天；四角点不满足有序黄道象限
   （`normalize(I−A) + normalize(D−I) ≠ 180°`，1e-9° 容差）时返回错误
   `Sripati house cusps require ordered ecliptic quadrants`。
+- **Krusinski（Krusinski-Pisa）**：过上升点 `A` 与天顶 `Z` 的大圆（垂直
+  圈）自 `A` 起每 30° 分十二段，朝北天顶为正、90° 为 `Z`；各分点沿时圈
+  （保持赤经）投到黄道。设上升点赤道向量
+  `a=(cos A, sin A cos ε, sin A sin ε)`、天顶向量
+  `z=(cos φ cos θ, cos φ sin θ, sin φ)`、`u=normalize(z−(z·a)a)`，则
+  分点 `p(t)=cos t·a+sin t·u`、黄经
+  `λ(t)=normalize(atan2(p_y, p_x cos ε))`。宫头 1 = 上升 `A`、
+  12/11 = `λ(+30°)/λ(+60°)`、10 = 中天 `M`、2/3 = `λ(−30°)/λ(−60°)`，
+  4/5/6/7/8/9 为 10/11/12/1/2/3 的对宫加 180°；`θ` 为地方视恒星时。
+  四角点不满足有序黄道象限（1e-9° 容差）时返回错误
+  `Krusinski house cusps require ordered ecliptic quadrants`；上升方向与
+  天顶方向重合或分点落在天球极时也返回错误。
 
 Placidus 在约 66.56° 以上可能因黄道点变成拱极而不可定义；测试覆盖
 65°N 成功与 70°N 返回错误的边界。Koch 以 `|φ| ≥ 90°−ε` 为极圈边界，
@@ -182,10 +194,12 @@ Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
 `q<30°` 零宽修正、SR 比值与定义方程）及 89°N 可计算性核对；上升/天底/
 下降/中天不按黄道顺序时两套宫制均返回错误。Sripati 在六个参考地点与
 0°/65°N/89°N 核对相邻 Porphyry 宫头中点、宫宽和为 360° 及上升/中天
-分别落入第 1/10 宫；四角点顺序退化（如 240°/70°N）返回错误。所有宫制
-共用 LAST、真黄赤交角与纬度的输入校验；不静默改用其他宫制。
+分别落入第 1/10 宫；四角点顺序退化（如 240°/70°N）返回错误。Krusinski
+在六个参考地点与 0°/60°N/89°N 以独立向量公式核对宫头 2/3/11/12、宫宽和
+360°、1/4/7/10 宫头与对宫；240°/70°N 顺序退化返回错误。所有宫制共用
+LAST、真黄赤交角与纬度的输入校验；不静默改用其他宫制。
 
-领域 `HouseSystem` 枚举已包含以上十六种值；应用输入面板的宫制选择器
+领域 `HouseSystem` 枚举已包含以上十七种值；应用输入面板的宫制选择器
 当前仍只提供 Placidus 与整宫制，新增宫制的界面选择与 LAP 选项留待
 后续 UI 阶段接入。
 
@@ -200,6 +214,9 @@ Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
 
 新增 Sripati 的决定与验证见
 [ADR-0265](adr/0265-western-sripati-house-system.md)。
+
+新增 Krusinski 的决定与验证见
+[ADR-0266](adr/0266-western-krusinski-house-system.md)。
 
 ### 恒星黄道与 ayanamsa
 

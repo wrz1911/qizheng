@@ -536,8 +536,8 @@ ctest --test-dir build-app --output-on-failure
   `western::house_cusps`
   （Placidus、整宫制、Porphyry、Equal、Alcabitius、Campanus、
   Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric、Vehlow、Meridian、
-  Pullen SD、Pullen SR、Sripati 十六种宫制；应用输入面板目前仍只提供
-  Placidus/整宫制）；
+  Pullen SD、Pullen SR、Sripati、Krusinski 十七种宫制；应用输入面板目前
+  仍只提供 Placidus/整宫制）；
   天王/海王/冥王视位置参照已加入
   `qizheng.jpl`；测试见 `qizheng.western` 与
   [docs/WESTERN.md](docs/WESTERN.md)；
@@ -1153,6 +1153,22 @@ ctest --test-dir build-app --output-on-failure
   LAP 变化；桩盘六个参考地点与 0°/65°N/89°N 核对中点/宫宽/落宫，
   240°/70°N 报错；三套构建、CTest 与 LAP 通过；见
   [ADR-0265](docs/adr/0265-western-sripati-house-system.md)；
+- 已实现西洋宫制 Krusinski（Krusinski-Pisa）：`HouseSystem` 末尾追加
+  `Krusinski`；`house_cusps` 以过上升点与天顶的大圆（垂直圈）自上升点
+  起每 30° 分点（朝北天顶为正、90° 为天顶），各分点沿时圈投到黄道：
+  宫头 1 = 上升、12/11 = +30°/+60°、10 = 中天（天顶投影）、
+  2/3 = −30°/−60°，其余对宫加 180°；以日期真赤道向量
+  `a=(cos A, sin A cos ε, sin A sin ε)`、`z=(cos φ cos θ, cos φ sin θ,
+  sin φ)`、`u=normalize(z−(z·a)a)`、`p(t)=cos t a+sin t u` 与
+  `λ(t)=normalize(atan2(p_y, p_x cos ε))` 实现；先校验有序黄道象限
+  （1e-9° 容差），否则返回 `Krusinski house cusps require ordered ecliptic
+  quadrants`；上升/天顶方向重合或分点落在天球极也返回错误；既有 16 种
+  宫制、`Chart`、`house_of_longitude` 与 `angles` 不变；应用仅增加
+  "Krusinski" 名称映射，选择器仍只提供 Placidus/整宫制，无界面/LAP
+  变化；桩盘六个参考地点与 0°/60°N/89°N 以独立向量公式核对宫头
+  2/3/11/12、宫宽和 360°、1/4/7/10 宫头与对宫、上升/中天落第 1/10 宫，
+  240°/70°N 顺序退化报错；三套构建、CTest 与 LAP 通过；见
+  [ADR-0266](docs/adr/0266-western-krusinski-house-system.md)；
 - 已实现西洋小限（Profections）领域：新增 `ProfectionRuler`、
   `ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、
   `ProfectionResult`、`profection_at` 与 `profection_ruler_name`；
@@ -1849,11 +1865,12 @@ ctest --test-dir build-app --output-on-failure
   已在领域补齐，
   输入时区/城市库仍
   待做；
-- 西洋宫制领域已支持 16 种：Placidus、整宫制、Porphyry、Equal、
+- 西洋宫制领域已支持 17 种：Placidus、整宫制、Porphyry、Equal、
   Alcabitius、Campanus、Regiomontanus（ADR-0155）、Koch、Equal(MC)、
   Morinus、Topocentric（ADR-0157）、Vehlow、Meridian（ADR-0241）、
-  Pullen SD、Pullen SR（ADR-0242）与 Sripati（ADR-0265）；应用输入面板的
-  宫制选择器仍只有 Placidus/整宫制；更多少见宫制尚未实现；恒星黄道 ayanamsa 已有独立
+  Pullen SD、Pullen SR（ADR-0242）、Sripati（ADR-0265）与
+  Krusinski（ADR-0266）；应用输入面板的宫制选择器仍只有
+  Placidus/整宫制；更多少见宫制尚未实现；恒星黄道 ayanamsa 已有独立
   领域 API（ADR-0216），并已由 ADR-0231 的 `sidereal_chart` 将热带
   `Chart` 转为恒星盘（十曜、星座、速度、上升/中天与宫头；相位/落宫
   保留），并以 ADR-0232 的 `ChartOptions::sidereal` 接入 `build_chart`
@@ -2208,6 +2225,26 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋宫制 Krusinski（Krusinski-Pisa）（2026-12-27，已实现）**：
+  缺口清单“宫制”仍记更多少见宫制未实现。公开几何定义：过上升点与天顶
+  的大圆（垂直圈）自上升点起每 30° 分十二段（朝北天顶为正、90° 为
+  天顶），各分点沿时圈（保持赤经）投到黄道；上升点→宫头 1、
+  +30°/+60°→宫头 12/11、天顶→中天/宫头 10、−30°/−60°→宫头 2/3，
+  其余对宫加 180°。本轮在 `HouseSystem` 末尾追加 `Krusinski`，以日期
+  真赤道向量 `a=(cos A, sin A cos ε, sin A sin ε)`、
+  `z=(cos φ cos θ, cos φ sin θ, sin φ)`、
+  `u=normalize(z−(z·a)a)`、`p(t)=cos t a+sin t u` 与
+  `λ(t)=normalize(atan2(p_y, p_x cos ε))` 求宫头；先校验有序黄道象限
+  （1e-9° 容差），失败返回 `Krusinski house cusps require ordered
+  ecliptic quadrants`；上升/天顶方向重合或分点落入天球极也返回错误。
+  边界：仅领域层；应用只加 "Krusinski" 名称映射，选择器仍只提供
+  Placidus/整宫制，不新增页面/LAP；不实现 Horizontal、Savard、
+  Sunshine、Gauquelin sectors、APC 等。验证：六个参考地点与
+  0°/60°N/89°N 以独立向量公式重算宫头 2/3/11/12、宫宽和 360°、
+  1/4/7/10 宫头与对宫、上升/中天落第 1/10 宫；240°/70°N 顺序退化报错；
+  既有宫制与 `Chart` 不变；三套构建零告警、CTest 18/18、19/19、19/19、
+  LAP 通过、文档链接无缺失。见
+  [ADR-0266](docs/adr/0266-western-krusinski-house-system.md)。
 - **西洋宫制 Sripati（2026-12-27，已实现）**：
   缺口清单“宫制”仍记更多少见宫制未实现。公开资料把 Sripati 描述为
   传统印度 bhāva-cakra 宫制：先按 Porphyry 宫头 `P_1..P_12`，再取

@@ -85,6 +85,7 @@ constexpr std::array<std::string_view, western::kBodyCount> kBodyShortNames =
         case western::HouseSystem::PullenSD: return "Pullen SD";
         case western::HouseSystem::PullenSR: return "Pullen SR";
         case western::HouseSystem::Sripati: return "Sripati";
+        case western::HouseSystem::Krusinski: return "Krusinski";
     }
     return "未知";
 }

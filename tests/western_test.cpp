@@ -16045,6 +16045,199 @@ int main() {
                 23.4, 70.0));
     }
 
+    {
+        using qizheng::western::HouseSystem;
+        const auto expected_krusinski =
+            [](double last, double obliquity,
+               double latitude,
+               double ascendant, double midheaven) {
+                const double asc_rad =
+                    ascendant * std::numbers::pi / 180.0;
+                const double eps =
+                    obliquity * std::numbers::pi / 180.0;
+                const double lat_rad =
+                    latitude * std::numbers::pi / 180.0;
+                const double last_rad =
+                    last * std::numbers::pi / 180.0;
+                const std::array<double, 3> a = {
+                    std::cos(asc_rad),
+                    std::sin(asc_rad) * std::cos(eps),
+                    std::sin(asc_rad) * std::sin(eps)};
+                const std::array<double, 3> z = {
+                    std::cos(lat_rad) *
+                        std::cos(last_rad),
+                    std::cos(lat_rad) *
+                        std::sin(last_rad),
+                    std::sin(lat_rad)};
+                const double d =
+                    a[0] * z[0] + a[1] * z[1] +
+                    a[2] * z[2];
+                std::array<double, 3> u = {
+                    z[0] - d * a[0], z[1] - d * a[1],
+                    z[2] - d * a[2]};
+                const double length = std::sqrt(
+                    u[0] * u[0] + u[1] * u[1] +
+                    u[2] * u[2]);
+                u[0] /= length;
+                u[1] /= length;
+                u[2] /= length;
+                const auto at = [&](double arc_deg) {
+                    const double arc =
+                        arc_deg * std::numbers::pi /
+                        180.0;
+                    const double x =
+                        std::cos(arc) * a[0] +
+                        std::sin(arc) * u[0];
+                    const double y =
+                        std::cos(arc) * a[1] +
+                        std::sin(arc) * u[1];
+                    return normalize_degrees(
+                        std::atan2(y, x * std::cos(eps)) *
+                        180.0 / std::numbers::pi);
+                };
+                const double c12 = at(30.0);
+                const double c11 = at(60.0);
+                const double c2 = at(-30.0);
+                const double c3 = at(-60.0);
+                return std::array<double, 12>{
+                    ascendant,
+                    c2,
+                    c3,
+                    normalize_degrees(midheaven + 180.0),
+                    normalize_degrees(c11 + 180.0),
+                    normalize_degrees(c12 + 180.0),
+                    normalize_degrees(ascendant + 180.0),
+                    normalize_degrees(c2 + 180.0),
+                    normalize_degrees(c3 + 180.0),
+                    midheaven,
+                    c11,
+                    c12};
+            };
+        const auto check_krusinski =
+            [&](double last, double obliquity,
+                double latitude) -> bool {
+            const auto angles =
+                qizheng::western::angles(
+                    last, obliquity, latitude);
+            const auto cusps =
+                qizheng::western::house_cusps(
+                    HouseSystem::Krusinski, last,
+                    obliquity, latitude);
+            if (!angles || !cusps) {
+                return false;
+            }
+            const auto expected =
+                expected_krusinski(
+                    last, obliquity, latitude,
+                    angles->ascendant_deg,
+                    angles->midheaven_deg);
+            double total = 0.0;
+            for (std::size_t index = 0;
+                 index < qizheng::western::
+                             kHouseCount;
+                 ++index) {
+                if (!near_angle(
+                        cusps->cusp_longitudes_deg
+                            [index],
+                        expected[index], 1e-9)) {
+                    return false;
+                }
+                total += normalize_degrees(
+                    cusps->cusp_longitudes_deg
+                        [(index + 1) %
+                         qizheng::western::
+                             kHouseCount] -
+                    cusps->cusp_longitudes_deg
+                        [index]);
+            }
+            if (!near_abs(total, 360.0, 1e-9) ||
+                !near_angle(
+                    cusps->cusp_longitudes_deg[0],
+                    angles->ascendant_deg, 1e-9) ||
+                !near_angle(
+                    cusps->cusp_longitudes_deg[3],
+                    normalize_degrees(
+                        angles->midheaven_deg +
+                        180.0),
+                    1e-9) ||
+                !near_angle(
+                    cusps->cusp_longitudes_deg[6],
+                    normalize_degrees(
+                        angles->ascendant_deg +
+                        180.0),
+                    1e-9) ||
+                !near_angle(
+                    cusps->cusp_longitudes_deg[9],
+                    angles->midheaven_deg,
+                    1e-9)) {
+                return false;
+            }
+            for (std::size_t index = 0;
+                 index < 6; ++index) {
+                if (!near_angle(
+                        cusps->cusp_longitudes_deg
+                            [index],
+                        normalize_degrees(
+                            cusps->cusp_longitudes_deg
+                                [index + 6] +
+                            180.0),
+                        1e-9)) {
+                    return false;
+                }
+            }
+            const auto asc_house =
+                qizheng::western::
+                    house_of_longitude(
+                        *cusps,
+                        angles->ascendant_deg);
+            const auto mc_house =
+                qizheng::western::
+                    house_of_longitude(
+                        *cusps,
+                        angles->midheaven_deg);
+            return asc_house && *asc_house == 1 &&
+                   mc_house && *mc_house == 10;
+        };
+        bool krusinski_ok =
+            check_krusinski(0.0, 23.4, 0.0) &&
+            check_krusinski(240.0, 23.4, 60.0) &&
+            check_krusinski(0.0, 23.4, 89.0);
+        for (const auto& reference :
+             kHouseReference) {
+            const auto orientation =
+                qizheng::earth_orientation(
+                    reference.jd_ut1,
+                    reference.jd_tt);
+            if (!orientation) {
+                krusinski_ok = false;
+                continue;
+            }
+            const double last =
+                qizheng::local_apparent_sidereal_time_deg(
+                    orientation->gast_deg,
+                    qizheng::GeoLocation{
+                        reference.latitude_deg,
+                        reference.longitude_deg});
+            krusinski_ok =
+                krusinski_ok &&
+                check_krusinski(
+                    last,
+                    orientation
+                        ->true_obliquity_deg,
+                    reference.latitude_deg);
+        }
+        if (!krusinski_ok) {
+            std::puts(
+                "Krusinski house cusps mismatch");
+            ++failures;
+        }
+        failures += expect_error(
+            "Krusinski unordered quadrants",
+            qizheng::western::house_cusps(
+                HouseSystem::Krusinski, 240.0,
+                23.4, 70.0));
+    }
+
     constexpr std::array<std::string_view, 12> kSignNames = {
         "白羊", "金牛", "双子", "巨蟹", "狮子", "处女",
         "天秤", "天蝎", "射手", "摩羯", "水瓶", "双鱼",
