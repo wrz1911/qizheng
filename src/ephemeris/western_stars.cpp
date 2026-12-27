@@ -692,6 +692,80 @@ fixed_star_pair_aspects(
     return result;
 }
 
+std::expected<FixedStarPairDeclinationAspectSet, std::string>
+fixed_star_pair_declination_aspects(
+    const EphemerisProvider& provider, double jd_tdb,
+    const FixedStarPairDeclinationAspectOptions& options) {
+    if (!std::isfinite(options.orb_deg) ||
+        options.orb_deg < 0.0) {
+        return std::unexpected(
+            "fixed star pair declination aspects: orb "
+            "must be finite and non-negative");
+    }
+    if (!std::isfinite(jd_tdb)) {
+        return std::unexpected(
+            "fixed star pair declination aspects: jd_tdb "
+            "must be finite");
+    }
+    std::array<double, kFixedStarCount> declinations{};
+    for (std::size_t index = 0;
+         index < kFixedStarCount; ++index) {
+        const auto position =
+            fixed_star_position(
+                provider,
+                static_cast<FixedStar>(index),
+                jd_tdb);
+        if (!position) {
+            return std::unexpected(
+                "fixed star pair declination aspects: " +
+                position.error());
+        }
+        declinations[index] =
+            position->declination_deg;
+    }
+    FixedStarPairDeclinationAspectSet result;
+    result.allowed_orb_deg = options.orb_deg;
+    for (std::size_t first = 0;
+         first < kFixedStarCount; ++first) {
+        for (std::size_t second = first + 1;
+             second < kFixedStarCount; ++second) {
+            const double first_declination =
+                declinations[first];
+            const double second_declination =
+                declinations[second];
+            const bool same_hemisphere =
+                first_declination *
+                    second_declination >=
+                0.0;
+            const DeclinationAspectKind kind =
+                same_hemisphere
+                    ? DeclinationAspectKind::Parallel
+                    : DeclinationAspectKind::
+                          Contraparallel;
+            const double deviation =
+                same_hemisphere
+                    ? std::abs(
+                          first_declination -
+                          second_declination)
+                    : std::abs(
+                          first_declination +
+                          second_declination);
+            if (deviation <= options.orb_deg) {
+                result.aspects.push_back(
+                    FixedStarPairDeclinationAspect{
+                        static_cast<FixedStar>(first),
+                        static_cast<FixedStar>(second),
+                        kind,
+                        first_declination,
+                        second_declination,
+                        deviation,
+                    });
+            }
+        }
+    }
+    return result;
+}
+
 std::expected<FixedStarRiseSetResult, std::string>
 fixed_star_rise_set_events(
     const EphemerisProvider& provider, FixedStar star,

@@ -42,7 +42,7 @@
 光线围攻、al-Biruni 围合与光线围困、围困干预、遏制、围攻虐待、
 尊贵评分/宫神星等古典参数已有独立领域 API，尚未接入盘面或 LAP；
 详见下文各节。
-固定恒星目录、视位置、黄经相位（盘点与恒星之间）、合相接触、赤纬平行/反平行（盘点）与每日升落/中天领域 API 已实现（ADR-0192、ADR-0206、ADR-0207、ADR-0208、ADR-0269，位于
+固定恒星目录、视位置、黄经相位（盘点与恒星之间）、合相接触、赤纬平行/反平行（盘点与恒星之间）与每日升落/中天领域 API 已实现（ADR-0192、ADR-0206、ADR-0207、ADR-0208、ADR-0269、ADR-0270，位于
 `qizheng_ephemeris`，60 颗 BSC5 子集），尚未接入盘面、恒星环或 LAP。
 龙首盘（draconic）与泛音盘（harmonic）领域构建已实现（ADR-0194），
 尚未接入盘面或 LAP。
@@ -1880,6 +1880,13 @@ Astrology》的“Two necessary tables of the signs”求三类古典特殊度�
   偏差 `|d_star + d_point|`；偏差不超过 `options.orb_deg`（默认 1.2°）
   时每星-锚点对报告一条；结果按恒星、锚点枚举序排列；只判断赤纬
   平行/反平行，不判断黄经相位、黄纬、落宫或恒星之间赤纬相位；
+- `fixed_star_pair_declination_aspects(provider, jd_tdb, options)` 在
+  目标 TDB 求全部 60 颗恒星的日期真赤道赤纬，对 `first < second` 的
+  每一对：赤纬同号（含任一为 0）判平行、偏差 `|d_first − d_second|`，
+  严格异号判反平行、偏差 `|d_first + d_second|`；偏差不超过
+  `options.orb_deg`（默认 1.2°）时返回一条；结果按 first、再按 second
+  枚举序排列；只判断恒星之间赤纬平行/反平行，不判断黄经相位、黄纬、
+  落宫或与盘点的赤纬相位；不需要 `Chart`；
 - `fixed_star_rise_set_events(provider, star, start_jd_tdb, end_jd_tdb,
   location, options)` 按 `fixed_star_position` 的日期真赤道 RA/Dec 与
   地方视恒星时求高度/时角，返回 `FixedStarRiseSetResult`（star、起止
@@ -1888,13 +1895,14 @@ Astrology》的“Two necessary tables of the signs”求三类古典特殊度�
   32 天，0.01 天采样、穿越二分 60 次、上下中天补查，事件排序/去重与
   状态语义同 `rise_set_events`；恒星视为无穷远，不计算视差/光行时/
   视半径/引力偏折；只做每日升落/中天，不含偕日升落/偕日合；
-- 不实现更多恒星或完整 BSC5、恒星黄纬相位、恒星之间赤纬相位、入相/
-  出相、偕日升落/偕日合、视差/引力偏折/透视加速、恒星环界面、页面或
-  LAP。
+- 不实现更多恒星或完整 BSC5、恒星黄纬相位、入相/出相、偕日升落/
+  偕日合、视差/引力偏折/透视加速、恒星环界面、页面或 LAP。
   见 [ADR-0192](adr/0192-western-fixed-stars.md)、
-  [ADR-0206](adr/0206-western-fixed-star-rise-set.md) 与
+  [ADR-0206](adr/0206-western-fixed-star-rise-set.md)、
   [ADR-0207](adr/0207-western-fixed-star-aspects.md)、
-  [ADR-0208](adr/0208-western-fixed-star-pair-aspects.md)。
+  [ADR-0208](adr/0208-western-fixed-star-pair-aspects.md)、
+  [ADR-0269](adr/0269-western-fixed-star-declination-aspects.md) 与
+  [ADR-0270](adr/0270-western-fixed-star-pair-declination-aspects.md)。
 
 ### 龙首盘与泛音盘（Draconic and Harmonic Charts）
 
@@ -3121,6 +3129,10 @@ const auto star_pair_aspects =
 // 固定恒星赤纬平行/反平行：默认 1.2° 容许度。
 const auto star_declination_aspects =
     *qizheng::western::fixed_star_declination_aspects(provider, chart);
+// 恒星之间赤纬平行/反平行：默认 1.2° 容许度。
+const auto star_pair_declination_aspects =
+    *qizheng::western::fixed_star_pair_declination_aspects(
+        provider, target_jd_tdb);
 
 // 法达：默认含节点、75 年一轮；options 可切换节点位、是否含节点与两轮。
 const auto firdaria = *qizheng::western::firdaria_periods(chart);
@@ -3705,6 +3717,10 @@ const qizheng::western::Chart marks_a =
     月亮（精确反平行），核对类别与 `orb ≈ 0`；
   - 错误路径覆盖负/非有限 `orb_deg`、非有限本命 TDB、非有限黄纬与
     provider 失败。
+- 固定恒星之间赤纬平行/反平行（ADR-0270，位于 `chart_jpl_test`）：
+  - 真实 DE440s 在 `kJd` 独立重算全部 60×59/2 对恒星的赤纬，比较默认
+    1.2° 与自定义 5° 的数量、排序、类别、两方赤纬与 `orb_deg`；
+  - 错误路径覆盖负/非有限 `orb_deg`、非有限时间与 provider 失败。
 - 法达（ADR-0161）：
   - 桩盘以太阳 0°、赤道地点、真黄赤交角与 GAST 0°/180° 区分昼夜，
     核对昼生/夜生主周期顺序、起止年龄与 TDB、七个子周期及其迦勒底
@@ -4607,16 +4623,16 @@ const qizheng::western::Chart marks_a =
   尚未接入 `Chart`、现有相位表、盘面或 LAP；不包含外行星/交点/上升/
   中天接纳、强度评分、入相/出相、光线传递或定位星链；
 - 映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接接触、
-  赤纬位置、平行/反平行；固定恒星与本命锚点的赤纬平行/反平行由
-  ADR-0269 追加（星历层）；尚未接入 `Chart`、相位、盘面或 LAP；不包含
-  宫头映点、对反射点的其他相位、特殊度、恒星之间赤纬相位等；
+  赤纬位置、平行/反平行；固定恒星与本命锚点、恒星之间的赤纬平行/反
+  平行分别由 ADR-0269、ADR-0270 追加（星历层）；尚未接入 `Chart`、相位、
+  盘面或 LAP；不包含宫头映点、对反射点的其他相位、特殊度等；
 - 固定恒星已有独立领域 API（ADR-0192、ADR-0206、ADR-0207、ADR-0208、
-  ADR-0269，位于 `qizheng_ephemeris`）：60 颗 BSC5 子集的目录、名称/
-  Bayer 缩写、视位置（自行运动+周年光行差+岁差/章动）、十曜/上升/中天
-  的黄经相位与合相接触、恒星之间黄经相位、十曜/上升/中天赤纬平行/
-  反平行、每日升落/中天；尚未接入盘面、恒星环或 LAP；不包含更多恒星、
-  黄纬相位、恒星之间赤纬相位、入相/出相、偕日升落/偕日合、视差/
-  引力偏折、透视加速或页面；
+  ADR-0269、ADR-0270，位于 `qizheng_ephemeris`）：60 颗 BSC5 子集的目录、
+  名称/Bayer 缩写、视位置（自行运动+周年光行差+岁差/章动）、十曜/上升/
+  中天的黄经相位与合相接触、恒星之间黄经相位、十曜/上升/中天赤纬
+  平行/反平行、恒星之间赤纬平行/反平行、每日升落/中天；尚未接入盘面、
+  恒星环或 LAP；不包含更多恒星、黄纬相位、入相/出相、偕日升落/偕日合、
+  视差/引力偏折、透视加速或页面；
 - 龙首盘与泛音盘已有独立领域 API（ADR-0194）：龙首盘按真/平北交点
   整体平移十曜、上升/中天与十二宫头并保留相位/落宫；泛音盘变换
   十曜/上升/中天（谐波 1..360）并重算相位；尚未接入盘面或 LAP；

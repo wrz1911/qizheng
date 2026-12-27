@@ -413,6 +413,51 @@ fixed_star_pair_aspects(
     const EphemerisProvider& provider, double jd_tdb,
     const FixedStarPairAspectOptions& options = {});
 
+/// 固定恒星之间赤纬平行/反平行选项。
+///
+/// `orb_deg` 是相对精确平行/反平行的偏差：平行取
+/// `|d_first − d_second|`，反平行取 `|d_first + d_second|`。默认 1.2°
+/// （1°12′）是本项目入口默认值，可由调用方覆盖；须为非负有限值。
+struct FixedStarPairDeclinationAspectOptions {
+    double orb_deg = 1.2;
+};
+
+/// 两颗固定恒星之间的赤纬平行/反平行相位；`first < second`（枚举序）。
+///
+/// 只有赤纬同号（含任一为 0）才判平行；严格异号才判反平行，因此每一
+/// 恒星对最多返回一条。
+struct FixedStarPairDeclinationAspect {
+    FixedStar first = FixedStar::Sirius;
+    FixedStar second = FixedStar::Spica;
+    DeclinationAspectKind kind =
+        DeclinationAspectKind::Parallel;
+    double first_declination_deg = 0.0;
+    double second_declination_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 固定恒星之间赤纬相位结果；`aspects` 按 first、再按 second 枚举序。
+struct FixedStarPairDeclinationAspectSet {
+    double allowed_orb_deg = 1.2;
+    std::vector<FixedStarPairDeclinationAspect> aspects;
+};
+
+/// 求固定恒星两两之间的赤纬平行/反平行。
+///
+/// 在 `jd_tdb` 求全部 60 颗恒星的日期真赤道赤纬；对 `first < second`
+/// 的每一对按赤纬同号（含任一为 0）判平行、偏差 `|d_first − d_second|`，
+/// 严格异号判反平行、偏差 `|d_first + d_second|`；偏差不超过 `orb_deg`
+/// 时返回一条。结果按 first、再按 second 枚举序排列，每对至多一条。
+/// 只判断赤纬平行/反平行，不判断黄经相位、黄纬、落宫或与盘点的赤纬
+/// 相位；不修改 `Chart`。
+///
+/// 时间非有限、`orb_deg` 非有限或为负、provider 失败时返回错误。需要
+/// `Qizheng::Ephemeris`，仅链接 `Qizheng::Core` 时不可用。
+[[nodiscard]] std::expected<FixedStarPairDeclinationAspectSet, std::string>
+fixed_star_pair_declination_aspects(
+    const EphemerisProvider& provider, double jd_tdb,
+    const FixedStarPairDeclinationAspectOptions& options = {});
+
 /// 固定恒星每日升落与中天的结果。
 struct FixedStarRiseSetResult {
     FixedStar star = FixedStar::Sirius;

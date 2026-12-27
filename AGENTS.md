@@ -1609,6 +1609,22 @@ ctest --test-dir build-app --output-on-failure
   与 λ+180°/反号黄纬精确反平行夹具，以及负/非有限 orb、非有限 TDB、
   非有限黄纬与 provider 失败；见
   [ADR-0269](docs/adr/0269-western-fixed-star-declination-aspects.md)；
+- 已实现西洋固定恒星之间赤纬平行/反平行：新增
+  `FixedStarPairDeclinationAspectOptions`、
+  `FixedStarPairDeclinationAspect`、
+  `FixedStarPairDeclinationAspectSet` 与
+  `fixed_star_pair_declination_aspects`（位于 `qizheng_ephemeris`）；在
+  目标 `jd_tdb` 以 `fixed_star_position` 求全部 60 颗恒星的日期真赤道
+  赤纬；对 `first < second` 的每一对，同号（含任一为 0）判 `Parallel`、
+  偏差 `|d_first−d_second|`，严格异号判 `Contraparallel`、偏差
+  `|d_first+d_second|`，默认 `orb_deg` 1.2°、每对至多一条、按
+  first/second 枚举序；只判断恒星之间赤纬平行/反平行，不判断黄经相位、
+  黄纬、落宫、与盘点的赤纬相位或入相/出相；`orb_deg` 须非负有限、
+  `jd_tdb` 须有限、provider 错误带上下文返回；不需要 `Chart`，不修改
+  `Chart`、既有恒星 API、盘种、界面或 LAP；真实 DE440s 测试覆盖默认
+  1.2° 与自定义 5° 的全部 60×59/2 对独立重算，以及负/非有限 orb、
+  非有限时间与 provider 失败；见
+  [ADR-0270](docs/adr/0270-western-fixed-star-pair-declination-aspects.md)；
 - 已实现西洋尊贵评分与宫神星领域：新增 `DignityScore`、
   `DignityScoreSet`、`dignity_scores`、`SyzygyKind`、
   `PrenatalSyzygy`、`prenatal_syzygy`、`AlmutenPlaceKind`、
@@ -2194,15 +2210,17 @@ ctest --test-dir build-app --output-on-failure
   星为吉星、不处理光线围困/遏制或其他救应、不评分；只读取七古典黄经；
   尚未接入盘面或 LAP；不包含其他围攻口径、救应/解除变体或解释文本；
 - 西洋映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接
-  接触、赤纬位置、平行/反平行；尚未接入 `Chart`、相位、盘面或 LAP；
-  不包含宫头映点、对反射点的其他相位、特殊度或恒星赤纬等；
+  接触、赤纬位置、平行/反平行；固定恒星与本命锚点、恒星之间的赤纬
+  平行/反平行分别由 ADR-0269、ADR-0270 追加（星历层）；尚未接入
+  `Chart`、相位、盘面或 LAP；不包含宫头映点、对反射点的其他相位、
+  特殊度等；
 - 西洋固定恒星已有独立领域 API（ADR-0192、ADR-0206、ADR-0207、ADR-0208、
-  ADR-0269，位于 `qizheng_ephemeris`）：60 颗 BSC5 子集的目录、名称/
-  Bayer 缩写、视位置（线性自行+周年光行差+岁差/章动）、十曜/上升/中天
-  黄经相位与合相接触、恒星之间黄经相位、十曜/上升/中天赤纬平行/反平行、
-  每日升落/上下中天；尚未接入盘面、恒星环或 LAP；不包含更多恒星、黄纬
-  相位、恒星之间赤纬相位、入相/出相、偕日升落/偕日合、视差/引力偏折、
-  透视加速或解释文本；
+  ADR-0269、ADR-0270，位于 `qizheng_ephemeris`）：60 颗 BSC5 子集的目录、
+  名称/Bayer 缩写、视位置（线性自行+周年光行差+岁差/章动）、十曜/上升/
+  中天黄经相位与合相接触、恒星之间黄经相位、十曜/上升/中天赤纬平行/
+  反平行、恒星之间赤纬平行/反平行、每日升落/上下中天；尚未接入盘面、
+  恒星环或 LAP；不包含更多恒星、黄纬相位、入相/出相、偕日升落/偕日合、
+  视差/引力偏折、透视加速或解释文本；
 - 西洋龙首盘与泛音盘已有独立领域 API（ADR-0194）：龙首盘按真/平北交点
   整体平移十曜、上升/中天与十二宫头并保留相位/落宫，泛音盘变换十曜/
   上升/中天（谐波 1..360）并重算相位；尚未接入盘面或 LAP；不包含主限、
@@ -2275,6 +2293,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋固定恒星之间赤纬平行/反平行（2026-12-27，已实现）**：
+  缺口清单“恒星”仍记恒星之间赤纬相位未实现。已有固定恒星之间黄经相位
+  （ADR-0208）与恒星-本命锚点赤纬平行/反平行（ADR-0269）；赤纬约定沿用
+  ADR-0164（同号含零判平行、严格异号判反平行，每对至多一条，默认
+  1.2°）。本轮新增 `FixedStarPairDeclinationAspectOptions`、
+  `FixedStarPairDeclinationAspect`、
+  `FixedStarPairDeclinationAspectSet` 与
+  `fixed_star_pair_declination_aspects`（`qizheng_ephemeris`）：在目标
+  TDB 用 `fixed_star_position` 求全部 60 颗恒星的日期真赤道赤纬，对
+  `first < second` 的每一对按同号/异号判定平行/反平行（偏差
+  `|d_first−d_second|` 或 `|d_first+d_second|`），不超过默认 1.2°（可
+  覆盖，须非负有限）时每对一条，按 first/second 枚举序；只判断恒星之间
+  赤纬平行/反平行，不判断黄经相位、黄纬、落宫或与盘点赤纬相位。边界：
+  仅领域层（星历目标），不需要 `Chart`，不修改既有 API、界面或 LAP；
+  不扩星表。验证：真实 DE440s 在 `kJd` 独立重算全部 60×59/2 对，默认
+  1.2° 与自定义 5° 逐项比较数量、排序、类别、两方赤纬与 `orb_deg`；
+  负/非有限 orb、非有限时间与 provider 失败；三套构建零告警、
+  CTest 18/18、19/19、19/19、LAP 通过、文档链接无缺失。见
+  [ADR-0270](docs/adr/0270-western-fixed-star-pair-declination-aspects.md)。
 - **西洋固定恒星赤纬平行/反平行（2026-12-27，已实现）**：
   缺口清单“恒星”与“映点与赤纬”均记恒星赤纬未实现。固定恒星视位置已给
   日期真赤道 RA/Dec（ADR-0192），赤纬平行/反平行已有十曜、上升、中天的

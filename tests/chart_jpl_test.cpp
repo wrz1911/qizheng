@@ -24033,6 +24033,190 @@ int main() {
     }
 
     {
+        using qizheng::western::DeclinationAspectKind;
+        using qizheng::western::FixedStar;
+        using qizheng::western::FixedStarPairDeclinationAspect;
+        using qizheng::western::FixedStarPairDeclinationAspectOptions;
+
+        bool positions_ok = true;
+        const auto declinations = [&]() {
+            std::array<double,
+                       qizheng::western::kFixedStarCount>
+                values{};
+            for (std::size_t index = 0;
+                 index < values.size(); ++index) {
+                const auto position =
+                    qizheng::western::
+                        fixed_star_position(
+                            *ephemeris,
+                            static_cast<FixedStar>(
+                                index),
+                            kJd);
+                if (!position) {
+                    positions_ok = false;
+                    return values;
+                }
+                values[index] =
+                    position->declination_deg;
+            }
+            return values;
+        }();
+        const auto expected = [&](double orb) {
+            std::vector<
+                FixedStarPairDeclinationAspect>
+                values;
+            for (std::size_t first = 0;
+                 first <
+                 qizheng::western::kFixedStarCount;
+                 ++first) {
+                for (std::size_t second = first + 1;
+                     second <
+                     qizheng::western::
+                         kFixedStarCount;
+                     ++second) {
+                    const double first_dec =
+                        declinations[first];
+                    const double second_dec =
+                        declinations[second];
+                    const bool same =
+                        first_dec * second_dec >= 0.0;
+                    const double deviation =
+                        same
+                            ? std::abs(first_dec -
+                                       second_dec)
+                            : std::abs(first_dec +
+                                       second_dec);
+                    if (deviation <= orb) {
+                        values.push_back(
+                            FixedStarPairDeclinationAspect{
+                                static_cast<FixedStar>(
+                                    first),
+                                static_cast<FixedStar>(
+                                    second),
+                                same
+                                    ? DeclinationAspectKind::
+                                          Parallel
+                                    : DeclinationAspectKind::
+                                          Contraparallel,
+                                first_dec,
+                                second_dec,
+                                deviation});
+                    }
+                }
+            }
+            return values;
+        };
+        const auto compare =
+            [&](const FixedStarPairDeclinationAspectOptions&
+                    options,
+                const char* label) {
+                const auto actual =
+                    qizheng::western::
+                        fixed_star_pair_declination_aspects(
+                            *ephemeris, kJd,
+                            options);
+                const auto want =
+                    expected(options.orb_deg);
+                if (!positions_ok || !actual ||
+                    actual->aspects.size() !=
+                        want.size()) {
+                    std::fprintf(
+                        stderr,
+                        "fixed star pair declination "
+                        "aspects %s count mismatch\n",
+                        label);
+                    ++failures;
+                    return;
+                }
+                if (!near(actual->allowed_orb_deg,
+                          options.orb_deg, 1e-12)) {
+                    std::fprintf(
+                        stderr,
+                        "fixed star pair declination "
+                        "aspects %s orb echo "
+                        "mismatch\n",
+                        label);
+                    ++failures;
+                    return;
+                }
+                for (std::size_t index = 0;
+                     index < want.size();
+                     ++index) {
+                    const auto& got =
+                        actual->aspects[index];
+                    const auto& want_item =
+                        want[index];
+                    if (got.first !=
+                            want_item.first ||
+                        got.second !=
+                            want_item.second ||
+                        got.kind !=
+                            want_item.kind ||
+                        !near(
+                            got.first_declination_deg,
+                            want_item
+                                .first_declination_deg,
+                            1e-12) ||
+                        !near(
+                            got.second_declination_deg,
+                            want_item
+                                .second_declination_deg,
+                            1e-12) ||
+                        !near(got.orb_deg,
+                              want_item.orb_deg,
+                              1e-12)) {
+                        std::fprintf(
+                            stderr,
+                            "fixed star pair declination "
+                            "aspects %s item %zu "
+                            "mismatch\n",
+                            label, index);
+                        ++failures;
+                        return;
+                    }
+                }
+            };
+        compare(
+            FixedStarPairDeclinationAspectOptions{},
+            "default");
+        FixedStarPairDeclinationAspectOptions
+            custom;
+        custom.orb_deg = 5.0;
+        compare(custom, "custom");
+        FixedStarPairDeclinationAspectOptions
+            bad_orb;
+        bad_orb.orb_deg = -1.0;
+        failures += expect_error(
+            "fixed star pair declination aspects "
+            "negative orb",
+            qizheng::western::
+                fixed_star_pair_declination_aspects(
+                    *ephemeris, kJd, bad_orb));
+        bad_orb.orb_deg = std::nan("");
+        failures += expect_error(
+            "fixed star pair declination aspects "
+            "non-finite orb",
+            qizheng::western::
+                fixed_star_pair_declination_aspects(
+                    *ephemeris, kJd, bad_orb));
+        failures += expect_error(
+            "fixed star pair declination aspects "
+            "non-finite time",
+            qizheng::western::
+                fixed_star_pair_declination_aspects(
+                    *ephemeris, std::nan("")));
+        LinearSunProvider
+            failing_pair_declination_provider;
+        failures += expect_error(
+            "fixed star pair declination aspects "
+            "provider failure",
+            qizheng::western::
+                fixed_star_pair_declination_aspects(
+                    failing_pair_declination_provider,
+                    kJd));
+    }
+
+    {
         using qizheng::western::SecondaryProgressionOptions;
         using qizheng::western::TertiaryProgressionOptions;
         using qizheng::western::TertiaryIIProgressionOptions;
