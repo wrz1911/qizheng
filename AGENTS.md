@@ -333,7 +333,8 @@ ctest --test-dir build-app --output-on-failure
   事件含 `point`/`aspect`/`age_years`/`jd_tdb`/`progressed_longitude_deg`；
   上升与中天均须有限（显式起点不豁免）；不要求七古典行星、宫头、速度、
   黄纬、相位表、地点或地球定向，不调用星历、不修改 `Chart`、既有小限
-  API、盘种、界面或 LAP；桩与真实 DE440s 测试；见
+  API、盘种、界面或 LAP；应用上升/中天精确相位搜索视图与只读 LAP
+  语义状态由 ADR-0384 接入（不改变视觉）；桩与真实 DE440s 测试；见
   [ADR-0240](docs/adr/0240-western-medieval-profection-angle-aspects.md)；
 - 已实现西洋中世纪小限福点/精神点精确相位搜索：新增
   `MedievalProfectionLotAspect` 与
@@ -2000,6 +2001,20 @@ ctest --test-dir build-app --output-on-failure
   绘制或截图；app 测试覆盖逐条/摘要文本、时刻字段与早于本命目标
   错误；真实 LAP 读取 12 条；见
   [ADR-0383](docs/adr/0383-app-medieval-profection-points-view-lap-state.md)；
+- 已实现应用中世纪小限上升/中天精确相位搜索视图及 LAP 语义状态：新增
+  `WesternMedievalProfectionAngleAspectViewModel` 与
+  `make_western_medieval_profection_angle_aspect_view_model(chart,
+  options)`（默认 `MedievalProfectionAspectOptions{}`：365.2422 天/年、
+  上限 100 岁、本命上升起、顺行），调用
+  `medieval_profection_angle_aspects(chart, options)`，经
+  `chart_point_name`、`aspect_name` 生成年龄、目标点、相位名与推进黄经
+  文本；`WesternViewModel` 追加可选
+  `medieval_profection_angle_aspects`，主程序在本命视图初始与每次重建
+  后填充；LAP 新增只读 `state.medieval_profection_angle_aspects` 与
+  `state.medieval_profection_angle_aspects_list`；不改变页面、盘种、
+  布局、绘制或截图；app 测试覆盖逐条/摘要文本与 `max_age_years=0`
+  错误；真实 LAP 读取 135 条；见
+  [ADR-0384](docs/adr/0384-app-medieval-profection-angle-aspect-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3595,7 +3610,8 @@ ctest --test-dir build-app --output-on-failure
   `state.medieval_profection`，不改变视觉；页面未接入），
   精确推进相位搜索由 ADR-0238 提供，整盘旋转点列表由 ADR-0239 提供
   （应用整盘旋转点视图与只读 LAP 语义状态由 ADR-0383 接入，不改变
-  视觉），上升/中天精确相位搜索由 ADR-0240 提供，福点/精神点精确相位搜索由
+  视觉），上升/中天精确相位搜索由 ADR-0240 提供（应用上升/中天精确相位
+  搜索视图与只读 LAP 语义状态由 ADR-0384 接入，不改变视觉），福点/精神点精确相位搜索由
   ADR-0243 提供，七赫尔墨斯点精确相位搜索由 ADR-0244 提供；其他起点
   体系未实现；
 - 西洋中世纪小限精确相位搜索已有独立领域 API（ADR-0238）：按连续度数
@@ -3611,8 +3627,10 @@ ctest --test-dir build-app --output-on-failure
   接入盘面；不包含其他起点体系、其他时间键或解释文本；
 - 西洋中世纪小限上升/中天精确相位搜索已有独立领域 API（ADR-0240）：
   延续 ADR-0238 的解析口径，把目标扩展到本命上升与中天；复用同一选项；
-  只读取本命时刻与上升/中天；不要求七古典行星；尚未接入盘面或 LAP；
-  不包含星体目标、其他虚点/中点、其他时间键或容许度非零的搜索；
+  只读取本命时刻与上升/中天；不要求七古典行星；应用上升/中天精确相位
+  搜索视图与只读 LAP 语义状态已由 ADR-0384 接入（不改变视觉）；尚未
+  接入盘面；不包含星体目标、其他虚点/中点、其他时间键或容许度非零的
+  搜索；
 - 西洋中世纪小限福点/精神点精确相位搜索已有独立领域 API（ADR-0243）：
   复用 `MedievalProfectionAspectOptions`，目标为 `part_of_fortune`
   求得的福点与镜像精神点；需太阳/月亮、上升、地球定向、真黄赤交角
@@ -3959,6 +3977,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用中世纪小限上升/中天精确相位搜索视图及 LAP 语义状态
+  （2026-12-28，已实现）**：缺口记上升/中天精确相位搜索（ADR-0240）
+  已有独立领域 API 而未接入应用。本轮沿用既有做法只做语义接入：新增
+  `WesternMedievalProfectionAngleAspectViewModel` 与
+  `make_western_medieval_profection_angle_aspect_view_model(chart,
+  options)`（默认 `MedievalProfectionAspectOptions{}`），调用
+  `medieval_profection_angle_aspects(chart, options)`，经
+  `chart_point_name`、`aspect_name` 生成年龄、目标点、相位名与推进黄经
+  文本；`WesternViewModel` 追加可选
+  `medieval_profection_angle_aspects`，`main.cpp` 在本命视图初始与每次
+  重建后填充；LAP 新增只读 `state.medieval_profection_angle_aspects` 与
+  `state.medieval_profection_angle_aspects_list`；不改页面、盘种或
+  布局。验证：app 测试以本命盘独立调用
+  `medieval_profection_angle_aspects(chart)`，核对 135 条条目、
+  `entries_text`、条数/年龄范围摘要与 `max_age_years=0` 错误；真实 LAP
+  读取 `state.medieval_profection_angle_aspects`（`小限角点相位 135 条 ·
+  年龄 0.000–100.000 岁`）与 135 条列表，启动到读取约 8.05 秒。见
+  [ADR-0384](docs/adr/0384-app-medieval-profection-angle-aspect-view-lap-state.md)。
 - **应用中世纪小限整盘旋转点视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口记中世纪连续度数小限整盘旋转点列表（ADR-0239）已有独立领域 API
   而未接入应用。本轮沿用既有做法只做语义接入：新增

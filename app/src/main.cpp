@@ -2537,6 +2537,24 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->special_degrees
                               ->entries_text
                         : std::string{}));
+    add_state("state.medieval_profection_angle_aspects",
+              "中世纪小限角点相位",
+              store(views.western != nullptr &&
+                            views.western
+                                ->medieval_profection_angle_aspects
+                        ? views.western
+                              ->medieval_profection_angle_aspects
+                              ->summary
+                        : std::string{}));
+    add_state("state.medieval_profection_angle_aspects_list",
+              "中世纪小限角点相位列表",
+              store(views.western != nullptr &&
+                            views.western
+                                ->medieval_profection_angle_aspects
+                        ? views.western
+                              ->medieval_profection_angle_aspects
+                              ->entries_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -4345,6 +4363,22 @@ int main(int argc, char** argv) {
             western_result->special_degrees =
                 std::move(*special_degrees);
         }
+        const auto medieval_profection_angle_aspects =
+            qizheng::app::
+                make_western_medieval_profection_angle_aspect_view_model(
+                    western_result->chart);
+        if (!medieval_profection_angle_aspects) {
+            std::fprintf(
+                stderr,
+                "小限角点相位视图失败: %s\n",
+                medieval_profection_angle_aspects
+                    .error().c_str());
+        } else {
+            western_result->
+                medieval_profection_angle_aspects =
+                    std::move(
+                        *medieval_profection_angle_aspects);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -5536,6 +5570,22 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->special_degrees =
                     std::move(*special_degrees);
+            }
+            const auto medieval_profection_angle_aspects =
+                qizheng::app::
+                    make_western_medieval_profection_angle_aspect_view_model(
+                        next_western_result->chart);
+            if (!medieval_profection_angle_aspects) {
+                std::fprintf(
+                    stderr,
+                    "小限角点相位视图失败: %s\n",
+                    medieval_profection_angle_aspects
+                        .error().c_str());
+            } else {
+                next_western_result->
+                    medieval_profection_angle_aspects =
+                        std::move(
+                            *medieval_profection_angle_aspects);
             }
             const auto fixed_stars =
                 qizheng::app::

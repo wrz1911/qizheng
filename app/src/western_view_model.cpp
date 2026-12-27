@@ -1933,6 +1933,54 @@ make_western_medieval_profection_points_view_model(
     return view;
 }
 
+std::expected<WesternMedievalProfectionAngleAspectViewModel,
+             std::string>
+make_western_medieval_profection_angle_aspect_view_model(
+    const western::Chart& chart,
+    const western::MedievalProfectionAspectOptions& options) {
+    const auto events =
+        western::medieval_profection_angle_aspects(
+            chart, options);
+    if (!events) {
+        return std::unexpected(
+            "medieval profection angle aspect view: " +
+            events.error());
+    }
+    WesternMedievalProfectionAngleAspectViewModel view;
+    view.entries.reserve(events->size());
+    for (const auto& item : *events) {
+        std::string text = "年龄 ";
+        text += fixed(item.age_years, 3);
+        text += " 岁 ";
+        text += western::chart_point_name(item.point);
+        text += ' ';
+        text += western::aspect_name(item.aspect);
+        text += " 推进 ";
+        text += fixed(
+            item.progressed_longitude_deg, 3);
+        text += "°";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary =
+        "小限角点相位 " +
+        std::to_string(view.entries.size()) + " 条";
+    if (!events->empty()) {
+        view.summary += " · 年龄 " +
+                        fixed(events->front().age_years, 3) +
+                        "–" +
+                        fixed(events->back().age_years, 3) +
+                        " 岁";
+    }
+    for (std::size_t index = 0;
+         index < view.entries.size(); ++index) {
+        if (index != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[index];
+    }
+    return view;
+}
+
 std::expected<WesternAspectPatternViewModel, std::string>
 make_western_aspect_pattern_view_model(
     const western::Chart& chart,

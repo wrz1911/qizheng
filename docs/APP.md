@@ -2230,6 +2230,17 @@ options)`（默认 `RiseSetOptions{}`，按星体采用公开阈值），时间�
 语义状态与测试使用；目标早于本命、非有限目标、选项非法或缺少有限
 上升且无显式起点时视图为空，不改变页面、盘种或布局；不含宫头旋转、
 其他锚点或整宫小限；
+`make_western_medieval_profection_angle_aspect_view_model` 以默认
+`MedievalProfectionAspectOptions`（365.2422 天/年、上限 100 岁、本命
+上升起、顺行）调用 `medieval_profection_angle_aspects(chart, options)`，
+经 `chart_point_name`、`aspect_name` 生成年龄、目标点、相位名与推进黄经
+文本；`summary` 如 `小限角点相位 135 条 · 年龄 0.000–100.000 岁`
+（无条目时为 `小限角点相位 0 条`），`entries` 如 `年龄 0.000 岁 上升
+合相 推进 148.079°`（按年龄升序、再按目标点与相位枚举序），
+`entries_text` 以 ` · ` 连接；主程序在本命视图初始构建与每次重建后写入
+`WesternViewModel::medieval_profection_angle_aspects`，只供只读 LAP
+语义状态与测试使用，不改变页面、盘种或布局；不含星体目标、其他虚点/
+中点或页面；
 `make_western_zodiacal_releasing_view_model` 以固定 211 年（一完整 L1
 循环）调用 `zodiacal_releasing_from_chart`，默认从福点起运（可显式传
 精神点），求目标时刻命中的 L1..L4 链与前 12 个 L1 周期；`summary` 如
@@ -2792,6 +2803,14 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   读取 `state.medieval_profection_points`（`小限旋转点 12 点 · 目标
   0.000 岁 · 位移 0.000°`）与 `state.medieval_profection_points_list`
   （12 条，首条 `太阳 本命 238.922° 推进 238.922°`）；
+- 同一测试核对中世纪小限上升/中天精确相位搜索视图：以本命盘独立调用
+  `medieval_profection_angle_aspects(chart)`，按 `chart_point_name`、
+  `aspect_name` 与三位小数逐条拼期望，比较 `entries`、`entries_text` 与
+  `summary`（条数与年龄范围）；`max_age_years=0` 返回错误；真实 LAP
+  读取 `state.medieval_profection_angle_aspects`（`小限角点相位 135 条 ·
+  年龄 0.000–100.000 岁`）与
+  `state.medieval_profection_angle_aspects_list`（135 条，首条 `年龄
+  0.000 岁 上升 合相 推进 148.079°`）；
 - 同一测试核对黄道释放应用视图：出生目标的 `current` 与
   `zodiacal_releasing_from_chart` 周期树独立遍历结果逐层一致（含 LB/
   角宫/峰值字段）、`summary` 与 12 个 L1 表独立拼装一致；1 年目标
