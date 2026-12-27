@@ -24121,6 +24121,220 @@ int main() {
             qizheng::western::find_lunar_eclipses(
                 eclipse_sun_failure, kStubBaseJd - 2.0,
                 kStubBaseJd + 2.0));
+
+        const auto check_boundary =
+            [&](const StubProvider& stub, double jd,
+                int boundary) {
+                const auto state =
+                    qizheng::western::lunar_eclipse_state(
+                        stub, jd);
+                if (!state) {
+                    return false;
+                }
+                double expected = 0.0;
+                if (boundary == 0) {
+                    expected =
+                        state->penumbral_radius_deg +
+                        state->moon_radius_deg;
+                } else if (boundary == 1) {
+                    expected =
+                        state->umbral_radius_deg +
+                        state->moon_radius_deg;
+                } else {
+                    expected =
+                        state->umbral_radius_deg -
+                        state->moon_radius_deg;
+                }
+                return near_abs(state->separation_deg,
+                                expected, 1e-6);
+            };
+        {
+            const StubProvider stub =
+                make_eclipse_stub(0.2, 180.0);
+            const auto events =
+                qizheng::western::find_lunar_eclipses(
+                    stub, kStubBaseJd - 2.0,
+                    kStubBaseJd + 2.0);
+            if (!events || events->size() != 1) {
+                std::puts(
+                    "lunar eclipse contacts total events "
+                    "mismatch");
+                ++failures;
+            } else {
+                const double maximum =
+                    (*events)[0].maximum_jd_tdb;
+                const auto contacts =
+                    qizheng::western::
+                        lunar_eclipse_contacts(stub,
+                                               maximum);
+                if (!contacts ||
+                    contacts->kind !=
+                        LunarEclipseKind::Total ||
+                    !contacts->p1_jd_tdb ||
+                    !contacts->u1_jd_tdb ||
+                    !contacts->u2_jd_tdb ||
+                    !contacts->u3_jd_tdb ||
+                    !contacts->u4_jd_tdb ||
+                    !contacts->p4_jd_tdb ||
+                    !(*contacts->p1_jd_tdb <
+                      *contacts->u1_jd_tdb) ||
+                    !(*contacts->u1_jd_tdb <
+                      *contacts->u2_jd_tdb) ||
+                    !(*contacts->u2_jd_tdb < maximum) ||
+                    !(maximum < *contacts->u3_jd_tdb) ||
+                    !(*contacts->u3_jd_tdb <
+                      *contacts->u4_jd_tdb) ||
+                    !(*contacts->u4_jd_tdb <
+                      *contacts->p4_jd_tdb) ||
+                    !near_abs(
+                        contacts->maximum_jd_tdb,
+                        maximum, 0.0) ||
+                    !check_boundary(
+                        stub, *contacts->p1_jd_tdb, 0) ||
+                    !check_boundary(
+                        stub, *contacts->u1_jd_tdb, 1) ||
+                    !check_boundary(
+                        stub, *contacts->u2_jd_tdb, 2) ||
+                    !check_boundary(
+                        stub, *contacts->u3_jd_tdb, 2) ||
+                    !check_boundary(
+                        stub, *contacts->u4_jd_tdb, 1) ||
+                    !check_boundary(
+                        stub, *contacts->p4_jd_tdb, 0)) {
+                    std::puts(
+                        "lunar eclipse contacts total "
+                        "mismatch");
+                    ++failures;
+                }
+            }
+        }
+        {
+            const StubProvider stub =
+                make_eclipse_stub(0.5, 180.0);
+            const auto events =
+                qizheng::western::find_lunar_eclipses(
+                    stub, kStubBaseJd - 2.0,
+                    kStubBaseJd + 2.0);
+            if (!events || events->size() != 1) {
+                std::puts(
+                    "lunar eclipse contacts partial events "
+                    "mismatch");
+                ++failures;
+            } else {
+                const double maximum =
+                    (*events)[0].maximum_jd_tdb;
+                const auto contacts =
+                    qizheng::western::
+                        lunar_eclipse_contacts(stub,
+                                               maximum);
+                if (!contacts ||
+                    contacts->kind !=
+                        LunarEclipseKind::Partial ||
+                    !contacts->p1_jd_tdb ||
+                    !contacts->u1_jd_tdb ||
+                    contacts->u2_jd_tdb ||
+                    contacts->u3_jd_tdb ||
+                    !contacts->u4_jd_tdb ||
+                    !contacts->p4_jd_tdb ||
+                    !(*contacts->p1_jd_tdb <
+                      *contacts->u1_jd_tdb) ||
+                    !(*contacts->u1_jd_tdb < maximum) ||
+                    !(maximum < *contacts->u4_jd_tdb) ||
+                    !(*contacts->u4_jd_tdb <
+                      *contacts->p4_jd_tdb) ||
+                    !check_boundary(
+                        stub, *contacts->p1_jd_tdb, 0) ||
+                    !check_boundary(
+                        stub, *contacts->u1_jd_tdb, 1) ||
+                    !check_boundary(
+                        stub, *contacts->u4_jd_tdb, 1) ||
+                    !check_boundary(
+                        stub, *contacts->p4_jd_tdb, 0)) {
+                    std::puts(
+                        "lunar eclipse contacts partial "
+                        "mismatch");
+                    ++failures;
+                }
+            }
+        }
+        {
+            const StubProvider stub =
+                make_eclipse_stub(1.2, 180.0);
+            const auto events =
+                qizheng::western::find_lunar_eclipses(
+                    stub, kStubBaseJd - 2.0,
+                    kStubBaseJd + 2.0);
+            if (!events || events->size() != 1) {
+                std::puts(
+                    "lunar eclipse contacts penumbral "
+                    "events mismatch");
+                ++failures;
+            } else {
+                const double maximum =
+                    (*events)[0].maximum_jd_tdb;
+                const auto contacts =
+                    qizheng::western::
+                        lunar_eclipse_contacts(stub,
+                                               maximum);
+                if (!contacts ||
+                    contacts->kind !=
+                        LunarEclipseKind::Penumbral ||
+                    !contacts->p1_jd_tdb ||
+                    contacts->u1_jd_tdb ||
+                    contacts->u2_jd_tdb ||
+                    contacts->u3_jd_tdb ||
+                    contacts->u4_jd_tdb ||
+                    !contacts->p4_jd_tdb ||
+                    !(*contacts->p1_jd_tdb < maximum) ||
+                    !(maximum < *contacts->p4_jd_tdb) ||
+                    !check_boundary(
+                        stub, *contacts->p1_jd_tdb, 0) ||
+                    !check_boundary(
+                        stub, *contacts->p4_jd_tdb, 0)) {
+                    std::puts(
+                        "lunar eclipse contacts penumbral "
+                        "mismatch");
+                    ++failures;
+                }
+            }
+        }
+        {
+            const StubProvider stub =
+                make_eclipse_stub(1.6, 180.0);
+            const auto events =
+                qizheng::western::find_lunar_eclipses(
+                    stub, kStubBaseJd - 2.0,
+                    kStubBaseJd + 2.0);
+            if (!events || !events->empty()) {
+                std::puts(
+                    "lunar eclipse contacts none events "
+                    "mismatch");
+                ++failures;
+            }
+            failures += expect_error(
+                "lunar eclipse contacts without eclipse",
+                qizheng::western::lunar_eclipse_contacts(
+                    stub, kStubBaseJd));
+        }
+        {
+            const StubProvider stub =
+                make_eclipse_stub(0.2, 180.0);
+            failures += expect_error(
+                "lunar eclipse contacts non-finite time",
+                qizheng::western::lunar_eclipse_contacts(
+                    stub, std::nan("")));
+            StubProvider failing = stub;
+            failing.fail_sun = true;
+            failures += expect_error(
+                "lunar eclipse contacts Sun provider "
+                "failure",
+                qizheng::western::lunar_eclipse_contacts(
+                    failing, kStubBaseJd));
+            failures += expect_error(
+                "lunar eclipse contacts non-eclipse time",
+                qizheng::western::lunar_eclipse_contacts(
+                    stub, kStubBaseJd - 10.0));
+        }
     }
 
     {

@@ -3352,9 +3352,19 @@ second, rows, footer}`。每盘独立计算星体、宫位、上升/中天、盘
   ≤400 天）的满月，再在满月 ±1 天内 0.05 天粗扫 + 60 次黄金分割细化
   最小角距时刻（最大食），只返回非 None 事件且按时间升序；最大食可略
   越出请求窗口（仍在满月 ±1 天内）；
+- 接触时刻：`western::lunar_eclipse_contacts(provider, maximum_jd_tdb)` 在
+  最大食 ±0.5 天内以 0.02 天步长向两侧扫描 + 60 次二分，对
+  `d(t) − (ρ_p(t) + ρ_m(t))`（P1/P4）、`d(t) − (ρ_u(t) + ρ_m(t))`（U1/U4）、
+  `d(t) − (ρ_u(t) − ρ_m(t))`（U2/U3）求根，返回 `LunarEclipseContacts`
+  （`p1_jd_tdb`/`u1_jd_tdb`/`u2_jd_tdb`/`u3_jd_tdb`/`u4_jd_tdb`/`p4_jd_tdb`，
+  缺失以 `std::nullopt` 表示）；半影月食仅 P1/P4、月偏食 P1/U1/U4/P4、
+  月全食全部六项；输入须为该次月食的最大食时刻（如 `find_lunar_eclipses`
+  输出），不重新求最大食；返回 TDB 时刻；不含日食、可见性、Danjon 放大
+  或地球椭率。见
+  [ADR-0413](adr/0413-western-lunar-eclipse-contacts.md)。
 - 只用日月视位置，不依赖地点、宫头、地球定向或 UT1/TT 换算，因此位于
-  `qizheng_core`；不采用 Danjon 大气本影放大、地球椭率、月面地形、
-  接触时刻或可见性；不含日食、时区/民用历、盘种、界面或 LAP。见
+  `qizheng_core`；不采用 Danjon 大气本影放大、地球椭率、月面地形或
+  可见性；不含日食、时区/民用历、盘种、界面或 LAP。见
   [ADR-0411](adr/0411-western-lunar-eclipse.md)。应用月食视图与只读 LAP
   语义状态由
   [ADR-0412](adr/0412-app-lunar-eclipse-view-lap-state.md) 接入（不改变
@@ -4020,6 +4030,11 @@ const auto lunar_eclipse =
 const auto lunar_eclipses =
     *qizheng::western::find_lunar_eclipses(provider, target_jd_tdb,
                                            target_jd_tdb + 365.0);
+
+// 月食接触：由最大食时刻求 P1/U1/U2/U3/U4/P4（TDB）。
+const auto eclipse_contacts =
+    *qizheng::western::lunar_eclipse_contacts(
+        provider, lunar_eclipses.front().maximum_jd_tdb);
 
 // 星体升落与中天（需 Qizheng::Ephemeris 目标）：按 UT1/TDB 窗口搜索；
 // 事件含升起、落下、上中天与下中天。
@@ -4741,6 +4756,17 @@ const qizheng::western::Chart marks_a =
     并与 NASA 目录对照（本实现无 Danjon 放大，食分约小 0.018）。
 - 月食几何实现位于核心库，桩测试在 `western_test`，真实盘在
   `chart_jpl_test`。
+- 月食接触时刻（ADR-0413）：
+  - 桩盘核对全食六接触顺序与 P1/U1/U2/U3/U4/P4 处接触条件
+    （`d = ρ_p+ρ_m`、`ρ_u+ρ_m`、`ρ_u−ρ_m`，容差 1e-6°）；月偏食仅
+    P1/U1/U4/P4；半影月食仅 P1/P4；无食/非有限/provider 失败/非月食
+    时刻返回错误；
+  - 真实 DE440s 核对 2025-09-07 月全食六接触（UT1 P1 15:29:31、
+    U1 16:28:14、U2 17:32:05、U3 18:51:35、U4 19:55:26、P4 20:54:02；
+    持续期 324.506/207.194/79.495 分钟 vs NASA 326.7/209.4/82.1，容差
+    5 分钟）与 2026-08-28 月偏食（P1 01:25:12、U1 02:35:12、U4 05:50:43、
+    P4 07:00:35 UT1；U2/U3 缺失；持续期 335.375/195.516 分钟 vs NASA
+    337.8/198.1）。
 - 星体升落与中天（ADR-0174，位于 `chart_jpl_test` 以链接星历目标）：
   - 固定星体桩核对月球默认阈值与四类事件、事件排序/去重、升落方向、
     上下中天时角残差、起点边界；
@@ -5743,7 +5769,7 @@ const qizheng::western::Chart marks_a =
   270° 新月、上弦、满月、下弦搜索，位于 `qizheng_core`；尚未进入盘面
   或 LAP；本函数不含食相或民用历换算；月相照明由 ADR-0409 提供（应用
   视图与只读 LAP 语义状态见 ADR-0410）；月食几何由 ADR-0411 提供；
-  升落见 ADR-0174；
+  月食接触时刻由 ADR-0413 提供；升落见 ADR-0174；
 - 星体升落与中天已有独立领域 API（ADR-0174，位于
   `qizheng_ephemeris`）：太阳、月球与水星至冥王星的升起/落下/上中天/
   下中天；尚未进入盘面或 LAP；不包含恒星、时区/民用日划分、地形/

@@ -15071,6 +15071,195 @@ find_lunar_eclipses(const EphemerisProvider& provider,
     return events;
 }
 
+namespace {
+
+enum class LunarEclipseContactBoundary {
+    PenumbralOuter,
+    UmbralOuter,
+    UmbralInner,
+};
+
+[[nodiscard]] std::expected<double, std::string>
+lunar_eclipse_contact_function(
+    const EphemerisProvider& provider, double jd_tdb,
+    LunarEclipseContactBoundary boundary) {
+    const auto state =
+        lunar_eclipse_state_impl(provider, jd_tdb);
+    if (!state) {
+        return std::unexpected(state.error());
+    }
+    double radius = 0.0;
+    switch (boundary) {
+    case LunarEclipseContactBoundary::PenumbralOuter:
+        radius = state->penumbral_radius_deg +
+                 state->moon_radius_deg;
+        break;
+    case LunarEclipseContactBoundary::UmbralOuter:
+        radius = state->umbral_radius_deg +
+                 state->moon_radius_deg;
+        break;
+    case LunarEclipseContactBoundary::UmbralInner:
+        radius = state->umbral_radius_deg -
+                 state->moon_radius_deg;
+        break;
+    }
+    return state->separation_deg - radius;
+}
+
+[[nodiscard]] std::expected<std::optional<double>, std::string>
+find_lunar_eclipse_contact(
+    const EphemerisProvider& provider, double maximum_jd_tdb,
+    LunarEclipseContactBoundary boundary, double direction) {
+    constexpr double kStepDays = 0.02;
+    constexpr double kMaxSpanDays = 0.5;
+    const auto center =
+        lunar_eclipse_contact_function(
+            provider, maximum_jd_tdb, boundary);
+    if (!center) {
+        return std::unexpected(center.error());
+    }
+    if (*center >= -1e-15) {
+        if (*center > 0.0) {
+            return std::optional<double>{};
+        }
+        return std::optional<double>{maximum_jd_tdb};
+    }
+    double inside = maximum_jd_tdb;
+    double outside = maximum_jd_tdb;
+    bool bracketed = false;
+    for (int index = 1;
+         kStepDays * static_cast<double>(index) <=
+             kMaxSpanDays + 1e-12;
+         ++index) {
+        const double jd =
+            maximum_jd_tdb +
+            direction * kStepDays *
+                static_cast<double>(index);
+        const auto value =
+            lunar_eclipse_contact_function(
+                provider, jd, boundary);
+        if (!value) {
+            return std::unexpected(value.error());
+        }
+        if (*value > 0.0) {
+            outside = jd;
+            bracketed = true;
+            break;
+        }
+        inside = jd;
+    }
+    if (!bracketed) {
+        return std::optional<double>{};
+    }
+    double low = inside;
+    double high = outside;
+    for (int index = 0; index < 60; ++index) {
+        const double mid = 0.5 * (low + high);
+        const auto value =
+            lunar_eclipse_contact_function(
+                provider, mid, boundary);
+        if (!value) {
+            return std::unexpected(value.error());
+        }
+        if (*value > 0.0) {
+            high = mid;
+        } else {
+            low = mid;
+        }
+    }
+    return std::optional<double>{
+        0.5 * (low + high)};
+}
+
+}  // namespace
+
+std::expected<LunarEclipseContacts, std::string>
+lunar_eclipse_contacts(const EphemerisProvider& provider,
+                       double maximum_jd_tdb) {
+    const auto state =
+        lunar_eclipse_state_impl(provider, maximum_jd_tdb);
+    if (!state) {
+        return std::unexpected(
+            "lunar eclipse contacts: " + state.error());
+    }
+    if (state->kind == LunarEclipseKind::None) {
+        return std::unexpected(
+            "lunar eclipse contacts require an "
+            "eclipse at the given time");
+    }
+    LunarEclipseContacts contacts;
+    contacts.kind = state->kind;
+    contacts.maximum_jd_tdb = maximum_jd_tdb;
+    const auto fill_required =
+        [&](LunarEclipseContactBoundary boundary,
+            double direction, std::optional<double>& slot,
+            const char* label)
+        -> std::expected<void, std::string> {
+        auto root = find_lunar_eclipse_contact(
+            provider, maximum_jd_tdb, boundary,
+            direction);
+        if (!root) {
+            return std::unexpected(
+                "lunar eclipse contacts: " + root.error());
+        }
+        if (!*root) {
+            return std::unexpected(
+                std::string(
+                    "lunar eclipse contacts did not "
+                    "bracket ") +
+                label);
+        }
+        slot = **root;
+        return {};
+    };
+    if (const auto result = fill_required(
+            LunarEclipseContactBoundary::PenumbralOuter,
+            -1.0, contacts.p1_jd_tdb, "P1");
+        !result) {
+        return std::unexpected(result.error());
+    }
+    if (const auto result = fill_required(
+            LunarEclipseContactBoundary::PenumbralOuter,
+            1.0, contacts.p4_jd_tdb, "P4");
+        !result) {
+        return std::unexpected(result.error());
+    }
+    const bool has_umbral =
+        state->kind == LunarEclipseKind::Partial ||
+        state->kind == LunarEclipseKind::Total;
+    const bool has_total =
+        state->kind == LunarEclipseKind::Total;
+    if (has_umbral) {
+        if (const auto result = fill_required(
+                LunarEclipseContactBoundary::UmbralOuter,
+                -1.0, contacts.u1_jd_tdb, "U1");
+            !result) {
+            return std::unexpected(result.error());
+        }
+        if (const auto result = fill_required(
+                LunarEclipseContactBoundary::UmbralOuter,
+                1.0, contacts.u4_jd_tdb, "U4");
+            !result) {
+            return std::unexpected(result.error());
+        }
+    }
+    if (has_total) {
+        if (const auto result = fill_required(
+                LunarEclipseContactBoundary::UmbralInner,
+                -1.0, contacts.u2_jd_tdb, "U2");
+            !result) {
+            return std::unexpected(result.error());
+        }
+        if (const auto result = fill_required(
+                LunarEclipseContactBoundary::UmbralInner,
+                1.0, contacts.u3_jd_tdb, "U3");
+            !result) {
+            return std::unexpected(result.error());
+        }
+    }
+    return contacts;
+}
+
 std::expected<std::vector<LunarPhaseEvent>, std::string>
 lunar_phase_times(const EphemerisProvider& provider,
                   double start_jd_tdb,

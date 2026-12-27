@@ -25189,6 +25189,87 @@ int main() {
                     "lunar eclipse JPL name mismatch");
                 ++failures;
             }
+            const auto contacts2025 =
+                qizheng::western::lunar_eclipse_contacts(
+                    *ephemeris,
+                    second.maximum_jd_tdb);
+            const auto contacts2026 =
+                qizheng::western::lunar_eclipse_contacts(
+                    *ephemeris,
+                    fourth.maximum_jd_tdb);
+            const auto duration_minutes =
+                [](double begin, double end) {
+                    return (end - begin) * 1440.0;
+                };
+            if (!contacts2025 || !contacts2026 ||
+                contacts2025->kind !=
+                    LunarEclipseKind::Total ||
+                contacts2026->kind !=
+                    LunarEclipseKind::Partial ||
+                !contacts2025->p1_jd_tdb ||
+                !contacts2025->u1_jd_tdb ||
+                !contacts2025->u2_jd_tdb ||
+                !contacts2025->u3_jd_tdb ||
+                !contacts2025->u4_jd_tdb ||
+                !contacts2025->p4_jd_tdb ||
+                !contacts2026->p1_jd_tdb ||
+                !contacts2026->u1_jd_tdb ||
+                contacts2026->u2_jd_tdb ||
+                contacts2026->u3_jd_tdb ||
+                !contacts2026->u4_jd_tdb ||
+                !contacts2026->p4_jd_tdb) {
+                std::puts(
+                    "lunar eclipse JPL contacts missing");
+                ++failures;
+            } else {
+                const bool contacts_valid =
+                    *contacts2025->p1_jd_tdb <
+                        *contacts2025->u1_jd_tdb &&
+                    *contacts2025->u1_jd_tdb <
+                        *contacts2025->u2_jd_tdb &&
+                    *contacts2025->u2_jd_tdb <
+                        second.maximum_jd_tdb &&
+                    second.maximum_jd_tdb <
+                        *contacts2025->u3_jd_tdb &&
+                    *contacts2025->u3_jd_tdb <
+                        *contacts2025->u4_jd_tdb &&
+                    *contacts2025->u4_jd_tdb <
+                        *contacts2025->p4_jd_tdb &&
+                    *contacts2026->p1_jd_tdb <
+                        *contacts2026->u1_jd_tdb &&
+                    *contacts2026->u1_jd_tdb <
+                        fourth.maximum_jd_tdb &&
+                    fourth.maximum_jd_tdb <
+                        *contacts2026->u4_jd_tdb &&
+                    *contacts2026->u4_jd_tdb <
+                        *contacts2026->p4_jd_tdb &&
+                    near(duration_minutes(
+                             *contacts2025->p1_jd_tdb,
+                             *contacts2025->p4_jd_tdb),
+                         326.7, 5.0) &&
+                    near(duration_minutes(
+                             *contacts2025->u1_jd_tdb,
+                             *contacts2025->u4_jd_tdb),
+                         209.4, 5.0) &&
+                    near(duration_minutes(
+                             *contacts2025->u2_jd_tdb,
+                             *contacts2025->u3_jd_tdb),
+                         82.1, 5.0) &&
+                    near(duration_minutes(
+                             *contacts2026->p1_jd_tdb,
+                             *contacts2026->p4_jd_tdb),
+                         337.8, 5.0) &&
+                    near(duration_minutes(
+                             *contacts2026->u1_jd_tdb,
+                             *contacts2026->u4_jd_tdb),
+                         198.1, 5.0);
+                if (!contacts_valid) {
+                    std::puts(
+                        "lunar eclipse JPL contacts "
+                        "mismatch");
+                    ++failures;
+                }
+            }
         }
     }
 

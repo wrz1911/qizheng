@@ -5027,7 +5027,8 @@ lunar_eclipse_name(LunarEclipseKind kind) noexcept;
 /// `Penumbral`；否则 `d > ρ_u − ρ_m` 为 `Partial`；否则为 `Total`。
 /// 需要 TDB、位置与距离有限且距离为正。只用日月视位置，不依赖地点、
 /// 地球定向或 UT1/TT 换算，不采用地球大气本影放大（Danjon）、地球椭率、
-/// 接触时刻或可见性；不含日食、盘种、界面或 LAP。
+/// 月面地形或可见性；不含日食、盘种、界面或 LAP；接触时刻另见
+/// `lunar_eclipse_contacts`。
 struct LunarEclipseState {
     LunarEclipseKind kind = LunarEclipseKind::None;
     /// 月球中心到地影轴的地心角距，度。
@@ -5068,11 +5069,46 @@ struct LunarEclipseEvent {
 /// 分割细化月球中心到地影轴角距的最小值，作为最大食时刻；只返回非 None
 /// 事件，按最大食时刻升序。最大食时刻可略越出请求窗口（仍在对应满月
 /// ±1 天内）；窗口内无满月时返回空结果；时间/窗口非法或 provider 失败
-/// 返回带 `lunar eclipse search` 上下文的错误。不含日食、接触时刻、可见
-/// 性、大气本影放大、地球椭率、盘种、界面或 LAP。
+/// 返回带 `lunar eclipse search` 上下文的错误。不含日食、可见性、大气本影
+/// 放大、地球椭率、盘种、界面或 LAP；接触时刻另见
+/// `lunar_eclipse_contacts`。
 [[nodiscard]] std::expected<std::vector<LunarEclipseEvent>, std::string>
 find_lunar_eclipses(const EphemerisProvider& provider,
                     double start_jd_tdb, double end_jd_tdb);
+
+/// 一次月食的六个接触时刻（TDB）：半影始 P1、本影始 U1、全食始 U2、
+/// 全食终 U3、本影终 U4、半影终 P4。
+///
+/// `kind`/`maximum_jd_tdb` 回显输入时刻的状态与时刻；缺失的接触以
+/// `std::nullopt` 表示（半影月食无 U1–U4；月偏食无 U2/U3）。
+struct LunarEclipseContacts {
+    LunarEclipseKind kind = LunarEclipseKind::None;
+    double maximum_jd_tdb = 0.0;
+    std::optional<double> p1_jd_tdb;
+    std::optional<double> u1_jd_tdb;
+    std::optional<double> u2_jd_tdb;
+    std::optional<double> u3_jd_tdb;
+    std::optional<double> u4_jd_tdb;
+    std::optional<double> p4_jd_tdb;
+};
+
+/// 由最大食时刻求月食接触时刻。
+///
+/// `maximum_jd_tdb` 须有限且该时刻为月食（`lunar_eclipse_state` 非 None），
+/// 通常是 `find_lunar_eclipses` 输出的 `maximum_jd_tdb`；函数不重新搜索
+/// 最大食，按该时刻的月食类型决定存在哪些接触（半影月食仅 P1/P4，月偏食有
+/// P1/U1/U4/P4，月全食全部六项）。在最大食 ±0.5 天内以 0.02 天步长先向
+/// 两侧扫描，再以 60 次二分求下列接触条件的根：
+/// `d(t) − (ρ_p(t) + ρ_m(t))`（P1/P4）、
+/// `d(t) − (ρ_u(t) + ρ_m(t))`（U1/U4）、
+/// `d(t) − (ρ_u(t) − ρ_m(t))`（U2/U3），其中各半径取当时刻的
+/// `LunarEclipseState`；最大食处恰好相切时接触等于最大食时刻。未找到必要
+/// 接触、输入非有限、provider 失败或输入时刻无月食时返回带
+/// `lunar eclipse contacts` 上下文的错误。不依赖地点、地球定向或 UT1/TT，
+/// 不采用 Danjon 放大、地球椭率或可见性；不含日食、盘种、界面或 LAP。
+[[nodiscard]] std::expected<LunarEclipseContacts, std::string>
+lunar_eclipse_contacts(const EphemerisProvider& provider,
+                       double maximum_jd_tdb);
 
 /// 龙首盘（draconic chart）结果。
 ///
