@@ -1483,4 +1483,75 @@ make_western_firdaria_view_model(
     return view;
 }
 
+std::expected<WesternProfectionViewModel, std::string>
+make_western_profection_view_model(
+    const western::Chart& chart, double target_jd_tdb,
+    const western::ProfectionOptions& options) {
+    const auto result =
+        western::profection_at(chart, target_jd_tdb, options);
+    if (!result) {
+        return std::unexpected(
+            "profection view: " + result.error());
+    }
+    const auto period_text =
+        [](const western::ProfectionPeriod& period) {
+            return "第" +
+                   std::to_string(period.house) + "宫 " +
+                   std::string{western::zodiac_sign_name(
+                       period.sign)} +
+                   " " +
+                   std::string{western::profection_ruler_name(
+                       period.ruler)};
+        };
+    WesternProfectionViewModel view;
+    view.natal_jd_tdb = result->natal_jd_tdb;
+    view.target_jd_tdb = result->target_jd_tdb;
+    view.age_years = result->age_years;
+    view.year_days = result->year_days;
+    view.completed_years = result->completed_years;
+    view.month_index = result->month_index;
+    view.day_index = result->day_index;
+    view.hour_index = result->hour_index;
+    view.origin_sign = result->origin_zodiac.sign;
+    view.year = result->year;
+    view.month = result->month;
+    view.day = result->day;
+    view.hour = result->hour;
+    view.converse =
+        result->direction ==
+        western::ProfectionDirection::Converse;
+    view.thirteen_division =
+        result->division ==
+        western::ProfectionDivision::ThirteenEqual;
+    view.summary =
+        "目标 " + fixed(result->age_years, 3) +
+        " 岁 · 年度 " + period_text(result->year) +
+        " · 月度 " + period_text(result->month) +
+        " · 日度 " + period_text(result->day) +
+        " · 时度 " + period_text(result->hour);
+    for (std::size_t index = 0; index < 12; ++index) {
+        const double midpoint_jd =
+            result->natal_jd_tdb +
+            (static_cast<double>(index) + 0.5) *
+                result->year_days;
+        const auto year_result = western::profection_at(
+            chart, midpoint_jd, options);
+        if (!year_result) {
+            return std::unexpected(
+                "profection view: " +
+                year_result.error());
+        }
+        if (!view.years.empty()) {
+            view.years += " · ";
+        }
+        view.years +=
+            "第" + std::to_string(index + 1) + "年 " +
+            period_text(year_result->year) + " " +
+            fixed(static_cast<double>(index), 3) + "–" +
+            fixed(static_cast<double>(index + 1), 3) +
+            " 岁";
+    }
+    return view;
+}
+
 }  // namespace qizheng::app

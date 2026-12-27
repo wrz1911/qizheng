@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <cstdint>
 #include <expected>
 #include <optional>
 #include <string>
@@ -122,6 +123,34 @@ struct WesternFirdariaViewModel {
         subsubsubperiod_ruler;
     std::string summary;
     std::string periods;
+};
+
+/// 应用小限语义视图：目标时刻的年度/月度/日度/时度小限与 12 年表。
+///
+/// `summary` 形如
+/// `目标 0.000 岁 · 年度 第1宫 白羊 火星 · 月度 第1宫 白羊 火星 · 日度 第1宫 白羊 火星 · 时度 第1宫 白羊 火星`；
+/// `years` 为 12 个年度小限的摘要，形如
+/// `第1年 第1宫 白羊 火星 0.000–1.000 岁 · … · 第12年 第12宫 双鱼 木星 11.000–12.000 岁`
+/// （宫序、星座与守护星取自 `profection_at`，年龄区间按 `year_days`）。
+struct WesternProfectionViewModel {
+    double natal_jd_tdb = 0.0;
+    double target_jd_tdb = 0.0;
+    double age_years = 0.0;
+    double year_days = 365.2422;
+    std::uint64_t completed_years = 0;
+    std::uint8_t month_index = 0;
+    std::uint8_t day_index = 0;
+    std::uint8_t hour_index = 0;
+    western::ZodiacSign origin_sign =
+        western::ZodiacSign::Aries;
+    western::ProfectionPeriod year{};
+    western::ProfectionPeriod month{};
+    western::ProfectionPeriod day{};
+    western::ProfectionPeriod hour{};
+    bool converse = false;
+    bool thirteen_division = false;
+    std::string summary;
+    std::string years;
 };
 
 /// 西洋本命盘整页的视图数据，不依赖 libliui。
@@ -277,6 +306,19 @@ make_western_primary_directions_view_model(
 make_western_firdaria_view_model(
     const western::Chart& chart, double target_jd_tdb,
     const western::FirdariaOptions& options = {});
+
+/// 由已建本命盘与目标时刻构建小限语义视图。
+///
+/// 以默认 `ProfectionOptions`（十二等分、顺行、365.2422 天/年）调用
+/// `profection_at` 求目标时刻的年度/月度/日度/时度小限与 12 年表；起点
+/// 默认本命上升（或选项显式给出）。目标早于本命、选项非法或缺少有限
+/// 上升/起点时返回带 `profection view` 上下文的错误。不依赖星历
+/// provider、不修改 `Chart`、不改变界面视觉或既有视图字段；与七政小限
+/// 无关。
+[[nodiscard]] std::expected<WesternProfectionViewModel, std::string>
+make_western_profection_view_model(
+    const western::Chart& chart, double target_jd_tdb,
+    const western::ProfectionOptions& options = {});
 
 /// 由本命请求、返照体与可选目标时刻构建太阳/太阴返照盘视图模型。
 ///

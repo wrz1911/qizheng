@@ -1353,6 +1353,256 @@ int main() {
         }
     }
     {
+        const auto& chart = western_view->chart;
+        const double natal_jd = chart.request.jd_tdb;
+        const auto birth =
+            qizheng::western::profection_at(
+                chart, natal_jd);
+        if (!birth) {
+            std::fprintf(
+                stderr, "profection view domain: %s\n",
+                birth.error().c_str());
+            ++failures;
+        } else {
+            const auto period_text =
+                [](const qizheng::western::
+                       ProfectionPeriod& period) {
+                    return "第" +
+                           std::to_string(
+                               period.house) +
+                           "宫 " +
+                           std::string{qizheng::western::
+                                           zodiac_sign_name(
+                                               period.sign)} +
+                           " " +
+                           std::string{qizheng::western::
+                                           profection_ruler_name(
+                                               period.ruler)};
+                };
+            const auto view =
+                qizheng::app::
+                    make_western_profection_view_model(
+                        chart, natal_jd);
+            if (!view) {
+                std::fprintf(
+                    stderr, "profection view: %s\n",
+                    view.error().c_str());
+                ++failures;
+            } else {
+                const std::string expected_summary =
+                    "目标 0.000 岁 · 年度 " +
+                    period_text(birth->year) +
+                    " · 月度 " +
+                    period_text(birth->month) +
+                    " · 日度 " +
+                    period_text(birth->day) +
+                    " · 时度 " +
+                    period_text(birth->hour);
+                if (view->summary !=
+                        expected_summary ||
+                    std::abs(view->age_years) > 1e-12 ||
+                    view->completed_years != 0 ||
+                    view->month_index != 0 ||
+                    view->day_index != 0 ||
+                    view->hour_index != 0 ||
+                    view->origin_sign !=
+                        birth->origin_zodiac.sign ||
+                    view->year.house !=
+                        birth->year.house ||
+                    view->year.sign !=
+                        birth->year.sign ||
+                    view->year.ruler !=
+                        birth->year.ruler ||
+                    view->converse ||
+                    view->thirteen_division ||
+                    std::abs(view->natal_jd_tdb -
+                             natal_jd) > 1e-12 ||
+                    std::abs(view->target_jd_tdb -
+                             natal_jd) > 1e-12) {
+                    std::puts(
+                        "profection view birth mismatch");
+                    ++failures;
+                }
+                std::string expected_years;
+                for (std::size_t index = 0;
+                     index < 12; ++index) {
+                    const auto year =
+                        qizheng::western::
+                            profection_at(
+                                chart,
+                                natal_jd +
+                                    (static_cast<double>(
+                                         index) +
+                                     0.5) *
+                                        birth->year_days);
+                    if (!year) {
+                        std::fprintf(
+                            stderr,
+                            "profection year domain: "
+                            "%s\n",
+                            year.error().c_str());
+                        ++failures;
+                        break;
+                    }
+                    if (!expected_years.empty()) {
+                        expected_years += " · ";
+                    }
+                    char row[256];
+                    std::snprintf(
+                        row, sizeof row,
+                        "第%zu年 %s %.3f–%.3f 岁",
+                        index + 1,
+                        period_text(year->year)
+                            .c_str(),
+                        static_cast<double>(index),
+                        static_cast<double>(index + 1));
+                    expected_years += row;
+                }
+                if (!expected_years.empty() &&
+                    view->years != expected_years) {
+                    std::fprintf(
+                        stderr,
+                        "profection view years "
+                        "mismatch: %s\n",
+                        view->years.c_str());
+                    ++failures;
+                }
+            }
+            const double one_year =
+                natal_jd + birth->year_days;
+            const auto one_domain =
+                qizheng::western::profection_at(
+                    chart, one_year);
+            const auto one_view =
+                qizheng::app::
+                    make_western_profection_view_model(
+                        chart, one_year);
+            if (!one_domain || !one_view ||
+                one_view->completed_years != 1 ||
+                one_view->year.house != 2 ||
+                one_view->year.sign !=
+                    one_domain->year.sign ||
+                one_view->year.ruler !=
+                    one_domain->year.ruler ||
+                !contains(one_view->summary,
+                          "第2宫") ||
+                !contains(one_view->summary,
+                          "年度 " +
+                              period_text(
+                                  one_domain->year)) ||
+                std::abs(one_view->age_years - 1.0) >
+                    1e-9) {
+                std::fprintf(
+                    stderr,
+                    "profection view one-year: %s\n",
+                    one_view
+                        ? "field mismatch"
+                        : one_view.error().c_str());
+                ++failures;
+            }
+            const auto wrap12 =
+                qizheng::app::
+                    make_western_profection_view_model(
+                        chart,
+                        natal_jd +
+                            12.0 * birth->year_days);
+            if (!wrap12 ||
+                wrap12->completed_years != 12 ||
+                wrap12->year.house != 1) {
+                std::fputs(
+                    "profection view 12-year wrap mismatch\n",
+                    stderr);
+                ++failures;
+            }
+            const auto cycle13 =
+                qizheng::app::
+                    make_western_profection_view_model(
+                        chart,
+                        natal_jd +
+                            13.0 * birth->year_days);
+            if (!cycle13 ||
+                cycle13->completed_years != 13 ||
+                cycle13->year.house != 2) {
+                std::fputs(
+                    "profection view 13-year cycle mismatch\n",
+                    stderr);
+                ++failures;
+            }
+            qizheng::western::ProfectionOptions alt;
+            alt.division =
+                qizheng::western::ProfectionDivision::
+                    ThirteenEqual;
+            alt.direction =
+                qizheng::western::ProfectionDirection::
+                    Converse;
+            const double alt_jd =
+                natal_jd +
+                0.9 * birth->year_days;
+            const auto alt_domain =
+                qizheng::western::profection_at(
+                    chart, alt_jd, alt);
+            const auto alt_view =
+                qizheng::app::
+                    make_western_profection_view_model(
+                        chart, alt_jd, alt);
+            if (!alt_domain || !alt_view ||
+                !alt_view->thirteen_division ||
+                !alt_view->converse ||
+                alt_view->month_index !=
+                    alt_domain->month_index ||
+                alt_view->day_index !=
+                    alt_domain->day_index ||
+                alt_view->hour_index !=
+                    alt_domain->hour_index ||
+                alt_view->year.sign !=
+                    alt_domain->year.sign ||
+                alt_view->month.sign !=
+                    alt_domain->month.sign ||
+                alt_view->day.sign !=
+                    alt_domain->day.sign ||
+                alt_view->hour.sign !=
+                    alt_domain->hour.sign) {
+                std::fprintf(
+                    stderr,
+                    "profection view alt: %s\n",
+                    alt_view
+                        ? "field mismatch"
+                        : alt_view.error().c_str());
+                ++failures;
+            }
+            if (qizheng::app::
+                    make_western_profection_view_model(
+                        chart,
+                        natal_jd -
+                            birth->year_days)) {
+                std::puts(
+                    "profection view accepted target before "
+                    "birth");
+                ++failures;
+            }
+            qizheng::western::ProfectionOptions bad;
+            bad.year_days = 0.0;
+            if (qizheng::app::
+                    make_western_profection_view_model(
+                        chart, natal_jd, bad)) {
+                std::puts(
+                    "profection view accepted zero year_days");
+                ++failures;
+            }
+            auto bad_ascendant = chart;
+            bad_ascendant.angles.ascendant_deg =
+                std::nan("");
+            if (qizheng::app::
+                    make_western_profection_view_model(
+                        bad_ascendant, natal_jd)) {
+                std::puts(
+                    "profection view accepted non-finite "
+                    "ascendant");
+                ++failures;
+            }
+        }
+    }
+    {
         const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
         const qizheng::app::PageViewport viewport =
             qizheng::app::fit_page_viewport(area.width, area.height);

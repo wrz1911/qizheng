@@ -1436,6 +1436,18 @@ ctest --test-dir build-app --output-on-failure
   绘制或截图；app 测试覆盖出生/1 岁/节点主周期/越界/非法 `max_level`/
   `max_level=4`；真实 LAP 验证初始与目标注入后的状态；见
   [ADR-0322](docs/adr/0322-app-firdaria-view-lap-state.md)；
+- 已实现应用小限视图模型与 LAP 语义状态：新增
+  `WesternProfectionViewModel` 与
+  `make_western_profection_view_model(chart, target_jd_tdb, options)`
+  （`app/src/western_view_model.hpp/.cpp`），以默认 `ProfectionOptions`
+  （十二等分、顺行、365.2422 天/年）调用 `profection_at` 生成目标时刻
+  年度/月度/日度/时度小限摘要与 12 年表；`ShellViews` 追加
+  `profection`；`main.cpp` 在初始视图（星盘时刻，年龄 0）与每次输入
+  重建（共享目标时刻，留空取星盘时刻）时构建，目标早于本命或计算失败
+  时置空；LAP 新增只读 `state.profection` 与 `state.profection_years`；
+  不改变页面、盘种、布局、绘制或截图；app 测试覆盖出生/1 年/12 年循环/
+  十三等分+逆行/错误路径；真实 LAP 验证初始与目标注入后的状态；见
+  [ADR-0323](docs/adr/0323-app-profection-view-lap-state.md)；
 - 已实现西洋宫制 Sripati：`HouseSystem` 末尾追加 `Sripati`；
   `house_cusps` 复用内部 Porphyry 宫头辅助，再取相邻 Porphyry 宫头沿
   顺行黄道弧的中点作为 Sripati 宫头
@@ -2766,11 +2778,14 @@ ctest --test-dir build-app --output-on-failure
   ADR-0322 接入（`state.firdaria`/`state.firdaria_periods`，不改变
   视觉），页面未接入；仍无第五层及以上细分；
 - 西洋小限已有独立领域 API（ADR-0162、ADR-0168、ADR-0205、ADR-0209、
-  ADR-0278、ADR-0282、ADR-0302、ADR-0308）：年度/月度/每月份十二或十三等分日度、
+  ADR-0278、ADR-0282、ADR-0302、ADR-0308；应用视图见 ADR-0323）：
+  年度/月度/每月份十二或十三等分日度、
   每等分日再等分的十二/十三等分时度、可选起点、顺/逆方向，以及独立的
   太阳返照年/太阳 30° 月（月制可选太阳 30° 推进或实际返照年等分
   十二月/十三月）、固定月长（28 天）连续
-  月与固定日长（一日一宫）连续日入口；尚未接入应用盘面或 LAP，其他
+  月与固定日长（一日一宫）连续日入口；应用小限视图模型与只读 LAP
+  语义状态由 ADR-0323 接入（`state.profection`/`state.profection_years`，
+  不改变视觉），页面尚未接入，其他
   历史日度法与其他年/月制未实现；中世纪连续度数小限另见 ADR-0198，
   精确推进相位搜索由 ADR-0238 提供，整盘旋转点列表由 ADR-0239 提供，
   上升/中天精确相位搜索由 ADR-0240 提供，福点/精神点精确相位搜索由
@@ -3074,6 +3089,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用小限视图与 LAP 语义状态（2026-12-27，已实现）**：
+  缺口第 12 域记“小限未接入盘面或 LAP”。本轮沿用 ADR-0322 的做法只做
+  语义接入：`app/src/western_view_model.hpp/.cpp` 新增
+  `WesternProfectionViewModel` 与 `make_western_profection_view_model`，
+  以默认 `ProfectionOptions`（十二等分、顺行、365.2422 天/年）调用
+  `profection_at` 求目标时刻年度/月度/日度/时度小限摘要与 12 年表
+  （每年取中点调用 `profection_at`）；`ShellViews` 追加 `profection`，
+  `main.cpp` 在初始视图与每次输入重建时构建（目标时刻复用共享
+  `input.target_time`，留空取星盘时刻），目标早于本命/计算失败时视图
+  为空；LAP 新增只读 `state.profection` 与 `state.profection_years`；
+  不改页面、盘种或布局。验证：app 测试核对出生（四层第1宫与摘要、
+  12 年表逐项独立拼装）、1 岁（年度第2宫）、12/13 年周期、十三等分+
+  逆行的字段一致、早于本命/零年长/非有限上升错误；真实 LAP 初始读得
+  `目标 0.000 岁 · 年度 第1宫 狮子 太阳 · 月度 第1宫 狮子 太阳 · 日度 第1宫 狮子 太阳 · 时度 第1宫 狮子 太阳`，
+  注入 `2027-06-01T12:00:00` 后为
+  `目标 1.526 岁 · 年度 第2宫 处女 水星 · 月度 第8宫 双鱼 木星 · 日度 第11宫 双子 水星 · 时度 第8宫 双鱼 木星`；
+  三套构建零告警、CTest 19/19、20/20、20/20、LAP 通过、文档链接无缺失。
+  见 [ADR-0323](docs/adr/0323-app-profection-view-lap-state.md)。
 - **应用法达视图与 LAP 语义状态（2026-12-27，已实现）**：
   缺口第 11 域记“法达未接入盘面或 LAP”。本轮按“界面视觉细节需人工
   配合”的约束只做语义接入：`app/src/western_view_model.hpp/.cpp` 新增
