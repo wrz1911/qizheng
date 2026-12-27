@@ -35741,6 +35741,261 @@ int main() {
     }
 
 
+
+    {
+        using qizheng::Body;
+        using qizheng::western::ClassicalRuler;
+        using qizheng::western::DecennialsOptions;
+        using qizheng::western::DecennialsSubdivision;
+
+        const qizheng::western::ChartRequest request{
+            kStubBaseJd, kStubBaseJd, kStubBaseJd,
+            qizheng::GeoLocation{0.0, 0.0}};
+        constexpr std::array<Body, 10> kBodies = {
+            Body::Sun,     Body::Moon,   Body::Mercury,
+            Body::Venus,   Body::Mars,   Body::Jupiter,
+            Body::Saturn,  Body::Uranus, Body::Neptune,
+            Body::Pluto,
+        };
+        constexpr std::array<double, 7> kLongitudes = {
+            0.0, 200.0, 30.0, 60.0, 90.0, 120.0, 300.0,
+        };
+        qizheng::western::Chart chart{
+            request,
+            qizheng::EarthOrientation{
+                0.0, 0.0, 23.4392911},
+            qizheng::western::Angles{},
+            qizheng::western::HouseCusps{}, {}, {}};
+        for (std::size_t index = 0;
+             index < kBodies.size(); ++index) {
+            chart.bodies[index].body = kBodies[index];
+        }
+        for (std::size_t index = 0;
+             index < kLongitudes.size(); ++index) {
+            chart.bodies[index].ecliptic.longitude_deg =
+                kLongitudes[index];
+            chart.bodies[index].ecliptic.latitude_deg = 0.0;
+        }
+        constexpr double kMonthDays = 30.0;
+        constexpr std::array<ClassicalRuler, 7>
+            kSequence = {
+                ClassicalRuler::Sun,
+                ClassicalRuler::Mercury,
+                ClassicalRuler::Venus,
+                ClassicalRuler::Mars,
+                ClassicalRuler::Jupiter,
+                ClassicalRuler::Moon,
+                ClassicalRuler::Saturn,
+            };
+        const auto minor_months =
+            [](ClassicalRuler ruler) -> double {
+            switch (ruler) {
+                case ClassicalRuler::Sun: return 19.0;
+                case ClassicalRuler::Moon: return 25.0;
+                case ClassicalRuler::Mercury: return 20.0;
+                case ClassicalRuler::Venus: return 8.0;
+                case ClassicalRuler::Mars: return 15.0;
+                case ClassicalRuler::Jupiter: return 12.0;
+                case ClassicalRuler::Saturn: return 30.0;
+            }
+            return 0.0;
+        };
+
+        DecennialsOptions day_cycle;
+        day_cycle.max_level = 3;
+        day_cycle.subdivision =
+            DecennialsSubdivision::DayCycle;
+        const auto cycle_set =
+            qizheng::western::decennials(
+                chart, 40.0, day_cycle);
+        if (!cycle_set) {
+            std::fprintf(stderr,
+                         "decennials day cycle: %s\n",
+                         cycle_set.error().c_str());
+            ++failures;
+        } else if (
+            cycle_set->subdivision !=
+                DecennialsSubdivision::DayCycle ||
+            cycle_set->max_level != 3 ||
+            cycle_set->periods.empty() ||
+            cycle_set->periods[0].children.size() != 7) {
+            std::puts(
+                "decennials day cycle header mismatch");
+            ++failures;
+        } else {
+            const auto& major =
+                cycle_set->periods[0];
+            bool day_ok = true;
+            // L2 仍为各曜小年月数 × 月长。
+            for (std::size_t index = 0;
+                 index < major.children.size();
+                 ++index) {
+                const auto& l2 =
+                    major.children[index];
+                if (l2.level != 2 ||
+                    l2.ruler != kSequence[index] ||
+                    !near_abs(
+                        l2.end_jd_tdb -
+                            l2.start_jd_tdb,
+                        minor_months(l2.ruler) *
+                            kMonthDays,
+                        1e-9)) {
+                    day_ok = false;
+                }
+            }
+            // 首个 L2（太阳 19 月 = 570 天）：4 个完整 129 天周期
+            // （28 个子周期）加 19+20+8+7（末项截断到 54 天）。
+            const auto& first_l2 = major.children[0];
+            if (first_l2.children.size() != 32) {
+                day_ok = false;
+            } else {
+                constexpr std::array<double, 7>
+                    kDayLengths = {
+                        19.0, 20.0, 8.0, 15.0,
+                        12.0, 25.0, 30.0,
+                    };
+                double total = 0.0;
+                for (std::size_t index = 0;
+                     index < first_l2.children.size();
+                     ++index) {
+                    const auto& l3 =
+                        first_l2.children[index];
+                    const ClassicalRuler
+                        expected_ruler =
+                            kSequence[index % 7];
+                    const double expected_length =
+                        index + 1 ==
+                                first_l2.children.size()
+                            ? 7.0
+                            : kDayLengths[index % 7];
+                    if (l3.level != 3 ||
+                        l3.ruler != expected_ruler ||
+                        !near_abs(
+                            l3.end_jd_tdb -
+                                l3.start_jd_tdb,
+                            expected_length, 1e-9) ||
+                        !near_abs(l3.start_jd_tdb,
+                                  first_l2.start_jd_tdb +
+                                      total,
+                                  1e-9)) {
+                        day_ok = false;
+                    }
+                    total += expected_length;
+                }
+                if (!near_abs(total, 570.0, 1e-9)) {
+                    day_ok = false;
+                }
+            }
+            if (!day_ok) {
+                std::puts(
+                    "decennials day cycle mismatch");
+                ++failures;
+            }
+        }
+
+        DecennialsOptions proportional;
+        proportional.max_level = 3;
+        const auto default_set =
+            qizheng::western::decennials(
+                chart, 40.0, proportional);
+        if (!default_set ||
+            default_set->subdivision !=
+                DecennialsSubdivision::Proportional) {
+            std::fprintf(
+                stderr,
+                "decennials proportional echo: %s\n",
+                default_set
+                    ? "misclassified"
+                    : default_set.error().c_str());
+            ++failures;
+        } else {
+            const auto& first_l2 =
+                default_set->periods[0].children[0];
+            if (first_l2.children.size() != 7 ||
+                !near_abs(
+                    first_l2.children[0].end_jd_tdb -
+                        first_l2.children[0].start_jd_tdb,
+                    570.0 * 19.0 / 129.0, 1e-9)) {
+                std::puts(
+                    "decennials proportional default mismatch");
+                ++failures;
+            }
+        }
+
+        // DayCycle 的 L4：每个 L3 从自身主星起按小年天数再分，
+        // 首个 L4 子周期等于 L3 长度（通常为单个子周期）。
+        DecennialsOptions day_four;
+        day_four.max_level = 4;
+        day_four.subdivision =
+            DecennialsSubdivision::DayCycle;
+        const auto four_set =
+            qizheng::western::decennials(
+                chart, 15.0, day_four);
+        if (!four_set) {
+            std::fprintf(stderr,
+                         "decennials day L4: %s\n",
+                         four_set.error().c_str());
+            ++failures;
+        } else {
+            bool l4_ok = true;
+            std::size_t l3_count = 0;
+            for (const auto& l1 : four_set->periods) {
+                for (const auto& l2 : l1.children) {
+                    for (const auto& l3 :
+                         l2.children) {
+                        ++l3_count;
+                        if (l3.children.size() != 1) {
+                            l4_ok = false;
+                            continue;
+                        }
+                        const auto& l4 =
+                            l3.children[0];
+                        if (l4.level != 4 ||
+                            l4.ruler != l3.ruler ||
+                            !near_abs(
+                                l4.start_jd_tdb,
+                                l3.start_jd_tdb, 1e-9) ||
+                            !near_abs(l4.end_jd_tdb,
+                                      l3.end_jd_tdb, 1e-9)) {
+                            l4_ok = false;
+                        }
+                    }
+                }
+            }
+            if (!l4_ok || l3_count == 0) {
+                std::puts(
+                    "decennials day cycle L4 mismatch");
+                ++failures;
+            }
+        }
+
+        DecennialsOptions invalid_subdivision;
+        invalid_subdivision.subdivision =
+            static_cast<DecennialsSubdivision>(9);
+        failures += expect_error(
+            "decennials invalid subdivision",
+            qizheng::western::decennials(
+                chart, 20.0,
+                invalid_subdivision));
+        if (qizheng::western::
+                decennials_subdivision_name(
+                    DecennialsSubdivision::Proportional) !=
+                "按小年比例" ||
+            qizheng::western::
+                decennials_subdivision_name(
+                    DecennialsSubdivision::DayCycle) !=
+                "129 天周期" ||
+            !qizheng::western::
+                decennials_subdivision_name(
+                    static_cast<
+                        DecennialsSubdivision>(9))
+                 .empty()) {
+            std::puts(
+                "decennials subdivision name mismatch");
+            ++failures;
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

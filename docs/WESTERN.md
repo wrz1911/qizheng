@@ -1374,10 +1374,19 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
   太阳 19、月亮 25、水星 20、金星 8、火星 15、木星 12、土星 30，合计
   129 个月；最后一个 L1 与其子周期截断到
   `end = start + span_years × year_days`；
-- `max_level` 为 3 或 4 时继续递归细分：每个 L2/L3 从父周期主星起按同一
-  `sequence` 循环七个子周期，标称长度 = 父周期标称长度 × 该曜小年 / 129
-  （七份之和等于父标称长度）；L2 的标称长度仍为各曜小年月数；实际子周期
-  截断到父周期实际终点与分析终点中较早者；
+- `max_level` 为 3 或 4 时继续递归细分：默认 `subdivision =
+  DecennialsSubdivision::Proportional`（按小年比例）：每个 L2/L3 从父周期
+  主星起按同一 `sequence` 循环七个子周期，标称长度 = 父周期标称长度 ×
+  该曜小年 / 129（七份之和等于父标称长度）；L2 的标称长度仍为各曜小年
+  月数；实际子周期截断到父周期实际终点与分析终点中较早者；
+- `DecennialsSubdivision::DayCycle`（重复 129 天周期）时，L1/L2 不变，
+  L3/L4 的每个子周期标称长度 = 其主星的“小年天数”（太阳 19、月亮 25、
+  水星 20、金星 8、火星 15、木星 12、土星 30，合计 129 天），从父周期
+  主星起按同一 `sequence` 循环到父周期终点，末项截断；每个 L2/L3 的
+  子周期数可超过 7（上限保护 1000）；L4 按同一规则再分，通常为单个等于
+  L3 区间的子周期；非法 `subdivision` 返回错误；
+  `decennials_subdivision_name` 返回“按小年比例”“129 天周期”，未知枚举
+  为空；结果 `DecennialsSet::subdivision` 回显本次采用的方式；
 - `DecennialsOptions::max_level` 接受 1..4（1 只 L1；2 加 L2，默认；3/4
   再加 L3/L4）；`first_ruler` 为 `std::optional<ClassicalRuler>`，默认
   `std::nullopt` 按 `start_rule` 推导，给出时以该七古典主星为序列第一位
@@ -1386,19 +1395,21 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
   位于上升度之后的行星时报错；`day_chart` 仍按太阳高度判定并回显。结果
   `DecennialsSet` 保存 `day_chart`、`first_ruler`、`start_rule` 回显、
   七项 `sequence` 与以 `DecennialsPeriod` 为根的 L1，`children` 保存下一层；
-  相邻周期左闭右开；
+  相邻周期左闭右开；`DecennialsSet` 还回显 `affliction` 相关结果与
+  `subdivision`；
 - 预计主周期数超过 10000 时返回错误，避免极大但有限的跨度导致无界循环；
   缺曜、黄经未定、并列、地点或地球定向无效也显式报错；
 - 不调用星历、不修改 `Chart`、既有相位表、盘种、界面或 LAP；不包含
   其他起算规则、其他受克定义（凶宫落位、落陷/失势、逆行、焦伤以外的
   条件等）与“另一光体也受克再取上升之后行星”的连锁、其他固定序列、
-  L3/L4 的“重复 129 天周期”变体、民用历月或太阳年换算、其他月制或
-  小年表、解释文本、盘面显示或搜索。见
+  L1/L2 的日周期变体、民用历月或太阳年换算、其他月制或小年表、解释
+  文本、盘面显示或搜索。见
   [ADR-0170](adr/0170-western-decennials.md)、
   [ADR-0256](adr/0256-western-decennials-l3-l4.md)、
   [ADR-0259](adr/0259-western-decennials-explicit-start-ruler.md)、
-  [ADR-0262](adr/0262-western-decennials-start-rules.md) 与
-  [ADR-0296](adr/0296-western-decennials-sect-light-affliction.md)。
+  [ADR-0262](adr/0262-western-decennials-start-rules.md)、
+  [ADR-0296](adr/0296-western-decennials-sect-light-affliction.md) 与
+  [ADR-0300](adr/0300-western-decennials-day-cycle-subdivision.md)。
 
 ### 古典尊贵（Essential Dignities）
 
@@ -4428,6 +4439,13 @@ const qizheng::western::Chart marks_a =
     `first_ruler` 冲突报错；名称表 6 项与默认规则 `sect_light_afflicted`
     为 false；真实 DE440s 独立重算三项受克判据后核对 `first_ruler` 与
     `sect_light_afflicted`。
+  - 129 天周期细分（ADR-0300）：日生桩盘首个 L2（太阳 19 月 = 570 天）
+    在 `DayCycle` 下为 4 个完整 129 天周期（28 个：19/20/8/15/12/25/30
+    循环）加 19/20/8/7（末项火星截断），逐项核对主星/起止/长度与合计；
+    默认 `Proportional` 仍为 7 个子周期且回显；`max_level=4` 时每个 L3
+    恰有一个等于 L3 区间的 L4 子周期；非法 `subdivision` 报错与名称表；
+    真实 DE440s 30 年、`max_level=3` 核对每个 L2 的 L3 循环/长度/
+    截断/末尾等于 L2 终点且至少一个 L2 超过 7 个子周期。
 - 古典尊贵（ADR-0163）：
   - 桩盘核对 12 星座的庙、旺、陷、弱，七古典行星顺序、名称与未知
     枚举空名称；以太阳几何高度区分昼夜，核对两套三分主星体系、
@@ -5146,12 +5164,14 @@ const qizheng::western::Chart marks_a =
   现有相位表、盘面或 LAP；不包含 lot 自动枚举、其他同宫变体、其他小年表
   或解释文本；
 - 希腊十年已有独立领域 API（ADR-0170、ADR-0256、ADR-0259、ADR-0262、
-  ADR-0296）：由本命七曜与太阳高度判定的昼夜/黄经序列、129 个月 L1、
-  L2 小年月数、L3/L4 按小年比例递归再分、起算主星推导（`start_rule`：
-  宗派光体、另一光体、上升之后行星、上升主星/首年小限主星、受克时改用
-  另一光体）与显式 `first_ruler`、末段截断、360 天或自定义分配年；尚未
-  接入盘面或 LAP；不包含其他起算规则、其他受克定义与连锁、重复 129 天
-  周期变体、民用历月/太阳年换算、其他小年表或解释文本；
+  ADR-0296、ADR-0300）：由本命七曜与太阳高度判定的昼夜/黄经序列、
+  129 个月 L1、L2 小年月数、L3/L4 按小年比例递归再分（默认）或
+  `DecennialsSubdivision::DayCycle` 的重复 129 天周期细分、起算主星推导
+  （`start_rule`：宗派光体、另一光体、上升之后行星、上升主星/首年小限
+  主星、受克时改用另一光体）与显式 `first_ruler`、末段截断、360 天或
+  自定义分配年；尚未接入盘面或 LAP；不包含其他起算规则、其他受克定义
+  与连锁、L1/L2 的日周期变体、民用历月/太阳年换算、其他小年表或解释
+  文本；
 - 古典尊贵已有独立领域 API（ADR-0163）：七曜的庙、旺、三分、界、
   十度与陷、弱，三分/界体系可显式选择；太阳附近状态另有独立领域 API
   （ADR-0217：日核/焦伤/光束下/无，默认阈值 17′/8°30′/17°，可覆盖）；

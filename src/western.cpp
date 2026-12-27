@@ -8814,6 +8814,17 @@ std::string_view decennials_start_rule_name(
     return std::string_view{};
 }
 
+std::string_view decennials_subdivision_name(
+    DecennialsSubdivision subdivision) noexcept {
+    switch (subdivision) {
+        case DecennialsSubdivision::Proportional:
+            return "按小年比例";
+        case DecennialsSubdivision::DayCycle:
+            return "129 天周期";
+    }
+    return std::string_view{};
+}
+
 std::expected<DecennialsSet, std::string>
 decennials(const Chart& chart,
            double span_years,
@@ -8858,6 +8869,13 @@ decennials(const Chart& chart,
         return std::unexpected(
             "decennials affliction solar beams orb must "
             "be finite and in [0, 180) degrees");
+    }
+    if (options.subdivision !=
+            DecennialsSubdivision::Proportional &&
+        options.subdivision !=
+            DecennialsSubdivision::DayCycle) {
+        return std::unexpected(
+            "decennials subdivision is invalid");
     }
     if (!std::isfinite(chart.request.jd_tdb)) {
         return std::unexpected(
@@ -9200,6 +9218,7 @@ decennials(const Chart& chart,
     result.start_rule = effective_rule;
     result.sect_light_afflicted =
         sect_light_afflicted;
+    result.subdivision = options.subdivision;
     result.sequence[0] = result.first_ruler;
     for (std::size_t index = 0;
          index < ordered.size(); ++index) {
@@ -9212,8 +9231,10 @@ decennials(const Chart& chart,
 
     // 递归生成下级周期：每级都从父周期的主星起按同一序列轮转。
     // L2 的标称长度仍取各曜小年月数（与旧实现逐位一致）；
-    // L3/L4 把父周期的标称长度按小年/129 的比例再分配给七个子周期，
-    // 七份之和等于父周期标称长度。实际子周期截断到父周期的实际终点。
+    // 默认 L3/L4 把父周期的标称长度按小年/129 的比例再分配给七个
+    // 子周期；`DayCycle` 则把各曜小年按“天数”分配（19/25/20/8/15/
+    // 12/30 天，一周期 129 天）循环到父周期终点。实际子周期截断到
+    // 父周期的实际终点。
     const auto sequence_position =
         [&result](ClassicalRuler ruler) -> std::size_t {
         for (std::size_t index = 0; index < 7; ++index) {
@@ -9233,9 +9254,17 @@ decennials(const Chart& chart,
         }
         const std::size_t sequence_start =
             sequence_position(parent.ruler);
+        const bool day_cycle =
+            child_level >= 3 &&
+            options.subdivision ==
+                DecennialsSubdivision::DayCycle;
+        const std::size_t child_limit =
+            day_cycle ? std::size_t{1000}
+                      : std::size_t{7};
         double child_cursor = parent.start_jd_tdb;
         for (std::size_t offset = 0;
-             offset < 7 && child_cursor < parent.end_jd_tdb;
+             offset < child_limit &&
+             child_cursor < parent.end_jd_tdb;
              ++offset) {
             const ClassicalRuler child_ruler =
                 result.sequence[
@@ -9245,10 +9274,13 @@ decennials(const Chart& chart,
                     [static_cast<std::size_t>(
                         child_ruler)];
             const double child_nominal_days =
-                child_level == 2
-                    ? minor_months * month_days
-                    : parent_nominal_days *
-                          minor_months / kMajorMonths;
+                day_cycle
+                    ? minor_months
+                    : child_level == 2
+                          ? minor_months * month_days
+                          : parent_nominal_days *
+                                minor_months /
+                                kMajorMonths;
             const double child_end = std::min(
                 child_cursor + child_nominal_days,
                 parent.end_jd_tdb);

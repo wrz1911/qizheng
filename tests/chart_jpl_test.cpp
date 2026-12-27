@@ -12116,6 +12116,120 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::ClassicalRuler;
+                    using qizheng::western::DecennialsOptions;
+                    using qizheng::western::DecennialsSubdivision;
+                    DecennialsOptions cycle;
+                    cycle.max_level = 3;
+                    cycle.subdivision =
+                        DecennialsSubdivision::DayCycle;
+                    const auto cycle_set =
+                        qizheng::western::decennials(
+                            *natal, 30.0, cycle);
+                    if (!cycle_set) {
+                        std::fprintf(
+                            stderr,
+                            "western decennials day cycle: %s\n",
+                            cycle_set.error().c_str());
+                        ++failures;
+                    } else {
+                        const auto minor_days =
+                            [](ClassicalRuler ruler) -> double {
+                            switch (ruler) {
+                                case ClassicalRuler::Sun:
+                                    return 19.0;
+                                case ClassicalRuler::Moon:
+                                    return 25.0;
+                                case ClassicalRuler::Mercury:
+                                    return 20.0;
+                                case ClassicalRuler::Venus:
+                                    return 8.0;
+                                case ClassicalRuler::Mars:
+                                    return 15.0;
+                                case ClassicalRuler::Jupiter:
+                                    return 12.0;
+                                case ClassicalRuler::Saturn:
+                                    return 30.0;
+                            }
+                            return 0.0;
+                        };
+                        bool ok =
+                            cycle_set->subdivision ==
+                                DecennialsSubdivision::DayCycle &&
+                            cycle_set->max_level == 3 &&
+                            !cycle_set->periods.empty();
+                        std::size_t long_l2 = 0;
+                        for (const auto& l1 :
+                             cycle_set->periods) {
+                            for (const auto& l2 :
+                                 l1.children) {
+                                if (l2.children.size() > 7) {
+                                    ++long_l2;
+                                }
+                                std::size_t sequence_position = 0;
+                                for (std::size_t index = 0;
+                                     index < 7; ++index) {
+                                    if (cycle_set->sequence[index] ==
+                                        l2.ruler) {
+                                        sequence_position = index;
+                                    }
+                                }
+                                double cursor =
+                                    l2.start_jd_tdb;
+                                for (std::size_t index = 0;
+                                     index < l2.children.size();
+                                     ++index) {
+                                    const auto& l3 =
+                                        l2.children[index];
+                                    const ClassicalRuler
+                                        expected =
+                                            cycle_set->sequence[
+                                                (sequence_position +
+                                                 index) % 7];
+                                    const double nominal =
+                                        minor_days(expected);
+                                    const bool last =
+                                        index + 1 ==
+                                        l2.children.size();
+                                    const double expected_end =
+                                        std::min(cursor + nominal,
+                                                 l2.end_jd_tdb);
+                                    if (l3.level != 3 ||
+                                        l3.ruler != expected ||
+                                        !near(l3.start_jd_tdb,
+                                              cursor, 1e-9) ||
+                                        !near(l3.end_jd_tdb -
+                                                  l3.start_jd_tdb,
+                                              last
+                                                  ? expected_end -
+                                                        cursor
+                                                  : nominal,
+                                              1e-9) ||
+                                        !last ==
+                                            (l3.end_jd_tdb <
+                                             cursor + nominal -
+                                                 1e-6)) {
+                                        ok = false;
+                                    }
+                                    cursor = l3.end_jd_tdb;
+                                }
+                                if (l2.children.empty() ||
+                                    !near(l2.children.back()
+                                              .end_jd_tdb,
+                                          l2.end_jd_tdb, 1e-9)) {
+                                    ok = false;
+                                }
+                            }
+                        }
+                        if (!ok || long_l2 == 0) {
+                            std::puts(
+                                "western decennials day cycle "
+                                "mismatch");
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     using qizheng::western::
                         AstrocartographyLineKind;
                     using qizheng::western::

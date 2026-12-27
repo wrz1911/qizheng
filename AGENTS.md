@@ -1469,6 +1469,20 @@ ctest --test-dir build-app --output-on-failure
   不修改 `Chart`、既有规则、盘种、界面或 LAP；桩测试与真实 DE440s
   独立重算受克判据；见
   [ADR-0296](docs/adr/0296-western-decennials-sect-light-affliction.md)；
+- 已实现西洋希腊十年 L3/L4 的“重复 129 天周期”细分变体：新增
+  `DecennialsSubdivision { Proportional, DayCycle }`、
+  `decennials_subdivision_name`（“按小年比例”“129 天周期”）、
+  `DecennialsOptions::subdivision`（默认 Proportional）与
+  `DecennialsSet::subdivision` 回显；`DayCycle` 时 L1/L2 不变，L3/L4
+  子周期标称长度 = 各曜小年天数（太阳 19、月亮 25、水星 20、金星 8、
+  火星 15、木星 12、土星 30，合计 129 天），从父周期主星起按同一
+  `sequence` 循环到父周期终点、末项截断（子周期数可超过 7，上限保护
+  1000）；L4 按同规则再分，通常为单个等于 L3 区间的子周期；默认
+  Proportional 与既有结果不变；非法 `subdivision` 报错；不调用星历、
+  不修改 `Chart`、既有规则、盘种、界面或 LAP；桩测试（首个 L2 570 天
+  → 32 个 L3：4 完整周期 + 19/20/8/7，默认 7 子周期，L4 单子周期，
+  非法枚举与名称）与真实 DE440s 30 年 `max_level=3` 结构核对；见
+  [ADR-0300](docs/adr/0300-western-decennials-day-cycle-subdivision.md)；
 - 已实现西洋相位格局（Aspect Patterns）基础领域：新增
   `AspectPatternKind`、`AspectPattern`、`AspectPatternOptions`、
   `AspectPatternSet`、`aspect_patterns` 与 `aspect_pattern_name`；实现
@@ -2473,13 +2487,15 @@ ctest --test-dir build-app --output-on-failure
   尚未接入 `Chart`、现有相位表、盘面或 LAP；不包含 lot 自动枚举、其他
   同宫变体、其他小年表或解释文本；
 - 西洋希腊十年已有独立领域 API（ADR-0170、ADR-0256、ADR-0259、ADR-0262、
-  ADR-0296）：由本命七曜与太阳高度判定的昼夜/黄经序列、129 个月 L1、
-  L2 小年月数、L3/L4 按小年比例递归再分、末段截断与 360 天或自定义
-  分配年、显式起算主星 `first_ruler` 与 `start_rule` 自动推导（另一光体/
-  上升之后行星/上升主星/受克时改用另一光体）；受克判据由
-  `DecennialsAfflictionOptions` 配置、结果 `sect_light_afflicted` 回显；
-  尚未接入盘面或 LAP；不包含其他起算规则、其他受克定义与连锁、重复
-  129 天周期变体、民用历月/太阳年换算、其他小年表或解释文本；
+  ADR-0296、ADR-0300）：由本命七曜与太阳高度判定的昼夜/黄经序列、
+  129 个月 L1、L2 小年月数、L3/L4 按小年比例递归再分（默认）或
+  `DecennialsSubdivision::DayCycle` 重复 129 天周期细分、末段截断与
+  360 天或自定义分配年、显式起算主星 `first_ruler` 与 `start_rule`
+  自动推导（另一光体/上升之后行星/上升主星/受克时改用另一光体）；
+  受克判据由 `DecennialsAfflictionOptions` 配置、结果
+  `sect_light_afflicted` 与 `subdivision` 回显；尚未接入盘面或 LAP；
+  不包含其他起算规则、其他受克定义与连锁、L1/L2 日周期变体、民用历月/
+  太阳年换算、其他小年表或解释文本；
 - 西洋相位格局已有独立领域 API（ADR-0171、ADR-0182、ADR-0184、
   ADR-0186、ADR-0288、ADR-0293、ADR-0297）：十曜黄经上的大三角、T 三角、
   大十字、Yod、风筝、神秘矩形、同星座星群、摇篮、大六合、六合链、小三角、
@@ -2730,6 +2746,18 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋希腊十年 L3/L4“重复 129 天周期”细分变体（2026-12-27，已实现）**：
+  缺口第 15 域仍记“重复 129 天周期变体”。公开整理（Astrobot.chat
+  Decennials 条目：“each sub-period can be divided again, either
+  proportionally by the minor years or by a repeating 129-day planetary
+  cycle”）与各曜小年月数合计 129 的公开数据；本轮把第三/四级细分独立
+  成显式选项：`DayCycle` 下子周期长度 = 各曜小年天数（19/25/20/8/15/
+  12/30 天）并按序列循环到父周期终点，末项截断；L4 通常退化为单个
+  等于 L3 区间的子周期（已文档说明）。验证：桩盘 570 天 L2 → 32 个 L3、
+  默认比例不变、L4 单子周期、非法枚举与名称；真实 DE440s 30 年结构
+  核对；三套构建零告警、CTest 19/19、20/20、20/20、LAP 通过、文档链接
+  无缺失。见
+  [ADR-0300](docs/adr/0300-western-decennials-day-cycle-subdivision.md)。
 - **ACG 本地成角时间窗（2026-12-27，已实现）**：
   缺口第 23 域 ACG 仍记“时间窗”未实现。本轮自行定义：对给定地点与
   TDB 时间范围，扫描十曜到达四角（中天/天底按地方时角 0°/180°、上升/
