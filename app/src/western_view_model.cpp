@@ -2356,6 +2356,55 @@ make_western_fixed_star_pair_phased_aspect_view_model(
     return view;
 }
 
+std::expected<WesternFixedStarCuspPhasedAspectViewModel,
+              std::string>
+make_western_fixed_star_cusp_phased_aspect_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::FixedStarCuspPhasedAspectOptions& options) {
+    const auto set =
+        western::fixed_star_cusp_phased_aspects(
+            provider, chart, options);
+    if (!set) {
+        return std::unexpected(
+            "fixed star cusp phased aspect view: " +
+            set.error());
+    }
+    WesternFixedStarCuspPhasedAspectViewModel view;
+    view.aspects.reserve(set->aspects.size());
+    for (const auto& aspect : set->aspects) {
+        std::string text{
+            western::fixed_star_name(aspect.star)};
+        text += ' ';
+        text += western::aspect_name(aspect.kind);
+        text += " 第" +
+                std::to_string(
+                    static_cast<unsigned>(aspect.house)) +
+                "宫 ";
+        text += western::aspect_application_name(
+            aspect.application);
+        text += " 分离 " +
+                fixed(aspect.separation_deg, 3) +
+                "°";
+        text += " 容许 " +
+                fixed(aspect.orb_deg, 3) + "°";
+        view.aspects.push_back(std::move(text));
+    }
+    view.summary =
+        std::to_string(western::kFixedStarCount) +
+        " 颗固定恒星 · 12 宫头 · " +
+        std::to_string(view.aspects.size()) +
+        " 条入相出相相位";
+    for (std::size_t index = 0;
+         index < view.aspects.size(); ++index) {
+        if (index != 0) {
+            view.aspects_text += " · ";
+        }
+        view.aspects_text += view.aspects[index];
+    }
+    return view;
+}
+
 std::expected<WesternFixedStarRiseSetViewModel, std::string>
 make_western_fixed_star_rise_set_view_model(
     const EphemerisProvider& provider,

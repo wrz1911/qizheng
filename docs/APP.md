@@ -1742,6 +1742,17 @@ options)`，对 60 颗 BSC5 子集恒星两两（`first < second`）求最佳黄
 `WesternViewModel::fixed_star_pair_phased_aspects`，只供只读 LAP
 语义状态与测试使用，不改变页面、盘种或布局；不含恒星与盘点相位、
 宫头入相/出相或页面；
+`make_western_fixed_star_cusp_phased_aspect_view_model` 以默认
+`FixedStarCuspPhasedAspectOptions`（默认 `AspectOrbs` 五项主相位
+容许度）调用 `fixed_star_cusp_phased_aspects(provider, chart, options)`，
+对 60 颗 BSC5 子集恒星与十二宫宫头（1..12）求最佳黄经相位与入相/出相
+判定（恒星速度 ±0.5 天中心差分，宫头速度按本命宫制重算）；`summary`
+如 `60 颗固定恒星 · 12 宫头 · 236 条入相出相相位`，`aspects` 如
+`Adhara 冲相 第6宫 出相 分离 172.979° 容许 7.021°`，`aspects_text` 以
+` · ` 连接；主程序在本命视图初始构建与每次重建后写入
+`WesternViewModel::fixed_star_cusp_phased_aspects`，只供只读 LAP 语义
+状态与测试使用，不改变页面、盘种或布局；不含十曜/上升/中天/恒星之间
+相位、黄纬、落宫或页面；
 `make_western_fixed_star_rise_set_view_model` 对 60 颗 BSC5 子集恒星
 逐个调用 `fixed_star_rise_set_events(provider, star, start_jd_tdb,
 end_jd_tdb, location, options)`（默认 `RiseSetOptions{}`：恒星阈值
@@ -2139,6 +2150,12 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   LAP 读取 `state.fixed_star_pair_phased_aspects`（534 对）与
   `state.fixed_star_pair_phased_aspects_list`（首条 `Achernar 拱相
   Adhara 出相 分离 125.446° 容许 5.446°`）；
+- 同一测试以桩 provider 核对固定恒星与十二宫宫头入相/出相视图：独立
+  调用 `fixed_star_cusp_phased_aspects` 核对 `summary`、逐条文本与
+  `aspects_text`；`conjunction_deg = -1.0` 的非法选项返回错误；真实
+  LAP 读取 `state.fixed_star_cusp_phased_aspects`（236 条）与
+  `state.fixed_star_cusp_phased_aspects_list`（首条 `Adhara 冲相 第6宫
+  出相 分离 172.979° 容许 7.021°`）；
 - 同一测试以桩 provider 核对固定恒星每日升落与中天视图：60 颗恒星、
   本命前后各 0.5 天的 1 天窗口独立调用 `fixed_star_rise_set_events`，
   核对 `summary`、逐条事件文本与 `events_text`；`start == end` 返回
