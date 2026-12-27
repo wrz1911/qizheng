@@ -5,6 +5,8 @@
   `RiseSetOptions`、`RiseSetWindowState`、`RiseSetResult` 与
   `rise_set_events`；实现太阳、月球与水星至冥王星的升起、落下、上中天
   与下中天；不修改 `Chart`、既有盘种、界面或 LAP
+- 后续扩展：[ADR-0206](0206-western-fixed-star-rise-set.md) 增加固定恒星
+  每日升落/中天；共享内部升落核心，星体升落公开语义不变
 - 范围：`include/qizheng/planetary_hours.hpp`、
   `src/ephemeris/planetary_hours.cpp`、`tests/chart_jpl_test.cpp`、
   `docs/WESTERN.md`、`docs/THIRD-PARTY-GAP.md`、`README.md`、

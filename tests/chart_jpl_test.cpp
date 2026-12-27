@@ -167,6 +167,58 @@ std::expected<TestBodyPosition, std::string> test_solar_position(
         provider, qizheng::Body::Sun, jd_tdb, location);
 }
 
+struct TestStarPosition {
+    double altitude_deg = 0.0;
+    double hour_angle_deg = 0.0;
+    double declination_rad = 0.0;
+};
+
+std::expected<TestStarPosition, std::string> test_star_position(
+    const qizheng::EphemerisProvider& provider,
+    qizheng::western::FixedStar star, double jd_tdb,
+    const qizheng::GeoLocation& location) {
+    const auto star_position =
+        qizheng::western::fixed_star_position(
+            provider, star, jd_tdb);
+    if (!star_position) {
+        return std::unexpected(star_position.error());
+    }
+    const auto tt = qizheng::tt_jd_from_tdb(jd_tdb);
+    if (!tt) {
+        return std::unexpected(tt.error());
+    }
+    const auto ut1 = qizheng::ut1_jd_from_tdb(jd_tdb);
+    if (!ut1) {
+        return std::unexpected(ut1.error());
+    }
+    const auto orientation =
+        qizheng::earth_orientation(*ut1, *tt);
+    if (!orientation) {
+        return std::unexpected(orientation.error());
+    }
+    const double last =
+        qizheng::local_apparent_sidereal_time_deg(
+            orientation->gast_deg, location);
+    const double hour_angle_deg = std::remainder(
+        last - star_position->right_ascension_deg, 360.0);
+    const double hour_angle =
+        hour_angle_deg * std::numbers::pi / 180.0;
+    const double declination =
+        star_position->declination_deg *
+        std::numbers::pi / 180.0;
+    const double location_latitude =
+        location.latitude_deg * std::numbers::pi / 180.0;
+    const double altitude = std::asin(std::clamp(
+        std::sin(location_latitude) * std::sin(declination) +
+            std::cos(location_latitude) * std::cos(declination) *
+                std::cos(hour_angle),
+        -1.0, 1.0));
+    return TestStarPosition{
+        altitude * 180.0 / std::numbers::pi,
+        hour_angle_deg,
+        declination};
+}
+
 std::expected<double, std::string> test_solar_altitude_deg(
     const qizheng::EphemerisProvider& provider, double jd_tdb,
     const qizheng::GeoLocation& location) {
@@ -8932,6 +8984,267 @@ int main() {
                 ++failures;
             }
         }
+    }
+
+    {
+        using qizheng::western::FixedStar;
+        using qizheng::western::RiseSetEventKind;
+        using qizheng::western::RiseSetOptions;
+        using qizheng::western::RiseSetWindowState;
+
+        const qizheng::GeoLocation beijing{
+            39.9042, 116.4074};
+        const double window_start = kJd;
+        const double window_end = kJd + 3.0;
+        const auto validate_events =
+            [&](const auto& result, FixedStar star,
+                double threshold, const char* label) {
+                if (!result) {
+                    std::fprintf(
+                        stderr, "fixed star rise/set JPL %s: %s\n",
+                        label, result.error().c_str());
+                    ++failures;
+                    return;
+                }
+                std::array<int, 4> counts{};
+                bool valid =
+                    result->star == star &&
+                    near(result->start_jd_tdb,
+                         window_start, 1e-12) &&
+                    near(result->end_jd_tdb,
+                         window_end, 1e-12) &&
+                    result->window_state ==
+                        RiseSetWindowState::HasRiseOrSet;
+                const double delta_days = 1e-3;
+                for (std::size_t index = 0;
+                     valid && index < result->events.size();
+                     ++index) {
+                    const auto& event = result->events[index];
+                    if (index > 0 &&
+                        !(event.jd_tdb >
+                          result->events[index - 1].jd_tdb)) {
+                        valid = false;
+                        break;
+                    }
+                    for (std::size_t previous = 0;
+                         previous < index; ++previous) {
+                        if (result->events[previous].kind ==
+                                event.kind &&
+                            std::abs(
+                                result->events[previous].jd_tdb -
+                                event.jd_tdb) <= 1e-9) {
+                            valid = false;
+                            break;
+                        }
+                    }
+                    ++counts[static_cast<std::size_t>(
+                        event.kind)];
+                    const auto position =
+                        test_star_position(
+                            *ephemeris, star, event.jd_tdb,
+                            beijing);
+                    if (!position) {
+                        valid = false;
+                        break;
+                    }
+                    if (event.kind ==
+                            RiseSetEventKind::Rise ||
+                        event.kind ==
+                            RiseSetEventKind::Set) {
+                        if (!near(position->altitude_deg,
+                                  threshold, 1e-5)) {
+                            valid = false;
+                        }
+                        const auto before =
+                            test_star_position(
+                                *ephemeris, star,
+                                event.jd_tdb - delta_days,
+                                beijing);
+                        const auto after =
+                            test_star_position(
+                                *ephemeris, star,
+                                event.jd_tdb + delta_days,
+                                beijing);
+                        if (!before || !after) {
+                            valid = false;
+                        } else if (event.kind ==
+                                   RiseSetEventKind::Rise) {
+                            valid = valid &&
+                                before->altitude_deg <
+                                    threshold &&
+                                after->altitude_deg >
+                                    threshold;
+                        } else {
+                            valid = valid &&
+                                before->altitude_deg >
+                                    threshold &&
+                                after->altitude_deg <
+                                    threshold;
+                        }
+                    } else if (event.kind ==
+                               RiseSetEventKind::UpperTransit) {
+                        if (std::abs(
+                                position->hour_angle_deg) >
+                            1e-5) {
+                            valid = false;
+                        }
+                    } else if (std::abs(std::remainder(
+                                       position->hour_angle_deg -
+                                           180.0,
+                                       360.0)) > 1e-5) {
+                        valid = false;
+                    }
+                }
+                valid = valid && counts[0] >= 2 &&
+                        counts[1] >= 2 &&
+                        counts[2] >= 2 &&
+                        counts[3] >= 2;
+                if (!valid) {
+                    std::fprintf(
+                        stderr,
+                        "fixed star rise/set JPL %s mismatch\n",
+                        label);
+                    ++failures;
+                }
+            };
+
+        constexpr double kDefaultStarThreshold = -0.5667;
+        const auto sirius =
+            qizheng::western::fixed_star_rise_set_events(
+                *ephemeris, FixedStar::Sirius,
+                window_start, window_end, beijing);
+        validate_events(
+            sirius, FixedStar::Sirius,
+            kDefaultStarThreshold, "Sirius");
+        RiseSetOptions custom_threshold;
+        custom_threshold.rise_altitude_deg = 10.0;
+        const auto sirius_ten =
+            qizheng::western::fixed_star_rise_set_events(
+                *ephemeris, FixedStar::Sirius,
+                window_start, window_end, beijing,
+                custom_threshold);
+        validate_events(
+            sirius_ten, FixedStar::Sirius, 10.0,
+            "Sirius 10deg");
+
+        const auto check_circumpolar =
+            [&](FixedStar star,
+                RiseSetWindowState expected,
+                const char* label) {
+                const auto result =
+                    qizheng::western::fixed_star_rise_set_events(
+                        *ephemeris, star, window_start,
+                        window_end, beijing);
+                if (!result) {
+                    std::fprintf(
+                        stderr,
+                        "fixed star rise/set JPL %s: %s\n",
+                        label, result.error().c_str());
+                    ++failures;
+                    return;
+                }
+                bool has_rise_or_set = false;
+                bool has_transit = false;
+                for (const auto& event : result->events) {
+                    if (event.kind ==
+                            RiseSetEventKind::Rise ||
+                        event.kind ==
+                            RiseSetEventKind::Set) {
+                        has_rise_or_set = true;
+                    } else {
+                        has_transit = true;
+                    }
+                }
+                if (result->star != star ||
+                    result->window_state != expected ||
+                    has_rise_or_set || !has_transit) {
+                    std::fprintf(
+                        stderr,
+                        "fixed star rise/set JPL %s state mismatch\n",
+                        label);
+                    ++failures;
+                }
+            };
+        check_circumpolar(
+            FixedStar::Polaris,
+            RiseSetWindowState::AboveThresholdThroughout,
+            "Polaris");
+        check_circumpolar(
+            FixedStar::Achernar,
+            RiseSetWindowState::BelowThresholdThroughout,
+            "Achernar");
+
+        const FixedStar invalid_star =
+            static_cast<FixedStar>(
+                qizheng::western::kFixedStarCount);
+        failures += expect_error(
+            "fixed star rise/set invalid star",
+            qizheng::western::fixed_star_rise_set_events(
+                *ephemeris, invalid_star, window_start,
+                window_end, beijing));
+        failures += expect_error(
+            "fixed star rise/set non-finite start",
+            qizheng::western::fixed_star_rise_set_events(
+                *ephemeris, FixedStar::Sirius, std::nan(""),
+                window_end, beijing));
+        failures += expect_error(
+            "fixed star rise/set non-finite end",
+            qizheng::western::fixed_star_rise_set_events(
+                *ephemeris, FixedStar::Sirius, window_start,
+                std::nan(""), beijing));
+        failures += expect_error(
+            "fixed star rise/set reversed window",
+            qizheng::western::fixed_star_rise_set_events(
+                *ephemeris, FixedStar::Sirius, window_end,
+                window_start, beijing));
+        failures += expect_error(
+            "fixed star rise/set empty window",
+            qizheng::western::fixed_star_rise_set_events(
+                *ephemeris, FixedStar::Sirius, window_start,
+                window_start, beijing));
+        failures += expect_error(
+            "fixed star rise/set long window",
+            qizheng::western::fixed_star_rise_set_events(
+                *ephemeris, FixedStar::Sirius, window_start,
+                window_start + 33.0, beijing));
+        failures += expect_error(
+            "fixed star rise/set invalid latitude",
+            qizheng::western::fixed_star_rise_set_events(
+                *ephemeris, FixedStar::Sirius, window_start,
+                window_end,
+                qizheng::GeoLocation{90.0, 0.0}));
+        failures += expect_error(
+            "fixed star rise/set non-finite longitude",
+            qizheng::western::fixed_star_rise_set_events(
+                *ephemeris, FixedStar::Sirius, window_start,
+                window_end,
+                qizheng::GeoLocation{0.0, std::nan("")}));
+        RiseSetOptions bad_altitude;
+        bad_altitude.rise_altitude_deg = std::nan("");
+        failures += expect_error(
+            "fixed star rise/set non-finite altitude",
+            qizheng::western::fixed_star_rise_set_events(
+                *ephemeris, FixedStar::Sirius, window_start,
+                window_end, beijing, bad_altitude));
+        bad_altitude.rise_altitude_deg = 90.0;
+        failures += expect_error(
+            "fixed star rise/set altitude 90",
+            qizheng::western::fixed_star_rise_set_events(
+                *ephemeris, FixedStar::Sirius, window_start,
+                window_end, beijing, bad_altitude));
+        bad_altitude.rise_altitude_deg = -90.0;
+        failures += expect_error(
+            "fixed star rise/set altitude -90",
+            qizheng::western::fixed_star_rise_set_events(
+                *ephemeris, FixedStar::Sirius, window_start,
+                window_end, beijing, bad_altitude));
+        LinearSunProvider failing_star_provider;
+        failing_star_provider.fail_sun = true;
+        failures += expect_error(
+            "fixed star rise/set provider failure",
+            qizheng::western::fixed_star_rise_set_events(
+                failing_star_provider, FixedStar::Sirius,
+                window_start, window_end, beijing));
     }
 
     {

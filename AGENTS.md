@@ -805,9 +805,20 @@ ctest --test-dir build-app --output-on-failure
   `fixed_star_contacts`；数据源 BSC5（J2000 坐标、自行、视星等，派生表
   `src/fixed_stars.inc`）；位置含线性自行、周年光行差与岁差/章动；
   接触为十曜/上升/中天黄经合相（默认 1°）；不修改 `Chart`、相位表、
-  盘种、界面或 LAP；不含更多恒星、非合相/恒星间相位、恒星升落、恒星环
-  或页面；真实 DE440s 测试；见
+  盘种、界面或 LAP；不含更多恒星、非合相/恒星间相位、恒星升落（后续由
+  ADR-0206 提供）、恒星环或页面；真实 DE440s 测试；见
   [ADR-0192](docs/adr/0192-western-fixed-stars.md)；
+- 已实现西洋固定恒星每日升落与中天：新增
+  `FixedStarRiseSetResult` 与 `fixed_star_rise_set_events`（位于
+  `qizheng_ephemeris`）；以 `fixed_star_position` 的日期真赤道 RA/Dec 与
+  地方视恒星时求高度/时角，返回 `RiseSetEvent` 事件与
+  `RiseSetWindowState`；默认升落阈值 -0.5667°（可用 `RiseSetOptions`
+  覆盖），窗口不超过 32 天；新增内部 `src/ephemeris/rise_set_core.hpp`
+  共享搜索核心，并把既有 `rise_set_events` 改为复用它，星体升落公开语义
+  不变；恒星视为无穷远，不含偕日升落/偕日合、恒星环、页面或 LAP；
+  不修改 `Chart`、既有升落/相位/盘种/界面；真实 DE440s 测试覆盖天狼星
+  默认与 10° 阈值、北极星/Achernar 极区状态、共享核心回归与错误路径；见
+  [ADR-0206](docs/adr/0206-western-fixed-star-rise-set.md)；
 - 已实现西洋尊贵评分与宫神星领域：新增 `DignityScore`、
   `DignityScoreSet`、`dignity_scores`、`SyzygyKind`、
   `PrenatalSyzygy`、`prenatal_syzygy`、`AlmutenPlaceKind`、
@@ -1107,7 +1118,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录与视位置/合相接触（星历目标）、占星地理线（领域层）、主限十曜至四角点（领域层）
+  古典尊贵、特殊度数、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置/合相接触与每日升落/中天（星历目标）、占星地理线（领域层）、主限十曜至四角点（领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1181,8 +1192,9 @@ ctest --test-dir build-app --output-on-failure
   换算；升落见 ADR-0174；
 - 星体升落与中天已有独立领域 API（ADR-0174，位于
   `qizheng_ephemeris`）：太阳、月球与水星至冥王星的升起/落下/上中天/
-  下中天，默认阈值按星体区分且可覆盖；尚未接入盘面或 LAP；不含恒星、
-  时区/民用日划分、地形/逐时折射或行星视半径/视差修正；
+  下中天，默认阈值按星体区分且可覆盖；固定恒星每日升落/中天由 ADR-0206
+  提供；尚未接入盘面或 LAP；不含偕日升落/偕日合、时区/民用日划分、
+  地形/逐时折射或行星视半径/视差修正；
 - 重置盘已有独立领域 API（ADR-0176）：`build_relocation_chart` 以本命
   请求的同一 TDB/UT1/TT 与 `ChartOptions`、仅换地点重建上升/中天、宫头
   与落宫；尚未接入盘面、输入面板或 LAP；不含迁移地点的流年/推运/三限/
@@ -1248,11 +1260,12 @@ ctest --test-dir build-app --output-on-failure
 - 西洋映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接
   接触、赤纬位置、平行/反平行；尚未接入 `Chart`、相位、盘面或 LAP；
   不包含宫头映点、对反射点的其他相位、特殊度或恒星赤纬等；
-- 西洋固定恒星已有独立领域 API（ADR-0192，位于 `qizheng_ephemeris`）：
-  60 颗 BSC5 子集的目录、名称/Bayer 缩写、视位置（线性自行+周年光行差+
-  岁差/章动）与十曜、上升、中天黄经合相接触；尚未接入盘面、恒星环或
-  LAP；不包含更多恒星、非合相相位、恒星间相位、恒星升落、视差/引力
-  偏折、透视加速或解释文本；
+- 西洋固定恒星已有独立领域 API（ADR-0192、ADR-0206，位于
+  `qizheng_ephemeris`）：60 颗 BSC5 子集的目录、名称/Bayer 缩写、视位置
+  （线性自行+周年光行差+岁差/章动）、十曜/上升/中天黄经合相接触与每日
+  升落/上下中天；尚未接入盘面、恒星环或 LAP；不包含更多恒星、非合相
+  相位、恒星间相位、偕日升落/偕日合、视差/引力偏折、透视加速或解释
+  文本；
 - 西洋龙首盘与泛音盘已有独立领域 API（ADR-0194）：龙首盘按真/平北交点
   整体平移十曜、上升/中天与十二宫头并保留相位/落宫，泛音盘变换十曜/
   上升/中天（谐波 1..360）并重算相位；尚未接入盘面或 LAP；不包含主限、
@@ -1325,6 +1338,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **固定恒星每日升落与中天（Fixed Star Rise Set and Transits）（2026-12-27，已实现）**：
+  缺口第 20 域与第 22 域指出恒星升落未实现。公开定义把每日升落/中天
+  （高度穿越升落阈值、时角穿越 0°/±180°）与偕日升落/偕日合区分开；
+  本轮只实现前者。新增 `FixedStarRiseSetResult` 与
+  `fixed_star_rise_set_events`（`qizheng_ephemeris`），用
+  `fixed_star_position` 的日期真赤道 RA/Dec 与地方视恒星时求高度/时角；
+  复用 `RiseSetEvent`/`RiseSetOptions`/`RiseSetWindowState`，默认
+  -0.5667° 阈值、窗口不超过 32 天、0.01 天采样与二分/中天补查同
+  ADR-0174；新增内部 `src/ephemeris/rise_set_core.hpp` 并让
+  `rise_set_events` 复用它，既有星体升落公开行为不变。未实现偕日升落、
+  恒星环、页面或 LAP；不修改 `Chart`。真实 DE440s 测试覆盖天狼星默认/
+  10° 阈值、升落高度与方向、时角残差、排序去重，北极星/Achernar 的
+  极区状态，以及非法输入与 provider 失败；既有星体升落回归全部通过。
+  三套构建零警告、CTest（18/18、19/19、19/19）与全部 29 条 LAP 通过；
+  本地 Markdown 链接无缺失，应用界面与截图未改动。
 - **西洋小限十三等分月/日（Profections: Thirteen Divisions）（2026-12-27，已实现）**：
   缺口第 12 域已有默认十二等分年/月/日与中世纪连续度数小限，缺其他
   日度法。公开资料记录每年十三等分月、每月十三等分日的历史口径，
@@ -1558,8 +1586,8 @@ ctest --test-dir build-app --output-on-failure
   星位核对默认/2°/0.25° 接触与独立枚举、外行星/角度和错误路径。
   BSC5 来源见
   [HEASARC Bright Star Catalog](https://heasarc.gsfc.nasa.gov/W3Browse/star-catalog/bsc5p.html)
-  与 `NOTICE.md`；未实现更多恒星、非合相/恒星间相位、恒星升落、恒星环
-  或页面；决定见
+  与 `NOTICE.md`；该里程碑未实现更多恒星、非合相/恒星间相位、恒星升落
+  （后续由 ADR-0206 提供）、恒星环或页面；决定见
   [ADR-0192](docs/adr/0192-western-fixed-stars.md) 与 `docs/WESTERN.md`。
   三套构建零警告、CTest（18/18、19/19、19/19）与全部 29 条 LAP 通过。
 - **光线围攻（Ray Besiegement）（2026-12-28，已实现）**：
@@ -5240,4 +5268,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0203](docs/adr/0203-western-tertiary-ii-minor-progressions.md)
 - [ADR-0204](docs/adr/0204-western-tertiary-ii-progression-range-search.md)
 - [ADR-0205](docs/adr/0205-western-profections-thirteen-divisions.md)
+- [ADR-0206](docs/adr/0206-western-fixed-star-rise-set.md)
 - [NOTICE.md](NOTICE.md)

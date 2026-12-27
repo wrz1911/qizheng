@@ -7,8 +7,12 @@
 #include <numbers>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include "ephemeris/reduction.hpp"
+#include "qizheng/sidereal.hpp"
+#include "qizheng/time.hpp"
+#include "rise_set_core.hpp"
 
 namespace qizheng::western {
 namespace {
@@ -32,6 +36,11 @@ normalize_degrees(double degrees) noexcept {
         normalized += 360.0;
     }
     return normalized;
+}
+
+[[nodiscard]] bool valid_latitude(double latitude_deg) noexcept {
+    return std::isfinite(latitude_deg) && latitude_deg > -90.0 &&
+           latitude_deg < 90.0;
 }
 
 [[nodiscard]] Vec3 normalize(const Vec3& value) noexcept {
@@ -243,6 +252,124 @@ fixed_star_contacts(
             }
         }
     }
+    return result;
+}
+
+std::expected<FixedStarRiseSetResult, std::string>
+fixed_star_rise_set_events(
+    const EphemerisProvider& provider, FixedStar star,
+    double start_jd_tdb, double end_jd_tdb,
+    const GeoLocation& location,
+    const RiseSetOptions& options) {
+    const std::size_t index =
+        static_cast<std::size_t>(star);
+    if (index >= kFixedStarTable.size()) {
+        return std::unexpected(
+            "fixed star rise/set: invalid star");
+    }
+    if (!std::isfinite(start_jd_tdb) ||
+        !std::isfinite(end_jd_tdb)) {
+        return std::unexpected(
+            "fixed star rise/set search requires finite "
+            "start and end");
+    }
+    if (!(start_jd_tdb < end_jd_tdb)) {
+        return std::unexpected(
+            "fixed star rise/set search end must be after "
+            "start");
+    }
+    constexpr double kMaxWindowDays = 32.0;
+    if (end_jd_tdb - start_jd_tdb > kMaxWindowDays) {
+        return std::unexpected(
+            "fixed star rise/set search window must be at "
+            "most 32 days");
+    }
+    if (!std::isfinite(location.longitude_deg) ||
+        !valid_latitude(location.latitude_deg)) {
+        return std::unexpected(
+            "fixed star rise/set search requires a valid "
+            "geographic location");
+    }
+    if (options.rise_altitude_deg) {
+        const double altitude = *options.rise_altitude_deg;
+        if (!std::isfinite(altitude) || altitude <= -90.0 ||
+            altitude >= 90.0) {
+            return std::unexpected(
+                "fixed star rise/set altitude must be finite "
+                "and between -90 and 90 degrees");
+        }
+    }
+    constexpr double kStandardRefractionDeg = 0.5667;
+    const double threshold_deg =
+        options.rise_altitude_deg.value_or(
+            -kStandardRefractionDeg);
+    const auto sample_at =
+        [&](double jd_tdb)
+        -> std::expected<rise_set_core::RiseSetSample,
+                         std::string> {
+        const auto position =
+            fixed_star_position(provider, star, jd_tdb);
+        if (!position) {
+            return std::unexpected(
+                "fixed star rise/set position: " +
+                position.error());
+        }
+        const auto tt = tt_jd_from_tdb(jd_tdb);
+        if (!tt) {
+            return std::unexpected(
+                "fixed star rise/set time: " + tt.error());
+        }
+        const auto ut1 = ut1_jd_from_tdb(jd_tdb);
+        if (!ut1) {
+            return std::unexpected(
+                "fixed star rise/set time: " + ut1.error());
+        }
+        const auto orientation =
+            earth_orientation(*ut1, *tt);
+        if (!orientation) {
+            return std::unexpected(
+                "fixed star rise/set orientation: " +
+                orientation.error());
+        }
+        const double local_sidereal =
+            local_apparent_sidereal_time_deg(
+                orientation->gast_deg, location);
+        const double hour_angle = std::remainder(
+            local_sidereal -
+                position->right_ascension_deg,
+            360.0);
+        const double hour_angle_rad =
+            hour_angle * kPi / 180.0;
+        const double latitude_rad =
+            location.latitude_deg * kPi / 180.0;
+        const double declination_rad =
+            position->declination_deg * kPi / 180.0;
+        const double altitude = std::asin(std::clamp(
+            std::sin(latitude_rad) *
+                    std::sin(declination_rad) +
+                std::cos(latitude_rad) *
+                    std::cos(declination_rad) *
+                    std::cos(hour_angle_rad),
+            -1.0, 1.0)) *
+            180.0 / kPi;
+        return rise_set_core::RiseSetSample{
+            altitude,
+            threshold_deg,
+            hour_angle,
+            std::remainder(hour_angle - 180.0, 360.0)};
+    };
+    const auto search =
+        rise_set_core::search_rise_set_events(
+            start_jd_tdb, end_jd_tdb, sample_at);
+    if (!search) {
+        return std::unexpected(search.error());
+    }
+    FixedStarRiseSetResult result;
+    result.star = star;
+    result.start_jd_tdb = start_jd_tdb;
+    result.end_jd_tdb = end_jd_tdb;
+    result.window_state = search->window_state;
+    result.events = std::move(search->events);
     return result;
 }
 

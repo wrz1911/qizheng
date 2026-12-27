@@ -40,7 +40,7 @@
 关系盘再做一次戴维森中点，两方各得一张；尚未接入应用页面。
 古典尊贵、特殊度数、接纳、定位星链、光线传递/收集、夹宫、光线围攻与尊贵评分/
 宫神星等古典参数已有独立领域 API，尚未接入盘面或 LAP；详见下文各节。
-固定恒星目录、视位置与合相接触领域 API 已实现（ADR-0192，位于
+固定恒星目录、视位置、合相接触与每日升落/中天领域 API 已实现（ADR-0192、ADR-0206，位于
 `qizheng_ephemeris`，60 颗 BSC5 子集），尚未接入盘面、恒星环或 LAP。
 龙首盘（draconic）与泛音盘（harmonic）领域构建已实现（ADR-0194），
 尚未接入盘面或 LAP。
@@ -874,7 +874,7 @@ Astrology》的“Two necessary tables of the signs”求三类古典特殊度�
 ### 固定恒星（Fixed Stars）
 
 `qizheng/western_stars.hpp`（实现属于 `qizheng_ephemeris`）提供 60 颗
-传统固定恒星的目录、视位置与黄经合相接触：
+传统固定恒星的目录、视位置、黄经合相接触与每日升落/中天：
 
 - `FixedStar` 为 60 颗星的枚举（Achernar、Acubens、Adhara、Alcyone、
   Aldebaran、Algenib、Algol、Alhena、Alioth、Alkaid、Alphard、
@@ -905,9 +905,18 @@ Astrology》的“Two necessary tables of the signs”求三类古典特殊度�
   须齐全且黄经有限、上升/中天须有限；非法恒星、非有限时间、provider
   失败、orb 非有限或为负、缺失/非有限星体或角度时返回错误；函数
   实现属于 `qizheng_ephemeris`，仅链接 `Qizheng::Core` 时不可用；
+- `fixed_star_rise_set_events(provider, star, start_jd_tdb, end_jd_tdb,
+  location, options)` 按 `fixed_star_position` 的日期真赤道 RA/Dec 与
+  地方视恒星时求高度/时角，返回 `FixedStarRiseSetResult`（star、起止
+  TDB、`RiseSetWindowState` 与 `RiseSetEvent` 事件）；默认阈值
+  -0.5667°（仅标准折射，可用 `RiseSetOptions` 覆盖），窗口正且不超过
+  32 天，0.01 天采样、穿越二分 60 次、上下中天补查，事件排序/去重与
+  状态语义同 `rise_set_events`；恒星视为无穷远，不计算视差/光行时/
+  视半径/引力偏折；只做每日升落/中天，不含偕日升落/偕日合；
 - 不实现更多恒星或完整 BSC5、恒星之间相位、非合相相位、黄纬接触、
-  恒星升落/中天、视差/引力偏折/透视加速、恒星环界面、页面或 LAP。
-  见 [ADR-0192](adr/0192-western-fixed-stars.md)。
+  偕日升落/偕日合、视差/引力偏折/透视加速、恒星环界面、页面或 LAP。
+  见 [ADR-0192](adr/0192-western-fixed-stars.md) 与
+  [ADR-0206](adr/0206-western-fixed-star-rise-set.md)。
 
 ### 龙首盘与泛音盘（Draconic and Harmonic Charts）
 
@@ -1514,11 +1523,13 @@ location, options)` 位于 `qizheng_ephemeris`：
   （仅描述本窗口的采样与中天补查，不推断永久极昼/极夜）；若两侧采样
   与中天高度异号却未解析出升落，返回错误；
 - 时间/地点/阈值非法、窗口倒置或超长、星体无效、provider 失败、未覆盖
-  阈值时月球距离无效，返回错误；不包含恒星、时区/民用日划分、地形/
-  海拔、逐时折射、行星视半径/视差修正或解释文本；不修改 `Chart`、
-  相位表、盘种、界面或 LAP。调用方要按当地民用日显示须在上层把日界
-  换算为 UT1/TDB。见
-  [ADR-0174](adr/0174-western-rise-set-transits.md)。
+  阈值时月球距离无效，返回错误；恒星每日升落由固定恒星章节的
+  `fixed_star_rise_set_events` 提供；本函数不含偕日升落、时区/民用日
+  划分、地形/海拔、逐时折射、行星视半径/视差修正或解释文本；不修改
+  `Chart`、相位表、盘种、界面或 LAP。调用方要按当地民用日显示须在
+  上层把日界换算为 UT1/TDB。见
+  [ADR-0174](adr/0174-western-rise-set-transits.md) 与
+  [ADR-0206](adr/0206-western-fixed-star-rise-set.md)。
 
 ### 占星地理线（Astrocartography）
 
@@ -1845,6 +1856,11 @@ const auto moon_events =
     *qizheng::western::rise_set_events(provider, qizheng::Body::Moon,
                                        target_jd_tdb, target_jd_tdb + 3.0,
                                        location);
+// 固定恒星每日升落/中天：恒星视为无穷远，不含偕日升落。
+const auto sirius_events =
+    *qizheng::western::fixed_star_rise_set_events(
+        provider, qizheng::western::FixedStar::Sirius,
+        target_jd_tdb, target_jd_tdb + 3.0, location);
 
 // 法达：默认含节点、75 年一轮；options 可切换节点位、是否含节点与两轮。
 const auto firdaria = *qizheng::western::firdaria_periods(chart);
@@ -2164,6 +2180,16 @@ const qizheng::western::Chart marks_a =
     升落；核对阈值覆盖可绕过无效月球距离；错误路径覆盖非法星体/
     地点/时间/窗口/阈值与 provider 失败；
   - 真实 DE440s 复核北京月球、木星、太阳的升落高度与上下中天时角。
+- 固定恒星每日升落与中天（ADR-0206，位于 `chart_jpl_test`）：
+  - 共享升落核心重构后，既有月球/木星/太阳升落、阈值、极区、掠地与
+    错误路径保持通过；
+  - 真实 DE440s 以北京核对天狼星默认 -0.5667° 与自定义 10° 阈值：
+    升落高度、事件前后方向、上下中天时角残差、四类事件计数、排序与
+    去重；
+  - 核对北极星 `AboveThresholdThroughout`、Achernar
+    `BelowThresholdThroughout`，两者无升落但仍报告中天；
+  - 错误路径覆盖非法恒星、非有限起止、倒置/空/超长窗口、非法纬度、
+    非有限经度、非有限/±90° 阈值与 provider 失败。
 - 法达（ADR-0161）：
   - 桩盘以太阳 0°、赤道地点、真黄赤交角与 GAST 0°/180° 区分昼夜，
     核对昼生/夜生主周期顺序、起止年龄与 TDB、七个子周期及其迦勒底
@@ -2690,11 +2716,11 @@ const qizheng::western::Chart marks_a =
 - 映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接接触、
   赤纬位置、平行/反平行；尚未接入 `Chart`、相位、盘面或 LAP；不包含
   宫头映点、对反射点的其他相位、特殊度、恒星赤纬等；
-- 固定恒星已有独立领域 API（ADR-0192，位于 `qizheng_ephemeris`）：
-  60 颗 BSC5 子集的目录、名称/Bayer 缩写、视位置（自行运动+周年
-  光行差+岁差/章动）与十曜、上升、中天的黄经合相接触；尚未接入盘面、
-  恒星环或 LAP；不包含更多恒星、非合相相位、恒星之间相位、恒星升落、
-  视差/引力偏折、透视加速或页面；
+- 固定恒星已有独立领域 API（ADR-0192、ADR-0206，位于
+  `qizheng_ephemeris`）：60 颗 BSC5 子集的目录、名称/Bayer 缩写、视位置
+  （自行运动+周年光行差+岁差/章动）、十曜/上升/中天的黄经合相接触与
+  每日升落/中天；尚未接入盘面、恒星环或 LAP；不包含更多恒星、非合相
+  相位、恒星之间相位、偕日升落/偕日合、视差/引力偏折、透视加速或页面；
 - 龙首盘与泛音盘已有独立领域 API（ADR-0194）：龙首盘按真/平北交点
   整体平移十曜、上升/中天与十二宫头并保留相位/落宫；泛音盘变换
   十曜/上升/中天（谐波 1..360）并重算相位；尚未接入盘面或 LAP；
@@ -2735,7 +2761,8 @@ const qizheng::western::Chart marks_a =
   [HEASARC Bright Star Catalog](https://heasarc.gsfc.nasa.gov/W3Browse/star-catalog/bsc5p.html)；
   原表要求引用；派生 C++ 表为 `src/fixed_stars.inc`，来源与修改记录见
   [NOTICE.md](../NOTICE.md)；本仓库不复制第三方软件的 134 星表、代码或
-  资源；
+  资源；恒星每日升落沿用该星表位置与
+  [ADR-0174](adr/0174-western-rise-set-transits.md) 的公开升落几何；
 - 龙首盘“从所有热带黄经中减去北交点黄经、整体平移不改变相位与落宫
   编号”的公开说明参考
   [Draconic Chart Calculator](https://reguapp.com/tools/draconic-chart-calculator)

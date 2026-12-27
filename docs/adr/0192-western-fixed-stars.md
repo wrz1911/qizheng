@@ -8,6 +8,8 @@
   `fixed_star_position` 与 `fixed_star_contacts`；数据为 BSC5 子集；
   实现属于 `qizheng_ephemeris`；不修改 `Chart`、既有相位表、盘种、
   应用界面、LAP 或截图
+- 后续扩展：[ADR-0206](0206-western-fixed-star-rise-set.md) 增加固定恒星
+  每日升落/上下中天（独立函数；不改变本 ADR 的位置/接触行为）
 - 范围：新增 `include/qizheng/western_stars.hpp`、
   `src/ephemeris/western_stars.cpp`、`src/fixed_stars.inc`；
   修改 `src/ephemeris/reduction.hpp`/`.cpp`、`CMakeLists.txt`、

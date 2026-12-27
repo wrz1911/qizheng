@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "qizheng/ephemeris.hpp"
+#include "qizheng/planetary_hours.hpp"
 #include "qizheng/western.hpp"
 
 namespace qizheng::western {
@@ -180,5 +181,37 @@ struct FixedStarContactSet {
 fixed_star_contacts(const EphemerisProvider& provider,
                     const Chart& chart,
                     const FixedStarContactOptions& options = {});
+
+/// 固定恒星每日升落与中天的结果。
+struct FixedStarRiseSetResult {
+    FixedStar star = FixedStar::Sirius;
+    double start_jd_tdb = 0.0;
+    double end_jd_tdb = 0.0;
+    RiseSetWindowState window_state =
+        RiseSetWindowState::HasRiseOrSet;
+    std::vector<RiseSetEvent> events;
+};
+
+/// 在 `[start_jd_tdb, end_jd_tdb]` 内查找固定恒星的升起、落下、上中天与
+/// 下中天。
+///
+/// 恒星位置取 `fixed_star_position` 的日期真赤道 RA/Dec；恒星视为无穷远，
+/// 不做视差、光行时、视半径或太阳引力偏折。地方视恒星时与高度沿用
+/// `rise_set_events` 的口径；默认升落阈值 -0.5667°（仅标准折射，与太阳、
+/// 月球之外的其他星体一致），可用 `RiseSetOptions::rise_altitude_deg` 覆盖。
+/// 窗口须为正且不超过 32 天；采样 0.01 天、二分 60 次、上下中天补查、
+/// 排序/去重与 `RiseSetWindowState` 语义同 `rise_set_events`。
+///
+/// 只实现每日升落与中天；不包含偕日升落/偕日合、恒星环、页面或 LAP；
+/// 不修改 `Chart`。非法恒星、时间/地点/阈值、窗口倒置或超长、provider
+/// 失败，或两侧采样与中天高度异号却未解析出升落时返回错误。本函数需要
+/// 星历与地球定向，位于 `qizheng_ephemeris`；仅链接 `Qizheng::Core` 时
+/// 不可用。
+[[nodiscard]] std::expected<FixedStarRiseSetResult, std::string>
+fixed_star_rise_set_events(
+    const EphemerisProvider& provider, FixedStar star,
+    double start_jd_tdb, double end_jd_tdb,
+    const GeoLocation& location,
+    const RiseSetOptions& options = {});
 
 }  // namespace qizheng::western
