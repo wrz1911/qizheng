@@ -2220,6 +2220,23 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->dignity_totals
                               ->bodies_text
                         : std::string{}));
+    add_state("state.ephemeris_dignity_totals", "星历层尊贵合计",
+              store(views.western != nullptr &&
+                            views.western
+                                ->ephemeris_dignity_totals
+                        ? views.western
+                              ->ephemeris_dignity_totals
+                              ->summary
+                        : std::string{}));
+    add_state("state.ephemeris_dignity_totals_list",
+              "星历层尊贵合计列表",
+              store(views.western != nullptr &&
+                            views.western
+                                ->ephemeris_dignity_totals
+                        ? views.western
+                              ->ephemeris_dignity_totals
+                              ->bodies_text
+                        : std::string{}));
     add_state("state.besiegements", "夹宫与吉星围合",
               store(views.western != nullptr &&
                             views.western->besiegements
@@ -4032,6 +4049,20 @@ int main(int argc, char** argv) {
             western_result->dignity_totals =
                 std::move(*dignity_totals);
         }
+        const auto ephemeris_dignity_totals =
+            qizheng::app::
+                make_western_ephemeris_dignity_total_view_model(
+                    *ephemeris, western_result->chart);
+        if (!ephemeris_dignity_totals) {
+            std::fprintf(
+                stderr,
+                "星历层尊贵合计视图失败: %s\n",
+                ephemeris_dignity_totals
+                    .error().c_str());
+        } else {
+            western_result->ephemeris_dignity_totals =
+                std::move(*ephemeris_dignity_totals);
+        }
         const auto besiegements =
             qizheng::app::
                 make_western_besiegement_view_model(
@@ -5143,6 +5174,23 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->dignity_totals =
                     std::move(*dignity_totals);
+            }
+            const auto ephemeris_dignity_totals =
+                qizheng::app::
+                    make_western_ephemeris_dignity_total_view_model(
+                        *ephemeris,
+                        next_western_result->chart);
+            if (!ephemeris_dignity_totals) {
+                std::fprintf(
+                    stderr,
+                    "星历层尊贵合计视图失败: %s\n",
+                    ephemeris_dignity_totals
+                        .error().c_str());
+            } else {
+                next_western_result->
+                    ephemeris_dignity_totals =
+                        std::move(
+                            *ephemeris_dignity_totals);
             }
             const auto besiegements =
                 qizheng::app::

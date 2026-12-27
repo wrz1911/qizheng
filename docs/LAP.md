@@ -308,6 +308,8 @@ host 的 grant 提供：
 | `state.accidental_dignities_list` | 七古典行星偶然尊贵（`星体 N宫 总分 N 分 分项…`，部分相成相附 `（见证星）`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.dignity_totals` | 尊贵合计摘要（`7 古典行星 · 最高 行星 N 分`）；视图不可用时为空 |
 | `state.dignity_totals_list` | 七古典行星尊贵合计（`星体 必然 N · 互容 N · 偶然 N · 合计 N`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.ephemeris_dignity_totals` | 星历层尊贵合计摘要（`星历合计 7 古典行星 · 最高 行星 N 分`）；视图不可用时为空 |
+| `state.ephemeris_dignity_totals_list` | 七古典行星星历层尊贵合计（`星体 必然 N · 互容 N · 偶然 N · 合计 N`，偶然含节点与固定恒星项，以 ` · ` 连接）；视图不可用时为空 |
 | `state.besiegements` | 夹宫与吉星围合摘要（`凶星夹宫 N 条 · 吉星围合 M 条`）；视图不可用时为空 |
 | `state.besiegements_list` | 凶星夹宫条目（`目标 夹宫 后 夹持星 N.NNN° 前 夹持星 N.NNN°`，以 ` · ` 连接）；视图不可用或默认盘时为空 |
 | `state.benefic_besiegements` | 吉星围合条目（`目标 围合 后 夹持星 N.NNN° 前 夹持星 N.NNN°`，以 ` · ` 连接）；视图不可用或默认盘时为空 |
@@ -748,6 +750,15 @@ options)`，生成七古典行星（日、月、水、金、火、木、土）�
 为 7 条（首条 `太阳 必然 -5 · 互容 0 · 偶然 3 · 合计 -2`，木星 `木星
 必然 6 · 互容 5 · 偶然 4 · 合计 15`）。只读；本命视图缺失或计算失败时
 为空；不改变页面、盘种或视觉。
+
+`state.ephemeris_dignity_totals` 对应应用星历层尊贵合计语义视图：以默认
+`EphemerisDignityTotalOptions{}` 与显式 `NodeModel::TrueNode` 调用
+`dignity_totals_with_ephemeris(provider, chart, NodeModel::TrueNode,
+options)`，生成七古典行星必然/互容/偶然/合计文本。摘要如 `星历合计
+7 古典行星 · 最高 木星 15 分`；`state.ephemeris_dignity_totals_list`
+为 7 条（首条 `太阳 必然 -5 · 互容 0 · 偶然 3 · 合计 -2`，木星 `木星
+必然 6 · 互容 5 · 偶然 4 · 合计 15`；偶然含节点与固定恒星项）。只读；
+本命视图缺失或计算失败时为空；不改变页面、盘种或视觉。
 
 `state.besiegements` 对应应用夹宫与吉星围合语义视图：以默认
 `BesiegementOptions{}`（容许度 12°）调用 `besiegements(chart, options)`

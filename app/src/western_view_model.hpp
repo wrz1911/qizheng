@@ -466,6 +466,18 @@ struct WesternDignityTotalViewModel {
     std::string bodies_text;
 };
 
+/// 应用星历层尊贵合计语义视图。
+///
+/// `summary` 含最高合计分行星（并列取枚举序先者）与“星历合计”，如
+/// `星历合计 7 古典行星 · 最高 木星 15 分`；`bodies` 按日、月、水、金、
+/// 火、木、土顺序保存每条 `太阳 必然 -5 · 互容 0 · 偶然 3 · 合计 -2`
+/// （偶然分含节点与固定恒星项）；`bodies_text` 以 ` · ` 连接。
+struct WesternEphemerisDignityTotalViewModel {
+    std::string summary;
+    std::vector<std::string> bodies;
+    std::string bodies_text;
+};
+
 /// 应用古典行星夹宫与吉星围合语义视图。
 ///
 /// `summary` 含凶星夹宫与吉星围合条数，如 `凶星夹宫 0 条 · 吉星围合 0 条`；
@@ -1137,6 +1149,9 @@ struct WesternViewModel {
     std::optional<WesternAccidentalDignityViewModel> accidental_dignities;
     /// 古典行星尊贵合计语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternDignityTotalViewModel> dignity_totals;
+    /// 星历层尊贵合计语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternEphemerisDignityTotalViewModel>
+        ephemeris_dignity_totals;
     /// 古典行星夹宫与吉星围合语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternBesiegementViewModel> besiegements;
     /// 古典行星光线围攻语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
@@ -1705,6 +1720,23 @@ make_western_accidental_dignity_view_model(
 make_western_dignity_total_view_model(
     const western::Chart& chart,
     const western::DignityTotalOptions& options = {});
+
+/// 由星历 provider 与已建本命盘构建星历层尊贵合计语义视图。
+///
+/// 以显式 `NodeModel::TrueNode` 调用
+/// `dignity_totals_with_ephemeris(provider, chart,
+/// NodeModel::TrueNode, options)`（默认 `EphemerisDignityTotalOptions{}`：
+/// 节点合相 1°、Regulus 6°、Spica 5°、Algol 5°），生成七古典行星的
+/// 必然/互容/偶然/合计文本与最高分行星摘要；`summary` 以 `星历合计`
+/// 开头；计算失败时返回带 `ephemeris dignity total view` 上下文的错误。
+/// 需要 provider 成功计算交点与固定恒星位置；不修改 `Chart`、不改变
+/// 界面视觉或既有视图字段；不含宫位/日主/时主、宫神星加重或页面。
+[[nodiscard]] std::expected<WesternEphemerisDignityTotalViewModel,
+                             std::string>
+make_western_ephemeris_dignity_total_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::EphemerisDignityTotalOptions& options = {});
 
 /// 由已建本命盘构建古典行星夹宫与吉星围合语义视图。
 ///

@@ -1970,6 +1970,17 @@ hayz 0`，`bodies` 如 `太阳 昼生 阳 天蝎 高度 -69.781° 地平线下 h
 视图初始构建与每次重建后写入 `WesternViewModel::dignity_totals`，只供
 只读 LAP 语义状态与测试使用，不改变页面、盘种或布局；不含宫位/日主/
 时主、宫神星、星历层节点/恒星合相扩展或页面；
+`make_western_ephemeris_dignity_total_view_model` 以默认
+`EphemerisDignityTotalOptions{}`（节点合相 1°、Regulus 6°、Spica 5°、
+Algol 5°）与显式 `NodeModel::TrueNode` 调用
+`dignity_totals_with_ephemeris(provider, chart, NodeModel::TrueNode,
+options)`，生成七古典行星必然/互容/偶然/合计文本与最高分行星摘要；
+`summary` 如 `星历合计 7 古典行星 · 最高 木星 15 分`，`bodies` 如
+`太阳 必然 -5 · 互容 0 · 偶然 3 · 合计 -2`（偶然含节点与固定恒星项），
+`bodies_text` 以 ` · ` 连接；主程序在本命视图初始构建与每次重建后写入
+`WesternViewModel::ephemeris_dignity_totals`，只供只读 LAP 语义状态与
+测试使用，不改变页面、盘种或布局；不含宫位/日主/时主、宫神星加重或
+页面；
 `make_western_besiegement_view_model` 以默认 `BesiegementOptions{}`
 （容许度 12°）分别调用 `besiegements(chart, options)` 与
 `benefic_besiegements(chart, options)`，生成目标、前后夹持星与各自角距
@@ -2605,6 +2616,13 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   为负返回错误；真实 LAP 读取 `state.dignity_totals`（`7 古典行星 · 最高
   木星 15 分`）与 `state.dignity_totals_list`（7 条，首条 `太阳 必然 -5
   · 互容 0 · 偶然 3 · 合计 -2`）；
+- 同一测试以桩 provider 独立调用 `dignity_totals_with_ephemeris(provider,
+  chart, NodeModel::TrueNode)` 核对星历层尊贵合计视图：按
+  `classical_ruler_name` 与四项分数拼期望，比较 `bodies`、`bodies_text`
+  与 `summary`；节点容许度 `-1` 返回错误；真实 LAP 读取
+  `state.ephemeris_dignity_totals`（`星历合计 7 古典行星 · 最高 木星
+  15 分`）与 `state.ephemeris_dignity_totals_list`（7 条，首条 `太阳 必然
+  -5 · 互容 0 · 偶然 3 · 合计 -2`）；
 - 同一测试以本命盘独立调用 `besiegements` 与 `benefic_besiegements`
   核对夹宫与吉星围合视图：`summary`（两组条数）、每组条目的目标/后前
   夹持星/角距与两个 `_text`；`orb_deg=-1` 返回错误；真实 LAP 读取

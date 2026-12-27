@@ -1016,7 +1016,8 @@ ctest --test-dir build-app --output-on-failure
   `accidental_score` 为星历偶然，`total_score` 为三项之和；
   `accidental` 保存完整星历偶然明细；`node_model` 显式；不修改
   `Chart`、核心合计或星历偶然 API；不包含宫位/日主/时主、宫神星
-  加重、中天宫神星、光线围攻或其他 Lilly 项；真实 DE440s 测试；见
+  加重、中天宫神星、光线围攻或其他 Lilly 项；应用星历层尊贵合计视图与
+  只读 LAP 语义状态由 ADR-0381 接入（不改变视觉）；真实 DE440s 测试；见
   [ADR-0229](docs/adr/0229-western-ephemeris-dignity-totals.md)；
 - 已实现西洋主限（十曜至四角点）领域：新增 `PrimaryDirectionTarget`、
   `primary_direction_target_name`、`PrimaryDirectionOptions`、
@@ -1956,6 +1957,19 @@ ctest --test-dir build-app --output-on-failure
   app 测试覆盖逐条/摘要文本与太阳黄经 NaN 错误；真实 LAP 读取 2 条；
   见
   [ADR-0380](docs/adr/0380-app-degree-almuten-view-lap-state.md)；
+- 已实现应用星历层尊贵合计视图及 LAP 语义状态：新增
+  `WesternEphemerisDignityTotalViewModel` 与
+  `make_western_ephemeris_dignity_total_view_model(provider, chart,
+  options)`（默认 `EphemerisDignityTotalOptions{}`：节点合相 1°、
+  Regulus 6°、Spica 5°、Algol 5°），以显式 `NodeModel::TrueNode` 调用
+  `dignity_totals_with_ephemeris`，生成七古典行星必然/互容/偶然/合计
+  文本与最高分行星摘要；`WesternViewModel` 追加可选
+  `ephemeris_dignity_totals`，主程序在本命视图初始与每次重建后填充；
+  LAP 新增只读 `state.ephemeris_dignity_totals` 与
+  `state.ephemeris_dignity_totals_list`；不改变页面、盘种、布局、绘制或
+  截图；app 测试覆盖逐条/摘要文本与负节点容许度错误；真实 LAP 读取
+  7 条；见
+  [ADR-0381](docs/adr/0381-app-ephemeris-dignity-total-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3699,8 +3713,9 @@ ctest --test-dir build-app --output-on-failure
   尊贵星历扩展另有独立领域 API（ADR-0227：显式
   节点取法，南北交点与 Regulus/Spica/Algol 合相，追加到偶然分项与
   总分）；星历层尊贵合计另有独立领域 API（ADR-0229：核心必然/互容分
-  + 含节点/恒星的偶然分；核心合计仍只含核心偶然）；尚未接入 `Chart`、
-  相位或盘面；其他围攻口径、偶然
+  + 含节点/恒星的偶然分；核心合计仍只含核心偶然）；应用星历层尊贵合计
+  视图与只读 LAP 语义状态已由 ADR-0381 接入（不改变视觉）；尚未接入
+  `Chart`、相位或盘面；其他围攻口径、偶然
   尊贵其余项（光线围攻、宫位/日主/时主等）、月空亡其他历史变体
   （逐星容许度覆写、其他作者差异等）等尚未实现；特殊度数
   另见 ADR-0190；光线围攻见 ADR-0191；
@@ -3911,6 +3926,23 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用星历层尊贵合计视图及 LAP 语义状态（2026-12-28，已实现）**：缺口
+  记星历层尊贵合计（ADR-0229，依赖 ADR-0227 星历偶然扩展）已有独立领域
+  API 而未接入应用。本轮沿用既有做法只做语义接入：新增
+  `WesternEphemerisDignityTotalViewModel` 与
+  `make_western_ephemeris_dignity_total_view_model(provider, chart,
+  options)`（默认 `EphemerisDignityTotalOptions{}`），以显式
+  `NodeModel::TrueNode` 调用 `dignity_totals_with_ephemeris`，生成七古典
+  行星必然/互容/偶然/合计文本与最高分行星摘要；`WesternViewModel` 追加
+  可选 `ephemeris_dignity_totals`，`main.cpp` 在本命视图初始与每次重建
+  后填充；LAP 新增只读 `state.ephemeris_dignity_totals` 与
+  `state.ephemeris_dignity_totals_list`；不改页面、盘种或布局。验证：
+  app 测试以桩 provider 独立调用
+  `dignity_totals_with_ephemeris(provider, chart, NodeModel::TrueNode)`，
+  核对 7 条条目、`bodies_text`、摘要与负节点容许度错误；真实 LAP 读取
+  `state.ephemeris_dignity_totals`（`星历合计 7 古典行星 · 最高 木星
+  15 分`）与 7 条列表，启动到读取约 7.91 秒。见
+  [ADR-0381](docs/adr/0381-app-ephemeris-dignity-total-view-lap-state.md)。
 - **应用任意度数（以本命上升接入）与中天宫神星视图及 LAP 语义状态
   （2026-12-28，已实现）**：缺口记任意度数、中天与十二宫宫头宫神星
   （ADR-0226）已有独立领域 API，十二宫宫头已由 ADR-0354 接入应用视图，
