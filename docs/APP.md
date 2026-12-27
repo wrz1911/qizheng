@@ -1961,6 +1961,15 @@ hayz 0`，`bodies` 如 `太阳 昼生 阳 天蝎 高度 -69.781° 地平线下 h
 视图初始构建与每次重建后写入 `WesternViewModel::dignity_totals`，只供
 只读 LAP 语义状态与测试使用，不改变页面、盘种或布局；不含宫位/日主/
 时主、宫神星、星历层节点/恒星合相扩展或页面；
+`make_western_besiegement_view_model` 以默认 `BesiegementOptions{}`
+（容许度 12°）分别调用 `besiegements(chart, options)` 与
+`benefic_besiegements(chart, options)`，生成目标、前后夹持星与各自角距
+文本；`summary` 如 `凶星夹宫 0 条 · 吉星围合 0 条`，`besiegements` 条目
+如 `太阳 夹宫 后 火星 12.345° 前 土星 11.000°`、`benefic_besiegements`
+条目如 `太阳 围合 后 金星 12.345° 前 木星 11.000°`（示例仅示格式，默认
+盘两组均为 0 条）；主程序在本命视图初始构建与每次重建后写入
+`WesternViewModel::besiegements`，只供只读 LAP 语义状态与测试使用，不
+改变页面、盘种或布局；不含光线围攻等其他围攻口径或页面；
 `make_western_planetary_hours_view_model` 以默认 `SolarTimesOptions`
 （日出/日落高度 -0.8333°）先调用 `solar_day_times`，并按日出时刻的
 UT1 民用日期确定星期（未接入时区/DST），再调用
@@ -2430,6 +2439,11 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   为负返回错误；真实 LAP 读取 `state.dignity_totals`（`7 古典行星 · 最高
   木星 15 分`）与 `state.dignity_totals_list`（7 条，首条 `太阳 必然 -5
   · 互容 0 · 偶然 3 · 合计 -2`）；
+- 同一测试以本命盘独立调用 `besiegements` 与 `benefic_besiegements`
+  核对夹宫与吉星围合视图：`summary`（两组条数）、每组条目的目标/后前
+  夹持星/角距与两个 `_text`；`orb_deg=-1` 返回错误；真实 LAP 读取
+  `state.besiegements`（`凶星夹宫 0 条 · 吉星围合 0 条`）与
+  `state.besiegements_list`、`state.benefic_besiegements`（默认盘均为空）；
 - 同一测试以桩 provider 核对太阳出没与 24 行星时视图：独立调用
   `solar_day_times` 与 `planetary_hours`（星期取日出 UT1 日期）核对
   `summary`、24 条逐条文本与 `hours_text`；极区纬度 90° 返回错误；真实

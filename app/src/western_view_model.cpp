@@ -3912,6 +3912,87 @@ make_western_dignity_total_view_model(
     return view;
 }
 
+std::expected<WesternBesiegementViewModel, std::string>
+make_western_besiegement_view_model(
+    const western::Chart& chart,
+    const western::BesiegementOptions& options) {
+    const auto malefic =
+        western::besiegements(chart, options);
+    if (!malefic) {
+        return std::unexpected(
+            "besiegement view: " + malefic.error());
+    }
+    const auto benefic =
+        western::benefic_besiegements(chart, options);
+    if (!benefic) {
+        return std::unexpected(
+            "besiegement view: " + benefic.error());
+    }
+    const auto body_text =
+        [](Body body) -> std::string {
+            const auto found = std::find(
+                western::kBodyOrder.begin(),
+                western::kBodyOrder.end(), body);
+            if (found == western::kBodyOrder.end()) {
+                return {};
+            }
+            return std::string{
+                kBodyNames[static_cast<std::size_t>(
+                    found - western::kBodyOrder.begin())]};
+        };
+    const auto format =
+        [&](const western::Besiegement& item,
+            const char* verb) {
+            std::string text{body_text(item.target)};
+            text += ' ';
+            text += verb;
+            text += " 后 ";
+            text += body_text(item.behind);
+            text += ' ' +
+                    fixed(item.behind_gap_deg, 3) +
+                    "° 前 ";
+            text += body_text(item.ahead);
+            text += ' ' +
+                    fixed(item.ahead_gap_deg, 3) + "°";
+            return text;
+        };
+    WesternBesiegementViewModel view;
+    view.besiegements.reserve(malefic->size());
+    for (const auto& item : *malefic) {
+        view.besiegements.push_back(
+            format(item, "夹宫"));
+    }
+    view.benefic_besiegements.reserve(benefic->size());
+    for (const auto& item : *benefic) {
+        view.benefic_besiegements.push_back(
+            format(item, "围合"));
+    }
+    view.summary =
+        "凶星夹宫 " +
+        std::to_string(view.besiegements.size()) +
+        " 条 · 吉星围合 " +
+        std::to_string(
+            view.benefic_besiegements.size()) +
+        " 条";
+    for (std::size_t index = 0;
+         index < view.besiegements.size(); ++index) {
+        if (index != 0) {
+            view.besiegements_text += " · ";
+        }
+        view.besiegements_text += view.besiegements[index];
+    }
+    for (std::size_t index = 0;
+         index < view.benefic_besiegements.size();
+         ++index) {
+        if (index != 0) {
+            view.benefic_besiegements_text += " · ";
+        }
+        view.benefic_besiegements_text +=
+            view.benefic_besiegements[index];
+    }
+    return view;
+}
+
 std::expected<WesternPlanetaryHoursViewModel, std::string>
 make_western_planetary_hours_view_model(
     const EphemerisProvider& provider,

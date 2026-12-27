@@ -306,6 +306,9 @@ host 的 grant 提供：
 | `state.accidental_dignities_list` | 七古典行星偶然尊贵（`星体 N宫 总分 N 分 分项…`，部分相成相附 `（见证星）`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.dignity_totals` | 尊贵合计摘要（`7 古典行星 · 最高 行星 N 分`）；视图不可用时为空 |
 | `state.dignity_totals_list` | 七古典行星尊贵合计（`星体 必然 N · 互容 N · 偶然 N · 合计 N`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.besiegements` | 夹宫与吉星围合摘要（`凶星夹宫 N 条 · 吉星围合 M 条`）；视图不可用时为空 |
+| `state.besiegements_list` | 凶星夹宫条目（`目标 夹宫 后 夹持星 N.NNN° 前 夹持星 N.NNN°`，以 ` · ` 连接）；视图不可用或默认盘时为空 |
+| `state.benefic_besiegements` | 吉星围合条目（`目标 围合 后 夹持星 N.NNN° 前 夹持星 N.NNN°`，以 ` · ` 连接）；视图不可用或默认盘时为空 |
 | `state.planetary_hours` | 太阳出没与行星时摘要（地点、日出/日落/下一次日出/上中天 UT1、星期与日主、当前行星时）；视图不可用时为空 |
 | `state.planetary_hours_list` | 24 行星时（`第01时 昼 木星 …–… UT1`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.lunar_phases` | 月相时刻摘要（`窗口 UT1 起–止 UT1 · N 条月相时刻`）；视图不可用时为空 |
@@ -702,6 +705,13 @@ options)`，生成七古典行星（日、月、水、金、火、木、土）�
 为 7 条（首条 `太阳 必然 -5 · 互容 0 · 偶然 3 · 合计 -2`，木星 `木星
 必然 6 · 互容 5 · 偶然 4 · 合计 15`）。只读；本命视图缺失或计算失败时
 为空；不改变页面、盘种或视觉。
+
+`state.besiegements` 对应应用夹宫与吉星围合语义视图：以默认
+`BesiegementOptions{}`（容许度 12°）调用 `besiegements(chart, options)`
+与 `benefic_besiegements(chart, options)`，生成目标、前后夹持星与角距
+文本。摘要如 `凶星夹宫 0 条 · 吉星围合 0 条`；`state.besiegements_list`
+为凶星夹宫条目，`state.benefic_besiegements` 为吉星围合条目，默认盘均为
+空。只读；本命视图缺失或计算失败时为空；不改变页面、盘种或视觉。
 
 `state.planetary_hours` 对应应用太阳出没与 24 行星时语义视图：以默认
 `SolarTimesOptions`（日出/日落高度 -0.8333°）调用 `solar_day_times`，

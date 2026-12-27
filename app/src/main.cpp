@@ -2208,6 +2208,23 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->dignity_totals
                               ->bodies_text
                         : std::string{}));
+    add_state("state.besiegements", "夹宫与吉星围合",
+              store(views.western != nullptr &&
+                            views.western->besiegements
+                        ? views.western->besiegements->summary
+                        : std::string{}));
+    add_state("state.besiegements_list", "凶星夹宫列表",
+              store(views.western != nullptr &&
+                            views.western->besiegements
+                        ? views.western->besiegements
+                              ->besiegements_text
+                        : std::string{}));
+    add_state("state.benefic_besiegements", "吉星围合列表",
+              store(views.western != nullptr &&
+                            views.western->besiegements
+                        ? views.western->besiegements
+                              ->benefic_besiegements_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -3734,6 +3751,18 @@ int main(int argc, char** argv) {
             western_result->dignity_totals =
                 std::move(*dignity_totals);
         }
+        const auto besiegements =
+            qizheng::app::
+                make_western_besiegement_view_model(
+                    western_result->chart);
+        if (!besiegements) {
+            std::fprintf(stderr,
+                         "夹宫视图失败: %s\n",
+                         besiegements.error().c_str());
+        } else {
+            western_result->besiegements =
+                std::move(*besiegements);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -4604,6 +4633,18 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->dignity_totals =
                     std::move(*dignity_totals);
+            }
+            const auto besiegements =
+                qizheng::app::
+                    make_western_besiegement_view_model(
+                        next_western_result->chart);
+            if (!besiegements) {
+                std::fprintf(
+                    stderr, "夹宫视图失败: %s\n",
+                    besiegements.error().c_str());
+            } else {
+                next_western_result->besiegements =
+                    std::move(*besiegements);
             }
             const auto fixed_stars =
                 qizheng::app::

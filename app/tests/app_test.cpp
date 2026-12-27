@@ -5253,6 +5253,141 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto malefic =
+            qizheng::western::besiegements(chart);
+        const auto benefic =
+            qizheng::western::benefic_besiegements(chart);
+        const auto view =
+            qizheng::app::
+                make_western_besiegement_view_model(
+                    chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        constexpr std::array<std::string_view,
+            qizheng::western::kBodyCount>
+            kNames = {
+                "太阳", "月亮", "水星", "金星",
+                "火星", "木星", "土星", "天王星",
+                "海王星", "冥王星"};
+        const auto body_text = [&](qizheng::Body body) {
+            const auto found = std::find(
+                qizheng::western::kBodyOrder.begin(),
+                qizheng::western::kBodyOrder.end(),
+                body);
+            if (found ==
+                qizheng::western::kBodyOrder.end()) {
+                return std::string{};
+            }
+            return std::string{
+                kNames[static_cast<std::size_t>(
+                    found -
+                    qizheng::western::kBodyOrder
+                        .begin())]};
+        };
+        const auto format =
+            [&](const qizheng::western::Besiegement& item,
+                const char* verb) {
+                return body_text(item.target) + " " +
+                       verb + " 后 " +
+                       body_text(item.behind) + " " +
+                       fixed3(item.behind_gap_deg) +
+                       "° 前 " +
+                       body_text(item.ahead) + " " +
+                       fixed3(item.ahead_gap_deg) + "°";
+            };
+        if (!malefic || !benefic || !view) {
+            std::fprintf(
+                stderr, "besiegement view: %s\n",
+                !view ? view.error().c_str()
+                      : (!malefic
+                             ? malefic.error().c_str()
+                             : benefic.error().c_str()));
+            ++failures;
+        } else {
+            std::vector<std::string> expected_malefic;
+            for (const auto& item : *malefic) {
+                expected_malefic.push_back(
+                    format(item, "夹宫"));
+            }
+            if (view->besiegements !=
+                expected_malefic) {
+                std::puts(
+                    "besiegement malefic mismatch");
+                ++failures;
+            }
+            std::vector<std::string> expected_benefic;
+            for (const auto& item : *benefic) {
+                expected_benefic.push_back(
+                    format(item, "围合"));
+            }
+            if (view->benefic_besiegements !=
+                expected_benefic) {
+                std::puts(
+                    "besiegement benefic mismatch");
+                ++failures;
+            }
+            std::string expected_malefic_text;
+            for (std::size_t index = 0;
+                 index < expected_malefic.size();
+                 ++index) {
+                if (index != 0) {
+                    expected_malefic_text += " · ";
+                }
+                expected_malefic_text +=
+                    expected_malefic[index];
+            }
+            if (view->besiegements_text !=
+                expected_malefic_text) {
+                std::puts(
+                    "besiegement malefic join mismatch");
+                ++failures;
+            }
+            std::string expected_benefic_text;
+            for (std::size_t index = 0;
+                 index < expected_benefic.size();
+                 ++index) {
+                if (index != 0) {
+                    expected_benefic_text += " · ";
+                }
+                expected_benefic_text +=
+                    expected_benefic[index];
+            }
+            if (view->benefic_besiegements_text !=
+                expected_benefic_text) {
+                std::puts(
+                    "besiegement benefic join mismatch");
+                ++failures;
+            }
+            const std::string expected_summary =
+                "凶星夹宫 " +
+                std::to_string(
+                    expected_malefic.size()) +
+                " 条 · 吉星围合 " +
+                std::to_string(
+                    expected_benefic.size()) +
+                " 条";
+            if (view->summary != expected_summary) {
+                std::puts(
+                    "besiegement summary mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::BesiegementOptions bad_options;
+        bad_options.orb_deg = -1.0;
+        if (qizheng::app::
+                make_western_besiegement_view_model(
+                    chart, bad_options)) {
+            std::puts(
+                "besiegement view accepted invalid orb");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

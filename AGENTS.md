@@ -1728,6 +1728,18 @@ ctest --test-dir build-app --output-on-failure
   app 测试覆盖 7 条分项/合计文本与负 `partile_orb_deg` 错误；真实 LAP
   读取 7 条尊贵合计；见
   [ADR-0362](docs/adr/0362-app-dignity-total-view-lap-state.md)；
+- 已实现应用古典行星夹宫与吉星围合视图及 LAP 语义状态：新增
+  `WesternBesiegementViewModel` 与
+  `make_western_besiegement_view_model(chart, options)`
+  （`app/src/western_view_model.hpp/.cpp`），以默认
+  `BesiegementOptions{}`（容许度 12°）调用 `besiegements(chart, options)`
+  与 `benefic_besiegements(chart, options)`，生成目标、前后夹持星与角距
+  文本；`WesternViewModel` 追加可选 `besiegements`，主程序在本命视图
+  初始与每次重建后填充；LAP 新增只读 `state.besiegements`、
+  `state.besiegements_list` 与 `state.benefic_besiegements`；不改变页面、
+  盘种、布局、绘制或截图；app 测试覆盖两组条目/摘要文本与 `orb_deg=-1`
+  错误；真实 LAP 读取摘要 0/0 与空列表；见
+  [ADR-0363](docs/adr/0363-app-besiegement-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -2452,7 +2464,8 @@ ctest --test-dir build-app --output-on-failure
   非负且小于 180°）；不要求同星座，也不要求凶星是最近邻；只读取七曜
   归一化黄经，不读取速度、相位、宫头、角度、地点或地球定向，不调用
   星历；结果按 target 枚举序，每个目标最多一条、多个目标可同时满足；
-  不修改 `Chart`、既有相位表、盘种、界面或 LAP；不实现光线围攻、吉星
+  不修改 `Chart`、既有相位表、盘种或界面；应用夹宫与吉星围合视图与只读
+  LAP 语义状态由 ADR-0363 接入（不改变视觉）；不实现光线围攻、吉星
   解救、Bonatus 定义、吉星夹持或解释层；见
   [ADR-0187](docs/adr/0187-western-besiegement.md)；
 - 已实现西洋古典特殊度数（Special Degrees）领域：新增
@@ -2486,7 +2499,8 @@ ctest --test-dir build-app --output-on-failure
   口径、偶然尊贵或其他条件；不评分、不并入偶然尊贵；只读取七古典
   黄经，不读取 `Chart::aspects`、速度、宫头、角度、地点或地球定向，
   不调用星历、不修改 `Chart`、`besiegements` 或 `ray_besiegements`；
-  桩与真实 DE440s 测试；见
+  应用夹宫与吉星围合视图与只读 LAP 语义状态由 ADR-0363 接入（不改变
+  视觉）；桩与真实 DE440s 测试；见
   [ADR-0230](docs/adr/0230-western-benefic-besiegement.md)；
 - 已实现西洋 al-Biruni 围合：新增 `AlBiruniBesiegementKind`（`SameSign`/
   `NeighbouringSigns`）、`AlBiruniBesiegementPair`（`Malefics`/`Benefics`）、
@@ -3482,7 +3496,8 @@ ctest --test-dir build-app --output-on-failure
   参与或解释文本；
 - 西洋夹宫/身体围攻已有独立领域 API（ADR-0187）：七古典行星以火星、
   土星为凶星、目标位于二者黄经两侧且各自在默认 12° 容差内；只读七曜
-  黄经；尚未接入盘面或 LAP；不包含光线围攻（另见 ADR-0191）、吉星解救、同星座/最近邻
+  黄经；应用夹宫与吉星围合视图与只读 LAP 语义状态已由 ADR-0363 接入
+  （不改变视觉），尚未接入盘面；不包含光线围攻（另见 ADR-0191）、吉星解救、同星座/最近邻
   限制、Bonatus 定义、外行星参与或解释文本；
 - 西洋光线围攻已有独立领域 API（ADR-0191）：Sahl 口径，目标从一颗凶星
   以合/刑/冲分离并向另一颗以合/刑/冲入相，两边均须在容许度内；只读取
@@ -3490,7 +3505,8 @@ ctest --test-dir build-app --output-on-failure
   Porphyry/al-Biruni 口径、六合/拱相或历史/未来搜索；
 - 西洋吉星围合已有独立领域 API（ADR-0230）：以金星、木星为夹持星，
   复用身体夹宫的几何、`Besiegement` 结构、容差与边界；不评分、不并入
-  偶然尊贵；尚未接入盘面或 LAP；不包含光线围攻、救应、Porphyry/
+  偶然尊贵；应用夹宫与吉星围合视图与只读 LAP 语义状态已由 ADR-0363
+  接入（不改变视觉），尚未接入盘面；不包含光线围攻、救应、Porphyry/
   al-Biruni 口径或解释文本；
 - 西洋 al-Biruni 围合已有独立领域 API（ADR-0233）：星座层面的身体
   围困（同星座黄经居中或前后相邻星座），夹持星对可选火/土或金/木；
@@ -3641,6 +3657,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用古典行星夹宫与吉星围合视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口“古典参数”节记夹宫（ADR-0187，默认 12°）与吉星围合（ADR-0230）
+  已有独立领域 API 而未接入应用。本轮沿用既有做法只做语义接入：新增
+  `WesternBesiegementViewModel` 与
+  `make_western_besiegement_view_model(chart, options)`（默认
+  `BesiegementOptions{}`），调用 `besiegements(chart, options)` 与
+  `benefic_besiegements(chart, options)`，生成目标、前后夹持星与角距
+  文本；`WesternViewModel` 追加可选 `besiegements`，`main.cpp` 在本命
+  视图初始与每次重建后填充；LAP 新增只读 `state.besiegements`、
+  `state.besiegements_list` 与 `state.benefic_besiegements`；不改页面、
+  盘种或布局。验证：app 测试以本命盘独立调用两领域函数，核对摘要、两组
+  条目与 `_text`、`orb_deg=-1` 错误；真实 LAP 读取
+  `state.besiegements`（`凶星夹宫 0 条 · 吉星围合 0 条`）与两个空列表，
+  启动到读取约 7.88 秒。见
+  [ADR-0363](docs/adr/0363-app-besiegement-view-lap-state.md)。
 - **应用古典行星尊贵合计视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口“古典尊贵”节记尊贵合计已有独立领域 API（ADR-0225）而未接入
   应用。本轮沿用既有做法只做语义接入：新增 `WesternDignityTotalViewModel`

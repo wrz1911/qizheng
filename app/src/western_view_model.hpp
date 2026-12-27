@@ -454,6 +454,21 @@ struct WesternDignityTotalViewModel {
     std::string bodies_text;
 };
 
+/// 应用古典行星夹宫与吉星围合语义视图。
+///
+/// `summary` 含凶星夹宫与吉星围合条数，如 `凶星夹宫 0 条 · 吉星围合 0 条`；
+/// `besiegements` 按领域顺序保存每条 `太阳 夹宫 后 火星 12.345° 前 土星
+/// 11.000°`（目标、`夹宫`、后/前夹持星与各自角距三位小数；无条目时为空）；
+/// `benefic_besiegements` 以同样格式保存 `太阳 围合 后 金星 …° 前 木星
+/// …°`；两个 `_text` 字段分别以 ` · ` 连接。
+struct WesternBesiegementViewModel {
+    std::string summary;
+    std::vector<std::string> besiegements;
+    std::string besiegements_text;
+    std::vector<std::string> benefic_besiegements;
+    std::string benefic_besiegements_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -909,6 +924,8 @@ struct WesternViewModel {
     std::optional<WesternAccidentalDignityViewModel> accidental_dignities;
     /// 古典行星尊贵合计语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternDignityTotalViewModel> dignity_totals;
+    /// 古典行星夹宫与吉星围合语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternBesiegementViewModel> besiegements;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -1416,6 +1433,20 @@ make_western_accidental_dignity_view_model(
 make_western_dignity_total_view_model(
     const western::Chart& chart,
     const western::DignityTotalOptions& options = {});
+
+/// 由已建本命盘构建古典行星夹宫与吉星围合语义视图。
+///
+/// 以 `options`（默认 `BesiegementOptions{}`：容许度 12°）调用
+/// `besiegements(chart, options)` 与 `benefic_besiegements(chart,
+/// options)`，生成凶星夹宫（目标位于火星与土星之间）与吉星围合（目标
+/// 位于金星与木星之间）的目标、前后夹持星、角距与条数摘要；计算失败时
+/// 返回带 `besiegement view` 上下文的错误。不依赖星历 provider、不修改
+/// `Chart`、不改变界面视觉或既有视图字段；不含光线围攻、围攻虐待、
+/// 吉星解救、同星座/最近邻限制或页面。
+[[nodiscard]] std::expected<WesternBesiegementViewModel, std::string>
+make_western_besiegement_view_model(
+    const western::Chart& chart,
+    const western::BesiegementOptions& options = {});
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///
