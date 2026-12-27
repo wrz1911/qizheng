@@ -1572,6 +1572,21 @@ ctest --test-dir build-app --output-on-failure
   截图；app 测试覆盖 270 条纬度带、默认空匹配、`orb_deg=90°` 全 270 条
   匹配、空地点与非法纬度上限错误；真实 LAP 读取 270 条纬度带与空匹配；
   见 [ADR-0333](docs/adr/0333-app-paran-latitude-view-lap-state.md)；
+- 已实现应用 ACG 地图投影视图与 LAP 语义状态：新增
+  `WesternAcgMapViewModel` 与
+  `make_western_acg_map_view_model(chart, places, projection, viewport)`
+  （`app/src/western_view_model.hpp/.cpp`），调用 `astrocartography` 的
+  40 条线并以默认等距圆柱与默认 `MapViewport{}`（经度 -180°..180°、纬度
+  -80°..80°）调用 `project_map_path`/`project_map_point`，生成 `summary`
+  （`等距圆柱 · 视口 经度 -180.000°–180.000° 纬度 -80.000°–80.000° · 40 条线 · 1 个地点`）、
+  40 条线文本（`太阳 中天 179 点 起点 (0.9901, 1.0562) 终点 (0.9901,
+  -0.0563)`，空线 `无采样点`）与地点投影文本（`地点 纬度 … 经度 … 投影 (x, y)`）；
+  `WesternViewModel` 追加可选 `acg_map`，主程序在本命视图初始与每次
+  重建后以本命地点填充；LAP 新增只读 `state.acg_map`、
+  `state.acg_map_lines` 与 `state.acg_map_locations`；不改变页面、盘种、
+  布局、绘制或截图；app 测试覆盖等距/墨卡托、空地点与非法视口错误；
+  真实 LAP 读取摘要、40 条线与地点投影；见
+  [ADR-0334](docs/adr/0334-app-acg-map-projection-view-lap-state.md)；
 - 已实现西洋宫制 Sripati：`HouseSystem` 末尾追加 `Sripati`；
   `house_cusps` 复用内部 Porphyry 宫头辅助，再取相邻 Porphyry 宫头沿
   顺行黄道弧的中点作为 Sripati 宫头
@@ -2811,7 +2826,8 @@ ctest --test-dir build-app --output-on-failure
   与只读 LAP 语义状态由 ADR-0329 接入（`state.acg_lines`/
   `state.acg_proximities`，不改变视觉），仍不含
   城市库/名称、极区角点替代、地图底图或页面（通用地图投影另见
-  ADR-0257）；
+  ADR-0257；应用 ACG 地图投影视图与只读 LAP 语义状态由 ADR-0334 接入，
+  不改变视觉）；
 - 西洋主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317、ADR-0318、ADR-0321）：
   十曜至中天/天底/上升/下降的 in-mundo 与 in-zodiaco 直接/逆向弧；按
   RA/δ、斜升差、OA/OD 求四角点弧，默认 1°/年（Ptolemy 键）并可用
@@ -3230,6 +3246,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用 ACG 地图投影视图与 LAP 语义状态（2026-12-27，已实现）**：
+  缺口第 23 域 ACG 的地图投影（领域 API 由 ADR-0257 提供）仍未接入应用
+  或 LAP。本轮沿用既有做法只做语义接入：新增 `WesternAcgMapViewModel`
+  与 `make_western_acg_map_view_model(chart, places, projection,
+  viewport)`，调用 `astrocartography` 的 40 条线并以默认等距圆柱与默认
+  `MapViewport{}` 调用 `project_map_path`/`project_map_point`，生成
+  `summary`、40 条线文本与地点投影文本；`WesternViewModel` 追加可选
+  `acg_map`，`main.cpp` 在本命视图初始与每次重建后填充；LAP 新增只读
+  `state.acg_map`/`state.acg_map_lines`/`state.acg_map_locations`；
+  不改页面、盘种或布局。验证：app 测试核对默认等距 40 条逐条文本/
+  `lines_text`/`summary`/地点投影、墨卡托首条与摘要、空地点、非法视口
+  错误；真实 LAP 读取摘要
+  `等距圆柱 · 视口 经度 -180.000°–180.000° 纬度 -80.000°–80.000° · 40 条线 · 1 个地点`、
+  40 条线（首条 `太阳 中天 179 点 起点 (0.9901, 1.0562) 终点 (0.9901,
+  -0.0563)`）与地点投影 `(0.5000, 0.5000)`。见
+  [ADR-0334](docs/adr/0334-app-acg-map-projection-view-lap-state.md)。
 - **应用 Parans 纬度带与出生地筛选视图及 LAP 语义状态（2026-12-27，已实现）**：
   缺口第 23 域 ACG 的纬度带与出生地筛选（领域 API 由 ADR-0261/0263 提供）
   仍未接入应用或 LAP。本轮沿用 ADR-0319 至 ADR-0332 的做法只做语义接入：

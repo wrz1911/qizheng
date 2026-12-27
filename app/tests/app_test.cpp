@@ -1966,6 +1966,218 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const std::vector<qizheng::GeoLocation> places = {
+            chart.request.location};
+        const auto domain =
+            qizheng::western::astrocartography(chart);
+        const auto view =
+            qizheng::app::make_western_acg_map_view_model(
+                chart, places);
+        if (!domain || !view ||
+            view->lines.size() != domain->lines.size() ||
+            view->lines.size() != 40 ||
+            view->locations.size() != 1) {
+            std::fprintf(
+                stderr, "acg map view: %s\n",
+                !view
+                    ? view.error().c_str()
+                    : (!domain ? domain.error().c_str()
+                               : "count mismatch"));
+            ++failures;
+        } else {
+            const auto fixed3 = [](double value) {
+                char buffer[32];
+                std::snprintf(buffer, sizeof buffer,
+                              "%.3f", value);
+                return std::string{buffer};
+            };
+            const auto fixed4 = [](double value) {
+                char buffer[32];
+                std::snprintf(buffer, sizeof buffer,
+                              "%.4f", value);
+                return std::string{buffer};
+            };
+            const auto body_text =
+                [&](qizheng::Body body) {
+                    for (const auto& row :
+                         western_view->bodies) {
+                        if (row.body == body) {
+                            return row.name;
+                        }
+                    }
+                    return std::string{};
+                };
+            const std::string expected_summary =
+                std::string{qizheng::map_projection_name(
+                    qizheng::MapProjection::
+                        Equirectangular)} +
+                " · 视口 经度 -180.000°–180.000° 纬度 "
+                "-80.000°–80.000° · 40 条线 · 1 个地点";
+            if (view->summary != expected_summary) {
+                std::puts("acg map summary mismatch");
+                ++failures;
+            }
+            std::string expected_lines;
+            for (std::size_t index = 0;
+                 index < domain->lines.size(); ++index) {
+                const auto& line = domain->lines[index];
+                std::string expected =
+                    body_text(line.body) + " " +
+                    std::string{qizheng::western::
+                                    astrocartography_line_kind_name(
+                                        line.kind)};
+                if (line.points.empty()) {
+                    expected += " 无采样点";
+                } else {
+                    const auto path =
+                        qizheng::project_map_path(
+                            line.points,
+                            qizheng::MapProjection::
+                                Equirectangular);
+                    if (!path) {
+                        std::fprintf(
+                            stderr,
+                            "acg map path %zu: %s\n",
+                            index, path.error().c_str());
+                        ++failures;
+                        continue;
+                    }
+                    expected +=
+                        " " +
+                        std::to_string(
+                            line.points.size()) +
+                        " 点 起点 (" +
+                        fixed4(path->front().x) + ", " +
+                        fixed4(path->front().y) +
+                        ") 终点 (" +
+                        fixed4(path->back().x) + ", " +
+                        fixed4(path->back().y) + ")";
+                }
+                if (view->lines[index] != expected) {
+                    std::fprintf(
+                        stderr,
+                        "acg map line text mismatch %zu\n",
+                        index);
+                    ++failures;
+                }
+                if (index != 0) {
+                    expected_lines += " · ";
+                }
+                expected_lines += expected;
+            }
+            if (view->lines_text != expected_lines) {
+                std::puts("acg map lines join mismatch");
+                ++failures;
+            }
+            const auto expected_point =
+                qizheng::project_map_point(
+                    places[0],
+                    qizheng::MapProjection::Equirectangular);
+            if (!expected_point) {
+                std::fprintf(stderr,
+                             "acg map point: %s\n",
+                             expected_point.error().c_str());
+                ++failures;
+            } else {
+                const std::string expected_location =
+                    "地点 纬度 " +
+                    fixed3(places[0].latitude_deg) +
+                    "° 经度 " +
+                    fixed3(places[0].longitude_deg) +
+                    "° 投影 (" +
+                    fixed4(expected_point->x) + ", " +
+                    fixed4(expected_point->y) + ")";
+                if (view->locations[0] !=
+                        expected_location ||
+                    view->locations_text !=
+                        expected_location) {
+                    std::puts(
+                        "acg map location mismatch");
+                    ++failures;
+                }
+            }
+            const auto mercator =
+                qizheng::app::
+                    make_western_acg_map_view_model(
+                        chart, places,
+                        qizheng::MapProjection::Mercator);
+            if (!mercator || mercator->lines.size() != 40 ||
+                mercator->locations.size() != 1) {
+                std::puts("acg map mercator view mismatch");
+                ++failures;
+            } else {
+                if (mercator->summary.find(
+                        std::string{qizheng::map_projection_name(
+                            qizheng::MapProjection::
+                                Mercator)} +
+                        " · ") != 0) {
+                    std::puts(
+                        "acg map mercator summary mismatch");
+                    ++failures;
+                }
+                const auto& line = domain->lines.front();
+                if (!line.points.empty()) {
+                    const auto path =
+                        qizheng::project_map_path(
+                            line.points,
+                            qizheng::MapProjection::Mercator);
+                    if (!path) {
+                        std::fprintf(
+                            stderr,
+                            "acg map mercator path: %s\n",
+                            path.error().c_str());
+                        ++failures;
+                    } else {
+                        const std::string expected =
+                            body_text(line.body) + " " +
+                            std::string{qizheng::western::
+                                            astrocartography_line_kind_name(
+                                                line.kind)} +
+                            " " +
+                            std::to_string(
+                                line.points.size()) +
+                            " 点 起点 (" +
+                            fixed4(path->front().x) + ", " +
+                            fixed4(path->front().y) +
+                            ") 终点 (" +
+                            fixed4(path->back().x) + ", " +
+                            fixed4(path->back().y) + ")";
+                        if (mercator->lines.front() !=
+                            expected) {
+                            std::puts(
+                                "acg map mercator line mismatch");
+                            ++failures;
+                        }
+                    }
+                }
+            }
+        }
+        const auto empty =
+            qizheng::app::make_western_acg_map_view_model(
+                chart, {});
+        if (!empty || empty->lines.size() != 40 ||
+            !empty->locations.empty() ||
+            !empty->locations_text.empty() ||
+            empty->summary.find("0 个地点") ==
+                std::string::npos) {
+            std::puts("acg map empty places mismatch");
+            ++failures;
+        }
+        qizheng::MapViewport bad_viewport;
+        bad_viewport.west_longitude_deg = 0.0;
+        bad_viewport.east_longitude_deg = 0.0;
+        if (qizheng::app::
+                make_western_acg_map_view_model(
+                    chart, places,
+                    qizheng::MapProjection::Equirectangular,
+                    bad_viewport)) {
+            std::puts(
+                "acg map view accepted invalid viewport");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

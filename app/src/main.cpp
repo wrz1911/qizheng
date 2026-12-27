@@ -2049,6 +2049,21 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->paran_latitude
                               ->proximities_text
                         : std::string{}));
+    add_state("state.acg_map", "ACG 地图投影",
+              store(views.western != nullptr &&
+                            views.western->acg_map
+                        ? views.western->acg_map->summary
+                        : std::string{}));
+    add_state("state.acg_map_lines", "ACG 地图投影线",
+              store(views.western != nullptr &&
+                            views.western->acg_map
+                        ? views.western->acg_map->lines_text
+                        : std::string{}));
+    add_state("state.acg_map_locations", "ACG 地图投影地点",
+              store(views.western != nullptr &&
+                            views.western->acg_map
+                        ? views.western->acg_map->locations_text
+                        : std::string{}));
     add_state("state.firdaria", "法达当前周期",
               store(views.firdaria != nullptr
                         ? views.firdaria->summary
@@ -3245,6 +3260,18 @@ int main(int argc, char** argv) {
             western_result->paran_latitude =
                 std::move(*paran_latitude);
         }
+        const auto acg_map =
+            qizheng::app::make_western_acg_map_view_model(
+                western_result->chart,
+                {western_result->chart.request.location});
+        if (!acg_map) {
+            std::fprintf(stderr,
+                         "ACG 地图投影视图失败: %s\n",
+                         acg_map.error().c_str());
+        } else {
+            western_result->acg_map =
+                std::move(*acg_map);
+        }
         western_view = std::move(*western_result);
     }
     std::optional<qizheng::app::WesternFirdariaViewModel>
@@ -3746,6 +3773,20 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->paran_latitude =
                     std::move(*paran_latitude);
+            }
+            const auto acg_map =
+                qizheng::app::
+                    make_western_acg_map_view_model(
+                        next_western_result->chart,
+                        {next_western_result->chart.request
+                             .location});
+            if (!acg_map) {
+                std::fprintf(stderr,
+                             "ACG 地图投影视图失败: %s\n",
+                             acg_map.error().c_str());
+            } else {
+                next_western_result->acg_map =
+                    std::move(*acg_map);
             }
             next_western_view = std::move(*next_western_result);
         } else {

@@ -2292,4 +2292,99 @@ make_western_paran_latitude_view_model(
     return view;
 }
 
+std::expected<WesternAcgMapViewModel, std::string>
+make_western_acg_map_view_model(
+    const western::Chart& chart,
+    const std::vector<GeoLocation>& places,
+    MapProjection projection,
+    const MapViewport& viewport) {
+    const auto set = western::astrocartography(chart);
+    if (!set) {
+        return std::unexpected(
+            "acg map view: " + set.error());
+    }
+    const auto body_text =
+        [](Body body) -> std::string {
+            const auto found = std::find(
+                western::kBodyOrder.begin(),
+                western::kBodyOrder.end(), body);
+            if (found == western::kBodyOrder.end()) {
+                return {};
+            }
+            return std::string{
+                kBodyNames[static_cast<std::size_t>(
+                    found - western::kBodyOrder.begin())]};
+        };
+    WesternAcgMapViewModel view;
+    view.lines.reserve(set->lines.size());
+    for (const auto& line : set->lines) {
+        std::string text = body_text(line.body);
+        text += ' ';
+        text += western::astrocartography_line_kind_name(
+            line.kind);
+        if (line.points.empty()) {
+            text += " 无采样点";
+        } else {
+            const auto path = project_map_path(
+                line.points, projection, viewport);
+            if (!path) {
+                return std::unexpected(
+                    "acg map view: " + path.error());
+            }
+            text += " " +
+                    std::to_string(line.points.size()) +
+                    " 点 起点 (" +
+                    fixed(path->front().x, 4) + ", " +
+                    fixed(path->front().y, 4) +
+                    ") 终点 (" +
+                    fixed(path->back().x, 4) + ", " +
+                    fixed(path->back().y, 4) + ")";
+        }
+        view.lines.push_back(std::move(text));
+    }
+    for (std::size_t index = 0;
+         index < view.lines.size(); ++index) {
+        if (index != 0) {
+            view.lines_text += " · ";
+        }
+        view.lines_text += view.lines[index];
+    }
+    view.summary =
+        std::string{map_projection_name(projection)};
+    view.summary +=
+        " · 视口 经度 " +
+        fixed(viewport.west_longitude_deg, 3) + "°–" +
+        fixed(viewport.east_longitude_deg, 3) +
+        "° 纬度 " +
+        fixed(viewport.south_latitude_deg, 3) + "°–" +
+        fixed(viewport.north_latitude_deg, 3) +
+        "° · " + std::to_string(view.lines.size()) +
+        " 条线 · " + std::to_string(places.size()) +
+        " 个地点";
+    for (const auto& location : places) {
+        const auto point = project_map_point(
+            location, projection, viewport);
+        if (!point) {
+            return std::unexpected(
+                "acg map view: " + point.error());
+        }
+        std::string text =
+            "地点 纬度 " +
+            fixed(location.latitude_deg, 3) +
+            "° 经度 " +
+            fixed(location.longitude_deg, 3) +
+            "° 投影 (" + fixed(point->x, 4) + ", " +
+            fixed(point->y, 4) + ")";
+        view.locations.push_back(std::move(text));
+    }
+    for (std::size_t index = 0;
+         index < view.locations.size(); ++index) {
+        if (index != 0) {
+            view.locations_text += " · ";
+        }
+        view.locations_text += view.locations[index];
+    }
+    return view;
+}
+
 }  // namespace qizheng::app

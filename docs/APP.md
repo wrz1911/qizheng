@@ -1713,6 +1713,17 @@ options)`，生成英文常用名与日期真黄道/真赤道视位置文本（�
 bands 仍全量；主程序在本命视图初始与每次重建后以本命地点填充
 `WesternViewModel::paran_latitude`，只供只读 LAP 语义状态与测试使用，
 不改变页面、盘种或布局；不含 Parans 经度交点、城市库、地图投影或页面；
+`make_western_acg_map_view_model` 调用 `astrocartography` 取得 40 条线，
+以 `projection`（默认等距圆柱）与 `viewport`（默认 `MapViewport{}`：
+经度 -180°..180°、纬度 -80°..80°）调用 `project_map_path` 投影每条线、
+`project_map_point` 投影每个地点；`summary` 如
+`等距圆柱 · 视口 经度 -180.000°–180.000° 纬度 -80.000°–80.000° · 40 条线 · 1 个地点`，
+每线文本如 `太阳 中天 179 点 起点 (0.9901, 1.0562) 终点 (0.9901,
+-0.0563)`（不裁剪视口外坐标；空线 `太阳 上升 无采样点`），地点文本
+`地点 纬度 0.000° 经度 0.000° 投影 (0.5000, 0.5000)`；`places` 为空时
+locations 为空、lines 仍 40 条；主程序在本命视图初始构建与每次重建后以
+本命地点填充 `WesternViewModel::acg_map`，只供只读 LAP 语义状态与测试
+使用，不改变页面、盘种或布局；不含地图底图、城市库或页面；
 `make_western_firdaria_view_model` 以默认 `FirdariaOptions` 调用
 `firdaria_periods` 与 `firdaria_at`，生成目标时刻所在法达主/子周期摘要
 （目标年龄、昼夜、主周期与子周期区间；开启更高层级时追加第三层/第四层）
@@ -1996,6 +2007,12 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   非法纬度上限错误；真实 LAP 读取 `state.paran_latitude_bands`（270 条，
   首条 `土星 天底 × 海王星 下降 纬度 -88.544°`）与空的
   `state.paran_latitude_proximities`；
+- 同一测试核对 ACG 地图投影视图：默认等距圆柱下 40 条线逐条文本与
+  `lines_text`（首条 `太阳 中天 179 点 起点 (0.9901, 1.0562) 终点
+  (0.9901, -0.0563)`）、`summary`、地点投影与 `locations_text`；墨卡托
+  首条线与摘要；空地点（lines 仍 40 条、locations 为空）；非法视口错误；
+  真实 LAP 读取 `state.acg_map`/`state.acg_map_lines`/
+  `state.acg_map_locations`；
 - 同一测试核对法达应用视图：出生时刻（年龄 0）的昼夜/主周期/子周期与
   领域 `firdaria_at` 一致、`summary` 前缀与 `periods` 逐项独立拼装一致
   （9 个主周期）；1 岁目标的年龄/周期与摘要、71 岁目标落在北交点主周期

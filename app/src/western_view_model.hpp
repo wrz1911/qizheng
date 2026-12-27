@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "qizheng/ephemeris.hpp"
+#include "qizheng/map_projection.hpp"
 #include "qizheng/western.hpp"
 #include "qizheng/western_stars.hpp"
 
@@ -189,6 +190,24 @@ struct WesternParanLatitudeViewModel {
     std::string bands_text;
     std::vector<std::string> proximities;
     std::string proximities_text;
+};
+
+/// 应用 ACG 地图投影语义视图。
+///
+/// `summary` 为投影与视口摘要，如
+/// `等距圆柱 · 视口 经度 -180.000°–180.000° 纬度 -80.000°–80.000° · 40 条线 · 1 个地点`；
+/// `lines` 按 `astrocartography` 顺序保存 40 条文本：有点线为
+/// `太阳 中天 179 点 起点 (0.9901, 1.0562) 终点 (0.9901, -0.0563)`，
+/// 无采样点为 `太阳 上升 无采样点`；`lines_text` 以 ` · ` 连接。
+/// `locations` 按 places 顺序保存
+/// `地点 纬度 0.000° 经度 0.000° 投影 (0.5000, 0.5000)`；
+/// `locations_text` 以 ` · ` 连接。
+struct WesternAcgMapViewModel {
+    std::string summary;
+    std::vector<std::string> lines;
+    std::string lines_text;
+    std::vector<std::string> locations;
+    std::string locations_text;
 };
 
 /// 应用法达语义视图：目标时刻所在的法达主/子周期与主周期表。
@@ -448,6 +467,8 @@ struct WesternViewModel {
     /// Parans 纬度带与出生地筛选语义汇总；仅本命视图由主程序填充，
     /// 其他盘种或失败时为空。
     std::optional<WesternParanLatitudeViewModel> paran_latitude;
+    /// ACG 地图投影语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternAcgMapViewModel> acg_map;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -570,6 +591,23 @@ make_western_paran_latitude_view_model(
     const western::Chart& chart,
     const std::vector<GeoLocation>& places,
     const western::ParanLatitudeProximityOptions& options = {});
+
+/// 由已建本命盘与地点列表构建 ACG 地图投影语义视图。
+///
+/// 调用 `astrocartography(chart)` 取得 40 条线，并以 `projection`（默认
+/// `MapProjection::Equirectangular`）与 `viewport`（默认 `MapViewport{}`：
+/// 经度 -180°..180°、纬度 -80°..80°）调用 `project_map_path` 投影每条线、
+/// `project_map_point` 投影每个地点；坐标按领域约定不裁剪，视口外可给出
+/// [0,1] 之外的值。`places` 为空时 locations 为空、lines 仍 40 条；
+/// 计算失败时返回带 `acg map view` 上下文的错误。不依赖星历 provider、
+/// 不修改 `Chart`、不改变界面视觉或既有视图字段；不包含地图底图、城市库
+/// 或页面。
+[[nodiscard]] std::expected<WesternAcgMapViewModel, std::string>
+make_western_acg_map_view_model(
+    const western::Chart& chart,
+    const std::vector<GeoLocation>& places,
+    MapProjection projection = MapProjection::Equirectangular,
+    const MapViewport& viewport = {});
 
 /// 由已建本命盘与目标时刻构建法达语义视图。
 ///
