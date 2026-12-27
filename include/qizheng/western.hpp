@@ -5964,4 +5964,58 @@ primary_directions_to_hermetic_lots(
     const Chart& chart,
     const PrimaryDirectionOptions& options = {});
 
+/// 一颗星体至一个辅助点（宿命点、反宿命点、东升点、西降点）的主限弧。
+///
+/// 方向点取 `auxiliary_points(chart)` 的四个黄经，视为黄纬 0；星体与
+/// 点的半天弧与子午距按 `PrimaryDirectionOptions::frame` 计算（`InMundo`
+/// 用星体实际视黄纬，`InZodiaco` 把星体黄纬视为 0；方向点始终黄纬 0）。
+/// 与 `PrimaryDirectionCusp` 的非角宫头、`PrimaryDirectionLot` 相同，
+/// 按 Placidus 比例半日弧：
+/// `direct_arc_deg = |MD_点 − SA_点 × MD_星 / SA_星|`、
+/// `converse_arc_deg = |MD_星 − SA_星 × MD_点 / SA_点|`；两条弧在
+/// `[0,180]`，通常不互补，1e-9° 内视为 0；`direct_years` 非负、
+/// `converse_years` 非正（精确时均为 0），日期按同一时间键映射。
+struct PrimaryDirectionAuxiliaryPoint {
+    Body body = Body::Sun;
+    AuxiliaryPointKind point = AuxiliaryPointKind::Vertex;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 十曜至四辅助点的主限结果。
+///
+/// `directions` 按 `kBodyOrder` 排列星体、每个星体内按 `AuxiliaryPointKind`
+/// 顺序（宿命点、反宿命点、东升点、西降点）排列，固定 40 条；
+/// `ramc_deg` 为地方视恒星时；`frame` 回显采用的坐标口径。
+struct PrimaryDirectionAuxiliaryPointSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionAuxiliaryPoint> directions;
+};
+
+/// 由本命盘求十曜至四辅助点的主限弧。
+///
+/// 复用 `PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`）。
+/// 需要 `primary_directions` 的全部前提与 `auxiliary_points` 的全部前提
+/// （GAST、真黄赤交角、地点与有限宫头；宿命点在主垂圈交点恰落天顶/天底
+/// 时报错），二者错误原样带 `primary directions to auxiliary points`
+/// 上下文返回；四个方向点的半天弧/子午距与十曜的半天弧须可计算，否则
+/// 带星体/点名报错。`directions` 按 `body`（`kBodyOrder`）、`point`
+/// （`AuxiliaryPointKind` 顺序）排列，固定 40 条。不读取速度、
+/// `Chart::aspects` 或 GMST，不调用星历、不修改 `Chart`、既有主限 API、
+/// 盘种或界面。不包含恒星、月球交点/莉莉丝/近地点、七赫尔墨斯点、
+/// 中点或其他阿拉伯点作为方向点、其他时间键、解释文本、页面或 LAP。
+/// 见 [ADR-0315](../../docs/adr/0315-western-primary-direction-auxiliary-points.md)。
+[[nodiscard]] std::expected<PrimaryDirectionAuxiliaryPointSet, std::string>
+primary_directions_to_auxiliary_points(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
 }  // namespace qizheng::western
