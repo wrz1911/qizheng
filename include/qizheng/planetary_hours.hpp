@@ -181,4 +181,33 @@ rise_set_events(const EphemerisProvider& provider, Body body,
                 const GeoLocation& location,
                 const RiseSetOptions& options = {});
 
+/// 月食在给定地点的地平线可见性（位于 `qizheng_ephemeris`）。
+///
+/// 对给定最大食 TDB 时刻，以 `western::lunar_eclipse_state` 确认该时刻为
+/// 月食（None 时报错），以 `western::lunar_eclipse_contacts` 求 P1..P4；
+/// 以与 `rise_set_events` 相同的月球视位置模型（地心视黄经/黄纬经真黄赤
+/// 交角与 GAST 转为赤道坐标并求几何高度）求最大食时刻的月球几何高度
+/// `maximum_altitude_deg` 与月球默认升落阈值 `threshold_deg = 0.7275 ×
+/// 地平视差 − 0.5667°`；`visible_at_maximum` 为最大食时高度 > 阈值；
+/// `visible_during_eclipse` 为在 P1..P4 内存在任一时刻高度 > 阈值（用
+/// `rise_set_events` 查升落事件，若无升落则看 P1 是否在阈值上方）。`kind`
+/// 与 `maximum_jd_tdb` 回显月食类型与最大食时刻。需要 `qizheng_ephemeris`
+/// （地球定向、TT/UT1 换算与升落）；使用与 `rise_set_events` 相同的月球
+/// 视差/折射近似；不含天气、地形、月面亮度/食相颜色、局部折射修正、
+/// 食分可见阈值、太阳/日食可见性或应用/LAP。
+struct LunarEclipseVisibility {
+    LunarEclipseKind kind = LunarEclipseKind::None;
+    double maximum_jd_tdb = 0.0;
+    double maximum_altitude_deg = 0.0;
+    double threshold_deg = 0.0;
+    bool visible_at_maximum = false;
+    bool visible_during_eclipse = false;
+};
+
+/// 由 provider、最大食 TDB 时刻与地点求月食可见性。
+[[nodiscard]] std::expected<LunarEclipseVisibility, std::string>
+lunar_eclipse_visibility(const EphemerisProvider& provider,
+                         double maximum_jd_tdb,
+                         const GeoLocation& location);
+
 }  // namespace qizheng::western

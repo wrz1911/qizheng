@@ -348,6 +348,58 @@ public:
     }
 };
 
+class LunarEclipseStubProvider final
+    : public qizheng::EphemerisProvider {
+public:
+    double base_jd = 0.0;
+    double sun_longitude_deg = 0.0;
+    double sun_speed_deg_per_day = 0.9856;
+    double sun_distance_km = 149597870.7;
+    double moon_longitude_deg = 180.0;
+    double moon_speed_deg_per_day = 13.176;
+    double moon_latitude_deg = 0.2;
+    double moon_distance_km = 384400.0;
+    bool fail_moon = false;
+
+    std::expected<qizheng::StateVector, std::string>
+    barycentric_state(qizheng::Body, double) const override {
+        return std::unexpected(
+            "stub barycentric state is not used");
+    }
+
+    std::expected<qizheng::EclipticPosition, std::string>
+    apparent_geocentric_ecliptic(qizheng::Body body,
+                                 double jd_tdb) const override {
+        if (body == qizheng::Body::Sun) {
+            return qizheng::EclipticPosition{
+                normalize_degrees(
+                    sun_longitude_deg +
+                    sun_speed_deg_per_day *
+                        (jd_tdb - base_jd)),
+                0.0, sun_distance_km};
+        }
+        if (body == qizheng::Body::Moon) {
+            if (fail_moon) {
+                return std::unexpected("stub Moon failure");
+            }
+            return qizheng::EclipticPosition{
+                normalize_degrees(
+                    moon_longitude_deg +
+                    moon_speed_deg_per_day *
+                        (jd_tdb - base_jd)),
+                moon_latitude_deg, moon_distance_km};
+        }
+        return std::unexpected(
+            "stub only supports the Sun and Moon");
+    }
+
+    std::expected<qizheng::LunarPoints, std::string>
+    lunar_points(double) const override {
+        return std::unexpected(
+            "stub lunar points are not used");
+    }
+};
+
 class NodeDignityProvider final : public qizheng::EphemerisProvider {
 public:
     qizheng::LunarPoints points{};
@@ -25432,6 +25484,314 @@ int main() {
                     ++failures;
                 }
             }
+        }
+    }
+
+    {
+        using qizheng::western::LunarEclipseKind;
+
+        const auto eclipses2025 =
+            qizheng::western::find_lunar_eclipses(
+                *ephemeris, 2460676.5, 2461041.5);
+        const auto eclipses2026 =
+            qizheng::western::find_lunar_eclipses(
+                *ephemeris, 2461041.5, 2461406.5);
+        const auto visibility =
+            [&](double maximum_jd_tdb, double latitude,
+                double longitude) {
+                return qizheng::western::
+                    lunar_eclipse_visibility(
+                        *ephemeris, maximum_jd_tdb,
+                        qizheng::GeoLocation{latitude,
+                                             longitude});
+            };
+        if (!eclipses2025 || !eclipses2026 ||
+            eclipses2025->size() != 2 ||
+            eclipses2026->size() != 2) {
+            std::fprintf(
+                stderr,
+                "lunar eclipse visibility events: %s\n",
+                !eclipses2025
+                    ? eclipses2025.error().c_str()
+                    : (!eclipses2026
+                           ? eclipses2026.error().c_str()
+                           : "count mismatch"));
+            ++failures;
+        } else {
+            const double march =
+                (*eclipses2025)[0].maximum_jd_tdb;
+            const double september =
+                (*eclipses2025)[1].maximum_jd_tdb;
+            const double august =
+                (*eclipses2026)[1].maximum_jd_tdb;
+            const auto march_beijing =
+                visibility(march, 39.9042, 116.4074);
+            const auto march_london =
+                visibility(march, 51.5072, -0.1276);
+            const auto march_new_york =
+                visibility(march, 40.7128, -74.0060);
+            const auto sept_beijing =
+                visibility(september, 39.9042, 116.4074);
+            const auto sept_london =
+                visibility(september, 51.5072, -0.1276);
+            const auto sept_new_york =
+                visibility(september, 40.7128, -74.0060);
+            const auto aug_beijing =
+                visibility(august, 39.9042, 116.4074);
+            const auto aug_london =
+                visibility(august, 51.5072, -0.1276);
+            const bool valid =
+                march_beijing &&
+                march_beijing->kind ==
+                    LunarEclipseKind::Total &&
+                !march_beijing->visible_at_maximum &&
+                !march_beijing->visible_during_eclipse &&
+                near(march_beijing->maximum_altitude_deg,
+                     -34.6345, 0.01) &&
+                near(march_beijing->threshold_deg,
+                     0.0955, 1e-3) &&
+                march_london &&
+                march_london->visible_during_eclipse &&
+                !march_london->visible_at_maximum &&
+                near(march_london->maximum_altitude_deg,
+                     -5.3925, 0.01) &&
+                march_new_york &&
+                march_new_york->visible_at_maximum &&
+                march_new_york->visible_during_eclipse &&
+                near(march_new_york->maximum_altitude_deg,
+                     44.2276, 0.01) &&
+                sept_beijing &&
+                sept_beijing->kind ==
+                    LunarEclipseKind::Total &&
+                sept_beijing->visible_at_maximum &&
+                sept_beijing->visible_during_eclipse &&
+                near(sept_beijing->maximum_altitude_deg,
+                     36.5245, 0.01) &&
+                sept_london &&
+                sept_london->visible_during_eclipse &&
+                !sept_london->visible_at_maximum &&
+                near(sept_london->maximum_altitude_deg,
+                     -2.6911, 0.01) &&
+                sept_new_york &&
+                !sept_new_york->visible_at_maximum &&
+                !sept_new_york->visible_during_eclipse &&
+                near(sept_new_york->maximum_altitude_deg,
+                     -51.2097, 0.01) &&
+                aug_beijing &&
+                aug_beijing->kind ==
+                    LunarEclipseKind::Partial &&
+                !aug_beijing->visible_at_maximum &&
+                !aug_beijing->visible_during_eclipse &&
+                near(aug_beijing->maximum_altitude_deg,
+                     -59.3938, 0.01) &&
+                aug_london &&
+                aug_london->kind ==
+                    LunarEclipseKind::Partial &&
+                aug_london->visible_at_maximum &&
+                aug_london->visible_during_eclipse &&
+                near(aug_london->maximum_altitude_deg,
+                     8.7735, 0.01);
+            if (!valid) {
+                std::puts(
+                    "lunar eclipse visibility JPL "
+                    "mismatch");
+                ++failures;
+            }
+            const auto zenith =
+                [&](double jd, double latitude,
+                    double longitude) {
+                    return qizheng::western::
+                        lunar_eclipse_visibility(
+                            *ephemeris, jd,
+                            qizheng::GeoLocation{latitude,
+                                                 longitude});
+                };
+            const double march_altitude =
+                89.5935;
+            const double september_altitude =
+                89.6426;
+            const double august_altitude =
+                89.6801;
+            const auto march_zenith =
+                zenith(march, 3.0, -102.0);
+            const auto september_zenith =
+                zenith(september, -6.0, 87.0);
+            const auto august_zenith =
+                zenith(august, -9.0, -63.0);
+            const auto march_antipode =
+                zenith(march, -3.0, 78.0);
+            const auto september_antipode =
+                zenith(september, 6.0, -93.0);
+            const auto august_antipode =
+                zenith(august, 9.0, 117.0);
+            const bool zenith_valid =
+                march_zenith &&
+                march_zenith->visible_at_maximum &&
+                march_zenith->visible_during_eclipse &&
+                near(march_zenith->maximum_altitude_deg,
+                     march_altitude, 0.01) &&
+                march_antipode &&
+                !march_antipode->visible_at_maximum &&
+                !march_antipode->visible_during_eclipse &&
+                near(march_antipode->maximum_altitude_deg,
+                     -march_altitude, 0.01) &&
+                september_zenith &&
+                september_zenith->visible_at_maximum &&
+                near(september_zenith->maximum_altitude_deg,
+                     september_altitude, 0.01) &&
+                september_antipode &&
+                !september_antipode->visible_during_eclipse &&
+                near(september_antipode->maximum_altitude_deg,
+                     -september_altitude, 0.01) &&
+                august_zenith &&
+                august_zenith->visible_at_maximum &&
+                near(august_zenith->maximum_altitude_deg,
+                     august_altitude, 0.01) &&
+                august_antipode &&
+                !august_antipode->visible_during_eclipse &&
+                near(august_antipode->maximum_altitude_deg,
+                     -august_altitude, 0.01);
+            if (!zenith_valid) {
+                std::puts(
+                    "lunar eclipse visibility JPL "
+                    "zenith mismatch");
+                ++failures;
+            }
+        }
+
+        {
+            constexpr double kStubBaseJd = 2461000.5;
+            LunarEclipseStubProvider stub;
+            stub.base_jd = kStubBaseJd;
+            const auto events =
+                qizheng::western::find_lunar_eclipses(
+                    stub, kStubBaseJd - 2.0,
+                    kStubBaseJd + 2.0);
+            const auto tt =
+                qizheng::tt_jd_from_tdb(kStubBaseJd);
+            const auto ut1 =
+                qizheng::ut1_jd_from_tdb(kStubBaseJd);
+            const auto orientation =
+                tt && ut1
+                    ? qizheng::earth_orientation(*ut1, *tt)
+                    : std::expected<qizheng::EarthOrientation,
+                                    std::string>(
+                          std::unexpected("stub time"));
+            if (!events || events->size() != 1 ||
+                !orientation) {
+                std::fprintf(
+                    stderr,
+                    "lunar eclipse visibility stub search: "
+                    "%s\n",
+                    !events
+                        ? events.error().c_str()
+                        : (!orientation
+                               ? orientation.error().c_str()
+                               : "count mismatch"));
+                ++failures;
+            } else {
+                const double maximum =
+                    (*events)[0].maximum_jd_tdb;
+                constexpr double kPi =
+                    std::numbers::pi;
+                const double obliquity =
+                    orientation->true_obliquity_deg *
+                    kPi / 180.0;
+                const double beta = 0.2 * kPi / 180.0;
+                const double cos_beta = std::cos(beta);
+                const double sin_beta = std::sin(beta);
+                const double x = -cos_beta;
+                const double y =
+                    -sin_beta * std::sin(obliquity);
+                const double z =
+                    sin_beta * std::cos(obliquity);
+                const double right_ascension =
+                    normalize_degrees(
+                        std::atan2(y, x) * 180.0 / kPi);
+                const double declination =
+                    std::asin(z) * 180.0 / kPi;
+                const double longitude = std::remainder(
+                    right_ascension -
+                        orientation->gast_deg,
+                    360.0);
+                const auto visible =
+                    qizheng::western::
+                        lunar_eclipse_visibility(
+                            stub, maximum,
+                            qizheng::GeoLocation{
+                                0.0, longitude});
+                const auto hidden =
+                    qizheng::western::
+                        lunar_eclipse_visibility(
+                            stub, maximum,
+                            qizheng::GeoLocation{
+                                0.0,
+                                normalize_degrees(
+                                    longitude + 180.0)});
+                const double expected_threshold =
+                    0.7275 *
+                        std::asin(6378.14 / 384400.0) *
+                        180.0 / kPi -
+                    0.5667;
+                const double expected_altitude =
+                    90.0 - std::abs(declination);
+                if (!visible || !hidden ||
+                    visible->kind !=
+                        LunarEclipseKind::Total ||
+                    visible->maximum_jd_tdb != maximum ||
+                    !visible->visible_at_maximum ||
+                    !visible->visible_during_eclipse ||
+                    !near(visible->maximum_altitude_deg,
+                          expected_altitude, 1e-6) ||
+                    !near(visible->threshold_deg,
+                          expected_threshold, 1e-9) ||
+                    hidden->kind !=
+                        LunarEclipseKind::Total ||
+                    hidden->visible_at_maximum ||
+                    hidden->visible_during_eclipse ||
+                    !near(hidden->maximum_altitude_deg,
+                          -expected_altitude, 1e-6) ||
+                    !near(hidden->threshold_deg,
+                          expected_threshold, 1e-9)) {
+                    std::puts(
+                        "lunar eclipse visibility stub "
+                        "mismatch");
+                    ++failures;
+                }
+            }
+            failures += expect_error(
+                "lunar eclipse visibility non-finite time",
+                qizheng::western::
+                    lunar_eclipse_visibility(
+                        stub, std::nan(""),
+                        qizheng::GeoLocation{0.0, 0.0}));
+            failures += expect_error(
+                "lunar eclipse visibility invalid latitude",
+                qizheng::western::
+                    lunar_eclipse_visibility(
+                        stub, kStubBaseJd,
+                        qizheng::GeoLocation{90.0, 0.0}));
+            failures += expect_error(
+                "lunar eclipse visibility non-finite longitude",
+                qizheng::western::
+                    lunar_eclipse_visibility(
+                        stub, kStubBaseJd,
+                        qizheng::GeoLocation{
+                            0.0, std::nan("")}));
+            failures += expect_error(
+                "lunar eclipse visibility without eclipse",
+                qizheng::western::
+                    lunar_eclipse_visibility(
+                        stub, kStubBaseJd + 7.0,
+                        qizheng::GeoLocation{0.0, 0.0}));
+            LunarEclipseStubProvider failing = stub;
+            failing.fail_moon = true;
+            failures += expect_error(
+                "lunar eclipse visibility provider failure",
+                qizheng::western::
+                    lunar_eclipse_visibility(
+                        failing, kStubBaseJd,
+                        qizheng::GeoLocation{0.0, 0.0}));
         }
     }
 

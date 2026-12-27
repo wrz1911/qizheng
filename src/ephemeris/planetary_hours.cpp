@@ -585,4 +585,121 @@ rise_set_events(const EphemerisProvider& provider, Body body,
     return result;
 }
 
+std::expected<LunarEclipseVisibility, std::string>
+lunar_eclipse_visibility(const EphemerisProvider& provider,
+                         double maximum_jd_tdb,
+                         const GeoLocation& location) {
+    if (!std::isfinite(maximum_jd_tdb)) {
+        return std::unexpected(
+            "lunar eclipse visibility requires a finite "
+            "maximum TDB Julian day");
+    }
+    if (!std::isfinite(location.longitude_deg) ||
+        !valid_latitude(location.latitude_deg)) {
+        return std::unexpected(
+            "lunar eclipse visibility requires a valid "
+            "geographic location");
+    }
+    const auto state =
+        lunar_eclipse_state(provider, maximum_jd_tdb);
+    if (!state) {
+        return std::unexpected(
+            "lunar eclipse visibility: " + state.error());
+    }
+    if (state->kind == LunarEclipseKind::None) {
+        return std::unexpected(
+            "lunar eclipse visibility: the given time is "
+            "not a lunar eclipse");
+    }
+    const auto contacts =
+        lunar_eclipse_contacts(provider, maximum_jd_tdb);
+    if (!contacts) {
+        return std::unexpected(
+            "lunar eclipse visibility: " +
+            contacts.error());
+    }
+    if (!contacts->p1_jd_tdb || !contacts->p4_jd_tdb) {
+        return std::unexpected(
+            "lunar eclipse visibility: contacts are "
+            "incomplete");
+    }
+    const auto moon_threshold =
+        [&](const EquatorialPosition& position)
+        -> std::expected<double, std::string> {
+        const double distance = position.distance_km;
+        if (!std::isfinite(distance) ||
+            !(distance > kEarthEquatorialRadiusKm)) {
+            return std::unexpected(
+                "lunar eclipse visibility requires a "
+                "finite Moon distance greater than "
+                "Earth's equatorial radius");
+        }
+        const double parallax_deg =
+            std::asin(kEarthEquatorialRadiusKm / distance) *
+            180.0 / kPi;
+        return kMoonRiseParallaxFactor * parallax_deg -
+               kStandardRefractionDeg;
+    };
+    const auto maximum_position =
+        apparent_equatorial(provider, Body::Moon,
+                            maximum_jd_tdb);
+    if (!maximum_position) {
+        return std::unexpected(
+            "lunar eclipse visibility: " +
+            maximum_position.error());
+    }
+    const auto maximum_threshold =
+        moon_threshold(*maximum_position);
+    if (!maximum_threshold) {
+        return std::unexpected(
+            "lunar eclipse visibility: " +
+            maximum_threshold.error());
+    }
+    LunarEclipseVisibility result;
+    result.kind = state->kind;
+    result.maximum_jd_tdb = maximum_jd_tdb;
+    result.maximum_altitude_deg =
+        altitude_deg(*maximum_position, location);
+    result.threshold_deg = *maximum_threshold;
+    result.visible_at_maximum =
+        result.maximum_altitude_deg > result.threshold_deg;
+    const auto events = rise_set_events(
+        provider, Body::Moon, *contacts->p1_jd_tdb,
+        *contacts->p4_jd_tdb, location, RiseSetOptions{});
+    if (!events) {
+        return std::unexpected(
+            "lunar eclipse visibility: " + events.error());
+    }
+    bool crossing = false;
+    for (const auto& event : events->events) {
+        if (event.kind == RiseSetEventKind::Rise ||
+            event.kind == RiseSetEventKind::Set) {
+            crossing = true;
+            break;
+        }
+    }
+    bool visible = crossing;
+    if (!visible) {
+        const auto start_position =
+            apparent_equatorial(provider, Body::Moon,
+                                *contacts->p1_jd_tdb);
+        if (!start_position) {
+            return std::unexpected(
+                "lunar eclipse visibility: " +
+                start_position.error());
+        }
+        const auto start_threshold =
+            moon_threshold(*start_position);
+        if (!start_threshold) {
+            return std::unexpected(
+                "lunar eclipse visibility: " +
+                start_threshold.error());
+        }
+        visible = altitude_deg(*start_position, location) >
+                  *start_threshold;
+    }
+    result.visible_during_eclipse = visible;
+    return result;
+}
+
 }  // namespace qizheng::western
