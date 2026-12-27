@@ -25109,6 +25109,90 @@ int main() {
     }
 
     {
+        using qizheng::western::LunarEclipseKind;
+
+        const auto eclipses2025 =
+            qizheng::western::find_lunar_eclipses(
+                *ephemeris, 2460676.5, 2461041.5);
+        const auto eclipses2026 =
+            qizheng::western::find_lunar_eclipses(
+                *ephemeris, 2461041.5, 2461406.5);
+        bool valid = eclipses2025 && eclipses2026 &&
+                     eclipses2025->size() == 2 &&
+                     eclipses2026->size() == 2;
+        if (!eclipses2025 || !eclipses2026) {
+            std::fprintf(
+                stderr, "lunar eclipse JPL search: %s\n",
+                !eclipses2025
+                    ? eclipses2025.error().c_str()
+                    : eclipses2026.error().c_str());
+            ++failures;
+        } else if (!valid) {
+            std::puts(
+                "lunar eclipse JPL count mismatch");
+            ++failures;
+        } else {
+            const auto& first = (*eclipses2025)[0];
+            const auto& second = (*eclipses2025)[1];
+            valid =
+                valid &&
+                first.kind == LunarEclipseKind::Total &&
+                second.kind == LunarEclipseKind::Total &&
+                first.maximum_jd_tdb <
+                    second.maximum_jd_tdb &&
+                near(first.maximum_jd_tdb,
+                     2460748.79162, 1e-4) &&
+                near(second.maximum_jd_tdb,
+                     2460926.259004, 1e-4) &&
+                first.umbral_magnitude > 1.0 &&
+                second.umbral_magnitude > 1.0;
+            const auto& third = (*eclipses2026)[0];
+            const auto& fourth = (*eclipses2026)[1];
+            valid =
+                valid &&
+                third.kind == LunarEclipseKind::Total &&
+                fourth.kind == LunarEclipseKind::Partial &&
+                near(third.maximum_jd_tdb,
+                     2461102.982548, 1e-4) &&
+                near(fourth.maximum_jd_tdb,
+                     2461280.676439, 1e-4) &&
+                third.umbral_magnitude > 1.0 &&
+                fourth.umbral_magnitude > 0.0 &&
+                fourth.umbral_magnitude < 1.0;
+            if (!valid) {
+                std::puts("lunar eclipse JPL mismatch");
+                ++failures;
+            }
+            const auto state =
+                qizheng::western::lunar_eclipse_state(
+                    *ephemeris, 2460748.79162);
+            if (!state ||
+                state->kind != LunarEclipseKind::Total ||
+                !near(state->separation_deg,
+                      0.317139, 1e-5) ||
+                !near(state->umbral_magnitude,
+                      1.160461, 1e-5) ||
+                !near(state->penumbral_magnitude,
+                      2.241577, 1e-5)) {
+                std::puts(
+                    "lunar eclipse JPL state mismatch");
+                ++failures;
+            }
+            const auto text = [](LunarEclipseKind kind) {
+                return std::string{
+                    qizheng::western::
+                        lunar_eclipse_name(kind)};
+            };
+            if (text(first.kind) != "月全食" ||
+                text(fourth.kind) != "月偏食") {
+                std::puts(
+                    "lunar eclipse JPL name mismatch");
+                ++failures;
+            }
+        }
+    }
+
+    {
         using qizheng::western::RiseSetEventKind;
         using qizheng::western::RiseSetOptions;
         using qizheng::western::RiseSetWindowState;

@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <limits>
 #include <numbers>
 #include <optional>
 #include <string>
@@ -14816,6 +14817,258 @@ moon_illumination(const EphemerisProvider& provider, double jd_tdb) {
         sun_distance,
         elongation > 0.0 && elongation < 180.0,
     };
+}
+
+namespace {
+
+constexpr double kLunarEclipseEarthRadiusKm = 6378.137;
+constexpr double kLunarEclipseMoonRadiusKm = 1737.4;
+constexpr double kLunarEclipseSunRadiusKm = 695700.0;
+
+[[nodiscard]] std::expected<LunarEclipseState, std::string>
+lunar_eclipse_state_impl(const EphemerisProvider& provider,
+                         double jd_tdb) {
+    if (!std::isfinite(jd_tdb)) {
+        return std::unexpected(
+            "lunar eclipse requires a finite TDB Julian day");
+    }
+    const auto sun = provider.apparent_geocentric_ecliptic(
+        Body::Sun, jd_tdb);
+    if (!sun) {
+        return std::unexpected(
+            "lunar eclipse Sun: " + sun.error());
+    }
+    const auto moon = provider.apparent_geocentric_ecliptic(
+        Body::Moon, jd_tdb);
+    if (!moon) {
+        return std::unexpected(
+            "lunar eclipse Moon: " + moon.error());
+    }
+    const auto finite = [](const EclipticPosition& position) {
+        return std::isfinite(position.longitude_deg) &&
+               std::isfinite(position.latitude_deg) &&
+               std::isfinite(position.distance_km);
+    };
+    if (!finite(*sun) || !finite(*moon)) {
+        return std::unexpected(
+            "lunar eclipse requires finite geocentric positions");
+    }
+    if (!(sun->distance_km > 0.0) ||
+        !(moon->distance_km > 0.0)) {
+        return std::unexpected(
+            "lunar eclipse requires positive distances");
+    }
+    constexpr double kRadiansToDegrees = 180.0 / kPi;
+    constexpr double kDegreesToRadians = kPi / 180.0;
+    const double sun_latitude =
+        sun->latitude_deg * kDegreesToRadians;
+    const double moon_latitude =
+        moon->latitude_deg * kDegreesToRadians;
+    const double cos_psi =
+        std::cos(sun_latitude) * std::cos(moon_latitude) *
+            std::cos(normalize_degrees(
+                         moon->longitude_deg -
+                         sun->longitude_deg) *
+                     kDegreesToRadians) +
+        std::sin(sun_latitude) * std::sin(moon_latitude);
+    const double clamped_cos_psi =
+        std::clamp(cos_psi, -1.0, 1.0);
+    const double sin_psi = std::sqrt(std::max(
+        0.0, 1.0 - clamped_cos_psi * clamped_cos_psi));
+    const double separation =
+        std::atan2(sin_psi, -clamped_cos_psi) *
+        kRadiansToDegrees;
+    const double umbra_radius_km =
+        kLunarEclipseEarthRadiusKm -
+        moon->distance_km *
+            (kLunarEclipseSunRadiusKm -
+             kLunarEclipseEarthRadiusKm) /
+            sun->distance_km;
+    const double penumbra_radius_km =
+        kLunarEclipseEarthRadiusKm +
+        moon->distance_km *
+            (kLunarEclipseSunRadiusKm +
+             kLunarEclipseEarthRadiusKm) /
+            sun->distance_km;
+    const double umbra_radius =
+        std::asin(std::clamp(
+                      umbra_radius_km / moon->distance_km,
+                      0.0, 1.0)) *
+        kRadiansToDegrees;
+    const double penumbra_radius =
+        std::asin(std::clamp(
+                      penumbra_radius_km /
+                          moon->distance_km,
+                      0.0, 1.0)) *
+        kRadiansToDegrees;
+    const double moon_radius =
+        std::asin(std::clamp(
+                      kLunarEclipseMoonRadiusKm /
+                          moon->distance_km,
+                      0.0, 1.0)) *
+        kRadiansToDegrees;
+    if (!(moon_radius > 0.0)) {
+        return std::unexpected(
+            "lunar eclipse requires a positive Moon "
+            "angular radius");
+    }
+    LunarEclipseState state;
+    state.separation_deg = separation;
+    state.umbral_radius_deg = umbra_radius;
+    state.penumbral_radius_deg = penumbra_radius;
+    state.moon_radius_deg = moon_radius;
+    state.umbral_magnitude =
+        (umbra_radius + moon_radius - separation) /
+        (2.0 * moon_radius);
+    state.penumbral_magnitude =
+        (penumbra_radius + moon_radius - separation) /
+        (2.0 * moon_radius);
+    if (separation >= penumbra_radius + moon_radius) {
+        state.kind = LunarEclipseKind::None;
+    } else if (separation >= umbra_radius + moon_radius) {
+        state.kind = LunarEclipseKind::Penumbral;
+    } else if (separation > umbra_radius - moon_radius) {
+        state.kind = LunarEclipseKind::Partial;
+    } else {
+        state.kind = LunarEclipseKind::Total;
+    }
+    return state;
+}
+
+}  // namespace
+
+std::string_view lunar_eclipse_name(LunarEclipseKind kind) noexcept {
+    switch (kind) {
+    case LunarEclipseKind::None:
+        return "无月食";
+    case LunarEclipseKind::Penumbral:
+        return "半影月食";
+    case LunarEclipseKind::Partial:
+        return "月偏食";
+    case LunarEclipseKind::Total:
+        return "月全食";
+    }
+    return {};
+}
+
+std::expected<LunarEclipseState, std::string>
+lunar_eclipse_state(const EphemerisProvider& provider, double jd_tdb) {
+    return lunar_eclipse_state_impl(provider, jd_tdb);
+}
+
+std::expected<std::vector<LunarEclipseEvent>, std::string>
+find_lunar_eclipses(const EphemerisProvider& provider,
+                    double start_jd_tdb, double end_jd_tdb) {
+    const auto phases =
+        lunar_phase_times(provider, start_jd_tdb, end_jd_tdb);
+    if (!phases) {
+        return std::unexpected(
+            "lunar eclipse search: " + phases.error());
+    }
+    const auto separation_at = [&](double jd_tdb)
+        -> std::expected<double, std::string> {
+        const auto state =
+            lunar_eclipse_state_impl(provider, jd_tdb);
+        if (!state) {
+            return std::unexpected(state.error());
+        }
+        return state->separation_deg;
+    };
+    std::vector<LunarEclipseEvent> events;
+    constexpr double kHalfWindowDays = 1.0;
+    constexpr int kSamples = 40;
+    constexpr double kStepDays =
+        2.0 * kHalfWindowDays /
+        static_cast<double>(kSamples);
+    constexpr double kGoldenRatio = 0.6180339887498949;
+    for (const auto& phase : *phases) {
+        if (phase.kind != LunarPhaseKind::FullMoon) {
+            continue;
+        }
+        const double center = phase.jd_tdb;
+        double best_jd = center;
+        double best_separation =
+            std::numeric_limits<double>::infinity();
+        for (int index = 0; index <= kSamples; ++index) {
+            const double jd =
+                center - kHalfWindowDays +
+                kStepDays * static_cast<double>(index);
+            const auto separation = separation_at(jd);
+            if (!separation) {
+                return std::unexpected(
+                    "lunar eclipse search: " +
+                    separation.error());
+            }
+            if (*separation < best_separation) {
+                best_separation = *separation;
+                best_jd = jd;
+            }
+        }
+        double low = std::max(
+            center - kHalfWindowDays,
+            best_jd - kStepDays);
+        double high = std::min(
+            center + kHalfWindowDays,
+            best_jd + kStepDays);
+        double x1 = high - kGoldenRatio * (high - low);
+        double x2 = low + kGoldenRatio * (high - low);
+        auto f1 = separation_at(x1);
+        if (!f1) {
+            return std::unexpected(
+                "lunar eclipse search: " + f1.error());
+        }
+        auto f2 = separation_at(x2);
+        if (!f2) {
+            return std::unexpected(
+                "lunar eclipse search: " + f2.error());
+        }
+        for (int index = 0; index < 60; ++index) {
+            if (*f1 < *f2) {
+                high = x2;
+                x2 = x1;
+                f2 = f1;
+                x1 = high - kGoldenRatio * (high - low);
+                f1 = separation_at(x1);
+                if (!f1) {
+                    return std::unexpected(
+                        "lunar eclipse search: " +
+                        f1.error());
+                }
+            } else {
+                low = x1;
+                x1 = x2;
+                f1 = f2;
+                x2 = low + kGoldenRatio * (high - low);
+                f2 = separation_at(x2);
+                if (!f2) {
+                    return std::unexpected(
+                        "lunar eclipse search: " +
+                        f2.error());
+                }
+            }
+        }
+        const double maximum = 0.5 * (low + high);
+        const auto state =
+            lunar_eclipse_state_impl(provider, maximum);
+        if (!state) {
+            return std::unexpected(
+                "lunar eclipse search: " + state.error());
+        }
+        if (state->kind == LunarEclipseKind::None) {
+            continue;
+        }
+        LunarEclipseEvent event;
+        event.kind = state->kind;
+        event.maximum_jd_tdb = maximum;
+        event.separation_deg = state->separation_deg;
+        event.umbral_radius_deg = state->umbral_radius_deg;
+        event.penumbral_radius_deg = state->penumbral_radius_deg;
+        event.moon_radius_deg = state->moon_radius_deg;
+        event.umbral_magnitude = state->umbral_magnitude;
+        event.penumbral_magnitude = state->penumbral_magnitude;
+        events.push_back(event);
+    }
+    return events;
 }
 
 std::expected<std::vector<LunarPhaseEvent>, std::string>

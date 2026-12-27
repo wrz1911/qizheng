@@ -2403,6 +2403,17 @@ ctest --test-dir build-app --output-on-failure
   盈月`，`--utc 2025-12-04T23:14:05` 启动 `照亮 0.998 · 相位角 4.984° ·
   亏月或朔望`；见
   [ADR-0410](docs/adr/0410-app-moon-illumination-view-lap-state.md)；
+- 已实现西洋月食几何领域：新增 `LunarEclipseKind`、`LunarEclipseState`、
+  `LunarEclipseEvent`、`lunar_eclipse_name`、`lunar_eclipse_state` 与
+  `find_lunar_eclipses`；由日月地心视位置按球体影锥几何求本影/半影
+  角半径（地球赤道半径 6378.137 km、太阳 695700 km、月球 1737.4 km）、
+  月心到地影轴角距与食分（可为负），按半影/偏/全/无分类；最大食搜索
+  先取窗口内满月，在满月 ±1 天内 0.05 天粗扫 + 60 次黄金分割最小化
+  角距；窗口须为正且 ≤400 天；位于 `qizheng_core`，不修改 `Chart`、
+  盘种、界面或 LAP；桩测试核对分类/半径/食分/名称/错误与 1/2 事件搜索；
+  真实 DE440s 2025 年两次月全食与 2026 年月全食/月偏食，类型与最大食
+  时刻同 NASA 目录（本实现无 Danjon 放大，食分约小 0.018）；见
+  [ADR-0411](docs/adr/0411-western-lunar-eclipse.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3062,8 +3073,8 @@ ctest --test-dir build-app --output-on-failure
   相位枚举序排列并合并边界重复；只用 provider 日月视黄经，不需要位置、
   宫头、地球定向或 UT1/TT 换算，因此位于 `qizheng_core`；不修改
   `Chart`、相位表、盘种、界面或 LAP；月相照明由 ADR-0409 的 `moon_illumination` 另行提供；
-  本函数不含食相或民用历换算；月升落与其他星体升落/中天由 ADR-0174
-  的独立函数提供；见
+  本函数不含食相或民用历换算；月食几何由 ADR-0411 提供；月升落与
+  其他星体升落/中天由 ADR-0174 的独立函数提供；见
   [ADR-0173](docs/adr/0173-western-lunar-phase-times.md)；
 - 已实现星体升落与中天领域：在 `qizheng/planetary_hours.hpp` 与
   `src/ephemeris/planetary_hours.cpp`（`qizheng_ephemeris` 目标）新增
@@ -3846,7 +3857,7 @@ ctest --test-dir build-app --output-on-failure
   需新数据/大盘种的恒星环/页面、小行星、ACG 城市/地图/页面与主限其他形式；宫制、相位/容许度、
   交点/莉莉丝/近地点（含真莉莉丝）、七点、独立中点表（应用中点表视图与只读 LAP 语义状态见 ADR-0390）、中点相位（应用中点相位视图与只读 LAP 语义状态见 ADR-0391）、显式对点独立相位、90°盘/中点树（应用 90°盘与中点树视图与只读 LAP 语义状态见 ADR-0396）、45°/22.5°折叠盘（应用 45°/22.5°折叠盘视图与只读 LAP 语义状态见 ADR-0397）、法达（含 AB 比例子周期）、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月/等分十二月/十三月、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1..L4（含比例再分与起算规则推导）、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标；应用视图与只读 LAP 语义状态见 ADR-0336）、
-  月相时刻（应用视图与只读 LAP 语义状态见 ADR-0337）、月相照明（领域层，ADR-0409；应用视图与只读 LAP 语义状态见 ADR-0410）、星体升落与中天（星历目标；应用视图与只读 LAP 语义状态见 ADR-0338）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层；应用视图与只读 LAP 语义状态见 ADR-0388、ADR-0389）、
+  月相时刻（应用视图与只读 LAP 语义状态见 ADR-0337）、月相照明（领域层，ADR-0409；应用视图与只读 LAP 语义状态见 ADR-0410）、月食几何（领域层，ADR-0411）、星体升落与中天（星历目标；应用视图与只读 LAP 语义状态见 ADR-0338）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层；应用视图与只读 LAP 语义状态见 ADR-0388、ADR-0389）、
   重置盘（应用视图与只读 LAP 语义状态见 ADR-0402）、戴维森时空盘（应用视图与只读 LAP 语义状态见 ADR-0400）与马盘（应用视图与只读 LAP 语义状态见 ADR-0401）、
   古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围、Lilly 容许度与分离/半容许度变体）、喜乐宫与昼夜宗派（应用行星喜乐宫视图与只读 LAP 语义状态见 ADR-0355）、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、围困干预、遏制、围攻虐待、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、Parans 纬度带（与经度无关，领域层）、Parans 纬度带地点筛选（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（in-mundo 与 in-zodiaco）与行星至行星 Placidus 比例半日弧（领域层）
   已在领域补齐，
@@ -4096,8 +4107,8 @@ ctest --test-dir build-app --output-on-failure
   0.25 天采样与二分；尚未接入盘面；应用月相时刻视图与只读 LAP 语义
   状态由 ADR-0337 接入（不改变视觉）；月相照明（相位角、照亮比例与
   日月距离）已有独立领域 API（ADR-0409，位于 `qizheng_core`）；应用月相
-  照明视图与只读 LAP 语义状态由 ADR-0410 接入（不改变视觉）；本函数
-  不含食相或民用历换算；升落见 ADR-0174；
+  照明视图与只读 LAP 语义状态由 ADR-0410 接入（不改变视觉）；月食几何
+  由 ADR-0411 提供；本函数不含食相或民用历换算；升落见 ADR-0174；
 - 星体升落与中天已有独立领域 API（ADR-0174，位于
   `qizheng_ephemeris`）：太阳、月球与水星至冥王星的升起/落下/上中天/
   下中天，默认阈值按星体区分且可覆盖；固定恒星每日升落/中天由 ADR-0206
@@ -4392,6 +4403,37 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋月食几何（Lunar Eclipse）（2026-12-28，已实现）**：
+  缺口第 22 域把“食相”列为未做；公开资料（NASA Five Millennium Catalog
+  of Lunar Eclipses，Espenak & Meeus；IAU 2015 Resolution B3 半径常数）
+  把月食分为半影食、月偏食、月全食，食分为月面直径被本影/半影遮挡的比例；
+  最大食为月球中心距地影轴最近的时刻；NASA 目录使用 Danjon 本影放大。
+  本轮按球体影锥几何自行编码：`r_u = R_e − Δ (R_s − R_e) / D_s`、
+  `r_p = R_e + Δ (R_s + R_e) / D_s`（地球赤道半径 6378.137 km、太阳
+  半径 695700 km），地心角半径 `asin(r/Δ)`、月球角半径 `asin(R_m/Δ)`
+  （月球平均半径 1737.4 km）；月心到地影轴角距
+  `d = atan2(sin ψ, −cos ψ)`（ψ 为日月地心角距）；`d ≥ ρ_p + ρ_m` 无
+  月食，否则 `d ≥ ρ_u + ρ_m` 半影月食，否则 `d > ρ_u − ρ_m` 月偏食，
+  否则月全食；食分 `(ρ + ρ_m − d)/(2ρ_m)` 可为负。新增
+  `LunarEclipseKind`、`LunarEclipseState`、`LunarEclipseEvent`、
+  `lunar_eclipse_name`、`lunar_eclipse_state(provider, jd_tdb)` 与
+  `find_lunar_eclipses(provider, start, end)`；搜索先复用
+  `lunar_phase_times` 的窗口内满月，在满月 ±1 天内 0.05 天粗扫 + 60 次
+  黄金分割求最小月心-影轴角距（最大食）；窗口须为正且 ≤400 天；位于
+  `qizheng_core`，不依赖地点/地球定向/UT1-TT；不含日食、接触时刻、
+  可见性、Danjon 大气放大、地球椭率、应用视图或 LAP。桩测试核对全食
+  （月黄纬 0.2°）、偏食（0.5°）、半影（1.2°）、无食（1.6°）、轴距 10°、
+  名称、错误路径及 1/2 事件搜索；真实 DE440s 2025 年窗口命中两次月全食
+  （TDB 2460748.79162、2460926.259004），2026 年窗口为 2026-03-03
+  月全食（2461102.982548）与 2026-08-28 月偏食（2461280.676439）；与
+  NASA 目录（Danjon 放大）类型与最大食时刻一致，食分约小 0.018（如
+  2025-03-14 本实现 um=1.160461 vs NASA 1.1784）。来源：
+  [NASA Five Millennium Catalog of Lunar Eclipses](https://eclipse.gsfc.nasa.gov/LEcat5/LE2001-2100.html)、
+  [NASA 5MCLE-Text10（食分定义）](https://eclipse.gsfc.nasa.gov/5MCLE/5MCLE-Text10.pdf)
+  与 [IAU 2015 Resolution B3](https://ar5iv.labs.arxiv.org/html/1510.07674)；
+  决定见 [ADR-0411](docs/adr/0411-western-lunar-eclipse.md) 与
+  `docs/WESTERN.md`。三套构建零告警、CTest（19/19、20/20、20/20）、
+  文档链接与 LAP 冒烟通过。
 - **应用月相照明视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口第 22 域月相照度在 ADR-0409 已有领域 API，本轮补应用语义视图与
   只读 LAP 状态。公开口径与公式见 ADR-0409，本轮不新增领域算法；应用

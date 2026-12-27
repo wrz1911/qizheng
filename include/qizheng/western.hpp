@@ -4991,9 +4991,88 @@ struct MoonIllumination {
 ///
 /// 输入 `jd_tdb` 须有限；函数不调用其他领域路径、不修改 `Chart`、不读
 /// `Chart::aspects`、不依赖地点/地球定向或 UT1/TT 换算；不输出解释文本，
-/// 不含食相、月升落、民用历换算、盘种、界面或 LAP。
+/// 不含食相（月食几何另见 `lunar_eclipse_state`/`find_lunar_eclipses`）、
+/// 月升落、民用历换算、盘种、界面或 LAP。
 [[nodiscard]] std::expected<MoonIllumination, std::string>
 moon_illumination(const EphemerisProvider& provider, double jd_tdb);
+
+/// 月食种类：无月食、半影月食（仅进入半影）、月偏食（部分进入本影但不
+/// 全入）、月全食（月球完全进入本影）。
+enum class LunarEclipseKind : std::uint8_t {
+    None,
+    Penumbral,
+    Partial,
+    Total,
+};
+
+/// 月食名称（无月食、半影月食、月偏食、月全食）；未知枚举值为空。
+[[nodiscard]] std::string_view
+lunar_eclipse_name(LunarEclipseKind kind) noexcept;
+
+/// 给定 TDB 时刻的月食几何状态。
+///
+/// 由 `provider.apparent_geocentric_ecliptic` 的日月地心视位置（黄经、
+/// 黄纬、距离）计算：地球本影/半影在地球到月球距离处的截面半径按球体
+/// 影锥几何取 `r_u = R_e − Δ (R_s − R_e) / D_s`、
+/// `r_p = R_e + Δ (R_s + R_e) / D_s`（`R_e` 地球赤道半径 6378.137 km、
+/// `R_s` 太阳半径 695700 km、`Δ` 月球地心距离、`D_s` 太阳地心距离），
+/// 再以 `asin(r/Δ)` 转为地心角半径；月球角半径为 `asin(R_m/Δ)`（`R_m`
+/// 月球平均半径 1737.4 km）。`separation_deg` 为月球中心到地影轴（反日
+/// 点方向）的地心角距，由日月地心角距 `ψ` 取 `π − ψ` 得到；`umbral_magnitude`
+/// 与 `penumbral_magnitude` 分别为月面直径被本影/半影遮挡的比例
+/// `(ρ_u + ρ_m − d) / (2 ρ_m)`、`(ρ_p + ρ_m − d) / (2 ρ_m)`，未进入对应
+/// 影锥时可为负。
+///
+/// 类型判定：`d ≥ ρ_p + ρ_m` 为 `None`；否则 `d ≥ ρ_u + ρ_m` 为
+/// `Penumbral`；否则 `d > ρ_u − ρ_m` 为 `Partial`；否则为 `Total`。
+/// 需要 TDB、位置与距离有限且距离为正。只用日月视位置，不依赖地点、
+/// 地球定向或 UT1/TT 换算，不采用地球大气本影放大（Danjon）、地球椭率、
+/// 接触时刻或可见性；不含日食、盘种、界面或 LAP。
+struct LunarEclipseState {
+    LunarEclipseKind kind = LunarEclipseKind::None;
+    /// 月球中心到地影轴的地心角距，度。
+    double separation_deg = 0.0;
+    /// 地球本影在该月球距离处的地心角半径，度。
+    double umbral_radius_deg = 0.0;
+    /// 地球半影在该月球距离处的地心角半径，度。
+    double penumbral_radius_deg = 0.0;
+    /// 月球地心角半径，度。
+    double moon_radius_deg = 0.0;
+    /// 本影食分，可为负（月面未进入本影）。
+    double umbral_magnitude = 0.0;
+    /// 半影食分，可为负（月面未进入半影）。
+    double penumbral_magnitude = 0.0;
+};
+
+/// 由 provider 求给定 TDB 时刻的月食几何状态。
+[[nodiscard]] std::expected<LunarEclipseState, std::string>
+lunar_eclipse_state(const EphemerisProvider& provider, double jd_tdb);
+
+/// 一次月食事件（最大食时刻及该时刻的几何状态）。
+struct LunarEclipseEvent {
+    LunarEclipseKind kind = LunarEclipseKind::None;
+    /// 月球中心到地影轴角距最小的 TDB 时刻（最大食）。
+    double maximum_jd_tdb = 0.0;
+    double separation_deg = 0.0;
+    double umbral_radius_deg = 0.0;
+    double penumbral_radius_deg = 0.0;
+    double moon_radius_deg = 0.0;
+    double umbral_magnitude = 0.0;
+    double penumbral_magnitude = 0.0;
+};
+
+/// 在 `[start_jd_tdb, end_jd_tdb]` 内全窗口搜索月食。
+///
+/// 先调用 `lunar_phase_times` 取窗口内的满月（包含两端，窗口须为正且不
+/// 超过 400 天），再在每个满月时刻 ±1 天内以 0.05 天粗扫并用 60 次黄金
+/// 分割细化月球中心到地影轴角距的最小值，作为最大食时刻；只返回非 None
+/// 事件，按最大食时刻升序。最大食时刻可略越出请求窗口（仍在对应满月
+/// ±1 天内）；窗口内无满月时返回空结果；时间/窗口非法或 provider 失败
+/// 返回带 `lunar eclipse search` 上下文的错误。不含日食、接触时刻、可见
+/// 性、大气本影放大、地球椭率、盘种、界面或 LAP。
+[[nodiscard]] std::expected<std::vector<LunarEclipseEvent>, std::string>
+find_lunar_eclipses(const EphemerisProvider& provider,
+                    double start_jd_tdb, double end_jd_tdb);
 
 /// 龙首盘（draconic chart）结果。
 ///

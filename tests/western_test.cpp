@@ -23811,6 +23811,320 @@ int main() {
 
     {
         using qizheng::Body;
+        using qizheng::western::LunarEclipseKind;
+
+        constexpr double kSunDistance = 149597870.7;
+        constexpr double kMoonDistance = 384400.0;
+        constexpr double kEarthRadiusKm = 6378.137;
+        constexpr double kMoonRadiusKm = 1737.4;
+        constexpr double kSunRadiusKm = 695700.0;
+        constexpr double kDegrees =
+            180.0 / std::numbers::pi;
+        const auto make_eclipse_stub =
+            [&](double moon_latitude,
+                double moon_longitude) {
+                StubProvider stub;
+                stub.longitudes[static_cast<std::size_t>(
+                    Body::Sun)] = 0.0;
+                stub.speeds[static_cast<std::size_t>(
+                    Body::Sun)] = 0.9856;
+                stub.longitudes[static_cast<std::size_t>(
+                    Body::Moon)] = moon_longitude;
+                stub.speeds[static_cast<std::size_t>(
+                    Body::Moon)] = 13.176;
+                stub.latitudes[static_cast<std::size_t>(
+                    Body::Moon)] = moon_latitude;
+                stub.distances[static_cast<std::size_t>(
+                    Body::Sun)] = kSunDistance;
+                stub.distances[static_cast<std::size_t>(
+                    Body::Moon)] = kMoonDistance;
+                return stub;
+            };
+        const double umbra_radius = std::asin(
+            (kEarthRadiusKm -
+             kMoonDistance *
+                 (kSunRadiusKm - kEarthRadiusKm) /
+                 kSunDistance) /
+            kMoonDistance) *
+            kDegrees;
+        const double penumbra_radius = std::asin(
+            (kEarthRadiusKm +
+             kMoonDistance *
+                 (kSunRadiusKm + kEarthRadiusKm) /
+                 kSunDistance) /
+            kMoonDistance) *
+            kDegrees;
+        const double moon_radius = std::asin(
+            kMoonRadiusKm / kMoonDistance) *
+            kDegrees;
+        const auto state_at =
+            [&](double latitude,
+                double longitude) {
+                return qizheng::western::
+                    lunar_eclipse_state(
+                        make_eclipse_stub(latitude,
+                                          longitude),
+                        kStubBaseJd);
+            };
+
+        {
+            const auto state = state_at(0.2, 180.0);
+            const double expected_umbral =
+                (umbra_radius + moon_radius - 0.2) /
+                (2.0 * moon_radius);
+            const double expected_penumbral =
+                (penumbra_radius + moon_radius - 0.2) /
+                (2.0 * moon_radius);
+            if (!state ||
+                state->kind != LunarEclipseKind::Total ||
+                !near_abs(state->separation_deg, 0.2,
+                          1e-9) ||
+                !near_abs(state->umbral_radius_deg,
+                          umbra_radius, 1e-9) ||
+                !near_abs(state->penumbral_radius_deg,
+                          penumbra_radius, 1e-9) ||
+                !near_abs(state->moon_radius_deg,
+                          moon_radius, 1e-9) ||
+                !near_abs(state->umbral_magnitude,
+                          expected_umbral, 1e-9) ||
+                !near_abs(state->penumbral_magnitude,
+                          expected_penumbral, 1e-9)) {
+                std::puts(
+                    "lunar eclipse total state mismatch");
+                ++failures;
+            }
+        }
+        {
+            const auto state = state_at(0.5, 180.0);
+            const double expected_umbral =
+                (umbra_radius + moon_radius - 0.5) /
+                (2.0 * moon_radius);
+            if (!state ||
+                state->kind != LunarEclipseKind::Partial ||
+                !near_abs(state->separation_deg, 0.5,
+                          1e-9) ||
+                !near_abs(state->umbral_magnitude,
+                          expected_umbral, 1e-9)) {
+                std::puts(
+                    "lunar eclipse partial state mismatch");
+                ++failures;
+            }
+        }
+        {
+            const auto state = state_at(1.2, 180.0);
+            if (!state ||
+                state->kind !=
+                    LunarEclipseKind::Penumbral ||
+                !near_abs(state->separation_deg, 1.2,
+                          1e-9) ||
+                !(state->umbral_magnitude < 0.0) ||
+                !(state->penumbral_magnitude > 0.0)) {
+                std::puts(
+                    "lunar eclipse penumbral state "
+                    "mismatch");
+                ++failures;
+            }
+        }
+        {
+            const auto state = state_at(1.6, 180.0);
+            if (!state ||
+                state->kind != LunarEclipseKind::None ||
+                !(state->penumbral_magnitude < 0.0)) {
+                std::puts(
+                    "lunar eclipse none state mismatch");
+                ++failures;
+            }
+        }
+        {
+            const auto state = state_at(0.0, 170.0);
+            if (!state ||
+                state->kind != LunarEclipseKind::None ||
+                !near_abs(state->separation_deg, 10.0,
+                          1e-9)) {
+                std::puts(
+                    "lunar eclipse axis separation "
+                    "mismatch");
+                ++failures;
+            }
+        }
+        {
+            const auto text = [](LunarEclipseKind kind) {
+                return std::string{
+                    qizheng::western::
+                        lunar_eclipse_name(kind)};
+            };
+            if (text(LunarEclipseKind::None) !=
+                    "无月食" ||
+                text(LunarEclipseKind::Penumbral) !=
+                    "半影月食" ||
+                text(LunarEclipseKind::Partial) !=
+                    "月偏食" ||
+                text(LunarEclipseKind::Total) !=
+                    "月全食" ||
+                !text(static_cast<LunarEclipseKind>(99))
+                     .empty()) {
+                std::puts(
+                    "lunar eclipse name mismatch");
+                ++failures;
+            }
+        }
+
+        {
+            const StubProvider total_stub =
+                make_eclipse_stub(0.2, 180.0);
+            const auto events =
+                qizheng::western::find_lunar_eclipses(
+                    total_stub, kStubBaseJd - 2.0,
+                    kStubBaseJd + 2.0);
+            if (!events || events->size() != 1 ||
+                (*events)[0].kind !=
+                    LunarEclipseKind::Total ||
+                !near_abs(
+                    (*events)[0].maximum_jd_tdb,
+                    kStubBaseJd, 1e-6) ||
+                !near_abs((*events)[0].separation_deg,
+                          0.2, 1e-6) ||
+                !((*events)[0].umbral_magnitude > 1.0) ||
+                !((*events)[0].penumbral_magnitude >
+                  1.0)) {
+                std::puts(
+                    "lunar eclipse total search mismatch");
+                ++failures;
+            }
+        }
+        {
+            const auto events =
+                qizheng::western::find_lunar_eclipses(
+                    make_eclipse_stub(0.5, 180.0),
+                    kStubBaseJd - 2.0,
+                    kStubBaseJd + 2.0);
+            if (!events || events->size() != 1 ||
+                (*events)[0].kind !=
+                    LunarEclipseKind::Partial) {
+                std::puts(
+                    "lunar eclipse partial search "
+                    "mismatch");
+                ++failures;
+            }
+        }
+        {
+            const auto events =
+                qizheng::western::find_lunar_eclipses(
+                    make_eclipse_stub(1.2, 180.0),
+                    kStubBaseJd - 2.0,
+                    kStubBaseJd + 2.0);
+            if (!events || events->size() != 1 ||
+                (*events)[0].kind !=
+                    LunarEclipseKind::Penumbral) {
+                std::puts(
+                    "lunar eclipse penumbral search "
+                    "mismatch");
+                ++failures;
+            }
+        }
+        {
+            const auto events =
+                qizheng::western::find_lunar_eclipses(
+                    make_eclipse_stub(1.6, 180.0),
+                    kStubBaseJd - 2.0,
+                    kStubBaseJd + 2.0);
+            if (!events || !events->empty()) {
+                std::puts(
+                    "lunar eclipse none search mismatch");
+                ++failures;
+            }
+        }
+        {
+            const auto events =
+                qizheng::western::find_lunar_eclipses(
+                    make_eclipse_stub(0.2, 180.0),
+                    kStubBaseJd - 2.0,
+                    kStubBaseJd + 32.0);
+            const double expected_second =
+                kStubBaseJd + 360.0 / (13.176 - 0.9856);
+            if (!events || events->size() != 2 ||
+                (*events)[0].maximum_jd_tdb >=
+                    (*events)[1].maximum_jd_tdb ||
+                !near_abs(
+                    (*events)[1].maximum_jd_tdb,
+                    expected_second, 1e-4)) {
+                std::puts(
+                    "lunar eclipse multi search mismatch");
+                ++failures;
+            }
+        }
+
+        StubProvider eclipse_stub =
+            make_eclipse_stub(0.2, 180.0);
+        failures += expect_error(
+            "lunar eclipse non-finite TDB",
+            qizheng::western::lunar_eclipse_state(
+                eclipse_stub, std::nan("")));
+        StubProvider eclipse_sun_failure =
+            make_eclipse_stub(0.2, 180.0);
+        eclipse_sun_failure.fail_sun = true;
+        failures += expect_error(
+            "lunar eclipse Sun provider failure",
+            qizheng::western::lunar_eclipse_state(
+                eclipse_sun_failure, kStubBaseJd));
+        StubProvider eclipse_moon_failure =
+            make_eclipse_stub(0.2, 180.0);
+        eclipse_moon_failure.fail_moon = true;
+        failures += expect_error(
+            "lunar eclipse Moon provider failure",
+            qizheng::western::lunar_eclipse_state(
+                eclipse_moon_failure, kStubBaseJd));
+        StubProvider eclipse_bad_latitude =
+            make_eclipse_stub(0.2, 180.0);
+        eclipse_bad_latitude
+            .latitudes[static_cast<std::size_t>(
+                Body::Moon)] = std::nan("");
+        failures += expect_error(
+            "lunar eclipse non-finite latitude",
+            qizheng::western::lunar_eclipse_state(
+                eclipse_bad_latitude, kStubBaseJd));
+        StubProvider eclipse_zero_distance =
+            make_eclipse_stub(0.2, 180.0);
+        eclipse_zero_distance
+            .distances[static_cast<std::size_t>(
+                Body::Moon)] = 0.0;
+        failures += expect_error(
+            "lunar eclipse zero distance",
+            qizheng::western::lunar_eclipse_state(
+                eclipse_zero_distance, kStubBaseJd));
+        StubProvider eclipse_negative_distance =
+            make_eclipse_stub(0.2, 180.0);
+        eclipse_negative_distance
+            .distances[static_cast<std::size_t>(
+                Body::Sun)] = -1.0;
+        failures += expect_error(
+            "lunar eclipse negative distance",
+            qizheng::western::lunar_eclipse_state(
+                eclipse_negative_distance, kStubBaseJd));
+        failures += expect_error(
+            "lunar eclipse non-finite start",
+            qizheng::western::find_lunar_eclipses(
+                eclipse_stub, std::nan(""),
+                kStubBaseJd + 2.0));
+        failures += expect_error(
+            "lunar eclipse inverted window",
+            qizheng::western::find_lunar_eclipses(
+                eclipse_stub, kStubBaseJd + 2.0,
+                kStubBaseJd));
+        failures += expect_error(
+            "lunar eclipse span too wide",
+            qizheng::western::find_lunar_eclipses(
+                eclipse_stub, kStubBaseJd,
+                kStubBaseJd + 400.5));
+        failures += expect_error(
+            "lunar eclipse search provider failure",
+            qizheng::western::find_lunar_eclipses(
+                eclipse_sun_failure, kStubBaseJd - 2.0,
+                kStubBaseJd + 2.0));
+    }
+
+    {
+        using qizheng::Body;
         using qizheng::western::ClassicalRuler;
         using qizheng::western::DispositorSet;
         using qizheng::western::DispositorTermination;

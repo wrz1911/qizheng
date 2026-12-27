@@ -3330,6 +3330,33 @@ second, rows, footer}`。每盘独立计算星体、宫位、上升/中天、盘
   [ADR-0410](adr/0410-app-moon-illumination-view-lap-state.md) 接入（不
   改变视觉）。
 
+### 月食几何（Lunar Eclipses）
+
+`western::lunar_eclipse_state(provider, jd_tdb)` 与
+`western::find_lunar_eclipses(provider, start_jd_tdb, end_jd_tdb)` 位于核心
+库，按球体影锥几何给出月食状态与最大食：
+
+- 取 `provider.apparent_geocentric_ecliptic(Body::Sun/Moon, jd_tdb)`；TDB、
+  黄经、黄纬与距离须有限且距离为正；常量地球赤道半径 6378.137 km、太阳
+  半径 695700 km、月球平均半径 1737.4 km；
+- 本影/半影在地球到月球距离处的截面半径
+  `r_u = R_e − Δ (R_s − R_e) / D_s`、`r_p = R_e + Δ (R_s + R_e) / D_s`，
+  地心角半径 `asin(r / Δ)`、月球角半径 `asin(R_m / Δ)`；月球中心到地影
+  轴（反日点方向）角距 `d = atan2(sin ψ, −cos ψ)`（ψ 为日月地心角距）；
+- 类型：`d ≥ ρ_p + ρ_m` 为无月食；否则 `d ≥ ρ_u + ρ_m` 为半影月食；
+  否则 `d > ρ_u − ρ_m` 为月偏食；否则为月全食；本影/半影食分为
+  `(ρ + ρ_m − d) / (2 ρ_m)`，未进入对应影锥时可为负；`lunar_eclipse_name`
+  返回“无月食”“半影月食”“月偏食”“月全食”，未知枚举为空；
+- `lunar_eclipse_state` 返回给定时刻的 `LunarEclipseState`；
+  `find_lunar_eclipses` 先调用 `lunar_phase_times` 取窗口内（含两端，
+  ≤400 天）的满月，再在满月 ±1 天内 0.05 天粗扫 + 60 次黄金分割细化
+  最小角距时刻（最大食），只返回非 None 事件且按时间升序；最大食可略
+  越出请求窗口（仍在满月 ±1 天内）；
+- 只用日月视位置，不依赖地点、宫头、地球定向或 UT1/TT 换算，因此位于
+  `qizheng_core`；不采用 Danjon 大气本影放大、地球椭率、月面地形、
+  接触时刻或可见性；不含日食、时区/民用历、盘种、界面或 LAP。见
+  [ADR-0411](adr/0411-western-lunar-eclipse.md)。
+
 ### 星体升落与中天（Rise, Set, and Transits）
 
 `western::rise_set_events(provider, body, start_jd_tdb, end_jd_tdb,
@@ -3983,6 +4010,13 @@ const auto lunar_phases =
 // 月相照明：相位角、照亮比例与日月地心距离（核心库，无需星历目标）。
 const auto illumination =
     *qizheng::western::moon_illumination(provider, target_jd_tdb);
+
+// 月食几何：给定 TDB 时刻状态与窗口内最大食搜索（核心库）。
+const auto lunar_eclipse =
+    *qizheng::western::lunar_eclipse_state(provider, target_jd_tdb);
+const auto lunar_eclipses =
+    *qizheng::western::find_lunar_eclipses(provider, target_jd_tdb,
+                                           target_jd_tdb + 365.0);
 
 // 星体升落与中天（需 Qizheng::Ephemeris 目标）：按 UT1/TDB 窗口搜索；
 // 事件含升起、落下、上中天与下中天。
@@ -4695,6 +4729,14 @@ const qizheng::western::Chart marks_a =
   - 真实 DE440s 在月相时刻处核对照亮比例范围（新月 < 0.01、满月
     > 0.99、弦月 ≈ 0.5）、距离一致与新月/满月前后 1 天的 `waxing` 翻转；
 - 月相照明实现位于核心库，桩测试在 `western_test`，真实盘在
+  `chart_jpl_test`。
+- 月食几何（ADR-0411）：
+  - 桩盘核对全食/偏食/半影/无食的分类、地心角半径与食分、轴距 10°、
+    名称与错误路径，以及搜索的 1/2 事件与最大食时刻；
+  - 真实 DE440s 核对 2025 年两次月全食（2025-03-14、2025-09-07）、
+    2026-03-03 月全食与 2026-08-28 月偏食的类型、最大食时刻与食分，
+    并与 NASA 目录对照（本实现无 Danjon 放大，食分约小 0.018）。
+- 月食几何实现位于核心库，桩测试在 `western_test`，真实盘在
   `chart_jpl_test`。
 - 星体升落与中天（ADR-0174，位于 `chart_jpl_test` 以链接星历目标）：
   - 固定星体桩核对月球默认阈值与四类事件、事件排序/去重、升落方向、
@@ -5697,7 +5739,8 @@ const qizheng::western::Chart marks_a =
 - 月相时刻已有独立领域 API（ADR-0173）：日月视黄经差的 0°/90°/180°/
   270° 新月、上弦、满月、下弦搜索，位于 `qizheng_core`；尚未进入盘面
   或 LAP；本函数不含食相或民用历换算；月相照明由 ADR-0409 提供（应用
-  视图与只读 LAP 语义状态见 ADR-0410）；升落见 ADR-0174；
+  视图与只读 LAP 语义状态见 ADR-0410）；月食几何由 ADR-0411 提供；
+  升落见 ADR-0174；
 - 星体升落与中天已有独立领域 API（ADR-0174，位于
   `qizheng_ephemeris`）：太阳、月球与水星至冥王星的升起/落下/上中天/
   下中天；尚未进入盘面或 LAP；不包含恒星、时区/民用日划分、地形/
