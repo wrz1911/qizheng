@@ -1313,6 +1313,84 @@ besiegements(const Chart& chart,
     return result;
 }
 
+std::expected<std::vector<Besiegement>, std::string>
+benefic_besiegements(const Chart& chart,
+                     const BesiegementOptions& options) {
+    if (!valid_orb(options.orb_deg) ||
+        options.orb_deg >= 180.0) {
+        return std::unexpected(
+            "benefic besiegements: orb must be finite, "
+            "non-negative and less than 180");
+    }
+    const auto longitudes_result =
+        classical_planet_longitudes(
+            chart, "benefic besiegements");
+    if (!longitudes_result) {
+        return std::unexpected(
+            longitudes_result.error());
+    }
+    const auto& longitudes = *longitudes_result;
+    const double venus_longitude =
+        longitudes[static_cast<std::size_t>(
+            Body::Venus)];
+    const double jupiter_longitude =
+        longitudes[static_cast<std::size_t>(
+            Body::Jupiter)];
+    std::vector<Besiegement> result;
+    for (std::size_t target_index = 0;
+         target_index < longitudes.size();
+         ++target_index) {
+        const Body target =
+            kClassicalBodyOrder[target_index];
+        if (target == Body::Venus ||
+            target == Body::Jupiter) {
+            continue;
+        }
+        const double target_longitude =
+            longitudes[target_index];
+        const double venus_behind =
+            normalize_degrees(
+                target_longitude - venus_longitude);
+        const double venus_ahead =
+            normalize_degrees(
+                venus_longitude - target_longitude);
+        const double jupiter_behind =
+            normalize_degrees(
+                target_longitude - jupiter_longitude);
+        const double jupiter_ahead =
+            normalize_degrees(
+                jupiter_longitude - target_longitude);
+        const bool venus_first =
+            venus_behind > 0.0 &&
+            jupiter_ahead > 0.0 &&
+            venus_behind <= options.orb_deg &&
+            jupiter_ahead <= options.orb_deg;
+        const bool jupiter_first =
+            jupiter_behind > 0.0 &&
+            venus_ahead > 0.0 &&
+            jupiter_behind <= options.orb_deg &&
+            venus_ahead <= options.orb_deg;
+        if (venus_first == jupiter_first) {
+            continue;
+        }
+        Besiegement event;
+        event.target = target;
+        if (venus_first) {
+            event.behind = Body::Venus;
+            event.ahead = Body::Jupiter;
+            event.behind_gap_deg = venus_behind;
+            event.ahead_gap_deg = jupiter_ahead;
+        } else {
+            event.behind = Body::Jupiter;
+            event.ahead = Body::Venus;
+            event.behind_gap_deg = jupiter_behind;
+            event.ahead_gap_deg = venus_ahead;
+        }
+        result.push_back(event);
+    }
+    return result;
+}
+
 std::expected<std::vector<RayBesiegement>, std::string>
 ray_besiegements(
     const Chart& chart,

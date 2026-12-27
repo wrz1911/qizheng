@@ -13616,6 +13616,190 @@ int main() {
             "besiegement orb not less than 180",
             qizheng::western::besiegements(
                 lilly_chart, half_circle));
+        const std::array<double, 7> benefic = {
+            200.0, 13.0, 250.0, 10.0, 300.0,
+            15.0, 320.0,
+        };
+        const auto benefic_chart =
+            make_besiegement_chart(benefic);
+        if (!matches_event(
+                qizheng::western::benefic_besiegements(
+                    benefic_chart),
+                Body::Moon, Body::Venus,
+                Body::Jupiter, 3.0, 2.0)) {
+            std::puts(
+                "benefic besiegement example "
+                "mismatch");
+            ++failures;
+        }
+        const std::array<double, 7> benefic_swapped = {
+            200.0, 13.0, 250.0, 15.0, 300.0,
+            10.0, 320.0,
+        };
+        if (!matches_event(
+                qizheng::western::benefic_besiegements(
+                    make_besiegement_chart(
+                        benefic_swapped)),
+                Body::Moon, Body::Jupiter,
+                Body::Venus, 3.0, 2.0)) {
+            std::puts(
+                "benefic besiegement swapped "
+                "benefics mismatch");
+            ++failures;
+        }
+        const std::array<double, 7> benefic_wrapped = {
+            200.0, 0.0, 250.0, 1.0, 300.0,
+            359.0, 320.0,
+        };
+        if (!matches_event(
+                qizheng::western::benefic_besiegements(
+                    make_besiegement_chart(
+                        benefic_wrapped)),
+                Body::Moon, Body::Jupiter,
+                Body::Venus, 1.0, 1.0)) {
+            std::puts(
+                "benefic besiegement wrap mismatch");
+            ++failures;
+        }
+        const std::array<double, 7> benefic_between = {
+            200.0, 13.0, 250.0, 10.0, 14.0,
+            15.0, 320.0,
+        };
+        const auto between_result =
+            qizheng::western::benefic_besiegements(
+                make_besiegement_chart(benefic_between));
+        bool between_ok =
+            between_result && between_result->size() == 2;
+        if (between_ok) {
+            const auto& moon = (*between_result)[0];
+            const auto& mars = (*between_result)[1];
+            between_ok =
+                moon.target == Body::Moon &&
+                moon.behind == Body::Venus &&
+                moon.ahead == Body::Jupiter &&
+                near_abs(moon.behind_gap_deg, 3.0,
+                         1e-9) &&
+                near_abs(moon.ahead_gap_deg, 2.0,
+                         1e-9) &&
+                mars.target == Body::Mars &&
+                mars.behind == Body::Venus &&
+                mars.ahead == Body::Jupiter &&
+                near_abs(mars.behind_gap_deg, 4.0,
+                         1e-9) &&
+                near_abs(mars.ahead_gap_deg, 1.0,
+                         1e-9);
+        }
+        if (!between_ok) {
+            std::puts(
+                "benefic besiegement intermediate "
+                "planet mismatch");
+            ++failures;
+        }
+        const std::array<double, 7> benefic_orb = {
+            200.0, 13.0, 250.0, 10.0, 300.0,
+            26.0, 320.0,
+        };
+        const auto benefic_orb_chart =
+            make_besiegement_chart(benefic_orb);
+        const auto default_benefic_orb =
+            qizheng::western::benefic_besiegements(
+                benefic_orb_chart);
+        BesiegementOptions wide_benefic;
+        wide_benefic.orb_deg = 13.0;
+        if (!default_benefic_orb ||
+            !default_benefic_orb->empty() ||
+            !matches_event(
+                qizheng::western::benefic_besiegements(
+                    benefic_orb_chart,
+                    wide_benefic),
+                Body::Moon, Body::Venus,
+                Body::Jupiter, 3.0, 13.0)) {
+            std::puts(
+                "benefic besiegement orb boundary "
+                "mismatch");
+            ++failures;
+        }
+        const std::array<double, 7> benefic_conjunct = {
+            200.0, 10.0, 250.0, 10.0, 300.0,
+            20.0, 320.0,
+        };
+        const auto conjunct_benefic =
+            qizheng::western::benefic_besiegements(
+                make_besiegement_chart(
+                    benefic_conjunct));
+        if (!conjunct_benefic ||
+            !conjunct_benefic->empty()) {
+            std::puts(
+                "benefic besiegement conjunct "
+                "benefic mismatch");
+            ++failures;
+        }
+        auto isolated_benefic = benefic_chart;
+        for (std::size_t index = 0; index < 7;
+             ++index) {
+            isolated_benefic.bodies[index]
+                .longitude_speed_deg_per_day =
+                std::nan("");
+        }
+        isolated_benefic.bodies[0].ecliptic
+            .latitude_deg = std::nan("");
+        isolated_benefic.bodies[7].ecliptic
+            .longitude_deg = std::nan("");
+        isolated_benefic.bodies[8].ecliptic
+            .longitude_deg = std::nan("");
+        isolated_benefic.bodies[9].ecliptic
+            .longitude_deg = std::nan("");
+        isolated_benefic.angles.ascendant_deg =
+            std::nan("");
+        isolated_benefic.angles.midheaven_deg =
+            std::nan("");
+        isolated_benefic.houses.cusp_longitudes_deg
+            .fill(std::nan(""));
+        if (!matches_event(
+                qizheng::western::benefic_besiegements(
+                    isolated_benefic),
+                Body::Moon, Body::Venus,
+                Body::Jupiter, 3.0, 2.0)) {
+            std::puts(
+                "benefic besiegement isolation "
+                "mismatch");
+            ++failures;
+        }
+        auto non_finite_benefic =
+            make_besiegement_chart(benefic);
+        non_finite_benefic.bodies[1].ecliptic
+            .longitude_deg = std::nan("");
+        failures += expect_error(
+            "benefic besiegement non-finite longitude",
+            qizheng::western::benefic_besiegements(
+                non_finite_benefic));
+        auto missing_benefic =
+            make_besiegement_chart(benefic);
+        missing_benefic.bodies[0].body =
+            qizheng::Body::Uranus;
+        failures += expect_error(
+            "benefic besiegement missing classical body",
+            qizheng::western::benefic_besiegements(
+                missing_benefic));
+        BesiegementOptions negative_benefic;
+        negative_benefic.orb_deg = -1.0;
+        failures += expect_error(
+            "benefic besiegement negative orb",
+            qizheng::western::benefic_besiegements(
+                benefic_chart, negative_benefic));
+        BesiegementOptions non_finite_benefic_orb;
+        non_finite_benefic_orb.orb_deg = std::nan("");
+        failures += expect_error(
+            "benefic besiegement non-finite orb",
+            qizheng::western::benefic_besiegements(
+                benefic_chart,
+                non_finite_benefic_orb));
+        BesiegementOptions half_circle_benefic;
+        half_circle_benefic.orb_deg = 180.0;
+        failures += expect_error(
+            "benefic besiegement orb not less than 180",
+            qizheng::western::benefic_besiegements(
+                benefic_chart, half_circle_benefic));
     }
 
     {

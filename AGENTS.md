@@ -1047,6 +1047,18 @@ ctest --test-dir build-app --output-on-failure
   身体夹宫、吉星围合、Porphyry/al-Biruni 口径、六合/拱相、救应/
   介入/接收、历史/未来搜索或解释层；桩与真实 DE440s 测试；见
   [ADR-0191](docs/adr/0191-western-ray-besiegement.md)；
+- 已实现西洋吉星围合（benefic besiegement）：新增
+  `benefic_besiegements(chart, options)`；复用 `BesiegementOptions`
+  （默认 12°）与 `Besiegement`；以金星、木星为夹持星，目标为其余
+  五颗（日、月、水、火、土），目标位于两吉星黄经之间且两侧间距都不
+  超过容差时报告，两吉星可互换 `behind`/`ahead`；目标与吉星同经或两
+  方向同时满足/不满足时不报告；不要求同星座或最近邻居，其他行星可
+  在目标与吉星之间；不检查相位/光线、救应/介入、Porphyry/al-Biruni
+  口径、偶然尊贵或其他条件；不评分、不并入偶然尊贵；只读取七古典
+  黄经，不读取 `Chart::aspects`、速度、宫头、角度、地点或地球定向，
+  不调用星历、不修改 `Chart`、`besiegements` 或 `ray_besiegements`；
+  桩与真实 DE440s 测试；见
+  [ADR-0230](docs/adr/0230-western-benefic-besiegement.md)；
 - 已实现西洋固定恒星目录与视位置/合相接触（ADR-0192，位于
   `qizheng_ephemeris`）：新增 `include/qizheng/western_stars.hpp`、
   `FixedStar`（60 颗 BSC5 子集）、`FixedStarDefinition`、
@@ -1393,7 +1405,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围与 Lilly 容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa（领域层）、主限十曜至四角点（领域层）
+  古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围与 Lilly 容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa（领域层）、主限十曜至四角点（领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1562,6 +1574,10 @@ ctest --test-dir build-app --output-on-failure
   以合/刑/冲分离并向另一颗以合/刑/冲入相，两边均须在容许度内；只读取
   七古典黄经与速度；尚未接入盘面或 LAP；不包含身体夹宫、吉星围合、
   Porphyry/al-Biruni 口径、六合/拱相或历史/未来搜索；
+- 西洋吉星围合已有独立领域 API（ADR-0230）：以金星、木星为夹持星，
+  复用身体夹宫的几何、`Besiegement` 结构、容差与边界；不评分、不并入
+  偶然尊贵；尚未接入盘面或 LAP；不包含光线围攻、救应、Porphyry/
+  al-Biruni 口径或解释文本；
 - 西洋映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接
   接触、赤纬位置、平行/反平行；尚未接入 `Chart`、相位、盘面或 LAP；
   不包含宫头映点、对反射点的其他相位、特殊度或恒星赤纬等；
@@ -1643,6 +1659,17 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋吉星围合（benefic besiegement）（2026-12-27，已实现）**：
+  公开 Moira Lexicon 说明较广的 Hellenistic 围攻包括两颗吉星（金星、
+  木星）围合，作为保护而非凶兆；公开资料还对 Porphyry 7° 距离、
+  al-Biruni 同星座/相邻星座及六合/刑光线、救应/解除等分支有不同表述。
+  本轮只新增身体夹持的吉星版本 `benefic_besiegements`，复用身体夹宫
+  的 `Besiegement`/`BesiegementOptions` 与黄经几何，以金星、木星为
+  夹持星；不评分、不并入偶然尊贵；不实现其他围攻口径或解除。真实
+  DE440s 与桩测试。三套构建零警告、CTest（18/18、19/19、19/19）与应用
+  LAP 启动/输入面板冒烟通过；此前 29 条临时 LAP 脚本在重启后已被清理，
+  本轮未逐条重跑；本轮未修改应用界面；本地 Markdown 链接无缺失，应用
+  界面与截图未改动。
 - **西洋星历层尊贵合计（2026-12-27，已实现）**：
   核心 `dignity_totals` 只含核心偶然分，星历偶然扩展（ADR-0227）的
   节点/恒星分未进入任何合计。新增星历层
@@ -5939,4 +5966,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0227](docs/adr/0227-western-ephemeris-accidental-dignities.md)
 - [ADR-0228](docs/adr/0228-western-void-of-course-lilly-orb.md)
 - [ADR-0229](docs/adr/0229-western-ephemeris-dignity-totals.md)
+- [ADR-0230](docs/adr/0230-western-benefic-besiegement.md)
 - [NOTICE.md](NOTICE.md)

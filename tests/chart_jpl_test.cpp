@@ -9441,6 +9441,131 @@ int main() {
                                 "western besiegement mismatch");
                             ++failures;
                         }
+                        std::vector<Besiegement>
+                            expected_benefic;
+                        const double venus =
+                            besiege_longitudes[3];
+                        const double jupiter =
+                            besiege_longitudes[5];
+                        const auto normalize_benefic =
+                            [](double value) {
+                                double result =
+                                    std::fmod(value, 360.0);
+                                if (result < 0.0) {
+                                    result += 360.0;
+                                }
+                                return result;
+                            };
+                        for (std::size_t index = 0;
+                             index < 7; ++index) {
+                            if (index == 3 ||
+                                index == 5) {
+                                continue;
+                            }
+                            const double target =
+                                besiege_longitudes[index];
+                            const double venus_behind =
+                                normalize_benefic(target - venus);
+                            const double venus_ahead =
+                                normalize_benefic(venus - target);
+                            const double jupiter_behind =
+                                normalize_benefic(target - jupiter);
+                            const double jupiter_ahead =
+                                normalize_benefic(jupiter - target);
+                            const bool venus_first =
+                                venus_behind > 0.0 &&
+                                jupiter_ahead > 0.0 &&
+                                venus_behind <= 12.0 &&
+                                jupiter_ahead <= 12.0;
+                            const bool jupiter_first =
+                                jupiter_behind > 0.0 &&
+                                venus_ahead > 0.0 &&
+                                jupiter_behind <= 12.0 &&
+                                venus_ahead <= 12.0;
+                            if (venus_first ==
+                                jupiter_first) {
+                                continue;
+                            }
+                            Besiegement event;
+                            event.target =
+                                kClassicalBodies[index];
+                            if (venus_first) {
+                                event.behind =
+                                    Body::Venus;
+                                event.ahead =
+                                    Body::Jupiter;
+                                event.behind_gap_deg =
+                                    venus_behind;
+                                event.ahead_gap_deg =
+                                    jupiter_ahead;
+                            } else {
+                                event.behind =
+                                    Body::Jupiter;
+                                event.ahead =
+                                    Body::Venus;
+                                event.behind_gap_deg =
+                                    jupiter_behind;
+                                event.ahead_gap_deg =
+                                    venus_ahead;
+                            }
+                            expected_benefic.push_back(
+                                event);
+                        }
+                        const auto benefic_result =
+                            qizheng::western::
+                                benefic_besiegements(
+                                    *natal);
+                        bool valid_benefic =
+                            benefic_result &&
+                            benefic_result->size() ==
+                                expected_benefic.size();
+                        if (valid_benefic) {
+                            for (std::size_t index = 0;
+                                 index <
+                                 expected_benefic.size();
+                                 ++index) {
+                                const auto& actual =
+                                    (*benefic_result)[index];
+                                const auto& expected =
+                                    expected_benefic[index];
+                                if (actual.target !=
+                                        expected.target ||
+                                    actual.behind !=
+                                        expected.behind ||
+                                    actual.ahead !=
+                                        expected.ahead ||
+                                    !near(
+                                        actual
+                                            .behind_gap_deg,
+                                        expected
+                                            .behind_gap_deg,
+                                        1e-9) ||
+                                    !near(
+                                        actual
+                                            .ahead_gap_deg,
+                                        expected
+                                            .ahead_gap_deg,
+                                        1e-9)) {
+                                    valid_benefic = false;
+                                    break;
+                                }
+                            }
+                        }
+                        if (!benefic_result) {
+                            std::fprintf(
+                                stderr,
+                                "western benefic "
+                                "besiegements: %s\n",
+                                benefic_result
+                                    .error()
+                                    .c_str());
+                        }
+                        if (!valid_benefic) {
+                            std::puts(
+                                "western benefic "
+                                "besiegement mismatch");
+                            ++failures;
+                        }
                     }
                     if (!dignities) {
                         std::fprintf(

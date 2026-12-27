@@ -122,3 +122,10 @@
 - 本仓库只按公开描述自行实现黄经/速度判断与硬相位匹配，不复制其代码、
   数据表、字符串表或资源；8°/7°/8° 是项目 `AspectOrbs` 默认值，不是
   传统统一常数。
+
+## 后续
+
+- 与身体夹宫同几何的吉星（金星、木星）围合由
+  [ADR-0230](0230-western-benefic-besiegement.md) 的
+  `benefic_besiegements` 提供；本 ADR 的 `ray_besiegements` 与 Sahl
+  口径不变。

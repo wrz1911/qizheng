@@ -109,6 +109,13 @@
 
 ## 后续
 
+- 与身体夹宫同几何的吉星（金星、木星）围合由
+  [ADR-0230](0230-western-benefic-besiegement.md) 的
+  `benefic_besiegements` 提供；本 ADR 的 `besiegements` 与火土默认
+  行为不变。
+
+## 后续
+
 - 本函数已由 [ADR-0224](0224-western-accidental-aspects-besieging.md)
   的偶然尊贵 `Besieged` 分项复用（阈值由
   `AccidentalDignityOptions::besiegement_orb_deg` 传入）；本 ADR 的

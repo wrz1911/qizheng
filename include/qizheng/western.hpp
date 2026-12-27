@@ -2054,16 +2054,18 @@ collections_of_light(const Chart& chart,
 
 /// 夹宫（besiegement）选项。
 struct BesiegementOptions {
-    /// 两颗凶星与目标的最大黄经间距（度），须有限、非负且小于 180°。
-    /// 12° 是本项目入口默认值，不是所有传统统一的数值。
+    /// 两颗夹持星（`besiegements` 为火星与土星，`benefic_besiegements`
+    /// 为金星与木星）与目标的最大黄经间距（度），须有限、非负且小于
+    /// 180°。12° 是本项目的输入默认值，不是所有传统统一的数值。
     double orb_deg = 12.0;
 };
 
 /// 一条夹宫（body besiegement）结果。
 ///
 /// `target` 位于 `behind` 与 `ahead` 之间；`behind` 是沿黄经倒退
-/// （从目标向后数）一侧的凶星，`ahead` 是沿黄经前进（从目标向前数）
-/// 一侧的凶星；两者恰为火星与土星，且间隙各自不超过
+/// （从目标向后数）一侧的夹持星，`ahead` 是沿黄经前进（从目标向前数）
+/// 一侧的夹持星；在 `besiegements` 中两者恰为火星与土星，在
+/// `benefic_besiegements` 中恰为金星与木星，且间隙各自不超过
 /// `BesiegementOptions::orb_deg`。`behind_gap_deg` 为
 /// `(target − behind) mod 360`，`ahead_gap_deg` 为
 /// `(ahead − target) mod 360`。
@@ -2095,6 +2097,24 @@ struct Besiegement {
 [[nodiscard]] std::expected<std::vector<Besiegement>, std::string>
 besiegements(const Chart& chart,
              const BesiegementOptions& options = {});
+
+/// 求七古典行星中的吉星围合（benefic besiegement）。
+///
+/// 与 `besiegements` 采用相同的黄经几何与选项，但以金星与木星为夹持
+/// 星，目标为其余五颗（日、月、水、火、土）。目标须位于两颗吉星之间，
+/// 两侧间距都不超过 `options.orb_deg`（默认 12°）；`behind`/`ahead`
+/// 分别记录沿黄经倒退/前进一侧的金星或木星与相应间距。不要求三者
+/// 同星座或吉星是最近邻居；不检查相位/光线、救应/介入、其他行星、
+/// 偶然尊贵或其他条件，也不评分或并入偶然尊贵。
+///
+/// 只读取 `Chart::bodies` 中七古典行星的归一化黄经；不读取
+/// `Chart::aspects`、速度、宫头、角度、地点或地球定向，不调用星历，
+/// 不修改 `Chart`。结果按 `target` 的 `Body` 枚举序排列，每目标最多
+/// 一条，目标与某颗吉星同经时不报告；选项或黄经非法、缺少七古典时
+/// 返回错误。外行星、交点与虚点不参与。
+[[nodiscard]] std::expected<std::vector<Besiegement>, std::string>
+benefic_besiegements(const Chart& chart,
+                     const BesiegementOptions& options = {});
 
 /// 光线围攻（ray besiegement，Sahl 口径）选项。
 ///

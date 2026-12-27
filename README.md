@@ -102,6 +102,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 夹宫/身体围攻领域 API（未接入盘面）、
 > 古典特殊度数领域 API（未接入盘面）、
 > 光线围攻领域 API（未接入盘面）、
+> 吉星围合领域 API（未接入盘面）、
 > 固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天领域 API（位于星历目标，未接入盘面）、
 > 龙首盘与泛音盘领域 API（未接入盘面）、
 > 尊贵评分与宫神星领域 API（未接入盘面）、
@@ -216,6 +217,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 西洋光线传递与收集（Translation and Collection of Light）领域：新增 `TranslationOfLight`、`CollectionOfLight`、`translations_of_light` 与 `collections_of_light`；仅七古典行星与迦勒底轻重序，按当前黄经速度判入相/出相；只读取七曜黄经与速度，不读取 `Chart::aspects`；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0185](docs/adr/0185-western-translation-collection-of-light.md)；
 - [x] 西洋夹宫/身体围攻（Besiegement）领域：新增 `BesiegementOptions`、`Besiegement` 与 `besiegements`；以火星、土星为凶星，目标位于二者黄经两侧且各自间距不超过默认 12° 容差；只读取七古典黄经，不读取速度/相位/宫头等；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0187](docs/adr/0187-western-besiegement.md)；
 - [x] 西洋光线围攻（Ray Besiegement）领域：新增 `RayBesiegementOptions`、`RayBesiegement` 与 `ray_besiegements`；按 Sahl 口径以火星、土星为凶星，目标从一颗凶星以合/刑/冲分离并向另一颗以合/刑/冲入相，两边均须在容许度内；只读取七古典黄经与视黄经速度，不读取 `Chart::aspects`、宫头等；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0191](docs/adr/0191-western-ray-besiegement.md)；
+- [x] 西洋吉星围合：新增 `benefic_besiegements`，复用 `Besiegement` 与 `BesiegementOptions`；以金星、木星为夹持星，目标位于两吉星黄经之间且两侧间距都不超过默认 12° 容差（可覆盖）时报告；不要求同星座或最近邻居、不检查光线/救应/偶然尊贵、不评分、不并入偶然尊贵；只读取七古典黄经，不读取速度/相位/宫头等；不修改 `Chart`、`besiegements`、`ray_besiegements`、界面或 LAP；桩与真实 DE440s 测试；见 [ADR-0230](docs/adr/0230-western-benefic-besiegement.md)；
 - [x] 西洋古典特殊度数（Special Degrees）领域：新增 `SpecialDegreeInfo`、`SpecialDegreePosition`、`SpecialDegreeSet`、`special_degree_at` 与 `special_degree_positions`；按 Lilly《Christian Astrology》“Two necessary tables of the signs”实现陷度（deep or pitted）、慢病（lame or deficient，亦称 Azimene）与增福（increasing fortune）；星座内度序号按 0-based，原表 Dg. N 对应 N−1；纯黄经版与十曜+上升+中天十二锚点版；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0190](docs/adr/0190-western-special-degrees.md)；
 - [x] 西洋尊贵评分与宫神星领域：新增 `DignityScore`、`DignityScoreSet`、`dignity_scores`、`SyzygyKind`、`PrenatalSyzygy`、`prenatal_syzygy`、`AlmutenPlaceKind`、`AlmutenPlace`、`AlmutenFigurisSet` 与 `almuten_figuris`；实现 Lilly 尊贵评分、出生前朔望搜索，以及太阳、月亮、上升、福点、朔望五处宫神星；朔望采用月亮黄经；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0167](docs/adr/0167-western-dignity-scores-almuten.md)；
 - [x] 西洋映点与赤纬领域：新增 `ChartPoint` 别名、`AntiscionPosition`、`AntiscionSet`、`AntiscionContact`、`DeclinationPosition`、`DeclinationSet`、`DeclinationAspect`、`antiscion_positions`、`antiscion_contacts`、`declination_positions` 与 `declination_aspects` 等接口；实现映点/对映点及直接接触、赤纬位置与平行/反平行；允许按显式选项覆盖入口默认容许度；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0164](docs/adr/0164-western-antiscia-declination.md)；
@@ -531,6 +533,9 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   光线围攻；目标从一颗凶星以合/刑/冲分离并向另一颗以合/刑/冲入相，
   两边均须在当前容许度内；只读取七古典黄经与速度；不写入 `Chart`，见
   [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::benefic_besiegements(chart, options)`：以金星、木星
+  为夹持星求吉星身体围合（不评分）；只读取七古典黄经；不写入 `Chart`，
+  见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::fixed_star_catalog()` /
   `fixed_star_position(provider, star, jd_tdb)` /
   `fixed_star_contacts(provider, chart, options)`：60 颗 BSC5 固定恒星
@@ -999,6 +1004,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0227](docs/adr/0227-western-ephemeris-accidental-dignities.md)：西洋偶然尊贵的星历扩展（月球交点与固定恒星合相）
 - [ADR-0228](docs/adr/0228-western-void-of-course-lilly-orb.md)：西洋月空亡的 Lilly 容许度变体
 - [ADR-0229](docs/adr/0229-western-ephemeris-dignity-totals.md)：西洋星历层尊贵合计
+- [ADR-0230](docs/adr/0230-western-benefic-besiegement.md)：西洋吉星围合
 - [ADR-0220](docs/adr/0220-western-true-lilith-and-perigee.md)：西洋真莉莉丝与月球近地点
 - [ADR-0127](docs/adr/0127-qizheng-star-pattern-ring-tip.md)：七政星格外环标签点击提示
 - [ADR-0128](docs/adr/0128-qizheng-shensha-ring-tip.md)：七政神煞环标签点击提示
@@ -1027,7 +1033,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/APP.md](docs/APP.md)：libliui 应用首版、构建运行、界面口径与限制
 - [docs/JAVA-RENDERING.md](docs/JAVA-RENDERING.md)：Java 版 Moira 排盘渲染的行为参考与对齐状态
 - [docs/LAP.md](docs/LAP.md)：应用 LAP 启动、语义对象、命令、输入注入与截图
-- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、恒星黄道 ayanamsa、上升/中天、宫位制、本命盘、星体容许度与入相/出相、重置盘、戴维森时空盘、马盘、返照时刻、流年叠盘与相位范围搜索、次限推运时间键与相位搜索、三限推运 T I/T II/minor 时间键与 T I/T II 相位搜索、次限/三限/T II 推运盘构建（星历目标）、主限：十曜至四角点、关系盘与组合中点盘（含参考地点宫头法）、固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、90°盘与中点树、45°/22.5°折叠盘、中点对点独立相位、法达（含 AB 比例子周期）、占星地理线、地方空间线、Parans（同时成角）、辅助点（宿命点/反宿命点/东升点/西降点）、太阳附近状态（日核/焦伤/光束下）、月空亡（传统/现代范围、Lilly 容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星合相）、星历层尊贵合计、尊贵合计、任意度数/中天/宫头宫神星、真莉莉丝与平/真近地点、龙首盘与泛音盘、太阳出没与行星时（星历目标）、月相时刻、星体升落与中天（星历目标）、小限（十二/十三等分、太阳返照年/30°月）与中世纪连续小限领域与应用返照/流年/推运/组合盘/关系盘/比较盘
+- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、恒星黄道 ayanamsa、上升/中天、宫位制、本命盘、星体容许度与入相/出相、重置盘、戴维森时空盘、马盘、返照时刻、流年叠盘与相位范围搜索、次限推运时间键与相位搜索、三限推运 T I/T II/minor 时间键与 T I/T II 相位搜索、次限/三限/T II 推运盘构建（星历目标）、主限：十曜至四角点、关系盘与组合中点盘（含参考地点宫头法）、固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、90°盘与中点树、45°/22.5°折叠盘、中点对点独立相位、法达（含 AB 比例子周期）、占星地理线、地方空间线、Parans（同时成角）、辅助点（宿命点/反宿命点/东升点/西降点）、太阳附近状态（日核/焦伤/光束下）、月空亡（传统/现代范围、Lilly 容许度变体）、吉星围合（金星/木星）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星合相）、星历层尊贵合计、尊贵合计、任意度数/中天/宫头宫神星、真莉莉丝与平/真近地点、龙首盘与泛音盘、太阳出没与行星时（星历目标）、月相时刻、星体升落与中天（星历目标）、小限（十二/十三等分、太阳返照年/30°月）与中世纪连续小限领域与应用返照/流年/推运/组合盘/关系盘/比较盘
 - [docs/ASTRONOMY.md](docs/ASTRONOMY.md)：当前天文归算范围、公式与精度边界
 - [NOTICE.md](NOTICE.md)：第三方来源与许可
 
