@@ -1961,6 +1961,18 @@ hayz 0`，`bodies` 如 `太阳 昼生 阳 天蝎 高度 -69.781° 地平线下 h
 `WesternViewModel::accidental_dignities`，只供只读 LAP 语义状态与测试
 使用，不改变页面、盘种或布局；不含宫位/日主/时主加权、宫神星、星历层
 节点/恒星合相扩展或页面；
+`make_western_ephemeris_accidental_dignity_view_model` 以默认
+`EphemerisAccidentalDignityOptions{}`（节点合相 1°、Regulus 6°、
+Spica 5°、Algol 5°）与显式 `NodeModel::TrueNode` 调用
+`accidental_dignities_with_ephemeris(provider, chart,
+NodeModel::TrueNode, options)`，生成七古典行星宫位/总分/分项文本与节点、
+三颗固定恒星黄经；`summary` 如 `星历偶然 · 最高 火星 4 分`，`bodies` 如
+`太阳 3宫 总分 3 分 宫位 +1、快行 +2`（分项含节点与恒星合相项），
+`points` 如 `北交点 黄经 345.270°`（5 点，黄经三位小数）；主程序在本命
+视图初始构建与每次重建后写入
+`WesternViewModel::ephemeris_accidental_dignities`，只供只读 LAP 语义
+状态与测试使用，不改变页面、盘种或布局；不含宫位/日主/时主加权、宫神星
+或页面；
 `make_western_dignity_total_view_model` 以默认 `DignityTotalOptions{}`
 （Lilly 必然尊贵、计入同类型双向互容与默认偶然尊贵选项）调用
 `dignity_totals(chart, options)`，生成七古典行星（日、月、水、金、火、
@@ -2610,6 +2622,14 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   `state.accidental_dignities`（`古典行星 · 最高 火星 4 分`）与
   `state.accidental_dignities_list`（7 条，首条 `太阳 3宫 总分 3 分
   宫位 +1、快行 +2`，土星含 `吉星拱相 +4（木星）`）；
+- 同一测试以桩 provider 独立调用
+  `accidental_dignities_with_ephemeris(provider, chart,
+  NodeModel::TrueNode)` 核对星历层偶然尊贵扩展视图：按核心偶然格式与
+  `fixed_star_name`/三位小数逐条拼期望，比较 `bodies`、`bodies_text`、
+  `summary`、`points` 与 `points_text`；节点容许度 `-1` 返回错误；真实
+  LAP 读取 `state.ephemeris_accidental_dignities`（`星历偶然 · 最高 火星
+  4 分`）、`state.ephemeris_accidental_dignities_list`（7 条）与
+  `state.ephemeris_accidental_points`（5 点，`北交点 黄经 345.270°` 起）；
 - 同一测试以本命盘独立调用 `dignity_totals` 核对尊贵合计视图：
   `summary`（最高分行星与分数）、7 条星体文本（必然/互容/偶然/合计）
   与 `bodies_text`；`DignityTotalOptions::accidental.partile_orb_deg`

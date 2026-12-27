@@ -2208,6 +2208,33 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->accidental_dignities
                               ->bodies_text
                         : std::string{}));
+    add_state("state.ephemeris_accidental_dignities",
+              "星历层偶然尊贵",
+              store(views.western != nullptr &&
+                            views.western
+                                ->ephemeris_accidental_dignities
+                        ? views.western
+                              ->ephemeris_accidental_dignities
+                              ->summary
+                        : std::string{}));
+    add_state("state.ephemeris_accidental_dignities_list",
+              "星历层偶然尊贵列表",
+              store(views.western != nullptr &&
+                            views.western
+                                ->ephemeris_accidental_dignities
+                        ? views.western
+                              ->ephemeris_accidental_dignities
+                              ->bodies_text
+                        : std::string{}));
+    add_state("state.ephemeris_accidental_points",
+              "星历层偶然尊贵星历点",
+              store(views.western != nullptr &&
+                            views.western
+                                ->ephemeris_accidental_dignities
+                        ? views.western
+                              ->ephemeris_accidental_dignities
+                              ->points_text
+                        : std::string{}));
     add_state("state.dignity_totals", "尊贵合计",
               store(views.western != nullptr &&
                             views.western->dignity_totals
@@ -4037,6 +4064,22 @@ int main(int argc, char** argv) {
             western_result->accidental_dignities =
                 std::move(*accidental_dignities);
         }
+        const auto ephemeris_accidental_dignities =
+            qizheng::app::
+                make_western_ephemeris_accidental_dignity_view_model(
+                    *ephemeris, western_result->chart);
+        if (!ephemeris_accidental_dignities) {
+            std::fprintf(
+                stderr,
+                "星历层偶然尊贵视图失败: %s\n",
+                ephemeris_accidental_dignities
+                    .error().c_str());
+        } else {
+            western_result->
+                ephemeris_accidental_dignities =
+                    std::move(
+                        *ephemeris_accidental_dignities);
+        }
         const auto dignity_totals =
             qizheng::app::
                 make_western_dignity_total_view_model(
@@ -5162,6 +5205,23 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->accidental_dignities =
                     std::move(*accidental_dignities);
+            }
+            const auto ephemeris_accidental_dignities =
+                qizheng::app::
+                    make_western_ephemeris_accidental_dignity_view_model(
+                        *ephemeris,
+                        next_western_result->chart);
+            if (!ephemeris_accidental_dignities) {
+                std::fprintf(
+                    stderr,
+                    "星历层偶然尊贵视图失败: %s\n",
+                    ephemeris_accidental_dignities
+                        .error().c_str());
+            } else {
+                next_western_result->
+                    ephemeris_accidental_dignities =
+                        std::move(
+                            *ephemeris_accidental_dignities);
             }
             const auto dignity_totals =
                 qizheng::app::

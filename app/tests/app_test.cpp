@@ -5293,6 +5293,182 @@ int main() {
     {
         const auto& chart = western_view->chart;
         const auto set =
+            qizheng::western::
+                accidental_dignities_with_ephemeris(
+                    provider, chart,
+                    qizheng::western::NodeModel::TrueNode);
+        const auto view =
+            qizheng::app::
+                make_western_ephemeris_accidental_dignity_view_model(
+                    provider, chart);
+        constexpr std::array<std::string_view,
+            qizheng::western::kBodyCount>
+            kNames = {
+                "太阳", "月亮", "水星", "金星",
+                "火星", "木星", "土星", "天王星",
+                "海王星", "冥王星"};
+        const auto body_text = [&](qizheng::Body body) {
+            const auto found = std::find(
+                qizheng::western::kBodyOrder.begin(),
+                qizheng::western::kBodyOrder.end(),
+                body);
+            if (found ==
+                qizheng::western::kBodyOrder.end()) {
+                return std::string{};
+            }
+            return std::string{
+                kNames[static_cast<std::size_t>(
+                    found -
+                    qizheng::western::kBodyOrder
+                        .begin())]};
+        };
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        if (!set || !view) {
+            std::fprintf(
+                stderr,
+                "ephemeris accidental dignity view: %s\n",
+                !view ? view.error().c_str()
+                      : set.error().c_str());
+            ++failures;
+        } else {
+            const qizheng::western::AccidentalDignity*
+                best = nullptr;
+            std::vector<std::string> expected;
+            for (const auto& item : set->bodies) {
+                if (best == nullptr ||
+                    item.total_score > best->total_score) {
+                    best = &item;
+                }
+                std::string text{
+                    qizheng::western::
+                        classical_ruler_name(item.ruler)};
+                text += ' ';
+                text += std::to_string(
+                    static_cast<unsigned>(item.house));
+                text += "宫 总分 ";
+                text += std::to_string(item.total_score);
+                text += " 分";
+                for (std::size_t index = 0;
+                     index < item.components.size();
+                     ++index) {
+                    text += index == 0 ? " " : "、";
+                    const auto& component =
+                        item.components[index];
+                    text +=
+                        qizheng::western::
+                            accidental_dignity_kind_name(
+                                component.kind);
+                    text += ' ';
+                    text += component.weight >= 0 ? "+"
+                                                  : "";
+                    text += std::to_string(
+                        component.weight);
+                    if (component.witness) {
+                        text += "（" +
+                                body_text(
+                                    *component.witness) +
+                                "）";
+                    }
+                }
+                expected.push_back(std::move(text));
+            }
+            if (view->bodies != expected) {
+                std::puts(
+                    "ephemeris accidental dignity bodies mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->bodies_text != expected_text) {
+                std::puts(
+                    "ephemeris accidental dignity join mismatch");
+                ++failures;
+            }
+            if (best != nullptr) {
+                const std::string expected_summary =
+                    "星历偶然 · 最高 " +
+                    std::string{
+                        qizheng::western::
+                            classical_ruler_name(
+                                best->ruler)} +
+                    " " +
+                    std::to_string(best->total_score) +
+                    " 分";
+                if (view->summary != expected_summary) {
+                    std::puts(
+                        "ephemeris accidental dignity summary mismatch");
+                    ++failures;
+                }
+            }
+            std::vector<std::string> expected_points;
+            const auto add_point =
+                [&expected_points, &fixed3](
+                    std::string_view label, double longitude) {
+                    expected_points.push_back(
+                        std::string{label} + " 黄经 " +
+                        fixed3(longitude) + "°");
+                };
+            add_point("北交点",
+                      set->north_node_longitude_deg);
+            add_point("南交点",
+                      set->south_node_longitude_deg);
+            add_point(
+                qizheng::western::fixed_star_name(
+                    qizheng::western::FixedStar::Regulus),
+                set->regulus_longitude_deg);
+            add_point(
+                qizheng::western::fixed_star_name(
+                    qizheng::western::FixedStar::Spica),
+                set->spica_longitude_deg);
+            add_point(
+                qizheng::western::fixed_star_name(
+                    qizheng::western::FixedStar::Algol),
+                set->algol_longitude_deg);
+            if (view->points != expected_points) {
+                std::puts(
+                    "ephemeris accidental points mismatch");
+                ++failures;
+            }
+            std::string expected_points_text;
+            for (std::size_t index = 0;
+                 index < expected_points.size(); ++index) {
+                if (index != 0) {
+                    expected_points_text += " · ";
+                }
+                expected_points_text +=
+                    expected_points[index];
+            }
+            if (view->points_text != expected_points_text) {
+                std::puts(
+                    "ephemeris accidental points join mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::
+            EphemerisAccidentalDignityOptions bad_options;
+        bad_options.node_orb_deg = -1.0;
+        if (qizheng::app::
+                make_western_ephemeris_accidental_dignity_view_model(
+                    provider, chart, bad_options)) {
+            std::puts(
+                "ephemeris accidental dignity view accepted invalid orb");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
+        const auto set =
             qizheng::western::dignity_totals(chart);
         const auto view =
             qizheng::app::

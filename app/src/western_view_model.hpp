@@ -454,6 +454,22 @@ struct WesternAccidentalDignityViewModel {
     std::string bodies_text;
 };
 
+/// 应用星历层偶然尊贵扩展语义视图。
+///
+/// `summary` 含最高分行星（并列取枚举序先者）与“星历偶然”，如
+/// `星历偶然 · 最高 火星 4 分`；`bodies` 按日、月、水、金、火、木、土
+/// 顺序保存每条宫位、总分与已命中分项文本（分项含节点与 Regulus/
+/// Spica/Algol 合相项）；`bodies_text` 以 ` · ` 连接；`points` 按北交点、
+/// 南交点、Regulus、Spica、Algol 顺序保存每条 `北交点 黄经 345.270°`
+/// （黄经三位小数）；`points_text` 以 ` · ` 连接。
+struct WesternEphemerisAccidentalDignityViewModel {
+    std::string summary;
+    std::vector<std::string> bodies;
+    std::string bodies_text;
+    std::vector<std::string> points;
+    std::string points_text;
+};
+
 /// 应用古典行星尊贵合计语义视图。
 ///
 /// `summary` 含最高合计分行星（并列取枚举序先者），如
@@ -1147,6 +1163,9 @@ struct WesternViewModel {
     std::optional<WesternPlanetaryPhaseViewModel> planetary_phases;
     /// 古典行星偶然尊贵评分语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAccidentalDignityViewModel> accidental_dignities;
+    /// 星历层偶然尊贵扩展语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternEphemerisAccidentalDignityViewModel>
+        ephemeris_accidental_dignities;
     /// 古典行星尊贵合计语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternDignityTotalViewModel> dignity_totals;
     /// 星历层尊贵合计语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
@@ -1706,6 +1725,24 @@ make_western_planetary_phase_view_model(
 make_western_accidental_dignity_view_model(
     const western::Chart& chart,
     const western::AccidentalDignityOptions& options = {});
+
+/// 由星历 provider 与已建本命盘构建星历层偶然尊贵扩展语义视图。
+///
+/// 以显式 `NodeModel::TrueNode` 调用
+/// `accidental_dignities_with_ephemeris(provider, chart,
+/// NodeModel::TrueNode, options)`（默认
+/// `EphemerisAccidentalDignityOptions{}`：节点合相 1°、Regulus 6°、
+/// Spica 5°、Algol 5°），生成七古典行星的宫位/总分/分项文本与节点、三颗
+/// 固定恒星黄经；`summary` 以 `星历偶然` 开头；计算失败时返回带
+/// `ephemeris accidental dignity view` 上下文的错误。需要 provider 成功
+/// 计算交点与固定恒星位置；不修改 `Chart`、不改变界面视觉或既有视图
+/// 字段；不含宫位/日主/时主、宫神星或页面。
+[[nodiscard]] std::expected<WesternEphemerisAccidentalDignityViewModel,
+                             std::string>
+make_western_ephemeris_accidental_dignity_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::EphemerisAccidentalDignityOptions& options = {});
 
 /// 由已建本命盘构建古典行星尊贵合计语义视图。
 ///

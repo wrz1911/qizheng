@@ -306,6 +306,9 @@ host 的 grant 提供：
 | `state.planetary_phases_list` | 五颗行星黄经相位（`星体 东出/西入/未定 黄经 …° 顺行角距 …°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.accidental_dignities` | 偶然尊贵摘要（`古典行星 · 最高 行星 N 分`）；视图不可用时为空 |
 | `state.accidental_dignities_list` | 七古典行星偶然尊贵（`星体 N宫 总分 N 分 分项…`，部分相成相附 `（见证星）`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.ephemeris_accidental_dignities` | 星历层偶然尊贵扩展摘要（`星历偶然 · 最高 行星 N 分`）；视图不可用时为空 |
+| `state.ephemeris_accidental_dignities_list` | 七古典行星星历层偶然尊贵（`星体 N宫 总分 N 分 分项…`，分项含节点与固定恒星合相项，以 ` · ` 连接）；视图不可用时为空 |
+| `state.ephemeris_accidental_points` | 星历层偶然尊贵星历点（`北交点/南交点/Regulus/Spica/Algol 黄经 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.dignity_totals` | 尊贵合计摘要（`7 古典行星 · 最高 行星 N 分`）；视图不可用时为空 |
 | `state.dignity_totals_list` | 七古典行星尊贵合计（`星体 必然 N · 互容 N · 偶然 N · 合计 N`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.ephemeris_dignity_totals` | 星历层尊贵合计摘要（`星历合计 7 古典行星 · 最高 行星 N 分`）；视图不可用时为空 |
@@ -742,6 +745,17 @@ options)`，生成七古典行星（日、月、水、金、火、木、土）�
 （首条 `太阳 3宫 总分 3 分 宫位 +1、快行 +2`，土星含 `吉星拱相 +4
 （木星）`）。只读；本命视图缺失或计算失败时为空；不改变页面、盘种或
 视觉。
+
+`state.ephemeris_accidental_dignities` 对应应用星历层偶然尊贵扩展语义
+视图：以默认 `EphemerisAccidentalDignityOptions{}` 与显式
+`NodeModel::TrueNode` 调用
+`accidental_dignities_with_ephemeris(provider, chart,
+NodeModel::TrueNode, options)`，生成七古典行星宫位/总分/分项文本与节点、
+三颗固定恒星黄经。摘要如 `星历偶然 · 最高 火星 4 分`；
+`state.ephemeris_accidental_dignities_list` 为 7 条；`state.ephemeris_accidental_points`
+为 5 点（`北交点 黄经 345.270° · 南交点 黄经 165.270° · Regulus 黄经
+150.190° · Spica 黄经 204.199° · Algol 黄经 56.536°`）。只读；本命视图
+缺失或计算失败时为空；不改变页面、盘种或视觉。
 
 `state.dignity_totals` 对应应用古典行星尊贵合计语义视图：以默认
 `DignityTotalOptions{}` 调用 `dignity_totals(chart, options)`，生成七

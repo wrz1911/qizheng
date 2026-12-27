@@ -1004,7 +1004,8 @@ ctest --test-dir build-app --output-on-failure
   枚举顺序追加并重算总分，`witness` 为空；结果保存选项、节点取法、
   五处位置黄经与七曜结果；不判断黄纬、入相/出相、恒星之间相位或
   其他恒星，不修改 `Chart`、既有偶然尊贵或其他星历 API；桩与真实
-  DE440s 测试；见
+  DE440s 测试；应用星历层偶然尊贵扩展视图与只读 LAP 语义状态由
+  ADR-0382 接入（不改变视觉）；见
   [ADR-0227](docs/adr/0227-western-ephemeris-accidental-dignities.md)；
 - 已实现西洋星历层尊贵合计：新增 `EphemerisDignityTotalOptions`
   （`total` 与四个星历阈值）、`EphemerisDignityTotalSet` 与
@@ -1970,6 +1971,21 @@ ctest --test-dir build-app --output-on-failure
   截图；app 测试覆盖逐条/摘要文本与负节点容许度错误；真实 LAP 读取
   7 条；见
   [ADR-0381](docs/adr/0381-app-ephemeris-dignity-total-view-lap-state.md)；
+- 已实现应用星历层偶然尊贵扩展视图及 LAP 语义状态：新增
+  `WesternEphemerisAccidentalDignityViewModel` 与
+  `make_western_ephemeris_accidental_dignity_view_model(provider,
+  chart, options)`（默认 `EphemerisAccidentalDignityOptions{}`：节点
+  合相 1°、Regulus 6°、Spica 5°、Algol 5°），以显式
+  `NodeModel::TrueNode` 调用
+  `accidental_dignities_with_ephemeris`，生成七古典行星宫位/总分/
+  分项文本与节点、三颗固定恒星黄经；`WesternViewModel` 追加可选
+  `ephemeris_accidental_dignities`，主程序在本命视图初始与每次重建
+  后填充；LAP 新增只读 `state.ephemeris_accidental_dignities`、
+  `state.ephemeris_accidental_dignities_list` 与
+  `state.ephemeris_accidental_points`；不改变页面、盘种、布局、绘制
+  或截图；app 测试覆盖逐条/摘要/点文本与负节点容许度错误；真实 LAP
+  读取 7 条与 5 点；见
+  [ADR-0382](docs/adr/0382-app-ephemeris-accidental-dignity-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3712,7 +3728,8 @@ ctest --test-dir build-app --output-on-failure
   宫神星视图与只读 LAP 语义状态已由 ADR-0380 接入（不改变视觉）；偶然
   尊贵星历扩展另有独立领域 API（ADR-0227：显式
   节点取法，南北交点与 Regulus/Spica/Algol 合相，追加到偶然分项与
-  总分）；星历层尊贵合计另有独立领域 API（ADR-0229：核心必然/互容分
+  总分）；应用星历层偶然尊贵扩展视图与只读 LAP 语义状态已由 ADR-0382
+  接入（不改变视觉）；星历层尊贵合计另有独立领域 API（ADR-0229：核心必然/互容分
   + 含节点/恒星的偶然分；核心合计仍只含核心偶然）；应用星历层尊贵合计
   视图与只读 LAP 语义状态已由 ADR-0381 接入（不改变视觉）；尚未接入
   `Chart`、相位或盘面；其他围攻口径、偶然
@@ -3926,6 +3943,26 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用星历层偶然尊贵扩展视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口记偶然尊贵星历扩展（ADR-0227：节点与固定恒星合相）已有独立领域
+  API 而未单独接入应用（星历层尊贵合计视图 ADR-0381 已依赖其偶然分）。
+  本轮沿用既有做法只做语义接入：新增
+  `WesternEphemerisAccidentalDignityViewModel` 与
+  `make_western_ephemeris_accidental_dignity_view_model(provider,
+  chart, options)`（默认 `EphemerisAccidentalDignityOptions{}`），以显式
+  `NodeModel::TrueNode` 调用 `accidental_dignities_with_ephemeris`，生成
+  七古典行星宫位/总分/分项文本与节点、三颗固定恒星黄经；
+  `WesternViewModel` 追加可选 `ephemeris_accidental_dignities`，
+  `main.cpp` 在本命视图初始与每次重建后填充；LAP 新增只读
+  `state.ephemeris_accidental_dignities`、
+  `state.ephemeris_accidental_dignities_list` 与
+  `state.ephemeris_accidental_points`；不改页面、盘种或布局。验证：app
+  测试以桩 provider 独立调用 `accidental_dignities_with_ephemeris`，核对
+  7 条条目、`bodies_text`、摘要、5 点与 `points_text`、负节点容许度错误；
+  真实 LAP 读取 `state.ephemeris_accidental_dignities`（`星历偶然 · 最高
+  火星 4 分`）、7 条列表与 5 点（`北交点 黄经 345.270°` 起），启动到
+  读取约 7.89 秒。见
+  [ADR-0382](docs/adr/0382-app-ephemeris-accidental-dignity-view-lap-state.md)。
 - **应用星历层尊贵合计视图及 LAP 语义状态（2026-12-28，已实现）**：缺口
   记星历层尊贵合计（ADR-0229，依赖 ADR-0227 星历偶然扩展）已有独立领域
   API 而未接入应用。本轮沿用既有做法只做语义接入：新增

@@ -3922,6 +3922,115 @@ make_western_accidental_dignity_view_model(
     return view;
 }
 
+std::expected<WesternEphemerisAccidentalDignityViewModel,
+             std::string>
+make_western_ephemeris_accidental_dignity_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::EphemerisAccidentalDignityOptions&
+        options) {
+    const auto set =
+        western::accidental_dignities_with_ephemeris(
+            provider, chart,
+            western::NodeModel::TrueNode, options);
+    if (!set) {
+        return std::unexpected(
+            "ephemeris accidental dignity view: " +
+            set.error());
+    }
+    const auto body_text =
+        [](Body body) -> std::string {
+            const auto found = std::find(
+                western::kBodyOrder.begin(),
+                western::kBodyOrder.end(), body);
+            if (found == western::kBodyOrder.end()) {
+                return {};
+            }
+            return std::string{
+                kBodyNames[static_cast<std::size_t>(
+                    found - western::kBodyOrder.begin())]};
+        };
+    WesternEphemerisAccidentalDignityViewModel view;
+    const western::AccidentalDignity* best = nullptr;
+    view.bodies.reserve(set->bodies.size());
+    for (const auto& item : set->bodies) {
+        if (best == nullptr ||
+            item.total_score > best->total_score) {
+            best = &item;
+        }
+        std::string text{
+            western::classical_ruler_name(item.ruler)};
+        text += ' ';
+        text += std::to_string(
+            static_cast<unsigned>(item.house));
+        text += "宫 总分 ";
+        text += std::to_string(item.total_score);
+        text += " 分";
+        for (std::size_t index = 0;
+             index < item.components.size(); ++index) {
+            text += index == 0 ? " " : "、";
+            const auto& component = item.components[index];
+            text += western::accidental_dignity_kind_name(
+                component.kind);
+            text += ' ';
+            text += component.weight >= 0 ? "+" : "";
+            text += std::to_string(component.weight);
+            if (component.witness) {
+                text += "（" + body_text(*component.witness) +
+                        "）";
+            }
+        }
+        view.bodies.push_back(std::move(text));
+    }
+    if (best != nullptr) {
+        view.summary =
+            "星历偶然 · 最高 " +
+            std::string{
+                western::classical_ruler_name(best->ruler)} +
+            " " + std::to_string(best->total_score) + " 分";
+    }
+    for (std::size_t index = 0;
+         index < view.bodies.size(); ++index) {
+        if (index != 0) {
+            view.bodies_text += " · ";
+        }
+        view.bodies_text += view.bodies[index];
+    }
+    const auto add_point =
+        [&view](const char* label, double longitude_deg) {
+            std::string text = label;
+            text += " 黄经 ";
+            text += fixed(longitude_deg, 3);
+            text += "°";
+            view.points.push_back(std::move(text));
+        };
+    add_point("北交点", set->north_node_longitude_deg);
+    add_point("南交点", set->south_node_longitude_deg);
+    add_point(
+        std::string{
+            western::fixed_star_name(
+                western::FixedStar::Regulus)}.c_str(),
+        set->regulus_longitude_deg);
+    add_point(
+        std::string{
+            western::fixed_star_name(
+                western::FixedStar::Spica)}.c_str(),
+        set->spica_longitude_deg);
+    add_point(
+        std::string{
+            western::fixed_star_name(
+                western::FixedStar::Algol)}.c_str(),
+        set->algol_longitude_deg);
+    for (std::size_t index = 0;
+         index < view.points.size(); ++index) {
+        if (index != 0) {
+            view.points_text += " · ";
+        }
+        view.points_text += view.points[index];
+    }
+    return view;
+}
+
 std::expected<WesternDignityTotalViewModel, std::string>
 make_western_dignity_total_view_model(
     const western::Chart& chart,
