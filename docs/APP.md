@@ -2452,7 +2452,18 @@ options)` 取双方请求的显式 `jd_ut1` 与地点构造 `DavisonBirth`，调
 时间中点 · 经纬度中点`）；主程序在初始、输入重建、第二盘面板提交与清除
 JD 覆盖等路径重建 `WesternViewModel` 并登记 `ShellViews::western_davison`，
 只供只读 LAP 语义状态 `state.davison` 与测试使用，不改变页面、盘种或
-布局；不含马盘、戴维森推运/返照变体或页面；
+布局；不含戴维森推运/返照变体或页面（马盘另由 ADR-0401 接入）；
+`make_western_marks_view_model(provider, base_request, partner_request,
+options)` 分别建两张本命盘，以双方显式 UT1 与地点调用
+`build_davison_chart` 得戴维森关系盘，再对两方各调用
+`build_marks_chart(provider, 本命盘, 关系盘, options)`；`first`/`second`
+分别为第一方/第二方马盘视图（`title` 为 `第一方马盘`/`第二方马盘`、
+`subtitle` 为 `马盘 · <宫制>`），`rows` 固定六行（第一方马盘 UT1 与
+马盘地点、第二方马盘 UT1 与马盘地点、关系盘 UT1、地点一/地点二与
+`说明 本命与戴维森关系盘二次中点`）；主程序在初始、输入重建、第二盘
+面板提交与清除 JD 覆盖等路径重建 `WesternMarksViewModel` 并登记
+`ShellViews::western_marks`，只供只读 LAP 语义状态 `state.marks` 与测试
+使用，不改变页面、盘种或布局；不含马盘页面、马盘推运/返照变体；
 `build_scene()` 只返回一个填满窗口的 `qizheng.shell` 叶子；
 `register_shell_leaf` 注册该叶子，`draw_shell_page` 绘制顶部菜单栏、
 菜单与时间/地点面板，再按 `ShellState::kind` 调用 `draw_qizheng_page` 或
@@ -3157,6 +3168,18 @@ JD 覆盖等路径重建 `WesternViewModel` 并登记 `ShellViews::western_davis
   黄经与戴维森盘一致；第二盘 UT1 为 NaN 返回错误；真实 LAP 读取
   `state.davison`（初始两盘相同；通过第二盘面板改为第二盘 UT1 2025-12-01
   12:00:00、北纬 10.0000°、东经 20.0000° 后更新）；
+- 同一测试用桩 provider 核对两方马盘视图：以带 10 天与 10°/20° 差异的
+  第二盘请求独立调用 `build_chart`（两张本命盘）、`build_davison_chart`
+  与 `build_marks_chart`（两张马盘），比较标题/副标题、六行信息（两方
+  马盘 UT1 与马盘地点、关系盘 UT1、双方本命地点与说明）、两方
+  `chart.request` 的 TDB/UT1 与马盘地点、太阳黄经与对应马盘一致、两方
+  UT1 等于 `0.5 × 本命 UT1 + 0.5 × 关系盘 UT1`（误差 <1e-9）；第二盘
+  UT1 为 NaN 返回错误；真实 LAP 读取 `state.marks`（初始两张马盘 UT1
+  2025-11-21 00:00:00、地点 0°/0°；通过第二盘面板改为第二盘 UT1
+  2025-12-01 12:00:00、北纬 10.0000°、东经 20.0000° 后，第一方马盘 UT1
+  2025-11-23 15:00:00、北纬 2.5000° · 东经 5.0000°，第二方马盘 UT1
+  2025-11-28 21:00:00、北纬 7.5000° · 东经 15.0000°，关系盘 UT1
+  2025-11-26 06:00:00）；
 - 同一测试核对关系盘相位筛选：默认标签为空；`合冲刑`、`六合拱`、`日`、
   `合冲刑 · 月` 四种筛选的标签、相位表/连线条数与直接领域结果一致，
   互落宫位表、第二盘升中与两盘宫头不变；shell 测试核对打开面板时的

@@ -1003,6 +1003,137 @@ make_western_davison_view_model(
     return view;
 }
 
+std::expected<WesternMarksViewModel, std::string>
+make_western_marks_view_model(
+    const EphemerisProvider& provider,
+    const western::ChartRequest& base_request,
+    const western::ChartRequest& partner_request,
+    const western::DavisonOptions& options) {
+    auto base_view =
+        make_western_view_model(provider, base_request);
+    if (!base_view) {
+        return std::unexpected(
+            "marks base: " + base_view.error());
+    }
+    auto partner_view =
+        make_western_view_model(provider, partner_request);
+    if (!partner_view) {
+        return std::unexpected(
+            "marks partner: " + partner_view.error());
+    }
+    const auto relationship =
+        western::build_davison_chart(
+            provider,
+            western::DavisonBirth{
+                base_request.jd_ut1,
+                base_request.location},
+            western::DavisonBirth{
+                partner_request.jd_ut1,
+                partner_request.location},
+            options);
+    if (!relationship) {
+        return std::unexpected(
+            "marks relationship: " +
+            relationship.error());
+    }
+    const auto first = western::build_marks_chart(
+        provider, base_view->chart, *relationship, options);
+    if (!first) {
+        return std::unexpected(
+            "marks first: " + first.error());
+    }
+    const auto second = western::build_marks_chart(
+        provider, partner_view->chart, *relationship,
+        options);
+    if (!second) {
+        return std::unexpected(
+            "marks second: " + second.error());
+    }
+    auto first_view =
+        make_western_view_model(provider, first->request);
+    if (!first_view) {
+        return std::unexpected(
+            "marks first view: " + first_view.error());
+    }
+    auto second_view =
+        make_western_view_model(provider, second->request);
+    if (!second_view) {
+        return std::unexpected(
+            "marks second view: " + second_view.error());
+    }
+    const auto base_civil =
+        qizheng::civil_from_ut1_jd(base_request.jd_ut1);
+    const auto partner_civil =
+        qizheng::civil_from_ut1_jd(
+            partner_request.jd_ut1);
+    const auto relationship_civil =
+        qizheng::civil_from_ut1_jd(
+            relationship->request.jd_ut1);
+    const auto first_civil =
+        qizheng::civil_from_ut1_jd(
+            first->request.jd_ut1);
+    const auto second_civil =
+        qizheng::civil_from_ut1_jd(
+            second->request.jd_ut1);
+    if (!base_civil || !partner_civil ||
+        !relationship_civil || !first_civil ||
+        !second_civil) {
+        return std::unexpected(
+            "marks civil time conversion failed");
+    }
+    first_view->title = "第一方马盘";
+    first_view->subtitle =
+        "马盘 · " + first_view->house_system;
+    second_view->title = "第二方马盘";
+    second_view->subtitle =
+        "马盘 · " + second_view->house_system;
+    WesternMarksViewModel view{
+        std::move(*first_view),
+        std::move(*second_view), {},
+        "马盘 · 本命与戴维森关系盘二次中点"};
+    view.rows = {
+        WesternRow{
+            "第一方马盘",
+            "UT1 " + format_civil_time(*first_civil) +
+                " · " +
+                latitude_text(
+                    first->request.location.latitude_deg) +
+                " · " +
+                longitude_text(
+                    first->request.location.longitude_deg)},
+        WesternRow{
+            "第二方马盘",
+            "UT1 " + format_civil_time(*second_civil) +
+                " · " +
+                latitude_text(
+                    second->request.location.latitude_deg) +
+                " · " +
+                longitude_text(
+                    second->request.location.longitude_deg)},
+        WesternRow{
+            "关系盘",
+            "UT1 " +
+                format_civil_time(*relationship_civil)},
+        WesternRow{
+            "地点一",
+            latitude_text(
+                base_request.location.latitude_deg) +
+                " · " +
+                longitude_text(
+                    base_request.location.longitude_deg)},
+        WesternRow{
+            "地点二",
+            latitude_text(
+                partner_request.location.latitude_deg) +
+                " · " +
+                longitude_text(
+                    partner_request.location.longitude_deg)},
+        WesternRow{
+            "说明", "本命与戴维森关系盘二次中点"},
+    };
+    return view;
+}
+
 std::expected<WesternViewModel, std::string>
 make_western_composite_view_model(
     const EphemerisProvider& provider,

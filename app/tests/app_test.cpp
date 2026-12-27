@@ -11468,6 +11468,158 @@ int main() {
         }
     }
     {
+        const auto& base =
+            western_view->chart.request;
+        auto partner = base;
+        partner.jd_tdb += 10.0;
+        partner.jd_ut1 += 10.0;
+        partner.jd_tt += 10.0;
+        partner.location.latitude_deg = 10.0;
+        partner.location.longitude_deg = 20.0;
+        const auto base_chart =
+            qizheng::western::build_chart(
+                provider, base);
+        const auto partner_chart =
+            qizheng::western::build_chart(
+                provider, partner);
+        const auto relationship =
+            qizheng::western::build_davison_chart(
+                provider,
+                qizheng::western::DavisonBirth{
+                    base.jd_ut1, base.location},
+                qizheng::western::DavisonBirth{
+                    partner.jd_ut1,
+                    partner.location});
+        const auto view =
+            qizheng::app::
+                make_western_marks_view_model(
+                    provider, base, partner);
+        if (!base_chart || !partner_chart ||
+            !relationship || !view) {
+            std::puts("marks view failed");
+            ++failures;
+        } else {
+            const auto first_marks =
+                qizheng::western::build_marks_chart(
+                    provider, *base_chart,
+                    *relationship);
+            const auto second_marks =
+                qizheng::western::build_marks_chart(
+                    provider, *partner_chart,
+                    *relationship);
+            if (!first_marks || !second_marks) {
+                std::puts(
+                    "marks relation chart build failed");
+                ++failures;
+            } else {
+                if (view->first.title != "第一方马盘" ||
+                    view->second.title != "第二方马盘" ||
+                    view->first.subtitle.rfind(
+                        "马盘 · ", 0) != 0 ||
+                    view->second.subtitle.rfind(
+                        "马盘 · ", 0) != 0) {
+                    std::puts(
+                        "marks title/subtitle mismatch");
+                    ++failures;
+                }
+                if (view->rows.size() != 6) {
+                    std::puts(
+                        "marks rows count mismatch");
+                    ++failures;
+                } else {
+                    const std::array<std::string, 5>
+                        labels{"第一方马盘", "第二方马盘",
+                               "关系盘", "地点一",
+                               "地点二"};
+                    for (std::size_t index = 0;
+                         index < labels.size();
+                         ++index) {
+                        if (view->rows[index].label !=
+                            labels[index]) {
+                            std::puts(
+                                "marks row label mismatch");
+                            ++failures;
+                        }
+                    }
+                    if (view->rows[5].label != "说明" ||
+                        view->rows[0].value.rfind(
+                            "UT1 ", 0) != 0 ||
+                        view->rows[1].value.rfind(
+                            "UT1 ", 0) != 0 ||
+                        view->rows[2].value.rfind(
+                            "UT1 ", 0) != 0 ||
+                        view->rows[0].value.find(
+                            view->first.location_subtitle) ==
+                            std::string::npos ||
+                        view->rows[1].value.find(
+                            view->second.location_subtitle) ==
+                            std::string::npos ||
+                        view->rows[5].value !=
+                            "本命与戴维森关系盘二次中点") {
+                        std::puts(
+                            "marks row value mismatch");
+                        ++failures;
+                    }
+                }
+                if (view->first.chart.request.jd_tdb !=
+                        first_marks->request.jd_tdb ||
+                    view->first.chart.request.jd_ut1 !=
+                        first_marks->request.jd_ut1 ||
+                    view->first.chart.request.location
+                            .latitude_deg !=
+                        first_marks->request.location
+                            .latitude_deg ||
+                    view->first.chart.request.location
+                            .longitude_deg !=
+                        first_marks->request.location
+                            .longitude_deg ||
+                    view->second.chart.request.jd_tdb !=
+                        second_marks->request.jd_tdb ||
+                    view->second.chart.request.jd_ut1 !=
+                        second_marks->request.jd_ut1) {
+                    std::puts(
+                        "marks request mismatch");
+                    ++failures;
+                }
+                if (view->first.chart.bodies[0]
+                            .ecliptic.longitude_deg !=
+                        first_marks->bodies[0]
+                            .ecliptic.longitude_deg ||
+                    view->second.chart.bodies[0]
+                            .ecliptic.longitude_deg !=
+                        second_marks->bodies[0]
+                            .ecliptic.longitude_deg) {
+                    std::puts(
+                        "marks body mismatch");
+                    ++failures;
+                }
+                if (std::fabs(
+                        view->first.chart.request.jd_ut1 -
+                        (0.5 * base.jd_ut1 +
+                         0.5 * relationship->request
+                             .jd_ut1)) > 1e-9 ||
+                    std::fabs(
+                        view->second.chart.request.jd_ut1 -
+                        (0.5 * partner.jd_ut1 +
+                         0.5 * relationship->request
+                             .jd_ut1)) > 1e-9) {
+                    std::puts(
+                        "marks midpoint mismatch");
+                    ++failures;
+                }
+            }
+        }
+        auto bad_partner = partner;
+        bad_partner.jd_ut1 = std::nan("");
+        if (qizheng::app::
+                make_western_marks_view_model(
+                    provider, base, bad_partner)) {
+            std::puts(
+                "marks view accepted non-finite UT1");
+            ++failures;
+        }
+    }
+    {
         const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
         const qizheng::app::PageViewport viewport =
             qizheng::app::fit_page_viewport(area.width, area.height);

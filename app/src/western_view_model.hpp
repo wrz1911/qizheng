@@ -1536,6 +1536,16 @@ struct WesternComparisonViewModel {
     std::string footer;
 };
 
+/// 马盘（Marks chart）：由一方本命盘与戴维森关系盘再做一次戴维森中点
+/// 得到，两方各一张；`first` 为第一方马盘视图、`second` 为第二方马盘
+/// 视图，`rows` 为两张马盘 UT1、关系盘 UT1、双方本命地点与说明摘要。
+struct WesternMarksViewModel {
+    WesternViewModel first;
+    WesternViewModel second;
+    std::vector<WesternRow> rows;
+    std::string footer;
+};
+
 /// 共享目标时刻的显式输入；为空时由流年/推运视图使用本命时刻。
 struct WesternTargetMoment {
     double jd_tdb = 0.0;
@@ -2807,6 +2817,26 @@ make_western_composite_view_model(
 /// 路径；不修改 `Chart`、既有组合盘/关系盘或页面。
 [[nodiscard]] std::expected<WesternViewModel, std::string>
 make_western_davison_view_model(
+    const EphemerisProvider& provider,
+    const western::ChartRequest& base_request,
+    const western::ChartRequest& partner_request,
+    const western::DavisonOptions& options = {});
+
+/// 由两张本命盘请求构建两方马盘视图模型。
+///
+/// 分别建两张本命盘，再以双方显式 `jd_ut1` 与地点调用
+/// `build_davison_chart` 得戴维森关系盘；随后对每一方各自调用
+/// `build_marks_chart(provider, 本命盘, 关系盘, options)`（本命与关系盘
+/// 再做一次戴维森中点），并以马盘自身 `request` 复用本命盘视图的排版
+/// 字段。`first` 为第一方马盘（`title` 为“第一方马盘”）、`second` 为
+/// 第二方马盘（`title` 为“第二方马盘”），副标题标注“马盘”与宫制；
+/// `rows` 固定六行：第一方马盘 UT1 民用时与马盘地点、第二方马盘 UT1
+/// 民用时与马盘地点、关系盘 UT1 民用时、双方本命地点与“本命与戴维森
+/// 关系盘二次中点”说明。任一建盘或中点
+/// 失败时返回带 `marks` 上下文的错误；不修改 `Chart`、既有组合盘/
+/// 关系盘/戴维森盘或页面。
+[[nodiscard]] std::expected<WesternMarksViewModel, std::string>
+make_western_marks_view_model(
     const EphemerisProvider& provider,
     const western::ChartRequest& base_request,
     const western::ChartRequest& partner_request,
