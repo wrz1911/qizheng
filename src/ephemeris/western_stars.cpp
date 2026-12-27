@@ -11,6 +11,7 @@
 #include <utility>
 
 #include "ephemeris/reduction.hpp"
+#include "qizheng/ayanamsa.hpp"
 #include "qizheng/sidereal.hpp"
 #include "qizheng/time.hpp"
 #include "rise_set_core.hpp"
@@ -723,6 +724,201 @@ fixed_star_phased_aspects(
                         speed,
                         longitudes[point_index],
                         speeds[point_index],
+                        *match)});
+        }
+    }
+    return result;
+}
+
+std::expected<FixedStarAnglePhasedAspectSet, std::string>
+fixed_star_angle_phased_aspects(
+    const EphemerisProvider& provider, const Chart& chart,
+    const FixedStarAnglePhasedAspectOptions& options) {
+    if (const auto valid =
+            aspect_core::validate_aspect_orbs(
+                options.aspect_orbs);
+        !valid) {
+        return std::unexpected(
+            "fixed star angle phased aspects: " +
+            valid.error());
+    }
+    if (!std::isfinite(chart.request.jd_tdb) ||
+        !std::isfinite(chart.request.jd_ut1) ||
+        !std::isfinite(chart.request.jd_tt)) {
+        return std::unexpected(
+            "fixed star angle phased aspects: natal "
+            "TDB, UT1 and TT must be finite");
+    }
+    if (!std::isfinite(
+            chart.request.location.longitude_deg) ||
+        !valid_latitude(
+            chart.request.location.latitude_deg)) {
+        return std::unexpected(
+            "fixed star angle phased aspects: location "
+            "must have finite longitude and latitude in "
+            "(-90, 90)");
+    }
+    if (!std::isfinite(
+            chart.angles.ascendant_deg) ||
+        !std::isfinite(
+            chart.angles.midheaven_deg)) {
+        return std::unexpected(
+            "fixed star angle phased aspects: require "
+            "finite ascendant and midheaven");
+    }
+    constexpr double kAngleSpeedStepDays = 0.001;
+    const auto angles_at =
+        [&](double delta)
+        -> std::expected<Angles, std::string> {
+        const auto orientation =
+            qizheng::earth_orientation(
+                chart.request.jd_ut1 + delta,
+                chart.request.jd_tt + delta);
+        if (!orientation) {
+            return std::unexpected(
+                orientation.error());
+        }
+        const double last =
+            qizheng::local_apparent_sidereal_time_deg(
+                orientation->gast_deg,
+                chart.request.location);
+        return qizheng::western::angles(
+            last, orientation->true_obliquity_deg,
+            chart.request.location.latitude_deg);
+    };
+    const auto before_angles =
+        angles_at(-kAngleSpeedStepDays);
+    if (!before_angles) {
+        return std::unexpected(
+            "fixed star angle phased aspects: " +
+            before_angles.error());
+    }
+    const auto after_angles =
+        angles_at(kAngleSpeedStepDays);
+    if (!after_angles) {
+        return std::unexpected(
+            "fixed star angle phased aspects: " +
+            after_angles.error());
+    }
+    const double step_span =
+        2.0 * kAngleSpeedStepDays;
+    double ascendant_speed = std::remainder(
+        after_angles->ascendant_deg -
+            before_angles->ascendant_deg,
+        360.0) /
+        step_span;
+    double midheaven_speed = std::remainder(
+        after_angles->midheaven_deg -
+            before_angles->midheaven_deg,
+        360.0) /
+        step_span;
+    if (chart.request.options.sidereal.enabled) {
+        const auto ayanamsa_before =
+            qizheng::ayanamsa_deg(
+                chart.request.jd_tt -
+                    kAngleSpeedStepDays,
+                chart.request.options.sidereal.system,
+                chart.request.options.sidereal.kind);
+        if (!ayanamsa_before) {
+            return std::unexpected(
+                "fixed star angle phased aspects: " +
+                ayanamsa_before.error());
+        }
+        const auto ayanamsa_after =
+            qizheng::ayanamsa_deg(
+                chart.request.jd_tt +
+                    kAngleSpeedStepDays,
+                chart.request.options.sidereal.system,
+                chart.request.options.sidereal.kind);
+        if (!ayanamsa_after) {
+            return std::unexpected(
+                "fixed star angle phased aspects: " +
+                ayanamsa_after.error());
+        }
+        const double ayanamsa_speed =
+            std::remainder(
+                *ayanamsa_after - *ayanamsa_before,
+                360.0) /
+            step_span;
+        ascendant_speed -= ayanamsa_speed;
+        midheaven_speed -= ayanamsa_speed;
+    }
+    constexpr std::array<ChartPoint, 2>
+        kAnglePoints = {
+            ChartPoint::Ascendant,
+            ChartPoint::Midheaven,
+        };
+    const std::array<double, 2> angle_longitudes = {
+        chart.angles.ascendant_deg,
+        chart.angles.midheaven_deg,
+    };
+    const std::array<double, 2> angle_speeds = {
+        ascendant_speed,
+        midheaven_speed,
+    };
+    FixedStarAnglePhasedAspectSet result;
+    result.aspect_orbs = options.aspect_orbs;
+    for (std::size_t star_index = 0;
+         star_index < kFixedStarCount; ++star_index) {
+        const FixedStar star =
+            static_cast<FixedStar>(star_index);
+        const auto position = fixed_star_position(
+            provider, star,
+            chart.request.jd_tdb);
+        if (!position) {
+            return std::unexpected(
+                "fixed star angle phased aspects: " +
+                position.error());
+        }
+        const auto star_before =
+            fixed_star_position(
+                provider, star,
+                chart.request.jd_tdb - 0.5);
+        if (!star_before) {
+            return std::unexpected(
+                "fixed star angle phased aspects: " +
+                star_before.error());
+        }
+        const auto star_after =
+            fixed_star_position(
+                provider, star,
+                chart.request.jd_tdb + 0.5);
+        if (!star_after) {
+            return std::unexpected(
+                "fixed star angle phased aspects: " +
+                star_after.error());
+        }
+        const double star_speed =
+            std::remainder(
+                star_after->ecliptic_longitude_deg -
+                    star_before
+                        ->ecliptic_longitude_deg,
+                360.0);
+        for (std::size_t point_index = 0;
+             point_index < kAnglePoints.size();
+             ++point_index) {
+            const auto match =
+                aspect_core::match_aspect(
+                    position->ecliptic_longitude_deg,
+                    angle_longitudes[point_index],
+                    options.aspect_orbs);
+            if (!match) {
+                continue;
+            }
+            result.aspects.push_back(
+                FixedStarAnglePhasedAspect{
+                    star,
+                    kAnglePoints[point_index],
+                    match->kind,
+                    match->exact_angle_deg,
+                    match->separation_deg,
+                    match->orb_deg,
+                    aspect_core::aspect_application(
+                        position
+                            ->ecliptic_longitude_deg,
+                        star_speed,
+                        angle_longitudes[point_index],
+                        angle_speeds[point_index],
                         *match)});
         }
     }

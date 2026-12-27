@@ -132,7 +132,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 围困干预领域 API（未接入盘面）、
 > 遏制领域 API（未接入盘面）、
 > 围攻虐待领域 API（未接入盘面）、
-> 固定恒星目录、视位置（含太阳引力偏折）、盘点/恒星之间黄经相位与合相接触、盘点与恒星之间赤纬平行/反平行、黄纬平行/反平行（盘点与恒星之间、恒星之间）、每日升落/中天、偕日升/偕日没、偕日合、恒星—十曜入相/出相领域 API（位于星历目标，未接入盘面）、
+> 固定恒星目录、视位置（含太阳引力偏折）、盘点/恒星之间黄经相位与合相接触、盘点与恒星之间赤纬平行/反平行、黄纬平行/反平行（盘点与恒星之间、恒星之间）、每日升落/中天、偕日升/偕日没、偕日合、恒星—十曜及上升/中天入相/出相领域 API（位于星历目标，未接入盘面）、
 > 龙首盘与泛音盘领域 API（未接入盘面）、
 > 尊贵评分与宫神星领域 API（未接入盘面）、
 > 映点与赤纬（含宫头映点与相位）领域 API（未接入盘面）、
@@ -292,6 +292,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋固定恒星每日升落与中天：新增 `FixedStarRiseSetResult` 与 `fixed_star_rise_set_events`；复用 `RiseSetEvent`/`RiseSetOptions`/`RiseSetWindowState`，以 `fixed_star_position` 的日期真赤道 RA/Dec 与地方视恒星时求高度/时角；默认 -0.5667° 阈值，窗口不超过 32 天；新增内部 `rise_set_core.hpp` 共享搜索并让 `rise_set_events` 复用；不含偕日升落；不改 `Chart`、既有星体升落语义、应用界面、LAP 或截图；真实 DE440s 测试；见 [ADR-0206](docs/adr/0206-western-fixed-star-rise-set.md)；
 - [x] 西洋固定恒星非合相相位：新增 `FixedStarAspectOptions`、`FixedStarAspect`、`FixedStarAspectSet` 与 `fixed_star_aspects`；默认 `AspectOrbs` 主相位（含合相），每对取最小 orb 的启用相位，次相位可显式启用；抽取内部 `western_aspect_core.hpp` 供主盘与恒星共用；保留既有 `fixed_star_contacts`；不改 `Chart`、既有相位/接触语义、应用界面、LAP 或截图；真实 DE440s 测试；见 [ADR-0207](docs/adr/0207-western-fixed-star-aspects.md)；
 - [x] 西洋固定恒星入相/出相：新增 `FixedStarPhasedAspectOptions`、`FixedStarPhasedAspect`、`FixedStarPhasedAspectSet` 与 `fixed_star_phased_aspects(provider, chart, options)`；相位匹配与 `AspectOrbs` 沿用 `fixed_star_aspects`（十曜锚点，不含上升/中天），恒星视黄经速度取 ±0.5 天中心差分，入相/出相与 `phased_aspects` 共用 `aspect_core::aspect_application`；结果按恒星枚举序、再按 `kBodyOrder` 排列；不修改 `Chart`、既有 `fixed_star_aspects`、应用界面、LAP 或截图；真实 DE440s 测试；见 [ADR-0285](docs/adr/0285-western-fixed-star-phased-aspects.md)；
+- [x] 西洋固定恒星与上升/中天入相/出相：新增 `FixedStarAnglePhasedAspectOptions`、`FixedStarAnglePhasedAspect`、`FixedStarAnglePhasedAspectSet` 与 `fixed_star_angle_phased_aspects(provider, chart, options)`；锚点只取上升点/中天，相位匹配与 `AspectOrbs` 沿用 `fixed_star_aspects`；恒星速度取 ±0.5 天中心差分，上升/中天速度在 `jd_ut1`/`jd_tt ± 0.001` 天重算 `earth_orientation`→LAST→`angles` 后中心差分，恒星黄道盘再扣除 `ayanamsa_deg` 差分速度；入相/出相共用 `aspect_core::aspect_application`；结果按恒星枚举序、先上升后中天；不修改 `Chart`、既有恒星 API、界面或 LAP；真实 DE440s 测试；见 [ADR-0289](docs/adr/0289-western-fixed-star-angle-phased-aspects.md)；
 - [x] 西洋固定恒星视位置太阳引力偏折：新增 `FixedStarPositionOptions`（`solar_deflection = true` 默认）与 `fixed_star_position(provider, star, jd_tdb, options)`；按无穷远源口径 `q = normalize(direction)` 套用与行星相同的太阳引力偏折紧凑公式，在周年光行差之前应用；可关闭复现旧口径；恒星位置与下游恒星相位/升落/偕日自动采用新口径；仍不含光行时、周年视差与径向透视加速；不修改 `Chart`、盘种、界面或 LAP；真实 DE440s 测试；见 [ADR-0286](docs/adr/0286-western-fixed-star-solar-deflection.md)；
 - [x] 西洋固定恒星之间相位：新增 `FixedStarPairAspectOptions`、`FixedStarPairAspect`、`FixedStarPairAspectSet` 与 `fixed_star_pair_aspects`；对全部 60 颗恒星两两按 `AspectOrbs` 取最佳黄经相位（默认主相位，含合相；次相位可显式启用），`first < second`、按 first/second 枚举序排列；不改 `Chart`、既有盘点/合相接触、应用界面、LAP 或截图；真实 DE440s 测试；见 [ADR-0208](docs/adr/0208-western-fixed-star-pair-aspects.md)；
 - [x] 西洋固定恒星赤纬平行/反平行：新增 `FixedStarDeclinationAspectOptions`、`FixedStarDeclinationAspect`、`FixedStarDeclinationAspectSet` 与 `fixed_star_declination_aspects`；以 `fixed_star_position` 的日期真赤道赤纬与 `declination_positions`（十曜、上升、中天）比较，同号（含任一为 0）判平行、偏差 `|d_star−d_point|`，严格异号判反平行、偏差 `|d_star+d_point|`，默认容许度 1.2°；每星-锚点对至多一条，按恒星、锚点枚枚举序；只判断赤纬平行/反平行，不判断黄经相位、黄纬、落宫或恒星之间赤纬相位；不修改 `Chart`、既有恒星 API、应用界面、LAP 或截图；真实 DE440s 测试；见 [ADR-0269](docs/adr/0269-western-fixed-star-declination-aspects.md)；
@@ -746,6 +747,10 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   60 颗固定恒星与十曜的入相/出相相位（`AspectOrbs` 匹配，±0.5 天
   中心差分恒星速度）；需要链接 `Qizheng::Ephemeris`；见
   [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::fixed_star_angle_phased_aspects(provider, chart, options)`：
+  60 颗固定恒星与上升点/中天的入相/出相相位（`AspectOrbs` 匹配；
+  角点速度由 ±0.001 天重算地球定向与角度得到）；需要链接
+  `Qizheng::Ephemeris`；见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::fixed_star_pair_aspects(provider, jd_tdb, options)`：
   60 颗固定恒星两两之间的最佳黄经相位（默认主相位，含合相；
   `first < second`）；不需要 `Chart`；需要链接 `Qizheng::Ephemeris`；
@@ -1271,6 +1276,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0283](docs/adr/0283-western-fixed-star-heliacal-events.md)：西洋固定恒星偕日升/偕日没
 - [ADR-0284](docs/adr/0284-western-fixed-star-heliacal-conjunctions.md)：西洋固定恒星偕日合
 - [ADR-0285](docs/adr/0285-western-fixed-star-phased-aspects.md)：西洋固定恒星入相/出相
+- [ADR-0289](docs/adr/0289-western-fixed-star-angle-phased-aspects.md)：西洋固定恒星与上升/中天入相/出相
 - [ADR-0286](docs/adr/0286-western-fixed-star-solar-deflection.md)：西洋固定恒星视位置太阳引力偏折
 - [ADR-0252](docs/adr/0252-western-extended-midpoint-to-midpoint-aspects.md)：西洋扩展中点与中点相位
 - [ADR-0253](docs/adr/0253-western-astrocartography-place-proximities.md)：西洋占星地理线地点最近距离

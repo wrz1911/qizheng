@@ -387,6 +387,64 @@ fixed_star_phased_aspects(
     const EphemerisProvider& provider, const Chart& chart,
     const FixedStarPhasedAspectOptions& options = {});
 
+/// 固定恒星与上升/中天入相/出相相位选项。
+///
+/// 容许度沿用 `fixed_star_aspects` 的 `AspectOrbs`（恒星—角点），不是
+/// `phased_aspects` 的星体容许度/ moiety 口径。
+struct FixedStarAnglePhasedAspectOptions {
+    AspectOrbs aspect_orbs{};
+};
+
+/// 一颗固定恒星与上升点或中天的入相/出相相位。
+struct FixedStarAnglePhasedAspect {
+    FixedStar star = FixedStar::Sirius;
+    ChartPoint point = ChartPoint::Ascendant;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+    AspectApplication application =
+        AspectApplication::Neither;
+};
+
+/// 固定恒星与上升/中天入相/出相结果；`aspects` 按恒星枚举序、再按
+/// `{Ascendant, Midheaven}` 排列；每颗恒星与每个角点至多一条最佳相位。
+struct FixedStarAnglePhasedAspectSet {
+    AspectOrbs aspect_orbs{};
+    std::vector<FixedStarAnglePhasedAspect> aspects;
+};
+
+/// 求固定恒星与上升点、中天的入相/出相相位。
+///
+/// 相位匹配与容许度沿用 `fixed_star_aspects` 的 `AspectOrbs`（默认五项
+/// 主相位，次相位仅在显式赋非负值时参与，每对取角距误差最小者）；
+/// 锚点黄经取 `chart.angles.ascendant_deg` / `midheaven_deg`。恒星视
+/// 黄经取 `fixed_star_position` 在 `chart.request.jd_tdb` 的值，恒星
+/// 视黄经速度由 `fixed_star_position` 在 `jd_tdb ± 0.5` 天中心差分
+/// `remainder(λ₊ − λ₋, 360)` 得到（与 `fixed_star_phased_aspects`
+/// 相同）。上升/中天速度由重算地球定向与地方视恒星时得到：在
+/// `chart.request.jd_ut1` / `jd_tt ± 0.001` 天分别调用
+/// `earth_orientation`、`local_apparent_sidereal_time_deg` 与
+/// `angles`，对所得黄经做中心差分并除以 0.002 天；若
+/// `chart.request.options.sidereal.enabled`，再按该体系/平真扣除
+/// ayanamsa 在 `jd_tt ± 0.001` 天的差分速率（与 `sidereal_chart`
+/// 的速度口径一致）。入相/出相与 `phased_aspects` 共用
+/// `aspect_core::aspect_application`：残差在 1e-12° 内或相对速度为零
+/// 时为 `Neither`，角距减小为 `Applying`、增大为 `Separating`。
+///
+/// 需要 `chart.request.jd_tdb`、`jd_ut1`、`jd_tt` 有限，地点经度有限
+/// 且纬度在 (-90, 90)，`chart.angles` 的上升/中天有限，`aspect_orbs`
+/// 合法；provider 恒星位置、地球定向、`angles` 或 ayanamsa 失败时返回
+/// 错误，错误带 `fixed star angle phased aspects` 上下文。只匹配上升
+/// 与中天，不包含十曜锚点（另由 `fixed_star_phased_aspects` 提供）、
+/// 宫头、黄纬、落宫或恒星之间相位；不修改 `Chart`、既有 API、盘种、
+/// 界面或 LAP。需要 `Qizheng::Ephemeris`；仅链接 `Qizheng::Core` 时
+/// 不可用。
+[[nodiscard]] std::expected<FixedStarAnglePhasedAspectSet, std::string>
+fixed_star_angle_phased_aspects(
+    const EphemerisProvider& provider, const Chart& chart,
+    const FixedStarAnglePhasedAspectOptions& options = {});
+
 /// 固定恒星与本命锚点的赤纬平行/反平行选项。
 ///
 /// `orb_deg` 是相对精确平行/反平行的偏差：平行取

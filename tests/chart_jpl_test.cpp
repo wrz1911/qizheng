@@ -23858,6 +23858,537 @@ int main() {
 
     {
         using qizheng::Body;
+        using qizheng::western::AspectApplication;
+        using qizheng::western::ChartPoint;
+        using qizheng::western::FixedStar;
+        using qizheng::western::FixedStarAnglePhasedAspectOptions;
+        const qizheng::western::ChartRequest request{
+            kJd, kJd, kJd,
+            qizheng::GeoLocation{39.9042, 116.4074}};
+        const auto chart =
+            qizheng::western::build_chart(
+                *ephemeris, request);
+        if (!chart) {
+            std::fprintf(
+                stderr,
+                "fixed star angle phased aspects "
+                "chart: %s\n",
+                chart.error().c_str());
+            ++failures;
+        } else {
+            const auto actual =
+                qizheng::western::
+                    fixed_star_angle_phased_aspects(
+                        *ephemeris, *chart);
+            const auto plain =
+                qizheng::western::fixed_star_aspects(
+                    *ephemeris, *chart);
+            std::size_t plain_expected = 0;
+            if (plain) {
+                for (const auto& aspect :
+                     plain->aspects) {
+                    if (aspect.point ==
+                            ChartPoint::Ascendant ||
+                        aspect.point ==
+                            ChartPoint::Midheaven) {
+                        ++plain_expected;
+                    }
+                }
+            }
+            bool match_ok =
+                actual && plain &&
+                actual->aspects.size() ==
+                    plain_expected;
+            if (match_ok) {
+                for (const auto& aspect :
+                     actual->aspects) {
+                    if (aspect.point !=
+                            ChartPoint::Ascendant &&
+                        aspect.point !=
+                            ChartPoint::Midheaven) {
+                        match_ok = false;
+                        continue;
+                    }
+                    bool found = false;
+                    for (const auto& expected :
+                         plain->aspects) {
+                        if (expected.star !=
+                                aspect.star ||
+                            expected.point !=
+                                aspect.point) {
+                            continue;
+                        }
+                        found = true;
+                        if (expected.kind !=
+                                aspect.kind ||
+                            !near(
+                                expected
+                                    .exact_angle_deg,
+                                aspect
+                                    .exact_angle_deg,
+                                1e-12) ||
+                            !near(
+                                expected
+                                    .separation_deg,
+                                aspect
+                                    .separation_deg,
+                                1e-12) ||
+                            !near(
+                                expected.orb_deg,
+                                aspect.orb_deg,
+                                1e-12)) {
+                            match_ok = false;
+                        }
+                        break;
+                    }
+                    if (!found) {
+                        match_ok = false;
+                    }
+                }
+            }
+            const auto angle_at =
+                [&](double delta)
+                -> std::pair<double, double> {
+                const auto orientation =
+                    qizheng::earth_orientation(
+                        kJd + delta,
+                        kJd + delta);
+                if (!orientation) {
+                    return {std::nan(""),
+                            std::nan("")};
+                }
+                const double last =
+                    qizheng::
+                        local_apparent_sidereal_time_deg(
+                            orientation->gast_deg,
+                            chart->request
+                                .location);
+                const auto angles =
+                    qizheng::western::angles(
+                        last,
+                        orientation
+                            ->true_obliquity_deg,
+                        chart->request
+                            .location
+                            .latitude_deg);
+                if (!angles) {
+                    return {std::nan(""),
+                            std::nan("")};
+                }
+                return {angles->ascendant_deg,
+                        angles->midheaven_deg};
+            };
+            constexpr double kAngleStep = 0.001;
+            const auto before_angles =
+                angle_at(-kAngleStep);
+            const auto after_angles =
+                angle_at(kAngleStep);
+            const double asc_speed =
+                std::remainder(
+                    after_angles.first -
+                        before_angles.first,
+                    360.0) /
+                (2.0 * kAngleStep);
+            const double mc_speed =
+                std::remainder(
+                    after_angles.second -
+                        before_angles.second,
+                    360.0) /
+                (2.0 * kAngleStep);
+            const auto application_of =
+                [](double first_lon,
+                   double first_speed,
+                   double second_lon,
+                   double second_speed,
+                   double separation,
+                   double exact) {
+                    const double difference =
+                        std::remainder(
+                            first_lon -
+                                second_lon,
+                            360.0);
+                    const double error =
+                        separation - exact;
+                    if (std::abs(error) <=
+                        1e-12) {
+                        return AspectApplication::
+                            Neither;
+                    }
+                    const double direction =
+                        difference > 0.0
+                            ? 1.0
+                            : (difference < 0.0
+                                   ? -1.0
+                                   : 0.0);
+                    const double rate =
+                        direction *
+                        (first_speed -
+                         second_speed);
+                    const double error_rate =
+                        (error > 0.0 ? 1.0
+                                     : -1.0) *
+                        rate;
+                    if (error_rate < 0.0) {
+                        return AspectApplication::
+                            Applying;
+                    }
+                    if (error_rate > 0.0) {
+                        return AspectApplication::
+                            Separating;
+                    }
+                    return AspectApplication::
+                        Neither;
+                };
+            bool application_ok = match_ok;
+            if (actual) {
+                for (const auto& aspect :
+                     actual->aspects) {
+                    const auto position =
+                        qizheng::western::
+                            fixed_star_position(
+                                *ephemeris,
+                                aspect.star, kJd);
+                    const auto position_before =
+                        qizheng::western::
+                            fixed_star_position(
+                                *ephemeris,
+                                aspect.star,
+                                kJd - 0.5);
+                    const auto position_after =
+                        qizheng::western::
+                            fixed_star_position(
+                                *ephemeris,
+                                aspect.star,
+                                kJd + 0.5);
+                    if (!position ||
+                        !position_before ||
+                        !position_after) {
+                        application_ok = false;
+                        continue;
+                    }
+                    const double star_speed =
+                        std::remainder(
+                            position_after
+                                    ->ecliptic_longitude_deg -
+                                position_before
+                                    ->ecliptic_longitude_deg,
+                            360.0);
+                    const bool is_asc =
+                        aspect.point ==
+                        ChartPoint::Ascendant;
+                    const double angle_lon =
+                        is_asc
+                            ? chart->angles
+                                  .ascendant_deg
+                            : chart->angles
+                                  .midheaven_deg;
+                    const double angle_speed =
+                        is_asc ? asc_speed
+                               : mc_speed;
+                    const auto expected =
+                        application_of(
+                            position
+                                ->ecliptic_longitude_deg,
+                            star_speed, angle_lon,
+                            angle_speed,
+                            aspect.separation_deg,
+                            aspect.exact_angle_deg);
+                    if (expected !=
+                        aspect.application) {
+                        application_ok = false;
+                    }
+                }
+            }
+            if (!match_ok ||
+                !application_ok ||
+                actual->aspects.empty()) {
+                std::fprintf(
+                    stderr,
+                    "fixed star angle phased aspects "
+                    "mismatch match=%d application=%d "
+                    "count=%zu\n",
+                    match_ok ? 1 : 0,
+                    application_ok ? 1 : 0,
+                    actual ? actual->aspects.size()
+                           : std::size_t{0});
+                ++failures;
+            }
+            if (actual) {
+                bool ordered = true;
+                for (std::size_t index = 1;
+                     index <
+                     actual->aspects.size();
+                     ++index) {
+                    const auto& left =
+                        actual->aspects[index - 1];
+                    const auto& right =
+                        actual->aspects[index];
+                    const auto left_order =
+                        std::pair{
+                            static_cast<unsigned>(
+                                left.star),
+                            left.point ==
+                                    ChartPoint::
+                                        Ascendant
+                                ? 0U
+                                : 1U};
+                    const auto right_order =
+                        std::pair{
+                            static_cast<unsigned>(
+                                right.star),
+                            right.point ==
+                                    ChartPoint::
+                                        Ascendant
+                                ? 0U
+                                : 1U};
+                    if (right_order <
+                        left_order) {
+                        ordered = false;
+                        break;
+                    }
+                }
+                if (!ordered) {
+                    std::puts(
+                        "fixed star angle phased "
+                        "aspects order mismatch");
+                    ++failures;
+                }
+            }
+            qizheng::western::ChartOptions
+                sidereal_options;
+            sidereal_options.sidereal.enabled = true;
+            const qizheng::western::ChartRequest
+                sidereal_request{
+                    kJd, kJd, kJd,
+                    qizheng::GeoLocation{
+                        39.9042, 116.4074},
+                    sidereal_options};
+            const auto sidereal_chart =
+                qizheng::western::build_chart(
+                    *ephemeris,
+                    sidereal_request);
+            if (!sidereal_chart) {
+                std::fprintf(
+                    stderr,
+                    "fixed star angle phased aspects "
+                    "sidereal chart: %s\n",
+                    sidereal_chart.error().c_str());
+                ++failures;
+            } else {
+                const auto sidereal_actual =
+                    qizheng::western::
+                        fixed_star_angle_phased_aspects(
+                            *ephemeris,
+                            *sidereal_chart);
+                const auto sidereal_plain =
+                    qizheng::western::
+                        fixed_star_aspects(
+                            *ephemeris,
+                            *sidereal_chart);
+                std::size_t sidereal_expected = 0;
+                if (sidereal_plain) {
+                    for (const auto& aspect :
+                         sidereal_plain->aspects) {
+                        if (aspect.point ==
+                                ChartPoint::Ascendant ||
+                            aspect.point ==
+                                ChartPoint::Midheaven) {
+                            ++sidereal_expected;
+                        }
+                    }
+                }
+                bool sidereal_ok =
+                    sidereal_actual &&
+                    sidereal_plain &&
+                    sidereal_actual->aspects.size() ==
+                        sidereal_expected;
+                if (sidereal_ok) {
+                    const auto ayan_before =
+                        qizheng::ayanamsa_deg(
+                            kJd - kAngleStep,
+                            sidereal_chart->request
+                                .options.sidereal
+                                .system,
+                            sidereal_chart->request
+                                .options.sidereal
+                                .kind);
+                    const auto ayan_after =
+                        qizheng::ayanamsa_deg(
+                            kJd + kAngleStep,
+                            sidereal_chart->request
+                                .options.sidereal
+                                .system,
+                            sidereal_chart->request
+                                .options.sidereal
+                                .kind);
+                    if (!ayan_before ||
+                        !ayan_after) {
+                        sidereal_ok = false;
+                    } else {
+                        const double ayanamsa_speed =
+                            std::remainder(
+                                *ayan_after -
+                                    *ayan_before,
+                                360.0) /
+                            (2.0 * kAngleStep);
+                        for (const auto& aspect :
+                             sidereal_actual
+                                 ->aspects) {
+                            const auto position =
+                                qizheng::western::
+                                    fixed_star_position(
+                                        *ephemeris,
+                                        aspect.star,
+                                        kJd);
+                            const auto position_before =
+                                qizheng::western::
+                                    fixed_star_position(
+                                        *ephemeris,
+                                        aspect.star,
+                                        kJd - 0.5);
+                            const auto position_after =
+                                qizheng::western::
+                                    fixed_star_position(
+                                        *ephemeris,
+                                        aspect.star,
+                                        kJd + 0.5);
+                            if (!position ||
+                                !position_before ||
+                                !position_after) {
+                                sidereal_ok = false;
+                                continue;
+                            }
+                            const double star_speed =
+                                std::remainder(
+                                    position_after
+                                            ->ecliptic_longitude_deg -
+                                        position_before
+                                            ->ecliptic_longitude_deg,
+                                    360.0);
+                            const bool is_asc =
+                                aspect.point ==
+                                ChartPoint::Ascendant;
+                            const double angle_lon =
+                                is_asc
+                                    ? sidereal_chart
+                                          ->angles
+                                          .ascendant_deg
+                                    : sidereal_chart
+                                          ->angles
+                                          .midheaven_deg;
+                            const double angle_speed =
+                                (is_asc ? asc_speed
+                                        : mc_speed) -
+                                ayanamsa_speed;
+                            if (application_of(
+                                    position
+                                        ->ecliptic_longitude_deg,
+                                    star_speed,
+                                    angle_lon,
+                                    angle_speed,
+                                    aspect
+                                        .separation_deg,
+                                    aspect
+                                        .exact_angle_deg) !=
+                                aspect.application) {
+                                sidereal_ok = false;
+                            }
+                        }
+                    }
+                }
+                if (!sidereal_ok) {
+                    std::puts(
+                        "fixed star angle phased "
+                        "aspects sidereal mismatch");
+                    ++failures;
+                }
+            }
+            auto bad_tdb = *chart;
+            bad_tdb.request.jd_tdb = std::nan("");
+            failures += expect_error(
+                "fixed star angle phased aspects "
+                "non-finite TDB",
+                qizheng::western::
+                    fixed_star_angle_phased_aspects(
+                        *ephemeris, bad_tdb));
+            auto bad_ut1 = *chart;
+            bad_ut1.request.jd_ut1 = std::nan("");
+            failures += expect_error(
+                "fixed star angle phased aspects "
+                "non-finite UT1",
+                qizheng::western::
+                    fixed_star_angle_phased_aspects(
+                        *ephemeris, bad_ut1));
+            auto bad_tt = *chart;
+            bad_tt.request.jd_tt = std::nan("");
+            failures += expect_error(
+                "fixed star angle phased aspects "
+                "non-finite TT",
+                qizheng::western::
+                    fixed_star_angle_phased_aspects(
+                        *ephemeris, bad_tt));
+            auto bad_longitude = *chart;
+            bad_longitude.request.location
+                .longitude_deg = std::nan("");
+            failures += expect_error(
+                "fixed star angle phased aspects "
+                "non-finite longitude",
+                qizheng::western::
+                    fixed_star_angle_phased_aspects(
+                        *ephemeris,
+                        bad_longitude));
+            auto bad_latitude = *chart;
+            bad_latitude.request.location
+                .latitude_deg = 90.0;
+            failures += expect_error(
+                "fixed star angle phased aspects "
+                "invalid latitude",
+                qizheng::western::
+                    fixed_star_angle_phased_aspects(
+                        *ephemeris, bad_latitude));
+            auto bad_angles = *chart;
+            bad_angles.angles.ascendant_deg =
+                std::nan("");
+            failures += expect_error(
+                "fixed star angle phased aspects "
+                "non-finite angle",
+                qizheng::western::
+                    fixed_star_angle_phased_aspects(
+                        *ephemeris, bad_angles));
+            FixedStarAnglePhasedAspectOptions
+                bad_options;
+            bad_options.aspect_orbs.trine_deg =
+                std::nan("");
+            failures += expect_error(
+                "fixed star angle phased aspects "
+                "non-finite orb",
+                qizheng::western::
+                    fixed_star_angle_phased_aspects(
+                        *ephemeris, *chart,
+                        bad_options));
+            bad_options = {};
+            bad_options.aspect_orbs
+                .semi_sextile_deg = -1.0;
+            failures += expect_error(
+                "fixed star angle phased aspects "
+                "negative optional orb",
+                qizheng::western::
+                    fixed_star_angle_phased_aspects(
+                        *ephemeris, *chart,
+                        bad_options));
+            LinearSunProvider failing_angle_provider;
+            failures += expect_error(
+                "fixed star angle phased aspects "
+                "provider failure",
+                qizheng::western::
+                    fixed_star_angle_phased_aspects(
+                        failing_angle_provider,
+                        *chart));
+        }
+    }
+
+    {
+        using qizheng::Body;
         using qizheng::western::ChartPoint;
         using qizheng::western::DeclinationAspectKind;
         using qizheng::western::FixedStar;

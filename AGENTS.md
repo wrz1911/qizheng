@@ -1717,6 +1717,22 @@ ctest --test-dir build-app --output-on-failure
   次相位开关与 `fixed_star_aspects` 十曜条数一致，错误路径覆盖负/非
   有限容许度、缺星体、非有限黄经/速度/时间与 provider 失败；见
   [ADR-0285](docs/adr/0285-western-fixed-star-phased-aspects.md)；
+- 已实现西洋固定恒星与上升/中天入相/出相：新增
+  `FixedStarAnglePhasedAspectOptions`、`FixedStarAnglePhasedAspect`、
+  `FixedStarAnglePhasedAspectSet` 与 `fixed_star_angle_phased_aspects(provider,
+  chart, options)`（位于 `qizheng_ephemeris`）；锚点只取 `ChartPoint::Ascendant`
+  与 `Midheaven`，相位匹配与 `AspectOrbs` 沿用 `fixed_star_aspects`；恒星速度取
+  `fixed_star_position` 在 `jd_tdb ± 0.5` 天中心差分；上升/中天速度在
+  `chart.request.jd_ut1`/`jd_tt ± 0.001` 天重算 `earth_orientation`、
+  `local_apparent_sidereal_time_deg` 与 `angles` 后中心差分除以 0.002 天，
+  恒星黄道盘再按该体系/平真扣除 `ayanamsa_deg` 在 `jd_tt ± 0.001` 天的差分速度；
+  入相/出相共用 `aspect_core::aspect_application`；结果按恒星枚举序、先上升后
+  中天；需要 TDB/UT1/TT 有限、地点合法、`chart.angles` 有限、容许度合法，
+  provider/地球定向/`angles`/ayanamsa 失败报错；不修改 `Chart`、既有恒星 API、
+  界面或 LAP；真实 DE440s（`build_chart` 北京热带盘与恒星黄道盘）核对与
+  `fixed_star_aspects` 的 Asc/MC 条数一致、独立重算速度逐条核对 application、
+  排序及错误路径；见
+  [ADR-0289](docs/adr/0289-western-fixed-star-angle-phased-aspects.md)；
 - 已实现西洋固定恒星非合相相位：新增 `FixedStarAspectOptions`、
   `FixedStarAspect`、`FixedStarAspectSet` 与 `fixed_star_aspects`；以
   恒星视黄经和十曜、上升、中天黄经，按 `AspectOrbs` 求最佳黄经相位
@@ -2480,14 +2496,14 @@ ctest --test-dir build-app --output-on-failure
   （hours/degrees/minutes）；尚未接入界面或 LAP；不包含时区、夏令时、
   民用日期、城市库或页面；
 - 西洋固定恒星已有独立领域 API（ADR-0192、ADR-0206、ADR-0207、ADR-0208、
-  ADR-0269、ADR-0270、ADR-0279、ADR-0283、ADR-0284、ADR-0285、ADR-0286，
-  位于 `qizheng_ephemeris`）：60 颗 BSC5 子集的目录、名称/Bayer 缩写、
-  视位置（线性自行+太阳引力偏折+周年光行差+岁差/章动）、十曜/上升/中天
-  黄经相位与合相接触、恒星之间黄经相位、恒星—十曜入相/出相、十曜/
-  上升/中天赤纬平行/反平行、恒星之间赤纬平行/反平行、十曜/上升/中天与
-  恒星之间及恒星之间的黄纬平行/反平行、每日升落/上下中天、偕日升/
-  偕日没（显式太阳高度与时角判据）与偕日合；尚未接入盘面、恒星环或
-  LAP；不包含更多恒星、上升/中天入相出相、视差、透视加速或解释文本；
+  ADR-0269、ADR-0270、ADR-0279、ADR-0283、ADR-0284、ADR-0285、ADR-0286、
+  ADR-0289，位于 `qizheng_ephemeris`）：60 颗 BSC5 子集的目录、名称/Bayer
+  缩写、视位置（线性自行+太阳引力偏折+周年光行差+岁差/章动）、十曜/上升/
+  中天黄经相位与合相接触、恒星之间黄经相位、恒星—十曜/上升/中天入相/出相、
+  十曜/上升/中天赤纬平行/反平行、恒星之间赤纬平行/反平行、十曜/上升/中天
+  与恒星之间及恒星之间的黄纬平行/反平行、每日升落/上下中天、偕日升/偕日没
+  （显式太阳高度与时角判据）与偕日合；尚未接入盘面、恒星环或 LAP；
+  不包含更多恒星、宫头入相出相、视差、透视加速或解释文本；
 - 西洋龙首盘与泛音盘已有独立领域 API（ADR-0194）：龙首盘按真/平北交点
   整体平移十曜、上升/中天与十二宫头并保留相位/落宫，泛音盘变换十曜/
   上升/中天（谐波 1..360）并重算相位；尚未接入盘面或 LAP；不包含主限、
@@ -2590,6 +2606,17 @@ ctest --test-dir build-app --output-on-failure
   毫角秒级、Regulus 年度合相（|β|≈0.47°）约 1″ 且偏折远离太阳；三套
   构建零告警、CTest 18/18、19/19、19/19、LAP 通过、文档链接无缺失。
   见 [ADR-0286](docs/adr/0286-western-fixed-star-solar-deflection.md)。
+- **西洋固定恒星与上升/中天入相/出相（2026-12-27，已实现）**：
+  缺口清单恒星缺上升/中天入相出相（十曜版本已由 ADR-0285 提供）；新入口
+  `fixed_star_angle_phased_aspects` 只匹配上升与中天，相位匹配沿用
+  `fixed_star_aspects`，恒星速度 ±0.5 天中心差分，上升/中天速度由
+  `earth_orientation`/LAST/`angles` 在 `jd_ut1`、`jd_tt ± 0.001` 天重算后
+  中心差分，恒星黄道盘再扣除 ayanamsa 差分速度，入相/出相共用
+  `aspect_core::aspect_application`。验证：真实 DE440s 北京热带盘与恒星
+  黄道盘核对与 `fixed_star_aspects` 的 Asc/MC 条数一致、独立重算速度逐条
+  核对 application、排序及错误路径；三套构建零告警、CTest 18/18、19/19、
+  19/19、LAP 通过、文档链接无缺失。见
+  [ADR-0289](docs/adr/0289-western-fixed-star-angle-phased-aspects.md)。
 - **西洋固定恒星入相/出相（2026-12-27，已实现）**：
   缺口清单恒星仍缺入相/出相；相位匹配沿用 `fixed_star_aspects`，恒星
   视黄经速度以 ±0.5 天中心差分取得，入相/出相与 `phased_aspects` 共用
