@@ -33188,6 +33188,202 @@ int main() {
                             primary_directions_mundane_parallels(
                                 missing_mundane_body,
                                 options));
+                    {
+                        const auto contra =
+                            qizheng::western::
+                                primary_directions_mundane_contra_parallels(
+                                    chart, options);
+                        check(contra &&
+                                  near_abs(
+                                      contra->natal_jd_tdb,
+                                      2451545.0, 1e-12) &&
+                                  near_abs(
+                                      contra->ramc_deg,
+                                      130.0, 1e-9) &&
+                                  near_abs(
+                                      contra->arc_deg_per_year,
+                                      1.0, 1e-12) &&
+                                  near_abs(
+                                      contra->year_days,
+                                      365.2422, 1e-12) &&
+                                  contra->frame ==
+                                      PrimaryDirectionFrame::
+                                          InMundo &&
+                                  contra->directions.size() ==
+                                      90,
+                              "primary direction mundane "
+                              "contra parallel header "
+                              "mismatch");
+                        if (contra &&
+                            contra->directions.size() == 90) {
+                            std::size_t entry_index = 0;
+                            for (std::size_t promissor_index = 0;
+                                 promissor_index <
+                                 qizheng::western::
+                                     kBodyCount;
+                                 ++promissor_index) {
+                                for (std::size_t
+                                         significator_index = 0;
+                                     significator_index <
+                                     qizheng::western::
+                                         kBodyCount;
+                                     ++significator_index) {
+                                    if (promissor_index ==
+                                        significator_index) {
+                                        continue;
+                                    }
+                                    const auto& entry =
+                                        contra->directions
+                                            [entry_index++];
+                                    const MundaneRadical&
+                                        promissor =
+                                            expected_mundane
+                                                [promissor_index];
+                                    const MundaneRadical&
+                                        significator =
+                                            expected_mundane
+                                                [significator_index];
+                                    const bool significator_upper =
+                                        std::abs(
+                                            significator
+                                                .hour_angle) <
+                                        significator
+                                            .diurnal_semi_arc;
+                                    const double target_fraction =
+                                        significator.fraction;
+                                    const double target_hour_angle =
+                                        significator_upper
+                                            ? signed_degrees(
+                                                  180.0 -
+                                                  target_fraction *
+                                                      promissor
+                                                          .nocturnal_semi_arc)
+                                            : target_fraction *
+                                                  promissor
+                                                      .diurnal_semi_arc;
+                                    const double direct =
+                                        clean_mundane_arc(
+                                            normalize_degrees(
+                                                target_hour_angle -
+                                                promissor
+                                                    .hour_angle));
+                                    const double converse =
+                                        clean_mundane_arc(
+                                            normalize_degrees(
+                                                promissor
+                                                        .hour_angle -
+                                                    target_hour_angle));
+                                    check(
+                                        entry.promissor ==
+                                                qizheng::
+                                                    western::
+                                                        kBodyOrder
+                                                            [promissor_index] &&
+                                            entry.significator ==
+                                                qizheng::
+                                                    western::
+                                                        kBodyOrder
+                                                            [significator_index] &&
+                                            near_abs(
+                                                entry
+                                                    .direct_arc_deg,
+                                                direct,
+                                                1e-8) &&
+                                            near_abs(
+                                                entry
+                                                    .converse_arc_deg,
+                                                converse,
+                                                1e-8) &&
+                                            near_abs(
+                                                entry.direct_years,
+                                                direct,
+                                                1e-8) &&
+                                            near_abs(
+                                                entry
+                                                    .converse_years,
+                                                converse == 0.0
+                                                    ? 0.0
+                                                    : -converse,
+                                                1e-8) &&
+                                            near_abs(
+                                                entry
+                                                    .direct_jd_tdb,
+                                                2451545.0 +
+                                                    direct *
+                                                        365.2422,
+                                                1e-4) &&
+                                            near_abs(
+                                                entry
+                                                    .converse_jd_tdb,
+                                                2451545.0 -
+                                                    converse *
+                                                        365.2422,
+                                                1e-4),
+                                        "primary direction mundane "
+                                        "contra parallel value "
+                                        "mismatch");
+                                }
+                            }
+                            check(entry_index == 90,
+                                  "primary direction mundane "
+                                  "contra parallel count mismatch");
+                        }
+                        qizheng::western::
+                            PrimaryDirectionOptions
+                                zodiac_contra_options = options;
+                        zodiac_contra_options.frame =
+                            PrimaryDirectionFrame::InZodiaco;
+                        auto zodiac_contra_chart = chart;
+                        for (auto& position :
+                             zodiac_contra_chart.bodies) {
+                            position.ecliptic.latitude_deg =
+                                std::nan("");
+                        }
+                        const auto zodiac_contra =
+                            qizheng::western::
+                                primary_directions_mundane_contra_parallels(
+                                    zodiac_contra_chart,
+                                    zodiac_contra_options);
+                        check(zodiac_contra &&
+                                  zodiac_contra->frame ==
+                                      PrimaryDirectionFrame::
+                                          InZodiaco &&
+                                  zodiac_contra->directions
+                                          .size() == 90,
+                              "primary direction mundane "
+                              "contra parallel in-zodiaco "
+                              "should ignore latitude");
+                        failures += expect_error(
+                            "primary direction mundane "
+                            "contra parallel non-finite "
+                            "latitude",
+                            qizheng::western::
+                                primary_directions_mundane_contra_parallels(
+                                    zodiac_contra_chart,
+                                    options));
+                        qizheng::western::
+                            PrimaryDirectionOptions
+                                bad_contra_options = options;
+                        bad_contra_options.arc_deg_per_year =
+                            0.0;
+                        failures += expect_error(
+                            "primary direction mundane "
+                            "contra parallel zero rate",
+                            qizheng::western::
+                                primary_directions_mundane_contra_parallels(
+                                    chart,
+                                    bad_contra_options));
+                        auto missing_contra_body = chart;
+                        missing_contra_body.bodies[4].body =
+                            Body::Sun;
+                        failures += expect_error(
+                            "primary direction mundane "
+                            "contra parallel missing body",
+                            qizheng::western::
+                                primary_directions_mundane_contra_parallels(
+                                    missing_contra_body,
+                                    options));
+                    }
                 }
             }
         }

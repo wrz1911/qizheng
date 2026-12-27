@@ -6072,6 +6072,70 @@ primary_directions_mundane_parallels(
     const Chart& chart,
     const PrimaryDirectionOptions& options = {});
 
+/// 一颗星（被推动星）到另一颗星（固定参照星）所在 Placidian mundane
+/// contra-parallel（世界反平行）位置的直接/逆向主限弧。
+///
+/// 公开 Placidus 定义（Makransky 等）：两星位于子午圈同侧、地平线异侧，
+/// 且各自到子午圈的距离与半天弧的比值 MD/SA 相等；与
+/// `PrimaryDirectionMundaneParallel`（子午圈异侧、地平线同侧）相对。
+/// 按 `H = RAMC − RA`（有符号，`(-180,180]`）、`DSA = 90° + AD`、
+/// `NSA = 90° − AD`，归一化带符号比例 `f = sign(H) × MD / SA`（上方
+/// MD=|H|、SA=DSA；下方 MD=180°−|H|、SA=NSA；f∈[-1,1]，东侧负、西侧
+/// 正）。目标取 `f_promissor = f_significator`，并位于与参照星相反的地平
+/// 线侧：参照星在上方时目标取下方解 `H_target = signed(180° −
+/// f_significator × NSA_promissor)`；参照星在下方时取上方解
+/// `H_target = f_significator × DSA_promissor`。直接弧为沿 H 增加方向到
+/// 目标的最小非负弧，逆向弧为沿 H 减少方向的最小非负弧；`direct_years`
+/// 非负、`converse_years` 非正，日期按同一时间键映射。不读取宫头、上升/
+/// 中天、速度、`Chart::aspects` 或 GMST，不调用星历、不修改 `Chart`、
+/// 既有主限 API、盘种或界面；不含 rapt parallel、mundane parallel（另见
+/// `primary_directions_mundane_parallels`）、黄道平行/反平行、其他半日弧
+/// 体系、其他方向点、其他时间键、解释文本、页面或 LAP。见 ADR-0415。
+struct PrimaryDirectionMundaneContraParallel {
+    Body promissor = Body::Sun;
+    Body significator = Body::Moon;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 十曜两两 mundane contra-parallel 主限结果。
+///
+/// `directions` 按 `promissor` 的 `kBodyOrder`，再按 `significator` 的
+/// `kBodyOrder` 并跳过同一星体排列，固定 90 条；`ramc_deg` 为地方视恒星
+/// 时；`frame` 回显采用的坐标口径。
+struct PrimaryDirectionMundaneContraParallelSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionMundaneContraParallel> directions;
+};
+
+/// 由本命盘求十曜两两之间的 Placidian mundane contra-parallel（世界反平行）
+/// 主限弧。
+///
+/// 复用 `PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`）。
+/// 校验、十曜齐全、`InMundo`/`InZodiaco` 坐标口径、半天弧退化与非有限
+/// 结果处理与 `primary_directions_mundane_parallels` 相同；错误带
+/// `primary directions mundane contra parallels` 上下文。`directions`
+/// 固定 90 条，按 `promissor`（`kBodyOrder`）→`significator`
+/// （`kBodyOrder`，跳过同一星体）排列；每条的直接/逆向弧、目标比例与
+/// 半球规则见 `PrimaryDirectionMundaneContraParallel`。不读取宫头、上升/
+/// 中天、速度、`Chart::aspects` 或 GMST，不调用星历、不修改 `Chart`、
+/// 既有主限 API、盘种或界面。不包含 mundane parallel（另见
+/// `primary_directions_mundane_parallels`）、rapt parallel、黄道平行/反
+/// 平行、其他半日弧体系、其他方向点、其他时间键、解释文本、页面或 LAP。
+/// 见 ADR-0415。
+[[nodiscard]] std::expected<PrimaryDirectionMundaneContraParallelSet, std::string>
+primary_directions_mundane_contra_parallels(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
 /// 一颗星体至一个七赫尔墨斯点（含福点、精神点等）的主限弧。
 ///
 /// 方向点取 `hermetic_lots(chart)` 的七个黄经，视为黄纬 0；星体与点的

@@ -98,7 +98,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 偶然尊贵星历扩展（节点与固定恒星）领域 API（未接入盘面）、
 > 星历层尊贵合计（必然/互容/星历偶然）领域 API（未接入盘面）、
 > 真莉莉丝与平/真近地点领域 API（未接入盘面；应用交点与平/真莉莉丝视图与只读 LAP 语义状态见 ADR-0348）、
-> 主限（十曜至四角点，in-mundo 与 in-zodiaco；黄道平行/反平行；十曜至十二宫头；Placidian rapt parallel；Placidian mundane parallel；十曜至七赫尔墨斯点；十曜至四辅助点；十曜至六月球虚点；十曜至六十固定恒星；十曜至本命中点；十曜至扩展中点（含七赫尔墨斯点 171 对））领域 API（未接入盘面；应用主限方向汇总与 LAP 语义状态见 ADR-0319）、
+> 主限（十曜至四角点，in-mundo 与 in-zodiaco；黄道平行/反平行；十曜至十二宫头；Placidian rapt parallel；Placidian mundane parallel；Placidian mundane contra-parallel；十曜至七赫尔墨斯点；十曜至四辅助点；十曜至六月球虚点；十曜至六十固定恒星；十曜至本命中点；十曜至扩展中点（含七赫尔墨斯点 171 对））领域 API（未接入盘面；应用主限方向汇总与 LAP 语义状态见 ADR-0319）、
 > 主限行星至行星（Placidus 比例半日弧）领域 API（未接入盘面）、
 > 相位格局（含摇篮、大六合、六合链等变体，及可选大五分相、五分相三角、七分相三角、可选 Huber 格局族、含上升/中天的 12 点角点参与、含虚点的 16 点参与）领域 API（未接入盘面）、
 > 应用相位格局视图模型与只读 LAP 语义状态（不改变视觉）、
@@ -459,6 +459,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋主限十曜至十二宫头：新增 `PrimaryDirectionCusp`、`PrimaryDirectionCuspSet` 与 `primary_directions_to_house_cusps(chart, options)`；复用 `PrimaryDirectionOptions`；四角宫头（1/4/7/10）直接沿用 `primary_directions` 对应结果，其余八个宫头读取 `houses.cusp_longitudes_deg`（黄纬 0）按 Placidus 比例半日弧求正逆弧；固定 120 条；四角宫头黄经不读取，非角宫头须有限且可升落；不修改 `Chart`、既有主限 API、盘种、界面或 LAP；桩与真实 DE440s 测试；见 [ADR-0310](docs/adr/0310-western-primary-direction-house-cusps.md)；
 - [x] 西洋主限 Placidian rapt parallel：新增 `PrimaryDirectionRaptParallel`、`PrimaryDirectionRaptParallelSet` 与 `primary_directions_rapt_parallels(chart, options)`；复用 `PrimaryDirectionOptions`；`promissor` 按公开公式为被推动/应用星，`significator` 为固定参照；按两星当前半日弧之和、应用星半日弧与赤经差的比例求直接弧，逆向弧用相反半天弧、180°−MD 与顺行赤经差；半球不同时直接弧取 `significator` 赤经对宫；固定 90 个有序对；不修改 `Chart`、既有主限 API、盘种、界面或 LAP；桩与真实 DE440s 测试；见 [ADR-0312](docs/adr/0312-western-primary-direction-rapt-parallels.md)；
 - [x] 西洋主限 Placidian mundane parallel：新增 `PrimaryDirectionMundaneParallel`、`PrimaryDirectionMundaneParallelSet` 与 `primary_directions_mundane_parallels(chart, options)`；复用 `PrimaryDirectionOptions`；`promissor` 为沿日周运动被推动星、`significator` 为固定参照星；按带符号归一化子午比例 `f = sign(H)×MD/SA` 取目标 `t = −f_significator`，一个日周内取地平线上 `t×DSA` 与地平线下 `signed(180°−t×NSA)` 两个解，直接/逆向弧各取沿 H 增加/减少方向的最小非负弧；固定 90 个有序对；不含 mundane contra-parallel、其他体系、页面或 LAP；不修改 `Chart`、既有主限 API、盘种或界面；桩与真实 DE440s 测试；见 [ADR-0313](docs/adr/0313-western-primary-direction-mundane-parallels.md)；
+- [x] 西洋主限 Placidian mundane contra-parallel（世界反平行）：新增 `PrimaryDirectionMundaneContraParallel`、`PrimaryDirectionMundaneContraParallelSet` 与 `primary_directions_mundane_contra_parallels(chart, options)`；复用 `PrimaryDirectionOptions`；按公开定义两星子午圈同侧、地平线异侧且 MD/SA 比值相等；目标 `f_promissor=f_significator`，参照星在上方时取下方解 `H_target=signed(180°−f_significator×NSA_promissor)`、在下方时取上方解 `f_significator×DSA_promissor`；直接/逆向弧沿 H 增加/减少方向到唯一目标，固定 90 个有序对；校验同 mundane parallel，错误带 `primary directions mundane contra parallels`；不含 mundane parallel/rapt parallel/Regiomontanus 等；位于 `qizheng_core`，不修改 `Chart` 等；桩与真实 DE440s 测试；见 [ADR-0415](docs/adr/0415-western-primary-direction-mundane-contra-parallels.md)；
 - [x] 西洋主限十曜至七赫尔墨斯点：新增 `PrimaryDirectionLot`、`PrimaryDirectionLotSet` 与 `primary_directions_to_hermetic_lots(chart, options)`；复用 `PrimaryDirectionOptions`；方向点取 `hermetic_lots` 七个黄经（黄纬视为 0），十曜按 `frame` 取实际黄纬或 0，按非角宫头比例半日弧求 `|MD_点−SA_点×MD_星/SA_星|` 与 `|MD_星−SA_星×MD_点/SA_点|`；固定 70 条（星体 × 七点）；校验继承 `primary_directions` 与 `hermetic_lots`；不含恒星/虚点/中点/其他阿拉伯点、其他体系、页面或 LAP；不修改 `Chart`、既有主限 API、盘种或界面；桩与真实 DE440s 测试；见 [ADR-0314](docs/adr/0314-western-primary-direction-hermetic-lots.md)；
 - [x] 西洋主限十曜至四辅助点：新增 `PrimaryDirectionAuxiliaryPoint`、`PrimaryDirectionAuxiliaryPointSet` 与 `primary_directions_to_auxiliary_points(chart, options)`；复用 `PrimaryDirectionOptions`；方向点取 `auxiliary_points` 的宿命点/反宿命点/东升点/西降点黄经（黄纬视为 0），十曜按 `frame` 取实际黄纬或 0，按非角宫头比例半日弧求 `|MD_点−SA_点×MD_星/SA_星|` 与 `|MD_星−SA_星×MD_点/SA_点|`；固定 40 条（星体 × 四点）；校验继承 `primary_directions` 与 `auxiliary_points`；不含恒星/交点/莉莉丝/近地点/七赫尔墨斯点/中点/其他阿拉伯点、其他体系、页面或 LAP；不修改 `Chart`、既有主限 API、盘种或界面；桩与真实 DE440s 测试；见 [ADR-0315](docs/adr/0315-western-primary-direction-auxiliary-points.md)；
 - [x] 西洋主限十曜至六月球虚点：新增 `PrimaryDirectionLunarPoint`、`PrimaryDirectionLunarPointSet` 与 `primary_directions_to_lunar_points(provider, chart, node_model, options)`；复用 `PrimaryDirectionOptions`；方向点取 `lunar_point_positions` 的北/南交点、平/真莉莉丝、平/真近地点黄经（黄纬视为 0），十曜按 `frame` 取实际黄纬或 0，按非角宫头比例半日弧求 `|MD_点−SA_点×MD_星/SA_星|` 与 `|MD_星−SA_星×MD_点/SA_点|`；固定 60 条（星体 × 六点）；校验继承 `primary_directions` 与 `lunar_point_positions`（provider 三个时刻、宫头覆盖、node_model）；不含恒星/七赫尔墨斯点/四辅助点/中点/其他阿拉伯点、其他体系、页面或 LAP；不修改 `Chart`、既有主限 API、盘种或界面；桩 provider 与真实 DE440s 测试；见 [ADR-0316](docs/adr/0316-western-primary-direction-lunar-points.md)；
@@ -775,6 +776,10 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   求十曜两两之间的 Placidian mundane parallel 主限（单动点，90 个有序
   对），返回被推动星/参照星与直接/逆向弧；不写入 `Chart`，见
   [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::primary_directions_mundane_contra_parallels(chart, options)`：
+  求十曜两两之间的 Placidian mundane contra-parallel 主限（同子午圈侧、
+  相反地平线侧等 MD/SA，90 个有序对），返回被推动星/参照星与直接/逆向
+  弧；不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::primary_directions_to_hermetic_lots(chart, options)`：
   求十曜至七赫尔墨斯点的主限（固定 70 条，方向点黄纬视为 0）；不写入
   `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
@@ -1442,6 +1447,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0310](docs/adr/0310-western-primary-direction-house-cusps.md)：西洋主限十曜至十二宫头
 - [ADR-0312](docs/adr/0312-western-primary-direction-rapt-parallels.md)：西洋主限 Placidian rapt parallel（联合运动）
 - [ADR-0313](docs/adr/0313-western-primary-direction-mundane-parallels.md)：西洋主限 Placidian mundane parallel（世界平行）
+- [ADR-0415](docs/adr/0415-western-primary-direction-mundane-contra-parallels.md)：西洋主限 Placidian mundane contra-parallel（世界反平行）
 - [ADR-0314](docs/adr/0314-western-primary-direction-hermetic-lots.md)：西洋主限十曜至七赫尔墨斯点
 - [ADR-0315](docs/adr/0315-western-primary-direction-auxiliary-points.md)：西洋主限十曜至四辅助点
 - [ADR-0316](docs/adr/0316-western-primary-direction-lunar-points.md)：西洋主限十曜至六月球虚点

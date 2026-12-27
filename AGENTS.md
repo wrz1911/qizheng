@@ -1379,6 +1379,23 @@ ctest --test-dir build-app --output-on-failure
   体系、其他方向点、页面或 LAP；不调用星历、不修改 `Chart`、既有主限
   API、盘种或界面；桩与真实 DE440s 测试；见
   [ADR-0313](docs/adr/0313-western-primary-direction-mundane-parallels.md)；
+- 已实现西洋主限 Placidian mundane contra-parallel（世界反平行）：新增
+  `PrimaryDirectionMundaneContraParallel`、
+  `PrimaryDirectionMundaneContraParallelSet` 与
+  `primary_directions_mundane_contra_parallels(chart, options)`，复用
+  `PrimaryDirectionOptions` 与 mundane parallel 的带符号归一化子午比例
+  `f = sign(H)×MD/SA` 和 90 个有序对；公开定义要求两星位于子午圈同侧、
+  地平线异侧且 MD/SA 比值相等；目标 `f_promissor = f_significator` 并
+  取与参照星相反的地平线侧：参照星在上方时
+  `H_target = signed(180° − f_significator × NSA_promissor)`，下方时
+  `H_target = f_significator × DSA_promissor`；直接弧取沿 H 增加方向、
+  逆向弧取沿 H 减少方向到唯一目标的最小非负模 360° 弧（1e-9° 归 0）；
+  校验与错误处理同 mundane parallel，错误带
+  `primary directions mundane contra parallels` 上下文；不含 mundane
+  parallel 本身、rapt parallel、黄道平行/反平行、其他半日弧体系、其他
+  方向点、页面或 LAP；不调用星历、不修改 `Chart`、既有主限 API、盘种
+  或界面；桩与真实 DE440s 独立重算全部 90 条；见
+  [ADR-0415](docs/adr/0415-western-primary-direction-mundane-contra-parallels.md)；
 - 已实现西洋主限十曜至七赫尔墨斯点：新增
   `PrimaryDirectionLot`、`PrimaryDirectionLotSet` 与
   `primary_directions_to_hermetic_lots(chart, options)`，复用
@@ -3946,7 +3963,7 @@ ctest --test-dir build-app --output-on-failure
   城市库/名称、极区角点替代、地图底图或页面（通用地图投影另见
   ADR-0257；应用 ACG 地图投影视图与只读 LAP 语义状态由 ADR-0334 接入，
   不改变视觉）；
-- 西洋主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317、ADR-0318、ADR-0321）：
+- 西洋主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317、ADR-0318、ADR-0321、ADR-0415）：
   十曜至中天/天底/上升/下降的 in-mundo 与 in-zodiaco 直接/逆向弧；按
   RA/δ、斜升差、OA/OD 求四角点弧，默认 1°/年（Ptolemy 键）并可用
   Naibod 或自定义速率，`year_days` 默认 365.2422；固定 40 条；
@@ -3959,7 +3976,9 @@ ctest --test-dir build-app --output-on-failure
   八个非角宫头读取宫头黄经按比例半日弧）、Placidian rapt parallel
   （`primary_directions_rapt_parallels`，90 个有序对、正逆弧）、
   Placidian mundane parallel（`primary_directions_mundane_parallels`，
-  单动点、固定参照星，90 个有序对、正逆弧）、十曜至七赫尔墨斯点
+  单动点、固定参照星，90 个有序对、正逆弧）、Placidian mundane
+  contra-parallel（`primary_directions_mundane_contra_parallels`，子午圈
+  同侧、地平线异侧且 MD/SA 相等，90 个有序对、正逆弧）、十曜至七赫尔墨斯点
   （`primary_directions_to_hermetic_lots`，方向点黄纬 0、固定 70 条、
   正逆弧）、十曜至四辅助点
   （`primary_directions_to_auxiliary_points`，宿命/反宿命/东升/西降，
@@ -3975,8 +3994,8 @@ ctest --test-dir build-app --output-on-failure
   继承扩展中点表前提）；不读取宫头（十二宫头 API 除外）、
   上升/中天、速度、相位与 GMST，不调用星历、不修改 `Chart`；应用主限
   方向汇总与只读 LAP 语义状态由 ADR-0319 接入（不改变视觉），主限页面
-  未接入；不含世界反平行（mundane contra-parallel）、Regiomontanus
-  极球法或其他半日弧体系、其他方向点（其他阿拉伯点等）；
+  未接入；不含 Regiomontanus 极球法或其他半日弧体系、其他方向点
+  （其他阿拉伯点等）；
 - 西洋交点、莉莉丝与近地点虚点领域已有独立 API（ADR-0158、ADR-0220）：
   显式选择真/平交点，返回北/南交点、平/真莉莉丝、平/真近地点的黄经、
   中心差分速度、逆行、星座与落宫；真莉莉丝由 DE440 月球状态求密切
@@ -4447,6 +4466,31 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋主限 Placidian mundane contra-parallel（2026-12-28，已实现）**：
+  缺口第 24 域此前记“世界反平行（mundane contra-parallel）未做”。
+  Makransky《Primary Directions》公开定义：mundane parallel 为两点位于
+  子午圈异侧、地平线同侧且 MD/SA 比值相同；mundane contra-parallel 为
+  两点位于子午圈同侧、地平线异侧且 MD/SA 比值相同
+  （https://astro-zeus.ru/library/files/Makransky_Primary-Directions.pdf）。
+  复用 ADR-0313 的带符号归一化子午比例 `f = sign(H)×MD/SA`（上方
+  `MD=|H|`、`SA=DSA`；下方 `MD=180°−|H|`、`SA=NSA`）与 90 个有序对；
+  新增 `PrimaryDirectionMundaneContraParallel`、
+  `PrimaryDirectionMundaneContraParallelSet` 与
+  `primary_directions_mundane_contra_parallels(chart, options)`；目标
+  `f_promissor = f_significator` 且位于参照星相反地平线侧：参照星在上方
+  时 `H_target = signed(180° − f_significator × NSA_promissor)`，下方时
+  `H_target = f_significator × DSA_promissor`；直接/逆向弧为沿 H 增减到
+  唯一目标的最小非负模 360° 弧；校验继承 mundane parallel（十曜齐全、
+  tan φ tan δ ∈ [-1,1]、DSA/NSA > 1e-9、InMundo 黄纬有限），错误带
+  `primary directions mundane contra parallels` 上下文；不含 mundane
+  parallel 本身、rapt parallel、其他半日弧体系、其他方向点、页面或
+  LAP。验证：桩盘与真实 DE440s 独立重算全部 90 条（两套 frame、黄纬
+  NaN 行为），InZodiaco 忽略黄纬、InMundo 黄纬 NaN 报错，零速率/缺曜
+  错误；三套构建零告警、CTest 19/19、20/20、20/20、文档链接与 LAP 通过。
+  来源还有 Alan Leo《Primary Directions》
+  （https://archive.org/download/alan-leo-primary-directions/Alan%20Leo%20Primary%20Directions.pdf）；
+  决定见
+  [ADR-0415](docs/adr/0415-western-primary-direction-mundane-contra-parallels.md)。
 - **应用月食接触视图及 LAP 语义状态（2026-12-28，已实现）**：
   领域月食接触时刻（ADR-0413）上轮加入；本轮沿用应用月食视图/月相语义
   视图模式（ADR-0412、ADR-0410）把接触接入应用与只读 LAP。新增

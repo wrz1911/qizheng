@@ -2921,10 +2921,43 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
   `primary directions mundane parallels` 上下文；不读取宫头、上升/中天、
   速度、`Chart::aspects` 或 GMST，不调用星历、不修改 `Chart`、既有
   主限 API、盘种或界面；
-- 不含世界反平行（mundane contra-parallel）、rapt parallel（ADR-0312）、
-  黄道平行/反平行（ADR-0309）、以地平线为轴的平行、Regiomontanus 等
+- 不含世界反平行（mundane contra-parallel，另见 ADR-0415）、rapt
+  parallel（ADR-0312）、黄道平行/反平行（ADR-0309）、以地平线为轴的
+  平行、Regiomontanus 等
   体系、其他方向点、其他时间键、解释文本、页面或 LAP。见
   [ADR-0313](adr/0313-western-primary-direction-mundane-parallels.md)。
+
+### 主限：Placidian mundane contra-parallel（世界反平行）
+
+`western::primary_directions_mundane_contra_parallels(chart, options)` 求
+十曜两两之间的 Placidian mundane contra-parallel 主限弧，复用
+`PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`），
+固定 90 条：
+
+- 公开 Placidus 定义：两星位于子午圈同侧、地平线异侧，且各自的
+  `MD / SA` 比值相等；与 mundane parallel（子午圈异侧、地平线同侧）相对；
+  `promissor` 被推动、`significator` 固定，顺序同 mundane parallel；
+- 每星按 `options.frame`（`InMundo` 实际黄纬、`InZodiaco` 黄纬视为 0）
+  求 RA/δ、`AD = asin(tan φ tan δ)`、`DSA = 90° + AD`、`NSA = 90° − AD`、
+  `H = signed(RAMC − RA)`、`MD` 与半天弧 `SA`，以及带符号归一化子午
+  比例 `f = sign(H) × MD / SA`（上方 `MD = |H|`、`SA = DSA`；下方
+  `MD = 180° − |H|`、`SA = NSA`）；
+- 目标 `f_promissor = f_significator`，且位于与参照星相反的地平线侧：
+  参照星在上方时取下方解
+  `H_target = signed(180° − f_significator × NSA_promissor)`，参照星在
+  下方时取上方解 `H_target = f_significator × DSA_promissor`；
+- 直接弧为沿 `H` 增加方向到唯一目标的最小非负模 360° 弧，逆向弧为沿
+  `H` 减少方向的最小非负模 360° 弧（`[0, 360)`，1e-9° 内视为 0）；
+  `direct_years` 非负、`converse_years` 非正，日期按同一时间键映射；
+- 校验与错误处理同 mundane parallel（十曜齐全、本命/地点/GAST/真黄赤
+  交角有效、每星 `tan φ tan δ` 在 `[-1,1]` 且 `DSA/NSA > 1e-9`），错误
+  带 `primary directions mundane contra parallels` 上下文；不读取宫头、
+  上升/中天、速度、`Chart::aspects` 或 GMST，不调用星历、不修改
+  `Chart`、既有主限 API、盘种或界面；
+- 不含 mundane parallel（ADR-0313）、rapt parallel（ADR-0312）、黄道
+  平行/反平行（ADR-0309）、Regiomontanus 等其他半日弧体系、其他方向
+  点、其他时间键、解释文本、页面或 LAP。见
+  [ADR-0415](adr/0415-western-primary-direction-mundane-contra-parallels.md)。
 
 ### 主限：十曜至七赫尔墨斯点
 
@@ -3985,6 +4018,10 @@ const auto rapt_parallels =
 // 另一侧等归一化子午距的第一个位置；固定 90 个有序对。
 const auto mundane_parallels =
     *qizheng::western::primary_directions_mundane_parallels(chart);
+// 主限 Placidian mundane contra-parallel（世界反平行）：与参照星同一子午
+// 圈侧、相反地平线侧等 MD/SA；固定 90 个有序对。
+const auto mundane_contra_parallels =
+    *qizheng::western::primary_directions_mundane_contra_parallels(chart);
 // 主限十曜至七赫尔墨斯点（方向点黄纬视为 0）：固定 70 条。
 const auto lot_directions =
     *qizheng::western::primary_directions_to_hermetic_lots(chart);
@@ -4480,6 +4517,11 @@ const qizheng::western::Chart marks_a =
     子午比例与两解重算直接/逆向弧、年数与 TDB；
   - `InZodiaco` 以黄纬 0 重算并忽略十曜黄纬 NaN、`InMundo` 对 NaN 报错；
     错误路径含零速率与缺曜；真实 DE440s 逐条独立重算。
+- 主限 mundane contra-parallel（ADR-0415）：
+  - 桩盘固定 90 条、顺序；独立按 f_significator、参照星半球与相反半球
+    唯一目标时角重算直接/逆向弧、年数与 TDB；
+  - `InZodiaco` 忽略十曜黄纬 NaN、`InMundo` 对 NaN 报错；错误路径含
+    零速率与缺曜；真实 DE440s 逐条独立重算并核对 InZodiaco/InMundo NaN。
 - 主限十曜至七赫尔墨斯点（ADR-0314）：
   - 桩盘（赤道地点、已知昼生七点黄经 190°/10°/110°/280°/260°/130°/
     240°）独立重算 70 条正逆弧、年数与 TDB；木星 5°黄纬验证 `InMundo`/
@@ -5966,14 +6008,15 @@ const qizheng::western::Chart marks_a =
   提供（星体到四角的精确时刻与 `orb_deg` 时间窗，需 `qizheng_ephemeris`）；
   尚未接入盘面或 LAP；仍不包含城市库/名称、地图底图与页面、极区角点
   替代、恒星/虚点/中点时间窗或时区/地形/折射修正；
-- 主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317、ADR-0318、ADR-0321）：十曜至中天/
+- 主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317、ADR-0318、ADR-0321、ADR-0415）：十曜至中天/
   天底/上升/下降的 in-mundo 与 in-zodiaco（黄道投影）直接/逆向弧，
   以及行星至行星的 Placidus 比例半日弧（正逆交换、90 个有序对、正逆
   弧 [0,180]、支持 InMundo/InZodiaco）与黄道平行/反平行族（等赤纬
   黄道点，十曜两两、正逆弧、InMundo/InZodiaco）以及十曜至十二宫头
   （四角沿用角点法、八个非角宫头按比例半日弧，固定 120 条）以及
   Placidian rapt parallel（十曜有序对 90 条、正逆弧）、Placidian
-  mundane parallel（单动点，十曜有序对 90 条、正逆弧）、十曜至七赫尔
+  mundane parallel（单动点，十曜有序对 90 条、正逆弧）、Placidian mundane
+  contra-parallel（十曜有序对 90 条、正逆弧）、十曜至七赫尔
   墨斯点（固定 70 条、正逆弧）、十曜至四辅助点（固定 40 条、正逆弧）、
   十曜至六月球虚点（固定 60 条、正逆弧，需星历目标）与十曜至六十固定
   恒星（最多 600 条、正逆弧，不可升落恒星跳过，需星历目标）、十曜至本命
@@ -5981,8 +6024,8 @@ const qizheng::western::Chart marks_a =
   （含七赫尔墨斯点的 19 锚点 171 对 × direct/opposite，固定 3420 条、
   正逆弧，继承扩展中点表前提），默认 1°/年
   （Ptolemy 键）并可用 Naibod 或自定义速率；尚未接入盘面或 LAP；
-  不包含恒星黄道主限的方向、世界反平行（mundane contra-parallel）、
-  Regiomontanus 极球法或其他半日弧体系、其他方向点（十二宫头、七赫尔
+  不包含恒星黄道主限的方向、Regiomontanus 极球法或其他半日弧体系、
+  其他方向点（十二宫头、七赫尔
   墨斯点、四辅助点、六月球虚点、固定恒星、66 对本命中点与 171 对扩展
   中点之外）；
 - 凯龙、谷神、智神、婚神、灶神；
