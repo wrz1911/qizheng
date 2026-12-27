@@ -2009,6 +2009,14 @@ Sahl 口径、围困干预、遏制、围攻虐待、入相/出相或页面；
 写入 `WesternViewModel::enclosure_interventions`，只供只读 LAP 语义
 状态与测试使用，不改变页面、盘种或布局；不含围困判定、遏制、围攻
 虐待、入相/出相、评分或页面；
+`make_western_containment_view_model` 调用 `containments(chart)`，经
+`zodiac_sign_name`、`aspect_name` 生成目标、包围星、目标星座、后/前
+相邻星座与对应相位文本；`summary` 如 `遏制 8 条`，`entries` 如
+`月亮 被 木星 遏制 目标 射手 后 天蝎 拱相 前 摩羯 冲相`，`entries_text`
+以 ` · ` 连接；主程序在本命视图初始构建与每次重建后写入
+`WesternViewModel::containments`，只供只读 LAP 语义状态与测试使用，
+不改变页面、盘种或布局；不含围困干预、其他围攻口径、入相/出相、评分
+或页面；
 `make_western_planetary_hours_view_model` 以默认 `SolarTimesOptions`
 （日出/日落高度 -0.8333°）先调用 `solar_day_times`，并按日出时刻的
 UT1 民用日期确定星期（未接入时区/DST），再调用
@@ -2504,6 +2512,11 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   `state.enclosure_interventions`（`围困干预 6 条 · 凶星`，首条 `太阳
   水星 合相 干预 落点 237.485° 偏移 -1.437° 容许 1.437°`）与
   `state.enclosure_interventions_list`（6 条）；
+- 同一测试以本命盘独立调用 `containments` 核对遏制视图：`summary`
+  （条数）、逐条目标/包围星/目标星座/两侧星座/相位与 `entries_text`；
+  太阳黄经 NaN 的本命盘副本返回错误；真实 LAP 读取 `state.containments`
+  （`遏制 8 条`，首条 `月亮 被 木星 遏制 目标 射手 后 天蝎 拱相 前
+  摩羯 冲相`）与 `state.containments_list`（8 条）；
 - 同一测试以桩 provider 核对太阳出没与 24 行星时视图：独立调用
   `solar_day_times` 与 `planetary_hours`（星期取日出 UT1 日期）核对
   `summary`、24 条逐条文本与 `hours_text`；极区纬度 90° 返回错误；真实

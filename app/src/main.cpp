@@ -2285,6 +2285,18 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                               ->enclosure_interventions
                               ->entries_text
                         : std::string{}));
+    add_state("state.containments", "遏制",
+              store(views.western != nullptr &&
+                            views.western->containments
+                        ? views.western->containments
+                              ->summary
+                        : std::string{}));
+    add_state("state.containments_list", "遏制列表",
+              store(views.western != nullptr &&
+                            views.western->containments
+                        ? views.western->containments
+                              ->entries_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -3876,6 +3888,18 @@ int main(int argc, char** argv) {
             western_result->enclosure_interventions =
                 std::move(*enclosure_interventions);
         }
+        const auto containments =
+            qizheng::app::
+                make_western_containment_view_model(
+                    western_result->chart);
+        if (!containments) {
+            std::fprintf(stderr,
+                         "遏制视图失败: %s\n",
+                         containments.error().c_str());
+        } else {
+            western_result->containments =
+                std::move(*containments);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -4815,6 +4839,19 @@ int main(int argc, char** argv) {
                 next_western_result->
                     enclosure_interventions =
                         std::move(*enclosure_interventions);
+            }
+            const auto containments =
+                qizheng::app::
+                    make_western_containment_view_model(
+                        next_western_result->chart);
+            if (!containments) {
+                std::fprintf(stderr,
+                             "遏制视图失败: %s\n",
+                             containments
+                                 .error().c_str());
+            } else {
+                next_western_result->containments =
+                    std::move(*containments);
             }
             const auto fixed_stars =
                 qizheng::app::

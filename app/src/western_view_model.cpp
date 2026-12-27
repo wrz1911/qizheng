@@ -4274,6 +4274,62 @@ make_western_enclosure_intervention_view_model(
     return view;
 }
 
+std::expected<WesternContainmentViewModel, std::string>
+make_western_containment_view_model(
+    const western::Chart& chart) {
+    const auto set = western::containments(chart);
+    if (!set) {
+        return std::unexpected(
+            "containment view: " + set.error());
+    }
+    const auto body_text =
+        [](Body body) -> std::string {
+            const auto found = std::find(
+                western::kBodyOrder.begin(),
+                western::kBodyOrder.end(), body);
+            if (found == western::kBodyOrder.end()) {
+                return {};
+            }
+            return std::string{
+                kBodyNames[static_cast<std::size_t>(
+                    found - western::kBodyOrder.begin())]};
+        };
+    WesternContainmentViewModel view;
+    view.entries.reserve(set->size());
+    for (const auto& item : *set) {
+        std::string text{body_text(item.target)};
+        text += " 被 ";
+        text += body_text(item.encloser);
+        text += " 遏制 目标 ";
+        text += western::zodiac_sign_name(
+            item.target_sign);
+        text += " 后 ";
+        text += western::zodiac_sign_name(
+            item.behind_sign);
+        text += ' ';
+        text += western::aspect_name(
+            item.behind_aspect);
+        text += " 前 ";
+        text += western::zodiac_sign_name(
+            item.ahead_sign);
+        text += ' ';
+        text += western::aspect_name(
+            item.ahead_aspect);
+        view.entries.push_back(std::move(text));
+    }
+    view.summary =
+        "遏制 " +
+        std::to_string(view.entries.size()) + " 条";
+    for (std::size_t index = 0;
+         index < view.entries.size(); ++index) {
+        if (index != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[index];
+    }
+    return view;
+}
+
 std::expected<WesternPlanetaryHoursViewModel, std::string>
 make_western_planetary_hours_view_model(
     const EphemerisProvider& provider,

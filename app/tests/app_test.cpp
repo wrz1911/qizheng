@@ -5812,6 +5812,108 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::containments(chart);
+        const auto view =
+            qizheng::app::
+                make_western_containment_view_model(
+                    chart);
+        constexpr std::array<std::string_view,
+            qizheng::western::kBodyCount>
+            kNames = {
+                "太阳", "月亮", "水星", "金星",
+                "火星", "木星", "土星", "天王星",
+                "海王星", "冥王星"};
+        const auto body_text = [&](qizheng::Body body) {
+            const auto found = std::find(
+                qizheng::western::kBodyOrder.begin(),
+                qizheng::western::kBodyOrder.end(),
+                body);
+            if (found ==
+                qizheng::western::kBodyOrder.end()) {
+                return std::string{};
+            }
+            return std::string{
+                kNames[static_cast<std::size_t>(
+                    found -
+                    qizheng::western::kBodyOrder
+                        .begin())]};
+        };
+        if (!set || !view) {
+            std::fprintf(
+                stderr, "containment view: %s\n",
+                !view ? view.error().c_str()
+                      : set.error().c_str());
+            ++failures;
+        } else {
+            std::vector<std::string> expected;
+            for (const auto& item : *set) {
+                std::string text{
+                    body_text(item.target)};
+                text += " 被 ";
+                text += body_text(item.encloser);
+                text += " 遏制 目标 ";
+                text +=
+                    qizheng::western::zodiac_sign_name(
+                        item.target_sign);
+                text += " 后 ";
+                text +=
+                    qizheng::western::zodiac_sign_name(
+                        item.behind_sign);
+                text += ' ';
+                text +=
+                    qizheng::western::aspect_name(
+                        item.behind_aspect);
+                text += " 前 ";
+                text +=
+                    qizheng::western::zodiac_sign_name(
+                        item.ahead_sign);
+                text += ' ';
+                text +=
+                    qizheng::western::aspect_name(
+                        item.ahead_aspect);
+                expected.push_back(std::move(text));
+            }
+            if (view->entries != expected) {
+                std::puts(
+                    "containment entries mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->entries_text != expected_text) {
+                std::puts(
+                    "containment join mismatch");
+                ++failures;
+            }
+            if (view->summary !=
+                "遏制 " +
+                    std::to_string(expected.size()) +
+                    " 条") {
+                std::puts(
+                    "containment summary mismatch");
+                ++failures;
+            }
+        }
+        auto bad_chart = chart;
+        bad_chart.bodies[0].ecliptic.longitude_deg =
+            std::nan("");
+        if (qizheng::app::
+                make_western_containment_view_model(
+                    bad_chart)) {
+            std::puts(
+                "containment view accepted non-finite longitude");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

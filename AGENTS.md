@@ -1791,6 +1791,17 @@ ctest --test-dir build-app --output-on-failure
   截图；app 测试覆盖逐条/摘要文本与负 `orb_deg` 错误；真实 LAP 读取
   6 条；见
   [ADR-0367](docs/adr/0367-app-enclosure-intervention-view-lap-state.md)；
+- 已实现应用遏制（containment，perischesis）视图及 LAP 语义状态：新增
+  `WesternContainmentViewModel` 与
+  `make_western_containment_view_model(chart)`
+  （`app/src/western_view_model.hpp/.cpp`），调用 `containments(chart)`，
+  经 `zodiac_sign_name`/`aspect_name` 生成目标、包围星、目标星座、后/前
+  相邻星座与对应相位文本；`WesternViewModel` 追加可选 `containments`，
+  主程序在本命视图初始与每次重建后填充；LAP 新增只读
+  `state.containments` 与 `state.containments_list`；不改变页面、盘种、
+  布局、绘制或截图；app 测试覆盖逐条/摘要文本与太阳黄经 NaN 错误；
+  真实 LAP 读取 8 条；见
+  [ADR-0368](docs/adr/0368-app-containment-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -2615,7 +2626,8 @@ ctest --test-dir build-app --output-on-failure
   不检查第三星干预（另见 `enclosure_interventions`）、不判定其他围攻
   口径、不评分、不并入偶然尊贵；只读取七古典黄经，不读取宫头/角度/
   地点或地球定向，不调用星历、不修改 `Chart`、既有五种围攻/干预、
-  盘种、界面或 LAP；结果按 `target` 再按 `encloser` 的 `Body` 枚举序；
+  盘种或界面；应用遏制视图与只读 LAP 语义状态由 ADR-0368 接入（不改变
+  视觉）；结果按 `target` 再按 `encloser` 的 `Body` 枚举序；
   非有限黄经或缺少七古典返回错误；桩与真实 DE440s 测试；见
   [ADR-0236](docs/adr/0236-western-containment.md)；
 - 已实现西洋未受干预的身体围困（围攻虐待）：新增
@@ -3587,8 +3599,9 @@ ctest --test-dir build-app --output-on-failure
 - 西洋遏制已有独立领域 API（ADR-0236）：按 Porphyry/Antiochus 传统
   求整宫层面的遏制（单颗包围星向目标星座两侧各发一条六合/刑/拱/冲
   光线）；不限定吉凶、不检查第三星干预、不评分；只读取七古典黄经，
-  不读取度数容许度/速度/相位表/宫头/角度/地点；尚未接入盘面或 LAP；
-  不包含逐度容许度、合相光线或其他围攻口径；
+  不读取度数容许度/速度/相位表/宫头/角度/地点；应用遏制视图与只读
+  LAP 语义状态已由 ADR-0368 接入（不改变视觉），尚未接入盘面；不包含
+  逐度容许度、合相光线或其他围攻口径；
 - 西洋未受干预的身体围困（围攻虐待）已有独立领域 API（ADR-0237）：
   按 `pair` 调 `besiegements`/`benefic_besiegements` 求身体围困，再以
   同一 `pair` 调 `enclosure_interventions`；目标在干预结果中出现则过滤；
@@ -3716,6 +3729,20 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用遏制（containment，perischesis）视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口“古典参数”节记遏制（ADR-0236）已有独立领域 API 而未接入应用。
+  本轮沿用既有做法只做语义接入：新增 `WesternContainmentViewModel` 与
+  `make_western_containment_view_model(chart)`，调用
+  `containments(chart)`，经 `zodiac_sign_name`/`aspect_name` 生成目标、
+  包围星、目标星座、后/前相邻星座与对应相位文本；`WesternViewModel`
+  追加可选 `containments`，`main.cpp` 在本命视图初始与每次重建后填充；
+  LAP 新增只读 `state.containments` 与 `state.containments_list`；不改
+  页面、盘种或布局。验证：app 测试以本命盘独立调用 `containments`，
+  核对摘要、逐条条目与 `entries_text`、太阳黄经 NaN 错误；真实 LAP
+  读取 `state.containments`（`遏制 8 条`，首条 `月亮 被 木星 遏制
+  目标 射手 后 天蝎 拱相 前 摩羯 冲相`）与 8 条列表，启动到读取约
+  7.99 秒。见
+  [ADR-0368](docs/adr/0368-app-containment-view-lap-state.md)。
 - **应用围困干预（Porphyry 第三星光线）视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口“古典参数”节记围困干预（ADR-0235）已有独立领域 API 而未接入
   应用。本轮沿用既有做法只做语义接入：新增

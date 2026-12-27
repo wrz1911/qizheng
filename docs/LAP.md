@@ -317,6 +317,8 @@ host 的 grant 提供：
 | `state.al_biruni_ray_besiegements_list` | al-Biruni 光线围困条目（`目标 六合/刑 前 夹持星 N.NNN° 后 夹持星 N.NNN°`，以 ` · ` 连接）；视图不可用或默认盘时为空 |
 | `state.enclosure_interventions` | 围困干预摘要（`围困干预 N 条 · 凶星/吉星`）；视图不可用时为空 |
 | `state.enclosure_interventions_list` | 围困干预条目（`目标 干预星 相位 干预 落点 N.NNN° 偏移 ±N.NNN° 容许 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.containments` | 遏制摘要（`遏制 N 条`）；视图不可用时为空 |
+| `state.containments_list` | 遏制条目（`目标 被 包围星 遏制 目标 星座 后 星座 相位 前 星座 相位`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.planetary_hours` | 太阳出没与行星时摘要（地点、日出/日落/下一次日出/上中天 UT1、星期与日主、当前行星时）；视图不可用时为空 |
 | `state.planetary_hours_list` | 24 行星时（`第01时 昼 木星 …–… UT1`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.lunar_phases` | 月相时刻摘要（`窗口 UT1 起–止 UT1 · N 条月相时刻`）；视图不可用时为空 |
@@ -749,6 +751,13 @@ options)`，生成七古典行星（日、月、水、金、火、木、土）�
 凶星`；`state.enclosure_interventions_list` 为 6 条条目（首条 `太阳
 水星 合相 干预 落点 237.485° 偏移 -1.437° 容许 1.437°`）。只读；本命
 视图缺失或计算失败时为空；不改变页面、盘种或视觉。
+
+`state.containments` 对应应用遏制语义视图：调用 `containments(chart)`，
+经 `zodiac_sign_name`、`aspect_name` 生成目标、包围星、目标星座、后/前
+相邻星座与对应相位中文名文本。摘要如 `遏制 8 条`；
+`state.containments_list` 为 8 条条目（首条 `月亮 被 木星 遏制 目标
+射手 后 天蝎 拱相 前 摩羯 冲相`）。只读；本命视图缺失或计算失败时为
+空；不改变页面、盘种或视觉。
 
 `state.planetary_hours` 对应应用太阳出没与 24 行星时语义视图：以默认
 `SolarTimesOptions`（日出/日落高度 -0.8333°）调用 `solar_day_times`，

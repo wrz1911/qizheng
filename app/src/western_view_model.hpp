@@ -518,6 +518,18 @@ struct WesternEnclosureInterventionViewModel {
     std::string entries_text;
 };
 
+/// 应用遏制（containment，perischesis）语义视图。
+///
+/// `summary` 含条数，如 `遏制 8 条`；`entries` 按领域顺序保存每条
+/// `月亮 被 木星 遏制 目标 射手 后 天蝎 拱相 前 摩羯 冲相`（目标、包围
+/// 星、`遏制`、目标星座、后/前相邻星座及对应相位中文名）；`entries_text`
+/// 以 ` · ` 连接，无条目时为空。
+struct WesternContainmentViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -985,6 +997,8 @@ struct WesternViewModel {
     /// 围困干预语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternEnclosureInterventionViewModel>
         enclosure_interventions;
+    /// 遏制（整宫星座层面）语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternContainmentViewModel> containments;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -1563,6 +1577,16 @@ make_western_al_biruni_ray_besiegement_view_model(
 make_western_enclosure_intervention_view_model(
     const western::Chart& chart,
     const western::EnclosureInterventionOptions& options = {});
+
+/// 由已建本命盘构建遏制语义视图。
+///
+/// 调用 `containments(chart)`，生成目标、包围星、目标星座、前后相邻星座
+/// 及对应相位中文名文本；`summary` 为 `遏制 N 条`；计算失败时返回带
+/// `containment view` 上下文的错误。不依赖星历 provider、不修改 `Chart`、
+/// 不改变界面视觉或既有视图字段；不含干预检查、其他围攻口径、评分或
+/// 页面。
+[[nodiscard]] std::expected<WesternContainmentViewModel, std::string>
+make_western_containment_view_model(const western::Chart& chart);
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///
