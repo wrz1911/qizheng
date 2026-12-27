@@ -31399,6 +31399,391 @@ int main() {
                             primary_directions_to_house_cusps(
                                 missing_cusp_body, options));
                 }
+                {
+                    using qizheng::western::
+                        PrimaryDirectionFrame;
+                    struct RaptRadical {
+                        double ra = 0.0;
+                        double primary_sa = 0.0;
+                        double converse_sa = 0.0;
+                        double md = 0.0;
+                        double converse_md = 0.0;
+                        bool upper = false;
+                    };
+                    const auto make_rapt_radical =
+                        [&](double longitude,
+                            double latitude) {
+                            const double longitude_rad =
+                                longitude *
+                                std::numbers::pi / 180.0;
+                            const double latitude_rad =
+                                latitude *
+                                std::numbers::pi / 180.0;
+                            const double obliquity_rad =
+                                kObliquity *
+                                std::numbers::pi / 180.0;
+                            const double cos_latitude =
+                                std::cos(latitude_rad);
+                            const double sin_latitude =
+                                std::sin(latitude_rad);
+                            const double x =
+                                cos_latitude *
+                                std::cos(longitude_rad);
+                            const double y =
+                                cos_latitude *
+                                    std::sin(longitude_rad) *
+                                    std::cos(obliquity_rad) -
+                                sin_latitude *
+                                    std::sin(obliquity_rad);
+                            const double z =
+                                cos_latitude *
+                                    std::sin(longitude_rad) *
+                                    std::sin(obliquity_rad) +
+                                sin_latitude *
+                                    std::cos(obliquity_rad);
+                            const double ra =
+                                normalize_degrees(
+                                    std::atan2(y, x) *
+                                    180.0 /
+                                    std::numbers::pi);
+                            const double dec =
+                                std::asin(std::clamp(
+                                    z, -1.0, 1.0)) *
+                                180.0 / std::numbers::pi;
+                            const double argument =
+                                std::tan(
+                                    40.0 *
+                                    std::numbers::pi / 180.0) *
+                                std::tan(
+                                    dec *
+                                    std::numbers::pi / 180.0);
+                            const double ad =
+                                std::asin(std::clamp(
+                                    argument, -1.0, 1.0)) *
+                                180.0 / std::numbers::pi;
+                            const double dsa = 90.0 + ad;
+                            const double nsa = 90.0 - ad;
+                            double hour_angle =
+                                normalize_degrees(130.0 - ra);
+                            if (hour_angle > 180.0) {
+                                hour_angle -= 360.0;
+                            }
+                            const bool upper =
+                                std::abs(hour_angle) < dsa;
+                            double md =
+                                upper
+                                    ? std::abs(hour_angle)
+                                    : 180.0 -
+                                          std::abs(hour_angle);
+                            if (md < 0.0) {
+                                md = 0.0;
+                            }
+                            const double primary_sa =
+                                upper ? dsa : nsa;
+                            if (md > primary_sa) {
+                                md = primary_sa;
+                            }
+                            return RaptRadical{
+                                ra,
+                                primary_sa,
+                                upper ? nsa : dsa,
+                                md,
+                                180.0 - md,
+                                upper};
+                        };
+                    std::array<RaptRadical,
+                               qizheng::western::kBodyCount>
+                        expected_radicals{};
+                    for (std::size_t index = 0;
+                         index <
+                         qizheng::western::kBodyCount;
+                         ++index) {
+                        expected_radicals[index] =
+                            make_rapt_radical(
+                                longitudes[index],
+                                latitudes[index]);
+                    }
+                    const auto clean_rapt_arc =
+                        [](double arc) {
+                            if (arc < 1e-9 ||
+                                arc > 360.0 - 1e-9) {
+                                return 0.0;
+                            }
+                            return arc;
+                        };
+                    const auto rapt =
+                        qizheng::western::
+                            primary_directions_rapt_parallels(
+                                chart, options);
+                    if (!rapt) {
+                        std::fprintf(
+                            stderr,
+                            "primary direction rapt parallels: "
+                            "%s\n",
+                            rapt.error().c_str());
+                        ++failures;
+                    } else {
+                        check(
+                            near_abs(
+                                rapt->natal_jd_tdb,
+                                2451545.0, 1e-12) &&
+                                near_abs(
+                                    rapt->ramc_deg,
+                                    130.0, 1e-9) &&
+                                near_abs(
+                                    rapt->arc_deg_per_year,
+                                    1.0, 1e-12) &&
+                                near_abs(
+                                    rapt->year_days,
+                                    365.2422, 1e-12) &&
+                                rapt->frame ==
+                                    PrimaryDirectionFrame::
+                                        InMundo &&
+                                rapt->directions.size() == 90,
+                            "primary direction rapt header "
+                            "mismatch");
+                        if (rapt->directions.size() == 90) {
+                            std::size_t entry_index = 0;
+                            for (std::size_t promissor_index = 0;
+                                 promissor_index <
+                                 qizheng::western::
+                                     kBodyCount;
+                                 ++promissor_index) {
+                                for (std::size_t
+                                         significator_index = 0;
+                                     significator_index <
+                                     qizheng::western::
+                                         kBodyCount;
+                                     ++significator_index) {
+                                    if (promissor_index ==
+                                        significator_index) {
+                                        continue;
+                                    }
+                                    const auto& entry =
+                                        rapt->directions
+                                            [entry_index++];
+                                    const RaptRadical&
+                                        promissor =
+                                            expected_radicals
+                                                [promissor_index];
+                                    const RaptRadical&
+                                        significator =
+                                            expected_radicals
+                                                [significator_index];
+                                    check(
+                                        entry.promissor ==
+                                                qizheng::
+                                                    western::
+                                                        kBodyOrder
+                                                            [promissor_index] &&
+                                            entry.significator ==
+                                                qizheng::
+                                                    western::
+                                                        kBodyOrder
+                                                            [significator_index],
+                                        "primary direction rapt "
+                                        "order mismatch");
+                                    double adjusted_sig_ra =
+                                        significator.ra;
+                                    if (promissor.upper !=
+                                        significator.upper) {
+                                        adjusted_sig_ra =
+                                            normalize_degrees(
+                                                adjusted_sig_ra +
+                                                180.0);
+                                    }
+                                    const double direct_ra =
+                                        std::abs(
+                                            normalize_degrees(
+                                                promissor.ra -
+                                                adjusted_sig_ra +
+                                                180.0) -
+                                            180.0);
+                                    const double direct_den =
+                                        promissor.primary_sa +
+                                        significator
+                                            .primary_sa;
+                                    const double direct =
+                                        clean_rapt_arc(
+                                            std::abs(
+                                                promissor.md -
+                                                direct_ra *
+                                                    promissor
+                                                        .primary_sa /
+                                                    direct_den));
+                                    const double converse_ra =
+                                        normalize_degrees(
+                                            significator.ra -
+                                            promissor.ra);
+                                    const double converse_den =
+                                        promissor
+                                            .converse_sa +
+                                        significator
+                                            .primary_sa;
+                                    const double converse =
+                                        clean_rapt_arc(
+                                            std::abs(
+                                                promissor
+                                                        .converse_md -
+                                                converse_ra *
+                                                    promissor
+                                                        .converse_sa /
+                                                    converse_den));
+                                    check(
+                                        near_abs(
+                                            entry
+                                                .direct_arc_deg,
+                                            direct, 1e-8) &&
+                                            near_abs(
+                                                entry
+                                                    .converse_arc_deg,
+                                                converse,
+                                                1e-8) &&
+                                            near_abs(
+                                                entry
+                                                    .direct_years,
+                                                direct, 1e-8) &&
+                                            near_abs(
+                                                entry
+                                                    .converse_years,
+                                                converse == 0.0
+                                                    ? 0.0
+                                                    : -converse,
+                                                1e-8) &&
+                                            entry
+                                                    .converse_years <=
+                                                0.0 &&
+                                            near_abs(
+                                                entry
+                                                    .direct_jd_tdb,
+                                                2451545.0 +
+                                                    direct *
+                                                        365.2422,
+                                                1e-4) &&
+                                            near_abs(
+                                                entry
+                                                    .converse_jd_tdb,
+                                                2451545.0 -
+                                                    converse *
+                                                        365.2422,
+                                                1e-4),
+                                        "primary direction rapt "
+                                        "entry mismatch");
+                                }
+                            }
+                            check(entry_index == 90,
+                                  "primary direction rapt "
+                                  "count mismatch");
+                        }
+                    }
+                    qizheng::western::
+                        PrimaryDirectionOptions
+                            zodiac_rapt_options = options;
+                    zodiac_rapt_options.frame =
+                        PrimaryDirectionFrame::InZodiaco;
+                    auto zodiac_rapt_chart = chart;
+                    for (auto& position :
+                         zodiac_rapt_chart.bodies) {
+                        position.ecliptic.latitude_deg =
+                            std::nan("");
+                    }
+                    const auto zodiac_rapt =
+                        qizheng::western::
+                            primary_directions_rapt_parallels(
+                                zodiac_rapt_chart,
+                                zodiac_rapt_options);
+                    check(zodiac_rapt &&
+                              zodiac_rapt->frame ==
+                                  PrimaryDirectionFrame::
+                                      InZodiaco &&
+                              zodiac_rapt->directions.size() ==
+                                  90,
+                          "primary direction rapt in-zodiaco "
+                          "should ignore latitude");
+                    if (zodiac_rapt &&
+                        zodiac_rapt->directions.size() == 90) {
+                        const RaptRadical promissor =
+                            make_rapt_radical(
+                                longitudes[0], 0.0);
+                        const RaptRadical significator =
+                            make_rapt_radical(
+                                longitudes[1], 0.0);
+                        double adjusted_sig_ra =
+                            significator.ra;
+                        if (promissor.upper !=
+                            significator.upper) {
+                            adjusted_sig_ra =
+                                normalize_degrees(
+                                    adjusted_sig_ra +
+                                    180.0);
+                        }
+                        const double direct_ra =
+                            std::abs(
+                                normalize_degrees(
+                                    promissor.ra -
+                                    adjusted_sig_ra +
+                                    180.0) -
+                                180.0);
+                        const double direct_den =
+                            promissor.primary_sa +
+                            significator.primary_sa;
+                        const double direct =
+                            clean_rapt_arc(std::abs(
+                                promissor.md -
+                                direct_ra *
+                                    promissor.primary_sa /
+                                    direct_den));
+                        const double converse_ra =
+                            normalize_degrees(
+                                significator.ra -
+                                promissor.ra);
+                        const double converse_den =
+                            promissor.converse_sa +
+                            significator.primary_sa;
+                        const double converse =
+                            clean_rapt_arc(std::abs(
+                                promissor.converse_md -
+                                converse_ra *
+                                    promissor.converse_sa /
+                                    converse_den));
+                        check(
+                            near_abs(
+                                zodiac_rapt
+                                    ->directions[0]
+                                    .direct_arc_deg,
+                                direct, 1e-8) &&
+                                near_abs(
+                                    zodiac_rapt
+                                        ->directions[0]
+                                        .converse_arc_deg,
+                                    converse, 1e-8),
+                            "primary direction rapt "
+                            "in-zodiaco value mismatch");
+                    }
+                    failures += expect_error(
+                        "primary direction rapt non-finite "
+                        "latitude",
+                        qizheng::western::
+                            primary_directions_rapt_parallels(
+                                zodiac_rapt_chart, options));
+                    qizheng::western::
+                        PrimaryDirectionOptions
+                            bad_rapt_options = options;
+                    bad_rapt_options.arc_deg_per_year = 0.0;
+                    failures += expect_error(
+                        "primary direction rapt zero rate",
+                        qizheng::western::
+                            primary_directions_rapt_parallels(
+                                chart, bad_rapt_options));
+                    auto missing_rapt_body = chart;
+                    missing_rapt_body.bodies[4].body =
+                        Body::Sun;
+                    failures += expect_error(
+                        "primary direction rapt missing body",
+                        qizheng::western::
+                            primary_directions_rapt_parallels(
+                                missing_rapt_body, options));
+                }
             }
         }
     }

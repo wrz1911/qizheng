@@ -1289,6 +1289,18 @@ ctest --test-dir build-app --output-on-failure
   行星、平行/反平行、其他方向点、其他时间键、页面或 LAP；不调用星历、
   不修改 `Chart`、既有主限 API、盘种或界面；桩与真实 DE440s 测试；
   见 [ADR-0310](docs/adr/0310-western-primary-direction-house-cusps.md)；
+- 已实现西洋主限 Placidian rapt parallel：新增
+  `PrimaryDirectionRaptParallel`、`PrimaryDirectionRaptParallelSet` 与
+  `primary_directions_rapt_parallels(chart, options)`，复用
+  `PrimaryDirectionOptions`；`promissor` 为公开公式的应用星/被推动星，
+  `significator` 为固定参照；直接弧用两星当前半天弧之和、应用星半天弧
+  与赤经差求第二距离，`|MD_p − ΔRA×SA_p/(SA_p+SA_s)|`（半球不同时把
+  `significator` 赤经加 180° 后取最小角距）；逆向弧用应用星相反半天弧、
+  `180°−MD` 与顺行差 `(RA_s−RA_p) mod 360`；固定 90 个有序对；不含
+  mundane parallel、Regiomontanus 等其他体系、其他方向点、页面或 LAP；
+  不调用星历、不修改 `Chart`、既有主限 API、盘种或界面；桩与真实
+  DE440s 测试；见
+  [ADR-0312](docs/adr/0312-western-primary-direction-rapt-parallels.md)；
 - 已实现西洋宫制 Sripati：`HouseSystem` 末尾追加 `Sripati`；
   `house_cusps` 复用内部 Porphyry 宫头辅助，再取相邻 Porphyry 宫头沿
   顺行黄道弧的中点作为 Sripati 宫头
@@ -2523,7 +2535,7 @@ ctest --test-dir build-app --output-on-failure
   `orb_deg` 时间窗，需 `qizheng_ephemeris`）；尚未接入盘面或 LAP，仍不含
   城市库/名称、极区角点替代、地图底图或页面（通用地图投影另见
   ADR-0257）；
-- 西洋主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310）：
+- 西洋主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312）：
   十曜至中天/天底/上升/下降的 in-mundo 与 in-zodiaco 直接/逆向弧；按
   RA/δ、斜升差、OA/OD 求四角点弧，默认 1°/年（Ptolemy 键）并可用
   Naibod 或自定义速率，`year_days` 默认 365.2422；固定 40 条；
@@ -2533,10 +2545,11 @@ ctest --test-dir build-app --output-on-failure
   反平行（`primary_directions_zodiacal_parallels`，等赤纬黄道点，每个
   有序对/类型至多两条、支持两种 frame）与十曜至十二宫头
   （`primary_directions_to_house_cusps`，固定 120 条；四角沿用角点法、
-  八个非角宫头读取宫头黄经按比例半日弧）；不读取宫头（十二宫头 API
-  除外）、上升/中天、速度、相位与 GMST，不调用星历、不修改 `Chart`；
-  尚未接入盘面或 LAP，不含世界平行（Placidian mundane parallel）/rapt
-  parallel、Regiomontanus 极球法或其他半日弧体系、其他方向点；
+  八个非角宫头读取宫头黄经按比例半日弧）以及 Placidian rapt parallel
+  （`primary_directions_rapt_parallels`，90 个有序对、正逆弧）；不读取
+  宫头（十二宫头 API 除外）、上升/中天、速度、相位与 GMST，不调用星历、
+  不修改 `Chart`；尚未接入盘面或 LAP，不含世界平行（Placidian mundane
+  parallel）、Regiomontanus 极球法或其他半日弧体系、其他方向点；
 - 西洋交点、莉莉丝与近地点虚点领域已有独立 API（ADR-0158、ADR-0220）：
   显式选择真/平交点，返回北/南交点、平/真莉莉丝、平/真近地点的黄经、
   中心差分速度、逆行、星座与落宫；真莉莉丝由 DE440 月球状态求密切
@@ -2906,6 +2919,20 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋主限 Placidian rapt parallel（2026-12-27，已实现）**：
+  缺口第 24 域此前记“世界平行/rapt parallel 未实现”。公开资料把
+  rapt parallel 与 mundane parallel 区分开：前者是两星同被日周运动
+  推动、距离与各自半日弧成比例时成相；后者固定一星的赤纬而把另一星
+  按世界弧移动。本轮采用前者明确的一支：“半日弧之和 : 应用星半日弧
+  = 两组赤经差 : 第二距离”，直接弧用两星当前半天弧、半球不同时把
+  参照星赤经加 180°，逆向弧用应用星相反半天弧、`180°−MD` 与顺行
+  赤经差。新增 `PrimaryDirectionRaptParallel`、
+  `PrimaryDirectionRaptParallelSet` 与
+  `primary_directions_rapt_parallels`，固定 90 个有序对；不含 mundane
+  parallel、Regiomontanus、其他方向点或页面/LAP。验证：桩盘与真实
+  DE440s 独立重算全部 90 条（两套 `frame`、黄纬 NaN 行为）；三套构建
+  零告警、CTest 19/19、20/20、20/20、LAP 通过、文档链接无缺失。见
+  [ADR-0312](docs/adr/0312-western-primary-direction-rapt-parallels.md)。
 - **应用三限推运 T I 视图与 LAP 语义状态（2026-12-27，已实现）**：
   缺口第 5 域仍记“无应用三限盘、页面与更多时间键变体”。本轮按“视觉
   细节需人工配合”的约束，只做不改视觉的语义接入：新增

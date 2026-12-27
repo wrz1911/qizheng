@@ -2846,6 +2846,44 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
   比例半日弧子法则，是本仓库显式口径。见
   [ADR-0310](adr/0310-western-primary-direction-house-cusps.md)。
 
+### 主限：Placidian rapt parallel（联合运动）
+
+`western::primary_directions_rapt_parallels(chart, options)` 求十曜两两
+之间的 Placidian rapt parallel 主限弧，复用 `PrimaryDirectionOptions`
+（默认 1°/年、365.2422 天/年、`InMundo`），固定 90 条：
+
+- `promissor` 是公开公式中 “planet applying to the angle”（被推动/
+  接近角点的星），`significator` 是固定参照星；两者互不相同，结果按
+  `promissor`（`kBodyOrder`）→`significator`（`kBodyOrder`，跳过同星）
+  排列；
+- 每星按 `options.frame`（`InMundo` 实际黄纬、`InZodiaco` 黄纬视为 0）
+  求 RA/δ、`AD = asin(tan φ tan δ)`、`DSA/NSA`、`H = RAMC − RA`、
+  地平线上/下、当前半天弧 `SA_primary`、相反半天弧 `SA_converse`、
+  子午距 `MD`（上方 `|H|`、下方 `180° − |H|`）与
+  `MD_converse = 180° − MD`；
+- 直接弧：两星分处地平线上下时先把 `significator` 的赤经加 180°；
+  `ΔRA` 为 `promissor` 赤经与该处理后的最小角距；
+  `secondary = ΔRA × SA_primary(prom) / (SA_primary(prom) +
+  SA_primary(sig))`；`direct_arc_deg = |MD_prom − secondary|`；
+- 逆向弧：`ΔRA' = (RA_sig − RA_prom) mod 360`（不做对宫调整）；
+  `secondary' = ΔRA' × SA_converse(prom) / (SA_converse(prom) +
+  SA_primary(sig))`；
+  `converse_arc_deg = |MD_converse(prom) − secondary'|`；
+- 两条弧均在 `[0,180]`，1e-9° 内视为 0；`direct_years` 非负、
+  `converse_years` 非正，日期按时间键映射；`PrimaryDirectionRaptParallel`
+  保存 `promissor`/`significator`/正逆弧/年数/TDB，
+  `PrimaryDirectionRaptParallelSet` 保存本命 TDB、`ramc_deg`、选项、
+  `frame` 与 `directions`；
+- 要求十曜齐全、本命/地点/GAST/真黄赤交角有效、每星 `tan φ tan δ` 在
+  `[-1,1]` 且半天弧/`MD` 有效，错误带
+  `primary directions rapt parallels` 上下文；不读取宫头、上升/中天、
+  速度、`Chart::aspects` 或 GMST，不调用星历、不修改 `Chart`、既有
+  主限 API、盘种或界面；
+- 这是两星同时被日周运动推动的 rapt parallel 窄分支，不是赤纬平行/
+  反平行（ADR-0309）、世界平行（Placidus mundane parallel）或
+  Regiomontanus 等体系；不含其他方向点、其他时间键、解释文本、页面或
+  LAP。见 [ADR-0312](adr/0312-western-primary-direction-rapt-parallels.md)。
+
 ### 关系盘（relationship/合盘）
 
 `western::build_relationship_chart(base, partner, options)` 由两张已建
@@ -3638,6 +3676,10 @@ const auto parallels =
 const auto cusp_directions =
     *qizheng::western::primary_directions_to_house_cusps(chart);
 // 固定 120 条（十曜 × 12 宫头）。
+// 主限 Placidian rapt parallel（联合同距）：
+const auto rapt_parallels =
+    *qizheng::western::primary_directions_rapt_parallels(chart);
+// 固定 90 个有序对；promissor 为被推动/应用星，significator 为参照星。
 
 // 太阳出没与行星时（需 Qizheng::Ephemeris 目标）；day_weekday 为起始
 // 日出所在民用星期。
@@ -4084,6 +4126,11 @@ const qizheng::western::Chart marks_a =
     宫头 NaN 报错；
   - `InZodiaco` 忽略十曜黄纬、`InMundo` 报错；错误路径含零速率与缺曜；
   - 真实 DE440s 同样逐条核对。
+- 主限 rapt parallel（ADR-0312）：
+  - 桩盘固定 90 条、顺序；独立按半日弧/子午距/半球对宫/最小与顺行
+    赤经差重算正逆弧、年数与 TDB；
+  - `InZodiaco` 忽略十曜黄纬、`InMundo` 报错；错误路径含零速率与缺曜；
+  - 真实 DE440s 同样逐条独立重算。
 - 重置盘（ADR-0176）：
   - 桩盘以同一时刻、自定义 Equal 宫制与六合容许度、北京地点构建本命，
     换到纽约后核对请求时刻/宫制/容许度保持不变、星体与相位不变，
@@ -5500,16 +5547,16 @@ const qizheng::western::Chart marks_a =
   提供（星体到四角的精确时刻与 `orb_deg` 时间窗，需 `qizheng_ephemeris`）；
   尚未接入盘面或 LAP；仍不包含城市库/名称、地图底图与页面、极区角点
   替代、恒星/虚点/中点时间窗或时区/地形/折射修正；
-- 主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310）：十曜至中天/
+- 主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312）：十曜至中天/
   天底/上升/下降的 in-mundo 与 in-zodiaco（黄道投影）直接/逆向弧，
   以及行星至行星的 Placidus 比例半日弧（正逆交换、90 个有序对、正逆
   弧 [0,180]、支持 InMundo/InZodiaco）与黄道平行/反平行族（等赤纬
   黄道点，十曜两两、正逆弧、InMundo/InZodiaco）以及十曜至十二宫头
-  （四角沿用角点法、八个非角宫头按比例半日弧，固定 120 条），默认
-  1°/年（Ptolemy 键）并可用 Naibod 或自定义速率；尚未接入盘面或 LAP；
-  不包含恒星黄道主限的方向、世界平行（Placidian mundane parallel）/
-  rapt parallel、Regiomontanus 极球法或其他半日弧体系、其他方向点
-  （十二宫头之外）；
+  （四角沿用角点法、八个非角宫头按比例半日弧，固定 120 条）以及
+  Placidian rapt parallel（十曜有序对 90 条、正逆弧），默认 1°/年
+  （Ptolemy 键）并可用 Naibod 或自定义速率；尚未接入盘面或 LAP；
+  不包含恒星黄道主限的方向、世界平行（Placidian mundane parallel）、
+  Regiomontanus 极球法或其他半日弧体系、其他方向点（十二宫头之外）；
 - 凯龙、谷神、智神、婚神、灶神；
 - 月球交点、平/真莉莉丝与平/真近地点已有独立领域 API（ADR-0158、
   ADR-0220），但尚未进入 `Chart`、相位、现有宫位表、盘种页面或 LAP；
@@ -5644,6 +5691,12 @@ const qizheng::western::Chart marks_a =
   与 Heaven Astrolabe 对 rapt parallel 的比例说明；本仓库只采用
   “非角点按比例半日弧”的公开数学关系并应用到宫头黄经（黄纬 0），
   自行实现与验证，不复制其代码、表格或字符串。
+- 主限 Placidian rapt parallel 的“两星同时被日周运动推动、距离与半日弧
+  成比例”以及“半日弧和 : 应用星半日弧 = 两组赤经差 : 第二距离”、
+  分处地平线上下取 `significator` 赤经对宫与逆向相反半日弧/180°−MD/
+  顺行赤经差，参考 Alan Leo《Primary Directions》、Placidus 表与
+  [Heaven Astrolabe: Calculating rapt parallels, Placido method](https://heavenastrolabe.wordpress.com/2010/08/20/calculating-rapt-parallels-placido-method/)；
+  本仓库只采用公开数学关系自行实现，不复制其代码、表格、示例或字符串。
 - Placidus 与整宫制的几何定义按上述半日弧/星座起点公式实现，不复制
   Swiss Ephemeris 或 Moira 的源码、数据或 GPL 资源。
 - Porphyry、Equal、Alcabitius、Campanus、Regiomontanus 的几何定义参考

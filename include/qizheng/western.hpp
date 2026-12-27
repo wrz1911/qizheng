@@ -5767,4 +5767,73 @@ primary_directions_to_house_cusps(
     const Chart& chart,
     const PrimaryDirectionOptions& options = {});
 
+/// 一颗星体（受推星）到另一颗星体（参照星）的 Placidian rapt parallel 弧。
+///
+/// `promissor` 是公开公式中的 “planet applying to the angle”，即被推动
+/// 接近子午圈的星；`significator` 是取作固定参照的星；两者互不相同。
+/// 本结构不是赤纬平行（另见 `primary_directions_zodiacal_parallels`），
+/// 也不是世界平行（mundane parallel）；它按两星半日弧联合运动的
+/// rapt parallel 口径计算：
+/// - 直接弧：取两星各自的当前半天弧 `SA`（地平线上 `DSA = 90° + AD`、
+///   地平线下 `NSA = 90° − AD`）与 `promissor` 到所在半天子午线的
+///   子午距 `MD`；若两星分处地平线上下，先把 `significator` 的赤经移到
+///   对宫；`ΔRA` 为 `promissor` 赤经与该处理后赤经的最小角距，
+///   `secondary = ΔRA × SA_p / (SA_p + SA_s)`，弧为
+///   `|MD_p − secondary|`；
+/// - 逆向弧：`promissor` 取相反半天弧（地平线上用 `NSA`、下方用 `DSA`）
+///   与 `180° − MD_p`；`ΔRA` 取顺行差 `(RA_s − RA_p) mod 360`（不做
+///   对宫调整）；`secondary' = ΔRA × SA'_p / (SA'_p + SA_s)`，弧为
+///   `|(180° − MD_p) − secondary'|`；`significator` 仍用其当前半天弧；
+/// 两条弧均在 `[0,180]`，1e-9° 内视为 0；`direct_years` 非负、
+/// `converse_years` 非正（精确时均为 0），日期按同一时间键映射。
+struct PrimaryDirectionRaptParallel {
+    Body promissor = Body::Sun;
+    Body significator = Body::Moon;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 十曜两两 rapt parallel 主限结果。
+///
+/// `directions` 按 `kBodyOrder` 排列 `promissor`、再按 `kBodyOrder`
+/// 排列 `significator` 并跳过同一星体，固定 90 条；`ramc_deg` 为地方
+/// 视恒星时；`frame` 回显采用的坐标口径。
+struct PrimaryDirectionRaptParallelSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionRaptParallel> directions;
+};
+
+/// 由本命盘求十曜两两之间的 Placidian rapt parallel 主限弧。
+///
+/// 复用 `PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`）。
+/// `options.frame` 决定十曜坐标：`InMundo` 用实际视黄经与视黄纬，
+/// `InZodiaco` 只用视黄经（黄纬视为 0）。`directions` 按 `promissor`
+/// （`kBodyOrder`）、`significator`（`kBodyOrder`，跳过同一星体）排列，
+/// 固定 90 条；每条的 `promissor` 与 `significator` 语义、`SA`/`MD`、
+/// 地平线上下对赤经的对宫处理、逆向弧的相反半天弧与顺行差定义见
+/// `PrimaryDirectionRaptParallel`。要求十曜齐全、本命时刻与地理经度有限、
+/// 地理纬度在 `(-90,90)`、GAST 有限、真黄赤交角在 `(0,90)`；`InMundo`
+/// 需要黄经/黄纬有限且黄纬在 `[-90,90]`；每颗星的 `tan φ tan δ` 须在
+/// `[-1,1]`，天球极、不能升落、半天弧退化或 `MD` 越界时返回错误；
+/// 选项非法、缺曜、非有限坐标或结果溢出同样返回带
+/// `primary directions rapt parallels` 上下文的错误。不读取宫头、本命
+/// 上升/中天、速度、`Chart::aspects` 或 GMST，不调用星历、不修改
+/// `Chart`、既有主限 API、盘种或界面。不包含赤纬平行/反平行
+/// （另见 `primary_directions_zodiacal_parallels`）、世界平行
+/// （Placidian mundane parallel）、Regiomontanus 等其他体系、其他时间键、
+/// 解释文本、页面或 LAP。见
+/// [ADR-0312](../../docs/adr/0312-western-primary-direction-rapt-parallels.md)。
+[[nodiscard]] std::expected<PrimaryDirectionRaptParallelSet, std::string>
+primary_directions_rapt_parallels(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
 }  // namespace qizheng::western
