@@ -825,7 +825,8 @@ ctest --test-dir build-app --output-on-failure
   < 180`，边界按从近到远包含；盘级结果按 `kBodyOrder` 去掉太阳
   （月、水、金、火、木、土、天、海、冥）；不读取黄纬、速度、宫头、
   角度、地点、相位或 GMST，不调用星历、不修改 `Chart`、宫头/相位、
-  盘种、界面或 LAP；不包含交点/莉莉丝、偶然尊贵评分、oriental/
+  盘种或界面；应用太阳附近状态视图与只读 LAP 语义状态由 ADR-0352
+  接入（不改变视觉）；不包含交点/莉莉丝、偶然尊贵评分、oriental/
   occidental、月空亡或页面；桩与真实 DE440s 测试；见
   [ADR-0217](docs/adr/0217-western-solar-proximity.md)；
 - 已实现西洋月空亡：新增 `VoidOfCourseScope`
@@ -1589,6 +1590,18 @@ ctest --test-dir build-app --output-on-failure
   app 测试覆盖逐条/互惠/汇总文本与负 `opposition_deg` 错误；真实 LAP
   读取 28 条接纳与 4 对互惠；见
   [ADR-0351](docs/adr/0351-app-reception-view-lap-state.md)；
+- 已实现应用太阳附近状态视图及 LAP 语义状态：新增
+  `WesternSolarProximityViewModel` 与
+  `make_western_solar_proximity_view_model(chart, options)`
+  （`app/src/western_view_model.hpp/.cpp`，默认
+  `SolarProximityOptions{}`），调用 `solar_proximities(chart, options)`，
+  生成太阳黄经与九曜（月、水、金、火、木、土、天、海、冥）的状态名、
+  黄经与最短角距文本；`WesternViewModel` 追加可选 `solar_proximity`，
+  主程序在本命视图初始与每次重建后填充；LAP 新增只读
+  `state.solar_proximity` 与 `state.solar_proximity_bodies`；不改变页面、
+  盘种、布局、绘制或截图；app 测试覆盖 9 条状态文本/汇总与负
+  `beams_orb_deg` 错误；真实 LAP 读取 9 条太阳附近状态；见
+  [ADR-0352](docs/adr/0352-app-solar-proximity-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3277,7 +3290,8 @@ ctest --test-dir build-app --output-on-failure
 - 西洋古典尊贵已有独立领域 API（ADR-0163）：七古典行星的庙、旺、
   三分、界、十度与陷、弱，三分支持多罗修斯/托勒密体系，界支持埃及/
   托勒密体系；太阳附近状态另有独立领域 API（ADR-0217：日核/焦伤/
-  光束下/无，默认 17′/8°30′/17° 可覆盖）；月空亡另有独立领域 API
+  光束下/无，默认 17′/8°30′/17° 可覆盖；应用太阳附近状态视图与只读
+  LAP 语义状态已由 ADR-0352 接入，不改变视觉）；月空亡另有独立领域 API
   （ADR-0218：传统/现代范围，按当前黄经速度线性推算离开星座前的
   托勒密入相），并由 ADR-0228 追加 Lilly 容许度变体（后 12°、12.5° 应用
   容许度、另一星座首十度；四星座仅作标记）；ADR-0249 再追加
@@ -3486,6 +3500,23 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用太阳附近状态视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口“古典尊贵”节记太阳附近状态已有独立领域 API（ADR-0217）而未
+  接入应用。本轮沿用既有做法只做语义接入：新增
+  `WesternSolarProximityViewModel` 与
+  `make_western_solar_proximity_view_model(chart, options)`（默认
+  `SolarProximityOptions{}`），调用 `solar_proximities(chart, options)`，
+  生成太阳黄经与九曜（月、水、金、火、木、土、天、海、冥）的状态名、
+  黄经与最短角距文本；`WesternViewModel` 追加可选 `solar_proximity`，
+  `main.cpp` 在本命视图初始与每次重建后填充；LAP 新增只读
+  `state.solar_proximity` 与 `state.solar_proximity_bodies`；不改页面、
+  盘种或布局。验证：app 测试以本命盘独立调用 `solar_proximities`，核对
+  `summary`、9 条状态文本与 `bodies_text`、负 `beams_orb_deg` 错误；
+  真实 LAP 读取 `state.solar_proximity`（`太阳 黄经 238.922° · 9 曜 ·
+  日核 0 · 焦伤 2 · 光束下 2 · 无 5`）与 `state.solar_proximity_bodies`
+  （9 条，首条 `月亮 焦伤 黄经 246.701° 距日 7.779°`），启动到读取约
+  7.85 秒。见
+  [ADR-0352](docs/adr/0352-app-solar-proximity-view-lap-state.md)。
 - **应用古典行星接纳视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口“接纳”节记“尚未接入 `Chart`、现有相位表、盘面或 LAP”（领域 API
   由 ADR-0166 提供）。本轮沿用既有做法只做语义接入：新增

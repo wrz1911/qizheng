@@ -1863,6 +1863,15 @@ node_model)`（默认 `NodeModel::TrueNode`），生成 6 个日月虚点（北�
 写入 `WesternViewModel::receptions`，只供只读 LAP 语义状态与测试使用，
 不改变页面、盘种或布局；不含外行星、交点、上升/中天接纳、评分、入相/
 出相或页面；
+`make_western_solar_proximity_view_model` 以默认
+`SolarProximityOptions{}`（日核 17′、焦伤 8°30′、光束下 17°）调用
+`solar_proximities(chart, options)`，生成太阳黄经与九曜（月、水、金、
+火、木、土、天、海、冥）的状态名、黄经与最短角距文本；`summary` 如
+`太阳 黄经 238.922° · 9 曜 · 日核 0 · 焦伤 2 · 光束下 2 · 无 5`，
+`bodies` 如 `月亮 焦伤 黄经 246.701° 距日 7.779°`；主程序在本命视图
+初始构建与每次重建后写入 `WesternViewModel::solar_proximity`，只供只读
+LAP 语义状态与测试使用，不改变页面、盘种或布局；不含交点、莉莉丝、
+其他虚点、尊贵评分或页面；
 `make_western_planetary_hours_view_model` 以默认 `SolarTimesOptions`
 （日出/日落高度 -0.8333°）先调用 `solar_day_times`，并按日出时刻的
 UT1 民用日期确定星期（未接入时区/DST），再调用
@@ -2267,6 +2276,11 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   返回错误；真实 LAP 读取 `state.receptions`（`夜盘 · 接纳 28 条 · 互惠
   4 对`）、`state.receptions_list`（28 条，首条 `太阳 接纳 金星 十度`）与
   `state.mutual_receptions`（4 对，如 `太阳 ↔ 金星`）；
+- 同一测试以本命盘独立调用 `solar_proximities` 核对太阳附近状态视图：
+  `summary`（太阳黄经与四类计数）、9 条状态文本与 `bodies_text`；负
+  `beams_orb_deg` 返回错误；真实 LAP 读取 `state.solar_proximity`（日核 0、
+  焦伤 2、光束下 2、无 5）与 `state.solar_proximity_bodies`（9 条，首条
+  `月亮 焦伤 黄经 246.701° 距日 7.779°`）；
 - 同一测试以桩 provider 核对太阳出没与 24 行星时视图：独立调用
   `solar_day_times` 与 `planetary_hours`（星期取日出 UT1 日期）核对
   `summary`、24 条逐条文本与 `hours_text`；极区纬度 90° 返回错误；真实

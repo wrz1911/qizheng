@@ -303,6 +303,19 @@ struct WesternReceptionViewModel {
     std::string mutual_text;
 };
 
+/// 应用太阳附近状态（combustion）语义视图。
+///
+/// `summary` 含太阳黄经与四种状态计数，如
+/// `太阳 黄经 238.922° · 9 曜 · 日核 0 · 焦伤 2 · 光束下 2 · 无 5`；`bodies`
+/// 按 `kBodyOrder` 去掉太阳顺序（月、水、金、火、木、土、天、海、冥）保存
+/// 每条 `月亮 焦伤 黄经 246.701° 距日 7.779°`（星体中文名、状态名、黄经与
+/// 最短角距三位小数）；`bodies_text` 以 ` · ` 连接。
+struct WesternSolarProximityViewModel {
+    std::string summary;
+    std::vector<std::string> bodies;
+    std::string bodies_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -736,6 +749,8 @@ struct WesternViewModel {
     std::optional<WesternRiseSetViewModel> rise_set;
     /// 古典行星接纳语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternReceptionViewModel> receptions;
+    /// 太阳附近状态语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternSolarProximityViewModel> solar_proximity;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -1097,6 +1112,19 @@ make_western_auxiliary_point_view_model(
 make_western_reception_view_model(
     const western::Chart& chart,
     const western::ReceptionOptions& options = {});
+
+/// 由已建本命盘构建太阳附近状态语义视图。
+///
+/// 以 `options`（默认 `SolarProximityOptions{}`：日核 17′、焦伤 8°30′、
+/// 光束下 17°）调用 `solar_proximities(chart, options)`，生成太阳黄经与
+/// 九曜（月、水、金、火、木、土、天、海、冥）的状态名、黄经与最短角距
+/// 文本；计算失败时返回带 `solar proximity view` 上下文的错误。不依赖
+/// 星历 provider、不修改 `Chart`、不改变界面视觉或既有视图字段；不含
+/// 交点、莉莉丝、其他虚点、尊贵评分或页面。
+[[nodiscard]] std::expected<WesternSolarProximityViewModel, std::string>
+make_western_solar_proximity_view_model(
+    const western::Chart& chart,
+    const western::SolarProximityOptions& options = {});
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///

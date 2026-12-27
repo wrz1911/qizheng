@@ -1,6 +1,7 @@
 #include "western_view_model.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -3229,6 +3230,66 @@ make_western_reception_view_model(
             view.mutual_text += " · ";
         }
         view.mutual_text += view.mutual[index];
+    }
+    return view;
+}
+
+std::expected<WesternSolarProximityViewModel, std::string>
+make_western_solar_proximity_view_model(
+    const western::Chart& chart,
+    const western::SolarProximityOptions& options) {
+    const auto set =
+        western::solar_proximities(chart, options);
+    if (!set) {
+        return std::unexpected(
+            "solar proximity view: " + set.error());
+    }
+    const auto body_text =
+        [](Body body) -> std::string {
+            const auto found = std::find(
+                western::kBodyOrder.begin(),
+                western::kBodyOrder.end(), body);
+            if (found == western::kBodyOrder.end()) {
+                return {};
+            }
+            return std::string{
+                kBodyNames[static_cast<std::size_t>(
+                    found - western::kBodyOrder.begin())]};
+        };
+    WesternSolarProximityViewModel view;
+    std::array<std::size_t, 4> counts{};
+    view.bodies.reserve(set->bodies.size());
+    for (const auto& item : set->bodies) {
+        const auto kind_index =
+            static_cast<std::size_t>(item.kind);
+        if (kind_index < counts.size()) {
+            ++counts[kind_index];
+        }
+        std::string text{
+            body_text(item.body)};
+        text += ' ';
+        text += western::solar_proximity_kind_name(
+            item.kind);
+        text += " 黄经 " +
+                fixed(item.longitude_deg, 3) +
+                "° 距日 " +
+                fixed(item.separation_deg, 3) + "°";
+        view.bodies.push_back(std::move(text));
+    }
+    view.summary =
+        "太阳 黄经 " +
+        fixed(set->sun_longitude_deg, 3) +
+        "° · 9 曜 · 日核 " +
+        std::to_string(counts[0]) + " · 焦伤 " +
+        std::to_string(counts[1]) + " · 光束下 " +
+        std::to_string(counts[2]) + " · 无 " +
+        std::to_string(counts[3]);
+    for (std::size_t index = 0;
+         index < view.bodies.size(); ++index) {
+        if (index != 0) {
+            view.bodies_text += " · ";
+        }
+        view.bodies_text += view.bodies[index];
     }
     return view;
 }

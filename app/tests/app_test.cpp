@@ -4037,6 +4037,111 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::solar_proximities(chart);
+        const auto view =
+            qizheng::app::
+                make_western_solar_proximity_view_model(
+                    chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        if (!set || !view) {
+            std::fprintf(
+                stderr, "solar proximity view: %s\n",
+                !view ? view.error().c_str()
+                      : set.error().c_str());
+            ++failures;
+        } else {
+            constexpr std::array<std::string_view,
+                qizheng::western::kBodyCount>
+                kNames = {
+                    "太阳", "月亮", "水星", "金星",
+                    "火星", "木星", "土星", "天王星",
+                    "海王星", "冥王星"};
+            std::array<std::size_t, 4> counts{};
+            std::vector<std::string> expected;
+            for (const auto& item : set->bodies) {
+                const auto found = std::find(
+                    qizheng::western::kBodyOrder.begin(),
+                    qizheng::western::kBodyOrder.end(),
+                    item.body);
+                if (found ==
+                    qizheng::western::kBodyOrder.end()) {
+                    std::puts(
+                        "solar proximity body order mismatch");
+                    ++failures;
+                    continue;
+                }
+                const auto name = std::string{
+                    kNames[static_cast<std::size_t>(
+                        found -
+                        qizheng::western::kBodyOrder
+                            .begin())]};
+                ++counts[static_cast<std::size_t>(
+                    item.kind)];
+                expected.push_back(
+                    name + " " +
+                    std::string{
+                        qizheng::western::
+                            solar_proximity_kind_name(
+                                item.kind)} +
+                    " 黄经 " +
+                    fixed3(item.longitude_deg) +
+                    "° 距日 " +
+                    fixed3(item.separation_deg) + "°");
+            }
+            if (view->bodies != expected) {
+                std::puts(
+                    "solar proximity bodies mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->bodies_text != expected_text) {
+                std::puts(
+                    "solar proximity join mismatch");
+                ++failures;
+            }
+            const std::string expected_summary =
+                "太阳 黄经 " +
+                fixed3(set->sun_longitude_deg) +
+                "° · 9 曜 · 日核 " +
+                std::to_string(counts[0]) +
+                " · 焦伤 " +
+                std::to_string(counts[1]) +
+                " · 光束下 " +
+                std::to_string(counts[2]) +
+                " · 无 " +
+                std::to_string(counts[3]);
+            if (view->summary != expected_summary) {
+                std::puts(
+                    "solar proximity summary mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::SolarProximityOptions
+            bad_options;
+        bad_options.beams_orb_deg = -1.0;
+        if (qizheng::app::
+                make_western_solar_proximity_view_model(
+                    chart, bad_options)) {
+            std::puts(
+                "solar proximity view accepted invalid orb");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

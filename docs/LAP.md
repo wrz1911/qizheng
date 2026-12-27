@@ -283,6 +283,8 @@ host 的 grant 提供：
 | `state.receptions` | 古典行星接纳摘要（`昼盘/夜盘 · 接纳 N 条 · 互惠 M 对`）；视图不可用时为空 |
 | `state.receptions_list` | 有向接纳（`接收者 接纳 被接收者 尊贵类别`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.mutual_receptions` | 互惠接纳对（`first ↔ second`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.solar_proximity` | 太阳附近状态摘要（`太阳 黄经 …° · 9 曜 · 日核 N · 焦伤 N · 光束下 N · 无 N`）；视图不可用时为空 |
+| `state.solar_proximity_bodies` | 九曜太阳附近状态（`星体中文名 日核/焦伤/光束下/无 黄经 …° 距日 …°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.planetary_hours` | 太阳出没与行星时摘要（地点、日出/日落/下一次日出/上中天 UT1、星期与日主、当前行星时）；视图不可用时为空 |
 | `state.planetary_hours_list` | 24 行星时（`第01时 昼 木星 …–… UT1`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.lunar_phases` | 月相时刻摘要（`窗口 UT1 起–止 UT1 · N 条月相时刻`）；视图不可用时为空 |
@@ -590,6 +592,15 @@ node_model)`（默认 `NodeModel::TrueNode`），生成 6 个日月虚点的名�
 为 28 条（首条 `太阳 接纳 金星 十度`）；`state.mutual_receptions` 为
 `太阳 ↔ 金星 · 月亮 ↔ 木星 · 水星 ↔ 金星 · 火星 ↔ 木星`。只读；本命视图
 缺失或计算失败时为空；不改变页面、盘种或视觉。
+
+`state.solar_proximity` 对应应用太阳附近状态语义视图：以默认
+`SolarProximityOptions{}`（日核 17′、焦伤 8°30′、光束下 17°）调用
+`solar_proximities(chart, options)`，生成太阳黄经与九曜（月、水、金、
+火、木、土、天、海、冥）的状态名、黄经与最短角距文本。摘要如
+`太阳 黄经 238.922° · 9 曜 · 日核 0 · 焦伤 2 · 光束下 2 · 无 5`；
+`state.solar_proximity_bodies` 为 9 条（首条 `月亮 焦伤 黄经
+246.701° 距日 7.779°`）。只读；本命视图缺失或计算失败时为空；不改变
+页面、盘种或视觉。
 
 `state.planetary_hours` 对应应用太阳出没与 24 行星时语义视图：以默认
 `SolarTimesOptions`（日出/日落高度 -0.8333°）调用 `solar_day_times`，

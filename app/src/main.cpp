@@ -2075,6 +2075,17 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->receptions
                               ->mutual_text
                         : std::string{}));
+    add_state("state.solar_proximity", "太阳附近状态",
+              store(views.western != nullptr &&
+                            views.western->solar_proximity
+                        ? views.western->solar_proximity->summary
+                        : std::string{}));
+    add_state("state.solar_proximity_bodies", "太阳附近状态列表",
+              store(views.western != nullptr &&
+                            views.western->solar_proximity
+                        ? views.western->solar_proximity
+                              ->bodies_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -3472,6 +3483,18 @@ int main(int argc, char** argv) {
             western_result->receptions =
                 std::move(*receptions);
         }
+        const auto solar_proximity =
+            qizheng::app::
+                make_western_solar_proximity_view_model(
+                    western_result->chart);
+        if (!solar_proximity) {
+            std::fprintf(stderr,
+                         "太阳附近状态视图失败: %s\n",
+                         solar_proximity.error().c_str());
+        } else {
+            western_result->solar_proximity =
+                std::move(*solar_proximity);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -4209,6 +4232,19 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->receptions =
                     std::move(*receptions);
+            }
+            const auto solar_proximity =
+                qizheng::app::
+                    make_western_solar_proximity_view_model(
+                        next_western_result->chart);
+            if (!solar_proximity) {
+                std::fprintf(
+                    stderr,
+                    "太阳附近状态视图失败: %s\n",
+                    solar_proximity.error().c_str());
+            } else {
+                next_western_result->solar_proximity =
+                    std::move(*solar_proximity);
             }
             const auto fixed_stars =
                 qizheng::app::
