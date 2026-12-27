@@ -3577,6 +3577,63 @@ make_western_fixed_star_aspect_view_model(
     return view;
 }
 
+std::expected<WesternPhasedAspectViewModel, std::string>
+make_western_phased_aspect_view_model(
+    const western::Chart& chart,
+    const western::PhasedAspectOptions& options) {
+    const auto set =
+        western::phased_aspects(chart, options);
+    if (!set) {
+        return std::unexpected(
+            "phased aspect view: " + set.error());
+    }
+    const auto body_text =
+        [](Body body) -> std::string {
+        const auto found = std::find(
+            western::kBodyOrder.begin(),
+            western::kBodyOrder.end(), body);
+        if (found == western::kBodyOrder.end()) {
+            return {};
+        }
+        return std::string{
+            kBodyNames[static_cast<std::size_t>(
+                found - western::kBodyOrder.begin())]};
+    };
+    WesternPhasedAspectViewModel view;
+    view.aspects.reserve(set->aspects.size());
+    for (const auto& aspect : set->aspects) {
+        std::string text{body_text(aspect.first)};
+        text += ' ';
+        text += western::aspect_name(aspect.kind);
+        text += ' ';
+        text += body_text(aspect.second);
+        text += ' ';
+        text += western::aspect_application_name(
+            aspect.application);
+        text += " 分离 " +
+                fixed(aspect.separation_deg, 3) +
+                "°";
+        text += " 偏差 " +
+                fixed(aspect.orb_deg, 3) + "°";
+        text += " 容许 " +
+                fixed(aspect.allowed_orb_deg, 3) +
+                "°";
+        view.aspects.push_back(std::move(text));
+    }
+    view.summary =
+        "十曜 · 星体容许度 · " +
+        std::to_string(view.aspects.size()) +
+        " 条入相出相相位";
+    for (std::size_t index = 0;
+         index < view.aspects.size(); ++index) {
+        if (index != 0) {
+            view.aspects_text += " · ";
+        }
+        view.aspects_text += view.aspects[index];
+    }
+    return view;
+}
+
 std::expected<WesternFixedStarPhasedAspectViewModel, std::string>
 make_western_fixed_star_phased_aspect_view_model(
     const EphemerisProvider& provider,

@@ -2884,6 +2884,18 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->fixed_star_aspects
                               ->aspects_text
                         : std::string{}));
+    add_state("state.phased_aspects", "星体容许度入相出相",
+              store(views.western != nullptr &&
+                            views.western->phased_aspects
+                        ? views.western->phased_aspects
+                              ->summary
+                        : std::string{}));
+    add_state("state.phased_aspects_list", "星体容许度入相出相列表",
+              store(views.western != nullptr &&
+                            views.western->phased_aspects
+                        ? views.western->phased_aspects
+                              ->aspects_text
+                        : std::string{}));
     add_state("state.fixed_star_phased_aspects", "固定恒星入相出相",
               store(views.western != nullptr &&
                             views.western->fixed_star_phased_aspects
@@ -4986,6 +4998,19 @@ int main(int argc, char** argv) {
             western_result->fixed_star_phased_aspects =
                 std::move(*fixed_star_phased_aspects);
         }
+        auto phased_aspects =
+            qizheng::app::
+                make_western_phased_aspect_view_model(
+                    western_result->chart);
+        if (!phased_aspects) {
+            std::fprintf(
+                stderr,
+                "星体容许度相位视图失败: %s\n",
+                phased_aspects.error().c_str());
+        } else {
+            western_result->phased_aspects =
+                std::move(*phased_aspects);
+        }
         const auto fixed_star_contacts =
             qizheng::app::
                 make_western_fixed_star_contact_view_model(
@@ -6470,6 +6495,19 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->fixed_star_phased_aspects =
                     std::move(*fixed_star_phased_aspects);
+            }
+            auto phased_aspects =
+                qizheng::app::
+                    make_western_phased_aspect_view_model(
+                        next_western_result->chart);
+            if (!phased_aspects) {
+                std::fprintf(
+                    stderr,
+                    "星体容许度相位视图失败: %s\n",
+                    phased_aspects.error().c_str());
+            } else {
+                next_western_result->phased_aspects =
+                    std::move(*phased_aspects);
             }
             const auto fixed_star_contacts =
                 qizheng::app::

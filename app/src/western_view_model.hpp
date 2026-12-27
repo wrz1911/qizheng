@@ -181,6 +181,19 @@ struct WesternFixedStarAspectViewModel {
     std::string aspects_text;
 };
 
+/// 应用星体容许度与入相/出相语义视图。
+///
+/// `summary` 为 `十曜 · 星体容许度 · N 条入相出相相位`；`aspects` 按领域
+/// `phased_aspects` 顺序（`first < second` 的 `kBodyOrder`）保存每条
+/// `太阳 合相 月亮 出相 分离 118.054° 偏差 2.000° 容许 13.500°`
+/// （第一星体中文名、相位中文名、第二星体中文名、入相/出相/无、实际
+/// 角距、偏差与容许度上限三位小数）；`aspects_text` 以 ` · ` 连接。
+struct WesternPhasedAspectViewModel {
+    std::string summary;
+    std::vector<std::string> aspects;
+    std::string aspects_text;
+};
+
 /// 应用固定恒星与十曜入相/出相语义视图。
 ///
 /// `summary` 为 `60 颗固定恒星 · 10 星体 · 188 条入相出相相位`；`aspects`
@@ -1363,6 +1376,8 @@ struct WesternViewModel {
     std::optional<WesternFixedStarViewModel> fixed_stars;
     /// 固定恒星黄经相位语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternFixedStarAspectViewModel> fixed_star_aspects;
+    /// 星体容许度与入相/出相语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternPhasedAspectViewModel> phased_aspects;
     /// 固定恒星与十曜入相/出相语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternFixedStarPhasedAspectViewModel>
         fixed_star_phased_aspects;
@@ -1637,6 +1652,23 @@ make_western_fixed_star_aspect_view_model(
     const EphemerisProvider& provider,
     const western::Chart& chart,
     const western::FixedStarAspectOptions& options = {});
+
+/// 由本命盘构建星体容许度与入相/出相语义视图。
+///
+/// 调用 `phased_aspects(chart, options)`（`options` 默认
+/// `PhasedAspectOptions`：Lilly 七政容许度 `{15,12,7,7,8,9,9,0,0,0}`
+/// 与 `Moiety` 组合；三王默认 0 不参与），对每对 `first < second` 的
+/// `kBodyOrder` 星体取五大主相位中误差最小者并给出入相/出相判定；生成
+/// `summary` 与逐条文本（第一星体中文名、相位中文名、第二星体中文名、
+/// 入相/出相/无、实际角距、偏差与容许度上限三位小数）；
+/// `aspects_text` 以 ` · ` 连接。计算失败时返回带
+/// `phased aspect view` 上下文的错误；不调用星历、不依赖上升/中天、
+/// 宫头、黄纬或地点；不修改 `Chart`、不改变界面视觉或既有视图字段；
+/// 不含次相位星体容许度、按相位分层容许度、orb 等级或页面。
+[[nodiscard]] std::expected<WesternPhasedAspectViewModel, std::string>
+make_western_phased_aspect_view_model(
+    const western::Chart& chart,
+    const western::PhasedAspectOptions& options = {});
 
 /// 由星历 provider 与本命盘构建固定恒星与十曜入相/出相语义视图。
 ///

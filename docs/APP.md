@@ -1705,6 +1705,18 @@ options)`，生成英文常用名与日期真黄道/真赤道视位置文本（�
 `WesternViewModel::fixed_star_aspects`，只供只读 LAP 语义状态与测试
 使用，不改变页面、盘种或布局；不含入相/出相、合相接触、恒星之间
 相位或页面；
+`make_western_phased_aspect_view_model(chart, options)` 以默认
+`PhasedAspectOptions`（Lilly 七政容许度 `{15,12,7,7,8,9,9,0,0,0}` 与
+`Moiety`；三王默认 0 不参与）调用 `phased_aspects(chart, options)`，
+对每对 `first < second` 的 `kBodyOrder` 星体取五大主相位中误差最小者并
+给出入相/出相判定；`summary` 如 `十曜 · 星体容许度 · 11 条入相出相相位`，
+`aspects` 如 `太阳 合相 月亮 出相 分离 7.779° 偏差 7.779° 容许
+13.500°`（第一星体中文名、相位中文名、第二星体中文名、入相/出相/无、
+实际角距、偏差与容许度上限三位小数），`aspects_text` 以 ` · ` 连接；
+主程序在本命视图初始构建与每次重建后写入
+`WesternViewModel::phased_aspects`，只供只读 LAP 语义状态与测试使用，
+不改变页面、盘种或布局；不含次相位星体容许度、按相位分层容许度、
+orb 等级或页面；
 `make_western_fixed_star_phased_aspect_view_model` 以默认
 `FixedStarPhasedAspectOptions`（默认 `AspectOrbs` 五项主相位容许度）
 调用 `fixed_star_phased_aspects(provider, chart, options)`，对 60 颗
@@ -2692,6 +2704,17 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   `state.fixed_star_aspects`（229 条，60 颗固定恒星 × 12 锚点）与
   `state.fixed_star_aspects_list`（首条 `Achernar 拱相 金星 分离
   118.054° 容许 1.946°`）；
+- 同一测试核对星体容许度与入相/出相视图：以测试本命盘独立调用
+  `phased_aspects(chart)`（默认 Lilly 七政容许度、`Moiety`；三王默认 0
+  不参与），按第一/第二星体中文名、相位中文名、入相/出相/无与三位小数
+  独立拼装逐条文本，核对 `aspects`、`aspects_text` 与 `summary`（`十曜 ·
+  星体容许度 · N 条入相出相相位`），且默认文本不含天王星/海王星/冥王星；
+  `Sum` 组合选项下条数与摘要同直接领域结果；非有限黄经返回错误；真实
+  LAP 读取 `state.phased_aspects`（`十曜 · 星体容许度 · 11 条入相出相
+  相位`）与 `state.phased_aspects_list`（首条 `太阳 合相 月亮 出相 分离
+  7.779° 偏差 7.779° 容许 13.500°`），通过时间面板把星盘时刻改为
+  2025-12-01 12:00:00 后列表更新（首条 `太阳 拱相 月亮 出相 分离
+  131.137° 偏差 11.137° 容许 13.500°`）；
 - 同一测试以桩 provider 核对固定恒星与十曜入相/出相视图：独立调用
   `fixed_star_phased_aspects` 核对 `summary`、逐条文本与 `aspects_text`；
   `conjunction_deg = -1.0` 的非法选项返回错误；真实 LAP 读取

@@ -248,6 +248,8 @@ host 的 grant 提供：
 | `state.fixed_stars` | 本命 60 颗固定恒星视位置（`N 颗固定恒星：英文名 黄经 …° 黄纬 …° 赤经 …° 赤纬 …°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.fixed_star_aspects` | 固定恒星黄经相位摘要（`60 颗固定恒星 · 12 锚点 · N 条黄经相位`）；视图不可用时为空 |
 | `state.fixed_star_aspects_list` | 固定恒星黄经相位（`恒星英文名 相位中文名 锚点中文名 分离 …° 容许 …°`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.phased_aspects` | 星体容许度与入相/出相摘要（`十曜 · 星体容许度 · N 条入相出相相位`）；视图不可用时为空 |
+| `state.phased_aspects_list` | 星体容许度与入相/出相（`第一星体中文名 相位中文名 第二星体中文名 入相/出相/无 分离 …° 偏差 …° 容许 …°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.fixed_star_phased_aspects` | 固定恒星与十曜入相/出相摘要（`60 颗固定恒星 · 10 星体 · N 条入相出相相位`）；视图不可用时为空 |
 | `state.fixed_star_phased_aspects_list` | 固定恒星与十曜入相/出相（`恒星英文名 相位中文名 星体中文名 入相/出相/无 分离 …° 容许 …°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.fixed_star_contacts` | 固定恒星合相接触摘要（`60 颗固定恒星 · 12 锚点 · 容许 …° · N 条合相接触`）；视图不可用时为空 |
@@ -546,6 +548,15 @@ UT1 … · 推运 UT1 … · 年龄 … 年`；目标留空时末尾还有 `说�
 `state.fixed_star_aspects_list` 为 229 条（首条 `Achernar 拱相 金星
 分离 118.054° 容许 1.946°`）。只读；本命视图缺失或计算失败时为空；
 不改变页面、盘种或视觉。
+
+`state.phased_aspects` 对应应用星体容许度与入相/出相语义视图：以默认
+`PhasedAspectOptions`（Lilly 七政容许度 `{15,12,7,7,8,9,9,0,0,0}`、
+`Moiety`；三王默认 0 不参与）调用 `phased_aspects(chart, options)`；
+格式如 `十曜 · 星体容许度 · 11 条入相出相相位`；
+`state.phased_aspects_list` 首条 `太阳 合相 月亮 出相 分离 7.779° 偏差
+7.779° 容许 13.500°`（第一星体中文名、相位中文名、第二星体中文名、入相/
+出相/无、实际角距、偏差与容许度上限）。只读；本命视图缺失或计算失败
+时为空；不改变页面、盘种或视觉。
 
 `state.fixed_star_phased_aspects` 对应应用固定恒星与十曜入相/出相语义
 视图：以默认 `FixedStarPhasedAspectOptions`（默认 `AspectOrbs` 五项

@@ -11733,6 +11733,142 @@ int main() {
         }
     }
     {
+        const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::phased_aspects(chart);
+        const auto view =
+            qizheng::app::
+                make_western_phased_aspect_view_model(
+                    chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        const std::array<std::string, 10> body_names{
+            "太阳", "月亮", "水星", "金星", "火星",
+            "木星", "土星", "天王星", "海王星",
+            "冥王星"};
+        const auto body_text =
+            [&](qizheng::Body body) -> std::string {
+            const auto found = std::find(
+                qizheng::western::kBodyOrder.begin(),
+                qizheng::western::kBodyOrder.end(),
+                body);
+            if (found ==
+                qizheng::western::kBodyOrder.end()) {
+                return {};
+            }
+            return body_names[static_cast<std::size_t>(
+                found -
+                qizheng::western::kBodyOrder.begin())];
+        };
+        if (!set || !view) {
+            std::puts(
+                "phased aspect view failed");
+            ++failures;
+        } else {
+            if (view->aspects.size() !=
+                    set->aspects.size() ||
+                view->summary !=
+                    "十曜 · 星体容许度 · " +
+                        std::to_string(
+                            set->aspects.size()) +
+                        " 条入相出相相位") {
+                std::puts(
+                    "phased aspect view count/summary mismatch");
+                ++failures;
+            }
+            std::string expected;
+            for (std::size_t index = 0;
+                 index < set->aspects.size();
+                 ++index) {
+                const auto& aspect =
+                    set->aspects[index];
+                std::string text{
+                    body_text(aspect.first)};
+                text += ' ';
+                text += qizheng::western::aspect_name(
+                    aspect.kind);
+                text += ' ';
+                text += body_text(aspect.second);
+                text += ' ';
+                text +=
+                    qizheng::western::
+                        aspect_application_name(
+                            aspect.application);
+                text += " 分离 " +
+                        fixed3(
+                            aspect.separation_deg) +
+                        "°";
+                text += " 偏差 " +
+                        fixed3(aspect.orb_deg) +
+                        "°";
+                text += " 容许 " +
+                        fixed3(
+                            aspect.allowed_orb_deg) +
+                        "°";
+                if (index != 0) {
+                    expected += " · ";
+                }
+                expected += text;
+                if (index < view->aspects.size() &&
+                    view->aspects[index] != text) {
+                    std::puts(
+                        "phased aspect row text mismatch");
+                    ++failures;
+                }
+            }
+            if (view->aspects_text != expected) {
+                std::puts(
+                    "phased aspect text mismatch");
+                ++failures;
+            }
+            if (view->aspects_text.find("天王星") !=
+                    std::string::npos ||
+                view->aspects_text.find("海王星") !=
+                    std::string::npos ||
+                view->aspects_text.find("冥王星") !=
+                    std::string::npos) {
+                std::puts(
+                    "phased aspect default included outer planets");
+                ++failures;
+            }
+        }
+        qizheng::western::PhasedAspectOptions sum_options;
+        sum_options.combination =
+            qizheng::western::OrbCombination::Sum;
+        const auto sum_set =
+            qizheng::western::phased_aspects(
+                chart, sum_options);
+        const auto sum_view =
+            qizheng::app::
+                make_western_phased_aspect_view_model(
+                    chart, sum_options);
+        if (!sum_set || !sum_view ||
+            sum_view->aspects.size() !=
+                sum_set->aspects.size() ||
+            sum_view->summary.find(
+                std::to_string(sum_set->aspects.size()) +
+                " 条入相出相相位") ==
+                std::string::npos) {
+            std::puts(
+                "phased aspect sum view mismatch");
+            ++failures;
+        }
+        auto bad_chart = chart;
+        bad_chart.bodies[0].ecliptic.longitude_deg =
+            std::nan("");
+        if (qizheng::app::
+                make_western_phased_aspect_view_model(
+                    bad_chart)) {
+            std::puts(
+                "phased aspect view accepted non-finite longitude");
+            ++failures;
+        }
+    }
+    {
         const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
         const qizheng::app::PageViewport viewport =
             qizheng::app::fit_page_viewport(area.width, area.height);

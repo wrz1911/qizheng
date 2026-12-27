@@ -704,8 +704,9 @@ ctest --test-dir build-app --output-on-failure
   `{15,12,7,7,8,9,9,0,0,0}`，按星体 moiety（默认）或 sum 组合五大
   主相位，依双方当前速度判入相/出相；不读取 `Chart::aspects`、不要求
   宫头/黄纬/角度/地点，不调用星历、不修改 `Chart`、既有相位表、盘种、
-  界面或 LAP；不包含次相位星体容许度、按相位分层、orb 等级、三王默认
-  容许度或页面；见
+  界面或 LAP；应用星体容许度与入相/出相视图与只读 LAP 语义状态由
+  ADR-0403 接入（不改变视觉）；不包含次相位星体容许度、按相位分层、
+  orb 等级、三王默认容许度或页面；见
   [ADR-0200](docs/adr/0200-western-phased-aspects-body-orbs.md)；
 - 已实现西洋占星地理线领域：新增 `AstrocartographyLineKind`、
   `astrocartography_line_kind_name`、`AstrocartographyOptions`、
@@ -2272,6 +2273,21 @@ ctest --test-dir build-app --output-on-failure
   20°08′`、`中天 本命 双子 2°19′ · 重置 双子 21°02′`，默认启动重置地点
   0°/0° 且上升/中天与本命相同；见
   [ADR-0402](docs/adr/0402-app-relocation-chart-view-lap-state.md)；
+- 已实现应用星体容许度与入相/出相视图及 LAP 语义状态：新增
+  `WesternPhasedAspectViewModel`（`summary`/`aspects`/`aspects_text`）与
+  `make_western_phased_aspect_view_model(chart, options = {})`，以默认
+  `PhasedAspectOptions`（Lilly 七政容许度 `{15,12,7,7,8,9,9,0,0,0}`、
+  `Moiety`；三王默认 0 不参与）调用 `phased_aspects(chart, options)`，
+  逐条生成 `第一星体中文名 相位中文名 第二星体中文名 入相/出相/无 分离
+  …° 偏差 …° 容许 …°`，`summary` 如 `十曜 · 星体容许度 · 11 条入相出相
+  相位`；`WesternViewModel` 追加可选 `phased_aspects`，主程序在本命视图
+  初始与每次重建后填充；LAP 新增只读 `state.phased_aspects` 与
+  `state.phased_aspects_list`；不改变页面、盘种、布局、绘制或截图；app
+  测试核对逐条文本/摘要、默认不含三王、`Sum` 选项与非有限黄经错误；
+  真实 LAP 初始 11 条（首条 `太阳 合相 月亮 出相 分离 7.779° 偏差
+  7.779° 容许 13.500°`），星盘时刻改为 2025-12-01 12:00:00 后首条
+  `太阳 拱相 月亮 出相 分离 131.137° 偏差 11.137° 容许 13.500°`；见
+  [ADR-0403](docs/adr/0403-app-phased-aspects-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -4251,6 +4267,26 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用星体容许度与入相/出相视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口第 2.1 节“相位”已有 `phased_aspects` 领域 API（ADR-0200）而未接入
+  应用视图或 LAP。本轮新增 `WesternPhasedAspectViewModel` 与
+  `make_western_phased_aspect_view_model(chart, options = {})`，以默认
+  `PhasedAspectOptions`（Lilly 七政容许度、`Moiety`；三王默认 0 不参与）
+  调用 `phased_aspects(chart, options)`，逐条生成 `第一星体中文名 相位
+  中文名 第二星体中文名 入相/出相/无 分离 …° 偏差 …° 容许 …°`，`summary`
+  为 `十曜 · 星体容许度 · N 条入相出相相位`；`WesternViewModel` 追加可选
+  `phased_aspects`，主程序在本命视图初始与每次重建后填充；LAP 新增只读
+  `state.phased_aspects` 与 `state.phased_aspects_list`；不改页面、盘种或
+  布局。验证：app 测试以测试本命盘独立调用 `phased_aspects(chart)`，按
+  星体中文名、相位中文名与三位小数拼装逐条文本，核对 `aspects`、
+  `aspects_text` 与 `summary`，默认文本不含三王；`Sum` 组合选项下条数与
+  摘要同领域；非有限黄经返回错误；真实 LAP 初始
+  `state.phased_aspects` 为 `十曜 · 星体容许度 · 11 条入相出相相位`、首条
+  `太阳 合相 月亮 出相 分离 7.779° 偏差 7.779° 容许 13.500°`，通过
+  时间面板把星盘时刻改为 2025-12-01 12:00:00 后列表更新（首条 `太阳
+  拱相 月亮 出相 分离 131.137° 偏差 11.137° 容许 13.500°`）；启动到
+  读取约 8.16 秒。见
+  [ADR-0403](docs/adr/0403-app-phased-aspects-view-lap-state.md)。
 - **应用重置盘视图及 LAP 语义状态（2026-12-28，已实现）**：缺口第 13 域
   “重置盘”已有重置盘领域 API（ADR-0176）而未接入应用视图或 LAP。本轮新增
   `WesternViewModel::relocation_rows` 与
