@@ -765,28 +765,38 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   之和等于节点主周期年数）。公开资料未唯一规定节点在九位子周期中
   的轮转位置，本实现明确沿用本命主序列的节点位置；这是项目约定，
   不声称是所有 AB 资料的唯一版本；
+- `FirdariaOptions::max_level` 接受 1..3：1 只返回主周期（不生成 L2）、
+  2（默认）生成 L2 子周期、3 为每个 L2 再生成第三层 `children`。第三层
+  规则：`Equal` 把所有 L2（含节点主周期细分出的 L2）从该 L2 主星起沿
+  迦勒底顺序分成七个等长子周期；`AbProportional` 把每个 L2 按本命九位
+  主序列从该 L2 主星起循环、以各参与者法达年数 / 75 的比例分成九个子
+  周期；首段起点对齐父 L2 起点、末段终点对齐父 L2 终点，年龄与 TDB 同式；
+  `firdaria_at` 在 `max_level = 3` 时同时返回 `subsubperiod`；
 - `FirdariaNodePlacement` 显式选择夜生节点位置：`AfterAllPlanets`
   表示南北交点在全部七曜之后（70–75 岁，默认），`AfterMars` 表示夜生
   在火星之后（39–44 岁）；昼生两种排法结果相同；
 - 从 `chart.request.jd_tdb` 起算，`year_days` 默认 365.2422 天且可覆盖；
   `cycle_count` 只接受 1 或 2，超过一轮后按同一顺序重复一轮；
-- `FirdariaSet` 保存昼夜、选项与 `majors`；每个主周期保存统治者、起止
-  年龄与起止 TDB，行星主周期的 `subperiods` 在 `Equal` 下为七项、在
-  `AbProportional` 下为九位；节点主周期在 `Equal` 且开启节点细分时
-  为七项、在 `AbProportional` 且开启时为九位；`FirdariaSet::subperiod_method`
+- `FirdariaSet` 保存昼夜、选项、`majors` 与 `max_level`；每个主周期保存
+  统治者、起止年龄与起止 TDB，行星主周期的 `subperiods` 在 `Equal` 下
+  为七项、在 `AbProportional` 下为九位；节点主周期在 `Equal` 且开启节点
+  细分时为七项、在 `AbProportional` 且开启时为九位；`max_level = 3` 时
+  每个 L2 的 `children` 按上述规则为七项或九项；`FirdariaSet::subperiod_method`
   记录本次采用的方法，`FirdariaSet::include_node_subperiods` 记录节点
   细分选项；
   `firdaria_at` 按左闭右开返回当前主/子周期，节点主周期的 `subperiod`
   默认（`include_node_subperiods=false`）为空，开启后返回对应节点
-  子周期；
+  子周期；`max_level = 3` 时还返回命中的 `subsubperiod`；
 - 要求选项与太阳/地球定向/地点输入合法，缺少太阳、非有限输入或目标
   早于本命/超出周期表时返回错误；不调用星历、不修改 `Chart`、不写入
-  相位、盘种、LAP 或界面；AB 与无节点组合、AB 与节点细分同开、非法
-  子周期方法返回错误；不包含无节点 AB 版本或第三层细分，也不为 AB
-  比例法定义节点主周期子周期。见
+  相位、盘种、LAP 或界面；AB 与无节点组合、非法子周期方法、非法
+  `max_level` 返回错误；`max_level = 1` 时只返回主周期，`max_level = 2`
+  的既有结果不变；不包含第四层细分、其他序列/权重或年长规则。见
   [ADR-0161](adr/0161-western-firdaria.md)、
-  [ADR-0212](adr/0212-western-firdaria-ab-subperiods.md) 与
-  [ADR-0251](adr/0251-western-firdaria-node-subperiods.md)。
+  [ADR-0212](adr/0212-western-firdaria-ab-subperiods.md)、
+  [ADR-0251](adr/0251-western-firdaria-node-subperiods.md)、
+  [ADR-0258](adr/0258-western-firdaria-ab-node-subperiods.md) 与
+  [ADR-0260](adr/0260-western-firdaria-third-level.md)。
 
 ### 小限（Profections）
 
@@ -4267,11 +4277,12 @@ const qizheng::western::Chart marks_a =
   `qizheng_ephemeris`）：太阳、月球与水星至冥王星的升起/落下/上中天/
   下中天；尚未进入盘面或 LAP；不包含恒星、时区/民用日划分、地形/
   逐时折射或行星视半径/视差修正；
-- 法达已有独立领域 API（ADR-0161、ADR-0212、ADR-0251、ADR-0258）：
-  主/子周期、昼夜序、节点位、是否含节点、可选两轮、显式 AB 比例子周期，
-  以及默认关闭的节点主周期细分（经典七等分法从火星起循环；AB 比例法
-  下按九位参与者比例细分）；尚未接入应用盘面或 LAP；仍无第三层细分；
-  节点主周期细分只有上述两种口径；
+- 法达已有独立领域 API（ADR-0161、ADR-0212、ADR-0251、ADR-0258、
+  ADR-0260）：主/子周期、昼夜序、节点位、是否含节点、可选两轮、显式 AB
+  比例子周期、默认关闭的节点主周期细分（经典七等分法从火星起循环；AB
+  比例法下按九位参与者比例细分），以及 `max_level = 3` 的第三层细分
+  （Equal 七等分、AB 九位比例）；尚未接入应用盘面或 LAP；仍无第四层
+  细分与其他可选变体；
 - 小限已有独立领域 API（ADR-0162、ADR-0168、ADR-0205、ADR-0209）：
   年度/月度/每月份十二或十三等分日度、可选起点、顺/逆计数方向与固定
   回归年边界，以及独立的太阳返照年/太阳 30° 月入口；尚未接入应用盘面

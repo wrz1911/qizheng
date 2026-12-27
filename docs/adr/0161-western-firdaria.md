@@ -11,7 +11,10 @@
   `docs/WESTERN.md`、`docs/THIRD-PARTY-GAP.md`、`README.md`、
   `AGENTS.md`；不引入星历、依赖、数据、盘种结构或 UI 选择器
 - 后续扩展：[ADR-0212](0212-western-firdaria-ab-subperiods.md) 增加显式
-  AB 比例法子周期；本 ADR 的默认七等分、主周期与节点位语义不变
+  AB 比例法子周期；[ADR-0251](0251-western-firdaria-node-subperiods.md)
+  与 [ADR-0258](0258-western-firdaria-ab-node-subperiods.md) 追加节点
+  主周期细分；[ADR-0260](0260-western-firdaria-third-level.md) 追加第三层
+  细分；本 ADR 的默认七等分、主周期与节点位语义不变
 - 承接：[ADR-0016](0016-western-astrology-and-chart-menu.md)、
   [ADR-0064](0064-western-part-of-fortune.md)（同一太阳几何高度昼夜判定）
   与 [第三方功能缺口对照](../THIRD-PARTY-GAP.md) 的“法达”条目

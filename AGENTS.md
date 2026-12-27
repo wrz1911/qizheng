@@ -1065,8 +1065,8 @@ ctest --test-dir build-app --output-on-failure
   “主周期年数 × 参与者自身法达年数 / 75”加权，节点主周期仍不细分；
   默认七等分结果不变；不调用星历、不修改 `Chart`、既有默认法达、
   盘种、界面或 LAP；当时未实现节点主周期细分、节点 AB 版本与第三层
-  细分（节点细分与节点 AB 分别由 ADR-0251、ADR-0258 补齐）；桩与真实
-  DE440s 测试；见
+  细分（节点细分、节点 AB 与第三层分别由 ADR-0251、ADR-0258、ADR-0260
+  补齐）；桩与真实 DE440s 测试；见
   [ADR-0212](docs/adr/0212-western-firdaria-ab-subperiods.md)；
 - 已实现西洋法达节点主周期细分：`FirdariaOptions` 追加
   `include_node_subperiods`（默认 false），`FirdariaSet` 记录该选项；
@@ -1087,6 +1087,17 @@ ctest --test-dir build-app --output-on-failure
   节点细分不变，行星主周期 AB 结果不变；不调用星历、不修改 `Chart`、
   盘种、界面或 LAP；桩与真实 DE440s 测试；见
   [ADR-0258](docs/adr/0258-western-firdaria-ab-node-subperiods.md)；
+- 已实现西洋法达第三层细分：`FirdariaOptions` 末尾追加 `max_level`
+  （默认 2，接受 1..3；非法报 `firdaria max_level must be in 1..3`），
+  `FirdariaSet` 追加 `max_level` 回显，`FirdariaSubperiod` 追加
+  `children`，`FirdariaMoment` 追加 `subsubperiod`；`max_level=1` 只返回
+  主周期；`max_level=3` 为每个 L2 生成第三层：`Equal` 从 L2 主星起沿
+  迦勒底顺序七等分（每段 = L2 时长/7），`AbProportional` 从 L2 主星起
+  沿本命九位主序列循环、按参与者法达年数/75 比例九等分；首段起点与
+  末段终点对齐父 L2，年龄/TDB 同式；节点 L2 同规则；`firdaria_at` 在
+  max_level=3 时返回命中的 `subsubperiod`；默认 max_level=2 结果不变；
+  不调用星历、不修改 `Chart`、盘种、界面或 LAP；桩与真实 DE440s 测试；
+  见 [ADR-0260](docs/adr/0260-western-firdaria-third-level.md)；
 - 已实现西洋小限（Profections）领域：新增 `ProfectionRuler`、
   `ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、
   `ProfectionResult`、`profection_at` 与 `profection_ruler_name`；
@@ -1856,11 +1867,12 @@ ctest --test-dir build-app --output-on-failure
   设置容许度、中点与中点相位、宫头触发、次相位、按星体容许度或相位
   搜索；90°盘与中点树另见 ADR-0199，扩展 90°盘与中点树另见
   ADR-0247，45°/22.5°折叠盘另见 ADR-0210；
-- 西洋法达已有独立领域 API（ADR-0161、ADR-0212、ADR-0251）：七曜主周期、
-  七等分子周期、昼/夜序、节点位置、是否含节点与 1/2 轮重复、显式 AB
-  比例子周期，以及默认关闭的节点主周期七等分细分（仅经典法，从火星
-  起循环），AB 比例法下的节点主周期细分由 ADR-0258 提供（九位参与者
-  按 75 年加权）；尚未接入应用盘面或 LAP，仍无第三层细分；
+- 西洋法达已有独立领域 API（ADR-0161、ADR-0212、ADR-0251、ADR-0258、
+  ADR-0260）：七曜主周期、七等分子周期、昼/夜序、节点位置、是否含节点
+  与 1/2 轮重复、显式 AB 比例子周期、默认关闭的节点主周期细分（经典
+  七等分法从火星起循环；AB 比例法下按九位参与者 75 年加权），以及
+  `max_level = 3` 的第三层细分（Equal 七等分 / AB 九位比例）；尚未接入
+  应用盘面或 LAP，仍无第四层细分；
 - 西洋小限已有独立领域 API（ADR-0162、ADR-0168、ADR-0205、ADR-0209）：
   年度/月度/每月份十二或十三等分日度、可选起点、顺/逆方向，以及
   独立的太阳返照年/太阳 30° 月；尚未接入应用盘面或 LAP，时度、一日
@@ -2122,6 +2134,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋法达第三层细分（2026-12-27，已实现）**：
+  缺口第 11 域记“第三层细分未实现”；公开资料只给 L1/L2 规则，没有
+  统一第三层。本轮按既有序列与权重规则自行定义并实现：新增
+  `FirdariaOptions::max_level`（默认 2，接受 1..3，非法报
+  `firdaria max_level must be in 1..3`）、`FirdariaSet::max_level`、
+  `FirdariaSubperiod::children` 与 `FirdariaMoment::subsubperiod`。
+  `max_level=1` 只返回主周期（无 L2）；`max_level=2` 与既有结果一致；
+  `max_level=3` 为每个 L2 生成第三层：Equal 从 L2 主星起沿迦勒底顺序
+  七等分（每段 L2 时长/7）；AB 从 L2 主星起沿本命九位主序列循环、
+  按参与者法达年数/75 比例分成九段；首段起点对齐 L2 起点、末段终点
+  对齐 L2 终点，年龄/TDB 同式；节点主周期细分出的 L2 与行星 L2 同规则；
+  `firdaria_at` 在 max_level=3 时回填命中的 `subsubperiod`。边界：不实现
+  第四层、其他序列/权重/年长规则；不调用星历、不修改 `Chart`、盘种、
+  界面或 LAP。验证：桩盘核对默认不生成 L3、L1-only、Equal/AB/节点
+  Equal/节点 AB 的 L2→L3 结构与长度、`firdaria_at` 三级查询、非法
+  max_level；真实 DE440s 盘核对 Equal 与 AB+节点细分的 L3 规则与查询；
+  三套构建零告警、CTest 18/18、19/19、19/19、LAP 通过、文档链接无缺失。
+  见 [ADR-0260](docs/adr/0260-western-firdaria-third-level.md)。
 - **西洋希腊十年显式起算主星（2026-12-27，已实现）**：
   缺口第 15 域记“其他起算约定未实现”；公开资料提到从另一光体、上升点
   之后行星或首年小限主星起算等分歧。本轮不自动推导这些变体，而在

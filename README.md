@@ -106,6 +106,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 次限/三限/T II 推运盘构建领域 API（位于星历目标，未接入盘面）、
 > 法达主/子周期（含显式 AB 比例子周期）领域 API（未接入盘面）、
 > 法达节点主周期细分（经典七等分与 AB 比例法）领域 API（未接入盘面）、
+> 法达第三层细分（L1..L3，Equal 七等分 / AB 九位比例）领域 API（未接入盘面）、
 > 小限年度/月度/日度（十二/十三等分）、太阳返照年/30°月与中世纪连续度数小限领域 API（未接入盘面）、
 > 中世纪小限精确相位搜索领域 API（未接入盘面）、
 > 中世纪小限整盘旋转点列表领域 API（未接入盘面）、
@@ -227,6 +228,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋法达 AB 比例子周期：新增 `FirdariaSubperiodMethod`；`FirdariaOptions::subperiod_method` 默认 `Equal`、`FirdariaSet` 记录方法；`AbProportional` 要求含节点，行星主周期按本命九位主序列从主星轮转出九位参与者，每位按“主周期年数 × 参与者年数 / 75”加权；未开启节点细分时节点主周期不细分（开启后的口径见下条）；默认七等分结果不变；不改 `Chart`、相位、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0212](docs/adr/0212-western-firdaria-ab-subperiods.md)；
 - [x] 西洋法达节点主周期细分：新增 `FirdariaOptions::include_node_subperiods`（默认 false）与 `FirdariaSet::include_node_subperiods`；在 `Equal` 且开启时把南北交点主周期各分成七个等长子周期，从火星起沿迦勒底顺序循环（火星、太阳、金星、水星、月亮、土星、木星），北交点每段 3/7 年、南交点每段 2/7 年；当时 AB 与开启选项同时使用会返回错误（后由 ADR-0258 扩展）；旧默认结果与 `firdaria_at` 默认行为不变；不改 `Chart`、星历、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0251](docs/adr/0251-western-firdaria-node-subperiods.md)；
 - [x] 西洋法达 AB 节点主周期细分：`AbProportional` 与 `include_node_subperiods=true` 现在可以同时使用；节点主周期也按九位参与者比例分成九个子周期，从该节点主星起沿本命九位主序列循环，每段为“节点主周期年数 × 参与者法达年数 / 75”，九项之和等于节点主周期年数；经典七等分法的节点细分与默认结果不变；不改 `Chart`、星历、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0258](docs/adr/0258-western-firdaria-ab-node-subperiods.md)；
+- [x] 西洋法达第三层细分：新增 `FirdariaOptions::max_level`（默认 2，接受 1..3）、`FirdariaSet::max_level`、`FirdariaSubperiod::children` 与 `FirdariaMoment::subsubperiod`；`max_level=1` 只返回主周期、`2` 为既有 L1/L2、`3` 为每个 L2 再生成第三层：`Equal` 从 L2 主星起沿迦勒底顺序七等分，`AbProportional` 从 L2 主星起沿九位主序列按 75 年权重比例九等分；`firdaria_at` 返回命中的 `subsubperiod`；默认结果不变；不改 `Chart`、星历、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0260](docs/adr/0260-western-firdaria-third-level.md)；
 - [x] 西洋小限（Profections）领域：新增 `ProfectionRuler`、`ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、`ProfectionResult`、`profection_at` 与 `profection_ruler_name`；实现年龄 0 起的年度整宫小限、十二等分月度小限、每月份十二等分日度小限、可选起点与顺/逆计数方向；年长默认 365.2422 天且可覆写；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0162](docs/adr/0162-western-profections.md) 与 [ADR-0168](docs/adr/0168-western-profections-daily.md)；
 - [x] 西洋小限十三等分月/日：新增 `ProfectionDivision`（`TwelveEqual`/`ThirteenEqual`），`ProfectionOptions::division` 默认十二等分、`ProfectionResult::division` 记录口径；十三等分下一年十三等分月、每月十三等分日，第十三月/日重复年/月主星座，固定回归年与整宫计数不变；不改既有十二等分、`Chart`、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0205](docs/adr/0205-western-profections-thirteen-divisions.md)；
 - [x] 西洋太阳返照年/月小限：新增 `SolarProfectionOptions`、`SolarProfectionResult` 与 `solar_profection_at`；以 provider 太阳视黄经和 `find_return` 求太阳返照年界，以太阳相对本命推进 30° 求月界；支持可选起点与顺/逆方向；不修改 `Chart`、既有固定回归年小限、应用界面、LAP 或截图；真实 DE440s 测试；见 [ADR-0209](docs/adr/0209-western-solar-profections.md)；
@@ -581,8 +583,10 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   子周期表；默认七等分，`subperiod_method` 可显式选用 AB 九位加权比例
   子周期；`include_node_subperiods` 默认 false，为 true 时经典法把节点
   主周期分成七个等长子周期（从火星起），AB 法把节点主周期按九位参与者
-  比例分成九个子周期；`firdaria_at(chart, target_jd_tdb,
-  options)` 求目标 TDB 所在主/子周期；不写入 `Chart`，见
+  比例分成九个子周期；`max_level` 默认 2，可设 1（只主周期）或 3（再加
+  第三层 children，Equal 七等分 / AB 九位比例）；`firdaria_at(chart,
+  target_jd_tdb, options)` 求目标 TDB 所在主/子周期，`max_level=3` 时
+  同时返回 `subsubperiod`；不写入 `Chart`，见
   [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::profection_at(chart, target_jd_tdb, options)`：
   求目标时刻的年度、月度与日度小限，返回星座、守护星、宫序与起止 TDB；
@@ -1135,6 +1139,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0250](docs/adr/0250-western-midpoint-to-midpoint-aspects.md)：西洋中点与中点相位
 - [ADR-0251](docs/adr/0251-western-firdaria-node-subperiods.md)：西洋法达节点主周期细分
 - [ADR-0258](docs/adr/0258-western-firdaria-ab-node-subperiods.md)：西洋法达 AB 比例法的节点主周期细分
+- [ADR-0260](docs/adr/0260-western-firdaria-third-level.md)：西洋法达第三层细分（L1..L3）
 - [ADR-0252](docs/adr/0252-western-extended-midpoint-to-midpoint-aspects.md)：西洋扩展中点与中点相位
 - [ADR-0253](docs/adr/0253-western-astrocartography-place-proximities.md)：西洋占星地理线地点最近距离
 - [ADR-0257](docs/adr/0257-map-projection.md)：地图投影（等距圆柱/墨卡托）供 ACG 线使用
@@ -1206,7 +1211,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/APP.md](docs/APP.md)：libliui 应用首版、构建运行、界面口径与限制
 - [docs/JAVA-RENDERING.md](docs/JAVA-RENDERING.md)：Java 版 Moira 排盘渲染的行为参考与对齐状态
 - [docs/LAP.md](docs/LAP.md)：应用 LAP 启动、语义对象、命令、输入注入与截图
-- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式、上升/中天、宫位制、本命盘、星体容许度与入相/出相、重置盘、戴维森时空盘、马盘、返照时刻、流年叠盘与相位范围搜索、次限推运时间键与相位搜索、三限推运 T I/T II/minor 时间键与 T I/T II 相位搜索、次限/三限/T II 推运盘构建（星历目标）、主限：十曜至四角点（in-mundo 与 in-zodiaco）、关系盘与组合中点盘（含参考地点宫头法）、固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、90°盘与中点树、45°/22.5°折叠盘、扩展 45°/22.5°折叠盘、扩展中点表与扩展中点相位、中点与中点相位（含 opposite 极点选项）、扩展中点与中点相位（含 opposite 极点选项）、扩展 90°盘与中点树、中点对点独立相位、法达（含 AB 比例子周期与节点主周期细分）、占星地理线、地理线地点最近距离、地图投影（等距圆柱/墨卡托）、地方空间线、Parans（同时成角）、辅助点（宿命点/反宿命点/东升点/西降点）、太阳附近状态（日核/焦伤/光束下）、月空亡（传统/现代范围、Lilly 容许度、分离与半容许度变体）、吉星围合（金星/木星）、al-Biruni 围合（同星座/相邻星座）与光线围困、围困干预、遏制、围攻虐待、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星合相）、星历层尊贵合计、尊贵合计、任意度数/中天/宫头宫神星、真莉莉丝与平/真近地点、龙首盘与泛音盘、太阳出没与行星时（星历目标）、月相时刻、星体升落与中天（星历目标）、小限（十二/十三等分、太阳返照年/30°月）与中世纪连续小限、精确相位搜索、整盘旋转点列表、上升/中天、福点/精神点与七赫尔墨斯点精确相位搜索领域与应用返照/流年/推运/组合盘/关系盘/比较盘
+- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式、上升/中天、宫位制、本命盘、星体容许度与入相/出相、重置盘、戴维森时空盘、马盘、返照时刻、流年叠盘与相位范围搜索、次限推运时间键与相位搜索、三限推运 T I/T II/minor 时间键与 T I/T II 相位搜索、次限/三限/T II 推运盘构建（星历目标）、主限：十曜至四角点（in-mundo 与 in-zodiaco）、关系盘与组合中点盘（含参考地点宫头法）、固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、90°盘与中点树、45°/22.5°折叠盘、扩展 45°/22.5°折叠盘、扩展中点表与扩展中点相位、中点与中点相位（含 opposite 极点选项）、扩展中点与中点相位（含 opposite 极点选项）、扩展 90°盘与中点树、中点对点独立相位、法达（含 AB 比例子周期、节点主周期细分与第三层细分）、占星地理线、地理线地点最近距离、地图投影（等距圆柱/墨卡托）、地方空间线、Parans（同时成角）、辅助点（宿命点/反宿命点/东升点/西降点）、太阳附近状态（日核/焦伤/光束下）、月空亡（传统/现代范围、Lilly 容许度、分离与半容许度变体）、吉星围合（金星/木星）、al-Biruni 围合（同星座/相邻星座）与光线围困、围困干预、遏制、围攻虐待、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星合相）、星历层尊贵合计、尊贵合计、任意度数/中天/宫头宫神星、真莉莉丝与平/真近地点、龙首盘与泛音盘、太阳出没与行星时（星历目标）、月相时刻、星体升落与中天（星历目标）、小限（十二/十三等分、太阳返照年/30°月）与中世纪连续小限、精确相位搜索、整盘旋转点列表、上升/中天、福点/精神点与七赫尔墨斯点精确相位搜索领域与应用返照/流年/推运/组合盘/关系盘/比较盘
 - [docs/ASTRONOMY.md](docs/ASTRONOMY.md)：当前天文归算范围、公式与精度边界
 - [NOTICE.md](NOTICE.md)：第三方来源与许可
 

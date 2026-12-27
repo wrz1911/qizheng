@@ -1314,6 +1314,13 @@ struct FirdariaOptions {
     /// 从火星起沿迦勒底顺序循环；`AbProportional` 时节点主周期按九位
     /// 参与者比例分成九个子周期，从该节点主星起沿本命九位序列循环。
     bool include_node_subperiods = false;
+    /// 细分层级：1 只返回主周期；2 返回主周期与 `subperiods`（默认，
+    /// 与既有行为一致）；3 再为每个子周期生成第三层 `children`。
+    /// 第三层规则：`Equal` 把每个 L2 从该 L2 主星起沿迦勒底顺序分成
+    /// 七个等长子周期；`AbProportional` 把每个 L2 按本命九位主序列从
+    /// 该 L2 主星起循环、以各参与者法达年数/75 的比例分成九个子周期。
+    /// 只接受 1..3。
+    std::uint8_t max_level = 2;
 };
 
 /// 法达子周期。默认行星主周期被分成七个等长的行星子周期；AB 比例法下
@@ -1327,6 +1334,8 @@ struct FirdariaSubperiod {
     double end_age_years = 0.0;
     double start_jd_tdb = 0.0;
     double end_jd_tdb = 0.0;
+    /// 第三层子周期；`max_level` 为 3 时由父 L2 细分生成，否则为空。
+    std::vector<FirdariaSubperiod> children;
 };
 
 /// 法达主周期；`subperiods` 在经典法下对行星为七项、AB 比例法下为九项，
@@ -1353,14 +1362,18 @@ struct FirdariaSet {
     bool include_node_subperiods = false;
     std::uint8_t cycle_count = 1;
     std::vector<FirdariaMajorPeriod> majors;
+    /// 本次使用的细分层级（1..3），回显选项。
+    std::uint8_t max_level = 2;
 };
 
 /// 指定时刻所在的法达主/子周期；节点主周期默认没有 `subperiod`，
 /// `include_node_subperiods=true` 时（经典法或 AB 法）可有子周期。
+/// `max_level` 为 3 时 `subsubperiod` 给出第三层子周期（若存在）。
 struct FirdariaMoment {
     double age_years = 0.0;
     FirdariaMajorPeriod major{};
     std::optional<FirdariaSubperiod> subperiod;
+    std::optional<FirdariaSubperiod> subsubperiod;
 };
 
 /// 由本命盘求法达周期表（主周期与行星子周期）。
@@ -1381,6 +1394,13 @@ struct FirdariaMoment {
 /// 比例规则分成九个子周期，从该节点主星起沿本命九位序列循环（每位时长
 /// 为节点主周期年数乘该参与者法达年数再除以 75，九项之和等于节点主周期
 /// 年数）。
+/// `options.max_level` 为 1 时只返回主周期、不生成 L2；为 2（默认）时
+/// 生成 L2 子周期；为 3 时再为每个 L2 生成第三层 `children`：
+/// `Equal` 把每个 L2 从该 L2 主星起沿迦勒底顺序分成七个等长子周期；
+/// `AbProportional` 把每个 L2 按本命九位主序列从该 L2 主星起循环、
+/// 以各参与者法达年数/75 的比例分成九个子周期；每个 L2/其第三层的
+/// 起止年龄与 TDB 连续拼接，末段终点复用父周期终点，节点主周期同样
+/// 遵循这两条规则。
 /// 从 `chart.request.jd_tdb` 起算，`year_days` 可由调用方覆盖；超过一轮
 /// 后按同一顺序重复。要求选项有限/合法，否则返回错误。本函数不调用
 /// 星历、不修改 `Chart`、不写入相位或盘项，也不接入 LAP/界面。
@@ -1391,7 +1411,8 @@ firdaria_periods(const Chart& chart,
 /// 求目标 TDB 时刻所在的法达主/子周期。
 ///
 /// 区间按左闭右开处理；目标早于本命或晚于本次周期表末尾时返回错误。
-/// 节点主周期默认没有子周期。其余输入、昼夜与选项规则同
+/// 节点主周期默认没有子周期；`max_level` 为 3 时同时返回第三层
+/// `subsubperiod`（若目标落在 L3 内）。其余输入、昼夜与选项规则同
 /// `firdaria_periods`。
 [[nodiscard]] std::expected<FirdariaMoment, std::string>
 firdaria_at(const Chart& chart, double target_jd_tdb,

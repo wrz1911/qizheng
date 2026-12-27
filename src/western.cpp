@@ -3356,6 +3356,10 @@ std::expected<FirdariaSet, std::string> firdaria_periods(
         return std::unexpected(
             "firdaria cycle_count must be 1 or 2");
     }
+    if (options.max_level < 1 || options.max_level > 3) {
+        return std::unexpected(
+            "firdaria max_level must be in 1..3");
+    }
     if (options.node_placement !=
             FirdariaNodePlacement::AfterAllPlanets &&
         options.node_placement !=
@@ -3481,6 +3485,107 @@ std::expected<FirdariaSet, std::string> firdaria_periods(
             nodes.begin(), nodes.end());
     }
 
+    const auto append_children =
+        [&](auto&& self, FirdariaSubperiod& parent,
+            std::uint8_t child_level) -> void {
+        if (child_level > options.max_level ||
+            parent.end_age_years <= parent.start_age_years) {
+            return;
+        }
+        const double parent_years =
+            parent.end_age_years - parent.start_age_years;
+        if (options.subperiod_method ==
+            FirdariaSubperiodMethod::AbProportional) {
+            std::size_t start = 0;
+            for (std::size_t index = 0;
+                 index < sequence.size(); ++index) {
+                if (sequence[index].ruler ==
+                    parent.ruler) {
+                    start = index;
+                    break;
+                }
+            }
+            constexpr double kAbTotalYears = 75.0;
+            double cumulative_years = 0.0;
+            for (std::size_t index = 0;
+                 index < sequence.size(); ++index) {
+                const FirdariaRuler sub_ruler =
+                    sequence[(start + index) %
+                             sequence.size()]
+                        .ruler;
+                const double next_years =
+                    cumulative_years +
+                    major_years(sub_ruler);
+                const double start_age =
+                    parent.start_age_years +
+                    parent_years *
+                        (cumulative_years / kAbTotalYears);
+                const double end_age =
+                    index + 1 == sequence.size()
+                        ? parent.end_age_years
+                        : parent.start_age_years +
+                              parent_years *
+                                  (next_years /
+                                   kAbTotalYears);
+                FirdariaSubperiod child{
+                    sub_ruler,
+                    start_age,
+                    end_age,
+                    chart.request.jd_tdb +
+                        start_age * options.year_days,
+                    chart.request.jd_tdb +
+                        end_age * options.year_days,
+                    {},
+                };
+                if (child_level < options.max_level) {
+                    self(self, child,
+                         static_cast<std::uint8_t>(
+                             child_level + 1));
+                }
+                parent.children.push_back(
+                    std::move(child));
+                cumulative_years = next_years;
+            }
+        } else {
+            const std::size_t start =
+                cycle_index(parent.ruler);
+            const double step = parent_years / 7.0;
+            for (std::size_t index = 0; index < 7;
+                 ++index) {
+                const double start_age =
+                    parent.start_age_years +
+                    step *
+                        static_cast<double>(index);
+                const double end_age =
+                    index + 1 == 7
+                        ? parent.end_age_years
+                        : parent.start_age_years +
+                              step *
+                                  static_cast<double>(
+                                      index + 1);
+                FirdariaSubperiod child{
+                    kChaldeanCycle[
+                        (start + index) %
+                        kChaldeanCycle.size()],
+                    start_age,
+                    end_age,
+                    chart.request.jd_tdb +
+                        start_age * options.year_days,
+                    chart.request.jd_tdb +
+                        end_age * options.year_days,
+                    {},
+                };
+                if (child_level < options.max_level) {
+                    self(self, child,
+                         static_cast<std::uint8_t>(
+                             child_level + 1));
+                }
+                parent.children.push_back(
+                    std::move(child));
+            }
+        }
+    };
+
     FirdariaSet result;
     result.natal_jd_tdb = chart.request.jd_tdb;
     result.year_days = options.year_days;
@@ -3491,6 +3596,7 @@ std::expected<FirdariaSet, std::string> firdaria_periods(
     result.include_node_subperiods =
         options.include_node_subperiods;
     result.cycle_count = options.cycle_count;
+    result.max_level = options.max_level;
     result.majors.reserve(
         sequence.size() * options.cycle_count);
     double age_years = 0.0;
@@ -3510,8 +3616,9 @@ std::expected<FirdariaSet, std::string> firdaria_periods(
             const bool is_node =
                 spec.ruler == FirdariaRuler::NorthNode ||
                 spec.ruler == FirdariaRuler::SouthNode;
-            if (!is_node ||
-                options.include_node_subperiods) {
+            if (options.max_level >= 2 &&
+                (!is_node ||
+                 options.include_node_subperiods)) {
                 if (options.subperiod_method ==
                     FirdariaSubperiodMethod::AbProportional) {
                     std::size_t start = 0;
@@ -3546,18 +3653,24 @@ std::expected<FirdariaSet, std::string> firdaria_periods(
                                       spec.years *
                                           (next_years /
                                            kAbTotalYears);
+                        FirdariaSubperiod child{
+                            sub_ruler,
+                            start_age,
+                            end_age,
+                            chart.request.jd_tdb +
+                                start_age *
+                                    options.year_days,
+                            chart.request.jd_tdb +
+                                end_age *
+                                    options.year_days,
+                            {},
+                        };
+                        if (options.max_level >= 3) {
+                            append_children(
+                                append_children, child, 3);
+                        }
                         major.subperiods.push_back(
-                            FirdariaSubperiod{
-                                sub_ruler,
-                                start_age,
-                                end_age,
-                                chart.request.jd_tdb +
-                                    start_age *
-                                        options.year_days,
-                                chart.request.jd_tdb +
-                                    end_age *
-                                        options.year_days,
-                            });
+                            std::move(child));
                         cumulative_years = next_years;
                     }
                 } else {
@@ -3580,20 +3693,26 @@ std::expected<FirdariaSet, std::string> firdaria_periods(
                                       step *
                                           static_cast<double>(
                                               index + 1);
+                        FirdariaSubperiod child{
+                            kChaldeanCycle[
+                                (start + index) %
+                                kChaldeanCycle.size()],
+                            start_age,
+                            end_age,
+                            chart.request.jd_tdb +
+                                start_age *
+                                    options.year_days,
+                            chart.request.jd_tdb +
+                                end_age *
+                                    options.year_days,
+                            {},
+                        };
+                        if (options.max_level >= 3) {
+                            append_children(
+                                append_children, child, 3);
+                        }
                         major.subperiods.push_back(
-                            FirdariaSubperiod{
-                                kChaldeanCycle[
-                                    (start + index) %
-                                    kChaldeanCycle.size()],
-                                start_age,
-                                end_age,
-                                chart.request.jd_tdb +
-                                    start_age *
-                                        options.year_days,
-                                chart.request.jd_tdb +
-                                    end_age *
-                                        options.year_days,
-                            });
+                            std::move(child));
                     }
                 }
             }
@@ -3635,6 +3754,16 @@ std::expected<FirdariaMoment, std::string> firdaria_at(
             if (target_jd_tdb >= subperiod.start_jd_tdb &&
                 target_jd_tdb < subperiod.end_jd_tdb) {
                 moment.subperiod = subperiod;
+                for (const FirdariaSubperiod& child :
+                     subperiod.children) {
+                    if (target_jd_tdb >=
+                            child.start_jd_tdb &&
+                        target_jd_tdb <
+                            child.end_jd_tdb) {
+                        moment.subsubperiod = child;
+                        break;
+                    }
+                }
                 break;
             }
         }

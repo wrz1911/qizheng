@@ -8034,6 +8034,278 @@ int main() {
                                 }
                             }
                         }
+                        {
+                            const auto ruler_years =
+                                [](qizheng::western::
+                                       FirdariaRuler ruler)
+                                -> double {
+                                using qizheng::western::
+                                    FirdariaRuler;
+                                switch (ruler) {
+                                    case FirdariaRuler::Sun:
+                                        return 10.0;
+                                    case FirdariaRuler::Venus:
+                                        return 8.0;
+                                    case FirdariaRuler::Mercury:
+                                        return 13.0;
+                                    case FirdariaRuler::Moon:
+                                        return 9.0;
+                                    case FirdariaRuler::Saturn:
+                                        return 11.0;
+                                    case FirdariaRuler::Jupiter:
+                                        return 12.0;
+                                    case FirdariaRuler::Mars:
+                                        return 7.0;
+                                    case FirdariaRuler::NorthNode:
+                                        return 3.0;
+                                    case FirdariaRuler::SouthNode:
+                                        return 2.0;
+                                }
+                                return 0.0;
+                            };
+                            constexpr std::array<
+                                qizheng::western::
+                                    FirdariaRuler, 7>
+                                kChaldean = {
+                                    qizheng::western::
+                                        FirdariaRuler::Sun,
+                                    qizheng::western::
+                                        FirdariaRuler::Venus,
+                                    qizheng::western::
+                                        FirdariaRuler::Mercury,
+                                    qizheng::western::
+                                        FirdariaRuler::Moon,
+                                    qizheng::western::
+                                        FirdariaRuler::Saturn,
+                                    qizheng::western::
+                                        FirdariaRuler::Jupiter,
+                                    qizheng::western::
+                                        FirdariaRuler::Mars,
+                                };
+                            qizheng::western::
+                                FirdariaOptions l3_options;
+                            l3_options.max_level = 3;
+                            const auto equal_l3 =
+                                qizheng::western::
+                                    firdaria_periods(
+                                        *natal, l3_options);
+                            bool l3_ok =
+                                equal_l3 &&
+                                equal_l3->max_level == 3 &&
+                                equal_l3->majors.size() == 9;
+                            if (l3_ok) {
+                                for (const auto& major :
+                                     equal_l3->majors) {
+                                    for (const auto& sub :
+                                         major.subperiods) {
+                                        if (sub.children.size() !=
+                                            7) {
+                                            l3_ok = false;
+                                            continue;
+                                        }
+                                        std::size_t start = 0;
+                                        for (std::size_t i = 0;
+                                             i < 7; ++i) {
+                                            if (kChaldean[i] ==
+                                                sub.ruler) {
+                                                start = i;
+                                            }
+                                        }
+                                        const double length =
+                                            sub.end_age_years -
+                                            sub.start_age_years;
+                                        const double step =
+                                            length / 7.0;
+                                        for (std::size_t i = 0;
+                                             i < 7; ++i) {
+                                            const auto& child =
+                                                sub.children[i];
+                                            const double start_age =
+                                                sub.start_age_years +
+                                                step *
+                                                    static_cast<
+                                                        double>(i);
+                                            const double end_age =
+                                                i + 1 == 7
+                                                    ? sub.end_age_years
+                                                    : sub.start_age_years +
+                                                          step *
+                                                              static_cast<
+                                                                  double>(
+                                                                  i +
+                                                                  1);
+                                            if (child.ruler !=
+                                                    kChaldean[(start +
+                                                               i) %
+                                                              7] ||
+                                                !near(child
+                                                          .start_age_years,
+                                                      start_age,
+                                                      1e-9) ||
+                                                !near(child
+                                                          .end_age_years,
+                                                      end_age,
+                                                      1e-9) ||
+                                                !near(child
+                                                          .start_jd_tdb,
+                                                      equal_l3
+                                                              ->natal_jd_tdb +
+                                                          start_age *
+                                                              equal_l3
+                                                                  ->year_days,
+                                                      1e-9) ||
+                                                !near(child
+                                                          .end_jd_tdb,
+                                                      equal_l3
+                                                              ->natal_jd_tdb +
+                                                          end_age *
+                                                              equal_l3
+                                                                  ->year_days,
+                                                      1e-9)) {
+                                                l3_ok = false;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            qizheng::western::
+                                FirdariaOptions ab_l3_options;
+                            ab_l3_options.max_level = 3;
+                            ab_l3_options.subperiod_method =
+                                qizheng::western::
+                                    FirdariaSubperiodMethod::
+                                        AbProportional;
+                            ab_l3_options
+                                .include_node_subperiods = true;
+                            const auto ab_l3 =
+                                qizheng::western::
+                                    firdaria_periods(
+                                        *natal, ab_l3_options);
+                            if (!ab_l3 ||
+                                ab_l3->max_level != 3 ||
+                                ab_l3->majors.size() != 9) {
+                                l3_ok = false;
+                            } else {
+                                std::vector<
+                                    qizheng::western::
+                                        FirdariaRuler>
+                                    sequence;
+                                for (const auto& major :
+                                     ab_l3->majors) {
+                                    sequence.push_back(
+                                        major.ruler);
+                                }
+                                if (sequence.size() != 9) {
+                                    l3_ok = false;
+                                }
+                                double total = 0.0;
+                                for (const auto ruler :
+                                     sequence) {
+                                    total += ruler_years(ruler);
+                                }
+                                for (const auto& major :
+                                     ab_l3->majors) {
+                                    for (const auto& sub :
+                                         major.subperiods) {
+                                        if (sub.children.size() !=
+                                            sequence.size()) {
+                                            l3_ok = false;
+                                            continue;
+                                        }
+                                        std::size_t start = 0;
+                                        for (std::size_t i = 0;
+                                             i <
+                                             sequence.size();
+                                             ++i) {
+                                            if (sequence[i] ==
+                                                sub.ruler) {
+                                                start = i;
+                                            }
+                                        }
+                                        const double length =
+                                            sub.end_age_years -
+                                            sub.start_age_years;
+                                        double cumulative = 0.0;
+                                        for (std::size_t i = 0;
+                                             i <
+                                             sequence.size();
+                                             ++i) {
+                                            const auto expected =
+                                                sequence
+                                                    [(start + i) %
+                                                     sequence
+                                                         .size()];
+                                            const double start_age =
+                                                sub.start_age_years +
+                                                length *
+                                                    (cumulative /
+                                                     total);
+                                            cumulative +=
+                                                ruler_years(
+                                                    expected);
+                                            const double end_age =
+                                                i + 1 ==
+                                                        sequence
+                                                            .size()
+                                                    ? sub.end_age_years
+                                                    : sub.start_age_years +
+                                                          length *
+                                                              (cumulative /
+                                                               total);
+                                            const auto& child =
+                                                sub.children[i];
+                                            if (child.ruler !=
+                                                    expected ||
+                                                !near(child
+                                                          .start_age_years,
+                                                      start_age,
+                                                      1e-9) ||
+                                                !near(child
+                                                          .end_age_years,
+                                                      end_age,
+                                                      1e-9)) {
+                                                l3_ok = false;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            bool l3_lookup_ok = false;
+                            if (equal_l3 &&
+                                !equal_l3->majors.empty() &&
+                                !equal_l3->majors[0]
+                                     .subperiods.empty() &&
+                                !equal_l3->majors[0]
+                                     .subperiods[0]
+                                     .children.empty()) {
+                                const auto& child =
+                                    equal_l3->majors[0]
+                                        .subperiods[0]
+                                        .children[0];
+                                const auto at_l3 =
+                                    qizheng::western::
+                                        firdaria_at(
+                                            *natal,
+                                            child.start_jd_tdb,
+                                            l3_options);
+                                l3_lookup_ok =
+                                    at_l3 &&
+                                    at_l3->subsubperiod &&
+                                    at_l3->subsubperiod
+                                            ->ruler ==
+                                        child.ruler;
+                            }
+                            if (!l3_lookup_ok) {
+                                l3_ok = false;
+                            }
+                            if (!l3_ok) {
+                                std::fprintf(
+                                    stderr,
+                                    "western firdaria L3 "
+                                    "mismatch\n");
+                                ++failures;
+                            }
+                        }
                     }
                 }
                 {
