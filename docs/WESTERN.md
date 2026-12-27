@@ -2922,6 +2922,35 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
   体系、其他方向点、其他时间键、解释文本、页面或 LAP。见
   [ADR-0313](adr/0313-western-primary-direction-mundane-parallels.md)。
 
+### 主限：十曜至七赫尔墨斯点
+
+`western::primary_directions_to_hermetic_lots(chart, options)` 求十曜
+至七赫尔墨斯点（福、精神、爱欲、必然、勇气、胜利、复仇）的主限弧，
+复用 `PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、
+`InMundo`），固定 70 条：
+
+- 方向点取 `hermetic_lots(chart)` 的七个黄经并视为黄纬 0；十曜按
+  `options.frame` 取实际视黄纬（`InMundo`）或 0（`InZodiaco`）；
+- 与 `PrimaryDirectionCusp` 的非角宫头相同，每颗星与每个点按 Placidus
+  比例半日弧求半天弧 `SA` 与子午距 `MD`：
+  `direct_arc_deg = |MD_点 − SA_点 × MD_星 / SA_星|`、
+  `converse_arc_deg = |MD_星 − SA_星 × MD_点 / SA_点|`；
+- 结果按 `body`（`kBodyOrder`）→`lot`（`LotKind` 顺序：福、精神、爱欲、
+  必然、勇气、胜利、复仇）排列，固定 70 条；两条弧在 `[0,180]`，通常
+  不互补，1e-9° 内视为 0；`direct_years` 非负、`converse_years` 非正，
+  日期按时间键映射；`PrimaryDirectionLot` 保存 `body`/`lot`/正逆弧/年数/
+  TDB，`PrimaryDirectionLotSet` 保存本命 TDB、`ramc_deg`、选项、`frame`
+  与 `directions`；
+- 校验先调用 `primary_directions(chart, options)`，再调用
+  `hermetic_lots(chart)`，二者错误带
+  `primary directions to hermetic lots` 上下文返回；十曜与七个点的半日弧
+  必须可计算，否则带星名/点名报错；不读取速度、`Chart::aspects` 或
+  GMST，不调用星历、不修改 `Chart`、既有主限 API、盘种或界面；
+- 不包含恒星、月球交点/莉莉丝/近地点、宿命点/反宿命点/东升点/西降点、
+  中点、其他阿拉伯点（177 项全表）、其他方向点（十二宫头与七赫尔墨斯点
+  之外）、其他时间键、解释文本、页面或 LAP。见
+  [ADR-0314](adr/0314-western-primary-direction-hermetic-lots.md)。
+
 ### 关系盘（relationship/合盘）
 
 `western::build_relationship_chart(base, partner, options)` 由两张已建
@@ -3722,6 +3751,9 @@ const auto rapt_parallels =
 // 另一侧等归一化子午距的第一个位置；固定 90 个有序对。
 const auto mundane_parallels =
     *qizheng::western::primary_directions_mundane_parallels(chart);
+// 主限十曜至七赫尔墨斯点（方向点黄纬视为 0）：固定 70 条。
+const auto lot_directions =
+    *qizheng::western::primary_directions_to_hermetic_lots(chart);
 
 // 太阳出没与行星时（需 Qizheng::Ephemeris 目标）；day_weekday 为起始
 // 日出所在民用星期。
@@ -4178,6 +4210,12 @@ const qizheng::western::Chart marks_a =
     子午比例与两解重算直接/逆向弧、年数与 TDB；
   - `InZodiaco` 以黄纬 0 重算并忽略十曜黄纬 NaN、`InMundo` 对 NaN 报错；
     错误路径含零速率与缺曜；真实 DE440s 逐条独立重算。
+- 主限十曜至七赫尔墨斯点（ADR-0314）：
+  - 桩盘（赤道地点、已知昼生七点黄经 190°/10°/110°/280°/260°/130°/
+    240°）独立重算 70 条正逆弧、年数与 TDB；木星 5°黄纬验证 `InMundo`/
+    `InZodiaco` 差异；
+  - `InZodiaco` 忽略非太阳星体黄纬 NaN、`InMundo` 报错；错误路径含
+    上升非有限、零速率与缺曜；真实 DE440s 逐条独立重算。
 - 重置盘（ADR-0176）：
   - 桩盘以同一时刻、自定义 Equal 宫制与六合容许度、北京地点构建本命，
     换到纽约后核对请求时刻/宫制/容许度保持不变、星体与相位不变，
@@ -5594,17 +5632,19 @@ const qizheng::western::Chart marks_a =
   提供（星体到四角的精确时刻与 `orb_deg` 时间窗，需 `qizheng_ephemeris`）；
   尚未接入盘面或 LAP；仍不包含城市库/名称、地图底图与页面、极区角点
   替代、恒星/虚点/中点时间窗或时区/地形/折射修正；
-- 主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313）：十曜至中天/
+- 主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314）：十曜至中天/
   天底/上升/下降的 in-mundo 与 in-zodiaco（黄道投影）直接/逆向弧，
   以及行星至行星的 Placidus 比例半日弧（正逆交换、90 个有序对、正逆
   弧 [0,180]、支持 InMundo/InZodiaco）与黄道平行/反平行族（等赤纬
   黄道点，十曜两两、正逆弧、InMundo/InZodiaco）以及十曜至十二宫头
   （四角沿用角点法、八个非角宫头按比例半日弧，固定 120 条）以及
-  Placidian rapt parallel（十曜有序对 90 条、正逆弧）与 Placidian
-  mundane parallel（单动点，十曜有序对 90 条、正逆弧），默认 1°/年
+  Placidian rapt parallel（十曜有序对 90 条、正逆弧）、Placidian
+  mundane parallel（单动点，十曜有序对 90 条、正逆弧）与十曜至七赫尔
+  墨斯点（固定 70 条、正逆弧），默认 1°/年
   （Ptolemy 键）并可用 Naibod 或自定义速率；尚未接入盘面或 LAP；
   不包含恒星黄道主限的方向、世界反平行（mundane contra-parallel）、
-  Regiomontanus 极球法或其他半日弧体系、其他方向点（十二宫头之外）；
+  Regiomontanus 极球法或其他半日弧体系、其他方向点（十二宫头与
+  七赫尔墨斯点之外）；
 - 凯龙、谷神、智神、婚神、灶神；
 - 月球交点、平/真莉莉丝与平/真近地点已有独立领域 API（ADR-0158、
   ADR-0220），但尚未进入 `Chart`、相位、现有宫位表、盘种页面或 LAP；

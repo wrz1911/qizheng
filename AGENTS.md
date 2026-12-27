@@ -1316,6 +1316,18 @@ ctest --test-dir build-app --output-on-failure
   体系、其他方向点、页面或 LAP；不调用星历、不修改 `Chart`、既有主限
   API、盘种或界面；桩与真实 DE440s 测试；见
   [ADR-0313](docs/adr/0313-western-primary-direction-mundane-parallels.md)；
+- 已实现西洋主限十曜至七赫尔墨斯点：新增
+  `PrimaryDirectionLot`、`PrimaryDirectionLotSet` 与
+  `primary_directions_to_hermetic_lots(chart, options)`，复用
+  `PrimaryDirectionOptions`；方向点取 `hermetic_lots` 七个黄经并视为
+  黄纬 0，十曜按 `frame` 取实际黄纬或 0；按非角宫头 Placidus 比例
+  半日弧求 `|MD_点−SA_点×MD_星/SA_星|` 与
+  `|MD_星−SA_星×MD_点/SA_点|`；固定 70 条（星体 × 七点）；校验继承
+  `primary_directions` 与 `hermetic_lots`，错误带
+  `primary directions to hermetic lots` 上下文；不含恒星/虚点/中点/
+  其他阿拉伯点、其他方向点、其他体系、页面或 LAP；不调用星历、不修改
+  `Chart`、既有主限 API、盘种或界面；桩与真实 DE440s 测试；见
+  [ADR-0314](docs/adr/0314-western-primary-direction-hermetic-lots.md)；
 - 已实现西洋宫制 Sripati：`HouseSystem` 末尾追加 `Sripati`；
   `house_cusps` 复用内部 Porphyry 宫头辅助，再取相邻 Porphyry 宫头沿
   顺行黄道弧的中点作为 Sripati 宫头
@@ -2550,7 +2562,7 @@ ctest --test-dir build-app --output-on-failure
   `orb_deg` 时间窗，需 `qizheng_ephemeris`）；尚未接入盘面或 LAP，仍不含
   城市库/名称、极区角点替代、地图底图或页面（通用地图投影另见
   ADR-0257）；
-- 西洋主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313）：
+- 西洋主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314）：
   十曜至中天/天底/上升/下降的 in-mundo 与 in-zodiaco 直接/逆向弧；按
   RA/δ、斜升差、OA/OD 求四角点弧，默认 1°/年（Ptolemy 键）并可用
   Naibod 或自定义速率，`year_days` 默认 365.2422；固定 40 条；
@@ -2561,12 +2573,14 @@ ctest --test-dir build-app --output-on-failure
   有序对/类型至多两条、支持两种 frame）与十曜至十二宫头
   （`primary_directions_to_house_cusps`，固定 120 条；四角沿用角点法、
   八个非角宫头读取宫头黄经按比例半日弧）、Placidian rapt parallel
-  （`primary_directions_rapt_parallels`，90 个有序对、正逆弧）与
+  （`primary_directions_rapt_parallels`，90 个有序对、正逆弧）、
   Placidian mundane parallel（`primary_directions_mundane_parallels`，
-  单动点、固定参照星，90 个有序对、正逆弧）；不读取宫头（十二宫头 API
-  除外）、上升/中天、速度、相位与 GMST，不调用星历、不修改 `Chart`；
-  尚未接入盘面或 LAP，不含世界反平行（mundane contra-parallel）、
-  Regiomontanus 极球法或其他半日弧体系、其他方向点；
+  单动点、固定参照星，90 个有序对、正逆弧）与十曜至七赫尔墨斯点
+  （`primary_directions_to_hermetic_lots`，方向点黄纬 0、固定 70 条、
+  正逆弧）；不读取宫头（十二宫头 API 除外）、上升/中天、速度、相位与
+  GMST，不调用星历、不修改 `Chart`；尚未接入盘面或 LAP，不含世界反
+  平行（mundane contra-parallel）、Regiomontanus 极球法或其他半日弧
+  体系、其他方向点（恒星/虚点/中点等）；
 - 西洋交点、莉莉丝与近地点虚点领域已有独立 API（ADR-0158、ADR-0220）：
   显式选择真/平交点，返回北/南交点、平/真莉莉丝、平/真近地点的黄经、
   中心差分速度、逆行、星座与落宫；真莉莉丝由 DE440 月球状态求密切
@@ -2936,6 +2950,16 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋主限十曜至七赫尔墨斯点（2026-12-27，已实现）**：
+  缺口第 24 域仍记“其他方向点（恒星、虚点、中点、阿拉伯点）未做”，
+  第 17 域七赫尔墨斯点已在 ADR-0159 提供但未接入主限。本轮把七点作为
+  方向点接入：取 `hermetic_lots` 七个黄经并视为黄纬 0，沿用非角宫头的
+  Placidus 比例半日弧公式（ADR-0310），固定 70 条；校验继承
+  `primary_directions` 与 `hermetic_lots`。验证：桩盘（赤道、已知昼生
+  七点黄经、木星 5°黄纬）与真实 DE440s 独立重算 70 条（两套 `frame`、
+  非太阳黄纬 NaN 行为）；三套构建零告警、CTest 19/19、20/20、20/20、
+  LAP 通过、文档链接无缺失。见
+  [ADR-0314](docs/adr/0314-western-primary-direction-hermetic-lots.md)。
 - **西洋主限 Placidian mundane parallel（2026-12-27，已实现）**：
   缺口第 24 域此前记“世界平行（Placidus mundane parallel）未做”。
   公开资料区分 mundane parallel 与 rapt parallel：前者一点固定、另一点

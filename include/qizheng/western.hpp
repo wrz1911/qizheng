@@ -5911,4 +5911,57 @@ primary_directions_mundane_parallels(
     const Chart& chart,
     const PrimaryDirectionOptions& options = {});
 
+/// 一颗星体至一个七赫尔墨斯点（含福点、精神点等）的主限弧。
+///
+/// 方向点取 `hermetic_lots(chart)` 的七个黄经，视为黄纬 0；星体与点的
+/// 半天弧与子午距按 `PrimaryDirectionOptions::frame` 计算（`InMundo` 用
+/// 星体实际视黄纬，`InZodiaco` 把星体黄纬视为 0；方向点始终黄纬 0）。
+/// 与 `PrimaryDirectionCusp` 的非角宫头相同，按 Placidus 比例半日弧：
+/// `direct_arc_deg = |MD_点 − SA_点 × MD_星 / SA_星|`、
+/// `converse_arc_deg = |MD_星 − SA_星 × MD_点 / SA_点|`；两条弧在
+/// `[0,180]`，通常不互补，1e-9° 内视为 0；`direct_years` 非负、
+/// `converse_years` 非正（精确时均为 0），日期按同一时间键映射。
+struct PrimaryDirectionLot {
+    Body body = Body::Sun;
+    LotKind lot = LotKind::Fortune;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 十曜至七赫尔墨斯点的主限结果。
+///
+/// `directions` 按 `kBodyOrder` 排列星体、每个星体内按 `LotKind` 顺序
+/// （福、精神、爱欲、必然、勇气、胜利、复仇）排列，固定 70 条；
+/// `ramc_deg` 为地方视恒星时；`frame` 回显采用的坐标口径。
+struct PrimaryDirectionLotSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionLot> directions;
+};
+
+/// 由本命盘求十曜至七赫尔墨斯点的主限弧。
+///
+/// 复用 `PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`）。
+/// 需要 `primary_directions` 的全部前提（选项、本命时刻、GAST、真黄赤
+/// 交角、地理位置、十曜坐标与可升落条件等）与 `hermetic_lots` 的全部
+/// 前提（七古典行星、上升、宫头、地球定向、地点），二者错误原样带
+/// `primary directions to hermetic lots` 上下文返回；七个方向点的半天弧/
+/// 子午距与十曜的半天弧须可计算，否则带星体/点名报错。`directions` 按
+/// `body`（`kBodyOrder`）、`lot`（`LotKind` 顺序）排列，固定 70 条。
+/// 不读取速度、`Chart::aspects` 或 GMST，不调用星历、不修改 `Chart`、
+/// 既有主限 API、盘种或界面。不包含恒星、虚点（交点/莉莉丝/近地点）、
+/// 中点或其他阿拉伯点作为方向点、其他时间键、解释文本、页面或 LAP。
+/// 见 [ADR-0314](../../docs/adr/0314-western-primary-direction-hermetic-lots.md)。
+[[nodiscard]] std::expected<PrimaryDirectionLotSet, std::string>
+primary_directions_to_hermetic_lots(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
 }  // namespace qizheng::western

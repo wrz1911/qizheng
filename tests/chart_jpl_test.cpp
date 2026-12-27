@@ -8885,6 +8885,359 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::
+                        PrimaryDirectionFrame;
+                    using qizheng::western::
+                        PrimaryDirectionOptions;
+                    struct LotSemiArc {
+                        double semi_arc = 0.0;
+                        double meridian_distance = 0.0;
+                    };
+                    const double obliquity =
+                        natal->orientation
+                            .true_obliquity_deg;
+                    const double ramc = normalize_degrees(
+                        natal->orientation.gast_deg +
+                        natal->request.location
+                            .longitude_deg);
+                    const auto signed_degrees =
+                        [](double degrees) {
+                            const double normalized =
+                                normalize_degrees(degrees);
+                            return normalized > 180.0
+                                       ? normalized - 360.0
+                                       : normalized;
+                        };
+                    const auto semi_arc =
+                        [&](double longitude,
+                            double latitude) {
+                            const double longitude_rad =
+                                longitude *
+                                std::numbers::pi / 180.0;
+                            const double latitude_rad =
+                                latitude *
+                                std::numbers::pi / 180.0;
+                            const double obliquity_rad =
+                                obliquity *
+                                std::numbers::pi / 180.0;
+                            const double cos_latitude =
+                                std::cos(latitude_rad);
+                            const double sin_latitude =
+                                std::sin(latitude_rad);
+                            const double x =
+                                cos_latitude *
+                                std::cos(longitude_rad);
+                            const double y =
+                                cos_latitude *
+                                    std::sin(longitude_rad) *
+                                    std::cos(obliquity_rad) -
+                                sin_latitude *
+                                    std::sin(obliquity_rad);
+                            const double z =
+                                cos_latitude *
+                                    std::sin(longitude_rad) *
+                                    std::sin(obliquity_rad) +
+                                sin_latitude *
+                                    std::cos(obliquity_rad);
+                            const double ra =
+                                normalize_degrees(
+                                    std::atan2(y, x) *
+                                    180.0 /
+                                    std::numbers::pi);
+                            const double dec =
+                                std::asin(std::clamp(
+                                    z, -1.0, 1.0)) *
+                                180.0 / std::numbers::pi;
+                            const double argument =
+                                std::tan(
+                                    natal->request
+                                            .location
+                                            .latitude_deg *
+                                    std::numbers::pi /
+                                    180.0) *
+                                std::tan(
+                                    dec *
+                                    std::numbers::pi /
+                                    180.0);
+                            const double ad =
+                                std::asin(std::clamp(
+                                    argument, -1.0, 1.0)) *
+                                180.0 / std::numbers::pi;
+                            const double dsa = 90.0 + ad;
+                            const double nsa = 90.0 - ad;
+                            const double hour_angle =
+                                signed_degrees(
+                                    ramc - ra);
+                            const bool upper =
+                                std::abs(hour_angle) < dsa;
+                            const double sa =
+                                upper ? dsa : nsa;
+                            double md =
+                                upper
+                                    ? std::abs(hour_angle)
+                                    : 180.0 -
+                                          std::abs(hour_angle);
+                            md = std::clamp(md, 0.0, sa);
+                            return LotSemiArc{sa, md};
+                        };
+                    const auto lots =
+                        qizheng::western::hermetic_lots(
+                            *natal);
+                    if (!lots) {
+                        std::fprintf(
+                            stderr,
+                            "western primary directions "
+                            "hermetic lots: %s\n",
+                            lots.error().c_str());
+                        ++failures;
+                    } else {
+                        const auto clean_arc =
+                            [](double arc) {
+                                if (arc < 1e-9 ||
+                                    arc >
+                                        360.0 - 1e-9) {
+                                    return 0.0;
+                                }
+                                return arc;
+                            };
+                        const auto verify =
+                            [&](const qizheng::western::
+                                    PrimaryDirectionLotSet&
+                                        set,
+                                bool in_zodiaco) {
+                                std::array<
+                                    LotSemiArc,
+                                    qizheng::western::
+                                        kBodyCount>
+                                    body_arcs{};
+                                for (std::size_t index = 0;
+                                     index <
+                                     qizheng::western::
+                                         kBodyCount;
+                                     ++index) {
+                                    bool found = false;
+                                    for (const auto& position :
+                                         natal->bodies) {
+                                        if (position.body !=
+                                            qizheng::western::
+                                                kBodyOrder
+                                                    [index]) {
+                                            continue;
+                                        }
+                                        body_arcs[index] =
+                                            semi_arc(
+                                                position
+                                                    .ecliptic
+                                                    .longitude_deg,
+                                                in_zodiaco
+                                                    ? 0.0
+                                                    : position
+                                                          .ecliptic
+                                                          .latitude_deg);
+                                        found = true;
+                                        break;
+                                    }
+                                    if (!found) {
+                                        std::puts(
+                                            "western "
+                                            "primary "
+                                            "directions "
+                                            "hermetic lots "
+                                            "body missing");
+                                        ++failures;
+                                        return false;
+                                    }
+                                }
+                                std::array<LotSemiArc, 7>
+                                    lot_arcs{};
+                                for (std::size_t index = 0;
+                                     index <
+                                     lots->positions.size();
+                                     ++index) {
+                                    lot_arcs[index] =
+                                        semi_arc(
+                                            lots->positions
+                                                [index]
+                                                .longitude_deg,
+                                            0.0);
+                                }
+                                std::size_t entry_index = 0;
+                                for (std::size_t
+                                         body_index = 0;
+                                     body_index <
+                                     qizheng::western::
+                                         kBodyCount;
+                                     ++body_index) {
+                                    for (std::size_t
+                                             lot_index = 0;
+                                         lot_index <
+                                         lot_arcs.size();
+                                         ++lot_index) {
+                                        const auto& entry =
+                                            set.directions
+                                                [entry_index++];
+                                        const double direct =
+                                            clean_arc(
+                                                std::abs(
+                                                    lot_arcs
+                                                            [lot_index]
+                                                            .meridian_distance -
+                                                    lot_arcs
+                                                            [lot_index]
+                                                            .semi_arc *
+                                                        (body_arcs
+                                                                 [body_index]
+                                                                 .meridian_distance /
+                                                         body_arcs
+                                                                 [body_index]
+                                                                 .semi_arc)));
+                                        const double converse =
+                                            clean_arc(
+                                                std::abs(
+                                                    body_arcs
+                                                            [body_index]
+                                                            .meridian_distance -
+                                                    body_arcs
+                                                            [body_index]
+                                                            .semi_arc *
+                                                        (lot_arcs
+                                                                 [lot_index]
+                                                                 .meridian_distance /
+                                                         lot_arcs
+                                                                 [lot_index]
+                                                                 .semi_arc)));
+                                        if (entry.body !=
+                                                qizheng::
+                                                    western::
+                                                        kBodyOrder
+                                                            [body_index] ||
+                                            entry.lot !=
+                                                lots
+                                                    ->positions
+                                                        [lot_index]
+                                                        .kind ||
+                                            !near(
+                                                entry
+                                                    .direct_arc_deg,
+                                                direct,
+                                                1e-8) ||
+                                            !near(
+                                                entry
+                                                    .converse_arc_deg,
+                                                converse,
+                                                1e-8) ||
+                                            !near(
+                                                entry
+                                                    .direct_years,
+                                                direct,
+                                                1e-8) ||
+                                            !near(
+                                                entry
+                                                    .converse_years,
+                                                converse == 0.0
+                                                    ? 0.0
+                                                    : -converse,
+                                                1e-8) ||
+                                            !near(
+                                                entry
+                                                    .direct_jd_tdb,
+                                                natal
+                                                        ->request
+                                                        .jd_tdb +
+                                                    direct *
+                                                        365.2422,
+                                                1e-4) ||
+                                            !near(
+                                                entry
+                                                    .converse_jd_tdb,
+                                                natal
+                                                        ->request
+                                                        .jd_tdb -
+                                                    converse *
+                                                        365.2422,
+                                                1e-4)) {
+                                            std::puts(
+                                                "western "
+                                                "primary "
+                                                "directions "
+                                                "hermetic lots "
+                                                "value "
+                                                "mismatch");
+                                            ++failures;
+                                            return false;
+                                        }
+                                    }
+                                }
+                                return entry_index == 70;
+                            };
+                        const auto result =
+                            qizheng::western::
+                                primary_directions_to_hermetic_lots(
+                                    *natal,
+                                    PrimaryDirectionOptions{});
+                        if (!result ||
+                            !near(result->natal_jd_tdb,
+                                  natal->request.jd_tdb,
+                                  1e-12) ||
+                            !near(result->ramc_deg, ramc,
+                                  1e-6) ||
+                            !near(result->arc_deg_per_year,
+                                  1.0, 1e-12) ||
+                            !near(result->year_days,
+                                  365.2422, 1e-12) ||
+                            result->frame !=
+                                PrimaryDirectionFrame::InMundo ||
+                            result->directions.size() != 70) {
+                            std::puts(
+                                "western primary directions "
+                                "hermetic lots header "
+                                "mismatch");
+                            ++failures;
+                        } else if (!verify(*result, false)) {
+                            ++failures;
+                        }
+                        PrimaryDirectionOptions zodiac_options;
+                        zodiac_options.frame =
+                            PrimaryDirectionFrame::InZodiaco;
+                        auto no_lat = *natal;
+                        for (auto& body : no_lat.bodies) {
+                            if (body.body ==
+                                qizheng::Body::Sun) {
+                                continue;
+                            }
+                            body.ecliptic.latitude_deg =
+                                std::nan("");
+                        }
+                        const auto zodiac =
+                            qizheng::western::
+                                primary_directions_to_hermetic_lots(
+                                    no_lat,
+                                    zodiac_options);
+                        if (!zodiac ||
+                            zodiac->frame !=
+                                PrimaryDirectionFrame::
+                                    InZodiaco ||
+                            zodiac->directions.size() != 70) {
+                            std::puts(
+                                "western primary directions "
+                                "hermetic lots in-zodiaco "
+                                "mismatch");
+                            ++failures;
+                        } else if (!verify(*zodiac, true)) {
+                            ++failures;
+                        }
+                        if (qizheng::western::
+                                primary_directions_to_hermetic_lots(
+                                    no_lat)) {
+                            std::puts(
+                                "western primary directions "
+                                "hermetic lots in-mundo NaN "
+                                "latitude accepted");
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     const auto lots =
                         qizheng::western::hermetic_lots(*natal);
                     if (!lots) {
