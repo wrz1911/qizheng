@@ -4460,6 +4460,16 @@ std::string_view accidental_dignity_kind_name(
             return "凶星刑相";
         case AccidentalDignityKind::Besieged:
             return "火土夹宫";
+        case AccidentalDignityKind::NorthNodeConjunction:
+            return "北交点合相";
+        case AccidentalDignityKind::SouthNodeConjunction:
+            return "南交点合相";
+        case AccidentalDignityKind::RegulusConjunction:
+            return "轩辕十四合相";
+        case AccidentalDignityKind::SpicaConjunction:
+            return "角宿一合相";
+        case AccidentalDignityKind::AlgolConjunction:
+            return "大陵五合相";
     }
     return {};
 }

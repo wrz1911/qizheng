@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <numbers>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -253,6 +254,187 @@ fixed_star_contacts(
                             point_index),
                         orb});
             }
+        }
+    }
+    return result;
+}
+
+std::expected<EphemerisAccidentalDignitySet, std::string>
+accidental_dignities_with_ephemeris(
+    const EphemerisProvider& provider, const Chart& chart,
+    NodeModel node_model,
+    const EphemerisAccidentalDignityOptions& options) {
+    const auto valid_orb = [](double value) {
+        return std::isfinite(value) &&
+               value >= 0.0 && value < 180.0;
+    };
+    if (!valid_orb(options.node_orb_deg) ||
+        !valid_orb(options.regulus_orb_deg) ||
+        !valid_orb(options.spica_orb_deg) ||
+        !valid_orb(options.algol_orb_deg)) {
+        return std::unexpected(
+            "accidental dignities with ephemeris: orbs must "
+            "be finite, non-negative and less than 180 "
+            "degrees");
+    }
+    if (!std::isfinite(chart.request.jd_tdb)) {
+        return std::unexpected(
+            "accidental dignities with ephemeris: natal "
+            "jd_tdb must be finite");
+    }
+    if (node_model != NodeModel::TrueNode &&
+        node_model != NodeModel::MeanNode) {
+        return std::unexpected(
+            "accidental dignities with ephemeris: node "
+            "model is invalid");
+    }
+    auto base = accidental_dignities(
+        chart, options.accidental);
+    if (!base) {
+        return std::unexpected(
+            "accidental dignities with ephemeris: " +
+            base.error());
+    }
+    const auto lunar =
+        provider.lunar_points(chart.request.jd_tdb);
+    if (!lunar) {
+        return std::unexpected(
+            "accidental dignities with ephemeris lunar "
+            "points: " + lunar.error());
+    }
+    const double node =
+        node_model == NodeModel::TrueNode
+            ? lunar->true_node_deg
+            : lunar->mean_node_deg;
+    if (!std::isfinite(node)) {
+        return std::unexpected(
+            "accidental dignities with ephemeris: lunar "
+            "node longitude must be finite");
+    }
+    const auto star_position =
+        [&](FixedStar star, const char* label)
+        -> std::expected<double, std::string> {
+        const auto position = fixed_star_position(
+            provider, star, chart.request.jd_tdb);
+        if (!position) {
+            return std::unexpected(
+                std::string("accidental dignities with "
+                            "ephemeris ") +
+                label + ": " + position.error());
+        }
+        if (!std::isfinite(
+                position->ecliptic_longitude_deg)) {
+            return std::unexpected(
+                std::string("accidental dignities with "
+                            "ephemeris ") +
+                label + ": longitude must be finite");
+        }
+        return normalize_degrees(
+            position->ecliptic_longitude_deg);
+    };
+    const auto regulus =
+        star_position(FixedStar::Regulus, "Regulus");
+    if (!regulus) {
+        return std::unexpected(regulus.error());
+    }
+    const auto spica =
+        star_position(FixedStar::Spica, "Spica");
+    if (!spica) {
+        return std::unexpected(spica.error());
+    }
+    const auto algol =
+        star_position(FixedStar::Algol, "Algol");
+    if (!algol) {
+        return std::unexpected(algol.error());
+    }
+    EphemerisAccidentalDignitySet result;
+    result.options = options;
+    result.node_model = node_model;
+    result.north_node_longitude_deg =
+        normalize_degrees(node);
+    result.south_node_longitude_deg =
+        normalize_degrees(node + 180.0);
+    result.regulus_longitude_deg = *regulus;
+    result.spica_longitude_deg = *spica;
+    result.algol_longitude_deg = *algol;
+    result.bodies = base->bodies;
+    constexpr std::array<Body, 7> kRulerBodies = {
+        Body::Sun,     Body::Moon,   Body::Mercury,
+        Body::Venus,   Body::Mars,   Body::Jupiter,
+        Body::Saturn};
+    const auto separation = [](double left,
+                               double right) {
+        return std::abs(
+            std::remainder(left - right, 360.0));
+    };
+    const auto add =
+        [](AccidentalDignity& body,
+           AccidentalDignityKind kind,
+           int weight) {
+            body.components.push_back(
+                AccidentalDignityComponent{
+                    kind, weight, std::nullopt});
+            body.total_score += weight;
+        };
+    for (std::size_t index = 0;
+         index < result.bodies.size(); ++index) {
+        const BodyPosition* position = nullptr;
+        for (const auto& candidate : chart.bodies) {
+            if (candidate.body ==
+                kRulerBodies[index]) {
+                position = &candidate;
+                break;
+            }
+        }
+        if (position == nullptr ||
+            !std::isfinite(
+                position->ecliptic
+                    .longitude_deg)) {
+            return std::unexpected(
+                "accidental dignities with ephemeris: "
+                "missing or non-finite classical planet "
+                "longitude");
+        }
+        const double longitude =
+            normalize_degrees(
+                position->ecliptic.longitude_deg);
+        auto& body = result.bodies[index];
+        if (separation(longitude, node) <
+            options.node_orb_deg) {
+            add(body,
+                AccidentalDignityKind::
+                    NorthNodeConjunction,
+                4);
+        }
+        if (separation(
+                longitude,
+                result.south_node_longitude_deg) <
+            options.node_orb_deg) {
+            add(body,
+                AccidentalDignityKind::
+                    SouthNodeConjunction,
+                -4);
+        }
+        if (separation(longitude, *regulus) <=
+            options.regulus_orb_deg) {
+            add(body,
+                AccidentalDignityKind::
+                    RegulusConjunction,
+                6);
+        }
+        if (separation(longitude, *spica) <=
+            options.spica_orb_deg) {
+            add(body,
+                AccidentalDignityKind::
+                    SpicaConjunction,
+                5);
+        }
+        if (separation(longitude, *algol) <=
+            options.algol_orb_deg) {
+            add(body,
+                AccidentalDignityKind::
+                    AlgolConjunction,
+                -5);
         }
     }
     return result;

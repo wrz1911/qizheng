@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -181,6 +182,62 @@ struct FixedStarContactSet {
 fixed_star_contacts(const EphemerisProvider& provider,
                     const Chart& chart,
                     const FixedStarContactOptions& options = {});
+
+/// 偶然尊贵星历扩展选项（节点与固定恒星合相）。
+struct EphemerisAccidentalDignityOptions {
+    /// 基础偶然尊贵选项（宫位、运动、太阳距离、成相、火土夹宫等）。
+    AccidentalDignityOptions accidental{};
+    /// 与北/南交点合相的容许度（度，严格小于）；须有限、非负且 <180°。
+    /// 默认 1°，沿用 Lilly 的 partile 口径。
+    double node_orb_deg = 1.0;
+    /// 与 Regulus 合相的容许度（度，包含等号）；须有限、非负且 <180°。
+    /// 默认 6°，Lilly 偶然尊贵表口径。
+    double regulus_orb_deg = 6.0;
+    /// 与 Spica 合相的容许度（度，包含等号）；默认 5°，Lilly 表口径。
+    double spica_orb_deg = 5.0;
+    /// 与 Algol 合相的容许度（度，包含等号）；默认 5°，Lilly 表口径。
+    double algol_orb_deg = 5.0;
+};
+
+/// 含节点与固定恒星合相的偶然尊贵结果。
+struct EphemerisAccidentalDignitySet {
+    EphemerisAccidentalDignityOptions options{};
+    NodeModel node_model = NodeModel::TrueNode;
+    double north_node_longitude_deg = 0.0;
+    double south_node_longitude_deg = 0.0;
+    double regulus_longitude_deg = 0.0;
+    double spica_longitude_deg = 0.0;
+    double algol_longitude_deg = 0.0;
+    /// 按日、月、水、金、火、木、土排列。
+    std::array<AccidentalDignity, 7> bodies{};
+};
+
+/// 求七古典行星的偶然尊贵，并追加月球交点与 Regulus、Spica、Algol 的
+/// 黄经合相项。
+///
+/// 先以 `accidental_dignities(chart, options.accidental)` 求基础结果；
+/// 再以显式 `node_model` 从 `provider.lunar_points(chart.request.jd_tdb)`
+/// 取北交点黄经（南交点为北交点加 180°），并以 `fixed_star_position`
+/// 取三颗恒星在本命 TDB 的日期真黄道/真春分点视黄经：
+/// - 行星与北交点、南交点的最短黄经角距严格小于 `node_orb_deg` 时
+///   分别计 +4/-4；
+/// - 与 Regulus、Spica、Algol 的最短黄经角距分别不超过
+///   `regulus_orb_deg`、`spica_orb_deg`、`algol_orb_deg` 时计 +6/+5/-5；
+///
+/// 命中项按 `AccidentalDignityKind` 枚举顺序追加到对应行星的
+/// `components` 并重算 `total_score`；节点与恒星不写入 `witness`。
+///
+/// 需要 `accidental_dignities` 的输入要求、本命 TDB 有限且 provider 的
+/// 交点与恒星位置计算成功；四个容许度须有限、非负且 <180°。`node_model`
+/// 必须由调用方显式选择（不设默认）。不判断黄纬、入相/出相、宫位、
+/// 其他恒星或恒星之间相位，不修改 `Chart`。需要 `Qizheng::Ephemeris`，
+/// 仅链接 `Qizheng::Core` 时不可用。见
+/// [ADR-0227](../../docs/adr/0227-western-ephemeris-accidental-dignities.md)。
+[[nodiscard]] std::expected<EphemerisAccidentalDignitySet, std::string>
+accidental_dignities_with_ephemeris(
+    const EphemerisProvider& provider, const Chart& chart,
+    NodeModel node_model,
+    const EphemerisAccidentalDignityOptions& options = {});
 
 /// 固定恒星相位选项；默认沿用 `AspectOrbs` 的主相位容许度。
 struct FixedStarAspectOptions {

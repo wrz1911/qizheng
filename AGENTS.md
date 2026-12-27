@@ -690,6 +690,21 @@ ctest --test-dir build-app --output-on-failure
   不含日主/时主/宫位加权、宫神星加重、偶然尊贵或互容加分，不改变
   `almuten_figuris` 五处结果；桩与真实 DE440s 测试；见
   [ADR-0226](docs/adr/0226-western-degree-and-house-almutens.md)；
+- 已实现西洋偶然尊贵星历扩展：`AccidentalDignityKind` 追加北交点合相/
+  南交点合相/轩辕十四合相/角宿一合相/大陵五合相；新增
+  `EphemerisAccidentalDignityOptions`、`EphemerisAccidentalDignitySet`
+  与 `accidental_dignities_with_ephemeris(provider, chart, node_model,
+  options)`（位于 `qizheng_ephemeris`）；先取 `accidental_dignities`
+  基础结果，再由 `provider.lunar_points(chart.request.jd_tdb)` 按显式
+  `node_model` 取交点，由 `fixed_star_position` 取 Regulus/Spica/Algol
+  的日期视黄经；行星与北/南交点严格小于 `node_orb_deg`（默认 1°）
+  分别计 +4/-4，与 Regulus、Spica、Algol 不超过 6°/5°/5°（含等号，
+  可覆盖）分别计 +6/+5/-5；四个阈值须有限、非负且 <180°；命中项按
+  枚举顺序追加并重算总分，`witness` 为空；结果保存选项、节点取法、
+  五处位置黄经与七曜结果；不判断黄纬、入相/出相、恒星之间相位或
+  其他恒星，不修改 `Chart`、既有偶然尊贵或其他星历 API；桩与真实
+  DE440s 测试；见
+  [ADR-0227](docs/adr/0227-western-ephemeris-accidental-dignities.md)；
 - 已实现西洋主限（十曜至四角点）领域：新增 `PrimaryDirectionTarget`、
   `primary_direction_target_name`、`PrimaryDirectionOptions`、
   `PrimaryDirection`、`PrimaryDirectionSet` 与 `primary_directions`；
@@ -1353,7 +1368,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、太阳附近状态、月空亡、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa（领域层）、主限十曜至四角点（领域层）
+  古典尊贵、特殊度数、太阳附近状态、月空亡、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa（领域层）、主限十曜至四角点（领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1483,9 +1498,11 @@ ctest --test-dir build-app --output-on-failure
   吉/凶星部分相成相与火土夹宫；尊贵合计另有独立领域 API（ADR-0225：
   必然评分 + 同类型庙/旺互容 + 偶然评分）；任意度数、中天与十二宫
   宫头宫神星另有独立领域 API（ADR-0226：复用同一必然尊贵权重，昼夜
-  沿用太阳高度）；尚未接入 `Chart`、相位、
-  盘面或 LAP；其他围攻口径、偶然尊贵其余项（交点、固定恒星、光线围攻、
-  宫位/日主/时主等）、Lilly 容许度月空亡变体等尚未实现；特殊度数
+  沿用太阳高度）；偶然尊贵星历扩展另有独立领域 API（ADR-0227：显式
+  节点取法，南北交点与 Regulus/Spica/Algol 合相，追加到偶然分项与
+  总分）；尚未接入 `Chart`、相位、盘面或 LAP；其他围攻口径、偶然
+  尊贵其余项（光线围攻、宫位/日主/时主等）、Lilly 容许度月空亡变体
+  等尚未实现；特殊度数
   另见 ADR-0190；光线围攻见 ADR-0191；
 - 西洋古典特殊度数已有独立领域 API（ADR-0190）：Lilly 度表的陷度、
   慢病与增福，`special_degree_at` 按黄经查表（0-based 度序号），
@@ -1597,6 +1614,19 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋偶然尊贵星历扩展（月球交点与固定恒星合相）（2026-12-27，已实现）**：
+  偶然尊贵在 ADR-0224 后仍缺交点与固定恒星。公开 Lilly 1647 表：与
+  龙首（北交点）部分相 +4、龙尾（南交点）部分相 -4；与 Regulus（6°
+  以内）+6、Spica（5° 以内）+5、Algol（5° 以内）-5。这些项需要月球
+  交点与恒星位置，核心 `accidental_dignities` 不调用星历，故新增星历层
+  `accidental_dignities_with_ephemeris`，在基础结果上追加五个枚举项；
+  节点由显式 `NodeModel` 从 `provider.lunar_points` 取，恒星由既有
+  `fixed_star_position` 取日期视黄经；节点使用严格小于、恒星使用不超过
+  （含等号），阈值可覆盖且 <180°；不包含黄纬、入相/出相、恒星之间
+  相位、其他恒星或更深 Lilly 项。桩与真实 DE440s 测试。三套构建零
+  警告、CTest（18/18、19/19、19/19）与应用 LAP 启动/输入面板冒烟通过；
+  此前 29 条临时 LAP 脚本在重启后已被清理，本轮未逐条重跑；本轮未修改
+  应用界面；本地 Markdown 链接无缺失，应用界面与截图未改动。
 - **西洋任意度数、中天与宫头宫神星（2026-12-27，已实现）**：
   Lilly 定义“某宫宫神星是宫头度数上尊贵最多者”，原有五处
   `almuten_figuris` 不含任意黄经、中天或十二宫宫头。新增
@@ -5851,4 +5881,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0224](docs/adr/0224-western-accidental-aspects-besieging.md)
 - [ADR-0225](docs/adr/0225-western-dignity-totals.md)
 - [ADR-0226](docs/adr/0226-western-degree-and-house-almutens.md)
+- [ADR-0227](docs/adr/0227-western-ephemeris-accidental-dignities.md)
 - [NOTICE.md](NOTICE.md)

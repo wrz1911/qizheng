@@ -136,3 +136,7 @@
   [ADR-0225](0225-western-dignity-totals.md) 的 `dignity_totals`
   提供；本 ADR 的 `accidental_dignities` 仍不包含互容、交点、固定
   恒星、光线围攻或宫位/日主/时主。
+- 南北交点与 Regulus/Spica/Algol 的合相由
+  [ADR-0227](0227-western-ephemeris-accidental-dignities.md) 的星历层
+  `accidental_dignities_with_ephemeris` 追加；本 ADR 的
+  `accidental_dignities` 仍不产生这些分项，只是枚举值预留。

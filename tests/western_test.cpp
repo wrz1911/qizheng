@@ -20145,6 +20145,34 @@ int main() {
                               kind) == name,
                   "accidental extended kind name mismatch");
         }
+        constexpr std::array<
+            std::pair<AccidentalDignityKind,
+                      std::string_view>,
+            5>
+            kEphemerisNames = {{
+                {AccidentalDignityKind::
+                     NorthNodeConjunction,
+                 "北交点合相"},
+                {AccidentalDignityKind::
+                     SouthNodeConjunction,
+                 "南交点合相"},
+                {AccidentalDignityKind::
+                     RegulusConjunction,
+                 "轩辕十四合相"},
+                {AccidentalDignityKind::
+                     SpicaConjunction,
+                 "角宿一合相"},
+                {AccidentalDignityKind::
+                     AlgolConjunction,
+                 "大陵五合相"},
+            }};
+        for (const auto& [kind, name] :
+             kEphemerisNames) {
+            check(qizheng::western::
+                          accidental_dignity_kind_name(
+                              kind) == name,
+                  "accidental ephemeris kind name mismatch");
+        }
         AccidentalDignityOptions bad_orb;
         bad_orb.partile_orb_deg = 30.0;
         failures += expect_error(

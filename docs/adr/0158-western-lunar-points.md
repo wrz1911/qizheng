@@ -95,3 +95,7 @@ Mean Lilith 与 true Lilith 的口径不同，必须由调用方显式选择，�
 - 可将本 API 接入 `Chart`、相位与界面，但须先确定点轴规则、显示分组
   与兼容回归；
 - 本轮不修改 `Chart`、相位、宫位表、现有盘种或 UI。
+- 北/南交点由 [ADR-0227](0227-western-ephemeris-accidental-dignities.md)
+  的 `accidental_dignities_with_ephemeris` 复用于偶然尊贵合相（按显式
+  `NodeModel` 取北交点黄经）；本 ADR 的 `lunar_point_positions` 与
+  虚点设置不变。

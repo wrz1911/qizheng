@@ -1553,7 +1553,9 @@ planetary_phases(const Chart& chart);
 ///
 /// 覆盖宫位、顺/逆行、快/慢行、日核/焦伤/光束下/远离太阳、月盈/月亏、
 /// 优等/劣等行星东出/西入，以及吉/凶星部分相成相与火土夹宫；不包含
-/// 互容、交点、固定恒星与光线围攻。未命中的项目不加入结果的分项列表。
+/// 互容、交点、固定恒星与光线围攻。交点与固定恒星合相由星历层
+/// `accidental_dignities_with_ephemeris` 追加。未命中的项目不加入结果的
+/// 分项列表。
 enum class AccidentalDignityKind : std::uint8_t {
     House,
     DirectMotion,
@@ -1577,6 +1579,11 @@ enum class AccidentalDignityKind : std::uint8_t {
     MaleficOpposition,
     MaleficSquare,
     Besieged,
+    NorthNodeConjunction,
+    SouthNodeConjunction,
+    RegulusConjunction,
+    SpicaConjunction,
+    AlgolConjunction,
 };
 
 /// 一项已命中的偶然尊贵及其权重。
@@ -1624,7 +1631,8 @@ struct AccidentalDignitySet {
 /// 偶然尊贵项目名称：宫位、顺行、逆行、快行、慢行、日核、焦伤、
 /// 光束下、远离太阳、月盈、月亏、优等东出、优等西入、劣等东出、
 /// 劣等西入、吉星合相、吉星拱相、吉星六合、凶星合相、凶星冲相、
-/// 凶星刑相、火土夹宫；未知枚举值为空。
+/// 凶星刑相、火土夹宫、北交点合相、南交点合相、轩辕十四合相、
+/// 角宿一合相、大陵五合相；未知枚举值为空。
 [[nodiscard]] std::string_view
 accidental_dignity_kind_name(AccidentalDignityKind kind) noexcept;
 
@@ -1657,8 +1665,9 @@ accidental_dignity_kind_name(AccidentalDignityKind kind) noexcept;
 /// `options.solar_proximity`、`partile_orb_deg` 与
 /// `besiegement_orb_deg` 合法；不读取黄纬、角度、地点、地球定向、
 /// `Chart::aspects`、上升/中天或缓存宫位，不调用星历、不修改 `Chart`。
-/// 不包含互容、交点、固定恒星、光线围攻、喜乐/宗派、宫位/日主/时主、
-/// 解释文本、盘面或 LAP；本结果仍不是完整 Lilly 偶然尊贵总分。见
+/// 不包含互容、光线围攻、喜乐/宗派、宫位/日主/时主、解释文本、盘面或
+/// LAP；交点与固定恒星合相由星历层 `accidental_dignities_with_ephemeris`
+/// 追加。本结果仍不是完整 Lilly 偶然尊贵总分。见
 /// [ADR-0224](../../docs/adr/0224-western-accidental-aspects-besieging.md)
 /// 与
 /// [ADR-0223](../../docs/adr/0223-western-accidental-dignities.md)。

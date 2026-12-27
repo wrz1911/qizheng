@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <expected>
 #include <filesystem>
+#include <limits>
 #include <numbers>
 #include <optional>
 #include <string>
@@ -343,6 +344,29 @@ public:
     lunar_points(double) const override {
         return std::unexpected(
             "stub lunar points are not used");
+    }
+};
+
+class NodeDignityProvider final : public qizheng::EphemerisProvider {
+public:
+    qizheng::LunarPoints points{};
+
+    std::expected<qizheng::StateVector, std::string>
+    barycentric_state(qizheng::Body, double) const override {
+        return std::unexpected(
+            "stub barycentric state failure");
+    }
+
+    std::expected<qizheng::EclipticPosition, std::string>
+    apparent_geocentric_ecliptic(qizheng::Body,
+                                 double) const override {
+        return std::unexpected(
+            "stub apparent position failure");
+    }
+
+    std::expected<qizheng::LunarPoints, std::string>
+    lunar_points(double) const override {
+        return points;
     }
 };
 
@@ -3740,6 +3764,764 @@ int main() {
                             "western degree and house "
                             "almutens mismatch");
                         ++failures;
+                    }
+                }
+                {
+                    using qizheng::Body;
+                    using qizheng::western::AccidentalDignityKind;
+                    using qizheng::western::ClassicalRuler;
+                    using qizheng::western::EphemerisAccidentalDignityOptions;
+                    using qizheng::western::EphemerisAccidentalDignitySet;
+                    using qizheng::western::FixedStar;
+                    using qizheng::western::NodeModel;
+                    const auto normalize =
+                        [](double value) {
+                            double result =
+                                std::fmod(value, 360.0);
+                            if (result < 0.0) {
+                                result += 360.0;
+                            }
+                            return result;
+                        };
+                    const auto separation =
+                        [](double left, double right) {
+                            return std::abs(std::remainder(
+                                left - right, 360.0));
+                        };
+                    constexpr std::array<Body, 7>
+                        kRulerBodies = {
+                            Body::Sun, Body::Moon,
+                            Body::Mercury, Body::Venus,
+                            Body::Mars, Body::Jupiter,
+                            Body::Saturn};
+                    const auto set_longitude =
+                        [](qizheng::western::Chart chart,
+                           Body target, double longitude) {
+                            for (auto& position :
+                                 chart.bodies) {
+                                if (position.body ==
+                                    target) {
+                                    position.ecliptic
+                                        .longitude_deg =
+                                        longitude;
+                                    break;
+                                }
+                            }
+                            return chart;
+                        };
+                    const auto has_kind =
+                        [](const EphemerisAccidentalDignitySet&
+                               set,
+                           ClassicalRuler ruler,
+                           AccidentalDignityKind kind) {
+                            for (const auto& row :
+                                 set.bodies) {
+                                if (row.ruler != ruler) {
+                                    continue;
+                                }
+                                for (const auto& component :
+                                     row.components) {
+                                    if (component.kind ==
+                                        kind) {
+                                        return true;
+                                    }
+                                }
+                            }
+                            return false;
+                        };
+                    const auto check_extension =
+                        [&](const qizheng::western::Chart&
+                                chart,
+                            NodeModel model,
+                            const EphemerisAccidentalDignityOptions&
+                                options,
+                            const char* label) {
+                            const auto base =
+                                qizheng::western::
+                                    accidental_dignities(
+                                        chart,
+                                        options.accidental);
+                            const auto extended =
+                                qizheng::western::
+                                    accidental_dignities_with_ephemeris(
+                                        *ephemeris, chart,
+                                        model, options);
+                            if (!base || !extended) {
+                                std::fprintf(
+                                    stderr,
+                                    "%s: %s\n", label,
+                                    !base
+                                        ? base.error()
+                                              .c_str()
+                                        : extended.error()
+                                              .c_str());
+                                ++failures;
+                                return;
+                            }
+                            const auto lunar =
+                                ephemeris->lunar_points(
+                                    chart.request.jd_tdb);
+                            const auto regulus =
+                                qizheng::western::
+                                    fixed_star_position(
+                                        *ephemeris,
+                                        FixedStar::Regulus,
+                                        chart.request.jd_tdb);
+                            const auto spica =
+                                qizheng::western::
+                                    fixed_star_position(
+                                        *ephemeris,
+                                        FixedStar::Spica,
+                                        chart.request.jd_tdb);
+                            const auto algol =
+                                qizheng::western::
+                                    fixed_star_position(
+                                        *ephemeris,
+                                        FixedStar::Algol,
+                                        chart.request.jd_tdb);
+                            if (!lunar || !regulus ||
+                                !spica || !algol) {
+                                std::fprintf(
+                                    stderr,
+                                    "%s: reference failed\n",
+                                    label);
+                                ++failures;
+                                return;
+                            }
+                            const double north =
+                                normalize(
+                                    model ==
+                                            NodeModel::
+                                                TrueNode
+                                        ? lunar->true_node_deg
+                                        : lunar->mean_node_deg);
+                            const double south =
+                                normalize(north + 180.0);
+                            const double regulus_lon =
+                                normalize(
+                                    regulus
+                                        ->ecliptic_longitude_deg);
+                            const double spica_lon =
+                                normalize(
+                                    spica
+                                        ->ecliptic_longitude_deg);
+                            const double algol_lon =
+                                normalize(
+                                    algol
+                                        ->ecliptic_longitude_deg);
+                            if (extended->node_model !=
+                                    model ||
+                                extended->options
+                                        .node_orb_deg !=
+                                    options.node_orb_deg ||
+                                extended->options
+                                        .regulus_orb_deg !=
+                                    options
+                                        .regulus_orb_deg ||
+                                extended->options
+                                        .spica_orb_deg !=
+                                    options
+                                        .spica_orb_deg ||
+                                extended->options
+                                        .algol_orb_deg !=
+                                    options
+                                        .algol_orb_deg ||
+                                extended
+                                        ->north_node_longitude_deg !=
+                                    north ||
+                                extended
+                                        ->south_node_longitude_deg !=
+                                    south ||
+                                extended
+                                        ->regulus_longitude_deg !=
+                                    regulus_lon ||
+                                extended
+                                        ->spica_longitude_deg !=
+                                    spica_lon ||
+                                extended
+                                        ->algol_longitude_deg !=
+                                    algol_lon) {
+                                std::fprintf(
+                                    stderr,
+                                    "%s: header mismatch\n",
+                                    label);
+                                ++failures;
+                                return;
+                            }
+                            bool ok = true;
+                            for (std::size_t index = 0;
+                                 index <
+                                 kRulerBodies.size();
+                                 ++index) {
+                                const auto& base_row =
+                                    base->bodies[index];
+                                const auto& ext_row =
+                                    extended
+                                        ->bodies[index];
+                                if (ext_row.ruler !=
+                                        base_row.ruler ||
+                                    ext_row.components
+                                            .size() <
+                                        base_row
+                                            .components
+                                            .size()) {
+                                    ok = false;
+                                    break;
+                                }
+                                for (std::size_t j = 0;
+                                     j <
+                                     base_row.components
+                                         .size();
+                                     ++j) {
+                                    if (ext_row
+                                            .components[j]
+                                            .kind !=
+                                            base_row
+                                                .components[j]
+                                                .kind ||
+                                        ext_row
+                                                .components[j]
+                                                .weight !=
+                                            base_row
+                                                .components[j]
+                                                .weight ||
+                                        ext_row
+                                            .components[j]
+                                            .witness !=
+                                            base_row
+                                                .components[j]
+                                                .witness) {
+                                        ok = false;
+                                        break;
+                                    }
+                                }
+                                if (!ok) {
+                                    break;
+                                }
+                                double longitude =
+                                    std::nan("");
+                                for (const auto& position :
+                                     chart.bodies) {
+                                    if (position.body ==
+                                        kRulerBodies
+                                            [index]) {
+                                        longitude =
+                                            position
+                                                .ecliptic
+                                                .longitude_deg;
+                                        break;
+                                    }
+                                }
+                                if (!std::isfinite(
+                                        longitude)) {
+                                    ok = false;
+                                    break;
+                                }
+                                longitude =
+                                    normalize(longitude);
+                                std::vector<std::pair<
+                                    AccidentalDignityKind,
+                                    int>>
+                                    expected;
+                                if (separation(
+                                        longitude,
+                                        north) <
+                                    options
+                                        .node_orb_deg) {
+                                    expected.push_back(
+                                        {AccidentalDignityKind::
+                                             NorthNodeConjunction,
+                                         4});
+                                }
+                                if (separation(
+                                        longitude,
+                                        south) <
+                                    options
+                                        .node_orb_deg) {
+                                    expected.push_back(
+                                        {AccidentalDignityKind::
+                                             SouthNodeConjunction,
+                                         -4});
+                                }
+                                if (separation(
+                                        longitude,
+                                        regulus_lon) <=
+                                    options
+                                        .regulus_orb_deg) {
+                                    expected.push_back(
+                                        {AccidentalDignityKind::
+                                             RegulusConjunction,
+                                         6});
+                                }
+                                if (separation(
+                                        longitude,
+                                        spica_lon) <=
+                                    options
+                                        .spica_orb_deg) {
+                                    expected.push_back(
+                                        {AccidentalDignityKind::
+                                             SpicaConjunction,
+                                         5});
+                                }
+                                if (separation(
+                                        longitude,
+                                        algol_lon) <=
+                                    options
+                                        .algol_orb_deg) {
+                                    expected.push_back(
+                                        {AccidentalDignityKind::
+                                             AlgolConjunction,
+                                         -5});
+                                }
+                                if (ext_row.components
+                                        .size() !=
+                                    base_row.components
+                                            .size() +
+                                        expected.size()) {
+                                    ok = false;
+                                    break;
+                                }
+                                int added = 0;
+                                for (std::size_t j = 0;
+                                     j < expected.size();
+                                     ++j) {
+                                    const auto& component =
+                                        ext_row.components
+                                            [base_row
+                                                 .components
+                                                 .size() +
+                                             j];
+                                    if (component.kind !=
+                                            expected[j]
+                                                .first ||
+                                        component.weight !=
+                                            expected[j]
+                                                .second ||
+                                        component.witness
+                                            .has_value()) {
+                                        ok = false;
+                                        break;
+                                    }
+                                    added +=
+                                        expected[j].second;
+                                }
+                                if (!ok ||
+                                    ext_row.total_score !=
+                                        base_row
+                                                .total_score +
+                                            added) {
+                                    ok = false;
+                                    break;
+                                }
+                            }
+                            if (!ok) {
+                                std::fprintf(
+                                    stderr,
+                                    "%s: bodies mismatch\n",
+                                    label);
+                                ++failures;
+                            }
+                        };
+                    const EphemerisAccidentalDignityOptions
+                        defaults;
+                    check_extension(
+                        *natal, NodeModel::TrueNode,
+                        defaults,
+                        "ephemeris accidental natal");
+                    const auto lunar =
+                        ephemeris->lunar_points(
+                            natal->request.jd_tdb);
+                    const auto regulus =
+                        qizheng::western::
+                            fixed_star_position(
+                                *ephemeris,
+                                FixedStar::Regulus,
+                                natal->request.jd_tdb);
+                    const auto spica =
+                        qizheng::western::
+                            fixed_star_position(
+                                *ephemeris, FixedStar::Spica,
+                                natal->request.jd_tdb);
+                    const auto algol =
+                        qizheng::western::
+                            fixed_star_position(
+                                *ephemeris, FixedStar::Algol,
+                                natal->request.jd_tdb);
+                    if (!lunar || !regulus ||
+                        !spica || !algol) {
+                        std::puts(
+                            "western ephemeris accidental "
+                            "reference failed");
+                        ++failures;
+                    } else {
+                        const double north =
+                            normalize(
+                                lunar->true_node_deg);
+                        const double mean_node =
+                            normalize(
+                                lunar->mean_node_deg);
+                        const double south =
+                            normalize(north + 180.0);
+                        const double regulus_lon =
+                            normalize(
+                                regulus
+                                    ->ecliptic_longitude_deg);
+                        const double spica_lon =
+                            normalize(
+                                spica
+                                    ->ecliptic_longitude_deg);
+                        const double algol_lon =
+                            normalize(
+                                algol
+                                    ->ecliptic_longitude_deg);
+                        const auto check_present =
+                            [&](const qizheng::western::
+                                    Chart& chart,
+                                NodeModel model,
+                                const EphemerisAccidentalDignityOptions&
+                                    options,
+                                ClassicalRuler ruler,
+                                AccidentalDignityKind kind,
+                                bool present,
+                                const char* label) {
+                                const auto result =
+                                    qizheng::western::
+                                        accidental_dignities_with_ephemeris(
+                                            *ephemeris,
+                                            chart, model,
+                                            options);
+                                if (!result ||
+                                    has_kind(*result, ruler,
+                                             kind) !=
+                                        present) {
+                                    std::fprintf(
+                                        stderr,
+                                        "%s: expected %s\n",
+                                        label,
+                                        present
+                                            ? "present"
+                                            : "absent");
+                                    ++failures;
+                                }
+                            };
+                        const auto north_hit =
+                            set_longitude(
+                                *natal, Body::Moon,
+                                normalize(north + 0.5));
+                        check_extension(
+                            north_hit,
+                            NodeModel::TrueNode,
+                            defaults,
+                            "ephemeris accidental north hit");
+                        check_present(
+                            north_hit,
+                            NodeModel::TrueNode, defaults,
+                            ClassicalRuler::Moon,
+                            AccidentalDignityKind::
+                                NorthNodeConjunction,
+                            true, "north inside");
+                        const auto north_edge =
+                            set_longitude(
+                                *natal, Body::Moon,
+                                normalize(north + 1.0));
+                        check_present(
+                            north_edge,
+                            NodeModel::TrueNode, defaults,
+                            ClassicalRuler::Moon,
+                            AccidentalDignityKind::
+                                NorthNodeConjunction,
+                            false, "north edge");
+                        const auto south_hit =
+                            set_longitude(
+                                *natal, Body::Moon,
+                                normalize(south + 0.5));
+                        check_present(
+                            south_hit,
+                            NodeModel::TrueNode, defaults,
+                            ClassicalRuler::Moon,
+                            AccidentalDignityKind::
+                                SouthNodeConjunction,
+                            true, "south inside");
+                        const auto regulus_hit =
+                            set_longitude(
+                                *natal, Body::Moon,
+                                normalize(
+                                    regulus_lon + 6.0));
+                        check_extension(
+                            regulus_hit,
+                            NodeModel::TrueNode,
+                            defaults,
+                            "ephemeris accidental regulus hit");
+                        check_present(
+                            regulus_hit,
+                            NodeModel::TrueNode, defaults,
+                            ClassicalRuler::Moon,
+                            AccidentalDignityKind::
+                                RegulusConjunction,
+                            true, "regulus edge");
+                        const auto regulus_out =
+                            set_longitude(
+                                *natal, Body::Moon,
+                                normalize(
+                                    regulus_lon + 6.001));
+                        check_present(
+                            regulus_out,
+                            NodeModel::TrueNode, defaults,
+                            ClassicalRuler::Moon,
+                            AccidentalDignityKind::
+                                RegulusConjunction,
+                            false, "regulus outside");
+                        const auto spica_hit =
+                            set_longitude(
+                                *natal, Body::Moon,
+                                normalize(
+                                    spica_lon + 5.0));
+                        check_present(
+                            spica_hit,
+                            NodeModel::TrueNode, defaults,
+                            ClassicalRuler::Moon,
+                            AccidentalDignityKind::
+                                SpicaConjunction,
+                            true, "spica edge");
+                        const auto spica_out =
+                            set_longitude(
+                                *natal, Body::Moon,
+                                normalize(
+                                    spica_lon + 5.001));
+                        check_present(
+                            spica_out,
+                            NodeModel::TrueNode, defaults,
+                            ClassicalRuler::Moon,
+                            AccidentalDignityKind::
+                                SpicaConjunction,
+                            false, "spica outside");
+                        const auto algol_hit =
+                            set_longitude(
+                                *natal, Body::Moon,
+                                normalize(
+                                    algol_lon + 5.0));
+                        check_present(
+                            algol_hit,
+                            NodeModel::TrueNode, defaults,
+                            ClassicalRuler::Moon,
+                            AccidentalDignityKind::
+                                AlgolConjunction,
+                            true, "algol edge");
+                        const auto algol_out =
+                            set_longitude(
+                                *natal, Body::Moon,
+                                normalize(
+                                    algol_lon + 5.001));
+                        check_present(
+                            algol_out,
+                            NodeModel::TrueNode, defaults,
+                            ClassicalRuler::Moon,
+                            AccidentalDignityKind::
+                                AlgolConjunction,
+                            false, "algol outside");
+                        EphemerisAccidentalDignityOptions
+                            small_regulus;
+                        small_regulus.regulus_orb_deg =
+                            0.5;
+                        const auto small_regulus_in =
+                            set_longitude(
+                                *natal, Body::Moon,
+                                normalize(
+                                    regulus_lon + 0.4));
+                        check_present(
+                            small_regulus_in,
+                            NodeModel::TrueNode,
+                            small_regulus,
+                            ClassicalRuler::Moon,
+                            AccidentalDignityKind::
+                                RegulusConjunction,
+                            true,
+                            "regulus custom inside");
+                        check_extension(
+                            small_regulus_in,
+                            NodeModel::TrueNode,
+                            small_regulus,
+                            "ephemeris accidental custom regulus");
+                        const auto small_regulus_out =
+                            set_longitude(
+                                *natal, Body::Moon,
+                                normalize(
+                                    regulus_lon + 0.6));
+                        check_present(
+                            small_regulus_out,
+                            NodeModel::TrueNode,
+                            small_regulus,
+                            ClassicalRuler::Moon,
+                            AccidentalDignityKind::
+                                RegulusConjunction,
+                            false,
+                            "regulus custom outside");
+                        EphemerisAccidentalDignityOptions
+                            small_node;
+                        small_node.node_orb_deg = 0.5;
+                        const auto small_node_in =
+                            set_longitude(
+                                *natal, Body::Moon,
+                                normalize(north + 0.4));
+                        check_present(
+                            small_node_in,
+                            NodeModel::TrueNode,
+                            small_node,
+                            ClassicalRuler::Moon,
+                            AccidentalDignityKind::
+                                NorthNodeConjunction,
+                            true,
+                            "node custom inside");
+                        const auto small_node_out =
+                            set_longitude(
+                                *natal, Body::Moon,
+                                normalize(north + 0.5));
+                        check_present(
+                            small_node_out,
+                            NodeModel::TrueNode,
+                            small_node,
+                            ClassicalRuler::Moon,
+                            AccidentalDignityKind::
+                                NorthNodeConjunction,
+                            false,
+                            "node custom outside");
+                        const auto mean_hit =
+                            set_longitude(
+                                *natal, Body::Moon,
+                                normalize(
+                                    mean_node + 0.5));
+                        check_extension(
+                            mean_hit,
+                            NodeModel::MeanNode,
+                            defaults,
+                            "ephemeris accidental mean node");
+                        check_present(
+                            mean_hit,
+                            NodeModel::MeanNode, defaults,
+                            ClassicalRuler::Moon,
+                            AccidentalDignityKind::
+                                NorthNodeConjunction,
+                            true, "mean node inside");
+                        EphemerisAccidentalDignityOptions
+                            wide_node;
+                        wide_node.node_orb_deg = 179.0;
+                        const auto multi =
+                            set_longitude(
+                                *natal, Body::Moon,
+                                normalize(
+                                    regulus_lon + 2.0));
+                        check_extension(
+                            multi,
+                            NodeModel::TrueNode,
+                            wide_node,
+                            "ephemeris accidental multi");
+                        check_present(
+                            multi,
+                            NodeModel::TrueNode,
+                            wide_node,
+                            ClassicalRuler::Moon,
+                            AccidentalDignityKind::
+                                RegulusConjunction,
+                            true, "multi regulus");
+                    }
+                    {
+                        EphemerisAccidentalDignityOptions bad;
+                        bad.node_orb_deg = -0.01;
+                        failures += expect_error(
+                            "ephemeris accidental negative node orb",
+                            qizheng::western::
+                                accidental_dignities_with_ephemeris(
+                                    *ephemeris, *natal,
+                                    NodeModel::TrueNode,
+                                    bad));
+                        bad = {};
+                        bad.regulus_orb_deg = 180.0;
+                        failures += expect_error(
+                            "ephemeris accidental regulus orb 180",
+                            qizheng::western::
+                                accidental_dignities_with_ephemeris(
+                                    *ephemeris, *natal,
+                                    NodeModel::TrueNode,
+                                    bad));
+                        bad = {};
+                        bad.spica_orb_deg =
+                            std::numeric_limits<
+                                double>::infinity();
+                        failures += expect_error(
+                            "ephemeris accidental spica orb non-finite",
+                            qizheng::western::
+                                accidental_dignities_with_ephemeris(
+                                    *ephemeris, *natal,
+                                    NodeModel::TrueNode,
+                                    bad));
+                        bad = {};
+                        bad.algol_orb_deg = std::nan("");
+                        failures += expect_error(
+                            "ephemeris accidental algol orb non-finite",
+                            qizheng::western::
+                                accidental_dignities_with_ephemeris(
+                                    *ephemeris, *natal,
+                                    NodeModel::TrueNode,
+                                    bad));
+                        failures += expect_error(
+                            "ephemeris accidental invalid node model",
+                            qizheng::western::
+                                accidental_dignities_with_ephemeris(
+                                    *ephemeris, *natal,
+                                    static_cast<
+                                        NodeModel>(99)));
+                        auto bad_tdb = *natal;
+                        bad_tdb.request.jd_tdb =
+                            std::nan("");
+                        failures += expect_error(
+                            "ephemeris accidental non-finite tdb",
+                            qizheng::western::
+                                accidental_dignities_with_ephemeris(
+                                    *ephemeris, bad_tdb,
+                                    NodeModel::TrueNode));
+                        auto missing = *natal;
+                        missing.bodies[0].body =
+                            Body::Moon;
+                        failures += expect_error(
+                            "ephemeris accidental missing sun",
+                            qizheng::western::
+                                accidental_dignities_with_ephemeris(
+                                    *ephemeris, missing,
+                                    NodeModel::TrueNode));
+                        auto nonfinite = *natal;
+                        nonfinite.bodies[1]
+                            .ecliptic.longitude_deg =
+                            std::nan("");
+                        failures += expect_error(
+                            "ephemeris accidental non-finite longitude",
+                            qizheng::western::
+                                accidental_dignities_with_ephemeris(
+                                    *ephemeris, nonfinite,
+                                    NodeModel::TrueNode));
+                        FixedBodiesProvider failing;
+                        failures += expect_error(
+                            "ephemeris accidental lunar failure",
+                            qizheng::western::
+                                accidental_dignities_with_ephemeris(
+                                    failing, *natal,
+                                    NodeModel::TrueNode));
+                        NodeDignityProvider node_failure;
+                        node_failure.points.true_node_deg =
+                            0.0;
+                        failures += expect_error(
+                            "ephemeris accidental star failure",
+                            qizheng::western::
+                                accidental_dignities_with_ephemeris(
+                                    node_failure, *natal,
+                                    NodeModel::TrueNode));
+                        node_failure.points.true_node_deg =
+                            std::nan("");
+                        failures += expect_error(
+                            "ephemeris accidental node non-finite",
+                            qizheng::western::
+                                accidental_dignities_with_ephemeris(
+                                    node_failure, *natal,
+                                    NodeModel::TrueNode));
                     }
                 }
                 {

@@ -134,3 +134,10 @@ IAU 2000B 章动、周年光行差与太阳引力偏折辅助；`mansion_star_po
   [NOTICE.md](../../NOTICE.md) 的 ERFA/tyme 条目）；
 - 本仓库只按公开星表与公开天文归约自行编码，不复制第三方软件的
   134 星表、代码或资源。
+
+## 后续
+
+- `fixed_star_position` 的日期真黄道/真春分点视黄经由
+  [ADR-0227](0227-western-ephemeris-accidental-dignities.md) 的
+  `accidental_dignities_with_ephemeris` 复用于 Regulus、Spica、Algol
+  的偶然尊贵合相；本 ADR 的目录、位置与接触接口不变。

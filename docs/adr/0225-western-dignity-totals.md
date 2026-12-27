@@ -113,3 +113,10 @@
 - 本仓库按公开权重与自身 `Chart` 数据独立设计合计类型、互容筛选与验证，
   不复制其代码、数据表、字符串表或软件资源；不包含上述未实现项目或
   `Chart`/界面/LAP 接入。
+
+## 后续
+
+- 偶然分的月球交点与固定恒星合相扩展由
+  [ADR-0227](0227-western-ephemeris-accidental-dignities.md) 提供；
+  `dignity_totals` 仍只使用核心 `accidental_dignities`，不自动联动
+  星历扩展，其偶然分不含交点/固定恒星项。

@@ -134,3 +134,9 @@
   [ADR-0225](0225-western-dignity-totals.md) 的 `dignity_totals` 与
   必然分、同类型互容分合计；`accidental_dignities` 本身仍不包含互容、
   交点、固定恒星或光线围攻。
+
+## 后续
+
+- 南北交点与固定恒星合相由
+  [ADR-0227](0227-western-ephemeris-accidental-dignities.md) 的
+  `accidental_dignities_with_ephemeris` 在星历层追加。

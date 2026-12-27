@@ -859,12 +859,44 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
   金、火、木、土）；
 - 需要七曜位置齐全、黄经与视黄经速度有限、宫头有限且覆盖七曜、选项
   合法；不读取黄纬、角度、地点、地球定向、`Chart::aspects`、上升/中天
-  或缓存宫位，不调用星历、不修改 `Chart`；不包含互容、南北交点、固定
-  恒星、光线围攻、喜乐/宗派、宫位/日主/时主、解释文本、页面或 LAP。
-  结果仍不是完整 Lilly 偶然尊贵总分；关闭两个新开关时恢复 ADR-0223 的
-  15 项基础评分。见
+  或缓存宫位，不调用星历、不修改 `Chart`；不包含互容、光线围攻、
+  喜乐/宗派、宫位/日主/时主、解释文本、页面或 LAP；南北交点与固定
+  恒星合相由下面的星历扩展提供。结果仍不是完整 Lilly 偶然尊贵总分；
+  关闭两个新开关时恢复 ADR-0223 的 15 项基础评分。见
   [ADR-0223](adr/0223-western-accidental-dignities.md) 与
   [ADR-0224](adr/0224-western-accidental-aspects-besieging.md)。
+
+### 偶然尊贵的星历扩展（节点与固定恒星合相）
+
+`western::accidental_dignities_with_ephemeris(provider, chart, node_model, options)`
+位于 `qizheng_ephemeris`，在 `accidental_dignities` 的基础结果上追加
+月球交点与固定恒星合相项：
+
+- `AccidentalDignityKind` 在 `Besieged` 之后追加
+  `NorthNodeConjunction`（北交点合相）、`SouthNodeConjunction`（南交点
+  合相）、`RegulusConjunction`（轩辕十四合相）、`SpicaConjunction`
+  （角宿一合相）与 `AlgolConjunction`（大陵五合相），名称函数同步；
+- `EphemerisAccidentalDignityOptions` 保存 `accidental`（基础偶然尊贵
+  选项）、`node_orb_deg`（默认 1°，与北/南交点合相按严格小于判断）、
+  `regulus_orb_deg`（默认 6°）、`spica_orb_deg`（默认 5°）与
+  `algol_orb_deg`（默认 5°），三颗恒星的容许度按不超过（含等号）判断；
+  四个阈值须有限、非负且小于 180°；
+- `node_model` 为函数参数、无默认值（真/平交点由调用方显式选择）；
+  北交点取 `provider.lunar_points(chart.request.jd_tdb)` 的对应黄经，
+  南交点为北交点加 180° 并归一；三颗恒星的日期真黄道/真春分点视黄经
+  由 `fixed_star_position` 在本命 TDB 求取；行星与北/南交点严格小于
+  阈值时分别计 +4/-4，与 Regulus、Spica、Algol 不超过阈值时计
+  +6/+5/-5；
+- 命中项按 `AccidentalDignityKind` 枚举顺序追加到对应行星的
+  `components`，`witness` 为空，`total_score` 在基础分上累加；
+  `EphemerisAccidentalDignitySet` 保存选项、实际节点取法、南北交点与
+  三颗恒星的归一黄经及七曜结果；
+- 需要 `accidental_dignities` 的输入要求、本命 TDB 有限、provider 的
+  月球交点与恒星位置计算成功；不判断黄纬、入相/出相、恒星之间相位、
+  其他固定恒星、日主/时主/宫位加权或宫神星加重；不修改 `Chart`、
+  既有 `accidental_dignities` 或其他星历 API。仅链接 `Qizheng::Core`
+  时不可用。见
+  [ADR-0227](adr/0227-western-ephemeris-accidental-dignities.md)。
 
 ### 月空亡（Void of Course Moon）
 
@@ -2379,6 +2411,10 @@ const auto planetary_phases =
 // 偶然尊贵基础评分：宫位、运动/速度、太阳距离、月盈亏与东出/西入。
 const auto accidental_dignities =
     *qizheng::western::accidental_dignities(chart);
+// 偶然尊贵的星历扩展：追加北/南交点与 Regulus/Spica/Algol 合相。
+const auto star_accidental =
+    *qizheng::western::accidental_dignities_with_ephemeris(
+        provider, chart, qizheng::western::NodeModel::TrueNode);
 // 尊贵合计：必然 + 同类型互容 + 偶然。
 const auto dignity_totals =
     *qizheng::western::dignity_totals(chart);
@@ -2897,6 +2933,14 @@ const qizheng::western::Chart marks_a =
     地点与选项错误路径；
   - 真实 DE440s 以 `dignity_scores`、`accidental_dignities` 与
     `receptions` 独立核对三项与总分及关闭互容开关后的结果。
+- 偶然尊贵星历扩展（ADR-0227）：
+  - 核心测试核对五个新枚举名称；
+  - 真实 DE440s 核对扩展结果的基础分项与 `accidental_dignities` 一致、
+    节点与恒星黄经来自 provider、每颗行星的新增分项、顺序、权重与总分；
+  - 构造行星黄经核对北/南交点严格边界、Regulus 6°、Spica 5°、Algol 5°
+    的含边界、阈值覆盖、`MeanNode` 与多分项顺序；
+  - 桩 provider 与构造盘核对非法容许度、非法节点取法、非有限 TDB、
+    缺太阳/非有限行星黄经、交点失败、恒星位置失败与非有限节点。
 - 月空亡（ADR-0218）：
   - 桩盘核对月亮 10°、速度 13°/天时下一星座边界 20/13 天与传统/现代
     空亡；太阳相对差 65° 时 5/12 天后精确六合与非空亡；
@@ -3359,9 +3403,11 @@ const qizheng::western::Chart marks_a =
   occidental）另有独立领域 API（ADR-0222：按黄经序判定东出/西入，
   合/冲边界未定，只含水、金、火、木、土）；偶然尊贵基础评分另有独立
   领域 API（ADR-0223：宫位、顺逆、快慢、太阳距离、月盈亏与东出/西入
-  极性），并由 ADR-0224 追加吉/凶星部分相成相与火土夹宫；仍不含互容、
-  交点、固定恒星与光线围攻等其余项；尊贵合计另有独立领域 API
-  （ADR-0225：必然 + 同类型庙/旺互容 + 偶然，互容不要求成相）；以上
+  极性），并由 ADR-0224 追加吉/凶星部分相成相与火土夹宫；南北交点与
+  Regulus、Spica、Algol 合相另有星历层独立 API（ADR-0227：显式节点
+  取法、partile 节点与 6°/5°/5° 恒星阈值，追加到偶然尊贵分项与总分）；
+  仍不含互容、光线围攻、宫位/日主/时主等其余项；尊贵合计另有独立领域
+  API（ADR-0225：必然 + 同类型庙/旺互容 + 偶然，互容不要求成相）；以上
   状态尚未接入 `Chart`、相位、盘面或 LAP；
 - 古典特殊度数已有独立领域 API（ADR-0190）：Lilly 度表的陷度、慢病
   与增福三类；`special_degree_at` 按黄经查表（0-based 度序号），
