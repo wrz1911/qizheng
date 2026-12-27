@@ -2771,9 +2771,50 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
   上下文的错误；
 - 不读取宫头、本命上升/中天、宫位、速度、`Chart::aspects` 或 GMST，
   不调用星历、不修改 `Chart`；不包含星体至角点（见上节）、Regiomontanus
-  极球法、其他半日弧体系、平行/反平行、恒星/虚点参与、其他时间键、
+  极球法、其他半日弧体系、平行/反平行（黄道平行族另见下节）、恒星/
+  虚点参与、其他时间键、
   解释文本或页面/LAP。见
   [ADR-0264](adr/0264-western-primary-direction-between-bodies.md)。
+
+### 主限：黄道平行/反平行（Ptolemaic 黄道平行族）
+
+`western::primary_directions_zodiacal_parallels(chart, options)` 求十曜
+两两之间的黄道平行/反平行主限弧，复用 `PrimaryDirectionOptions`（默认
+1°/年、365.2422 天/年、`InMundo`）：
+
+- `PrimaryDirectionParallelKind` 有 `Parallel` 与 `ContraParallel`；
+  `primary_direction_parallel_kind_name` 返回“平行”“反平行”，未知枚举
+  为空；
+- 源星（promissor）赤纬：`InMundo` 用实际视黄经/黄纬求日期真赤道
+  赤纬，`InZodiaco` 只用视黄经、黄纬视为 0；`Parallel` 取
+  `δ_目标 = +δ_源`，`ContraParallel` 取 `δ_目标 = −δ_源`；
+- 等效黄道度数（黄纬 0）满足 `sin δ_目标 = sin ε · sin λ`（ε 为本命
+  日期真黄赤交角）：`λ = asin(sin δ_目标 / sin ε)` 与 `180° − λ` 两个
+  解（归一到 `[0,360)`，至点处合并），按黄经升序；源星
+  `|δ_源| > ε` 时无解，该有序对与类型不输出；
+- 弧把等效黄道度数作为受推点，按与 `primary_directions_between_bodies`
+  相同的 Placidus 比例半日弧求正逆弧；被推动星与目标点各自求
+  `AD = asin(tan φ tan δ)`、半天弧与子午距；
+  `direct_arc_deg = |MD_点 − SA_点 × MD_星 / SA_星|`、
+  `converse_arc_deg = |MD_星 − SA_星 × MD_点 / SA_点|`，均在
+  `[0, 180]`，1e-9° 内视为 0；
+- `PrimaryDirectionParallel` 保存 `significator`/`promissor`/`kind`/
+  `target_longitude_deg`/`target_declination_deg`/正逆弧/年数/TDB；
+  `PrimaryDirectionParallelSet` 保存本命 TDB、`ramc_deg`、时间键选项、
+  `frame` 与 `directions`；`directions` 按 `kBodyOrder` 排列
+  `significator`、再按 `kBodyOrder` 排列 `promissor` 并跳过同一星体，
+  再按 `Parallel`/`ContraParallel`、最后按 `target_longitude_deg` 升序，
+  每个有序对与类型最多两条；
+- 某等效黄道点在本命纬度不能升落、半天弧退化或子午距越界时该解跳过；
+  选项、本命时刻、GAST、地理位置、真黄赤交角、缺曜、必要黄经/黄纬或
+  星体作为被推动星候选时的半日弧失败返回带
+  `primary directions zodiacal parallels` 上下文的错误；
+- 只求黄道平行族（declination-equivalent zodiacal parallel /
+  contra-parallel）；不含世界平行（Placidian mundane parallel）、rapt
+  parallel、Regiomontanus 等其他体系、恒星或虚点参与、其他时间键、
+  解释文本或页面/LAP；不读取宫头/本命上升/中天/速度/`Chart::aspects`/
+  GMST，不调用星历、不修改 `Chart`；见
+  [ADR-0309](adr/0309-western-primary-direction-zodiacal-parallels.md)。
 
 ### 关系盘（relationship/合盘）
 
@@ -3559,6 +3600,10 @@ const auto primary_zodiacal =
 const auto between_bodies =
     *qizheng::western::primary_directions_between_bodies(chart);
 // between_bodies.directions[] 固定 90 个有序对；正逆弧在 [0,180]。
+// 黄道平行/反平行（Ptolemaic 等赤纬黄道点）：
+const auto parallels =
+    *qizheng::western::primary_directions_zodiacal_parallels(chart);
+// 每个有序对/类型最多两条（两个等效黄道度数），按源→目标→类型→黄经排。
 
 // 太阳出没与行星时（需 Qizheng::Ephemeris 目标）；day_weekday 为起始
 // 日出所在民用星期。
@@ -3993,6 +4038,12 @@ const qizheng::western::Chart marks_a =
     或速度；
   - 真实 DE440s 核对 40 条主限、RAMC、弧与符号日期；用本命中天/上升/
     下降角点独立核对 RAMC、OA 与 OD 关系，并逐星逐角重算 RA/δ、AD、OA/OD。
+- 主限黄道平行族（ADR-0309）：
+  - 桩盘独立按等赤纬黄道点与半日弧生成期望，逐条核对顺序、目标黄经/
+    赤纬、正逆弧、年数与 TDB；名称与未知枚举空串；`InZodiaco` 忽略
+    黄纬、`InMundo` 对非有限黄纬报错；
+  - 错误路径覆盖零速率/年长、非法 `frame`、缺曜、非有限黄经与高纬度；
+  - 真实 DE440s 逐条独立重算并核对 `InMundo`/`InZodiaco` 两套结果。
 - 重置盘（ADR-0176）：
   - 桩盘以同一时刻、自定义 Equal 宫制与六合容许度、北京地点构建本命，
     换到纽约后核对请求时刻/宫制/容许度保持不变、星体与相位不变，
@@ -5409,12 +5460,14 @@ const qizheng::western::Chart marks_a =
   提供（星体到四角的精确时刻与 `orb_deg` 时间窗，需 `qizheng_ephemeris`）；
   尚未接入盘面或 LAP；仍不包含城市库/名称、地图底图与页面、极区角点
   替代、恒星/虚点/中点时间窗或时区/地形/折射修正；
-- 主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264）：十曜至中天/
+- 主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309）：十曜至中天/
   天底/上升/下降的 in-mundo 与 in-zodiaco（黄道投影）直接/逆向弧，
   以及行星至行星的 Placidus 比例半日弧（正逆交换、90 个有序对、正逆
-  弧 [0,180]、支持 InMundo/InZodiaco），默认 1°/年（Ptolemy 键）并可
-  用 Naibod 或自定义速率；尚未接入盘面或 LAP；不包含恒星黄道主限的
-  方向、平行/反平行、Regiomontanus 极球法或其他半日弧体系、其他方向点；
+  弧 [0,180]、支持 InMundo/InZodiaco）与黄道平行/反平行族（等赤纬
+  黄道点，十曜两两、正逆弧、InMundo/InZodiaco），默认 1°/年
+  （Ptolemy 键）并可用 Naibod 或自定义速率；尚未接入盘面或 LAP；
+  不包含恒星黄道主限的方向、世界平行（Placidian mundane parallel）/
+  rapt parallel、Regiomontanus 极球法或其他半日弧体系、其他方向点；
 - 凯龙、谷神、智神、婚神、灶神；
 - 月球交点、平/真莉莉丝与平/真近地点已有独立领域 API（ADR-0158、
   ADR-0220），但尚未进入 `Chart`、相位、现有宫位表、盘种页面或 LAP；
@@ -5536,6 +5589,13 @@ const qizheng::western::Chart marks_a =
   对应规则；半日弧取星体所在半球的日/夜半弧、子午距取到该半球子午线
   的赤道距离、正向与逆向分别交换两星，是本仓库为消除资料差异采用的
   显式约定；本仓库自行实现，不复制其表格、示例、代码或软件。
+- 主限黄道平行族（等赤纬黄道点）的公开定义参考
+  [Directional Astrology](https://ia801408.us.archive.org/32/items/DirectionalAstrology/DirectionalAstrology.pdf)
+  的 “Zodiacal and Mundane Parallels” 节与 Alan Leo
+  [Primary Directions](https://archive.org/download/alan-leo-primary-directions/Alan%20Leo%20Primary%20Directions.pdf)；
+  只采用“源星赤纬保留/反射 → 求等赤纬黄道度数 → 按 Placidus 比例
+  半日弧度量”的公开数学关系，自行实现；本仓库未采用世界平行/rapt
+  parallel 的公式分支。不复制其代码、表格、示例或字符串。
 - Placidus 与整宫制的几何定义按上述半日弧/星座起点公式实现，不复制
   Swiss Ephemeris 或 Moira 的源码、数据或 GPL 资源。
 - Porphyry、Equal、Alcabitius、Campanus、Regiomontanus 的几何定义参考

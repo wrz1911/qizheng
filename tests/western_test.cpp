@@ -30548,6 +30548,478 @@ int main() {
                     qizheng::western::
                         primary_directions_between_bodies(
                             between_pole_body, options));
+                {
+                    using qizheng::western::
+                        PrimaryDirectionFrame;
+                    using qizheng::western::
+                        PrimaryDirectionParallelKind;
+                    check(qizheng::western::
+                                  primary_direction_parallel_kind_name(
+                                      PrimaryDirectionParallelKind::
+                                          Parallel) ==
+                              "平行" &&
+                              qizheng::western::
+                                      primary_direction_parallel_kind_name(
+                                          PrimaryDirectionParallelKind::
+                                              ContraParallel) ==
+                                  "反平行" &&
+                              qizheng::western::
+                                      primary_direction_parallel_kind_name(
+                                          static_cast<
+                                              PrimaryDirectionParallelKind>(
+                                              2))
+                                      .empty(),
+                          "primary direction parallel names mismatch");
+
+                    struct ParallelRadical {
+                        double declination = 0.0;
+                        double semi_arc = 0.0;
+                        double meridian_distance = 0.0;
+                    };
+                    const auto make_radical =
+                        [&](double longitude,
+                            double latitude) {
+                            const double longitude_rad =
+                                longitude *
+                                std::numbers::pi / 180.0;
+                            const double latitude_rad =
+                                latitude *
+                                std::numbers::pi / 180.0;
+                            const double obliquity_rad =
+                                kObliquity *
+                                std::numbers::pi / 180.0;
+                            const double cos_latitude =
+                                std::cos(latitude_rad);
+                            const double sin_latitude =
+                                std::sin(latitude_rad);
+                            const double x =
+                                cos_latitude *
+                                std::cos(longitude_rad);
+                            const double y =
+                                cos_latitude *
+                                    std::sin(longitude_rad) *
+                                    std::cos(obliquity_rad) -
+                                sin_latitude *
+                                    std::sin(obliquity_rad);
+                            const double z =
+                                cos_latitude *
+                                    std::sin(longitude_rad) *
+                                    std::sin(obliquity_rad) +
+                                sin_latitude *
+                                    std::cos(obliquity_rad);
+                            const double right_ascension =
+                                normalize_degrees(
+                                    std::atan2(y, x) *
+                                    180.0 /
+                                    std::numbers::pi);
+                            const double declination =
+                                std::asin(std::clamp(
+                                    z, -1.0, 1.0)) *
+                                180.0 / std::numbers::pi;
+                            const double argument =
+                                std::tan(
+                                    40.0 *
+                                    std::numbers::pi / 180.0) *
+                                std::tan(
+                                    declination *
+                                    std::numbers::pi / 180.0);
+                            const double ad =
+                                std::asin(std::clamp(
+                                    argument, -1.0, 1.0)) *
+                                180.0 / std::numbers::pi;
+                            const double dsa = 90.0 + ad;
+                            const double nsa = 90.0 - ad;
+                            double hour_angle =
+                                normalize_degrees(
+                                    130.0 -
+                                    right_ascension);
+                            if (hour_angle > 180.0) {
+                                hour_angle -= 360.0;
+                            }
+                            const bool upper =
+                                std::abs(hour_angle) < dsa;
+                            return ParallelRadical{
+                                declination,
+                                upper ? dsa : nsa,
+                                upper
+                                    ? std::abs(hour_angle)
+                                    : 180.0 -
+                                          std::abs(hour_angle)};
+                        };
+                    std::array<ParallelRadical,
+                               qizheng::western::kBodyCount>
+                        expected_radicals{};
+                    for (std::size_t index = 0;
+                         index <
+                         qizheng::western::kBodyCount;
+                         ++index) {
+                        expected_radicals[index] =
+                            make_radical(
+                                longitudes[index],
+                                latitudes[index]);
+                    }
+                    const double sin_obliquity =
+                        std::sin(kObliquity *
+                                 std::numbers::pi / 180.0);
+                    struct ExpectedParallel {
+                        Body significator;
+                        Body promissor;
+                        PrimaryDirectionParallelKind kind;
+                        double target_longitude;
+                        double target_declination;
+                        double direct_arc;
+                        double converse_arc;
+                    };
+                    const auto clean_arc = [](double arc) {
+                        if (arc < 1e-9 ||
+                            arc > 360.0 - 1e-9) {
+                            return 0.0;
+                        }
+                        return arc;
+                    };
+                    std::vector<ExpectedParallel>
+                        expected_parallels;
+                    for (std::size_t first_index = 0;
+                         first_index <
+                         qizheng::western::kBodyCount;
+                         ++first_index) {
+                        for (std::size_t second_index = 0;
+                             second_index <
+                             qizheng::western::kBodyCount;
+                             ++second_index) {
+                            if (first_index ==
+                                second_index) {
+                                continue;
+                            }
+                            for (const PrimaryDirectionParallelKind
+                                     kind :
+                                 {PrimaryDirectionParallelKind::
+                                      Parallel,
+                                  PrimaryDirectionParallelKind::
+                                      ContraParallel}) {
+                                const double source_declination =
+                                    expected_radicals[second_index]
+                                        .declination;
+                                const double target_declination =
+                                    kind ==
+                                            PrimaryDirectionParallelKind::
+                                                Parallel
+                                        ? source_declination
+                                        : -source_declination;
+                                const double sin_target =
+                                    std::sin(
+                                        target_declination *
+                                        std::numbers::pi /
+                                        180.0);
+                                if (std::abs(sin_target) >
+                                    sin_obliquity + 1e-12) {
+                                    continue;
+                                }
+                                const double base =
+                                    std::asin(std::clamp(
+                                        sin_target /
+                                            sin_obliquity,
+                                        -1.0, 1.0)) *
+                                    180.0 /
+                                    std::numbers::pi;
+                                std::array<double, 2>
+                                    solutions{
+                                        normalize_degrees(base),
+                                        normalize_degrees(
+                                            180.0 - base)};
+                                std::size_t solution_count =
+                                    1;
+                                if (std::abs(
+                                        solutions[0] -
+                                        solutions[1]) >
+                                    1e-12) {
+                                    solution_count = 2;
+                                    if (solutions[1] <
+                                        solutions[0]) {
+                                        std::swap(
+                                            solutions[0],
+                                            solutions[1]);
+                                    }
+                                }
+                                for (std::size_t slot = 0;
+                                     slot < solution_count;
+                                     ++slot) {
+                                    const ParallelRadical
+                                        target = make_radical(
+                                            solutions[slot],
+                                            0.0);
+                                    const double argument =
+                                        std::tan(
+                                            40.0 *
+                                            std::numbers::pi /
+                                            180.0) *
+                                        std::tan(
+                                            target.declination *
+                                            std::numbers::pi /
+                                            180.0);
+                                    if (std::abs(argument) >
+                                        1.0 + 1e-12) {
+                                        continue;
+                                    }
+                                    const ParallelRadical&
+                                        significator =
+                                            expected_radicals
+                                                [first_index];
+                                    expected_parallels.push_back(
+                                        ExpectedParallel{
+                                            qizheng::western::
+                                                kBodyOrder
+                                                    [first_index],
+                                            qizheng::western::
+                                                kBodyOrder
+                                                    [second_index],
+                                            kind,
+                                            solutions[slot],
+                                            target.declination,
+                                            clean_arc(
+                                                std::abs(
+                                                    target
+                                                            .meridian_distance -
+                                                        target
+                                                                .semi_arc *
+                                                            (significator
+                                                                 .meridian_distance /
+                                                             significator
+                                                                 .semi_arc))),
+                                            clean_arc(
+                                                std::abs(
+                                                    significator
+                                                            .meridian_distance -
+                                                        significator
+                                                                .semi_arc *
+                                                            (target
+                                                                 .meridian_distance /
+                                                             target
+                                                                 .semi_arc)))});
+                                }
+                            }
+                        }
+                    }
+                    const auto parallels =
+                        qizheng::western::
+                            primary_directions_zodiacal_parallels(
+                                chart, options);
+                    if (!parallels) {
+                        std::fprintf(
+                            stderr,
+                            "primary direction parallels: %s\n",
+                            parallels.error().c_str());
+                        ++failures;
+                    } else {
+                        check(
+                            near_abs(
+                                parallels->natal_jd_tdb,
+                                2451545.0, 1e-12) &&
+                                near_abs(
+                                    parallels->ramc_deg,
+                                    130.0, 1e-9) &&
+                                near_abs(
+                                    parallels
+                                        ->arc_deg_per_year,
+                                    1.0, 1e-12) &&
+                                near_abs(
+                                    parallels->year_days,
+                                    365.2422, 1e-12) &&
+                                parallels->frame ==
+                                    PrimaryDirectionFrame::
+                                        InMundo,
+                            "primary direction parallel header "
+                            "mismatch");
+                        check(
+                            parallels->directions.size() ==
+                                expected_parallels.size(),
+                            "primary direction parallel count "
+                            "mismatch");
+                        if (parallels->directions.size() ==
+                            expected_parallels.size()) {
+                            for (std::size_t index = 0;
+                                 index <
+                                 expected_parallels.size();
+                                 ++index) {
+                                const auto& actual =
+                                    parallels
+                                        ->directions[index];
+                                const auto& expected =
+                                    expected_parallels[index];
+                                check(
+                                    actual.significator ==
+                                            expected
+                                                .significator &&
+                                        actual.promissor ==
+                                            expected.promissor &&
+                                        actual.kind ==
+                                            expected.kind &&
+                                        near_abs(
+                                            actual
+                                                .target_longitude_deg,
+                                            expected
+                                                .target_longitude,
+                                            1e-8) &&
+                                        near_abs(
+                                            actual
+                                                .target_declination_deg,
+                                            expected
+                                                .target_declination,
+                                            1e-8) &&
+                                        near_abs(
+                                            actual.direct_arc_deg,
+                                            expected.direct_arc,
+                                            1e-8) &&
+                                        near_abs(
+                                            actual.converse_arc_deg,
+                                            expected.converse_arc,
+                                            1e-8) &&
+                                        near_abs(
+                                            actual.direct_years,
+                                            expected.direct_arc,
+                                            1e-8) &&
+                                        (actual.converse_years <=
+                                            0.0) &&
+                                        near_abs(
+                                            actual.direct_jd_tdb,
+                                            2451545.0 +
+                                                expected
+                                                    .direct_arc *
+                                                365.2422,
+                                            1e-4) &&
+                                        near_abs(
+                                            actual.converse_jd_tdb,
+                                            2451545.0 -
+                                                expected
+                                                    .converse_arc *
+                                                365.2422,
+                                            1e-4),
+                                    "primary direction parallel entry "
+                                    "mismatch");
+                            }
+                        }
+                    }
+                    const auto in_zodiaco_parallels =
+                        qizheng::western::
+                            primary_directions_zodiacal_parallels(
+                                chart, zodiac_options);
+                    check(in_zodiaco_parallels &&
+                              in_zodiaco_parallels->frame ==
+                                  PrimaryDirectionFrame::
+                                      InZodiaco,
+                          "primary direction parallel zodiac frame "
+                          "echo mismatch");
+                    auto all_nan_latitude = chart;
+                    for (auto& position :
+                         all_nan_latitude.bodies) {
+                        position.ecliptic.latitude_deg =
+                            std::nan("");
+                    }
+                    const auto zodiac_nan_parallels =
+                        qizheng::western::
+                            primary_directions_zodiacal_parallels(
+                                all_nan_latitude,
+                                zodiac_options);
+                    bool zodiac_nan_same =
+                        zodiac_nan_parallels &&
+                        in_zodiaco_parallels &&
+                        zodiac_nan_parallels
+                                ->directions.size() ==
+                            in_zodiaco_parallels
+                                ->directions.size();
+                    if (zodiac_nan_same) {
+                        for (std::size_t index = 0;
+                             index <
+                             in_zodiaco_parallels
+                                 ->directions.size();
+                             ++index) {
+                            zodiac_nan_same =
+                                zodiac_nan_same &&
+                                near_abs(
+                                    zodiac_nan_parallels
+                                        ->directions[index]
+                                        .direct_arc_deg,
+                                    in_zodiaco_parallels
+                                        ->directions[index]
+                                        .direct_arc_deg,
+                                    1e-9) &&
+                                near_abs(
+                                    zodiac_nan_parallels
+                                        ->directions[index]
+                                        .converse_arc_deg,
+                                    in_zodiaco_parallels
+                                        ->directions[index]
+                                        .converse_arc_deg,
+                                    1e-9);
+                        }
+                    }
+                    check(zodiac_nan_same,
+                          "primary direction parallel in-zodiaco "
+                          "should ignore ecliptic latitude");
+                    failures += expect_error(
+                        "primary direction parallel non-finite "
+                        "latitude",
+                        qizheng::western::
+                            primary_directions_zodiacal_parallels(
+                                all_nan_latitude, options));
+
+                    qizheng::western::
+                        PrimaryDirectionOptions
+                            bad_parallel = options;
+                    bad_parallel.arc_deg_per_year = 0.0;
+                    failures += expect_error(
+                        "primary direction parallel zero rate",
+                        qizheng::western::
+                            primary_directions_zodiacal_parallels(
+                                chart, bad_parallel));
+                    bad_parallel = options;
+                    bad_parallel.year_days = 0.0;
+                    failures += expect_error(
+                        "primary direction parallel zero year days",
+                        qizheng::western::
+                            primary_directions_zodiacal_parallels(
+                                chart, bad_parallel));
+                    bad_parallel = options;
+                    bad_parallel.frame =
+                        static_cast<
+                            PrimaryDirectionFrame>(2);
+                    failures += expect_error(
+                        "primary direction parallel invalid frame",
+                        qizheng::western::
+                            primary_directions_zodiacal_parallels(
+                                chart, bad_parallel));
+                    auto parallel_missing = chart;
+                    parallel_missing.bodies[4].body =
+                        Body::Sun;
+                    failures += expect_error(
+                        "primary direction parallel missing body",
+                        qizheng::western::
+                            primary_directions_zodiacal_parallels(
+                                parallel_missing, options));
+                    auto parallel_non_finite_longitude =
+                        chart;
+                    parallel_non_finite_longitude
+                        .bodies[4]
+                        .ecliptic.longitude_deg =
+                        std::nan("");
+                    failures += expect_error(
+                        "primary direction parallel non-finite "
+                        "longitude",
+                        qizheng::western::
+                            primary_directions_zodiacal_parallels(
+                                parallel_non_finite_longitude,
+                                options));
+                    auto parallel_high_latitude = chart;
+                    parallel_high_latitude.request.location
+                        .latitude_deg = 80.0;
+                    failures += expect_error(
+                        "primary direction parallel circumpolar "
+                        "latitude",
+                        qizheng::western::
+                            primary_directions_zodiacal_parallels(
+                                parallel_high_latitude,
+                                options));
+                }
             }
         }
     }

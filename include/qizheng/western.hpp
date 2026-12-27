@@ -5618,4 +5618,92 @@ primary_directions_between_bodies(
     const Chart& chart,
     const PrimaryDirectionOptions& options = {});
 
+/// 主限黄道平行族的类型。
+enum class PrimaryDirectionParallelKind : std::uint8_t {
+    /// 平行：等效黄道度数取源星赤纬（同号）。
+    Parallel,
+    /// 反平行：等效黄道度数取源星赤纬的相反数。
+    ContraParallel,
+};
+
+/// 主限黄道平行族名称（“平行”“反平行”）；未知枚举值为空。
+[[nodiscard]] std::string_view
+primary_direction_parallel_kind_name(
+    PrimaryDirectionParallelKind kind) noexcept;
+
+/// 一颗星体向另一颗星体的黄道平行/反平行点的一条主限弧。
+///
+/// `significator` 为被推动星，`promissor` 为提供赤纬的源星，`kind` 为
+/// 平行或反平行；`target_longitude_deg` 是满足
+/// `sin δ = sin ε · sin λ`（黄纬视为 0，ε 为本命日期真黄赤交角）的等效
+/// 黄道度数，`target_declination_deg` 为该黄道度数按日期真赤道坐标求得
+/// 的赤纬。每个源赤纬可能有两个等效黄道度数（至点处合并为一个），
+/// 每条记录对应一个度数解。弧把该黄道度数作为受推点，按与
+/// `PrimaryDirectionBetween` 相同的 Placidus 比例半日弧求法计算：
+/// 被推动星与受推点各自求 `AD = asin(tan φ tan δ)`、日/夜半弧
+/// `DSA = 90° + AD`/`NSA = 90° − AD` 与到所在半天子午线的子午距
+/// `MD`，再取
+/// `direct_arc_deg = |MD_点 − SA_点 × MD_星 / SA_星|`、
+/// `converse_arc_deg = |MD_星 − SA_星 × MD_点 / SA_点|`；两条弧均在
+/// `[0, 180]`，`direct_years` 非负、`converse_years` 非正（精确时均为
+/// 0），日期按同一时间键映射。
+struct PrimaryDirectionParallel {
+    Body significator = Body::Sun;
+    Body promissor = Body::Moon;
+    PrimaryDirectionParallelKind kind =
+        PrimaryDirectionParallelKind::Parallel;
+    double target_longitude_deg = 0.0;
+    double target_declination_deg = 0.0;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 十曜两两黄道平行/反平行主限结果。
+///
+/// `directions` 按 `kBodyOrder` 排列 `significator`、再按 `kBodyOrder`
+/// 排列 `promissor` 并跳过同一星体，再按 `Parallel`、`ContraParallel`
+/// 枚举序，最后按 `target_longitude_deg` 升序；每个有序对与类型最多
+/// 两条（等效黄道度数的两个解）。`ramc_deg` 为地方视恒星时，`frame`
+/// 回显采用的坐标口径。
+struct PrimaryDirectionParallelSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionParallel> directions;
+};
+
+/// 由本命盘求十曜两两之间的黄道平行/反平行主限弧。
+///
+/// 采用 `PrimaryDirectionOptions` 的时间键与坐标选项（默认 1°/年、
+/// 365.2422 天/年、`InMundo`）。`options.frame = InMundo`（默认）时，
+/// 源星赤纬由十曜实际视黄经与视黄纬求得的日期真赤道坐标给出，被推动
+/// 星用其实际黄纬求半日弧；`options.frame = InZodiaco` 时，源星与被
+/// 推动星都把黄纬视为 0，只用视黄经。无论哪种口径，等效黄道度数都按
+/// `sin δ_目标 = sin ε · sin λ`（目标黄纬为 0）求：平行取
+/// `δ_目标 = +δ_源`、反平行取 `δ_目标 = −δ_源`，通常得到两个黄道度数
+/// （至点处合并为一个），并分别以该黄道度数作为受推点用 Placidus
+/// 比例半日弧求正向/逆向弧。
+///
+/// 源星 `|δ_源|` 大于黄赤交角时没有等赤纬黄道度数，该条目跳过；某等效
+/// 黄道度数在本命纬度不能升落或半天弧退化时，该解跳过。其余校验与
+/// `primary_directions_between_bodies` 相同：选项（速率、年长、`frame`）、
+/// 本命时刻、GAST、真黄赤交角、地理位置非法，十曜缺失，必要黄经/
+/// 黄纬非有限、黄纬越界，或任一颗星体（作为被推动星的候选）的半日弧
+/// 无法计算时返回带 `primary directions zodiacal parallels` 上下文的
+/// 错误。不包含世界平行（Placidian mundane parallel）、rapt parallel、
+/// Regiomontanus 等其他半日弧体系、恒星或虚点作为源星/被推动星、
+/// 其他时间键、解释文本、页面或 LAP；不修改 `Chart`、既有主限 API、
+/// 盘种或界面。见
+/// [ADR-0309](../../docs/adr/0309-western-primary-direction-zodiacal-parallels.md)。
+[[nodiscard]] std::expected<PrimaryDirectionParallelSet, std::string>
+primary_directions_zodiacal_parallels(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
 }  // namespace qizheng::western

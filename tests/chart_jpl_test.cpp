@@ -7430,6 +7430,392 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::
+                        PrimaryDirectionFrame;
+                    using qizheng::western::
+                        PrimaryDirectionParallelKind;
+                    const double obliquity =
+                        natal->orientation
+                            .true_obliquity_deg;
+                    const double sin_obliquity =
+                        std::sin(obliquity *
+                                 std::numbers::pi / 180.0);
+                    const double ramc = normalize_degrees(
+                        natal->orientation.gast_deg +
+                        natal->request.location.longitude_deg);
+                    struct CheckRadical {
+                        double declination = 0.0;
+                        double semi_arc = 0.0;
+                        double meridian_distance = 0.0;
+                    };
+                    const auto make_radical =
+                        [&](double longitude,
+                            double latitude) {
+                            const double longitude_rad =
+                                longitude *
+                                std::numbers::pi / 180.0;
+                            const double latitude_rad =
+                                latitude *
+                                std::numbers::pi / 180.0;
+                            const double obliquity_rad =
+                                obliquity *
+                                std::numbers::pi / 180.0;
+                            const double cos_latitude =
+                                std::cos(latitude_rad);
+                            const double sin_latitude =
+                                std::sin(latitude_rad);
+                            const double x =
+                                cos_latitude *
+                                std::cos(longitude_rad);
+                            const double y =
+                                cos_latitude *
+                                    std::sin(longitude_rad) *
+                                    std::cos(obliquity_rad) -
+                                sin_latitude *
+                                    std::sin(obliquity_rad);
+                            const double z =
+                                cos_latitude *
+                                    std::sin(longitude_rad) *
+                                    std::sin(obliquity_rad) +
+                                sin_latitude *
+                                    std::cos(obliquity_rad);
+                            const double right_ascension =
+                                normalize_degrees(
+                                    std::atan2(y, x) *
+                                    180.0 /
+                                    std::numbers::pi);
+                            const double declination =
+                                std::asin(std::clamp(
+                                    z, -1.0, 1.0)) *
+                                180.0 / std::numbers::pi;
+                            const double argument =
+                                std::tan(
+                                    natal->request
+                                            .location
+                                            .latitude_deg *
+                                    std::numbers::pi /
+                                    180.0) *
+                                std::tan(
+                                    declination *
+                                    std::numbers::pi /
+                                    180.0);
+                            const double ad =
+                                std::asin(std::clamp(
+                                    argument, -1.0, 1.0)) *
+                                180.0 / std::numbers::pi;
+                            const double dsa = 90.0 + ad;
+                            const double nsa = 90.0 - ad;
+                            double hour_angle =
+                                normalize_degrees(
+                                    ramc -
+                                    right_ascension);
+                            if (hour_angle > 180.0) {
+                                hour_angle -= 360.0;
+                            }
+                            const bool upper =
+                                std::abs(hour_angle) < dsa;
+                            return CheckRadical{
+                                declination,
+                                upper ? dsa : nsa,
+                                upper
+                                    ? std::abs(hour_angle)
+                                    : 180.0 -
+                                          std::abs(hour_angle)};
+                        };
+                    const auto body_rank =
+                        [](qizheng::Body body) {
+                            for (std::size_t index = 0;
+                                 index <
+                                 qizheng::western::
+                                     kBodyCount;
+                                 ++index) {
+                                if (qizheng::western::
+                                        kBodyOrder[index] ==
+                                    body) {
+                                    return static_cast<int>(
+                                        index);
+                                }
+                            }
+                            return -1;
+                        };
+                    const auto body_radical =
+                        [&](qizheng::Body body,
+                            bool in_zodiaco)
+                        -> std::optional<CheckRadical> {
+                        for (const auto& position :
+                             natal->bodies) {
+                            if (position.body != body) {
+                                continue;
+                            }
+                            return make_radical(
+                                position.ecliptic
+                                    .longitude_deg,
+                                in_zodiaco
+                                    ? 0.0
+                                    : position.ecliptic
+                                          .latitude_deg);
+                        }
+                        return std::nullopt;
+                    };
+                    const auto clean_arc = [](double arc) {
+                        if (arc < 1e-9 ||
+                            arc > 360.0 - 1e-9) {
+                            return 0.0;
+                        }
+                        return arc;
+                    };
+                    const auto validate_parallels =
+                        [&](const qizheng::western::
+                                PrimaryDirectionParallelSet& set,
+                            bool in_zodiaco) {
+                            if (!near(set.natal_jd_tdb,
+                                      natal->request.jd_tdb,
+                                      1e-12) ||
+                                !near(set.ramc_deg, ramc,
+                                       1e-6) ||
+                                !near(set.arc_deg_per_year,
+                                       1.0, 1e-12) ||
+                                !near(set.year_days,
+                                       365.2422, 1e-12) ||
+                                set.frame !=
+                                    (in_zodiaco
+                                         ? PrimaryDirectionFrame::
+                                               InZodiaco
+                                         : PrimaryDirectionFrame::
+                                               InMundo) ||
+                                set.directions.empty() ||
+                                set.directions.size() >
+                                    360) {
+                                return false;
+                            }
+                            bool ok = true;
+                            int last_sig = -1;
+                            int last_prom = -1;
+                            int last_kind = -1;
+                            double last_target = -1.0;
+                            for (const auto& entry :
+                                 set.directions) {
+                                const int sig_rank =
+                                    body_rank(
+                                        entry.significator);
+                                const int prom_rank =
+                                    body_rank(
+                                        entry.promissor);
+                                const int kind_rank =
+                                    entry.kind ==
+                                            PrimaryDirectionParallelKind::
+                                                Parallel
+                                        ? 0
+                                        : 1;
+                                if (sig_rank < 0 ||
+                                    prom_rank < 0 ||
+                                    sig_rank == prom_rank) {
+                                    ok = false;
+                                    break;
+                                }
+                                if (sig_rank < last_sig) {
+                                    ok = false;
+                                    break;
+                                }
+                                if (sig_rank == last_sig &&
+                                    prom_rank < last_prom) {
+                                    ok = false;
+                                    break;
+                                }
+                                if (sig_rank == last_sig &&
+                                    prom_rank == last_prom &&
+                                    kind_rank < last_kind) {
+                                    ok = false;
+                                    break;
+                                }
+                                if (sig_rank == last_sig &&
+                                    prom_rank == last_prom &&
+                                    kind_rank == last_kind &&
+                                    entry
+                                            .target_longitude_deg <
+                                        last_target) {
+                                    ok = false;
+                                    break;
+                                }
+                                last_sig = sig_rank;
+                                last_prom = prom_rank;
+                                last_kind = kind_rank;
+                                last_target =
+                                    entry.target_longitude_deg;
+
+                                const auto sig =
+                                    body_radical(
+                                        entry.significator,
+                                        in_zodiaco);
+                                const auto prom =
+                                    body_radical(
+                                        entry.promissor,
+                                        in_zodiaco);
+                                if (!sig || !prom) {
+                                    ok = false;
+                                    break;
+                                }
+                                const double target_declination =
+                                    entry.kind ==
+                                            PrimaryDirectionParallelKind::
+                                                Parallel
+                                        ? prom->declination
+                                        : -prom->declination;
+                                if (std::abs(
+                                        std::sin(
+                                            target_declination *
+                                            std::numbers::pi /
+                                            180.0)) >
+                                    sin_obliquity + 1e-12) {
+                                    ok = false;
+                                    break;
+                                }
+                                if (!near(
+                                        entry
+                                            .target_declination_deg,
+                                        target_declination,
+                                        1e-8)) {
+                                    ok = false;
+                                    break;
+                                }
+                                if (std::abs(
+                                        std::sin(
+                                            entry
+                                                    .target_declination_deg *
+                                            std::numbers::pi /
+                                            180.0) -
+                                        sin_obliquity *
+                                            std::sin(
+                                                entry
+                                                        .target_longitude_deg *
+                                                std::numbers::pi /
+                                                180.0)) >
+                                    1e-9) {
+                                    ok = false;
+                                    break;
+                                }
+                                const double target_argument =
+                                    std::tan(
+                                        natal->request
+                                                .location
+                                                .latitude_deg *
+                                        std::numbers::pi /
+                                        180.0) *
+                                    std::tan(
+                                        entry
+                                                .target_declination_deg *
+                                        std::numbers::pi /
+                                        180.0);
+                                if (!(std::abs(
+                                          target_argument) <=
+                                      1.0 + 1e-12)) {
+                                    ok = false;
+                                    break;
+                                }
+                                const CheckRadical target =
+                                    make_radical(
+                                        entry
+                                            .target_longitude_deg,
+                                        0.0);
+                                const double direct =
+                                    clean_arc(std::abs(
+                                        target
+                                                .meridian_distance -
+                                        target.semi_arc *
+                                            (sig
+                                                     ->meridian_distance /
+                                             sig->semi_arc)));
+                                const double converse =
+                                    clean_arc(std::abs(
+                                        sig->meridian_distance -
+                                        sig->semi_arc *
+                                            (target
+                                                     .meridian_distance /
+                                             target.semi_arc)));
+                                if (!near(
+                                        entry.direct_arc_deg,
+                                        direct, 1e-6) ||
+                                    !near(
+                                        entry
+                                            .converse_arc_deg,
+                                        converse, 1e-6) ||
+                                    !near(
+                                        entry.direct_years,
+                                        direct, 1e-6) ||
+                                    !near(
+                                        entry.converse_years,
+                                        converse == 0.0
+                                            ? 0.0
+                                            : -converse,
+                                        1e-6) ||
+                                    !near(
+                                        entry.direct_jd_tdb,
+                                        natal->request.jd_tdb +
+                                            direct * 365.2422,
+                                        1e-6) ||
+                                    !near(
+                                        entry.converse_jd_tdb,
+                                        natal->request.jd_tdb -
+                                            converse * 365.2422,
+                                        1e-6)) {
+                                    ok = false;
+                                    break;
+                                }
+                            }
+                            return ok;
+                        };
+                    const auto in_mundo_parallels =
+                        qizheng::western::
+                            primary_directions_zodiacal_parallels(
+                                *natal);
+                    qizheng::western::
+                        PrimaryDirectionOptions
+                            zodiac_parallel_options;
+                    zodiac_parallel_options.frame =
+                        PrimaryDirectionFrame::InZodiaco;
+                    const auto in_zodiaco_parallels =
+                        qizheng::western::
+                            primary_directions_zodiacal_parallels(
+                                *natal,
+                                zodiac_parallel_options);
+                    const bool parallel_ok =
+                        in_mundo_parallels &&
+                        validate_parallels(
+                            *in_mundo_parallels, false);
+                    const bool zodiac_parallel_ok =
+                        in_zodiaco_parallels &&
+                        validate_parallels(
+                            *in_zodiaco_parallels, true);
+                    auto no_latitude_parallel = *natal;
+                    for (auto& body :
+                         no_latitude_parallel.bodies) {
+                        body.ecliptic.latitude_deg =
+                            std::nan("");
+                    }
+                    const auto zodiac_no_latitude =
+                        qizheng::western::
+                            primary_directions_zodiacal_parallels(
+                                no_latitude_parallel,
+                                zodiac_parallel_options);
+                    bool no_latitude_parallel_ok =
+                        zodiac_no_latitude &&
+                        validate_parallels(
+                            *zodiac_no_latitude, true);
+                    if (qizheng::western::
+                            primary_directions_zodiacal_parallels(
+                                no_latitude_parallel)) {
+                        no_latitude_parallel_ok = false;
+                    }
+                    if (!parallel_ok ||
+                        !zodiac_parallel_ok ||
+                        !no_latitude_parallel_ok) {
+                        std::puts(
+                            "western primary directions "
+                            "zodiacal parallels mismatch");
+                        ++failures;
+                    }
+                }
+                {
                     const auto lots =
                         qizheng::western::hermetic_lots(*natal);
                     if (!lots) {
