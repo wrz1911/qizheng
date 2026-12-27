@@ -2061,6 +2061,14 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               "三限推运相位",
               store(tertiary_progression_aspects(
                   views.western_tertiary)));
+    add_state("state.tertiary_ii_progression",
+              "三限 T II 推运信息",
+              store(progression_info(
+                  views.western_tertiary_ii)));
+    add_state("state.tertiary_ii_progression_aspects",
+              "三限 T II 推运相位",
+              store(tertiary_progression_aspects(
+                  views.western_tertiary_ii)));
     const auto primary_directions_summary =
         [](const qizheng::app::WesternViewModel* view) {
             std::string text;
@@ -5622,6 +5630,26 @@ int main(int argc, char** argv) {
     std::optional<qizheng::app::WesternViewModel>
         western_tertiary_view = build_tertiary_view(
             western_request, std::nullopt, footer_prefix);
+    const auto build_tertiary_ii_view =
+        [&](const qizheng::western::ChartRequest& natal_request,
+            std::optional<qizheng::app::WesternTargetMoment> target,
+            const std::string& prefix)
+        -> std::optional<qizheng::app::WesternViewModel> {
+        auto result =
+            qizheng::app::
+                make_western_tertiary_ii_progression_view_model(
+                    *ephemeris, natal_request, target, true);
+        if (!result) {
+            std::fprintf(stderr, "三限 T II 推运排盘失败: %s\n",
+                         result.error().c_str());
+            return std::nullopt;
+        }
+        result->footer = prefix + result->footer;
+        return std::move(*result);
+    };
+    std::optional<qizheng::app::WesternViewModel>
+        western_tertiary_ii_view = build_tertiary_ii_view(
+            western_request, std::nullopt, footer_prefix);
     const auto build_composite_view =
         [&](const qizheng::western::ChartRequest& base_chart,
             const qizheng::western::ChartRequest& partner_chart,
@@ -5774,6 +5802,7 @@ int main(int argc, char** argv) {
         western_transit_view ? &*western_transit_view : nullptr,
         western_progression_view ? &*western_progression_view : nullptr,
         western_tertiary_view ? &*western_tertiary_view : nullptr,
+        western_tertiary_ii_view ? &*western_tertiary_ii_view : nullptr,
         western_composite_view ? &*western_composite_view : nullptr,
         western_davison_view ? &*western_davison_view : nullptr,
         western_marks_view ? &*western_marks_view : nullptr,
@@ -7231,6 +7260,10 @@ int main(int argc, char** argv) {
                 next_western, next_target_moment,
                 next_footer_prefix);
         std::optional<qizheng::app::WesternViewModel>
+            next_tertiary_ii_view = build_tertiary_ii_view(
+                next_western, next_target_moment,
+                next_footer_prefix);
+        std::optional<qizheng::app::WesternViewModel>
             next_composite_view = build_composite_view(
                 next_western, next_partner_western,
                 next_footer_prefix,
@@ -7278,6 +7311,7 @@ int main(int argc, char** argv) {
         western_transit_view = std::move(next_transit_view);
         western_progression_view = std::move(next_progression_view);
         western_tertiary_view = std::move(next_tertiary_view);
+        western_tertiary_ii_view = std::move(next_tertiary_ii_view);
         western_composite_view = std::move(next_composite_view);
         western_davison_view = std::move(next_davison_view);
         western_marks_view = std::move(next_marks_view);
@@ -7353,6 +7387,10 @@ int main(int argc, char** argv) {
         shell_views.western_tertiary =
             western_tertiary_view
                 ? &*western_tertiary_view
+                : nullptr;
+        shell_views.western_tertiary_ii =
+            western_tertiary_ii_view
+                ? &*western_tertiary_ii_view
                 : nullptr;
         shell_views.western_composite =
             western_composite_view

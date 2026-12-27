@@ -801,6 +801,178 @@ make_western_tertiary_progression_view_model(
 }
 
 std::expected<WesternViewModel, std::string>
+make_western_tertiary_ii_progression_view_model(
+    const EphemerisProvider& provider,
+    const western::ChartRequest& natal_request,
+    std::optional<WesternTargetMoment> target,
+    bool allow_converse) {
+    const WesternTargetMoment target_moment =
+        target.value_or(WesternTargetMoment{
+            natal_request.jd_tdb, natal_request.jd_ut1,
+            natal_request.jd_tt});
+    if (!std::isfinite(target_moment.jd_tdb) ||
+        !std::isfinite(target_moment.jd_ut1) ||
+        !std::isfinite(target_moment.jd_tt)) {
+        return std::unexpected(
+            "tertiary ii progression target moment must be finite");
+    }
+    western::TertiaryIIProgressionOptions progression_options;
+    progression_options.allow_converse = allow_converse;
+    const auto progression =
+        western::tertiary_ii_progression_moment(
+            natal_request.jd_tdb, target_moment.jd_tdb,
+            progression_options);
+    if (!progression) {
+        return std::unexpected(
+            "tertiary ii progression: " + progression.error());
+    }
+    double progressed_ut1 = 0.0;
+    double progressed_tt = 0.0;
+    if (progression->age_years == 0.0) {
+        progressed_ut1 = natal_request.jd_ut1;
+        progressed_tt = natal_request.jd_tt;
+    } else {
+        const auto derived_ut1 = qizheng::ut1_jd_from_tdb(
+            progression->progressed_jd_tdb);
+        if (!derived_ut1) {
+            return std::unexpected(
+                "tertiary ii progression UT1: " +
+                derived_ut1.error());
+        }
+        const auto derived_tt = qizheng::tt_jd_from_tdb(
+            progression->progressed_jd_tdb);
+        if (!derived_tt) {
+            return std::unexpected(
+                "tertiary ii progression TT: " +
+                derived_tt.error());
+        }
+        progressed_ut1 = *derived_ut1;
+        progressed_tt = *derived_tt;
+    }
+    auto view = make_western_view_model(
+        provider,
+        western::ChartRequest{
+            progression->progressed_jd_tdb, progressed_ut1,
+            progressed_tt, natal_request.location,
+            natal_request.options});
+    if (!view) {
+        return std::unexpected(
+            "tertiary ii progression chart: " + view.error());
+    }
+    auto natal_view =
+        make_western_view_model(provider, natal_request);
+    if (!natal_view) {
+        return std::unexpected(
+            "tertiary ii progression natal chart: " +
+            natal_view.error());
+    }
+    view->progression_natal_bodies = natal_view->bodies;
+    view->progression_natal_fortune_available =
+        natal_view->fortune_available;
+    view->progression_natal_fortune_longitude_deg =
+        natal_view->fortune_longitude_deg;
+    view->progression_natal_fortune = natal_view->fortune;
+    western::RelationshipOptions cross_options;
+    cross_options.aspect_orbs =
+        natal_request.options.aspect_orbs;
+    const auto cross = western::build_relationship_chart(
+        view->chart, natal_view->chart, cross_options);
+    if (!cross) {
+        return std::unexpected(
+            "tertiary ii progression cross aspects: " +
+            cross.error());
+    }
+    view->progression_cross_aspects.reserve(
+        cross->aspects.size());
+    view->progression_lines.reserve(cross->aspects.size());
+    for (const western::RelationshipAspect& aspect :
+         cross->aspects) {
+        const auto progressed = std::find(
+            western::kBodyOrder.begin(),
+            western::kBodyOrder.end(),
+            aspect.base_body);
+        const auto natal = std::find(
+            western::kBodyOrder.begin(),
+            western::kBodyOrder.end(),
+            aspect.partner_body);
+        if (progressed == western::kBodyOrder.end() ||
+            natal == western::kBodyOrder.end()) {
+            return std::unexpected(
+                "tertiary ii progression cross aspect body is not "
+                "in kBodyOrder");
+        }
+        const std::size_t progressed_index =
+            static_cast<std::size_t>(
+                progressed - western::kBodyOrder.begin());
+        const std::size_t natal_index =
+            static_cast<std::size_t>(
+                natal - western::kBodyOrder.begin());
+        WesternAspectRow row;
+        row.text =
+            "三" +
+            std::string{kBodyShortNames[progressed_index]} +
+            "→" +
+            std::string{kBodyShortNames[natal_index]} + " " +
+            std::string{western::aspect_name(aspect.kind)} + " " +
+            fixed(aspect.separation_deg, 1) + "°/" +
+            fixed(aspect.orb_deg, 1) + "°";
+        view->progression_cross_aspects.push_back(
+            std::move(row));
+        view->progression_lines.push_back(
+            WesternProgressedLine{
+                aspect.base_body, aspect.partner_body,
+                aspect.kind});
+    }
+    view->title = "三限推运";
+    view->subtitle = "三限推运 T II/minor · " + view->house_system;
+
+    const auto natal_civil =
+        qizheng::civil_from_ut1_jd(natal_request.jd_ut1);
+    const auto target_civil =
+        qizheng::civil_from_ut1_jd(target_moment.jd_ut1);
+    const auto progressed_civil =
+        qizheng::civil_from_ut1_jd(progressed_ut1);
+    if (!natal_civil || !target_civil ||
+        !progressed_civil) {
+        return std::unexpected(
+            "tertiary ii progression civil time conversion "
+            "failed");
+    }
+    view->progression_rows = {
+        WesternRow{"本命",
+                   "UT1 " + format_civil_time(*natal_civil)},
+        WesternRow{"目标",
+                   "UT1 " + format_civil_time(*target_civil)},
+        WesternRow{"推运",
+                   "UT1 " +
+                       format_civil_time(*progressed_civil)},
+        WesternRow{"年数",
+                   fixed(progression->age_years, 3) +
+                       (progression->age_years < 0.0
+                            ? " 年（逆向）"
+                            : " 年")},
+    };
+    if (view->progression_natal_fortune_available) {
+        view->progression_rows.push_back(
+            WesternRow{"本命福点",
+                       view->progression_natal_fortune});
+    }
+    if (!target) {
+        view->progression_rows.push_back(
+            WesternRow{"说明",
+                       "目标时刻留空，取星盘时刻"});
+    }
+    view->footer =
+        "本命 TDB " + fixed(natal_request.jd_tdb, 3) +
+        " · 目标 TDB " + fixed(target_moment.jd_tdb, 3) +
+        " · 推运 TDB " +
+        fixed(progression->progressed_jd_tdb, 3) +
+        " · 推运 UT1 " + fixed(progressed_ut1, 3) +
+        " · 推运 TT " + fixed(progressed_tt, 3);
+    return view;
+}
+
+std::expected<WesternViewModel, std::string>
 make_western_solar_arc_view_model(
     const EphemerisProvider& provider,
     const western::ChartRequest& natal_request,

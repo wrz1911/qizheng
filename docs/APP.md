@@ -1662,6 +1662,14 @@ app/src/main.cpp              参数、libliui 窗口、事件循环、快照、
 `progression_*` 字段生成“月数”行（负值带“（逆向）”）、内圈本命十曜与
 推运→本命跨盘相位（前缀“三”）；当前只供 LAP 语义状态与测试，不改变
 页面、盘种或布局；
+`make_western_tertiary_ii_progression_view_model(provider, natal_request,
+target, allow_converse = false)` 以 `tertiary_ii_progression_moment`
+（默认 `month_days=29.530588`、`year_days=365.2422`，可显式覆盖；
+`allow_converse=true` 支持逆向）求三限 T II/minor 推进 TDB，同样换算
+UT1/TT 后重建盘，复用 `progression_*` 字段生成“年数”行（负值带
+“（逆向）”）、内圈本命十曜与推运→本命跨盘相位（前缀“三”）；`title`
+为 `三限推运`、`subtitle` 为 `三限推运 T II/minor · <宫制>`；当前只供
+LAP 语义状态与测试，不改变页面、盘种或布局；
 `make_western_primary_directions_view_model` 以默认
 `PrimaryDirectionOptions` 依次调用十二个主限方向 API（四角、星对、黄道
 平行、宫头、联合、世界、赫尔墨斯点、辅助点、月虚点、恒星、中点与扩展
@@ -2725,6 +2733,17 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
 - 同一测试用桩 provider 核对三限推运视图：空目标月数 0 与 6 行信息、
   30 年目标月数行/推进 TDB/跨盘相位前缀“三”、默认拒绝早于本命目标、
   `allow_converse=true` 得逆向月数行；
+- 同一测试用桩 provider 核对三限 T II/minor 视图：空目标 6 行信息
+  （`年数 0.000 年`、`说明 目标时刻留空，取星盘时刻`）、30 年目标
+  `年数 30.000 年`、推进 TDB 与 `tertiary_ii_progression_moment` 一致、
+  跨盘相位/连线与 `build_relationship_chart` 一致、默认拒绝早于本命
+  目标、`allow_converse=true` 得 `-30.000 年（逆向）`；真实 LAP 初始
+  读取 `state.tertiary_ii_progression` 为 `本命 UT1 2025-11-21
+  00:00:00 · 目标 UT1 2025-11-21 00:00:00 · 推运 UT1 2025-11-21
+  00:00:00 · 年数 0.000 年 · 本命福点 狮子 20°18′ · 说明 目标时刻
+  留空，取星盘时刻`，目标时刻改为 2027-06-01T12:00:00 后更新为 `推运
+  UT1 2026-01-05 01:46:59 · 年数 1.526 年 · 本命福点 狮子 20°18′`，
+  首条跨盘相位 `三日→日 合相 0.0°/0.0°`；
 - 同一测试用桩 provider 核对主限方向汇总视图：12 条族标签顺序与固定
   条数（角度 40、星对 90、宫头 120、联合 90、世界 90、赫尔墨斯点 70、
   辅助点 40、月虚点 60、中点 1320、扩展中点 3420）、黄道平行、恒星与

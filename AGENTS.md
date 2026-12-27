@@ -2346,6 +2346,21 @@ ctest --test-dir build-app --output-on-failure
   `Lahiri · 平 · 黄经偏移 24.219°`（首条 `太阳 本命 238.922° 恒星
   214.703°`）；见
   [ADR-0406](docs/adr/0406-app-sidereal-chart-view-lap-state.md)；
+- 已实现应用三限 T II/minor 推运视图及 LAP 语义状态：新增
+  `make_western_tertiary_ii_progression_view_model(provider, natal_request,
+  target, allow_converse = false)`，以 `tertiary_ii_progression_moment`
+  （默认 `month_days=29.530588`、`year_days=365.2422`，可覆盖；
+  `allow_converse` 逆向）求推进 TDB，换算 UT1/TT 后复用推运字段生成
+  “年数”行、内圈本命十曜与推运→本命跨盘相位（前缀“三”）；`title` 为
+  `三限推运`、`subtitle` 为 `三限推运 T II/minor · <宫制>`；
+  `ShellViews` 追加 `western_tertiary_ii`，主程序在初始与每次输入重建后
+  以共享目标时刻填充；LAP 新增只读 `state.tertiary_ii_progression` 与
+  `state.tertiary_ii_progression_aspects`；不改变页面、盘种、布局、绘制
+  或截图；app 测试覆盖空目标（`年数 0.000 年`）、30 年目标（`年数
+  30.000 年`）、跨盘相位、默认拒绝早于本命与逆向（`-30.000 年（逆向）`）；
+  真实 LAP 初始 `年数 0.000 年`，目标时刻改为 2027-06-01T12:00:00 后为
+  `推运 UT1 2026-01-05 01:46:59 · 年数 1.526 年`；见
+  [ADR-0407](docs/adr/0407-app-tertiary-ii-progression-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3592,7 +3607,8 @@ ctest --test-dir build-app --output-on-failure
   支持逆向；推运盘零岁沿用本命 UT1/TT，其余反算 UT1/TT，并以推进时刻、
   本命地点与 `ChartOptions` 调用 `build_chart`；不修改既有 T I、次限、
   `Chart`、盘种、界面或 LAP；该里程碑不包含 T II 相位范围搜索（后续由
-  ADR-0204 提供）、应用三限盘或页面；桩与真实 DE440s 测试覆盖时间键、
+  ADR-0204 提供）、应用三限盘或页面；应用三限 T II/minor 视图与只读 LAP
+  语义状态由 ADR-0407 接入（不改变视觉）；桩与真实 DE440s 测试覆盖时间键、
   零岁、逆向、自定义月长、
   完整盘对照与错误路径；见
   [ADR-0203](docs/adr/0203-western-tertiary-ii-minor-progressions.md)；
@@ -4075,7 +4091,8 @@ ctest --test-dir build-app --output-on-failure
   `build_tertiary_progression_chart` 与
   `build_tertiary_ii_progression_chart` 在推进时刻重建完整星盘；
   应用侧已有三限 T I 视图模型与 LAP 语义状态（ADR-0311，不改变视觉）；
-  尚未接入应用页面/盘种；更多时间键变体未做；
+  应用三限 T II/minor 视图模型与只读 LAP 语义状态由 ADR-0407 接入
+  （不改变视觉）；尚未接入应用页面/盘种；更多时间键变体未做；
 - 西洋古典尊贵已有独立领域 API（ADR-0163）：七古典行星的庙、旺、
   三分、界、十度与陷、弱，三分支持多罗修斯/托勒密体系，界支持埃及/
   托勒密体系；太阳附近状态另有独立领域 API（ADR-0217：日核/焦伤/
@@ -4330,6 +4347,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用三限 T II/minor 推运视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口第 5 域“三限”已有 T II/minor 时间键与推运盘领域 API（ADR-0203），
+  应用只有 T I 视图（ADR-0311）而未接入 T II/minor。本轮新增
+  `make_western_tertiary_ii_progression_view_model(provider, natal_request,
+  target, allow_converse = false)`，以 `tertiary_ii_progression_moment`
+  求推进 TDB，换算 UT1/TT 后复用推运字段生成“年数”行、内圈本命十曜与
+  推运→本命跨盘相位；`ShellViews` 追加 `western_tertiary_ii`，主程序在
+  初始与每次输入重建后以共享目标时刻填充；LAP 新增只读
+  `state.tertiary_ii_progression` 与 `state.tertiary_ii_progression_aspects`；
+  不改页面、盘种或布局。验证：app 测试覆盖空目标（`年数 0.000 年`、
+  6 行）、30 年目标（`年数 30.000 年`、推进 TDB、跨盘相位与连线）、
+  默认拒绝早于本命目标、`allow_converse=true` 得 `-30.000 年（逆向）`；
+  真实 LAP 初始 `本命 UT1 2025-11-21 00:00:00 · 目标 UT1 2025-11-21
+  00:00:00 · 推运 UT1 2025-11-21 00:00:00 · 年数 0.000 年 · 本命福点
+  狮子 20°18′ · 说明 目标时刻留空，取星盘时刻`，目标时刻改为
+  2027-06-01T12:00:00 后 `推运 UT1 2026-01-05 01:46:59 · 年数 1.526 年`，
+  首条跨盘相位 `三日→日 合相 0.0°/0.0°`；启动到读取约 7.93 秒。见
+  [ADR-0407](docs/adr/0407-app-tertiary-ii-progression-view-lap-state.md)。
 - **应用恒星黄道（ayanamsa）视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口“恒星黄道”段已有 ayanamsa 基础与 `sidereal_chart` 领域 API
   （ADR-0216、ADR-0231、ADR-0232）而未接入应用视图或 LAP。本轮新增

@@ -165,6 +165,7 @@ struct ShellViews {
     const WesternViewModel* western_transit = nullptr;
     const WesternViewModel* western_progression = nullptr;
     const WesternViewModel* western_tertiary = nullptr;
+    const WesternViewModel* western_tertiary_ii = nullptr;
     const WesternViewModel* western_composite = nullptr;
     const WesternViewModel* western_davison = nullptr;
     const WesternMarksViewModel* western_marks = nullptr;

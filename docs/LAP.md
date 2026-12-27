@@ -240,6 +240,8 @@ host 的 grant 提供：
 | `state.progression` | 推运信息（本命/目标/推运/年龄/留空说明）；不可用时为空 |
 | `state.tertiary_progression` | 三限推运（T I）信息（本命/目标/推运/月数/本命福点/留空说明）；视图不可用时为空 |
 | `state.tertiary_progression_aspects` | 三限推运→本命跨盘相位文本，以 ` · ` 连接；无相位或视图不可用时为空 |
+| `state.tertiary_ii_progression` | 三限 T II/minor 推运信息（本命/目标/推运/年数/本命福点/留空说明）；视图不可用时为空 |
+| `state.tertiary_ii_progression_aspects` | 三限 T II/minor 推运→本命跨盘相位文本，以 ` · ` 连接；无相位或视图不可用时为空 |
 | `state.primary_directions` | 主限方向族汇总（角度/星对/黄道平行/宫头/联合/世界/赫尔墨斯点/辅助点/月虚点（真交点）/恒星/中点/扩展中点，各为 `标签 N 条 · 直接弧 min°–max°`，以 ` · ` 连接）；主限视图不可用时为空 |
 | `state.primary_angle_directions` | 主限四角方向 40 条逐条文本（`日→中天 直接 … 逆向 …`，以 ` · ` 连接）；主限视图不可用时为空 |
 | `state.aspect_patterns` | 本命十曜相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
@@ -516,6 +518,13 @@ UT1 … · 推运 UT1 … · 年龄 … 年`；目标留空时末尾还有 `说�
 “本命福点”行。`state.tertiary_progression_aspects` 为该视图推运→本命
 跨盘相位文本（前缀“三”，以 ` · ` 连接）。三限视图在应用内以
 `allow_converse=true` 构建；两份状态只读，不改变页面、盘种或视觉。
+
+`state.tertiary_ii_progression` 对应三限 T II/minor 视图（默认 1 朔望月
+= 1 回归年），格式同 `state.tertiary_progression` 但第四行是“年数 …
+年”（负值带“（逆向）”，如 `-401.000 年（逆向）`）；目标时刻与 T I
+共用，目标留空时同样追加“说明 目标时刻留空，取星盘时刻”；
+`state.tertiary_ii_progression_aspects` 为该视图推运→本命跨盘相位文本
+（前缀“三”）。只读；不改变页面、盘种或视觉。
 
 `state.primary_directions` 对应本命视图的主限方向汇总，由应用用默认
 `PrimaryDirectionOptions`（1°/年、365.2422 天/年、`InMundo`）与显式

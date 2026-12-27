@@ -13711,6 +13711,157 @@ int main() {
         }
     }
     {
+        const auto empty_tertiary_ii =
+            qizheng::app::
+                make_western_tertiary_ii_progression_view_model(
+                    provider, western_request, std::nullopt);
+        if (!empty_tertiary_ii ||
+            empty_tertiary_ii->title != "三限推运" ||
+            empty_tertiary_ii->subtitle !=
+                "三限推运 T II/minor · Placidus" ||
+            empty_tertiary_ii->progression_rows.size() != 6 ||
+            empty_tertiary_ii->progression_rows[3].label !=
+                "年数" ||
+            empty_tertiary_ii->progression_rows[3].value !=
+                "0.000 年" ||
+            empty_tertiary_ii->progression_rows[4].label !=
+                "本命福点" ||
+            empty_tertiary_ii->progression_rows[5].label !=
+                "说明" ||
+            empty_tertiary_ii->progression_rows[5].value !=
+                "目标时刻留空，取星盘时刻" ||
+            !near(empty_tertiary_ii->chart.request.jd_tdb,
+                  kJd, 0.0) ||
+            !contains(empty_tertiary_ii->footer, "推运 TDB")) {
+            std::puts(
+                "empty tertiary ii progression view mismatch");
+            ++failures;
+        }
+        const double target_jd =
+            kJd + 30.0 * 365.2422;
+        const auto target_tt =
+            qizheng::tt_jd_from_tdb(target_jd);
+        const auto target_ut1 =
+            qizheng::ut1_jd_from_tdb(target_jd);
+        const auto expected_moment =
+            qizheng::western::
+                tertiary_ii_progression_moment(
+                    kJd, target_jd);
+        if (!target_tt || !target_ut1 || !expected_moment) {
+            std::puts(
+                "tertiary ii target time conversion failed");
+            ++failures;
+        } else {
+            const qizheng::app::WesternTargetMoment moment{
+                target_jd, *target_ut1, *target_tt};
+            const auto tertiary =
+                qizheng::app::
+                    make_western_tertiary_ii_progression_view_model(
+                        provider, western_request, moment);
+            if (!tertiary ||
+                tertiary->title != "三限推运" ||
+                tertiary->subtitle !=
+                    "三限推运 T II/minor · Placidus" ||
+                tertiary->progression_rows.size() != 5 ||
+                tertiary->progression_rows[3].label !=
+                    "年数" ||
+                tertiary->progression_rows[3].value !=
+                    "30.000 年" ||
+                !near(
+                    tertiary->chart.request.jd_tdb,
+                    expected_moment
+                        ->progressed_jd_tdb,
+                    1e-6) ||
+                !contains(tertiary->footer, "目标 TDB") ||
+                !contains(tertiary->footer, "推运 UT1")) {
+                std::puts(
+                    "explicit tertiary ii progression view mismatch");
+                ++failures;
+            } else {
+                const auto expected_cross =
+                    qizheng::western::
+                        build_relationship_chart(
+                            tertiary->chart,
+                            western_view->chart);
+                if (!expected_cross ||
+                    tertiary
+                            ->progression_cross_aspects.size() !=
+                        expected_cross->aspects.size() ||
+                    tertiary->progression_lines.size() !=
+                        expected_cross->aspects.size() ||
+                    !contains(
+                        tertiary
+                            ->progression_cross_aspects[0]
+                            .text,
+                        "三")) {
+                    std::puts(
+                        "explicit tertiary ii progression cross aspects mismatch");
+                    ++failures;
+                }
+            }
+            const auto bad_tertiary =
+                qizheng::app::
+                    make_western_tertiary_ii_progression_view_model(
+                        provider, western_request,
+                        qizheng::app::WesternTargetMoment{
+                            kJd - 1.0, kJd - 1.0,
+                            *jd_tt});
+            if (bad_tertiary) {
+                std::puts(
+                    "target before natal tertiary ii progression succeeded");
+                ++failures;
+            }
+            const double converse_target =
+                kJd - 30.0 * 365.2422;
+            const auto converse_tt =
+                qizheng::tt_jd_from_tdb(converse_target);
+            const auto converse_ut1 =
+                qizheng::ut1_jd_from_tdb(converse_target);
+            qizheng::western::TertiaryIIProgressionOptions
+                converse_options;
+            converse_options.allow_converse = true;
+            const auto converse_moment =
+                qizheng::western::
+                    tertiary_ii_progression_moment(
+                        kJd, converse_target,
+                        converse_options);
+            if (!converse_tt || !converse_ut1 ||
+                !converse_moment) {
+                std::puts(
+                    "tertiary ii converse time conversion failed");
+                ++failures;
+            } else {
+                const auto converse =
+                    qizheng::app::
+                        make_western_tertiary_ii_progression_view_model(
+                            provider, western_request,
+                            qizheng::app::
+                                WesternTargetMoment{
+                                    converse_target,
+                                    *converse_ut1,
+                                    *converse_tt},
+                            true);
+                if (!converse ||
+                    converse->progression_rows.size() != 5 ||
+                    converse->progression_rows[3].label !=
+                        "年数" ||
+                    !contains(
+                        converse->progression_rows[3]
+                            .value,
+                        "年（逆向）") ||
+                    !near(
+                        converse->chart.request.jd_tdb,
+                        converse_moment
+                            ->progressed_jd_tdb,
+                        1e-6)) {
+                    std::puts(
+                        "converse tertiary ii progression view mismatch");
+                    ++failures;
+                }
+            }
+        }
+    }
+    {
         const auto empty_solar_arc =
             qizheng::app::make_western_solar_arc_view_model(
                 provider, western_request, std::nullopt);
