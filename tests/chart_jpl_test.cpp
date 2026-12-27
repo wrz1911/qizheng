@@ -10759,6 +10759,219 @@ int main() {
                                             failing_solar_profection_provider,
                                             *natal,
                                             first + 1.0));
+                                {
+                                    using qizheng::western::
+                                        SolarProfectionMonthDivision;
+                                    SolarProfectionOptions
+                                        separate_twelve;
+                                    separate_twelve
+                                        .month_division =
+                                        SolarProfectionMonthDivision::
+                                            TwelveEqual;
+                                    SolarProfectionOptions
+                                        separate_thirteen;
+                                    separate_thirteen
+                                        .month_division =
+                                        SolarProfectionMonthDivision::
+                                            ThirteenEqual;
+                                    const double year_length =
+                                        second - first;
+                                    const double twelve_month =
+                                        year_length / 12.0;
+                                    const double thirteen_month =
+                                        year_length / 13.0;
+                                    const auto twelve_mid =
+                                        qizheng::western::
+                                            solar_profection_at(
+                                                *ephemeris,
+                                                *natal,
+                                                first +
+                                                    year_length /
+                                                        2.0,
+                                                separate_twelve);
+                                    const auto twelve_boundary =
+                                        qizheng::western::
+                                            solar_profection_at(
+                                                *ephemeris,
+                                                *natal,
+                                                first +
+                                                    twelve_month,
+                                                separate_twelve);
+                                    const auto twelve_before =
+                                        qizheng::western::
+                                            solar_profection_at(
+                                                *ephemeris,
+                                                *natal,
+                                                std::nextafter(
+                                                    first +
+                                                        twelve_month,
+                                                    first),
+                                                separate_twelve);
+                                    const auto thirteen_mid =
+                                        qizheng::western::
+                                            solar_profection_at(
+                                                *ephemeris,
+                                                *natal,
+                                                first +
+                                                    year_length /
+                                                        2.0,
+                                                separate_thirteen);
+                                    const auto thirteen_last =
+                                        qizheng::western::
+                                            solar_profection_at(
+                                                *ephemeris,
+                                                *natal,
+                                                first +
+                                                    12.0 *
+                                                        thirteen_month,
+                                                separate_thirteen);
+                                    bool equal_valid =
+                                        twelve_mid &&
+                                        twelve_boundary &&
+                                        twelve_before &&
+                                        thirteen_mid &&
+                                        thirteen_last &&
+                                        birth
+                                            ->month_division ==
+                                            SolarProfectionMonthDivision::
+                                                SunAdvance &&
+                                        first_year
+                                            ->month_division ==
+                                            SolarProfectionMonthDivision::
+                                                SunAdvance &&
+                                        twelve_mid
+                                                ->month_division ==
+                                            SolarProfectionMonthDivision::
+                                                TwelveEqual &&
+                                        thirteen_mid
+                                                ->month_division ==
+                                            SolarProfectionMonthDivision::
+                                                ThirteenEqual &&
+                                        twelve_mid
+                                                ->month_index ==
+                                            6 &&
+                                        twelve_mid
+                                                ->month.house ==
+                                            8 &&
+                                        twelve_mid
+                                                ->month.sign ==
+                                            static_cast<
+                                                qizheng::western::
+                                                    ZodiacSign>(
+                                                (asc_index +
+                                                 7) %
+                                                12) &&
+                                        near(
+                                            twelve_mid
+                                                ->month
+                                                .start_jd_tdb,
+                                            first +
+                                                6.0 *
+                                                    twelve_month,
+                                            1e-6) &&
+                                        near(
+                                            twelve_mid
+                                                ->month
+                                                .end_jd_tdb,
+                                            first +
+                                                7.0 *
+                                                    twelve_month,
+                                            1e-6) &&
+                                        twelve_boundary
+                                                ->month_index ==
+                                            1 &&
+                                        twelve_before
+                                                ->month_index ==
+                                            0 &&
+                                        thirteen_mid
+                                                ->month_index ==
+                                            6 &&
+                                        near(
+                                            thirteen_mid
+                                                ->month
+                                                .start_jd_tdb,
+                                            first +
+                                                6.0 *
+                                                    thirteen_month,
+                                            1e-6) &&
+                                        near(
+                                            thirteen_mid
+                                                ->month
+                                                .end_jd_tdb,
+                                            first +
+                                                7.0 *
+                                                    thirteen_month,
+                                            1e-6) &&
+                                        thirteen_mid
+                                                ->month.house ==
+                                            8 &&
+                                        thirteen_last
+                                                ->month_index ==
+                                            12 &&
+                                        thirteen_last
+                                                ->month.sign ==
+                                            year_sign_one &&
+                                        thirteen_last
+                                                ->month.house ==
+                                            2 &&
+                                        near(
+                                            thirteen_last
+                                                ->month
+                                                .end_jd_tdb,
+                                            second,
+                                            1e-6);
+                                    if (!equal_valid) {
+                                        std::puts(
+                                            "western solar "
+                                            "profection equal "
+                                            "month division "
+                                            "mismatch");
+                                        ++failures;
+                                    }
+                                    if (qizheng::western::
+                                            solar_profection_month_division_name(
+                                                SolarProfectionMonthDivision::
+                                                    SunAdvance) !=
+                                            "太阳 30° 推进" ||
+                                        qizheng::western::
+                                            solar_profection_month_division_name(
+                                                SolarProfectionMonthDivision::
+                                                    TwelveEqual) !=
+                                            "年十二等分" ||
+                                        qizheng::western::
+                                            solar_profection_month_division_name(
+                                                SolarProfectionMonthDivision::
+                                                    ThirteenEqual) !=
+                                            "年十三等分" ||
+                                        !qizheng::western::
+                                             solar_profection_month_division_name(
+                                                 static_cast<
+                                                     SolarProfectionMonthDivision>(
+                                                     99))
+                                             .empty()) {
+                                        std::puts(
+                                            "western solar "
+                                            "profection month "
+                                            "division name "
+                                            "mismatch");
+                                        ++failures;
+                                    }
+                                    SolarProfectionOptions
+                                        bad_division;
+                                    bad_division.month_division =
+                                        static_cast<
+                                            SolarProfectionMonthDivision>(
+                                            99);
+                                    failures += expect_error(
+                                        "solar profection invalid "
+                                        "month division",
+                                        qizheng::western::
+                                            solar_profection_at(
+                                                *ephemeris,
+                                                *natal,
+                                                first + 1.0,
+                                                bad_division));
+                                }
                             }
                         }
                     }

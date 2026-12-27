@@ -290,6 +290,11 @@ constexpr std::array<std::string_view, 7>
         "太阳", "月亮", "水星", "金星", "火星", "木星", "土星",
     };
 
+constexpr std::array<std::string_view, 3>
+    kSolarProfectionMonthDivisionNames = {
+        "太阳 30° 推进", "年十二等分", "年十三等分",
+    };
+
 constexpr std::array<ProfectionRuler, 12>
     kProfectionSignRulers = {
         ProfectionRuler::Mars,    ProfectionRuler::Venus,
@@ -951,6 +956,16 @@ profection_ruler_name(ProfectionRuler ruler) noexcept {
     const std::size_t index = static_cast<std::size_t>(ruler);
     return index < kProfectionRulerNames.size()
                ? kProfectionRulerNames[index]
+               : std::string_view{};
+}
+
+std::string_view
+solar_profection_month_division_name(
+    SolarProfectionMonthDivision division) noexcept {
+    const std::size_t index =
+        static_cast<std::size_t>(division);
+    return index < kSolarProfectionMonthDivisionNames.size()
+               ? kSolarProfectionMonthDivisionNames[index]
                : std::string_view{};
 }
 
@@ -5205,6 +5220,16 @@ solar_profection_at(
         return std::unexpected(
             std::string(kFeature) + " direction is invalid");
     }
+    if (options.month_division !=
+            SolarProfectionMonthDivision::SunAdvance &&
+        options.month_division !=
+            SolarProfectionMonthDivision::TwelveEqual &&
+        options.month_division !=
+            SolarProfectionMonthDivision::ThirteenEqual) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " month division is invalid");
+    }
     if (!std::isfinite(chart.request.jd_tdb)) {
         return std::unexpected(
             std::string(kFeature) +
@@ -5395,52 +5420,116 @@ solar_profection_at(
     if (sun_advance >= 360.0 - kAngleToleranceDeg) {
         sun_advance = 0.0;
     }
-    const double month_position = std::floor(
-        (sun_advance + kAngleToleranceDeg) / 30.0);
-    const std::uint8_t month_index =
-        static_cast<std::uint8_t>(
-            std::min(month_position, 11.0));
-    const auto month_longitude =
-        [&](std::uint8_t month) {
-        return normalize_degrees(
-            natal_sun +
-            30.0 * static_cast<double>(month));
-    };
-    constexpr double kMonthSearchShiftDays = 15.0;
-    constexpr double kMonthSearchSpanDays = 30.0;
+    std::uint8_t month_index = 0;
     double month_start = bounds->first;
-    if (month_index > 0) {
-        const auto found = find_return(
-            provider, ReturnBody::Sun,
-            month_longitude(month_index),
-            target_jd_tdb -
-                kMonthSearchShiftDays,
-            kMonthSearchSpanDays);
-        if (!found) {
-            return std::unexpected(
-                std::string(kFeature) +
-                " solar month start: " +
-                found.error());
-        }
-        month_start = found->jd_tdb;
-    }
     double month_end = bounds->second;
-    if (month_index < 11) {
-        const auto found = find_return(
-            provider, ReturnBody::Sun,
-            month_longitude(
-                static_cast<std::uint8_t>(
-                    month_index + 1)),
-            target_jd_tdb +
-                kMonthSearchShiftDays,
-            kMonthSearchSpanDays);
-        if (!found) {
+    if (options.month_division ==
+        SolarProfectionMonthDivision::SunAdvance) {
+        const double month_position = std::floor(
+            (sun_advance + kAngleToleranceDeg) / 30.0);
+        month_index = static_cast<std::uint8_t>(
+            std::min(month_position, 11.0));
+        const auto month_longitude =
+            [&](std::uint8_t month) {
+            return normalize_degrees(
+                natal_sun +
+                30.0 * static_cast<double>(month));
+        };
+        constexpr double kMonthSearchShiftDays = 15.0;
+        constexpr double kMonthSearchSpanDays = 30.0;
+        if (month_index > 0) {
+            const auto found = find_return(
+                provider, ReturnBody::Sun,
+                month_longitude(month_index),
+                target_jd_tdb -
+                    kMonthSearchShiftDays,
+                kMonthSearchSpanDays);
+            if (!found) {
+                return std::unexpected(
+                    std::string(kFeature) +
+                    " solar month start: " +
+                    found.error());
+            }
+            month_start = found->jd_tdb;
+        }
+        if (month_index < 11) {
+            const auto found = find_return(
+                provider, ReturnBody::Sun,
+                month_longitude(
+                    static_cast<std::uint8_t>(
+                        month_index + 1)),
+                target_jd_tdb +
+                    kMonthSearchShiftDays,
+                kMonthSearchSpanDays);
+            if (!found) {
+                return std::unexpected(
+                    std::string(kFeature) +
+                    " solar month end: " +
+                    found.error());
+            }
+            month_end = found->jd_tdb;
+        }
+    } else {
+        const std::size_t division_count =
+            options.month_division ==
+                    SolarProfectionMonthDivision::TwelveEqual
+                ? 12
+                : 13;
+        const double year_length =
+            bounds->second - bounds->first;
+        const double month_length =
+            year_length /
+            static_cast<double>(division_count);
+        if (!(month_length > 0.0) ||
+            !std::isfinite(month_length)) {
             return std::unexpected(
                 std::string(kFeature) +
-                " solar month end: " +
-                found.error());
+                " solar year length is invalid");
         }
-        month_end = found->jd_tdb;
+        const double position = std::floor(
+            (target_jd_tdb - bounds->first) /
+            month_length);
+        std::size_t index = 0;
+        if (position > 0.0) {
+            const double capped = std::min(
+                position,
+                static_cast<double>(
+                    division_count - 1));
+            index = static_cast<std::size_t>(capped);
+        }
+        if (index >= division_count) {
+            index = division_count - 1;
+        }
+        const auto month_start_for =
+            [&](std::size_t slot) {
+            return slot == 0
+                       ? bounds->first
+                       : bounds->first +
+                             static_cast<double>(slot) *
+                                 month_length;
+        };
+        const auto month_end_for =
+            [&](std::size_t slot) {
+            return slot + 1 == division_count
+                       ? bounds->second
+                       : bounds->first +
+                             static_cast<double>(slot + 1) *
+                                 month_length;
+        };
+        while (index > 0 &&
+               target_jd_tdb <
+                   month_start_for(index)) {
+            --index;
+        }
+        while (index + 1 < division_count &&
+               target_jd_tdb >=
+                   month_end_for(index)) {
+            ++index;
+        }
+        month_start = month_start_for(index);
+        month_end = month_end_for(index);
+        month_index =
+            static_cast<std::uint8_t>(index);
     }
     if (!(month_start < month_end)) {
         return std::unexpected(
@@ -5505,6 +5594,7 @@ solar_profection_at(
         month_start,
         month_end,
     };
+    result.month_division = options.month_division;
     return result;
 }
 

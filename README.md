@@ -112,7 +112,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 法达主/子周期（含显式 AB 比例子周期）领域 API（未接入盘面）、
 > 法达节点主周期细分（经典七等分与 AB 比例法）领域 API（未接入盘面）、
 > 法达第三层细分（L1..L3，Equal 七等分 / AB 九位比例）领域 API（未接入盘面）、
-> 小限年度/月度/日度/时度（十二/十三等分）、太阳返照年/30°月、固定月长（28 天）小限、固定日长（一日一宫）小限与中世纪连续度数小限领域 API（未接入盘面）、
+> 小限年度/月度/日度/时度（十二/十三等分）、太阳返照年/30°月/等分十二月/十三月、固定月长（28 天）小限、固定日长（一日一宫）小限与中世纪连续度数小限领域 API（未接入盘面）、
 > 中世纪小限精确相位搜索领域 API（未接入盘面）、
 > 中世纪小限整盘旋转点列表领域 API（未接入盘面）、
 > 中世纪小限上升/中天精确相位搜索领域 API（未接入盘面）、
@@ -248,6 +248,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋固定月长（28 天）小限：新增 `FixedMonthProfectionOptions`、`FixedMonthProfectionResult` 与 `fixed_month_profection_at(chart, target_jd_tdb, options)`；自本命起每 `days_per_month`（默认 28）天一月，月主星座从起点星座（默认本命上升）按顺/逆整宫每过一月推进一宫，月主取传统守护星；`completed_months`/`month_index`/`house` 与起止 TDB 明确；不使用年度小限年界，不改既有 `profection_at`；不调用星历、不修改 `Chart`、既有小限 API、应用界面、LAP 或截图；桩盘测试；见 [ADR-0278](docs/adr/0278-western-fixed-month-profections.md)；
 - [x] 西洋固定日长（一日一宫）小限：新增 `FixedDayProfectionOptions`、`FixedDayProfectionResult` 与 `fixed_day_profection_at(chart, target_jd_tdb, options)`；自本命起每 `days_per_house`（默认 1）天推进一宫（一日一宫），日主星座从起点星座（默认本命上升）按顺/逆整宫每步推进一宫，日主取传统守护星；`completed_days`/`day_index`/`house` 与起止 TDB 明确；不使用年度小限年界，不改既有 `profection_at`；不调用星历、不修改 `Chart`、既有小限 API、应用界面、LAP 或截图；桩盘测试；见 [ADR-0282](docs/adr/0282-western-fixed-day-profections.md)；
 - [x] 西洋太阳返照年/月小限：新增 `SolarProfectionOptions`、`SolarProfectionResult` 与 `solar_profection_at`；以 provider 太阳视黄经和 `find_return` 求太阳返照年界，以太阳相对本命推进 30° 求月界；支持可选起点与顺/逆方向；不修改 `Chart`、既有固定回归年小限、应用界面、LAP 或截图；真实 DE440s 测试；见 [ADR-0209](docs/adr/0209-western-solar-profections.md)；
+- [x] 西洋太阳返照年等分月制（十二/十三等分）：`SolarProfectionMonthDivision` 新增 `SunAdvance`（默认）、`TwelveEqual`、`ThirteenEqual`；`SolarProfectionOptions` 末尾追加 `month_division`，`SolarProfectionResult` 末尾回显；`TwelveEqual`/`ThirteenEqual` 将实际太阳返照年等分 12/13 月（十三等分第十三月重复年主星座），月界按 `floor((目标−年起点)/月长)` 后按相邻月界校正、不加容差；新增 `solar_profection_month_division_name`；`SunAdvance` 既有结果不变；不修改 `Chart`、星历、界面或 LAP；真实 DE440s 测试；见 [ADR-0308](docs/adr/0308-western-solar-profection-equal-month-division.md)；
 - [x] 西洋中世纪小限（连续度数小限）领域：新增 `MedievalProfectionOptions`、`MedievalProfectionResult` 与 `medieval_profection_at`；默认以本命上升为完整度数起点、每年连续推进 30°，`shift_deg` 为累计位移、`progressed_longitude_deg` 为推进黄经；年主仍按完成整年处的整宫星座与守护星给出，不随年内进入下一星座而改变；支持自定义起点/年长、显式顺/逆与缺上升但显式起点；不改 `Chart`、既有整宫小限、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0198](docs/adr/0198-western-medieval-profections.md)；
 - [x] 中世纪小限精确相位搜索：新增 `MedievalProfectionAspectOptions`、`MedievalProfectionAspect` 与 `medieval_profection_aspects`；沿用中世纪连续度数小限的 30°/年推进（默认本命上升或显式起点，`Converse` 逆行），对七古典行星与合/六合/刑/拱/冲五主相位解析求 `origin ± 30 × age ≡ planet ± exact (mod 360)`；返回 `[0, max_age_years]` 内全部事件（`max_age_years` 默认 100，`year_days` 默认 365.2422），按年龄/body/aspect 排序；事件含 `age_years`/`jd_tdb`/`progressed_longitude_deg`；只读取本命时刻、七古典黄经与（默认）上升点；不修改既有 API/`Chart`；桩与真实 DE440s 测试；见 [ADR-0238](docs/adr/0238-western-medieval-profection-aspects.md)；
 - [x] 中世纪小限整盘旋转点列表：新增 `MedievalProfectionPoint` 与 `medieval_profection_points`；复用 `medieval_profection_at` 的 `shift_deg`，把本命十曜（含天王、海王、冥王）、上升与中天统一按连续度数位移旋转并归一到 `[0, 360)`；结果按 `ChartPoint` 枚举序排列共 12 项（前 10 项与 `kBodyOrder` 同序，随后上升、中天），每项含 `natal_longitude_deg` 与 `progressed_longitude_deg`；十曜须齐全且黄经有限、上升/中天须有限，否则返回 `medieval profection points` 上下文错误；只读取本命时刻、十曜黄经、上升/中天与选项，不旋转宫头或其他虚点，不调用星历、不修改 `Chart`；桩与真实 DE440s 测试；见 [ADR-0239](docs/adr/0239-western-medieval-profection-points.md)；
@@ -694,8 +695,9 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   求固定日长（默认一日一宫）连续小限的日主星座、守护星、宫序与起止
   TDB；不使用年界；不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::solar_profection_at(provider, chart, target_jd_tdb,
-  options)`：太阳返照年与太阳 30° 月小限；年界/月界随真实太阳，需要
-  provider；不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
+  options)`：太阳返照年小限，月制由 `month_division` 选择（默认太阳
+  30° 推进，另可选实际返照年等分十二/十三月）；年界/月界随真实太阳，
+  需要 provider；不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::medieval_profection_at(chart, target_jd_tdb, options)`：
   求连续度数小限，返回完整起点的累计位移、推进黄经/星座，以及按完成
   整年处整宫星座给出的年主；不写入 `Chart`，见
@@ -1281,6 +1283,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0305](docs/adr/0305-western-void-of-course-lilly-body-orb-override.md)：西洋月空亡 Lilly 半容许度的逐星容许度覆写
 - [ADR-0306](docs/adr/0306-qizheng-modern-mansion-view-lap-state.md)：七政现代 360° 宿度接入视图模型与 LAP 语义状态
 - [ADR-0307](docs/adr/0307-western-huber-aspect-patterns.md)：西洋相位格局的 Huber 格局族（可选）
+- [ADR-0308](docs/adr/0308-western-solar-profection-equal-month-division.md)：西洋太阳返照年小限的等分月制（十二/十三等分）
 - [ADR-0297](docs/adr/0297-western-aspect-patterns-with-lunar-points.md)：西洋相位格局的月球虚点参与
 - [ADR-0171](docs/adr/0171-western-aspect-patterns.md)：西洋相位格局基础
 - [ADR-0172](docs/adr/0172-western-planetary-hours.md)：太阳出没与行星时

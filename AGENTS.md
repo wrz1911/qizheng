@@ -1400,6 +1400,20 @@ ctest --test-dir build-app --output-on-failure
   页面；真实 DE440s 测试覆盖出生、返照、跨月、跨年、逆行/自定义起点与
   错误路径；见
   [ADR-0209](docs/adr/0209-western-solar-profections.md)；
+- 已实现西洋太阳返照年等分月制：`SolarProfectionMonthDivision` 新增
+  `SunAdvance`（默认）、`TwelveEqual`、`ThirteenEqual`；
+  `SolarProfectionOptions` 末尾追加 `month_division`，
+  `SolarProfectionResult` 末尾回显；`solar_profection_at` 校验月制枚举，
+  `SunAdvance` 既有逻辑不变，`TwelveEqual`/`ThirteenEqual` 以实际太阳
+  返照年 `[年起点, 年终点)` 等分 12/13 月（`month_index` 0..11/0..12，
+  十三等分第十三月重复年主星座与年宫序），月界按
+  `floor((目标−年起点)/月长)` 夹紧后用相邻月界校正、不加容差（边界归
+  后一月、`nextafter(边界, 年起点)` 归前一月）；新增
+  `solar_profection_month_division_name`（“太阳 30° 推进”“年十二等分”
+  “年十三等分”）；不修改 `Chart`、星历、盘种、界面或 LAP；真实
+  DE440s 测试覆盖默认回显、十二等分中点/边界/nextafter、十三等分末月、
+  名称与非法枚举；见
+  [ADR-0308](docs/adr/0308-western-solar-profection-equal-month-division.md)；
 - 已实现西洋固定月长（28 天）小限：新增 `FixedMonthProfectionOptions`、
   `FixedMonthProfectionResult` 与 `fixed_month_profection_at`；自本命起
   每 `days_per_month`（默认 28）天为一月，`completed_months` 为完整月数、
@@ -2426,7 +2440,7 @@ ctest --test-dir build-app --output-on-failure
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星环/页面、小行星、ACG 城市/地图/页面与主限其他形式；宫制、相位/容许度、
-  交点/莉莉丝/近地点（含真莉莉丝）、七点、独立中点表、中点相位、显式对点独立相位、90°盘/中点树、45°/22.5°折叠盘、法达（含 AB 比例子周期）、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月、
+  交点/莉莉丝/近地点（含真莉莉丝）、七点、独立中点表、中点相位、显式对点独立相位、90°盘/中点树、45°/22.5°折叠盘、法达（含 AB 比例子周期）、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月/等分十二月/十三月、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1..L4（含比例再分与起算规则推导）、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
@@ -2537,9 +2551,10 @@ ctest --test-dir build-app --output-on-failure
   `max_level = 3` 的第三层细分（Equal 七等分 / AB 九位比例）；尚未接入
   应用盘面或 LAP，仍无第四层细分；
 - 西洋小限已有独立领域 API（ADR-0162、ADR-0168、ADR-0205、ADR-0209、
-  ADR-0278、ADR-0282、ADR-0302）：年度/月度/每月份十二或十三等分日度、
+  ADR-0278、ADR-0282、ADR-0302、ADR-0308）：年度/月度/每月份十二或十三等分日度、
   每等分日再等分的十二/十三等分时度、可选起点、顺/逆方向，以及独立的
-  太阳返照年/太阳 30° 月、固定月长（28 天）连续
+  太阳返照年/太阳 30° 月（月制可选太阳 30° 推进或实际返照年等分
+  十二月/十三月）、固定月长（28 天）连续
   月与固定日长（一日一宫）连续日入口；尚未接入应用盘面或 LAP，其他
   历史日度法与其他年/月制未实现；中世纪连续度数小限另见 ADR-0198，
   精确推进相位搜索由 ADR-0238 提供，整盘旋转点列表由 ADR-0239 提供，
@@ -2843,6 +2858,17 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **太阳返照年小限等分月制（2026-12-27，已实现）**：
+  缺口第 12 域仍记“其他历史月制未实现”。本轮为 `solar_profection_at`
+  新增可选月制 `SolarProfectionMonthDivision`（`SunAdvance` 默认、
+  `TwelveEqual`、`ThirteenEqual`）：等分月制以实际太阳返照年
+  `[年起点, 年终点)` 等分 12/13 月，月界按 floor 夹紧后再按相邻月界
+  校正、不加容差，十三等分第十三月重复年主星座；结果回显月制，新增
+  名称函数；`SunAdvance` 既有结果不变。验证：真实 DE440s 第 1 年等分
+  月中点/边界与 `nextafter` 归段、十三等分末月、名称与非法枚举；三套
+  构建零告警、CTest 19/19、20/20、20/20、LAP 通过、文档链接无缺失。
+  见
+  [ADR-0308](docs/adr/0308-western-solar-profection-equal-month-division.md)。
 - **西洋相位格局 Huber 格局族（2026-12-27，已实现）**：
   缺口第 19 域仍记“其他次相位/谐波格局未实现”。本轮按 Huber 公开 30°
   刻度几何图与公开格局标准清单（Eye 30/30/60、Irritation Triangle

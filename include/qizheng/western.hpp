@@ -1957,12 +1957,25 @@ struct FixedMonthProfectionResult {
 fixed_month_profection_at(const Chart& chart, double target_jd_tdb,
                           const FixedMonthProfectionOptions& options = {});
 
+/// 太阳返照年内的月制。
+enum class SolarProfectionMonthDivision : std::uint8_t {
+    SunAdvance,     // 默认：太阳相对本命太阳每推进 30° 为一个月
+    TwelveEqual,    // 实际太阳返照年等分为 12 个月
+    ThirteenEqual,  // 实际太阳返照年等分为 13 个月
+};
+
 /// 太阳返照年与太阳 30° 月的小限选项。
 struct SolarProfectionOptions {
     /// 可选起点黄经；空值取本命上升点。起点只取所在星座，按整宫计数。
     std::optional<double> origin_longitude_deg;
     /// 从起点向前或向后计数；顺行为传统通例，逆行为显式选项。
     ProfectionDirection direction = ProfectionDirection::Direct;
+    /// 月制：默认 `SunAdvance`（太阳 30° 推进，太阳相对本命太阳每
+    /// 30° 为一个月，`month_index` 0..11）；`TwelveEqual` 将实际太阳
+    /// 返照年 `[年起点, 年终点)` 等分为 12 个月；`ThirteenEqual` 等分为
+    /// 13 个月（`month_index` 0..12，第十三个月重复年主星座）。
+    SolarProfectionMonthDivision month_division =
+        SolarProfectionMonthDivision::SunAdvance;
 };
 
 /// 目标时刻的太阳返照年/太阳 30° 月小限结果。
@@ -1983,6 +1996,9 @@ struct SolarProfectionResult {
     std::uint8_t month_index = 0;
     ProfectionPeriod year{};
     ProfectionPeriod month{};
+    /// 本次结果采用的月制（回显选项）。
+    SolarProfectionMonthDivision month_division =
+        SolarProfectionMonthDivision::SunAdvance;
 };
 
 /// 求目标 TDB 时刻的太阳返照年/太阳 30° 月小限。
@@ -1991,18 +2007,23 @@ struct SolarProfectionResult {
 /// `[第 n 次太阳返照, 第 n+1 次太阳返照)`。太阳返照由 provider 的太阳
 /// 视黄经回到本命太阳黄经的时刻求得；查找以本命 + n × 365.2422 天为
 /// 估计、±3 天窗口，并按实际返照时刻校正年份，不使用民用生日或固定
-/// 年界。月 0 从年开始；月 m>0 为太阳相对本命太阳顺行推进 30°×m 的
-/// 起点，月 11 的终点为下一年开始；`month_index` 为 0..11，
-/// `sun_advance_deg` 为目标太阳相对本命太阳的顺行推进角 [0, 360)。
+/// 年界。默认 `SunAdvance` 月制下月 0 从年开始；月 m>0 为太阳相对本命
+/// 太阳顺行推进 30°×m 的起点，月 11 的终点为下一年开始；`month_index`
+/// 为 0..11。`TwelveEqual`/`ThirteenEqual` 将实际太阳返照年
+/// `[年起点, 年终点)` 等分为 12 或 13 个月（`month_index` 相应为
+/// 0..11 或 0..12），月界只由返照年起止与等份长度决定，不再用太阳
+/// 推进 30° 求月界；十三等分口径的第十三个月重复年主星座，月宫序也
+/// 与年相同。月星座仍按整宫从起点计数，不随月制改变。
+/// `sun_advance_deg` 始终为目标太阳相对本命太阳的顺行推进角 [0, 360)。
 ///
 /// 年、月星座沿用整宫计数、可选起点与顺/逆方向；年主/月主沿用七古典
 /// 守护星。只读取 `chart.request.jd_tdb`、本命太阳黄经、可选本命上升点
 /// 与 provider 的太阳视黄经；不调用宫头、黄纬、速度或相位，不修改
 /// `Chart`。目标早于本命、时间/太阳黄经/起点非有限、方向非法、缺太阳
-/// 或上升点、太阳返照查找失败、年龄过大时返回错误。不包含日度、时度、
-/// 固定 28 天月、其他年界/月界、中世纪小限、页面或 LAP。本函数位于
-/// 核心库，只需 `EphemerisProvider`，不以 `Qizheng::Ephemeris` 为链接
-/// 前提。
+/// 或上升点、月制非法、太阳返照查找失败、年龄过大时返回错误。不包含
+/// 日度、时度、固定 28 天月、其他年界/月界（如其他历史等分月制）、
+/// 中世纪小限、页面或 LAP。本函数位于核心库，只需 `EphemerisProvider`，
+/// 不以 `Qizheng::Ephemeris` 为链接前提。
 [[nodiscard]] std::expected<SolarProfectionResult, std::string>
 solar_profection_at(
     const EphemerisProvider& provider, const Chart& chart,
@@ -2219,6 +2240,12 @@ medieval_profection_hermetic_lot_aspects(
 /// 未知枚举值为空。
 [[nodiscard]] std::string_view
 profection_ruler_name(ProfectionRuler ruler) noexcept;
+
+/// 太阳返照月制名称：太阳 30° 推进、年十二等分、年十三等分；
+/// 未知枚举值为空。
+[[nodiscard]] std::string_view
+solar_profection_month_division_name(
+    SolarProfectionMonthDivision division) noexcept;
 
 /// 古典占星的七位行星统治者；不含三王与南北交点。
 enum class ClassicalRuler : std::uint8_t {
