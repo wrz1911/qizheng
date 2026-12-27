@@ -988,6 +988,18 @@ struct WesternMedievalProfectionHermeticLotAspectViewModel {
     std::string entries_text;
 };
 
+/// 应用龙首盘（draconic chart）语义视图。
+///
+/// `summary` 含节点取法、北交点黄经与锚点数，如 `龙首盘 · 真交点 ·
+/// 北交点 345.270° · 12 锚点`；`entries` 按 `ChartPoint` 枚举序（十曜、
+/// 上升与中天）保存每条 `太阳 本命 238.922° 龙首 253.652°`（本命与龙首
+/// 黄经三位小数）；`entries_text` 以 ` · ` 连接。
+struct WesternDraconicChartViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用黄道释放语义视图中的一级周期（从 L1 到最深命中层）。
 struct WesternZodiacalReleasingLevel {
     std::uint8_t level = 1;
@@ -1299,6 +1311,9 @@ struct WesternViewModel {
     /// 中世纪小限七赫尔墨斯点精确相位搜索语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternMedievalProfectionHermeticLotAspectViewModel>
         medieval_profection_hermetic_lot_aspects;
+    /// 龙首盘语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternDraconicChartViewModel>
+        draconic_chart;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -2164,6 +2179,20 @@ make_western_medieval_profection_lot_aspect_view_model(
 make_western_medieval_profection_hermetic_lot_aspect_view_model(
     const western::Chart& chart,
     const western::MedievalProfectionAspectOptions& options = {});
+
+/// 由星历 provider 与已建本命盘构建龙首盘语义视图。
+///
+/// 以显式 `NodeModel::TrueNode` 调用
+/// `build_draconic_chart(provider, chart, NodeModel::TrueNode)`，读取
+/// 节点黄经与平移后的十曜、上升/中天黄经；`summary` 含节点取法、北交点
+/// 黄经与锚点数；`entries` 保存本命与龙首黄经文本；计算失败时返回带
+/// `draconic chart view` 上下文的错误。需要 provider 的月球交点计算成功；
+/// 不修改 `Chart`、不改变界面视觉或既有视图字段；不含宫头、星座、落宫、
+/// 相位或页面。
+[[nodiscard]] std::expected<WesternDraconicChartViewModel, std::string>
+make_western_draconic_chart_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart);
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///

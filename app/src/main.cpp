@@ -2609,6 +2609,18 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                               ->medieval_profection_hermetic_lot_aspects
                               ->entries_text
                         : std::string{}));
+    add_state("state.draconic_chart", "龙首盘",
+              store(views.western != nullptr &&
+                            views.western->draconic_chart
+                        ? views.western->draconic_chart
+                              ->summary
+                        : std::string{}));
+    add_state("state.draconic_chart_list", "龙首盘列表",
+              store(views.western != nullptr &&
+                            views.western->draconic_chart
+                        ? views.western->draconic_chart
+                              ->entries_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -4479,6 +4491,19 @@ int main(int argc, char** argv) {
                     std::move(
                         *medieval_profection_hermetic_lot_aspects);
         }
+        const auto draconic_chart =
+            qizheng::app::
+                make_western_draconic_chart_view_model(
+                    *ephemeris, western_result->chart);
+        if (!draconic_chart) {
+            std::fprintf(
+                stderr,
+                "龙首盘视图失败: %s\n",
+                draconic_chart.error().c_str());
+        } else {
+            western_result->draconic_chart =
+                std::move(*draconic_chart);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -5732,6 +5757,20 @@ int main(int argc, char** argv) {
                     medieval_profection_hermetic_lot_aspects =
                         std::move(
                             *medieval_profection_hermetic_lot_aspects);
+            }
+            const auto draconic_chart =
+                qizheng::app::
+                    make_western_draconic_chart_view_model(
+                        *ephemeris,
+                        next_western_result->chart);
+            if (!draconic_chart) {
+                std::fprintf(
+                    stderr,
+                    "龙首盘视图失败: %s\n",
+                    draconic_chart.error().c_str());
+            } else {
+                next_western_result->draconic_chart =
+                    std::move(*draconic_chart);
             }
             const auto fixed_stars =
                 qizheng::app::

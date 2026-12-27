@@ -2137,6 +2137,59 @@ make_western_medieval_profection_hermetic_lot_aspect_view_model(
     return view;
 }
 
+std::expected<WesternDraconicChartViewModel, std::string>
+make_western_draconic_chart_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart) {
+    const auto draconic =
+        western::build_draconic_chart(
+            provider, chart,
+            western::NodeModel::TrueNode);
+    if (!draconic) {
+        return std::unexpected(
+            "draconic chart view: " + draconic.error());
+    }
+    WesternDraconicChartViewModel view;
+    const auto longitude =
+        [](const western::Chart& c,
+           std::size_t index) -> double {
+            if (index < western::kBodyCount) {
+                return c.bodies[index]
+                    .ecliptic.longitude_deg;
+            }
+            if (index == western::kBodyCount) {
+                return c.angles.ascendant_deg;
+            }
+            return c.angles.midheaven_deg;
+        };
+    view.entries.reserve(western::kChartPointCount);
+    for (std::size_t index = 0;
+         index < western::kChartPointCount; ++index) {
+        std::string text{
+            western::chart_point_name(
+                static_cast<western::ChartPoint>(index))};
+        text += " 本命 ";
+        text += fixed(longitude(chart, index), 3);
+        text += "° 龙首 ";
+        text += fixed(
+            longitude(draconic->chart, index), 3);
+        text += "°";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary =
+        "龙首盘 · 真交点 · 北交点 " +
+        fixed(draconic->node_longitude_deg, 3) +
+        "° · 12 锚点";
+    for (std::size_t index = 0;
+         index < view.entries.size(); ++index) {
+        if (index != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[index];
+    }
+    return view;
+}
+
 std::expected<WesternAspectPatternViewModel, std::string>
 make_western_aspect_pattern_view_model(
     const western::Chart& chart,

@@ -9282,6 +9282,102 @@ int main() {
         }
     }
     {
+        const auto& chart = western_view->chart;
+        const auto draconic =
+            qizheng::western::build_draconic_chart(
+                provider, chart,
+                qizheng::western::NodeModel::TrueNode);
+        const auto view =
+            qizheng::app::
+                make_western_draconic_chart_view_model(
+                    provider, chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        const auto longitude =
+            [](const qizheng::western::Chart& c,
+               std::size_t index) -> double {
+                if (index <
+                    qizheng::western::kBodyCount) {
+                    return c.bodies[index]
+                        .ecliptic.longitude_deg;
+                }
+                if (index ==
+                    qizheng::western::kBodyCount) {
+                    return c.angles.ascendant_deg;
+                }
+                return c.angles.midheaven_deg;
+            };
+        if (!draconic || !view) {
+            std::fprintf(
+                stderr,
+                "draconic chart view: %s\n",
+                !view ? view.error().c_str()
+                      : draconic.error().c_str());
+            ++failures;
+        } else {
+            std::vector<std::string> expected;
+            for (std::size_t index = 0;
+                 index <
+                 qizheng::western::kChartPointCount;
+                 ++index) {
+                std::string text{
+                    qizheng::western::chart_point_name(
+                        static_cast<
+                            qizheng::western::ChartPoint>(
+                            index))};
+                text += " 本命 " +
+                        fixed3(
+                            longitude(chart, index)) +
+                        "° 龙首 " +
+                        fixed3(longitude(
+                            draconic->chart, index)) +
+                        "°";
+                expected.push_back(std::move(text));
+            }
+            if (view->entries != expected) {
+                std::puts(
+                    "draconic chart entries mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->entries_text != expected_text) {
+                std::puts(
+                    "draconic chart join mismatch");
+                ++failures;
+            }
+            if (view->summary !=
+                "龙首盘 · 真交点 · 北交点 " +
+                    fixed3(
+                        draconic->node_longitude_deg) +
+                    "° · 12 锚点") {
+                std::puts(
+                    "draconic chart summary mismatch");
+                ++failures;
+            }
+        }
+        auto bad_chart = chart;
+        bad_chart.angles.ascendant_deg =
+            std::nan("");
+        if (qizheng::app::
+                make_western_draconic_chart_view_model(
+                    provider, bad_chart)) {
+            std::puts(
+                "draconic chart view accepted non-finite ascendant");
+            ++failures;
+        }
+    }
+    {
         const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
         const qizheng::app::PageViewport viewport =
             qizheng::app::fit_page_viewport(area.width, area.height);

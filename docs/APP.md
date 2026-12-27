@@ -2275,6 +2275,15 @@ options)`（默认 `RiseSetOptions{}`，按星体采用公开阈值），时间�
 `WesternViewModel::medieval_profection_hermetic_lot_aspects`，只供只读
 LAP 语义状态与测试使用，不改变页面、盘种或布局；不含其他阿拉伯点、
 星体/角度目标或页面；
+`make_western_draconic_chart_view_model` 以显式 `NodeModel::TrueNode`
+调用 `build_draconic_chart(provider, chart, NodeModel::TrueNode)`，读取
+节点黄经与平移后的十曜、上升/中天黄经，经 `chart_point_name` 生成本命/
+龙首黄经文本；`summary` 如 `龙首盘 · 真交点 · 北交点 345.270° · 12
+锚点`，`entries` 按 `ChartPoint` 枚举序保存每条 `太阳 本命 238.922°
+龙首 253.652°`，`entries_text` 以 ` · ` 连接；主程序在本命视图初始
+构建与每次重建后写入 `WesternViewModel::draconic_chart`，只供只读 LAP
+语义状态与测试使用，不改变页面、盘种或布局；不含宫头、星座、落宫、相位、
+泛音盘或页面；
 `make_western_zodiacal_releasing_view_model` 以固定 211 年（一完整 L1
 循环）调用 `zodiacal_releasing_from_chart`，默认从福点起运（可显式传
 精神点），求目标时刻命中的 L1..L4 链与前 12 个 L1 周期；`summary` 如
@@ -2868,6 +2877,12 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   相位 467 条 · 年龄 0.239–99.741 岁`）与
   `state.medieval_profection_hermetic_lot_aspects_list`（467 条，首条
   `年龄 0.239 岁 必然点 刑相 推进 155.264°`）；
+- 同一测试以桩 provider 独立调用 `build_draconic_chart(provider, chart,
+  NodeModel::TrueNode)` 核对龙首盘视图：按 `chart_point_name` 与三位小数
+  逐条拼期望，比较 `entries`、`entries_text` 与 `summary`；上升黄经 NaN
+  返回错误；真实 LAP 读取 `state.draconic_chart`（`龙首盘 · 真交点 ·
+  北交点 345.270° · 12 锚点`）与 `state.draconic_chart_list`（12 条，
+  首条 `太阳 本命 238.922° 龙首 253.652°`）；
 - 同一测试核对黄道释放应用视图：出生目标的 `current` 与
   `zodiacal_releasing_from_chart` 周期树独立遍历结果逐层一致（含 LB/
   角宫/峰值字段）、`summary` 与 12 个 L1 表独立拼装一致；1 年目标
