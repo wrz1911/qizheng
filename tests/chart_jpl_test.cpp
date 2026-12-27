@@ -7349,6 +7349,178 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::AspectKind;
+                    using qizheng::western::LotKind;
+                    using qizheng::western::
+                        MedievalProfectionAspectOptions;
+                    using qizheng::western::
+                        ProfectionDirection;
+                    const double natal_jd =
+                        natal->request.jd_tdb;
+                    const auto lots =
+                        qizheng::western::
+                            hermetic_lots(*natal);
+                    if (!lots) {
+                        std::fprintf(
+                            stderr,
+                            "western hermetic lots for "
+                            "profection: %s\n",
+                            lots.error().c_str());
+                        ++failures;
+                    } else {
+                        const auto lot_events =
+                            qizheng::western::
+                                medieval_profection_hermetic_lot_aspects(
+                                    *natal);
+                        if (!lot_events ||
+                            lot_events->empty()) {
+                            std::puts(
+                                "western medieval profection "
+                                "hermetic lot aspects missing");
+                            ++failures;
+                        } else {
+                            bool valid = true;
+                            double last_age = -1.0;
+                            std::size_t last_lot = 0;
+                            std::size_t last_aspect = 0;
+                            for (const auto& event :
+                                 *lot_events) {
+                                if (event.age_years <
+                                    last_age) {
+                                    valid = false;
+                                    break;
+                                }
+                                if (event.age_years ==
+                                    last_age) {
+                                    const std::size_t lot =
+                                        static_cast<std::size_t>(
+                                            event.lot);
+                                    const std::size_t aspect =
+                                        static_cast<std::size_t>(
+                                            event.aspect);
+                                    if (lot < last_lot ||
+                                        (lot == last_lot &&
+                                         aspect <
+                                             last_aspect)) {
+                                        valid = false;
+                                        break;
+                                    }
+                                }
+                                last_age = event.age_years;
+                                last_lot =
+                                    static_cast<std::size_t>(
+                                        event.lot);
+                                last_aspect =
+                                    static_cast<std::size_t>(
+                                        event.aspect);
+                                const std::size_t lot_index =
+                                    static_cast<std::size_t>(
+                                        event.lot);
+                                if (lot_index >=
+                                    lots->positions.size()) {
+                                    valid = false;
+                                    break;
+                                }
+                                const double target =
+                                    lots->positions
+                                        [lot_index]
+                                            .longitude_deg;
+                                if (!near(
+                                        event.jd_tdb,
+                                        natal_jd +
+                                            event.age_years *
+                                                365.2422,
+                                        1e-9)) {
+                                    valid = false;
+                                    break;
+                                }
+                                const auto progressed =
+                                    qizheng::western::
+                                        medieval_profection_at(
+                                            *natal,
+                                            event.jd_tdb);
+                                if (!progressed) {
+                                    valid = false;
+                                    break;
+                                }
+                                const double wrap =
+                                    normalize_degrees(
+                                        progressed
+                                                ->progressed_longitude_deg -
+                                        event
+                                            .progressed_longitude_deg);
+                                if (std::min(
+                                        wrap,
+                                        360.0 - wrap) >
+                                    1e-9) {
+                                    valid = false;
+                                    break;
+                                }
+                                const double raw_difference =
+                                    normalize_degrees(
+                                        event
+                                                .progressed_longitude_deg -
+                                        target);
+                                const double separation =
+                                    std::min(
+                                        raw_difference,
+                                        360.0 -
+                                            raw_difference);
+                                double exact = 0.0;
+                                switch (event.aspect) {
+                                case AspectKind::Conjunction:
+                                    exact = 0.0;
+                                    break;
+                                case AspectKind::Sextile:
+                                    exact = 60.0;
+                                    break;
+                                case AspectKind::Square:
+                                    exact = 90.0;
+                                    break;
+                                case AspectKind::Trine:
+                                    exact = 120.0;
+                                    break;
+                                case AspectKind::Opposition:
+                                    exact = 180.0;
+                                    break;
+                                default:
+                                    valid = false;
+                                    break;
+                                }
+                                if (!valid ||
+                                    !near(separation, exact,
+                                          1e-9)) {
+                                    valid = false;
+                                    break;
+                                }
+                            }
+                            if (!valid) {
+                                std::puts(
+                                    "western medieval profection "
+                                    "hermetic lot aspects "
+                                    "mismatch");
+                                ++failures;
+                            }
+                        }
+                        MedievalProfectionAspectOptions
+                            reverse;
+                        reverse.direction =
+                            ProfectionDirection::Converse;
+                        const auto reverse_lots =
+                            qizheng::western::
+                                medieval_profection_hermetic_lot_aspects(
+                                    *natal, reverse);
+                        if (!reverse_lots ||
+                            reverse_lots->empty()) {
+                            std::puts(
+                                "western medieval profection "
+                                "hermetic lot aspects converse "
+                                "missing");
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     using qizheng::western::
                         ProfectionDirection;
                     using qizheng::western::

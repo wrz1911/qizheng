@@ -1350,6 +1350,22 @@ medieval_profection_lot_aspects(
     const Chart& chart,
     const MedievalProfectionAspectOptions& options = {});
 
+/// 求中世纪小限推进点与本命七赫尔墨斯点的精确相位时刻。
+///
+/// 目标为 `hermetic_lots(chart)` 的七个点（福点、精神点、爱欲点、必然点、
+/// 勇气点、胜利点、复仇点）；推进与选项口径同 `medieval_profection_aspects`
+/// （复用 `MedievalProfectionAspectOptions`）。因 `hermetic_lots` 需要日、
+/// 月、水、金、火、木、土七古典行星、上升点、宫头、地球定向、真黄赤交角
+/// 与地点有效，本函数同样要求这些输入；不要求速度、黄纬（太阳黄纬由
+/// `hermetic_lots` 要求）或相位表。结果按 `age_years` 升序、再按 `lot` 与
+/// `aspect` 枚举序排列；不包含其他阿拉伯点、星体/角度目标、其他时间键或
+/// 盘面/LAP。见
+/// [ADR-0244](../../docs/adr/0244-western-medieval-profection-hermetic-lot-aspects.md)。
+[[nodiscard]] std::expected<std::vector<MedievalProfectionLotAspect>, std::string>
+medieval_profection_hermetic_lot_aspects(
+    const Chart& chart,
+    const MedievalProfectionAspectOptions& options = {});
+
 /// 小限统治者名称：太阳、月亮、水星、金星、火星、木星、土星；
 /// 未知枚举值为空。
 [[nodiscard]] std::string_view

@@ -111,3 +111,10 @@
   [ADR-0179](0179-western-zodiacal-releasing-lot-start.md)；
 - 本仓库按既有公开规则与自身 `Chart` 独立计算，不复制任何软件代码、
   数据表、字符串表或资源；不包含其他赫尔墨斯点、其他目标或盘面/LAP。
+
+## 后续
+
+- 七赫尔墨斯点目标的精确相位搜索由
+  [ADR-0244](0244-western-medieval-profection-hermetic-lot-aspects.md) 的
+  `medieval_profection_hermetic_lot_aspects` 提供；本 ADR 的两点接口与
+  公式不变。

@@ -237,6 +237,17 @@ ctest --test-dir build-app --output-on-failure
   月亮、上升、地球定向、真黄赤交角与地点；不要求其他行星或宫头；
   不调用星历、不修改 `Chart` 与既有小限 API；桩与真实 DE440s 测试；
   见 [ADR-0243](docs/adr/0243-western-medieval-profection-lot-aspects.md)；
+- 已实现西洋中世纪小限七赫尔墨斯点精确相位搜索：新增
+  `medieval_profection_hermetic_lot_aspects(chart, options)`，复用
+  `MedievalProfectionAspectOptions` 与 `MedievalProfectionLotAspect`；
+  目标取 `hermetic_lots(chart)` 的七个点（福、精神、爱欲、必然、勇气、
+  胜利、复仇），错误原样传播；对七个目标与合/六合/刑/拱/冲五主相位
+  解析求 `origin ± 30 × age ≡ lot ± exact (mod 360)`，按年龄、`lot`、
+  `aspect` 枚举序；需七古典行星、上升、宫头、地球定向、真黄赤交角与
+  地点；不要求速度或黄纬（太阳黄纬由 `hermetic_lots` 要求）；不调用
+  星历、不修改 `Chart`、既有两点接口、`hermetic_lots` 或盘种/界面/
+  LAP；桩与真实 DE440s 测试；见
+  [ADR-0244](docs/adr/0244-western-medieval-profection-hermetic-lot-aspects.md)；
 - 已实现西洋宫制 Vehlow 与 Meridian：`HouseSystem` 末尾追加 `Vehlow`
   与 `Meridian`；`Vehlow` 为等宫变体，宫头 1 = 上升 − 15°、每宫 30°、
   上升点位于第一宫中间；`Meridian`（Axial Rotation）把天赤道按赤经每
@@ -1630,7 +1641,8 @@ ctest --test-dir build-app --output-on-failure
   一宫等其他历史日度法、固定 28 天月与其他年/月制未实现；中世纪连续
   度数小限另见 ADR-0198，精确推进相位搜索由 ADR-0238 提供，整盘旋转点
   列表由 ADR-0239 提供，上升/中天精确相位搜索由 ADR-0240 提供，福点/
-  精神点精确相位搜索由 ADR-0243 提供；其他起点体系未实现；
+  精神点精确相位搜索由 ADR-0243 提供，七赫尔墨斯点精确相位搜索由
+  ADR-0244 提供；其他起点体系未实现；
 - 西洋中世纪小限精确相位搜索已有独立领域 API（ADR-0238）：按连续度数
   小限的 30°/年推进解析求与本命七古典行星五主相位的精确相位年龄与
   TDB 时刻；`max_age_years` 默认 100、`year_days` 默认 365.2422；
@@ -1650,6 +1662,10 @@ ctest --test-dir build-app --output-on-failure
   求得的福点与镜像精神点；需太阳/月亮、上升、地球定向、真黄赤交角
   与地点；尚未接入盘面或 LAP；不包含其他赫尔墨斯点、星体/角度目标、
   其他时间键或容许度非零的搜索；
+- 西洋中世纪小限七赫尔墨斯点精确相位搜索已有独立领域 API（ADR-0244）：
+  目标取 `hermetic_lots` 的七个点；复用同一选项与事件结构；需要七古典
+  行星、上升、宫头、地球定向、真黄赤交角与地点；尚未接入盘面或 LAP；
+  不包含其他阿拉伯点、其他目标、其他时间键或容许度非零的搜索；
 - 西洋黄道释放已有独立领域 API（ADR-0169、ADR-0178、ADR-0179、
   ADR-0180、ADR-0188）：显式起运时间/黄经的 L1..L4、逐层 LB 与末段
   截断、福点/精神点自动起运与精神点同宫前移、福点锚点的峰值/角宫及
@@ -1876,6 +1892,19 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋中世纪小限七赫尔墨斯点精确相位搜索（2026-12-27，已实现）**：
+  ADR-0243 把福点/精神点接入小限精确相位搜索，仍只覆盖两点；项目已有
+  ADR-0159 的 `hermetic_lots` 七点。本轮新增
+  `medieval_profection_hermetic_lot_aspects(chart, options)`，复用
+  `MedievalProfectionAspectOptions` 与 `MedievalProfectionLotAspect`，
+  直接调用 `hermetic_lots` 取七个目标并按同一解析式求
+  `origin ± 30 × age ≡ lot ± exact (mod 360)`，按年龄、`lot`、`aspect`
+  排序；需七古典行星、上升、宫头、地球定向、真黄赤交角与地点；不修改
+  `Chart`、既有两点接口、`hermetic_lots` 或盘种/界面/LAP。桩与真实
+  DE440s 测试。三套构建零警告、CTest（18/18、19/19、19/19）与应用 LAP
+  启动/输入面板冒烟通过；此前 29 条临时 LAP 脚本在重启后已被清理，本轮
+  未逐条重跑；本轮未改动应用代码，界面与截图未改动；本地 Markdown 链接
+  无缺失。
 - **西洋中世纪小限福点/精神点精确相位搜索（2026-12-27，已实现）**：
   ADR-0238 的行星目标与 ADR-0240 的上升/中天目标之后，仍缺福点与
   精神点的精确推进相位。福点沿用 ADR-0064 的昼夜公式，精神点沿用
@@ -6405,4 +6434,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0241](docs/adr/0241-western-vehlow-meridian-house-systems.md)
 - [ADR-0242](docs/adr/0242-western-pullen-sinusoidal-house-systems.md)
 - [ADR-0243](docs/adr/0243-western-medieval-profection-lot-aspects.md)
+- [ADR-0244](docs/adr/0244-western-medieval-profection-hermetic-lot-aspects.md)
 - [NOTICE.md](NOTICE.md)
