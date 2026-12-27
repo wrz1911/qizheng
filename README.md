@@ -202,6 +202,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   `branch_of_house`）；
 - [x] 紫气位置（GoodStar `methods.json` 口径；星案抽样回归）；
 - [x] 最小排盘对象 `ChartRequest`/`Chart`：十一曜宿度/宫支/人事宫、命宫/命度与身宫/身度；
+- [x] 七政计都取月远地点流派：`JiduModel` 末尾追加 `MeanApogee`；该模型下计都 = 月球平均远地点（与月孛同度）、罗睺 = 计都对宫（+180°），默认 `TrueNode` 与 `MeanNode` 结果不变；`build_chart` 接受该值，应用视图 footer 的计都文本追加“月远地点”；不新增星历、数据、页面或 LAP 字段；桩测试 `chart_test`；见 [ADR-0290](docs/adr/0290-qizheng-jidu-mean-apogee-model.md)；
 - [x] 月球真/平交点与平远地点（Meeus/IERS 平均要素、章动与黄道投影）；
 - [x] 身宫/身度（默认太阴为身；可选生时逆酉；身度取太阴宿度）；
 - [x] 七政命身宫度摘要：`BranchYinYang`/`branch_yin_yang`/`branch_yin_yang_name` 与 `PalaceDegree`/`LifeSelfSummary`/`life_self_summary`；独立输出命宫/身宫的宫支、宫支阴阳、宫主（命主/身主）、命度/身度（宿与入宿度）与宿度主（度主）；命主/身主取宫支主星，阴阳按宫支奇偶，不改变命度/身度坐标、身宫取法或恩难表；桩与真实 DE440s 测试；见 [ADR-0195](docs/adr/0195-qizheng-life-self-summary.md)；
@@ -959,8 +960,8 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   输入为 UT1 儒略日；
 - `qizheng::build_chart(...)`：由 `EphemerisProvider`、TDB/UT1 儒略日与时支
   生成最小排盘；`Chart` 包含十一曜宿度/宫支/人事宫/庙旺、命宫/命度与
-  身宫/身度、大限起岁，`JiduModel`、`SelfPalaceModel` 显式选择计都口径
-  与身宫法；
+  身宫/身度、大限起岁，`JiduModel`（真/平交点或月远地点）、
+  `SelfPalaceModel` 显式选择计都口径与身宫法；
 - `qizheng::geocentric_state(...)`：由质心状态减去地球状态得到地心状态。
 
 当前 `de440s` 读取器的口径：水星、金星、地球、月亮使用行星中心段，
@@ -1043,6 +1044,7 @@ ctest --test-dir build-app --output-on-failure
 - [AGENTS.md](AGENTS.md)：项目记忆与硬约束
 - [ADR-0001](docs/adr/0001-license-ephemeris-data.md)：许可、星历与数据来源决策
 - [ADR-0002](docs/adr/0002-four-remainders.md)：四余中罗睺、计都、月孛的默认口径
+- [ADR-0290](docs/adr/0290-qizheng-jidu-mean-apogee-model.md)：七政计都取月远地点流派（`JiduModel::MeanApogee`）
 - [ADR-0003](docs/adr/0003-twelve-houses.md)：十二人事宫的宫序与方向
 - [ADR-0004](docs/adr/0004-optional-app-libliui.md)：应用首版作为仓库内可选目录
 - [ADR-0005](docs/adr/0005-self-palace-and-degree.md)：身宫与身度口径

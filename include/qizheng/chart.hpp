@@ -56,6 +56,8 @@ enum class JiduModel {
     TrueNode,
     /// 计都为月球平升交点。
     MeanNode,
+    /// 计都取月平均远地点（与月孛同度；历史流派显式选项）。
+    MeanApogee,
 };
 
 struct ChartOptions {

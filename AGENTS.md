@@ -165,6 +165,13 @@ ctest --test-dir build-app --output-on-failure
 - 已实现最小排盘对象：`ChartRequest`/`Chart`/`build_chart` 组合七政、
   计都/罗睺/月孛/紫气与命宫命度；`JiduModel` 默认真交点并支持平均交点，
   四余口径见 ADR-0002；`ChartRequest` 显式要求 TDB、UT1 与时支；
+- 已实现七政计都取月远地点流派：`JiduModel` 末尾追加 `MeanApogee`；该
+  模型下计都 = 月球平均远地点（与月孛同度）、罗睺 = 计都对宫（+180°）；
+  `build_chart` 接受该值，应用视图 footer 计都标签改为“月远地点”；默认
+  `TrueNode`、`MeanNode` 与既有四余结果不变；不新增星历、数据、页面或
+  LAP 字段；桩测试 `chart_test` 核对计都/罗睺/月孛 = kMeanApogee /
+  kMeanApogee−180° / kMeanApogee 与非法枚举错误路径；见
+  [ADR-0290](docs/adr/0290-qizheng-jidu-mean-apogee-model.md)；
 - 已实现十二人事宫：`House`、`house_name`、`house_of`、`branch_of_house`；
   按《果老星宗》宫序自命宫逆布，宫名从 GoodStar；`ChartBodyPosition::house`
   由宫支与命宫填写；宫序见 ADR-0003；
@@ -2576,6 +2583,16 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政计都取月远地点流派（2026-12-27，已实现）**：
+  缺口第 3 节“计都取月远地点等流派开关”原为“支持真/平均交点；未实现”，
+  ADR-0002 亦明确不实现该历史流派。本轮在 `JiduModel` 末尾追加
+  `MeanApogee`：计都 = 月球平均远地点（与月孛同度），罗睺 = 计都对宫
+  （+180°）；`build_chart` 接受该值，应用 footer 计都文本追加“月远地点”；
+  默认 TrueNode、MeanNode 与既有四余结果不变；不新增星历/数据/页面/LAP。
+  验证：`chart_test` 桩 provider 核对计都/罗睺/月孛 = kMeanApogee /
+  kMeanApogee−180° / kMeanApogee，既有口径与非法枚举仍通过；三套构建
+  零告警、CTest 18/18、19/19、19/19、LAP 通过、文档链接无缺失。见
+  [ADR-0290](docs/adr/0290-qizheng-jidu-mean-apogee-model.md)。
 - **本地时区/夏令时规则下沉 tyme4cpp 1.4.0（2026-12-27，已实现）**：
   将 qizheng 的本地时区/夏令时规则实现（MonthWeekday、LocalTimeRule、
   LocalTimeAmbiguity、LocalTimeGap、LocalTimeOptions、LocalTimeConversion、

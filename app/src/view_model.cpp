@@ -446,8 +446,11 @@ make_chart_view_model(const EphemerisProvider& provider,
         star_pattern_text(view.star_pattern_names,
                           view.star_pattern_natures);
     const std::string jidu_label =
-        request.options.jidu_model == JiduModel::TrueNode ? "真交点"
-                                                          : "平均交点";
+        request.options.jidu_model == JiduModel::TrueNode
+            ? "真交点"
+            : (request.options.jidu_model == JiduModel::MeanNode
+                   ? "平均交点"
+                   : "月远地点");
     view.footer = "TDB " + fixed(request.jd_tdb, 3) + " · UT1 " +
                   fixed(request.jd_ut1, 3) + " · 计都 " + jidu_label +
                   " · 身法 " +

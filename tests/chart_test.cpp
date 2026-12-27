@@ -296,6 +296,25 @@ int main() {
                                kMeanApogee, kJd);
     }
 
+    qizheng::ChartOptions apogee_options;
+    apogee_options.jidu_model = qizheng::JiduModel::MeanApogee;
+    const qizheng::ChartRequest apogee_request{
+        kJd, kJd, qizheng::EarthlyBranch::Xu, apogee_options};
+    const auto apogee_chart =
+        qizheng::build_chart(provider, apogee_request);
+    if (!apogee_chart) {
+        std::fprintf(stderr, "mean apogee build_chart: %s\n",
+                     apogee_chart.error().c_str());
+        ++failures;
+    } else {
+        failures += check_body(*apogee_chart, qizheng::ChartBody::JiDu,
+                               kMeanApogee, kJd);
+        failures += check_body(*apogee_chart, qizheng::ChartBody::LuoHou,
+                               kMeanApogee - 180.0, kJd);
+        failures += check_body(*apogee_chart, qizheng::ChartBody::YueBei,
+                               kMeanApogee, kJd);
+    }
+
     qizheng::ChartOptions hour_self_options;
     hour_self_options.self_palace_model =
         qizheng::SelfPalaceModel::HourToYou;

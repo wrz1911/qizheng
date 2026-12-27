@@ -180,7 +180,8 @@ build_chart(const EphemerisProvider& provider, const ChartRequest& request) {
         return std::unexpected("invalid hour branch");
     }
     if (request.options.jidu_model != JiduModel::TrueNode &&
-        request.options.jidu_model != JiduModel::MeanNode) {
+        request.options.jidu_model != JiduModel::MeanNode &&
+        request.options.jidu_model != JiduModel::MeanApogee) {
         return std::unexpected("unsupported Jidu model");
     }
     if (request.options.self_palace_model != SelfPalaceModel::Moon &&
@@ -221,9 +222,12 @@ build_chart(const EphemerisProvider& provider, const ChartRequest& request) {
     if (!lunar) {
         return std::unexpected("lunar points: " + lunar.error());
     }
-    const double node = request.options.jidu_model == JiduModel::TrueNode
-                            ? lunar->true_node_deg
-                            : lunar->mean_node_deg;
+    const double node =
+        request.options.jidu_model == JiduModel::TrueNode
+            ? lunar->true_node_deg
+            : (request.options.jidu_model == JiduModel::MeanNode
+                   ? lunar->mean_node_deg
+                   : lunar->mean_apogee_deg);
     const std::array<std::pair<ChartBody, double>, 3> lunar_positions = {{
         {ChartBody::LuoHou, normalize_degrees(node + 180.0)},
         {ChartBody::JiDu, node},
