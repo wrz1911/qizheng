@@ -647,9 +647,25 @@ ctest --test-dir build-app --output-on-failure
   -2，合/冲不计）；宫位由 `house_of_longitude` 判定，速度以视黄经
   速度为准、不读 `retrograde` 标志；不读取黄纬、角度、地点、地球
   定向、相位或缓存宫位，不调用星历、不修改 `Chart`、盘种、界面或
-  LAP；不包含吉凶星成相、互容、交点、固定恒星、围攻、喜乐/宗派、
+  LAP；吉凶星成相与火土夹宫由下一条扩展；不包含互容、交点、固定
+  恒星、光线围攻、喜乐/宗派、
   宫位/日主/时主或完整 Lilly 总分；桩与真实 DE440s 测试；见
   [ADR-0223](docs/adr/0223-western-accidental-dignities.md)；
+- 已实现西洋偶然尊贵扩展：`AccidentalDignityKind` 追加吉星合相/拱相/
+  六合、凶星合相/冲相/刑相与火土夹宫；`AccidentalDignityComponent`
+  追加 `witness`（成相见证星）；`AccidentalDignityOptions` 追加
+  `include_aspects`、`partile_orb_deg`（默认 1°，须有限、非负且
+  <30°）、`include_besiegement`、`besiegement_orb_deg`（默认 12°，
+  须有限、非负且 <180°）；金星/木星合 0°、拱 120°、六合 60° 的残差
+  严格小于阈值时计 +5/+4/+3，火星/土星合 0°、冲 180°、刑 90° 的
+  残差严格小于阈值时计 -5/-4/-3，排除目标自身、每颗见证星每个角度
+  组至多一项、多见证星可分别计项；目标位于火星与土星之间且两侧间距
+  都不超过夹宫阈值时计 `Besieged` -5，沿用 `besiegements` 的目标与
+  同经规则；关闭两个开关可恢复 ADR-0223 的 15 项基础结果；不读取
+  `Chart::aspects`、不调用星历、不修改 `Chart`、盘种、界面或 LAP；
+  不含互容、交点、固定恒星、光线围攻、喜乐/宗派、宫位/日主/时主或
+  完整 Lilly 总分；桩与真实 DE440s 测试；见
+  [ADR-0224](docs/adr/0224-western-accidental-aspects-besieging.md)；
 - 已实现西洋主限（十曜至四角点）领域：新增 `PrimaryDirectionTarget`、
   `primary_direction_target_name`、`PrimaryDirectionOptions`、
   `PrimaryDirection`、`PrimaryDirectionSet` 与 `primary_directions`；
@@ -1313,7 +1329,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、太阳附近状态、月空亡、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa（领域层）、主限十曜至四角点（领域层）
+  古典尊贵、特殊度数、太阳附近状态、月空亡、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa（领域层）、主限十曜至四角点（领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1439,10 +1455,11 @@ ctest --test-dir build-app --output-on-failure
   水星中性不判定）；行星黄经相位（oriental/occidental）另有独立领域
   API（ADR-0222：按黄经序判定东出/西入，合/冲边界未定，只含水、金、
   火、木、土）；偶然尊贵基础评分另有独立领域 API（ADR-0223：宫位、
-  顺逆、快慢、太阳距离、月盈亏与东出/西入极性，不含成相、互容、
-  交点、恒星与围攻等其余项）；尚未接入 `Chart`、相位、盘面或 LAP；
-  其他围攻口径、偶然尊贵其余项、Lilly 容许度月空亡变体等尚未实现；
-  特殊度数另见 ADR-0190；光线围攻见 ADR-0191；
+  顺逆、快慢、太阳距离、月盈亏与东出/西入极性），并由 ADR-0224 追加
+  吉/凶星部分相成相与火土夹宫；尚未接入 `Chart`、相位、盘面或 LAP；
+  其他围攻口径、偶然尊贵其余项（互容、交点、固定恒星、光线围攻等）、
+  Lilly 容许度月空亡变体等尚未实现；特殊度数另见 ADR-0190；光线围攻
+  见 ADR-0191；
 - 西洋古典特殊度数已有独立领域 API（ADR-0190）：Lilly 度表的陷度、
   慢病与增福，`special_degree_at` 按黄经查表（0-based 度序号），
   `special_degree_positions` 返回十曜、上升、中天的 12 个锚点；尚未
@@ -1553,6 +1570,19 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋偶然尊贵：吉凶星部分相成相与火土夹宫（2026-12-27，已实现）**：
+  缺口偶然尊贵在 ADR-0223 后仍缺成相与围攻项。公开 Lilly 1647 表：
+  与吉星（金星、木星）合/拱/六合分别 +5/+4/+3，与凶星（火星、土星）
+  合/冲/刑分别 -5/-4/-3；部分相按与精确相位残差严格小于 1°（可由
+  `partile_orb_deg` 覆盖，限制 <30° 以保证每颗见证星至多匹配一个
+  角度）。被火星与土星身体夹宫计 -5，沿用项目 `besiegements` 的 12°
+  入口默认，由 `besiegement_orb_deg` 覆盖。新增七个枚举项、组件的
+  `witness`、选项开关与阈值；自排除、多见证星均可计。不并入互容、
+  交点、固定恒星、光线围攻、喜乐/宗派与宫位/日主/时主。桩与真实
+  DE440s 测试。三套构建零警告、CTest（18/18、19/19、19/19）与应用
+  LAP 启动/输入面板冒烟通过；此前 29 条临时 LAP 脚本在重启后已被清理，
+  本轮未逐条重跑；本轮未修改应用界面；本地 Markdown 链接无缺失，应用
+  界面与截图未改动。
 - **西洋偶然尊贵基础评分（2026-12-27，已实现）**：
   缺口“尊贵评分与宫神星”明确不含偶然尊贵。公开 Lilly 1647 偶然尊贵
   表包含宫位、顺逆、快慢、太阳距离、月盈亏、吉凶星部分相、互容、
@@ -5762,4 +5792,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0221](docs/adr/0221-western-halb-hayz.md)
 - [ADR-0222](docs/adr/0222-western-planetary-phases.md)
 - [ADR-0223](docs/adr/0223-western-accidental-dignities.md)
+- [ADR-0224](docs/adr/0224-western-accidental-aspects-besieging.md)
 - [NOTICE.md](NOTICE.md)

@@ -18983,6 +18983,9 @@ int main() {
         using qizheng::western::AccidentalDignity;
         using qizheng::western::AccidentalDignityKind;
         using qizheng::western::AccidentalDignityOptions;
+        AccidentalDignityOptions base_options;
+        base_options.include_aspects = false;
+        base_options.include_besiegement = false;
         using qizheng::western::Angles;
         using qizheng::western::Chart;
         using qizheng::western::ChartRequest;
@@ -19111,7 +19114,7 @@ int main() {
             make_chart(kMainLongitudes, kMainSpeeds);
         const auto main =
             qizheng::western::accidental_dignities(
-                main_chart);
+                main_chart, base_options);
         if (!main) {
             std::fprintf(stderr,
                          "accidental dignities: %s\n",
@@ -19187,7 +19190,7 @@ int main() {
             make_chart(kBandLongitudes, kBandSpeeds);
         const auto band =
             qizheng::western::accidental_dignities(
-                band_chart);
+                band_chart, base_options);
         if (!band) {
             std::fprintf(stderr,
                          "accidental bands: %s\n",
@@ -19253,7 +19256,7 @@ int main() {
             0.0;
         const auto conjunction_result =
             qizheng::western::accidental_dignities(
-                conjunction);
+                conjunction, base_options);
         check(conjunction_result &&
                   conjunction_result->bodies[2]
                           .total_score == 16 &&
@@ -19274,7 +19277,7 @@ int main() {
         new_moon.bodies[1].ecliptic.longitude_deg = 0.0;
         const auto new_moon_result =
             qizheng::western::accidental_dignities(
-                new_moon);
+                new_moon, base_options);
         check(new_moon_result &&
                   new_moon_result->bodies[1]
                           .total_score == 8 &&
@@ -19294,7 +19297,7 @@ int main() {
             180.0;
         const auto full_moon_result =
             qizheng::western::accidental_dignities(
-                full_moon);
+                full_moon, base_options);
         check(full_moon_result &&
                   full_moon_result->bodies[1]
                           .total_score == 7 &&
@@ -19316,7 +19319,7 @@ int main() {
             .longitude_speed_deg_per_day = -1.0;
         const auto luminary_retro_result =
             qizheng::western::accidental_dignities(
-                luminary_retro);
+                luminary_retro, base_options);
         check(luminary_retro_result &&
                   !has_component(
                       luminary_retro_result->bodies[0],
@@ -19340,7 +19343,7 @@ int main() {
             .longitude_speed_deg_per_day = 0.0;
         const auto stationary_result =
             qizheng::western::accidental_dignities(
-                stationary);
+                stationary, base_options);
         check(stationary_result &&
                   !has_component(
                       stationary_result->bodies[4],
@@ -19359,7 +19362,7 @@ int main() {
             (31.0 + 27.0 / 60.0) / 60.0;
         const auto mean_speed_result =
             qizheng::western::accidental_dignities(
-                mean_speed);
+                mean_speed, base_options);
         check(mean_speed_result &&
                   !has_component(
                       mean_speed_result->bodies[4],
@@ -19388,7 +19391,7 @@ int main() {
         }
         const auto ignored_result =
             qizheng::western::accidental_dignities(
-                ignored);
+                ignored, base_options);
         bool ignored_ok =
             main && ignored_result &&
             main->bodies.size() ==
@@ -19435,6 +19438,8 @@ int main() {
               "retrograde flag/stored house/outer bodies");
 
         AccidentalDignityOptions custom_options;
+        custom_options.include_aspects = false;
+        custom_options.include_besiegement = false;
         custom_options.solar_proximity.cazimi_orb_deg =
             0.5;
         custom_options.solar_proximity.combust_orb_deg =
@@ -19606,6 +19611,572 @@ int main() {
             "accidental dignities non-finite beams",
             qizheng::western::accidental_dignities(
                 main_chart, nan_beams));
+    }
+
+    {
+        using qizheng::Body;
+        using qizheng::GeoLocation;
+        using qizheng::western::AccidentalDignity;
+        using qizheng::western::AccidentalDignityComponent;
+        using qizheng::western::AccidentalDignityKind;
+        using qizheng::western::AccidentalDignityOptions;
+        using qizheng::western::Angles;
+        using qizheng::western::Chart;
+        using qizheng::western::ChartRequest;
+        using qizheng::western::HouseCusps;
+        const auto check =
+            [&failures](bool condition,
+                        const char* message) {
+                if (!condition) {
+                    std::fprintf(stderr, "%s\n", message);
+                    ++failures;
+                }
+            };
+        const auto make_houses = []() {
+            HouseCusps houses;
+            for (std::size_t index = 0;
+                 index < qizheng::western::kHouseCount;
+                 ++index) {
+                houses.cusp_longitudes_deg[index] =
+                    30.0 *
+                    static_cast<double>(index);
+            }
+            return houses;
+        };
+        const auto make_chart =
+            [&make_houses](
+                const std::array<double,
+                                 qizheng::western::kBodyCount>&
+                    longitudes,
+                const std::array<double,
+                                 qizheng::western::kBodyCount>&
+                    speeds) {
+                const ChartRequest request{
+                    2451545.0, 2451545.0, 2451545.0,
+                    GeoLocation{0.0, 0.0}};
+                Chart chart{
+                    request,
+                    qizheng::EarthOrientation{
+                        0.0, 0.0, 23.4392911},
+                    Angles{},
+                    make_houses(),
+                    {},
+                    {}};
+                for (std::size_t index = 0;
+                     index <
+                     qizheng::western::kBodyCount;
+                     ++index) {
+                    chart.bodies[index].body =
+                        qizheng::western::kBodyOrder[index];
+                    chart.bodies[index]
+                        .ecliptic.longitude_deg =
+                        longitudes[index];
+                    chart.bodies[index].ecliptic
+                        .latitude_deg = 0.0;
+                    chart.bodies[index]
+                        .longitude_speed_deg_per_day =
+                        speeds[index];
+                }
+                return chart;
+            };
+        const auto has_kind =
+            [](const AccidentalDignity& row,
+               AccidentalDignityKind kind) {
+                for (const auto& component :
+                     row.components) {
+                    if (component.kind == kind) {
+                        return true;
+                    }
+                }
+                return false;
+            };
+        const auto count_kind =
+            [](const AccidentalDignity& row,
+               AccidentalDignityKind kind) {
+                std::size_t count = 0;
+                for (const auto& component :
+                     row.components) {
+                    if (component.kind == kind) {
+                        ++count;
+                    }
+                }
+                return count;
+            };
+        const auto find_witness =
+            [](const AccidentalDignity& row,
+               AccidentalDignityKind kind,
+               Body witness)
+            -> const AccidentalDignityComponent* {
+                for (const auto& component :
+                     row.components) {
+                    if (component.kind == kind &&
+                        component.witness &&
+                        *component.witness == witness) {
+                        return &component;
+                    }
+                }
+                return nullptr;
+            };
+        constexpr std::array<
+            AccidentalDignityKind, 7>
+            kExtendedKinds = {
+                AccidentalDignityKind::BeneficConjunction,
+                AccidentalDignityKind::BeneficTrine,
+                AccidentalDignityKind::BeneficSextile,
+                AccidentalDignityKind::MaleficConjunction,
+                AccidentalDignityKind::MaleficOpposition,
+                AccidentalDignityKind::MaleficSquare,
+                AccidentalDignityKind::Besieged};
+
+        constexpr std::array<double,
+                             qizheng::western::kBodyCount>
+            kAspectLongitudes = {
+                0.0, 45.0, 60.0, 0.0, 0.0,
+                120.0, 180.0, 0.0, 0.0, 0.0};
+        constexpr std::array<double,
+                             qizheng::western::kBodyCount>
+            kUnitSpeeds = {
+                1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0,
+                0.0, 0.0, 0.0};
+        const Chart aspect_chart =
+            make_chart(kAspectLongitudes, kUnitSpeeds);
+        AccidentalDignityOptions base_options;
+        base_options.include_aspects = false;
+        base_options.include_besiegement = false;
+        const auto aspect_base =
+            qizheng::western::accidental_dignities(
+                aspect_chart, base_options);
+        const auto aspect_full =
+            qizheng::western::accidental_dignities(
+                aspect_chart);
+        if (!aspect_base || !aspect_full) {
+            std::fprintf(stderr,
+                         "accidental aspects input: %s / %s\n",
+                         aspect_base
+                             ? "ok"
+                             : aspect_base.error().c_str(),
+                         aspect_full
+                             ? "ok"
+                             : aspect_full.error().c_str());
+            ++failures;
+        } else {
+            check(!aspect_base->options.include_aspects &&
+                      !aspect_base->options
+                           .include_besiegement,
+                  "accidental aspects base option echo");
+            for (const auto& row :
+                 aspect_base->bodies) {
+                for (const auto kind : kExtendedKinds) {
+                    check(!has_kind(row, kind),
+                          "accidental base should not "
+                          "include extended kind");
+                }
+            }
+            constexpr std::array<int, 7>
+                kBaseTotals = {7, 8, 14, 16, 16, 12, 15};
+            constexpr std::array<int, 7>
+                kFullTotals = {7, 8, 20, 11, 21, 16, 14};
+            for (std::size_t index = 0;
+                 index < 7; ++index) {
+                check(aspect_base->bodies[index]
+                              .total_score ==
+                          kBaseTotals[index] &&
+                          aspect_full->bodies[index]
+                                  .total_score ==
+                              kFullTotals[index],
+                      "accidental aspect totals mismatch");
+            }
+            const auto& sun = aspect_full->bodies[0];
+            check(find_witness(
+                      sun,
+                      AccidentalDignityKind::
+                          BeneficConjunction,
+                      Body::Venus) &&
+                      find_witness(
+                          sun,
+                          AccidentalDignityKind::
+                              BeneficConjunction,
+                          Body::Venus)
+                              ->weight == 5 &&
+                      find_witness(
+                          sun,
+                          AccidentalDignityKind::
+                              BeneficTrine,
+                          Body::Jupiter) &&
+                      find_witness(
+                          sun,
+                          AccidentalDignityKind::
+                              BeneficTrine,
+                          Body::Jupiter)
+                              ->weight == 4 &&
+                      find_witness(
+                          sun,
+                          AccidentalDignityKind::
+                              MaleficConjunction,
+                          Body::Mars) &&
+                      find_witness(
+                          sun,
+                          AccidentalDignityKind::
+                              MaleficConjunction,
+                          Body::Mars)
+                              ->weight == -5 &&
+                      find_witness(
+                          sun,
+                          AccidentalDignityKind::
+                              MaleficOpposition,
+                          Body::Saturn) &&
+                      find_witness(
+                          sun,
+                          AccidentalDignityKind::
+                              MaleficOpposition,
+                          Body::Saturn)
+                              ->weight == -4 &&
+                      !has_kind(
+                          sun,
+                          AccidentalDignityKind::
+                              BeneficSextile),
+                  "accidental Sun aspects mismatch");
+            const auto& mercury =
+                aspect_full->bodies[2];
+            check(find_witness(
+                      mercury,
+                      AccidentalDignityKind::
+                          BeneficSextile,
+                      Body::Venus) &&
+                      find_witness(
+                          mercury,
+                          AccidentalDignityKind::
+                              BeneficSextile,
+                          Body::Jupiter) &&
+                      count_kind(
+                          mercury,
+                          AccidentalDignityKind::
+                              BeneficSextile) == 2,
+                  "accidental Mercury multiple sextiles "
+                  "mismatch");
+            const auto& venus =
+                aspect_full->bodies[3];
+            check(find_witness(
+                      venus,
+                      AccidentalDignityKind::
+                          BeneficTrine,
+                      Body::Jupiter) &&
+                      find_witness(
+                          venus,
+                          AccidentalDignityKind::
+                              MaleficConjunction,
+                          Body::Mars) &&
+                      find_witness(
+                          venus,
+                          AccidentalDignityKind::
+                              MaleficOpposition,
+                          Body::Saturn),
+                  "accidental Venus aspects mismatch");
+            const auto& mars =
+                aspect_full->bodies[4];
+            check(find_witness(
+                      mars,
+                      AccidentalDignityKind::
+                          BeneficConjunction,
+                      Body::Venus) &&
+                      find_witness(
+                          mars,
+                          AccidentalDignityKind::
+                              BeneficTrine,
+                          Body::Jupiter) &&
+                      find_witness(
+                          mars,
+                          AccidentalDignityKind::
+                              MaleficOpposition,
+                          Body::Saturn) &&
+                      find_witness(
+                          mars,
+                          AccidentalDignityKind::
+                              MaleficOpposition,
+                          Body::Mars) == nullptr,
+                  "accidental Mars aspects mismatch");
+            const auto& jupiter =
+                aspect_full->bodies[5];
+            check(find_witness(
+                      jupiter,
+                      AccidentalDignityKind::
+                          BeneficTrine,
+                      Body::Venus) &&
+                      find_witness(
+                          jupiter,
+                          AccidentalDignityKind::
+                              BeneficConjunction,
+                          Body::Jupiter) == nullptr,
+                  "accidental Jupiter self witness "
+                  "mismatch");
+            const auto& saturn =
+                aspect_full->bodies[6];
+            check(find_witness(
+                      saturn,
+                      AccidentalDignityKind::
+                          MaleficOpposition,
+                      Body::Mars) &&
+                      find_witness(
+                          saturn,
+                          AccidentalDignityKind::
+                              BeneficSextile,
+                          Body::Jupiter) &&
+                      count_kind(
+                          saturn,
+                          AccidentalDignityKind::
+                              MaleficOpposition) == 1,
+                  "accidental Saturn aspects mismatch");
+            check(!has_kind(aspect_full->bodies[1],
+                            AccidentalDignityKind::
+                                BeneficConjunction) &&
+                      !has_kind(aspect_full->bodies[1],
+                                AccidentalDignityKind::
+                                    BeneficSextile),
+                  "accidental Moon aspects mismatch");
+            for (const auto& component :
+                 aspect_full->bodies[0].components) {
+                if (component.kind ==
+                        AccidentalDignityKind::House ||
+                    component.kind ==
+                        AccidentalDignityKind::SwiftMotion) {
+                    check(!component.witness.has_value(),
+                          "accidental base component should "
+                          "have no witness");
+                }
+            }
+
+            constexpr std::array<double,
+                                 qizheng::western::kBodyCount>
+                kBoundaryLongitudes = {
+                    0.0, 300.0, 300.0, 59.5, 0.0,
+                    121.0, 180.0, 0.0, 0.0, 0.0};
+            const Chart boundary_chart =
+                make_chart(kBoundaryLongitudes,
+                           kUnitSpeeds);
+            const auto boundary_result =
+                qizheng::western::accidental_dignities(
+                    boundary_chart);
+            check(boundary_result &&
+                      find_witness(
+                          boundary_result->bodies[0],
+                          AccidentalDignityKind::
+                              BeneficSextile,
+                          Body::Venus) &&
+                      find_witness(
+                          boundary_result->bodies[0],
+                          AccidentalDignityKind::
+                              BeneficTrine,
+                          Body::Jupiter) == nullptr &&
+                      find_witness(
+                          boundary_result->bodies[0],
+                          AccidentalDignityKind::
+                              MaleficConjunction,
+                          Body::Mars) &&
+                      find_witness(
+                          boundary_result->bodies[0],
+                          AccidentalDignityKind::
+                              MaleficOpposition,
+                          Body::Saturn),
+                  "accidental partile boundary mismatch");
+            AccidentalDignityOptions wide_options;
+            wide_options.partile_orb_deg = 1.5;
+            const auto wide_result =
+                qizheng::western::accidental_dignities(
+                    boundary_chart, wide_options);
+            check(wide_result &&
+                      find_witness(
+                          wide_result->bodies[0],
+                          AccidentalDignityKind::
+                              BeneficTrine,
+                          Body::Jupiter),
+                  "accidental wide partile orb mismatch");
+            AccidentalDignityOptions zero_orb;
+            zero_orb.partile_orb_deg = 0.0;
+            const auto zero_result =
+                qizheng::western::accidental_dignities(
+                    boundary_chart, zero_orb);
+            check(zero_result &&
+                      !has_kind(
+                          zero_result->bodies[0],
+                          AccidentalDignityKind::
+                              BeneficSextile) &&
+                      !has_kind(
+                          zero_result->bodies[0],
+                          AccidentalDignityKind::
+                              MaleficConjunction) &&
+                      !has_kind(
+                          zero_result->bodies[0],
+                          AccidentalDignityKind::
+                              MaleficOpposition),
+                  "accidental zero partile orb mismatch");
+
+            constexpr std::array<double,
+                                 qizheng::western::kBodyCount>
+                kSiegeLongitudes = {
+                    100.0, 300.0, 300.0, 300.0, 95.0,
+                    300.0, 106.0, 0.0, 0.0, 0.0};
+            const Chart siege_chart =
+                make_chart(kSiegeLongitudes, kUnitSpeeds);
+            const auto siege_base =
+                qizheng::western::accidental_dignities(
+                    siege_chart, base_options);
+            const auto siege_default =
+                qizheng::western::accidental_dignities(
+                    siege_chart);
+            check(siege_base && siege_default &&
+                      siege_base->bodies[0].total_score ==
+                          6 &&
+                      siege_default->bodies[0]
+                              .total_score == 1 &&
+                      has_kind(
+                          siege_default->bodies[0],
+                          AccidentalDignityKind::
+                              Besieged) &&
+                      !has_kind(
+                          siege_base->bodies[0],
+                          AccidentalDignityKind::
+                              Besieged),
+                  "accidental besiegement mismatch");
+            if (siege_default) {
+                for (const auto& component :
+                     siege_default->bodies[0]
+                         .components) {
+                    if (component.kind ==
+                        AccidentalDignityKind::Besieged) {
+                        check(!component.witness
+                                   .has_value() &&
+                                  component.weight == -5,
+                              "accidental besieged component "
+                              "mismatch");
+                    }
+                }
+            }
+            AccidentalDignityOptions siege_5;
+            siege_5.besiegement_orb_deg = 5.0;
+            const auto siege_5_result =
+                qizheng::western::accidental_dignities(
+                    siege_chart, siege_5);
+            check(siege_5_result &&
+                      !has_kind(
+                          siege_5_result->bodies[0],
+                          AccidentalDignityKind::
+                              Besieged) &&
+                      siege_5_result->bodies[0]
+                              .total_score == 6,
+                  "accidental besiegement orb 5 mismatch");
+            AccidentalDignityOptions siege_6;
+            siege_6.besiegement_orb_deg = 6.0;
+            const auto siege_6_result =
+                qizheng::western::accidental_dignities(
+                    siege_chart, siege_6);
+            check(siege_6_result &&
+                      has_kind(
+                          siege_6_result->bodies[0],
+                          AccidentalDignityKind::
+                              Besieged),
+                  "accidental besiegement orb 6 mismatch");
+
+            constexpr std::array<double,
+                                 qizheng::western::kBodyCount>
+                kDoubleLongitudes = {
+                    0.0, 300.0, 300.0, 0.0, 300.0,
+                    0.0, 300.0, 0.0, 0.0, 0.0};
+            const Chart double_chart =
+                make_chart(kDoubleLongitudes,
+                           kUnitSpeeds);
+            const auto double_result =
+                qizheng::western::accidental_dignities(
+                    double_chart);
+            check(double_result &&
+                      count_kind(
+                          double_result->bodies[0],
+                          AccidentalDignityKind::
+                              BeneficConjunction) == 2 &&
+                      find_witness(
+                          double_result->bodies[0],
+                          AccidentalDignityKind::
+                              BeneficConjunction,
+                          Body::Venus) &&
+                      find_witness(
+                          double_result->bodies[0],
+                          AccidentalDignityKind::
+                              BeneficConjunction,
+                          Body::Jupiter) &&
+                      count_kind(
+                          double_result->bodies[5],
+                          AccidentalDignityKind::
+                              BeneficConjunction) == 1 &&
+                      find_witness(
+                          double_result->bodies[5],
+                          AccidentalDignityKind::
+                              BeneficConjunction,
+                          Body::Jupiter) == nullptr &&
+                      find_witness(
+                          double_result->bodies[6],
+                          AccidentalDignityKind::
+                              MaleficConjunction,
+                          Body::Mars),
+                  "accidental multiple witnesses mismatch");
+        }
+        constexpr std::array<
+            std::pair<AccidentalDignityKind,
+                      std::string_view>,
+            7>
+            kExtendedNames = {{
+                {AccidentalDignityKind::BeneficConjunction,
+                 "吉星合相"},
+                {AccidentalDignityKind::BeneficTrine,
+                 "吉星拱相"},
+                {AccidentalDignityKind::BeneficSextile,
+                 "吉星六合"},
+                {AccidentalDignityKind::MaleficConjunction,
+                 "凶星合相"},
+                {AccidentalDignityKind::MaleficOpposition,
+                 "凶星冲相"},
+                {AccidentalDignityKind::MaleficSquare,
+                 "凶星刑相"},
+                {AccidentalDignityKind::Besieged,
+                 "火土夹宫"},
+            }};
+        for (const auto& [kind, name] :
+             kExtendedNames) {
+            check(qizheng::western::
+                          accidental_dignity_kind_name(
+                              kind) == name,
+                  "accidental extended kind name mismatch");
+        }
+        AccidentalDignityOptions bad_orb;
+        bad_orb.partile_orb_deg = 30.0;
+        failures += expect_error(
+            "accidental partile orb 30",
+            qizheng::western::accidental_dignities(
+                aspect_chart, bad_orb));
+        bad_orb.partile_orb_deg = -1.0;
+        failures += expect_error(
+            "accidental partile orb negative",
+            qizheng::western::accidental_dignities(
+                aspect_chart, bad_orb));
+        bad_orb.partile_orb_deg = std::nan("");
+        failures += expect_error(
+            "accidental partile orb non-finite",
+            qizheng::western::accidental_dignities(
+                aspect_chart, bad_orb));
+        AccidentalDignityOptions bad_siege;
+        bad_siege.besiegement_orb_deg = 180.0;
+        failures += expect_error(
+            "accidental besiegement orb 180",
+            qizheng::western::accidental_dignities(
+                aspect_chart, bad_siege));
+        bad_siege.besiegement_orb_deg = -1.0;
+        failures += expect_error(
+            "accidental besiegement orb negative",
+            qizheng::western::accidental_dignities(
+                aspect_chart, bad_siege));
+        bad_siege.besiegement_orb_deg = std::nan("");
+        failures += expect_error(
+            "accidental besiegement orb non-finite",
+            qizheng::western::accidental_dignities(
+                aspect_chart, bad_siege));
     }
 
     if (failures != 0) {

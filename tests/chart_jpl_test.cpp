@@ -2823,9 +2823,14 @@ int main() {
                         AccidentalDignityKind;
                     using qizheng::western::
                         ClassicalRuler;
+                    qizheng::western::
+                        AccidentalDignityOptions base_options;
+                    base_options.include_aspects = false;
+                    base_options.include_besiegement = false;
                     const auto accidental =
                         qizheng::western::
-                            accidental_dignities(*natal);
+                            accidental_dignities(
+                                *natal, base_options);
                     if (!accidental) {
                         std::fprintf(
                             stderr,
@@ -3159,6 +3164,280 @@ int main() {
                             std::puts(
                                 "western accidental "
                                 "dignities mismatch");
+                            ++failures;
+                        }
+                    }
+                }
+                {
+                    using qizheng::western::
+                        AccidentalDignityComponent;
+                    using qizheng::western::
+                        AccidentalDignityKind;
+                    using qizheng::western::
+                        ClassicalRuler;
+                    constexpr std::array<qizheng::Body, 7>
+                        kBodyOrder = {
+                            qizheng::Body::Sun,
+                            qizheng::Body::Moon,
+                            qizheng::Body::Mercury,
+                            qizheng::Body::Venus,
+                            qizheng::Body::Mars,
+                            qizheng::Body::Jupiter,
+                            qizheng::Body::Saturn};
+                    const auto locate =
+                        [&](qizheng::Body wanted)
+                        -> const qizheng::western::
+                            BodyPosition* {
+                        for (const auto& position :
+                             natal->bodies) {
+                            if (position.body == wanted) {
+                                return &position;
+                            }
+                        }
+                        return nullptr;
+                    };
+                    qizheng::western::
+                        AccidentalDignityOptions base_options;
+                    base_options.include_aspects = false;
+                    base_options.include_besiegement = false;
+                    const auto full =
+                        qizheng::western::
+                            accidental_dignities(*natal);
+                    const auto base =
+                        qizheng::western::
+                            accidental_dignities(
+                                *natal, base_options);
+                    const auto besieged =
+                        qizheng::western::
+                            besiegements(*natal);
+                    if (!full || !base || !besieged) {
+                        std::fprintf(
+                            stderr,
+                            "western accidental extended: "
+                            "%s / %s / %s\n",
+                            full ? "ok"
+                                 : full.error().c_str(),
+                            base ? "ok"
+                                 : base.error().c_str(),
+                            besieged
+                                ? "ok"
+                                : besieged.error()
+                                      .c_str());
+                        ++failures;
+                    } else {
+                        bool extended_ok = true;
+                        std::array<
+                            const qizheng::western::
+                                BodyPosition*,
+                            7>
+                            positions{};
+                        for (std::size_t index = 0;
+                             index < kBodyOrder.size();
+                             ++index) {
+                            positions[index] =
+                                locate(kBodyOrder[index]);
+                            if (positions[index] ==
+                                nullptr) {
+                                extended_ok = false;
+                            }
+                        }
+                        if (extended_ok) {
+                            constexpr std::array<
+                                qizheng::Body, 2>
+                                kBenefics = {
+                                    qizheng::Body::Venus,
+                                    qizheng::Body::Jupiter};
+                            constexpr std::array<
+                                qizheng::Body, 2>
+                                kMalefics = {
+                                    qizheng::Body::Mars,
+                                    qizheng::Body::Saturn};
+                            for (std::size_t index = 0;
+                                 index <
+                                 kBodyOrder.size();
+                                 ++index) {
+                                std::vector<
+                                    AccidentalDignityComponent>
+                                    expected =
+                                        base->bodies[index]
+                                            .components;
+                                const auto is_partile =
+                                    [&](qizheng::Body
+                                            witness_body,
+                                        double exact_angle) {
+                                        for (std::size_t
+                                                 witness_index = 0;
+                                             witness_index <
+                                             kBodyOrder.size();
+                                             ++witness_index) {
+                                            if (kBodyOrder
+                                                    [witness_index] !=
+                                                witness_body) {
+                                                continue;
+                                            }
+                                            const double
+                                                separation =
+                                                    std::abs(
+                                                        std::remainder(
+                                                            positions
+                                                                    [index]
+                                                                        ->ecliptic
+                                                                        .longitude_deg -
+                                                                positions
+                                                                    [witness_index]
+                                                                        ->ecliptic
+                                                                        .longitude_deg,
+                                                            360.0));
+                                            return std::abs(
+                                                       separation -
+                                                       exact_angle) <
+                                                   1.0;
+                                        }
+                                        return false;
+                                    };
+                                const qizheng::Body self =
+                                    kBodyOrder[index];
+                                for (const qizheng::Body
+                                         witness :
+                                     kBenefics) {
+                                    if (witness != self &&
+                                        is_partile(witness,
+                                                   0.0)) {
+                                        expected.push_back(
+                                            {AccidentalDignityKind::
+                                                 BeneficConjunction,
+                                             5, witness});
+                                    }
+                                }
+                                for (const qizheng::Body
+                                         witness :
+                                     kBenefics) {
+                                    if (witness != self &&
+                                        is_partile(witness,
+                                                   120.0)) {
+                                        expected.push_back(
+                                            {AccidentalDignityKind::
+                                                 BeneficTrine,
+                                             4, witness});
+                                    }
+                                }
+                                for (const qizheng::Body
+                                         witness :
+                                     kBenefics) {
+                                    if (witness != self &&
+                                        is_partile(witness,
+                                                   60.0)) {
+                                        expected.push_back(
+                                            {AccidentalDignityKind::
+                                                 BeneficSextile,
+                                             3, witness});
+                                    }
+                                }
+                                for (const qizheng::Body
+                                         witness :
+                                     kMalefics) {
+                                    if (witness != self &&
+                                        is_partile(witness,
+                                                   0.0)) {
+                                        expected.push_back(
+                                            {AccidentalDignityKind::
+                                                 MaleficConjunction,
+                                             -5, witness});
+                                    }
+                                }
+                                for (const qizheng::Body
+                                         witness :
+                                     kMalefics) {
+                                    if (witness != self &&
+                                        is_partile(witness,
+                                                   180.0)) {
+                                        expected.push_back(
+                                            {AccidentalDignityKind::
+                                                 MaleficOpposition,
+                                             -4, witness});
+                                    }
+                                }
+                                for (const qizheng::Body
+                                         witness :
+                                     kMalefics) {
+                                    if (witness != self &&
+                                        is_partile(witness,
+                                                   90.0)) {
+                                        expected.push_back(
+                                            {AccidentalDignityKind::
+                                                 MaleficSquare,
+                                             -3, witness});
+                                    }
+                                }
+                                bool is_besieged = false;
+                                for (const auto& item :
+                                     *besieged) {
+                                    if (item.target ==
+                                        self) {
+                                        is_besieged = true;
+                                    }
+                                }
+                                if (is_besieged) {
+                                    expected.push_back(
+                                        {AccidentalDignityKind::
+                                             Besieged,
+                                         -5,
+                                         std::nullopt});
+                                }
+                                int total = 0;
+                                for (const auto& item :
+                                     expected) {
+                                    total += item.weight;
+                                }
+                                const auto& row =
+                                    full->bodies[index];
+                                if (row.ruler !=
+                                        static_cast<
+                                            ClassicalRuler>(
+                                            index) ||
+                                    row.total_score !=
+                                        total ||
+                                    row.components.size() !=
+                                        expected.size()) {
+                                    extended_ok = false;
+                                    break;
+                                }
+                                for (std::size_t
+                                         component_index = 0;
+                                     component_index <
+                                     expected.size();
+                                     ++component_index) {
+                                    if (row.components
+                                                [component_index]
+                                                    .kind !=
+                                            expected
+                                                [component_index]
+                                                    .kind ||
+                                        row.components
+                                                [component_index]
+                                                    .weight !=
+                                            expected
+                                                [component_index]
+                                                    .weight ||
+                                        row.components
+                                                [component_index]
+                                                    .witness !=
+                                            expected
+                                                [component_index]
+                                                    .witness) {
+                                        extended_ok = false;
+                                        break;
+                                    }
+                                }
+                                if (!extended_ok) {
+                                    break;
+                                }
+                            }
+                        }
+                        if (!extended_ok) {
+                            std::puts(
+                                "western accidental "
+                                "extended mismatch");
                             ++failures;
                         }
                     }

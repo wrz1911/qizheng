@@ -106,3 +106,10 @@
   与 [Malefic planet](https://en.wikipedia.org/wiki/Malefic_planet)；
 - 本仓库只按上述公开描述自行实现黄经判断与容差选项，不复制其代码、
   数据表、字符串表或资源；12° 是项目入口约定而非传统常数。
+
+## 后续
+
+- 本函数已由 [ADR-0224](0224-western-accidental-aspects-besieging.md)
+  的偶然尊贵 `Besieged` 分项复用（阈值由
+  `AccidentalDignityOptions::besiegement_orb_deg` 传入）；本 ADR 的
+  规则、结果结构与入口默认值不变。

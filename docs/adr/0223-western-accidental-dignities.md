@@ -125,3 +125,11 @@
 - 本仓库按公开权重与自身 `Chart` 数据独立设计类型、边界与验证，不复制
   其代码、数据表、字符串表或软件资源；不包含上述未实现项目、其他作者
   的差异表或 `Chart`/界面/LAP 接入。
+
+## 后续
+
+- 吉/凶星部分相成相与火土夹宫已由
+  [ADR-0224](0224-western-accidental-aspects-besieging.md) 追加；
+  关闭 `AccidentalDignityOptions::include_aspects` 与
+  `include_besiegement` 可恢复本 ADR 实现的 15 项基础结果。互容、
+  交点、固定恒星、光线围攻与宫位/日主/时主仍未实现。

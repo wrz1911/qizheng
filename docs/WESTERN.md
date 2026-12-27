@@ -819,16 +819,19 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
   水星有效宗派或页面/LAP。见
   [ADR-0222](adr/0222-western-planetary-phases.md)。
 
-### 偶然尊贵基础评分（Accidental Dignities）
+### 偶然尊贵评分（Accidental Dignities）
 
 `western::accidental_dignities(chart, options)` 求七古典行星的偶然尊贵
-基础分项与总分：
+分项与总分：
 
 - `AccidentalDignityKind` 顺序为 `House`、`DirectMotion`、
   `RetrogradeMotion`、`SwiftMotion`、`SlowMotion`、`Cazimi`、`Combust`、
   `UnderBeams`、`FreeFromSun`、`MoonWaxing`、`MoonWaning`、
   `SuperiorOriental`、`SuperiorOccidental`、`InferiorOriental`、
-  `InferiorOccidental`；`accidental_dignity_kind_name` 返回对应中文名；
+  `InferiorOccidental`、`BeneficConjunction`、`BeneficTrine`、
+  `BeneficSextile`、`MaleficConjunction`、`MaleficOpposition`、
+  `MaleficSquare`、`Besieged`；`accidental_dignity_kind_name` 返回对应
+  中文名；
 - 宫位：1/10 宫 +5、4/7/11 宫 +4、2/5 宫 +3、9 宫 +2、3 宫 +1、
   6/8 宫 -2、12 宫 -5；宫位由黄经经 `house_of_longitude` 判定；
 - 顺行 +4、逆行 -5（仅在非日月的速度不为 0 时计）；快于平均日行 +2、
@@ -841,16 +844,27 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
   (180°,360°) 计月亏 -2，朔/望 1e-12° 内不计；
 - 水星、金星西入 +2、东出 -2；火星、木星、土星东出 +2、西入 -2；
   合/冲边界不计；
-- `AccidentalDignityComponent` 保存 `kind` 与 `weight`；
+- 吉/凶星部分相成相（`include_aspects` 默认开）：与金星、木星的黄经
+  最短角距与合 0°、拱 120°、六合 60° 的残差严格小于
+  `partile_orb_deg`（默认 1°）时分别 +5/+4/+3；与火星、土星的合 0°、
+  冲 180°、刑 90° 残差严格小于该阈值时分别 -5/-4/-3；排除目标自身，
+  每颗见证星每个角度组至多一项，阈值须有限、非负且小于 30°；
+- 火土夹宫（`include_besiegement` 默认开）：目标位于火星与土星之间、
+  两侧间距各不超过 `besiegement_orb_deg`（默认 12°）时计 -5，沿用
+  `besiegements` 的目标与同经规则；阈值须有限、非负且小于 180°；
+- `AccidentalDignityComponent` 保存 `kind`、`weight` 与成相时的
+  `witness`（金星、木星、火星或土星，其余分项为空）；
   `AccidentalDignity` 保存 `ruler`、`house`、`components` 与
   `total_score`；`AccidentalDignitySet` 保存选项与 `bodies`（日、月、水、
   金、火、木、土）；
 - 需要七曜位置齐全、黄经与视黄经速度有限、宫头有限且覆盖七曜、选项
   合法；不读取黄纬、角度、地点、地球定向、`Chart::aspects`、上升/中天
-  或缓存宫位，不调用星历、不修改 `Chart`；不包含吉凶星部分相成相、
-  互容、南北交点、固定恒星、围攻、喜乐/宗派、宫位/日主/时主、解释
-  文本、页面或 LAP。结果只是基础分项，不是完整 Lilly 偶然尊贵总分。
-  见 [ADR-0223](adr/0223-western-accidental-dignities.md)。
+  或缓存宫位，不调用星历、不修改 `Chart`；不包含互容、南北交点、固定
+  恒星、光线围攻、喜乐/宗派、宫位/日主/时主、解释文本、页面或 LAP。
+  结果仍不是完整 Lilly 偶然尊贵总分；关闭两个新开关时恢复 ADR-0223 的
+  15 项基础评分。见
+  [ADR-0223](adr/0223-western-accidental-dignities.md) 与
+  [ADR-0224](adr/0224-western-accidental-aspects-besieging.md)。
 
 ### 月空亡（Void of Course Moon）
 
@@ -2818,6 +2832,14 @@ const qizheng::western::Chart marks_a =
     太阳选项等错误路径；
   - 真实 DE440s 独立重算宫位、速度、月盈亏并复用 `solar_proximities`、
     `planetary_phases` 核对每颗星的分项与总分。
+- 偶然尊贵扩展（ADR-0224）：
+  - 桩盘核对吉星（金、木）合/拱/六合与凶星（火、土）合/冲/刑的权重、
+    见证星、自排除与多见证星；关闭 `include_aspects` 恢复基础 15 项；
+  - 部分相边界 0.5°/1.0°/1.5° 与阈值 0；火土夹宫 5°/6° 间距与
+    12°/5°/6° 阈值、关闭 `include_besiegement`；
+  - 基础分项与非成相项的 `witness` 为空；非法部分相/夹宫阈值错误；
+  - 真实 DE440s 对比基础与默认结果，独立重算部分相与夹宫并核对
+    `kind`、`weight`、`witness` 与总分。
 - 月空亡（ADR-0218）：
   - 桩盘核对月亮 10°、速度 13°/天时下一星座边界 20/13 天与传统/现代
     空亡；太阳相对差 65° 时 5/12 天后精确六合与非空亡；
@@ -3272,8 +3294,9 @@ const qizheng::western::Chart marks_a =
   occidental）另有独立领域 API（ADR-0222：按黄经序判定东出/西入，
   合/冲边界未定，只含水、金、火、木、土）；偶然尊贵基础评分另有独立
   领域 API（ADR-0223：宫位、顺逆、快慢、太阳距离、月盈亏与东出/西入
-  极性，不含成相、互容、交点、恒星与围攻等其余项）；以上状态尚未
-  接入 `Chart`、相位、盘面或 LAP；
+  极性），并由 ADR-0224 追加吉/凶星部分相成相与火土夹宫；仍不含互容、
+  交点、固定恒星与光线围攻等其余项；以上状态尚未接入 `Chart`、相位、
+  盘面或 LAP；
 - 古典特殊度数已有独立领域 API（ADR-0190）：Lilly 度表的陷度、慢病
   与增福三类；`special_degree_at` 按黄经查表（0-based 度序号），
   `special_degree_positions` 返回十曜、上升、中天的 12 个锚点；尚未

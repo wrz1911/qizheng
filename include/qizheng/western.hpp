@@ -1549,11 +1549,11 @@ planetary_phase_at(Body body, double body_longitude_deg,
 [[nodiscard]] std::expected<PlanetaryPhaseSet, std::string>
 planetary_phases(const Chart& chart);
 
-/// 偶然尊贵基础评分的项目。
+/// 偶然尊贵评分的项目。
 ///
-/// 只覆盖不依赖其他星体成相、交点、恒星、围攻或互容的项目：宫位、
-/// 顺/逆行、快/慢行、日核/焦伤/光束下/远离太阳、月盈/月亏与优等/
-/// 劣等行星东出/西入。未命中的项目不加入结果的分项列表。
+/// 覆盖宫位、顺/逆行、快/慢行、日核/焦伤/光束下/远离太阳、月盈/月亏、
+/// 优等/劣等行星东出/西入，以及吉/凶星部分相成相与火土夹宫；不包含
+/// 互容、交点、固定恒星与光线围攻。未命中的项目不加入结果的分项列表。
 enum class AccidentalDignityKind : std::uint8_t {
     House,
     DirectMotion,
@@ -1570,15 +1570,24 @@ enum class AccidentalDignityKind : std::uint8_t {
     SuperiorOccidental,
     InferiorOriental,
     InferiorOccidental,
+    BeneficConjunction,
+    BeneficTrine,
+    BeneficSextile,
+    MaleficConjunction,
+    MaleficOpposition,
+    MaleficSquare,
+    Besieged,
 };
 
 /// 一项已命中的偶然尊贵及其权重。
 struct AccidentalDignityComponent {
     AccidentalDignityKind kind = AccidentalDignityKind::House;
     int weight = 0;
+    /// 部分相成相的见证星（金星、木星、火星或土星）；其他分项为空。
+    std::optional<Body> witness;
 };
 
-/// 一颗古典行星的偶然尊贵基础分项与总分。
+/// 一颗古典行星的偶然尊贵分项与总分。
 struct AccidentalDignity {
     ClassicalRuler ruler = ClassicalRuler::Sun;
     /// 按本命宫头判定的宫位，1..12。
@@ -1589,13 +1598,23 @@ struct AccidentalDignity {
     int total_score = 0;
 };
 
-/// 偶然尊贵基础评分选项。
+/// 偶然尊贵评分选项。
 struct AccidentalDignityOptions {
     /// 太阳附近状态的阈值；默认 Lilly 口径 17′/8°30′/17°。
     SolarProximityOptions solar_proximity{};
+    /// 是否计入吉/凶星部分相成相（默认计入）。
+    bool include_aspects = true;
+    /// 部分相成相的容许度（度，严格小于）；须有限、非负且小于 30°，
+    /// 保证每颗见证星至多匹配一个成相角度。默认 1°，即 Lilly 的 partile。
+    double partile_orb_deg = 1.0;
+    /// 是否计入被火星与土星身体夹宫（默认计入）。
+    bool include_besiegement = true;
+    /// 夹宫容许度（度）；须有限、非负且小于 180°。默认 12° 沿用
+    /// `BesiegementOptions` 的入口默认值，不是所有传统统一的数值。
+    double besiegement_orb_deg = 12.0;
 };
 
-/// 七古典行星的偶然尊贵基础评分；`bodies` 按日、月、水、金、火、木、
+/// 七古典行星的偶然尊贵评分；`bodies` 按日、月、水、金、火、木、
 /// 土排列。
 struct AccidentalDignitySet {
     AccidentalDignityOptions options{};
@@ -1604,11 +1623,12 @@ struct AccidentalDignitySet {
 
 /// 偶然尊贵项目名称：宫位、顺行、逆行、快行、慢行、日核、焦伤、
 /// 光束下、远离太阳、月盈、月亏、优等东出、优等西入、劣等东出、
-/// 劣等西入；未知枚举值为空。
+/// 劣等西入、吉星合相、吉星拱相、吉星六合、凶星合相、凶星冲相、
+/// 凶星刑相、火土夹宫；未知枚举值为空。
 [[nodiscard]] std::string_view
 accidental_dignity_kind_name(AccidentalDignityKind kind) noexcept;
 
-/// 求七古典行星的偶然尊贵基础评分。
+/// 求七古典行星的偶然尊贵评分。
 ///
 /// 采用 Lilly《Christian Astrology》偶然尊贵表中的固定权重：
 /// 宫位 1/10=+5、4/7/11=+4、2/5=+3、9=+2、3=+1、6/8=-2、12=-5；
@@ -1621,12 +1641,26 @@ accidental_dignity_kind_name(AccidentalDignityKind kind) noexcept;
 /// 西入 -2，合/冲不计。太阳与月亮不计顺行/逆行与东出/西入；太阳
 /// 不取太阳附近项。
 ///
+/// 默认另计吉/凶星部分相成相与被火星、土星身体夹宫：
+/// - 目标与金星或木星的黄经最短角距落在合 0°、拱 120°、六合 60° 的
+///   严格小于 `partile_orb_deg` 内，分别 +5/+4/+3，分项 `witness`
+///   记录见证星；
+/// - 目标与火星或土星的黄经最短角距落在合 0°、冲 180°、刑 90° 的
+///   严格小于 `partile_orb_deg` 内，分别 -5/-4/-3；
+/// - 每颗见证星排除目标自身，每个目标每颗见证星至多计一项；两档可用
+///   `include_aspects` 关闭；
+/// - 目标位于火星与土星之间且两者与目标的黄经间距都不超过
+///   `besiegement_orb_deg` 时计火土夹宫 -5，沿用 `besiegements` 的目标
+///   与边界规则；可用 `include_besiegement` 关闭；
+///
 /// 需要七曜位置齐全、黄经与视黄经速度有限，宫头有限且覆盖七曜，且
-/// `options.solar_proximity` 合法；不读取黄纬、角度、地点、地球定向、
+/// `options.solar_proximity`、`partile_orb_deg` 与
+/// `besiegement_orb_deg` 合法；不读取黄纬、角度、地点、地球定向、
 /// `Chart::aspects`、上升/中天或缓存宫位，不调用星历、不修改 `Chart`。
-/// 不包含吉凶星成相、互容、交点、固定恒星、围攻、喜乐/宗派、偶然
-/// 尊贵总分中的其余项目、解释文本、盘面或 LAP；本结果不是完整 Lilly
-/// 偶然尊贵总分。见
+/// 不包含互容、交点、固定恒星、光线围攻、喜乐/宗派、宫位/日主/时主、
+/// 解释文本、盘面或 LAP；本结果仍不是完整 Lilly 偶然尊贵总分。见
+/// [ADR-0224](../../docs/adr/0224-western-accidental-aspects-besieging.md)
+/// 与
 /// [ADR-0223](../../docs/adr/0223-western-accidental-dignities.md)。
 [[nodiscard]] std::expected<AccidentalDignitySet, std::string>
 accidental_dignities(

@@ -4446,6 +4446,20 @@ std::string_view accidental_dignity_kind_name(
             return "劣等东出";
         case AccidentalDignityKind::InferiorOccidental:
             return "劣等西入";
+        case AccidentalDignityKind::BeneficConjunction:
+            return "吉星合相";
+        case AccidentalDignityKind::BeneficTrine:
+            return "吉星拱相";
+        case AccidentalDignityKind::BeneficSextile:
+            return "吉星六合";
+        case AccidentalDignityKind::MaleficConjunction:
+            return "凶星合相";
+        case AccidentalDignityKind::MaleficOpposition:
+            return "凶星冲相";
+        case AccidentalDignityKind::MaleficSquare:
+            return "凶星刑相";
+        case AccidentalDignityKind::Besieged:
+            return "火土夹宫";
     }
     return {};
 }
@@ -4460,6 +4474,20 @@ accidental_dignities(
             "accidental dignities solar proximity options must "
             "be finite with 0 <= cazimi <= combust <= beams "
             "< 180");
+    }
+    if (!std::isfinite(options.partile_orb_deg) ||
+        options.partile_orb_deg < 0.0 ||
+        options.partile_orb_deg >= 30.0) {
+        return std::unexpected(
+            "accidental dignities partile orb must be finite "
+            "with 0 <= orb < 30");
+    }
+    if (!std::isfinite(options.besiegement_orb_deg) ||
+        options.besiegement_orb_deg < 0.0 ||
+        options.besiegement_orb_deg >= 180.0) {
+        return std::unexpected(
+            "accidental dignities besiegement orb must be "
+            "finite with 0 <= orb < 180");
     }
     std::array<const BodyPosition*, 7> positions{};
     std::array<std::uint8_t, 7> houses{};
@@ -4506,6 +4534,26 @@ accidental_dignities(
     const double moon_forward = normalize_degrees(
         positions[1]->ecliptic.longitude_deg -
         sun_longitude);
+    std::vector<Body> besieged_targets;
+    if (options.include_besiegement) {
+        const auto besieged = besiegements(
+            chart,
+            BesiegementOptions{
+                options.besiegement_orb_deg});
+        if (!besieged) {
+            return std::unexpected(
+                "accidental dignities: " +
+                besieged.error());
+        }
+        besieged_targets.reserve(besieged->size());
+        for (const auto& item : *besieged) {
+            besieged_targets.push_back(item.target);
+        }
+    }
+    constexpr std::array<Body, 2> kBenefics = {
+        Body::Venus, Body::Jupiter};
+    constexpr std::array<Body, 2> kMalefics = {
+        Body::Mars, Body::Saturn};
     AccidentalDignitySet result;
     result.options = options;
     for (std::size_t index = 0;
@@ -4520,10 +4568,12 @@ accidental_dignities(
         row.house = houses[index];
         const auto add =
             [&row](AccidentalDignityKind kind,
-                   int weight) {
+                   int weight,
+                   std::optional<Body> witness =
+                       std::nullopt) {
                 row.components.push_back(
                     AccidentalDignityComponent{
-                        kind, weight});
+                        kind, weight, witness});
                 row.total_score += weight;
             };
         add(AccidentalDignityKind::House,
@@ -4642,6 +4692,94 @@ accidental_dignities(
                         AccidentalDignityKind::
                             InferiorOccidental,
                         2);
+                }
+            }
+        }
+        if (options.include_aspects) {
+            const auto is_partile =
+                [&](Body witness_body,
+                    double exact_angle) {
+                    for (std::size_t index =
+                             0;
+                         index < positions.size();
+                         ++index) {
+                        if (kClassicalBodyOrder[index] !=
+                            witness_body) {
+                            continue;
+                        }
+                        const double separation =
+                            std::abs(std::remainder(
+                                position->ecliptic
+                                        .longitude_deg -
+                                    positions[index]
+                                        ->ecliptic
+                                        .longitude_deg,
+                                360.0));
+                        return std::abs(
+                                   separation -
+                                   exact_angle) <
+                               options.partile_orb_deg;
+                    }
+                    return false;
+                };
+            const Body self =
+                kClassicalBodyOrder[index];
+            for (const Body witness : kBenefics) {
+                if (witness != self &&
+                    is_partile(witness, 0.0)) {
+                    add(AccidentalDignityKind::
+                            BeneficConjunction,
+                        5, witness);
+                }
+            }
+            for (const Body witness : kBenefics) {
+                if (witness != self &&
+                    is_partile(witness, 120.0)) {
+                    add(AccidentalDignityKind::
+                            BeneficTrine,
+                        4, witness);
+                }
+            }
+            for (const Body witness : kBenefics) {
+                if (witness != self &&
+                    is_partile(witness, 60.0)) {
+                    add(AccidentalDignityKind::
+                            BeneficSextile,
+                        3, witness);
+                }
+            }
+            for (const Body witness : kMalefics) {
+                if (witness != self &&
+                    is_partile(witness, 0.0)) {
+                    add(AccidentalDignityKind::
+                            MaleficConjunction,
+                        -5, witness);
+                }
+            }
+            for (const Body witness : kMalefics) {
+                if (witness != self &&
+                    is_partile(witness, 180.0)) {
+                    add(AccidentalDignityKind::
+                            MaleficOpposition,
+                        -4, witness);
+                }
+            }
+            for (const Body witness : kMalefics) {
+                if (witness != self &&
+                    is_partile(witness, 90.0)) {
+                    add(AccidentalDignityKind::
+                            MaleficSquare,
+                        -3, witness);
+                }
+            }
+        }
+        if (options.include_besiegement) {
+            for (const Body target : besieged_targets) {
+                if (target ==
+                    kClassicalBodyOrder[index]) {
+                    add(AccidentalDignityKind::Besieged,
+                        -5);
+                    break;
                 }
             }
         }
