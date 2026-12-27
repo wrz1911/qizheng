@@ -394,6 +394,10 @@ host 的 grant 提供：
 | `state.folded_dial_list` | 45°折叠盘 12 锚点位置（`锚点 黄经 N.NNN° 盘位 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.folded_dial_contacts` | 45°折叠盘数值精确角接触（`锚点 锚点 精确 N.NNN° 分离 N.NNN° 容许 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.folded_dial_midpoint_tree` | 45°折叠盘中点树（`焦点 锚点/锚点 精确 N.NNN° 中点 N.NNN° 盘位 N.NNN° 分离 N.NNN° 容许 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.extended_dial90` | 扩展 90°盘摘要（`扩展 90°盘 19 锚点 · N 接触 · M 图像 · 容许 1.000°`）；视图不可用时为空 |
+| `state.extended_dial90_list` | 扩展 90°盘 19 锚点位置（`锚点 黄经 N.NNN° 盘位 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.extended_dial90_contacts` | 扩展 90°盘硬相位接触（`锚点 相位名 锚点 分离 N.NNN° 容许 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.extended_dial90_midpoint_tree` | 扩展 90°盘中点树（`焦点 锚点/锚点 相位名 中点 N.NNN° 盘位 N.NNN° 分离 N.NNN° 容许 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.zodiacal_releasing` | 黄道释放当前 L1..L4 周期（目标年龄、起运 lot 与起运星座、各层星座/年主/起止年/峰值与 LB 标记）；视图不可用时为空 |
 | `state.zodiacal_releasing_periods` | 黄道释放 12 个 L1 主周期表（“星座 年主 起–止 年”，以 ` · ` 连接）；视图不可用时为空 |
 | `state.decennials` | 希腊十年当前 L1..L4 周期（目标年龄、昼夜、起运主宰与规则、各层主宰/起止年）；视图不可用时为空 |
@@ -1167,6 +1171,20 @@ NodeModel::TrueNode)`，读取节点黄经与平移后的十曜、上升/中天�
 90.446° 容许 0.446°`，末条 `中天 月亮/上升 精确 135.000° 中点
 197.390° 盘位 17.390° 分离 135.062° 容许 0.062°`）。只读；本命视图
 缺失或计算失败时为空；不改变页面、盘种或视觉。
+
+`state.extended_dial90` 对应应用扩展 90°盘与中点树语义视图：以默认
+`Dial90Options`（`orb_deg=1.0`）调用 `dial90_extended(chart, options)`，
+求 19 个扩展锚点盘位、合/刑/冲硬相位接触与按焦点分组的中点树，经
+`extended_midpoint_anchor_name`、`aspect_name` 生成文本。摘要如 `扩展
+90°盘 19 锚点 · 5 接触 · 73 图像 · 容许 1.000°`；
+`state.extended_dial90_list` 为 19 条（首条 `太阳 黄经 238.922° 盘位
+58.922°`）；`state.extended_dial90_contacts` 为 5 条（首条 `太阳 冲相
+天王星 分离 179.455° 容许 0.545°`）；
+`state.extended_dial90_midpoint_tree` 为 73 条（首条 `太阳 水星/天王星
+刑相 中点 148.476° 盘位 58.476° 分离 90.446° 容许 0.446°`，末条
+`复仇点 冥王星/必然点 刑相 中点 273.485° 盘位 3.485° 分离 89.497°
+容许 0.503°`）。只读；本命视图缺失或计算失败时为空；不改变页面、盘种
+或视觉。
 
 `state.zodiacal_releasing` 对应应用黄道释放语义视图，由固定 211 年
 （一完整 L1 循环、默认 `max_level=2`、`year_days=360`、LB 对宫）调用

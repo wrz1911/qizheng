@@ -1184,7 +1184,9 @@ ctest --test-dir build-app --output-on-failure
   `hermetic_lots` 的全部输入，错误原样传播；不要求宫头覆盖全部扩展
   中点、速度或其他星体黄纬；不调用星历、不写入 `Chart`、不修改
   `dial90`、`chart_midpoints_extended`、`midpoint_aspects_extended`、
-  `hermetic_lots`、盘种、界面或 LAP；桩与真实 DE440s 测试；见
+  `hermetic_lots`、盘种、界面或 LAP；应用扩展 90°盘与中点树视图与只读
+  LAP 语义状态由 ADR-0398 接入（不改变视觉）；桩与真实 DE440s 测试；
+  见
   [ADR-0247](docs/adr/0247-western-extended-dial90-midpoint-tree.md)；
 - 已实现扩展 45°/22.5°折叠盘：新增 `ExtendedMidpointDialPosition`、
   `ExtendedMidpointDialContact`、`ExtendedMidpointDialPicture`、
@@ -2192,6 +2194,19 @@ ctest --test-dir build-app --output-on-failure
   app 测试覆盖逐条/摘要文本、22.5°盘、非法盘种、负容许度与上升黄经 NaN
   错误；真实 LAP 读取 12 锚点、3 接触、37 图像；见
   [ADR-0397](docs/adr/0397-app-folded-dial-view-lap-state.md)；
+- 已实现应用扩展 90°盘与中点树视图及 LAP 语义状态：新增
+  `WesternExtendedDial90ViewModel` 与
+  `make_western_extended_dial90_view_model(chart, options = {})`，以默认
+  `Dial90Options`（1.0°）调用 `dial90_extended(chart, options)`，经
+  `extended_midpoint_anchor_name`、`aspect_name` 生成 19 锚点盘位、硬相位
+  接触与中点树图像文本；`WesternViewModel` 追加可选 `extended_dial90`，
+  主程序在本命视图初始与每次重建后填充；LAP 新增只读
+  `state.extended_dial90`、`state.extended_dial90_list`、
+  `state.extended_dial90_contacts` 与
+  `state.extended_dial90_midpoint_tree`；不改变页面、盘种、布局、绘制或
+  截图；app 测试覆盖逐条/摘要文本、宽容许度、负容许度与上升黄经 NaN
+  错误；真实 LAP 读取 19 锚点、5 接触、73 图像；见
+  [ADR-0398](docs/adr/0398-app-extended-dial90-midpoint-tree-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3756,9 +3771,10 @@ ctest --test-dir build-app --output-on-failure
   盘面或 LAP；
 - 西洋扩展 90°盘与中点树已有独立领域 API（ADR-0247）：19 个扩展锚点
   的 90°盘位置、合/刑/冲硬相位接触与按焦点分组的中点树；复用
-  `Dial90Options`（默认 1.0°）；需要 `hermetic_lots` 的输入；尚未进入
-  `Chart`、相位表、盘面或 LAP；不包含 45°/22.5° 折叠盘、对点独立相位
-  或中点间相位；
+  `Dial90Options`（默认 1.0°）；需要 `hermetic_lots` 的输入；应用扩展
+  90°盘与中点树视图与只读 LAP 语义状态已由 ADR-0398 接入（不改变视觉）；
+  尚未进入 `Chart`、相位表或盘面；不包含 45°/22.5° 折叠盘、对点独立
+  相位或中点间相位；
 - 西洋扩展 45°/22.5°折叠盘已有独立领域 API（ADR-0248）：19 个扩展
   锚点的 45°/22.5° 盘面位置、盘面倍数数值接触与按焦点分组的中点树；
   复用 `MidpointDialKind` 与 `MidpointDialOptions`（默认 1.0°）；需要
@@ -4166,6 +4182,29 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用扩展 90°盘与中点树视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口第 21 域“中点”已有扩展 90°盘与中点树领域 API（ADR-0247）而未接入
+  应用视图或 LAP。本轮沿用只读语义接入做法：新增
+  `WesternExtendedDial90ViewModel` 与
+  `make_western_extended_dial90_view_model(chart, options = {})`，以默认
+  `Dial90Options`（`orb_deg=1.0`）调用
+  `dial90_extended(chart, options)`，经 `extended_midpoint_anchor_name`、
+  `aspect_name` 生成 19 锚点盘位、硬相位接触与中点树图像文本；`summary`
+  如 `扩展 90°盘 19 锚点 · 5 接触 · 73 图像 · 容许 1.000°`；
+  `WesternViewModel` 追加可选 `extended_dial90`，`main.cpp` 在本命视图
+  初始与每次重建后填充；LAP 新增只读 `state.extended_dial90`、
+  `state.extended_dial90_list`、`state.extended_dial90_contacts` 与
+  `state.extended_dial90_midpoint_tree`；不改页面、盘种或布局。验证：app
+  测试独立调用 `dial90_extended(chart)`，按
+  `extended_midpoint_anchor_name`、`aspect_name` 与三位小数逐条拼期望，
+  核对 `entries`、`entries_text`、`contacts`、`contacts_text`、
+  `midpoint_tree`、`midpoint_tree_text` 与 `summary`；以 `orb_deg=2.0`
+  核对摘要的容许度与条数，并核对负容许度与上升黄经 NaN 错误；真实 LAP
+  读取 `state.extended_dial90`（`扩展 90°盘 19 锚点 · 5 接触 · 73 图像
+  · 容许 1.000°`）、19 条锚点、5 条接触与 73 条中点树（首条 `太阳
+  水星/天王星 刑相 中点 148.476° 盘位 58.476° 分离 90.446° 容许
+  0.446°`），启动到读取约 8.13 秒。见
+  [ADR-0398](docs/adr/0398-app-extended-dial90-midpoint-tree-view-lap-state.md)。
 - **应用 45°/22.5°折叠盘视图及 LAP 语义状态（2026-12-28，已实现）**：缺口
   第 21 域“中点”已有 45°/22.5°折叠盘领域 API（ADR-0210）而未接入应用
   视图或 LAP。本轮沿用只读语义接入做法：新增 `WesternFoldedDialViewModel`

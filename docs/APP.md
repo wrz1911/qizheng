@@ -2390,6 +2390,18 @@ X° 分离 X° 容许 X°`）文本；`summary` 如 `45°折叠盘 12 锚点 · 
 以 45°盘写入 `WesternViewModel::folded_dial`，只供只读 LAP 语义状态与
 测试使用，不改变页面、盘种或布局；不含 90°盘、扩展折叠盘、360°/其他
 模数、对点独立相位、中点与中点相位或页面；
+`make_western_extended_dial90_view_model(chart, options)` 以默认
+`Dial90Options`（`orb_deg=1.0`）调用 `dial90_extended(chart, options)`，
+经 `extended_midpoint_anchor_name`、`aspect_name` 生成 19 锚点盘位
+（`锚点 黄经 X° 盘位 Y°`）、硬相位接触（`锚点 相位名 锚点 分离 X° 容许
+X°`）与中点树图像（`焦点 中点对 相位名 中点 X° 盘位 Y° 分离 X° 容许
+Y°`）文本；`summary` 如 `扩展 90°盘 19 锚点 · 5 接触 · 73 图像 · 容许
+1.000°`，`entries` 按 `ExtendedMidpointAnchor` 枚举序共 19 条，
+`entries_text`、`contacts_text` 与 `midpoint_tree_text` 均以 ` · `
+连接；主程序在本命视图初始与每次重建后写入
+`WesternViewModel::extended_dial90`，只供只读 LAP 语义状态与测试使用，
+不改变页面、盘种或布局；不含 12 锚点 90°盘、45°/22.5°折叠盘、扩展
+折叠盘或页面；
 `make_western_zodiacal_releasing_view_model` 以固定 211 年（一完整 L1
 循环）调用 `zodiacal_releasing_from_chart`，默认从福点起运（可显式传
 精神点），求目标时刻命中的 L1..L4 链与前 12 个 L1 周期；`summary` 如
@@ -3066,6 +3078,16 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   `state.folded_dial_list`（12 条）、`state.folded_dial_contacts`（3 条）
   与 `state.folded_dial_midpoint_tree`（37 条，首条 `太阳 水星/天王星
   精确 90.000° 中点 148.476° 盘位 13.476° 分离 90.446° 容许 0.446°`）；
+- 同一测试独立调用 `dial90_extended(chart)` 核对扩展 90°盘视图：按
+  `extended_midpoint_anchor_name`、`aspect_name` 与三位小数逐条拼期望，
+  比较 `entries`、`entries_text`、`contacts`、`contacts_text`、
+  `midpoint_tree`、`midpoint_tree_text` 与 `summary`；以 `orb_deg=2.0`
+  核对摘要的容许度与条数；负容许度与上升黄经 NaN 返回错误；真实 LAP
+  读取 `state.extended_dial90`（`扩展 90°盘 19 锚点 · 5 接触 · 73 图像
+  · 容许 1.000°`）、`state.extended_dial90_list`（19 条）、
+  `state.extended_dial90_contacts`（5 条）与
+  `state.extended_dial90_midpoint_tree`（73 条，首条 `太阳 水星/天王星
+  刑相 中点 148.476° 盘位 58.476° 分离 90.446° 容许 0.446°`）；
 - 同一测试核对黄道释放应用视图：出生目标的 `current` 与
   `zodiacal_releasing_from_chart` 周期树独立遍历结果逐层一致（含 LB/
   角宫/峰值字段）、`summary` 与 12 个 L1 表独立拼装一致；1 年目标
