@@ -22279,6 +22279,264 @@ int main() {
     {
         using qizheng::Body;
         using qizheng::GeoLocation;
+        using qizheng::western::AstrocartographyOptions;
+        const qizheng::western::ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            GeoLocation{0.0, 0.0}};
+        qizheng::western::Chart chart{
+            request,
+            qizheng::EarthOrientation{0.0, 100.0,
+                                      23.4392911},
+            qizheng::western::Angles{},
+            qizheng::western::HouseCusps{},
+            {},
+            {}};
+        for (std::size_t index = 0;
+             index < qizheng::western::kBodyCount;
+             ++index) {
+            chart.bodies[index].body =
+                qizheng::western::kBodyOrder[index];
+            chart.bodies[index].ecliptic
+                .longitude_deg = 0.0;
+            chart.bodies[index].ecliptic
+                .latitude_deg = 0.0;
+        }
+        const auto check =
+            [&failures](bool condition,
+                        const char* message) {
+                if (!condition) {
+                    std::fprintf(stderr, "%s\n", message);
+                    ++failures;
+                }
+            };
+        const auto lines =
+            qizheng::western::astrocartography(chart);
+        check(lines && lines->lines.size() == 40,
+              "astrocartography proximities base lines "
+              "mismatch");
+        if (lines) {
+            const double mc =
+                lines->bodies[0].midheaven_longitude_deg;
+            check(near_abs(mc, -100.0, 1e-9),
+                  "astrocartography proximities base MC "
+                  "mismatch");
+            const std::vector<GeoLocation> empty_places;
+            const auto empty =
+                qizheng::western::
+                    astrocartography_proximities(
+                        chart, empty_places);
+            check(empty && empty->places.empty() &&
+                      empty->line_count == 40,
+                  "astrocartography proximities empty "
+                  "mismatch");
+
+            const std::vector<GeoLocation> on_line_places = {
+                GeoLocation{35.0, mc}};
+            const auto on_line =
+                qizheng::western::
+                    astrocartography_proximities(
+                        chart, on_line_places);
+            if (!on_line) {
+                std::fprintf(
+                    stderr,
+                    "astrocartography proximities on line: "
+                    "%s\n",
+                    on_line.error().c_str());
+                ++failures;
+            } else if (on_line->places.size() == 1) {
+                const auto& place =
+                    on_line->places.front();
+                check(near_abs(
+                          place.location.latitude_deg,
+                          35.0, 0.0) &&
+                          near_abs(
+                              place.location
+                                  .longitude_deg,
+                              mc, 0.0),
+                      "astrocartography proximities location "
+                      "echo mismatch");
+                check(place.distance_deg < 1e-9 &&
+                          place.line_index == 0 &&
+                          place.kind ==
+                              qizheng::western::
+                                  AstrocartographyLineKind::
+                                      Midheaven &&
+                          place.body == Body::Sun,
+                      "astrocartography proximities on line "
+                      "mismatch");
+                check(near_abs(
+                          place.nearest_point
+                              .latitude_deg,
+                          35.0, 1e-9) &&
+                          near_angle(
+                              place.nearest_point
+                                  .longitude_deg,
+                              mc, 1e-9) &&
+                          place.nearest_point
+                                  .longitude_deg >
+                              -180.0 &&
+                          place.nearest_point
+                                  .longitude_deg <=
+                              180.0 &&
+                          place.segment_index <
+                              lines->lines[0]
+                                  .points.size(),
+                      "astrocartography proximities nearest "
+                      "point mismatch");
+            } else {
+                std::puts(
+                    "astrocartography proximities on line "
+                    "place count mismatch");
+                ++failures;
+            }
+
+            const std::vector<GeoLocation>
+                equator_places = {
+                    GeoLocation{0.0, mc + 1.0}};
+            const auto equator =
+                qizheng::western::
+                    astrocartography_proximities(
+                        chart, equator_places);
+            check(equator &&
+                      equator->places.size() == 1 &&
+                      near_abs(
+                          equator->places.front()
+                              .distance_deg,
+                          1.0, 1e-9) &&
+                      equator->places.front()
+                              .line_index == 0,
+                  "astrocartography proximities equator "
+                  "offset mismatch");
+            const std::vector<GeoLocation>
+                high_places = {
+                    GeoLocation{60.0, mc + 1.0}};
+            const double expected_high =
+                std::asin(
+                    std::cos(60.0 * std::numbers::pi /
+                             180.0) *
+                    std::sin(1.0 * std::numbers::pi /
+                             180.0)) *
+                180.0 / std::numbers::pi;
+            const auto high =
+                qizheng::western::
+                    astrocartography_proximities(
+                        chart, high_places);
+            check(high &&
+                      high->places.size() == 1 &&
+                      near_abs(
+                          high->places.front()
+                              .distance_deg,
+                          expected_high, 1e-9),
+                  "astrocartography proximities high "
+                  "latitude mismatch");
+
+            const std::vector<GeoLocation> multiple = {
+                GeoLocation{35.0, mc},
+                GeoLocation{0.0, mc + 1.0}};
+            const auto multiple_result =
+                qizheng::western::
+                    astrocartography_proximities(
+                        chart, multiple);
+            check(multiple_result &&
+                      multiple_result->places.size() == 2 &&
+                      multiple_result->places[0]
+                              .distance_deg < 1e-9 &&
+                      near_abs(
+                          multiple_result->places[1]
+                              .distance_deg,
+                          1.0, 1e-9) &&
+                      near_abs(
+                          multiple_result->places[0]
+                              .location.latitude_deg,
+                          35.0, 0.0) &&
+                      near_abs(
+                          multiple_result->places[1]
+                              .location.latitude_deg,
+                          0.0, 0.0),
+                  "astrocartography proximities multiple "
+                  "place order mismatch");
+        }
+
+        const auto empty_places =
+            std::vector<GeoLocation>{};
+        failures += expect_error(
+            "astrocartography proximities north pole",
+            qizheng::western::
+                astrocartography_proximities(
+                    chart,
+                    std::vector<GeoLocation>{
+                        GeoLocation{90.0, 0.0}}));
+        failures += expect_error(
+            "astrocartography proximities south pole",
+            qizheng::western::
+                astrocartography_proximities(
+                    chart,
+                    std::vector<GeoLocation>{
+                        GeoLocation{-90.0, 0.0}}));
+        failures += expect_error(
+            "astrocartography proximities non-finite "
+            "latitude",
+            qizheng::western::
+                astrocartography_proximities(
+                    chart,
+                    std::vector<GeoLocation>{
+                        GeoLocation{std::nan(""), 0.0}}));
+        failures += expect_error(
+            "astrocartography proximities non-finite "
+            "longitude",
+            qizheng::western::
+                astrocartography_proximities(
+                    chart,
+                    std::vector<GeoLocation>{
+                        GeoLocation{0.0,
+                                    std::nan("")}}));
+        AstrocartographyOptions bad_year{0.0, 1.0};
+        failures += expect_error(
+            "astrocartography proximities zero max "
+            "latitude",
+            qizheng::western::
+                astrocartography_proximities(
+                    chart, empty_places, bad_year));
+        AstrocartographyOptions bad_step{89.0, 0.0};
+        failures += expect_error(
+            "astrocartography proximities zero step",
+            qizheng::western::
+                astrocartography_proximities(
+                    chart, empty_places, bad_step));
+        auto missing_body = chart;
+        missing_body.bodies[3].body = Body::Sun;
+        failures += expect_error(
+            "astrocartography proximities missing body "
+            "with empty places",
+            qizheng::western::
+                astrocartography_proximities(
+                    missing_body, empty_places));
+        auto non_finite_gast = chart;
+        non_finite_gast.orientation.gast_deg =
+            std::nan("");
+        failures += expect_error(
+            "astrocartography proximities non-finite GAST",
+            qizheng::western::
+                astrocartography_proximities(
+                    non_finite_gast, empty_places));
+
+        auto polar = chart;
+        polar.bodies[1].ecliptic.latitude_deg = 90.0;
+        const std::vector<GeoLocation> polar_places = {
+            GeoLocation{0.0, -100.0}};
+        const auto polar_result =
+            qizheng::western::astrocartography_proximities(
+                polar, polar_places);
+        check(polar_result &&
+                  polar_result->line_count == 40 &&
+                  polar_result->places.size() == 1,
+              "astrocartography proximities polar body "
+              "mismatch");
+    }
+
+    {
+        using qizheng::Body;
+        using qizheng::GeoLocation;
         using qizheng::western::LocalSpaceOptions;
         constexpr std::size_t kPointCount =
             qizheng::western::kBodyCount;

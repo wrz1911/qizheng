@@ -599,6 +599,17 @@ ctest --test-dir build-app --output-on-failure
   不调用星历、不修改 `Chart`、既有相位表、盘种、界面或 LAP；不包含
   城市沿线、Parans、地方空间线、地图投影或页面；见
   [ADR-0201](docs/adr/0201-western-astrocartography-lines.md)；
+- 已实现地理线地点最近距离：新增 `AstrocartographyProximity`、
+  `AstrocartographyProximitySet` 与
+  `astrocartography_proximities(chart, places, options)`；对调用方
+  提供的 `GeoLocation` 列表，在 `astrocartography` 生成的固定 40 条
+  采样线（空线跳过、单点线按点）上以单位向量投影求点到球面短弧的
+  最近点，返回距离、最近点、星体/角点、`line_index` 与 `segment_index`；
+  并列保留 `lines` 顺序先者；地点纬度须在 `(-90, 90)`、经度有限，
+  空列表仍校验 `chart`/`options`；不读取城市名、不导入城市库、不做
+  地图投影，不调用星历、不修改 `Chart`、既有占星地理线/地方空间线/
+  Parans、盘种、界面或 LAP；桩与真实 DE440s 测试；见
+  [ADR-0253](docs/adr/0253-western-astrocartography-place-proximities.md)；
 - 已实现西洋地方空间线：新增 `LocalSpaceOptions`、`LocalSpaceLine`、
   `LocalSpaceSet` 与 `local_space_lines`；由十曜视黄经/黄纬与真黄赤
   交角求日期真赤道 RA/δ，以 GAST 与出生地点求方位角/高度，再沿方位角
@@ -1715,8 +1726,9 @@ ctest --test-dir build-app --output-on-failure
   步长 1°，固定 40 条线；地方空间线另由 ADR-0213 提供十曜在出生地的
   方位/高度与球面大圆；本命时刻 Parans 角线交点另由 ADR-0214 提供；
   不读取宫头、上升/中天、速度与相位，不调用星历、不修改 `Chart`；
-  尚未接入盘面或 LAP，仍不含城市沿线、与经度无关的 Parans 纬度带、
-  地图投影或页面；
+  地点到地理线的最近距离另由 ADR-0253 的
+  `astrocartography_proximities` 提供；尚未接入盘面或 LAP，仍不含
+  城市库/名称、与经度无关的 Parans 纬度带、地图投影或页面；
 - 西洋主限已有独立领域 API（ADR-0202）：十曜至中天/天底/上升/下降的
   in-mundo 直接/逆向弧；按 RA/δ、斜升差、OA/OD 求四角点弧，默认
   1°/年（Ptolemy 键）并可用 Naibod 或自定义速率，`year_days` 默认
@@ -2036,6 +2048,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋地理线地点最近距离（2026-12-27，已实现）**：
+  缺口第 23 域记录占星地理线已有固定 40 条线、地方空间线与 Parans，
+  但“城市沿线”未实现。公开占星地理图的常见用法是把行星四线叠在地图
+  上查看城市或地点相对线的位置；本领域库不读取城市名称，也不导入城市
+  数据。本轮新增 `AstrocartographyProximity`、
+  `AstrocartographyProximitySet` 与 `astrocartography_proximities`，
+  以调用方 `GeoLocation` 列表为输入，对 `astrocartography` 的采样
+  折线用单位向量投影求点到球面短弧的最近点，返回距离、最近点、星体/
+  角点、线与段下标；空线跳过、单点线按点、并列取先。不导入城市库、
+  不做地图投影。桩测试以十曜全 0°盘核对 MC 经度与 0°/1°/0.5° 距离；
+  真实 DE440s 取线中点和 MC 线偏移 1° 地点核对。决定见
+  [ADR-0253](docs/adr/0253-western-astrocartography-place-proximities.md)。
+  三套构建零警告、CTest（18/18、19/19、19/19）与应用 LAP 启动/输入
+  面板冒烟通过；此前 29 条临时 LAP 脚本在重启后已被清理，本轮未逐条
+  重跑；本轮未改动应用代码，界面与截图未改动；本地 Markdown 链接无
+  缺失。
 - **西洋扩展中点与中点相位（2026-12-27，已实现）**：
   ADR-0250 补齐 12 锚点 66 个中点两两五主相位，但 19 锚点扩展中点之间
   的相位仍缺；ADR-0245 已把七赫尔墨斯点接入扩展中点表、扩展中点相位、
@@ -6706,4 +6734,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0250](docs/adr/0250-western-midpoint-to-midpoint-aspects.md)
 - [ADR-0251](docs/adr/0251-western-firdaria-node-subperiods.md)
 - [ADR-0252](docs/adr/0252-western-extended-midpoint-to-midpoint-aspects.md)
+- [ADR-0253](docs/adr/0253-western-astrocartography-place-proximities.md)
 - [NOTICE.md](NOTICE.md)

@@ -1181,6 +1181,104 @@ int main() {
                                 "western astrocartography mismatch");
                             ++failures;
                         }
+                        {
+                            std::vector<qizheng::GeoLocation>
+                                places;
+                            for (const std::size_t line_index :
+                                 {std::size_t{0},
+                                  std::size_t{10},
+                                  std::size_t{20},
+                                  std::size_t{30}}) {
+                                const auto& line =
+                                    astro->lines[line_index];
+                                if (line.points.empty()) {
+                                    continue;
+                                }
+                                places.push_back(
+                                    line.points[line.points
+                                                   .size() /
+                                               2]);
+                            }
+                            double mc_plus_one =
+                                astro->bodies[0]
+                                    .midheaven_longitude_deg +
+                                1.0;
+                            if (mc_plus_one > 180.0) {
+                                mc_plus_one -= 360.0;
+                            }
+                            places.push_back(
+                                qizheng::GeoLocation{
+                                    0.0, mc_plus_one});
+                            const auto proximities =
+                                qizheng::western::
+                                    astrocartography_proximities(
+                                        *natal, places);
+                            bool valid =
+                                proximities &&
+                                proximities->line_count == 40 &&
+                                proximities->places.size() ==
+                                    places.size();
+                            if (valid) {
+                                for (std::size_t index = 0;
+                                     index < places.size();
+                                     ++index) {
+                                    const auto& place =
+                                        proximities
+                                            ->places[index];
+                                    if (place.line_index >=
+                                            astro->lines.size() ||
+                                        place.nearest_point
+                                                .longitude_deg <=
+                                            -180.0 ||
+                                        place.nearest_point
+                                                .longitude_deg >
+                                            180.0 ||
+                                        !(place.distance_deg >=
+                                          0.0) ||
+                                        place.distance_deg >
+                                            180.0) {
+                                        valid = false;
+                                        continue;
+                                    }
+                                    const bool is_offset =
+                                        index + 1 ==
+                                        places.size();
+                                    if (!is_offset) {
+                                        if (place.distance_deg >
+                                                1e-9 ||
+                                            !near(
+                                                place
+                                                    .nearest_point
+                                                    .latitude_deg,
+                                                places[index]
+                                                    .latitude_deg,
+                                                1e-6) ||
+                                            !near(
+                                                std::remainder(
+                                                    place
+                                                            .nearest_point
+                                                            .longitude_deg -
+                                                        places[index]
+                                                            .longitude_deg,
+                                                    360.0),
+                                                0.0,
+                                                1e-6)) {
+                                            valid = false;
+                                        }
+                                    } else if (
+                                        place.distance_deg >
+                                        1.0 + 1e-9) {
+                                        valid = false;
+                                    }
+                                }
+                            }
+                            if (!valid) {
+                                std::puts(
+                                    "western astrocartography "
+                                    "proximities mismatch");
+                                ++failures;
+                            }
+                        }
                     }
                 }
                 {

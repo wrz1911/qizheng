@@ -4293,6 +4293,49 @@ astrocartography(
     const Chart& chart,
     const AstrocartographyOptions& options = {});
 
+/// 一个地点到最近占星地理线的球面结果。
+///
+/// `location` 保留输入地点；`distance_deg` 是地点到该线采样折线的
+/// 最小球面角距（度，[0, 180]）；`nearest_point` 是该最近点，纬度在
+/// `[-90, 90]`、经度在 `(-180, 180]`；`body` 与 `kind` 是最近线的星体
+/// 与角点类型；`line_index` 是 `AstrocartographySet::lines` 的下标，
+/// `segment_index` 是最近点所在 `points` 采样段的下标（单点线为 0）。
+struct AstrocartographyProximity {
+    GeoLocation location{};
+    double distance_deg = 0.0;
+    Body body = Body::Sun;
+    AstrocartographyLineKind kind =
+        AstrocartographyLineKind::Midheaven;
+    GeoLocation nearest_point{};
+    std::size_t line_index = 0;
+    std::size_t segment_index = 0;
+};
+
+/// 地点到最近占星地理线的结果集合；`places` 与输入地点顺序相同，
+/// `line_count` 是 `astrocartography` 生成的线条目数（含无采样点的
+/// 极轴上升/下降线）。
+struct AstrocartographyProximitySet {
+    std::size_t line_count = 0;
+    std::vector<AstrocartographyProximity> places;
+};
+
+/// 求每个输入地点到最近占星地理线的球面距离与最近点。
+///
+/// 地理线由 `astrocartography(chart, options)` 生成（同一选项与默认
+/// 采样）；对每个地点在全部非空地理线的采样折线上求点到球面短弧的
+/// 最近点，取距离最小的一条线。单点线按该点计算，空线跳过；并列时
+/// 保留 `lines` 顺序中先出现的线（以及先出现的采样段）。需要地点纬度
+/// 有限且在 `(-90, 90)` 内、经度有限；`places` 为空时返回空结果（仍
+/// 校验 `chart` 与 `options`）；`astrocartography` 的错误原样传播。
+/// 不读取城市名、不导入城市库、不做地图投影，不调用星历、不修改
+/// `Chart`、既有占星地理线、地方空间线或盘种/界面/LAP。见
+/// [ADR-0253](../../docs/adr/0253-western-astrocartography-place-proximities.md)。
+[[nodiscard]] std::expected<AstrocartographyProximitySet, std::string>
+astrocartography_proximities(
+    const Chart& chart,
+    const std::vector<GeoLocation>& places,
+    const AstrocartographyOptions& options = {});
+
 /// 地方空间线采样选项。
 ///
 /// `line_length_deg` 是沿大圆从出生地向初始方位角前进的球面弧长，须有限

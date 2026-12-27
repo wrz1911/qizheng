@@ -12496,6 +12496,240 @@ astrocartography(const Chart& chart,
     return result;
 }
 
+std::expected<AstrocartographyProximitySet, std::string>
+astrocartography_proximities(
+    const Chart& chart,
+    const std::vector<GeoLocation>& places,
+    const AstrocartographyOptions& options) {
+    for (const GeoLocation& place : places) {
+        if (!std::isfinite(place.latitude_deg) ||
+            !std::isfinite(place.longitude_deg)) {
+            return std::unexpected(
+                "astrocartography proximities require finite "
+                "place latitude and longitude");
+        }
+        if (!valid_latitude(place.latitude_deg)) {
+            return std::unexpected(
+                "astrocartography proximities require place "
+                "latitude in (-90, 90) degrees");
+        }
+    }
+    const auto set = astrocartography(chart, options);
+    if (!set) {
+        return std::unexpected(set.error());
+    }
+    if (places.empty()) {
+        AstrocartographyProximitySet result;
+        result.line_count = set->lines.size();
+        return result;
+    }
+
+    struct UnitVector {
+        double x = 0.0;
+        double y = 0.0;
+        double z = 0.0;
+    };
+    const auto unit_from_geo =
+        [](const GeoLocation& location) -> UnitVector {
+        const double latitude =
+            location.latitude_deg * kPi / 180.0;
+        const double longitude =
+            location.longitude_deg * kPi / 180.0;
+        const double cos_latitude = std::cos(latitude);
+        return UnitVector{
+            cos_latitude * std::cos(longitude),
+            cos_latitude * std::sin(longitude),
+            std::sin(latitude)};
+    };
+    const auto angle_deg =
+        [](const UnitVector& first,
+           const UnitVector& second) -> double {
+        const double cx =
+            first.y * second.z - first.z * second.y;
+        const double cy =
+            first.z * second.x - first.x * second.z;
+        const double cz =
+            first.x * second.y - first.y * second.x;
+        const double dot =
+            first.x * second.x +
+            first.y * second.y +
+            first.z * second.z;
+        return std::atan2(
+                   std::sqrt(cx * cx + cy * cy + cz * cz),
+                   dot) *
+               180.0 / kPi;
+    };
+    const auto geo_from_unit =
+        [](const UnitVector& value) -> GeoLocation {
+        const double latitude = std::atan2(
+            value.z,
+            std::sqrt(value.x * value.x +
+                      value.y * value.y));
+        double longitude = std::atan2(value.y, value.x);
+        longitude = normalize_degrees(
+            longitude * 180.0 / kPi);
+        if (longitude > 180.0) {
+            longitude -= 360.0;
+        }
+        return GeoLocation{
+            latitude * 180.0 / kPi, longitude};
+    };
+    struct ArcNearest {
+        double distance_deg = 0.0;
+        GeoLocation point{};
+    };
+    const auto nearest_on_arc =
+        [&](const UnitVector& point,
+            const UnitVector& first,
+            const UnitVector& second) -> ArcNearest {
+        const double span = angle_deg(first, second);
+        if (span <= 1e-12) {
+            return ArcNearest{
+                angle_deg(point, first),
+                geo_from_unit(first)};
+        }
+        UnitVector normal{
+            first.y * second.z - first.z * second.y,
+            first.z * second.x - first.x * second.z,
+            first.x * second.y - first.y * second.x};
+        const double normal_length = std::sqrt(
+            normal.x * normal.x + normal.y * normal.y +
+            normal.z * normal.z);
+        if (normal_length <= 1e-15) {
+            const double first_distance =
+                angle_deg(point, first);
+            const double second_distance =
+                angle_deg(point, second);
+            return first_distance <= second_distance
+                       ? ArcNearest{
+                             first_distance,
+                             geo_from_unit(first)}
+                       : ArcNearest{
+                             second_distance,
+                             geo_from_unit(second)};
+        }
+        normal.x /= normal_length;
+        normal.y /= normal_length;
+        normal.z /= normal_length;
+        const double normal_component =
+            point.x * normal.x + point.y * normal.y +
+            point.z * normal.z;
+        UnitVector projected{
+            point.x - normal_component * normal.x,
+            point.y - normal_component * normal.y,
+            point.z - normal_component * normal.z};
+        const double projected_length = std::sqrt(
+            projected.x * projected.x +
+            projected.y * projected.y +
+            projected.z * projected.z);
+        if (projected_length <= 1e-15) {
+            const double first_distance =
+                angle_deg(point, first);
+            const double second_distance =
+                angle_deg(point, second);
+            return first_distance <= second_distance
+                       ? ArcNearest{
+                             first_distance,
+                             geo_from_unit(first)}
+                       : ArcNearest{
+                             second_distance,
+                             geo_from_unit(second)};
+        }
+        projected.x /= projected_length;
+        projected.y /= projected_length;
+        projected.z /= projected_length;
+        if (std::abs(
+                angle_deg(first, projected) +
+                    angle_deg(projected, second) -
+                span) <= 1e-9) {
+            return ArcNearest{
+                angle_deg(point, projected),
+                geo_from_unit(projected)};
+        }
+        const double first_distance =
+            angle_deg(point, first);
+        const double second_distance =
+            angle_deg(point, second);
+        return first_distance <= second_distance
+                   ? ArcNearest{
+                         first_distance,
+                         geo_from_unit(first)}
+                   : ArcNearest{
+                         second_distance,
+                         geo_from_unit(second)};
+    };
+
+    AstrocartographyProximitySet result;
+    result.line_count = set->lines.size();
+    result.places.reserve(places.size());
+    for (const GeoLocation& place : places) {
+        const UnitVector point = unit_from_geo(place);
+        bool found = false;
+        double best_distance = 0.0;
+        AstrocartographyProximity best;
+        best.location = place;
+        for (std::size_t line_index = 0;
+             line_index < set->lines.size();
+             ++line_index) {
+            const AstrocartographyLine& line =
+                set->lines[line_index];
+            if (line.points.empty()) {
+                continue;
+            }
+            if (line.points.size() == 1) {
+                const ArcNearest nearest{
+                    angle_deg(
+                        point,
+                        unit_from_geo(
+                            line.points.front())),
+                    line.points.front()};
+                if (!found ||
+                    nearest.distance_deg < best_distance) {
+                    found = true;
+                    best_distance = nearest.distance_deg;
+                    best.distance_deg =
+                        nearest.distance_deg;
+                    best.body = line.body;
+                    best.kind = line.kind;
+                    best.nearest_point = nearest.point;
+                    best.line_index = line_index;
+                    best.segment_index = 0;
+                }
+                continue;
+            }
+            for (std::size_t segment = 0;
+                 segment + 1 < line.points.size();
+                 ++segment) {
+                const ArcNearest nearest = nearest_on_arc(
+                    point,
+                    unit_from_geo(
+                        line.points[segment]),
+                    unit_from_geo(
+                        line.points[segment + 1]));
+                if (!found ||
+                    nearest.distance_deg < best_distance) {
+                    found = true;
+                    best_distance = nearest.distance_deg;
+                    best.distance_deg =
+                        nearest.distance_deg;
+                    best.body = line.body;
+                    best.kind = line.kind;
+                    best.nearest_point = nearest.point;
+                    best.line_index = line_index;
+                    best.segment_index = segment;
+                }
+            }
+        }
+        if (!found) {
+            return std::unexpected(
+                "astrocartography proximities require at "
+                "least one non-empty line");
+        }
+        result.places.push_back(best);
+    }
+    return result;
+}
+
 namespace {
 
 constexpr std::size_t kMaxLocalSpaceSamples = 20000;

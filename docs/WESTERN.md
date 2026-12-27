@@ -2428,9 +2428,34 @@ location, options)` 位于 `qizheng_ephemeris`：
 - 只读取十曜齐全的黄经、黄纬与 `Chart::orientation` 的 GAST、真黄赤
   交角；不要求宫头、本命上升/中天、地点、速度或相位，不读取 GMST、
   不调用星历、不修改 `Chart`。地方空间线由下方 `local_space_lines`
-  单独提供，本命时刻 Parans 由下方 `parans` 单独提供；不包含城市沿线、
-  地图投影、恒星/虚点/中点地理线、解释文本或页面/LAP。见
+  单独提供，本命时刻 Parans 由下方 `parans` 单独提供；本函数不包含
+  城市沿线（另由下方 `astrocartography_proximities` 提供地点到线的
+  最近距离）、地图投影、恒星/虚点/中点地理线、解释文本或页面/LAP。见
   [ADR-0201](adr/0201-western-astrocartography-lines.md)。
+
+### 地理线地点最近距离（Astrocartography Place Proximities）
+
+`western::astrocartography_proximities(chart, places, options)` 对调用方
+给出的地点坐标列表，求每个地点到最近占星地理线的球面距离与最近点：
+
+- 地理线按 `astrocartography(chart, options)` 生成（同选项、同采样，
+  固定 40 条线，含极轴星体的空上升/下降线）；`places` 是
+  `GeoLocation` 列表，与结果 `places` 同序；
+- `AstrocartographyProximity` 保存输入地点、`distance_deg`（球面角距，
+  `[0, 180]`）、最近线的 `body` 与 `kind`、`nearest_point`（纬度
+  `[-90, 90]`、经度 `(-180, 180]`）、`line_index`（`lines` 下标）与
+  `segment_index`（最近点所在采样段下标；单点线为 0）；
+- 对每个地点在全部非空线的相邻采样点折线上，用单位向量投影到大圆并
+  判断是否落在短弧内来求最近点（弧外取端点较小距离），取全部线与段中
+  最小距离；单点线按该点计算，空线跳过；并列时保留 `lines` 顺序中先
+  出现的线，再保留先出现的采样段；
+- 地点纬度须有限且在 `(-90, 90)` 内、经度须有限；`places` 为空时仍
+  校验 `chart` 与 `options` 并返回空结果；`astrocartography` 的错误原样
+  传播；
+- 不读取城市名、不导入城市库、不做地图投影，不调用星历、不修改
+  `Chart`、既有占星地理线、地方空间线、Parans、盘种、界面或 LAP；不含
+  阈值筛选、恒星/虚点/中点地理线或解析曲线最近点。见
+  [ADR-0253](adr/0253-western-astrocartography-place-proximities.md)。
 
 ### 地方空间线（Local Space Lines）
 
@@ -3130,6 +3155,17 @@ const qizheng::western::Chart marks_a =
   - 真实 DE440s 核对默认 40 条线、RA/δ 与既有赤纬结果一致、经度范围、
     纬度单调性、极圈/采样端点；每条线最接近赤道的采样点用 provider
     独立重算的时角和高度满足中天/天底或上升/下降条件。
+- 地理线地点最近距离（ADR-0253）：
+  - 桩盘十曜全部黄经 0°/黄纬 0°、GAST 100°、真黄赤交角 23.4392911°：
+    太阳 MC 经度 −100°；空地点列表 `line_count` 为 40；
+  - 地点 (35°, −100°) 距离 0、线下标 0、类型中天、星体太阳、最近点
+    (35°, −100°)；赤道地点 (0°, −99°) 距离 1°，纬度 60° 的
+    (60°, −99°) 距离为 `asin(cos 60° × sin 1°)`；多地点结果保持输入
+    顺序；
+  - 错误路径覆盖南北极、非有限经纬度、非法选项、缺曜、非有限 GAST 与
+    空列表仍校验；极轴月亮使两条 AC/DC 线为空时仍成功并跳过空线；
+  - 真实 DE440s 取太阳四条线中点作为地点核对距离约 0 且最近点重合，
+    再取赤道地点（太阳 MC 经度 + 1°）核对距离不超过 1°。
 - 地方空间线（ADR-0213）：
   - 桩盘以出生纬度 40°、经度 0°、GAST 90° 核对正西/正东/天球北极/
     天顶/天底的方位与高度，以及十曜赤道坐标与独立球面三角计算；
@@ -4293,8 +4329,10 @@ const qizheng::western::Chart marks_a =
   截断，默认纬度上限 89°、步长 1°，输出 40 条线；地方空间线另由
   ADR-0213 提供十曜的出生地方位/高度与球面大圆（默认整圈 360°）；
   本命时刻 Parans 角线交点另由 ADR-0214 提供（默认纬度上限 89°）；
-  尚未接入盘面或 LAP；仍不包含城市沿线、地图投影、与经度无关的 Parans
-  纬度带/出生地筛选、恒星/虚点/中点地理线或时区/地形/折射修正；
+  地点到地理线的最近球面距离与最近点由 ADR-0253 提供（调用方地点
+  坐标列表，固定 40 条线采样折线）；尚未接入盘面或 LAP；仍不包含
+  城市库/名称、地图投影、与经度无关的 Parans 纬度带/出生地筛选、
+  恒星/虚点/中点地理线或时区/地形/折射修正；
 - 主限已有独立领域 API（ADR-0202）：十曜至中天/天底/上升/下降的
   in-mundo 直接/逆向弧，默认 1°/年（Ptolemy 键）并可用 Naibod 或自定义
   速率；尚未接入盘面或 LAP；不包含行星至行星主限、黄道投影/恒星黄道
@@ -4369,7 +4407,7 @@ const qizheng::western::Chart marks_a =
   [Sunrise equation](https://en.wikipedia.org/wiki/Sunrise_equation) 与
   [Hour angle](https://en.wikipedia.org/wiki/Hour_angle)；本仓库只按公开
   定义与自身地球定向口径自行实现，不复制软件代码、城市表、地图投影或
-  资源；
+  资源；地点到地理线的最近距离另按公开球面几何自行实现（ADR-0253）；
 - 地方空间线的方位角（真北顺时针）、高度角与经过出生地的大圆说明参考
   [Locational astrology](https://en.wikipedia.org/wiki/Locational_astrology)
   与
