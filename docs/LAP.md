@@ -300,6 +300,8 @@ host 的 grant 提供：
 | `state.light_collections` | 收集光线（`收集者 收集 第一星 相位（角距）/ 第二星 相位（角距）`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.hayz` | 宗派半球与 hayz 摘要（`昼盘/夜盘 · halb N · hayz M`）；视图不可用时为空 |
 | `state.hayz_list` | 七古典行星 halb/hayz（`星体 宗派 性别 星座 高度 …° 地平线上/下 halb/非halb hayz/非hayz`，水星为 `不判`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.planetary_phases` | 行星黄经相位摘要（`太阳 黄经 …° · 5 曜 · 东出 N · 西入 M · 未定 K`）；视图不可用时为空 |
+| `state.planetary_phases_list` | 五颗行星黄经相位（`星体 东出/西入/未定 黄经 …° 顺行角距 …°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.planetary_hours` | 太阳出没与行星时摘要（地点、日出/日落/下一次日出/上中天 UT1、星期与日主、当前行星时）；视图不可用时为空 |
 | `state.planetary_hours_list` | 24 行星时（`第01时 昼 木星 …–… UT1`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.lunar_phases` | 月相时刻摘要（`窗口 UT1 起–止 UT1 · N 条月相时刻`）；视图不可用时为空 |
@@ -671,6 +673,14 @@ node_model)`（默认 `NodeModel::TrueNode`），生成 6 个日月虚点的名�
 （首条 `太阳 昼生 阳 天蝎 高度 -69.781° 地平线下 halb 非hayz`，水星
 为 `水星 共 中性 天蝎 高度 -70.534° 地平线下 不判`）。只读；本命视图
 缺失或计算失败时为空；不改变页面、盘种或视觉。
+
+`state.planetary_phases` 对应应用行星黄经相位（oriental/occidental）
+语义视图：调用 `planetary_phases(chart)`，生成水星、金星、火星、木星、
+土星相对太阳的东出/西入/未定相位、归一黄经与顺行角距文本。摘要如
+`太阳 黄经 238.922° · 5 曜 · 东出 3 · 西入 2 · 未定 0`；
+`state.planetary_phases_list` 为 5 条（首条 `水星 东出 黄经 237.485°
+顺行角距 1.437°`）。只读；本命视图缺失或计算失败时为空；不改变页面、
+盘种或视觉。
 
 `state.planetary_hours` 对应应用太阳出没与 24 行星时语义视图：以默认
 `SolarTimesOptions`（日出/日落高度 -0.8333°）调用 `solar_day_times`，

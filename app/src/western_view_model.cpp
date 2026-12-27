@@ -3736,6 +3736,63 @@ make_western_hayz_view_model(
     return view;
 }
 
+std::expected<WesternPlanetaryPhaseViewModel, std::string>
+make_western_planetary_phase_view_model(
+    const western::Chart& chart) {
+    const auto set = western::planetary_phases(chart);
+    if (!set) {
+        return std::unexpected(
+            "planetary phase view: " + set.error());
+    }
+    const auto body_text =
+        [](Body body) -> std::string {
+            const auto found = std::find(
+                western::kBodyOrder.begin(),
+                western::kBodyOrder.end(), body);
+            if (found == western::kBodyOrder.end()) {
+                return {};
+            }
+            return std::string{
+                kBodyNames[static_cast<std::size_t>(
+                    found - western::kBodyOrder.begin())]};
+        };
+    WesternPlanetaryPhaseViewModel view;
+    std::array<std::size_t, 3> counts{};
+    view.bodies.reserve(set->bodies.size());
+    for (const auto& item : set->bodies) {
+        const auto kind_index =
+            static_cast<std::size_t>(item.kind);
+        if (kind_index < counts.size()) {
+            ++counts[kind_index];
+        }
+        std::string text{body_text(item.body)};
+        text += ' ';
+        text += western::planetary_phase_kind_name(
+            item.kind);
+        text += " 黄经 " +
+                fixed(item.longitude_deg, 3) +
+                "° 顺行角距 " +
+                fixed(item.forward_separation_deg, 3) +
+                "°";
+        view.bodies.push_back(std::move(text));
+    }
+    view.summary =
+        "太阳 黄经 " +
+        fixed(set->sun_longitude_deg, 3) +
+        "° · 5 曜 · 东出 " +
+        std::to_string(counts[0]) + " · 西入 " +
+        std::to_string(counts[1]) + " · 未定 " +
+        std::to_string(counts[2]);
+    for (std::size_t index = 0;
+         index < view.bodies.size(); ++index) {
+        if (index != 0) {
+            view.bodies_text += " · ";
+        }
+        view.bodies_text += view.bodies[index];
+    }
+    return view;
+}
+
 std::expected<WesternPlanetaryHoursViewModel, std::string>
 make_western_planetary_hours_view_model(
     const EphemerisProvider& provider,

@@ -926,9 +926,10 @@ ctest --test-dir build-app --output-on-failure
   木星、土星，按从行星黄经顺行到太阳黄经的角距分类：`(0,180)` 为
   东出、`(180,360)` 为西入，合/冲 0°/180° 在 1e-12° 容差内记未定；
   返回归一化黄经与顺行角距；不读取速度、黄纬、宫头、角度、地点、
-  相位或地球定向，不调用星历、不修改 `Chart`、盘种、界面或 LAP；
-  不包含太阳、月亮盈亏、外行星、虚点、升落时刻/赤纬、优等/劣等行星
-  吉凶极性/加权或水星有效宗派；桩与真实 DE440s 测试；见
+  相位或地球定向，不调用星历、不修改 `Chart`、盘种或界面；应用行星
+  黄经相位（东出/西入）视图与只读 LAP 语义状态由 ADR-0360 接入（不改变
+  视觉）；不包含太阳、月亮盈亏、外行星、虚点、升落时刻/赤纬、优等/劣等
+  行星吉凶极性/加权或水星有效宗派；桩与真实 DE440s 测试；见
   [ADR-0222](docs/adr/0222-western-planetary-phases.md)；
 - 已实现西洋偶然尊贵基础评分：新增 `AccidentalDignityKind`、
   `AccidentalDignityComponent`、`AccidentalDignity`、
@@ -1688,6 +1689,18 @@ ctest --test-dir build-app --output-on-failure
   `state.hayz_list`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖
   7 条星体/汇总文本与地点纬度 90° 错误；真实 LAP 读取 7 条 halb/hayz；
   见 [ADR-0359](docs/adr/0359-app-hayz-view-lap-state.md)；
+- 已实现应用行星黄经相位（东出/西入）视图及 LAP 语义状态：新增
+  `WesternPlanetaryPhaseViewModel` 与
+  `make_western_planetary_phase_view_model(chart)`
+  （`app/src/western_view_model.hpp/.cpp`），调用
+  `planetary_phases(chart)`，生成水星、金星、火星、木星、土星相对太阳
+  的东出/西入/未定相位、归一黄经与顺行角距文本；`WesternViewModel`
+  追加可选 `planetary_phases`，主程序在本命视图初始与每次重建后填充；
+  LAP 新增只读 `state.planetary_phases` 与
+  `state.planetary_phases_list`；不改变页面、盘种、布局、绘制或截图；
+  app 测试覆盖 5 条星体/汇总文本与太阳黄经 NaN 错误；真实 LAP 读取 5 条
+  行星黄经相位；见
+  [ADR-0360](docs/adr/0360-app-planetary-phase-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3395,7 +3408,9 @@ ctest --test-dir build-app --output-on-failure
   水星中性不判定；应用行星宗派半球与 hayz 视图与只读 LAP 语义状态已由
   ADR-0359 接入，不改变视觉）；行星黄经相位（oriental/occidental）另有独立领域
   API（ADR-0222：按黄经序判定东出/西入，合/冲边界未定，只含水、金、
-  火、木、土）；偶然尊贵基础评分另有独立领域 API（ADR-0223：宫位、
+  火、木、土；应用行星黄经相位（东出/西入）视图与只读 LAP 语义状态
+  已由 ADR-0360 接入，不改变视觉）；偶然尊贵基础评分另有独立领域 API
+  （ADR-0223：宫位、
   顺逆、快慢、太阳距离、月盈亏与东出/西入极性），并由 ADR-0224 追加
   吉/凶星部分相成相与火土夹宫；尊贵合计另有独立领域 API（ADR-0225：
   必然评分 + 同类型庙/旺互容 + 偶然评分）；任意度数、中天与十二宫
@@ -3595,6 +3610,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用行星黄经相位（东出/西入）视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口“古典尊贵”节记行星黄经相位（oriental/occidental）已有独立领域
+  API（ADR-0222）而未接入应用。本轮沿用既有做法只做语义接入：新增
+  `WesternPlanetaryPhaseViewModel` 与
+  `make_western_planetary_phase_view_model(chart)`，调用
+  `planetary_phases(chart)`，生成水星、金星、火星、木星、土星相对太阳
+  的东出/西入/未定相位、归一黄经与顺行角距文本；`WesternViewModel`
+  追加可选 `planetary_phases`，`main.cpp` 在本命视图初始与每次重建后
+  填充；LAP 新增只读 `state.planetary_phases` 与
+  `state.planetary_phases_list`；不改页面、盘种或布局。验证：app 测试
+  以本命盘独立调用 `planetary_phases`，核对摘要、5 条星体文本与
+  `bodies_text`、太阳黄经 NaN 错误；真实 LAP 读取
+  `state.planetary_phases`（`太阳 黄经 238.922° · 5 曜 · 东出 3 · 西入
+  2 · 未定 0`）与 `state.planetary_phases_list`（5 条，首条 `水星 东出
+  黄经 237.485° 顺行角距 1.437°`），启动到读取约 7.99 秒。见
+  [ADR-0360](docs/adr/0360-app-planetary-phase-view-lap-state.md)。
 - **应用行星宗派半球与 hayz 视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口“古典尊贵”节记宗派半球与 hayz 已有独立领域 API（ADR-0221）而未
   接入应用。本轮沿用既有做法只做语义接入：新增 `WesternHayzViewModel`

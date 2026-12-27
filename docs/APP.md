@@ -1933,6 +1933,14 @@ hayz 0`，`bodies` 如 `太阳 昼生 阳 天蝎 高度 -69.781° 地平线下 h
 主程序在本命视图初始构建与每次重建后写入 `WesternViewModel::hayz`，
 只供只读 LAP 语义状态与测试使用，不改变页面、盘种或布局；不含其他
 流派差异规则、水星晨昏星补判或页面；
+`make_western_planetary_phase_view_model` 调用
+`planetary_phases(chart)`，生成水星、金星、火星、木星、土星相对太阳的
+东出/西入/未定相位、归一黄经与顺行角距文本；`summary` 如 `太阳 黄经
+238.922° · 5 曜 · 东出 3 · 西入 2 · 未定 0`，`bodies` 如 `水星 东出
+黄经 237.485° 顺行角距 1.437°`；主程序在本命视图初始构建与每次重建后
+写入 `WesternViewModel::planetary_phases`，只供只读 LAP 语义状态与测试
+使用，不改变页面、盘种或布局；不含太阳、月亮盈亏、外行星、虚点、
+升落/赤纬、行星吉凶极性或页面；
 `make_western_planetary_hours_view_model` 以默认 `SolarTimesOptions`
 （日出/日落高度 -0.8333°）先调用 `solar_day_times`，并按日出时刻的
 UT1 民用日期确定星期（未接入时区/DST），再调用
@@ -2384,6 +2392,12 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   地点纬度 90° 返回错误；真实 LAP 读取 `state.hayz`（`夜盘 · halb 1 ·
   hayz 0`）与 `state.hayz_list`（7 条，首条 `太阳 昼生 阳 天蝎 高度
   -69.781° 地平线下 halb 非hayz`）；
+- 同一测试以本命盘独立调用 `planetary_phases` 核对行星黄经相位视图：
+  `summary`（太阳黄经与东出/西入/未定计数）、5 条星体文本（相位、黄经、
+  顺行角距）与 `bodies_text`；太阳黄经 NaN 返回错误；真实 LAP 读取
+  `state.planetary_phases`（`太阳 黄经 238.922° · 5 曜 · 东出 3 · 西入
+  2 · 未定 0`）与 `state.planetary_phases_list`（5 条，首条 `水星 东出
+  黄经 237.485° 顺行角距 1.437°`）；
 - 同一测试以桩 provider 核对太阳出没与 24 行星时视图：独立调用
   `solar_day_times` 与 `planetary_hours`（星期取日出 UT1 日期）核对
   `summary`、24 条逐条文本与 `hours_text`；极区纬度 90° 返回错误；真实

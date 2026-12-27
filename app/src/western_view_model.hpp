@@ -416,6 +416,19 @@ struct WesternHayzViewModel {
     std::string bodies_text;
 };
 
+/// 应用行星黄经相位（oriental/occidental）语义视图。
+///
+/// `summary` 含太阳黄经与东出/西入/未定计数，如
+/// `太阳 黄经 238.922° · 5 曜 · 东出 3 · 西入 2 · 未定 0`；`bodies` 按
+/// 水、金、火、木、土顺序保存每条 `水星 东出 黄经 237.485° 顺行角距
+/// 1.437°`（星体中文名、相位名、黄经与从行星黄经顺行到太阳黄经的角距
+/// 三位小数）；`bodies_text` 以 ` · ` 连接。
+struct WesternPlanetaryPhaseViewModel {
+    std::string summary;
+    std::vector<std::string> bodies;
+    std::string bodies_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -865,6 +878,8 @@ struct WesternViewModel {
     std::optional<WesternLightTransferViewModel> light_transfer;
     /// 行星宗派半球与 hayz 语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternHayzViewModel> hayz;
+    /// 行星黄经相位（东出/西入）语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternPlanetaryPhaseViewModel> planetary_phases;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -1330,6 +1345,18 @@ make_western_light_transfer_view_model(
 /// 页面。
 [[nodiscard]] std::expected<WesternHayzViewModel, std::string>
 make_western_hayz_view_model(
+    const western::Chart& chart);
+
+/// 由已建本命盘构建行星黄经相位（oriental/occidental）语义视图。
+///
+/// 调用 `planetary_phases(chart)`，生成水星、金星、火星、木星、土星
+/// （`bodies` 顺序）相对太阳的东出/西入/未定相位、归一黄经与顺行角距
+/// 文本，以及太阳黄经与三类计数摘要；计算失败时返回带
+/// `planetary phase view` 上下文的错误。不依赖星历 provider、不修改
+/// `Chart`、不改变界面视觉或既有视图字段；不含太阳、月亮盈亏、外行星、
+/// 虚点、升落/赤纬、行星吉凶极性或页面。
+[[nodiscard]] std::expected<WesternPlanetaryPhaseViewModel, std::string>
+make_western_planetary_phase_view_model(
     const western::Chart& chart);
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。

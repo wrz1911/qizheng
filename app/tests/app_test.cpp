@@ -4936,6 +4936,115 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::planetary_phases(chart);
+        const auto view =
+            qizheng::app::
+                make_western_planetary_phase_view_model(
+                    chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        constexpr std::array<std::string_view,
+            qizheng::western::kBodyCount>
+            kNames = {
+                "太阳", "月亮", "水星", "金星",
+                "火星", "木星", "土星", "天王星",
+                "海王星", "冥王星"};
+        const auto body_text = [&](qizheng::Body body) {
+            const auto found = std::find(
+                qizheng::western::kBodyOrder.begin(),
+                qizheng::western::kBodyOrder.end(),
+                body);
+            if (found ==
+                qizheng::western::kBodyOrder.end()) {
+                return std::string{};
+            }
+            return std::string{
+                kNames[static_cast<std::size_t>(
+                    found -
+                    qizheng::western::kBodyOrder
+                        .begin())]};
+        };
+        if (!set || !view) {
+            std::fprintf(
+                stderr, "planetary phase view: %s\n",
+                !view ? view.error().c_str()
+                      : set.error().c_str());
+            ++failures;
+        } else {
+            std::array<std::size_t, 3> counts{};
+            std::vector<std::string> expected;
+            for (const auto& item : set->bodies) {
+                ++counts[static_cast<std::size_t>(
+                    item.kind)];
+                std::string text{
+                    body_text(item.body)};
+                text += ' ';
+                text += qizheng::western::
+                    planetary_phase_kind_name(
+                        item.kind);
+                text += " 黄经 " +
+                        fixed3(item.longitude_deg) +
+                        "° 顺行角距 " +
+                        fixed3(
+                            item.forward_separation_deg) +
+                        "°";
+                expected.push_back(std::move(text));
+            }
+            if (view->bodies != expected) {
+                std::puts(
+                    "planetary phase bodies mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->bodies_text != expected_text) {
+                std::puts(
+                    "planetary phase join mismatch");
+                ++failures;
+            }
+            const std::string expected_summary =
+                "太阳 黄经 " +
+                fixed3(set->sun_longitude_deg) +
+                "° · 5 曜 · 东出 " +
+                std::to_string(counts[0]) +
+                " · 西入 " +
+                std::to_string(counts[1]) +
+                " · 未定 " +
+                std::to_string(counts[2]);
+            if (view->summary != expected_summary) {
+                std::puts(
+                    "planetary phase summary mismatch");
+                ++failures;
+            }
+        }
+        auto bad_chart = chart;
+        for (auto& position : bad_chart.bodies) {
+            if (position.body == qizheng::Body::Sun) {
+                position.ecliptic.longitude_deg =
+                    std::nan("");
+            }
+        }
+        if (qizheng::app::
+                make_western_planetary_phase_view_model(
+                    bad_chart)) {
+            std::puts(
+                "planetary phase view accepted non-finite sun");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

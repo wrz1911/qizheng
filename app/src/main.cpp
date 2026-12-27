@@ -2172,6 +2172,18 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->hayz
                               ->bodies_text
                         : std::string{}));
+    add_state("state.planetary_phases", "行星黄经相位",
+              store(views.western != nullptr &&
+                            views.western->planetary_phases
+                        ? views.western->planetary_phases
+                              ->summary
+                        : std::string{}));
+    add_state("state.planetary_phases_list", "行星黄经相位列表",
+              store(views.western != nullptr &&
+                            views.western->planetary_phases
+                        ? views.western->planetary_phases
+                              ->bodies_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -3662,6 +3674,18 @@ int main(int argc, char** argv) {
         } else {
             western_result->hayz = std::move(*hayz);
         }
+        const auto planetary_phases =
+            qizheng::app::
+                make_western_planetary_phase_view_model(
+                    western_result->chart);
+        if (!planetary_phases) {
+            std::fprintf(stderr,
+                         "行星黄经相位视图失败: %s\n",
+                         planetary_phases.error().c_str());
+        } else {
+            western_result->planetary_phases =
+                std::move(*planetary_phases);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -4495,6 +4519,19 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->hayz =
                     std::move(*hayz);
+            }
+            const auto planetary_phases =
+                qizheng::app::
+                    make_western_planetary_phase_view_model(
+                        next_western_result->chart);
+            if (!planetary_phases) {
+                std::fprintf(
+                    stderr,
+                    "行星黄经相位视图失败: %s\n",
+                    planetary_phases.error().c_str());
+            } else {
+                next_western_result->planetary_phases =
+                    std::move(*planetary_phases);
             }
             const auto fixed_stars =
                 qizheng::app::
