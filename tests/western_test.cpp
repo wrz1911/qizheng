@@ -15001,6 +15001,312 @@ int main() {
 
     {
         using qizheng::Body;
+        using qizheng::western::AlBiruniBesiegementPair;
+        using qizheng::western::Besiegement;
+        using qizheng::western::UnmitigatedBesiegementOptions;
+        const qizheng::western::ChartRequest unmitigated_request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        const auto make_unmitigated_chart =
+            [&](const std::array<double, 7>& longitudes) {
+                qizheng::western::Chart chart{
+                    unmitigated_request,
+                    qizheng::EarthOrientation{},
+                    qizheng::western::Angles{},
+                    qizheng::western::HouseCusps{},
+                    {},
+                    {}};
+                for (std::size_t index = 0;
+                     index < qizheng::western::kBodyCount;
+                     ++index) {
+                    chart.bodies[index].body =
+                        qizheng::western::kBodyOrder[index];
+                    chart.bodies[index].ecliptic
+                        .longitude_deg = 200.0;
+                    chart.bodies[index]
+                        .longitude_speed_deg_per_day = 0.0;
+                }
+                for (std::size_t index = 0;
+                     index < longitudes.size(); ++index) {
+                    chart.bodies[index].ecliptic
+                        .longitude_deg = longitudes[index];
+                }
+                return chart;
+            };
+        const auto find_unmitigated =
+            [](const auto& result, Body target)
+            -> const Besiegement* {
+                if (!result) {
+                    return nullptr;
+                }
+                for (const auto& event : *result) {
+                    if (event.target == target) {
+                        return &event;
+                    }
+                }
+                return nullptr;
+            };
+        const std::array<double, 7> unmitigated_values =
+            {
+                200.0, 100.0, 250.0, 300.0,
+                94.0, 20.0, 107.0,
+            };
+        const auto unmitigated_chart =
+            make_unmitigated_chart(unmitigated_values);
+        const auto unmitigated_result =
+            qizheng::western::
+                unmitigated_besiegements(
+                    unmitigated_chart);
+        const auto* moon = find_unmitigated(
+            unmitigated_result, Body::Moon);
+        if (!unmitigated_result || moon == nullptr ||
+            moon->behind != Body::Mars ||
+            moon->ahead != Body::Saturn ||
+            !near_abs(moon->behind_gap_deg, 6.0,
+                      1e-9) ||
+            !near_abs(moon->ahead_gap_deg, 7.0,
+                      1e-9)) {
+            std::puts(
+                "unmitigated besiegement basic "
+                "mismatch");
+            ++failures;
+        }
+        const auto make_unmitigated_with =
+            [&](std::size_t index,
+                double longitude) {
+                std::array<double, 7> values =
+                    unmitigated_values;
+                values[index] = longitude;
+                return make_unmitigated_chart(values);
+            };
+        const auto intervene_chart =
+            make_unmitigated_with(2, 163.0);
+        if (find_unmitigated(
+                qizheng::western::
+                    unmitigated_besiegements(
+                        intervene_chart),
+                Body::Moon) != nullptr) {
+            std::puts(
+                "unmitigated besiegement "
+                "intervention mismatch");
+            ++failures;
+        }
+        const auto boundary_chart =
+            make_unmitigated_with(2, 168.0);
+        if (find_unmitigated(
+                qizheng::western::
+                    unmitigated_besiegements(
+                        boundary_chart),
+                Body::Moon) == nullptr) {
+            std::puts(
+                "unmitigated besiegement default "
+                "intervention orb mismatch");
+            ++failures;
+        }
+        UnmitigatedBesiegementOptions wide_intervention;
+        wide_intervention.intervention_orb_deg = 8.0;
+        if (find_unmitigated(
+                qizheng::western::
+                    unmitigated_besiegements(
+                        boundary_chart,
+                        wide_intervention),
+                Body::Moon) != nullptr) {
+            std::puts(
+                "unmitigated besiegement widened "
+                "intervention orb mismatch");
+            ++failures;
+        }
+        if (find_unmitigated(
+                qizheng::western::
+                    unmitigated_besiegements(
+                        make_unmitigated_with(
+                            4, 88.0)),
+                Body::Moon) == nullptr) {
+            std::puts(
+                "unmitigated besiegement body orb "
+                "inclusive mismatch");
+            ++failures;
+        }
+        if (find_unmitigated(
+                qizheng::western::
+                    unmitigated_besiegements(
+                        make_unmitigated_with(
+                            4, 87.0)),
+                Body::Moon) != nullptr) {
+            std::puts(
+                "unmitigated besiegement body orb "
+                "outside mismatch");
+            ++failures;
+        }
+        const std::array<double, 7> benefic_values =
+            {
+                200.0, 100.0, 250.0, 94.0,
+                300.0, 107.0, 20.0,
+            };
+        const auto benefic_chart =
+            make_unmitigated_chart(benefic_values);
+        UnmitigatedBesiegementOptions benefic_options;
+        benefic_options.pair =
+            AlBiruniBesiegementPair::Benefics;
+        const auto benefic_result =
+            qizheng::western::
+                unmitigated_besiegements(
+                    benefic_chart,
+                    benefic_options);
+        const auto* benefic_moon =
+            find_unmitigated(benefic_result,
+                             Body::Moon);
+        if (benefic_moon == nullptr ||
+            benefic_moon->behind != Body::Venus ||
+            benefic_moon->ahead != Body::Jupiter ||
+            !near_abs(
+                benefic_moon->behind_gap_deg,
+                6.0, 1e-9) ||
+            !near_abs(
+                benefic_moon->ahead_gap_deg,
+                7.0, 1e-9)) {
+            std::puts(
+                "unmitigated benefic besiegement "
+                "mismatch");
+            ++failures;
+        }
+        if (find_unmitigated(
+                qizheng::western::
+                    unmitigated_besiegements(
+                        benefic_chart),
+                Body::Moon) != nullptr) {
+            std::puts(
+                "unmitigated malefic besiegement "
+                "mismatch");
+            ++failures;
+        }
+        auto isolated_unmitigated =
+            unmitigated_chart;
+        for (std::size_t index = 0; index < 7;
+             ++index) {
+            isolated_unmitigated.bodies[index]
+                .longitude_speed_deg_per_day =
+                std::nan("");
+        }
+        isolated_unmitigated.bodies[0].ecliptic
+            .latitude_deg = std::nan("");
+        isolated_unmitigated.bodies[7].ecliptic
+            .longitude_deg = std::nan("");
+        isolated_unmitigated.bodies[8].ecliptic
+            .longitude_deg = std::nan("");
+        isolated_unmitigated.bodies[9].ecliptic
+            .longitude_deg = std::nan("");
+        isolated_unmitigated.angles.ascendant_deg =
+            std::nan("");
+        isolated_unmitigated.angles.midheaven_deg =
+            std::nan("");
+        isolated_unmitigated.houses
+            .cusp_longitudes_deg
+            .fill(std::nan(""));
+        const auto isolated_result =
+            qizheng::western::
+                unmitigated_besiegements(
+                    isolated_unmitigated);
+        const auto* isolated_moon =
+            find_unmitigated(isolated_result,
+                             Body::Moon);
+        if (isolated_moon == nullptr ||
+            isolated_moon->behind != Body::Mars ||
+            isolated_moon->ahead != Body::Saturn) {
+            std::puts(
+                "unmitigated besiegement isolation "
+                "mismatch");
+            ++failures;
+        }
+        auto non_finite_unmitigated =
+            unmitigated_chart;
+        non_finite_unmitigated.bodies[1]
+            .ecliptic.longitude_deg =
+            std::nan("");
+        failures += expect_error(
+            "unmitigated besiegement non-finite "
+            "longitude",
+            qizheng::western::
+                unmitigated_besiegements(
+                    non_finite_unmitigated));
+        auto missing_unmitigated =
+            unmitigated_chart;
+        missing_unmitigated.bodies[0].body =
+            qizheng::Body::Uranus;
+        failures += expect_error(
+            "unmitigated besiegement missing "
+            "classical body",
+            qizheng::western::
+                unmitigated_besiegements(
+                    missing_unmitigated));
+        UnmitigatedBesiegementOptions
+            invalid_unmitigated_pair;
+        invalid_unmitigated_pair.pair =
+            static_cast<AlBiruniBesiegementPair>(2);
+        failures += expect_error(
+            "unmitigated besiegement invalid "
+            "pair",
+            qizheng::western::
+                unmitigated_besiegements(
+                    unmitigated_chart,
+                    invalid_unmitigated_pair));
+        UnmitigatedBesiegementOptions
+            negative_body_orb;
+        negative_body_orb.body_orb_deg = -1.0;
+        failures += expect_error(
+            "unmitigated besiegement negative "
+            "body orb",
+            qizheng::western::
+                unmitigated_besiegements(
+                    unmitigated_chart,
+                    negative_body_orb));
+        UnmitigatedBesiegementOptions
+            half_body_orb;
+        half_body_orb.body_orb_deg = 180.0;
+        failures += expect_error(
+            "unmitigated besiegement body orb "
+            "not less than 180",
+            qizheng::western::
+                unmitigated_besiegements(
+                    unmitigated_chart,
+                    half_body_orb));
+        UnmitigatedBesiegementOptions
+            negative_intervention;
+        negative_intervention.intervention_orb_deg =
+            -1.0;
+        failures += expect_error(
+            "unmitigated besiegement negative "
+            "intervention orb",
+            qizheng::western::
+                unmitigated_besiegements(
+                    unmitigated_chart,
+                    negative_intervention));
+        UnmitigatedBesiegementOptions
+            non_finite_intervention;
+        non_finite_intervention
+            .intervention_orb_deg = std::nan("");
+        failures += expect_error(
+            "unmitigated besiegement non-finite "
+            "intervention orb",
+            qizheng::western::
+                unmitigated_besiegements(
+                    unmitigated_chart,
+                    non_finite_intervention));
+        UnmitigatedBesiegementOptions
+            wide_intervention_limit;
+        wide_intervention_limit
+            .intervention_orb_deg = 90.0;
+        failures += expect_error(
+            "unmitigated besiegement intervention "
+            "orb not less than 90",
+            qizheng::western::
+                unmitigated_besiegements(
+                    unmitigated_chart,
+                    wide_intervention_limit));
+    }
+
+    {
+        using qizheng::Body;
         using qizheng::western::ChartPoint;
 
         // Lilly 原表为 1-based Dg.；以下列表为 0-based 度序号。

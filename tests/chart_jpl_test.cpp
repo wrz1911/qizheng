@@ -11006,6 +11006,140 @@ int main() {
                             ++failures;
                         }
                     }
+                    {
+                        using qizheng::western::
+                            AlBiruniBesiegementPair;
+                        using qizheng::western::
+                            Besiegement;
+                        using qizheng::western::
+                            EnclosureInterventionOptions;
+                        using qizheng::western::
+                            UnmitigatedBesiegementOptions;
+                        const auto filter_unmitigated =
+                            [](const auto& besieged,
+                               const auto& interventions) {
+                                std::vector<Besiegement>
+                                    result;
+                                if (!besieged ||
+                                    !interventions) {
+                                    return result;
+                                }
+                                for (const auto& event :
+                                     *besieged) {
+                                    bool mitigated = false;
+                                    for (const auto&
+                                             intervention :
+                                         *interventions) {
+                                        if (intervention
+                                                .target ==
+                                            event.target) {
+                                            mitigated = true;
+                                            break;
+                                        }
+                                    }
+                                    if (!mitigated) {
+                                        result.push_back(
+                                            event);
+                                    }
+                                }
+                                return result;
+                            };
+                        const auto same_besiegements =
+                            [&](const auto& actual,
+                                const std::vector<
+                                    Besiegement>&
+                                    expected) {
+                                if (!actual ||
+                                    actual->size() !=
+                                        expected.size()) {
+                                    return false;
+                                }
+                                for (std::size_t index = 0;
+                                     index <
+                                     expected.size();
+                                     ++index) {
+                                    const auto& a =
+                                        (*actual)[index];
+                                    const auto& e =
+                                        expected[index];
+                                    if (a.target !=
+                                            e.target ||
+                                        a.behind !=
+                                            e.behind ||
+                                        a.ahead !=
+                                            e.ahead ||
+                                        !near(
+                                            a.behind_gap_deg,
+                                            e.behind_gap_deg,
+                                            1e-12) ||
+                                        !near(
+                                            a.ahead_gap_deg,
+                                            e.ahead_gap_deg,
+                                            1e-12)) {
+                                        return false;
+                                    }
+                                }
+                                return true;
+                            };
+                        const auto malefic_body =
+                            qizheng::western::
+                                besiegements(*natal);
+                        const auto malefic_interventions =
+                            qizheng::western::
+                                enclosure_interventions(
+                                    *natal);
+                        const auto benefic_body =
+                            qizheng::western::
+                                benefic_besiegements(
+                                    *natal);
+                        EnclosureInterventionOptions
+                            benefic_intervention_options;
+                        benefic_intervention_options.pair =
+                            AlBiruniBesiegementPair::
+                                Benefics;
+                        const auto benefic_interventions =
+                            qizheng::western::
+                                enclosure_interventions(
+                                    *natal,
+                                    benefic_intervention_options);
+                        const auto malefic_actual =
+                            qizheng::western::
+                                unmitigated_besiegements(
+                                    *natal);
+                        UnmitigatedBesiegementOptions
+                            benefic_unmitigated_options;
+                        benefic_unmitigated_options.pair =
+                            AlBiruniBesiegementPair::
+                                Benefics;
+                        const auto benefic_actual =
+                            qizheng::western::
+                                unmitigated_besiegements(
+                                    *natal,
+                                    benefic_unmitigated_options);
+                        const bool malefic_valid =
+                            malefic_body &&
+                            malefic_interventions;
+                        const bool benefic_valid =
+                            benefic_body &&
+                            benefic_interventions;
+                        if (!malefic_valid ||
+                            !benefic_valid ||
+                            !same_besiegements(
+                                malefic_actual,
+                                filter_unmitigated(
+                                    malefic_body,
+                                    malefic_interventions)) ||
+                            !same_besiegements(
+                                benefic_actual,
+                                filter_unmitigated(
+                                    benefic_body,
+                                    benefic_interventions))) {
+                            std::puts(
+                                "western unmitigated "
+                                "besiegement mismatch");
+                            ++failures;
+                        }
+                    }
                     if (!dignities) {
                         std::fprintf(
                             stderr,

@@ -121,3 +121,6 @@
   [ADR-0233](0233-western-al-biruni-besiegement.md) 的
   `al_biruni_besiegements` 提供；本 ADR 的 `besiegements` 与火土
   12° 几何不变。
+- 未被第三星光线干预的身体围困（围攻虐待）由
+  [ADR-0237](0237-western-unmitigated-besiegements.md) 的
+  `unmitigated_besiegements` 提供；本 ADR 的 `besiegements` 不变。

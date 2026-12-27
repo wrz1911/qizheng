@@ -1144,6 +1144,19 @@ ctest --test-dir build-app --output-on-failure
   盘种、界面或 LAP；结果按 `target` 再按 `encloser` 的 `Body` 枚举序；
   非有限黄经或缺少七古典返回错误；桩与真实 DE440s 测试；见
   [ADR-0236](docs/adr/0236-western-containment.md)；
+- 已实现西洋未受干预的身体围困（围攻虐待）：新增
+  `UnmitigatedBesiegementOptions`（`pair` 复用 `AlBiruniBesiegementPair`，
+  `body_orb_deg` 默认 12°、`intervention_orb_deg` 默认 7°）与
+  `unmitigated_besiegements(chart, options)`；按 `pair` 调
+  `besiegements`/`benefic_besiegements` 求身体围困，再以同一 `pair` 调
+  `enclosure_interventions`；目标在干预结果中出现（任意干涉星）即
+  过滤，其余围困原样保留（含 behind/ahead/gap），结果按 `target` 的
+  `Body` 枚举序；不限定干预星为吉星，不处理光线围困/遏制或其他救应，
+  不评分；只读取七古典黄经，不读取速度/相位表/宫头/角度/地点或地球
+  定向，不调用星历、不修改 `Chart`、既有围攻/干预/遏制、盘种、界面
+  或 LAP；pair 非法、body/intervention orb 非法（沿用各自子函数）、
+  非有限黄经或缺古典返回错误；桩与真实 DE440s 测试；见
+  [ADR-0237](docs/adr/0237-western-unmitigated-besiegements.md)；
 - 已实现西洋固定恒星目录与视位置/合相接触（ADR-0192，位于
   `qizheng_ephemeris`）：新增 `include/qizheng/western_stars.hpp`、
   `FixedStar`（60 颗 BSC5 子集）、`FixedStarDefinition`、
@@ -1490,7 +1503,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围与 Lilly 容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、围困干预、遏制、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（领域层）
+  古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围与 Lilly 容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、围困干预、遏制、围攻虐待、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1688,6 +1701,12 @@ ctest --test-dir build-app --output-on-failure
   光线）；不限定吉凶、不检查第三星干预、不评分；只读取七古典黄经，
   不读取度数容许度/速度/相位表/宫头/角度/地点；尚未接入盘面或 LAP；
   不包含逐度容许度、合相光线或其他围攻口径；
+- 西洋未受干预的身体围困（围攻虐待）已有独立领域 API（ADR-0237）：
+  按 `pair` 调 `besiegements`/`benefic_besiegements` 求身体围困，再以
+  同一 `pair` 调 `enclosure_interventions`；目标在干预结果中出现则过滤；
+  `body_orb_deg` 默认 12°、`intervention_orb_deg` 默认 7°；不限定干预
+  星为吉星、不处理光线围困/遏制或其他救应、不评分；只读取七古典黄经；
+  尚未接入盘面或 LAP；不包含其他围攻口径、救应/解除变体或解释文本；
 - 西洋映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接
   接触、赤纬位置、平行/反平行；尚未接入 `Chart`、相位、盘面或 LAP；
   不包含宫头映点、对反射点的其他相位、特殊度或恒星赤纬等；
@@ -1769,6 +1788,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋未受干预的身体围困（围攻虐待）（2026-12-27，已实现）**：
+  ADR-0187/0230 已有身体围困（火土、金木），ADR-0235 已有第三星干预
+  光线，但“身体围困在没有第三星光线介入时才构成围攻虐待”的组合判定
+  尚未固化。公开的 Demetra George《Ancient Astrology in Theory and
+  Practice》第 49 章中文介绍
+  （[古典占星技法｜光线围攻](https://sectastrology.com/enclosure/)）
+  指出被两个凶星围攻且无其他行星光线阻挡/干预时构成“围攻虐待”
+  （Maltreatment by enclosure）。新增
+  `UnmitigatedBesiegementOptions` 与
+  `unmitigated_besiegements(chart, options)`：按 `pair` 调
+  `besiegements`/`benefic_besiegements` 求身体围困，再以同一 `pair`
+  调 `enclosure_interventions`；目标出现在干预结果中则过滤，其余原样
+  返回；`body_orb_deg` 默认 12°、`intervention_orb_deg` 默认 7°；不改
+  既有 API、不评分、不处理光线围困/遏制/其他救应；只读取七古典黄经。
+  桩与真实 DE440s 测试。三套构建零警告、CTest（18/18、19/19、19/19）与
+  应用 LAP 启动/输入面板冒烟通过；此前 29 条临时 LAP 脚本在重启后已被
+  清理，本轮未逐条重跑；本轮未修改应用界面；本地 Markdown 链接无缺失，
+  应用界面与截图未改动。
 - **西洋遏制（containment，perischesis）（2026-12-27，已实现）**：
   ADR-0187/0191/0230/0233/0234/0235 已有五种围攻与围困干预，但
   “单颗行星向目标两侧发两条光线”的遏制尚未实现。公开的 Demetra
@@ -6176,4 +6213,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0234](docs/adr/0234-western-al-biruni-ray-besiegement.md)
 - [ADR-0235](docs/adr/0235-western-enclosure-interventions.md)
 - [ADR-0236](docs/adr/0236-western-containment.md)
+- [ADR-0237](docs/adr/0237-western-unmitigated-besiegements.md)
 - [NOTICE.md](NOTICE.md)

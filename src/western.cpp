@@ -1990,6 +1990,53 @@ containments(const Chart& chart) {
     return result;
 }
 
+std::expected<std::vector<Besiegement>, std::string>
+unmitigated_besiegements(
+    const Chart& chart,
+    const UnmitigatedBesiegementOptions& options) {
+    if (options.pair != AlBiruniBesiegementPair::Malefics &&
+        options.pair != AlBiruniBesiegementPair::Benefics) {
+        return std::unexpected(
+            "unmitigated besiegements: pair is invalid");
+    }
+    const BesiegementOptions body_options{
+        options.body_orb_deg};
+    const auto besieged =
+        options.pair == AlBiruniBesiegementPair::Malefics
+            ? besiegements(chart, body_options)
+            : benefic_besiegements(chart,
+                                   body_options);
+    if (!besieged) {
+        return std::unexpected(besieged.error());
+    }
+    const EnclosureInterventionOptions
+        intervention_options{
+            options.pair,
+            options.intervention_orb_deg};
+    const auto interventions =
+        enclosure_interventions(chart,
+                                intervention_options);
+    if (!interventions) {
+        return std::unexpected(interventions.error());
+    }
+    std::vector<Besiegement> result;
+    for (const auto& event : *besieged) {
+        bool mitigated = false;
+        for (const auto& intervention :
+             *interventions) {
+            if (intervention.target ==
+                event.target) {
+                mitigated = true;
+                break;
+            }
+        }
+        if (!mitigated) {
+            result.push_back(event);
+        }
+    }
+    return result;
+}
+
 std::string_view
 antiscion_kind_name(AntiscionKind kind) noexcept {
     const std::size_t index = static_cast<std::size_t>(kind);

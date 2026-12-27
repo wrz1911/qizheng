@@ -128,3 +128,6 @@ the space between”。
 - 单颗包围星的两条整宫光线构成的遏制由
   [ADR-0236](0236-western-containment.md) 的 `containments` 提供；本 ADR
   的干预光线规则不变。
+- 未被干预的身体围困组合由
+  [ADR-0237](0237-western-unmitigated-besiegements.md) 的
+  `unmitigated_besiegements` 提供；本 ADR 的干预光线规则不变。

@@ -39,8 +39,9 @@
 马盘（Marks chart）领域 API 已实现（ADR-0181）：以一方本命与戴维森
 关系盘再做一次戴维森中点，两方各得一张；尚未接入应用页面。
 古典尊贵、特殊度数、接纳、定位星链、光线传递/收集、夹宫、吉星围合、
-光线围攻、al-Biruni 围合与光线围困、围困干预、遏制、尊贵评分/宫神星
-等古典参数已有独立领域 API，尚未接入盘面或 LAP；详见下文各节。
+光线围攻、al-Biruni 围合与光线围困、围困干预、遏制、围攻虐待、
+尊贵评分/宫神星等古典参数已有独立领域 API，尚未接入盘面或 LAP；
+详见下文各节。
 固定恒星目录、视位置、黄经相位（盘点与恒星之间）、合相接触与每日升落/中天领域 API 已实现（ADR-0192、ADR-0206、ADR-0207、ADR-0208，位于
 `qizheng_ephemeris`，60 颗 BSC5 子集），尚未接入盘面、恒星环或 LAP。
 龙首盘（draconic）与泛音盘（harmonic）领域构建已实现（ADR-0194），
@@ -1276,6 +1277,26 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
 - 非有限黄经或缺七古典返回错误；不包含逐度容许度版本、合相光线、
   第三星干预判定或盘面/LAP。见
   [ADR-0236](adr/0236-western-containment.md)。
+
+### 未受干预的身体围困（Unmitigated Besiegement）
+
+`western::unmitigated_besiegements(chart, options)` 把身体围困与第三星
+干预光线组合，返回未被任何第三星光线干预的身体围困：
+
+- `UnmitigatedBesiegementOptions`：`pair` 复用
+  `AlBiruniBesiegementPair`（默认火/土，可选金/木）；`body_orb_deg`
+  默认 12°（传给 `BesiegementOptions::orb_deg`）；`intervention_orb_deg`
+  默认 7°（传给 `EnclosureInterventionOptions::orb_deg`）；
+- 按 `pair` 调用 `besiegements` 或 `benefic_besiegements` 求身体围困，
+  再以同一 `pair` 调用 `enclosure_interventions`；目标在干预结果中出现
+  （任意干涉星）则视为被缓解、不返回；其余围困原样保留；结果按
+  `target` 的 `Body` 枚举序；
+- 不限定干预星为吉星；不处理光线围困/遏制或其他救应，不评分、不并入
+  偶然尊贵；只读取七古典黄经，不读取速度/相位表/宫头/角度/地点或地球
+  定向，不调用星历、不修改 `Chart`；
+- `pair`、`body_orb_deg`、`intervention_orb_deg` 非法或黄经非有限/缺古典
+  时返回错误；不包含其他围攻口径、救应/解除变体或盘面/LAP。见
+  [ADR-0237](adr/0237-western-unmitigated-besiegements.md)。
 
 ### 特殊度数（Special Degrees）
 
@@ -3279,6 +3300,15 @@ const qizheng::western::Chart marks_a =
     天秤均不报告 `(Moon, Mars)`；排序与无自对、速度/黄纬/角度/宫头/
     外行星非有限隔离；非有限黄经与缺古典行星错误；
   - 真实 DE440s 以七古典黄经独立重算整宫遏制，逐字段比较。
+- 未受干预的身体围困（ADR-0237）：
+  - 桩盘核对火土围困无干预时保留（Moon 100°/Mars 94°/Saturn 107°，
+    间距 6°/7°）；Mercury 163°（六合误差 3°）时过滤；Mercury 168°
+    （误差 8°）默认 7° 保留、放宽 8° 过滤；Mars 88°（间距 12°）保留、
+    87°（13°）不保留；pair=Benefics 的 Venus/Jupiter 围困 Moon 保留、
+    默认 pair=Malefics 不报告该 Moon；非有限隔离；非法 pair/body_orb/
+    intervention orb 与非有限黄经/缺古典错误；
+  - 真实 DE440s 以 `besiegements`/`benefic_besiegements` 与
+    `enclosure_interventions` 组合过滤结果核对凶星与吉星两对。
 - 特殊度数（ADR-0190）：
   - 桩测试遍历 12 星座 × 30 个星座内度数，在 0°00'、中点与 59'59.4"
     三处分界核对三类标记、星座、0-based 度序号与归一化黄经；覆盖巨蟹
@@ -3712,6 +3742,13 @@ const qizheng::western::Chart marks_a =
   层面遏制，单颗包围星向目标星座前后相邻星座各发一条六合/刑/拱/冲
   光线；不检查干预、不评分；只读取七古典黄经；尚未接入盘面或 LAP；
   不包含逐度容许度、合相光线、第三星干预判定或解释文本；
+- 未受干预的身体围困（围攻虐待）已有独立领域 API（ADR-0237）：按
+  `pair` 调 `besiegements`/`benefic_besiegements` 求身体围困，再以同一
+  `pair` 调 `enclosure_interventions`；目标在干预结果中出现则过滤，
+  其余保留；`body_orb_deg` 默认 12°、`intervention_orb_deg` 默认 7°；
+  不限定干预星为吉星，不处理光线围困/遏制或其他救应，不评分；只读取
+  七古典黄经；尚未接入盘面或 LAP；不包含其他围攻口径、救应/解除变体
+  或解释文本；
 - 尊贵评分与宫神星已有独立领域 API（ADR-0167）：Lilly 评分、出生前
   朔望搜索与太阳/月亮/上升/福点/朔望五处宫神星；任意黄经、中天与
   十二宫宫头的宫神星另有独立 API（ADR-0226：`almuten_of_degree`、
@@ -4014,6 +4051,12 @@ const qizheng::western::Chart marks_a =
   对 Demetra George《Ancient Astrology in Theory and Practice》第 49 章
   的介绍；本仓库按公开描述自行实现整宫星座判断，不复制其代码、数据表、
   字符串表或资源；不实现逐度容许度版本与合相光线等分支。
+- 围攻虐待（Maltreatment by enclosure）“没有第三星光线干涉才成立”的
+  说明参考
+  [古典占星技法｜光线围攻](https://sectastrology.com/enclosure/)
+  对 Demetra George《Ancient Astrology in Theory and Practice》第 49 章
+  的介绍；本仓库只按公开描述做身体围困与干预结果的组合过滤，不复制
+  其代码、数据表、字符串表或资源。
 - 映点、对映点的至点轴镜像定义及其与赤纬平行的区别参考
   [The Classical Basis of Antiscia and Contra-antiscia](https://www.skyscript.co.uk/antiscia.html)；
   赤纬平行/反平行的概念与常用容许度说明参考

@@ -2389,6 +2389,41 @@ struct Containment {
 [[nodiscard]] std::expected<std::vector<Containment>, std::string>
 containments(const Chart& chart);
 
+/// 未被干预的身体围困（围攻虐待）选项。
+///
+/// `pair` 选择身体围困的夹持星对（默认火/土，可选金/木）；`body_orb_deg`
+/// 为两侧黄经间距上限（默认 12°），`intervention_orb_deg` 为目标两侧
+/// 被第三星光线射入的区间（默认 7°）。后两者都必须合法。
+struct UnmitigatedBesiegementOptions {
+    AlBiruniBesiegementPair pair =
+        AlBiruniBesiegementPair::Malefics;
+    double body_orb_deg = 12.0;
+    double intervention_orb_deg = 7.0;
+};
+
+/// 求未被第三星光线干预的身体围困（围攻虐待）。
+///
+/// 先按 `pair` 调用 `besiegements`（火/土）或
+/// `benefic_besiegements`（金/木）求身体围困（`body_orb_deg`），再以同一
+/// `pair` 与 `intervention_orb_deg` 调用 `enclosure_interventions` 求可
+/// 干预光线；目标在干预结果中出现的围困视为被缓解，不返回；其余围困
+/// 原样（含 `behind`/`ahead`/两侧间距）返回。结果按 `target` 的 `Body`
+/// 枚举序排列（即原身体围困结果的顺序）。
+///
+/// 不限定干预星为吉星（沿用 `enclosure_interventions` 口径）；不处理
+/// 光线围困（`ray_besiegements`、`al_biruni_ray_besiegements`）、
+/// 遏制（`containments`）或其他救应/解除；不评分、不并入偶然尊贵。
+/// 只读取 `Chart::bodies` 中七古典行星的归一化黄经，不读取
+/// `Chart::aspects`、速度、宫头、角度、地点或地球定向，不调用星历、
+/// 不修改 `Chart`。`pair` 非法、`body_orb_deg` 或 `intervention_orb_deg`
+/// 非法、七古典黄经非有限或缺七古典之一时返回错误（各校验沿用对应
+/// 函数的上下文）。外行星、交点与虚点不参与。见
+/// [ADR-0237](../../docs/adr/0237-western-unmitigated-besiegements.md)。
+[[nodiscard]] std::expected<std::vector<Besiegement>, std::string>
+unmitigated_besiegements(
+    const Chart& chart,
+    const UnmitigatedBesiegementOptions& options = {});
+
 /// 出生前最近一次太阳—月亮合或冲的类型。
 enum class SyzygyKind : std::uint8_t {
     NewMoon,
