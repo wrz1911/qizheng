@@ -2109,4 +2109,48 @@ make_western_fixed_star_view_model(
     return view;
 }
 
+std::expected<WesternLocalSpaceViewModel, std::string>
+make_western_local_space_view_model(
+    const western::Chart& chart,
+    const western::LocalSpaceOptions& options) {
+    const auto set =
+        western::local_space_lines(chart, options);
+    if (!set) {
+        return std::unexpected(
+            "local space view: " + set.error());
+    }
+    const auto body_text =
+        [](Body body) -> std::string {
+            const auto found = std::find(
+                western::kBodyOrder.begin(),
+                western::kBodyOrder.end(), body);
+            if (found == western::kBodyOrder.end()) {
+                return {};
+            }
+            return std::string{
+                kBodyNames[static_cast<std::size_t>(
+                    found - western::kBodyOrder.begin())]};
+        };
+    WesternLocalSpaceViewModel view;
+    view.lines.reserve(set->lines.size());
+    for (const auto& line : set->lines) {
+        std::string text = body_text(line.body);
+        text += " 方位 " +
+                fixed(line.azimuth_deg, 3) + "°";
+        text += " 高度 " +
+                fixed(line.altitude_deg, 3) + "°";
+        text += " 采样 " +
+                std::to_string(line.points.size());
+        view.lines.push_back(std::move(text));
+    }
+    for (std::size_t index = 0;
+         index < view.lines.size(); ++index) {
+        if (index != 0) {
+            view.lines_text += " · ";
+        }
+        view.lines_text += view.lines[index];
+    }
+    return view;
+}
+
 }  // namespace qizheng::app

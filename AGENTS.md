@@ -1535,6 +1535,17 @@ ctest --test-dir build-app --output-on-failure
   `state.fixed_stars`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖
   60 颗逐条/汇总与非有限时刻错误；真实 LAP 读取 60 颗；见
   [ADR-0330](docs/adr/0330-app-fixed-star-position-view-lap-state.md)；
+- 已实现应用地方空间线视图与 LAP 语义状态：新增
+  `WesternLocalSpaceViewModel` 与
+  `make_western_local_space_view_model(chart, options)`
+  （`app/src/western_view_model.hpp/.cpp`），以默认 `LocalSpaceOptions`
+  （整圈 360°、步长 1°）调用 `local_space_lines`，生成十曜出生地方位角/
+  高度与采样数文本（`太阳 方位 170.298° 高度 -69.781° 采样 361`）与
+  `lines_text`；`WesternViewModel` 追加可选 `local_space`，主程序在本命
+  视图初始与每次重建后填充；LAP 新增只读 `state.local_space_lines`；
+  不改变页面、盘种、布局、绘制或截图；app 测试覆盖 10 条逐条/汇总与
+  出生纬度 90° 错误；真实 LAP 读取 10 条；见
+  [ADR-0331](docs/adr/0331-app-local-space-view-lap-state.md)；
 - 已实现西洋宫制 Sripati：`HouseSystem` 末尾追加 `Sripati`；
   `house_cusps` 复用内部 Porphyry 宫头辅助，再取相邻 Porphyry 宫头沿
   顺行黄道弧的中点作为 Sripati 宫头
@@ -2758,7 +2769,8 @@ ctest --test-dir build-app --output-on-failure
   中天/天底/上升/下降线；按视黄经/黄纬与真黄赤交角求日期真赤道 RA/δ，
   MC/IC 为解析经度、AC/DC 按纬度采样与极圈截断，默认纬度上限 89°、
   步长 1°，固定 40 条线；地方空间线另由 ADR-0213 提供十曜在出生地的
-  方位/高度与球面大圆；本命时刻 Parans 角线交点另由 ADR-0214 提供，与
+  方位/高度与球面大圆（应用地方空间线视图与只读 LAP 语义状态由
+  ADR-0331 接入，不改变视觉）；本命时刻 Parans 角线交点另由 ADR-0214 提供，与
   经度无关的 Parans 纬度带由 ADR-0261 的 `paran_latitude_bands` 提供
   （只读 RA/δ、不读 GAST、不返回经度），Parans 纬度带出生地筛选由
   ADR-0263 的 `paran_latitude_proximities` 提供（地点纬度差 <= 容差，
@@ -3189,6 +3201,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用地方空间线视图与 LAP 语义状态（2026-12-27，已实现）**：
+  缺口第 23 域 ACG 的地方空间线（领域 API 由 ADR-0213 提供）仍未接入
+  应用或 LAP。本轮沿用 ADR-0319 至 ADR-0330 的做法只做语义接入：新增
+  `WesternLocalSpaceViewModel` 与
+  `make_western_local_space_view_model(chart, options)`，以默认
+  `LocalSpaceOptions`（整圈 360°、步长 1°）调用 `local_space_lines`，
+  生成十曜出生地方位角/高度与采样数文本（`太阳 方位 170.298° 高度
+  -69.781° 采样 361`）与 `lines_text`；`WesternViewModel` 追加可选
+  `local_space`，`main.cpp` 在本命视图初始与每次重建后填充；LAP 新增
+  只读 `state.local_space_lines`；不改页面、盘种或布局。验证：app 测试
+  核对 10 条逐条/汇总与领域结果一致、出生纬度 90° 错误；真实 LAP 读取
+  10 条（开头 `太阳 方位 170.298° 高度 -69.781° 采样 361`、`月亮 方位
+  187.387° 高度 -63.462° 采样 361`）；三套构建零告警、CTest 19/19、
+  20/20、20/20、LAP 通过、文档链接无缺失。见
+  [ADR-0331](docs/adr/0331-app-local-space-view-lap-state.md)。
 - **应用固定恒星视位置视图与 LAP 语义状态（2026-12-27，已实现）**：
   缺口第 20 域恒星记“尚未接入盘面、恒星环或 LAP”。本轮沿用
   ADR-0319 至 ADR-0329 的做法只做语义接入：新增

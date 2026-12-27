@@ -2024,6 +2024,12 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->fixed_stars
                               ->summary
                         : std::string{}));
+    add_state("state.local_space_lines", "地方空间线",
+              store(views.western != nullptr &&
+                            views.western->local_space
+                        ? views.western->local_space
+                              ->lines_text
+                        : std::string{}));
     add_state("state.firdaria", "法达当前周期",
               store(views.firdaria != nullptr
                         ? views.firdaria->summary
@@ -3186,6 +3192,18 @@ int main(int argc, char** argv) {
             western_result->fixed_stars =
                 std::move(*fixed_stars);
         }
+        const auto local_space =
+            qizheng::app::
+                make_western_local_space_view_model(
+                    western_result->chart);
+        if (!local_space) {
+            std::fprintf(stderr,
+                         "地方空间线视图失败: %s\n",
+                         local_space.error().c_str());
+        } else {
+            western_result->local_space =
+                std::move(*local_space);
+        }
         western_view = std::move(*western_result);
     }
     std::optional<qizheng::app::WesternFirdariaViewModel>
@@ -3649,6 +3667,18 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->fixed_stars =
                     std::move(*fixed_stars);
+            }
+            const auto local_space =
+                qizheng::app::
+                    make_western_local_space_view_model(
+                        next_western_result->chart);
+            if (!local_space) {
+                std::fprintf(stderr,
+                             "地方空间线视图失败: %s\n",
+                             local_space.error().c_str());
+            } else {
+                next_western_result->local_space =
+                    std::move(*local_space);
             }
             next_western_view = std::move(*next_western_result);
         } else {

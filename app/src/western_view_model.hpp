@@ -153,6 +153,17 @@ struct WesternFixedStarViewModel {
     std::string summary;
 };
 
+/// 应用地方空间线（Local Space）语义视图。
+///
+/// `lines` 按 `local_space_lines` 顺序保存 10 条文本：
+/// `太阳 方位 123.456° 高度 -10.234° 采样 361`（方位角从真北顺时针、
+/// 归一到 [0,360)，高度为地平上下 [-90,90]，采样数为该线的 points
+/// 数量；默认整圈 360°、步长 1° 为 361）；`lines_text` 以 ` · ` 连接。
+struct WesternLocalSpaceViewModel {
+    std::vector<std::string> lines;
+    std::string lines_text;
+};
+
 /// 应用法达语义视图：目标时刻所在的法达主/子周期与主周期表。
 ///
 /// `summary` 形如“目标 0.000 岁 · 昼生 · 主周期 太阳 0.000–10.000 岁 ·
@@ -403,6 +414,8 @@ struct WesternViewModel {
     std::optional<WesternAcgViewModel> acg;
     /// 固定恒星视位置语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternFixedStarViewModel> fixed_stars;
+    /// 地方空间线语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternLocalSpaceViewModel> local_space;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -487,6 +500,17 @@ make_western_fixed_star_view_model(
     const EphemerisProvider& provider,
     const western::Chart& chart,
     const western::FixedStarPositionOptions& options = {});
+
+/// 由已建本命盘构建地方空间线语义视图。
+///
+/// 以 `options`（默认 `LocalSpaceOptions`：整圈 360°、步长 1°）调用
+/// `local_space_lines(chart, options)`，生成十曜出生地方位角/高度与
+/// 采样数文本；计算失败时返回带 `local space view` 上下文的错误。
+/// 不依赖星历 provider、不修改 `Chart`、不改变界面视觉或既有视图字段。
+[[nodiscard]] std::expected<WesternLocalSpaceViewModel, std::string>
+make_western_local_space_view_model(
+    const western::Chart& chart,
+    const western::LocalSpaceOptions& options = {});
 
 /// 由已建本命盘与目标时刻构建法达语义视图。
 ///

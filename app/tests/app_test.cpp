@@ -1605,6 +1605,77 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto domain =
+            qizheng::western::local_space_lines(chart);
+        const auto view =
+            qizheng::app::
+                make_western_local_space_view_model(chart);
+        if (!domain || !view) {
+            std::fprintf(
+                stderr, "local space view: %s\n",
+                !view ? view.error().c_str()
+                      : domain.error().c_str());
+            ++failures;
+        } else if (view->lines.size() != 10 ||
+                   view->lines.size() !=
+                       domain->lines.size()) {
+            std::puts("local space line count mismatch");
+            ++failures;
+        } else {
+            const auto fixed3 = [](double value) {
+                char buffer[32];
+                std::snprintf(buffer, sizeof buffer,
+                              "%.3f", value);
+                return std::string{buffer};
+            };
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < domain->lines.size(); ++index) {
+                const auto& line = domain->lines[index];
+                std::string body;
+                for (const auto& row :
+                     western_view->bodies) {
+                    if (row.body == line.body) {
+                        body = row.name;
+                        break;
+                    }
+                }
+                const std::string expected =
+                    body + " 方位 " +
+                    fixed3(line.azimuth_deg) +
+                    "° 高度 " +
+                    fixed3(line.altitude_deg) +
+                    "° 采样 " +
+                    std::to_string(line.points.size());
+                if (view->lines[index] != expected) {
+                    std::fprintf(
+                        stderr,
+                        "local space text mismatch %zu\n",
+                        index);
+                    ++failures;
+                }
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected;
+            }
+            if (view->lines_text != expected_text) {
+                std::puts("local space text join mismatch");
+                ++failures;
+            }
+        }
+        auto bad = chart;
+        bad.request.location.latitude_deg = 90.0;
+        if (qizheng::app::
+                make_western_local_space_view_model(
+                    bad)) {
+            std::puts(
+                "local space view accepted invalid latitude");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);
