@@ -67,6 +67,10 @@ public:
     explicit StubProvider(double moon_shift = 0.0)
         : moon_shift_(moon_shift) {}
 
+    double sun_distance_km = 1.0;
+    double moon_distance_km = 1.0;
+    double moon_latitude_deg = 0.0;
+
     std::expected<qizheng::StateVector, std::string>
     barycentric_state(qizheng::Body body,
                       double jd_tdb) const override {
@@ -108,7 +112,17 @@ public:
         if (body == qizheng::Body::Moon) {
             longitude += moon_shift_;
         }
-        return qizheng::EclipticPosition{longitude, 0.0, 1.0};
+        const double latitude =
+            body == qizheng::Body::Moon ? moon_latitude_deg
+                                        : 0.0;
+        double distance = 1.0;
+        if (body == qizheng::Body::Sun) {
+            distance = sun_distance_km;
+        } else if (body == qizheng::Body::Moon) {
+            distance = moon_distance_km;
+        }
+        return qizheng::EclipticPosition{
+            longitude, latitude, distance};
     }
 
     std::expected<qizheng::LunarPoints, std::string>
@@ -2642,6 +2656,191 @@ int main() {
                     provider, std::nan(""))) {
             std::puts(
                 "moon illumination view accepted "
+                "non-finite TDB");
+            ++failures;
+        }
+    }
+    {
+        StubProvider eclipse_stub;
+        eclipse_stub.sun_distance_km = 149597870.7;
+        eclipse_stub.moon_distance_km = 384400.0;
+        eclipse_stub.moon_latitude_deg = 0.2;
+        const double jd =
+            western_view->chart.request.jd_tdb;
+        const auto state =
+            qizheng::western::lunar_eclipse_state(
+                eclipse_stub, jd);
+        const auto domain_events =
+            qizheng::western::find_lunar_eclipses(
+                eclipse_stub, jd - 180.0, jd + 180.0);
+        const auto view =
+            qizheng::app::
+                make_western_lunar_eclipse_view_model(
+                    eclipse_stub, jd);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        const auto time_text = [](double jd_tdb) {
+            const auto ut1 =
+                qizheng::ut1_jd_from_tdb(jd_tdb);
+            if (!ut1) {
+                return std::string{};
+            }
+            const auto civil =
+                qizheng::civil_from_ut1_jd(*ut1);
+            if (!civil) {
+                return std::string{};
+            }
+            return qizheng::app::format_civil_time(
+                *civil);
+        };
+        if (!state || !domain_events || !view) {
+            std::fprintf(
+                stderr, "lunar eclipse view: %s\n",
+                !view
+                    ? view.error().c_str()
+                    : (!state
+                           ? state.error().c_str()
+                           : (!domain_events
+                                  ? domain_events.error().c_str()
+                                  : "mismatch")));
+            ++failures;
+        } else {
+            const std::string kind_label{
+                qizheng::western::
+                    lunar_eclipse_name(state->kind)};
+            const std::string expected_summary =
+                "当前 " + kind_label +
+                " · 前后 180 天 " +
+                std::to_string(domain_events->size()) +
+                " 次月食";
+            if (view->kind != state->kind ||
+                !near(view->separation_deg,
+                      state->separation_deg, 0.0) ||
+                !near(view->umbral_radius_deg,
+                      state->umbral_radius_deg, 0.0) ||
+                !near(view->penumbral_radius_deg,
+                      state->penumbral_radius_deg, 0.0) ||
+                !near(view->moon_radius_deg,
+                      state->moon_radius_deg, 0.0) ||
+                !near(view->umbral_magnitude,
+                      state->umbral_magnitude, 0.0) ||
+                !near(view->penumbral_magnitude,
+                      state->penumbral_magnitude, 0.0) ||
+                view->summary != expected_summary ||
+                view->rows.size() != 7) {
+                std::puts(
+                    "lunar eclipse view mismatch");
+                ++failures;
+            }
+            const std::array<std::string, 7>
+                expected_labels = {
+                    "类型", "轴距", "本影角半径",
+                    "半影角半径", "月球角半径",
+                    "本影食分", "半影食分"};
+            const std::array<std::string, 7>
+                expected_values = {
+                    kind_label,
+                    fixed3(state->separation_deg) + "°",
+                    fixed3(state->umbral_radius_deg) + "°",
+                    fixed3(state->penumbral_radius_deg) +
+                        "°",
+                    fixed3(state->moon_radius_deg) + "°",
+                    fixed3(state->umbral_magnitude),
+                    fixed3(state->penumbral_magnitude)};
+            std::string expected_rows_text;
+            for (std::size_t index = 0;
+                 index < expected_labels.size();
+                 ++index) {
+                if (view->rows[index].label !=
+                        expected_labels[index] ||
+                    view->rows[index].value !=
+                        expected_values[index]) {
+                    std::fprintf(
+                        stderr,
+                        "lunar eclipse row %zu mismatch\n",
+                        index);
+                    ++failures;
+                }
+                if (index != 0) {
+                    expected_rows_text += " · ";
+                }
+                expected_rows_text +=
+                    expected_labels[index] + " " +
+                    expected_values[index];
+            }
+            if (view->rows_text != expected_rows_text) {
+                std::puts(
+                    "lunar eclipse rows join mismatch");
+                ++failures;
+            }
+            if (view->events.size() !=
+                domain_events->size()) {
+                std::puts(
+                    "lunar eclipse event count mismatch");
+                ++failures;
+            }
+            std::string expected_events_text;
+            for (std::size_t index = 0;
+                 index < domain_events->size() &&
+                 index < view->events.size();
+                 ++index) {
+                const auto& event = (*domain_events)[index];
+                const std::string expected =
+                    std::string{qizheng::western::
+                                    lunar_eclipse_name(
+                                        event.kind)} +
+                    " " + time_text(event.maximum_jd_tdb) +
+                    " UT1 · 本影食分 " +
+                    fixed3(event.umbral_magnitude) +
+                    " · 半影食分 " +
+                    fixed3(event.penumbral_magnitude);
+                if (view->events[index] != expected) {
+                    std::fprintf(
+                        stderr,
+                        "lunar eclipse event %zu mismatch\n",
+                        index);
+                    ++failures;
+                }
+                if (index != 0) {
+                    expected_events_text += " · ";
+                }
+                expected_events_text += expected;
+            }
+            if (view->events_text != expected_events_text) {
+                std::puts(
+                    "lunar eclipse events join mismatch");
+                ++failures;
+            }
+        }
+        StubProvider eclipse_full(172.22104337362154);
+        eclipse_full.sun_distance_km = 149597870.7;
+        eclipse_full.moon_distance_km = 384400.0;
+        eclipse_full.moon_latitude_deg = 0.2;
+        const auto full_view =
+            qizheng::app::
+                make_western_lunar_eclipse_view_model(
+                    eclipse_full, jd);
+        if (!full_view ||
+            full_view->kind !=
+                qizheng::western::LunarEclipseKind::Total ||
+            !(full_view->umbral_magnitude > 1.0) ||
+            full_view->summary.rfind(
+                "当前 月全食 · 前后 180 天 ", 0) != 0 ||
+            full_view->rows[0].value != "月全食") {
+            std::puts(
+                "lunar eclipse current total view "
+                "mismatch");
+            ++failures;
+        }
+        if (qizheng::app::
+                make_western_lunar_eclipse_view_model(
+                    eclipse_stub, std::nan(""))) {
+            std::puts(
+                "lunar eclipse view accepted "
                 "non-finite TDB");
             ++failures;
         }

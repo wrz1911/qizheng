@@ -7330,6 +7330,105 @@ make_western_moon_illumination_view_model(
     return view;
 }
 
+std::expected<WesternLunarEclipseViewModel, std::string>
+make_western_lunar_eclipse_view_model(
+    const EphemerisProvider& provider, double jd_tdb) {
+    const auto state =
+        western::lunar_eclipse_state(provider, jd_tdb);
+    if (!state) {
+        return std::unexpected(
+            "lunar eclipse view: " + state.error());
+    }
+    constexpr double kHalfWindowDays = 180.0;
+    const auto domain_events =
+        western::find_lunar_eclipses(
+            provider, jd_tdb - kHalfWindowDays,
+            jd_tdb + kHalfWindowDays);
+    if (!domain_events) {
+        return std::unexpected(
+            "lunar eclipse view: " +
+            domain_events.error());
+    }
+    WesternLunarEclipseViewModel view;
+    view.kind = state->kind;
+    view.separation_deg = state->separation_deg;
+    view.umbral_radius_deg = state->umbral_radius_deg;
+    view.penumbral_radius_deg =
+        state->penumbral_radius_deg;
+    view.moon_radius_deg = state->moon_radius_deg;
+    view.umbral_magnitude = state->umbral_magnitude;
+    view.penumbral_magnitude =
+        state->penumbral_magnitude;
+    const std::string kind_label{
+        western::lunar_eclipse_name(view.kind)};
+    view.summary =
+        "当前 " + kind_label + " · 前后 180 天 " +
+        std::to_string(domain_events->size()) +
+        " 次月食";
+    view.rows = {
+        WesternRow{"类型", kind_label},
+        WesternRow{"轴距",
+                   fixed(view.separation_deg, 3) + "°"},
+        WesternRow{"本影角半径",
+                   fixed(view.umbral_radius_deg, 3) +
+                       "°"},
+        WesternRow{"半影角半径",
+                   fixed(view.penumbral_radius_deg, 3) +
+                       "°"},
+        WesternRow{"月球角半径",
+                   fixed(view.moon_radius_deg, 3) + "°"},
+        WesternRow{"本影食分",
+                   fixed(view.umbral_magnitude, 3)},
+        WesternRow{"半影食分",
+                   fixed(view.penumbral_magnitude, 3)},
+    };
+    for (std::size_t index = 0;
+         index < view.rows.size(); ++index) {
+        if (index != 0) {
+            view.rows_text += " · ";
+        }
+        view.rows_text += view.rows[index].label;
+        view.rows_text += " ";
+        view.rows_text += view.rows[index].value;
+    }
+    const auto time_text =
+        [](double jd_tdb)
+        -> std::expected<std::string, std::string> {
+        const auto ut1 = ut1_jd_from_tdb(jd_tdb);
+        if (!ut1) {
+            return std::unexpected(ut1.error());
+        }
+        const auto civil = civil_from_ut1_jd(*ut1);
+        if (!civil) {
+            return std::unexpected(civil.error());
+        }
+        return format_civil_time(*civil);
+    };
+    view.events.reserve(domain_events->size());
+    for (const auto& event : *domain_events) {
+        const auto time = time_text(event.maximum_jd_tdb);
+        if (!time) {
+            return std::unexpected(
+                "lunar eclipse view: " + time.error());
+        }
+        std::string text{
+            western::lunar_eclipse_name(event.kind)};
+        text += " " + *time + " UT1 · 本影食分 " +
+                fixed(event.umbral_magnitude, 3) +
+                " · 半影食分 " +
+                fixed(event.penumbral_magnitude, 3);
+        view.events.push_back(std::move(text));
+    }
+    for (std::size_t index = 0;
+         index < view.events.size(); ++index) {
+        if (index != 0) {
+            view.events_text += " · ";
+        }
+        view.events_text += view.events[index];
+    }
+    return view;
+}
+
 std::expected<WesternRiseSetViewModel, std::string>
 make_western_rise_set_view_model(
     const EphemerisProvider& provider,

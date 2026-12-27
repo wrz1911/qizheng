@@ -932,6 +932,34 @@ struct WesternMoonIlluminationViewModel {
     std::string rows_text;
 };
 
+/// 应用月食语义视图（当前时刻状态与前后 180 天事件）。
+///
+/// 当前时刻由 `western::lunar_eclipse_state(provider, jd_tdb)` 填充：
+/// `kind`、`separation_deg`、`umbral_radius_deg`、`penumbral_radius_deg`、
+/// `moon_radius_deg`、`umbral_magnitude`、`penumbral_magnitude`；`rows` 固定
+/// 7 行（类型、轴距、本影角半径、半影角半径、月球角半径、本影食分、半影
+/// 食分），`rows_text` 以 ` · ` 连接。`summary` 如
+/// `当前 无月食 · 前后 180 天 2 次月食`。`events` 为窗口
+/// `[jd_tdb − 180, jd_tdb + 180]` 内 `find_lunar_eclipses` 的非 None 事件，
+/// 按最大食时刻升序；每条如
+/// `月全食 2025-09-07 18:12:58 UT1 · 本影食分 1.344 · 半影食分 2.326`；
+/// `events_text` 以 ` · ` 连接（无事件时为空）。
+struct WesternLunarEclipseViewModel {
+    western::LunarEclipseKind kind =
+        western::LunarEclipseKind::None;
+    double separation_deg = 0.0;
+    double umbral_radius_deg = 0.0;
+    double penumbral_radius_deg = 0.0;
+    double moon_radius_deg = 0.0;
+    double umbral_magnitude = 0.0;
+    double penumbral_magnitude = 0.0;
+    std::string summary;
+    std::array<WesternRow, 7> rows{};
+    std::string rows_text;
+    std::vector<std::string> events;
+    std::string events_text;
+};
+
 /// 应用星体升落与中天语义视图。
 ///
 /// `summary` 含地点、UT1 窗口、星体数与事件条数，如
@@ -1540,6 +1568,8 @@ struct WesternViewModel {
     std::optional<WesternLunarPhaseViewModel> lunar_phases;
     /// 月相照明语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternMoonIlluminationViewModel> moon_illumination;
+    /// 月食语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternLunarEclipseViewModel> lunar_eclipse;
     /// 星体升落与中天语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternRiseSetViewModel> rise_set;
     /// 古典行星接纳语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
@@ -2894,6 +2924,19 @@ make_western_lunar_phase_view_model(
 /// 对象、不改变界面视觉；不含月相事件搜索、食相、月升落或页面。
 [[nodiscard]] std::expected<WesternMoonIlluminationViewModel, std::string>
 make_western_moon_illumination_view_model(
+    const EphemerisProvider& provider, double jd_tdb);
+
+/// 由 provider 与 TDB 时刻构建月食语义视图。
+///
+/// 当前时刻状态取自 `western::lunar_eclipse_state(provider, jd_tdb)`；
+/// 窗口 `[jd_tdb − 180, jd_tdb + 180]` 事件取自
+/// `western::find_lunar_eclipses(provider, ...)`，最大食时刻经
+/// `ut1_jd_from_tdb`/`civil_from_ut1_jd` 转为 UT1 文本；`summary` 如
+/// `当前 无月食 · 前后 180 天 2 次月食`；需要 `qizheng_ephemeris`；失败
+/// 返回带 `lunar eclipse view` 上下文的错误；不修改领域对象、不改变界面
+/// 视觉；不含日食、接触时刻、可见性或页面。
+[[nodiscard]] std::expected<WesternLunarEclipseViewModel, std::string>
+make_western_lunar_eclipse_view_model(
     const EphemerisProvider& provider, double jd_tdb);
 
 /// 由星历 provider、TDB 起止时刻与地点构建星体升落与中天语义视图。

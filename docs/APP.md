@@ -2251,6 +2251,17 @@ start_jd_tdb, end_jd_tdb)` 求区间内新月/上弦/满月/下弦，经
 每次重建后填充 `WesternViewModel::moon_illumination`，只供只读 LAP
 语义状态与测试使用，不改变页面、盘种或布局；不含共享目标时刻、食相、
 月升落或页面；
+`make_western_lunar_eclipse_view_model(provider, jd_tdb)` 以
+`western::lunar_eclipse_state` 取星盘时刻月食状态，并以
+`western::find_lunar_eclipses` 搜索星盘时刻前后各 180 天（总 360 天）的
+月食事件，生成 `WesternLunarEclipseViewModel`：当前类型/轴距/本影与半影
+角半径/月球角半径/本影与半影食分、`summary`（如 `当前 无月食 · 前后
+180 天 2 次月食`）、固定 7 行 `rows` 与 `rows_text`、`events`（每条如
+`月全食 2025-09-07 18:11:49 UT1 · 本影食分 1.344 · 半影食分 2.326`）与
+`events_text`（以 ` · ` 连接）；主程序以星盘 TDB 时刻在初始与每次重建后
+填充 `WesternViewModel::lunar_eclipse`，只供只读 LAP 语义状态与测试使用，
+不改变页面、盘种或布局；不含共享目标时刻、日食、接触时刻、可见性或
+页面；
 `make_western_rise_set_view_model` 对 `kBodyOrder` 十曜逐个调用
 `rise_set_events(provider, body, start_jd_tdb, end_jd_tdb, location,
 options)`（默认 `RiseSetOptions{}`，按星体采用公开阈值），时间经
@@ -3133,6 +3144,18 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   盈亏 盈月`，星盘时刻改为 2025-11-28T06:58:48 后为 `照亮 0.501 ·
   相位角 89.851° · 盈月`，`--utc 2025-12-04T23:14:05` 启动为
   `照亮 0.998 · 相位角 4.984° · 亏月或朔望`；
+- 同一测试以桩 provider 核对月食视图：桩可设太阳/月球距离与月黄纬
+  （默认 1.0 km/0.0°），以太阳 149597870.7 km、月球 384400 km、月黄纬
+  0.2° 核对当前状态、7 行、摘要、窗口事件与独立调用
+  `lunar_eclipse_state`/`find_lunar_eclipses` 拼装一致；以月黄经差 180°
+  桩核对当前月全食与本影食分 > 1；非有限 TDB 返回错误；真实 LAP 初始
+  `state.lunar_eclipse` 为 `当前 无月食 · 前后 180 天 2 次月食`，
+  `state.lunar_eclipse_list` 为 `类型 无月食 · 轴距 170.790° · 本影角
+  半径 0.632° · 半影角半径 1.171° · 月球角半径 0.245° · 本影食分
+  -346.876 · 半影食分 -345.774`，`state.lunar_eclipse_events` 为 2 次
+  月全食（2025-09-07 18:11:49 UT1、2026-03-03 11:33:43 UT1），星盘时刻
+  改为 2025-09-07T18:12:58 后为 `当前 月全食 · 前后 180 天 3 次月食`
+  （事件 3 次：2025-03-14、2025-09-07、2026-03-03）；
 - 同一测试以桩 provider 核对星体升落与中天视图：本命前后各 0.5 天的
   1 天窗口与覆盖阈值 `rise_altitude_deg=-0.5667` 独立调用
   `rise_set_events`，核对 `summary`、逐条事件文本与 `events_text`；

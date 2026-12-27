@@ -3355,7 +3355,10 @@ second, rows, footer}`。每盘独立计算星体、宫位、上升/中天、盘
 - 只用日月视位置，不依赖地点、宫头、地球定向或 UT1/TT 换算，因此位于
   `qizheng_core`；不采用 Danjon 大气本影放大、地球椭率、月面地形、
   接触时刻或可见性；不含日食、时区/民用历、盘种、界面或 LAP。见
-  [ADR-0411](adr/0411-western-lunar-eclipse.md)。
+  [ADR-0411](adr/0411-western-lunar-eclipse.md)。应用月食视图与只读 LAP
+  语义状态由
+  [ADR-0412](adr/0412-app-lunar-eclipse-view-lap-state.md) 接入（不改变
+  视觉）。
 
 ### 星体升落与中天（Rise, Set, and Transits）
 
