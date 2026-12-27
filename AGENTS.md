@@ -1889,6 +1889,20 @@ ctest --test-dir build-app --output-on-failure
   截图；app 测试覆盖逐条/摘要文本与第一宫头黄经 NaN 错误；真实 LAP
   读取 12 条；见
   [ADR-0375](docs/adr/0375-app-house-cusp-declination-view-lap-state.md)；
+- 已实现应用宫头赤纬相位视图及 LAP 语义状态：新增
+  `WesternHouseCuspDeclinationAspectViewModel` 与
+  `make_western_house_cusp_declination_aspect_view_model(chart, options)`
+  （`app/src/western_view_model.hpp/.cpp`），以默认
+  `HouseCuspDeclinationAspectOptions{}`（容许度 1.2°）调用
+  `house_cusp_declination_aspects(chart, options)`，经 `chart_point_name`、
+  `declination_aspect_kind_name` 生成宫号、锚点、`平行`/`反平行`、两侧
+  赤纬与偏差文本；`WesternViewModel` 追加可选
+  `house_cusp_declination_aspects`，主程序在本命视图初始与每次重建后
+  填充；LAP 新增只读 `state.house_cusp_declination_aspects` 与
+  `state.house_cusp_declination_aspects_list`；不改变页面、盘种、布局、
+  绘制或截图；app 测试覆盖逐条/摘要文本与负 `orb_deg` 错误；真实 LAP
+  读取 24 条；见
+  [ADR-0376](docs/adr/0376-app-house-cusp-declination-aspect-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3043,7 +3057,8 @@ ctest --test-dir build-app --output-on-failure
   不调用星历、不修改 `Chart`、既有映点/赤纬 API、界面或 LAP；桩盘测试
   重算十二宫头赤纬与 12×12 组默认 1.2°、0.25°、3.0° 结果，并核对宫头
   1 对太阳与宫头 4 对上升的平行；应用宫头赤纬位置视图与只读 LAP 语义
-  状态由 ADR-0375 接入（不改变视觉）；见
+  状态由 ADR-0375 接入（不改变视觉）；应用宫头赤纬相位视图与只读 LAP
+  语义状态由 ADR-0376 接入（不改变视觉）；见
   [ADR-0276](docs/adr/0276-western-house-cusp-declination.md)；
 - 已实现西洋福点：`western::part_of_fortune(const Chart&)` 按日生
   上升+月−日、夜生上升+日−月求福点，日夜按太阳几何高度判定；校验日月
@@ -3715,8 +3730,9 @@ ctest --test-dir build-app --output-on-failure
   视觉）；应用赤纬平行/反平行视图与只读 LAP 语义状态已由 ADR-0373 接入
   （不改变视觉）；应用宫头映点与对映点位置视图与只读 LAP 语义状态已由
   ADR-0374 接入（不改变视觉）；应用宫头赤纬位置视图与只读 LAP 语义
-  状态已由 ADR-0375 接入（不改变视觉），尚未接入 `Chart`、相位或盘面；
-  不包含宫头映点彼此相位、宫头之间赤纬关系、特殊度等；
+  状态已由 ADR-0375 接入（不改变视觉）；应用宫头赤纬相位视图与只读 LAP
+  语义状态已由 ADR-0376 接入（不改变视觉），尚未接入 `Chart`、相位或
+  盘面；不包含宫头映点彼此相位、宫头之间赤纬关系、特殊度等；
 - 本地时区与夏令时规则已有独立领域 API（ADR-0277，位于
   `qizheng/local_time.hpp`；实现位于 tyme4cpp 1.4.0 的 `tyme::time`）：
   `local_time_to_utc`/`utc_to_local_time` 按显式标准/夏令时偏移与每年
@@ -3831,6 +3847,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用宫头赤纬相位视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口记宫头赤纬与宫头赤纬相位（ADR-0276）已有独立领域 API 而未接入
+  应用。本轮沿用既有做法只做语义接入：新增
+  `WesternHouseCuspDeclinationAspectViewModel` 与
+  `make_western_house_cusp_declination_aspect_view_model(chart, options)`
+  （默认 `HouseCuspDeclinationAspectOptions{}`：容许度 1.2°），调用
+  `house_cusp_declination_aspects(chart, options)`，经 `chart_point_name`、
+  `declination_aspect_kind_name` 生成宫号、锚点、`平行`/`反平行`、两侧
+  赤纬与偏差文本；`WesternViewModel` 追加可选
+  `house_cusp_declination_aspects`，`main.cpp` 在本命视图初始与每次重建
+  后填充；LAP 新增只读 `state.house_cusp_declination_aspects` 与
+  `state.house_cusp_declination_aspects_list`；不改页面、盘种或布局。
+  验证：app 测试以本命盘独立调用 `house_cusp_declination_aspects`，核对
+  摘要、24 条条目与 `entries_text`、负 `orb_deg` 错误；真实 LAP 读取
+  `state.house_cusp_declination_aspects`（`宫头赤纬相位 24 条 · 容许
+  1.200°`，首条 `1宫 与 上升 平行 赤纬 12.141°/12.141° 容许
+  0.000°`）与 24 条列表，启动到读取约 7.89 秒。见
+  [ADR-0376](docs/adr/0376-app-house-cusp-declination-aspect-view-lap-state.md)。
 - **应用宫头赤纬位置视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口记宫头赤纬与宫头赤纬相位（ADR-0276）已有独立领域 API 而未接入
   应用。本轮沿用既有做法只做语义接入：新增

@@ -6500,6 +6500,93 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::
+                house_cusp_declination_aspects(chart);
+        const auto view =
+            qizheng::app::
+                make_western_house_cusp_declination_aspect_view_model(
+                    chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        if (!set || !view) {
+            std::fprintf(
+                stderr,
+                "house cusp declination aspect view: %s\n",
+                !view ? view.error().c_str()
+                      : set.error().c_str());
+            ++failures;
+        } else {
+            std::vector<std::string> expected;
+            for (const auto& item : set->aspects) {
+                std::string text =
+                    std::to_string(item.house) +
+                    "宫 与 ";
+                text +=
+                    qizheng::western::chart_point_name(
+                        item.point);
+                text += ' ';
+                text +=
+                    qizheng::western::
+                        declination_aspect_kind_name(
+                            item.kind);
+                text += " 赤纬 " +
+                        fixed3(
+                            item.cusp_declination_deg) +
+                        "°/" +
+                        fixed3(
+                            item.point_declination_deg) +
+                        "° 容许 " +
+                        fixed3(item.orb_deg) + "°";
+                expected.push_back(std::move(text));
+            }
+            if (view->entries != expected) {
+                std::puts(
+                    "house cusp declination aspect entries mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->entries_text != expected_text) {
+                std::puts(
+                    "house cusp declination aspect join mismatch");
+                ++failures;
+            }
+            if (view->summary !=
+                "宫头赤纬相位 " +
+                    std::to_string(expected.size()) +
+                    " 条 · 容许 " +
+                    fixed3(set->allowed_orb_deg) +
+                    "°") {
+                std::puts(
+                    "house cusp declination aspect summary mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::
+            HouseCuspDeclinationAspectOptions
+                bad_options;
+        bad_options.orb_deg = -1.0;
+        if (qizheng::app::
+                make_western_house_cusp_declination_aspect_view_model(
+                    chart, bad_options)) {
+            std::puts(
+                "house cusp declination aspect view accepted invalid orb");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

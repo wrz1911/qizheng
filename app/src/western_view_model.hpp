@@ -616,6 +616,19 @@ struct WesternHouseCuspDeclinationViewModel {
     std::string entries_text;
 };
 
+/// 应用宫头赤纬相位语义视图。
+///
+/// `summary` 含条数与容许度，如 `宫头赤纬相位 24 条 · 容许 1.200°`；
+/// `entries` 按领域顺序保存每条 `1宫 与 上升 平行 赤纬
+/// 12.141°/12.141° 容许 0.000°`（宫号、`与`、锚点、`平行`/`反平行`、
+/// 宫头与锚点赤纬、圆周偏差，均三位小数）；`entries_text` 以 ` · `
+/// 连接，无条目时为空。
+struct WesternHouseCuspDeclinationAspectViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -1106,6 +1119,9 @@ struct WesternViewModel {
     /// 宫头赤纬位置语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternHouseCuspDeclinationViewModel>
         house_cusp_declinations;
+    /// 宫头赤纬相位语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternHouseCuspDeclinationAspectViewModel>
+        house_cusp_declination_aspects;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -1787,6 +1803,21 @@ make_western_house_cusp_antiscion_view_model(
                              std::string>
 make_western_house_cusp_declination_view_model(
     const western::Chart& chart);
+
+/// 由已建本命盘构建宫头赤纬相位语义视图。
+///
+/// 以 `options`（默认 `HouseCuspDeclinationAspectOptions{}`：容许度
+/// 1.2°）调用 `house_cusp_declination_aspects(chart, options)`，生成
+/// 宫号、锚点、`平行`/`反平行`、两侧赤纬与偏差文本；`summary` 为
+/// `宫头赤纬相位 N 条 · 容许 X.XXX°`；计算失败时返回带
+/// `house cusp declination aspect view` 上下文的错误。不依赖星历
+/// provider、不修改 `Chart`、不改变界面视觉或既有视图字段；不含宫头
+/// 赤纬位置、宫头映点或页面。
+[[nodiscard]] std::expected<WesternHouseCuspDeclinationAspectViewModel,
+                             std::string>
+make_western_house_cusp_declination_aspect_view_model(
+    const western::Chart& chart,
+    const western::HouseCuspDeclinationAspectOptions& options = {});
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///
