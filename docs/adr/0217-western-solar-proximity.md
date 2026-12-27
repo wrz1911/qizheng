@@ -104,4 +104,7 @@ Lilly 口径常取日核 17′、焦伤 8°30′、光束下 17°；不同作者
 
 - 行星黄经相位（oriental/occidental）已由
   [ADR-0222](0222-western-planetary-phases.md) 追加为独立领域 API；
-  偶然尊贵加减分与其他古典状态仍未实现。
+  偶然尊贵基础评分已由
+  [ADR-0223](0223-western-accidental-dignities.md) 引用本函数的太阳
+  附近分类（含可覆盖阈值）；偶然尊贵的成相、互容、交点、恒星与围攻
+  等其余项仍未实现。

@@ -18977,6 +18977,637 @@ int main() {
                 }()));
     }
 
+    {
+        using qizheng::Body;
+        using qizheng::GeoLocation;
+        using qizheng::western::AccidentalDignity;
+        using qizheng::western::AccidentalDignityKind;
+        using qizheng::western::AccidentalDignityOptions;
+        using qizheng::western::Angles;
+        using qizheng::western::Chart;
+        using qizheng::western::ChartRequest;
+        using qizheng::western::ClassicalRuler;
+        using qizheng::western::HouseCusps;
+        const auto check =
+            [&failures](bool condition,
+                        const char* message) {
+                if (!condition) {
+                    std::fprintf(stderr, "%s\n", message);
+                    ++failures;
+                }
+            };
+        const auto make_houses = []() {
+            HouseCusps houses;
+            for (std::size_t index = 0;
+                 index < qizheng::western::kHouseCount;
+                 ++index) {
+                houses.cusp_longitudes_deg[index] =
+                    30.0 *
+                    static_cast<double>(index);
+            }
+            return houses;
+        };
+        const auto make_chart =
+            [&make_houses](
+                const std::array<double,
+                                 qizheng::western::kBodyCount>&
+                    longitudes,
+                const std::array<double,
+                                 qizheng::western::kBodyCount>&
+                    speeds) {
+                const ChartRequest request{
+                    2451545.0, 2451545.0, 2451545.0,
+                    GeoLocation{0.0, 0.0}};
+                Chart chart{
+                    request,
+                    qizheng::EarthOrientation{
+                        0.0, 0.0, 23.4392911},
+                    Angles{},
+                    make_houses(),
+                    {},
+                    {}};
+                for (std::size_t index = 0;
+                     index <
+                     qizheng::western::kBodyCount;
+                     ++index) {
+                    chart.bodies[index].body =
+                        qizheng::western::kBodyOrder[index];
+                    chart.bodies[index]
+                        .ecliptic.longitude_deg =
+                        longitudes[index];
+                    chart.bodies[index].ecliptic
+                        .latitude_deg = 0.0;
+                    chart.bodies[index]
+                        .longitude_speed_deg_per_day =
+                        speeds[index];
+                }
+                return chart;
+            };
+        const auto has_component =
+            [](const AccidentalDignity& row,
+               AccidentalDignityKind kind) {
+                for (const auto& component :
+                     row.components) {
+                    if (component.kind == kind) {
+                        return true;
+                    }
+                }
+                return false;
+            };
+        const auto check_row =
+            [&check](
+                const qizheng::western::
+                    AccidentalDignitySet* set,
+                std::size_t index,
+                std::uint8_t house, int total,
+                const std::vector<std::pair<
+                    AccidentalDignityKind, int>>&
+                    expected,
+                const char* label) {
+                if (set == nullptr) {
+                    std::fprintf(stderr,
+                                 "%s: missing set\n",
+                                 label);
+                    return;
+                }
+                const auto& row = set->bodies[index];
+                check(row.ruler ==
+                              static_cast<ClassicalRuler>(
+                                  index) &&
+                          row.house == house &&
+                          row.total_score == total &&
+                          row.components.size() ==
+                              expected.size(),
+                      label);
+                for (std::size_t component_index = 0;
+                     component_index < expected.size() &&
+                     component_index <
+                         row.components.size();
+                     ++component_index) {
+                    check(
+                        row.components[component_index]
+                                    .kind ==
+                                expected[component_index]
+                                    .first &&
+                            row.components[component_index]
+                                    .weight ==
+                                expected[component_index]
+                                    .second,
+                        label);
+                }
+            };
+
+        constexpr std::array<double,
+                             qizheng::western::kBodyCount>
+            kMainLongitudes = {
+                280.0, 10.0, 110.0, 190.0, 250.0,
+                345.0, 165.0, 0.0, 0.0, 0.0};
+        constexpr std::array<double,
+                             qizheng::western::kBodyCount>
+            kMainSpeeds = {
+                1.0, 12.0, 1.2, -0.5, 0.4,
+                0.1, -0.05, 0.0, 0.0, 0.0};
+        const Chart main_chart =
+            make_chart(kMainLongitudes, kMainSpeeds);
+        const auto main =
+            qizheng::western::accidental_dignities(
+                main_chart);
+        if (!main) {
+            std::fprintf(stderr,
+                         "accidental dignities: %s\n",
+                         main.error().c_str());
+            ++failures;
+        }
+        const auto* main_ptr =
+            main ? &*main : nullptr;
+        check_row(
+            main_ptr, 0, 10, 7,
+            {{AccidentalDignityKind::House, 5},
+             {AccidentalDignityKind::SwiftMotion, 2}},
+            "accidental main Sun mismatch");
+        check_row(
+            main_ptr, 1, 1, 10,
+            {{AccidentalDignityKind::House, 5},
+             {AccidentalDignityKind::SlowMotion, -2},
+             {AccidentalDignityKind::FreeFromSun, 5},
+             {AccidentalDignityKind::MoonWaxing, 2}},
+            "accidental main Moon mismatch");
+        check_row(
+            main_ptr, 2, 4, 13,
+            {{AccidentalDignityKind::House, 4},
+             {AccidentalDignityKind::DirectMotion, 4},
+             {AccidentalDignityKind::SwiftMotion, 2},
+             {AccidentalDignityKind::FreeFromSun, 5},
+             {AccidentalDignityKind::InferiorOriental, -2}},
+            "accidental main Mercury mismatch");
+        check_row(
+            main_ptr, 3, 7, 0,
+            {{AccidentalDignityKind::House, 4},
+             {AccidentalDignityKind::RetrogradeMotion, -5},
+             {AccidentalDignityKind::SlowMotion, -2},
+             {AccidentalDignityKind::FreeFromSun, 5},
+             {AccidentalDignityKind::InferiorOriental, -2}},
+            "accidental main Venus mismatch");
+        check_row(
+            main_ptr, 4, 9, 11,
+            {{AccidentalDignityKind::House, 2},
+             {AccidentalDignityKind::DirectMotion, 4},
+             {AccidentalDignityKind::SlowMotion, -2},
+             {AccidentalDignityKind::FreeFromSun, 5},
+             {AccidentalDignityKind::SuperiorOriental, 2}},
+            "accidental main Mars mismatch");
+        check_row(
+            main_ptr, 5, 12, 4,
+            {{AccidentalDignityKind::House, -5},
+             {AccidentalDignityKind::DirectMotion, 4},
+             {AccidentalDignityKind::SwiftMotion, 2},
+             {AccidentalDignityKind::FreeFromSun, 5},
+             {AccidentalDignityKind::SuperiorOccidental, -2}},
+            "accidental main Jupiter mismatch");
+        check_row(
+            main_ptr, 6, 6, -2,
+            {{AccidentalDignityKind::House, -2},
+             {AccidentalDignityKind::RetrogradeMotion, -5},
+             {AccidentalDignityKind::SlowMotion, -2},
+             {AccidentalDignityKind::FreeFromSun, 5},
+             {AccidentalDignityKind::SuperiorOriental, 2}},
+            "accidental main Saturn mismatch");
+
+        constexpr std::array<double,
+                             qizheng::western::kBodyCount>
+            kBandLongitudes = {
+                0.0, 190.0, 5.0, 10.0, 0.2,
+                17.5, 180.0, 0.0, 0.0, 0.0};
+        constexpr std::array<double,
+                             qizheng::western::kBodyCount>
+            kBandSpeeds = {
+                1.0, 12.0, 1.0, 1.0, 1.0,
+                1.0, 1.0, 0.0, 0.0, 0.0};
+        const Chart band_chart =
+            make_chart(kBandLongitudes, kBandSpeeds);
+        const auto band =
+            qizheng::western::accidental_dignities(
+                band_chart);
+        if (!band) {
+            std::fprintf(stderr,
+                         "accidental bands: %s\n",
+                         band.error().c_str());
+            ++failures;
+        }
+        const auto* band_ptr =
+            band ? &*band : nullptr;
+        check_row(
+            band_ptr, 0, 1, 7,
+            {{AccidentalDignityKind::House, 5},
+             {AccidentalDignityKind::SwiftMotion, 2}},
+            "accidental bands Sun mismatch");
+        check_row(
+            band_ptr, 1, 7, 5,
+            {{AccidentalDignityKind::House, 4},
+             {AccidentalDignityKind::SlowMotion, -2},
+             {AccidentalDignityKind::FreeFromSun, 5},
+             {AccidentalDignityKind::MoonWaning, -2}},
+            "accidental bands Moon mismatch");
+        check_row(
+            band_ptr, 2, 1, 8,
+            {{AccidentalDignityKind::House, 5},
+             {AccidentalDignityKind::DirectMotion, 4},
+             {AccidentalDignityKind::SwiftMotion, 2},
+             {AccidentalDignityKind::Combust, -5},
+             {AccidentalDignityKind::InferiorOccidental, 2}},
+            "accidental bands Mercury mismatch");
+        check_row(
+            band_ptr, 3, 1, 9,
+            {{AccidentalDignityKind::House, 5},
+             {AccidentalDignityKind::DirectMotion, 4},
+             {AccidentalDignityKind::SwiftMotion, 2},
+             {AccidentalDignityKind::UnderBeams, -4},
+             {AccidentalDignityKind::InferiorOccidental, 2}},
+            "accidental bands Venus mismatch");
+        check_row(
+            band_ptr, 4, 1, 14,
+            {{AccidentalDignityKind::House, 5},
+             {AccidentalDignityKind::DirectMotion, 4},
+             {AccidentalDignityKind::SwiftMotion, 2},
+             {AccidentalDignityKind::Cazimi, 5},
+             {AccidentalDignityKind::SuperiorOccidental, -2}},
+            "accidental bands Mars mismatch");
+        check_row(
+            band_ptr, 5, 1, 14,
+            {{AccidentalDignityKind::House, 5},
+             {AccidentalDignityKind::DirectMotion, 4},
+             {AccidentalDignityKind::SwiftMotion, 2},
+             {AccidentalDignityKind::FreeFromSun, 5},
+             {AccidentalDignityKind::SuperiorOccidental, -2}},
+            "accidental bands Jupiter mismatch");
+        check_row(
+            band_ptr, 6, 7, 15,
+            {{AccidentalDignityKind::House, 4},
+             {AccidentalDignityKind::DirectMotion, 4},
+             {AccidentalDignityKind::SwiftMotion, 2},
+             {AccidentalDignityKind::FreeFromSun, 5}},
+            "accidental bands Saturn mismatch");
+
+        auto conjunction = band_chart;
+        conjunction.bodies[2].ecliptic.longitude_deg =
+            0.0;
+        const auto conjunction_result =
+            qizheng::western::accidental_dignities(
+                conjunction);
+        check(conjunction_result &&
+                  conjunction_result->bodies[2]
+                          .total_score == 16 &&
+                  has_component(
+                      conjunction_result->bodies[2],
+                      AccidentalDignityKind::Cazimi) &&
+                  !has_component(
+                      conjunction_result->bodies[2],
+                      AccidentalDignityKind::
+                          InferiorOriental) &&
+                  !has_component(
+                      conjunction_result->bodies[2],
+                      AccidentalDignityKind::
+                          InferiorOccidental),
+              "accidental conjunction boundary mismatch");
+
+        auto new_moon = band_chart;
+        new_moon.bodies[1].ecliptic.longitude_deg = 0.0;
+        const auto new_moon_result =
+            qizheng::western::accidental_dignities(
+                new_moon);
+        check(new_moon_result &&
+                  new_moon_result->bodies[1]
+                          .total_score == 8 &&
+                  !has_component(
+                      new_moon_result->bodies[1],
+                      AccidentalDignityKind::MoonWaxing) &&
+                  !has_component(
+                      new_moon_result->bodies[1],
+                      AccidentalDignityKind::MoonWaning) &&
+                  has_component(
+                      new_moon_result->bodies[1],
+                      AccidentalDignityKind::Cazimi),
+              "accidental new moon boundary mismatch");
+
+        auto full_moon = band_chart;
+        full_moon.bodies[1].ecliptic.longitude_deg =
+            180.0;
+        const auto full_moon_result =
+            qizheng::western::accidental_dignities(
+                full_moon);
+        check(full_moon_result &&
+                  full_moon_result->bodies[1]
+                          .total_score == 7 &&
+                  !has_component(
+                      full_moon_result->bodies[1],
+                      AccidentalDignityKind::MoonWaxing) &&
+                  !has_component(
+                      full_moon_result->bodies[1],
+                      AccidentalDignityKind::MoonWaning) &&
+                  has_component(
+                      full_moon_result->bodies[1],
+                      AccidentalDignityKind::FreeFromSun),
+              "accidental full moon boundary mismatch");
+
+        auto luminary_retro = band_chart;
+        luminary_retro.bodies[0]
+            .longitude_speed_deg_per_day = -1.0;
+        luminary_retro.bodies[1]
+            .longitude_speed_deg_per_day = -1.0;
+        const auto luminary_retro_result =
+            qizheng::western::accidental_dignities(
+                luminary_retro);
+        check(luminary_retro_result &&
+                  !has_component(
+                      luminary_retro_result->bodies[0],
+                      AccidentalDignityKind::RetrogradeMotion) &&
+                  !has_component(
+                      luminary_retro_result->bodies[0],
+                      AccidentalDignityKind::DirectMotion) &&
+                  has_component(
+                      luminary_retro_result->bodies[0],
+                      AccidentalDignityKind::SlowMotion) &&
+                  !has_component(
+                      luminary_retro_result->bodies[1],
+                      AccidentalDignityKind::RetrogradeMotion) &&
+                  !has_component(
+                      luminary_retro_result->bodies[1],
+                      AccidentalDignityKind::DirectMotion),
+              "accidental luminary motion mismatch");
+
+        auto stationary = band_chart;
+        stationary.bodies[4]
+            .longitude_speed_deg_per_day = 0.0;
+        const auto stationary_result =
+            qizheng::western::accidental_dignities(
+                stationary);
+        check(stationary_result &&
+                  !has_component(
+                      stationary_result->bodies[4],
+                      AccidentalDignityKind::DirectMotion) &&
+                  !has_component(
+                      stationary_result->bodies[4],
+                      AccidentalDignityKind::RetrogradeMotion) &&
+                  has_component(
+                      stationary_result->bodies[4],
+                      AccidentalDignityKind::SlowMotion),
+              "accidental stationary mismatch");
+
+        auto mean_speed = band_chart;
+        mean_speed.bodies[4]
+            .longitude_speed_deg_per_day =
+            (31.0 + 27.0 / 60.0) / 60.0;
+        const auto mean_speed_result =
+            qizheng::western::accidental_dignities(
+                mean_speed);
+        check(mean_speed_result &&
+                  !has_component(
+                      mean_speed_result->bodies[4],
+                      AccidentalDignityKind::SwiftMotion) &&
+                  !has_component(
+                      mean_speed_result->bodies[4],
+                      AccidentalDignityKind::SlowMotion) &&
+                  has_component(
+                      mean_speed_result->bodies[4],
+                      AccidentalDignityKind::DirectMotion),
+              "accidental mean speed mismatch");
+
+        auto ignored = main_chart;
+        ignored.angles = Angles{123.0, 45.0};
+        ignored.orientation.gast_deg = 200.0;
+        ignored.orientation.true_obliquity_deg = 30.0;
+        ignored.request.location =
+            GeoLocation{90.0, 0.0};
+        ignored.bodies[0].ecliptic.latitude_deg =
+            std::nan("");
+        ignored.bodies[2].house = 5;
+        ignored.bodies[7].ecliptic.longitude_deg =
+            std::nan("");
+        for (auto& body : ignored.bodies) {
+            body.retrograde = true;
+        }
+        const auto ignored_result =
+            qizheng::western::accidental_dignities(
+                ignored);
+        bool ignored_ok =
+            main && ignored_result &&
+            main->bodies.size() ==
+                ignored_result->bodies.size();
+        if (ignored_ok) {
+            for (std::size_t index = 0;
+                 index < main->bodies.size();
+                 ++index) {
+                const auto& left =
+                    main->bodies[index];
+                const auto& right =
+                    ignored_result->bodies[index];
+                if (left.house != right.house ||
+                    left.total_score !=
+                        right.total_score ||
+                    left.components.size() !=
+                        right.components.size()) {
+                    ignored_ok = false;
+                    break;
+                }
+                for (std::size_t component_index = 0;
+                     component_index <
+                     left.components.size();
+                     ++component_index) {
+                    if (left.components[component_index]
+                                .kind !=
+                            right.components
+                                [component_index]
+                                    .kind ||
+                        left.components[component_index]
+                                .weight !=
+                            right.components
+                                [component_index]
+                                    .weight) {
+                        ignored_ok = false;
+                        break;
+                    }
+                }
+            }
+        }
+        check(ignored_ok,
+              "accidental dignities should ignore "
+              "latitude/angles/orientation/location/"
+              "retrograde flag/stored house/outer bodies");
+
+        AccidentalDignityOptions custom_options;
+        custom_options.solar_proximity.cazimi_orb_deg =
+            0.5;
+        custom_options.solar_proximity.combust_orb_deg =
+            3.0;
+        custom_options.solar_proximity.beams_orb_deg =
+            20.0;
+        const auto custom_result =
+            qizheng::western::accidental_dignities(
+                band_chart, custom_options);
+        check(custom_result &&
+                  near_abs(custom_result->options
+                               .solar_proximity
+                               .combust_orb_deg,
+                           3.0, 1e-12) &&
+                  has_component(
+                      custom_result->bodies[2],
+                      AccidentalDignityKind::
+                          UnderBeams) &&
+                  !has_component(
+                      custom_result->bodies[2],
+                      AccidentalDignityKind::Combust) &&
+                  has_component(
+                      custom_result->bodies[5],
+                      AccidentalDignityKind::
+                          UnderBeams) &&
+                  !has_component(
+                      custom_result->bodies[5],
+                      AccidentalDignityKind::
+                          FreeFromSun),
+              "accidental custom solar options mismatch");
+
+        constexpr std::array<
+            std::pair<AccidentalDignityKind,
+                      std::string_view>,
+            15>
+            kKindNames = {{
+                {AccidentalDignityKind::House, "宫位"},
+                {AccidentalDignityKind::DirectMotion,
+                 "顺行"},
+                {AccidentalDignityKind::RetrogradeMotion,
+                 "逆行"},
+                {AccidentalDignityKind::SwiftMotion,
+                 "快行"},
+                {AccidentalDignityKind::SlowMotion,
+                 "慢行"},
+                {AccidentalDignityKind::Cazimi, "日核"},
+                {AccidentalDignityKind::Combust, "焦伤"},
+                {AccidentalDignityKind::UnderBeams,
+                 "光束下"},
+                {AccidentalDignityKind::FreeFromSun,
+                 "远离太阳"},
+                {AccidentalDignityKind::MoonWaxing,
+                 "月盈"},
+                {AccidentalDignityKind::MoonWaning,
+                 "月亏"},
+                {AccidentalDignityKind::SuperiorOriental,
+                 "优等东出"},
+                {AccidentalDignityKind::SuperiorOccidental,
+                 "优等西入"},
+                {AccidentalDignityKind::InferiorOriental,
+                 "劣等东出"},
+                {AccidentalDignityKind::InferiorOccidental,
+                 "劣等西入"},
+            }};
+        for (const auto& [kind, name] : kKindNames) {
+            check(qizheng::western::
+                          accidental_dignity_kind_name(
+                              kind) == name,
+                  "accidental dignity kind name mismatch");
+        }
+        check(qizheng::western::
+                  accidental_dignity_kind_name(
+                      static_cast<
+                          AccidentalDignityKind>(99))
+                  .empty(),
+              "unknown accidental dignity kind name");
+
+        failures += expect_error(
+            "accidental dignities missing Sun",
+            qizheng::western::accidental_dignities(
+                [&] {
+                    auto bad = main_chart;
+                    bad.bodies[0].body = Body::Moon;
+                    return bad;
+                }()));
+        failures += expect_error(
+            "accidental dignities missing Moon",
+            qizheng::western::accidental_dignities(
+                [&] {
+                    auto bad = main_chart;
+                    bad.bodies[1].body = Body::Sun;
+                    return bad;
+                }()));
+        failures += expect_error(
+            "accidental dignities missing Saturn",
+            qizheng::western::accidental_dignities(
+                [&] {
+                    auto bad = main_chart;
+                    bad.bodies[6].body = Body::Sun;
+                    return bad;
+                }()));
+        failures += expect_error(
+            "accidental dignities non-finite Sun longitude",
+            qizheng::western::accidental_dignities(
+                [&] {
+                    auto bad = main_chart;
+                    bad.bodies[0]
+                        .ecliptic.longitude_deg =
+                        std::nan("");
+                    return bad;
+                }()));
+        failures += expect_error(
+            "accidental dignities non-finite Moon speed",
+            qizheng::western::accidental_dignities(
+                [&] {
+                    auto bad = main_chart;
+                    bad.bodies[1]
+                        .longitude_speed_deg_per_day =
+                        std::nan("");
+                    return bad;
+                }()));
+        failures += expect_error(
+            "accidental dignities non-finite Saturn speed",
+            qizheng::western::accidental_dignities(
+                [&] {
+                    auto bad = main_chart;
+                    bad.bodies[6]
+                        .longitude_speed_deg_per_day =
+                        std::nan("");
+                    return bad;
+                }()));
+        failures += expect_error(
+            "accidental dignities houses not covering",
+            qizheng::western::accidental_dignities(
+                [&] {
+                    auto bad = main_chart;
+                    bad.houses = HouseCusps{};
+                    return bad;
+                }()));
+        failures += expect_error(
+            "accidental dignities non-finite cusp",
+            qizheng::western::accidental_dignities(
+                [&] {
+                    auto bad = main_chart;
+                    bad.houses.cusp_longitudes_deg[4] =
+                        std::nan("");
+                    return bad;
+                }()));
+        AccidentalDignityOptions bad_options;
+        bad_options.solar_proximity.cazimi_orb_deg =
+            10.0;
+        bad_options.solar_proximity.combust_orb_deg =
+            5.0;
+        failures += expect_error(
+            "accidental dignities invalid solar options",
+            qizheng::western::accidental_dignities(
+                main_chart, bad_options));
+        AccidentalDignityOptions bad_beams;
+        bad_beams.solar_proximity.beams_orb_deg =
+            180.0;
+        failures += expect_error(
+            "accidental dignities beams at 180",
+            qizheng::western::accidental_dignities(
+                main_chart, bad_beams));
+        AccidentalDignityOptions nan_beams;
+        nan_beams.solar_proximity.beams_orb_deg =
+            std::nan("");
+        failures += expect_error(
+            "accidental dignities non-finite beams",
+            qizheng::western::accidental_dignities(
+                main_chart, nan_beams));
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

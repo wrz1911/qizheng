@@ -819,6 +819,39 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
   水星有效宗派或页面/LAP。见
   [ADR-0222](adr/0222-western-planetary-phases.md)。
 
+### 偶然尊贵基础评分（Accidental Dignities）
+
+`western::accidental_dignities(chart, options)` 求七古典行星的偶然尊贵
+基础分项与总分：
+
+- `AccidentalDignityKind` 顺序为 `House`、`DirectMotion`、
+  `RetrogradeMotion`、`SwiftMotion`、`SlowMotion`、`Cazimi`、`Combust`、
+  `UnderBeams`、`FreeFromSun`、`MoonWaxing`、`MoonWaning`、
+  `SuperiorOriental`、`SuperiorOccidental`、`InferiorOriental`、
+  `InferiorOccidental`；`accidental_dignity_kind_name` 返回对应中文名；
+- 宫位：1/10 宫 +5、4/7/11 宫 +4、2/5 宫 +3、9 宫 +2、3 宫 +1、
+  6/8 宫 -2、12 宫 -5；宫位由黄经经 `house_of_longitude` 判定；
+- 顺行 +4、逆行 -5（仅在非日月的速度不为 0 时计）；快于平均日行 +2、
+  慢于平均日行 -2（七曜均计，平均日行取 Lilly 表：日/水/金 59′8″、
+  月 13°10′36″、火 31′27″、木 4′59″、土 2′1″；恰等不计）；
+- 太阳不取太阳附近项；其余六曜按 `solar_proximity_at` 与默认阈值
+  17′/8°30′/17°（可用 `options.solar_proximity` 覆盖）计日核 +5、焦伤
+  -5、光束下 -4、远离太阳 +5；
+- 月亮按 `normalize(moon - sun)` 的顺行角距在 (0°,180°) 计月盈 +2、
+  (180°,360°) 计月亏 -2，朔/望 1e-12° 内不计；
+- 水星、金星西入 +2、东出 -2；火星、木星、土星东出 +2、西入 -2；
+  合/冲边界不计；
+- `AccidentalDignityComponent` 保存 `kind` 与 `weight`；
+  `AccidentalDignity` 保存 `ruler`、`house`、`components` 与
+  `total_score`；`AccidentalDignitySet` 保存选项与 `bodies`（日、月、水、
+  金、火、木、土）；
+- 需要七曜位置齐全、黄经与视黄经速度有限、宫头有限且覆盖七曜、选项
+  合法；不读取黄纬、角度、地点、地球定向、`Chart::aspects`、上升/中天
+  或缓存宫位，不调用星历、不修改 `Chart`；不包含吉凶星部分相成相、
+  互容、南北交点、固定恒星、围攻、喜乐/宗派、宫位/日主/时主、解释
+  文本、页面或 LAP。结果只是基础分项，不是完整 Lilly 偶然尊贵总分。
+  见 [ADR-0223](adr/0223-western-accidental-dignities.md)。
+
 ### 月空亡（Void of Course Moon）
 
 `western::void_of_course_moon(chart, options)` 判断月亮是否空亡：
@@ -2283,6 +2316,10 @@ const auto solar_proximities =
 const auto planetary_phases =
     *qizheng::western::planetary_phases(chart);
 
+// 偶然尊贵基础评分：宫位、运动/速度、太阳距离、月盈亏与东出/西入。
+const auto accidental_dignities =
+    *qizheng::western::accidental_dignities(chart);
+
 // 月空亡：离开当前星座前是否还有托勒密入相；范围可选传统或现代。
 const auto void_of_course =
     *qizheng::western::void_of_course_moon(chart);
@@ -2771,6 +2808,16 @@ const qizheng::western::Chart marks_a =
     黄经，以及盘函数缺太阳/水星/土星、非有限太阳/水星/土星黄经；
   - 真实 DE440s 独立重算太阳与五曜的顺行角距并判定东出/西入/未定，
     逐颗核对顺序与归一化黄经。
+- 偶然尊贵基础评分（ADR-0223）：
+  - 桩盘覆盖宫位 1/4/6/7/9/10/12 与七曜顺逆、快慢、太阳附近状态、
+    东出/西入的逐项权重和总分；第二盘覆盖四档太阳距离、月亏与合/冲/
+    朔/望边界、日月不顺逆、留与恰等于平均日行；
+  - 自定义太阳附近阈值会改变分项并回显选项；黄纬、角度、GMST、地点、
+    逆行标志、缓存宫位与外行星不改变结果；
+  - 名称表、未知枚举与缺星、非有限坐标/速度、宫头不覆盖/非有限、非法
+    太阳选项等错误路径；
+  - 真实 DE440s 独立重算宫位、速度、月盈亏并复用 `solar_proximities`、
+    `planetary_phases` 核对每颗星的分项与总分。
 - 月空亡（ADR-0218）：
   - 桩盘核对月亮 10°、速度 13°/天时下一星座边界 20/13 天与传统/现代
     空亡；太阳相对差 65° 时 5/12 天后精确六合与非空亡；
@@ -3223,8 +3270,10 @@ const qizheng::western::Chart marks_a =
   hayz 另有独立领域 API（ADR-0221：al-Biruni 口径的 halb 与按行星
   自身性别的 hayz，水星中性不判定）；行星黄经相位（oriental/
   occidental）另有独立领域 API（ADR-0222：按黄经序判定东出/西入，
-  合/冲边界未定，只含水、金、火、木、土）；以上状态尚未接入 `Chart`、
-  相位、盘面或 LAP；
+  合/冲边界未定，只含水、金、火、木、土）；偶然尊贵基础评分另有独立
+  领域 API（ADR-0223：宫位、顺逆、快慢、太阳距离、月盈亏与东出/西入
+  极性，不含成相、互容、交点、恒星与围攻等其余项）；以上状态尚未
+  接入 `Chart`、相位、盘面或 LAP；
 - 古典特殊度数已有独立领域 API（ADR-0190）：Lilly 度表的陷度、慢病
   与增福三类；`special_degree_at` 按黄经查表（0-based 度序号），
   `special_degree_positions` 返回十曜、上升、中天的 12 个锚点；尚未

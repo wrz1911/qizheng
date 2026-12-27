@@ -635,6 +635,21 @@ ctest --test-dir build-app --output-on-failure
   不包含太阳、月亮盈亏、外行星、虚点、升落时刻/赤纬、优等/劣等行星
   吉凶极性/加权或水星有效宗派；桩与真实 DE440s 测试；见
   [ADR-0222](docs/adr/0222-western-planetary-phases.md)；
+- 已实现西洋偶然尊贵基础评分：新增 `AccidentalDignityKind`、
+  `AccidentalDignityComponent`、`AccidentalDignity`、
+  `AccidentalDignityOptions`、`AccidentalDignitySet`、
+  `accidental_dignity_kind_name` 与 `accidental_dignities`；按 Lilly
+  权重计入宫位（1/10 +5、4/7/11 +4、2/5 +3、9 +2、3 +1、6/8 -2、
+  12 -5）、非日月顺逆（+4/-5，留不计）、七曜快慢（相对 Lilly 平均
+  日行 +2/-2，恰等不计）、太阳距离（日核 +5、焦伤 -5、光束下 -4、
+  远离太阳 +5，太阳不计，阈值可由选项覆盖）、月盈亏（+2/-2，朔望
+  不计）、东出/西入极性（水金西入 +2 东出 -2，火木土东出 +2 西入
+  -2，合/冲不计）；宫位由 `house_of_longitude` 判定，速度以视黄经
+  速度为准、不读 `retrograde` 标志；不读取黄纬、角度、地点、地球
+  定向、相位或缓存宫位，不调用星历、不修改 `Chart`、盘种、界面或
+  LAP；不包含吉凶星成相、互容、交点、固定恒星、围攻、喜乐/宗派、
+  宫位/日主/时主或完整 Lilly 总分；桩与真实 DE440s 测试；见
+  [ADR-0223](docs/adr/0223-western-accidental-dignities.md)；
 - 已实现西洋主限（十曜至四角点）领域：新增 `PrimaryDirectionTarget`、
   `primary_direction_target_name`、`PrimaryDirectionOptions`、
   `PrimaryDirection`、`PrimaryDirectionSet` 与 `primary_directions`；
@@ -1298,7 +1313,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、太阳附近状态、月空亡、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa（领域层）、主限十曜至四角点（领域层）
+  古典尊贵、特殊度数、太阳附近状态、月空亡、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa（领域层）、主限十曜至四角点（领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1423,9 +1438,11 @@ ctest --test-dir build-app --output-on-failure
   领域 API（ADR-0221：al-Biruni 口径的 halb 与按行星自身性别的 hayz，
   水星中性不判定）；行星黄经相位（oriental/occidental）另有独立领域
   API（ADR-0222：按黄经序判定东出/西入，合/冲边界未定，只含水、金、
-  火、木、土）；尚未接入 `Chart`、相位、盘面或 LAP；其他围攻口径、
-  Lilly 容许度月空亡变体等尚未实现；特殊度数另见 ADR-0190；光线围攻
-  见 ADR-0191；
+  火、木、土）；偶然尊贵基础评分另有独立领域 API（ADR-0223：宫位、
+  顺逆、快慢、太阳距离、月盈亏与东出/西入极性，不含成相、互容、
+  交点、恒星与围攻等其余项）；尚未接入 `Chart`、相位、盘面或 LAP；
+  其他围攻口径、偶然尊贵其余项、Lilly 容许度月空亡变体等尚未实现；
+  特殊度数另见 ADR-0190；光线围攻见 ADR-0191；
 - 西洋古典特殊度数已有独立领域 API（ADR-0190）：Lilly 度表的陷度、
   慢病与增福，`special_degree_at` 按黄经查表（0-based 度序号），
   `special_degree_positions` 返回十曜、上升、中天的 12 个锚点；尚未
@@ -1536,6 +1553,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋偶然尊贵基础评分（2026-12-27，已实现）**：
+  缺口“尊贵评分与宫神星”明确不含偶然尊贵。公开 Lilly 1647 偶然尊贵
+  表包含宫位、顺逆、快慢、太阳距离、月盈亏、吉凶星部分相、互容、
+  交点、固定恒星与围攻等多类 testimonies，权重相互独立。本轮先实现
+  只依赖黄经、速度、宫位与太阳距离的基础六类：宫位 1/10 +5、4/7/11
+  +4、2/5 +3、9 +2、3 +1、6/8 -2、12 -5；非日月顺行 +4 逆行 -5
+  （留不计）；七曜相对 Lilly 平均日行快 +2 慢 -2（恰等不计）；太阳
+  不计，其余六曜日核 +5、焦伤 -5、光束下 -4、远离太阳 +5；月盈 +2
+  月亏 -2（朔/望不计）；水金西入 +2 东出 -2、火木土东出 +2 西入 -2
+  （合/冲不计）。不并入成相、互容、交点、恒星、围攻、喜乐/宗派与
+  宫位/日主/时主，不称为完整 Lilly 总分。新增 `AccidentalDignityKind`、
+  `AccidentalDignityComponent`、`AccidentalDignity`、
+  `AccidentalDignityOptions`、`AccidentalDignitySet`、
+  `accidental_dignity_kind_name` 与 `accidental_dignities`；桩与真实
+  DE440s 测试。三套构建零警告、CTest（18/18、19/19、19/19）与应用
+  LAP 启动/输入面板冒烟通过；此前 29 条临时 LAP 脚本在重启后已被清理，
+  本轮未逐条重跑；本轮未修改应用界面；本地 Markdown 链接无缺失，应用
+  界面与截图未改动。
 - **西洋行星黄经相位（oriental/occidental）（2026-12-27，已实现）**：
   缺口“其他古典参数”列有 oriental/occidental。公开定义：行星在黄道
   序上先于太阳（从行星到太阳的顺行角距小于 180°）为 oriental/东出/
@@ -5726,4 +5761,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0220](docs/adr/0220-western-true-lilith-and-perigee.md)
 - [ADR-0221](docs/adr/0221-western-halb-hayz.md)
 - [ADR-0222](docs/adr/0222-western-planetary-phases.md)
+- [ADR-0223](docs/adr/0223-western-accidental-dignities.md)
 - [NOTICE.md](NOTICE.md)

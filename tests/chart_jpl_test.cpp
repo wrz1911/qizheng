@@ -2819,6 +2819,351 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::
+                        AccidentalDignityKind;
+                    using qizheng::western::
+                        ClassicalRuler;
+                    const auto accidental =
+                        qizheng::western::
+                            accidental_dignities(*natal);
+                    if (!accidental) {
+                        std::fprintf(
+                            stderr,
+                            "western accidental dignities: "
+                            "%s\n",
+                            accidental.error().c_str());
+                        ++failures;
+                    } else {
+                        constexpr std::array<
+                            qizheng::Body, 7>
+                            kAccidentalBodies = {
+                                qizheng::Body::Sun,
+                                qizheng::Body::Moon,
+                                qizheng::Body::Mercury,
+                                qizheng::Body::Venus,
+                                qizheng::Body::Mars,
+                                qizheng::Body::Jupiter,
+                                qizheng::Body::Saturn};
+                        const auto find_accidental_body =
+                            [&](qizheng::Body wanted)
+                            -> const qizheng::western::
+                                BodyPosition* {
+                            for (const auto& position :
+                                 natal->bodies) {
+                                if (position.body ==
+                                    wanted) {
+                                    return &position;
+                                }
+                            }
+                            return nullptr;
+                        };
+                        std::array<
+                            const qizheng::western::
+                                BodyPosition*,
+                            7>
+                            positions{};
+                        bool accidental_ok = true;
+                        for (std::size_t index = 0;
+                             index <
+                             kAccidentalBodies.size();
+                             ++index) {
+                            positions[index] =
+                                find_accidental_body(
+                                    kAccidentalBodies[index]);
+                            if (positions[index] ==
+                                nullptr) {
+                                accidental_ok = false;
+                            }
+                        }
+                        const auto solar =
+                            qizheng::western::
+                                solar_proximities(*natal);
+                        const auto phases =
+                            qizheng::western::
+                                planetary_phases(*natal);
+                        if (!solar || !phases) {
+                            accidental_ok = false;
+                        }
+                        if (accidental_ok) {
+                            constexpr std::array<double, 7>
+                                kMeanMotion = {
+                                    (59.0 + 8.0 / 60.0) /
+                                        60.0,
+                                    13.0 + 10.0 / 60.0 +
+                                        36.0 / 3600.0,
+                                    (59.0 + 8.0 / 60.0) /
+                                        60.0,
+                                    (59.0 + 8.0 / 60.0) /
+                                        60.0,
+                                    (31.0 + 27.0 / 60.0) /
+                                        60.0,
+                                    (4.0 + 59.0 / 60.0) /
+                                        60.0,
+                                    (2.0 + 1.0 / 60.0) /
+                                        60.0};
+                            const auto normalize_value =
+                                [](double value) {
+                                    double normalized =
+                                        std::fmod(value,
+                                                  360.0);
+                                    if (normalized < 0.0) {
+                                        normalized += 360.0;
+                                    }
+                                    return normalized;
+                                };
+                            const double sun_longitude =
+                                normalize_value(
+                                    positions[0]
+                                        ->ecliptic
+                                        .longitude_deg);
+                            for (std::size_t index = 0;
+                                 index <
+                                 kAccidentalBodies.size();
+                                 ++index) {
+                                const auto* position =
+                                    positions[index];
+                                const auto house =
+                                    qizheng::western::
+                                        house_of_longitude(
+                                            natal->houses,
+                                            position
+                                                ->ecliptic
+                                                .longitude_deg);
+                                if (!house) {
+                                    accidental_ok = false;
+                                    break;
+                                }
+                                std::vector<std::pair<
+                                    AccidentalDignityKind,
+                                    int>>
+                                    expected;
+                                int house_score = 0;
+                                switch (*house) {
+                                    case 1:
+                                    case 10:
+                                        house_score = 5;
+                                        break;
+                                    case 4:
+                                    case 7:
+                                    case 11:
+                                        house_score = 4;
+                                        break;
+                                    case 2:
+                                    case 5:
+                                        house_score = 3;
+                                        break;
+                                    case 9:
+                                        house_score = 2;
+                                        break;
+                                    case 3:
+                                        house_score = 1;
+                                        break;
+                                    case 6:
+                                    case 8:
+                                        house_score = -2;
+                                        break;
+                                    case 12:
+                                        house_score = -5;
+                                        break;
+                                }
+                                expected.push_back(
+                                    {AccidentalDignityKind::
+                                         House,
+                                     house_score});
+                                const double speed =
+                                    position
+                                        ->longitude_speed_deg_per_day;
+                                if (index != 0 &&
+                                    index != 1) {
+                                    if (speed > 0.0) {
+                                        expected.push_back(
+                                            {AccidentalDignityKind::
+                                                 DirectMotion,
+                                             4});
+                                    } else if (
+                                        speed < 0.0) {
+                                        expected.push_back(
+                                            {AccidentalDignityKind::
+                                                 RetrogradeMotion,
+                                             -5});
+                                    }
+                                }
+                                if (speed >
+                                    kMeanMotion[index]) {
+                                    expected.push_back(
+                                        {AccidentalDignityKind::
+                                             SwiftMotion,
+                                         2});
+                                } else if (
+                                    speed <
+                                    kMeanMotion[index]) {
+                                    expected.push_back(
+                                        {AccidentalDignityKind::
+                                             SlowMotion,
+                                         -2});
+                                }
+                                if (index != 0) {
+                                    const qizheng::western::
+                                        SolarProximity*
+                                        proximity = nullptr;
+                                    for (const auto& item :
+                                         solar->bodies) {
+                                        if (item.body ==
+                                            kAccidentalBodies
+                                                [index]) {
+                                            proximity =
+                                                &item;
+                                        }
+                                    }
+                                    if (proximity ==
+                                        nullptr) {
+                                        accidental_ok = false;
+                                        break;
+                                    }
+                                    using Kind =
+                                        qizheng::western::
+                                            SolarProximityKind;
+                                    if (proximity->kind ==
+                                        Kind::Cazimi) {
+                                        expected.push_back(
+                                            {AccidentalDignityKind::
+                                                 Cazimi,
+                                             5});
+                                    } else if (
+                                        proximity->kind ==
+                                        Kind::Combust) {
+                                        expected.push_back(
+                                            {AccidentalDignityKind::
+                                                 Combust,
+                                             -5});
+                                    } else if (
+                                        proximity->kind ==
+                                        Kind::UnderBeams) {
+                                        expected.push_back(
+                                            {AccidentalDignityKind::
+                                                 UnderBeams,
+                                             -4});
+                                    } else {
+                                        expected.push_back(
+                                            {AccidentalDignityKind::
+                                                 FreeFromSun,
+                                             5});
+                                    }
+                                }
+                                if (index == 1) {
+                                    const double forward =
+                                        normalize_value(
+                                            normalize_value(
+                                                position
+                                                    ->ecliptic
+                                                    .longitude_deg) -
+                                            sun_longitude);
+                                    if (forward > 1e-12 &&
+                                        forward <
+                                            180.0 - 1e-12) {
+                                        expected.push_back(
+                                            {AccidentalDignityKind::
+                                                 MoonWaxing,
+                                             2});
+                                    } else if (
+                                        forward >
+                                            180.0 + 1e-12 &&
+                                        forward <
+                                            360.0 - 1e-12) {
+                                        expected.push_back(
+                                            {AccidentalDignityKind::
+                                                 MoonWaning,
+                                             -2});
+                                    }
+                                }
+                                if (index >= 2) {
+                                    const auto& phase =
+                                        phases->bodies
+                                            [index - 2];
+                                    const bool superior =
+                                        index >= 4;
+                                    if (phase.kind ==
+                                        qizheng::western::
+                                            PlanetaryPhaseKind::
+                                                Oriental) {
+                                        expected.push_back(
+                                            {superior
+                                                 ? AccidentalDignityKind::
+                                                       SuperiorOriental
+                                                 : AccidentalDignityKind::
+                                                       InferiorOriental,
+                                             superior ? 2
+                                                      : -2});
+                                    } else if (
+                                        phase.kind ==
+                                        qizheng::western::
+                                            PlanetaryPhaseKind::
+                                                Occidental) {
+                                        expected.push_back(
+                                            {superior
+                                                 ? AccidentalDignityKind::
+                                                       SuperiorOccidental
+                                                 : AccidentalDignityKind::
+                                                       InferiorOccidental,
+                                             superior ? -2
+                                                      : 2});
+                                    }
+                                }
+                                int total = 0;
+                                for (const auto& item :
+                                     expected) {
+                                    total += item.second;
+                                }
+                                const auto& row =
+                                    accidental->bodies
+                                        [index];
+                                if (row.ruler !=
+                                        static_cast<
+                                            ClassicalRuler>(
+                                            index) ||
+                                    row.house != *house ||
+                                    row.total_score !=
+                                        total ||
+                                    row.components.size() !=
+                                        expected.size()) {
+                                    accidental_ok = false;
+                                    break;
+                                }
+                                for (std::size_t component_index =
+                                         0;
+                                     component_index <
+                                     expected.size();
+                                     ++component_index) {
+                                    if (row.components
+                                                [component_index]
+                                                    .kind !=
+                                            expected
+                                                [component_index]
+                                                    .first ||
+                                        row.components
+                                                [component_index]
+                                                    .weight !=
+                                            expected
+                                                [component_index]
+                                                    .second) {
+                                        accidental_ok = false;
+                                        break;
+                                    }
+                                }
+                                if (!accidental_ok) {
+                                    break;
+                                }
+                            }
+                        }
+                        if (!accidental_ok) {
+                            std::puts(
+                                "western accidental "
+                                "dignities mismatch");
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     const auto primary =
                         qizheng::western::primary_directions(
                             *natal);

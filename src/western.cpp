@@ -4354,6 +4354,304 @@ planetary_phases(const Chart& chart) {
 
 namespace {
 
+constexpr double kAccidentalDignityBoundaryEpsilon = 1e-12;
+
+// Lilly 1647 mean daily motions: Sun/Mercury/Venus 59'8", Moon
+// 13°10'36", Mars 31'27", Jupiter 4'59", Saturn 2'1".
+constexpr std::array<double, 7> kLillyMeanDailyMotion = {
+    (59.0 + 8.0 / 60.0) / 60.0,
+    13.0 + 10.0 / 60.0 + 36.0 / 3600.0,
+    (59.0 + 8.0 / 60.0) / 60.0,
+    (59.0 + 8.0 / 60.0) / 60.0,
+    (31.0 + 27.0 / 60.0) / 60.0,
+    (4.0 + 59.0 / 60.0) / 60.0,
+    (2.0 + 1.0 / 60.0) / 60.0,
+};
+
+[[nodiscard]] int accidental_house_score(
+    std::uint8_t house) noexcept {
+    switch (house) {
+        case 1:
+        case 10:
+            return 5;
+        case 4:
+        case 7:
+        case 11:
+            return 4;
+        case 2:
+        case 5:
+            return 3;
+        case 9:
+            return 2;
+        case 3:
+            return 1;
+        case 6:
+        case 8:
+            return -2;
+        case 12:
+            return -5;
+        default:
+            return 0;
+    }
+}
+
+[[nodiscard]] bool is_superior_accidental_planet(
+    ClassicalRuler ruler) noexcept {
+    switch (ruler) {
+        case ClassicalRuler::Mars:
+        case ClassicalRuler::Jupiter:
+        case ClassicalRuler::Saturn:
+            return true;
+        case ClassicalRuler::Sun:
+        case ClassicalRuler::Moon:
+        case ClassicalRuler::Mercury:
+        case ClassicalRuler::Venus:
+            return false;
+    }
+    return false;
+}
+
+}  // namespace
+
+std::string_view accidental_dignity_kind_name(
+    AccidentalDignityKind kind) noexcept {
+    switch (kind) {
+        case AccidentalDignityKind::House:
+            return "宫位";
+        case AccidentalDignityKind::DirectMotion:
+            return "顺行";
+        case AccidentalDignityKind::RetrogradeMotion:
+            return "逆行";
+        case AccidentalDignityKind::SwiftMotion:
+            return "快行";
+        case AccidentalDignityKind::SlowMotion:
+            return "慢行";
+        case AccidentalDignityKind::Cazimi:
+            return "日核";
+        case AccidentalDignityKind::Combust:
+            return "焦伤";
+        case AccidentalDignityKind::UnderBeams:
+            return "光束下";
+        case AccidentalDignityKind::FreeFromSun:
+            return "远离太阳";
+        case AccidentalDignityKind::MoonWaxing:
+            return "月盈";
+        case AccidentalDignityKind::MoonWaning:
+            return "月亏";
+        case AccidentalDignityKind::SuperiorOriental:
+            return "优等东出";
+        case AccidentalDignityKind::SuperiorOccidental:
+            return "优等西入";
+        case AccidentalDignityKind::InferiorOriental:
+            return "劣等东出";
+        case AccidentalDignityKind::InferiorOccidental:
+            return "劣等西入";
+    }
+    return {};
+}
+
+std::expected<AccidentalDignitySet, std::string>
+accidental_dignities(
+    const Chart& chart,
+    const AccidentalDignityOptions& options) {
+    if (!valid_solar_proximity_options(
+            options.solar_proximity)) {
+        return std::unexpected(
+            "accidental dignities solar proximity options must "
+            "be finite with 0 <= cazimi <= combust <= beams "
+            "< 180");
+    }
+    std::array<const BodyPosition*, 7> positions{};
+    std::array<std::uint8_t, 7> houses{};
+    for (std::size_t index = 0;
+         index < positions.size(); ++index) {
+        const Body body = kClassicalBodyOrder[index];
+        const BodyPosition* position =
+            find_chart_body(chart, body);
+        if (position == nullptr) {
+            return std::unexpected(
+                std::string("accidental dignities require ") +
+                std::string(body_name(body)) + " position");
+        }
+        if (!std::isfinite(
+                position->ecliptic.longitude_deg)) {
+            return std::unexpected(
+                std::string(
+                    "accidental dignities require a finite ") +
+                std::string(body_name(body)) +
+                " longitude");
+        }
+        if (!std::isfinite(
+                position->longitude_speed_deg_per_day)) {
+            return std::unexpected(
+                std::string(
+                    "accidental dignities require a finite ") +
+                std::string(body_name(body)) + " speed");
+        }
+        const auto house = house_of_longitude(
+            chart.houses,
+            position->ecliptic.longitude_deg);
+        if (!house) {
+            return std::unexpected(
+                std::string("accidental dignities ") +
+                std::string(body_name(body)) +
+                " house: " + house.error());
+        }
+        positions[index] = position;
+        houses[index] = *house;
+    }
+    const double sun_longitude =
+        normalize_degrees(
+            positions[0]->ecliptic.longitude_deg);
+    const double moon_forward = normalize_degrees(
+        positions[1]->ecliptic.longitude_deg -
+        sun_longitude);
+    AccidentalDignitySet result;
+    result.options = options;
+    for (std::size_t index = 0;
+         index < result.bodies.size(); ++index) {
+        const ClassicalRuler ruler =
+            static_cast<ClassicalRuler>(index);
+        const BodyPosition* position = positions[index];
+        const double speed =
+            position->longitude_speed_deg_per_day;
+        AccidentalDignity row;
+        row.ruler = ruler;
+        row.house = houses[index];
+        const auto add =
+            [&row](AccidentalDignityKind kind,
+                   int weight) {
+                row.components.push_back(
+                    AccidentalDignityComponent{
+                        kind, weight});
+                row.total_score += weight;
+            };
+        add(AccidentalDignityKind::House,
+            accidental_house_score(row.house));
+        if (ruler != ClassicalRuler::Sun &&
+            ruler != ClassicalRuler::Moon) {
+            if (speed > 0.0) {
+                add(AccidentalDignityKind::DirectMotion,
+                    4);
+            } else if (speed < 0.0) {
+                add(
+                    AccidentalDignityKind::
+                        RetrogradeMotion,
+                    -5);
+            }
+        }
+        if (speed > kLillyMeanDailyMotion[index]) {
+            add(AccidentalDignityKind::SwiftMotion, 2);
+        } else if (speed <
+                   kLillyMeanDailyMotion[index]) {
+            add(AccidentalDignityKind::SlowMotion, -2);
+        }
+        if (ruler != ClassicalRuler::Sun) {
+            const auto proximity =
+                solar_proximity_at(
+                    kClassicalBodyOrder[index],
+                    position->ecliptic.longitude_deg,
+                    positions[0]
+                        ->ecliptic.longitude_deg,
+                    options.solar_proximity);
+            if (!proximity) {
+                return std::unexpected(
+                    "accidental dignities: " +
+                    proximity.error());
+            }
+            switch (proximity->kind) {
+                case SolarProximityKind::Cazimi:
+                    add(AccidentalDignityKind::Cazimi,
+                        5);
+                    break;
+                case SolarProximityKind::Combust:
+                    add(AccidentalDignityKind::Combust,
+                        -5);
+                    break;
+                case SolarProximityKind::UnderBeams:
+                    add(
+                        AccidentalDignityKind::
+                            UnderBeams,
+                        -4);
+                    break;
+                case SolarProximityKind::Free:
+                    add(
+                        AccidentalDignityKind::
+                            FreeFromSun,
+                        5);
+                    break;
+            }
+        }
+        if (ruler == ClassicalRuler::Moon) {
+            if (moon_forward >
+                    kAccidentalDignityBoundaryEpsilon &&
+                moon_forward <
+                    180.0 -
+                        kAccidentalDignityBoundaryEpsilon) {
+                add(AccidentalDignityKind::MoonWaxing,
+                    2);
+            } else if (
+                moon_forward >
+                    180.0 +
+                        kAccidentalDignityBoundaryEpsilon &&
+                moon_forward <
+                    360.0 -
+                        kAccidentalDignityBoundaryEpsilon) {
+                add(AccidentalDignityKind::MoonWaning,
+                    -2);
+            }
+        }
+        if (ruler != ClassicalRuler::Sun &&
+            ruler != ClassicalRuler::Moon) {
+            const auto phase =
+                planetary_phase_at(
+                    kClassicalBodyOrder[index],
+                    position->ecliptic.longitude_deg,
+                    positions[0]
+                        ->ecliptic.longitude_deg);
+            if (!phase) {
+                return std::unexpected(
+                    "accidental dignities: " +
+                    phase.error());
+            }
+            if (phase->kind ==
+                PlanetaryPhaseKind::Oriental) {
+                if (is_superior_accidental_planet(
+                        ruler)) {
+                    add(
+                        AccidentalDignityKind::
+                            SuperiorOriental,
+                        2);
+                } else {
+                    add(
+                        AccidentalDignityKind::
+                            InferiorOriental,
+                        -2);
+                }
+            } else if (
+                phase->kind ==
+                PlanetaryPhaseKind::Occidental) {
+                if (is_superior_accidental_planet(
+                        ruler)) {
+                    add(
+                        AccidentalDignityKind::
+                            SuperiorOccidental,
+                        -2);
+                } else {
+                    add(
+                        AccidentalDignityKind::
+                            InferiorOccidental,
+                        2);
+                }
+            }
+        }
+        result.bodies[index] = std::move(row);
+    }
+    return result;
+}
+
+namespace {
+
 [[nodiscard]] std::expected<void, std::string>
 validate_dignity_options(
     const DignityOptions& options) {
