@@ -2896,6 +2896,17 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->phased_aspects
                               ->aspects_text
                         : std::string{}));
+    add_state("state.solar_time", "太阳时摘要",
+              store(views.western != nullptr &&
+                            views.western->solar_time
+                        ? views.western->solar_time->summary
+                        : std::string{}));
+    add_state("state.solar_time_list", "太阳时列表",
+              store(views.western != nullptr &&
+                            views.western->solar_time
+                        ? views.western->solar_time
+                              ->rows_text
+                        : std::string{}));
     add_state("state.fixed_star_declination_aspects", "固定恒星赤纬相位",
               store(views.western != nullptr &&
                             views.western->fixed_star_declination_aspects
@@ -5127,6 +5138,16 @@ int main(int argc, char** argv) {
             western_result->phased_aspects =
                 std::move(*phased_aspects);
         }
+        auto solar_time =
+            qizheng::app::make_western_solar_time_view_model(
+                western_result->chart);
+        if (!solar_time) {
+            std::fprintf(stderr, "太阳时视图失败: %s\n",
+                         solar_time.error().c_str());
+        } else {
+            western_result->solar_time =
+                std::move(*solar_time);
+        }
         const auto fixed_star_contacts =
             qizheng::app::
                 make_western_fixed_star_contact_view_model(
@@ -6678,6 +6699,16 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->phased_aspects =
                     std::move(*phased_aspects);
+            }
+            auto solar_time =
+                qizheng::app::make_western_solar_time_view_model(
+                    next_western_result->chart);
+            if (!solar_time) {
+                std::fprintf(stderr, "太阳时视图失败: %s\n",
+                             solar_time.error().c_str());
+            } else {
+                next_western_result->solar_time =
+                    std::move(*solar_time);
             }
             const auto fixed_star_contacts =
                 qizheng::app::

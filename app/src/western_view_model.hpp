@@ -235,6 +235,31 @@ struct WesternPhasedAspectViewModel {
     std::string aspects_text;
 };
 
+/// 应用本地真太阳时/平太阳时/均时差语义视图。
+///
+/// 顺序调用 `apparent_solar_time(chart)`、`mean_solar_time(chart)` 与
+/// `equation_of_time(chart)`（真 − 平，(−12,12]）；数值字段保留领域
+/// 结果：`apparent_hour_angle_deg`（[0,360)）与 `apparent_hours`（[0,24)）、
+/// `mean_hours`（[0,24)）、`equation_hours`/`equation_degrees`/
+/// `equation_minutes`。`summary` 如 `真太阳时 15.234 时 · 平太阳时
+/// 15.123 时 · 均时差 0.111 时`；`rows` 固定三行：`真太阳时`（`时角
+/// N.NNN° · N.NNN 时`）、`平太阳时`（`N.NNN 时`）、`均时差`（`N.NNN 时 ·
+/// N.NNN° · N.NNN 分`）；`rows_text` 以 ` · ` 连接（`标签 值` 形式）。
+/// 计算失败时返回带 `solar time view` 上下文的错误；不调用星历、不修改
+/// `Chart`、不改变界面视觉或既有视图字段；不含时区、夏令时、民用日期、
+/// 城市库或页面。
+struct WesternSolarTimeViewModel {
+    double apparent_hour_angle_deg = 0.0;
+    double apparent_hours = 0.0;
+    double mean_hours = 0.0;
+    double equation_hours = 0.0;
+    double equation_degrees = 0.0;
+    double equation_minutes = 0.0;
+    std::string summary;
+    std::vector<WesternRow> rows;
+    std::string rows_text;
+};
+
 /// 应用固定恒星与十曜入相/出相语义视图。
 ///
 /// `summary` 为 `60 颗固定恒星 · 10 星体 · 188 条入相出相相位`；`aspects`
@@ -1431,6 +1456,8 @@ struct WesternViewModel {
         fixed_star_pair_latitude_aspects;
     /// 星体容许度与入相/出相语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternPhasedAspectViewModel> phased_aspects;
+    /// 真太阳时/平太阳时/均时差语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternSolarTimeViewModel> solar_time;
     /// 固定恒星与十曜入相/出相语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternFixedStarPhasedAspectViewModel>
         fixed_star_phased_aspects;
@@ -1784,6 +1811,17 @@ make_western_fixed_star_pair_latitude_aspect_view_model(
 make_western_phased_aspect_view_model(
     const western::Chart& chart,
     const western::PhasedAspectOptions& options = {});
+
+/// 由本命盘构建真太阳时、平太阳时与均时差语义视图。
+///
+/// 依次调用 `apparent_solar_time(chart)`、`mean_solar_time(chart)` 与
+/// `equation_of_time(chart)`（真 − 平，(−12,12]）；生成数值字段、
+/// `summary`、三行 `rows` 与 `rows_text`（`标签 值` 以 ` · ` 连接）。
+/// 计算失败时返回带 `solar time view` 上下文的错误；不调用星历、不修改
+/// `Chart`、不改变界面视觉或既有视图字段；恒星黄道盘或非法太阳/GAST/
+/// 交角/经度时传播领域错误；不含时区、夏令时、民用日期或页面。
+[[nodiscard]] std::expected<WesternSolarTimeViewModel, std::string>
+make_western_solar_time_view_model(const western::Chart& chart);
 
 /// 由星历 provider 与本命盘构建固定恒星与十曜入相/出相语义视图。
 ///

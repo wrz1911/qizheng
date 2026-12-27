@@ -12179,6 +12179,106 @@ int main() {
         }
     }
     {
+        const auto& chart = western_view->chart;
+        const auto apparent =
+            qizheng::western::apparent_solar_time(chart);
+        const auto mean =
+            qizheng::western::mean_solar_time(chart);
+        const auto equation =
+            qizheng::western::equation_of_time(chart);
+        const auto view =
+            qizheng::app::
+                make_western_solar_time_view_model(
+                    chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        if (!apparent || !mean || !equation || !view) {
+            std::puts("solar time view failed");
+            ++failures;
+        } else {
+            if (view->apparent_hour_angle_deg !=
+                    apparent->hour_angle_deg ||
+                view->apparent_hours !=
+                    apparent->hours ||
+                view->mean_hours != mean->hours ||
+                view->equation_hours !=
+                    equation->hours ||
+                view->equation_degrees !=
+                    equation->degrees ||
+                view->equation_minutes !=
+                    equation->minutes) {
+                std::puts(
+                    "solar time values mismatch");
+                ++failures;
+            }
+            const auto expected_summary =
+                "真太阳时 " +
+                fixed3(apparent->hours) +
+                " 时 · 平太阳时 " +
+                fixed3(mean->hours) +
+                " 时 · 均时差 " +
+                fixed3(equation->hours) + " 时";
+            if (view->summary != expected_summary) {
+                std::puts(
+                    "solar time summary mismatch");
+                ++failures;
+            }
+            if (view->rows.size() != 3) {
+                std::puts(
+                    "solar time rows count mismatch");
+                ++failures;
+            } else {
+                if (view->rows[0].label != "真太阳时" ||
+                    view->rows[1].label != "平太阳时" ||
+                    view->rows[2].label != "均时差" ||
+                    view->rows[0].value !=
+                        "时角 " +
+                            fixed3(
+                                apparent->hour_angle_deg) +
+                            "° · " +
+                            fixed3(apparent->hours) +
+                            " 时" ||
+                    view->rows[1].value !=
+                        fixed3(mean->hours) + " 时" ||
+                    view->rows[2].value !=
+                        fixed3(equation->hours) +
+                            " 时 · " +
+                            fixed3(equation->degrees) +
+                            "° · " +
+                            fixed3(equation->minutes) +
+                            " 分") {
+                    std::puts(
+                        "solar time row mismatch");
+                    ++failures;
+                }
+                const auto expected_rows =
+                    "真太阳时 " + view->rows[0].value +
+                    " · 平太阳时 " +
+                    view->rows[1].value +
+                    " · 均时差 " +
+                    view->rows[2].value;
+                if (view->rows_text != expected_rows) {
+                    std::puts(
+                        "solar time rows text mismatch");
+                    ++failures;
+                }
+            }
+        }
+        auto bad_chart = chart;
+        bad_chart.orientation.gast_deg = std::nan("");
+        if (qizheng::app::
+                make_western_solar_time_view_model(
+                    bad_chart)) {
+            std::puts(
+                "solar time view accepted non-finite GAST");
+            ++failures;
+        }
+    }
+    {
         const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
         const qizheng::app::PageViewport viewport =
             qizheng::app::fit_page_viewport(area.width, area.height);

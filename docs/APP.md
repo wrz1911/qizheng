@@ -1686,6 +1686,17 @@ app/src/main.cpp              参数、libliui 窗口、事件循环、快照、
 `WesternViewModel::acg`；空地点列表时 `proximities` 与
 `proximities_text` 为空、线仍 40 条；只供只读 LAP 语义状态与测试使用，
 不改变页面、盘种或布局；
+`make_western_solar_time_view_model(chart)` 依次调用
+`apparent_solar_time(chart)`、`mean_solar_time(chart)` 与
+`equation_of_time(chart)`（真 − 平，(−12,12]），生成数值字段
+（`apparent_hour_angle_deg`、`apparent_hours`、`mean_hours`、
+`equation_hours`/`equation_degrees`/`equation_minutes`）、`summary` 如
+`真太阳时 15.234 时 · 平太阳时 15.123 时 · 均时差 0.111 时`、三行
+`rows`（`真太阳时`：`时角 N.NNN° · N.NNN 时`；`平太阳时`：`N.NNN 时`；
+`均时差`：`N.NNN 时 · N.NNN° · N.NNN 分`）与以 ` · ` 连接的
+`rows_text`；主程序在本命视图初始构建与每次重建后写入
+`WesternViewModel::solar_time`，只供只读 LAP 语义状态与测试使用，不
+改变页面、盘种或布局；不含时区、夏令时、民用日期、城市库或页面；
 `make_western_fixed_star_view_model` 以默认
 `FixedStarPositionOptions`（太阳引力偏折开启）对 60 颗 BSC5 子集恒星
 调用 `fixed_star_position(provider, star, chart.request.jd_tdb,
@@ -2714,6 +2725,15 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   `astrocartography_proximities` 一致、空地点列表时仍 40 条线且
   proximities 为空、非有限黄经错误；真实 LAP 读取 40 条线与本命地点
   最近线；
+- 同一测试核对太阳时视图：以测试本命盘独立调用
+  `apparent_solar_time(chart)`、`mean_solar_time(chart)` 与
+  `equation_of_time(chart)`，核对六个数值字段、`summary`、三行 `rows`
+  的标签/值与 `rows_text`；非有限 GAST 返回错误；真实 LAP 初始
+  `state.solar_time` 为 `真太阳时 0.237 时 · 平太阳时 0.000 时 · 均时差
+  0.237 时`、`state.solar_time_list` 为 `真太阳时 时角 183.552° · 0.237
+  时 · 平太阳时 0.000 时 · 均时差 0.237 时 · 3.552° · 14.207 分`，通过
+  时间面板把星盘时刻改为 2025-12-01 12:00:00 后摘要变为 `真太阳时
+  12.181 时 · 平太阳时 12.000 时 · 均时差 0.181 时`；
 - 同一测试用桩 provider 核对固定恒星视位置视图：60 颗恒星逐条文本与
   汇总同领域 `fixed_star_position` 独立拼装一致、非有限时刻错误；
   真实 LAP 读取 `state.fixed_stars`（60 颗，含 `Achernar 黄经

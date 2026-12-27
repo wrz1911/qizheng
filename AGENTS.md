@@ -2310,6 +2310,23 @@ ctest --test-dir build-app --output-on-failure
   30 条、黄纬 24 条、恒星之间赤纬 74 对、恒星之间黄纬 59 对，星盘时刻
   改为 2025-12-01 12:00:00 后黄纬变 26 条且列表更新；见
   [ADR-0404](docs/adr/0404-app-fixed-star-declination-latitude-views-lap-state.md)；
+- 已实现应用真太阳时/平太阳时/均时差视图及 LAP 语义状态：新增
+  `WesternSolarTimeViewModel`（`apparent_hour_angle_deg`、
+  `apparent_hours`、`mean_hours`、`equation_hours`、
+  `equation_degrees`、`equation_minutes`、`summary`、`rows`、
+  `rows_text`）与 `make_western_solar_time_view_model(chart)`，依次调用
+  `apparent_solar_time(chart)`、`mean_solar_time(chart)` 与
+  `equation_of_time(chart)`（真 − 平，(−12,12]）；`summary` 如 `真太阳时
+  0.237 时 · 平太阳时 0.000 时 · 均时差 0.237 时`，三行 `rows` 为
+  `真太阳时`（`时角 183.552° · 0.237 时`）、`平太阳时`（`0.000 时`）、
+  `均时差`（`0.237 时 · 3.552° · 14.207 分`）；`WesternViewModel` 追加
+  可选 `solar_time`，主程序在本命视图初始与每次重建后填充；LAP 新增
+  只读 `state.solar_time` 与 `state.solar_time_list`；不改变页面、盘种、
+  布局、绘制或截图；app 测试核对六个数值字段/摘要/三行与 `rows_text`、
+  非有限 GAST 错误；真实 LAP 初始 `真太阳时 0.237 时 · 平太阳时 0.000
+  时 · 均时差 0.237 时`，星盘时刻改为 2025-12-01 12:00:00 后 `真太阳时
+  12.181 时 · 平太阳时 12.000 时 · 均时差 0.181 时`；见
+  [ADR-0405](docs/adr/0405-app-solar-time-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3436,7 +3453,8 @@ ctest --test-dir build-app --output-on-failure
   `Chart`、既有真太阳时/赤纬/映点 API、盘种、界面或 LAP；不含时区、
   夏令时、民用日期、城市库或页面；桩盘测试覆盖平太阳时正午/东经/跨日
   回绕、均时差零/负/回绕/−12 取 +12、Chart 接线（`earth_orientation`
-  构盘）与标量/Chart 非有限输入和恒星盘拒绝；见
+  构盘）与标量/Chart 非有限输入和恒星盘拒绝；应用真太阳时/平太阳时/
+  均时差视图与只读 LAP 语义状态由 ADR-0405 接入（不改变视觉）；见
   [ADR-0274](docs/adr/0274-western-mean-solar-time-equation-of-time.md)；
 - 已实现西洋宫头映点/对映点相位：新增
   `HouseCuspAntiscionAspectOptions`、
@@ -4293,6 +4311,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用真太阳时/平太阳时/均时差视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口“输入与观测”段已有真太阳时（ADR-0273）、平太阳时与均时差
+  （ADR-0274）领域 API 而未接入应用视图或 LAP。本轮新增
+  `WesternSolarTimeViewModel` 与 `make_western_solar_time_view_model(chart)`，
+  依次调用 `apparent_solar_time(chart)`、`mean_solar_time(chart)` 与
+  `equation_of_time(chart)`（真 − 平，(−12,12]）；`summary` 如 `真太阳时
+  0.237 时 · 平太阳时 0.000 时 · 均时差 0.237 时`，三行 `rows` 为
+  `真太阳时`（`时角 183.552° · 0.237 时`）、`平太阳时`（`0.000 时`）、
+  `均时差`（`0.237 时 · 3.552° · 14.207 分`）；`WesternViewModel` 追加
+  可选 `solar_time`，主程序在本命视图初始与每次重建后填充；LAP 新增
+  只读 `state.solar_time` 与 `state.solar_time_list`；不改页面、盘种或
+  布局。验证：app 测试以测试本命盘独立调用三个领域函数，核对六个数值
+  字段、`summary`、三行 `rows` 与 `rows_text`，非有限 GAST 返回错误；
+  真实 LAP 初始为 `真太阳时 0.237 时 · 平太阳时 0.000 时 · 均时差 0.237
+  时`，通过时间面板把星盘时刻改为 2025-12-01 12:00:00 后更新为 `真太阳时
+  12.181 时 · 平太阳时 12.000 时 · 均时差 0.181 时`；启动到读取约
+  8.12 秒。见
+  [ADR-0405](docs/adr/0405-app-solar-time-view-lap-state.md)。
 - **应用固定恒星赤纬/黄纬平行反平行视图及 LAP 语义状态（2026-12-28，
   已实现）**：缺口第 20 域“恒星”已有固定恒星赤纬/黄纬平行反平行领域
   API（ADR-0269、ADR-0270、ADR-0279）而未接入应用视图或 LAP。本轮新增

@@ -3577,6 +3577,67 @@ make_western_fixed_star_aspect_view_model(
     return view;
 }
 
+std::expected<WesternSolarTimeViewModel, std::string>
+make_western_solar_time_view_model(
+    const western::Chart& chart) {
+    const auto apparent =
+        western::apparent_solar_time(chart);
+    if (!apparent) {
+        return std::unexpected(
+            "solar time view: " + apparent.error());
+    }
+    const auto mean =
+        western::mean_solar_time(chart);
+    if (!mean) {
+        return std::unexpected(
+            "solar time view: " + mean.error());
+    }
+    const auto equation =
+        western::equation_of_time(chart);
+    if (!equation) {
+        return std::unexpected(
+            "solar time view: " + equation.error());
+    }
+    WesternSolarTimeViewModel view;
+    view.apparent_hour_angle_deg =
+        apparent->hour_angle_deg;
+    view.apparent_hours = apparent->hours;
+    view.mean_hours = mean->hours;
+    view.equation_hours = equation->hours;
+    view.equation_degrees = equation->degrees;
+    view.equation_minutes = equation->minutes;
+    view.summary =
+        "真太阳时 " + fixed(apparent->hours, 3) +
+        " 时 · 平太阳时 " + fixed(mean->hours, 3) +
+        " 时 · 均时差 " +
+        fixed(equation->hours, 3) + " 时";
+    view.rows = {
+        WesternRow{
+            "真太阳时",
+            "时角 " +
+                fixed(apparent->hour_angle_deg, 3) +
+                "° · " +
+                fixed(apparent->hours, 3) + " 时"},
+        WesternRow{
+            "平太阳时",
+            fixed(mean->hours, 3) + " 时"},
+        WesternRow{
+            "均时差",
+            fixed(equation->hours, 3) + " 时 · " +
+                fixed(equation->degrees, 3) + "° · " +
+                fixed(equation->minutes, 3) + " 分"},
+    };
+    for (const auto& row : view.rows) {
+        if (!view.rows_text.empty()) {
+            view.rows_text += " · ";
+        }
+        view.rows_text += row.label;
+        view.rows_text += " ";
+        view.rows_text += row.value;
+    }
+    return view;
+}
+
 std::expected<WesternFixedStarDeclinationAspectViewModel, std::string>
 make_western_fixed_star_declination_aspect_view_model(
     const EphemerisProvider& provider,
