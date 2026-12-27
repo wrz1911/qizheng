@@ -1715,6 +1715,21 @@ ctest --test-dir build-app --output-on-failure
   （半六合/半刑/补八分相各 1°）结果；错误路径覆盖负/非有限容许度、
   非有限宫头与非有限锚点；见
   [ADR-0275](docs/adr/0275-western-house-cusp-antiscion-aspects.md)；
+- 已实现西洋宫头赤纬与宫头赤纬相位：新增 `HouseCuspDeclination`、
+  `HouseCuspDeclinationSet`、`house_cusp_declinations(chart)`、
+  `HouseCuspDeclinationAspectOptions`、
+  `HouseCuspDeclinationAspect`、
+  `HouseCuspDeclinationAspectSet` 与
+  `house_cusp_declination_aspects(chart, options)`；宫头黄纬按 0°、黄经
+  归一到 [0,360) 并按 `Chart::orientation.true_obliquity_deg` 求赤纬；
+  宫头与十二锚点（十曜、上升、中天）按同号（含 0）平行取
+  |宫头−锚点|、严格异号反平行取 |宫头+锚点|，默认 1.2° 容许度可覆盖，
+  每 (house, point) 至多一条，结果按 house、point 枚举序；错误路径覆盖
+  负/非有限容许度、非有限宫头黄经、非法真黄赤交角与非有限锚点；
+  不调用星历、不修改 `Chart`、既有映点/赤纬 API、界面或 LAP；桩盘测试
+  重算十二宫头赤纬与 12×12 组默认 1.2°、0.25°、3.0° 结果，并核对宫头
+  1 对太阳与宫头 4 对上升的平行；见
+  [ADR-0276](docs/adr/0276-western-house-cusp-declination.md)；
 - 已实现西洋福点：`western::part_of_fortune(const Chart&)` 按日生
   上升+月−日、夜生上升+日−月求福点，日夜按太阳几何高度判定；校验日月
   位置、真黄赤交角、GAST、地点与上升点；测试见 `qizheng.western`；
@@ -2280,9 +2295,10 @@ ctest --test-dir build-app --output-on-failure
 - 西洋映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接
   接触、赤纬位置、平行/反平行；宫头映点/对映点由 ADR-0271 追加，
   映点/对映点相位由 ADR-0272 追加，宫头映点/对映点相位由 ADR-0275
-  追加；固定恒星与本命锚点、恒星之间的赤纬平行/反平行分别由
-  ADR-0269、ADR-0270 追加（星历层）；尚未接入 `Chart`、相位、盘面或
-  LAP；不包含宫头映点彼此相位、特殊度等；
+  追加，宫头赤纬与宫头赤纬相位由 ADR-0276 追加；固定恒星与本命锚点、
+  恒星之间的赤纬平行/反平行分别由 ADR-0269、ADR-0270 追加（星历层）；
+  尚未接入 `Chart`、相位、盘面或 LAP；不包含宫头映点彼此相位、宫头
+  之间赤纬关系、特殊度等；
 - 本地真太阳时已有独立领域 API（ADR-0273）：`ApparentSolarTime` 与
   `apparent_solar_time` 标量/`Chart` 入口；时角与真太阳时按视太阳赤经、
   GAST 与东经求；恒星黄道盘拒绝；尚未接入界面或 LAP；不包含时区、
@@ -2371,6 +2387,17 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋宫头赤纬与宫头赤纬相位（2026-12-27，已实现）**：
+  缺口清单“映点与赤纬”仍缺宫头赤纬项；既有宫头映点位置/相位与锚点
+  赤纬 API 已就绪，故新增 `house_cusp_declinations` 与
+  `house_cusp_declination_aspects`。边界：宫头黄纬按 0°；同号（含 0）
+  平行、严格异号反平行；默认 1.2°；每 (house, point) 至多一条；不含
+  宫头之间赤纬关系，不调用星历、不修改 `Chart`、界面或 LAP。验证：
+  等宫十二宫头核对 house、归一黄经与赤纬；独立枚举 12×12 组默认 1.2°、
+  0.25°、3.0° 结果；核对宫头 1 对太阳平行偏差 0 与宫头 4 对上升平行；
+  错误路径负/非有限容许度、非有限宫头、非法交角与非有限锚点；三套构建
+  零告警、CTest 18/18、19/19、19/19、LAP 通过、文档链接无缺失。见
+  [ADR-0276](docs/adr/0276-western-house-cusp-declination.md)。
 - **西洋宫头映点/对映点相位（2026-12-27，已实现）**：
   缺口清单“映点与赤纬”仍记“宫头映点相位”未实现。既有映点/对映点
   定义（ADR-0164）、宫头映点位置（ADR-0271）与锚点映点相位（ADR-0272）；

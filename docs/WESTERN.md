@@ -1885,8 +1885,16 @@ Astrology》的“Two necessary tables of the signs”求三类古典特殊度�
   （含任一为 0）比较 `|d1 − d2|` 记平行，严格异号比较 `|d1 + d2|`
   记反平行；每对最多一条。`DeclinationAspectOptions::orb_deg` 默认
   1.2°（1°12′），结果中的 `orb_deg` 是相对精确关系的偏差；
+- `house_cusp_declinations(chart)` 求十二宫头赤纬：宫头黄纬按 0°、黄经
+  归一到 [0, 360)，按 `Chart::orientation.true_obliquity_deg` 代入
+  `declination_deg`；`HouseCuspDeclination` 返回 house、黄经与赤纬；
+- `house_cusp_declination_aspects(chart, options)` 求十二宫头与十二锚点
+  （十曜、上升、中天）的赤纬平行/反平行：同号（含任一为 0）取
+  `|宫头 − 锚点|` 记平行，严格异号取 `|宫头 + 锚点|` 记反平行，偏差
+  不超过 `orb_deg` 才返回；`HouseCuspDeclinationAspectOptions::orb_deg` 默认 1.2°，每 (house, point) 至多一条，
+  结果按 house、point 枚举序；
 - 不调用星历、不修改 `Chart`、不写入相位/宫位/盘种或 LAP；不包含
-  宫头映点彼此相位、接纳、宫神星、特殊度等。见
+  宫头映点彼此相位、宫头之间赤纬关系、接纳、宫神星、特殊度等。见
   [ADR-0164](adr/0164-western-antiscia-declination.md)。
 
 ### 固定恒星（Fixed Stars）
@@ -4232,6 +4240,14 @@ const qizheng::western::Chart marks_a =
     半六合/半刑/补八分相（各 1°）的最佳相位，比较排序、类别、精确角、
     实际角距与 `orb_deg`；
   - 错误路径覆盖负/非有限容许度、非有限宫头与非有限锚点黄经。
+- 宫头赤纬与宫头赤纬相位（ADR-0276）：
+  - 等宫十二宫头核对 house、归一黄经与按黄纬 0° 与真黄赤交角重算的
+    赤纬；
+  - 独立枚举十二宫头 × 十二锚点的赤纬平行/反平行，比较默认 1.2°、
+    0.25°、3.0° 三组的数量、排序、house、point、kind、赤纬与偏差；
+  - 核对宫头 1 对太阳平行（偏差 0）与宫头 4 对上升平行；
+  - 错误路径覆盖负/非有限容许度、非有限宫头黄经、非法真黄赤交角与
+    非有限锚点黄经。
 - 真太阳时（ADR-0273，位于 `qizheng.western`）：
   - 标量入口核对 λ=0→H=0/12h、λ=90→H=270/6h、东经 120→H=30/14h，以及
     λ=30/β=10 时独立赤经重算的时角与真太阳时；
@@ -4727,10 +4743,11 @@ const qizheng::western::Chart marks_a =
   中天接纳、强度评分、入相/出相、光线传递或定位星链；
 - 映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接接触、
   赤纬位置、平行/反平行；宫头映点/对映点由 ADR-0271 追加，映点/对映点
-  相位由 ADR-0272 追加，宫头映点/对映点相位由 ADR-0275 追加；固定恒星
+  相位由 ADR-0272 追加，宫头映点/对映点相位由 ADR-0275 追加，宫头赤纬
+  与宫头赤纬相位由 ADR-0276 追加；固定恒星
   与本命锚点、恒星之间的赤纬平行/反平行分别由 ADR-0269、ADR-0270 追加
   （星历层）；尚未接入 `Chart`、相位、盘面或 LAP；不包含宫头映点彼此
-  相位、特殊度等；
+  相位、宫头之间赤纬关系、特殊度等；
 - 固定恒星已有独立领域 API（ADR-0192、ADR-0206、ADR-0207、ADR-0208、
   ADR-0269、ADR-0270，位于 `qizheng_ephemeris`）：60 颗 BSC5 子集的目录、
   名称/Bayer 缩写、视位置（自行运动+周年光行差+岁差/章动）、十曜/上升/

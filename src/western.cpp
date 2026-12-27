@@ -9601,6 +9601,103 @@ declination_aspects(
     return result;
 }
 
+std::expected<HouseCuspDeclinationSet, std::string>
+house_cusp_declinations(const Chart& chart) {
+    for (const double cusp :
+         chart.houses.cusp_longitudes_deg) {
+        if (!std::isfinite(cusp)) {
+            return std::unexpected(
+                "house cusp declinations require finite "
+                "house cusps");
+        }
+    }
+    const double obliquity =
+        chart.orientation.true_obliquity_deg;
+    if (!valid_obliquity(obliquity)) {
+        return std::unexpected(
+            "house cusp declinations require true "
+            "obliquity finite in (0, 90) degrees");
+    }
+    HouseCuspDeclinationSet result;
+    for (std::size_t index = 0;
+         index < kHouseCount; ++index) {
+        const double longitude = normalize_degrees(
+            chart.houses.cusp_longitudes_deg[index]);
+        const auto declination =
+            declination_deg(longitude, 0.0, obliquity);
+        if (!declination) {
+            return std::unexpected(
+                "house " + std::to_string(index + 1) +
+                " cusp declination: " + declination.error());
+        }
+        result.positions[index] =
+            HouseCuspDeclination{
+                static_cast<std::uint8_t>(index + 1),
+                longitude,
+                *declination,
+            };
+    }
+    return result;
+}
+
+std::expected<HouseCuspDeclinationAspectSet, std::string>
+house_cusp_declination_aspects(
+    const Chart& chart,
+    const HouseCuspDeclinationAspectOptions& options) {
+    if (!std::isfinite(options.orb_deg) ||
+        options.orb_deg < 0.0) {
+        return std::unexpected(
+            "house cusp declination aspect orb must be "
+            "finite and non-negative");
+    }
+    const auto cusps = house_cusp_declinations(chart);
+    if (!cusps) {
+        return std::unexpected(cusps.error());
+    }
+    const auto points = declination_positions(chart);
+    if (!points) {
+        return std::unexpected(points.error());
+    }
+    HouseCuspDeclinationAspectSet result;
+    result.allowed_orb_deg = options.orb_deg;
+    for (std::size_t house = 0;
+         house < kHouseCount; ++house) {
+        const auto& cusp = cusps->positions[house];
+        for (const auto& point :
+             points->positions) {
+            const double cusp_declination =
+                cusp.declination_deg;
+            const double point_declination =
+                point.declination_deg;
+            const bool same_hemisphere =
+                cusp_declination * point_declination >=
+                0.0;
+            const DeclinationAspectKind kind =
+                same_hemisphere
+                    ? DeclinationAspectKind::Parallel
+                    : DeclinationAspectKind::Contraparallel;
+            const double deviation =
+                same_hemisphere
+                    ? std::abs(cusp_declination -
+                               point_declination)
+                    : std::abs(cusp_declination +
+                               point_declination);
+            if (deviation <= options.orb_deg) {
+                result.aspects.push_back(
+                    HouseCuspDeclinationAspect{
+                        cusp.house,
+                        point.point,
+                        kind,
+                        cusp_declination,
+                        point_declination,
+                        deviation,
+                    });
+            }
+        }
+    }
+    return result;
+}
+
 std::expected<MidpointAspectSet, std::string>
 midpoint_aspects(const Chart& chart,
                  const MidpointAspectOptions& options) {

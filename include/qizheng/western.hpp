@@ -3789,6 +3789,63 @@ struct DeclinationAspectSet {
 declination_aspects(const Chart& chart,
                     const DeclinationAspectOptions& options = {});
 
+/// 一个宫头的黄经与赤纬；`declination_deg` 由黄经、黄纬 0° 与
+/// 真黄赤交角求。
+struct HouseCuspDeclination {
+    std::uint8_t house = 1;
+    double longitude_deg = 0.0;
+    double declination_deg = 0.0;
+};
+
+/// 十二宫头赤纬；`positions` 按 1..12 宫顺序。
+struct HouseCuspDeclinationSet {
+    std::array<HouseCuspDeclination, kHouseCount> positions{};
+};
+
+/// 求十二宫头的赤纬。
+///
+/// 宫头黄纬按 0° 计算，黄经归一到 [0, 360)，用 `Chart::orientation` 的
+/// 真黄赤交角代入 `declination_deg`；需要十二宫头黄经有限且真黄赤交角
+/// 在 (0, 90) 度；不要求锚点、GAST 或地点。
+[[nodiscard]] std::expected<HouseCuspDeclinationSet, std::string>
+house_cusp_declinations(const Chart& chart);
+
+/// 宫头赤纬相位选项；`orb_deg` 为平行/反平行偏差容许度，默认 1.2°。
+struct HouseCuspDeclinationAspectOptions {
+    double orb_deg = 1.2;
+};
+
+/// 一条宫头与十曜、上升或中天的赤纬平行/反平行。
+///
+/// `orb_deg` 是相对精确关系的偏差：平行取 |宫头 − 锚点|，反平行取
+/// |宫头 + 锚点|；同号（含任一为 0）判平行，严格异号判反平行，
+/// 每一 (house, point) 至多一条。
+struct HouseCuspDeclinationAspect {
+    std::uint8_t house = 1;
+    ChartPoint point = ChartPoint::Sun;
+    DeclinationAspectKind kind =
+        DeclinationAspectKind::Parallel;
+    double cusp_declination_deg = 0.0;
+    double point_declination_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 宫头赤纬相位结果；`aspects` 按 house、point 枚举序排列。
+struct HouseCuspDeclinationAspectSet {
+    double allowed_orb_deg = 1.2;
+    std::vector<HouseCuspDeclinationAspect> aspects;
+};
+
+/// 求十二宫头与十曜、上升、中天的赤纬平行与反平行。
+///
+/// 对每个宫头（1..12）与每个锚点，按赤纬同号/异号判定平行或反平行并
+/// 计算偏差，仅保留不超过 `orb_deg` 的项；`orb_deg` 须有限且非负，
+/// 宫头黄经、真黄赤交角与十二锚点坐标须有效；不要求 GAST 或地点。
+[[nodiscard]] std::expected<HouseCuspDeclinationAspectSet, std::string>
+house_cusp_declination_aspects(
+    const Chart& chart,
+    const HouseCuspDeclinationAspectOptions& options = {});
+
 /// 映点类别名称：映点、对映点；未知枚举值为空。
 [[nodiscard]] std::string_view
 antiscion_kind_name(AntiscionKind kind) noexcept;

@@ -12061,6 +12061,255 @@ int main() {
             qizheng::western::antiscion_aspects(
                 non_finite_aspect));
 
+        {
+            constexpr double kLocalEps = 23.4392911;
+            constexpr double kLocalPi = std::numbers::pi;
+            const auto local_declination =
+                [&](double longitude) {
+                    return std::asin(
+                               std::sin(kLocalEps * kLocalPi /
+                                        180.0) *
+                               std::sin(longitude * kLocalPi /
+                                        180.0)) *
+                           180.0 / kLocalPi;
+                };
+            const auto cusp_declinations =
+                qizheng::western::house_cusp_declinations(
+                    position_chart);
+            if (!cusp_declinations ||
+                cusp_declinations->positions.size() !=
+                    qizheng::western::kHouseCount) {
+                std::puts(
+                    "house cusp declinations missing");
+                ++failures;
+            } else {
+                for (std::size_t house = 0;
+                     house <
+                     qizheng::western::kHouseCount;
+                     ++house) {
+                    const auto& entry =
+                        cusp_declinations->positions[house];
+                    if (entry.house != house + 1 ||
+                        !near_angle(
+                            entry.longitude_deg,
+                            normalize_degrees(
+                                kEqualCusps[house]),
+                            1e-12) ||
+                        !near_abs(
+                            entry.declination_deg,
+                            local_declination(
+                                kEqualCusps[house]),
+                            1e-9)) {
+                        std::fprintf(
+                            stderr,
+                            "house cusp declination %zu "
+                            "mismatch\n",
+                            house);
+                        ++failures;
+                    }
+                }
+            }
+
+            const auto expected_cusp_decl_aspects =
+                [&](double orb) {
+                    std::vector<qizheng::western::
+                                    HouseCuspDeclinationAspect>
+                        values;
+                    for (std::size_t house = 0;
+                         house <
+                         qizheng::western::kHouseCount;
+                         ++house) {
+                        const double cusp_lon =
+                            normalize_degrees(
+                                kEqualCusps[house]);
+                        const double cusp_dec =
+                            local_declination(cusp_lon);
+                        for (std::size_t point = 0;
+                             point < kPointCount; ++point) {
+                            const double point_dec =
+                                local_declination(
+                                    kPositionLongitudes[
+                                        point]);
+                            const bool same =
+                                cusp_dec * point_dec >=
+                                0.0;
+                            const double deviation =
+                                same
+                                    ? std::abs(cusp_dec -
+                                               point_dec)
+                                    : std::abs(cusp_dec +
+                                               point_dec);
+                            if (deviation <= orb) {
+                                values.push_back(
+                                    qizheng::western::
+                                        HouseCuspDeclinationAspect{
+                                            static_cast<
+                                                std::uint8_t>(
+                                                house + 1),
+                                            static_cast<
+                                                qizheng::western::
+                                                    ChartPoint>(
+                                                point),
+                                            same
+                                                ? qizheng::western::
+                                                      DeclinationAspectKind::
+                                                          Parallel
+                                                : qizheng::western::
+                                                      DeclinationAspectKind::
+                                                          Contraparallel,
+                                            cusp_dec,
+                                            point_dec,
+                                            deviation,
+                                        });
+                            }
+                        }
+                    }
+                    return values;
+                };
+            for (const double orb :
+                 {1.2, 0.25, 3.0}) {
+                const auto actual =
+                    qizheng::western::
+                        house_cusp_declination_aspects(
+                            position_chart,
+                            qizheng::western::
+                                HouseCuspDeclinationAspectOptions{
+                                    orb});
+                const auto expected =
+                    expected_cusp_decl_aspects(orb);
+                if (!actual ||
+                    actual->aspects.size() !=
+                        expected.size() ||
+                    actual->allowed_orb_deg != orb) {
+                    std::fprintf(
+                        stderr,
+                        "house cusp declination aspects "
+                        "orb %g count mismatch\n",
+                        orb);
+                    ++failures;
+                    continue;
+                }
+                for (std::size_t index = 0;
+                     index < expected.size();
+                     ++index) {
+                    const auto& got =
+                        actual->aspects[index];
+                    const auto& want =
+                        expected[index];
+                    if (got.house != want.house ||
+                        got.point != want.point ||
+                        got.kind != want.kind ||
+                        !near_abs(
+                            got.cusp_declination_deg,
+                            want.cusp_declination_deg,
+                            1e-9) ||
+                        !near_abs(
+                            got.point_declination_deg,
+                            want.point_declination_deg,
+                            1e-9) ||
+                        !near_abs(got.orb_deg,
+                                  want.orb_deg, 1e-9)) {
+                        std::fprintf(
+                            stderr,
+                            "house cusp declination aspect "
+                            "%zu orb %g mismatch\n",
+                            index, orb);
+                        ++failures;
+                    }
+                }
+            }
+
+            const auto single_cusp_decl =
+                qizheng::western::
+                    house_cusp_declination_aspects(
+                        position_chart);
+            bool found_sun_parallel = false;
+            bool found_asc_parallel = false;
+            if (single_cusp_decl) {
+                for (const auto& aspect :
+                     single_cusp_decl->aspects) {
+                    if (aspect.house == 1 &&
+                        aspect.point ==
+                            qizheng::western::
+                                ChartPoint::Sun &&
+                        aspect.kind ==
+                            qizheng::western::
+                                DeclinationAspectKind::
+                                    Parallel &&
+                        near_abs(aspect.orb_deg, 0.0,
+                                 1e-12)) {
+                        found_sun_parallel = true;
+                    }
+                    if (aspect.house == 4 &&
+                        aspect.point ==
+                            qizheng::western::
+                                ChartPoint::Ascendant &&
+                        aspect.kind ==
+                            qizheng::western::
+                                DeclinationAspectKind::
+                                    Parallel &&
+                        near_abs(aspect.orb_deg,
+                                 23.4392911 - 23.0624387,
+                                 1e-3)) {
+                        found_asc_parallel = true;
+                    }
+                }
+            }
+            if (!found_sun_parallel ||
+                !found_asc_parallel) {
+                std::puts(
+                    "house cusp declination expected "
+                    "aspect missing");
+                ++failures;
+            }
+
+            failures += expect_error(
+                "house cusp declination aspects negative orb",
+                qizheng::western::
+                    house_cusp_declination_aspects(
+                        position_chart,
+                        qizheng::western::
+                            HouseCuspDeclinationAspectOptions{
+                                -1.0}));
+            failures += expect_error(
+                "house cusp declination aspects non-finite orb",
+                qizheng::western::
+                    house_cusp_declination_aspects(
+                        position_chart,
+                        qizheng::western::
+                            HouseCuspDeclinationAspectOptions{
+                                std::nan("")}));
+            auto bad_cusp_chart = position_chart;
+            bad_cusp_chart.houses.cusp_longitudes_deg[3] =
+                std::nan("");
+            failures += expect_error(
+                "house cusp declinations non-finite cusp",
+                qizheng::western::house_cusp_declinations(
+                    bad_cusp_chart));
+            failures += expect_error(
+                "house cusp declination aspects non-finite "
+                "cusp",
+                qizheng::western::
+                    house_cusp_declination_aspects(
+                        bad_cusp_chart));
+            auto bad_obliquity_chart = position_chart;
+            bad_obliquity_chart.orientation
+                .true_obliquity_deg = 0.0;
+            failures += expect_error(
+                "house cusp declinations invalid obliquity",
+                qizheng::western::house_cusp_declinations(
+                    bad_obliquity_chart));
+            auto bad_point_chart = position_chart;
+            bad_point_chart.bodies[2].ecliptic
+                .longitude_deg = std::nan("");
+            failures += expect_error(
+                "house cusp declination aspects "
+                "non-finite point",
+                qizheng::western::
+                    house_cusp_declination_aspects(
+                        bad_point_chart));
+        }
+
         const auto expected_house_cusp_antiscion_aspects =
             [&](const qizheng::western::AspectOrbs& orbs) {
             std::vector<
