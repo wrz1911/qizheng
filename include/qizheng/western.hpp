@@ -41,6 +41,7 @@ enum class HouseSystem : std::uint8_t {
     Krusinski,
     SavardA,
     Carter,
+    Apc,
 };
 
 /// 上升与中天的黄经。

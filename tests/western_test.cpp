@@ -17652,6 +17652,211 @@ int main() {
         }
     }
 
+    {
+        using qizheng::western::HouseSystem;
+        const auto check_apc =
+            [&](double last, double obliquity,
+                double latitude) -> bool {
+            const auto angles =
+                qizheng::western::angles(
+                    last, obliquity, latitude);
+            const auto cusps =
+                qizheng::western::house_cusps(
+                    HouseSystem::Apc, last,
+                    obliquity, latitude);
+            if (!angles || !cusps) {
+                return false;
+            }
+            constexpr double kPiLocal =
+                std::numbers::pi;
+            const double eps =
+                obliquity * kPiLocal / 180.0;
+            const double lat =
+                latitude * kPiLocal / 180.0;
+            const double last_rad =
+                last * kPiLocal / 180.0;
+            const double asc_rad =
+                angles->ascendant_deg * kPiLocal /
+                180.0;
+            const double dec_asc = std::asin(
+                std::sin(eps) * std::sin(asc_rad));
+            const double tan_product =
+                std::tan(lat) * std::tan(dec_asc);
+            if (!(std::abs(tan_product) < 1.0)) {
+                return false;
+            }
+            const double day =
+                std::acos(-tan_product);
+            const double night = kPiLocal - day;
+            if (!near_angle(
+                    cusps->cusp_longitudes_deg[0],
+                    angles->ascendant_deg, 1e-9) ||
+                !near_angle(
+                    cusps->cusp_longitudes_deg[9],
+                    angles->midheaven_deg, 1e-9) ||
+                !near_angle(
+                    cusps->cusp_longitudes_deg[3],
+                    normalize_degrees(
+                        angles->midheaven_deg +
+                        180.0),
+                    1e-9) ||
+                !near_angle(
+                    cusps->cusp_longitudes_deg[6],
+                    normalize_degrees(
+                        angles->ascendant_deg +
+                        180.0),
+                    1e-9)) {
+                return false;
+            }
+            for (const double cusp :
+                 cusps->cusp_longitudes_deg) {
+                if (!std::isfinite(cusp) ||
+                    cusp < 0.0 || cusp >= 360.0) {
+                    return false;
+                }
+            }
+            const std::array<double, 3> east = {
+                -std::sin(last_rad),
+                std::cos(last_rad),
+                0.0,
+            };
+            const std::array<double, 3> zenith = {
+                std::cos(lat) * std::cos(last_rad),
+                std::cos(lat) * std::sin(last_rad),
+                std::sin(lat),
+            };
+            const std::array<double, 3> north = {
+                zenith[1] * east[2] -
+                    zenith[2] * east[1],
+                zenith[2] * east[0] -
+                    zenith[0] * east[2],
+                zenith[0] * east[1] -
+                    zenith[1] * east[0],
+            };
+            for (std::size_t house = 0;
+                 house < qizheng::western::
+                             kHouseCount;
+                 ++house) {
+                if (house == 0 || house == 3 ||
+                    house == 6 || house == 9) {
+                    continue;
+                }
+                double hour = 0.0;
+                switch (house) {
+                    case 1:
+                        hour = -day - night / 3.0;
+                        break;
+                    case 2:
+                        hour = -day -
+                               2.0 * night / 3.0;
+                        break;
+                    case 4:
+                        hour = day +
+                               2.0 * night / 3.0;
+                        break;
+                    case 5:
+                        hour = day + night / 3.0;
+                        break;
+                    case 7:
+                        hour = 2.0 * day / 3.0;
+                        break;
+                    case 8:
+                        hour = day / 3.0;
+                        break;
+                    case 10:
+                        hour = -day / 3.0;
+                        break;
+                    case 11:
+                        hour = -2.0 * day / 3.0;
+                        break;
+                }
+                const double ra = last_rad - hour;
+                const std::array<double, 3> anchor = {
+                    std::cos(dec_asc) * std::cos(ra),
+                    std::cos(dec_asc) * std::sin(ra),
+                    std::sin(dec_asc),
+                };
+                const double lon =
+                    cusps->cusp_longitudes_deg[house] *
+                    kPiLocal / 180.0;
+                const std::array<double, 3> point = {
+                    std::cos(lon),
+                    std::sin(lon) * std::cos(eps),
+                    std::sin(lon) * std::sin(eps),
+                };
+                const std::array<double, 3> normal = {
+                    north[1] * anchor[2] -
+                        north[2] * anchor[1],
+                    north[2] * anchor[0] -
+                        north[0] * anchor[2],
+                    north[0] * anchor[1] -
+                        north[1] * anchor[0],
+                };
+                const double on_circle =
+                    normal[0] * point[0] +
+                    normal[1] * point[1] +
+                    normal[2] * point[2];
+                const double same_side =
+                    anchor[0] * point[0] +
+                    anchor[1] * point[1] +
+                    anchor[2] * point[2];
+                if (!near_abs(on_circle, 0.0, 1e-9) ||
+                    !(same_side > 0.0)) {
+                    return false;
+                }
+            }
+            return true;
+        };
+        bool apc_ok =
+            check_apc(0.0, 23.4, 0.0) &&
+            check_apc(0.0, 23.4, 40.0) &&
+            check_apc(0.0, 23.4, 60.0) &&
+            check_apc(0.0, 23.4, -30.0) &&
+            check_apc(123.456, 23.4392911, 40.0);
+        for (const auto& reference :
+             kHouseReference) {
+            const auto orientation =
+                qizheng::earth_orientation(
+                    reference.jd_ut1,
+                    reference.jd_tt);
+            if (!orientation) {
+                apc_ok = false;
+                continue;
+            }
+            const double last =
+                qizheng::local_apparent_sidereal_time_deg(
+                    orientation->gast_deg,
+                    qizheng::GeoLocation{
+                        reference.latitude_deg,
+                        reference.longitude_deg});
+            apc_ok =
+                apc_ok &&
+                check_apc(
+                    last,
+                    orientation
+                        ->true_obliquity_deg,
+                    reference.latitude_deg);
+        }
+        if (!apc_ok) {
+            std::puts(
+                "APC house cusps mismatch");
+            ++failures;
+        }
+        failures += expect_error(
+            "APC non-finite LAST",
+            qizheng::western::house_cusps(
+                HouseSystem::Apc, std::nan(""),
+                23.4, 40.0));
+        failures += expect_error(
+            "APC invalid obliquity",
+            qizheng::western::house_cusps(
+                HouseSystem::Apc, 0.0, 0.0, 40.0));
+        failures += expect_error(
+            "APC invalid latitude",
+            qizheng::western::house_cusps(
+                HouseSystem::Apc, 0.0, 23.4, 90.0));
+    }
+
     constexpr std::array<std::string_view, 12> kSignNames = {
         "白羊", "金牛", "双子", "巨蟹", "狮子", "处女",
         "天秤", "天蝎", "射手", "摩羯", "水瓶", "双鱼",

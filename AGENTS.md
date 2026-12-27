@@ -552,8 +552,8 @@ ctest --test-dir build-app --output-on-failure
   `western::house_cusps`
   （Placidus、整宫制、Porphyry、Equal、Alcabitius、Campanus、
   Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric、Vehlow、Meridian、
-  Pullen SD、Pullen SR、Sripati、Krusinski、Savard-A、Carter Poli-Equatorial
-  十九种宫制；应用输入面板目前仍只提供 Placidus/整宫制）；
+  Pullen SD、Pullen SR、Sripati、Krusinski、Savard-A、Carter Poli-Equatorial、
+  APC 二十种宫制；应用输入面板目前仍只提供 Placidus/整宫制）；
   天王/海王/冥王视位置参照已加入
   `qizheng.jpl`；测试见 `qizheng.western` 与
   [docs/WESTERN.md](docs/WESTERN.md)；
@@ -1217,6 +1217,20 @@ ctest --test-dir build-app --output-on-failure
   宫头 1 等于上升、对宫 +180°、上升落第 1 宫；三套构建、CTest 与 LAP
   通过；见
   [ADR-0268](docs/adr/0268-western-carter-poli-equatorial-house-system.md)；
+- 已实现西洋宫制 APC（Ascendant Parallel Circle）：`HouseSystem` 末尾
+  追加 `Apc`；`house_cusps` 取上升点黄经在真黄赤交角下的赤纬 `δ_A`，
+  以日半弧 `H0=acos(−tanφ tanδ_A)`（`night=π−H0`）给出 1/7/10/4 与
+  8 个中间宫头时角（11/12=−H0/3、−2H0/3；2/3=−H0−night/3、
+  −H0−2night/3；9/8=+H0/3、+2H0/3；6/5=+H0+night/3、+H0+2night/3）；
+  中间宫头在 δ=δ_A 平行圈上取 RA=LAST−H 锚点，过锚点与地平南/北点的
+  大圆（法向 north×anchor）与黄道求交，取与锚点点积为正的交点；
+  角点 1/4/7/10 取上升/天底/下降/中天；`|tanφ tanδ_A|≥1`、锚点与
+  地平北点共线或位置圈与黄道重合返回错误，不静默退化；应用仅补
+  "APC" 名称映射，选择器、LAP 与截图不变；真实 DE440s 六个参考地点与
+  0°/40°N/60°N/−30°N、LAST 0/123.456 核对 8 个中间宫头在各自位置圈
+  上且与锚点同侧、角点一致及宫头范围；非有限 LAST、0° 交角、90° 纬度
+  错误；桩与真实测试；见
+  [ADR-0280](docs/adr/0280-western-apc-house-system.md)；
 - 已实现西洋小限（Profections）领域：新增 `ProfectionRuler`、
   `ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、
   `ProfectionResult`、`profection_at` 与 `profection_ruler_name`；
@@ -2440,6 +2454,15 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋 APC 宫制（2026-12-27，已实现）**：
+  缺口清单宫制项仍有少见宫制；APC 有公开几何定义（上升点赤纬平行圈
+  分六段，经地平南/北点位置圈投影到黄道），按自研向量实现。边界：
+  角点 1/4/7/10 取上升/天底/下降/中天；中间 8 宫由时角锚点与位置圈
+  交点（同侧分支）；几何退化返回错误、不翻转。验证：Real DE440s 六个
+  参考地点 + 多组 LAST/纬度核对角点与 8 宫头在位置圈（法向点积≈0）
+  且与锚点同侧；输入错误；三套构建零告警、CTest 18/18、19/19、19/19、
+  LAP 通过、文档链接无缺失。见
+  [ADR-0280](docs/adr/0280-western-apc-house-system.md)。
 - **西洋固定恒星黄纬平行/反平行（2026-12-27，已实现）**：
   缺口清单恒星条目仍缺黄纬相位；赤纬平行/反平行（ADR-0269/0270）已
   就绪，故以其同构方式新增锚点与恒星之间、恒星之间的黄纬平行/反平行。

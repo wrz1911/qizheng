@@ -2633,6 +2633,127 @@ house_cusps(HouseSystem system, double local_apparent_sidereal_time_deg,
             }
             return result;
         }
+        case HouseSystem::Apc: {
+            const DegreeAngles angles_deg =
+                degree_angles(
+                    local_apparent_sidereal_time_deg,
+                    true_obliquity_deg, latitude_deg);
+            const double ascendant = angles_deg.ascendant;
+            const double midheaven = angles_deg.midheaven;
+            const double last_rad =
+                local_apparent_sidereal_time_deg * kPi / 180.0;
+            const double eps =
+                true_obliquity_deg * kPi / 180.0;
+            const double lat_rad =
+                latitude_deg * kPi / 180.0;
+            const double asc_rad = ascendant * kPi / 180.0;
+            const double dec_asc = std::asin(
+                std::clamp(
+                    std::sin(eps) * std::sin(asc_rad),
+                    -1.0, 1.0));
+            const double tan_product =
+                std::tan(lat_rad) * std::tan(dec_asc);
+            if (!(std::abs(tan_product) < 1.0)) {
+                return std::unexpected(
+                    "APC house cusps require the ascendant "
+                    "parallel to rise and set at this latitude");
+            }
+            const double day_semiarc =
+                std::acos(-tan_product);
+            const double night = kPi - day_semiarc;
+            const std::array<double, 3> east = {
+                -std::sin(last_rad),
+                std::cos(last_rad),
+                0.0,
+            };
+            const std::array<double, 3> zenith = {
+                std::cos(lat_rad) * std::cos(last_rad),
+                std::cos(lat_rad) * std::sin(last_rad),
+                std::sin(lat_rad),
+            };
+            const std::array<double, 3> north = {
+                zenith[1] * east[2] - zenith[2] * east[1],
+                zenith[2] * east[0] - zenith[0] * east[2],
+                zenith[0] * east[1] - zenith[1] * east[0],
+            };
+            const auto circle_cusp =
+                [&](double hour_angle)
+                -> std::expected<double, std::string> {
+                const double ra = last_rad - hour_angle;
+                const std::array<double, 3> anchor = {
+                    std::cos(dec_asc) * std::cos(ra),
+                    std::cos(dec_asc) * std::sin(ra),
+                    std::sin(dec_asc),
+                };
+                const std::array<double, 3> normal = {
+                    north[1] * anchor[2] -
+                        north[2] * anchor[1],
+                    north[2] * anchor[0] -
+                        north[0] * anchor[2],
+                    north[0] * anchor[1] -
+                        north[1] * anchor[0],
+                };
+                const double p = normal[0];
+                const double q =
+                    normal[1] * std::cos(eps) +
+                    normal[2] * std::sin(eps);
+                if (std::abs(p) + std::abs(q) <= 1e-15) {
+                    return std::unexpected(
+                        "APC house cusp circle coincides "
+                        "with the ecliptic");
+                }
+                double longitude = std::atan2(-p, q);
+                const std::array<double, 3> point = {
+                    std::cos(longitude),
+                    std::sin(longitude) * std::cos(eps),
+                    std::sin(longitude) * std::sin(eps),
+                };
+                const double dot =
+                    point[0] * anchor[0] +
+                    point[1] * anchor[1] +
+                    point[2] * anchor[2];
+                if (dot < 0.0) {
+                    longitude += kPi;
+                }
+                return normalize_degrees(
+                    longitude * 180.0 / kPi);
+            };
+            const std::array<double, 12> hour_angles = {
+                -day_semiarc,
+                -day_semiarc - night / 3.0,
+                -day_semiarc - 2.0 * night / 3.0,
+                kPi,
+                day_semiarc + 2.0 * night / 3.0,
+                day_semiarc + night / 3.0,
+                day_semiarc,
+                2.0 * day_semiarc / 3.0,
+                day_semiarc / 3.0,
+                0.0,
+                -day_semiarc / 3.0,
+                -2.0 * day_semiarc / 3.0,
+            };
+            for (std::size_t house = 0;
+                 house < kHouseCount; ++house) {
+                if (house == 0 || house == 3 ||
+                    house == 6 || house == 9) {
+                    continue;
+                }
+                const auto cusp =
+                    circle_cusp(hour_angles[house]);
+                if (!cusp) {
+                    return std::unexpected(cusp.error());
+                }
+                result.cusp_longitudes_deg[house] =
+                    *cusp;
+            }
+            result.cusp_longitudes_deg[0] = ascendant;
+            result.cusp_longitudes_deg[3] =
+                normalize_degrees(midheaven + 180.0);
+            result.cusp_longitudes_deg[6] =
+                normalize_degrees(ascendant + 180.0);
+            result.cusp_longitudes_deg[9] = midheaven;
+            return result;
+        }
         case HouseSystem::Equal: {
             const DegreeAngles angles_deg =
                 degree_angles(local_apparent_sidereal_time_deg,

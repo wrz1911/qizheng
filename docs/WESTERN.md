@@ -176,7 +176,7 @@ LAP；应用仍以 UTC/UT1 输入。
 ### 宫位制
 
 `qizheng::western::house_cusps(system, last, true_obliquity, latitude)`
-目前支持十九种宫制：
+目前支持二十种宫制：
 
 - **Placidus**：按每个宫头黄道点的半日弧三等分。
   记 `θ` 为地方视恒星时、`ε` 为真黄赤交角、`φ` 为纬度，
@@ -279,6 +279,15 @@ LAP；应用仍以 UTC/UT1 输入。
   cos RA_i cos ε))`。宫头 1 直接取上升 `A`（数学上等于 `RA_A` 的投影，
   直接取上升使上升点恰落在宫头 1 时稳定判为第 1 宫）、宫头 7 为其对宫
   +180°，宫头 10 不一定与中天重合；不依赖半日弧或迭代。
+- **APC（Ascendant Parallel Circle）**：取上升点黄经在真黄赤交角下的
+  赤纬 `δ_A`，日半弧 `H0 = acos(−tan φ tan δ_A)`（`night = π − H0`）。
+  第 1/7 宫时角 `∓H0`、第 10/4 宫 `0/π`；第 11/12 宫 `−H0/3`、`−2H0/3`；
+  第 2/3 宫 `−H0 − night/3`、`−H0 − 2night/3`；第 9/8 宫 `+H0/3`、
+  `+2H0/3`；第 6/5 宫 `+H0 + night/3`、`+H0 + 2night/3`。每个中间宫头
+  在 `δ = δ_A` 的平行圈上取 `RA = LAST − H` 锚点，过锚点与地平南/北点
+  的大圆（法向 `north × anchor`）与黄道求交，取与锚点点积为正的交点；
+  角点 1/4/7/10 直接取上升/天底/下降/中天。`|tan φ tan δ_A| ≥ 1`、
+  锚点与地平北点共线或位置圈与黄道重合时返回错误，不静默回退。
 
 Placidus 在约 66.56° 以上可能因黄道点变成拱极而不可定义；测试覆盖
 65°N 成功与 70°N 返回错误的边界。Koch 以 `|φ| ≥ 90°−ε` 为极圈边界，
@@ -301,7 +310,7 @@ Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
 宫头 1 等于上升、对宫 +180°。所有宫制共用 LAST、真黄赤交角与纬度的输入
 校验；不静默改用其他宫制。
 
-领域 `HouseSystem` 枚举已包含以上十九种值；应用输入面板的宫制选择器
+领域 `HouseSystem` 枚举已包含以上二十种值；应用输入面板的宫制选择器
 当前仍只提供 Placidus 与整宫制，新增宫制的界面选择与 LAP 选项留待
 后续 UI 阶段接入。
 
@@ -325,6 +334,9 @@ Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
 
 新增 Carter Poli-Equatorial 的决定与验证见
 [ADR-0268](adr/0268-western-carter-poli-equatorial-house-system.md)。
+
+新增 APC 的决定与验证见
+[ADR-0280](adr/0280-western-apc-house-system.md)。
 
 ### 恒星黄道与 ayanamsa
 
@@ -3525,6 +3537,10 @@ const qizheng::western::Chart marks_a =
     不成立返回错误；
   - Koch 在 66°N 可计算、67°N 返回错误；
   - 整宫制宫头与上升星座起点的一致性；
+  - APC（ADR-0280）：LAST 0/123.456、纬度 0/40/60/−30 与六个参考地点
+    核对 12 宫头有限且 [0,360)、1/4/7/10 等于上升/天底/下降/中天；
+    8 个中间宫头逐项以独立几何验证其在各自位置圈上且与锚点同侧；
+    非有限 LAST、0° 交角与 90° 纬度返回错误；
   - 非法 UT1/TT、黄赤交角、纬度、未知宫制及 70°N Placidus 的错误路径；
   - `local_apparent_sidereal_time_deg` 的经纬度归一化。
   - ayanamsa（ADR-0216）：Lahiri 的 J2000 官方锚定值、Fagan/Bradley 的

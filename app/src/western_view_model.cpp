@@ -89,6 +89,8 @@ constexpr std::array<std::string_view, western::kBodyCount> kBodyShortNames =
         case western::HouseSystem::SavardA: return "Savard-A";
         case western::HouseSystem::Carter:
             return "Carter Poli-Equatorial";
+        case western::HouseSystem::Apc:
+            return "APC";
     }
     return "未知";
 }
