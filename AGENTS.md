@@ -536,8 +536,8 @@ ctest --test-dir build-app --output-on-failure
   `western::house_cusps`
   （Placidus、整宫制、Porphyry、Equal、Alcabitius、Campanus、
   Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric、Vehlow、Meridian、
-  Pullen SD、Pullen SR、Sripati、Krusinski、Savard-A 十八种宫制；应用输入
-  面板目前仍只提供 Placidus/整宫制）；
+  Pullen SD、Pullen SR、Sripati、Krusinski、Savard-A、Carter Poli-Equatorial
+  十九种宫制；应用输入面板目前仍只提供 Placidus/整宫制）；
   天王/海王/冥王视位置参照已加入
   `qizheng.jpl`；测试见 `qizheng.western` 与
   [docs/WESTERN.md](docs/WESTERN.md)；
@@ -1188,6 +1188,19 @@ ctest --test-dir build-app --output-on-failure
   以独立向量公式核对宫头、宫宽和 360°、1/4/7/10 宫头与对宫、上升/中天
   落第 1/10 宫，240°/70°N 顺序退化报错；三套构建、CTest 与 LAP 通过；
   见 [ADR-0267](docs/adr/0267-western-savard-a-house-system.md)；
+- 已实现西洋宫制 Carter Poli-Equatorial：`HouseSystem` 末尾追加 `Carter`；
+  `house_cusps` 以上升点赤经 `RA_A=atan2(sin A cos ε, cos A)` 为起点，按
+  赤经每 30° 分十二宫头（`RA_i=normalize(RA_A+30°(i−1))`），各分点沿时圈
+  投影到黄道（`λ_i=normalize(atan2(sin RA_i, cos RA_i cos ε))`）；宫头 1
+  直接取上升 `A`（避免 RA 往返投影 1e-14° 量级边界误差，使上升点恰在宫头 1
+  时稳定判为第 1 宫）、宫头 7 为其对宫 +180°，宫头 10 不一定与中天重合；
+  不依赖半日弧或迭代，可在 89°N 计算；既有 18 种宫制、`Chart`、`angles`、
+  `house_of_longitude` 不变；应用仅增加 "Carter Poli-Equatorial" 名称映射，
+  选择器仍只提供 Placidus/整宫制，无界面/LAP 变化；桩盘六个参考地点与
+  0°/60°N/89°N/240°/70°N 以独立赤经投影公式核对宫头、宫宽和 360°、
+  宫头 1 等于上升、对宫 +180°、上升落第 1 宫；三套构建、CTest 与 LAP
+  通过；见
+  [ADR-0268](docs/adr/0268-western-carter-poli-equatorial-house-system.md)；
 - 已实现西洋小限（Profections）领域：新增 `ProfectionRuler`、
   `ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、
   `ProfectionResult`、`profection_at` 与 `profection_ruler_name`；
@@ -1884,12 +1897,13 @@ ctest --test-dir build-app --output-on-failure
   已在领域补齐，
   输入时区/城市库仍
   待做；
-- 西洋宫制领域已支持 18 种：Placidus、整宫制、Porphyry、Equal、
+- 西洋宫制领域已支持 19 种：Placidus、整宫制、Porphyry、Equal、
   Alcabitius、Campanus、Regiomontanus（ADR-0155）、Koch、Equal(MC)、
   Morinus、Topocentric（ADR-0157）、Vehlow、Meridian（ADR-0241）、
   Pullen SD、Pullen SR（ADR-0242）、Sripati（ADR-0265）、
-  Krusinski（ADR-0266）与 Savard-A（ADR-0267）；应用输入面板的宫制
-  选择器仍只有 Placidus/整宫制；更多少见宫制尚未实现；恒星黄道 ayanamsa 已有独立
+  Krusinski（ADR-0266）、Savard-A（ADR-0267）与
+  Carter Poli-Equatorial（ADR-0268）；应用输入面板的宫制选择器仍只有
+  Placidus/整宫制；更多少见宫制尚未实现；恒星黄道 ayanamsa 已有独立
   领域 API（ADR-0216），并已由 ADR-0231 的 `sidereal_chart` 将热带
   `Chart` 转为恒星盘（十曜、星座、速度、上升/中天与宫头；相位/落宫
   保留），并以 ADR-0232 的 `ChartOptions::sidereal` 接入 `build_chart`
@@ -2244,6 +2258,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋宫制 Carter Poli-Equatorial（2026-12-27，已实现）**：
+  缺口清单“宫制”仍记更多少见宫制未实现。公开定义：Charles E. O. Carter
+  在 *Essays on the Foundations of Astrology* 中描述的 Poly/Poli-Equatorial
+  宫制——以上升点赤经 `RA_A=atan2(sin A cos ε, cos A)` 为起点，在天赤道
+  按赤经每 30° 分宫，再沿时圈投影到黄道
+  `λ_i=normalize(atan2(sin RA_i, cos RA_i cos ε))`；宫头 1 等于上升、
+  宫头 7 为其对宫，宫头 10 不一定与中天重合。本轮在 `HouseSystem` 末尾
+  追加 `Carter`，宫头 1 直接取上升（避免往返投影的 1e-14° 边界误差），
+  其余按赤经等分；不依赖半日弧或迭代。边界：仅领域层；应用只加
+  "Carter Poli-Equatorial" 名称映射，选择器仍只提供 Placidus/整宫制，
+  不新增页面/LAP；不实现 Horizontal、Sunshine、Gauquelin sectors、APC、
+  Natural Gradient 等。验证：六个参考地点与 0°/60°N/89°N/240°/70°N 以
+  独立赤经投影公式重算宫头，宫宽和 360°、宫头 1 等于上升、对宫 +180°、
+  上升落第 1 宫；既有宫制与 `Chart` 不变；三套构建零告警、CTest 18/18、
+  19/19、19/19、LAP 通过、文档链接无缺失。见
+  [ADR-0268](docs/adr/0268-western-carter-poli-equatorial-house-system.md)。
 - **西洋宫制 Savard-A（2026-12-27，已实现）**：
   缺口清单“宫制”仍记更多少见宫制未实现。公开几何定义：卯酉圈自东点
   （赤纬 0）到天顶（赤纬 = 纬度），赤纬为纬度 1/3、2/3 的两条赤纬圈与

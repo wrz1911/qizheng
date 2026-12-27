@@ -2611,6 +2611,28 @@ house_cusps(HouseSystem system, double local_apparent_sidereal_time_deg,
                     result.cusp_longitudes_deg[2] + 180.0);
             return result;
         }
+        case HouseSystem::Carter: {
+            const DegreeAngles angles_deg =
+                degree_angles(
+                    local_apparent_sidereal_time_deg,
+                    true_obliquity_deg, latitude_deg);
+            const double ra_ascendant =
+                right_ascension_deg(
+                    angles_deg.ascendant,
+                    true_obliquity_deg);
+            result.cusp_longitudes_deg[0] =
+                angles_deg.ascendant;
+            for (std::size_t house = 1;
+                 house < kHouseCount; ++house) {
+                const double ra_deg = normalize_degrees(
+                    ra_ascendant +
+                    30.0 * static_cast<double>(house));
+                result.cusp_longitudes_deg[house] =
+                    ecliptic_longitude_from_ra_deg(
+                        ra_deg, true_obliquity_deg);
+            }
+            return result;
+        }
         case HouseSystem::Equal: {
             const DegreeAngles angles_deg =
                 degree_angles(local_apparent_sidereal_time_deg,

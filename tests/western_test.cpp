@@ -16484,6 +16484,134 @@ int main() {
                 23.4, 70.0));
     }
 
+    {
+        using qizheng::western::HouseSystem;
+        const auto expected_carter =
+            [](double obliquity, double ascendant) {
+                const double eps =
+                    obliquity * std::numbers::pi / 180.0;
+                const double asc_rad =
+                    ascendant * std::numbers::pi / 180.0;
+                const double ra_asc =
+                    std::atan2(
+                        std::sin(asc_rad) *
+                            std::cos(eps),
+                        std::cos(asc_rad));
+                std::array<double, 12> cusps{};
+                for (std::size_t house = 0;
+                     house < 12; ++house) {
+                    const double ra =
+                        ra_asc +
+                        30.0 *
+                            static_cast<double>(house) *
+                            std::numbers::pi / 180.0;
+                    cusps[house] = normalize_degrees(
+                        std::atan2(
+                            std::sin(ra),
+                            std::cos(ra) *
+                                std::cos(eps)) *
+                        180.0 / std::numbers::pi);
+                }
+                return cusps;
+            };
+        const auto check_carter =
+            [&](double last, double obliquity,
+                double latitude) -> bool {
+            const auto angles =
+                qizheng::western::angles(
+                    last, obliquity, latitude);
+            const auto cusps =
+                qizheng::western::house_cusps(
+                    HouseSystem::Carter, last,
+                    obliquity, latitude);
+            if (!angles || !cusps) {
+                return false;
+            }
+            const auto expected =
+                expected_carter(
+                    obliquity,
+                    angles->ascendant_deg);
+            double total = 0.0;
+            for (std::size_t index = 0;
+                 index < qizheng::western::
+                             kHouseCount;
+                 ++index) {
+                if (!near_angle(
+                        cusps->cusp_longitudes_deg
+                            [index],
+                        expected[index], 1e-9)) {
+                    return false;
+                }
+                total += normalize_degrees(
+                    cusps->cusp_longitudes_deg
+                        [(index + 1) %
+                         qizheng::western::
+                             kHouseCount] -
+                    cusps->cusp_longitudes_deg
+                        [index]);
+            }
+            if (!near_abs(total, 360.0, 1e-9) ||
+                !near_angle(
+                    cusps->cusp_longitudes_deg[0],
+                    angles->ascendant_deg, 1e-9)) {
+                return false;
+            }
+            for (std::size_t index = 0;
+                 index < 6; ++index) {
+                if (!near_angle(
+                        cusps->cusp_longitudes_deg
+                            [index],
+                        normalize_degrees(
+                            cusps->cusp_longitudes_deg
+                                [index + 6] +
+                            180.0),
+                        1e-9)) {
+                    return false;
+                }
+            }
+            const auto asc_house =
+                qizheng::western::
+                    house_of_longitude(
+                        *cusps,
+                        angles->ascendant_deg);
+            return asc_house && *asc_house == 1;
+        };
+        bool carter_ok =
+            check_carter(0.0, 23.4, 0.0) &&
+            check_carter(0.0, 23.4, 60.0) &&
+            check_carter(0.0, 23.4, 89.0) &&
+            check_carter(240.0, 23.4, 70.0);
+        for (const auto& reference :
+             kHouseReference) {
+            const auto orientation =
+                qizheng::earth_orientation(
+                    reference.jd_ut1,
+                    reference.jd_tt);
+            if (!orientation) {
+                carter_ok = false;
+                continue;
+            }
+            const double last =
+                qizheng::local_apparent_sidereal_time_deg(
+                    orientation->gast_deg,
+                    qizheng::GeoLocation{
+                        reference.latitude_deg,
+                        reference.longitude_deg});
+            carter_ok =
+                carter_ok &&
+                check_carter(
+                    last,
+                    orientation
+                        ->true_obliquity_deg,
+                    reference.latitude_deg);
+        }
+        if (!carter_ok) {
+            std::puts(
+                "Carter house cusps mismatch");
+            ++failures;
+        }
+    }
+
     constexpr std::array<std::string_view, 12> kSignNames = {
         "白羊", "金牛", "双子", "巨蟹", "狮子", "处女",
         "天秤", "天蝎", "射手", "摩羯", "水瓶", "双鱼",

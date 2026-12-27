@@ -40,6 +40,7 @@ enum class HouseSystem : std::uint8_t {
     Sripati,
     Krusinski,
     SavardA,
+    Carter,
 };
 
 /// 上升与中天的黄经。
@@ -70,7 +71,10 @@ struct Angles {
 /// 四角点顺序退化时返回错误；Savard-A 以卯酉圈上赤纬为纬度 2/3 与 1/3
 /// 的分点为锚点（东侧与西侧镜像），过锚点与地平圈南北点的位置圈与黄道
 /// 相交得宫头 11/12（东侧）与 3/2（西侧镜像），其余对宫加 180°，宫头
-/// 1/10 取上升与中天，四角点顺序退化时同样返回错误。
+/// 1/10 取上升与中天，四角点顺序退化时同样返回错误；Carter
+/// （Poli-Equatorial）在赤道以上升点赤经为起点按赤经每 30° 等分十二宫头，
+/// 各分点沿时圈投到黄道，宫头 1 取上升、宫头 7 为其对宫，宫头 10 不一定
+/// 与中天重合。
 struct HouseCusps {
     std::array<double, kHouseCount> cusp_longitudes_deg{};
 };

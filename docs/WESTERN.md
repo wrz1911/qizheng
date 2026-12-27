@@ -99,7 +99,7 @@
 ### 宫位制
 
 `qizheng::western::house_cusps(system, last, true_obliquity, latitude)`
-目前支持十八种宫制：
+目前支持十九种宫制：
 
 - **Placidus**：按每个宫头黄道点的半日弧三等分。
   记 `θ` 为地方视恒星时、`ε` 为真黄赤交角、`φ` 为纬度，
@@ -196,6 +196,12 @@
   （1e-9° 容差）时返回错误
   `Savard-A house cusps require ordered ecliptic quadrants`；位置圈与
   黄道重合（`|P|+|Q| ≤ 1e-15`）时也返回错误。
+- **Carter Poli-Equatorial**：以上升点赤经为起点，在天赤道按赤经每 30° 分
+  十二宫头，再沿时圈投影到黄道：`RA_A=atan2(sin A cos ε, cos A)`、
+  `RA_i=normalize(RA_A+30°(i−1))`、`λ_i=normalize(atan2(sin RA_i,
+  cos RA_i cos ε))`。宫头 1 直接取上升 `A`（数学上等于 `RA_A` 的投影，
+  直接取上升使上升点恰落在宫头 1 时稳定判为第 1 宫）、宫头 7 为其对宫
+  +180°，宫头 10 不一定与中天重合；不依赖半日弧或迭代。
 
 Placidus 在约 66.56° 以上可能因黄道点变成拱极而不可定义；测试覆盖
 65°N 成功与 70°N 返回错误的边界。Koch 以 `|φ| ≥ 90°−ε` 为极圈边界，
@@ -213,10 +219,12 @@ Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
 在六个参考地点与 0°/60°N/89°N 以独立向量公式核对宫头 2/3/11/12、宫宽和
 360°、1/4/7/10 宫头与对宫；240°/70°N 顺序退化返回错误。Savard-A 在六个
 参考地点与 0°/60°N/89°N 以独立向量公式核对宫头、宫宽和 360°、
-1/4/7/10 宫头与对宫；240°/70°N 顺序退化返回错误。所有宫制共用 LAST、
-真黄赤交角与纬度的输入校验；不静默改用其他宫制。
+1/4/7/10 宫头与对宫；240°/70°N 顺序退化返回错误。Carter 在六个参考地点
+与 0°/60°N/89°N/240°/70°N 以独立赤经投影公式核对宫头、宫宽和 360°、
+宫头 1 等于上升、对宫 +180°。所有宫制共用 LAST、真黄赤交角与纬度的输入
+校验；不静默改用其他宫制。
 
-领域 `HouseSystem` 枚举已包含以上十八种值；应用输入面板的宫制选择器
+领域 `HouseSystem` 枚举已包含以上十九种值；应用输入面板的宫制选择器
 当前仍只提供 Placidus 与整宫制，新增宫制的界面选择与 LAP 选项留待
 后续 UI 阶段接入。
 
@@ -237,6 +245,9 @@ Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
 
 新增 Savard-A 的决定与验证见
 [ADR-0267](adr/0267-western-savard-a-house-system.md)。
+
+新增 Carter Poli-Equatorial 的决定与验证见
+[ADR-0268](adr/0268-western-carter-poli-equatorial-house-system.md)。
 
 ### 恒星黄道与 ayanamsa
 
