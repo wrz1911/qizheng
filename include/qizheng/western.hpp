@@ -623,6 +623,9 @@ midpoint_aspects_extended(
 struct MidpointToMidpointAspectOptions {
     double orb_deg = 1.5;
     bool exclude_shared_anchors = false;
+    /// 是否在第一中点 direct 对第二中点 direct 之外，另检查第一中点
+    /// direct 对第二中点 opposite 的独立相位；默认 false，兼容旧结果。
+    bool include_opposite = false;
 };
 
 /// 两个不同中点之间的主相位。`first`/`second` 是第一个中点的组成锚点
@@ -631,8 +634,10 @@ struct MidpointToMidpointAspectOptions {
 /// 先于第二个。`first_midpoint_longitude_deg` 与
 /// `second_midpoint_longitude_deg` 是两个较短弧中点的归一化黄经；
 /// `exact_angle_deg`、`separation_deg` 与 `orb_deg` 是该主相位的精确
-/// 角、两中点黄道间隔与偏差。中点轴的对点是 180° 关系，因此本结构
-/// 只比较 direct 极点，不再单独列出 opposite 极点。
+/// 角、两中点黄道间隔与偏差；`pole` 区分第一中点的 direct 极点对第二
+/// 中点的 direct（默认）或 opposite 极点。中点轴的对点是 180° 关系，
+/// 默认只比较 direct 对 direct；`include_opposite=true` 时另列第一中点
+/// direct 对第二中点 opposite 的独立相位，相反组合与其等价。
 struct MidpointToMidpointAspect {
     MidpointAnchor first = MidpointAnchor::Sun;
     MidpointAnchor second = MidpointAnchor::Moon;
@@ -644,13 +649,16 @@ struct MidpointToMidpointAspect {
     double exact_angle_deg = 0.0;
     double separation_deg = 0.0;
     double orb_deg = 0.0;
+    MidpointPole pole = MidpointPole::Direct;
 };
 
 /// 中点与中点相位结果；`aspects` 按第一个中点对顺序、再按第二个中点对
-/// 顺序排列（中点对顺序与 `chart_midpoints` 相同）。
+/// 顺序排列（中点对顺序与 `chart_midpoints` 相同）；同一对中点 direct
+/// 在 opposite 之前。
 struct MidpointToMidpointAspectSet {
     double allowed_orb_deg = 1.5;
     bool exclude_shared_anchors = false;
+    bool include_opposite = false;
     std::vector<MidpointToMidpointAspect> aspects;
 };
 
@@ -658,8 +666,10 @@ struct MidpointToMidpointAspectSet {
 ///
 /// 每个中点使用与 `chart_midpoints` 相同的较短弧中点规则；对每两个
 /// 不同的中点（中点对顺序按 `chart_midpoints`）以 `options.orb_deg`
-/// 匹配相邻五主相位中误差最小的一条，每对中点至多一条结果；
-/// `exclude_shared_anchors=true` 时仅保留四个组成锚点互不相同的组合。
+/// 匹配相邻五主相位中误差最小的一条；`exclude_shared_anchors=true` 时
+/// 仅保留四个组成锚点互不相同的组合；`include_opposite=true` 时另检查
+/// 第一中点 direct 对第二中点 opposite 的独立相位，同一对中点至多有
+/// direct 与 opposite 各一条（direct 先行）。
 /// 只读取十曜、上升与中天的黄经；不要求宫头、黄纬、速度、地点或地球
 /// 定向，不调用星历、不修改 `Chart`、既有中点表或中点相位 API。不包含
 /// 中点对 opposite 极点的独立检查、次相位、宫头/虚点锚点、扩展锚点或
@@ -674,8 +684,7 @@ midpoint_to_midpoint_aspects(
 /// 中天与七赫尔墨斯点）；`first`/`second` 是第一个中点的组成锚点
 /// （枚举序 `first < second`），`third`/`fourth` 是第二个中点的组成
 /// 锚点（枚举序 `third < fourth`），第一个中点在 171 个扩展中点的顺序
-/// 中先于第二个；其余字段含义同 `MidpointToMidpointAspect`。中点轴的
-/// 对点是 180° 关系，因此只比较 direct 极点。
+/// 中先于第二个；其余字段含义同 `MidpointToMidpointAspect`（含 `pole`）。
 struct ExtendedMidpointToMidpointAspect {
     ExtendedMidpointAnchor first =
         ExtendedMidpointAnchor::Sun;
@@ -691,13 +700,16 @@ struct ExtendedMidpointToMidpointAspect {
     double exact_angle_deg = 0.0;
     double separation_deg = 0.0;
     double orb_deg = 0.0;
+    MidpointPole pole = MidpointPole::Direct;
 };
 
 /// 扩展中点与中点相位结果；`aspects` 按第一个扩展中点对顺序、再按第二
-/// 个中点对顺序排列（中点对顺序与 `chart_midpoints_extended` 相同）。
+/// 个中点对顺序排列（中点对顺序与 `chart_midpoints_extended` 相同）；
+/// 同一对中点 direct 在 opposite 之前。
 struct ExtendedMidpointToMidpointAspectSet {
     double allowed_orb_deg = 1.5;
     bool exclude_shared_anchors = false;
+    bool include_opposite = false;
     std::vector<ExtendedMidpointToMidpointAspect> aspects;
 };
 
@@ -706,8 +718,10 @@ struct ExtendedMidpointToMidpointAspectSet {
 /// 锚点为十曜、上升、中天与 `hermetic_lots` 的七个点；每个中点使用与
 /// `chart_midpoints_extended` 相同的较短弧中点规则；对每两个不同的
 /// 中点（中点对顺序按 `chart_midpoints_extended`）以 `options.orb_deg`
-/// 匹配相邻五主相位中误差最小的一条，每对中点至多一条结果；
-/// `exclude_shared_anchors=true` 时仅保留四个组成锚点互不相同的组合。
+/// 匹配相邻五主相位中误差最小的一条；`exclude_shared_anchors=true` 时
+/// 仅保留四个组成锚点互不相同的组合；`include_opposite=true` 时另检查
+/// 第一中点 direct 对第二中点 opposite 的独立相位，同一对中点至多有
+/// direct 与 opposite 各一条（direct 先行）。
 /// 需要十曜、上升/中天黄经有限，并满足 `hermetic_lots` 的全部输入要求
 /// （七古典行星、宫头、地球定向、真黄赤交角与地点；`hermetic_lots` 的
 /// 错误原样传播）；不要求速度、相位表或宫头覆盖全部 171 个中点。不调用

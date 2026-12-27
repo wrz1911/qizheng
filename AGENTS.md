@@ -946,6 +946,18 @@ ctest --test-dir build-app --output-on-failure
   171 个中点；不调用星历、不修改 `Chart`、12 锚点中点间相位、扩展
   中点表/中点相位、盘种、界面或 LAP；桩与真实 DE440s 测试；见
   [ADR-0252](docs/adr/0252-western-extended-midpoint-to-midpoint-aspects.md)；
+- 已实现中点间 opposite 极点选项：`MidpointToMidpointAspectOptions`
+  追加 `include_opposite`（默认 false）；`MidpointToMidpointAspect` 与
+  `ExtendedMidpointToMidpointAspect` 追加 `MidpointPole pole`（默认
+  `Direct`），两个结果集合追加 `include_opposite`；
+  `midpoint_to_midpoint_aspects` 与
+  `midpoint_to_midpoint_aspects_extended` 在开启时另检查第一中点
+  direct 对第二中点 opposite（第二中点黄经 +180° 归一到 [0,360)）的
+  五主相位，同一对中点最多 direct 与 opposite 各一条（direct 先行）；
+  不重复检查相反组合与 opposite-opposite；默认关闭时旧结果数量、顺序
+  与字段不变；不调用星历、不修改 `Chart`、盘种、界面或 LAP；桩与真实
+  DE440s 测试；见
+  [ADR-0254](docs/adr/0254-western-midpoint-to-midpoint-opposite-pole.md)；
 - 已实现西洋中点相位领域：新增 `MidpointAspectOptions`、
   `MidpointAspect`、`MidpointAspectSet` 与 `midpoint_aspects`；以
   12 锚点组成的 66 个较短弧中点为被相位点，检查组成锚点外的第三锚点，
@@ -1760,13 +1772,18 @@ ctest --test-dir build-app --output-on-failure
   较短弧 direct 中点两两五主相位比较；`orb_deg` 默认 1.5°，默认包含
   共享组成锚点，`exclude_shared_anchors=true` 时排除；尚未进入 `Chart`、
   相位表、盘面或 LAP；不包含 19 锚点扩展中点对（另由 ADR-0252 提供）、
-  opposite 极点独立行、次相位或宫头/虚点锚点；
+  opposite 极点独立行（改由 ADR-0254 的选项提供）、次相位或宫头/虚点
+  锚点；
 - 西洋扩展中点与中点相位已有独立领域 API（ADR-0252）：19 个扩展锚点
   （十曜、上升、中天与七赫尔墨斯点）的 171 个直接中点两两五主相位
   比较；复用 `MidpointToMidpointAspectOptions`（默认 1.5°、默认包含
   共享组成锚点，可排除）；需要 `hermetic_lots` 的输入；尚未进入
-  `Chart`、相位表、盘面或 LAP；不包含 opposite 极点独立行、次相位或
-  宫头/虚点/交点锚点；
+  `Chart`、相位表、盘面或 LAP；不包含次相位或宫头/虚点/交点锚点；
+- 中点间 opposite 极点已有独立选项（ADR-0254）：12 与 19 锚点两函数
+  的 `MidpointToMidpointAspectOptions::include_opposite` 默认 false，
+  开启时另列第一中点 direct 对第二中点 opposite 的独立相位，结果以
+  `MidpointPole pole` 区分；默认结果不变；尚未进入 `Chart`、相位表、
+  盘面或 LAP；
 - 西洋扩展 90°盘与中点树已有独立领域 API（ADR-0247）：19 个扩展锚点
   的 90°盘位置、合/刑/冲硬相位接触与按焦点分组的中点树；复用
   `Dial90Options`（默认 1.0°）；需要 `hermetic_lots` 的输入；尚未进入
@@ -2048,6 +2065,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋中点间 opposite 极点选项（2026-12-27，已实现）**：
+  ADR-0250/0252 的中点对中点相位只比较 direct 对 direct，文档与缺口
+  仍记录 opposite 极点独立行未提供；ADR-0165/ADR-0211 的中点相位已有
+  `MidpointPole` 与 `include_opposite` 口径。本轮给
+  `MidpointToMidpointAspectOptions` 追加 `include_opposite`（默认
+  false），给 12/19 锚点的相位结构追加 `MidpointPole pole`、结果集合
+  追加 `include_opposite`；开启时对每对中点先列 direct 对 direct，再列
+  第一中点 direct 对第二中点 opposite（第二中点黄经 +180° 归一）的
+  独立相位，同一对中点最多两条（direct 先行）；不重复相反的 opposite
+  组合与 opposite-opposite；默认关闭时旧结果、数量与顺序不变。桩测试
+  核对 12 锚点 296/236、19 锚点 3088/2544 条及首末条目与 direct 子序列
+  等于默认；真实 DE440s 两处独立重算增加 `include_opposite=true` 选项
+  并核对 `pole`。决定见
+  [ADR-0254](docs/adr/0254-western-midpoint-to-midpoint-opposite-pole.md)。
+  三套构建零警告、CTest（18/18、19/19、19/19）与应用 LAP 启动/输入
+  面板冒烟通过；此前 29 条临时 LAP 脚本在重启后已被清理，本轮未逐条
+  重跑；本轮未改动应用代码，界面与截图未改动；本地 Markdown 链接无
+  缺失。
 - **西洋地理线地点最近距离（2026-12-27，已实现）**：
   缺口第 23 域记录占星地理线已有固定 40 条线、地方空间线与 Parans，
   但“城市沿线”未实现。公开占星地理图的常见用法是把行星四线叠在地图
@@ -6735,4 +6770,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0251](docs/adr/0251-western-firdaria-node-subperiods.md)
 - [ADR-0252](docs/adr/0252-western-extended-midpoint-to-midpoint-aspects.md)
 - [ADR-0253](docs/adr/0253-western-astrocartography-place-proximities.md)
+- [ADR-0254](docs/adr/0254-western-midpoint-to-midpoint-opposite-pole.md)
 - [NOTICE.md](NOTICE.md)

@@ -2116,6 +2116,176 @@ int main() {
             "midpoint to midpoint aspects non-finite midheaven",
             qizheng::western::midpoint_to_midpoint_aspects(
                 non_finite_midheaven));
+
+        MidpointToMidpointAspectOptions opposite_options;
+        opposite_options.include_opposite = true;
+        const auto opposite_result =
+            qizheng::western::midpoint_to_midpoint_aspects(
+                chart, opposite_options);
+        if (!opposite_result) {
+            std::fprintf(
+                stderr,
+                "midpoint to midpoint opposite: %s\n",
+                opposite_result.error().c_str());
+            ++failures;
+        } else {
+            if (opposite_result->aspects.size() != 296 ||
+                !opposite_result->include_opposite ||
+                opposite_result->aspects.empty() ||
+                opposite_result->aspects.size() < 2) {
+                std::puts(
+                    "midpoint to midpoint opposite count "
+                    "mismatch");
+                ++failures;
+            } else {
+                const auto& first =
+                    opposite_result->aspects[0];
+                const auto& second =
+                    opposite_result->aspects[1];
+                if (first.pole !=
+                        qizheng::western::MidpointPole::Direct ||
+                    first.kind != AspectKind::Square ||
+                    !near_angle(
+                        first.first_midpoint_longitude_deg,
+                        275.2, 1e-9) ||
+                    !near_angle(
+                        first.second_midpoint_longitude_deg,
+                        5.0, 1e-9) ||
+                    !near_abs(first.separation_deg,
+                              89.8, 1e-9) ||
+                    !near_abs(first.orb_deg, 0.2,
+                              1e-9) ||
+                    second.pole !=
+                        qizheng::western::MidpointPole::Opposite ||
+                    second.kind != AspectKind::Square ||
+                    !near_angle(
+                        second.first_midpoint_longitude_deg,
+                        275.2, 1e-9) ||
+                    !near_angle(
+                        second.second_midpoint_longitude_deg,
+                        185.0, 1e-9) ||
+                    !near_abs(second.exact_angle_deg,
+                              90.0, 1e-9) ||
+                    !near_abs(second.separation_deg,
+                              90.2, 1e-9) ||
+                    !near_abs(second.orb_deg, 0.2,
+                              1e-9)) {
+                    std::puts(
+                        "midpoint to midpoint opposite first "
+                        "mismatch");
+                    ++failures;
+                }
+                const auto& last =
+                    opposite_result->aspects.back();
+                if (last.pole !=
+                        qizheng::western::MidpointPole::Opposite ||
+                    last.kind != AspectKind::Conjunction ||
+                    !near_abs(last.orb_deg, 0.0, 1e-9)) {
+                    std::puts(
+                        "midpoint to midpoint opposite last "
+                        "mismatch");
+                    ++failures;
+                }
+            }
+            std::size_t direct_count = 0;
+            for (const auto& aspect :
+                 opposite_result->aspects) {
+                if (aspect.pole !=
+                    qizheng::western::MidpointPole::Direct) {
+                    continue;
+                }
+                if (!default_result ||
+                    direct_count >=
+                        default_result->aspects.size()) {
+                    std::puts(
+                        "midpoint to midpoint opposite direct "
+                        "count mismatch");
+                    ++failures;
+                    break;
+                }
+                const auto& want =
+                    default_result->aspects[direct_count];
+                if (aspect.first != want.first ||
+                    aspect.second != want.second ||
+                    aspect.third != want.third ||
+                    aspect.fourth != want.fourth ||
+                    aspect.kind != want.kind ||
+                    !near_angle(
+                        aspect.first_midpoint_longitude_deg,
+                        want.first_midpoint_longitude_deg,
+                        1e-9) ||
+                    !near_angle(
+                        aspect.second_midpoint_longitude_deg,
+                        want.second_midpoint_longitude_deg,
+                        1e-9) ||
+                    !near_abs(aspect.exact_angle_deg,
+                              want.exact_angle_deg, 1e-9) ||
+                    !near_abs(aspect.separation_deg,
+                              want.separation_deg, 1e-9) ||
+                    !near_abs(aspect.orb_deg,
+                              want.orb_deg, 1e-9)) {
+                    std::puts(
+                        "midpoint to midpoint opposite direct "
+                        "field mismatch");
+                    ++failures;
+                    break;
+                }
+                ++direct_count;
+            }
+            if (default_result &&
+                direct_count !=
+                    default_result->aspects.size()) {
+                std::puts(
+                    "midpoint to midpoint opposite direct "
+                    "tail mismatch");
+                ++failures;
+            }
+        }
+        MidpointToMidpointAspectOptions opposite_excluded;
+        opposite_excluded.include_opposite = true;
+        opposite_excluded.exclude_shared_anchors = true;
+        const auto opposite_excluded_result =
+            qizheng::western::midpoint_to_midpoint_aspects(
+                chart, opposite_excluded);
+        if (!opposite_excluded_result) {
+            std::fprintf(
+                stderr,
+                "midpoint to midpoint opposite excluded: "
+                "%s\n",
+                opposite_excluded_result.error().c_str());
+            ++failures;
+        } else if (
+            opposite_excluded_result->aspects.size() != 236 ||
+            !opposite_excluded_result->include_opposite ||
+            !opposite_excluded_result->exclude_shared_anchors ||
+            opposite_excluded_result->aspects.size() < 2) {
+            std::puts(
+                "midpoint to midpoint opposite excluded "
+                "count mismatch");
+            ++failures;
+        } else {
+            const auto& first =
+                opposite_excluded_result->aspects[0];
+            const auto& second =
+                opposite_excluded_result->aspects[1];
+            if (first.pole !=
+                    qizheng::western::MidpointPole::Direct ||
+                first.kind != AspectKind::Opposition ||
+                second.pole !=
+                    qizheng::western::MidpointPole::Opposite ||
+                second.kind != AspectKind::Conjunction ||
+                !near_angle(
+                    second.second_midpoint_longitude_deg,
+                    275.0, 1e-9) ||
+                !near_abs(second.separation_deg, 0.2,
+                          1e-9) ||
+                !near_abs(second.orb_deg, 0.2, 1e-9)) {
+                std::puts(
+                    "midpoint to midpoint opposite excluded "
+                    "field mismatch");
+                ++failures;
+            }
+        }
     }
 
     {
@@ -2553,6 +2723,180 @@ int main() {
             qizheng::western::
                 midpoint_to_midpoint_aspects_extended(
                     uncovered_lots));
+
+        MidpointToMidpointAspectOptions opposite_options;
+        opposite_options.include_opposite = true;
+        const auto opposite_result =
+            qizheng::western::
+                midpoint_to_midpoint_aspects_extended(
+                    chart, opposite_options);
+        if (!opposite_result) {
+            std::fprintf(
+                stderr,
+                "extended midpoint to midpoint opposite: "
+                "%s\n",
+                opposite_result.error().c_str());
+            ++failures;
+        } else {
+            if (opposite_result->aspects.size() != 3088 ||
+                !opposite_result->include_opposite ||
+                opposite_result->aspects.size() < 2) {
+                std::puts(
+                    "extended midpoint to midpoint opposite "
+                    "count mismatch");
+                ++failures;
+            } else {
+                const auto& first =
+                    opposite_result->aspects[0];
+                const auto& second =
+                    opposite_result->aspects[1];
+                if (first.pole !=
+                        qizheng::western::MidpointPole::Direct ||
+                    first.kind != AspectKind::Trine ||
+                    !near_angle(
+                        first.first_midpoint_longitude_deg,
+                        45.2, 1e-9) ||
+                    !near_angle(
+                        first.second_midpoint_longitude_deg,
+                        165.4, 1e-9) ||
+                    second.pole !=
+                        qizheng::western::MidpointPole::Opposite ||
+                    second.kind != AspectKind::Sextile ||
+                    !near_angle(
+                        second.first_midpoint_longitude_deg,
+                        45.2, 1e-9) ||
+                    !near_angle(
+                        second.second_midpoint_longitude_deg,
+                        345.4, 1e-9) ||
+                    !near_abs(second.exact_angle_deg,
+                              60.0, 1e-9) ||
+                    !near_abs(second.separation_deg,
+                              59.8, 1e-9) ||
+                    !near_abs(second.orb_deg, 0.2,
+                              1e-9)) {
+                    std::puts(
+                        "extended midpoint to midpoint opposite "
+                        "first mismatch");
+                    ++failures;
+                }
+                const auto& last =
+                    opposite_result->aspects.back();
+                if (last.pole !=
+                        qizheng::western::MidpointPole::Opposite ||
+                    last.kind != AspectKind::Opposition ||
+                    !near_abs(last.orb_deg, 0.0, 1e-9)) {
+                    std::puts(
+                        "extended midpoint to midpoint opposite "
+                        "last mismatch");
+                    ++failures;
+                }
+            }
+            std::size_t direct_count = 0;
+            for (const auto& aspect :
+                 opposite_result->aspects) {
+                if (aspect.pole !=
+                    qizheng::western::MidpointPole::Direct) {
+                    continue;
+                }
+                if (!defaults ||
+                    direct_count >=
+                        defaults->aspects.size()) {
+                    std::puts(
+                        "extended midpoint to midpoint opposite "
+                        "direct count mismatch");
+                    ++failures;
+                    break;
+                }
+                const auto& want =
+                    defaults->aspects[direct_count];
+                if (aspect.first != want.first ||
+                    aspect.second != want.second ||
+                    aspect.third != want.third ||
+                    aspect.fourth != want.fourth ||
+                    aspect.kind != want.kind ||
+                    !near_angle(
+                        aspect.first_midpoint_longitude_deg,
+                        want.first_midpoint_longitude_deg,
+                        1e-9) ||
+                    !near_angle(
+                        aspect.second_midpoint_longitude_deg,
+                        want.second_midpoint_longitude_deg,
+                        1e-9) ||
+                    !near_abs(aspect.exact_angle_deg,
+                              want.exact_angle_deg, 1e-9) ||
+                    !near_abs(aspect.separation_deg,
+                              want.separation_deg, 1e-9) ||
+                    !near_abs(aspect.orb_deg,
+                              want.orb_deg, 1e-9)) {
+                    std::puts(
+                        "extended midpoint to midpoint opposite "
+                        "direct field mismatch");
+                    ++failures;
+                    break;
+                }
+                ++direct_count;
+            }
+            if (defaults &&
+                direct_count != defaults->aspects.size()) {
+                std::puts(
+                    "extended midpoint to midpoint opposite "
+                    "direct tail mismatch");
+                ++failures;
+            }
+        }
+        MidpointToMidpointAspectOptions opposite_excluded;
+        opposite_excluded.include_opposite = true;
+        opposite_excluded.exclude_shared_anchors = true;
+        const auto opposite_excluded_result =
+            qizheng::western::
+                midpoint_to_midpoint_aspects_extended(
+                    chart, opposite_excluded);
+        if (!opposite_excluded_result) {
+            std::fprintf(
+                stderr,
+                "extended midpoint to midpoint opposite "
+                "excluded: %s\n",
+                opposite_excluded_result.error().c_str());
+            ++failures;
+        } else if (
+            opposite_excluded_result->aspects.size() != 2544 ||
+            opposite_excluded_result->aspects.size() < 2 ||
+            !opposite_excluded_result->include_opposite ||
+            !opposite_excluded_result->exclude_shared_anchors) {
+            std::puts(
+                "extended midpoint to midpoint opposite "
+                "excluded count mismatch");
+            ++failures;
+        } else {
+            const auto& first =
+                opposite_excluded_result->aspects[0];
+            const auto& second =
+                opposite_excluded_result->aspects[1];
+            if (first.pole !=
+                    qizheng::western::MidpointPole::Direct ||
+                first.kind != AspectKind::Conjunction ||
+                !near_angle(
+                    first.first_midpoint_longitude_deg,
+                    45.2, 1e-9) ||
+                !near_angle(
+                    first.second_midpoint_longitude_deg,
+                    45.0, 1e-9) ||
+                second.pole !=
+                    qizheng::western::MidpointPole::Opposite ||
+                second.kind != AspectKind::Opposition ||
+                !near_angle(
+                    second.second_midpoint_longitude_deg,
+                    225.0, 1e-9) ||
+                !near_abs(second.separation_deg,
+                          179.8, 1e-9) ||
+                !near_abs(second.orb_deg, 0.2,
+                          1e-9)) {
+                std::puts(
+                    "extended midpoint to midpoint opposite "
+                    "excluded field mismatch");
+                ++failures;
+            }
+        }
     }
 
     {

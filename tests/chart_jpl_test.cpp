@@ -14520,7 +14520,7 @@ int main() {
                                 {AspectKind::Opposition, 180.0},
                             }};
                         std::array<
-                            MidpointToMidpointAspectOptions, 3>
+                            MidpointToMidpointAspectOptions, 4>
                             option_sets = {
                                 MidpointToMidpointAspectOptions{
                                     1.5, false},
@@ -14528,6 +14528,8 @@ int main() {
                                     1.5, true},
                                 MidpointToMidpointAspectOptions{
                                     0.5, false},
+                                MidpointToMidpointAspectOptions{
+                                    1.5, false, true},
                             };
                         for (std::size_t option_index = 0;
                              option_index <
@@ -14559,6 +14561,7 @@ int main() {
                                 double exact;
                                 double separation;
                                 double orb;
+                                qizheng::western::MidpointPole pole;
                             };
                             std::vector<Expected> expected;
                             for (std::size_t left = 0;
@@ -14608,21 +14611,85 @@ int main() {
                                             found = true;
                                         }
                                     }
-                                    if (!found) {
-                                        continue;
+                                    if (found) {
+                                        expected.push_back(
+                                            Expected{
+                                                a.first,
+                                                a.second,
+                                                b.first,
+                                                b.second,
+                                                best_kind,
+                                                a.longitude,
+                                                b.longitude,
+                                                best_exact,
+                                                separation,
+                                                best_orb,
+                                                qizheng::western::
+                                                    MidpointPole::
+                                                        Direct});
                                     }
-                                    expected.push_back(
-                                        Expected{
-                                            a.first,
-                                            a.second,
-                                            b.first,
-                                            b.second,
-                                            best_kind,
-                                            a.longitude,
-                                            b.longitude,
-                                            best_exact,
-                                            separation,
-                                            best_orb});
+                                    if (options
+                                            .include_opposite) {
+                                        const double
+                                            opposite_longitude =
+                                                normalize_degrees(
+                                                    b.longitude +
+                                                    180.0);
+                                        const double
+                                            opposite_separation =
+                                                std::abs(
+                                                    std::remainder(
+                                                        a.longitude -
+                                                            opposite_longitude,
+                                                        360.0));
+                                        bool opposite_found =
+                                            false;
+                                        AspectKind
+                                            opposite_kind = {};
+                                        double opposite_exact =
+                                            0.0;
+                                        double opposite_orb =
+                                            0.0;
+                                        for (const auto&
+                                             [kind, exact] :
+                                             kMainAspects) {
+                                            const double orb =
+                                                std::abs(
+                                                    opposite_separation -
+                                                    exact);
+                                            if (orb <=
+                                                    options.orb_deg &&
+                                                (!opposite_found ||
+                                                 orb <
+                                                     opposite_orb)) {
+                                                opposite_kind =
+                                                    kind;
+                                                opposite_exact =
+                                                    exact;
+                                                opposite_orb =
+                                                    orb;
+                                                opposite_found =
+                                                    true;
+                                            }
+                                        }
+                                        if (opposite_found) {
+                                            expected.push_back(
+                                                Expected{
+                                                    a.first,
+                                                    a.second,
+                                                    b.first,
+                                                    b.second,
+                                                    opposite_kind,
+                                                    a.longitude,
+                                                    opposite_longitude,
+                                                    opposite_exact,
+                                                    opposite_separation,
+                                                    opposite_orb,
+                                                    qizheng::western::
+                                                        MidpointPole::
+                                                            Opposite});
+                                        }
+                                    }
                                 }
                             }
                             bool valid =
@@ -14630,6 +14697,8 @@ int main() {
                                      options.orb_deg, 0.0) &&
                                 actual->exclude_shared_anchors ==
                                     options.exclude_shared_anchors &&
+                                actual->include_opposite ==
+                                    options.include_opposite &&
                                 !expected.empty() &&
                                 expected.size() ==
                                     actual->aspects.size();
@@ -14664,6 +14733,7 @@ int main() {
                                         got.fourth) !=
                                         want.fourth ||
                                     got.kind != want.kind ||
+                                    got.pole != want.pole ||
                                     !near(
                                         std::remainder(
                                             got
@@ -14779,7 +14849,7 @@ int main() {
                                 }};
                             std::array<
                                 MidpointToMidpointAspectOptions,
-                                3>
+                                4>
                                 option_sets = {
                                     MidpointToMidpointAspectOptions{
                                         1.5, false},
@@ -14787,6 +14857,8 @@ int main() {
                                         1.5, true},
                                     MidpointToMidpointAspectOptions{
                                         0.5, false},
+                                    MidpointToMidpointAspectOptions{
+                                        1.5, false, true},
                                 };
                             for (std::size_t option_index = 0;
                                  option_index <
@@ -14819,6 +14891,7 @@ int main() {
                                     double exact;
                                     double separation;
                                     double orb;
+                                    qizheng::western::MidpointPole pole;
                                 };
                                 std::vector<Expected> expected;
                                 for (std::size_t left = 0;
@@ -14873,21 +14946,88 @@ int main() {
                                                 found = true;
                                             }
                                         }
-                                        if (!found) {
-                                            continue;
+                                        if (found) {
+                                            expected.push_back(
+                                                Expected{
+                                                    a.first,
+                                                    a.second,
+                                                    b.first,
+                                                    b.second,
+                                                    best_kind,
+                                                    a.longitude,
+                                                    b.longitude,
+                                                    best_exact,
+                                                    separation,
+                                                    best_orb,
+                                                    qizheng::western::
+                                                        MidpointPole::
+                                                            Direct});
                                         }
-                                        expected.push_back(
-                                            Expected{
-                                                a.first,
-                                                a.second,
-                                                b.first,
-                                                b.second,
-                                                best_kind,
-                                                a.longitude,
-                                                b.longitude,
-                                                best_exact,
-                                                separation,
-                                                best_orb});
+                                        if (options
+                                                .include_opposite) {
+                                            const double
+                                                opposite_longitude =
+                                                    normalize_degrees(
+                                                        b.longitude +
+                                                        180.0);
+                                            const double
+                                                opposite_separation =
+                                                    std::abs(
+                                                        std::remainder(
+                                                            a.longitude -
+                                                                opposite_longitude,
+                                                            360.0));
+                                            bool opposite_found =
+                                                false;
+                                            AspectKind
+                                                opposite_kind =
+                                                    {};
+                                            double
+                                                opposite_exact =
+                                                    0.0;
+                                            double opposite_orb =
+                                                    0.0;
+                                            for (const auto&
+                                                 [kind, exact] :
+                                                 kMainAspects) {
+                                                const double orb =
+                                                    std::abs(
+                                                        opposite_separation -
+                                                        exact);
+                                                if (orb <=
+                                                        options
+                                                            .orb_deg &&
+                                                    (!opposite_found ||
+                                                     orb <
+                                                         opposite_orb)) {
+                                                    opposite_kind =
+                                                        kind;
+                                                    opposite_exact =
+                                                        exact;
+                                                    opposite_orb =
+                                                        orb;
+                                                    opposite_found =
+                                                        true;
+                                                }
+                                            }
+                                            if (opposite_found) {
+                                                expected.push_back(
+                                                    Expected{
+                                                        a.first,
+                                                        a.second,
+                                                        b.first,
+                                                        b.second,
+                                                        opposite_kind,
+                                                        a.longitude,
+                                                        opposite_longitude,
+                                                        opposite_exact,
+                                                        opposite_separation,
+                                                        opposite_orb,
+                                                        qizheng::western::
+                                                            MidpointPole::
+                                                                Opposite});
+                                            }
+                                        }
                                     }
                                 }
                                 bool valid =
@@ -14900,6 +15040,8 @@ int main() {
                                             ->exclude_shared_anchors ==
                                         options
                                             .exclude_shared_anchors &&
+                                    actual->include_opposite ==
+                                        options.include_opposite &&
                                     !expected.empty() &&
                                     expected.size() ==
                                         actual->aspects.size();
@@ -14941,6 +15083,7 @@ int main() {
                                             want.fourth ||
                                         got.kind !=
                                             want.kind ||
+                                        got.pole != want.pole ||
                                         !near(
                                             std::remainder(
                                                 got

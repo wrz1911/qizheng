@@ -92,3 +92,10 @@
   与 [Astrological Association Journal](https://www.astrologicalassociation.com/wp-content/uploads/2021/05/c20203202-1.pdf)；
 - 本仓库按自身较短弧中点与统一五主相位规则独立实现，不复制任何软件
   代码、数据表、字符串表或资源。
+
+## 后续
+
+- 扩展中点对中点的 opposite 极点选项由
+  [ADR-0254](0254-western-midpoint-to-midpoint-opposite-pole.md) 的
+  `include_opposite` 与 `MidpointPole pole` 提供；默认关闭，本 ADR 的
+  direct 对 direct 口径不变。

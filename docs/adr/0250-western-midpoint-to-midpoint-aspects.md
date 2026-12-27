@@ -113,3 +113,7 @@
   [ADR-0252](0252-western-extended-midpoint-to-midpoint-aspects.md) 的
   `midpoint_to_midpoint_aspects_extended` 提供；本 ADR 的 12 锚点口径
   不变。
+- 中点对中点的 opposite 极点选项由
+  [ADR-0254](0254-western-midpoint-to-midpoint-opposite-pole.md) 的
+  `include_opposite` 与 `MidpointPole pole` 提供；默认关闭，本 ADR 的
+  direct 对 direct 口径不变。

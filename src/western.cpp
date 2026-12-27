@@ -8043,6 +8043,7 @@ midpoint_to_midpoint_aspects(
     result.allowed_orb_deg = options.orb_deg;
     result.exclude_shared_anchors =
         options.exclude_shared_anchors;
+    result.include_opposite = options.include_opposite;
     for (std::size_t left = 0;
          left < midpoints.size(); ++left) {
         for (std::size_t right = left + 1;
@@ -8058,22 +8059,48 @@ midpoint_to_midpoint_aspects(
             }
             const auto match = match_aspect(
                 a.longitude, b.longitude, orbs);
-            if (!match) {
-                continue;
+            if (match) {
+                result.aspects.push_back(
+                    MidpointToMidpointAspect{
+                        static_cast<MidpointAnchor>(a.first),
+                        static_cast<MidpointAnchor>(a.second),
+                        static_cast<MidpointAnchor>(b.first),
+                        static_cast<MidpointAnchor>(b.second),
+                        match->kind,
+                        a.longitude,
+                        b.longitude,
+                        match->exact_angle_deg,
+                        match->separation_deg,
+                        match->orb_deg,
+                        MidpointPole::Direct,
+                    });
             }
-            result.aspects.push_back(
-                MidpointToMidpointAspect{
-                    static_cast<MidpointAnchor>(a.first),
-                    static_cast<MidpointAnchor>(a.second),
-                    static_cast<MidpointAnchor>(b.first),
-                    static_cast<MidpointAnchor>(b.second),
-                    match->kind,
-                    a.longitude,
-                    b.longitude,
-                    match->exact_angle_deg,
-                    match->separation_deg,
-                    match->orb_deg,
-                });
+            if (options.include_opposite) {
+                const double opposite_longitude =
+                    normalize_degrees(b.longitude + 180.0);
+                const auto opposite_match = match_aspect(
+                    a.longitude, opposite_longitude, orbs);
+                if (opposite_match) {
+                    result.aspects.push_back(
+                        MidpointToMidpointAspect{
+                            static_cast<
+                                MidpointAnchor>(a.first),
+                            static_cast<
+                                MidpointAnchor>(a.second),
+                            static_cast<
+                                MidpointAnchor>(b.first),
+                            static_cast<
+                                MidpointAnchor>(b.second),
+                            opposite_match->kind,
+                            a.longitude,
+                            opposite_longitude,
+                            opposite_match->exact_angle_deg,
+                            opposite_match->separation_deg,
+                            opposite_match->orb_deg,
+                            MidpointPole::Opposite,
+                        });
+                }
+            }
         }
     }
     return result;
@@ -8169,6 +8196,7 @@ midpoint_to_midpoint_aspects_extended(
     result.allowed_orb_deg = options.orb_deg;
     result.exclude_shared_anchors =
         options.exclude_shared_anchors;
+    result.include_opposite = options.include_opposite;
     for (std::size_t left = 0;
          left < midpoints.size(); ++left) {
         for (std::size_t right = left + 1;
@@ -8184,26 +8212,56 @@ midpoint_to_midpoint_aspects_extended(
             }
             const auto match = match_aspect(
                 a.longitude, b.longitude, orbs);
-            if (!match) {
-                continue;
+            if (match) {
+                result.aspects.push_back(
+                    ExtendedMidpointToMidpointAspect{
+                        static_cast<
+                            ExtendedMidpointAnchor>(a.first),
+                        static_cast<
+                            ExtendedMidpointAnchor>(a.second),
+                        static_cast<
+                            ExtendedMidpointAnchor>(b.first),
+                        static_cast<
+                            ExtendedMidpointAnchor>(b.second),
+                        match->kind,
+                        a.longitude,
+                        b.longitude,
+                        match->exact_angle_deg,
+                        match->separation_deg,
+                        match->orb_deg,
+                        MidpointPole::Direct,
+                    });
             }
-            result.aspects.push_back(
-                ExtendedMidpointToMidpointAspect{
-                    static_cast<
-                        ExtendedMidpointAnchor>(a.first),
-                    static_cast<
-                        ExtendedMidpointAnchor>(a.second),
-                    static_cast<
-                        ExtendedMidpointAnchor>(b.first),
-                    static_cast<
-                        ExtendedMidpointAnchor>(b.second),
-                    match->kind,
-                    a.longitude,
-                    b.longitude,
-                    match->exact_angle_deg,
-                    match->separation_deg,
-                    match->orb_deg,
-                });
+            if (options.include_opposite) {
+                const double opposite_longitude =
+                    normalize_degrees(b.longitude + 180.0);
+                const auto opposite_match = match_aspect(
+                    a.longitude, opposite_longitude, orbs);
+                if (opposite_match) {
+                    result.aspects.push_back(
+                        ExtendedMidpointToMidpointAspect{
+                            static_cast<
+                                ExtendedMidpointAnchor>(
+                                a.first),
+                            static_cast<
+                                ExtendedMidpointAnchor>(
+                                a.second),
+                            static_cast<
+                                ExtendedMidpointAnchor>(
+                                b.first),
+                            static_cast<
+                                ExtendedMidpointAnchor>(
+                                b.second),
+                            opposite_match->kind,
+                            a.longitude,
+                            opposite_longitude,
+                            opposite_match->exact_angle_deg,
+                            opposite_match->separation_deg,
+                            opposite_match->orb_deg,
+                            MidpointPole::Opposite,
+                        });
+                }
+            }
         }
     }
     return result;
