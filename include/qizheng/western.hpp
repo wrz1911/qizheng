@@ -1280,6 +1280,90 @@ classical_dignities(const Chart& chart,
 [[nodiscard]] std::string_view
 classical_ruler_name(ClassicalRuler ruler) noexcept;
 
+/// 本命盘的昼夜宗派。
+enum class ChartSect : std::uint8_t {
+    Day,
+    Night,
+};
+
+/// 行星自身所属的宗派；水星为共有的 `Common`。
+enum class SectMembership : std::uint8_t {
+    Diurnal,
+    Nocturnal,
+    Common,
+};
+
+/// 行星相对本命盘宗派的状态：入宗、出宗或共有星。
+enum class SectStatus : std::uint8_t {
+    InSect,
+    OutOfSect,
+    Common,
+};
+
+/// 一颗古典行星的宗派状态。
+struct PlanetarySect {
+    ClassicalRuler ruler = ClassicalRuler::Sun;
+    SectMembership membership = SectMembership::Diurnal;
+    SectStatus status = SectStatus::InSect;
+};
+
+/// 七古典行星的宗派状态；`bodies` 按日、月、水、金、火、木、土排列。
+struct SectSet {
+    ChartSect sect = ChartSect::Day;
+    std::array<PlanetarySect, 7> bodies{};
+};
+
+/// 昼夜宗派名称：“昼”“夜”；未知枚举值为空。
+[[nodiscard]] std::string_view
+chart_sect_name(ChartSect sect) noexcept;
+
+/// 行星宗派归属名称：“昼生”“夜生”“共”；未知枚举值为空。
+[[nodiscard]] std::string_view
+sect_membership_name(SectMembership membership) noexcept;
+
+/// 行星宗派状态名称：“入宗”“出宗”“共”；未知枚举值为空。
+[[nodiscard]] std::string_view
+sect_status_name(SectStatus status) noexcept;
+
+/// 求本命盘的昼夜宗派与七古典行星的入宗/出宗状态。
+///
+/// 昼夜沿用 `part_of_fortune` 的太阳几何高度判定（高度大于 0° 为昼生）；
+/// 日、木、土为昼生行星，月、金、火为夜生行星，水星记为共有。同宗派
+/// 为入宗，异宗派为出宗，水星始终为共（不按 oriental/occidental 细分）。
+/// 需要太阳位置与黄纬有限、地球定向与真黄赤交角有效、地点有效；不要求
+/// 宫头、角度、其他行星、速度或相位，不调用星历、不修改 `Chart`。
+[[nodiscard]] std::expected<SectSet, std::string>
+planetary_sects(const Chart& chart);
+
+/// 一颗古典行星的喜乐宫（Joy）。
+struct PlanetaryJoy {
+    ClassicalRuler ruler = ClassicalRuler::Sun;
+    /// 传统喜乐宫号：日 9、月 3、水 1、金 5、火 6、木 11、土 12。
+    std::uint8_t joy_house = 0;
+    /// 该行星按本命宫头判定的实际宫位，1..12。
+    std::uint8_t actual_house = 1;
+    bool in_joy = false;
+};
+
+/// 七古典行星的喜乐宫状态；`bodies` 按日、月、水、金、火、木、土排列。
+struct PlanetaryJoySet {
+    std::array<PlanetaryJoy, 7> bodies{};
+};
+
+/// 古典行星的传统喜乐宫号；未知枚举或非古典行星返回 0。
+[[nodiscard]] std::uint8_t
+planetary_joy_house(ClassicalRuler ruler) noexcept;
+
+/// 求七古典行星的传统喜乐宫与按本命宫头判定的实际落宫。
+///
+/// 采用传统喜乐表（日 9、月 3、水 1、金 5、火 6、木 11、土 12），
+/// 不并入其他流派的差异表。实际宫位由 `Chart::houses` 与行星黄经经
+/// `house_of_longitude` 判定，不直接信任 `BodyPosition::house`。
+/// 需要七古典行星齐全、黄经有限，宫头有限且覆盖七曜；不读取速度、
+/// 黄纬、角度、地点、地球定向或相位，不调用星历、不修改 `Chart`。
+[[nodiscard]] std::expected<PlanetaryJoySet, std::string>
+planetary_joys(const Chart& chart);
+
 /// 太阳附近状态（combustion）类型。
 ///
 /// 按星体黄经与太阳黄经的最短角距判定，阈值由上到下依次包含：

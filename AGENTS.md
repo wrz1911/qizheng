@@ -586,6 +586,18 @@ ctest --test-dir build-app --output-on-failure
   moiety/半容许度口径、金牛/巨蟹/射手/双鱼例外、次相位、交点/
   莉莉丝或页面；桩与真实 DE440s 测试；见
   [ADR-0218](docs/adr/0218-western-void-of-course-moon.md)；
+- 已实现西洋古典喜乐宫与昼夜宗派：新增 `PlanetaryJoy`、
+  `PlanetaryJoySet`、`planetary_joy_house`、`planetary_joys` 与
+  `ChartSect`、`SectMembership`、`SectStatus`、`PlanetarySect`、
+  `SectSet`、`chart_sect_name`、`sect_membership_name`、
+  `sect_status_name`、`planetary_sects`；喜乐表为日 9、月 3、水 1、
+  金 5、火 6、木 11、土 12，实际落宫由 `house_of_longitude` 重算，
+  不信任缓存的 `BodyPosition::house`；宗派按太阳几何高度判昼夜，
+  日/木/土为昼生、月/金/火为夜生、水星为共；两者不读取速度/黄纬/
+  角度/相位，不调用星历、不修改 `Chart`、盘种、界面或 LAP；不包含
+  其他喜乐表变体、hayz、oriental/occidental 或页面；桩与真实 DE440s
+  测试；见
+  [ADR-0219](docs/adr/0219-western-planetary-joys-and-sect.md)；
 - 已实现西洋主限（十曜至四角点）领域：新增 `PrimaryDirectionTarget`、
   `primary_direction_target_name`、`PrimaryDirectionOptions`、
   `PrimaryDirection`、`PrimaryDirectionSet` 与 `primary_directions`；
@@ -1249,7 +1261,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、太阳附近状态、月空亡、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa（领域层）、主限十曜至四角点（领域层）
+  古典尊贵、特殊度数、太阳附近状态、月空亡、喜乐宫与昼夜宗派、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa（领域层）、主限十曜至四角点（领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1368,9 +1380,11 @@ ctest --test-dir build-app --output-on-failure
   托勒密体系；太阳附近状态另有独立领域 API（ADR-0217：日核/焦伤/
   光束下/无，默认 17′/8°30′/17° 可覆盖）；月空亡另有独立领域 API
   （ADR-0218：传统/现代范围，按当前黄经速度线性推算离开星座前的
-  托勒密入相）；尚未接入 `Chart`、相位、盘面或 LAP；其他围攻口径、
-  oriental/occidental、Lilly 容许度月空亡变体等尚未实现；特殊度数
-  另见 ADR-0190；光线围攻见 ADR-0191；
+  托勒密入相）；喜乐宫与昼夜宗派另有独立领域 API（ADR-0219：常见
+  喜乐表与按太阳几何高度的宗派，水星为共）；尚未接入 `Chart`、相位、
+  盘面或 LAP；其他围攻口径、oriental/occidental、Lilly 容许度月空亡
+  变体、hayz 等尚未实现；特殊度数另见 ADR-0190；光线围攻见
+  ADR-0191；
 - 西洋古典特殊度数已有独立领域 API（ADR-0190）：Lilly 度表的陷度、
   慢病与增福，`special_degree_at` 按黄经查表（0-based 度序号），
   `special_degree_positions` 返回十曜、上升、中天的 12 个锚点；尚未
@@ -1481,6 +1495,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋古典喜乐宫与昼夜宗派（2026-12-27，已实现）**：
+  缺口 P1 古典尊贵与判断的“其他古典参数”尚未覆盖喜乐宫与宗派。
+  公开传统喜乐表：太阳 9、月亮 3、水星 1、金星 5、火星 6、木星 11、
+  土星 12；宗派：日、木、土为昼生，月、金、火为夜生，水星为共。
+  本轮不并入其他喜乐表变体或尊贵加权、hayz、oriental/occidental。
+  新增 `PlanetaryJoy`、`PlanetaryJoySet`、`planetary_joy_house`、
+  `planetary_joys` 与 `ChartSect`、`SectMembership`、`SectStatus`、
+  `PlanetarySect`、`SectSet`、`chart_sect_name`、
+  `sect_membership_name`、`sect_status_name`、`planetary_sects`；
+  喜乐实际落宫用 `house_of_longitude` 重算，宗派用太阳几何高度；
+  两者不调用星历、不修改 `Chart`。桩测试覆盖喜乐表、宫头边界、
+  忽略字段与错误路径，以及昼/夜盘的宗派状态；真实 DE440s 用宫头
+  重算与古典尊贵昼夜标志交叉核对。三套构建零警告、CTest
+  （18/18、19/19、19/19）与应用 LAP 启动/输入面板冒烟通过；此前 29 条
+  临时 LAP 脚本在重启后已被清理，本轮未逐条重跑；本轮未修改应用界面；
+  本地 Markdown 链接无缺失，应用界面与截图未改动。
 - **西洋月空亡（传统/现代范围）（2026-12-27，已实现）**：
   缺口 P1 古典尊贵与判断的“其他古典参数”列有月空亡。公开定义：
   月亮离开当前星座前不再与任何参与星体形成托勒密主要入相，即空亡；
@@ -5611,4 +5641,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0216](docs/adr/0216-ayanamsa-sidereal-zodiac.md)
 - [ADR-0217](docs/adr/0217-western-solar-proximity.md)
 - [ADR-0218](docs/adr/0218-western-void-of-course-moon.md)
+- [ADR-0219](docs/adr/0219-western-planetary-joys-and-sect.md)
 - [NOTICE.md](NOTICE.md)

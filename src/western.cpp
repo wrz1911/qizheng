@@ -3762,6 +3762,172 @@ void_of_course_moon(const Chart& chart,
 
 namespace {
 
+constexpr std::array<std::uint8_t, 7>
+    kPlanetaryJoyHouses = {9, 3, 1, 5, 6, 11, 12};
+
+[[nodiscard]] SectMembership sect_membership_for(
+    ClassicalRuler ruler) noexcept {
+    switch (ruler) {
+        case ClassicalRuler::Sun:
+        case ClassicalRuler::Jupiter:
+        case ClassicalRuler::Saturn:
+            return SectMembership::Diurnal;
+        case ClassicalRuler::Moon:
+        case ClassicalRuler::Venus:
+        case ClassicalRuler::Mars:
+            return SectMembership::Nocturnal;
+        case ClassicalRuler::Mercury:
+            return SectMembership::Common;
+    }
+    return SectMembership::Common;
+}
+
+}  // namespace
+
+std::string_view chart_sect_name(ChartSect sect) noexcept {
+    switch (sect) {
+        case ChartSect::Day:
+            return "昼";
+        case ChartSect::Night:
+            return "夜";
+    }
+    return {};
+}
+
+std::string_view
+sect_membership_name(SectMembership membership) noexcept {
+    switch (membership) {
+        case SectMembership::Diurnal:
+            return "昼生";
+        case SectMembership::Nocturnal:
+            return "夜生";
+        case SectMembership::Common:
+            return "共";
+    }
+    return {};
+}
+
+std::string_view sect_status_name(SectStatus status) noexcept {
+    switch (status) {
+        case SectStatus::InSect:
+            return "入宗";
+        case SectStatus::OutOfSect:
+            return "出宗";
+        case SectStatus::Common:
+            return "共";
+    }
+    return {};
+}
+
+std::expected<SectSet, std::string>
+planetary_sects(const Chart& chart) {
+    const BodyPosition* sun =
+        find_chart_body(chart, Body::Sun);
+    if (sun == nullptr) {
+        return std::unexpected(
+            "planetary sects require a Sun position");
+    }
+    if (!std::isfinite(sun->ecliptic.longitude_deg) ||
+        !std::isfinite(sun->ecliptic.latitude_deg)) {
+        return std::unexpected(
+            "planetary sects require finite Sun coordinates");
+    }
+    if (!std::isfinite(chart.orientation.gast_deg) ||
+        !std::isfinite(
+            chart.orientation.true_obliquity_deg) ||
+        !valid_obliquity(
+            chart.orientation.true_obliquity_deg)) {
+        return std::unexpected(
+            "planetary sects require finite Earth orientation "
+            "and obliquity in (0, 90) degrees");
+    }
+    if (!std::isfinite(
+            chart.request.location.longitude_deg) ||
+        !valid_latitude(
+            chart.request.location.latitude_deg)) {
+        return std::unexpected(
+            "planetary sects require a valid geographic "
+            "location");
+    }
+    const bool day_chart =
+        sun_above_horizon(chart, *sun);
+    SectSet result;
+    result.sect =
+        day_chart ? ChartSect::Day : ChartSect::Night;
+    for (std::size_t index = 0;
+         index < result.bodies.size(); ++index) {
+        const ClassicalRuler ruler =
+            static_cast<ClassicalRuler>(index);
+        const SectMembership membership =
+            sect_membership_for(ruler);
+        SectStatus status = SectStatus::Common;
+        if (membership != SectMembership::Common) {
+            const bool in_sect =
+                day_chart
+                    ? membership == SectMembership::Diurnal
+                    : membership ==
+                          SectMembership::Nocturnal;
+            status = in_sect ? SectStatus::InSect
+                             : SectStatus::OutOfSect;
+        }
+        result.bodies[index] =
+            PlanetarySect{ruler, membership, status};
+    }
+    return result;
+}
+
+std::uint8_t
+planetary_joy_house(ClassicalRuler ruler) noexcept {
+    const std::size_t index =
+        static_cast<std::size_t>(ruler);
+    return index < kPlanetaryJoyHouses.size()
+               ? kPlanetaryJoyHouses[index]
+               : 0;
+}
+
+std::expected<PlanetaryJoySet, std::string>
+planetary_joys(const Chart& chart) {
+    PlanetaryJoySet result;
+    for (std::size_t index = 0;
+         index < result.bodies.size(); ++index) {
+        const Body body = kClassicalBodyOrder[index];
+        const BodyPosition* position =
+            find_chart_body(chart, body);
+        if (position == nullptr) {
+            return std::unexpected(
+                std::string("planetary joys require ") +
+                std::string(body_name(body)) + " position");
+        }
+        if (!std::isfinite(
+                position->ecliptic.longitude_deg)) {
+            return std::unexpected(
+                std::string("planetary joys require a finite ") +
+                std::string(body_name(body)) +
+                " longitude");
+        }
+        const auto house = house_of_longitude(
+            chart.houses,
+            position->ecliptic.longitude_deg);
+        if (!house) {
+            return std::unexpected(
+                std::string("planetary joys ") +
+                std::string(body_name(body)) +
+                " house: " + house.error());
+        }
+        const std::uint8_t joy_house =
+            kPlanetaryJoyHouses[index];
+        result.bodies[index] = PlanetaryJoy{
+            static_cast<ClassicalRuler>(index),
+            joy_house,
+            *house,
+            *house == joy_house,
+        };
+    }
+    return result;
+}
+
+namespace {
+
 [[nodiscard]] bool valid_solar_proximity_body(
     Body body) noexcept {
     switch (body) {

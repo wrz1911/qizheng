@@ -2405,6 +2405,162 @@ int main() {
                         VoidOfCourseScope::Modern);
                 }
                 {
+                    using qizheng::western::ChartSect;
+                    using qizheng::western::ClassicalRuler;
+                    using qizheng::western::SectMembership;
+                    using qizheng::western::SectStatus;
+                    constexpr std::array<qizheng::Body, 7>
+                        kBodies = {
+                            qizheng::Body::Sun,
+                            qizheng::Body::Moon,
+                            qizheng::Body::Mercury,
+                            qizheng::Body::Venus,
+                            qizheng::Body::Mars,
+                            qizheng::Body::Jupiter,
+                            qizheng::Body::Saturn};
+                    constexpr std::array<ClassicalRuler, 7>
+                        kRulers = {
+                            ClassicalRuler::Sun,
+                            ClassicalRuler::Moon,
+                            ClassicalRuler::Mercury,
+                            ClassicalRuler::Venus,
+                            ClassicalRuler::Mars,
+                            ClassicalRuler::Jupiter,
+                            ClassicalRuler::Saturn};
+                    constexpr std::array<std::uint8_t, 7>
+                        kJoyHouses = {
+                            9, 3, 1, 5, 6, 11, 12};
+                    constexpr std::array<SectMembership, 7>
+                        kMemberships = {
+                            SectMembership::Diurnal,
+                            SectMembership::Nocturnal,
+                            SectMembership::Common,
+                            SectMembership::Nocturnal,
+                            SectMembership::Nocturnal,
+                            SectMembership::Diurnal,
+                            SectMembership::Diurnal};
+                    const auto find_body =
+                        [&](qizheng::Body wanted)
+                        -> const qizheng::western::
+                            BodyPosition* {
+                        for (const auto& position :
+                             natal->bodies) {
+                            if (position.body == wanted) {
+                                return &position;
+                            }
+                        }
+                        return nullptr;
+                    };
+                    const auto joys =
+                        qizheng::western::planetary_joys(
+                            *natal);
+                    if (!joys) {
+                        std::fprintf(
+                            stderr,
+                            "western planetary joys: %s\n",
+                            joys.error().c_str());
+                        ++failures;
+                    } else {
+                        bool joys_ok = true;
+                        for (std::size_t index = 0;
+                             index < kBodies.size();
+                             ++index) {
+                            const auto* body =
+                                find_body(kBodies[index]);
+                            if (body == nullptr) {
+                                joys_ok = false;
+                                continue;
+                            }
+                            const auto house =
+                                qizheng::western::
+                                    house_of_longitude(
+                                        natal->houses,
+                                        body->ecliptic
+                                            .longitude_deg);
+                            if (!house) {
+                                joys_ok = false;
+                                continue;
+                            }
+                            const auto& row =
+                                joys->bodies[index];
+                            if (row.ruler != kRulers[index] ||
+                                row.joy_house !=
+                                    kJoyHouses[index] ||
+                                row.actual_house != *house ||
+                                row.in_joy !=
+                                    (*house ==
+                                     kJoyHouses[index])) {
+                                joys_ok = false;
+                            }
+                        }
+                        if (!joys_ok) {
+                            std::puts(
+                                "western planetary joys mismatch");
+                            ++failures;
+                        }
+                    }
+                    const auto sects =
+                        qizheng::western::planetary_sects(
+                            *natal);
+                    if (!sects) {
+                        std::fprintf(
+                            stderr,
+                            "western planetary sects: %s\n",
+                            sects.error().c_str());
+                        ++failures;
+                    } else {
+                        bool sects_ok = true;
+                        const auto dignities =
+                            qizheng::western::
+                                classical_dignities(*natal);
+                        if (dignities) {
+                            sects_ok =
+                                sects_ok &&
+                                sects->sect ==
+                                    (dignities->day_chart
+                                         ? ChartSect::Day
+                                         : ChartSect::Night);
+                        }
+                        for (std::size_t index = 0;
+                             index < kRulers.size();
+                             ++index) {
+                            const bool day =
+                                sects->sect ==
+                                ChartSect::Day;
+                            const bool in_sect =
+                                day
+                                    ? kMemberships[index] ==
+                                          SectMembership::Diurnal
+                                    : kMemberships[index] ==
+                                          SectMembership::Nocturnal;
+                            const SectStatus expected_status =
+                                kMemberships[index] ==
+                                        SectMembership::Common
+                                    ? SectStatus::Common
+                                    : (in_sect
+                                           ? SectStatus::InSect
+                                           : SectStatus::
+                                                 OutOfSect);
+                            if (sects->bodies[index]
+                                        .ruler !=
+                                    kRulers[index] ||
+                                sects->bodies[index]
+                                        .membership !=
+                                    kMemberships[index] ||
+                                sects->bodies[index]
+                                        .status !=
+                                    expected_status) {
+                                sects_ok = false;
+                            }
+                        }
+                        if (!sects_ok) {
+                            std::puts(
+                                "western planetary sects mismatch");
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     const auto primary =
                         qizheng::western::primary_directions(
                             *natal);

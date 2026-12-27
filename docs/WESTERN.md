@@ -815,6 +815,37 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
   射手/双鱼例外、次相位、交点/莉莉丝、解释文本或页面/LAP。见
   [ADR-0218](adr/0218-western-void-of-course-moon.md)。
 
+### 喜乐宫与昼夜宗派（Planetary Joys and Sect）
+
+`western::planetary_joys(chart)` 求七古典行星的传统喜乐宫与实际落宫：
+
+- 喜乐表为太阳第 9、月亮第 3、水星第 1、金星第 5、火星第 6、木星
+  第 11、土星第 12；`planetary_joy_house` 返回对应宫号，未知枚举或
+  非古典行星返回 0；
+- `PlanetaryJoy` 保存 `ruler`、`joy_house`、`actual_house` 与
+  `in_joy`；`PlanetaryJoySet` 按日、月、水、金、火、木、土排列；
+- 实际宫位用 `house_of_longitude(chart.houses, longitude)` 重新判定，
+  不直接信任 `BodyPosition::house`；需要七古典行星齐全且黄经有限、
+  宫头有限且覆盖七曜；不读取速度、黄纬、角度、地点、地球定向或相位，
+  不调用星历、不修改 `Chart`；外行星、交点与虚点不参与；不并入其他
+  喜乐表变体或尊贵加权。
+
+`western::planetary_sects(chart)` 求本命昼夜宗派与七曜宗派状态：
+
+- `ChartSect` 为昼/夜，按太阳几何高度（大于 0° 为昼）判定；
+  `SectMembership` 为昼生（日、木、土）、夜生（月、金、火）、共（水）；
+  `SectStatus` 为入宗、出宗、共；`SectSet` 的 `bodies` 按日、月、水、
+  金、火、木、土排列；
+- 同宗派为入宗，异宗派为出宗，水星始终为共，不按 oriental/occidental
+  细分；需要太阳位置与黄纬有限、地球定向/真黄赤交角有效、地点有效；
+  不要求宫头、角度、其他行星、速度或相位，不调用星历、不修改
+  `Chart`；
+- `chart_sect_name` 返回“昼”“夜”，`sect_membership_name` 返回“昼生”
+  “夜生”“共”，`sect_status_name` 返回“入宗”“出宗”“共”；
+- 不包含 hayz、oriental/occidental、宗派吉凶星、偶然尊贵总分、交点/
+  虚点参与、解释文本或页面/LAP。见
+  [ADR-0219](adr/0219-western-planetary-joys-and-sect.md)。
+
 ### 接纳（Reception）
 
 `western::receptions(chart, options)` 求七古典行星之间的有向接纳：
@@ -2193,6 +2224,12 @@ const auto solar_proximities =
 const auto void_of_course =
     *qizheng::western::void_of_course_moon(chart);
 
+// 喜乐宫与昼夜宗派：七古典行星的传统喜乐宫和宗派状态。
+const auto planetary_joys =
+    *qizheng::western::planetary_joys(chart);
+const auto planetary_sects =
+    *qizheng::western::planetary_sects(chart);
+
 // 七古典行星之间的接纳；默认只按尊贵关系，可显式要求相位。
 const auto reception_set =
     *qizheng::western::receptions(chart);
@@ -2669,6 +2706,16 @@ const qizheng::western::Chart marks_a =
     现代范围报错等路径；
   - 真实 DE440s 对传统与现代范围独立重算星座边界时间与最早未来精确
     相位，核对星体、相位种类、目标差、天数与返回时刻的实际黄经差。
+- 喜乐宫与宗派（ADR-0219）：
+  - 桩盘核对九宫表、七曜喜乐宫实际落宫、全部不喜乐与第 9 宫头边界；
+    修改 GMST/地点/角度/速度/缓存宫位不改变喜乐结果；缺星、非有限
+    黄经与宫头不覆盖错误；
+  - 以太阳 0°、赤道、`GAST=0°` 构造昼盘，太阳 180° 构造夜盘，核对
+    七曜宗派归属/状态与顺序；名字表与列表；修改角度/宫头/其他行星/
+    速度不改变宗派；缺太阳、非有限太阳坐标/GAST、非法黄赤交角与地点
+    错误；
+  - 真实 DE440s 用 `house_of_longitude` 重算实际宫位，用
+    `classical_dignities` 昼夜标志交叉核对宗派。
 - 接纳（ADR-0166）：
   - 桩盘以日生 `GAST=0°` 与夜生 `GAST=180°` 核对庙、旺、三分、界、
     十度与全部七曜，默认 25 条有向接纳、4 对互惠接纳及排序；
@@ -3082,8 +3129,9 @@ const qizheng::western::Chart marks_a =
   十度与陷、弱，三分/界体系可显式选择；太阳附近状态另有独立领域 API
   （ADR-0217：日核/焦伤/光束下/无，默认阈值 17′/8°30′/17°，可覆盖）；
   月空亡另有独立领域 API（ADR-0218：传统/现代范围，按黄经速度线性
-  推算离开星座前的托勒密入相）；三者尚未接入 `Chart`、相位、盘面或
-  LAP；
+  推算离开星座前的托勒密入相）；喜乐宫与昼夜宗派另有独立领域 API
+  （ADR-0219：常见喜乐表、按太阳高度判昼夜、水星为共）；以上状态
+  尚未接入 `Chart`、相位、盘面或 LAP；
 - 古典特殊度数已有独立领域 API（ADR-0190）：Lilly 度表的陷度、慢病
   与增福三类；`special_degree_at` 按黄经查表（0-based 度序号），
   `special_degree_positions` 返回十曜、上升、中天的 12 个锚点；尚未

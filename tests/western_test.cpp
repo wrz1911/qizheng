@@ -17922,6 +17922,390 @@ int main() {
                     VoidOfCourseScope::Modern}));
     }
 
+    {
+        using qizheng::Body;
+        using qizheng::GeoLocation;
+        using qizheng::western::Angles;
+        using qizheng::western::Chart;
+        using qizheng::western::ChartRequest;
+        using qizheng::western::ChartSect;
+        using qizheng::western::ClassicalRuler;
+        using qizheng::western::HouseCusps;
+        using qizheng::western::SectMembership;
+        using qizheng::western::SectStatus;
+        const auto check =
+            [&failures](bool condition,
+                        const char* message) {
+                if (!condition) {
+                    std::fprintf(stderr, "%s\n", message);
+                    ++failures;
+                }
+            };
+        constexpr std::array<std::uint8_t, 7>
+            kJoyHouses = {9, 3, 1, 5, 6, 11, 12};
+        for (std::size_t index = 0;
+             index < kJoyHouses.size(); ++index) {
+            check(qizheng::western::planetary_joy_house(
+                      static_cast<ClassicalRuler>(index)) ==
+                      kJoyHouses[index],
+                  "planetary joy table mismatch");
+        }
+        check(qizheng::western::planetary_joy_house(
+                  static_cast<ClassicalRuler>(7)) == 0,
+              "unknown planetary joy should be zero");
+
+        const auto make_chart =
+            [](const std::array<double,
+                                qizheng::western::kBodyCount>&
+                   longitudes,
+               const HouseCusps& houses,
+               double sun_latitude, double gast,
+               GeoLocation location) {
+                const ChartRequest request{
+                    2451545.0, 2451545.0, 2451545.0,
+                    location};
+                Chart chart{
+                    request,
+                    qizheng::EarthOrientation{
+                        0.0, gast, 23.4392911},
+                    Angles{},
+                    houses,
+                    {},
+                    {}};
+                for (std::size_t index = 0;
+                     index <
+                     qizheng::western::kBodyCount;
+                     ++index) {
+                    chart.bodies[index].body =
+                        qizheng::western::kBodyOrder[index];
+                    chart.bodies[index]
+                        .ecliptic.longitude_deg =
+                        longitudes[index];
+                    chart.bodies[index].ecliptic
+                        .latitude_deg = 0.0;
+                }
+                chart.bodies[0].ecliptic.latitude_deg =
+                    sun_latitude;
+                return chart;
+            };
+
+        HouseCusps joy_houses;
+        for (std::size_t index = 0;
+             index < qizheng::western::kHouseCount;
+             ++index) {
+            joy_houses.cusp_longitudes_deg[index] =
+                30.0 * static_cast<double>(index);
+        }
+        constexpr std::array<double,
+                             qizheng::western::kBodyCount>
+            kJoyLongitudes = {
+                255.0, 75.0, 15.0, 135.0, 165.0,
+                315.0, 345.0, 0.0, 0.0, 0.0};
+        const Chart joy_chart = make_chart(
+            kJoyLongitudes, joy_houses, 0.0, 0.0,
+            GeoLocation{0.0, 0.0});
+        const auto joys =
+            qizheng::western::planetary_joys(joy_chart);
+        if (!joys) {
+            std::fprintf(stderr,
+                         "planetary joys: %s\n",
+                         joys.error().c_str());
+            ++failures;
+        } else {
+            for (std::size_t index = 0;
+                 index < kJoyHouses.size(); ++index) {
+                check(joys->bodies[index].ruler ==
+                          static_cast<ClassicalRuler>(
+                              index) &&
+                          joys->bodies[index].joy_house ==
+                              kJoyHouses[index] &&
+                          joys->bodies[index]
+                                  .actual_house ==
+                              kJoyHouses[index] &&
+                          joys->bodies[index].in_joy,
+                      "planetary joys match mismatch");
+            }
+        }
+
+        auto not_joy_houses = joy_houses;
+        auto not_joy_longitudes = kJoyLongitudes;
+        for (std::size_t index = 0; index < 7;
+             ++index) {
+            not_joy_longitudes[index] = 45.0;
+        }
+        const Chart not_joy_chart = make_chart(
+            not_joy_longitudes, not_joy_houses, 0.0,
+            0.0, GeoLocation{0.0, 0.0});
+        const auto not_joys =
+            qizheng::western::planetary_joys(
+                not_joy_chart);
+        check(not_joys &&
+                  not_joys->bodies[0].actual_house == 2 &&
+                  !not_joys->bodies[0].in_joy &&
+                  not_joys->bodies[6].actual_house == 2 &&
+                  !not_joys->bodies[6].in_joy,
+              "planetary joys not-in-joy mismatch");
+
+        auto joy_boundary = joy_chart;
+        joy_boundary.bodies[0].ecliptic.longitude_deg =
+            240.0;
+        const auto boundary_result =
+            qizheng::western::planetary_joys(
+                joy_boundary);
+        check(boundary_result &&
+                  boundary_result->bodies[0]
+                          .actual_house == 9 &&
+                  boundary_result->bodies[0].in_joy,
+              "planetary joy cusp boundary mismatch");
+        joy_boundary.bodies[0].ecliptic.longitude_deg =
+            270.0;
+        const auto boundary_out =
+            qizheng::western::planetary_joys(
+                joy_boundary);
+        check(boundary_out &&
+                  boundary_out->bodies[0].actual_house ==
+                      10 &&
+                  !boundary_out->bodies[0].in_joy,
+              "planetary joy outside mismatch");
+
+        auto ignored_joy = joy_chart;
+        ignored_joy.orientation.gast_deg = 200.0;
+        ignored_joy.request.location =
+            GeoLocation{40.0, 50.0};
+        ignored_joy.angles = Angles{123.0, 45.0};
+        ignored_joy.bodies[0].house = 3;
+        ignored_joy.bodies[0]
+            .longitude_speed_deg_per_day = 1.5;
+        const auto ignored_joys =
+            qizheng::western::planetary_joys(
+                ignored_joy);
+        check(ignored_joys && joys &&
+                  ignored_joys->bodies[0].actual_house ==
+                      joys->bodies[0].actual_house &&
+                  ignored_joys->bodies[0].in_joy ==
+                      joys->bodies[0].in_joy,
+              "planetary joys should ignore orientation/"
+              "location/angles/speed/stored house");
+
+        failures += expect_error(
+            "planetary joys missing Sun",
+            qizheng::western::planetary_joys(
+                [&] {
+                    auto bad = joy_chart;
+                    bad.bodies[0].body = Body::Moon;
+                    return bad;
+                }()));
+        failures += expect_error(
+            "planetary joys non-finite Sun longitude",
+            qizheng::western::planetary_joys(
+                [&] {
+                    auto bad = joy_chart;
+                    bad.bodies[0]
+                        .ecliptic.longitude_deg =
+                        std::nan("");
+                    return bad;
+                }()));
+        failures += expect_error(
+            "planetary joys missing Saturn",
+            qizheng::western::planetary_joys(
+                [&] {
+                    auto bad = joy_chart;
+                    bad.bodies[6].body = Body::Sun;
+                    return bad;
+                }()));
+        failures += expect_error(
+            "planetary joys houses not covering",
+            qizheng::western::planetary_joys(
+                [&] {
+                    auto bad = joy_chart;
+                    bad.houses = HouseCusps{};
+                    return bad;
+                }()));
+        failures += expect_error(
+            "planetary joys non-finite cusp",
+            qizheng::western::planetary_joys(
+                [&] {
+                    auto bad = joy_chart;
+                    bad.houses.cusp_longitudes_deg[4] =
+                        std::nan("");
+                    return bad;
+                }()));
+
+        constexpr std::array<double,
+                             qizheng::western::kBodyCount>
+            kFlats = {0.0, 0.0, 0.0, 0.0, 0.0,
+                      0.0, 0.0, 0.0, 0.0, 0.0};
+        const Chart day_chart = make_chart(
+            kFlats, HouseCusps{}, 0.0, 0.0,
+            GeoLocation{0.0, 0.0});
+        const auto day_sects =
+            qizheng::western::planetary_sects(
+                day_chart);
+        constexpr std::array<SectMembership, 7>
+            kMemberships = {
+                SectMembership::Diurnal,
+                SectMembership::Nocturnal,
+                SectMembership::Common,
+                SectMembership::Nocturnal,
+                SectMembership::Nocturnal,
+                SectMembership::Diurnal,
+                SectMembership::Diurnal};
+        constexpr std::array<SectStatus, 7>
+            kDayStatuses = {
+                SectStatus::InSect,
+                SectStatus::OutOfSect,
+                SectStatus::Common,
+                SectStatus::OutOfSect,
+                SectStatus::OutOfSect,
+                SectStatus::InSect,
+                SectStatus::InSect};
+        constexpr std::array<SectStatus, 7>
+            kNightStatuses = {
+                SectStatus::OutOfSect,
+                SectStatus::InSect,
+                SectStatus::Common,
+                SectStatus::InSect,
+                SectStatus::InSect,
+                SectStatus::OutOfSect,
+                SectStatus::OutOfSect};
+        if (!day_sects) {
+            std::fprintf(stderr,
+                         "planetary sects: %s\n",
+                         day_sects.error().c_str());
+            ++failures;
+        } else {
+            check(day_sects->sect == ChartSect::Day,
+                  "day sect mismatch");
+            for (std::size_t index = 0; index < 7;
+                 ++index) {
+                check(day_sects->bodies[index]
+                              .membership ==
+                          kMemberships[index] &&
+                          day_sects->bodies[index]
+                                  .status ==
+                              kDayStatuses[index],
+                      "day sect row mismatch");
+            }
+        }
+
+        auto night_chart = day_chart;
+        night_chart.bodies[0].ecliptic.longitude_deg =
+            180.0;
+        const auto night_sects =
+            qizheng::western::planetary_sects(
+                night_chart);
+        if (!night_sects) {
+            std::fprintf(stderr,
+                         "planetary sects night: %s\n",
+                         night_sects.error().c_str());
+            ++failures;
+        } else {
+            check(night_sects->sect == ChartSect::Night,
+                  "night sect mismatch");
+            for (std::size_t index = 0; index < 7;
+                 ++index) {
+                check(night_sects->bodies[index]
+                              .membership ==
+                          kMemberships[index] &&
+                          night_sects->bodies[index]
+                                  .status ==
+                              kNightStatuses[index],
+                      "night sect row mismatch");
+            }
+        }
+        check(qizheng::western::chart_sect_name(
+                  ChartSect::Day) == "昼" &&
+                  qizheng::western::chart_sect_name(
+                      ChartSect::Night) == "夜" &&
+                  qizheng::western::chart_sect_name(
+                      static_cast<ChartSect>(2))
+                      .empty() &&
+                  qizheng::western::sect_membership_name(
+                      SectMembership::Diurnal) == "昼生" &&
+                  qizheng::western::sect_membership_name(
+                      SectMembership::Nocturnal) ==
+                      "夜生" &&
+                  qizheng::western::sect_membership_name(
+                      SectMembership::Common) == "共" &&
+                  qizheng::western::sect_status_name(
+                      SectStatus::InSect) == "入宗" &&
+                  qizheng::western::sect_status_name(
+                      SectStatus::OutOfSect) == "出宗" &&
+                  qizheng::western::sect_status_name(
+                      SectStatus::Common) == "共",
+              "sect name mismatch");
+
+        auto ignored_sect = day_chart;
+        ignored_sect.angles = Angles{123.0, 45.0};
+        ignored_sect.houses = joy_houses;
+        ignored_sect.bodies[1].ecliptic.longitude_deg =
+            200.0;
+        ignored_sect.bodies[2]
+            .longitude_speed_deg_per_day = 1.5;
+        const auto ignored_sects =
+            qizheng::western::planetary_sects(
+                ignored_sect);
+        check(ignored_sects && day_sects &&
+                  ignored_sects->sect == day_sects->sect,
+              "planetary sects should ignore angles/houses/"
+              "other planets/speeds");
+
+        failures += expect_error(
+            "planetary sects missing Sun",
+            qizheng::western::planetary_sects(
+                [&] {
+                    auto bad = day_chart;
+                    bad.bodies[0].body = Body::Moon;
+                    return bad;
+                }()));
+        failures += expect_error(
+            "planetary sects non-finite Sun longitude",
+            qizheng::western::planetary_sects(
+                [&] {
+                    auto bad = day_chart;
+                    bad.bodies[0]
+                        .ecliptic.longitude_deg =
+                        std::nan("");
+                    return bad;
+                }()));
+        failures += expect_error(
+            "planetary sects non-finite Sun latitude",
+            qizheng::western::planetary_sects(
+                [&] {
+                    auto bad = day_chart;
+                    bad.bodies[0].ecliptic.latitude_deg =
+                        std::nan("");
+                    return bad;
+                }()));
+        failures += expect_error(
+            "planetary sects non-finite GAST",
+            qizheng::western::planetary_sects(
+                [&] {
+                    auto bad = day_chart;
+                    bad.orientation.gast_deg =
+                        std::nan("");
+                    return bad;
+                }()));
+        failures += expect_error(
+            "planetary sects invalid obliquity",
+            qizheng::western::planetary_sects(
+                [&] {
+                    auto bad = day_chart;
+                    bad.orientation
+                        .true_obliquity_deg = 90.0;
+                    return bad;
+                }()));
+        failures += expect_error(
+            "planetary sects invalid location",
+            qizheng::western::planetary_sects(
+                [&] {
+                    auto bad = day_chart;
+                    bad.request.location =
+                        GeoLocation{90.0, 0.0};
+                    return bad;
+                }()));
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);
