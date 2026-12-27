@@ -575,6 +575,17 @@ ctest --test-dir build-app --output-on-failure
   不含 `ChartOptions`/`build_chart` 恒星模式、盘种、界面或 LAP；
   桩与真实 DE440s 测试；见
   [ADR-0231](docs/adr/0231-western-sidereal-chart.md)；
+- 已实现西洋恒星黄道 ChartOptions/build_chart：新增 `SiderealOptions`
+  （`enabled=false` 默认、`system`、`kind`）与 `ChartOptions::sidereal`，
+  并将 ayanamsa 枚举拆到共享头 `qizheng/ayanamsa_types.hpp`；
+  `build_chart` 在 `sidereal.enabled` 时先建热带盘，再清空副本的
+  `request.options.sidereal` 并调用 `sidereal_chart`，返回恒星盘且
+  `request.options.sidereal` 记录实际体系/平真；默认关闭保持热带输出；
+  `sidereal_chart` 成功时标记 `request.options.sidereal` 并拒绝已标记
+  输入以避免重复转换；重置、戴维森、马盘与推运等透传 `ChartOptions`
+  的路径遵循该选项；不修改应用界面/LAP 或既有盘种默认；桩与真实
+  DE440s 测试；见
+  [ADR-0232](docs/adr/0232-western-chart-options-sidereal-mode.md)；
 - 已实现西洋太阳附近状态：新增 `SolarProximityKind`
   （`Cazimi`/`Combust`/`UnderBeams`/`Free`）、
   `SolarProximityOptions`、`SolarProximity`、`SolarProximitySet`、
@@ -1418,7 +1429,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围与 Lilly 容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa 与 Chart 恒星黄道化（领域层）、主限十曜至四角点（领域层）
+  古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围与 Lilly 容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1428,8 +1439,8 @@ ctest --test-dir build-app --output-on-failure
   Placidus/整宫制；更多少见宫制尚未实现；恒星黄道 ayanamsa 已有独立
   领域 API（ADR-0216），并已由 ADR-0231 的 `sidereal_chart` 将热带
   `Chart` 转为恒星盘（十曜、星座、速度、上升/中天与宫头；相位/落宫
-  保留），但尚未接入 `ChartOptions`/`build_chart` 恒星模式、盘种或
-  界面；
+  保留），并以 ADR-0232 的 `ChartOptions::sidereal` 接入 `build_chart`
+  （默认热带）；尚未接入盘种选择器、应用界面或 LAP；
 - 西洋相位领域已扩为 11 种（ADR-0156）：主相位五项始终启用，半六合/
   半刑/五分相/补八分相/补五分相/梅花相六项由默认空的
   `AspectOrbs` 可选字段启用；三类精确相位搜索选项可接收同一容许度
@@ -1675,6 +1686,19 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **恒星黄道接入 ChartOptions 与 build_chart（2026-12-27，已实现）**：
+  ADR-0231 已提供 `sidereal_chart`，但 `ChartOptions`/`build_chart` 尚未
+  有恒星模式。为避免 `western.hpp` 与 `ayanamsa.hpp` 的循环包含，先把
+  `AyanamsaSystem`/`AyanamsaKind` 拆到共享头
+  `qizheng/ayanamsa_types.hpp`；新增 `SiderealOptions` 与
+  `ChartOptions::sidereal`（默认 false）；`build_chart` 启用时先建热带
+  盘，再清空副本的恒星标记并调用 `sidereal_chart`，输出标记记录实际
+  体系/平真；`sidereal_chart` 标记成功结果并拒绝已标记输入，防止重复
+  转换。默认关闭保持既有行为；应用界面/LAP 与各盘种选择器仍不提供
+  开关。桩与真实 DE440s 测试。三套构建零警告、CTest（18/18、19/19、
+  19/19）与应用 LAP 启动/输入面板冒烟通过；此前 29 条临时 LAP 脚本在
+  重启后已被清理，本轮未逐条重跑；本轮未修改应用界面；本地 Markdown
+  链接无缺失，应用界面与截图未改动。
 - **西洋恒星黄道接入 Chart（2026-12-27，已实现）**：
   ADR-0216 的 ayanamsa 只提供独立黄经换算，未接入 `Chart`。新增
   `sidereal_chart` 以 `chart.request.jd_tt` 与显式体系/平真把十曜黄经、
@@ -5994,4 +6018,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0229](docs/adr/0229-western-ephemeris-dignity-totals.md)
 - [ADR-0230](docs/adr/0230-western-benefic-besiegement.md)
 - [ADR-0231](docs/adr/0231-western-sidereal-chart.md)
+- [ADR-0232](docs/adr/0232-western-chart-options-sidereal-mode.md)
 - [NOTICE.md](NOTICE.md)

@@ -48,9 +48,11 @@ ADR-0216 已提供 Fagan/Bradley 与 Lahiri 的平/真 ayanamsa 及双向黄经
      `retrograde`；黄纬与落宫（整体平移后宫位不变）保留；
    - 对 `Chart::angles` 的上升/中天与 `Chart::houses` 的十二宫宫头做
      同样的 `normalize(tropical - ayanamsa)`；
-   - `Chart::request`（仍为热带输入请求）、`Chart::orientation`、
-     `Chart::aspects` 保持不变；相位角距/容许度不因所有黄经同时平移
-     而改变；
+   - `Chart::request` 除 `options.sidereal` 外的字段、`Chart::orientation`
+     与 `Chart::aspects` 保持不变；相位角距/容许度不因所有黄经同时平移
+     而改变；后续为防重复转换，成功结果会把
+     `request.options.sidereal` 标为 `{true, system, kind}`，输入的已标记
+     盘会被拒绝（见 ADR-0232）；
    - 结果包装器回显 `system`/`kind` 与 `ayanamsa_deg`；传入的
      `Chart` 不被修改。
 3. 需要 `jd_tt` 有限、`system`/`kind` 已定义、十曜黄经与速度、上升/
@@ -66,7 +68,7 @@ ADR-0216 已提供 Fagan/Bradley 与 Lahiri 的平/真 ayanamsa 及双向黄经
 
 - 桩测试构造 J2000 的热带盘，核对 Lahiri/Mean 转换：十曜黄经、星座/
   度数、速度、逆行重算、黄纬与落宫保留、上升/中天与十二宫头换算、
-  相位与请求不变、源 `Chart` 不变；以已知章动时刻核对 Fagan/Bradley/
+  相位与除恒星标记外的请求字段不变、源 `Chart` 不变；以已知章动时刻核对 Fagan/Bradley/
   True 的转换；覆盖非有限 TT、星体黄经/速度、上升/中天、宫头与非法
   体系/种类错误；
 - 真实 DE440s 对真实本命盘以 Lahiri/True 转换，逐项核对十曜、星座、
@@ -84,3 +86,9 @@ ADR-0216 已提供 Fagan/Bradley 与 Lahiri 的平/真 ayanamsa 及双向黄经
 - 本仓库只用自身 `Chart` 与既有 ayanamsa API 实现坐标转换，不复制
   第三方代码、数据表、字符串表或资源；不包含上述未实现项目、
   `Chart`/界面/LAP 接入或其他 star/ayanamsa 变体。
+
+## 后续
+
+- [ADR-0232](0232-western-chart-options-sidereal-mode.md) 将恒星黄道作为
+  `ChartOptions::sidereal` 显式选项接入 `build_chart`，并为本函数增加
+  输出标记与重复转换保护；本函数的转换口径不变。

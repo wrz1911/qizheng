@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "qizheng/ayanamsa_types.hpp"
 #include "qizheng/ephemeris.hpp"
 #include "qizheng/geo.hpp"
 #include "qizheng/sidereal.hpp"
@@ -240,10 +241,19 @@ house_cusps(HouseSystem system,
 [[nodiscard]] std::expected<std::uint8_t, std::string>
 house_of_longitude(const HouseCusps& houses, double longitude_deg);
 
+/// 恒星黄道输出选项；默认关闭，保持热带黄道。
+struct SiderealOptions {
+    bool enabled = false;
+    AyanamsaSystem system = AyanamsaSystem::FaganBradley;
+    AyanamsaKind kind = AyanamsaKind::True;
+};
+
 /// 西洋本命盘计算选项。
 struct ChartOptions {
     HouseSystem house_system = HouseSystem::Placidus;
     AspectOrbs aspect_orbs{};
+    /// 恒星黄道输出；默认热带（`enabled=false`）。
+    SiderealOptions sidereal{};
 };
 
 /// 西洋本命盘输入。
@@ -284,6 +294,11 @@ struct Chart {
 /// 仅用于逆行判断与速度显示。相位默认取主要五项，按 `AspectOrbs` 判定；
 /// 若为六项次相位提供了非负容许度则一并匹配。多类相位同时落在容许度内
 /// 时，取角距误差最小者。
+///
+/// `ChartOptions::sidereal.enabled` 为真时，先按热带黄经建盘，再调用
+/// `sidereal_chart` 把星体、星座、速度、上升/中天与宫头转换为恒星
+/// 黄经；输出 `request.options.sidereal` 记录实际体系与平/真。默认关闭，
+/// 保持热带输出；恒星转换失败时返回错误。
 [[nodiscard]] std::expected<Chart, std::string>
 build_chart(const EphemerisProvider& provider, const ChartRequest& request);
 

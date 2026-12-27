@@ -1,5 +1,6 @@
 #include "qizheng/western.hpp"
 
+#include "qizheng/ayanamsa.hpp"
 #include "western_aspect_core.hpp"
 
 #include <algorithm>
@@ -2071,6 +2072,18 @@ build_chart(const EphemerisProvider& provider,
                 });
             }
         }
+    }
+    if (request.options.sidereal.enabled) {
+        Chart tropical = chart;
+        tropical.request.options.sidereal = {};
+        const auto sidereal = sidereal_chart(
+            tropical, request.options.sidereal.system,
+            request.options.sidereal.kind);
+        if (!sidereal) {
+            return std::unexpected(
+                "build chart sidereal: " + sidereal.error());
+        }
+        return sidereal->chart;
     }
     return chart;
 }

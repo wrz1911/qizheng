@@ -5331,6 +5331,171 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::AyanamsaKind;
+                    using qizheng::AyanamsaSystem;
+                    qizheng::western::ChartRequest
+                        sidereal_request = natal->request;
+                    sidereal_request.options.sidereal
+                        .enabled = true;
+                    sidereal_request.options.sidereal
+                        .system = AyanamsaSystem::Lahiri;
+                    sidereal_request.options.sidereal
+                        .kind = AyanamsaKind::True;
+                    const auto built =
+                        qizheng::western::build_chart(
+                            *ephemeris, sidereal_request);
+                    const auto direct =
+                        qizheng::western::sidereal_chart(
+                            *natal, AyanamsaSystem::Lahiri,
+                            AyanamsaKind::True);
+                    if (!built || !direct) {
+                        std::fprintf(
+                            stderr,
+                            "western sidereal build: %s\n",
+                            !built
+                                ? built.error().c_str()
+                                : direct.error()
+                                      .c_str());
+                        ++failures;
+                    } else {
+                        bool ok =
+                            built->request.options.sidereal
+                                    .enabled &&
+                            built->request.options.sidereal
+                                    .system ==
+                                AyanamsaSystem::Lahiri &&
+                            built->request.options.sidereal
+                                    .kind ==
+                                AyanamsaKind::True &&
+                            direct->chart.request.options
+                                .sidereal.enabled &&
+                            !natal->request.options.sidereal
+                                 .enabled;
+                        for (std::size_t index = 0;
+                             index <
+                                 qizheng::western::kBodyCount &&
+                             ok;
+                             ++index) {
+                            const auto& left =
+                                built->bodies[index];
+                            const auto& right =
+                                direct->chart
+                                    .bodies[index];
+                            ok =
+                                near(
+                                    left.ecliptic
+                                        .longitude_deg,
+                                    right.ecliptic
+                                        .longitude_deg,
+                                    1e-12) &&
+                                near(
+                                    left
+                                        .longitude_speed_deg_per_day,
+                                    right
+                                        .longitude_speed_deg_per_day,
+                                    1e-12) &&
+                                left.retrograde ==
+                                    right.retrograde &&
+                                left.zodiac.sign ==
+                                    right.zodiac.sign &&
+                                near(
+                                    left.zodiac
+                                        .degree_in_sign,
+                                    right.zodiac
+                                        .degree_in_sign,
+                                    1e-12) &&
+                                left.house ==
+                                    right.house &&
+                                near(
+                                    left.ecliptic
+                                        .latitude_deg,
+                                    right.ecliptic
+                                        .latitude_deg,
+                                    1e-12);
+                        }
+                        ok =
+                            ok &&
+                            near(
+                                built->angles
+                                    .ascendant_deg,
+                                direct->chart.angles
+                                    .ascendant_deg,
+                                1e-12) &&
+                            near(
+                                built->angles
+                                    .midheaven_deg,
+                                direct->chart.angles
+                                    .midheaven_deg,
+                                1e-12);
+                        for (std::size_t index = 0;
+                             index <
+                                 qizheng::western::
+                                     kHouseCount &&
+                             ok;
+                             ++index) {
+                            ok = near(
+                                built->houses
+                                    .cusp_longitudes_deg
+                                        [index],
+                                direct->chart.houses
+                                    .cusp_longitudes_deg
+                                        [index],
+                                1e-12);
+                        }
+                        ok = ok &&
+                             built->aspects.size() ==
+                                 direct->chart.aspects
+                                     .size();
+                        for (std::size_t index = 0;
+                             index <
+                                 built->aspects.size() &&
+                             ok;
+                             ++index) {
+                            const auto& left =
+                                built->aspects[index];
+                            const auto& right =
+                                direct->chart
+                                    .aspects[index];
+                            ok =
+                                left.first ==
+                                    right.first &&
+                                left.second ==
+                                    right.second &&
+                                left.kind ==
+                                    right.kind &&
+                                near(
+                                    left.separation_deg,
+                                    right.separation_deg,
+                                    1e-12);
+                        }
+                        if (!ok) {
+                            std::puts(
+                                "western sidereal build mismatch");
+                            ++failures;
+                        }
+                        if (qizheng::western::sidereal_chart(
+                                *built,
+                                AyanamsaSystem::Lahiri,
+                                AyanamsaKind::True)) {
+                            std::puts(
+                                "western sidereal build allows "
+                                "double conversion");
+                            ++failures;
+                        }
+                        sidereal_request.options.sidereal
+                            .system =
+                            static_cast<AyanamsaSystem>(2);
+                        if (qizheng::western::build_chart(
+                                *ephemeris,
+                                sidereal_request)) {
+                            std::puts(
+                                "western sidereal build "
+                                "accepted invalid system");
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     const auto primary =
                         qizheng::western::primary_directions(
                             *natal);

@@ -1,0 +1,29 @@
+#pragma once
+
+#include <cstdint>
+
+namespace qizheng {
+
+/// 恒星黄道（sidereal zodiac）使用的 ayanamsa 体系。
+///
+/// 两个体系都以公开定义的参考历元与 ayanamsa 值作为锚点，再用 IAU 2006
+/// （P03）总进动黄经从锚点传播到目标日期：
+/// - `FaganBradley`：B1950.0 的 SVP 335°57′28″.64（等价 ayanamsa
+///   24°02′31″.36），取字面 1950 年定义；
+/// - `Lahiri`：J2000.0 的官方值 23°51′25″.53。
+enum class AyanamsaSystem : std::uint8_t {
+    FaganBradley,
+    Lahiri,
+};
+
+/// ayanamsa 所对应的春分点：平春分点（不含章动）或真春分点。
+///
+/// `True` 在平值上加当前日期的 IAU 2000B 黄经章动 Δψ。若热带黄经来自
+/// `apparent_geocentric_ecliptic` 等真位置，应使用 `True`；若输入是平
+/// 黄经，则使用 `Mean`。这里只加黄经章动，不加方程差里除 Δψ 外的小项。
+enum class AyanamsaKind : std::uint8_t {
+    Mean,
+    True,
+};
+
+}  // namespace qizheng

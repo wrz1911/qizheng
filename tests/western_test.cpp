@@ -17677,6 +17677,30 @@ int main() {
                                     .request.jd_tt ==
                                 kSiderealJd,
                         "sidereal chart header mismatch");
+                    check(
+                        sidereal_result->chart.request
+                                .options.sidereal.enabled &&
+                            sidereal_result->chart.request
+                                    .options.sidereal.system ==
+                                AyanamsaSystem::Lahiri &&
+                            sidereal_result->chart.request
+                                    .options.sidereal.kind ==
+                                AyanamsaKind::Mean &&
+                            !source.request.options
+                                 .sidereal.enabled,
+                        "sidereal chart marker mismatch");
+                    check(
+                        !qizheng::western::sidereal_chart(
+                             sidereal_result->chart,
+                             AyanamsaSystem::Lahiri,
+                             AyanamsaKind::Mean)
+                             .has_value(),
+                        "sidereal chart double conversion accepted");
+                    qizheng::western::ChartOptions
+                        default_options;
+                    check(
+                        !default_options.sidereal.enabled,
+                        "sidereal ChartOptions default not tropical");
                     for (std::size_t index = 0;
                          index <
                          qizheng::western::kBodyCount;

@@ -168,6 +168,11 @@ sidereal_chart(const Chart& chart, AyanamsaSystem system,
         return std::unexpected(
             "sidereal chart: jd_tt must be finite");
     }
+    if (chart.request.options.sidereal.enabled) {
+        return std::unexpected(
+            "sidereal chart: input Chart is already marked "
+            "sidereal");
+    }
     const auto offset =
         ayanamsa_deg(chart.request.jd_tt, system, kind);
     if (!offset) {
@@ -242,6 +247,9 @@ sidereal_chart(const Chart& chart, AyanamsaSystem system,
         }
         cusp = normalize(cusp - *offset);
     }
+    result.chart.request.options.sidereal.enabled = true;
+    result.chart.request.options.sidereal.system = system;
+    result.chart.request.options.sidereal.kind = kind;
     return result;
 }
 

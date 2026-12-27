@@ -190,15 +190,22 @@ Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
 - 十曜视黄经、星座/度数、上升/中天与十二宫宫头换算为
   `normalize(tropical - ayanamsa)`；星体视黄经速度减去 ayanamsa 速率
   并按新速度重算 `retrograde`；黄纬与落宫保留；
-- `Chart::request`、`Chart::orientation` 与 `Chart::aspects` 不变（相位
-  角距不随整体平移改变）；传入的 `Chart` 不被修改；
+- `Chart::request` 除 `options.sidereal` 记录转换外不变、
+  `Chart::orientation` 与 `Chart::aspects` 不变（相位角距不随整体平移
+  改变）；成功结果标记 `request.options.sidereal`，已标记输入会被拒绝
+  以避免重复转换；传入的 `Chart` 不被修改；
 - 需要 `jd_tt`、十曜黄经/速度、上升/中天与十二宫宫头有限，`system`/
   `kind` 已定义；不调用星历、不重新对 provider 做中心差分；不包含
-  `ChartOptions`/`build_chart` 恒星模式、界面/LAP 开关、固定恒星接入、
-  其他盘种恒星化或其他 ayanamsa 体系。见
+  其他 ayanamsa 体系或界面/LAP 开关。见
   [ADR-0231](adr/0231-western-sidereal-chart.md)。
 
-`build_chart` 本身仍只输出热带盘；应用界面与 LAP 尚未提供恒星开关。
+`ChartOptions::sidereal`（`SiderealOptions`）显式开启恒星黄道输出：
+`enabled=false` 默认热带，`system`/`kind` 选择体系与平/真。
+`build_chart` 在启用时先建热带盘，再调用 `sidereal_chart`；输出
+`request.options.sidereal` 记录实际体系/平真。重置、戴维森、马盘与
+推运等把 `ChartOptions` 透传给 `build_chart` 的路径会遵循该选项；应用
+界面与 LAP 仍不提供恒星开关。见
+[ADR-0232](adr/0232-western-chart-options-sidereal-mode.md)。
 
 ### 本命盘领域
 
@@ -2669,9 +2676,13 @@ const qizheng::western::Chart marks_a =
     一致，并对本命太阳视黄经做热带↔恒星换算往返。
   - 恒星黄道化 `Chart`（ADR-0231）：桩盘核对 Lahiri/Mean 的十曜黄经、
     星座/度数、速度与逆行重算、黄纬与落宫保留、上升/中天与十二宫头、
-    相位与请求不变、源 `Chart` 不变；Fagan/Bradley/True 已知章动时刻；
-    非有限输入与非法枚举错误。真实 DE440s 以 Lahiri/True 逐项核对并
-    以 `sidereal_longitude_deg` 交叉核对。
+    相位与除恒星标记外的请求字段不变、源 `Chart` 不变；Fagan/Bradley/True
+    已知章动时刻；非有限输入与非法枚举错误。真实 DE440s 以 Lahiri/True
+    逐项核对并以 `sidereal_longitude_deg` 交叉核对。
+  - 恒星黄道 `ChartOptions`/`build_chart`（ADR-0232）：桩测试核对输出
+    标记、默认热带、已标记盘拒绝重复转换；真实 DE440s 比较启用选项的
+    `build_chart` 与直接 `sidereal_chart` 的十曜、星座、速度/逆行、落宫、
+    上升/中天、宫头与相位，并核对源盘不变、非法体系错误。
 - 同一测试还使用桩 provider 的十曜固定视位置与速度：
   - 核对十曜顺序、经度、速度、逆行、星座/度数与宫位；
   - 用 2025-08-01、北京 Placidus 盘核对上/中天与宫头，并覆盖全部五类
@@ -3455,9 +3466,10 @@ const qizheng::western::Chart marks_a =
 - 恒星黄道/ayanamsa 已有独立领域 API（ADR-0216：Fagan/Bradley 与
   Lahiri 的平/真 ayanamsa、双向黄经换算），并已提供
   `sidereal_chart` 将热带 `Chart` 转为恒星盘（ADR-0231：十曜黄经、
-  星座、速度、上升/中天与宫头；相位/落宫保留），但尚未接入
-  `ChartOptions`/`build_chart` 恒星模式、盘种、应用界面或 LAP；其他
-  ayanamsa 体系与星位定义动态 ayanamsa 仍未实现；
+  星座、速度、上升/中天与宫头；相位/落宫保留），并已通过
+  `ChartOptions::sidereal` 接入 `build_chart`（ADR-0232：默认热带，
+  启用后输出恒星盘并记录请求标记）；尚未接入盘种选择器、应用界面或
+  LAP；其他 ayanamsa 体系与星位定义动态 ayanamsa 仍未实现；
 - 应用输入面板的宫制选择器仍只有 Placidus/整宫制；领域已支持的新增
   宫制尚未接入界面或 LAP；
 - 福点不进入相位、宫位或速度表；太阳弧方向层与组合盘两张源盘各自的
