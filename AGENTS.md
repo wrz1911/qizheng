@@ -1550,6 +1550,19 @@ ctest --test-dir build-app --output-on-failure
   截图；app 测试覆盖 1 天窗口逐条/汇总与空区间错误；真实 LAP 读取
   240 条升落中天事件；见
   [ADR-0339](docs/adr/0339-app-fixed-star-rise-set-view-lap-state.md)；
+- 已实现应用固定恒星偕日合视图及 LAP 语义状态：新增
+  `WesternHeliacalConjunctionViewModel` 与
+  `make_western_heliacal_conjunction_view_model(provider,
+  start_jd_tdb, end_jd_tdb)`
+  （`app/src/western_view_model.hpp/.cpp`），对 60 颗 BSC5 子集恒星调用
+  `heliacal_conjunctions`（1 天采样与过零二分），生成
+  `恒星英文名 偕日合 UT1 时刻 黄经 …°` 事件文本；`WesternViewModel`
+  追加可选 `heliacal_conjunctions`，主程序在本命视图初始与每次重建后
+  以本命时刻前后各 15 天（30 天窗口）填充；LAP 新增只读
+  `state.heliacal_conjunctions` 与 `state.heliacal_conjunctions_list`；
+  不改变页面、盘种、布局、绘制或截图；app 测试覆盖 30 天窗口逐条/
+  汇总与空区间错误；真实 LAP 读取 2 次偕日合；见
+  [ADR-0340](docs/adr/0340-app-heliacal-conjunction-view-lap-state.md)；
 - 已实现应用地方空间线视图与 LAP 语义状态：新增
   `WesternLocalSpaceViewModel` 与
   `make_western_local_space_view_model(chart, options)`
@@ -3245,7 +3258,8 @@ ctest --test-dir build-app --output-on-failure
   判据）与偕日合；尚未接入盘面；应用固定恒星视位置视图与只读 LAP 语义
   状态由 ADR-0330 接入（`state.fixed_stars`，不改变视觉）；应用固定恒星
   每日升落与中天视图与只读 LAP 语义状态由 ADR-0339 接入（不改变视觉）；
-  恒星环未接入；
+  偕日合视图与只读 LAP 语义状态由 ADR-0340 接入（不改变视觉）；偕日升/
+  偕日没尚未接入应用，恒星环未接入；
   不包含更多恒星、宫头之间入相出相、视差、透视加速或解释文本；
 - 西洋龙首盘与泛音盘已有独立领域 API（ADR-0194）：龙首盘按真/平北交点
   整体平移十曜、上升/中天与十二宫头并保留相位/落宫，泛音盘变换十曜/
@@ -3319,6 +3333,26 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用固定恒星偕日合视图及 LAP 语义状态（2026-12-27，已实现）**：
+  缺口第 22 域的固定恒星偕日合（领域 API 由 ADR-0284 提供）仍未接入
+  应用或 LAP。本轮沿用既有做法只做语义接入：新增
+  `WesternHeliacalConjunctionViewModel` 与
+  `make_western_heliacal_conjunction_view_model(provider, start_jd_tdb,
+  end_jd_tdb)`，对 60 颗 BSC5 子集恒星调用 `heliacal_conjunctions`（1 天
+  采样与过零二分），事件文本为 `恒星英文名 偕日合 UT1 时刻 黄经 …°`；
+  `WesternViewModel` 追加可选 `heliacal_conjunctions`，`main.cpp` 在本命
+  视图初始与每次重建后以本命时刻前后各 15 天（30 天窗口）填充；LAP
+  新增只读 `state.heliacal_conjunctions` 与
+  `state.heliacal_conjunctions_list`；不改页面、盘种或布局。验证：app
+  测试以桩 provider 在 30 天窗口独立调用 60 颗恒星的
+  `heliacal_conjunctions`，核对 `summary`、逐条事件文本与 `events_text`、
+  空区间错误；真实 LAP 读取 `state.heliacal_conjunctions`（`窗口
+  2025-11-05 23:58:51–2025-12-05 23:58:51 UT1 · 60 颗固定恒星 · 2 次
+  偕日合`）与 `state.heliacal_conjunctions_list` 2 条（`Antares 偕日合
+  2025-12-02 01:34:07 UT1 黄经 250.119° · Zubeneschamali 偕日合
+  2025-11-11 21:02:59 UT1 黄经 229.728°`），真实星历下启动到读取约
+  3.43 秒。见
+  [ADR-0340](docs/adr/0340-app-heliacal-conjunction-view-lap-state.md)。
 - **应用固定恒星每日升落与中天视图及 LAP 语义状态（2026-12-27，已实现）**：
   缺口第 22 域的固定恒星每日升落/中天（领域 API 由 ADR-0206 提供）仍
   未接入应用或 LAP。本轮沿用既有做法只做语义接入：新增

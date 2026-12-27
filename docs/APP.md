@@ -1702,6 +1702,15 @@ end_jd_tdb, location, options)`（默认 `RiseSetOptions{}`：恒星阈值
 地点填充 `WesternViewModel::fixed_star_rise_set`，只供只读 LAP 语义
 状态与测试使用，不改变页面、盘种或布局；不含偕日升落/偕日合、恒星环
 或页面；
+`make_western_heliacal_conjunction_view_model` 对 60 颗 BSC5 子集恒星
+逐个调用 `heliacal_conjunctions(provider, star, start_jd_tdb,
+end_jd_tdb)`，时间经 `ut1_jd_from_tdb`/`civil_from_ut1_jd` 转为 UT1
+民用时文本；`summary` 如 `窗口 2025-11-05 23:58:51–2025-12-05 23:58:51
+UT1 · 60 颗固定恒星 · 2 次偕日合`，`events` 为 2 条（如 `Antares 偕日合
+2025-12-02 01:34:07 UT1 黄经 250.119°`），`events_text` 以 ` · ` 连接；
+主程序在本命视图初始构建与每次重建后以本命时刻前后各 15 天（30 天
+窗口）填充 `WesternViewModel::heliacal_conjunctions`，只供只读 LAP 语义
+状态与测试使用，不改变页面、盘种或布局；不含偕日升落、恒星环或页面；
 `make_western_local_space_view_model` 以默认 `LocalSpaceOptions`（整圈
 360°、步长 1°）调用 `local_space_lines`，按领域顺序生成十曜出生地方位
 角/高度与采样数文本（如 `太阳 方位 170.298° 高度 -69.781° 采样 361`）
@@ -2054,6 +2063,12 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   错误；真实 LAP 读取 `state.fixed_star_rise_set`（60 颗、240 条）与
   `state.fixed_star_rise_set_list`（首条 `Achernar 升起 2025-11-20
   15:34:56 UT1`）；
+- 同一测试以桩 provider 核对固定恒星偕日合视图：本命前后各 15 天的
+  30 天窗口独立调用 60 颗恒星的 `heliacal_conjunctions`，核对 `summary`、
+  逐条事件文本（恒星英文名、偕日合、UT1 时刻与黄经）与 `events_text`；
+  `start == end` 返回错误；真实 LAP 读取 `state.heliacal_conjunctions`
+  （2 次）与 `state.heliacal_conjunctions_list`（Antares 与
+  Zubeneschamali 两条）；
 - 同一测试核对地方空间线应用视图：10 条逐条文本（星体名、方位、高度、
   采样数）与 `lines_text` 同领域 `local_space_lines` 独立拼装一致、
   出生纬度 90° 返回错误；真实 LAP 读取 `state.local_space_lines`（10 条，

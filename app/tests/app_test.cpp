@@ -2805,6 +2805,109 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const double target = chart.request.jd_tdb;
+        const double start = target - 15.0;
+        const double end = target + 15.0;
+        const auto view =
+            qizheng::app::
+                make_western_heliacal_conjunction_view_model(
+                    provider, start, end);
+        const auto time_text = [](double jd_tdb) {
+            const auto ut1 =
+                qizheng::ut1_jd_from_tdb(jd_tdb);
+            if (!ut1) {
+                return std::string{};
+            }
+            const auto civil =
+                qizheng::civil_from_ut1_jd(*ut1);
+            if (!civil) {
+                return std::string{};
+            }
+            return qizheng::app::format_civil_time(*civil);
+        };
+        if (!view) {
+            std::fprintf(
+                stderr,
+                "heliacal conjunction view: %s\n",
+                view.error().c_str());
+            ++failures;
+        } else {
+            std::vector<std::string> expected_events;
+            for (std::size_t index = 0;
+                 index < qizheng::western::kFixedStarCount;
+                 ++index) {
+                const auto star =
+                    static_cast<qizheng::western::FixedStar>(
+                        index);
+                const auto set =
+                    qizheng::western::heliacal_conjunctions(
+                        provider, star, start, end);
+                if (!set) {
+                    std::fprintf(
+                        stderr,
+                        "heliacal conjunction domain: %s\n",
+                        set.error().c_str());
+                    ++failures;
+                    continue;
+                }
+                const std::string name{
+                    qizheng::western::fixed_star_name(
+                        star)};
+                for (const auto& event : set->events) {
+                    char buffer[32];
+                    std::snprintf(buffer, sizeof buffer,
+                                  "%.3f",
+                                  event.longitude_deg);
+                    expected_events.push_back(
+                        name + " 偕日合 " +
+                        time_text(event.jd_tdb) +
+                        " UT1 黄经 " +
+                        std::string{buffer} + "°");
+                }
+            }
+            if (view->events != expected_events) {
+                std::puts(
+                    "heliacal conjunction events mismatch");
+                ++failures;
+            }
+            const std::string expected_summary =
+                "窗口 " + time_text(start) + "–" +
+                time_text(end) + " UT1 · " +
+                std::to_string(
+                    qizheng::western::kFixedStarCount) +
+                " 颗固定恒星 · " +
+                std::to_string(expected_events.size()) +
+                " 次偕日合";
+            if (view->summary != expected_summary) {
+                std::puts(
+                    "heliacal conjunction summary mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected_events.size();
+                 ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected_events[index];
+            }
+            if (view->events_text != expected_text) {
+                std::puts(
+                    "heliacal conjunction join mismatch");
+                ++failures;
+            }
+        }
+        if (qizheng::app::
+                make_western_heliacal_conjunction_view_model(
+                    provider, start, start)) {
+            std::puts(
+                "heliacal conjunction view accepted empty range");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

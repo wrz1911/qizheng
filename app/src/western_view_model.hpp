@@ -167,6 +167,19 @@ struct WesternFixedStarRiseSetViewModel {
     std::string events_text;
 };
 
+/// 应用固定恒星偕日合语义视图。
+///
+/// `summary` 含 UT1 窗口、恒星数与次数，如
+/// `窗口 2025-11-05 23:58:51–2025-12-05 23:58:51 UT1 · 60 颗固定恒星 · 2 次偕日合`；
+/// `events` 按 `FixedStar` 枚举顺序与各恒星领域事件顺序保存每条
+/// `Antares 偕日合 2025-12-02 01:34:07 UT1 黄经 250.119°`（恒星英文名、
+/// UT1 时刻与合时黄经三位小数）；`events_text` 以 ` · ` 连接。
+struct WesternHeliacalConjunctionViewModel {
+    std::string summary;
+    std::vector<std::string> events;
+    std::string events_text;
+};
+
 /// 应用地方空间线（Local Space）语义视图。
 ///
 /// `lines` 按 `local_space_lines` 顺序保存 10 条文本：
@@ -528,6 +541,8 @@ struct WesternViewModel {
     std::optional<WesternFixedStarViewModel> fixed_stars;
     /// 固定恒星每日升落与中天语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternFixedStarRiseSetViewModel> fixed_star_rise_set;
+    /// 固定恒星偕日合语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternHeliacalConjunctionViewModel> heliacal_conjunctions;
     /// 地方空间线语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternLocalSpaceViewModel> local_space;
     /// Parans 语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
@@ -647,6 +662,21 @@ make_western_fixed_star_rise_set_view_model(
     double end_jd_tdb,
     const GeoLocation& location,
     const western::RiseSetOptions& options = {});
+
+/// 由星历 provider 与 TDB 起止时刻构建固定恒星偕日合语义视图。
+///
+/// 对 60 颗 BSC5 子集恒星逐个调用
+/// `heliacal_conjunctions(provider, star, start_jd_tdb, end_jd_tdb)`，
+/// 将每个事件的 TDB 时刻经 `ut1_jd_from_tdb`/`civil_from_ut1_jd` 转为
+/// UT1 民用时文本；窗口须为正且不超过 366 天；任一恒星计算或时间换算
+/// 失败时返回带 `heliacal conjunction view` 上下文的错误，不静默跳过。
+/// 不需要地点、地球定向或宫头。需要 `qizheng_ephemeris`；不修改领域
+/// 对象、不改变界面视觉或既有视图字段；不含偕日升落、恒星环或页面。
+[[nodiscard]] std::expected<WesternHeliacalConjunctionViewModel, std::string>
+make_western_heliacal_conjunction_view_model(
+    const EphemerisProvider& provider,
+    double start_jd_tdb,
+    double end_jd_tdb);
 
 /// 由已建本命盘构建地方空间线语义视图。
 ///

@@ -248,6 +248,8 @@ host 的 grant 提供：
 | `state.fixed_stars` | 本命 60 颗固定恒星视位置（`N 颗固定恒星：英文名 黄经 …° 黄纬 …° 赤经 …° 赤纬 …°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.fixed_star_rise_set` | 固定恒星每日升落与中天摘要（地点、UT1 窗口、恒星数与事件条数）；视图不可用时为空 |
 | `state.fixed_star_rise_set_list` | 固定恒星升落与中天事件（`恒星英文名 升起/落下/上中天/下中天 UT1 时刻`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.heliacal_conjunctions` | 固定恒星偕日合摘要（UT1 窗口、恒星数与次数）；视图不可用时为空 |
+| `state.heliacal_conjunctions_list` | 固定恒星偕日合事件（`恒星英文名 偕日合 UT1 时刻 黄经 …°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.local_space_lines` | 本命十曜地方空间线（`星体 方位 …° 高度 …° 采样 N`，默认 10 条、每条 361 采样点，以 ` · ` 连接）；视图不可用时为空 |
 | `state.parans` | 本命时刻十曜 Parans 同时成角交点（`星体 角型 × 星体 角型 纬度 …° 经度 …°`，以 ` · ` 连接，默认最多 270 条）；视图不可用时为空 |
 | `state.paran_latitude_bands` | 本命十曜 Parans 纬度带（`星体 角型 × 星体 角型 纬度 …°`，与经度无关，默认最多 270 条，以 ` · ` 连接）；视图不可用时为空 |
@@ -411,6 +413,16 @@ location, options)`（默认 `RiseSetOptions{}`：恒星阈值 -0.5667°），�
 `state.fixed_star_rise_set_list` 为 240 条（首条 `Achernar 升起 2025-11-20
 15:34:56 UT1`，事件名为升起/落下/上中天/下中天）。只读；本命视图缺失
 或任一恒星计算失败时为空；不改变页面、盘种或视觉。
+
+`state.heliacal_conjunctions` 对应应用固定恒星偕日合语义视图：以本命
+时刻前后各 15 天（30 天窗口）对 60 颗 BSC5 子集恒星逐个调用
+`heliacal_conjunctions(provider, star, start_jd_tdb, end_jd_tdb)`，时间经
+`ut1_jd_from_tdb`/`civil_from_ut1_jd` 转为 UT1 民用时文本。摘要如
+`窗口 2025-11-05 23:58:51–2025-12-05 23:58:51 UT1 · 60 颗固定恒星 · 2 次偕日合`；
+`state.heliacal_conjunctions_list` 为 2 条（`Antares 偕日合 2025-12-02
+01:34:07 UT1 黄经 250.119° · Zubeneschamali 偕日合 2025-11-11 21:02:59
+UT1 黄经 229.728°`）。只读；本命视图缺失或任一恒星计算失败时为空；不
+改变页面、盘种或视觉。
 
 `state.local_space_lines` 对应本命地方空间线语义视图，由默认
 `LocalSpaceOptions`（整圈 360°、步长 1°）调用 `local_space_lines` 得到；

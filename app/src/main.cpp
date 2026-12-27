@@ -2036,6 +2036,18 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->fixed_star_rise_set
                               ->events_text
                         : std::string{}));
+    add_state("state.heliacal_conjunctions", "固定恒星偕日合",
+              store(views.western != nullptr &&
+                            views.western->heliacal_conjunctions
+                        ? views.western->heliacal_conjunctions
+                              ->summary
+                        : std::string{}));
+    add_state("state.heliacal_conjunctions_list", "固定恒星偕日合事件",
+              store(views.western != nullptr &&
+                            views.western->heliacal_conjunctions
+                        ? views.western->heliacal_conjunctions
+                              ->events_text
+                        : std::string{}));
     add_state("state.local_space_lines", "地方空间线",
               store(views.western != nullptr &&
                             views.western->local_space
@@ -3300,6 +3312,22 @@ int main(int argc, char** argv) {
             western_result->fixed_star_rise_set =
                 std::move(*fixed_star_rise_set);
         }
+        const auto heliacal_conjunctions =
+            qizheng::app::
+                make_western_heliacal_conjunction_view_model(
+                    *ephemeris,
+                    western_result->chart.request.jd_tdb -
+                        15.0,
+                    western_result->chart.request.jd_tdb +
+                        15.0);
+        if (!heliacal_conjunctions) {
+            std::fprintf(stderr,
+                         "偕日合视图失败: %s\n",
+                         heliacal_conjunctions.error().c_str());
+        } else {
+            western_result->heliacal_conjunctions =
+                std::move(*heliacal_conjunctions);
+        }
         const auto local_space =
             qizheng::app::
                 make_western_local_space_view_model(
@@ -3884,6 +3912,24 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->fixed_star_rise_set =
                     std::move(*fixed_star_rise_set);
+            }
+            const auto heliacal_conjunctions =
+                qizheng::app::
+                    make_western_heliacal_conjunction_view_model(
+                        *ephemeris,
+                        next_western_result->chart.request
+                                .jd_tdb -
+                            15.0,
+                        next_western_result->chart.request
+                                .jd_tdb +
+                            15.0);
+            if (!heliacal_conjunctions) {
+                std::fprintf(
+                    stderr, "偕日合视图失败: %s\n",
+                    heliacal_conjunctions.error().c_str());
+            } else {
+                next_western_result->heliacal_conjunctions =
+                    std::move(*heliacal_conjunctions);
             }
             const auto local_space =
                 qizheng::app::
