@@ -3993,6 +3993,67 @@ make_western_besiegement_view_model(
     return view;
 }
 
+std::expected<WesternRayBesiegementViewModel, std::string>
+make_western_ray_besiegement_view_model(
+    const western::Chart& chart,
+    const western::RayBesiegementOptions& options) {
+    const auto set =
+        western::ray_besiegements(chart, options);
+    if (!set) {
+        return std::unexpected(
+            "ray besiegement view: " + set.error());
+    }
+    const auto body_text =
+        [](Body body) -> std::string {
+            const auto found = std::find(
+                western::kBodyOrder.begin(),
+                western::kBodyOrder.end(), body);
+            if (found == western::kBodyOrder.end()) {
+                return {};
+            }
+            return std::string{
+                kBodyNames[static_cast<std::size_t>(
+                    found - western::kBodyOrder.begin())]};
+        };
+    WesternRayBesiegementViewModel view;
+    view.ray_besiegements.reserve(set->size());
+    for (const auto& item : *set) {
+        std::string text{body_text(item.target)};
+        text += " 光线围攻 离 ";
+        text += body_text(item.separating_from);
+        text += ' ';
+        text += western::aspect_name(
+            item.separating_aspect);
+        text += ' ' +
+                fixed(item.separating_orb_deg, 3) +
+                "° 入 ";
+        text += body_text(item.applying_to);
+        text += ' ';
+        text += western::aspect_name(
+            item.applying_aspect);
+        text += ' ' +
+                fixed(item.applying_orb_deg, 3) +
+                "°";
+        view.ray_besiegements.push_back(
+            std::move(text));
+    }
+    view.summary =
+        "凶星光线围攻 " +
+        std::to_string(
+            view.ray_besiegements.size()) +
+        " 条";
+    for (std::size_t index = 0;
+         index < view.ray_besiegements.size();
+         ++index) {
+        if (index != 0) {
+            view.ray_besiegements_text += " · ";
+        }
+        view.ray_besiegements_text +=
+            view.ray_besiegements[index];
+    }
+    return view;
+}
+
 std::expected<WesternPlanetaryHoursViewModel, std::string>
 make_western_planetary_hours_view_model(
     const EphemerisProvider& provider,

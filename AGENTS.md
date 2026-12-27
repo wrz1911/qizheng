@@ -1740,6 +1740,18 @@ ctest --test-dir build-app --output-on-failure
   盘种、布局、绘制或截图；app 测试覆盖两组条目/摘要文本与 `orb_deg=-1`
   错误；真实 LAP 读取摘要 0/0 与空列表；见
   [ADR-0363](docs/adr/0363-app-besiegement-view-lap-state.md)；
+- 已实现应用古典行星光线围攻（Sahl 口径）视图及 LAP 语义状态：新增
+  `WesternRayBesiegementViewModel` 与
+  `make_western_ray_besiegement_view_model(chart, options)`
+  （`app/src/western_view_model.hpp/.cpp`），以默认
+  `RayBesiegementOptions{}`（合 8°、刑 7°、冲 8°）调用
+  `ray_besiegements(chart, options)`，生成目标从凶星分离并向另一凶星
+  入相的相位中文名与角距文本；`WesternViewModel` 追加可选
+  `ray_besiegements`，主程序在本命视图初始与每次重建后填充；LAP 新增
+  只读 `state.ray_besiegements` 与 `state.ray_besiegements_list`；不改变
+  页面、盘种、布局、绘制或截图；app 测试覆盖逐条/摘要文本与
+  `conjunction_deg=-1` 错误；真实 LAP 读取摘要 0 条与空列表；见
+  [ADR-0364](docs/adr/0364-app-ray-besiegement-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -2485,7 +2497,8 @@ ctest --test-dir build-app --output-on-failure
   按 Sahl 口径，目标从一颗凶星以合/刑/冲分离并向另一颗以合/刑/冲
   入相，两边均须在容许度内；只读取七古典行星黄经与速度，不读取
   `Chart::aspects`、宫头、角度、地点或地球定向；入相/出相口径同
-  ADR-0185；不修改 `Chart`、既有相位表、盘种、界面或 LAP；不包含
+  ADR-0185；不修改 `Chart`、既有相位表、盘种或界面；应用光线围攻视图
+  与只读 LAP 语义状态由 ADR-0364 接入（不改变视觉）；不包含
   身体夹宫、吉星围合、Porphyry/al-Biruni 口径、六合/拱相、救应/
   介入/接收、历史/未来搜索或解释层；桩与真实 DE440s 测试；见
   [ADR-0191](docs/adr/0191-western-ray-besiegement.md)；
@@ -3501,7 +3514,8 @@ ctest --test-dir build-app --output-on-failure
   限制、Bonatus 定义、外行星参与或解释文本；
 - 西洋光线围攻已有独立领域 API（ADR-0191）：Sahl 口径，目标从一颗凶星
   以合/刑/冲分离并向另一颗以合/刑/冲入相，两边均须在容许度内；只读取
-  七古典黄经与速度；尚未接入盘面或 LAP；不包含身体夹宫、吉星围合、
+  七古典黄经与速度；应用光线围攻视图与只读 LAP 语义状态已由 ADR-0364
+  接入（不改变视觉），尚未接入盘面；不包含身体夹宫、吉星围合、
   Porphyry/al-Biruni 口径、六合/拱相或历史/未来搜索；
 - 西洋吉星围合已有独立领域 API（ADR-0230）：以金星、木星为夹持星，
   复用身体夹宫的几何、`Besiegement` 结构、容差与边界；不评分、不并入
@@ -3657,6 +3671,20 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用古典行星光线围攻（Sahl 口径）视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口“古典参数”节记光线围攻（ADR-0191）已有独立领域 API 而未接入
+  应用。本轮沿用既有做法只做语义接入：新增 `WesternRayBesiegementViewModel`
+  与 `make_western_ray_besiegement_view_model(chart, options)`（默认
+  `RayBesiegementOptions{}`：合 8°、刑 7°、冲 8°），调用
+  `ray_besiegements(chart, options)`，生成目标从凶星分离并向另一凶星
+  入相的相位中文名与角距文本；`WesternViewModel` 追加可选
+  `ray_besiegements`，`main.cpp` 在本命视图初始与每次重建后填充；LAP
+  新增只读 `state.ray_besiegements` 与 `state.ray_besiegements_list`；
+  不改页面、盘种或布局。验证：app 测试以本命盘独立调用
+  `ray_besiegements`，核对摘要、逐条条目与 `ray_besiegements_text`、
+  `conjunction_deg=-1` 错误；真实 LAP 读取 `state.ray_besiegements`
+  （`凶星光线围攻 0 条`）与空列表，启动到读取约 7.89 秒。见
+  [ADR-0364](docs/adr/0364-app-ray-besiegement-view-lap-state.md)。
 - **应用古典行星夹宫与吉星围合视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口“古典参数”节记夹宫（ADR-0187，默认 12°）与吉星围合（ADR-0230）
   已有独立领域 API 而未接入应用。本轮沿用既有做法只做语义接入：新增

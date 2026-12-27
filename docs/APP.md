@@ -1970,6 +1970,15 @@ hayz 0`，`bodies` 如 `太阳 昼生 阳 天蝎 高度 -69.781° 地平线下 h
 盘两组均为 0 条）；主程序在本命视图初始构建与每次重建后写入
 `WesternViewModel::besiegements`，只供只读 LAP 语义状态与测试使用，不
 改变页面、盘种或布局；不含光线围攻等其他围攻口径或页面；
+`make_western_ray_besiegement_view_model` 以默认
+`RayBesiegementOptions{}`（合 8°、刑 7°、冲 8°）调用
+`ray_besiegements(chart, options)`，生成目标从凶星分离并向另一凶星入相
+的相位中文名与角距文本；`summary` 如 `凶星光线围攻 0 条`，条目如
+`太阳 光线围攻 离 火星 合相 5.221° 入 土星 刑相 3.456°`，
+`ray_besiegements_text` 以 ` · ` 连接；主程序在本命视图初始构建与每次
+重建后写入 `WesternViewModel::ray_besiegements`，只供只读 LAP 语义
+状态与测试使用，不改变页面、盘种或布局；不含身体围攻、围攻虐待、吉星
+解救或页面；
 `make_western_planetary_hours_view_model` 以默认 `SolarTimesOptions`
 （日出/日落高度 -0.8333°）先调用 `solar_day_times`，并按日出时刻的
 UT1 民用日期确定星期（未接入时区/DST），再调用
@@ -2444,6 +2453,11 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   夹持星/角距与两个 `_text`；`orb_deg=-1` 返回错误；真实 LAP 读取
   `state.besiegements`（`凶星夹宫 0 条 · 吉星围合 0 条`）与
   `state.besiegements_list`、`state.benefic_besiegements`（默认盘均为空）；
+- 同一测试以本命盘独立调用 `ray_besiegements` 核对光线围攻视图：
+  `summary`（条数）、逐条目标/分离与入相凶星/相位/角距与
+  `ray_besiegements_text`；`conjunction_deg=-1` 返回错误；真实 LAP 读取
+  `state.ray_besiegements`（`凶星光线围攻 0 条`）与
+  `state.ray_besiegements_list`（空）；
 - 同一测试以桩 provider 核对太阳出没与 24 行星时视图：独立调用
   `solar_day_times` 与 `planetary_hours`（星期取日出 UT1 日期）核对
   `summary`、24 条逐条文本与 `hours_text`；极区纬度 90° 返回错误；真实

@@ -469,6 +469,18 @@ struct WesternBesiegementViewModel {
     std::string benefic_besiegements_text;
 };
 
+/// 应用古典行星光线围攻（Sahl 口径）语义视图。
+///
+/// `summary` 含条数，如 `凶星光线围攻 0 条`；`ray_besiegements` 按领域
+/// 顺序保存每条 `太阳 光线围攻 离 火星 合相 5.221° 入 土星 刑相 3.456°`
+/// （目标、`光线围攻`、`离`/`入`、凶星、相位中文名与角距三位小数）；
+/// `ray_besiegements_text` 以 ` · ` 连接，无条目时为空。
+struct WesternRayBesiegementViewModel {
+    std::string summary;
+    std::vector<std::string> ray_besiegements;
+    std::string ray_besiegements_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -926,6 +938,8 @@ struct WesternViewModel {
     std::optional<WesternDignityTotalViewModel> dignity_totals;
     /// 古典行星夹宫与吉星围合语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternBesiegementViewModel> besiegements;
+    /// 古典行星光线围攻语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternRayBesiegementViewModel> ray_besiegements;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -1447,6 +1461,19 @@ make_western_dignity_total_view_model(
 make_western_besiegement_view_model(
     const western::Chart& chart,
     const western::BesiegementOptions& options = {});
+
+/// 由已建本命盘构建古典行星光线围攻语义视图。
+///
+/// 以 `options`（默认 `RayBesiegementOptions{}`：合 8°、刑 7°、冲 8°）
+/// 调用 `ray_besiegements(chart, options)`，生成目标从凶星（火星/土星）
+/// 以合/刑/冲分离并向另一凶星以合/刑/冲入相的目标、相位、凶星与角距
+/// 文本；计算失败时返回带 `ray besiegement view` 上下文的错误。不依赖
+/// 星历 provider、不修改 `Chart`、不改变界面视觉或既有视图字段；不含
+/// 身体围困、围攻虐待、吉星解救、未来/历史入相搜索或页面。
+[[nodiscard]] std::expected<WesternRayBesiegementViewModel, std::string>
+make_western_ray_besiegement_view_model(
+    const western::Chart& chart,
+    const western::RayBesiegementOptions& options = {});
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///
