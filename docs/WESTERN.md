@@ -2067,15 +2067,26 @@ Astrology》的“Two necessary tables of the signs”求三类古典特殊度�
   -0.5667°（仅标准折射，可用 `RiseSetOptions` 覆盖），窗口正且不超过
   32 天，0.01 天采样、穿越二分 60 次、上下中天补查，事件排序/去重与
   状态语义同 `rise_set_events`；恒星视为无穷远，不计算视差/光行时/
-  视半径/引力偏折；只做每日升落/中天，不含偕日升落/偕日合；
-- 不实现更多恒星或完整 BSC5、恒星黄纬相位、入相/出相、偕日升落/
-  偕日合、视差/引力偏折/透视加速、恒星环界面、页面或 LAP。
+  视半径/引力偏折；只做每日升落/中天，不含偕日升/偕日合；
+- `heliacal_events(provider, star, start_jd_tdb, end_jd_tdb, location,
+  options)` 求偕日升/偕日没：以 `fixed_star_rise_set_events` 的升起/
+  落下为候选（窗口按 ≤31 天分块、重叠 1 天去重），用 provider 太阳
+  视黄经/黄纬、地球定向与地点求太阳几何高度与地方时角；
+  `HeliacalOptions::sun_altitude_deg` 默认 −6°（民用昏影）、恒星阈值
+  空值沿用 −0.5667°（仅标准折射）；晨见判据为升起时太阳高度 ≤ 阈值且
+  时角 < 0°，昏见为落下时太阳高度 ≤ 阈值且时角 > 0°；升起序列的
+  不可见→可见处报告 `HeliacalRising`，落下序列的可见→不可见处报告
+  `HeliacalSetting`；事件按 `jd_tdb` 升序，窗口须正且 ≤366 天；不含
+  偕日合；
+- 不实现更多恒星或完整 BSC5、入相/出相、偕日合、视差/引力偏折/
+  透视加速、恒星环界面、页面或 LAP。
   见 [ADR-0192](adr/0192-western-fixed-stars.md)、
   [ADR-0206](adr/0206-western-fixed-star-rise-set.md)、
   [ADR-0207](adr/0207-western-fixed-star-aspects.md)、
   [ADR-0208](adr/0208-western-fixed-star-pair-aspects.md)、
-  [ADR-0269](adr/0269-western-fixed-star-declination-aspects.md) 与
-  [ADR-0270](adr/0270-western-fixed-star-pair-declination-aspects.md)。
+  [ADR-0269](adr/0269-western-fixed-star-declination-aspects.md)、
+  [ADR-0270](adr/0270-western-fixed-star-pair-declination-aspects.md) 与
+  [ADR-0283](adr/0283-western-fixed-star-heliacal-events.md)。
 
 ### 龙首盘与泛音盘（Draconic and Harmonic Charts）
 
@@ -3888,6 +3899,15 @@ const qizheng::western::Chart marks_a =
     `BelowThresholdThroughout`，两者无升落但仍报告中天；
   - 错误路径覆盖非法恒星、非有限起止、倒置/空/超长窗口、非法纬度、
     非有限经度、非有限/±90° 阈值与 provider 失败。
+- 固定恒星偕日升/偕日没（ADR-0283，位于 `chart_jpl_test`）：
+  - 真实 DE440s 以 Sirius、北京、`[kJd, kJd+366]` 核对默认 −6° 下
+    事件有序且落在窗口内、太阳高度 ≤ 阈值、偕日升时角 < 0°、偕日没
+    时角 > 0°，统计为 1 次偕日升与 1 次偕日没；
+  - 在事件 ±0.05 天小窗口重查升落事件，核对升起/落下类别与时刻
+    （1e-6 天）；自定义太阳阈值 −12° 与自定义恒星阈值 0° 作同类核对
+    （恒星阈值重查使用相同阈值）；
+  - 错误路径覆盖非法恒星、非有限起止、倒置/超长（367 天）窗口、
+    纬度 90°、经度 NaN、太阳/恒星阈值 −90/90/NaN 与 provider 失败。
 - 固定恒星非合相相位（ADR-0207，位于 `chart_jpl_test`）：
   - 真实 DE440s 以 Regulus 构造已知相位盘，默认核对太阳刑、月亮拱、
     水星六合、金星冲、火星合，且木星 30°、上升 45°、中天 135° 在次相位
@@ -4893,13 +4913,13 @@ const qizheng::western::Chart marks_a =
   （星历层）；尚未接入 `Chart`、相位、盘面或 LAP；不包含宫头映点彼此
   相位、宫头之间赤纬关系、特殊度等；
 - 固定恒星已有独立领域 API（ADR-0192、ADR-0206、ADR-0207、ADR-0208、
-  ADR-0269、ADR-0270、ADR-0279，位于 `qizheng_ephemeris`）：60 颗 BSC5
-  子集的目录、名称/Bayer 缩写、视位置（自行运动+周年光行差+岁差/章动）、
-  十曜/上升/中天的黄经相位与合相接触、恒星之间黄经相位、十曜/上升/中天
-  赤纬平行/反平行、恒星之间赤纬平行/反平行、十曜/上升/中天与恒星之间
-  黄纬平行/反平行、恒星之间黄纬平行/反平行、每日升落/中天；尚未接入
-  盘面、恒星环或 LAP；不包含更多恒星、入相/出相、偕日升落/偕日合、
-  视差/引力偏折、透视加速或页面；
+  ADR-0269、ADR-0270、ADR-0279、ADR-0283，位于 `qizheng_ephemeris`）：
+  60 颗 BSC5 子集的目录、名称/Bayer 缩写、视位置（自行运动+周年光行差+
+  岁差/章动）、十曜/上升/中天的黄经相位与合相接触、恒星之间黄经相位、
+  十曜/上升/中天赤纬平行/反平行、恒星之间赤纬平行/反平行、十曜/上升/
+  中天与恒星之间及恒星之间的黄纬平行/反平行、每日升落/中天与偕日升/
+  偕日没（显式太阳高度与时角判据）；尚未接入盘面、恒星环或 LAP；
+  不包含更多恒星、入相/出相、偕日合、视差/引力偏折、透视加速或页面；
 - 本地真太阳时已有独立领域 API（ADR-0273）：`ApparentSolarTime` 与
   `apparent_solar_time` 标量/`Chart` 入口；时角与真太阳时按视太阳赤经、
   GAST 与东经求；恒星黄道盘拒绝；尚未接入界面或 LAP；不包含时区、

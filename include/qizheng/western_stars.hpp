@@ -591,4 +591,64 @@ fixed_star_rise_set_events(
     const GeoLocation& location,
     const RiseSetOptions& options = {});
 
+/// 偕日升落事件类型。
+enum class HeliacalEventKind : std::uint8_t {
+    /// 偕日升：晨见可见性由不可见转可见的升起。
+    HeliacalRising,
+    /// 偕日没：昏见可见性由可见转不可见的落下。
+    HeliacalSetting,
+};
+
+/// 偕日升落可见性选项。
+///
+/// `sun_altitude_deg` 是太阳中心几何高度阈值，默认 -6°（民用昏影）；
+/// 须有限且 (-90, 90)。`star_altitude_deg` 是恒星升落高度阈值；空值
+/// 沿用 `RiseSetOptions` 的星体默认值（-0.5667°，仅标准折射）；须有限
+/// 且 (-90, 90)。
+struct HeliacalOptions {
+    double sun_altitude_deg = -6.0;
+    std::optional<double> star_altitude_deg;
+};
+
+/// 一次偕日升落事件；`jd_tdb` 为 TDB 儒略日。
+struct HeliacalEvent {
+    FixedStar star = FixedStar::Sirius;
+    HeliacalEventKind kind = HeliacalEventKind::HeliacalRising;
+    double jd_tdb = 0.0;
+    double sun_altitude_deg = 0.0;
+    /// 太阳地方时角（度），归一到 (-180, 180]。负值为上午侧，正值为下午侧。
+    double sun_hour_angle_deg = 0.0;
+};
+
+/// 偕日升落结果；`events` 按 `jd_tdb` 升序。
+struct HeliacalEventSet {
+    FixedStar star = FixedStar::Sirius;
+    double start_jd_tdb = 0.0;
+    double end_jd_tdb = 0.0;
+    std::vector<HeliacalEvent> events;
+};
+
+/// 求窗口内固定恒星的偕日升与偕日没。
+///
+/// 以 `fixed_star_rise_set_events` 按恒星高度阈值求窗口内升起/落下
+/// 事件（每块不超过 32 天，块间重叠 1 天去重）；对每个事件由 provider
+/// 的太阳视黄经/黄纬、`earth_orientation` 的 GAST 与真黄赤交角、请求
+/// 地点求太阳几何高度与地方时角（不修正折射/视差）。晨见判据：升起时
+/// 太阳高度 ≤ `sun_altitude_deg` 且太阳时角在 (-180°, 0°)；昏见判据：
+/// 落下时太阳高度 ≤ 阈值且太阳时角在 (0°, 180°)。升起序列的晨见
+/// 可见性由不可见转可见处报告偕日升（前一升起不在窗口内则不报告）；
+/// 落下序列的昏见可见性由可见转不可见处报告偕日没（后一落下不在窗口
+/// 内则不报告）。窗口不含对应转变时 `events` 为空。
+///
+/// 窗口须正且不超过 366 天；恒星非法、时间非有限、窗口倒置/超长、
+/// 地点无效（纬度须在 (-90, 90)、经度有限）、阈值越界、provider 或
+/// 地球定向失败时返回错误。不修改 `Chart`，不判断黄经相位，不做页面或
+/// LAP；需要 `Qizheng::Ephemeris`，仅链接 `Qizheng::Core` 时不可用。
+[[nodiscard]] std::expected<HeliacalEventSet, std::string>
+heliacal_events(const EphemerisProvider& provider,
+                FixedStar star, double start_jd_tdb,
+                double end_jd_tdb,
+                const GeoLocation& location,
+                const HeliacalOptions& options = {});
+
 }  // namespace qizheng::western

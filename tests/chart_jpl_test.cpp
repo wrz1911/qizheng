@@ -24668,6 +24668,259 @@ int main() {
     }
 
     {
+        using qizheng::western::FixedStar;
+        using qizheng::western::HeliacalEventKind;
+        using qizheng::western::HeliacalOptions;
+        const qizheng::GeoLocation place{39.9042, 116.4074};
+        const auto check_events =
+            [&](const qizheng::western::HeliacalEventSet& set,
+                double threshold, const char* label,
+                int& rising_count, int& setting_count,
+                std::optional<double> star_altitude =
+                    std::nullopt) -> bool {
+            bool ok = set.star == FixedStar::Sirius &&
+                      set.start_jd_tdb == kJd &&
+                      set.end_jd_tdb == kJd + 366.0;
+            for (std::size_t index = 0;
+                 index < set.events.size(); ++index) {
+                const auto& event = set.events[index];
+                if (event.star != FixedStar::Sirius ||
+                    !std::isfinite(event.jd_tdb) ||
+                    !std::isfinite(
+                        event.sun_altitude_deg) ||
+                    !std::isfinite(
+                        event.sun_hour_angle_deg) ||
+                    event.jd_tdb < kJd ||
+                    event.jd_tdb > kJd + 366.0 ||
+                    event.sun_altitude_deg >
+                        threshold + 1e-9 ||
+                    (index > 0 &&
+                     event.jd_tdb <
+                         set.events[index - 1].jd_tdb)) {
+                    ok = false;
+                }
+                if (event.kind ==
+                    HeliacalEventKind::HeliacalRising) {
+                    if (!(event.sun_hour_angle_deg < 0.0)) {
+                        ok = false;
+                    }
+                    ++rising_count;
+                } else if (event.kind ==
+                           HeliacalEventKind::
+                               HeliacalSetting) {
+                    if (!(event.sun_hour_angle_deg > 0.0)) {
+                        ok = false;
+                    }
+                    ++setting_count;
+                }
+                qizheng::western::RiseSetOptions
+                    window_options;
+                if (star_altitude) {
+                    window_options.rise_altitude_deg =
+                        *star_altitude;
+                }
+                const auto window =
+                    qizheng::western::
+                        fixed_star_rise_set_events(
+                            *ephemeris, FixedStar::Sirius,
+                            event.jd_tdb - 0.05,
+                            event.jd_tdb + 0.05, place,
+                            window_options);
+                const auto expected_kind =
+                    event.kind ==
+                            HeliacalEventKind::
+                                HeliacalRising
+                        ? qizheng::western::RiseSetEventKind::Rise
+                        : qizheng::western::RiseSetEventKind::Set;
+                bool found = false;
+                if (window) {
+                    for (const auto& rise :
+                         window->events) {
+                        if (rise.kind == expected_kind &&
+                            near(rise.jd_tdb,
+                                 event.jd_tdb, 1e-6)) {
+                            found = true;
+                        }
+                    }
+                }
+                if (!found) {
+                    ok = false;
+                }
+            }
+            if (!ok) {
+                std::fprintf(
+                    stderr,
+                    "heliacal events %s mismatch\n",
+                    label);
+            }
+            return ok;
+        };
+        const auto sirius =
+            qizheng::western::heliacal_events(
+                *ephemeris, FixedStar::Sirius, kJd,
+                kJd + 366.0, place);
+        if (!sirius) {
+            std::fprintf(
+                stderr,
+                "heliacal events Sirius: %s\n",
+                sirius.error().c_str());
+            ++failures;
+        } else {
+            int rising = 0;
+            int setting = 0;
+            const bool ok = check_events(
+                *sirius, -6.0, "default", rising,
+                setting);
+            if (!ok || rising != 1 || setting != 1) {
+                std::fprintf(
+                    stderr,
+                    "heliacal events default count "
+                    "rising=%d setting=%d\n",
+                    rising, setting);
+                ++failures;
+            }
+        }
+        HeliacalOptions nautical;
+        nautical.sun_altitude_deg = -12.0;
+        const auto sirius_nautical =
+            qizheng::western::heliacal_events(
+                *ephemeris, FixedStar::Sirius, kJd,
+                kJd + 366.0, place, nautical);
+        if (!sirius_nautical) {
+            std::fprintf(
+                stderr,
+                "heliacal events nautical: %s\n",
+                sirius_nautical.error().c_str());
+            ++failures;
+        } else {
+            int rising = 0;
+            int setting = 0;
+            const bool ok = check_events(
+                *sirius_nautical, -12.0, "nautical",
+                rising, setting);
+            if (!ok || rising < 1 || setting < 1) {
+                std::fprintf(
+                    stderr,
+                    "heliacal events nautical count "
+                    "rising=%d setting=%d\n",
+                    rising, setting);
+                ++failures;
+            }
+        }
+        HeliacalOptions star_threshold;
+        star_threshold.star_altitude_deg = 0.0;
+        const auto sirius_star =
+            qizheng::western::heliacal_events(
+                *ephemeris, FixedStar::Sirius, kJd,
+                kJd + 366.0, place, star_threshold);
+        if (!sirius_star) {
+            std::fprintf(
+                stderr,
+                "heliacal events star threshold: %s\n",
+                sirius_star.error().c_str());
+            ++failures;
+        } else {
+            int rising = 0;
+            int setting = 0;
+            const bool ok = check_events(
+                *sirius_star, -6.0, "star threshold",
+                rising, setting,
+                star_threshold.star_altitude_deg);
+            if (!ok || rising != 1 || setting != 1) {
+                std::fprintf(
+                    stderr,
+                    "heliacal events star threshold "
+                    "count rising=%d setting=%d\n",
+                    rising, setting);
+                ++failures;
+            }
+        }
+        failures += expect_error(
+            "heliacal events invalid star",
+            qizheng::western::heliacal_events(
+                *ephemeris,
+                static_cast<FixedStar>(99), kJd,
+                kJd + 30.0, place));
+        failures += expect_error(
+            "heliacal events non-finite start",
+            qizheng::western::heliacal_events(
+                *ephemeris, FixedStar::Sirius,
+                std::nan(""), kJd + 30.0, place));
+        failures += expect_error(
+            "heliacal events non-finite end",
+            qizheng::western::heliacal_events(
+                *ephemeris, FixedStar::Sirius, kJd,
+                std::nan(""), place));
+        failures += expect_error(
+            "heliacal events inverted window",
+            qizheng::western::heliacal_events(
+                *ephemeris, FixedStar::Sirius, kJd + 30.0,
+                kJd + 30.0, place));
+        failures += expect_error(
+            "heliacal events excessive window",
+            qizheng::western::heliacal_events(
+                *ephemeris, FixedStar::Sirius, kJd,
+                kJd + 367.0, place));
+        failures += expect_error(
+            "heliacal events invalid latitude",
+            qizheng::western::heliacal_events(
+                *ephemeris, FixedStar::Sirius, kJd,
+                kJd + 30.0,
+                qizheng::GeoLocation{90.0, 0.0}));
+        failures += expect_error(
+            "heliacal events non-finite longitude",
+            qizheng::western::heliacal_events(
+                *ephemeris, FixedStar::Sirius, kJd,
+                kJd + 30.0,
+                qizheng::GeoLocation{
+                    30.0, std::nan("")}));
+        HeliacalOptions bad_sun;
+        bad_sun.sun_altitude_deg = -90.0;
+        failures += expect_error(
+            "heliacal events sun threshold lower",
+            qizheng::western::heliacal_events(
+                *ephemeris, FixedStar::Sirius, kJd,
+                kJd + 30.0, place, bad_sun));
+        bad_sun.sun_altitude_deg = 90.0;
+        failures += expect_error(
+            "heliacal events sun threshold upper",
+            qizheng::western::heliacal_events(
+                *ephemeris, FixedStar::Sirius, kJd,
+                kJd + 30.0, place, bad_sun));
+        bad_sun.sun_altitude_deg = std::nan("");
+        failures += expect_error(
+            "heliacal events sun threshold non-finite",
+            qizheng::western::heliacal_events(
+                *ephemeris, FixedStar::Sirius, kJd,
+                kJd + 30.0, place, bad_sun));
+        HeliacalOptions bad_star;
+        bad_star.star_altitude_deg = -90.0;
+        failures += expect_error(
+            "heliacal events star threshold lower",
+            qizheng::western::heliacal_events(
+                *ephemeris, FixedStar::Sirius, kJd,
+                kJd + 30.0, place, bad_star));
+        bad_star.star_altitude_deg = 90.0;
+        failures += expect_error(
+            "heliacal events star threshold upper",
+            qizheng::western::heliacal_events(
+                *ephemeris, FixedStar::Sirius, kJd,
+                kJd + 30.0, place, bad_star));
+        bad_star.star_altitude_deg = std::nan("");
+        failures += expect_error(
+            "heliacal events star threshold non-finite",
+            qizheng::western::heliacal_events(
+                *ephemeris, FixedStar::Sirius, kJd,
+                kJd + 30.0, place, bad_star));
+        LinearSunProvider failing_heliacal_provider;
+        failures += expect_error(
+            "heliacal events provider failure",
+            qizheng::western::heliacal_events(
+                failing_heliacal_provider, FixedStar::Sirius,
+                kJd, kJd + 30.0, place));
+    }
+
+    {
         using qizheng::western::SecondaryProgressionOptions;
         using qizheng::western::TertiaryProgressionOptions;
         using qizheng::western::TertiaryIIProgressionOptions;

@@ -131,7 +131,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 围困干预领域 API（未接入盘面）、
 > 遏制领域 API（未接入盘面）、
 > 围攻虐待领域 API（未接入盘面）、
-> 固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、盘点与恒星之间赤纬平行/反平行、黄纬平行/反平行（盘点与恒星之间、恒星之间）、每日升落/中天领域 API（位于星历目标，未接入盘面）、
+> 固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、盘点与恒星之间赤纬平行/反平行、黄纬平行/反平行（盘点与恒星之间、恒星之间）、每日升落/中天、偕日升/偕日没领域 API（位于星历目标，未接入盘面）、
 > 龙首盘与泛音盘领域 API（未接入盘面）、
 > 尊贵评分与宫神星领域 API（未接入盘面）、
 > 映点与赤纬（含宫头映点与相位）领域 API（未接入盘面）、
@@ -292,6 +292,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋固定恒星赤纬平行/反平行：新增 `FixedStarDeclinationAspectOptions`、`FixedStarDeclinationAspect`、`FixedStarDeclinationAspectSet` 与 `fixed_star_declination_aspects`；以 `fixed_star_position` 的日期真赤道赤纬与 `declination_positions`（十曜、上升、中天）比较，同号（含任一为 0）判平行、偏差 `|d_star−d_point|`，严格异号判反平行、偏差 `|d_star+d_point|`，默认容许度 1.2°；每星-锚点对至多一条，按恒星、锚点枚枚举序；只判断赤纬平行/反平行，不判断黄经相位、黄纬、落宫或恒星之间赤纬相位；不修改 `Chart`、既有恒星 API、应用界面、LAP 或截图；真实 DE440s 测试；见 [ADR-0269](docs/adr/0269-western-fixed-star-declination-aspects.md)；
 - [x] 西洋固定恒星之间赤纬平行/反平行：新增 `FixedStarPairDeclinationAspectOptions`、`FixedStarPairDeclinationAspect`、`FixedStarPairDeclinationAspectSet` 与 `fixed_star_pair_declination_aspects`；在目标 TDB 求全部 60 颗恒星的日期真赤道赤纬，对 `first < second` 每对按同号（含任一为 0）判平行、偏差 `|d_first−d_second|`，严格异号判反平行、偏差 `|d_first+d_second|`，默认容许度 1.2°，每对至多一条，按 first/second 枚举序；只判断赤纬平行/反平行，不判断黄经相位、黄纬、落宫或与盘点的赤纬相位；不需要 `Chart`，不修改 `Chart`、既有恒星 API、应用界面、LAP 或截图；真实 DE440s 测试；见 [ADR-0270](docs/adr/0270-western-fixed-star-pair-declination-aspects.md)；
 - [x] 西洋固定恒星黄纬平行/反平行：新增 `LatitudeAspectKind`（`Parallel`/`Contraparallel`）与 `latitude_aspect_kind_name`、`FixedStarLatitudeAspectOptions`、`FixedStarLatitudeAspect`、`FixedStarLatitudeAspectSet`、`fixed_star_latitude_aspects`、`FixedStarPairLatitudeAspectOptions`、`FixedStarPairLatitudeAspect`、`FixedStarPairLatitudeAspectSet` 与 `fixed_star_pair_latitude_aspects`；恒星取 `fixed_star_position` 的日期真黄道黄纬，本命锚点取十曜视黄纬（上升/中天按 0°）；同号（含任一为 0）平行取 |β_star−β_point|、严格异号反平行取 |β_star+β_point|，默认 1.2° 容许度，每对至多一条，按恒星/锚点与 first/second 枚举序；不判断黄经相位、赤纬、落宫或入相/出相；不修改 `Chart`、既有恒星 API、应用界面、LAP 或截图；真实 DE440s 测试；见 [ADR-0279](docs/adr/0279-western-fixed-star-latitude-aspects.md)；
+- [x] 西洋固定恒星偕日升/偕日没：新增 `HeliacalEventKind`、`HeliacalOptions`、`HeliacalEvent`、`HeliacalEventSet` 与 `heliacal_events(provider, star, start_jd_tdb, end_jd_tdb, location, options)`；以 `fixed_star_rise_set_events` 的升起/落下为候选（窗口按 ≤31 天分块、重叠 1 天去重），用 provider 太阳视黄经/黄纬、地球定向与地点求太阳几何高度与地方时角；晨见/昏见判据为太阳高度 ≤ 阈值（默认 −6°，恒星阈值默认 −0.5667°）且时角分别在上午/下午侧；升起序列不可见→可见处报告 `HeliacalRising`，落下序列可见→不可见处报告 `HeliacalSetting`；事件按 `jd_tdb` 升序，窗口 ≤366 天；不含偕日合；不修改 `Chart`、既有恒星 API、应用界面、LAP 或截图；真实 DE440s 测试；见 [ADR-0283](docs/adr/0283-western-fixed-star-heliacal-events.md)；
 - [x] 西洋龙首盘与泛音盘领域：新增 `DraconicChart`/`build_draconic_chart` 与 `HarmonicChartOptions`/`HarmonicPoint`/`HarmonicAspect`/`HarmonicChart`/`build_harmonic_chart`；龙首盘按真/平北交点整体平移十曜、上升/中天与十二宫头并保留相位/落宫；泛音盘变换十二锚点（谐波 1..360）并按 `AspectOrbs` 重算相位、不使用宫头；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0194](docs/adr/0194-western-draconic-harmonic-charts.md)；
 - [x] 西洋相位扩展与可选容许度：`AspectKind` 在原有五项后追加半六合 30°、半刑 45°、五分相 72°、补八分相 135°、补五分相 144°、梅花相 150°；`AspectOrbs` 为六种次相位各增一个默认空的 `std::optional<double>` 字段，赋值非负后参与匹配；流年、次限推运与太阳弧的精确相位搜索选项也接受 `aspect_orbs`，默认仍只搜索主相位，启用后按精确命中返回、不按容许度截断；默认相位集合、应用界面、LAP 与截图不变；领域测试核对默认 6 条、启用后 14 条、六种次相位逐一匹配、三类搜索启用后的结果与非法容许度；见 [ADR-0156](docs/adr/0156-western-secondary-aspects.md)；
 - [x] 西洋星体容许度与入相/出相分析：新增公共 `AspectApplication`/`aspect_application_name`、`OrbCombination`、`PhasedAspectOptions`、`PhasedAspect`、`PhasedAspectSet` 与 `phased_aspects`；默认采用 Lilly 七政容许度，按星体 moiety（默认）或 sum 组合五大主相位，依双方当前速度判定 Applying/Separating/Neither；三王默认 0、可由调用方显式设置；不改 `Chart`、`Chart::aspects`、既有相位表、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0200](docs/adr/0200-western-phased-aspects-body-orbs.md)；
@@ -751,6 +752,10 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   升起/落下/上中天/下中天；默认 -0.5667° 阈值，恒星视为无穷远，不含
   偕日升落；需要链接 `Qizheng::Ephemeris`；见
   [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::heliacal_events(provider, star, start_jd_tdb,
+  end_jd_tdb, location, options)`：固定恒星的偕日升/偕日没（显式太阳
+  高度与时角判据、可见性转变）；窗口 ≤366 天；需要链接
+  `Qizheng::Ephemeris`；见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::build_draconic_chart(provider, natal, node_model)`：
   由本命盘与真/平北交点构建龙首盘（整体平移十曜、上升/中天与十二
   宫头，保留相位/落宫）；`build_harmonic_chart(chart, harmonic,
@@ -1241,6 +1246,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0280](docs/adr/0280-western-apc-house-system.md)：西洋宫制 APC（Ascendant Parallel Circle）
 - [ADR-0281](docs/adr/0281-western-natural-gradient-house-system.md)：西洋宫制 Natural Gradient（自然梯度）
 - [ADR-0282](docs/adr/0282-western-fixed-day-profections.md)：西洋固定日长（一日一宫）小限
+- [ADR-0283](docs/adr/0283-western-fixed-star-heliacal-events.md)：西洋固定恒星偕日升/偕日没
 - [ADR-0252](docs/adr/0252-western-extended-midpoint-to-midpoint-aspects.md)：西洋扩展中点与中点相位
 - [ADR-0253](docs/adr/0253-western-astrocartography-place-proximities.md)：西洋占星地理线地点最近距离
 - [ADR-0257](docs/adr/0257-map-projection.md)：地图投影（等距圆柱/墨卡托）供 ACG 线使用

@@ -1634,6 +1634,22 @@ ctest --test-dir build-app --output-on-failure
   不修改 `Chart`、既有升落/相位/盘种/界面；真实 DE440s 测试覆盖天狼星
   默认与 10° 阈值、北极星/Achernar 极区状态、共享核心回归与错误路径；见
   [ADR-0206](docs/adr/0206-western-fixed-star-rise-set.md)；
+- 已实现西洋固定恒星偕日升/偕日没：新增 `HeliacalEventKind`
+  （`HeliacalRising`/`HeliacalSetting`）、`HeliacalOptions`、
+  `HeliacalEvent`、`HeliacalEventSet` 与
+  `heliacal_events(provider, star, start_jd_tdb, end_jd_tdb, location,
+  options)`（位于 `qizheng_ephemeris`）；恒星升起/落下取既有
+  `fixed_star_rise_set_events`（窗口按 ≤31 天分块、重叠 1 天去重），
+  太阳几何高度与时角由 provider 太阳视黄经/黄纬、`earth_orientation`
+  （GAST、真黄赤交角）与请求地点求；清晨/黄昏判据为太阳高度 ≤
+  `sun_altitude_deg`（默认 −6°）且时角分别在 (−180°,0°)/(0°,180°)；
+  升起序列不可见→可见处报 `HeliacalRising`、落下序列可见→不可见处报
+  `HeliacalSetting`；事件按 jd 升序，窗口 ≤366 天；不含偕日合、色球/
+  星等 arcus visionis 表、页面或 LAP；不修改 `Chart`、既有恒星 API；
+  真实 DE440s 以 Sirius/北京/[kJd,kJd+366] 核对默认 −6° 恰 1 次升与
+  1 次没、太阳高度/时角条件与在 ±0.05 天窗口核对升落类型，另测 −12°
+  与恒星阈值 0°、错误路径；见
+  [ADR-0283](docs/adr/0283-western-fixed-star-heliacal-events.md)；
 - 已实现西洋固定恒星非合相相位：新增 `FixedStarAspectOptions`、
   `FixedStarAspect`、`FixedStarAspectSet` 与 `fixed_star_aspects`；以
   恒星视黄经和十曜、上升、中天黄经，按 `AspectOrbs` 求最佳黄经相位
@@ -2397,13 +2413,14 @@ ctest --test-dir build-app --output-on-failure
   （hours/degrees/minutes）；尚未接入界面或 LAP；不包含时区、夏令时、
   民用日期、城市库或页面；
 - 西洋固定恒星已有独立领域 API（ADR-0192、ADR-0206、ADR-0207、ADR-0208、
-  ADR-0269、ADR-0270、ADR-0279，位于 `qizheng_ephemeris`）：60 颗 BSC5
-  子集的目录、名称/Bayer 缩写、视位置（线性自行+周年光行差+岁差/章动）、
-  十曜/上升/中天黄经相位与合相接触、恒星之间黄经相位、十曜/上升/中天
-  赤纬平行/反平行、恒星之间赤纬平行/反平行、十曜/上升/中天与恒星之间
-  黄纬平行/反平行、恒星之间黄纬平行/反平行、每日升落/上下中天；尚未
-  接入盘面、恒星环或 LAP；不包含更多恒星、入相/出相、偕日升落/偕日合、
-  视差/引力偏折、透视加速或解释文本；
+  ADR-0269、ADR-0270、ADR-0279、ADR-0283，位于 `qizheng_ephemeris`）：
+  60 颗 BSC5 子集的目录、名称/Bayer 缩写、视位置（线性自行+周年光行差+
+  岁差/章动）、十曜/上升/中天黄经相位与合相接触、恒星之间黄经相位、
+  十曜/上升/中天赤纬平行/反平行、恒星之间赤纬平行/反平行、十曜/上升/
+  中天与恒星之间及恒星之间的黄纬平行/反平行、每日升落/上下中天与
+  偕日升/偕日没（显式太阳高度与时角判据）；尚未接入盘面、恒星环或
+  LAP；不包含更多恒星、入相/出相、偕日合、视差/引力偏折、透视加速或
+  解释文本；
 - 西洋龙首盘与泛音盘已有独立领域 API（ADR-0194）：龙首盘按真/平北交点
   整体平移十曜、上升/中天与十二宫头并保留相位/落宫，泛音盘变换十曜/
   上升/中天（谐波 1..360）并重算相位；尚未接入盘面或 LAP；不包含主限、
@@ -2498,6 +2515,17 @@ ctest --test-dir build-app --output-on-failure
   旧 `profection_at` 在 +1 天仍日序号 0；错误路径；三套构建零告警、
   CTest 18/18、19/19、19/19、LAP 通过、文档链接无缺失。见
   [ADR-0282](docs/adr/0282-western-fixed-day-profections.md)。
+- **西洋固定恒星偕日升/偕日没（2026-12-27，已实现）**：
+  缺口清单恒星仍缺偕日升落；既有恒星每日升落可复用，故新增
+  `heliacal_events`，以显式太阳高度阈值（默认 −6°）与太阳时角正负
+  判定晨/昏可见，在升起/落下序列的可见性转变处报告偕日升/没。边界：
+  不复制古代 arcus visionis 表、不含偕日合、窗口 ≤366 天、chunk 重叠
+  去重；不修改 `Chart`、既有恒星 API、界面或 LAP。验证：真实 DE440s
+  Sirius/北京/[kJd,kJd+366] 默认恰 1 次偕日升与 1 次偕日没，核对太阳
+  高度 ≤ 阈值、时角符号、事件落在窗口、±0.05 天窗口重查升降类型；另测
+  −12°、恒星阈值 0° 与错误路径；三套构建零告警、CTest 18/18、19/19、
+  19/19、LAP 通过、文档链接无缺失。见
+  [ADR-0283](docs/adr/0283-western-fixed-star-heliacal-events.md)。
 - **西洋宫制 Natural Gradient（2026-12-27，已实现）**：
   缺口清单宫制剩余仍有少见宫制；Natural Gradient 有公开固定口径
   （白羊 0° 起等宫，每 30° 一宫）。边界：宫头固定 0..330、不依赖

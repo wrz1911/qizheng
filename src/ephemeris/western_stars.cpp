@@ -1089,4 +1089,274 @@ fixed_star_rise_set_events(
     return result;
 }
 
+namespace {
+
+struct HeliacalSunSample {
+    double altitude_deg = 0.0;
+    double hour_angle_deg = 0.0;
+};
+
+[[nodiscard]] std::expected<HeliacalSunSample, std::string>
+heliacal_sun_sample(const EphemerisProvider& provider,
+                    double jd_tdb,
+                    const GeoLocation& location) {
+    const auto tt = qizheng::tt_jd_from_tdb(jd_tdb);
+    if (!tt) {
+        return std::unexpected(
+            "heliacal events: " + tt.error());
+    }
+    const auto ut1 = qizheng::ut1_jd_from_tdb(jd_tdb);
+    if (!ut1) {
+        return std::unexpected(
+            "heliacal events: " + ut1.error());
+    }
+    const auto orientation =
+        qizheng::earth_orientation(*ut1, *tt);
+    if (!orientation) {
+        return std::unexpected(
+            "heliacal events: " + orientation.error());
+    }
+    if (!std::isfinite(orientation->gast_deg) ||
+        !std::isfinite(
+            orientation->true_obliquity_deg) ||
+        orientation->true_obliquity_deg <= 0.0 ||
+        orientation->true_obliquity_deg >= 90.0) {
+        return std::unexpected(
+            "heliacal events: invalid earth orientation");
+    }
+    const auto sun =
+        provider.apparent_geocentric_ecliptic(
+            Body::Sun, jd_tdb);
+    if (!sun) {
+        return std::unexpected(
+            "heliacal events: " + sun.error());
+    }
+    if (!std::isfinite(sun->longitude_deg) ||
+        !std::isfinite(sun->latitude_deg)) {
+        return std::unexpected(
+            "heliacal events: non-finite sun coordinates");
+    }
+    const double eps =
+        orientation->true_obliquity_deg * kPi / 180.0;
+    const double lon = sun->longitude_deg * kPi / 180.0;
+    const double lat = sun->latitude_deg * kPi / 180.0;
+    const double ra = std::atan2(
+        std::sin(lon) * std::cos(eps) -
+            std::tan(lat) * std::sin(eps),
+        std::cos(lon));
+    const double dec = std::asin(std::clamp(
+        std::sin(lat) * std::cos(eps) +
+            std::cos(lat) * std::sin(eps) *
+                std::sin(lon),
+        -1.0, 1.0));
+    const double last =
+        qizheng::local_apparent_sidereal_time_deg(
+            orientation->gast_deg, location);
+    double hour_angle =
+        std::remainder(last - ra * 180.0 / kPi, 360.0);
+    if (hour_angle <= -180.0) {
+        hour_angle += 360.0;
+    }
+    const double latitude =
+        location.latitude_deg * kPi / 180.0;
+    const double altitude = std::asin(std::clamp(
+        std::sin(latitude) * std::sin(dec) +
+            std::cos(latitude) * std::cos(dec) *
+                std::cos(hour_angle * kPi / 180.0),
+        -1.0, 1.0)) * 180.0 / kPi;
+    return HeliacalSunSample{altitude, hour_angle};
+}
+
+}  // namespace
+
+std::expected<HeliacalEventSet, std::string>
+heliacal_events(const EphemerisProvider& provider,
+                FixedStar star, double start_jd_tdb,
+                double end_jd_tdb,
+                const GeoLocation& location,
+                const HeliacalOptions& options) {
+    constexpr std::string_view kContext = "heliacal events";
+    if (!std::isfinite(start_jd_tdb) ||
+        !std::isfinite(end_jd_tdb)) {
+        return std::unexpected(
+            std::string(kContext) +
+            ": start and end jd_tdb must be finite");
+    }
+    if (!(start_jd_tdb < end_jd_tdb)) {
+        return std::unexpected(
+            std::string(kContext) +
+            ": end jd_tdb must be after start");
+    }
+    if (end_jd_tdb - start_jd_tdb > 366.0) {
+        return std::unexpected(
+            std::string(kContext) +
+            ": window must be at most 366 days");
+    }
+    const std::size_t star_index =
+        static_cast<std::size_t>(star);
+    if (star_index >= kFixedStarTable.size()) {
+        return std::unexpected(
+            std::string(kContext) + ": invalid star");
+    }
+    if (!valid_latitude(location.latitude_deg) ||
+        !std::isfinite(location.longitude_deg)) {
+        return std::unexpected(
+            std::string(kContext) +
+            ": invalid geographic location");
+    }
+    if (!std::isfinite(options.sun_altitude_deg) ||
+        options.sun_altitude_deg <= -90.0 ||
+        options.sun_altitude_deg >= 90.0) {
+        return std::unexpected(
+            std::string(kContext) +
+            ": sun altitude must be finite and in "
+            "(-90, 90)");
+    }
+    RiseSetOptions rise_options;
+    if (options.star_altitude_deg) {
+        if (!std::isfinite(
+                *options.star_altitude_deg) ||
+            *options.star_altitude_deg <= -90.0 ||
+            *options.star_altitude_deg >= 90.0) {
+            return std::unexpected(
+                std::string(kContext) +
+                ": star altitude must be finite and in "
+                "(-90, 90)");
+        }
+        rise_options.rise_altitude_deg =
+            *options.star_altitude_deg;
+    }
+    std::vector<RiseSetEvent> rises;
+    std::vector<RiseSetEvent> sets;
+    double chunk_start = start_jd_tdb;
+    while (chunk_start < end_jd_tdb) {
+        const double chunk_end =
+            std::min(end_jd_tdb, chunk_start + 31.0);
+        const auto chunk =
+            fixed_star_rise_set_events(
+                provider, star, chunk_start,
+                chunk_end, location, rise_options);
+        if (!chunk) {
+            return std::unexpected(
+                std::string(kContext) + ": " +
+                chunk.error());
+        }
+        for (const auto& event : chunk->events) {
+            if (event.kind == RiseSetEventKind::Rise) {
+                rises.push_back(event);
+            } else if (event.kind ==
+                       RiseSetEventKind::Set) {
+                sets.push_back(event);
+            }
+        }
+        if (chunk_end >= end_jd_tdb) {
+            break;
+        }
+        chunk_start = chunk_end - 1.0;
+    }
+    const auto normalize_events =
+        [](std::vector<RiseSetEvent>& events) {
+            std::sort(
+                events.begin(), events.end(),
+                [](const RiseSetEvent& left,
+                   const RiseSetEvent& right) {
+                    return left.jd_tdb < right.jd_tdb;
+                });
+            std::vector<RiseSetEvent> unique;
+            unique.reserve(events.size());
+            for (const auto& event : events) {
+                if (unique.empty() ||
+                    std::abs(
+                        event.jd_tdb -
+                        unique.back().jd_tdb) > 1e-5) {
+                    unique.push_back(event);
+                }
+            }
+            events = std::move(unique);
+        };
+    normalize_events(rises);
+    normalize_events(sets);
+    std::vector<HeliacalSunSample> rise_samples;
+    rise_samples.reserve(rises.size());
+    for (const auto& event : rises) {
+        const auto sample = heliacal_sun_sample(
+            provider, event.jd_tdb, location);
+        if (!sample) {
+            return std::unexpected(sample.error());
+        }
+        rise_samples.push_back(*sample);
+    }
+    std::vector<HeliacalSunSample> set_samples;
+    set_samples.reserve(sets.size());
+    for (const auto& event : sets) {
+        const auto sample = heliacal_sun_sample(
+            provider, event.jd_tdb, location);
+        if (!sample) {
+            return std::unexpected(sample.error());
+        }
+        set_samples.push_back(*sample);
+    }
+    const auto visible =
+        [&](const HeliacalSunSample& sample,
+            bool morning) {
+            if (sample.altitude_deg >
+                options.sun_altitude_deg) {
+                return false;
+            }
+            return morning
+                       ? sample.hour_angle_deg < 0.0
+                       : sample.hour_angle_deg > 0.0;
+        };
+    std::vector<HeliacalEvent> events;
+    bool have_previous = false;
+    bool previous_visible = false;
+    for (std::size_t index = 0;
+         index < rises.size(); ++index) {
+        const bool current =
+            visible(rise_samples[index], true);
+        if (have_previous && !previous_visible &&
+            current) {
+            events.push_back(HeliacalEvent{
+                star,
+                HeliacalEventKind::HeliacalRising,
+                rises[index].jd_tdb,
+                rise_samples[index].altitude_deg,
+                rise_samples[index].hour_angle_deg,
+            });
+        }
+        previous_visible = current;
+        have_previous = true;
+    }
+    for (std::size_t index = 0;
+         index < sets.size(); ++index) {
+        const bool current =
+            visible(set_samples[index], false);
+        if (index + 1 < sets.size()) {
+            const bool next = visible(
+                set_samples[index + 1], false);
+            if (current && !next) {
+                events.push_back(HeliacalEvent{
+                    star,
+                    HeliacalEventKind::HeliacalSetting,
+                    sets[index].jd_tdb,
+                    set_samples[index].altitude_deg,
+                    set_samples[index].hour_angle_deg,
+                });
+            }
+        }
+    }
+    std::sort(
+        events.begin(), events.end(),
+        [](const HeliacalEvent& left,
+           const HeliacalEvent& right) {
+            return left.jd_tdb < right.jd_tdb;
+        });
+    HeliacalEventSet result;
+    result.star = star;
+    result.start_jd_tdb = start_jd_tdb;
+    result.end_jd_tdb = end_jd_tdb;
+    result.events = std::move(events);
+    return result;
+}
+
 }  // namespace qizheng::western
