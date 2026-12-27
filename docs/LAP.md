@@ -398,6 +398,10 @@ host 的 grant 提供：
 | `state.extended_dial90_list` | 扩展 90°盘 19 锚点位置（`锚点 黄经 N.NNN° 盘位 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.extended_dial90_contacts` | 扩展 90°盘硬相位接触（`锚点 相位名 锚点 分离 N.NNN° 容许 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.extended_dial90_midpoint_tree` | 扩展 90°盘中点树（`焦点 锚点/锚点 相位名 中点 N.NNN° 盘位 N.NNN° 分离 N.NNN° 容许 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.extended_folded_dial` | 扩展折叠盘摘要（`扩展 45°折叠盘 19 锚点 · N 接触 · M 图像 · 容许 1.000°`）；视图不可用时为空 |
+| `state.extended_folded_dial_list` | 扩展折叠盘 19 锚点位置（`锚点 黄经 N.NNN° 盘位 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.extended_folded_dial_contacts` | 扩展折叠盘数值精确角接触（`锚点 锚点 精确 N.NNN° 分离 N.NNN° 容许 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.extended_folded_dial_midpoint_tree` | 扩展折叠盘中点树（`焦点 锚点/锚点 精确 N.NNN° 中点 N.NNN° 盘位 N.NNN° 分离 N.NNN° 容许 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.zodiacal_releasing` | 黄道释放当前 L1..L4 周期（目标年龄、起运 lot 与起运星座、各层星座/年主/起止年/峰值与 LB 标记）；视图不可用时为空 |
 | `state.zodiacal_releasing_periods` | 黄道释放 12 个 L1 主周期表（“星座 年主 起–止 年”，以 ` · ` 连接）；视图不可用时为空 |
 | `state.decennials` | 希腊十年当前 L1..L4 周期（目标年龄、昼夜、起运主宰与规则、各层主宰/起止年）；视图不可用时为空 |
@@ -1185,6 +1189,20 @@ NodeModel::TrueNode)`，读取节点黄经与平移后的十曜、上升/中天�
 `复仇点 冥王星/必然点 刑相 中点 273.485° 盘位 3.485° 分离 89.497°
 容许 0.503°`）。只读；本命视图缺失或计算失败时为空；不改变页面、盘种
 或视觉。
+
+`state.extended_folded_dial` 对应应用扩展 45°/22.5° 折叠盘语义视图
+（应用以 45°盘运行）：以默认 `MidpointDialOptions`（`orb_deg=1.0`）调用
+`midpoint_dial_extended(chart, FortyFive, options)`，求 19 个扩展锚点盘位、
+数值精确角接触与按焦点分组的中点树，经 `extended_midpoint_anchor_name`
+生成文本。摘要如 `扩展 45°折叠盘 19 锚点 · 7 接触 · 135 图像 · 容许
+1.000°`；`state.extended_folded_dial_list` 为 19 条（首条 `太阳 黄经
+238.922° 盘位 13.922°`）；`state.extended_folded_dial_contacts` 为 7 条
+（首条 `太阳 天王星 精确 180.000° 分离 179.455° 容许 0.545°`）；
+`state.extended_folded_dial_midpoint_tree` 为 135 条（首条 `太阳 月亮/
+福点 精确 45.000° 中点 193.501° 盘位 13.501° 分离 45.421° 容许
+0.421°`，末条 `复仇点 冥王星/必然点 精确 90.000° 中点 273.485° 盘位
+3.485° 分离 89.497° 容许 0.503°`）。只读；本命视图缺失或计算失败时为
+空；不改变页面、盘种或视觉。
 
 `state.zodiacal_releasing` 对应应用黄道释放语义视图，由固定 211 年
 （一完整 L1 循环、默认 `max_level=2`、`year_days=360`、LB 对宫）调用

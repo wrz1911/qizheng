@@ -1201,7 +1201,8 @@ ctest --test-dir build-app --output-on-failure
   中点、速度或其他星体黄纬；不调用星历、不写入 `Chart`、不修改
   `midpoint_dial`、`dial90_extended`、`chart_midpoints_extended`、
   `midpoint_aspects_extended`、`hermetic_lots`、盘种、界面或 LAP；
-  桩与真实 DE440s 测试；见
+  应用扩展 45°/22.5°折叠盘视图与只读 LAP 语义状态由 ADR-0399 接入
+  （不改变视觉）；桩与真实 DE440s 测试；见
   [ADR-0248](docs/adr/0248-western-extended-folded-midpoint-dials.md)；
 - 已实现西洋 45°/22.5°折叠中点盘：新增 `MidpointDialKind`
   （`FortyFive`/`TwentyTwoPointFive`）、`MidpointDialOptions`、
@@ -2207,6 +2208,21 @@ ctest --test-dir build-app --output-on-failure
   截图；app 测试覆盖逐条/摘要文本、宽容许度、负容许度与上升黄经 NaN
   错误；真实 LAP 读取 19 锚点、5 接触、73 图像；见
   [ADR-0398](docs/adr/0398-app-extended-dial90-midpoint-tree-view-lap-state.md)；
+- 已实现应用扩展 45°/22.5°折叠盘视图及 LAP 语义状态：新增
+  `WesternExtendedFoldedDialViewModel` 与
+  `make_western_extended_folded_dial_view_model(chart, dial =
+  MidpointDialKind::FortyFive, options = {})`，以默认
+  `MidpointDialOptions`（1.0°）调用
+  `midpoint_dial_extended(chart, dial, options)`，经
+  `extended_midpoint_anchor_name` 生成 19 锚点盘位、数值精确角接触与
+  中点树图像文本；`WesternViewModel` 追加可选 `extended_folded_dial`，
+  主程序在本命视图初始与每次重建后以 45°盘填充；LAP 新增只读
+  `state.extended_folded_dial`、`state.extended_folded_dial_list`、
+  `state.extended_folded_dial_contacts` 与
+  `state.extended_folded_dial_midpoint_tree`；不改变页面、盘种、布局、
+  绘制或截图；app 测试覆盖逐条/摘要文本、22.5°盘、非法盘种、负容许度
+  与上升黄经 NaN 错误；真实 LAP 读取 19 锚点、7 接触、135 图像；见
+  [ADR-0399](docs/adr/0399-app-extended-folded-dial-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3778,8 +3794,9 @@ ctest --test-dir build-app --output-on-failure
 - 西洋扩展 45°/22.5°折叠盘已有独立领域 API（ADR-0248）：19 个扩展
   锚点的 45°/22.5° 盘面位置、盘面倍数数值接触与按焦点分组的中点树；
   复用 `MidpointDialKind` 与 `MidpointDialOptions`（默认 1.0°）；需要
-  `hermetic_lots` 的输入；尚未进入 `Chart`、相位表、盘面或 LAP；
-  不包含 360°/其他模数、对点独立相位或中点间相位；
+  `hermetic_lots` 的输入；应用扩展 45°/22.5°折叠盘视图与只读 LAP 语义
+  状态已由 ADR-0399 接入（不改变视觉）；尚未进入 `Chart`、相位表或
+  盘面；不包含 360°/其他模数、对点独立相位或中点间相位；
 - 西洋中点相位已有独立领域 API（ADR-0165、ADR-0211）：第三锚点对 66 个
   较短弧中点的五个主相位，默认 1.5° 且可覆盖；另有显式
   `include_opposite` 选项核对 opposite 对点独立相位，默认仍 direct-only；
@@ -4182,6 +4199,32 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用扩展 45°/22.5°折叠盘视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口第 21 域“中点”已有扩展 45°/22.5°折叠盘领域 API（ADR-0248）而未接入
+  应用视图或 LAP。本轮沿用只读语义接入做法：新增
+  `WesternExtendedFoldedDialViewModel` 与
+  `make_western_extended_folded_dial_view_model(chart, dial =
+  MidpointDialKind::FortyFive, options = {})`，以默认
+  `MidpointDialOptions`（`orb_deg=1.0`）调用
+  `midpoint_dial_extended(chart, dial, options)`，经
+  `extended_midpoint_anchor_name` 生成 19 锚点盘位、数值精确角接触与
+  中点树图像文本；`summary` 如 `扩展 45°折叠盘 19 锚点 · 7 接触 · 135
+  图像 · 容许 1.000°`（22.5°盘为 `扩展 22.5°折叠盘`）；`WesternViewModel`
+  追加可选 `extended_folded_dial`，`main.cpp` 在本命视图初始与每次重建后
+  以 45°盘填充；LAP 新增只读 `state.extended_folded_dial`、
+  `state.extended_folded_dial_list`、`state.extended_folded_dial_contacts`
+  与 `state.extended_folded_dial_midpoint_tree`；不改页面、盘种或布局。
+  验证：app 测试独立调用 `midpoint_dial_extended(chart, FortyFive)`，按
+  `extended_midpoint_anchor_name` 与三位小数逐条拼期望，核对 `entries`、
+  `entries_text`、`contacts`、`contacts_text`、`midpoint_tree`、
+  `midpoint_tree_text` 与 `summary`；另以 `TwentyTwoPointFive` 核对
+  `扩展 22.5°折叠盘` 摘要与 19 条锚点，并核对非法盘种、负容许度与上升
+  黄经 NaN 错误；真实 LAP 读取 `state.extended_folded_dial`（`扩展
+  45°折叠盘 19 锚点 · 7 接触 · 135 图像 · 容许 1.000°`）、19 条锚点、
+  7 条接触与 135 条中点树（首条 `太阳 月亮/福点 精确 45.000° 中点
+  193.501° 盘位 13.501° 分离 45.421° 容许 0.421°`），启动到读取约
+  8.19 秒。见
+  [ADR-0399](docs/adr/0399-app-extended-folded-dial-view-lap-state.md)。
 - **应用扩展 90°盘与中点树视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口第 21 域“中点”已有扩展 90°盘与中点树领域 API（ADR-0247）而未接入
   应用视图或 LAP。本轮沿用只读语义接入做法：新增

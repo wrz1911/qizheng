@@ -1155,6 +1155,26 @@ struct WesternExtendedDial90ViewModel {
     std::string midpoint_tree_text;
 };
 
+/// 应用扩展 45°/22.5° 折叠盘与中点树（19 个扩展锚点）语义视图。
+///
+/// `summary` 含盘名、锚点数、接触数、中点树图像数与容许度，如
+/// `扩展 45°折叠盘 19 锚点 · 0 接触 · 0 图像 · 容许 1.000°`（22.5°盘为
+/// `扩展 22.5°折叠盘`）；`entries` 按 `ExtendedMidpointAnchor` 枚举序
+/// 保存每条 `太阳 黄经 238.922° 盘位 13.922°`；`contacts` 保存每条
+/// `太阳 天王星 精确 180.000° 分离 179.455° 容许 0.545°`（数值精确角）；
+/// `midpoint_tree` 保存每条 `太阳 水星/天王星 精确 90.000° 中点
+/// 148.476° 盘位 13.476° 分离 90.446° 容许 0.446°`；三组文本各自以
+/// ` · ` 连接。
+struct WesternExtendedFoldedDialViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+    std::vector<std::string> contacts;
+    std::string contacts_text;
+    std::vector<std::string> midpoint_tree;
+    std::string midpoint_tree_text;
+};
+
 /// 应用黄道释放语义视图中的一级周期（从 L1 到最深命中层）。
 struct WesternZodiacalReleasingLevel {
     std::uint8_t level = 1;
@@ -1499,6 +1519,9 @@ struct WesternViewModel {
     /// 扩展 90°盘与中点树语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternExtendedDial90ViewModel>
         extended_dial90;
+    /// 扩展 45°/22.5° 折叠盘与中点树语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternExtendedFoldedDialViewModel>
+        extended_folded_dial;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -2528,6 +2551,26 @@ make_western_folded_dial_view_model(
 make_western_extended_dial90_view_model(
     const western::Chart& chart,
     const western::Dial90Options& options = {});
+
+/// 由已建西洋盘与折叠盘选项构建扩展 45°/22.5° 折叠盘与中点树语义视图。
+///
+/// 以 `dial`（默认 `FortyFive`，可显式传 `TwentyTwoPointFive`）与
+/// `options`（默认 `MidpointDialOptions{}`：`orb_deg=1.0`）调用
+/// `midpoint_dial_extended(chart, dial, options)`，求 19 个扩展锚点的
+/// 盘位、数值精确角接触与按焦点分组的中点树，经
+/// `extended_midpoint_anchor_name` 生成文本；`summary` 含盘名、锚点数、
+/// 接触数、图像数与容许度；`entries` 保存黄经与盘位文本；`contacts` 保存
+/// 接触数值文本（不使用相位名）；`midpoint_tree` 保存焦点对中点对的图像
+/// 文本；计算失败时返回带 `extended folded dial view` 上下文的错误。需要
+/// `hermetic_lots` 的全部输入前提；不调用星历、不修改 `Chart`、不改变
+/// 界面视觉或既有视图字段；不含 12 锚点折叠盘、90°盘或页面。
+[[nodiscard]] std::expected<WesternExtendedFoldedDialViewModel,
+                             std::string>
+make_western_extended_folded_dial_view_model(
+    const western::Chart& chart,
+    western::MidpointDialKind dial =
+        western::MidpointDialKind::FortyFive,
+    const western::MidpointDialOptions& options = {});
 
 /// 由星历 provider 与已建本命盘构建龙首盘语义视图。
 ///

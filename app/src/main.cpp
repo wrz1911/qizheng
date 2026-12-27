@@ -2798,6 +2798,36 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->extended_dial90
                               ->midpoint_tree_text
                         : std::string{}));
+    add_state("state.extended_folded_dial", "扩展折叠盘",
+              store(views.western != nullptr &&
+                            views.western->extended_folded_dial
+                        ? views.western
+                              ->extended_folded_dial->summary
+                        : std::string{}));
+    add_state("state.extended_folded_dial_list",
+              "扩展折叠盘锚点位置",
+              store(views.western != nullptr &&
+                            views.western->extended_folded_dial
+                        ? views.western
+                              ->extended_folded_dial
+                              ->entries_text
+                        : std::string{}));
+    add_state("state.extended_folded_dial_contacts",
+              "扩展折叠盘接触",
+              store(views.western != nullptr &&
+                            views.western->extended_folded_dial
+                        ? views.western
+                              ->extended_folded_dial
+                              ->contacts_text
+                        : std::string{}));
+    add_state("state.extended_folded_dial_midpoint_tree",
+              "扩展折叠盘中点树",
+              store(views.western != nullptr &&
+                            views.western->extended_folded_dial
+                        ? views.western
+                              ->extended_folded_dial
+                              ->midpoint_tree_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -4814,6 +4844,21 @@ int main(int argc, char** argv) {
             western_result->extended_dial90 =
                 std::move(*extended_dial90_view);
         }
+        const auto extended_folded_dial_view =
+            qizheng::app::
+                make_western_extended_folded_dial_view_model(
+                    western_result->chart);
+        if (!extended_folded_dial_view) {
+            std::fprintf(
+                stderr,
+                "扩展折叠盘视图失败: %s\n",
+                extended_folded_dial_view
+                    .error().c_str());
+        } else {
+            western_result->extended_folded_dial =
+                std::move(
+                    *extended_folded_dial_view);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -6217,6 +6262,21 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->extended_dial90 =
                     std::move(*extended_dial90_view);
+            }
+            const auto extended_folded_dial_view =
+                qizheng::app::
+                    make_western_extended_folded_dial_view_model(
+                        next_western_result->chart);
+            if (!extended_folded_dial_view) {
+                std::fprintf(
+                    stderr,
+                    "扩展折叠盘视图失败: %s\n",
+                    extended_folded_dial_view
+                        .error().c_str());
+            } else {
+                next_western_result->extended_folded_dial =
+                    std::move(
+                        *extended_folded_dial_view);
             }
             const auto fixed_stars =
                 qizheng::app::

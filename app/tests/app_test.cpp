@@ -11140,6 +11140,242 @@ int main() {
         }
     }
     {
+        const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::midpoint_dial_extended(
+                chart,
+                qizheng::western::MidpointDialKind::
+                    FortyFive);
+        const auto view =
+            qizheng::app::
+                make_western_extended_folded_dial_view_model(
+                    chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        const auto join_text =
+            [](const std::vector<std::string>& items) {
+                std::string text;
+                for (std::size_t index = 0;
+                     index < items.size(); ++index) {
+                    if (index != 0) {
+                        text += " · ";
+                    }
+                    text += items[index];
+                }
+                return text;
+            };
+        if (!set || !view) {
+            std::fprintf(
+                stderr,
+                "extended folded dial view: %s\n",
+                !view ? view.error().c_str()
+                      : set.error().c_str());
+            ++failures;
+        } else {
+            std::vector<std::string> expected_entries;
+            for (const auto& item : set->points) {
+                std::string text{
+                    qizheng::western::
+                        extended_midpoint_anchor_name(
+                            item.point)};
+                text += " 黄经 " +
+                        fixed3(item.longitude_deg) +
+                        "° 盘位 " +
+                        fixed3(item.dial_position_deg) +
+                        "°";
+                expected_entries.push_back(
+                    std::move(text));
+            }
+            if (view->entries != expected_entries) {
+                std::puts(
+                    "extended folded dial entries mismatch");
+                ++failures;
+            }
+            if (view->entries_text !=
+                join_text(expected_entries)) {
+                std::puts(
+                    "extended folded dial entries join mismatch");
+                ++failures;
+            }
+            if (view->entries.size() != 19) {
+                std::puts(
+                    "extended folded dial entry count mismatch");
+                ++failures;
+            }
+            std::vector<std::string> expected_contacts;
+            for (const auto& item : set->contacts) {
+                std::string text{
+                    qizheng::western::
+                        extended_midpoint_anchor_name(
+                            item.first)};
+                text += ' ';
+                text += qizheng::western::
+                    extended_midpoint_anchor_name(
+                        item.second);
+                text += " 精确 " +
+                        fixed3(item.exact_angle_deg) +
+                        "° 分离 " +
+                        fixed3(item.separation_deg) +
+                        "° 容许 " +
+                        fixed3(item.orb_deg) + "°";
+                expected_contacts.push_back(
+                    std::move(text));
+            }
+            if (view->contacts != expected_contacts) {
+                std::puts(
+                    "extended folded dial contacts mismatch");
+                ++failures;
+            }
+            if (view->contacts_text !=
+                join_text(expected_contacts)) {
+                std::puts(
+                    "extended folded dial contacts join mismatch");
+                ++failures;
+            }
+            std::vector<std::string> expected_tree;
+            for (const auto& entry :
+                 set->midpoint_tree) {
+                for (const auto& picture :
+                     entry.pictures) {
+                    std::string text{
+                        qizheng::western::
+                            extended_midpoint_anchor_name(
+                                picture.focus)};
+                    text += ' ';
+                    text += qizheng::western::
+                        extended_midpoint_anchor_name(
+                            picture.first);
+                    text += '/';
+                    text += qizheng::western::
+                        extended_midpoint_anchor_name(
+                            picture.second);
+                    text += " 精确 " +
+                            fixed3(
+                                picture.exact_angle_deg) +
+                            "° 中点 " +
+                            fixed3(
+                                picture
+                                    .midpoint_longitude_deg) +
+                            "° 盘位 " +
+                            fixed3(
+                                picture
+                                    .midpoint_dial_position_deg) +
+                            "° 分离 " +
+                            fixed3(
+                                picture.separation_deg) +
+                            "° 容许 " +
+                            fixed3(picture.orb_deg) +
+                            "°";
+                    expected_tree.push_back(
+                        std::move(text));
+                }
+            }
+            if (view->midpoint_tree !=
+                expected_tree) {
+                std::puts(
+                    "extended folded dial midpoint tree mismatch");
+                ++failures;
+            }
+            if (view->midpoint_tree_text !=
+                join_text(expected_tree)) {
+                std::puts(
+                    "extended folded dial midpoint tree join mismatch");
+                ++failures;
+            }
+            if (view->summary !=
+                "扩展 45°折叠盘 19 锚点 · " +
+                    std::to_string(
+                        set->contacts.size()) +
+                    " 接触 · " +
+                    std::to_string(
+                        expected_tree.size()) +
+                    " 图像 · 容许 " +
+                    fixed3(set->allowed_orb_deg) +
+                    "°") {
+                std::puts(
+                    "extended folded dial summary mismatch");
+                ++failures;
+            }
+        }
+        const auto half_set =
+            qizheng::western::midpoint_dial_extended(
+                chart,
+                qizheng::western::MidpointDialKind::
+                    TwentyTwoPointFive);
+        const auto half_view =
+            qizheng::app::
+                make_western_extended_folded_dial_view_model(
+                    chart,
+                    qizheng::western::MidpointDialKind::
+                        TwentyTwoPointFive);
+        if (!half_set || !half_view) {
+            std::fprintf(
+                stderr,
+                "half extended folded dial view: %s\n",
+                !half_view
+                    ? half_view.error().c_str()
+                    : half_set.error().c_str());
+            ++failures;
+        } else {
+            std::size_t half_tree = 0;
+            for (const auto& entry :
+                 half_set->midpoint_tree) {
+                half_tree += entry.pictures.size();
+            }
+            if (half_view->entries.size() != 19 ||
+                half_view->summary !=
+                    "扩展 22.5°折叠盘 19 锚点 · " +
+                        std::to_string(
+                            half_set->contacts.size()) +
+                        " 接触 · " +
+                        std::to_string(half_tree) +
+                        " 图像 · 容许 " +
+                        fixed3(
+                            half_set->allowed_orb_deg) +
+                        "°") {
+                std::puts(
+                    "half extended folded dial check failed");
+                ++failures;
+            }
+        }
+        if (qizheng::app::
+                make_western_extended_folded_dial_view_model(
+                    chart,
+                    static_cast<
+                        qizheng::western::MidpointDialKind>(
+                        99))) {
+            std::puts(
+                "extended folded dial view accepted invalid dial kind");
+            ++failures;
+        }
+        qizheng::western::MidpointDialOptions bad_orb;
+        bad_orb.orb_deg = -1.0;
+        if (qizheng::app::
+                make_western_extended_folded_dial_view_model(
+                    chart,
+                    qizheng::western::MidpointDialKind::
+                        FortyFive,
+                    bad_orb)) {
+            std::puts(
+                "extended folded dial view accepted negative orb");
+            ++failures;
+        }
+        auto bad_chart = chart;
+        bad_chart.angles.ascendant_deg =
+            std::nan("");
+        if (qizheng::app::
+                make_western_extended_folded_dial_view_model(
+                    bad_chart)) {
+            std::puts(
+                "extended folded dial view accepted non-finite ascendant");
+            ++failures;
+        }
+    }
+    {
         const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
         const qizheng::app::PageViewport viewport =
             qizheng::app::fit_page_viewport(area.width, area.height);
