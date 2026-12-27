@@ -5280,6 +5280,129 @@ classical_dignities(const Chart& chart,
     return result;
 }
 
+std::expected<ExtendedMidpointAspectSet, std::string>
+midpoint_aspects_extended(
+    const Chart& chart,
+    const MidpointAspectOptions& options) {
+    if (!std::isfinite(options.orb_deg) ||
+        options.orb_deg < 0.0) {
+        return std::unexpected(
+            "extended midpoint aspect orb must be finite "
+            "and non-negative");
+    }
+    constexpr std::size_t kAnchorCount =
+        kExtendedMidpointAnchorCount;
+    std::array<double, kAnchorCount> longitudes{};
+    for (std::size_t index = 0; index < kBodyCount;
+         ++index) {
+        const BodyPosition* position =
+            find_chart_body(chart, kBodyOrder[index]);
+        if (position == nullptr) {
+            return std::unexpected(
+                "extended midpoint aspects require all ten "
+                "body positions");
+        }
+        if (!std::isfinite(
+                position->ecliptic.longitude_deg)) {
+            return std::unexpected(
+                "extended midpoint aspects require finite "
+                "body longitudes");
+        }
+        longitudes[index] =
+            position->ecliptic.longitude_deg;
+    }
+    if (!std::isfinite(chart.angles.ascendant_deg) ||
+        !std::isfinite(chart.angles.midheaven_deg)) {
+        return std::unexpected(
+            "extended midpoint aspects require finite "
+            "ascendant and midheaven");
+    }
+    longitudes[kBodyCount] =
+        chart.angles.ascendant_deg;
+    longitudes[kBodyCount + 1] =
+        chart.angles.midheaven_deg;
+    const auto lots = hermetic_lots(chart);
+    if (!lots) {
+        return std::unexpected(lots.error());
+    }
+    for (std::size_t index = 0; index < 7; ++index) {
+        const double longitude =
+            lots->positions[index].longitude_deg;
+        if (!std::isfinite(longitude)) {
+            return std::unexpected(
+                "extended midpoint aspects require finite "
+                "hermetic lot longitudes");
+        }
+        longitudes[kBodyCount + 2 + index] =
+            longitude;
+    }
+
+    AspectOrbs orbs;
+    orbs.conjunction_deg = options.orb_deg;
+    orbs.sextile_deg = options.orb_deg;
+    orbs.square_deg = options.orb_deg;
+    orbs.trine_deg = options.orb_deg;
+    orbs.opposition_deg = options.orb_deg;
+
+    ExtendedMidpointAspectSet result;
+    result.allowed_orb_deg = options.orb_deg;
+    result.include_opposite = options.include_opposite;
+    for (std::size_t first = 0;
+         first < kAnchorCount; ++first) {
+        for (std::size_t second = first + 1;
+             second < kAnchorCount; ++second) {
+            const double midpoint =
+                shorter_arc_midpoint_deg(
+                    longitudes[first],
+                    longitudes[second]);
+            for (std::size_t trigger = 0;
+                 trigger < kAnchorCount; ++trigger) {
+                if (trigger == first ||
+                    trigger == second) {
+                    continue;
+                }
+                const auto append_aspect =
+                    [&](double pole_longitude,
+                        MidpointPole pole) {
+                    const auto match = match_aspect(
+                        longitudes[trigger],
+                        pole_longitude, orbs);
+                    if (!match) {
+                        return;
+                    }
+                    result.aspects.push_back(
+                        ExtendedMidpointAspect{
+                            static_cast<
+                                ExtendedMidpointAnchor>(
+                                first),
+                            static_cast<
+                                ExtendedMidpointAnchor>(
+                                second),
+                            static_cast<
+                                ExtendedMidpointAnchor>(
+                                trigger),
+                            match->kind,
+                            pole_longitude,
+                            match->exact_angle_deg,
+                            match->separation_deg,
+                            match->orb_deg,
+                            pole,
+                        });
+                };
+                append_aspect(midpoint,
+                              MidpointPole::Direct);
+                if (options.include_opposite) {
+                    append_aspect(
+                        normalize_degrees(
+                            midpoint + 180.0),
+                        MidpointPole::Opposite);
+                }
+            }
+        }
+    }
+    return result;
+}
+
 namespace {
 
 constexpr std::array<double, 8> kVocAspectTargets = {

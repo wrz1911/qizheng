@@ -94,3 +94,10 @@
 - 本仓库按既有公开规则与自身 `Chart` 独立计算，不复制任何软件代码、
   数据表、字符串表或资源；不包含其他阿拉伯点、交点、虚点或中点
   相位搜索。
+
+## 后续
+
+- 扩展中点相位由
+  [ADR-0246](0246-western-extended-midpoint-aspects.md) 的
+  `midpoint_aspects_extended` 提供；本 ADR 的 19 锚点 171 对位置表与
+  名称函数不变。

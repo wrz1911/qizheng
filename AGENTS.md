@@ -880,6 +880,19 @@ ctest --test-dir build-app --output-on-failure
   `chart_midpoints`、`hermetic_lots`、组合中点盘、盘种、界面或 LAP；
   桩与真实 DE440s 测试；见
   [ADR-0245](docs/adr/0245-western-extended-midpoints-with-hermetic-lots.md)；
+- 已实现扩展中点相位：新增 `ExtendedMidpointAspect`、
+  `ExtendedMidpointAspectSet` 与 `midpoint_aspects_extended(chart,
+  options)`；复用 `MidpointAspectOptions` 与 `MidpointPole`；锚点为
+  19 个扩展锚点（十曜、上升、中天与七赫尔墨斯点），按 `first < second`
+  枚举 171 个中点，对除组成锚点外的 17 个扩展锚点检查五主相位；direct
+  用较短弧中点，`include_opposite` 可选 direct/opposite；默认容许度
+  1.5° 可覆盖；每个中点/触发锚点对取误差最小的一条；结果按中点对、
+  触发锚点、direct 后 opposite 排序；需要十曜、上升/中天有限与
+  `hermetic_lots` 的全部输入，错误原样传播；不要求宫头覆盖全部 171 个
+  中点；不调用星历、不写入 `Chart`、不修改 `midpoint_aspects`、
+  `chart_midpoints_extended`、`hermetic_lots`、组合中点盘、盘种、界面
+  或 LAP；桩与真实 DE440s 测试；见
+  [ADR-0246](docs/adr/0246-western-extended-midpoint-aspects.md)；
 - 已实现西洋中点相位领域：新增 `MidpointAspectOptions`、
   `MidpointAspect`、`MidpointAspectSet` 与 `midpoint_aspects`；以
   12 锚点组成的 66 个较短弧中点为被相位点，检查组成锚点外的第三锚点，
@@ -1644,6 +1657,12 @@ ctest --test-dir build-app --output-on-failure
   沿用较短弧中点与对点规则；需要 `hermetic_lots` 的输入；尚未接入
   `Chart`、相位、盘面或 LAP；不包含其他阿拉伯点、交点、虚点或中点相位
   搜索；
+- 西洋扩展中点相位已有独立领域 API（ADR-0246）：以 19 个扩展锚点的
+  171 个中点为被相位点，触发点为除组成锚点外的 17 个扩展锚点；五主
+  相位共用 `orb_deg`（默认 1.5°），`include_opposite` 可选
+  direct/opposite；需要 `hermetic_lots` 的输入；尚未接入 `Chart`、相位
+  表、盘面或 LAP；不包含中点间相位、宫头触发、次相位、按极向/星体
+  设置容许度、入相/出相或相位搜索；
 - 西洋中点相位已有独立领域 API（ADR-0165、ADR-0211）：第三锚点对 66 个
   较短弧中点的五个主相位，默认 1.5° 且可覆盖；另有显式
   `include_opposite` 选项核对 opposite 对点独立相位，默认仍 direct-only；
@@ -1911,6 +1930,19 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋扩展中点相位（2026-12-27，已实现）**：
+  ADR-0245 已提供 19 锚点 171 对扩展中点表，但只算位置；中点相位仍只
+  覆盖 12 锚点的 66 个中点。本轮新增 `ExtendedMidpointAspect`、
+  `ExtendedMidpointAspectSet` 与 `midpoint_aspects_extended`，复用
+  `MidpointAspectOptions` 与 `MidpointPole`；以 19 个扩展锚点的 171 个
+  中点为被相位点，触发点取除组成锚点外的 17 个扩展锚点，检查五主
+  相位，direct 用较短弧中点、`include_opposite` 可选对点；需要
+  `hermetic_lots` 的全部输入；不修改 `midpoint_aspects`、
+  `chart_midpoints_extended`、`hermetic_lots`、`Chart` 或盘种/界面/LAP。
+  桩与真实 DE440s 测试。三套构建零警告、CTest（18/18、19/19、19/19）
+  与应用 LAP 启动/输入面板冒烟通过；此前 29 条临时 LAP 脚本在重启后
+  已被清理，本轮未逐条重跑；本轮未改动应用代码，界面与截图未改动；
+  本地 Markdown 链接无缺失。
 - **西洋含七赫尔墨斯点的扩展中点表（2026-12-27，已实现）**：
   ADR-0160 的中点表覆盖十曜、上升与中天共 12 个锚点的 66 对，仍缺
   更多锚点；项目已有 ADR-0159 的 `hermetic_lots` 七点。本轮新增
@@ -6467,4 +6499,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0243](docs/adr/0243-western-medieval-profection-lot-aspects.md)
 - [ADR-0244](docs/adr/0244-western-medieval-profection-hermetic-lot-aspects.md)
 - [ADR-0245](docs/adr/0245-western-extended-midpoints-with-hermetic-lots.md)
+- [ADR-0246](docs/adr/0246-western-extended-midpoint-aspects.md)
 - [NOTICE.md](NOTICE.md)

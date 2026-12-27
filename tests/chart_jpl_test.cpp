@@ -6204,6 +6204,289 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::AspectKind;
+                    using qizheng::western::MidpointAspectOptions;
+                    using qizheng::western::MidpointPole;
+                    const auto lots =
+                        qizheng::western::hermetic_lots(*natal);
+                    const auto actual =
+                        qizheng::western::
+                            midpoint_aspects_extended(*natal);
+                    if (!lots || !actual) {
+                        std::fprintf(
+                            stderr,
+                            "western extended midpoint aspects: "
+                            "%s\n",
+                            lots ? actual.error().c_str()
+                                 : lots.error().c_str());
+                        ++failures;
+                    } else {
+                        std::array<
+                            double,
+                            qizheng::western::
+                                kExtendedMidpointAnchorCount>
+                            anchors{};
+                        for (std::size_t index = 0;
+                             index < qizheng::western::kBodyCount;
+                             ++index) {
+                            const qizheng::western::BodyPosition*
+                                position = nullptr;
+                            for (const auto& body : natal->bodies) {
+                                if (body.body ==
+                                    qizheng::western::
+                                        kBodyOrder[index]) {
+                                    position = &body;
+                                    break;
+                                }
+                            }
+                            if (position == nullptr) {
+                                std::puts(
+                                    "western extended midpoint "
+                                    "aspects missing body");
+                                ++failures;
+                                break;
+                            }
+                            anchors[index] =
+                                position->ecliptic.longitude_deg;
+                        }
+                        anchors[10] = natal->angles.ascendant_deg;
+                        anchors[11] = natal->angles.midheaven_deg;
+                        for (std::size_t index = 0; index < 7;
+                             ++index) {
+                            anchors[12 + index] =
+                                lots->positions[index]
+                                    .longitude_deg;
+                        }
+                        struct Expected {
+                            std::size_t first;
+                            std::size_t second;
+                            std::size_t trigger;
+                            qizheng::western::AspectKind kind;
+                            double midpoint_longitude;
+                            double exact_angle;
+                            double separation;
+                            double orb;
+                            qizheng::western::MidpointPole pole;
+                        };
+                        constexpr std::array<
+                            std::pair<
+                                qizheng::western::AspectKind,
+                                double>,
+                            5>
+                            kMainAspects = {{
+                                {qizheng::western::AspectKind::
+                                     Conjunction,
+                                 0.0},
+                                {qizheng::western::AspectKind::
+                                     Sextile,
+                                 60.0},
+                                {qizheng::western::AspectKind::
+                                     Square,
+                                 90.0},
+                                {qizheng::western::AspectKind::
+                                     Trine,
+                                 120.0},
+                                {qizheng::western::AspectKind::
+                                     Opposition,
+                                 180.0},
+                            }};
+                        const auto expected_for =
+                            [&](bool include_opposite) {
+                                std::vector<Expected> expected;
+                                const auto append =
+                                    [&](std::size_t first,
+                                        std::size_t second,
+                                        std::size_t trigger,
+                                        double pole_longitude,
+                                        qizheng::western::MidpointPole
+                                            pole) {
+                                        const double separation =
+                                            std::abs(
+                                                std::remainder(
+                                                    anchors[trigger] -
+                                                        pole_longitude,
+                                                    360.0));
+                                        bool found = false;
+                                        qizheng::western::AspectKind
+                                            best_kind = {};
+                                        double best_exact = 0.0;
+                                        double best_orb = 0.0;
+                                        for (const auto&
+                                             [kind, exact] :
+                                             kMainAspects) {
+                                            const double orb =
+                                                std::abs(
+                                                    separation - exact);
+                                            if (orb <= 1.5 &&
+                                                (!found ||
+                                                 orb < best_orb)) {
+                                                best_kind = kind;
+                                                best_exact = exact;
+                                                best_orb = orb;
+                                                found = true;
+                                            }
+                                        }
+                                        if (!found) {
+                                            return;
+                                        }
+                                        expected.push_back(Expected{
+                                            first, second, trigger,
+                                            best_kind, pole_longitude,
+                                            best_exact, separation,
+                                            best_orb, pole});
+                                    };
+                                for (std::size_t first = 0;
+                                     first <
+                                     qizheng::western::
+                                         kExtendedMidpointAnchorCount;
+                                     ++first) {
+                                    for (std::size_t second =
+                                             first + 1;
+                                         second <
+                                         qizheng::western::
+                                             kExtendedMidpointAnchorCount;
+                                         ++second) {
+                                        const double a =
+                                            normalize_degrees(
+                                                anchors[first]);
+                                        const double b =
+                                            normalize_degrees(
+                                                anchors[second]);
+                                        double midpoint =
+                                            0.5 * (a + b);
+                                        if (std::abs(a - b) >
+                                            180.0) {
+                                            midpoint -= 180.0;
+                                        }
+                                        midpoint =
+                                            normalize_degrees(
+                                                midpoint);
+                                        for (std::size_t trigger = 0;
+                                             trigger <
+                                             qizheng::western::
+                                                 kExtendedMidpointAnchorCount;
+                                             ++trigger) {
+                                            if (trigger == first ||
+                                                trigger == second) {
+                                                continue;
+                                            }
+                                            append(first, second,
+                                                   trigger, midpoint,
+                                                   MidpointPole::Direct);
+                                            if (include_opposite) {
+                                                append(
+                                                    first, second,
+                                                    trigger,
+                                                    normalize_degrees(
+                                                        midpoint +
+                                                        180.0),
+                                                    MidpointPole::
+                                                        Opposite);
+                                            }
+                                        }
+                                    }
+                                }
+                                return expected;
+                            };
+                        const auto compare =
+                            [&](const char* label,
+                                const std::vector<Expected>&
+                                    expected,
+                                const qizheng::western::
+                                    ExtendedMidpointAspectSet&
+                                        set) {
+                                if (set.allowed_orb_deg != 1.5 ||
+                                    expected.size() !=
+                                        set.aspects.size()) {
+                                    std::fprintf(
+                                        stderr,
+                                        "western extended midpoint "
+                                        "aspects %s count mismatch\n",
+                                        label);
+                                    ++failures;
+                                    return;
+                                }
+                                for (std::size_t index = 0;
+                                     index < expected.size();
+                                     ++index) {
+                                    const auto& want =
+                                        expected[index];
+                                    const auto& got =
+                                        set.aspects[index];
+                                    if (static_cast<std::size_t>(
+                                            got.first) !=
+                                            want.first ||
+                                        static_cast<std::size_t>(
+                                            got.second) !=
+                                            want.second ||
+                                        static_cast<std::size_t>(
+                                            got.trigger) !=
+                                            want.trigger ||
+                                        got.kind != want.kind ||
+                                        got.pole != want.pole ||
+                                        !near(
+                                            std::remainder(
+                                                got
+                                                        .midpoint_longitude_deg -
+                                                    want
+                                                        .midpoint_longitude,
+                                                360.0),
+                                            0.0, 1e-9) ||
+                                        !near(
+                                            got.exact_angle_deg,
+                                            want.exact_angle,
+                                            1e-9) ||
+                                        !near(
+                                            got.separation_deg,
+                                            want.separation,
+                                            1e-9) ||
+                                        !near(got.orb_deg,
+                                              want.orb, 1e-9)) {
+                                        std::fprintf(
+                                            stderr,
+                                            "western extended midpoint "
+                                            "aspects %s field mismatch "
+                                            "at %zu\n",
+                                            label, index);
+                                        ++failures;
+                                        break;
+                                    }
+                                }
+                            };
+                        compare("direct", expected_for(false),
+                                *actual);
+                        if (actual->include_opposite ||
+                            actual->aspects.empty()) {
+                            std::puts(
+                                "western extended midpoint "
+                                "aspects default options mismatch");
+                            ++failures;
+                        }
+                        MidpointAspectOptions opposite_options;
+                        opposite_options.include_opposite = true;
+                        const auto with_opposite =
+                            qizheng::western::
+                                midpoint_aspects_extended(
+                                    *natal,
+                                    opposite_options);
+                        if (!with_opposite ||
+                            !with_opposite->include_opposite) {
+                            std::fprintf(
+                                stderr,
+                                "western extended midpoint aspects "
+                                "opposite: %s\n",
+                                with_opposite
+                                    ? "flag mismatch"
+                                    : with_opposite.error().c_str());
+                            ++failures;
+                        } else {
+                            compare("opposite",
+                                    expected_for(true),
+                                    *with_opposite);
+                        }
+                    }
+                }
+                {
                     const auto firdaria =
                         qizheng::western::firdaria_periods(
                             *natal);

@@ -101,3 +101,9 @@ direct 六合相对 opposite 拱相、direct 刑相对 opposite 刑相。由于�
 本 ADR 只使用公开中点/对点概念与本仓库既有点几何、匹配引擎。没有引入
 新的星历、数据表、依赖或页面；不声称与任何商业软件的“中点相位”
 结果数量、对点去重、容许度或界面一致。
+
+## 后续
+
+- 扩展锚点的中点相位由
+  [ADR-0246](0246-western-extended-midpoint-aspects.md) 的
+  `midpoint_aspects_extended` 提供；本 ADR 的 12 锚点结果不变。

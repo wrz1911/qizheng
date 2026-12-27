@@ -571,6 +571,51 @@ struct MidpointAspectSet {
 midpoint_aspects(const Chart& chart,
                  const MidpointAspectOptions& options = {});
 
+/// 一条“扩展第三锚点对扩展中点的相位”；字段含义同 `MidpointAspect`，
+/// 但 `first`/`second`/`trigger` 使用 `ExtendedMidpointAnchor`。
+struct ExtendedMidpointAspect {
+    ExtendedMidpointAnchor first =
+        ExtendedMidpointAnchor::Sun;
+    ExtendedMidpointAnchor second =
+        ExtendedMidpointAnchor::Moon;
+    ExtendedMidpointAnchor trigger =
+        ExtendedMidpointAnchor::Mercury;
+    AspectKind kind = AspectKind::Conjunction;
+    double midpoint_longitude_deg = 0.0;
+    double exact_angle_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+    MidpointPole pole = MidpointPole::Direct;
+};
+
+/// 扩展中点相位结果；`aspects` 按扩展中点锚点对顺序、再按触发锚点顺序
+/// 排列，同一触发锚点下 direct 在 opposite 之前。
+struct ExtendedMidpointAspectSet {
+    double allowed_orb_deg = 1.5;
+    std::vector<ExtendedMidpointAspect> aspects;
+    bool include_opposite = false;
+};
+
+/// 求 19 个扩展锚点所成 171 个独立中点对第三锚点的五个主相位。
+///
+/// 锚点为十曜、上升、中天与 `hermetic_lots` 的七个点；对每个
+/// `first < second` 的中点，检查除组成锚点外的十七个锚点，以较短弧中点
+/// 为被相位点，按 `options.orb_deg` 匹配合/六合/刑/拱/冲五项主相位。
+/// `options.include_opposite=true` 时，对同一触发锚点另行检查对点，结果
+/// 依次记录 direct 与 opposite；默认 false 时只产生 direct 相位。
+/// 需要十曜、上升/中天黄经有限，并满足 `hermetic_lots` 的全部输入要求
+/// （七古典行星、上升、宫头覆盖七点、地球定向、真黄赤交角与地点）；
+/// `hermetic_lots` 的错误原样传播；不要求速度、黄纬（太阳黄纬由
+/// `hermetic_lots` 要求）或相位表；不要求宫头覆盖全部扩展中点。本函数
+/// 不调用星历，不计算中点与中点之间的相位、宫头触发或次相位，不写入
+/// `Chart`，也不修改既有 `midpoint_aspects`、`chart_midpoints_extended`、
+/// 盘种或界面。见
+/// [ADR-0246](../../docs/adr/0246-western-extended-midpoint-aspects.md)。
+[[nodiscard]] std::expected<ExtendedMidpointAspectSet, std::string>
+midpoint_aspects_extended(
+    const Chart& chart,
+    const MidpointAspectOptions& options = {});
+
 /// 90° 盘选项；`orb_deg` 是盘上合相（即黄道合/刑/冲）的容许度，默认
 /// 1.0°。
 struct Dial90Options {
