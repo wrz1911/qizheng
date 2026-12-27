@@ -3100,6 +3100,100 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        qizheng::western::FixedStarContactOptions
+            contact_options;
+        contact_options.orb_deg = 5.0;
+        const auto set =
+            qizheng::western::fixed_star_contacts(
+                provider, chart, contact_options);
+        const auto view =
+            qizheng::app::
+                make_western_fixed_star_contact_view_model(
+                    provider, chart, contact_options);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        if (!set || !view ||
+            set->contacts.empty() ||
+            view->contacts.size() != set->contacts.size()) {
+            std::fprintf(
+                stderr, "fixed star contact view: %s\n",
+                !view
+                    ? view.error().c_str()
+                    : (!set ? set.error().c_str()
+                            : "count mismatch"));
+            ++failures;
+        } else {
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < set->contacts.size(); ++index) {
+                const auto& contact =
+                    set->contacts[index];
+                const std::string expected =
+                    std::string{
+                        qizheng::western::
+                            fixed_star_name(contact.star)} +
+                    " " +
+                    std::string{
+                        qizheng::western::aspect_name(
+                            qizheng::western::
+                                AspectKind::Conjunction)} +
+                    " " +
+                    std::string{
+                        qizheng::western::
+                            chart_point_name(contact.point)} +
+                    " 角距 " +
+                    fixed3(contact.orb_deg) + "°";
+                if (view->contacts[index] != expected) {
+                    std::fprintf(
+                        stderr,
+                        "fixed star contact text mismatch %zu\n",
+                        index);
+                    ++failures;
+                }
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected;
+            }
+            if (view->contacts_text != expected_text) {
+                std::puts(
+                    "fixed star contacts join mismatch");
+                ++failures;
+            }
+            const std::string expected_summary =
+                std::to_string(
+                    qizheng::western::kFixedStarCount) +
+                " 颗固定恒星 · " +
+                std::to_string(
+                    qizheng::western::kChartPointCount) +
+                " 锚点 · 容许 " +
+                fixed3(set->allowed_orb_deg) +
+                "° · " +
+                std::to_string(set->contacts.size()) +
+                " 条合相接触";
+            if (view->summary != expected_summary) {
+                std::puts(
+                    "fixed star contact summary mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::FixedStarContactOptions
+            bad_options;
+        bad_options.orb_deg = -1.0;
+        if (qizheng::app::
+                make_western_fixed_star_contact_view_model(
+                    provider, chart, bad_options)) {
+            std::puts(
+                "fixed star contact view accepted negative orb");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

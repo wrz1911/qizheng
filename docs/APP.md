@@ -1710,6 +1710,16 @@ BSC5 子集恒星与十曜（不含上升/中天）每对取最佳黄经相位�
 写入 `WesternViewModel::fixed_star_phased_aspects`，只供只读 LAP
 语义状态与测试使用，不改变页面、盘种或布局；不含上升/中天入相/出相、
 合相接触、恒星之间相位或页面；
+`make_western_fixed_star_contact_view_model` 以默认
+`FixedStarContactOptions`（`orb_deg=1.0`）调用
+`fixed_star_contacts(provider, chart, options)`，对 60 颗 BSC5 子集恒星
+与 12 个锚点（十曜、上升、中天）求黄经合相接触；`summary` 如
+`60 颗固定恒星 · 12 锚点 · 容许 1.000° · 5 条合相接触`，`contacts` 如
+`Alcyone 合相 天王星 角距 0.893°`，`contacts_text` 以 ` · ` 连接；
+主程序在本命视图初始构建与每次重建后写入
+`WesternViewModel::fixed_star_contacts`，只供只读 LAP 语义状态与测试
+使用，不改变页面、盘种或布局；不含其他相位、黄纬、落宫、恒星之间
+相位或页面；
 `make_western_fixed_star_rise_set_view_model` 对 60 颗 BSC5 子集恒星
 逐个调用 `fixed_star_rise_set_events(provider, star, start_jd_tdb,
 end_jd_tdb, location, options)`（默认 `RiseSetOptions{}`：恒星阈值
@@ -2089,6 +2099,12 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   `state.fixed_star_phased_aspects`（188 条）与
   `state.fixed_star_phased_aspects_list`（首条 `Achernar 拱相 金星 出相
   分离 118.054° 容许 1.946°`）；
+- 同一测试以桩 provider 核对固定恒星合相接触视图：`orb_deg=5.0` 独立
+  调用 `fixed_star_contacts` 核对 `summary`、逐条文本与 `contacts_text`；
+  `orb_deg=-1.0` 的非法选项返回错误；真实 LAP 读取
+  `state.fixed_star_contacts`（5 条，容许 1.000°）与
+  `state.fixed_star_contacts_list`（首条 `Alcyone 合相 天王星 角距
+  0.893°`）；
 - 同一测试以桩 provider 核对固定恒星每日升落与中天视图：60 颗恒星、
   本命前后各 0.5 天的 1 天窗口独立调用 `fixed_star_rise_set_events`，
   核对 `summary`、逐条事件文本与 `events_text`；`start == end` 返回

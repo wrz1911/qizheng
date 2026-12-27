@@ -193,6 +193,19 @@ struct WesternFixedStarPhasedAspectViewModel {
     std::string aspects_text;
 };
 
+/// 应用固定恒星合相接触语义视图。
+///
+/// `summary` 含恒星数、锚点数、容许度与接触条数，如
+/// `60 颗固定恒星 · 12 锚点 · 容许 1.000° · 5 条合相接触`；`contacts`
+/// 按领域 `fixed_star_contacts` 顺序（恒星枚举序、锚点枚举序）保存每条
+/// `Alcyone 合相 天王星 角距 0.893°`（恒星英文名、锚点中文名与角距三位
+/// 小数）；`contacts_text` 以 ` · ` 连接。
+struct WesternFixedStarContactViewModel {
+    std::string summary;
+    std::vector<std::string> contacts;
+    std::string contacts_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -570,6 +583,8 @@ struct WesternViewModel {
     /// 固定恒星与十曜入相/出相语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternFixedStarPhasedAspectViewModel>
         fixed_star_phased_aspects;
+    /// 固定恒星合相接触语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternFixedStarContactViewModel> fixed_star_contacts;
     /// 固定恒星每日升落与中天语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternFixedStarRiseSetViewModel> fixed_star_rise_set;
     /// 固定恒星偕日合语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
@@ -709,6 +724,21 @@ make_western_fixed_star_phased_aspect_view_model(
     const EphemerisProvider& provider,
     const western::Chart& chart,
     const western::FixedStarPhasedAspectOptions& options = {});
+
+/// 由星历 provider 与本命盘构建固定恒星合相接触语义视图。
+///
+/// 调用 `fixed_star_contacts(provider, chart, options)`（`options` 默认
+/// `FixedStarContactOptions`：`orb_deg=1.0`），对 60 颗 BSC5 子集恒星与
+/// 12 个锚点（十曜、上升、中天）求黄经合相接触；生成 `summary` 与逐条
+/// 文本（恒星英文名、合相、锚点中文名与角距三位小数）；`contacts_text`
+/// 以 ` · ` 连接。计算失败时返回带 `fixed star contact view` 上下文的
+/// 错误；不依赖宫头、黄纬、地点或地球定向；不修改 `Chart`、不改变
+/// 界面视觉或既有视图字段；不含其他相位、黄纬、落宫或页面。
+[[nodiscard]] std::expected<WesternFixedStarContactViewModel, std::string>
+make_western_fixed_star_contact_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::FixedStarContactOptions& options = {});
 
 /// 由星历 provider、TDB 起止时刻与地点构建固定恒星每日升落与中天语义视图。
 ///

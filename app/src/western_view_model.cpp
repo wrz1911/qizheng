@@ -2214,6 +2214,52 @@ make_western_fixed_star_phased_aspect_view_model(
     return view;
 }
 
+std::expected<WesternFixedStarContactViewModel, std::string>
+make_western_fixed_star_contact_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::FixedStarContactOptions& options) {
+    const auto set =
+        western::fixed_star_contacts(
+            provider, chart, options);
+    if (!set) {
+        return std::unexpected(
+            "fixed star contact view: " +
+            set.error());
+    }
+    WesternFixedStarContactViewModel view;
+    view.contacts.reserve(set->contacts.size());
+    for (const auto& contact : set->contacts) {
+        std::string text{
+            western::fixed_star_name(contact.star)};
+        text += ' ';
+        text += western::aspect_name(
+            western::AspectKind::Conjunction);
+        text += ' ';
+        text += western::chart_point_name(contact.point);
+        text += " 角距 " +
+                fixed(contact.orb_deg, 3) + "°";
+        view.contacts.push_back(std::move(text));
+    }
+    view.summary =
+        std::to_string(western::kFixedStarCount) +
+        " 颗固定恒星 · " +
+        std::to_string(western::kChartPointCount) +
+        " 锚点 · 容许 " +
+        fixed(set->allowed_orb_deg, 3) +
+        "° · " +
+        std::to_string(view.contacts.size()) +
+        " 条合相接触";
+    for (std::size_t index = 0;
+         index < view.contacts.size(); ++index) {
+        if (index != 0) {
+            view.contacts_text += " · ";
+        }
+        view.contacts_text += view.contacts[index];
+    }
+    return view;
+}
+
 std::expected<WesternFixedStarRiseSetViewModel, std::string>
 make_western_fixed_star_rise_set_view_model(
     const EphemerisProvider& provider,
