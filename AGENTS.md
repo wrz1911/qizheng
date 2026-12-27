@@ -216,6 +216,17 @@ ctest --test-dir build-app --output-on-failure
   宫头/速度/黄纬/相位/地点或地球定向，不调用星历、不修改 `Chart`；
   桩与真实 DE440s 测试；见
   [ADR-0239](docs/adr/0239-western-medieval-profection-points.md)；
+- 已实现西洋中世纪小限上升/中天精确相位搜索：新增
+  `MedievalProfectionAngleAspect` 与
+  `medieval_profection_angle_aspects(chart, options)`；复用
+  `MedievalProfectionAspectOptions`，对先上升后中天两目标解析求
+  `origin ± 30 × age ≡ angle ± exact (mod 360)`，返回
+  `[0, max_age_years]` 内全部事件，按年龄、`point`、`aspect` 枚举序；
+  事件含 `point`/`aspect`/`age_years`/`jd_tdb`/`progressed_longitude_deg`；
+  上升与中天均须有限（显式起点不豁免）；不要求七古典行星、宫头、速度、
+  黄纬、相位表、地点或地球定向，不调用星历、不修改 `Chart`、既有小限
+  API、盘种、界面或 LAP；桩与真实 DE440s 测试；见
+  [ADR-0240](docs/adr/0240-western-medieval-profection-angle-aspects.md)；
 - 已导入 GoodStar `life-helpers.json`（CC BY 4.0）并实现恩、难查表：
   `HelperKind`（恩、难）、`HelperSet`、`helper_set`、`helper_name`；
   七政直接查表，四余随正曜继承（水→孛、木→炁、火→罗、土→计）；
@@ -1588,7 +1599,8 @@ ctest --test-dir build-app --output-on-failure
   独立的太阳返照年/太阳 30° 月；尚未接入应用盘面或 LAP，时度、一日
   一宫等其他历史日度法、固定 28 天月与其他年/月制未实现；中世纪连续
   度数小限另见 ADR-0198，精确推进相位搜索由 ADR-0238 提供，整盘旋转点
-  列表由 ADR-0239 提供；其他起点体系未实现；
+  列表由 ADR-0239 提供，上升/中天精确相位搜索由 ADR-0240 提供；其他
+  起点体系未实现；
 - 西洋中世纪小限精确相位搜索已有独立领域 API（ADR-0238）：按连续度数
   小限的 30°/年推进解析求与本命七古典行星五主相位的精确相位年龄与
   TDB 时刻；`max_age_years` 默认 100、`year_days` 默认 365.2422；
@@ -1599,6 +1611,10 @@ ctest --test-dir build-app --output-on-failure
   旋转并归一到 `[0, 360)`，返回按 `ChartPoint` 枚举序的 12 项；只读取
   本命时刻、十曜黄经、上升/中天与选项；不旋转宫头或其他虚点；尚未接入
   盘面或 LAP；不包含其他起点体系、其他时间键或解释文本；
+- 西洋中世纪小限上升/中天精确相位搜索已有独立领域 API（ADR-0240）：
+  延续 ADR-0238 的解析口径，把目标扩展到本命上升与中天；复用同一选项；
+  只读取本命时刻与上升/中天；不要求七古典行星；尚未接入盘面或 LAP；
+  不包含星体目标、其他虚点/中点、其他时间键或容许度非零的搜索；
 - 西洋黄道释放已有独立领域 API（ADR-0169、ADR-0178、ADR-0179、
   ADR-0180、ADR-0188）：显式起运时间/黄经的 L1..L4、逐层 LB 与末段
   截断、福点/精神点自动起运与精神点同宫前移、福点锚点的峰值/角宫及
@@ -1825,6 +1841,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋中世纪小限上升/中天精确相位搜索（2026-12-27，已实现）**：
+  ADR-0238 的连续度数小限精确相位搜索只覆盖本命七古典行星，并明确
+  “上升/中天或其他点的相位”不在该轮范围。本轮沿用同一解析口径，
+  新增 `MedievalProfectionAngleAspect` 与
+  `medieval_profection_angle_aspects(chart, options)`：复用
+  `MedievalProfectionAspectOptions`，对先上升后中天两目标解析求
+  `origin ± 30 × age ≡ angle ± exact (mod 360)`，返回
+  `[0, max_age_years]` 内全部事件，按年龄、`point`、`aspect` 枚举序；
+  事件含 point/aspect/age_years/jd_tdb/progressed_longitude_deg；上升与
+  中天均须有限（显式起点不豁免）；不要求七古典行星、宫头、速度、黄纬、
+  相位表、地点或地球定向，不调用星历、不修改 `Chart`、既有小限或
+  盘种/界面/LAP。桩与真实 DE440s 测试。三套构建零警告、CTest（18/18、
+  19/19、19/19）与应用 LAP 启动/输入面板冒烟通过；此前 29 条临时 LAP
+  脚本在重启后已被清理，本轮未逐条重跑；本轮未修改应用界面；本地
+  Markdown 链接无缺失，应用界面与截图未改动。
 - **西洋中世纪小限整盘旋转点列表（2026-12-27，已实现）**：
   ADR-0198 的连续度数小限只返回起点推进后的单一黄经，
   ADR-0238 的相位搜索也只给事件而不给整盘锚点，两者都记明
@@ -6284,4 +6315,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0237](docs/adr/0237-western-unmitigated-besiegements.md)
 - [ADR-0238](docs/adr/0238-western-medieval-profection-aspects.md)
 - [ADR-0239](docs/adr/0239-western-medieval-profection-points.md)
+- [ADR-0240](docs/adr/0240-western-medieval-profection-angle-aspects.md)
 - [NOTICE.md](NOTICE.md)

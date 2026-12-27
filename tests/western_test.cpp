@@ -3587,6 +3587,299 @@ int main() {
     }
 
     {
+        using qizheng::Body;
+        using qizheng::western::AspectKind;
+        using qizheng::western::ChartPoint;
+        using qizheng::western::
+            MedievalProfectionAspectOptions;
+        using qizheng::western::ProfectionDirection;
+        constexpr double kYearDays = 365.2422;
+        const qizheng::western::ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        const auto make_chart =
+            [&](double ascendant, double midheaven) {
+                qizheng::western::Chart chart{
+                    request,
+                    qizheng::EarthOrientation{},
+                    qizheng::western::Angles{
+                        ascendant, midheaven},
+                    qizheng::western::HouseCusps{},
+                    {},
+                    {}};
+                for (std::size_t index = 0;
+                     index < qizheng::western::kBodyCount;
+                     ++index) {
+                    chart.bodies[index].body =
+                        qizheng::western::kBodyOrder[index];
+                    chart.bodies[index].ecliptic
+                        .longitude_deg = 200.0;
+                }
+                return chart;
+            };
+        const qizheng::western::Chart chart =
+            make_chart(0.0, 90.0);
+        const double natal = request.jd_tdb;
+        struct ExpectedAngle {
+            double age = 0.0;
+            ChartPoint point = ChartPoint::Ascendant;
+            AspectKind aspect = AspectKind::Conjunction;
+            double progressed = 0.0;
+        };
+        const std::array<ExpectedAngle, 18> expected = {{
+            {0.0, ChartPoint::Ascendant,
+             AspectKind::Conjunction, 0.0},
+            {0.0, ChartPoint::Midheaven,
+             AspectKind::Square, 0.0},
+            {1.0, ChartPoint::Midheaven,
+             AspectKind::Sextile, 30.0},
+            {2.0, ChartPoint::Ascendant,
+             AspectKind::Sextile, 60.0},
+            {3.0, ChartPoint::Ascendant,
+             AspectKind::Square, 90.0},
+            {3.0, ChartPoint::Midheaven,
+             AspectKind::Conjunction, 90.0},
+            {4.0, ChartPoint::Ascendant,
+             AspectKind::Trine, 120.0},
+            {5.0, ChartPoint::Midheaven,
+             AspectKind::Sextile, 150.0},
+            {6.0, ChartPoint::Ascendant,
+             AspectKind::Opposition, 180.0},
+            {6.0, ChartPoint::Midheaven,
+             AspectKind::Square, 180.0},
+            {7.0, ChartPoint::Midheaven,
+             AspectKind::Trine, 210.0},
+            {8.0, ChartPoint::Ascendant,
+             AspectKind::Trine, 240.0},
+            {9.0, ChartPoint::Ascendant,
+             AspectKind::Square, 270.0},
+            {9.0, ChartPoint::Midheaven,
+             AspectKind::Opposition, 270.0},
+            {10.0, ChartPoint::Ascendant,
+             AspectKind::Sextile, 300.0},
+            {11.0, ChartPoint::Midheaven,
+             AspectKind::Trine, 330.0},
+            {12.0, ChartPoint::Ascendant,
+             AspectKind::Conjunction, 0.0},
+            {12.0, ChartPoint::Midheaven,
+             AspectKind::Square, 0.0},
+        }};
+        MedievalProfectionAspectOptions options;
+        options.max_age_years = 12.0;
+        const auto events =
+            qizheng::western::
+                medieval_profection_angle_aspects(
+                    chart, options);
+        if (!events ||
+            events->size() != expected.size()) {
+            std::puts(
+                "medieval profection angle aspects "
+                "size mismatch");
+            ++failures;
+        } else {
+            bool valid = true;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                const auto& event = events->at(index);
+                if (!near_abs(
+                        event.age_years,
+                        expected[index].age, 1e-12) ||
+                    event.point != expected[index].point ||
+                    event.aspect != expected[index].aspect ||
+                    !near_abs(
+                        event.progressed_longitude_deg,
+                        expected[index].progressed, 1e-9) ||
+                    !near_abs(
+                        event.jd_tdb,
+                        natal +
+                            expected[index].age *
+                                kYearDays,
+                        1e-9)) {
+                    valid = false;
+                    break;
+                }
+            }
+            if (!valid) {
+                std::puts(
+                    "medieval profection angle aspects "
+                    "mismatch");
+                ++failures;
+            }
+        }
+        const auto has_event =
+            [](const auto& result, double age,
+               ChartPoint point,
+               AspectKind aspect,
+               double progressed) {
+                if (!result) {
+                    return false;
+                }
+                for (const auto& event : *result) {
+                    if (near_abs(event.age_years, age,
+                                 1e-12) &&
+                        event.point == point &&
+                        event.aspect == aspect &&
+                        near_abs(
+                            event.progressed_longitude_deg,
+                            progressed, 1e-9)) {
+                        return true;
+                    }
+                }
+                return false;
+            };
+        MedievalProfectionAspectOptions converse;
+        converse.max_age_years = 12.0;
+        converse.direction =
+            ProfectionDirection::Converse;
+        const auto converse_events =
+            qizheng::western::
+                medieval_profection_angle_aspects(
+                    chart, converse);
+        if (!converse_events ||
+            converse_events->size() !=
+                expected.size() ||
+            !has_event(converse_events, 3.0,
+                       ChartPoint::Ascendant,
+                       AspectKind::Square, 270.0) ||
+            !has_event(converse_events, 9.0,
+                       ChartPoint::Midheaven,
+                       AspectKind::Conjunction, 90.0)) {
+            std::puts(
+                "medieval profection angle aspects "
+                "converse mismatch");
+            ++failures;
+        }
+        MedievalProfectionAspectOptions explicit_origin;
+        explicit_origin.max_age_years = 12.0;
+        explicit_origin.origin_longitude_deg = 60.0;
+        const auto explicit_events =
+            qizheng::western::
+                medieval_profection_angle_aspects(
+                    chart, explicit_origin);
+        if (!has_event(explicit_events, 1.0,
+                       ChartPoint::Midheaven,
+                       AspectKind::Conjunction, 90.0) ||
+            !has_event(explicit_events, 10.0,
+                       ChartPoint::Ascendant,
+                       AspectKind::Conjunction, 0.0)) {
+            std::puts(
+                "medieval profection angle aspects "
+                "explicit origin mismatch");
+            ++failures;
+        }
+        auto isolated = chart;
+        for (std::size_t index = 0;
+             index < qizheng::western::kBodyCount;
+             ++index) {
+            isolated.bodies[index].ecliptic
+                .longitude_deg = std::nan("");
+            isolated.bodies[index].ecliptic
+                .latitude_deg = std::nan("");
+            isolated.bodies[index]
+                .longitude_speed_deg_per_day =
+                std::nan("");
+        }
+        isolated.houses.cusp_longitudes_deg
+            .fill(std::nan(""));
+        isolated.orientation.gast_deg =
+            std::nan("");
+        isolated.orientation.true_obliquity_deg =
+            std::nan("");
+        isolated.request.location.latitude_deg =
+            std::nan("");
+        isolated.request.location.longitude_deg =
+            std::nan("");
+        const auto isolated_events =
+            qizheng::western::
+                medieval_profection_angle_aspects(
+                    isolated, options);
+        if (!isolated_events ||
+            isolated_events->size() !=
+                expected.size()) {
+            std::puts(
+                "medieval profection angle aspects "
+                "isolation mismatch");
+            ++failures;
+        }
+        auto missing_ascendant = chart;
+        missing_ascendant.angles.ascendant_deg =
+            std::nan("");
+        failures += expect_error(
+            "medieval profection angle aspects "
+            "missing ascendant",
+            qizheng::western::
+                medieval_profection_angle_aspects(
+                    missing_ascendant));
+        failures += expect_error(
+            "medieval profection angle aspects "
+            "explicit origin still needs angles",
+            qizheng::western::
+                medieval_profection_angle_aspects(
+                    missing_ascendant,
+                    explicit_origin));
+        auto missing_midheaven = chart;
+        missing_midheaven.angles.midheaven_deg =
+            std::nan("");
+        failures += expect_error(
+            "medieval profection angle aspects "
+            "missing midheaven",
+            qizheng::western::
+                medieval_profection_angle_aspects(
+                    missing_midheaven));
+        auto non_finite_natal = chart;
+        non_finite_natal.request.jd_tdb =
+            std::nan("");
+        failures += expect_error(
+            "medieval profection angle aspects "
+            "non-finite natal",
+            qizheng::western::
+                medieval_profection_angle_aspects(
+                    non_finite_natal));
+        MedievalProfectionAspectOptions bad_year;
+        bad_year.year_days = 0.0;
+        failures += expect_error(
+            "medieval profection angle aspects "
+            "zero year",
+            qizheng::western::
+                medieval_profection_angle_aspects(
+                    chart, bad_year));
+        MedievalProfectionAspectOptions bad_max;
+        bad_max.max_age_years = 0.0;
+        failures += expect_error(
+            "medieval profection angle aspects "
+            "zero max age",
+            qizheng::western::
+                medieval_profection_angle_aspects(
+                    chart, bad_max));
+        MedievalProfectionAspectOptions too_large;
+        too_large.max_age_years = 10000.5;
+        failures += expect_error(
+            "medieval profection angle aspects "
+            "max age too large",
+            qizheng::western::
+                medieval_profection_angle_aspects(
+                    chart, too_large));
+        MedievalProfectionAspectOptions bad_direction;
+        bad_direction.direction =
+            static_cast<ProfectionDirection>(99);
+        failures += expect_error(
+            "medieval profection angle aspects "
+            "invalid direction",
+            qizheng::western::
+                medieval_profection_angle_aspects(
+                    chart, bad_direction));
+        MedievalProfectionAspectOptions non_finite_origin;
+        non_finite_origin.origin_longitude_deg =
+            std::nan("");
+        failures += expect_error(
+            "medieval profection angle aspects "
+            "non-finite origin",
+            qizheng::western::
+                medieval_profection_angle_aspects(
+                    chart, non_finite_origin));
+    }
+
+    {
         using qizheng::western::ClassicalRuler;
         using qizheng::western::ZodiacalReleasingOptions;
         using qizheng::western::ZodiacalReleasingSet;

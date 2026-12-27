@@ -101,3 +101,6 @@
 - 整盘旋转点列表由
   [ADR-0239](0239-western-medieval-profection-points.md) 的
   `medieval_profection_points` 提供；本 ADR 的精确相位搜索规则不变。
+- 上升/中天目标的精确相位搜索由
+  [ADR-0240](0240-western-medieval-profection-angle-aspects.md) 的
+  `medieval_profection_angle_aspects` 提供；本 ADR 的星体目标规则不变。

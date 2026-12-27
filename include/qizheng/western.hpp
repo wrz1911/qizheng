@@ -1280,6 +1280,35 @@ medieval_profection_points(
     const Chart& chart, double target_jd_tdb,
     const MedievalProfectionOptions& options = {});
 
+/// 一次推进点与本命上升或中天的精确相位。
+///
+/// `point` 为被相位目标（`ChartPoint::Ascendant` 或
+/// `ChartPoint::Midheaven`）；`aspect`、`age_years`、`jd_tdb` 与
+/// `progressed_longitude_deg` 的含义同 `MedievalProfectionAspect`。
+struct MedievalProfectionAngleAspect {
+    ChartPoint point = ChartPoint::Ascendant;
+    AspectKind aspect = AspectKind::Conjunction;
+    double age_years = 0.0;
+    double jd_tdb = 0.0;
+    double progressed_longitude_deg = 0.0;
+};
+
+/// 求中世纪小限推进点与本命上升、中天的精确相位时刻。
+///
+/// 推进与选项口径同 `medieval_profection_aspects`（起点默认本命上升，
+/// 每年 30°，`Converse` 为逆；合、六合、刑、拱、冲五个托勒密主相位，
+/// 除合/冲外取正反双向），目标为本命上升点与中天。要求本命上升与中天
+/// 黄经有限（两处都是目标，显式 `origin_longitude_deg` 不豁免）；不要求
+/// 七古典行星、宫头、速度、黄纬、相位表、地点或地球定向，不调用星历、
+/// 不修改 `Chart`。结果按 `age_years` 升序、再按 `point` 与 `aspect` 的
+/// 枚举序排列；不包含星体目标、其他虚点/中点、其他时间键或盘面/LAP。
+/// 见
+/// [ADR-0240](../../docs/adr/0240-western-medieval-profection-angle-aspects.md)。
+[[nodiscard]] std::expected<std::vector<MedievalProfectionAngleAspect>, std::string>
+medieval_profection_angle_aspects(
+    const Chart& chart,
+    const MedievalProfectionAspectOptions& options = {});
+
 /// 小限统治者名称：太阳、月亮、水星、金星、火星、木星、土星；
 /// 未知枚举值为空。
 [[nodiscard]] std::string_view

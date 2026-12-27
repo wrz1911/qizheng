@@ -97,6 +97,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 小限年度/月度/日度（十二/十三等分）、太阳返照年/30°月与中世纪连续度数小限领域 API（未接入盘面）、
 > 中世纪小限精确相位搜索领域 API（未接入盘面）、
 > 中世纪小限整盘旋转点列表领域 API（未接入盘面）、
+> 中世纪小限上升/中天精确相位搜索领域 API（未接入盘面）、
 > 黄道释放 L1..L4、自动起运、角宫分级与任意黄经起运领域 API（未接入盘面）、
 > 希腊十年基础领域 API（未接入盘面）、
 > 古典尊贵领域 API（未接入盘面）、
@@ -206,6 +207,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 西洋中世纪小限（连续度数小限）领域：新增 `MedievalProfectionOptions`、`MedievalProfectionResult` 与 `medieval_profection_at`；默认以本命上升为完整度数起点、每年连续推进 30°，`shift_deg` 为累计位移、`progressed_longitude_deg` 为推进黄经；年主仍按完成整年处的整宫星座与守护星给出，不随年内进入下一星座而改变；支持自定义起点/年长、显式顺/逆与缺上升但显式起点；不改 `Chart`、既有整宫小限、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0198](docs/adr/0198-western-medieval-profections.md)；
 - [x] 中世纪小限精确相位搜索：新增 `MedievalProfectionAspectOptions`、`MedievalProfectionAspect` 与 `medieval_profection_aspects`；沿用中世纪连续度数小限的 30°/年推进（默认本命上升或显式起点，`Converse` 逆行），对七古典行星与合/六合/刑/拱/冲五主相位解析求 `origin ± 30 × age ≡ planet ± exact (mod 360)`；返回 `[0, max_age_years]` 内全部事件（`max_age_years` 默认 100，`year_days` 默认 365.2422），按年龄/body/aspect 排序；事件含 `age_years`/`jd_tdb`/`progressed_longitude_deg`；只读取本命时刻、七古典黄经与（默认）上升点；不修改既有 API/`Chart`；桩与真实 DE440s 测试；见 [ADR-0238](docs/adr/0238-western-medieval-profection-aspects.md)；
 - [x] 中世纪小限整盘旋转点列表：新增 `MedievalProfectionPoint` 与 `medieval_profection_points`；复用 `medieval_profection_at` 的 `shift_deg`，把本命十曜（含天王、海王、冥王）、上升与中天统一按连续度数位移旋转并归一到 `[0, 360)`；结果按 `ChartPoint` 枚举序排列共 12 项（前 10 项与 `kBodyOrder` 同序，随后上升、中天），每项含 `natal_longitude_deg` 与 `progressed_longitude_deg`；十曜须齐全且黄经有限、上升/中天须有限，否则返回 `medieval profection points` 上下文错误；只读取本命时刻、十曜黄经、上升/中天与选项，不旋转宫头或其他虚点，不调用星历、不修改 `Chart`；桩与真实 DE440s 测试；见 [ADR-0239](docs/adr/0239-western-medieval-profection-points.md)；
+- [x] 中世纪小限上升/中天精确相位搜索：新增 `MedievalProfectionAngleAspect` 与 `medieval_profection_angle_aspects`；复用 `MedievalProfectionAspectOptions`（默认年长 365.2422、上限 100 年、可选起点与顺/逆方向），对本命上升与中天两目标解析求 `origin ± 30 × age ≡ angle ± exact (mod 360)`，合/冲只取一次、六合/刑/拱取 ± 双向；返回 `[0, max_age_years]` 内全部事件，按年龄、`point`、`aspect` 排序；事件含 `point`/`aspect`/`age_years`/`jd_tdb`/`progressed_longitude_deg`；上升与中天均须有限（显式起点不豁免）；不要求七古典行星、宫头、速度、黄纬、相位表、地点或地球定向，不调用星历、不修改 `Chart`；桩与真实 DE440s 测试；见 [ADR-0240](docs/adr/0240-western-medieval-profection-angle-aspects.md)；
 - [x] 西洋黄道释放（Zodiacal Releasing）基础领域：新增 `ZodiacalReleasingOptions`、`ZodiacalReleasingPeriod`、`ZodiacalReleasingSet` 与 `zodiacal_releasing`；实现显式起运时间/黄经的 L1/L2、十二星座小年表、211 单位满圈后的 LB、末段截断、`max_level` 1/2 与 360 天或自定义年长；不改 `Chart`、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0169](docs/adr/0169-western-zodiacal-releasing.md)；
 - [x] 西洋黄道释放 L3/L4 深层：`max_level` 扩展到 1..4；L2/L3/L4 递归子周期，各层沿用十二星座小年、211 单位 LB、对宫跳转与末段截断；默认仍为 2，L1/L2 结果不变；`max_level=5` 报错；不改 `Chart`、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0178](docs/adr/0178-western-zodiacal-releasing-deeper-levels.md)；
 - [x] 西洋黄道释放自动起运：新增 `zodiacal_releasing_from_chart(chart, lot, span_years, options)`；起运时刻取本命 TDB，福点复用 `part_of_fortune`，精神点取福点关于上升点的镜像；福点与精神点同星座且从精神点起运时，生效起点前移 30°；`lot` 只接受 Fortune/Spirit；不改 `Chart`、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0179](docs/adr/0179-western-zodiacal-releasing-lot-start.md)；
@@ -526,6 +528,9 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
   options)`：把同一连续度数位移应用到本命十曜、上升与中天，返回按
   `ChartPoint` 序的 12 个旋转点；不旋转宫头或其他虚点，不写入 `Chart`，
   见 [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::medieval_profection_angle_aspects(chart, options)`：
+  求连续度数小限推进点与本命上升/中天的精确相位年龄与时刻；不要求
+  七古典行星，不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::zodiacal_releasing(start_jd_tdb,
   start_longitude_deg, span_years, options)`：从显式起运时刻/黄经求
   L1..L4 黄道释放周期，含各层 LB，默认到 L2；不读取 `Chart`，见
@@ -1025,6 +1030,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0198](docs/adr/0198-western-medieval-profections.md)：西洋中世纪小限（连续度数小限）
 - [ADR-0238](docs/adr/0238-western-medieval-profection-aspects.md)：西洋中世纪小限精确相位搜索
 - [ADR-0239](docs/adr/0239-western-medieval-profection-points.md)：西洋中世纪小限整盘旋转点列表
+- [ADR-0240](docs/adr/0240-western-medieval-profection-angle-aspects.md)：西洋中世纪小限上升与中天精确相位搜索
 - [ADR-0199](docs/adr/0199-western-dial90-midpoint-tree.md)：西洋 90°盘与中点树
 - [ADR-0200](docs/adr/0200-western-phased-aspects-body-orbs.md)：西洋星体容许度与入相/出相分析
 - [ADR-0201](docs/adr/0201-western-astrocartography-lines.md)：西洋占星地理线
@@ -1091,7 +1097,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/APP.md](docs/APP.md)：libliui 应用首版、构建运行、界面口径与限制
 - [docs/JAVA-RENDERING.md](docs/JAVA-RENDERING.md)：Java 版 Moira 排盘渲染的行为参考与对齐状态
 - [docs/LAP.md](docs/LAP.md)：应用 LAP 启动、语义对象、命令、输入注入与截图
-- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式、上升/中天、宫位制、本命盘、星体容许度与入相/出相、重置盘、戴维森时空盘、马盘、返照时刻、流年叠盘与相位范围搜索、次限推运时间键与相位搜索、三限推运 T I/T II/minor 时间键与 T I/T II 相位搜索、次限/三限/T II 推运盘构建（星历目标）、主限：十曜至四角点、关系盘与组合中点盘（含参考地点宫头法）、固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、90°盘与中点树、45°/22.5°折叠盘、中点对点独立相位、法达（含 AB 比例子周期）、占星地理线、地方空间线、Parans（同时成角）、辅助点（宿命点/反宿命点/东升点/西降点）、太阳附近状态（日核/焦伤/光束下）、月空亡（传统/现代范围、Lilly 容许度变体）、吉星围合（金星/木星）、al-Biruni 围合（同星座/相邻星座）与光线围困、围困干预、遏制、围攻虐待、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星合相）、星历层尊贵合计、尊贵合计、任意度数/中天/宫头宫神星、真莉莉丝与平/真近地点、龙首盘与泛音盘、太阳出没与行星时（星历目标）、月相时刻、星体升落与中天（星历目标）、小限（十二/十三等分、太阳返照年/30°月）与中世纪连续小限、精确相位搜索与整盘旋转点列表领域与应用返照/流年/推运/组合盘/关系盘/比较盘
+- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式、上升/中天、宫位制、本命盘、星体容许度与入相/出相、重置盘、戴维森时空盘、马盘、返照时刻、流年叠盘与相位范围搜索、次限推运时间键与相位搜索、三限推运 T I/T II/minor 时间键与 T I/T II 相位搜索、次限/三限/T II 推运盘构建（星历目标）、主限：十曜至四角点、关系盘与组合中点盘（含参考地点宫头法）、固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、90°盘与中点树、45°/22.5°折叠盘、中点对点独立相位、法达（含 AB 比例子周期）、占星地理线、地方空间线、Parans（同时成角）、辅助点（宿命点/反宿命点/东升点/西降点）、太阳附近状态（日核/焦伤/光束下）、月空亡（传统/现代范围、Lilly 容许度变体）、吉星围合（金星/木星）、al-Biruni 围合（同星座/相邻星座）与光线围困、围困干预、遏制、围攻虐待、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星合相）、星历层尊贵合计、尊贵合计、任意度数/中天/宫头宫神星、真莉莉丝与平/真近地点、龙首盘与泛音盘、太阳出没与行星时（星历目标）、月相时刻、星体升落与中天（星历目标）、小限（十二/十三等分、太阳返照年/30°月）与中世纪连续小限、精确相位搜索、整盘旋转点列表与上升/中天精确相位搜索领域与应用返照/流年/推运/组合盘/关系盘/比较盘
 - [docs/ASTRONOMY.md](docs/ASTRONOMY.md)：当前天文归算范围、公式与精度边界
 - [NOTICE.md](NOTICE.md)：第三方来源与许可
 

@@ -712,6 +712,22 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   不修改 `Chart`；不包含整宫序号、其他起点体系、其他时间键或盘面/LAP。
   见 [ADR-0239](adr/0239-western-medieval-profection-points.md)。
 
+`western::medieval_profection_angle_aspects(chart, options)` 把同一解析
+口径的目标从七古典行星扩展到本命上升与中天：
+
+- 复用 `MedievalProfectionAspectOptions`（`year_days` 默认 365.2422、
+  `max_age_years` 默认 100、可选起点、`Direct`/`Converse`）；
+- 对先上升后中天两个目标与合、六合、刑、拱、冲五主相位（除合/冲外取
+  正反双向），解析解 `origin ± 30 × age ≡ angle ± exact (mod 360)`；
+  返回 `[0, max_age_years]` 内全部事件，按 `age_years` 升序、再按
+  `point`、`aspect` 枚举序；
+- `MedievalProfectionAngleAspect` 含 `point`（`Ascendant`/`Midheaven`）、
+  `aspect`、`age_years`、`jd_tdb` 与 `progressed_longitude_deg`；
+- 上升与中天都要有限（两处都是目标，显式起点不豁免）；不要求七古典
+  行星、宫头、速度、黄纬、相位表、地点或地球定向，不调用星历、不修改
+  `Chart`；不包含星体目标、其他虚点/中点、其他时间键或盘面/LAP。见
+  [ADR-0240](adr/0240-western-medieval-profection-angle-aspects.md)。
+
 ### 黄道释放（Zodiacal Releasing）
 
 `western::zodiacal_releasing(start_jd_tdb, start_longitude_deg,
@@ -3121,6 +3137,20 @@ const qizheng::western::Chart marks_a =
   - 真实 DE440s 以 `target = natal + 5 × 365.2422` 核对 12 项与顺序，
     并用 `medieval_profection_at` 的 `shift_deg` 独立重算逐字段比较；
     逆向同样为 12 项且 Sun 推进黄经与顺行不同。
+- 中世纪小限上升/中天精确相位搜索（ADR-0240）：
+  - 桩盘（上升 0°、中天 90°、上限 12 年）逐项核对 18 个事件的年龄、
+    `point`、`aspect`、`progressed_longitude_deg` 与 `jd_tdb`，覆盖上升
+    合相（0、12 岁）、六合（2、10 岁）、刑（3、9 岁）、拱（4、8 岁）、
+    冲（6 岁）与中天合相（3 岁）、六合（1、5 岁）、刑（0、6、12 岁）、
+    拱（7、11 岁）、冲（9 岁）；核对按年龄、`point`、`aspect` 的排序；
+  - 逆向事件数相同且上升刑 3 岁落 270°、中天合相 9 岁落 90°；显式起点
+    60° 时中天合相 1 岁落 90°、上升合相 10 岁落 0°；十曜、宫头、地球
+    定向与地点全为 NaN 不影响结果；
+  - 错误路径覆盖缺上升（无起点与给出显式起点）、缺中天、非有限本命
+    时刻、零年长、零年龄上限、10000.5 上限、非法方向、非有限起点；
+  - 真实 DE440s 核对非空与排序，逐事件核对 `jd_tdb`、用
+    `medieval_profection_at` 核对推进黄经（模 360）并把推进黄经与本命
+    上升/中天的角距与事件相位角核对；逆向非空。
 - 黄道释放（ADR-0169）：
   - 桩盘以处女 20 年为例核对 L1、15 个 L2 子周期、211 个月后的 LB
     跳转、星座/守护星与起止 TDB；
@@ -3723,7 +3753,8 @@ const qizheng::western::Chart marks_a =
   回归年边界，以及独立的太阳返照年/太阳 30° 月入口；尚未接入应用盘面
   或 LAP；时度、一日一宫等其他历史日度法、固定 28 天月、其他年界/月制
   尚未实现；中世纪连续度数小限另由 ADR-0198 提供，精确推进相位搜索由
-  ADR-0238 提供，整盘旋转点列表由 ADR-0239 提供；其他起点体系未实现；
+  ADR-0238 提供，整盘旋转点列表由 ADR-0239 提供，上升/中天精确相位
+  搜索由 ADR-0240 提供；其他起点体系未实现；
 - 中世纪小限精确相位搜索已有独立领域 API（ADR-0238）：按连续度数小限
   的 30°/年推进解析求与本命七古典行星五主相位的精确相位年龄与 TDB
   时刻；`max_age_years` 默认 100、`year_days` 默认 365.2422；只读取
@@ -3735,6 +3766,10 @@ const qizheng::western::Chart marks_a =
   旋转并归一到 `[0, 360)`，返回按 `ChartPoint` 枚举序的 12 项；只读取
   本命时刻、十曜黄经、上升/中天与选项；不旋转宫头或其他虚点；尚未接入
   盘面或 LAP；不包含其他起点体系、其他时间键或解释文本；
+- 中世纪小限上升/中天精确相位搜索已有独立领域 API（ADR-0240）：延续
+  ADR-0238 的解析口径，把目标扩展到本命上升与中天；复用同一选项；只
+  读取本命时刻与上升/中天；不要求七古典行星；尚未接入盘面或 LAP；不
+  包含星体目标、其他虚点/中点、其他时间键或容许度非零的搜索；
 - 黄道释放已有独立领域 API（ADR-0169、ADR-0178、ADR-0179、ADR-0180、
   ADR-0188）：显式起运时刻/黄经的 L1..L4、逐层 LB 与末段截断、福点/
   精神点自动起运与精神点同宫前移、福点锚点的峰值/角宫及 major/moderate/
@@ -4032,6 +4067,9 @@ const qizheng::western::Chart marks_a =
 - 中世纪小限整盘旋转点列表沿用上述连续度数小限的公开来源；本仓库只把
   同一 `shift_deg` 逐点相加并归一到 `[0, 360)`，不复制其代码、数据表、
   字符串表或资源；不包含宫头旋转、其他锚点或界面/LAP 接入。
+- 中世纪小限上升/中天精确相位搜索沿用上述连续度数小限的公开来源；本
+  仓库按 ADR-0238 的解析口径独立求解到本命上升与中天，不复制其代码、
+  数据表、字符串表或资源；不包含其他本命点、其他时间键或界面/LAP 接入。
 - 黄道释放的小年表、L1..L4、211 单位、各级 LB、360/365.2422 天年长
   变体与层级细分，参考
   [Zodiacal Releasing: The Chapters of Fortune and Spirit](https://astrobot.chat/en/library/knowledge/techniques/ancient/zodiacal_releasing)

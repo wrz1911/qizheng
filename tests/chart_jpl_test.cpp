@@ -7013,6 +7013,166 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::AspectKind;
+                    using qizheng::western::ChartPoint;
+                    using qizheng::western::
+                        MedievalProfectionAspectOptions;
+                    using qizheng::western::
+                        ProfectionDirection;
+                    const double natal_jd =
+                        natal->request.jd_tdb;
+                    const auto angle_events =
+                        qizheng::western::
+                            medieval_profection_angle_aspects(
+                                *natal);
+                    if (!angle_events ||
+                        angle_events->empty()) {
+                        std::puts(
+                            "western medieval profection "
+                            "angle aspects missing");
+                        ++failures;
+                    } else {
+                        bool valid = true;
+                        double last_age = -1.0;
+                        std::size_t last_point = 0;
+                        std::size_t last_aspect = 0;
+                        for (const auto& event :
+                             *angle_events) {
+                            if (event.age_years <
+                                last_age) {
+                                valid = false;
+                                break;
+                            }
+                            if (event.age_years ==
+                                last_age) {
+                                const std::size_t point =
+                                    static_cast<std::size_t>(
+                                        event.point);
+                                const std::size_t aspect =
+                                    static_cast<std::size_t>(
+                                        event.aspect);
+                                if (point < last_point ||
+                                    (point == last_point &&
+                                     aspect <
+                                         last_aspect)) {
+                                    valid = false;
+                                    break;
+                                }
+                            }
+                            if (event.point !=
+                                    ChartPoint::Ascendant &&
+                                event.point !=
+                                    ChartPoint::Midheaven) {
+                                valid = false;
+                                break;
+                            }
+                            last_age = event.age_years;
+                            last_point =
+                                static_cast<std::size_t>(
+                                    event.point);
+                            last_aspect =
+                                static_cast<std::size_t>(
+                                    event.aspect);
+                            if (!near(
+                                    event.jd_tdb,
+                                    natal_jd +
+                                        event.age_years *
+                                            365.2422,
+                                    1e-9)) {
+                                valid = false;
+                                break;
+                            }
+                            const auto progressed =
+                                qizheng::western::
+                                    medieval_profection_at(
+                                        *natal,
+                                        event.jd_tdb);
+                            if (!progressed) {
+                                valid = false;
+                                break;
+                            }
+                            const double wrap =
+                                normalize_degrees(
+                                    progressed
+                                            ->progressed_longitude_deg -
+                                    event
+                                        .progressed_longitude_deg);
+                            if (std::min(
+                                    wrap,
+                                    360.0 - wrap) >
+                                1e-9) {
+                                valid = false;
+                                break;
+                            }
+                            const double target =
+                                event.point ==
+                                        ChartPoint::Ascendant
+                                    ? natal->angles
+                                          .ascendant_deg
+                                    : natal->angles
+                                          .midheaven_deg;
+                            const double raw_difference =
+                                normalize_degrees(
+                                    event
+                                            .progressed_longitude_deg -
+                                    target);
+                            const double separation =
+                                std::min(
+                                    raw_difference,
+                                    360.0 -
+                                        raw_difference);
+                            double exact = 0.0;
+                            switch (event.aspect) {
+                            case AspectKind::Conjunction:
+                                exact = 0.0;
+                                break;
+                            case AspectKind::Sextile:
+                                exact = 60.0;
+                                break;
+                            case AspectKind::Square:
+                                exact = 90.0;
+                                break;
+                            case AspectKind::Trine:
+                                exact = 120.0;
+                                break;
+                            case AspectKind::Opposition:
+                                exact = 180.0;
+                                break;
+                            default:
+                                valid = false;
+                                break;
+                            }
+                            if (!valid ||
+                                !near(separation, exact,
+                                      1e-9)) {
+                                valid = false;
+                                break;
+                            }
+                        }
+                        if (!valid) {
+                            std::puts(
+                                "western medieval profection "
+                                "angle aspects mismatch");
+                            ++failures;
+                        }
+                    }
+                    MedievalProfectionAspectOptions
+                        reverse;
+                    reverse.direction =
+                        ProfectionDirection::Converse;
+                    const auto reverse_angles =
+                        qizheng::western::
+                            medieval_profection_angle_aspects(
+                                *natal, reverse);
+                    if (!reverse_angles ||
+                        reverse_angles->empty()) {
+                        std::puts(
+                            "western medieval profection "
+                            "angle aspects converse missing");
+                        ++failures;
+                    }
+                }
+                {
                     using qizheng::western::
                         ProfectionDirection;
                     using qizheng::western::
