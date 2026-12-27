@@ -655,6 +655,19 @@ struct WesternHouseCuspAntiscionAspectViewModel {
     std::string entries_text;
 };
 
+/// 应用古典特殊度数语义视图。
+///
+/// `summary` 含锚点数，如 `特殊度数 12 点`；`entries` 按锚点顺序保存每条
+/// `太阳 黄经 238.922° 天蝎 28.922° 无`（锚点、源黄经、星座名、星座内
+/// 度数；黄经与度数三位小数；命中标记按 `陷度`/`慢病`/`增福` 顺序以
+/// 空格分隔，未命中任一类别时以 `无` 表示）；`entries_text` 以 ` · `
+/// 连接。
+struct WesternSpecialDegreeViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -1154,6 +1167,9 @@ struct WesternViewModel {
     /// 宫头映点/对映点相位语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternHouseCuspAntiscionAspectViewModel>
         house_cusp_antiscion_aspects;
+    /// 古典特殊度数语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternSpecialDegreeViewModel>
+        special_degrees;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -1878,6 +1894,18 @@ make_western_antiscion_aspect_view_model(
 make_western_house_cusp_antiscion_aspect_view_model(
     const western::Chart& chart,
     const western::HouseCuspAntiscionAspectOptions& options = {});
+
+/// 由已建本命盘求古典特殊度数语义视图。
+///
+/// 调用 `special_degree_positions(chart)`，按十曜、上升与中天顺序生成
+/// 源黄经、星座/度数与 `陷度`/`慢病`/`增福` 标记文本；`summary` 为
+/// `特殊度数 N 点`；计算失败时返回带 `special degree view` 上下文的
+/// 错误。不依赖星历 provider、不修改 `Chart`、不改变界面视觉或既有
+/// 视图字段；不含解释文本、吉凶或页面。
+[[nodiscard]] std::expected<WesternSpecialDegreeViewModel,
+                             std::string>
+make_western_special_degree_view_model(
+    const western::Chart& chart);
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///

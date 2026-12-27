@@ -1930,6 +1930,17 @@ ctest --test-dir build-app --output-on-failure
   绘制或截图；app 测试覆盖逐条/摘要文本与负 `conjunction_deg` 错误；
   真实 LAP 读取 146 条；见
   [ADR-0378](docs/adr/0378-app-house-cusp-antiscion-aspect-view-lap-state.md)；
+- 已实现应用古典特殊度数视图及 LAP 语义状态：新增
+  `WesternSpecialDegreeViewModel` 与
+  `make_western_special_degree_view_model(chart)`，调用
+  `special_degree_positions(chart)`，按十曜、上升与中天顺序生成源黄经、
+  星座名、星座内度数与 `陷度`/`慢病`/`增福` 标记文本（未命中任一类别时
+  为 `无`）；`WesternViewModel` 追加可选 `special_degrees`，主程序在本命
+  视图初始与每次重建后填充；LAP 新增只读 `state.special_degrees` 与
+  `state.special_degrees_list`；不改变页面、盘种、布局、绘制或截图；
+  app 测试覆盖逐条/摘要文本与上升点黄经 NaN 错误；真实 LAP 读取 12 条；
+  见
+  [ADR-0379](docs/adr/0379-app-special-degree-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -2668,7 +2679,8 @@ ctest --test-dir build-app --output-on-failure
   按 `AntiscionSet` 顺序返回十曜、上升、中天的 12 个锚点；只读取黄经，
   不调用星历、不修改 `Chart`、既有相位表、盘种、界面或 LAP；不包含
   现代 critical degrees、anaretic 29°、单度主星、light/dark/smoky/void、
-  其他点、解释/评分或落宫；桩与真实 DE440s 测试；见
+  其他点、解释/评分或落宫；应用古典特殊度数视图与只读 LAP 语义状态
+  由 ADR-0379 接入（不改变视觉）；桩与真实 DE440s 测试；见
   [ADR-0190](docs/adr/0190-western-special-degrees.md)；
 - 已实现西洋光线围攻（Ray Besiegement）领域：新增
   `RayBesiegementOptions`、`RayBesiegement` 与 `ray_besiegements`；
@@ -3762,9 +3774,10 @@ ctest --test-dir build-app --output-on-failure
   状态已由 ADR-0375 接入（不改变视觉）；应用宫头赤纬相位视图与只读 LAP
   语义状态已由 ADR-0376 接入（不改变视觉）；应用映点/对映点相位视图与
   只读 LAP 语义状态已由 ADR-0377 接入（不改变视觉）；应用宫头映点/
-  对映点相位视图与只读 LAP 语义状态已由 ADR-0378 接入（不改变视觉），
-  尚未接入 `Chart`、相位或盘面；不包含宫头映点彼此相位、宫头之间赤纬
-  关系、特殊度等；
+  对映点相位视图与只读 LAP 语义状态已由 ADR-0378 接入（不改变视觉）；
+  应用古典特殊度数视图与只读 LAP 语义状态已由 ADR-0379 接入（不改变
+  视觉），尚未接入 `Chart`、相位或盘面；不包含宫头映点彼此相位、宫头
+  之间赤纬关系等；
 - 本地时区与夏令时规则已有独立领域 API（ADR-0277，位于
   `qizheng/local_time.hpp`；实现位于 tyme4cpp 1.4.0 的 `tyme::time`）：
   `local_time_to_utc`/`utc_to_local_time` 按显式标准/夏令时偏移与每年
@@ -3879,6 +3892,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用古典特殊度数视图及 LAP 语义状态（2026-12-28，已实现）**：缺口
+  记古典特殊度数（ADR-0190：陷度/慢病/增福）已有独立领域 API 而未接入
+  应用。本轮沿用既有做法只做语义接入：新增
+  `WesternSpecialDegreeViewModel` 与
+  `make_western_special_degree_view_model(chart)`，调用
+  `special_degree_positions(chart)`，按十曜、上升与中天顺序生成源黄经、
+  星座名、星座内度数与 `陷度`/`慢病`/`增福` 标记文本；`WesternViewModel`
+  追加可选 `special_degrees`，`main.cpp` 在本命视图初始与每次重建后
+  填充；LAP 新增只读 `state.special_degrees` 与
+  `state.special_degrees_list`；不改页面、盘种或布局。验证：app 测试以
+  本命盘独立调用 `special_degree_positions`，核对摘要、12 条条目与
+  `entries_text`、上升点黄经 NaN 错误；真实 LAP 读取
+  `state.special_degrees`（`特殊度数 12 点`，首条 `太阳 黄经 238.922°
+  天蝎 28.922° 无`）与 12 条列表，启动到读取约 7.88 秒。见
+  [ADR-0379](docs/adr/0379-app-special-degree-view-lap-state.md)。
 - **应用宫头映点/对映点相位视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口记宫头映点/对映点相位（ADR-0275）已有独立领域 API 而未接入应用。
   本轮沿用既有做法只做语义接入：新增

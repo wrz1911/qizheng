@@ -6764,6 +6764,98 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::
+                special_degree_positions(chart);
+        const auto view =
+            qizheng::app::
+                make_western_special_degree_view_model(
+                    chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        if (!set || !view) {
+            std::fprintf(
+                stderr,
+                "special degree view: %s\n",
+                !view ? view.error().c_str()
+                      : set.error().c_str());
+            ++failures;
+        } else {
+            std::vector<std::string> expected;
+            for (const auto& item : set->positions) {
+                std::string text;
+                text +=
+                    qizheng::western::chart_point_name(
+                        item.point);
+                text += " 黄经 " +
+                        fixed3(item.info.longitude_deg) +
+                        "° ";
+                text += qizheng::western::zodiac_sign_name(
+                    item.info.zodiac.sign);
+                text += ' ';
+                text += fixed3(
+                    item.info.zodiac.degree_in_sign);
+                text += "°";
+                bool marked = false;
+                if (item.info.deep) {
+                    text += " 陷度";
+                    marked = true;
+                }
+                if (item.info.lame) {
+                    text += " 慢病";
+                    marked = true;
+                }
+                if (item.info.increasing_fortune) {
+                    text += " 增福";
+                    marked = true;
+                }
+                if (!marked) {
+                    text += " 无";
+                }
+                expected.push_back(std::move(text));
+            }
+            if (view->entries != expected) {
+                std::puts(
+                    "special degree entries mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->entries_text != expected_text) {
+                std::puts(
+                    "special degree join mismatch");
+                ++failures;
+            }
+            if (view->summary !=
+                "特殊度数 " +
+                    std::to_string(expected.size()) + " 点") {
+                std::puts(
+                    "special degree summary mismatch");
+                ++failures;
+            }
+        }
+        auto bad_chart = chart;
+        bad_chart.angles.ascendant_deg = std::nan("");
+        if (qizheng::app::
+                make_western_special_degree_view_model(
+                    bad_chart)) {
+            std::puts(
+                "special degree view accepted non-finite ascendant");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

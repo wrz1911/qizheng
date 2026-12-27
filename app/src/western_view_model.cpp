@@ -4795,6 +4795,60 @@ make_western_house_cusp_antiscion_aspect_view_model(
     return view;
 }
 
+std::expected<WesternSpecialDegreeViewModel, std::string>
+make_western_special_degree_view_model(
+    const western::Chart& chart) {
+    const auto set =
+        western::special_degree_positions(chart);
+    if (!set) {
+        return std::unexpected(
+            "special degree view: " + set.error());
+    }
+    WesternSpecialDegreeViewModel view;
+    view.entries.reserve(set->positions.size());
+    for (const auto& item : set->positions) {
+        std::string text;
+        text += western::chart_point_name(item.point);
+        text += " 黄经 ";
+        text += fixed(item.info.longitude_deg, 3);
+        text += "° ";
+        text += western::zodiac_sign_name(
+            item.info.zodiac.sign);
+        text += ' ';
+        text += fixed(
+            item.info.zodiac.degree_in_sign, 3);
+        text += "°";
+        bool marked = false;
+        if (item.info.deep) {
+            text += " 陷度";
+            marked = true;
+        }
+        if (item.info.lame) {
+            text += " 慢病";
+            marked = true;
+        }
+        if (item.info.increasing_fortune) {
+            text += " 增福";
+            marked = true;
+        }
+        if (!marked) {
+            text += " 无";
+        }
+        view.entries.push_back(std::move(text));
+    }
+    view.summary =
+        "特殊度数 " +
+        std::to_string(view.entries.size()) + " 点";
+    for (std::size_t index = 0;
+         index < view.entries.size(); ++index) {
+        if (index != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[index];
+    }
+    return view;
+}
+
 std::expected<WesternPlanetaryHoursViewModel, std::string>
 make_western_planetary_hours_view_model(
     const EphemerisProvider& provider,

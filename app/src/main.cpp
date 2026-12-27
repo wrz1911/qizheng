@@ -2469,6 +2469,18 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                               ->house_cusp_antiscion_aspects
                               ->entries_text
                         : std::string{}));
+    add_state("state.special_degrees", "特殊度数",
+              store(views.western != nullptr &&
+                            views.western->special_degrees
+                        ? views.western->special_degrees
+                              ->summary
+                        : std::string{}));
+    add_state("state.special_degrees_list", "特殊度数列表",
+              store(views.western != nullptr &&
+                            views.western->special_degrees
+                        ? views.western->special_degrees
+                              ->entries_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -4210,6 +4222,19 @@ int main(int argc, char** argv) {
                     std::move(
                         *house_cusp_antiscion_aspects);
         }
+        const auto special_degrees =
+            qizheng::app::
+                make_western_special_degree_view_model(
+                    western_result->chart);
+        if (!special_degrees) {
+            std::fprintf(
+                stderr,
+                "特殊度数视图失败: %s\n",
+                special_degrees.error().c_str());
+        } else {
+            western_result->special_degrees =
+                std::move(*special_degrees);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -5319,6 +5344,19 @@ int main(int argc, char** argv) {
                     house_cusp_antiscion_aspects =
                         std::move(
                             *house_cusp_antiscion_aspects);
+            }
+            const auto special_degrees =
+                qizheng::app::
+                    make_western_special_degree_view_model(
+                        next_western_result->chart);
+            if (!special_degrees) {
+                std::fprintf(
+                    stderr,
+                    "特殊度数视图失败: %s\n",
+                    special_degrees.error().c_str());
+            } else {
+                next_western_result->special_degrees =
+                    std::move(*special_degrees);
             }
             const auto fixed_stars =
                 qizheng::app::

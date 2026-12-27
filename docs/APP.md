@@ -2113,6 +2113,13 @@ LAP 语义状态与测试使用，不改变页面、盘种或布局；不含宫�
 `WesternViewModel::house_cusp_antiscion_aspects`，只供只读 LAP 语义
 状态与测试使用，不改变页面、盘种或布局；不含宫头映点位置、锚点映点
 相位或页面；
+`make_western_special_degree_view_model` 调用
+`special_degree_positions(chart)`，按十曜、上升与中天顺序生成源黄经、
+星座名、星座内度数与 `陷度`/`慢病`/`增福` 标记文本；`summary` 如
+`特殊度数 12 点`，`entries` 如 `太阳 黄经 238.922° 天蝎 28.922° 无`，
+`entries_text` 以 ` · ` 连接；主程序在本命视图初始构建与每次重建后
+写入 `WesternViewModel::special_degrees`，只供只读 LAP 语义状态与测试
+使用，不改变页面、盘种或布局；不含解释文本、吉凶或页面；
 `make_western_planetary_hours_view_model` 以默认 `SolarTimesOptions`
 （日出/日落高度 -0.8333°）先调用 `solar_day_times`，并按日出时刻的
 UT1 民用日期确定星期（未接入时区/DST），再调用
@@ -2674,6 +2681,12 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   `state.house_cusp_antiscion_aspects`（`宫头映点相位 146 条`，首条
   `1宫 与 木星 映点 刑相 反射黄经 31.921° 精确 90.000° 角距 83.087°
   容许 6.913°`）与 `state.house_cusp_antiscion_aspects_list`（146 条）；
+- 同一测试以本命盘独立调用 `special_degree_positions` 核对古典特殊度数
+  视图：用 `chart_point_name`、`zodiac_sign_name` 与三位小数逐条拼期望，
+  比较 `entries`、`entries_text` 与 `summary`；上升点黄经 NaN 返回错误；
+  真实 LAP 读取 `state.special_degrees`（`特殊度数 12 点`，首条 `太阳
+  黄经 238.922° 天蝎 28.922° 无`）与 `state.special_degrees_list`
+  （12 条）；
 - 同一测试以桩 provider 核对太阳出没与 24 行星时视图：独立调用
   `solar_day_times` 与 `planetary_hours`（星期取日出 UT1 日期）核对
   `summary`、24 条逐条文本与 `hours_text`；极区纬度 90° 返回错误；真实
