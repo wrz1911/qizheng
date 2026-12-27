@@ -1322,6 +1322,90 @@ fixed_star_pair_aspects(
     return result;
 }
 
+std::expected<FixedStarPairPhasedAspectSet, std::string>
+fixed_star_pair_phased_aspects(
+    const EphemerisProvider& provider, double jd_tdb,
+    const FixedStarPairPhasedAspectOptions& options) {
+    if (const auto valid =
+            aspect_core::validate_aspect_orbs(
+                options.aspect_orbs);
+        !valid) {
+        return std::unexpected(
+            "fixed star pair phased aspects: " +
+            valid.error());
+    }
+    if (!std::isfinite(jd_tdb)) {
+        return std::unexpected(
+            "fixed star pair phased aspects: jd_tdb "
+            "must be finite");
+    }
+    std::array<double, kFixedStarCount> longitudes{};
+    std::array<double, kFixedStarCount> speeds{};
+    for (std::size_t index = 0;
+         index < kFixedStarCount; ++index) {
+        const FixedStar star =
+            static_cast<FixedStar>(index);
+        const auto position =
+            fixed_star_position(provider, star,
+                                jd_tdb);
+        if (!position) {
+            return std::unexpected(
+                "fixed star pair phased aspects: " +
+                position.error());
+        }
+        const auto before =
+            fixed_star_position(provider, star,
+                                jd_tdb - 0.5);
+        if (!before) {
+            return std::unexpected(
+                "fixed star pair phased aspects: " +
+                before.error());
+        }
+        const auto after =
+            fixed_star_position(provider, star,
+                                jd_tdb + 0.5);
+        if (!after) {
+            return std::unexpected(
+                "fixed star pair phased aspects: " +
+                after.error());
+        }
+        longitudes[index] =
+            position->ecliptic_longitude_deg;
+        speeds[index] = std::remainder(
+            after->ecliptic_longitude_deg -
+                before->ecliptic_longitude_deg,
+            360.0);
+    }
+    FixedStarPairPhasedAspectSet result;
+    result.aspect_orbs = options.aspect_orbs;
+    for (std::size_t first = 0;
+         first < kFixedStarCount; ++first) {
+        for (std::size_t second = first + 1;
+             second < kFixedStarCount; ++second) {
+            const auto match =
+                aspect_core::match_aspect(
+                    longitudes[first], longitudes[second],
+                    options.aspect_orbs);
+            if (!match) {
+                continue;
+            }
+            result.aspects.push_back(
+                FixedStarPairPhasedAspect{
+                    static_cast<FixedStar>(first),
+                    static_cast<FixedStar>(second),
+                    match->kind,
+                    match->exact_angle_deg,
+                    match->separation_deg,
+                    match->orb_deg,
+                    aspect_core::aspect_application(
+                        longitudes[first], speeds[first],
+                        longitudes[second],
+                        speeds[second], *match)});
+        }
+    }
+    return result;
+}
+
 std::expected<FixedStarPairDeclinationAspectSet, std::string>
 fixed_star_pair_declination_aspects(
     const EphemerisProvider& provider, double jd_tdb,

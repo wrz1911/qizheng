@@ -646,6 +646,47 @@ fixed_star_pair_aspects(
     const EphemerisProvider& provider, double jd_tdb,
     const FixedStarPairAspectOptions& options = {});
 
+/// 固定恒星两两入相/出相相位选项（`AspectOrbs` 同 `fixed_star_pair_aspects`）。
+struct FixedStarPairPhasedAspectOptions {
+    AspectOrbs aspect_orbs{};
+};
+
+/// 两颗固定恒星之间的最佳黄经相位及入相/出相；`first < second`（枚举序）。
+struct FixedStarPairPhasedAspect {
+    FixedStar first = FixedStar::Sirius;
+    FixedStar second = FixedStar::Spica;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+    AspectApplication application =
+        AspectApplication::Neither;
+};
+
+/// 固定恒星之间入相/出相结果；`aspects` 按 first、再按 second 枚举序排列。
+struct FixedStarPairPhasedAspectSet {
+    AspectOrbs aspect_orbs{};
+    std::vector<FixedStarPairPhasedAspect> aspects;
+};
+
+/// 求两颗固定恒星之间的入相/出相相位。
+///
+/// 相位匹配与 `AspectOrbs` 沿用 `fixed_star_pair_aspects`（对 `first <
+/// second` 的每对恒星取角距误差最小的启用相位；默认五项主相位含合相，
+/// 次相位仅在显式赋非负值时参与）。每颗恒星的视黄经与速度由
+/// `fixed_star_position` 在 `jd_tdb` 与 `jd_tdb ± 0.5` 天求得，速度取
+/// `remainder(λ₊ − λ₋, 360)`（度/天，同 `fixed_star_phased_aspects`）；
+/// 入相/出相与 `phased_aspects` 共用 `aspect_core::aspect_application`
+///（first − second 的残差方向与相对速度判定；残差在 1e-12° 内或相对
+/// 速度为零为 `Neither`）。结果按 first、再按 second 枚举序，每对至多
+/// 一条最佳相位；无 `Chart`、不读取地点/地球定向/宫头/宫位，不调用
+/// 星历、不修改既有 API、盘种、界面或 LAP。需要 `Qizheng::Ephemeris`；
+/// 仅链接 `Qizheng::Core` 时不可用。
+[[nodiscard]] std::expected<FixedStarPairPhasedAspectSet, std::string>
+fixed_star_pair_phased_aspects(
+    const EphemerisProvider& provider, double jd_tdb,
+    const FixedStarPairPhasedAspectOptions& options = {});
+
 /// 固定恒星之间赤纬平行/反平行选项。
 ///
 /// `orb_deg` 是相对精确平行/反平行的偏差：平行取

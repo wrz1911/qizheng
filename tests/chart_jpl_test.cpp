@@ -25358,6 +25358,245 @@ int main() {
     }
 
     {
+        using qizheng::western::AspectApplication;
+        using qizheng::western::FixedStar;
+        using qizheng::western::FixedStarPairPhasedAspectOptions;
+        const auto actual =
+            qizheng::western::
+                fixed_star_pair_phased_aspects(
+                    *ephemeris, kJd);
+        const auto plain =
+            qizheng::western::fixed_star_pair_aspects(
+                *ephemeris, kJd);
+        std::array<double,
+                   qizheng::western::kFixedStarCount>
+            star_lons{};
+        std::array<double,
+                   qizheng::western::kFixedStarCount>
+            star_speeds{};
+        bool ok =
+            actual && plain &&
+            actual->aspects.size() ==
+                plain->aspects.size();
+        if (ok) {
+            for (std::size_t index = 0;
+                 index <
+                 qizheng::western::kFixedStarCount;
+                 ++index) {
+                const FixedStar star =
+                    static_cast<FixedStar>(index);
+                const auto position =
+                    qizheng::western::
+                        fixed_star_position(
+                            *ephemeris, star, kJd);
+                const auto before =
+                    qizheng::western::
+                        fixed_star_position(
+                            *ephemeris, star,
+                            kJd - 0.5);
+                const auto after =
+                    qizheng::western::
+                        fixed_star_position(
+                            *ephemeris, star,
+                            kJd + 0.5);
+                if (!position || !before || !after) {
+                    ok = false;
+                    continue;
+                }
+                star_lons[index] =
+                    position->ecliptic_longitude_deg;
+                star_speeds[index] =
+                    std::remainder(
+                        after
+                                ->ecliptic_longitude_deg -
+                            before
+                                ->ecliptic_longitude_deg,
+                        360.0);
+            }
+        }
+        if (ok) {
+            for (std::size_t index = 0;
+                 index < actual->aspects.size();
+                 ++index) {
+                const auto& aspect =
+                    actual->aspects[index];
+                const auto& expected =
+                    plain->aspects[index];
+                if (aspect.first != expected.first ||
+                    aspect.second != expected.second ||
+                    aspect.kind != expected.kind ||
+                    !near(aspect.exact_angle_deg,
+                          expected.exact_angle_deg,
+                          1e-12) ||
+                    !near(aspect.separation_deg,
+                          expected.separation_deg,
+                          1e-12) ||
+                    !near(aspect.orb_deg,
+                          expected.orb_deg, 1e-12)) {
+                    ok = false;
+                }
+                const std::size_t first =
+                    static_cast<std::size_t>(
+                        aspect.first);
+                const std::size_t second =
+                    static_cast<std::size_t>(
+                        aspect.second);
+                if (!(first < second)) {
+                    ok = false;
+                }
+                const double difference =
+                    std::remainder(
+                        star_lons[first] -
+                            star_lons[second],
+                        360.0);
+                const double separation =
+                    std::abs(difference);
+                if (!near(aspect.separation_deg,
+                          separation, 1e-12)) {
+                    ok = false;
+                }
+                AspectApplication expected_application =
+                    AspectApplication::Neither;
+                const double error =
+                    aspect.separation_deg -
+                    aspect.exact_angle_deg;
+                if (std::abs(error) > 1e-12) {
+                    const double direction =
+                        difference > 0.0
+                            ? 1.0
+                            : (difference < 0.0
+                                   ? -1.0
+                                   : 0.0);
+                    const double rate =
+                        direction *
+                        (star_speeds[first] -
+                         star_speeds[second]);
+                    const double error_rate =
+                        (error > 0.0 ? 1.0
+                                     : -1.0) *
+                        rate;
+                    if (error_rate < 0.0) {
+                        expected_application =
+                            AspectApplication::
+                                Applying;
+                    } else if (error_rate > 0.0) {
+                        expected_application =
+                            AspectApplication::
+                                Separating;
+                    }
+                }
+                if (aspect.application !=
+                    expected_application) {
+                    ok = false;
+                }
+                if (index > 0) {
+                    const auto& previous =
+                        actual->aspects[index - 1];
+                    if (std::pair{
+                            static_cast<unsigned>(
+                                aspect.first),
+                            static_cast<unsigned>(
+                                aspect.second)} <
+                        std::pair{
+                            static_cast<unsigned>(
+                                previous.first),
+                            static_cast<unsigned>(
+                                previous.second)}) {
+                        ok = false;
+                    }
+                }
+            }
+            if (actual->aspects.empty()) {
+                ok = false;
+            }
+        }
+        if (!ok) {
+            std::puts(
+                "fixed star pair phased aspects "
+                "mismatch");
+            ++failures;
+        }
+        FixedStarPairPhasedAspectOptions custom;
+        custom.aspect_orbs.semi_square_deg = 1.0;
+        qizheng::western::FixedStarPairAspectOptions
+            plain_custom_options;
+        plain_custom_options.aspect_orbs
+            .semi_square_deg = 1.0;
+        const auto actual_custom =
+            qizheng::western::
+                fixed_star_pair_phased_aspects(
+                    *ephemeris, kJd, custom);
+        const auto plain_custom =
+            qizheng::western::fixed_star_pair_aspects(
+                *ephemeris, kJd,
+                plain_custom_options);
+        bool custom_ok =
+            actual_custom && plain_custom &&
+            actual_custom->aspects.size() ==
+                plain_custom->aspects.size();
+        if (custom_ok) {
+            for (std::size_t index = 0;
+                 index <
+                 actual_custom->aspects.size();
+                 ++index) {
+                const auto& aspect =
+                    actual_custom->aspects[index];
+                const auto& expected =
+                    plain_custom->aspects[index];
+                if (aspect.first != expected.first ||
+                    aspect.second != expected.second ||
+                    aspect.kind != expected.kind ||
+                    !near(aspect.exact_angle_deg,
+                          expected.exact_angle_deg,
+                          1e-12) ||
+                    !near(aspect.separation_deg,
+                          expected.separation_deg,
+                          1e-12)) {
+                    custom_ok = false;
+                }
+            }
+        }
+        if (!custom_ok) {
+            std::puts(
+                "fixed star pair phased aspects "
+                "custom mismatch");
+            ++failures;
+        }
+        FixedStarPairPhasedAspectOptions bad_orb;
+        bad_orb.aspect_orbs.semi_square_deg = -1.0;
+        failures += expect_error(
+            "fixed star pair phased aspects "
+            "negative orb",
+            qizheng::western::
+                fixed_star_pair_phased_aspects(
+                    *ephemeris, kJd, bad_orb));
+        bad_orb = {};
+        bad_orb.aspect_orbs.trine_deg =
+            std::nan("");
+        failures += expect_error(
+            "fixed star pair phased aspects "
+            "non-finite orb",
+            qizheng::western::
+                fixed_star_pair_phased_aspects(
+                    *ephemeris, kJd, bad_orb));
+        failures += expect_error(
+            "fixed star pair phased aspects "
+            "non-finite time",
+            qizheng::western::
+                fixed_star_pair_phased_aspects(
+                    *ephemeris, std::nan("")));
+        LinearSunProvider
+            failing_pair_phased_provider;
+        failures += expect_error(
+            "fixed star pair phased aspects "
+            "provider failure",
+            qizheng::western::
+                fixed_star_pair_phased_aspects(
+                    failing_pair_phased_provider,
+                    kJd));
+    }
+
+    {
         using qizheng::western::DeclinationAspectKind;
         using qizheng::western::FixedStar;
         using qizheng::western::FixedStarPairDeclinationAspect;
