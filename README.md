@@ -63,6 +63,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 月球交点/平莉莉丝独立虚点 API（未接入盘面）、
 > 七赫尔墨斯点独立领域 API（未接入盘面）、
 > 独立中点表领域 API（未接入盘面）、
+> 含七赫尔墨斯点的扩展中点表领域 API（未接入盘面）、
 > 中点相位（含对点独立选项）领域 API（未接入盘面）、
 > 90°盘与中点树领域 API（未接入盘面）、
 > 45°/22.5°折叠盘与中点树领域 API（未接入盘面）、
@@ -198,6 +199,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 西洋交点与平莉莉丝虚点领域：新增 `NodeModel`、`LunarPointKind`、`LunarPointPosition`、`LunarPointSet` 与 `lunar_point_positions`；显式选择真/平交点，返回北/南交点与平莉莉丝的黄经、±0.5 天中心差分速度、逆行、星座/度数与落宫；调用方显式提供 TDB 与 `HouseCusps`，provider 失败、宫头不覆盖或非法输入返回错误；新增 `lunar_point_name`；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0158](docs/adr/0158-western-lunar-points.md)；
 - [x] 七赫尔墨斯点领域：新增 `LotKind`、`LotPosition`、`LotSet`、`hermetic_lots` 与 `lot_name`；按公开昼夜公式计算福点、精神点、爱欲点、必然点、勇气点、胜利点、复仇点，返回黄经、星座/度数与落宫；昼夜沿用 `part_of_fortune` 的太阳几何高度判定；要求七颗古典星曜、上升点、宫头与地点有效；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0159](docs/adr/0159-western-hermetic-lots.md)；
 - [x] 独立中点表领域：新增 `MidpointAnchor`、`MidpointPosition`、`MidpointSet`、`chart_midpoints` 与 `midpoint_anchor_name`；十曜、上升、中天两两组合共 66 对，按与组合中点盘相同的较短弧规则给出 `direct`/`opposite` 极点、星座/度数与落宫；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0160](docs/adr/0160-western-chart-midpoints.md)；
+- [x] 含七赫尔墨斯点的扩展中点表：新增 `ExtendedMidpointAnchor`（19 锚点：十曜、上升、中天与七赫尔墨斯点）、`ExtendedMidpointPosition`、`ExtendedMidpointSet`、`chart_midpoints_extended` 与 `extended_midpoint_anchor_name`；按 `first < second` 枚举 171 对，沿用较短弧中点与对点规则，前 12 锚点的 66 对与 `chart_midpoints` 一致；需要 `hermetic_lots` 的全部输入（七古典行星、宫头、地球定向、真黄赤交角与地点）；不改 `MidpointAnchor`/`ChartPoint`、既有中点表、`hermetic_lots`、`Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0245](docs/adr/0245-western-extended-midpoints-with-hermetic-lots.md)；
 - [x] 西洋中点相位领域：新增 `MidpointAspectOptions`、`MidpointAspect`、`MidpointAspectSet` 与 `midpoint_aspects`；第三锚点对 66 个较短弧中点求五个主相位，排除组成锚点，默认容许度 1.5° 且可显式覆盖；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0165](docs/adr/0165-western-midpoint-aspects.md)；
 - [x] 西洋中点对点独立相位：新增 `MidpointPole`，`MidpointAspectOptions::include_opposite` 默认 false；`MidpointAspect` 记录 `pole` 与实际的 direct/opposite 黄经，`MidpointAspectSet` 记录是否启用；启用后按中点对、触发点、direct 后 opposite 输出互补相位；不改默认 direct-only 结果、`Chart`、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0211](docs/adr/0211-western-midpoint-opposite-aspects.md)；
 - [x] 西洋 90°盘与中点树领域：新增 `Dial90Options`、`Dial90Position`、`Dial90Contact`、`Dial90MidpointPicture`、`Dial90TreeEntry`、`Dial90Set` 与 `dial90`；十二锚点取模 90°、默认 1.0°容许度的合/刑/冲接触，以及按焦点分组且排除焦点自身的中点图像；不改 `Chart`、既有中点表/中点相位、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0199](docs/adr/0199-western-dial90-midpoint-tree.md)；
@@ -423,6 +425,10 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - `qizheng::western::chart_midpoints(chart)`：由已建西文盘求十曜、上升、
   中天两两组合的 66 对独立中点，返回较短弧中点、对点、星座/度数与
   落宫；不写入 `Chart` 或计算中点相位，见
+  [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::chart_midpoints_extended(chart)`：由已建西文盘求
+  十曜、上升、中天与七赫尔墨斯点共 19 锚点的 171 对扩展中点；需要
+  `hermetic_lots` 的输入，不写入 `Chart` 或计算中点相位，见
   [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::midpoint_aspects(chart, options)`：求第三锚点对
   66 个独立中点的五个主相位；默认只检查 direct，`include_opposite`
@@ -1050,6 +1056,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0242](docs/adr/0242-western-pullen-sinusoidal-house-systems.md)：西洋宫制 Pullen Sinusoidal Delta 与 Sinusoidal Ratio
 - [ADR-0243](docs/adr/0243-western-medieval-profection-lot-aspects.md)：西洋中世纪小限福点与精神点精确相位搜索
 - [ADR-0244](docs/adr/0244-western-medieval-profection-hermetic-lot-aspects.md)：西洋中世纪小限七赫尔墨斯点精确相位搜索
+- [ADR-0245](docs/adr/0245-western-extended-midpoints-with-hermetic-lots.md)：西洋含七赫尔墨斯点的扩展中点表
 - [ADR-0199](docs/adr/0199-western-dial90-midpoint-tree.md)：西洋 90°盘与中点树
 - [ADR-0200](docs/adr/0200-western-phased-aspects-body-orbs.md)：西洋星体容许度与入相/出相分析
 - [ADR-0201](docs/adr/0201-western-astrocartography-lines.md)：西洋占星地理线

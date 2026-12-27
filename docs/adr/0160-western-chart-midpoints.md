@@ -87,3 +87,10 @@ API；本轮不计算中点相位，也不把中点写回 `Chart`。
   字符串表或资源。
 - 中点仅由已建 `Chart` 的黄经、角度与宫头派生，不引入新的星历、数据或
   依赖，也不改变组合盘、相位或现有盘种的结果。
+
+## 后续
+
+- 含七赫尔墨斯点的 19 锚点 171 对扩展中点表由
+  [ADR-0245](0245-western-extended-midpoints-with-hermetic-lots.md) 的
+  `chart_midpoints_extended` 提供；本 ADR 的 12 锚点 66 对表与
+  较短弧规则不变。

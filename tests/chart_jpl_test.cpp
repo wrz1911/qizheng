@@ -5982,6 +5982,228 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::
+                        ExtendedMidpointAnchor;
+                    using qizheng::western::MidpointAnchor;
+                    const auto lots =
+                        qizheng::western::hermetic_lots(
+                            *natal);
+                    const auto base =
+                        qizheng::western::chart_midpoints(
+                            *natal);
+                    const auto extended =
+                        qizheng::western::
+                            chart_midpoints_extended(
+                                *natal);
+                    if (!lots || !base || !extended) {
+                        std::fprintf(
+                            stderr,
+                            "western extended midpoints: %s\n",
+                            lots
+                                ? (base
+                                       ? extended.error().c_str()
+                                       : base.error().c_str())
+                                : lots.error().c_str());
+                        ++failures;
+                    } else if (
+                        extended->positions.size() != 171 ||
+                        extended->positions.front().first !=
+                            ExtendedMidpointAnchor::Sun ||
+                        extended->positions.front().second !=
+                            ExtendedMidpointAnchor::Moon ||
+                        extended->positions.back().first !=
+                            ExtendedMidpointAnchor::Victory ||
+                        extended->positions.back().second !=
+                            ExtendedMidpointAnchor::Nemesis ||
+                        extended->positions[11].first !=
+                            ExtendedMidpointAnchor::Sun ||
+                        extended->positions[11].second !=
+                            ExtendedMidpointAnchor::Fortune) {
+                        std::puts(
+                            "western extended midpoint count "
+                            "or order mismatch");
+                        ++failures;
+                    } else {
+                        std::array<double, 19> longitudes{};
+                        for (std::size_t index = 0;
+                             index < qizheng::western::
+                                         kBodyCount;
+                             ++index) {
+                            const qizheng::western::
+                                BodyPosition* position =
+                                nullptr;
+                            for (const auto& body :
+                                 natal->bodies) {
+                                if (body.body ==
+                                    qizheng::western::
+                                        kBodyOrder[index]) {
+                                    position = &body;
+                                    break;
+                                }
+                            }
+                            if (position == nullptr) {
+                                std::puts(
+                                    "western extended midpoint "
+                                    "missing body");
+                                ++failures;
+                                break;
+                            }
+                            longitudes[index] =
+                                position->ecliptic
+                                    .longitude_deg;
+                        }
+                        longitudes[10] =
+                            natal->angles.ascendant_deg;
+                        longitudes[11] =
+                            natal->angles.midheaven_deg;
+                        for (std::size_t index = 0;
+                             index < 7; ++index) {
+                            longitudes[12 + index] =
+                                lots->positions[index]
+                                    .longitude_deg;
+                        }
+                        for (const auto& row :
+                             extended->positions) {
+                            const std::size_t first =
+                                static_cast<std::size_t>(
+                                    row.first);
+                            const std::size_t second =
+                                static_cast<std::size_t>(
+                                    row.second);
+                            if (first >= second ||
+                                second >=
+                                    longitudes.size()) {
+                                std::puts(
+                                    "western extended midpoint "
+                                    "anchor order mismatch");
+                                ++failures;
+                                break;
+                            }
+                            const double a =
+                                normalize_degrees(
+                                    longitudes[first]);
+                            const double b =
+                                normalize_degrees(
+                                    longitudes[second]);
+                            double expected_direct =
+                                0.5 * (a + b);
+                            if (std::abs(a - b) >
+                                180.0) {
+                                expected_direct -= 180.0;
+                            }
+                            expected_direct =
+                                normalize_degrees(
+                                    expected_direct);
+                            const auto direct_zodiac =
+                                qizheng::western::
+                                    zodiac_position(
+                                        row
+                                            .direct_longitude_deg);
+                            const auto opposite_zodiac =
+                                qizheng::western::
+                                    zodiac_position(
+                                        row
+                                            .opposite_longitude_deg);
+                            const auto direct_house =
+                                qizheng::western::
+                                    house_of_longitude(
+                                        natal->houses,
+                                        row
+                                            .direct_longitude_deg);
+                            const auto opposite_house =
+                                qizheng::western::
+                                    house_of_longitude(
+                                        natal->houses,
+                                        row
+                                            .opposite_longitude_deg);
+                            if (!near(
+                                    row.direct_longitude_deg,
+                                    expected_direct, 1e-9) ||
+                                !near(
+                                    row.opposite_longitude_deg,
+                                    normalize_degrees(
+                                        expected_direct +
+                                        180.0),
+                                    1e-9) ||
+                                !direct_zodiac ||
+                                !opposite_zodiac ||
+                                row.direct_zodiac.sign !=
+                                    direct_zodiac->sign ||
+                                !near(
+                                    row.direct_zodiac
+                                        .degree_in_sign,
+                                    direct_zodiac
+                                        ->degree_in_sign,
+                                    1e-9) ||
+                                row.opposite_zodiac.sign !=
+                                    opposite_zodiac->sign ||
+                                !near(
+                                    row.opposite_zodiac
+                                        .degree_in_sign,
+                                    opposite_zodiac
+                                        ->degree_in_sign,
+                                    1e-9) ||
+                                !direct_house ||
+                                !opposite_house ||
+                                row.direct_house !=
+                                    *direct_house ||
+                                row.opposite_house !=
+                                    *opposite_house) {
+                                std::puts(
+                                    "western extended midpoint "
+                                    "field mismatch");
+                                ++failures;
+                                break;
+                            }
+                        }
+                        std::size_t base_index = 0;
+                        bool base_ok = true;
+                        for (const auto& row :
+                             extended->positions) {
+                            if (static_cast<std::size_t>(
+                                    row.first) >= 12 ||
+                                static_cast<std::size_t>(
+                                    row.second) >= 12) {
+                                continue;
+                            }
+                            if (base_index >=
+                                base->positions.size()) {
+                                base_ok = false;
+                                break;
+                            }
+                            const auto& want =
+                                base->positions[base_index++];
+                            if (static_cast<MidpointAnchor>(
+                                    row.first) != want.first ||
+                                static_cast<MidpointAnchor>(
+                                    row.second) != want.second ||
+                                !near(
+                                    row.direct_longitude_deg,
+                                    want.direct_longitude_deg,
+                                    1e-9) ||
+                                !near(
+                                    row.opposite_longitude_deg,
+                                    want.opposite_longitude_deg,
+                                    1e-9) ||
+                                row.direct_house !=
+                                    want.direct_house ||
+                                row.opposite_house !=
+                                    want.opposite_house) {
+                                base_ok = false;
+                                break;
+                            }
+                        }
+                        if (!base_ok ||
+                            base_index !=
+                                base->positions.size()) {
+                            std::puts(
+                                "western extended midpoint base "
+                                "mismatch");
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     const auto firdaria =
                         qizheng::western::firdaria_periods(
                             *natal);

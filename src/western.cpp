@@ -3204,6 +3204,147 @@ std::expected<MidpointSet, std::string> chart_midpoints(
     return result;
 }
 
+std::expected<ExtendedMidpointSet, std::string>
+chart_midpoints_extended(const Chart& chart) {
+    constexpr std::size_t kAnchorCount =
+        kExtendedMidpointAnchorCount;
+    std::array<double, kAnchorCount> longitudes{};
+    for (std::size_t index = 0; index < kBodyCount;
+         ++index) {
+        const BodyPosition* position =
+            find_chart_body(chart, kBodyOrder[index]);
+        if (position == nullptr) {
+            return std::unexpected(
+                "extended midpoints require all ten body "
+                "positions");
+        }
+        if (!std::isfinite(
+                position->ecliptic.longitude_deg)) {
+            return std::unexpected(
+                "extended midpoints require finite body "
+                "longitudes");
+        }
+        longitudes[index] =
+            position->ecliptic.longitude_deg;
+    }
+    if (!std::isfinite(chart.angles.ascendant_deg) ||
+        !std::isfinite(chart.angles.midheaven_deg)) {
+        return std::unexpected(
+            "extended midpoints require finite ascendant "
+            "and midheaven");
+    }
+    longitudes[kBodyCount] =
+        chart.angles.ascendant_deg;
+    longitudes[kBodyCount + 1] =
+        chart.angles.midheaven_deg;
+    for (const double cusp :
+         chart.houses.cusp_longitudes_deg) {
+        if (!std::isfinite(cusp)) {
+            return std::unexpected(
+                "extended midpoints require finite house "
+                "cusps");
+        }
+    }
+    const auto lots = hermetic_lots(chart);
+    if (!lots) {
+        return std::unexpected(lots.error());
+    }
+    for (std::size_t index = 0; index < 7; ++index) {
+        const double longitude =
+            lots->positions[index].longitude_deg;
+        if (!std::isfinite(longitude)) {
+            return std::unexpected(
+                "extended midpoints require finite hermetic "
+                "lot longitudes");
+        }
+        longitudes[kBodyCount + 2 + index] =
+            longitude;
+    }
+
+    ExtendedMidpointSet result;
+    result.positions.reserve(
+        kAnchorCount * (kAnchorCount - 1) / 2);
+    for (std::size_t first = 0; first < kAnchorCount;
+         ++first) {
+        for (std::size_t second = first + 1;
+             second < kAnchorCount; ++second) {
+            const auto first_anchor =
+                static_cast<ExtendedMidpointAnchor>(
+                    first);
+            const auto second_anchor =
+                static_cast<ExtendedMidpointAnchor>(
+                    second);
+            const double direct =
+                shorter_arc_midpoint_deg(
+                    longitudes[first],
+                    longitudes[second]);
+            const double opposite =
+                normalize_degrees(direct + 180.0);
+            const auto direct_zodiac =
+                zodiac_position(direct);
+            const auto opposite_zodiac =
+                zodiac_position(opposite);
+            const auto direct_house =
+                house_of_longitude(chart.houses,
+                                   direct);
+            const auto opposite_house =
+                house_of_longitude(chart.houses,
+                                   opposite);
+            const std::string label =
+                std::string(
+                    extended_midpoint_anchor_name(
+                        first_anchor)) +
+                "/" +
+                std::string(
+                    extended_midpoint_anchor_name(
+                        second_anchor));
+            if (!direct_zodiac || !opposite_zodiac) {
+                return std::unexpected(
+                    label + ": zodiac position failed");
+            }
+            if (!direct_house) {
+                return std::unexpected(
+                    label + " direct house: " +
+                    direct_house.error());
+            }
+            if (!opposite_house) {
+                return std::unexpected(
+                    label + " opposite house: " +
+                    opposite_house.error());
+            }
+            result.positions.push_back(
+                ExtendedMidpointPosition{
+                    first_anchor,
+                    second_anchor,
+                    direct,
+                    opposite,
+                    *direct_zodiac,
+                    *opposite_zodiac,
+                    *direct_house,
+                    *opposite_house});
+        }
+    }
+    return result;
+}
+
+std::string_view
+extended_midpoint_anchor_name(
+    ExtendedMidpointAnchor anchor) noexcept {
+    const std::size_t index =
+        static_cast<std::size_t>(anchor);
+    if (index < kBodyCount + 2) {
+        return midpoint_anchor_name(
+            static_cast<MidpointAnchor>(index));
+    }
+    const std::size_t lot_index =
+        index - (kBodyCount + 2);
+    if (lot_index < 7) {
+        return lot_name(
+            static_cast<LotKind>(lot_index));
+    }
+    return {};
+}
+
 std::expected<FirdariaSet, std::string> firdaria_periods(
     const Chart& chart, const FirdariaOptions& options) {
     if (!std::isfinite(options.year_days) ||

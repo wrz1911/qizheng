@@ -396,6 +396,26 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   `midpoint_aspects` 单独提供；不改写组合中点盘。见
   [ADR-0160](adr/0160-western-chart-midpoints.md)。
 
+`western::chart_midpoints_extended(chart)` 在独立中点表基础上加入七赫尔墨斯点：
+
+- `ExtendedMidpointAnchor` 共 19 个锚点：前 12 项与 `MidpointAnchor` 同序
+  （十曜、上升、中天），随后为福点、精神点、爱欲点、必然点、勇气点、
+  胜利点与复仇点；`ExtendedMidpointPosition` 字段与 `MidpointPosition`
+  相同；`ExtendedMidpointSet::positions` 按 `first < second` 枚举序覆盖
+  171 对；
+- 较短弧中点规则与 `chart_midpoints` 相同；前 12 个锚点之间的 66 对与
+  `chart_midpoints` 一致，与七点的 105 对按 first 优先嵌套序和基础对
+  交错；
+- 需要十曜、上升/中天与宫头有限，并满足 `hermetic_lots` 的全部要求
+  （七古典行星、宫头、地球定向、真黄赤交角与地点）；`hermetic_lots` 的
+  错误原样传播，宫头不覆盖中点时返回错误；
+- `extended_midpoint_anchor_name` 前 12 项复用中点锚点名称、后 7 项复用
+  点名称，未知枚举为空；
+- 不写入 `Chart`、不计算中点相位、不修改既有 `chart_midpoints`、
+  `MidpointAnchor`/`ChartPoint`、`hermetic_lots`、组合中点盘、盘种、
+  界面或 LAP。见
+  [ADR-0245](adr/0245-western-extended-midpoints-with-hermetic-lots.md)。
+
 ### 中点相位（Midpoint Aspects）
 
 `western::midpoint_aspects(chart, options)` 求第三锚点对 66 个独立
@@ -3021,6 +3041,18 @@ const qizheng::western::Chart marks_a =
     黄经、非有限上升/中天、非有限宫头与宫头不覆盖；
   - 真实 DE440s 本命盘核对 66 对、首尾顺序、对点为 `direct + 180°`、
     星座/落宫一致，以及日月中点与盘上黄经按同一公式一致。
+- 含七赫尔墨斯点的扩展中点表（ADR-0245）：
+  - 桩盘核对 19 个锚点名称、171 对、首对 Sun/Moon 与末对
+    Victory/Nemesis、索引 11 为 Sun/Fortune；过滤基础对后共 66 对与
+    `chart_midpoints` 顺序、黄经、星座/度数与落宫一致；
+  - 核对 Sun/Fortune 275°/95°、Asc/Spirit 55°/235°、Moon/Eros
+    100°/280°、Fortune/Spirit 100°/280°；速度与月亮黄纬非有限不影响
+    结果；
+  - 错误路径覆盖缺十曜、十曜黄经/上升/中天/宫头/太阳黄纬/地球定向非
+    有限、非法地点与宫头不覆盖；
+  - 真实 DE440s 以 `hermetic_lots` 与 `chart_midpoints` 独立取点，核对
+    171 对与顺序，独立重算全部对的 direct/opposite、星座/度数与落宫，
+    并核对基础 66 对一致。
 - 中点相位（ADR-0165）：
   - 桩盘以全部 12 锚点核对 66 个中点上的合/六合/刑/拱/冲、direct
     对点以冲相出现、排除组成锚点与结果顺序；
@@ -3805,7 +3837,11 @@ const qizheng::western::Chart marks_a =
   现有宫位表或盘面；其他传统变体与 177 项阿拉伯点全表尚未实现；
 - 独立中点表已有独立领域 API（ADR-0160）：十曜、上升、中天共 66 对，
   含较短弧中点与对点、星座与落宫；尚未进入 `Chart`、相位、现有宫位表、
-  盘种视图或界面，更多中点锚点尚未实现；
+  盘种视图或界面；含七赫尔墨斯点的 19 锚点扩展表由 ADR-0245 另行提供；
+- 含七赫尔墨斯点的扩展中点表已有独立领域 API（ADR-0245）：19 个锚点
+  （十曜、上升、中天与七赫尔墨斯点）共 171 对，较短弧规则与
+  `chart_midpoints` 相同；需要 `hermetic_lots` 的输入；尚未进入 `Chart`、
+  相位表、盘面或 LAP；不包含其他阿拉伯点、交点、虚点或中点相位搜索；
 - 中点相位已有独立领域 API（ADR-0165、ADR-0211）：第三锚点对 66 个较短
   弧中点的五个主相位，默认 1.5° 且可覆盖；另有显式 `include_opposite`
   选项核对 opposite 对点独立相位，默认仍为 direct-only；尚未进入 `Chart`、
@@ -4119,6 +4155,9 @@ const qizheng::western::Chart marks_a =
   公开的中点概念参考
   [Midpoint (astrology)](https://en.wikipedia.org/api/rest_v1/page/mobile-html/Midpoints_in_astrology)；
   本仓库只使用自身组合盘规则与公开概念，不复制任何软件实现或数据表。
+- 含七赫尔墨斯点的扩展中点表沿用上述独立中点表与七赫尔墨斯点的公开
+  来源；本仓库按既有规则独立计算 19 个锚点的 171 对，不复制任何软件
+  代码、数据表、字符串表或资源。
 - 法达的主周期年数、昼/夜序、子周期、节点长度与 75 年后重来参考
   [Firdaria](https://en.wikipedia.org/wiki/Firdaria)；夜生节点两派与
   “节点主周期不细分”的历史综述参考

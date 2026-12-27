@@ -454,6 +454,69 @@ midpoint_anchor_name(MidpointAnchor anchor) noexcept;
 [[nodiscard]] std::string_view
 chart_point_name(ChartPoint point) noexcept;
 
+/// 含七赫尔墨斯点的扩展中点锚点。前 12 项与 `MidpointAnchor` 同序，
+/// 随后是福点、精神点、爱欲点、必然点、勇气点、胜利点与复仇点。
+enum class ExtendedMidpointAnchor : std::uint8_t {
+    Sun,
+    Moon,
+    Mercury,
+    Venus,
+    Mars,
+    Jupiter,
+    Saturn,
+    Uranus,
+    Neptune,
+    Pluto,
+    Ascendant,
+    Midheaven,
+    Fortune,
+    Spirit,
+    Eros,
+    Necessity,
+    Courage,
+    Victory,
+    Nemesis,
+};
+inline constexpr std::size_t kExtendedMidpointAnchorCount =
+    kBodyCount + 2 + 7;
+
+/// 一对扩展锚点的中点轴；字段含义同 `MidpointPosition`。
+struct ExtendedMidpointPosition {
+    ExtendedMidpointAnchor first =
+        ExtendedMidpointAnchor::Sun;
+    ExtendedMidpointAnchor second =
+        ExtendedMidpointAnchor::Moon;
+    double direct_longitude_deg = 0.0;
+    double opposite_longitude_deg = 0.0;
+    ZodiacPosition direct_zodiac{};
+    ZodiacPosition opposite_zodiac{};
+    std::uint8_t direct_house = 1;
+    std::uint8_t opposite_house = 1;
+};
+
+/// 含七赫尔墨斯点的扩展中点表；`positions` 按 `first < second` 的
+/// `ExtendedMidpointAnchor` 枚举序排列，共 19×18/2 = 171 对。
+struct ExtendedMidpointSet {
+    std::vector<ExtendedMidpointPosition> positions;
+};
+
+/// 求含七赫尔墨斯点的扩展中点表。
+///
+/// 锚点为十曜、上升、中天与 `hermetic_lots` 的七个点（福、精神、爱欲、
+/// 必然、勇气、胜利、复仇）；`direct`/`opposite` 沿用与 `chart_midpoints`
+/// 相同的较短弧中点规则，每对给出两极点黄经、星座/度数与落宫。前 12 个
+/// 锚点的两两组合与 `chart_midpoints` 一致，其后加入与七个赫尔墨斯点的
+/// 组合。需要十曜、上升、中天与宫头有限，并满足 `hermetic_lots` 的全部
+/// 输入要求（七古典行星、宫头、地球定向、真黄赤交角与地点）；
+/// `hermetic_lots` 的错误原样传播，宫头不覆盖中点时返回错误。本函数不
+/// 写入 `Chart`、不计算中点相位、不修改组合中点盘或既有中点表。
+[[nodiscard]] std::expected<ExtendedMidpointSet, std::string>
+chart_midpoints_extended(const Chart& chart);
+
+/// 扩展中点锚点名称（太阳……中天、福点……复仇点）；未知枚举值为空。
+[[nodiscard]] std::string_view
+extended_midpoint_anchor_name(ExtendedMidpointAnchor anchor) noexcept;
+
 /// 中点相位选项；五个主相位共用 `orb_deg`，默认 1.5° 是本项目的中点
 /// 入口默认值，可由调用方覆盖；次相位不参与本函数。
 struct MidpointAspectOptions {

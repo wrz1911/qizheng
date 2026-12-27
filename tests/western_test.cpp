@@ -1032,6 +1032,269 @@ int main() {
     }
 
     {
+        using qizheng::Body;
+        using qizheng::western::ExtendedMidpointAnchor;
+        using qizheng::western::MidpointAnchor;
+        const qizheng::western::ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        qizheng::western::Chart chart{
+            request,
+            qizheng::EarthOrientation{0.0, 0.0,
+                                      23.4392911},
+            qizheng::western::Angles{100.0, 10.0},
+            qizheng::western::HouseCusps{}, {}, {}};
+        const std::array<double, 10> longitudes = {
+            0.0, 90.0, 10.0, 20.0, 30.0,
+            40.0, 50.0, 60.0, 70.0, 80.0};
+        for (std::size_t index = 0;
+             index < qizheng::western::kBodyCount;
+             ++index) {
+            chart.bodies[index].body =
+                qizheng::western::kBodyOrder[index];
+            chart.bodies[index].ecliptic
+                .longitude_deg = longitudes[index];
+            chart.bodies[index].ecliptic
+                .latitude_deg = 0.0;
+        }
+        for (std::size_t index = 0; index < 12; ++index) {
+            chart.houses.cusp_longitudes_deg[index] =
+                normalize_degrees(
+                    100.0 +
+                    30.0 * static_cast<double>(index));
+        }
+        const std::array<std::string_view, 19> names = {
+            "太阳", "月亮", "水星", "金星", "火星", "木星",
+            "土星", "天王星", "海王星", "冥王星", "上升",
+            "中天", "福点", "精神点", "爱欲点", "必然点",
+            "勇气点", "胜利点", "复仇点"};
+        for (std::size_t index = 0;
+             index < names.size(); ++index) {
+            if (qizheng::western::
+                    extended_midpoint_anchor_name(
+                        static_cast<
+                            ExtendedMidpointAnchor>(
+                            index)) !=
+                names[index]) {
+                std::fprintf(
+                    stderr,
+                    "extended midpoint anchor %zu name "
+                    "mismatch\n",
+                    index);
+                ++failures;
+            }
+        }
+        if (!qizheng::western::
+                 extended_midpoint_anchor_name(
+                     static_cast<
+                         ExtendedMidpointAnchor>(99))
+                 .empty()) {
+            std::puts(
+                "unknown extended midpoint anchor name "
+                "should be empty");
+            ++failures;
+        }
+        const auto base =
+            qizheng::western::chart_midpoints(chart);
+        const auto extended =
+            qizheng::western::chart_midpoints_extended(
+                chart);
+        if (!base || !extended) {
+            std::fprintf(
+                stderr, "extended midpoints: %s\n",
+                extended ? base.error().c_str()
+                         : extended.error().c_str());
+            ++failures;
+        } else {
+            if (extended->positions.size() != 171 ||
+                extended->positions.front().first !=
+                    ExtendedMidpointAnchor::Sun ||
+                extended->positions.front().second !=
+                    ExtendedMidpointAnchor::Moon ||
+                extended->positions.back().first !=
+                    ExtendedMidpointAnchor::Victory ||
+                extended->positions.back().second !=
+                    ExtendedMidpointAnchor::Nemesis) {
+                std::puts(
+                    "extended midpoint count or order "
+                    "mismatch");
+                ++failures;
+            }
+            if (extended->positions[11].first !=
+                    ExtendedMidpointAnchor::Sun ||
+                extended->positions[11].second !=
+                    ExtendedMidpointAnchor::Fortune) {
+                std::puts(
+                    "extended midpoint lot start mismatch");
+                ++failures;
+            }
+            std::size_t base_index = 0;
+            bool base_ok = true;
+            for (const auto& a :
+                 extended->positions) {
+                const auto first_index =
+                    static_cast<std::size_t>(a.first);
+                const auto second_index =
+                    static_cast<std::size_t>(
+                        a.second);
+                if (first_index >= 12 ||
+                    second_index >= 12) {
+                    continue;
+                }
+                if (base_index >=
+                    base->positions.size()) {
+                    base_ok = false;
+                    break;
+                }
+                const auto& b =
+                    base->positions[base_index++];
+                if (static_cast<MidpointAnchor>(
+                        a.first) != b.first ||
+                    static_cast<MidpointAnchor>(
+                        a.second) != b.second ||
+                    !near_angle(
+                        a.direct_longitude_deg,
+                        b.direct_longitude_deg, 1e-9) ||
+                    !near_angle(
+                        a.opposite_longitude_deg,
+                        b.opposite_longitude_deg, 1e-9) ||
+                    a.direct_house != b.direct_house ||
+                    a.opposite_house != b.opposite_house) {
+                    base_ok = false;
+                    break;
+                }
+            }
+            if (!base_ok ||
+                base_index !=
+                    base->positions.size()) {
+                std::puts(
+                    "extended midpoint base mismatch");
+                ++failures;
+            }
+            struct ExpectedExtendedMidpoint {
+                ExtendedMidpointAnchor first;
+                ExtendedMidpointAnchor second;
+                double direct = 0.0;
+                double opposite = 0.0;
+            };
+            const std::array<
+                ExpectedExtendedMidpoint, 4>
+                expected = {{
+                    {ExtendedMidpointAnchor::Sun,
+                     ExtendedMidpointAnchor::Fortune,
+                     275.0, 95.0},
+                    {ExtendedMidpointAnchor::Ascendant,
+                     ExtendedMidpointAnchor::Spirit,
+                     55.0, 235.0},
+                    {ExtendedMidpointAnchor::Moon,
+                     ExtendedMidpointAnchor::Eros,
+                     100.0, 280.0},
+                    {ExtendedMidpointAnchor::Fortune,
+                     ExtendedMidpointAnchor::Spirit,
+                     100.0, 280.0},
+                }};
+            for (const auto& want : expected) {
+                bool found = false;
+                for (const auto& got :
+                     extended->positions) {
+                    if (got.first == want.first &&
+                        got.second == want.second) {
+                        found =
+                            near_angle(
+                                got.direct_longitude_deg,
+                                want.direct, 1e-9) &&
+                            near_angle(
+                                got.opposite_longitude_deg,
+                                want.opposite, 1e-9);
+                        break;
+                    }
+                }
+                if (!found) {
+                    std::puts(
+                        "extended midpoint lot pair "
+                        "mismatch");
+                    ++failures;
+                    break;
+                }
+            }
+        }
+        auto isolated = chart;
+        for (std::size_t index = 0;
+             index < qizheng::western::kBodyCount;
+             ++index) {
+            isolated.bodies[index]
+                .longitude_speed_deg_per_day =
+                std::nan("");
+        }
+        isolated.bodies[1].ecliptic.latitude_deg =
+            std::nan("");
+        const auto isolated_extended =
+            qizheng::western::chart_midpoints_extended(
+                isolated);
+        if (!isolated_extended ||
+            isolated_extended->positions.size() != 171) {
+            std::puts(
+                "extended midpoint isolation mismatch");
+            ++failures;
+        }
+        auto missing_body = chart;
+        missing_body.bodies[2].body = Body::Earth;
+        failures += expect_error(
+            "extended midpoints missing body",
+            qizheng::western::chart_midpoints_extended(
+                missing_body));
+        auto non_finite_body = chart;
+        non_finite_body.bodies[2].ecliptic
+            .longitude_deg = std::nan("");
+        failures += expect_error(
+            "extended midpoints non-finite body",
+            qizheng::western::chart_midpoints_extended(
+                non_finite_body));
+        auto non_finite_ascendant = chart;
+        non_finite_ascendant.angles.ascendant_deg =
+            std::nan("");
+        failures += expect_error(
+            "extended midpoints non-finite ascendant",
+            qizheng::western::chart_midpoints_extended(
+                non_finite_ascendant));
+        auto non_finite_cusps = chart;
+        non_finite_cusps.houses.cusp_longitudes_deg[0] =
+            std::nan("");
+        failures += expect_error(
+            "extended midpoints non-finite cusps",
+            qizheng::western::chart_midpoints_extended(
+                non_finite_cusps));
+        auto non_finite_sun_latitude = chart;
+        non_finite_sun_latitude.bodies[0].ecliptic
+            .latitude_deg = std::nan("");
+        failures += expect_error(
+            "extended midpoints non-finite sun latitude",
+            qizheng::western::chart_midpoints_extended(
+                non_finite_sun_latitude));
+        auto invalid_orientation = chart;
+        invalid_orientation.orientation.gast_deg =
+            std::nan("");
+        failures += expect_error(
+            "extended midpoints non-finite orientation",
+            qizheng::western::chart_midpoints_extended(
+                invalid_orientation));
+        auto invalid_location = chart;
+        invalid_location.request.location.latitude_deg =
+            90.0;
+        failures += expect_error(
+            "extended midpoints invalid location",
+            qizheng::western::chart_midpoints_extended(
+                invalid_location));
+        auto uncovered_cusps = chart;
+        uncovered_cusps.houses.cusp_longitudes_deg
+            .fill(0.0);
+        failures += expect_error(
+            "extended midpoints house coverage",
+            qizheng::western::chart_midpoints_extended(
+                uncovered_cusps));
+    }
+
+    {
         using FirdariaNodePlacement =
             qizheng::western::FirdariaNodePlacement;
         using FirdariaRuler =
