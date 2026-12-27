@@ -296,6 +296,25 @@ ctest --test-dir build-app --output-on-failure
   Dallas（差 < 1 分钟、食分 1.0154）、New York/Los Angeles 本地偏食、
   Sydney/London 地平线下、Cape Town/Anchorage 无本地食；见
   [ADR-0420](docs/adr/0420-solar-eclipse-local-circumstances.md)；
+- 已实现应用食相地点视图及只读 LAP 语义状态：
+  `WesternLunarEclipseViewModel` 追加 `visibility_events`/
+  `visibility_events_text`，`WesternSolarEclipseViewModel` 追加
+  `local_events`/`local_events_text`；新增接受地点的三参重载，逐窗口
+  事件调用 `lunar_eclipse_visibility`/`solar_eclipse_local_circumstances`，
+  每条月食如 `月全食 2025-09-07 18:11:49 UT1 · 最大食高度 3.3° · 本地
+  可见`，日食本地有食时如 `日全食 2024-04-08 18:17:20 UT1 · 本地
+  日全食 2024-04-08 18:40:07 UT1 · 食分 1.020 · 遮掩率 100.0% · 太阳
+  高度 65.9° · 本地可见`、本地无食时 `日偏食 2025-09-21 19:41:55 UT1 ·
+  本地 无日食`；二参重载字段为空；主程序以星盘地点在初始与每次重建后
+  填充；LAP 新增只读 `state.lunar_eclipse_visibility` 与
+  `state.solar_eclipse_local`；不改变页面、盘种、布局、绘制或截图；
+  app 测试以桩盘逐事件独立拼装核对与二参重载空字段；真实 LAP（默认
+  地点 0°, 0°）初始月食可见性为 2025-09-07 本地可见 3.3°、2026-03-03
+  本地不可见 −78.7°，改为 2025-09-07T18:12:58 后为 2025-03-14（−12.2°
+  本地可见）、2025-09-07、2026-03-03 三次，日食本地见食初始 2025-09-21、
+  2026-02-17 均为本地无日食，改后含 2025-03-29、2025-09-21、2026-02-17；
+  见
+  [ADR-0421](docs/adr/0421-app-eclipse-location-views-lap-state.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -3990,7 +4009,7 @@ ctest --test-dir build-app --output-on-failure
   需新数据/大盘种的恒星环/页面、小行星、ACG 城市/地图/页面与主限其他形式；宫制、相位/容许度、
   交点/莉莉丝/近地点（含真莉莉丝）、七点、独立中点表（应用中点表视图与只读 LAP 语义状态见 ADR-0390）、中点相位（应用中点相位视图与只读 LAP 语义状态见 ADR-0391）、显式对点独立相位、90°盘/中点树（应用 90°盘与中点树视图与只读 LAP 语义状态见 ADR-0396）、45°/22.5°折叠盘（应用 45°/22.5°折叠盘视图与只读 LAP 语义状态见 ADR-0397）、法达（含 AB 比例子周期）、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月/等分十二月/十三月、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1..L4（含比例再分与起算规则推导）、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标；应用视图与只读 LAP 语义状态见 ADR-0336）、
-  月相时刻（应用视图与只读 LAP 语义状态见 ADR-0337）、月相照明（领域层，ADR-0409；应用视图与只读 LAP 语义状态见 ADR-0410）、月食几何（领域层，ADR-0411；应用视图与只读 LAP 语义状态见 ADR-0412）、月食接触时刻（领域层，ADR-0413；应用视图与只读 LAP 语义状态见 ADR-0414）、日食几何（领域层，ADR-0417；应用视图与只读 LAP 语义状态见 ADR-0418）、月食地点可见性（领域层，ADR-0419，位于 `qizheng_ephemeris`；未接入应用/LAP）、日食本地见食（领域层，ADR-0420，位于 `qizheng_ephemeris`；未接入应用/LAP）、星体升落与中天（星历目标；应用视图与只读 LAP 语义状态见 ADR-0338）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层；应用视图与只读 LAP 语义状态见 ADR-0388、ADR-0389）、
+  月相时刻（应用视图与只读 LAP 语义状态见 ADR-0337）、月相照明（领域层，ADR-0409；应用视图与只读 LAP 语义状态见 ADR-0410）、月食几何（领域层，ADR-0411；应用视图与只读 LAP 语义状态见 ADR-0412）、月食接触时刻（领域层，ADR-0413；应用视图与只读 LAP 语义状态见 ADR-0414）、日食几何（领域层，ADR-0417；应用视图与只读 LAP 语义状态见 ADR-0418）、月食地点可见性（领域层，ADR-0419，位于 `qizheng_ephemeris`；应用视图与只读 LAP 语义状态见 ADR-0421）、日食本地见食（领域层，ADR-0420，位于 `qizheng_ephemeris`；应用视图与只读 LAP 语义状态见 ADR-0421）、星体升落与中天（星历目标；应用视图与只读 LAP 语义状态见 ADR-0338）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层；应用视图与只读 LAP 语义状态见 ADR-0388、ADR-0389）、
   重置盘（应用视图与只读 LAP 语义状态见 ADR-0402）、戴维森时空盘（应用视图与只读 LAP 语义状态见 ADR-0400）与马盘（应用视图与只读 LAP 语义状态见 ADR-0401）、
   古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围、Lilly 容许度与分离/半容许度变体）、喜乐宫与昼夜宗派（应用行星喜乐宫视图与只读 LAP 语义状态见 ADR-0355）、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、围困干预、遏制、围攻虐待、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、Parans 纬度带（与经度无关，领域层）、Parans 纬度带地点筛选（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（in-mundo 与 in-zodiaco）与行星至行星 Placidus 比例半日弧（领域层）
   已在领域补齐，
@@ -4542,6 +4561,28 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用食相地点视图及只读 LAP 语义状态（2026-12-28，已实现）**：
+  领域月食地点可见性（ADR-0419）与日食本地见食（ADR-0420）已加入，但应用
+  月食/日食语义视图只含地心口径。本轮沿用应用食相语义视图模式
+  （ADR-0412/ADR-0414/ADR-0418）接入地点口径：`WesternLunarEclipseViewModel`
+  追加 `visibility_events`/`visibility_events_text`，
+  `WesternSolarEclipseViewModel` 追加 `local_events`/`local_events_text`；
+  `make_western_lunar_eclipse_view_model` 与
+  `make_western_solar_eclipse_view_model` 各新增接受 `GeoLocation` 的
+  三参重载，逐窗口事件调用领域函数拼装文本（月食 `类型 UT1 时刻 ·
+  最大食高度 …° · 本地可见/不可见`；日食本地有食 `类型 UT1 时刻 · 本地
+  类型 本地UT1时刻 · 食分 … · 遮掩率 …% · 太阳高度 …° · 本地可见/不可见`，
+  本地无食 `类型 UT1 时刻 · 本地 无日食`）；二参重载保留且新字段为空；
+  主程序以星盘请求地点填充；LAP 新增只读 `state.lunar_eclipse_visibility`
+  与 `state.solar_eclipse_local`；不改变页面、盘种、布局、绘制或截图。
+  app 测试以桩盘逐事件独立拼装核对并验证二参空字段；真实 LAP（默认地点
+  0°, 0°）初始月食可见性 `月全食 2025-09-07 18:11:49 UT1 · 最大食高度
+  3.3° · 本地可见 · 月全食 2026-03-03 11:33:43 UT1 · 最大食高度 -78.7° ·
+  本地不可见`，日食本地见食两者本地无日食；改为 2025-09-07T18:12:58 后
+  月食含 2025-03-14（−12.2° 本地可见）至 2026-03-03 三次，日食含
+  2025-03-29、2025-09-21、2026-02-17 本地无日食；启动 8.34 秒。三套构建
+  零告警、CTest 19/19、20/20、20/20、文档链接与 LAP 通过。决定见
+  [ADR-0421](docs/adr/0421-app-eclipse-location-views-lap-state.md)。
 - **西洋日食本地见食（2026-12-28，已实现）**：
   缺口第 22 域此前记“未做日食可见性与大气放大”。日食几何（ADR-0417）只给
   地心口径；公开本地见食表（EclipseWise Solar Eclipse Circumstances

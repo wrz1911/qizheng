@@ -7341,9 +7341,12 @@ make_western_moon_illumination_view_model(
     return view;
 }
 
+namespace {
+
 std::expected<WesternLunarEclipseViewModel, std::string>
-make_western_lunar_eclipse_view_model(
-    const EphemerisProvider& provider, double jd_tdb) {
+build_western_lunar_eclipse_view_model(
+    const EphemerisProvider& provider, double jd_tdb,
+    const GeoLocation* location) {
     const auto state =
         western::lunar_eclipse_state(provider, jd_tdb);
     if (!state) {
@@ -7520,12 +7523,61 @@ make_western_lunar_eclipse_view_model(
         view.contact_events_text +=
             view.contact_events[index];
     }
+    if (location != nullptr) {
+        view.visibility_events.reserve(
+            domain_events->size());
+        for (const auto& event : *domain_events) {
+            const auto visibility =
+                western::lunar_eclipse_visibility(
+                    provider, event.maximum_jd_tdb,
+                    *location);
+            if (!visibility) {
+                return std::unexpected(
+                    "lunar eclipse view: " +
+                    visibility.error());
+            }
+            const auto ut1 = ut1_jd_from_tdb(
+                event.maximum_jd_tdb);
+            if (!ut1) {
+                return std::unexpected(
+                    "lunar eclipse view: " + ut1.error());
+            }
+            const auto civil = civil_from_ut1_jd(*ut1);
+            if (!civil) {
+                return std::unexpected(
+                    "lunar eclipse view: " +
+                    civil.error());
+            }
+            std::string text{
+                western::lunar_eclipse_name(event.kind)};
+            text += " " + format_civil_time(*civil) +
+                    " UT1 · 最大食高度 " +
+                    fixed(visibility->maximum_altitude_deg,
+                          1) +
+                    "° · " +
+                    (visibility->visible_during_eclipse
+                         ? "本地可见"
+                         : "本地不可见");
+            view.visibility_events.push_back(
+                std::move(text));
+        }
+        for (std::size_t index = 0;
+             index < view.visibility_events.size();
+             ++index) {
+            if (index != 0) {
+                view.visibility_events_text += " · ";
+            }
+            view.visibility_events_text +=
+                view.visibility_events[index];
+        }
+    }
     return view;
 }
 
 std::expected<WesternSolarEclipseViewModel, std::string>
-make_western_solar_eclipse_view_model(
-    const EphemerisProvider& provider, double jd_tdb) {
+build_western_solar_eclipse_view_model(
+    const EphemerisProvider& provider, double jd_tdb,
+    const GeoLocation* location) {
     const auto state =
         western::solar_eclipse_state(provider, jd_tdb);
     if (!state) {
@@ -7600,14 +7652,67 @@ make_western_solar_eclipse_view_model(
                 "solar eclipse view: " +
                 civil.error());
         }
+        const std::string event_time =
+            format_civil_time(*civil);
         std::string text{
             western::solar_eclipse_name(event.kind)};
-        text += " " + format_civil_time(*civil) +
+        text += " " + event_time +
                 " UT1 · gamma " +
                 fixed(event.gamma, 3) + " · 轴距 " +
                 fixed(event.axis_distance_km, 1) +
                 " km";
         view.events.push_back(std::move(text));
+        if (location != nullptr) {
+            const auto local =
+                western::solar_eclipse_local_circumstances(
+                    provider, event.maximum_jd_tdb,
+                    *location);
+            if (!local) {
+                return std::unexpected(
+                    "solar eclipse view: " +
+                    local.error());
+            }
+            std::string local_text{
+                western::solar_eclipse_name(event.kind)};
+            local_text += " " + event_time + " UT1";
+            if (local->kind ==
+                western::SolarEclipseKind::None) {
+                local_text += " · 本地 无日食";
+            } else {
+                const auto local_ut1 =
+                    ut1_jd_from_tdb(local->maximum_jd_tdb);
+                if (!local_ut1) {
+                    return std::unexpected(
+                        "solar eclipse view: " +
+                        local_ut1.error());
+                }
+                const auto local_civil =
+                    civil_from_ut1_jd(*local_ut1);
+                if (!local_civil) {
+                    return std::unexpected(
+                        "solar eclipse view: " +
+                        local_civil.error());
+                }
+                local_text += " · 本地 ";
+                local_text += std::string{
+                    western::solar_eclipse_name(
+                        local->kind)};
+                local_text +=
+                    " " + format_civil_time(*local_civil) +
+                    " UT1 · 食分 " +
+                    fixed(local->magnitude, 3) +
+                    " · 遮掩率 " +
+                    fixed(local->obscuration * 100.0, 1) +
+                    "% · 太阳高度 " +
+                    fixed(local->sun_altitude_deg, 1) +
+                    "° · " +
+                    (local->visible_during_eclipse
+                         ? "本地可见"
+                         : "本地不可见");
+            }
+            view.local_events.push_back(
+                std::move(local_text));
+        }
     }
     for (std::size_t index = 0;
          index < view.events.size(); ++index) {
@@ -7616,7 +7721,47 @@ make_western_solar_eclipse_view_model(
         }
         view.events_text += view.events[index];
     }
+    for (std::size_t index = 0;
+         index < view.local_events.size(); ++index) {
+        if (index != 0) {
+            view.local_events_text += " · ";
+        }
+        view.local_events_text +=
+            view.local_events[index];
+    }
     return view;
+}
+
+}  // namespace
+
+std::expected<WesternLunarEclipseViewModel, std::string>
+make_western_lunar_eclipse_view_model(
+    const EphemerisProvider& provider, double jd_tdb) {
+    return build_western_lunar_eclipse_view_model(
+        provider, jd_tdb, nullptr);
+}
+
+std::expected<WesternLunarEclipseViewModel, std::string>
+make_western_lunar_eclipse_view_model(
+    const EphemerisProvider& provider, double jd_tdb,
+    const GeoLocation& location) {
+    return build_western_lunar_eclipse_view_model(
+        provider, jd_tdb, &location);
+}
+
+std::expected<WesternSolarEclipseViewModel, std::string>
+make_western_solar_eclipse_view_model(
+    const EphemerisProvider& provider, double jd_tdb) {
+    return build_western_solar_eclipse_view_model(
+        provider, jd_tdb, nullptr);
+}
+
+std::expected<WesternSolarEclipseViewModel, std::string>
+make_western_solar_eclipse_view_model(
+    const EphemerisProvider& provider, double jd_tdb,
+    const GeoLocation& location) {
+    return build_western_solar_eclipse_view_model(
+        provider, jd_tdb, &location);
 }
 
 std::expected<WesternRiseSetViewModel, std::string>

@@ -3324,6 +3324,19 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->solar_eclipse
                               ->events_text
                         : std::string{}));
+    add_state("state.lunar_eclipse_visibility",
+              "月食地点可见性",
+              store(views.western != nullptr &&
+                            views.western->lunar_eclipse
+                        ? views.western->lunar_eclipse
+                              ->visibility_events_text
+                        : std::string{}));
+    add_state("state.solar_eclipse_local", "日食本地见食",
+              store(views.western != nullptr &&
+                            views.western->solar_eclipse
+                        ? views.western->solar_eclipse
+                              ->local_events_text
+                        : std::string{}));
     add_state("state.rise_set", "星体升落与中天",
               store(views.western != nullptr &&
                             views.western->rise_set
@@ -5547,7 +5560,8 @@ int main(int argc, char** argv) {
             qizheng::app::
                 make_western_lunar_eclipse_view_model(
                     *ephemeris,
-                    western_result->chart.request.jd_tdb);
+                    western_result->chart.request.jd_tdb,
+                    western_result->chart.request.location);
         if (!lunar_eclipse) {
             std::fprintf(stderr, "月食视图失败: %s\n",
                          lunar_eclipse.error().c_str());
@@ -5559,7 +5573,8 @@ int main(int argc, char** argv) {
             qizheng::app::
                 make_western_solar_eclipse_view_model(
                     *ephemeris,
-                    western_result->chart.request.jd_tdb);
+                    western_result->chart.request.jd_tdb,
+                    western_result->chart.request.location);
         if (!solar_eclipse) {
             std::fprintf(stderr, "日食视图失败: %s\n",
                          solar_eclipse.error().c_str());
@@ -7234,7 +7249,9 @@ int main(int argc, char** argv) {
                     make_western_lunar_eclipse_view_model(
                         *ephemeris,
                         next_western_result->chart
-                            .request.jd_tdb);
+                            .request.jd_tdb,
+                        next_western_result->chart.request
+                            .location);
             if (!lunar_eclipse) {
                 std::fprintf(stderr,
                              "月食视图失败: %s\n",
@@ -7248,7 +7265,9 @@ int main(int argc, char** argv) {
                     make_western_solar_eclipse_view_model(
                         *ephemeris,
                         next_western_result->chart
-                            .request.jd_tdb);
+                            .request.jd_tdb,
+                        next_western_result->chart.request
+                            .location);
             if (!solar_eclipse) {
                 std::fprintf(stderr,
                              "日食视图失败: %s\n",

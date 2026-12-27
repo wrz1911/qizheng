@@ -2265,8 +2265,11 @@ start_jd_tdb, end_jd_tdb)` 求区间内新月/上弦/满月/下弦，经
 `lunar_eclipse_contacts` 求出的接触文本（每条如 `月全食 2025-09-07
 18:11:49 UT1 · P1 2025-09-07 15:29:31 UT1 · U1 2025-09-07 16:28:14 UT1 ·
 … · P4 2025-09-07 20:54:02 UT1`，仅存在接触、每项完整 UT1 日期时间），
-`contact_events_text` 以 ` · ` 连接；不含共享目标时刻、日食、可见性或
-页面；
+`contact_events_text` 以 ` · ` 连接；带地点重载另以
+`lunar_eclipse_visibility` 为窗口每个事件填充 `visibility_events`/
+`visibility_events_text`（每条如 `月全食 2025-09-07 18:11:49 UT1 ·
+最大食高度 3.3° · 本地可见`，本地可见指 P1–P4 任一时刻月球在地平线上）；
+不含共享目标时刻、日食或页面；
 `make_western_solar_eclipse_view_model(provider, jd_tdb)` 以
 `western::solar_eclipse_state` 取星盘时刻日食状态，并以
 `western::find_solar_eclipses` 搜索星盘时刻前后各 180 天（总 360 天）的
@@ -2276,8 +2279,12 @@ start_jd_tdb, end_jd_tdb)` 求区间内新月/上弦/满月/下弦，经
 如 `日全食 2024-04-08 18:17:20 UT1 · gamma 0.343 · 轴距 2188.6 km`）与
 `events_text`（按最大食升序、以 ` · ` 连接）；主程序以星盘 TDB 时刻在
 初始与每次重建后填充 `WesternViewModel::solar_eclipse`，只供只读 LAP
-语义状态与测试使用，不改变页面、盘种或布局；不含共享目标时刻、可见性、
-局部食分或接触时刻；
+语义状态与测试使用，不改变页面、盘种或布局；带地点重载另以
+`solar_eclipse_local_circumstances` 为窗口每个事件填充 `local_events`/
+`local_events_text`（每条如 `日全食 2024-04-08 18:17:20 UT1 · 本地
+日全食 2024-04-08 18:40:07 UT1 · 食分 1.020 · 遮掩率 100.0% · 太阳高度
+65.9° · 本地可见`；本地无食时为 `日偏食 2025-09-21 19:41:55 UT1 ·
+本地 无日食`）；不含共享目标时刻或接触时刻；
 `make_western_rise_set_view_model` 对 `kBodyOrder` 十曜逐个调用
 `rise_set_events(provider, body, start_jd_tdb, end_jd_tdb, location,
 options)`（默认 `RiseSetOptions{}`，按星体采用公开阈值），时间经
@@ -3192,6 +3199,19 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   日环食 2026-02-17 12:11:57 UT1 · gamma -0.974 · 轴距 6214.1 km`；
   星盘时刻改为 2024-04-08T18:17:20 后为 `当前 日全食 · 前后 180 天
   3 次日食`（事件 2023-10-14、2024-04-08、2024-10-02）；
+- 同一测试以桩 provider 核对食相地点视图：月食（满月、月黄纬 0.2°）与
+  日食（月黄经对齐太阳）分别以带地点重载构建，逐事件与独立调用
+  `lunar_eclipse_visibility`、`solar_eclipse_local_circumstances` 拼装核对
+  `visibility_events`/`visibility_events_text` 与 `local_events`/
+  `local_events_text`，二参重载对应字段为空；真实 LAP（星盘默认地点
+  0°, 0°）初始 `state.lunar_eclipse_visibility` 为
+  `月全食 2025-09-07 18:11:49 UT1 · 最大食高度 3.3° · 本地可见 ·
+  月全食 2026-03-03 11:33:43 UT1 · 最大食高度 -78.7° · 本地不可见`，
+  `state.solar_eclipse_local` 为 `日偏食 2025-09-21 19:41:55 UT1 ·
+  本地 无日食 · 日环食 2026-02-17 12:11:57 UT1 · 本地 无日食`；时间面板
+  改为 2025-09-07T18:12:58 后月食可见性含 2025-03-14（−12.2° 本地可见）、
+  2025-09-07、2026-03-03 三次，日食本地见食含 2025-03-29、2025-09-21、
+  2026-02-17 三次；
 - 同一测试以桩 provider 核对星体升落与中天视图：本命前后各 0.5 天的
   1 天窗口与覆盖阈值 `rise_altitude_deg=-0.5667` 独立调用
   `rise_set_events`，核对 `summary`、逐条事件文本与 `events_text`；

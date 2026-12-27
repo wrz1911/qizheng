@@ -3458,7 +3458,10 @@ second, rows, footer}`。每盘独立计算星体、宫位、上升/中天、盘
   `lunar eclipse visibility` 上下文；不含天气、地形、月面亮度/食相颜色、
   局部折射修正、食分可见阈值、大气放大或日食可见性；不修改 `Chart`、
   既有 API、盘种、界面或 LAP。见
-  [ADR-0419](adr/0419-lunar-eclipse-location-visibility.md)。
+  [ADR-0419](adr/0419-lunar-eclipse-location-visibility.md)。应用月食视图
+  的带地点重载与只读 LAP 语义状态由
+  [ADR-0421](adr/0421-app-eclipse-location-views-lap-state.md) 接入（不
+  改变视觉）。
 
 ### 日食本地见食（Local Circumstances）
 
@@ -3487,7 +3490,10 @@ location)` 位于 `qizheng_ephemeris`，以地心最大食时刻（`find_solar_e
 - 不依赖天气、地形、气压/折射修正、月面地形或月缘修正（月缘），不含
   时区/民用历、页面或 LAP；不修改 `Chart`、既有日食/月食 API、盘种或
   界面。见
-  [ADR-0420](adr/0420-solar-eclipse-local-circumstances.md)。
+  [ADR-0420](adr/0420-solar-eclipse-local-circumstances.md)。应用日食视图
+  的带地点重载与只读 LAP 语义状态由
+  [ADR-0421](adr/0421-app-eclipse-location-views-lap-state.md) 接入（不
+  改变视觉）。
 
 ### 星体升落与中天（Rise, Set, and Transits）
 

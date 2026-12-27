@@ -3167,6 +3167,230 @@ int main() {
         }
     }
     {
+        using qizheng::western::SolarEclipseKind;
+
+        const auto fixed1 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.1f", value);
+            return std::string{buffer};
+        };
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        const auto time_text = [](double jd_tdb) {
+            const auto ut1 =
+                qizheng::ut1_jd_from_tdb(jd_tdb);
+            if (!ut1) {
+                return std::string{};
+            }
+            const auto civil =
+                qizheng::civil_from_ut1_jd(*ut1);
+            if (!civil) {
+                return std::string{};
+            }
+            return qizheng::app::format_civil_time(*civil);
+        };
+        const double jd =
+            western_view->chart.request.jd_tdb;
+        const qizheng::GeoLocation location{39.9042,
+                                            116.4074};
+        StubProvider lunar_stub;
+        lunar_stub.sun_distance_km = 149597870.7;
+        lunar_stub.moon_distance_km = 384400.0;
+        lunar_stub.moon_latitude_deg = 0.2;
+        const auto lunar_events =
+            qizheng::western::find_lunar_eclipses(
+                lunar_stub, jd - 180.0, jd + 180.0);
+        const auto lunar_local =
+            qizheng::app::
+                make_western_lunar_eclipse_view_model(
+                    lunar_stub, jd, location);
+        const auto lunar_plain =
+            qizheng::app::
+                make_western_lunar_eclipse_view_model(
+                    lunar_stub, jd);
+        if (!lunar_events || !lunar_local ||
+            !lunar_plain) {
+            std::fprintf(
+                stderr,
+                "lunar eclipse localized view: %s\n",
+                !lunar_events
+                    ? lunar_events.error().c_str()
+                    : (!lunar_local
+                           ? lunar_local.error().c_str()
+                           : lunar_plain.error().c_str()));
+            ++failures;
+        } else {
+            bool valid =
+                lunar_plain->visibility_events.empty() &&
+                lunar_plain->visibility_events_text
+                    .empty() &&
+                lunar_local->visibility_events.size() ==
+                    lunar_events->size();
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < lunar_events->size() &&
+                 index < lunar_local->visibility_events
+                             .size();
+                 ++index) {
+                const auto& event =
+                    (*lunar_events)[index];
+                const auto visibility =
+                    qizheng::western::
+                        lunar_eclipse_visibility(
+                            lunar_stub,
+                            event.maximum_jd_tdb,
+                            location);
+                if (!visibility) {
+                    valid = false;
+                    break;
+                }
+                const std::string text =
+                    std::string{
+                        qizheng::western::
+                            lunar_eclipse_name(
+                                event.kind)} +
+                    " " +
+                    time_text(event.maximum_jd_tdb) +
+                    " UT1 · 最大食高度 " +
+                    fixed1(
+                        visibility->maximum_altitude_deg) +
+                    "° · " +
+                    (visibility->visible_during_eclipse
+                         ? "本地可见"
+                         : "本地不可见");
+                if (lunar_local->visibility_events[index] !=
+                    text) {
+                    valid = false;
+                }
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += text;
+            }
+            if (lunar_local->visibility_events_text !=
+                expected_text) {
+                valid = false;
+            }
+            if (!valid) {
+                std::puts(
+                    "lunar eclipse localized view "
+                    "mismatch");
+                ++failures;
+            }
+        }
+        const double moon_shift =
+            238.92189723742902 -
+            246.70085386380748;
+        StubProvider solar_stub(moon_shift);
+        solar_stub.sun_distance_km = 149597870.7;
+        solar_stub.moon_distance_km = 384400.0;
+        solar_stub.moon_latitude_deg = 0.2;
+        const auto solar_events =
+            qizheng::western::find_solar_eclipses(
+                solar_stub, jd - 180.0, jd + 180.0);
+        const auto solar_local =
+            qizheng::app::
+                make_western_solar_eclipse_view_model(
+                    solar_stub, jd, location);
+        const auto solar_plain =
+            qizheng::app::
+                make_western_solar_eclipse_view_model(
+                    solar_stub, jd);
+        if (!solar_events || !solar_local ||
+            !solar_plain) {
+            std::fprintf(
+                stderr,
+                "solar eclipse localized view: %s\n",
+                !solar_events
+                    ? solar_events.error().c_str()
+                    : (!solar_local
+                           ? solar_local.error().c_str()
+                           : solar_plain.error().c_str()));
+            ++failures;
+        } else {
+            bool valid =
+                solar_plain->local_events.empty() &&
+                solar_plain->local_events_text.empty() &&
+                solar_local->local_events.size() ==
+                    solar_events->size();
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < solar_events->size() &&
+                 index < solar_local->local_events
+                             .size();
+                 ++index) {
+                const auto& event =
+                    (*solar_events)[index];
+                const auto local =
+                    qizheng::western::
+                        solar_eclipse_local_circumstances(
+                            solar_stub,
+                            event.maximum_jd_tdb,
+                            location);
+                if (!local) {
+                    valid = false;
+                    break;
+                }
+                std::string text =
+                    std::string{
+                        qizheng::western::
+                            solar_eclipse_name(
+                                event.kind)} +
+                    " " +
+                    time_text(event.maximum_jd_tdb) +
+                    " UT1";
+                if (local->kind ==
+                    SolarEclipseKind::None) {
+                    text += " · 本地 无日食";
+                } else {
+                    text += " · 本地 ";
+                    text += std::string{
+                        qizheng::western::
+                            solar_eclipse_name(
+                                local->kind)};
+                    text += " " +
+                            time_text(
+                                local->maximum_jd_tdb) +
+                            " UT1 · 食分 " +
+                            fixed3(local->magnitude) +
+                            " · 遮掩率 " +
+                            fixed1(local->obscuration *
+                                   100.0) +
+                            "% · 太阳高度 " +
+                            fixed1(
+                                local->sun_altitude_deg) +
+                            "° · " +
+                            (local->visible_during_eclipse
+                                 ? "本地可见"
+                                 : "本地不可见");
+                }
+                if (solar_local->local_events[index] !=
+                    text) {
+                    valid = false;
+                }
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += text;
+            }
+            if (solar_local->local_events_text !=
+                expected_text) {
+                valid = false;
+            }
+            if (!valid) {
+                std::puts(
+                    "solar eclipse localized view "
+                    "mismatch");
+                ++failures;
+            }
+        }
+    }
+    {
         const auto& chart = western_view->chart;
         const auto& location = chart.request.location;
         const double target = chart.request.jd_tdb;
