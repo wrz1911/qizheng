@@ -11,7 +11,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
 
-find_package(tyme 1.4.0 CONFIG REQUIRED)
+find_package(tyme 1.5.0 CONFIG REQUIRED)
 
 add_library(qizheng_core STATIC
     src/core.cpp
@@ -34,6 +34,7 @@ add_library(qizheng_core STATIC
     src/sidereal.cpp
     src/map_projection.cpp
     src/local_time.cpp
+    src/iana_time.cpp
     src/western.cpp)
 add_library(Qizheng::Core ALIAS qizheng_core)
 target_compile_features(qizheng_core PUBLIC cxx_std_26)

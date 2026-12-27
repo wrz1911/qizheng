@@ -44,9 +44,11 @@
 详见下文各节。
 固定恒星目录、视位置（含太阳引力偏折）、黄经相位（盘点与恒星之间）、合相接触、赤纬平行/反平行（盘点与恒星之间）与每日升落/中天领域 API 已实现（ADR-0192、ADR-0206、ADR-0207、ADR-0208、ADR-0269、ADR-0270，位于
 `qizheng_ephemeris`，60 颗 BSC5 子集），尚未接入盘面、恒星环或 LAP。
-本地真太阳时（ADR-0273）、平太阳时/均时差（ADR-0274）与显式时区/
+本地真太阳时（ADR-0273）、平太阳时/均时差（ADR-0274）、显式时区/
 夏令时规则（ADR-0277，`qizheng/local_time.hpp`；实现位于 tyme4cpp 1.4.0
-的 `tyme::time`）领域 API 已实现，尚未接入界面或 LAP。
+的 `tyme::time`）与 IANA TZif 时区数据适配（ADR-0295，
+`qizheng/iana_time.hpp`；解析位于 tyme4cpp 1.5.0 的 `tyme::time`）领域
+API 已实现，尚未接入界面或 LAP。
 龙首盘（draconic）与泛音盘（harmonic）领域构建已实现（ADR-0194），
 尚未接入盘面或 LAP。
 
@@ -104,6 +106,24 @@
 - 不处理闰秒（秒 60 输入拒绝）、不内置时区数据库/历史政治变更/城市库/
   海拔，不计算真/平太阳时或均时差，不调用星历或系统时钟，不修改输入；
   应用仍以显式 UTC/UT1 输入，四柱仍不做时区/真太阳时换算。
+
+### IANA TZif 时区数据（IANA Time Zones）
+
+`qizheng::IanaTimeZone`（`qizheng/iana_time.hpp`，ADR-0295）按调用方
+提供的 IANA TZif 文件（如 `/usr/share/zoneinfo/Asia/Shanghai`）换算
+本地与 UTC 民用时，不内置时区数据库（解析位于 tyme4cpp 1.5.0 的
+`tyme::time`，见 `tyme/time/tzif.h`）：
+
+- `IanaTimeZone::load(path)`：读取并解析 TZif v1–v4 文件（转换表、
+  类型/缩写表与 v2+ 尾部 POSIX TZ 规则）；每次调用重新读取、不缓存；
+  文件不存在或格式不支持返回错误（原样透传 `tzif` 上下文）；
+- `utc_to_local(utc)` / `local_to_utc(local, options)`：换算结果
+  `IanaTimeConversion` 含 `local`、`utc`、`offset_seconds`（秒，保留历史
+  LMT 秒级偏移）与 `daylight_saving`；重复本地时（Reject/Earlier/Later）
+  与缺失（Reject/ShiftForward）沿用 `LocalTimeOptions`；
+- 输入 `CivilDateTime` 校验与输出年份 1..3000 同 ADR-0277；不处理闰秒，
+  不访问网络或系统时区环境变量；不修改 `Chart`、`local_time` API、界面
+  或 LAP；见 [ADR-0295](adr/0295-qizheng-iana-tzif-time-zone-adapter.md)。
 
 ### 真太阳时（Apparent Solar Time）
 
@@ -4581,6 +4601,13 @@ const qizheng::western::Chart marks_a =
   - 南半球 2024 年跨年规则：夏季、秋季重复与春季缺失、正逆 UTC；
   - 错误路径覆盖偏移越界、夏令时偏移不大于标准、月周星期几分钟越界、
     相同切换点、非法日期、1582 空档、闰秒、年份 0 与结果年份越界。
+- IANA TZif 时区（ADR-0295，位于 `qizheng.time`）：
+  - 自构造 TZif v2 样本经 `IanaTimeZone::load` 加载：2024 年纽约春季/
+    秋季的 UTC→本地、本地→UTC、重复（Reject/Earlier/Later）、缺失
+    （Reject/ShiftForward）、复制句柄与非法 `CivilDateTime`；
+  - 无转换表 LMT −17762 秒样本核对秒级偏移（本地 07:03:58）；
+  - 不存在的文件返回错误；系统 tzdata 存在时与显式 `LocalTimeRule` 入口
+    对照，缺失则跳过。
 - 真太阳时（ADR-0273，位于 `qizheng.western`）：
   - 标量入口核对 λ=0→H=0/12h、λ=90→H=270/6h、东经 120→H=30/14h，以及
     λ=30/β=10 时独立赤经重算的时角与真太阳时；

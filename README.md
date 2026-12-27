@@ -136,7 +136,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 龙首盘与泛音盘领域 API（未接入盘面）、
 > 尊贵评分与宫神星领域 API（未接入盘面）、
 > 映点与赤纬（含宫头映点与相位）领域 API（未接入盘面）、
-> 本地真太阳时、平太阳时与均时差领域 API（未接入界面或 LAP）、
+> 本地真太阳时、平太阳时、均时差、显式时区规则与 IANA TZif 时区换算领域 API（未接入界面或 LAP）、
 > 落宫；盘种菜单、西洋本命盘单页、应用内时间/地点输入、太阳/太阴返照
 > 与流年双轮页、流年页顶部“流年搜索”日期范围面板（单星体、精确
 > 相位、分页结果）、次限推运时间键与推运双轮页、次限推运相位范围搜索
@@ -195,6 +195,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   TDB−TT 级数与民用历法校验；实现与数据由 tyme4cpp 1.3.0 的 `tyme::time`
   提供）；
 - [x] 显式时区/夏令时规则的本地 ↔ UTC 民用时换算：新增 `MonthWeekday`、`LocalTimeRule`、`LocalTimeAmbiguity`、`LocalTimeGap`、`LocalTimeOptions`、`LocalTimeConversion`、`local_time_to_utc` 与 `utc_to_local_time`（`qizheng/local_time.hpp`）；标准/夏令时偏移（分钟，[-720,840]）与每年重复的月周星期几切换规则；重复本地时按 Reject/Earlier/Later 消歧，缺失本地时按 Reject/ShiftForward 处理；不内置时区数据库、历史变更、闰秒、城市库或页面；实现已下沉到 tyme4cpp 1.4.0 的 `tyme::time`（`tyme/time/local_time.h`），本仓库只保留公共头与转换适配层；见 [ADR-0277](docs/adr/0277-local-time-rule-conversion.md)；
+- [x] IANA TZif 时区数据适配：新增 `IanaTimeConversion` 与 `IanaTimeZone`（`load`/`utc_to_local`/`local_to_utc`，`qizheng/iana_time.hpp`）；按调用方提供的 TZif v1–v4 文件（如系统 `/usr/share/zoneinfo/...`）做本地 ↔ UTC 民用时换算，偏移为秒（保留历史 LMT 秒级偏移），重复/缺失沿用 `LocalTimeOptions`；不内置时区数据、不缓存文件、不暴露 tyme 类型；解析与换算位于 tyme4cpp 1.5.0 的 `tyme::time`（`tyme/time/tzif.h`）；不修改 `Chart`、既有 `local_time` API、界面或 LAP；见 [ADR-0295](docs/adr/0295-qizheng-iana-tzif-time-zone-adapter.md)；
 - [x] 授时历二十八宿黄道宿度、宿度边界与距星真赤道位置（自行/岁差/章动）；
 - [ ] 基于距星另行定义宿制；
 - [x] 十二宫过宫、命宫与命度（量天尺；星案抽样回归）；
@@ -465,6 +466,13 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   时区/夏令时规则把本地民用时换算为 UTC 民用时（含重复/缺失消歧），
   不内置时区数据库；实现位于 tyme4cpp 1.4.0 的 `tyme::time`；见
   [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::IanaTimeZone::load(path)` / `utc_to_local(utc)` /
+  `local_to_utc(local, options)`：解析调用方提供的 IANA TZif 文件并
+  换算本地/UTC 民用时（`IanaTimeConversion`，偏移秒、夏令时标志）；
+  重复/缺失沿用 `LocalTimeOptions`；不内置时区数据、不暴露 tyme 类型；
+  实现位于 tyme4cpp 1.5.0 的 `tyme::time`；见
+  [docs/WESTERN.md](docs/WESTERN.md) 与
+  [ADR-0295](docs/adr/0295-qizheng-iana-tzif-time-zone-adapter.md)；
 - `qizheng::earth_orientation(jd_ut1, jd_tt)`：返回格林尼治平/视恒星时与
   真黄赤交角；`qizheng::local_apparent_sidereal_time_deg(...)` 由东经求
   地方视恒星时；
@@ -1028,7 +1036,7 @@ ctest --test-dir build --output-on-failure
 ```
 
 要求 C++26 编译器（本机构建使用 GCC 16.2.1 / libstdc++）与 CMake 3.25+；
-依赖 tyme4cpp ≥ 1.4.0（含 `tyme::time` 与本地时区/夏令时规则；安装后
+依赖 tyme4cpp ≥ 1.5.0（含 `tyme::time`、本地时区/夏令时规则与 IANA TZif 读取；安装后
 通过 `find_package` 引入）；当前包含
 `Qizheng::Core`、`Qizheng::Ephemeris` 与组合目标 `Qizheng::Full`。
 
@@ -1300,6 +1308,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0289](docs/adr/0289-western-fixed-star-angle-phased-aspects.md)：西洋固定恒星与上升/中天入相/出相
 - [ADR-0292](docs/adr/0292-western-fixed-star-cusp-phased-aspects.md)：西洋固定恒星与十二宫宫头入相/出相
 - [ADR-0294](docs/adr/0294-western-fixed-star-pair-phased-aspects.md)：西洋固定恒星两两入相/出相相位
+- [ADR-0295](docs/adr/0295-qizheng-iana-tzif-time-zone-adapter.md)：IANA TZif 时区数据适配
 - [ADR-0286](docs/adr/0286-western-fixed-star-solar-deflection.md)：西洋固定恒星视位置太阳引力偏折
 - [ADR-0252](docs/adr/0252-western-extended-midpoint-to-midpoint-aspects.md)：西洋扩展中点与中点相位
 - [ADR-0253](docs/adr/0253-western-astrocartography-place-proximities.md)：西洋占星地理线地点最近距离

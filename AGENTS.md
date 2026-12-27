@@ -147,6 +147,18 @@ ctest --test-dir build-app --output-on-failure
   与错误路径；实现已下沉到 tyme4cpp 1.4.0 的 `tyme::time`
   （`tyme/time/local_time.h`），qizheng 只保留公共头与转换适配层；见
   [ADR-0277](docs/adr/0277-local-time-rule-conversion.md)；
+- 已实现 IANA TZif 时区数据适配：新增 `include/qizheng/iana_time.hpp`、
+  `src/iana_time.cpp`（加入 `qizheng_core`）、`IanaTimeConversion`
+  （`local`/`utc`/`offset_seconds`/`daylight_saving`）与 `IanaTimeZone`
+  （`load(path)`/`utc_to_local`/`local_to_utc`）；调用方提供 TZif v1–v4
+  文件（如系统 `/usr/share/zoneinfo/...`），偏移为秒（保留历史 LMT 秒级
+  偏移），重复/缺失沿用 `LocalTimeOptions`；不内置时区数据、不缓存文件、
+  不暴露 tyme 类型；解析与换算位于 tyme4cpp 1.5.0 的 `tyme::time`
+  （`tyme/time/tzif.h`）；构建依赖提升为 tyme4cpp ≥ 1.5.0；不修改
+  `Chart`、既有 `local_time` API、界面或 LAP；`time_test` 自构造 TZif
+  样本、LMT −17762 秒、重复/缺失、复制、错误路径与系统 tzdata 对照；
+  见
+  [ADR-0295](docs/adr/0295-qizheng-iana-tzif-time-zone-adapter.md)；
 - 已实现授时历二十八宿黄道宿度：`qizheng::Mansion`、`locate_mansion`、
   `mansion_start_longitudes_deg`，输出 360 度制入宿度与古度；宿制选择通过
   `MansionOptions`/`MansionScheme::Shoushi` 显式表达；
@@ -2233,7 +2245,7 @@ ctest --test-dir build-app --output-on-failure
   行限、输入完善；
   星盘时刻与四柱用时仍为独立输入，统一到带时区/夏令时/真太阳时的单一
   本地出生时间也是后续工作。
-- 构建依赖 tyme4cpp CMake 包（≥ 1.4.0，含 `tyme::time` 与本地时区/夏令时规则）；本地通过
+- 构建依赖 tyme4cpp CMake 包（≥ 1.5.0，含 `tyme::time`、本地时区/夏令时规则与 IANA TZif 读取）；本地通过
   `CMAKE_PREFIX_PATH` 指向其安装前缀；
   应用还依赖 libliui 的 agency/agency_host/canvas_agency、nlohmann_json 与
   xkbcommon（均只进入应用构建）；
@@ -2551,6 +2563,12 @@ ctest --test-dir build-app --output-on-failure
   重复的月周星期几切换规则换算本地与 UTC 民用时；重复本地时（Reject/
   Earlier/Later）与缺失（Reject/ShiftForward）显式处理；不内置时区
   数据库、历史变更、城市库或闰秒；尚未接入界面或 LAP；
+- IANA TZif 时区数据适配已有独立领域 API（ADR-0295，位于
+  `qizheng/iana_time.hpp`；解析位于 tyme4cpp 1.5.0 的 `tyme::time`）：
+  `IanaTimeZone::load(path)` 按调用方提供的 TZif v1–v4 文件加载，提供
+  `utc_to_local`/`local_to_utc` 与 `IanaTimeConversion`（偏移为秒，含历史
+  LMT 秒级偏移）；重复/缺失沿用 `LocalTimeOptions`；不内置时区数据、
+  不缓存文件、不暴露 tyme 类型；尚未接入界面或 LAP；
 - 本地真太阳时已有独立领域 API（ADR-0273）：`ApparentSolarTime` 与
   `apparent_solar_time` 标量/`Chart` 入口；时角与真太阳时按视太阳赤经、
   GAST 与东经求；恒星黄道盘拒绝；尚未接入界面或 LAP；不包含时区、
@@ -2642,6 +2660,16 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **IANA TZif 时区数据适配（2026-12-27，已实现）**：
+  缺口清单“内置时区数据库/历史变更”未解决；tyme4cpp 1.5.0 已新增 TZif
+  v1–v4 解析与 POSIX TZ 尾部规则（公开格式 RFC 8536 / tzfile(5)，不内置
+  tzdata）。qizheng 以薄适配层 `IanaTimeZone`（`qizheng/iana_time.hpp`）
+  接入：调用方提供 TZif 文件路径，偏移为秒（保留 LMT 秒级偏移），重复/
+  缺失沿用 `LocalTimeOptions`，不暴露 tyme 类型；构建要求 tyme4cpp ≥
+  1.5.0。验证：`time_test` 自构造 TZif 样本、LMT −17762 秒、纽约
+  2024 年重复/缺失、复制与错误路径、系统 tzdata 对照；三套构建零告警、
+  CTest 18/18、19/19、19/19、LAP 通过、文档链接无缺失。见
+  [ADR-0295](docs/adr/0295-qizheng-iana-tzif-time-zone-adapter.md)。
 - **七政罗睺/计都南北互换与月孛真/平远地点选项（2026-12-27，已实现）**：
   ADR-0002 边界中未实现的另外两个四余流派选项由本 ADR 补齐：
   `ChartOptions::swap_luohou_jidu`（默认 false）交换罗睺/计都方向，

@@ -1,7 +1,13 @@
 #include <cmath>
 #include <cstdio>
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
 #include <string>
+#include <utility>
+#include <vector>
 
+#include "qizheng/iana_time.hpp"
 #include "qizheng/local_time.hpp"
 #include "qizheng/time.hpp"
 
@@ -670,6 +676,380 @@ int main() {
                 CivilDateTime{2024, 1, 1, 0, 0, 60.0}, fixed));
     }
 
+
+    {
+        using qizheng::CivilDateTime;
+        using qizheng::IanaTimeConversion;
+        using qizheng::IanaTimeZone;
+        using qizheng::LocalTimeAmbiguity;
+        using qizheng::LocalTimeGap;
+        using qizheng::LocalTimeOptions;
+
+        const auto same_civil =
+            [](const CivilDateTime& first,
+               const CivilDateTime& second) {
+                return first.year == second.year &&
+                       first.month == second.month &&
+                       first.day == second.day &&
+                       first.hour == second.hour &&
+                       first.minute == second.minute &&
+                       std::abs(first.second - second.second) <
+                           1e-9;
+            };
+        const auto put_u32 = [](std::vector<unsigned char>& out,
+                                std::uint32_t value) {
+            out.push_back(
+                static_cast<unsigned char>((value >> 24) & 0xFF));
+            out.push_back(
+                static_cast<unsigned char>((value >> 16) & 0xFF));
+            out.push_back(
+                static_cast<unsigned char>((value >> 8) & 0xFF));
+            out.push_back(
+                static_cast<unsigned char>(value & 0xFF));
+        };
+        struct TestType {
+            int offset = 0;
+            bool dst = false;
+            int desig = 0;
+        };
+        struct TestTransition {
+            std::int64_t time = 0;
+            int type = 0;
+        };
+        // 自行构造最小 TZif v2 样本；不复制第三方时区数据。
+        const auto build_tzif =
+            [&](const std::vector<TestTransition>& trans,
+                const std::vector<TestType>& types,
+                const std::string& chars,
+                const std::string& posix) {
+                const auto header = [&](char ver) {
+                    std::vector<unsigned char> h = {
+                        'T', 'Z', 'i', 'f'};
+                    h.push_back(
+                        static_cast<unsigned char>(ver));
+                    for (int i = 0; i < 15; ++i) {
+                        h.push_back(0);
+                    }
+                    const std::uint32_t counts[6] = {
+                        0u, 0u, 0u,
+                        static_cast<std::uint32_t>(
+                            trans.size()),
+                        static_cast<std::uint32_t>(
+                            types.size()),
+                        static_cast<std::uint32_t>(
+                            chars.size()),
+                    };
+                    for (const std::uint32_t count : counts) {
+                        put_u32(h, count);
+                    }
+                    return h;
+                };
+                const auto block = [&](bool wide) {
+                    std::vector<unsigned char> out;
+                    for (const auto& t : trans) {
+                        const auto value =
+                            static_cast<std::uint64_t>(
+                                t.time);
+                        if (wide) {
+                            put_u32(
+                                out,
+                                static_cast<std::uint32_t>(
+                                    value >> 32));
+                        }
+                        put_u32(
+                            out,
+                            static_cast<std::uint32_t>(value));
+                    }
+                    for (const auto& t : trans) {
+                        out.push_back(
+                            static_cast<unsigned char>(
+                                t.type));
+                    }
+                    for (const auto& type : types) {
+                        put_u32(
+                            out,
+                            static_cast<std::uint32_t>(
+                                static_cast<std::int32_t>(
+                                    type.offset)));
+                        out.push_back(
+                            static_cast<unsigned char>(
+                                type.dst ? 1 : 0));
+                        out.push_back(
+                            static_cast<unsigned char>(
+                                type.desig));
+                    }
+                    out.insert(out.end(), chars.begin(),
+                               chars.end());
+                    return out;
+                };
+                std::vector<unsigned char> out = header('2');
+                const auto v1 = block(false);
+                out.insert(out.end(), v1.begin(), v1.end());
+                const auto second = header('2');
+                out.insert(out.end(), second.begin(),
+                           second.end());
+                const auto v2 = block(true);
+                out.insert(out.end(), v2.begin(), v2.end());
+                out.push_back('\n');
+                out.insert(out.end(), posix.begin(), posix.end());
+                out.push_back('\n');
+                return out;
+            };
+        const auto write_file =
+            [](const std::filesystem::path& path,
+               const std::vector<unsigned char>& bytes) {
+                std::ofstream out(path,
+                                  std::ios::binary |
+                                      std::ios::trunc);
+                if (!out) {
+                    return false;
+                }
+                out.write(
+                    reinterpret_cast<const char*>(
+                        bytes.data()),
+                    static_cast<std::streamsize>(
+                        bytes.size()));
+                return static_cast<bool>(out);
+            };
+        const std::filesystem::path dir =
+            std::filesystem::temp_directory_path();
+        const std::filesystem::path ny_path =
+            dir / "qizheng_iana_time_ny_test.tzif";
+        const std::filesystem::path lmt_path =
+            dir / "qizheng_iana_time_lmt_test.tzif";
+
+        const std::vector<TestTransition> ny_trans = {
+            {1710054000, 1},
+            {1730613600, 0},
+        };
+        const std::vector<TestType> ny_types = {
+            {-18000, false, 0},
+            {-14400, true, 4},
+        };
+        const auto ny_written = write_file(
+            ny_path,
+            build_tzif(ny_trans, ny_types,
+                       std::string("EST\0EDT\0", 8),
+                       "EST5EDT,M3.2.0,M11.1.0"));
+        if (!ny_written) {
+            std::fprintf(stderr,
+                         "iana ny sample write failed\n");
+            ++failures;
+        } else {
+            const auto zone = IanaTimeZone::load(
+                ny_path.string());
+            if (!zone) {
+                std::fprintf(stderr,
+                             "iana ny load: %s\n",
+                             zone.error().c_str());
+                ++failures;
+            } else {
+                const auto expect_error =
+                    [&](const char* label,
+                        const std::expected<
+                            IanaTimeConversion,
+                            std::string>& result) {
+                        if (result) {
+                            std::fprintf(
+                                stderr,
+                                "%s: expected error\n",
+                                label);
+                            ++failures;
+                        }
+                    };
+                const auto expect_result =
+                    [&](const char* label,
+                        const std::expected<
+                            IanaTimeConversion,
+                            std::string>& result,
+                        const CivilDateTime& local,
+                        const CivilDateTime& utc,
+                        int offset_seconds,
+                        bool daylight_saving) {
+                        if (!result ||
+                            !same_civil(result->local,
+                                        local) ||
+                            !same_civil(result->utc, utc) ||
+                            result->offset_seconds !=
+                                offset_seconds ||
+                            result->daylight_saving !=
+                                daylight_saving) {
+                            std::fprintf(
+                                stderr,
+                                "%s: conversion mismatch\n",
+                                label);
+                            ++failures;
+                        }
+                    };
+                expect_result(
+                    "iana ny utc spring",
+                    zone->utc_to_local(
+                        CivilDateTime{2024, 3, 10, 7, 0,
+                                      0.0}),
+                    CivilDateTime{2024, 3, 10, 3, 0, 0.0},
+                    CivilDateTime{2024, 3, 10, 7, 0, 0.0},
+                    -14400, true);
+                expect_result(
+                    "iana ny local summer",
+                    zone->local_to_utc(
+                        CivilDateTime{2024, 7, 1, 12, 0,
+                                      0.0}),
+                    CivilDateTime{2024, 7, 1, 12, 0, 0.0},
+                    CivilDateTime{2024, 7, 1, 16, 0, 0.0},
+                    -14400, true);
+                expect_error(
+                    "iana ny ambiguous reject",
+                    zone->local_to_utc(
+                        CivilDateTime{2024, 11, 3, 1, 30,
+                                      0.0}));
+                LocalTimeOptions earlier;
+                earlier.ambiguity =
+                    LocalTimeAmbiguity::Earlier;
+                expect_result(
+                    "iana ny ambiguous earlier",
+                    zone->local_to_utc(
+                        CivilDateTime{2024, 11, 3, 1, 30,
+                                      0.0},
+                        earlier),
+                    CivilDateTime{2024, 11, 3, 1, 30, 0.0},
+                    CivilDateTime{2024, 11, 3, 5, 30, 0.0},
+                    -14400, true);
+                LocalTimeOptions later;
+                later.ambiguity =
+                    LocalTimeAmbiguity::Later;
+                expect_result(
+                    "iana ny ambiguous later",
+                    zone->local_to_utc(
+                        CivilDateTime{2024, 11, 3, 1, 30,
+                                      0.0},
+                        later),
+                    CivilDateTime{2024, 11, 3, 1, 30, 0.0},
+                    CivilDateTime{2024, 11, 3, 6, 30, 0.0},
+                    -18000, false);
+                expect_error(
+                    "iana ny gap reject",
+                    zone->local_to_utc(
+                        CivilDateTime{2024, 3, 10, 2, 30,
+                                      0.0}));
+                LocalTimeOptions shift;
+                shift.gap = LocalTimeGap::ShiftForward;
+                expect_result(
+                    "iana ny gap shift",
+                    zone->local_to_utc(
+                        CivilDateTime{2024, 3, 10, 2, 30,
+                                      0.0},
+                        shift),
+                    CivilDateTime{2024, 3, 10, 3, 30, 0.0},
+                    CivilDateTime{2024, 3, 10, 7, 30, 0.0},
+                    -14400, true);
+                IanaTimeZone copy = *zone;
+                expect_result(
+                    "iana ny copy",
+                    copy.utc_to_local(
+                        CivilDateTime{2024, 3, 10, 7, 0,
+                                      0.0}),
+                    CivilDateTime{2024, 3, 10, 3, 0, 0.0},
+                    CivilDateTime{2024, 3, 10, 7, 0, 0.0},
+                    -14400, true);
+                expect_error(
+                    "iana ny invalid civil",
+                    zone->utc_to_local(
+                        CivilDateTime{2024, 13, 1, 0, 0,
+                                      0.0}));
+
+                // 历史 LMT 的秒级偏移：连续秒与分钟归整不同。
+                const auto lmt_written = write_file(
+                    lmt_path,
+                    build_tzif({}, {{-17762, false, 0}},
+                               std::string("LMT\0", 4),
+                               ""));
+                if (!lmt_written) {
+                    std::fprintf(
+                        stderr,
+                        "iana lmt sample write failed\n");
+                    ++failures;
+                } else {
+                    const auto lmt =
+                        IanaTimeZone::load(lmt_path.string());
+                    if (!lmt) {
+                        std::fprintf(
+                            stderr, "iana lmt load: %s\n",
+                            lmt.error().c_str());
+                        ++failures;
+                    } else {
+                        expect_result(
+                            "iana lmt seconds offset",
+                            lmt->utc_to_local(
+                                CivilDateTime{1880, 1, 1, 12,
+                                              0, 0.0}),
+                            CivilDateTime{1880, 1, 1, 7, 3,
+                                          58.0},
+                            CivilDateTime{1880, 1, 1, 12, 0,
+                                          0.0},
+                            -17762, false);
+                    }
+                }
+            }
+        }
+        std::error_code ignored;
+        std::filesystem::remove(ny_path, ignored);
+        std::filesystem::remove(lmt_path, ignored);
+
+        const auto expect_load_error =
+            [&](const char* label,
+                const std::expected<IanaTimeZone,
+                                    std::string>& result) {
+                if (result) {
+                    std::fprintf(stderr,
+                                 "%s: expected error\n",
+                                 label);
+                    ++failures;
+                }
+            };
+        expect_load_error(
+            "iana missing file",
+            IanaTimeZone::load(
+                "/nonexistent/qizheng-iana-zone"));
+
+        // 系统 tzdata 存在时，与显式规则入口对照。
+        std::error_code code;
+        if (std::filesystem::exists(
+                "/usr/share/zoneinfo/America/New_York", code)) {
+            const auto real = IanaTimeZone::load(
+                "/usr/share/zoneinfo/America/New_York");
+            if (!real) {
+                std::fprintf(stderr, "iana real load: %s\n",
+                             real.error().c_str());
+                ++failures;
+            } else {
+                qizheng::LocalTimeRule ny;
+                ny.standard_offset_minutes = -300;
+                ny.daylight_saving = true;
+                ny.daylight_offset_minutes = -240;
+                ny.daylight_start = {3, 2, 0, 120};
+                ny.daylight_end = {11, 1, 0, 120};
+                const auto explicit_result =
+                    qizheng::utc_to_local_time(
+                        CivilDateTime{2024, 3, 10, 7, 0,
+                                      0.0},
+                        ny);
+                const auto real_result =
+                    real->utc_to_local(
+                        CivilDateTime{2024, 3, 10, 7, 0,
+                                      0.0});
+                if (!explicit_result || !real_result ||
+                    !same_civil(explicit_result->local,
+                                real_result->local) ||
+                    explicit_result->offset_minutes * 60 !=
+                        real_result->offset_seconds) {
+                    std::fprintf(
+                        stderr,
+                        "iana real ny mismatch with explicit rule\n");
+                    ++failures;
+                }
+            }
+        }
+    }
     if (failures != 0) {
         std::fprintf(stderr, "%d time-scale test(s) failed\n", failures);
         return 1;
