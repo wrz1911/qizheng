@@ -154,6 +154,19 @@ struct WesternFixedStarViewModel {
     std::string summary;
 };
 
+/// 应用固定恒星每日升落与中天语义视图。
+///
+/// `summary` 含地点、UT1 窗口、恒星数与事件条数，如
+/// `地点 纬度 0.000° 经度 0.000° · 窗口 2025-11-20 11:58:51–2025-11-21 11:58:51 UT1 · 60 颗固定恒星 · 240 条升落中天事件`；
+/// `events` 按 `FixedStar` 枚举顺序与各恒星领域事件顺序保存每条
+/// `Achernar 升起 2025-11-20 15:34:56 UT1`（恒星英文名、事件名与 UT1
+/// 时刻）；`events_text` 以 ` · ` 连接。
+struct WesternFixedStarRiseSetViewModel {
+    std::string summary;
+    std::vector<std::string> events;
+    std::string events_text;
+};
+
 /// 应用地方空间线（Local Space）语义视图。
 ///
 /// `lines` 按 `local_space_lines` 顺序保存 10 条文本：
@@ -513,6 +526,8 @@ struct WesternViewModel {
     std::optional<WesternAcgViewModel> acg;
     /// 固定恒星视位置语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternFixedStarViewModel> fixed_stars;
+    /// 固定恒星每日升落与中天语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternFixedStarRiseSetViewModel> fixed_star_rise_set;
     /// 地方空间线语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternLocalSpaceViewModel> local_space;
     /// Parans 语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
@@ -614,6 +629,24 @@ make_western_fixed_star_view_model(
     const EphemerisProvider& provider,
     const western::Chart& chart,
     const western::FixedStarPositionOptions& options = {});
+
+/// 由星历 provider、TDB 起止时刻与地点构建固定恒星每日升落与中天语义视图。
+///
+/// 对 60 颗 BSC5 子集恒星逐个调用
+/// `fixed_star_rise_set_events(provider, star, start_jd_tdb, end_jd_tdb,
+/// location, options)`（默认 `RiseSetOptions{}`：恒星升落阈值 -0.5667°，
+/// 仅标准折射），并将每个事件的 TDB 时刻经 `ut1_jd_from_tdb`/
+/// `civil_from_ut1_jd` 转为 UT1 民用时文本；窗口长度须为正且不超过 32 天；
+/// 任一恒星计算或时间换算失败时返回带 `fixed star rise set view` 上下文的
+/// 错误，不静默跳过。需要 `qizheng_ephemeris`；不修改领域对象、不改变界面
+/// 视觉或既有视图字段；不含偕日升落/偕日合、恒星环或页面。
+[[nodiscard]] std::expected<WesternFixedStarRiseSetViewModel, std::string>
+make_western_fixed_star_rise_set_view_model(
+    const EphemerisProvider& provider,
+    double start_jd_tdb,
+    double end_jd_tdb,
+    const GeoLocation& location,
+    const western::RiseSetOptions& options = {});
 
 /// 由已建本命盘构建地方空间线语义视图。
 ///

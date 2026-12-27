@@ -1535,6 +1535,21 @@ ctest --test-dir build-app --output-on-failure
   `state.fixed_stars`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖
   60 颗逐条/汇总与非有限时刻错误；真实 LAP 读取 60 颗；见
   [ADR-0330](docs/adr/0330-app-fixed-star-position-view-lap-state.md)；
+- 已实现应用固定恒星每日升落与中天视图及 LAP 语义状态：新增
+  `WesternFixedStarRiseSetViewModel` 与
+  `make_western_fixed_star_rise_set_view_model(provider, start_jd_tdb,
+  end_jd_tdb, location, options)`
+  （`app/src/western_view_model.hpp/.cpp`），对 60 颗 BSC5 子集恒星调用
+  `fixed_star_rise_set_events`（默认 `RiseSetOptions{}`：恒星阈值
+  -0.5667°），事件名映射为升起/落下/上中天/下中天，时间经
+  `ut1_jd_from_tdb`/`civil_from_ut1_jd` 转为 UT1 民用时文本；
+  `WesternViewModel` 追加可选 `fixed_star_rise_set`，主程序在本命视图
+  初始与每次重建后以本命时刻前后各 0.5 天（1 天窗口）与本命地点填充；
+  LAP 新增只读 `state.fixed_star_rise_set` 与
+  `state.fixed_star_rise_set_list`；不改变页面、盘种、布局、绘制或
+  截图；app 测试覆盖 1 天窗口逐条/汇总与空区间错误；真实 LAP 读取
+  240 条升落中天事件；见
+  [ADR-0339](docs/adr/0339-app-fixed-star-rise-set-view-lap-state.md)；
 - 已实现应用地方空间线视图与 LAP 语义状态：新增
   `WesternLocalSpaceViewModel` 与
   `make_western_local_space_view_model(chart, options)`
@@ -3228,7 +3243,9 @@ ctest --test-dir build-app --output-on-failure
   反平行、恒星之间赤纬平行/反平行、十曜/上升/中天与恒星之间及恒星之间的
   黄纬平行/反平行、每日升落/上下中天、偕日升/偕日没（显式太阳高度与时角
   判据）与偕日合；尚未接入盘面；应用固定恒星视位置视图与只读 LAP 语义
-  状态由 ADR-0330 接入（`state.fixed_stars`，不改变视觉），恒星环未接入；
+  状态由 ADR-0330 接入（`state.fixed_stars`，不改变视觉）；应用固定恒星
+  每日升落与中天视图与只读 LAP 语义状态由 ADR-0339 接入（不改变视觉）；
+  恒星环未接入；
   不包含更多恒星、宫头之间入相出相、视差、透视加速或解释文本；
 - 西洋龙首盘与泛音盘已有独立领域 API（ADR-0194）：龙首盘按真/平北交点
   整体平移十曜、上升/中天与十二宫头并保留相位/落宫，泛音盘变换十曜/
@@ -3302,6 +3319,27 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用固定恒星每日升落与中天视图及 LAP 语义状态（2026-12-27，已实现）**：
+  缺口第 22 域的固定恒星每日升落/中天（领域 API 由 ADR-0206 提供）仍
+  未接入应用或 LAP。本轮沿用既有做法只做语义接入：新增
+  `WesternFixedStarRiseSetViewModel` 与
+  `make_western_fixed_star_rise_set_view_model(provider, start_jd_tdb,
+  end_jd_tdb, location, options)`，对 60 颗 BSC5 子集恒星调用
+  `fixed_star_rise_set_events`（默认 `RiseSetOptions{}`：恒星阈值
+  -0.5667°），事件名映射为升起/落下/上中天/下中天，时间经
+  `ut1_jd_from_tdb`/`civil_from_ut1_jd` 转为 UT1 民用时文本；
+  `WesternViewModel` 追加可选 `fixed_star_rise_set`，`main.cpp` 在本命
+  视图初始与每次重建后以本命时刻前后各 0.5 天（1 天窗口）与本命地点
+  填充；LAP 新增只读 `state.fixed_star_rise_set` 与
+  `state.fixed_star_rise_set_list`；不改页面、盘种或布局。验证：app
+  测试以桩 provider 在 1 天窗口独立调用全部 60 颗恒星的
+  `fixed_star_rise_set_events`，核对 `summary`、逐条事件文本与
+  `events_text`、空区间错误；真实 LAP 读取 `state.fixed_star_rise_set`
+  （`地点 纬度 0.000° 经度 0.000° · 窗口 2025-11-20 11:58:51–2025-11-21
+  11:58:51 UT1 · 60 颗固定恒星 · 240 条升落中天事件`）与
+  `state.fixed_star_rise_set_list` 240 条（首条 `Achernar 升起
+  2025-11-20 15:34:56 UT1`），真实星历下启动到读取约 3.08 秒。见
+  [ADR-0339](docs/adr/0339-app-fixed-star-rise-set-view-lap-state.md)。
 - **应用星体升落与中天视图及 LAP 语义状态（2026-12-27，已实现）**：
   缺口第 22 域的星体升落与中天（领域 API 由 ADR-0174 提供）仍未接入
   应用或 LAP。本轮沿用既有做法只做语义接入：新增
