@@ -3598,6 +3598,170 @@ classical_dignities(const Chart& chart,
 
 namespace {
 
+constexpr std::array<double, 8> kVocAspectTargets = {
+    0.0, 60.0, 90.0, 120.0, 180.0, 240.0, 270.0, 300.0,
+};
+
+[[nodiscard]] AspectKind voc_aspect_kind(
+    double target_deg) noexcept {
+    switch (static_cast<int>(target_deg)) {
+        case 0:
+            return AspectKind::Conjunction;
+        case 60:
+        case 300:
+            return AspectKind::Sextile;
+        case 90:
+        case 270:
+            return AspectKind::Square;
+        case 120:
+        case 240:
+            return AspectKind::Trine;
+        case 180:
+            return AspectKind::Opposition;
+    }
+    return AspectKind::Conjunction;
+}
+
+[[nodiscard]] bool valid_void_of_course_scope(
+    VoidOfCourseScope scope) noexcept {
+    switch (scope) {
+        case VoidOfCourseScope::Traditional:
+        case VoidOfCourseScope::Modern:
+            return true;
+    }
+    return false;
+}
+
+}  // namespace
+
+std::string_view
+void_of_course_scope_name(VoidOfCourseScope scope) noexcept {
+    switch (scope) {
+        case VoidOfCourseScope::Traditional:
+            return "传统";
+        case VoidOfCourseScope::Modern:
+            return "现代";
+    }
+    return {};
+}
+
+std::expected<VoidOfCourseResult, std::string>
+void_of_course_moon(const Chart& chart,
+                    const VoidOfCourseOptions& options) {
+    if (!valid_void_of_course_scope(options.scope)) {
+        return std::unexpected(
+            "void of course scope is invalid");
+    }
+    const BodyPosition* moon =
+        find_chart_body(chart, Body::Moon);
+    if (moon == nullptr) {
+        return std::unexpected(
+            "void of course requires a Moon position");
+    }
+    if (!std::isfinite(moon->ecliptic.longitude_deg) ||
+        !std::isfinite(
+            moon->longitude_speed_deg_per_day)) {
+        return std::unexpected(
+            "void of course requires a finite Moon longitude "
+            "and speed");
+    }
+    const double moon_speed =
+        moon->longitude_speed_deg_per_day;
+    if (!(moon_speed > 0.0)) {
+        return std::unexpected(
+            "void of course requires a positive Moon speed");
+    }
+    const double moon_longitude =
+        normalize_degrees(moon->ecliptic.longitude_deg);
+    const double position_in_sign =
+        std::fmod(moon_longitude, 30.0);
+    const double sign_exit_days =
+        (30.0 - position_in_sign) / moon_speed;
+    if (!std::isfinite(sign_exit_days) ||
+        !(sign_exit_days > 0.0)) {
+        return std::unexpected(
+            "void of course sign exit time is invalid");
+    }
+
+    constexpr std::array<Body, 9> kBodies = {
+        Body::Sun,     Body::Mercury, Body::Venus,
+        Body::Mars,    Body::Jupiter, Body::Saturn,
+        Body::Uranus,  Body::Neptune, Body::Pluto,
+    };
+    const std::size_t body_count =
+        options.scope == VoidOfCourseScope::Traditional
+            ? 6
+            : kBodies.size();
+
+    VoidOfCourseResult result;
+    result.scope = options.scope;
+    result.moon_longitude_deg = moon_longitude;
+    result.moon_speed_deg_per_day = moon_speed;
+    result.sign_exit_days = sign_exit_days;
+    double best_days = sign_exit_days;
+    for (std::size_t index = 0; index < body_count;
+         ++index) {
+        const Body body = kBodies[index];
+        const BodyPosition* position =
+            find_chart_body(chart, body);
+        if (position == nullptr) {
+            return std::unexpected(
+                std::string("void of course requires ") +
+                std::string(body_name(body)) + " position");
+        }
+        if (!std::isfinite(
+                position->ecliptic.longitude_deg) ||
+            !std::isfinite(
+                position->longitude_speed_deg_per_day)) {
+            return std::unexpected(
+                std::string("void of course requires a finite ") +
+                std::string(body_name(body)) +
+                " longitude and speed");
+        }
+        const double relative_speed =
+            position->longitude_speed_deg_per_day -
+            moon_speed;
+        if (std::abs(relative_speed) <= 1e-12) {
+            continue;
+        }
+        const double delta0 = normalize_degrees(
+            position->ecliptic.longitude_deg -
+            moon_longitude);
+        for (const double target : kVocAspectTargets) {
+            const double offset =
+                normalize_degrees(target - delta0);
+            double days = 0.0;
+            if (offset < 1e-12) {
+                // 当前恰在精确相位上：同一相位的下一次精确时刻要
+                // 等相对黄经再走满一圈。
+                days = 360.0 / std::abs(relative_speed);
+            } else if (relative_speed > 0.0) {
+                days = offset / relative_speed;
+            } else {
+                days = (offset - 360.0) / relative_speed;
+            }
+            if (!std::isfinite(days) || !(days > 0.0) ||
+                days >= sign_exit_days) {
+                continue;
+            }
+            if (!result.next_aspect ||
+                days < best_days - 1e-12) {
+                best_days = days;
+                result.next_aspect = VoidOfCourseAspect{
+                    body,
+                    voc_aspect_kind(target),
+                    target,
+                    days,
+                };
+            }
+        }
+    }
+    result.void_of_course = !result.next_aspect.has_value();
+    return result;
+}
+
+namespace {
+
 [[nodiscard]] bool valid_solar_proximity_body(
     Body body) noexcept {
     switch (body) {

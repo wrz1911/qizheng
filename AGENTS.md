@@ -574,6 +574,18 @@ ctest --test-dir build-app --output-on-failure
   盘种、界面或 LAP；不包含交点/莉莉丝、偶然尊贵评分、oriental/
   occidental、月空亡或页面；桩与真实 DE440s 测试；见
   [ADR-0217](docs/adr/0217-western-solar-proximity.md)；
+- 已实现西洋月空亡：新增 `VoidOfCourseScope`
+  （`Traditional`/`Modern`）、`VoidOfCourseOptions`、
+  `VoidOfCourseAspect`、`VoidOfCourseResult`、
+  `void_of_course_scope_name` 与 `void_of_course_moon`；判定月亮在
+  离开当前星座前是否仍会入相合/六合/刑/拱/冲；传统范围为七古典
+  行星，现代追加天王/海王/冥王；用 `Chart` 当前黄经与速度线性推算
+  未来精确相位；当前恰在精确相位上不算入相，精确相位恰落星座边界时
+  不计数；不读取宫头、角度、地点、相位表、容许度、黄纬或 GMST，
+  不调用星历、不修改 `Chart`、盘种、界面或 LAP；不含 Lilly 的
+  moiety/半容许度口径、金牛/巨蟹/射手/双鱼例外、次相位、交点/
+  莉莉丝或页面；桩与真实 DE440s 测试；见
+  [ADR-0218](docs/adr/0218-western-void-of-course-moon.md)；
 - 已实现西洋主限（十曜至四角点）领域：新增 `PrimaryDirectionTarget`、
   `primary_direction_target_name`、`PrimaryDirectionOptions`、
   `PrimaryDirection`、`PrimaryDirectionSet` 与 `primary_directions`；
@@ -1237,7 +1249,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、太阳附近状态、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa（领域层）、主限十曜至四角点（领域层）
+  古典尊贵、特殊度数、太阳附近状态、月空亡、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa（领域层）、主限十曜至四角点（领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1354,9 +1366,11 @@ ctest --test-dir build-app --output-on-failure
 - 西洋古典尊贵已有独立领域 API（ADR-0163）：七古典行星的庙、旺、
   三分、界、十度与陷、弱，三分支持多罗修斯/托勒密体系，界支持埃及/
   托勒密体系；太阳附近状态另有独立领域 API（ADR-0217：日核/焦伤/
-  光束下/无，默认 17′/8°30′/17° 可覆盖）；尚未接入 `Chart`、相位、
-  盘面或 LAP；其他围攻口径、oriental/occidental、月空亡等尚未实现；
-  特殊度数另见 ADR-0190；光线围攻见 ADR-0191；
+  光束下/无，默认 17′/8°30′/17° 可覆盖）；月空亡另有独立领域 API
+  （ADR-0218：传统/现代范围，按当前黄经速度线性推算离开星座前的
+  托勒密入相）；尚未接入 `Chart`、相位、盘面或 LAP；其他围攻口径、
+  oriental/occidental、Lilly 容许度月空亡变体等尚未实现；特殊度数
+  另见 ADR-0190；光线围攻见 ADR-0191；
 - 西洋古典特殊度数已有独立领域 API（ADR-0190）：Lilly 度表的陷度、
   慢病与增福，`special_degree_at` 按黄经查表（0-based 度序号），
   `special_degree_positions` 返回十曜、上升、中天的 12 个锚点；尚未
@@ -1467,6 +1481,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋月空亡（传统/现代范围）（2026-12-27，已实现）**：
+  缺口 P1 古典尊贵与判断的“其他古典参数”列有月空亡。公开定义：
+  月亮离开当前星座前不再与任何参与星体形成托勒密主要入相，即空亡；
+  传统范围为七古典行星，现代范围追加天王、海王、冥王。本轮不合并
+  Lilly 的 moiety/半容许度口径与金牛/巨蟹/射手/双鱼例外，也不计
+  次相位。新增 `VoidOfCourseScope`、`VoidOfCourseOptions`、
+  `VoidOfCourseAspect`、`VoidOfCourseResult`、
+  `void_of_course_scope_name` 与 `void_of_course_moon`；用当前黄经与
+  速度线性推算未来精确相位，当前精确相位不算入相，精确相位恰落边界
+  时不计数。桩测试覆盖空亡/非空亡、现代范围隔离、分离中的精确相位、
+  近边界、忽略字段与错误路径；真实 DE440s 对两种范围独立重算最早
+  相位。三套构建零警告、CTest（18/18、19/19、19/19）与应用 LAP 启动/
+  输入面板冒烟通过；此前 29 条临时 LAP 脚本在重启后已被清理，本轮未
+  逐条重跑；本轮未修改应用界面；本地 Markdown 链接无缺失，应用界面与
+  截图未改动。
 - **西洋太阳附近状态（日核/焦伤/光束下）（2026-12-27，已实现）**：
   缺口 P1 古典尊贵与判断的“其他古典参数”尚无太阳附近状态。公开的
   Lilly 口径以行星与太阳角距区分日核（17′内）、焦伤（8°30′内）、
@@ -5581,4 +5610,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0215](docs/adr/0215-western-auxiliary-points.md)
 - [ADR-0216](docs/adr/0216-ayanamsa-sidereal-zodiac.md)
 - [ADR-0217](docs/adr/0217-western-solar-proximity.md)
+- [ADR-0218](docs/adr/0218-western-void-of-course-moon.md)
 - [NOTICE.md](NOTICE.md)

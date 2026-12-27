@@ -1347,6 +1347,65 @@ solar_proximity_at(Body body, double body_longitude_deg,
 solar_proximities(const Chart& chart,
                   const SolarProximityOptions& options = {});
 
+/// 月空亡（Void of Course Moon）的参与星体范围。
+///
+/// `Traditional` 只考虑七古典行星（太阳、水、金、火、木、土，月亮自身
+/// 除外）；`Modern` 追加天王、海王、冥王。月亮自身不参与比较。
+enum class VoidOfCourseScope : std::uint8_t {
+    Traditional,
+    Modern,
+};
+
+/// 月空亡选项；范围必须由调用方显式选择。
+struct VoidOfCourseOptions {
+    VoidOfCourseScope scope = VoidOfCourseScope::Traditional;
+};
+
+/// 月亮离开本星座前仍会入相的某个托勒密相位。
+struct VoidOfCourseAspect {
+    Body body = Body::Sun;
+    AspectKind kind = AspectKind::Conjunction;
+    /// 精确相位时有向黄经差 `(body − Moon) mod 360`。
+    double target_separation_deg = 0.0;
+    /// 从星盘时刻起、按恒定黄经速度线性推算的精确相位时间（天）。
+    double days_from_chart = 0.0;
+};
+
+/// 月空亡结果。`void_of_course` 为真时 `next_aspect` 为空；否则
+/// `next_aspect` 是离开本星座前最早成立的托勒密入相。
+struct VoidOfCourseResult {
+    VoidOfCourseScope scope = VoidOfCourseScope::Traditional;
+    bool void_of_course = false;
+    /// 月亮黄经，归一到 [0, 360)。
+    double moon_longitude_deg = 0.0;
+    double moon_speed_deg_per_day = 0.0;
+    /// 按月亮当前速度到下一星座边界的线性时间（天）。
+    double sign_exit_days = 0.0;
+    std::optional<VoidOfCourseAspect> next_aspect;
+};
+
+/// 月空亡范围名称：“传统”“现代”；未知枚举值为空。
+[[nodiscard]] std::string_view
+void_of_course_scope_name(VoidOfCourseScope scope) noexcept;
+
+/// 求本命时刻月亮是否空亡。
+///
+/// 若月亮在离开当前星座前仍会对参与星体形成合/六合/刑/拱/冲任一入相，
+/// 则不是空亡，并返回最早成立的一个；否则为空亡。只使用 `Chart` 中
+/// 月亮与参与星体的黄经及当前黄经速度，按恒定速度线性推算未来精确相位；
+/// 不要求上升/中天、宫头、地点、地球定向、相位表或速度以外的数据，不
+/// 调用星历、不修改 `Chart`。不要求黄色经度同星座，不读取容许度、不计
+/// Lilly 的 moiety/光球容许度、不适用“金牛/巨蟹/射手/双鱼月不空亡”
+/// 等例外，也不包含次相位、交点/莉莉丝、偶然尊贵或解释文本。
+///
+/// 需要月亮与所选范围内的星体齐全、黄经与速度有限，月亮黄经速度必须
+/// 严格大于 0；范围非法、缺星或非有限输入时返回错误。精确相位恰落在
+/// 星座边界时不视为离开星座前。见
+/// [ADR-0218](../../docs/adr/0218-western-void-of-course-moon.md)。
+[[nodiscard]] std::expected<VoidOfCourseResult, std::string>
+void_of_course_moon(const Chart& chart,
+                    const VoidOfCourseOptions& options = {});
+
 /// 古典特殊度数的查表结果（Lilly 度表）。
 ///
 /// 三类为陷度（deep or pitted）、慢病（lame or deficient，亦称 Azimene）

@@ -17647,6 +17647,281 @@ int main() {
                 SolarProximityOptions{8.0, 7.0, 6.0}));
     }
 
+    {
+        using qizheng::Body;
+        using qizheng::GeoLocation;
+        using qizheng::western::Angles;
+        using qizheng::western::AspectKind;
+        using qizheng::western::Chart;
+        using qizheng::western::ChartRequest;
+        using qizheng::western::HouseCusps;
+        using qizheng::western::VoidOfCourseOptions;
+        using qizheng::western::VoidOfCourseScope;
+        const auto check =
+            [&failures](bool condition,
+                        const char* message) {
+                if (!condition) {
+                    std::fprintf(stderr, "%s\n", message);
+                    ++failures;
+                }
+            };
+        const auto make_chart =
+            [](const std::array<double,
+                                qizheng::western::kBodyCount>&
+                   longitudes,
+               const std::array<double,
+                                qizheng::western::kBodyCount>&
+                   speeds) {
+                const ChartRequest request{
+                    2451545.0, 2451545.0, 2451545.0,
+                    GeoLocation{0.0, 0.0}};
+                Chart chart{
+                    request,
+                    qizheng::EarthOrientation{
+                        0.0, 0.0, 23.4392911},
+                    Angles{},
+                    HouseCusps{},
+                    {},
+                    {}};
+                for (std::size_t index = 0;
+                     index <
+                     qizheng::western::kBodyCount;
+                     ++index) {
+                    chart.bodies[index].body =
+                        qizheng::western::kBodyOrder[index];
+                    chart.bodies[index]
+                        .ecliptic.longitude_deg =
+                        longitudes[index];
+                    chart.bodies[index]
+                        .longitude_speed_deg_per_day =
+                        speeds[index];
+                }
+                return chart;
+            };
+        const std::array<double,
+                         qizheng::western::kBodyCount>
+            kVoidLongitudes = {
+                40.0, 10.0, 92.0, 120.0, 150.0,
+                220.0, 270.0, 92.0, 160.0, 240.0};
+        const std::array<double,
+                         qizheng::western::kBodyCount>
+            kSpeeds = {
+                1.0, 13.0, 1.0, 1.0, 1.0,
+                1.0, 1.0, 0.01, 0.01, 0.01};
+        const Chart void_chart =
+            make_chart(kVoidLongitudes, kSpeeds);
+        const auto void_traditional =
+            qizheng::western::void_of_course_moon(
+                void_chart);
+        check(void_traditional &&
+                  void_traditional->scope ==
+                      VoidOfCourseScope::Traditional &&
+                  void_traditional->void_of_course &&
+                  !void_traditional->next_aspect &&
+                  near_angle(
+                      void_traditional->moon_longitude_deg,
+                      10.0, 1e-12) &&
+                  near_abs(
+                      void_traditional
+                          ->moon_speed_deg_per_day,
+                      13.0, 1e-12) &&
+                  near_abs(
+                      void_traditional->sign_exit_days,
+                      20.0 / 13.0, 1e-12),
+              "void of course traditional mismatch");
+        const auto void_modern =
+            qizheng::western::void_of_course_moon(
+                void_chart,
+                VoidOfCourseOptions{
+                    VoidOfCourseScope::Modern});
+        check(void_modern && void_modern->void_of_course &&
+                  !void_modern->next_aspect,
+              "void of course modern mismatch");
+
+        auto non_void_longitudes = kVoidLongitudes;
+        non_void_longitudes[0] = 75.0;
+        const Chart non_void_chart =
+            make_chart(non_void_longitudes, kSpeeds);
+        const auto non_void =
+            qizheng::western::void_of_course_moon(
+                non_void_chart);
+        check(non_void && !non_void->void_of_course &&
+                  non_void->next_aspect &&
+                  non_void->next_aspect->body ==
+                      Body::Sun &&
+                  non_void->next_aspect->kind ==
+                      AspectKind::Sextile &&
+                  near_abs(
+                      non_void->next_aspect
+                          ->target_separation_deg,
+                      60.0, 1e-12) &&
+                  near_abs(
+                      non_void->next_aspect
+                          ->days_from_chart,
+                      5.0 / 12.0, 1e-12),
+              "void of course applying aspect mismatch");
+        const auto non_void_modern =
+            qizheng::western::void_of_course_moon(
+                non_void_chart,
+                VoidOfCourseOptions{
+                    VoidOfCourseScope::Modern});
+        check(non_void_modern &&
+                  !non_void_modern->void_of_course &&
+                  non_void_modern->next_aspect &&
+                  non_void_modern->next_aspect->body ==
+                      Body::Sun,
+              "void of course modern applying mismatch");
+
+        auto modern_longitudes = kVoidLongitudes;
+        modern_longitudes[7] = 75.0;
+        const Chart modern_chart =
+            make_chart(modern_longitudes, kSpeeds);
+        const auto modern_traditional =
+            qizheng::western::void_of_course_moon(
+                modern_chart);
+        const auto modern_modern =
+            qizheng::western::void_of_course_moon(
+                modern_chart,
+                VoidOfCourseOptions{
+                    VoidOfCourseScope::Modern});
+        check(modern_traditional &&
+                  modern_traditional->void_of_course &&
+                  modern_modern &&
+                  !modern_modern->void_of_course &&
+                  modern_modern->next_aspect &&
+                  modern_modern->next_aspect->body ==
+                      Body::Uranus &&
+                  modern_modern->next_aspect->kind ==
+                      AspectKind::Sextile &&
+                  near_abs(
+                      modern_modern->next_aspect
+                          ->days_from_chart,
+                      5.0 / 12.99, 1e-12),
+              "void of course scope isolation mismatch");
+
+        auto exact_longitudes = kVoidLongitudes;
+        exact_longitudes[0] = 70.0;
+        const Chart exact_chart =
+            make_chart(exact_longitudes, kSpeeds);
+        const auto exact =
+            qizheng::western::void_of_course_moon(
+                exact_chart);
+        check(exact && exact->void_of_course &&
+                  !exact->next_aspect,
+              "void of course separating exact aspect mismatch");
+
+        auto boundary_longitudes = non_void_longitudes;
+        boundary_longitudes[1] = 29.0;
+        const Chart boundary_chart =
+            make_chart(boundary_longitudes, kSpeeds);
+        const auto boundary =
+            qizheng::western::void_of_course_moon(
+                boundary_chart);
+        check(boundary && boundary->void_of_course &&
+                  !boundary->next_aspect &&
+                  near_abs(boundary->sign_exit_days,
+                           1.0 / 13.0, 1e-12),
+              "void of course sign boundary mismatch");
+
+        auto ignored = non_void_chart;
+        ignored.angles = Angles{123.0, 45.0};
+        ignored.houses.cusp_longitudes_deg[0] = 10.0;
+        ignored.orientation.gast_deg = 200.0;
+        ignored.aspects.push_back(qizheng::western::Aspect{
+            Body::Sun, Body::Moon, AspectKind::Square,
+            90.0, 90.0, 0.0});
+        const auto ignored_result =
+            qizheng::western::void_of_course_moon(
+                ignored);
+        check(ignored_result && non_void &&
+                  ignored_result->void_of_course ==
+                      non_void->void_of_course &&
+                  ignored_result->next_aspect &&
+                  non_void->next_aspect &&
+                  ignored_result->next_aspect->body ==
+                      non_void->next_aspect->body &&
+                  near_abs(
+                      ignored_result->next_aspect
+                          ->days_from_chart,
+                      non_void->next_aspect
+                          ->days_from_chart,
+                      1e-12),
+              "void of course should ignore angles/houses/"
+              "GMST/aspects");
+
+        check(qizheng::western::void_of_course_scope_name(
+                  VoidOfCourseScope::Traditional) ==
+                      "传统" &&
+                  qizheng::western::void_of_course_scope_name(
+                      VoidOfCourseScope::Modern) ==
+                      "现代" &&
+                  qizheng::western::void_of_course_scope_name(
+                      static_cast<VoidOfCourseScope>(2))
+                      .empty(),
+              "void of course scope name mismatch");
+
+        failures += expect_error(
+            "void of course invalid scope",
+            qizheng::western::void_of_course_moon(
+                non_void_chart,
+                VoidOfCourseOptions{
+                    static_cast<VoidOfCourseScope>(2)}));
+        auto moon_zero = non_void_chart;
+        moon_zero.bodies[1].longitude_speed_deg_per_day =
+            0.0;
+        failures += expect_error(
+            "void of course zero Moon speed",
+            qizheng::western::void_of_course_moon(
+                moon_zero));
+        auto moon_negative = non_void_chart;
+        moon_negative.bodies[1]
+            .longitude_speed_deg_per_day = -1.0;
+        failures += expect_error(
+            "void of course negative Moon speed",
+            qizheng::western::void_of_course_moon(
+                moon_negative));
+        auto moon_nan = non_void_chart;
+        moon_nan.bodies[1].ecliptic.longitude_deg =
+            std::nan("");
+        failures += expect_error(
+            "void of course non-finite Moon longitude",
+            qizheng::western::void_of_course_moon(
+                moon_nan));
+        auto sun_speed_nan = non_void_chart;
+        sun_speed_nan.bodies[0]
+            .longitude_speed_deg_per_day = std::nan("");
+        failures += expect_error(
+            "void of course non-finite Sun speed",
+            qizheng::western::void_of_course_moon(
+                sun_speed_nan));
+        auto missing_moon = non_void_chart;
+        missing_moon.bodies[1].body = Body::Sun;
+        failures += expect_error(
+            "void of course missing Moon",
+            qizheng::western::void_of_course_moon(
+                missing_moon));
+        auto missing_mercury = non_void_chart;
+        missing_mercury.bodies[2].body = Body::Sun;
+        failures += expect_error(
+            "void of course missing Mercury",
+            qizheng::western::void_of_course_moon(
+                missing_mercury));
+        auto uranus_nan = void_chart;
+        uranus_nan.bodies[7].longitude_speed_deg_per_day =
+            std::nan("");
+        check(qizheng::western::void_of_course_moon(
+                  uranus_nan)
+                  .has_value(),
+              "void of course traditional scope should ignore "
+              "outer planet");
+        failures += expect_error(
+            "void of course modern non-finite Uranus speed",
+            qizheng::western::void_of_course_moon(
+                uranus_nan,
+                VoidOfCourseOptions{
+                    VoidOfCourseScope::Modern}));
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

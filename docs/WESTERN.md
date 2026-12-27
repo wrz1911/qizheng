@@ -791,6 +791,30 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
   页面/LAP。见
   [ADR-0217](adr/0217-western-solar-proximity.md)。
 
+### 月空亡（Void of Course Moon）
+
+`western::void_of_course_moon(chart, options)` 判断月亮是否空亡：
+
+- `VoidOfCourseScope`：`Traditional` 只含七古典行星（太阳、水、金、
+  火、木、土，不含月亮自身），`Modern` 追加天王、海王、冥王；范围由
+  `VoidOfCourseOptions` 显式选择，`void_of_course_scope_name` 返回
+  “传统”“现代”；
+- 若月亮在离开当前星座前仍会入相合/六合/刑/拱/冲任一托勒密相位，则
+  不是空亡并返回最早成立的一个；否则为空亡。只使用 `Chart` 中月亮与
+  参与星体的黄经和当前黄经速度，按恒定速度线性推算未来精确相位；
+- `VoidOfCourseResult` 保存范围、是否空亡、月亮黄经/速度、到下一星座
+  边界的线性天数 `sign_exit_days` 与可选 `next_aspect`；
+  `VoidOfCourseAspect` 保存星体、相位种类、精确时的有向黄经差
+  `(body − Moon) mod 360` 与从星盘时刻起的天数；当前恰在精确相位上时
+  不把已完美相位当入相，相对速度近零的星体不产生未来相位；
+- 要求月亮与所选范围星体齐全、黄经与速度有限，月亮速度严格大于 0；
+  不读取上升/中天、宫头、角度、地点、`Chart::aspects`、容许度、黄纬或
+  地球定向，不调用星历、不修改 `Chart`；精确相位恰落在星座边界时不
+  视为离开星座前；
+- 不包含 Lilly 的 moiety/半容许度口径、当前容许度内判定、金牛/巨蟹/
+  射手/双鱼例外、次相位、交点/莉莉丝、解释文本或页面/LAP。见
+  [ADR-0218](adr/0218-western-void-of-course-moon.md)。
+
 ### 接纳（Reception）
 
 `western::receptions(chart, options)` 求七古典行星之间的有向接纳：
@@ -2165,6 +2189,10 @@ const auto dignities =
 const auto solar_proximities =
     *qizheng::western::solar_proximities(chart);
 
+// 月空亡：离开当前星座前是否还有托勒密入相；范围可选传统或现代。
+const auto void_of_course =
+    *qizheng::western::void_of_course_moon(chart);
+
 // 七古典行星之间的接纳；默认只按尊贵关系，可显式要求相位。
 const auto reception_set =
     *qizheng::western::receptions(chart);
@@ -2631,6 +2659,16 @@ const qizheng::western::Chart marks_a =
   - 错误路径覆盖 Sun/Earth/未知 Body、非有限黄经、非法阈值顺序与
     缺曜/非有限盘位置；
   - 真实 DE440s 独立重算九曜与太阳的最短角距并分类，逐颗核对结果。
+- 月空亡（ADR-0218）：
+  - 桩盘核对月亮 10°、速度 13°/天时下一星座边界 20/13 天与传统/现代
+    空亡；太阳相对差 65° 时 5/12 天后精确六合与非空亡；
+  - 仅天王星相对差 65° 时传统空亡、现代返回天王；太阳当前恰在精确
+    六合（分离中）为空亡；月亮 29° 边界仅 1/13 天时未来相位不计数；
+  - 修改角度/宫头/GMST/相位表不改变结果；名称、范围非法、缺星、
+    非有限黄经/速度、零或负月亮速度、非有限外行星在传统范围忽略与
+    现代范围报错等路径；
+  - 真实 DE440s 对传统与现代范围独立重算星座边界时间与最早未来精确
+    相位，核对星体、相位种类、目标差、天数与返回时刻的实际黄经差。
 - 接纳（ADR-0166）：
   - 桩盘以日生 `GAST=0°` 与夜生 `GAST=180°` 核对庙、旺、三分、界、
     十度与全部七曜，默认 25 条有向接纳、4 对互惠接纳及排序；
@@ -3043,7 +3081,9 @@ const qizheng::western::Chart marks_a =
 - 古典尊贵已有独立领域 API（ADR-0163）：七曜的庙、旺、三分、界、
   十度与陷、弱，三分/界体系可显式选择；太阳附近状态另有独立领域 API
   （ADR-0217：日核/焦伤/光束下/无，默认阈值 17′/8°30′/17°，可覆盖）；
-  两者尚未接入 `Chart`、相位、盘面或 LAP；
+  月空亡另有独立领域 API（ADR-0218：传统/现代范围，按黄经速度线性
+  推算离开星座前的托勒密入相）；三者尚未接入 `Chart`、相位、盘面或
+  LAP；
 - 古典特殊度数已有独立领域 API（ADR-0190）：Lilly 度表的陷度、慢病
   与增福三类；`special_degree_at` 按黄经查表（0-based 度序号），
   `special_degree_positions` 返回十曜、上升、中天的 12 个锚点；尚未

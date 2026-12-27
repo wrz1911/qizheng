@@ -2171,6 +2171,240 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::AspectKind;
+                    using qizheng::western::VoidOfCourseOptions;
+                    using qizheng::western::VoidOfCourseScope;
+                    const auto find_body =
+                        [&](qizheng::Body wanted)
+                        -> const qizheng::western::
+                            BodyPosition* {
+                        for (const auto& position :
+                             natal->bodies) {
+                            if (position.body == wanted) {
+                                return &position;
+                            }
+                        }
+                        return nullptr;
+                    };
+                    const auto kind_for =
+                        [](double target) {
+                            if (target == 0.0) {
+                                return AspectKind::Conjunction;
+                            }
+                            if (target == 60.0 ||
+                                target == 300.0) {
+                                return AspectKind::Sextile;
+                            }
+                            if (target == 90.0 ||
+                                target == 270.0) {
+                                return AspectKind::Square;
+                            }
+                            if (target == 120.0 ||
+                                target == 240.0) {
+                                return AspectKind::Trine;
+                            }
+                            return AspectKind::Opposition;
+                        };
+                    constexpr std::array<double, 8>
+                        kTargets = {
+                            0.0, 60.0, 90.0, 120.0,
+                            180.0, 240.0, 270.0, 300.0};
+                    constexpr std::array<qizheng::Body, 9>
+                        kBodies = {
+                            qizheng::Body::Sun,
+                            qizheng::Body::Mercury,
+                            qizheng::Body::Venus,
+                            qizheng::Body::Mars,
+                            qizheng::Body::Jupiter,
+                            qizheng::Body::Saturn,
+                            qizheng::Body::Uranus,
+                            qizheng::Body::Neptune,
+                            qizheng::Body::Pluto};
+                    const auto verify_scope =
+                        [&](VoidOfCourseScope scope) {
+                            const auto result =
+                                qizheng::western::
+                                    void_of_course_moon(
+                                        *natal,
+                                        VoidOfCourseOptions{
+                                            scope});
+                            if (!result) {
+                                std::fprintf(
+                                    stderr,
+                                    "western void of course: "
+                                    "%s\n",
+                                    result.error().c_str());
+                                ++failures;
+                                return;
+                            }
+                            const auto* moon =
+                                find_body(
+                                    qizheng::Body::Moon);
+                            if (moon == nullptr) {
+                                std::puts(
+                                    "western void of course "
+                                    "missing Moon");
+                                ++failures;
+                                return;
+                            }
+                            const double moon_longitude =
+                                normalize_degrees(
+                                    moon->ecliptic
+                                        .longitude_deg);
+                            const double moon_speed =
+                                moon->longitude_speed_deg_per_day;
+                            const double exit_days =
+                                (30.0 -
+                                 std::fmod(moon_longitude,
+                                           30.0)) /
+                                moon_speed;
+                            bool ok =
+                                result->scope == scope &&
+                                near(result->moon_longitude_deg,
+                                     moon_longitude,
+                                     1e-12) &&
+                                near(result
+                                         ->moon_speed_deg_per_day,
+                                     moon_speed, 1e-12) &&
+                                near(result->sign_exit_days,
+                                     exit_days, 1e-12);
+                            std::optional<qizheng::western::
+                                              VoidOfCourseAspect>
+                                expected;
+                            double best_days = exit_days;
+                            const std::size_t count =
+                                scope ==
+                                        VoidOfCourseScope::
+                                            Traditional
+                                    ? 6
+                                    : kBodies.size();
+                            for (std::size_t index = 0;
+                                 index < count; ++index) {
+                                const auto* position =
+                                    find_body(kBodies[index]);
+                                if (position == nullptr) {
+                                    ok = false;
+                                    continue;
+                                }
+                                const double relative_speed =
+                                    position
+                                        ->longitude_speed_deg_per_day -
+                                    moon_speed;
+                                if (std::abs(relative_speed) <=
+                                    1e-12) {
+                                    continue;
+                                }
+                                const double delta0 =
+                                    normalize_degrees(
+                                        position->ecliptic
+                                            .longitude_deg -
+                                        moon_longitude);
+                                for (const double target :
+                                     kTargets) {
+                                    const double offset =
+                                        normalize_degrees(
+                                            target - delta0);
+                                    double days = 0.0;
+                                    if (offset < 1e-12) {
+                                        days =
+                                            360.0 /
+                                            std::abs(
+                                                relative_speed);
+                                    } else if (
+                                        relative_speed > 0.0) {
+                                        days =
+                                            offset /
+                                            relative_speed;
+                                    } else {
+                                        days =
+                                            (offset - 360.0) /
+                                            relative_speed;
+                                    }
+                                    if (!(days > 0.0) ||
+                                        days >= exit_days) {
+                                        continue;
+                                    }
+                                    if (!expected ||
+                                        days <
+                                            best_days - 1e-12) {
+                                        best_days = days;
+                                        expected =
+                                            qizheng::western::
+                                                VoidOfCourseAspect{
+                                                    kBodies[index],
+                                                    kind_for(target),
+                                                    target,
+                                                    days};
+                                    }
+                                }
+                            }
+                            if (expected) {
+                                ok = ok &&
+                                     !result->void_of_course &&
+                                     result->next_aspect &&
+                                     result->next_aspect
+                                             ->body ==
+                                         expected->body &&
+                                     result->next_aspect
+                                             ->kind ==
+                                         expected->kind &&
+                                     near(
+                                         result->next_aspect
+                                             ->target_separation_deg,
+                                         expected
+                                             ->target_separation_deg,
+                                         1e-9) &&
+                                     near(
+                                         result->next_aspect
+                                             ->days_from_chart,
+                                         expected
+                                             ->days_from_chart,
+                                         1e-9);
+                                const auto* body =
+                                    find_body(
+                                        result->next_aspect
+                                            ->body);
+                                if (body == nullptr) {
+                                    ok = false;
+                                } else {
+                                    const double t =
+                                        result->next_aspect
+                                            ->days_from_chart;
+                                    const double separation =
+                                        normalize_degrees(
+                                            body->ecliptic
+                                                    .longitude_deg +
+                                            body
+                                                    ->longitude_speed_deg_per_day *
+                                                t -
+                                            (moon_longitude +
+                                             moon_speed * t));
+                                    ok = ok &&
+                                         std::abs(std::remainder(
+                                             separation -
+                                                 result
+                                                     ->next_aspect
+                                                     ->target_separation_deg,
+                                             360.0)) <= 1e-8;
+                                }
+                            } else {
+                                ok = ok &&
+                                     result->void_of_course &&
+                                     !result->next_aspect;
+                            }
+                            if (!ok) {
+                                std::puts(
+                                    "western void of course "
+                                    "mismatch");
+                                ++failures;
+                            }
+                        };
+                    verify_scope(
+                        VoidOfCourseScope::Traditional);
+                    verify_scope(
+                        VoidOfCourseScope::Modern);
+                }
+                {
                     const auto primary =
                         qizheng::western::primary_directions(
                             *natal);
