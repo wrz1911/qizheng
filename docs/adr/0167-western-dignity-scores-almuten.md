@@ -107,3 +107,10 @@ William Lilly 在《Christian Astrology》（1659）中给出古典尊贵的计�
 - 尊贵分类、三分与界的选择沿用
   [ADR-0163](0163-western-essential-dignities.md)；福点沿用既有
   `part_of_fortune`；不新增星历、依赖、数据文件或第三方数据。
+
+## 后续
+
+- `dignity_scores` 仍只给出必然尊贵分；必然分、同类型庙/旺互容分与
+  偶然分的合计由 [ADR-0225](0225-western-dignity-totals.md) 的
+  `dignity_totals` 提供。`almuten_figuris` 仍只按必然分计算，
+  不联动互容或偶然尊贵。

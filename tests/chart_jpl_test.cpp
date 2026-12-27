@@ -3443,6 +3443,149 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::
+                        ClassicalRuler;
+                    using qizheng::western::
+                        ReceptionDignity;
+                    constexpr std::array<ClassicalRuler, 7>
+                        kRulers = {
+                            ClassicalRuler::Sun,
+                            ClassicalRuler::Moon,
+                            ClassicalRuler::Mercury,
+                            ClassicalRuler::Venus,
+                            ClassicalRuler::Mars,
+                            ClassicalRuler::Jupiter,
+                            ClassicalRuler::Saturn};
+                    const auto totals =
+                        qizheng::western::
+                            dignity_totals(*natal);
+                    const auto essential =
+                        qizheng::western::
+                            dignity_scores(*natal);
+                    const auto accidental =
+                        qizheng::western::
+                            accidental_dignities(*natal);
+                    const auto reception_set =
+                        qizheng::western::receptions(*natal);
+                    qizheng::western::
+                        DignityTotalOptions base_options;
+                    base_options.include_mutual_reception =
+                        false;
+                    const auto no_mutual =
+                        qizheng::western::
+                            dignity_totals(*natal,
+                                           base_options);
+                    if (!totals || !essential ||
+                        !accidental || !reception_set ||
+                        !no_mutual) {
+                        std::fprintf(
+                            stderr,
+                            "western dignity totals "
+                            "inputs failed\n");
+                        ++failures;
+                    } else {
+                        bool totals_ok = true;
+                        for (std::size_t index = 0;
+                             index < kRulers.size();
+                             ++index) {
+                            int expected_mutual = 0;
+                            for (std::size_t first = 0;
+                                 first < kRulers.size();
+                                 ++first) {
+                                for (std::size_t second =
+                                         first + 1;
+                                     second <
+                                     kRulers.size();
+                                     ++second) {
+                                    for (const auto dignity :
+                                         {ReceptionDignity::
+                                              Domicile,
+                                          ReceptionDignity::
+                                              Exaltation}) {
+                                        bool forward = false;
+                                        bool reverse = false;
+                                        for (const auto&
+                                                 item :
+                                             reception_set
+                                                 ->receptions) {
+                                            if (item.receiver ==
+                                                    kRulers
+                                                        [first] &&
+                                                item.received ==
+                                                    kRulers
+                                                        [second] &&
+                                                item.dignity ==
+                                                    dignity) {
+                                                forward =
+                                                    true;
+                                            }
+                                            if (item.receiver ==
+                                                    kRulers
+                                                        [second] &&
+                                                item.received ==
+                                                    kRulers
+                                                        [first] &&
+                                                item.dignity ==
+                                                    dignity) {
+                                                reverse =
+                                                    true;
+                                            }
+                                        }
+                                        if (forward &&
+                                            reverse &&
+                                            (index ==
+                                                 first ||
+                                             index ==
+                                                 second)) {
+                                            expected_mutual +=
+                                                dignity ==
+                                                        ReceptionDignity::
+                                                            Domicile
+                                                    ? 5
+                                                    : 4;
+                                        }
+                                    }
+                                }
+                            }
+                            const auto& row =
+                                totals->bodies[index];
+                            if (row.ruler !=
+                                    kRulers[index] ||
+                                row.essential_score !=
+                                    essential->bodies
+                                        [index]
+                                            .score ||
+                                row.accidental_score !=
+                                    accidental->bodies
+                                        [index]
+                                            .total_score ||
+                                row.mutual_reception_score !=
+                                    expected_mutual ||
+                                row.total_score !=
+                                    row.essential_score +
+                                        row.mutual_reception_score +
+                                        row.accidental_score ||
+                                no_mutual->bodies[index]
+                                        .mutual_reception_score !=
+                                    0 ||
+                                no_mutual->bodies[index]
+                                        .total_score !=
+                                    no_mutual->bodies[index]
+                                            .essential_score +
+                                        no_mutual->bodies[index]
+                                            .accidental_score) {
+                                totals_ok = false;
+                            }
+                        }
+                        if (!totals_ok) {
+                            std::puts(
+                                "western dignity totals "
+                                "mismatch");
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     const auto primary =
                         qizheng::western::primary_directions(
                             *natal);

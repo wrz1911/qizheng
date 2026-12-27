@@ -20179,6 +20179,306 @@ int main() {
                 aspect_chart, bad_siege));
     }
 
+    {
+        using qizheng::Body;
+        using qizheng::GeoLocation;
+        using qizheng::western::Angles;
+        using qizheng::western::Chart;
+        using qizheng::western::ChartRequest;
+        using qizheng::western::DignityOptions;
+        using qizheng::western::DignityTotalOptions;
+        using qizheng::western::HouseCusps;
+        using qizheng::western::TriplicitySystem;
+        const auto check =
+            [&failures](bool condition,
+                        const char* message) {
+                if (!condition) {
+                    std::fprintf(stderr, "%s\n", message);
+                    ++failures;
+                }
+            };
+        const auto make_houses = []() {
+            HouseCusps houses;
+            for (std::size_t index = 0;
+                 index < qizheng::western::kHouseCount;
+                 ++index) {
+                houses.cusp_longitudes_deg[index] =
+                    30.0 *
+                    static_cast<double>(index);
+            }
+            return houses;
+        };
+        const auto make_chart =
+            [&make_houses](
+                const std::array<double,
+                                 qizheng::western::kBodyCount>&
+                    longitudes) {
+                const ChartRequest request{
+                    2451545.0, 2451545.0, 2451545.0,
+                    GeoLocation{0.0, 0.0}};
+                Chart chart{
+                    request,
+                    qizheng::EarthOrientation{
+                        0.0, 0.0, 23.4392911},
+                    Angles{},
+                    make_houses(),
+                    {},
+                    {}};
+                for (std::size_t index = 0;
+                     index <
+                     qizheng::western::kBodyCount;
+                     ++index) {
+                    chart.bodies[index].body =
+                        qizheng::western::kBodyOrder[index];
+                    chart.bodies[index]
+                        .ecliptic.longitude_deg =
+                        longitudes[index];
+                    chart.bodies[index].ecliptic
+                        .latitude_deg = 0.0;
+                    chart.bodies[index]
+                        .longitude_speed_deg_per_day =
+                        1.0;
+                }
+                return chart;
+            };
+        constexpr std::array<double,
+                             qizheng::western::kBodyCount>
+            kDomicileLongitudes = {
+                0.0, 150.0, 100.0, 210.0, 45.0,
+                240.0, 270.0, 0.0, 0.0, 0.0};
+        constexpr std::array<double,
+                             qizheng::western::kBodyCount>
+            kExaltationLongitudes = {
+                0.0, 345.0, 60.0, 30.0, 240.0,
+                180.0, 270.0, 0.0, 0.0, 0.0};
+        constexpr std::array<double,
+                             qizheng::western::kBodyCount>
+            kMixedLongitudes = {
+                100.0, 0.0, 240.0, 270.0, 180.0,
+                210.0, 330.0, 0.0, 0.0, 0.0};
+        const Chart domicile_chart =
+            make_chart(kDomicileLongitudes);
+        const Chart exaltation_chart =
+            make_chart(kExaltationLongitudes);
+        const Chart mixed_chart =
+            make_chart(kMixedLongitudes);
+        constexpr std::array<int, 7>
+            kDomicileMutual = {0, 5, 5, 5, 5, 0, 0};
+        constexpr std::array<int, 7>
+            kExaltationMutual = {0, 4, 0, 4, 0, 0, 0};
+        constexpr std::array<int, 7>
+            kNoMutual = {0, 0, 0, 0, 0, 0, 0};
+        const auto check_totals =
+            [&](const Chart& chart,
+                const std::array<int, 7>& expected_mutual,
+                const char* label) {
+                const auto totals =
+                    qizheng::western::dignity_totals(
+                        chart);
+                const auto essential =
+                    qizheng::western::dignity_scores(
+                        chart);
+                const auto accidental =
+                    qizheng::western::
+                        accidental_dignities(chart);
+                if (!totals || !essential ||
+                    !accidental) {
+                    std::fprintf(stderr,
+                                 "%s inputs failed\n",
+                                 label);
+                    ++failures;
+                    return;
+                }
+                for (std::size_t index = 0;
+                     index < 7; ++index) {
+                    const auto& row =
+                        totals->bodies[index];
+                    check(
+                        row.ruler ==
+                                static_cast<
+                                    qizheng::western::
+                                        ClassicalRuler>(
+                                    index) &&
+                            row.essential_score ==
+                                essential->bodies[index]
+                                    .score &&
+                            row.mutual_reception_score ==
+                                expected_mutual[index] &&
+                            row.accidental_score ==
+                                accidental->bodies[index]
+                                    .total_score &&
+                            row.total_score ==
+                                row.essential_score +
+                                    row.mutual_reception_score +
+                                    row.accidental_score,
+                        label);
+                }
+            };
+        check_totals(domicile_chart,
+                     kDomicileMutual,
+                     "dignity totals domicile mismatch");
+        check_totals(exaltation_chart,
+                     kExaltationMutual,
+                     "dignity totals exaltation mismatch");
+        check_totals(mixed_chart, kNoMutual,
+                     "dignity totals mixed mismatch");
+
+        DignityTotalOptions no_mutual;
+        no_mutual.include_mutual_reception = false;
+        const auto no_mutual_result =
+            qizheng::western::dignity_totals(
+                domicile_chart, no_mutual);
+        const auto no_mutual_essential =
+            qizheng::western::dignity_scores(
+                domicile_chart);
+        const auto no_mutual_accidental =
+            qizheng::western::
+                accidental_dignities(domicile_chart);
+        if (!no_mutual_result ||
+            !no_mutual_essential ||
+            !no_mutual_accidental) {
+            std::puts(
+                "dignity totals no mutual inputs failed");
+            ++failures;
+        } else {
+            check(!no_mutual_result->options
+                       .include_mutual_reception,
+                  "dignity totals no mutual option echo");
+            for (std::size_t index = 0;
+                 index < 7; ++index) {
+                const auto& row =
+                    no_mutual_result->bodies[index];
+                check(
+                    row.mutual_reception_score == 0 &&
+                        row.essential_score ==
+                            no_mutual_essential->bodies
+                                [index]
+                                    .score &&
+                        row.accidental_score ==
+                            no_mutual_accidental->bodies
+                                [index]
+                                    .total_score &&
+                        row.total_score ==
+                            row.essential_score +
+                                row.accidental_score,
+                    "dignity totals no mutual mismatch");
+            }
+        }
+
+        DignityTotalOptions custom;
+        custom.include_mutual_reception = false;
+        custom.essential.triplicity_system =
+            TriplicitySystem::Ptolemaic;
+        custom.accidental.include_aspects = false;
+        custom.accidental.include_besiegement = false;
+        const auto custom_totals =
+            qizheng::western::dignity_totals(
+                domicile_chart, custom);
+        const auto custom_essential =
+            qizheng::western::dignity_scores(
+                domicile_chart, custom.essential);
+        const auto custom_accidental =
+            qizheng::western::
+                accidental_dignities(
+                    domicile_chart,
+                    custom.accidental);
+        if (!custom_totals || !custom_essential ||
+            !custom_accidental) {
+            std::puts(
+                "dignity totals custom inputs failed");
+            ++failures;
+        } else {
+            check(
+                custom_totals->options
+                        .essential.triplicity_system ==
+                    TriplicitySystem::Ptolemaic &&
+                    !custom_totals->options.accidental
+                         .include_aspects &&
+                    !custom_totals->options.accidental
+                         .include_besiegement,
+                "dignity totals custom option echo");
+            for (std::size_t index = 0;
+                 index < 7; ++index) {
+                const auto& row =
+                    custom_totals->bodies[index];
+                check(
+                    row.mutual_reception_score == 0 &&
+                        row.essential_score ==
+                            custom_essential->bodies
+                                [index]
+                                    .score &&
+                        row.accidental_score ==
+                            custom_accidental->bodies
+                                [index]
+                                    .total_score &&
+                        row.total_score ==
+                            row.essential_score +
+                                row.accidental_score,
+                    "dignity totals custom mismatch");
+            }
+        }
+
+        DignityTotalOptions bad_essential;
+        bad_essential.essential.triplicity_system =
+            static_cast<TriplicitySystem>(99);
+        failures += expect_error(
+            "dignity totals invalid essential options",
+            qizheng::western::dignity_totals(
+                domicile_chart, bad_essential));
+        DignityTotalOptions bad_accidental;
+        bad_accidental.accidental.partile_orb_deg =
+            30.0;
+        failures += expect_error(
+            "dignity totals invalid accidental options",
+            qizheng::western::dignity_totals(
+                domicile_chart, bad_accidental));
+        failures += expect_error(
+            "dignity totals missing body",
+            qizheng::western::dignity_totals(
+                [&] {
+                    auto bad = domicile_chart;
+                    bad.bodies[2].body = Body::Sun;
+                    return bad;
+                }()));
+        failures += expect_error(
+            "dignity totals houses not covering",
+            qizheng::western::dignity_totals(
+                [&] {
+                    auto bad = domicile_chart;
+                    bad.houses = HouseCusps{};
+                    return bad;
+                }()));
+        failures += expect_error(
+            "dignity totals non-finite speed",
+            qizheng::western::dignity_totals(
+                [&] {
+                    auto bad = domicile_chart;
+                    bad.bodies[0]
+                        .longitude_speed_deg_per_day =
+                        std::nan("");
+                    return bad;
+                }()));
+        failures += expect_error(
+            "dignity totals non-finite Sun latitude",
+            qizheng::western::dignity_totals(
+                [&] {
+                    auto bad = domicile_chart;
+                    bad.bodies[0]
+                        .ecliptic.latitude_deg =
+                        std::nan("");
+                    return bad;
+                }()));
+        failures += expect_error(
+            "dignity totals invalid location",
+            qizheng::western::dignity_totals(
+                [&] {
+                    auto bad = domicile_chart;
+                    bad.request.location =
+                        GeoLocation{90.0, 0.0};
+                    return bad;
+                }()));
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

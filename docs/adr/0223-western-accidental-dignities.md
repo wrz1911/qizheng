@@ -131,5 +131,8 @@
 - 吉/凶星部分相成相与火土夹宫已由
   [ADR-0224](0224-western-accidental-aspects-besieging.md) 追加；
   关闭 `AccidentalDignityOptions::include_aspects` 与
-  `include_besiegement` 可恢复本 ADR 实现的 15 项基础结果。互容、
-  交点、固定恒星、光线围攻与宫位/日主/时主仍未实现。
+  `include_besiegement` 可恢复本 ADR 实现的 15 项基础结果。互容分值
+  与必然/偶然合计由
+  [ADR-0225](0225-western-dignity-totals.md) 的 `dignity_totals`
+  提供；本 ADR 的 `accidental_dignities` 仍不包含互容、交点、固定
+  恒星、光线围攻或宫位/日主/时主。

@@ -76,6 +76,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 宗派半球与 hayz 领域 API（未接入盘面）、
 > 行星黄经相位（oriental/occidental）领域 API（未接入盘面）、
 > 偶然尊贵基础评分与扩展领域 API（未接入盘面）、
+> 尊贵合计（必然/互容/偶然）领域 API（未接入盘面）、
 > 真莉莉丝与平/真近地点领域 API（未接入盘面）、
 > 主限（十曜至四角点）领域 API（未接入盘面）、
 > 相位格局（含摇篮、大六合、六合链等变体）领域 API（未接入盘面）、
@@ -234,6 +235,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 西洋行星黄经相位（oriental/occidental）：新增 `PlanetaryPhaseKind`（东出/西入/未定）、`PlanetaryPhase`、`PlanetaryPhaseSet`、`planetary_phase_kind_name`、`planetary_phase_at` 与 `planetary_phases`；只对水、金、火、木、土按“行星→太阳顺行角距”判定东出（<180°）/西入（>180°），合/冲边界 1e-12° 内未定；不读取速度/黄纬/宫头/角度/地点/相位，不调用星历、不修改 `Chart`、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0222](docs/adr/0222-western-planetary-phases.md)；
 - [x] 西洋偶然尊贵基础评分：新增 `AccidentalDignityKind`、`AccidentalDignityComponent`、`AccidentalDignity`、`AccidentalDignityOptions`、`AccidentalDignitySet`、`accidental_dignity_kind_name` 与 `accidental_dignities`；按 Lilly 权重计入宫位、顺逆、快慢（平均日行表）、太阳距离（17′/8°30′/17° 可覆盖）、月盈亏与东出/西入极性；成相与火土夹宫由下一条扩展；不含互容、交点、恒星、光线围攻、喜乐/宗派与宫位/日主/时主；不读取黄纬/角度/地点/相位，不调用星历、不修改 `Chart`、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0223](docs/adr/0223-western-accidental-dignities.md)；
 - [x] 西洋偶然尊贵扩展：`AccidentalDignityKind` 追加吉星合相/拱相/六合、凶星合相/冲相/刑相与火土夹宫；`AccidentalDignityComponent` 追加 `witness`；`AccidentalDignityOptions` 追加 `include_aspects`、`partile_orb_deg`（默认 1°，须 <30°）、`include_besiegement`、`besiegement_orb_deg`（默认 12°，须 <180°）；吉星（金、木）合/拱/六合 +5/+4/+3，凶星（火、土）合/冲/刑 -5/-4/-3，火土夹宫 -5；排除自身、支持多见证星；不含互容、交点、恒星与光线围攻；不读取 `Chart::aspects`、不调用星历、不修改 `Chart`、界面或 LAP；桩与真实 DE440s 测试；见 [ADR-0224](docs/adr/0224-western-accidental-aspects-besieging.md)；
+- [x] 西洋尊贵合计：新增 `DignityTotalOptions`、`DignityTotal`、`DignityTotalSet` 与 `dignity_totals`；按行星合计必然评分（`dignity_scores`）、同类型双向互容（庙 +5、旺 +4）与偶然评分（`accidental_dignities`）；混合庙/旺、单向与三分/界/十度互惠不计；互容不要求成相；可关闭互容项；不读取 `Chart::aspects`、不调用星历、不修改 `Chart`；桩与真实 DE440s 测试；见 [ADR-0225](docs/adr/0225-western-dignity-totals.md)；
 - [x] 西洋真莉莉丝与近地点：`LunarPoints` 新增 `true_apogee_deg`（由 DE440 地心月球状态的密切轨道偏心率向量求远地点）；`LunarPointKind` 追加 `TrueLilith`、`MeanPerigee`、`TruePerigee`，`LunarPointSet` 扩展为六点；平/真近地点为对应远地点加 180°；速度沿用三点中心差分；不改 `Chart`、相位、盘种、应用界面、LAP 或截图；桩、真实 DE440s 与 J2000 独立状态公式核对；见 [ADR-0220](docs/adr/0220-western-true-lilith-and-perigee.md)；
 - [x] 西洋主限（十曜至四角点）：新增 `PrimaryDirectionTarget`、`primary_direction_target_name`、`PrimaryDirectionOptions`、`PrimaryDirection`、`PrimaryDirectionSet` 与 `primary_directions`；以视黄经/黄纬、真黄赤交角、本命地点与 GAST 求十曜到中天/天底/上升/下降的 in-mundo 直接/逆向弧；默认 1°/年（Ptolemy 键）与 `year_days = 365.2422`，可用 Naibod/自定义速率；不修改 `Chart`、既有推运/相位、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0202](docs/adr/0202-western-primary-direction-arcs.md)；
 - [x] 西洋宫制补齐：`HouseSystem` 追加 Koch、Equal(MC)、Morinus、Topocentric；Koch 以中天半日弧三分并求各偏移上升点，极圈返回错误；Equal(MC) 以中天为第 10 宫头每 30° 一宫；Morinus 将天赤道 30° 分点投影到黄道且不依赖纬度；Topocentric 按 Polich–Page 极因子公式计算；领域测试以六组地点核对四种宫制全部 12 宫头（阈值 `1e-4°`），并核对 Koch 66°N 成功、67°N 报错；应用仅补名称映射，界面选择器、LAP 与截图不变；见 [ADR-0157](docs/adr/0157-western-house-systems-completion.md)；
@@ -435,6 +437,9 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - `qizheng::western::accidental_dignities(chart, options)`：求七古典
   行星的偶然尊贵分项与总分（宫位、顺逆、快慢、太阳距离、月盈亏、
   东出/西入极性，以及吉/凶星部分相成相与火土夹宫）；不写入 `Chart`，
+  见 [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::dignity_totals(chart, options)`：求必然尊贵、
+  同类型庙/旺互容与偶然尊贵的合计（三项分解 + 总分）；不写入 `Chart`，
   见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::primary_directions(chart, options)`：求十曜至中天/
   天底/上升/下降的 in-mundo 直接/逆向主限弧与符号 TDB 日期；默认
@@ -975,6 +980,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0222](docs/adr/0222-western-planetary-phases.md)：西洋行星黄经相位（oriental/occidental）
 - [ADR-0223](docs/adr/0223-western-accidental-dignities.md)：西洋偶然尊贵基础评分
 - [ADR-0224](docs/adr/0224-western-accidental-aspects-besieging.md)：西洋偶然尊贵的吉凶星部分相成相与火土夹宫
+- [ADR-0225](docs/adr/0225-western-dignity-totals.md)：西洋尊贵合计（必然、互容与偶然）
 - [ADR-0220](docs/adr/0220-western-true-lilith-and-perigee.md)：西洋真莉莉丝与月球近地点
 - [ADR-0127](docs/adr/0127-qizheng-star-pattern-ring-tip.md)：七政星格外环标签点击提示
 - [ADR-0128](docs/adr/0128-qizheng-shensha-ring-tip.md)：七政神煞环标签点击提示
@@ -1003,7 +1009,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/APP.md](docs/APP.md)：libliui 应用首版、构建运行、界面口径与限制
 - [docs/JAVA-RENDERING.md](docs/JAVA-RENDERING.md)：Java 版 Moira 排盘渲染的行为参考与对齐状态
 - [docs/LAP.md](docs/LAP.md)：应用 LAP 启动、语义对象、命令、输入注入与截图
-- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、恒星黄道 ayanamsa、上升/中天、宫位制、本命盘、星体容许度与入相/出相、重置盘、戴维森时空盘、马盘、返照时刻、流年叠盘与相位范围搜索、次限推运时间键与相位搜索、三限推运 T I/T II/minor 时间键与 T I/T II 相位搜索、次限/三限/T II 推运盘构建（星历目标）、主限：十曜至四角点、关系盘与组合中点盘（含参考地点宫头法）、固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、90°盘与中点树、45°/22.5°折叠盘、中点对点独立相位、法达（含 AB 比例子周期）、占星地理线、地方空间线、Parans（同时成角）、辅助点（宿命点/反宿命点/东升点/西降点）、太阳附近状态（日核/焦伤/光束下）、月空亡（传统/现代范围）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、真莉莉丝与平/真近地点、龙首盘与泛音盘、太阳出没与行星时（星历目标）、月相时刻、星体升落与中天（星历目标）、小限（十二/十三等分、太阳返照年/30°月）与中世纪连续小限领域与应用返照/流年/推运/组合盘/关系盘/比较盘
+- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、恒星黄道 ayanamsa、上升/中天、宫位制、本命盘、星体容许度与入相/出相、重置盘、戴维森时空盘、马盘、返照时刻、流年叠盘与相位范围搜索、次限推运时间键与相位搜索、三限推运 T I/T II/minor 时间键与 T I/T II 相位搜索、次限/三限/T II 推运盘构建（星历目标）、主限：十曜至四角点、关系盘与组合中点盘（含参考地点宫头法）、固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、90°盘与中点树、45°/22.5°折叠盘、中点对点独立相位、法达（含 AB 比例子周期）、占星地理线、地方空间线、Parans（同时成角）、辅助点（宿命点/反宿命点/东升点/西降点）、太阳附近状态（日核/焦伤/光束下）、月空亡（传统/现代范围）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、尊贵合计、真莉莉丝与平/真近地点、龙首盘与泛音盘、太阳出没与行星时（星历目标）、月相时刻、星体升落与中天（星历目标）、小限（十二/十三等分、太阳返照年/30°月）与中世纪连续小限领域与应用返照/流年/推运/组合盘/关系盘/比较盘
 - [docs/ASTRONOMY.md](docs/ASTRONOMY.md)：当前天文归算范围、公式与精度边界
 - [NOTICE.md](NOTICE.md)：第三方来源与许可
 

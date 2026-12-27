@@ -4788,6 +4788,104 @@ accidental_dignities(
     return result;
 }
 
+std::expected<DignityTotalSet, std::string>
+dignity_totals(const Chart& chart,
+               const DignityTotalOptions& options) {
+    const auto essential =
+        dignity_scores(chart, options.essential);
+    if (!essential) {
+        return std::unexpected(
+            "dignity totals essential: " +
+            essential.error());
+    }
+    const auto accidental =
+        accidental_dignities(chart,
+                             options.accidental);
+    if (!accidental) {
+        return std::unexpected(
+            "dignity totals accidental: " +
+            accidental.error());
+    }
+    DignityTotalSet result;
+    result.options = options;
+    for (std::size_t index = 0;
+         index < result.bodies.size(); ++index) {
+        result.bodies[index] = DignityTotal{
+            static_cast<ClassicalRuler>(index),
+            essential->bodies[index].score,
+            0,
+            accidental->bodies[index].total_score,
+            0,
+        };
+    }
+    if (options.include_mutual_reception) {
+        ReceptionOptions reception_options;
+        reception_options.dignities = options.essential;
+        reception_options.require_aspect = false;
+        const auto reception_set =
+            receptions(chart, reception_options);
+        if (!reception_set) {
+            return std::unexpected(
+                "dignity totals receptions: " +
+                reception_set.error());
+        }
+        const auto has_reception =
+            [&](ClassicalRuler receiver,
+                ClassicalRuler received,
+                ReceptionDignity dignity) -> bool {
+                for (const auto& item :
+                     reception_set->receptions) {
+                    if (item.receiver == receiver &&
+                        item.received == received &&
+                        item.dignity == dignity) {
+                        return true;
+                    }
+                }
+                return false;
+            };
+        for (std::size_t first = 0;
+             first < result.bodies.size(); ++first) {
+            for (std::size_t second = first + 1;
+                 second < result.bodies.size();
+                 ++second) {
+                const auto first_ruler =
+                    static_cast<ClassicalRuler>(first);
+                const auto second_ruler =
+                    static_cast<ClassicalRuler>(second);
+                for (const auto dignity :
+                     {ReceptionDignity::Domicile,
+                      ReceptionDignity::Exaltation}) {
+                    if (has_reception(
+                            first_ruler, second_ruler,
+                            dignity) &&
+                        has_reception(
+                            second_ruler, first_ruler,
+                            dignity)) {
+                        const int weight =
+                            dignity ==
+                                    ReceptionDignity::Domicile
+                                ? 5
+                                : 4;
+                        result.bodies[first]
+                            .mutual_reception_score +=
+                            weight;
+                        result.bodies[second]
+                            .mutual_reception_score +=
+                            weight;
+                    }
+                }
+            }
+        }
+    }
+    for (auto& row : result.bodies) {
+        row.total_score =
+            row.essential_score +
+            row.mutual_reception_score +
+            row.accidental_score;
+    }
+    return result;
+}
+
 namespace {
 
 [[nodiscard]] std::expected<void, std::string>

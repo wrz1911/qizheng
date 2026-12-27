@@ -1129,8 +1129,34 @@ Astrology》的“Two necessary tables of the signs”求三类古典特殊度�
   搜索朔望；不要求宫头或其他五颗古典行星的位置；不读取
   `Chart::aspects`、不修改 `Chart`、不写入既有相位表、盘种、界面或 LAP；
 - 不包含偶然尊贵、宫位/日主/时主、中天宫神星、宫神星的中世纪加重规则、
-  接纳评分联动、特殊度、夹宫、光线围攻/传递、定位星链或界面显示。见
+  接纳评分联动、特殊度、夹宫、光线围攻/传递、定位星链或界面显示；
+  偶然尊贵与互容另见 ADR-0225 的 `dignity_totals` 合计。见
   [ADR-0167](adr/0167-western-dignity-scores-almuten.md)。
+
+### 尊贵合计（Essential, Mutual Reception, and Accidental Totals）
+
+`western::dignity_totals(chart, options)` 把必然尊贵、同类型互容与偶然
+尊贵按七古典行星合计：
+
+- `DignityTotalOptions` 保存 `essential`（`DignityOptions`，同时用于
+  互容的尊贵判定）、`accidental`（`AccidentalDignityOptions`，默认含
+  部分相成相与火土夹宫）与 `include_mutual_reception`（默认真）；
+- `DignityTotal` 保存 `ruler`、`essential_score`、`mutual_reception_score`、
+  `accidental_score` 与 `total_score`；`DignityTotalSet` 保存选项与
+  `bodies`（日、月、水、金、火、木、土）；
+- `essential_score` 取 `dignity_scores(chart, options.essential)`；
+  `accidental_score` 取 `accidental_dignities(chart, options.accidental)`
+  的 `total_score`；
+- `mutual_reception_score` 只计入同类型双向互容：双方互在对方庙宫时
+  各 +5，双方互在对方旺宫时各 +4；混合庙/旺、单向接纳与三分/界/十度
+  互惠不计；互容不要求成相；`include_mutual_reception` 为假时为 0；
+- `total_score = essential_score + mutual_reception_score +
+  accidental_score`；
+- 需要同时满足 `dignity_scores` 与 `accidental_dignities` 的输入要求；
+  不读取 `Chart::aspects`、不调用星历、不修改 `Chart`；不包含宫位/日主/
+  时主、中天宫神星、宫神星加重、交点/固定恒星合相或其他 Lilly 项；
+  结果不是完整 Lilly 尊贵总分。见
+  [ADR-0225](adr/0225-western-dignity-totals.md)。
 
 ### 映点与赤纬（Antiscia and Declination）
 
@@ -2333,6 +2359,9 @@ const auto planetary_phases =
 // 偶然尊贵基础评分：宫位、运动/速度、太阳距离、月盈亏与东出/西入。
 const auto accidental_dignities =
     *qizheng::western::accidental_dignities(chart);
+// 尊贵合计：必然 + 同类型互容 + 偶然。
+const auto dignity_totals =
+    *qizheng::western::dignity_totals(chart);
 
 // 月空亡：离开当前星座前是否还有托勒密入相；范围可选传统或现代。
 const auto void_of_course =
@@ -2840,6 +2869,14 @@ const qizheng::western::Chart marks_a =
   - 基础分项与非成相项的 `witness` 为空；非法部分相/夹宫阈值错误；
   - 真实 DE440s 对比基础与默认结果，独立重算部分相与夹宫并核对
     `kind`、`weight`、`witness` 与总分。
+- 尊贵合计（ADR-0225）：
+  - 桩盘核对庙互容（月水、金火各 +5）、旺互容（月金各 +4）与混合
+    庙/旺（太阳巨蟹-月亮白羊）为 0；核对三项分解与总分；
+  - `include_mutual_reception=false` 时互容为 0；自定义必然/偶然选项
+    回显并传入各自评分；缺星、非有限速度/太阳黄纬、宫头不覆盖、非法
+    地点与选项错误路径；
+  - 真实 DE440s 以 `dignity_scores`、`accidental_dignities` 与
+    `receptions` 独立核对三项与总分及关闭互容开关后的结果。
 - 月空亡（ADR-0218）：
   - 桩盘核对月亮 10°、速度 13°/天时下一星座边界 20/13 天与传统/现代
     空亡；太阳相对差 65° 时 5/12 天后精确六合与非空亡；
@@ -3295,8 +3332,9 @@ const qizheng::western::Chart marks_a =
   合/冲边界未定，只含水、金、火、木、土）；偶然尊贵基础评分另有独立
   领域 API（ADR-0223：宫位、顺逆、快慢、太阳距离、月盈亏与东出/西入
   极性），并由 ADR-0224 追加吉/凶星部分相成相与火土夹宫；仍不含互容、
-  交点、固定恒星与光线围攻等其余项；以上状态尚未接入 `Chart`、相位、
-  盘面或 LAP；
+  交点、固定恒星与光线围攻等其余项；尊贵合计另有独立领域 API
+  （ADR-0225：必然 + 同类型庙/旺互容 + 偶然，互容不要求成相）；以上
+  状态尚未接入 `Chart`、相位、盘面或 LAP；
 - 古典特殊度数已有独立领域 API（ADR-0190）：Lilly 度表的陷度、慢病
   与增福三类；`special_degree_at` 按黄经查表（0-based 度序号），
   `special_degree_positions` 返回十曜、上升、中天的 12 个锚点；尚未

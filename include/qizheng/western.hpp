@@ -1667,6 +1667,56 @@ accidental_dignities(
     const Chart& chart,
     const AccidentalDignityOptions& options = {});
 
+/// 必然尊贵、互容与偶然尊贵的合计选项。
+struct DignityTotalOptions {
+    /// 必然尊贵评分选项；同时用于互容的尊贵判定。
+    DignityOptions essential{};
+    /// 偶然尊贵评分选项（默认含部分相成相与火土夹宫）。
+    AccidentalDignityOptions accidental{};
+    /// 是否计入同类型双向互容（默认计入）。
+    bool include_mutual_reception = true;
+};
+
+/// 一颗古典行星的尊贵合计。
+struct DignityTotal {
+    ClassicalRuler ruler = ClassicalRuler::Sun;
+    /// 必然尊贵得分，取自 `dignity_scores`。
+    int essential_score = 0;
+    /// 同类型双向互容得分：庙互容每个方向 +5，旺互容每个方向 +4。
+    int mutual_reception_score = 0;
+    /// 偶然尊贵得分，取自 `accidental_dignities`。
+    int accidental_score = 0;
+    /// 上述三项之和。
+    int total_score = 0;
+};
+
+/// 七古典行星的尊贵合计；`bodies` 按日、月、水、金、火、木、土排列。
+struct DignityTotalSet {
+    DignityTotalOptions options{};
+    std::array<DignityTotal, 7> bodies{};
+};
+
+/// 求七古典行星的必然尊贵、互容与偶然尊贵合计。
+///
+/// 必然分项取 `dignity_scores(chart, options.essential)`，偶然分项取
+/// `accidental_dignities(chart, options.accidental)`。互容只计入同类型
+/// 的双向互容：双方互在对方庙宫时各 +5，双方互在对方旺宫时各 +4；
+/// 混合庙/旺互容、单向接纳与三分/界/十度互容不计，互容不要求成相。
+/// 互容判定沿用 `receptions` 的七古典尊贵与方向，并按
+/// `options.essential` 的尊贵选项计算；`include_mutual_reception` 为假时
+/// 互容分为 0。
+///
+/// 需要同时满足 `dignity_scores` 与 `accidental_dignities` 的输入要求
+/// （七曜完整、黄经与速度有限、太阳黄纬有限、宫头有限且覆盖七曜、
+/// 地球定向与真黄赤交角及地点有效等，具体取决于选项）；不读取
+/// `Chart::aspects`、不调用星历、不修改 `Chart`。不包含宫位/日主/时主、
+/// 中天宫神星、宫神星加重、交点/固定恒星合相、宫神星或偶然尊贵的其余
+/// Lilly 项；结果不是完整 Lilly 尊贵总分。见
+/// [ADR-0225](../../docs/adr/0225-western-dignity-totals.md)。
+[[nodiscard]] std::expected<DignityTotalSet, std::string>
+dignity_totals(const Chart& chart,
+               const DignityTotalOptions& options = {});
+
 /// 月空亡（Void of Course Moon）的参与星体范围。
 ///
 /// `Traditional` 只考虑七古典行星（太阳、水、金、火、木、土，月亮自身
