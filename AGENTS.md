@@ -315,6 +315,20 @@ ctest --test-dir build-app --output-on-failure
   2026-02-17 均为本地无日食，改后含 2025-03-29、2025-09-21、2026-02-17；
   见
   [ADR-0421](docs/adr/0421-app-eclipse-location-views-lap-state.md)；
+- 已实现西洋月食地影模型选项：`include/qizheng/western.hpp` 新增
+  `LunarEclipseShadowModel`（`Geometric`/`Danjon`/`Chauvenet`）与
+  `LunarEclipseOptions`（默认 `Geometric`）；`lunar_eclipse_state`、
+  `find_lunar_eclipses`、`lunar_eclipse_contacts` 与
+  `qizheng/planetary_hours.hpp` 的 `lunar_eclipse_visibility` 新增
+  `options` 形参（默认几何，结果不变）；`Danjon` 用
+  `Ru = 1.01 × Pm − Ss + Ps`、`Rp = 1.01 × Pm + Ss + Ps`，`Chauvenet` 用
+  `1.02 × (0.998340 × Pm ∓ Ss + Ps)`（Pm/Ss/Ps 为月球地平视差、太阳地心
+  视半径、太阳地平视差；弧度转度），影响类型、食分、接触与可见性；
+  不修改 `Chart`、盘种、应用界面或 LAP；桩盘核对 Danjon/Chauvenet
+  半径与食分公式、搜索与接触条件；真实 DE440s 的 Danjon 食分与 NASA
+  5MCLE 目录差 ≤ 0.0005（如 2025-09-07 1.3623/2.3444 对 1.3619/2.3440）
+  且持续期 326.7/209.4/82.1 分钟与目录一致；见
+  [ADR-0422](docs/adr/0422-lunar-eclipse-shadow-model-options.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -4009,7 +4023,7 @@ ctest --test-dir build-app --output-on-failure
   需新数据/大盘种的恒星环/页面、小行星、ACG 城市/地图/页面与主限其他形式；宫制、相位/容许度、
   交点/莉莉丝/近地点（含真莉莉丝）、七点、独立中点表（应用中点表视图与只读 LAP 语义状态见 ADR-0390）、中点相位（应用中点相位视图与只读 LAP 语义状态见 ADR-0391）、显式对点独立相位、90°盘/中点树（应用 90°盘与中点树视图与只读 LAP 语义状态见 ADR-0396）、45°/22.5°折叠盘（应用 45°/22.5°折叠盘视图与只读 LAP 语义状态见 ADR-0397）、法达（含 AB 比例子周期）、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月/等分十二月/十三月、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1..L4（含比例再分与起算规则推导）、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标；应用视图与只读 LAP 语义状态见 ADR-0336）、
-  月相时刻（应用视图与只读 LAP 语义状态见 ADR-0337）、月相照明（领域层，ADR-0409；应用视图与只读 LAP 语义状态见 ADR-0410）、月食几何（领域层，ADR-0411；应用视图与只读 LAP 语义状态见 ADR-0412）、月食接触时刻（领域层，ADR-0413；应用视图与只读 LAP 语义状态见 ADR-0414）、日食几何（领域层，ADR-0417；应用视图与只读 LAP 语义状态见 ADR-0418）、月食地点可见性（领域层，ADR-0419，位于 `qizheng_ephemeris`；应用视图与只读 LAP 语义状态见 ADR-0421）、日食本地见食（领域层，ADR-0420，位于 `qizheng_ephemeris`；应用视图与只读 LAP 语义状态见 ADR-0421）、星体升落与中天（星历目标；应用视图与只读 LAP 语义状态见 ADR-0338）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层；应用视图与只读 LAP 语义状态见 ADR-0388、ADR-0389）、
+  月相时刻（应用视图与只读 LAP 语义状态见 ADR-0337）、月相照明（领域层，ADR-0409；应用视图与只读 LAP 语义状态见 ADR-0410）、月食几何（领域层，ADR-0411；影锥模型选项见 ADR-0422；应用视图与只读 LAP 语义状态见 ADR-0412）、月食接触时刻（领域层，ADR-0413；应用视图与只读 LAP 语义状态见 ADR-0414）、日食几何（领域层，ADR-0417；应用视图与只读 LAP 语义状态见 ADR-0418）、月食地点可见性（领域层，ADR-0419，位于 `qizheng_ephemeris`；应用视图与只读 LAP 语义状态见 ADR-0421）、日食本地见食（领域层，ADR-0420，位于 `qizheng_ephemeris`；应用视图与只读 LAP 语义状态见 ADR-0421）、星体升落与中天（星历目标；应用视图与只读 LAP 语义状态见 ADR-0338）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层；应用视图与只读 LAP 语义状态见 ADR-0388、ADR-0389）、
   重置盘（应用视图与只读 LAP 语义状态见 ADR-0402）、戴维森时空盘（应用视图与只读 LAP 语义状态见 ADR-0400）与马盘（应用视图与只读 LAP 语义状态见 ADR-0401）、
   古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围、Lilly 容许度与分离/半容许度变体）、喜乐宫与昼夜宗派（应用行星喜乐宫视图与只读 LAP 语义状态见 ADR-0355）、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、围困干预、遏制、围攻虐待、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、Parans 纬度带（与经度无关，领域层）、Parans 纬度带地点筛选（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（in-mundo 与 in-zodiaco）与行星至行星 Placidus 比例半日弧（领域层）
   已在领域补齐，
@@ -4561,6 +4575,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋月食地影模型选项（2026-12-28，已实现）**：
+  缺口第 22 域此前记“未做大气放大”。既有月食几何用纯几何球体影锥，与
+  NASA 5MCLE 目录（Danjon 放大）相比食分小约 0.018。NASA “Enlargement of
+  Earth's Shadows” 页面给出公开公式：Danjon `Ru = 1.01 × Pm − Ss + Ps`、
+  `Rp = 1.01 × Pm + Ss + Ps`（1/85 放大与 1/594 扁率修正合并为 1.01，目录
+  采用）；Chauvenet `1.02 × (0.998340 × Pm ∓ Ss + Ps)`（0.998340 为 45°
+  平均扁率修正）。本轮新增 `LunarEclipseShadowModel`（Geometric/Danjon/
+  Chauvenet）与 `LunarEclipseOptions`（默认 Geometric），并为
+  `lunar_eclipse_state`/`find_lunar_eclipses`/`lunar_eclipse_contacts`/
+  `lunar_eclipse_visibility` 增加 `options` 尾参（默认不变）。验证：桩盘
+  核对 Danjon/Chauvenet 半径与食分对 Pm/Ss/Ps 独立公式、`Chauvenet >
+  Danjon > Geometric`、搜索与接触条件；真实 DE440s Danjon 食分 2025-03-14
+  1.1789/2.2598、2025-09-07 1.3623/2.3444、2026-03-03 1.1511/2.1842、
+  2026-08-28 0.9303/1.9648（NASA 1.1784/2.2595、1.3619/2.3440、
+  1.1507/2.1838、0.9299/1.9645，差 ≤ 0.0005），持续期 326.7/209.4/82.1 与
+  337.8/198.1 分钟与目录一致（差 ≤ 0.2 分）；默认几何既有断言不变。三套
+  构建零告警、CTest 19/19、20/20、20/20、文档链接与 LAP 通过。来源见
+  （https://eclipse.gsfc.nasa.gov/LEcat5/shadow.html）；决定见
+  [ADR-0422](docs/adr/0422-lunar-eclipse-shadow-model-options.md)。
 - **应用食相地点视图及只读 LAP 语义状态（2026-12-28，已实现）**：
   领域月食地点可见性（ADR-0419）与日食本地见食（ADR-0420）已加入，但应用
   月食/日食语义视图只含地心口径。本轮沿用应用食相语义视图模式

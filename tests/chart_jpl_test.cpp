@@ -25796,6 +25796,162 @@ int main() {
     }
 
     {
+        using qizheng::western::LunarEclipseKind;
+        using qizheng::western::LunarEclipseOptions;
+        using qizheng::western::LunarEclipseShadowModel;
+
+        const LunarEclipseOptions geometric{
+            LunarEclipseShadowModel::Geometric};
+        const LunarEclipseOptions danjon{
+            LunarEclipseShadowModel::Danjon};
+        const LunarEclipseOptions chauvenet{
+            LunarEclipseShadowModel::Chauvenet};
+        const auto events2025 =
+            qizheng::western::find_lunar_eclipses(
+                *ephemeris, 2460676.5, 2461041.5,
+                danjon);
+        const auto events2026 =
+            qizheng::western::find_lunar_eclipses(
+                *ephemeris, 2461041.5, 2461406.5,
+                danjon);
+        const auto events2025_geometric =
+            qizheng::western::find_lunar_eclipses(
+                *ephemeris, 2460676.5, 2461041.5,
+                geometric);
+        const auto events2025_chauvenet =
+            qizheng::western::find_lunar_eclipses(
+                *ephemeris, 2460676.5, 2461041.5,
+                chauvenet);
+        if (!events2025 || !events2026 ||
+            !events2025_geometric ||
+            !events2025_chauvenet ||
+            events2025->size() != 2 ||
+            events2026->size() != 2 ||
+            events2025_geometric->size() != 2 ||
+            events2025_chauvenet->size() != 2) {
+            std::fprintf(
+                stderr,
+                "lunar eclipse shadow model search: %s\n",
+                !events2025
+                    ? events2025.error().c_str()
+                    : (!events2026
+                           ? events2026.error().c_str()
+                           : (!events2025_geometric
+                                  ? events2025_geometric
+                                        .error()
+                                        .c_str()
+                                  : (!events2025_chauvenet
+                                         ? events2025_chauvenet
+                                               .error()
+                                               .c_str()
+                                         : "count mismatch"))));
+            ++failures;
+        } else {
+            const auto& march = (*events2025)[0];
+            const auto& september = (*events2025)[1];
+            const auto& mar03 = (*events2026)[0];
+            const auto& august = (*events2026)[1];
+            const auto& geometric_september =
+                (*events2025_geometric)[1];
+            const auto& chauvenet_september =
+                (*events2025_chauvenet)[1];
+            const auto contacts_september =
+                qizheng::western::lunar_eclipse_contacts(
+                    *ephemeris, september.maximum_jd_tdb,
+                    danjon);
+            const auto contacts_august =
+                qizheng::western::lunar_eclipse_contacts(
+                    *ephemeris, august.maximum_jd_tdb,
+                    danjon);
+            const auto duration_minutes =
+                [](double begin, double end) {
+                    return (end - begin) * 1440.0;
+                };
+            const bool valid =
+                march.kind == LunarEclipseKind::Total &&
+                near(march.umbral_magnitude, 1.1784,
+                     0.001) &&
+                near(march.penumbral_magnitude, 2.2595,
+                     0.001) &&
+                september.kind ==
+                    LunarEclipseKind::Total &&
+                near(september.umbral_magnitude, 1.3619,
+                     0.001) &&
+                near(september.penumbral_magnitude,
+                     2.3440, 0.001) &&
+                mar03.kind == LunarEclipseKind::Total &&
+                near(mar03.umbral_magnitude, 1.1507,
+                     0.001) &&
+                near(mar03.penumbral_magnitude, 2.1838,
+                     0.001) &&
+                august.kind == LunarEclipseKind::Partial &&
+                near(august.umbral_magnitude, 0.9299,
+                     0.001) &&
+                near(august.penumbral_magnitude, 1.9645,
+                     0.001) &&
+                september.umbral_magnitude >
+                    geometric_september.umbral_magnitude &&
+                chauvenet_september.umbral_magnitude >
+                    september.umbral_magnitude &&
+                contacts_september &&
+                contacts_september->p1_jd_tdb &&
+                contacts_september->u1_jd_tdb &&
+                contacts_september->u2_jd_tdb &&
+                contacts_september->u3_jd_tdb &&
+                contacts_september->u4_jd_tdb &&
+                contacts_september->p4_jd_tdb &&
+                near(duration_minutes(
+                         *contacts_september->p1_jd_tdb,
+                         *contacts_september->p4_jd_tdb),
+                     326.7, 0.2) &&
+                near(duration_minutes(
+                         *contacts_september->u1_jd_tdb,
+                         *contacts_september->u4_jd_tdb),
+                     209.4, 0.2) &&
+                near(duration_minutes(
+                         *contacts_september->u2_jd_tdb,
+                         *contacts_september->u3_jd_tdb),
+                     82.1, 0.2) &&
+                contacts_august &&
+                contacts_august->p1_jd_tdb &&
+                contacts_august->u1_jd_tdb &&
+                !contacts_august->u2_jd_tdb &&
+                !contacts_august->u3_jd_tdb &&
+                contacts_august->u4_jd_tdb &&
+                contacts_august->p4_jd_tdb &&
+                near(duration_minutes(
+                         *contacts_august->p1_jd_tdb,
+                         *contacts_august->p4_jd_tdb),
+                     337.8, 0.2) &&
+                near(duration_minutes(
+                         *contacts_august->u1_jd_tdb,
+                         *contacts_august->u4_jd_tdb),
+                     198.1, 0.2);
+            if (!valid) {
+                std::puts(
+                    "lunar eclipse shadow model JPL "
+                    "mismatch");
+                ++failures;
+            }
+            const auto visibility =
+                qizheng::western::lunar_eclipse_visibility(
+                    *ephemeris, september.maximum_jd_tdb,
+                    qizheng::GeoLocation{39.9042, 116.4074},
+                    danjon);
+            if (!visibility ||
+                visibility->kind !=
+                    LunarEclipseKind::Total ||
+                !visibility->visible_at_maximum ||
+                !visibility->visible_during_eclipse) {
+                std::puts(
+                    "lunar eclipse shadow model JPL "
+                    "visibility mismatch");
+                ++failures;
+            }
+        }
+    }
+
+    {
         using qizheng::western::SolarEclipseKind;
 
         struct NasaSolarEclipse {

@@ -5026,9 +5026,10 @@ lunar_eclipse_name(LunarEclipseKind kind) noexcept;
 /// 类型判定：`d ≥ ρ_p + ρ_m` 为 `None`；否则 `d ≥ ρ_u + ρ_m` 为
 /// `Penumbral`；否则 `d > ρ_u − ρ_m` 为 `Partial`；否则为 `Total`。
 /// 需要 TDB、位置与距离有限且距离为正。只用日月视位置，不依赖地点、
-/// 地球定向或 UT1/TT 换算，不采用地球大气本影放大（Danjon）、地球椭率、
-/// 月面地形或可见性；不含日食、盘种、界面或 LAP；接触时刻另见
-/// `lunar_eclipse_contacts`。
+/// 地球定向或 UT1/TT 换算；默认 `LunarEclipseOptions::shadow_model` 为
+/// `Geometric`（纯几何球体口径，不含大气放大、地球椭率、月面地形或
+/// 可见性），可显式改用 `Danjon` 或 `Chauvenet` 地影放大口径；不含日食、
+/// 盘种、界面或 LAP；接触时刻另见 `lunar_eclipse_contacts`。
 struct LunarEclipseState {
     LunarEclipseKind kind = LunarEclipseKind::None;
     /// 月球中心到地影轴的地心角距，度。
@@ -5045,9 +5046,33 @@ struct LunarEclipseState {
     double penumbral_magnitude = 0.0;
 };
 
-/// 由 provider 求给定 TDB 时刻的月食几何状态。
+/// 月食地影半径模型：`Geometric` 为纯几何球体口径（默认，保持既有结果：
+/// 本影 `R_e − Δ_m (R_s − R_e) / D_s`、半影
+/// `R_e + Δ_m (R_s + R_e) / D_s`，地球赤道半径 6378.137 km）；
+/// `Danjon` 为 NASA 5MCLE 目录采用的大气放大口径：
+/// 本影角半径 `1.01 × Pm − Ss + Ps`、半影角半径
+/// `1.01 × Pm + Ss + Ps`（弧度后转度；Pm 为月球地平视差、Ss 为太阳地心
+/// 视半径、Ps 为太阳地平视差；1.01 含 1/85 放大与 1/594 扁率修正）；
+/// `Chauvenet` 为传统 1/50 口径：本影 `1.02 × (0.998340 × Pm − Ss + Ps)`、
+/// 半影 `1.02 × (0.998340 × Pm + Ss + Ps)`（0.998340 为 45° 纬度扁率
+/// 平均修正）。`Danjon` 与 `Chauvenet` 同时作用于本影与半影半径，从而影响
+/// 食分、类型与接触时刻。
+enum class LunarEclipseShadowModel : std::uint8_t {
+    Geometric,
+    Danjon,
+    Chauvenet,
+};
+
+/// 月食几何/搜索/接触时刻选项。
+struct LunarEclipseOptions {
+    LunarEclipseShadowModel shadow_model =
+        LunarEclipseShadowModel::Geometric;
+};
+
+/// 由 provider 求给定 TDB 时刻的月食几何状态（`options` 选择地影模型）。
 [[nodiscard]] std::expected<LunarEclipseState, std::string>
-lunar_eclipse_state(const EphemerisProvider& provider, double jd_tdb);
+lunar_eclipse_state(const EphemerisProvider& provider, double jd_tdb,
+                    const LunarEclipseOptions& options = {});
 
 /// 一次月食事件（最大食时刻及该时刻的几何状态）。
 struct LunarEclipseEvent {
@@ -5069,12 +5094,14 @@ struct LunarEclipseEvent {
 /// 分割细化月球中心到地影轴角距的最小值，作为最大食时刻；只返回非 None
 /// 事件，按最大食时刻升序。最大食时刻可略越出请求窗口（仍在对应满月
 /// ±1 天内）；窗口内无满月时返回空结果；时间/窗口非法或 provider 失败
-/// 返回带 `lunar eclipse search` 上下文的错误。不含日食、可见性、大气本影
-/// 放大、地球椭率、盘种、界面或 LAP；接触时刻另见
-/// `lunar_eclipse_contacts`。
+/// 返回带 `lunar eclipse search` 上下文的错误。`options` 选择地影模型
+/// （默认 `Geometric`；`Danjon`/`Chauvenet` 含大气放大口径，可改变类型、
+/// 食分与最大食判定）；不含日食、可见性、地球椭率、盘种、界面或 LAP；
+/// 接触时刻另见 `lunar_eclipse_contacts`。
 [[nodiscard]] std::expected<std::vector<LunarEclipseEvent>, std::string>
 find_lunar_eclipses(const EphemerisProvider& provider,
-                    double start_jd_tdb, double end_jd_tdb);
+                    double start_jd_tdb, double end_jd_tdb,
+                    const LunarEclipseOptions& options = {});
 
 /// 一次月食的六个接触时刻（TDB）：半影始 P1、本影始 U1、全食始 U2、
 /// 全食终 U3、本影终 U4、半影终 P4。
@@ -5104,11 +5131,13 @@ struct LunarEclipseContacts {
 /// `d(t) − (ρ_u(t) − ρ_m(t))`（U2/U3），其中各半径取当时刻的
 /// `LunarEclipseState`；最大食处恰好相切时接触等于最大食时刻。未找到必要
 /// 接触、输入非有限、provider 失败或输入时刻无月食时返回带
-/// `lunar eclipse contacts` 上下文的错误。不依赖地点、地球定向或 UT1/TT，
-/// 不采用 Danjon 放大、地球椭率或可见性；不含日食、盘种、界面或 LAP。
+/// `lunar eclipse contacts` 上下文的错误。`options` 选择地影模型（默认
+/// `Geometric`；`Danjon`/`Chauvenet` 含大气放大口径，接触半径也随之放大）；
+/// 不依赖地点、地球定向或 UT1/TT，不含可见性、日食、盘种、界面或 LAP。
 [[nodiscard]] std::expected<LunarEclipseContacts, std::string>
 lunar_eclipse_contacts(const EphemerisProvider& provider,
-                       double maximum_jd_tdb);
+                       double maximum_jd_tdb,
+                       const LunarEclipseOptions& options = {});
 
 /// 日食类型（NASA 公开分类）：无日食、日偏食、日环食、日全食、全环食。
 ///

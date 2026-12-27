@@ -193,8 +193,10 @@ rise_set_events(const EphemerisProvider& provider, Body body,
 /// `rise_set_events` 查升落事件，若无升落则看 P1 是否在阈值上方）。`kind`
 /// 与 `maximum_jd_tdb` 回显月食类型与最大食时刻。需要 `qizheng_ephemeris`
 /// （地球定向、TT/UT1 换算与升落）；使用与 `rise_set_events` 相同的月球
-/// 视差/折射近似；不含天气、地形、月面亮度/食相颜色、局部折射修正、
-/// 食分可见阈值、太阳/日食可见性或应用/LAP。
+/// 视差/折射近似；`options` 透传给 `lunar_eclipse_state`/
+/// `lunar_eclipse_contacts` 选择地影模型（默认 `Geometric`；`Danjon` 或
+/// `Chauvenet` 影响类型与接触时刻）；不含天气、地形、月面亮度/食相颜色、
+/// 局部折射修正、食分可见阈值、太阳/日食可见性或应用/LAP。
 struct LunarEclipseVisibility {
     LunarEclipseKind kind = LunarEclipseKind::None;
     double maximum_jd_tdb = 0.0;
@@ -208,7 +210,8 @@ struct LunarEclipseVisibility {
 [[nodiscard]] std::expected<LunarEclipseVisibility, std::string>
 lunar_eclipse_visibility(const EphemerisProvider& provider,
                          double maximum_jd_tdb,
-                         const GeoLocation& location);
+                         const GeoLocation& location,
+                         const LunarEclipseOptions& options = {});
 
 /// 日食在给定地点的本地见食（local circumstances，位于
 /// `qizheng_ephemeris`）。

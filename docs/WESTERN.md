@@ -3376,6 +3376,16 @@ second, rows, footer}`。每盘独立计算星体、宫位、上升/中天、盘
   `r_u = R_e − Δ (R_s − R_e) / D_s`、`r_p = R_e + Δ (R_s + R_e) / D_s`，
   地心角半径 `asin(r / Δ)`、月球角半径 `asin(R_m / Δ)`；月球中心到地影
   轴（反日点方向）角距 `d = atan2(sin ψ, −cos ψ)`（ψ 为日月地心角距）；
+- 地影模型：`LunarEclipseOptions::shadow_model` 默认 `Geometric`（上述纯
+  几何公式）；`Danjon` 用 `Ru = 1.01 × Pm − Ss + Ps`、
+  `Rp = 1.01 × Pm + Ss + Ps`；`Chauvenet` 用
+  `Ru = 1.02 × (0.998340 × Pm − Ss + Ps)`、
+  `Rp = 1.02 × (0.998340 × Pm + Ss + Ps)`（Pm 为月球地平视差
+  `asin(R_e / Δ_m)`、Ss 为太阳地心视半径 `asin(R_s / D_s)`、Ps 为太阳
+  地平视差 `asin(R_e / D_s)`，均按弧度计算后转度）；该选项作用于
+  `lunar_eclipse_state`、`find_lunar_eclipses`、`lunar_eclipse_contacts`
+  与 `lunar_eclipse_visibility` 的 `options` 形参；默认保持既有几何结果。
+  见 [ADR-0422](adr/0422-lunar-eclipse-shadow-model-options.md)；
 - 类型：`d ≥ ρ_p + ρ_m` 为无月食；否则 `d ≥ ρ_u + ρ_m` 为半影月食；
   否则 `d > ρ_u − ρ_m` 为月偏食；否则为月全食；本影/半影食分为
   `(ρ + ρ_m − d) / (2 ρ_m)`，未进入对应影锥时可为负；`lunar_eclipse_name`
@@ -3392,12 +3402,14 @@ second, rows, footer}`。每盘独立计算星体、宫位、上升/中天、盘
   （`p1_jd_tdb`/`u1_jd_tdb`/`u2_jd_tdb`/`u3_jd_tdb`/`u4_jd_tdb`/`p4_jd_tdb`，
   缺失以 `std::nullopt` 表示）；半影月食仅 P1/P4、月偏食 P1/U1/U4/P4、
   月全食全部六项；输入须为该次月食的最大食时刻（如 `find_lunar_eclipses`
-  输出），不重新求最大食；返回 TDB 时刻；不含日食、可见性、Danjon 放大
-  或地球椭率。见
+  输出），不重新求最大食；返回 TDB 时刻；不含日食、可见性或地球椭率；
+  地影放大模型由 `options` 选择（默认 `Geometric`，见 ADR-0422）。见
   [ADR-0413](adr/0413-western-lunar-eclipse-contacts.md)。
 - 只用日月视位置，不依赖地点、宫头、地球定向或 UT1/TT 换算，因此位于
-  `qizheng_core`；不采用 Danjon 大气本影放大、地球椭率、月面地形或
-  可见性；不含日食、时区/民用历、盘种、界面或 LAP。见
+  `qizheng_core`；默认 `Geometric` 不含大气放大，可用
+  `LunarEclipseOptions` 选择 `Danjon`/`Chauvenet` 地影放大模型（见
+  ADR-0422）；不含地球椭率、月面地形或可见性；不含日食、时区/民用历、
+  盘种、界面或 LAP。见
   [ADR-0411](adr/0411-western-lunar-eclipse.md)。应用月食视图与只读 LAP
   语义状态由
   [ADR-0412](adr/0412-app-lunar-eclipse-view-lap-state.md) 接入（不改变
@@ -4165,6 +4177,13 @@ const auto eclipse_contacts =
     *qizheng::western::lunar_eclipse_contacts(
         provider, lunar_eclipses.front().maximum_jd_tdb);
 
+// 月食地影模型：默认 Geometric；Danjon 为 NASA 5MCLE 口径。
+const qizheng::western::LunarEclipseOptions danjon_shadow{
+    qizheng::western::LunarEclipseShadowModel::Danjon};
+const auto lunar_eclipse_danjon =
+    *qizheng::western::lunar_eclipse_state(
+        provider, target_jd_tdb, danjon_shadow);
+
 // 日食几何：给定 TDB 时刻状态与窗口内最大食搜索（核心库）。
 const auto solar_eclipse =
     *qizheng::western::solar_eclipse_state(provider, target_jd_tdb);
@@ -4909,6 +4928,14 @@ const qizheng::western::Chart marks_a =
   - 真实 DE440s 核对 2025 年两次月全食（2025-03-14、2025-09-07）、
     2026-03-03 月全食与 2026-08-28 月偏食的类型、最大食时刻与食分，
     并与 NASA 目录对照（本实现无 Danjon 放大，食分约小 0.018）。
+- 月食地影模型选项（ADR-0422）：
+  - 桩盘核对 `Danjon` 与 `Chauvenet` 半径/食分对 Pm、Ss、Ps 的独立公式，
+    以及 `Chauvenet > Danjon > Geometric`；搜索与接触在 `Danjon` 下逐项
+    满足放大后的接触条件，且 P1 早于、P4 晚于几何模型；
+  - 真实 DE440s 的 `Danjon` 食分与 NASA 5MCLE 目录差 ≤ 0.0005
+    （2025-03-14 1.1789/2.2598、2025-09-07 1.3623/2.3444、2026-03-03
+    1.1511/2.1842、2026-08-28 0.9303/1.9648），持续期 326.7/209.4/82.1
+    与 337.8/198.1 分钟与目录一致；默认几何既有断言不变。
 - 月食几何实现位于核心库，桩测试在 `western_test`，真实盘在
   `chart_jpl_test`。
 - 日食几何（ADR-0417）：
@@ -5950,8 +5977,9 @@ const qizheng::western::Chart marks_a =
 - 月相时刻已有独立领域 API（ADR-0173）：日月视黄经差的 0°/90°/180°/
   270° 新月、上弦、满月、下弦搜索，位于 `qizheng_core`；尚未进入盘面
   或 LAP；本函数不含食相或民用历换算；月相照明由 ADR-0409 提供（应用
-  视图与只读 LAP 语义状态见 ADR-0410）；月食几何由 ADR-0411 提供；
-  月食接触时刻由 ADR-0413 提供；日食几何由 ADR-0417 提供；月食地点
+  视图与只读 LAP 语义状态见 ADR-0410）；月食几何由 ADR-0411 提供（影锥
+  模型选项见 ADR-0422）；月食接触时刻由 ADR-0413 提供；日食几何由
+  ADR-0417 提供；月食地点
   可见性由 ADR-0419 提供（位于 `qizheng_ephemeris`）；日食本地见食由
   ADR-0420 提供（位于 `qizheng_ephemeris`）；升落见 ADR-0174；
 - 星体升落与中天已有独立领域 API（ADR-0174，位于

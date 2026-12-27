@@ -24335,6 +24335,197 @@ int main() {
                 qizheng::western::lunar_eclipse_contacts(
                     stub, kStubBaseJd - 10.0));
         }
+        {
+            using qizheng::western::LunarEclipseOptions;
+            using qizheng::western::LunarEclipseShadowModel;
+            const auto state_with_model =
+                [&](LunarEclipseShadowModel model) {
+                    const StubProvider stub =
+                        make_eclipse_stub(0.2, 180.0);
+                    return qizheng::western::
+                        lunar_eclipse_state(
+                            stub, kStubBaseJd,
+                            LunarEclipseOptions{model});
+                };
+            const double moon_parallax =
+                std::asin(kEarthRadiusKm / kMoonDistance) *
+                kDegrees;
+            const double sun_semidiameter =
+                std::asin(kSunRadiusKm / kSunDistance) *
+                kDegrees;
+            const double sun_parallax =
+                std::asin(kEarthRadiusKm / kSunDistance) *
+                kDegrees;
+            const double expected_danjon_umbra =
+                1.01 * moon_parallax - sun_semidiameter +
+                sun_parallax;
+            const double expected_danjon_penumbra =
+                1.01 * moon_parallax + sun_semidiameter +
+                sun_parallax;
+            const double expected_chauvenet_umbra =
+                1.02 * (0.998340 * moon_parallax -
+                        sun_semidiameter + sun_parallax);
+            const double expected_chauvenet_penumbra =
+                1.02 * (0.998340 * moon_parallax +
+                        sun_semidiameter + sun_parallax);
+            const double moon_radius =
+                std::asin(kMoonRadiusKm / kMoonDistance) *
+                kDegrees;
+            constexpr double kSeparation = 0.2;
+            const auto geometric = state_with_model(
+                LunarEclipseShadowModel::Geometric);
+            const auto danjon = state_with_model(
+                LunarEclipseShadowModel::Danjon);
+            const auto chauvenet = state_with_model(
+                LunarEclipseShadowModel::Chauvenet);
+            if (!geometric || !danjon || !chauvenet ||
+                !near_abs(danjon->umbral_radius_deg,
+                          expected_danjon_umbra, 1e-9) ||
+                !near_abs(danjon->penumbral_radius_deg,
+                          expected_danjon_penumbra, 1e-9) ||
+                !near_abs(
+                    danjon->umbral_magnitude,
+                    (expected_danjon_umbra + moon_radius -
+                     kSeparation) /
+                        (2.0 * moon_radius),
+                    1e-9) ||
+                !near_abs(
+                    danjon->penumbral_magnitude,
+                    (expected_danjon_penumbra + moon_radius -
+                     kSeparation) /
+                        (2.0 * moon_radius),
+                    1e-9) ||
+                !near_abs(chauvenet->umbral_radius_deg,
+                          expected_chauvenet_umbra, 1e-9) ||
+                !near_abs(chauvenet->penumbral_radius_deg,
+                          expected_chauvenet_penumbra, 1e-9) ||
+                danjon->kind !=
+                    LunarEclipseKind::Total ||
+                chauvenet->kind !=
+                    LunarEclipseKind::Total ||
+                !(danjon->umbral_radius_deg >
+                  geometric->umbral_radius_deg) ||
+                !(chauvenet->umbral_radius_deg >
+                  danjon->umbral_radius_deg) ||
+                !near_abs(geometric->separation_deg,
+                          kSeparation, 1e-9) ||
+                !near_abs(danjon->separation_deg,
+                          kSeparation, 1e-9)) {
+                std::puts(
+                    "lunar eclipse shadow model "
+                    "mismatch");
+                ++failures;
+            }
+            const StubProvider stub =
+                make_eclipse_stub(0.2, 180.0);
+            const auto geometric_events =
+                qizheng::western::find_lunar_eclipses(
+                    stub, kStubBaseJd - 2.0,
+                    kStubBaseJd + 2.0);
+            const auto danjon_events =
+                qizheng::western::find_lunar_eclipses(
+                    stub, kStubBaseJd - 2.0,
+                    kStubBaseJd + 2.0,
+                    LunarEclipseOptions{
+                        LunarEclipseShadowModel::Danjon});
+            const auto chauvenet_events =
+                qizheng::western::find_lunar_eclipses(
+                    stub, kStubBaseJd - 2.0,
+                    kStubBaseJd + 2.0,
+                    LunarEclipseOptions{
+                        LunarEclipseShadowModel::Chauvenet});
+            if (!geometric_events || !danjon_events ||
+                !chauvenet_events ||
+                geometric_events->size() != 1 ||
+                danjon_events->size() != 1 ||
+                chauvenet_events->size() != 1 ||
+                !near_abs(
+                    (*geometric_events)[0].umbral_magnitude,
+                    geometric->umbral_magnitude, 1e-9) ||
+                !near_abs(
+                    (*danjon_events)[0].umbral_magnitude,
+                    danjon->umbral_magnitude, 1e-9) ||
+                !near_abs(
+                    (*chauvenet_events)[0]
+                        .umbral_magnitude,
+                    chauvenet->umbral_magnitude, 1e-9) ||
+                !near_abs((*danjon_events)[0].kind ==
+                              LunarEclipseKind::Total
+                              ? 1.0
+                              : 0.0,
+                          1.0, 0.0)) {
+                std::puts(
+                    "lunar eclipse shadow model search "
+                    "mismatch");
+                ++failures;
+            }
+            const auto danjon_contacts =
+                qizheng::western::lunar_eclipse_contacts(
+                    stub, kStubBaseJd,
+                    LunarEclipseOptions{
+                        LunarEclipseShadowModel::Danjon});
+            const auto geometric_contacts =
+                qizheng::western::lunar_eclipse_contacts(
+                    stub, kStubBaseJd);
+            const auto check_model_boundary =
+                [&](double jd, int boundary) {
+                    const auto state =
+                        qizheng::western::
+                            lunar_eclipse_state(
+                                stub, jd,
+                                LunarEclipseOptions{
+                                    LunarEclipseShadowModel::
+                                        Danjon});
+                    if (!state) {
+                        return false;
+                    }
+                    double expected = 0.0;
+                    if (boundary == 0) {
+                        expected =
+                            state->penumbral_radius_deg +
+                            state->moon_radius_deg;
+                    } else if (boundary == 1) {
+                        expected =
+                            state->umbral_radius_deg +
+                            state->moon_radius_deg;
+                    } else {
+                        expected =
+                            state->umbral_radius_deg -
+                            state->moon_radius_deg;
+                    }
+                    return near_abs(state->separation_deg,
+                                    expected, 1e-6);
+                };
+            if (!danjon_contacts ||
+                !geometric_contacts ||
+                !danjon_contacts->p1_jd_tdb ||
+                !danjon_contacts->u1_jd_tdb ||
+                !danjon_contacts->u2_jd_tdb ||
+                !danjon_contacts->u3_jd_tdb ||
+                !danjon_contacts->u4_jd_tdb ||
+                !danjon_contacts->p4_jd_tdb ||
+                !check_model_boundary(
+                    *danjon_contacts->p1_jd_tdb, 0) ||
+                !check_model_boundary(
+                    *danjon_contacts->p4_jd_tdb, 0) ||
+                !check_model_boundary(
+                    *danjon_contacts->u1_jd_tdb, 1) ||
+                !check_model_boundary(
+                    *danjon_contacts->u4_jd_tdb, 1) ||
+                !check_model_boundary(
+                    *danjon_contacts->u2_jd_tdb, 2) ||
+                !check_model_boundary(
+                    *danjon_contacts->u3_jd_tdb, 2) ||
+                !(*danjon_contacts->p1_jd_tdb <
+                  *geometric_contacts->p1_jd_tdb) ||
+                !(*danjon_contacts->p4_jd_tdb >
+                  *geometric_contacts->p4_jd_tdb)) {
+                std::puts(
+                    "lunar eclipse shadow model contacts "
+                    "mismatch");
+                ++failures;
+            }
+        }
     }
 
     {

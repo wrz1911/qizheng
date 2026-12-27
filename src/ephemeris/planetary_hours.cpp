@@ -589,7 +589,8 @@ rise_set_events(const EphemerisProvider& provider, Body body,
 std::expected<LunarEclipseVisibility, std::string>
 lunar_eclipse_visibility(const EphemerisProvider& provider,
                          double maximum_jd_tdb,
-                         const GeoLocation& location) {
+                         const GeoLocation& location,
+                         const LunarEclipseOptions& options) {
     if (!std::isfinite(maximum_jd_tdb)) {
         return std::unexpected(
             "lunar eclipse visibility requires a finite "
@@ -602,7 +603,7 @@ lunar_eclipse_visibility(const EphemerisProvider& provider,
             "geographic location");
     }
     const auto state =
-        lunar_eclipse_state(provider, maximum_jd_tdb);
+        lunar_eclipse_state(provider, maximum_jd_tdb, options);
     if (!state) {
         return std::unexpected(
             "lunar eclipse visibility: " + state.error());
@@ -613,7 +614,8 @@ lunar_eclipse_visibility(const EphemerisProvider& provider,
             "not a lunar eclipse");
     }
     const auto contacts =
-        lunar_eclipse_contacts(provider, maximum_jd_tdb);
+        lunar_eclipse_contacts(provider, maximum_jd_tdb,
+                               options);
     if (!contacts) {
         return std::unexpected(
             "lunar eclipse visibility: " +

@@ -14827,7 +14827,8 @@ constexpr double kLunarEclipseSunRadiusKm = 695700.0;
 
 [[nodiscard]] std::expected<LunarEclipseState, std::string>
 lunar_eclipse_state_impl(const EphemerisProvider& provider,
-                         double jd_tdb) {
+                         double jd_tdb,
+                         LunarEclipseShadowModel shadow_model) {
     if (!std::isfinite(jd_tdb)) {
         return std::unexpected(
             "lunar eclipse requires a finite TDB Julian day");
@@ -14878,29 +14879,75 @@ lunar_eclipse_state_impl(const EphemerisProvider& provider,
     const double separation =
         std::atan2(sin_psi, -clamped_cos_psi) *
         kRadiansToDegrees;
-    const double umbra_radius_km =
-        kLunarEclipseEarthRadiusKm -
-        moon->distance_km *
-            (kLunarEclipseSunRadiusKm -
-             kLunarEclipseEarthRadiusKm) /
-            sun->distance_km;
-    const double penumbra_radius_km =
-        kLunarEclipseEarthRadiusKm +
-        moon->distance_km *
-            (kLunarEclipseSunRadiusKm +
-             kLunarEclipseEarthRadiusKm) /
-            sun->distance_km;
-    const double umbra_radius =
-        std::asin(std::clamp(
-                      umbra_radius_km / moon->distance_km,
-                      0.0, 1.0)) *
-        kRadiansToDegrees;
-    const double penumbra_radius =
-        std::asin(std::clamp(
-                      penumbra_radius_km /
-                          moon->distance_km,
-                      0.0, 1.0)) *
-        kRadiansToDegrees;
+    double umbra_radius = 0.0;
+    double penumbra_radius = 0.0;
+    if (shadow_model ==
+        LunarEclipseShadowModel::Geometric) {
+        const double umbra_radius_km =
+            kLunarEclipseEarthRadiusKm -
+            moon->distance_km *
+                (kLunarEclipseSunRadiusKm -
+                 kLunarEclipseEarthRadiusKm) /
+                sun->distance_km;
+        const double penumbra_radius_km =
+            kLunarEclipseEarthRadiusKm +
+            moon->distance_km *
+                (kLunarEclipseSunRadiusKm +
+                 kLunarEclipseEarthRadiusKm) /
+                sun->distance_km;
+        umbra_radius =
+            std::asin(std::clamp(
+                          umbra_radius_km /
+                              moon->distance_km,
+                          0.0, 1.0)) *
+            kRadiansToDegrees;
+        penumbra_radius =
+            std::asin(std::clamp(
+                          penumbra_radius_km /
+                              moon->distance_km,
+                          0.0, 1.0)) *
+            kRadiansToDegrees;
+    } else {
+        const double moon_parallax =
+            std::asin(std::clamp(
+                kLunarEclipseEarthRadiusKm /
+                    moon->distance_km,
+                0.0, 1.0));
+        const double sun_semidiameter =
+            std::asin(std::clamp(
+                kLunarEclipseSunRadiusKm /
+                    sun->distance_km,
+                0.0, 1.0));
+        const double sun_parallax =
+            std::asin(std::clamp(
+                kLunarEclipseEarthRadiusKm /
+                    sun->distance_km,
+                0.0, 1.0));
+        if (shadow_model ==
+            LunarEclipseShadowModel::Danjon) {
+            umbra_radius =
+                (1.01 * moon_parallax -
+                 sun_semidiameter + sun_parallax) *
+                kRadiansToDegrees;
+            penumbra_radius =
+                (1.01 * moon_parallax +
+                 sun_semidiameter + sun_parallax) *
+                kRadiansToDegrees;
+        } else {
+            const double scaled_parallax =
+                0.998340 * moon_parallax;
+            umbra_radius =
+                1.02 *
+                (scaled_parallax - sun_semidiameter +
+                 sun_parallax) *
+                kRadiansToDegrees;
+            penumbra_radius =
+                1.02 *
+                (scaled_parallax + sun_semidiameter +
+                 sun_parallax) *
+                kRadiansToDegrees;
+        }
+    }
     const double moon_radius =
         std::asin(std::clamp(
                       kLunarEclipseMoonRadiusKm /
@@ -14952,13 +14999,16 @@ std::string_view lunar_eclipse_name(LunarEclipseKind kind) noexcept {
 }
 
 std::expected<LunarEclipseState, std::string>
-lunar_eclipse_state(const EphemerisProvider& provider, double jd_tdb) {
-    return lunar_eclipse_state_impl(provider, jd_tdb);
+lunar_eclipse_state(const EphemerisProvider& provider, double jd_tdb,
+                    const LunarEclipseOptions& options) {
+    return lunar_eclipse_state_impl(
+        provider, jd_tdb, options.shadow_model);
 }
 
 std::expected<std::vector<LunarEclipseEvent>, std::string>
 find_lunar_eclipses(const EphemerisProvider& provider,
-                    double start_jd_tdb, double end_jd_tdb) {
+                    double start_jd_tdb, double end_jd_tdb,
+                    const LunarEclipseOptions& options) {
     const auto phases =
         lunar_phase_times(provider, start_jd_tdb, end_jd_tdb);
     if (!phases) {
@@ -14968,7 +15018,8 @@ find_lunar_eclipses(const EphemerisProvider& provider,
     const auto separation_at = [&](double jd_tdb)
         -> std::expected<double, std::string> {
         const auto state =
-            lunar_eclipse_state_impl(provider, jd_tdb);
+            lunar_eclipse_state_impl(
+                provider, jd_tdb, options.shadow_model);
         if (!state) {
             return std::unexpected(state.error());
         }
@@ -15049,7 +15100,8 @@ find_lunar_eclipses(const EphemerisProvider& provider,
         }
         const double maximum = 0.5 * (low + high);
         const auto state =
-            lunar_eclipse_state_impl(provider, maximum);
+            lunar_eclipse_state_impl(
+                provider, maximum, options.shadow_model);
         if (!state) {
             return std::unexpected(
                 "lunar eclipse search: " + state.error());
@@ -15082,9 +15134,10 @@ enum class LunarEclipseContactBoundary {
 [[nodiscard]] std::expected<double, std::string>
 lunar_eclipse_contact_function(
     const EphemerisProvider& provider, double jd_tdb,
-    LunarEclipseContactBoundary boundary) {
-    const auto state =
-        lunar_eclipse_state_impl(provider, jd_tdb);
+    LunarEclipseContactBoundary boundary,
+    LunarEclipseShadowModel shadow_model) {
+    const auto state = lunar_eclipse_state_impl(
+        provider, jd_tdb, shadow_model);
     if (!state) {
         return std::unexpected(state.error());
     }
@@ -15109,12 +15162,14 @@ lunar_eclipse_contact_function(
 [[nodiscard]] std::expected<std::optional<double>, std::string>
 find_lunar_eclipse_contact(
     const EphemerisProvider& provider, double maximum_jd_tdb,
-    LunarEclipseContactBoundary boundary, double direction) {
+    LunarEclipseContactBoundary boundary, double direction,
+    LunarEclipseShadowModel shadow_model) {
     constexpr double kStepDays = 0.02;
     constexpr double kMaxSpanDays = 0.5;
     const auto center =
         lunar_eclipse_contact_function(
-            provider, maximum_jd_tdb, boundary);
+            provider, maximum_jd_tdb, boundary,
+            shadow_model);
     if (!center) {
         return std::unexpected(center.error());
     }
@@ -15137,7 +15192,7 @@ find_lunar_eclipse_contact(
                 static_cast<double>(index);
         const auto value =
             lunar_eclipse_contact_function(
-                provider, jd, boundary);
+                provider, jd, boundary, shadow_model);
         if (!value) {
             return std::unexpected(value.error());
         }
@@ -15157,7 +15212,7 @@ find_lunar_eclipse_contact(
         const double mid = 0.5 * (low + high);
         const auto value =
             lunar_eclipse_contact_function(
-                provider, mid, boundary);
+                provider, mid, boundary, shadow_model);
         if (!value) {
             return std::unexpected(value.error());
         }
@@ -15175,9 +15230,10 @@ find_lunar_eclipse_contact(
 
 std::expected<LunarEclipseContacts, std::string>
 lunar_eclipse_contacts(const EphemerisProvider& provider,
-                       double maximum_jd_tdb) {
-    const auto state =
-        lunar_eclipse_state_impl(provider, maximum_jd_tdb);
+                       double maximum_jd_tdb,
+                       const LunarEclipseOptions& options) {
+    const auto state = lunar_eclipse_state_impl(
+        provider, maximum_jd_tdb, options.shadow_model);
     if (!state) {
         return std::unexpected(
             "lunar eclipse contacts: " + state.error());
@@ -15197,7 +15253,7 @@ lunar_eclipse_contacts(const EphemerisProvider& provider,
         -> std::expected<void, std::string> {
         auto root = find_lunar_eclipse_contact(
             provider, maximum_jd_tdb, boundary,
-            direction);
+            direction, options.shadow_model);
         if (!root) {
             return std::unexpected(
                 "lunar eclipse contacts: " + root.error());
