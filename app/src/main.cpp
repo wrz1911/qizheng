@@ -2099,6 +2099,16 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->lunar_phases
                               ->phases_text
                         : std::string{}));
+    add_state("state.rise_set", "星体升落与中天",
+              store(views.western != nullptr &&
+                            views.western->rise_set
+                        ? views.western->rise_set->summary
+                        : std::string{}));
+    add_state("state.rise_set_list", "星体升落与中天事件",
+              store(views.western != nullptr &&
+                            views.western->rise_set
+                        ? views.western->rise_set->events_text
+                        : std::string{}));
     add_state("state.firdaria", "法达当前周期",
               store(views.firdaria != nullptr
                         ? views.firdaria->summary
@@ -3349,6 +3359,18 @@ int main(int argc, char** argv) {
             western_result->lunar_phases =
                 std::move(*lunar_phases);
         }
+        const auto rise_set =
+            qizheng::app::make_western_rise_set_view_model(
+                *ephemeris,
+                western_result->chart.request.jd_tdb - 0.5,
+                western_result->chart.request.jd_tdb + 0.5,
+                western_result->chart.request.location);
+        if (!rise_set) {
+            std::fprintf(stderr, "升落视图失败: %s\n",
+                         rise_set.error().c_str());
+        } else {
+            western_result->rise_set = std::move(*rise_set);
+        }
         western_view = std::move(*western_result);
     }
     std::optional<qizheng::app::WesternFirdariaViewModel>
@@ -3917,6 +3939,21 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->lunar_phases =
                     std::move(*lunar_phases);
+            }
+            const auto rise_set =
+                qizheng::app::make_western_rise_set_view_model(
+                    *ephemeris,
+                    next_western_result->chart.request.jd_tdb -
+                        0.5,
+                    next_western_result->chart.request.jd_tdb +
+                        0.5,
+                    next_western_result->chart.request.location);
+            if (!rise_set) {
+                std::fprintf(stderr, "升落视图失败: %s\n",
+                             rise_set.error().c_str());
+            } else {
+                next_western_result->rise_set =
+                    std::move(*rise_set);
             }
             next_western_view = std::move(*next_western_result);
         } else {

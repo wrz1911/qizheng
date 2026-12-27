@@ -2537,6 +2537,141 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto& location = chart.request.location;
+        const double target = chart.request.jd_tdb;
+        const double start = target - 0.5;
+        const double end = target + 0.5;
+        const qizheng::western::RiseSetOptions rise_options{
+            .rise_altitude_deg = -0.5667};
+        const auto view =
+            qizheng::app::
+                make_western_rise_set_view_model(
+                    provider, start, end, location,
+                    rise_options);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        const auto time_text = [](double jd_tdb) {
+            const auto ut1 =
+                qizheng::ut1_jd_from_tdb(jd_tdb);
+            if (!ut1) {
+                return std::string{};
+            }
+            const auto civil =
+                qizheng::civil_from_ut1_jd(*ut1);
+            if (!civil) {
+                return std::string{};
+            }
+            return qizheng::app::format_civil_time(*civil);
+        };
+        const auto kind_text =
+            [](qizheng::western::RiseSetEventKind kind)
+            -> std::string_view {
+            switch (kind) {
+                case qizheng::western::RiseSetEventKind::Rise:
+                    return "升起";
+                case qizheng::western::RiseSetEventKind::Set:
+                    return "落下";
+                case qizheng::western::
+                    RiseSetEventKind::UpperTransit:
+                    return "上中天";
+                case qizheng::western::
+                    RiseSetEventKind::LowerTransit:
+                    return "下中天";
+            }
+            return {};
+        };
+        if (!view || view->events.empty()) {
+            std::fprintf(stderr, "rise set view: %s\n",
+                         !view ? view.error().c_str()
+                               : "empty events");
+            ++failures;
+        } else {
+            const auto body_text =
+                [&](qizheng::Body body) {
+                    for (const auto& row :
+                         western_view->bodies) {
+                        if (row.body == body) {
+                            return row.name;
+                        }
+                    }
+                    return std::string{};
+                };
+            std::vector<std::string> expected_events;
+            for (const auto body :
+                 qizheng::western::kBodyOrder) {
+                const auto set =
+                    qizheng::western::rise_set_events(
+                        provider, body, start, end,
+                        location, rise_options);
+                if (!set) {
+                    std::fprintf(
+                        stderr, "rise set domain: %s\n",
+                        set.error().c_str());
+                    ++failures;
+                    continue;
+                }
+                const std::string name =
+                    body_text(body);
+                for (const auto& event :
+                     set->events) {
+                    expected_events.push_back(
+                        name + " " +
+                        std::string{kind_text(
+                            event.kind)} +
+                        " " + time_text(event.jd_tdb) +
+                        " UT1");
+                }
+            }
+            if (view->events != expected_events) {
+                std::puts("rise set events mismatch");
+                ++failures;
+            }
+            const std::string expected_summary =
+                "地点 纬度 " +
+                fixed3(location.latitude_deg) +
+                "° 经度 " +
+                fixed3(location.longitude_deg) +
+                "° · 窗口 " + time_text(start) + "–" +
+                time_text(end) + " UT1 · " +
+                std::to_string(
+                    qizheng::western::kBodyOrder.size()) +
+                " 星体 · " +
+                std::to_string(
+                    expected_events.size()) +
+                " 条升落中天事件";
+            if (view->summary != expected_summary) {
+                std::puts("rise set summary mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected_events.size();
+                 ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected_events[index];
+            }
+            if (view->events_text != expected_text) {
+                std::puts("rise set join mismatch");
+                ++failures;
+            }
+        }
+        if (qizheng::app::
+                make_western_rise_set_view_model(
+                    provider, start, start, location,
+                    rise_options)) {
+            std::puts(
+                "rise set view accepted empty range");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

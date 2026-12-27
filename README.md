@@ -104,7 +104,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 应用相位格局视图模型与只读 LAP 语义状态（不改变视觉）、
 > 太阳出没与行星时领域 API（位于星历目标，未接入盘面；应用太阳出没与 24 行星时视图及只读 LAP 语义状态见 ADR-0336）、
 > 月相时刻领域 API（未接入盘面；应用视图与只读 LAP 语义状态见 ADR-0337）、
-> 星体升落与中天领域 API（位于星历目标，未接入盘面）、
+> 星体升落与中天领域 API（位于星历目标，未接入盘面；应用视图与只读 LAP 语义状态见 ADR-0338）、
 > 重置盘领域 API（未接入盘面）、
 > 戴维森时空盘领域 API（位于星历目标，未接入盘面）、
 > 马盘领域 API（位于星历目标，未接入盘面）、
@@ -219,6 +219,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 应用 ACG 本地成角时间窗视图与 LAP 语义状态：新增 `WesternAcgTimingViewModel` 与 `make_western_acg_timing_view_model(provider, location, start_jd_tdb, end_jd_tdb, options)`，以默认 `AstrocartographyTimingOptions`（`orb_deg=1.0`、`scan_step_days=0.02`）调用 `astrocartography_time_windows`，生成 `summary`（如 `地点 纬度 0.000° 经度 0.000° · 窗口 2025-11-20 11:58:51–2025-11-21 11:58:51 UT1 · 容许度 1.000° · 扫描步长 0.020 天 · 39 条`）与窗口文本（`太阳 下降 精确 2025-11-20 17:45:44 UT1 窗口 2025-11-20 17:41:29–2025-11-20 17:49:59 UT1`），时间经 `ut1_jd_from_tdb`/`civil_from_ut1_jd` 转为 UT1 民用时；`WesternViewModel` 追加可选 `acg_timing`，主程序在本命视图初始与每次重建后以本命地点、本命时刻前后 0.5 天（1 天窗口）填充；LAP 新增只读 `state.acg_timing`/`state.acg_timing_windows`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖 1 天窗口逐条/汇总与空区间错误；真实 LAP 读取 39 条时间窗；见 [ADR-0335](docs/adr/0335-app-acg-timing-view-lap-state.md)；
 - [x] 应用太阳出没与 24 行星时视图及 LAP 语义状态：新增 `WesternPlanetaryHoursViewModel` 与 `make_western_planetary_hours_view_model(provider, target_jd_tdb, location, options)`，以默认 `SolarTimesOptions`（日出/日落高度 -0.8333°）调用 `solar_day_times`，按日出时刻 UT1 民用日期确定星期（未接入时区/DST）后调用 `planetary_hours`，生成摘要（地点、日出/日落/下一次日出/上中天 UT1、星期与日主、当前行星时）与 24 条行星时文本；`WesternViewModel` 追加可选 `planetary_hours`，主程序在本命视图初始与每次重建后以本命 TDB/地点填充；LAP 新增只读 `state.planetary_hours`/`state.planetary_hours_list`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖摘要/24 条文本与极区错误；真实 LAP 读取 24 条行星时；见 [ADR-0336](docs/adr/0336-app-planetary-hours-view-lap-state.md)；
 - [x] 应用月相时刻视图与 LAP 语义状态：新增 `WesternLunarPhaseViewModel` 与 `make_western_lunar_phase_view_model(provider, start_jd_tdb, end_jd_tdb)`，调用 `lunar_phase_times` 并将每个 TDB 时刻经 `ut1_jd_from_tdb`/`civil_from_ut1_jd` 转为 UT1 民用时文本；`summary` 如 `窗口 2025-11-05 23:58:51–2025-12-05 23:58:51 UT1 · 4 条月相时刻`，`phases` 如 `下弦 2025-11-12 05:28:09 UT1` 等；`WesternViewModel` 追加可选 `lunar_phases`，主程序在本命视图初始与每次重建后以本命时刻前后各 15 天（30 天窗口）填充；LAP 新增只读 `state.lunar_phases`/`state.lunar_phases_list`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖 30 天窗口逐条/汇总与空区间错误；真实 LAP 读取 4 条月相时刻；见 [ADR-0337](docs/adr/0337-app-lunar-phase-view-lap-state.md)；
+- [x] 应用星体升落与中天视图及 LAP 语义状态：新增 `WesternRiseSetViewModel` 与 `make_western_rise_set_view_model(provider, start_jd_tdb, end_jd_tdb, location, options)`，对 `kBodyOrder` 十曜逐个调用 `rise_set_events`（默认 `RiseSetOptions{}`，按星体采用公开阈值），事件名映射为升起/落下/上中天/下中天，时间经 `ut1_jd_from_tdb`/`civil_from_ut1_jd` 转为 UT1 民用时文本；`summary` 如 `地点 纬度 0.000° 经度 0.000° · 窗口 2025-11-20 11:58:51–2025-11-21 11:58:51 UT1 · 10 星体 · 39 条升落中天事件`，`events` 如首条 `太阳 落下 2025-11-20 17:49:17 UT1`；`WesternViewModel` 追加可选 `rise_set`，主程序在本命视图初始与每次重建后以本命时刻前后各 0.5 天（1 天窗口）填充；LAP 新增只读 `state.rise_set`/`state.rise_set_list`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖 1 天窗口逐条/汇总与空区间错误；真实 LAP 读取 39 条升落事件；见 [ADR-0338](docs/adr/0338-app-rise-set-view-lap-state.md)；
 - [x] 十二宫过宫、命宫与命度（量天尺；星案抽样回归）；
 - [x] 十二人事宫宫名与由命宫起十二宫（`House` / `house_of` /
   `branch_of_house`）；
@@ -1385,6 +1386,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0335](docs/adr/0335-app-acg-timing-view-lap-state.md)：应用 ACG 本地成角时间窗视图与只读 LAP 语义状态
 - [ADR-0336](docs/adr/0336-app-planetary-hours-view-lap-state.md)：应用太阳出没与 24 行星时视图及只读 LAP 语义状态
 - [ADR-0337](docs/adr/0337-app-lunar-phase-view-lap-state.md)：应用月相时刻视图与只读 LAP 语义状态
+- [ADR-0338](docs/adr/0338-app-rise-set-view-lap-state.md)：应用星体升落与中天视图及只读 LAP 语义状态
 - [ADR-0311](docs/adr/0311-app-tertiary-progression-view-lap-state.md)：三限推运 T I 接入应用视图模型与 LAP 语义状态
 - [ADR-0297](docs/adr/0297-western-aspect-patterns-with-lunar-points.md)：西洋相位格局的月球虚点参与
 - [ADR-0171](docs/adr/0171-western-aspect-patterns.md)：西洋相位格局基础

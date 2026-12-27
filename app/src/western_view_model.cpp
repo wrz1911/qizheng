@@ -2665,4 +2665,94 @@ make_western_lunar_phase_view_model(
     return view;
 }
 
+std::expected<WesternRiseSetViewModel, std::string>
+make_western_rise_set_view_model(
+    const EphemerisProvider& provider,
+    double start_jd_tdb,
+    double end_jd_tdb,
+    const GeoLocation& location,
+    const western::RiseSetOptions& options) {
+    const auto time_text =
+        [](double jd_tdb)
+        -> std::expected<std::string, std::string> {
+        const auto ut1 = ut1_jd_from_tdb(jd_tdb);
+        if (!ut1) {
+            return std::unexpected(ut1.error());
+        }
+        const auto civil = civil_from_ut1_jd(*ut1);
+        if (!civil) {
+            return std::unexpected(civil.error());
+        }
+        return format_civil_time(*civil);
+    };
+    const auto kind_text =
+        [](western::RiseSetEventKind kind) -> std::string_view {
+        switch (kind) {
+            case western::RiseSetEventKind::Rise:
+                return "升起";
+            case western::RiseSetEventKind::Set:
+                return "落下";
+            case western::RiseSetEventKind::UpperTransit:
+                return "上中天";
+            case western::RiseSetEventKind::LowerTransit:
+                return "下中天";
+        }
+        return {};
+    };
+    const auto start_text = time_text(start_jd_tdb);
+    if (!start_text) {
+        return std::unexpected(
+            "rise set view: " + start_text.error());
+    }
+    const auto end_text = time_text(end_jd_tdb);
+    if (!end_text) {
+        return std::unexpected(
+            "rise set view: " + end_text.error());
+    }
+    WesternRiseSetViewModel view;
+    for (std::size_t index = 0;
+         index < western::kBodyOrder.size(); ++index) {
+        const auto body = western::kBodyOrder[index];
+        const auto set = western::rise_set_events(
+            provider, body, start_jd_tdb, end_jd_tdb,
+            location, options);
+        if (!set) {
+            return std::unexpected(
+                "rise set view: " +
+                std::string{kBodyNames[index]} + ": " +
+                set.error());
+        }
+        for (const auto& event : set->events) {
+            const auto time = time_text(event.jd_tdb);
+            if (!time) {
+                return std::unexpected(
+                    "rise set view: " +
+                    std::string{kBodyNames[index]} + ": " +
+                    time.error());
+            }
+            std::string text{kBodyNames[index]};
+            text += ' ';
+            text += kind_text(event.kind);
+            text += " " + *time + " UT1";
+            view.events.push_back(std::move(text));
+        }
+    }
+    view.summary =
+        "地点 纬度 " + fixed(location.latitude_deg, 3) +
+        "° 经度 " + fixed(location.longitude_deg, 3) +
+        "° · 窗口 " + *start_text + "–" + *end_text +
+        " UT1 · " +
+        std::to_string(western::kBodyOrder.size()) +
+        " 星体 · " + std::to_string(view.events.size()) +
+        " 条升落中天事件";
+    for (std::size_t index = 0;
+         index < view.events.size(); ++index) {
+        if (index != 0) {
+            view.events_text += " · ";
+        }
+        view.events_text += view.events[index];
+    }
+    return view;
+}
+
 }  // namespace qizheng::app

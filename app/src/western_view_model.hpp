@@ -250,6 +250,19 @@ struct WesternLunarPhaseViewModel {
     std::string phases_text;
 };
 
+/// 应用星体升落与中天语义视图。
+///
+/// `summary` 含地点、UT1 窗口、星体数与事件条数，如
+/// `地点 纬度 0.000° 经度 0.000° · 窗口 2025-11-20 11:58:51–2025-11-21 11:58:51 UT1 · 10 星体 · 39 条升落中天事件`；
+/// `events` 按 `kBodyOrder` 与各星体领域事件顺序保存每条
+/// `太阳 落下 2025-11-20 17:49:17 UT1`（星体名、事件名与 UT1 时刻）；
+/// `events_text` 以 ` · ` 连接。
+struct WesternRiseSetViewModel {
+    std::string summary;
+    std::vector<std::string> events;
+    std::string events_text;
+};
+
 /// 应用法达语义视图：目标时刻所在的法达主/子周期与主周期表。
 ///
 /// `summary` 形如“目标 0.000 岁 · 昼生 · 主周期 太阳 0.000–10.000 岁 ·
@@ -515,6 +528,8 @@ struct WesternViewModel {
     std::optional<WesternPlanetaryHoursViewModel> planetary_hours;
     /// 月相时刻语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternLunarPhaseViewModel> lunar_phases;
+    /// 星体升落与中天语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternRiseSetViewModel> rise_set;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -704,6 +719,25 @@ make_western_lunar_phase_view_model(
     const EphemerisProvider& provider,
     double start_jd_tdb,
     double end_jd_tdb);
+
+/// 由星历 provider、TDB 起止时刻与地点构建星体升落与中天语义视图。
+///
+/// 对 `kBodyOrder` 十曜逐个调用 `rise_set_events(provider, body,
+/// start_jd_tdb, end_jd_tdb, location, options)`（太阳、月球与水星至冥王星，
+/// 不含地球），并将每个事件的 TDB 时刻经 `ut1_jd_from_tdb`/
+/// `civil_from_ut1_jd` 转为 UT1 民用时文本；`options` 默认
+/// `RiseSetOptions{}`（按星体采用公开阈值：太阳 -0.8333°、月球含地平视差、
+/// 其他星体 -0.5667°）。窗口长度须为正且不超过 32 天；某星体计算或时间
+/// 换算失败时返回带 `rise set view` 上下文的错误，不静默跳过。需要
+/// `qizheng_ephemeris`；不修改领域对象、不改变界面视觉或既有视图字段；
+/// 不含固定恒星升落/偕日、时区/DST、地形/折射或页面。
+[[nodiscard]] std::expected<WesternRiseSetViewModel, std::string>
+make_western_rise_set_view_model(
+    const EphemerisProvider& provider,
+    double start_jd_tdb,
+    double end_jd_tdb,
+    const GeoLocation& location,
+    const western::RiseSetOptions& options = {});
 
 /// 由已建本命盘与目标时刻构建法达语义视图。
 ///

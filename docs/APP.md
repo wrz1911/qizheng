@@ -1756,6 +1756,17 @@ start_jd_tdb, end_jd_tdb)` 求区间内新月/上弦/满月/下弦，经
 主程序在本命视图初始构建与每次重建后以本命时刻前后各 15 天（30 天
 窗口）填充 `WesternViewModel::lunar_phases`，只供只读 LAP 语义状态与
 测试使用，不改变页面、盘种或布局；不含月相照度、食相、月升落或页面；
+`make_western_rise_set_view_model` 对 `kBodyOrder` 十曜逐个调用
+`rise_set_events(provider, body, start_jd_tdb, end_jd_tdb, location,
+options)`（默认 `RiseSetOptions{}`，按星体采用公开阈值），时间经
+`ut1_jd_from_tdb`/`civil_from_ut1_jd` 转为 UT1 民用时文本；`summary`
+如 `地点 纬度 0.000° 经度 0.000° · 窗口 2025-11-20 11:58:51–2025-11-21
+11:58:51 UT1 · 10 星体 · 39 条升落中天事件`，`events` 为 39 条（如
+`太阳 落下 2025-11-20 17:49:17 UT1`），事件名为升起/落下/上中天/下中天，
+`events_text` 以 ` · ` 连接；主程序在本命视图初始构建与每次重建后以
+本命时刻前后各 0.5 天（1 天窗口）与本命地点填充
+`WesternViewModel::rise_set`，只供只读 LAP 语义状态与测试使用，不改变
+页面、盘种或布局；不含固定恒星升落/偕日、时区/DST、地形/折射或页面；
 `make_western_firdaria_view_model` 以默认 `FirdariaOptions` 调用
 `firdaria_periods` 与 `firdaria_at`，生成目标时刻所在法达主/子周期摘要
 （目标年龄、昼夜、主周期与子周期区间；开启更高层级时追加第三层/第四层）
@@ -2062,6 +2073,11 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   拼装一致；`start == end` 返回错误；真实 LAP 读取 `state.lunar_phases`
   （4 条，窗口 2025-11-05 23:58:51–2025-12-05 23:58:51 UT1）与
   `state.lunar_phases_list`（下弦/新月/上弦/满月四条）；
+- 同一测试以桩 provider 核对星体升落与中天视图：本命前后各 0.5 天的
+  1 天窗口与覆盖阈值 `rise_altitude_deg=-0.5667` 独立调用
+  `rise_set_events`，核对 `summary`、逐条事件文本与 `events_text`；
+  `start == end` 返回错误；真实 LAP 读取 `state.rise_set`（10 星体、
+  39 条）与 `state.rise_set_list`（首条 `太阳 落下 2025-11-20 17:49:17 UT1`）；
 - 同一测试核对法达应用视图：出生时刻（年龄 0）的昼夜/主周期/子周期与
   领域 `firdaria_at` 一致、`summary` 前缀与 `periods` 逐项独立拼装一致
   （9 个主周期）；1 岁目标的年龄/周期与摘要、71 岁目标落在北交点主周期

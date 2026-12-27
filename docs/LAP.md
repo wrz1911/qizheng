@@ -259,6 +259,8 @@ host 的 grant 提供：
 | `state.planetary_hours_list` | 24 行星时（`第01时 昼 木星 …–… UT1`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.lunar_phases` | 月相时刻摘要（`窗口 UT1 起–止 UT1 · N 条月相时刻`）；视图不可用时为空 |
 | `state.lunar_phases_list` | 月相时刻列表（`新月/上弦/满月/下弦 UT1 时刻`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.rise_set` | 星体升落与中天摘要（地点、UT1 窗口、星体数与事件条数）；视图不可用时为空 |
+| `state.rise_set_list` | 星体升落与中天事件（`星体 升起/落下/上中天/下中天 UT1 时刻`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.firdaria` | 法达当前周期（目标年龄、昼夜、主周期与子周期区间；更高层级时追加第三层/第四层）；视图不可用时为空 |
 | `state.firdaria_periods` | 法达主周期表（9 个主周期“统治者 起–止 岁”，以 ` · ` 连接）；视图不可用时为空 |
 | `state.profection` | 小限当前年度/月度/日度/时度摘要（目标年龄与四层“第N宫 星座 守护星”）；视图不可用时为空 |
@@ -460,6 +462,17 @@ end_jd_tdb)`，时间经 `ut1_jd_from_tdb`/`civil_from_ut1_jd` 转为 UT1
 `state.lunar_phases_list` 为 4 条（`下弦 2025-11-12 05:28:09 UT1 · 新月
 2025-11-20 06:47:16 UT1 · 上弦 2025-11-28 06:58:48 UT1 · 满月 2025-12-04
 23:14:05 UT1`）。只读；本命视图缺失或计算失败时为空；不改变页面、盘种
+或视觉。
+
+`state.rise_set` 对应应用星体升落与中天语义视图：以本命时刻前后各 0.5
+天（1 天窗口）对 `kBodyOrder` 十曜逐个调用
+`rise_set_events(provider, body, start_jd_tdb, end_jd_tdb, location,
+options)`（默认 `RiseSetOptions{}`，按星体采用公开阈值），时间经
+`ut1_jd_from_tdb`/`civil_from_ut1_jd` 转为 UT1 民用时文本。摘要如
+`地点 纬度 0.000° 经度 0.000° · 窗口 2025-11-20 11:58:51–2025-11-21
+11:58:51 UT1 · 10 星体 · 39 条升落中天事件`；`state.rise_set_list` 为
+39 条（首条 `太阳 落下 2025-11-20 17:49:17 UT1`，事件名为升起/落下/
+上中天/下中天）。只读；本命视图缺失或计算失败时为空；不改变页面、盘种
 或视觉。
 
 `state.firdaria` 对应应用法达语义视图，由默认 `FirdariaOptions`
