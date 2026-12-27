@@ -3047,6 +3047,44 @@ make_western_lunar_point_view_model(
     return view;
 }
 
+std::expected<WesternAuxiliaryPointViewModel, std::string>
+make_western_auxiliary_point_view_model(
+    const western::Chart& chart) {
+    const auto set = western::auxiliary_points(chart);
+    if (!set) {
+        return std::unexpected(
+            "auxiliary points view: " + set.error());
+    }
+    WesternAuxiliaryPointViewModel view;
+    view.points.reserve(set->positions.size());
+    for (const auto& position : set->positions) {
+        std::string text{
+            western::auxiliary_point_name(position.kind)};
+        text += ' ';
+        text += sign_degree_text(position.longitude_deg);
+        text += ' ' +
+                std::to_string(
+                    static_cast<unsigned>(position.house)) +
+                "宫";
+        view.points.push_back(std::move(text));
+    }
+    view.summary =
+        "4 个辅助点 · 地方视恒星时 " +
+        fixed(set->local_sidereal_deg, 3) +
+        "° · 真黄赤交角 " +
+        fixed(set->true_obliquity_deg, 3) +
+        "° · 纬度 " +
+        fixed(set->latitude_deg, 3) + "°";
+    for (std::size_t index = 0;
+         index < view.points.size(); ++index) {
+        if (index != 0) {
+            view.points_text += " · ";
+        }
+        view.points_text += view.points[index];
+    }
+    return view;
+}
+
 std::expected<WesternPlanetaryHoursViewModel, std::string>
 make_western_planetary_hours_view_model(
     const EphemerisProvider& provider,

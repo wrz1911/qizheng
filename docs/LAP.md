@@ -276,6 +276,8 @@ host 的 grant 提供：
 | `state.gauquelin_sectors` | 高奎林扇区计数（`扇区 N X 颗`，36 条以 ` · ` 连接）；视图不可用时为空 |
 | `state.lunar_points` | 交点与莉莉丝摘要（`6 个日月虚点 · 真交点/平交点`）；视图不可用时为空 |
 | `state.lunar_points_list` | 6 个日月虚点（`虚点名 星座 度数 落宫 顺逆 速度`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.auxiliary_points` | 辅助点摘要（`4 个辅助点 · 地方视恒星时 …° · 真黄赤交角 …° · 纬度 …°`）；视图不可用时为空 |
+| `state.auxiliary_points_list` | 4 个辅助点（`宿命点/反宿命点/东升点/西降点 星座 度数 落宫`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.planetary_hours` | 太阳出没与行星时摘要（地点、日出/日落/下一次日出/上中天 UT1、星期与日主、当前行星时）；视图不可用时为空 |
 | `state.planetary_hours_list` | 24 行星时（`第01时 昼 木星 …–… UT1`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.lunar_phases` | 月相时刻摘要（`窗口 UT1 起–止 UT1 · N 条月相时刻`）；视图不可用时为空 |
@@ -556,6 +558,14 @@ node_model)`（默认 `NodeModel::TrueNode`），生成 6 个日月虚点的名�
 `state.lunar_points_list` 为 6 条（首条 `北交点 双鱼 15°16′ 7宫 逆
 0.24°/日`）。只读；本命视图缺失或计算失败时为空；不改变页面、盘种或
 视觉。
+
+`state.auxiliary_points` 对应应用辅助点语义视图：调用
+`auxiliary_points(chart)` 生成宿命点、反宿命点、东升点、西降点的名称、
+星座/度数与落宫文本。摘要如 `4 个辅助点 · 地方视恒星时 60.250° ·
+真黄赤交角 23.438° · 纬度 0.000°`；`state.auxiliary_points_list` 为 4 条
+（`宿命点 白羊 0°00′ 7宫 · 反宿命点 天秤 0°00′ 1宫 · 东升点 狮子 28°04′
+1宫 · 西降点 水瓶 28°04′ 7宫`）。只读；本命视图缺失或计算失败时为空；
+不改变页面、盘种或视觉。
 
 `state.planetary_hours` 对应应用太阳出没与 24 行星时语义视图：以默认
 `SolarTimesOptions`（日出/日落高度 -0.8333°）调用 `solar_day_times`，

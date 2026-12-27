@@ -1835,6 +1835,14 @@ node_model)`（默认 `NodeModel::TrueNode`），生成 6 个日月虚点（北�
 `北交点 双鱼 15°16′ 7宫 逆 0.24°/日`；主程序在本命视图初始构建与
 每次重建后写入 `WesternViewModel::lunar_points`，只供只读 LAP 语义状态
 与测试使用，不改变页面、盘种或布局；不含相位、其他虚点或页面；
+`make_western_auxiliary_point_view_model` 调用
+`auxiliary_points(chart)`，生成宿命点、反宿命点、东升点、西降点 4 个
+辅助点的中文名、星座/度数与落宫文本；`summary` 如 `4 个辅助点 · 地方
+视恒星时 60.250° · 真黄赤交角 23.438° · 纬度 0.000°`，`points` 如
+`宿命点 白羊 0°00′ 7宫`；主程序在本命视图初始构建与每次重建后写入
+`WesternViewModel::auxiliary_points`，只供只读 LAP 语义状态与测试使用，
+不改变页面、盘种或布局；不含真莉莉丝、近地点、其他小行星、相位或
+页面；
 `make_western_planetary_hours_view_model` 以默认 `SolarTimesOptions`
 （日出/日落高度 -0.8333°）先调用 `solar_day_times`，并按日出时刻的
 UT1 民用日期确定星期（未接入时区/DST），再调用
@@ -2222,6 +2230,10 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   `jd_tdb` 返回错误；真实 LAP 读取 `state.lunar_points` 与
   `state.lunar_points_list`（6 条，首条 `北交点 双鱼 15°16′ 7宫 逆
   0.24°/日`）；
+- 同一测试以桩 provider 核对辅助点视图：独立调用 `auxiliary_points` 核对
+  `summary`（地方视恒星时/真黄赤交角/纬度）、4 条点文本与 `points_text`；
+  地点纬度 90° 返回错误；真实 LAP 读取 `state.auxiliary_points` 与
+  `state.auxiliary_points_list`（4 条，首条 `宿命点 白羊 0°00′ 7宫`）；
 - 同一测试以桩 provider 核对太阳出没与 24 行星时视图：独立调用
   `solar_day_times` 与 `planetary_hours`（星期取日出 UT1 日期）核对
   `summary`、24 条逐条文本与 `hours_text`；极区纬度 90° 返回错误；真实

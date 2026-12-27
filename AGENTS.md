@@ -1884,6 +1884,17 @@ ctest --test-dir build-app --output-on-failure
   布局、绘制或截图；app 测试覆盖 6 点文本/汇总与非有限 `jd_tdb` 错误；
   真实 LAP 读取 6 个虚点；见
   [ADR-0348](docs/adr/0348-app-lunar-point-view-lap-state.md)；
+- 已实现应用辅助点视图及 LAP 语义状态：新增
+  `WesternAuxiliaryPointViewModel` 与
+  `make_western_auxiliary_point_view_model(chart)`
+  （`app/src/western_view_model.hpp/.cpp`），调用
+  `auxiliary_points(chart)`，生成宿命点、反宿命点、东升点、西降点 4 个
+  辅助点的中文名、星座/度数与落宫文本；`WesternViewModel` 追加可选
+  `auxiliary_points`，主程序在本命视图初始与每次重建后填充；LAP 新增
+  只读 `state.auxiliary_points` 与 `state.auxiliary_points_list`；不改变
+  页面、盘种、布局、绘制或截图；app 测试覆盖 4 点文本/汇总与地点纬度
+  90° 错误；真实 LAP 读取 4 个辅助点；见
+  [ADR-0349](docs/adr/0349-app-auxiliary-point-view-lap-state.md)；
 - 已实现西洋小限（Profections）领域：新增 `ProfectionRuler`、
   `ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、
   `ProfectionResult`、`profection_at` 与 `profection_ruler_name`；
@@ -3052,7 +3063,8 @@ ctest --test-dir build-app --output-on-failure
   只读 LAP 语义状态由 ADR-0348 接入，不改变视觉；独立 API 可按调用方
   给定宫头计算落宫；六月球虚点已由 ADR-0316 作为主限方向点接入）；
   宿命点、反宿命点、东升点与西降点已新增独立 API
-  （ADR-0215），同样尚未接入 `Chart`、相位、盘面或 LAP；凯龙与小行星
+  （ADR-0215），应用辅助点视图与只读 LAP 语义状态由 ADR-0349 接入
+  （不改变视觉），同样尚未接入 `Chart`、相位或盘面；凯龙与小行星
   等仍未实现；
 - 西洋独立中点表已新增独立 API（ADR-0160）：十曜、上升、中天共 66 对，
   返回较短弧中点与对点、星座/落宫；尚未接入 `Chart`、相位、盘面或
@@ -3447,6 +3459,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用辅助点视图及 LAP 语义状态（2026-12-27，已实现）**：
+  缺口“星体与点”节的辅助点（宿命点、反宿命点、东升点、西降点，领域
+  API 由 ADR-0215 提供）仍无直接应用视图或 LAP（此前仅作为主限方向点
+  接入）。本轮沿用既有做法只做语义接入：新增
+  `WesternAuxiliaryPointViewModel` 与
+  `make_western_auxiliary_point_view_model(chart)`，调用
+  `auxiliary_points(chart)`，生成 4 个辅助点的中文名、星座/度数与落宫
+  文本；`WesternViewModel` 追加可选 `auxiliary_points`，`main.cpp` 在本命
+  视图初始与每次重建后填充；LAP 新增只读 `state.auxiliary_points` 与
+  `state.auxiliary_points_list`；不改页面、盘种或布局。验证：app 测试
+  以桩 provider 独立调用 `auxiliary_points`，核对 `summary`（地方视
+  恒星时/真黄赤交角/纬度）、4 条点文本与 `points_text`、地点纬度 90°
+  错误；真实 LAP 读取 `state.auxiliary_points`（`4 个辅助点 · 地方视
+  恒星时 60.250° · 真黄赤交角 23.438° · 纬度 0.000°`）与
+  `state.auxiliary_points_list`（`宿命点 白羊 0°00′ 7宫 · 反宿命点 天秤
+  0°00′ 1宫 · 东升点 狮子 28°04′ 1宫 · 西降点 水瓶 28°04′ 7宫`），启动
+  到读取约 3.27 秒。见
+  [ADR-0349](docs/adr/0349-app-auxiliary-point-view-lap-state.md)。
 - **应用西洋交点与平/真莉莉丝视图及 LAP 语义状态（2026-12-27，已实现）**：
   缺口“星体与点”节的西洋交点与平/真莉莉丝（领域 API 由 ADR-0158/
   ADR-0220 提供）仍无应用视图或 LAP。本轮沿用既有做法只做语义接入：

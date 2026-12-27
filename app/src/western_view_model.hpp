@@ -273,6 +273,19 @@ struct WesternLunarPointViewModel {
     std::string points_text;
 };
 
+/// 应用辅助点语义视图。
+///
+/// `summary` 含个数、地方视恒星时、真黄赤交角与纬度，如
+/// `4 个辅助点 · 地方视恒星时 60.250° · 真黄赤交角 23.438° · 纬度 0.000°`；
+/// `points` 按 `AuxiliaryPointKind` 顺序（宿命点、反宿命点、东升点、西降点）
+/// 保存每条 `宿命点 白羊 0°00′ 7宫`（点名、星座/度数与落宫）；`points_text`
+/// 以 ` · ` 连接。
+struct WesternAuxiliaryPointViewModel {
+    std::string summary;
+    std::vector<std::string> points;
+    std::string points_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -647,6 +660,8 @@ struct WesternViewModel {
     std::optional<WesternGauquelinViewModel> gauquelin;
     /// 交点与平/真莉莉丝语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternLunarPointViewModel> lunar_points;
+    /// 辅助点语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternAuxiliaryPointViewModel> auxiliary_points;
     /// 固定恒星视位置语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternFixedStarViewModel> fixed_stars;
     /// 固定恒星黄经相位语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
@@ -1004,6 +1019,17 @@ make_western_lunar_point_view_model(
     const western::Chart& chart,
     western::NodeModel node_model =
         western::NodeModel::TrueNode);
+
+/// 由已建本命盘构建辅助点语义视图。
+///
+/// 调用 `auxiliary_points(chart)`，生成 4 个辅助点（宿命点、反宿命点、
+/// 东升点、西降点）的名称、星座/度数、落宫文本，以及含地方视恒星时、
+/// 真黄赤交角与纬度的摘要；计算失败时返回带 `auxiliary points view`
+/// 上下文的错误。不依赖星历 provider、不修改 `Chart`、不改变界面视觉
+/// 或既有视图字段；不含真莉莉丝、近地点、其他小行星、相位或页面。
+[[nodiscard]] std::expected<WesternAuxiliaryPointViewModel, std::string>
+make_western_auxiliary_point_view_model(
+    const western::Chart& chart);
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///

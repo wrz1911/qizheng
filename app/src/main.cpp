@@ -2046,6 +2046,18 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->lunar_points
                               ->points_text
                         : std::string{}));
+    add_state("state.auxiliary_points", "辅助点",
+              store(views.western != nullptr &&
+                            views.western->auxiliary_points
+                        ? views.western->auxiliary_points
+                              ->summary
+                        : std::string{}));
+    add_state("state.auxiliary_points_list", "辅助点列表",
+              store(views.western != nullptr &&
+                            views.western->auxiliary_points
+                        ? views.western->auxiliary_points
+                              ->points_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -3410,6 +3422,17 @@ int main(int argc, char** argv) {
             western_result->lunar_points =
                 std::move(*lunar_points);
         }
+        const auto auxiliary_points =
+            qizheng::app::
+                make_western_auxiliary_point_view_model(
+                    western_result->chart);
+        if (!auxiliary_points) {
+            std::fprintf(stderr, "辅助点视图失败: %s\n",
+                         auxiliary_points.error().c_str());
+        } else {
+            western_result->auxiliary_points =
+                std::move(*auxiliary_points);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -4106,6 +4129,18 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->lunar_points =
                     std::move(*lunar_points);
+            }
+            const auto auxiliary_points =
+                qizheng::app::
+                    make_western_auxiliary_point_view_model(
+                        next_western_result->chart);
+            if (!auxiliary_points) {
+                std::fprintf(
+                    stderr, "辅助点视图失败: %s\n",
+                    auxiliary_points.error().c_str());
+            } else {
+                next_western_result->auxiliary_points =
+                    std::move(*auxiliary_points);
             }
             const auto fixed_stars =
                 qizheng::app::

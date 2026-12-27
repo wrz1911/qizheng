@@ -3691,6 +3691,115 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::auxiliary_points(chart);
+        const auto view =
+            qizheng::app::
+                make_western_auxiliary_point_view_model(
+                    chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        const auto sign_text = [](double longitude_deg) {
+            const auto position =
+                qizheng::western::zodiac_position(
+                    longitude_deg);
+            if (!position) {
+                return std::string{};
+            }
+            int total_minutes =
+                static_cast<int>(std::floor(
+                    position->degree_in_sign * 60.0 +
+                    1e-9));
+            total_minutes =
+                std::clamp(total_minutes, 0, 1799);
+            std::string text{
+                qizheng::western::zodiac_sign_name(
+                    position->sign)};
+            text += ' ';
+            text += std::to_string(total_minutes / 60);
+            text += "°";
+            const int minutes = total_minutes % 60;
+            if (minutes < 10) {
+                text += '0';
+            }
+            text += std::to_string(minutes);
+            text += "′";
+            return text;
+        };
+        if (!set || !view ||
+            set->positions.size() != 4 ||
+            view->points.size() != 4) {
+            std::fprintf(
+                stderr, "auxiliary points view: %s\n",
+                !view
+                    ? view.error().c_str()
+                    : (!set ? set.error().c_str()
+                            : "count mismatch"));
+            ++failures;
+        } else {
+            const std::string expected_summary =
+                "4 个辅助点 · 地方视恒星时 " +
+                fixed3(set->local_sidereal_deg) +
+                "° · 真黄赤交角 " +
+                fixed3(set->true_obliquity_deg) +
+                "° · 纬度 " +
+                fixed3(set->latitude_deg) + "°";
+            if (view->summary != expected_summary) {
+                std::puts(
+                    "auxiliary points summary mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < set->positions.size(); ++index) {
+                const auto& position =
+                    set->positions[index];
+                const std::string expected =
+                    std::string{
+                        qizheng::western::
+                            auxiliary_point_name(
+                                position.kind)} +
+                    " " +
+                    sign_text(position.longitude_deg) +
+                    " " +
+                    std::to_string(
+                        static_cast<unsigned>(
+                            position.house)) +
+                    "宫";
+                if (view->points[index] != expected) {
+                    std::fprintf(
+                        stderr,
+                        "auxiliary points text mismatch %zu\n",
+                        index);
+                    ++failures;
+                }
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected;
+            }
+            if (view->points_text != expected_text) {
+                std::puts(
+                    "auxiliary points join mismatch");
+                ++failures;
+            }
+        }
+        auto bad_chart = chart;
+        bad_chart.request.location.latitude_deg = 90.0;
+        if (qizheng::app::
+                make_western_auxiliary_point_view_model(
+                    bad_chart)) {
+            std::puts(
+                "auxiliary points view accepted invalid latitude");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);
