@@ -15260,6 +15260,345 @@ lunar_eclipse_contacts(const EphemerisProvider& provider,
     return contacts;
 }
 
+namespace {
+
+constexpr double kSolarEclipseEarthRadiusKm = 6378.137;
+constexpr double kSolarEclipseMoonRadiusKm = 1737.4;
+constexpr double kSolarEclipseSunRadiusKm = 695700.0;
+
+struct SolarEclipseGeometry {
+    double axis_distance_km = 0.0;
+    double gamma = 0.0;
+    double penumbral_radius_km = 0.0;
+    double umbral_radius_km = 0.0;
+    double separation_deg = 0.0;
+    double sun_radius_deg = 0.0;
+    double moon_radius_deg = 0.0;
+    SolarEclipseKind kind = SolarEclipseKind::None;
+};
+
+[[nodiscard]] std::expected<SolarEclipseGeometry, std::string>
+solar_eclipse_geometry(const EphemerisProvider& provider,
+                       double jd_tdb) {
+    if (!std::isfinite(jd_tdb)) {
+        return std::unexpected(
+            "solar eclipse requires a finite TDB Julian day");
+    }
+    const auto sun = provider.apparent_geocentric_ecliptic(
+        Body::Sun, jd_tdb);
+    if (!sun) {
+        return std::unexpected(
+            "solar eclipse Sun: " + sun.error());
+    }
+    const auto moon = provider.apparent_geocentric_ecliptic(
+        Body::Moon, jd_tdb);
+    if (!moon) {
+        return std::unexpected(
+            "solar eclipse Moon: " + moon.error());
+    }
+    const auto finite = [](const EclipticPosition& position) {
+        return std::isfinite(position.longitude_deg) &&
+               std::isfinite(position.latitude_deg) &&
+               std::isfinite(position.distance_km);
+    };
+    if (!finite(*sun) || !finite(*moon)) {
+        return std::unexpected(
+            "solar eclipse requires finite geocentric positions");
+    }
+    if (!(sun->distance_km > 0.0) ||
+        !(moon->distance_km > 0.0)) {
+        return std::unexpected(
+            "solar eclipse requires positive distances");
+    }
+    constexpr double kRadiansToDegrees = 180.0 / kPi;
+    constexpr double kDegreesToRadians = kPi / 180.0;
+    const auto position_vector =
+        [kDegreesToRadians](const EclipticPosition& position) {
+            const double longitude =
+                position.longitude_deg * kDegreesToRadians;
+            const double latitude =
+                position.latitude_deg * kDegreesToRadians;
+            return std::array<double, 3>{
+                position.distance_km * std::cos(latitude) *
+                    std::cos(longitude),
+                position.distance_km * std::cos(latitude) *
+                    std::sin(longitude),
+                position.distance_km * std::sin(latitude),
+            };
+        };
+    const auto dot = [](const std::array<double, 3>& left,
+                        const std::array<double, 3>& right) {
+        return left[0] * right[0] + left[1] * right[1] +
+               left[2] * right[2];
+    };
+    const auto norm = [&dot](const std::array<double, 3>& value) {
+        return std::sqrt(dot(value, value));
+    };
+    const auto subtract =
+        [](const std::array<double, 3>& left,
+           const std::array<double, 3>& right) {
+            return std::array<double, 3>{
+                left[0] - right[0], left[1] - right[1],
+                left[2] - right[2]};
+        };
+    const auto scale = [](const std::array<double, 3>& value,
+                          double factor) {
+        return std::array<double, 3>{
+            value[0] * factor, value[1] * factor,
+            value[2] * factor};
+    };
+    const auto sun_vector = position_vector(*sun);
+    const auto moon_vector = position_vector(*moon);
+    const auto sun_moon = subtract(moon_vector, sun_vector);
+    const double sun_moon_distance = norm(sun_moon);
+    if (!(sun_moon_distance > 0.0) ||
+        !std::isfinite(sun_moon_distance)) {
+        return std::unexpected(
+            "solar eclipse requires distinct Sun and Moon");
+    }
+    const auto axis = scale(sun_moon, 1.0 / sun_moon_distance);
+    const double moon_projection = dot(moon_vector, axis);
+    const auto perpendicular = subtract(
+        moon_vector, scale(axis, moon_projection));
+    const double axis_distance = norm(perpendicular);
+    const double plane_distance = -moon_projection;
+    const double penumbra_angle = std::asin(std::clamp(
+        (kSolarEclipseSunRadiusKm +
+         kSolarEclipseMoonRadiusKm) /
+            sun_moon_distance,
+        0.0, 1.0));
+    const double umbra_angle = std::asin(std::clamp(
+        (kSolarEclipseSunRadiusKm -
+         kSolarEclipseMoonRadiusKm) /
+            sun_moon_distance,
+        0.0, 1.0));
+    const double penumbral_radius =
+        kSolarEclipseMoonRadiusKm +
+        plane_distance * std::tan(penumbra_angle);
+    const double umbral_radius =
+        kSolarEclipseMoonRadiusKm -
+        plane_distance * std::tan(umbra_angle);
+    SolarEclipseKind kind = SolarEclipseKind::None;
+    if (axis_distance > kSolarEclipseEarthRadiusKm +
+                            penumbral_radius) {
+        kind = SolarEclipseKind::None;
+    } else if (axis_distance < kSolarEclipseEarthRadiusKm) {
+        const double half_chord = std::sqrt(std::max(
+            0.0,
+            kSolarEclipseEarthRadiusKm *
+                    kSolarEclipseEarthRadiusKm -
+                axis_distance * axis_distance));
+        const double near_radius =
+            umbral_radius +
+            half_chord * std::tan(umbra_angle);
+        const double far_radius =
+            umbral_radius -
+            half_chord * std::tan(umbra_angle);
+        if (near_radius > 0.0 && far_radius > 0.0) {
+            kind = SolarEclipseKind::Total;
+        } else if (near_radius < 0.0 && far_radius < 0.0) {
+            kind = SolarEclipseKind::Annular;
+        } else {
+            kind = SolarEclipseKind::Hybrid;
+        }
+    } else if (axis_distance - kSolarEclipseEarthRadiusKm <
+               std::abs(umbral_radius)) {
+        kind = umbral_radius > 0.0
+                   ? SolarEclipseKind::Total
+                   : SolarEclipseKind::Annular;
+    } else {
+        kind = SolarEclipseKind::Partial;
+    }
+    const double gamma_sign =
+        moon->latitude_deg > sun->latitude_deg
+            ? 1.0
+            : (moon->latitude_deg < sun->latitude_deg
+                   ? -1.0
+                   : 0.0);
+    const double cosine = std::clamp(
+        dot(sun_vector, moon_vector) /
+            (sun->distance_km * moon->distance_km),
+        -1.0, 1.0);
+    SolarEclipseGeometry geometry;
+    geometry.axis_distance_km = axis_distance;
+    geometry.gamma =
+        gamma_sign * axis_distance /
+        kSolarEclipseEarthRadiusKm;
+    geometry.penumbral_radius_km = penumbral_radius;
+    geometry.umbral_radius_km = umbral_radius;
+    geometry.separation_deg =
+        std::acos(cosine) * kRadiansToDegrees;
+    geometry.sun_radius_deg =
+        std::asin(std::clamp(
+            kSolarEclipseSunRadiusKm / sun->distance_km,
+            0.0, 1.0)) *
+        kRadiansToDegrees;
+    geometry.moon_radius_deg =
+        std::asin(std::clamp(
+            kSolarEclipseMoonRadiusKm / moon->distance_km,
+            0.0, 1.0)) *
+        kRadiansToDegrees;
+    geometry.kind = kind;
+    return geometry;
+}
+
+}  // namespace
+
+std::string_view solar_eclipse_name(
+    SolarEclipseKind kind) noexcept {
+    switch (kind) {
+    case SolarEclipseKind::None:
+        return "无日食";
+    case SolarEclipseKind::Partial:
+        return "日偏食";
+    case SolarEclipseKind::Annular:
+        return "日环食";
+    case SolarEclipseKind::Total:
+        return "日全食";
+    case SolarEclipseKind::Hybrid:
+        return "全环食";
+    }
+    return {};
+}
+
+std::expected<SolarEclipseState, std::string>
+solar_eclipse_state(const EphemerisProvider& provider,
+                    double jd_tdb) {
+    const auto geometry =
+        solar_eclipse_geometry(provider, jd_tdb);
+    if (!geometry) {
+        return std::unexpected(geometry.error());
+    }
+    return SolarEclipseState{
+        geometry->kind,
+        geometry->separation_deg,
+        geometry->sun_radius_deg,
+        geometry->moon_radius_deg,
+        geometry->gamma,
+        geometry->axis_distance_km,
+        geometry->umbral_radius_km,
+        geometry->penumbral_radius_km,
+    };
+}
+
+std::expected<std::vector<SolarEclipseEvent>, std::string>
+find_solar_eclipses(const EphemerisProvider& provider,
+                    double start_jd_tdb,
+                    double end_jd_tdb) {
+    const auto phases =
+        lunar_phase_times(provider, start_jd_tdb, end_jd_tdb);
+    if (!phases) {
+        return std::unexpected(
+            "solar eclipse search: " + phases.error());
+    }
+    const auto axis_distance_at = [&](double jd_tdb)
+        -> std::expected<double, std::string> {
+        const auto geometry =
+            solar_eclipse_geometry(provider, jd_tdb);
+        if (!geometry) {
+            return std::unexpected(geometry.error());
+        }
+        return geometry->axis_distance_km;
+    };
+    std::vector<SolarEclipseEvent> events;
+    constexpr double kHalfWindowDays = 1.0;
+    constexpr int kSamples = 40;
+    constexpr double kStepDays =
+        2.0 * kHalfWindowDays /
+        static_cast<double>(kSamples);
+    constexpr double kGoldenRatio = 0.6180339887498949;
+    for (const auto& phase : *phases) {
+        if (phase.kind != LunarPhaseKind::NewMoon) {
+            continue;
+        }
+        const double center = phase.jd_tdb;
+        double best_jd = center;
+        double best_distance =
+            std::numeric_limits<double>::infinity();
+        for (int index = 0; index <= kSamples; ++index) {
+            const double jd =
+                center - kHalfWindowDays +
+                kStepDays * static_cast<double>(index);
+            const auto distance = axis_distance_at(jd);
+            if (!distance) {
+                return std::unexpected(
+                    "solar eclipse search: " +
+                    distance.error());
+            }
+            if (*distance < best_distance) {
+                best_distance = *distance;
+                best_jd = jd;
+            }
+        }
+        double low = std::max(
+            center - kHalfWindowDays,
+            best_jd - kStepDays);
+        double high = std::min(
+            center + kHalfWindowDays,
+            best_jd + kStepDays);
+        double x1 = high - kGoldenRatio * (high - low);
+        double x2 = low + kGoldenRatio * (high - low);
+        auto f1 = axis_distance_at(x1);
+        if (!f1) {
+            return std::unexpected(
+                "solar eclipse search: " + f1.error());
+        }
+        auto f2 = axis_distance_at(x2);
+        if (!f2) {
+            return std::unexpected(
+                "solar eclipse search: " + f2.error());
+        }
+        for (int index = 0; index < 60; ++index) {
+            if (*f1 < *f2) {
+                high = x2;
+                x2 = x1;
+                f2 = f1;
+                x1 = high - kGoldenRatio * (high - low);
+                f1 = axis_distance_at(x1);
+                if (!f1) {
+                    return std::unexpected(
+                        "solar eclipse search: " +
+                        f1.error());
+                }
+            } else {
+                low = x1;
+                x1 = x2;
+                f1 = f2;
+                x2 = low + kGoldenRatio * (high - low);
+                f2 = axis_distance_at(x2);
+                if (!f2) {
+                    return std::unexpected(
+                        "solar eclipse search: " +
+                        f2.error());
+                }
+            }
+        }
+        const double maximum = 0.5 * (low + high);
+        const auto geometry =
+            solar_eclipse_geometry(provider, maximum);
+        if (!geometry) {
+            return std::unexpected(
+                "solar eclipse search: " + geometry.error());
+        }
+        if (geometry->kind == SolarEclipseKind::None) {
+            continue;
+        }
+        SolarEclipseEvent event;
+        event.kind = geometry->kind;
+        event.maximum_jd_tdb = maximum;
+        event.separation_deg = geometry->separation_deg;
+        event.sun_radius_deg = geometry->sun_radius_deg;
+        event.moon_radius_deg = geometry->moon_radius_deg;
+        event.gamma = geometry->gamma;
+        event.axis_distance_km = geometry->axis_distance_km;
+        event.umbral_radius_km = geometry->umbral_radius_km;
+        event.penumbral_radius_km =
+            geometry->penumbral_radius_km;
+        events.push_back(event);
+    }
+    return events;
+}
+
 std::expected<std::vector<LunarPhaseEvent>, std::string>
 lunar_phase_times(const EphemerisProvider& provider,
                   double start_jd_tdb,

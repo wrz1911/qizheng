@@ -3405,6 +3405,38 @@ second, rows, footer}`。每盘独立计算星体、宫位、上升/中天、盘
   [ADR-0414](adr/0414-app-lunar-eclipse-contacts-view-lap-state.md) 接入
   应用月食视图与只读 LAP（不改变视觉）。
 
+### 日食几何（Solar Eclipses）
+
+`western::solar_eclipse_state(provider, jd_tdb)` 与
+`western::find_solar_eclipses(provider, start_jd_tdb, end_jd_tdb)` 位于
+核心库，按球体影轴几何给出日食状态、类型与最大食：
+
+- 取 `provider.apparent_geocentric_ecliptic(Body::Sun/Moon, jd_tdb)`；
+  TDB、黄经、黄纬与距离须有限且距离为正；地球赤道半径 6378.137 km、
+  太阳半径 695700 km、月球平均半径 1737.4 km；
+- 影轴为过月球、背离太阳的直线（由日月位置向量确定）；
+  `axis_distance_km` 为地心到影轴的垂直距离，`gamma` 为带符号的
+  `axis_distance_km / 6378.137`（影轴过地心北侧、即月球黄纬高于太阳时
+  为正，与 NASA 目录同一口径）；
+- 地心到月影基本平面的轴向距离 s 处本影半径
+  `R_m − s tan f2`（负值为反本影）、半影半径 `R_m + s tan f1`，
+  `sin f1 = (R_s + R_m) / 日月距离`、`sin f2 = (R_s − R_m) / 日月距离`；
+- 类型：`d > R_e + 半影半径` 为无日食；`d < R_e` 时按影轴与地表两个
+  交点处本影半径符号判日全食（均正）、日环食（均负）或全环食（一正一
+  负）；`d ≥ R_e` 但本影/反本影擦过地球（`d − R_e < |本影半径|`）时为
+  日全食/日环食（非中心食），否则为日偏食；`solar_eclipse_name` 返回
+  “无日食”“日偏食”“日环食”“日全食”“全环食”，未知枚举为空；
+- `solar_eclipse_state` 返回给定时刻的 `SolarEclipseState`（类型、日月
+  角距、视半直径、gamma、影轴距、本影/半影半径）；
+  `find_solar_eclipses` 先调用 `lunar_phase_times` 取窗口内（含两端，
+  ≤400 天）的新月，再在每次新月 ±1 天内以 0.05 天步长粗扫 + 60 次
+  黄金分割细化地心到影轴距离的最小值作为最大食时刻，只返回非 None
+  事件并按时间升序；最大食可略越出请求窗口（仍在对应新月 ±1 天内）；
+- 只用日月视位置，不依赖地点、宫头、地球定向或 UT1/TT，因此位于
+  `qizheng_core`；不采用椭球地球、大气折射、月面地形、月缘修正、见食地、
+  局部食分/持续期、接触时刻或可见性；不含月食、时区/民用历、盘种、
+  界面或 LAP。见 [ADR-0417](adr/0417-western-solar-eclipse.md)。
+
 ### 星体升落与中天（Rise, Set, and Transits）
 
 `western::rise_set_events(provider, body, start_jd_tdb, end_jd_tdb,
@@ -4074,6 +4106,13 @@ const auto lunar_eclipses =
 const auto eclipse_contacts =
     *qizheng::western::lunar_eclipse_contacts(
         provider, lunar_eclipses.front().maximum_jd_tdb);
+
+// 日食几何：给定 TDB 时刻状态与窗口内最大食搜索（核心库）。
+const auto solar_eclipse =
+    *qizheng::western::solar_eclipse_state(provider, target_jd_tdb);
+const auto solar_eclipses =
+    *qizheng::western::find_solar_eclipses(provider, target_jd_tdb,
+                                           target_jd_tdb + 365.0);
 
 // 星体升落与中天（需 Qizheng::Ephemeris 目标）：按 UT1/TDB 窗口搜索；
 // 事件含升起、落下、上中天与下中天。
@@ -4800,6 +4839,16 @@ const qizheng::western::Chart marks_a =
     并与 NASA 目录对照（本实现无 Danjon 放大，食分约小 0.018）。
 - 月食几何实现位于核心库，桩测试在 `western_test`，真实盘在
   `chart_jpl_test`。
+- 日食几何（ADR-0417）：
+  - 桩盘核对全食（月球 360000 km）、环食（400000 km）、全环食
+    （373000 km）、偏食（月黄纬 1.1°）与无食（2.0°）的类型、gamma 符号、
+    日月角距、视半直径、影轴距与影锥半径，全部独立重算；搜索核对单事件、
+    多新月与无食新月；名称与错误路径；
+  - 真实 DE440s 核对 NASA 目录 8 次事件（2005-04-08 全环食、2023-10-14
+    环食、2024-04-08 全食、2025-03-29 偏食、2025-09-21 偏食、2026-02-17
+    环食、2026-08-12 全食、2027-08-02 全食）的类型、最大食时刻（容差
+    60 秒，实测偏差 < 1 秒）与 gamma（容差 0.001，与目录 4 位小数一致），
+    以及 2024-05 无食新月返回空。
 - 月食接触时刻（ADR-0413）：
   - 桩盘核对全食六接触顺序与 P1/U1/U2/U3/U4/P4 处接触条件
     （`d = ρ_p+ρ_m`、`ρ_u+ρ_m`、`ρ_u−ρ_m`，容差 1e-6°）；月偏食仅
@@ -5813,7 +5862,8 @@ const qizheng::western::Chart marks_a =
   270° 新月、上弦、满月、下弦搜索，位于 `qizheng_core`；尚未进入盘面
   或 LAP；本函数不含食相或民用历换算；月相照明由 ADR-0409 提供（应用
   视图与只读 LAP 语义状态见 ADR-0410）；月食几何由 ADR-0411 提供；
-  月食接触时刻由 ADR-0413 提供；升落见 ADR-0174；
+  月食接触时刻由 ADR-0413 提供；日食几何由 ADR-0417 提供；
+  升落见 ADR-0174；
 - 星体升落与中天已有独立领域 API（ADR-0174，位于
   `qizheng_ephemeris`）：太阳、月球与水星至冥王星的升起/落下/上中天/
   下中天；尚未进入盘面或 LAP；不包含恒星、时区/民用日划分、地形/

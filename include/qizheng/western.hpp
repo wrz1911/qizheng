@@ -5110,6 +5110,93 @@ struct LunarEclipseContacts {
 lunar_eclipse_contacts(const EphemerisProvider& provider,
                        double maximum_jd_tdb);
 
+/// 日食类型（NASA 公开分类）：无日食、日偏食、日环食、日全食、全环食。
+///
+/// 日偏食为只有半影扫过地球；日环食为月球较远、反本影扫过地球；日全食
+/// 为月球较近、本影扫过地球；全环食（混合日食）为本影与反本影在地球
+/// 不同区域都触及地表。
+enum class SolarEclipseKind : std::uint8_t {
+    None,
+    Partial,
+    Annular,
+    Total,
+    Hybrid,
+};
+
+/// 日食名称（无日食、日偏食、日环食、日全食、全环食）；未知枚举值为空。
+[[nodiscard]] std::string_view
+solar_eclipse_name(SolarEclipseKind kind) noexcept;
+
+/// 给定 TDB 时刻的日食几何状态（地心/影轴口径）。
+///
+/// 取 `provider.apparent_geocentric_ecliptic` 的日月地心视位置，按球体
+/// 模型（地球赤道半径 6378.137 km、太阳半径 695700 km、月球平均半径
+/// 1737.4 km）计算：
+/// - 影轴为过月球、背离太阳的直线（由日月位置向量确定）；
+///   `axis_distance_km` 为地心到影轴的垂直距离；`gamma` 为带符号的
+///   `axis_distance_km / 6378.137`，影轴过地心北侧为正（即月球黄纬高于
+///   太阳时），与 NASA 目录的 gamma 同一口径；
+/// - 地心到月影基本平面的轴向距离 s 处的本影/半影锥截面半径：
+///   本影 `R_m − s tan f2`（可为负，表示反本影）、半影
+///   `R_m + s tan f1`，其中 `sin f1 = (R_s + R_m) / 日月距离`、
+///   `sin f2 = (R_s − R_m) / 日月距离`；
+/// - 类型：半影不触地（`d > R_e + 半影半径`）为无日食；影轴穿地
+///   （`d < R_e`）时按影轴与地表两个交点处的本影半径符号判日全食、日环食
+///   或全环食（一正一负）；影轴不穿地但本影/反本影擦过地球时为日全食/
+///   日环食（非中心食），否则为日偏食；`separation_deg` 为日月地心视
+///   角距，`sun_radius_deg`/`moon_radius_deg` 为视半直径。
+/// 只用日月视位置；要求二者有限且距离为正。不依赖地点、地球定向、
+/// UT1/TT、大气折射或椭球地球，不采用月面地形、月缘修正、见食地、
+/// 局部食分/持续期、接触时刻或可见性；不含月食、盘种、界面或 LAP。
+struct SolarEclipseState {
+    SolarEclipseKind kind = SolarEclipseKind::None;
+    /// 日月地心视位置角距，度。
+    double separation_deg = 0.0;
+    /// 太阳视半直径，度。
+    double sun_radius_deg = 0.0;
+    /// 月球视半直径，度。
+    double moon_radius_deg = 0.0;
+    /// 带符号的影轴地心距 / 地球赤道半径（影轴过地心北侧为正）。
+    double gamma = 0.0;
+    /// 地心到影轴的垂直距离，km。
+    double axis_distance_km = 0.0;
+    /// 基本平面处本影半径，km（负值表示反本影）。
+    double umbral_radius_km = 0.0;
+    /// 基本平面处半影半径，km。
+    double penumbral_radius_km = 0.0;
+};
+
+/// 由 provider 求给定 TDB 时刻的日食几何状态。
+[[nodiscard]] std::expected<SolarEclipseState, std::string>
+solar_eclipse_state(const EphemerisProvider& provider, double jd_tdb);
+
+/// 一次日食事件（最大食时刻及该时刻的几何状态）。
+struct SolarEclipseEvent {
+    SolarEclipseKind kind = SolarEclipseKind::None;
+    /// 地心到影轴距离最小的 TDB 时刻（最大食）。
+    double maximum_jd_tdb = 0.0;
+    double separation_deg = 0.0;
+    double sun_radius_deg = 0.0;
+    double moon_radius_deg = 0.0;
+    double gamma = 0.0;
+    double axis_distance_km = 0.0;
+    double umbral_radius_km = 0.0;
+    double penumbral_radius_km = 0.0;
+};
+
+/// 在 `[start_jd_tdb, end_jd_tdb]` 内全窗口搜索日食。
+///
+/// 先调用 `lunar_phase_times` 取窗口内的新月（包含两端，窗口须为正且
+/// 不超过 400 天），再在每次新月 ±1 天内以 0.05 天步长粗扫并用 60 次
+/// 黄金分割细化地心到影轴距离的最小值，作为最大食时刻（NASA 口径：影轴
+/// 最接近地心的时刻）；只返回非 None 事件，按最大食时刻升序。最大食可
+/// 略越出请求窗口（仍在对应新月 ±1 天内）；窗口内无新月时返回空；时间/
+/// 窗口非法或 provider 失败返回带 `solar eclipse search` 上下文的错误。
+/// 不含见食地、局部食分、接触时刻、可见性或月食、盘种、界面或 LAP。
+[[nodiscard]] std::expected<std::vector<SolarEclipseEvent>, std::string>
+find_solar_eclipses(const EphemerisProvider& provider,
+                    double start_jd_tdb, double end_jd_tdb);
+
 /// 龙首盘（draconic chart）结果。
 ///
 /// `chart` 为按北交点黄经整体平移后的盘：十曜、上升、中天与十二宫头都

@@ -25436,6 +25436,119 @@ int main() {
     }
 
     {
+        using qizheng::western::SolarEclipseKind;
+
+        struct NasaSolarEclipse {
+            double maximum_jd_tdb = 0.0;
+            double gamma = 0.0;
+            SolarEclipseKind kind =
+                SolarEclipseKind::None;
+        };
+        constexpr std::array<NasaSolarEclipse, 8>
+            kCatalogs = {{
+                {2453469.35892361, -0.3473,
+                 SolarEclipseKind::Hybrid},
+                {2460232.25047454, 0.3753,
+                 SolarEclipseKind::Annular},
+                {2460409.26283565, 0.3431,
+                 SolarEclipseKind::Total},
+                {2460763.95041667, 1.0405,
+                 SolarEclipseKind::Partial},
+                {2460940.32157407, -1.0651,
+                 SolarEclipseKind::Partial},
+                {2461089.00909722, -0.9743,
+                 SolarEclipseKind::Annular},
+                {2461265.24104167, 0.8977,
+                 SolarEclipseKind::Total},
+                {2461619.92210648, 0.1421,
+                 SolarEclipseKind::Total},
+            }};
+        for (const auto& catalog : kCatalogs) {
+            const auto events =
+                qizheng::western::find_solar_eclipses(
+                    *ephemeris,
+                    catalog.maximum_jd_tdb - 5.0,
+                    catalog.maximum_jd_tdb + 5.0);
+            if (!events || events->size() != 1) {
+                std::fprintf(
+                    stderr,
+                    "solar eclipse JPL search at %.2f: "
+                    "%s\n",
+                    catalog.maximum_jd_tdb,
+                    !events
+                        ? events.error().c_str()
+                        : "count mismatch");
+                ++failures;
+                continue;
+            }
+            const auto& event = (*events)[0];
+            const bool time_and_gamma =
+                near(event.maximum_jd_tdb,
+                     catalog.maximum_jd_tdb,
+                     60.0 / 86400.0) &&
+                near(event.gamma, catalog.gamma,
+                     1e-3);
+            if (event.kind != catalog.kind ||
+                !time_and_gamma) {
+                std::fprintf(
+                    stderr,
+                    "solar eclipse JPL mismatch at "
+                    "%.2f: kind %d gamma %.4f "
+                    "time %.5f\n",
+                    catalog.maximum_jd_tdb,
+                    static_cast<int>(event.kind),
+                    event.gamma,
+                    event.maximum_jd_tdb);
+                ++failures;
+            }
+            const auto state =
+                qizheng::western::solar_eclipse_state(
+                    *ephemeris, event.maximum_jd_tdb);
+            if (!state ||
+                state->kind != event.kind ||
+                !near(state->gamma, event.gamma,
+                      1e-12) ||
+                !near(state->axis_distance_km,
+                      event.axis_distance_km,
+                      1e-9) ||
+                !near(state->separation_deg,
+                      event.separation_deg,
+                      1e-9) ||
+                !near(state->sun_radius_deg,
+                      event.sun_radius_deg,
+                      1e-9) ||
+                !near(state->moon_radius_deg,
+                      event.moon_radius_deg,
+                      1e-9) ||
+                !near(state->umbral_radius_km,
+                      event.umbral_radius_km,
+                      1e-9) ||
+                !near(state->penumbral_radius_km,
+                      event.penumbral_radius_km,
+                      1e-9)) {
+                std::puts(
+                    "solar eclipse JPL state mismatch");
+                ++failures;
+            }
+        }
+        {
+            const auto quiet =
+                qizheng::western::find_solar_eclipses(
+                    *ephemeris, 2460430.5, 2460450.5);
+            if (!quiet || !quiet->empty()) {
+                std::fprintf(
+                    stderr,
+                    "solar eclipse JPL quiet window: "
+                    "%s\n",
+                    !quiet
+                        ? quiet.error().c_str()
+                        : "unexpected events");
+                ++failures;
+            }
+        }
+    }
+
+    {
         using qizheng::western::RiseSetEventKind;
         using qizheng::western::RiseSetOptions;
         using qizheng::western::RiseSetWindowState;

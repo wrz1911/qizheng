@@ -24339,6 +24339,373 @@ int main() {
 
     {
         using qizheng::Body;
+        using qizheng::western::SolarEclipseKind;
+
+        constexpr double kEarthRadiusKm = 6378.137;
+        constexpr double kMoonRadiusKm = 1737.4;
+        constexpr double kSunRadiusKm = 695700.0;
+        constexpr double kSunDistance = 149597870.7;
+        constexpr double kPi = std::numbers::pi;
+        const auto make_solar_stub =
+            [&](double moon_latitude,
+                double moon_distance) {
+                StubProvider stub;
+                stub.longitudes[static_cast<std::size_t>(
+                    Body::Sun)] = 0.0;
+                stub.speeds[static_cast<std::size_t>(
+                    Body::Sun)] = 0.9856;
+                stub.longitudes[static_cast<std::size_t>(
+                    Body::Moon)] = 0.0;
+                stub.speeds[static_cast<std::size_t>(
+                    Body::Moon)] = 13.176;
+                stub.latitudes[static_cast<std::size_t>(
+                    Body::Moon)] = moon_latitude;
+                stub.distances[static_cast<std::size_t>(
+                    Body::Sun)] = kSunDistance;
+                stub.distances[static_cast<std::size_t>(
+                    Body::Moon)] = moon_distance;
+                return stub;
+            };
+        struct SolarExpected {
+            double axis_distance_km = 0.0;
+            double gamma = 0.0;
+            double penumbral_radius_km = 0.0;
+            double umbral_radius_km = 0.0;
+            double separation_deg = 0.0;
+            double sun_radius_deg = 0.0;
+            double moon_radius_deg = 0.0;
+            SolarEclipseKind kind =
+                SolarEclipseKind::None;
+        };
+        const auto expected_geometry =
+            [&](double moon_latitude,
+                double moon_distance) {
+                const double beta =
+                    moon_latitude * kPi / 180.0;
+                const double mx =
+                    moon_distance * std::cos(beta);
+                const double mz =
+                    moon_distance * std::sin(beta);
+                const double dx = mx - kSunDistance;
+                const double dz = mz;
+                const double dsm =
+                    std::sqrt(dx * dx + dz * dz);
+                const double ux = dx / dsm;
+                const double uz = dz / dsm;
+                const double rim = mx * ux + mz * uz;
+                const double px = mx - rim * ux;
+                const double pz = mz - rim * uz;
+                const double axis_distance =
+                    std::sqrt(px * px + pz * pz);
+                const double s0 = -rim;
+                const double f1 = std::asin(std::clamp(
+                    (kSunRadiusKm + kMoonRadiusKm) /
+                        dsm,
+                    0.0, 1.0));
+                const double f2 = std::asin(std::clamp(
+                    (kSunRadiusKm - kMoonRadiusKm) /
+                        dsm,
+                    0.0, 1.0));
+                const double penumbral_radius =
+                    kMoonRadiusKm + s0 * std::tan(f1);
+                const double umbral_radius =
+                    kMoonRadiusKm - s0 * std::tan(f2);
+                SolarEclipseKind kind =
+                    SolarEclipseKind::None;
+                if (axis_distance >
+                    kEarthRadiusKm + penumbral_radius) {
+                    kind = SolarEclipseKind::None;
+                } else if (axis_distance <
+                           kEarthRadiusKm) {
+                    const double half_chord = std::sqrt(
+                        kEarthRadiusKm * kEarthRadiusKm -
+                        axis_distance * axis_distance);
+                    const double near_radius =
+                        umbral_radius +
+                        half_chord * std::tan(f2);
+                    const double far_radius =
+                        umbral_radius -
+                        half_chord * std::tan(f2);
+                    if (near_radius > 0.0 &&
+                        far_radius > 0.0) {
+                        kind = SolarEclipseKind::Total;
+                    } else if (near_radius < 0.0 &&
+                               far_radius < 0.0) {
+                        kind = SolarEclipseKind::Annular;
+                    } else {
+                        kind = SolarEclipseKind::Hybrid;
+                    }
+                } else if (axis_distance -
+                               kEarthRadiusKm <
+                           std::abs(umbral_radius)) {
+                    kind = umbral_radius > 0.0
+                               ? SolarEclipseKind::Total
+                               : SolarEclipseKind::Annular;
+                } else {
+                    kind = SolarEclipseKind::Partial;
+                }
+                const double gamma_sign =
+                    moon_latitude > 0.0
+                        ? 1.0
+                        : (moon_latitude < 0.0 ? -1.0
+                                               : 0.0);
+                return SolarExpected{
+                    axis_distance,
+                    gamma_sign * axis_distance /
+                        kEarthRadiusKm,
+                    penumbral_radius,
+                    umbral_radius,
+                    std::abs(moon_latitude),
+                    std::asin(kSunRadiusKm /
+                              kSunDistance) *
+                        180.0 / kPi,
+                    std::asin(kMoonRadiusKm /
+                              moon_distance) *
+                        180.0 / kPi,
+                    kind,
+                };
+            };
+        const auto check_solar =
+            [&](double latitude, double distance,
+                SolarEclipseKind expected_kind) {
+                const auto stub =
+                    make_solar_stub(latitude, distance);
+                const auto state =
+                    qizheng::western::solar_eclipse_state(
+                        stub, kStubBaseJd);
+                const SolarExpected expected =
+                    expected_geometry(latitude, distance);
+                if (!state ||
+                    state->kind != expected_kind ||
+                    state->kind != expected.kind ||
+                    !near_abs(state->axis_distance_km,
+                              expected.axis_distance_km,
+                              1e-6) ||
+                    !near_abs(state->gamma,
+                              expected.gamma, 1e-9) ||
+                    !near_abs(state->penumbral_radius_km,
+                              expected.penumbral_radius_km,
+                              1e-6) ||
+                    !near_abs(state->umbral_radius_km,
+                              expected.umbral_radius_km,
+                              1e-6) ||
+                    !near_abs(state->separation_deg,
+                              expected.separation_deg,
+                              1e-9) ||
+                    !near_abs(state->sun_radius_deg,
+                              expected.sun_radius_deg,
+                              1e-9) ||
+                    !near_abs(state->moon_radius_deg,
+                              expected.moon_radius_deg,
+                              1e-9)) {
+                    std::puts(
+                        "solar eclipse state mismatch");
+                    ++failures;
+                }
+            };
+        check_solar(0.0, 360000.0,
+                    SolarEclipseKind::Total);
+        check_solar(0.0, 400000.0,
+                    SolarEclipseKind::Annular);
+        check_solar(0.0, 373000.0,
+                    SolarEclipseKind::Hybrid);
+        check_solar(1.1, 360000.0,
+                    SolarEclipseKind::Partial);
+        check_solar(-1.1, 360000.0,
+                    SolarEclipseKind::Partial);
+        check_solar(2.0, 360000.0,
+                    SolarEclipseKind::None);
+
+        {
+            const auto text = [](SolarEclipseKind kind) {
+                return std::string{
+                    qizheng::western::
+                        solar_eclipse_name(kind)};
+            };
+            if (text(SolarEclipseKind::None) !=
+                    "无日食" ||
+                text(SolarEclipseKind::Partial) !=
+                    "日偏食" ||
+                text(SolarEclipseKind::Annular) !=
+                    "日环食" ||
+                text(SolarEclipseKind::Total) !=
+                    "日全食" ||
+                text(SolarEclipseKind::Hybrid) !=
+                    "全环食" ||
+                !text(static_cast<SolarEclipseKind>(99))
+                     .empty()) {
+                std::puts(
+                    "solar eclipse name mismatch");
+                ++failures;
+            }
+        }
+
+        struct SolarCase {
+            double latitude = 0.0;
+            double distance = 0.0;
+            SolarEclipseKind kind =
+                SolarEclipseKind::None;
+        };
+        constexpr std::array<SolarCase, 5> kSolarCases = {{
+            {0.0, 360000.0, SolarEclipseKind::Total},
+            {0.0, 400000.0,
+             SolarEclipseKind::Annular},
+            {0.0, 373000.0,
+             SolarEclipseKind::Hybrid},
+            {1.1, 360000.0,
+             SolarEclipseKind::Partial},
+            {2.0, 360000.0,
+             SolarEclipseKind::None},
+        }};
+        for (const auto& item : kSolarCases) {
+            const auto stub = make_solar_stub(
+                item.latitude, item.distance);
+            const auto events =
+                qizheng::western::find_solar_eclipses(
+                    stub, kStubBaseJd - 2.0,
+                    kStubBaseJd + 2.0);
+            if (item.kind ==
+                SolarEclipseKind::None) {
+                if (!events || !events->empty()) {
+                    std::puts(
+                        "solar eclipse none search "
+                        "mismatch");
+                    ++failures;
+                }
+                continue;
+            }
+            if (!events || events->size() != 1) {
+                std::puts(
+                    "solar eclipse search count "
+                    "mismatch");
+                ++failures;
+                continue;
+            }
+            const auto& event = (*events)[0];
+            const SolarExpected expected =
+                expected_geometry(item.latitude,
+                                  item.distance);
+            if (event.kind != item.kind ||
+                event.kind != expected.kind ||
+                !near_abs(event.maximum_jd_tdb,
+                          kStubBaseJd, 1e-6) ||
+                !near_abs(event.gamma,
+                          expected.gamma, 1e-9) ||
+                !near_abs(event.axis_distance_km,
+                          expected.axis_distance_km,
+                          1e-6) ||
+                !near_abs(event.penumbral_radius_km,
+                          expected.penumbral_radius_km,
+                          1e-6) ||
+                !near_abs(event.umbral_radius_km,
+                          expected.umbral_radius_km,
+                          1e-6) ||
+                !near_abs(event.separation_deg,
+                          expected.separation_deg,
+                          1e-9) ||
+                !near_abs(event.sun_radius_deg,
+                          expected.sun_radius_deg,
+                          1e-9) ||
+                !near_abs(event.moon_radius_deg,
+                          expected.moon_radius_deg,
+                          1e-9)) {
+                std::puts(
+                    "solar eclipse search mismatch");
+                ++failures;
+            }
+        }
+        {
+            const auto stub =
+                make_solar_stub(0.0, 360000.0);
+            const auto events =
+                qizheng::western::find_solar_eclipses(
+                    stub, kStubBaseJd - 2.0,
+                    kStubBaseJd + 32.0);
+            const double expected_second =
+                kStubBaseJd +
+                360.0 / (13.176 - 0.9856);
+            if (!events || events->size() != 2 ||
+                (*events)[0].maximum_jd_tdb >=
+                    (*events)[1].maximum_jd_tdb ||
+                !near_abs(
+                    (*events)[1].maximum_jd_tdb,
+                    expected_second, 1e-4) ||
+                (*events)[0].kind !=
+                    SolarEclipseKind::Total ||
+                (*events)[1].kind !=
+                    SolarEclipseKind::Total) {
+                std::puts(
+                    "solar eclipse multi search "
+                    "mismatch");
+                ++failures;
+            }
+        }
+        {
+            const auto stub =
+                make_solar_stub(0.0, 360000.0);
+            failures += expect_error(
+                "solar eclipse non-finite TDB",
+                qizheng::western::solar_eclipse_state(
+                    stub, std::nan("")));
+            StubProvider sun_failure = stub;
+            sun_failure.fail_sun = true;
+            failures += expect_error(
+                "solar eclipse Sun provider failure",
+                qizheng::western::solar_eclipse_state(
+                    sun_failure, kStubBaseJd));
+            StubProvider moon_failure = stub;
+            moon_failure.fail_moon = true;
+            failures += expect_error(
+                "solar eclipse Moon provider failure",
+                qizheng::western::solar_eclipse_state(
+                    moon_failure, kStubBaseJd));
+            StubProvider bad_latitude = stub;
+            bad_latitude.latitudes[static_cast<std::size_t>(
+                Body::Moon)] = std::nan("");
+            failures += expect_error(
+                "solar eclipse non-finite latitude",
+                qizheng::western::solar_eclipse_state(
+                    bad_latitude, kStubBaseJd));
+            StubProvider zero_distance = stub;
+            zero_distance.distances[static_cast<std::size_t>(
+                Body::Moon)] = 0.0;
+            failures += expect_error(
+                "solar eclipse zero distance",
+                qizheng::western::solar_eclipse_state(
+                    zero_distance, kStubBaseJd));
+            StubProvider negative_distance = stub;
+            negative_distance
+                .distances[static_cast<std::size_t>(
+                    Body::Sun)] = -1.0;
+            failures += expect_error(
+                "solar eclipse negative distance",
+                qizheng::western::solar_eclipse_state(
+                    negative_distance, kStubBaseJd));
+            failures += expect_error(
+                "solar eclipse non-finite start",
+                qizheng::western::find_solar_eclipses(
+                    stub, std::nan(""),
+                    kStubBaseJd + 2.0));
+            failures += expect_error(
+                "solar eclipse inverted window",
+                qizheng::western::find_solar_eclipses(
+                    stub, kStubBaseJd + 2.0,
+                    kStubBaseJd));
+            failures += expect_error(
+                "solar eclipse span too wide",
+                qizheng::western::find_solar_eclipses(
+                    stub, kStubBaseJd,
+                    kStubBaseJd + 400.5));
+            failures += expect_error(
+                "solar eclipse search provider failure",
+                qizheng::western::find_solar_eclipses(
+                    sun_failure, kStubBaseJd - 2.0,
+                    kStubBaseJd + 2.0));
+        }
+    }
+
+    {
+        using qizheng::Body;
         using qizheng::western::ClassicalRuler;
         using qizheng::western::DispositorSet;
         using qizheng::western::DispositorTermination;
