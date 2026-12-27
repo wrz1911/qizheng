@@ -2018,6 +2018,23 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->acg
                               ->proximities_text
                         : std::string{}));
+    add_state("state.gauquelin", "高奎林 36 扇区",
+              store(views.western != nullptr &&
+                            views.western->gauquelin
+                        ? views.western->gauquelin->summary
+                        : std::string{}));
+    add_state("state.gauquelin_bodies", "高奎林扇区星体",
+              store(views.western != nullptr &&
+                            views.western->gauquelin
+                        ? views.western->gauquelin
+                              ->bodies_text
+                        : std::string{}));
+    add_state("state.gauquelin_sectors", "高奎林扇区计数",
+              store(views.western != nullptr &&
+                            views.western->gauquelin
+                        ? views.western->gauquelin
+                              ->sectors_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -3362,6 +3379,16 @@ int main(int argc, char** argv) {
         } else {
             western_result->acg = std::move(*acg);
         }
+        const auto gauquelin =
+            qizheng::app::make_western_gauquelin_view_model(
+                western_result->chart);
+        if (!gauquelin) {
+            std::fprintf(stderr, "高奎林视图失败: %s\n",
+                         gauquelin.error().c_str());
+        } else {
+            western_result->gauquelin =
+                std::move(*gauquelin);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -4033,6 +4060,18 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->acg =
                     std::move(*acg);
+            }
+            const auto gauquelin =
+                qizheng::app::
+                    make_western_gauquelin_view_model(
+                        next_western_result->chart);
+            if (!gauquelin) {
+                std::fprintf(
+                    stderr, "高奎林视图失败: %s\n",
+                    gauquelin.error().c_str());
+            } else {
+                next_western_result->gauquelin =
+                    std::move(*gauquelin);
             }
             const auto fixed_stars =
                 qizheng::app::

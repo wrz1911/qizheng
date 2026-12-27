@@ -245,6 +245,21 @@ struct WesternFixedStarCuspPhasedAspectViewModel {
     std::string aspects_text;
 };
 
+/// 应用高奎林 36 扇区语义视图。
+///
+/// `summary` 含正区/中性区计数，如 `高奎林 36 扇区 · 正区 5 · 中性区 5`；
+/// `bodies` 按 `kBodyOrder` 保存每条
+/// `太阳 扇区 28 正区 黄经 238.922°`（星体中文名、扇区 1..36、分区名
+/// 与黄经三位小数）；`sectors` 保存 36 个扇区的星体数文本，如
+/// `扇区 16 2 颗`；`bodies_text` 与 `sectors_text` 分别以 ` · ` 连接。
+struct WesternGauquelinViewModel {
+    std::string summary;
+    std::vector<std::string> bodies;
+    std::string bodies_text;
+    std::vector<std::string> sectors;
+    std::string sectors_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -615,6 +630,8 @@ struct WesternViewModel {
     std::optional<WesternAspectPatternViewModel> aspect_patterns;
     /// ACG 语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAcgViewModel> acg;
+    /// 高奎林 36 扇区语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternGauquelinViewModel> gauquelin;
     /// 固定恒星视位置语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternFixedStarViewModel> fixed_stars;
     /// 固定恒星黄经相位语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
@@ -948,6 +965,15 @@ make_western_acg_timing_view_model(
     double start_jd_tdb,
     double end_jd_tdb,
     const western::AstrocartographyTimingOptions& options = {});
+
+/// 由已建本命盘构建高奎林 36 扇区语义视图。
+///
+/// 调用 `gauquelin_sector_statistics(chart)`，生成正区/中性区计数摘要、
+/// 十曜扇区与黄经文本以及 36 扇区星体数文本；计算失败时返回带
+/// `gauquelin view` 上下文的错误。不依赖星历 provider、不修改 `Chart`、
+/// 不改变界面视觉或既有视图字段；不含统计检验、显著性判断或页面。
+[[nodiscard]] std::expected<WesternGauquelinViewModel, std::string>
+make_western_gauquelin_view_model(const western::Chart& chart);
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///

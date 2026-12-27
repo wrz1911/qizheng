@@ -1819,6 +1819,14 @@ UT1 民用时文本；`summary` 如 `地点 纬度 0.000° 经度 0.000° · 窗
 每次重建后以本命地点、本命时刻前后 0.5 天（1 天窗口）调用并写入
 `WesternViewModel::acg_timing`，只供只读 LAP 语义状态与测试使用，不改变
 页面、盘种或布局；不含城市库、极区替代或页面；
+`make_western_gauquelin_view_model` 调用
+`gauquelin_sector_statistics(chart)`，生成 36 扇区正区/中性区计数摘要、
+十曜扇区/分区/黄经文本与 36 扇区星体数文本；`summary` 如
+`高奎林 36 扇区 · 正区 5 · 中性区 5`，`bodies` 如 `太阳 扇区 28 正区
+黄经 238.922°`，`sectors` 如 `扇区 16 2 颗`；主程序在本命视图初始与
+每次重建后填充 `WesternViewModel::gauquelin`，只供只读 LAP 语义状态与
+测试使用，不改变页面、盘种或布局；不含统计检验/显著性、宫制选择器
+扩展或页面；
 `make_western_planetary_hours_view_model` 以默认 `SolarTimesOptions`
 （日出/日落高度 -0.8333°）先调用 `solar_day_times`，并按日出时刻的
 UT1 民用日期确定星期（未接入时区/DST），再调用
@@ -2194,6 +2202,12 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   （39 条，窗口 2025-11-20 11:58:51–2025-11-21 11:58:51 UT1）与
   `state.acg_timing_windows`（首条 `太阳 下降 精确 2025-11-20 17:45:44 UT1
   窗口 2025-11-20 17:41:29–2025-11-20 17:49:59 UT1`）；
+- 同一测试以桩 provider 核对高奎林 36 扇区视图：独立调用
+  `gauquelin_sector_statistics` 核对 `summary`（正区/中性区计数）、10 条
+  星体扇区文本、36 条扇区计数文本与 `bodies_text`/`sectors_text`；地点
+  纬度 90° 返回错误；真实 LAP 读取 `state.gauquelin`（`高奎林 36 扇区 ·
+  正区 5 · 中性区 5`）、`state.gauquelin_bodies`（10 条，首条 `太阳
+  扇区 28 正区 黄经 238.922°`）与 `state.gauquelin_sectors`（36 条）；
 - 同一测试以桩 provider 核对太阳出没与 24 行星时视图：独立调用
   `solar_day_times` 与 `planetary_hours`（星期取日出 UT1 日期）核对
   `summary`、24 条逐条文本与 `hours_text`；极区纬度 90° 返回错误；真实

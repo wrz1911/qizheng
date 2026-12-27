@@ -2948,6 +2948,61 @@ make_western_acg_timing_view_model(
     return view;
 }
 
+std::expected<WesternGauquelinViewModel, std::string>
+make_western_gauquelin_view_model(const western::Chart& chart) {
+    const auto stats =
+        western::gauquelin_sector_statistics(chart);
+    if (!stats) {
+        return std::unexpected(
+            "gauquelin view: " + stats.error());
+    }
+    WesternGauquelinViewModel view;
+    view.bodies.reserve(western::kBodyCount);
+    for (std::size_t index = 0;
+         index < western::kBodyCount; ++index) {
+        const auto& body = stats->bodies[index];
+        std::string text{kBodyNames[index]};
+        text += " 扇区 " +
+                std::to_string(
+                    static_cast<unsigned>(body.sector));
+        text += ' ';
+        text += western::gauquelin_zone_name(body.zone);
+        text += " 黄经 " +
+                fixed(body.longitude_deg, 3) + "°";
+        view.bodies.push_back(std::move(text));
+    }
+    view.sectors.reserve(stats->sector_counts.size());
+    for (std::size_t index = 0;
+         index < stats->sector_counts.size(); ++index) {
+        std::string text{
+            "扇区 " + std::to_string(index + 1)};
+        text += " " +
+                std::to_string(stats->sector_counts[index]) +
+                " 颗";
+        view.sectors.push_back(std::move(text));
+    }
+    view.summary =
+        "高奎林 36 扇区 · 正区 " +
+        std::to_string(stats->plus_zone_count) +
+        " · 中性区 " +
+        std::to_string(stats->neutral_zone_count);
+    for (std::size_t index = 0;
+         index < view.bodies.size(); ++index) {
+        if (index != 0) {
+            view.bodies_text += " · ";
+        }
+        view.bodies_text += view.bodies[index];
+    }
+    for (std::size_t index = 0;
+         index < view.sectors.size(); ++index) {
+        if (index != 0) {
+            view.sectors_text += " · ";
+        }
+        view.sectors_text += view.sectors[index];
+    }
+    return view;
+}
+
 std::expected<WesternPlanetaryHoursViewModel, std::string>
 make_western_planetary_hours_view_model(
     const EphemerisProvider& provider,

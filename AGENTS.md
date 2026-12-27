@@ -641,7 +641,8 @@ ctest --test-dir build-app --output-on-failure
   Pullen SD、Pullen SR、Sripati、Krusinski、Savard-A、Carter Poli-Equatorial、
   APC、Natural Gradient 二十一种宫制；另有高奎林 36 扇区领域 API
   （ADR-0287，1=上升/10=中天/19=下降/28=天底，每象限 Placidus 半弧
-  九分，非 `HouseSystem`；ADR-0298 追加正区/中性区分区与盘级统计）；
+  九分，非 `HouseSystem`；ADR-0298 追加正区/中性区分区与盘级统计；应用
+  高奎林 36 扇区视图与只读 LAP 语义状态由 ADR-0347 接入，不改变视觉）；
   应用输入面板目前仍只提供 Placidus/整宫制）；
   天王/海王/冥王视位置参照已加入
   `qizheng.jpl`；测试见 `qizheng.western` 与
@@ -1858,6 +1859,18 @@ ctest --test-dir build-app --output-on-failure
   中性区 3、全部扇区 1、+360° 归一、6 类错误路径）与真实 DE440s 独立
   重算；见
   [ADR-0298](docs/adr/0298-western-gauquelin-sector-classification-statistics.md)；
+- 已实现应用高奎林 36 扇区视图及 LAP 语义状态：新增
+  `WesternGauquelinViewModel` 与
+  `make_western_gauquelin_view_model(chart)`
+  （`app/src/western_view_model.hpp/.cpp`），调用
+  `gauquelin_sector_statistics(chart)`，生成正区/中性区计数摘要、十曜
+  扇区/分区/黄经文本与 36 扇区星体数文本；`WesternViewModel` 追加可选
+  `gauquelin`，主程序在本命视图初始与每次重建后填充；LAP 新增只读
+  `state.gauquelin`、`state.gauquelin_bodies` 与
+  `state.gauquelin_sectors`；不改变页面、盘种、布局、绘制或截图；app
+  测试覆盖摘要/10 条星体/36 条计数与地点纬度 90° 错误；真实 LAP 读取
+  10 星体扇区与 36 扇区计数；见
+  [ADR-0347](docs/adr/0347-app-gauquelin-sector-view-lap-state.md)；
 - 已实现西洋小限（Profections）领域：新增 `ProfectionRuler`、
   `ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、
   `ProfectionResult`、`profection_at` 与 `profection_ruler_name`；
@@ -3420,6 +3433,23 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用高奎林 36 扇区视图及 LAP 语义状态（2026-12-27，已实现）**：
+  缺口第 21 域的高奎林 36 扇区（领域 API 由 ADR-0287/ADR-0298 提供）
+  仍无应用视图或 LAP。本轮沿用既有做法只做语义接入：新增
+  `WesternGauquelinViewModel` 与
+  `make_western_gauquelin_view_model(chart)`，调用
+  `gauquelin_sector_statistics(chart)`，生成正区/中性区计数摘要、十曜
+  扇区/分区/黄经文本与 36 扇区星体数文本；`WesternViewModel` 追加可选
+  `gauquelin`，`main.cpp` 在本命视图初始与每次重建后填充；LAP 新增
+  只读 `state.gauquelin`、`state.gauquelin_bodies` 与
+  `state.gauquelin_sectors`；不改页面、盘种或布局。验证：app 测试以
+  桩 provider 的本命盘独立调用 `gauquelin_sector_statistics`，核对
+  `summary`、10 条星体扇区文本、36 条扇区计数文本与两个连接字段、
+  地点纬度 90° 错误；真实 LAP 读取 `state.gauquelin`（`高奎林 36 扇区
+  · 正区 5 · 中性区 5`）、`state.gauquelin_bodies` 10 条（首条 `太阳
+  扇区 28 正区 黄经 238.922°`）与 `state.gauquelin_sectors` 36 条（非零
+  如 `扇区 16 2 颗`），启动到读取约 3.3 秒。见
+  [ADR-0347](docs/adr/0347-app-gauquelin-sector-view-lap-state.md)。
 - **应用固定恒星与十二宫宫头入相/出相视图及 LAP 语义状态（2026-12-27，已实现）**：
   缺口第 20 域的固定恒星与十二宫宫头入相/出相（领域 API 由 ADR-0292
   提供）仍无应用视图或 LAP。本轮沿用既有做法只做语义接入：新增

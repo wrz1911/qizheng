@@ -3474,6 +3474,111 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto stats =
+            qizheng::western::gauquelin_sector_statistics(
+                chart);
+        const auto view =
+            qizheng::app::make_western_gauquelin_view_model(
+                chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        if (!stats || !view ||
+            view->bodies.size() != qizheng::western::kBodyCount ||
+            view->sectors.size() != 36) {
+            std::fprintf(
+                stderr, "gauquelin view: %s\n",
+                !view
+                    ? view.error().c_str()
+                    : (!stats ? stats.error().c_str()
+                              : "count mismatch"));
+            ++failures;
+        } else {
+            const std::string expected_summary =
+                "高奎林 36 扇区 · 正区 " +
+                std::to_string(stats->plus_zone_count) +
+                " · 中性区 " +
+                std::to_string(stats->neutral_zone_count);
+            if (view->summary != expected_summary) {
+                std::puts(
+                    "gauquelin summary mismatch");
+                ++failures;
+            }
+            std::string expected_bodies;
+            for (std::size_t index = 0;
+                 index < qizheng::western::kBodyCount;
+                 ++index) {
+                const auto& body = stats->bodies[index];
+                const std::string expected =
+                    western_view->bodies[index].name +
+                    " 扇区 " +
+                    std::to_string(
+                        static_cast<unsigned>(
+                            body.sector)) +
+                    " " +
+                    std::string{
+                        qizheng::western::
+                            gauquelin_zone_name(body.zone)} +
+                    " 黄经 " +
+                    fixed3(body.longitude_deg) + "°";
+                if (view->bodies[index] != expected) {
+                    std::fprintf(
+                        stderr,
+                        "gauquelin body text mismatch %zu\n",
+                        index);
+                    ++failures;
+                }
+                if (index != 0) {
+                    expected_bodies += " · ";
+                }
+                expected_bodies += expected;
+            }
+            if (view->bodies_text != expected_bodies) {
+                std::puts(
+                    "gauquelin bodies join mismatch");
+                ++failures;
+            }
+            std::string expected_sectors;
+            for (std::size_t index = 0;
+                 index < 36; ++index) {
+                const std::string expected =
+                    "扇区 " + std::to_string(index + 1) +
+                    " " +
+                    std::to_string(
+                        stats->sector_counts[index]) +
+                    " 颗";
+                if (view->sectors[index] != expected) {
+                    std::fprintf(
+                        stderr,
+                        "gauquelin sector text mismatch %zu\n",
+                        index);
+                    ++failures;
+                }
+                if (index != 0) {
+                    expected_sectors += " · ";
+                }
+                expected_sectors += expected;
+            }
+            if (view->sectors_text != expected_sectors) {
+                std::puts(
+                    "gauquelin sectors join mismatch");
+                ++failures;
+            }
+        }
+        auto bad_chart = chart;
+        bad_chart.request.location.latitude_deg = 90.0;
+        if (qizheng::app::make_western_gauquelin_view_model(
+                bad_chart)) {
+            std::puts(
+                "gauquelin view accepted invalid latitude");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);
