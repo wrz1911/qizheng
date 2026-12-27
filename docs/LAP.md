@@ -381,6 +381,8 @@ host 的 grant 提供：
 | `state.medieval_profection_lot_aspects_list` | 中世纪小限福点/精神点精确相位事件（`年龄 N.NNN 岁 福点/精神点 相位名 推进 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.medieval_profection_hermetic_lot_aspects` | 中世纪小限七赫尔墨斯点精确相位搜索摘要（`小限赫尔墨斯点相位 N 条 · 年龄 A.AAA–B.BBB 岁`）；视图不可用时为空 |
 | `state.medieval_profection_hermetic_lot_aspects_list` | 中世纪小限七赫尔墨斯点精确相位事件（`年龄 N.NNN 岁 赫尔墨斯点 相位名 推进 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.sidereal_chart` | 恒星黄道盘摘要（`恒星黄道 · Fagan/Bradley|Lahiri · 真|平 · 黄经偏移 N.NNN° · 12 锚点`）；视图不可用时为空 |
+| `state.sidereal_chart_list` | 恒星黄道盘 12 锚点黄经（`锚点 本命 N.NNN° 恒星 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.draconic_chart` | 龙首盘摘要（`龙首盘 · 真交点 · 北交点 N.NNN° · 12 锚点`）；视图不可用时为空 |
 | `state.draconic_chart_list` | 龙首盘黄经（`锚点 本命 N.NNN° 龙首 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.harmonic_chart` | 泛音盘摘要（`泛音盘 H5 · 12 锚点 · N 相位`）；视图不可用时为空 |
@@ -1114,6 +1116,16 @@ options)`（默认 `RiseSetOptions{}`，按星体采用公开阈值），时间�
 `年龄 0.239 岁 必然点 刑相 推进 155.264°`，次条 `年龄 0.259 岁 精神点
 合相 推进 155.858°`）。只读；本命视图缺失或计算失败时为空；不改变
 页面、盘种或视觉。
+
+`state.sidereal_chart` 对应应用恒星黄道（ayanamsa）语义视图：以启动参数
+`--ayanamsa-system`（`fagan-bradley` 默认或 `lahiri`）与
+`--ayanamsa-kind`（`true` 默认或 `mean`）调用
+`western::sidereal_chart(chart, system, kind)`；摘要如 `恒星黄道 ·
+Fagan/Bradley · 真 · 黄经偏移 25.103° · 12 锚点`（Lahiri/平为 `恒星
+黄道 · Lahiri · 平 · 黄经偏移 24.219° · 12 锚点`），
+`state.sidereal_chart_list` 为 12 条（首条 `太阳 本命 238.922° 恒星
+213.819°`，Lahiri/平首条 `太阳 本命 238.922° 恒星 214.703°`）。只读；
+本命视图缺失或计算失败时为空；主盘仍为热带盘；不改变页面、盘种或视觉。
 
 `state.draconic_chart` 对应应用龙首盘语义视图：以显式
 `NodeModel::TrueNode` 调用 `build_draconic_chart(provider, chart,

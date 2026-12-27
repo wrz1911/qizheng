@@ -16,6 +16,7 @@
 #include "libliui/ui/menu.hpp"
 #include "libliui/ui/theme.hpp"
 #include "libliui/xun.hpp"
+#include "qizheng/ayanamsa.hpp"
 #include "qizheng/ganzhi.hpp"
 #include "qizheng/four_pillars.hpp"
 #include "qizheng/mansion_star.hpp"
@@ -12275,6 +12276,141 @@ int main() {
                     bad_chart)) {
             std::puts(
                 "solar time view accepted non-finite GAST");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        const auto point_longitude =
+            [](const qizheng::western::Chart& c,
+               std::size_t index) -> double {
+                if (index < qizheng::western::kBodyCount) {
+                    return c.bodies[index]
+                        .ecliptic.longitude_deg;
+                }
+                if (index ==
+                    qizheng::western::kBodyCount) {
+                    return c.angles.ascendant_deg;
+                }
+                return c.angles.midheaven_deg;
+            };
+        const auto set = qizheng::western::sidereal_chart(
+            chart,
+            qizheng::AyanamsaSystem::FaganBradley,
+            qizheng::AyanamsaKind::True);
+        const auto view =
+            qizheng::app::
+                make_western_sidereal_chart_view_model(
+                    chart);
+        if (!set || !view) {
+            std::puts("sidereal chart view failed");
+            ++failures;
+        } else {
+            if (view->system !=
+                    qizheng::AyanamsaSystem::FaganBradley ||
+                view->kind != qizheng::AyanamsaKind::True ||
+                view->ayanamsa_deg != set->ayanamsa_deg ||
+                view->ayanamsa_speed_deg_per_day !=
+                    set->ayanamsa_speed_deg_per_day) {
+                std::puts(
+                    "sidereal chart values mismatch");
+                ++failures;
+            }
+            const auto expected_summary =
+                "恒星黄道 · Fagan/Bradley · 真 · 黄经偏移 " +
+                fixed3(set->ayanamsa_deg) +
+                "° · 12 锚点";
+            if (view->summary != expected_summary) {
+                std::puts(
+                    "sidereal chart summary mismatch");
+                ++failures;
+            }
+            if (view->entries.size() !=
+                qizheng::western::kChartPointCount) {
+                std::puts(
+                    "sidereal chart entries count mismatch");
+                ++failures;
+            } else {
+                std::string expected;
+                for (std::size_t index = 0;
+                     index <
+                     qizheng::western::kChartPointCount;
+                     ++index) {
+                    std::string text{
+                        qizheng::western::chart_point_name(
+                            static_cast<
+                                qizheng::western::ChartPoint>(
+                                index))};
+                    text += " 本命 " +
+                            fixed3(
+                                point_longitude(
+                                    chart, index)) +
+                            "° 恒星 " +
+                            fixed3(
+                                point_longitude(
+                                    set->chart, index)) +
+                            "°";
+                    if (index != 0) {
+                        expected += " · ";
+                    }
+                    expected += text;
+                    if (view->entries[index] != text) {
+                        std::puts(
+                            "sidereal chart entry mismatch");
+                        ++failures;
+                    }
+                }
+                if (view->entries_text != expected) {
+                    std::puts(
+                        "sidereal chart entries text mismatch");
+                    ++failures;
+                }
+            }
+        }
+        const auto lahiri = qizheng::western::sidereal_chart(
+            chart, qizheng::AyanamsaSystem::Lahiri,
+            qizheng::AyanamsaKind::Mean);
+        const auto lahiri_view =
+            qizheng::app::
+                make_western_sidereal_chart_view_model(
+                    chart,
+                    qizheng::AyanamsaSystem::Lahiri,
+                    qizheng::AyanamsaKind::Mean);
+        if (!lahiri || !lahiri_view ||
+            lahiri_view->system !=
+                qizheng::AyanamsaSystem::Lahiri ||
+            lahiri_view->kind !=
+                qizheng::AyanamsaKind::Mean ||
+            lahiri_view->summary.find(
+                "恒星黄道 · Lahiri · 平 · 黄经偏移 ") != 0 ||
+            lahiri_view->entries_text.find(
+                "太阳 本命 ") == std::string::npos) {
+            std::puts(
+                "sidereal chart Lahiri/Mean mismatch");
+            ++failures;
+        }
+        if (qizheng::app::
+                make_western_sidereal_chart_view_model(
+                    chart,
+                    static_cast<qizheng::AyanamsaSystem>(99),
+                    qizheng::AyanamsaKind::True)) {
+            std::puts(
+                "sidereal chart view accepted invalid system");
+            ++failures;
+        }
+        auto marked = chart;
+        marked.request.options.sidereal.enabled = true;
+        if (qizheng::app::
+                make_western_sidereal_chart_view_model(
+                    marked)) {
+            std::puts(
+                "sidereal chart view accepted marked sidereal chart");
             ++failures;
         }
     }

@@ -1390,6 +1390,8 @@ libstdc++ ABI，真实窗口已验证。libliui 当前公共 ABI 是实验性的
 | `--latitude DEG` | `0` | 西洋盘纬度，北纬为正、南纬为负；必须满足 −90 < φ < 90 |
 | `--longitude DEG` | `0` | 西洋盘经度，东经为正、西经为负；必须在 −180 到 180 之间 |
 | `--house-system NAME` | `placidus` | 西洋宫制：`placidus` 或 `whole-sign`（整宫制） |
+| `--ayanamsa-system NAME` | `fagan-bradley` | 恒星黄道体系（仅只读语义视图）：`fagan-bradley` 或 `lahiri` |
+| `--ayanamsa-kind NAME` | `true` | 恒星黄道种类（仅只读语义视图）：`true` 或 `mean` |
 | `--partner-utc TIME` | 空 | 组合盘/关系盘第二盘 UTC 民用时；未给出第二盘时间时取第一盘时刻 |
 | `--partner-ut1 TIME` | 空 | 组合盘/关系盘第二盘 UT1 民用时；与 `--partner-utc` 互斥 |
 | `--partner-jd-tdb VALUE` | 空 | 组合盘/关系盘第二盘 TDB 儒略日；须与 `--partner-jd-ut1` 成对使用 |
@@ -1424,6 +1426,7 @@ libstdc++ ABI，真实窗口已验证。libliui 当前公共 ABI 是实验性的
 等规则再共用。`--chart-kind` 只决定启动时显示哪个盘种，之后可在顶部菜单
 切换；西洋盘仍要求能由当前时间、地点和宫制构建，否则只在西洋页显示
 不可用说明。`--house-system` 只影响西洋盘，七政四余宫制不变。
+`--ayanamsa-system`/`--ayanamsa-kind` 只影响恒星黄道语义视图与 LAP 状态（默认 Fagan/Bradley 与真），主盘仍为热带盘。
 `--agency` 只用于开发和验收，具体能力、命令与输入示例见 [LAP.md](LAP.md)。
 应用内面板与命令行共用经纬度范围和宫制取值，提交后使用同一视图重建
 路径；非法值不会进入领域计算。
@@ -2323,6 +2326,20 @@ options)`（默认 `RiseSetOptions{}`，按星体采用公开阈值），时间�
 `WesternViewModel::medieval_profection_hermetic_lot_aspects`，只供只读
 LAP 语义状态与测试使用，不改变页面、盘种或布局；不含其他阿拉伯点、
 星体/角度目标或页面；
+`make_western_sidereal_chart_view_model(chart, system = FaganBradley,
+kind = True)` 以显式体系与平/真种类调用
+`western::sidereal_chart(chart, system, kind)`（十曜黄经与速度、上升/
+中天与宫头转为恒星黄经），记录 `ayanamsa_deg` 与
+`ayanamsa_speed_deg_per_day`，经 `chart_point_name` 生成 12 个锚点的
+`本命`/`恒星`黄经文本；`summary` 如 `恒星黄道 · Fagan/Bradley · 真 ·
+黄经偏移 25.103° · 12 锚点`，`entries` 如 `太阳 本命 238.922° 恒星
+213.819°`，`entries_text` 以 ` · ` 连接；系统默认 Fagan/Bradley、种类
+默认真（热带真位置），调用方可显式传 `Lahiri`/`Mean`；主程序以启动参数
+`--ayanamsa-system`（`fagan-bradley`/`lahiri`）与 `--ayanamsa-kind`
+（`true`/`mean`）在本命视图初始构建与每次重建后填充
+`WesternViewModel::sidereal_chart`，只供只读 LAP 语义状态与测试使用，
+不改变页面、盘种或布局；主盘仍为热带盘，不含 `ChartOptions::sidereal`
+应用输入、盘种选择器或页面；
 `make_western_draconic_chart_view_model` 以显式 `NodeModel::TrueNode`
 调用 `build_draconic_chart(provider, chart, NodeModel::TrueNode)`，读取
 节点黄经与平移后的十曜、上升/中天黄经，经 `chart_point_name` 生成本命/
@@ -3117,6 +3134,17 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   相位 467 条 · 年龄 0.239–99.741 岁`）与
   `state.medieval_profection_hermetic_lot_aspects_list`（467 条，首条
   `年龄 0.239 岁 必然点 刑相 推进 155.264°`）；
+- 同一测试核对恒星黄道视图：以测试本命盘独立调用
+  `western::sidereal_chart(chart, FaganBradley, True)`，核对
+  `system`/`kind`、`ayanamsa_deg`、`ayanamsa_speed_deg_per_day`、
+  `summary`（`恒星黄道 · Fagan/Bradley · 真 · 黄经偏移 N.NNN° · 12 锚点`）、
+  12 条 `entries` 与 `entries_text`；另以 `Lahiri` + `Mean` 核对摘要与
+  文本；非法体系枚举与已标记恒星盘返回错误；真实 LAP 默认启动读取
+  `state.sidereal_chart`（`恒星黄道 · Fagan/Bradley · 真 · 黄经偏移
+  25.103° · 12 锚点`）与 12 条列表（首条 `太阳 本命 238.922° 恒星
+  213.819°`），`--ayanamsa-system lahiri --ayanamsa-kind mean` 启动读取
+  `恒星黄道 · Lahiri · 平 · 黄经偏移 24.219° · 12 锚点`（首条 `太阳
+  本命 238.922° 恒星 214.703°`）；
 - 同一测试以桩 provider 独立调用 `build_draconic_chart(provider, chart,
   NodeModel::TrueNode)` 核对龙首盘视图：按 `chart_point_name` 与三位小数
   逐条拼期望，比较 `entries`、`entries_text` 与 `summary`；上升黄经 NaN

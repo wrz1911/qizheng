@@ -800,7 +800,8 @@ ctest --test-dir build-app --output-on-failure
   官方值 23°51′25″.53，均用 IAU 2006（P03）总进动黄经传播；`True`
   另加 IAU 2000B 黄经章动；热带↔恒星黄经换算归一到 [0, 360)；
   不调用星历、不依赖 UT1/ΔT、不修改 `Chart`、宫头/角度、相位、盘种、
-  界面或 LAP；尚未接入盘种；见
+  界面或 LAP；应用恒星黄道视图与只读 LAP 语义状态由 ADR-0406 接入
+  （不改变视觉）；尚未接入盘种选择器或页面；见
   [ADR-0216](docs/adr/0216-ayanamsa-sidereal-zodiac.md)；
 - 已实现西洋恒星黄道化 Chart：新增 `western::SiderealChart` 与
   `western::sidereal_chart(chart, system, kind)`（位于
@@ -2327,6 +2328,24 @@ ctest --test-dir build-app --output-on-failure
   时 · 均时差 0.237 时`，星盘时刻改为 2025-12-01 12:00:00 后 `真太阳时
   12.181 时 · 平太阳时 12.000 时 · 均时差 0.181 时`；见
   [ADR-0405](docs/adr/0405-app-solar-time-view-lap-state.md)；
+- 已实现应用恒星黄道（ayanamsa）视图及 LAP 语义状态：新增
+  `WesternSiderealChartViewModel`（`system`、`kind`、`ayanamsa_deg`、
+  `ayanamsa_speed_deg_per_day`、`summary`、`entries`、`entries_text`）与
+  `make_western_sidereal_chart_view_model(chart, system = FaganBradley,
+  kind = True)`，调用 `western::sidereal_chart(chart, system, kind)`；
+  `summary` 如 `恒星黄道 · Fagan/Bradley · 真 · 黄经偏移 25.103° · 12
+  锚点`，`entries` 如 `太阳 本命 238.922° 恒星 213.819°`；`WesternViewModel`
+  追加可选 `sidereal_chart`；新增启动参数 `--ayanamsa-system`
+  （`fagan-bradley` 默认或 `lahiri`）与 `--ayanamsa-kind`（`true` 默认或
+  `mean`），主程序在本命视图初始与每次重建后填充；LAP 新增只读
+  `state.sidereal_chart` 与 `state.sidereal_chart_list`；主盘仍为热带盘；
+  不改变页面、盘种、布局、绘制或截图；app 测试核对字段/摘要/12 条文本、
+  `Lahiri` + `Mean`、非法体系与已标记恒星盘错误；真实 LAP 默认
+  `Fagan/Bradley · 真 · 黄经偏移 25.103°`（首条 `太阳 本命 238.922°
+  恒星 213.819°`），`--ayanamsa-system lahiri --ayanamsa-kind mean` 读到
+  `Lahiri · 平 · 黄经偏移 24.219°`（首条 `太阳 本命 238.922° 恒星
+  214.703°`）；见
+  [ADR-0406](docs/adr/0406-app-sidereal-chart-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -4311,6 +4330,26 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用恒星黄道（ayanamsa）视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口“恒星黄道”段已有 ayanamsa 基础与 `sidereal_chart` 领域 API
+  （ADR-0216、ADR-0231、ADR-0232）而未接入应用视图或 LAP。本轮新增
+  `WesternSiderealChartViewModel` 与
+  `make_western_sidereal_chart_view_model(chart, system = FaganBradley,
+  kind = True)`，调用 `western::sidereal_chart(chart, system, kind)`；
+  `summary` 为 `恒星黄道 · Fagan/Bradley · 真 · 黄经偏移 25.103° · 12
+  锚点`，`entries` 如 `太阳 本命 238.922° 恒星 213.819°`；
+  `WesternViewModel` 追加可选 `sidereal_chart`；新增启动参数
+  `--ayanamsa-system`/`--ayanamsa-kind`，主程序在本命视图初始与每次
+  重建后填充；LAP 新增只读 `state.sidereal_chart` 与
+  `state.sidereal_chart_list`；主盘仍为热带盘，不改页面、盘种或布局。
+  验证：app 测试以测试本命盘独立调用 `sidereal_chart` 核对字段/摘要/
+  12 条文本，另以 `Lahiri` + `Mean` 核对摘要与文本，非法体系枚举与已
+  标记恒星盘返回错误；真实 LAP 默认 `恒星黄道 · Fagan/Bradley · 真 ·
+  黄经偏移 25.103° · 12 锚点`（首条 `太阳 本命 238.922° 恒星 213.819°`），
+  `--ayanamsa-system lahiri --ayanamsa-kind mean` 读到 `恒星黄道 ·
+  Lahiri · 平 · 黄经偏移 24.219° · 12 锚点`（首条 `太阳 本命 238.922°
+  恒星 214.703°`）；启动到读取约 7.93 秒与 8.14 秒。见
+  [ADR-0406](docs/adr/0406-app-sidereal-chart-view-lap-state.md)。
 - **应用真太阳时/平太阳时/均时差视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口“输入与观测”段已有真太阳时（ADR-0273）、平太阳时与均时差
   （ADR-0274）领域 API 而未接入应用视图或 LAP。本轮新增

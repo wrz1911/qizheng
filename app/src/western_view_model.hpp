@@ -1080,6 +1080,30 @@ struct WesternDraconicChartViewModel {
     std::string entries_text;
 };
 
+/// 应用恒星黄道（ayanamsa）语义视图。
+///
+/// 以本命盘与显式 `AyanamsaSystem`/`AyanamsaKind` 调用
+/// `sidereal_chart(chart, system, kind)`；`system` 为 Fagan/Bradley 或
+/// Lahiri，`kind` 为平或真；`ayanamsa_deg` 与
+/// `ayanamsa_speed_deg_per_day` 保留领域结果；`summary` 如 `恒星黄道 ·
+/// Fagan/Bradley · 平 · 黄经偏移 24.123° · 12 锚点`；`entries` 按
+/// `ChartPoint` 枚举序（十曜、上升、中天）保存每条 `太阳 本命 238.922°
+/// 恒星 214.799°`（本命热带黄经与恒星黄经三位小数）；`entries_text`
+/// 以 ` · ` 连接。失败时返回带 `sidereal chart view` 上下文的错误；不
+/// 调用星历、不修改 `Chart`、不改变界面视觉或既有视图字段；不含页面、
+/// 盘种或 `ChartOptions::sidereal` 的应用输入。
+struct WesternSiderealChartViewModel {
+    qizheng::AyanamsaSystem system =
+        qizheng::AyanamsaSystem::FaganBradley;
+    qizheng::AyanamsaKind kind =
+        qizheng::AyanamsaKind::True;
+    double ayanamsa_deg = 0.0;
+    double ayanamsa_speed_deg_per_day = 0.0;
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用泛音盘（harmonic chart）语义视图。
 ///
 /// `summary` 含谐波数、锚点数与相位数，如 `泛音盘 H5 · 12 锚点 · 0 相位`；
@@ -1589,6 +1613,9 @@ struct WesternViewModel {
     /// 龙首盘语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternDraconicChartViewModel>
         draconic_chart;
+    /// 恒星黄道盘语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternSiderealChartViewModel>
+        sidereal_chart;
     /// 泛音盘语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternHarmonicChartViewModel>
         harmonic_chart;
@@ -2785,6 +2812,23 @@ make_western_extended_folded_dial_view_model(
 make_western_draconic_chart_view_model(
     const EphemerisProvider& provider,
     const western::Chart& chart);
+
+/// 由本命盘构建恒星黄道（ayanamsa）语义视图。
+///
+/// 以显式 `system`（默认 Fagan/Bradley）与 `kind`（默认真，适用于热带
+/// 真位置输入）调用 `sidereal_chart(chart, system, kind)`（十曜黄经/
+/// 速度、上升/中天与十二宫头按 `normalize(tropical - ayanamsa)` 转换），
+/// 记录 ayanamsa 与速度，并为 12 个 `ChartPoint` 锚点生成本命/恒星黄经
+/// 文本；错误带 `sidereal chart view` 上下文；不调用星历、不修改
+/// `Chart`、不改变界面视觉或既有视图字段；不含页面、盘种或
+/// `ChartOptions::sidereal` 应用输入。
+[[nodiscard]] std::expected<WesternSiderealChartViewModel, std::string>
+make_western_sidereal_chart_view_model(
+    const western::Chart& chart,
+    qizheng::AyanamsaSystem system =
+        qizheng::AyanamsaSystem::FaganBradley,
+    qizheng::AyanamsaKind kind =
+        qizheng::AyanamsaKind::True);
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///

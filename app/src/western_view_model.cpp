@@ -13,6 +13,7 @@
 #include <utility>
 
 #include "time_input.hpp"
+#include "qizheng/ayanamsa.hpp"
 #include "qizheng/western_stars.hpp"
 
 namespace qizheng::app {
@@ -2443,6 +2444,73 @@ make_western_draconic_chart_view_model(
         "龙首盘 · 真交点 · 北交点 " +
         fixed(draconic->node_longitude_deg, 3) +
         "° · 12 锚点";
+    for (std::size_t index = 0;
+         index < view.entries.size(); ++index) {
+        if (index != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[index];
+    }
+    return view;
+}
+
+std::expected<WesternSiderealChartViewModel, std::string>
+make_western_sidereal_chart_view_model(
+    const western::Chart& chart,
+    qizheng::AyanamsaSystem system,
+    qizheng::AyanamsaKind kind) {
+    const auto sidereal =
+        western::sidereal_chart(chart, system, kind);
+    if (!sidereal) {
+        return std::unexpected(
+            "sidereal chart view: " + sidereal.error());
+    }
+    WesternSiderealChartViewModel view;
+    view.system = sidereal->system;
+    view.kind = sidereal->kind;
+    view.ayanamsa_deg = sidereal->ayanamsa_deg;
+    view.ayanamsa_speed_deg_per_day =
+        sidereal->ayanamsa_speed_deg_per_day;
+    const auto longitude =
+        [](const western::Chart& c,
+           std::size_t index) -> double {
+            if (index < western::kBodyCount) {
+                return c.bodies[index]
+                    .ecliptic.longitude_deg;
+            }
+            if (index == western::kBodyCount) {
+                return c.angles.ascendant_deg;
+            }
+            return c.angles.midheaven_deg;
+        };
+    view.entries.reserve(western::kChartPointCount);
+    for (std::size_t index = 0;
+         index < western::kChartPointCount; ++index) {
+        std::string text{
+            western::chart_point_name(
+                static_cast<western::ChartPoint>(index))};
+        text += " 本命 ";
+        text += fixed(longitude(chart, index), 3);
+        text += "° 恒星 ";
+        text += fixed(
+            longitude(sidereal->chart, index), 3);
+        text += "°";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary =
+        "恒星黄道 · " +
+        std::string{
+            qizheng::ayanamsa_system_name(
+                sidereal->system)} +
+        " · " +
+        std::string{
+            qizheng::ayanamsa_kind_name(
+                sidereal->kind)} +
+        " · 黄经偏移 " +
+        fixed(sidereal->ayanamsa_deg, 3) +
+        "° · " +
+        std::to_string(view.entries.size()) +
+        " 锚点";
     for (std::size_t index = 0;
          index < view.entries.size(); ++index) {
         if (index != 0) {

@@ -201,6 +201,10 @@ struct Options {
     qizheng::app::ChartKind chart_kind = qizheng::app::ChartKind::Qizheng;
     qizheng::western::HouseSystem house_system =
         qizheng::western::HouseSystem::Placidus;
+    qizheng::AyanamsaSystem ayanamsa_system =
+        qizheng::AyanamsaSystem::FaganBradley;
+    qizheng::AyanamsaKind ayanamsa_kind =
+        qizheng::AyanamsaKind::True;
     qizheng::GeoLocation location{};
     std::optional<qizheng::CivilDateTime> partner_civil_time;
     qizheng::CivilTimeBasis partner_civil_basis =
@@ -237,6 +241,8 @@ void print_usage(const char* program) {
         "  --latitude DEG     西洋本命盘纬度（北纬为正，默认 0；南纬为负）\n"
         "  --longitude DEG    西洋本命盘经度（东经为正，默认 0；西经为负）\n"
         "  --house-system NAME 西洋宫制：placidus（默认）或 whole-sign\n"
+        "  --ayanamsa-system NAME 恒星黄道体系：fagan-bradley（默认）或 lahiri\n"
+        "  --ayanamsa-kind NAME   恒星黄道种类：true（默认）或 mean\n"
         "  --partner-utc TIME 第二盘 UTC 民用时（组合盘；未给出时取第一盘时刻）\n"
         "  --partner-ut1 TIME 第二盘 UT1 民用时（与 --partner-utc 互斥）\n"
         "  --partner-jd-tdb VALUE 第二盘 TDB 儒略日（须与 --partner-jd-ut1 成对）\n"
@@ -450,6 +456,36 @@ void print_usage(const char* program) {
     if (lower == "whole-sign" || lower == "whole_sign" ||
         lower == "wholesign" || text == "整宫制") {
         out = qizheng::western::HouseSystem::WholeSign;
+        return true;
+    }
+    return false;
+}
+
+[[nodiscard]] bool parse_ayanamsa_system(
+    std::string_view text, qizheng::AyanamsaSystem& out) {
+    const std::string lower = lower_ascii(text);
+    if (lower == "fagan-bradley" ||
+        lower == "fagan_bradley" ||
+        lower == "fagan" || text == "Fagan/Bradley") {
+        out = qizheng::AyanamsaSystem::FaganBradley;
+        return true;
+    }
+    if (lower == "lahiri") {
+        out = qizheng::AyanamsaSystem::Lahiri;
+        return true;
+    }
+    return false;
+}
+
+[[nodiscard]] bool parse_ayanamsa_kind(
+    std::string_view text, qizheng::AyanamsaKind& out) {
+    const std::string lower = lower_ascii(text);
+    if (lower == "mean" || text == "平") {
+        out = qizheng::AyanamsaKind::Mean;
+        return true;
+    }
+    if (lower == "true" || text == "真") {
+        out = qizheng::AyanamsaKind::True;
         return true;
     }
     return false;
@@ -670,6 +706,18 @@ void print_usage(const char* program) {
         } else if (argument == "--house-system") {
             if (++index >= argc ||
                 !parse_house_system(argv[index], options.house_system)) {
+                return false;
+            }
+        } else if (argument == "--ayanamsa-system") {
+            if (++index >= argc ||
+                !parse_ayanamsa_system(argv[index],
+                                       options.ayanamsa_system)) {
+                return false;
+            }
+        } else if (argument == "--ayanamsa-kind") {
+            if (++index >= argc ||
+                !parse_ayanamsa_kind(argv[index],
+                                     options.ayanamsa_kind)) {
                 return false;
             }
         } else if (argument == "--snapshot") {
@@ -2657,6 +2705,17 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.western != nullptr &&
                             views.western->draconic_chart
                         ? views.western->draconic_chart
+                              ->entries_text
+                        : std::string{}));
+    add_state("state.sidereal_chart", "恒星黄道盘",
+              store(views.western != nullptr &&
+                            views.western->sidereal_chart
+                        ? views.western->sidereal_chart->summary
+                        : std::string{}));
+    add_state("state.sidereal_chart_list", "恒星黄道盘列表",
+              store(views.western != nullptr &&
+                            views.western->sidereal_chart
+                        ? views.western->sidereal_chart
                               ->entries_text
                         : std::string{}));
     add_state("state.harmonic_chart", "泛音盘",
@@ -4888,6 +4947,18 @@ int main(int argc, char** argv) {
             western_result->draconic_chart =
                 std::move(*draconic_chart);
         }
+        auto sidereal_chart =
+            qizheng::app::make_western_sidereal_chart_view_model(
+                western_result->chart,
+                options.ayanamsa_system,
+                options.ayanamsa_kind);
+        if (!sidereal_chart) {
+            std::fprintf(stderr, "恒星黄道视图失败: %s\n",
+                         sidereal_chart.error().c_str());
+        } else {
+            western_result->sidereal_chart =
+                std::move(*sidereal_chart);
+        }
         const auto harmonic_chart =
             qizheng::app::
                 make_western_harmonic_chart_view_model(
@@ -6440,6 +6511,20 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->draconic_chart =
                     std::move(*draconic_chart);
+            }
+            auto sidereal_chart =
+                qizheng::app::
+                    make_western_sidereal_chart_view_model(
+                        next_western_result->chart,
+                        options.ayanamsa_system,
+                        options.ayanamsa_kind);
+            if (!sidereal_chart) {
+                std::fprintf(stderr,
+                             "恒星黄道视图失败: %s\n",
+                             sidereal_chart.error().c_str());
+            } else {
+                next_western_result->sidereal_chart =
+                    std::move(*sidereal_chart);
             }
             const auto harmonic_chart =
                 qizheng::app::
