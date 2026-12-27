@@ -12,7 +12,8 @@
   `docs/THIRD-PARTY-GAP.md`、`README.md`、`AGENTS.md`；不新增星历、
   数据文件、依赖或页面
 - 后续扩展：[ADR-0213](0213-western-local-space-lines.md) 增加十曜地方
-  空间线与球面大圆；本 ADR 的占星地理线不变
+  空间线与球面大圆；[ADR-0214](0214-western-parans.md) 增加本命时刻
+  Parans 角线交点；本 ADR 的占星地理线不变
 - 承接：[第三方功能缺口对照](../THIRD-PARTY-GAP.md) 第 23 域
   “ACG/幸运地图”及 [ADR-0016](0016-western-astrology-and-chart-menu.md)
   的西洋盘范围

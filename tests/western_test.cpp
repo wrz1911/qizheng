@@ -15990,6 +15990,442 @@ int main() {
     {
         using qizheng::Body;
         using qizheng::GeoLocation;
+        using qizheng::western::AstrocartographyLineKind;
+        using qizheng::western::Paran;
+        using qizheng::western::ParanOptions;
+        constexpr std::size_t kPointCount =
+            qizheng::western::kBodyCount;
+        constexpr double kPi = std::numbers::pi;
+        constexpr double kParanGast = 0.0;
+        constexpr double kParanObliquity = 23.4392911;
+        constexpr std::array<double, kPointCount>
+            kParanRas = {
+                0.0, 90.0, 180.0, 270.0, 30.0,
+                150.0, 210.0, 300.0, 45.0, 330.0};
+        constexpr std::array<double, kPointCount>
+            kParanDecs = {
+                30.0, 30.0, 0.0, -10.0, 20.0,
+                10.0, -20.0, 15.0, -25.0, 5.0};
+        const auto ecliptic_for_equatorial =
+            [&](double ra_deg, double dec_deg) {
+                const double ra =
+                    ra_deg * kPi / 180.0;
+                const double dec =
+                    dec_deg * kPi / 180.0;
+                const double eps =
+                    kParanObliquity * kPi / 180.0;
+                const double x =
+                    std::cos(dec) * std::cos(ra);
+                const double y =
+                    std::cos(dec) * std::sin(ra) *
+                        std::cos(eps) +
+                    std::sin(dec) * std::sin(eps);
+                const double z =
+                    -std::cos(dec) * std::sin(ra) *
+                        std::sin(eps) +
+                    std::sin(dec) * std::cos(eps);
+                return std::pair<double, double>{
+                    normalize_degrees(
+                        std::atan2(y, x) * 180.0 / kPi),
+                    std::asin(std::clamp(z, -1.0, 1.0)) *
+                        180.0 / kPi};
+            };
+        const qizheng::western::ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            GeoLocation{0.0, 0.0}};
+        qizheng::western::Chart chart{
+            request,
+            qizheng::EarthOrientation{
+                0.0, kParanGast, kParanObliquity},
+            qizheng::western::Angles{},
+            qizheng::western::HouseCusps{},
+            {},
+            {}};
+        for (std::size_t index = 0;
+             index < kPointCount; ++index) {
+            const auto ecliptic =
+                ecliptic_for_equatorial(
+                    kParanRas[index],
+                    kParanDecs[index]);
+            chart.bodies[index].body =
+                qizheng::western::kBodyOrder[index];
+            chart.bodies[index].ecliptic.longitude_deg =
+                ecliptic.first;
+            chart.bodies[index].ecliptic.latitude_deg =
+                ecliptic.second;
+        }
+        const auto check =
+            [&failures](bool condition,
+                        const char* message) {
+                if (!condition) {
+                    std::fprintf(stderr, "%s\n", message);
+                    ++failures;
+                }
+            };
+        const auto body_index =
+            [&](Body body) -> std::size_t {
+                for (std::size_t index = 0;
+                     index < kPointCount; ++index) {
+                    if (qizheng::western::kBodyOrder[index] ==
+                        body) {
+                        return index;
+                    }
+                }
+                return kPointCount;
+            };
+        const auto signed_degrees =
+            [&](double degrees) {
+                double normalized =
+                    normalize_degrees(degrees);
+                if (normalized > 180.0) {
+                    normalized -= 360.0;
+                }
+                return normalized;
+            };
+        const auto hour_angle_at =
+            [&](std::size_t index, double longitude_deg) {
+                return signed_degrees(
+                    kParanGast + longitude_deg -
+                    kParanRas[index]);
+            };
+        const auto altitude_at =
+            [&](std::size_t index, double latitude_deg,
+                double longitude_deg) {
+                const double phi =
+                    latitude_deg * kPi / 180.0;
+                const double dec =
+                    kParanDecs[index] * kPi / 180.0;
+                const double hour_angle =
+                    hour_angle_at(index, longitude_deg) *
+                    kPi / 180.0;
+                return std::asin(std::clamp(
+                           std::sin(phi) *
+                                   std::sin(dec) +
+                               std::cos(phi) *
+                                   std::cos(dec) *
+                                   std::cos(hour_angle),
+                           -1.0, 1.0)) *
+                       180.0 / kPi;
+            };
+        const auto near_meridian =
+            [&](double hour_angle) {
+                return near_abs(hour_angle, 0.0,
+                                1e-7) ||
+                       near_abs(std::abs(hour_angle),
+                                180.0, 1e-7);
+            };
+        const auto result =
+            qizheng::western::parans(chart);
+        if (!result) {
+            std::fprintf(stderr, "parans: %s\n",
+                         result.error().c_str());
+            ++failures;
+        } else {
+            check(near_abs(result->gast_deg,
+                           kParanGast, 1e-12) &&
+                      near_abs(
+                          result->true_obliquity_deg,
+                          kParanObliquity, 1e-12) &&
+                      near_abs(
+                          result->max_abs_latitude_deg,
+                          89.0, 0.0),
+                  "parans orientation/options echo mismatch");
+            check(!result->parans.empty(),
+                  "parans should return events");
+            for (const Paran& event :
+                 result->parans) {
+                const bool first_horizon =
+                    event.first_kind ==
+                        AstrocartographyLineKind::Ascendant ||
+                    event.first_kind ==
+                        AstrocartographyLineKind::Descendant;
+                const bool second_horizon =
+                    event.second_kind ==
+                        AstrocartographyLineKind::Ascendant ||
+                    event.second_kind ==
+                        AstrocartographyLineKind::Descendant;
+                check(static_cast<unsigned>(
+                          event.first_body) <
+                          static_cast<unsigned>(
+                              event.second_body),
+                      "parans body order mismatch");
+                check(first_horizon || second_horizon,
+                      "parans requires a horizon angle");
+                check(std::isfinite(event.latitude_deg) &&
+                          std::isfinite(
+                              event.longitude_deg) &&
+                          event.latitude_deg > -90.0 &&
+                          event.latitude_deg < 90.0 &&
+                          std::abs(event.latitude_deg) <=
+                              result->max_abs_latitude_deg +
+                                  1e-12 &&
+                          event.longitude_deg > -180.0 &&
+                          event.longitude_deg <= 180.0,
+                      "parans point range mismatch");
+                const auto check_angle =
+                    [&](Body body,
+                        AstrocartographyLineKind kind) {
+                        const std::size_t index =
+                            body_index(body);
+                        if (index >= kPointCount) {
+                            check(false,
+                                  "parans unknown body");
+                            return;
+                        }
+                        const double hour_angle =
+                            hour_angle_at(
+                                index,
+                                event.longitude_deg);
+                        if (kind ==
+                                AstrocartographyLineKind::
+                                    Ascendant ||
+                            kind ==
+                                AstrocartographyLineKind::
+                                    Descendant) {
+                            check(near_abs(
+                                      altitude_at(
+                                          index,
+                                          event.latitude_deg,
+                                          event.longitude_deg),
+                                      0.0, 1e-7),
+                                  "parans horizon altitude mismatch");
+                            check(kind ==
+                                          AstrocartographyLineKind::
+                                              Ascendant
+                                      ? hour_angle < 0.0
+                                      : hour_angle > 0.0,
+                                  "parans horizon branch mismatch");
+                            check(!near_meridian(hour_angle),
+                                  "parans horizon meridian degenerate");
+                        } else if (
+                            kind ==
+                            AstrocartographyLineKind::
+                                Midheaven) {
+                            check(near_abs(hour_angle,
+                                           0.0, 1e-7),
+                                  "parans MC hour angle mismatch");
+                        } else {
+                            check(near_abs(
+                                      std::abs(hour_angle),
+                                      180.0, 1e-7),
+                                  "parans IC hour angle mismatch");
+                        }
+                    };
+                check_angle(event.first_body,
+                            event.first_kind);
+                check_angle(event.second_body,
+                            event.second_kind);
+            }
+            for (std::size_t index = 1;
+                 index < result->parans.size();
+                 ++index) {
+                const Paran& previous =
+                    result->parans[index - 1];
+                const Paran& current =
+                    result->parans[index];
+                const auto key =
+                    [](const Paran& value) {
+                        return std::tuple{
+                            value.latitude_deg,
+                            value.longitude_deg,
+                            static_cast<unsigned>(
+                                value.first_body),
+                            static_cast<unsigned>(
+                                value.first_kind),
+                            static_cast<unsigned>(
+                                value.second_body),
+                            static_cast<unsigned>(
+                                value.second_kind)};
+                    };
+                check(key(previous) <= key(current),
+                      "parans order mismatch");
+            }
+
+            const auto find_paran =
+                [&](AstrocartographyLineKind first_kind,
+                    AstrocartographyLineKind second_kind,
+                    double latitude_deg,
+                    double longitude_deg) -> const Paran* {
+                for (const Paran& event :
+                     result->parans) {
+                    if (event.first_body == Body::Sun &&
+                        event.second_body == Body::Moon &&
+                        event.first_kind == first_kind &&
+                        event.second_kind == second_kind &&
+                        near_abs(event.latitude_deg,
+                                 latitude_deg, 1e-9) &&
+                        near_abs(event.longitude_deg,
+                                 longitude_deg, 1e-9)) {
+                        return &event;
+                    }
+                }
+                return nullptr;
+            };
+            const double horizon_latitude =
+                std::asin(std::sqrt(3.0 / 5.0)) *
+                180.0 / kPi;
+            check(find_paran(
+                      AstrocartographyLineKind::Ascendant,
+                      AstrocartographyLineKind::Descendant,
+                      horizon_latitude, -135.0) != nullptr,
+                  "parans Sun/Moon horizon 1 mismatch");
+            check(find_paran(
+                      AstrocartographyLineKind::Descendant,
+                      AstrocartographyLineKind::Ascendant,
+                      -horizon_latitude, 45.0) != nullptr,
+                  "parans Sun/Moon horizon 2 mismatch");
+            check(find_paran(
+                      AstrocartographyLineKind::Descendant,
+                      AstrocartographyLineKind::Midheaven,
+                      0.0, 90.0) != nullptr,
+                  "parans Sun/Moon meridian 1 mismatch");
+            check(find_paran(
+                      AstrocartographyLineKind::Ascendant,
+                      AstrocartographyLineKind::ImumCoeli,
+                      0.0, -90.0) != nullptr,
+                  "parans Sun/Moon meridian 2 mismatch");
+            check(find_paran(
+                      AstrocartographyLineKind::Midheaven,
+                      AstrocartographyLineKind::Ascendant,
+                      0.0, 0.0) != nullptr,
+                  "parans Sun/Moon meridian 3 mismatch");
+            check(find_paran(
+                      AstrocartographyLineKind::ImumCoeli,
+                      AstrocartographyLineKind::Descendant,
+                      0.0, 180.0) != nullptr,
+                  "parans Sun/Moon meridian 4 mismatch");
+            std::size_t sun_moon_count = 0;
+            for (const Paran& event :
+                 result->parans) {
+                if (event.first_body == Body::Sun &&
+                    event.second_body == Body::Moon) {
+                    ++sun_moon_count;
+                }
+            }
+            check(sun_moon_count == 6,
+                  "parans Sun/Moon count mismatch");
+        }
+
+        const auto limited =
+            qizheng::western::parans(
+                chart, ParanOptions{30.0});
+        if (!limited) {
+            std::fprintf(stderr,
+                         "parans limited: %s\n",
+                         limited.error().c_str());
+            ++failures;
+        } else {
+            std::size_t sun_moon_count = 0;
+            for (const Paran& event :
+                 limited->parans) {
+                check(std::abs(event.latitude_deg) <=
+                          30.0 + 1e-12,
+                      "parans latitude limit mismatch");
+                if (event.first_body == Body::Sun &&
+                    event.second_body == Body::Moon) {
+                    ++sun_moon_count;
+                }
+            }
+            check(sun_moon_count == 4,
+                  "parans limited Sun/Moon count mismatch");
+        }
+
+        auto ignored_inputs = chart;
+        ignored_inputs.angles.ascendant_deg =
+            std::nan("");
+        ignored_inputs.angles.midheaven_deg =
+            std::nan("");
+        ignored_inputs.orientation.gmst_deg =
+            std::nan("");
+        ignored_inputs.request.location =
+            GeoLocation{std::nan(""), std::nan("")};
+        for (double& cusp :
+             ignored_inputs.houses
+                 .cusp_longitudes_deg) {
+            cusp = std::nan("");
+        }
+        for (auto& position :
+             ignored_inputs.bodies) {
+            position.longitude_speed_deg_per_day =
+                std::nan("");
+            position.house = 0;
+        }
+        const auto ignored_result =
+            qizheng::western::parans(ignored_inputs);
+        check(ignored_result && result &&
+                  ignored_result->parans.size() ==
+                      result->parans.size(),
+              "parans should ignore angles, houses, "
+              "location, GMST and speeds");
+
+        ParanOptions bad_options;
+        bad_options.max_abs_latitude_deg = 0.0;
+        failures += expect_error(
+            "parans zero max latitude",
+            qizheng::western::parans(
+                chart, bad_options));
+        bad_options.max_abs_latitude_deg = 90.0;
+        failures += expect_error(
+            "parans 90 max latitude",
+            qizheng::western::parans(
+                chart, bad_options));
+        bad_options.max_abs_latitude_deg = -1.0;
+        failures += expect_error(
+            "parans negative max latitude",
+            qizheng::western::parans(
+                chart, bad_options));
+        bad_options.max_abs_latitude_deg =
+            std::nan("");
+        failures += expect_error(
+            "parans non-finite max latitude",
+            qizheng::western::parans(
+                chart, bad_options));
+
+        auto missing_body = chart;
+        missing_body.bodies[3].body = Body::Sun;
+        failures += expect_error(
+            "parans missing body",
+            qizheng::western::parans(missing_body));
+        auto non_finite_longitude = chart;
+        non_finite_longitude.bodies[4]
+            .ecliptic.longitude_deg = std::nan("");
+        failures += expect_error(
+            "parans non-finite longitude",
+            qizheng::western::parans(
+                non_finite_longitude));
+        auto non_finite_latitude = chart;
+        non_finite_latitude.bodies[5]
+            .ecliptic.latitude_deg = std::nan("");
+        failures += expect_error(
+            "parans non-finite latitude",
+            qizheng::western::parans(
+                non_finite_latitude));
+        auto out_of_range_latitude = chart;
+        out_of_range_latitude.bodies[6]
+            .ecliptic.latitude_deg = 91.0;
+        failures += expect_error(
+            "parans ecliptic latitude out of range",
+            qizheng::western::parans(
+                out_of_range_latitude));
+        auto non_finite_gast = chart;
+        non_finite_gast.orientation.gast_deg =
+            std::nan("");
+        failures += expect_error(
+            "parans non-finite GAST",
+            qizheng::western::parans(
+                non_finite_gast));
+        auto bad_obliquity = chart;
+        bad_obliquity.orientation.true_obliquity_deg =
+            90.0;
+        failures += expect_error(
+            "parans bad obliquity",
+            qizheng::western::parans(
+                bad_obliquity));
+    }
+
+    {
+        using qizheng::Body;
+        using qizheng::GeoLocation;
         using qizheng::western::PrimaryDirectionOptions;
         using qizheng::western::PrimaryDirectionTarget;
         const qizheng::western::ChartRequest request{

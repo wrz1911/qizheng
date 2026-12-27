@@ -8607,6 +8607,346 @@ local_space_lines(const Chart& chart,
 
 namespace {
 
+constexpr double kParanMeridianEpsilonDeg = 1e-9;
+constexpr double kParanPoleEpsilonDeg = 1e-9;
+
+[[nodiscard]] double signed_degrees(double degrees) noexcept {
+    const double normalized = normalize_degrees(degrees);
+    return normalized > 180.0 ? normalized - 360.0
+                              : normalized;
+}
+
+[[nodiscard]] bool near_meridian_angle(
+    double hour_angle_deg) noexcept {
+    return std::abs(hour_angle_deg) <=
+               kParanMeridianEpsilonDeg ||
+           std::abs(std::abs(hour_angle_deg) - 180.0) <=
+               kParanMeridianEpsilonDeg;
+}
+
+[[nodiscard]] bool near_celestial_pole(
+    double declination_deg) noexcept {
+    return std::abs(declination_deg) >=
+           90.0 - kParanPoleEpsilonDeg;
+}
+
+[[nodiscard]] AstrocartographyLineKind paran_horizon_kind(
+    double hour_angle_deg) noexcept {
+    return hour_angle_deg < 0.0
+               ? AstrocartographyLineKind::Ascendant
+               : AstrocartographyLineKind::Descendant;
+}
+
+struct ParanBody {
+    Body body = Body::Sun;
+    AstrocartographyEquatorial equatorial;
+    double fixed_x = 0.0;
+    double fixed_y = 0.0;
+    double fixed_z = 0.0;
+    bool near_pole = false;
+};
+
+}  // namespace
+
+std::expected<ParanSet, std::string>
+parans(const Chart& chart,
+       const ParanOptions& options) {
+    if (!std::isfinite(options.max_abs_latitude_deg) ||
+        !(options.max_abs_latitude_deg > 0.0) ||
+        !(options.max_abs_latitude_deg < 90.0)) {
+        return std::unexpected(
+            "parans max_abs_latitude_deg must be finite in "
+            "(0, 90) degrees");
+    }
+    if (!std::isfinite(chart.orientation.gast_deg)) {
+        return std::unexpected(
+            "parans requires a finite Greenwich apparent "
+            "sidereal time");
+    }
+    if (!valid_obliquity(
+            chart.orientation.true_obliquity_deg)) {
+        return std::unexpected(
+            "parans requires true obliquity finite in "
+            "(0, 90) degrees");
+    }
+
+    const double gast =
+        normalize_degrees(chart.orientation.gast_deg);
+    std::array<ParanBody, kBodyCount> bodies{};
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        const Body body = kBodyOrder[index];
+        const BodyPosition* position =
+            find_chart_body(chart, body);
+        if (position == nullptr) {
+            return std::unexpected(
+                "parans requires all ten body positions");
+        }
+        const double longitude =
+            position->ecliptic.longitude_deg;
+        const double latitude =
+            position->ecliptic.latitude_deg;
+        if (!std::isfinite(longitude) ||
+            !std::isfinite(latitude)) {
+            return std::unexpected(
+                "parans requires finite ecliptic longitude "
+                "and latitude for all ten bodies");
+        }
+        if (latitude < -90.0 || latitude > 90.0) {
+            return std::unexpected(
+                "parans ecliptic latitude must be in "
+                "[-90, 90] degrees");
+        }
+        ParanBody entry;
+        entry.body = body;
+        entry.equatorial = equatorial_from_ecliptic(
+            longitude, latitude,
+            chart.orientation.true_obliquity_deg);
+        entry.near_pole =
+            near_celestial_pole(
+                entry.equatorial.declination_deg);
+        const double declination_radians =
+            entry.equatorial.declination_deg *
+            kPi / 180.0;
+        const double fixed_longitude_radians =
+            normalize_geographic_longitude(
+                entry.equatorial.right_ascension_deg -
+                gast) *
+            kPi / 180.0;
+        const double cos_declination =
+            std::cos(declination_radians);
+        entry.fixed_x =
+            cos_declination *
+            std::cos(fixed_longitude_radians);
+        entry.fixed_y =
+            cos_declination *
+            std::sin(fixed_longitude_radians);
+        entry.fixed_z =
+            std::sin(declination_radians);
+        bodies[index] = entry;
+    }
+
+    ParanSet result;
+    result.gast_deg = gast;
+    result.true_obliquity_deg =
+        chart.orientation.true_obliquity_deg;
+    result.max_abs_latitude_deg =
+        options.max_abs_latitude_deg;
+    result.parans.reserve(512);
+
+    const auto append_paran =
+        [&](std::size_t first_index,
+            AstrocartographyLineKind first_kind,
+            std::size_t second_index,
+            AstrocartographyLineKind second_kind,
+            double latitude_deg,
+            double longitude_deg) {
+            Paran event;
+            if (static_cast<unsigned>(bodies[first_index]
+                                          .body) <
+                static_cast<unsigned>(bodies[second_index]
+                                          .body)) {
+                event.first_body = bodies[first_index].body;
+                event.first_kind = first_kind;
+                event.second_body =
+                    bodies[second_index].body;
+                event.second_kind = second_kind;
+            } else {
+                event.first_body = bodies[second_index].body;
+                event.first_kind = second_kind;
+                event.second_body =
+                    bodies[first_index].body;
+                event.second_kind = first_kind;
+            }
+            event.latitude_deg = latitude_deg;
+            event.longitude_deg = longitude_deg;
+            result.parans.push_back(event);
+        };
+
+    for (std::size_t horizon_index = 0;
+         horizon_index < kBodyCount; ++horizon_index) {
+        if (bodies[horizon_index].near_pole) {
+            continue;
+        }
+        for (std::size_t meridian_index = 0;
+             meridian_index < kBodyCount;
+             ++meridian_index) {
+            if (horizon_index == meridian_index ||
+                bodies[meridian_index].near_pole) {
+                continue;
+            }
+            for (const AstrocartographyLineKind kind :
+                 {AstrocartographyLineKind::Midheaven,
+                  AstrocartographyLineKind::ImumCoeli}) {
+                const double meridian_ra =
+                    bodies[meridian_index]
+                        .equatorial.right_ascension_deg +
+                    (kind ==
+                             AstrocartographyLineKind::ImumCoeli
+                         ? 180.0
+                         : 0.0);
+                const double hour_angle =
+                    signed_degrees(
+                        meridian_ra -
+                        bodies[horizon_index]
+                            .equatorial.right_ascension_deg);
+                if (near_meridian_angle(hour_angle)) {
+                    continue;
+                }
+                const double declination_radians =
+                    bodies[horizon_index]
+                        .equatorial.declination_deg *
+                    kPi / 180.0;
+                const double hour_angle_radians =
+                    hour_angle * kPi / 180.0;
+                const double a =
+                    std::cos(declination_radians) *
+                    std::cos(hour_angle_radians);
+                const double b =
+                    std::sin(declination_radians);
+                if (std::abs(a) + std::abs(b) <= 1e-15) {
+                    continue;
+                }
+                double latitude_deg =
+                    std::atan2(-a, b) *
+                    180.0 / kPi;
+                if (latitude_deg >= 90.0) {
+                    latitude_deg -= 180.0;
+                } else if (latitude_deg <= -90.0) {
+                    latitude_deg += 180.0;
+                }
+                if (!(latitude_deg > -90.0) ||
+                    !(latitude_deg < 90.0) ||
+                    std::abs(latitude_deg) >
+                        options.max_abs_latitude_deg) {
+                    continue;
+                }
+                const double longitude_deg =
+                    normalize_geographic_longitude(
+                        meridian_ra - gast);
+                append_paran(
+                    horizon_index,
+                    paran_horizon_kind(hour_angle),
+                    meridian_index, kind,
+                    latitude_deg, longitude_deg);
+            }
+        }
+    }
+
+    for (std::size_t first_index = 0;
+         first_index < kBodyCount; ++first_index) {
+        if (bodies[first_index].near_pole) {
+            continue;
+        }
+        for (std::size_t second_index =
+                 first_index + 1;
+             second_index < kBodyCount;
+             ++second_index) {
+            if (bodies[second_index].near_pole) {
+                continue;
+            }
+            const ParanBody& first = bodies[first_index];
+            const ParanBody& second = bodies[second_index];
+            const double cross_x =
+                first.fixed_y * second.fixed_z -
+                first.fixed_z * second.fixed_y;
+            const double cross_y =
+                first.fixed_z * second.fixed_x -
+                first.fixed_x * second.fixed_z;
+            const double cross_z =
+                first.fixed_x * second.fixed_y -
+                first.fixed_y * second.fixed_x;
+            const double cross_length_squared =
+                cross_x * cross_x + cross_y * cross_y +
+                cross_z * cross_z;
+            if (cross_length_squared <= 1e-24) {
+                continue;
+            }
+            const double inverse_length =
+                1.0 / std::sqrt(cross_length_squared);
+            for (const double sign : {1.0, -1.0}) {
+                const double x =
+                    sign * cross_x * inverse_length;
+                const double y =
+                    sign * cross_y * inverse_length;
+                const double z =
+                    sign * cross_z * inverse_length;
+                const double latitude_deg =
+                    std::asin(std::clamp(z, -1.0, 1.0)) *
+                    180.0 / kPi;
+                if (std::abs(latitude_deg) >
+                    options.max_abs_latitude_deg) {
+                    continue;
+                }
+                const double longitude_deg =
+                    normalize_geographic_longitude(
+                        std::atan2(y, x) * 180.0 / kPi);
+                const double local_sidereal_deg =
+                    gast + longitude_deg;
+                const double first_hour_angle =
+                    signed_degrees(
+                        local_sidereal_deg -
+                        first.equatorial
+                            .right_ascension_deg);
+                const double second_hour_angle =
+                    signed_degrees(
+                        local_sidereal_deg -
+                        second.equatorial
+                            .right_ascension_deg);
+                if (near_meridian_angle(first_hour_angle) ||
+                    near_meridian_angle(second_hour_angle)) {
+                    continue;
+                }
+                append_paran(
+                    first_index,
+                    paran_horizon_kind(first_hour_angle),
+                    second_index,
+                    paran_horizon_kind(second_hour_angle),
+                    latitude_deg, longitude_deg);
+            }
+        }
+    }
+
+    std::sort(
+        result.parans.begin(), result.parans.end(),
+        [](const Paran& left, const Paran& right) {
+            if (left.latitude_deg != right.latitude_deg) {
+                return left.latitude_deg <
+                       right.latitude_deg;
+            }
+            if (left.longitude_deg !=
+                right.longitude_deg) {
+                return left.longitude_deg <
+                       right.longitude_deg;
+            }
+            if (left.first_body != right.first_body) {
+                return static_cast<unsigned>(
+                           left.first_body) <
+                       static_cast<unsigned>(
+                           right.first_body);
+            }
+            if (left.first_kind != right.first_kind) {
+                return static_cast<unsigned>(
+                           left.first_kind) <
+                       static_cast<unsigned>(
+                           right.first_kind);
+            }
+            if (left.second_body !=
+                right.second_body) {
+                return static_cast<unsigned>(
+                           left.second_body) <
+                       static_cast<unsigned>(
+                           right.second_body);
+            }
+            return static_cast<unsigned>(
+                       left.second_kind) <
+                   static_cast<unsigned>(
+                       right.second_kind);
+        });
+    return result;
+}
+
+namespace {
+
 constexpr double kPrimaryDirectionArcEpsilon = 1e-9;
 
 struct PrimaryDirectionRadical {

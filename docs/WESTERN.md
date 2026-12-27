@@ -1647,8 +1647,8 @@ location, options)` 位于 `qizheng_ephemeris`：
 - 只读取十曜齐全的黄经、黄纬与 `Chart::orientation` 的 GAST、真黄赤
   交角；不要求宫头、本命上升/中天、地点、速度或相位，不读取 GMST、
   不调用星历、不修改 `Chart`。地方空间线由下方 `local_space_lines`
-  单独提供；不包含城市沿线、地图投影、Parans、恒星/虚点/中点地理线、
-  解释文本或页面/LAP。见
+  单独提供，本命时刻 Parans 由下方 `parans` 单独提供；不包含城市沿线、
+  地图投影、恒星/虚点/中点地理线、解释文本或页面/LAP。见
   [ADR-0201](adr/0201-western-astrocartography-lines.md)。
 
 ### 地方空间线（Local Space Lines）
@@ -1677,6 +1677,30 @@ location, options)` 位于 `qizheng_ephemeris`：
 - 不包含城市沿线、Parans、地图投影、椭球、恒星/虚点/中点地方空间线、
   盘面或 LAP。见
   [ADR-0213](adr/0213-western-local-space-lines.md)。
+
+### Parans（同时成角）
+
+`western::parans(chart, options)` 求本命时刻两星同时成角的地图交点：
+
+- `ParanOptions::max_abs_latitude_deg` 默认 `89°`，须有限且在 `(0, 90)`
+  内；只返回纬度绝对值不超过该值的事件。`ParanSet` 保存 GAST、真黄赤
+  交角、本次上限与 `parans`；
+- `Paran` 保存 `first_body`/`first_kind`、`second_body`/`second_kind`、
+  纬度与经度；星体按 `Body` 枚举顺序 `first_body < second_body`。至少一个
+  角型是上升/下降；另一个是上升/下降或中天/天底。结果按纬度、经度、
+  星体、角型顺序排列；
+- 只计算本命时刻的角线交点：地平角×子午角在地平星高度为零、时角
+  由子午星 RA 固定时求合法纬度；地平角×地平角由两颗星的地球固定单位
+  向量叉积求两个对跖交点。地平高度固定为 0°，不处理折射；
+- 地平星在上升一侧（时角 < 0）记上升、下降一侧（时角 > 0）记下降；
+  恰好在地平与子午圈上（时角 0°/180°）不报告。天球极（`|δ| = 90`）、
+  两星位置相同或对跖等退化配对不产生事件；
+- 要求十曜齐全、黄经/黄纬有限且黄纬在 `[-90, 90]`、GAST 有限、真黄赤
+  交角在 `(0, 90)`；不要求本命地点、上升/中天、宫头、速度或 GMST，
+  不调用星历、不修改 `Chart`；
+- 不包含城市沿线、地图投影、与经度无关的 Parans 纬度带、出生地邻域/
+  容许度筛选、时间窗、恒星/虚点参与、页面或 LAP。见
+  [ADR-0214](adr/0214-western-parans.md)。
 
 ## 应用层
 
@@ -1960,6 +1984,10 @@ const auto local_space =
 // local_space.lines[] 按 kBodyOrder 排列；每条含 RA/δ、方位/高度与
 // points；180° 时 points 终点为出生地对跖点。
 
+// Parans：本命时刻两星同时成角的地图交点；默认纬度上限 89°。
+const auto paran_events = *qizheng::western::parans(chart);
+// paran_events.parans[] 至少一个角型为上升/下降，星体按枚举序排列。
+
 // 主限：十曜到 MC/IC/ASC/DSC 的直接与逆向 in-mundo 弧；默认 1°/年。
 const auto primary =
     *qizheng::western::primary_directions(chart);
@@ -2238,6 +2266,16 @@ const qizheng::western::Chart marks_a =
   - 真实 DE440s 核对逐曜 RA/δ 与方位/高度、每线 361 点、首末点等于
     出生地、经纬度范围，以及用独立 haversine 核对 0°/90°/180°/270°/
     360° 采样点的大圆距离；另核对 180°/30° 的 7 点与对跖点终点。
+- Parans（ADR-0214）：
+  - 桩盘以太阳 RA 0°/δ 30°、月亮 RA 90°/δ 30° 核对 Sun–Moon 的六个
+    事件：地平-子午四个与地平-地平两个，含 0°/90°/-90°/180° 子午交点
+    与 ±50.7684795° 的地平交点；
+  - 对全部事件独立核对至少一个地平角、星体顺序、范围、上升/下降高度
+    与朝向、中天/天底时角，并核对排序；`30°` 上限时 Sun–Moon 只剩四个；
+  - 错误路径覆盖非法上限、缺曜、非有限黄经/黄纬/GAST、黄纬越界与非法
+    真黄赤交角；确认忽略上升/中天、宫头、地点、GMST 与速度；
+  - 真实 DE440s 核对默认与 `60°` 上限、逐事件高度/时角、范围与对跖
+    事件配对。
 - 主限（ADR-0202）：
   - 桩盘把日、月、水、金精确放在中天、天底、上升、下降，核对四条弧
     与出生时精确结果；太阳→天底弧 180° 的直接/逆向年份与符号日期；
@@ -2941,8 +2979,9 @@ const qizheng::western::Chart marks_a =
   中天/天底/上升/下降线；MC/IC 为解析经度，AC/DC 按纬度采样与极圈
   截断，默认纬度上限 89°、步长 1°，输出 40 条线；地方空间线另由
   ADR-0213 提供十曜的出生地方位/高度与球面大圆（默认整圈 360°）；
-  尚未接入盘面或 LAP；仍不包含城市沿线、地图投影、Parans、恒星/虚点/
-  中点地理线或时区/地形/折射修正；
+  本命时刻 Parans 角线交点另由 ADR-0214 提供（默认纬度上限 89°）；
+  尚未接入盘面或 LAP；仍不包含城市沿线、地图投影、与经度无关的 Parans
+  纬度带/出生地筛选、恒星/虚点/中点地理线或时区/地形/折射修正；
 - 主限已有独立领域 API（ADR-0202）：十曜至中天/天底/上升/下降的
   in-mundo 直接/逆向弧，默认 1°/年（Ptolemy 键）并可用 Naibod 或自定义
   速率；尚未接入盘面或 LAP；不包含行星至行星主限、黄道投影/恒星黄道
@@ -3018,6 +3057,13 @@ const qizheng::western::Chart marks_a =
   本仓库只按公开几何概念自行编码，不复制其代码、数据表、字符串表或
   软件资源；球面近似、方位退化约定与采样规则是本项目显式选择，不声称
   与所有商业软件的地方空间地图一致；
+- 本命时刻 Parans 的“同时成角/角线交点”定义与两类求交参考
+  [xalen-maps README](https://github.com/vedika-io/xalen-ephemeris/blob/fad8890ce7eeff32ab1a060bca8bf8ee89d3f1dd/crates/xalen-maps/README.md)
+  与
+  [Locational astrology](https://en.wikipedia.org/wiki/Locational_astrology)；
+  RA/δ、地方视恒星时与球面交点公式采用 Meeus 标准球面天文学。本仓库按
+  公开定义自行设计，不复制其代码、数据表、字符串表或软件资源；与经度
+  无关的 Parans 纬度带、出生地邻域筛选与时间窗不在本轮范围内；
 - 主限由日周运动推动主星与象征星相遇的定义参考
   [Primary direction (astrology)](https://en.wikipedia.org/wiki/Primary_direction_%28astrology%29)；
   斜升差、斜升/斜降、四角点弧差与直接/逆向运动的公式参考 Alan Leo 的

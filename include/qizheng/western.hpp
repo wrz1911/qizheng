@@ -2852,6 +2852,63 @@ local_space_lines(
     const Chart& chart,
     const LocalSpaceOptions& options = {});
 
+/// Parans（同时成角）选项。
+///
+/// `max_abs_latitude_deg` 是事件地理纬度的绝对上限，须有限且在 `(0, 90)`
+/// 内；默认 `89°`，与占星地理线的默认纬度上限一致。只返回
+/// `|latitude| <= max_abs_latitude_deg` 的事件。
+struct ParanOptions {
+    double max_abs_latitude_deg = 89.0;
+};
+
+/// 一个 Parans（同时成角）事件。
+///
+/// `first_body` 按 `Body` 枚举顺序小于 `second_body`，`first_kind`/
+/// `second_kind` 分别对应两颗星体的角型。至少一个角型是地平角
+///（`Ascendant`/`Descendant`）；另一个可以是地平角或子午角
+///（`Midheaven`/`ImumCoeli`）。`latitude_deg` 在 `(-90, 90)`，
+/// `longitude_deg` 在东经为正的 `(-180, 180]`。
+struct Paran {
+    Body first_body = Body::Sun;
+    AstrocartographyLineKind first_kind =
+        AstrocartographyLineKind::Ascendant;
+    Body second_body = Body::Moon;
+    AstrocartographyLineKind second_kind =
+        AstrocartographyLineKind::Descendant;
+    double latitude_deg = 0.0;
+    double longitude_deg = 0.0;
+};
+
+/// 十曜 Parans 结果；`parans` 按纬度、经度、星体枚举、角型枚举顺序排列。
+struct ParanSet {
+    double gast_deg = 0.0;
+    double true_obliquity_deg = 0.0;
+    double max_abs_latitude_deg = 0.0;
+    std::vector<Paran> parans;
+};
+
+/// 由本命盘求十曜在给定时刻的 Parans（同时成角）地点。
+///
+/// 以 `Chart::bodies` 的视黄经/黄纬与真黄赤交角求日期真赤道视 RA/δ，再用
+/// GAST 求地球固定坐标下的子午圈/地平圈。对两颗不同星体，求：
+/// - 地平角（上升/下降）与另一星子午角（中天/天底）的交点；
+/// - 两颗星体地平角（同时在地平线上）的交点。
+///
+/// 地平角采用几何地平高度 0°，不处理折射；事件按 `Body` 枚举对
+/// `first_body < second_body` 规范化，并至少包含一个地平角。结果只保留
+/// 纬度绝对值不超过 `options.max_abs_latitude_deg` 的事件，并按纬度、经度、
+/// 星体与角型顺序排列。相同/对跖星体、天球极（`|δ| = 90`）以及地平体恰在
+/// 子午圈（`H = 0°` 或 `180°`）的退化情形不产生事件。
+///
+/// 要求十曜齐全、黄经/黄纬有限且黄纬在 `[-90, 90]`、`orientation.gast_deg`
+/// 有限、真黄赤交角在 `(0, 90)`；不要求本命地点、上升/中天、宫头、速度
+/// 或 GMST，不调用星历、不修改 `Chart`；不包含城市沿线、地图投影、页面或
+/// LAP。见
+/// [ADR-0214](../../docs/adr/0214-western-parans.md)。
+[[nodiscard]] std::expected<ParanSet, std::string>
+parans(const Chart& chart,
+       const ParanOptions& options = {});
+
 /// 主限（primary directions）的目标角点。
 enum class PrimaryDirectionTarget : std::uint8_t {
     Midheaven,   ///< 中天

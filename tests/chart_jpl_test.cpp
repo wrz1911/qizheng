@@ -1459,6 +1459,371 @@ int main() {
                     }
                 }
                 {
+                    const auto parans_default =
+                        qizheng::western::parans(*natal);
+                    if (!parans_default) {
+                        std::fprintf(
+                            stderr,
+                            "western parans: %s\n",
+                            parans_default.error().c_str());
+                        ++failures;
+                    } else {
+                        const double natal_gast =
+                            normalize_degrees(
+                                natal->orientation.gast_deg);
+                        const double obliquity =
+                            natal->orientation
+                                .true_obliquity_deg;
+                        std::array<double,
+                                   qizheng::western::kBodyCount>
+                            right_ascensions{};
+                        std::array<double,
+                                   qizheng::western::kBodyCount>
+                            declinations{};
+                        for (std::size_t index = 0;
+                             index <
+                             qizheng::western::kBodyCount;
+                             ++index) {
+                            const auto& body =
+                                natal->bodies[index];
+                            const double lambda =
+                                body.ecliptic.longitude_deg *
+                                std::numbers::pi / 180.0;
+                            const double beta =
+                                body.ecliptic.latitude_deg *
+                                std::numbers::pi / 180.0;
+                            const double eps =
+                                obliquity *
+                                std::numbers::pi / 180.0;
+                            const double cos_beta =
+                                std::cos(beta);
+                            const double x =
+                                cos_beta * std::cos(lambda);
+                            const double y =
+                                cos_beta * std::sin(lambda) *
+                                    std::cos(eps) -
+                                std::sin(beta) * std::sin(eps);
+                            const double z =
+                                cos_beta * std::sin(lambda) *
+                                    std::sin(eps) +
+                                std::sin(beta) * std::cos(eps);
+                            right_ascensions[index] =
+                                normalize_degrees(
+                                    std::atan2(y, x) *
+                                    180.0 /
+                                    std::numbers::pi);
+                            declinations[index] =
+                                std::asin(std::clamp(
+                                    z, -1.0, 1.0)) *
+                                180.0 /
+                                std::numbers::pi;
+                        }
+                        const auto body_index =
+                            [&](qizheng::Body body) {
+                                for (std::size_t index = 0;
+                                     index <
+                                     qizheng::western::
+                                         kBodyCount;
+                                     ++index) {
+                                    if (qizheng::western::
+                                            kBodyOrder[index] ==
+                                        body) {
+                                        return index;
+                                    }
+                                }
+                                return qizheng::western::
+                                    kBodyCount;
+                            };
+                        const auto signed_degrees =
+                            [](double degrees) {
+                                double normalized =
+                                    normalize_degrees(degrees);
+                                if (normalized > 180.0) {
+                                    normalized -= 360.0;
+                                }
+                                return normalized;
+                            };
+                        const auto hour_angle_at =
+                            [&](std::size_t index,
+                                double longitude_deg) {
+                                return signed_degrees(
+                                    natal_gast +
+                                    longitude_deg -
+                                    right_ascensions[index]);
+                            };
+                        const auto altitude_at =
+                            [&](std::size_t index,
+                                double latitude_deg,
+                                double longitude_deg) {
+                                const double phi =
+                                    latitude_deg *
+                                    std::numbers::pi / 180.0;
+                                const double delta =
+                                    declinations[index] *
+                                    std::numbers::pi / 180.0;
+                                const double hour_angle =
+                                    hour_angle_at(
+                                        index,
+                                        longitude_deg) *
+                                    std::numbers::pi / 180.0;
+                                return std::asin(std::clamp(
+                                           std::sin(phi) *
+                                                   std::sin(delta) +
+                                               std::cos(phi) *
+                                                   std::cos(delta) *
+                                                   std::cos(
+                                                       hour_angle),
+                                           -1.0, 1.0)) *
+                                       180.0 /
+                                       std::numbers::pi;
+                            };
+                        const auto is_horizon =
+                            [](qizheng::western::
+                                   AstrocartographyLineKind
+                                       kind) {
+                                return kind ==
+                                           qizheng::western::
+                                               AstrocartographyLineKind::
+                                                   Ascendant ||
+                                       kind ==
+                                           qizheng::western::
+                                               AstrocartographyLineKind::
+                                                   Descendant;
+                            };
+                        const auto flip_kind =
+                            [](qizheng::western::
+                                   AstrocartographyLineKind
+                                       kind) {
+                                using qizheng::western::
+                                    AstrocartographyLineKind;
+                                switch (kind) {
+                                    case AstrocartographyLineKind::
+                                        Ascendant:
+                                        return AstrocartographyLineKind::
+                                            Descendant;
+                                    case AstrocartographyLineKind::
+                                        Descendant:
+                                        return AstrocartographyLineKind::
+                                            Ascendant;
+                                    case AstrocartographyLineKind::
+                                        Midheaven:
+                                        return AstrocartographyLineKind::
+                                            ImumCoeli;
+                                    case AstrocartographyLineKind::
+                                        ImumCoeli:
+                                        return AstrocartographyLineKind::
+                                            Midheaven;
+                                }
+                                return kind;
+                            };
+                        const auto near_meridian =
+                            [&](double hour_angle) {
+                                return near(hour_angle, 0.0,
+                                            1e-7) ||
+                                       near(std::abs(hour_angle),
+                                            180.0, 1e-7);
+                            };
+                        const auto normalize_geographic =
+                            [&](double value) {
+                                double normalized =
+                                    normalize_degrees(
+                                        value + 180.0) -
+                                    180.0;
+                                return normalized <= -180.0
+                                           ? 180.0
+                                           : normalized;
+                            };
+                        const auto validate_geometry =
+                            [&](const qizheng::western::
+                                    ParanSet& set) {
+                                bool ok = !set.parans.empty();
+                                for (const auto& event :
+                                     set.parans) {
+                                    if (static_cast<unsigned>(
+                                            event.first_body) >=
+                                            static_cast<unsigned>(
+                                                event
+                                                    .second_body) ||
+                                        !(is_horizon(
+                                              event.first_kind) ||
+                                          is_horizon(
+                                              event.second_kind)) ||
+                                        !std::isfinite(
+                                            event.latitude_deg) ||
+                                        !std::isfinite(
+                                            event.longitude_deg) ||
+                                        event.latitude_deg <=
+                                            -90.0 ||
+                                        event.latitude_deg >=
+                                            90.0 ||
+                                        std::abs(
+                                            event.latitude_deg) >
+                                            set
+                                                    .max_abs_latitude_deg +
+                                                1e-12 ||
+                                        event.longitude_deg <=
+                                            -180.0 ||
+                                        event.longitude_deg >
+                                            180.0) {
+                                        ok = false;
+                                        continue;
+                                    }
+                                    const auto check_angle =
+                                        [&](qizheng::Body body,
+                                            qizheng::western::
+                                                AstrocartographyLineKind
+                                                    kind) {
+                                            const std::size_t index =
+                                                body_index(body);
+                                            if (index >=
+                                                qizheng::western::
+                                                    kBodyCount) {
+                                                ok = false;
+                                                return;
+                                            }
+                                            const double hour_angle =
+                                                hour_angle_at(
+                                                    index,
+                                                    event
+                                                        .longitude_deg);
+                                            if (is_horizon(kind)) {
+                                                if (!near(
+                                                        altitude_at(
+                                                            index,
+                                                            event
+                                                                .latitude_deg,
+                                                            event
+                                                                .longitude_deg),
+                                                        0.0,
+                                                        1e-6) ||
+                                                    (kind ==
+                                                             qizheng::western::
+                                                                 AstrocartographyLineKind::
+                                                                     Ascendant
+                                                         ? !(hour_angle <
+                                                             0.0)
+                                                         : !(hour_angle >
+                                                             0.0)) ||
+                                                    near_meridian(
+                                                        hour_angle)) {
+                                                    ok = false;
+                                                }
+                                            } else if (
+                                                kind ==
+                                                qizheng::western::
+                                                    AstrocartographyLineKind::
+                                                        Midheaven) {
+                                                if (!near(
+                                                        hour_angle,
+                                                        0.0,
+                                                        1e-7)) {
+                                                    ok = false;
+                                                }
+                                            } else {
+                                                if (!near(
+                                                        std::abs(
+                                                            hour_angle),
+                                                        180.0,
+                                                        1e-7)) {
+                                                    ok = false;
+                                                }
+                                            }
+                                        };
+                                    check_angle(
+                                        event.first_body,
+                                        event.first_kind);
+                                    check_angle(
+                                        event.second_body,
+                                        event.second_kind);
+                                }
+                                return ok;
+                            };
+                        const auto validate_antipodes =
+                            [&](const qizheng::western::
+                                    ParanSet& set) {
+                                for (const auto& event :
+                                     set.parans) {
+                                    const double expected_latitude =
+                                        -event.latitude_deg;
+                                    const double expected_longitude =
+                                        normalize_geographic(
+                                            event.longitude_deg +
+                                            180.0);
+                                    bool found = false;
+                                    for (const auto& partner :
+                                         set.parans) {
+                                        if (partner.first_body ==
+                                                event
+                                                    .first_body &&
+                                            partner.second_body ==
+                                                event
+                                                    .second_body &&
+                                            partner.first_kind ==
+                                                flip_kind(
+                                                    event
+                                                        .first_kind) &&
+                                            partner.second_kind ==
+                                                flip_kind(
+                                                    event
+                                                        .second_kind) &&
+                                            near(
+                                                partner
+                                                    .latitude_deg,
+                                                expected_latitude,
+                                                1e-6) &&
+                                            near(
+                                                partner
+                                                    .longitude_deg,
+                                                expected_longitude,
+                                                1e-6)) {
+                                            found = true;
+                                            break;
+                                        }
+                                    }
+                                    if (!found) {
+                                        return false;
+                                    }
+                                }
+                                return true;
+                            };
+                        const auto validate_set =
+                            [&](const qizheng::western::
+                                    ParanSet& set,
+                                double expected_max) {
+                                return near(
+                                           set.gast_deg,
+                                           natal_gast,
+                                           1e-12) &&
+                                       near(
+                                           set.true_obliquity_deg,
+                                           obliquity,
+                                           1e-12) &&
+                                       near(
+                                           set.max_abs_latitude_deg,
+                                           expected_max,
+                                           0.0) &&
+                                       validate_geometry(set) &&
+                                       validate_antipodes(set);
+                            };
+                        const bool default_ok =
+                            validate_set(*parans_default, 89.0);
+                        const auto parans_limited =
+                            qizheng::western::parans(
+                                *natal,
+                                qizheng::western::
+                                    ParanOptions{60.0});
+                        const bool limited_ok =
+                            parans_limited &&
+                            validate_set(*parans_limited,
+                                         60.0);
+                        if (!default_ok || !limited_ok) {
+                            std::puts(
+                                "western parans mismatch");
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     const auto primary =
                         qizheng::western::primary_directions(
                             *natal);
