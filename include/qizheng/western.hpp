@@ -1305,20 +1305,22 @@ struct FirdariaOptions {
     /// 完整周期的重复轮数；只接受 1（75/70 年）或 2（150/140 年）。
     std::uint8_t cycle_count = 1;
     /// 主周期的子周期划分方法；默认古典七等分。AB 比例法只接受
-    /// `include_nodes=true`，且仍不给节点主周期生成子周期。
+    /// `include_nodes=true`；节点主周期默认不细分，启用
+    /// `include_node_subperiods` 时也按九位参与者比例细分。
     FirdariaSubperiodMethod subperiod_method =
         FirdariaSubperiodMethod::Equal;
     /// 是否把南北交点主周期也细分。默认 false（节点主周期没有子周期）；
     /// 设为 true 且使用 `Equal` 时，节点主周期被分成七个等长行星子周期，
-    /// 从火星起沿迦勒底顺序循环。`AbProportional` 不支持节点细分，
-    /// 设为 true 返回错误。
+    /// 从火星起沿迦勒底顺序循环；`AbProportional` 时节点主周期按九位
+    /// 参与者比例分成九个子周期，从该节点主星起沿本命九位序列循环。
     bool include_node_subperiods = false;
 };
 
 /// 法达子周期。默认行星主周期被分成七个等长的行星子周期；AB 比例法下
 /// 分成七曜加南北交点共九个按年数加权的子周期；节点主周期默认没有
-/// 子周期，`FirdariaOptions::include_node_subperiods=true` 且经典七等分法
-/// 下节点主周期也分成七个等长行星子周期。
+/// 子周期，`FirdariaOptions::include_node_subperiods=true` 时经典七等分法
+/// 把节点主周期分成七个等长行星子周期，AB 比例法把它分成九个按年数
+/// 加权的子周期。
 struct FirdariaSubperiod {
     FirdariaRuler ruler = FirdariaRuler::Sun;
     double start_age_years = 0.0;
@@ -1354,7 +1356,7 @@ struct FirdariaSet {
 };
 
 /// 指定时刻所在的法达主/子周期；节点主周期默认没有 `subperiod`，
-/// 经典法且 `include_node_subperiods=true` 时可有子周期。
+/// `include_node_subperiods=true` 时（经典法或 AB 法）可有子周期。
 struct FirdariaMoment {
     double age_years = 0.0;
     FirdariaMajorPeriod major{};
@@ -1374,9 +1376,11 @@ struct FirdariaMoment {
 /// 木星）。`options.subperiod_method=AbProportional` 时改用现代 AB 比例
 /// 法：行星主周期分成九个子周期，参与者为依本命昼夜与节点位置排定的
 /// 七曜加南北交点序列，从主周期统治者起循环；每位时长为主周期年数乘
-/// 该参与者自身法达年数再除以 75。AB 法要求 `include_nodes=true`，
-/// 节点主周期仍不细分；AB 法与 `include_node_subperiods=true` 同时
-/// 使用返回错误。
+/// 该参与者自身法达年数再除以 75。AB 法要求 `include_nodes=true`；
+/// 节点主周期默认不细分，`include_node_subperiods=true` 时也按同一九位
+/// 比例规则分成九个子周期，从该节点主星起沿本命九位序列循环（每位时长
+/// 为节点主周期年数乘该参与者法达年数再除以 75，九项之和等于节点主周期
+/// 年数）。
 /// 从 `chart.request.jd_tdb` 起算，`year_days` 可由调用方覆盖；超过一轮
 /// 后按同一顺序重复。要求选项有限/合法，否则返回错误。本函数不调用
 /// 星历、不修改 `Chart`、不写入相位或盘项，也不接入 LAP/界面。

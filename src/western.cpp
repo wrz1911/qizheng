@@ -3377,13 +3377,6 @@ std::expected<FirdariaSet, std::string> firdaria_periods(
             "firdaria AB subperiod method requires "
             "include_nodes");
     }
-    if (options.subperiod_method ==
-            FirdariaSubperiodMethod::AbProportional &&
-        options.include_node_subperiods) {
-        return std::unexpected(
-            "firdaria AB subperiod method does not "
-            "support node subperiods");
-    }
     if (!std::isfinite(chart.request.jd_tdb)) {
         return std::unexpected(
             "firdaria natal jd_tdb must be finite");
@@ -3519,9 +3512,8 @@ std::expected<FirdariaSet, std::string> firdaria_periods(
                 spec.ruler == FirdariaRuler::SouthNode;
             if (!is_node ||
                 options.include_node_subperiods) {
-                if (!is_node &&
-                    options.subperiod_method ==
-                        FirdariaSubperiodMethod::AbProportional) {
+                if (options.subperiod_method ==
+                    FirdariaSubperiodMethod::AbProportional) {
                     std::size_t start = 0;
                     for (std::size_t index = 0;
                          index < sequence.size(); ++index) {

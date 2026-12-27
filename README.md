@@ -105,7 +105,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索领域 API（未接入盘面）、
 > 次限/三限/T II 推运盘构建领域 API（位于星历目标，未接入盘面）、
 > 法达主/子周期（含显式 AB 比例子周期）领域 API（未接入盘面）、
-> 法达节点主周期细分领域 API（未接入盘面）、
+> 法达节点主周期细分（经典七等分与 AB 比例法）领域 API（未接入盘面）、
 > 小限年度/月度/日度（十二/十三等分）、太阳返照年/30°月与中世纪连续度数小限领域 API（未接入盘面）、
 > 中世纪小限精确相位搜索领域 API（未接入盘面）、
 > 中世纪小限整盘旋转点列表领域 API（未接入盘面）、
@@ -224,8 +224,9 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋 90°盘与中点树领域：新增 `Dial90Options`、`Dial90Position`、`Dial90Contact`、`Dial90MidpointPicture`、`Dial90TreeEntry`、`Dial90Set` 与 `dial90`；十二锚点取模 90°、默认 1.0°容许度的合/刑/冲接触，以及按焦点分组且排除焦点自身的中点图像；不改 `Chart`、既有中点表/中点相位、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0199](docs/adr/0199-western-dial90-midpoint-tree.md)；
 - [x] 西洋 45°/22.5°折叠中点盘：新增 `MidpointDialKind`、`MidpointDialOptions`、`MidpointDialPosition`、`MidpointDialContact`、`MidpointDialPicture`、`MidpointDialTreeEntry`、`MidpointDialSet` 与 `midpoint_dial`；45°/22.5°盘位置、盘面倍数接触（数值精确角）与中点树；不改 `Chart`、既有 `dial90`、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0210](docs/adr/0210-western-midpoint-dials-45-225.md)；
 - [x] 西洋法达（Firdaria）领域：新增 `FirdariaRuler`、`FirdariaNodePlacement`、`FirdariaOptions`、`FirdariaSubperiod`、`FirdariaMajorPeriod`、`FirdariaSet`、`FirdariaMoment`、`firdaria_periods`、`firdaria_at` 与 `firdaria_ruler_name`；实现七曜主周期与七等分子周期、昼夜序、南北交点位置、是否含节点与 1/2 轮选项；年长默认 365.2422 天且可覆写；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0161](docs/adr/0161-western-firdaria.md)；
-- [x] 西洋法达 AB 比例子周期：新增 `FirdariaSubperiodMethod`；`FirdariaOptions::subperiod_method` 默认 `Equal`、`FirdariaSet` 记录方法；`AbProportional` 要求含节点，行星主周期按本命九位主序列从主星轮转出九位参与者，每位按“主周期年数 × 参与者年数 / 75”加权，节点主周期仍不细分；默认七等分结果不变；不改 `Chart`、相位、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0212](docs/adr/0212-western-firdaria-ab-subperiods.md)；
-- [x] 西洋法达节点主周期细分：新增 `FirdariaOptions::include_node_subperiods`（默认 false）与 `FirdariaSet::include_node_subperiods`；在 `Equal` 且开启时把南北交点主周期各分成七个等长子周期，从火星起沿迦勒底顺序循环（火星、太阳、金星、水星、月亮、土星、木星），北交点每段 3/7 年、南交点每段 2/7 年；`AbProportional` 与开启选项同时使用返回错误；旧默认结果与 `firdaria_at` 默认行为不变；不改 `Chart`、星历、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0251](docs/adr/0251-western-firdaria-node-subperiods.md)；
+- [x] 西洋法达 AB 比例子周期：新增 `FirdariaSubperiodMethod`；`FirdariaOptions::subperiod_method` 默认 `Equal`、`FirdariaSet` 记录方法；`AbProportional` 要求含节点，行星主周期按本命九位主序列从主星轮转出九位参与者，每位按“主周期年数 × 参与者年数 / 75”加权；未开启节点细分时节点主周期不细分（开启后的口径见下条）；默认七等分结果不变；不改 `Chart`、相位、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0212](docs/adr/0212-western-firdaria-ab-subperiods.md)；
+- [x] 西洋法达节点主周期细分：新增 `FirdariaOptions::include_node_subperiods`（默认 false）与 `FirdariaSet::include_node_subperiods`；在 `Equal` 且开启时把南北交点主周期各分成七个等长子周期，从火星起沿迦勒底顺序循环（火星、太阳、金星、水星、月亮、土星、木星），北交点每段 3/7 年、南交点每段 2/7 年；当时 AB 与开启选项同时使用会返回错误（后由 ADR-0258 扩展）；旧默认结果与 `firdaria_at` 默认行为不变；不改 `Chart`、星历、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0251](docs/adr/0251-western-firdaria-node-subperiods.md)；
+- [x] 西洋法达 AB 节点主周期细分：`AbProportional` 与 `include_node_subperiods=true` 现在可以同时使用；节点主周期也按九位参与者比例分成九个子周期，从该节点主星起沿本命九位主序列循环，每段为“节点主周期年数 × 参与者法达年数 / 75”，九项之和等于节点主周期年数；经典七等分法的节点细分与默认结果不变；不改 `Chart`、星历、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0258](docs/adr/0258-western-firdaria-ab-node-subperiods.md)；
 - [x] 西洋小限（Profections）领域：新增 `ProfectionRuler`、`ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、`ProfectionResult`、`profection_at` 与 `profection_ruler_name`；实现年龄 0 起的年度整宫小限、十二等分月度小限、每月份十二等分日度小限、可选起点与顺/逆计数方向；年长默认 365.2422 天且可覆写；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0162](docs/adr/0162-western-profections.md) 与 [ADR-0168](docs/adr/0168-western-profections-daily.md)；
 - [x] 西洋小限十三等分月/日：新增 `ProfectionDivision`（`TwelveEqual`/`ThirteenEqual`），`ProfectionOptions::division` 默认十二等分、`ProfectionResult::division` 记录口径；十三等分下一年十三等分月、每月十三等分日，第十三月/日重复年/月主星座，固定回归年与整宫计数不变；不改既有十二等分、`Chart`、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0205](docs/adr/0205-western-profections-thirteen-divisions.md)；
 - [x] 西洋太阳返照年/月小限：新增 `SolarProfectionOptions`、`SolarProfectionResult` 与 `solar_profection_at`；以 provider 太阳视黄经和 `find_return` 求太阳返照年界，以太阳相对本命推进 30° 求月界；支持可选起点与顺/逆方向；不修改 `Chart`、既有固定回归年小限、应用界面、LAP 或截图；真实 DE440s 测试；见 [ADR-0209](docs/adr/0209-western-solar-profections.md)；
@@ -577,8 +578,9 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   不可用，见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::firdaria_periods(chart, options)`：求法达主周期和
   子周期表；默认七等分，`subperiod_method` 可显式选用 AB 九位加权比例
-  子周期；`include_node_subperiods` 默认 false，为 true 时节点主周期也
-  分成七个等长子周期（从火星起）；`firdaria_at(chart, target_jd_tdb,
+  子周期；`include_node_subperiods` 默认 false，为 true 时经典法把节点
+  主周期分成七个等长子周期（从火星起），AB 法把节点主周期按九位参与者
+  比例分成九个子周期；`firdaria_at(chart, target_jd_tdb,
   options)` 求目标 TDB 所在主/子周期；不写入 `Chart`，见
   [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::profection_at(chart, target_jd_tdb, options)`：
@@ -1129,6 +1131,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0249](docs/adr/0249-western-void-of-course-moiety.md)：西洋月空亡的 Lilly 分离与半容许度模型
 - [ADR-0250](docs/adr/0250-western-midpoint-to-midpoint-aspects.md)：西洋中点与中点相位
 - [ADR-0251](docs/adr/0251-western-firdaria-node-subperiods.md)：西洋法达节点主周期细分
+- [ADR-0258](docs/adr/0258-western-firdaria-ab-node-subperiods.md)：西洋法达 AB 比例法的节点主周期细分
 - [ADR-0252](docs/adr/0252-western-extended-midpoint-to-midpoint-aspects.md)：西洋扩展中点与中点相位
 - [ADR-0253](docs/adr/0253-western-astrocartography-place-proximities.md)：西洋占星地理线地点最近距离
 - [ADR-0257](docs/adr/0257-map-projection.md)：地图投影（等距圆柱/墨卡托）供 ACG 线使用

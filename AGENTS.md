@@ -1064,19 +1064,29 @@ ctest --test-dir build-app --output-on-failure
   行星主周期按本命九位主序列从主周期统治者处循环，每位参与者按
   “主周期年数 × 参与者自身法达年数 / 75”加权，节点主周期仍不细分；
   默认七等分结果不变；不调用星历、不修改 `Chart`、既有默认法达、
-  盘种、界面或 LAP；未实现节点主周期细分、无节点 AB 版本与第三层细分；
-  桩与真实 DE440s 测试；见
+  盘种、界面或 LAP；当时未实现节点主周期细分、节点 AB 版本与第三层
+  细分（节点细分与节点 AB 分别由 ADR-0251、ADR-0258 补齐）；桩与真实
+  DE440s 测试；见
   [ADR-0212](docs/adr/0212-western-firdaria-ab-subperiods.md)；
 - 已实现西洋法达节点主周期细分：`FirdariaOptions` 追加
   `include_node_subperiods`（默认 false），`FirdariaSet` 记录该选项；
   在 `Equal` 且开启时，南北交点主周期各分成七个等长子周期，从火星起
   沿迦勒底顺序循环（火星、太阳、金星、水星、月亮、土星、木星），
   北交点每段 3/7 年、南交点每段 2/7 年，年龄与 TDB 起止与行星子周期
-  同式连续且末段复用主周期终点；`AbProportional` 与开启选项同时
-  使用返回错误；默认关闭时既有结果与 `firdaria_at` 默认行为不变；
-  不调用星历、不修改 `Chart`、盘种、界面或 LAP；桩与真实 DE440s
-  测试；见
+  同式连续且末段复用主周期终点；当时 `AbProportional` 与开启选项同时
+  使用返回错误（后由 ADR-0258 扩展）；默认关闭时既有结果与
+  `firdaria_at` 默认行为不变；不调用星历、不修改 `Chart`、盘种、界面
+  或 LAP；桩与真实 DE440s 测试；见
   [ADR-0251](docs/adr/0251-western-firdaria-node-subperiods.md)；
+- 已实现西洋法达 AB 节点主周期细分：`AbProportional` 与
+  `include_node_subperiods=true` 现在可以组合；AB 下节点主周期按九位
+  参与者比例分成九个子周期，从该节点主星起沿本命九位主序列循环
+  （主星、南/北交点、其余曜按序列），每位时长为“节点主周期年数 ×
+  参与者法达年数 / 75”，首段起点与末段终点对齐主周期，年龄与 TDB
+  起止同式；默认 AB（未开节点细分）的节点主周期仍无子周期，经典七等分
+  节点细分不变，行星主周期 AB 结果不变；不调用星历、不修改 `Chart`、
+  盘种、界面或 LAP；桩与真实 DE440s 测试；见
+  [ADR-0258](docs/adr/0258-western-firdaria-ab-node-subperiods.md)；
 - 已实现西洋小限（Profections）领域：新增 `ProfectionRuler`、
   `ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、
   `ProfectionResult`、`profection_at` 与 `profection_ruler_name`；
@@ -1836,8 +1846,8 @@ ctest --test-dir build-app --output-on-failure
 - 西洋法达已有独立领域 API（ADR-0161、ADR-0212、ADR-0251）：七曜主周期、
   七等分子周期、昼/夜序、节点位置、是否含节点与 1/2 轮重复、显式 AB
   比例子周期，以及默认关闭的节点主周期七等分细分（仅经典法，从火星
-  起循环）；尚未接入应用盘面或 LAP，AB 尚无节点主周期细分、无节点
-  版本或第三层细分；
+  起循环），AB 比例法下的节点主周期细分由 ADR-0258 提供（九位参与者
+  按 75 年加权）；尚未接入应用盘面或 LAP，仍无第三层细分；
 - 西洋小限已有独立领域 API（ADR-0162、ADR-0168、ADR-0205、ADR-0209）：
   年度/月度/每月份十二或十三等分日度、可选起点、顺/逆方向，以及
   独立的太阳返照年/太阳 30° 月；尚未接入应用盘面或 LAP，时度、一日
@@ -2098,6 +2108,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋法达 AB 节点主周期细分（2026-12-27，已实现）**：
+  缺口第 11 域记“无节点 AB 版本”；ADR-0251 规定 AB 与
+  `include_node_subperiods=true` 互斥并报错。本轮给出显式约定并实现：
+  AB 下节点主周期开启节点细分时，也按九位参与者比例分成九个子周期，
+  从该节点主星起沿本命九位主序列（七曜加南北交点，按昼夜与
+  `node_placement` 排定）循环；每位时长为“节点主周期年数 × 参与者
+  法达年数 / 75”，九项之和等于节点主周期年数，首段起点与末段终点
+  对齐主周期，年龄/TDB 同式；删除原互斥错误检查。默认 AB（未开节点
+  细分）节点主周期仍无子周期；经典七等分节点细分（从火星起）与行星
+  主周期 AB 结果均不变；`include_nodes=false` 时 AB 仍报错。边界：不
+  实现第三层细分、其他年长/轮数规则；不调用星历、不修改 `Chart`、
+  盘种、界面或 LAP。验证：桩盘夜盘 AB+节点细分核对南北节点九位顺序
+  （北交点为 北交、南交、月、土、木、火、日、金、水；南交点为 南交、
+  月、土、木、火、日、金、水、北交）与每段长度/和、`firdaria_at`
+  70.1 年命中；真实 DE440s 盘对 9 个主周期均核对 9 个子周期与节点段
+  长度/TDB/首子周期查询；三套构建零告警、CTest 18/18、19/19、19/19、
+  LAP 通过、文档链接无缺失。见
+  [ADR-0258](docs/adr/0258-western-firdaria-ab-node-subperiods.md)。
 - **ACG 地图投影（2026-12-27，已实现）**：
   第 23 域“ACG/幸运地图”已有十曜的 40 条地理线（ADR-0201）、地点最近
   距离（ADR-0253），但缺“地图投影”。本轮在 `qizheng` 命名空间新增通用

@@ -759,8 +759,10 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   现代 AB 比例法：必须 `include_nodes=true`，行星主周期取本命主序列
   （七曜加南北交点，已由昼夜与 `node_placement` 排定）从主周期统治者
   处循环出九位参与者，每位时长为主周期年数乘该参与者自身法达年数再
-  除以 75；节点主周期仍不细分，AB 法与 `include_node_subperiods=true`
-  同时使用返回错误。公开资料未唯一规定节点在九位子周期中
+  除以 75；节点主周期在 `include_node_subperiods=false` 时仍不细分，
+  开启时按同一九位规则分成九个子周期，从该节点主星起沿本命九位主
+  序列循环（每位时长 = 节点主周期年数 × 参与者法达年数 / 75，九项
+  之和等于节点主周期年数）。公开资料未唯一规定节点在九位子周期中
   的轮转位置，本实现明确沿用本命主序列的节点位置；这是项目约定，
   不声称是所有 AB 资料的唯一版本；
 - `FirdariaNodePlacement` 显式选择夜生节点位置：`AfterAllPlanets`
@@ -770,8 +772,10 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   `cycle_count` 只接受 1 或 2，超过一轮后按同一顺序重复一轮；
 - `FirdariaSet` 保存昼夜、选项与 `majors`；每个主周期保存统治者、起止
   年龄与起止 TDB，行星主周期的 `subperiods` 在 `Equal` 下为七项、在
-  `AbProportional` 下为九位；`FirdariaSet::subperiod_method` 记录本次
-  采用的方法，`FirdariaSet::include_node_subperiods` 记录节点细分选项；
+  `AbProportional` 下为九位；节点主周期在 `Equal` 且开启节点细分时
+  为七项、在 `AbProportional` 且开启时为九位；`FirdariaSet::subperiod_method`
+  记录本次采用的方法，`FirdariaSet::include_node_subperiods` 记录节点
+  细分选项；
   `firdaria_at` 按左闭右开返回当前主/子周期，节点主周期的 `subperiod`
   默认（`include_node_subperiods=false`）为空，开启后返回对应节点
   子周期；
@@ -4257,10 +4261,11 @@ const qizheng::western::Chart marks_a =
   `qizheng_ephemeris`）：太阳、月球与水星至冥王星的升起/落下/上中天/
   下中天；尚未进入盘面或 LAP；不包含恒星、时区/民用日划分、地形/
   逐时折射或行星视半径/视差修正；
-- 法达已有独立领域 API（ADR-0161、ADR-0212、ADR-0251）：主/子周期、
-  昼夜序、节点位、是否含节点、可选两轮、显式 AB 比例子周期与默认关闭
-  的节点主周期七等分细分；尚未接入应用盘面或 LAP；节点主周期细分仅
-  支持经典七等分法，AB 尚无节点主周期细分、无节点版本或第三层细分；
+- 法达已有独立领域 API（ADR-0161、ADR-0212、ADR-0251、ADR-0258）：
+  主/子周期、昼夜序、节点位、是否含节点、可选两轮、显式 AB 比例子周期，
+  以及默认关闭的节点主周期细分（经典七等分法从火星起循环；AB 比例法
+  下按九位参与者比例细分）；尚未接入应用盘面或 LAP；仍无第三层细分；
+  节点主周期细分只有上述两种口径；
 - 小限已有独立领域 API（ADR-0162、ADR-0168、ADR-0205、ADR-0209）：
   年度/月度/每月份十二或十三等分日度、可选起点、顺/逆计数方向与固定
   回归年边界，以及独立的太阳返照年/太阳 30° 月入口；尚未接入应用盘面

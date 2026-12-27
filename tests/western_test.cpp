@@ -3981,10 +3981,112 @@ int main() {
         qizheng::western::FirdariaOptions ab_node =
             ab_options;
         ab_node.include_node_subperiods = true;
-        failures += expect_error(
-            "firdaria AB node subperiods",
+        const auto night_ab_node =
             qizheng::western::firdaria_periods(
-                night_chart, ab_node));
+                night_chart, ab_node);
+        if (!night_ab_node) {
+            std::fprintf(
+                stderr,
+                "firdaria AB node subperiods: %s\n",
+                night_ab_node.error().c_str());
+            ++failures;
+        } else {
+            constexpr std::array<FirdariaRuler, 9>
+                kAbNorthNodeSubperiods = {
+                    FirdariaRuler::NorthNode,
+                    FirdariaRuler::SouthNode,
+                    FirdariaRuler::Moon,
+                    FirdariaRuler::Saturn,
+                    FirdariaRuler::Jupiter,
+                    FirdariaRuler::Mars,
+                    FirdariaRuler::Sun,
+                    FirdariaRuler::Venus,
+                    FirdariaRuler::Mercury,
+                };
+            constexpr std::array<FirdariaRuler, 9>
+                kAbSouthNodeSubperiods = {
+                    FirdariaRuler::SouthNode,
+                    FirdariaRuler::Moon,
+                    FirdariaRuler::Saturn,
+                    FirdariaRuler::Jupiter,
+                    FirdariaRuler::Mars,
+                    FirdariaRuler::Sun,
+                    FirdariaRuler::Venus,
+                    FirdariaRuler::Mercury,
+                    FirdariaRuler::NorthNode,
+                };
+            if (!night_ab_node->include_node_subperiods ||
+                night_ab_node->subperiod_method !=
+                    qizheng::western::FirdariaSubperiodMethod::
+                        AbProportional ||
+                night_ab_node->majors.size() != 9) {
+                std::puts(
+                    "firdaria AB node header mismatch");
+                ++failures;
+            } else {
+                failures += check_ab_major(
+                    "firdaria AB NorthNode",
+                    *night_ab_node, 7,
+                    kAbNorthNodeSubperiods);
+                failures += check_ab_major(
+                    "firdaria AB SouthNode",
+                    *night_ab_node, 8,
+                    kAbSouthNodeSubperiods);
+                if (night_ab) {
+                    for (std::size_t index = 0;
+                         index < 7; ++index) {
+                        const auto& expected =
+                            night_ab->majors[index];
+                        const auto& actual =
+                            night_ab_node->majors[index];
+                        if (expected.subperiods.size() !=
+                                actual.subperiods.size()) {
+                            ++failures;
+                            continue;
+                        }
+                        for (std::size_t sub = 0;
+                             sub <
+                             expected.subperiods.size();
+                             ++sub) {
+                            const auto& left =
+                                expected.subperiods[sub];
+                            const auto& right =
+                                actual.subperiods[sub];
+                            if (left.ruler != right.ruler ||
+                                !near_abs(
+                                    left.start_age_years,
+                                    right.start_age_years,
+                                    1e-9) ||
+                                !near_abs(
+                                    left.end_age_years,
+                                    right.end_age_years,
+                                    1e-9)) {
+                                std::puts(
+                                    "firdaria AB node changed "
+                                    "planetary subperiods");
+                                ++failures;
+                            }
+                        }
+                    }
+                }
+                const auto at_node =
+                    qizheng::western::firdaria_at(
+                        night_chart,
+                        night_ab_node->natal_jd_tdb +
+                            70.1 * night_ab_node->year_days,
+                        ab_node);
+                if (!at_node ||
+                    at_node->major.ruler !=
+                        FirdariaRuler::NorthNode ||
+                    !at_node->subperiod ||
+                    at_node->subperiod->ruler !=
+                        FirdariaRuler::NorthNode) {
+                    std::puts(
+                        "firdaria AB node lookup mismatch");
+                    ++failures;
+                }
+            }
+        }
 
         auto missing_sun = day_chart;
         missing_sun.bodies[0].body = qizheng::Body::Earth;

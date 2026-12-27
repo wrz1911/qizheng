@@ -7894,6 +7894,146 @@ int main() {
                                 }
                             }
                         }
+                        qizheng::western::FirdariaOptions
+                            ab_node_options = ab_options;
+                        ab_node_options.include_node_subperiods =
+                            true;
+                        const auto ab_node_periods =
+                            qizheng::western::firdaria_periods(
+                                *natal, ab_node_options);
+                        if (!ab_node_periods) {
+                            std::fprintf(
+                                stderr,
+                                "western firdaria AB node: %s\n",
+                                ab_node_periods.error().c_str());
+                            ++failures;
+                        } else {
+                            bool ab_node_ok =
+                                ab_node_periods
+                                    ->include_node_subperiods &&
+                                ab_node_periods->majors.size() ==
+                                    9;
+                            for (const auto& major :
+                                 ab_node_periods->majors) {
+                                const bool is_node =
+                                    major.ruler ==
+                                        qizheng::western::
+                                            FirdariaRuler::
+                                                NorthNode ||
+                                    major.ruler ==
+                                        qizheng::western::
+                                            FirdariaRuler::
+                                                SouthNode;
+                                if (!is_node) {
+                                    if (major.subperiods.size() !=
+                                        9) {
+                                        ab_node_ok = false;
+                                    }
+                                    continue;
+                                }
+                                if (major.subperiods.size() !=
+                                    9) {
+                                    ab_node_ok = false;
+                                    continue;
+                                }
+                                const double major_length =
+                                    firdaria_years(major.ruler);
+                                if (!near(
+                                        major.subperiods.front()
+                                            .start_age_years,
+                                        major.start_age_years,
+                                        1e-9) ||
+                                    !near(
+                                        major.subperiods.back()
+                                            .end_age_years,
+                                        major.end_age_years,
+                                        1e-9) ||
+                                    major.subperiods.front()
+                                            .ruler !=
+                                        major.ruler) {
+                                    ab_node_ok = false;
+                                }
+                                for (std::size_t sub = 0;
+                                     sub <
+                                     major.subperiods.size();
+                                     ++sub) {
+                                    const auto& subperiod =
+                                        major.subperiods[sub];
+                                    if (!near(
+                                            subperiod
+                                                    .end_age_years -
+                                                subperiod
+                                                    .start_age_years,
+                                            major_length *
+                                                firdaria_years(
+                                                    subperiod
+                                                        .ruler) /
+                                                75.0,
+                                            1e-9) ||
+                                        !near(
+                                            subperiod
+                                                .start_jd_tdb,
+                                            ab_node_periods
+                                                    ->natal_jd_tdb +
+                                                subperiod
+                                                        .start_age_years *
+                                                    ab_node_periods
+                                                        ->year_days,
+                                            1e-9) ||
+                                        (sub > 0 &&
+                                         !near(
+                                             subperiod
+                                                 .start_age_years,
+                                             major
+                                                 .subperiods[sub -
+                                                             1]
+                                                 .end_age_years,
+                                             1e-9))) {
+                                        ab_node_ok = false;
+                                    }
+                                }
+                            }
+                            if (!ab_node_ok) {
+                                std::puts(
+                                    "western firdaria AB "
+                                    "node mismatch");
+                                ++failures;
+                            }
+                            if (ab_node_periods->majors.size() ==
+                                9) {
+                                const auto& north =
+                                    ab_node_periods->majors[7];
+                                if (!north.subperiods.empty()) {
+                                    const auto at_node =
+                                        qizheng::western::
+                                            firdaria_at(
+                                                *natal,
+                                                north
+                                                    .subperiods
+                                                    .front()
+                                                    .start_jd_tdb,
+                                                ab_node_options);
+                                    if (!at_node ||
+                                        !at_node->subperiod ||
+                                        at_node->major.ruler !=
+                                            qizheng::western::
+                                                FirdariaRuler::
+                                                    NorthNode ||
+                                        at_node->subperiod
+                                                ->ruler !=
+                                            north
+                                                .subperiods
+                                                .front()
+                                                .ruler) {
+                                        std::puts(
+                                            "western firdaria "
+                                            "AB node lookup "
+                                            "mismatch");
+                                        ++failures;
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
                 {

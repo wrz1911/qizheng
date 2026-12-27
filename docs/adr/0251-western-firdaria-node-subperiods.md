@@ -14,6 +14,9 @@
   `AGENTS.md`、[ADR-0161](0161-western-firdaria.md) 与
   [ADR-0212](0212-western-firdaria-ab-subperiods.md) 的后续说明；
   不新增星历、数据文件、依赖或页面
+- 后续扩展：[ADR-0258](0258-western-firdaria-ab-node-subperiods.md) 允许
+  AB 比例法与节点细分同时使用：AB 比例法下节点主周期也按九位参与者
+  比例分成九个子周期；本 ADR 的经典七等分节点细分不变
 - 承接：[ADR-0161](0161-western-firdaria.md) 的法达主/子周期与昼夜序、
   节点位置，以及 [ADR-0212](0212-western-firdaria-ab-subperiods.md) 的
   AB 比例子周期
