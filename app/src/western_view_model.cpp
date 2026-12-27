@@ -1135,6 +1135,63 @@ make_western_marks_view_model(
 }
 
 std::expected<WesternViewModel, std::string>
+make_western_relocation_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& natal,
+    const qizheng::GeoLocation& new_location) {
+    const auto relocation =
+        western::build_relocation_chart(
+            provider, natal, new_location);
+    if (!relocation) {
+        return std::unexpected(
+            "relocation: " + relocation.error());
+    }
+    auto view =
+        make_western_view_model(provider, relocation->request);
+    if (!view) {
+        return std::unexpected(
+            "relocation view: " + view.error());
+    }
+    view->title = "重置盘";
+    view->subtitle =
+        "重置盘 · " + view->house_system;
+    view->relocation_rows = {
+        WesternRow{
+            "本命地点",
+            latitude_text(
+                natal.request.location.latitude_deg) +
+                " · " +
+                longitude_text(
+                    natal.request.location.longitude_deg)},
+        WesternRow{
+            "重置地点",
+            latitude_text(new_location.latitude_deg) +
+                " · " +
+                longitude_text(
+                    new_location.longitude_deg)},
+        WesternRow{
+            "上升",
+            "本命 " +
+                sign_degree_text(
+                    natal.angles.ascendant_deg) +
+                " · 重置 " +
+                sign_degree_text(
+                    relocation->angles.ascendant_deg)},
+        WesternRow{
+            "中天",
+            "本命 " +
+                sign_degree_text(
+                    natal.angles.midheaven_deg) +
+                " · 重置 " +
+                sign_degree_text(
+                    relocation->angles.midheaven_deg)},
+        WesternRow{
+            "说明", "同出生时刻与宫制 · 仅换地点"},
+    };
+    return view;
+}
+
+std::expected<WesternViewModel, std::string>
 make_western_composite_view_model(
     const EphemerisProvider& provider,
     const western::ChartRequest& base_request,

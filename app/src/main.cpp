@@ -91,6 +91,20 @@ struct CompositeSettings {
     return options;
 }
 
+[[nodiscard]] qizheng::GeoLocation build_relocation_location(
+    const qizheng::GeoLocation& base_location,
+    const std::optional<double>& latitude_deg,
+    const std::optional<double>& longitude_deg) {
+    qizheng::GeoLocation location = base_location;
+    if (latitude_deg) {
+        location.latitude_deg = *latitude_deg;
+    }
+    if (longitude_deg) {
+        location.longitude_deg = *longitude_deg;
+    }
+    return location;
+}
+
 void fill_composite_input_current(
     const CompositeSettings& settings,
     const qizheng::GeoLocation& first_location,
@@ -195,6 +209,8 @@ struct Options {
     std::optional<double> partner_jd_ut1;
     std::optional<double> partner_latitude_deg;
     std::optional<double> partner_longitude_deg;
+    std::optional<double> relocation_latitude_deg;
+    std::optional<double> relocation_longitude_deg;
     std::string snapshot;
     std::string agency_socket;
 };
@@ -227,6 +243,8 @@ void print_usage(const char* program) {
         "  --partner-jd-ut1 VALUE 第二盘 UT1 儒略日（须与 --partner-jd-tdb 成对）\n"
         "  --partner-latitude DEG 第二盘纬度（未给出时取第一盘）\n"
         "  --partner-longitude DEG 第二盘经度（未给出时取第一盘）\n"
+        "  --relocation-latitude DEG 重置盘迁移地点纬度（未给出时取第一盘）\n"
+        "  --relocation-longitude DEG 重置盘迁移地点经度（未给出时取第一盘）\n"
         "  --agency SOCKET    LAP/Agency Unix socket（供 scripts/lap 观察与操作）\n"
         "  --snapshot PATH    渲染一帧并保存 PNG 后退出\n"
         "  --help             显示本帮助\n"
@@ -240,6 +258,8 @@ void print_usage(const char* program) {
         "  时刻在时间/地点面板填写，留空时分别取下一返照与星盘时刻。\n"
         "  组合盘与关系盘的第一盘沿用上述输入，第二盘由顶部“第二盘”面板或\n"
         "  --partner-* 选项给出；未覆盖的第二盘时间/坐标沿用第一盘。\n"
+        "  重置盘的迁移地点由 --relocation-latitude/--relocation-longitude 给出，\n"
+        "  未给出时沿用第一盘地点；仅用于只读语义视图与 LAP 状态。\n"
         "时间可用 --utc/--ut1 从一个民用时刻得到 TDB/UT1，或用 --jd-tdb/--jd-ut1\n"
         "分别给出；两组不可混用。UTC→UT1 使用 GoodStar ΔT 年表模型，\n"
         "IERS EOP/DUT1、时区与夏令时未实现。四柱默认为显式年柱、节气月支\n"
@@ -629,6 +649,24 @@ void print_usage(const char* program) {
                 return false;
             }
             options.partner_longitude_deg = value;
+        } else if (argument == "--relocation-latitude") {
+            if (++index >= argc) {
+                return false;
+            }
+            double value = 0.0;
+            if (!parse_double(argv[index], value)) {
+                return false;
+            }
+            options.relocation_latitude_deg = value;
+        } else if (argument == "--relocation-longitude") {
+            if (++index >= argc) {
+                return false;
+            }
+            double value = 0.0;
+            if (!parse_double(argv[index], value)) {
+                return false;
+            }
+            options.relocation_longitude_deg = value;
         } else if (argument == "--house-system") {
             if (++index >= argc ||
                 !parse_house_system(argv[index], options.house_system)) {
@@ -3137,6 +3175,24 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
         };
     add_state("state.marks", "马盘信息",
               store(marks_info(views.western_marks)));
+    const auto relocation_info =
+        [](const qizheng::app::WesternViewModel* view) {
+            std::string text;
+            if (view == nullptr) {
+                return text;
+            }
+            for (const auto& row : view->relocation_rows) {
+                if (!text.empty()) {
+                    text += " · ";
+                }
+                text += row.label;
+                text += " ";
+                text += row.value;
+            }
+            return text;
+        };
+    add_state("state.relocation", "重置盘信息",
+              store(relocation_info(views.western_relocation)));
     const auto relationship_info =
         [](const qizheng::app::WesternViewModel* view) {
             std::string text;
@@ -5135,6 +5191,25 @@ int main(int argc, char** argv) {
         }
         western_view = std::move(*western_result);
     }
+    std::optional<qizheng::app::WesternViewModel>
+        western_relocation_view;
+    if (western_view) {
+        auto relocation =
+            qizheng::app::make_western_relocation_view_model(
+                *ephemeris, western_view->chart,
+                build_relocation_location(
+                    western_view->chart.request.location,
+                    options.relocation_latitude_deg,
+                    options.relocation_longitude_deg));
+        if (!relocation) {
+            std::fprintf(stderr, "重置盘排盘失败: %s\n",
+                         relocation.error().c_str());
+        } else {
+            auto view = std::move(*relocation);
+            view.footer = footer_prefix + view.footer;
+            western_relocation_view = std::move(view);
+        }
+    }
     std::optional<qizheng::app::WesternFirdariaViewModel>
         western_firdaria_view;
     if (western_view) {
@@ -5469,6 +5544,7 @@ int main(int argc, char** argv) {
         western_composite_view ? &*western_composite_view : nullptr,
         western_davison_view ? &*western_davison_view : nullptr,
         western_marks_view ? &*western_marks_view : nullptr,
+        western_relocation_view ? &*western_relocation_view : nullptr,
         western_relationship_view ? &*western_relationship_view : nullptr,
         western_solar_arc_view ? &*western_solar_arc_view : nullptr,
         western_comparison_view ? &*western_comparison_view : nullptr,
@@ -6636,6 +6712,27 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "西洋排盘失败: %s\n",
                          next_western_result.error().c_str());
         }
+        std::optional<qizheng::app::WesternViewModel>
+            next_relocation_view;
+        if (next_western_view) {
+            auto relocation =
+                qizheng::app::make_western_relocation_view_model(
+                    *ephemeris, next_western_view->chart,
+                    build_relocation_location(
+                        next_western_view->chart.request
+                            .location,
+                        options.relocation_latitude_deg,
+                        options.relocation_longitude_deg));
+            if (!relocation) {
+                std::fprintf(stderr, "重置盘排盘失败: %s\n",
+                             relocation.error().c_str());
+            } else {
+                auto view = std::move(*relocation);
+                view.footer =
+                    next_footer_prefix + view.footer;
+                next_relocation_view = std::move(view);
+            }
+        }
         const std::optional<double> return_target_jd =
             parsed->return_target_given
                 ? std::optional<double>{
@@ -6851,6 +6948,7 @@ int main(int argc, char** argv) {
         footer_prefix = std::move(next_footer_prefix);
         *view = std::move(*next_view);
         western_view = std::move(next_western_view);
+        western_relocation_view = std::move(next_relocation_view);
         western_solar_return_view = std::move(next_solar_return_view);
         western_lunar_return_view = std::move(next_lunar_return_view);
         western_transit_view = std::move(next_transit_view);
@@ -6906,6 +7004,10 @@ int main(int argc, char** argv) {
         shell_views.qizheng = &*view;
         shell_views.western =
             western_view ? &*western_view : nullptr;
+        shell_views.western_relocation =
+            western_relocation_view
+                ? &*western_relocation_view
+                : nullptr;
         shell_views.input = &input_current;
         transit_search_current = {};
         shell_views.western_solar_return =

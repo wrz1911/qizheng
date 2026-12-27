@@ -1311,6 +1311,8 @@ struct WesternViewModel {
     std::vector<WesternRow> composite_rows;
     /// 戴维森盘的第一盘/第二盘时间、地点与中点说明；进入其他盘种时为空。
     std::vector<WesternRow> davison_rows;
+    /// 重置盘的本命/重置地点、上升/中天对照与说明；进入其他盘种时为空。
+    std::vector<WesternRow> relocation_rows;
     /// 组合盘是否采用参考地点宫头法；进入其他盘种为 false。
     bool composite_reference_place = false;
     /// 参考地点文本（如“22.32°,114.17°”）；中点宫头法为空。
@@ -2841,6 +2843,23 @@ make_western_marks_view_model(
     const western::ChartRequest& base_request,
     const western::ChartRequest& partner_request,
     const western::DavisonOptions& options = {});
+
+/// 由本命盘与迁移地点构建重置盘视图模型。
+///
+/// 以已建本命盘与 `new_location` 调用 `build_relocation_chart`
+/// （保持本命请求的 TDB/UT1/TT 与 `ChartOptions`，仅替换地点并重算
+/// 上升/中天、十二宫头与落宫），再以重置盘自身 `request` 复用
+/// `make_western_view_model` 的盘面字段；`title` 为“重置盘”、
+/// `subtitle` 为“重置盘 · <宫制>”、`location_subtitle` 与页脚反映重置
+/// 地点与同一时刻；`relocation_rows` 固定五行：本命地点、重置地点、
+/// 上升（`本命 … · 重置 …`）、中天（同）与说明“同出生时刻与宫制 · 仅换
+/// 地点”；计算失败时返回带 `relocation` 上下文的错误。不修改传入
+/// `Chart` 或既有本命/组合/关系/戴维森/马盘视图。
+[[nodiscard]] std::expected<WesternViewModel, std::string>
+make_western_relocation_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& natal,
+    const qizheng::GeoLocation& new_location);
 
 /// 由两张本命盘请求构建关系盘（合盘）视图模型。
 ///

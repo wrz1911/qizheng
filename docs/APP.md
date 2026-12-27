@@ -1396,6 +1396,8 @@ libstdc++ ABI，真实窗口已验证。libliui 当前公共 ABI 是实验性的
 | `--partner-jd-ut1 VALUE` | 空 | 组合盘/关系盘第二盘 UT1 儒略日；须与 `--partner-jd-tdb` 成对使用 |
 | `--partner-latitude DEG` | 空 | 组合盘/关系盘第二盘纬度；未给出时取第一盘纬度 |
 | `--partner-longitude DEG` | 空 | 组合盘/关系盘第二盘经度；未给出时取第一盘经度 |
+| `--relocation-latitude DEG` | 空 | 重置盘迁移地点纬度；未给出时取第一盘纬度 |
+| `--relocation-longitude DEG` | 空 | 重置盘迁移地点经度；未给出时取第一盘经度 |
 | `--agency SOCKET` | 空 | 启用 LAP host 并监听 Unix socket；不传时不创建 LAP 运行时 |
 | `--snapshot PATH` | 空 | 捕获窗口客户端区并写 PNG 后退出 |
 | `--help` | | 显示帮助 |
@@ -1407,7 +1409,10 @@ libstdc++ ABI，真实窗口已验证。libliui 当前公共 ABI 是实验性的
   与 `--partner-jd-tdb`/`--partner-jd-ut1` 两组互斥，后者须成对使用；
   第二盘未给出的时刻或坐标取第一盘，两盘共用 `--house-system` 与面板
   宫制。第二盘也可在运行时通过顶部“第二盘”面板修改；显式覆盖值保持，
-  清空字段后回到沿用第一盘。民用时只决定天文位置所需的 TDB/UT1，
+  清空字段后回到沿用第一盘。重置盘的迁移地点由 `--relocation-latitude`/
+  `--relocation-longitude` 给出（未给出的一项沿用第一盘地点），不提供
+  面板或页面，只用于只读语义视图与 LAP 状态。民用时只决定天文位置所需的
+  TDB/UT1，
 不推算四柱或节气月。应用内“时间/地点”面板使用同一套民用时解析、换算
 与 ΔT 模型；命令行参数仍是启动初始值。领域层的
 [four_pillars](SIZHU.md) 是独立的四柱历法 API；应用在“时间/地点”面板
@@ -2464,6 +2469,17 @@ options)` 分别建两张本命盘，以双方显式 UT1 与地点调用
 面板提交与清除 JD 覆盖等路径重建 `WesternMarksViewModel` 并登记
 `ShellViews::western_marks`，只供只读 LAP 语义状态 `state.marks` 与测试
 使用，不改变页面、盘种或布局；不含马盘页面、马盘推运/返照变体；
+`make_western_relocation_view_model(provider, natal, new_location)` 以已建
+本命盘与迁移地点调用 `build_relocation_chart`（保持本命请求的 TDB/UT1/TT
+与 `ChartOptions`，仅换地点重算上升/中天、宫头与落宫），再以重置盘自身
+`request` 复用 `make_western_view_model` 的盘面字段；`title` 为 `重置盘`、
+`subtitle` 为 `重置盘 · <宫制>`，`relocation_rows` 固定五行（本命地点、
+重置地点、上升与中天的 `本命 … · 重置 …` 对照与 `说明 同出生时刻与宫制
+· 仅换地点`）；迁移地点由启动参数 `--relocation-latitude`/
+`--relocation-longitude` 给出，未给出时沿用第一盘地点；主程序在初始与
+输入重建路径重建视图并登记 `ShellViews::western_relocation`，只供只读
+LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种或布局；
+不含重置盘页面、迁移地点的流年/推运/三限/返照或城市库；
 `build_scene()` 只返回一个填满窗口的 `qizheng.shell` 叶子；
 `register_shell_leaf` 注册该叶子，`draw_shell_page` 绘制顶部菜单栏、
 菜单与时间/地点面板，再按 `ShellState::kind` 调用 `draw_qizheng_page` 或
@@ -3180,6 +3196,16 @@ options)` 分别建两张本命盘，以双方显式 UT1 与地点调用
   2025-11-23 15:00:00、北纬 2.5000° · 东经 5.0000°，第二方马盘 UT1
   2025-11-28 21:00:00、北纬 7.5000° · 东经 15.0000°，关系盘 UT1
   2025-11-26 06:00:00）；
+- 同一测试用桩 provider 核对重置盘视图：以测试本命盘（北京
+  39.9042°/116.4074°）与新地点 10°/20° 独立调用 `build_relocation_chart`，
+  比较标题/副标题、五行信息（本命地点/重置地点、上升与中天的本命/重置
+  对照与说明）、`chart.request` 的 TDB/UT1 与重置地点、上升/中天与重置盘
+  一致、太阳黄经与本命一致、本命地点未被改写；同地点调用与本命上升/中天
+  相同；非法纬度 95° 返回错误；真实 LAP 带 `--relocation-latitude 10
+  --relocation-longitude 20` 启动读到 `重置地点 北纬 10.0000° · 东经
+  20.0000°`、`上升 本命 狮子 28°04′ · 重置 处女 20°08′`、`中天 本命
+  双子 2°19′ · 重置 双子 21°02′`，默认启动重置地点 0°/0° 且上升/中天与
+  本命相同；
 - 同一测试核对关系盘相位筛选：默认标签为空；`合冲刑`、`六合拱`、`日`、
   `合冲刑 · 月` 四种筛选的标签、相位表/连线条数与直接领域结果一致，
   互落宫位表、第二盘升中与两盘宫头不变；shell 测试核对打开面板时的

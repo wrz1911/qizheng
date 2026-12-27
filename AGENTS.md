@@ -662,7 +662,8 @@ ctest --test-dir build-app --output-on-failure
   TDB/UT1/TT 与 `ChartOptions`，仅替换地点并调用 `build_chart`；
   星体位置/速度与相位由同一 provider/时刻重建，上升/中天/宫头与落宫
   按新地点重算；不修改本命盘；非法地点、provider 失败或极区宫制排盘
-  失败返回错误；不修改盘种、界面或 LAP；见
+  失败返回错误；不修改盘种、界面或 LAP；应用重置盘视图与只读 LAP 语义
+  状态由 ADR-0402 接入（不改变视觉）；见
   [ADR-0176](docs/adr/0176-western-relocation-chart.md)；
 - 已实现西洋戴维森时空盘领域：新增 `qizheng/davison.hpp`、
   `src/ephemeris/davison.cpp`（加入 `qizheng_ephemeris` 目标）、
@@ -2254,6 +2255,23 @@ ctest --test-dir build-app --output-on-failure
   东经 5.0000°）、第二方马盘 UT1 2025-11-28 21:00:00（北纬 7.5000°/
   东经 15.0000°）、关系盘 UT1 2025-11-26 06:00:00；见
   [ADR-0401](docs/adr/0401-app-marks-chart-view-lap-state.md)；
+- 已实现应用重置盘视图及 LAP 语义状态：`WesternViewModel` 新增
+  `relocation_rows`，新增
+  `make_western_relocation_view_model(provider, natal, new_location)`，以
+  已建本命盘与迁移地点调用 `build_relocation_chart`（保持本命请求的
+  TDB/UT1/TT 与 `ChartOptions`，仅换地点重算上升/中天、宫头与落宫），再
+  以重置盘自身请求复用 `make_western_view_model`；`title` 为 `重置盘`、
+  `subtitle` 为 `重置盘 · <宫制>`，五行信息为本命地点、重置地点、上升与
+  中天的本命/重置对照与说明；新增启动参数 `--relocation-latitude`/
+  `--relocation-longitude`（未给出时沿用第一盘地点）；`ShellViews` 追加
+  `western_relocation`，主程序在初始与输入重建路径重建；LAP 新增只读
+  `state.relocation`；不改变页面、盘种、布局、绘制或截图；app 测试核对
+  标题/五行/请求/升中与本命未改、同地点退化、非法纬度错误；真实 LAP 带
+  `--relocation-latitude 10 --relocation-longitude 20` 读到 `重置地点
+  北纬 10.0000° · 东经 20.0000°`、`上升 本命 狮子 28°04′ · 重置 处女
+  20°08′`、`中天 本命 双子 2°19′ · 重置 双子 21°02′`，默认启动重置地点
+  0°/0° 且上升/中天与本命相同；见
+  [ADR-0402](docs/adr/0402-app-relocation-chart-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3693,7 +3711,7 @@ ctest --test-dir build-app --output-on-failure
   交点/莉莉丝/近地点（含真莉莉丝）、七点、独立中点表（应用中点表视图与只读 LAP 语义状态见 ADR-0390）、中点相位（应用中点相位视图与只读 LAP 语义状态见 ADR-0391）、显式对点独立相位、90°盘/中点树（应用 90°盘与中点树视图与只读 LAP 语义状态见 ADR-0396）、45°/22.5°折叠盘（应用 45°/22.5°折叠盘视图与只读 LAP 语义状态见 ADR-0397）、法达（含 AB 比例子周期）、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月/等分十二月/十三月、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1..L4（含比例再分与起算规则推导）、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标；应用视图与只读 LAP 语义状态见 ADR-0336）、
   月相时刻（应用视图与只读 LAP 语义状态见 ADR-0337）、星体升落与中天（星历目标；应用视图与只读 LAP 语义状态见 ADR-0338）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层；应用视图与只读 LAP 语义状态见 ADR-0388、ADR-0389）、
-  重置盘（领域层）、戴维森时空盘（应用视图与只读 LAP 语义状态见 ADR-0400）与马盘（应用视图与只读 LAP 语义状态见 ADR-0401）、
+  重置盘（应用视图与只读 LAP 语义状态见 ADR-0402）、戴维森时空盘（应用视图与只读 LAP 语义状态见 ADR-0400）与马盘（应用视图与只读 LAP 语义状态见 ADR-0401）、
   古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围、Lilly 容许度与分离/半容许度变体）、喜乐宫与昼夜宗派（应用行星喜乐宫视图与只读 LAP 语义状态见 ADR-0355）、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、围困干预、遏制、围攻虐待、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、Parans 纬度带（与经度无关，领域层）、Parans 纬度带地点筛选（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（in-mundo 与 in-zodiaco）与行星至行星 Placidus 比例半日弧（领域层）
   已在领域补齐，
   输入时区/城市库仍
@@ -3950,7 +3968,8 @@ ctest --test-dir build-app --output-on-failure
   地形/逐时折射或行星视半径/视差修正；
 - 重置盘已有独立领域 API（ADR-0176）：`build_relocation_chart` 以本命
   请求的同一 TDB/UT1/TT 与 `ChartOptions`、仅换地点重建上升/中天、宫头
-  与落宫；尚未接入盘面、输入面板或 LAP；不含迁移地点的流年/推运/三限/
+  与落宫；应用重置盘视图与只读 LAP 语义状态由 ADR-0402 接入（不改变
+  视觉）；尚未接入盘面或输入面板；不含迁移地点的流年/推运/三限/
   返照页面或解释文本；
 - 戴维森时空盘已有独立领域 API（ADR-0177，位于
   `qizheng_ephemeris`）：双方显式 UT1 时间中点、纬度算术平均与经度较短
@@ -4232,6 +4251,28 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用重置盘视图及 LAP 语义状态（2026-12-28，已实现）**：缺口第 13 域
+  “重置盘”已有重置盘领域 API（ADR-0176）而未接入应用视图或 LAP。本轮新增
+  `WesternViewModel::relocation_rows` 与
+  `make_western_relocation_view_model(provider, natal, new_location)`，以
+  已建本命盘与迁移地点调用 `build_relocation_chart`（保持本命请求的
+  TDB/UT1/TT 与 `ChartOptions`，仅换地点重算上升/中天、宫头与落宫），再
+  以重置盘自身请求复用 `make_western_view_model`；`title` 为 `重置盘`、
+  `subtitle` 为 `重置盘 · <宫制>`，五行信息为本命地点、重置地点、上升与
+  中天的本命/重置对照与说明；`ShellViews` 追加 `western_relocation`；
+  新增启动参数 `--relocation-latitude`/`--relocation-longitude`（未给出
+  时沿用第一盘地点），主程序在初始与输入重建路径重建；LAP 新增只读
+  `state.relocation`；不改页面、盘种或布局。验证：app 测试以北京本命盘
+  与新地点 10°/20° 独立调用 `build_relocation_chart`，核对标题/副标题、
+  五行信息、请求 TDB/UT1 与重置地点、上升/中天与重置盘一致、太阳黄经与
+  本命一致、本命地点未被改写，同地点调用与本命上升/中天相同，非法纬度
+  95° 返回错误；真实 LAP 带 `--relocation-latitude 10 --relocation-longitude
+  20` 启动读到 `本命地点 北纬 0.0000° · 东经 0.0000° · 重置地点 北纬
+  10.0000° · 东经 20.0000° · 上升 本命 狮子 28°04′ · 重置 处女 20°08′ ·
+  中天 本命 双子 2°19′ · 重置 双子 21°02′ · 说明 同出生时刻与宫制 · 仅换
+  地点`，默认启动重置地点 0°/0° 且上升/中天与本命相同；启动到读取约
+  7.95 秒与 7.91 秒。见
+  [ADR-0402](docs/adr/0402-app-relocation-chart-view-lap-state.md)。
 - **应用马盘视图及 LAP 语义状态（2026-12-28，已实现）**：缺口第 10 域
   “组合盘/时空盘/马盘”已有马盘领域 API（ADR-0181）而未接入应用视图或
   LAP。本轮新增 `WesternMarksViewModel`（`first`/`second`/`rows`/`footer`）

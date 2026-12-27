@@ -11620,6 +11620,119 @@ int main() {
         }
     }
     {
+        const auto& natal = western_view->chart;
+        const qizheng::GeoLocation new_location{10.0, 20.0};
+        const auto relocation =
+            qizheng::western::build_relocation_chart(
+                provider, natal, new_location);
+        const auto view =
+            qizheng::app::
+                make_western_relocation_view_model(
+                    provider, natal, new_location);
+        if (!relocation || !view) {
+            std::puts("relocation view failed");
+            ++failures;
+        } else {
+            if (view->title != "重置盘" ||
+                view->subtitle.rfind(
+                    "重置盘 · ", 0) != 0) {
+                std::puts(
+                    "relocation title/subtitle mismatch");
+                ++failures;
+            }
+            if (view->relocation_rows.size() != 5) {
+                std::puts(
+                    "relocation rows count mismatch");
+                ++failures;
+            } else {
+                const std::array<std::string, 5>
+                    labels{"本命地点", "重置地点", "上升",
+                           "中天", "说明"};
+                for (std::size_t index = 0;
+                     index < labels.size(); ++index) {
+                    if (view->relocation_rows[index]
+                            .label != labels[index]) {
+                        std::puts(
+                            "relocation row label mismatch");
+                        ++failures;
+                    }
+                }
+                if (view->relocation_rows[0].value !=
+                        "北纬 39.9042° · 东经 116.4074°" ||
+                    view->relocation_rows[1].value !=
+                        "北纬 10.0000° · 东经 20.0000°" ||
+                    view->relocation_rows[2].value.rfind(
+                        "本命 ", 0) != 0 ||
+                    view->relocation_rows[2].value.find(
+                        " · 重置 ") ==
+                        std::string::npos ||
+                    view->relocation_rows[3].value.rfind(
+                        "本命 ", 0) != 0 ||
+                    view->relocation_rows[3].value.find(
+                        " · 重置 ") ==
+                        std::string::npos ||
+                    view->relocation_rows[4].value !=
+                        "同出生时刻与宫制 · 仅换地点") {
+                    std::puts(
+                        "relocation row value mismatch");
+                    ++failures;
+                }
+            }
+            if (view->chart.request.jd_tdb !=
+                    natal.request.jd_tdb ||
+                view->chart.request.jd_ut1 !=
+                    natal.request.jd_ut1 ||
+                view->chart.request.location
+                        .latitude_deg != 10.0 ||
+                view->chart.request.location
+                        .longitude_deg != 20.0 ||
+                view->chart.angles.ascendant_deg !=
+                    relocation->angles.ascendant_deg ||
+                view->chart.angles.midheaven_deg !=
+                    relocation->angles.midheaven_deg) {
+                std::puts(
+                    "relocation angles/request mismatch");
+                ++failures;
+            }
+            if (view->chart.bodies[0]
+                        .ecliptic.longitude_deg !=
+                    natal.bodies[0]
+                        .ecliptic.longitude_deg ||
+                western_view->chart.request.location
+                        .latitude_deg != 39.9042 ||
+                western_view->chart.request.location
+                        .longitude_deg != 116.4074) {
+                std::puts(
+                    "relocation body/natal mutation mismatch");
+                ++failures;
+            }
+        }
+        const auto same =
+            qizheng::app::
+                make_western_relocation_view_model(
+                    provider, natal,
+                    natal.request.location);
+        if (!same ||
+            same->chart.angles.ascendant_deg !=
+                natal.angles.ascendant_deg ||
+            same->chart.angles.midheaven_deg !=
+                natal.angles.midheaven_deg) {
+            std::puts(
+                "relocation same-place mismatch");
+            ++failures;
+        }
+        const auto bad =
+            qizheng::app::
+                make_western_relocation_view_model(
+                    provider, natal,
+                    qizheng::GeoLocation{95.0, 0.0});
+        if (bad) {
+            std::puts(
+                "relocation view accepted invalid latitude");
+            ++failures;
+        }
+    }
+    {
         const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
         const qizheng::app::PageViewport viewport =
             qizheng::app::fit_page_viewport(area.width, area.height);
