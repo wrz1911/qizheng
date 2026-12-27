@@ -10,6 +10,9 @@
   `tests/western_test.cpp`、`tests/chart_jpl_test.cpp`、`docs/WESTERN.md`、
   `docs/THIRD-PARTY-GAP.md`、`README.md`、`AGENTS.md`；不新增星历、
   数据文件、依赖或页面
+- 后续扩展：[ADR-0255](0255-western-primary-direction-in-zodiaco.md) 追加
+  `InZodiaco` 选项；[ADR-0264](0264-western-primary-direction-between-bodies.md)
+  追加行星至行星的 Placidus 比例半日弧；本 ADR 的星体至四角点结果不变
 - 承接：[第三方功能缺口对照](../THIRD-PARTY-GAP.md) 第 24 域
   “特殊盘型”的“主限”缺口，以及 [ADR-0016](0016-western-astrology-and-chart-menu.md)
   的西洋盘范围

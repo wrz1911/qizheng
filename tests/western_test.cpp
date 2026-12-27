@@ -25958,6 +25958,505 @@ int main() {
                 "primary direction celestial pole body",
                 qizheng::western::primary_directions(
                     pole_body, options));
+
+            const auto between =
+                qizheng::western::primary_directions_between_bodies(
+                    chart, options);
+            if (!between) {
+                std::fprintf(
+                    stderr,
+                    "primary direction between: %s\n",
+                    between.error().c_str());
+                ++failures;
+            } else {
+                check(near_abs(between->natal_jd_tdb,
+                               2451545.0, 1e-12) &&
+                          near_abs(between->ramc_deg, 130.0,
+                                   1e-9) &&
+                          near_abs(between->arc_deg_per_year,
+                                   1.0, 1e-12) &&
+                          near_abs(between->year_days,
+                                   365.2422, 1e-12) &&
+                          between->frame ==
+                              qizheng::western::
+                                  PrimaryDirectionFrame::InMundo &&
+                          between->directions.size() == 90,
+                      "primary direction between header mismatch");
+                struct BetweenRadical {
+                    double semi_arc = 0.0;
+                    double meridian_distance = 0.0;
+                };
+                const auto between_expected =
+                    [&](std::size_t index) {
+                        const double longitude =
+                            longitudes[index];
+                        const double latitude =
+                            latitudes[index];
+                        const double longitude_rad =
+                            longitude * std::numbers::pi /
+                            180.0;
+                        const double latitude_rad =
+                            latitude * std::numbers::pi /
+                            180.0;
+                        const double obliquity_rad =
+                            kObliquity * std::numbers::pi /
+                            180.0;
+                        const double cos_latitude =
+                            std::cos(latitude_rad);
+                        const double sin_latitude =
+                            std::sin(latitude_rad);
+                        const double x =
+                            cos_latitude *
+                            std::cos(longitude_rad);
+                        const double y =
+                            cos_latitude *
+                                std::sin(longitude_rad) *
+                                std::cos(obliquity_rad) -
+                            sin_latitude *
+                                std::sin(obliquity_rad);
+                        const double z =
+                            cos_latitude *
+                                std::sin(longitude_rad) *
+                                std::sin(obliquity_rad) +
+                            sin_latitude *
+                                std::cos(obliquity_rad);
+                        const double right_ascension =
+                            normalize_degrees(
+                                std::atan2(y, x) *
+                                180.0 /
+                                std::numbers::pi);
+                        const double declination =
+                            std::asin(std::clamp(
+                                z, -1.0, 1.0)) *
+                            180.0 / std::numbers::pi;
+                        const double argument =
+                            std::tan(
+                                40.0 *
+                                std::numbers::pi / 180.0) *
+                            std::tan(
+                                declination *
+                                std::numbers::pi / 180.0);
+                        const double ad =
+                            std::asin(std::clamp(
+                                argument, -1.0, 1.0)) *
+                            180.0 / std::numbers::pi;
+                        double hour_angle =
+                            normalize_degrees(
+                                130.0 -
+                                right_ascension);
+                        if (hour_angle > 180.0) {
+                            hour_angle -= 360.0;
+                        }
+                        const double dsa = 90.0 + ad;
+                        const double nsa = 90.0 - ad;
+                        const bool upper =
+                            std::abs(hour_angle) < dsa;
+                        return BetweenRadical{
+                            upper ? dsa : nsa,
+                            upper
+                                ? std::abs(hour_angle)
+                                : 180.0 -
+                                      std::abs(hour_angle)};
+                    };
+                std::array<BetweenRadical,
+                           qizheng::western::kBodyCount>
+                    expected_radicals{};
+                for (std::size_t index = 0;
+                     index <
+                     qizheng::western::kBodyCount;
+                     ++index) {
+                    expected_radicals[index] =
+                        between_expected(index);
+                }
+                const auto between_find =
+                    [&](std::size_t sign_index,
+                        std::size_t prom_index)
+                    -> const qizheng::western::
+                        PrimaryDirectionBetween* {
+                    for (const auto& direction :
+                         between->directions) {
+                        if (direction.significator ==
+                                qizheng::western::
+                                    kBodyOrder[sign_index] &&
+                            direction.promissor ==
+                                qizheng::western::
+                                    kBodyOrder[prom_index]) {
+                            return &direction;
+                        }
+                    }
+                    return nullptr;
+                };
+                for (std::size_t sign_index = 0;
+                     sign_index <
+                     qizheng::western::kBodyCount;
+                     ++sign_index) {
+                    for (std::size_t prom_index = 0;
+                         prom_index <
+                         qizheng::western::kBodyCount;
+                         ++prom_index) {
+                        if (sign_index == prom_index) {
+                            continue;
+                        }
+                        const auto& s =
+                            expected_radicals[sign_index];
+                        const auto& p =
+                            expected_radicals[prom_index];
+                        const double expected_direct =
+                            std::abs(
+                                p.meridian_distance -
+                                p.semi_arc *
+                                    (s.meridian_distance /
+                                     s.semi_arc));
+                        const double expected_converse =
+                            std::abs(
+                                s.meridian_distance -
+                                s.semi_arc *
+                                    (p.meridian_distance /
+                                     p.semi_arc));
+                        const auto* direction =
+                            between_find(sign_index,
+                                         prom_index);
+                        if (direction == nullptr) {
+                            check(false,
+                                  "primary direction between missing pair");
+                            continue;
+                        }
+                        check(direction->direct_arc_deg >=
+                                      0.0 &&
+                                  direction->direct_arc_deg <=
+                                      180.0 + 1e-9 &&
+                                  direction
+                                          ->converse_arc_deg >=
+                                      0.0 &&
+                                  direction
+                                          ->converse_arc_deg <=
+                                      180.0 + 1e-9 &&
+                                  near_abs(
+                                      direction
+                                          ->direct_arc_deg,
+                                      expected_direct,
+                                      1e-6) &&
+                                  near_abs(
+                                      direction
+                                          ->converse_arc_deg,
+                                      expected_converse,
+                                      1e-6),
+                              "primary direction between arc mismatch");
+                        check(near_abs(
+                                  direction->direct_years,
+                                  direction->direct_arc_deg,
+                                  1e-9) &&
+                                  near_abs(
+                                      direction
+                                          ->converse_years,
+                                      -direction
+                                           ->converse_arc_deg,
+                                      1e-9) &&
+                                  near_abs(
+                                      direction
+                                          ->direct_jd_tdb,
+                                      2451545.0 +
+                                          direction
+                                                  ->direct_years *
+                                              365.2422,
+                                      1e-6) &&
+                                  near_abs(
+                                      direction
+                                          ->converse_jd_tdb,
+                                      2451545.0 +
+                                          direction
+                                                  ->converse_years *
+                                              365.2422,
+                                      1e-6),
+                              "primary direction between time mapping mismatch");
+                    }
+                }
+                std::size_t expected_position = 0;
+                for (std::size_t sign_index = 0;
+                     sign_index <
+                     qizheng::western::kBodyCount;
+                     ++sign_index) {
+                    for (std::size_t prom_index = 0;
+                         prom_index <
+                         qizheng::western::kBodyCount;
+                         ++prom_index) {
+                        if (sign_index == prom_index) {
+                            continue;
+                        }
+                        const auto& direction =
+                            between->directions
+                                [expected_position++];
+                        check(direction.significator ==
+                                      qizheng::western::
+                                          kBodyOrder[sign_index] &&
+                                  direction.promissor ==
+                                      qizheng::western::
+                                          kBodyOrder[prom_index],
+                              "primary direction between order mismatch");
+                    }
+                }
+                const auto* sun_moon =
+                    between_find(0, 1);
+                const auto* mercury_venus =
+                    between_find(2, 3);
+                check(sun_moon && mercury_venus &&
+                          sun_moon->direct_arc_deg == 0.0 &&
+                          sun_moon->converse_arc_deg == 0.0 &&
+                          mercury_venus->direct_arc_deg == 0.0 &&
+                          mercury_venus->converse_arc_deg == 0.0,
+                      "primary direction between meridian/horizon "
+                      "zero mismatch");
+                const auto* sun_mercury =
+                    between_find(0, 2);
+                check(sun_mercury &&
+                          near_abs(sun_mercury->direct_arc_deg,
+                                   expected_radicals[2]
+                                       .meridian_distance,
+                                   1e-6) &&
+                          near_abs(
+                              sun_mercury->converse_arc_deg,
+                              expected_radicals[0].semi_arc,
+                              1e-6),
+                      "primary direction between Sun-Mercury mismatch");
+                for (std::size_t sign_index = 0;
+                     sign_index <
+                     qizheng::western::kBodyCount;
+                     ++sign_index) {
+                    for (std::size_t prom_index = 0;
+                         prom_index <
+                         qizheng::western::kBodyCount;
+                         ++prom_index) {
+                        if (sign_index == prom_index) {
+                            continue;
+                        }
+                        const auto* forward =
+                            between_find(sign_index,
+                                         prom_index);
+                        const auto* backward =
+                            between_find(prom_index,
+                                         sign_index);
+                        check(forward && backward &&
+                                  near_abs(
+                                      forward
+                                          ->converse_arc_deg,
+                                      backward
+                                          ->direct_arc_deg,
+                                      1e-6) &&
+                                  near_abs(
+                                      forward
+                                          ->direct_arc_deg,
+                                      backward
+                                          ->converse_arc_deg,
+                                      1e-6),
+                              "primary direction between swap identity mismatch");
+                    }
+                }
+                const auto ignored_between =
+                    qizheng::western::
+                        primary_directions_between_bodies(
+                            ignored_inputs, options);
+                bool ignored_between_same =
+                    ignored_between &&
+                    ignored_between->directions.size() ==
+                        between->directions.size();
+                if (ignored_between_same) {
+                    for (std::size_t index = 0;
+                         index <
+                         between->directions.size();
+                         ++index) {
+                        ignored_between_same =
+                            ignored_between_same &&
+                            near_abs(
+                                ignored_between
+                                    ->directions[index]
+                                    .direct_arc_deg,
+                                between->directions[index]
+                                    .direct_arc_deg,
+                                1e-9) &&
+                            near_abs(
+                                ignored_between
+                                    ->directions[index]
+                                    .converse_arc_deg,
+                                between->directions[index]
+                                    .converse_arc_deg,
+                                1e-9);
+                    }
+                }
+                check(ignored_between_same,
+                      "primary direction between should ignore angles, "
+                      "houses, GMST and speeds");
+
+                const qizheng::western::
+                    PrimaryDirectionOptions
+                        zodiac_options{
+                            1.0, 365.2422,
+                            qizheng::western::
+                                PrimaryDirectionFrame::
+                                    InZodiaco};
+                const auto zodiac_between =
+                    qizheng::western::
+                        primary_directions_between_bodies(
+                            chart, zodiac_options);
+                check(zodiac_between &&
+                          zodiac_between->frame ==
+                              qizheng::western::
+                                  PrimaryDirectionFrame::
+                                      InZodiaco &&
+                          zodiac_between->directions.size() ==
+                              90,
+                      "primary direction between in-zodiaco header mismatch");
+                if (zodiac_between &&
+                    between->directions.size() == 90 &&
+                    zodiac_between->directions.size() == 90) {
+                    const auto* mundane_jupiter_saturn =
+                        between_find(5, 6);
+                    const auto* zodiac_jupiter_saturn =
+                        [&]() -> const qizheng::western::
+                            PrimaryDirectionBetween* {
+                        for (const auto& direction :
+                             zodiac_between
+                                 ->directions) {
+                            if (direction.significator ==
+                                    qizheng::western::
+                                        kBodyOrder[5] &&
+                                direction.promissor ==
+                                    qizheng::western::
+                                        kBodyOrder[6]) {
+                                return &direction;
+                            }
+                        }
+                        return nullptr;
+                    }();
+                    check(mundane_jupiter_saturn &&
+                              zodiac_jupiter_saturn &&
+                              std::abs(
+                                  mundane_jupiter_saturn
+                                          ->direct_arc_deg -
+                                  zodiac_jupiter_saturn
+                                      ->direct_arc_deg) >
+                                  1e-6,
+                          "primary direction between in-zodiaco ignored "
+                          "latitude mismatch");
+                }
+                auto zodiac_nan = chart;
+                zodiac_nan.bodies[5].ecliptic
+                    .latitude_deg = std::nan("");
+                const auto zodiac_ignored =
+                    qizheng::western::
+                        primary_directions_between_bodies(
+                            zodiac_nan, zodiac_options);
+                check(zodiac_ignored &&
+                          zodiac_ignored->directions.size() ==
+                              90,
+                      "primary direction between in-zodiaco should "
+                      "ignore ecliptic latitude");
+                failures += expect_error(
+                    "primary direction between non-finite latitude",
+                    qizheng::western::
+                        primary_directions_between_bodies(
+                            zodiac_nan, options));
+
+                qizheng::western::PrimaryDirectionOptions
+                    bad_between = options;
+                bad_between.arc_deg_per_year = 0.0;
+                failures += expect_error(
+                    "primary direction between zero rate",
+                    qizheng::western::
+                        primary_directions_between_bodies(
+                            chart, bad_between));
+                bad_between = options;
+                bad_between.year_days = 0.0;
+                failures += expect_error(
+                    "primary direction between zero year days",
+                    qizheng::western::
+                        primary_directions_between_bodies(
+                            chart, bad_between));
+                bad_between = options;
+                bad_between.frame =
+                    static_cast<
+                        qizheng::western::
+                            PrimaryDirectionFrame>(2);
+                failures += expect_error(
+                    "primary direction between invalid frame",
+                    qizheng::western::
+                        primary_directions_between_bodies(
+                            chart, bad_between));
+                auto between_missing = chart;
+                between_missing.bodies[4].body =
+                    Body::Sun;
+                failures += expect_error(
+                    "primary direction between missing body",
+                    qizheng::western::
+                        primary_directions_between_bodies(
+                            between_missing, options));
+                auto between_non_finite_longitude =
+                    chart;
+                between_non_finite_longitude.bodies[4]
+                    .ecliptic.longitude_deg =
+                    std::nan("");
+                failures += expect_error(
+                    "primary direction between non-finite longitude",
+                    qizheng::western::
+                        primary_directions_between_bodies(
+                            between_non_finite_longitude,
+                            options));
+                auto between_out_of_range_latitude =
+                    chart;
+                between_out_of_range_latitude.bodies[6]
+                    .ecliptic.latitude_deg = 91.0;
+                failures += expect_error(
+                    "primary direction between ecliptic latitude "
+                    "out of range",
+                    qizheng::western::
+                        primary_directions_between_bodies(
+                            between_out_of_range_latitude,
+                            options));
+                auto between_non_finite_gast = chart;
+                between_non_finite_gast.orientation
+                    .gast_deg = std::nan("");
+                failures += expect_error(
+                    "primary direction between non-finite GAST",
+                    qizheng::western::
+                        primary_directions_between_bodies(
+                            between_non_finite_gast,
+                            options));
+                auto between_bad_obliquity = chart;
+                between_bad_obliquity.orientation
+                    .true_obliquity_deg = 90.0;
+                failures += expect_error(
+                    "primary direction between bad obliquity",
+                    qizheng::western::
+                        primary_directions_between_bodies(
+                            between_bad_obliquity,
+                            options));
+                auto between_bad_location = chart;
+                between_bad_location.request.location
+                    .latitude_deg = 90.0;
+                failures += expect_error(
+                    "primary direction between invalid location",
+                    qizheng::western::
+                        primary_directions_between_bodies(
+                            between_bad_location, options));
+                auto between_high_latitude = chart;
+                between_high_latitude.request.location
+                    .latitude_deg = 80.0;
+                failures += expect_error(
+                    "primary direction between circumpolar latitude",
+                    qizheng::western::
+                        primary_directions_between_bodies(
+                            between_high_latitude, options));
+                auto between_pole_body = chart;
+                between_pole_body.bodies[4]
+                    .ecliptic.longitude_deg = 90.0;
+                between_pole_body.bodies[4]
+                    .ecliptic.latitude_deg =
+                    90.0 - kObliquity;
+                failures += expect_error(
+                    "primary direction between celestial pole body",
+                    qizheng::western::
+                        primary_directions_between_bodies(
+                            between_pole_body, options));
+            }
         }
     }
 

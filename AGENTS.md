@@ -883,8 +883,9 @@ ctest --test-dir build-app --output-on-failure
   逆向弧；直接/逆向非精确时和为 360°，默认 1°/年（Ptolemy 键），
   可用 Naibod `0.9856` 或其他正速率，`year_days` 默认 365.2422；
   不读取宫头、角度、速度、相位或 GMST，不调用星历、不修改 `Chart`、
-  既有推运/相位、盘种、界面或 LAP；不包含行星至行星主限、黄道投影/
-  恒星黄道方向、平行/反平行、半日弧/极球法或其他方向点；见
+  既有推运/相位、盘种、界面或 LAP；当时不包含行星至行星主限（后由
+  ADR-0264 的 Placidus 比例半日弧提供）、黄道投影（后由 ADR-0255 提供）/
+  恒星黄道方向、平行/反平行、极球法或其他方向点；见
   [ADR-0202](docs/adr/0202-western-primary-direction-arcs.md)；
 - 已实现西洋主限黄道投影（in zodiaco）领域：新增 `PrimaryDirectionFrame`
   （`InMundo`/`InZodiaco`）与 `primary_direction_frame_name`；
@@ -893,8 +894,9 @@ ctest --test-dir build-app --output-on-failure
   同一公式求十曜到中天/天底/上升/下降的直接/逆向弧与符号日期；
   in-mundo 默认行为、40 条顺序与既有字段不变；黄纬置非有限值不影响
   in-zodiaco、仍被 in-mundo 拒绝；不读取宫头/角度/速度/相位/GMST，
-  不调用星历、不修改 `Chart`、盘种、界面或 LAP；不含行星至行星主限、
-  平行/反平行、半日弧/极球法等；桩与真实 DE440s 测试；见
+  不调用星历、不修改 `Chart`、盘种、界面或 LAP；当时不含行星至行星主限
+  （后由 ADR-0264 的 Placidus 比例半日弧提供）、平行/反平行、极球法等；
+  桩与真实 DE440s 测试；见
   [ADR-0255](docs/adr/0255-western-primary-direction-in-zodiaco.md)；
 - 已实现西洋交点与平莉莉丝虚点领域：新增 `NodeModel`（真/平交点，
   由调用方显式选择）、`LunarPointKind`（北交点/南交点/平莉莉丝）、
@@ -1123,6 +1125,21 @@ ctest --test-dir build-app --output-on-failure
   不修改 `Chart`、既有 `parans`/`paran_latitude_bands`、盘种、界面或
   LAP；桩与真实 DE440s 测试；见
   [ADR-0263](docs/adr/0263-western-paran-latitude-proximities.md)；
+- 已实现西洋行星至行星主限（Placidus 比例半日弧）：新增
+  `PrimaryDirectionBetween`、`PrimaryDirectionBetweenSet` 与
+  `primary_directions_between_bodies(chart, options)`；在 `InMundo`/
+  `InZodiaco`（复用 `PrimaryDirectionOptions`）下求十曜两两有序对（90 条）
+  的正向/逆向弧；每颗星取所在半球的半日弧 `SA`（`|H| < DSA` 地平线上
+  取 `DSA = 90° + AD`，否则 `NSA = 90° − AD`）与到该半球子午线的赤道
+  距离 `MD`（上半 `|H|`、下半 `180° − |H|`）；正向弧
+  `|MD_p − SA_p × MD_s / SA_s|`、逆向弧交换两星；两弧在 `[0,180]`、
+  不互补；1e-9° 内为 0；`direct_years` 非负、`converse_years` 非正，
+  日期按既有时间键映射；`converse(s,p) = direct(p,s)`；按 `kBodyOrder`
+  排 significator/promissor 跳过同一星体；不读取宫头/角度/速度/相位/
+  GMST，不调用星历、不修改 `Chart`；非法速率/年长/frame、缺曜、坐标/
+  地点/黄赤交角错误、极圈/天球极、半天弧退化或 `MD` 越界报错；桩与
+  真实 DE440s 测试；见
+  [ADR-0264](docs/adr/0264-western-primary-direction-between-bodies.md)；
 - 已实现西洋小限（Profections）领域：新增 `ProfectionRuler`、
   `ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、
   `ProfectionResult`、`profection_at` 与 `profection_ruler_name`；
@@ -1815,7 +1832,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1..L4（含比例再分与起算规则推导）、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围、Lilly 容许度与分离/半容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、围困干预、遏制、围攻虐待、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、Parans 纬度带（与经度无关，领域层）、Parans 纬度带地点筛选（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（in-mundo 与 in-zodiaco，领域层）
+  古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围、Lilly 容许度与分离/半容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、围困干预、遏制、围攻虐待、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、Parans 纬度带（与经度无关，领域层）、Parans 纬度带地点筛选（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（in-mundo 与 in-zodiaco）与行星至行星 Placidus 比例半日弧（领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1847,13 +1864,15 @@ ctest --test-dir build-app --output-on-failure
   不修改 `Chart`；地点到地理线的最近距离另由 ADR-0253 的
   `astrocartography_proximities` 提供；尚未接入盘面或 LAP，仍不含
   城市库/名称、时间窗、地图底图或页面（通用地图投影另见 ADR-0257）；
-- 西洋主限已有独立领域 API（ADR-0202、ADR-0255）：十曜至中天/天底/
-  上升/下降的 in-mundo 与 in-zodiaco 直接/逆向弧；按 RA/δ、斜升差、
-  OA/OD 求四角点弧，默认 1°/年（Ptolemy 键）并可用 Naibod 或自定义
-  速率，`year_days` 默认 365.2422；固定 40 条；`PrimaryDirectionFrame`
-  选择实际黄纬或黄道投影（黄纬视为 0）；不读取宫头、上升/中天、速度、
-  相位与 GMST，不调用星历、不修改 `Chart`；尚未接入盘面或 LAP，
-  不含行星至行星主限、平行/反平行、半日弧/极球法或其他方向点；
+- 西洋主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264）：十曜至
+  中天/天底/上升/下降的 in-mundo 与 in-zodiaco 直接/逆向弧；按 RA/δ、
+  斜升差、OA/OD 求四角点弧，默认 1°/年（Ptolemy 键）并可用 Naibod 或
+  自定义速率，`year_days` 默认 365.2422；固定 40 条；`PrimaryDirectionFrame`
+  选择实际黄纬或黄道投影（黄纬视为 0）；另有行星至行星的 Placidus
+  比例半日弧（`primary_directions_between_bodies`，90 个有序对、正逆弧
+  [0,180]、支持 InMundo/InZodiaco）；不读取宫头、上升/中天、速度、相位
+  与 GMST，不调用星历、不修改 `Chart`；尚未接入盘面或 LAP，不含平行/
+  反平行、Regiomontanus 极球法或其他半日弧体系、其他方向点；
 - 西洋交点、莉莉丝与近地点虚点领域已有独立 API（ADR-0158、ADR-0220）：
   显式选择真/平交点，返回北/南交点、平/真莉莉丝、平/真近地点的黄经、
   中心差分速度、逆行、星座与落宫；真莉莉丝由 DE440 月球状态求密切
@@ -2176,6 +2195,29 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋主限行星至行星（Placidus 比例半日弧）（2026-12-27，已实现）**：
+  缺口第 24 域记“仍无行星至行星主限、半日弧/极球法”。ADR-0202/0255
+  只求十曜至四角点的日周弧。公开资料给出 Placidus 比例半日弧规则：
+  “As the semi-arc of the significator is to its distance from the meridian,
+  so is the semi-arc of the place of the aspect to its second distance”，
+  弧为 second/first distance 之差；逆向方向交换两星。本轮新增
+  `PrimaryDirectionBetween`、`PrimaryDirectionBetweenSet` 与
+  `primary_directions_between_bodies(chart, options)`，复用
+  `PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`）。
+  每颗星取所在半球半日弧 `SA`（`|H| < DSA` 取 `DSA = 90° + AD`，否则
+  `NSA = 90° − AD`）与到该半球子午线的赤道距离 `MD`（上半 `|H|`、下半
+  `180° − |H|`）；正向弧 `|MD_p − SA_p × MD_s / SA_s|`、逆向弧交换两星；
+  两弧在 `[0,180]`、不互补；正向年非负、逆向年非正，日期按既有时间键
+  映射；有序对按 `kBodyOrder` 计 90 条；`InZodiaco` 黄纬视为 0（可非
+  有限）。边界：不含 Regiomontanus 极球法、其他半日弧体系、平行/
+  反平行、恒星/虚点参与、其他时间键或页面/LAP；不调用星历、不修改
+  `Chart`。验证：桩盘逐对独立重算 90 条、太阳—月亮与 水星—金星零弧、
+  太阳→水星直接弧=水星子午距、逆向弧=太阳半日弧、交换恒等式、
+  InZodiaco/InMundo 差异与黄纬非有限行为、错误路径；真实 DE440s 对
+  InMundo 与 InZodiaco 各 90 条逐条独立重算，黄纬全非有限时 InZodiaco
+  成功而 InMundo 失败；三套构建零告警、CTest 18/18、19/19、19/19、LAP
+  通过、文档链接无缺失。见
+  [ADR-0264](docs/adr/0264-western-primary-direction-between-bodies.md)。
 - **西洋 Parans 纬度带出生地筛选（2026-12-27，已实现）**：
   缺口第 23 域仍记“出生地邻域/容许度筛选未实现”；ADR-0261 已提供与
   经度无关的纬度带。公开资料把 Parans 视为约 1°–2° 纬度的带状影响，
@@ -3188,7 +3230,8 @@ ctest --test-dir build-app --output-on-failure
   直接/逆向弧、Ptolemy/Naibod/自定义键与 TDB 符号日期；默认 1°/年、
   `year_days=365.2422`，固定 40 条；极轴或极圈外不能升落的星体返回
   错误。不读取宫头、角度、速度、相位或 GMST，不调用星历、不修改
-  `Chart`；未实现行星至行星主限、黄道投影、平行/反平行、半日弧/极球法、
+  `Chart`；原本未实现行星至行星主限（后由 ADR-0264 的 Placidus 比例
+  半日弧提供）、黄道投影（后由 ADR-0255 提供）、平行/反平行、极球法、
   其他主限时间键或页面。桩与真实 DE440s 测试覆盖四角点零弧、太阳→天底
   180°、含 5°黄纬木星与南赤纬火星、极轴/极圈、选项与输入错误。三套构建、
   CTest（18/18、19/19、19/19）与全部 29 条 LAP 通过；本地 Markdown 链接

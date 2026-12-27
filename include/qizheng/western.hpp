@@ -4747,11 +4747,83 @@ struct PrimaryDirectionSet {
 /// 有限、地理纬度在 `(-90,90)`、GAST 有限、真黄赤交角在 `(0,90)`；
 /// 每颗星体的 `tan φ tan δ` 须落在 `[-1,1]`（否则该星体不能在本命纬度
 /// 升落）。选项、坐标、极圈或结果溢出时返回错误，错误带
-/// `primary directions` 上下文。不包含行星至行星主限、平行/反平行、
-/// 半日弧或极球法、其他主限时间键、解释文本、页面或 LAP。见
+/// `primary directions` 上下文。不包含行星至行星主限（另由
+/// `primary_directions_between_bodies` 提供 Placidus 比例半日弧）、
+/// 平行/反平行、半日弧/极球法的其他体系、其他主限时间键、解释文本、
+/// 页面或 LAP。见
 /// [ADR-0255](../../docs/adr/0255-western-primary-direction-in-zodiaco.md)。
 [[nodiscard]] std::expected<PrimaryDirectionSet, std::string>
 primary_directions(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
+/// 一颗星体至另一颗星体的 Placidus 比例半日弧主限弧。
+///
+/// `significator`（推动星）与 `promissor`（受推星）均为十曜之一且互不
+/// 相同。每颗星先按本命时刻求赤道 RA/δ、斜升差
+/// `AD = asin(tan φ tan δ)`、日半弧 `DSA = 90° + AD` 与夜半弧
+/// `NSA = 90° − AD`，再以 `H = RAMC − RA` 判定其所在半天：`|H| < DSA`
+/// 为地平线上（取 `SA = DSA`、子午距 `MD = |H|`，即到上中天的赤道
+/// 距离），否则地平线下（取 `SA = NSA`、`MD = 180° − |H|`，即到下中天
+/// 的赤道距离）。正向弧采用 Placidus 比例半日弧公式：
+/// `SA(significator) : MD(significator) = SA(promissor) : second`，
+/// `second = SA(promissor) × MD(significator) / SA(significator)`，
+/// `direct_arc_deg = |second − MD(promissor)|`；逆向弧交换两星：
+/// `converse_arc_deg = |MD(significator) − SA(significator) ×
+/// MD(promissor) / SA(promissor)|`，也等于 `promissor` 至
+/// `significator` 的正向弧。两条弧均在 `[0, 180]` 度；除退化情形外
+/// 二者不互补（与星体至角点的日周弧不同）。
+/// `direct_years` 非负、`converse_years` 非正（精确时均为 0），
+/// `direct_jd_tdb`/`converse_jd_tdb` 以 `options.arc_deg_per_year` 与
+/// `options.year_days` 映射，逆向方向可早于本命。
+struct PrimaryDirectionBetween {
+    Body significator = Body::Sun;
+    Body promissor = Body::Moon;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 十曜两两主限结果。
+///
+/// `directions` 按 `kBodyOrder` 排列 significator、再按 `kBodyOrder`
+/// 排列 promissor 并跳过同一星体，固定 90 条；`ramc_deg` 是地方视恒星时
+/// （`[0,360)`）；`frame` 回显采用的坐标。
+struct PrimaryDirectionBetweenSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionBetween> directions;
+};
+
+/// 由本命盘求十曜之间的 Placidus 比例半日弧主限弧。
+///
+/// 采用与 `primary_directions` 相同的时间键选项（默认 1°/年、365.2422
+/// 天/年）与坐标选项：`options.frame` 为 `InMundo`（默认）时使用星体
+/// 实际视黄纬，为 `InZodiaco` 时只用视黄经（黄纬视为 0，即黄道投影下的
+/// 比例半日弧主限）。公式、半弧与子午距定义见
+/// `PrimaryDirectionBetween`；`direct_arc_deg(significator, promissor)`
+/// 与 `converse_arc_deg` 分别按上面的正向与交换规则计算，全部弧保持在
+/// `[0,180]`。1e-9° 内的弧视为 0（年与日期同样为 0）。
+///
+/// 不要求本命宫头或上升/中天，不调用星历、不修改 `Chart`、不写入相位
+/// 或盘项。需要本命时刻、GAST 与地理经度有限、地理纬度在 `(-90,90)`、
+/// 真黄赤交角在 `(0,90)`；十曜齐全；`InMundo` 需要黄经与黄纬有限且
+/// 黄纬在 `[-90,90]`，`InZodiaco` 只读取视黄经（黄纬可为非有限值）。
+/// 每颗星体的 `tan φ tan δ` 须落在 `[-1,1]`，天球极（`|δ| = 90`）与
+/// 不能在本命纬度升落的星体返回错误；选项、坐标、缺曜、极圈或时间键
+/// 映射溢出也返回错误，错误带 `primary directions between bodies`
+/// 上下文。不包含星体至角点（见 `primary_directions`）、平行/反平行、
+/// 半日弧/极球法的其他体系或方向点、其他主限时间键、解释文本、页面
+/// 或 LAP。见
+/// [ADR-0264](../../docs/adr/0264-western-primary-direction-between-bodies.md)。
+[[nodiscard]] std::expected<PrimaryDirectionBetweenSet, std::string>
+primary_directions_between_bodies(
     const Chart& chart,
     const PrimaryDirectionOptions& options = {});
 

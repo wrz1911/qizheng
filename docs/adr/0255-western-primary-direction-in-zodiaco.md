@@ -11,6 +11,9 @@
   `tests/western_test.cpp`、`tests/chart_jpl_test.cpp`、
   `docs/WESTERN.md`、`docs/THIRD-PARTY-GAP.md`、`README.md`、
   `AGENTS.md`；不新增星历、数据文件、依赖、页面或 LAP
+- 后续扩展：[ADR-0264](0264-western-primary-direction-between-bodies.md)
+  以同一 `PrimaryDirectionOptions::frame` 追加行星至行星的 Placidus 比例
+  半日弧；本 ADR 的星体至四角点 in-zodiaco 结果与语义不变
 - 承接：[ADR-0202](0202-western-primary-direction-arcs.md) 的范围 7
   “不包含黄道投影方向”与 [第三方功能缺口对照](../THIRD-PARTY-GAP.md)
   第 24 域“特殊盘型”的“黄道投影”缺口

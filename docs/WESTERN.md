@@ -2226,10 +2226,44 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
   `[-1, 1]`（极轴或极圈外不能升落的星体返回错误）。不读取宫头、本命
   上升/中天、宫位、速度或 `Chart::aspects`，不读取 GMST、不调用星历、
   不修改 `Chart`；非法 `frame` 枚举值返回错误；
-- 不包含行星至行星主限、恒星黄道主限的方向、平行/反平行、半日弧/
-  极球法、其他主限时间键、其他方向点、解释文本或页面/LAP。见
+- 不包含行星至行星主限（另见下节 `primary_directions_between_bodies`）、
+  恒星黄道主限的方向、平行/反平行、其他半日弧/极球法体系、其他主限
+  时间键、其他方向点、解释文本或页面/LAP。见
   [ADR-0202](adr/0202-western-primary-direction-arcs.md) 与
   [ADR-0255](adr/0255-western-primary-direction-in-zodiaco.md)。
+
+### 主限：行星至行星（Placidus 比例半日弧）
+
+`western::primary_directions_between_bodies(chart, options)` 求十曜两两
+之间的 Placidus 比例半日弧主限，复用 `PrimaryDirectionOptions`（默认
+1°/年、365.2422 天/年、`InMundo`）：
+
+- 每颗星由选定黄经/黄纬与真黄赤交角求日期真赤道 RA/δ；
+  `AD = asin(tan φ tan δ)`、日半弧 `DSA = 90° + AD`、夜半弧
+  `NSA = 90° − AD`；`H = RAMC − RA` 归一到 `(-180°, 180°]`；
+  `|H| < DSA` 为地平线上（`SA = DSA`、`MD = |H|`，到上中天的赤道
+  距离），否则地平线下（`SA = NSA`、`MD = 180° − |H|`，到下中天的赤道
+  距离）；`|H| = DSA` 的地平点按地平线下处理（`MD = SA`）；
+- 正向弧 `direct_arc_deg = |MD_p − SA_p × MD_s / SA_s|`；逆向弧
+  `converse_arc_deg = |MD_s − SA_s × MD_p / SA_p|`，也等于 promissor
+  至 significator 的正向弧；两弧都在 `[0, 180]`，除退化情形外不互补；
+  1e-9° 内视为 0；
+- `PrimaryDirectionBetween` 保存 `significator`、`promissor`、正逆向弧、
+  年与符号 TDB 日期；`direct_years` 非负、`converse_years` 非正；
+  `PrimaryDirectionBetweenSet` 保存本命 TDB、`ramc_deg`、选项、`frame`
+  与 `directions`；`directions` 按 `kBodyOrder` 排列 significator、再按
+  `kBodyOrder` 排列 promissor 并跳过同一星体，固定 90 条；
+- `options.frame` 为 `InMundo` 时使用实际视黄纬；`InZodiaco` 时只取
+  视黄经（黄纬视为 0，可为非有限值）；本命时刻、地理经度、GAST 与真
+  黄赤交角须有效，地理纬度在 `(-90, 90)`；每颗星 `tan φ tan δ` 须在
+  `[-1, 1]`；天球极、不能在本命纬度升落、半天弧退化或 `MD` 越过
+  `[0, SA]` 1e-9° 以上时返回带 `primary directions between bodies`
+  上下文的错误；
+- 不读取宫头、本命上升/中天、宫位、速度、`Chart::aspects` 或 GMST，
+  不调用星历、不修改 `Chart`；不包含星体至角点（见上节）、Regiomontanus
+  极球法、其他半日弧体系、平行/反平行、恒星/虚点参与、其他时间键、
+  解释文本或页面/LAP。见
+  [ADR-0264](adr/0264-western-primary-direction-between-bodies.md)。
 
 ### 关系盘（relationship/合盘）
 
@@ -2979,6 +3013,11 @@ const auto primary_zodiacal =
     *qizheng::western::primary_directions(chart, zodiacal);
 // primary.directions[] 按 kBodyOrder、再按目标枚举顺序，固定 40 条；
 // 直接与逆向弧、years 与符号 TDB 日期均在每条记录中；frame 回显口径。
+
+// 行星至行星主限（Placidus 比例半日弧）：
+const auto between_bodies =
+    *qizheng::western::primary_directions_between_bodies(chart);
+// between_bodies.directions[] 固定 90 个有序对；正逆弧在 [0,180]。
 
 // 太阳出没与行星时（需 Qizheng::Ephemeris 目标）；day_weekday 为起始
 // 日出所在民用星期。
@@ -4515,11 +4554,12 @@ const qizheng::western::Chart marks_a =
   ADR-0257 提供（等距圆柱/墨卡托，点与折线，归一化坐标与跨日界线
   展开）；尚未接入盘面或 LAP；仍不包含城市库/名称、地图底图与页面、
   时间窗、恒星/虚点/中点地理线或时区/地形/折射修正；
-- 主限已有独立领域 API（ADR-0202、ADR-0255）：十曜至中天/天底/上升/
-  下降的 in-mundo 与 in-zodiaco（黄道投影）直接/逆向弧，默认 1°/年
-  （Ptolemy 键）并可用 Naibod 或自定义速率；尚未接入盘面或 LAP；
-  不包含行星至行星主限、恒星黄道主限的方向、平行/反平行、半日弧/
-  极球法或其他方向点；
+- 主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264）：十曜至中天/
+  天底/上升/下降的 in-mundo 与 in-zodiaco（黄道投影）直接/逆向弧，
+  以及行星至行星的 Placidus 比例半日弧（正逆交换、90 个有序对、正逆
+  弧 [0,180]、支持 InMundo/InZodiaco），默认 1°/年（Ptolemy 键）并可
+  用 Naibod 或自定义速率；尚未接入盘面或 LAP；不包含恒星黄道主限的
+  方向、平行/反平行、Regiomontanus 极球法或其他半日弧体系、其他方向点；
 - 凯龙、谷神、智神、婚神、灶神；
 - 月球交点、平/真莉莉丝与平/真近地点已有独立领域 API（ADR-0158、
   ADR-0220），但尚未进入 `Chart`、相位、现有宫位表、盘种页面或 LAP；
@@ -4633,6 +4673,14 @@ const qizheng::western::Chart marks_a =
   [Considerations 的主限时间键讨论](http://www.archive.org/download/considerations-21-1/considerations-08-4_text.pdf)；
   黄道投影（in zodiaco）只把黄纬视为 0，沿用同一公开定义与公式。
   本仓库只按公开球面天文关系自行实现，不复制其表格、示例、数据或软件。
+- 行星至行星主限的 Placidus 比例半日弧规则参考 Lilly/Zadkiel 系
+  《An Introduction to Astrology》的“As the semi-arc of the significator
+  is to its distance from the meridian, so is the semi-arc of the place
+  of the aspect to its second distance”与 second/first distance 之差为
+  arc of direction 的公开说明，以及 Alan Leo《Primary Directions》的
+  对应规则；半日弧取星体所在半球的日/夜半弧、子午距取到该半球子午线
+  的赤道距离、正向与逆向分别交换两星，是本仓库为消除资料差异采用的
+  显式约定；本仓库自行实现，不复制其表格、示例、代码或软件。
 - Placidus 与整宫制的几何定义按上述半日弧/星座起点公式实现，不复制
   Swiss Ephemeris 或 Moira 的源码、数据或 GPL 资源。
 - Porphyry、Equal、Alcabitius、Campanus、Regiomontanus 的几何定义参考
