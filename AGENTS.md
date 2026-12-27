@@ -196,6 +196,16 @@ ctest --test-dir build-app --output-on-failure
   一行“星名 宿名 度”，紫气等 `—`）；不改变盘面绘制、宿制选择器、
   界面、截图或既有 LAP 对象；`app_test` 独立核对起点与逐曜文本；见
   [ADR-0306](docs/adr/0306-qizheng-modern-mansion-view-lap-state.md)；
+- 已实现应用三限推运 T I 视图模型与 LAP 语义状态：新增
+  `make_western_tertiary_progression_view_model`，以
+  `tertiary_progression_moment` 求推进 TDB（应用以
+  `allow_converse=true` 调用），复用推运视图字段（本命/目标/推运 UT1、
+  `月数`行、内圈本命十曜、推运→本命跨盘相位）；`ShellViews` 增加
+  `western_tertiary`；`main.cpp` 在初始与每次重建中构建该视图，新增
+  只读 LAP 状态 `state.tertiary_progression` 与
+  `state.tertiary_progression_aspects`；不改变页面、盘种、布局、绘制、
+  截图或既有 LAP 对象；`app_test` 覆盖空/显式/逆向目标；见
+  [ADR-0311](docs/adr/0311-app-tertiary-progression-view-lap-state.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -2694,7 +2704,8 @@ ctest --test-dir build-app --output-on-failure
   搜索；
   `build_tertiary_progression_chart` 与
   `build_tertiary_ii_progression_chart` 在推进时刻重建完整星盘；
-  尚未接入应用盘面或 LAP；不含应用三限盘种、页面与更多时间键变体；
+  应用侧已有三限 T I 视图模型与 LAP 语义状态（ADR-0311，不改变视觉）；
+  尚未接入应用页面/盘种；更多时间键变体未做；
 - 西洋古典尊贵已有独立领域 API（ADR-0163）：七古典行星的庙、旺、
   三分、界、十度与陷、弱，三分支持多罗修斯/托勒密体系，界支持埃及/
   托勒密体系；太阳附近状态另有独立领域 API（ADR-0217：日核/焦伤/
@@ -2895,6 +2906,18 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用三限推运 T I 视图与 LAP 语义状态（2026-12-27，已实现）**：
+  缺口第 5 域仍记“无应用三限盘、页面与更多时间键变体”。本轮按“视觉
+  细节需人工配合”的约束，只做不改视觉的语义接入：新增
+  `make_western_tertiary_progression_view_model`，以
+  `tertiary_progression_moment` 求推进 TDB 并复用推运视图字段（含
+  “月数”行与推运→本命相位）；`ShellViews` 增加 `western_tertiary`，
+  LAP 新增只读 `state.tertiary_progression`、
+  `state.tertiary_progression_aspects`；不改变页面、盘种或布局。验证：
+  app 测试覆盖空/30 年月数 0 与显式目标/逆向目标与早于本命拒绝；三套
+  构建零告警、CTest 19/19、20/20、20/20、LAP 通过、文档链接无缺失。
+  见
+  [ADR-0311](docs/adr/0311-app-tertiary-progression-view-lap-state.md)。
 - **西洋主限十曜至十二宫头（2026-12-27，已实现）**：
   缺口第 24 域仍记“其他方向点未实现”。公开主限资料把 MC/IC 按 RA、
   ASC/DSC 按 OA/OD、非角点按 Placidus 比例半日弧分类；本轮把目标点

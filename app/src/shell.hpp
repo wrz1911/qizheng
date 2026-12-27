@@ -164,6 +164,7 @@ struct ShellViews {
     const WesternViewModel* western_lunar_return = nullptr;
     const WesternViewModel* western_transit = nullptr;
     const WesternViewModel* western_progression = nullptr;
+    const WesternViewModel* western_tertiary = nullptr;
     const WesternViewModel* western_composite = nullptr;
     const WesternViewModel* western_relationship = nullptr;
     const WesternViewModel* western_solar_arc = nullptr;

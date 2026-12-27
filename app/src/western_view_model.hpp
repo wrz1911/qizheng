@@ -247,6 +247,23 @@ make_western_progression_view_model(
     std::optional<WesternTargetMoment> target,
     bool allow_converse = false);
 
+/// 由本命请求与可选推运目标时刻构建三限推运（T I）视图模型。
+///
+/// `target` 为空时目标取星盘时刻（月数 0，推运盘等于本命盘）；非空时用
+/// `tertiary_progression_moment` 求推进 TDB，再显式换算 UT1/TT，以本命
+/// 地点与宫制重建推运盘。结果沿用推运字段：`progression_rows` 的
+/// “月数”行给出 T I 月数，`progression_natal_bodies` 保存内圈本命十曜，
+/// `progression_cross_aspects`/`progression_lines` 保存推运→本命跨盘
+/// 相位（关系盘 10×10 规则）；`allow_converse=true` 时允许目标早于本命
+/// （逆向三限）；默认拒绝。本函数当前只供 LAP 语义状态与测试使用，不
+/// 改变已有次限推运页面、盘种或布局。
+[[nodiscard]] std::expected<WesternViewModel, std::string>
+make_western_tertiary_progression_view_model(
+    const EphemerisProvider& provider,
+    const western::ChartRequest& natal_request,
+    std::optional<WesternTargetMoment> target,
+    bool allow_converse = false);
+
 /// 由本命请求与可选目标时刻构建太阳弧角双轮视图模型。
 ///
 /// `target` 为空时目标取星盘时刻（太阳弧 0）；非空时以其 TDB 作为太阳弧

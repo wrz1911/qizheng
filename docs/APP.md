@@ -1648,6 +1648,12 @@ app/src/main.cpp              参数、libliui 窗口、事件循环、快照、
 推进 TDB），换算 UT1/TT 后以本命地点/宫制重建推运盘并生成推运信息行；
 随后另建本命视图，保存内圈本命十曜并调用 `western::build_relationship_chart`
 取推运→本命跨盘相位与连线；
+`make_western_tertiary_progression_view_model` 以
+`tertiary_progression_moment` 求三限 T I 推进 TDB（应用以
+`allow_converse=true` 调用），同样换算 UT1/TT 后重建盘，复用
+`progression_*` 字段生成“月数”行（负值带“（逆向）”）、内圈本命十曜与
+推运→本命跨盘相位（前缀“三”）；当前只供 LAP 语义状态与测试，不改变
+页面、盘种或布局；
 `make_western_composite_view_model` 分别建两张本命盘后调用
 `western::build_composite_chart`，把合成星体/宫头/角度/相位写入单轮视图
 并生成第一盘/第二盘信息行，速度显示“—”；
@@ -1836,6 +1842,9 @@ app/src/main.cpp              参数、libliui 窗口、事件循环、快照、
   跨盘相位与连线同领域 `build_relationship_chart` 一致；默认三参数调用
   对早于本命目标仍拒绝，四参数 `allow_converse=true` 时 30 年前目标得到
   “-30.000 年（逆向）”与提前 30 天的推运请求；
+- 同一测试用桩 provider 核对三限推运视图：空目标月数 0 与 6 行信息、
+  30 年目标月数行/推进 TDB/跨盘相位前缀“三”、默认拒绝早于本命目标、
+  `allow_converse=true` 得逆向月数行；
 - 同一测试用桩 provider 核对太阳弧角视图：标题/副标题、空目标弧 0 与
   方向十曜等于本命、显式目标年龄/太阳弧/本命宫位/速度“—”、相位表对照
   领域，以及目标早于本命与非有限目标失败；

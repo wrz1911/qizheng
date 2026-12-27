@@ -108,7 +108,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 戴维森时空盘领域 API（位于星历目标，未接入盘面）、
 > 马盘领域 API（位于星历目标，未接入盘面）、
 > 三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索领域 API（未接入盘面）、
-> 次限/三限/T II 推运盘构建领域 API（位于星历目标，未接入盘面）、
+> 次限/三限/T II 推运盘构建领域 API（位于星历目标；三限 T I 已接入应用视图模型与 LAP 语义状态，未改变视觉）、
 > 法达主/子周期（含显式 AB 比例子周期）领域 API（未接入盘面）、
 > 法达节点主周期细分（经典七等分与 AB 比例法）领域 API（未接入盘面）、
 > 法达第三层细分（L1..L3，Equal 七等分 / AB 九位比例）领域 API（未接入盘面）、
@@ -200,6 +200,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 授时历二十八宿黄道宿度、宿度边界与距星真赤道位置（自行/岁差/章动）；
 - [x] 现代 360° 宿度（星历层独立 API）：新增 `modern_mansion_start_longitudes_deg(jd_tdb)` 与 `locate_modern_mansion(apparent_ecliptic_longitude_deg, jd_tdb)`（`qizheng/mansion_star.hpp`，实现于 `qizheng_ephemeris`）；以标准今距星的日期真黄道视黄经（`mansion_star_position` + `earth_orientation` 真黄赤交角）为各宿起点，核对宿序递增且合计 360°；返回宿、360 度制入宿度与古度；只采用标准今距星集（授时历觜/参异说在现代黄经下次序互换，不适用）；不修改授时历 `locate_mansion`/`MansionScheme`/`Chart`/界面/LAP；见 [ADR-0301](docs/adr/0301-qizheng-modern-360-mansion-scheme.md)；
 - [x] 现代 360° 宿度视图与 LAP 语义状态：`ChartViewModel` 追加 `modern_mansion_start_longitudes_deg`、`modern_mansions_available`、`modern_mansion_degrees`（`make_chart_view_model` 调 `modern_mansion_start_longitudes_deg`/`locate_modern_mansion` 填充，紫气等无黄经为空）；LAP 新增只读状态 `state.modern_mansion_starts`（28 起点，三位小数，以 `, ` 分隔）与 `state.modern_mansions`（十一曜逐曜“星名 宿名 度”，紫气 `—`）；不改变盘面绘制、宿制选择器、界面、截图或既有 LAP 对象；app 测试独立核对起点与逐曜文本；见 [ADR-0306](docs/adr/0306-qizheng-modern-mansion-view-lap-state.md)；
+- [x] 应用三限推运 T I 视图模型与 LAP 语义状态：新增 `make_western_tertiary_progression_view_model`，以 `tertiary_progression_moment` 求推进 TDB 并复用推运视图字段（本命/目标/推运 UT1、`月数`行、本命十曜、推运→本命跨盘相位）；`ShellViews` 增加 `western_tertiary`，LAP 新增只读 `state.tertiary_progression` 与 `state.tertiary_progression_aspects`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖空/显式/逆向目标；见 [ADR-0311](docs/adr/0311-app-tertiary-progression-view-lap-state.md)；
 - [x] 十二宫过宫、命宫与命度（量天尺；星案抽样回归）；
 - [x] 十二人事宫宫名与由命宫起十二宫（`House` / `house_of` /
   `branch_of_house`）；
@@ -1296,6 +1297,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0308](docs/adr/0308-western-solar-profection-equal-month-division.md)：西洋太阳返照年小限的等分月制（十二/十三等分）
 - [ADR-0309](docs/adr/0309-western-primary-direction-zodiacal-parallels.md)：西洋主限黄道平行族（等赤纬黄道点）
 - [ADR-0310](docs/adr/0310-western-primary-direction-house-cusps.md)：西洋主限十曜至十二宫头
+- [ADR-0311](docs/adr/0311-app-tertiary-progression-view-lap-state.md)：三限推运 T I 接入应用视图模型与 LAP 语义状态
 - [ADR-0297](docs/adr/0297-western-aspect-patterns-with-lunar-points.md)：西洋相位格局的月球虚点参与
 - [ADR-0171](docs/adr/0171-western-aspect-patterns.md)：西洋相位格局基础
 - [ADR-0172](docs/adr/0172-western-planetary-hours.md)：太阳出没与行星时
