@@ -1879,6 +1879,60 @@ make_western_medieval_profection_view_model(
     return view;
 }
 
+std::expected<WesternMedievalProfectionPointsViewModel, std::string>
+make_western_medieval_profection_points_view_model(
+    const western::Chart& chart,
+    double target_jd_tdb,
+    const western::MedievalProfectionOptions& options) {
+    const auto moment =
+        western::medieval_profection_at(
+            chart, target_jd_tdb, options);
+    if (!moment) {
+        return std::unexpected(
+            "medieval profection points view: " +
+            moment.error());
+    }
+    const auto points =
+        western::medieval_profection_points(
+            chart, target_jd_tdb, options);
+    if (!points) {
+        return std::unexpected(
+            "medieval profection points view: " +
+            points.error());
+    }
+    WesternMedievalProfectionPointsViewModel view;
+    view.natal_jd_tdb = moment->natal_jd_tdb;
+    view.target_jd_tdb = moment->target_jd_tdb;
+    view.age_years = moment->age_years;
+    view.shift_deg = moment->shift_deg;
+    view.points.reserve(points->size());
+    for (const auto& item : *points) {
+        std::string text{
+            western::chart_point_name(item.point)};
+        text += " 本命 ";
+        text += fixed(item.natal_longitude_deg, 3);
+        text += "° 推进 ";
+        text += fixed(item.progressed_longitude_deg, 3);
+        text += "°";
+        view.points.push_back(std::move(text));
+    }
+    view.summary =
+        "小限旋转点 " +
+        std::to_string(view.points.size()) +
+        " 点 · 目标 " +
+        fixed(view.age_years, 3) +
+        " 岁 · 位移 " +
+        fixed(view.shift_deg, 3) + "°";
+    for (std::size_t index = 0;
+         index < view.points.size(); ++index) {
+        if (index != 0) {
+            view.points_text += " · ";
+        }
+        view.points_text += view.points[index];
+    }
+    return view;
+}
+
 std::expected<WesternAspectPatternViewModel, std::string>
 make_western_aspect_pattern_view_model(
     const western::Chart& chart,

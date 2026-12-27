@@ -919,6 +919,23 @@ struct WesternMedievalProfectionViewModel {
     std::string summary;
 };
 
+/// 应用中世纪小限整盘旋转点语义视图。
+///
+/// `summary` 含点数、目标年龄与累计位移，如 `小限旋转点 12 点 · 目标
+/// 0.000 岁 · 位移 0.000°`；`points` 按 `ChartPoint` 枚举序（十曜与
+/// `ChartPoint` 同序，随后上升、中天）保存每条 `太阳 本命 238.922°
+/// 推进 238.922°`（锚点、本命与推进黄经，均三位小数）；`points_text`
+/// 以 ` · ` 连接。
+struct WesternMedievalProfectionPointsViewModel {
+    double natal_jd_tdb = 0.0;
+    double target_jd_tdb = 0.0;
+    double age_years = 0.0;
+    double shift_deg = 0.0;
+    std::string summary;
+    std::vector<std::string> points;
+    std::string points_text;
+};
+
 /// 应用黄道释放语义视图中的一级周期（从 L1 到最深命中层）。
 struct WesternZodiacalReleasingLevel {
     std::uint8_t level = 1;
@@ -2003,6 +2020,22 @@ make_western_house_cusp_antiscion_aspect_view_model(
                              std::string>
 make_western_special_degree_view_model(
     const western::Chart& chart);
+
+/// 由已建本命盘与目标时刻构建中世纪小限整盘旋转点语义视图。
+///
+/// 以 `options`（默认 `MedievalProfectionOptions{}`：365.2422 天/年、
+/// 从本命上升起、顺行）调用 `medieval_profection_at` 求目标年龄与累计
+/// 位移，并调用 `medieval_profection_points(chart, target_jd_tdb,
+/// options)` 求十曜、上升与中天的旋转点；`summary` 含点数、目标年龄与
+/// 累计位移；`points` 按 `ChartPoint` 枚举序保存本命与推进黄经文本；
+/// 计算失败时返回带 `medieval profection points view` 上下文的错误。
+/// 不依赖星历 provider、不修改 `Chart`、不改变界面视觉或既有视图字段；
+/// 不含宫头旋转、其他锚点、整宫序号或页面。
+[[nodiscard]] std::expected<WesternMedievalProfectionPointsViewModel,
+                             std::string>
+make_western_medieval_profection_points_view_model(
+    const western::Chart& chart, double target_jd_tdb,
+    const western::MedievalProfectionOptions& options = {});
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///

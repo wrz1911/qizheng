@@ -8830,6 +8830,94 @@ int main() {
         }
     }
     {
+        const auto& chart = western_view->chart;
+        const double natal_jd = chart.request.jd_tdb;
+        const auto moment =
+            qizheng::western::medieval_profection_at(
+                chart, natal_jd);
+        const auto points =
+            qizheng::western::medieval_profection_points(
+                chart, natal_jd);
+        const auto view =
+            qizheng::app::
+                make_western_medieval_profection_points_view_model(
+                    chart, natal_jd);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        if (!moment || !points || !view) {
+            std::fprintf(
+                stderr,
+                "medieval profection points view: %s\n",
+                !view ? view.error().c_str()
+                      : (!moment
+                             ? moment.error().c_str()
+                             : points.error().c_str()));
+            ++failures;
+        } else {
+            std::vector<std::string> expected;
+            for (const auto& item : *points) {
+                std::string text{
+                    qizheng::western::chart_point_name(
+                        item.point)};
+                text += " 本命 " +
+                        fixed3(item.natal_longitude_deg) +
+                        "° 推进 " +
+                        fixed3(
+                            item.progressed_longitude_deg) +
+                        "°";
+                expected.push_back(std::move(text));
+            }
+            if (view->points != expected) {
+                std::puts(
+                    "medieval profection points mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->points_text != expected_text) {
+                std::puts(
+                    "medieval profection points join mismatch");
+                ++failures;
+            }
+            if (view->summary !=
+                "小限旋转点 " +
+                    std::to_string(expected.size()) +
+                    " 点 · 目标 " +
+                    fixed3(moment->age_years) +
+                    " 岁 · 位移 " +
+                    fixed3(moment->shift_deg) + "°") {
+                std::puts(
+                    "medieval profection points summary mismatch");
+                ++failures;
+            }
+            if (view->natal_jd_tdb != moment->natal_jd_tdb ||
+                view->target_jd_tdb != moment->target_jd_tdb ||
+                view->age_years != moment->age_years ||
+                view->shift_deg != moment->shift_deg) {
+                std::puts(
+                    "medieval profection points moment mismatch");
+                ++failures;
+            }
+        }
+        if (qizheng::app::
+                make_western_medieval_profection_points_view_model(
+                    chart, natal_jd - 1.0)) {
+            std::puts(
+                "medieval profection points view accepted earlier target");
+            ++failures;
+        }
+    }
+    {
         const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
         const qizheng::app::PageViewport viewport =
             qizheng::app::fit_page_viewport(area.width, area.height);

@@ -2218,6 +2218,18 @@ options)`（默认 `RiseSetOptions{}`，按星体采用公开阈值），时间�
 只供只读 LAP 语义状态与测试使用；目标早于本命、选项非法或缺少有限
 上升且无显式起点时视图为空，不改变页面、盘种或布局；本视图与整宫小限
 （`make_western_profection_view_model`）及七政小限均为不同体系；
+`make_western_medieval_profection_points_view_model` 以默认
+`MedievalProfectionOptions`（365.2422 天/年、从本命上升完整度数起、
+顺行）调用 `medieval_profection_at` 求年龄与累计位移，并调用
+`medieval_profection_points` 求十曜、上升与中天的旋转点；`summary` 如
+`小限旋转点 12 点 · 目标 0.000 岁 · 位移 0.000°`，`points` 按
+`ChartPoint` 枚举序保存每条 `太阳 本命 238.922° 推进 238.922°`，
+`points_text` 以 ` · ` 连接；主程序与中世纪连续度数小限视图同处构建
+（初始视图用星盘时刻，重建用共享目标时刻，留空取星盘时刻），
+`ShellViews::medieval_profection_points` 保存当前指针，只供只读 LAP
+语义状态与测试使用；目标早于本命、非有限目标、选项非法或缺少有限
+上升且无显式起点时视图为空，不改变页面、盘种或布局；不含宫头旋转、
+其他锚点或整宫小限；
 `make_western_zodiacal_releasing_view_model` 以固定 211 年（一完整 L1
 循环）调用 `zodiacal_releasing_from_chart`，默认从福点起运（可显式传
 精神点），求目标时刻命中的 L1..L4 链与前 12 个 L1 周期；`summary` 如
@@ -2773,6 +2785,13 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   独立拼装一致；`Converse`（−30°）、显式起点、目标早于本命、非有限
   目标、`year_days=0` 与缺有限上升错误；真实 LAP 读取初始与目标注入
   后的 `state.medieval_profection`；
+- 同一测试核对中世纪小限整盘旋转点视图：以本命盘独立调用
+  `medieval_profection_at` 与 `medieval_profection_points`，按
+  `chart_point_name` 与三位小数逐条拼装 `points`、`points_text` 与
+  `summary`，并核对时刻/年龄/位移字段；目标早于本命返回错误；真实 LAP
+  读取 `state.medieval_profection_points`（`小限旋转点 12 点 · 目标
+  0.000 岁 · 位移 0.000°`）与 `state.medieval_profection_points_list`
+  （12 条，首条 `太阳 本命 238.922° 推进 238.922°`）；
 - 同一测试核对黄道释放应用视图：出生目标的 `current` 与
   `zodiacal_releasing_from_chart` 周期树独立遍历结果逐层一致（含 LB/
   角宫/峰值字段）、`summary` 与 12 个 L1 表独立拼装一致；1 年目标

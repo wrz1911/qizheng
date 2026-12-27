@@ -180,6 +180,8 @@ struct ShellViews {
     const WesternDecennialsViewModel* decennials = nullptr;
     const WesternMedievalProfectionViewModel*
         medieval_profection = nullptr;
+    const WesternMedievalProfectionPointsViewModel*
+        medieval_profection_points = nullptr;
 };
 
 /// 输入面板内控件的窗口坐标布局；只依赖面板矩形，便于无头命中测试。

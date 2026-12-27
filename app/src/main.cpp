@@ -2762,6 +2762,17 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.medieval_profection != nullptr
                         ? views.medieval_profection->summary
                         : std::string{}));
+    add_state("state.medieval_profection_points",
+              "中世纪小限旋转点",
+              store(views.medieval_profection_points != nullptr
+                        ? views.medieval_profection_points->summary
+                        : std::string{}));
+    add_state("state.medieval_profection_points_list",
+              "中世纪小限旋转点列表",
+              store(views.medieval_profection_points != nullptr
+                        ? views.medieval_profection_points
+                              ->points_text
+                        : std::string{}));
     add_state("state.zodiacal_releasing",
               "黄道释放当前周期",
               store(views.zodiacal_releasing != nullptr
@@ -4622,6 +4633,25 @@ int main(int argc, char** argv) {
         }
     }
     std::optional<
+        qizheng::app::WesternMedievalProfectionPointsViewModel>
+        western_medieval_profection_points_view;
+    if (western_view) {
+        const auto medieval_points =
+            qizheng::app::
+                make_western_medieval_profection_points_view_model(
+                    western_view->chart,
+                    western_view->chart.request.jd_tdb);
+        if (!medieval_points) {
+            std::fprintf(
+                stderr,
+                "小限旋转点视图失败: %s\n",
+                medieval_points.error().c_str());
+        } else {
+            western_medieval_profection_points_view =
+                std::move(*medieval_points);
+        }
+    }
+    std::optional<
         qizheng::app::WesternZodiacalReleasingViewModel>
         western_zodiacal_releasing_view;
     if (western_view) {
@@ -4865,6 +4895,9 @@ int main(int argc, char** argv) {
             : nullptr,
         western_medieval_profection_view
             ? &*western_medieval_profection_view
+            : nullptr,
+        western_medieval_profection_points_view
+            ? &*western_medieval_profection_points_view
             : nullptr};
     if (!qizheng::app::register_shell_leaf(resources, shell_views,
                                            shell_state, *theme)) {
@@ -5871,6 +5904,30 @@ int main(int argc, char** argv) {
             }
         }
         std::optional<
+            qizheng::app::WesternMedievalProfectionPointsViewModel>
+            next_medieval_profection_points_view;
+        if (next_western_view) {
+            const double medieval_points_target_jd =
+                next_target_moment
+                    ? next_target_moment->jd_tdb
+                    : next_western_view->chart.request
+                          .jd_tdb;
+            const auto medieval_points =
+                qizheng::app::
+                    make_western_medieval_profection_points_view_model(
+                        next_western_view->chart,
+                        medieval_points_target_jd);
+            if (!medieval_points) {
+                std::fprintf(
+                    stderr,
+                    "小限旋转点视图失败: %s\n",
+                    medieval_points.error().c_str());
+            } else {
+                next_medieval_profection_points_view =
+                    std::move(*medieval_points);
+            }
+        }
+        std::optional<
             qizheng::app::WesternZodiacalReleasingViewModel>
             next_zodiacal_releasing_view;
         if (next_western_view) {
@@ -5983,6 +6040,8 @@ int main(int argc, char** argv) {
             std::move(next_profection_view);
         western_medieval_profection_view =
             std::move(next_medieval_profection_view);
+        western_medieval_profection_points_view =
+            std::move(next_medieval_profection_points_view);
         western_zodiacal_releasing_view =
             std::move(next_zodiacal_releasing_view);
         western_decennials_view =
@@ -6069,6 +6128,10 @@ int main(int argc, char** argv) {
         shell_views.medieval_profection =
             western_medieval_profection_view
                 ? &*western_medieval_profection_view
+                : nullptr;
+        shell_views.medieval_profection_points =
+            western_medieval_profection_points_view
+                ? &*western_medieval_profection_points_view
                 : nullptr;
         shell_views.zodiacal_releasing =
             western_zodiacal_releasing_view

@@ -359,6 +359,8 @@ host 的 grant 提供：
 | `state.profection` | 小限当前年度/月度/日度/时度摘要（目标年龄与四层“第N宫 星座 守护星”）；视图不可用时为空 |
 | `state.profection_years` | 小限 12 年表（每年“第N年 第N宫 星座 守护星 起–止 岁”，以 ` · ` 连接）；视图不可用时为空 |
 | `state.medieval_profection` | 中世纪连续度数小限（目标年龄、推进星座度数、累计位移与完成整年处的年主）；视图不可用时为空 |
+| `state.medieval_profection_points` | 中世纪小限整盘旋转点摘要（`小限旋转点 12 点 · 目标 X.XXX 岁 · 位移 X.XXX°`）；视图不可用时为空 |
+| `state.medieval_profection_points_list` | 中世纪小限整盘旋转点（`锚点 本命 N.NNN° 推进 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.zodiacal_releasing` | 黄道释放当前 L1..L4 周期（目标年龄、起运 lot 与起运星座、各层星座/年主/起止年/峰值与 LB 标记）；视图不可用时为空 |
 | `state.zodiacal_releasing_periods` | 黄道释放 12 个 L1 主周期表（“星座 年主 起–止 年”，以 ` · ` 连接）；视图不可用时为空 |
 | `state.decennials` | 希腊十年当前 L1..L4 周期（目标年龄、昼夜、起运主宰与规则、各层主宰/起止年）；视图不可用时为空 |
@@ -971,6 +973,16 @@ options)`（默认 `RiseSetOptions{}`，按星体采用公开阈值），时间�
 使用星盘时刻。目标早于本命、选项非法或缺少有限上升且无显式起点时该
 状态为空；该状态只读，与整宫小限（`state.profection` 等）及七政小限
 （`state.flow_small_limit` 等）不同体系，不改变页面、盘种或视觉。
+
+`state.medieval_profection_points` 对应应用中世纪小限整盘旋转点语义
+视图：由默认 `MedievalProfectionOptions`（365.2422 天/年、从本命上升
+完整度数起、顺行）调用 `medieval_profection_at` 与
+`medieval_profection_points`，格式为 `太阳 本命 238.922° 推进
+238.922°`；摘要如 `小限旋转点 12 点 · 目标 0.000 岁 · 位移 0.000°`，
+列表 12 条（`ChartPoint` 枚举序）。目标时刻与 `state.medieval_profection`
+相同（共享 `input.target_time`，留空取星盘时刻；初始视图用星盘时刻）；
+目标早于本命、非有限目标、选项非法或缺少有限上升且无显式起点时为空；
+只读；不改变页面、盘种或视觉。
 
 `state.zodiacal_releasing` 对应应用黄道释放语义视图，由固定 211 年
 （一完整 L1 循环、默认 `max_level=2`、`year_days=360`、LB 对宫）调用
