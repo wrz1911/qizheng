@@ -1523,6 +1523,88 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto view =
+            qizheng::app::make_western_fixed_star_view_model(
+                provider, chart);
+        if (!view ||
+            view->stars.size() !=
+                qizheng::western::kFixedStarCount) {
+            std::fprintf(stderr, "fixed star view: %s\n",
+                         !view ? view.error().c_str()
+                               : "star count mismatch");
+            ++failures;
+        } else {
+            const auto fixed3 = [](double value) {
+                char buffer[32];
+                std::snprintf(buffer, sizeof buffer,
+                              "%.3f", value);
+                return std::string{buffer};
+            };
+            std::string expected_summary =
+                std::to_string(
+                    qizheng::western::kFixedStarCount) +
+                " 颗固定恒星：";
+            for (std::size_t index = 0;
+                 index < qizheng::western::kFixedStarCount;
+                 ++index) {
+                const auto star =
+                    static_cast<qizheng::western::FixedStar>(
+                        index);
+                const auto position =
+                    qizheng::western::fixed_star_position(
+                        provider, star,
+                        chart.request.jd_tdb);
+                if (!position) {
+                    std::fprintf(
+                        stderr,
+                        "fixed star domain %zu: %s\n",
+                        index, position.error().c_str());
+                    ++failures;
+                    continue;
+                }
+                std::string expected{
+                    qizheng::western::fixed_star_name(star)};
+                expected += " 黄经 " +
+                    fixed3(position->ecliptic_longitude_deg) +
+                    "°";
+                expected += " 黄纬 " +
+                    fixed3(position->ecliptic_latitude_deg) +
+                    "°";
+                expected += " 赤经 " +
+                    fixed3(position->right_ascension_deg) +
+                    "°";
+                expected += " 赤纬 " +
+                    fixed3(position->declination_deg) +
+                    "°";
+                if (view->stars[index] != expected) {
+                    std::fprintf(
+                        stderr,
+                        "fixed star text mismatch %zu\n",
+                        index);
+                    ++failures;
+                }
+                if (index != 0) {
+                    expected_summary += " · ";
+                }
+                expected_summary += expected;
+            }
+            if (view->summary != expected_summary) {
+                std::puts("fixed star summary mismatch");
+                ++failures;
+            }
+        }
+        auto bad = chart;
+        bad.request.jd_tdb = std::nan("");
+        if (qizheng::app::
+                make_western_fixed_star_view_model(
+                    provider, bad)) {
+            std::puts(
+                "fixed star view accepted non-finite jd");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

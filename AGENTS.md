@@ -1523,6 +1523,18 @@ ctest --test-dir build-app --output-on-failure
   绘制或截图；app 测试覆盖 40 条线、地点最近线、空地点与非有限黄经
   错误；真实 LAP 读取 40 条线与地点最近线；见
   [ADR-0329](docs/adr/0329-app-acg-view-lap-state.md)；
+- 已实现应用固定恒星视位置视图与 LAP 语义状态：新增
+  `WesternFixedStarViewModel` 与
+  `make_western_fixed_star_view_model(provider, chart, options)`
+  （`app/src/western_view_model.hpp/.cpp`），以默认
+  `FixedStarPositionOptions`（太阳引力偏折开启）对 60 颗 BSC5 子集恒星
+  调用 `fixed_star_position`，生成英文常用名与日期真黄道/真赤道视位置
+  文本（`Achernar 黄经 345.683° 黄纬 -59.384° 赤经 24.681° 赤纬
+  -57.107°`）与汇总 `60 颗固定恒星：…`；`WesternViewModel` 追加可选
+  `fixed_stars`，主程序在本命视图初始与每次重建后填充；LAP 新增只读
+  `state.fixed_stars`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖
+  60 颗逐条/汇总与非有限时刻错误；真实 LAP 读取 60 颗；见
+  [ADR-0330](docs/adr/0330-app-fixed-star-position-view-lap-state.md)；
 - 已实现西洋宫制 Sripati：`HouseSystem` 末尾追加 `Sripati`；
   `house_cusps` 复用内部 Porphyry 宫头辅助，再取相邻 Porphyry 宫头沿
   顺行黄道弧的中点作为 Sripati 宫头
@@ -3102,8 +3114,9 @@ ctest --test-dir build-app --output-on-failure
   十曜/上升/中天/十二宫宫头/恒星之间入相/出相、十曜/上升/中天赤纬平行/
   反平行、恒星之间赤纬平行/反平行、十曜/上升/中天与恒星之间及恒星之间的
   黄纬平行/反平行、每日升落/上下中天、偕日升/偕日没（显式太阳高度与时角
-  判据）与偕日合；尚未接入盘面、恒星环或 LAP；不包含更多恒星、宫头之间
-  入相出相、视差、透视加速或解释文本；
+  判据）与偕日合；尚未接入盘面；应用固定恒星视位置视图与只读 LAP 语义
+  状态由 ADR-0330 接入（`state.fixed_stars`，不改变视觉），恒星环未接入；
+  不包含更多恒星、宫头之间入相出相、视差、透视加速或解释文本；
 - 西洋龙首盘与泛音盘已有独立领域 API（ADR-0194）：龙首盘按真/平北交点
   整体平移十曜、上升/中天与十二宫头并保留相位/落宫，泛音盘变换十曜/
   上升/中天（谐波 1..360）并重算相位；尚未接入盘面或 LAP；不包含主限、
@@ -3176,6 +3189,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用固定恒星视位置视图与 LAP 语义状态（2026-12-27，已实现）**：
+  缺口第 20 域恒星记“尚未接入盘面、恒星环或 LAP”。本轮沿用
+  ADR-0319 至 ADR-0329 的做法只做语义接入：新增
+  `WesternFixedStarViewModel` 与
+  `make_western_fixed_star_view_model(provider, chart, options)`，以默认
+  `FixedStarPositionOptions` 对 60 颗 BSC5 子集恒星调用
+  `fixed_star_position`，生成英文常用名与日期真黄道/真赤道视位置文本
+  与 `60 颗固定恒星：…` 汇总；`WesternViewModel` 追加可选
+  `fixed_stars`，`main.cpp` 在本命视图初始与每次重建后填充；LAP 新增
+  只读 `state.fixed_stars`；不改页面、盘种或布局。验证：app 测试核对
+  60 颗逐条文本/汇总与非有限时刻错误；真实 LAP 读取 60 颗（如
+  `Achernar 黄经 345.683° 黄纬 -59.384° 赤经 24.681° 赤纬 -57.107°`、
+  `Acubens 黄经 134.006° 黄纬 -5.078° 赤经 134.978° 赤纬 11.757°`）；
+  三套构建零告警、CTest 19/19、20/20、20/20、LAP 通过、文档链接无缺失。
+  见 [ADR-0330](docs/adr/0330-app-fixed-star-position-view-lap-state.md)。
 - **应用 ACG 视图与 LAP 语义状态（2026-12-27，已实现）**：
   缺口第 23 域 ACG 记“未接入盘面或 LAP”。本轮沿用 ADR-0319/ADR-0328
   的做法只做语义接入：新增 `WesternAcgViewModel`、

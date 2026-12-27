@@ -2057,4 +2057,56 @@ make_western_acg_view_model(
     return view;
 }
 
+std::expected<WesternFixedStarViewModel, std::string>
+make_western_fixed_star_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::FixedStarPositionOptions& options) {
+    WesternFixedStarViewModel view;
+    view.stars.reserve(western::kFixedStarCount);
+    for (std::size_t index = 0;
+         index < western::kFixedStarCount; ++index) {
+        const auto star =
+            static_cast<western::FixedStar>(index);
+        const auto position =
+            western::fixed_star_position(
+                provider, star, chart.request.jd_tdb,
+                options);
+        if (!position) {
+            return std::unexpected(
+                "fixed star view: " + position.error());
+        }
+        std::string text{
+            western::fixed_star_name(star)};
+        text += " 黄经 " +
+                fixed(position->ecliptic_longitude_deg,
+                      3) +
+                "°";
+        text += " 黄纬 " +
+                fixed(position->ecliptic_latitude_deg,
+                      3) +
+                "°";
+        text += " 赤经 " +
+                fixed(position->right_ascension_deg,
+                      3) +
+                "°";
+        text += " 赤纬 " +
+                fixed(position->declination_deg,
+                      3) +
+                "°";
+        view.stars.push_back(std::move(text));
+    }
+    view.summary =
+        std::to_string(view.stars.size()) +
+        " 颗固定恒星：";
+    for (std::size_t index = 0;
+         index < view.stars.size(); ++index) {
+        if (index != 0) {
+            view.summary += " · ";
+        }
+        view.summary += view.stars[index];
+    }
+    return view;
+}
+
 }  // namespace qizheng::app

@@ -10,6 +10,7 @@
 
 #include "qizheng/ephemeris.hpp"
 #include "qizheng/western.hpp"
+#include "qizheng/western_stars.hpp"
 
 namespace qizheng::app {
 
@@ -139,6 +140,17 @@ struct WesternAcgViewModel {
     std::vector<WesternAcgProximityViewModel> proximities;
     std::string lines_text;
     std::string proximities_text;
+};
+
+/// 应用固定恒星视位置语义视图。
+///
+/// `stars` 按 `FixedStar` 枚举（BSC5 英文常用名）顺序保存 60 条文本：
+/// `Achernar 黄经 15.123° 黄纬 -59.456° 赤经 15.123° 赤纬 -59.456°`
+/// （黄经/赤经归一到 [0,360)，黄纬/赤纬在 [-90,90]）；`summary` 为
+/// `60 颗固定恒星：` 加所有文本以 ` · ` 连接。
+struct WesternFixedStarViewModel {
+    std::vector<std::string> stars;
+    std::string summary;
 };
 
 /// 应用法达语义视图：目标时刻所在的法达主/子周期与主周期表。
@@ -389,6 +401,8 @@ struct WesternViewModel {
     std::optional<WesternAspectPatternViewModel> aspect_patterns;
     /// ACG 语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAcgViewModel> acg;
+    /// 固定恒星视位置语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternFixedStarViewModel> fixed_stars;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -459,6 +473,20 @@ make_western_acg_view_model(
     const western::Chart& chart,
     const std::vector<GeoLocation>& places,
     const western::AstrocartographyOptions& options = {});
+
+/// 由星历 provider 与本命盘构建固定恒星视位置语义视图。
+///
+/// 以 `options`（默认 `FixedStarPositionOptions`：太阳引力偏折开启）对
+/// 60 颗 BSC5 子集恒星调用
+/// `fixed_star_position(provider, star, chart.request.jd_tdb, options)`，
+/// 生成英文常用名与日期真赤道/真黄道视位置文本；任一恒星计算失败时
+/// 返回带 `fixed star view` 上下文的错误。需要 `qizheng_ephemeris`；
+/// 不修改 `Chart`、不改变界面视觉或既有视图字段。
+[[nodiscard]] std::expected<WesternFixedStarViewModel, std::string>
+make_western_fixed_star_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::FixedStarPositionOptions& options = {});
 
 /// 由已建本命盘与目标时刻构建法达语义视图。
 ///

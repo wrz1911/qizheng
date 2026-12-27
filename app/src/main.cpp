@@ -2018,6 +2018,12 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->acg
                               ->proximities_text
                         : std::string{}));
+    add_state("state.fixed_stars", "固定恒星视位置",
+              store(views.western != nullptr &&
+                            views.western->fixed_stars
+                        ? views.western->fixed_stars
+                              ->summary
+                        : std::string{}));
     add_state("state.firdaria", "法达当前周期",
               store(views.firdaria != nullptr
                         ? views.firdaria->summary
@@ -3170,6 +3176,16 @@ int main(int argc, char** argv) {
         } else {
             western_result->acg = std::move(*acg);
         }
+        const auto fixed_stars =
+            qizheng::app::make_western_fixed_star_view_model(
+                *ephemeris, western_result->chart);
+        if (!fixed_stars) {
+            std::fprintf(stderr, "固定恒星视图失败: %s\n",
+                         fixed_stars.error().c_str());
+        } else {
+            western_result->fixed_stars =
+                std::move(*fixed_stars);
+        }
         western_view = std::move(*western_result);
     }
     std::optional<qizheng::app::WesternFirdariaViewModel>
@@ -3620,6 +3636,19 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->acg =
                     std::move(*acg);
+            }
+            const auto fixed_stars =
+                qizheng::app::
+                    make_western_fixed_star_view_model(
+                        *ephemeris,
+                        next_western_result->chart);
+            if (!fixed_stars) {
+                std::fprintf(stderr,
+                             "固定恒星视图失败: %s\n",
+                             fixed_stars.error().c_str());
+            } else {
+                next_western_result->fixed_stars =
+                    std::move(*fixed_stars);
             }
             next_western_view = std::move(*next_western_result);
         } else {

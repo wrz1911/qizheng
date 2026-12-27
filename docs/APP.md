@@ -1681,6 +1681,15 @@ app/src/main.cpp              参数、libliui 窗口、事件循环、快照、
 `WesternViewModel::acg`；空地点列表时 `proximities` 与
 `proximities_text` 为空、线仍 40 条；只供只读 LAP 语义状态与测试使用，
 不改变页面、盘种或布局；
+`make_western_fixed_star_view_model` 以默认
+`FixedStarPositionOptions`（太阳引力偏折开启）对 60 颗 BSC5 子集恒星
+调用 `fixed_star_position(provider, star, chart.request.jd_tdb,
+options)`，生成英文常用名与日期真黄道/真赤道视位置文本（如
+`Achernar 黄经 345.683° 黄纬 -59.384° 赤经 24.681° 赤纬 -57.107°`）
+与汇总 `60 颗固定恒星：…`；主程序在本命视图初始构建与每次重建后写入
+`WesternViewModel::fixed_stars`，只供只读 LAP 语义状态与测试使用，
+不改变页面、盘种或布局；不含恒星相位/合相、升落/偕日、主限或其他
+归约修正；
 `make_western_firdaria_view_model` 以默认 `FirdariaOptions` 调用
 `firdaria_periods` 与 `firdaria_at`，生成目标时刻所在法达主/子周期摘要
 （目标年龄、昼夜、主周期与子周期区间；开启更高层级时追加第三层/第四层）
@@ -1946,6 +1955,10 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   `astrocartography_proximities` 一致、空地点列表时仍 40 条线且
   proximities 为空、非有限黄经错误；真实 LAP 读取 40 条线与本命地点
   最近线；
+- 同一测试用桩 provider 核对固定恒星视位置视图：60 颗恒星逐条文本与
+  汇总同领域 `fixed_star_position` 独立拼装一致、非有限时刻错误；
+  真实 LAP 读取 `state.fixed_stars`（60 颗，含 `Achernar 黄经
+  345.683° …`）；
 - 同一测试核对法达应用视图：出生时刻（年龄 0）的昼夜/主周期/子周期与
   领域 `firdaria_at` 一致、`summary` 前缀与 `periods` 逐项独立拼装一致
   （9 个主周期）；1 岁目标的年龄/周期与摘要、71 岁目标落在北交点主周期
