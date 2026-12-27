@@ -1576,6 +1576,19 @@ ctest --test-dir build-app --output-on-failure
   截图；app 测试覆盖逐条/汇总与非法容许度错误；真实 LAP 读取 229 条
   黄经相位；见
   [ADR-0341](docs/adr/0341-app-fixed-star-aspect-view-lap-state.md)；
+- 已实现应用固定恒星与十曜入相/出相视图及 LAP 语义状态：新增
+  `WesternFixedStarPhasedAspectViewModel` 与
+  `make_western_fixed_star_phased_aspect_view_model(provider, chart,
+  options)`（`app/src/western_view_model.hpp/.cpp`），以默认
+  `FixedStarPhasedAspectOptions`（默认 `AspectOrbs` 五项主相位容许度）
+  调用 `fixed_star_phased_aspects`，生成恒星英文名、相位中文名、星体
+  中文名、入相/出相/无、实际角距与容许度三位小数；`WesternViewModel`
+  追加可选 `fixed_star_phased_aspects`，主程序在本命视图初始与每次
+  重建后填充；LAP 新增只读 `state.fixed_star_phased_aspects` 与
+  `state.fixed_star_phased_aspects_list`；不改变页面、盘种、布局、
+  绘制或截图；app 测试覆盖逐条/汇总与非法容许度错误；真实 LAP 读取
+  188 条入相出相相位；见
+  [ADR-0342](docs/adr/0342-app-fixed-star-phased-aspect-view-lap-state.md)；
 - 已实现应用地方空间线视图与 LAP 语义状态：新增
   `WesternLocalSpaceViewModel` 与
   `make_western_local_space_view_model(chart, options)`
@@ -3272,8 +3285,10 @@ ctest --test-dir build-app --output-on-failure
   状态由 ADR-0330 接入（`state.fixed_stars`，不改变视觉）；应用固定恒星
   每日升落与中天视图与只读 LAP 语义状态由 ADR-0339 接入（不改变视觉）；
   偕日合视图与只读 LAP 语义状态由 ADR-0340 接入（不改变视觉）；黄经
-  相位视图与只读 LAP 语义状态由 ADR-0341 接入（不改变视觉）；偕日升/
-  偕日没尚未接入应用，恒星环未接入；
+  相位视图与只读 LAP 语义状态由 ADR-0341 接入（不改变视觉）；入相/出相
+  视图与只读 LAP 语义状态由 ADR-0342 接入（不改变视觉）；偕日升/
+  偕日没、合相接触、上升/中天及恒星之间入相出相未接入应用，恒星环未
+  接入；
   不包含更多恒星、宫头之间入相出相、视差、透视加速或解释文本；
 - 西洋龙首盘与泛音盘已有独立领域 API（ADR-0194）：龙首盘按真/平北交点
   整体平移十曜、上升/中天与十二宫头并保留相位/落宫，泛音盘变换十曜/
@@ -3347,6 +3362,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用固定恒星与十曜入相/出相视图及 LAP 语义状态（2026-12-27，已实现）**：
+  缺口第 20 域的固定恒星入相/出相（领域 API 由 ADR-0285 提供）仍无
+  应用视图或 LAP。本轮沿用既有做法只做语义接入：新增
+  `WesternFixedStarPhasedAspectViewModel` 与
+  `make_western_fixed_star_phased_aspect_view_model(provider, chart,
+  options)`，以默认 `FixedStarPhasedAspectOptions`（默认 `AspectOrbs`
+  五项主相位容许度）调用 `fixed_star_phased_aspects`，生成恒星英文名、
+  相位中文名、星体中文名、入相/出相/无、实际角距与容许度三位小数；
+  `WesternViewModel` 追加可选 `fixed_star_phased_aspects`，`main.cpp`
+  在本命视图初始与每次重建后填充；LAP 新增只读
+  `state.fixed_star_phased_aspects` 与
+  `state.fixed_star_phased_aspects_list`；不改页面、盘种或布局。验证：
+  app 测试以桩 provider 独立调用 `fixed_star_phased_aspects`，核对
+  `summary`、逐条文本与 `aspects_text`、`conjunction_deg = -1.0` 非法
+  选项错误；真实 LAP 读取 `state.fixed_star_phased_aspects`（`60 颗固定
+  恒星 · 10 星体 · 188 条入相出相相位`）与
+  `state.fixed_star_phased_aspects_list` 188 条（首条 `Achernar 拱相
+  金星 出相 分离 118.054° 容许 1.946°`），启动到读取约 3.1 秒。见
+  [ADR-0342](docs/adr/0342-app-fixed-star-phased-aspect-view-lap-state.md)。
 - **应用固定恒星黄经相位视图及 LAP 语义状态（2026-12-27，已实现）**：
   缺口第 20 域的固定恒星黄经相位（领域 API 由 ADR-0207 提供）仍无应用
   视图或 LAP。本轮沿用既有做法只做语义接入：新增

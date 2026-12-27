@@ -2997,6 +2997,109 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::fixed_star_phased_aspects(
+                provider, chart);
+        const auto view =
+            qizheng::app::
+                make_western_fixed_star_phased_aspect_view_model(
+                    provider, chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        const auto body_text =
+            [&](qizheng::Body body) {
+                for (const auto& row :
+                     western_view->bodies) {
+                    if (row.body == body) {
+                        return row.name;
+                    }
+                }
+                return std::string{};
+            };
+        if (!set || !view ||
+            view->aspects.size() != set->aspects.size() ||
+            view->aspects.empty()) {
+            std::fprintf(
+                stderr,
+                "fixed star phased aspect view: %s\n",
+                !view
+                    ? view.error().c_str()
+                    : (!set ? set.error().c_str()
+                            : "count mismatch"));
+            ++failures;
+        } else {
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < set->aspects.size(); ++index) {
+                const auto& aspect =
+                    set->aspects[index];
+                const std::string expected =
+                    std::string{
+                        qizheng::western::
+                            fixed_star_name(aspect.star)} +
+                    " " +
+                    std::string{
+                        qizheng::western::
+                            aspect_name(aspect.kind)} +
+                    " " + body_text(aspect.body) +
+                    " " +
+                    std::string{
+                        qizheng::western::
+                            aspect_application_name(
+                                aspect.application)} +
+                    " 分离 " +
+                    fixed3(aspect.separation_deg) +
+                    "° 容许 " +
+                    fixed3(aspect.orb_deg) + "°";
+                if (view->aspects[index] != expected) {
+                    std::fprintf(
+                        stderr,
+                        "fixed star phased aspect text mismatch %zu\n",
+                        index);
+                    ++failures;
+                }
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected;
+            }
+            if (view->aspects_text != expected_text) {
+                std::puts(
+                    "fixed star phased aspects join mismatch");
+                ++failures;
+            }
+            const std::string expected_summary =
+                std::to_string(
+                    qizheng::western::kFixedStarCount) +
+                " 颗固定恒星 · " +
+                std::to_string(
+                    qizheng::western::kBodyCount) +
+                " 星体 · " +
+                std::to_string(set->aspects.size()) +
+                " 条入相出相相位";
+            if (view->summary != expected_summary) {
+                std::puts(
+                    "fixed star phased aspect summary mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::FixedStarPhasedAspectOptions
+            bad_options;
+        bad_options.aspect_orbs.conjunction_deg = -1.0;
+        if (qizheng::app::
+                make_western_fixed_star_phased_aspect_view_model(
+                    provider, chart, bad_options)) {
+            std::puts(
+                "fixed star phased aspect view accepted negative orb");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

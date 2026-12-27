@@ -248,6 +248,8 @@ host 的 grant 提供：
 | `state.fixed_stars` | 本命 60 颗固定恒星视位置（`N 颗固定恒星：英文名 黄经 …° 黄纬 …° 赤经 …° 赤纬 …°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.fixed_star_aspects` | 固定恒星黄经相位摘要（`60 颗固定恒星 · 12 锚点 · N 条黄经相位`）；视图不可用时为空 |
 | `state.fixed_star_aspects_list` | 固定恒星黄经相位（`恒星英文名 相位中文名 锚点中文名 分离 …° 容许 …°`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.fixed_star_phased_aspects` | 固定恒星与十曜入相/出相摘要（`60 颗固定恒星 · 10 星体 · N 条入相出相相位`）；视图不可用时为空 |
+| `state.fixed_star_phased_aspects_list` | 固定恒星与十曜入相/出相（`恒星英文名 相位中文名 星体中文名 入相/出相/无 分离 …° 容许 …°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.fixed_star_rise_set` | 固定恒星每日升落与中天摘要（地点、UT1 窗口、恒星数与事件条数）；视图不可用时为空 |
 | `state.fixed_star_rise_set_list` | 固定恒星升落与中天事件（`恒星英文名 升起/落下/上中天/下中天 UT1 时刻`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.heliacal_conjunctions` | 固定恒星偕日合摘要（UT1 窗口、恒星数与次数）；视图不可用时为空 |
@@ -413,6 +415,15 @@ UT1 … · 推运 UT1 … · 年龄 … 年`；目标留空时末尾还有 `说�
 `state.fixed_star_aspects_list` 为 229 条（首条 `Achernar 拱相 金星
 分离 118.054° 容许 1.946°`）。只读；本命视图缺失或计算失败时为空；
 不改变页面、盘种或视觉。
+
+`state.fixed_star_phased_aspects` 对应应用固定恒星与十曜入相/出相语义
+视图：以默认 `FixedStarPhasedAspectOptions`（默认 `AspectOrbs` 五项
+主相位容许度）调用 `fixed_star_phased_aspects(provider, chart, options)`，
+对 60 颗 BSC5 子集恒星与十曜（不含上升/中天）每对取最佳黄经相位并给出
+入相/出相判定；格式如 `60 颗固定恒星 · 10 星体 · 188 条入相出相相位`；
+`state.fixed_star_phased_aspects_list` 为 188 条（首条 `Achernar 拱相
+金星 出相 分离 118.054° 容许 1.946°`）。只读；本命视图缺失或计算失败
+时为空；不改变页面、盘种或视觉。
 
 `state.fixed_star_rise_set` 对应应用固定恒星每日升落与中天语义视图：
 以本命时刻前后各 0.5 天（1 天窗口）对 60 颗 BSC5 子集恒星逐个调用

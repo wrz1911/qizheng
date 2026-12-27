@@ -2036,6 +2036,18 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->fixed_star_aspects
                               ->aspects_text
                         : std::string{}));
+    add_state("state.fixed_star_phased_aspects", "固定恒星入相出相",
+              store(views.western != nullptr &&
+                            views.western->fixed_star_phased_aspects
+                        ? views.western->fixed_star_phased_aspects
+                              ->summary
+                        : std::string{}));
+    add_state("state.fixed_star_phased_aspects_list", "固定恒星入相出相列表",
+              store(views.western != nullptr &&
+                            views.western->fixed_star_phased_aspects
+                        ? views.western->fixed_star_phased_aspects
+                              ->aspects_text
+                        : std::string{}));
     add_state("state.fixed_star_rise_set", "固定恒星升落与中天",
               store(views.western != nullptr &&
                             views.western->fixed_star_rise_set
@@ -3319,6 +3331,19 @@ int main(int argc, char** argv) {
             western_result->fixed_star_aspects =
                 std::move(*fixed_star_aspects);
         }
+        const auto fixed_star_phased_aspects =
+            qizheng::app::
+                make_western_fixed_star_phased_aspect_view_model(
+                    *ephemeris, western_result->chart);
+        if (!fixed_star_phased_aspects) {
+            std::fprintf(
+                stderr,
+                "固定恒星入相出相视图失败: %s\n",
+                fixed_star_phased_aspects.error().c_str());
+        } else {
+            western_result->fixed_star_phased_aspects =
+                std::move(*fixed_star_phased_aspects);
+        }
         const auto fixed_star_rise_set =
             qizheng::app::
                 make_western_fixed_star_rise_set_view_model(
@@ -3929,6 +3954,20 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->fixed_star_aspects =
                     std::move(*fixed_star_aspects);
+            }
+            const auto fixed_star_phased_aspects =
+                qizheng::app::
+                    make_western_fixed_star_phased_aspect_view_model(
+                        *ephemeris,
+                        next_western_result->chart);
+            if (!fixed_star_phased_aspects) {
+                std::fprintf(
+                    stderr,
+                    "固定恒星入相出相视图失败: %s\n",
+                    fixed_star_phased_aspects.error().c_str());
+            } else {
+                next_western_result->fixed_star_phased_aspects =
+                    std::move(*fixed_star_phased_aspects);
             }
             const auto fixed_star_rise_set =
                 qizheng::app::
