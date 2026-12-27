@@ -10925,6 +10925,374 @@ int main() {
     }
 
     {
+        using qizheng::Body;
+        using qizheng::western::AspectKind;
+        using qizheng::western::AspectOrbs;
+        using qizheng::western::ChartPoint;
+        using qizheng::western::FixedStar;
+        using qizheng::western::FixedStarAspect;
+        using qizheng::western::FixedStarAspectOptions;
+        const auto regulus =
+            qizheng::western::fixed_star_position(
+                *ephemeris, FixedStar::Regulus, kJd);
+        if (!regulus) {
+            std::puts(
+                "fixed star aspect fixture position failed");
+            ++failures;
+        } else {
+            const qizheng::western::ChartRequest
+                request{kJd, kJd, kJd,
+                        qizheng::GeoLocation{0.0, 0.0}};
+            qizheng::western::Chart chart{
+                request,
+                qizheng::EarthOrientation{},
+                qizheng::western::Angles{},
+                qizheng::western::HouseCusps{},
+                {},
+                {}};
+            constexpr std::array<Body, 10> kBodies = {
+                Body::Sun,     Body::Moon,   Body::Mercury,
+                Body::Venus,   Body::Mars,   Body::Jupiter,
+                Body::Saturn,  Body::Uranus, Body::Neptune,
+                Body::Pluto,
+            };
+            const double r =
+                regulus->ecliptic_longitude_deg;
+            const std::array<double, 10> body_lons = {
+                r + 90.0,  r + 120.0, r + 60.0,
+                r + 180.0, r,         r + 30.0,
+                200.0,     250.0,     300.0,
+                350.0,
+            };
+            for (std::size_t index = 0;
+                 index < kBodies.size(); ++index) {
+                chart.bodies[index].body =
+                    kBodies[index];
+                chart.bodies[index].ecliptic
+                    .longitude_deg =
+                    body_lons[index];
+                chart.bodies[index].ecliptic
+                    .latitude_deg = 0.0;
+            }
+            chart.angles.ascendant_deg = r + 45.0;
+            chart.angles.midheaven_deg = r + 135.0;
+            std::array<double,
+                       qizheng::western::
+                           kChartPointCount>
+                point_lons{};
+            for (std::size_t index = 0;
+                 index < kBodies.size(); ++index) {
+                point_lons[index] = body_lons[index];
+            }
+            point_lons[10] =
+                chart.angles.ascendant_deg;
+            point_lons[11] =
+                chart.angles.midheaven_deg;
+
+            constexpr std::array<
+                std::pair<AspectKind, double>, 11>
+                kAspectTable = {{
+                    {AspectKind::Conjunction, 0.0},
+                    {AspectKind::Sextile, 60.0},
+                    {AspectKind::Square, 90.0},
+                    {AspectKind::Trine, 120.0},
+                    {AspectKind::Opposition, 180.0},
+                    {AspectKind::SemiSextile, 30.0},
+                    {AspectKind::SemiSquare, 45.0},
+                    {AspectKind::Quintile, 72.0},
+                    {AspectKind::Sesquiquadrate, 135.0},
+                    {AspectKind::Biquintile, 144.0},
+                    {AspectKind::Quincunx, 150.0},
+                }};
+            const auto orb_for =
+                [](const AspectOrbs& orbs,
+                   AspectKind kind) -> std::optional<double> {
+                switch (kind) {
+                    case AspectKind::Conjunction:
+                        return orbs.conjunction_deg;
+                    case AspectKind::Sextile:
+                        return orbs.sextile_deg;
+                    case AspectKind::Square:
+                        return orbs.square_deg;
+                    case AspectKind::Trine:
+                        return orbs.trine_deg;
+                    case AspectKind::Opposition:
+                        return orbs.opposition_deg;
+                    case AspectKind::SemiSextile:
+                        return orbs.semi_sextile_deg;
+                    case AspectKind::SemiSquare:
+                        return orbs.semi_square_deg;
+                    case AspectKind::Quintile:
+                        return orbs.quintile_deg;
+                    case AspectKind::Sesquiquadrate:
+                        return orbs.sesquiquadrate_deg;
+                    case AspectKind::Biquintile:
+                        return orbs.biquintile_deg;
+                    case AspectKind::Quincunx:
+                        return orbs.quincunx_deg;
+                }
+                return std::nullopt;
+            };
+            bool positions_ok = true;
+            const auto expected_aspects =
+                [&](const AspectOrbs& orbs) {
+                    std::vector<FixedStarAspect> expected;
+                    for (std::size_t star_index = 0;
+                         star_index <
+                             qizheng::western::
+                                 kFixedStarCount;
+                         ++star_index) {
+                        const FixedStar star =
+                            static_cast<FixedStar>(
+                                star_index);
+                        const auto position =
+                            qizheng::western::
+                                fixed_star_position(
+                                    *ephemeris, star,
+                                    kJd);
+                        if (!position) {
+                            positions_ok = false;
+                            return expected;
+                        }
+                        for (std::size_t point_index = 0;
+                             point_index <
+                                 point_lons.size();
+                             ++point_index) {
+                            const double separation =
+                                std::abs(std::remainder(
+                                    position
+                                            ->ecliptic_longitude_deg -
+                                        point_lons
+                                            [point_index],
+                                    360.0));
+                            std::optional<
+                                FixedStarAspect>
+                                best;
+                            for (const auto& [kind, exact] :
+                                 kAspectTable) {
+                                const auto limit =
+                                    orb_for(orbs, kind);
+                                if (!limit) {
+                                    continue;
+                                }
+                                const double orb =
+                                    std::abs(
+                                        separation - exact);
+                                if (orb <= *limit &&
+                                    (!best ||
+                                     orb <
+                                         best->orb_deg)) {
+                                    best =
+                                        FixedStarAspect{
+                                            star,
+                                            static_cast<
+                                                ChartPoint>(
+                                                point_index),
+                                            kind,
+                                            exact,
+                                            separation,
+                                            orb};
+                                }
+                            }
+                            if (best) {
+                                expected.push_back(*best);
+                            }
+                        }
+                    }
+                    return expected;
+                };
+            const auto compare_aspects =
+                [&](const FixedStarAspectOptions& options,
+                    const char* label) {
+                    const auto actual =
+                        qizheng::western::
+                            fixed_star_aspects(
+                                *ephemeris, chart,
+                                options);
+                    const auto expected =
+                        expected_aspects(
+                            options.aspect_orbs);
+                    if (!positions_ok || !actual ||
+                        actual->aspects.size() !=
+                            expected.size()) {
+                        std::fprintf(
+                            stderr,
+                            "fixed star aspects %s count mismatch\n",
+                            label);
+                        ++failures;
+                        return;
+                    }
+                    for (std::size_t index = 0;
+                         index < expected.size();
+                         ++index) {
+                        const auto& got =
+                            actual->aspects[index];
+                        const auto& want =
+                            expected[index];
+                        if (got.star != want.star ||
+                            got.point != want.point ||
+                            got.kind != want.kind ||
+                            !near(got.exact_angle_deg,
+                                  want.exact_angle_deg,
+                                  1e-12) ||
+                            !near(got.separation_deg,
+                                  want.separation_deg,
+                                  1e-12) ||
+                            !near(got.orb_deg,
+                                  want.orb_deg,
+                                  1e-12)) {
+                            std::fprintf(
+                                stderr,
+                                "fixed star aspects %s item %zu mismatch\n",
+                                label, index);
+                            ++failures;
+                            return;
+                        }
+                    }
+                };
+            compare_aspects(FixedStarAspectOptions{},
+                            "default");
+            FixedStarAspectOptions custom;
+            custom.aspect_orbs.semi_sextile_deg = 1.0;
+            custom.aspect_orbs.semi_square_deg = 1.0;
+            custom.aspect_orbs.sesquiquadrate_deg = 1.0;
+            compare_aspects(custom, "custom");
+            const auto default_result =
+                qizheng::western::fixed_star_aspects(
+                    *ephemeris, chart);
+            const auto custom_result =
+                qizheng::western::fixed_star_aspects(
+                    *ephemeris, chart, custom);
+            const auto find_aspect =
+                [](const auto& result, FixedStar star,
+                   ChartPoint point)
+                -> const FixedStarAspect* {
+                if (!result) {
+                    return nullptr;
+                }
+                for (const auto& aspect :
+                     result->aspects) {
+                    if (aspect.star == star &&
+                        aspect.point == point) {
+                        return &aspect;
+                    }
+                }
+                return nullptr;
+            };
+            const auto check_aspect =
+                [&](const auto& result, FixedStar star,
+                    ChartPoint point, AspectKind kind,
+                    double expected_orb) {
+                    const auto* aspect =
+                        find_aspect(result, star, point);
+                    return aspect != nullptr &&
+                           aspect->kind == kind &&
+                           near(aspect->orb_deg,
+                                expected_orb, 1e-9);
+                };
+            if (!check_aspect(
+                    default_result, FixedStar::Regulus,
+                    ChartPoint::Sun, AspectKind::Square,
+                    0.0) ||
+                !check_aspect(
+                    default_result, FixedStar::Regulus,
+                    ChartPoint::Moon,
+                    AspectKind::Trine, 0.0) ||
+                !check_aspect(
+                    default_result, FixedStar::Regulus,
+                    ChartPoint::Mercury,
+                    AspectKind::Sextile, 0.0) ||
+                !check_aspect(
+                    default_result, FixedStar::Regulus,
+                    ChartPoint::Venus,
+                    AspectKind::Opposition, 0.0) ||
+                !check_aspect(
+                    default_result, FixedStar::Regulus,
+                    ChartPoint::Mars,
+                    AspectKind::Conjunction, 0.0) ||
+                find_aspect(
+                    default_result, FixedStar::Regulus,
+                    ChartPoint::Jupiter) != nullptr ||
+                find_aspect(
+                    default_result, FixedStar::Regulus,
+                    ChartPoint::Ascendant) != nullptr ||
+                !check_aspect(
+                    custom_result, FixedStar::Regulus,
+                    ChartPoint::Jupiter,
+                    AspectKind::SemiSextile, 0.0) ||
+                !check_aspect(
+                    custom_result, FixedStar::Regulus,
+                    ChartPoint::Ascendant,
+                    AspectKind::SemiSquare, 0.0) ||
+                !check_aspect(
+                    custom_result, FixedStar::Regulus,
+                    ChartPoint::Midheaven,
+                    AspectKind::Sesquiquadrate, 0.0) ||
+                !default_result ||
+                !custom_result ||
+                default_result->aspect_orbs
+                     .semi_sextile_deg.has_value() ||
+                !custom_result->aspect_orbs
+                     .semi_sextile_deg.has_value() ||
+                !near(
+                    *custom_result->aspect_orbs
+                         .semi_sextile_deg,
+                    1.0, 0.0)) {
+                std::puts(
+                    "fixed star aspects fixture mismatch");
+                ++failures;
+            }
+            FixedStarAspectOptions bad_orb;
+            bad_orb.aspect_orbs.semi_sextile_deg = -1.0;
+            failures += expect_error(
+                "fixed star aspects negative optional orb",
+                qizheng::western::fixed_star_aspects(
+                    *ephemeris, chart, bad_orb));
+            bad_orb = {};
+            bad_orb.aspect_orbs.conjunction_deg =
+                std::nan("");
+            failures += expect_error(
+                "fixed star aspects non-finite orb",
+                qizheng::western::fixed_star_aspects(
+                    *ephemeris, chart, bad_orb));
+            auto non_finite_aspect_body = chart;
+            non_finite_aspect_body.bodies[2].ecliptic
+                .longitude_deg = std::nan("");
+            failures += expect_error(
+                "fixed star aspects non-finite body",
+                qizheng::western::fixed_star_aspects(
+                    *ephemeris,
+                    non_finite_aspect_body));
+            auto non_finite_aspect_asc = chart;
+            non_finite_aspect_asc.angles.ascendant_deg =
+                std::nan("");
+            failures += expect_error(
+                "fixed star aspects non-finite ascendant",
+                qizheng::western::fixed_star_aspects(
+                    *ephemeris, non_finite_aspect_asc));
+            auto non_finite_aspect_mc = chart;
+            non_finite_aspect_mc.angles.midheaven_deg =
+                std::nan("");
+            failures += expect_error(
+                "fixed star aspects non-finite midheaven",
+                qizheng::western::fixed_star_aspects(
+                    *ephemeris, non_finite_aspect_mc));
+            auto non_finite_aspect_time = chart;
+            non_finite_aspect_time.request.jd_tdb =
+                std::nan("");
+            failures += expect_error(
+                "fixed star aspects non-finite time",
+                qizheng::western::fixed_star_aspects(
+                    *ephemeris, non_finite_aspect_time));
+            LinearSunProvider failing_aspect_provider;
+            failures += expect_error(
+                "fixed star aspects provider failure",
+                qizheng::western::fixed_star_aspects(
+                    failing_aspect_provider, chart));
+        }
+    }
+
+    {
         using qizheng::western::SecondaryProgressionOptions;
         using qizheng::western::TertiaryProgressionOptions;
         using qizheng::western::TertiaryIIProgressionOptions;

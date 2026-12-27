@@ -182,6 +182,45 @@ fixed_star_contacts(const EphemerisProvider& provider,
                     const Chart& chart,
                     const FixedStarContactOptions& options = {});
 
+/// 固定恒星相位选项；默认沿用 `AspectOrbs` 的主相位容许度。
+struct FixedStarAspectOptions {
+    AspectOrbs aspect_orbs{};
+};
+
+/// 一颗固定恒星与一个本命锚点的最佳黄经相位。
+struct FixedStarAspect {
+    FixedStar star = FixedStar::Sirius;
+    ChartPoint point = ChartPoint::Sun;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 固定恒星相位结果；`aspects` 按恒星枚举序、再按锚点枚举序排列。
+struct FixedStarAspectSet {
+    AspectOrbs aspect_orbs{};
+    std::vector<FixedStarAspect> aspects;
+};
+
+/// 求固定恒星与十曜、上升、中天的黄经相位（含合相，默认主相位）。
+///
+/// 恒星位置取 `chart.request.jd_tdb` 的视黄经；锚点为十曜（日、月、水、
+/// 金、火、木、土、天、海、冥）、上升与中天。对每颗恒星与每个锚点，
+/// 在所有已启用相位中取 `|实际角距 − 精确相位角|` 最小的一条，并须
+/// 不超过对应 `AspectOrbs` 容许度；同差时按 `AspectKind` 的顺序取前者。
+/// 默认 `AspectOrbs` 的五项主相位始终启用，次相位仅在显式赋非负值时
+/// 参与。只判断黄经相位，不判断黄纬、落宫、恒星之间相位或入相/出相；
+/// 不修改 `Chart`。
+///
+/// 只读取本命 TDB、十曜黄经与上升/中天黄经；锚点缺失或黄经非有限、
+/// 本命时刻非有限、`aspect_orbs` 非法或 provider 失败时返回错误。本函数
+/// 需要 `Qizheng::Ephemeris`，仅链接 `Qizheng::Core` 时不可用。
+[[nodiscard]] std::expected<FixedStarAspectSet, std::string>
+fixed_star_aspects(const EphemerisProvider& provider,
+                   const Chart& chart,
+                   const FixedStarAspectOptions& options = {});
+
 /// 固定恒星每日升落与中天的结果。
 struct FixedStarRiseSetResult {
     FixedStar star = FixedStar::Sirius;

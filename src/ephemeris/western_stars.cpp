@@ -13,6 +13,7 @@
 #include "qizheng/sidereal.hpp"
 #include "qizheng/time.hpp"
 #include "rise_set_core.hpp"
+#include "western_aspect_core.hpp"
 
 namespace qizheng::western {
 namespace {
@@ -70,13 +71,13 @@ chart_point_longitudes(const Chart& chart) {
         }
         if (found == nullptr) {
             return std::unexpected(
-                "fixed star contacts require all ten "
+                "fixed star anchors require all ten "
                 "body positions");
         }
         if (!std::isfinite(
                 found->ecliptic.longitude_deg)) {
             return std::unexpected(
-                "fixed star contacts require finite "
+                "fixed star anchors require finite "
                 "body longitudes");
         }
         result[index] =
@@ -86,7 +87,7 @@ chart_point_longitudes(const Chart& chart) {
         !std::isfinite(
             chart.angles.midheaven_deg)) {
         return std::unexpected(
-            "fixed star contacts require finite "
+            "fixed star anchors require finite "
             "ascendant and midheaven");
     }
     result[kBodyCount] =
@@ -215,7 +216,9 @@ fixed_star_contacts(
     const auto longitudes =
         chart_point_longitudes(chart);
     if (!longitudes) {
-        return std::unexpected(longitudes.error());
+        return std::unexpected(
+            "fixed star contacts: " +
+            longitudes.error());
     }
     FixedStarContactSet result;
     result.allowed_orb_deg = options.orb_deg;
@@ -250,6 +253,67 @@ fixed_star_contacts(
                             point_index),
                         orb});
             }
+        }
+    }
+    return result;
+}
+
+std::expected<FixedStarAspectSet, std::string>
+fixed_star_aspects(const EphemerisProvider& provider,
+                   const Chart& chart,
+                   const FixedStarAspectOptions& options) {
+    if (const auto valid =
+            aspect_core::validate_aspect_orbs(
+                options.aspect_orbs);
+        !valid) {
+        return std::unexpected(
+            "fixed star aspects: " + valid.error());
+    }
+    if (!std::isfinite(chart.request.jd_tdb)) {
+        return std::unexpected(
+            "fixed star aspects: natal jd_tdb must be "
+            "finite");
+    }
+    const auto longitudes =
+        chart_point_longitudes(chart);
+    if (!longitudes) {
+        return std::unexpected(
+            "fixed star aspects: " +
+            longitudes.error());
+    }
+    FixedStarAspectSet result;
+    result.aspect_orbs = options.aspect_orbs;
+    for (std::size_t star_index = 0;
+         star_index < kFixedStarCount; ++star_index) {
+        const FixedStar star =
+            static_cast<FixedStar>(star_index);
+        const auto position =
+            fixed_star_position(
+                provider, star,
+                chart.request.jd_tdb);
+        if (!position) {
+            return std::unexpected(
+                "fixed star aspects: " +
+                position.error());
+        }
+        for (std::size_t point_index = 0;
+             point_index < kChartPointCount;
+             ++point_index) {
+            const auto match =
+                aspect_core::match_aspect(
+                    position->ecliptic_longitude_deg,
+                    (*longitudes)[point_index],
+                    options.aspect_orbs);
+            if (!match) {
+                continue;
+            }
+            result.aspects.push_back(FixedStarAspect{
+                star,
+                static_cast<ChartPoint>(point_index),
+                match->kind,
+                match->exact_angle_deg,
+                match->separation_deg,
+                match->orb_deg});
         }
     }
     return result;
