@@ -536,8 +536,8 @@ ctest --test-dir build-app --output-on-failure
   `western::house_cusps`
   （Placidus、整宫制、Porphyry、Equal、Alcabitius、Campanus、
   Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric、Vehlow、Meridian、
-  Pullen SD、Pullen SR、Sripati、Krusinski 十七种宫制；应用输入面板目前
-  仍只提供 Placidus/整宫制）；
+  Pullen SD、Pullen SR、Sripati、Krusinski、Savard-A 十八种宫制；应用输入
+  面板目前仍只提供 Placidus/整宫制）；
   天王/海王/冥王视位置参照已加入
   `qizheng.jpl`；测试见 `qizheng.western` 与
   [docs/WESTERN.md](docs/WESTERN.md)；
@@ -1169,6 +1169,25 @@ ctest --test-dir build-app --output-on-failure
   2/3/11/12、宫宽和 360°、1/4/7/10 宫头与对宫、上升/中天落第 1/10 宫，
   240°/70°N 顺序退化报错；三套构建、CTest 与 LAP 通过；见
   [ADR-0266](docs/adr/0266-western-krusinski-house-system.md)；
+- 已实现西洋宫制 Savard-A：`HouseSystem` 末尾追加 `SavardA`；`house_cusps`
+  以卯酉圈（东点 `E=(−sin θ, cos θ, 0)`、天顶
+  `Z=(cos φ cos θ, cos φ sin θ, sin φ)`、北点 `N=Z×E`）上赤纬为纬度
+  2/3、1/3 的分点（`sin t = sin(kφ/3)/sin φ`，`k=1,2`；赤道极限
+  `sin t = k/3`）为锚点（东侧 `a+=cos t E+sin t Z`、西侧镜像
+  `a−=−cos t E+sin t Z`），过锚点与北点的位置圈法向 `m=N×a` 与黄道
+  `v(λ)=(cos λ, sin λ cos ε, sin λ sin ε)` 的交点满足
+  `P cos λ + Q sin λ = 0`（`P=m_x`，`Q=m_y cos ε + m_z sin ε`），
+  `λ0=atan2(−P, Q)`，按 `v·a` 正负在 `λ0` 与 `λ0+180°` 间选点：东侧
+  `k=2→11`、`k=1→12`，西侧 `k=2→3`、`k=1→2`，宫头 1/4/7/10 取
+  上升/天底/下降/中天，5/6/8/9 为 11/12/2/3 的对宫加 180°；先校验有序
+  黄道象限（1e-9° 容差），否则返回 `Savard-A house cusps require
+  ordered ecliptic quadrants`；位置圈与黄道重合（`|P|+|Q| ≤ 1e-15`）也
+  返回错误；既有 17 种宫制、`Chart`、`angles`、`house_of_longitude`
+  不变；应用仅增加 "Savard-A" 名称映射，选择器仍只提供
+  Placidus/整宫制，无界面/LAP 变化；桩盘六个参考地点与 0°/60°N/89°N
+  以独立向量公式核对宫头、宫宽和 360°、1/4/7/10 宫头与对宫、上升/中天
+  落第 1/10 宫，240°/70°N 顺序退化报错；三套构建、CTest 与 LAP 通过；
+  见 [ADR-0267](docs/adr/0267-western-savard-a-house-system.md)；
 - 已实现西洋小限（Profections）领域：新增 `ProfectionRuler`、
   `ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、
   `ProfectionResult`、`profection_at` 与 `profection_ruler_name`；
@@ -1865,12 +1884,12 @@ ctest --test-dir build-app --output-on-failure
   已在领域补齐，
   输入时区/城市库仍
   待做；
-- 西洋宫制领域已支持 17 种：Placidus、整宫制、Porphyry、Equal、
+- 西洋宫制领域已支持 18 种：Placidus、整宫制、Porphyry、Equal、
   Alcabitius、Campanus、Regiomontanus（ADR-0155）、Koch、Equal(MC)、
   Morinus、Topocentric（ADR-0157）、Vehlow、Meridian（ADR-0241）、
-  Pullen SD、Pullen SR（ADR-0242）、Sripati（ADR-0265）与
-  Krusinski（ADR-0266）；应用输入面板的宫制选择器仍只有
-  Placidus/整宫制；更多少见宫制尚未实现；恒星黄道 ayanamsa 已有独立
+  Pullen SD、Pullen SR（ADR-0242）、Sripati（ADR-0265）、
+  Krusinski（ADR-0266）与 Savard-A（ADR-0267）；应用输入面板的宫制
+  选择器仍只有 Placidus/整宫制；更多少见宫制尚未实现；恒星黄道 ayanamsa 已有独立
   领域 API（ADR-0216），并已由 ADR-0231 的 `sidereal_chart` 将热带
   `Chart` 转为恒星盘（十曜、星座、速度、上升/中天与宫头；相位/落宫
   保留），并以 ADR-0232 的 `ChartOptions::sidereal` 接入 `build_chart`
@@ -2225,6 +2244,29 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋宫制 Savard-A（2026-12-27，已实现）**：
+  缺口清单“宫制”仍记更多少见宫制未实现。公开几何定义：卯酉圈自东点
+  （赤纬 0）到天顶（赤纬 = 纬度），赤纬为纬度 1/3、2/3 的两条赤纬圈与
+  卯酉圈交点为锚点；过锚点与地平圈南北点的位置圈与黄道相交得宫头
+  11/12（东侧）与 3/2（西侧镜像）。设东点 `E=(−sin θ, cos θ, 0)`、
+  天顶 `Z=(cos φ cos θ, cos φ sin θ, sin φ)`、北点 `N=Z×E`，卯酉圈上
+  自东点起弧长 t 的点 `a±=±cos t E+sin t Z` 满足
+  `sin t = sin(kφ/3)/sin φ`（k=1,2；赤道极限 sin t = k/3）。位置圈法向
+  `m=N×a` 与黄道的交点满足 `P cos λ+Q sin λ=0`（P=m_x，
+  Q=m_y cos ε+m_z sin ε），取 `λ0=atan2(−P, Q)` 并按 `v·a` 正负选择
+  锚点所在半圆或对半。本轮在 `HouseSystem` 末尾追加 `SavardA`，实现
+  宫头 11/12/3/2、宫头 1/4/7/10 取上升/天底/下降/中天与对宫；先校验
+  有序黄道象限（1e-9° 容差），失败返回
+  `Savard-A house cusps require ordered ecliptic quadrants`；位置圈与
+  黄道重合（`|P|+|Q| ≤ 1e-15`）返回错误。边界：仅领域层；应用只加
+  "Savard-A" 名称映射，选择器仍只提供 Placidus/整宫制，不新增页面/LAP；
+  不实现 Horizontal、Sunshine、Gauquelin sectors、APC、Carter
+  Poli-Equatorial、Natural Gradient 等。验证：六个参考地点与
+  0°/60°N/89°N 以独立向量公式重算宫头、宫宽和 360°、1/4/7/10 宫头与
+  对宫、上升/中天落第 1/10 宫；240°/70°N 顺序退化报错；既有宫制与
+  `Chart` 不变；三套构建零告警、CTest 18/18、19/19、19/19、LAP 通过、
+  文档链接无缺失。见
+  [ADR-0267](docs/adr/0267-western-savard-a-house-system.md)。
 - **西洋宫制 Krusinski（Krusinski-Pisa）（2026-12-27，已实现）**：
   缺口清单“宫制”仍记更多少见宫制未实现。公开几何定义：过上升点与天顶
   的大圆（垂直圈）自上升点起每 30° 分十二段（朝北天顶为正、90° 为

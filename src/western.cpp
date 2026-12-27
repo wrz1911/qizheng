@@ -2476,6 +2476,141 @@ house_cusps(HouseSystem system, double local_apparent_sidereal_time_deg,
             result.cusp_longitudes_deg[11] = *cusp_twelve;
             return result;
         }
+        case HouseSystem::SavardA: {
+            const DegreeAngles angles_deg =
+                degree_angles(
+                    local_apparent_sidereal_time_deg,
+                    true_obliquity_deg, latitude_deg);
+            const double ascendant = angles_deg.ascendant;
+            const double midheaven = angles_deg.midheaven;
+            const double imum_coeli =
+                normalize_degrees(midheaven + 180.0);
+            const double descendant =
+                normalize_degrees(ascendant + 180.0);
+            const double quadrant_one =
+                normalize_degrees(imum_coeli - ascendant);
+            const double quadrant_two =
+                normalize_degrees(descendant - imum_coeli);
+            if (std::abs(quadrant_one + quadrant_two - 180.0) >
+                1e-9) {
+                return std::unexpected(
+                    "Savard-A house cusps require ordered "
+                    "ecliptic quadrants");
+            }
+            const double last_rad =
+                local_apparent_sidereal_time_deg * kPi / 180.0;
+            const double eps = true_obliquity_deg * kPi / 180.0;
+            const double lat_rad = latitude_deg * kPi / 180.0;
+            const std::array<double, 3> east = {
+                -std::sin(last_rad),
+                std::cos(last_rad),
+                0.0,
+            };
+            const std::array<double, 3> zenith = {
+                std::cos(lat_rad) * std::cos(last_rad),
+                std::cos(lat_rad) * std::sin(last_rad),
+                std::sin(lat_rad),
+            };
+            const std::array<double, 3> north = {
+                zenith[1] * east[2] - zenith[2] * east[1],
+                zenith[2] * east[0] - zenith[0] * east[2],
+                zenith[0] * east[1] - zenith[1] * east[0],
+            };
+            const auto position_circle_cusp =
+                [&](const std::array<double, 3>& anchor,
+                    double branch_sign)
+                -> std::expected<double, std::string> {
+                const std::array<double, 3> normal = {
+                    north[1] * anchor[2] -
+                        north[2] * anchor[1],
+                    north[2] * anchor[0] -
+                        north[0] * anchor[2],
+                    north[0] * anchor[1] -
+                        north[1] * anchor[0],
+                };
+                const double p = normal[0];
+                const double q =
+                    normal[1] * std::cos(eps) +
+                    normal[2] * std::sin(eps);
+                if (std::abs(p) + std::abs(q) <= 1e-15) {
+                    return std::unexpected(
+                        "Savard-A house cusps cannot project a "
+                        "position circle coincident with the "
+                        "ecliptic");
+                }
+                double longitude = std::atan2(-p, q);
+                const double x = std::cos(longitude);
+                const double y =
+                    std::sin(longitude) * std::cos(eps);
+                const double z =
+                    std::sin(longitude) * std::sin(eps);
+                const double dot =
+                    x * anchor[0] + y * anchor[1] +
+                    z * anchor[2];
+                if (branch_sign > 0.0 ? dot < 0.0
+                                      : dot > 0.0) {
+                    longitude += kPi;
+                }
+                return normalize_degrees(
+                    longitude * 180.0 / kPi);
+            };
+            const double sin_lat = std::sin(lat_rad);
+            for (const int third : {2, 1}) {
+                const double s =
+                    std::abs(sin_lat) <= 1e-12
+                        ? static_cast<double>(third) / 3.0
+                        : std::sin(
+                              static_cast<double>(third) *
+                              lat_rad / 3.0) /
+                              sin_lat;
+                const double t =
+                    std::asin(std::clamp(s, -1.0, 1.0));
+                const double ct = std::cos(t);
+                const double st = std::sin(t);
+                for (const int side : {1, -1}) {
+                    const double side_value =
+                        static_cast<double>(side);
+                    const std::array<double, 3> anchor = {
+                        side_value * ct * east[0] +
+                            st * zenith[0],
+                        side_value * ct * east[1] +
+                            st * zenith[1],
+                        side_value * ct * east[2] +
+                            st * zenith[2],
+                    };
+                    const auto cusp =
+                        position_circle_cusp(
+                            anchor, side_value);
+                    if (!cusp) {
+                        return std::unexpected(cusp.error());
+                    }
+                    const int house =
+                        side > 0
+                            ? (third == 2 ? 11 : 12)
+                            : (third == 2 ? 3 : 2);
+                    result.cusp_longitudes_deg
+                        [static_cast<std::size_t>(house - 1)] =
+                        *cusp;
+                }
+            }
+            result.cusp_longitudes_deg[0] = ascendant;
+            result.cusp_longitudes_deg[3] = imum_coeli;
+            result.cusp_longitudes_deg[6] = descendant;
+            result.cusp_longitudes_deg[9] = midheaven;
+            result.cusp_longitudes_deg[4] =
+                normalize_degrees(
+                    result.cusp_longitudes_deg[10] + 180.0);
+            result.cusp_longitudes_deg[5] =
+                normalize_degrees(
+                    result.cusp_longitudes_deg[11] + 180.0);
+            result.cusp_longitudes_deg[7] =
+                normalize_degrees(
+                    result.cusp_longitudes_deg[1] + 180.0);
+            result.cusp_longitudes_deg[8] =
+                normalize_degrees(
+                    result.cusp_longitudes_deg[2] + 180.0);
+            return result;
+        }
         case HouseSystem::Equal: {
             const DegreeAngles angles_deg =
                 degree_angles(local_apparent_sidereal_time_deg,

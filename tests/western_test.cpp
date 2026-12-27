@@ -16238,6 +16238,252 @@ int main() {
                 23.4, 70.0));
     }
 
+    {
+        using qizheng::western::HouseSystem;
+        const auto expected_savard_a =
+            [](double last, double obliquity,
+               double latitude, double ascendant,
+               double midheaven) {
+                const double eps =
+                    obliquity * std::numbers::pi / 180.0;
+                const double lat_rad =
+                    latitude * std::numbers::pi / 180.0;
+                const double last_rad =
+                    last * std::numbers::pi / 180.0;
+                const std::array<double, 3> east = {
+                    -std::sin(last_rad),
+                    std::cos(last_rad), 0.0};
+                const std::array<double, 3> zenith = {
+                    std::cos(lat_rad) *
+                        std::cos(last_rad),
+                    std::cos(lat_rad) *
+                        std::sin(last_rad),
+                    std::sin(lat_rad)};
+                const std::array<double, 3> north = {
+                    zenith[1] * east[2] -
+                        zenith[2] * east[1],
+                    zenith[2] * east[0] -
+                        zenith[0] * east[2],
+                    zenith[0] * east[1] -
+                        zenith[1] * east[0]};
+                std::array<double, 12> cusps{};
+                cusps[0] = ascendant;
+                cusps[9] = midheaven;
+                cusps[3] = normalize_degrees(
+                    midheaven + 180.0);
+                cusps[6] = normalize_degrees(
+                    ascendant + 180.0);
+                const double sin_lat =
+                    std::sin(lat_rad);
+                for (const int third : {2, 1}) {
+                    const double s =
+                        std::abs(sin_lat) <= 1e-12
+                            ? static_cast<double>(
+                                  third) /
+                                  3.0
+                            : std::sin(
+                                  static_cast<double>(
+                                      third) *
+                                  lat_rad / 3.0) /
+                                  sin_lat;
+                    const double t = std::asin(
+                        std::clamp(s, -1.0, 1.0));
+                    const double ct = std::cos(t);
+                    const double st = std::sin(t);
+                    for (const int side : {1, -1}) {
+                        const double side_value =
+                            static_cast<double>(side);
+                        const std::array<double, 3>
+                            anchor = {
+                                side_value * ct *
+                                        east[0] +
+                                    st * zenith[0],
+                                side_value * ct *
+                                        east[1] +
+                                    st * zenith[1],
+                                side_value * ct *
+                                        east[2] +
+                                    st * zenith[2]};
+                        const std::array<double, 3>
+                            normal = {
+                                north[1] * anchor[2] -
+                                    north[2] * anchor[1],
+                                north[2] * anchor[0] -
+                                    north[0] * anchor[2],
+                                north[0] * anchor[1] -
+                                    north[1] * anchor[0]};
+                        const double p = normal[0];
+                        const double q =
+                            normal[1] * std::cos(eps) +
+                            normal[2] * std::sin(eps);
+                        double longitude =
+                            std::atan2(-p, q);
+                        const double x =
+                            std::cos(longitude);
+                        const double y =
+                            std::sin(longitude) *
+                            std::cos(eps);
+                        const double z =
+                            std::sin(longitude) *
+                            std::sin(eps);
+                        const double dot =
+                            x * anchor[0] +
+                            y * anchor[1] +
+                            z * anchor[2];
+                        if (side_value > 0.0
+                                ? dot < 0.0
+                                : dot > 0.0) {
+                            longitude +=
+                                std::numbers::pi;
+                        }
+                        const int house =
+                            side > 0
+                                ? (third == 2 ? 11
+                                              : 12)
+                                : (third == 2 ? 3
+                                              : 2);
+                        cusps[static_cast<std::size_t>(
+                            house - 1)] =
+                            normalize_degrees(
+                                longitude * 180.0 /
+                                std::numbers::pi);
+                    }
+                }
+                cusps[4] = normalize_degrees(
+                    cusps[10] + 180.0);
+                cusps[5] = normalize_degrees(
+                    cusps[11] + 180.0);
+                cusps[7] = normalize_degrees(
+                    cusps[1] + 180.0);
+                cusps[8] = normalize_degrees(
+                    cusps[2] + 180.0);
+                return cusps;
+            };
+        const auto check_savard_a =
+            [&](double last, double obliquity,
+                double latitude) -> bool {
+            const auto angles =
+                qizheng::western::angles(
+                    last, obliquity, latitude);
+            const auto cusps =
+                qizheng::western::house_cusps(
+                    HouseSystem::SavardA, last,
+                    obliquity, latitude);
+            if (!angles || !cusps) {
+                return false;
+            }
+            const auto expected =
+                expected_savard_a(
+                    last, obliquity, latitude,
+                    angles->ascendant_deg,
+                    angles->midheaven_deg);
+            double total = 0.0;
+            for (std::size_t index = 0;
+                 index < qizheng::western::
+                             kHouseCount;
+                 ++index) {
+                if (!near_angle(
+                        cusps->cusp_longitudes_deg
+                            [index],
+                        expected[index], 1e-9)) {
+                    return false;
+                }
+                total += normalize_degrees(
+                    cusps->cusp_longitudes_deg
+                        [(index + 1) %
+                         qizheng::western::
+                             kHouseCount] -
+                    cusps->cusp_longitudes_deg
+                        [index]);
+            }
+            if (!near_abs(total, 360.0, 1e-9) ||
+                !near_angle(
+                    cusps->cusp_longitudes_deg[0],
+                    angles->ascendant_deg, 1e-9) ||
+                !near_angle(
+                    cusps->cusp_longitudes_deg[3],
+                    normalize_degrees(
+                        angles->midheaven_deg +
+                        180.0),
+                    1e-9) ||
+                !near_angle(
+                    cusps->cusp_longitudes_deg[6],
+                    normalize_degrees(
+                        angles->ascendant_deg +
+                        180.0),
+                    1e-9) ||
+                !near_angle(
+                    cusps->cusp_longitudes_deg[9],
+                    angles->midheaven_deg,
+                    1e-9)) {
+                return false;
+            }
+            for (std::size_t index = 0;
+                 index < 6; ++index) {
+                if (!near_angle(
+                        cusps->cusp_longitudes_deg
+                            [index],
+                        normalize_degrees(
+                            cusps->cusp_longitudes_deg
+                                [index + 6] +
+                            180.0),
+                        1e-9)) {
+                    return false;
+                }
+            }
+            const auto asc_house =
+                qizheng::western::
+                    house_of_longitude(
+                        *cusps,
+                        angles->ascendant_deg);
+            const auto mc_house =
+                qizheng::western::
+                    house_of_longitude(
+                        *cusps,
+                        angles->midheaven_deg);
+            return asc_house && *asc_house == 1 &&
+                   mc_house && *mc_house == 10;
+        };
+        bool savard_ok =
+            check_savard_a(0.0, 23.4, 0.0) &&
+            check_savard_a(0.0, 23.4, 60.0) &&
+            check_savard_a(0.0, 23.4, 89.0);
+        for (const auto& reference :
+             kHouseReference) {
+            const auto orientation =
+                qizheng::earth_orientation(
+                    reference.jd_ut1,
+                    reference.jd_tt);
+            if (!orientation) {
+                savard_ok = false;
+                continue;
+            }
+            const double last =
+                qizheng::local_apparent_sidereal_time_deg(
+                    orientation->gast_deg,
+                    qizheng::GeoLocation{
+                        reference.latitude_deg,
+                        reference.longitude_deg});
+            savard_ok =
+                savard_ok &&
+                check_savard_a(
+                    last,
+                    orientation
+                        ->true_obliquity_deg,
+                    reference.latitude_deg);
+        }
+        if (!savard_ok) {
+            std::puts(
+                "Savard-A house cusps mismatch");
+            ++failures;
+        }
+        failures += expect_error(
+            "Savard-A unordered quadrants",
+            qizheng::western::house_cusps(
+                HouseSystem::SavardA, 240.0,
+                23.4, 70.0));
+    }
+
     constexpr std::array<std::string_view, 12> kSignNames = {
         "白羊", "金牛", "双子", "巨蟹", "狮子", "处女",
         "天秤", "天蝎", "射手", "摩羯", "水瓶", "双鱼",
