@@ -1577,6 +1577,18 @@ ctest --test-dir build-app --output-on-failure
   app 测试覆盖 30 天窗口逐条/汇总与空窗口、地点纬度 90° 错误；真实
   LAP 读取 4 条偕日升落事件；见
   [ADR-0350](docs/adr/0350-app-heliacal-event-view-lap-state.md)；
+- 已实现应用古典行星接纳视图及 LAP 语义状态：新增
+  `WesternReceptionViewModel` 与
+  `make_western_reception_view_model(chart, options)`
+  （`app/src/western_view_model.hpp/.cpp`，默认 `ReceptionOptions{}`），
+  调用 `receptions(chart, options)`，生成七古典行星间的有向接纳文本
+  （如 `太阳 接纳 金星 十度`）与互惠接纳对文本（如 `太阳 ↔ 金星`）；
+  `WesternViewModel` 追加可选 `receptions`，主程序在本命视图初始与每次
+  重建后填充；LAP 新增只读 `state.receptions`、`state.receptions_list`
+  与 `state.mutual_receptions`；不改变页面、盘种、布局、绘制或截图；
+  app 测试覆盖逐条/互惠/汇总文本与负 `opposition_deg` 错误；真实 LAP
+  读取 28 条接纳与 4 对互惠；见
+  [ADR-0351](docs/adr/0351-app-reception-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -2265,7 +2277,8 @@ ctest --test-dir build-app --output-on-failure
   `receptions` 与 `reception_dignity_name`；实现七古典行星之间按庙、
   旺、三分、界、十度的有向接纳与互惠接纳，默认不要求相位，可由
   `require_aspect` 开启并按 `AspectOrbs` 匹配；不调用星历、不修改
-  `Chart`、既有相位表、盘种、界面或 LAP；不包含外行星/交点/上升/
+  `Chart`、既有相位表、盘种或界面；应用古典行星接纳视图与只读 LAP
+  语义状态由 ADR-0351 接入（不改变视觉）；不包含外行星/交点/上升/
   中天接纳、光线传递、强度评分或定位星链；见
   [ADR-0166](docs/adr/0166-western-receptions.md)；
 - 已实现西洋定位星链（Dispositor Chains）领域：新增
@@ -3301,7 +3314,8 @@ ctest --test-dir build-app --output-on-failure
   中天宫神星或宫神星加重；特殊度数另见 ADR-0190；
 - 西洋接纳已有独立领域 API（ADR-0166）：七古典行星之间按五类尊贵的
   有向接纳与互惠接纳，默认不要求相位，可显式开启并接受 `AspectOrbs`；
-  尚未接入 `Chart`、现有相位表、盘面或 LAP；不包含外行星/交点/上升/
+  应用古典行星接纳视图与只读 LAP 语义状态已由 ADR-0351 接入（不改变
+  视觉），尚未接入 `Chart`、现有相位表或盘面；不包含外行星/交点/上升/
   中天接纳、强度评分、入相/出相、光线传递或定位星链；
 - 西洋定位星链已有独立领域 API（ADR-0183）：七古典行星传统庙主链、
   自庙终点与闭环（含二元互容）终止、只读七曜黄经；尚未接入盘面或
@@ -3472,6 +3486,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用古典行星接纳视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口“接纳”节记“尚未接入 `Chart`、现有相位表、盘面或 LAP”（领域 API
+  由 ADR-0166 提供）。本轮沿用既有做法只做语义接入：新增
+  `WesternReceptionViewModel` 与
+  `make_western_reception_view_model(chart, options)`（默认
+  `ReceptionOptions{}`，不要求成相），调用 `receptions(chart, options)`，
+  生成七古典行星间的有向接纳文本（如 `太阳 接纳 金星 十度`）与互惠
+  接纳对文本（如 `太阳 ↔ 金星`）；`WesternViewModel` 追加可选
+  `receptions`，`main.cpp` 在本命视图初始与每次重建后填充；LAP 新增
+  只读 `state.receptions`、`state.receptions_list` 与
+  `state.mutual_receptions`；不改页面、盘种或布局。验证：app 测试以本命
+  盘独立调用 `receptions`，核对昼夜、逐条接纳文本、互惠对、`summary`
+  与两个连接字段、负 `opposition_deg` 错误；真实 LAP 读取
+  `state.receptions`（`夜盘 · 接纳 28 条 · 互惠 4 对`）、
+  `state.receptions_list` 28 条（首条 `太阳 接纳 金星 十度`）与
+  `state.mutual_receptions`（`太阳 ↔ 金星 · 月亮 ↔ 木星 · 水星 ↔ 金星 ·
+  火星 ↔ 木星`），启动到读取约 7.56 秒。见
+  [ADR-0351](docs/adr/0351-app-reception-view-lap-state.md)。
 - **应用固定恒星偕日升/偕日没视图及 LAP 语义状态（2026-12-27，已实现）**：
   缺口第 22 域“行星时/升落”明确记“固定恒星偕日升/偕日没尚未接入
   应用”（领域 API 由 ADR-0283 提供）。本轮沿用既有做法只做语义接入：

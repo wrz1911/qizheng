@@ -3933,6 +3933,110 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::receptions(chart);
+        const auto view =
+            qizheng::app::make_western_reception_view_model(
+                chart);
+        if (!set || !view) {
+            std::fprintf(
+                stderr, "reception view: %s\n",
+                !view ? view.error().c_str()
+                      : set.error().c_str());
+            ++failures;
+        } else {
+            std::vector<std::string> expected;
+            for (const auto& reception : set->receptions) {
+                std::string text{
+                    qizheng::western::classical_ruler_name(
+                        reception.receiver)};
+                text += " 接纳 ";
+                text += qizheng::western::classical_ruler_name(
+                    reception.received);
+                text += ' ';
+                text +=
+                    qizheng::western::reception_dignity_name(
+                        reception.dignity);
+                expected.push_back(std::move(text));
+            }
+            if (view->receptions != expected) {
+                std::puts(
+                    "reception view receptions mismatch");
+                ++failures;
+            }
+            std::vector<std::string> expected_mutual;
+            for (const auto& pair :
+                 set->mutual_receptions) {
+                std::string text{
+                    qizheng::western::classical_ruler_name(
+                        pair.first)};
+                text += " ↔ ";
+                text += qizheng::western::classical_ruler_name(
+                    pair.second);
+                expected_mutual.push_back(
+                    std::move(text));
+            }
+            if (view->mutual != expected_mutual) {
+                std::puts(
+                    "reception view mutual mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->receptions_text != expected_text) {
+                std::puts(
+                    "reception view join mismatch");
+                ++failures;
+            }
+            std::string expected_mutual_text;
+            for (std::size_t index = 0;
+                 index < expected_mutual.size();
+                 ++index) {
+                if (index != 0) {
+                    expected_mutual_text += " · ";
+                }
+                expected_mutual_text +=
+                    expected_mutual[index];
+            }
+            if (view->mutual_text !=
+                expected_mutual_text) {
+                std::puts(
+                    "reception view mutual join mismatch");
+                ++failures;
+            }
+            const std::string expected_summary =
+                std::string{
+                    set->day_chart ? "昼盘" : "夜盘"} +
+                " · 接纳 " +
+                std::to_string(expected.size()) +
+                " 条 · 互惠 " +
+                std::to_string(
+                    expected_mutual.size()) +
+                " 对";
+            if (view->summary != expected_summary ||
+                view->day_chart != set->day_chart) {
+                std::puts(
+                    "reception view summary mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::ReceptionOptions bad_options;
+        bad_options.aspect_orbs.opposition_deg = -1.0;
+        if (qizheng::app::make_western_reception_view_model(
+                chart, bad_options)) {
+            std::puts(
+                "reception view accepted invalid orb");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

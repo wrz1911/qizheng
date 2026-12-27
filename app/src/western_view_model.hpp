@@ -286,6 +286,23 @@ struct WesternAuxiliaryPointViewModel {
     std::string points_text;
 };
 
+/// 应用古典行星接纳语义视图。
+///
+/// `day_chart` 沿用领域 `ReceptionSet::day_chart`；`summary` 含昼夜、
+/// 接纳条数与互惠对数，如 `夜盘 · 接纳 28 条 · 互惠 4 对`；`receptions`
+/// 按领域顺序（接收者、被接收者、尊贵类别）保存每条
+/// `太阳 接纳 金星 十度`（接收者、`接纳`、被接收者与尊贵类别名）；
+/// `mutual` 按领域顺序保存每条 `太阳 ↔ 金星`；`receptions_text` 与
+/// `mutual_text` 分别以 ` · ` 连接。
+struct WesternReceptionViewModel {
+    bool day_chart = false;
+    std::string summary;
+    std::vector<std::string> receptions;
+    std::string receptions_text;
+    std::vector<std::string> mutual;
+    std::string mutual_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -717,6 +734,8 @@ struct WesternViewModel {
     std::optional<WesternLunarPhaseViewModel> lunar_phases;
     /// 星体升落与中天语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternRiseSetViewModel> rise_set;
+    /// 古典行星接纳语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternReceptionViewModel> receptions;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -1066,6 +1085,18 @@ make_western_lunar_point_view_model(
 [[nodiscard]] std::expected<WesternAuxiliaryPointViewModel, std::string>
 make_western_auxiliary_point_view_model(
     const western::Chart& chart);
+
+/// 由已建本命盘构建古典行星接纳语义视图。
+///
+/// 以 `options`（默认 `ReceptionOptions{}`：不要求成相）调用
+/// `receptions(chart, options)`，生成七古典行星间的有向接纳文本与互惠
+/// 接纳对文本；计算失败时返回带 `reception view` 上下文的错误。不依赖
+/// 星历 provider、不修改 `Chart`、不改变界面视觉或既有视图字段；不含
+/// 外行星、交点、上升/中天接纳、评分、入相/出相或页面。
+[[nodiscard]] std::expected<WesternReceptionViewModel, std::string>
+make_western_reception_view_model(
+    const western::Chart& chart,
+    const western::ReceptionOptions& options = {});
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///

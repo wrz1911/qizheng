@@ -3177,6 +3177,62 @@ make_western_auxiliary_point_view_model(
     return view;
 }
 
+std::expected<WesternReceptionViewModel, std::string>
+make_western_reception_view_model(
+    const western::Chart& chart,
+    const western::ReceptionOptions& options) {
+    const auto set = western::receptions(chart, options);
+    if (!set) {
+        return std::unexpected(
+            "reception view: " + set.error());
+    }
+    WesternReceptionViewModel view;
+    view.day_chart = set->day_chart;
+    view.receptions.reserve(set->receptions.size());
+    for (const auto& reception : set->receptions) {
+        std::string text{
+            western::classical_ruler_name(
+                reception.receiver)};
+        text += " 接纳 ";
+        text += western::classical_ruler_name(
+            reception.received);
+        text += ' ';
+        text += western::reception_dignity_name(
+            reception.dignity);
+        view.receptions.push_back(std::move(text));
+    }
+    view.mutual.reserve(set->mutual_receptions.size());
+    for (const auto& pair : set->mutual_receptions) {
+        std::string text{
+            western::classical_ruler_name(pair.first)};
+        text += " ↔ ";
+        text += western::classical_ruler_name(
+            pair.second);
+        view.mutual.push_back(std::move(text));
+    }
+    view.summary =
+        std::string{set->day_chart ? "昼盘" : "夜盘"} +
+        " · 接纳 " +
+        std::to_string(view.receptions.size()) +
+        " 条 · 互惠 " +
+        std::to_string(view.mutual.size()) + " 对";
+    for (std::size_t index = 0;
+         index < view.receptions.size(); ++index) {
+        if (index != 0) {
+            view.receptions_text += " · ";
+        }
+        view.receptions_text += view.receptions[index];
+    }
+    for (std::size_t index = 0;
+         index < view.mutual.size(); ++index) {
+        if (index != 0) {
+            view.mutual_text += " · ";
+        }
+        view.mutual_text += view.mutual[index];
+    }
+    return view;
+}
+
 std::expected<WesternPlanetaryHoursViewModel, std::string>
 make_western_planetary_hours_view_model(
     const EphemerisProvider& provider,

@@ -280,6 +280,9 @@ host 的 grant 提供：
 | `state.lunar_points_list` | 6 个日月虚点（`虚点名 星座 度数 落宫 顺逆 速度`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.auxiliary_points` | 辅助点摘要（`4 个辅助点 · 地方视恒星时 …° · 真黄赤交角 …° · 纬度 …°`）；视图不可用时为空 |
 | `state.auxiliary_points_list` | 4 个辅助点（`宿命点/反宿命点/东升点/西降点 星座 度数 落宫`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.receptions` | 古典行星接纳摘要（`昼盘/夜盘 · 接纳 N 条 · 互惠 M 对`）；视图不可用时为空 |
+| `state.receptions_list` | 有向接纳（`接收者 接纳 被接收者 尊贵类别`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.mutual_receptions` | 互惠接纳对（`first ↔ second`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.planetary_hours` | 太阳出没与行星时摘要（地点、日出/日落/下一次日出/上中天 UT1、星期与日主、当前行星时）；视图不可用时为空 |
 | `state.planetary_hours_list` | 24 行星时（`第01时 昼 木星 …–… UT1`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.lunar_phases` | 月相时刻摘要（`窗口 UT1 起–止 UT1 · N 条月相时刻`）；视图不可用时为空 |
@@ -579,6 +582,14 @@ node_model)`（默认 `NodeModel::TrueNode`），生成 6 个日月虚点的名�
 （`宿命点 白羊 0°00′ 7宫 · 反宿命点 天秤 0°00′ 1宫 · 东升点 狮子 28°04′
 1宫 · 西降点 水瓶 28°04′ 7宫`）。只读；本命视图缺失或计算失败时为空；
 不改变页面、盘种或视觉。
+
+`state.receptions` 对应应用古典行星接纳语义视图：以默认
+`ReceptionOptions{}`（`DignityOptions{}`、不要求成相）调用
+`receptions(chart, options)`，生成七古典行星间的有向接纳与互惠接纳对
+文本。摘要如 `夜盘 · 接纳 28 条 · 互惠 4 对`；`state.receptions_list`
+为 28 条（首条 `太阳 接纳 金星 十度`）；`state.mutual_receptions` 为
+`太阳 ↔ 金星 · 月亮 ↔ 木星 · 水星 ↔ 金星 · 火星 ↔ 木星`。只读；本命视图
+缺失或计算失败时为空；不改变页面、盘种或视觉。
 
 `state.planetary_hours` 对应应用太阳出没与 24 行星时语义视图：以默认
 `SolarTimesOptions`（日出/日落高度 -0.8333°）调用 `solar_day_times`，

@@ -1855,6 +1855,14 @@ node_model)`（默认 `NodeModel::TrueNode`），生成 6 个日月虚点（北�
 `WesternViewModel::auxiliary_points`，只供只读 LAP 语义状态与测试使用，
 不改变页面、盘种或布局；不含真莉莉丝、近地点、其他小行星、相位或
 页面；
+`make_western_reception_view_model` 以默认 `ReceptionOptions{}`（不要求
+成相）调用 `receptions(chart, options)`，生成七古典行星间的有向接纳
+文本（如 `太阳 接纳 金星 十度`）与互惠接纳对文本（如 `太阳 ↔ 金星`）；
+`summary` 如 `夜盘 · 接纳 28 条 · 互惠 4 对`，`receptions_text` 与
+`mutual_text` 分别以 ` · ` 连接；主程序在本命视图初始构建与每次重建后
+写入 `WesternViewModel::receptions`，只供只读 LAP 语义状态与测试使用，
+不改变页面、盘种或布局；不含外行星、交点、上升/中天接纳、评分、入相/
+出相或页面；
 `make_western_planetary_hours_view_model` 以默认 `SolarTimesOptions`
 （日出/日落高度 -0.8333°）先调用 `solar_day_times`，并按日出时刻的
 UT1 民用日期确定星期（未接入时区/DST），再调用
@@ -2253,6 +2261,12 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   `summary`（地方视恒星时/真黄赤交角/纬度）、4 条点文本与 `points_text`；
   地点纬度 90° 返回错误；真实 LAP 读取 `state.auxiliary_points` 与
   `state.auxiliary_points_list`（4 条，首条 `宿命点 白羊 0°00′ 7宫`）；
+- 同一测试以本命盘独立调用 `receptions` 核对古典行星接纳视图：
+  `day_chart`、每条有向接纳文本（接收者、被接收者、尊贵类别）、互惠
+  接纳对文本、`summary`（昼夜/条数）与两个连接字段；负 `opposition_deg`
+  返回错误；真实 LAP 读取 `state.receptions`（`夜盘 · 接纳 28 条 · 互惠
+  4 对`）、`state.receptions_list`（28 条，首条 `太阳 接纳 金星 十度`）与
+  `state.mutual_receptions`（4 对，如 `太阳 ↔ 金星`）；
 - 同一测试以桩 provider 核对太阳出没与 24 行星时视图：独立调用
   `solar_day_times` 与 `planetary_hours`（星期取日出 UT1 日期）核对
   `summary`、24 条逐条文本与 `hours_text`；极区纬度 90° 返回错误；真实

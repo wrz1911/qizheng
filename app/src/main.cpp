@@ -2058,6 +2058,23 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->auxiliary_points
                               ->points_text
                         : std::string{}));
+    add_state("state.receptions", "古典行星接纳",
+              store(views.western != nullptr &&
+                            views.western->receptions
+                        ? views.western->receptions->summary
+                        : std::string{}));
+    add_state("state.receptions_list", "接纳列表",
+              store(views.western != nullptr &&
+                            views.western->receptions
+                        ? views.western->receptions
+                              ->receptions_text
+                        : std::string{}));
+    add_state("state.mutual_receptions", "互惠接纳",
+              store(views.western != nullptr &&
+                            views.western->receptions
+                        ? views.western->receptions
+                              ->mutual_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -3445,6 +3462,16 @@ int main(int argc, char** argv) {
             western_result->auxiliary_points =
                 std::move(*auxiliary_points);
         }
+        const auto receptions =
+            qizheng::app::make_western_reception_view_model(
+                western_result->chart);
+        if (!receptions) {
+            std::fprintf(stderr, "接纳视图失败: %s\n",
+                         receptions.error().c_str());
+        } else {
+            western_result->receptions =
+                std::move(*receptions);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -4170,6 +4197,18 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->auxiliary_points =
                     std::move(*auxiliary_points);
+            }
+            const auto receptions =
+                qizheng::app::
+                    make_western_reception_view_model(
+                        next_western_result->chart);
+            if (!receptions) {
+                std::fprintf(stderr,
+                             "接纳视图失败: %s\n",
+                             receptions.error().c_str());
+            } else {
+                next_western_result->receptions =
+                    std::move(*receptions);
             }
             const auto fixed_stars =
                 qizheng::app::
