@@ -2087,6 +2087,18 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->planetary_hours
                               ->hours_text
                         : std::string{}));
+    add_state("state.lunar_phases", "月相时刻",
+              store(views.western != nullptr &&
+                            views.western->lunar_phases
+                        ? views.western->lunar_phases
+                              ->summary
+                        : std::string{}));
+    add_state("state.lunar_phases_list", "月相时刻列表",
+              store(views.western != nullptr &&
+                            views.western->lunar_phases
+                        ? views.western->lunar_phases
+                              ->phases_text
+                        : std::string{}));
     add_state("state.firdaria", "法达当前周期",
               store(views.firdaria != nullptr
                         ? views.firdaria->summary
@@ -3324,6 +3336,19 @@ int main(int argc, char** argv) {
             western_result->planetary_hours =
                 std::move(*planetary_hours);
         }
+        const auto lunar_phases =
+            qizheng::app::
+                make_western_lunar_phase_view_model(
+                    *ephemeris,
+                    western_result->chart.request.jd_tdb - 15.0,
+                    western_result->chart.request.jd_tdb + 15.0);
+        if (!lunar_phases) {
+            std::fprintf(stderr, "月相视图失败: %s\n",
+                         lunar_phases.error().c_str());
+        } else {
+            western_result->lunar_phases =
+                std::move(*lunar_phases);
+        }
         western_view = std::move(*western_result);
     }
     std::optional<qizheng::app::WesternFirdariaViewModel>
@@ -3875,6 +3900,23 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->planetary_hours =
                     std::move(*planetary_hours);
+            }
+            const auto lunar_phases =
+                qizheng::app::
+                    make_western_lunar_phase_view_model(
+                        *ephemeris,
+                        next_western_result->chart.request
+                                .jd_tdb -
+                            15.0,
+                        next_western_result->chart.request
+                                .jd_tdb +
+                            15.0);
+            if (!lunar_phases) {
+                std::fprintf(stderr, "月相视图失败: %s\n",
+                             lunar_phases.error().c_str());
+            } else {
+                next_western_result->lunar_phases =
+                    std::move(*lunar_phases);
             }
             next_western_view = std::move(*next_western_result);
         } else {

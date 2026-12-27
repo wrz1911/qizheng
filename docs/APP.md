@@ -1747,6 +1747,15 @@ UT1 民用日期确定星期（未接入时区/DST），再调用
 后以本命 TDB 与地点填充 `WesternViewModel::planetary_hours`，只供只读
 LAP 语义状态与测试使用，不改变页面、盘种或布局；不含月相、其他星体
 升落、固定恒星升落/偕日或页面；
+`make_western_lunar_phase_view_model` 以 `lunar_phase_times(provider,
+start_jd_tdb, end_jd_tdb)` 求区间内新月/上弦/满月/下弦，经
+`ut1_jd_from_tdb`/`civil_from_ut1_jd` 转为 UT1 民用时文本；`summary`
+如 `窗口 2025-11-05 23:58:51–2025-12-05 23:58:51 UT1 · 4 条月相时刻`，
+`phases` 如 `下弦 2025-11-12 05:28:09 UT1`、`新月 2025-11-20 06:47:16 UT1`、
+`上弦 2025-11-28 06:58:48 UT1`、`满月 2025-12-04 23:14:05 UT1`；
+主程序在本命视图初始构建与每次重建后以本命时刻前后各 15 天（30 天
+窗口）填充 `WesternViewModel::lunar_phases`，只供只读 LAP 语义状态与
+测试使用，不改变页面、盘种或布局；不含月相照度、食相、月升落或页面；
 `make_western_firdaria_view_model` 以默认 `FirdariaOptions` 调用
 `firdaria_periods` 与 `firdaria_at`，生成目标时刻所在法达主/子周期摘要
 （目标年龄、昼夜、主周期与子周期区间；开启更高层级时追加第三层/第四层）
@@ -2048,6 +2057,11 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   LAP 读取 `state.planetary_hours`（星期四 日主 木星、当前 第19时 夜 水星）
   与 `state.planetary_hours_list`（24 条，首条 `第01时 昼 木星 2025-11-20
   05:42:04–2025-11-20 06:42:40 UT1`）；
+- 同一测试以桩 provider 核对月相时刻视图：本命前后各 15 天的 30 天窗口
+  逐条文本、`phases_text` 与 `summary` 同领域 `lunar_phase_times` 独立
+  拼装一致；`start == end` 返回错误；真实 LAP 读取 `state.lunar_phases`
+  （4 条，窗口 2025-11-05 23:58:51–2025-12-05 23:58:51 UT1）与
+  `state.lunar_phases_list`（下弦/新月/上弦/满月四条）；
 - 同一测试核对法达应用视图：出生时刻（年龄 0）的昼夜/主周期/子周期与
   领域 `firdaria_at` 一致、`summary` 前缀与 `periods` 逐项独立拼装一致
   （9 个主周期）；1 岁目标的年龄/周期与摘要、71 岁目标落在北交点主周期

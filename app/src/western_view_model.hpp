@@ -238,6 +238,18 @@ struct WesternPlanetaryHoursViewModel {
     std::string hours_text;
 };
 
+/// 应用月相时刻语义视图。
+///
+/// `summary` 含 UT1 窗口与条数，如
+/// `窗口 2025-11-05 23:58:51–2025-12-05 23:58:51 UT1 · 4 条月相时刻`；
+/// `phases` 按领域时间/相位顺序保存每条 `下弦 2025-11-12 05:28:09 UT1`
+/// （月相名与 UT1 时刻）；`phases_text` 以 ` · ` 连接。
+struct WesternLunarPhaseViewModel {
+    std::string summary;
+    std::vector<std::string> phases;
+    std::string phases_text;
+};
+
 /// 应用法达语义视图：目标时刻所在的法达主/子周期与主周期表。
 ///
 /// `summary` 形如“目标 0.000 岁 · 昼生 · 主周期 太阳 0.000–10.000 岁 ·
@@ -501,6 +513,8 @@ struct WesternViewModel {
     std::optional<WesternAcgTimingViewModel> acg_timing;
     /// 太阳出没与行星时语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternPlanetaryHoursViewModel> planetary_hours;
+    /// 月相时刻语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternLunarPhaseViewModel> lunar_phases;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -676,6 +690,20 @@ make_western_planetary_hours_view_model(
     double target_jd_tdb,
     const GeoLocation& location,
     const western::SolarTimesOptions& options = {});
+
+/// 由星历 provider 与 TDB 起止时刻构建月相时刻语义视图。
+///
+/// 调用 `lunar_phase_times(provider, start_jd_tdb, end_jd_tdb)`，将每个
+/// 事件的 TDB 时刻经 `ut1_jd_from_tdb`/`civil_from_ut1_jd` 转为 UT1
+/// 民用时文本；窗口长度须为正且不超过 400 天，月相与地点、宫头、黄纬或
+/// 地球定向无关；计算或时间换算失败时返回带 `lunar phase view` 上下文
+/// 的错误。需要 `qizheng_ephemeris`；不修改领域对象、不改变界面视觉或
+/// 既有视图字段；不含月相照度、食相、月升落或页面。
+[[nodiscard]] std::expected<WesternLunarPhaseViewModel, std::string>
+make_western_lunar_phase_view_model(
+    const EphemerisProvider& provider,
+    double start_jd_tdb,
+    double end_jd_tdb);
 
 /// 由已建本命盘与目标时刻构建法达语义视图。
 ///

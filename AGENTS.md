@@ -1613,6 +1613,17 @@ ctest --test-dir build-app --output-on-failure
   `state.planetary_hours_list`；不改变页面、盘种、布局、绘制或截图；
   app 测试覆盖摘要/24 条文本与极区错误；真实 LAP 读取 24 条行星时；见
   [ADR-0336](docs/adr/0336-app-planetary-hours-view-lap-state.md)；
+- 已实现应用月相时刻视图与 LAP 语义状态：新增 `WesternLunarPhaseViewModel`
+  与 `make_western_lunar_phase_view_model(provider, start_jd_tdb,
+  end_jd_tdb)`（`app/src/western_view_model.hpp/.cpp`），调用
+  `lunar_phase_times`，时间经 `ut1_jd_from_tdb`/`civil_from_ut1_jd` 转为
+  UT1 民用时文本，生成 `summary` 与 `phases`/`phases_text`；
+  `WesternViewModel` 追加可选 `lunar_phases`，主程序在本命视图初始与每次
+  重建后以本命时刻前后各 15 天（30 天窗口）填充；LAP 新增只读
+  `state.lunar_phases` 与 `state.lunar_phases_list`；不改变页面、盘种、
+  布局、绘制或截图；app 测试覆盖 30 天窗口逐条/汇总与空区间错误；真实
+  LAP 读取 4 条月相时刻；见
+  [ADR-0337](docs/adr/0337-app-lunar-phase-view-lap-state.md)；
 - 已实现西洋宫制 Sripati：`HouseSystem` 末尾追加 `Sripati`；
   `house_cusps` 复用内部 Porphyry 宫头辅助，再取相邻 Porphyry 宫头沿
   顺行黄道弧的中点作为 Sripati 宫头
@@ -2808,7 +2819,7 @@ ctest --test-dir build-app --output-on-failure
   需新数据/大盘种的恒星环/页面、小行星、ACG 城市/地图/页面与主限其他形式；宫制、相位/容许度、
   交点/莉莉丝/近地点（含真莉莉丝）、七点、独立中点表、中点相位、显式对点独立相位、90°盘/中点树、45°/22.5°折叠盘、法达（含 AB 比例子周期）、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月/等分十二月/十三月、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1..L4（含比例再分与起算规则推导）、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标；应用视图与只读 LAP 语义状态见 ADR-0336）、
-  月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
+  月相时刻（应用视图与只读 LAP 语义状态见 ADR-0337）、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
   古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围、Lilly 容许度与分离/半容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、围困干预、遏制、围攻虐待、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、Parans 纬度带（与经度无关，领域层）、Parans 纬度带地点筛选（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（in-mundo 与 in-zodiaco）与行星至行星 Placidus 比例半日弧（领域层）
   已在领域补齐，
@@ -3038,7 +3049,8 @@ ctest --test-dir build-app --output-on-failure
   `weekday` 由调用方提供，领域层不处理时区/DST/日期线；
 - 月相时刻已有独立领域 API（ADR-0173，位于 `qizheng_core`）：日月视
   黄经差 0°/90°/180°/270° 的新月、上弦、满月、下弦时刻，包含两端、
-  0.25 天采样与二分；尚未接入盘面或 LAP；不含月相照度、食相或民用历
+  0.25 天采样与二分；尚未接入盘面；应用月相时刻视图与只读 LAP 语义
+  状态由 ADR-0337 接入（不改变视觉）；不含月相照度、食相或民用历
   换算；升落见 ADR-0174；
 - 星体升落与中天已有独立领域 API（ADR-0174，位于
   `qizheng_ephemeris`）：太阳、月球与水星至冥王星的升起/落下/上中天/
@@ -3276,6 +3288,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用月相时刻视图与 LAP 语义状态（2026-12-27，已实现）**：
+  缺口第 22 域的月相时刻（领域 API 由 ADR-0173 提供）仍未接入应用或
+  LAP。本轮沿用既有做法只做语义接入：新增 `WesternLunarPhaseViewModel`
+  与 `make_western_lunar_phase_view_model(provider, start_jd_tdb,
+  end_jd_tdb)`，调用 `lunar_phase_times`，时间经 `ut1_jd_from_tdb`/
+  `civil_from_ut1_jd` 转为 UT1 民用时文本；`WesternViewModel` 追加可选
+  `lunar_phases`，`main.cpp` 在本命视图初始与每次重建后以本命时刻前后
+  各 15 天（30 天窗口）填充；LAP 新增只读 `state.lunar_phases` 与
+  `state.lunar_phases_list`；不改页面、盘种或布局。验证：app 测试以桩
+  provider 核对 30 天窗口逐条文本/`phases_text`/`summary` 与领域
+  `lunar_phase_times` 独立拼装一致、空区间错误；真实 LAP 读取
+  `state.lunar_phases`（`窗口 2025-11-05 23:58:51–2025-12-05 23:58:51 UT1 · 4 条月相时刻`）
+  与 `state.lunar_phases_list`（`下弦 2025-11-12 05:28:09 UT1 · 新月
+  2025-11-20 06:47:16 UT1 · 上弦 2025-11-28 06:58:48 UT1 · 满月
+  2025-12-04 23:14:05 UT1`）。见
+  [ADR-0337](docs/adr/0337-app-lunar-phase-view-lap-state.md)。
 - **应用太阳出没与 24 行星时视图及 LAP 语义状态（2026-12-27，已实现）**：
   缺口第 22 域“行星时/升落”的太阳出没与 24 行星时（领域 API 由
   ADR-0172 提供）仍未接入应用或 LAP。本轮沿用既有做法只做语义接入：

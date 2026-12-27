@@ -2604,4 +2604,65 @@ make_western_planetary_hours_view_model(
     return view;
 }
 
+std::expected<WesternLunarPhaseViewModel, std::string>
+make_western_lunar_phase_view_model(
+    const EphemerisProvider& provider,
+    double start_jd_tdb,
+    double end_jd_tdb) {
+    const auto events = western::lunar_phase_times(
+        provider, start_jd_tdb, end_jd_tdb);
+    if (!events) {
+        return std::unexpected(
+            "lunar phase view: " + events.error());
+    }
+    const auto time_text =
+        [](double jd_tdb)
+        -> std::expected<std::string, std::string> {
+        const auto ut1 = ut1_jd_from_tdb(jd_tdb);
+        if (!ut1) {
+            return std::unexpected(ut1.error());
+        }
+        const auto civil = civil_from_ut1_jd(*ut1);
+        if (!civil) {
+            return std::unexpected(civil.error());
+        }
+        return format_civil_time(*civil);
+    };
+    const auto start_text = time_text(start_jd_tdb);
+    if (!start_text) {
+        return std::unexpected(
+            "lunar phase view: " + start_text.error());
+    }
+    const auto end_text = time_text(end_jd_tdb);
+    if (!end_text) {
+        return std::unexpected(
+            "lunar phase view: " + end_text.error());
+    }
+    WesternLunarPhaseViewModel view;
+    view.summary =
+        "窗口 " + *start_text + "–" + *end_text +
+        " UT1 · " + std::to_string(events->size()) +
+        " 条月相时刻";
+    view.phases.reserve(events->size());
+    for (const auto& event : *events) {
+        const auto time = time_text(event.jd_tdb);
+        if (!time) {
+            return std::unexpected(
+                "lunar phase view: " + time.error());
+        }
+        std::string text{
+            western::lunar_phase_name(event.kind)};
+        text += " " + *time + " UT1";
+        view.phases.push_back(std::move(text));
+    }
+    for (std::size_t index = 0;
+         index < view.phases.size(); ++index) {
+        if (index != 0) {
+            view.phases_text += " · ";
+        }
+        view.phases_text += view.phases[index];
+    }
+    return view;
+}
+
 }  // namespace qizheng::app

@@ -257,6 +257,8 @@ host 的 grant 提供：
 | `state.acg_timing_windows` | ACG 时间窗列表（`星体 角型 精确 UT1 时刻 窗口 UT1 起–止 UT1`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.planetary_hours` | 太阳出没与行星时摘要（地点、日出/日落/下一次日出/上中天 UT1、星期与日主、当前行星时）；视图不可用时为空 |
 | `state.planetary_hours_list` | 24 行星时（`第01时 昼 木星 …–… UT1`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.lunar_phases` | 月相时刻摘要（`窗口 UT1 起–止 UT1 · N 条月相时刻`）；视图不可用时为空 |
+| `state.lunar_phases_list` | 月相时刻列表（`新月/上弦/满月/下弦 UT1 时刻`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.firdaria` | 法达当前周期（目标年龄、昼夜、主周期与子周期区间；更高层级时追加第三层/第四层）；视图不可用时为空 |
 | `state.firdaria_periods` | 法达主周期表（9 个主周期“统治者 起–止 岁”，以 ` · ` 连接）；视图不可用时为空 |
 | `state.profection` | 小限当前年度/月度/日度/时度摘要（目标年龄与四层“第N宫 星座 守护星”）；视图不可用时为空 |
@@ -449,6 +451,16 @@ end_jd_tdb)`；应用以本命时刻前后各 0.5 天（1 天窗口）计算；�
 `state.planetary_hours_list` 为 24 条（首条 `第01时 昼 木星 2025-11-20
 05:42:04–2025-11-20 06:42:40 UT1`），以 ` · ` 连接。只读；本命视图
 缺失或计算失败时为空；不改变页面、盘种或视觉。
+
+`state.lunar_phases` 对应应用月相时刻语义视图：以本命时刻前后各 15 天
+（30 天窗口）调用 `lunar_phase_times(provider, start_jd_tdb,
+end_jd_tdb)`，时间经 `ut1_jd_from_tdb`/`civil_from_ut1_jd` 转为 UT1
+民用时文本。摘要如
+`窗口 2025-11-05 23:58:51–2025-12-05 23:58:51 UT1 · 4 条月相时刻`；
+`state.lunar_phases_list` 为 4 条（`下弦 2025-11-12 05:28:09 UT1 · 新月
+2025-11-20 06:47:16 UT1 · 上弦 2025-11-28 06:58:48 UT1 · 满月 2025-12-04
+23:14:05 UT1`）。只读；本命视图缺失或计算失败时为空；不改变页面、盘种
+或视觉。
 
 `state.firdaria` 对应应用法达语义视图，由默认 `FirdariaOptions`
 （`max_level=2`、含节点、Equal、1 轮）调用 `firdaria_periods` 与

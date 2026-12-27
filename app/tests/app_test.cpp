@@ -2456,6 +2456,87 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const double start = chart.request.jd_tdb - 15.0;
+        const double end = chart.request.jd_tdb + 15.0;
+        const auto domain =
+            qizheng::western::lunar_phase_times(
+                provider, start, end);
+        const auto view =
+            qizheng::app::
+                make_western_lunar_phase_view_model(
+                    provider, start, end);
+        if (!domain || !view || domain->empty() ||
+            view->phases.size() != domain->size()) {
+            std::fprintf(
+                stderr, "lunar phase view: %s\n",
+                !view
+                    ? view.error().c_str()
+                    : (!domain
+                           ? domain.error().c_str()
+                           : "phase count mismatch"));
+            ++failures;
+        } else {
+            const auto time_text = [](double jd) {
+                const auto ut1 =
+                    qizheng::ut1_jd_from_tdb(jd);
+                if (!ut1) {
+                    return std::string{};
+                }
+                const auto civil =
+                    qizheng::civil_from_ut1_jd(*ut1);
+                if (!civil) {
+                    return std::string{};
+                }
+                return qizheng::app::format_civil_time(
+                    *civil);
+            };
+            const std::string expected_summary =
+                "窗口 " + time_text(start) + "–" +
+                time_text(end) + " UT1 · " +
+                std::to_string(domain->size()) +
+                " 条月相时刻";
+            if (view->summary != expected_summary) {
+                std::puts("lunar phase summary mismatch");
+                ++failures;
+            }
+            std::string expected_phases;
+            for (std::size_t index = 0;
+                 index < domain->size(); ++index) {
+                const auto& event = (*domain)[index];
+                const std::string expected =
+                    std::string{qizheng::western::
+                                    lunar_phase_name(
+                                        event.kind)} +
+                    " " + time_text(event.jd_tdb) +
+                    " UT1";
+                if (view->phases[index] != expected) {
+                    std::fprintf(
+                        stderr,
+                        "lunar phase text mismatch %zu\n",
+                        index);
+                    ++failures;
+                }
+                if (index != 0) {
+                    expected_phases += " · ";
+                }
+                expected_phases += expected;
+            }
+            if (view->phases_text != expected_phases) {
+                std::puts(
+                    "lunar phases join mismatch");
+                ++failures;
+            }
+        }
+        if (qizheng::app::
+                make_western_lunar_phase_view_model(
+                    provider, start, start)) {
+            std::puts(
+                "lunar phase view accepted empty range");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);
