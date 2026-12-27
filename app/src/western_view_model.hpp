@@ -8,6 +8,7 @@
 #include <utility>
 #include <vector>
 
+#include "qizheng/davison.hpp"
 #include "qizheng/ephemeris.hpp"
 #include "qizheng/map_projection.hpp"
 #include "qizheng/western.hpp"
@@ -1308,6 +1309,8 @@ struct WesternViewModel {
     std::vector<WesternProgressedLine> progression_lines;
     /// 组合盘的第一盘/第二盘时间与地点信息；进入其他盘种时为空。
     std::vector<WesternRow> composite_rows;
+    /// 戴维森盘的第一盘/第二盘时间、地点与中点说明；进入其他盘种时为空。
+    std::vector<WesternRow> davison_rows;
     /// 组合盘是否采用参考地点宫头法；进入其他盘种为 false。
     bool composite_reference_place = false;
     /// 参考地点文本（如“22.32°,114.17°”）；中点宫头法为空。
@@ -2791,6 +2794,23 @@ make_western_composite_view_model(
     const western::ChartRequest& base_request,
     const western::ChartRequest& partner_request,
     const western::CompositeOptions& options = {});
+
+/// 由两张本命盘请求构建戴维森时空盘视图模型。
+///
+/// 取两侧请求的显式 `jd_ut1` 与 `location` 作为 `DavisonBirth`，调用
+/// `build_davison_chart`（时间取 UT1 算术平均、纬度算术平均、经度较短
+/// 弧平均；再按 `options.chart_options` 重建真实中点星盘），并以戴维森盘
+/// 自身 `request` 复用本命盘视图的排版字段（十曜、宫头、相位、四角等）；
+/// `title` 为“戴维森盘”、`subtitle` 标注“戴维森时空盘”与宫制、
+/// `davison_rows` 列出两盘 UT1 民用时、地点与中点说明；计算失败时返回
+/// 带 `davison` 上下文的错误。不调用除 `build_davison_chart` 外的领域
+/// 路径；不修改 `Chart`、既有组合盘/关系盘或页面。
+[[nodiscard]] std::expected<WesternViewModel, std::string>
+make_western_davison_view_model(
+    const EphemerisProvider& provider,
+    const western::ChartRequest& base_request,
+    const western::ChartRequest& partner_request,
+    const western::DavisonOptions& options = {});
 
 /// 由两张本命盘请求构建关系盘（合盘）视图模型。
 ///

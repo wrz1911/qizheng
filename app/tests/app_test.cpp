@@ -11376,6 +11376,98 @@ int main() {
         }
     }
     {
+        const auto& base =
+            western_view->chart.request;
+        auto partner = base;
+        partner.jd_tdb += 10.0;
+        partner.jd_ut1 += 10.0;
+        partner.jd_tt += 10.0;
+        partner.location.latitude_deg = 10.0;
+        partner.location.longitude_deg = 20.0;
+        const auto davison =
+            qizheng::western::build_davison_chart(
+                provider,
+                qizheng::western::DavisonBirth{
+                    base.jd_ut1, base.location},
+                qizheng::western::DavisonBirth{
+                    partner.jd_ut1, partner.location});
+        const auto view =
+            qizheng::app::
+                make_western_davison_view_model(
+                    provider, base, partner);
+        if (!davison || !view) {
+            std::fprintf(
+                stderr,
+                "davison view: %s\n",
+                !view ? view.error().c_str()
+                      : davison.error().c_str());
+            ++failures;
+        } else {
+            if (view->title != "戴维森盘" ||
+                view->subtitle.rfind(
+                    "戴维森时空盘 · ", 0) != 0) {
+                std::puts(
+                    "davison title/subtitle mismatch");
+                ++failures;
+            }
+            if (view->davison_rows.size() != 5) {
+                std::puts(
+                    "davison rows count mismatch");
+                ++failures;
+            } else {
+                const std::array<std::string, 4>
+                    labels{"第一盘", "第二盘",
+                           "地点一", "地点二"};
+                for (std::size_t index = 0;
+                     index < labels.size(); ++index) {
+                    if (view->davison_rows[index].label !=
+                        labels[index]) {
+                        std::puts(
+                            "davison row label mismatch");
+                        ++failures;
+                    }
+                }
+                if (view->davison_rows[0].value.rfind(
+                        "UT1 ", 0) != 0 ||
+                    view->davison_rows[1].value.rfind(
+                        "UT1 ", 0) != 0 ||
+                    view->davison_rows[4].value !=
+                        "UT1 时间中点 · 经纬度中点") {
+                    std::puts(
+                        "davison row value mismatch");
+                    ++failures;
+                }
+            }
+            if (view->chart.request.jd_tdb !=
+                    davison->request.jd_tdb ||
+                view->chart.request.jd_ut1 !=
+                    davison->request.jd_ut1 ||
+                view->chart.request.location.latitude_deg !=
+                    davison->request.location.latitude_deg ||
+                view->chart.request.location.longitude_deg !=
+                    davison->request.location.longitude_deg) {
+                std::puts(
+                    "davison request mismatch");
+                ++failures;
+            }
+            if (view->chart.bodies[0].ecliptic.longitude_deg !=
+                davison->bodies[0].ecliptic.longitude_deg) {
+                std::puts(
+                    "davison body mismatch");
+                ++failures;
+            }
+        }
+        auto bad_partner = partner;
+        bad_partner.jd_ut1 = std::nan("");
+        if (qizheng::app::
+                make_western_davison_view_model(
+                    provider, base, bad_partner)) {
+            std::puts(
+                "davison view accepted non-finite UT1");
+            ++failures;
+        }
+    }
+    {
         const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
         const qizheng::app::PageViewport viewport =
             qizheng::app::fit_page_viewport(area.width, area.height);

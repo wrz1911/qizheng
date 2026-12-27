@@ -929,6 +929,81 @@ make_western_solar_arc_view_model(
 }
 
 std::expected<WesternViewModel, std::string>
+make_western_davison_view_model(
+    const EphemerisProvider& provider,
+    const western::ChartRequest& base_request,
+    const western::ChartRequest& partner_request,
+    const western::DavisonOptions& options) {
+    const auto davison =
+        western::build_davison_chart(
+            provider,
+            western::DavisonBirth{
+                base_request.jd_ut1,
+                base_request.location},
+            western::DavisonBirth{
+                partner_request.jd_ut1,
+                partner_request.location},
+            options);
+    if (!davison) {
+        return std::unexpected(
+            "davison: " + davison.error());
+    }
+    auto view =
+        make_western_view_model(provider, davison->request);
+    if (!view) {
+        return std::unexpected(
+            "davison view: " + view.error());
+    }
+    const auto base_civil =
+        qizheng::civil_from_ut1_jd(base_request.jd_ut1);
+    const auto partner_civil =
+        qizheng::civil_from_ut1_jd(
+            partner_request.jd_ut1);
+    if (!base_civil || !partner_civil) {
+        return std::unexpected(
+            "davison civil time conversion failed");
+    }
+    view->title = "戴维森盘";
+    view->subtitle =
+        "戴维森时空盘 · " + view->house_system;
+    view->location_subtitle =
+        "第一盘 " +
+        fixed(base_request.location.latitude_deg, 2) +
+        "°," +
+        fixed(base_request.location.longitude_deg, 2) +
+        "° · 第二盘 " +
+        fixed(partner_request.location.latitude_deg, 2) +
+        "°," +
+        fixed(partner_request.location.longitude_deg, 2) +
+        "°";
+    view->footer =
+        "第一盘 TDB " + fixed(base_request.jd_tdb, 3) +
+        " · UT1 " + fixed(base_request.jd_ut1, 3) +
+        " · 第二盘 TDB " + fixed(partner_request.jd_tdb, 3) +
+        " · UT1 " + fixed(partner_request.jd_ut1, 3);
+    view->davison_rows = {
+        WesternRow{"第一盘",
+                   "UT1 " + format_civil_time(*base_civil)},
+        WesternRow{"第二盘",
+                   "UT1 " + format_civil_time(*partner_civil)},
+        WesternRow{"地点一",
+                   latitude_text(
+                       base_request.location.latitude_deg) +
+                       " · " +
+                       longitude_text(
+                           base_request.location.longitude_deg)},
+        WesternRow{"地点二",
+                   latitude_text(
+                       partner_request.location.latitude_deg) +
+                       " · " +
+                       longitude_text(
+                           partner_request.location.longitude_deg)},
+        WesternRow{"说明", "UT1 时间中点 · 经纬度中点"},
+    };
+    return view;
+}
+
+std::expected<WesternViewModel, std::string>
 make_western_composite_view_model(
     const EphemerisProvider& provider,
     const western::ChartRequest& base_request,

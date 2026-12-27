@@ -3101,6 +3101,24 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
         };
     add_state("state.composite", "组合信息",
               store(composite_info(views.western_composite)));
+    const auto davison_info =
+        [](const qizheng::app::WesternViewModel* view) {
+            std::string text;
+            if (view == nullptr) {
+                return text;
+            }
+            for (const auto& row : view->davison_rows) {
+                if (!text.empty()) {
+                    text += " · ";
+                }
+                text += row.label;
+                text += " ";
+                text += row.value;
+            }
+            return text;
+        };
+    add_state("state.davison", "戴维森信息",
+              store(davison_info(views.western_davison)));
     const auto relationship_info =
         [](const qizheng::app::WesternViewModel* view) {
             std::string text;
@@ -5302,6 +5320,25 @@ int main(int argc, char** argv) {
             build_composite_options(
                 composite_settings,
                 western_request.options.house_system));
+    const auto build_davison_view =
+        [&](const qizheng::western::ChartRequest& base_chart,
+            const qizheng::western::ChartRequest& partner_chart,
+            const std::string& prefix)
+        -> std::optional<qizheng::app::WesternViewModel> {
+        auto result =
+            qizheng::app::make_western_davison_view_model(
+                *ephemeris, base_chart, partner_chart);
+        if (!result) {
+            std::fprintf(stderr, "戴维森盘排盘失败: %s\n",
+                         result.error().c_str());
+            return std::nullopt;
+        }
+        result->footer = prefix + result->footer;
+        return std::move(*result);
+    };
+    std::optional<qizheng::app::WesternViewModel>
+        western_davison_view = build_davison_view(
+            western_request, partner_request, footer_prefix);
     qizheng::app::RelationshipFilter relationship_filter;
     const auto build_relationship_view =
         [&](const qizheng::western::ChartRequest& base_chart,
@@ -5393,6 +5430,7 @@ int main(int argc, char** argv) {
         western_progression_view ? &*western_progression_view : nullptr,
         western_tertiary_view ? &*western_tertiary_view : nullptr,
         western_composite_view ? &*western_composite_view : nullptr,
+        western_davison_view ? &*western_davison_view : nullptr,
         western_relationship_view ? &*western_relationship_view : nullptr,
         western_solar_arc_view ? &*western_solar_arc_view : nullptr,
         western_comparison_view ? &*western_comparison_view : nullptr,
@@ -6741,6 +6779,10 @@ int main(int argc, char** argv) {
                     composite_settings,
                     next_western.options.house_system));
         std::optional<qizheng::app::WesternViewModel>
+            next_davison_view = build_davison_view(
+                next_western, next_partner_western,
+                next_footer_prefix);
+        std::optional<qizheng::app::WesternViewModel>
             next_relationship_view = build_relationship_view(
                 next_western, next_partner_western,
                 next_footer_prefix);
@@ -6773,6 +6815,7 @@ int main(int argc, char** argv) {
         western_progression_view = std::move(next_progression_view);
         western_tertiary_view = std::move(next_tertiary_view);
         western_composite_view = std::move(next_composite_view);
+        western_davison_view = std::move(next_davison_view);
         western_relationship_view = std::move(next_relationship_view);
         western_solar_arc_view = std::move(next_solar_arc_view);
         western_comparison_view = std::move(next_comparison_view);
@@ -6845,6 +6888,10 @@ int main(int argc, char** argv) {
         shell_views.western_composite =
             western_composite_view
                 ? &*western_composite_view
+                : nullptr;
+        shell_views.western_davison =
+            western_davison_view
+                ? &*western_davison_view
                 : nullptr;
         shell_views.western_relationship =
             western_relationship_view
@@ -6930,6 +6977,8 @@ int main(int argc, char** argv) {
             build_composite_options(
                 composite_settings,
                 western_request.options.house_system));
+        auto next_davison = build_davison_view(
+            western_request, next_partner_request, footer_prefix);
         auto next_relationship = build_relationship_view(
             western_request, next_partner_request, footer_prefix);
         auto next_comparison = build_comparison_view(
@@ -6942,10 +6991,13 @@ int main(int argc, char** argv) {
             composite_settings, western_request.location,
             partner_request.location, composite_input_current);
         western_composite_view = std::move(next_composite);
+        western_davison_view = std::move(next_davison);
         western_relationship_view = std::move(next_relationship);
         western_comparison_view = std::move(next_comparison);
         shell_views.western_composite =
             western_composite_view ? &*western_composite_view : nullptr;
+        shell_views.western_davison =
+            western_davison_view ? &*western_davison_view : nullptr;
         shell_views.western_relationship =
             western_relationship_view
                 ? &*western_relationship_view
@@ -6976,6 +7028,8 @@ int main(int argc, char** argv) {
             build_composite_options(
                 composite_settings,
                 western_request.options.house_system));
+        auto next_davison = build_davison_view(
+            western_request, next_partner_request, footer_prefix);
         auto next_relationship = build_relationship_view(
             western_request, next_partner_request, footer_prefix);
         auto next_comparison = build_comparison_view(
@@ -6988,10 +7042,13 @@ int main(int argc, char** argv) {
             composite_settings, western_request.location,
             partner_request.location, composite_input_current);
         western_composite_view = std::move(next_composite);
+        western_davison_view = std::move(next_davison);
         western_relationship_view = std::move(next_relationship);
         western_comparison_view = std::move(next_comparison);
         shell_views.western_composite =
             western_composite_view ? &*western_composite_view : nullptr;
+        shell_views.western_davison =
+            western_davison_view ? &*western_davison_view : nullptr;
         shell_views.western_relationship =
             western_relationship_view
                 ? &*western_relationship_view

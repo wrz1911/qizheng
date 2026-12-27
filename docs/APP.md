@@ -2443,6 +2443,16 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
 `make_western_relationship_view_model` 调用
 `western::build_relationship_chart`，把第二盘十曜写入外圈行与互落宫位表，
 并生成跨盘相位表/连线与两盘信息行。
+`make_western_davison_view_model(provider, base_request, partner_request,
+options)` 取双方请求的显式 `jd_ut1` 与地点构造 `DavisonBirth`，调用
+`build_davison_chart`（时间 UT1 中点、纬度算术平均、经度较短弧平均），
+再以戴维森盘自身 `request` 复用 `make_western_view_model` 的盘面字段；
+`title` 为 `戴维森盘`、`subtitle` 为 `戴维森时空盘 · <宫制>`，
+`davison_rows` 固定五行（两盘 UT1 民用时、地点一/地点二与 `说明 UT1
+时间中点 · 经纬度中点`）；主程序在初始、输入重建、第二盘面板提交与清除
+JD 覆盖等路径重建 `WesternViewModel` 并登记 `ShellViews::western_davison`，
+只供只读 LAP 语义状态 `state.davison` 与测试使用，不改变页面、盘种或
+布局；不含马盘、戴维森推运/返照变体或页面；
 `build_scene()` 只返回一个填满窗口的 `qizheng.shell` 叶子；
 `register_shell_leaf` 注册该叶子，`draw_shell_page` 绘制顶部菜单栏、
 菜单与时间/地点面板，再按 `ShellState::kind` 调用 `draw_qizheng_page` 或
@@ -3141,6 +3151,12 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   跨盘相位表/连线条数、页脚两盘 TDB、第二盘上升/中天与十二宫宫头文本
   与第二盘视图一致、第二盘宫头数值黄经与第二盘 `Chart` 逐项相等，以及
   第二盘纬度非法时失败；
+- 同一测试用桩 provider 核对戴维森时空盘视图：以带 10 天与 10°/20° 差异
+  的第二盘请求独立调用 `build_davison_chart`，比较标题/副标题、五行信息
+  （两盘 UT1、两盘地点与说明）、`chart.request` 的 TDB/UT1/地点、太阳
+  黄经与戴维森盘一致；第二盘 UT1 为 NaN 返回错误；真实 LAP 读取
+  `state.davison`（初始两盘相同；通过第二盘面板改为第二盘 UT1 2025-12-01
+  12:00:00、北纬 10.0000°、东经 20.0000° 后更新）；
 - 同一测试核对关系盘相位筛选：默认标签为空；`合冲刑`、`六合拱`、`日`、
   `合冲刑 · 月` 四种筛选的标签、相位表/连线条数与直接领域结果一致，
   互落宫位表、第二盘升中与两盘宫头不变；shell 测试核对打开面板时的

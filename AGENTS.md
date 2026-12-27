@@ -673,7 +673,8 @@ ctest --test-dir build-app --output-on-failure
   按 `DavisonOptions::chart_options` 调用 `build_chart` 重建真实中点
   星盘；仅用双方 UT1 与地点，不读取各自 TDB/TT 或 `ChartOptions`；
   非法 UT1/地点、时间反算失败、provider 失败或极区宫制排盘失败返回错误；
-  不修改 `Chart`、组合盘、关系盘、盘种、界面或 LAP；见
+  不修改 `Chart`、组合盘、关系盘、盘种、界面或 LAP；应用戴维森时空盘视图
+  与只读 LAP 语义状态由 ADR-0400 接入（不改变视觉）；见
   [ADR-0177](docs/adr/0177-western-davison-chart.md)；
 - 已实现西洋马盘（Marks chart）领域：新增
   `build_marks_chart(provider, natal, relationship, options)`；只取一方
@@ -2223,6 +2224,18 @@ ctest --test-dir build-app --output-on-failure
   绘制或截图；app 测试覆盖逐条/摘要文本、22.5°盘、非法盘种、负容许度
   与上升黄经 NaN 错误；真实 LAP 读取 19 锚点、7 接触、135 图像；见
   [ADR-0399](docs/adr/0399-app-extended-folded-dial-view-lap-state.md)；
+- 已实现应用戴维森时空盘视图及 LAP 语义状态：`WesternViewModel` 新增
+  `davison_rows`，新增
+  `make_western_davison_view_model(provider, base_request,
+  partner_request, options = {})`，取双方请求显式 UT1 与地点调用
+  `build_davison_chart`，再以戴维森盘自身请求复用本命盘视图字段；
+  `ShellViews` 追加 `western_davison`，主程序在初始、输入重建、第二盘
+  面板提交与清除 JD 覆盖等路径重建；LAP 新增只读 `state.davison`；
+  不改变页面、盘种、布局、绘制或截图；app 测试核对标题/五行/请求与太阳
+  黄经、第二盘 UT1 NaN 错误；真实 LAP 初始两盘相同、第二盘面板改为
+  2025-12-01 12:00:00 与北纬 10°/东经 20° 后 `state.davison` 更新；
+  见
+  [ADR-0400](docs/adr/0400-app-davison-chart-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3662,7 +3675,7 @@ ctest --test-dir build-app --output-on-failure
   交点/莉莉丝/近地点（含真莉莉丝）、七点、独立中点表（应用中点表视图与只读 LAP 语义状态见 ADR-0390）、中点相位（应用中点相位视图与只读 LAP 语义状态见 ADR-0391）、显式对点独立相位、90°盘/中点树（应用 90°盘与中点树视图与只读 LAP 语义状态见 ADR-0396）、45°/22.5°折叠盘（应用 45°/22.5°折叠盘视图与只读 LAP 语义状态见 ADR-0397）、法达（含 AB 比例子周期）、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月/等分十二月/十三月、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1..L4（含比例再分与起算规则推导）、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标；应用视图与只读 LAP 语义状态见 ADR-0336）、
   月相时刻（应用视图与只读 LAP 语义状态见 ADR-0337）、星体升落与中天（星历目标；应用视图与只读 LAP 语义状态见 ADR-0338）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层；应用视图与只读 LAP 语义状态见 ADR-0388、ADR-0389）、
-  重置盘（领域层）、戴维森时空盘与马盘（领域层）、
+  重置盘（领域层）、戴维森时空盘（应用视图与只读 LAP 语义状态见 ADR-0400）与马盘（领域层）、
   古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围、Lilly 容许度与分离/半容许度变体）、喜乐宫与昼夜宗派（应用行星喜乐宫视图与只读 LAP 语义状态见 ADR-0355）、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、围困干预、遏制、围攻虐待、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、Parans 纬度带（与经度无关，领域层）、Parans 纬度带地点筛选（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（in-mundo 与 in-zodiaco）与行星至行星 Placidus 比例半日弧（领域层）
   已在领域补齐，
   输入时区/城市库仍
@@ -3923,8 +3936,9 @@ ctest --test-dir build-app --output-on-failure
   返照页面或解释文本；
 - 戴维森时空盘已有独立领域 API（ADR-0177，位于
   `qizheng_ephemeris`）：双方显式 UT1 时间中点、纬度算术平均与经度较短
-  弧中点重建真实星盘；尚未接入盘面、输入面板或 LAP；不含大圆中点、校正
-  中天、戴维森推运/流年/返照变体或解释文本；
+  弧中点重建真实星盘；应用戴维森时空盘视图与只读 LAP 语义状态已由
+  ADR-0400 接入（不改变视觉）；尚未接入盘面或输入面板；不含大圆中点、
+  校正中天、戴维森推运/流年/返照变体或解释文本；
 - 马盘已有独立领域 API（ADR-0181，位于 `qizheng_ephemeris`）：由一方
   本命与戴维森关系盘的请求 UT1/地点再做一次戴维森中点，两方各得一张；
   尚未接入盘面、输入面板或 LAP；不含两方一次返回两张马盘的高级封装、
@@ -4199,6 +4213,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用戴维森时空盘视图及 LAP 语义状态（2026-12-28，已实现）**：缺口
+  第 10 域“组合盘/时空盘/马盘”已有戴维森时空盘领域 API（ADR-0177）而
+  未接入应用视图或 LAP。本轮沿用组合盘视图做法：`WesternViewModel` 新增
+  `davison_rows`，新增
+  `make_western_davison_view_model(provider, base_request,
+  partner_request, options = {})`，取双方请求显式 UT1 与地点构造
+  `DavisonBirth` 调用 `build_davison_chart`，再以戴维森盘自身请求复用
+  `make_western_view_model` 的盘面字段；`title` 为 `戴维森盘`、`subtitle`
+  为 `戴维森时空盘 · <宫制>`，五行信息为两盘 UT1、地点一/地点二与
+  `说明 UT1 时间中点 · 经纬度中点`；`ShellViews` 追加 `western_davison`，
+  `main.cpp` 在初始、输入重建、第二盘面板提交与清除 JD 覆盖等路径重建；
+  LAP 新增只读 `state.davison`；不改页面、盘种或布局。验证：app 测试以
+  带 10 天与 10°/20° 差异的第二盘请求独立调用 `build_davison_chart`，
+  核对标题/副标题、五行信息、`chart.request` 的 TDB/UT1/地点与太阳黄经，
+  第二盘 UT1 NaN 返回错误；真实 LAP 初始 `state.davison` 两盘 UT1
+  2025-11-21 00:00:00、地点 0°/0°；通过第二盘面板改为第二盘 UT1
+  2025-12-01 12:00:00、北纬 10.0000°、东经 20.0000° 后更新；启动到读取
+  约 7.92 秒。见
+  [ADR-0400](docs/adr/0400-app-davison-chart-view-lap-state.md)。
 - **应用扩展 45°/22.5°折叠盘视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口第 21 域“中点”已有扩展 45°/22.5°折叠盘领域 API（ADR-0248）而未接入
   应用视图或 LAP。本轮沿用只读语义接入做法：新增
