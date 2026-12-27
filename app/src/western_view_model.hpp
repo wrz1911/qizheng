@@ -99,8 +99,9 @@ struct WesternPrimaryDirectionRow {
 /// 本命盘主限方向族的语义汇总。
 ///
 /// `rows` 按固定顺序给出角度、星对、黄道平行、宫头、联合、世界、
-/// 赫尔墨斯点、辅助点、月虚点（真交点）、恒星、中点与扩展中点十二条
-/// 方向族的条数与直接弧范围；`angle_directions` 另存四角方向逐条文本。
+/// 世界反平行、赫尔墨斯点、辅助点、月虚点（真交点）、恒星、中点与扩展
+/// 中点十三条方向族的条数与直接弧范围；`angle_directions` 另存四角
+/// 方向逐条文本。
 struct WesternPrimaryDirectionsViewModel {
     std::vector<WesternPrimaryDirectionRow> rows;
     std::string angle_directions;
@@ -1743,12 +1744,13 @@ make_western_view_model(const EphemerisProvider& provider,
 
 /// 由已建本命盘与星历 provider 构建主限方向汇总视图模型。
 ///
-/// 以默认 `PrimaryDirectionOptions` 依次调用十二个主限方向 API：
+/// 以默认 `PrimaryDirectionOptions` 依次调用十三个主限方向 API：
 /// `primary_directions`、`primary_directions_between_bodies`、
 /// `primary_directions_zodiacal_parallels`、
 /// `primary_directions_to_house_cusps`、
 /// `primary_directions_rapt_parallels`、
 /// `primary_directions_mundane_parallels`、
+/// `primary_directions_mundane_contra_parallels`、
 /// `primary_directions_to_hermetic_lots`、
 /// `primary_directions_to_auxiliary_points`、
 /// `primary_directions_to_lunar_points`（应用在此显式选择

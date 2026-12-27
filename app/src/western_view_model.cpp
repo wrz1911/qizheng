@@ -1808,6 +1808,17 @@ make_western_primary_directions_view_model(
     }
     view.rows.push_back(
         WesternPrimaryDirectionRow{"世界", row_value(*mundane)});
+    const auto mundane_contra =
+        western::primary_directions_mundane_contra_parallels(
+            chart, options);
+    if (!mundane_contra) {
+        return std::unexpected(
+            "primary directions mundane contra parallels: " +
+            mundane_contra.error());
+    }
+    view.rows.push_back(
+        WesternPrimaryDirectionRow{"世界反平行",
+                                   row_value(*mundane_contra)});
     const auto lots =
         western::primary_directions_to_hermetic_lots(
             chart, options);

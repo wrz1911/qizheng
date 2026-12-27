@@ -220,7 +220,17 @@ ctest --test-dir build-app --output-on-failure
   原点太阳 `barycentric_state` 供恒星视位置使用，并核对 12 条族、固定
   条数、黄道平行/恒星/扩展中点条数同领域、四角文本与上升非有限报错；见
   [ADR-0319](docs/adr/0319-app-primary-direction-summary-lap-state.md)
-  （扩展中点后由 ADR-0327 追加，共 12 族）；
+  （扩展中点后由 ADR-0327 追加；世界反平行后由 ADR-0416 追加，共 13 族）；
+- 已实现应用主限方向汇总加入世界反平行（第 13 族）：在
+  `make_western_primary_directions_view_model` 的“世界”之后插入调用
+  `primary_directions_mundane_contra_parallels(chart, options)`，压入
+  “世界反平行”行，复用 `row_value` 汇总条数与直接弧范围（固定 90 条）；
+  `rows` 固定 13 行，既有 12 族顺序/文本与四角/`state.primary_angle_directions`
+  不变；`state.primary_directions` 含第 13 族；不新增 LAP 键，不改页面、
+  盘种、布局、绘制或截图；app 测试核对 13 条标签、固定条数、世界反平行
+  同领域、四角文本与上升非有限报错；真实 LAP 13 族（世界反平行 90 条 ·
+  直接弧 0.736°–353.510°）；见
+  [ADR-0416](docs/adr/0416-app-primary-direction-summary-mundane-contra-parallels.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -3993,7 +4003,8 @@ ctest --test-dir build-app --output-on-failure
   锚点 171 对 × direct/opposite，方向点黄纬 0、固定 3420 条、正逆弧，
   继承扩展中点表前提）；不读取宫头（十二宫头 API 除外）、
   上升/中天、速度、相位与 GMST，不调用星历、不修改 `Chart`；应用主限
-  方向汇总与只读 LAP 语义状态由 ADR-0319 接入（不改变视觉），主限页面
+  方向汇总与只读 LAP 语义状态由 ADR-0319 接入（不改变视觉；扩展中点后
+  由 ADR-0327 追加、世界反平行后由 ADR-0416 追加，共 13 族），主限页面
   未接入；不含 Regiomontanus 极球法或其他半日弧体系、其他方向点
   （其他阿拉伯点等）；
 - 西洋交点、莉莉丝与近地点虚点领域已有独立 API（ADR-0158、ADR-0220）：
@@ -4466,6 +4477,17 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用主限方向汇总加入世界反平行（第 13 族）（2026-12-28，已实现）**：
+  领域世界反平行（ADR-0415）上轮加入；本轮沿用应用主限汇总与只读 LAP
+  语义状态模式（ADR-0319/ADR-0327）把它接入汇总：在“世界”之后插入调用
+  `primary_directions_mundane_contra_parallels(chart, options)`，压入
+  “世界反平行”行（`row_value` 汇总 90 条与直接弧范围）；`rows` 固定 13 行，
+  不新增 LAP 键，不改页面、盘种、布局、绘制或截图。app 测试核对 13 条
+  标签、固定条数与世界反平行同领域；真实 LAP `state.primary_directions`
+  13 族含 `世界 90 条 · 直接弧 0.122°–301.340° · 世界反平行 90 条 · 直接弧
+  0.736°–353.510°`，启动 8.00 秒。三套构建零告警、CTest 19/19、20/20、
+  20/20、文档链接与 LAP 通过。决定见
+  [ADR-0416](docs/adr/0416-app-primary-direction-summary-mundane-contra-parallels.md)。
 - **西洋主限 Placidian mundane contra-parallel（2026-12-28，已实现）**：
   缺口第 24 域此前记“世界反平行（mundane contra-parallel）未做”。
   Makransky《Primary Directions》公开定义：mundane parallel 为两点位于
