@@ -1499,6 +1499,17 @@ ctest --test-dir build-app --output-on-failure
   0.002°–87.062°`；app 测试核对 12 条标签/条数/四角文本/错误路径；
   不改页面、盘种、布局、绘制或截图；见
   [ADR-0327](docs/adr/0327-app-primary-direction-summary-extended-midpoints.md)；
+- 已实现应用相位格局视图与 LAP 语义状态：新增
+  `WesternAspectPatternViewModel` 与
+  `make_western_aspect_pattern_view_model(chart, options)`
+  （`app/src/western_view_model.hpp/.cpp`），以默认
+  `AspectPatternOptions` 调用 `aspect_patterns` 按领域顺序生成每条格局
+  文本（`格局名 [（星座）] 成员…`）与汇总 `N 条相位格局：…`（无格局
+  `无相位格局`）；`WesternViewModel` 追加可选 `aspect_patterns`，主程序
+  在本命视图初始与每次重建后填充；LAP 新增只读 `state.aspect_patterns`；
+  不改变页面、盘种、布局、绘制或截图；app 测试覆盖默认/Huber 选项、
+  36° 间隔样例与非有限黄经错误；真实 LAP 读取 26 条格局；见
+  [ADR-0328](docs/adr/0328-app-aspect-pattern-view-lap-state.md)；
 - 已实现西洋宫制 Sripati：`HouseSystem` 末尾追加 `Sripati`；
   `house_cusps` 复用内部 Porphyry 宫头辅助，再取相邻 Porphyry 宫头沿
   顺行黄道弧的中点作为 Sripati 宫头
@@ -2891,7 +2902,8 @@ ctest --test-dir build-app --output-on-failure
   规则、其他受克定义与连锁、L1/L2 日周期变体、民用历月/
   太阳年换算、其他小年表或解释文本；
 - 西洋相位格局已有独立领域 API（ADR-0171、ADR-0182、ADR-0184、
-  ADR-0186、ADR-0288、ADR-0293、ADR-0297、ADR-0303、ADR-0307）：十曜黄经上
+  ADR-0186、ADR-0288、ADR-0293、ADR-0297、ADR-0303、ADR-0307；应用视图
+  见 ADR-0328）：十曜黄经上
   的大三角、T 三角、大十字、Yod、风筝、神秘矩形、同星座星群、摇篮、大六合、
   六合链、小三角、楔形、回旋镖 Yod、雷神之锤、大五分相（可选，
   `quintile_orb_deg` 默认空不检测）、五分相三角与七分相三角（可选，
@@ -2902,8 +2914,9 @@ ctest --test-dir build-app --output-on-failure
   （`aspect_patterns_with_angles`）与含六个月球虚点的 16 点虚点参与
   （`aspect_patterns_with_lunar_points`）；各相位容许度独立（补八分相
   默认 2°；半六合/半刑默认 2° 仅在 Huber 开启时使用）；尚未接入 `Chart`、
-  相位表、盘面或 LAP；不包含 Group、其余次相位/谐波格局、中点/宫头/
-  恒星参与或解释文本；
+  相位表或盘面；应用相位格局视图与只读 LAP 语义状态由 ADR-0328 接入
+  （`state.aspect_patterns`，不改变视觉），页面未接入；不包含 Group、
+  其余次相位/谐波格局、中点/宫头/恒星参与或解释文本；
 - 太阳出没与行星时已有独立领域 API（ADR-0172，位于
   `qizheng_ephemeris`）：太阳日出/日落/下一次日出/上中天与 24 行星时
   （含日主与当前时）；尚未接入盘面或 LAP；月升落与其他星体升落/中天
@@ -3148,6 +3161,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用相位格局视图与 LAP 语义状态（2026-12-27，已实现）**：
+  缺口第 19 域记“格局未接入盘面或 LAP”。本轮沿用 ADR-0319 的做法只做
+  语义接入：`app/src/western_view_model.hpp/.cpp` 新增
+  `WesternAspectPatternViewModel` 与
+  `make_western_aspect_pattern_view_model(chart, options)`，以默认
+  `AspectPatternOptions` 调用 `aspect_patterns` 按领域顺序生成每条格局
+  文本（`格局名 [（共同星座）] 成员…`）与汇总 `N 条相位格局：…`（无格局
+  `无相位格局`）；`WesternViewModel` 追加可选 `aspect_patterns`，
+  `main.cpp` 在本命视图初始与每次重建后填充，`state.aspect_patterns`
+  为只读 LAP 状态；不改页面、盘种或布局。验证：app 测试核对默认与
+  `include_huber_patterns=true` 选项、36° 间隔样例与非有限黄经错误，
+  文本/汇总与领域结果独立拼装一致；真实 LAP 读取 26 条格局（如
+  `大三角 太阳、木星、土星`、`星群（天蝎） 太阳、水星、金星`、`楔形
+  太阳、天王星、木星`）；三套构建零告警、CTest 19/19、20/20、20/20、
+  LAP 通过、文档链接无缺失。见
+  [ADR-0328](docs/adr/0328-app-aspect-pattern-view-lap-state.md)。
 - **应用主限方向汇总加入扩展中点（2026-12-27，已实现）**：
   缺口第 24 域扩展中点领域 API 已由 ADR-0321 提供，但应用主限方向汇总
   （ADR-0319）仍为 11 族。本轮在

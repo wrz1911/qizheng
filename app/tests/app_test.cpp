@@ -1165,6 +1165,145 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto texts_for =
+            [&](const qizheng::western::AspectPatternSet& set) {
+                std::vector<std::string> texts;
+                for (const auto& pattern : set.patterns) {
+                    std::string text{
+                        qizheng::western::aspect_pattern_name(
+                            pattern.kind)};
+                    if (pattern.sign) {
+                        text += "（";
+                        text += qizheng::western::
+                            zodiac_sign_name(*pattern.sign);
+                        text += "）";
+                    }
+                    text += " ";
+                    for (std::size_t index = 0;
+                         index < pattern.bodies.size();
+                         ++index) {
+                        if (index != 0) {
+                            text += "、";
+                        }
+                        const auto body =
+                            pattern.bodies[index];
+                        std::string name;
+                        for (const auto& row :
+                             western_view->bodies) {
+                            if (row.body == body) {
+                                name = row.name;
+                                break;
+                            }
+                        }
+                        text += name;
+                    }
+                    texts.push_back(std::move(text));
+                }
+                return texts;
+            };
+        const auto summary_for =
+            [](const std::vector<std::string>& texts) {
+                if (texts.empty()) {
+                    return std::string{"无相位格局"};
+                }
+                std::string summary =
+                    std::to_string(texts.size()) +
+                    " 条相位格局：";
+                for (std::size_t index = 0;
+                     index < texts.size(); ++index) {
+                    if (index != 0) {
+                        summary += " · ";
+                    }
+                    summary += texts[index];
+                }
+                return summary;
+            };
+        const auto check_view =
+            [&](const char* label,
+                const qizheng::western::AspectPatternSet& set,
+                const qizheng::app::
+                    WesternAspectPatternViewModel& view) {
+                const auto texts = texts_for(set);
+                if (view.patterns != texts ||
+                    view.summary != summary_for(texts)) {
+                    std::fprintf(
+                        stderr,
+                        "aspect pattern view %s mismatch: %s\n",
+                        label, view.summary.c_str());
+                    ++failures;
+                }
+            };
+        const auto domain =
+            qizheng::western::aspect_patterns(chart);
+        const auto view =
+            qizheng::app::
+                make_western_aspect_pattern_view_model(chart);
+        if (!domain || !view) {
+            std::fprintf(
+                stderr, "aspect pattern view: %s\n",
+                view ? "domain mismatch"
+                     : view.error().c_str());
+            ++failures;
+        } else {
+            check_view("default", *domain, *view);
+        }
+        qizheng::western::AspectPatternOptions huber;
+        huber.include_huber_patterns = true;
+        const auto huber_domain =
+            qizheng::western::aspect_patterns(chart, huber);
+        const auto huber_view =
+            qizheng::app::
+                make_western_aspect_pattern_view_model(
+                    chart, huber);
+        if (!huber_domain || !huber_view) {
+            std::fprintf(
+                stderr,
+                "aspect pattern view huber: %s\n",
+                huber_view ? "domain mismatch"
+                           : huber_view.error().c_str());
+            ++failures;
+        } else {
+            check_view("huber", *huber_domain,
+                       *huber_view);
+        }
+        auto spaced = chart;
+        for (std::size_t index = 0;
+             index < qizheng::western::kBodyCount;
+             ++index) {
+            spaced.bodies[index]
+                .ecliptic.longitude_deg =
+                36.0 * static_cast<double>(index);
+        }
+        const auto spaced_domain =
+            qizheng::western::aspect_patterns(spaced);
+        const auto spaced_view =
+            qizheng::app::
+                make_western_aspect_pattern_view_model(
+                    spaced);
+        if (!spaced_domain || !spaced_view) {
+            std::fprintf(
+                stderr,
+                "aspect pattern view spaced: %s\n",
+                spaced_view ? "domain mismatch"
+                            : spaced_view.error().c_str());
+            ++failures;
+        } else {
+            check_view("spaced", *spaced_domain,
+                       *spaced_view);
+        }
+        auto bad = chart;
+        bad.bodies[0].ecliptic.longitude_deg =
+            std::nan("");
+        if (qizheng::app::
+                make_western_aspect_pattern_view_model(bad)) {
+            std::puts(
+                "aspect pattern view accepted non-finite "
+                "longitude");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

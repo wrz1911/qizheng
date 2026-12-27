@@ -2001,6 +2001,12 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->primary_directions
                               ->angle_directions
                         : std::string{}));
+    add_state("state.aspect_patterns", "相位格局",
+              store(views.western != nullptr &&
+                            views.western->aspect_patterns
+                        ? views.western->aspect_patterns
+                              ->summary
+                        : std::string{}));
     add_state("state.firdaria", "法达当前周期",
               store(views.firdaria != nullptr
                         ? views.firdaria->summary
@@ -3132,6 +3138,17 @@ int main(int argc, char** argv) {
             western_result->primary_directions =
                 std::move(*primary_directions);
         }
+        const auto aspect_patterns =
+            qizheng::app::
+                make_western_aspect_pattern_view_model(
+                    western_result->chart);
+        if (!aspect_patterns) {
+            std::fprintf(stderr, "相位格局视图失败: %s\n",
+                         aspect_patterns.error().c_str());
+        } else {
+            western_result->aspect_patterns =
+                std::move(*aspect_patterns);
+        }
         western_view = std::move(*western_result);
     }
     std::optional<qizheng::app::WesternFirdariaViewModel>
@@ -3558,6 +3575,18 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->primary_directions =
                     std::move(*primary_directions);
+            }
+            const auto aspect_patterns =
+                qizheng::app::
+                    make_western_aspect_pattern_view_model(
+                        next_western_result->chart);
+            if (!aspect_patterns) {
+                std::fprintf(
+                    stderr, "相位格局视图失败: %s\n",
+                    aspect_patterns.error().c_str());
+            } else {
+                next_western_result->aspect_patterns =
+                    std::move(*aspect_patterns);
             }
             next_western_view = std::move(*next_western_result);
         } else {

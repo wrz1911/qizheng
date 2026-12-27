@@ -101,6 +101,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 主限（十曜至四角点，in-mundo 与 in-zodiaco；黄道平行/反平行；十曜至十二宫头；Placidian rapt parallel；Placidian mundane parallel；十曜至七赫尔墨斯点；十曜至四辅助点；十曜至六月球虚点；十曜至六十固定恒星；十曜至本命中点；十曜至扩展中点（含七赫尔墨斯点 171 对））领域 API（未接入盘面；应用主限方向汇总与 LAP 语义状态见 ADR-0319）、
 > 主限行星至行星（Placidus 比例半日弧）领域 API（未接入盘面）、
 > 相位格局（含摇篮、大六合、六合链等变体，及可选大五分相、五分相三角、七分相三角、可选 Huber 格局族、含上升/中天的 12 点角点参与、含虚点的 16 点参与）领域 API（未接入盘面）、
+> 应用相位格局视图模型与只读 LAP 语义状态（不改变视觉）、
 > 太阳出没与行星时领域 API（位于星历目标，未接入盘面）、
 > 月相时刻领域 API（未接入盘面）、
 > 星体升落与中天领域 API（位于星历目标，未接入盘面）、
@@ -208,6 +209,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 现代 360° 宿度视图与 LAP 语义状态：`ChartViewModel` 追加 `modern_mansion_start_longitudes_deg`、`modern_mansions_available`、`modern_mansion_degrees`（`make_chart_view_model` 调 `modern_mansion_start_longitudes_deg`/`locate_modern_mansion` 填充，紫气等无黄经为空）；LAP 新增只读状态 `state.modern_mansion_starts`（28 起点，三位小数，以 `, ` 分隔）与 `state.modern_mansions`（十一曜逐曜“星名 宿名 度”，紫气 `—`）；不改变盘面绘制、宿制选择器、界面、截图或既有 LAP 对象；app 测试独立核对起点与逐曜文本；见 [ADR-0306](docs/adr/0306-qizheng-modern-mansion-view-lap-state.md)；
 - [x] 应用三限推运 T I 视图模型与 LAP 语义状态：新增 `make_western_tertiary_progression_view_model`，以 `tertiary_progression_moment` 求推进 TDB 并复用推运视图字段（本命/目标/推运 UT1、`月数`行、本命十曜、推运→本命跨盘相位）；`ShellViews` 增加 `western_tertiary`，LAP 新增只读 `state.tertiary_progression` 与 `state.tertiary_progression_aspects`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖空/显式/逆向目标；见 [ADR-0311](docs/adr/0311-app-tertiary-progression-view-lap-state.md)；
 - [x] 应用主限方向汇总与 LAP 语义状态：新增 `WesternPrimaryDirectionsViewModel` 与 `make_western_primary_directions_view_model`，汇总十二个主限方向族（角度/星对/黄道平行/宫头/联合/世界/赫尔墨斯点/辅助点/月虚点（真交点）/恒星/中点/扩展中点）的条数与直接弧范围，并保存四角方向 40 条逐条文本；`WesternViewModel` 增加可选 `primary_directions`，主程序在本命视图初始与每次重建时填充；LAP 新增只读 `state.primary_directions` 与 `state.primary_angle_directions`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖 12 条族、条数/范围、四角文本与错误路径；扩展中点一族后由 [ADR-0327](docs/adr/0327-app-primary-direction-summary-extended-midpoints.md) 追加；见 [ADR-0319](docs/adr/0319-app-primary-direction-summary-lap-state.md)；
+- [x] 应用相位格局视图模型与 LAP 语义状态：新增 `WesternAspectPatternViewModel` 与 `make_western_aspect_pattern_view_model(chart, options)`，以默认 `AspectPatternOptions` 调用 `aspect_patterns` 按领域顺序生成每条格局文本（`格局名 [（星座）] 成员…`）与汇总 `N 条相位格局：…`（无格局时 `无相位格局`）；`WesternViewModel` 追加可选 `aspect_patterns`，主程序在本命视图初始与每次重建后填充；LAP 新增只读 `state.aspect_patterns`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖默认/Huber 选项、36° 间隔样例与非有限黄经错误；真实 LAP 读取 26 条格局；见 [ADR-0328](docs/adr/0328-app-aspect-pattern-view-lap-state.md)；
 - [x] 十二宫过宫、命宫与命度（量天尺；星案抽样回归）；
 - [x] 十二人事宫宫名与由命宫起十二宫（`House` / `house_of` /
   `branch_of_house`）；
@@ -1364,6 +1366,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0325](docs/adr/0325-app-decennials-view-lap-state.md)：应用希腊十年视图模型与 LAP 语义状态
 - [ADR-0326](docs/adr/0326-app-medieval-profection-view-lap-state.md)：应用中世纪小限视图模型与 LAP 语义状态
 - [ADR-0327](docs/adr/0327-app-primary-direction-summary-extended-midpoints.md)：应用主限汇总加入扩展中点（第 12 族）
+- [ADR-0328](docs/adr/0328-app-aspect-pattern-view-lap-state.md)：应用相位格局视图与只读 LAP 语义状态
 - [ADR-0311](docs/adr/0311-app-tertiary-progression-view-lap-state.md)：三限推运 T I 接入应用视图模型与 LAP 语义状态
 - [ADR-0297](docs/adr/0297-western-aspect-patterns-with-lunar-points.md)：西洋相位格局的月球虚点参与
 - [ADR-0171](docs/adr/0171-western-aspect-patterns.md)：西洋相位格局基础

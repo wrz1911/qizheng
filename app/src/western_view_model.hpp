@@ -103,6 +103,17 @@ struct WesternPrimaryDirectionsViewModel {
     std::string angle_directions;
 };
 
+/// 应用相位格局语义视图。
+///
+/// `patterns` 按 `aspect_patterns` 顺序保存每条格局文本（如
+/// `大三角 太阳、月亮、木星`；星群带共同星座，如
+/// `星群（天蝎） 太阳、月亮、水星`）；`summary` 为
+/// `N 条相位格局：…`（以 ` · ` 连接），无格局时为 `无相位格局`。
+struct WesternAspectPatternViewModel {
+    std::vector<std::string> patterns;
+    std::string summary;
+};
+
 /// 应用法达语义视图：目标时刻所在的法达主/子周期与主周期表。
 ///
 /// `summary` 形如“目标 0.000 岁 · 昼生 · 主周期 太阳 0.000–10.000 岁 ·
@@ -347,6 +358,8 @@ struct WesternViewModel {
     double solar_arc_deg = 0.0;
     /// 主限方向族语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternPrimaryDirectionsViewModel> primary_directions;
+    /// 相位格局语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternAspectPatternViewModel> aspect_patterns;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -391,6 +404,18 @@ make_western_view_model(const EphemerisProvider& provider,
 make_western_primary_directions_view_model(
     const EphemerisProvider& provider,
     const western::Chart& chart);
+
+/// 由已建本命盘构建相位格局语义视图。
+///
+/// 以 `options`（默认 `AspectPatternOptions`：不含可选五分相/七分相/
+/// Huber 族）调用 `aspect_patterns(chart, options)`，按领域顺序生成每条
+/// 格局文本与汇总；任一十曜黄经非有限或选项非法时返回带
+/// `aspect pattern view` 上下文的错误。不依赖星历 provider、不读取
+/// `Chart::aspects`、不修改 `Chart`、不改变界面视觉或既有视图字段。
+[[nodiscard]] std::expected<WesternAspectPatternViewModel, std::string>
+make_western_aspect_pattern_view_model(
+    const western::Chart& chart,
+    const western::AspectPatternOptions& options = {});
 
 /// 由已建本命盘与目标时刻构建法达语义视图。
 ///
