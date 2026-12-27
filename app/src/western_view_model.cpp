@@ -3516,6 +3516,67 @@ make_western_dignity_score_view_model(
     return view;
 }
 
+std::expected<WesternDispositorViewModel, std::string>
+make_western_dispositor_view_model(
+    const western::Chart& chart) {
+    const auto set = western::dispositor_chains(chart);
+    if (!set) {
+        return std::unexpected(
+            "dispositor view: " + set.error());
+    }
+    WesternDispositorViewModel view;
+    view.chains.reserve(set->chains.size());
+    for (const auto& item : set->chains) {
+        std::string text;
+        if (item.is_self_disposed) {
+            text = std::string{
+                western::classical_ruler_name(
+                    item.subject)};
+            text += " 自庙";
+        } else {
+            for (std::size_t index = 0;
+                 index < item.chain.size(); ++index) {
+                if (index != 0) {
+                    text += " → ";
+                }
+                text += western::classical_ruler_name(
+                    item.chain[index]);
+            }
+            if (item.termination ==
+                western::DispositorTermination::
+                    TerminalCycle) {
+                text += " 闭环";
+            }
+        }
+        view.chains.push_back(std::move(text));
+    }
+    std::string finals;
+    for (std::size_t index = 0;
+         index < set->final_dispositors.size();
+         ++index) {
+        if (index != 0) {
+            finals += "、";
+        }
+        finals += western::classical_ruler_name(
+            set->final_dispositors[index]);
+    }
+    if (finals.empty()) {
+        finals = "无";
+    }
+    view.summary =
+        "7 古典行星 · 终点 " + finals +
+        " · 闭环 " +
+        std::to_string(set->cycles.size());
+    for (std::size_t index = 0;
+         index < view.chains.size(); ++index) {
+        if (index != 0) {
+            view.chains_text += " · ";
+        }
+        view.chains_text += view.chains[index];
+    }
+    return view;
+}
+
 std::expected<WesternPlanetaryHoursViewModel, std::string>
 make_western_planetary_hours_view_model(
     const EphemerisProvider& provider,

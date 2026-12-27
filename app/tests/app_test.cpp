@@ -4555,6 +4555,109 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::dispositor_chains(chart);
+        const auto view =
+            qizheng::app::
+                make_western_dispositor_view_model(
+                    chart);
+        if (!set || !view) {
+            std::fprintf(
+                stderr, "dispositor view: %s\n",
+                !view ? view.error().c_str()
+                      : set.error().c_str());
+            ++failures;
+        } else {
+            std::vector<std::string> expected;
+            for (const auto& item : set->chains) {
+                std::string text;
+                if (item.is_self_disposed) {
+                    text = std::string{
+                        qizheng::western::
+                            classical_ruler_name(
+                                item.subject)};
+                    text += " 自庙";
+                } else {
+                    for (std::size_t index = 0;
+                         index < item.chain.size();
+                         ++index) {
+                        if (index != 0) {
+                            text += " → ";
+                        }
+                        text +=
+                            qizheng::western::
+                                classical_ruler_name(
+                                    item.chain[index]);
+                    }
+                    if (item.termination ==
+                        qizheng::western::
+                            DispositorTermination::
+                                TerminalCycle) {
+                        text += " 闭环";
+                    }
+                }
+                expected.push_back(std::move(text));
+            }
+            if (view->chains != expected) {
+                std::puts(
+                    "dispositor chains mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->chains_text != expected_text) {
+                std::puts(
+                    "dispositor join mismatch");
+                ++failures;
+            }
+            std::string finals;
+            for (std::size_t index = 0;
+                 index < set->final_dispositors.size();
+                 ++index) {
+                if (index != 0) {
+                    finals += "、";
+                }
+                finals +=
+                    qizheng::western::
+                        classical_ruler_name(
+                            set->final_dispositors[index]);
+            }
+            if (finals.empty()) {
+                finals = "无";
+            }
+            const std::string expected_summary =
+                "7 古典行星 · 终点 " + finals +
+                " · 闭环 " +
+                std::to_string(set->cycles.size());
+            if (view->summary != expected_summary) {
+                std::puts(
+                    "dispositor summary mismatch");
+                ++failures;
+            }
+        }
+        auto bad_chart = chart;
+        for (auto& position : bad_chart.bodies) {
+            if (position.body == qizheng::Body::Sun) {
+                position.ecliptic.longitude_deg =
+                    std::nan("");
+            }
+        }
+        if (qizheng::app::
+                make_western_dispositor_view_model(
+                    bad_chart)) {
+            std::puts(
+                "dispositor view accepted non-finite sun");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

@@ -1652,6 +1652,18 @@ ctest --test-dir build-app --output-on-failure
   app 测试覆盖逐条/汇总文本与非法三分体系错误；真实 LAP 读取 7 条
   尊贵评分；见
   [ADR-0356](docs/adr/0356-app-dignity-score-view-lap-state.md)；
+- 已实现应用古典行星定位星链视图及 LAP 语义状态：新增
+  `WesternDispositorViewModel` 与
+  `make_western_dispositor_view_model(chart)`
+  （`app/src/western_view_model.hpp/.cpp`），调用
+  `dispositor_chains(chart)`，生成七古典行星（日、月、水、金、火、木、
+  土）定位星链文本（自庙为 `星体 自庙`，其余以 ` → ` 连接，闭环追加
+  ` 闭环`）；`WesternViewModel` 追加可选 `dispositors`，主程序在本命
+  视图初始与每次重建后填充；LAP 新增只读 `state.dispositors` 与
+  `state.dispositors_list`；不改变页面、盘种、布局、绘制或截图；app
+  测试覆盖 7 条链文本/汇总与太阳黄经 NaN 错误；真实 LAP 读取 7 条
+  定位星链；见
+  [ADR-0357](docs/adr/0357-app-dispositor-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -2351,8 +2363,9 @@ ctest --test-dir build-app --output-on-failure
   星历；自庙终点为 `FinalDispositor`，进入闭环（含庙主互容）为
   `TerminalCycle`；`cycle_members` 按链中从入口起顺序，汇总
   `final_dispositors` 与去重排序的 `cycles`；不修改 `Chart`、既有
-  尊贵/接纳 API、盘种、界面或 LAP；不含外行星/交点参与、旺/三分/界/
-  十度/宫位/现代守护定位或解释层；见
+  尊贵/接纳 API、盘种或界面；应用古典行星定位星链视图与只读 LAP 语义
+  状态由 ADR-0357 接入（不改变视觉）；不含外行星/交点参与、旺/三分/
+  界/十度/宫位/现代守护定位或解释层；见
   [ADR-0183](docs/adr/0183-western-dispositor-chains.md)；
 - 已实现西洋光线传递与收集（Translation and Collection of Light）
   领域：新增 `TranslationOfLight`、`CollectionOfLight`、
@@ -3386,9 +3399,10 @@ ctest --test-dir build-app --output-on-failure
   视觉），尚未接入 `Chart`、现有相位表或盘面；不包含外行星/交点/上升/
   中天接纳、强度评分、入相/出相、光线传递或定位星链；
 - 西洋定位星链已有独立领域 API（ADR-0183）：七古典行星传统庙主链、
-  自庙终点与闭环（含二元互容）终止、只读七曜黄经；尚未接入盘面或
-  LAP；不包含外行星/交点参与、旺/三分/界/十度/宫位/现代守护定位、
-  宫位/宫主定位、unresolved 终止或解释文本；
+  自庙终点与闭环（含二元互容）终止、只读七曜黄经；应用古典行星定位
+  星链视图与只读 LAP 语义状态已由 ADR-0357 接入（不改变视觉），尚未
+  接入盘面；不包含外行星/交点参与、旺/三分/界/十度/宫位/现代守护
+  定位、宫位/宫主定位、unresolved 终止或解释文本；
 - 西洋光线传递与收集已有独立领域 API（ADR-0185）：七古典行星按迦勒底
   轻重序与当前入相/出相求传递/收集事件，只读七曜黄经与速度；尚未接入
   盘面或 LAP；不包含提问象征星/宫主判断、历史/未来入相搜索、外行星
@@ -3554,6 +3568,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用古典行星定位星链视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口“古典参数”节记定位星链已有独立领域 API（ADR-0183）而未接入
+  应用。本轮沿用既有做法只做语义接入：新增 `WesternDispositorViewModel`
+  与 `make_western_dispositor_view_model(chart)`，调用
+  `dispositor_chains(chart)`，生成七古典行星（日、月、水、金、火、木、
+  土）定位星链文本（自庙为 `星体 自庙`，其余以 ` → ` 连接，闭环追加
+  ` 闭环`）；`WesternViewModel` 追加可选 `dispositors`，`main.cpp` 在
+  本命视图初始与每次重建后填充；LAP 新增只读 `state.dispositors` 与
+  `state.dispositors_list`；不改页面、盘种或布局。验证：app 测试以本命
+  盘独立调用 `dispositor_chains`，核对摘要、7 条链文本与 `chains_text`、
+  太阳黄经 NaN 错误（初版误用 `std::erase_if` 于 `std::array` 编译失败，
+  已改置 NaN）；真实 LAP 读取 `state.dispositors`（`7 古典行星 · 终点
+  无 · 闭环 1`）与 `state.dispositors_list`（7 条，首条 `太阳 → 火星 →
+  木星 → 月亮 闭环`），启动到读取约 7.84 秒。见
+  [ADR-0357](docs/adr/0357-app-dispositor-view-lap-state.md)。
 - **应用古典行星必然尊贵评分视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口“尊贵评分与宫神星”节记 Lilly 权重评分已有独立领域 API（ADR-0167）
   而未接入应用。本轮沿用既有做法只做语义接入：新增

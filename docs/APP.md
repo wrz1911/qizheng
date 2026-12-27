@@ -1907,6 +1907,14 @@ LAP 语义状态与测试使用，不改变页面、盘种或布局；不含交�
 在本命视图初始构建与每次重建后写入 `WesternViewModel::dignity_scores`，
 只供只读 LAP 语义状态与测试使用，不改变页面、盘种或布局；不含偶然尊贵、
 宫位/日主/时主、宫神星、互容加分或页面；
+`make_western_dispositor_view_model` 调用 `dispositor_chains(chart)`，
+生成七古典行星（日、月、水、金、火、木、土）定位星链文本（自庙为
+`星体 自庙`，其余以 ` → ` 连接，闭环追加 ` 闭环`）；`summary` 如
+`7 古典行星 · 终点 无 · 闭环 1`，`chains` 如首条 `太阳 → 火星 → 木星
+→ 月亮 闭环`；主程序在本命视图初始构建与每次重建后写入
+`WesternViewModel::dispositors`，只供只读 LAP 语义状态与测试使用，不
+改变页面、盘种或布局；不含外行星、旺/三分/界/十度/宫位或现代守护
+定位或页面；
 `make_western_planetary_hours_view_model` 以默认 `SolarTimesOptions`
 （日出/日落高度 -0.8333°）先调用 `solar_day_times`，并按日出时刻的
 UT1 民用日期确定星期（未接入时区/DST），再调用
@@ -2339,6 +2347,12 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   与 `bodies_text`；非法三分体系枚举返回错误；真实 LAP 读取
   `state.dignity_scores`（`夜盘 · 最高 木星 6 分`）与
   `state.dignity_scores_list`（7 条，首条 `太阳 -5 分 游走`）；
+- 同一测试以本命盘独立调用 `dispositor_chains` 核对定位星链视图：
+  `summary`（终点/闭环数）、7 条链文本（含 ` → ` 与 ` 闭环`）与
+  `chains_text`；太阳黄经 NaN 返回错误；真实 LAP 读取
+  `state.dispositors`（`7 古典行星 · 终点 无 · 闭环 1`）与
+  `state.dispositors_list`（7 条，首条 `太阳 → 火星 → 木星 → 月亮
+  闭环`）；
 - 同一测试以桩 provider 核对太阳出没与 24 行星时视图：独立调用
   `solar_day_times` 与 `planetary_hours`（星期取日出 UT1 日期）核对
   `summary`、24 条逐条文本与 `hours_text`；极区纬度 90° 返回错误；真实

@@ -372,6 +372,19 @@ struct WesternDignityScoreViewModel {
     std::string bodies_text;
 };
 
+/// 应用古典行星定位星链语义视图。
+///
+/// `summary` 含终点与闭环数，如 `7 古典行星 · 终点 无 · 闭环 1`；
+/// `chains` 按 `ClassicalRuler` 枚举序（日、月、水、金、火、木、土）保存
+/// 每条，自庙星为 `太阳 自庙`，其余按次序以 ` → ` 连接（如 `太阳 → 火星
+/// → 木星 → 月亮 闭环`），进入不含自庙终点的闭环时追加 ` 闭环`；
+/// `chains_text` 以 ` · ` 连接。
+struct WesternDispositorViewModel {
+    std::string summary;
+    std::vector<std::string> chains;
+    std::string chains_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -815,6 +828,8 @@ struct WesternViewModel {
     std::optional<WesternPlanetaryJoyViewModel> planetary_joys;
     /// 古典行星必然尊贵评分语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternDignityScoreViewModel> dignity_scores;
+    /// 古典行星定位星链语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternDispositorViewModel> dispositors;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -1242,6 +1257,18 @@ make_western_planetary_joy_view_model(
 make_western_dignity_score_view_model(
     const western::Chart& chart,
     const western::DignityOptions& options = {});
+
+/// 由已建本命盘构建古典行星定位星链语义视图。
+///
+/// 调用 `dispositor_chains(chart)`，生成七古典行星（日、月、水、金、火、
+/// 木、土）的定位星链文本（自庙星为 `星体 自庙`，其余为 ` → ` 连接并
+/// 可在闭环时追加 ` 闭环`）与终点/闭环数摘要；计算失败时返回带
+/// `dispositor view` 上下文的错误。不依赖星历 provider、不修改 `Chart`、
+/// 不改变界面视觉或既有视图字段；不含外行星、旺/三分/界/十度/宫位或
+/// 现代守护定位、解释文本或页面。
+[[nodiscard]] std::expected<WesternDispositorViewModel, std::string>
+make_western_dispositor_view_model(
+    const western::Chart& chart);
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///

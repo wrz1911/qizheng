@@ -2132,6 +2132,17 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->dignity_scores
                               ->bodies_text
                         : std::string{}));
+    add_state("state.dispositors", "定位星链",
+              store(views.western != nullptr &&
+                            views.western->dispositors
+                        ? views.western->dispositors->summary
+                        : std::string{}));
+    add_state("state.dispositors_list", "定位星链列表",
+              store(views.western != nullptr &&
+                            views.western->dispositors
+                        ? views.western->dispositors
+                              ->chains_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -3589,6 +3600,18 @@ int main(int argc, char** argv) {
             western_result->dignity_scores =
                 std::move(*dignity_scores);
         }
+        const auto dispositors =
+            qizheng::app::
+                make_western_dispositor_view_model(
+                    western_result->chart);
+        if (!dispositors) {
+            std::fprintf(stderr,
+                         "定位星链视图失败: %s\n",
+                         dispositors.error().c_str());
+        } else {
+            western_result->dispositors =
+                std::move(*dispositors);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -4387,6 +4410,18 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->dignity_scores =
                     std::move(*dignity_scores);
+            }
+            const auto dispositors =
+                qizheng::app::
+                    make_western_dispositor_view_model(
+                        next_western_result->chart);
+            if (!dispositors) {
+                std::fprintf(
+                    stderr, "定位星链视图失败: %s\n",
+                    dispositors.error().c_str());
+            } else {
+                next_western_result->dispositors =
+                    std::move(*dispositors);
             }
             const auto fixed_stars =
                 qizheng::app::
