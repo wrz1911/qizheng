@@ -320,12 +320,12 @@ constexpr std::array<std::string_view, 2>
         "平行", "反平行",
     };
 
-constexpr std::array<std::string_view, 15>
+constexpr std::array<std::string_view, 17>
     kAspectPatternNames = {
         "大三角", "T 三角", "大十字", "Yod",
         "风筝", "神秘矩形", "星群", "摇篮", "大六合",
         "六合链", "小三角", "楔形", "回旋镖 Yod",
-        "雷神之锤", "大五分相",
+        "雷神之锤", "大五分相", "五分相三角", "七分相三角",
     };
 
 constexpr std::array<std::string_view, 4>
@@ -11176,7 +11176,11 @@ aspect_patterns(const Chart& chart,
         !valid_orb(options.quincunx_orb_deg) ||
         !valid_orb(options.sesquiquadrate_orb_deg) ||
         (options.quintile_orb_deg &&
-         !valid_orb(*options.quintile_orb_deg))) {
+         !valid_orb(*options.quintile_orb_deg)) ||
+        (options.biquintile_orb_deg &&
+         !valid_orb(*options.biquintile_orb_deg)) ||
+        (options.septile_orb_deg &&
+         !valid_orb(*options.septile_orb_deg))) {
         return std::unexpected(
             "aspect pattern orbs must be finite and "
             "non-negative");
@@ -12116,6 +12120,94 @@ aspect_patterns(const Chart& chart,
         }
     }
 
+    if (options.quintile_orb_deg &&
+        options.biquintile_orb_deg) {
+        const double quintile_orb =
+            *options.quintile_orb_deg;
+        const double biquintile_orb =
+            *options.biquintile_orb_deg;
+        for (std::size_t a = 0; a < kBodyCount; ++a) {
+            for (std::size_t b = a + 1; b < kBodyCount; ++b) {
+                for (std::size_t c = b + 1; c < kBodyCount; ++c) {
+                    const std::array<std::size_t, 3>
+                        group = {a, b, c};
+                    for (const std::size_t apex : group) {
+                        std::array<std::size_t, 2> base{};
+                        std::size_t base_count = 0;
+                        for (const std::size_t member : group) {
+                            if (member != apex) {
+                                base[base_count++] = member;
+                            }
+                        }
+                        if (!matches(base[0], base[1], 72.0,
+                                     quintile_orb) ||
+                            !matches(base[0], apex, 144.0,
+                                     biquintile_orb) ||
+                            !matches(base[1], apex, 144.0,
+                                     biquintile_orb)) {
+                            continue;
+                        }
+                        if (by_body(base[1], base[0])) {
+                            std::swap(base[0], base[1]);
+                        }
+                        append(
+                            AspectPatternKind::QuintileTriangle,
+                            {base[0], base[1], apex});
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    if (options.septile_orb_deg) {
+        const double septile_orb =
+            *options.septile_orb_deg;
+        constexpr std::array<double, 3> kSeptileTargets = {
+            360.0 / 7.0, 720.0 / 7.0, 1080.0 / 7.0,
+        };
+        constexpr std::array<std::array<std::size_t, 3>, 6>
+            kPermutations = {{
+                {{0, 1, 2}}, {{0, 2, 1}}, {{1, 0, 2}},
+                {{1, 2, 0}}, {{2, 0, 1}}, {{2, 1, 0}},
+            }};
+        for (std::size_t a = 0; a < kBodyCount; ++a) {
+            for (std::size_t b = a + 1; b < kBodyCount; ++b) {
+                for (std::size_t c = b + 1; c < kBodyCount; ++c) {
+                    const std::array<double, 3> separations = {
+                        separation(a, b),
+                        separation(a, c),
+                        separation(b, c),
+                    };
+                    bool matched = false;
+                    for (const auto& permutation : kPermutations) {
+                        bool all = true;
+                        for (std::size_t slot = 0; slot < 3; ++slot) {
+                            if (std::abs(
+                                    separations[permutation[slot]] -
+                                    kSeptileTargets[slot]) >
+                                septile_orb) {
+                                all = false;
+                                break;
+                            }
+                        }
+                        if (all) {
+                            matched = true;
+                            break;
+                        }
+                    }
+                    if (!matched) {
+                        continue;
+                    }
+                    std::array<std::size_t, 3> members = {a, b, c};
+                    std::sort(members.begin(), members.end(), by_body);
+                    append(AspectPatternKind::SeptileTriangle,
+                           {members[0], members[1], members[2]});
+                }
+            }
+        }
+    }
+
     std::sort(
         result.patterns.begin(),
         result.patterns.end(),
@@ -12202,7 +12294,11 @@ aspect_patterns_with_angles(
         !valid_orb(options.quincunx_orb_deg) ||
         !valid_orb(options.sesquiquadrate_orb_deg) ||
         (options.quintile_orb_deg &&
-         !valid_orb(*options.quintile_orb_deg))) {
+         !valid_orb(*options.quintile_orb_deg)) ||
+        (options.biquintile_orb_deg &&
+         !valid_orb(*options.biquintile_orb_deg)) ||
+        (options.septile_orb_deg &&
+         !valid_orb(*options.septile_orb_deg))) {
         return std::unexpected(
             "aspect patterns with angles: orbs must be "
             "finite and non-negative");
@@ -12527,7 +12623,11 @@ aspect_patterns_with_lunar_points(
         !valid_orb(options.quincunx_orb_deg) ||
         !valid_orb(options.sesquiquadrate_orb_deg) ||
         (options.quintile_orb_deg &&
-         !valid_orb(*options.quintile_orb_deg))) {
+         !valid_orb(*options.quintile_orb_deg)) ||
+        (options.biquintile_orb_deg &&
+         !valid_orb(*options.biquintile_orb_deg)) ||
+        (options.septile_orb_deg &&
+         !valid_orb(*options.septile_orb_deg))) {
         return std::unexpected(
             "aspect patterns with lunar points: orbs must be "
             "finite and non-negative");

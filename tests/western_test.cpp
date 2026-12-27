@@ -16669,6 +16669,127 @@ int main() {
                 make_pattern_chart(kGrandQuintile),
                 bad_quintile));
 
+        const std::array<double, 10> kQuintileTriangle = {
+            0.0, 72.0, 216.0, 30.0, 30.0,
+            30.0, 30.0, 30.0, 30.0, 30.0,
+        };
+        AspectPatternOptions quintile_triangle_options =
+            aspect_only;
+        quintile_triangle_options.quintile_orb_deg = 1.0;
+        const auto quintile_triangle_missing =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kQuintileTriangle),
+                quintile_triangle_options);
+        quintile_triangle_options.biquintile_orb_deg = 1.0;
+        const auto quintile_triangle =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kQuintileTriangle),
+                quintile_triangle_options);
+        const std::array<double, 10> kOffQuintileTriangle = {
+            0.0, 72.0, 217.2, 30.0, 30.0,
+            30.0, 30.0, 30.0, 30.0, 30.0,
+        };
+        const auto tight_off_quintile_triangle =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kOffQuintileTriangle),
+                quintile_triangle_options);
+        if (!quintile_triangle_missing ||
+            count_kind(
+                *quintile_triangle_missing,
+                AspectPatternKind::QuintileTriangle) != 0 ||
+            !quintile_triangle ||
+            count_kind(
+                *quintile_triangle,
+                AspectPatternKind::QuintileTriangle) != 1 ||
+            !has_pattern(
+                *quintile_triangle,
+                AspectPatternKind::QuintileTriangle,
+                {Body::Sun, Body::Moon, Body::Mercury}) ||
+            !tight_off_quintile_triangle ||
+            count_kind(
+                *tight_off_quintile_triangle,
+                AspectPatternKind::QuintileTriangle) != 0) {
+            std::puts(
+                "aspect pattern quintile triangle "
+                "mismatch");
+            ++failures;
+        }
+        AspectPatternOptions bad_biquintile =
+            aspect_only;
+        bad_biquintile.quintile_orb_deg = 1.0;
+        bad_biquintile.biquintile_orb_deg = -1.0;
+        failures += expect_error(
+            "aspect pattern negative biquintile orb",
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kQuintileTriangle),
+                bad_biquintile));
+
+        constexpr double kSeptile = 360.0 / 7.0;
+        const std::array<double, 10> kSeptileTriangle = {
+            0.0, kSeptile, 3.0 * kSeptile, 10.0, 10.0,
+            10.0, 10.0, 10.0, 10.0, 10.0,
+        };
+        AspectPatternOptions septile_options = aspect_only;
+        const auto septile_default =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kSeptileTriangle),
+                septile_options);
+        septile_options.septile_orb_deg = 1.0;
+        const auto septile_triangle =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kSeptileTriangle),
+                septile_options);
+        const std::array<double, 10> kPermutedSeptile = {
+            0.0, 2.0 * kSeptile, 3.0 * kSeptile,
+            10.0, 10.0, 10.0, 10.0, 10.0,
+            10.0, 10.0,
+        };
+        const auto permuted_septile =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kPermutedSeptile),
+                septile_options);
+        const std::array<double, 10> kOffSeptile = {
+            0.0, kSeptile, 3.0 * kSeptile + 1.2,
+            10.0, 10.0, 10.0, 10.0, 10.0,
+            10.0, 10.0,
+        };
+        const auto tight_off_septile =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kOffSeptile),
+                septile_options);
+        if (!septile_default ||
+            count_kind(
+                *septile_default,
+                AspectPatternKind::SeptileTriangle) != 0 ||
+            !septile_triangle ||
+            count_kind(
+                *septile_triangle,
+                AspectPatternKind::SeptileTriangle) != 1 ||
+            !has_pattern(
+                *septile_triangle,
+                AspectPatternKind::SeptileTriangle,
+                {Body::Sun, Body::Moon, Body::Mercury}) ||
+            !permuted_septile ||
+            count_kind(
+                *permuted_septile,
+                AspectPatternKind::SeptileTriangle) != 1 ||
+            !tight_off_septile ||
+            count_kind(
+                *tight_off_septile,
+                AspectPatternKind::SeptileTriangle) != 0) {
+            std::puts(
+                "aspect pattern septile triangle "
+                "mismatch");
+            ++failures;
+        }
+        AspectPatternOptions bad_septile = aspect_only;
+        bad_septile.septile_orb_deg = std::nan("");
+        failures += expect_error(
+            "aspect pattern non-finite septile orb",
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kSeptileTriangle),
+                bad_septile));
+
         const std::array<double, 10> kStellium = {
             10.0, 15.0, 20.0, 50.0, 110.0,
             170.0, 230.0, 290.0, 320.0, 340.0,
@@ -16855,7 +16976,7 @@ int main() {
             ++failures;
         }
 
-        constexpr std::array<AspectPatternKind, 15>
+        constexpr std::array<AspectPatternKind, 17>
             kPatternKinds = {
                 AspectPatternKind::GrandTrine,
                 AspectPatternKind::TSquare,
@@ -16872,14 +16993,17 @@ int main() {
                 AspectPatternKind::BoomerangYod,
                 AspectPatternKind::ThorHammer,
                 AspectPatternKind::GrandQuintile,
+                AspectPatternKind::QuintileTriangle,
+                AspectPatternKind::SeptileTriangle,
             };
-        constexpr std::array<std::string_view, 15>
+        constexpr std::array<std::string_view, 17>
             kPatternNames = {
                 "大三角", "T 三角", "大十字",
                 "Yod", "风筝", "神秘矩形", "星群",
                 "摇篮", "大六合", "六合链",
                 "小三角", "楔形", "回旋镖 Yod",
                 "雷神之锤", "大五分相",
+                "五分相三角", "七分相三角",
             };
         for (std::size_t index = 0;
              index < kPatternKinds.size();
@@ -17051,6 +17175,33 @@ int main() {
             std::puts(
                 "aspect patterns with angles body "
                 "consistency mismatch");
+            ++failures;
+        }
+
+        AspectPatternOptions harmonic_angles_options;
+        harmonic_angles_options.min_stellium_bodies = 10;
+        harmonic_angles_options.quintile_orb_deg = 1.0;
+        harmonic_angles_options.biquintile_orb_deg = 1.0;
+        harmonic_angles_options.septile_orb_deg = 1.0;
+        const std::array<double, 10> kHarmonicBodies = {
+            0.0, 72.0, 216.0, 10.0, 10.0,
+            10.0, 10.0, 10.0, 10.0, 10.0,
+        };
+        const auto harmonic_angle_chart =
+            make_chart(kHarmonicBodies, 50.0, 230.0);
+        const auto harmonic_angles =
+            qizheng::western::
+                aspect_patterns_with_angles(
+                    harmonic_angle_chart,
+                    harmonic_angles_options);
+        if (!has_points(
+                harmonic_angles,
+                AspectPatternKind::QuintileTriangle,
+                {ChartPoint::Sun, ChartPoint::Moon,
+                 ChartPoint::Mercury})) {
+            std::puts(
+                "aspect patterns with angles harmonic "
+                "mismatch");
             ++failures;
         }
 

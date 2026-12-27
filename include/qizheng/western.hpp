@@ -1247,6 +1247,8 @@ enum class AspectPatternKind : std::uint8_t {
     BoomerangYod,   // 回旋镖 Yod：Yod 加一曜冲顶点
     ThorHammer,     // 雷神之锤：两曜刑相，第三曜与二者皆补八分相
     GrandQuintile,  // 大五分相：五曜沿黄经每 72° 一颗，闭合五条五分相
+    QuintileTriangle,  // 五分相三角：两曜五分相 72°，顶点与二者皆补五分相 144°
+    SeptileTriangle,   // 七分相三角：三曜两两相隔 1/7、2/7、3/7 周
 };
 
 /// 一个检测到的相位格局。
@@ -1267,6 +1269,9 @@ enum class AspectPatternKind : std::uint8_t {
 /// - 回旋镖 Yod：先列六合两曜（枚举升序），再列与二者皆梅花相的顶点，
 ///   最后列与该顶点对冲的第四曜；
 /// - 雷神之锤：先列刑相两曜（枚举升序），再列与二者皆补八分相的顶点。
+/// - 大五分相：按 `Body` 枚举升序。
+/// - 五分相三角：先列五分相两曜（枚举升序），再列与二者皆补五分相的顶点；
+/// - 七分相三角：按 `Body` 枚举升序。
 /// 仅星群填写 `sign`（共同星座）；其余格局的 `sign` 为空。
 struct AspectPattern {
     AspectPatternKind kind = AspectPatternKind::GrandTrine;
@@ -1289,9 +1294,16 @@ struct AspectPatternOptions {
     double quincunx_orb_deg = 3.0;
     std::uint8_t min_stellium_bodies = 3;
     double sesquiquadrate_orb_deg = 2.0;
-    /// 可选：大五分相（五曜沿黄经每 72° 一颗、闭合五条五分相）的容许度。
-    /// 默认空（不检测）；赋非负有限值后启用。
+    /// 可选：大五分相（五曜沿黄经每 72° 一颗、闭合五条五分相）与五分相
+    /// 三角（两曜五分相 72°）的容许度。默认空（不检测）；赋非负有限值后
+    /// 启用。
     std::optional<double> quintile_orb_deg;
+    /// 可选：五分相三角的补五分相（144°）容许度；默认空（不检测）。
+    /// 需与 `quintile_orb_deg` 同时非空才检测五分相三角。
+    std::optional<double> biquintile_orb_deg;
+    /// 可选：七分相三角的容许度，同时用于 1/7、2/7、3/7 周三种角距。
+    /// 默认空（不检测）；赋非负有限值后启用。
+    std::optional<double> septile_orb_deg;
 };
 
 /// 相位格局结果；`patterns` 按 `AspectPatternKind` 枚举序排列，同类型中
@@ -1319,10 +1331,15 @@ struct AspectPatternSet {
 /// 因此完整 60° 排列时摇篮与六合链可以同时报告。
 /// 另检测小三角（两曜拱相、第三曜与二者皆六合）、楔形（两曜对冲、第三曜
 /// 与一曜拱相、与另一曜六合）、回旋镖 Yod（Yod 加一曜冲顶点）与雷神之锤
-/// （两曜刑相、第三曜与二者皆补八分相）。
+/// （两曜刑相、第三曜与二者皆补八分相）。`quintile_orb_deg` 非空时检测
+/// 大五分相；`quintile_orb_deg` 与 `biquintile_orb_deg` 同时非空时检测
+/// 五分相三角（两曜五分相 72°，顶点与二者皆补五分相 144°）；`septile_orb_deg`
+/// 非空时检测七分相三角（三曜两两相隔 1/7、2/7、3/7 周，即约 51.43°、
+/// 102.86°、154.29°）。可选容许度必须有限且非负。
 /// 所有可行子格局都会返回，例如大十字中的每个 T 三角仍单独列出；同一
-/// 三曜对小三角、楔形、雷神之锤每类最多一条，同一四曜对摇篮、六合链、
-/// 回旋镖 Yod 每类最多一条，同一六曜只返回一条大六合。
+/// 三曜对小三角、楔形、雷神之锤、五分相三角、七分相三角每类最多一条，
+/// 同一四曜对摇篮、六合链、回旋镖 Yod 每类最多一条，同一六曜只返回一条
+/// 大六合。
 ///
 /// 黄经非有限、容许度非有限或为负、`min_stellium_bodies` 不在 3..10 时
 /// 返回错误。不调用星历、不修改 `Chart`；不检测 Group、未列出的次相位或
@@ -1369,8 +1386,8 @@ aspect_patterns_with_angles(const Chart& chart,
                             const AspectPatternOptions& options = {});
 
 /// 相位格局名称（大三角、T 三角、大十字、Yod、风筝、神秘矩形、星群、
-/// 摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）；未知枚举
-/// 值为空。
+/// 摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤、大五分相、
+/// 五分相三角、七分相三角）；未知枚举值为空。
 [[nodiscard]] std::string_view
 aspect_pattern_name(AspectPatternKind kind) noexcept;
 

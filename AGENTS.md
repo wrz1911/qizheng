@@ -1562,6 +1562,21 @@ ctest --test-dir build-app --output-on-failure
   0/72/144/216/288 默认不报、1.0° 恰 1 条、偏移盘 0/73/144/216/288 在
   0.5° 不报、负/NaN 错误、名称表 15 项；见
   [ADR-0288](docs/adr/0288-western-grand-quintile-pattern.md)；
+- 已实现西洋相位格局谐波三角（五分相三角与七分相三角）：
+  `AspectPatternKind` 末尾追加 `QuintileTriangle`、`SeptileTriangle`
+  （名称表 17 项），`AspectPatternOptions` 末尾追加可选
+  `biquintile_orb_deg`、`septile_orb_deg`（默认空不检测，有值须非负
+  有限）；五分相三角只在 `quintile_orb_deg` 与 `biquintile_orb_deg`
+  同时非空时检测：两曜在五分相容许度内成 72°、顶点在补五分相容许度内
+  与二者皆成 144°，成员先列五分相两曜（Body 枚举序）再列顶点；七分相
+  三角只在 `septile_orb_deg` 非空时检测：三曜两两最小角距可按某种对应
+  分别为 1/7、2/7、3/7 周（`360/7`、`720/7`、`1080/7`）且各在容许度
+  内，成员按 `Body` 枚举序；同一三曜每类最多一条；结果按类型枚举序
+  排在末尾；默认与既有 15 类结果不变；角点/虚点入口经既有 10 点子集
+  复用自动获得（3 成员）；不修改 `Chart`、相位表、盘面或 LAP；桩测试
+  覆盖 0/72/216 与 0/3607/3×3607、乱序、边界、负/NaN 与角点映射；
+  真实 DE440s 枚举分支补充；见
+  [ADR-0303](docs/adr/0303-western-quintile-septile-triangles.md)；
 - 已实现西洋相位格局角点参与（十曜 + 上升/中天）：新增
   `AspectPatternWithAngles`（`kind`/`points` ChartPoint/`sign`）、
   `AspectPatternWithAnglesSet` 与 `aspect_patterns_with_angles(chart,
@@ -2526,13 +2541,14 @@ ctest --test-dir build-app --output-on-failure
   不包含其他起算规则、其他受克定义与连锁、L1/L2 日周期变体、民用历月/
   太阳年换算、其他小年表或解释文本；
 - 西洋相位格局已有独立领域 API（ADR-0171、ADR-0182、ADR-0184、
-  ADR-0186、ADR-0288、ADR-0293、ADR-0297）：十曜黄经上的大三角、T 三角、
-  大十字、Yod、风筝、神秘矩形、同星座星群、摇篮、大六合、六合链、小三角、
-  楔形、回旋镖 Yod、雷神之锤与大五分相（可选，`quintile_orb_deg` 默认空
-  不检测），含上升/中天的 12 点角点参与（`aspect_patterns_with_angles`）
-  与含六个月球虚点的 16 点虚点参与
+  ADR-0186、ADR-0288、ADR-0293、ADR-0297、ADR-0303）：十曜黄经上的大三角、
+  T 三角、大十字、Yod、风筝、神秘矩形、同星座星群、摇篮、大六合、六合链、
+  小三角、楔形、回旋镖 Yod、雷神之锤、大五分相（可选，`quintile_orb_deg`
+  默认空不检测）、五分相三角与七分相三角（可选，`biquintile_orb_deg`、
+  `septile_orb_deg` 默认空不检测），含上升/中天的 12 点角点参与
+  （`aspect_patterns_with_angles`）与含六个月球虚点的 16 点虚点参与
   （`aspect_patterns_with_lunar_points`）；各相位容许度独立（补八分相
-  默认 2°）；尚未接入 `Chart`、相位表、盘面或 LAP；不包含 Group、其他
+  默认 2°）；尚未接入 `Chart`、相位表、盘面或 LAP；不包含 Group、其余
   次相位/谐波格局、中点/宫头/恒星参与或解释文本；
 - 太阳出没与行星时已有独立领域 API（ADR-0172，位于
   `qizheng_ephemeris`）：太阳日出/日落/下一次日出/上中天与 24 行星时
@@ -2775,6 +2791,15 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋相位格局五分相三角与七分相三角（2026-12-27，已实现）**：
+  缺口第 19 域仍记“其他次相位/谐波格局未实现”。本轮按公开几何口径
+  （Moira Patterns Backend Standard 格局清单：Quintile Triangle
+  72/144/144、Septile Triangle 1/7、2/7、3/7 周）只采用其几何定义、
+  自写检测，新增两个显式可选格局与可选容许度；不改既有 15 类默认结果，
+  角点/虚点入口自动获得。验证：桩盘两类检测、边界、乱序、负/NaN 与角点
+  映射；真实 DE440s 枚举分支；三套构建零告警、CTest 19/19、20/20、
+  20/20、LAP 通过、文档链接无缺失。见
+  [ADR-0303](docs/adr/0303-western-quintile-septile-triangles.md)。
 - **西洋小限时度（2026-12-27，已实现）**：
   缺口第 12 域仍记“时度等其他历史日度法未实现”。公开整理
   [Hellenistic timing techniques](https://raw.githubusercontent.com/zodiacs-org/engine/main/docs/timing-hellenistic.md)

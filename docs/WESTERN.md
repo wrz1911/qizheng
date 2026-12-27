@@ -873,13 +873,18 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   拱相并与另一曜六合；回旋镖 Yod：标准 Yod 再加第四曜冲其顶点；雷神
   之锤：两曜刑相、第三曜与二者皆补八分相；大五分相（`GrandQuintile`，
   可选）：五曜按黄经排序后相邻差（含首尾回绕 360°）都在
-  `72° ± quintile_orb_deg` 内，构成闭合五条五分相；
+  `72° ± quintile_orb_deg` 内，构成闭合五条五分相；五分相三角
+  （`QuintileTriangle`，可选）：两曜在 `quintile_orb_deg` 内成五分相
+  72°，顶点在 `biquintile_orb_deg` 内与二者皆补五分相 144°；七分相
+  三角（`SeptileTriangle`，可选）：三曜两两角距分别为 1/7、2/7、3/7 周
+  （约 51.43°、102.86°、154.29°），各在 `septile_orb_deg` 内；
 - 只读取 `Chart::bodies` 的十曜黄经，不读取 `Chart::aspects`、宫头、
   角度、虚点、阿拉伯点或中点，不需要地球定向或纬度，也不调用星历；
   各相位容许度独立并可在选项中覆盖：默认六合 5°、刑 6°、拱 6°、冲
   6°、梅花 3°、补八分相 2°；另有 `quintile_orb_deg` 默认空（不检测
-  大五分相），赋非负有限值后启用；判定为最小角距与精确角之差不超过
-  对应容许度；
+  大五分相）、`biquintile_orb_deg`、`septile_orb_deg` 默认空（不检测
+  五分相三角、七分相三角），赋非负有限值后启用；判定为最小角距与
+  精确角之差不超过对应容许度；
 - 星群按归一化黄经每 30° 一宫的同一星座分组，默认至少 3 曜，阈值只
   接受 3..10；它是同星座口径，不是全盘合相角宽度；
 - 所有可行子格局都会列出（例如大十字中的每个 T 三角，风筝也会同时
@@ -889,12 +894,14 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   轴两曜（枚举序）再列两支撑（枚举序），大六合按 `Body` 枚举序，
   六合链先列对冲两端（枚举较小端在前）再按链序列出两个中间星曜，
   小三角、楔形与雷神之锤先列基础两曜（枚举序）再列顶点，回旋镖 Yod
-  先列六合两曜（枚举序）再列梅花顶点与冲顶点的第四曜，大五分相按
-  `Body` 枚举序（不填 `sign`）；结果按类型枚举序排列；
+  先列六合两曜（枚举序）再列梅花顶点与冲顶点的第四曜，大五分相与
+  七分相三角按 `Body` 枚举序，五分相三角先列五分相两曜（枚举序）
+  再列顶点（均不填 `sign`）；结果按类型枚举序排列；
 - 黄经非有限、任一容许度非有限或为负、`min_stellium_bodies` 越界时
   返回错误；不修改 `Chart`、既有相位表、盘种、界面或 LAP；不包含
-  Group、其他未列出的次相位/谐波格局（大五分相已作为显式可选项由
-  ADR-0288 提供）、与角点/虚点/中点相关的格局或解释文本。六合链与
+  Group、其他未列出的次相位/谐波格局（大五分相由 ADR-0288、五分相
+  三角与七分相三角由 ADR-0303 作为显式可选项提供）、与角点/虚点/
+  中点相关的格局或解释文本。六合链与
   摇篮可同时成立；部分资料把 Trapeze 与摇篮混用，本库不设独立
   `Trapeze` 枚举。见
   [ADR-0171](adr/0171-western-aspect-patterns.md)、
@@ -908,7 +915,8 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
 标识）的“角点参与”格局：
 
 - 几何、`AspectPatternOptions` 与 `aspect_patterns` 相同（各相位容许度
-  独立、`quintile_orb_deg` 默认空不检测大五分相）；成员使用
+  独立；`quintile_orb_deg`、`biquintile_orb_deg`、`septile_orb_deg`
+  默认空，不检测对应的大五分相、五分相三角与七分相三角）；成员使用
   `ChartPoint`（十曜沿用 `Body` 顺序，随后 `Ascendant`、`Midheaven`），
   成员顺序沿用既有格局语义、角点排在十曜之后；仍报告所有可行子格局、
   同组成员去重，结果按类型枚举序、星群按星座、其余按 `points` 字典序；
@@ -930,7 +938,9 @@ options)` 把六个月球虚点加入十曜，做 16 点（十曜 + 六虚点，
   成员用 `AspectPatternMember`（前十项 = `kBodyOrder`，后六项 =
   `LunarPointKind` 顺序）；
 - 几何、`AspectPatternOptions` 与 `aspect_patterns` 相同
-  （`quintile_orb_deg` 默认空不检测大五分相）；`min_stellium_bodies`
+  （`quintile_orb_deg`、`biquintile_orb_deg`、`septile_orb_deg` 默认
+  空，不检测对应的大五分相、五分相三角与七分相三角）；
+  `min_stellium_bodies`
   允许 3..16（默认 3），星群在全部 16 点上按归一化黄经每 30° 分组；
   结果去重并按类型枚举序、星群按星座、其余按 `points` 升序；仍报告
   所有可行子格局；十曜单独可成的格局与 `aspect_patterns` 一致；
@@ -4126,6 +4136,14 @@ const qizheng::western::Chart marks_a =
     Venus, Mars}`（Body 枚举序）；偏移盘 0/73/144/216/288 在 0.5° 不报；
     负/NaN 五分相容许度返回错误；名称表扩展为 15 项；既有格局测试
     继续通过。
+  - 五分相三角与七分相三角（ADR-0303）：桩盘 `Sun 0°、Moon 72°、
+    Mercury 216°` 在仅设 `quintile_orb_deg` 时不报、`biquintile_orb_deg`
+    也为 1 时恰 1 条且成员 `{Sun, Moon, Mercury}`，顶点偏 1.2° 时不报；
+    七分相桩盘 `0°、360/7、3×360/7` 与乱序 `0°、2×360/7、3×360/7`
+    在 `septile_orb_deg = 1` 时各 1 条、默认不报、顶点偏 1.2° 时不报；
+    负补五分相容许度与 NaN 七分相容许度报错；角点参与核对
+    `QuintileTriangle` 映射为 `{Sun, Moon, Mercury}`；名称表扩展为
+    17 项。
   - 角点参与（ADR-0293）：桩盘 10 条子集结果与 `aspect_patterns` 一致
     （映射到 `ChartPoint` 后每条存在、纯十曜条目数相同、`point_count
     = 12`）；`Ascendant` 参与的 0/120/240 大三角检出 `{Sun, Moon,
@@ -5113,14 +5131,15 @@ const qizheng::western::Chart marks_a =
   `hermetic_lots` 的输入；尚未进入 `Chart`、相位表、盘面或 LAP；
   不包含 360°/其他模数、对点独立相位或中点间相位；
 - 相位格局已有独立领域 API（ADR-0171、ADR-0182、ADR-0184、ADR-0186、
-  ADR-0288、ADR-0293、ADR-0297）：十曜黄经上的大三角、T 三角、大十字、
-  Yod、风筝、神秘矩形、同星座星群、摇篮、大六合、六合链、小三角、楔形、
-  回旋镖 Yod、雷神之锤与大五分相（可选），以及含上升/中天的 12 点角点
-  参与（`aspect_patterns_with_angles`）与含六个月球虚点的 16 点虚点参与
+  ADR-0288、ADR-0293、ADR-0297、ADR-0303）：十曜黄经上的大三角、T 三角、
+  大十字、Yod、风筝、神秘矩形、同星座星群、摇篮、大六合、六合链、小三角、
+  楔形、回旋镖 Yod、雷神之锤、大五分相（可选）、五分相三角与七分相三角
+  （均可选），以及含上升/中天的 12 点角点参与
+  （`aspect_patterns_with_angles`）与含六个月球虚点的 16 点虚点参与
   （`aspect_patterns_with_lunar_points`），各相位容许度独立（补八分相
-  默认 2°；五分相 `quintile_orb_deg` 默认空不检测）；尚未进入 `Chart`、
-  相位表、盘面或 LAP；不包含 Group、其他次相位/谐波格局、中点/宫头/
-  恒星参与或解释文本；
+  默认 2°；`quintile_orb_deg`、`biquintile_orb_deg`、`septile_orb_deg`
+  默认空不检测对应格局）；尚未进入 `Chart`、相位表、盘面或 LAP；
+  不包含 Group、其他次相位/谐波格局、中点/宫头/恒星参与或解释文本；
 - 太阳出没与行星时已有独立领域 API（ADR-0172）：太阳日出/日落/下一次
   日出/上中天与 24 行星时（含日主与当前时），位于 `qizheng_ephemeris`；
   尚未进入盘面或 LAP；月升落与其他星体升落/中天见 ADR-0174；不包含
@@ -5750,6 +5769,11 @@ const qizheng::western::Chart marks_a =
   [Aspect Configurations: Geometry, Orbs and Practical Interpretation](https://astrobot.chat/en/library/knowledge/reference/configurations/aspect_configurations)；
   本仓库只按公开结构规则实现检测、成员顺序与排序，不复制其代码、数据表、
   字符串表或资源。
+- 五分相三角的 72°/144°/144° 与七分相三角的 1/7、2/7、3/7 周闭合几何，
+  参考公开格局后端标准
+  [Moira Patterns Backend Standard](https://raw.githubusercontent.com/wiki/TheDaniel166/moira/PATTERNS_BACKEND_STANDARD.md)
+  的格局清单；本仓库只采用该公开几何定义并自行编写检测，不复制其代码、
+  数据表、字符串或资源。
 - 行星时的日主、迦勒底顺序、日出起算行星日与 24 时不等时参考
   [Planetary Hours: Chaldean Order, Calculation for a Date and Place, and Electional Use](https://astrobot.chat/en/library/knowledge/reference/techniques/planetary_hours)；
   日出/日落太阳高度 -0.8333° 的上缘与标准折射约定参考

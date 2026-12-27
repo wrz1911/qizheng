@@ -13333,6 +13333,98 @@ int main() {
                                         }
                                     }
                                     break;
+                                case qizheng::western::
+                                    AspectPatternKind::
+                                        QuintileTriangle:
+                                    valid = valid &&
+                                        body.size() == 3 &&
+                                        ascending(body, 0, 2) &&
+                                        options
+                                            .quintile_orb_deg
+                                            .has_value() &&
+                                        options
+                                            .biquintile_orb_deg
+                                            .has_value();
+                                    if (valid) {
+                                        valid = within(
+                                                    body[0],
+                                                    body[1], 72.0,
+                                                    *options
+                                                         .quintile_orb_deg) &&
+                                            within(
+                                                body[0],
+                                                body[2], 144.0,
+                                                *options
+                                                     .biquintile_orb_deg) &&
+                                            within(
+                                                body[1],
+                                                body[2], 144.0,
+                                                *options
+                                                     .biquintile_orb_deg);
+                                    }
+                                    break;
+                                case qizheng::western::
+                                    AspectPatternKind::
+                                        SeptileTriangle:
+                                    valid = valid &&
+                                        body.size() == 3 &&
+                                        ascending(body, 0, 3) &&
+                                        options
+                                            .septile_orb_deg
+                                            .has_value();
+                                    if (valid) {
+                                        const std::array<double, 3>
+                                            separations = {
+                                                separation(
+                                                    body[0], body[1]),
+                                                separation(
+                                                    body[0], body[2]),
+                                                separation(
+                                                    body[1], body[2]),
+                                            };
+                                        constexpr std::array<double, 3>
+                                            targets = {
+                                                360.0 / 7.0,
+                                                720.0 / 7.0,
+                                                1080.0 / 7.0,
+                                            };
+                                        bool closed = false;
+                                        const std::array<
+                                            std::array<
+                                                std::size_t, 3>,
+                                            6>
+                                            permutations = {{
+                                                {{0, 1, 2}},
+                                                {{0, 2, 1}},
+                                                {{1, 0, 2}},
+                                                {{1, 2, 0}},
+                                                {{2, 0, 1}},
+                                                {{2, 1, 0}},
+                                            }};
+                                        for (const auto& permutation :
+                                             permutations) {
+                                            bool all = true;
+                                            for (std::size_t slot = 0;
+                                                 slot < 3; ++slot) {
+                                                if (std::abs(
+                                                        separations
+                                                            [permutation
+                                                                 [slot]] -
+                                                        targets[slot]) >
+                                                    *options
+                                                         .septile_orb_deg) {
+                                                    all = false;
+                                                    break;
+                                                }
+                                            }
+                                            if (all) {
+                                                closed = true;
+                                                break;
+                                            }
+                                        }
+                                        valid = valid && closed;
+                                    }
+                                    break;
                             }
                             if (!valid) {
                                 std::fprintf(
