@@ -1871,6 +1871,19 @@ ctest --test-dir build-app --output-on-failure
   测试覆盖摘要/10 条星体/36 条计数与地点纬度 90° 错误；真实 LAP 读取
   10 星体扇区与 36 扇区计数；见
   [ADR-0347](docs/adr/0347-app-gauquelin-sector-view-lap-state.md)；
+- 已实现应用西洋交点与平/真莉莉丝视图及 LAP 语义状态：新增
+  `WesternLunarPointViewModel` 与
+  `make_western_lunar_point_view_model(provider, chart, node_model)`
+  （`app/src/western_view_model.hpp/.cpp`，默认
+  `NodeModel::TrueNode`），调用
+  `lunar_point_positions(provider, chart.request.jd_tdb, chart.houses,
+  node_model)`，生成 6 个日月虚点（北/南交点、平/真莉莉丝、平/真近地点）
+  的中文名、星座/度数、落宫与顺逆速度文本；`WesternViewModel` 追加可选
+  `lunar_points`，主程序在本命视图初始与每次重建后填充；LAP 新增只读
+  `state.lunar_points` 与 `state.lunar_points_list`；不改变页面、盘种、
+  布局、绘制或截图；app 测试覆盖 6 点文本/汇总与非有限 `jd_tdb` 错误；
+  真实 LAP 读取 6 个虚点；见
+  [ADR-0348](docs/adr/0348-app-lunar-point-view-lap-state.md)；
 - 已实现西洋小限（Profections）领域：新增 `ProfectionRuler`、
   `ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、
   `ProfectionResult`、`profection_at` 与 `profection_ruler_name`；
@@ -3035,7 +3048,8 @@ ctest --test-dir build-app --output-on-failure
 - 西洋交点、莉莉丝与近地点虚点领域已有独立 API（ADR-0158、ADR-0220）：
   显式选择真/平交点，返回北/南交点、平/真莉莉丝、平/真近地点的黄经、
   中心差分速度、逆行、星座与落宫；真莉莉丝由 DE440 月球状态求密切
-  远地点；尚未接入 `Chart`、相位、盘面或 LAP（独立 API 可按调用方
+  远地点；尚未接入 `Chart`、相位或盘面（应用交点与平/真莉莉丝视图与
+  只读 LAP 语义状态由 ADR-0348 接入，不改变视觉；独立 API 可按调用方
   给定宫头计算落宫；六月球虚点已由 ADR-0316 作为主限方向点接入）；
   宿命点、反宿命点、东升点与西降点已新增独立 API
   （ADR-0215），同样尚未接入 `Chart`、相位、盘面或 LAP；凯龙与小行星
@@ -3433,6 +3447,23 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用西洋交点与平/真莉莉丝视图及 LAP 语义状态（2026-12-27，已实现）**：
+  缺口“星体与点”节的西洋交点与平/真莉莉丝（领域 API 由 ADR-0158/
+  ADR-0220 提供）仍无应用视图或 LAP。本轮沿用既有做法只做语义接入：
+  新增 `WesternLunarPointViewModel` 与
+  `make_western_lunar_point_view_model(provider, chart, node_model)`
+  （默认 `NodeModel::TrueNode`），调用
+  `lunar_point_positions(provider, chart.request.jd_tdb, chart.houses,
+  node_model)`，生成 6 个日月虚点的中文名、星座/度数、落宫与顺逆速度
+  文本；`WesternViewModel` 追加可选 `lunar_points`，`main.cpp` 在本命
+  视图初始与每次重建后填充；LAP 新增只读 `state.lunar_points` 与
+  `state.lunar_points_list`；不改页面、盘种或布局。验证：app 测试以桩
+  provider 独立调用 `lunar_point_positions`，核对 `summary`、6 条虚点
+  文本与 `points_text`、非有限 `jd_tdb` 错误；真实 LAP 读取
+  `state.lunar_points`（`6 个日月虚点 · 真交点`）与
+  `state.lunar_points_list` 6 条（首条 `北交点 双鱼 15°16′ 7宫 逆
+  0.24°/日`），启动到读取约 3.3 秒。见
+  [ADR-0348](docs/adr/0348-app-lunar-point-view-lap-state.md)。
 - **应用高奎林 36 扇区视图及 LAP 语义状态（2026-12-27，已实现）**：
   缺口第 21 域的高奎林 36 扇区（领域 API 由 ADR-0287/ADR-0298 提供）
   仍无应用视图或 LAP。本轮沿用既有做法只做语义接入：新增

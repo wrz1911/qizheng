@@ -62,7 +62,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 应用选择器暂仍提供 Placidus/整宫制）、
 > 十曜位置/速度/逆行、星座、主相位与可选的六种次相位、
 > 星体容许度与入相/出相分析领域 API（未接入盘面）、
-> 月球交点/平莉莉丝独立虚点 API（未接入盘面）、
+> 月球交点/平莉莉丝独立虚点 API（未接入盘面；应用交点与平/真莉莉丝视图与只读 LAP 语义状态见 ADR-0348）、
 > 七赫尔墨斯点独立领域 API（未接入盘面）、
 > 独立中点表领域 API（未接入盘面）、
 > 含七赫尔墨斯点的扩展中点表领域 API（未接入盘面）、
@@ -97,7 +97,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 任意度数、中天与宫头宫神星领域 API（未接入盘面）、
 > 偶然尊贵星历扩展（节点与固定恒星）领域 API（未接入盘面）、
 > 星历层尊贵合计（必然/互容/星历偶然）领域 API（未接入盘面）、
-> 真莉莉丝与平/真近地点领域 API（未接入盘面）、
+> 真莉莉丝与平/真近地点领域 API（未接入盘面；应用交点与平/真莉莉丝视图与只读 LAP 语义状态见 ADR-0348）、
 > 主限（十曜至四角点，in-mundo 与 in-zodiaco；黄道平行/反平行；十曜至十二宫头；Placidian rapt parallel；Placidian mundane parallel；十曜至七赫尔墨斯点；十曜至四辅助点；十曜至六月球虚点；十曜至六十固定恒星；十曜至本命中点；十曜至扩展中点（含七赫尔墨斯点 171 对））领域 API（未接入盘面；应用主限方向汇总与 LAP 语义状态见 ADR-0319）、
 > 主限行星至行星（Placidus 比例半日弧）领域 API（未接入盘面）、
 > 相位格局（含摇篮、大六合、六合链等变体，及可选大五分相、五分相三角、七分相三角、可选 Huber 格局族、含上升/中天的 12 点角点参与、含虚点的 16 点参与）领域 API（未接入盘面）、
@@ -219,6 +219,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 应用固定恒星之间入相/出相视图及 LAP 语义状态：新增 `WesternFixedStarPairPhasedAspectViewModel` 与 `make_western_fixed_star_pair_phased_aspect_view_model(provider, jd_tdb, options)`，以默认 `FixedStarPairPhasedAspectOptions`（默认 `AspectOrbs` 五项主相位容许度）调用 `fixed_star_pair_phased_aspects`，对 60 颗 BSC5 子集恒星两两（`first < second`）求最佳黄经相位与入相/出相判定（速度 ±0.5 天中心差分），生成两颗恒星英文名、相位中文名、入相/出相/无、实际角距与容许度三位小数；`summary` 如 `60 颗固定恒星 · 534 对入相出相相位`，`aspects` 如首条 `Achernar 拱相 Adhara 出相 分离 125.446° 容许 5.446°`；`WesternViewModel` 追加可选 `fixed_star_pair_phased_aspects`，主程序在本命视图初始与每次重建后以本命 `chart.request.jd_tdb` 填充；LAP 新增只读 `state.fixed_star_pair_phased_aspects`/`state.fixed_star_pair_phased_aspects_list`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖逐条/汇总与非法容许度错误；真实 LAP 读取 534 对入相出相相位；见 [ADR-0345](docs/adr/0345-app-fixed-star-pair-phased-aspect-view-lap-state.md)；
 - [x] 应用固定恒星与十二宫宫头入相/出相视图及 LAP 语义状态：新增 `WesternFixedStarCuspPhasedAspectViewModel` 与 `make_western_fixed_star_cusp_phased_aspect_view_model(provider, chart, options)`，以默认 `FixedStarCuspPhasedAspectOptions`（默认 `AspectOrbs` 五项主相位容许度）调用 `fixed_star_cusp_phased_aspects`，对 60 颗 BSC5 子集恒星与十二宫宫头（1..12）求最佳黄经相位与入相/出相判定（恒星速度 ±0.5 天中心差分，宫头速度按本命宫制重算），生成恒星英文名、相位中文名、第N宫、入相/出相/无、实际角距与容许度三位小数；`summary` 如 `60 颗固定恒星 · 12 宫头 · 236 条入相出相相位`，`aspects` 如首条 `Adhara 冲相 第6宫 出相 分离 172.979° 容许 7.021°`；`WesternViewModel` 追加可选 `fixed_star_cusp_phased_aspects`，主程序在本命视图初始与每次重建后填充；LAP 新增只读 `state.fixed_star_cusp_phased_aspects`/`state.fixed_star_cusp_phased_aspects_list`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖逐条/汇总与非法容许度错误；真实 LAP 读取 236 条入相出相相位；见 [ADR-0346](docs/adr/0346-app-fixed-star-cusp-phased-aspect-view-lap-state.md)；
 - [x] 应用高奎林 36 扇区视图及 LAP 语义状态：新增 `WesternGauquelinViewModel` 与 `make_western_gauquelin_view_model(chart)`，调用 `gauquelin_sector_statistics(chart)`，生成正区/中性区计数摘要、十曜扇区/分区/黄经文本与 36 扇区星体数文本；`summary` 如 `高奎林 36 扇区 · 正区 5 · 中性区 5`，`bodies` 如首条 `太阳 扇区 28 正区 黄经 238.922°`，`sectors` 如 `扇区 16 2 颗`；`WesternViewModel` 追加可选 `gauquelin`，主程序在本命视图初始与每次重建后填充；LAP 新增只读 `state.gauquelin`/`state.gauquelin_bodies`/`state.gauquelin_sectors`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖摘要/10 条星体/36 条计数与地点纬度 90° 错误；真实 LAP 读取 10 星体扇区与 36 扇区计数；见 [ADR-0347](docs/adr/0347-app-gauquelin-sector-view-lap-state.md)；
+- [x] 应用交点与平/真莉莉丝视图及 LAP 语义状态：新增 `WesternLunarPointViewModel` 与 `make_western_lunar_point_view_model(provider, chart, node_model)`（默认 `NodeModel::TrueNode`），调用 `lunar_point_positions(provider, chart.request.jd_tdb, chart.houses, node_model)`，生成 6 个日月虚点（北/南交点、平/真莉莉丝、平/真近地点）的中文名、星座/度数、落宫与顺逆速度文本；`summary` 为 `6 个日月虚点 · 真交点`，`points` 如首条 `北交点 双鱼 15°16′ 7宫 逆 0.24°/日`；`WesternViewModel` 追加可选 `lunar_points`，主程序在本命视图初始与每次重建后填充；LAP 新增只读 `state.lunar_points`/`state.lunar_points_list`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖 6 点文本/汇总与非有限 `jd_tdb` 错误；真实 LAP 读取 6 个虚点；见 [ADR-0348](docs/adr/0348-app-lunar-point-view-lap-state.md)；
 - [x] 应用固定恒星每日升落与中天视图及 LAP 语义状态：新增 `WesternFixedStarRiseSetViewModel` 与 `make_western_fixed_star_rise_set_view_model(provider, start_jd_tdb, end_jd_tdb, location, options)`，对 60 颗 BSC5 子集恒星调用 `fixed_star_rise_set_events`（默认 `RiseSetOptions{}`：恒星阈值 -0.5667°），事件名映射为升起/落下/上中天/下中天，时间经 `ut1_jd_from_tdb`/`civil_from_ut1_jd` 转为 UT1 民用时文本；`summary` 如 `地点 纬度 0.000° 经度 0.000° · 窗口 2025-11-20 11:58:51–2025-11-21 11:58:51 UT1 · 60 颗固定恒星 · 240 条升落中天事件`，`events` 如首条 `Achernar 升起 2025-11-20 15:34:56 UT1`；`WesternViewModel` 追加可选 `fixed_star_rise_set`，主程序在本命视图初始与每次重建后以本命时刻前后各 0.5 天（1 天窗口）与本命地点填充；LAP 新增只读 `state.fixed_star_rise_set`/`state.fixed_star_rise_set_list`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖 1 天窗口逐条/汇总与空区间错误；真实 LAP 读取 240 条升落中天事件；见 [ADR-0339](docs/adr/0339-app-fixed-star-rise-set-view-lap-state.md)；
 - [x] 应用固定恒星偕日合视图及 LAP 语义状态：新增 `WesternHeliacalConjunctionViewModel` 与 `make_western_heliacal_conjunction_view_model(provider, start_jd_tdb, end_jd_tdb)`，对 60 颗 BSC5 子集恒星调用 `heliacal_conjunctions`（1 天采样与过零二分），事件文本为 `恒星英文名 偕日合 UT1 时刻 黄经 …°`，时间经 `ut1_jd_from_tdb`/`civil_from_ut1_jd` 转为 UT1 民用时文本；`summary` 如 `窗口 2025-11-05 23:58:51–2025-12-05 23:58:51 UT1 · 60 颗固定恒星 · 2 次偕日合`；`WesternViewModel` 追加可选 `heliacal_conjunctions`，主程序在本命视图初始与每次重建后以本命时刻前后各 15 天（30 天窗口）填充；LAP 新增只读 `state.heliacal_conjunctions`/`state.heliacal_conjunctions_list`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖 30 天窗口逐条/汇总与空区间错误；真实 LAP 读取 2 次偕日合（Antares、Zubeneschamali）；见 [ADR-0340](docs/adr/0340-app-heliacal-conjunction-view-lap-state.md)；
 - [x] 应用地方空间线视图与 LAP 语义状态：新增 `WesternLocalSpaceViewModel` 与 `make_western_local_space_view_model(chart, options)`，以默认 `LocalSpaceOptions`（整圈 360°、步长 1°）调用 `local_space_lines`，生成十曜出生地方位角/高度与采样数文本（`太阳 方位 170.298° 高度 -69.781° 采样 361`）与 `lines_text`；`WesternViewModel` 追加可选 `local_space`，主程序在本命视图初始与每次重建后填充；LAP 新增只读 `state.local_space_lines`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖 10 条逐条/汇总与出生纬度 90° 错误；真实 LAP 读取 10 条；见 [ADR-0331](docs/adr/0331-app-local-space-view-lap-state.md)；
@@ -1405,6 +1406,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0345](docs/adr/0345-app-fixed-star-pair-phased-aspect-view-lap-state.md)：应用固定恒星之间入相/出相视图及只读 LAP 语义状态
 - [ADR-0346](docs/adr/0346-app-fixed-star-cusp-phased-aspect-view-lap-state.md)：应用固定恒星与十二宫宫头入相/出相视图及只读 LAP 语义状态
 - [ADR-0347](docs/adr/0347-app-gauquelin-sector-view-lap-state.md)：应用高奎林 36 扇区视图及只读 LAP 语义状态
+- [ADR-0348](docs/adr/0348-app-lunar-point-view-lap-state.md)：应用西洋交点与平/真莉莉丝视图及只读 LAP 语义状态
 - [ADR-0311](docs/adr/0311-app-tertiary-progression-view-lap-state.md)：三限推运 T I 接入应用视图模型与 LAP 语义状态
 - [ADR-0297](docs/adr/0297-western-aspect-patterns-with-lunar-points.md)：西洋相位格局的月球虚点参与
 - [ADR-0171](docs/adr/0171-western-aspect-patterns.md)：西洋相位格局基础

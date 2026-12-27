@@ -260,6 +260,19 @@ struct WesternGauquelinViewModel {
     std::string sectors_text;
 };
 
+/// 应用西洋交点与平/真莉莉丝语义视图。
+///
+/// `summary` 为 `6 个日月虚点 · 真交点`（`NodeModel::MeanNode` 时为
+/// `平交点`）；`points` 按 `LunarPointKind` 顺序（北交点、南交点、平
+/// 莉莉丝、真莉莉丝、平近地点、真近地点）保存每条
+/// `北交点 双鱼 15°16′ 7宫 逆 0.24°/日`（虚点名、星座/度数、落宫、顺逆
+/// 与速度两位小数）；`points_text` 以 ` · ` 连接。
+struct WesternLunarPointViewModel {
+    std::string summary;
+    std::vector<std::string> points;
+    std::string points_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -632,6 +645,8 @@ struct WesternViewModel {
     std::optional<WesternAcgViewModel> acg;
     /// 高奎林 36 扇区语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternGauquelinViewModel> gauquelin;
+    /// 交点与平/真莉莉丝语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternLunarPointViewModel> lunar_points;
     /// 固定恒星视位置语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternFixedStarViewModel> fixed_stars;
     /// 固定恒星黄经相位语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
@@ -974,6 +989,21 @@ make_western_acg_timing_view_model(
 /// 不改变界面视觉或既有视图字段；不含统计检验、显著性判断或页面。
 [[nodiscard]] std::expected<WesternGauquelinViewModel, std::string>
 make_western_gauquelin_view_model(const western::Chart& chart);
+
+/// 由星历 provider 与本命盘构建西洋交点与平/真莉莉丝语义视图。
+///
+/// 调用 `lunar_point_positions(provider, chart.request.jd_tdb,
+/// chart.houses, node_model)`（默认 `NodeModel::TrueNode`），生成 6 个
+/// 虚点的名称、星座/度数、落宫与速度文本；`summary` 记录个数与节点
+/// 模型；计算失败时返回带 `lunar points view` 上下文的错误。不修改
+/// `Chart`、不改变界面视觉或既有视图字段；不含相位、其他虚点、页面或
+/// 统计。
+[[nodiscard]] std::expected<WesternLunarPointViewModel, std::string>
+make_western_lunar_point_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    western::NodeModel node_model =
+        western::NodeModel::TrueNode);
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///

@@ -2035,6 +2035,17 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->gauquelin
                               ->sectors_text
                         : std::string{}));
+    add_state("state.lunar_points", "交点与莉莉丝",
+              store(views.western != nullptr &&
+                            views.western->lunar_points
+                        ? views.western->lunar_points->summary
+                        : std::string{}));
+    add_state("state.lunar_points_list", "交点与莉莉丝列表",
+              store(views.western != nullptr &&
+                            views.western->lunar_points
+                        ? views.western->lunar_points
+                              ->points_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -3389,6 +3400,16 @@ int main(int argc, char** argv) {
             western_result->gauquelin =
                 std::move(*gauquelin);
         }
+        const auto lunar_points =
+            qizheng::app::make_western_lunar_point_view_model(
+                *ephemeris, western_result->chart);
+        if (!lunar_points) {
+            std::fprintf(stderr, "交点与莉莉丝视图失败: %s\n",
+                         lunar_points.error().c_str());
+        } else {
+            western_result->lunar_points =
+                std::move(*lunar_points);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -4072,6 +4093,19 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->gauquelin =
                     std::move(*gauquelin);
+            }
+            const auto lunar_points =
+                qizheng::app::
+                    make_western_lunar_point_view_model(
+                        *ephemeris,
+                        next_western_result->chart);
+            if (!lunar_points) {
+                std::fprintf(
+                    stderr, "交点与莉莉丝视图失败: %s\n",
+                    lunar_points.error().c_str());
+            } else {
+                next_western_result->lunar_points =
+                    std::move(*lunar_points);
             }
             const auto fixed_stars =
                 qizheng::app::

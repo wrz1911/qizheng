@@ -3003,6 +3003,50 @@ make_western_gauquelin_view_model(const western::Chart& chart) {
     return view;
 }
 
+std::expected<WesternLunarPointViewModel, std::string>
+make_western_lunar_point_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    western::NodeModel node_model) {
+    const auto set = western::lunar_point_positions(
+        provider, chart.request.jd_tdb, chart.houses,
+        node_model);
+    if (!set) {
+        return std::unexpected(
+            "lunar points view: " + set.error());
+    }
+    WesternLunarPointViewModel view;
+    view.points.reserve(set->positions.size());
+    for (const auto& position : set->positions) {
+        std::string text{
+            western::lunar_point_name(position.kind)};
+        text += ' ';
+        text += sign_degree_text(position.longitude_deg);
+        text += ' ' +
+                std::to_string(
+                    static_cast<unsigned>(position.house)) +
+                "宫";
+        text += ' ';
+        text += speed_text(position.retrograde,
+                           position.speed_deg_per_day);
+        view.points.push_back(std::move(text));
+    }
+    view.summary =
+        "6 个日月虚点 · " +
+        std::string{node_model ==
+                            western::NodeModel::MeanNode
+                        ? "平交点"
+                        : "真交点"};
+    for (std::size_t index = 0;
+         index < view.points.size(); ++index) {
+        if (index != 0) {
+            view.points_text += " · ";
+        }
+        view.points_text += view.points[index];
+    }
+    return view;
+}
+
 std::expected<WesternPlanetaryHoursViewModel, std::string>
 make_western_planetary_hours_view_model(
     const EphemerisProvider& provider,
