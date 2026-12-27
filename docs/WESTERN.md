@@ -3015,6 +3015,35 @@ options)` 求十曜至北交点、南交点、平莉莉丝、真莉莉丝、平�
   时间键、解释文本、页面或 LAP。见
   [ADR-0316](adr/0316-western-primary-direction-lunar-points.md)。
 
+### 主限：十曜至固定恒星
+
+`western::primary_directions_to_fixed_stars(provider, chart, options,
+star_options)`（声明在 `western_stars.hpp`，实现属于
+`qizheng_ephemeris`）求十曜至六十固定恒星的主限弧，复用
+`PrimaryDirectionOptions` 与 `FixedStarPositionOptions`，最多 600 条：
+
+- 恒星位置取 `fixed_star_position(provider, star, chart.request.jd_tdb,
+  star_options)`（BSC5 子集，含自行/光行差/岁差章动，`star_options`
+  可关闭太阳引力偏折）；`InMundo` 用恒星视黄经与视黄纬，`InZodiaco`
+  只用视黄经（黄纬视为 0）；十曜按 `options.frame` 取实际黄纬或 0；
+- 与 `PrimaryDirectionLot` 等相同，按 Placidus 比例半日弧：
+  `direct_arc_deg = |MD_点 − SA_点 × MD_星 / SA_星|`、
+  `converse_arc_deg = |MD_星 − SA_星 × MD_点 / SA_点|`；
+- 在本命纬度 `tan φ tan δ` 超出 `[-1,1]`、天球极或半天弧退化（不能
+  升落）的恒星跳过，不产生条目（例如北京约 40°N 的 Achernar）；
+  其余按 `body`（`kBodyOrder`）→`star`（`FixedStar` 目录顺序）排列，
+  最多 `10 × 60 = 600` 条；两条弧在 `[0,180]`，通常不互补，1e-9° 内
+  视为 0；`direct_years` 非负、`converse_years` 非正，日期按时间键映射；
+- 校验先调用 `primary_directions(chart, options)`，再逐颗调用
+  `fixed_star_position`，两类错误带 `primary directions to fixed stars`
+  上下文返回；十曜半天弧不可计算时带星名报错；不读取速度、
+  `Chart::aspects` 或 GMST，不修改 `Chart`、既有主限 API、盘种或界面；
+- 不包含中点、其他阿拉伯点、七赫尔墨斯点、四辅助点、交点/莉莉丝/
+  近地点作为方向点、其他方向点（四角、十二宫头、七赫尔墨斯点、四辅助
+  点、六月球虚点与固定恒星之外）、其他时间键、解释文本、页面或 LAP。
+  需要 `Qizheng::Ephemeris`，仅链接 `Qizheng::Core` 时不可用。见
+  [ADR-0317](adr/0317-western-primary-direction-fixed-stars.md)。
+
 ### 关系盘（relationship/合盘）
 
 `western::build_relationship_chart(base, partner, options)` 由两张已建
@@ -3826,6 +3855,11 @@ const auto auxiliary_directions =
 const auto lunar_point_directions =
     *qizheng::western::primary_directions_to_lunar_points(
         provider, chart, qizheng::western::NodeModel::TrueNode);
+// 主限十曜至六十固定恒星（BSC5 子集，最多 600 条，需星历目标）：
+// InMundo 用恒星黄经与黄纬，InZodiaco 只用黄经。
+const auto fixed_star_directions =
+    *qizheng::western::primary_directions_to_fixed_stars(
+        provider, chart);
 
 // 太阳出没与行星时（需 Qizheng::Ephemeris 目标）；day_weekday 为起始
 // 日出所在民用星期。
@@ -4298,6 +4332,11 @@ const qizheng::western::Chart marks_a =
     条，`TrueNode` 与 `MeanNode` 分别核对交点条目；`InZodiaco` 十曜黄纬
     全部 NaN 并按 0 重算，`InMundo` 报错；覆盖 provider 失败、非有限
     虚点、宫头未覆盖、零速率与缺曜；真实 DE440s 同样逐条核对。
+- 主限十曜至固定恒星（ADR-0317）：
+  - 真实 DE440s 以北京本命逐条独立重算每条 `body`→`star` 的直接/逆向
+    弧、年数与 TDB；按本命纬度能否升落筛选恒星并核对条数 = `10 × 可
+    升落恒星数`；`InZodiaco` 十曜黄纬 NaN 按 0 重算（恒星只取黄经），
+    `InMundo` 报错；核对表头。
 - 重置盘（ADR-0176）：
   - 桩盘以同一时刻、自定义 Equal 宫制与六合容许度、北京地点构建本命，
     换到纽约后核对请求时刻/宫制/容许度保持不变、星体与相位不变，
@@ -5714,7 +5753,7 @@ const qizheng::western::Chart marks_a =
   提供（星体到四角的精确时刻与 `orb_deg` 时间窗，需 `qizheng_ephemeris`）；
   尚未接入盘面或 LAP；仍不包含城市库/名称、地图底图与页面、极区角点
   替代、恒星/虚点/中点时间窗或时区/地形/折射修正；
-- 主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316）：十曜至中天/
+- 主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317）：十曜至中天/
   天底/上升/下降的 in-mundo 与 in-zodiaco（黄道投影）直接/逆向弧，
   以及行星至行星的 Placidus 比例半日弧（正逆交换、90 个有序对、正逆
   弧 [0,180]、支持 InMundo/InZodiaco）与黄道平行/反平行族（等赤纬
@@ -5722,12 +5761,13 @@ const qizheng::western::Chart marks_a =
   （四角沿用角点法、八个非角宫头按比例半日弧，固定 120 条）以及
   Placidian rapt parallel（十曜有序对 90 条、正逆弧）、Placidian
   mundane parallel（单动点，十曜有序对 90 条、正逆弧）、十曜至七赫尔
-  墨斯点（固定 70 条、正逆弧）、十曜至四辅助点（固定 40 条、正逆弧）
-  与十曜至六月球虚点（固定 60 条、正逆弧，需星历目标），默认 1°/年
+  墨斯点（固定 70 条、正逆弧）、十曜至四辅助点（固定 40 条、正逆弧）、
+  十曜至六月球虚点（固定 60 条、正逆弧，需星历目标）与十曜至六十固定
+  恒星（最多 600 条、正逆弧，不可升落恒星跳过，需星历目标），默认 1°/年
   （Ptolemy 键）并可用 Naibod 或自定义速率；尚未接入盘面或 LAP；
   不包含恒星黄道主限的方向、世界反平行（mundane contra-parallel）、
   Regiomontanus 极球法或其他半日弧体系、其他方向点（十二宫头、七赫尔
-  墨斯点、四辅助点与六月球虚点之外）；
+  墨斯点、四辅助点、六月球虚点与固定恒星之外）；
 - 凯龙、谷神、智神、婚神、灶神；
 - 月球交点、平/真莉莉丝与平/真近地点已有独立领域 API（ADR-0158、
   ADR-0220），并已由 ADR-0316 作为主限方向点接入，但尚未进入 `Chart`、
@@ -5759,7 +5799,11 @@ const qizheng::western::Chart marks_a =
   [NOTICE.md](../NOTICE.md)；本仓库不复制第三方软件的 134 星表、代码或
   资源；恒星每日升落沿用该星表位置与
   [ADR-0174](adr/0174-western-rise-set-transits.md) 的公开升落几何，
-  恒星相位与恒星之间相位沿用主盘公开相位定义与 `AspectOrbs`；
+  恒星相位与恒星之间相位沿用主盘公开相位定义与 `AspectOrbs`；主限十曜
+  至固定恒星沿用该星表位置、`fixed_star_position` 口径与
+  [ADR-0192](adr/0192-western-fixed-stars.md)、
+  [ADR-0286](adr/0286-western-fixed-star-solar-deflection.md) 及
+  [ADR-0317](adr/0317-western-primary-direction-fixed-stars.md)；
 - 龙首盘“从所有热带黄经中减去北交点黄经、整体平移不改变相位与落宫
   编号”的公开说明参考
   [Draconic Chart Calculator](https://reguapp.com/tools/draconic-chart-calculator)

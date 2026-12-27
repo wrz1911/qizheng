@@ -9948,6 +9948,366 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::FixedStar;
+                    using qizheng::western::FixedStarPositionOptions;
+                    using qizheng::western::
+                        PrimaryDirectionFrame;
+                    using qizheng::western::
+                        PrimaryDirectionOptions;
+                    struct StarRadical {
+                        double semi_arc = 0.0;
+                        double meridian_distance = 0.0;
+                    };
+                    const double obliquity =
+                        natal->orientation.true_obliquity_deg;
+                    const double ramc = normalize_degrees(
+                        natal->orientation.gast_deg +
+                        natal->request.location
+                            .longitude_deg);
+                    const auto make_radical =
+                        [&](double longitude,
+                            double latitude)
+                        -> std::optional<StarRadical> {
+                            const double longitude_rad =
+                                longitude *
+                                std::numbers::pi / 180.0;
+                            const double latitude_rad =
+                                latitude *
+                                std::numbers::pi / 180.0;
+                            const double obliquity_rad =
+                                obliquity *
+                                std::numbers::pi / 180.0;
+                            const double cos_latitude =
+                                std::cos(latitude_rad);
+                            const double sin_latitude =
+                                std::sin(latitude_rad);
+                            const double x =
+                                cos_latitude *
+                                std::cos(longitude_rad);
+                            const double y =
+                                cos_latitude *
+                                    std::sin(longitude_rad) *
+                                    std::cos(obliquity_rad) -
+                                sin_latitude *
+                                    std::sin(obliquity_rad);
+                            const double z =
+                                cos_latitude *
+                                    std::sin(longitude_rad) *
+                                    std::sin(obliquity_rad) +
+                                sin_latitude *
+                                    std::cos(obliquity_rad);
+                            const double ra =
+                                normalize_degrees(
+                                    std::atan2(y, x) *
+                                    180.0 /
+                                    std::numbers::pi);
+                            const double dec =
+                                std::asin(std::clamp(
+                                    z, -1.0, 1.0)) *
+                                180.0 / std::numbers::pi;
+                            const double argument =
+                                std::tan(
+                                    natal->request
+                                            .location
+                                            .latitude_deg *
+                                    std::numbers::pi /
+                                    180.0) *
+                                std::tan(
+                                    dec *
+                                    std::numbers::pi /
+                                    180.0);
+                            if (!std::isfinite(argument) ||
+                                argument < -1.0 - 1e-12 ||
+                                argument > 1.0 + 1e-12) {
+                                return std::nullopt;
+                            }
+                            const double ad =
+                                std::asin(std::clamp(
+                                    argument, -1.0, 1.0)) *
+                                180.0 / std::numbers::pi;
+                            const double dsa = 90.0 + ad;
+                            const double nsa = 90.0 - ad;
+                            double hour_angle =
+                                normalize_degrees(ramc - ra);
+                            if (hour_angle > 180.0) {
+                                hour_angle -= 360.0;
+                            }
+                            const bool upper =
+                                std::abs(hour_angle) < dsa;
+                            const double sa =
+                                upper ? dsa : nsa;
+                            if (!(sa > 1e-9)) {
+                                return std::nullopt;
+                            }
+                            double md =
+                                upper
+                                    ? std::abs(hour_angle)
+                                    : 180.0 -
+                                          std::abs(hour_angle);
+                            md = std::clamp(md, 0.0, sa);
+                            return StarRadical{sa, md};
+                        };
+                    const auto clean_arc =
+                        [](double arc) {
+                            if (arc < 1e-9 ||
+                                arc > 360.0 - 1e-9) {
+                                return 0.0;
+                            }
+                            return arc;
+                        };
+                    const auto verify =
+                        [&](const qizheng::western::
+                                PrimaryDirectionStarSet& set,
+                            bool in_zodiaco) {
+                            std::array<StarRadical,
+                                       qizheng::western::
+                                           kBodyCount>
+                                body_arcs{};
+                            for (std::size_t index = 0;
+                                 index <
+                                 qizheng::western::
+                                     kBodyCount;
+                                 ++index) {
+                                bool found = false;
+                                for (const auto& position :
+                                     natal->bodies) {
+                                    if (position.body !=
+                                        qizheng::western::
+                                            kBodyOrder
+                                                [index]) {
+                                        continue;
+                                    }
+                                    const auto body_arc =
+                                        make_radical(
+                                            position.ecliptic
+                                                .longitude_deg,
+                                            in_zodiaco
+                                                ? 0.0
+                                                : position
+                                                      .ecliptic
+                                                      .latitude_deg);
+                                    if (!body_arc) {
+                                        return false;
+                                    }
+                                    body_arcs[index] = *body_arc;
+                                    found = true;
+                                    break;
+                                }
+                                if (!found) {
+                                    return false;
+                                }
+                            }
+                            std::array<StarRadical,
+                                       qizheng::western::
+                                           kFixedStarCount>
+                                star_arcs{};
+                            std::array<bool,
+                                       qizheng::western::
+                                           kFixedStarCount>
+                                usable{};
+                            std::size_t usable_count = 0;
+                            for (std::size_t index = 0;
+                                 index <
+                                 qizheng::western::
+                                     kFixedStarCount;
+                                 ++index) {
+                                const auto position =
+                                    qizheng::western::
+                                        fixed_star_position(
+                                            *ephemeris,
+                                            static_cast<
+                                                FixedStar>(
+                                                index),
+                                            natal->request
+                                                .jd_tdb,
+                                            FixedStarPositionOptions{});
+                                if (!position) {
+                                    return false;
+                                }
+                                const auto star_arc =
+                                    make_radical(
+                                        position
+                                            ->ecliptic_longitude_deg,
+                                        in_zodiaco
+                                            ? 0.0
+                                            : position
+                                                  ->ecliptic_latitude_deg);
+                                if (!star_arc) {
+                                    continue;
+                                }
+                                star_arcs[index] = *star_arc;
+                                usable[index] = true;
+                                ++usable_count;
+                            }
+                            if (set.directions.size() !=
+                                usable_count *
+                                    qizheng::western::
+                                        kBodyCount) {
+                                return false;
+                            }
+                            std::size_t entry_index = 0;
+                            for (std::size_t body_index = 0;
+                                 body_index <
+                                 qizheng::western::
+                                     kBodyCount;
+                                 ++body_index) {
+                                for (std::size_t star_index = 0;
+                                     star_index <
+                                     qizheng::western::
+                                         kFixedStarCount;
+                                     ++star_index) {
+                                    if (!usable[star_index]) {
+                                        continue;
+                                    }
+                                    const StarRadical&
+                                        body_arc =
+                                            body_arcs
+                                                [body_index];
+                                    const StarRadical&
+                                        star_arc =
+                                            star_arcs
+                                                [star_index];
+                                    const double direct =
+                                        clean_arc(
+                                            std::abs(
+                                                star_arc
+                                                        .meridian_distance -
+                                                star_arc
+                                                        .semi_arc *
+                                                    (body_arc
+                                                             .meridian_distance /
+                                                     body_arc
+                                                             .semi_arc)));
+                                    const double converse =
+                                        clean_arc(
+                                            std::abs(
+                                                body_arc
+                                                        .meridian_distance -
+                                                body_arc
+                                                        .semi_arc *
+                                                    (star_arc
+                                                             .meridian_distance /
+                                                     star_arc
+                                                             .semi_arc)));
+                                    const auto& entry =
+                                        set.directions
+                                            [entry_index++];
+                                    if (entry.body !=
+                                            qizheng::
+                                                western::
+                                                    kBodyOrder
+                                                        [body_index] ||
+                                        entry.star !=
+                                            static_cast<
+                                                FixedStar>(
+                                                star_index) ||
+                                        !near(
+                                            entry
+                                                .direct_arc_deg,
+                                            direct, 1e-8) ||
+                                        !near(
+                                            entry
+                                                .converse_arc_deg,
+                                            converse,
+                                            1e-8) ||
+                                        !near(
+                                            entry
+                                                .direct_years,
+                                            direct, 1e-8) ||
+                                        !near(
+                                            entry
+                                                .converse_years,
+                                            converse == 0.0
+                                                ? 0.0
+                                                : -converse,
+                                            1e-8) ||
+                                        !near(
+                                            entry
+                                                .direct_jd_tdb,
+                                            natal->request
+                                                    .jd_tdb +
+                                                direct *
+                                                    365.2422,
+                                            1e-4) ||
+                                        !near(
+                                            entry
+                                                .converse_jd_tdb,
+                                            natal->request
+                                                    .jd_tdb -
+                                                converse *
+                                                    365.2422,
+                                            1e-4)) {
+                                        return false;
+                                    }
+                                }
+                            }
+                            return entry_index ==
+                                   usable_count *
+                                       qizheng::western::
+                                           kBodyCount;
+                        };
+                    const auto result =
+                        qizheng::western::
+                            primary_directions_to_fixed_stars(
+                                *ephemeris, *natal,
+                                PrimaryDirectionOptions{},
+                                FixedStarPositionOptions{});
+                    if (!result ||
+                        !near(result->natal_jd_tdb,
+                              natal->request.jd_tdb,
+                              1e-12) ||
+                        !near(result->ramc_deg, ramc,
+                              1e-6) ||
+                        !near(result->arc_deg_per_year,
+                              1.0, 1e-12) ||
+                        !near(result->year_days,
+                              365.2422, 1e-12) ||
+                        result->frame !=
+                            PrimaryDirectionFrame::InMundo) {
+                        std::puts(
+                            "western primary directions fixed "
+                            "stars header mismatch");
+                        ++failures;
+                    } else if (!verify(*result, false)) {
+                        std::puts(
+                            "western primary directions fixed "
+                            "stars value mismatch");
+                        ++failures;
+                    }
+                    PrimaryDirectionOptions zodiac_options;
+                    zodiac_options.frame =
+                        PrimaryDirectionFrame::InZodiaco;
+                    auto no_lat = *natal;
+                    for (auto& body : no_lat.bodies) {
+                        body.ecliptic.latitude_deg =
+                            std::nan("");
+                    }
+                    const auto zodiac =
+                        qizheng::western::
+                            primary_directions_to_fixed_stars(
+                                *ephemeris, no_lat,
+                                zodiac_options,
+                                FixedStarPositionOptions{});
+                    if (!zodiac ||
+                        zodiac->frame !=
+                            PrimaryDirectionFrame::InZodiaco ||
+                        !verify(*zodiac, true)) {
+                        std::puts(
+                            "western primary directions fixed "
+                            "stars in-zodiaco mismatch");
+                        ++failures;
+                    }
+                    if (qizheng::western::
+                            primary_directions_to_fixed_stars(
+                                *ephemeris, no_lat)) {
+                        std::puts(
+                            "western primary directions fixed "
+                            "stars in-mundo NaN latitude "
+                            "accepted");
+                        ++failures;
+                    }
+                }
+                {
                     const auto lots =
                         qizheng::western::hermetic_lots(*natal);
                     if (!lots) {

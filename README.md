@@ -98,7 +98,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 偶然尊贵星历扩展（节点与固定恒星）领域 API（未接入盘面）、
 > 星历层尊贵合计（必然/互容/星历偶然）领域 API（未接入盘面）、
 > 真莉莉丝与平/真近地点领域 API（未接入盘面）、
-> 主限（十曜至四角点，in-mundo 与 in-zodiaco；黄道平行/反平行；十曜至十二宫头；Placidian rapt parallel；Placidian mundane parallel；十曜至七赫尔墨斯点；十曜至四辅助点；十曜至六月球虚点）领域 API（未接入盘面）、
+> 主限（十曜至四角点，in-mundo 与 in-zodiaco；黄道平行/反平行；十曜至十二宫头；Placidian rapt parallel；Placidian mundane parallel；十曜至七赫尔墨斯点；十曜至四辅助点；十曜至六月球虚点；十曜至六十固定恒星）领域 API（未接入盘面）、
 > 主限行星至行星（Placidus 比例半日弧）领域 API（未接入盘面）、
 > 相位格局（含摇篮、大六合、六合链等变体，及可选大五分相、五分相三角、七分相三角、可选 Huber 格局族、含上升/中天的 12 点角点参与、含虚点的 16 点参与）领域 API（未接入盘面）、
 > 太阳出没与行星时领域 API（位于星历目标，未接入盘面）、
@@ -358,6 +358,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋主限十曜至七赫尔墨斯点：新增 `PrimaryDirectionLot`、`PrimaryDirectionLotSet` 与 `primary_directions_to_hermetic_lots(chart, options)`；复用 `PrimaryDirectionOptions`；方向点取 `hermetic_lots` 七个黄经（黄纬视为 0），十曜按 `frame` 取实际黄纬或 0，按非角宫头比例半日弧求 `|MD_点−SA_点×MD_星/SA_星|` 与 `|MD_星−SA_星×MD_点/SA_点|`；固定 70 条（星体 × 七点）；校验继承 `primary_directions` 与 `hermetic_lots`；不含恒星/虚点/中点/其他阿拉伯点、其他体系、页面或 LAP；不修改 `Chart`、既有主限 API、盘种或界面；桩与真实 DE440s 测试；见 [ADR-0314](docs/adr/0314-western-primary-direction-hermetic-lots.md)；
 - [x] 西洋主限十曜至四辅助点：新增 `PrimaryDirectionAuxiliaryPoint`、`PrimaryDirectionAuxiliaryPointSet` 与 `primary_directions_to_auxiliary_points(chart, options)`；复用 `PrimaryDirectionOptions`；方向点取 `auxiliary_points` 的宿命点/反宿命点/东升点/西降点黄经（黄纬视为 0），十曜按 `frame` 取实际黄纬或 0，按非角宫头比例半日弧求 `|MD_点−SA_点×MD_星/SA_星|` 与 `|MD_星−SA_星×MD_点/SA_点|`；固定 40 条（星体 × 四点）；校验继承 `primary_directions` 与 `auxiliary_points`；不含恒星/交点/莉莉丝/近地点/七赫尔墨斯点/中点/其他阿拉伯点、其他体系、页面或 LAP；不修改 `Chart`、既有主限 API、盘种或界面；桩与真实 DE440s 测试；见 [ADR-0315](docs/adr/0315-western-primary-direction-auxiliary-points.md)；
 - [x] 西洋主限十曜至六月球虚点：新增 `PrimaryDirectionLunarPoint`、`PrimaryDirectionLunarPointSet` 与 `primary_directions_to_lunar_points(provider, chart, node_model, options)`；复用 `PrimaryDirectionOptions`；方向点取 `lunar_point_positions` 的北/南交点、平/真莉莉丝、平/真近地点黄经（黄纬视为 0），十曜按 `frame` 取实际黄纬或 0，按非角宫头比例半日弧求 `|MD_点−SA_点×MD_星/SA_星|` 与 `|MD_星−SA_星×MD_点/SA_点|`；固定 60 条（星体 × 六点）；校验继承 `primary_directions` 与 `lunar_point_positions`（provider 三个时刻、宫头覆盖、node_model）；不含恒星/七赫尔墨斯点/四辅助点/中点/其他阿拉伯点、其他体系、页面或 LAP；不修改 `Chart`、既有主限 API、盘种或界面；桩 provider 与真实 DE440s 测试；见 [ADR-0316](docs/adr/0316-western-primary-direction-lunar-points.md)；
+- [x] 西洋主限十曜至固定恒星：在 `western_stars.hpp` 新增 `PrimaryDirectionStar`、`PrimaryDirectionStarSet` 与 `primary_directions_to_fixed_stars(provider, chart, options, star_options)`；复用 `PrimaryDirectionOptions` 与 `FixedStarPositionOptions`；恒星位置取 `fixed_star_position`（BSC5 子集），`InMundo` 用恒星黄经/黄纬、`InZodiaco` 只用黄经；按非角宫头比例半日弧求解，按星体→星表顺序最多 600 条，在本命纬度不能升落或半天弧退化的恒星跳过；校验继承 `primary_directions` 与 `fixed_star_position`；不含中点/其他阿拉伯点/七赫尔墨斯点/四辅助点/月球虚点作为方向点、其他体系、页面或 LAP；不修改 `Chart`、既有主限 API、盘种或界面；真实 DE440s 测试；见 [ADR-0317](docs/adr/0317-western-primary-direction-fixed-stars.md)；
 - [x] 西洋宫制补齐：`HouseSystem` 追加 Koch、Equal(MC)、Morinus、Topocentric；Koch 以中天半日弧三分并求各偏移上升点，极圈返回错误；Equal(MC) 以中天为第 10 宫头每 30° 一宫；Morinus 将天赤道 30° 分点投影到黄道且不依赖纬度；Topocentric 按 Polich–Page 极因子公式计算；领域测试以六组地点核对四种宫制全部 12 宫头（阈值 `1e-4°`），并核对 Koch 66°N 成功、67°N 报错；应用仅补名称映射，界面选择器、LAP 与截图不变；见 [ADR-0157](docs/adr/0157-western-house-systems-completion.md)；
 - [x] 西洋宫制 Vehlow 与 Meridian：`HouseSystem` 追加 Vehlow 与 Meridian；Vehlow 为等宫变体（宫头 1 = 上升 − 15°，每宫 30°，上升点位于第一宫中间）；Meridian 以天赤道每 30° 分点经时圈投影到黄道（宫头 1 为赤道上升点、宫头 10 为中天、不依赖地理纬度）；以六组参考地点核对两套宫制全部 12 宫头与性质，并核对 89°N 可计算；应用仅补名称映射，界面选择器、LAP 与截图不变；见 [ADR-0241](docs/adr/0241-western-vehlow-meridian-house-systems.md)；
 - [x] 西洋宫制 Pullen SD/SR：`HouseSystem` 追加 `PullenSD` 与 `PullenSR`；在上升/中天的黄道象限内按较小象限压缩、较大象限扩张分配三宫宽度；SD 用等差宫宽 `x+n,x,x+n` / `x+3n,x+4n,x+3n`（`q<30°` 压缩改用 `q/2,0,q/2`），SR 数值解 `q·r³(2+r)/(2r+1)=180°−q` 后用 `rx,x,rx` / `xr³,xr⁴,xr³`；宫头 1/4/7/10 仍为上升/天底/下降/中天，象限顺序不成立时返回错误；测试以等宫退化、宽度不变量与 89°N 核对；应用仅补名称映射，界面选择器、LAP 与截图不变；见 [ADR-0242](docs/adr/0242-western-pullen-sinusoidal-house-systems.md)；
@@ -678,6 +679,11 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   node_model, options)`：
   求十曜至北/南交点、平/真莉莉丝、平/真近地点的主限（固定 60 条，
   方向点黄纬视为 0，需星历目标）；不写入 `Chart`，见
+  [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::primary_directions_to_fixed_stars(provider, chart,
+  options, star_options)`（`western_stars.hpp`，星历目标）：
+  求十曜至六十固定恒星的主限（最多 600 条；不能升落的恒星跳过；`InMundo`
+  用恒星黄经与黄纬、`InZodiaco` 只用黄经）；不写入 `Chart`，见
   [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::aspect_patterns(chart, options)`：由本命十曜黄经
   检测大三角、T 三角、大十字、Yod、风筝、神秘矩形、同星座星群、摇篮、
@@ -1326,6 +1332,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0314](docs/adr/0314-western-primary-direction-hermetic-lots.md)：西洋主限十曜至七赫尔墨斯点
 - [ADR-0315](docs/adr/0315-western-primary-direction-auxiliary-points.md)：西洋主限十曜至四辅助点
 - [ADR-0316](docs/adr/0316-western-primary-direction-lunar-points.md)：西洋主限十曜至六月球虚点
+- [ADR-0317](docs/adr/0317-western-primary-direction-fixed-stars.md)：西洋主限十曜至六十固定恒星
 - [ADR-0311](docs/adr/0311-app-tertiary-progression-view-lap-state.md)：三限推运 T I 接入应用视图模型与 LAP 语义状态
 - [ADR-0297](docs/adr/0297-western-aspect-patterns-with-lunar-points.md)：西洋相位格局的月球虚点参与
 - [ADR-0171](docs/adr/0171-western-aspect-patterns.md)：西洋相位格局基础

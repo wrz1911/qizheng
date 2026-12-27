@@ -901,4 +901,64 @@ heliacal_conjunctions(const EphemerisProvider& provider,
                       FixedStar star, double start_jd_tdb,
                       double end_jd_tdb);
 
+/// 一颗星体至一颗固定恒星的主限弧。
+///
+/// 方向点取 `fixed_star_position(provider, star, chart.request.jd_tdb,
+/// star_options)` 的日期真黄道/真赤道位置：`InMundo` 用恒星的视黄经与
+/// 视黄纬，`InZodiaco` 只用视黄经（黄纬视为 0）；星体按
+/// `PrimaryDirectionOptions::frame` 取实际视黄纬或 0。与
+/// `PrimaryDirectionLot` 等相同，按 Placidus 比例半日弧：
+/// `direct_arc_deg = |MD_点 − SA_点 × MD_星 / SA_星|`、
+/// `converse_arc_deg = |MD_星 − SA_星 × MD_点 / SA_点|`；两条弧在
+/// `[0,180]`，通常不互补，1e-9° 内视为 0；`direct_years` 非负、
+/// `converse_years` 非正（精确时均为 0），日期按同一时间键映射。
+struct PrimaryDirectionStar {
+    Body body = Body::Sun;
+    FixedStar star = FixedStar::Sirius;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 十曜至六十固定恒星的主限结果。
+///
+/// `directions` 按 `kBodyOrder` 排列星体、每个星体内按 `FixedStar` 目录
+/// 顺序排列，最多 600 条（在本命纬度不能升落的恒星不产生条目）；
+/// `ramc_deg` 为地方视恒星时；`frame` 回显采用的坐标口径。
+struct PrimaryDirectionStarSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionStar> directions;
+};
+
+/// 由本命盘与星历提供器求十曜至六十固定恒星的主限弧。
+///
+/// 复用 `PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`）
+/// 与 `FixedStarPositionOptions`（默认计入太阳引力偏折）。需要
+/// `primary_directions` 的全部前提与每颗恒星的 `fixed_star_position`
+/// 成功返回（恒星视为无穷远，含自行/光行差/岁差章动，不含光行时、
+/// 周年视差或透视加速）；二者错误带
+/// `primary directions to fixed stars` 上下文返回。十曜的半天弧/子午距
+/// 不可计算时带星名报错；在本命纬度不能升落或半天弧退化的恒星
+/// （`tan φ tan δ` 超出 `[-1,1]` 或半弧退化）跳过，不产生条目。结果按
+/// `body`（`kBodyOrder`）→`star`（`FixedStar` 目录顺序）排列，最多
+/// 600 条（`kBodyCount × 可升落恒星数`）。不读取速度、`Chart::aspects`
+/// 或 GMST，不修改 `Chart`、既有主限 API、盘种或界面。不包含中点、
+/// 阿拉伯点、七赫尔墨斯点、辅助点、交点/莉莉丝/近地点作为方向点、
+/// 其他时间键、解释文本、页面或 LAP。需要 `Qizheng::Ephemeris`，仅链接
+/// `Qizheng::Core` 时不可用。见
+/// [ADR-0317](../../docs/adr/0317-western-primary-direction-fixed-stars.md)。
+[[nodiscard]] std::expected<PrimaryDirectionStarSet, std::string>
+primary_directions_to_fixed_stars(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {},
+    const FixedStarPositionOptions& star_options = {});
+
 }  // namespace qizheng::western

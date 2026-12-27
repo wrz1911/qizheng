@@ -1357,6 +1357,20 @@ ctest --test-dir build-app --output-on-failure
   求虚点位置时调用 provider，不做星历归算；不修改 `Chart`、既有主限
   API、盘种或界面；桩 provider 与真实 DE440s 测试；见
   [ADR-0316](docs/adr/0316-western-primary-direction-lunar-points.md)；
+- 已实现西洋主限十曜至六十固定恒星：在 `western_stars.hpp`（实现属于
+  `qizheng_ephemeris`）新增 `PrimaryDirectionStar`、
+  `PrimaryDirectionStarSet` 与
+  `primary_directions_to_fixed_stars(provider, chart, options,
+  star_options)`，复用 `PrimaryDirectionOptions` 与
+  `FixedStarPositionOptions`；恒星位置取 `fixed_star_position`（BSC5
+  子集），`InMundo` 用黄经与黄纬、`InZodiaco` 只用黄经；按非角宫头
+  Placidus 比例半日弧求解；按星体→星表顺序，最多 600 条，在本命纬度
+  不能升落（`tan φ tan δ` 超出 `[-1,1]`）或半天弧退化的恒星跳过；校验
+  继承 `primary_directions` 与 `fixed_star_position`，错误带
+  `primary directions to fixed stars` 上下文；不含中点/其他阿拉伯点/
+  七赫尔墨斯点/四辅助点/月球虚点作为方向点、其他体系、页面或 LAP；
+  不修改 `Chart`、既有主限 API、盘种或界面；真实 DE440s 测试；见
+  [ADR-0317](docs/adr/0317-western-primary-direction-fixed-stars.md)；
 - 已实现西洋宫制 Sripati：`HouseSystem` 末尾追加 `Sripati`；
   `house_cusps` 复用内部 Porphyry 宫头辅助，再取相邻 Porphyry 宫头沿
   顺行黄道弧的中点作为 Sripati 宫头
@@ -2591,7 +2605,7 @@ ctest --test-dir build-app --output-on-failure
   `orb_deg` 时间窗，需 `qizheng_ephemeris`）；尚未接入盘面或 LAP，仍不含
   城市库/名称、极区角点替代、地图底图或页面（通用地图投影另见
   ADR-0257）；
-- 西洋主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316）：
+- 西洋主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317）：
   十曜至中天/天底/上升/下降的 in-mundo 与 in-zodiaco 直接/逆向弧；按
   RA/δ、斜升差、OA/OD 求四角点弧，默认 1°/年（Ptolemy 键）并可用
   Naibod 或自定义速率，`year_days` 默认 365.2422；固定 40 条；
@@ -2608,12 +2622,14 @@ ctest --test-dir build-app --output-on-failure
   （`primary_directions_to_hermetic_lots`，方向点黄纬 0、固定 70 条、
   正逆弧）、十曜至四辅助点
   （`primary_directions_to_auxiliary_points`，宿命/反宿命/东升/西降，
-  方向点黄纬 0、固定 40 条、正逆弧）与十曜至六月球虚点
+  方向点黄纬 0、固定 40 条、正逆弧）、十曜至六月球虚点
   （`primary_directions_to_lunar_points`，交点/莉莉丝/近地点，方向点
-  黄纬 0、固定 60 条、正逆弧，需星历目标）；不读取宫头（十二宫头 API
-  除外）、上升/中天、速度、相位与 GMST，不调用星历、不修改 `Chart`；
-  尚未接入盘面或 LAP，不含世界反平行（mundane contra-parallel）、
-  Regiomontanus 极球法或其他半日弧体系、其他方向点（恒星/中点等）；
+  黄纬 0、固定 60 条、正逆弧，需星历目标）与十曜至六十固定恒星
+  （`primary_directions_to_fixed_stars`，最多 600 条、正逆弧，不可升落
+  恒星跳过，需星历目标）；不读取宫头（十二宫头 API 除外）、上升/中天、
+  速度、相位与 GMST，不调用星历、不修改 `Chart`；尚未接入盘面或 LAP，
+  不含世界反平行（mundane contra-parallel）、Regiomontanus 极球法或
+  其他半日弧体系、其他方向点（中点等）；
 - 西洋交点、莉莉丝与近地点虚点领域已有独立 API（ADR-0158、ADR-0220）：
   显式选择真/平交点，返回北/南交点、平/真莉莉丝、平/真近地点的黄经、
   中心差分速度、逆行、星座与落宫；真莉莉丝由 DE440 月球状态求密切
@@ -2984,6 +3000,18 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋主限十曜至六十固定恒星（2026-12-27，已实现）**：
+  缺口第 24 域仍记“其他方向点（恒星、交点/莉莉丝/近地点、中点等）
+  未做”。六十固定恒星（BSC5 子集）已由 ADR-0269 等提供视位置，本轮
+  把它们作为主限方向点接入：`InMundo` 用恒星黄经与黄纬、`InZodiaco`
+  只用黄经，沿用非角宫头的 Placidus 比例半日弧公式（ADR-0310），按
+  星体→星表顺序最多 600 条；在本命纬度不能升落或半天弧退化的恒星
+  跳过（如北京 40°N 的 Achernar）。验证：真实 DE440s 独立按
+  `fixed_star_position` 的恒星位置重算每条弧、年数与 TDB，按可升落
+  恒星数核对条数；`InZodiaco` 十曜黄纬 NaN 按 0 重算、`InMundo` 报错；
+  三套构建零告警、CTest 19/19、20/20、20/20、LAP 通过、文档链接无缺失。
+  见
+  [ADR-0317](docs/adr/0317-western-primary-direction-fixed-stars.md)。
 - **西洋主限十曜至六月球虚点（2026-12-27，已实现）**：
   缺口第 24 域仍记“其他方向点（恒星、交点/莉莉丝/近地点、中点等）
   未做”。六月球虚点已由 ADR-0158/ADR-0220 提供，本轮把它们作为主限
