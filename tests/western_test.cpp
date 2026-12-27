@@ -14116,6 +14116,305 @@ int main() {
                     al_biruni_besiegements(
                         al_same_chart,
                         invalid_al_pair));
+            {
+                using qizheng::western::
+                    AlBiruniRayBesiegementOptions;
+                using qizheng::western::
+                    AspectKind;
+                const auto matches_al_biruni_ray =
+                    [](const auto& result, Body target,
+                       Body ahead, Body behind,
+                       AspectKind aspect,
+                       double ahead_gap,
+                       double behind_gap,
+                       double ahead_orb,
+                       double behind_orb) {
+                        if (!result ||
+                            result->size() != 1) {
+                            return false;
+                        }
+                        const auto& event =
+                            result->front();
+                        return event.target == target &&
+                               event.ahead == ahead &&
+                               event.behind == behind &&
+                               event.aspect == aspect &&
+                               near_abs(
+                                   event.ahead_gap_deg,
+                                   ahead_gap, 1e-9) &&
+                               near_abs(
+                                   event.behind_gap_deg,
+                                   behind_gap, 1e-9) &&
+                               near_abs(
+                                   event.ahead_orb_deg,
+                                   ahead_orb, 1e-9) &&
+                               near_abs(
+                                   event.behind_orb_deg,
+                                   behind_orb, 1e-9);
+                    };
+                const std::array<double, 7> ray_sextile = {
+                    200.0, 100.0, 250.0, 300.0,
+                    160.0, 310.0, 40.0,
+                };
+                const auto ray_sextile_chart =
+                    make_besiegement_chart(
+                        ray_sextile);
+                if (!matches_al_biruni_ray(
+                        qizheng::western::
+                            al_biruni_ray_besiegements(
+                                ray_sextile_chart),
+                        Body::Moon, Body::Mars,
+                        Body::Saturn,
+                        AspectKind::Sextile,
+                        60.0, 60.0, 0.0, 0.0)) {
+                    std::puts(
+                        "al-Biruni ray sextile "
+                        "mismatch");
+                    ++failures;
+                }
+                const std::array<double, 7>
+                    ray_sextile_swapped = {
+                        200.0, 100.0, 250.0, 300.0,
+                        40.0, 310.0, 160.0,
+                    };
+                if (!matches_al_biruni_ray(
+                        qizheng::western::
+                            al_biruni_ray_besiegements(
+                                make_besiegement_chart(
+                                    ray_sextile_swapped)),
+                        Body::Moon, Body::Saturn,
+                        Body::Mars,
+                        AspectKind::Sextile,
+                        60.0, 60.0, 0.0, 0.0)) {
+                    std::puts(
+                        "al-Biruni ray sextile "
+                        "swapped mismatch");
+                    ++failures;
+                }
+                const std::array<double, 7> ray_square = {
+                    200.0, 100.0, 250.0, 300.0,
+                    190.0, 310.0, 10.0,
+                };
+                if (!matches_al_biruni_ray(
+                        qizheng::western::
+                            al_biruni_ray_besiegements(
+                                make_besiegement_chart(
+                                    ray_square)),
+                        Body::Moon, Body::Mars,
+                        Body::Saturn,
+                        AspectKind::Square,
+                        90.0, 90.0, 0.0, 0.0)) {
+                    std::puts(
+                        "al-Biruni ray square "
+                        "mismatch");
+                    ++failures;
+                }
+                const std::array<double, 7> ray_orb = {
+                    200.0, 100.0, 250.0, 300.0,
+                    153.0, 310.0, 40.0,
+                };
+                const auto ray_orb_chart =
+                    make_besiegement_chart(ray_orb);
+                const auto ray_default_orb =
+                    qizheng::western::
+                        al_biruni_ray_besiegements(
+                            ray_orb_chart);
+                AlBiruniRayBesiegementOptions
+                    wide_ray;
+                wide_ray.sextile_deg = 7.0;
+                if (!ray_default_orb ||
+                    !ray_default_orb->empty() ||
+                    !matches_al_biruni_ray(
+                        qizheng::western::
+                            al_biruni_ray_besiegements(
+                                ray_orb_chart,
+                                wide_ray),
+                        Body::Moon, Body::Mars,
+                        Body::Saturn,
+                        AspectKind::Sextile,
+                        53.0, 60.0, 7.0, 0.0)) {
+                    std::puts(
+                        "al-Biruni ray orb boundary "
+                        "mismatch");
+                    ++failures;
+                }
+                const std::array<double, 7> ray_same_side = {
+                    200.0, 100.0, 250.0, 300.0,
+                    160.0, 310.0, 163.0,
+                };
+                const auto ray_same_side_result =
+                    qizheng::western::
+                        al_biruni_ray_besiegements(
+                            make_besiegement_chart(
+                                ray_same_side));
+                if (!ray_same_side_result ||
+                    !ray_same_side_result->empty()) {
+                    std::puts(
+                        "al-Biruni ray same-side "
+                        "mismatch");
+                    ++failures;
+                }
+                const std::array<double, 7> ray_mixed = {
+                    200.0, 100.0, 250.0, 300.0,
+                    160.0, 310.0, 10.0,
+                };
+                const auto ray_mixed_result =
+                    qizheng::western::
+                        al_biruni_ray_besiegements(
+                            make_besiegement_chart(
+                                ray_mixed));
+                if (!ray_mixed_result ||
+                    !ray_mixed_result->empty()) {
+                    std::puts(
+                        "al-Biruni ray mixed aspect "
+                        "mismatch");
+                    ++failures;
+                }
+                const std::array<double, 7> ray_benefic = {
+                    200.0, 100.0, 250.0, 160.0,
+                    300.0, 40.0, 310.0,
+                };
+                AlBiruniRayBesiegementOptions
+                    benefic_ray;
+                benefic_ray.pair =
+                    AlBiruniBesiegementPair::Benefics;
+                if (!matches_al_biruni_ray(
+                        qizheng::western::
+                            al_biruni_ray_besiegements(
+                                make_besiegement_chart(
+                                    ray_benefic),
+                                benefic_ray),
+                        Body::Moon, Body::Venus,
+                        Body::Jupiter,
+                        AspectKind::Sextile,
+                        60.0, 60.0, 0.0, 0.0)) {
+                    std::puts(
+                        "al-Biruni ray benefic "
+                        "mismatch");
+                    ++failures;
+                }
+                AlBiruniRayBesiegementOptions
+                    overlap_ray;
+                overlap_ray.square_deg = 30.0;
+                if (!matches_al_biruni_ray(
+                        qizheng::western::
+                            al_biruni_ray_besiegements(
+                                ray_sextile_chart,
+                                overlap_ray),
+                        Body::Moon, Body::Mars,
+                        Body::Saturn,
+                        AspectKind::Sextile,
+                        60.0, 60.0, 0.0, 0.0)) {
+                    std::puts(
+                        "al-Biruni ray overlap "
+                        "selection mismatch");
+                    ++failures;
+                }
+                auto isolated_ray = ray_sextile_chart;
+                for (std::size_t index = 0;
+                     index < 7; ++index) {
+                    isolated_ray.bodies[index]
+                        .longitude_speed_deg_per_day =
+                        std::nan("");
+                }
+                isolated_ray.bodies[0].ecliptic
+                    .latitude_deg = std::nan("");
+                isolated_ray.bodies[7].ecliptic
+                    .longitude_deg = std::nan("");
+                isolated_ray.bodies[8].ecliptic
+                    .longitude_deg = std::nan("");
+                isolated_ray.bodies[9].ecliptic
+                    .longitude_deg = std::nan("");
+                isolated_ray.angles.ascendant_deg =
+                    std::nan("");
+                isolated_ray.angles.midheaven_deg =
+                    std::nan("");
+                isolated_ray.houses
+                    .cusp_longitudes_deg
+                    .fill(std::nan(""));
+                if (!matches_al_biruni_ray(
+                        qizheng::western::
+                            al_biruni_ray_besiegements(
+                                isolated_ray),
+                        Body::Moon, Body::Mars,
+                        Body::Saturn,
+                        AspectKind::Sextile,
+                        60.0, 60.0, 0.0, 0.0)) {
+                    std::puts(
+                        "al-Biruni ray isolation "
+                        "mismatch");
+                    ++failures;
+                }
+                auto non_finite_ray =
+                    ray_sextile_chart;
+                non_finite_ray.bodies[1].ecliptic
+                    .longitude_deg = std::nan("");
+                failures += expect_error(
+                    "al-Biruni ray non-finite "
+                    "longitude",
+                    qizheng::western::
+                        al_biruni_ray_besiegements(
+                            non_finite_ray));
+                auto missing_ray = ray_sextile_chart;
+                missing_ray.bodies[0].body =
+                    qizheng::Body::Uranus;
+                failures += expect_error(
+                    "al-Biruni ray missing "
+                    "classical body",
+                    qizheng::western::
+                        al_biruni_ray_besiegements(
+                            missing_ray));
+                AlBiruniRayBesiegementOptions
+                    invalid_ray_pair;
+                invalid_ray_pair.pair =
+                    static_cast<
+                        AlBiruniBesiegementPair>(2);
+                failures += expect_error(
+                    "al-Biruni ray invalid pair",
+                    qizheng::western::
+                        al_biruni_ray_besiegements(
+                            ray_sextile_chart,
+                            invalid_ray_pair));
+                AlBiruniRayBesiegementOptions
+                    wide_sextile;
+                wide_sextile.sextile_deg = 60.0;
+                failures += expect_error(
+                    "al-Biruni ray sextile orb "
+                    "not less than 60",
+                    qizheng::western::
+                        al_biruni_ray_besiegements(
+                            ray_sextile_chart,
+                            wide_sextile));
+                AlBiruniRayBesiegementOptions
+                    wide_square;
+                wide_square.square_deg = 90.0;
+                failures += expect_error(
+                    "al-Biruni ray square orb "
+                    "not less than 90",
+                    qizheng::western::
+                        al_biruni_ray_besiegements(
+                            ray_sextile_chart,
+                            wide_square));
+                AlBiruniRayBesiegementOptions
+                    negative_ray;
+                negative_ray.sextile_deg = -1.0;
+                failures += expect_error(
+                    "al-Biruni ray negative orb",
+                    qizheng::western::
+                        al_biruni_ray_besiegements(
+                            ray_sextile_chart,
+                            negative_ray));
+                AlBiruniRayBesiegementOptions
+                    non_finite_ray_orb;
+                non_finite_ray_orb.square_deg =
+                    std::nan("");
+                failures += expect_error(
+                    "al-Biruni ray non-finite orb",
+                    qizheng::western::
+                        al_biruni_ray_besiegements(
+                            ray_sextile_chart,
+                            non_finite_ray_orb));
+            }
         }
     }
 

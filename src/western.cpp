@@ -1629,6 +1629,162 @@ ray_besiegements(
     return result;
 }
 
+std::expected<std::vector<AlBiruniRayBesiegement>, std::string>
+al_biruni_ray_besiegements(
+    const Chart& chart,
+    const AlBiruniRayBesiegementOptions& options) {
+    if (options.pair != AlBiruniBesiegementPair::Malefics &&
+        options.pair != AlBiruniBesiegementPair::Benefics) {
+        return std::unexpected(
+            "al-Biruni ray besiegements: pair is invalid");
+    }
+    if (!valid_orb(options.sextile_deg) ||
+        options.sextile_deg >= 60.0) {
+        return std::unexpected(
+            "al-Biruni ray besiegements: sextile orb must be "
+            "finite, non-negative and less than 60");
+    }
+    if (!valid_orb(options.square_deg) ||
+        options.square_deg >= 90.0) {
+        return std::unexpected(
+            "al-Biruni ray besiegements: square orb must be "
+            "finite, non-negative and less than 90");
+    }
+    const auto longitudes_result =
+        classical_planet_longitudes(
+            chart, "al-Biruni ray besiegements");
+    if (!longitudes_result) {
+        return std::unexpected(longitudes_result.error());
+    }
+    const auto& longitudes = *longitudes_result;
+    const Body first_body =
+        options.pair == AlBiruniBesiegementPair::Malefics
+            ? Body::Mars
+            : Body::Venus;
+    const Body second_body =
+        options.pair == AlBiruniBesiegementPair::Malefics
+            ? Body::Saturn
+            : Body::Jupiter;
+    const double first_longitude =
+        longitudes[static_cast<std::size_t>(first_body)];
+    const double second_longitude =
+        longitudes[static_cast<std::size_t>(second_body)];
+    struct RayFit {
+        Body ahead = Body::Mars;
+        Body behind = Body::Saturn;
+        AspectKind aspect = AspectKind::Sextile;
+        double ahead_gap_deg = 0.0;
+        double behind_gap_deg = 0.0;
+        double ahead_orb_deg = 0.0;
+        double behind_orb_deg = 0.0;
+        double total_orb_deg = 0.0;
+    };
+    const auto fit_for = [&](double target_longitude,
+                             AspectKind aspect,
+                             double exact_angle,
+                             double orb_limit)
+        -> std::optional<RayFit> {
+        const double first_ahead_gap =
+            normalize_degrees(
+                first_longitude - target_longitude);
+        const double second_ahead_gap =
+            normalize_degrees(
+                second_longitude - target_longitude);
+        const double first_behind_gap =
+            normalize_degrees(
+                target_longitude - first_longitude);
+        const double second_behind_gap =
+            normalize_degrees(
+                target_longitude - second_longitude);
+        const bool first_ahead =
+            std::abs(first_ahead_gap - exact_angle) <=
+            orb_limit;
+        const bool first_behind =
+            std::abs(first_behind_gap - exact_angle) <=
+            orb_limit;
+        const bool second_ahead =
+            std::abs(second_ahead_gap - exact_angle) <=
+            orb_limit;
+        const bool second_behind =
+            std::abs(second_behind_gap - exact_angle) <=
+            orb_limit;
+        const auto make_fit =
+            [&](Body ahead, Body behind,
+                double ahead_gap,
+                double behind_gap) {
+                RayFit fit;
+                fit.ahead = ahead;
+                fit.behind = behind;
+                fit.aspect = aspect;
+                fit.ahead_gap_deg = ahead_gap;
+                fit.behind_gap_deg = behind_gap;
+                fit.ahead_orb_deg =
+                    std::abs(ahead_gap - exact_angle);
+                fit.behind_orb_deg =
+                    std::abs(behind_gap - exact_angle);
+                fit.total_orb_deg = fit.ahead_orb_deg +
+                                    fit.behind_orb_deg;
+                return fit;
+            };
+        if (first_ahead && second_behind) {
+            return make_fit(first_body, second_body,
+                            first_ahead_gap,
+                            second_behind_gap);
+        }
+        if (second_ahead && first_behind) {
+            return make_fit(second_body, first_body,
+                            second_ahead_gap,
+                            first_behind_gap);
+        }
+        return std::nullopt;
+    };
+    std::vector<AlBiruniRayBesiegement> result;
+    for (std::size_t target_index = 0;
+         target_index < longitudes.size();
+         ++target_index) {
+        const Body target =
+            kClassicalBodyOrder[target_index];
+        if (target == first_body ||
+            target == second_body) {
+            continue;
+        }
+        const double target_longitude =
+            longitudes[target_index];
+        const auto sextile_fit = fit_for(
+            target_longitude, AspectKind::Sextile,
+            60.0, options.sextile_deg);
+        const auto square_fit = fit_for(
+            target_longitude, AspectKind::Square,
+            90.0, options.square_deg);
+        std::optional<RayFit> chosen;
+        if (sextile_fit &&
+            (!square_fit ||
+             sextile_fit->total_orb_deg <=
+                 square_fit->total_orb_deg)) {
+            chosen = sextile_fit;
+        } else if (square_fit) {
+            chosen = square_fit;
+        }
+        if (chosen) {
+            AlBiruniRayBesiegement event;
+            event.target = target;
+            event.ahead = chosen->ahead;
+            event.behind = chosen->behind;
+            event.aspect = chosen->aspect;
+            event.ahead_gap_deg =
+                chosen->ahead_gap_deg;
+            event.behind_gap_deg =
+                chosen->behind_gap_deg;
+            event.ahead_orb_deg =
+                chosen->ahead_orb_deg;
+            event.behind_orb_deg =
+                chosen->behind_orb_deg;
+            result.push_back(event);
+        }
+    }
+    return result;
+}
+
 std::string_view
 antiscion_kind_name(AntiscionKind kind) noexcept {
     const std::size_t index = static_cast<std::size_t>(kind);

@@ -2241,6 +2241,64 @@ ray_besiegements(
     const Chart& chart,
     const RayBesiegementOptions& options = {});
 
+/// al-Biruni 光线围困（"besieged by the rays"）选项。
+///
+/// 公开转述只使用六合（60°）与刑（90°）：目标前方与后方各有一颗夹持星
+/// 以同一相位成相。容许度为实际有向黄经差与精确角的绝对差上限，须
+/// 有限、非负；`sextile_deg` 须小于 60°，`square_deg` 须小于 90°。
+/// 默认 6°/7° 与项目 `AspectOrbs` 的同名默认值一致，不是传统统一常数。
+struct AlBiruniRayBesiegementOptions {
+    /// 夹持星对；默认凶星（火星、土星），可选吉星（金星、木星）。
+    AlBiruniBesiegementPair pair =
+        AlBiruniBesiegementPair::Malefics;
+    double sextile_deg = 6.0;
+    double square_deg = 7.0;
+};
+
+/// 一条 al-Biruni 光线围困结果。
+///
+/// `ahead` 位于目标黄经前方、`behind` 位于目标黄经后方，两者以同一
+/// `aspect`（`Sextile` 或 `Square`）与目标成相。`ahead_gap_deg` 为
+/// `(ahead − target) mod 360`，`behind_gap_deg` 为
+/// `(target − behind) mod 360`；`ahead_orb_deg`/`behind_orb_deg` 为对应
+/// 有向差与精确角的绝对差。
+struct AlBiruniRayBesiegement {
+    Body target = Body::Sun;
+    Body ahead = Body::Mars;
+    Body behind = Body::Saturn;
+    AspectKind aspect = AspectKind::Sextile;
+    double ahead_gap_deg = 0.0;
+    double behind_gap_deg = 0.0;
+    double ahead_orb_deg = 0.0;
+    double behind_orb_deg = 0.0;
+};
+
+/// 求七古典行星中的 al-Biruni 光线围困。
+///
+/// 按 al-Biruni《占星学入门》§500 的公开转述：目标行星的前方有一颗
+/// 夹持星与它成六合或刑，后方另有一颗夹持星以同一相位与它成相，即
+/// “besieged by the rays”。`options.pair` 选择夹持星对（默认火/土，
+/// 可选金/木）；`options.sextile_deg` 与 `options.square_deg` 为六合、
+/// 刑的容许度，须有限、非负且分别小于 60°、90°。
+///
+/// 前方/后方以有向黄经差判定：`(ahead − target) mod 360` 与
+/// `(target − behind) mod 360` 与精确角的绝对差不超过对应容许度；
+/// 夹持星可互换 ahead/behind；同一相位须前后各有一颗夹持星，两颗都在
+/// 同一侧时不报告。若六合与刑同时满足，取两侧误差之和较小者（相同时
+/// 按六合）；每目标最多一条结果。不要求同星座或最近邻；不检查入相/
+/// 出相、身体围困（由 `al_biruni_besiegements` 提供）、Sahl 的分离—
+/// 入相（由 `ray_besiegements` 提供）、合/冲相位、救应/解除、接纳、
+/// 偶然尊贵，不评分。只读取 `Chart::bodies` 中七古典行星的归一化黄经；
+/// 不读取 `Chart::aspects`、速度、宫头、角度、地点或地球定向，不调用
+/// 星历、不修改 `Chart`。结果按 `target` 的 `Body` 枚举序排列；
+/// 七古典黄经非有限、缺七古典、选项非法或 `pair` 非法时返回错误。
+/// 外行星、交点与虚点不参与。见
+/// [ADR-0234](../../docs/adr/0234-western-al-biruni-ray-besiegement.md)。
+[[nodiscard]] std::expected<std::vector<AlBiruniRayBesiegement>, std::string>
+al_biruni_ray_besiegements(
+    const Chart& chart,
+    const AlBiruniRayBesiegementOptions& options = {});
+
 /// 出生前最近一次太阳—月亮合或冲的类型。
 enum class SyzygyKind : std::uint8_t {
     NewMoon,

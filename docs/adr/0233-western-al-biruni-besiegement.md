@@ -109,3 +109,11 @@ Porphyry 的两侧 7° 距离、救应/解除与其他历史分支仍不实现�
   复制其代码、数据表、字符串表或资源；不包含 Porphyry 两侧 7° 距离、
   al-Biruni 六合/刑光线、救应/解除、其他历史分支、`Chart`/界面/LAP
   接入或其他作者的差异表。
+
+
+## 后续
+
+- al-Biruni 的光线围困（“besieged by the rays”：前后各一颗夹持星以
+  同一六合或刑成相）由
+  [ADR-0234](0234-western-al-biruni-ray-besiegement.md) 的
+  `al_biruni_ray_besiegements` 提供；本 ADR 的星座层面身体围困不变。

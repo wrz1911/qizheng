@@ -10218,6 +10218,317 @@ int main() {
                             }
                         }
                     }
+                    {
+                        using qizheng::western::
+                            AlBiruniBesiegementPair;
+                        using qizheng::western::
+                            AlBiruniRayBesiegement;
+                        using qizheng::western::
+                            AlBiruniRayBesiegementOptions;
+                        using qizheng::western::AspectKind;
+                        std::array<double, 7>
+                            ray_longitudes{};
+                        bool have_ray_bodies = true;
+                        for (std::size_t index = 0;
+                             index < 7; ++index) {
+                            bool found = false;
+                            for (const auto& row :
+                                 natal->bodies) {
+                                if (row.body !=
+                                    kClassicalBodies[index]) {
+                                    continue;
+                                }
+                                double value = std::fmod(
+                                    row.ecliptic
+                                        .longitude_deg,
+                                    360.0);
+                                if (value < 0.0) {
+                                    value += 360.0;
+                                }
+                                ray_longitudes[index] =
+                                    value;
+                                found = true;
+                                break;
+                            }
+                            if (!found) {
+                                have_ray_bodies = false;
+                            }
+                        }
+                        const auto ray_normalize =
+                            [](double value) {
+                                double result = std::fmod(
+                                    value, 360.0);
+                                if (result < 0.0) {
+                                    result += 360.0;
+                                }
+                                return result;
+                            };
+                        const auto calculate_ray_besiegements =
+                            [&](AlBiruniBesiegementPair
+                                    pair) {
+                                std::vector<
+                                    AlBiruniRayBesiegement>
+                                    expected;
+                                if (!have_ray_bodies) {
+                                    return expected;
+                                }
+                                const bool malefics =
+                                    pair ==
+                                    AlBiruniBesiegementPair::
+                                        Malefics;
+                                const std::size_t first =
+                                    malefics ? 4 : 3;
+                                const std::size_t second =
+                                    malefics ? 6 : 5;
+                                const Body first_body =
+                                    kClassicalBodies[first];
+                                const Body second_body =
+                                    kClassicalBodies[second];
+                                struct RayFit {
+                                    Body ahead =
+                                        Body::Mars;
+                                    Body behind =
+                                        Body::Saturn;
+                                    AspectKind aspect =
+                                        AspectKind::Sextile;
+                                    double ahead_gap = 0.0;
+                                    double behind_gap = 0.0;
+                                    double ahead_orb = 0.0;
+                                    double behind_orb = 0.0;
+                                    double total = 0.0;
+                                };
+                                for (std::size_t index = 0;
+                                     index < 7; ++index) {
+                                    if (index == first ||
+                                        index == second) {
+                                        continue;
+                                    }
+                                    const Body target =
+                                        kClassicalBodies[index];
+                                    const double target_longitude =
+                                        ray_longitudes[index];
+                                    const auto fit_for =
+                                        [&](AspectKind aspect,
+                                            double exact,
+                                            double limit)
+                                        -> std::optional<
+                                            RayFit> {
+                                        const double
+                                            first_ahead_gap =
+                                                ray_normalize(
+                                                    ray_longitudes
+                                                        [first] -
+                                                    target_longitude);
+                                        const double
+                                            second_ahead_gap =
+                                                ray_normalize(
+                                                    ray_longitudes
+                                                        [second] -
+                                                    target_longitude);
+                                        const double
+                                            first_behind_gap =
+                                                ray_normalize(
+                                                    target_longitude -
+                                                    ray_longitudes
+                                                        [first]);
+                                        const double
+                                            second_behind_gap =
+                                                ray_normalize(
+                                                    target_longitude -
+                                                    ray_longitudes
+                                                        [second]);
+                                        const auto
+                                            satisfies =
+                                                [&](double gap) {
+                                                    return std::abs(
+                                                               gap -
+                                                               exact) <=
+                                                           limit;
+                                                };
+                                        const bool first_ahead =
+                                            satisfies(
+                                                first_ahead_gap);
+                                        const bool first_behind =
+                                            satisfies(
+                                                first_behind_gap);
+                                        const bool second_ahead =
+                                            satisfies(
+                                                second_ahead_gap);
+                                        const bool second_behind =
+                                            satisfies(
+                                                second_behind_gap);
+                                        const auto make_fit =
+                                            [&](Body ahead,
+                                                Body behind,
+                                                double ahead_gap,
+                                                double behind_gap) {
+                                                RayFit fit;
+                                                fit.ahead =
+                                                    ahead;
+                                                fit.behind =
+                                                    behind;
+                                                fit.aspect =
+                                                    aspect;
+                                                fit.ahead_gap =
+                                                    ahead_gap;
+                                                fit.behind_gap =
+                                                    behind_gap;
+                                                fit.ahead_orb =
+                                                    std::abs(
+                                                        ahead_gap -
+                                                        exact);
+                                                fit.behind_orb =
+                                                    std::abs(
+                                                        behind_gap -
+                                                        exact);
+                                                fit.total =
+                                                    fit.ahead_orb +
+                                                    fit.behind_orb;
+                                                return fit;
+                                            };
+                                        if (first_ahead &&
+                                            second_behind) {
+                                            return make_fit(
+                                                first_body,
+                                                second_body,
+                                                first_ahead_gap,
+                                                second_behind_gap);
+                                        }
+                                        if (second_ahead &&
+                                            first_behind) {
+                                            return make_fit(
+                                                second_body,
+                                                first_body,
+                                                second_ahead_gap,
+                                                first_behind_gap);
+                                        }
+                                        return std::nullopt;
+                                    };
+                                    const auto sextile = fit_for(
+                                        AspectKind::Sextile,
+                                        60.0, 6.0);
+                                    const auto square = fit_for(
+                                        AspectKind::Square,
+                                        90.0, 7.0);
+                                    std::optional<RayFit>
+                                        chosen;
+                                    if (sextile &&
+                                        (!square ||
+                                         sextile->total <=
+                                             square->total)) {
+                                        chosen = sextile;
+                                    } else if (square) {
+                                        chosen = square;
+                                    }
+                                    if (chosen) {
+                                        AlBiruniRayBesiegement
+                                            event;
+                                        event.target =
+                                            target;
+                                        event.ahead =
+                                            chosen->ahead;
+                                        event.behind =
+                                            chosen->behind;
+                                        event.aspect =
+                                            chosen->aspect;
+                                        event.ahead_gap_deg =
+                                            chosen->ahead_gap;
+                                        event.behind_gap_deg =
+                                            chosen->behind_gap;
+                                        event.ahead_orb_deg =
+                                            chosen->ahead_orb;
+                                        event.behind_orb_deg =
+                                            chosen->behind_orb;
+                                        expected.push_back(
+                                            event);
+                                    }
+                                }
+                                return expected;
+                            };
+                        for (const auto pair :
+                             {AlBiruniBesiegementPair::
+                                  Malefics,
+                              AlBiruniBesiegementPair::
+                                  Benefics}) {
+                            AlBiruniRayBesiegementOptions
+                                ray_options;
+                            ray_options.pair = pair;
+                            const auto actual_ray =
+                                qizheng::western::
+                                    al_biruni_ray_besiegements(
+                                        *natal,
+                                        ray_options);
+                            const auto expected_ray =
+                                calculate_ray_besiegements(
+                                    pair);
+                            bool valid_ray =
+                                have_ray_bodies &&
+                                actual_ray &&
+                                actual_ray->size() ==
+                                    expected_ray.size();
+                            if (valid_ray) {
+                                for (std::size_t index = 0;
+                                     index <
+                                     expected_ray.size();
+                                     ++index) {
+                                    const auto& actual =
+                                        (*actual_ray)[index];
+                                    const auto& expected =
+                                        expected_ray[index];
+                                    if (actual.target !=
+                                            expected.target ||
+                                        actual.ahead !=
+                                            expected.ahead ||
+                                        actual.behind !=
+                                            expected.behind ||
+                                        actual.aspect !=
+                                            expected.aspect ||
+                                        !near(
+                                            actual
+                                                .ahead_gap_deg,
+                                            expected
+                                                .ahead_gap_deg,
+                                            1e-12) ||
+                                        !near(
+                                            actual
+                                                .behind_gap_deg,
+                                            expected
+                                                .behind_gap_deg,
+                                            1e-12) ||
+                                        !near(
+                                            actual
+                                                .ahead_orb_deg,
+                                            expected
+                                                .ahead_orb_deg,
+                                            1e-12) ||
+                                        !near(
+                                            actual
+                                                .behind_orb_deg,
+                                            expected
+                                                .behind_orb_deg,
+                                            1e-12)) {
+                                        valid_ray = false;
+                                        break;
+                                    }
+                                }
+                            }
+                            if (!actual_ray) {
+                                std::fprintf(
+                                    stderr,
+                                    "western al-Biruni ray "
+                                    "besiegements: %s\n",
+                                    actual_ray
+                                        .error()
+                                        .c_str());
+                            }
+                            if (!valid_ray) {
+                                std::puts(
+                                    "western al-Biruni ray "
+                                    "besiegement mismatch");
+                                ++failures;
+                            }
+                        }
+                    }
                     if (!dignities) {
                         std::fprintf(
                             stderr,

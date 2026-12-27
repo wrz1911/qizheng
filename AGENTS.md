@@ -1097,6 +1097,21 @@ ctest --test-dir build-app --output-on-failure
   星历、不修改 `Chart`、既有三种围攻、盘种、界面或 LAP；结果按
   `target` 枚举序、每目标最多一条；桩与真实 DE440s 测试；见
   [ADR-0233](docs/adr/0233-western-al-biruni-besiegement.md)；
+- 已实现西洋 al-Biruni 光线围困：新增 `AlBiruniRayBesiegementOptions`
+  （`pair` 复用 `AlBiruniBesiegementPair`，六合/刑容许度默认 6°/7°，
+  须分别小于 60°/90°）、`AlBiruniRayBesiegement`（`ahead`/`behind`/
+  `aspect`/两侧 gap 与 orb）与 `al_biruni_ray_besiegements(chart,
+  options)`；按 al-Biruni《占星学入门》§500 公开转述：目标前方与后方
+  各有一颗夹持星以同一六合（60°）或刑（90°）成相；有向差
+  `(ahead − target) mod 360` 与 `(target − behind) mod 360` 与精确角的
+  绝对差不超过对应容许度；夹持星可互换 ahead/behind；同侧或一颗六合
+  一颗刑不报告；六合与刑同时满足取两侧误差和较小者（相同按六合），
+  每目标最多一条；不检查入相/出相、身体围困、Sahl 分离—入相、合/冲、
+  救应/解除、接纳或偶然尊贵，不评分；只读取七古典黄经，不读取
+  `Chart::aspects`、速度、宫头、角度、地点或地球定向，不调用星历、
+  不修改 `Chart`、既有四种围攻、盘种、界面或 LAP；结果按 `target`
+  枚举序；桩与真实 DE440s 测试；见
+  [ADR-0234](docs/adr/0234-western-al-biruni-ray-besiegement.md)；
 - 已实现西洋固定恒星目录与视位置/合相接触（ADR-0192，位于
   `qizheng_ephemeris`）：新增 `include/qizheng/western_stars.hpp`、
   `FixedStar`（60 颗 BSC5 子集）、`FixedStarDefinition`、
@@ -1443,7 +1458,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围与 Lilly 容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（领域层）
+  古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围与 Lilly 容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1622,7 +1637,14 @@ ctest --test-dir build-app --output-on-failure
 - 西洋 al-Biruni 围合已有独立领域 API（ADR-0233）：星座层面的身体
   围困（同星座黄经居中或前后相邻星座），夹持星对可选火/土或金/木；
   只读取七古典黄经，不评分、不并入偶然尊贵；尚未接入盘面或 LAP；
-  不包含六合/刑光线围困、Porphyry 7° 距离、救应/解除或解释文本；
+  不包含六合/刑光线围困（另见 ADR-0234）、Porphyry 7° 距离、救应/解除
+  或解释文本；
+- 西洋 al-Biruni 光线围困已有独立领域 API（ADR-0234）：按 al-Biruni
+  §500 公开转述，目标前方与后方各有一颗夹持星以同一六合或刑成相；
+  夹持星对可选火/土或金/木，容许度默认 6°/7° 可显式覆盖；只读取
+  七古典黄经，不读取速度或相位表，不评分；尚未接入盘面或 LAP；
+  不包含入相/出相、合/冲相位、身体围困（见 ADR-0233）、Sahl 口径
+  （见 ADR-0191）、救应/解除或解释文本；
 - 西洋映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接
   接触、赤纬位置、平行/反平行；尚未接入 `Chart`、相位、盘面或 LAP；
   不包含宫头映点、对反射点的其他相位、特殊度或恒星赤纬等；
@@ -1704,6 +1726,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋 al-Biruni 光线围困（2026-12-27，已实现）**：
+  ADR-0233 已实现 al-Biruni §500 的星座层面身体围困，但同一公开转述的
+  “besieged by the rays”尚未实现。公开的
+  [Skyscript Astrology Forum](https://skyscript.co.uk/forums/viewtopic.php?t=156)
+  引述（al-Biruni《占星学入门》§500，trans. R. Ramsay Wright, 1934）：
+  “when in front of it is another in sextile or quartile and another is
+  behind it in like aspect”；[Moira Lexicon: Besiegement](https://moira-astro.com/lexicon/besiegement)
+  转述相同。与 ADR-0191 的 Sahl 分离—入相口径（合/刑/冲）不同，本条只
+  用六合与刑、只看当前前后位置。新增 `AlBiruniRayBesiegementOptions`、
+  `AlBiruniRayBesiegement` 与 `al_biruni_ray_besiegements(chart,
+  options)`：前后有向黄经差与精确角的绝对差不超过容许度（默认 6°/7°，
+  须分别小于 60°/90°）；夹持星可互换、同侧或一六合一刑不报告；
+  六合与刑同时满足取两侧误差和较小者；只读取七古典黄经，不读取速度/
+  相位表/宫头/角度/地点；不修改 `Chart`、既有四种围攻、盘种、界面或
+  LAP。桩与真实 DE440s 测试。三套构建零警告、CTest（18/18、19/19、
+  19/19）与应用 LAP 启动/输入面板冒烟通过；此前 29 条临时 LAP 脚本在
+  重启后已被清理，本轮未逐条重跑；本轮未修改应用界面；本地 Markdown
+  链接无缺失，应用界面与截图未改动。
 - **西洋 al-Biruni 围合（2026-12-27，已实现）**：
   ADR-0187/0191/0230 已提供火土身体夹宫（12°）、Sahl 光线围攻与吉星
   围合（12°），但 al-Biruni 的星座层面围困尚未实现。公开的
@@ -6057,4 +6097,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0231](docs/adr/0231-western-sidereal-chart.md)
 - [ADR-0232](docs/adr/0232-western-chart-options-sidereal-mode.md)
 - [ADR-0233](docs/adr/0233-western-al-biruni-besiegement.md)
+- [ADR-0234](docs/adr/0234-western-al-biruni-ray-besiegement.md)
 - [NOTICE.md](NOTICE.md)

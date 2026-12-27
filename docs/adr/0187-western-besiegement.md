@@ -108,22 +108,14 @@
   数据表、字符串表或资源；12° 是项目入口约定而非传统常数。
 
 ## 后续
-
 - 与身体夹宫同几何的吉星（金星、木星）围合由
   [ADR-0230](0230-western-benefic-besiegement.md) 的
   `benefic_besiegements` 提供；本 ADR 的 `besiegements` 与火土默认
   行为不变。
-
-## 后续
-
 - 本函数已由 [ADR-0224](0224-western-accidental-aspects-besieging.md)
   的偶然尊贵 `Besieged` 分项复用（阈值由
   `AccidentalDignityOptions::besiegement_orb_deg` 传入）；本 ADR 的
   规则、结果结构与入口默认值不变。
-
-
-## 后续
-
 - 星座层面的 al-Biruni 围合（同星座居中与前后相邻星座、火土或
   金木夹持星对）由
   [ADR-0233](0233-western-al-biruni-besiegement.md) 的

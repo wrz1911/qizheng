@@ -124,15 +124,13 @@
   传统统一常数。
 
 ## 后续
-
 - 与身体夹宫同几何的吉星（金星、木星）围合由
   [ADR-0230](0230-western-benefic-besiegement.md) 的
   `benefic_besiegements` 提供；本 ADR 的 `ray_besiegements` 与 Sahl
   口径不变。
-
-
-## 后续
-
 - 星座层面的 al-Biruni 围合由
   [ADR-0233](0233-western-al-biruni-besiegement.md) 的
   `al_biruni_besiegements` 提供；本 ADR 的 Sahl 光线围攻不变。
+- al-Biruni 的光线围困（前后各一颗夹持星以同一六合或刑成相）由
+  [ADR-0234](0234-western-al-biruni-ray-besiegement.md) 的
+  `al_biruni_ray_besiegements` 提供；本 ADR 的 Sahl 光线围攻不变。
