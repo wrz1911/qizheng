@@ -160,6 +160,29 @@ Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
 新增 Koch、Equal(MC)、Morinus、Topocentric 的决定与验证见
 [ADR-0157](adr/0157-western-house-systems-completion.md)。
 
+### 恒星黄道与 ayanamsa
+
+`qizheng::ayanamsa_deg(jd_tt, system, kind)` 求恒星黄道与热带黄道的
+差值：
+
+- `AyanamsaSystem`：`FaganBradley` 与 `Lahiri`；`ayanamsa_system_name`
+  返回“Fagan/Bradley”“Lahiri”；
+- `AyanamsaKind`：`Mean` 为平春分点、`True` 为真春分点（加 IAU 2000B
+  黄经章动 Δψ）；`ayanamsa_kind_name` 返回“平”“真”；
+- Fagan/Bradley 取 B1950.0 的 SVP `335°57′28″.64`（等价 ayanamsa
+  `24°02′31″.36`）的字面 1950 年定义；Lahiri 取 J2000.0 的官方值
+  `23°51′25″.53`；两者都用 IAU 2006/P03 总进动黄经从锚点传播；
+- `sidereal_longitude_deg(tropical, jd_tt, system, kind)` 与
+  `tropical_longitude_deg(sidereal, jd_tt, system, kind)` 做双向换算，
+  结果归一到 `[0, 360)`；`kind` 必须与输入黄经的春分点一致；
+- 要求 TT 儒略日与黄经有限、体系与种类为已定义枚举值；不调用星历、
+  不依赖 UT1/ΔT；不包含其他 ayanamsa 体系、动态星位 ayanamsa、用户
+  自定义锚点或恒星宫头算法。见
+  [ADR-0216](adr/0216-ayanamsa-sidereal-zodiac.md)。
+
+恒星黄道目前只有上述独立领域 API，尚未接入 `Chart`、宫头/角度、相位、
+盘种、应用界面或 LAP；既有盘仍只用热带黄道。
+
 ### 本命盘领域
 
 `kBodyOrder` 固定十曜顺序：日、月、水、金、火、木、土、天王、海王、冥王；
@@ -1960,6 +1983,17 @@ const qizheng::western::ChartRequest request{
 const qizheng::western::Chart chart =
     *qizheng::western::build_chart(provider, request);
 
+// 恒星黄道：ayanamsa（度）；Fagan/Bradley 与 Lahiri，平/真两种春分点。
+const double ayanamsa = *qizheng::ayanamsa_deg(
+    jd_tt, qizheng::AyanamsaSystem::Lahiri,
+    qizheng::AyanamsaKind::True);
+const double sidereal_sun =
+    *qizheng::sidereal_longitude_deg(
+        chart.bodies[0].ecliptic.longitude_deg, jd_tt,
+        qizheng::AyanamsaSystem::Lahiri,
+        qizheng::AyanamsaKind::True);
+// 只做黄经换算；恒星黄道尚未接入 Chart 或盘种。
+
 // 重置盘：保持本命时刻与选项，仅更换地点；上升/中天/宫头与落宫重算。
 const qizheng::GeoLocation new_location{40.7128, -74.0060};
 const auto relocated_chart =
@@ -2243,6 +2277,12 @@ const qizheng::western::Chart marks_a =
   - 整宫制宫头与上升星座起点的一致性；
   - 非法 UT1/TT、黄赤交角、纬度、未知宫制及 70°N Placidus 的错误路径；
   - `local_apparent_sidereal_time_deg` 的经纬度归一化。
+  - ayanamsa（ADR-0216）：Lahiri 的 J2000 官方锚定值、Fagan/Bradley 的
+    B1950 字面锚定与 J2000 公共值、P03 世纪进动、真值与
+    `earth_orientation` 章动的一致性、双向换算与跨 0°/360° 回绕，以及
+    非法 TT/黄经/枚举错误路径；
+  - 真实 DE440s 核对本命 TT 的真/平 ayanamsa 与 GAST−GMST 推出的章动
+    一致，并对本命太阳视黄经做热带↔恒星换算往返。
 - 同一测试还使用桩 provider 的十曜固定视位置与速度：
   - 核对十曜顺序、经度、速度、逆行、星座/度数与宫位；
   - 用 2025-08-01、北京 Placidus 盘核对上/中天与宫头，并覆盖全部五类
@@ -2907,7 +2947,11 @@ const qizheng::western::Chart marks_a =
   支持逆向；相位范围搜索复用流年引擎，分别按 T I/T II 时间键反算目标
   日期与年龄；推运盘按推进时刻重算完整星盘；尚未接入盘面或 LAP；不含
   应用三限盘种、页面与更多时间键变体；
-- 更多少见宫制与恒星黄道/ayanamsa；
+- 更多少见宫制；
+- 恒星黄道/ayanamsa 已有独立领域 API（ADR-0216：Fagan/Bradley 与
+  Lahiri 的平/真 ayanamsa、双向黄经换算），但尚未接入 `Chart`、宫头/
+  角度、盘种、应用界面或 LAP；其他 ayanamsa 体系与星位定义动态
+  ayanamsa 仍未实现；
 - 应用输入面板的宫制选择器仍只有 Placidus/整宫制；领域已支持的新增
   宫制尚未接入界面或 LAP；
 - 福点不进入相位、宫位或速度表；太阳弧方向层与组合盘两张源盘各自的

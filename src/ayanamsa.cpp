@@ -1,0 +1,160 @@
+#include "qizheng/ayanamsa.hpp"
+
+#include <cmath>
+#include <numbers>
+#include <string>
+
+#include "tyme/core/nutation2000b.h"
+
+namespace qizheng {
+namespace {
+
+constexpr double kJ2000 = 2451545.0;
+constexpr double kDaysPerCentury = 36525.0;
+constexpr double kPi = std::numbers::pi;
+
+/// Besselian epoch B1950.0，Fagan/Bradley 的 SVP 参考历元。
+constexpr double kJdB1950 = 2433282.42345905;
+
+/// B1950.0 的 SVP 335°57′28″.64 等价于 ayanamsa 24°02′31″.36。
+constexpr double kFaganBradleyB1950Deg =
+    24.0 + 2.0 / 60.0 + 31.36 / 3600.0;
+
+/// Lahiri/Chitrapaksha 在 J2000.0 的官方锚定值 23°51′25″.53。
+constexpr double kLahiriJ2000Deg =
+    23.0 + 51.0 / 60.0 + 25.53 / 3600.0;
+
+[[nodiscard]] double normalize_degrees(double degrees) noexcept {
+    double normalized = std::fmod(degrees, 360.0);
+    if (normalized < 0.0) {
+        normalized += 360.0;
+    }
+    return normalized;
+}
+
+/// IAU 2006（P03）总进动黄经 p_A（度），T 为 J2000 起的儒略世纪（TT）。
+/// 系数取自 Capitaine, Wallace & Chapront (2003), A&A 412, 567, eq. 39。
+[[nodiscard]] double general_precession_deg(double jd_tt) noexcept {
+    const double t = (jd_tt - kJ2000) / kDaysPerCentury;
+    const double arcsec =
+        t * (5028.796195 +
+             t * (1.1054348 +
+                  t * (0.00007964 +
+                       t * (-0.000023857 + t * (-3.83e-8)))));
+    return arcsec / 3600.0;
+}
+
+struct Anchor {
+    double jd_tt = kJ2000;
+    double degrees = 0.0;
+};
+
+[[nodiscard]] bool anchor_for(AyanamsaSystem system,
+                              Anchor& anchor) noexcept {
+    switch (system) {
+        case AyanamsaSystem::FaganBradley:
+            anchor = Anchor{kJdB1950, kFaganBradleyB1950Deg};
+            return true;
+        case AyanamsaSystem::Lahiri:
+            anchor = Anchor{kJ2000, kLahiriJ2000Deg};
+            return true;
+    }
+    return false;
+}
+
+[[nodiscard]] bool valid_kind(AyanamsaKind kind) noexcept {
+    switch (kind) {
+        case AyanamsaKind::Mean:
+        case AyanamsaKind::True:
+            return true;
+    }
+    return false;
+}
+
+/// IAU 2000B 黄经章动 Δψ（度）。与星历和时间转换使用同一章动模型。
+[[nodiscard]] double nutation_longitude_deg(double jd_tt) noexcept {
+    const double t = (jd_tt - kJ2000) / kDaysPerCentury;
+    double dpsi = 0.0;
+    double deps = 0.0;
+    tyme::nutation2000b::compute(t, dpsi, deps);
+    return dpsi * 180.0 / kPi;
+}
+
+}  // namespace
+
+std::string_view ayanamsa_system_name(AyanamsaSystem system) noexcept {
+    switch (system) {
+        case AyanamsaSystem::FaganBradley:
+            return "Fagan/Bradley";
+        case AyanamsaSystem::Lahiri:
+            return "Lahiri";
+    }
+    return {};
+}
+
+std::string_view ayanamsa_kind_name(AyanamsaKind kind) noexcept {
+    switch (kind) {
+        case AyanamsaKind::Mean:
+            return "平";
+        case AyanamsaKind::True:
+            return "真";
+    }
+    return {};
+}
+
+std::expected<double, std::string>
+ayanamsa_deg(double jd_tt, AyanamsaSystem system,
+             AyanamsaKind kind) {
+    if (!std::isfinite(jd_tt)) {
+        return std::unexpected(
+            "ayanamsa jd_tt must be finite");
+    }
+    Anchor anchor;
+    if (!anchor_for(system, anchor)) {
+        return std::unexpected("ayanamsa system is invalid");
+    }
+    if (!valid_kind(kind)) {
+        return std::unexpected("ayanamsa kind is invalid");
+    }
+    double value =
+        anchor.degrees + general_precession_deg(jd_tt) -
+        general_precession_deg(anchor.jd_tt);
+    if (kind == AyanamsaKind::True) {
+        value += nutation_longitude_deg(jd_tt);
+    }
+    return normalize_degrees(value);
+}
+
+std::expected<double, std::string>
+sidereal_longitude_deg(double tropical_longitude_deg, double jd_tt,
+                       AyanamsaSystem system, AyanamsaKind kind) {
+    if (!std::isfinite(tropical_longitude_deg)) {
+        return std::unexpected(
+            "sidereal longitude requires a finite tropical "
+            "longitude");
+    }
+    const auto offset = ayanamsa_deg(jd_tt, system, kind);
+    if (!offset) {
+        return std::unexpected("sidereal longitude: " +
+                               offset.error());
+    }
+    return normalize_degrees(tropical_longitude_deg - *offset);
+}
+
+std::expected<double, std::string>
+tropical_longitude_deg(double sidereal_longitude_deg, double jd_tt,
+                       AyanamsaSystem system, AyanamsaKind kind) {
+    if (!std::isfinite(sidereal_longitude_deg)) {
+        return std::unexpected(
+            "tropical longitude requires a finite sidereal "
+            "longitude");
+    }
+    const auto offset = ayanamsa_deg(jd_tt, system, kind);
+    if (!offset) {
+        return std::unexpected("tropical longitude: " +
+                               offset.error());
+    }
+    return normalize_degrees(sidereal_longitude_deg + *offset);
+}
+
+}  // namespace qizheng

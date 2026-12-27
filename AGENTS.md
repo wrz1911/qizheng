@@ -552,6 +552,16 @@ ctest --test-dir build-app --output-on-failure
   既有虚点/阿拉伯点、盘种、界面或 LAP；不包含真莉莉丝、近地点、
   凯龙、小行星或页面；桩与真实 DE440s 测试；见
   [ADR-0215](docs/adr/0215-western-auxiliary-points.md)；
+- 已实现恒星黄道 ayanamsa 基础：新增 `AyanamsaSystem`
+  （`FaganBradley`/`Lahiri`）、`AyanamsaKind`（`Mean`/`True`）、
+  `ayanamsa_system_name`、`ayanamsa_kind_name`、`ayanamsa_deg`、
+  `sidereal_longitude_deg` 与 `tropical_longitude_deg`；Fagan/Bradley
+  取 B1950.0 的 SVP 字面定义 24°02′31″.36，Lahiri 取 J2000.0 的
+  官方值 23°51′25″.53，均用 IAU 2006（P03）总进动黄经传播；`True`
+  另加 IAU 2000B 黄经章动；热带↔恒星黄经换算归一到 [0, 360)；
+  不调用星历、不依赖 UT1/ΔT、不修改 `Chart`、宫头/角度、相位、盘种、
+  界面或 LAP；尚未接入盘种；见
+  [ADR-0216](docs/adr/0216-ayanamsa-sidereal-zodiac.md)；
 - 已实现西洋主限（十曜至四角点）领域：新增 `PrimaryDirectionTarget`、
   `primary_direction_target_name`、`PrimaryDirectionOptions`、
   `PrimaryDirection`、`PrimaryDirectionSet` 与 `primary_directions`；
@@ -1215,14 +1225,15 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、主限十曜至四角点（领域层）
+  古典尊贵、特殊度数、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa（领域层）、主限十曜至四角点（领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
 - 西洋宫制领域已支持 11 种：Placidus、整宫制、Porphyry、Equal、
   Alcabitius、Campanus、Regiomontanus（ADR-0155）与 Koch、Equal(MC)、
   Morinus、Topocentric（ADR-0157）；应用输入面板的宫制选择器仍只有
-  Placidus/整宫制，更多少见宫制与恒星黄道/ayanamsa 尚未实现；
+  Placidus/整宫制；更多少见宫制尚未实现；恒星黄道 ayanamsa 已有独立
+  领域 API（ADR-0216），但尚未接入 `Chart`、盘种或界面；
 - 西洋相位领域已扩为 11 种（ADR-0156）：主相位五项始终启用，半六合/
   半刑/五分相/补八分相/补五分相/梅花相六项由默认空的
   `AspectOrbs` 可选字段启用；三类精确相位搜索选项可接收同一容许度
@@ -1442,6 +1453,19 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **恒星黄道 ayanamsa（Fagan/Bradley 与 Lahiri）（2026-12-27，已实现）**：
+  缺口 P0 指出当前只有热带黄道，恒星黄道与 ayanamsa 会影响全部盘种，
+  不能只作为显示选项。本轮先做可独立单测的领域 API：选
+  Fagan/Bradley 与 Lahiri 两个常见体系，用公开锚点（B1950.0 的
+  SVP 335°57′28″.64、Lahiri 在 J2000.0 的官方值 23°51′25″.53）与
+  Capitaine 等 (2003) 的 IAU 2006/P03 总进动黄经传播；`Mean`/`True`
+  显式区分，`True` 加 IAU 2000B 黄经章动 Δψ；提供热带↔恒星的黄经
+  双向换算。桩测试核对锚点、J2000 公共值、世纪进动、与
+  `earth_orientation` 章动一致、回绕往返与错误路径；真实 DE440s 用
+  本命 GAST/GMST 与本命太阳视黄经核对。三套构建零警告、CTest
+  （18/18、19/19、19/19）与应用 LAP 启动/输入面板冒烟通过；此前 29 条
+  临时 LAP 脚本在重启后已被清理，本轮未逐条重跑；本轮未修改应用界面；
+  本地 Markdown 链接无缺失，应用界面与截图未改动。
 - **西洋辅助点（宿命点、反宿命点、东升点与西降点）（2026-12-27，已实现）**：
   缺口“星体与点”已有南北交点与平莉莉丝虚点，但尚无 Vertex、宿命点、
   东升点等辅助点。公开资料把 Vertex 定义为主垂圈与黄道在西侧的交点，
@@ -5526,4 +5550,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0213](docs/adr/0213-western-local-space-lines.md)
 - [ADR-0214](docs/adr/0214-western-parans.md)
 - [ADR-0215](docs/adr/0215-western-auxiliary-points.md)
+- [ADR-0216](docs/adr/0216-ayanamsa-sidereal-zodiac.md)
 - [NOTICE.md](NOTICE.md)

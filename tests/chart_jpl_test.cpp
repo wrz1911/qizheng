@@ -12,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include "qizheng/ayanamsa.hpp"
 #include "qizheng/chart.hpp"
 #include "qizheng/davison.hpp"
 #include "qizheng/ephemeris/jpl.hpp"
@@ -2003,6 +2004,81 @@ int main() {
                                 1e-9) {
                             std::puts(
                                 "western auxiliary points mismatch");
+                            ++failures;
+                        }
+                    }
+                }
+                {
+                    using qizheng::AyanamsaKind;
+                    using qizheng::AyanamsaSystem;
+                    const auto mean = qizheng::ayanamsa_deg(
+                        natal->request.jd_tt,
+                        AyanamsaSystem::Lahiri,
+                        AyanamsaKind::Mean);
+                    const auto true_value =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt,
+                            AyanamsaSystem::Lahiri,
+                            AyanamsaKind::True);
+                    if (!mean || !true_value) {
+                        std::fprintf(
+                            stderr,
+                            "western ayanamsa: %s\n",
+                            (!mean ? mean.error()
+                                   : true_value.error())
+                                .c_str());
+                        ++failures;
+                    } else {
+                        constexpr double kPi =
+                            std::numbers::pi;
+                        const double eps =
+                            natal->orientation
+                                .true_obliquity_deg *
+                            kPi / 180.0;
+                        const double equation_of_equinoxes_deg =
+                            std::remainder(
+                                natal->orientation.gast_deg -
+                                    natal->orientation
+                                        .gmst_deg,
+                                360.0);
+                        const double expected_nutation_deg =
+                            equation_of_equinoxes_deg /
+                            std::cos(eps);
+                        const double actual_nutation_deg =
+                            std::remainder(
+                                *true_value - *mean,
+                                360.0);
+                        const double sun_tropical =
+                            natal->bodies[0]
+                                .ecliptic.longitude_deg;
+                        const auto sidereal =
+                            qizheng::sidereal_longitude_deg(
+                                sun_tropical,
+                                natal->request.jd_tt,
+                                AyanamsaSystem::Lahiri,
+                                AyanamsaKind::True);
+                        bool ayanamsa_ok =
+                            near(actual_nutation_deg,
+                                 expected_nutation_deg,
+                                 1e-4);
+                        if (!sidereal) {
+                            ayanamsa_ok = false;
+                        } else {
+                            const auto back =
+                                qizheng::tropical_longitude_deg(
+                                    *sidereal,
+                                    natal->request.jd_tt,
+                                    AyanamsaSystem::Lahiri,
+                                    AyanamsaKind::True);
+                            if (!back ||
+                                !near(*back, sun_tropical,
+                                      1e-12)) {
+                                ayanamsa_ok = false;
+                            }
+                        }
+                        if (!ayanamsa_ok) {
+                            std::puts(
+                                "western ayanamsa mismatch");
                             ++failures;
                         }
                     }

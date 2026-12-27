@@ -30,6 +30,7 @@ add_library(qizheng_core STATIC
     src/wuxing.cpp
     src/ziqi.cpp
     src/chart.cpp
+    src/ayanamsa.cpp
     src/sidereal.cpp
     src/western.cpp)
 add_library(Qizheng::Core ALIAS qizheng_core)
