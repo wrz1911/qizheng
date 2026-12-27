@@ -2615,9 +2615,35 @@ location, options)` 位于 `qizheng_ephemeris`：
   `paran latitude bands` 上下文的错误；
 - 相同/对跖星体、天球极（`|δ| = 90`）、地平体恰在子午圈（`H = 0°` 或
   `180°`）以及地平星赤纬为 0 且 `|H| = 90°` 的退化情形不产生纬度带；
-- 不包含城市沿线、地图投影、出生地邻域/容许度筛选、时间窗、恒星/虚点
-  参与、页面或 LAP。见
+- 不包含城市沿线、地图投影、时间窗、恒星/虚点参与、页面或 LAP；地点
+  纬度筛选见下节 `paran_latitude_proximities`。见
   [ADR-0261](adr/0261-western-parans-latitude-bands.md)。
+
+### Parans 纬度带地点筛选
+
+`western::paran_latitude_proximities(chart, places, options)` 对调用方
+给出的地点列表，按纬度容差筛选命中的 Parans 纬度带：
+
+- `ParanLatitudeProximityOptions::bands` 与 `paran_latitude_bands` 的
+  选项相同（默认纬度上限 89°）；`orb_deg` 是地点纬度到带纬度的容许差，
+  默认 1.0°，须有限且在 `[0, 180)` 内；只匹配
+  `|band.latitude_deg - place.latitude_deg| <= orb_deg`（边界包含）的带；
+- 每个 `ParanLatitudePlaceProximity` 含地点 `location` 与 `matches`；
+  每条 `ParanLatitudeProximity` 含命中带 `band`、最小球面角距
+  `distance_deg = |带纬度 - 地点纬度|`、纬线上最近点 `nearest_point`
+  （带纬度 + 地点经度）与带在 `paran_latitude_bands` 结果中的下标
+  `band_index`；`matches` 按距离升序，距离相同时保持带的纬度/星体/
+  角型顺序；
+- `ParanLatitudeProximitySet` 回显真黄赤交角、最大纬度、容差与
+  `band_count`，`places` 与输入同序；`places` 为空时仍校验 `Chart` 与
+  选项并返回空地点列表；
+- 只依赖 `paran_latitude_bands`（不读 GAST、`Chart` 的地方/时间/角度/
+  宫头/速度，不修改 `Chart`）；地点纬度须有限且严格在 `(-90, 90)`、
+  经度须有限；自身错误以 `paran latitude proximities` 开头，纬度带错误
+  转为带该前缀的原错误；
+- 不包含城市名/城市库、地图底图、时间窗、恒星/虚点/中点参与、页面或
+  LAP。见
+  [ADR-0263](adr/0263-western-paran-latitude-proximities.md)。
 
 ## 应用层
 
@@ -2925,6 +2951,13 @@ const auto paran_events = *qizheng::western::parans(chart);
 const auto paran_bands =
     *qizheng::western::paran_latitude_bands(chart);
 // paran_bands.bands[] 每条仅含星对、角型与纬度。
+
+// Parans 纬度带出生地筛选：按地点纬度差筛选；默认容差 1°。
+// places 为调用方的 std::vector<GeoLocation>。
+const auto paran_places =
+    *qizheng::western::paran_latitude_proximities(
+        chart, places);
+// paran_places.places[] 每个地点含 location 与 matches。
 
 // 宿命点、反宿命点、东升点与西降点；不计入 Chart。
 const auto auxiliary =
@@ -4475,12 +4508,13 @@ const qizheng::western::Chart marks_a =
   ADR-0213 提供十曜的出生地方位/高度与球面大圆（默认整圈 360°）；
   本命时刻 Parans 角线交点另由 ADR-0214 提供（默认纬度上限 89°）；
   与经度无关的 Parans 纬度带由 ADR-0261 的 `paran_latitude_bands`
-  提供（只读 RA/δ、不读 GAST、不返回经度）；地点到地理线的最近球面
-  距离与最近点由 ADR-0253 提供（调用方地点坐标列表，固定 40 条线采样
-  折线）；通用地图投影由 ADR-0257 提供（等距圆柱/墨卡托，点与折线，
-  归一化坐标与跨日界线展开）；尚未接入盘面或 LAP；仍不包含城市库/
-  名称、地图底图与页面、出生地邻域/容许度筛选与时间窗、恒星/虚点/中点
-  地理线或时区/地形/折射修正；
+  提供（只读 RA/δ、不读 GAST、不返回经度），Parans 纬度带地点筛选由
+  ADR-0263 的 `paran_latitude_proximities` 提供（按地点纬度差 <= 容差，
+  默认 1°，边界包含）；地点到地理线的最近球面距离与最近点由 ADR-0253
+  提供（调用方地点坐标列表，固定 40 条线采样折线）；通用地图投影由
+  ADR-0257 提供（等距圆柱/墨卡托，点与折线，归一化坐标与跨日界线
+  展开）；尚未接入盘面或 LAP；仍不包含城市库/名称、地图底图与页面、
+  时间窗、恒星/虚点/中点地理线或时区/地形/折射修正；
 - 主限已有独立领域 API（ADR-0202、ADR-0255）：十曜至中天/天底/上升/
   下降的 in-mundo 与 in-zodiaco（黄道投影）直接/逆向弧，默认 1°/年
   （Ptolemy 键）并可用 Naibod 或自定义速率；尚未接入盘面或 LAP；
@@ -4579,7 +4613,9 @@ const qizheng::western::Chart marks_a =
   [Paran Lines: Latitude-Based Planetary Connections](https://kerykeion.net/content/learn-astrology/astrocartography-paran-lines)
   与 [Astrocartography — Paran Lines](https://cosmosdaily.co/studies/parans-astrocartography)；
   本仓库只按公开定义自行设计接口与求法，不复制其代码、数据表、字符串表
-  或软件资源；
+  或软件资源；Parans 纬度带出生地筛选的 1° 默认容差参考上述资料中
+  “约 1°–2° 纬度影响带”的说明，容差做成显式选项，不改变纬度带本身的
+  精确几何；
 - 宿命点的“主垂圈与黄道西侧交点”定义参考
   [Compendium of Astrology](https://archive.org/stream/Book1964LouisMacNeiceAstrology/Book_1984_Rose%20Lineman%20&%20Jan%20Popelka_Book_Compendium%20of%20astrology_djvu.txt)
   与 [Vertex (astrology)](https://en.wikipedia.org/wiki/Vertex#Other_uses)；

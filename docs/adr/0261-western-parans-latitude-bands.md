@@ -10,6 +10,9 @@
   `docs/WESTERN.md`、`docs/THIRD-PARTY-GAP.md`、`README.md`、
   `AGENTS.md`、[ADR-0214](0214-western-parans.md) 的后续说明；不新增
   星历、数据文件、依赖或页面
+- 后续扩展：[ADR-0263](0263-western-paran-latitude-proximities.md) 追加
+  按地点纬度/容差筛选纬带的 `paran_latitude_proximities`；本 ADR 的纯
+  纬线语义不变
 - 承接：[ADR-0214](0214-western-parans.md) 的本命时刻 Parans 角线交点、
   [ADR-0257](0257-map-projection.md) 的地图投影，以及
   [第三方功能缺口对照](../THIRD-PARTY-GAP.md) 第 23 域“ACG/幸运地图”的
@@ -82,9 +85,10 @@
 
 ## 后果
 
-- 第 23 域“ACG/幸运地图”新增与经度无关的 Parans 纬度带；仍为“部分”，
-  因为城市库/名称、地图底图与页面、出生地邻域/容许度筛选、时间窗、
-  恒星/虚点/中点地理线或时区/地形/折射修正未实现；25 域总体计数不变；
+- 第 23 域“ACG/幸运地图”新增与经度无关的 Parans 纬度带；地点纬度
+  筛选由 ADR-0263 的 `paran_latitude_proximities` 另设接口提供；仍为
+  “部分”，因为城市库/名称、地图底图与页面、时间窗、恒星/虚点/中点
+  地理线或时区/地形/折射修正未实现；25 域总体计数不变；
 - 既有 `parans` 的本命时刻角线交点语义、`Chart` 与所有默认调用不变；
   新接口不要求 GAST，也不输出经度。
 

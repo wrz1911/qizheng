@@ -1111,6 +1111,18 @@ ctest --test-dir build-app --output-on-failure
   星赤纬 0 且 |H|=90 的退化情形跳过；不调用星历、不修改 `Chart`、
   既有 `parans`、盘种、界面或 LAP；桩与真实 DE440s 测试；见
   [ADR-0261](docs/adr/0261-western-parans-latitude-bands.md)；
+- 已实现西洋 Parans 纬度带出生地筛选：新增
+  `ParanLatitudeProximityOptions`（`bands` 与 `orb_deg`，默认 1°）、
+  `ParanLatitudeProximity`、`ParanLatitudePlaceProximity`、
+  `ParanLatitudeProximitySet` 与
+  `paran_latitude_proximities(chart, places, options)`；按
+  `|band.latitude_deg - place.latitude_deg| <= orb_deg`（边界包含）筛选，
+  返回每地点命中带、最小球面角距、最近点（带纬度 + 地点经度）与带索引；
+  地点与输入同序、命中按距离升序（同距保持带序）；空列表仍校验
+  `Chart`/选项；`orb_deg` 须有限且在 `[0, 180)`；不读 GAST、不调用星历、
+  不修改 `Chart`、既有 `parans`/`paran_latitude_bands`、盘种、界面或
+  LAP；桩与真实 DE440s 测试；见
+  [ADR-0263](docs/adr/0263-western-paran-latitude-proximities.md)；
 - 已实现西洋小限（Profections）领域：新增 `ProfectionRuler`、
   `ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、
   `ProfectionResult`、`profection_at` 与 `profection_ruler_name`；
@@ -1803,7 +1815,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1..L4（含比例再分与起算规则推导）、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围、Lilly 容许度与分离/半容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、围困干预、遏制、围攻虐待、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（in-mundo 与 in-zodiaco，领域层）
+  古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围、Lilly 容许度与分离/半容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、围困干预、遏制、围攻虐待、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、Parans 纬度带（与经度无关，领域层）、Parans 纬度带地点筛选（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（in-mundo 与 in-zodiaco，领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1829,11 +1841,12 @@ ctest --test-dir build-app --output-on-failure
   步长 1°，固定 40 条线；地方空间线另由 ADR-0213 提供十曜在出生地的
   方位/高度与球面大圆；本命时刻 Parans 角线交点另由 ADR-0214 提供，与
   经度无关的 Parans 纬度带由 ADR-0261 的 `paran_latitude_bands` 提供
-  （只读 RA/δ、不读 GAST、不返回经度）；不读取宫头、上升/中天、速度
-  与相位，不调用星历、不修改 `Chart`；地点到地理线的最近距离另由
-  ADR-0253 的 `astrocartography_proximities` 提供；尚未接入盘面或 LAP，
-  仍不含城市库/名称、出生地邻域/容许度筛选与时间窗、地图底图或页面
-  （通用地图投影另见 ADR-0257）；
+  （只读 RA/δ、不读 GAST、不返回经度），Parans 纬度带出生地筛选由
+  ADR-0263 的 `paran_latitude_proximities` 提供（地点纬度差 <= 容差，
+  默认 1°、边界包含）；不读取宫头、上升/中天、速度与相位，不调用星历、
+  不修改 `Chart`；地点到地理线的最近距离另由 ADR-0253 的
+  `astrocartography_proximities` 提供；尚未接入盘面或 LAP，仍不含
+  城市库/名称、时间窗、地图底图或页面（通用地图投影另见 ADR-0257）；
 - 西洋主限已有独立领域 API（ADR-0202、ADR-0255）：十曜至中天/天底/
   上升/下降的 in-mundo 与 in-zodiaco 直接/逆向弧；按 RA/δ、斜升差、
   OA/OD 求四角点弧，默认 1°/年（Ptolemy 键）并可用 Naibod 或自定义
@@ -2163,6 +2176,27 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋 Parans 纬度带出生地筛选（2026-12-27，已实现）**：
+  缺口第 23 域仍记“出生地邻域/容许度筛选未实现”；ADR-0261 已提供与
+  经度无关的纬度带。公开资料把 Parans 视为约 1°–2° 纬度的带状影响，
+  该带宽是解释容差而非带的精确几何。本轮新增
+  `ParanLatitudeProximityOptions`（`bands` 与 `orb_deg` 默认 1°）、
+  `ParanLatitudeProximity`、`ParanLatitudePlaceProximity`、
+  `ParanLatitudeProximitySet` 与
+  `paran_latitude_proximities(chart, places, options)`：按
+  `|带纬度 - 地点纬度| <= orb_deg`（边界包含）匹配，返回地点、命中带、
+  距离、最近点（带纬度 + 地点经度）与 `band_index`；地点与输入同序、
+  命中按距离升序（同距保持带序）；空列表仍校验 `Chart`/选项并返回
+  `band_count`；`orb_deg` 须有限且在 `[0, 180)`；不读 GAST、不调用
+  星历、不修改 `Chart` 或既有接口。边界：不含城市名/库、地图底图、
+  时间窗、恒星/虚点/中点或页面/LAP。验证：桩盘赤道地点核对回显/地点、
+  命中带数量与 `|lat|<=1` 一致、距离与最近点、Sun–Moon 0° 四条带、
+  排序、地平纬度带命中、−1° 边界命中、空列表、多地点顺序，负/180°/
+  非有限容差、坏 bands 选项与非法地点错误；真实 DE440s 核对三地点与
+  容差 1.5° 的命中数量/距离/最近点/带索引/排序、GAST 非有限结果不变、
+  空列表与错误；三套构建零告警、CTest 18/18、19/19、19/19、LAP 通过、
+  文档链接无缺失。见
+  [ADR-0263](docs/adr/0263-western-paran-latitude-proximities.md)。
 - **西洋希腊十年起算规则推导（2026-12-27，已实现）**：
   缺口第 15 域记“自动推导起算变体未实现”；公开资料列出争议起算：宗派
   光体受克时改用另一光体、上升度之后的行星、首年小限主星。本轮把可由
@@ -2193,8 +2227,9 @@ ctest --test-dir build-app --output-on-failure
   也不返回经度；角型组合与求法沿用 `parans`（地平×子午、地平×地平，
   至少一个地平角，`first_body < second_body`），地平高度固定为几何 0°；
   `ParanOptions::max_abs_latitude_deg` 默认 89°，结果按纬度、星体、角型
-  排序。边界：不实现城市库/名称、地图底图/页面、出生地筛选、时间窗、
-  恒星/虚点/中点参与或折射/时区修正；不调用星历、不修改 `Chart` 与既有
+  排序。边界：不实现城市库/名称、地图底图/页面、时间窗、恒星/虚点/中点
+  参与或折射/时区修正（出生地筛选后由 ADR-0263 的
+  `paran_latitude_proximities` 提供）；不调用星历、不修改 `Chart` 与既有
   `parans`。验证：桩盘 Sun–Moon 6 条带（四条 0° 地平×子午、两条
   ±asin(sqrt(3/5)) 地平×地平）、与 `parans` 纬度一一对应、GAST/角度/
   宫头/地点/速度设为非有限仍相同、上限 30° 只剩四条 0° 带；真实 DE440s

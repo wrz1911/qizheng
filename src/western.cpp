@@ -13960,6 +13960,82 @@ paran_latitude_bands(const Chart& chart,
     return result;
 }
 
+std::expected<ParanLatitudeProximitySet, std::string>
+paran_latitude_proximities(
+    const Chart& chart,
+    const std::vector<GeoLocation>& places,
+    const ParanLatitudeProximityOptions& options) {
+    for (const GeoLocation& place : places) {
+        if (!std::isfinite(place.latitude_deg) ||
+            !std::isfinite(place.longitude_deg)) {
+            return std::unexpected(
+                "paran latitude proximities requires finite "
+                "place latitude and longitude");
+        }
+        if (!valid_latitude(place.latitude_deg)) {
+            return std::unexpected(
+                "paran latitude proximities requires place "
+                "latitude in (-90, 90) degrees");
+        }
+    }
+    if (!std::isfinite(options.orb_deg) ||
+        options.orb_deg < 0.0 ||
+        options.orb_deg >= 180.0) {
+        return std::unexpected(
+            "paran latitude proximities orb_deg must be finite "
+            "in [0, 180) degrees");
+    }
+    const auto bands =
+        paran_latitude_bands(chart, options.bands);
+    if (!bands) {
+        return std::unexpected(
+            "paran latitude proximities: " +
+            bands.error());
+    }
+
+    ParanLatitudeProximitySet result;
+    result.true_obliquity_deg =
+        bands->true_obliquity_deg;
+    result.max_abs_latitude_deg =
+        bands->max_abs_latitude_deg;
+    result.orb_deg = options.orb_deg;
+    result.band_count = bands->bands.size();
+    result.places.reserve(places.size());
+    for (const GeoLocation& place : places) {
+        ParanLatitudePlaceProximity entry;
+        entry.location = place;
+        for (std::size_t index = 0;
+             index < bands->bands.size(); ++index) {
+            const ParanLatitudeBand& band =
+                bands->bands[index];
+            const double distance_deg =
+                std::abs(band.latitude_deg -
+                         place.latitude_deg);
+            if (distance_deg <=
+                options.orb_deg + 1e-12) {
+                entry.matches.push_back(
+                    ParanLatitudeProximity{
+                        band,
+                        distance_deg,
+                        GeoLocation{
+                            band.latitude_deg,
+                            place.longitude_deg},
+                        index});
+            }
+        }
+        std::stable_sort(
+            entry.matches.begin(),
+            entry.matches.end(),
+            [](const ParanLatitudeProximity& left,
+               const ParanLatitudeProximity& right) {
+                return left.distance_deg <
+                       right.distance_deg;
+            });
+        result.places.push_back(std::move(entry));
+    }
+    return result;
+}
+
 namespace {
 
 constexpr double kPrimaryDirectionArcEpsilon = 1e-9;

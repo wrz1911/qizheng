@@ -25199,6 +25199,278 @@ int main() {
             "paran latitude bands bad obliquity",
             qizheng::western::paran_latitude_bands(
                 band_bad_obliquity));
+
+        const double horizon_latitude =
+            std::asin(std::sqrt(3.0 / 5.0)) *
+            180.0 / kPi;
+        const auto run_proximity =
+            [&](const GeoLocation& place, double orb) {
+                qizheng::western::
+                    ParanLatitudeProximityOptions options;
+                options.orb_deg = orb;
+                return qizheng::western::
+                    paran_latitude_proximities(
+                        chart,
+                        std::vector<GeoLocation>{place},
+                        options);
+            };
+        const GeoLocation equator_place{0.0, 30.0};
+        const auto equator_proximity =
+            run_proximity(equator_place, 1.0);
+        if (!equator_proximity) {
+            std::fprintf(
+                stderr,
+                "paran latitude proximities: %s\n",
+                equator_proximity.error().c_str());
+            ++failures;
+        } else if (!band_result) {
+            std::puts(
+                "paran latitude proximities needs bands");
+            ++failures;
+        } else {
+            check(
+                near_abs(equator_proximity
+                             ->true_obliquity_deg,
+                         kParanObliquity, 1e-12) &&
+                    near_abs(equator_proximity
+                                 ->max_abs_latitude_deg,
+                             89.0, 0.0) &&
+                    near_abs(
+                        equator_proximity->orb_deg,
+                        1.0, 0.0) &&
+                    equator_proximity->band_count ==
+                        band_result->bands.size() &&
+                    equator_proximity->places.size() ==
+                        1,
+                "paran latitude proximities echo mismatch");
+            const auto& place_result =
+                equator_proximity->places[0];
+            check(place_result.location.latitude_deg ==
+                          0.0 &&
+                      place_result.location
+                              .longitude_deg ==
+                          30.0,
+                  "paran latitude proximities place echo mismatch");
+            std::size_t expected_count = 0;
+            for (const auto& band :
+                 band_result->bands) {
+                if (std::abs(band.latitude_deg) <=
+                    1.0 + 1e-12) {
+                    ++expected_count;
+                }
+            }
+            check(place_result.matches.size() ==
+                      expected_count,
+                  "paran latitude proximities count mismatch");
+            std::size_t sun_moon_zero = 0;
+            for (const auto& match :
+                 place_result.matches) {
+                check(std::isfinite(
+                          match.distance_deg) &&
+                          match.distance_deg <=
+                              1.0 + 1e-12 &&
+                          near_abs(
+                              match.distance_deg,
+                              std::abs(
+                                  match.band
+                                      .latitude_deg),
+                              1e-12) &&
+                          near_abs(
+                              match.nearest_point
+                                  .latitude_deg,
+                              match.band.latitude_deg,
+                              0.0) &&
+                          near_abs(
+                              match.nearest_point
+                                  .longitude_deg,
+                              30.0, 0.0) &&
+                          match.band_index <
+                              band_result->bands
+                                  .size(),
+                      "paran latitude proximity match mismatch");
+                if (match.band_index <
+                    band_result->bands.size()) {
+                    const auto& source =
+                        band_result
+                            ->bands[match.band_index];
+                    check(
+                        source.first_body ==
+                                match.band.first_body &&
+                            source.first_kind ==
+                                match.band.first_kind &&
+                            source.second_body ==
+                                match.band.second_body &&
+                            source.second_kind ==
+                                match.band.second_kind &&
+                            near_abs(
+                                source.latitude_deg,
+                                match.band.latitude_deg,
+                                0.0),
+                        "paran latitude proximity band mismatch");
+                }
+                if (match.band.first_body ==
+                        Body::Sun &&
+                    match.band.second_body ==
+                        Body::Moon &&
+                    near_abs(match.band.latitude_deg,
+                             0.0, 1e-9)) {
+                    ++sun_moon_zero;
+                }
+            }
+            check(sun_moon_zero == 4,
+                  "paran latitude proximity Sun/Moon zero count mismatch");
+            for (std::size_t index = 1;
+                 index <
+                 place_result.matches.size();
+                 ++index) {
+                check(place_result.matches[index - 1]
+                              .distance_deg <=
+                          place_result.matches[index]
+                              .distance_deg,
+                      "paran latitude proximity order mismatch");
+            }
+        }
+
+        const auto horizon_proximity =
+            run_proximity(
+                GeoLocation{horizon_latitude, 10.0},
+                1e-9);
+        if (!horizon_proximity) {
+            std::fprintf(
+                stderr,
+                "paran latitude proximity horizon: %s\n",
+                horizon_proximity.error().c_str());
+            ++failures;
+        } else {
+            bool found = false;
+            for (const auto& match :
+                 horizon_proximity->places[0].matches) {
+                if (match.band.first_body ==
+                        Body::Sun &&
+                    match.band.second_body ==
+                        Body::Moon &&
+                    match.band.first_kind ==
+                        AstrocartographyLineKind::
+                            Ascendant &&
+                    match.band.second_kind ==
+                        AstrocartographyLineKind::
+                            Descendant &&
+                    near_abs(match.band.latitude_deg,
+                             horizon_latitude,
+                             1e-9)) {
+                    found = true;
+                }
+            }
+            check(found,
+                  "paran latitude proximity horizon band missing");
+        }
+
+        const auto boundary_proximity =
+            run_proximity(
+                GeoLocation{-1.0, 0.0}, 1.0);
+        if (!boundary_proximity) {
+            std::fprintf(
+                stderr,
+                "paran latitude proximity boundary: %s\n",
+                boundary_proximity.error().c_str());
+            ++failures;
+        } else {
+            bool found_zero = false;
+            for (const auto& match :
+                 boundary_proximity->places[0]
+                     .matches) {
+                if (near_abs(
+                        match.band.latitude_deg,
+                        0.0, 1e-9) &&
+                    near_abs(match.distance_deg,
+                             1.0, 1e-9)) {
+                    found_zero = true;
+                }
+            }
+            check(found_zero,
+                  "paran latitude proximity boundary band missing");
+        }
+
+        const auto empty_places =
+            qizheng::western::paran_latitude_proximities(
+                chart, {});
+        check(empty_places && band_result &&
+                  empty_places->places.empty() &&
+                  empty_places->band_count ==
+                      band_result->bands.size(),
+              "paran latitude proximity empty places mismatch");
+
+        const auto both_places =
+            qizheng::western::paran_latitude_proximities(
+                chart,
+                std::vector<GeoLocation>{
+                    GeoLocation{0.0, 0.0},
+                    GeoLocation{50.0, 10.0}},
+                qizheng::western::
+                    ParanLatitudeProximityOptions{});
+        check(both_places &&
+                  both_places->places.size() == 2 &&
+                  both_places->places[0]
+                          .location.latitude_deg ==
+                      0.0 &&
+                  both_places->places[1]
+                          .location.latitude_deg ==
+                      50.0,
+              "paran latitude proximity place order mismatch");
+
+        qizheng::western::ParanLatitudeProximityOptions
+            bad_proximity;
+        bad_proximity.orb_deg = -1.0;
+        const auto bad_orb =
+            qizheng::western::paran_latitude_proximities(
+                chart, std::vector<GeoLocation>{
+                           GeoLocation{0.0, 0.0}},
+                bad_proximity);
+        failures += expect_error(
+            "paran latitude proximities negative orb",
+            bad_orb);
+        if (bad_orb &&
+            bad_orb.error().find(
+                "paran latitude proximities") ==
+                std::string::npos) {
+            std::puts(
+                "paran latitude proximities error context "
+                "missing");
+            ++failures;
+        }
+        bad_proximity.orb_deg = 180.0;
+        failures += expect_error(
+            "paran latitude proximities 180 orb",
+            qizheng::western::paran_latitude_proximities(
+                chart, std::vector<GeoLocation>{
+                           GeoLocation{0.0, 0.0}},
+                bad_proximity));
+        bad_proximity.orb_deg = std::nan("");
+        failures += expect_error(
+            "paran latitude proximities non-finite orb",
+            qizheng::western::paran_latitude_proximities(
+                chart, std::vector<GeoLocation>{
+                           GeoLocation{0.0, 0.0}},
+                bad_proximity));
+        bad_proximity.orb_deg = 1.0;
+        bad_proximity.bands.max_abs_latitude_deg = 0.0;
+        failures += expect_error(
+            "paran latitude proximities bad bands option",
+            qizheng::western::paran_latitude_proximities(
+                chart, {}, bad_proximity));
+
+        for (const GeoLocation& bad_place :
+             {GeoLocation{90.0, 0.0},
+              GeoLocation{-90.0, 0.0},
+              GeoLocation{95.0, 0.0},
+              GeoLocation{std::nan(""), 0.0},
+              GeoLocation{0.0, std::nan("")}}) {
+            failures += expect_error(
+                "paran latitude proximities bad place",
+                qizheng::western::paran_latitude_proximities(
+                    chart,
+                    std::vector<GeoLocation>{bad_place}));
+        }
     }
 
     {

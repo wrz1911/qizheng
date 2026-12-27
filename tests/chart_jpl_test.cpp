@@ -2271,6 +2271,242 @@ int main() {
                     }
                 }
                 {
+                    const auto bands =
+                        qizheng::western::paran_latitude_bands(
+                            *natal);
+                    const std::vector<qizheng::GeoLocation>
+                        places = {
+                            qizheng::GeoLocation{
+                                natal->request.location
+                                    .latitude_deg,
+                                natal->request.location
+                                    .longitude_deg},
+                            qizheng::GeoLocation{0.0, 0.0},
+                            qizheng::GeoLocation{30.0, 100.0},
+                        };
+                    qizheng::western::
+                        ParanLatitudeProximityOptions
+                            options;
+                    options.orb_deg = 1.5;
+                    const auto proximity =
+                        qizheng::western::
+                            paran_latitude_proximities(
+                                *natal, places, options);
+                    if (!bands || !proximity) {
+                        std::fprintf(
+                            stderr,
+                            "western paran latitude "
+                            "proximities: %s\n",
+                            !bands
+                                ? bands.error().c_str()
+                                : proximity.error().c_str());
+                        ++failures;
+                    } else {
+                        bool ok =
+                            near(proximity
+                                     ->true_obliquity_deg,
+                                 natal->orientation
+                                     .true_obliquity_deg,
+                                 1e-12) &&
+                            near(proximity
+                                     ->max_abs_latitude_deg,
+                                 89.0, 0.0) &&
+                            near(proximity->orb_deg,
+                                 1.5, 0.0) &&
+                            proximity->band_count ==
+                                bands->bands.size() &&
+                            proximity->places.size() ==
+                                places.size();
+                        for (std::size_t p = 0;
+                             ok && p < places.size();
+                             ++p) {
+                            const auto& place_result =
+                                proximity->places[p];
+                            if (!near(
+                                    place_result
+                                        .location
+                                        .latitude_deg,
+                                    places[p]
+                                        .latitude_deg,
+                                    0.0) ||
+                                !near(
+                                    place_result
+                                        .location
+                                        .longitude_deg,
+                                    places[p]
+                                        .longitude_deg,
+                                    0.0)) {
+                                ok = false;
+                                break;
+                            }
+                            std::size_t expected = 0;
+                            for (const auto& band :
+                                 bands->bands) {
+                                if (std::abs(
+                                        band.latitude_deg -
+                                        places[p]
+                                            .latitude_deg) <=
+                                    1.5 + 1e-12) {
+                                    ++expected;
+                                }
+                            }
+                            if (place_result.matches
+                                    .size() != expected) {
+                                ok = false;
+                                break;
+                            }
+                            for (std::size_t m = 0;
+                                 m <
+                                 place_result.matches
+                                     .size();
+                                 ++m) {
+                                const auto& match =
+                                    place_result
+                                        .matches[m];
+                                if (match.band_index >=
+                                    bands->bands.size()) {
+                                    ok = false;
+                                    break;
+                                }
+                                const auto& source =
+                                    bands->bands
+                                        [match.band_index];
+                                if (!near(
+                                        match.distance_deg,
+                                        std::abs(
+                                            match.band
+                                                    .latitude_deg -
+                                            places[p]
+                                                .latitude_deg),
+                                        1e-9) ||
+                                    !near(
+                                        match.nearest_point
+                                            .latitude_deg,
+                                        match.band
+                                            .latitude_deg,
+                                        0.0) ||
+                                    !near(
+                                        match.nearest_point
+                                            .longitude_deg,
+                                        places[p]
+                                            .longitude_deg,
+                                        0.0) ||
+                                    match.band.first_body !=
+                                        source.first_body ||
+                                    match.band.first_kind !=
+                                        source.first_kind ||
+                                    match.band.second_body !=
+                                        source.second_body ||
+                                    match.band.second_kind !=
+                                        source.second_kind ||
+                                    !near(
+                                        match.band
+                                            .latitude_deg,
+                                        source.latitude_deg,
+                                        0.0)) {
+                                    ok = false;
+                                    break;
+                                }
+                                if (m > 0 &&
+                                    place_result.matches
+                                            [m - 1]
+                                                .distance_deg >
+                                        match.distance_deg) {
+                                    ok = false;
+                                    break;
+                                }
+                            }
+                        }
+                        bool same = true;
+                        auto no_gast = *natal;
+                        no_gast.orientation.gast_deg =
+                            std::nan("");
+                        const auto no_gast_proximity =
+                            qizheng::western::
+                                paran_latitude_proximities(
+                                    no_gast, places,
+                                    options);
+                        if (!no_gast_proximity ||
+                            no_gast_proximity->places
+                                    .size() !=
+                                proximity->places.size()) {
+                            same = false;
+                        } else {
+                            for (std::size_t p = 0;
+                                 same &&
+                                 p < places.size();
+                                 ++p) {
+                                const auto& left =
+                                    no_gast_proximity
+                                        ->places[p];
+                                const auto& right =
+                                    proximity->places[p];
+                                if (left.matches.size() !=
+                                    right.matches.size()) {
+                                    same = false;
+                                    break;
+                                }
+                                for (std::size_t m = 0;
+                                     m <
+                                     left.matches.size();
+                                     ++m) {
+                                    if (!near(
+                                            left.matches[m]
+                                                .distance_deg,
+                                            right.matches[m]
+                                                .distance_deg,
+                                            1e-12)) {
+                                        same = false;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                        const auto empty =
+                            qizheng::western::
+                                paran_latitude_proximities(
+                                    *natal, {},
+                                    options);
+                        if (!empty ||
+                            !empty->places.empty() ||
+                            empty->band_count !=
+                                bands->bands.size()) {
+                            same = false;
+                        }
+                        if (!ok || !same) {
+                            std::puts(
+                                "western paran latitude "
+                                "proximities mismatch");
+                            ++failures;
+                        }
+                    }
+                    qizheng::western::
+                        ParanLatitudeProximityOptions bad;
+                    bad.orb_deg = -1.0;
+                    failures += expect_error(
+                        "western paran latitude proximities negative orb",
+                        qizheng::western::
+                            paran_latitude_proximities(
+                                *natal, places, bad));
+                    bad.orb_deg = 1.5;
+                    bad.bands.max_abs_latitude_deg = 0.0;
+                    failures += expect_error(
+                        "western paran latitude proximities bad bands option",
+                        qizheng::western::
+                            paran_latitude_proximities(
+                                *natal, {}, bad));
+                    failures += expect_error(
+                        "western paran latitude proximities pole place",
+                        qizheng::western::
+                            paran_latitude_proximities(
+                                *natal,
+                                std::vector<
+                                    qizheng::GeoLocation>{
+                                    qizheng::GeoLocation{
+                                        90.0, 0.0}},
+                                options));
+                }
+                {
                     const auto auxiliary =
                         qizheng::western::auxiliary_points(
                             *natal);

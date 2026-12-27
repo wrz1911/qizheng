@@ -4592,6 +4592,70 @@ struct ParanLatitudeBandSet {
 paran_latitude_bands(const Chart& chart,
                      const ParanOptions& options = {});
 
+/// Parans 纬度带出生地筛选选项。
+///
+/// `bands` 与 `paran_latitude_bands` 的选项相同（`max_abs_latitude_deg`
+/// 默认 89°）。`orb_deg` 是地点纬度到各纬度带的容许差，默认 1.0°
+/// （Parans 常见的近似纬度带宽度），须有限且在 `[0, 180)` 内；只匹配
+/// `|band.latitude_deg - place.latitude_deg| <= orb_deg` 的带。
+struct ParanLatitudeProximityOptions {
+    ParanOptions bands{};
+    double orb_deg = 1.0;
+};
+
+/// 一个地点到一条 Parans 纬度带的匹配。
+///
+/// `band` 是命中的纬度带；`distance_deg` 是地点到整条纬线的最小
+/// 球面角距，等于 `|band.latitude_deg - location.latitude_deg|`（沿
+/// 子午线）；`nearest_point` 是纬线上距地点最近的点（纬度取带纬度、
+/// 经度取地点经度）；`band_index` 是 `paran_latitude_bands` 结果中
+/// 该带的下标。
+struct ParanLatitudeProximity {
+    ParanLatitudeBand band{};
+    double distance_deg = 0.0;
+    GeoLocation nearest_point{};
+    std::size_t band_index = 0;
+};
+
+/// 单个地点的 Parans 纬度带匹配结果。
+struct ParanLatitudePlaceProximity {
+    GeoLocation location{};
+    std::vector<ParanLatitudeProximity> matches;
+};
+
+/// Parans 纬度带出生地筛选结果。
+///
+/// `places` 与输入地点顺序相同；每个地点的 `matches` 按距离升序，距离
+/// 相同时保持 `paran_latitude_bands` 的纬度/星体/角型顺序。
+/// `true_obliquity_deg`、`max_abs_latitude_deg` 与 `orb_deg` 回显本次
+/// 采用的参数；`band_count` 是参与匹配的纬度带总数。
+struct ParanLatitudeProximitySet {
+    double true_obliquity_deg = 0.0;
+    double max_abs_latitude_deg = 0.0;
+    double orb_deg = 0.0;
+    std::size_t band_count = 0;
+    std::vector<ParanLatitudePlaceProximity> places;
+};
+
+/// 对调用方给出的地点列表，筛选其纬度容差内的 Parans 纬度带。
+///
+/// 纬度带由 `paran_latitude_bands(chart, options.bands)` 生成；不读取
+/// GAST、星历或 `Chart` 的地方/时间/角度/宫头/速度，不修改 `Chart`；
+/// 不要求 `orientation.gast_deg` 有限。地点纬度须有限且严格在
+/// `(-90, 90)`、经度须有限；`places` 为空时仍校验 `Chart` 与选项并
+/// 返回空 `places`（`band_count` 仍为纬度带总数）。距离按球面纬线的
+/// 最短角距计算，等于两纬度之差的绝对值；`nearest_point` 取地点同
+/// 经度的带纬度点。选项非法、缺曜、黄经/黄纬非有限、黄纬越界、真黄
+/// 赤交角非法或地点无效时返回带 `paran latitude proximities` 上下文的
+/// 错误。不包含城市名/库、地图投影、时间窗、恒星/虚点/中点参与、
+/// 页面或 LAP。见
+/// [ADR-0263](../../docs/adr/0263-western-paran-latitude-proximities.md)。
+[[nodiscard]] std::expected<ParanLatitudeProximitySet, std::string>
+paran_latitude_proximities(
+    const Chart& chart,
+    const std::vector<GeoLocation>& places,
+    const ParanLatitudeProximityOptions& options = {});
+
 /// 主限（primary directions）的目标角点。
 enum class PrimaryDirectionTarget : std::uint8_t {
     Midheaven,   ///< 中天
