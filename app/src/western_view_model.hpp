@@ -1042,6 +1042,20 @@ struct WesternMidpointAspectViewModel {
     std::string entries_text;
 };
 
+/// 应用扩展中点表（含七赫尔墨斯点）语义视图。
+///
+/// `summary` 含对数与锚点数，如 `扩展中点表 171 对 · 19 锚点`；`entries`
+/// 按领域顺序（`first < second` 的 `ExtendedMidpointAnchor` 枚举序，
+/// 十曜、上升、中天与七赫尔墨斯点共 171 对）保存每条 `太阳/月亮 直接
+/// 242.811° 射手 2°48′ 4宫 对点 62.811° 双子 2°48′ 10宫`（直接短弧
+/// 中点与 180° 对点的黄经、星座度分与落宫）；`entries_text` 以 ` · `
+/// 连接。
+struct WesternExtendedMidpointViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用黄道释放语义视图中的一级周期（从 L1 到最深命中层）。
 struct WesternZodiacalReleasingLevel {
     std::uint8_t level = 1;
@@ -1365,6 +1379,9 @@ struct WesternViewModel {
     /// 中点相位语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternMidpointAspectViewModel>
         midpoint_aspects;
+    /// 扩展中点表语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternExtendedMidpointViewModel>
+        extended_midpoints;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -2272,6 +2289,21 @@ make_western_midpoint_view_model(const western::Chart& chart);
 make_western_midpoint_aspect_view_model(
     const western::Chart& chart,
     const western::MidpointAspectOptions& options = {});
+
+/// 由已建西洋盘构建扩展中点表语义视图。
+///
+/// 调用 `chart_midpoints_extended(chart)` 求含七赫尔墨斯点的 19 个锚点
+/// （十曜、上升、中天与福点、精神点、爱欲点、必然点、勇气点、胜利点、
+/// 复仇点）两两组合的 171 对中点轴，按 `extended_midpoint_anchor_name`、
+/// `sign_degree_text` 生成直接短弧中点与 180° 对点的黄经、星座度分与落宫
+/// 文本；`summary` 含对数与锚点数；`entries_text` 以 ` · ` 连接；计算
+/// 失败时返回带 `extended midpoint view` 上下文的错误。需要 `hermetic_lots`
+/// 的全部输入前提；不调用星历、不修改 `Chart`、不改变界面视觉或既有
+/// 视图字段；不含扩展中点相位、中点与中点相位、90°盘/折叠盘/中点树或
+/// 页面。
+[[nodiscard]] std::expected<WesternExtendedMidpointViewModel, std::string>
+make_western_extended_midpoint_view_model(
+    const western::Chart& chart);
 
 /// 由星历 provider 与已建本命盘构建龙首盘语义视图。
 ///

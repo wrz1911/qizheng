@@ -2662,6 +2662,18 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->midpoint_aspects
                               ->entries_text
                         : std::string{}));
+    add_state("state.extended_midpoints", "扩展中点表",
+              store(views.western != nullptr &&
+                            views.western->extended_midpoints
+                        ? views.western->extended_midpoints
+                              ->summary
+                        : std::string{}));
+    add_state("state.extended_midpoints_list", "扩展中点表列表",
+              store(views.western != nullptr &&
+                            views.western->extended_midpoints
+                        ? views.western->extended_midpoints
+                              ->entries_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -4583,6 +4595,19 @@ int main(int argc, char** argv) {
             western_result->midpoint_aspects =
                 std::move(*midpoint_aspect_view);
         }
+        const auto extended_midpoint_view =
+            qizheng::app::
+                make_western_extended_midpoint_view_model(
+                    western_result->chart);
+        if (!extended_midpoint_view) {
+            std::fprintf(
+                stderr,
+                "扩展中点表视图失败: %s\n",
+                extended_midpoint_view.error().c_str());
+        } else {
+            western_result->extended_midpoints =
+                std::move(*extended_midpoint_view);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -5888,6 +5913,19 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->midpoint_aspects =
                     std::move(*midpoint_aspect_view);
+            }
+            const auto extended_midpoint_view =
+                qizheng::app::
+                    make_western_extended_midpoint_view_model(
+                        next_western_result->chart);
+            if (!extended_midpoint_view) {
+                std::fprintf(
+                    stderr,
+                    "扩展中点表视图失败: %s\n",
+                    extended_midpoint_view.error().c_str());
+            } else {
+                next_western_result->extended_midpoints =
+                    std::move(*extended_midpoint_view);
             }
             const auto fixed_stars =
                 qizheng::app::

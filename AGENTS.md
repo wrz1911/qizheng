@@ -1085,6 +1085,7 @@ ctest --test-dir build-app --output-on-failure
   前 12 项复用中点锚点名称、后 7 项复用点名称；不调用星历、不写入
   `Chart`、不计算中点相位、不修改 `MidpointAnchor`/`ChartPoint`、
   `chart_midpoints`、`hermetic_lots`、组合中点盘、盘种、界面或 LAP；
+  应用扩展中点表视图与只读 LAP 语义状态由 ADR-0392 接入（不改变视觉）；
   桩与真实 DE440s 测试；见
   [ADR-0245](docs/adr/0245-western-extended-midpoints-with-hermetic-lots.md)；
 - 已实现扩展中点相位：新增 `ExtendedMidpointAspect`、
@@ -2108,6 +2109,16 @@ ctest --test-dir build-app --output-on-failure
   app 测试覆盖逐条/摘要文本、对点选项、负容许度与上升黄经 NaN 错误；
   真实 LAP 读取 69 条；见
   [ADR-0391](docs/adr/0391-app-midpoint-aspect-view-lap-state.md)；
+- 已实现应用扩展中点表视图及 LAP 语义状态：新增
+  `WesternExtendedMidpointViewModel` 与
+  `make_western_extended_midpoint_view_model(chart)`，调用
+  `chart_midpoints_extended(chart)`，按 `extended_midpoint_anchor_name`、
+  `sign_degree_text` 生成 171 对中点轴文本；`WesternViewModel` 追加可选
+  `extended_midpoints`，主程序在本命视图初始与每次重建后填充；LAP 新增
+  只读 `state.extended_midpoints` 与 `state.extended_midpoints_list`；
+  不改变页面、盘种、布局、绘制或截图；app 测试覆盖逐条/摘要文本、171 条
+  计数与宫头 NaN 错误；真实 LAP 读取 171 条；见
+  [ADR-0392](docs/adr/0392-app-extended-midpoint-table-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3641,8 +3652,9 @@ ctest --test-dir build-app --output-on-failure
   含七赫尔墨斯点的 19 锚点 171 对扩展表由 ADR-0245 另行提供；
 - 西洋含七赫尔墨斯点的扩展中点表已有独立领域 API（ADR-0245）：19 个
   锚点（十曜、上升、中天与七赫尔墨斯点）按 `first < second` 枚举 171 对，
-  沿用较短弧中点与对点规则；需要 `hermetic_lots` 的输入；尚未接入
-  `Chart`、相位、盘面或 LAP；不包含其他阿拉伯点、交点、虚点或中点相位
+  沿用较短弧中点与对点规则；需要 `hermetic_lots` 的输入；应用扩展中点表
+  视图与只读 LAP 语义状态已由 ADR-0392 接入（不改变视觉）；尚未接入
+  `Chart`、相位或盘面；不包含其他阿拉伯点、交点、虚点或中点相位
   搜索；
 - 西洋扩展中点相位已有独立领域 API（ADR-0246）：以 19 个扩展锚点的
   171 个中点为被相位点，触发点为除组成锚点外的 17 个扩展锚点；五主
@@ -4078,6 +4090,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用扩展中点表视图及 LAP 语义状态（2026-12-28，已实现）**：缺口第 21 域
+  “中点”已有扩展中点表领域 API（ADR-0245）而未接入应用视图或 LAP。本轮
+  沿用只读语义接入做法：新增 `WesternExtendedMidpointViewModel` 与
+  `make_western_extended_midpoint_view_model(chart)`，调用
+  `chart_midpoints_extended(chart)`，按 `extended_midpoint_anchor_name`、
+  `sign_degree_text` 生成十曜、上升、中天与七赫尔墨斯点两两组合的 171 对
+  中点轴文本；`summary` 如 `扩展中点表 171 对 · 19 锚点`；
+  `WesternViewModel` 追加可选 `extended_midpoints`，`main.cpp` 在本命
+  视图初始与每次重建后填充；LAP 新增只读 `state.extended_midpoints` 与
+  `state.extended_midpoints_list`；不改页面、盘种或布局。验证：app 测试
+  独立调用 `chart_midpoints_extended(chart)`，按
+  `extended_midpoint_anchor_name`、`zodiac_position`/`zodiac_sign_name`
+  独立复算星座度分与三位小数逐条拼期望，核对 `entries`、`entries_text`、
+  171 条计数、摘要与宫头 NaN 错误；真实 LAP 读取 `state.extended_midpoints`
+  （`扩展中点表 171 对 · 19 锚点`）与 171 条列表（首条 `太阳/月亮 直接
+  242.811° 射手 2°48′ 4宫 对点 62.811° 双子 2°48′ 10宫`），启动到读取
+  约 7.90 秒。见
+  [ADR-0392](docs/adr/0392-app-extended-midpoint-table-view-lap-state.md)。
 - **应用中点相位视图及 LAP 语义状态（2026-12-28，已实现）**：缺口第 21 域
   “中点”已有中点相位领域 API（ADR-0165、ADR-0211）而未接入应用视图或
   LAP。本轮沿用只读语义接入做法：新增 `WesternMidpointAspectViewModel`
