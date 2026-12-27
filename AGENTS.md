@@ -1661,6 +1661,23 @@ ctest --test-dir build-app --output-on-failure
   视黄经差 ≤1e-6°、±10 天窗口同一条、+10..+20 天窗口为空；错误路径
   覆盖非法恒星、非有限起止、倒置/367 天窗口与 provider 失败；见
   [ADR-0284](docs/adr/0284-western-fixed-star-heliacal-conjunctions.md)；
+- 已实现西洋固定恒星入相/出相：新增 `FixedStarPhasedAspectOptions`、
+  `FixedStarPhasedAspect`、`FixedStarPhasedAspectSet` 与
+  `fixed_star_phased_aspects(provider, chart, options)`（位于
+  `qizheng_ephemeris`）；相位匹配与 `AspectOrbs` 沿用
+  `fixed_star_aspects`（十曜锚点，不含上升/中天），恒星视黄经速度由
+  `fixed_star_position` 在 `jd_tdb ± 0.5` 天中心差分
+  `remainder(λ₊ − λ₋, 360)` 得到，星体速度取
+  `BodyPosition::longitude_speed_deg_per_day`；把入相/出相判定上移到内部
+  `western_aspect_core.hpp` 的 `aspect_core::aspect_application` 供
+  `phased_aspects` 与本入口共用；残差在 1e-12° 内或相对速度为零为
+  `Neither`，角距减小为 `Applying`、增大为 `Separating`；结果按恒星
+  枚举序、再按 `kBodyOrder` 排列；不修改 `Chart`、既有
+  `fixed_star_aspects`、应用界面、LAP 或截图；真实 DE440s 以 Regulus
+  构造合成盘核对刑/拱/六合/冲的 `Neither`/`Applying`/`Separating`、
+  次相位开关与 `fixed_star_aspects` 十曜条数一致，错误路径覆盖负/非
+  有限容许度、缺星体、非有限黄经/速度/时间与 provider 失败；见
+  [ADR-0285](docs/adr/0285-western-fixed-star-phased-aspects.md)；
 - 已实现西洋固定恒星非合相相位：新增 `FixedStarAspectOptions`、
   `FixedStarAspect`、`FixedStarAspectSet` 与 `fixed_star_aspects`；以
   恒星视黄经和十曜、上升、中天黄经，按 `AspectOrbs` 求最佳黄经相位
@@ -2424,14 +2441,14 @@ ctest --test-dir build-app --output-on-failure
   （hours/degrees/minutes）；尚未接入界面或 LAP；不包含时区、夏令时、
   民用日期、城市库或页面；
 - 西洋固定恒星已有独立领域 API（ADR-0192、ADR-0206、ADR-0207、ADR-0208、
-  ADR-0269、ADR-0270、ADR-0279、ADR-0283、ADR-0284，位于
+  ADR-0269、ADR-0270、ADR-0279、ADR-0283、ADR-0284、ADR-0285，位于
   `qizheng_ephemeris`）：60 颗 BSC5 子集的目录、名称/Bayer 缩写、视位置
   （线性自行+周年光行差+岁差/章动）、十曜/上升/中天黄经相位与合相接触、
-  恒星之间黄经相位、十曜/上升/中天赤纬平行/反平行、恒星之间赤纬平行/
-  反平行、十曜/上升/中天与恒星之间及恒星之间的黄纬平行/反平行、每日
-  升落/上下中天、偕日升/偕日没（显式太阳高度与时角判据）与偕日合；
-  尚未接入盘面、恒星环或 LAP；不包含更多恒星、入相/出相、视差/引力
-  偏折、透视加速或解释文本；
+  恒星之间黄经相位、恒星—十曜入相/出相、十曜/上升/中天赤纬平行/
+  反平行、恒星之间赤纬平行/反平行、十曜/上升/中天与恒星之间及恒星
+  之间的黄纬平行/反平行、每日升落/上下中天、偕日升/偕日没（显式太阳
+  高度与时角判据）与偕日合；尚未接入盘面、恒星环或 LAP；不包含更多
+  恒星、上升/中天入相出相、视差/引力偏折、透视加速或解释文本；
 - 西洋龙首盘与泛音盘已有独立领域 API（ADR-0194）：龙首盘按真/平北交点
   整体平移十曜、上升/中天与十二宫头并保留相位/落宫，泛音盘变换十曜/
   上升/中天（谐波 1..360）并重算相位；尚未接入盘面或 LAP；不包含主限、
@@ -2526,6 +2543,15 @@ ctest --test-dir build-app --output-on-failure
   旧 `profection_at` 在 +1 天仍日序号 0；错误路径；三套构建零告警、
   CTest 18/18、19/19、19/19、LAP 通过、文档链接无缺失。见
   [ADR-0282](docs/adr/0282-western-fixed-day-profections.md)。
+- **西洋固定恒星入相/出相（2026-12-27，已实现）**：
+  缺口清单恒星仍缺入相/出相；相位匹配沿用 `fixed_star_aspects`，恒星
+  视黄经速度以 ±0.5 天中心差分取得，入相/出相与 `phased_aspects` 共用
+  `aspect_core::aspect_application`；只对十曜锚点，不含上升/中天。验证：
+  真实 DE440s Regulus 合成盘核对精确相位 `Neither`、角距减小 `Applying`、
+  增大 `Separating`、次相位开关、与 `fixed_star_aspects` 十曜条数一致及
+  错误路径；三套构建零告警、CTest 18/18、19/19、19/19、LAP 通过、文档
+  链接无缺失。见
+  [ADR-0285](docs/adr/0285-western-fixed-star-phased-aspects.md)。
 - **西洋固定恒星偕日合（2026-12-27，已实现）**：
   缺口清单恒星仍缺偕日合（升/没已由 ADR-0283 提供）；以恒星与太阳的
   视黄经相等定义偕日合，采样 remainder 差值并在正值转非正处二分求

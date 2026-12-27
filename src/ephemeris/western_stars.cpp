@@ -614,6 +614,119 @@ fixed_star_aspects(const EphemerisProvider& provider,
     return result;
 }
 
+std::expected<FixedStarPhasedAspectSet, std::string>
+fixed_star_phased_aspects(
+    const EphemerisProvider& provider, const Chart& chart,
+    const FixedStarPhasedAspectOptions& options) {
+    if (const auto valid =
+            aspect_core::validate_aspect_orbs(
+                options.aspect_orbs);
+        !valid) {
+        return std::unexpected(
+            "fixed star phased aspects: " +
+            valid.error());
+    }
+    if (!std::isfinite(chart.request.jd_tdb)) {
+        return std::unexpected(
+            "fixed star phased aspects: natal jd_tdb "
+            "must be finite");
+    }
+    std::array<double, kBodyCount> longitudes{};
+    std::array<double, kBodyCount> speeds{};
+    for (std::size_t index = 0; index < kBodyCount;
+         ++index) {
+        const Body body = kBodyOrder[index];
+        const BodyPosition* found = nullptr;
+        for (const auto& position : chart.bodies) {
+            if (position.body == body) {
+                found = &position;
+                break;
+            }
+        }
+        if (found == nullptr) {
+            return std::unexpected(
+                "fixed star phased aspects: requires "
+                "all ten body positions");
+        }
+        if (!std::isfinite(
+                found->ecliptic.longitude_deg) ||
+            !std::isfinite(
+                found->longitude_speed_deg_per_day)) {
+            return std::unexpected(
+                "fixed star phased aspects: requires "
+                "finite body longitudes and speeds");
+        }
+        longitudes[index] =
+            found->ecliptic.longitude_deg;
+        speeds[index] =
+            found->longitude_speed_deg_per_day;
+    }
+    FixedStarPhasedAspectSet result;
+    result.aspect_orbs = options.aspect_orbs;
+    for (std::size_t star_index = 0;
+         star_index < kFixedStarCount; ++star_index) {
+        const FixedStar star =
+            static_cast<FixedStar>(star_index);
+        const auto position =
+            fixed_star_position(
+                provider, star,
+                chart.request.jd_tdb);
+        if (!position) {
+            return std::unexpected(
+                "fixed star phased aspects: " +
+                position.error());
+        }
+        const auto before =
+            fixed_star_position(
+                provider, star,
+                chart.request.jd_tdb - 0.5);
+        if (!before) {
+            return std::unexpected(
+                "fixed star phased aspects: " +
+                before.error());
+        }
+        const auto after =
+            fixed_star_position(
+                provider, star,
+                chart.request.jd_tdb + 0.5);
+        if (!after) {
+            return std::unexpected(
+                "fixed star phased aspects: " +
+                after.error());
+        }
+        const double speed = std::remainder(
+            after->ecliptic_longitude_deg -
+                before->ecliptic_longitude_deg,
+            360.0);
+        for (std::size_t point_index = 0;
+             point_index < kBodyCount; ++point_index) {
+            const auto match =
+                aspect_core::match_aspect(
+                    position->ecliptic_longitude_deg,
+                    longitudes[point_index],
+                    options.aspect_orbs);
+            if (!match) {
+                continue;
+            }
+            result.aspects.push_back(
+                FixedStarPhasedAspect{
+                    star,
+                    kBodyOrder[point_index],
+                    match->kind,
+                    match->exact_angle_deg,
+                    match->separation_deg,
+                    match->orb_deg,
+                    aspect_core::aspect_application(
+                        position->ecliptic_longitude_deg,
+                        speed,
+                        longitudes[point_index],
+                        speeds[point_index],
+                        *match)});
+        }
+    }
+    return result;
+}
+
 std::expected<FixedStarDeclinationAspectSet, std::string>
 fixed_star_declination_aspects(
     const EphemerisProvider& provider, const Chart& chart,

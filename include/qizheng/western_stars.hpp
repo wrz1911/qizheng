@@ -328,6 +328,56 @@ fixed_star_aspects(const EphemerisProvider& provider,
                    const Chart& chart,
                    const FixedStarAspectOptions& options = {});
 
+/// 固定恒星与十曜入相/出相相位选项。
+///
+/// 容许度沿用 `fixed_star_aspects` 的 `AspectOrbs`（恒星—星体），不是
+/// `phased_aspects` 的星体容许度/ moiety 口径。
+struct FixedStarPhasedAspectOptions {
+    AspectOrbs aspect_orbs{};
+};
+
+/// 一颗固定恒星与一颗本命星体的入相/出相相位。
+struct FixedStarPhasedAspect {
+    FixedStar star = FixedStar::Sirius;
+    Body body = Body::Sun;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+    AspectApplication application =
+        AspectApplication::Neither;
+};
+
+/// 固定恒星与十曜入相/出相结果；`aspects` 按恒星枚举序、再按
+/// `kBodyOrder` 排列；每颗恒星与每颗星体至多一条最佳相位。
+struct FixedStarPhasedAspectSet {
+    AspectOrbs aspect_orbs{};
+    std::vector<FixedStarPhasedAspect> aspects;
+};
+
+/// 求固定恒星与十曜的入相/出相相位。
+///
+/// 相位匹配与容许度沿用 `fixed_star_aspects`（匹配对象为十曜，不含
+/// 上升/中天；`AspectOrbs` 的默认五项主相位始终启用，次相位仅在显式
+/// 赋非负值时参与，每对取角距误差最小者）。恒星视黄经取
+/// `fixed_star_position` 在 `chart.request.jd_tdb` 的值；恒星视黄经
+/// 速度由 `fixed_star_position` 在 `jd_tdb ± 0.5` 天的中心差分
+/// `remainder(λ₊ − λ₋, 360)` 得到（与行星速度同口径），星体速度取
+/// `BodyPosition::longitude_speed_deg_per_day`；入相/出相与
+/// `phased_aspects` 共用同一判定：实际角距减精确相位角的残差在
+/// 1e-12° 内或相对速度为零时为 `Neither`。
+///
+/// 只读取本命 TDB、十曜黄经与速度；十曜须齐全且黄经与速度有限、
+/// 本命时刻有限、`aspect_orbs` 合法、provider 失败时返回错误，错误带
+/// `fixed star phased aspects` 上下文。不读取上升/中天、宫头、黄纬、
+/// 地点或地球定向；不调用星历（除 provider 恒星位置外）、不修改
+/// `Chart`、既有 `fixed_star_aspects`、盘种、界面或 LAP。需要
+/// `Qizheng::Ephemeris`；仅链接 `Qizheng::Core` 时不可用。
+[[nodiscard]] std::expected<FixedStarPhasedAspectSet, std::string>
+fixed_star_phased_aspects(
+    const EphemerisProvider& provider, const Chart& chart,
+    const FixedStarPhasedAspectOptions& options = {});
+
 /// 固定恒星与本命锚点的赤纬平行/反平行选项。
 ///
 /// `orb_deg` 是相对精确平行/反平行的偏差：平行取

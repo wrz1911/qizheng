@@ -94,4 +94,41 @@ struct AspectMatch {
     return best;
 }
 
+/// 由双方黄经、黄经速度与已匹配相位判定入相/出相。
+///
+/// 与 `phased_aspects`、固定恒星入相/出相共用同一判定：
+/// `difference = remainder(first - second, 360)`，`error` 为实际角距减
+/// 精确相位角；`error` 在 1e-12° 内或相对速度为零时返回 `Neither`。
+[[nodiscard]] inline AspectApplication aspect_application(
+    double first_longitude_deg,
+    double first_speed_deg_per_day,
+    double second_longitude_deg,
+    double second_speed_deg_per_day,
+    const AspectMatch& match) noexcept {
+    const double difference = std::remainder(
+        first_longitude_deg - second_longitude_deg, 360.0);
+    const double error =
+        match.separation_deg - match.exact_angle_deg;
+    if (std::abs(error) <= 1e-12) {
+        return AspectApplication::Neither;
+    }
+    const double direction =
+        difference > 0.0
+            ? 1.0
+            : (difference < 0.0 ? -1.0 : 0.0);
+    const double rate =
+        direction *
+        (first_speed_deg_per_day -
+         second_speed_deg_per_day);
+    const double error_rate =
+        (error > 0.0 ? 1.0 : -1.0) * rate;
+    if (error_rate < 0.0) {
+        return AspectApplication::Applying;
+    }
+    if (error_rate > 0.0) {
+        return AspectApplication::Separating;
+    }
+    return AspectApplication::Neither;
+}
+
 }  // namespace qizheng::western::aspect_core

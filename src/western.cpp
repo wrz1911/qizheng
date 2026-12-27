@@ -721,39 +721,6 @@ classical_planet_longitudes(const Chart& chart,
     return longitudes;
 }
 
-[[nodiscard]] AspectApplication aspect_application(
-    double first_longitude_deg,
-    double first_speed_deg_per_day,
-    double second_longitude_deg,
-    double second_speed_deg_per_day,
-    const AspectMatch& match) noexcept {
-    const double difference = std::remainder(
-        first_longitude_deg - second_longitude_deg,
-        360.0);
-    const double error =
-        match.separation_deg - match.exact_angle_deg;
-    if (std::abs(error) <= 1e-12) {
-        return AspectApplication::Neither;
-    }
-    const double direction =
-        difference > 0.0
-            ? 1.0
-            : (difference < 0.0 ? -1.0 : 0.0);
-    const double rate =
-        direction *
-        (first_speed_deg_per_day -
-         second_speed_deg_per_day);
-    const double error_rate =
-        (error > 0.0 ? 1.0 : -1.0) * rate;
-    if (error_rate < 0.0) {
-        return AspectApplication::Applying;
-    }
-    if (error_rate > 0.0) {
-        return AspectApplication::Separating;
-    }
-    return AspectApplication::Neither;
-}
-
 struct SinusoidalHouseWidths {
     std::array<double, 3> compressed{};
     std::array<double, 3> expanded{};
@@ -1190,7 +1157,7 @@ translations_of_light(const Chart& chart,
                 states[source_index].longitude_deg,
                 orbs);
             if (!source_match ||
-                aspect_application(
+                aspect_core::aspect_application(
                     states[translator_index]
                         .longitude_deg,
                     states[translator_index]
@@ -1224,7 +1191,7 @@ translations_of_light(const Chart& chart,
                         .longitude_deg,
                     orbs);
                 if (!target_match ||
-                    aspect_application(
+                    aspect_core::aspect_application(
                         states[translator_index]
                             .longitude_deg,
                         states[translator_index]
@@ -1297,7 +1264,7 @@ collections_of_light(const Chart& chart,
                 states[first_index].longitude_deg,
                 orbs);
             if (!first_match ||
-                aspect_application(
+                aspect_core::aspect_application(
                     states[collector_index]
                         .longitude_deg,
                     states[collector_index]
@@ -1331,7 +1298,7 @@ collections_of_light(const Chart& chart,
                         .longitude_deg,
                     orbs);
                 if (!second_match ||
-                    aspect_application(
+                    aspect_core::aspect_application(
                         states[collector_index]
                             .longitude_deg,
                         states[collector_index]
@@ -1696,7 +1663,7 @@ ray_besiegements(
             return std::nullopt;
         }
         const AspectApplication application =
-            aspect_application(
+            aspect_core::aspect_application(
                 target.longitude_deg,
                 target.speed_deg_per_day,
                 other.longitude_deg,
@@ -3619,7 +3586,7 @@ phased_aspects(const Chart& chart,
                 match->separation_deg,
                 match->orb_deg,
                 allowed,
-                aspect_application(
+                aspect_core::aspect_application(
                     positions[first]->ecliptic.longitude_deg,
                     positions[first]
                         ->longitude_speed_deg_per_day,

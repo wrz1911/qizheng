@@ -23444,6 +23444,234 @@ int main() {
 
     {
         using qizheng::Body;
+        using qizheng::western::AspectApplication;
+        using qizheng::western::AspectKind;
+        using qizheng::western::FixedStar;
+        using qizheng::western::FixedStarPhasedAspect;
+        using qizheng::western::FixedStarPhasedAspectOptions;
+        const auto phased_fixture =
+            qizheng::western::fixed_star_position(
+                *ephemeris, FixedStar::Regulus, kJd);
+        if (!phased_fixture) {
+            std::puts(
+                "fixed star phased aspects fixture "
+                "position failed");
+            ++failures;
+        } else {
+            const qizheng::western::ChartRequest
+                request{kJd, kJd, kJd,
+                        qizheng::GeoLocation{0.0, 0.0}};
+            qizheng::western::Chart chart{
+                request,
+                qizheng::EarthOrientation{},
+                qizheng::western::Angles{},
+                qizheng::western::HouseCusps{},
+                {},
+                {}};
+            constexpr std::array<Body, 10> kBodies = {
+                Body::Sun,     Body::Moon,   Body::Mercury,
+                Body::Venus,   Body::Mars,   Body::Jupiter,
+                Body::Saturn,  Body::Uranus, Body::Neptune,
+                Body::Pluto,
+            };
+            const double r =
+                phased_fixture->ecliptic_longitude_deg;
+            const std::array<double, 10> body_lons = {
+                r + 90.0,  r + 118.0, r + 62.0,
+                r + 180.0, r + 30.0,  r + 32.0,
+                r + 200.0, r + 210.0, r + 220.0,
+                r + 230.0,
+            };
+            const std::array<double, 10> body_speeds = {
+                1.0, 1.0, 1.0, 1.0, 0.5,
+                0.5, 0.05, 0.05, 0.05, 0.05,
+            };
+            for (std::size_t index = 0;
+                 index < kBodies.size(); ++index) {
+                chart.bodies[index].body =
+                    kBodies[index];
+                chart.bodies[index].ecliptic
+                    .longitude_deg = body_lons[index];
+                chart.bodies[index]
+                    .longitude_speed_deg_per_day =
+                    body_speeds[index];
+            }
+            const auto result =
+                qizheng::western::
+                    fixed_star_phased_aspects(
+                        *ephemeris, chart);
+            const auto find_phased =
+                [](const auto& set, FixedStar star,
+                   Body body)
+                -> const FixedStarPhasedAspect* {
+                if (!set) {
+                    return nullptr;
+                }
+                for (const auto& aspect :
+                     set->aspects) {
+                    if (aspect.star == star &&
+                        aspect.body == body) {
+                        return &aspect;
+                    }
+                }
+                return nullptr;
+            };
+            const auto sun_aspect = find_phased(
+                result, FixedStar::Regulus, Body::Sun);
+            const auto moon_aspect = find_phased(
+                result, FixedStar::Regulus, Body::Moon);
+            const auto mercury_aspect = find_phased(
+                result, FixedStar::Regulus,
+                Body::Mercury);
+            const auto venus_aspect = find_phased(
+                result, FixedStar::Regulus, Body::Venus);
+            const auto mars_aspect = find_phased(
+                result, FixedStar::Regulus, Body::Mars);
+            const auto jupiter_aspect = find_phased(
+                result, FixedStar::Regulus,
+                Body::Jupiter);
+            if (!result || !sun_aspect ||
+                !moon_aspect || !mercury_aspect ||
+                !venus_aspect ||
+                sun_aspect->kind != AspectKind::Square ||
+                sun_aspect->application !=
+                    AspectApplication::Neither ||
+                moon_aspect->kind != AspectKind::Trine ||
+                moon_aspect->application !=
+                    AspectApplication::Applying ||
+                !near(moon_aspect->orb_deg, 2.0, 1e-9) ||
+                mercury_aspect->kind !=
+                    AspectKind::Sextile ||
+                mercury_aspect->application !=
+                    AspectApplication::Separating ||
+                !near(mercury_aspect->orb_deg, 2.0,
+                      1e-9) ||
+                venus_aspect->kind !=
+                    AspectKind::Opposition ||
+                venus_aspect->application !=
+                    AspectApplication::Neither ||
+                mars_aspect != nullptr ||
+                jupiter_aspect != nullptr ||
+                result->aspect_orbs.semi_sextile_deg
+                    .has_value()) {
+                std::puts(
+                    "fixed star phased aspects "
+                    "fixture mismatch");
+                ++failures;
+            }
+            FixedStarPhasedAspectOptions custom;
+            custom.aspect_orbs.semi_sextile_deg = 1.0;
+            const auto custom_result =
+                qizheng::western::
+                    fixed_star_phased_aspects(
+                        *ephemeris, chart, custom);
+            const auto custom_mars = find_phased(
+                custom_result, FixedStar::Regulus,
+                Body::Mars);
+            const auto custom_jupiter = find_phased(
+                custom_result, FixedStar::Regulus,
+                Body::Jupiter);
+            if (!custom_result || !custom_mars ||
+                custom_mars->kind !=
+                    AspectKind::SemiSextile ||
+                custom_jupiter != nullptr) {
+                std::puts(
+                    "fixed star phased aspects "
+                    "custom mismatch");
+                ++failures;
+            }
+            const auto plain =
+                qizheng::western::fixed_star_aspects(
+                    *ephemeris, chart);
+            std::size_t plain_expected = 0;
+            if (plain) {
+                for (const auto& aspect :
+                     plain->aspects) {
+                    if (static_cast<std::size_t>(
+                            aspect.point) <
+                        qizheng::western::kBodyCount) {
+                        ++plain_expected;
+                    }
+                }
+            }
+            if (!result || !plain ||
+                result->aspects.size() !=
+                    plain_expected) {
+                std::puts(
+                    "fixed star phased aspects "
+                    "count mismatch");
+                ++failures;
+            }
+            FixedStarPhasedAspectOptions bad_orb;
+            bad_orb.aspect_orbs.semi_sextile_deg =
+                -1.0;
+            failures += expect_error(
+                "fixed star phased aspects "
+                "negative optional orb",
+                qizheng::western::
+                    fixed_star_phased_aspects(
+                        *ephemeris, chart,
+                        bad_orb));
+            bad_orb = {};
+            bad_orb.aspect_orbs.trine_deg =
+                std::nan("");
+            failures += expect_error(
+                "fixed star phased aspects "
+                "non-finite orb",
+                qizheng::western::
+                    fixed_star_phased_aspects(
+                        *ephemeris, chart,
+                        bad_orb));
+            auto missing_body = chart;
+            missing_body.bodies[2].body = Body::Sun;
+            failures += expect_error(
+                "fixed star phased aspects "
+                "missing body",
+                qizheng::western::
+                    fixed_star_phased_aspects(
+                        *ephemeris, missing_body));
+            auto non_finite_longitude = chart;
+            non_finite_longitude.bodies[1].ecliptic
+                .longitude_deg = std::nan("");
+            failures += expect_error(
+                "fixed star phased aspects "
+                "non-finite body longitude",
+                qizheng::western::
+                    fixed_star_phased_aspects(
+                        *ephemeris,
+                        non_finite_longitude));
+            auto non_finite_speed = chart;
+            non_finite_speed.bodies[1]
+                .longitude_speed_deg_per_day =
+                std::nan("");
+            failures += expect_error(
+                "fixed star phased aspects "
+                "non-finite body speed",
+                qizheng::western::
+                    fixed_star_phased_aspects(
+                        *ephemeris, non_finite_speed));
+            auto non_finite_time = chart;
+            non_finite_time.request.jd_tdb =
+                std::nan("");
+            failures += expect_error(
+                "fixed star phased aspects "
+                "non-finite time",
+                qizheng::western::
+                    fixed_star_phased_aspects(
+                        *ephemeris, non_finite_time));
+            LinearSunProvider failing_phased_provider;
+            failures += expect_error(
+                "fixed star phased aspects "
+                "provider failure",
+                qizheng::western::
+                    fixed_star_phased_aspects(
+                        failing_phased_provider,
+                        chart));
+        }
+    }
+
+    {
+        using qizheng::Body;
         using qizheng::western::ChartPoint;
         using qizheng::western::DeclinationAspectKind;
         using qizheng::western::FixedStar;
