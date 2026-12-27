@@ -190,6 +190,39 @@ struct WesternZodiacalReleasingViewModel {
     std::string periods;
 };
 
+/// 应用希腊十年语义视图中的一级周期（从 L1 到最深命中层）。
+struct WesternDecennialsLevel {
+    std::uint8_t level = 1;
+    western::ClassicalRuler ruler =
+        western::ClassicalRuler::Sun;
+    double start_jd_tdb = 0.0;
+    double end_jd_tdb = 0.0;
+};
+
+/// 应用希腊十年语义视图：目标时刻命中的 L1..L4 与 7 个 L1 主周期表。
+///
+/// `summary` 形如
+/// `目标 0.000 年 · 昼生 · 起运 太阳（宗派光体） · L1 太阳 0.000–10.750 年 · L2 水星 0.000–1.583 年`
+/// （“年”为 `year_days` 天，默认 360 天）；`periods` 为 7 个 L1 主周期
+/// （一完整 903 个月 = 75.25 年循环），如
+/// `太阳 0.000–10.750 年 · 月亮 10.750–21.500 年 · …`。
+struct WesternDecennialsViewModel {
+    double natal_jd_tdb = 0.0;
+    double target_jd_tdb = 0.0;
+    double year_days = 360.0;
+    bool day_chart = false;
+    western::ClassicalRuler first_ruler =
+        western::ClassicalRuler::Sun;
+    western::DecennialsStartRule start_rule =
+        western::DecennialsStartRule::SectLight;
+    bool sect_light_afflicted = false;
+    western::DecennialsSubdivision subdivision =
+        western::DecennialsSubdivision::Proportional;
+    std::vector<WesternDecennialsLevel> current;
+    std::string summary;
+    std::string periods;
+};
+
 /// 西洋本命盘整页的视图数据，不依赖 libliui。
 struct WesternViewModel {
     WesternViewModel() = delete;
@@ -371,6 +404,20 @@ make_western_zodiacal_releasing_view_model(
     const western::Chart& chart, double target_jd_tdb,
     western::LotKind lot = western::LotKind::Fortune,
     const western::ZodiacalReleasingOptions& options = {});
+
+/// 由已建本命盘与目标时刻构建希腊十年语义视图。
+///
+/// 以固定 75.25 年（903 个月、7 个 L1 主周期的一完整轮）调用
+/// `decennials(chart, 75.25, options)`，按左闭右开在 L1..L4 中找到目标
+/// 时刻命中的最深周期；`options` 默认 `max_level=2`、`year_days=360`、
+/// `start_rule=SectLight`（宗派光体）、`subdivision=Proportional`。目标
+/// 早于本命、达到 75.25 年跨度末端、选项非法或计算失败时返回带
+/// `decennials view` 上下文的错误。不依赖星历 provider、不修改 `Chart`、
+/// 不改变界面视觉或既有视图字段。
+[[nodiscard]] std::expected<WesternDecennialsViewModel, std::string>
+make_western_decennials_view_model(
+    const western::Chart& chart, double target_jd_tdb,
+    const western::DecennialsOptions& options = {});
 
 /// 由本命请求、返照体与可选目标时刻构建太阳/太阴返照盘视图模型。
 ///

@@ -2012,6 +2012,415 @@ int main() {
         }
     }
     {
+        const auto& chart = western_view->chart;
+        const double natal_jd = chart.request.jd_tdb;
+        constexpr double kSpanYears = 75.25;
+        const auto set =
+            qizheng::western::decennials(
+                chart, kSpanYears);
+        if (!set || set->periods.size() != 7) {
+            std::fprintf(
+                stderr,
+                "decennials view domain: %s\n",
+                set ? "period count mismatch"
+                    : set.error().c_str());
+            ++failures;
+        } else {
+            const auto ruler_name =
+                [](qizheng::western::ClassicalRuler
+                       ruler) {
+                    return std::string{qizheng::western::
+                                           classical_ruler_name(
+                                               ruler)};
+                };
+            const auto fixed3 =
+                [](double value) {
+                    char buffer[32];
+                    std::snprintf(
+                        buffer, sizeof buffer,
+                        "%.3f", value);
+                    return std::string{buffer};
+                };
+            const auto years_text_for =
+                [&](const qizheng::western::DecennialsSet&
+                        dec,
+                    double start_jd, double end_jd) {
+                    return fixed3(
+                               (start_jd - natal_jd) /
+                               dec.year_days) +
+                           "–" +
+                           fixed3(
+                               (end_jd - natal_jd) /
+                               dec.year_days) +
+                           " 年";
+                };
+            const auto find_chain =
+                [&](const std::vector<
+                        qizheng::western::
+                            DecennialsPeriod>& periods,
+                    double target) {
+                    std::vector<const qizheng::western::
+                                    DecennialsPeriod*>
+                        chain;
+                    const std::vector<qizheng::western::
+                                          DecennialsPeriod>*
+                        level = &periods;
+                    while (true) {
+                        const qizheng::western::
+                            DecennialsPeriod* found =
+                            nullptr;
+                        for (const auto& period :
+                             *level) {
+                            if (target >=
+                                    period.start_jd_tdb &&
+                                target <
+                                    period.end_jd_tdb) {
+                                found = &period;
+                                break;
+                            }
+                        }
+                        if (found == nullptr) {
+                            break;
+                        }
+                        chain.push_back(found);
+                        if (found->children.empty()) {
+                            break;
+                        }
+                        level = &found->children;
+                    }
+                    return chain;
+                };
+            const auto expected_summary =
+                [&](const qizheng::western::DecennialsSet&
+                        dec,
+                    const std::vector<
+                        const qizheng::western::
+                            DecennialsPeriod*>& chain,
+                    double target) {
+                    std::string text =
+                        "目标 " +
+                        fixed3(
+                            (target - natal_jd) /
+                            dec.year_days) +
+                        " 年 · " +
+                        (dec.day_chart ? "昼生"
+                                       : "夜生") +
+                        " · 起运 " +
+                        ruler_name(dec.first_ruler) +
+                        "（" +
+                        std::string{qizheng::western::
+                                        decennials_start_rule_name(
+                                            dec.start_rule)} +
+                        "）";
+                    for (const auto* period : chain) {
+                        text +=
+                            " · L" +
+                            std::to_string(
+                                period->level) +
+                            " " +
+                            ruler_name(period->ruler) +
+                            " " +
+                            years_text_for(
+                                dec,
+                                period->start_jd_tdb,
+                                period->end_jd_tdb);
+                    }
+                    return text;
+                };
+            const auto expected_periods =
+                [&](const qizheng::western::DecennialsSet&
+                        dec) {
+                    std::string text;
+                    for (const auto& period :
+                         dec.periods) {
+                        if (!text.empty()) {
+                            text += " · ";
+                        }
+                        text +=
+                            ruler_name(period.ruler) +
+                            " " +
+                            years_text_for(
+                                dec,
+                                period.start_jd_tdb,
+                                period.end_jd_tdb);
+                    }
+                    return text;
+                };
+            const auto check_view =
+                [&](const char* label,
+                    const qizheng::western::
+                        DecennialsSet& dec,
+                    double target,
+                    const qizheng::app::
+                        WesternDecennialsViewModel&
+                        view) {
+                    const auto chain =
+                        find_chain(dec.periods, target);
+                    bool ok =
+                        view.current.size() ==
+                            chain.size() &&
+                        view.summary ==
+                            expected_summary(
+                                dec, chain, target) &&
+                        view.periods ==
+                            expected_periods(dec) &&
+                        view.natal_jd_tdb == natal_jd &&
+                        view.target_jd_tdb == target &&
+                        view.year_days == dec.year_days &&
+                        view.day_chart ==
+                            dec.day_chart &&
+                        view.first_ruler ==
+                            dec.first_ruler &&
+                        view.start_rule ==
+                            dec.start_rule &&
+                        view.sect_light_afflicted ==
+                            dec.sect_light_afflicted &&
+                        view.subdivision ==
+                            dec.subdivision;
+                    if (ok) {
+                        for (std::size_t index = 0;
+                             index < chain.size(); ++index) {
+                            const auto& entry =
+                                view.current[index];
+                            const auto* period =
+                                chain[index];
+                            if (entry.level !=
+                                    period->level ||
+                                entry.ruler !=
+                                    period->ruler ||
+                                entry.start_jd_tdb !=
+                                    period->start_jd_tdb ||
+                                entry.end_jd_tdb !=
+                                    period->end_jd_tdb) {
+                                ok = false;
+                            }
+                        }
+                    }
+                    if (!ok) {
+                        std::fprintf(
+                            stderr,
+                            "decennials view %s "
+                            "mismatch: %s\n",
+                            label,
+                            view.summary.c_str());
+                        ++failures;
+                    }
+                };
+            const auto birth_view =
+                qizheng::app::
+                    make_western_decennials_view_model(
+                        chart, natal_jd);
+            if (!birth_view) {
+                std::fprintf(
+                    stderr,
+                    "decennials view birth: %s\n",
+                    birth_view.error().c_str());
+                ++failures;
+            } else {
+                check_view(
+                    "birth", *set, natal_jd,
+                    *birth_view);
+                if (!contains(birth_view->summary,
+                              "目标 0.000 年") ||
+                    !contains(birth_view->summary,
+                              "起运 ")) {
+                    std::puts(
+                        "decennials view birth prefix "
+                        "mismatch");
+                    ++failures;
+                }
+            }
+            const double target_one =
+                natal_jd + set->year_days;
+            const auto one_view =
+                qizheng::app::
+                    make_western_decennials_view_model(
+                        chart, target_one);
+            if (!one_view) {
+                std::fprintf(
+                    stderr,
+                    "decennials view one year: %s\n",
+                    one_view.error().c_str());
+                ++failures;
+            } else {
+                check_view(
+                    "one-year", *set, target_one,
+                    *one_view);
+                if (!contains(one_view->summary,
+                              "目标 1.000 年") ||
+                    !contains(one_view->summary, "L1 ") ||
+                    !contains(one_view->summary, "L2 ")) {
+                    std::puts(
+                        "decennials view one-year summary "
+                        "mismatch");
+                    ++failures;
+                }
+            }
+            const double target75 =
+                natal_jd + 75.0 * set->year_days;
+            const auto late_view =
+                qizheng::app::
+                    make_western_decennials_view_model(
+                        chart, target75);
+            if (!late_view ||
+                late_view->current.empty()) {
+                std::fprintf(
+                    stderr,
+                    "decennials view late: %s\n",
+                    late_view
+                        ? "empty current chain"
+                        : late_view.error().c_str());
+                ++failures;
+            } else {
+                check_view(
+                    "late", *set, target75,
+                    *late_view);
+            }
+            if (qizheng::app::
+                    make_western_decennials_view_model(
+                        chart,
+                        natal_jd +
+                            kSpanYears * set->year_days) ||
+                qizheng::app::
+                    make_western_decennials_view_model(
+                        chart,
+                        natal_jd -
+                            set->year_days) ||
+                qizheng::app::
+                    make_western_decennials_view_model(
+                        chart, std::nan(""))) {
+                std::puts(
+                    "decennials view accepted "
+                    "out-of-range target");
+                ++failures;
+            }
+            qizheng::western::DecennialsOptions deep;
+            deep.max_level = 4;
+            const auto deep_set =
+                qizheng::western::decennials(
+                    chart, kSpanYears, deep);
+            const auto deep_view =
+                qizheng::app::
+                    make_western_decennials_view_model(
+                        chart, natal_jd, deep);
+            if (!deep_set || !deep_view) {
+                std::fprintf(
+                    stderr,
+                    "decennials view deep: %s\n",
+                    deep_view
+                        ? "set mismatch"
+                        : deep_view.error().c_str());
+                ++failures;
+            } else {
+                check_view(
+                    "deep", *deep_set, natal_jd,
+                    *deep_view);
+                if (!contains(deep_view->summary,
+                              "L3 ") ||
+                    !contains(deep_view->summary,
+                              "L4 ") ||
+                    deep_view->current.size() < 4) {
+                    std::puts(
+                        "decennials view deep did not "
+                        "reach L4");
+                    ++failures;
+                }
+            }
+            qizheng::western::DecennialsOptions explicit_options;
+            explicit_options.first_ruler =
+                qizheng::western::ClassicalRuler::Saturn;
+            const auto explicit_set =
+                qizheng::western::decennials(
+                    chart, kSpanYears,
+                    explicit_options);
+            const auto explicit_view =
+                qizheng::app::
+                    make_western_decennials_view_model(
+                        chart, natal_jd,
+                        explicit_options);
+            if (!explicit_set || !explicit_view) {
+                std::fprintf(
+                    stderr,
+                    "decennials view explicit: %s\n",
+                    explicit_view
+                        ? "set mismatch"
+                        : explicit_view.error().c_str());
+                ++failures;
+            } else {
+                check_view(
+                    "explicit", *explicit_set, natal_jd,
+                    *explicit_view);
+                if (explicit_view->start_rule !=
+                        qizheng::western::
+                            DecennialsStartRule::
+                                ExplicitFirstRuler ||
+                    explicit_view->first_ruler !=
+                        qizheng::western::
+                            ClassicalRuler::Saturn ||
+                    !contains(explicit_view->summary,
+                              "起运 土星（显式主星）")) {
+                    std::puts(
+                        "decennials view explicit ruler "
+                        "mismatch");
+                    ++failures;
+                }
+            }
+            qizheng::western::DecennialsOptions day_cycle;
+            day_cycle.subdivision =
+                qizheng::western::
+                    DecennialsSubdivision::DayCycle;
+            const auto day_set =
+                qizheng::western::decennials(
+                    chart, kSpanYears, day_cycle);
+            const auto day_view =
+                qizheng::app::
+                    make_western_decennials_view_model(
+                        chart, natal_jd, day_cycle);
+            if (!day_set || !day_view) {
+                std::fprintf(
+                    stderr,
+                    "decennials view day cycle: %s\n",
+                    day_view
+                        ? "set mismatch"
+                        : day_view.error().c_str());
+                ++failures;
+            } else {
+                check_view(
+                    "day-cycle", *day_set, natal_jd,
+                    *day_view);
+                if (day_view->subdivision !=
+                    qizheng::western::
+                        DecennialsSubdivision::DayCycle) {
+                    std::puts(
+                        "decennials view day cycle "
+                        "subdivision mismatch");
+                    ++failures;
+                }
+            }
+            qizheng::western::DecennialsOptions bad;
+            bad.max_level = 5;
+            if (qizheng::app::
+                    make_western_decennials_view_model(
+                        chart, natal_jd, bad)) {
+                std::puts(
+                    "decennials view accepted bad "
+                    "max_level");
+                ++failures;
+            }
+            auto bad_classical = chart;
+            bad_classical.bodies[6]
+                .ecliptic.longitude_deg = std::nan("");
+            if (qizheng::app::
+                    make_western_decennials_view_model(
+                        bad_classical, natal_jd)) {
+                std::puts(
+                    "decennials view accepted "
+                    "non-finite classical ruler");
+                ++failures;
+            }
+        }
+    }
+    {
         const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
         const qizheng::app::PageViewport viewport =
             qizheng::app::fit_page_viewport(area.width, area.height);

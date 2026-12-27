@@ -2027,6 +2027,15 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.zodiacal_releasing != nullptr
                         ? views.zodiacal_releasing->periods
                         : std::string{}));
+    add_state("state.decennials", "希腊十年当前周期",
+              store(views.decennials != nullptr
+                        ? views.decennials->summary
+                        : std::string{}));
+    add_state("state.decennials_periods",
+              "希腊十年 L1 主周期表",
+              store(views.decennials != nullptr
+                        ? views.decennials->periods
+                        : std::string{}));
     const auto composite_info =
         [](const qizheng::app::WesternViewModel* view) {
             std::string text;
@@ -3166,6 +3175,22 @@ int main(int argc, char** argv) {
                 std::move(*zodiacal_releasing);
         }
     }
+    std::optional<qizheng::app::WesternDecennialsViewModel>
+        western_decennials_view;
+    if (western_view) {
+        const auto decennials =
+            qizheng::app::
+                make_western_decennials_view_model(
+                    western_view->chart,
+                    western_view->chart.request.jd_tdb);
+        if (!decennials) {
+            std::fprintf(stderr, "希腊十年视图失败: %s\n",
+                         decennials.error().c_str());
+        } else {
+            western_decennials_view =
+                std::move(*decennials);
+        }
+    }
     const auto build_return_view =
         [&](const qizheng::western::ChartRequest& natal_request,
             qizheng::western::ReturnBody body,
@@ -3371,6 +3396,9 @@ int main(int argc, char** argv) {
                                 : nullptr,
         western_zodiacal_releasing_view
             ? &*western_zodiacal_releasing_view
+            : nullptr,
+        western_decennials_view
+            ? &*western_decennials_view
             : nullptr};
     if (!qizheng::app::register_shell_leaf(resources, shell_views,
                                            shell_state, *theme)) {
@@ -3594,6 +3622,28 @@ int main(int argc, char** argv) {
                     std::move(*zodiacal_releasing);
             }
         }
+        std::optional<qizheng::app::WesternDecennialsViewModel>
+            next_decennials_view;
+        if (next_western_view) {
+            const double decennials_target_jd =
+                next_target_moment
+                    ? next_target_moment->jd_tdb
+                    : next_western_view->chart.request
+                          .jd_tdb;
+            const auto decennials =
+                qizheng::app::
+                    make_western_decennials_view_model(
+                        next_western_view->chart,
+                        decennials_target_jd);
+            if (!decennials) {
+                std::fprintf(
+                    stderr, "希腊十年视图失败: %s\n",
+                    decennials.error().c_str());
+            } else {
+                next_decennials_view =
+                    std::move(*decennials);
+            }
+        }
         std::optional<qizheng::app::WesternViewModel>
             next_solar_return_view = build_return_view(
                 next_western, qizheng::western::ReturnBody::Sun,
@@ -3662,6 +3712,8 @@ int main(int argc, char** argv) {
             std::move(next_profection_view);
         western_zodiacal_releasing_view =
             std::move(next_zodiacal_releasing_view);
+        western_decennials_view =
+            std::move(next_decennials_view);
         if (parsed->time_given) {
             input_current.has_civil_time = true;
             input_current.civil_time_text =
@@ -3744,6 +3796,10 @@ int main(int argc, char** argv) {
         shell_views.zodiacal_releasing =
             western_zodiacal_releasing_view
                 ? &*western_zodiacal_releasing_view
+                : nullptr;
+        shell_views.decennials =
+            western_decennials_view
+                ? &*western_decennials_view
                 : nullptr;
         shell_state.input_error.clear();
         shell_state.input_open = false;

@@ -1694,6 +1694,18 @@ app/src/main.cpp              参数、libliui 窗口、事件循环、快照、
 时刻，留空取星盘时刻）时构建，`ShellViews::zodiacal_releasing` 保存
 当前指针，只供只读 LAP 语义状态与测试使用；目标早于本命、达到 211 年
 跨度末端、选项非法或计算失败时视图为空，不改变页面、盘种或布局；
+`make_western_decennials_view_model` 以固定 75.25 年（903 个月、7 个 L1
+主周期的一完整轮）调用 `decennials`，求目标时刻命中的 L1..L4 链与 7 个
+L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体）；
+`summary` 如
+`目标 0.000 年 · 夜生 · 起运 月亮（宗派光体） · L1 月亮 0.000–10.750 年 · L2 月亮 0.000–2.083 年`
+（“年”为 `year_days` 天，默认 360 天；起运统治者与起算规则名取自
+领域名称函数），`periods` 如
+`月亮 0.000–10.750 年 · 火星 10.750–21.500 年 · … · 太阳 64.500–75.250 年`；
+主程序在初始视图（星盘时刻，目标年龄 0）与每次输入重建（共享目标
+时刻，留空取星盘时刻）时构建，`ShellViews::decennials` 保存当前指针，
+只供只读 LAP 语义状态与测试使用；目标早于本命、达到 75.25 年跨度末端、
+选项非法或计算失败时视图为空，不改变页面、盘种或布局；
 `make_western_composite_view_model` 分别建两张本命盘后调用
 `western::build_composite_chart`，把合成星体/宫头/角度/相位写入单轮视图
 并生成第一盘/第二盘信息行，速度显示“—”；
@@ -1909,6 +1921,13 @@ app/src/main.cpp              参数、libliui 窗口、事件循环、快照、
   `Spirit` 起运与 `max_level=3` 当前链达到 L3；非法 `max_level=5` 与
   太阳黄经非有限（缺福点前提）错误；真实 LAP 读取初始与目标注入后的
   `state.zodiacal_releasing`/`state.zodiacal_releasing_periods`；
+- 同一测试核对希腊十年应用视图：出生目标的 `current` 与 `decennials`
+  周期树独立遍历结果逐层一致（level/统治者/起止 TDB）、`summary` 与
+  7 个 L1 表独立拼装一致；1 年与 75 年目标、75.25 年/早于本命/非有限
+  目标错误；`max_level=4` 当前链达到 L4；`first_ruler=Saturn` 有效规则
+  为显式主星且摘要含 `起运 土星（显式主星）`；`DayCycle` 细分回显；
+  非法 `max_level=5` 与土星黄经非有限错误；真实 LAP 读取初始与目标
+  注入后的 `state.decennials`/`state.decennials_periods`；
 - 同一测试用桩 provider 核对太阳弧角视图：标题/副标题、空目标弧 0 与
   方向十曜等于本命、显式目标年龄/太阳弧/本命宫位/速度“—”、相位表对照
   领域，以及目标早于本命与非有限目标失败；

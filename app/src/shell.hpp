@@ -177,6 +177,7 @@ struct ShellViews {
     const WesternProfectionViewModel* profection = nullptr;
     const WesternZodiacalReleasingViewModel*
         zodiacal_releasing = nullptr;
+    const WesternDecennialsViewModel* decennials = nullptr;
 };
 
 /// 输入面板内控件的窗口坐标布局；只依赖面板矩形，便于无头命中测试。

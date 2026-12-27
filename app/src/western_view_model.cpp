@@ -1706,4 +1706,120 @@ make_western_zodiacal_releasing_view_model(
     return view;
 }
 
+std::expected<WesternDecennialsViewModel, std::string>
+make_western_decennials_view_model(
+    const western::Chart& chart, double target_jd_tdb,
+    const western::DecennialsOptions& options) {
+    const double natal_jd = chart.request.jd_tdb;
+    if (!std::isfinite(natal_jd)) {
+        return std::unexpected(
+            "decennials view: natal jd_tdb must be finite");
+    }
+    if (!std::isfinite(target_jd_tdb)) {
+        return std::unexpected(
+            "decennials view: target jd_tdb must be finite");
+    }
+    if (target_jd_tdb < natal_jd) {
+        return std::unexpected(
+            "decennials view: target must not be before birth");
+    }
+    constexpr double kSpanYears = 75.25;
+    const auto set =
+        western::decennials(chart, kSpanYears, options);
+    if (!set) {
+        return std::unexpected(
+            "decennials view: " + set.error());
+    }
+    if (target_jd_tdb >= set->end_jd_tdb) {
+        return std::unexpected(
+            "decennials view: target is outside the "
+            "75.25-year span");
+    }
+    const double year_days = set->year_days;
+    const auto years_text =
+        [&](double start_jd, double end_jd) {
+            return fixed((start_jd - natal_jd) / year_days,
+                         3) +
+                   "–" +
+                   fixed((end_jd - natal_jd) / year_days,
+                         3) +
+                   " 年";
+        };
+    std::vector<const western::DecennialsPeriod*> chain;
+    const std::vector<western::DecennialsPeriod>* level =
+        &set->periods;
+    while (true) {
+        const western::DecennialsPeriod* found = nullptr;
+        for (const auto& period : *level) {
+            if (target_jd_tdb >= period.start_jd_tdb &&
+                target_jd_tdb < period.end_jd_tdb) {
+                found = &period;
+                break;
+            }
+        }
+        if (found == nullptr) {
+            break;
+        }
+        chain.push_back(found);
+        if (found->children.empty()) {
+            break;
+        }
+        level = &found->children;
+    }
+    if (chain.empty()) {
+        return std::unexpected(
+            "decennials view: target is outside the "
+            "released periods");
+    }
+    WesternDecennialsViewModel view;
+    view.natal_jd_tdb = natal_jd;
+    view.target_jd_tdb = target_jd_tdb;
+    view.year_days = year_days;
+    view.day_chart = set->day_chart;
+    view.first_ruler = set->first_ruler;
+    view.start_rule = set->start_rule;
+    view.sect_light_afflicted =
+        set->sect_light_afflicted;
+    view.subdivision = set->subdivision;
+    view.summary =
+        "目标 " +
+        fixed((target_jd_tdb - natal_jd) / year_days, 3) +
+        " 年 · " +
+        (set->day_chart ? "昼生" : "夜生") +
+        " · 起运 " +
+        std::string{western::classical_ruler_name(
+            set->first_ruler)} +
+        "（" +
+        std::string{western::decennials_start_rule_name(
+            set->start_rule)} +
+        "）";
+    for (const auto* period : chain) {
+        view.summary +=
+            " · L" + std::to_string(period->level) + " " +
+            std::string{western::classical_ruler_name(
+                period->ruler)} +
+            " " +
+            years_text(period->start_jd_tdb,
+                       period->end_jd_tdb);
+        view.current.push_back(WesternDecennialsLevel{
+            period->level,
+            period->ruler,
+            period->start_jd_tdb,
+            period->end_jd_tdb,
+        });
+    }
+    for (const auto& period : set->periods) {
+        if (!view.periods.empty()) {
+            view.periods += " · ";
+        }
+        view.periods +=
+            std::string{western::classical_ruler_name(
+                period.ruler)} +
+            " " +
+            years_text(period.start_jd_tdb,
+                       period.end_jd_tdb);
+    }
+    return view;
+}
+
 }  // namespace qizheng::app

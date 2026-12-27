@@ -1462,6 +1462,19 @@ ctest --test-dir build-app --output-on-failure
   不改变页面、盘种、布局、绘制或截图；app 测试覆盖出生/1 年/210 年/
   211 年边界/Spirit/`max_level=3`/错误路径；真实 LAP 验证；见
   [ADR-0324](docs/adr/0324-app-zodiacal-releasing-view-lap-state.md)；
+- 已实现应用希腊十年视图模型与 LAP 语义状态：新增
+  `WesternDecennialsLevel`、`WesternDecennialsViewModel` 与
+  `make_western_decennials_view_model(chart, target_jd_tdb, options)`
+  （`app/src/western_view_model.hpp/.cpp`），以固定 75.25 年调用
+  `decennials` 求目标命中 L1..L4 链与 7 个 L1 主周期（含起运统治者/
+  起算规则/昼夜/受克标记/细分方式）；`ShellViews` 追加 `decennials`；
+  `main.cpp` 在初始视图（星盘时刻，目标年龄 0）与每次输入重建（共享
+  目标时刻，留空取星盘时刻）时构建，目标早于本命/达到 75.25 年跨度
+  末端或失败时置空；LAP 新增只读 `state.decennials` 与
+  `state.decennials_periods`；不改变页面、盘种、布局、绘制或截图；
+  app 测试覆盖出生/1 年/75 年/75.25 年边界/`max_level=4`/显式起运主星/
+  129 天周期/错误路径；真实 LAP 验证；见
+  [ADR-0325](docs/adr/0325-app-decennials-view-lap-state.md)；
 - 已实现西洋宫制 Sripati：`HouseSystem` 末尾追加 `Sripati`；
   `house_cusps` 复用内部 Porphyry 宫头辅助，再取相邻 Porphyry 宫头沿
   顺行黄道弧的中点作为 Sripati 宫头
@@ -2839,14 +2852,17 @@ ctest --test-dir build-app --output-on-failure
   `state.zodiacal_releasing_periods`，不改变视觉），页面未接入；不包含
   lot 自动枚举、其他同宫变体、其他小年表或解释文本；
 - 西洋希腊十年已有独立领域 API（ADR-0170、ADR-0256、ADR-0259、ADR-0262、
-  ADR-0296、ADR-0300）：由本命七曜与太阳高度判定的昼夜/黄经序列、
+  ADR-0296、ADR-0300；应用视图见 ADR-0325）：由本命七曜与太阳高度判定
+  的昼夜/黄经序列、
   129 个月 L1、L2 小年月数、L3/L4 按小年比例递归再分（默认）或
   `DecennialsSubdivision::DayCycle` 重复 129 天周期细分、末段截断与
   360 天或自定义分配年、显式起算主星 `first_ruler` 与 `start_rule`
   自动推导（另一光体/上升之后行星/上升主星/受克时改用另一光体）；
   受克判据由 `DecennialsAfflictionOptions` 配置、结果
-  `sect_light_afflicted` 与 `subdivision` 回显；尚未接入盘面或 LAP；
-  不包含其他起算规则、其他受克定义与连锁、L1/L2 日周期变体、民用历月/
+  `sect_light_afflicted` 与 `subdivision` 回显；应用希腊十年视图模型与
+  只读 LAP 语义状态由 ADR-0325 接入（`state.decennials`/
+  `state.decennials_periods`，不改变视觉），页面未接入；不包含其他起算
+  规则、其他受克定义与连锁、L1/L2 日周期变体、民用历月/
   太阳年换算、其他小年表或解释文本；
 - 西洋相位格局已有独立领域 API（ADR-0171、ADR-0182、ADR-0184、
   ADR-0186、ADR-0288、ADR-0293、ADR-0297、ADR-0303、ADR-0307）：十曜黄经上
@@ -3106,6 +3122,28 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用希腊十年视图与 LAP 语义状态（2026-12-27，已实现）**：
+  缺口第 15 域记“希腊十年未接入盘面或 LAP”。本轮沿用 ADR-0322 至
+  ADR-0324 的做法只做语义接入：`app/src/western_view_model.hpp/.cpp`
+  新增 `WesternDecennialsLevel`、`WesternDecennialsViewModel` 与
+  `make_western_decennials_view_model`，以固定 75.25 年（903 个月、7 个
+  L1 主周期一完整轮）调用 `decennials`，按左闭右开求目标命中 L1..L4 链
+  与 7 个 L1 主周期，摘要用“目标 N.NNN 年 · 昼/夜生 · 起运 主宰（规则）
+  · L层 主宰 起–止 年”；`ShellViews` 追加 `decennials`，`main.cpp` 在
+  初始与每次输入重建时构建（目标时刻复用共享 `input.target_time`，留空
+  取星盘时刻），目标早于本命/达到 75.25 年跨度末端/失败时视图为空；LAP
+  新增只读 `state.decennials` 与 `state.decennials_periods`；不改页面、
+  盘种或布局。验证：app 测试核对出生（current/summary/7 个 L1 与领域
+  独立遍历/拼装一致）、1 年、75 年、75.25 年/早于本命/非有限目标错误、
+  `max_level=4` 当前链达 L4、`first_ruler=Saturn` 有效规则显式主星与
+  摘要、`DayCycle` 细分回显、非法 `max_level=5` 与土星黄经非有限错误；
+  真实 LAP 初始读得
+  `目标 0.000 年 · 夜生 · 起运 月亮（宗派光体） · L1 月亮 0.000–10.750 年 · L2 月亮 0.000–2.083 年`
+  （7 个 L1 表为月亮 0–10.750 年 … 太阳 64.500–75.250 年），注入
+  `2027-06-01T12:00:00` 后为
+  `目标 1.549 年 · 夜生 · 起运 月亮（宗派光体） · L1 月亮 0.000–10.750 年 · L2 月亮 0.000–2.083 年`；
+  三套构建零告警、CTest 19/19、20/20、20/20、LAP 通过、文档链接无缺失。
+  见 [ADR-0325](docs/adr/0325-app-decennials-view-lap-state.md)。
 - **应用黄道释放视图与 LAP 语义状态（2026-12-27，已实现）**：
   缺口第 14 域记“黄道释放未接入盘面或 LAP”。本轮沿用 ADR-0322/0323
   的做法只做语义接入：`app/src/western_view_model.hpp/.cpp` 新增

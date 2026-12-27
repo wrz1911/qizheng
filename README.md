@@ -124,6 +124,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 黄道释放 L1..L4、自动起运、角宫分级与任意黄经起运领域 API（未接入盘面）、
 > 应用黄道释放视图模型与只读 LAP 语义状态（不改变视觉）、
 > 希腊十年 L1..L4（含起算规则推导、显式起算主星、受克改用另一光体与 L3/L4 的 129 天周期细分）领域 API（未接入盘面）、
+> 应用希腊十年视图模型与只读 LAP 语义状态（不改变视觉）、
 > 古典尊贵领域 API（未接入盘面）、
 > 接纳领域 API（未接入盘面）、
 > 定位星链领域 API（未接入盘面）、
@@ -252,6 +253,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 应用法达视图模型与 LAP 语义状态：新增 `WesternFirdariaViewModel` 与 `make_western_firdaria_view_model(chart, target_jd_tdb, options)`，以默认 `FirdariaOptions` 求目标时刻主/子周期摘要（目标年龄、昼夜、主/子周期区间；开启更高层级时追加第三层/第四层）与 9 个主周期表摘要；`ShellViews` 追加 `firdaria`，主程序在初始视图（星盘时刻，年龄 0）与每次输入重建（共享目标时刻，留空取星盘时刻）时构建，目标越界或失败时视图为空；LAP 新增只读 `state.firdaria` 与 `state.firdaria_periods`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖出生/1 岁/节点主周期/越界/非法层级/`max_level=4`，真实 LAP 验证初始与目标注入后的状态；见 [ADR-0322](docs/adr/0322-app-firdaria-view-lap-state.md)；
 - [x] 应用小限视图模型与 LAP 语义状态：新增 `WesternProfectionViewModel` 与 `make_western_profection_view_model(chart, target_jd_tdb, options)`，以默认 `ProfectionOptions`（十二等分、顺行、365.2422 天/年）求目标时刻年度/月度/日度/时度小限摘要与 12 年表；`ShellViews` 追加 `profection`，主程序在初始视图（星盘时刻，年龄 0）与每次输入重建（共享目标时刻，留空取星盘时刻）时构建，目标早于本命或失败时视图为空；LAP 新增只读 `state.profection` 与 `state.profection_years`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖出生/1 岁/12 年循环/十三等分+逆行/错误路径，真实 LAP 验证初始与目标注入后的状态；见 [ADR-0323](docs/adr/0323-app-profection-view-lap-state.md)；
 - [x] 应用黄道释放视图模型与 LAP 语义状态：新增 `WesternZodiacalReleasingLevel`、`WesternZodiacalReleasingViewModel` 与 `make_western_zodiacal_releasing_view_model(chart, target_jd_tdb, lot, options)`，以固定 211 年调用 `zodiacal_releasing_from_chart`（默认福点起运、精神点可选），求目标时刻命中的 L1..L4 链与前 12 个 L1 周期（含 LB/角宫/峰值标记）；`ShellViews` 追加 `zodiacal_releasing`，主程序在初始视图与每次输入重建（共享目标时刻，留空取星盘时刻）时构建，目标早于本命、达到 211 年跨度末端或失败时视图为空；LAP 新增只读 `state.zodiacal_releasing` 与 `state.zodiacal_releasing_periods`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖出生/1 年/210 年/211 年边界/Spirit/`max_level=3`/错误路径，真实 LAP 验证初始与目标注入后的状态；见 [ADR-0324](docs/adr/0324-app-zodiacal-releasing-view-lap-state.md)；
+- [x] 应用希腊十年视图模型与 LAP 语义状态：新增 `WesternDecennialsLevel`、`WesternDecennialsViewModel` 与 `make_western_decennials_view_model(chart, target_jd_tdb, options)`，以固定 75.25 年调用 `decennials`，求目标时刻命中的 L1..L4 链与 7 个 L1 主周期（含起运统治者/起算规则/昼夜/受克标记/细分方式）；`ShellViews` 追加 `decennials`，主程序在初始视图与每次输入重建（共享目标时刻，留空取星盘时刻）时构建，目标早于本命、达到 75.25 年跨度末端或失败时视图为空；LAP 新增只读 `state.decennials` 与 `state.decennials_periods`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖出生/1 年/75 年/75.25 年边界/`max_level=4`/显式起运主星/129 天周期/错误路径，真实 LAP 验证初始与目标注入后的状态；见 [ADR-0325](docs/adr/0325-app-decennials-view-lap-state.md)；
 - [x] 西洋小限（Profections）领域：新增 `ProfectionRuler`、`ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、`ProfectionResult`、`profection_at` 与 `profection_ruler_name`；实现年龄 0 起的年度整宫小限、十二等分月度小限、每月份十二等分日度小限、可选起点与顺/逆计数方向；年长默认 365.2422 天且可覆写；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0162](docs/adr/0162-western-profections.md) 与 [ADR-0168](docs/adr/0168-western-profections-daily.md)；
 - [x] 西洋小限十三等分月/日：新增 `ProfectionDivision`（`TwelveEqual`/`ThirteenEqual`），`ProfectionOptions::division` 默认十二等分、`ProfectionResult::division` 记录口径；十三等分下一年十三等分月、每月十三等分日，第十三月/日重复年/月主星座，固定回归年与整宫计数不变；不改既有十二等分、`Chart`、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0205](docs/adr/0205-western-profections-thirteen-divisions.md)；
 - [x] 西洋小限时度：扩展 `ProfectionResult`（新增 `hour_index`、`hour`）与 `profection_at`，每个日度按 `division` 再等分 12 或 13 个时度（时度长度分别为 `year_days / 1728` 与 `year_days / 2197`），时度星座从日度星座起每份进一宫、第十三个时度重复当日星座，返回星座/守护星/整宫宫序/起止 TDB；默认与既有年/月/日结果不变；不修改 `Chart`、星历、盘种、界面、LAP 或截图；见 [ADR-0302](docs/adr/0302-western-hourly-profections.md)；
@@ -1357,6 +1359,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0322](docs/adr/0322-app-firdaria-view-lap-state.md)：应用法达视图模型与 LAP 语义状态
 - [ADR-0323](docs/adr/0323-app-profection-view-lap-state.md)：应用小限视图模型与 LAP 语义状态
 - [ADR-0324](docs/adr/0324-app-zodiacal-releasing-view-lap-state.md)：应用黄道释放视图模型与 LAP 语义状态
+- [ADR-0325](docs/adr/0325-app-decennials-view-lap-state.md)：应用希腊十年视图模型与 LAP 语义状态
 - [ADR-0311](docs/adr/0311-app-tertiary-progression-view-lap-state.md)：三限推运 T I 接入应用视图模型与 LAP 语义状态
 - [ADR-0297](docs/adr/0297-western-aspect-patterns-with-lunar-points.md)：西洋相位格局的月球虚点参与
 - [ADR-0171](docs/adr/0171-western-aspect-patterns.md)：西洋相位格局基础
