@@ -6423,6 +6423,143 @@ int main() {
                             }
                         }
                     }
+                    qizheng::western::MidpointAspectOptions
+                        opposite_options;
+                    opposite_options.include_opposite = true;
+                    const auto opposite_aspects =
+                        qizheng::western::midpoint_aspects(
+                            *natal, opposite_options);
+                    if (!opposite_aspects) {
+                        std::fprintf(
+                            stderr,
+                            "western midpoint opposite aspects: %s\n",
+                            opposite_aspects.error().c_str());
+                        ++failures;
+                    } else {
+                        const auto opposite_kind =
+                            [](qizheng::western::AspectKind
+                                   kind)
+                            -> qizheng::western::AspectKind {
+                            using qizheng::western::AspectKind;
+                            switch (kind) {
+                                case AspectKind::Conjunction:
+                                    return AspectKind::Opposition;
+                                case AspectKind::Sextile:
+                                    return AspectKind::Trine;
+                                case AspectKind::Square:
+                                    return AspectKind::Square;
+                                case AspectKind::Trine:
+                                    return AspectKind::Sextile;
+                                case AspectKind::Opposition:
+                                    return AspectKind::Conjunction;
+                                default:
+                                    return kind;
+                            }
+                        };
+                        bool valid =
+                            opposite_aspects
+                                ->include_opposite &&
+                            near(
+                                opposite_aspects
+                                    ->allowed_orb_deg,
+                                1.5, 0.0) &&
+                            aspects &&
+                            opposite_aspects
+                                    ->aspects.size() ==
+                                2 * aspects->aspects.size();
+                        if (valid) {
+                            for (std::size_t index = 0;
+                                 index <
+                                 aspects->aspects.size();
+                                 ++index) {
+                                const auto& expected =
+                                    aspects->aspects[index];
+                                const auto& direct =
+                                    opposite_aspects
+                                        ->aspects[2 * index];
+                                const auto& opposite =
+                                    opposite_aspects
+                                        ->aspects[2 * index + 1];
+                                if (direct.pole !=
+                                        qizheng::western::
+                                            MidpointPole::Direct ||
+                                    direct.first !=
+                                        expected.first ||
+                                    direct.second !=
+                                        expected.second ||
+                                    direct.trigger !=
+                                        expected.trigger ||
+                                    direct.kind !=
+                                        expected.kind ||
+                                    !near(
+                                        direct
+                                            .midpoint_longitude_deg,
+                                        expected
+                                            .midpoint_longitude_deg,
+                                        1e-9) ||
+                                    !near(
+                                        direct.exact_angle_deg,
+                                        expected
+                                            .exact_angle_deg,
+                                        1e-9) ||
+                                    !near(
+                                        direct.separation_deg,
+                                        expected.separation_deg,
+                                        1e-9) ||
+                                    !near(direct.orb_deg,
+                                          expected.orb_deg,
+                                          1e-9) ||
+                                    opposite.pole !=
+                                        qizheng::western::
+                                            MidpointPole::Opposite ||
+                                    opposite.first !=
+                                        direct.first ||
+                                    opposite.second !=
+                                        direct.second ||
+                                    opposite.trigger !=
+                                        direct.trigger ||
+                                    opposite.kind !=
+                                        opposite_kind(
+                                            direct.kind) ||
+                                    !near(
+                                        opposite
+                                            .midpoint_longitude_deg,
+                                        normalize_degrees(
+                                            direct
+                                                    .midpoint_longitude_deg +
+                                                180.0),
+                                        1e-9) ||
+                                    !near(
+                                        opposite.exact_angle_deg,
+                                        exact_angle(
+                                            opposite
+                                                .kind),
+                                        1e-9) ||
+                                    !near(
+                                        opposite.separation_deg,
+                                        180.0 -
+                                            direct
+                                                .separation_deg,
+                                        1e-9) ||
+                                    !near(opposite.orb_deg,
+                                          direct.orb_deg,
+                                          1e-9) ||
+                                    opposite.orb_deg >
+                                        opposite_aspects
+                                                ->allowed_orb_deg +
+                                            1e-12) {
+                                    valid = false;
+                                    break;
+                                }
+                            }
+                        }
+                        if (!valid) {
+                            std::puts(
+                                "western midpoint opposite "
+                                "mismatch");
+                            ++failures;
+                        }
+                    }
                     const auto dial =
                         qizheng::western::dial90(*natal);
                     if (!dial) {

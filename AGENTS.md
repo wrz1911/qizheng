@@ -560,9 +560,18 @@ ctest --test-dir build-app --output-on-failure
   12 锚点组成的 66 个较短弧中点为被相位点，检查组成锚点外的第三锚点，
   匹配合/六合/刑/拱/冲五个主相位；默认容许度 1.5° 且可显式覆盖；
   不调用星历、不要求宫头或黄纬、不修改 `Chart`、既有相位表、盘种、
-  界面或 LAP；不包含对点独立相位、中点与中点相位、宫头触发、次相位、
-  按星体容许度或相位搜索；见
+  界面或 LAP；该里程碑不包含对点独立相位（后续由 ADR-0211 提供）、
+  中点与中点相位、宫头触发、次相位、按星体容许度或相位搜索；见
   [ADR-0165](docs/adr/0165-western-midpoint-aspects.md)；
+- 已实现西洋中点对点独立相位：新增 `MidpointPole`，在
+  `MidpointAspectOptions` 中增加 `include_opposite`（默认 false），在
+  `MidpointAspect` 中记录 `pole` 与实际极点黄经，在
+  `MidpointAspectSet` 中记录是否启用；启用后对同一中点/触发锚点另行
+  检查 opposite 对点，按中点对、触发点、direct 后 opposite 的顺序输出
+  独立互补相位；默认 direct-only 的行为与结果数量不变；不调用星历、
+  不修改 `Chart`、既有中点表/盘/相位、盘种、界面或 LAP；不包含对点
+  次相位、按极向分别设置容许度、更多锚点；桩与真实 DE440s 测试；
+  见 [ADR-0211](docs/adr/0211-western-midpoint-opposite-aspects.md)；
 - 已实现西洋 90°盘与中点树领域：新增 `Dial90Options`、
   `Dial90Position`、`Dial90Contact`、`Dial90MidpointPicture`、
   `Dial90TreeEntry`、`Dial90Set` 与 `dial90`；十二锚点黄经对 90°取模，
@@ -1161,7 +1170,7 @@ ctest --test-dir build-app --output-on-failure
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星环/页面、小行星、ACG 城市/地图/页面与主限其他形式；宫制、相位/容许度、
-  交点/莉莉丝、七点、独立中点表、中点相位、90°盘/中点树、45°/22.5°折叠盘、法达、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月、
+  交点/莉莉丝、七点、独立中点表、中点相位、显式对点独立相位、90°盘/中点树、45°/22.5°折叠盘、法达、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
@@ -1200,11 +1209,12 @@ ctest --test-dir build-app --output-on-failure
 - 西洋独立中点表已新增独立 API（ADR-0160）：十曜、上升、中天共 66 对，
   返回较短弧中点与对点、星座/落宫；尚未接入 `Chart`、相位、盘面或
   LAP；更多中点锚点尚未实现；
-- 西洋中点相位已有独立领域 API（ADR-0165）：第三锚点对 66 个较短弧
-  中点的五个主相位，默认 1.5° 且可覆盖；尚未接入 `Chart`、相位表、
-  盘面或 LAP；不包含对点独立相位、中点与中点相位、宫头触发、次相位、
-  按星体容许度或相位搜索；90°盘与中点树另见 ADR-0199，45°/22.5°
-  折叠盘另见 ADR-0210；
+- 西洋中点相位已有独立领域 API（ADR-0165、ADR-0211）：第三锚点对 66 个
+  较短弧中点的五个主相位，默认 1.5° 且可覆盖；另有显式
+  `include_opposite` 选项核对 opposite 对点独立相位，默认仍 direct-only；
+  尚未接入 `Chart`、相位表、盘面或 LAP；不包含对点次相位、按极向分别
+  设置容许度、中点与中点相位、宫头触发、次相位、按星体容许度或相位
+  搜索；90°盘与中点树另见 ADR-0199，45°/22.5°折叠盘另见 ADR-0210；
 - 西洋法达已有独立领域 API（ADR-0161）：七曜主周期、七等分子周期、
   昼/夜序、节点位置、是否含节点与 1/2 轮重复；尚未接入应用盘面或
   LAP，节点主周期不细分，现代 AB 比例法等尚未实现；
@@ -1387,6 +1397,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋中点对点独立相位（Midpoint Opposite Aspects）（2026-12-27，已实现）**：
+  缺口第 21 域已有中点相位，但既有 ADR-0165 只检查 direct 短弧中点，
+  把对点接触以 direct 冲相表示，明确不设对点独立表。公开中点资料把
+  direct 与 180° 对点都视为敏感点；对同一触发锚点另行检查 opposite 会
+  产生互补相位（合↔冲、六合↔拱、刑↔刑）。本轮新增 `MidpointPole`，
+  在 `MidpointAspectOptions` 增加 `include_opposite`（默认 false），
+  在 `MidpointAspect` 记录实际极点黄经与极向，在
+  `MidpointAspectSet` 记录启用状态；`midpoint_aspects` 在启用时按
+  中点对、触发点、direct 后 opposite 输出两条独立结果。默认 direct-only
+  的结果数量/顺序/语义不变；未实现对点次相位、按极向分别设置容许度、
+  更多锚点、页面或 LAP；不修改 `Chart`、既有中点表/盘、盘种或界面。
+  桩测试核对 Sun/Moon 中点 9 条 direct 不变、启用后 9 组 direct/opposite
+  互补行；真实 DE440s 核对结果数恰为两倍、Direct 行与默认逐项一致、
+  Opposite 行黄经相差 180°、互补相位/间隔/偏差一致。三套构建零警告、
+  CTest（18/18、19/19、19/19）与全部 29 条 LAP 通过；本地
+  Markdown 链接无缺失，应用界面与截图未改动。
 - **西洋 45°/22.5°折叠中点盘（45°/22.5° Midpoint Dials）（2026-12-27，已实现）**：
   缺口第 21 域已有 90°盘与中点树，明确尚无 45°/22.5°盘。公开的汉堡学派
   盘族按模数折叠黄道：45°盘折成八份、22.5°盘折成十六份，两个锚点在盘上
@@ -2251,8 +2277,9 @@ ctest --test-dir build-app --output-on-failure
   宫头、GAST、地点或黄纬。新增 `MidpointAspectOptions`、`MidpointAspect`、
   `MidpointAspectSet` 与 `midpoint_aspects`；结果按中点对顺序再按触发锚点
   顺序排列，每对最多一条最佳匹配；不调用星历、不改 `Chart`、既有相位表、
-  盘种、界面或 LAP；不包含对点独立相位、中点与中点相位、宫头触发、
-  次相位、按星体容许度或相位搜索（90°盘与中点树由后续 ADR-0199 追加）。
+  盘种、界面或 LAP；不包含对点独立相位（后续由 ADR-0211 提供）、中点与
+  中点相位、宫头触发、次相位、按星体容许度或相位搜索（90°盘与中点树由
+  后续 ADR-0199 追加，45°/22.5°折叠盘由 ADR-0210 追加）。
   桩测试覆盖全部 12 锚点、
   合/六合/刑/拱/冲、直接对点以冲相出现、排除组成锚点、结果顺序、默认
   1.5° 与自定义 1.0°、缺星曜/非有限输入/非法容许度；真实 DE440s 核对
@@ -5384,4 +5411,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0208](docs/adr/0208-western-fixed-star-pair-aspects.md)
 - [ADR-0209](docs/adr/0209-western-solar-profections.md)
 - [ADR-0210](docs/adr/0210-western-midpoint-dials-45-225.md)
+- [ADR-0211](docs/adr/0211-western-midpoint-opposite-aspects.md)
 - [NOTICE.md](NOTICE.md)

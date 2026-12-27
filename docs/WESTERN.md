@@ -328,22 +328,28 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
 - 组成中点必须是按枚举顺序排列的 `first < second`；触发锚点
   `trigger` 是除组成锚点外的第三个 12 锚点之一，不会把组成中点本身
   作为触发点；
-- 以 `chart_midpoints` 相同的较短弧中点（`direct`）为被相位点。第三
-  锚点落在对点附近时，会在 `direct` 上表现为冲相，不再重复输出对点
-  合相；不另设对点独立相位表；
+- 默认只以 `chart_midpoints` 相同的较短弧中点（`direct`）为被相位点；
+  第三锚点落在对点附近时会在 `direct` 上表现为冲相，不重复输出对点
+  合相。`MidpointAspectOptions::include_opposite=true` 时，对同一触发
+  锚点另行检查 180° 对点，并以 `MidpointPole::Opposite` 独立记录；
+- `MidpointAspectOptions::orb_deg` 默认 1.5°，`include_opposite` 默认
+  false；`MidpointAspectSet::include_opposite` 记录本次采用值；
 - 只计算五个主相位（合 0°、六合 60°、刑 90°、拱 120°、冲 180°），
   五个主相位共用 `MidpointAspectOptions::orb_deg`，默认 1.5°（本项目
   中点入口默认值，可由调用方覆盖）。次相位不参与；每一对中点/触发点
   最多返回误差最小的一个相位；
-- 结果 `MidpointAspectSet` 按中点对顺序、再按触发点顺序排列；
-  `MidpointAspect` 保存组成锚点、触发点、相位类型、`direct` 中点黄经、
-  精确角、角距与 `orb_deg` 偏差。`MidpointAspectSet::allowed_orb_deg`
-  保存本次采用的容许度；
+- 结果 `MidpointAspectSet` 按中点对顺序、再按触发点顺序、同一触发点
+  下 direct 在 opposite 之前排列；`MidpointAspect` 保存组成锚点、触发点、
+  相位类型、实际被相位极点黄经、精确角、角距、`orb_deg` 偏差与
+  `MidpointPole` 极向。`MidpointAspectSet::allowed_orb_deg` 保存本次采用
+  的容许度；
 - 需要十曜、上升与中天黄经有限；不调用星历、不需要宫头、GAST、地点或
-  星体黄纬，也不修改 `Chart`。不包含对点独立相位、中点与中点相位、
-  宫头触发、次相位、按星体分别设置容许度、入相/出相、相位搜索或盘面
-  显示；90°盘与中点树由下方 `dial90` 单独提供。见
-  [ADR-0165](adr/0165-western-midpoint-aspects.md)。
+  星体黄纬，也不修改 `Chart`。不包含对点次相位、按极向分别设置容许度、
+  中点与中点相位、宫头触发、次相位、按星体分别设置容许度、入相/出相、
+  相位搜索或盘面显示；90°盘与中点树由下方 `dial90` 单独提供，45°/
+  22.5°盘由 `midpoint_dial` 单独提供。见
+  [ADR-0165](adr/0165-western-midpoint-aspects.md) 与
+  [ADR-0211](adr/0211-western-midpoint-opposite-aspects.md)。
 
 ### 90°盘与中点树（90° Dial and Midpoint Tree）
 
@@ -1886,6 +1892,12 @@ const auto midpoints = *qizheng::western::chart_midpoints(chart);
 // 中点相位：第三锚点对 66 个较短弧中点的五个主相位，默认 1.5°。
 const auto midpoint_aspects =
     *qizheng::western::midpoint_aspects(chart);
+// 显式启用 opposite 对点的独立相位；默认仍只检查 direct。
+qizheng::western::MidpointAspectOptions opposite_midpoint;
+opposite_midpoint.include_opposite = true;
+const auto midpoint_opposite_aspects =
+    *qizheng::western::midpoint_aspects(
+        chart, opposite_midpoint);
 // 45°折叠盘与中点树；22.5°盘使用同一入口，精确盘面角由数值给出。
 const auto dial45 =
     *qizheng::western::midpoint_dial(
@@ -2226,6 +2238,15 @@ const qizheng::western::Chart marks_a =
     排序、非法盘种/容许度与缺曜/非有限黄经；
   - 真实 DE440s 核对 45°/22.5°盘位置、接触倍数/偏差界限、焦点排除、
     中点树顺序与接触精确角为模数倍数。
+- 中点对点独立相位（ADR-0211）：
+  - 桩盘核对默认 `include_opposite=false`、全部行 `pole=Direct`，Sun/Moon
+    中点既有 9 条 direct 相位与顺序不变；
+  - 启用后 Sun/Moon 中点每个触发锚点按 Direct 后 Opposite 输出：中点黄经
+    0°/180°、相位互补（合↔冲、六合↔拱、刑↔刑）、对点间隔
+    `180 − direct`、偏差与容许度一致；核对中天触发点 1.5° 边界；
+  - 真实 DE440s 核对 opposite 结果数恰为默认两倍、相邻 Direct/Opposite
+    行的中点/触发点相同、Direct 行与默认结果逐项一致、Opposite 行互补
+    且黄经相差 180°。
 - 相位格局（ADR-0171）：
   - 桩盘逐一构造大三角、T 三角、大十字、Yod、风筝、神秘矩形与星群，
     核对成员顺序、子格局（大十字含 4 个 T 三角）、星群星座与结果顺序；
@@ -2753,11 +2774,12 @@ const qizheng::western::Chart marks_a =
 - 独立中点表已有独立领域 API（ADR-0160）：十曜、上升、中天共 66 对，
   含较短弧中点与对点、星座与落宫；尚未进入 `Chart`、相位、现有宫位表、
   盘种视图或界面，更多中点锚点尚未实现；
-- 中点相位已有独立领域 API（ADR-0165）：第三锚点对 66 个较短弧中点的
-  五个主相位，默认 1.5° 且可覆盖；尚未进入 `Chart`、相位表、盘面或
-  LAP；不包含对点独立相位、中点与中点相位、宫头触发、次相位、按星体
-  容许度或相位搜索；90°盘与中点树由 ADR-0199 另行提供，45°/22.5°
-  折叠盘由 ADR-0210 另行提供；
+- 中点相位已有独立领域 API（ADR-0165、ADR-0211）：第三锚点对 66 个较短
+  弧中点的五个主相位，默认 1.5° 且可覆盖；另有显式 `include_opposite`
+  选项核对 opposite 对点独立相位，默认仍为 direct-only；尚未进入 `Chart`、
+  相位表、盘面或 LAP；不包含对点次相位、按极向分别设置容许度、中点与
+  中点相位、宫头触发、次相位、按星体容许度或相位搜索；90°盘与中点树由
+  ADR-0199 另行提供，45°/22.5°折叠盘由 ADR-0210 另行提供；
 - 相位格局已有独立领域 API（ADR-0171、ADR-0182、ADR-0184、ADR-0186）：
   十曜黄经上的大三角、T 三角、大十字、Yod、风筝、神秘矩形、同星座
   星群、摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod 与雷神之锤，

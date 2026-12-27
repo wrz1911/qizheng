@@ -7298,6 +7298,131 @@ int main() {
                     ++failures;
                 }
             }
+            if (aspects->include_opposite) {
+                std::puts(
+                    "midpoint aspect default included opposite");
+                ++failures;
+            }
+            for (const auto& row : aspects->aspects) {
+                if (row.pole !=
+                    qizheng::western::MidpointPole::Direct) {
+                    std::puts(
+                        "midpoint aspect default pole mismatch");
+                    ++failures;
+                    break;
+                }
+            }
+            MidpointAspectOptions opposite_options;
+            opposite_options.include_opposite = true;
+            const auto opposite_result =
+                qizheng::western::midpoint_aspects(
+                    midpoint_chart, opposite_options);
+            if (!opposite_result) {
+                std::fprintf(
+                    stderr,
+                    "midpoint opposite aspects: %s\n",
+                    opposite_result.error().c_str());
+                ++failures;
+            } else {
+                const auto opposite_kind =
+                    [](AspectKind kind) -> AspectKind {
+                    switch (kind) {
+                        case AspectKind::Conjunction:
+                            return AspectKind::Opposition;
+                        case AspectKind::Sextile:
+                            return AspectKind::Trine;
+                        case AspectKind::Square:
+                            return AspectKind::Square;
+                        case AspectKind::Trine:
+                            return AspectKind::Sextile;
+                        case AspectKind::Opposition:
+                            return AspectKind::Conjunction;
+                        default:
+                            return kind;
+                    }
+                };
+                bool valid =
+                    opposite_result->include_opposite &&
+                    near_abs(
+                        opposite_result->allowed_orb_deg,
+                        1.5, 0.0);
+                bool have_direct = false;
+                std::size_t expected_index = 0;
+                for (const auto& row :
+                     opposite_result->aspects) {
+                    if (row.first != MidpointAnchor::Sun ||
+                        row.second != MidpointAnchor::Moon) {
+                        continue;
+                    }
+                    if (expected_index >=
+                        kSunMoonAspects.size()) {
+                        valid = false;
+                        break;
+                    }
+                    const auto& expected =
+                        kSunMoonAspects[expected_index];
+                    if (row.pole ==
+                        qizheng::western::MidpointPole::Direct) {
+                        if (have_direct ||
+                            row.trigger != expected.trigger ||
+                            row.kind != expected.kind ||
+                            !near_angle(
+                                row.midpoint_longitude_deg,
+                                0.0, 1e-9) ||
+                            !near_abs(
+                                row.separation_deg,
+                                expected.separation,
+                                1e-9) ||
+                            !near_abs(
+                                row.orb_deg,
+                                expected.expected_orb,
+                                1e-9)) {
+                            valid = false;
+                            break;
+                        }
+                        have_direct = true;
+                    } else if (row.pole ==
+                               qizheng::western::
+                                   MidpointPole::Opposite) {
+                        if (!have_direct ||
+                            row.trigger != expected.trigger ||
+                            row.kind !=
+                                opposite_kind(
+                                    expected.kind) ||
+                            !near_angle(
+                                row.midpoint_longitude_deg,
+                                180.0, 1e-9) ||
+                            !near_abs(
+                                row.separation_deg,
+                                180.0 -
+                                    expected.separation,
+                                1e-9) ||
+                            !near_abs(
+                                row.orb_deg,
+                                expected.expected_orb,
+                                1e-9)) {
+                            valid = false;
+                            break;
+                        }
+                        have_direct = false;
+                        ++expected_index;
+                    } else {
+                        valid = false;
+                        break;
+                    }
+                }
+                if (have_direct ||
+                    expected_index !=
+                        kSunMoonAspects.size()) {
+                    valid = false;
+                }
+                if (!valid) {
+                    std::puts(
+                        "midpoint opposite aspect "
+                        "order/semantics mismatch");
+                    ++failures;
+                }
+            }
         }
 
         MidpointAspectOptions negative_midpoint_orb;

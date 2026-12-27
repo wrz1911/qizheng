@@ -4829,6 +4829,7 @@ midpoint_aspects(const Chart& chart,
 
     MidpointAspectSet result;
     result.allowed_orb_deg = options.orb_deg;
+    result.include_opposite = options.include_opposite;
     for (std::size_t first = 0;
          first < kChartPointCount; ++first) {
         for (std::size_t second = first + 1;
@@ -4843,22 +4844,33 @@ midpoint_aspects(const Chart& chart,
                     trigger == second) {
                     continue;
                 }
-                const auto match = match_aspect(
-                    (*longitudes)[trigger], midpoint,
-                    orbs);
-                if (!match) {
-                    continue;
+                const auto append_aspect =
+                    [&](double pole_longitude,
+                        MidpointPole pole) {
+                    const auto match = match_aspect(
+                        (*longitudes)[trigger],
+                        pole_longitude, orbs);
+                    if (!match) {
+                        return;
+                    }
+                    result.aspects.push_back(MidpointAspect{
+                        static_cast<MidpointAnchor>(first),
+                        static_cast<MidpointAnchor>(second),
+                        static_cast<MidpointAnchor>(trigger),
+                        match->kind,
+                        pole_longitude,
+                        match->exact_angle_deg,
+                        match->separation_deg,
+                        match->orb_deg,
+                        pole,
+                    });
+                };
+                append_aspect(midpoint, MidpointPole::Direct);
+                if (options.include_opposite) {
+                    append_aspect(
+                        normalize_degrees(midpoint + 180.0),
+                        MidpointPole::Opposite);
                 }
-                result.aspects.push_back(MidpointAspect{
-                    static_cast<MidpointAnchor>(first),
-                    static_cast<MidpointAnchor>(second),
-                    static_cast<MidpointAnchor>(trigger),
-                    match->kind,
-                    midpoint,
-                    match->exact_angle_deg,
-                    match->separation_deg,
-                    match->orb_deg,
-                });
             }
         }
     }

@@ -5,7 +5,10 @@
   `MidpointAspectSet` 与 `midpoint_aspects`；实现对 66 个独立中点的五个
   主相位判定；不修改 `Chart`、既有相位表、应用界面、LAP 或截图
 - 后续扩展：[ADR-0199](0199-western-dial90-midpoint-tree.md) 增加 90°盘
-  与中点树；本 ADR 的 360°中点相位与默认 1.5°不变
+  与中点树；[ADR-0210](0210-western-midpoint-dials-45-225.md) 增加
+  45°/22.5°折叠盘；[ADR-0211](0211-western-midpoint-opposite-aspects.md)
+  增加显式 opposite 独立相位（默认 direct-only 不变）；本 ADR 的默认
+  1.5°与 Direct 行为不变
 - 范围：`include/qizheng/western.hpp`、`src/western.cpp`、
   `tests/western_test.cpp`、`tests/chart_jpl_test.cpp`、
   `docs/WESTERN.md`、`docs/THIRD-PARTY-GAP.md`、`README.md`、
