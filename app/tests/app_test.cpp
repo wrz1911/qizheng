@@ -2815,6 +2815,76 @@ int main() {
                     "lunar eclipse events join mismatch");
                 ++failures;
             }
+            if (view->contact_events.size() !=
+                domain_events->size()) {
+                std::puts(
+                    "lunar eclipse contact count mismatch");
+                ++failures;
+            }
+            std::string expected_contact_events_text;
+            for (std::size_t index = 0;
+                 index < domain_events->size() &&
+                 index < view->contact_events.size();
+                 ++index) {
+                const auto& event = (*domain_events)[index];
+                const auto contacts =
+                    qizheng::western::
+                        lunar_eclipse_contacts(
+                            eclipse_stub,
+                            event.maximum_jd_tdb);
+                if (!contacts) {
+                    std::fprintf(
+                        stderr,
+                        "lunar eclipse contact test: %s\n",
+                        contacts.error().c_str());
+                    ++failures;
+                    continue;
+                }
+                std::string expected =
+                    std::string{qizheng::western::
+                                    lunar_eclipse_name(
+                                        event.kind)} +
+                    " " + time_text(event.maximum_jd_tdb) +
+                    " UT1";
+                const auto append_contact =
+                    [&](const char* label,
+                        const auto& jd) {
+                        if (!jd) {
+                            return;
+                        }
+                        expected += " · ";
+                        expected += label;
+                        expected += " ";
+                        expected += time_text(*jd);
+                        expected += " UT1";
+                    };
+                append_contact("P1", contacts->p1_jd_tdb);
+                append_contact("U1", contacts->u1_jd_tdb);
+                append_contact("U2", contacts->u2_jd_tdb);
+                append_contact("U3", contacts->u3_jd_tdb);
+                append_contact("U4", contacts->u4_jd_tdb);
+                append_contact("P4", contacts->p4_jd_tdb);
+                if (view->contact_events[index] !=
+                    expected) {
+                    std::fprintf(
+                        stderr,
+                        "lunar eclipse contact %zu "
+                        "mismatch\n",
+                        index);
+                    ++failures;
+                }
+                if (index != 0) {
+                    expected_contact_events_text += " · ";
+                }
+                expected_contact_events_text += expected;
+            }
+            if (view->contact_events_text !=
+                expected_contact_events_text) {
+                std::puts(
+                    "lunar eclipse contact events join "
+                    "mismatch");
+                ++failures;
+            }
         }
         StubProvider eclipse_full(172.22104337362154);
         eclipse_full.sun_distance_km = 149597870.7;
@@ -2830,7 +2900,9 @@ int main() {
             !(full_view->umbral_magnitude > 1.0) ||
             full_view->summary.rfind(
                 "当前 月全食 · 前后 180 天 ", 0) != 0 ||
-            full_view->rows[0].value != "月全食") {
+            full_view->rows[0].value != "月全食" ||
+            full_view->contact_events.size() !=
+                full_view->events.size()) {
             std::puts(
                 "lunar eclipse current total view "
                 "mismatch");

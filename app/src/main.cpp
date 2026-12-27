@@ -3299,6 +3299,13 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->lunar_eclipse
                               ->events_text
                         : std::string{}));
+    add_state("state.lunar_eclipse_contacts",
+              "月食接触",
+              store(views.western != nullptr &&
+                            views.western->lunar_eclipse
+                        ? views.western->lunar_eclipse
+                              ->contact_events_text
+                        : std::string{}));
     add_state("state.rise_set", "星体升落与中天",
               store(views.western != nullptr &&
                             views.western->rise_set

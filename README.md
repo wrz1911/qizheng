@@ -106,7 +106,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 月相时刻领域 API（未接入盘面；应用视图与只读 LAP 语义状态见 ADR-0337）、
 > 月相照明领域 API（ADR-0409：相位角、照亮比例与日月距离；应用视图与只读 LAP 语义状态见 ADR-0410）、
 > 月食几何领域 API（ADR-0411：月食状态、最大食搜索与食分；应用视图与只读 LAP 语义状态见 ADR-0412）、
-> 月食接触时刻领域 API（ADR-0413：P1/U1/U2/U3/U4/P4；未接入应用视图/LAP）、
+> 月食接触时刻领域 API（ADR-0413：P1/U1/U2/U3/U4/P4；应用视图与只读 LAP 语义状态见 ADR-0414）、
 > 星体升落与中天领域 API（位于星历目标，未接入盘面；应用视图与只读 LAP 语义状态见 ADR-0338）、
 > 重置盘领域 API（未接入盘面；应用重置盘视图与只读 LAP 语义状态见 ADR-0402）、
 > 戴维森时空盘领域 API（位于星历目标，未接入盘面）、
@@ -215,6 +215,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 应用天象单盘（mundane chart）视图及 LAP 语义状态：新增 `make_western_mundane_chart_view_model(provider, base_request, target)`，以目标时刻（为空取星盘时刻）与本命地点/选项调用 `make_western_view_model` 构建该时刻/地点的独立单盘，`title` 为 `天象单盘`、`subtitle` 为 `天象单盘 · <宫制>`；新增 `build_mundane_chart_view` lambda 与 `ShellViews::western_mundane_chart`，主程序在初始与每次输入重建后以共享目标时刻填充；LAP 新增只读 `state.mundane_chart`、`state.mundane_chart_bodies`、`state.mundane_chart_aspects`；不改变页面、盘种、布局、绘制或截图；app 测试核对空目标与本命单盘一致、40 天后显式目标与直接单盘对照、非有限目标错误；真实 LAP 初始 `天象单盘 · Placidus · UT1 2025-11-21 00:00:00 · 北纬 0.0000° · 东经 0.0000°`（十曜首条 `太阳 天蝎 28°55′ 3宫`、相位首条 `日月 合相 7.8°/7.8°`），目标时刻改为 2027-06-01T12:00:00 后 `UT1 2027-06-01 12:00:00`（十曜首条 `太阳 双子 10°47′ 9宫`、相位首条 `日火 刑相 86.6°/3.4°`）；见 [ADR-0408](docs/adr/0408-app-mundane-chart-view-lap-state.md)；
 - [x] 应用月相照明视图及 LAP 语义状态：新增 `WesternMoonIlluminationViewModel` 与 `make_western_moon_illumination_view_model(provider, jd_tdb)`，以 `western::moon_illumination` 生成摘要、固定 6 行标签/值与 `rows_text`；`WesternViewModel` 追加可选 `moon_illumination`，主程序在本命视图初始与每次重建后以星盘 TDB 填充；LAP 新增只读 `state.moon_illumination`/`state.moon_illumination_list`；不改变页面、盘种、布局、绘制或截图；app 测试与真实 LAP 覆盖初始/上弦/满月；见 [ADR-0410](docs/adr/0410-app-moon-illumination-view-lap-state.md)；
 - [x] 应用月食视图及 LAP 语义状态：新增 `WesternLunarEclipseViewModel` 与 `make_western_lunar_eclipse_view_model(provider, jd_tdb)`，以 `lunar_eclipse_state` 取当前状态、以 `find_lunar_eclipses` 搜索前后 180 天事件，生成摘要、7 行几何、事件列表与拼接文本；`WesternViewModel` 追加可选 `lunar_eclipse`，主程序在初始与每次重建后以星盘 TDB 填充；LAP 新增只读 `state.lunar_eclipse`/`state.lunar_eclipse_list`/`state.lunar_eclipse_events`；不改变页面、盘种、布局、绘制或截图；app 测试与真实 LAP 覆盖无月食/月全食与事件；见 [ADR-0412](docs/adr/0412-app-lunar-eclipse-view-lap-state.md)；
+- [x] 应用月食接触视图及 LAP 语义状态：`WesternLunarEclipseViewModel` 追加 `contact_events`/`contact_events_text`；`make_western_lunar_eclipse_view_model` 对窗口每个事件调用 `lunar_eclipse_contacts`，每条为 `<类型> <最大食 UT1> UT1 · P1 <UT1> UT1 · U1 … · P4 …`（仅存在接触、完整 UT1 日期时间），以 ` · ` 连接；已有 events/rows/summary 不变；LAP 新增只读 `state.lunar_eclipse_contacts`；不改变页面、盘种、布局、绘制或截图；app 测试与真实 LAP 覆盖初始 2 次/改时刻后 3 次月全食接触文本；见 [ADR-0414](docs/adr/0414-app-lunar-eclipse-contacts-view-lap-state.md)；
 - [x] 应用主限方向汇总与 LAP 语义状态：新增 `WesternPrimaryDirectionsViewModel` 与 `make_western_primary_directions_view_model`，汇总十二个主限方向族（角度/星对/黄道平行/宫头/联合/世界/赫尔墨斯点/辅助点/月虚点（真交点）/恒星/中点/扩展中点）的条数与直接弧范围，并保存四角方向 40 条逐条文本；`WesternViewModel` 增加可选 `primary_directions`，主程序在本命视图初始与每次重建时填充；LAP 新增只读 `state.primary_directions` 与 `state.primary_angle_directions`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖 12 条族、条数/范围、四角文本与错误路径；扩展中点一族后由 [ADR-0327](docs/adr/0327-app-primary-direction-summary-extended-midpoints.md) 追加；见 [ADR-0319](docs/adr/0319-app-primary-direction-summary-lap-state.md)；
 - [x] 应用相位格局视图模型与 LAP 语义状态：新增 `WesternAspectPatternViewModel` 与 `make_western_aspect_pattern_view_model(chart, options)`，以默认 `AspectPatternOptions` 调用 `aspect_patterns` 按领域顺序生成每条格局文本（`格局名 [（星座）] 成员…`）与汇总 `N 条相位格局：…`（无格局时 `无相位格局`）；`WesternViewModel` 追加可选 `aspect_patterns`，主程序在本命视图初始与每次重建后填充；LAP 新增只读 `state.aspect_patterns`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖默认/Huber 选项、36° 间隔样例与非有限黄经错误；真实 LAP 读取 26 条格局；见 [ADR-0328](docs/adr/0328-app-aspect-pattern-view-lap-state.md)；
 - [x] 应用 ACG 视图与 LAP 语义状态：新增 `WesternAcgViewModel`、`WesternAcgProximityViewModel` 与 `make_western_acg_view_model(chart, places, options)`，以默认 `AstrocartographyOptions` 调用 `astrocartography` 与 `astrocartography_proximities`，生成 40 条线文本（中天/天底 `太阳 中天 经度 …`、上升/下降 `太阳 上升 纬度 … 至 …（经度 …→…）`）与本命地点最近线文本；`WesternViewModel` 追加可选 `acg`，主程序在本命视图初始与每次重建后以本命地点填充；LAP 新增只读 `state.acg_lines` 与 `state.acg_proximities`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖 40 条线、地点最近线、空地点与非有限黄经错误；真实 LAP 读取 40 条线与地点最近线；见 [ADR-0329](docs/adr/0329-app-acg-view-lap-state.md)；
@@ -1538,6 +1539,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0409](docs/adr/0409-western-moon-illumination.md)：西洋月相照明（相位角、照亮比例与日月距离）
 - [ADR-0410](docs/adr/0410-app-moon-illumination-view-lap-state.md)：应用月相照明视图及只读 LAP 语义状态
 - [ADR-0412](docs/adr/0412-app-lunar-eclipse-view-lap-state.md)：应用月食视图及只读 LAP 语义状态
+- [ADR-0414](docs/adr/0414-app-lunar-eclipse-contacts-view-lap-state.md)：应用月食接触视图及只读 LAP 语义状态
 - [ADR-0311](docs/adr/0311-app-tertiary-progression-view-lap-state.md)：三限推运 T I 接入应用视图模型与 LAP 语义状态
 - [ADR-0297](docs/adr/0297-western-aspect-patterns-with-lunar-points.md)：西洋相位格局的月球虚点参与
 - [ADR-0171](docs/adr/0171-western-aspect-patterns.md)：西洋相位格局基础

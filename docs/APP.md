@@ -2260,7 +2260,11 @@ start_jd_tdb, end_jd_tdb)` 求区间内新月/上弦/满月/下弦，经
 `月全食 2025-09-07 18:11:49 UT1 · 本影食分 1.344 · 半影食分 2.326`）与
 `events_text`（以 ` · ` 连接）；主程序以星盘 TDB 时刻在初始与每次重建后
 填充 `WesternViewModel::lunar_eclipse`，只供只读 LAP 语义状态与测试使用，
-不改变页面、盘种或布局；不含共享目标时刻、日食、接触时刻、可见性或
+不改变页面、盘种或布局；`contact_events` 为同窗口事件由
+`lunar_eclipse_contacts` 求出的接触文本（每条如 `月全食 2025-09-07
+18:11:49 UT1 · P1 2025-09-07 15:29:31 UT1 · U1 2025-09-07 16:28:14 UT1 ·
+… · P4 2025-09-07 20:54:02 UT1`，仅存在接触、每项完整 UT1 日期时间），
+`contact_events_text` 以 ` · ` 连接；不含共享目标时刻、日食、可见性或
 页面；
 `make_western_rise_set_view_model` 对 `kBodyOrder` 十曜逐个调用
 `rise_set_events(provider, body, start_jd_tdb, end_jd_tdb, location,
@@ -3155,7 +3159,11 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   -346.876 · 半影食分 -345.774`，`state.lunar_eclipse_events` 为 2 次
   月全食（2025-09-07 18:11:49 UT1、2026-03-03 11:33:43 UT1），星盘时刻
   改为 2025-09-07T18:12:58 后为 `当前 月全食 · 前后 180 天 3 次月食`
-  （事件 3 次：2025-03-14、2025-09-07、2026-03-03）；
+  （事件 3 次：2025-03-14、2025-09-07、2026-03-03）；接触文本逐条调用
+  `lunar_eclipse_contacts` 独立拼装核对，`contact_events`/`contact_events_text`
+  一致；真实 LAP 初始 `state.lunar_eclipse_contacts` 为 2025-09-07 与
+  2026-03-03 两次月全食接触文本，改时刻后为 2025-03-14/2025-09-07/
+  2026-03-03 三次；
 - 同一测试以桩 provider 核对星体升落与中天视图：本命前后各 0.5 天的
   1 天窗口与覆盖阈值 `rise_altitude_deg=-0.5667` 独立调用
   `rise_set_events`，核对 `summary`、逐条事件文本与 `events_text`；

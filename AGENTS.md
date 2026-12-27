@@ -2443,6 +2443,18 @@ ctest --test-dir build-app --output-on-failure
   均 < 5 分）与 2026-08-28 月偏食（U2/U3 缺失；Pen/Par 335.375/195.516
   分 vs NASA 337.8/198.1）；见
   [ADR-0413](docs/adr/0413-western-lunar-eclipse-contacts.md)；
+- 已实现应用月食接触视图及 LAP 语义状态：`WesternLunarEclipseViewModel`
+  追加 `contact_events`/`contact_events_text`；
+  `make_western_lunar_eclipse_view_model` 对窗口每个事件调用领域
+  `lunar_eclipse_contacts`，每条接触文本为
+  `<类型> <最大食 UT1> UT1 · P1 <UT1> UT1 · U1 … · P4 …`（仅存在接触、
+  完整 UT1 日期时间），以 ` · ` 连接；已有 `events`/`events_text`/`rows`/
+  `summary` 不变；LAP 新增只读 `state.lunar_eclipse_contacts`；不改变页面、
+  盘种、布局、绘制或截图；app 测试以桩核对接触文本独立拼装、当前月全食
+  接触数与非有限 TDB；真实 LAP 初始 `state.lunar_eclipse_contacts` 为
+  2025-09-07、2026-03-03 两次月全食接触文本，时间面板改为
+  2025-09-07T18:12:58 后为 2025-03-14/2025-09-07/2026-03-03 三次；见
+  [ADR-0414](docs/adr/0414-app-lunar-eclipse-contacts-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3886,7 +3898,7 @@ ctest --test-dir build-app --output-on-failure
   需新数据/大盘种的恒星环/页面、小行星、ACG 城市/地图/页面与主限其他形式；宫制、相位/容许度、
   交点/莉莉丝/近地点（含真莉莉丝）、七点、独立中点表（应用中点表视图与只读 LAP 语义状态见 ADR-0390）、中点相位（应用中点相位视图与只读 LAP 语义状态见 ADR-0391）、显式对点独立相位、90°盘/中点树（应用 90°盘与中点树视图与只读 LAP 语义状态见 ADR-0396）、45°/22.5°折叠盘（应用 45°/22.5°折叠盘视图与只读 LAP 语义状态见 ADR-0397）、法达（含 AB 比例子周期）、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月/等分十二月/十三月、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1..L4（含比例再分与起算规则推导）、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标；应用视图与只读 LAP 语义状态见 ADR-0336）、
-  月相时刻（应用视图与只读 LAP 语义状态见 ADR-0337）、月相照明（领域层，ADR-0409；应用视图与只读 LAP 语义状态见 ADR-0410）、月食几何（领域层，ADR-0411；应用视图与只读 LAP 语义状态见 ADR-0412）、月食接触时刻（领域层，ADR-0413）、星体升落与中天（星历目标；应用视图与只读 LAP 语义状态见 ADR-0338）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层；应用视图与只读 LAP 语义状态见 ADR-0388、ADR-0389）、
+  月相时刻（应用视图与只读 LAP 语义状态见 ADR-0337）、月相照明（领域层，ADR-0409；应用视图与只读 LAP 语义状态见 ADR-0410）、月食几何（领域层，ADR-0411；应用视图与只读 LAP 语义状态见 ADR-0412）、月食接触时刻（领域层，ADR-0413；应用视图与只读 LAP 语义状态见 ADR-0414）、星体升落与中天（星历目标；应用视图与只读 LAP 语义状态见 ADR-0338）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层；应用视图与只读 LAP 语义状态见 ADR-0388、ADR-0389）、
   重置盘（应用视图与只读 LAP 语义状态见 ADR-0402）、戴维森时空盘（应用视图与只读 LAP 语义状态见 ADR-0400）与马盘（应用视图与只读 LAP 语义状态见 ADR-0401）、
   古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围、Lilly 容许度与分离/半容许度变体）、喜乐宫与昼夜宗派（应用行星喜乐宫视图与只读 LAP 语义状态见 ADR-0355）、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、围困干预、遏制、围攻虐待、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、Parans 纬度带（与经度无关，领域层）、Parans 纬度带地点筛选（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（in-mundo 与 in-zodiaco）与行星至行星 Placidus 比例半日弧（领域层）
   已在领域补齐，
@@ -4138,7 +4150,8 @@ ctest --test-dir build-app --output-on-failure
   日月距离）已有独立领域 API（ADR-0409，位于 `qizheng_core`）；应用月相
   照明视图与只读 LAP 语义状态由 ADR-0410 接入（不改变视觉）；月食几何
   由 ADR-0411 提供（应用视图与只读 LAP 语义状态由 ADR-0412 接入，不改变
-  视觉）；月食接触时刻由 ADR-0413 提供；本函数不含食相或民用历换算；
+  视觉）；月食接触时刻由 ADR-0413 提供（应用视图与只读 LAP 语义状态由
+  ADR-0414 接入，不改变视觉）；本函数不含食相或民用历换算；
   升落见 ADR-0174；
 - 星体升落与中天已有独立领域 API（ADR-0174，位于
   `qizheng_ephemeris`）：太阳、月球与水星至冥王星的升起/落下/上中天/
@@ -4434,6 +4447,32 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用月食接触视图及 LAP 语义状态（2026-12-28，已实现）**：
+  领域月食接触时刻（ADR-0413）上轮加入；本轮沿用应用月食视图/月相语义
+  视图模式（ADR-0412、ADR-0410）把接触接入应用与只读 LAP。新增
+  `WesternLunarEclipseViewModel::contact_events`/`contact_events_text`，
+  `make_western_lunar_eclipse_view_model` 对窗口每个事件调用
+  `lunar_eclipse_contacts(provider, event.maximum_jd_tdb)`，每条接触文本
+  `<类型> <最大食 UT1> UT1 · P1 <UT1> UT1 · U1 … · P4 …`（仅存在接触、
+  每项完整 UT1 日期时间），以 ` · ` 连接；已有 events/events_text/rows/
+  summary 不变；LAP 新增只读 `state.lunar_eclipse_contacts`；不改变页面、
+  盘种、布局、绘制或截图；未接入日食、可见性或共享目标时刻。app 测试桩
+  以月黄纬 0.2° 逐事件独立调用 `lunar_eclipse_contacts` 拼装核对
+  contact_events/contact_events_text，当前月全食视图 contact_events 数同
+  事件数，非有限 TDB 错误；专项 `qizheng.app` 通过 8.26 秒。真实 LAP
+  初始 `state.lunar_eclipse_contacts`：`月全食 2025-09-07 18:11:49 UT1 ·
+  P1 2025-09-07 15:29:31 UT1 · U1 2025-09-07 16:28:14 UT1 · U2 2025-09-07
+  17:32:05 UT1 · U3 2025-09-07 18:51:35 UT1 · U4 2025-09-07 19:55:26 UT1 ·
+  P4 2025-09-07 20:54:02 UT1 · 月全食 2026-03-03 11:33:43 UT1 · P1
+  2026-03-03 08:45:35 UT1 · U1 2026-03-03 09:51:18 UT1 · U2 2026-03-03
+  11:06:30 UT1 · U3 2026-03-03 12:00:54 UT1 · U4 2026-03-03 13:16:04 UT1 ·
+  P4 2026-03-03 14:21:56 UT1`；时间面板改为 2025-09-07T18:12:58 后
+  前缀为 `月全食 2025-03-14 06:58:47 UT1 · P1 2025-03-14 03:58:42 UT1 ·
+  U1 2025-03-14 05:10:54 UT1 · U2 2025-03-14 06:27:57 UT1 · U3 2025-03-14
+  07:29:35 UT1 · U4 2025-03-14 08:46:38 UT1 · P4 2025-03-14 09:58:55
+  UT1 · …`，窗口 3 次全食；启动到读取 7.99 秒。决定见
+  [ADR-0414](docs/adr/0414-app-lunar-eclipse-contacts-view-lap-state.md)。
+  三套构建零告警、CTest（19/19、20/20、20/20）、文档链接与 LAP 冒烟通过。
 - **西洋月食接触时刻（Lunar Eclipse Contacts）（2026-12-28，已实现）**：
   领域月食几何（ADR-0411）与月食应用视图（ADR-0412）已做，但无接触时刻
   与阶段持续期。公开资料（NASA 5MCLE、NASA RP1398 接触定义与 2025-09-07

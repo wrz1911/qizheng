@@ -7405,6 +7405,7 @@ make_western_lunar_eclipse_view_model(
         return format_civil_time(*civil);
     };
     view.events.reserve(domain_events->size());
+    view.contact_events.reserve(domain_events->size());
     for (const auto& event : *domain_events) {
         const auto time = time_text(event.maximum_jd_tdb);
         if (!time) {
@@ -7418,6 +7419,80 @@ make_western_lunar_eclipse_view_model(
                 " · 半影食分 " +
                 fixed(event.penumbral_magnitude, 3);
         view.events.push_back(std::move(text));
+        const auto contacts =
+            western::lunar_eclipse_contacts(
+                provider, event.maximum_jd_tdb);
+        if (!contacts) {
+            return std::unexpected(
+                "lunar eclipse view: " +
+                contacts.error());
+        }
+        std::string contact_text{
+            western::lunar_eclipse_name(event.kind)};
+        contact_text += " " + *time + " UT1";
+        const auto append_contact =
+            [&](const char* label,
+                const std::optional<double>& jd)
+            -> std::expected<void, std::string> {
+            if (!jd) {
+                return {};
+            }
+            const auto contact_time = time_text(*jd);
+            if (!contact_time) {
+                return std::unexpected(
+                    contact_time.error());
+            }
+            contact_text += " · ";
+            contact_text += label;
+            contact_text += " ";
+            contact_text += *contact_time;
+            contact_text += " UT1";
+            return {};
+        };
+        if (const auto result = append_contact(
+                "P1", contacts->p1_jd_tdb);
+            !result) {
+            return std::unexpected(
+                "lunar eclipse view: " +
+                result.error());
+        }
+        if (const auto result = append_contact(
+                "U1", contacts->u1_jd_tdb);
+            !result) {
+            return std::unexpected(
+                "lunar eclipse view: " +
+                result.error());
+        }
+        if (const auto result = append_contact(
+                "U2", contacts->u2_jd_tdb);
+            !result) {
+            return std::unexpected(
+                "lunar eclipse view: " +
+                result.error());
+        }
+        if (const auto result = append_contact(
+                "U3", contacts->u3_jd_tdb);
+            !result) {
+            return std::unexpected(
+                "lunar eclipse view: " +
+                result.error());
+        }
+        if (const auto result = append_contact(
+                "U4", contacts->u4_jd_tdb);
+            !result) {
+            return std::unexpected(
+                "lunar eclipse view: " +
+                result.error());
+        }
+        if (const auto result = append_contact(
+                "P4", contacts->p4_jd_tdb);
+            !result) {
+            return std::unexpected(
+                "lunar eclipse view: " +
+                result.error());
+        }
+        view.contact_events.push_back(
+            std::move(contact_text));
     }
     for (std::size_t index = 0;
          index < view.events.size(); ++index) {
@@ -7425,6 +7500,14 @@ make_western_lunar_eclipse_view_model(
             view.events_text += " · ";
         }
         view.events_text += view.events[index];
+    }
+    for (std::size_t index = 0;
+         index < view.contact_events.size(); ++index) {
+        if (index != 0) {
+            view.contact_events_text += " · ";
+        }
+        view.contact_events_text +=
+            view.contact_events[index];
     }
     return view;
 }
