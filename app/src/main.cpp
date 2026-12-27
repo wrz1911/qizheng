@@ -2367,6 +2367,23 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                               ->declination_positions
                               ->entries_text
                         : std::string{}));
+    add_state("state.declination_aspects", "赤纬相位",
+              store(views.western != nullptr &&
+                            views.western
+                                ->declination_aspects
+                        ? views.western
+                              ->declination_aspects
+                              ->summary
+                        : std::string{}));
+    add_state("state.declination_aspects_list",
+              "赤纬相位列表",
+              store(views.western != nullptr &&
+                            views.western
+                                ->declination_aspects
+                        ? views.western
+                              ->declination_aspects
+                              ->entries_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -4023,6 +4040,19 @@ int main(int argc, char** argv) {
             western_result->declination_positions =
                 std::move(*declination_positions);
         }
+        const auto declination_aspects =
+            qizheng::app::
+                make_western_declination_aspect_view_model(
+                    western_result->chart);
+        if (!declination_aspects) {
+            std::fprintf(
+                stderr,
+                "赤纬相位视图失败: %s\n",
+                declination_aspects.error().c_str());
+        } else {
+            western_result->declination_aspects =
+                std::move(*declination_aspects);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -5039,6 +5069,22 @@ int main(int argc, char** argv) {
                     declination_positions =
                         std::move(
                             *declination_positions);
+            }
+            const auto declination_aspects =
+                qizheng::app::
+                    make_western_declination_aspect_view_model(
+                        next_western_result->chart);
+            if (!declination_aspects) {
+                std::fprintf(
+                    stderr,
+                    "赤纬相位视图失败: %s\n",
+                    declination_aspects
+                        .error().c_str());
+            } else {
+                next_western_result->
+                    declination_aspects =
+                        std::move(
+                            *declination_aspects);
             }
             const auto fixed_stars =
                 qizheng::app::

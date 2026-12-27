@@ -581,6 +581,18 @@ struct WesternDeclinationPositionViewModel {
     std::string entries_text;
 };
 
+/// 应用赤纬平行/反平行语义视图。
+///
+/// `summary` 含条数与容许度，如 `赤纬相位 7 条 · 容许 1.200°`；`entries`
+/// 按领域顺序保存每条 `太阳 与 水星 平行 赤纬 -19.918°/-18.872° 容许
+/// 1.046°`（第一/第二锚点、`平行`/`反平行`、第一与第二锚点赤纬、圆周
+/// 偏差，均三位小数）；`entries_text` 以 ` · ` 连接，无条目时为空。
+struct WesternDeclinationAspectViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -1062,6 +1074,9 @@ struct WesternViewModel {
     /// 赤纬位置语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternDeclinationPositionViewModel>
         declination_positions;
+    /// 赤纬平行/反平行语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternDeclinationAspectViewModel>
+        declination_aspects;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -1704,6 +1719,21 @@ make_western_antiscion_contact_view_model(
                              std::string>
 make_western_declination_position_view_model(
     const western::Chart& chart);
+
+/// 由已建本命盘构建赤纬平行/反平行语义视图。
+///
+/// 以 `options`（默认 `DeclinationAspectOptions{}`：容许度 1.2°）调用
+/// `declination_aspects(chart, options)`，生成第一/第二锚点、
+/// `平行`/`反平行`、两侧赤纬与偏差文本；`summary` 为
+/// `赤纬相位 N 条 · 容许 X.XXX°`；计算失败时返回带
+/// `declination aspect view` 上下文的错误。不依赖星历 provider、不修改
+/// `Chart`、不改变界面视觉或既有视图字段；不含赤纬位置、宫头赤纬、
+/// 宫头赤纬相位或页面。
+[[nodiscard]] std::expected<WesternDeclinationAspectViewModel,
+                             std::string>
+make_western_declination_aspect_view_model(
+    const western::Chart& chart,
+    const western::DeclinationAspectOptions& options = {});
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///

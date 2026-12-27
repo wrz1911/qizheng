@@ -327,6 +327,8 @@ host 的 grant 提供：
 | `state.antiscion_contacts_list` | 映点直接接触条目（`锚点 与 锚点 映点/对映点 接触 反射 N.NNN° 容许 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.declination_positions` | 赤纬位置摘要（`赤纬位置 N 点`）；视图不可用时为空 |
 | `state.declination_positions_list` | 赤纬位置条目（`锚点 黄经 N.NNN° 黄纬 N.NNN° 赤纬 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.declination_aspects` | 赤纬平行/反平行摘要（`赤纬相位 N 条 · 容许 X.XXX°`）；视图不可用时为空 |
+| `state.declination_aspects_list` | 赤纬平行/反平行条目（`锚点 与 锚点 平行/反平行 赤纬 N.NNN°/N.NNN° 容许 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.planetary_hours` | 太阳出没与行星时摘要（地点、日出/日落/下一次日出/上中天 UT1、星期与日主、当前行星时）；视图不可用时为空 |
 | `state.planetary_hours_list` | 24 行星时（`第01时 昼 木星 …–… UT1`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.lunar_phases` | 月相时刻摘要（`窗口 UT1 起–止 UT1 · N 条月相时刻`）；视图不可用时为空 |
@@ -797,6 +799,15 @@ options)`，生成七古典行星（日、月、水、金、火、木、土）�
 `state.declination_positions_list` 为 12 条条目（首条 `太阳 黄经
 238.922° 黄纬 -0.000° 赤纬 -19.918°`）。只读；本命视图缺失或计算
 失败时为空；不改变页面、盘种或视觉。
+
+`state.declination_aspects` 对应应用赤纬平行/反平行语义视图：以默认
+`DeclinationAspectOptions{}`（容许度 1.2°）调用
+`declination_aspects(chart, options)`，经 `chart_point_name`、
+`declination_aspect_kind_name` 生成第一/第二锚点、`平行`/`反平行`、
+两侧赤纬与偏差文本。摘要如 `赤纬相位 7 条 · 容许 1.200°`；
+`state.declination_aspects_list` 为 7 条条目（首条 `太阳 与 水星 平行
+赤纬 -19.918°/-18.872° 容许 1.046°`）。只读；本命视图缺失或计算失败
+时为空；不改变页面、盘种或视觉。
 
 `state.planetary_hours` 对应应用太阳出没与 24 行星时语义视图：以默认
 `SolarTimesOptions`（日出/日落高度 -0.8333°）调用 `solar_day_times`，

@@ -6253,6 +6253,91 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::declination_aspects(
+                chart);
+        const auto view =
+            qizheng::app::
+                make_western_declination_aspect_view_model(
+                    chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        if (!set || !view) {
+            std::fprintf(
+                stderr, "declination aspect view: %s\n",
+                !view ? view.error().c_str()
+                      : set.error().c_str());
+            ++failures;
+        } else {
+            std::vector<std::string> expected;
+            for (const auto& item : set->aspects) {
+                std::string text{
+                    qizheng::western::chart_point_name(
+                        item.first)};
+                text += " 与 ";
+                text += qizheng::western::chart_point_name(
+                    item.second);
+                text += ' ';
+                text +=
+                    qizheng::western::
+                        declination_aspect_kind_name(
+                            item.kind);
+                text += " 赤纬 " +
+                        fixed3(
+                            item.first_declination_deg) +
+                        "°/" +
+                        fixed3(
+                            item.second_declination_deg) +
+                        "° 容许 " +
+                        fixed3(item.orb_deg) + "°";
+                expected.push_back(std::move(text));
+            }
+            if (view->entries != expected) {
+                std::puts(
+                    "declination aspect entries mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->entries_text != expected_text) {
+                std::puts(
+                    "declination aspect join mismatch");
+                ++failures;
+            }
+            if (view->summary !=
+                "赤纬相位 " +
+                    std::to_string(expected.size()) +
+                    " 条 · 容许 " +
+                    fixed3(set->allowed_orb_deg) +
+                    "°") {
+                std::puts(
+                    "declination aspect summary mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::DeclinationAspectOptions
+            bad_options;
+        bad_options.orb_deg = -1.0;
+        if (qizheng::app::
+                make_western_declination_aspect_view_model(
+                    chart, bad_options)) {
+            std::puts(
+                "declination aspect view accepted invalid orb");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

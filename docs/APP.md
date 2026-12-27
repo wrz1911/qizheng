@@ -2055,6 +2055,16 @@ options)`，生成目标、`夹宫`/`围合`、前后夹持星与各自角距文
 写入 `WesternViewModel::declination_positions`，只供只读 LAP 语义状态
 与测试使用，不改变页面、盘种或布局；不含赤纬平行/反平行、宫头赤纬、
 宫头赤纬相位、映点位置/接触/相位或页面；
+`make_western_declination_aspect_view_model` 以默认
+`DeclinationAspectOptions{}`（容许度 1.2°）调用
+`declination_aspects(chart, options)`，经 `chart_point_name`、
+`declination_aspect_kind_name` 生成第一/第二锚点、`平行`/`反平行`、
+两侧赤纬与偏差文本；`summary` 如 `赤纬相位 7 条 · 容许 1.200°`，
+`entries` 如 `太阳 与 水星 平行 赤纬 -19.918°/-18.872° 容许 1.046°`，
+`entries_text` 以 ` · ` 连接；主程序在本命视图初始构建与每次重建后
+写入 `WesternViewModel::declination_aspects`，只供只读 LAP 语义状态
+与测试使用，不改变页面、盘种或布局；不含赤纬位置、宫头赤纬、宫头
+赤纬相位、映点或页面；
 `make_western_planetary_hours_view_model` 以默认 `SolarTimesOptions`
 （日出/日落高度 -0.8333°）先调用 `solar_day_times`，并按日出时刻的
 UT1 民用日期确定星期（未接入时区/DST），再调用
@@ -2578,6 +2588,12 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   `state.declination_positions`（`赤纬位置 12 点`，首条 `太阳 黄经
   238.922° 黄纬 -0.000° 赤纬 -19.918°`）与
   `state.declination_positions_list`（12 条）；
+- 同一测试以本命盘独立调用 `declination_aspects` 核对赤纬相位视图：
+  `summary`（条数与容许度）、逐条第一/第二锚点/平行或反平行/两侧赤纬/
+  偏差与 `entries_text`；负 `orb_deg` 返回错误；真实 LAP 读取
+  `state.declination_aspects`（`赤纬相位 7 条 · 容许 1.200°`，首条 `太阳
+  与 水星 平行 赤纬 -19.918°/-18.872° 容许 1.046°`）与
+  `state.declination_aspects_list`（7 条）；
 - 同一测试以桩 provider 核对太阳出没与 24 行星时视图：独立调用
   `solar_day_times` 与 `planetary_hours`（星期取日出 UT1 日期）核对
   `summary`、24 条逐条文本与 `hours_text`；极区纬度 90° 返回错误；真实
