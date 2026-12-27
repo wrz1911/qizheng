@@ -678,6 +678,18 @@ ctest --test-dir build-app --output-on-failure
   加重、交点/固定恒星合相与其他 Lilly 项，不是完整 Lilly 总分；桩与
   真实 DE440s 测试；见
   [ADR-0225](docs/adr/0225-western-dignity-totals.md)；
+- 已实现西洋宫神星扩展：新增 `DegreeAlmuten`、`HouseAlmutenSet`、
+  `almuten_of_degree`、`midheaven_almuten` 与 `house_almutens`；按与
+  `dignity_scores` 相同的必然尊贵权重对任意归一化黄经评分并返回七古典
+  行星分数与并列最高者（按枚举顺序）；昼夜沿用太阳几何高度判定；
+  `midheaven_almuten` 取 `Chart::angles.midheaven_deg`，
+  `house_almutens` 对 `Chart::houses.cusp_longitudes_deg[0..11]` 逐一
+  调用 `almuten_of_degree`；需要太阳黄经/黄纬、地球定向、真黄赤交角
+  与地点有效，宫头须全部有限；不要求其他行星、宫头（前两个函数）、
+  角度、速度或相位；不调用星历、不修改 `Chart`、盘种、界面或 LAP；
+  不含日主/时主/宫位加权、宫神星加重、偶然尊贵或互容加分，不改变
+  `almuten_figuris` 五处结果；桩与真实 DE440s 测试；见
+  [ADR-0226](docs/adr/0226-western-degree-and-house-almutens.md)；
 - 已实现西洋主限（十曜至四角点）领域：新增 `PrimaryDirectionTarget`、
   `primary_direction_target_name`、`PrimaryDirectionOptions`、
   `PrimaryDirection`、`PrimaryDirectionSet` 与 `primary_directions`；
@@ -1341,7 +1353,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、太阳附近状态、月空亡、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、尊贵合计（必然/互容/偶然）、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa（领域层）、主限十曜至四角点（领域层）
+  古典尊贵、特殊度数、太阳附近状态、月空亡、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa（领域层）、主限十曜至四角点（领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1469,7 +1481,9 @@ ctest --test-dir build-app --output-on-failure
   火、木、土）；偶然尊贵基础评分另有独立领域 API（ADR-0223：宫位、
   顺逆、快慢、太阳距离、月盈亏与东出/西入极性），并由 ADR-0224 追加
   吉/凶星部分相成相与火土夹宫；尊贵合计另有独立领域 API（ADR-0225：
-  必然评分 + 同类型庙/旺互容 + 偶然评分）；尚未接入 `Chart`、相位、
+  必然评分 + 同类型庙/旺互容 + 偶然评分）；任意度数、中天与十二宫
+  宫头宫神星另有独立领域 API（ADR-0226：复用同一必然尊贵权重，昼夜
+  沿用太阳高度）；尚未接入 `Chart`、相位、
   盘面或 LAP；其他围攻口径、偶然尊贵其余项（交点、固定恒星、光线围攻、
   宫位/日主/时主等）、Lilly 容许度月空亡变体等尚未实现；特殊度数
   另见 ADR-0190；光线围攻见 ADR-0191；
@@ -1583,6 +1597,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋任意度数、中天与宫头宫神星（2026-12-27，已实现）**：
+  Lilly 定义“某宫宫神星是宫头度数上尊贵最多者”，原有五处
+  `almuten_figuris` 不含任意黄经、中天或十二宫宫头。新增
+  `almuten_of_degree`、`midheaven_almuten`、`house_almutens` 与
+  `DegreeAlmuten`、`HouseAlmutenSet`，复用 `score_degree` 的必然
+  尊贵权重，并列者按枚举顺序全部返回；中天取
+  `Chart::angles.midheaven_deg`，宫头取
+  `Chart::houses.cusp_longitudes_deg[0..11]`；昼夜沿用太阳几何高度；
+  不要求七曜完整、宫头有序或速度/相位；不包含日主/时主/宫位加权
+  （公开 Moira 标准中的日主 +7/时主 +6 标注无法追溯来源）、宫神星
+  加重或偶然尊贵，不改变五处 `almuten_figuris`。桩与真实 DE440s
+  测试。三套构建零警告、CTest（18/18、19/19、19/19）与应用 LAP 启动/
+  输入面板冒烟通过；此前 29 条临时 LAP 脚本在重启后已被清理，本轮未
+  逐条重跑；本轮未修改应用界面；本地 Markdown 链接无缺失，应用界面与
+  截图未改动。
 - **西洋尊贵合计（必然、互容与偶然）（2026-12-27，已实现）**：
   必然评分与偶然评分此前是分开的 API，互容分值未并入任何合计。公开
   Lilly 表与 Moira 标准：互容双方按同类型计分——庙互容每个方向 +5、
@@ -5821,4 +5850,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0223](docs/adr/0223-western-accidental-dignities.md)
 - [ADR-0224](docs/adr/0224-western-accidental-aspects-besieging.md)
 - [ADR-0225](docs/adr/0225-western-dignity-totals.md)
+- [ADR-0226](docs/adr/0226-western-degree-and-house-almutens.md)
 - [NOTICE.md](NOTICE.md)

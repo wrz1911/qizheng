@@ -1158,6 +1158,26 @@ Astrology》的“Two necessary tables of the signs”求三类古典特殊度�
   结果不是完整 Lilly 尊贵总分。见
   [ADR-0225](adr/0225-western-dignity-totals.md)。
 
+### 任意度数、中天与宫头宫神星（Degree and House Almutens）
+
+`western::almuten_of_degree(chart, longitude_deg, options)` 求任意黄经处
+的宫神星：
+
+- 按 `DignityOptions` 的必然尊贵权重对归一化黄经评分，权重与
+  `dignity_scores` 相同；昼夜沿用太阳几何高度判定；`DegreeAlmuten`
+  保存归一化黄经、`day_chart`、`ZodiacPosition`、七古典行星分数与
+  `almutens`（并列最高者，按 `ClassicalRuler` 枚举顺序）；
+- 需要太阳黄经/黄纬有限、地球定向与真黄赤交角有效、地点有效；不要求
+  其他行星、宫头、角度、速度或相位，不调用星历、不修改 `Chart`；
+- `midheaven_almuten(chart, options)` 使用 `Chart::angles.midheaven_deg`；
+  `house_almutens(chart, options)` 对
+  `Chart::houses.cusp_longitudes_deg[0..11]` 逐一调用
+  `almuten_of_degree` 并返回 `HouseAlmutenSet`，任一宫头非有限即返回
+  错误；第 10 宫宫头不必等于中天（整宫制等）；
+- 不包含日主/时主/宫位加权、宫神星加重、偶然尊贵或互容加分，不改变
+  `almuten_figuris` 的太阳、月亮、上升、福点与朔望五处结果。见
+  [ADR-0226](adr/0226-western-degree-and-house-almutens.md)。
+
 ### 映点与赤纬（Antiscia and Declination）
 
 `ChartPoint` 是已有 `MidpointAnchor` 的别名，包含十曜、上升与中天共
@@ -2981,6 +3001,14 @@ const qizheng::western::Chart marks_a =
     provider 失败与无朔望；
   - 真实 DE440s 用 `classical_dignities` 标志重算评分，核对宫神星五处、
     每处赢家、合计与总分赢家，并复算朔望太阳/月亮黄经与合冲夹角。
+- 任意度数、中天与宫头宫神星（ADR-0226）：
+  - 桩盘核对白羊 0° 昼/夜分数与赢家、21° 太阳与火星并列、黄经归一化、
+    GAST 翻转昼夜、与 `dignity_scores` 及自定义选项一致，验证修改其他
+    行星/宫头/角度/缓存宫位不影响结果；
+  - 核对十二宫宫头与 `almuten_of_degree` 逐一一致、中天取
+    `angles.midheaven_deg`、缺太阳/非有限输入/非法地点/非法选项等错误；
+  - 真实 DE440s 核对七曜黄经处分数与 `dignity_scores`、中天宫神星、
+    十二宫宫头与并列顺序。
 - 映点与赤纬（ADR-0164）：
   - 桩盘核对 12 个锚点名称、映点/对映点纯公式与对合关系、非有限输入，
     以及映点位置、源/反射星座与等宫宫头落宫；
@@ -3357,9 +3385,11 @@ const qizheng::western::Chart marks_a =
   七曜黄经与速度；尚未接入盘面或 LAP；不包含身体夹宫、吉星围合、
   Porphyry/al-Biruni 口径、六合/拱相、历史/未来搜索或解释文本；
 - 尊贵评分与宫神星已有独立领域 API（ADR-0167）：Lilly 评分、出生前
-  朔望搜索与太阳/月亮/上升/福点/朔望五处宫神星；尚未接入 `Chart`、
-  现有相位表、盘面或 LAP；不包含偶然尊贵、宫位/日主/时主、中天宫神星、
-  特殊度或宫神星加重规则；
+  朔望搜索与太阳/月亮/上升/福点/朔望五处宫神星；任意黄经、中天与
+  十二宫宫头的宫神星另有独立 API（ADR-0226：`almuten_of_degree`、
+  `midheaven_almuten`、`house_almutens`，复用同一必然尊贵权重）；尚未
+  接入 `Chart`、现有相位表、盘面或 LAP；不包含偶然尊贵、宫位/日主/
+  时主、特殊度或宫神星加重规则；
 - 接纳已有独立领域 API（ADR-0166）：七古典行星之间按五类尊贵的有向
   接纳与互惠接纳，默认不要求相位，可显式开启并接受 `AspectOrbs`；
   尚未接入 `Chart`、现有相位表、盘面或 LAP；不包含外行星/交点/上升/

@@ -5060,6 +5060,133 @@ dignity_scores(const Chart& chart,
     return result;
 }
 
+namespace {
+
+[[nodiscard]] DegreeAlmuten make_degree_almuten(
+    double normalized_longitude, bool day_chart,
+    const DegreeDignityProfile& profile) noexcept {
+    DegreeAlmuten result;
+    result.longitude_deg = normalized_longitude;
+    result.day_chart = day_chart;
+    result.zodiac = profile.zodiac;
+    result.scores = profile.scores;
+    int best = profile.scores[0];
+    for (const int score : profile.scores) {
+        if (score > best) {
+            best = score;
+        }
+    }
+    for (std::size_t index = 0;
+         index < profile.scores.size(); ++index) {
+        if (profile.scores[index] == best) {
+            result.almutens.push_back(
+                static_cast<ClassicalRuler>(index));
+        }
+    }
+    return result;
+}
+
+}  // namespace
+
+std::expected<DegreeAlmuten, std::string>
+almuten_of_degree(const Chart& chart,
+                  double longitude_deg,
+                  const DignityOptions& options) {
+    if (const auto valid =
+            validate_dignity_options(options);
+        !valid) {
+        return std::unexpected(valid.error());
+    }
+    if (!std::isfinite(longitude_deg)) {
+        return std::unexpected(
+            "almuten of degree requires a finite longitude");
+    }
+    const BodyPosition* sun =
+        find_chart_body(chart, Body::Sun);
+    if (sun == nullptr) {
+        return std::unexpected(
+            "almuten of degree requires a Sun position");
+    }
+    if (!std::isfinite(sun->ecliptic.longitude_deg) ||
+        !std::isfinite(sun->ecliptic.latitude_deg)) {
+        return std::unexpected(
+            "almuten of degree requires finite Sun "
+            "coordinates");
+    }
+    if (!std::isfinite(chart.orientation.gast_deg) ||
+        !std::isfinite(
+            chart.orientation.true_obliquity_deg) ||
+        !valid_obliquity(
+            chart.orientation.true_obliquity_deg)) {
+        return std::unexpected(
+            "almuten of degree requires finite Earth "
+            "orientation and obliquity in (0, 90) degrees");
+    }
+    if (!std::isfinite(
+            chart.request.location.longitude_deg) ||
+        !valid_latitude(
+            chart.request.location.latitude_deg)) {
+        return std::unexpected(
+            "almuten of degree requires a valid geographic "
+            "location");
+    }
+    const bool day_chart =
+        sun_above_horizon(chart, *sun);
+    const double normalized =
+        normalize_degrees(longitude_deg);
+    const auto profile =
+        score_degree(normalized, day_chart, options);
+    if (!profile) {
+        return std::unexpected(profile.error());
+    }
+    return make_degree_almuten(
+        normalized, day_chart, *profile);
+}
+
+std::expected<DegreeAlmuten, std::string>
+midheaven_almuten(const Chart& chart,
+                  const DignityOptions& options) {
+    if (!std::isfinite(chart.angles.midheaven_deg)) {
+        return std::unexpected(
+            "midheaven almuten requires a finite "
+            "midheaven longitude");
+    }
+    auto result = almuten_of_degree(
+        chart, chart.angles.midheaven_deg, options);
+    if (!result) {
+        return std::unexpected(
+            "midheaven almuten: " + result.error());
+    }
+    return result;
+}
+
+std::expected<HouseAlmutenSet, std::string>
+house_almutens(const Chart& chart,
+               const DignityOptions& options) {
+    HouseAlmutenSet result;
+    result.options = options;
+    for (std::size_t index = 0;
+         index < result.houses.size(); ++index) {
+        const double cusp =
+            chart.houses.cusp_longitudes_deg[index];
+        if (!std::isfinite(cusp)) {
+            return std::unexpected(
+                "house almutens require finite house cusps");
+        }
+        auto almuten = almuten_of_degree(
+            chart, cusp, options);
+        if (!almuten) {
+            return std::unexpected(
+                "house almutens: " + almuten.error());
+        }
+        result.houses[index] = *almuten;
+        if (index == 0) {
+            result.day_chart = almuten->day_chart;
+        }
+    }
+    return result;
+}
+
 std::expected<AlmutenFigurisSet, std::string>
 almuten_figuris(const EphemerisProvider& provider,
                 const Chart& chart,

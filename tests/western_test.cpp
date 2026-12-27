@@ -20479,6 +20479,376 @@ int main() {
                 }()));
     }
 
+    {
+        using qizheng::Body;
+        using qizheng::GeoLocation;
+        using qizheng::western::Angles;
+        using qizheng::western::Chart;
+        using qizheng::western::ChartRequest;
+        using qizheng::western::ClassicalRuler;
+        using qizheng::western::DignityOptions;
+        using qizheng::western::HouseCusps;
+        using qizheng::western::TriplicitySystem;
+        using qizheng::western::ZodiacSign;
+        const auto check =
+            [&failures](bool condition,
+                        const char* message) {
+                if (!condition) {
+                    std::fprintf(stderr, "%s\n", message);
+                    ++failures;
+                }
+            };
+        const auto make_houses = []() {
+            HouseCusps houses;
+            for (std::size_t index = 0;
+                 index < qizheng::western::kHouseCount;
+                 ++index) {
+                houses.cusp_longitudes_deg[index] =
+                    30.0 *
+                    static_cast<double>(index);
+            }
+            return houses;
+        };
+        const auto make_chart =
+            [&](double sun_longitude, double gast) {
+                const ChartRequest request{
+                    2451545.0, 2451545.0, 2451545.0,
+                    GeoLocation{0.0, 0.0}};
+                Chart chart{
+                    request,
+                    qizheng::EarthOrientation{
+                        0.0, gast, 23.4392911},
+                    Angles{0.0, 90.0},
+                    make_houses(),
+                    {},
+                    {}};
+                for (std::size_t index = 0;
+                     index <
+                     qizheng::western::kBodyCount;
+                     ++index) {
+                    chart.bodies[index].body =
+                        qizheng::western::kBodyOrder[index];
+                    chart.bodies[index]
+                        .ecliptic.longitude_deg = 0.0;
+                    chart.bodies[index].ecliptic
+                        .latitude_deg = 0.0;
+                    chart.bodies[index]
+                        .longitude_speed_deg_per_day =
+                        1.0;
+                }
+                chart.bodies[0]
+                    .ecliptic.longitude_deg =
+                    sun_longitude;
+                return chart;
+            };
+        const Chart day_chart =
+            make_chart(0.0, 0.0);
+        const Chart night_chart =
+            make_chart(180.0, 0.0);
+        const auto day =
+            qizheng::western::almuten_of_degree(
+                day_chart, 0.0);
+        const auto night =
+            qizheng::western::almuten_of_degree(
+                night_chart, 0.0);
+        constexpr std::array<int, 7> kDayScores = {
+            7, -5, -5, -5, 6, 2, -4};
+        constexpr std::array<int, 7> kNightScores = {
+            4, -5, -5, -5, 6, 5, -4};
+        if (!day || !night) {
+            std::fprintf(stderr,
+                         "almuten of degree inputs failed\n");
+            ++failures;
+        } else {
+            check(day->day_chart &&
+                      !night->day_chart &&
+                      day->longitude_deg == 0.0 &&
+                      night->longitude_deg == 0.0 &&
+                      day->zodiac.sign ==
+                          ZodiacSign::Aries &&
+                      near_abs(
+                          day->zodiac.degree_in_sign,
+                          0.0, 1e-12),
+                  "almuten of degree header mismatch");
+            for (std::size_t index = 0;
+                 index < 7; ++index) {
+                check(day->scores[index] ==
+                              kDayScores[index] &&
+                          night->scores[index] ==
+                              kNightScores[index],
+                      "almuten of degree scores mismatch");
+            }
+            check(day->almutens.size() == 1 &&
+                      day->almutens[0] ==
+                          ClassicalRuler::Sun &&
+                      night->almutens.size() == 1 &&
+                      night->almutens[0] ==
+                          ClassicalRuler::Mars,
+                  "almuten of degree winner mismatch");
+        }
+        const auto tie =
+            qizheng::western::almuten_of_degree(
+                day_chart, 21.0);
+        check(tie && tie->almutens.size() == 2 &&
+                  tie->almutens[0] ==
+                      ClassicalRuler::Sun &&
+                  tie->almutens[1] ==
+                      ClassicalRuler::Mars &&
+                  tie->scores[0] == 7 &&
+                  tie->scores[4] == 7,
+              "almuten of degree tie mismatch");
+        const auto wrapped =
+            qizheng::western::almuten_of_degree(
+                day_chart, 360.0);
+        const auto negative =
+            qizheng::western::almuten_of_degree(
+                day_chart, -30.0);
+        const auto positive =
+            qizheng::western::almuten_of_degree(
+                day_chart, 330.0);
+        check(day && wrapped && negative && positive &&
+                  wrapped->longitude_deg == 0.0 &&
+                  near_abs(negative->longitude_deg,
+                           330.0, 1e-12) &&
+                  near_abs(positive->longitude_deg,
+                           330.0, 1e-12) &&
+                  wrapped->scores == day->scores &&
+                  negative->scores == positive->scores,
+              "almuten of degree normalization mismatch");
+        const auto gast_night =
+            qizheng::western::almuten_of_degree(
+                make_chart(0.0, 180.0), 0.0);
+        check(gast_night &&
+                  !gast_night->day_chart &&
+                  gast_night->scores[0] == 4,
+              "almuten of degree GAST mismatch");
+        const auto day_scores =
+            qizheng::western::dignity_scores(day_chart);
+        if (day && day_scores) {
+            for (std::size_t index = 0;
+                 index < 7; ++index) {
+                check(day->scores[index] ==
+                          day_scores->bodies[index].score,
+                      "almuten of degree vs dignity scores "
+                      "mismatch");
+            }
+        } else {
+            std::puts(
+                "almuten of degree dignity cross-check failed");
+            ++failures;
+        }
+        DignityOptions custom;
+        custom.term_system =
+            qizheng::western::TermSystem::Ptolemaic;
+        const auto custom_almuten =
+            qizheng::western::almuten_of_degree(
+                day_chart, 0.0, custom);
+        const auto custom_scores =
+            qizheng::western::dignity_scores(
+                day_chart, custom);
+        if (custom_almuten && custom_scores) {
+            for (std::size_t index = 0;
+                 index < 7; ++index) {
+                check(custom_almuten->scores[index] ==
+                          custom_scores->bodies[index].score,
+                      "almuten of degree custom options "
+                      "mismatch");
+            }
+        } else {
+            std::puts(
+                "almuten of degree custom options failed");
+            ++failures;
+        }
+        auto ignored = day_chart;
+        ignored.bodies[1].ecliptic.longitude_deg =
+            std::nan("");
+        ignored.bodies[2].ecliptic.longitude_deg =
+            std::nan("");
+        ignored.bodies[2]
+            .longitude_speed_deg_per_day =
+            std::nan("");
+        ignored.houses = HouseCusps{};
+        ignored.angles =
+            Angles{123.0, std::nan("")};
+        ignored.bodies[0].house = 5;
+        const auto ignored_result =
+            qizheng::western::almuten_of_degree(
+                ignored, 0.0);
+        check(ignored_result && day &&
+                  ignored_result->scores ==
+                      day->scores &&
+                  ignored_result->almutens ==
+                      day->almutens,
+              "almuten of degree should ignore other "
+              "bodies/houses/angles/speeds");
+
+        const auto houses =
+            qizheng::western::house_almutens(
+                day_chart);
+        if (!houses) {
+            std::fprintf(stderr,
+                         "house almutens: %s\n",
+                         houses.error().c_str());
+            ++failures;
+        } else {
+            check(houses->day_chart,
+                  "house almutens day chart mismatch");
+            for (std::size_t index = 0;
+                 index < 12; ++index) {
+                const auto direct =
+                    qizheng::western::almuten_of_degree(
+                        day_chart,
+                        30.0 *
+                            static_cast<double>(
+                                index));
+                check(direct &&
+                          near_abs(
+                              houses->houses[index]
+                                  .longitude_deg,
+                              30.0 *
+                                  static_cast<double>(
+                                      index),
+                              1e-12) &&
+                          direct->scores ==
+                              houses->houses[index]
+                                  .scores &&
+                          direct->almutens ==
+                              houses->houses[index]
+                                  .almutens,
+                      "house almutens mismatch");
+            }
+        }
+        const auto mc =
+            qizheng::western::midheaven_almuten(
+                day_chart);
+        const auto mc_direct =
+            qizheng::western::almuten_of_degree(
+                day_chart, 90.0);
+        check(mc && mc_direct &&
+                  near_abs(mc->longitude_deg,
+                           90.0, 1e-12) &&
+                  mc->scores == mc_direct->scores &&
+                  mc->almutens == mc_direct->almutens,
+              "midheaven almuten mismatch");
+        auto distinct = day_chart;
+        distinct.houses.cusp_longitudes_deg[9] =
+            30.0;
+        const auto distinct_mc =
+            qizheng::western::midheaven_almuten(
+                distinct);
+        const auto distinct_houses =
+            qizheng::western::house_almutens(
+                distinct);
+        check(distinct_mc && distinct_houses &&
+                  near_abs(
+                      distinct_houses->houses[9]
+                          .longitude_deg,
+                      30.0, 1e-12) &&
+                  near_abs(distinct_mc->longitude_deg,
+                           90.0, 1e-12),
+              "midheaven vs tenth cusp mismatch");
+
+        failures += expect_error(
+            "almuten of degree non-finite longitude",
+            qizheng::western::almuten_of_degree(
+                day_chart, std::nan("")));
+        failures += expect_error(
+            "almuten of degree missing Sun",
+            qizheng::western::almuten_of_degree(
+                [&] {
+                    auto bad = day_chart;
+                    bad.bodies[0].body = Body::Moon;
+                    return bad;
+                }(),
+                0.0));
+        failures += expect_error(
+            "almuten of degree non-finite Sun longitude",
+            qizheng::western::almuten_of_degree(
+                [&] {
+                    auto bad = day_chart;
+                    bad.bodies[0]
+                        .ecliptic.longitude_deg =
+                        std::nan("");
+                    return bad;
+                }(),
+                0.0));
+        failures += expect_error(
+            "almuten of degree non-finite Sun latitude",
+            qizheng::western::almuten_of_degree(
+                [&] {
+                    auto bad = day_chart;
+                    bad.bodies[0]
+                        .ecliptic.latitude_deg =
+                        std::nan("");
+                    return bad;
+                }(),
+                0.0));
+        failures += expect_error(
+            "almuten of degree non-finite GAST",
+            qizheng::western::almuten_of_degree(
+                [&] {
+                    auto bad = day_chart;
+                    bad.orientation.gast_deg =
+                        std::nan("");
+                    return bad;
+                }(),
+                0.0));
+        failures += expect_error(
+            "almuten of degree invalid obliquity",
+            qizheng::western::almuten_of_degree(
+                [&] {
+                    auto bad = day_chart;
+                    bad.orientation
+                        .true_obliquity_deg = 90.0;
+                    return bad;
+                }(),
+                0.0));
+        failures += expect_error(
+            "almuten of degree invalid location",
+            qizheng::western::almuten_of_degree(
+                [&] {
+                    auto bad = day_chart;
+                    bad.request.location =
+                        GeoLocation{90.0, 0.0};
+                    return bad;
+                }(),
+                0.0));
+        DignityOptions bad_options;
+        bad_options.triplicity_system =
+            static_cast<TriplicitySystem>(99);
+        failures += expect_error(
+            "almuten of degree invalid options",
+            qizheng::western::almuten_of_degree(
+                day_chart, 0.0, bad_options));
+        failures += expect_error(
+            "midheaven almuten non-finite MC",
+            qizheng::western::midheaven_almuten(
+                [&] {
+                    auto bad = day_chart;
+                    bad.angles.midheaven_deg =
+                        std::nan("");
+                    return bad;
+                }()));
+        failures += expect_error(
+            "house almutens non-finite cusp",
+            qizheng::western::house_almutens(
+                [&] {
+                    auto bad = day_chart;
+                    bad.houses
+                        .cusp_longitudes_deg[4] =
+                        std::nan("");
+                    return bad;
+                }()));
+        failures += expect_error(
+            "house almutens missing Sun",
+            qizheng::western::house_almutens(
+                [&] {
+                    auto bad = day_chart;
+                    bad.bodies[0].body = Body::Moon;
+                    return bad;
+                }()));
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

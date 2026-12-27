@@ -114,3 +114,7 @@ William Lilly 在《Christian Astrology》（1659）中给出古典尊贵的计�
   偶然分的合计由 [ADR-0225](0225-western-dignity-totals.md) 的
   `dignity_totals` 提供。`almuten_figuris` 仍只按必然分计算，
   不联动互容或偶然尊贵。
+- 任意黄经、中天与十二宫宫头的宫神星由
+  [ADR-0226](0226-western-degree-and-house-almutens.md) 的
+  `almuten_of_degree`、`midheaven_almuten` 与 `house_almutens` 扩展；
+  复用同一必然尊贵权重，不改变本 ADR 的五处 `almuten_figuris` 结果。

@@ -2193,12 +2193,66 @@ struct AlmutenFigurisSet {
 /// 返回。朔望由 provider 按 `chart.request.jd_tdb` 搜索，评分度数取该
 /// 朔望的月亮黄经；福点按 `part_of_fortune` 的昼夜公式求得。需要
 /// 太阳/月亮位置、上升点、地球定向、地点与有效 provider；不要求宫头。
-/// 本函数不包含偶然尊贵、宫位/日时主星、宫神星中天版本或界主链；不修改
-/// `Chart`、不写入相位表、盘种、界面或 LAP。
+/// 本函数不包含偶然尊贵、宫位/日时主星或界主链；任意度数、中天与宫头
+/// 宫神星另见 `almuten_of_degree`、`midheaven_almuten` 与
+/// `house_almutens`。不修改 `Chart`、不写入相位表、盘种、界面或 LAP。
 [[nodiscard]] std::expected<AlmutenFigurisSet, std::string>
 almuten_figuris(const EphemerisProvider& provider,
                 const Chart& chart,
                 const DignityOptions& options = {});
+
+/// 任意黄经处的宫神星评分。
+///
+/// `scores` 按日、月、水、金、火、木、土顺序给出七古典行星在该黄经
+/// 处的必然尊贵总分（与 `dignity_scores` 同一权重）；`almutens` 为
+/// 分数并列最高者（枚举顺序）；`day_chart` 记录用于三分尊贵的昼夜。
+struct DegreeAlmuten {
+    double longitude_deg = 0.0;
+    bool day_chart = false;
+    ZodiacPosition zodiac{};
+    std::array<int, 7> scores{};
+    std::vector<ClassicalRuler> almutens;
+};
+
+/// 求给定黄经处的宫神星（Almuten of a degree）。
+///
+/// 只按该黄经的必然尊贵权重求七古典行星分数与并列最高者；昼夜沿用
+/// 太阳几何高度判定（大于 0° 为昼），需要太阳黄经/黄纬有限、地球定向
+/// 与真黄赤交角有效、地点有效；不要求其他行星、宫头、角度、速度或
+/// 相位，不调用星历、不修改 `Chart`。不包含偶然尊贵、互容加分、宫位/
+/// 日主/时主加权或宫神星加重。
+[[nodiscard]] std::expected<DegreeAlmuten, std::string>
+almuten_of_degree(const Chart& chart, double longitude_deg,
+                  const DignityOptions& options = {});
+
+/// 求中天（MC）宫神星。
+///
+/// 使用 `Chart::angles.midheaven_deg` 调用 `almuten_of_degree`；需要 MC 有限
+/// 及 `almuten_of_degree` 的输入；不要求宫头或其他行星。按宫头表求出的
+/// 第 10 宫宫头（整宫制等可不同于中天）见 `house_almutens`。
+[[nodiscard]] std::expected<DegreeAlmuten, std::string>
+midheaven_almuten(const Chart& chart,
+                  const DignityOptions& options = {});
+
+/// 十二宫宫头的宫神星集合。
+struct HouseAlmutenSet {
+    bool day_chart = false;
+    DignityOptions options{};
+    /// 按第 1..12 宫头顺序保存；索引 0 为第 1 宫，索引 9 为第 10 宫。
+    std::array<DegreeAlmuten, 12> houses{};
+};
+
+/// 求十二宫宫头的宫神星。
+///
+/// 以 `Chart::houses.cusp_longitudes_deg` 的 12 个宫头分别调用
+/// `almuten_of_degree`；宫头须全部有限；不重新判定落宫、不要求七曜
+/// 完整、不调用星历、不修改 `Chart`。第 10 宫宫头不一定等于中天
+/// （整宫制等），中天宫神星请用 `midheaven_almuten`。不包含宫位/日主/
+/// 时主加权、宫神星加重、偶然尊贵或其他宫神星变体。见
+/// [ADR-0226](../../docs/adr/0226-western-degree-and-house-almutens.md)。
+[[nodiscard]] std::expected<HouseAlmutenSet, std::string>
+house_almutens(const Chart& chart,
+               const DignityOptions& options = {});
 
 /// 黄道释放（Zodiacal Releasing）选项。
 ///

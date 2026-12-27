@@ -3586,6 +3586,163 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::ClassicalRuler;
+                    using qizheng::western::DegreeAlmuten;
+                    constexpr std::array<ClassicalRuler, 7>
+                        kRulers = {
+                            ClassicalRuler::Sun,
+                            ClassicalRuler::Moon,
+                            ClassicalRuler::Mercury,
+                            ClassicalRuler::Venus,
+                            ClassicalRuler::Mars,
+                            ClassicalRuler::Jupiter,
+                            ClassicalRuler::Saturn};
+                    const auto same_degree =
+                        [](const DegreeAlmuten& first,
+                           const DegreeAlmuten& second) {
+                            return first.longitude_deg ==
+                                       second.longitude_deg &&
+                                   first.day_chart ==
+                                       second.day_chart &&
+                                   first.zodiac.sign ==
+                                       second.zodiac.sign &&
+                                   first.zodiac
+                                           .degree_in_sign ==
+                                       second.zodiac
+                                           .degree_in_sign &&
+                                   first.scores ==
+                                       second.scores &&
+                                   first.almutens ==
+                                       second.almutens;
+                        };
+                    const auto essential =
+                        qizheng::western::dignity_scores(
+                            *natal);
+                    bool almutens_ok = essential.has_value();
+                    if (almutens_ok) {
+                        for (std::size_t index = 0;
+                             index < kRulers.size();
+                             ++index) {
+                            const qizheng::western::
+                                BodyPosition* body =
+                                nullptr;
+                            for (const auto& position :
+                                 natal->bodies) {
+                                if (position.body ==
+                                    static_cast<
+                                        qizheng::Body>(
+                                        index)) {
+                                    body = &position;
+                                    break;
+                                }
+                            }
+                            if (body == nullptr) {
+                                almutens_ok = false;
+                                break;
+                            }
+                            const auto degree =
+                                qizheng::western::
+                                    almuten_of_degree(
+                                        *natal,
+                                        body->ecliptic
+                                            .longitude_deg);
+                            if (!degree ||
+                                degree->day_chart !=
+                                    essential->day_chart ||
+                                degree->scores[index] !=
+                                    essential->bodies[index]
+                                        .score) {
+                                almutens_ok = false;
+                                break;
+                            }
+                            int best =
+                                degree->scores[0];
+                            for (const int score :
+                                 degree->scores) {
+                                if (score > best) {
+                                    best = score;
+                                }
+                            }
+                            std::vector<ClassicalRuler>
+                                expected;
+                            for (std::size_t ruler_index =
+                                     0;
+                                 ruler_index <
+                                 degree->scores.size();
+                                 ++ruler_index) {
+                                if (degree->scores
+                                        [ruler_index] ==
+                                    best) {
+                                    expected.push_back(
+                                        static_cast<
+                                            ClassicalRuler>(
+                                            ruler_index));
+                                }
+                            }
+                            if (degree->almutens !=
+                                expected) {
+                                almutens_ok = false;
+                                break;
+                            }
+                        }
+                        const auto mc =
+                            qizheng::western::
+                                midheaven_almuten(*natal);
+                        const auto mc_by_degree =
+                            qizheng::western::
+                                almuten_of_degree(
+                                    *natal,
+                                    natal->angles
+                                        .midheaven_deg);
+                        if (!mc || !mc_by_degree ||
+                            mc->longitude_deg !=
+                                natal->angles
+                                    .midheaven_deg ||
+                            !same_degree(*mc,
+                                         *mc_by_degree)) {
+                            almutens_ok = false;
+                        }
+                    }
+                    if (almutens_ok) {
+                        const auto houses =
+                            qizheng::western::
+                                house_almutens(*natal);
+                        if (!houses ||
+                            houses->day_chart !=
+                                essential->day_chart) {
+                            almutens_ok = false;
+                        } else {
+                            for (std::size_t index = 0;
+                                 index <
+                                 qizheng::western::
+                                     kHouseCount;
+                                 ++index) {
+                                const auto degree =
+                                    qizheng::western::
+                                        almuten_of_degree(
+                                            *natal,
+                                            natal->houses
+                                                .cusp_longitudes_deg
+                                                    [index]);
+                                if (!degree ||
+                                    !same_degree(
+                                        houses
+                                            ->houses[index],
+                                        *degree)) {
+                                    almutens_ok = false;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    if (!almutens_ok) {
+                        std::puts(
+                            "western degree and house "
+                            "almutens mismatch");
+                        ++failures;
+                    }
+                }
+                {
                     const auto primary =
                         qizheng::western::primary_directions(
                             *natal);
