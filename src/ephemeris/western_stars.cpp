@@ -319,6 +319,65 @@ fixed_star_aspects(const EphemerisProvider& provider,
     return result;
 }
 
+std::expected<FixedStarPairAspectSet, std::string>
+fixed_star_pair_aspects(
+    const EphemerisProvider& provider, double jd_tdb,
+    const FixedStarPairAspectOptions& options) {
+    if (const auto valid =
+            aspect_core::validate_aspect_orbs(
+                options.aspect_orbs);
+        !valid) {
+        return std::unexpected(
+            "fixed star pair aspects: " + valid.error());
+    }
+    if (!std::isfinite(jd_tdb)) {
+        return std::unexpected(
+            "fixed star pair aspects: jd_tdb must be "
+            "finite");
+    }
+    std::array<double, kFixedStarCount> longitudes{};
+    for (std::size_t index = 0;
+         index < kFixedStarCount; ++index) {
+        const auto position =
+            fixed_star_position(
+                provider,
+                static_cast<FixedStar>(index),
+                jd_tdb);
+        if (!position) {
+            return std::unexpected(
+                "fixed star pair aspects: " +
+                position.error());
+        }
+        longitudes[index] =
+            position->ecliptic_longitude_deg;
+    }
+    FixedStarPairAspectSet result;
+    result.aspect_orbs = options.aspect_orbs;
+    for (std::size_t first = 0;
+         first < kFixedStarCount; ++first) {
+        for (std::size_t second = first + 1;
+             second < kFixedStarCount; ++second) {
+            const auto match =
+                aspect_core::match_aspect(
+                    longitudes[first],
+                    longitudes[second],
+                    options.aspect_orbs);
+            if (!match) {
+                continue;
+            }
+            result.aspects.push_back(
+                FixedStarPairAspect{
+                    static_cast<FixedStar>(first),
+                    static_cast<FixedStar>(second),
+                    match->kind,
+                    match->exact_angle_deg,
+                    match->separation_deg,
+                    match->orb_deg});
+        }
+    }
+    return result;
+}
+
 std::expected<FixedStarRiseSetResult, std::string>
 fixed_star_rise_set_events(
     const EphemerisProvider& provider, FixedStar star,

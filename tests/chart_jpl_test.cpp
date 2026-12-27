@@ -11293,6 +11293,245 @@ int main() {
     }
 
     {
+        using qizheng::western::AspectKind;
+        using qizheng::western::AspectOrbs;
+        using qizheng::western::FixedStar;
+        using qizheng::western::FixedStarPairAspect;
+        using qizheng::western::FixedStarPairAspectOptions;
+        constexpr std::array<
+            std::pair<AspectKind, double>, 11>
+            kAspectTable = {{
+                {AspectKind::Conjunction, 0.0},
+                {AspectKind::Sextile, 60.0},
+                {AspectKind::Square, 90.0},
+                {AspectKind::Trine, 120.0},
+                {AspectKind::Opposition, 180.0},
+                {AspectKind::SemiSextile, 30.0},
+                {AspectKind::SemiSquare, 45.0},
+                {AspectKind::Quintile, 72.0},
+                {AspectKind::Sesquiquadrate, 135.0},
+                {AspectKind::Biquintile, 144.0},
+                {AspectKind::Quincunx, 150.0},
+            }};
+        const auto orb_for =
+            [](const AspectOrbs& orbs,
+               AspectKind kind) -> std::optional<double> {
+            switch (kind) {
+                case AspectKind::Conjunction:
+                    return orbs.conjunction_deg;
+                case AspectKind::Sextile:
+                    return orbs.sextile_deg;
+                case AspectKind::Square:
+                    return orbs.square_deg;
+                case AspectKind::Trine:
+                    return orbs.trine_deg;
+                case AspectKind::Opposition:
+                    return orbs.opposition_deg;
+                case AspectKind::SemiSextile:
+                    return orbs.semi_sextile_deg;
+                case AspectKind::SemiSquare:
+                    return orbs.semi_square_deg;
+                case AspectKind::Quintile:
+                    return orbs.quintile_deg;
+                case AspectKind::Sesquiquadrate:
+                    return orbs.sesquiquadrate_deg;
+                case AspectKind::Biquintile:
+                    return orbs.biquintile_deg;
+                case AspectKind::Quincunx:
+                    return orbs.quincunx_deg;
+            }
+            return std::nullopt;
+        };
+        std::array<double, qizheng::western::kFixedStarCount>
+            star_longitudes{};
+        bool positions_ok = true;
+        for (std::size_t index = 0;
+             index < star_longitudes.size(); ++index) {
+            const auto position =
+                qizheng::western::fixed_star_position(
+                    *ephemeris,
+                    static_cast<FixedStar>(index), kJd);
+            if (!position) {
+                positions_ok = false;
+                break;
+            }
+            star_longitudes[index] =
+                position->ecliptic_longitude_deg;
+        }
+        const auto expected_pairs =
+            [&](const AspectOrbs& orbs) {
+                std::vector<FixedStarPairAspect> expected;
+                if (!positions_ok) {
+                    return expected;
+                }
+                for (std::size_t first = 0;
+                     first < star_longitudes.size();
+                     ++first) {
+                    for (std::size_t second = first + 1;
+                         second < star_longitudes.size();
+                         ++second) {
+                        const double separation =
+                            std::abs(std::remainder(
+                                star_longitudes[first] -
+                                    star_longitudes[second],
+                                360.0));
+                        std::optional<
+                            FixedStarPairAspect>
+                            best;
+                        for (const auto& [kind, exact] :
+                             kAspectTable) {
+                            const auto limit =
+                                orb_for(orbs, kind);
+                            if (!limit) {
+                                continue;
+                            }
+                            const double orb =
+                                std::abs(separation - exact);
+                            if (orb <= *limit &&
+                                (!best ||
+                                 orb < best->orb_deg)) {
+                                best = FixedStarPairAspect{
+                                    static_cast<FixedStar>(
+                                        first),
+                                    static_cast<FixedStar>(
+                                        second),
+                                    kind,
+                                    exact,
+                                    separation,
+                                    orb};
+                            }
+                        }
+                        if (best) {
+                            expected.push_back(*best);
+                        }
+                    }
+                }
+                return expected;
+            };
+        const auto compare_pairs =
+            [&](const FixedStarPairAspectOptions& options,
+                const char* label) {
+                const auto actual =
+                    qizheng::western::
+                        fixed_star_pair_aspects(
+                            *ephemeris, kJd, options);
+                const auto expected =
+                    expected_pairs(options.aspect_orbs);
+                if (!positions_ok || !actual ||
+                    actual->aspects.size() !=
+                        expected.size()) {
+                    std::fprintf(
+                        stderr,
+                        "fixed star pair aspects %s count mismatch\n",
+                        label);
+                    ++failures;
+                    return;
+                }
+                for (std::size_t index = 0;
+                     index < expected.size(); ++index) {
+                    const auto& got =
+                        actual->aspects[index];
+                    const auto& want =
+                        expected[index];
+                    if (got.first != want.first ||
+                        got.second != want.second ||
+                        got.kind != want.kind ||
+                        !near(got.exact_angle_deg,
+                              want.exact_angle_deg,
+                              1e-12) ||
+                        !near(got.separation_deg,
+                              want.separation_deg,
+                              1e-12) ||
+                        !near(got.orb_deg,
+                              want.orb_deg,
+                              1e-12)) {
+                        std::fprintf(
+                            stderr,
+                            "fixed star pair aspects %s item %zu mismatch\n",
+                            label, index);
+                        ++failures;
+                        return;
+                    }
+                }
+            };
+        compare_pairs(
+            FixedStarPairAspectOptions{}, "default");
+        FixedStarPairAspectOptions custom;
+        custom.aspect_orbs.semi_sextile_deg = 1.0;
+        custom.aspect_orbs.semi_square_deg = 1.0;
+        custom.aspect_orbs.sesquiquadrate_deg = 1.0;
+        compare_pairs(custom, "custom");
+        const auto default_result =
+            qizheng::western::fixed_star_pair_aspects(
+                *ephemeris, kJd);
+        const auto custom_result =
+            qizheng::western::fixed_star_pair_aspects(
+                *ephemeris, kJd, custom);
+        const auto find_pair =
+            [](const auto& result, FixedStar first,
+               FixedStar second)
+            -> const FixedStarPairAspect* {
+            if (!result) {
+                return nullptr;
+            }
+            for (const auto& aspect : result->aspects) {
+                if (aspect.first == first &&
+                    aspect.second == second) {
+                    return &aspect;
+                }
+            }
+            return nullptr;
+        };
+        const auto* regulus_spica =
+            find_pair(default_result, FixedStar::Regulus,
+                      FixedStar::Spica);
+        const auto* regulus_vega =
+            find_pair(custom_result, FixedStar::Regulus,
+                      FixedStar::Vega);
+        const auto* antares_spica =
+            find_pair(custom_result, FixedStar::Antares,
+                      FixedStar::Spica);
+        if (!default_result || !custom_result ||
+            default_result->aspect_orbs
+                .semi_sextile_deg.has_value() ||
+            !custom_result->aspect_orbs
+                 .semi_sextile_deg.has_value() ||
+            !near(*custom_result->aspect_orbs
+                       .semi_sextile_deg,
+                  1.0, 0.0) ||
+            regulus_spica == nullptr ||
+            regulus_spica->kind != AspectKind::Sextile ||
+            !(regulus_spica->orb_deg <= 6.0) ||
+            regulus_vega == nullptr ||
+            regulus_vega->kind !=
+                AspectKind::Sesquiquadrate ||
+            !(regulus_vega->orb_deg <= 1.0) ||
+            antares_spica == nullptr ||
+            antares_spica->kind !=
+                AspectKind::SemiSquare ||
+            !(antares_spica->orb_deg <= 1.0)) {
+            std::puts(
+                "fixed star pair aspects fixture mismatch");
+            ++failures;
+        }
+        FixedStarPairAspectOptions bad_orb;
+        bad_orb.aspect_orbs.semi_square_deg = -1.0;
+        failures += expect_error(
+            "fixed star pair aspects negative orb",
+            qizheng::western::fixed_star_pair_aspects(
+                *ephemeris, kJd, bad_orb));
+        failures += expect_error(
+            "fixed star pair aspects non-finite time",
+            qizheng::western::fixed_star_pair_aspects(
+                *ephemeris, std::nan("")));
+        LinearSunProvider failing_pair_provider;
+        failures += expect_error(
+            "fixed star pair aspects provider failure",
+            qizheng::western::fixed_star_pair_aspects(
+                failing_pair_provider, kJd));
+    }
+
+    {
         using qizheng::western::SecondaryProgressionOptions;
         using qizheng::western::TertiaryProgressionOptions;
         using qizheng::western::TertiaryIIProgressionOptions;

@@ -221,6 +221,44 @@ fixed_star_aspects(const EphemerisProvider& provider,
                    const Chart& chart,
                    const FixedStarAspectOptions& options = {});
 
+/// 固定恒星之间相位选项；默认沿用 `AspectOrbs` 的主相位容许度。
+struct FixedStarPairAspectOptions {
+    AspectOrbs aspect_orbs{};
+};
+
+/// 两颗固定恒星之间的最佳黄经相位；`first < second`（枚举序）。
+struct FixedStarPairAspect {
+    FixedStar first = FixedStar::Sirius;
+    FixedStar second = FixedStar::Spica;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 固定恒星之间相位结果；`aspects` 按 first、再按 second 枚举序排列。
+struct FixedStarPairAspectSet {
+    AspectOrbs aspect_orbs{};
+    std::vector<FixedStarPairAspect> aspects;
+};
+
+/// 求固定恒星两两之间的黄经相位（含合相，默认主相位）。
+///
+/// 在 `jd_tdb` 求全部 60 颗恒星的视黄经，对 `first < second` 的每一对，
+/// 在所有已启用相位中取 `|实际角距 − 精确相位角|` 最小的一条，且不超过
+/// 对应 `AspectOrbs` 容许度；同差按 `AspectKind` 顺序取前者。默认
+/// `AspectOrbs` 的五项主相位始终启用，次相位仅在显式赋非负值时参与。
+/// 只判断恒星之间的黄经相位，不判断黄纬、落宫、恒星与盘点的相位或
+/// 入相/出相；不修改 `Chart`。
+///
+/// 时间非有限、`aspect_orbs` 非法或 provider 失败时返回错误。结果按
+/// first、再按 second 的枚举序排列，每对至多一条。本函数需要
+/// `Qizheng::Ephemeris`，仅链接 `Qizheng::Core` 时不可用。
+[[nodiscard]] std::expected<FixedStarPairAspectSet, std::string>
+fixed_star_pair_aspects(
+    const EphemerisProvider& provider, double jd_tdb,
+    const FixedStarPairAspectOptions& options = {});
+
 /// 固定恒星每日升落与中天的结果。
 struct FixedStarRiseSetResult {
     FixedStar star = FixedStar::Sirius;

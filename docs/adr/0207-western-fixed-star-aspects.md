@@ -6,6 +6,8 @@
   新增内部共享 `src/western_aspect_core.hpp`，主盘与恒星相位共用同一
   相位表/容许度/最佳匹配；保留既有 `fixed_star_contacts`；不修改
   `Chart`、既有相位/接触语义、盘种、应用界面、LAP 或截图
+- 后续扩展：[ADR-0208](0208-western-fixed-star-pair-aspects.md) 增加固定
+  恒星之间黄经相位；共享相位核心继续复用
 - 范围：`include/qizheng/western_stars.hpp`、
   `src/ephemeris/western_stars.cpp`、`src/western.cpp`、
   `src/western_aspect_core.hpp`、`tests/chart_jpl_test.cpp`、

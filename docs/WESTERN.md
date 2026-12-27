@@ -40,7 +40,7 @@
 关系盘再做一次戴维森中点，两方各得一张；尚未接入应用页面。
 古典尊贵、特殊度数、接纳、定位星链、光线传递/收集、夹宫、光线围攻与尊贵评分/
 宫神星等古典参数已有独立领域 API，尚未接入盘面或 LAP；详见下文各节。
-固定恒星目录、视位置、黄经相位、合相接触与每日升落/中天领域 API 已实现（ADR-0192、ADR-0206、ADR-0207，位于
+固定恒星目录、视位置、黄经相位（盘点与恒星之间）、合相接触与每日升落/中天领域 API 已实现（ADR-0192、ADR-0206、ADR-0207、ADR-0208，位于
 `qizheng_ephemeris`，60 颗 BSC5 子集），尚未接入盘面、恒星环或 LAP。
 龙首盘（draconic）与泛音盘（harmonic）领域构建已实现（ADR-0194），
 尚未接入盘面或 LAP。
@@ -911,6 +911,11 @@ Astrology》的“Two necessary tables of the signs”求三类古典特殊度�
   同差按 `AspectKind` 顺序取前者，结果按恒星枚举序、锚点枚举序排列；
   只判断黄经相位，不判断黄纬、落宫、恒星之间相位或入相/出相；与
   `fixed_star_contacts` 并存，后者仍为合相专用入口；
+- `fixed_star_pair_aspects(provider, jd_tdb, options)` 在目标 TDB 一次求
+  全部 60 颗恒星的视黄经，对 `first < second` 的每一对按 `AspectOrbs`
+  求最佳黄经相位（默认主相位，含合相；次相位可显式启用）；结果按
+  `first`、再按 `second` 枚举序排列，每对至多一条；只读恒星视黄经，
+  不需要 `Chart`、宫头、地点或速度；
 - `fixed_star_rise_set_events(provider, star, start_jd_tdb, end_jd_tdb,
   location, options)` 按 `fixed_star_position` 的日期真赤道 RA/Dec 与
   地方视恒星时求高度/时角，返回 `FixedStarRiseSetResult`（star、起止
@@ -919,11 +924,12 @@ Astrology》的“Two necessary tables of the signs”求三类古典特殊度�
   32 天，0.01 天采样、穿越二分 60 次、上下中天补查，事件排序/去重与
   状态语义同 `rise_set_events`；恒星视为无穷远，不计算视差/光行时/
   视半径/引力偏折；只做每日升落/中天，不含偕日升落/偕日合；
-- 不实现更多恒星或完整 BSC5、恒星之间相位、黄纬相位、入相/出相、
-  偕日升落/偕日合、视差/引力偏折/透视加速、恒星环界面、页面或 LAP。
+- 不实现更多恒星或完整 BSC5、恒星黄纬相位、入相/出相、偕日升落/
+  偕日合、视差/引力偏折/透视加速、恒星环界面、页面或 LAP。
   见 [ADR-0192](adr/0192-western-fixed-stars.md)、
   [ADR-0206](adr/0206-western-fixed-star-rise-set.md) 与
-  [ADR-0207](adr/0207-western-fixed-star-aspects.md)。
+  [ADR-0207](adr/0207-western-fixed-star-aspects.md)、
+  [ADR-0208](adr/0208-western-fixed-star-pair-aspects.md)。
 
 ### 龙首盘与泛音盘（Draconic and Harmonic Charts）
 
@@ -1871,6 +1877,10 @@ const auto sirius_events =
 // 固定恒星黄经相位：默认主相位，次相位可显式启用。
 const auto star_aspects =
     *qizheng::western::fixed_star_aspects(provider, chart);
+// 恒星之间相位：默认主相位，每对取最佳启用相位。
+const auto star_pair_aspects =
+    *qizheng::western::fixed_star_pair_aspects(
+        provider, target_jd_tdb);
 
 // 法达：默认含节点、75 年一轮；options 可切换节点位、是否含节点与两轮。
 const auto firdaria = *qizheng::western::firdaria_periods(chart);
@@ -2208,6 +2218,13 @@ const qizheng::western::Chart marks_a =
   - 用独立相位表重算全部 60 恒星 × 12 锚点的最佳相位，逐项比较排序、
     类型、精确角、实际角距与 `orb_deg`；错误路径覆盖负/非有限容忍度、
     非有限星体/上升/中天/本命 TDB 与 provider 失败。
+- 固定恒星之间相位（ADR-0208，位于 `chart_jpl_test`）：
+  - 真实 DE440s 在 `kJd` 对默认与启用半六合/半刑/补八分相两组选项，
+    独立重算全部 60×59/2 对恒星的最佳相位，逐项比较 `first < second`、
+    排序、类型、精确角、实际角距与 `orb_deg`；
+  - 已知星对核对 Regulus–Spica 默认六合、Regulus–Vega 补八分相、
+    Antares–Spica 半刑；错误路径覆盖负次相位容许度、非有限时间与
+    provider 失败。
 - 法达（ADR-0161）：
   - 桩盘以太阳 0°、赤道地点、真黄赤交角与 GAST 0°/180° 区分昼夜，
     核对昼生/夜生主周期顺序、起止年龄与 TDB、七个子周期及其迦勒底
@@ -2734,12 +2751,12 @@ const qizheng::western::Chart marks_a =
 - 映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接接触、
   赤纬位置、平行/反平行；尚未接入 `Chart`、相位、盘面或 LAP；不包含
   宫头映点、对反射点的其他相位、特殊度、恒星赤纬等；
-- 固定恒星已有独立领域 API（ADR-0192、ADR-0206、ADR-0207，位于
-  `qizheng_ephemeris`）：60 颗 BSC5 子集的目录、名称/Bayer 缩写、视位置
-  （自行运动+周年光行差+岁差/章动）、十曜/上升/中天的黄经相位与合相
-  接触、每日升落/中天；尚未接入盘面、恒星环或 LAP；不包含更多恒星、
-  恒星之间相位、黄纬相位、入相/出相、偕日升落/偕日合、视差/引力偏折、
-  透视加速或页面；
+- 固定恒星已有独立领域 API（ADR-0192、ADR-0206、ADR-0207、ADR-0208，
+  位于 `qizheng_ephemeris`）：60 颗 BSC5 子集的目录、名称/Bayer 缩写、
+  视位置（自行运动+周年光行差+岁差/章动）、十曜/上升/中天的黄经相位与
+  合相接触、恒星之间黄经相位、每日升落/中天；尚未接入盘面、恒星环或
+  LAP；不包含更多恒星、黄纬相位、入相/出相、偕日升落/偕日合、视差/
+  引力偏折、透视加速或页面；
 - 龙首盘与泛音盘已有独立领域 API（ADR-0194）：龙首盘按真/平北交点
   整体平移十曜、上升/中天与十二宫头并保留相位/落宫；泛音盘变换
   十曜/上升/中天（谐波 1..360）并重算相位；尚未接入盘面或 LAP；
@@ -2782,7 +2799,7 @@ const qizheng::western::Chart marks_a =
   [NOTICE.md](../NOTICE.md)；本仓库不复制第三方软件的 134 星表、代码或
   资源；恒星每日升落沿用该星表位置与
   [ADR-0174](adr/0174-western-rise-set-transits.md) 的公开升落几何，
-  恒星相位沿用主盘公开相位定义与 `AspectOrbs`；
+  恒星相位与恒星之间相位沿用主盘公开相位定义与 `AspectOrbs`；
 - 龙首盘“从所有热带黄经中减去北交点黄经、整体平移不改变相位与落宫
   编号”的公开说明参考
   [Draconic Chart Calculator](https://reguapp.com/tools/draconic-chart-calculator)

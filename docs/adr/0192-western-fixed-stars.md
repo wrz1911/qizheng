@@ -10,7 +10,8 @@
   应用界面、LAP 或截图
 - 后续扩展：[ADR-0206](0206-western-fixed-star-rise-set.md) 增加固定恒星
   每日升落/上下中天；[ADR-0207](0207-western-fixed-star-aspects.md) 增加
-  固定恒星黄经相位（含合相，保留本 ADR 的合相接触入口）
+  固定恒星黄经相位（含合相，保留本 ADR 的合相接触入口）；
+  [ADR-0208](0208-western-fixed-star-pair-aspects.md) 增加恒星之间黄经相位
 - 范围：新增 `include/qizheng/western_stars.hpp`、
   `src/ephemeris/western_stars.cpp`、`src/fixed_stars.inc`；
   修改 `src/ephemeris/reduction.hpp`/`.cpp`、`CMakeLists.txt`、
