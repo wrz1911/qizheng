@@ -3558,6 +3558,51 @@ struct HouseCuspAntiscionSet {
 [[nodiscard]] std::expected<HouseCuspAntiscionSet, std::string>
 house_cusp_antiscia(const Chart& chart);
 
+/// 映点/对映点相位选项；默认沿用 `AspectOrbs` 的主相位容许度。
+struct AntiscionAspectOptions {
+    AspectOrbs aspect_orbs{};
+};
+
+/// 一条锚点对反射点的相位。
+///
+/// `first` 是其映点/对映点被检查的锚点，`second` 是与之成相的另一锚点
+/// （`first != second`）；`reflected_longitude_deg` 为 `first` 的映点或
+/// 对映点黄经，`aspect` 为所有已启用相位中 `|角距 − 精确相位角|` 最小
+/// 者，`exact_angle_deg`/`separation_deg`/`orb_deg` 分别对应其精确
+/// 相位角、实际角距与偏差。每一 (first, second, kind) 至多返回一条；
+/// 不判断与反射点的直接接触（另由 `antiscion_contacts` 提供）。
+struct AntiscionAspect {
+    ChartPoint first = ChartPoint::Sun;
+    ChartPoint second = ChartPoint::Moon;
+    AntiscionKind kind = AntiscionKind::Antiscion;
+    AspectKind aspect = AspectKind::Conjunction;
+    double reflected_longitude_deg = 0.0;
+    double exact_angle_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 映点/对映点相位结果；`aspects` 按 first、再按 second、再按
+/// `AntiscionKind` 枚举序排列。
+struct AntiscionAspectSet {
+    AspectOrbs aspect_orbs{};
+    std::vector<AntiscionAspect> aspects;
+};
+
+/// 求十曜、上升、中天对彼此映点/对映点的相位。
+///
+/// 对每个有序锚点对 `(first, second)`（`first != second`）、两种
+/// `AntiscionKind`，取 `second` 与 `first` 的映点/对映点之间所有已启用
+/// 相位中 `|角距 − 精确相位角|` 最小且不超过对应 `AspectOrbs` 容许度的
+/// 一条；同差按 `AspectKind` 顺序取前者。`AspectOrbs` 的默认五项主相位
+/// 始终启用，次相位仅在显式赋非负值时参与。只读取十曜与上升/中天黄经，
+/// 不要求宫头；结果不含直接接触（见 `antiscion_contacts`），不判断
+/// 宫头映点相位、宫头或其他相位或入相/出相。选项非法、缺锚点或黄经
+/// 非有限时返回错误。
+[[nodiscard]] std::expected<AntiscionAspectSet, std::string>
+antiscion_aspects(const Chart& chart,
+                  const AntiscionAspectOptions& options = {});
+
 /// 一个通用锚点的赤道赤纬；`longitude_deg` 归一到 [0, 360)。
 struct DeclinationPosition {
     ChartPoint point = ChartPoint::Sun;

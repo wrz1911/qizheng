@@ -9183,6 +9183,64 @@ house_cusp_antiscia(const Chart& chart) {
     return result;
 }
 
+std::expected<AntiscionAspectSet, std::string>
+antiscion_aspects(const Chart& chart,
+                  const AntiscionAspectOptions& options) {
+    if (const auto valid =
+            validate_aspect_orbs(options.aspect_orbs);
+        !valid) {
+        return std::unexpected(
+            "antiscion aspects: " + valid.error());
+    }
+    const auto longitudes = collect_point_longitudes(
+        chart, "antiscion aspects");
+    if (!longitudes) {
+        return std::unexpected(longitudes.error());
+    }
+    AntiscionAspectSet result;
+    result.aspect_orbs = options.aspect_orbs;
+    constexpr std::array<AntiscionKind, 2> kKinds = {
+        AntiscionKind::Antiscion,
+        AntiscionKind::ContraAntiscion,
+    };
+    for (std::size_t first = 0;
+         first < kChartPointCount; ++first) {
+        const double first_longitude =
+            normalize_degrees((*longitudes)[first]);
+        for (std::size_t second = 0;
+             second < kChartPointCount; ++second) {
+            if (second == first) {
+                continue;
+            }
+            const double second_longitude =
+                normalize_degrees((*longitudes)[second]);
+            for (const auto kind : kKinds) {
+                const double reflected =
+                    reflected_longitude_deg(
+                        first_longitude, kind);
+                const auto match = match_aspect(
+                    reflected, second_longitude,
+                    options.aspect_orbs);
+                if (!match) {
+                    continue;
+                }
+                result.aspects.push_back(
+                    AntiscionAspect{
+                        static_cast<ChartPoint>(first),
+                        static_cast<ChartPoint>(second),
+                        kind,
+                        match->kind,
+                        reflected,
+                        match->exact_angle_deg,
+                        match->separation_deg,
+                        match->orb_deg,
+                    });
+            }
+        }
+    }
+    return result;
+}
+
 std::expected<double, std::string>
 declination_deg(double longitude_deg, double latitude_deg,
                 double true_obliquity_deg) {

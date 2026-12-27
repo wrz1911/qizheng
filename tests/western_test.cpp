@@ -11822,6 +11822,244 @@ int main() {
                         kZeroLatitudes, {});
                     return chart;
                 }()));
+
+        constexpr std::array<
+            std::pair<qizheng::western::AspectKind, double>,
+            11>
+            kAntiscionAspectTable = {{
+                {qizheng::western::AspectKind::Conjunction,
+                 0.0},
+                {qizheng::western::AspectKind::Sextile,
+                 60.0},
+                {qizheng::western::AspectKind::Square,
+                 90.0},
+                {qizheng::western::AspectKind::Trine,
+                 120.0},
+                {qizheng::western::AspectKind::Opposition,
+                 180.0},
+                {qizheng::western::AspectKind::SemiSextile,
+                 30.0},
+                {qizheng::western::AspectKind::SemiSquare,
+                 45.0},
+                {qizheng::western::AspectKind::Quintile,
+                 72.0},
+                {qizheng::western::AspectKind::Sesquiquadrate,
+                 135.0},
+                {qizheng::western::AspectKind::Biquintile,
+                 144.0},
+                {qizheng::western::AspectKind::Quincunx,
+                 150.0},
+            }};
+        const auto antiscion_orb_for =
+            [](const qizheng::western::AspectOrbs& orbs,
+               qizheng::western::AspectKind kind)
+            -> std::optional<double> {
+            using qizheng::western::AspectKind;
+            switch (kind) {
+                case AspectKind::Conjunction:
+                    return orbs.conjunction_deg;
+                case AspectKind::Sextile:
+                    return orbs.sextile_deg;
+                case AspectKind::Square:
+                    return orbs.square_deg;
+                case AspectKind::Trine:
+                    return orbs.trine_deg;
+                case AspectKind::Opposition:
+                    return orbs.opposition_deg;
+                case AspectKind::SemiSextile:
+                    return orbs.semi_sextile_deg;
+                case AspectKind::SemiSquare:
+                    return orbs.semi_square_deg;
+                case AspectKind::Quintile:
+                    return orbs.quintile_deg;
+                case AspectKind::Sesquiquadrate:
+                    return orbs.sesquiquadrate_deg;
+                case AspectKind::Biquintile:
+                    return orbs.biquintile_deg;
+                case AspectKind::Quincunx:
+                    return orbs.quincunx_deg;
+            }
+            return std::nullopt;
+        };
+        const auto expected_antiscion_aspects =
+            [&](const qizheng::western::AspectOrbs& orbs) {
+            std::vector<
+                qizheng::western::AntiscionAspect>
+                values;
+            for (std::size_t first = 0;
+                 first < kPointCount; ++first) {
+                const double first_lon =
+                    normalize_degrees(
+                        kPositionLongitudes[first]);
+                for (std::size_t second = 0;
+                     second < kPointCount; ++second) {
+                    if (second == first) {
+                        continue;
+                    }
+                    const double second_lon =
+                        normalize_degrees(
+                            kPositionLongitudes[second]);
+                    for (const auto kind :
+                         {qizheng::western::AntiscionKind::
+                              Antiscion,
+                          qizheng::western::AntiscionKind::
+                              ContraAntiscion}) {
+                        const double reflected =
+                            normalize_degrees(
+                                kind ==
+                                        qizheng::western::
+                                            AntiscionKind::
+                                            Antiscion
+                                    ? 180.0 - first_lon
+                                    : 360.0 - first_lon);
+                        const double separation =
+                            std::abs(std::remainder(
+                                second_lon - reflected,
+                                360.0));
+                        std::optional<
+                            qizheng::western::
+                                AntiscionAspect>
+                            best;
+                        for (const auto& [aspect, exact] :
+                             kAntiscionAspectTable) {
+                            const auto limit =
+                                antiscion_orb_for(
+                                    orbs, aspect);
+                            if (!limit) {
+                                continue;
+                            }
+                            const double orb = std::abs(
+                                separation - exact);
+                            if (orb <= *limit &&
+                                (!best ||
+                                 orb < best->orb_deg)) {
+                                best =
+                                    qizheng::western::
+                                        AntiscionAspect{
+                                            static_cast<
+                                                qizheng::western::
+                                                    ChartPoint>(
+                                                first),
+                                            static_cast<
+                                                qizheng::western::
+                                                    ChartPoint>(
+                                                second),
+                                            kind,
+                                            aspect,
+                                            reflected,
+                                            exact,
+                                            separation,
+                                            orb};
+                            }
+                        }
+                        if (best) {
+                            values.push_back(*best);
+                        }
+                    }
+                }
+            }
+            return values;
+        };
+        const auto compare_antiscion_aspects =
+            [&](const qizheng::western::
+                    AntiscionAspectOptions& options,
+                const char* label) {
+            const auto actual =
+                qizheng::western::antiscion_aspects(
+                    position_chart, options);
+            const auto want =
+                expected_antiscion_aspects(
+                    options.aspect_orbs);
+            if (!actual ||
+                actual->aspects.size() != want.size()) {
+                std::fprintf(
+                    stderr,
+                    "antiscion aspects %s count "
+                    "mismatch\n",
+                    label);
+                ++failures;
+                return;
+            }
+            for (std::size_t index = 0;
+                 index < want.size(); ++index) {
+                const auto& got = actual->aspects[index];
+                const auto& want_item = want[index];
+                if (got.first != want_item.first ||
+                    got.second != want_item.second ||
+                    got.kind != want_item.kind ||
+                    got.aspect != want_item.aspect ||
+                    !near_angle(
+                        got.reflected_longitude_deg,
+                        want_item.reflected_longitude_deg,
+                        1e-9) ||
+                    !near_abs(got.exact_angle_deg,
+                              want_item.exact_angle_deg,
+                              1e-9) ||
+                    !near_abs(got.separation_deg,
+                              want_item.separation_deg,
+                              1e-9) ||
+                    !near_abs(got.orb_deg,
+                              want_item.orb_deg,
+                              1e-9)) {
+                    std::fprintf(
+                        stderr,
+                        "antiscion aspects %s item %zu "
+                        "mismatch\n",
+                        label, index);
+                    ++failures;
+                    return;
+                }
+            }
+        };
+        qizheng::western::AntiscionAspectOptions
+            aspect_options;
+        compare_antiscion_aspects(aspect_options, "default");
+        aspect_options.aspect_orbs.semi_sextile_deg = 1.0;
+        aspect_options.aspect_orbs.semi_square_deg = 1.0;
+        aspect_options.aspect_orbs.sesquiquadrate_deg = 1.0;
+        compare_antiscion_aspects(aspect_options, "custom");
+        const auto default_aspects =
+            qizheng::western::antiscion_aspects(
+                position_chart);
+        const auto custom_aspects =
+            qizheng::western::antiscion_aspects(
+                position_chart, aspect_options);
+        if (!default_aspects || !custom_aspects ||
+            custom_aspects->aspects.size() <
+                default_aspects->aspects.size() ||
+            default_aspects->aspect_orbs
+                .semi_sextile_deg.has_value() ||
+            !custom_aspects->aspect_orbs
+                 .semi_sextile_deg.has_value() ||
+            !near_abs(
+                *custom_aspects->aspect_orbs
+                     .semi_sextile_deg,
+                1.0, 0.0)) {
+            std::puts(
+                "antiscion aspects fixture mismatch");
+            ++failures;
+        }
+        qizheng::western::AntiscionAspectOptions
+            bad_aspect;
+        bad_aspect.aspect_orbs.semi_sextile_deg = -1.0;
+        failures += expect_error(
+            "antiscion aspects negative optional orb",
+            qizheng::western::antiscion_aspects(
+                position_chart, bad_aspect));
+        bad_aspect = {};
+        bad_aspect.aspect_orbs.conjunction_deg =
+            std::nan("");
+        failures += expect_error(
+            "antiscion aspects non-finite orb",
+            qizheng::western::antiscion_aspects(
+                position_chart, bad_aspect));
+        auto non_finite_aspect = position_chart;
+        non_finite_aspect.bodies[2]
+            .ecliptic.longitude_deg = std::nan("");
+        failures += expect_error(
+            "antiscion aspects non-finite point",
+            qizheng::western::antiscion_aspects(
+                non_finite_aspect));
     }
 
     {

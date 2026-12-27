@@ -1658,6 +1658,20 @@ ctest --test-dir build-app --output-on-failure
   桩盘等宫十二宫头核对源/反射黄经、星座与独立等宫公式落宫，错误路径
   覆盖非有限宫头与未覆盖宫头；见
   [ADR-0271](docs/adr/0271-western-house-cusp-antiscia.md)；
+- 已实现西洋映点/对映点相位：新增 `AntiscionAspectOptions`、
+  `AntiscionAspect`、`AntiscionAspectSet` 与 `antiscion_aspects(chart,
+  options)`；对 12 锚点的每个有序对 `(first, second)`（`first !=
+  second`）与两种 `AntiscionKind`，以 `AspectOrbs` 求 `second` 与
+  `first` 映点/对映点的最佳已启用相位（最小偏差、同差按 `AspectKind`
+  顺序；默认五项主相位、次相位显式启用）；每 (first, second, kind) 至多
+  一条，按 first、second、`AntiscionKind` 枚举序；选项非法、缺锚点或
+  黄经非有限报错；只读十曜与上升/中天黄经、不要求宫头；不判断直接接触
+  （`antiscion_contacts` 另供）、宫头映点相位或入相/出相；不调用星历、
+  不修改 `Chart`、既有映点/赤纬 API、盘种、界面或 LAP；桩盘以独立相位
+  表重算 12×11 有序对 × 2 类别的默认与自定义（半六合/半刑/补八分相各
+  1°）结果，核对默认不启用次相位、启用后保留；错误路径负/非有限容许度
+  与非有限锚点黄经；见
+  [ADR-0272](docs/adr/0272-western-antiscion-aspects.md)；
 - 已实现西洋福点：`western::part_of_fortune(const Chart&)` 按日生
   上升+月−日、夜生上升+日−月求福点，日夜按太阳几何高度判定；校验日月
   位置、真黄赤交角、GAST、地点与上升点；测试见 `qizheng.western`；
@@ -2221,10 +2235,10 @@ ctest --test-dir build-app --output-on-failure
   星为吉星、不处理光线围困/遏制或其他救应、不评分；只读取七古典黄经；
   尚未接入盘面或 LAP；不包含其他围攻口径、救应/解除变体或解释文本；
 - 西洋映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接
-  接触、赤纬位置、平行/反平行；宫头映点/对映点由 ADR-0271 追加；
-  固定恒星与本命锚点、恒星之间的赤纬平行/反平行分别由 ADR-0269、
-  ADR-0270 追加（星历层）；尚未接入 `Chart`、相位、盘面或 LAP；不包含
-  对反射点的其他相位、特殊度等；
+  接触、赤纬位置、平行/反平行；宫头映点/对映点由 ADR-0271 追加，
+  映点/对映点相位由 ADR-0272 追加；固定恒星与本命锚点、恒星之间的
+  赤纬平行/反平行分别由 ADR-0269、ADR-0270 追加（星历层）；尚未接入
+  `Chart`、相位、盘面或 LAP；不包含宫头映点相位、特殊度等；
 - 西洋固定恒星已有独立领域 API（ADR-0192、ADR-0206、ADR-0207、ADR-0208、
   ADR-0269、ADR-0270，位于 `qizheng_ephemeris`）：60 颗 BSC5 子集的目录、
   名称/Bayer 缩写、视位置（线性自行+周年光行差+岁差/章动）、十曜/上升/
@@ -2304,6 +2318,23 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋映点/对映点相位（2026-12-27，已实现）**：
+  缺口清单“映点与赤纬”仍记“对反射点的其他相位”未实现。既有映点/
+  对映点纯公式与 12 锚点位置/直接接触（ADR-0164）、宫头映点（ADR-0271）；
+  直接接触只判断合相式接触。本轮新增 `AntiscionAspectOptions`、
+  `AntiscionAspect`、`AntiscionAspectSet` 与 `antiscion_aspects(chart,
+  options)`（`qizheng_core`）：对每个有序锚点对 `(first, second)`
+  （`first != second`）与两种映点类别，取 `second` 与 `first` 的映点/
+  对映点之间所有已启用相位中最小 `orb` 的一条；默认 `AspectOrbs` 五项
+  主相位、次相位可显式启用；同差按 `AspectKind` 顺序；每 (first, second,
+  kind) 至多一条；结果按 first、second、`AntiscionKind` 枚举序；只读
+  十曜与上升/中天黄经、不要求宫头；选项非法/缺锚点/黄经非有限报错。
+  边界：仅领域层；不含直接接触（另由 `antiscion_contacts` 提供）、宫头
+  映点相位、入相/出相或页面。验证：桩盘用独立相位表重算 12×11 有序对
+  × 2 类别的默认与启用半六合/半刑/补八分相（各 1°）结果；默认不启用
+  次相位、启用后保留；错误路径负/非有限容许度与非有限锚点黄经；三套
+  构建零告警、CTest 18/18、19/19、19/19、LAP 通过、文档链接无缺失。见
+  [ADR-0272](docs/adr/0272-western-antiscion-aspects.md)。
 - **西洋宫头映点与对映点（2026-12-27，已实现）**：
   缺口清单“映点与赤纬”仍记不含宫头映点。既有映点/对映点纯公式
   （ADR-0164：映点 `(180°−λ) mod 360°`、对映点 `(360°−λ) mod 360°`）
