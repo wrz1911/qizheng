@@ -65,3 +65,10 @@ UTC/UT1 民用时刻排盘。
 - `qizheng.time` 与 `qizheng.app` 覆盖 UTC/UT1 转换、闰秒、非法日期、
   民用时格式和命令行互斥关系；
 - 不新增数据文件，继续使用已导入的 ΔT 年表与内置闰秒表。
+
+## 后续
+
+- 时间尺度实现、IERS 闰秒表与 GoodStar ΔT 年表数据已迁移到外部依赖
+  tyme4cpp 1.3.0 的 `tyme::time`（其 `docs/TIME-SCALES.md`）；本仓库
+  `qizheng/time.hpp` 保持原公共 API，`src/ephemeris/time.cpp` 仅做类型
+  转换；模型与数值行为不变。

@@ -11,7 +11,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
 
-find_package(tyme 1.2.1 CONFIG REQUIRED)
+find_package(tyme 1.3.0 CONFIG REQUIRED)
 
 add_library(qizheng_core STATIC
     src/core.cpp

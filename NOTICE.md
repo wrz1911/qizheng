@@ -7,11 +7,15 @@
 ## 当前状态
 
 本仓库包含自写代码、项目文档，并通过外部 CMake 包依赖 tyme4cpp。当前已导入
-GoodStar `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星、量天尺、
+GoodStar `qizheng-data` 的授时历宿度、二十八宿距星、量天尺、
 起法（`methods.json`）、庙旺表（`dignity.json`）、恩难表
 （`life-helpers.json`）、大限年数表（`limits.json`）、化曜表
 （`huayao.json`）与神煞表（`shensha.json`，99 表与七条规则），
 均为 CC BY 4.0；JPL DE 星历文件不进入 Git，仍由本地 `data/` 提供。
+时间尺度、IERS 闰秒表与 GoodStar ΔT 年表已下沉到外部依赖 tyme4cpp 1.3.0 的
+`tyme::time`；本仓库 `qizheng/time.hpp` 保留原公共 API。ΔT 年表的来源、
+CC BY 4.0 署名、修改与数据文件见 tyme4cpp 的 `NOTICE.md`、
+`docs/TIME-SCALES.md` 与 `licenses/CC-BY-4.0.txt`。
 另从公开 Yale Bright Star Catalogue（BSC5）选取 60 颗传统明星的
 J2000 坐标、自行运动与视星等（见下）。
 仓库内的可选 `app/` 首版还会在显式开启
@@ -21,17 +25,11 @@ canvas_agency 模块）、libpng、nlohmann_json 与 xkbcommon；领域库及默
 
 ## 已导入
 
-- **GoodStar `qizheng-data` 的 ΔT 年表**：CC BY 4.0。
-  来源：<https://github.com/goodstar-app/qizheng-data>，版本 1.0.0（2026-12-22），
-  提交 `cca4d5b4c23e5298b96c6f4dbe46bf5dfd566bf3`；
-  署名 GoodStar（<https://goodstar.app>）。
-  原始文件为 [`third_party/goodstar/delta-t.json`](third_party/goodstar/delta-t.json)，
-  派生 C++ 表为 [`src/ephemeris/goodstar_delta_t.inc`](src/ephemeris/goodstar_delta_t.inc)；
-  修改仅为把 JSON 数值数组转换为 C++ 常量数组，数值未改动。
-  许可文本见 [`licenses/CC-BY-4.0.txt`](licenses/CC-BY-4.0.txt)，完整来源记录见
-  [`docs/GOODSTAR-DATA.md`](docs/GOODSTAR-DATA.md)。
-  该表内部使用 NASA Espenak–Meeus 多项式（截至 1973 年）与美国海军天文台
-  的实测/预报（1974 年起）。
+- **时间尺度与 GoodStar `qizheng-data` ΔT 年表**：已迁移到外部依赖
+  tyme4cpp 1.3.0 的 `tyme::time`（`docs/TIME-SCALES.md`）。本仓库不再保存
+  ΔT JSON、生成表或生成器；原始数据、来源版本、CC BY 4.0 署名与修改记录见
+  tyme4cpp 的 `NOTICE.md`、`data/goodstar-delta-t.json` 与
+  `licenses/CC-BY-4.0.txt`。
 - **GoodStar `qizheng-data` 的授时历宿度与二十八宿距星**：CC BY 4.0。
   来源与版本同上。原始文件为
   [`third_party/goodstar/shoushi-mansions.json`](third_party/goodstar/shoushi-mansions.json)

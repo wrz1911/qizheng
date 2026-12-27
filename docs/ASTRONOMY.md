@@ -19,6 +19,11 @@ TT/TDB。返回值是 J2000/ICRF 质心位置与速度，以及地心视黄道�
 
 ## 时间尺度与民用时
 
+> 实现、闰秒表、GoodStar ΔT 年表与数据文件位于外部依赖 tyme4cpp 1.3.0 的
+> `tyme::time`；本仓库 `qizheng/time.hpp` 保持原公共 API，`src/ephemeris/time.cpp`
+> 只做类型转换。数据来源、许可与修改记录见 tyme4cpp 的 `NOTICE.md` 与
+> `docs/TIME-SCALES.md`。
+
 - 公共类型：`qizheng::CivilDateTime` 为无时区民用时间；
   `qizheng::CivilTimeBasis::Utc` / `Ut1` 明确区分输入尺度；提供
   `tt_jd_from_civil`、`tdb_jd_from_civil` 与
@@ -31,8 +36,9 @@ TT/TDB。返回值是 J2000/ICRF 质心位置与速度，以及地心视黄道�
 - UT1：TT − UT1 = ΔT；采用 GoodStar `qizheng-data` v1.0.0 的 ΔT 年表
   （CC BY 4.0，署名 GoodStar），按年表规定的 Catmull-Rom 规则插值。
   历史段来源为 NASA Espenak–Meeus 多项式（截至 1973 年），1974 年起为
-  美国海军天文台实测/预报。数据记录见
-  [GOODSTAR-DATA.md](GOODSTAR-DATA.md)。
+  美国海军天文台实测/预报。数据来源、许可与记录见 tyme4cpp 的
+  `NOTICE.md` 与 `docs/TIME-SCALES.md`；本仓库保留迁移说明
+  （[GOODSTAR-DATA.md](GOODSTAR-DATA.md)）。
 - TDB − TT：USNO Circular 179 第 2.6 节级数（微秒级）。
 - TDB → TT：`tt_jd_from_tdb` 按 TDB−TT 级数迭代求逆。
 - TDB → UT1：`ut1_jd_from_tdb` 先由 TDB 求 TT，再在 UT1 历日年份处用
@@ -56,7 +62,8 @@ TT/TDB。返回值是 J2000/ICRF 质心位置与速度，以及地心视黄道�
   平节点采用 Meeus 平均节点公式并加章动；平远地点采用 Meeus 平均近地点
   + 180°，乘平均倾角投影到黄道后加章动；
 - 时间尺度：UTC/UT1 民用时到 TT/TDB、UTC→UT1 的 ΔT 模型、闰秒校验、
-  GoodStar ΔT 年表插值、TDB→TT 与 TDB→UT1 换算、UT1 JD 反算民用时；
+  GoodStar ΔT 年表插值、TDB→TT 与 TDB→UT1 换算、UT1 JD 反算民用时
+  （实现位于 tyme4cpp 1.3.0 的 `tyme::time`）；
 - 地球定向与恒星时：地理坐标、IAU 2006 ERA 型 GMST 多项式、
   真黄赤交角、IAU 2000B 章动视恒星时、UTC/UT1 与 TT 显式输入；
 - 西洋基础：上升/中天、Placidus 与整宫制宫头，见
@@ -95,8 +102,8 @@ TT/TDB。返回值是 J2000/ICRF 质心位置与速度，以及地心视黄道�
 - 光行差、偏折、章动：IAU/ERFA/SOFA 公式，ERFA 许可见
   [`../licenses/erfa-BSD-3-Clause.txt`](../licenses/erfa-BSD-3-Clause.txt)；
 - 章动实现：tyme4cpp 的 IAU 2000B（BSD-3 派生代码）；
-- 时间尺度：IERS 闰秒表、GoodStar ΔT 年表（CC BY 4.0；其历史段为
-  NASA Espenak–Meeus 多项式，1974 年起为 USNO 实测/预报）、
+- 时间尺度：IERS 闰秒表、GoodStar ΔT 年表（CC BY 4.0，由 tyme4cpp 1.3.0
+  提供；其历史段为 NASA Espenak–Meeus 多项式，1974 年起为 USNO 实测/预报）、
   USNO Circular 179 第 2.6 节 TDB−TT 级数；
 - 地球定向：IERS Conventions (2010) 第 5 章的 ERA/GMST 表达式；
   <https://iers-conventions.obspm.fr/content/chapter5/additional_info/tab5.2e.txt>；

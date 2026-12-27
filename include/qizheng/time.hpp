@@ -1,5 +1,9 @@
 #pragma once
 
+// qizheng 的公共时间尺度 API。具体实现、IERS 闰秒表与 GoodStar ΔT 年表
+// 数据位于外部依赖 tyme4cpp 1.3.0 的 tyme::time（见其
+// docs/TIME-SCALES.md）；本头文件的类型、签名与数值行为保持不变。
+
 #include <expected>
 #include <string>
 

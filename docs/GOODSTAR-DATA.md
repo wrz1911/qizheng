@@ -11,26 +11,20 @@ GoodStar（<https://goodstar.app>）。
 
 ## 已导入的数据
 
-### ΔT 年表
+### ΔT 年表（已迁移到 tyme4cpp）
 
-- 来源版本：1.0.0（2026-12-22），提交
-  `cca4d5b4c23e5298b96c6f4dbe46bf5dfd566bf3`
-- DOI：<https://doi.org/10.5281/zenodo.25520779>
-- 许可：CC BY 4.0，许可文本见
-  [`../licenses/CC-BY-4.0.txt`](../licenses/CC-BY-4.0.txt)
-- 署名：GoodStar（<https://goodstar.app>）
-- 原始文件：[`../third_party/goodstar/delta-t.json`](../third_party/goodstar/delta-t.json)
-  （源仓库 `data/delta-t.json` 的未修改副本；SHA-256
-  `923b9578eb44e90131c2f2677bdcd1aeaff08d3cc153b6224b2dc2abcd4f1033`）
-- 派生文件：[`../src/ephemeris/goodstar_delta_t.inc`](../src/ephemeris/goodstar_delta_t.inc)
-  ，由 [`../tools/generate_goodstar_delta_t.py`](../tools/generate_goodstar_delta_t.py)
-  生成。
-- 修改说明：仅把 JSON 的 `values` 数组转换成 C++ 常量数组；数值未改动。
+ΔT 年表、生成表与生成器已迁移到外部依赖 tyme4cpp 1.3.0 的
+`tyme::time`。本仓库不再保存 `delta-t.json`、`goodstar_delta_t.inc` 或
+`tools/generate_goodstar_delta_t.py`；本仓库的 `qizheng/time.hpp` 保留原
+公共时间尺度 API，`src/ephemeris/time.cpp` 仅做类型转换。
 
-该年表在源文件中记录的数据来源为：1973 年及以前用 NASA
-Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预报。原始文件包含
-完整的 `firstYear`、`lastYear`、
-`method`、`sources` 与 `values`。
+来源版本（GoodStar `qizheng-data` v1.0.0，2026-12-22，commit
+`cca4d5b4c23e5298b96c6f4dbe46bf5dfd566bf3`，DOI
+<https://doi.org/10.5281/zenodo.25520779>，CC BY 4.0，署名 GoodStar
+<https://goodstar.app>）、原始数据与修改记录见 tyme4cpp 的
+`NOTICE.md`、`docs/TIME-SCALES.md`、`data/goodstar-delta-t.json` 与
+`licenses/CC-BY-4.0.txt`。该年表在源文件中记录的数据来源仍为：1973 年及
+以前用 NASA Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预报。
 
 ### 授时历二十八宿宿度
 
@@ -311,16 +305,16 @@ Espenak–Meeus 多项式，1974 年起用美国海军天文台的实测与预�
 ## ΔT 使用约定
 
 - 本仓库的 `qizheng::CivilTimeBasis::Ut1` 路径与
-  `ut1_jd_from_civil` 的 UTC 分支使用该年表计算 ΔT = TT − UT1，并按
-  GoodStar 规定做 Catmull-Rom 年内插值；实现见 `src/ephemeris/time.cpp`。
+  `ut1_jd_from_civil` 的 UTC 分支使用 GoodStar ΔT 年表计算 ΔT = TT − UT1，
+  并按 GoodStar 规定做 Catmull-Rom 年内插值；具体实现、闰秒表与数据位于
+  tyme4cpp 1.3.0 的 `tyme::time`（见其 `docs/TIME-SCALES.md`）。
 - 当前公共接口支持 1..3000 年；1582-10-15 以前按儒略历，之后按格里历。
 - UTC→TT（1972-01-01 起）使用 IERS 闰秒表，不通过 ΔT 反推；UTC→UT1 的
-  离线模型则依赖本年表，见 `ut1_jd_from_civil`。
-- `delta-t.json` 中的年表本身覆盖 −1000..3000 年；本仓库目前不对外暴露
-  1 年以前的日期。
-
-更新数据时，在仓库根目录运行
-`python3 tools/generate_goodstar_delta_t.py` 重新生成派生表。
+  离线模型依赖 ΔT 年表，见 `ut1_jd_from_civil`。
+- ΔT 年表本身覆盖 −1000..3000 年；本仓库不对外暴露 1 年以前的日期。
+- 更新 ΔT 数据时在 tyme4cpp 仓库运行
+  `python3 tools/generate_goodstar_delta_t.py`；本仓库不再保存该数据、
+  派生表或生成器。
 
 ## 宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞与星格使用约定
 

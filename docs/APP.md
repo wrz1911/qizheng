@@ -2479,6 +2479,7 @@ PNG 快照是人工验收材料，不是自动 CTest 的像素基准。
 - 化曜与神煞表来自 GoodStar `qizheng-data` 的 `huayao.json` 与
   `shensha.json`（CC BY 4.0），口径与边界见 [HUAYAO.md](HUAYAO.md) 与
   [SHENSHA.md](SHENSHA.md)；
-- UTC→UT1/TDB 使用已导入的 GoodStar ΔT 年表（CC BY 4.0）与内置 IERS
-  闰秒表；口径见 [ASTRONOMY.md](ASTRONOMY.md) 与 [NOTICE.md](../NOTICE.md)；
+- UTC→UT1/TDB 使用 tyme4cpp 1.3.0 提供的 GoodStar ΔT 年表（CC BY 4.0）与
+  IERS 闰秒表；口径见 [ASTRONOMY.md](ASTRONOMY.md) 与
+  [NOTICE.md](../NOTICE.md)；
 - qizheng 领域库与数据许可见 [NOTICE.md](../NOTICE.md)。

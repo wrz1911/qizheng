@@ -47,12 +47,14 @@
 
 - GoodStar `qizheng-data`：宿度、量天尺、起法、庙旺、神煞、化曜、星格、限运、
   距星、ΔT 与《郑氏星案》四十盘；**CC BY 4.0**，必须署名 GoodStar、链接
-  <https://goodstar.app> 并注明修改；**ΔT 年表、授时历宿度、距星、量天尺、
+  <https://goodstar.app> 并注明修改；**授时历宿度、距星、量天尺、
   起法（`methods.json`）、庙旺表（`dignity.json`）、恩难表
   （`life-helpers.json`）、大限年数表（`limits.json`）、化曜表
   （`huayao.json`）、神煞表（`shensha.json`）与星格
   （`styles.json`）已导入**
-  （见 [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)），
+  （见 [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)）；
+  ΔT 年表已迁移到 tyme4cpp 1.3.0（CC BY 4.0，署名 GoodStar，来源与
+  许可见 tyme4cpp 的 `NOTICE.md` 与 `docs/TIME-SCALES.md`），
   其余数据待导入；
   距星还须署名何柏良《中国古代天文基本参考星表》（DOI 10.12149/100877）；
 - 何柏良《中国古代天文基本参考星表》：**CC BY 4.0**，DOI 10.12149/100877；
@@ -115,16 +117,19 @@ ctest --test-dir build-app --output-on-failure
   平节点与平远地点采用 Meeus 平均要素、倾角投影与章动；用 SWE 2.10.03
   参考值校验（平远地点差异约 0.15″以内，节点在毫角秒至十几毫角秒量级）；
 - 已实现时间尺度层：`CivilDateTime` + `CivilTimeBasis::Utc/Ut1` 到 TT/TDB
-  与 `ut1_jd_from_civil`；UTC 使用 IERS 闰秒表，UT1 使用已导入的 GoodStar
-  ΔT 年表（Catmull-Rom 插值），`ut1_jd_from_civil` 的 UTC 分支按 ΔT 年表
-  迭代求 UTC→UT1（离线模型，不是 IERS EOP），新增 `ut1_jd_from_tdb`
-  由 TDB 经 TT 求 UT1；新增 `tt_jd_from_ut1`/`tdb_jd_from_ut1` 由 UT1
-  反算 TT/TDB（离线 ΔT 年表，年份 1..3000）；TDB−TT 使用 USNO
-  Circular 179 第 2.6 节级数；
-  已用 Skyfield、GoodStar 与独立计算验证；
-- 已导入 GoodStar `qizheng-data` v1.0.0 的 ΔT 年表（CC BY 4.0，署名
-  GoodStar；原始 JSON、生成表、许可与修改记录见 `third_party/goodstar/`、
-  `src/ephemeris/goodstar_delta_t.inc` 与 `docs/GOODSTAR-DATA.md`）；
+  与 `ut1_jd_from_civil`；UTC 使用 IERS 闰秒表，UT1 使用 GoodStar ΔT
+  年表（Catmull-Rom 插值），`ut1_jd_from_civil` 的 UTC 分支按 ΔT 年表
+  迭代求 UTC→UT1（离线模型，不是 IERS EOP），`ut1_jd_from_tdb` 由
+  TDB 经 TT 求 UT1；`tt_jd_from_ut1`/`tdb_jd_from_ut1` 由 UT1 反算
+  TT/TDB（离线 ΔT 年表，年份 1..3000）；TDB−TT 使用 USNO Circular
+  179 第 2.6 节级数；实现、闰秒表与 GoodStar ΔT 年表现已下沉到
+  tyme4cpp 1.3.0 的 `tyme::time`，本仓库 `qizheng/time.hpp` 保留原
+  公共 API；已用 Skyfield、GoodStar 与独立计算验证；
+- 时间尺度数据已迁移到 tyme4cpp 1.3.0：原始 ΔT JSON、生成表与生成器
+  现在位于 tyme4cpp 的 `data/goodstar-delta-t.json`、
+  `tyme/time/goodstar_delta_t.inc`、`tools/generate_goodstar_delta_t.py`；
+  来源、CC BY 4.0 署名与修改记录见 tyme4cpp 的 `NOTICE.md` 与
+  `docs/TIME-SCALES.md`；本仓库不再保存这份数据或生成器；
 - 已实现授时历二十八宿黄道宿度：`qizheng::Mansion`、`locate_mansion`、
   `mansion_start_longitudes_deg`，输出 360 度制入宿度与古度；宿制选择通过
   `MansionOptions`/`MansionScheme::Shoushi` 显式表达；
@@ -1694,7 +1699,8 @@ ctest --test-dir build-app --output-on-failure
   行限、输入完善；
   星盘时刻与四柱用时仍为独立输入，统一到带时区/夏令时/真太阳时的单一
   本地出生时间也是后续工作。
-- 构建依赖 tyme4cpp CMake 包；本地通过 `CMAKE_PREFIX_PATH` 指向其安装前缀；
+- 构建依赖 tyme4cpp CMake 包（≥ 1.3.0，含 `tyme::time`）；本地通过
+  `CMAKE_PREFIX_PATH` 指向其安装前缀；
   应用还依赖 libliui 的 agency/agency_host/canvas_agency、nlohmann_json 与
   xkbcommon（均只进入应用构建）；
 - 本地有数据时默认 `ctest` 为 18/18 通过；无数据时两个 JPL 依赖测试按 77 跳过；
@@ -2065,6 +2071,26 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **公共时间尺度下沉到 tyme4cpp 1.3.0（2026-12-27，已迁移）**：
+  qizheng 原 `src/ephemeris/time.cpp` 中的 UTC/UT1/TT/TDB 换算、IERS
+  闰秒表、GoodStar `qizheng-data` ΔT 年表（Catmull-Rom 插值）与
+  TDB−TT 级数具有通用性，且 GoodStar 数据为 CC BY 4.0 公开许可。本轮在
+  tyme4cpp 新增 `tyme::time`（`tyme/time/time.h`），qizheng 的
+  `qizheng/time.hpp` 公共 API 与行为保持不变，`src/ephemeris/time.cpp`
+  改为只做类型转换；原始 ΔT JSON、生成表与生成器移至 tyme4cpp 的
+  `data/goodstar-delta-t.json`、`tyme/time/goodstar_delta_t.inc`、
+  `tools/generate_goodstar_delta_t.py`，qizheng 不再保存重复文件。
+  tyme4cpp 以 minor 1.3.0 发布，新增 `tests/time_tests.cpp`、
+  `tests/abi_tests.cpp`，更新 CMake 版本、README、FORK、NOTICE、
+  COMPATIBILITY、`docs/TIME-SCALES.md` 与 `tyme/README.md`；qizheng
+  更新 CMake 依赖 `tyme 1.3.0`、NOTICE、README、AGENTS、
+  `docs/GOODSTAR-DATA.md`、`docs/ASTRONOMY.md`、`docs/APP.md`、
+  `third_party/goodstar/README.md` 与 ADR-0001/ADR-0013 后续说明。
+  验证：tyme4cpp CTest 3/3（含时间参考值与 ABI 布局测试），qizheng 三套
+  构建零警告、CTest 18/18、19/19、19/19、LAP 冒烟通过，两仓库链接无
+  缺失；tyme4cpp 安装 1.3.0 后 qizheng 通过 `find_package(tyme 1.3.0
+  CONFIG REQUIRED)`。决定与口径见 tyme4cpp `docs/TIME-SCALES.md` 与
+  qizheng `docs/GOODSTAR-DATA.md` 的迁移说明。
 - **西洋中点间 opposite 极点选项（2026-12-27，已实现）**：
   ADR-0250/0252 的中点对中点相位只比较 direct 对 direct，文档与缺口
   仍记录 opposite 极点独立行未提供；ADR-0165/ADR-0211 的中点相位已有

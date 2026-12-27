@@ -62,3 +62,10 @@ Moira 是 GPL-2.0 的 Java 排盘程序，使用旧的 Swiss Ephemeris Java 移�
 - 定义精度门槛、边界相等/容差策略与舍入策略；
 - 选择并记录 JPL DE 文件范围（注意《郑氏星案》1312–1376 年需要覆盖该年代的星历）；
 - 决定是否拆出应用仓库及其名称。
+
+## 后续
+
+- GoodStar `qizheng-data` 的 ΔT 年表（CC BY 4.0）已迁移到外部依赖
+  tyme4cpp 1.3.0 的 `tyme::time`，其来源、署名与许可记录见该仓库的
+  `NOTICE.md`、`data/goodstar-delta-t.json` 与 `licenses/CC-BY-4.0.txt`；
+  本仓库其余 GoodStar 数据与许可记录不变。

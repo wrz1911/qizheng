@@ -6,9 +6,10 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 
 > 当前状态（2026-12-26）：已完成最小 `Qizheng::Core` 骨架、
 > `Qizheng::Ephemeris` 的 JPL DE SPK 读取器、地心视黄经归算、月球交点/
-> 远地点，以及 UTC/UT1 到 TT/TDB、UTC 经 ΔT 年表到 UT1 的时间尺度层；
+> 远地点，以及 UTC/UT1 到 TT/TDB、UTC 经 ΔT 年表到 UT1 的时间尺度层
+> （实现与 ΔT 数据由 tyme4cpp 1.3.0 提供）；
 > 已导入 GoodStar
-> `qizheng-data` 的 ΔT 年表、授时历宿度、二十八宿距星、量天尺、起法
+> `qizheng-data` 的授时历宿度、二十八宿距星、量天尺、起法
 > （`methods.json`）、庙旺表（`dignity.json`）、恩难表
 > （`life-helpers.json`）、大限年数表（`limits.json`）、化曜表
 > （`huayao.json`）、神煞表（`shensha.json`）与星格（`styles.json`），
@@ -169,9 +170,11 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 星历先放在本仓库内，作为 `qizheng` 的可选依赖模块，不单独建设
 `libephemeris` 仓库；等出现第二个消费者再决定是否拆出。
 
-领域数据采用 GoodStar `qizheng-data`（CC BY 4.0）；当前已导入 ΔT 年表、
-授时历宿度、二十八宿距星、量天尺与起法，其余数表待导入。数据许可与修改记录见
-[docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)。
+领域数据采用 GoodStar `qizheng-data`（CC BY 4.0）；当前已导入
+授时历宿度、二十八宿距星、量天尺与起法，其余数表待导入。ΔT 年表由
+tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
+[docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md) 与 tyme4cpp 的
+`NOTICE.md`、`docs/TIME-SCALES.md`。
 
 ## 当前阶段
 
@@ -182,7 +185,8 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 - [x] 地心视黄经归算（TDB 输入）：光行时、周年光行差、太阳引力偏折、
   IAU 2006 岁差、IAU 2000B 章动与黄道坐标转换；
 - [x] 民用时/UTC 到 TT/TDB、UTC 到 UT1 的时间尺度（UTC 闰秒、UT1 的 ΔT、
-  TDB−TT 级数与民用历法校验）；
+  TDB−TT 级数与民用历法校验；实现与数据由 tyme4cpp 1.3.0 的 `tyme::time`
+  提供）；
 - [x] 授时历二十八宿黄道宿度、宿度边界与距星真赤道位置（自行/岁差/章动）；
 - [ ] 基于距星另行定义宿制；
 - [x] 十二宫过宫、命宫与命度（量天尺；星案抽样回归）；
@@ -846,14 +850,17 @@ UTC→UT1 现由 ΔT 年表模型提供，IERS EOP/DUT1 仍未实现；视位置
 - 本仓库代码：MIT，见 [LICENSE](LICENSE)；
 - JPL DE440/DE441 星历数据：公开星历数据，不提交进 Git，引入时记录来源；
 - ERFA：BSD-3-Clause（用于标准天文归算时保留声明）；
-- tyme4cpp：MIT（内部历法/纳音与章动依赖，公共头不暴露其类型；安装包通过
-  CMake 引入，见构建说明）；
+- tyme4cpp：MIT（内部历法/纳音、章动与时间尺度（含 GoodStar ΔT 年表）依赖，
+  公共头不暴露其类型；安装包通过 CMake 引入，见构建说明；1.3.0 起提供
+  `tyme::time`）；
 - libliui：MIT（应用首版的外部 UI 依赖；仅 `QIZHENG_BUILD_APP=ON` 时链接）；
 - libpng：PNG Reference Library License v2（应用首版窗口快照导出）；
 - nlohmann_json：MIT（仅应用 LAP JSON 解析/输出；见 `licenses/nlohmann_json-MIT.txt`）；
 - xkbcommon：MIT 系列许可（仅应用 LAP 键盘注入；见 `licenses/xkbcommon.txt`）；
-- GoodStar `qizheng-data`：**CC BY 4.0**；当前已导入 ΔT 年表（署名 GoodStar，
-  <https://goodstar.app>）、授时历宿度、二十八宿距星、量天尺、起法、庙旺表、恩难表、大限年数表、化曜表、神煞表与星格，记录见
+- GoodStar `qizheng-data`：**CC BY 4.0**；当前已导入
+  授时历宿度、二十八宿距星、量天尺、起法、庙旺表、恩难表、大限年数表、
+  化曜表、神煞表与星格；ΔT 年表由 tyme4cpp 1.3.0 提供（署名 GoodStar，
+  <https://goodstar.app>）。记录见
   [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)；其余数表待导入；
 - 距星数据同时要求署名何柏良《中国古代天文基本参考星表》（CC BY 4.0，
   DOI 10.12149/100877）；其更广泛的星表条目待导入；
@@ -877,7 +884,7 @@ ctest --test-dir build --output-on-failure
 ```
 
 要求 C++26 编译器（本机构建使用 GCC 16.2.1 / libstdc++）与 CMake 3.25+；
-依赖 tyme4cpp ≥ 1.2.1（安装后通过 `find_package` 引入）；当前包含
+依赖 tyme4cpp ≥ 1.3.0（安装后通过 `find_package` 引入）；当前包含
 `Qizheng::Core`、`Qizheng::Ephemeris` 与组合目标 `Qizheng::Full`。
 
 可选应用：
@@ -1159,7 +1166,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0133](docs/adr/0133-qizheng-body-label-tip.md)：七政星名标签点击提示
 - [ADR-0134](docs/adr/0134-qizheng-center-tip.md)：七政中心摘要点击提示
 - [docs/EPHEMERIS-DATA.md](docs/EPHEMERIS-DATA.md)：JPL DE 数据的本地获取、范围与校验
-- [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（ΔT、宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞、星格）的来源、许可与修改记录
+- [docs/GOODSTAR-DATA.md](docs/GOODSTAR-DATA.md)：GoodStar 数据（宿度、距星、量天尺、起法、庙旺、恩难、大限、化曜、神煞、星格；ΔT 年表已迁移到 tyme4cpp）的来源、许可与修改记录
 - [docs/MANSIONS.md](docs/MANSIONS.md)：二十八宿宿度、距星位置、数据口径与精度边界
 - [docs/LIFE.md](docs/LIFE.md)：十二宫过宫、命宫、命度与量天尺、命身宫度摘要口径
 - [docs/HOUSES.md](docs/HOUSES.md)：十二人事宫的宫名、宫序与 API
