@@ -8553,6 +8553,338 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::
+                        PrimaryDirectionFrame;
+                    const double obliquity =
+                        natal->orientation
+                            .true_obliquity_deg;
+                    const double ramc = normalize_degrees(
+                        natal->orientation.gast_deg +
+                        natal->request.location
+                            .longitude_deg);
+                    struct MundaneRadical {
+                        double diurnal_semi_arc = 0.0;
+                        double nocturnal_semi_arc = 0.0;
+                        double hour_angle = 0.0;
+                        double fraction = 0.0;
+                    };
+                    const auto signed_degrees =
+                        [](double degrees) {
+                            const double normalized =
+                                normalize_degrees(degrees);
+                            return normalized > 180.0
+                                       ? normalized - 360.0
+                                       : normalized;
+                        };
+                    const auto make_radical =
+                        [&](double longitude,
+                            double latitude) {
+                            const double longitude_rad =
+                                longitude *
+                                std::numbers::pi / 180.0;
+                            const double latitude_rad =
+                                latitude *
+                                std::numbers::pi / 180.0;
+                            const double obliquity_rad =
+                                obliquity *
+                                std::numbers::pi / 180.0;
+                            const double cos_latitude =
+                                std::cos(latitude_rad);
+                            const double sin_latitude =
+                                std::sin(latitude_rad);
+                            const double x =
+                                cos_latitude *
+                                std::cos(longitude_rad);
+                            const double y =
+                                cos_latitude *
+                                    std::sin(longitude_rad) *
+                                    std::cos(obliquity_rad) -
+                                sin_latitude *
+                                    std::sin(obliquity_rad);
+                            const double z =
+                                cos_latitude *
+                                    std::sin(longitude_rad) *
+                                    std::sin(obliquity_rad) +
+                                sin_latitude *
+                                    std::cos(obliquity_rad);
+                            const double ra =
+                                normalize_degrees(
+                                    std::atan2(y, x) *
+                                    180.0 /
+                                    std::numbers::pi);
+                            const double dec =
+                                std::asin(std::clamp(
+                                    z, -1.0, 1.0)) *
+                                180.0 / std::numbers::pi;
+                            const double argument =
+                                std::tan(
+                                    natal->request
+                                            .location
+                                            .latitude_deg *
+                                    std::numbers::pi /
+                                    180.0) *
+                                std::tan(
+                                    dec *
+                                    std::numbers::pi /
+                                    180.0);
+                            const double ad =
+                                std::asin(std::clamp(
+                                    argument, -1.0, 1.0)) *
+                                180.0 / std::numbers::pi;
+                            const double dsa = 90.0 + ad;
+                            const double nsa = 90.0 - ad;
+                            const double hour_angle =
+                                signed_degrees(
+                                    ramc - ra);
+                            const bool upper =
+                                std::abs(hour_angle) < dsa;
+                            const double md =
+                                upper
+                                    ? std::abs(hour_angle)
+                                    : 180.0 -
+                                          std::abs(hour_angle);
+                            const double sa =
+                                upper ? dsa : nsa;
+                            double fraction =
+                                std::clamp(
+                                    md / sa, 0.0, 1.0);
+                            if (hour_angle < 0.0) {
+                                fraction = -fraction;
+                            }
+                            return MundaneRadical{
+                                dsa, nsa, hour_angle,
+                                fraction};
+                        };
+                    std::array<MundaneRadical,
+                               qizheng::western::kBodyCount>
+                        radicals{};
+                    for (std::size_t index = 0;
+                         index <
+                         qizheng::western::kBodyCount;
+                         ++index) {
+                        bool found = false;
+                        for (const auto& position :
+                             natal->bodies) {
+                            if (position.body !=
+                                qizheng::western::
+                                    kBodyOrder[index]) {
+                                continue;
+                            }
+                            radicals[index] =
+                                make_radical(
+                                    position.ecliptic
+                                        .longitude_deg,
+                                    position.ecliptic
+                                        .latitude_deg);
+                            found = true;
+                            break;
+                        }
+                        if (!found) {
+                            std::puts(
+                                "western primary directions "
+                                "mundane parallel body "
+                                "missing");
+                            ++failures;
+                        }
+                    }
+                    const auto clean_arc =
+                        [](double arc) {
+                            if (arc < 1e-9 ||
+                                arc > 360.0 - 1e-9) {
+                                return 0.0;
+                            }
+                            return arc;
+                        };
+                    const auto mundane =
+                        qizheng::western::
+                            primary_directions_mundane_parallels(
+                                *natal);
+                    bool okay =
+                        mundane &&
+                        near(mundane->natal_jd_tdb,
+                             natal->request.jd_tdb,
+                             1e-12) &&
+                        near(mundane->ramc_deg, ramc,
+                             1e-6) &&
+                        near(mundane->arc_deg_per_year,
+                             1.0, 1e-12) &&
+                        near(mundane->year_days,
+                             365.2422, 1e-12) &&
+                        mundane->frame ==
+                            PrimaryDirectionFrame::InMundo &&
+                        mundane->directions.size() == 90;
+                    if (!okay) {
+                        std::puts(
+                            "western primary directions "
+                            "mundane parallel header "
+                            "mismatch");
+                        ++failures;
+                    } else {
+                        std::size_t entry_index = 0;
+                        for (std::size_t promissor_index = 0;
+                             promissor_index <
+                             qizheng::western::
+                                 kBodyCount;
+                             ++promissor_index) {
+                            for (std::size_t
+                                     significator_index = 0;
+                                 significator_index <
+                                 qizheng::western::
+                                     kBodyCount;
+                                 ++significator_index) {
+                                if (promissor_index ==
+                                    significator_index) {
+                                    continue;
+                                }
+                                const auto& entry =
+                                    mundane->directions
+                                        [entry_index++];
+                                const MundaneRadical&
+                                    promissor =
+                                        radicals
+                                            [promissor_index];
+                                const MundaneRadical&
+                                    significator =
+                                        radicals
+                                            [significator_index];
+                                if (entry.promissor !=
+                                        qizheng::western::
+                                            kBodyOrder
+                                                [promissor_index] ||
+                                    entry.significator !=
+                                        qizheng::western::
+                                            kBodyOrder
+                                                [significator_index]) {
+                                    std::puts(
+                                        "western primary "
+                                        "directions mundane "
+                                        "parallel order "
+                                        "mismatch");
+                                    ++failures;
+                                    okay = false;
+                                    break;
+                                }
+                                const double target =
+                                    -significator.fraction;
+                                const double direct =
+                                    clean_arc(
+                                        std::min(
+                                            normalize_degrees(
+                                                target *
+                                                        promissor
+                                                            .diurnal_semi_arc -
+                                                    promissor
+                                                        .hour_angle),
+                                            normalize_degrees(
+                                                signed_degrees(
+                                                    180.0 -
+                                                    target *
+                                                        promissor
+                                                            .nocturnal_semi_arc) -
+                                                promissor
+                                                    .hour_angle)));
+                                const double converse =
+                                    clean_arc(
+                                        std::min(
+                                            normalize_degrees(
+                                                promissor
+                                                        .hour_angle -
+                                                    target *
+                                                        promissor
+                                                            .diurnal_semi_arc),
+                                            normalize_degrees(
+                                                promissor
+                                                        .hour_angle -
+                                                    signed_degrees(
+                                                        180.0 -
+                                                        target *
+                                                            promissor
+                                                                .nocturnal_semi_arc))));
+                                if (!near(
+                                        entry
+                                            .direct_arc_deg,
+                                        direct, 1e-8) ||
+                                    !near(
+                                        entry
+                                            .converse_arc_deg,
+                                        converse, 1e-8) ||
+                                    !near(entry.direct_years,
+                                          direct, 1e-8) ||
+                                    !near(entry.converse_years,
+                                          converse == 0.0
+                                              ? 0.0
+                                              : -converse,
+                                          1e-8) ||
+                                    !near(entry.direct_jd_tdb,
+                                          natal->request
+                                                  .jd_tdb +
+                                              direct *
+                                                  365.2422,
+                                          1e-4) ||
+                                    !near(entry.converse_jd_tdb,
+                                          natal->request
+                                                  .jd_tdb -
+                                              converse *
+                                                  365.2422,
+                                          1e-4)) {
+                                    std::puts(
+                                        "western primary "
+                                        "directions mundane "
+                                        "parallel value "
+                                        "mismatch");
+                                    ++failures;
+                                    okay = false;
+                                    break;
+                                }
+                            }
+                            if (!okay) {
+                                break;
+                            }
+                        }
+                        if (okay && entry_index != 90) {
+                            std::puts(
+                                "western primary directions "
+                                "mundane parallel count "
+                                "mismatch");
+                            ++failures;
+                        }
+                    }
+                    qizheng::western::
+                        PrimaryDirectionOptions
+                            zodiac_options;
+                    zodiac_options.frame =
+                        PrimaryDirectionFrame::InZodiaco;
+                    auto no_lat = *natal;
+                    for (auto& body : no_lat.bodies) {
+                        body.ecliptic.latitude_deg =
+                            std::nan("");
+                    }
+                    const auto zodiac =
+                        qizheng::western::
+                            primary_directions_mundane_parallels(
+                                no_lat, zodiac_options);
+                    if (!zodiac ||
+                        zodiac->frame !=
+                            PrimaryDirectionFrame::
+                                InZodiaco ||
+                        zodiac->directions.size() != 90) {
+                        std::puts(
+                            "western primary directions "
+                            "mundane parallel in-zodiaco "
+                            "mismatch");
+                        ++failures;
+                    }
+                    if (qizheng::western::
+                            primary_directions_mundane_parallels(
+                                no_lat)) {
+                        std::puts(
+                            "western primary directions "
+                            "mundane parallel in-mundo NaN "
+                            "latitude accepted");
+                        ++failures;
+                    }
+                }
+                {
                     const auto lots =
                         qizheng::western::hermetic_lots(*natal);
                     if (!lots) {

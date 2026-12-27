@@ -2884,6 +2884,44 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
   Regiomontanus 等体系；不含其他方向点、其他时间键、解释文本、页面或
   LAP。见 [ADR-0312](adr/0312-western-primary-direction-rapt-parallels.md)。
 
+### 主限：Placidian mundane parallel（世界平行）
+
+`western::primary_directions_mundane_parallels(chart, options)` 求十曜
+两两之间的 Placidian mundane parallel（单动点）主限弧，复用
+`PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`），
+固定 90 条：
+
+- `promissor` 是沿日周运动被推动的星，`significator` 是固定在本命位置
+  的参照星；两者互不相同，结果按 `promissor`（`kBodyOrder`）→
+  `significator`（`kBodyOrder`，跳过同星）排列；
+- 每星按 `options.frame`（`InMundo` 实际黄纬、`InZodiaco` 黄纬视为 0）
+  求 RA/δ、`AD = asin(tan φ tan δ)`、`DSA = 90° + AD`、`NSA = 90° − AD`、
+  `H = signed(RAMC − RA)`、地平线上/下、子午距 `MD`（上方 `|H|`、
+  下方 `180° − |H|`）与当前半天弧 `SA`；
+- 归一化带符号子午比例 `f = sign(H) × MD / SA`（地平线上 `MD = |H|`、
+  `SA = DSA`，下方 `MD = 180° − |H|`、`SA = NSA`）；`f ∈ [-1,1]`，
+  东侧为负、西侧为正，`0` 在子午圈（中天/天底），`±1` 在地平线；
+- 目标 `t = −f_significator`，即被推动星到子午圈另一侧的等比例位置；
+  一个日周内两个解：`H_upper = t × DSA_promissor`（地平线上）与
+  `H_lower = signed(180° − t × NSA_promissor)`（地平线下）；
+- 直接弧取沿 `H` 增加方向（日周顺行、星向西移动）到两个解的最小非负
+  模 360° 弧；逆向弧取沿 `H` 减少方向到两个解的最小非负模 360° 弧；
+  两条弧各在 `[0,360)`，1e-9° 内视为 0；通常至多 180°，仅参照星恰在
+  地平线（`|f_significator| = 1`）而两个解合一时，直接或逆向弧可接近
+  360°；`direct_years` 非负、`converse_years` 非正，日期按时间键映射；
+  `PrimaryDirectionMundaneParallel` 保存 `promissor`/`significator`/
+  正逆弧/年数/TDB，`PrimaryDirectionMundaneParallelSet` 保存本命 TDB、
+  `ramc_deg`、选项、`frame` 与 `directions`；
+- 要求十曜齐全、本命/地点/GAST/真黄赤交角有效、每星 `tan φ tan δ` 在
+  `[-1,1]` 且 `DSA/NSA > 1e-9`，错误带
+  `primary directions mundane parallels` 上下文；不读取宫头、上升/中天、
+  速度、`Chart::aspects` 或 GMST，不调用星历、不修改 `Chart`、既有
+  主限 API、盘种或界面；
+- 不含世界反平行（mundane contra-parallel）、rapt parallel（ADR-0312）、
+  黄道平行/反平行（ADR-0309）、以地平线为轴的平行、Regiomontanus 等
+  体系、其他方向点、其他时间键、解释文本、页面或 LAP。见
+  [ADR-0313](adr/0313-western-primary-direction-mundane-parallels.md)。
+
 ### 关系盘（relationship/合盘）
 
 `western::build_relationship_chart(base, partner, options)` 由两张已建
@@ -3680,6 +3718,10 @@ const auto cusp_directions =
 const auto rapt_parallels =
     *qizheng::western::primary_directions_rapt_parallels(chart);
 // 固定 90 个有序对；promissor 为被推动/应用星，significator 为参照星。
+// 主限 Placidian mundane parallel（单动点）：参照星固定，被推动星到子午圈
+// 另一侧等归一化子午距的第一个位置；固定 90 个有序对。
+const auto mundane_parallels =
+    *qizheng::western::primary_directions_mundane_parallels(chart);
 
 // 太阳出没与行星时（需 Qizheng::Ephemeris 目标）；day_weekday 为起始
 // 日出所在民用星期。
@@ -4131,6 +4173,11 @@ const qizheng::western::Chart marks_a =
     赤经差重算正逆弧、年数与 TDB；
   - `InZodiaco` 忽略十曜黄纬、`InMundo` 报错；错误路径含零速率与缺曜；
   - 真实 DE440s 同样逐条独立重算。
+- 主限 mundane parallel（ADR-0313）：
+  - 桩盘固定 90 条、顺序；独立按 RA/δ、AD、DSA/NSA、H、带符号归一化
+    子午比例与两解重算直接/逆向弧、年数与 TDB；
+  - `InZodiaco` 以黄纬 0 重算并忽略十曜黄纬 NaN、`InMundo` 对 NaN 报错；
+    错误路径含零速率与缺曜；真实 DE440s 逐条独立重算。
 - 重置盘（ADR-0176）：
   - 桩盘以同一时刻、自定义 Equal 宫制与六合容许度、北京地点构建本命，
     换到纽约后核对请求时刻/宫制/容许度保持不变、星体与相位不变，
@@ -5547,15 +5594,16 @@ const qizheng::western::Chart marks_a =
   提供（星体到四角的精确时刻与 `orb_deg` 时间窗，需 `qizheng_ephemeris`）；
   尚未接入盘面或 LAP；仍不包含城市库/名称、地图底图与页面、极区角点
   替代、恒星/虚点/中点时间窗或时区/地形/折射修正；
-- 主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312）：十曜至中天/
+- 主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313）：十曜至中天/
   天底/上升/下降的 in-mundo 与 in-zodiaco（黄道投影）直接/逆向弧，
   以及行星至行星的 Placidus 比例半日弧（正逆交换、90 个有序对、正逆
   弧 [0,180]、支持 InMundo/InZodiaco）与黄道平行/反平行族（等赤纬
   黄道点，十曜两两、正逆弧、InMundo/InZodiaco）以及十曜至十二宫头
   （四角沿用角点法、八个非角宫头按比例半日弧，固定 120 条）以及
-  Placidian rapt parallel（十曜有序对 90 条、正逆弧），默认 1°/年
+  Placidian rapt parallel（十曜有序对 90 条、正逆弧）与 Placidian
+  mundane parallel（单动点，十曜有序对 90 条、正逆弧），默认 1°/年
   （Ptolemy 键）并可用 Naibod 或自定义速率；尚未接入盘面或 LAP；
-  不包含恒星黄道主限的方向、世界平行（Placidian mundane parallel）、
+  不包含恒星黄道主限的方向、世界反平行（mundane contra-parallel）、
   Regiomontanus 极球法或其他半日弧体系、其他方向点（十二宫头之外）；
 - 凯龙、谷神、智神、婚神、灶神；
 - 月球交点、平/真莉莉丝与平/真近地点已有独立领域 API（ADR-0158、
@@ -5697,6 +5745,14 @@ const qizheng::western::Chart marks_a =
   顺行赤经差，参考 Alan Leo《Primary Directions》、Placidus 表与
   [Heaven Astrolabe: Calculating rapt parallels, Placido method](https://heavenastrolabe.wordpress.com/2010/08/20/calculating-rapt-parallels-placido-method/)；
   本仓库只采用公开数学关系自行实现，不复制其代码、表格、示例或字符串。
+- 主限 Placidian mundane parallel 的“一点固定、一点移动”与“到子午圈
+  距离与各自半日弧成比例”，参考 Alan Leo《Primary Directions》的
+  “Mundane Parallels and Rapt Parallels” 节、William Lilly《An
+  Introduction to Astrology》关于 mundane parallels 的公开文本与
+  [Heaven Astrolabe: Calculating rapt parallels, Placido method](https://heavenastrolabe.wordpress.com/2010/08/20/calculating-rapt-parallels-placido-method/)
+  的 mundane/rapt 区分；带符号归一化子午比例、两个方位解与直接/逆向
+  最小非负弧规则是本仓库为固定窄口径而显式写出的规则，只采用公开数学
+  关系自行实现与验证，不复制其代码、表格、示例或字符串。
 - Placidus 与整宫制的几何定义按上述半日弧/星座起点公式实现，不复制
   Swiss Ephemeris 或 Moira 的源码、数据或 GPL 资源。
 - Porphyry、Equal、Alcabitius、Campanus、Regiomontanus 的几何定义参考
