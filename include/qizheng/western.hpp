@@ -35,6 +35,8 @@ enum class HouseSystem : std::uint8_t {
     Topocentric,
     Vehlow,
     Meridian,
+    PullenSD,
+    PullenSR,
 };
 
 /// 上升与中天的黄经。
@@ -53,7 +55,10 @@ struct Angles {
 /// 变体，上升点落在第一宫中间（宫头 1 = 上升 − 15°），每宫 30°；
 /// Meridian（Axial Rotation）把天赤道从本地恒星时起每 30° 分十二段并
 /// 以时圈投影到黄道，宫头 10 取中天、宫头 1 是赤道上升点，不保证与
-/// 真上升重合，且不依赖地理纬度。
+/// 真上升重合，且不依赖地理纬度；PullenSD 与 PullenSR 在上升/中天
+/// 之间的黄道象限内按正弦宫宽律分配三宫宽度（较小象限压缩、较大
+/// 象限扩张，宫宽分别为等差或等比），宫头 1/4/7/10 仍取上升、天底、
+/// 下降与中天。
 struct HouseCusps {
     std::array<double, kHouseCount> cusp_longitudes_deg{};
 };
@@ -236,7 +241,9 @@ angles(double local_apparent_sidereal_time_deg,
 /// 可定义时均可计算；根值无法落入对应半弧时返回错误。Vehlow 为等宫
 /// 变体，上升点位于第一宫中间（宫头 1 = 上升 − 15°）；Meridian 从
 /// 本地恒星时起按赤经每 30° 取一个黄道点，不依赖纬度，宫头 1 是赤道
-/// 上升点而非真上升。
+/// 上升点而非真上升；PullenSD（Sinusoidal Delta）与 PullenSR
+/// （Sinusoidal Ratio）按较小黄道象限压缩、较大象限扩张的正弦宫宽律
+/// 分配三宫宽度，宫头 1/4/7/10 仍取上升、天底、下降与中天。
 /// 输入 LAST、真黄赤交角与纬度先按公共校验检查；不静默改用其他宫制。
 [[nodiscard]] std::expected<HouseCusps, std::string>
 house_cusps(HouseSystem system,

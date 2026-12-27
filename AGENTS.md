@@ -235,6 +235,16 @@ ctest --test-dir build-app --output-on-failure
   `app/src/western_view_model.cpp` 仅补名称映射，界面选择器、LAP 与
   截图不变；见
   [ADR-0241](docs/adr/0241-western-vehlow-meridian-house-systems.md)；
+- 已实现西洋宫制 Pullen SD 与 Pullen SR：`HouseSystem` 末尾追加
+  `PullenSD` 与 `PullenSR`；两套宫制在上升/天底的黄道象限内按较小象限
+  压缩、较大象限扩张分配三宫宽；SD 用 `n=(90-q)/4`、`x=(q-30)/2` 得
+  `x+n,x,x+n` 与 `x+3n,x+4n,x+3n`，`q<30°` 时压缩改用 `q/2,0,q/2`；
+  SR 数值解 `q·r³(2+r)/(2r+1)=180°-q` 后用 `rx,x,rx` 与
+  `xr³,xr⁴,xr³`；宫头 1/4/7/10 仍为上升/天底/下降/中天；上升/天底/
+  下降/中天不按黄道顺序时返回错误；测试以等宫退化、宫宽不变量与 89°N
+  核对；`app/src/western_view_model.cpp` 仅补名称映射，界面选择器、LAP
+  与截图不变；见
+  [ADR-0242](docs/adr/0242-western-pullen-sinusoidal-house-systems.md)；
 - 已导入 GoodStar `life-helpers.json`（CC BY 4.0）并实现恩、难查表：
   `HelperKind`（恩、难）、`HelperSet`、`helper_set`、`helper_name`；
   七政直接查表，四余随正曜继承（水→孛、木→炁、火→罗、土→计）；
@@ -499,8 +509,9 @@ ctest --test-dir build-app --output-on-failure
   `tt_jd_from_tdb`、`ut1_jd_from_tdb`、`western::angles` 与
   `western::house_cusps`
   （Placidus、整宫制、Porphyry、Equal、Alcabitius、Campanus、
-  Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric、Vehlow、Meridian
-  十三种宫制；应用输入面板目前仍只提供 Placidus/整宫制）；
+  Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric、Vehlow、Meridian、
+  Pullen SD、Pullen SR 十五种宫制；应用输入面板目前仍只提供
+  Placidus/整宫制）；
   天王/海王/冥王视位置参照已加入
   `qizheng.jpl`；测试见 `qizheng.western` 与
   [docs/WESTERN.md](docs/WESTERN.md)；
@@ -1553,11 +1564,11 @@ ctest --test-dir build-app --output-on-failure
   已在领域补齐，
   输入时区/城市库仍
   待做；
-- 西洋宫制领域已支持 13 种：Placidus、整宫制、Porphyry、Equal、
+- 西洋宫制领域已支持 15 种：Placidus、整宫制、Porphyry、Equal、
   Alcabitius、Campanus、Regiomontanus（ADR-0155）、Koch、Equal(MC)、
-  Morinus、Topocentric（ADR-0157）与 Vehlow、Meridian（ADR-0241）；
-  应用输入面板的宫制选择器仍只有 Placidus/整宫制；更多少见宫制尚未
-  实现；恒星黄道 ayanamsa 已有独立
+  Morinus、Topocentric（ADR-0157）、Vehlow、Meridian（ADR-0241）与
+  Pullen SD、Pullen SR（ADR-0242）；应用输入面板的宫制选择器仍只有
+  Placidus/整宫制；更多少见宫制尚未实现；恒星黄道 ayanamsa 已有独立
   领域 API（ADR-0216），并已由 ADR-0231 的 `sidereal_chart` 将热带
   `Chart` 转为恒星盘（十曜、星座、速度、上升/中天与宫头；相位/落宫
   保留），并以 ADR-0232 的 `ChartOptions::sidereal` 接入 `build_chart`
@@ -1850,6 +1861,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋宫制 Pullen SD 与 Pullen SR（2026-12-27，已实现）**：
+  ADR-0155/0157/0241 已支持 13 种宫制，缺口仍记“更多少见宫制”。
+  Walter Pullen 公开的两套正弦宫宽律把两互补黄道象限中较小者的三宫宽
+  设为 `x+n,x,x+n`（SD，`n=(90-q)/4`、`x=(q-30)/2`，`q<30°` 修正为
+  `q/2,0,q/2`）或 `rx,x,rx`（SR，`x=q/(2r+1)`，`r` 由
+  `q r³(2+r)/(2r+1)=180-q` 数值求解），较大象限相应扩张为
+  `x+3n,x+4n,x+3n` 或 `xr³,xr⁴,xr³`。本轮新增 `HouseSystem::PullenSD`
+  与 `HouseSystem::PullenSR`，在 `house_cusps` 中从既有上升/中天按上述
+  宫宽累计宫头；象限顺序不成立时返回错误。测试核对等宫退化
+  `q=90°`、12 宫宽和、对宫相等、象限和、SD 差值与零宽修正、SR 比值与
+  定义方程，并覆盖 66°N/89°N 与无序象限错误。来源：
+  [Pullen Sinusoidal House Systems](https://www.astrolog.org/astrolog/astsine.htm)、
+  [Moira Pullen Sinusoidal Admission Doctrine](https://github.com/TheDaniel166/moira/blob/main/wiki/01_doctrines/houses/pullen_sinusoidal_admission_doctrine.md)、
+  [Swiss Ephemeris 文档](https://sources.debian.org/src/libswe/2.10.03-3/doc/swisseph.md/)；
+  本仓库按公开数学定义自行实现，不复制其代码、数据表或资源。三套构建零
+  警告、CTest（18/18、19/19、19/19）与应用 LAP 启动/输入面板冒烟通过；
+  此前 29 条临时 LAP 脚本在重启后已被清理，本轮未逐条重跑；应用仅补
+  宫位制名称映射，界面与截图未改动；本地 Markdown 链接无缺失。
 - **西洋宫制 Vehlow 与 Meridian（2026-12-27，已实现）**：
   ADR-0155/0157 已支持 Placidus、整宫制、Porphyry、Equal、Alcabitius、
   Campanus、Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric 共 11
@@ -6345,4 +6374,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0239](docs/adr/0239-western-medieval-profection-points.md)
 - [ADR-0240](docs/adr/0240-western-medieval-profection-angle-aspects.md)
 - [ADR-0241](docs/adr/0241-western-vehlow-meridian-house-systems.md)
+- [ADR-0242](docs/adr/0242-western-pullen-sinusoidal-house-systems.md)
 - [NOTICE.md](NOTICE.md)

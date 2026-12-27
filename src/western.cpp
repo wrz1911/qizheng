@@ -754,6 +754,104 @@ classical_planet_longitudes(const Chart& chart,
     return AspectApplication::Neither;
 }
 
+struct SinusoidalHouseWidths {
+    std::array<double, 3> compressed{};
+    std::array<double, 3> expanded{};
+};
+
+/// 由较小象限 q（0..90°）求 Pullen SD/SR 的三宫宽度；
+/// `ratio` 为真时用 Sinusoidal Ratio，否则用 Sinusoidal Delta。
+[[nodiscard]] SinusoidalHouseWidths sinusoidal_house_widths(
+    bool ratio, double q) noexcept {
+    SinusoidalHouseWidths widths;
+    if (ratio) {
+        if (q <= 1e-12) {
+            widths.compressed = {0.0, 0.0, 0.0};
+            widths.expanded = {0.0, 180.0, 0.0};
+            return widths;
+        }
+        const double target = 180.0 - q;
+        double lo = 1.0;
+        double hi = 2.0;
+        const auto fitted = [q](double r) noexcept {
+            return q * r * r * r *
+                   ((2.0 + r) / (2.0 * r + 1.0));
+        };
+        while (fitted(hi) < target) {
+            lo = hi;
+            hi *= 2.0;
+        }
+        for (int iteration = 0; iteration < 100;
+             ++iteration) {
+            const double mid = 0.5 * (lo + hi);
+            if (fitted(mid) < target) {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        const double r = 0.5 * (lo + hi);
+        const double x = q / (2.0 * r + 1.0);
+        const double r3 = r * r * r;
+        widths.compressed = {r * x, x, r * x};
+        widths.expanded = {x * r3, x * r3 * r, x * r3};
+        return widths;
+    }
+    const double n = (90.0 - q) / 4.0;
+    const double x = (q - 30.0) / 2.0;
+    if (q >= 30.0) {
+        widths.compressed = {x + n, x, x + n};
+    } else {
+        widths.compressed = {q / 2.0, 0.0, q / 2.0};
+    }
+    widths.expanded = {x + 3.0 * n, x + 4.0 * n, x + 3.0 * n};
+    return widths;
+}
+
+[[nodiscard]] std::expected<HouseCusps, std::string>
+pullen_house_cusps(
+    const DegreeAngles& angles_deg, bool ratio) {
+    HouseCusps result;
+    const double ascendant = angles_deg.ascendant;
+    const double midheaven = angles_deg.midheaven;
+    const double imum_coeli =
+        normalize_degrees(midheaven + 180.0);
+    const double descendant =
+        normalize_degrees(ascendant + 180.0);
+    const double quadrant_one =
+        normalize_degrees(imum_coeli - ascendant);
+    const double quadrant_two =
+        normalize_degrees(descendant - imum_coeli);
+    if (std::abs(quadrant_one + quadrant_two - 180.0) >
+        1e-9) {
+        return std::unexpected(
+            "pullen house cusps require ordered ecliptic "
+            "quadrants");
+    }
+    const bool first_compressed =
+        quadrant_one <= quadrant_two;
+    const double q =
+        std::min(quadrant_one, quadrant_two);
+    const SinusoidalHouseWidths widths =
+        sinusoidal_house_widths(ratio, q);
+    const std::array<double, 3>& first =
+        first_compressed ? widths.compressed : widths.expanded;
+    const std::array<double, 3>& second =
+        first_compressed ? widths.expanded : widths.compressed;
+    const std::array<const std::array<double, 3>*, 4> quadrants = {
+        &first, &second, &first, &second};
+    result.cusp_longitudes_deg[0] = ascendant;
+    double cursor = ascendant;
+    for (std::size_t house = 0;
+         house + 1 < kHouseCount; ++house) {
+        cursor = normalize_degrees(
+            cursor +
+            (*quadrants[house / 3])[house % 3]);
+        result.cusp_longitudes_deg[house + 1] = cursor;
+    }
+    return result;
+}
+
 }  // namespace
 
 std::string_view zodiac_sign_name(ZodiacSign sign) noexcept {
@@ -2169,6 +2267,20 @@ house_cusps(HouseSystem system, double local_apparent_sidereal_time_deg,
                         kPi);
             }
             return result;
+        }
+        case HouseSystem::PullenSD: {
+            const DegreeAngles angles_deg =
+                degree_angles(
+                    local_apparent_sidereal_time_deg,
+                    true_obliquity_deg, latitude_deg);
+            return pullen_house_cusps(angles_deg, false);
+        }
+        case HouseSystem::PullenSR: {
+            const DegreeAngles angles_deg =
+                degree_angles(
+                    local_apparent_sidereal_time_deg,
+                    true_obliquity_deg, latitude_deg);
+            return pullen_house_cusps(angles_deg, true);
         }
         case HouseSystem::Porphyry: {
             const DegreeAngles angles_deg =

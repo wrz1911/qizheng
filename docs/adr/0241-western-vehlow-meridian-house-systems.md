@@ -83,3 +83,6 @@ Koch、Equal(MC)、Morinus、Topocentric，共 11 种；本 ADR 按公开几何
 - 本仓库按上述公开几何定义独立实现，不复制其代码、数据表、字符串表
   或资源；不包含更多少见宫制（如 Pullen 正弦、Krusinski、Gauquelin）
   或盘种/界面的宫制选择器。
+- Pullen SD 与 Pullen SR 由
+  [ADR-0242](0242-western-pullen-sinusoidal-house-systems.md) 追加；本 ADR
+  的 Vehlow/Meridian 与错误策略不变。

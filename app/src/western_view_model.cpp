@@ -82,6 +82,8 @@ constexpr std::array<std::string_view, western::kBodyCount> kBodyShortNames =
         case western::HouseSystem::Topocentric: return "Topocentric";
         case western::HouseSystem::Vehlow: return "Vehlow";
         case western::HouseSystem::Meridian: return "Meridian";
+        case western::HouseSystem::PullenSD: return "Pullen SD";
+        case western::HouseSystem::PullenSR: return "Pullen SR";
     }
     return "未知";
 }

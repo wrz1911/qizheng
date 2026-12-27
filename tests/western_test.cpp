@@ -10436,6 +10436,210 @@ int main() {
         }
     }
 
+    {
+        using qizheng::western::HouseSystem;
+        const auto angles_at = [](double last,
+                                  double obliquity,
+                                  double latitude) {
+            return qizheng::western::angles(
+                last, obliquity, latitude);
+        };
+        bool equal_ok =
+            angles_at(0.0, 23.4, 0.0).has_value();
+        for (const HouseSystem system :
+             {HouseSystem::PullenSD,
+              HouseSystem::PullenSR}) {
+            const auto cusps =
+                qizheng::western::house_cusps(
+                    system, 0.0, 23.4, 0.0);
+            if (!cusps) {
+                equal_ok = false;
+                break;
+            }
+            for (std::size_t index = 0;
+                 index < qizheng::western::kHouseCount;
+                 ++index) {
+                if (!near_angle(
+                        cusps->cusp_longitudes_deg[index],
+                        normalize_degrees(
+                            90.0 +
+                            30.0 *
+                                static_cast<double>(
+                                    index)),
+                        1e-9)) {
+                    equal_ok = false;
+                }
+            }
+        }
+        if (!equal_ok) {
+            std::puts(
+                "Pullen equal-house degeneration "
+                "mismatch");
+            ++failures;
+        }
+        const auto check_pullen =
+            [&](double last, double obliquity,
+                double latitude, bool ratio) {
+                const auto angles =
+                    angles_at(last, obliquity,
+                              latitude);
+                const auto cusps =
+                    qizheng::western::house_cusps(
+                        ratio ? HouseSystem::PullenSR
+                              : HouseSystem::PullenSD,
+                        last, obliquity, latitude);
+                if (!angles || !cusps) {
+                    return false;
+                }
+                const double ascendant =
+                    angles->ascendant_deg;
+                const double midheaven =
+                    angles->midheaven_deg;
+                const double imum_coeli =
+                    normalize_degrees(
+                        midheaven + 180.0);
+                const double descendant =
+                    normalize_degrees(
+                        ascendant + 180.0);
+                const double quadrant_one =
+                    normalize_degrees(
+                        imum_coeli - ascendant);
+                const double quadrant_two =
+                    normalize_degrees(
+                        descendant - imum_coeli);
+                if (std::abs(
+                        quadrant_one +
+                        quadrant_two - 180.0) >
+                    1e-9) {
+                    return false;
+                }
+                if (!near_angle(
+                        cusps->cusp_longitudes_deg[0],
+                        ascendant, 1e-9) ||
+                    !near_angle(
+                        cusps->cusp_longitudes_deg[3],
+                        imum_coeli, 1e-9) ||
+                    !near_angle(
+                        cusps->cusp_longitudes_deg[6],
+                        descendant, 1e-9) ||
+                    !near_angle(
+                        cusps->cusp_longitudes_deg[9],
+                        midheaven, 1e-9)) {
+                    return false;
+                }
+                std::array<double, 12> widths{};
+                double total = 0.0;
+                for (std::size_t index = 0;
+                     index < qizheng::western::
+                                 kHouseCount;
+                     ++index) {
+                    widths[index] =
+                        normalize_degrees(
+                            cusps->cusp_longitudes_deg
+                                    [(index + 1) % 12] -
+                            cusps->cusp_longitudes_deg
+                                    [index]);
+                    total += widths[index];
+                }
+                if (!near_abs(total, 360.0, 1e-9)) {
+                    return false;
+                }
+                for (std::size_t index = 0;
+                     index < 6; ++index) {
+                    if (!near_abs(
+                            widths[index],
+                            widths[index + 6], 1e-9)) {
+                        return false;
+                    }
+                }
+                const bool compressed_first =
+                    quadrant_one <= quadrant_two;
+                const double q = std::min(
+                    quadrant_one, quadrant_two);
+                const std::size_t c0 =
+                    compressed_first ? 0 : 3;
+                const std::size_t e0 =
+                    compressed_first ? 3 : 0;
+                const double cf = widths[c0];
+                const double cm = widths[c0 + 1];
+                const double cf2 = widths[c0 + 2];
+                const double ef = widths[e0];
+                const double em = widths[e0 + 1];
+                const double ef2 = widths[e0 + 2];
+                if (!near_abs(cf, cf2, 1e-9) ||
+                    !near_abs(ef, ef2, 1e-9) ||
+                    !near_abs(cf + cm + cf2, q,
+                              1e-9) ||
+                    !near_abs(ef + em + ef2,
+                              180.0 - q, 1e-9)) {
+                    return false;
+                }
+                if (!ratio) {
+                    const double n = (90.0 - q) / 4.0;
+                    if (q >= 30.0 &&
+                        (!near_abs(cf - cm, n,
+                                   1e-9) ||
+                         !near_abs(em - ef, n,
+                                   1e-9))) {
+                        return false;
+                    }
+                    if (q < 30.0 &&
+                        (!near_abs(cm, 0.0, 1e-12) ||
+                         !near_abs(cf, q / 2.0,
+                                   1e-9) ||
+                         !near_abs(em - ef, n,
+                                   1e-9))) {
+                        return false;
+                    }
+                } else {
+                    if (!(cm > 0.0) || !(em > ef)) {
+                        return false;
+                    }
+                    const double r = cf / cm;
+                    if (!near_abs(em / ef, r, 1e-9) ||
+                        !near_abs(
+                            q * r * r * r *
+                                ((2.0 + r) /
+                                 (2.0 * r + 1.0)),
+                            180.0 - q, 1e-6)) {
+                        return false;
+                    }
+                }
+                return true;
+            };
+        if (!check_pullen(
+                130.3508698927974,
+                23.438422495570826, 65.0,
+                false) ||
+            !check_pullen(
+                130.3508698927974,
+                23.438422495570826, 65.0,
+                true) ||
+            !check_pullen(275.0, 23.4392911,
+                          66.0, false) ||
+            !check_pullen(275.0, 23.4392911,
+                          66.0, true) ||
+            !check_pullen(0.0, 23.4, 89.0,
+                          false) ||
+            !check_pullen(0.0, 23.4, 89.0,
+                          true)) {
+            std::puts(
+                "Pullen house width invariant "
+                "mismatch");
+            ++failures;
+        }
+        failures += expect_error(
+            "Pullen SD unordered quadrants",
+            qizheng::western::house_cusps(
+                HouseSystem::PullenSD, 240.0,
+                23.4, 70.0));
+        failures += expect_error(
+            "Pullen SR unordered quadrants",
+            qizheng::western::house_cusps(
+                HouseSystem::PullenSR, 240.0,
+                23.4, 70.0));
+    }
+
     constexpr std::array<std::string_view, 12> kSignNames = {
         "白羊", "金牛", "双子", "巨蟹", "狮子", "处女",
         "天秤", "天蝎", "射手", "摩羯", "水瓶", "双鱼",
