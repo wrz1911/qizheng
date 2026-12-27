@@ -254,6 +254,8 @@ host 的 grant 提供：
 | `state.fixed_star_contacts_list` | 固定恒星合相接触（`恒星英文名 合相 锚点中文名 角距 …°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.fixed_star_angle_phased_aspects` | 固定恒星与上升/中天入相/出相摘要（`60 颗固定恒星 · 2 角点 · N 条入相出相相位`）；视图不可用时为空 |
 | `state.fixed_star_angle_phased_aspects_list` | 固定恒星与上升/中天入相/出相（`恒星英文名 相位中文名 角点中文名 入相/出相/无 分离 …° 容许 …°`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.fixed_star_pair_phased_aspects` | 固定恒星之间入相/出相摘要（`60 颗固定恒星 · N 对入相出相相位`）；视图不可用时为空 |
+| `state.fixed_star_pair_phased_aspects_list` | 固定恒星之间入相/出相（`恒星英文名 相位中文名 恒星英文名 入相/出相/无 分离 …° 容许 …°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.fixed_star_rise_set` | 固定恒星每日升落与中天摘要（地点、UT1 窗口、恒星数与事件条数）；视图不可用时为空 |
 | `state.fixed_star_rise_set_list` | 固定恒星升落与中天事件（`恒星英文名 升起/落下/上中天/下中天 UT1 时刻`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.heliacal_conjunctions` | 固定恒星偕日合摘要（UT1 窗口、恒星数与次数）；视图不可用时为空 |
@@ -447,6 +449,15 @@ BSC5 子集恒星与上升/中天两个角点求最佳黄经相位并给出入�
 `state.fixed_star_angle_phased_aspects_list` 为 41 条（首条 `Alcyone
 刑相 上升 入相 分离 87.719° 容许 2.281°`）。只读；本命视图缺失或计算
 失败时为空；不改变页面、盘种或视觉。
+
+`state.fixed_star_pair_phased_aspects` 对应应用固定恒星之间入相/出相
+语义视图：以默认 `FixedStarPairPhasedAspectOptions`（默认 `AspectOrbs`
+五项主相位容许度）调用 `fixed_star_pair_phased_aspects(provider,
+jd_tdb, options)`，对 60 颗 BSC5 子集恒星两两（`first < second`）求最佳
+黄经相位与入相/出相判定；格式如 `60 颗固定恒星 · 534 对入相出相相位`；
+`state.fixed_star_pair_phased_aspects_list` 为 534 条（首条 `Achernar
+拱相 Adhara 出相 分离 125.446° 容许 5.446°`）。只读；本命视图缺失或
+计算失败时为空；不改变页面、盘种或视觉。
 
 `state.fixed_star_rise_set` 对应应用固定恒星每日升落与中天语义视图：
 以本命时刻前后各 0.5 天（1 天窗口）对 60 颗 BSC5 子集恒星逐个调用

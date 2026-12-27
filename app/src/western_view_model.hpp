@@ -219,6 +219,19 @@ struct WesternFixedStarAnglePhasedAspectViewModel {
     std::string aspects_text;
 };
 
+/// 应用固定恒星之间入相/出相语义视图。
+///
+/// `summary` 为 `60 颗固定恒星 · 534 对入相出相相位`；`aspects` 按领域
+/// `fixed_star_pair_phased_aspects` 顺序（first、再 second 枚举序）保存
+/// 每条 `Achernar 拱相 Adhara 出相 分离 125.446° 容许 5.446°`
+/// （两颗恒星英文名、相位中文名、入相/出相/无、实际角距与容许度三位
+/// 小数）；`aspects_text` 以 ` · ` 连接。
+struct WesternFixedStarPairPhasedAspectViewModel {
+    std::string summary;
+    std::vector<std::string> aspects;
+    std::string aspects_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -601,6 +614,9 @@ struct WesternViewModel {
     /// 固定恒星与上升/中天入相/出相语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternFixedStarAnglePhasedAspectViewModel>
         fixed_star_angle_phased_aspects;
+    /// 固定恒星之间入相/出相语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternFixedStarPairPhasedAspectViewModel>
+        fixed_star_pair_phased_aspects;
     /// 固定恒星每日升落与中天语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternFixedStarRiseSetViewModel> fixed_star_rise_set;
     /// 固定恒星偕日合语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
@@ -774,6 +790,24 @@ make_western_fixed_star_angle_phased_aspect_view_model(
     const EphemerisProvider& provider,
     const western::Chart& chart,
     const western::FixedStarAnglePhasedAspectOptions& options = {});
+
+/// 由星历 provider 与 TDB 时刻构建固定恒星之间入相/出相语义视图。
+///
+/// 调用 `fixed_star_pair_phased_aspects(provider, jd_tdb, options)`
+/// （`options` 默认 `FixedStarPairPhasedAspectOptions`：默认 `AspectOrbs`
+/// 五项主相位容许度），对 60 颗 BSC5 子集恒星两两取最佳黄经相位与
+/// 入相/出相判定（速度由 ±0.5 天中心差分）；生成 `summary` 与逐条文本
+/// （两颗恒星英文名、相位中文名、入相/出相/无、实际角距与容许度三位
+/// 小数）；`aspects_text` 以 ` · ` 连接。计算失败时返回带
+/// `fixed star pair phased aspect view` 上下文的错误；不依赖 Chart、
+/// 地点、地球定向或宫头；不修改领域对象、不改变界面视觉或既有视图
+/// 字段；不含恒星与盘点相位、宫头入相/出相或页面。
+[[nodiscard]] std::expected<WesternFixedStarPairPhasedAspectViewModel,
+                            std::string>
+make_western_fixed_star_pair_phased_aspect_view_model(
+    const EphemerisProvider& provider,
+    double jd_tdb,
+    const western::FixedStarPairPhasedAspectOptions& options = {});
 
 /// 由星历 provider、TDB 起止时刻与地点构建固定恒星每日升落与中天语义视图。
 ///

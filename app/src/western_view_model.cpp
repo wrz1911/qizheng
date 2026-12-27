@@ -2308,6 +2308,54 @@ make_western_fixed_star_angle_phased_aspect_view_model(
     return view;
 }
 
+std::expected<WesternFixedStarPairPhasedAspectViewModel,
+              std::string>
+make_western_fixed_star_pair_phased_aspect_view_model(
+    const EphemerisProvider& provider,
+    double jd_tdb,
+    const western::FixedStarPairPhasedAspectOptions& options) {
+    const auto set =
+        western::fixed_star_pair_phased_aspects(
+            provider, jd_tdb, options);
+    if (!set) {
+        return std::unexpected(
+            "fixed star pair phased aspect view: " +
+            set.error());
+    }
+    WesternFixedStarPairPhasedAspectViewModel view;
+    view.aspects.reserve(set->aspects.size());
+    for (const auto& aspect : set->aspects) {
+        std::string text{
+            western::fixed_star_name(aspect.first)};
+        text += ' ';
+        text += western::aspect_name(aspect.kind);
+        text += ' ';
+        text += western::fixed_star_name(aspect.second);
+        text += ' ';
+        text += western::aspect_application_name(
+            aspect.application);
+        text += " 分离 " +
+                fixed(aspect.separation_deg, 3) +
+                "°";
+        text += " 容许 " +
+                fixed(aspect.orb_deg, 3) + "°";
+        view.aspects.push_back(std::move(text));
+    }
+    view.summary =
+        std::to_string(western::kFixedStarCount) +
+        " 颗固定恒星 · " +
+        std::to_string(view.aspects.size()) +
+        " 对入相出相相位";
+    for (std::size_t index = 0;
+         index < view.aspects.size(); ++index) {
+        if (index != 0) {
+            view.aspects_text += " · ";
+        }
+        view.aspects_text += view.aspects[index];
+    }
+    return view;
+}
+
 std::expected<WesternFixedStarRiseSetViewModel, std::string>
 make_western_fixed_star_rise_set_view_model(
     const EphemerisProvider& provider,
