@@ -8382,6 +8382,231 @@ astrocartography(const Chart& chart,
 
 namespace {
 
+constexpr std::size_t kMaxLocalSpaceSamples = 20000;
+
+struct LocalSpaceHorizontal {
+    double azimuth_deg = 0.0;
+    double altitude_deg = 0.0;
+};
+
+[[nodiscard]] double local_space_strict_degrees(
+    double degrees) noexcept {
+    const double value = normalize_degrees(degrees);
+    return value >= 360.0 ? 0.0 : value;
+}
+
+[[nodiscard]] LocalSpaceHorizontal local_space_horizontal(
+    double latitude_deg, double local_sidereal_deg,
+    double right_ascension_deg_value,
+    double declination_deg) noexcept {
+    const double latitude = latitude_deg * kPi / 180.0;
+    const double declination = declination_deg * kPi / 180.0;
+    const double hour_angle =
+        normalize_degrees(
+            local_sidereal_deg - right_ascension_deg_value) *
+        kPi / 180.0;
+    const double sin_latitude = std::sin(latitude);
+    const double cos_latitude = std::cos(latitude);
+    const double sin_declination = std::sin(declination);
+    const double cos_declination = std::cos(declination);
+    const double east =
+        -cos_declination * std::sin(hour_angle);
+    const double north =
+        cos_latitude * sin_declination -
+        sin_latitude * cos_declination *
+            std::cos(hour_angle);
+    const double up =
+        sin_latitude * sin_declination +
+        cos_latitude * cos_declination *
+            std::cos(hour_angle);
+    const double horizontal_magnitude =
+        std::hypot(east, north);
+    LocalSpaceHorizontal result;
+    result.altitude_deg =
+        std::atan2(up, horizontal_magnitude) *
+        180.0 / kPi;
+    if (horizontal_magnitude <= 1e-15) {
+        result.azimuth_deg = 0.0;
+    } else {
+        result.azimuth_deg = local_space_strict_degrees(
+            std::atan2(east, north) * 180.0 / kPi);
+    }
+    return result;
+}
+
+[[nodiscard]] GeoLocation local_space_geodesic_point(
+    double latitude_deg, double longitude_deg,
+    double azimuth_deg, double distance_deg) noexcept {
+    const double latitude = latitude_deg * kPi / 180.0;
+    const double longitude = longitude_deg * kPi / 180.0;
+    const double azimuth = azimuth_deg * kPi / 180.0;
+    const double distance = distance_deg * kPi / 180.0;
+    const double sin_latitude = std::sin(latitude);
+    const double cos_latitude = std::cos(latitude);
+    const double sin_distance = std::sin(distance);
+    const double cos_distance = std::cos(distance);
+    const double sin_azimuth = std::sin(azimuth);
+    const double cos_azimuth = std::cos(azimuth);
+    const double target_latitude = std::asin(std::clamp(
+        sin_latitude * cos_distance +
+            cos_latitude * sin_distance * cos_azimuth,
+        -1.0, 1.0));
+    const double target_longitude =
+        longitude +
+        std::atan2(
+            sin_azimuth * sin_distance * cos_latitude,
+            cos_distance -
+                sin_latitude * std::sin(target_latitude));
+    return {
+        target_latitude * 180.0 / kPi,
+        normalize_geographic_longitude(
+            target_longitude * 180.0 / kPi),
+    };
+}
+
+}  // namespace
+
+std::expected<LocalSpaceSet, std::string>
+local_space_lines(const Chart& chart,
+                  const LocalSpaceOptions& options) {
+    if (!std::isfinite(options.line_length_deg) ||
+        !(options.line_length_deg > 0.0) ||
+        options.line_length_deg > 360.0) {
+        return std::unexpected(
+            "local space line_length_deg must be finite in "
+            "(0, 360]");
+    }
+    if (!std::isfinite(options.point_step_deg) ||
+        !(options.point_step_deg > 0.0)) {
+        return std::unexpected(
+            "local space point_step_deg must be finite and "
+            "greater than zero");
+    }
+    const double ratio =
+        options.line_length_deg / options.point_step_deg;
+    if (!std::isfinite(ratio) ||
+        std::ceil(ratio - 1e-9) + 1.0 >
+            static_cast<double>(kMaxLocalSpaceSamples)) {
+        return std::unexpected(
+            "local space point_step_deg produces too many "
+            "samples");
+    }
+    if (!std::isfinite(chart.orientation.gast_deg)) {
+        return std::unexpected(
+            "local space requires a finite Greenwich apparent "
+            "sidereal time");
+    }
+    if (!valid_obliquity(
+            chart.orientation.true_obliquity_deg)) {
+        return std::unexpected(
+            "local space requires true obliquity finite in "
+            "(0, 90) degrees");
+    }
+    if (!valid_latitude(
+            chart.request.location.latitude_deg)) {
+        return std::unexpected(
+            "local space requires a finite birth latitude "
+            "strictly between -90 and 90 degrees");
+    }
+    if (!std::isfinite(
+            chart.request.location.longitude_deg)) {
+        return std::unexpected(
+            "local space requires a finite birth longitude");
+    }
+
+    const double gast =
+        local_space_strict_degrees(
+            chart.orientation.gast_deg);
+    const double birth_latitude =
+        chart.request.location.latitude_deg;
+    const double birth_longitude =
+        normalize_geographic_longitude(
+            chart.request.location.longitude_deg);
+    const double local_sidereal_deg =
+        local_apparent_sidereal_time_deg(
+            chart.orientation.gast_deg,
+            chart.request.location);
+
+    LocalSpaceSet result;
+    result.gast_deg = gast;
+    result.true_obliquity_deg =
+        chart.orientation.true_obliquity_deg;
+    result.line_length_deg = options.line_length_deg;
+    result.point_step_deg = options.point_step_deg;
+    result.lines.reserve(kBodyCount);
+
+    const std::size_t intervals =
+        static_cast<std::size_t>(std::max(
+            1.0, std::ceil(ratio - 1e-9)));
+
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        const Body body = kBodyOrder[index];
+        const BodyPosition* position =
+            find_chart_body(chart, body);
+        if (position == nullptr) {
+            return std::unexpected(
+                "local space requires all ten body positions");
+        }
+        const double longitude =
+            position->ecliptic.longitude_deg;
+        const double latitude =
+            position->ecliptic.latitude_deg;
+        if (!std::isfinite(longitude) ||
+            !std::isfinite(latitude)) {
+            return std::unexpected(
+                "local space requires finite ecliptic longitude "
+                "and latitude for all ten bodies");
+        }
+        if (latitude < -90.0 || latitude > 90.0) {
+            return std::unexpected(
+                "local space ecliptic latitude must be in "
+                "[-90, 90] degrees");
+        }
+        const AstrocartographyEquatorial equatorial =
+            equatorial_from_ecliptic(
+                longitude, latitude,
+                result.true_obliquity_deg);
+        const LocalSpaceHorizontal horizontal =
+            local_space_horizontal(
+                birth_latitude, local_sidereal_deg,
+                equatorial.right_ascension_deg,
+                equatorial.declination_deg);
+        LocalSpaceLine line;
+        line.body = body;
+        line.right_ascension_deg =
+            local_space_strict_degrees(
+                equatorial.right_ascension_deg);
+        line.declination_deg =
+            equatorial.declination_deg;
+        line.azimuth_deg = horizontal.azimuth_deg;
+        line.altitude_deg = horizontal.altitude_deg;
+        line.points.reserve(intervals + 1);
+        for (std::size_t point_index = 0;
+             point_index <= intervals; ++point_index) {
+            GeoLocation point{};
+            if (point_index == 0 ||
+                (point_index == intervals &&
+                 options.line_length_deg == 360.0)) {
+                point = GeoLocation{
+                    birth_latitude, birth_longitude};
+            } else {
+                const double distance =
+                    options.line_length_deg *
+                    static_cast<double>(point_index) /
+                    static_cast<double>(intervals);
+                point = local_space_geodesic_point(
+                    birth_latitude, birth_longitude,
+                    line.azimuth_deg, distance);
+            }
+            line.points.push_back(point);
+        }
+        result.lines.push_back(std::move(line));
+    }
+    return result;
+}
+
+namespace {
+
 constexpr double kPrimaryDirectionArcEpsilon = 1e-9;
 
 struct PrimaryDirectionRadical {

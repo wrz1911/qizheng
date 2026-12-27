@@ -2795,6 +2795,63 @@ astrocartography(
     const Chart& chart,
     const AstrocartographyOptions& options = {});
 
+/// 地方空间线采样选项。
+///
+/// `line_length_deg` 是沿大圆从出生地向初始方位角前进的球面弧长，须有限
+/// 且在 `(0, 360]` 内；默认 360° 为完整大圆，首末点重合。`point_step_deg`
+/// 是名义最大采样间隔，须有限且大于 0；实际点在 `[0, line_length_deg]`
+/// 上按不超过该步长的等距间隔采样，并始终包含两端。单条线超过 20000 个
+/// 样本时返回错误。
+struct LocalSpaceOptions {
+    double line_length_deg = 360.0;
+    double point_step_deg = 1.0;
+};
+
+/// 一条地方空间线及其在出生地的赤道/水平坐标。
+///
+/// `azimuth_deg` 从真北顺时针计量，范围 `[0, 360)`；`altitude_deg` 为地平
+/// 高度，地平以上为正、以下为负，范围 `[-90, 90]`。星体恰在天顶或天底时
+/// 方位没有唯一值，本实现记为 0°。`points` 沿大圆从出生地起按弧长递增；
+/// 经度输出在 `(-180, 180]`；`line_length_deg=360` 时最后一点回到出生地。
+struct LocalSpaceLine {
+    Body body = Body::Sun;
+    /// 日期真赤道视赤经，范围 `[0, 360)`。
+    double right_ascension_deg = 0.0;
+    /// 日期真赤道视赤纬，范围 `[-90, 90]`。
+    double declination_deg = 0.0;
+    double azimuth_deg = 0.0;
+    double altitude_deg = 0.0;
+    std::vector<GeoLocation> points;
+};
+
+/// 十曜的地方空间线结果；`lines` 按 `kBodyOrder` 排列。
+struct LocalSpaceSet {
+    double gast_deg = 0.0;
+    double true_obliquity_deg = 0.0;
+    double line_length_deg = 360.0;
+    double point_step_deg = 1.0;
+    std::vector<LocalSpaceLine> lines;
+};
+
+/// 由本命盘求十曜的地方空间线。
+///
+/// 用 `Chart::bodies` 的视黄经与视黄纬、`Chart::orientation` 的日期真黄赤
+/// 交角，求日期真赤道视赤经/赤纬；以 `orientation.gast_deg` 与
+/// `request.location` 求地方视恒星时，再把赤道坐标换算为出生地观测者的
+/// 方位角与高度。每颗星体以出生地看到的方位角为大圆初始方位，按
+/// `LocalSpaceOptions` 采样一条从出生地出发的球面大圆；这只定义地球为
+/// 球体的几何，不处理椭球、地图投影或城市沿线。
+///
+/// 要求十曜齐全、各曜黄经与黄纬有限且黄纬在 `[-90, 90]`、GAST 有限、
+/// 真黄赤交角在 `(0, 90)`、地点纬度有限且严格在 `(-90, 90)`、经度有限；
+/// 不要求上升/中天、宫头、速度、相位或 GMST。不调用星历、不修改
+/// `Chart`。不包含城市沿线、Parans、地图投影、恒星/虚点/中点线、盘面或
+/// LAP。见 [ADR-0213](../../docs/adr/0213-western-local-space-lines.md)。
+[[nodiscard]] std::expected<LocalSpaceSet, std::string>
+local_space_lines(
+    const Chart& chart,
+    const LocalSpaceOptions& options = {});
+
 /// 主限（primary directions）的目标角点。
 enum class PrimaryDirectionTarget : std::uint8_t {
     Midheaven,   ///< 中天

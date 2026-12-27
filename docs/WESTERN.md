@@ -1646,9 +1646,37 @@ location, options)` 位于 `qizheng_ephemeris`：
   经度，每条线的 `points` 按纬度严格递增；
 - 只读取十曜齐全的黄经、黄纬与 `Chart::orientation` 的 GAST、真黄赤
   交角；不要求宫头、本命上升/中天、地点、速度或相位，不读取 GMST、
-  不调用星历、不修改 `Chart`。不包含城市沿线、地图投影、Parans、
-  地方空间线、恒星/虚点/中点地理线、解释文本或页面/LAP。见
+  不调用星历、不修改 `Chart`。地方空间线由下方 `local_space_lines`
+  单独提供；不包含城市沿线、地图投影、Parans、恒星/虚点/中点地理线、
+  解释文本或页面/LAP。见
   [ADR-0201](adr/0201-western-astrocartography-lines.md)。
+
+### 地方空间线（Local Space Lines）
+
+`western::local_space_lines(chart, options)` 求十曜在出生地看到的方位角、
+高度及从出生地出发的球面大圆：
+
+- `LocalSpaceOptions::line_length_deg` 为沿初始方位的大圆弧长，默认
+  `360°` 整圈，须有限且在 `(0, 360]` 内；`180°` 为到对跖点的射线。
+  `point_step_deg` 为名义最大采样间隔，默认 `1°`，须有限且大于 0；
+  实际采样包含两端，单条线超过 20000 个样本时返回错误；
+- `LocalSpaceLine` 保存星体、日期真赤道视赤经 `[0, 360)`、视赤纬
+  `[-90, 90]`、方位角 `[0, 360)`、高度角 `[-90, 90]` 与地理采样点。
+  方位角从真北顺时针；高度角在地平以上为正、以下为负；星体恰在天顶或
+  天底时方位无唯一值，本实现记为 0°。`LocalSpaceSet` 保存 GAST、真黄赤
+  交角、本次选项与 `lines`，`lines` 按 `kBodyOrder` 排列；
+- 由十曜视黄经/黄纬与真黄赤交角求 RA/δ，再用地方视恒星时求时角；方位
+  与高度由本地东/北/天顶分量计算，高度使用 `atan2(up, 水平分量)`，
+  方位角严格归一在 `[0, 360)`；
+- 大圆从出生地按该方位角出发；`360°` 首末点重合，`180°` 到达对跖点，
+  地理经度输出在 `(-180, 180]`，跨日界线时相邻点回绕；这是球面模型，
+  不计算椭球测地线或地图投影；
+- 要求十曜齐全、黄经/黄纬有限且黄纬在 `[-90, 90]`、GAST 有限、真黄赤
+  交角在 `(0, 90)`、地点纬度严格在 `(-90, 90)`、经度有限；不要求
+  上升/中天、宫头、速度、相位或 GMST，不调用星历、不修改 `Chart`；
+- 不包含城市沿线、Parans、地图投影、椭球、恒星/虚点/中点地方空间线、
+  盘面或 LAP。见
+  [ADR-0213](adr/0213-western-local-space-lines.md)。
 
 ## 应用层
 
@@ -1926,6 +1954,12 @@ const auto geo_lines =
 // geo_lines.bodies[] 为十曜的 RA/δ 与 MC/IC 经度；
 // geo_lines.lines[] 按角点顺序、再按 kBodyOrder 排列，固定 40 条。
 
+// 地方空间线：出生地的方位/高度与沿方位采样的大圆；默认整圈 360°。
+const auto local_space =
+    *qizheng::western::local_space_lines(chart);
+// local_space.lines[] 按 kBodyOrder 排列；每条含 RA/δ、方位/高度与
+// points；180° 时 points 终点为出生地对跖点。
+
 // 主限：十曜到 MC/IC/ASC/DSC 的直接与逆向 in-mundo 弧；默认 1°/年。
 const auto primary =
     *qizheng::western::primary_directions(chart);
@@ -2193,6 +2227,17 @@ const qizheng::western::Chart marks_a =
   - 真实 DE440s 核对默认 40 条线、RA/δ 与既有赤纬结果一致、经度范围、
     纬度单调性、极圈/采样端点；每条线最接近赤道的采样点用 provider
     独立重算的时角和高度满足中天/天底或上升/下降条件。
+- 地方空间线（ADR-0213）：
+  - 桩盘以出生纬度 40°、经度 0°、GAST 90° 核对正西/正东/天球北极/
+    天顶/天底的方位与高度，以及十曜赤道坐标与独立球面三角计算；
+  - 默认 360°/1° 每线 361 点且首末重合；360°/90° 核对跨北极大圆在
+    0°/90°/180°/270°/360° 的坐标；180°/30° 核对每条线到达对跖点；
+  - 赤道正东大圆核对 (0°, 0°) 到 (0°, 90°)；确认忽略上升/中天、宫头、
+    GMST 与速度；错误路径覆盖非法弧长/步长、样本过多、缺曜、非有限
+    黄经/黄纬/GAST/地点、黄纬越界、非法倾角与极点出生地；
+  - 真实 DE440s 核对逐曜 RA/δ 与方位/高度、每线 361 点、首末点等于
+    出生地、经纬度范围，以及用独立 haversine 核对 0°/90°/180°/270°/
+    360° 采样点的大圆距离；另核对 180°/30° 的 7 点与对跖点终点。
 - 主限（ADR-0202）：
   - 桩盘把日、月、水、金精确放在中天、天底、上升、下降，核对四条弧
     与出生时精确结果；太阳→天底弧 180° 的直接/逆向年份与符号日期；
@@ -2894,9 +2939,10 @@ const qizheng::western::Chart marks_a =
   文本（主限另见 ADR-0202）；
 - 占星地理线已有独立领域 API（ADR-0201）：十曜在给定本命时刻的
   中天/天底/上升/下降线；MC/IC 为解析经度，AC/DC 按纬度采样与极圈
-  截断，默认纬度上限 89°、步长 1°，输出 40 条线；尚未接入盘面或 LAP；
-  不包含城市沿线、地图投影、Parans、地方空间线、恒星/虚点/中点地理线
-  或时区/地形/折射修正；
+  截断，默认纬度上限 89°、步长 1°，输出 40 条线；地方空间线另由
+  ADR-0213 提供十曜的出生地方位/高度与球面大圆（默认整圈 360°）；
+  尚未接入盘面或 LAP；仍不包含城市沿线、地图投影、Parans、恒星/虚点/
+  中点地理线或时区/地形/折射修正；
 - 主限已有独立领域 API（ADR-0202）：十曜至中天/天底/上升/下降的
   in-mundo 直接/逆向弧，默认 1°/年（Ptolemy 键）并可用 Naibod 或自定义
   速率；尚未接入盘面或 LAP；不包含行星至行星主限、黄道投影/恒星黄道
@@ -2965,6 +3011,13 @@ const qizheng::western::Chart marks_a =
   [Hour angle](https://en.wikipedia.org/wiki/Hour_angle)；本仓库只按公开
   定义与自身地球定向口径自行实现，不复制软件代码、城市表、地图投影或
   资源；
+- 地方空间线的方位角（真北顺时针）、高度角与经过出生地的大圆说明参考
+  [Locational astrology](https://en.wikipedia.org/wiki/Locational_astrology)
+  与
+  [Astrolocality Astrology](https://dn790007.ca.archive.org/0/items/Jyotish/Book.%20Astrolocality%20Astrology.pdf)；
+  本仓库只按公开几何概念自行编码，不复制其代码、数据表、字符串表或
+  软件资源；球面近似、方位退化约定与采样规则是本项目显式选择，不声称
+  与所有商业软件的地方空间地图一致；
 - 主限由日周运动推动主星与象征星相遇的定义参考
   [Primary direction (astrology)](https://en.wikipedia.org/wiki/Primary_direction_%28astrology%29)；
   斜升差、斜升/斜降、四角点弧差与直接/逆向运动的公式参考 Alan Leo 的

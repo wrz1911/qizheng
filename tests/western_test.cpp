@@ -15495,6 +15495,501 @@ int main() {
     {
         using qizheng::Body;
         using qizheng::GeoLocation;
+        using qizheng::western::LocalSpaceOptions;
+        constexpr std::size_t kPointCount =
+            qizheng::western::kBodyCount;
+        constexpr double kPi = std::numbers::pi;
+        constexpr double kLocalObliquity = 23.4392911;
+        constexpr double kLocalGast = 90.0;
+        constexpr double kLocalLatitude = 40.0;
+        constexpr double kLocalLongitude = 0.0;
+        const std::array<double, kPointCount>
+            kLocalLongitudes = {
+                0.0, 90.0, 180.0, 270.0, 270.0,
+                90.0, 270.0, 225.0, 315.0, 30.0};
+        const std::array<double, kPointCount>
+            kLocalLatitudes = {
+                0.0,
+                90.0 - kLocalObliquity,
+                0.0,
+                0.0,
+                -(90.0 - kLocalObliquity),
+                kLocalLatitude - kLocalObliquity,
+                -(kLocalLatitude - kLocalObliquity),
+                0.0,
+                0.0,
+                10.0};
+        const qizheng::western::ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            GeoLocation{kLocalLatitude,
+                        kLocalLongitude}};
+        qizheng::western::Chart chart{
+            request,
+            qizheng::EarthOrientation{
+                0.0, kLocalGast, kLocalObliquity},
+            qizheng::western::Angles{},
+            qizheng::western::HouseCusps{},
+            {},
+            {}};
+        for (std::size_t index = 0;
+             index < kPointCount; ++index) {
+            chart.bodies[index].body =
+                qizheng::western::kBodyOrder[index];
+            chart.bodies[index].ecliptic.longitude_deg =
+                kLocalLongitudes[index];
+            chart.bodies[index].ecliptic.latitude_deg =
+                kLocalLatitudes[index];
+        }
+        const auto check =
+            [&failures](bool condition,
+                        const char* message) {
+                if (!condition) {
+                    std::fprintf(stderr, "%s\n", message);
+                    ++failures;
+                }
+            };
+        const auto expected_equatorial =
+            [&](double longitude_deg,
+                double latitude_deg) {
+                const double longitude =
+                    longitude_deg * kPi / 180.0;
+                const double latitude =
+                    latitude_deg * kPi / 180.0;
+                const double obliquity =
+                    kLocalObliquity * kPi / 180.0;
+                const double cos_latitude =
+                    std::cos(latitude);
+                const double sin_latitude =
+                    std::sin(latitude);
+                const double x =
+                    cos_latitude * std::cos(longitude);
+                const double y =
+                    cos_latitude * std::sin(longitude) *
+                        std::cos(obliquity) -
+                    sin_latitude * std::sin(obliquity);
+                const double z =
+                    cos_latitude * std::sin(longitude) *
+                        std::sin(obliquity) +
+                    sin_latitude * std::cos(obliquity);
+                const double right_ascension =
+                    normalize_degrees(
+                        std::atan2(y, x) * 180.0 / kPi);
+                return std::pair<double, double>{
+                    right_ascension >= 360.0
+                        ? 0.0
+                        : right_ascension,
+                    std::asin(std::clamp(z, -1.0, 1.0)) *
+                        180.0 / kPi};
+            };
+        const auto expected_horizontal =
+            [&](double right_ascension_deg,
+                double declination_deg) {
+                const double latitude =
+                    kLocalLatitude * kPi / 180.0;
+                const double declination =
+                    declination_deg * kPi / 180.0;
+                const double hour_angle =
+                    normalize_degrees(
+                        kLocalGast + kLocalLongitude -
+                        right_ascension_deg) *
+                    kPi / 180.0;
+                const double sin_latitude =
+                    std::sin(latitude);
+                const double cos_latitude =
+                    std::cos(latitude);
+                const double east =
+                    -std::cos(declination) *
+                    std::sin(hour_angle);
+                const double north =
+                    cos_latitude *
+                        std::sin(declination) -
+                    sin_latitude *
+                        std::cos(declination) *
+                        std::cos(hour_angle);
+                const double up =
+                    sin_latitude *
+                        std::sin(declination) +
+                    cos_latitude *
+                        std::cos(declination) *
+                        std::cos(hour_angle);
+                const double horizontal =
+                    std::hypot(east, north);
+                const double raw_azimuth =
+                    normalize_degrees(
+                        std::atan2(east, north) *
+                        180.0 / kPi);
+                const double azimuth =
+                    horizontal <= 1e-15
+                        ? 0.0
+                        : raw_azimuth >= 360.0
+                              ? 0.0
+                              : raw_azimuth;
+                const double altitude =
+                    std::atan2(up, horizontal) *
+                    180.0 / kPi;
+                return std::pair<double, double>{
+                    azimuth, altitude};
+            };
+        const auto result =
+            qizheng::western::local_space_lines(chart);
+        if (!result) {
+            std::fprintf(stderr, "local space: %s\n",
+                         result.error().c_str());
+            ++failures;
+        } else {
+            check(near_abs(result->gast_deg,
+                           kLocalGast, 1e-12) &&
+                      near_abs(
+                          result->true_obliquity_deg,
+                          kLocalObliquity, 1e-12),
+                  "local space orientation echo mismatch");
+            check(near_abs(result->line_length_deg,
+                           360.0, 0.0) &&
+                      near_abs(result->point_step_deg,
+                               1.0, 0.0),
+                  "local space default options mismatch");
+            check(result->lines.size() ==
+                      kPointCount,
+                  "local space line count mismatch");
+            const GeoLocation origin{
+                kLocalLatitude, kLocalLongitude};
+            for (std::size_t index = 0;
+                 index < result->lines.size();
+                 ++index) {
+                const auto& line = result->lines[index];
+                const auto expected_eq =
+                    expected_equatorial(
+                        kLocalLongitudes[index],
+                        kLocalLatitudes[index]);
+                const auto expected_h =
+                    expected_horizontal(
+                        expected_eq.first,
+                        expected_eq.second);
+                check(line.body ==
+                          qizheng::western::
+                              kBodyOrder[index],
+                      "local space body order mismatch");
+                check(near_abs(
+                          line.right_ascension_deg,
+                          expected_eq.first, 1e-9) &&
+                          near_abs(
+                              line.declination_deg,
+                              expected_eq.second,
+                              1e-9) &&
+                          near_abs(line.azimuth_deg,
+                                   expected_h.first,
+                                   1e-9) &&
+                          near_abs(line.altitude_deg,
+                                   expected_h.second,
+                                   1e-9),
+                      "local space equatorial/horizontal mismatch");
+                check(line.points.size() == 361,
+                      "local space default point count mismatch");
+                if (line.points.size() != 361) {
+                    continue;
+                }
+                check(near_abs(
+                          line.points.front().latitude_deg,
+                          origin.latitude_deg, 1e-9) &&
+                          near_abs(
+                              line.points.front()
+                                  .longitude_deg,
+                              origin.longitude_deg, 1e-9) &&
+                          near_abs(
+                              line.points.back().latitude_deg,
+                              origin.latitude_deg, 1e-9) &&
+                          near_abs(
+                              line.points.back()
+                                  .longitude_deg,
+                              origin.longitude_deg, 1e-9),
+                      "local space full circle closure mismatch");
+                for (const GeoLocation& point :
+                     line.points) {
+                    check(std::isfinite(
+                              point.latitude_deg) &&
+                              std::isfinite(
+                                  point.longitude_deg) &&
+                              point.latitude_deg >= -90.0 &&
+                              point.latitude_deg <= 90.0 &&
+                              point.longitude_deg > -180.0 &&
+                              point.longitude_deg <= 180.0,
+                          "local space point range mismatch");
+                }
+            }
+            const auto& sun = result->lines[0];
+            const auto& mercury = result->lines[2];
+            const auto& moon = result->lines[1];
+            const auto& jupiter = result->lines[5];
+            const auto& saturn = result->lines[6];
+            check(near_abs(sun.azimuth_deg, 270.0,
+                           1e-9) &&
+                      near_abs(sun.altitude_deg, 0.0,
+                               1e-9) &&
+                      near_abs(mercury.azimuth_deg, 90.0,
+                               1e-9) &&
+                      near_abs(mercury.altitude_deg, 0.0,
+                               1e-9) &&
+                      near_abs(moon.azimuth_deg, 0.0,
+                               1e-9) &&
+                      near_abs(moon.altitude_deg, 40.0,
+                               1e-9) &&
+                      near_abs(jupiter.azimuth_deg, 0.0,
+                               1e-9) &&
+                      near_abs(jupiter.altitude_deg, 90.0,
+                               1e-9) &&
+                      near_abs(saturn.azimuth_deg, 0.0,
+                               1e-9) &&
+                      near_abs(saturn.altitude_deg, -90.0,
+                               1e-9),
+                  "local space cardinal/zenith checks mismatch");
+        }
+
+        const auto quarter_result =
+            qizheng::western::local_space_lines(
+                chart, LocalSpaceOptions{360.0, 90.0});
+        if (!quarter_result) {
+            std::fprintf(stderr,
+                         "local space quarter: %s\n",
+                         quarter_result.error().c_str());
+            ++failures;
+        } else {
+            check(quarter_result->lines.size() ==
+                      kPointCount,
+                  "local space quarter line count mismatch");
+            for (const auto& line :
+                 quarter_result->lines) {
+                check(line.points.size() == 5,
+                      "local space quarter point count mismatch");
+            }
+            const auto& moon_points =
+                quarter_result->lines[1].points;
+            check(moon_points.size() == 5 &&
+                      near_abs(
+                          moon_points[1].latitude_deg,
+                          50.0, 1e-9) &&
+                      near_abs(
+                          moon_points[1].longitude_deg,
+                          180.0, 1e-9) &&
+                      near_abs(
+                          moon_points[2].latitude_deg,
+                          -40.0, 1e-9) &&
+                      near_abs(
+                          moon_points[2].longitude_deg,
+                          180.0, 1e-9) &&
+                      near_abs(
+                          moon_points[3].latitude_deg,
+                          -50.0, 1e-9) &&
+                      near_abs(
+                          moon_points[3].longitude_deg,
+                          0.0, 1e-9) &&
+                      near_abs(
+                          moon_points[4].latitude_deg,
+                          40.0, 1e-9) &&
+                      near_abs(
+                          moon_points[4].longitude_deg,
+                          0.0, 1e-9),
+                  "local space polar great-circle mismatch");
+        }
+
+        const auto half_result =
+            qizheng::western::local_space_lines(
+                chart, LocalSpaceOptions{180.0, 30.0});
+        if (!half_result) {
+            std::fprintf(stderr,
+                         "local space half: %s\n",
+                         half_result.error().c_str());
+            ++failures;
+        } else {
+            for (const auto& line :
+                 half_result->lines) {
+                check(line.points.size() == 7 &&
+                          near_abs(
+                              line.points.back()
+                                  .latitude_deg,
+                              -40.0, 1e-9) &&
+                          near_abs(
+                              line.points.back()
+                                  .longitude_deg,
+                              180.0, 1e-9),
+                      "local space antipode mismatch");
+            }
+        }
+
+        auto east_chart = chart;
+        east_chart.request.location =
+            GeoLocation{0.0, 0.0};
+        east_chart.orientation.gast_deg = 90.0;
+        east_chart.bodies[0].ecliptic.longitude_deg =
+            180.0;
+        const auto east_result =
+            qizheng::western::local_space_lines(
+                east_chart, LocalSpaceOptions{90.0, 90.0});
+        if (!east_result) {
+            std::fprintf(stderr,
+                         "local space east: %s\n",
+                         east_result.error().c_str());
+            ++failures;
+        } else {
+            const auto& sun = east_result->lines[0];
+            check(near_abs(sun.azimuth_deg, 90.0,
+                           1e-9) &&
+                      near_abs(sun.altitude_deg, 0.0,
+                               1e-9) &&
+                      sun.points.size() == 2 &&
+                      near_abs(
+                          sun.points.back().latitude_deg,
+                          0.0, 1e-9) &&
+                      near_abs(
+                          sun.points.back().longitude_deg,
+                          90.0, 1e-9),
+                  "local space equator east mismatch");
+        }
+
+        auto ignored_inputs = chart;
+        ignored_inputs.angles.ascendant_deg =
+            std::nan("");
+        ignored_inputs.angles.midheaven_deg =
+            std::nan("");
+        ignored_inputs.orientation.gmst_deg =
+            std::nan("");
+        for (double& cusp :
+             ignored_inputs.houses
+                 .cusp_longitudes_deg) {
+            cusp = std::nan("");
+        }
+        for (auto& position :
+             ignored_inputs.bodies) {
+            position.longitude_speed_deg_per_day =
+                std::nan("");
+            position.house = 0;
+        }
+        const auto ignored_result =
+            qizheng::western::local_space_lines(
+                ignored_inputs);
+        check(ignored_result &&
+                  ignored_result->lines.size() ==
+                      kPointCount,
+              "local space should ignore angles, houses, "
+              "GMST and speeds");
+
+        LocalSpaceOptions bad_options;
+        bad_options.line_length_deg = 0.0;
+        failures += expect_error(
+            "local space zero line length",
+            qizheng::western::local_space_lines(
+                chart, bad_options));
+        bad_options.line_length_deg = -1.0;
+        failures += expect_error(
+            "local space negative line length",
+            qizheng::western::local_space_lines(
+                chart, bad_options));
+        bad_options.line_length_deg = 360.0001;
+        failures += expect_error(
+            "local space line length over 360",
+            qizheng::western::local_space_lines(
+                chart, bad_options));
+        bad_options.line_length_deg =
+            std::nan("");
+        failures += expect_error(
+            "local space non-finite line length",
+            qizheng::western::local_space_lines(
+                chart, bad_options));
+        bad_options = LocalSpaceOptions{};
+        bad_options.point_step_deg = 0.0;
+        failures += expect_error(
+            "local space zero point step",
+            qizheng::western::local_space_lines(
+                chart, bad_options));
+        bad_options.point_step_deg = -1.0;
+        failures += expect_error(
+            "local space negative point step",
+            qizheng::western::local_space_lines(
+                chart, bad_options));
+        bad_options.point_step_deg = std::nan("");
+        failures += expect_error(
+            "local space non-finite point step",
+            qizheng::western::local_space_lines(
+                chart, bad_options));
+        bad_options.point_step_deg = 0.001;
+        failures += expect_error(
+            "local space too many samples",
+            qizheng::western::local_space_lines(
+                chart, bad_options));
+
+        auto missing_body = chart;
+        missing_body.bodies[3].body = Body::Sun;
+        failures += expect_error(
+            "local space missing body",
+            qizheng::western::local_space_lines(
+                missing_body));
+        auto non_finite_longitude = chart;
+        non_finite_longitude.bodies[4]
+            .ecliptic.longitude_deg = std::nan("");
+        failures += expect_error(
+            "local space non-finite longitude",
+            qizheng::western::local_space_lines(
+                non_finite_longitude));
+        auto non_finite_latitude = chart;
+        non_finite_latitude.bodies[5]
+            .ecliptic.latitude_deg = std::nan("");
+        failures += expect_error(
+            "local space non-finite latitude",
+            qizheng::western::local_space_lines(
+                non_finite_latitude));
+        auto out_of_range_latitude = chart;
+        out_of_range_latitude.bodies[6]
+            .ecliptic.latitude_deg = 91.0;
+        failures += expect_error(
+            "local space ecliptic latitude out of range",
+            qizheng::western::local_space_lines(
+                out_of_range_latitude));
+        auto non_finite_gast = chart;
+        non_finite_gast.orientation.gast_deg =
+            std::nan("");
+        failures += expect_error(
+            "local space non-finite GAST",
+            qizheng::western::local_space_lines(
+                non_finite_gast));
+        auto bad_obliquity = chart;
+        bad_obliquity.orientation.true_obliquity_deg =
+            90.0;
+        failures += expect_error(
+            "local space bad obliquity",
+            qizheng::western::local_space_lines(
+                bad_obliquity));
+        auto north_pole = chart;
+        north_pole.request.location =
+            GeoLocation{90.0, 0.0};
+        failures += expect_error(
+            "local space north pole location",
+            qizheng::western::local_space_lines(
+                north_pole));
+        auto south_pole = chart;
+        south_pole.request.location =
+            GeoLocation{-90.0, 0.0};
+        failures += expect_error(
+            "local space south pole location",
+            qizheng::western::local_space_lines(
+                south_pole));
+        auto non_finite_location = chart;
+        non_finite_location.request.location =
+            GeoLocation{std::nan(""), 0.0};
+        failures += expect_error(
+            "local space non-finite latitude",
+            qizheng::western::local_space_lines(
+                non_finite_location));
+        auto non_finite_location_lon = chart;
+        non_finite_location_lon.request.location =
+            GeoLocation{40.0, std::nan("")};
+        failures += expect_error(
+            "local space non-finite location longitude",
+            qizheng::western::local_space_lines(
+                non_finite_location_lon));
+    }
+
+    {
+        using qizheng::Body;
+        using qizheng::GeoLocation;
         using qizheng::western::PrimaryDirectionOptions;
         using qizheng::western::PrimaryDirectionTarget;
         const qizheng::western::ChartRequest request{

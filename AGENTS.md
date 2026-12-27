@@ -521,6 +521,16 @@ ctest --test-dir build-app --output-on-failure
   不调用星历、不修改 `Chart`、既有相位表、盘种、界面或 LAP；不包含
   城市沿线、Parans、地方空间线、地图投影或页面；见
   [ADR-0201](docs/adr/0201-western-astrocartography-lines.md)；
+- 已实现西洋地方空间线：新增 `LocalSpaceOptions`、`LocalSpaceLine`、
+  `LocalSpaceSet` 与 `local_space_lines`；由十曜视黄经/黄纬与真黄赤
+  交角求日期真赤道 RA/δ，以 GAST 与出生地点求方位角/高度，再沿方位角
+  采样球面大圆；默认整圈 360°、步长 1°，也可显式取 180° 射线到对跖点；
+  高度用 `atan2(up, 水平分量)`、方位严格归一到 `[0, 360)`；球面模型，
+  不处理椭球、地图投影或城市沿线；不要求宫头、上升/中天、速度、相位
+  或 GMST，不调用星历、不修改 `Chart`、既有占星地理线、盘种、界面或
+  LAP；不包含 Parans、恒星/虚点/中点地方空间线或页面；桩与真实 DE440s
+  测试；见
+  [ADR-0213](docs/adr/0213-western-local-space-lines.md)；
 - 已实现西洋主限（十曜至四角点）领域：新增 `PrimaryDirectionTarget`、
   `primary_direction_target_name`、`PrimaryDirectionOptions`、
   `PrimaryDirection`、`PrimaryDirectionSet` 与 `primary_directions`；
@@ -1184,7 +1194,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、主限十曜至四角点（领域层）
+  古典尊贵、特殊度数、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、主限十曜至四角点（领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1202,9 +1212,10 @@ ctest --test-dir build-app --output-on-failure
 - 西洋占星地理线已有独立领域 API（ADR-0201）：十曜在给定本命时刻的
   中天/天底/上升/下降线；按视黄经/黄纬与真黄赤交角求日期真赤道 RA/δ，
   MC/IC 为解析经度、AC/DC 按纬度采样与极圈截断，默认纬度上限 89°、
-  步长 1°，固定 40 条线；不读取宫头、上升/中天、地点、速度与相位，
-  不调用星历、不修改 `Chart`；尚未接入盘面或 LAP，不含城市沿线、
-  Parans、地方空间线、地图投影或页面；
+  步长 1°，固定 40 条线；地方空间线另由 ADR-0213 提供十曜在出生地的
+  方位/高度与球面大圆；不读取宫头、上升/中天、速度与相位，不调用星历、
+  不修改 `Chart`；尚未接入盘面或 LAP，仍不含城市沿线、Parans、地图
+  投影或页面；
 - 西洋主限已有独立领域 API（ADR-0202）：十曜至中天/天底/上升/下降的
   in-mundo 直接/逆向弧；按 RA/δ、斜升差、OA/OD 求四角点弧，默认
   1°/年（Ptolemy 键）并可用 Naibod 或自定义速率，`year_days` 默认
@@ -1408,6 +1419,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋地方空间线（Local Space Lines）（2026-12-27，已实现）**：
+  缺口第 23 域已有占星地理线，但明确尚无地方空间线。公开地方空间资料把
+  星体投影到出生地地平坐标：方位角从真北顺时针，高度角以地平为正负界；
+  地方空间线是从出生地以该方位角为初始方位的大圆，在地图上为曲线。
+  本实现新增 `LocalSpaceOptions`、`LocalSpaceLine`、`LocalSpaceSet` 与
+  `local_space_lines`：十曜黄经/黄纬与真黄赤交角求 RA/δ，GAST/地点求
+  方位/高度，再采样球面大圆；默认整圈 360°，可显式取 180° 射线；高度
+  用 `atan2` 提高天顶稳定性，方位严格归一，天顶/天底退化方位记 0°；
+  不包含城市沿线、Parans、地图投影、椭球或页面/LAP，不调用星历、不修改
+  `Chart`、既有地理线、盘种或界面。桩测试核对正西/正东/天球极/天顶/
+  天底、默认 361 点、跨极与对跖点、赤道正东大圆与错误路径；真实 DE440s
+  核对十曜赤道/水平坐标、大圆距离与 180°/30° 对跖点。三套构建、CTest
+  零警告、CTest（18/18、19/19、19/19）与应用 LAP 启动/输入面板冒烟
+  通过；此前 29 条临时 LAP 脚本在重启后已被清理，本轮未逐条重跑；本轮
+  未修改应用界面；本地 Markdown 链接无缺失，应用界面与截图未改动。
 - **西洋法达 AB 比例子周期（Firdaria AB Subperiods）（2026-12-27，已实现）**：
   缺口第 11 域已有法达主/子周期，但明确尚无现代 AB 比例法。公开 AB
   资料把行星主周期的子周期改为按各统治者自身法达年数加权：每位时长
@@ -1594,7 +1620,8 @@ ctest --test-dir build-app --output-on-failure
   交角求 RA/δ；MC/IC 解析经度，AC/DC 按纬度采样并截断到
   `±(90 - |δ|)`；默认上限 89°、步长 1°，40 条线；经度 `(-180, 180]`。
   不要求宫头、本命上升/中天、地点、速度或相位，不调用星历、不修改
-  `Chart`；未实现城市沿线、Parans、地方空间线、地图投影、页面或 LAP。
+  `Chart`；地方空间线后续由 ADR-0213 追加；本里程碑未实现城市沿线、
+  Parans、地图投影、页面或 LAP。
   桩与真实 DE440s 测试覆盖 RA/δ、恒星时、高度为零、升落分支、极圈
   端点、经度 180 边界、选项与输入错误。三套构建零警告、CTest
   （18/18、19/19、19/19）与全部 29 条 LAP 通过；本地 Markdown 链接无
@@ -5440,4 +5467,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0210](docs/adr/0210-western-midpoint-dials-45-225.md)
 - [ADR-0211](docs/adr/0211-western-midpoint-opposite-aspects.md)
 - [ADR-0212](docs/adr/0212-western-firdaria-ab-subperiods.md)
+- [ADR-0213](docs/adr/0213-western-local-space-lines.md)
 - [NOTICE.md](NOTICE.md)

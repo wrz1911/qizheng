@@ -1139,6 +1139,326 @@ int main() {
                     }
                 }
                 {
+                    const auto local =
+                        qizheng::western::local_space_lines(
+                            *natal);
+                    if (!local) {
+                        std::fprintf(
+                            stderr,
+                            "western local space: %s\n",
+                            local.error().c_str());
+                        ++failures;
+                    } else {
+                        const double latitude =
+                            natal->request.location
+                                .latitude_deg;
+                        const double longitude =
+                            natal->request.location
+                                .longitude_deg;
+                        const auto geographic_longitude =
+                            [](double value) {
+                                double normalized =
+                                    normalize_degrees(
+                                        value + 180.0) -
+                                    180.0;
+                                return normalized <= -180.0
+                                           ? 180.0
+                                           : normalized;
+                            };
+                        const qizheng::GeoLocation origin{
+                            latitude,
+                            geographic_longitude(longitude)};
+                        const qizheng::GeoLocation antipode{
+                            -latitude,
+                            geographic_longitude(
+                                longitude + 180.0)};
+                        const double local_sidereal =
+                            normalize_degrees(
+                                natal->orientation.gast_deg +
+                                longitude);
+                        const auto expected_equatorial =
+                            [&](double longitude_deg,
+                                double latitude_deg) {
+                                const double lambda =
+                                    longitude_deg *
+                                    std::numbers::pi / 180.0;
+                                const double beta =
+                                    latitude_deg *
+                                    std::numbers::pi / 180.0;
+                                const double eps =
+                                    natal->orientation
+                                        .true_obliquity_deg *
+                                    std::numbers::pi / 180.0;
+                                const double cos_beta =
+                                    std::cos(beta);
+                                const double sin_beta =
+                                    std::sin(beta);
+                                const double x =
+                                    cos_beta * std::cos(lambda);
+                                const double y =
+                                    cos_beta * std::sin(lambda) *
+                                        std::cos(eps) -
+                                    sin_beta * std::sin(eps);
+                                const double z =
+                                    cos_beta * std::sin(lambda) *
+                                        std::sin(eps) +
+                                    sin_beta * std::cos(eps);
+                                return std::pair<double, double>{
+                                    normalize_degrees(
+                                        std::atan2(y, x) *
+                                        180.0 /
+                                        std::numbers::pi),
+                                    std::asin(std::clamp(
+                                        z, -1.0, 1.0)) *
+                                        180.0 /
+                                        std::numbers::pi};
+                            };
+                        const auto expected_horizontal =
+                            [&](double right_ascension_deg,
+                                double declination_deg) {
+                                const double phi =
+                                    latitude *
+                                    std::numbers::pi / 180.0;
+                                const double declination =
+                                    declination_deg *
+                                    std::numbers::pi / 180.0;
+                                const double hour_angle =
+                                    normalize_degrees(
+                                        local_sidereal -
+                                        right_ascension_deg) *
+                                    std::numbers::pi / 180.0;
+                                const double sin_phi =
+                                    std::sin(phi);
+                                const double cos_phi =
+                                    std::cos(phi);
+                                const double east =
+                                    -std::cos(declination) *
+                                    std::sin(hour_angle);
+                                const double north =
+                                    cos_phi *
+                                        std::sin(declination) -
+                                    sin_phi *
+                                        std::cos(declination) *
+                                        std::cos(hour_angle);
+                                const double up =
+                                    sin_phi *
+                                        std::sin(declination) +
+                                    cos_phi *
+                                        std::cos(declination) *
+                                        std::cos(hour_angle);
+                                const double horizontal =
+                                    std::hypot(east, north);
+                                const double azimuth =
+                                    horizontal <= 1e-15
+                                        ? 0.0
+                                        : normalize_degrees(
+                                              std::atan2(
+                                                  east, north) *
+                                              180.0 /
+                                              std::numbers::pi);
+                                return std::pair<double, double>{
+                                    azimuth,
+                                    std::atan2(up, horizontal) *
+                                        180.0 /
+                                        std::numbers::pi};
+                            };
+                        const auto angular_distance =
+                            [&](const qizheng::GeoLocation& first,
+                                const qizheng::GeoLocation& second) {
+                                const double phi1 =
+                                    first.latitude_deg *
+                                    std::numbers::pi / 180.0;
+                                const double phi2 =
+                                    second.latitude_deg *
+                                    std::numbers::pi / 180.0;
+                                const double delta_phi =
+                                    phi2 - phi1;
+                                const double delta_lambda =
+                                    (second.longitude_deg -
+                                     first.longitude_deg) *
+                                    std::numbers::pi / 180.0;
+                                const double haversine =
+                                    std::sin(delta_phi / 2.0) *
+                                        std::sin(
+                                            delta_phi / 2.0) +
+                                    std::cos(phi1) *
+                                        std::cos(phi2) *
+                                        std::sin(
+                                            delta_lambda / 2.0) *
+                                        std::sin(
+                                            delta_lambda / 2.0);
+                                return 2.0 *
+                                       std::asin(std::sqrt(
+                                           std::clamp(
+                                               haversine, 0.0,
+                                               1.0))) *
+                                       180.0 /
+                                       std::numbers::pi;
+                            };
+                        bool local_ok =
+                            local->lines.size() ==
+                                qizheng::western::kBodyCount &&
+                            near(local->gast_deg,
+                                 normalize_degrees(
+                                     natal->orientation
+                                         .gast_deg),
+                                 1e-12) &&
+                            near(local->true_obliquity_deg,
+                                 natal->orientation
+                                     .true_obliquity_deg,
+                                 1e-12) &&
+                            near(local->line_length_deg, 360.0,
+                                 0.0) &&
+                            near(local->point_step_deg, 1.0,
+                                 0.0);
+                        for (std::size_t body_index = 0;
+                             body_index <
+                             local->lines.size();
+                             ++body_index) {
+                            const auto& line =
+                                local->lines[body_index];
+                            const auto& body =
+                                natal->bodies[body_index];
+                            if (line.body !=
+                                    qizheng::western::
+                                        kBodyOrder[body_index] ||
+                                body.body !=
+                                    line.body ||
+                                line.points.size() != 361) {
+                                local_ok = false;
+                                continue;
+                            }
+                            const auto equatorial =
+                                expected_equatorial(
+                                    body.ecliptic
+                                        .longitude_deg,
+                                    body.ecliptic
+                                        .latitude_deg);
+                            const auto horizontal =
+                                expected_horizontal(
+                                    equatorial.first,
+                                    equatorial.second);
+                            if (!near(
+                                    line.right_ascension_deg,
+                                    equatorial.first, 1e-9) ||
+                                !near(line.declination_deg,
+                                      equatorial.second,
+                                      1e-9) ||
+                                !near(line.azimuth_deg,
+                                      horizontal.first,
+                                      1e-9) ||
+                                !near(line.altitude_deg,
+                                      horizontal.second,
+                                      1e-8) ||
+                                !near(
+                                    line.points.front()
+                                        .latitude_deg,
+                                    origin.latitude_deg,
+                                    1e-9) ||
+                                !near(
+                                    line.points.front()
+                                        .longitude_deg,
+                                    origin.longitude_deg,
+                                    1e-9) ||
+                                !near(
+                                    line.points.back()
+                                        .latitude_deg,
+                                    origin.latitude_deg,
+                                    1e-9) ||
+                                !near(
+                                    line.points.back()
+                                        .longitude_deg,
+                                    origin.longitude_deg,
+                                    1e-9)) {
+                                local_ok = false;
+                            }
+                            for (const qizheng::GeoLocation& point :
+                                 line.points) {
+                                if (!std::isfinite(
+                                        point.latitude_deg) ||
+                                    !std::isfinite(
+                                        point.longitude_deg) ||
+                                    point.latitude_deg < -90.0 ||
+                                    point.latitude_deg > 90.0 ||
+                                    point.longitude_deg <=
+                                        -180.0 ||
+                                    point.longitude_deg >
+                                        180.0) {
+                                    local_ok = false;
+                                }
+                            }
+                            for (const std::size_t sample :
+                                 {std::size_t{0},
+                                  std::size_t{90},
+                                  std::size_t{180},
+                                  std::size_t{270},
+                                  std::size_t{360}}) {
+                                const double expected_distance =
+                                    sample <= 180
+                                        ? static_cast<double>(
+                                              sample)
+                                        : 360.0 -
+                                              static_cast<double>(
+                                                  sample);
+                                if (!near(
+                                        angular_distance(
+                                            origin,
+                                            line.points[sample]),
+                                        expected_distance,
+                                        1e-4)) {
+                                    local_ok = false;
+                                }
+                            }
+                        }
+                        const auto half =
+                            qizheng::western::
+                                local_space_lines(
+                                    *natal,
+                                    qizheng::western::
+                                        LocalSpaceOptions{
+                                            180.0, 30.0});
+                        if (!half ||
+                            half->line_length_deg != 180.0 ||
+                            half->point_step_deg != 30.0 ||
+                            half->lines.size() !=
+                                qizheng::western::kBodyCount) {
+                            local_ok = false;
+                        } else {
+                            for (const auto& line :
+                                 half->lines) {
+                                if (line.points.size() != 7 ||
+                                    !near(
+                                        line.points.front()
+                                            .latitude_deg,
+                                        origin.latitude_deg,
+                                        1e-9) ||
+                                    !near(
+                                        line.points.front()
+                                            .longitude_deg,
+                                        origin.longitude_deg,
+                                        1e-9) ||
+                                    !near(
+                                        line.points.back()
+                                            .latitude_deg,
+                                        antipode.latitude_deg,
+                                        1e-9) ||
+                                    !near(
+                                        line.points.back()
+                                            .longitude_deg,
+                                        antipode.longitude_deg,
+                                        1e-9)) {
+                                    local_ok = false;
+                                }
+                            }
+                        }
+                        if (!local_ok) {
+                            std::puts(
+                                "western local space mismatch");
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     const auto primary =
                         qizheng::western::primary_directions(
                             *natal);
