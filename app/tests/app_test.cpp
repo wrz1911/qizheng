@@ -2908,6 +2908,139 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const double target = chart.request.jd_tdb;
+        const double start = target - 15.0;
+        const double end = target + 15.0;
+        const auto view =
+            qizheng::app::
+                make_western_heliacal_event_view_model(
+                    provider, start, end,
+                    chart.request.location);
+        const auto time_text = [](double jd_tdb) {
+            const auto ut1 =
+                qizheng::ut1_jd_from_tdb(jd_tdb);
+            if (!ut1) {
+                return std::string{};
+            }
+            const auto civil =
+                qizheng::civil_from_ut1_jd(*ut1);
+            if (!civil) {
+                return std::string{};
+            }
+            return qizheng::app::format_civil_time(*civil);
+        };
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        if (!view) {
+            std::fprintf(
+                stderr, "heliacal event view: %s\n",
+                view.error().c_str());
+            ++failures;
+        } else {
+            std::vector<std::string> expected_events;
+            for (std::size_t index = 0;
+                 index < qizheng::western::kFixedStarCount;
+                 ++index) {
+                const auto star =
+                    static_cast<qizheng::western::FixedStar>(
+                        index);
+                const auto set =
+                    qizheng::western::heliacal_events(
+                        provider, star, start, end,
+                        chart.request.location);
+                if (!set) {
+                    std::fprintf(
+                        stderr,
+                        "heliacal event domain: %s\n",
+                        set.error().c_str());
+                    ++failures;
+                    continue;
+                }
+                const std::string name{
+                    qizheng::western::fixed_star_name(
+                        star)};
+                for (const auto& event : set->events) {
+                    const std::string kind{
+                        event.kind ==
+                                qizheng::western::
+                                    HeliacalEventKind::
+                                        HeliacalRising
+                            ? "偕日升"
+                            : "偕日没"};
+                    expected_events.push_back(
+                        name + " " + kind + " " +
+                        time_text(event.jd_tdb) +
+                        " UT1 太阳高度 " +
+                        fixed3(event.sun_altitude_deg) +
+                        "° 时角 " +
+                        fixed3(event.sun_hour_angle_deg) +
+                        "°");
+                }
+            }
+            if (view->events != expected_events) {
+                std::puts(
+                    "heliacal event events mismatch");
+                ++failures;
+            }
+            const std::string expected_summary =
+                "地点 纬度 " +
+                fixed3(
+                    chart.request.location.latitude_deg) +
+                "° 经度 " +
+                fixed3(
+                    chart.request.location.longitude_deg) +
+                "° · 窗口 " + time_text(start) + "–" +
+                time_text(end) + " UT1 · " +
+                std::to_string(
+                    qizheng::western::kFixedStarCount) +
+                " 颗固定恒星 · " +
+                std::to_string(expected_events.size()) +
+                " 条偕日升落事件";
+            if (view->summary != expected_summary) {
+                std::puts(
+                    "heliacal event summary mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected_events.size();
+                 ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected_events[index];
+            }
+            if (view->events_text != expected_text) {
+                std::puts(
+                    "heliacal event join mismatch");
+                ++failures;
+            }
+        }
+        if (qizheng::app::
+                make_western_heliacal_event_view_model(
+                    provider, start, start,
+                    chart.request.location)) {
+            std::puts(
+                "heliacal event view accepted empty range");
+            ++failures;
+        }
+        qizheng::GeoLocation bad_location =
+            chart.request.location;
+        bad_location.latitude_deg = 90.0;
+        if (qizheng::app::
+                make_western_heliacal_event_view_model(
+                    provider, start, end, bad_location)) {
+            std::puts(
+                "heliacal event view accepted invalid latitude");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const auto set =
             qizheng::western::fixed_star_aspects(
                 provider, chart);

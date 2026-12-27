@@ -299,6 +299,20 @@ struct WesternHeliacalConjunctionViewModel {
     std::string events_text;
 };
 
+/// 应用固定恒星偕日升/偕日没语义视图。
+///
+/// `summary` 含地点、UT1 窗口、恒星数与事件条数，如
+/// `地点 纬度 0.000° 经度 0.000° · 窗口 2025-11-05 23:58:51–2025-12-05 23:58:51 UT1 · 60 颗固定恒星 · 4 条偕日升落事件`；
+/// `events` 按 `FixedStar` 枚举顺序与各恒星领域事件顺序保存每条
+/// `Antares 偕日没 2025-11-25 18:13:45 UT1 太阳高度 -6.212° 时角 96.652°`
+/// （恒星英文名、事件名、UT1 时刻、太阳高度与时角三位小数）；
+/// `events_text` 以 ` · ` 连接。
+struct WesternHeliacalEventViewModel {
+    std::string summary;
+    std::vector<std::string> events;
+    std::string events_text;
+};
+
 /// 应用地方空间线（Local Space）语义视图。
 ///
 /// `lines` 按 `local_space_lines` 顺序保存 10 条文本：
@@ -684,6 +698,8 @@ struct WesternViewModel {
     std::optional<WesternFixedStarRiseSetViewModel> fixed_star_rise_set;
     /// 固定恒星偕日合语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternHeliacalConjunctionViewModel> heliacal_conjunctions;
+    /// 固定恒星偕日升/偕日没语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternHeliacalEventViewModel> heliacal_events;
     /// 地方空间线语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternLocalSpaceViewModel> local_space;
     /// Parans 语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
@@ -922,6 +938,26 @@ make_western_heliacal_conjunction_view_model(
     const EphemerisProvider& provider,
     double start_jd_tdb,
     double end_jd_tdb);
+
+/// 由星历 provider、TDB 起止时刻、地点与选项构建固定恒星偕日升/偕日没
+/// 语义视图。
+///
+/// 对 60 颗 BSC5 子集恒星逐个调用
+/// `heliacal_events(provider, star, start_jd_tdb, end_jd_tdb, location,
+/// options)`（默认 `HeliacalOptions{}`：太阳高度阈值 -6°、恒星高度沿用
+/// `RiseSetOptions` 默认 -0.5667°），将每个事件的 TDB 时刻经
+/// `ut1_jd_from_tdb`/`civil_from_ut1_jd` 转为 UT1 民用时文本；窗口须为
+/// 正且不超过 366 天。任一恒星计算或时间换算失败时返回带
+/// `heliacal event view` 上下文的错误，不静默跳过。需要
+/// `qizheng_ephemeris`；不修改领域对象、不改变界面视觉或既有视图字段；
+/// 不含偕日合、恒星环或页面。
+[[nodiscard]] std::expected<WesternHeliacalEventViewModel, std::string>
+make_western_heliacal_event_view_model(
+    const EphemerisProvider& provider,
+    double start_jd_tdb,
+    double end_jd_tdb,
+    const GeoLocation& location,
+    const western::HeliacalOptions& options = {});
 
 /// 由已建本命盘构建地方空间线语义视图。
 ///

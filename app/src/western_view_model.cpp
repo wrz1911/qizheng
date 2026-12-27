@@ -2578,6 +2578,98 @@ make_western_heliacal_conjunction_view_model(
     return view;
 }
 
+std::expected<WesternHeliacalEventViewModel, std::string>
+make_western_heliacal_event_view_model(
+    const EphemerisProvider& provider,
+    double start_jd_tdb,
+    double end_jd_tdb,
+    const GeoLocation& location,
+    const western::HeliacalOptions& options) {
+    const auto time_text =
+        [](double jd_tdb)
+        -> std::expected<std::string, std::string> {
+        const auto ut1 = ut1_jd_from_tdb(jd_tdb);
+        if (!ut1) {
+            return std::unexpected(ut1.error());
+        }
+        const auto civil = civil_from_ut1_jd(*ut1);
+        if (!civil) {
+            return std::unexpected(civil.error());
+        }
+        return format_civil_time(*civil);
+    };
+    const auto kind_text =
+        [](western::HeliacalEventKind kind) -> std::string_view {
+        switch (kind) {
+            case western::HeliacalEventKind::HeliacalRising:
+                return "偕日升";
+            case western::HeliacalEventKind::HeliacalSetting:
+                return "偕日没";
+        }
+        return {};
+    };
+    const auto start_text = time_text(start_jd_tdb);
+    if (!start_text) {
+        return std::unexpected(
+            "heliacal event view: " + start_text.error());
+    }
+    const auto end_text = time_text(end_jd_tdb);
+    if (!end_text) {
+        return std::unexpected(
+            "heliacal event view: " + end_text.error());
+    }
+    WesternHeliacalEventViewModel view;
+    for (std::size_t index = 0;
+         index < western::kFixedStarCount; ++index) {
+        const auto star =
+            static_cast<western::FixedStar>(index);
+        const auto name =
+            std::string{western::fixed_star_name(star)};
+        const auto set = western::heliacal_events(
+            provider, star, start_jd_tdb, end_jd_tdb,
+            location, options);
+        if (!set) {
+            return std::unexpected(
+                "heliacal event view: " + name +
+                ": " + set.error());
+        }
+        for (const auto& event : set->events) {
+            const auto time = time_text(event.jd_tdb);
+            if (!time) {
+                return std::unexpected(
+                    "heliacal event view: " + name +
+                    ": " + time.error());
+            }
+            std::string text{name};
+            text += ' ';
+            text += kind_text(event.kind);
+            text += " " + *time + " UT1 太阳高度 " +
+                    fixed(event.sun_altitude_deg, 3) +
+                    "° 时角 " +
+                    fixed(event.sun_hour_angle_deg, 3) +
+                    "°";
+            view.events.push_back(std::move(text));
+        }
+    }
+    view.summary =
+        "地点 纬度 " + fixed(location.latitude_deg, 3) +
+        "° 经度 " + fixed(location.longitude_deg, 3) +
+        "° · 窗口 " + *start_text + "–" + *end_text +
+        " UT1 · " +
+        std::to_string(western::kFixedStarCount) +
+        " 颗固定恒星 · " +
+        std::to_string(view.events.size()) +
+        " 条偕日升落事件";
+    for (std::size_t index = 0;
+         index < view.events.size(); ++index) {
+        if (index != 0) {
+            view.events_text += " · ";
+        }
+        view.events_text += view.events[index];
+    }
+    return view;
+}
+
 std::expected<WesternLocalSpaceViewModel, std::string>
 make_western_local_space_view_model(
     const western::Chart& chart,

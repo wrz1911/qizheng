@@ -1564,6 +1564,19 @@ ctest --test-dir build-app --output-on-failure
   不改变页面、盘种、布局、绘制或截图；app 测试覆盖 30 天窗口逐条/
   汇总与空区间错误；真实 LAP 读取 2 次偕日合；见
   [ADR-0340](docs/adr/0340-app-heliacal-conjunction-view-lap-state.md)；
+- 已实现应用固定恒星偕日升/偕日没视图及 LAP 语义状态：新增
+  `WesternHeliacalEventViewModel` 与
+  `make_western_heliacal_event_view_model(provider, start_jd_tdb,
+  end_jd_tdb, location, options)`（`app/src/western_view_model.hpp/.cpp`，
+  默认 `HeliacalOptions{}`），对 60 颗 BSC5 子集恒星调用
+  `heliacal_events`，生成 `恒星英文名 偕日升/偕日没 UT1 时刻 太阳高度
+  …° 时角 …°` 事件文本；`WesternViewModel` 追加可选 `heliacal_events`，
+  主程序在本命视图初始与每次重建后以本命时刻前后各 15 天（30 天窗口）
+  与本命地点填充；LAP 新增只读 `state.heliacal_events` 与
+  `state.heliacal_events_list`；不改变页面、盘种、布局、绘制或截图；
+  app 测试覆盖 30 天窗口逐条/汇总与空窗口、地点纬度 90° 错误；真实
+  LAP 读取 4 条偕日升落事件；见
+  [ADR-0350](docs/adr/0350-app-heliacal-event-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3459,6 +3472,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用固定恒星偕日升/偕日没视图及 LAP 语义状态（2026-12-27，已实现）**：
+  缺口第 22 域“行星时/升落”明确记“固定恒星偕日升/偕日没尚未接入
+  应用”（领域 API 由 ADR-0283 提供）。本轮沿用既有做法只做语义接入：
+  新增 `WesternHeliacalEventViewModel` 与
+  `make_western_heliacal_event_view_model(provider, start_jd_tdb,
+  end_jd_tdb, location, options)`，对 60 颗 BSC5 子集恒星调用
+  `heliacal_events`（默认太阳高度阈值 -6°、恒星高度沿用 −0.5667°），
+  生成恒星英文名、偕日升/偕日没、UT1 时刻、太阳高度与时角文本；
+  `WesternViewModel` 追加可选 `heliacal_events`，`main.cpp` 在本命视图
+  初始与每次重建后以本命时刻前后各 15 天（30 天窗口）与本命地点填充；
+  LAP 新增只读 `state.heliacal_events` 与 `state.heliacal_events_list`；
+  不改页面、盘种或布局。验证：app 测试以桩 provider 独立调用
+  `heliacal_events`，核对每条事件文本、`summary` 与 `events_text`、空
+  窗口与地点纬度 90° 错误；真实 LAP 读取摘要 `地点 纬度 0.000° 经度
+  0.000° · 窗口 2025-11-05 23:58:51–2025-12-05 23:58:51 UT1 · 60 颗
+  固定恒星 · 4 条偕日升落事件` 与 4 条事件（首条 `Antares 偕日没
+  2025-11-25 18:13:45 UT1 太阳高度 -6.212° 时角 96.652°`），启动到
+  读取约 7.16 秒。见
+  [ADR-0350](docs/adr/0350-app-heliacal-event-view-lap-state.md)。
 - **应用辅助点视图及 LAP 语义状态（2026-12-27，已实现）**：
   缺口“星体与点”节的辅助点（宿命点、反宿命点、东升点、西降点，领域
   API 由 ADR-0215 提供）仍无直接应用视图或 LAP（此前仅作为主限方向点
