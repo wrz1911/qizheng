@@ -24298,6 +24298,311 @@ int main() {
     }
 
     {
+        using qizheng::Body;
+        using qizheng::GeoLocation;
+        using qizheng::western::PrimaryDirectionFrame;
+        using qizheng::western::PrimaryDirectionOptions;
+        using qizheng::western::PrimaryDirectionTarget;
+        const qizheng::western::ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            GeoLocation{40.0, 30.0}};
+        constexpr double kGast = 100.0;
+        constexpr double kObliquity = 23.4392911;
+        const auto radical_angles =
+            qizheng::western::angles(130.0, kObliquity, 40.0);
+        if (!radical_angles) {
+            std::fprintf(stderr, "primary direction zodiacal angles: %s\n",
+                         radical_angles.error().c_str());
+            ++failures;
+        } else {
+            qizheng::western::Chart chart{
+                request,
+                qizheng::EarthOrientation{
+                    0.0, kGast, kObliquity},
+                qizheng::western::Angles{},
+                qizheng::western::HouseCusps{},
+                {},
+                {}};
+            const std::array<double,
+                             qizheng::western::kBodyCount>
+                longitudes = {
+                    radical_angles->midheaven_deg,
+                    normalize_degrees(
+                        radical_angles->midheaven_deg +
+                        180.0),
+                    radical_angles->ascendant_deg,
+                    normalize_degrees(
+                        radical_angles->ascendant_deg +
+                        180.0),
+                    270.0, 45.0, 135.0, 225.0, 315.0, 10.0};
+            const std::array<double,
+                             qizheng::western::kBodyCount>
+                latitudes = {
+                    0.0, 0.0, 0.0, 0.0, 0.0,
+                    5.0, 0.0, 0.0, 0.0, 0.0};
+            for (std::size_t index = 0;
+                 index < qizheng::western::kBodyCount;
+                 ++index) {
+                chart.bodies[index].body =
+                    qizheng::western::kBodyOrder[index];
+                chart.bodies[index].ecliptic
+                    .longitude_deg = longitudes[index];
+                chart.bodies[index].ecliptic
+                    .latitude_deg = latitudes[index];
+            }
+            const auto check =
+                [&failures](bool condition,
+                            const char* message) {
+                    if (!condition) {
+                        std::fprintf(stderr, "%s\n", message);
+                        ++failures;
+                    }
+                };
+            check(qizheng::western::primary_direction_frame_name(
+                      PrimaryDirectionFrame::InMundo) ==
+                      "实际位置" &&
+                      qizheng::western::primary_direction_frame_name(
+                          PrimaryDirectionFrame::InZodiaco) ==
+                          "黄道投影",
+                  "primary direction frame names mismatch");
+            check(qizheng::western::primary_direction_frame_name(
+                      static_cast<PrimaryDirectionFrame>(2))
+                      .empty(),
+                  "primary direction invalid frame name should be empty");
+
+            constexpr std::array<PrimaryDirectionTarget, 4>
+                kTargets = {
+                    PrimaryDirectionTarget::Midheaven,
+                    PrimaryDirectionTarget::ImumCoeli,
+                    PrimaryDirectionTarget::Ascendant,
+                    PrimaryDirectionTarget::Descendant};
+            const PrimaryDirectionOptions in_mundo_options{};
+            const PrimaryDirectionOptions in_zodiaco_options{
+                1.0, 365.2422,
+                PrimaryDirectionFrame::InZodiaco};
+            const auto in_mundo =
+                qizheng::western::primary_directions(
+                    chart, in_mundo_options);
+            const auto in_zodiaco =
+                qizheng::western::primary_directions(
+                    chart, in_zodiaco_options);
+            check(in_mundo && in_mundo->frame ==
+                                  PrimaryDirectionFrame::InMundo,
+                  "primary direction default frame should be in mundo");
+            check(in_zodiaco &&
+                      in_zodiaco->frame ==
+                          PrimaryDirectionFrame::InZodiaco,
+                  "primary direction zodiacal frame echo mismatch");
+            if (!in_zodiaco || in_zodiaco->directions.size() != 40) {
+                std::fprintf(stderr,
+                             "primary direction zodiacal result: %s\n",
+                             in_zodiaco ? "wrong count"
+                                        : in_zodiaco.error().c_str());
+                ++failures;
+            } else {
+                check(near_abs(in_zodiaco->natal_jd_tdb,
+                               2451545.0, 1e-12) &&
+                          near_abs(in_zodiaco->ramc_deg, 130.0,
+                                   1e-9) &&
+                          near_abs(
+                              in_zodiaco->arc_deg_per_year,
+                              1.0, 1e-12) &&
+                          near_abs(in_zodiaco->year_days,
+                                   365.2422, 1e-12),
+                      "primary direction zodiacal options echo mismatch");
+                const auto expected_zodiacal_arc =
+                    [&](std::size_t body_index,
+                        std::size_t target_index) {
+                        const double longitude_rad =
+                            longitudes[body_index] *
+                            std::numbers::pi / 180.0;
+                        const double obliquity_rad =
+                            kObliquity * std::numbers::pi / 180.0;
+                        const double x = std::cos(longitude_rad);
+                        const double y =
+                            std::sin(longitude_rad) *
+                            std::cos(obliquity_rad);
+                        const double z =
+                            std::sin(longitude_rad) *
+                            std::sin(obliquity_rad);
+                        const double right_ascension =
+                            normalize_degrees(
+                                std::atan2(y, x) * 180.0 /
+                                std::numbers::pi);
+                        const double declination =
+                            std::asin(std::clamp(z, -1.0, 1.0)) *
+                            180.0 / std::numbers::pi;
+                        const double argument =
+                            std::tan(40.0 *
+                                     std::numbers::pi / 180.0) *
+                            std::tan(declination *
+                                     std::numbers::pi / 180.0);
+                        const double ascensional_difference =
+                            std::asin(std::clamp(
+                                argument, -1.0, 1.0)) *
+                            180.0 / std::numbers::pi;
+                        const double oblique_ascension =
+                            normalize_degrees(
+                                right_ascension -
+                                ascensional_difference);
+                        const double oblique_descension =
+                            normalize_degrees(
+                                right_ascension +
+                                ascensional_difference);
+                        double source = 0.0;
+                        double target = 0.0;
+                        switch (kTargets[target_index]) {
+                            case PrimaryDirectionTarget::Midheaven:
+                                source = right_ascension;
+                                target = 130.0;
+                                break;
+                            case PrimaryDirectionTarget::ImumCoeli:
+                                source = right_ascension;
+                                target = 310.0;
+                                break;
+                            case PrimaryDirectionTarget::Ascendant:
+                                source = oblique_ascension;
+                                target = 220.0;
+                                break;
+                            case PrimaryDirectionTarget::Descendant:
+                                source = oblique_descension;
+                                target = 40.0;
+                                break;
+                        }
+                        double arc =
+                            normalize_degrees(source - target);
+                        if (arc < 1e-9 || arc > 360.0 - 1e-9) {
+                            arc = 0.0;
+                        }
+                        return arc;
+                    };
+                for (std::size_t body_index = 0;
+                     body_index <
+                     qizheng::western::kBodyCount;
+                     ++body_index) {
+                    for (std::size_t target_index = 0;
+                         target_index < kTargets.size();
+                         ++target_index) {
+                        const auto& direction =
+                            in_zodiaco->directions
+                                [body_index *
+                                     kTargets.size() +
+                                 target_index];
+                        check(direction.body ==
+                                      qizheng::western::
+                                          kBodyOrder[body_index] &&
+                                  direction.target ==
+                                      kTargets[target_index],
+                              "primary direction zodiacal order "
+                              "mismatch");
+                        check(near_angle(
+                                  direction.direct_arc_deg,
+                                  expected_zodiacal_arc(
+                                      body_index,
+                                      target_index),
+                                  1e-9),
+                              "primary direction zodiacal arc "
+                              "mismatch");
+                    }
+                }
+                check(near_abs(
+                          in_zodiaco->directions[0 * 4 + 0]
+                              .direct_arc_deg,
+                          0.0, 0.0) &&
+                          near_abs(
+                              in_zodiaco->directions[0 * 4 + 1]
+                                  .direct_arc_deg,
+                              180.0, 1e-9),
+                      "primary direction zodiacal Sun angle arcs "
+                      "mismatch");
+                if (in_mundo &&
+                    in_mundo->directions.size() == 40) {
+                    for (std::size_t body_index = 0;
+                         body_index <
+                         qizheng::western::kBodyCount;
+                         ++body_index) {
+                        for (std::size_t target_index = 0;
+                             target_index < kTargets.size();
+                             ++target_index) {
+                            const auto& mundo =
+                                in_mundo->directions
+                                    [body_index *
+                                         kTargets.size() +
+                                     target_index];
+                            const auto& zodiac =
+                                in_zodiaco->directions
+                                    [body_index *
+                                         kTargets.size() +
+                                     target_index];
+                            if (latitudes[body_index] == 0.0) {
+                                check(near_angle(
+                                          mundo.direct_arc_deg,
+                                          zodiac.direct_arc_deg,
+                                          1e-9),
+                                      "primary direction zero "
+                                      "latitude frames should agree");
+                            }
+                        }
+                    }
+                    bool jupiter_differs = false;
+                    for (std::size_t target_index = 0;
+                         target_index < kTargets.size();
+                         ++target_index) {
+                        if (!near_angle(
+                                in_mundo->directions
+                                    [5 * 4 + target_index]
+                                        .direct_arc_deg,
+                                in_zodiaco->directions
+                                    [5 * 4 + target_index]
+                                        .direct_arc_deg,
+                                1e-6)) {
+                            jupiter_differs = true;
+                        }
+                    }
+                    check(jupiter_differs,
+                          "primary direction zodiacal Jupiter should "
+                          "differ from in mundo at nonzero latitude");
+                }
+                auto latitude_free = chart;
+                for (std::size_t index = 0;
+                     index <
+                     qizheng::western::kBodyCount;
+                     ++index) {
+                    latitude_free.bodies[index].ecliptic
+                        .latitude_deg = std::nan("");
+                }
+                const auto zodiacal_latitude_free =
+                    qizheng::western::primary_directions(
+                        latitude_free, in_zodiaco_options);
+                check(zodiacal_latitude_free &&
+                          zodiacal_latitude_free->directions.size() ==
+                              40 &&
+                          near_angle(
+                              zodiacal_latitude_free
+                                  ->directions[5 * 4 + 2]
+                                  .direct_arc_deg,
+                              in_zodiaco
+                                  ->directions[5 * 4 + 2]
+                                  .direct_arc_deg,
+                              1e-12),
+                      "primary direction zodiacal should ignore "
+                      "ecliptic latitude");
+                check(!qizheng::western::primary_directions(
+                          latitude_free, in_mundo_options),
+                      "primary direction in mundo should reject "
+                      "non-finite latitude");
+                auto invalid_frame = in_mundo_options;
+                invalid_frame.frame =
+                    static_cast<PrimaryDirectionFrame>(2);
+                failures += expect_error(
+                    "primary direction invalid frame",
+                    qizheng::western::primary_directions(
+                        chart, invalid_frame));
+            }
+        }
+    }
+
+    {
         using qizheng::GeoLocation;
         using qizheng::western::Angles;
         using qizheng::western::AuxiliaryPointKind;

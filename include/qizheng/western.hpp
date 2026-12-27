@@ -4476,16 +4476,31 @@ enum class PrimaryDirectionTarget : std::uint8_t {
 [[nodiscard]] std::string_view primary_direction_target_name(
     PrimaryDirectionTarget target) noexcept;
 
+/// 主限使用的星体坐标。
+enum class PrimaryDirectionFrame : std::uint8_t {
+    /// 星体实际视黄经与视黄纬（in mundo，默认）。
+    InMundo,
+    /// 星体视黄经投影到黄道，黄纬视为 0（in zodiaco）。
+    InZodiaco,
+};
+
+/// 主限坐标名称（“实际位置”“黄道投影”）；未知枚举值为空。
+[[nodiscard]] std::string_view primary_direction_frame_name(
+    PrimaryDirectionFrame frame) noexcept;
+
 /// 主限弧方向选项。
 ///
 /// `arc_deg_per_year` 是每年对应的赤道弧长，须有限且大于 0。默认 `1.0`
 /// 是 Ptolemy 键（1° = 1 年）；Naibod 键通常用 `0.9856`（约 59′08″ = 1 年），
 /// 也可显式传入其他正数。`year_days` 是符号年龄换算为 TDB 天的回归年
-/// 长度，须有限且大于 0，默认 `365.2422`。本函数不做星历时刻搜索，
-/// 返回的 `jd_tdb` 是两个时间键算术映射结果，不是实际天象时刻。
+/// 长度，须有限且大于 0，默认 `365.2422`。`frame` 选择星体坐标：默认
+/// `InMundo` 使用视黄经与视黄纬；`InZodiaco` 只用视黄经（黄纬视为 0），
+/// 求该黄道投影点到四角点的弧。本函数不做星历时刻搜索，返回的 `jd_tdb`
+/// 是两个时间键算术映射结果，不是实际天象时刻。
 struct PrimaryDirectionOptions {
     double arc_deg_per_year = 1.0;
     double year_days = 365.2422;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
 };
 
 /// 一颗星体到四角点之一的主限弧方向。
@@ -4516,28 +4531,33 @@ struct PrimaryDirectionSet {
     double arc_deg_per_year = 0.0;
     double year_days = 0.0;
     std::vector<PrimaryDirection> directions;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
 };
 
 /// 本命盘的十曜至四角点主限结果。
 ///
 /// `directions` 按 `kBodyOrder` 排列星体，每个星体内按
 /// `PrimaryDirectionTarget` 枚举顺序排列，固定 40 条；`ramc_deg` 是地方
-/// 视恒星时（RAMC，[0,360)）。`direct_arc_deg` 的定义是：
+/// 视恒星时（RAMC，[0,360)）；`frame` 回显采用的坐标。`direct_arc_deg`
+/// 的定义是：
 /// - 中天：`RA - RAMC`；
 /// - 天底：`RA - (RAMC + 180°)`；
 /// - 上升：`OA - (RAMC + 90°)`；
 /// - 下降：`OD - (RAMC + 270°)`；
 /// 其中 `RA`/`δ` 由星体视黄经、视黄纬与日期真黄赤交角求日期真赤道坐标，
 /// `AD = asin(tan φ tan δ)`（φ 为本命地理纬度），`OA = RA - AD`、
-/// `OD = RA + AD`。这些是星体本身到达四角点的 in-mundo 日周弧，不是
-/// 黄道投影；不要求本命宫头或上升/中天，不调用星历、不修改 `Chart`。
-/// 需要十曜齐全且黄经/黄纬有限、本命时刻与地理经度有限、地理纬度在
-/// `(-90,90)`、GAST 有限、真黄赤交角在 `(0,90)`；每颗星体的
-/// `tan φ tan δ` 须落在 `[-1,1]`（否则该星体不能在本命纬度升落）。
-/// 选项、输入、极圈或结果溢出时返回错误，错误带 `primary directions`
-/// 上下文。不包含行星至行星主限、黄道投影/恒星黄道方向、平行/反平行、
+/// `OD = RA + AD`。`options.frame` 为 `InMundo`（默认）时使用星体实际
+/// 视黄纬，得到星体本身到达四角点的 in-mundo 日周弧；为 `InZodiaco` 时
+/// 只用视黄经（黄纬视为 0），得到黄道投影点到四角点的 in-zodiaco 弧。
+/// 不要求本命宫头或上升/中天，不调用星历、不修改 `Chart`。
+/// `InMundo` 需要十曜齐全且黄经/黄纬有限；`InZodiaco` 只读取视黄经
+/// （黄纬可为非有限值而不影响结果）。两种模式都要求本命时刻与地理经度
+/// 有限、地理纬度在 `(-90,90)`、GAST 有限、真黄赤交角在 `(0,90)`；
+/// 每颗星体的 `tan φ tan δ` 须落在 `[-1,1]`（否则该星体不能在本命纬度
+/// 升落）。选项、坐标、极圈或结果溢出时返回错误，错误带
+/// `primary directions` 上下文。不包含行星至行星主限、平行/反平行、
 /// 半日弧或极球法、其他主限时间键、解释文本、页面或 LAP。见
-/// [ADR-0202](../../docs/adr/0202-western-primary-direction-arcs.md)。
+/// [ADR-0255](../../docs/adr/0255-western-primary-direction-in-zodiaco.md)。
 [[nodiscard]] std::expected<PrimaryDirectionSet, std::string>
 primary_directions(
     const Chart& chart,

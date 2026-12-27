@@ -2154,15 +2154,18 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
   应用层太阳弧搜索面板已由 [ADR-0071](adr/0071-app-solar-arc-range-search.md)
   接入；领域决定见 [ADR-0070](adr/0070-western-solar-arc-range-search.md)。
 
-### 主限：十曜至四角点（Primary Directions）
+### 主限：十曜至四角点（in mundo 与 in zodiaco）
 
 `western::primary_directions(chart, options)` 求十曜到中天、天底、上升、
-下降的 in-mundo 主限弧方向：
+下降的主限弧方向，`options.frame` 选择坐标口径：
 
+- `PrimaryDirectionFrame` 有 `InMundo`（默认，使用视黄经与视黄纬）与
+  `InZodiaco`（黄道投影：只取视黄经，黄纬视为 0）；
+  `primary_direction_frame_name` 返回“实际位置”“黄道投影”，未知枚举为空；
 - `PrimaryDirectionTarget` 有 `Midheaven`、`ImumCoeli`、`Ascendant`、
   `Descendant` 四项；`primary_direction_target_name` 返回“中天”“天底”
   “上升”“下降”，未知枚举为空；
-- 由十曜的视黄经与视黄纬、`Chart::orientation` 的真黄赤交角求日期真
+- 由选定的黄经/黄纬与 `Chart::orientation` 的真黄赤交角求日期真
   赤道 `RA`/`δ`；由本命地点、GAST 求地方视恒星时 `RAMC`（即本命的
   `RAMC`）；地理纬度为 φ；
 - 斜升差 `AD = asin(tan φ tan δ)`（带符号）；斜升
@@ -2176,20 +2179,23 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
   精确时二者均为 0；
 - `PrimaryDirectionOptions`：`arc_deg_per_year` 默认 `1.0`（Ptolemy 键，
   1° = 1 年；Naibod 键可用约 `0.9856`），`year_days` 默认 `365.2422`；
-  两者须有限且大于 0。`direct_years` 为弧/速率、`converse_years` 为负的
-  逆向弧/速率；`direct_jd_tdb`/`converse_jd_tdb` 是 TDB 符号日期，
-  不是星历搜索或真实天象事件；
-- `PrimaryDirectionSet` 保存本命 TDB、`ramc_deg`、采用的选项与
-  `directions`；`directions` 按 `kBodyOrder` 排列星体、每个星体内按目标
-  枚举顺序排列，固定 40 条；
-- 需要十曜齐全、黄经/黄纬有限、本命时刻与地点有效、GAST 有限、真黄赤
-  交角在 `(0, 90)`，且每颗星体的 `tan φ tan δ` 落在 `[-1, 1]`
-  （极轴或极圈外不能升落的星体返回错误）。只读取十曜黄经/黄纬、本命
-  TDB、地点、GAST 与真黄赤交角；不读取宫头、本命上升/中天、宫位、
-  速度或 `Chart::aspects`，不读取 GMST、不调用星历、不修改 `Chart`；
-- 不包含行星至行星主限、黄道投影/恒星黄道方向、平行/反平行、半日弧/
+  两者须有限且大于 0；`frame` 默认 `InMundo`。`direct_years` 为弧/速率、
+  `converse_years` 为负的逆向弧/速率；`direct_jd_tdb`/
+  `converse_jd_tdb` 是 TDB 符号日期，不是星历搜索或真实天象事件；
+- `PrimaryDirectionSet` 保存本命 TDB、`ramc_deg`、采用的选项、
+  `directions` 与 `frame` 回显；`directions` 按 `kBodyOrder` 排列星体、
+  每个星体内按目标枚举顺序排列，固定 40 条；
+- `InMundo` 需要十曜齐全且黄经/黄纬有限、黄纬在 `[-90, 90]`；
+  `InZodiaco` 只读取视黄经（黄纬可为非有限值，不影响结果）。两种模式
+  都要求本命时刻与地理经度有限、地理纬度在 `(-90, 90)`、GAST 有限、
+  真黄赤交角在 `(0, 90)`，且每颗星体的 `tan φ tan δ` 落在
+  `[-1, 1]`（极轴或极圈外不能升落的星体返回错误）。不读取宫头、本命
+  上升/中天、宫位、速度或 `Chart::aspects`，不读取 GMST、不调用星历、
+  不修改 `Chart`；非法 `frame` 枚举值返回错误；
+- 不包含行星至行星主限、恒星黄道主限的方向、平行/反平行、半日弧/
   极球法、其他主限时间键、其他方向点、解释文本或页面/LAP。见
-  [ADR-0202](adr/0202-western-primary-direction-arcs.md)。
+  [ADR-0202](adr/0202-western-primary-direction-arcs.md) 与
+  [ADR-0255](adr/0255-western-primary-direction-in-zodiaco.md)。
 
 ### 关系盘（relationship/合盘）
 
@@ -2830,11 +2836,16 @@ const auto lunar_points =
         provider, jd_tdb, chart.houses,
         qizheng::western::NodeModel::TrueNode);
 
-// 主限：十曜到 MC/IC/ASC/DSC 的直接与逆向 in-mundo 弧；默认 1°/年。
+// 主限：十曜到 MC/IC/ASC/DSC 的直接与逆向弧；默认 in-mundo、1°/年。
 const auto primary =
     *qizheng::western::primary_directions(chart);
+// 黄道投影（in zodiaco）口径：只取视黄经，黄纬视为 0。
+qizheng::western::PrimaryDirectionOptions zodiacal;
+zodiacal.frame = qizheng::western::PrimaryDirectionFrame::InZodiaco;
+const auto primary_zodiacal =
+    *qizheng::western::primary_directions(chart, zodiacal);
 // primary.directions[] 按 kBodyOrder、再按目标枚举顺序，固定 40 条；
-// 直接与逆向弧、years 与符号 TDB 日期均在每条记录中。
+// 直接与逆向弧、years 与符号 TDB 日期均在每条记录中；frame 回显口径。
 
 // 太阳出没与行星时（需 Qizheng::Ephemeris 目标）；day_weekday 为起始
 // 日出所在民用星期。
@@ -4361,10 +4372,11 @@ const qizheng::western::Chart marks_a =
   坐标列表，固定 40 条线采样折线）；尚未接入盘面或 LAP；仍不包含
   城市库/名称、地图投影、与经度无关的 Parans 纬度带/出生地筛选、
   恒星/虚点/中点地理线或时区/地形/折射修正；
-- 主限已有独立领域 API（ADR-0202）：十曜至中天/天底/上升/下降的
-  in-mundo 直接/逆向弧，默认 1°/年（Ptolemy 键）并可用 Naibod 或自定义
-  速率；尚未接入盘面或 LAP；不包含行星至行星主限、黄道投影/恒星黄道
-  方向、平行/反平行、半日弧/极球法或其他方向点；
+- 主限已有独立领域 API（ADR-0202、ADR-0255）：十曜至中天/天底/上升/
+  下降的 in-mundo 与 in-zodiaco（黄道投影）直接/逆向弧，默认 1°/年
+  （Ptolemy 键）并可用 Naibod 或自定义速率；尚未接入盘面或 LAP；
+  不包含行星至行星主限、恒星黄道主限的方向、平行/反平行、半日弧/
+  极球法或其他方向点；
 - 凯龙、谷神、智神、婚神、灶神；
 - 月球交点、平/真莉莉丝与平/真近地点已有独立领域 API（ADR-0158、
   ADR-0220），但尚未进入 `Chart`、相位、现有宫位表、盘种页面或 LAP；
@@ -4465,6 +4477,7 @@ const qizheng::western::Chart marks_a =
   与 [The Progressed Horoscope](https://archive.org/stream/bub_gb_OY7ZLx4jQmcC/bub_gb_OY7ZLx4jQmcC_djvu.txt)；
   Ptolemy 键（1° = 1 年）与 Naibod 键（约 0.9856°/年）的公开说明参考
   [Considerations 的主限时间键讨论](http://www.archive.org/download/considerations-21-1/considerations-08-4_text.pdf)；
+  黄道投影（in zodiaco）只把黄纬视为 0，沿用同一公开定义与公式。
   本仓库只按公开球面天文关系自行实现，不复制其表格、示例、数据或软件。
 - Placidus 与整宫制的几何定义按上述半日弧/星座起点公式实现，不复制
   Swiss Ephemeris 或 Moira 的源码、数据或 GPL 资源。

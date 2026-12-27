@@ -93,7 +93,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 偶然尊贵星历扩展（节点与固定恒星）领域 API（未接入盘面）、
 > 星历层尊贵合计（必然/互容/星历偶然）领域 API（未接入盘面）、
 > 真莉莉丝与平/真近地点领域 API（未接入盘面）、
-> 主限（十曜至四角点）领域 API（未接入盘面）、
+> 主限（十曜至四角点，in-mundo 与 in-zodiaco）领域 API（未接入盘面）、
 > 相位格局（含摇篮、大六合、六合链等变体）领域 API（未接入盘面）、
 > 太阳出没与行星时领域 API（位于星历目标，未接入盘面）、
 > 月相时刻领域 API（未接入盘面）、
@@ -295,6 +295,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋星历层尊贵合计：新增 `EphemerisDignityTotalOptions`（`total` 与四个星历容许度）、`EphemerisDignityTotalSet` 与 `dignity_totals_with_ephemeris(provider, chart, node_model, options)`（星历层）；以 `dignity_totals` 取必然与互容分、以 `accidental_dignities_with_ephemeris` 取含节点/恒星的偶然总分，三项相加并保留星历偶然明细；核心 `dignity_totals` 仍只使用核心偶然分；`node_model` 显式；不修改 `Chart`、既有合计或星历偶然 API；真实 DE440s 测试；见 [ADR-0229](docs/adr/0229-western-ephemeris-dignity-totals.md)；
 - [x] 西洋真莉莉丝与近地点：`LunarPoints` 新增 `true_apogee_deg`（由 DE440 地心月球状态的密切轨道偏心率向量求远地点）；`LunarPointKind` 追加 `TrueLilith`、`MeanPerigee`、`TruePerigee`，`LunarPointSet` 扩展为六点；平/真近地点为对应远地点加 180°；速度沿用三点中心差分；不改 `Chart`、相位、盘种、应用界面、LAP 或截图；桩、真实 DE440s 与 J2000 独立状态公式核对；见 [ADR-0220](docs/adr/0220-western-true-lilith-and-perigee.md)；
 - [x] 西洋主限（十曜至四角点）：新增 `PrimaryDirectionTarget`、`primary_direction_target_name`、`PrimaryDirectionOptions`、`PrimaryDirection`、`PrimaryDirectionSet` 与 `primary_directions`；以视黄经/黄纬、真黄赤交角、本命地点与 GAST 求十曜到中天/天底/上升/下降的 in-mundo 直接/逆向弧；默认 1°/年（Ptolemy 键）与 `year_days = 365.2422`，可用 Naibod/自定义速率；不修改 `Chart`、既有推运/相位、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0202](docs/adr/0202-western-primary-direction-arcs.md)；
+- [x] 西洋主限黄道投影（in zodiaco）：新增 `PrimaryDirectionFrame`（`InMundo`/`InZodiaco`）与 `primary_direction_frame_name`；`PrimaryDirectionOptions` 与 `PrimaryDirectionSet` 末尾追加 `frame`（默认 `InMundo`）；`InZodiaco` 只取视黄经、黄纬视为 0 后按同一公式求四角点弧，黄纬置非有限值不影响结果，in-mundo 仍要求黄纬有效；默认 in-mundo 结果与语义不变；不修改 `Chart`、既有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0255](docs/adr/0255-western-primary-direction-in-zodiaco.md)；
 - [x] 西洋宫制补齐：`HouseSystem` 追加 Koch、Equal(MC)、Morinus、Topocentric；Koch 以中天半日弧三分并求各偏移上升点，极圈返回错误；Equal(MC) 以中天为第 10 宫头每 30° 一宫；Morinus 将天赤道 30° 分点投影到黄道且不依赖纬度；Topocentric 按 Polich–Page 极因子公式计算；领域测试以六组地点核对四种宫制全部 12 宫头（阈值 `1e-4°`），并核对 Koch 66°N 成功、67°N 报错；应用仅补名称映射，界面选择器、LAP 与截图不变；见 [ADR-0157](docs/adr/0157-western-house-systems-completion.md)；
 - [x] 西洋宫制 Vehlow 与 Meridian：`HouseSystem` 追加 Vehlow 与 Meridian；Vehlow 为等宫变体（宫头 1 = 上升 − 15°，每宫 30°，上升点位于第一宫中间）；Meridian 以天赤道每 30° 分点经时圈投影到黄道（宫头 1 为赤道上升点、宫头 10 为中天、不依赖地理纬度）；以六组参考地点核对两套宫制全部 12 宫头与性质，并核对 89°N 可计算；应用仅补名称映射，界面选择器、LAP 与截图不变；见 [ADR-0241](docs/adr/0241-western-vehlow-meridian-house-systems.md)；
 - [x] 西洋宫制 Pullen SD/SR：`HouseSystem` 追加 `PullenSD` 与 `PullenSR`；在上升/中天的黄道象限内按较小象限压缩、较大象限扩张分配三宫宽度；SD 用等差宫宽 `x+n,x,x+n` / `x+3n,x+4n,x+3n`（`q<30°` 压缩改用 `q/2,0,q/2`），SR 数值解 `q·r³(2+r)/(2r+1)=180°−q` 后用 `rx,x,rx` / `xr³,xr⁴,xr³`；宫头 1/4/7/10 仍为上升/天底/下降/中天，象限顺序不成立时返回错误；测试以等宫退化、宽度不变量与 89°N 核对；应用仅补名称映射，界面选择器、LAP 与截图不变；见 [ADR-0242](docs/adr/0242-western-pullen-sinusoidal-house-systems.md)；
@@ -544,7 +545,8 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   `house_almutens(chart, options)` 分别求中天与十二宫宫头的宫神星；
   不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::primary_directions(chart, options)`：求十曜至中天/
-  天底/上升/下降的 in-mundo 直接/逆向主限弧与符号 TDB 日期；默认
+  天底/上升/下降的直接/逆向主限弧与符号 TDB 日期；`options.frame` 默认
+  `InMundo`（实际视黄纬），`InZodiaco` 为黄道投影（黄纬视为 0）；默认
   1°/年（Ptolemy 键），不写入 `Chart`，见
   [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::aspect_patterns(chart, options)`：由本命十曜黄经
@@ -1120,6 +1122,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0252](docs/adr/0252-western-extended-midpoint-to-midpoint-aspects.md)：西洋扩展中点与中点相位
 - [ADR-0253](docs/adr/0253-western-astrocartography-place-proximities.md)：西洋占星地理线地点最近距离
 - [ADR-0254](docs/adr/0254-western-midpoint-to-midpoint-opposite-pole.md)：西洋中点与中点相位的 opposite 极点
+- [ADR-0255](docs/adr/0255-western-primary-direction-in-zodiaco.md)：西洋主限黄道投影（in zodiaco）
 - [ADR-0199](docs/adr/0199-western-dial90-midpoint-tree.md)：西洋 90°盘与中点树
 - [ADR-0200](docs/adr/0200-western-phased-aspects-body-orbs.md)：西洋星体容许度与入相/出相分析
 - [ADR-0201](docs/adr/0201-western-astrocartography-lines.md)：西洋占星地理线
@@ -1186,7 +1189,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/APP.md](docs/APP.md)：libliui 应用首版、构建运行、界面口径与限制
 - [docs/JAVA-RENDERING.md](docs/JAVA-RENDERING.md)：Java 版 Moira 排盘渲染的行为参考与对齐状态
 - [docs/LAP.md](docs/LAP.md)：应用 LAP 启动、语义对象、命令、输入注入与截图
-- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式、上升/中天、宫位制、本命盘、星体容许度与入相/出相、重置盘、戴维森时空盘、马盘、返照时刻、流年叠盘与相位范围搜索、次限推运时间键与相位搜索、三限推运 T I/T II/minor 时间键与 T I/T II 相位搜索、次限/三限/T II 推运盘构建（星历目标）、主限：十曜至四角点、关系盘与组合中点盘（含参考地点宫头法）、固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、90°盘与中点树、45°/22.5°折叠盘、扩展 45°/22.5°折叠盘、扩展中点表与扩展中点相位、中点与中点相位（含 opposite 极点选项）、扩展中点与中点相位（含 opposite 极点选项）、扩展 90°盘与中点树、中点对点独立相位、法达（含 AB 比例子周期与节点主周期细分）、占星地理线、地理线地点最近距离、地方空间线、Parans（同时成角）、辅助点（宿命点/反宿命点/东升点/西降点）、太阳附近状态（日核/焦伤/光束下）、月空亡（传统/现代范围、Lilly 容许度、分离与半容许度变体）、吉星围合（金星/木星）、al-Biruni 围合（同星座/相邻星座）与光线围困、围困干预、遏制、围攻虐待、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星合相）、星历层尊贵合计、尊贵合计、任意度数/中天/宫头宫神星、真莉莉丝与平/真近地点、龙首盘与泛音盘、太阳出没与行星时（星历目标）、月相时刻、星体升落与中天（星历目标）、小限（十二/十三等分、太阳返照年/30°月）与中世纪连续小限、精确相位搜索、整盘旋转点列表、上升/中天、福点/精神点与七赫尔墨斯点精确相位搜索领域与应用返照/流年/推运/组合盘/关系盘/比较盘
+- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式、上升/中天、宫位制、本命盘、星体容许度与入相/出相、重置盘、戴维森时空盘、马盘、返照时刻、流年叠盘与相位范围搜索、次限推运时间键与相位搜索、三限推运 T I/T II/minor 时间键与 T I/T II 相位搜索、次限/三限/T II 推运盘构建（星历目标）、主限：十曜至四角点（in-mundo 与 in-zodiaco）、关系盘与组合中点盘（含参考地点宫头法）、固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、90°盘与中点树、45°/22.5°折叠盘、扩展 45°/22.5°折叠盘、扩展中点表与扩展中点相位、中点与中点相位（含 opposite 极点选项）、扩展中点与中点相位（含 opposite 极点选项）、扩展 90°盘与中点树、中点对点独立相位、法达（含 AB 比例子周期与节点主周期细分）、占星地理线、地理线地点最近距离、地方空间线、Parans（同时成角）、辅助点（宿命点/反宿命点/东升点/西降点）、太阳附近状态（日核/焦伤/光束下）、月空亡（传统/现代范围、Lilly 容许度、分离与半容许度变体）、吉星围合（金星/木星）、al-Biruni 围合（同星座/相邻星座）与光线围困、围困干预、遏制、围攻虐待、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星合相）、星历层尊贵合计、尊贵合计、任意度数/中天/宫头宫神星、真莉莉丝与平/真近地点、龙首盘与泛音盘、太阳出没与行星时（星历目标）、月相时刻、星体升落与中天（星历目标）、小限（十二/十三等分、太阳返照年/30°月）与中世纪连续小限、精确相位搜索、整盘旋转点列表、上升/中天、福点/精神点与七赫尔墨斯点精确相位搜索领域与应用返照/流年/推运/组合盘/关系盘/比较盘
 - [docs/ASTRONOMY.md](docs/ASTRONOMY.md)：当前天文归算范围、公式与精度边界
 - [NOTICE.md](NOTICE.md)：第三方来源与许可
 

@@ -13378,6 +13378,15 @@ std::string_view primary_direction_target_name(
     return std::string_view{};
 }
 
+std::string_view primary_direction_frame_name(
+    PrimaryDirectionFrame frame) noexcept {
+    switch (frame) {
+        case PrimaryDirectionFrame::InMundo: return "实际位置";
+        case PrimaryDirectionFrame::InZodiaco: return "黄道投影";
+    }
+    return std::string_view{};
+}
+
 std::expected<PrimaryDirectionSet, std::string>
 primary_directions(const Chart& chart,
                    const PrimaryDirectionOptions& options) {
@@ -13392,6 +13401,14 @@ primary_directions(const Chart& chart,
         return std::unexpected(
             "primary directions year_days must be finite and "
             "greater than zero");
+    }
+    switch (options.frame) {
+        case PrimaryDirectionFrame::InMundo:
+        case PrimaryDirectionFrame::InZodiaco:
+            break;
+        default:
+            return std::unexpected(
+                "primary directions requires a valid frame");
     }
     if (!std::isfinite(chart.request.jd_tdb)) {
         return std::unexpected(
@@ -13436,20 +13453,28 @@ primary_directions(const Chart& chart,
             position->ecliptic.longitude_deg;
         const double latitude =
             position->ecliptic.latitude_deg;
-        if (!std::isfinite(longitude) ||
-            !std::isfinite(latitude)) {
+        if (!std::isfinite(longitude)) {
             return std::unexpected(
                 "primary directions requires finite ecliptic "
-                "longitude and latitude for all ten bodies");
+                "longitude for all ten bodies");
         }
-        if (latitude < -90.0 || latitude > 90.0) {
-            return std::unexpected(
-                "primary directions ecliptic latitude must be in "
-                "[-90, 90] degrees");
+        const bool in_zodiaco =
+            options.frame == PrimaryDirectionFrame::InZodiaco;
+        if (!in_zodiaco) {
+            if (!std::isfinite(latitude)) {
+                return std::unexpected(
+                    "primary directions requires finite ecliptic "
+                    "longitude and latitude for all ten bodies");
+            }
+            if (latitude < -90.0 || latitude > 90.0) {
+                return std::unexpected(
+                    "primary directions ecliptic latitude must be in "
+                    "[-90, 90] degrees");
+            }
         }
         const AstrocartographyEquatorial equatorial =
             equatorial_from_ecliptic(
-                longitude, latitude,
+                longitude, in_zodiaco ? 0.0 : latitude,
                 chart.orientation.true_obliquity_deg);
         if (std::abs(equatorial.declination_deg) >=
             90.0 - 1e-12) {
@@ -13493,6 +13518,7 @@ primary_directions(const Chart& chart,
     result.ramc_deg = ramc;
     result.arc_deg_per_year = options.arc_deg_per_year;
     result.year_days = options.year_days;
+    result.frame = options.frame;
     result.directions.reserve(kBodyCount * 4);
     constexpr std::array<PrimaryDirectionTarget, 4> kTargets = {
         PrimaryDirectionTarget::Midheaven,

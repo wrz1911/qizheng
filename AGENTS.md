@@ -874,6 +874,16 @@ ctest --test-dir build-app --output-on-failure
   既有推运/相位、盘种、界面或 LAP；不包含行星至行星主限、黄道投影/
   恒星黄道方向、平行/反平行、半日弧/极球法或其他方向点；见
   [ADR-0202](docs/adr/0202-western-primary-direction-arcs.md)；
+- 已实现西洋主限黄道投影（in zodiaco）领域：新增 `PrimaryDirectionFrame`
+  （`InMundo`/`InZodiaco`）与 `primary_direction_frame_name`；
+  `PrimaryDirectionOptions`/`PrimaryDirectionSet` 末尾追加 `frame`
+  （默认 `InMundo`）；`InZodiaco` 只取视黄经、黄纬视为 0 后按 ADR-0202
+  同一公式求十曜到中天/天底/上升/下降的直接/逆向弧与符号日期；
+  in-mundo 默认行为、40 条顺序与既有字段不变；黄纬置非有限值不影响
+  in-zodiaco、仍被 in-mundo 拒绝；不读取宫头/角度/速度/相位/GMST，
+  不调用星历、不修改 `Chart`、盘种、界面或 LAP；不含行星至行星主限、
+  平行/反平行、半日弧/极球法等；桩与真实 DE440s 测试；见
+  [ADR-0255](docs/adr/0255-western-primary-direction-in-zodiaco.md)；
 - 已实现西洋交点与平莉莉丝虚点领域：新增 `NodeModel`（真/平交点，
   由调用方显式选择）、`LunarPointKind`（北交点/南交点/平莉莉丝）、
   `LunarPointPosition`、`LunarPointSet`、`lunar_point_positions` 与
@@ -1718,7 +1728,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围、Lilly 容许度与分离/半容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、围困干预、遏制、围攻虐待、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（领域层）
+  古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围、Lilly 容许度与分离/半容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、围困干预、遏制、围攻虐待、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（in-mundo 与 in-zodiaco，领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1747,12 +1757,13 @@ ctest --test-dir build-app --output-on-failure
   地点到地理线的最近距离另由 ADR-0253 的
   `astrocartography_proximities` 提供；尚未接入盘面或 LAP，仍不含
   城市库/名称、与经度无关的 Parans 纬度带、地图投影或页面；
-- 西洋主限已有独立领域 API（ADR-0202）：十曜至中天/天底/上升/下降的
-  in-mundo 直接/逆向弧；按 RA/δ、斜升差、OA/OD 求四角点弧，默认
-  1°/年（Ptolemy 键）并可用 Naibod 或自定义速率，`year_days` 默认
-  365.2422；固定 40 条；不读取宫头、上升/中天、速度、相位与 GMST，
-  不调用星历、不修改 `Chart`；尚未接入盘面或 LAP，不含行星至行星主限、
-  黄道投影、平行/反平行、半日弧/极球法或其他方向点；
+- 西洋主限已有独立领域 API（ADR-0202、ADR-0255）：十曜至中天/天底/
+  上升/下降的 in-mundo 与 in-zodiaco 直接/逆向弧；按 RA/δ、斜升差、
+  OA/OD 求四角点弧，默认 1°/年（Ptolemy 键）并可用 Naibod 或自定义
+  速率，`year_days` 默认 365.2422；固定 40 条；`PrimaryDirectionFrame`
+  选择实际黄纬或黄道投影（黄纬视为 0）；不读取宫头、上升/中天、速度、
+  相位与 GMST，不调用星历、不修改 `Chart`；尚未接入盘面或 LAP，
+  不含行星至行星主限、平行/反平行、半日弧/极球法或其他方向点；
 - 西洋交点、莉莉丝与近地点虚点领域已有独立 API（ADR-0158、ADR-0220）：
   显式选择真/平交点，返回北/南交点、平/真莉莉丝、平/真近地点的黄经、
   中心差分速度、逆行、星座与落宫；真莉莉丝由 DE440 月球状态求密切
@@ -2071,6 +2082,19 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋主限黄道投影（in zodiaco）（2026-12-27，已实现）**：
+  ADR-0202 的十曜→四角点主限只有 in-mundo（使用实际视黄纬），范围明确
+  不含黄道投影。本轮新增 `PrimaryDirectionFrame`
+  （`InMundo`/`InZodiaco`）与 `primary_direction_frame_name`；
+  `PrimaryDirectionOptions` 与 `PrimaryDirectionSet` 末尾追加 `frame`
+  （默认 `InMundo`）；`InZodiaco` 以视黄经、黄纬 0 求日期真赤道 RA/δ，
+  随后复用 ADR-0202 的斜升差、OA/OD、四角点弧与直接/逆向换算。
+  黄纬置非有限值不影响 in-zodiaco 结果，in-mundo 仍拒绝；非法 frame
+  返回错误。桩盘 40 条按 β=0 独立重算，黄纬 0 星体两模式一致、5° 木星
+  至少一角不同；真实 DE440s 盘同样独立核对；不修改 `Chart`、既有盘种/
+  界面/LAP。验证：三套构建零告警、CTest 18/18、19/19、19/19、LAP
+  通过、文档链接无缺失。见
+  [ADR-0255](docs/adr/0255-western-primary-direction-in-zodiaco.md)。
 - **民用日期时间工具下沉到 libliui（2026-12-27，已迁移）**：
   `app/src/time_input.*` 中的解析（`YYYY-MM-DDTHH:MM:SS` 或空格分隔，
   秒可带小数）、格式化（小数秒保留三位）、按小时平移（1582 改历跳跃与
