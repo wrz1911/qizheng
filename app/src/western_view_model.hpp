@@ -210,6 +210,20 @@ struct WesternAcgMapViewModel {
     std::string locations_text;
 };
 
+/// 应用 ACG 本地成角时间窗语义视图。
+///
+/// `summary` 形如
+/// `地点 纬度 0.000° 经度 0.000° · 窗口 2025-11-20 11:58:51–2025-11-21 11:58:51 UT1 · 容许度 1.000° · 扫描步长 0.020 天 · 39 条`；
+/// `windows` 按领域顺序保存每条文本：
+/// `太阳 下降 精确 2025-11-20 17:45:44 UT1 窗口 2025-11-20 17:41:29–2025-11-20 17:49:59 UT1`
+/// （时刻由 `ut1_jd_from_tdb` 与 `civil_from_ut1_jd` 转为 UT1 民用时后
+/// 用 `format_civil_time` 形成）；`windows_text` 以 ` · ` 连接。
+struct WesternAcgTimingViewModel {
+    std::string summary;
+    std::vector<std::string> windows;
+    std::string windows_text;
+};
+
 /// 应用法达语义视图：目标时刻所在的法达主/子周期与主周期表。
 ///
 /// `summary` 形如“目标 0.000 岁 · 昼生 · 主周期 太阳 0.000–10.000 岁 ·
@@ -469,6 +483,8 @@ struct WesternViewModel {
     std::optional<WesternParanLatitudeViewModel> paran_latitude;
     /// ACG 地图投影语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAcgMapViewModel> acg_map;
+    /// ACG 本地成角时间窗语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternAcgTimingViewModel> acg_timing;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -608,6 +624,24 @@ make_western_acg_map_view_model(
     const std::vector<GeoLocation>& places,
     MapProjection projection = MapProjection::Equirectangular,
     const MapViewport& viewport = {});
+
+/// 由星历 provider 按地点与 TDB 起止时刻构建 ACG 本地成角时间窗语义视图。
+///
+/// 以 `options`（默认 `AstrocartographyTimingOptions`：`orb_deg=1.0`、
+/// `scan_step_days=0.02`）调用
+/// `astrocartography_time_windows(provider, location, start_jd_tdb,
+/// end_jd_tdb, options)`；每个窗口的精确/起止 JD 经 `ut1_jd_from_tdb`
+/// 与 `civil_from_ut1_jd` 转为 UT1 民用时文本（`format_civil_time`）；
+/// 计算或时间换算失败时返回带 `acg timing view` 上下文的错误。需要
+/// `qizheng_ephemeris`；不修改任何领域对象、不改变界面视觉或既有视图
+/// 字段；不含极区角点替代、城市库、页面。
+[[nodiscard]] std::expected<WesternAcgTimingViewModel, std::string>
+make_western_acg_timing_view_model(
+    const EphemerisProvider& provider,
+    const GeoLocation& location,
+    double start_jd_tdb,
+    double end_jd_tdb,
+    const western::AstrocartographyTimingOptions& options = {});
 
 /// 由已建本命盘与目标时刻构建法达语义视图。
 ///

@@ -2178,6 +2178,120 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto& location = chart.request.location;
+        const double start = chart.request.jd_tdb - 0.5;
+        const double end = chart.request.jd_tdb + 0.5;
+        const auto domain =
+            qizheng::western::
+                astrocartography_time_windows(
+                    provider, location, start, end);
+        const auto view =
+            qizheng::app::
+                make_western_acg_timing_view_model(
+                    provider, location, start, end);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        const auto time_text = [](double jd_tdb) {
+            const auto ut1 =
+                qizheng::ut1_jd_from_tdb(jd_tdb);
+            if (!ut1) {
+                return std::string{};
+            }
+            const auto civil =
+                qizheng::civil_from_ut1_jd(*ut1);
+            if (!civil) {
+                return std::string{};
+            }
+            return qizheng::app::format_civil_time(*civil);
+        };
+        if (!domain || !view ||
+            domain->windows.empty() ||
+            view->windows.size() !=
+                domain->windows.size()) {
+            std::fprintf(
+                stderr, "acg timing view: %s\n",
+                !view
+                    ? view.error().c_str()
+                    : (!domain
+                           ? domain.error().c_str()
+                           : "window count mismatch"));
+            ++failures;
+        } else {
+            const auto body_text =
+                [&](qizheng::Body body) {
+                    for (const auto& row :
+                         western_view->bodies) {
+                        if (row.body == body) {
+                            return row.name;
+                        }
+                    }
+                    return std::string{};
+                };
+            const std::string expected_summary =
+                "地点 纬度 " +
+                fixed3(location.latitude_deg) +
+                "° 经度 " +
+                fixed3(location.longitude_deg) +
+                "° · 窗口 " + time_text(start) + "–" +
+                time_text(end) + " UT1 · 容许度 " +
+                fixed3(domain->orb_deg) +
+                "° · 扫描步长 " +
+                fixed3(domain->scan_step_days) +
+                " 天 · " +
+                std::to_string(domain->windows.size()) +
+                " 条";
+            if (view->summary != expected_summary) {
+                std::puts("acg timing summary mismatch");
+                ++failures;
+            }
+            std::string expected_windows;
+            for (std::size_t index = 0;
+                 index < domain->windows.size();
+                 ++index) {
+                const auto& item =
+                    domain->windows[index];
+                const std::string expected =
+                    body_text(item.body) + " " +
+                    std::string{qizheng::western::
+                                    astrocartography_line_kind_name(
+                                        item.angle)} +
+                    " 精确 " +
+                    time_text(item.exact_jd_tdb) +
+                    " UT1 窗口 " +
+                    time_text(item.start_jd_tdb) + "–" +
+                    time_text(item.end_jd_tdb) +
+                    " UT1";
+                if (view->windows[index] != expected) {
+                    std::fprintf(
+                        stderr,
+                        "acg timing window text mismatch %zu\n",
+                        index);
+                    ++failures;
+                }
+                if (index != 0) {
+                    expected_windows += " · ";
+                }
+                expected_windows += expected;
+            }
+            if (view->windows_text != expected_windows) {
+                std::puts("acg timing windows join mismatch");
+                ++failures;
+            }
+        }
+        if (qizheng::app::
+                make_western_acg_timing_view_model(
+                    provider, location, start, start)) {
+            std::puts(
+                "acg timing view accepted empty range");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

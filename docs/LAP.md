@@ -253,6 +253,8 @@ host 的 grant 提供：
 | `state.acg_map` | ACG 地图投影摘要（`投影名 · 视口 经度 … 纬度 … · N 条线 · N 个地点`）；视图不可用时为空 |
 | `state.acg_map_lines` | ACG 40 条线投影文本（`星体 角型 N 点 起点 (x, y) 终点 (x, y)`，空线 `无采样点`，以 ` · ` 连接；坐标不裁剪）；视图不可用时为空 |
 | `state.acg_map_locations` | 地点投影文本（`地点 纬度 … 经度 … 投影 (x, y)`，多个地点以 ` · ` 连接）；视图不可用时为空 |
+| `state.acg_timing` | ACG 本命地点时间窗摘要（`地点 纬度 … 经度 … · 窗口 UT1 起–止 UT1 · 容许度 …° · 扫描步长 … 天 · N 条`）；视图不可用时为空 |
+| `state.acg_timing_windows` | ACG 时间窗列表（`星体 角型 精确 UT1 时刻 窗口 UT1 起–止 UT1`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.firdaria` | 法达当前周期（目标年龄、昼夜、主周期与子周期区间；更高层级时追加第三层/第四层）；视图不可用时为空 |
 | `state.firdaria_periods` | 法达主周期表（9 个主周期“统治者 起–止 岁”，以 ` · ` 连接）；视图不可用时为空 |
 | `state.profection` | 小限当前年度/月度/日度/时度摘要（目标年龄与四层“第N宫 星座 守护星”）；视图不可用时为空 |
@@ -425,6 +427,16 @@ UT1 … · 推运 UT1 … · 年龄 … 年`；目标留空时末尾还有 `说�
 [0,1]）；`state.acg_map_locations` 为本命地点投影文本（`地点 纬度
 0.000° 经度 0.000° 投影 (0.5000, 0.5000)`）。三份状态只读；本命视图
 缺失或计算失败时为空；不改变页面、盘种或视觉。
+
+`state.acg_timing` 对应本命 ACG 本地成角时间窗语义视图：以默认
+`AstrocartographyTimingOptions`（`orb_deg=1.0`、`scan_step_days=0.02`）
+调用 `astrocartography_time_windows(provider, location, start_jd_tdb,
+end_jd_tdb)`；应用以本命时刻前后各 0.5 天（1 天窗口）计算；时间经
+`ut1_jd_from_tdb` 与 `civil_from_ut1_jd` 转为 UT1 民用时文本。格式如
+`地点 纬度 0.000° 经度 0.000° · 窗口 2025-11-20 11:58:51–2025-11-21 11:58:51 UT1 · 容许度 1.000° · 扫描步长 0.020 天 · 39 条`；
+`state.acg_timing_windows` 为 39 条窗口文本，开头如 `太阳 下降 精确
+2025-11-20 17:45:44 UT1 窗口 2025-11-20 17:41:29–2025-11-20 17:49:59 UT1`。
+只读；本命视图缺失或计算失败时为空；不改变页面、盘种或视觉。
 
 `state.firdaria` 对应应用法达语义视图，由默认 `FirdariaOptions`
 （`max_level=2`、含节点、Equal、1 轮）调用 `firdaria_periods` 与

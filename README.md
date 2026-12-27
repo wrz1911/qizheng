@@ -77,7 +77,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 45°/22.5°折叠盘与中点树领域 API（未接入盘面）、
 > 占星地理线领域 API（未接入盘面；应用 ACG 视图与只读 LAP 语义状态见 ADR-0329）、
 > 地理线地点最近距离领域 API（未接入盘面）、
-> 地理线本地成角时间窗领域 API（未接入盘面）、
+> 地理线本地成角时间窗领域 API（未接入盘面；应用视图与只读 LAP 语义状态见 ADR-0335）、
 > 地图投影（等距圆柱/墨卡托）领域 API（未接入盘面；应用视图与只读 LAP 语义状态见 ADR-0334）、
 > 地方空间线领域 API（未接入盘面；应用地方空间线视图与只读 LAP 语义状态见 ADR-0331）、
 > Parans（同时成角）领域 API（未接入盘面；应用 Parans 视图与只读 LAP 语义状态见 ADR-0332）、
@@ -216,6 +216,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 应用 Parans 视图与 LAP 语义状态：新增 `WesternParanViewModel` 与 `make_western_paran_view_model(chart, options)`，以默认 `ParanOptions`（纬度上限 89°）调用 `parans`，生成十曜地平角×子午角与地平角×地平角交点文本（`太阳 上升 × 月亮 中天 纬度 -12.345° 经度 67.890°`）与 `parans_text`（默认最多 270 条）；`WesternViewModel` 追加可选 `parans`，主程序在本命视图初始与每次重建后填充；LAP 新增只读 `state.parans`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖逐条/汇总与非法纬度上限错误；真实 LAP 读取 `state.parans` 270 条；见 [ADR-0332](docs/adr/0332-app-parans-view-lap-state.md)；
 - [x] 应用 Parans 纬度带与出生地筛选视图及 LAP 语义状态：新增 `WesternParanLatitudeViewModel` 与 `make_western_paran_latitude_view_model(chart, places, options)`，以默认 `ParanLatitudeProximityOptions`（纬度带上限 89°、地点容差 1°）调用 `paran_latitude_bands` 与 `paran_latitude_proximities`，生成 270 条与经度无关的纬度带文本（`土星 天底 × 海王星 下降 纬度 -88.544°`）与本命地点匹配文本（`地点 纬度 … 经度 … · 星体 角型 × 星体 角型 纬度 … · 距离 …° · 最近点 纬度 … 经度 …`）；`WesternViewModel` 追加可选 `paran_latitude`，主程序在本命视图初始与每次重建后填充；LAP 新增只读 `state.paran_latitude_bands` 与 `state.paran_latitude_proximities`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖 270 条纬度带、默认空匹配、`orb_deg=90°` 全 270 条匹配、空地点与非法纬度上限错误；真实 LAP 读取 270 条纬度带（首条 `土星 天底 × 海王星 下降 纬度 -88.544°`）与空出生地匹配；见 [ADR-0333](docs/adr/0333-app-paran-latitude-view-lap-state.md)；
 - [x] 应用 ACG 地图投影视图与 LAP 语义状态：新增 `WesternAcgMapViewModel` 与 `make_western_acg_map_view_model(chart, places, projection, viewport)`，调用 `astrocartography` 的 40 条线并以默认等距圆柱与默认 `MapViewport{}`（经度 -180°..180°、纬度 -80°..80°）调用 `project_map_path`/`project_map_point`，生成 `summary`、40 条线文本（`太阳 中天 179 点 起点 (0.9901, 1.0562) 终点 (0.9901, -0.0563)`，空线 `无采样点`）与地点投影文本（`地点 纬度 … 经度 … 投影 (x, y)`）；`WesternViewModel` 追加可选 `acg_map`，主程序在本命视图初始与每次重建后填充；LAP 新增只读 `state.acg_map`/`state.acg_map_lines`/`state.acg_map_locations`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖等距/墨卡托、空地点与非法视口错误；真实 LAP 读取摘要、40 条线与地点投影；见 [ADR-0334](docs/adr/0334-app-acg-map-projection-view-lap-state.md)；
+- [x] 应用 ACG 本地成角时间窗视图与 LAP 语义状态：新增 `WesternAcgTimingViewModel` 与 `make_western_acg_timing_view_model(provider, location, start_jd_tdb, end_jd_tdb, options)`，以默认 `AstrocartographyTimingOptions`（`orb_deg=1.0`、`scan_step_days=0.02`）调用 `astrocartography_time_windows`，生成 `summary`（如 `地点 纬度 0.000° 经度 0.000° · 窗口 2025-11-20 11:58:51–2025-11-21 11:58:51 UT1 · 容许度 1.000° · 扫描步长 0.020 天 · 39 条`）与窗口文本（`太阳 下降 精确 2025-11-20 17:45:44 UT1 窗口 2025-11-20 17:41:29–2025-11-20 17:49:59 UT1`），时间经 `ut1_jd_from_tdb`/`civil_from_ut1_jd` 转为 UT1 民用时；`WesternViewModel` 追加可选 `acg_timing`，主程序在本命视图初始与每次重建后以本命地点、本命时刻前后 0.5 天（1 天窗口）填充；LAP 新增只读 `state.acg_timing`/`state.acg_timing_windows`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖 1 天窗口逐条/汇总与空区间错误；真实 LAP 读取 39 条时间窗；见 [ADR-0335](docs/adr/0335-app-acg-timing-view-lap-state.md)；
 - [x] 十二宫过宫、命宫与命度（量天尺；星案抽样回归）；
 - [x] 十二人事宫宫名与由命宫起十二宫（`House` / `house_of` /
   `branch_of_house`）；
@@ -1379,6 +1380,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0332](docs/adr/0332-app-parans-view-lap-state.md)：应用 Parans 视图与只读 LAP 语义状态
 - [ADR-0333](docs/adr/0333-app-paran-latitude-view-lap-state.md)：应用 Parans 纬度带与出生地筛选视图及只读 LAP 语义状态
 - [ADR-0334](docs/adr/0334-app-acg-map-projection-view-lap-state.md)：应用 ACG 地图投影视图与只读 LAP 语义状态
+- [ADR-0335](docs/adr/0335-app-acg-timing-view-lap-state.md)：应用 ACG 本地成角时间窗视图与只读 LAP 语义状态
 - [ADR-0311](docs/adr/0311-app-tertiary-progression-view-lap-state.md)：三限推运 T I 接入应用视图模型与 LAP 语义状态
 - [ADR-0297](docs/adr/0297-western-aspect-patterns-with-lunar-points.md)：西洋相位格局的月球虚点参与
 - [ADR-0171](docs/adr/0171-western-aspect-patterns.md)：西洋相位格局基础

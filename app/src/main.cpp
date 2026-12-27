@@ -2064,6 +2064,17 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                             views.western->acg_map
                         ? views.western->acg_map->locations_text
                         : std::string{}));
+    add_state("state.acg_timing", "ACG 本地成角时间窗",
+              store(views.western != nullptr &&
+                            views.western->acg_timing
+                        ? views.western->acg_timing->summary
+                        : std::string{}));
+    add_state("state.acg_timing_windows", "ACG 时间窗列表",
+              store(views.western != nullptr &&
+                            views.western->acg_timing
+                        ? views.western->acg_timing
+                              ->windows_text
+                        : std::string{}));
     add_state("state.firdaria", "法达当前周期",
               store(views.firdaria != nullptr
                         ? views.firdaria->summary
@@ -3272,6 +3283,21 @@ int main(int argc, char** argv) {
             western_result->acg_map =
                 std::move(*acg_map);
         }
+        const auto acg_timing =
+            qizheng::app::
+                make_western_acg_timing_view_model(
+                    *ephemeris,
+                    western_result->chart.request.location,
+                    western_result->chart.request.jd_tdb - 0.5,
+                    western_result->chart.request.jd_tdb + 0.5);
+        if (!acg_timing) {
+            std::fprintf(stderr,
+                         "ACG 时间窗视图失败: %s\n",
+                         acg_timing.error().c_str());
+        } else {
+            western_result->acg_timing =
+                std::move(*acg_timing);
+        }
         western_view = std::move(*western_result);
     }
     std::optional<qizheng::app::WesternFirdariaViewModel>
@@ -3787,6 +3813,26 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->acg_map =
                     std::move(*acg_map);
+            }
+            const auto acg_timing =
+                qizheng::app::
+                    make_western_acg_timing_view_model(
+                        *ephemeris,
+                        next_western_result->chart.request
+                            .location,
+                        next_western_result->chart.request
+                                .jd_tdb -
+                            0.5,
+                        next_western_result->chart.request
+                                .jd_tdb +
+                            0.5);
+            if (!acg_timing) {
+                std::fprintf(stderr,
+                             "ACG 时间窗视图失败: %s\n",
+                             acg_timing.error().c_str());
+            } else {
+                next_western_result->acg_timing =
+                    std::move(*acg_timing);
             }
             next_western_view = std::move(*next_western_result);
         } else {

@@ -1724,6 +1724,17 @@ bands 仍全量；主程序在本命视图初始与每次重建后以本命地�
 locations 为空、lines 仍 40 条；主程序在本命视图初始构建与每次重建后以
 本命地点填充 `WesternViewModel::acg_map`，只供只读 LAP 语义状态与测试
 使用，不改变页面、盘种或布局；不含地图底图、城市库或页面；
+`make_western_acg_timing_view_model` 以默认
+`AstrocartographyTimingOptions`（`orb_deg=1.0`、`scan_step_days=0.02`）
+调用 `astrocartography_time_windows(provider, location, start_jd_tdb,
+end_jd_tdb, options)`，经 `ut1_jd_from_tdb`/`civil_from_ut1_jd` 转为
+UT1 民用时文本；`summary` 如 `地点 纬度 0.000° 经度 0.000° · 窗口
+2025-11-20 11:58:51–2025-11-21 11:58:51 UT1 · 容许度 1.000° · 扫描步长
+0.020 天 · 39 条`，每条窗口如 `太阳 下降 精确 2025-11-20 17:45:44 UT1
+窗口 2025-11-20 17:41:29–2025-11-20 17:49:59 UT1`；主程序在初始构建与
+每次重建后以本命地点、本命时刻前后 0.5 天（1 天窗口）调用并写入
+`WesternViewModel::acg_timing`，只供只读 LAP 语义状态与测试使用，不改变
+页面、盘种或布局；不含城市库、极区替代或页面；
 `make_western_firdaria_view_model` 以默认 `FirdariaOptions` 调用
 `firdaria_periods` 与 `firdaria_at`，生成目标时刻所在法达主/子周期摘要
 （目标年龄、昼夜、主周期与子周期区间；开启更高层级时追加第三层/第四层）
@@ -2013,6 +2024,12 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   首条线与摘要；空地点（lines 仍 40 条、locations 为空）；非法视口错误；
   真实 LAP 读取 `state.acg_map`/`state.acg_map_lines`/
   `state.acg_map_locations`；
+- 同一测试以桩 provider 核对 ACG 时间窗视图：本命前后 0.5 天的 1 天窗口
+  逐条文本、`windows_text` 与 `summary` 同领域 `astrocartography_time_windows`
+  独立拼装一致；`end == start` 返回错误；真实 LAP 读取 `state.acg_timing`
+  （39 条，窗口 2025-11-20 11:58:51–2025-11-21 11:58:51 UT1）与
+  `state.acg_timing_windows`（首条 `太阳 下降 精确 2025-11-20 17:45:44 UT1
+  窗口 2025-11-20 17:41:29–2025-11-20 17:49:59 UT1`）；
 - 同一测试核对法达应用视图：出生时刻（年龄 0）的昼夜/主周期/子周期与
   领域 `firdaria_at` 一致、`summary` 前缀与 `periods` 逐项独立拼装一致
   （9 个主周期）；1 岁目标的年龄/周期与摘要、71 岁目标落在北交点主周期

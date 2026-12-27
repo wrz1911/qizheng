@@ -1587,6 +1587,19 @@ ctest --test-dir build-app --output-on-failure
   布局、绘制或截图；app 测试覆盖等距/墨卡托、空地点与非法视口错误；
   真实 LAP 读取摘要、40 条线与地点投影；见
   [ADR-0334](docs/adr/0334-app-acg-map-projection-view-lap-state.md)；
+- 已实现应用 ACG 本地成角时间窗视图与 LAP 语义状态：新增
+  `WesternAcgTimingViewModel` 与
+  `make_western_acg_timing_view_model(provider, location, start_jd_tdb,
+  end_jd_tdb, options)`（`app/src/western_view_model.hpp/.cpp`），以默认
+  `AstrocartographyTimingOptions`（`orb_deg=1.0`、`scan_step_days=0.02`）
+  调用 `astrocartography_time_windows`，生成 `summary` 与窗口文本，时间
+  经 `ut1_jd_from_tdb`/`civil_from_ut1_jd` 转为 UT1 民用时；
+  `WesternViewModel` 追加可选 `acg_timing`，主程序在本命视图初始与每次
+  重建后以本命地点、本命时刻前后 0.5 天（1 天窗口）填充；LAP 新增只读
+  `state.acg_timing` 与 `state.acg_timing_windows`；不改变页面、盘种、
+  布局、绘制或截图；app 测试覆盖 1 天窗口逐条/汇总与空区间错误；真实
+  LAP 读取 39 条时间窗；见
+  [ADR-0335](docs/adr/0335-app-acg-timing-view-lap-state.md)；
 - 已实现西洋宫制 Sripati：`HouseSystem` 末尾追加 `Sripati`；
   `house_cusps` 复用内部 Porphyry 宫头辅助，再取相邻 Porphyry 宫头沿
   顺行黄道弧的中点作为 Sripati 宫头
@@ -2822,7 +2835,9 @@ ctest --test-dir build-app --output-on-failure
   不修改 `Chart`；地点到地理线的最近距离另由 ADR-0253 的
   `astrocartography_proximities` 提供，本地成角时间窗由 ADR-0299 的
   `astrocartography_time_windows` 提供（十曜到四角的精确时刻与
-  `orb_deg` 时间窗，需 `qizheng_ephemeris`）；尚未接入盘面；应用 ACG 视图
+  `orb_deg` 时间窗，需 `qizheng_ephemeris`；应用 ACG 本地成角时间窗
+  视图与只读 LAP 语义状态由 ADR-0335 接入，不改变视觉）；尚未接入盘面；
+  应用 ACG 视图
   与只读 LAP 语义状态由 ADR-0329 接入（`state.acg_lines`/
   `state.acg_proximities`，不改变视觉），仍不含
   城市库/名称、极区角点替代、地图底图或页面（通用地图投影另见
@@ -3246,6 +3261,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用 ACG 本地成角时间窗视图与 LAP 语义状态（2026-12-27，已实现）**：
+  缺口第 23 域 ACG 的本地成角时间窗（领域 API 由 ADR-0299 提供）仍未
+  接入应用或 LAP。本轮沿用既有做法只做语义接入：新增
+  `WesternAcgTimingViewModel` 与
+  `make_western_acg_timing_view_model(provider, location, start_jd_tdb,
+  end_jd_tdb, options)`，以默认 `AstrocartographyTimingOptions`
+  （`orb_deg=1.0`、`scan_step_days=0.02`）调用
+  `astrocartography_time_windows`，生成 `summary` 与窗口文本；时间经
+  `ut1_jd_from_tdb`/`civil_from_ut1_jd` 转为 UT1 民用时；
+  `WesternViewModel` 追加可选 `acg_timing`，`main.cpp` 在本命视图初始与
+  每次重建后以本命地点、本命时刻前后 0.5 天（1 天窗口）填充；LAP 新增
+  只读 `state.acg_timing` 与 `state.acg_timing_windows`；不改页面、盘种
+  或布局。验证：app 测试以桩 provider 核对 1 天窗口逐条文本/
+  `windows_text`/`summary` 与领域 `astrocartography_time_windows` 独立
+  拼装一致、空区间错误；真实 LAP 读取 `state.acg_timing`
+  （`地点 纬度 0.000° 经度 0.000° · 窗口 2025-11-20 11:58:51–2025-11-21 11:58:51 UT1 · 容许度 1.000° · 扫描步长 0.020 天 · 39 条`）
+  与 `state.acg_timing_windows` 39 条（首条 `太阳 下降 精确 2025-11-20
+  17:45:44 UT1 窗口 2025-11-20 17:41:29–2025-11-20 17:49:59 UT1`）。见
+  [ADR-0335](docs/adr/0335-app-acg-timing-view-lap-state.md)。
 - **应用 ACG 地图投影视图与 LAP 语义状态（2026-12-27，已实现）**：
   缺口第 23 域 ACG 的地图投影（领域 API 由 ADR-0257 提供）仍未接入应用
   或 LAP。本轮沿用既有做法只做语义接入：新增 `WesternAcgMapViewModel`

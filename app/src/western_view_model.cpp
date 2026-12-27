@@ -2387,4 +2387,96 @@ make_western_acg_map_view_model(
     return view;
 }
 
+std::expected<WesternAcgTimingViewModel, std::string>
+make_western_acg_timing_view_model(
+    const EphemerisProvider& provider,
+    const GeoLocation& location,
+    double start_jd_tdb,
+    double end_jd_tdb,
+    const western::AstrocartographyTimingOptions& options) {
+    const auto set =
+        western::astrocartography_time_windows(
+            provider, location, start_jd_tdb, end_jd_tdb,
+            options);
+    if (!set) {
+        return std::unexpected(
+            "acg timing view: " + set.error());
+    }
+    const auto time_text =
+        [](double jd_tdb)
+        -> std::expected<std::string, std::string> {
+        const auto ut1 = ut1_jd_from_tdb(jd_tdb);
+        if (!ut1) {
+            return std::unexpected(ut1.error());
+        }
+        const auto civil = civil_from_ut1_jd(*ut1);
+        if (!civil) {
+            return std::unexpected(civil.error());
+        }
+        return format_civil_time(*civil);
+    };
+    const auto start_text = time_text(start_jd_tdb);
+    if (!start_text) {
+        return std::unexpected(
+            "acg timing view: " + start_text.error());
+    }
+    const auto end_text = time_text(end_jd_tdb);
+    if (!end_text) {
+        return std::unexpected(
+            "acg timing view: " + end_text.error());
+    }
+    const auto body_text =
+        [](Body body) -> std::string {
+            const auto found = std::find(
+                western::kBodyOrder.begin(),
+                western::kBodyOrder.end(), body);
+            if (found == western::kBodyOrder.end()) {
+                return {};
+            }
+            return std::string{
+                kBodyNames[static_cast<std::size_t>(
+                    found - western::kBodyOrder.begin())]};
+        };
+    WesternAcgTimingViewModel view;
+    view.summary =
+        "地点 纬度 " + fixed(location.latitude_deg, 3) +
+        "° 经度 " + fixed(location.longitude_deg, 3) +
+        "° · 窗口 " + *start_text + "–" + *end_text +
+        " UT1 · 容许度 " + fixed(set->orb_deg, 3) +
+        "° · 扫描步长 " +
+        fixed(set->scan_step_days, 3) +
+        " 天 · " + std::to_string(set->windows.size()) +
+        " 条";
+    view.windows.reserve(set->windows.size());
+    for (const auto& item : set->windows) {
+        const auto exact = time_text(item.exact_jd_tdb);
+        const auto start = time_text(item.start_jd_tdb);
+        const auto end = time_text(item.end_jd_tdb);
+        if (!exact || !start || !end) {
+            const std::string error =
+                !exact
+                    ? exact.error()
+                    : (!start ? start.error() : end.error());
+            return std::unexpected(
+                "acg timing view: " + error);
+        }
+        std::string text = body_text(item.body);
+        text += ' ';
+        text += western::astrocartography_line_kind_name(
+            item.angle);
+        text += " 精确 " + *exact +
+                " UT1 窗口 " + *start + "–" + *end +
+                " UT1";
+        view.windows.push_back(std::move(text));
+    }
+    for (std::size_t index = 0;
+         index < view.windows.size(); ++index) {
+        if (index != 0) {
+            view.windows_text += " · ";
+        }
+        view.windows_text += view.windows[index];
+    }
+    return view;
+}
+
 }  // namespace qizheng::app
