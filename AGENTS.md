@@ -1423,6 +1423,19 @@ ctest --test-dir build-app --output-on-failure
   方向点、其他体系、页面或 LAP；不调用星历、不修改 `Chart`、既有主限
   API、盘种或界面；桩与真实 DE440s 测试；见
   [ADR-0321](docs/adr/0321-western-primary-direction-extended-midpoints.md)；
+- 已实现应用法达视图模型与 LAP 语义状态：新增
+  `WesternFirdariaViewModel` 与
+  `make_western_firdaria_view_model(chart, target_jd_tdb, options)`
+  （`app/src/western_view_model.hpp/.cpp`），以默认 `FirdariaOptions`
+  调用 `firdaria_periods` 与 `firdaria_at` 生成目标时刻主/子周期摘要
+  （目标年龄、昼夜、主/子周期区间；`max_level` 3/4 时追加第三层/
+  第四层）与 9 个主周期表；`ShellViews` 追加 `firdaria`；`main.cpp` 在
+  初始视图（星盘时刻，年龄 0）与每次输入重建（共享目标时刻，留空取
+  星盘时刻）时构建，目标越界或计算失败时置空；LAP 新增只读
+  `state.firdaria` 与 `state.firdaria_periods`；不改变页面、盘种、布局、
+  绘制或截图；app 测试覆盖出生/1 岁/节点主周期/越界/非法 `max_level`/
+  `max_level=4`；真实 LAP 验证初始与目标注入后的状态；见
+  [ADR-0322](docs/adr/0322-app-firdaria-view-lap-state.md)；
 - 已实现西洋宫制 Sripati：`HouseSystem` 末尾追加 `Sripati`；
   `house_cusps` 复用内部 Porphyry 宫头辅助，再取相邻 Porphyry 宫头沿
   顺行黄道弧的中点作为 Sripati 宫头
@@ -2744,12 +2757,14 @@ ctest --test-dir build-app --output-on-failure
   搜索；90°盘与中点树另见 ADR-0199，扩展 90°盘与中点树另见
   ADR-0247，45°/22.5°折叠盘另见 ADR-0210；
 - 西洋法达已有独立领域 API（ADR-0161、ADR-0212、ADR-0251、ADR-0258、
-  ADR-0260、ADR-0320）：七曜主周期、七等分子周期、昼/夜序、节点位置、
+  ADR-0260、ADR-0320；应用视图见 ADR-0322）：七曜主周期、七等分子周期、
+  昼/夜序、节点位置、
   是否含节点与 1/2 轮重复、显式 AB 比例子周期、默认关闭的节点主周期
   细分（经典七等分法从火星起循环；AB 比例法下按九位参与者 75 年加权），
   以及 `max_level` 1..4 的第三层与第四层细分（Equal 七等分 / AB 九位
-  比例，按同一规则逐层递归）；尚未接入应用盘面或 LAP，仍无第五层及
-  以上细分；
+  比例，按同一规则逐层递归）；应用法达视图模型与只读 LAP 语义状态由
+  ADR-0322 接入（`state.firdaria`/`state.firdaria_periods`，不改变
+  视觉），页面未接入；仍无第五层及以上细分；
 - 西洋小限已有独立领域 API（ADR-0162、ADR-0168、ADR-0205、ADR-0209、
   ADR-0278、ADR-0282、ADR-0302、ADR-0308）：年度/月度/每月份十二或十三等分日度、
   每等分日再等分的十二/十三等分时度、可选起点、顺/逆方向，以及独立的
@@ -3059,6 +3074,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用法达视图与 LAP 语义状态（2026-12-27，已实现）**：
+  缺口第 11 域记“法达未接入盘面或 LAP”。本轮按“界面视觉细节需人工
+  配合”的约束只做语义接入：`app/src/western_view_model.hpp/.cpp` 新增
+  `WesternFirdariaViewModel` 与 `make_western_firdaria_view_model`，以
+  默认 `FirdariaOptions` 求目标时刻主/子周期与 9 个主周期表，摘要含
+  目标年龄三位小数、昼夜、主周期与子周期区间（`max_level` 3/4 时追加
+  第三层/第四层）；`ShellViews` 追加 `firdaria`，`main.cpp` 在初始视图
+  与每次输入重建时构建（初始与目标留空用星盘时刻，目标时刻复用共享
+  `input.target_time`），目标早于本命/超出默认周期表或计算失败时视图
+  为空；LAP 新增只读 `state.firdaria` 与 `state.firdaria_periods`；不改
+  页面、盘种或布局。验证：app 测试核对出生（年龄 0）、1 岁、71 岁北
+  交点主周期无子周期、越界与非法 `max_level`、`max_level=4` 四层摘要；
+  真实 LAP 初始读得
+  `目标 0.000 岁 · 夜生 · 主周期 月亮 0.000–9.000 岁 · 子周期 月亮 0.000–1.286 岁`，
+  注入 `2027-06-01T12:00:00` 后更新为
+  `目标 1.526 岁 · 夜生 · 主周期 月亮 0.000–9.000 岁 · 子周期 土星 1.286–2.571 岁`；
+  三套构建零告警、CTest 19/19、20/20、20/20、LAP 通过、文档链接无缺失。
+  见 [ADR-0322](docs/adr/0322-app-firdaria-view-lap-state.md)。
 - **西洋主限十曜至扩展中点（2026-12-27，已实现）**：
   缺口第 24 域仍记“扩展中点等方向点未做”。本轮沿用 ADR-0318 的构造，
   新增 `PrimaryDirectionExtendedMidpoint`、

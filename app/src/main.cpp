@@ -2001,6 +2001,14 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->primary_directions
                               ->angle_directions
                         : std::string{}));
+    add_state("state.firdaria", "法达当前周期",
+              store(views.firdaria != nullptr
+                        ? views.firdaria->summary
+                        : std::string{}));
+    add_state("state.firdaria_periods", "法达主周期表",
+              store(views.firdaria != nullptr
+                        ? views.firdaria->periods
+                        : std::string{}));
     const auto composite_info =
         [](const qizheng::app::WesternViewModel* view) {
             std::string text;
@@ -3094,6 +3102,20 @@ int main(int argc, char** argv) {
         }
         western_view = std::move(*western_result);
     }
+    std::optional<qizheng::app::WesternFirdariaViewModel>
+        western_firdaria_view;
+    if (western_view) {
+        const auto firdaria =
+            qizheng::app::make_western_firdaria_view_model(
+                western_view->chart,
+                western_view->chart.request.jd_tdb);
+        if (!firdaria) {
+            std::fprintf(stderr, "法达视图失败: %s\n",
+                         firdaria.error().c_str());
+        } else {
+            western_firdaria_view = std::move(*firdaria);
+        }
+    }
     const auto build_return_view =
         [&](const qizheng::western::ChartRequest& natal_request,
             qizheng::western::ReturnBody body,
@@ -3293,7 +3315,8 @@ int main(int argc, char** argv) {
         western_solar_arc_view ? &*western_solar_arc_view : nullptr,
         western_comparison_view ? &*western_comparison_view : nullptr,
         &partner_input_current, &composite_input_current,
-        &transit_search_current, &relationship_filter};
+        &transit_search_current, &relationship_filter,
+        western_firdaria_view ? &*western_firdaria_view : nullptr};
     if (!qizheng::app::register_shell_leaf(resources, shell_views,
                                            shell_state, *theme)) {
         std::fprintf(stderr, "注册盘面外壳失败\n");
@@ -3452,6 +3475,26 @@ int main(int argc, char** argv) {
                     parsed->target_time_jd.jd_tdb,
                     parsed->target_time_jd.jd_ut1, *target_tt};
         }
+        std::optional<qizheng::app::WesternFirdariaViewModel>
+            next_firdaria_view;
+        if (next_western_view) {
+            const double firdaria_target_jd =
+                next_target_moment
+                    ? next_target_moment->jd_tdb
+                    : next_western_view->chart.request
+                          .jd_tdb;
+            const auto firdaria =
+                qizheng::app::
+                    make_western_firdaria_view_model(
+                        next_western_view->chart,
+                        firdaria_target_jd);
+            if (!firdaria) {
+                std::fprintf(stderr, "法达视图失败: %s\n",
+                             firdaria.error().c_str());
+            } else {
+                next_firdaria_view = std::move(*firdaria);
+            }
+        }
         std::optional<qizheng::app::WesternViewModel>
             next_solar_return_view = build_return_view(
                 next_western, qizheng::western::ReturnBody::Sun,
@@ -3515,6 +3558,7 @@ int main(int argc, char** argv) {
         western_relationship_view = std::move(next_relationship_view);
         western_solar_arc_view = std::move(next_solar_arc_view);
         western_comparison_view = std::move(next_comparison_view);
+        western_firdaria_view = std::move(next_firdaria_view);
         if (parsed->time_given) {
             input_current.has_civil_time = true;
             input_current.civil_time_text =
@@ -3585,6 +3629,10 @@ int main(int argc, char** argv) {
         shell_views.western_comparison =
             western_comparison_view
                 ? &*western_comparison_view
+                : nullptr;
+        shell_views.firdaria =
+            western_firdaria_view
+                ? &*western_firdaria_view
                 : nullptr;
         shell_state.input_error.clear();
         shell_state.input_open = false;

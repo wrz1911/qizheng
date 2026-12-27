@@ -113,6 +113,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 法达节点主周期细分（经典七等分与 AB 比例法）领域 API（未接入盘面）、
 > 法达第三层细分（L1..L3，Equal 七等分 / AB 九位比例）领域 API（未接入盘面）、
 > 法达第四层细分（L1..L4，Equal 七等分 / AB 九位比例）领域 API（未接入盘面）、
+> 应用法达视图模型与只读 LAP 语义状态（不改变视觉）、
 > 小限年度/月度/日度/时度（十二/十三等分）、太阳返照年/30°月/等分十二月/十三月、固定月长（28 天）小限、固定日长（一日一宫）小限与中世纪连续度数小限领域 API（未接入盘面）、
 > 中世纪小限精确相位搜索领域 API（未接入盘面）、
 > 中世纪小限整盘旋转点列表领域 API（未接入盘面）、
@@ -246,6 +247,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋法达 AB 节点主周期细分：`AbProportional` 与 `include_node_subperiods=true` 现在可以同时使用；节点主周期也按九位参与者比例分成九个子周期，从该节点主星起沿本命九位主序列循环，每段为“节点主周期年数 × 参与者法达年数 / 75”，九项之和等于节点主周期年数；经典七等分法的节点细分与默认结果不变；不改 `Chart`、星历、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0258](docs/adr/0258-western-firdaria-ab-node-subperiods.md)；
 - [x] 西洋法达第三层细分：新增 `FirdariaOptions::max_level`（默认 2，接受 1..3）、`FirdariaSet::max_level`、`FirdariaSubperiod::children` 与 `FirdariaMoment::subsubperiod`；`max_level=1` 只返回主周期、`2` 为既有 L1/L2、`3` 为每个 L2 再生成第三层：`Equal` 从 L2 主星起沿迦勒底顺序七等分，`AbProportional` 从 L2 主星起沿九位主序列按 75 年权重比例九等分；`firdaria_at` 返回命中的 `subsubperiod`；默认结果不变；不改 `Chart`、星历、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0260](docs/adr/0260-western-firdaria-third-level.md)；
 - [x] 西洋法达第四层细分：`FirdariaOptions::max_level` 接受 1..4（默认仍 2），`FirdariaMoment` 末尾追加 `subsubsubperiod`；`max_level=4` 时每个 L3 再按与其父层相同的规则递归生成第四层 `children`（`Equal` 七等分 / `AbProportional` 按九位参与者 75 年权重），末段对齐父周期终点；`firdaria_at` 在 L4 段返回 `subperiod`/`subsubperiod`/`subsubsubperiod`；1/2/3 的既有结果不变；不改 `Chart`、星历、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0320](docs/adr/0320-western-firdaria-fourth-level.md)；
+- [x] 应用法达视图模型与 LAP 语义状态：新增 `WesternFirdariaViewModel` 与 `make_western_firdaria_view_model(chart, target_jd_tdb, options)`，以默认 `FirdariaOptions` 求目标时刻主/子周期摘要（目标年龄、昼夜、主/子周期区间；开启更高层级时追加第三层/第四层）与 9 个主周期表摘要；`ShellViews` 追加 `firdaria`，主程序在初始视图（星盘时刻，年龄 0）与每次输入重建（共享目标时刻，留空取星盘时刻）时构建，目标越界或失败时视图为空；LAP 新增只读 `state.firdaria` 与 `state.firdaria_periods`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖出生/1 岁/节点主周期/越界/非法层级/`max_level=4`，真实 LAP 验证初始与目标注入后的状态；见 [ADR-0322](docs/adr/0322-app-firdaria-view-lap-state.md)；
 - [x] 西洋小限（Profections）领域：新增 `ProfectionRuler`、`ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、`ProfectionResult`、`profection_at` 与 `profection_ruler_name`；实现年龄 0 起的年度整宫小限、十二等分月度小限、每月份十二等分日度小限、可选起点与顺/逆计数方向；年长默认 365.2422 天且可覆写；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0162](docs/adr/0162-western-profections.md) 与 [ADR-0168](docs/adr/0168-western-profections-daily.md)；
 - [x] 西洋小限十三等分月/日：新增 `ProfectionDivision`（`TwelveEqual`/`ThirteenEqual`），`ProfectionOptions::division` 默认十二等分、`ProfectionResult::division` 记录口径；十三等分下一年十三等分月、每月十三等分日，第十三月/日重复年/月主星座，固定回归年与整宫计数不变；不改既有十二等分、`Chart`、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0205](docs/adr/0205-western-profections-thirteen-divisions.md)；
 - [x] 西洋小限时度：扩展 `ProfectionResult`（新增 `hour_index`、`hour`）与 `profection_at`，每个日度按 `division` 再等分 12 或 13 个时度（时度长度分别为 `year_days / 1728` 与 `year_days / 2197`），时度星座从日度星座起每份进一宫、第十三个时度重复当日星座，返回星座/守护星/整宫宫序/起止 TDB；默认与既有年/月/日结果不变；不修改 `Chart`、星历、盘种、界面、LAP 或截图；见 [ADR-0302](docs/adr/0302-western-hourly-profections.md)；
@@ -731,10 +733,11 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   子周期表；默认七等分，`subperiod_method` 可显式选用 AB 九位加权比例
   子周期；`include_node_subperiods` 默认 false，为 true 时经典法把节点
   主周期分成七个等长子周期（从火星起），AB 法把节点主周期按九位参与者
-  比例分成九个子周期；`max_level` 默认 2，可设 1（只主周期）或 3（再加
-  第三层 children，Equal 七等分 / AB 九位比例）；`firdaria_at(chart,
-  target_jd_tdb, options)` 求目标 TDB 所在主/子周期，`max_level=3` 时
-  同时返回 `subsubperiod`；不写入 `Chart`，见
+  比例分成九个子周期；`max_level` 默认 2，可设 1（只主周期）、3（再加
+  第三层 children）或 4（再加第四层 children），每层沿用 Equal 七等分 /
+  AB 九位比例；`firdaria_at(chart, target_jd_tdb, options)` 求目标 TDB
+  所在主/子周期，`max_level=3` 时同时返回 `subsubperiod`、`max_level=4`
+  时同时返回 `subsubsubperiod`；不写入 `Chart`，见
   [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::profection_at(chart, target_jd_tdb, options)`：
   求目标时刻的年度、月度、日度与时度小限，返回星座、守护星、宫序与起止
@@ -1347,6 +1350,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0318](docs/adr/0318-western-primary-direction-midpoints.md)：西洋主限十曜至本命中点
 - [ADR-0319](docs/adr/0319-app-primary-direction-summary-lap-state.md)：应用主限方向汇总与 LAP 语义状态
 - [ADR-0321](docs/adr/0321-western-primary-direction-extended-midpoints.md)：西洋主限十曜至扩展中点（含七赫尔墨斯点）
+- [ADR-0322](docs/adr/0322-app-firdaria-view-lap-state.md)：应用法达视图模型与 LAP 语义状态
 - [ADR-0311](docs/adr/0311-app-tertiary-progression-view-lap-state.md)：三限推运 T I 接入应用视图模型与 LAP 语义状态
 - [ADR-0297](docs/adr/0297-western-aspect-patterns-with-lunar-points.md)：西洋相位格局的月球虚点参与
 - [ADR-0171](docs/adr/0171-western-aspect-patterns.md)：西洋相位格局基础

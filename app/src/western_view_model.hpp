@@ -102,6 +102,28 @@ struct WesternPrimaryDirectionsViewModel {
     std::string angle_directions;
 };
 
+/// 应用法达语义视图：目标时刻所在的法达主/子周期与主周期表。
+///
+/// `summary` 形如“目标 0.000 岁 · 昼生 · 主周期 太阳 0.000–10.000 岁 ·
+/// 子周期 太阳 0.000–1.429 岁”（节点主周期默认无子周期时不写子周期；
+/// `options.max_level` 为 3/4 时追加第三层/第四层）；`periods` 为
+/// 主周期表摘要（每个主周期“统治者 起–止 岁”，以 ` · ` 连接）。
+struct WesternFirdariaViewModel {
+    double natal_jd_tdb = 0.0;
+    double target_jd_tdb = 0.0;
+    double age_years = 0.0;
+    bool day_chart = true;
+    western::FirdariaRuler major_ruler =
+        western::FirdariaRuler::Sun;
+    std::optional<western::FirdariaRuler> subperiod_ruler;
+    std::optional<western::FirdariaRuler>
+        subsubperiod_ruler;
+    std::optional<western::FirdariaRuler>
+        subsubsubperiod_ruler;
+    std::string summary;
+    std::string periods;
+};
+
 /// 西洋本命盘整页的视图数据，不依赖 libliui。
 struct WesternViewModel {
     WesternViewModel() = delete;
@@ -243,6 +265,18 @@ make_western_view_model(const EphemerisProvider& provider,
 make_western_primary_directions_view_model(
     const EphemerisProvider& provider,
     const western::Chart& chart);
+
+/// 由已建本命盘与目标时刻构建法达语义视图。
+///
+/// 以 `firdaria_periods` 与 `firdaria_at` 求目标时刻所在的法达周期与主
+/// 周期表，`options` 默认（`max_level=2`、含节点、Equal、1 轮）与领域
+/// API 一致；目标须不早于本命且落在周期表内，选项非法或计算失败时返回
+/// 带 `firdaria view` 上下文的错误。不依赖星历 provider、不修改
+/// `Chart`、不改变界面视觉或既有视图字段。
+[[nodiscard]] std::expected<WesternFirdariaViewModel, std::string>
+make_western_firdaria_view_model(
+    const western::Chart& chart, double target_jd_tdb,
+    const western::FirdariaOptions& options = {});
 
 /// 由本命请求、返照体与可选目标时刻构建太阳/太阴返照盘视图模型。
 ///

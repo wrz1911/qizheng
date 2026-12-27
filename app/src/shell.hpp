@@ -173,6 +173,7 @@ struct ShellViews {
     const CompositeInputCurrent* composite_input = nullptr;
     const TransitSearchCurrent* transit_search = nullptr;
     const RelationshipFilter* relationship_filter = nullptr;
+    const WesternFirdariaViewModel* firdaria = nullptr;
 };
 
 /// 输入面板内控件的窗口坐标布局；只依赖面板矩形，便于无头命中测试。

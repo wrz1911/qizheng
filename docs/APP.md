@@ -1661,6 +1661,17 @@ app/src/main.cpp              参数、libliui 窗口、事件循环、快照、
 视图初始构建与每次重建后写入 `WesternViewModel::primary_directions`，
 只供只读 LAP 语义状态使用，不改变页面、盘种或布局；月虚点在此显式
 使用 `NodeModel::TrueNode`；
+`make_western_firdaria_view_model` 以默认 `FirdariaOptions` 调用
+`firdaria_periods` 与 `firdaria_at`，生成目标时刻所在法达主/子周期摘要
+（目标年龄、昼夜、主周期与子周期区间；开启更高层级时追加第三层/第四层）
+与 9 个主周期表摘要；`summary` 如
+`目标 0.000 岁 · 昼生 · 主周期 太阳 0.000–10.000 岁 · 子周期 太阳 0.000–1.429 岁`，
+`periods` 如
+`月亮 0.000–9.000 岁 · 土星 9.000–20.000 岁 · … · 南交点 73.000–75.000 岁`；
+主程序在初始视图（用星盘时刻，年龄 0）与每次输入重建（用共享目标
+时刻，留空取星盘时刻）时构建该视图，`ShellViews::firdaria` 保存当前
+指针，只供只读 LAP 语义状态与测试使用；目标早于本命、超出默认周期表
+或计算失败时视图为空，不改变页面、盘种或布局；
 `make_western_composite_view_model` 分别建两张本命盘后调用
 `western::build_composite_chart`，把合成星体/宫头/角度/相位写入单轮视图
 并生成第一盘/第二盘信息行，速度显示“—”；
@@ -1858,6 +1869,12 @@ app/src/main.cpp              参数、libliui 窗口、事件循环、快照、
   四角方向 40 条逐条文本（含 `日→中天 直接 …`），以及上升非有限时失败；
   app 测试桩 provider 的 `barycentric_state` 提供圆形地球轨道与原点太阳
   供恒星视位置使用；
+- 同一测试核对法达应用视图：出生时刻（年龄 0）的昼夜/主周期/子周期与
+  领域 `firdaria_at` 一致、`summary` 前缀与 `periods` 逐项独立拼装一致
+  （9 个主周期）；1 岁目标的年龄/周期与摘要、71 岁目标落在北交点主周期
+  （无子周期）、`max_level=4` 摘要含第三层/第四层且四个层级统治者回填；
+  目标早于本命、本命后 80 年与非法 `max_level=5` 返回错误；真实 LAP
+  读取初始与目标注入后的 `state.firdaria`/`state.firdaria_periods`；
 - 同一测试用桩 provider 核对太阳弧角视图：标题/副标题、空目标弧 0 与
   方向十曜等于本命、显式目标年龄/太阳弧/本命宫位/速度“—”、相位表对照
   领域，以及目标早于本命与非有限目标失败；

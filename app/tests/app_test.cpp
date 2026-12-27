@@ -1148,6 +1148,211 @@ int main() {
         }
     }
     {
+        const auto& chart = western_view->chart;
+        const double natal_jd = chart.request.jd_tdb;
+        const auto periods =
+            qizheng::western::firdaria_periods(chart);
+        const auto birth_moment =
+            qizheng::western::firdaria_at(chart, natal_jd);
+        if (!periods || periods->majors.size() != 9 ||
+            !birth_moment || !birth_moment->subperiod) {
+            std::fprintf(
+                stderr, "firdaria view domain: %s\n",
+                periods
+                    ? (birth_moment
+                           ? "birth moment mismatch"
+                           : birth_moment.error().c_str())
+                    : periods.error().c_str());
+            ++failures;
+        } else {
+            const auto view =
+                qizheng::app::
+                    make_western_firdaria_view_model(
+                        chart, natal_jd);
+            if (!view) {
+                std::fprintf(stderr,
+                             "firdaria view: %s\n",
+                             view.error().c_str());
+                ++failures;
+            } else {
+                const std::string expected_prefix =
+                    "目标 0.000 岁 · " +
+                    std::string{periods->day_chart
+                                    ? "昼生"
+                                    : "夜生"} +
+                    " · 主周期 " +
+                    std::string{qizheng::western::
+                                    firdaria_ruler_name(
+                                        birth_moment
+                                            ->major.ruler)};
+                if (!contains(view->summary,
+                              expected_prefix) ||
+                    !contains(
+                        view->summary,
+                        "子周期 " +
+                            std::string{qizheng::western::
+                                            firdaria_ruler_name(
+                                                birth_moment
+                                                    ->subperiod
+                                                    ->ruler)}) ||
+                    view->day_chart !=
+                        periods->day_chart ||
+                    view->major_ruler !=
+                        birth_moment->major.ruler ||
+                    !view->subperiod_ruler ||
+                    *view->subperiod_ruler !=
+                        birth_moment->subperiod->ruler ||
+                    std::abs(view->age_years) > 1e-12 ||
+                    std::abs(view->natal_jd_tdb -
+                             natal_jd) > 1e-12 ||
+                    std::abs(view->target_jd_tdb -
+                             natal_jd) > 1e-12) {
+                    std::puts(
+                        "firdaria view birth mismatch");
+                    ++failures;
+                }
+                std::string expected_periods;
+                for (const auto& major :
+                     periods->majors) {
+                    char row[160];
+                    std::snprintf(
+                        row, sizeof row,
+                        "%s %.3f–%.3f 岁",
+                        std::string{qizheng::western::
+                                        firdaria_ruler_name(
+                                            major.ruler)}
+                            .c_str(),
+                        major.start_age_years,
+                        major.end_age_years);
+                    if (!expected_periods.empty()) {
+                        expected_periods += " · ";
+                    }
+                    expected_periods += row;
+                }
+                if (view->periods !=
+                    expected_periods) {
+                    std::fprintf(
+                        stderr,
+                        "firdaria view periods "
+                        "mismatch: %s\n",
+                        view->periods.c_str());
+                    ++failures;
+                }
+            }
+            const double target_jd =
+                natal_jd +
+                1.0 * periods->year_days;
+            const auto target_moment =
+                qizheng::western::firdaria_at(
+                    chart, target_jd);
+            const auto target_view =
+                qizheng::app::
+                    make_western_firdaria_view_model(
+                        chart, target_jd);
+            if (!target_moment || !target_view) {
+                std::fprintf(
+                    stderr, "firdaria view target: %s\n",
+                    target_view
+                        ? "moment mismatch"
+                        : target_view.error().c_str());
+                ++failures;
+            } else {
+                char expected_major[160];
+                std::snprintf(
+                    expected_major, sizeof expected_major,
+                    "%.3f–%.3f 岁",
+                    target_moment->major
+                        .start_age_years,
+                    target_moment->major
+                        .end_age_years);
+                if (target_view->major_ruler !=
+                        target_moment->major.ruler ||
+                    target_view->subperiod_ruler
+                            .has_value() !=
+                        target_moment->subperiod
+                            .has_value() ||
+                    (target_moment->subperiod &&
+                     *target_view->subperiod_ruler !=
+                         target_moment->subperiod
+                             ->ruler) ||
+                    !contains(target_view->summary,
+                              "目标 1.000 岁") ||
+                    !contains(target_view->summary,
+                              expected_major) ||
+                    std::abs(target_view->age_years -
+                             1.0) > 1e-9) {
+                    std::puts(
+                        "firdaria view target mismatch");
+                    ++failures;
+                }
+            }
+            const double node_jd =
+                natal_jd +
+                71.0 * periods->year_days;
+            const auto node_view =
+                qizheng::app::
+                    make_western_firdaria_view_model(
+                        chart, node_jd);
+            if (!node_view ||
+                node_view->major_ruler !=
+                    qizheng::western::FirdariaRuler::
+                        NorthNode ||
+                node_view->subperiod_ruler.has_value() ||
+                contains(node_view->summary, "子周期") ||
+                !contains(node_view->summary,
+                          "主周期 北交点 ")) {
+                std::fprintf(
+                    stderr, "firdaria view node: %s\n",
+                    node_view
+                        ? "field mismatch"
+                        : node_view.error().c_str());
+                ++failures;
+            }
+            if (qizheng::app::
+                    make_western_firdaria_view_model(
+                        chart,
+                        natal_jd -
+                            periods->year_days) ||
+                qizheng::app::
+                    make_western_firdaria_view_model(
+                        chart,
+                        natal_jd +
+                            80.0 * periods->year_days)) {
+                std::puts(
+                    "firdaria view accepted out-of-range "
+                    "target");
+                ++failures;
+            }
+            qizheng::western::FirdariaOptions bad_options;
+            bad_options.max_level = 5;
+            if (qizheng::app::
+                    make_western_firdaria_view_model(
+                        chart, natal_jd, bad_options)) {
+                std::puts(
+                    "firdaria view accepted bad max_level");
+                ++failures;
+            }
+            qizheng::western::FirdariaOptions deep_options;
+            deep_options.max_level = 4;
+            const auto deep_view =
+                qizheng::app::
+                    make_western_firdaria_view_model(
+                        chart, natal_jd, deep_options);
+            if (!deep_view ||
+                !contains(deep_view->summary, "第三层") ||
+                !contains(deep_view->summary, "第四层") ||
+                !deep_view->subsubperiod_ruler ||
+                !deep_view->subsubsubperiod_ruler) {
+                std::fprintf(
+                    stderr, "firdaria view deep: %s\n",
+                    deep_view
+                        ? "layers mismatch"
+                        : deep_view.error().c_str());
+                ++failures;
+            }
+        }
+    }
+    {
         const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
         const qizheng::app::PageViewport viewport =
             qizheng::app::fit_page_viewport(area.width, area.height);

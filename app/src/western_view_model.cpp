@@ -1398,4 +1398,89 @@ make_western_primary_directions_view_model(
     return view;
 }
 
+std::expected<WesternFirdariaViewModel, std::string>
+make_western_firdaria_view_model(
+    const western::Chart& chart, double target_jd_tdb,
+    const western::FirdariaOptions& options) {
+    const auto periods =
+        western::firdaria_periods(chart, options);
+    if (!periods) {
+        return std::unexpected(
+            "firdaria view: " + periods.error());
+    }
+    const auto moment =
+        western::firdaria_at(chart, target_jd_tdb, options);
+    if (!moment) {
+        return std::unexpected(
+            "firdaria view: " + moment.error());
+    }
+    const auto range_text =
+        [](double start_age, double end_age) {
+            return fixed(start_age, 3) + "–" +
+                   fixed(end_age, 3) + " 岁";
+        };
+    WesternFirdariaViewModel view;
+    view.natal_jd_tdb = periods->natal_jd_tdb;
+    view.target_jd_tdb = target_jd_tdb;
+    view.age_years = moment->age_years;
+    view.day_chart = periods->day_chart;
+    view.major_ruler = moment->major.ruler;
+    view.summary =
+        "目标 " + fixed(moment->age_years, 3) + " 岁 · " +
+        (periods->day_chart ? "昼生" : "夜生") +
+        " · 主周期 " +
+        std::string{western::firdaria_ruler_name(
+            moment->major.ruler)} +
+        " " +
+        range_text(moment->major.start_age_years,
+                   moment->major.end_age_years);
+    if (moment->subperiod) {
+        view.subperiod_ruler =
+            moment->subperiod->ruler;
+        view.summary +=
+            " · 子周期 " +
+            std::string{western::firdaria_ruler_name(
+                moment->subperiod->ruler)} +
+            " " +
+            range_text(moment->subperiod->start_age_years,
+                       moment->subperiod->end_age_years);
+    }
+    if (moment->subsubperiod) {
+        view.subsubperiod_ruler =
+            moment->subsubperiod->ruler;
+        view.summary +=
+            " · 第三层 " +
+            std::string{western::firdaria_ruler_name(
+                moment->subsubperiod->ruler)} +
+            " " +
+            range_text(
+                moment->subsubperiod->start_age_years,
+                moment->subsubperiod->end_age_years);
+    }
+    if (moment->subsubsubperiod) {
+        view.subsubsubperiod_ruler =
+            moment->subsubsubperiod->ruler;
+        view.summary +=
+            " · 第四层 " +
+            std::string{western::firdaria_ruler_name(
+                moment->subsubsubperiod->ruler)} +
+            " " +
+            range_text(
+                moment->subsubsubperiod->start_age_years,
+                moment->subsubsubperiod->end_age_years);
+    }
+    for (const auto& major : periods->majors) {
+        if (!view.periods.empty()) {
+            view.periods += " · ";
+        }
+        view.periods +=
+            std::string{western::firdaria_ruler_name(
+                major.ruler)} +
+            " " +
+            range_text(major.start_age_years,
+                       major.end_age_years);
+    }
+    return view;
+}
+
 }  // namespace qizheng::app
