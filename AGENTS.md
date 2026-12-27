@@ -1112,6 +1112,24 @@ ctest --test-dir build-app --output-on-failure
   不修改 `Chart`、既有四种围攻、盘种、界面或 LAP；结果按 `target`
   枚举序；桩与真实 DE440s 测试；见
   [ADR-0234](docs/adr/0234-western-al-biruni-ray-besiegement.md)；
+- 已实现西洋围困干预（enclosure intervention）：新增
+  `EnclosureInterventionOptions`（`pair` 复用 `AlBiruniBesiegementPair`，
+  `orb_deg` 默认 7°，须有限、非负且 <90°）、`EnclosureIntervention` 与
+  `enclosure_interventions(chart, options)`；按 Porphyry 传统的“第三颗
+  星向中间度数投射光线”规则：对每颗目标（`pair` 夹持星之外的五颗古典
+  行星）与每颗干预星（除目标与两颗夹持星之外的古典行星）检查合/六合/
+  刑/拱/冲五主要相位；角距与精确角的绝对差不超过 `orb_deg` 时，把从
+  干预星朝目标方向偏移精确角的光线落点记为一次干预；同一对取误差最小
+  相位（相同按相位枚举序），每对最多一条；结果记录 `target`/
+  `intervenor`/`aspect`/`point_longitude_deg`/
+  `offset_from_target_deg`（正前负后、0 为恰落目标）/`orb_deg`，按
+  `target` 再按 `intervenor` 枚举序；不判定围困本身、不要求目标确实被
+  围困、不限定干预星为吉星，不检查身体距离、入相/出相、接纳或偶然
+  尊贵，不评分；只读取七古典黄经，不读取 `Chart::aspects`、速度、
+  宫头、角度、地点或地球定向，不调用星历、不修改 `Chart`、既有五种
+  围攻、盘种、界面或 LAP；非有限黄经、缺七古典、非法 `pair`/`orb_deg`
+  返回错误；桩与真实 DE440s 测试；见
+  [ADR-0235](docs/adr/0235-western-enclosure-interventions.md)；
 - 已实现西洋固定恒星目录与视位置/合相接触（ADR-0192，位于
   `qizheng_ephemeris`）：新增 `include/qizheng/western_stars.hpp`、
   `FixedStar`（60 颗 BSC5 子集）、`FixedStarDefinition`、
@@ -1458,7 +1476,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围与 Lilly 容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（领域层）
+  古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围与 Lilly 容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、围困干预、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1645,6 +1663,12 @@ ctest --test-dir build-app --output-on-failure
   七古典黄经，不读取速度或相位表，不评分；尚未接入盘面或 LAP；
   不包含入相/出相、合/冲相位、身体围困（见 ADR-0233）、Sahl 口径
   （见 ADR-0191）、救应/解除或解释文本；
+- 西洋围困干预已有独立领域 API（ADR-0235）：按 Porphyry 传统求第三颗
+  星以合/六合/刑/拱/冲落入目标两侧 `orb_deg`（默认 7°）区间的干预
+  光线；`pair` 夹持星与目标自身不参与干预；不判定围困本身、不限定
+  干预星为吉星、不评分；只读取七古典黄经，不读取速度/相位表/宫头/
+  角度/地点；尚未接入盘面或 LAP；不包含身体距离、其他相位、其他
+  救应/解除变体或解释文本；
 - 西洋映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接
   接触、赤纬位置、平行/反平行；尚未接入 `Chart`、相位、盘面或 LAP；
   不包含宫头映点、对反射点的其他相位、特殊度或恒星赤纬等；
@@ -1726,6 +1750,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋围困干预（enclosure intervention）（2026-12-27，已实现）**：
+  ADR-0187/0191/0230/0233/0234 已有五种围攻判定，但“第三颗星的光线
+  打破围困”的 Porphyry 传统干预尚未实现。公开的 Porphyry/Antiochus
+  摘录（“There is ‘intervention’ when a star casts his ray into the
+  intermediate degrees”）与 Demetra George《Ancient Astrology in
+  Theory and Practice》第 49 章的转述
+  （[古典占星技法｜光线围攻](https://sectastrology.com/enclosure/)）
+  说明目标两侧约 7° 区间被第三颗星的光线射入即为干预；Moira Lexicon
+  亦概括为“another planet casts a ray into the space between”。新增
+  `EnclosureInterventionOptions`、`EnclosureIntervention` 与
+  `enclosure_interventions(chart, options)`；只检查合/六合/刑/拱/冲
+  五主要相位，误差不超过 `orb_deg`（默认 7°）即记录光线落点/有向偏移/
+  绝对偏差；不判定围困本身、不限定干预星为吉星、不评分；只读取七古典
+  黄经，不读取速度/相位表/宫头/角度/地点；不修改 `Chart`、既有五种
+  围攻、盘种、界面或 LAP。桩与真实 DE440s 测试。三套构建零警告、
+  CTest（18/18、19/19、19/19）与应用 LAP 启动/输入面板冒烟通过；此前
+  29 条临时 LAP 脚本在重启后已被清理，本轮未逐条重跑；本轮未修改应用
+  界面；本地 Markdown 链接无缺失，应用界面与截图未改动。
 - **西洋 al-Biruni 光线围困（2026-12-27，已实现）**：
   ADR-0233 已实现 al-Biruni §500 的星座层面身体围困，但同一公开转述的
   “besieged by the rays”尚未实现。公开的
@@ -6098,4 +6140,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0232](docs/adr/0232-western-chart-options-sidereal-mode.md)
 - [ADR-0233](docs/adr/0233-western-al-biruni-besiegement.md)
 - [ADR-0234](docs/adr/0234-western-al-biruni-ray-besiegement.md)
+- [ADR-0235](docs/adr/0235-western-enclosure-interventions.md)
 - [NOTICE.md](NOTICE.md)

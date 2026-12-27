@@ -39,8 +39,8 @@
 马盘（Marks chart）领域 API 已实现（ADR-0181）：以一方本命与戴维森
 关系盘再做一次戴维森中点，两方各得一张；尚未接入应用页面。
 古典尊贵、特殊度数、接纳、定位星链、光线传递/收集、夹宫、吉星围合、
-光线围攻、al-Biruni 围合与光线围困、尊贵评分/宫神星等古典参数已有
-独立领域 API，尚未接入盘面或 LAP；详见下文各节。
+光线围攻、al-Biruni 围合与光线围困、围困干预、尊贵评分/宫神星等古典
+参数已有独立领域 API，尚未接入盘面或 LAP；详见下文各节。
 固定恒星目录、视位置、黄经相位（盘点与恒星之间）、合相接触与每日升落/中天领域 API 已实现（ADR-0192、ADR-0206、ADR-0207、ADR-0208，位于
 `qizheng_ephemeris`，60 颗 BSC5 子集），尚未接入盘面、恒星环或 LAP。
 龙首盘（draconic）与泛音盘（harmonic）领域构建已实现（ADR-0194），
@@ -1228,6 +1228,31 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
   分离—入相、合/冲相位、救应/解除或其他条件，不评分；结果按 `target`
   枚举序；与 [ADR-0191](adr/0191-western-ray-besiegement.md) 的 Sahl
   口径不同；见 [ADR-0234](adr/0234-western-al-biruni-ray-besiegement.md)。
+
+### 围困干预（Enclosure Intervention）
+
+`western::enclosure_interventions(chart, options)` 按 Porphyry 传统的
+“第三颗星向中间度数投射光线”规则求可干预围困的光线：
+
+- 选项 `EnclosureInterventionOptions`：`pair` 复用
+  `AlBiruniBesiegementPair`（默认火/土，可选金/木；夹持星与目标自身
+  不参与干预）；`orb_deg` 默认 7°，须有限、非负且小于 90°；
+- 对每颗目标（`pair` 夹持星之外的五颗古典行星）与每颗干预星（除目标
+  与两颗夹持星之外的古典行星）检查合/六合/刑/拱/冲五主要相位：星与
+  目标的角距与精确角的绝对差不超过 `orb_deg` 时，把从干预星朝目标
+  方向偏移精确角的光线落点记为一次干预；同一对取误差最小的相位
+  （相同按相位枚举序），每对最多一条；
+- `EnclosureIntervention` 保存 `target`、`intervenor`、`aspect`、
+  `point_longitude_deg`、`offset_from_target_deg`（正为前方、负为
+  后方、0 为恰落目标）与 `orb_deg`（绝对偏差）；结果按 `target` 再按
+  `intervenor` 的 `Body` 枚举序排列；
+- 不判定围困本身、不要求目标确实被围困，也不限定干预星必须是吉星；
+  不检查身体距离、入相/出相、接纳或偶然尊贵，不评分；只读取七古典
+  黄经，不读取速度/相位表/宫头/角度/地点或地球定向，不调用星历、
+  不修改 `Chart`；
+- 非有限黄经、缺七古典、非法 `pair` 或非法 `orb_deg` 返回错误；
+  不包含其他相位、其他救应/解除变体或盘面/LAP。见
+  [ADR-0235](adr/0235-western-enclosure-interventions.md)。
 
 ### 特殊度数（Special Degrees）
 
@@ -3218,6 +3243,13 @@ const qizheng::western::Chart marks_a =
     非有限返回错误；
   - 真实 DE440s 以七古典黄经独立重算凶星与吉星两对（六合与刑、前后与
     误差选择），逐字段比较。
+- 围困干预（ADR-0235）：
+  - 桩盘核对六合（前方 +4°/后方 −4°）、刑、冲、合、精确边界与超出
+    默认 7° 容差不报告；误差相同时按相位枚举序取六合；`pair=Benefics`
+    与 `pair=Malefics` 的夹持星排除；速度/黄纬/角度/宫头/外行星非有限
+    隔离；非有限黄经、缺古典行星、非法 `pair`、负/非有限/90° 容差错误；
+  - 真实 DE440s 以七古典黄经独立重算凶星与吉星两对，逐字段比较
+    `target`/`intervenor`/`aspect`/落点/有向偏移/绝对偏差。
 - 特殊度数（ADR-0190）：
   - 桩测试遍历 12 星座 × 30 个星座内度数，在 0°00'、中点与 59'59.4"
     三处分界核对三类标记、星座、0-based 度序号与归一化黄经；覆盖巨蟹
@@ -3642,6 +3674,11 @@ const qizheng::western::Chart marks_a =
   夹持星对可选火/土或金/木；只读取七古典黄经，不读取速度或相位表，
   不评分；尚未接入盘面或 LAP；不包含入相/出相、合/冲相位、身体围困
   （见 ADR-0233）、Sahl 口径（见 ADR-0191）、救应/解除或解释文本；
+- 围困干预已有独立领域 API（ADR-0235）：按 Porphyry 传统的“第三颗星
+  向中间度数投射光线”规则，求除目标与夹持星之外的古典行星以五主要
+  相位落入目标两侧 `orb_deg`（默认 7°）区间的光线落点；不判定围困
+  本身、不限定干预星为吉星、不评分；只读取七古典黄经；尚未接入盘面
+  或 LAP；不包含身体距离、其他相位、其他救应/解除变体或解释文本；
 - 尊贵评分与宫神星已有独立领域 API（ADR-0167）：Lilly 评分、出生前
   朔望搜索与太阳/月亮/上升/福点/朔望五处宫神星；任意黄经、中天与
   十二宫宫头的宫神星另有独立 API（ADR-0226：`almuten_of_degree`、
@@ -3932,6 +3969,13 @@ const qizheng::western::Chart marks_a =
   与 [Moira Lexicon: Besiegement](https://moira-astro.com/lexicon/besiegement)；
   本仓库只按公开描述自行实现有向黄经差与容许度判断，不复制其代码、
   数据表、字符串表或资源；不包含合/冲相位、Porphyry 7° 距离等分支。
+- 围困干预（intervention）的“第三颗星向中间度数投射光线”规则参考
+  [Porphyry/Antiochus 摘录](https://www.hellenisticastrology.com/translations/porphyry-antiochus-excerpts.pdf)
+  的公开引文，以及
+  [古典占星技法｜光线围攻](https://sectastrology.com/enclosure/)
+  对 Demetra George《Ancient Astrology in Theory and Practice》第 49
+  章的介绍；7° 为项目入口默认值，不是所有传统统一常数；不复制其代码、
+  数据表、字符串表或资源。
 - 映点、对映点的至点轴镜像定义及其与赤纬平行的区别参考
   [The Classical Basis of Antiscia and Contra-antiscia](https://www.skyscript.co.uk/antiscia.html)；
   赤纬平行/反平行的概念与常用容许度说明参考

@@ -99,3 +99,10 @@ behind it in like aspect”；Moira Lexicon 的转述与之相合。
   其代码、数据表、字符串表或资源；不包含合/冲相位、入相/出相、Porphyry
   两侧 7° 距离、救应/解除、其他历史分支、`Chart`/界面/LAP 接入或其他
   作者的差异表。
+
+
+## 后续
+
+- 围困的干预/解救光线判定由
+  [ADR-0235](0235-western-enclosure-interventions.md) 的
+  `enclosure_interventions` 提供；本 ADR 的光线围困规则不变。

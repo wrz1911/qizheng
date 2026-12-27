@@ -14415,6 +14415,356 @@ int main() {
                             ray_sextile_chart,
                             non_finite_ray_orb));
             }
+            {
+                using qizheng::western::
+                    AlBiruniBesiegementPair;
+                using qizheng::western::
+                    EnclosureIntervention;
+                using qizheng::western::
+                    EnclosureInterventionOptions;
+                using qizheng::western::AspectKind;
+                const auto find_intervention =
+                    [](const auto& result,
+                       Body target,
+                       Body intervenor)
+                    -> const EnclosureIntervention* {
+                    if (!result) {
+                        return nullptr;
+                    }
+                    for (const auto& event : *result) {
+                        if (event.target == target &&
+                            event.intervenor ==
+                                intervenor) {
+                            return &event;
+                        }
+                    }
+                    return nullptr;
+                };
+                const auto intervention_matches =
+                    [&](const EnclosureIntervention* event,
+                        Body target, Body intervenor,
+                        AspectKind aspect, double point,
+                        double offset, double orb) {
+                        return event != nullptr &&
+                               event->target == target &&
+                               event->intervenor ==
+                                   intervenor &&
+                               event->aspect == aspect &&
+                               near_abs(
+                                   event
+                                       ->point_longitude_deg,
+                                   point, 1e-9) &&
+                               near_abs(
+                                   event
+                                       ->offset_from_target_deg,
+                                   offset, 1e-9) &&
+                               near_abs(event->orb_deg,
+                                        orb, 1e-9);
+                    };
+                const std::array<double, 7>
+                    intervention_values = {
+                        100.0, 10.0, 164.0, 250.0,
+                        300.0, 200.0, 330.0,
+                    };
+                const auto intervention_chart =
+                    make_besiegement_chart(
+                        intervention_values);
+                const auto intervention_result =
+                    qizheng::western::
+                        enclosure_interventions(
+                            intervention_chart);
+                if (!intervention_matches(
+                        find_intervention(
+                            intervention_result,
+                            Body::Sun, Body::Mercury),
+                        Body::Sun, Body::Mercury,
+                        AspectKind::Sextile, 104.0,
+                        4.0, 4.0)) {
+                    std::puts(
+                        "enclosure intervention sextile "
+                        "mismatch");
+                    ++failures;
+                }
+                auto make_intervention =
+                    [&](double mercury) {
+                        std::array<double, 7> values =
+                            intervention_values;
+                        values[2] = mercury;
+                        return make_besiegement_chart(
+                            values);
+                    };
+                const auto behind_result =
+                    qizheng::western::
+                        enclosure_interventions(
+                            make_intervention(36.0));
+                if (!intervention_matches(
+                        find_intervention(
+                            behind_result, Body::Sun,
+                            Body::Mercury),
+                        Body::Sun, Body::Mercury,
+                        AspectKind::Sextile, 96.0,
+                        -4.0, 4.0)) {
+                    std::puts(
+                        "enclosure intervention behind "
+                        "mismatch");
+                    ++failures;
+                }
+                const auto square_result =
+                    qizheng::western::
+                        enclosure_interventions(
+                            make_intervention(193.0));
+                if (!intervention_matches(
+                        find_intervention(
+                            square_result, Body::Sun,
+                            Body::Mercury),
+                        Body::Sun, Body::Mercury,
+                        AspectKind::Square, 103.0,
+                        3.0, 3.0)) {
+                    std::puts(
+                        "enclosure intervention square "
+                        "mismatch");
+                    ++failures;
+                }
+                const auto opposition_result =
+                    qizheng::western::
+                        enclosure_interventions(
+                            make_intervention(283.0));
+                if (!intervention_matches(
+                        find_intervention(
+                            opposition_result,
+                            Body::Sun, Body::Mercury),
+                        Body::Sun, Body::Mercury,
+                        AspectKind::Opposition, 103.0,
+                        3.0, 3.0)) {
+                    std::puts(
+                        "enclosure intervention opposition "
+                        "mismatch");
+                    ++failures;
+                }
+                const auto conjunction_result =
+                    qizheng::western::
+                        enclosure_interventions(
+                            make_intervention(106.0));
+                if (!intervention_matches(
+                        find_intervention(
+                            conjunction_result,
+                            Body::Sun, Body::Mercury),
+                        Body::Sun, Body::Mercury,
+                        AspectKind::Conjunction, 106.0,
+                        6.0, 6.0)) {
+                    std::puts(
+                        "enclosure intervention "
+                        "conjunction mismatch");
+                    ++failures;
+                }
+                const auto outside_result =
+                    qizheng::western::
+                        enclosure_interventions(
+                            make_intervention(168.0));
+                if (find_intervention(
+                        outside_result, Body::Sun,
+                        Body::Mercury) != nullptr) {
+                    std::puts(
+                        "enclosure intervention outside "
+                        "orb mismatch");
+                    ++failures;
+                }
+                const auto exact_result =
+                    qizheng::western::
+                        enclosure_interventions(
+                            make_intervention(160.0));
+                if (!intervention_matches(
+                        find_intervention(
+                            exact_result, Body::Sun,
+                            Body::Mercury),
+                        Body::Sun, Body::Mercury,
+                        AspectKind::Sextile, 100.0,
+                        0.0, 0.0)) {
+                    std::puts(
+                        "enclosure intervention exact "
+                        "mismatch");
+                    ++failures;
+                }
+                const auto tie_chart =
+                    make_intervention(175.0);
+                const auto default_tie =
+                    qizheng::western::
+                        enclosure_interventions(tie_chart);
+                if (find_intervention(
+                        default_tie, Body::Sun,
+                        Body::Mercury) != nullptr) {
+                    std::puts(
+                        "enclosure intervention default "
+                        "tie mismatch");
+                    ++failures;
+                }
+                EnclosureInterventionOptions
+                    wide_intervention;
+                wide_intervention.orb_deg = 15.0;
+                const auto wide_tie =
+                    qizheng::western::
+                        enclosure_interventions(
+                            tie_chart,
+                            wide_intervention);
+                if (!intervention_matches(
+                        find_intervention(
+                            wide_tie, Body::Sun,
+                            Body::Mercury),
+                        Body::Sun, Body::Mercury,
+                        AspectKind::Sextile, 115.0,
+                        15.0, 15.0)) {
+                    std::puts(
+                        "enclosure intervention tie "
+                        "selection mismatch");
+                    ++failures;
+                }
+                const std::array<double, 7>
+                    benefic_values = {
+                        100.0, 10.0, 200.0, 300.0,
+                        164.0, 330.0, 250.0,
+                    };
+                const auto benefic_chart =
+                    make_besiegement_chart(
+                        benefic_values);
+                EnclosureInterventionOptions
+                    benefic_intervention;
+                benefic_intervention.pair =
+                    AlBiruniBesiegementPair::Benefics;
+                const auto benefic_result =
+                    qizheng::western::
+                        enclosure_interventions(
+                            benefic_chart,
+                            benefic_intervention);
+                if (!intervention_matches(
+                        find_intervention(
+                            benefic_result, Body::Sun,
+                            Body::Mars),
+                        Body::Sun, Body::Mars,
+                        AspectKind::Sextile, 104.0,
+                        4.0, 4.0)) {
+                    std::puts(
+                        "enclosure intervention benefic "
+                        "mismatch");
+                    ++failures;
+                }
+                const auto malefic_result =
+                    qizheng::western::
+                        enclosure_interventions(
+                            benefic_chart);
+                if (find_intervention(
+                        malefic_result, Body::Sun,
+                        Body::Mars) != nullptr) {
+                    std::puts(
+                        "enclosure intervention clamp "
+                        "exclusion mismatch");
+                    ++failures;
+                }
+                auto isolated_intervention =
+                    intervention_chart;
+                for (std::size_t index = 0;
+                     index < 7; ++index) {
+                    isolated_intervention.bodies[index]
+                        .longitude_speed_deg_per_day =
+                        std::nan("");
+                }
+                isolated_intervention.bodies[0]
+                    .ecliptic.latitude_deg = std::nan("");
+                isolated_intervention.bodies[7]
+                    .ecliptic.longitude_deg =
+                    std::nan("");
+                isolated_intervention.bodies[8]
+                    .ecliptic.longitude_deg =
+                    std::nan("");
+                isolated_intervention.bodies[9]
+                    .ecliptic.longitude_deg =
+                    std::nan("");
+                isolated_intervention.angles
+                    .ascendant_deg = std::nan("");
+                isolated_intervention.angles
+                    .midheaven_deg = std::nan("");
+                isolated_intervention.houses
+                    .cusp_longitudes_deg
+                    .fill(std::nan(""));
+                if (!intervention_matches(
+                        find_intervention(
+                            qizheng::western::
+                                enclosure_interventions(
+                                    isolated_intervention),
+                            Body::Sun, Body::Mercury),
+                        Body::Sun, Body::Mercury,
+                        AspectKind::Sextile, 104.0,
+                        4.0, 4.0)) {
+                    std::puts(
+                        "enclosure intervention isolation "
+                        "mismatch");
+                    ++failures;
+                }
+                auto non_finite_intervention =
+                    intervention_chart;
+                non_finite_intervention.bodies[1]
+                    .ecliptic.longitude_deg =
+                    std::nan("");
+                failures += expect_error(
+                    "enclosure intervention non-finite "
+                    "longitude",
+                    qizheng::western::
+                        enclosure_interventions(
+                            non_finite_intervention));
+                auto missing_intervention =
+                    intervention_chart;
+                missing_intervention.bodies[0].body =
+                    qizheng::Body::Uranus;
+                failures += expect_error(
+                    "enclosure intervention missing "
+                    "classical body",
+                    qizheng::western::
+                        enclosure_interventions(
+                            missing_intervention));
+                EnclosureInterventionOptions
+                    invalid_intervention_pair;
+                invalid_intervention_pair.pair =
+                    static_cast<
+                        AlBiruniBesiegementPair>(2);
+                failures += expect_error(
+                    "enclosure intervention invalid "
+                    "pair",
+                    qizheng::western::
+                        enclosure_interventions(
+                            intervention_chart,
+                            invalid_intervention_pair));
+                EnclosureInterventionOptions
+                    negative_intervention_orb;
+                negative_intervention_orb.orb_deg =
+                    -1.0;
+                failures += expect_error(
+                    "enclosure intervention negative "
+                    "orb",
+                    qizheng::western::
+                        enclosure_interventions(
+                            intervention_chart,
+                            negative_intervention_orb));
+                EnclosureInterventionOptions
+                    non_finite_intervention_orb;
+                non_finite_intervention_orb.orb_deg =
+                    std::nan("");
+                failures += expect_error(
+                    "enclosure intervention non-finite "
+                    "orb",
+                    qizheng::western::
+                        enclosure_interventions(
+                            intervention_chart,
+                            non_finite_intervention_orb));
+                EnclosureInterventionOptions
+                    half_intervention_orb;
+                half_intervention_orb.orb_deg = 90.0;
+                failures += expect_error(
+                    "enclosure intervention orb not "
+                    "less than 90",
+                    qizheng::western::
+                        enclosure_interventions(
+                            intervention_chart,
+                            half_intervention_orb));
+            }
         }
     }
 

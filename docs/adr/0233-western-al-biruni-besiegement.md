@@ -117,3 +117,6 @@ Porphyry 的两侧 7° 距离、救应/解除与其他历史分支仍不实现�
   同一六合或刑成相）由
   [ADR-0234](0234-western-al-biruni-ray-besiegement.md) 的
   `al_biruni_ray_besiegements` 提供；本 ADR 的星座层面身体围困不变。
+- 围困的干预/解救光线判定由
+  [ADR-0235](0235-western-enclosure-interventions.md) 的
+  `enclosure_interventions` 提供；本 ADR 的身体围困规则不变。

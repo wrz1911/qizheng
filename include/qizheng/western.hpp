@@ -2299,6 +2299,60 @@ al_biruni_ray_besiegements(
     const Chart& chart,
     const AlBiruniRayBesiegementOptions& options = {});
 
+/// 围困干预（intervention）选项。
+///
+/// 第三颗星以主要相位（合/六合/刑/拱/冲）的光线落入目标两侧
+/// `orb_deg`（默认 7°）区间时，按 Porphyry 传统的说法可打破对该目标的
+/// 围困。`pair` 指定围困的夹持星对（默认火/土，可选金/木），这两颗星
+/// 与目标自身不参与干预；`orb_deg` 须有限、非负且小于 90°。
+struct EnclosureInterventionOptions {
+    AlBiruniBesiegementPair pair =
+        AlBiruniBesiegementPair::Malefics;
+    double orb_deg = 7.0;
+};
+
+/// 一条围困干预（intervention）结果。
+///
+/// `intervenor` 为除目标与 `pair` 夹持星之外的古典行星；`aspect` 为其
+/// 光线所成的主要相位；`point_longitude_deg` 为光线落点黄经；
+/// `offset_from_target_deg` 为从目标到落点的有向黄经差（正为前方、负为
+/// 后方，范围 (-180, 180]）；`orb_deg` 为落点距目标的绝对偏差。
+struct EnclosureIntervention {
+    Body target = Body::Sun;
+    Body intervenor = Body::Mercury;
+    AspectKind aspect = AspectKind::Conjunction;
+    double point_longitude_deg = 0.0;
+    double offset_from_target_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 求七古典行星中的围困干预（intervention）光线。
+///
+/// 按 Porphyry 传统的“第三颗星向目标中间度数投射光线”规则，对每颗
+/// 目标（`pair` 夹持星之外的五颗古典行星）与每颗干预星（除目标与两颗
+/// 夹持星之外的古典行星），检查其合/六合/刑/拱/冲五主要相位：若星与
+/// 目标的角距与某精确相位角的绝对差不超过 `orb_deg`（默认 7°），就把
+/// 该相位的光线落点（从干预星朝目标方向偏移精确相位角）记为一次干预。
+/// 同一对目标/干预星取误差最小的相位（相同按相位枚举序），每对最多
+/// 一条结果；结果的 `offset_from_target_deg` 落在目标 ±`orb_deg` 区间
+/// 内，正为前方、负为后方、0 为恰落目标；`orb_deg` 为绝对偏差。
+/// 结果按 `target` 再按 `intervenor` 的 `Body` 枚举序排列。
+///
+/// 不判定围困本身（由 `besiegements`、`benefic_besiegements`、
+/// `ray_besiegements`、`al_biruni_besiegements`、`al_biruni_ray_besiegements`
+/// 提供），也不要求目标确实被围困；不限定干预星必须是吉星（调用方可按
+/// 结果自行筛选）；不检查身体距离、入相/出相、接纳或偶然尊贵，不评分。
+/// 只读取 `Chart::bodies` 中七古典行星的归一化黄经；不读取
+/// `Chart::aspects`、速度、宫头、角度、地点或地球定向，不调用星历、
+/// 不修改 `Chart`。七古典黄经非有限、缺七古典、`pair` 非法或
+/// `orb_deg` 非有限/为负/不小于 90° 时返回错误。外行星、交点与虚点不
+/// 参与。见
+/// [ADR-0235](../../docs/adr/0235-western-enclosure-interventions.md)。
+[[nodiscard]] std::expected<std::vector<EnclosureIntervention>, std::string>
+enclosure_interventions(
+    const Chart& chart,
+    const EnclosureInterventionOptions& options = {});
+
 /// 出生前最近一次太阳—月亮合或冲的类型。
 enum class SyzygyKind : std::uint8_t {
     NewMoon,

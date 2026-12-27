@@ -1785,6 +1785,118 @@ al_biruni_ray_besiegements(
     return result;
 }
 
+std::expected<std::vector<EnclosureIntervention>, std::string>
+enclosure_interventions(
+    const Chart& chart,
+    const EnclosureInterventionOptions& options) {
+    if (options.pair != AlBiruniBesiegementPair::Malefics &&
+        options.pair != AlBiruniBesiegementPair::Benefics) {
+        return std::unexpected(
+            "enclosure interventions: pair is invalid");
+    }
+    if (!valid_orb(options.orb_deg) ||
+        options.orb_deg >= 90.0) {
+        return std::unexpected(
+            "enclosure interventions: orb must be finite, "
+            "non-negative and less than 90");
+    }
+    const auto longitudes_result =
+        classical_planet_longitudes(
+            chart, "enclosure interventions");
+    if (!longitudes_result) {
+        return std::unexpected(longitudes_result.error());
+    }
+    const auto& longitudes = *longitudes_result;
+    const Body first_body =
+        options.pair == AlBiruniBesiegementPair::Malefics
+            ? Body::Mars
+            : Body::Venus;
+    const Body second_body =
+        options.pair == AlBiruniBesiegementPair::Malefics
+            ? Body::Saturn
+            : Body::Jupiter;
+    struct Ray {
+        AspectKind kind;
+        double exact_angle;
+    };
+    constexpr std::array<Ray, 5> kRays = {{
+        {AspectKind::Conjunction, 0.0},
+        {AspectKind::Sextile, 60.0},
+        {AspectKind::Square, 90.0},
+        {AspectKind::Trine, 120.0},
+        {AspectKind::Opposition, 180.0},
+    }};
+    std::vector<EnclosureIntervention> result;
+    for (std::size_t target_index = 0;
+         target_index < longitudes.size();
+         ++target_index) {
+        const Body target =
+            kClassicalBodyOrder[target_index];
+        if (target == first_body ||
+            target == second_body) {
+            continue;
+        }
+        const double target_longitude =
+            longitudes[target_index];
+        for (std::size_t intervenor_index = 0;
+             intervenor_index < longitudes.size();
+             ++intervenor_index) {
+            const Body intervenor =
+                kClassicalBodyOrder[intervenor_index];
+            if (intervenor == target ||
+                intervenor == first_body ||
+                intervenor == second_body) {
+                continue;
+            }
+            const double intervenor_longitude =
+                longitudes[intervenor_index];
+            const double directed =
+                std::remainder(
+                    target_longitude -
+                        intervenor_longitude,
+                    360.0);
+            const double separation =
+                std::abs(directed);
+            bool found = false;
+            EnclosureIntervention event;
+            event.target = target;
+            event.intervenor = intervenor;
+            double best_error = 0.0;
+            for (const Ray& ray : kRays) {
+                const double error =
+                    std::abs(separation -
+                             ray.exact_angle);
+                if (error > options.orb_deg) {
+                    continue;
+                }
+                if (found && error >= best_error) {
+                    continue;
+                }
+                const double point =
+                    normalize_degrees(
+                        directed >= 0.0
+                            ? intervenor_longitude +
+                                  ray.exact_angle
+                            : intervenor_longitude -
+                                  ray.exact_angle);
+                event.aspect = ray.kind;
+                event.point_longitude_deg = point;
+                event.offset_from_target_deg =
+                    std::remainder(
+                        point - target_longitude,
+                        360.0);
+                event.orb_deg = error;
+                best_error = error;
+                found = true;
+            }
+            if (found) {
+                result.push_back(event);
+            }
+        }
+    }
+    return result;
+}
+
 std::string_view
 antiscion_kind_name(AntiscionKind kind) noexcept {
     const std::size_t index = static_cast<std::size_t>(kind);

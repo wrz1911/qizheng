@@ -10529,6 +10529,276 @@ int main() {
                             }
                         }
                     }
+                    {
+                        using qizheng::western::
+                            AlBiruniBesiegementPair;
+                        using qizheng::western::
+                            EnclosureIntervention;
+                        using qizheng::western::
+                            EnclosureInterventionOptions;
+                        using qizheng::western::AspectKind;
+                        std::array<double, 7>
+                            intervention_longitudes{};
+                        bool have_intervention_bodies = true;
+                        for (std::size_t index = 0;
+                             index < 7; ++index) {
+                            bool found = false;
+                            for (const auto& row :
+                                 natal->bodies) {
+                                if (row.body !=
+                                    kClassicalBodies[index]) {
+                                    continue;
+                                }
+                                double value = std::fmod(
+                                    row.ecliptic
+                                        .longitude_deg,
+                                    360.0);
+                                if (value < 0.0) {
+                                    value += 360.0;
+                                }
+                                intervention_longitudes
+                                    [index] = value;
+                                found = true;
+                                break;
+                            }
+                            if (!found) {
+                                have_intervention_bodies =
+                                    false;
+                            }
+                        }
+                        const auto normalize_intervention =
+                            [](double value) {
+                                double result = std::fmod(
+                                    value, 360.0);
+                                if (result < 0.0) {
+                                    result += 360.0;
+                                }
+                                return result;
+                            };
+                        const auto calculate_interventions =
+                            [&](AlBiruniBesiegementPair
+                                    pair) {
+                                std::vector<
+                                    EnclosureIntervention>
+                                    expected;
+                                if (!have_intervention_bodies) {
+                                    return expected;
+                                }
+                                const bool malefics =
+                                    pair ==
+                                    AlBiruniBesiegementPair::
+                                        Malefics;
+                                const std::size_t first =
+                                    malefics ? 4 : 3;
+                                const std::size_t second =
+                                    malefics ? 6 : 5;
+                                struct Ray {
+                                    AspectKind kind;
+                                    double exact;
+                                };
+                                constexpr std::array<Ray, 5>
+                                    rays = {{
+                                        {AspectKind::
+                                             Conjunction,
+                                         0.0},
+                                        {AspectKind::
+                                             Sextile,
+                                         60.0},
+                                        {AspectKind::Square,
+                                         90.0},
+                                        {AspectKind::Trine,
+                                         120.0},
+                                        {AspectKind::
+                                             Opposition,
+                                         180.0},
+                                    }};
+                                for (std::size_t
+                                         target_index = 0;
+                                     target_index < 7;
+                                     ++target_index) {
+                                    if (target_index == first ||
+                                        target_index ==
+                                            second) {
+                                        continue;
+                                    }
+                                    const Body target =
+                                        kClassicalBodies
+                                            [target_index];
+                                    const double target_longitude =
+                                        intervention_longitudes
+                                            [target_index];
+                                    for (std::size_t
+                                             intervenor_index =
+                                             0;
+                                         intervenor_index < 7;
+                                         ++intervenor_index) {
+                                        if (intervenor_index ==
+                                                target_index ||
+                                            intervenor_index ==
+                                                first ||
+                                            intervenor_index ==
+                                                second) {
+                                            continue;
+                                        }
+                                        const Body
+                                            intervenor =
+                                                kClassicalBodies
+                                                    [intervenor_index];
+                                        const double
+                                            intervenor_longitude =
+                                                intervention_longitudes
+                                                    [intervenor_index];
+                                        const double
+                                            directed =
+                                                std::remainder(
+                                                    target_longitude -
+                                                        intervenor_longitude,
+                                                    360.0);
+                                        const double
+                                            separation =
+                                                std::abs(
+                                                    directed);
+                                        bool found = false;
+                                        EnclosureIntervention
+                                            event;
+                                        event.target =
+                                            target;
+                                        event.intervenor =
+                                            intervenor;
+                                        double best_error =
+                                            0.0;
+                                        for (const Ray& ray :
+                                             rays) {
+                                            const double
+                                                error =
+                                                    std::abs(
+                                                        separation -
+                                                        ray.exact);
+                                            if (error > 7.0) {
+                                                continue;
+                                            }
+                                            if (found &&
+                                                error >=
+                                                    best_error) {
+                                                continue;
+                                            }
+                                            const double
+                                                point =
+                                                    normalize_intervention(
+                                                        directed >=
+                                                                0.0
+                                                            ? intervenor_longitude +
+                                                                  ray.exact
+                                                            : intervenor_longitude -
+                                                                  ray.exact);
+                                            event.aspect =
+                                                ray.kind;
+                                            event
+                                                .point_longitude_deg =
+                                                point;
+                                            event
+                                                .offset_from_target_deg =
+                                                std::remainder(
+                                                    point -
+                                                        target_longitude,
+                                                    360.0);
+                                            event.orb_deg =
+                                                error;
+                                            best_error =
+                                                error;
+                                            found = true;
+                                        }
+                                        if (found) {
+                                            expected
+                                                .push_back(
+                                                    event);
+                                        }
+                                    }
+                                }
+                                return expected;
+                            };
+                        for (const auto pair :
+                             {AlBiruniBesiegementPair::
+                                  Benefics,
+                              AlBiruniBesiegementPair::
+                                  Malefics}) {
+                            EnclosureInterventionOptions
+                                intervention_options;
+                            intervention_options.pair =
+                                pair;
+                            const auto actual_intervention =
+                                qizheng::western::
+                                    enclosure_interventions(
+                                        *natal,
+                                        intervention_options);
+                            const auto
+                                expected_intervention =
+                                    calculate_interventions(
+                                        pair);
+                            bool valid_intervention =
+                                have_intervention_bodies &&
+                                actual_intervention &&
+                                actual_intervention
+                                        ->size() ==
+                                    expected_intervention
+                                        .size();
+                            if (valid_intervention) {
+                                for (std::size_t index = 0;
+                                     index <
+                                     expected_intervention
+                                         .size();
+                                     ++index) {
+                                    const auto& actual =
+                                        (*actual_intervention)
+                                            [index];
+                                    const auto& expected =
+                                        expected_intervention
+                                            [index];
+                                    if (actual.target !=
+                                            expected.target ||
+                                        actual.intervenor !=
+                                            expected.intervenor ||
+                                        actual.aspect !=
+                                            expected.aspect ||
+                                        !near(
+                                            actual
+                                                .point_longitude_deg,
+                                            expected
+                                                .point_longitude_deg,
+                                            1e-12) ||
+                                        !near(
+                                            actual
+                                                .offset_from_target_deg,
+                                            expected
+                                                .offset_from_target_deg,
+                                            1e-12) ||
+                                        !near(
+                                            actual.orb_deg,
+                                            expected.orb_deg,
+                                            1e-12)) {
+                                        valid_intervention =
+                                            false;
+                                        break;
+                                    }
+                                }
+                            }
+                            if (!actual_intervention) {
+                                std::fprintf(
+                                    stderr,
+                                    "western enclosure "
+                                    "interventions: %s\n",
+                                    actual_intervention
+                                        .error()
+                                        .c_str());
+                            }
+                            if (!valid_intervention) {
+                                std::puts(
+                                    "western enclosure "
+                                    "intervention mismatch");
+                                ++failures;
+                            }
+                        }
+                    }
                     if (!dignities) {
                         std::fprintf(
                             stderr,
