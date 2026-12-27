@@ -481,6 +481,18 @@ struct WesternRayBesiegementViewModel {
     std::string ray_besiegements_text;
 };
 
+/// 应用 al-Biruni 围合（星座层面身体围困）语义视图。
+///
+/// `summary` 含条数与夹持星对，如 `al-Biruni 围困 0 条 · 凶星`；`entries`
+/// 按领域顺序保存每条 `太阳 同星座 后 火星 12.345° 前 土星 11.000°`
+/// （目标、`同星座`/`相邻星座`、前后夹持星与各自角距三位小数）；
+/// `entries_text` 以 ` · ` 连接，无条目时为空。
+struct WesternAlBiruniBesiegementViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -940,6 +952,8 @@ struct WesternViewModel {
     std::optional<WesternBesiegementViewModel> besiegements;
     /// 古典行星光线围攻语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternRayBesiegementViewModel> ray_besiegements;
+    /// al-Biruni 星座层面身体围困语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternAlBiruniBesiegementViewModel> al_biruni_besiegements;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -1474,6 +1488,20 @@ make_western_besiegement_view_model(
 make_western_ray_besiegement_view_model(
     const western::Chart& chart,
     const western::RayBesiegementOptions& options = {});
+
+/// 由已建本命盘构建 al-Biruni 星座层面身体围困语义视图。
+///
+/// 以 `options`（默认 `AlBiruniBesiegementOptions{}`：夹持星对为凶星
+/// 火星/土星）调用 `al_biruni_besiegements(chart, options)`，生成目标、
+/// 围困类型（`同星座`/`相邻星座`）、前后夹持星与角距文本；`summary`
+/// 为 `al-Biruni 围困 N 条 · 凶星/吉星`；计算失败时返回带
+/// `al-Biruni besiegement view` 上下文的错误。不依赖星历 provider、
+/// 不修改 `Chart`、不改变界面视觉或既有视图字段；不含光线围困、救应/
+/// 解除、距离容差、偶然尊贵或页面。
+[[nodiscard]] std::expected<WesternAlBiruniBesiegementViewModel, std::string>
+make_western_al_biruni_besiegement_view_model(
+    const western::Chart& chart,
+    const western::AlBiruniBesiegementOptions& options = {});
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///
