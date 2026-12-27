@@ -2284,6 +2284,17 @@ LAP 语义状态与测试使用，不改变页面、盘种或布局；不含其�
 构建与每次重建后写入 `WesternViewModel::draconic_chart`，只供只读 LAP
 语义状态与测试使用，不改变页面、盘种或布局；不含宫头、星座、落宫、相位、
 泛音盘或页面；
+`make_western_harmonic_chart_view_model` 以 `harmonic`（默认 5，须为
+1..360）与默认 `HarmonicChartOptions`（`AspectOrbs` 主要五项默认容许
+度）调用 `build_harmonic_chart(chart, harmonic, options)`，经
+`chart_point_name`、`aspect_name` 生成 12 条锚点与相位文本；`summary` 如
+`泛音盘 H5 · 12 锚点 · 22 相位`，`entries` 按 `ChartPoint` 枚举序保存
+每条 `太阳 本命 238.922° 泛音 114.609°`（本命与谐波后黄经三位小数），
+`aspects` 按领域顺序保存每条 `太阳 合相 水星 分离 7.186° 容许
+7.186°`；`entries_text`、`aspects_text` 均以 ` · ` 连接；主程序在本命
+视图初始与每次重建后以谐波数 5 写入 `WesternViewModel::harmonic_chart`，
+只供只读 LAP 语义状态与测试使用，不改变页面、盘种或布局；不含宫头、
+星座、落宫、含义解释或页面；
 `make_western_zodiacal_releasing_view_model` 以固定 211 年（一完整 L1
 循环）调用 `zodiacal_releasing_from_chart`，默认从福点起运（可显式传
 精神点），求目标时刻命中的 L1..L4 链与前 12 个 L1 周期；`summary` 如
@@ -2883,6 +2894,13 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   返回错误；真实 LAP 读取 `state.draconic_chart`（`龙首盘 · 真交点 ·
   北交点 345.270° · 12 锚点`）与 `state.draconic_chart_list`（12 条，
   首条 `太阳 本命 238.922° 龙首 253.652°`）；
+- 同一测试独立调用 `build_harmonic_chart(chart, 5)` 核对泛音盘视图：按
+  `chart_point_name`、`aspect_name` 与三位小数逐条拼期望，比较 `entries`、
+  `entries_text`、`aspects`、`aspects_text` 与 `summary`；谐波数 0 与上升
+  黄经 NaN 返回错误；真实 LAP 读取 `state.harmonic_chart`（`泛音盘 H5 ·
+  12 锚点 · 22 相位`）、`state.harmonic_chart_list`（12 条，首条 `太阳
+  本命 238.922° 泛音 114.609°`）与 `state.harmonic_chart_aspects`（22 条，
+  首条 `太阳 合相 水星 分离 7.186° 容许 7.186°`）；
 - 同一测试核对黄道释放应用视图：出生目标的 `current` 与
   `zodiacal_releasing_from_chart` 周期树独立遍历结果逐层一致（含 LB/
   角宫/峰值字段）、`summary` 与 12 个 L1 表独立拼装一致；1 年目标

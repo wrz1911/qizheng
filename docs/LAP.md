@@ -371,6 +371,9 @@ host 的 grant 提供：
 | `state.medieval_profection_hermetic_lot_aspects_list` | 中世纪小限七赫尔墨斯点精确相位事件（`年龄 N.NNN 岁 赫尔墨斯点 相位名 推进 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.draconic_chart` | 龙首盘摘要（`龙首盘 · 真交点 · 北交点 N.NNN° · 12 锚点`）；视图不可用时为空 |
 | `state.draconic_chart_list` | 龙首盘黄经（`锚点 本命 N.NNN° 龙首 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.harmonic_chart` | 泛音盘摘要（`泛音盘 H5 · 12 锚点 · N 相位`）；视图不可用时为空 |
+| `state.harmonic_chart_list` | 泛音盘 12 锚点黄经（`锚点 本命 N.NNN° 泛音 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.harmonic_chart_aspects` | 泛音盘锚点间相位（`锚点 相位名 锚点 分离 N.NNN° 容许 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.zodiacal_releasing` | 黄道释放当前 L1..L4 周期（目标年龄、起运 lot 与起运星座、各层星座/年主/起止年/峰值与 LB 标记）；视图不可用时为空 |
 | `state.zodiacal_releasing_periods` | 黄道释放 12 个 L1 主周期表（“星座 年主 起–止 年”，以 ` · ` 连接）；视图不可用时为空 |
 | `state.decennials` | 希腊十年当前 L1..L4 周期（目标年龄、昼夜、起运主宰与规则、各层主宰/起止年）；视图不可用时为空 |
@@ -1046,6 +1049,16 @@ NodeModel::TrueNode)`，读取节点黄经与平移后的十曜、上升/中天�
 `太阳 本命 238.922° 龙首 253.652°`，末条 `中天 本命 62.328° 龙首
 77.058°`）。只读；本命视图缺失或计算失败时为空；不改变页面、盘种或
 视觉。
+
+`state.harmonic_chart` 对应应用泛音盘语义视图：以谐波数 5 与默认
+`HarmonicChartOptions` 调用 `build_harmonic_chart(chart, 5, options)`，
+读取谐波后的十二锚点黄经与相位，经 `chart_point_name`、`aspect_name`
+生成文本。摘要如 `泛音盘 H5 · 12 锚点 · 22 相位`；
+`state.harmonic_chart_list` 为 12 条（首条 `太阳 本命 238.922° 泛音
+114.609°`，末条 `中天 本命 62.328° 泛音 311.640°`）；
+`state.harmonic_chart_aspects` 为 22 条（首条 `太阳 合相 水星 分离
+7.186° 容许 7.186°`）。只读；本命视图缺失或计算失败时为空；不改变
+页面、盘种或视觉。
 
 `state.zodiacal_releasing` 对应应用黄道释放语义视图，由固定 211 年
 （一完整 L1 循环、默认 `max_level=2`、`year_days=360`、LB 对宫）调用

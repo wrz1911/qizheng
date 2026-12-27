@@ -1000,6 +1000,22 @@ struct WesternDraconicChartViewModel {
     std::string entries_text;
 };
 
+/// 应用泛音盘（harmonic chart）语义视图。
+///
+/// `summary` 含谐波数、锚点数与相位数，如 `泛音盘 H5 · 12 锚点 · 0 相位`；
+/// `entries` 按 `ChartPoint` 枚举序（十曜、上升与中天）保存每条 `太阳
+/// 本命 238.922° 泛音 114.610°`（本命与谐波后黄经三位小数）；
+/// `entries_text` 以 ` · ` 连接；`aspects` 按领域顺序（`first < second`
+/// 的锚点对序、每对最多一条）保存每条 `太阳 合相 月亮 分离 7.722°
+/// 容许 0.278°`；`aspects_text` 以 ` · ` 连接。
+struct WesternHarmonicChartViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+    std::vector<std::string> aspects;
+    std::string aspects_text;
+};
+
 /// 应用黄道释放语义视图中的一级周期（从 L1 到最深命中层）。
 struct WesternZodiacalReleasingLevel {
     std::uint8_t level = 1;
@@ -1314,6 +1330,9 @@ struct WesternViewModel {
     /// 龙首盘语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternDraconicChartViewModel>
         draconic_chart;
+    /// 泛音盘语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternHarmonicChartViewModel>
+        harmonic_chart;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -2179,6 +2198,21 @@ make_western_medieval_profection_lot_aspect_view_model(
 make_western_medieval_profection_hermetic_lot_aspect_view_model(
     const western::Chart& chart,
     const western::MedievalProfectionAspectOptions& options = {});
+
+/// 由已建西洋盘与谐波数构建泛音盘语义视图。
+///
+/// 以 `harmonic`（默认 5，须为 1..360 的整数）与 `options`（默认
+/// `HarmonicChartOptions{}`，即 `AspectOrbs` 主要五项默认容许度）调用
+/// `build_harmonic_chart(chart, harmonic, options)`，读取谐波后的十二
+/// 锚点黄经与相位；`summary` 含谐波数、锚点数与相位数；`entries` 保存
+/// 本命与泛音黄经文本；`aspects` 保存锚点间相位文本；计算失败时返回
+/// 带 `harmonic chart view` 上下文的错误。不调用星历、不修改 `Chart`、
+/// 不改变界面视觉或既有视图字段；不含宫头、星座、落宫、含义解释或页面。
+[[nodiscard]] std::expected<WesternHarmonicChartViewModel, std::string>
+make_western_harmonic_chart_view_model(
+    const western::Chart& chart,
+    std::uint32_t harmonic = 5,
+    const western::HarmonicChartOptions& options = {});
 
 /// 由星历 provider 与已建本命盘构建龙首盘语义视图。
 ///

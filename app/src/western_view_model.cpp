@@ -2190,6 +2190,81 @@ make_western_draconic_chart_view_model(
     return view;
 }
 
+std::expected<WesternHarmonicChartViewModel, std::string>
+make_western_harmonic_chart_view_model(
+    const western::Chart& chart,
+    std::uint32_t harmonic,
+    const western::HarmonicChartOptions& options) {
+    const auto harmonic_chart =
+        western::build_harmonic_chart(chart, harmonic, options);
+    if (!harmonic_chart) {
+        return std::unexpected(
+            "harmonic chart view: " +
+            harmonic_chart.error());
+    }
+    WesternHarmonicChartViewModel view;
+    const auto longitude =
+        [](const western::Chart& c,
+           std::size_t index) -> double {
+            if (index < western::kBodyCount) {
+                return c.bodies[index]
+                    .ecliptic.longitude_deg;
+            }
+            if (index == western::kBodyCount) {
+                return c.angles.ascendant_deg;
+            }
+            return c.angles.midheaven_deg;
+        };
+    view.entries.reserve(western::kChartPointCount);
+    for (std::size_t index = 0;
+         index < western::kChartPointCount; ++index) {
+        std::string text{
+            western::chart_point_name(
+                static_cast<western::ChartPoint>(index))};
+        text += " 本命 ";
+        text += fixed(longitude(chart, index), 3);
+        text += "° 泛音 ";
+        text += fixed(
+            harmonic_chart->points[index].longitude_deg, 3);
+        text += "°";
+        view.entries.push_back(std::move(text));
+    }
+    view.aspects.reserve(harmonic_chart->aspects.size());
+    for (const auto& aspect : harmonic_chart->aspects) {
+        std::string text{
+            western::chart_point_name(aspect.first)};
+        text += ' ';
+        text += western::aspect_name(aspect.kind);
+        text += ' ';
+        text += western::chart_point_name(aspect.second);
+        text += " 分离 " +
+                fixed(aspect.separation_deg, 3) +
+                "° 容许 " +
+                fixed(aspect.orb_deg, 3) + "°";
+        view.aspects.push_back(std::move(text));
+    }
+    view.summary =
+        "泛音盘 H" +
+        std::to_string(harmonic_chart->harmonic) +
+        " · 12 锚点 · " +
+        std::to_string(view.aspects.size()) + " 相位";
+    for (std::size_t index = 0;
+         index < view.entries.size(); ++index) {
+        if (index != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[index];
+    }
+    for (std::size_t index = 0;
+         index < view.aspects.size(); ++index) {
+        if (index != 0) {
+            view.aspects_text += " · ";
+        }
+        view.aspects_text += view.aspects[index];
+    }
+    return view;
+}
+
 std::expected<WesternAspectPatternViewModel, std::string>
 make_western_aspect_pattern_view_model(
     const western::Chart& chart,

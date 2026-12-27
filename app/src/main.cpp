@@ -2621,6 +2621,24 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->draconic_chart
                               ->entries_text
                         : std::string{}));
+    add_state("state.harmonic_chart", "泛音盘",
+              store(views.western != nullptr &&
+                            views.western->harmonic_chart
+                        ? views.western->harmonic_chart
+                              ->summary
+                        : std::string{}));
+    add_state("state.harmonic_chart_list", "泛音盘锚点列表",
+              store(views.western != nullptr &&
+                            views.western->harmonic_chart
+                        ? views.western->harmonic_chart
+                              ->entries_text
+                        : std::string{}));
+    add_state("state.harmonic_chart_aspects", "泛音盘相位列表",
+              store(views.western != nullptr &&
+                            views.western->harmonic_chart
+                        ? views.western->harmonic_chart
+                              ->aspects_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -4504,6 +4522,19 @@ int main(int argc, char** argv) {
             western_result->draconic_chart =
                 std::move(*draconic_chart);
         }
+        const auto harmonic_chart =
+            qizheng::app::
+                make_western_harmonic_chart_view_model(
+                    western_result->chart, 5);
+        if (!harmonic_chart) {
+            std::fprintf(
+                stderr,
+                "泛音盘视图失败: %s\n",
+                harmonic_chart.error().c_str());
+        } else {
+            western_result->harmonic_chart =
+                std::move(*harmonic_chart);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -5771,6 +5802,19 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->draconic_chart =
                     std::move(*draconic_chart);
+            }
+            const auto harmonic_chart =
+                qizheng::app::
+                    make_western_harmonic_chart_view_model(
+                        next_western_result->chart, 5);
+            if (!harmonic_chart) {
+                std::fprintf(
+                    stderr,
+                    "泛音盘视图失败: %s\n",
+                    harmonic_chart.error().c_str());
+            } else {
+                next_western_result->harmonic_chart =
+                    std::move(*harmonic_chart);
             }
             const auto fixed_stars =
                 qizheng::app::

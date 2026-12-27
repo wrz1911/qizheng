@@ -2072,6 +2072,18 @@ ctest --test-dir build-app --output-on-failure
   app 测试覆盖逐条/摘要文本与上升黄经 NaN 错误；真实 LAP 读取 12 条；
   见
   [ADR-0388](docs/adr/0388-app-draconic-chart-view-lap-state.md)；
+- 已实现应用泛音盘视图及 LAP 语义状态：新增
+  `WesternHarmonicChartViewModel` 与
+  `make_western_harmonic_chart_view_model(chart, harmonic = 5,
+  options = {})`，以默认 `HarmonicChartOptions` 调用
+  `build_harmonic_chart(chart, harmonic, options)`，经
+  `chart_point_name`、`aspect_name` 生成 12 条锚点与相位文本；
+  `WesternViewModel` 追加可选 `harmonic_chart`，主程序在本命视图初始与
+  每次重建后以谐波数 5 填充；LAP 新增只读 `state.harmonic_chart`、
+  `state.harmonic_chart_list` 与 `state.harmonic_chart_aspects`；不改变
+  页面、盘种、布局、绘制或截图；app 测试覆盖逐条/摘要文本、谐波数 0
+  与上升黄经 NaN 错误；真实 LAP 读取 12 条锚点与 22 条相位；见
+  [ADR-0389](docs/adr/0389-app-harmonic-chart-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3339,7 +3351,8 @@ ctest --test-dir build-app --output-on-failure
   宫头，保留黄纬/速度/逆行/落宫/相位/request/orientation；泛音盘变换
   十曜+上升+中天十二锚点（谐波 1..360）并按 `AspectOrbs` 重算相位，
   不使用宫头；不修改 `Chart`、界面或 LAP；应用龙首盘视图与只读 LAP
-  语义状态由 ADR-0388 接入（不改变视觉）；桩与真实 DE440s 测试；见
+  语义状态由 ADR-0388 接入（不改变视觉）；应用泛音盘视图与只读 LAP
+  语义状态由 ADR-0389 接入（不改变视觉）；桩与真实 DE440s 测试；见
   [ADR-0194](docs/adr/0194-western-draconic-harmonic-charts.md)；
 - 已实现西洋次限推运相位范围搜索领域：`ProgressionSearchOptions`/
   `ProgressionAspectEvent`/`find_progression_aspects`；先用次限时间键
@@ -3509,7 +3522,7 @@ ctest --test-dir build-app --output-on-failure
   需新数据/大盘种的恒星环/页面、小行星、ACG 城市/地图/页面与主限其他形式；宫制、相位/容许度、
   交点/莉莉丝/近地点（含真莉莉丝）、七点、独立中点表、中点相位、显式对点独立相位、90°盘/中点树、45°/22.5°折叠盘、法达（含 AB 比例子周期）、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月/等分十二月/十三月、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1..L4（含比例再分与起算规则推导）、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标；应用视图与只读 LAP 语义状态见 ADR-0336）、
-  月相时刻（应用视图与只读 LAP 语义状态见 ADR-0337）、星体升落与中天（星历目标；应用视图与只读 LAP 语义状态见 ADR-0338）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层；龙首盘应用视图与只读 LAP 语义状态见 ADR-0388）、
+  月相时刻（应用视图与只读 LAP 语义状态见 ADR-0337）、星体升落与中天（星历目标；应用视图与只读 LAP 语义状态见 ADR-0338）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层；应用视图与只读 LAP 语义状态见 ADR-0388、ADR-0389）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
   古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围、Lilly 容许度与分离/半容许度变体）、喜乐宫与昼夜宗派（应用行星喜乐宫视图与只读 LAP 语义状态见 ADR-0355）、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、围困干预、遏制、围攻虐待、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、Parans 纬度带（与经度无关，领域层）、Parans 纬度带地点筛选（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（in-mundo 与 in-zodiaco）与行星至行星 Placidus 比例半日弧（领域层）
   已在领域补齐，
@@ -3967,8 +3980,9 @@ ctest --test-dir build-app --output-on-failure
   不包含更多恒星、宫头之间入相出相、视差、透视加速或解释文本；
 - 西洋龙首盘与泛音盘已有独立领域 API（ADR-0194）：龙首盘按真/平北交点
   整体平移十曜、上升/中天与十二宫头并保留相位/落宫，泛音盘变换十曜/
-  上升/中天（谐波 1..360）并重算相位；应用龙首盘视图与只读 LAP 语义
-  状态已由 ADR-0388 接入（不改变视觉）；尚未接入盘面；不包含主限、
+  上升/中天（谐波 1..360）并重算相位；应用龙首盘/泛音盘视图与只读
+  LAP 语义状态已由 ADR-0388、ADR-0389 接入（不改变视觉）；尚未接入
+  盘面；不包含主限、
   矫正、12/13 分盘、南交点起盘、显式节点黄经、泛音宫头或解释文本；
 - 七政命身宫度与主星摘要已有独立领域 API（ADR-0195）：命宫/身宫的
   宫支、宫支阴阳、宫主（命主/身主）、命度/身度宿度与度主；尚未接入
@@ -4038,6 +4052,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用泛音盘视图及 LAP 语义状态（2026-12-28，已实现）**：缺口记特殊
+  盘型中泛音盘（领域 API ADR-0194）已实现而未接入应用视图或 LAP。本轮
+  沿用既有做法只做语义接入：新增 `WesternHarmonicChartViewModel` 与
+  `make_western_harmonic_chart_view_model(chart, harmonic = 5, options =
+  {})`，以默认 `HarmonicChartOptions` 调用 `build_harmonic_chart`，经
+  `chart_point_name`、`aspect_name` 生成 12 条锚点与相位文本；
+  `summary` 如 `泛音盘 H5 · 12 锚点 · 22 相位`；`WesternViewModel` 追加
+  可选 `harmonic_chart`，`main.cpp` 在本命视图初始与每次重建后以谐波数
+  5 填充；LAP 新增只读 `state.harmonic_chart`、
+  `state.harmonic_chart_list` 与 `state.harmonic_chart_aspects`；不改
+  页面、盘种或布局。验证：app 测试独立调用 `build_harmonic_chart(chart,
+  5)`，核对 12 条锚点、`aspects`、`entries_text`、`aspects_text`、摘要
+  与谐波数 0/上升黄经 NaN 错误；真实 LAP 读取 `state.harmonic_chart`
+  （`泛音盘 H5 · 12 锚点 · 22 相位`）、12 条锚点与 22 条相位，启动到读取
+  约 7.90 秒。见
+  [ADR-0389](docs/adr/0389-app-harmonic-chart-view-lap-state.md)。
 - **应用龙首盘视图及 LAP 语义状态（2026-12-28，已实现）**：缺口记特殊
   盘型中龙首盘（领域 API ADR-0194）已实现而未接入应用视图或 LAP。本轮
   沿用既有做法只做语义接入：新增 `WesternDraconicChartViewModel` 与

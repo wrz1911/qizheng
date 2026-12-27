@@ -9378,6 +9378,155 @@ int main() {
         }
     }
     {
+        const auto& chart = western_view->chart;
+        const auto harmonic =
+            qizheng::western::build_harmonic_chart(
+                chart, 5);
+        const auto view =
+            qizheng::app::
+                make_western_harmonic_chart_view_model(
+                    chart, 5);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        const auto longitude =
+            [](const qizheng::western::Chart& c,
+               std::size_t index) -> double {
+                if (index <
+                    qizheng::western::kBodyCount) {
+                    return c.bodies[index]
+                        .ecliptic.longitude_deg;
+                }
+                if (index ==
+                    qizheng::western::kBodyCount) {
+                    return c.angles.ascendant_deg;
+                }
+                return c.angles.midheaven_deg;
+            };
+        if (!harmonic || !view) {
+            std::fprintf(
+                stderr,
+                "harmonic chart view: %s\n",
+                !view ? view.error().c_str()
+                      : harmonic.error().c_str());
+            ++failures;
+        } else {
+            std::vector<std::string> expected;
+            for (std::size_t index = 0;
+                 index <
+                 qizheng::western::kChartPointCount;
+                 ++index) {
+                std::string text{
+                    qizheng::western::chart_point_name(
+                        static_cast<
+                            qizheng::western::ChartPoint>(
+                            index))};
+                text += " 本命 " +
+                        fixed3(
+                            longitude(chart, index)) +
+                        "° 泛音 " +
+                        fixed3(
+                            harmonic->points[index]
+                                .longitude_deg) +
+                        "°";
+                expected.push_back(std::move(text));
+            }
+            if (view->entries != expected) {
+                std::puts(
+                    "harmonic chart entries mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->entries_text !=
+                expected_text) {
+                std::puts(
+                    "harmonic chart join mismatch");
+                ++failures;
+            }
+            std::vector<std::string> expected_aspects;
+            for (const auto& aspect :
+                 harmonic->aspects) {
+                std::string text{
+                    qizheng::western::chart_point_name(
+                        aspect.first)};
+                text += ' ';
+                text += qizheng::western::aspect_name(
+                    aspect.kind);
+                text += ' ';
+                text += qizheng::western::chart_point_name(
+                    aspect.second);
+                text += " 分离 " +
+                        fixed3(
+                            aspect.separation_deg) +
+                        "° 容许 " +
+                        fixed3(aspect.orb_deg) +
+                        "°";
+                expected_aspects.push_back(
+                    std::move(text));
+            }
+            if (view->aspects !=
+                expected_aspects) {
+                std::puts(
+                    "harmonic chart aspects mismatch");
+                ++failures;
+            }
+            std::string expected_aspects_text;
+            for (std::size_t index = 0;
+                 index <
+                 expected_aspects.size();
+                 ++index) {
+                if (index != 0) {
+                    expected_aspects_text +=
+                        " · ";
+                }
+                expected_aspects_text +=
+                    expected_aspects[index];
+            }
+            if (view->aspects_text !=
+                expected_aspects_text) {
+                std::puts(
+                    "harmonic chart aspects join mismatch");
+                ++failures;
+            }
+            if (view->summary !=
+                "泛音盘 H5 · 12 锚点 · " +
+                    std::to_string(
+                        harmonic->aspects.size()) +
+                    " 相位") {
+                std::puts(
+                    "harmonic chart summary mismatch");
+                ++failures;
+            }
+        }
+        if (qizheng::app::
+                make_western_harmonic_chart_view_model(
+                    chart, 0)) {
+            std::puts(
+                "harmonic chart view accepted zero harmonic");
+            ++failures;
+        }
+        auto bad_chart = chart;
+        bad_chart.angles.ascendant_deg =
+            std::nan("");
+        if (qizheng::app::
+                make_western_harmonic_chart_view_model(
+                    bad_chart, 5)) {
+            std::puts(
+                "harmonic chart view accepted non-finite ascendant");
+            ++failures;
+        }
+    }
+    {
         const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
         const qizheng::app::PageViewport viewport =
             qizheng::app::fit_page_viewport(area.width, area.height);
