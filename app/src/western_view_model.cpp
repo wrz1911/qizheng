@@ -3864,6 +3864,54 @@ make_western_accidental_dignity_view_model(
     return view;
 }
 
+std::expected<WesternDignityTotalViewModel, std::string>
+make_western_dignity_total_view_model(
+    const western::Chart& chart,
+    const western::DignityTotalOptions& options) {
+    const auto set =
+        western::dignity_totals(chart, options);
+    if (!set) {
+        return std::unexpected(
+            "dignity total view: " + set.error());
+    }
+    WesternDignityTotalViewModel view;
+    const western::DignityTotal* best = nullptr;
+    view.bodies.reserve(set->bodies.size());
+    for (const auto& item : set->bodies) {
+        if (best == nullptr ||
+            item.total_score > best->total_score) {
+            best = &item;
+        }
+        std::string text{
+            western::classical_ruler_name(item.ruler)};
+        text += " 必然 " +
+                std::to_string(item.essential_score);
+        text += " · 互容 " +
+                std::to_string(
+                    item.mutual_reception_score);
+        text += " · 偶然 " +
+                std::to_string(item.accidental_score);
+        text += " · 合计 " +
+                std::to_string(item.total_score);
+        view.bodies.push_back(std::move(text));
+    }
+    if (best != nullptr) {
+        view.summary =
+            "7 古典行星 · 最高 " +
+            std::string{
+                western::classical_ruler_name(best->ruler)} +
+            " " + std::to_string(best->total_score) + " 分";
+    }
+    for (std::size_t index = 0;
+         index < view.bodies.size(); ++index) {
+        if (index != 0) {
+            view.bodies_text += " · ";
+        }
+        view.bodies_text += view.bodies[index];
+    }
+    return view;
+}
+
 std::expected<WesternPlanetaryHoursViewModel, std::string>
 make_western_planetary_hours_view_model(
     const EphemerisProvider& provider,

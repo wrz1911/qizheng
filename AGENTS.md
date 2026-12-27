@@ -971,9 +971,10 @@ ctest --test-dir build-app --output-on-failure
   互容不要求成相；保留 `essential_score`、`mutual_reception_score`、
   `accidental_score` 与 `total_score`；`include_mutual_reception`
   可关闭互容项；不读取 `Chart::aspects`、不调用星历、不修改
-  `Chart`、盘种、界面或 LAP；不含宫位/日主/时主、中天宫神星、宫神星
-  加重、交点/固定恒星合相与其他 Lilly 项，不是完整 Lilly 总分；桩与
-  真实 DE440s 测试；见
+  `Chart`、盘种或界面；应用古典行星尊贵合计视图与只读 LAP 语义状态由
+  ADR-0362 接入（不改变视觉）；不含宫位/日主/时主、中天宫神星、
+  宫神星加重、交点/固定恒星合相与其他 Lilly 项，不是完整 Lilly 总分；
+  桩与真实 DE440s 测试；见
   [ADR-0225](docs/adr/0225-western-dignity-totals.md)；
 - 已实现西洋宫神星扩展：新增 `DegreeAlmuten`、`HouseAlmutenSet`、
   `almuten_of_degree`、`midheaven_almuten` 与 `house_almutens`；按与
@@ -1715,6 +1716,18 @@ ctest --test-dir build-app --output-on-failure
   截图；app 测试覆盖 7 条分项/总分/汇总文本与负 `partile_orb_deg` 错误；
   真实 LAP 读取 7 条偶然尊贵；见
   [ADR-0361](docs/adr/0361-app-accidental-dignity-view-lap-state.md)；
+- 已实现应用古典行星尊贵合计视图及 LAP 语义状态：新增
+  `WesternDignityTotalViewModel` 与
+  `make_western_dignity_total_view_model(chart, options)`
+  （`app/src/western_view_model.hpp/.cpp`，默认
+  `DignityTotalOptions{}`），调用 `dignity_totals(chart, options)`，
+  生成七古典行星（日、月、水、金、火、木、土）的必然、互容、偶然与
+  合计分数文本；`WesternViewModel` 追加可选 `dignity_totals`，主程序在
+  本命视图初始与每次重建后填充；LAP 新增只读 `state.dignity_totals` 与
+  `state.dignity_totals_list`；不改变页面、盘种、布局、绘制或截图；
+  app 测试覆盖 7 条分项/合计文本与负 `partile_orb_deg` 错误；真实 LAP
+  读取 7 条尊贵合计；见
+  [ADR-0362](docs/adr/0362-app-dignity-total-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3429,8 +3442,10 @@ ctest --test-dir build-app --output-on-failure
   吉/凶星部分相成相与火土夹宫；应用古典行星偶然尊贵评分视图与只读
   LAP 语义状态已由 ADR-0361 接入（不改变视觉）；尊贵合计另有独立领域
   API（ADR-0225：
-  必然评分 + 同类型庙/旺互容 + 偶然评分）；任意度数、中天与十二宫
-  宫头宫神星另有独立领域 API（ADR-0226：复用同一必然尊贵权重，昼夜
+  必然评分 + 同类型庙/旺互容 + 偶然评分；应用古典行星尊贵合计视图与
+  只读 LAP 语义状态已由 ADR-0362 接入，不改变视觉）；任意度数、中天与
+  十二宫宫头宫神星另有独立领域 API（ADR-0226：复用同一必然尊贵权重，
+  昼夜
   沿用太阳高度）；偶然尊贵星历扩展另有独立领域 API（ADR-0227：显式
   节点取法，南北交点与 Regulus/Spica/Algol 合相，追加到偶然分项与
   总分）；星历层尊贵合计另有独立领域 API（ADR-0229：核心必然/互容分
@@ -3626,6 +3641,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用古典行星尊贵合计视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口“古典尊贵”节记尊贵合计已有独立领域 API（ADR-0225）而未接入
+  应用。本轮沿用既有做法只做语义接入：新增 `WesternDignityTotalViewModel`
+  与 `make_western_dignity_total_view_model(chart, options)`（默认
+  `DignityTotalOptions{}`），调用 `dignity_totals(chart, options)`，
+  生成七古典行星（日、月、水、金、火、木、土）的必然、互容、偶然与
+  合计分数文本；`WesternViewModel` 追加可选 `dignity_totals`，
+  `main.cpp` 在本命视图初始与每次重建后填充；LAP 新增只读
+  `state.dignity_totals` 与 `state.dignity_totals_list`；不改页面、
+  盘种或布局。验证：app 测试以本命盘独立调用 `dignity_totals`，核对
+  摘要、7 条星体文本与 `bodies_text`、负 `partile_orb_deg` 错误；真实
+  LAP 读取 `state.dignity_totals`（`7 古典行星 · 最高 木星 15 分`）与
+  `state.dignity_totals_list`（7 条，首条 `太阳 必然 -5 · 互容 0 ·
+  偶然 3 · 合计 -2`，木星 `必然 6 · 互容 5 · 偶然 4 · 合计 15`），
+  启动到读取约 7.93 秒。见
+  [ADR-0362](docs/adr/0362-app-dignity-total-view-lap-state.md)。
 - **应用古典行星偶然尊贵评分视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口“古典尊贵”节记偶然尊贵已有独立领域 API（ADR-0223/0224）而未接入
   应用。本轮沿用既有做法只做语义接入：新增

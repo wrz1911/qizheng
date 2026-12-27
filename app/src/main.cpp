@@ -2196,6 +2196,18 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->accidental_dignities
                               ->bodies_text
                         : std::string{}));
+    add_state("state.dignity_totals", "尊贵合计",
+              store(views.western != nullptr &&
+                            views.western->dignity_totals
+                        ? views.western->dignity_totals
+                              ->summary
+                        : std::string{}));
+    add_state("state.dignity_totals_list", "尊贵合计列表",
+              store(views.western != nullptr &&
+                            views.western->dignity_totals
+                        ? views.western->dignity_totals
+                              ->bodies_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -3710,6 +3722,18 @@ int main(int argc, char** argv) {
             western_result->accidental_dignities =
                 std::move(*accidental_dignities);
         }
+        const auto dignity_totals =
+            qizheng::app::
+                make_western_dignity_total_view_model(
+                    western_result->chart);
+        if (!dignity_totals) {
+            std::fprintf(stderr,
+                         "尊贵合计视图失败: %s\n",
+                         dignity_totals.error().c_str());
+        } else {
+            western_result->dignity_totals =
+                std::move(*dignity_totals);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -4568,6 +4592,18 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->accidental_dignities =
                     std::move(*accidental_dignities);
+            }
+            const auto dignity_totals =
+                qizheng::app::
+                    make_western_dignity_total_view_model(
+                        next_western_result->chart);
+            if (!dignity_totals) {
+                std::fprintf(
+                    stderr, "尊贵合计视图失败: %s\n",
+                    dignity_totals.error().c_str());
+            } else {
+                next_western_result->dignity_totals =
+                    std::move(*dignity_totals);
             }
             const auto fixed_stars =
                 qizheng::app::

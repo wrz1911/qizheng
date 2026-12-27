@@ -442,6 +442,18 @@ struct WesternAccidentalDignityViewModel {
     std::string bodies_text;
 };
 
+/// 应用古典行星尊贵合计语义视图。
+///
+/// `summary` 含最高合计分行星（并列取枚举序先者），如
+/// `7 古典行星 · 最高 木星 15 分`；`bodies` 按日、月、水、金、火、木、土
+/// 顺序保存每条 `太阳 必然 -5 · 互容 0 · 偶然 3 · 合计 -2`（星体中文名
+/// 与必然/互容/偶然/合计四项分数）；`bodies_text` 以 ` · ` 连接。
+struct WesternDignityTotalViewModel {
+    std::string summary;
+    std::vector<std::string> bodies;
+    std::string bodies_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -895,6 +907,8 @@ struct WesternViewModel {
     std::optional<WesternPlanetaryPhaseViewModel> planetary_phases;
     /// 古典行星偶然尊贵评分语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAccidentalDignityViewModel> accidental_dignities;
+    /// 古典行星尊贵合计语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternDignityTotalViewModel> dignity_totals;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -1388,6 +1402,20 @@ make_western_planetary_phase_view_model(
 make_western_accidental_dignity_view_model(
     const western::Chart& chart,
     const western::AccidentalDignityOptions& options = {});
+
+/// 由已建本命盘构建古典行星尊贵合计语义视图。
+///
+/// 以 `options`（默认 `DignityTotalOptions{}`：Lilly 必然尊贵、计入同
+/// 类型双向互容与默认偶然尊贵选项）调用 `dignity_totals(chart,
+/// options)`，生成七古典行星（日、月、水、金、火、木、土）的必然、
+/// 互容、偶然与合计分数文本及最高分摘要；计算失败时返回带
+/// `dignity total view` 上下文的错误。不依赖星历 provider、不修改
+/// `Chart`、不改变界面视觉或既有视图字段；不含宫位/日主/时主、宫神星、
+/// 星历层节点/恒星合相扩展、互容细节或页面。
+[[nodiscard]] std::expected<WesternDignityTotalViewModel, std::string>
+make_western_dignity_total_view_model(
+    const western::Chart& chart,
+    const western::DignityTotalOptions& options = {});
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///

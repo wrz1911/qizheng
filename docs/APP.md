@@ -1952,6 +1952,15 @@ hayz 0`，`bodies` 如 `太阳 昼生 阳 天蝎 高度 -69.781° 地平线下 h
 `WesternViewModel::accidental_dignities`，只供只读 LAP 语义状态与测试
 使用，不改变页面、盘种或布局；不含宫位/日主/时主加权、宫神星、星历层
 节点/恒星合相扩展或页面；
+`make_western_dignity_total_view_model` 以默认 `DignityTotalOptions{}`
+（Lilly 必然尊贵、计入同类型双向互容与默认偶然尊贵选项）调用
+`dignity_totals(chart, options)`，生成七古典行星（日、月、水、金、火、
+木、土）的必然、互容、偶然与合计分数文本；`summary` 如 `7 古典行星 ·
+最高 木星 15 分`，`bodies` 如 `太阳 必然 -5 · 互容 0 · 偶然 3 · 合计
+-2`（木星 `木星 必然 6 · 互容 5 · 偶然 4 · 合计 15`）；主程序在本命
+视图初始构建与每次重建后写入 `WesternViewModel::dignity_totals`，只供
+只读 LAP 语义状态与测试使用，不改变页面、盘种或布局；不含宫位/日主/
+时主、宫神星、星历层节点/恒星合相扩展或页面；
 `make_western_planetary_hours_view_model` 以默认 `SolarTimesOptions`
 （日出/日落高度 -0.8333°）先调用 `solar_day_times`，并按日出时刻的
 UT1 民用日期确定星期（未接入时区/DST），再调用
@@ -2415,6 +2424,12 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   `state.accidental_dignities`（`古典行星 · 最高 火星 4 分`）与
   `state.accidental_dignities_list`（7 条，首条 `太阳 3宫 总分 3 分
   宫位 +1、快行 +2`，土星含 `吉星拱相 +4（木星）`）；
+- 同一测试以本命盘独立调用 `dignity_totals` 核对尊贵合计视图：
+  `summary`（最高分行星与分数）、7 条星体文本（必然/互容/偶然/合计）
+  与 `bodies_text`；`DignityTotalOptions::accidental.partile_orb_deg`
+  为负返回错误；真实 LAP 读取 `state.dignity_totals`（`7 古典行星 · 最高
+  木星 15 分`）与 `state.dignity_totals_list`（7 条，首条 `太阳 必然 -5
+  · 互容 0 · 偶然 3 · 合计 -2`）；
 - 同一测试以桩 provider 核对太阳出没与 24 行星时视图：独立调用
   `solar_day_times` 与 `planetary_hours`（星期取日出 UT1 日期）核对
   `summary`、24 条逐条文本与 `hours_text`；极区纬度 90° 返回错误；真实
