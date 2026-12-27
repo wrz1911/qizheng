@@ -1897,6 +1897,99 @@ enclosure_interventions(
     return result;
 }
 
+std::expected<std::vector<Containment>, std::string>
+containments(const Chart& chart) {
+    const auto longitudes_result =
+        classical_planet_longitudes(chart, "containments");
+    if (!longitudes_result) {
+        return std::unexpected(longitudes_result.error());
+    }
+    const auto& longitudes = *longitudes_result;
+    const auto sign_index_of = [](double longitude) {
+        const double normalized =
+            normalize_degrees(longitude);
+        return static_cast<std::size_t>(
+                   std::floor(normalized / 30.0)) %
+               12;
+    };
+    const auto aspect_for_offset =
+        [](std::size_t offset)
+        -> std::optional<AspectKind> {
+        switch (offset) {
+            case 2:
+            case 10:
+                return AspectKind::Sextile;
+            case 3:
+            case 9:
+                return AspectKind::Square;
+            case 4:
+            case 8:
+                return AspectKind::Trine;
+            case 6:
+                return AspectKind::Opposition;
+            default:
+                return std::nullopt;
+        }
+    };
+    std::vector<Containment> result;
+    for (std::size_t target_index = 0;
+         target_index < kClassicalBodyOrder.size();
+         ++target_index) {
+        const Body target =
+            kClassicalBodyOrder[target_index];
+        const double target_longitude =
+            longitudes[static_cast<std::size_t>(
+                target)];
+        const std::size_t target_sign =
+            sign_index_of(target_longitude);
+        const std::size_t behind_sign =
+            (target_sign + 11) % 12;
+        const std::size_t ahead_sign =
+            (target_sign + 1) % 12;
+        for (std::size_t encloser_index = 0;
+             encloser_index <
+                 kClassicalBodyOrder.size();
+             ++encloser_index) {
+            if (encloser_index == target_index) {
+                continue;
+            }
+            const Body encloser =
+                kClassicalBodyOrder[encloser_index];
+            const double encloser_longitude =
+                longitudes[static_cast<std::size_t>(
+                    encloser)];
+            const std::size_t encloser_sign =
+                sign_index_of(encloser_longitude);
+            const auto behind_aspect =
+                aspect_for_offset(
+                    (behind_sign + 12 -
+                     encloser_sign) %
+                    12);
+            const auto ahead_aspect =
+                aspect_for_offset(
+                    (ahead_sign + 12 -
+                     encloser_sign) %
+                    12);
+            if (!behind_aspect || !ahead_aspect) {
+                continue;
+            }
+            Containment event;
+            event.target = target;
+            event.encloser = encloser;
+            event.target_sign =
+                static_cast<ZodiacSign>(target_sign);
+            event.behind_sign =
+                static_cast<ZodiacSign>(behind_sign);
+            event.ahead_sign =
+                static_cast<ZodiacSign>(ahead_sign);
+            event.behind_aspect = *behind_aspect;
+            event.ahead_aspect = *ahead_aspect;
+            result.push_back(event);
+        }
+    }
+    return result;
+}
+
 std::string_view
 antiscion_kind_name(AntiscionKind kind) noexcept {
     const std::size_t index = static_cast<std::size_t>(kind);

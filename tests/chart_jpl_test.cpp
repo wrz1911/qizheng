@@ -10799,6 +10799,213 @@ int main() {
                             }
                         }
                     }
+                    {
+                        using qizheng::western::AspectKind;
+                        using qizheng::western::Containment;
+                        using qizheng::western::ZodiacSign;
+                        std::array<double, 7>
+                            containment_longitudes{};
+                        bool have_containment_bodies = true;
+                        for (std::size_t index = 0;
+                             index < 7; ++index) {
+                            bool found = false;
+                            for (const auto& row :
+                                 natal->bodies) {
+                                if (row.body !=
+                                    kClassicalBodies[index]) {
+                                    continue;
+                                }
+                                double value = std::fmod(
+                                    row.ecliptic
+                                        .longitude_deg,
+                                    360.0);
+                                if (value < 0.0) {
+                                    value += 360.0;
+                                }
+                                containment_longitudes
+                                    [index] = value;
+                                found = true;
+                                break;
+                            }
+                            if (!found) {
+                                have_containment_bodies =
+                                    false;
+                            }
+                        }
+                        const auto containment_sign =
+                            [](double longitude) {
+                                double value = std::fmod(
+                                    longitude, 360.0);
+                                if (value < 0.0) {
+                                    value += 360.0;
+                                }
+                                return static_cast<
+                                           std::size_t>(
+                                           std::floor(
+                                               value / 30.0)) %
+                                       12;
+                            };
+                        const auto containment_aspect =
+                            [](std::size_t offset)
+                            -> std::optional<AspectKind> {
+                            switch (offset) {
+                                case 2:
+                                case 10:
+                                    return AspectKind::
+                                        Sextile;
+                                case 3:
+                                case 9:
+                                    return AspectKind::
+                                        Square;
+                                case 4:
+                                case 8:
+                                    return AspectKind::
+                                        Trine;
+                                case 6:
+                                    return AspectKind::
+                                        Opposition;
+                                default:
+                                    return std::nullopt;
+                            }
+                        };
+                        std::vector<Containment>
+                            expected_containment;
+                        if (have_containment_bodies) {
+                            for (std::size_t
+                                     target_index = 0;
+                                 target_index < 7;
+                                 ++target_index) {
+                                const Body target =
+                                    kClassicalBodies
+                                        [target_index];
+                                const std::size_t
+                                    target_sign =
+                                        containment_sign(
+                                            containment_longitudes
+                                                [target_index]);
+                                const std::size_t
+                                    behind_sign =
+                                        (target_sign + 11) %
+                                        12;
+                                const std::size_t
+                                    ahead_sign =
+                                        (target_sign + 1) %
+                                        12;
+                                for (std::size_t
+                                         encloser_index = 0;
+                                     encloser_index < 7;
+                                     ++encloser_index) {
+                                    if (encloser_index ==
+                                        target_index) {
+                                        continue;
+                                    }
+                                    const Body encloser =
+                                        kClassicalBodies
+                                            [encloser_index];
+                                    const std::size_t
+                                        encloser_sign =
+                                            containment_sign(
+                                                containment_longitudes
+                                                    [encloser_index]);
+                                    const auto
+                                        behind_aspect =
+                                            containment_aspect(
+                                                (behind_sign +
+                                                 12 -
+                                                 encloser_sign) %
+                                                12);
+                                    const auto
+                                        ahead_aspect =
+                                            containment_aspect(
+                                                (ahead_sign +
+                                                 12 -
+                                                 encloser_sign) %
+                                                12);
+                                    if (!behind_aspect ||
+                                        !ahead_aspect) {
+                                        continue;
+                                    }
+                                    Containment event;
+                                    event.target = target;
+                                    event.encloser =
+                                        encloser;
+                                    event.target_sign =
+                                        static_cast<
+                                            ZodiacSign>(
+                                            target_sign);
+                                    event.behind_sign =
+                                        static_cast<
+                                            ZodiacSign>(
+                                            behind_sign);
+                                    event.ahead_sign =
+                                        static_cast<
+                                            ZodiacSign>(
+                                            ahead_sign);
+                                    event.behind_aspect =
+                                        *behind_aspect;
+                                    event.ahead_aspect =
+                                        *ahead_aspect;
+                                    expected_containment
+                                        .push_back(event);
+                                }
+                            }
+                        }
+                        const auto actual_containment =
+                            qizheng::western::containments(
+                                *natal);
+                        bool valid_containment =
+                            have_containment_bodies &&
+                            actual_containment &&
+                            actual_containment->size() ==
+                                expected_containment
+                                    .size();
+                        if (valid_containment) {
+                            for (std::size_t index = 0;
+                                 index <
+                                 expected_containment
+                                     .size();
+                                 ++index) {
+                                const auto& actual =
+                                    (*actual_containment)
+                                        [index];
+                                const auto& expected =
+                                    expected_containment
+                                        [index];
+                                if (actual.target !=
+                                        expected.target ||
+                                    actual.encloser !=
+                                        expected.encloser ||
+                                    actual.target_sign !=
+                                        expected.target_sign ||
+                                    actual.behind_sign !=
+                                        expected.behind_sign ||
+                                    actual.ahead_sign !=
+                                        expected.ahead_sign ||
+                                    actual.behind_aspect !=
+                                        expected.behind_aspect ||
+                                    actual.ahead_aspect !=
+                                        expected.ahead_aspect) {
+                                    valid_containment =
+                                        false;
+                                    break;
+                                }
+                            }
+                        }
+                        if (!actual_containment) {
+                            std::fprintf(
+                                stderr,
+                                "western containments: %s\n",
+                                actual_containment
+                                    .error()
+                                    .c_str());
+                        }
+                        if (!valid_containment) {
+                            std::puts(
+                                "western containment "
+                                "mismatch");
+                            ++failures;
+                        }
+                    }
                     if (!dignities) {
                         std::fprintf(
                             stderr,

@@ -2353,6 +2353,42 @@ enclosure_interventions(
     const Chart& chart,
     const EnclosureInterventionOptions& options = {});
 
+/// 一条遏制（containment，perischesis）结果。
+///
+/// `encloser` 以两条整宫相位光线同时落入 `target` 所在星座的前后相邻
+/// 星座：`behind_sign` 为 `target_sign` 的前一个星座，`ahead_sign` 为
+/// 后一个星座；`behind_aspect`/`ahead_aspect` 为照向这两个星座的相位
+/// （`Sextile`/`Square`/`Trine`/`Opposition`，不含合相）。
+struct Containment {
+    Body target = Body::Sun;
+    Body encloser = Body::Mars;
+    ZodiacSign target_sign = ZodiacSign::Aries;
+    ZodiacSign behind_sign = ZodiacSign::Pisces;
+    ZodiacSign ahead_sign = ZodiacSign::Taurus;
+    AspectKind behind_aspect = AspectKind::Trine;
+    AspectKind ahead_aspect = AspectKind::Opposition;
+};
+
+/// 求七古典行星中的遏制（containment，perischesis）。
+///
+/// 按 Porphyry/Antiochus 传统与 Demetra George 转述：一颗行星向另一颗
+/// 行星所在星座的两侧相邻星座各发一条整宫相位光线，即构成遏制。
+/// 包围星的光线只取六合（±2 星座）、刑（±3）、拱（±4）与冲（6），
+/// 不含合相；目标与包围星不能是自身，且须为七古典行星。对每对
+/// （目标，包围星），若目标的前一星座与后一星座都在包围星的整宫光线
+/// 落点上，则报告一条 `Containment`，记录两侧星座与对应相位。
+///
+/// 这是整宫（星座）层面的判定，不使用 `AspectOrbs`、度数容许度、速度
+/// 或入相/出相；不检查第三星是否介入（另见 `enclosure_interventions`），
+/// 不判定其他围攻口径，不评分、不并入偶然尊贵。只读取 `Chart::bodies`
+/// 中七古典行星的归一化黄经；不读取 `Chart::aspects`、速度、宫头、
+/// 角度、地点或地球定向，不调用星历、不修改 `Chart`。结果按 `target`
+/// 再按 `encloser` 的 `Body` 枚举序排列；七古典黄经非有限或缺少七古典
+/// 之一时返回错误。外行星、交点与虚点不参与。见
+/// [ADR-0236](../../docs/adr/0236-western-containment.md)。
+[[nodiscard]] std::expected<std::vector<Containment>, std::string>
+containments(const Chart& chart);
+
 /// 出生前最近一次太阳—月亮合或冲的类型。
 enum class SyzygyKind : std::uint8_t {
     NewMoon,

@@ -14770,6 +14770,237 @@ int main() {
 
     {
         using qizheng::Body;
+        using qizheng::western::AspectKind;
+        using qizheng::western::ZodiacSign;
+        const qizheng::western::ChartRequest
+            containment_request{
+                2451545.0, 2451545.0, 2451545.0,
+                qizheng::GeoLocation{0.0, 0.0}};
+        const auto make_containment_chart =
+            [&](const std::array<double, 7>& longitudes) {
+                qizheng::western::Chart chart{
+                    containment_request,
+                    qizheng::EarthOrientation{},
+                    qizheng::western::Angles{},
+                    qizheng::western::HouseCusps{},
+                    {},
+                    {}};
+                for (std::size_t index = 0;
+                     index < qizheng::western::kBodyCount;
+                     ++index) {
+                    chart.bodies[index].body =
+                        qizheng::western::kBodyOrder[index];
+                    chart.bodies[index].ecliptic
+                        .longitude_deg = 200.0;
+                    chart.bodies[index]
+                        .longitude_speed_deg_per_day = 0.0;
+                }
+                for (std::size_t index = 0;
+                     index < longitudes.size(); ++index) {
+                    chart.bodies[index].ecliptic
+                        .longitude_deg = longitudes[index];
+                }
+                return chart;
+            };
+        const auto matches_containment =
+            [](const auto& result, Body target,
+               Body encloser, ZodiacSign target_sign,
+               ZodiacSign behind_sign,
+               ZodiacSign ahead_sign,
+               AspectKind behind_aspect,
+               AspectKind ahead_aspect) {
+                if (!result) {
+                    return false;
+                }
+                for (const auto& event : *result) {
+                    if (event.target == target &&
+                        event.encloser == encloser) {
+                        return event.target_sign ==
+                                   target_sign &&
+                               event.behind_sign ==
+                                   behind_sign &&
+                               event.ahead_sign ==
+                                   ahead_sign &&
+                               event.behind_aspect ==
+                                   behind_aspect &&
+                               event.ahead_aspect ==
+                                   ahead_aspect;
+                    }
+                }
+                return false;
+            };
+        const auto has_containment_pair =
+            [](const auto& result, Body target,
+               Body encloser) {
+                if (!result) {
+                    return false;
+                }
+                for (const auto& event : *result) {
+                    if (event.target == target &&
+                        event.encloser == encloser) {
+                        return true;
+                    }
+                }
+                return false;
+            };
+        const std::array<double, 7> containment_values =
+            {
+                10.0, 160.0, 80.0, 220.0,
+                10.0, 250.0, 300.0,
+            };
+        const auto containment_chart =
+            make_containment_chart(containment_values);
+        const auto containment_result =
+            qizheng::western::containments(
+                containment_chart);
+        if (!matches_containment(
+                containment_result, Body::Moon,
+                Body::Mars, ZodiacSign::Virgo,
+                ZodiacSign::Leo, ZodiacSign::Libra,
+                AspectKind::Trine,
+                AspectKind::Opposition)) {
+            std::puts(
+                "containment Porphyry example mismatch");
+            ++failures;
+        }
+        const auto make_containment_with =
+            [&](std::size_t index, double longitude) {
+                std::array<double, 7> values =
+                    containment_values;
+                values[index] = longitude;
+                return make_containment_chart(values);
+            };
+        const auto behind_square_chart =
+            make_containment_with(4, 40.0);
+        const auto behind_square_result =
+            qizheng::western::containments(
+                behind_square_chart);
+        if (has_containment_pair(
+                behind_square_result, Body::Moon,
+                Body::Mars)) {
+            std::puts(
+                "containment invalid offset mismatch");
+            ++failures;
+        }
+        const auto same_sign_chart =
+            make_containment_with(4, 150.0);
+        const auto same_sign_result =
+            qizheng::western::containments(
+                same_sign_chart);
+        if (has_containment_pair(
+                same_sign_result, Body::Moon,
+                Body::Mars)) {
+            std::puts(
+                "containment conjunction mismatch");
+            ++failures;
+        }
+        const auto libra_chart =
+            make_containment_with(1, 190.0);
+        const auto libra_result =
+            qizheng::western::containments(
+                libra_chart);
+        if (has_containment_pair(
+                libra_result, Body::Moon,
+                Body::Mars)) {
+            std::puts(
+                "containment side mismatch");
+            ++failures;
+        }
+        if (!containment_result) {
+            std::puts(
+                "containment main result missing");
+            ++failures;
+        } else {
+            bool ordered = true;
+            bool no_self = true;
+            std::size_t last_target = 0;
+            std::size_t last_encloser = 0;
+            bool have_previous = false;
+            for (const auto& event :
+                 *containment_result) {
+                const std::size_t target_index =
+                    static_cast<std::size_t>(
+                        event.target);
+                const std::size_t encloser_index =
+                    static_cast<std::size_t>(
+                        event.encloser);
+                if (event.target == event.encloser) {
+                    no_self = false;
+                }
+                if (have_previous) {
+                    if (target_index < last_target ||
+                        (target_index == last_target &&
+                         encloser_index <
+                             last_encloser)) {
+                        ordered = false;
+                    }
+                }
+                last_target = target_index;
+                last_encloser = encloser_index;
+                have_previous = true;
+            }
+            if (!ordered || !no_self) {
+                std::puts(
+                    "containment ordering or self "
+                    "pair mismatch");
+                ++failures;
+            }
+        }
+        auto isolated_containment =
+            containment_chart;
+        for (std::size_t index = 0; index < 7;
+             ++index) {
+            isolated_containment.bodies[index]
+                .longitude_speed_deg_per_day =
+                std::nan("");
+        }
+        isolated_containment.bodies[0].ecliptic
+            .latitude_deg = std::nan("");
+        isolated_containment.bodies[7].ecliptic
+            .longitude_deg = std::nan("");
+        isolated_containment.bodies[8].ecliptic
+            .longitude_deg = std::nan("");
+        isolated_containment.bodies[9].ecliptic
+            .longitude_deg = std::nan("");
+        isolated_containment.angles.ascendant_deg =
+            std::nan("");
+        isolated_containment.angles.midheaven_deg =
+            std::nan("");
+        isolated_containment.houses
+            .cusp_longitudes_deg
+            .fill(std::nan(""));
+        if (!matches_containment(
+                qizheng::western::containments(
+                    isolated_containment),
+                Body::Moon, Body::Mars,
+                ZodiacSign::Virgo, ZodiacSign::Leo,
+                ZodiacSign::Libra,
+                AspectKind::Trine,
+                AspectKind::Opposition)) {
+            std::puts(
+                "containment isolation mismatch");
+            ++failures;
+        }
+        auto non_finite_containment =
+            containment_chart;
+        non_finite_containment.bodies[1].ecliptic
+            .longitude_deg = std::nan("");
+        failures += expect_error(
+            "containment non-finite longitude",
+            qizheng::western::containments(
+                non_finite_containment));
+        auto missing_containment =
+            containment_chart;
+        missing_containment.bodies[0].body =
+            qizheng::Body::Uranus;
+        failures += expect_error(
+            "containment missing classical body",
+            qizheng::western::containments(
+                missing_containment));
+    }
+
+    {
+        using qizheng::Body;
         using qizheng::western::ChartPoint;
 
         // Lilly 原表为 1-based Dg.；以下列表为 0-based 度序号。

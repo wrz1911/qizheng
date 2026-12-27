@@ -39,8 +39,8 @@
 马盘（Marks chart）领域 API 已实现（ADR-0181）：以一方本命与戴维森
 关系盘再做一次戴维森中点，两方各得一张；尚未接入应用页面。
 古典尊贵、特殊度数、接纳、定位星链、光线传递/收集、夹宫、吉星围合、
-光线围攻、al-Biruni 围合与光线围困、围困干预、尊贵评分/宫神星等古典
-参数已有独立领域 API，尚未接入盘面或 LAP；详见下文各节。
+光线围攻、al-Biruni 围合与光线围困、围困干预、遏制、尊贵评分/宫神星
+等古典参数已有独立领域 API，尚未接入盘面或 LAP；详见下文各节。
 固定恒星目录、视位置、黄经相位（盘点与恒星之间）、合相接触与每日升落/中天领域 API 已实现（ADR-0192、ADR-0206、ADR-0207、ADR-0208，位于
 `qizheng_ephemeris`，60 颗 BSC5 子集），尚未接入盘面、恒星环或 LAP。
 龙首盘（draconic）与泛音盘（harmonic）领域构建已实现（ADR-0194），
@@ -1253,6 +1253,29 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
 - 非有限黄经、缺七古典、非法 `pair` 或非法 `orb_deg` 返回错误；
   不包含其他相位、其他救应/解除变体或盘面/LAP。见
   [ADR-0235](adr/0235-western-enclosure-interventions.md)。
+
+### 遏制（Containment）
+
+`western::containments(chart)` 按 Porphyry/Antiochus 传统求整宫（星座）
+层面的遏制（containment，perischesis）：
+
+- 单颗包围星向目标所在星座的两侧相邻星座各发一条主要相位光线：
+  包围星的光线落点为其所在星座加 ±2（六合）、±3（刑）、±4（拱）与
+  6（冲）个星座，共 7 条，不含合相与梅花/半六合；
+- 目标与包围星均取七古典行星，排除自身；目标星座 `T` 的前一星座
+  `(T−1) mod 12` 与后一星座 `(T+1) mod 12` 都在包围星的光线落点上时
+  报告一条 `Containment`；
+- `Containment` 保存 `target`、`encloser`、`target_sign`、
+  `behind_sign`/`ahead_sign` 与 `behind_aspect`/`ahead_aspect`
+  （`Sextile`/`Square`/`Trine`/`Opposition`）；结果按 `target` 再按
+  `encloser` 的 `Body` 枚举序排列；无自对；
+- 不使用 `AspectOrbs`、度数容许度、速度、入相/出相或 `Chart::aspects`；
+  不检查第三星干预（另见 `enclosure_interventions`），不判定其他围攻
+  口径，不评分；只读取七古典黄经，不读取宫头/角度/地点或地球定向，
+  不调用星历、不修改 `Chart`；
+- 非有限黄经或缺七古典返回错误；不包含逐度容许度版本、合相光线、
+  第三星干预判定或盘面/LAP。见
+  [ADR-0236](adr/0236-western-containment.md)。
 
 ### 特殊度数（Special Degrees）
 
@@ -3250,6 +3273,12 @@ const qizheng::western::Chart marks_a =
     隔离；非有限黄经、缺古典行星、非法 `pair`、负/非有限/90° 容差错误；
   - 真实 DE440s 以七古典黄经独立重算凶星与吉星两对，逐字段比较
     `target`/`intervenor`/`aspect`/落点/有向偏移/绝对偏差。
+- 遏制（ADR-0236）：
+  - 桩盘核对 Porphyry 例（Moon 处女、Mars 白羊 → target=Virgo、
+    behind=Leo/拱、ahead=Libra/冲）；Mars 改金牛、同星座合相、Moon 改
+    天秤均不报告 `(Moon, Mars)`；排序与无自对、速度/黄纬/角度/宫头/
+    外行星非有限隔离；非有限黄经与缺古典行星错误；
+  - 真实 DE440s 以七古典黄经独立重算整宫遏制，逐字段比较。
 - 特殊度数（ADR-0190）：
   - 桩测试遍历 12 星座 × 30 个星座内度数，在 0°00'、中点与 59'59.4"
     三处分界核对三类标记、星座、0-based 度序号与归一化黄经；覆盖巨蟹
@@ -3679,6 +3708,10 @@ const qizheng::western::Chart marks_a =
   相位落入目标两侧 `orb_deg`（默认 7°）区间的光线落点；不判定围困
   本身、不限定干预星为吉星、不评分；只读取七古典黄经；尚未接入盘面
   或 LAP；不包含身体距离、其他相位、其他救应/解除变体或解释文本；
+- 遏制已有独立领域 API（ADR-0236）：按 Porphyry/Antiochus 传统的整宫
+  层面遏制，单颗包围星向目标星座前后相邻星座各发一条六合/刑/拱/冲
+  光线；不检查干预、不评分；只读取七古典黄经；尚未接入盘面或 LAP；
+  不包含逐度容许度、合相光线、第三星干预判定或解释文本；
 - 尊贵评分与宫神星已有独立领域 API（ADR-0167）：Lilly 评分、出生前
   朔望搜索与太阳/月亮/上升/福点/朔望五处宫神星；任意黄经、中天与
   十二宫宫头的宫神星另有独立 API（ADR-0226：`almuten_of_degree`、
@@ -3976,6 +4009,11 @@ const qizheng::western::Chart marks_a =
   对 Demetra George《Ancient Astrology in Theory and Practice》第 49
   章的介绍；7° 为项目入口默认值，不是所有传统统一常数；不复制其代码、
   数据表、字符串表或资源。
+- 遏制的“单星向目标两侧发两条光线”与月亮处女、火星白羊的 Porphyry
+  例子参考 [古典占星技法｜光线围攻](https://sectastrology.com/enclosure/)
+  对 Demetra George《Ancient Astrology in Theory and Practice》第 49 章
+  的介绍；本仓库按公开描述自行实现整宫星座判断，不复制其代码、数据表、
+  字符串表或资源；不实现逐度容许度版本与合相光线等分支。
 - 映点、对映点的至点轴镜像定义及其与赤纬平行的区别参考
   [The Classical Basis of Antiscia and Contra-antiscia](https://www.skyscript.co.uk/antiscia.html)；
   赤纬平行/反平行的概念与常用容许度说明参考

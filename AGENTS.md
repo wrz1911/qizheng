@@ -1130,6 +1130,20 @@ ctest --test-dir build-app --output-on-failure
   围攻、盘种、界面或 LAP；非有限黄经、缺七古典、非法 `pair`/`orb_deg`
   返回错误；桩与真实 DE440s 测试；见
   [ADR-0235](docs/adr/0235-western-enclosure-interventions.md)；
+- 已实现西洋遏制（containment，perischesis）：新增 `Containment` 与
+  `containments(chart)`；按 Porphyry/Antiochus 传统与 Demetra George
+  转述，实现整宫（星座）层面的单星两侧包围：包围星的光线落点为其所在
+  星座加 ±2（六合）、±3（刑）、±4（拱）与 6（冲）个星座（共 7 条，
+  不含合相）；目标星座的前一星座与后一星座都落在这些落点上时报告一条，
+  记录 `target`/`encloser`/`target_sign`/`behind_sign`/`ahead_sign`/
+  `behind_aspect`/`ahead_aspect`；目标与包围星均取七古典行星并排除
+  自身；不使用 `AspectOrbs`/度数/速度/入相出相或 `Chart::aspects`；
+  不检查第三星干预（另见 `enclosure_interventions`）、不判定其他围攻
+  口径、不评分、不并入偶然尊贵；只读取七古典黄经，不读取宫头/角度/
+  地点或地球定向，不调用星历、不修改 `Chart`、既有五种围攻/干预、
+  盘种、界面或 LAP；结果按 `target` 再按 `encloser` 的 `Body` 枚举序；
+  非有限黄经或缺少七古典返回错误；桩与真实 DE440s 测试；见
+  [ADR-0236](docs/adr/0236-western-containment.md)；
 - 已实现西洋固定恒星目录与视位置/合相接触（ADR-0192，位于
   `qizheng_ephemeris`）：新增 `include/qizheng/western_stars.hpp`、
   `FixedStar`（60 颗 BSC5 子集）、`FixedStarDefinition`、
@@ -1476,7 +1490,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围与 Lilly 容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、围困干预、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（领域层）
+  古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围与 Lilly 容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、围困干预、遏制、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1669,6 +1683,11 @@ ctest --test-dir build-app --output-on-failure
   干预星为吉星、不评分；只读取七古典黄经，不读取速度/相位表/宫头/
   角度/地点；尚未接入盘面或 LAP；不包含身体距离、其他相位、其他
   救应/解除变体或解释文本；
+- 西洋遏制已有独立领域 API（ADR-0236）：按 Porphyry/Antiochus 传统
+  求整宫层面的遏制（单颗包围星向目标星座两侧各发一条六合/刑/拱/冲
+  光线）；不限定吉凶、不检查第三星干预、不评分；只读取七古典黄经，
+  不读取度数容许度/速度/相位表/宫头/角度/地点；尚未接入盘面或 LAP；
+  不包含逐度容许度、合相光线或其他围攻口径；
 - 西洋映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接
   接触、赤纬位置、平行/反平行；尚未接入 `Chart`、相位、盘面或 LAP；
   不包含宫头映点、对反射点的其他相位、特殊度或恒星赤纬等；
@@ -1750,6 +1769,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋遏制（containment，perischesis）（2026-12-27，已实现）**：
+  ADR-0187/0191/0230/0233/0234/0235 已有五种围攻与围困干预，但
+  “单颗行星向目标两侧发两条光线”的遏制尚未实现。公开的 Demetra
+  George《Ancient Astrology in Theory and Practice》第 49 章中文介绍
+  （[古典占星技法｜光线围攻](https://sectastrology.com/enclosure/)）
+  与 Porphyry 例子（月亮处女、火星白羊向狮子发三分、向天秤发对冲）
+  说明遏制通过整宫/星座相位实现，每个行星发出 7 条光线。新增
+  `Containment` 与 `containments(chart)`：包围星光线落点为其星座
+  ±2/±3/±4/6 个星座（六合/刑/拱/冲，不含合相）；目标星座前后相邻
+  星座都落在落点上即报告，记录两侧星座与相位；只读取七古典黄经，
+  不使用度数容许度/速度/相位表，不检查第三星干预，不评分；不修改
+  `Chart`、既有五种围攻/干预、盘种、界面或 LAP。桩与真实 DE440s 测试。
+  三套构建零警告、CTest（18/18、19/19、19/19）与应用 LAP 启动/输入面板
+  冒烟通过；此前 29 条临时 LAP 脚本在重启后已被清理，本轮未逐条重跑；
+  本轮未修改应用界面；本地 Markdown 链接无缺失，应用界面与截图未改动。
 - **西洋围困干预（enclosure intervention）（2026-12-27，已实现）**：
   ADR-0187/0191/0230/0233/0234 已有五种围攻判定，但“第三颗星的光线
   打破围困”的 Porphyry 传统干预尚未实现。公开的 Porphyry/Antiochus
@@ -6141,4 +6175,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0233](docs/adr/0233-western-al-biruni-besiegement.md)
 - [ADR-0234](docs/adr/0234-western-al-biruni-ray-besiegement.md)
 - [ADR-0235](docs/adr/0235-western-enclosure-interventions.md)
+- [ADR-0236](docs/adr/0236-western-containment.md)
 - [NOTICE.md](NOTICE.md)
