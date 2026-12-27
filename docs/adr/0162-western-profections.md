@@ -9,7 +9,8 @@
 - 后续扩展：[ADR-0168](0168-western-profections-daily.md) 增加每月份
   十二等分的日度层；[ADR-0198](0198-western-medieval-profections.md)
   增加中世纪连续度数小限（独立函数；每年 30° 连续推进，不改变本 ADR
-  的整宫年/月/日行为）；年度与月度语义不变
+  的整宫年/月/日行为）；[ADR-0205](0205-western-profections-thirteen-divisions.md)
+  增加可选十三等分月/日（默认十二等分不变）；年度与月度语义不变
 - 范围：`include/qizheng/western.hpp`、`src/western.cpp`、
   `tests/western_test.cpp`、`tests/chart_jpl_test.cpp`、
   `docs/WESTERN.md`、`docs/THIRD-PARTY-GAP.md`、`README.md`、

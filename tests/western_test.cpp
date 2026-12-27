@@ -2168,6 +2168,291 @@ int main() {
             ++failures;
         }
 
+        constexpr double kMonth13Length =
+            kProfectionYearDays / 13.0;
+        constexpr double kDay13Length =
+            kProfectionYearDays / 169.0;
+        const auto default_division =
+            qizheng::western::profection_at(
+                profection_chart, natal);
+        if (!default_division ||
+            default_division->division !=
+                qizheng::western::ProfectionDivision::
+                    TwelveEqual) {
+            std::puts(
+                "profection default division mismatch");
+            ++failures;
+        }
+        qizheng::western::ProfectionOptions thirteen;
+        thirteen.division =
+            qizheng::western::ProfectionDivision::
+                ThirteenEqual;
+        const auto thirteen_birth =
+            qizheng::western::profection_at(
+                profection_chart, natal, thirteen);
+        if (!thirteen_birth ||
+            thirteen_birth->division !=
+                qizheng::western::ProfectionDivision::
+                    ThirteenEqual ||
+            thirteen_birth->completed_years != 0 ||
+            thirteen_birth->month_index != 0 ||
+            thirteen_birth->day_index != 0 ||
+            thirteen_birth->year.sign !=
+                kYearSigns[0] ||
+            thirteen_birth->month.sign !=
+                kMonthSigns[0] ||
+            thirteen_birth->day.sign !=
+                thirteen_birth->month.sign ||
+            thirteen_birth->day.ruler !=
+                thirteen_birth->month.ruler ||
+            thirteen_birth->day.house != 1 ||
+            !near_abs(
+                thirteen_birth->month.end_jd_tdb,
+                natal + kMonth13Length, 1e-9) ||
+            !near_abs(
+                thirteen_birth->day.end_jd_tdb,
+                natal + kDay13Length, 1e-9)) {
+            std::puts(
+                "profection thirteen birth mismatch");
+            ++failures;
+        }
+
+        for (std::size_t month = 0; month < 13; ++month) {
+            const double target =
+                natal +
+                static_cast<double>(month) *
+                    kMonth13Length;
+            const auto result =
+                qizheng::western::profection_at(
+                    profection_chart, target, thirteen);
+            const std::size_t sign_index = month % 12;
+            if (!result ||
+                result->division !=
+                    qizheng::western::ProfectionDivision::
+                        ThirteenEqual ||
+                result->completed_years != 0 ||
+                result->month_index !=
+                    static_cast<std::uint8_t>(month) ||
+                result->month.sign !=
+                    kMonthSigns[sign_index] ||
+                result->month.ruler !=
+                    kMonthRulers[sign_index] ||
+                result->month.house !=
+                    static_cast<std::uint8_t>(
+                        sign_index + 1) ||
+                result->day_index != 0 ||
+                result->day.sign !=
+                    result->month.sign ||
+                result->day.house !=
+                    result->month.house ||
+                !near_abs(
+                    result->month.start_jd_tdb,
+                    natal +
+                        static_cast<double>(month) *
+                            kMonth13Length,
+                    1e-9) ||
+                !near_abs(
+                    result->month.end_jd_tdb,
+                    month == 12
+                        ? natal + kProfectionYearDays
+                        : natal +
+                              static_cast<double>(month + 1) *
+                                  kMonth13Length,
+                    1e-9) ||
+                !near_abs(
+                    result->day.end_jd_tdb,
+                    result->month.start_jd_tdb +
+                        kDay13Length,
+                    1e-9)) {
+                std::fprintf(
+                    stderr,
+                    "profection thirteen month %zu mismatch\n",
+                    month);
+                ++failures;
+            }
+        }
+
+        for (std::size_t day = 0; day < 13; ++day) {
+            const double target =
+                natal +
+                static_cast<double>(day) *
+                    kDay13Length;
+            const auto result =
+                qizheng::western::profection_at(
+                    profection_chart, target, thirteen);
+            const std::size_t sign_index = day % 12;
+            if (!result ||
+                result->completed_years != 0 ||
+                result->month_index != 0 ||
+                result->day_index !=
+                    static_cast<std::uint8_t>(day) ||
+                result->day.sign !=
+                    kMonthSigns[sign_index] ||
+                result->day.ruler !=
+                    kMonthRulers[sign_index] ||
+                result->day.house !=
+                    static_cast<std::uint8_t>(
+                        sign_index + 1) ||
+                !near_abs(
+                    result->day.start_jd_tdb,
+                    natal +
+                        static_cast<double>(day) *
+                            kDay13Length,
+                    1e-9) ||
+                !near_abs(
+                    result->day.end_jd_tdb,
+                    day == 12
+                        ? natal + kMonth13Length
+                        : natal +
+                              static_cast<double>(day + 1) *
+                                  kDay13Length,
+                    1e-9)) {
+                std::fprintf(
+                    stderr,
+                    "profection thirteen day %zu mismatch\n",
+                    day);
+                ++failures;
+            }
+        }
+
+        const double month13_boundary =
+            natal + kMonth13Length;
+        const auto before_month13_boundary =
+            qizheng::western::profection_at(
+                profection_chart,
+                std::nextafter(month13_boundary, 0.0),
+                thirteen);
+        if (!before_month13_boundary ||
+            before_month13_boundary->month_index != 0 ||
+            before_month13_boundary->day_index != 12 ||
+            before_month13_boundary->day.sign !=
+                kMonthSigns[0] ||
+            before_month13_boundary->day.house != 1) {
+            std::puts(
+                "profection thirteen before month boundary mismatch");
+            ++failures;
+        }
+        const auto at_month13_boundary =
+            qizheng::western::profection_at(
+                profection_chart, month13_boundary,
+                thirteen);
+        if (!at_month13_boundary ||
+            at_month13_boundary->month_index != 1 ||
+            at_month13_boundary->month.sign !=
+                kMonthSigns[1] ||
+            at_month13_boundary->month.house != 2 ||
+            at_month13_boundary->day_index != 0 ||
+            at_month13_boundary->day.sign !=
+                at_month13_boundary->month.sign ||
+            at_month13_boundary->day.house != 2) {
+            std::puts(
+                "profection thirteen month boundary mismatch");
+            ++failures;
+        }
+
+        const double year13_boundary =
+            natal + kProfectionYearDays;
+        const auto before_year13_boundary =
+            qizheng::western::profection_at(
+                profection_chart,
+                std::nextafter(year13_boundary, 0.0),
+                thirteen);
+        if (!before_year13_boundary ||
+            before_year13_boundary->completed_years != 0 ||
+            before_year13_boundary->month_index != 12 ||
+            before_year13_boundary->month.sign !=
+                kMonthSigns[0] ||
+            before_year13_boundary->month.house != 1 ||
+            before_year13_boundary->day_index != 12 ||
+            before_year13_boundary->day.sign !=
+                kMonthSigns[0] ||
+            before_year13_boundary->day.house != 1) {
+            std::puts(
+                "profection thirteen before year boundary mismatch");
+            ++failures;
+        }
+        const auto at_year13_boundary =
+            qizheng::western::profection_at(
+                profection_chart, year13_boundary,
+                thirteen);
+        if (!at_year13_boundary ||
+            at_year13_boundary->completed_years != 1 ||
+            at_year13_boundary->month_index != 0 ||
+            at_year13_boundary->year.sign !=
+                kYearSigns[1] ||
+            at_year13_boundary->month.sign !=
+                kYearSigns[1] ||
+            at_year13_boundary->month.house != 2 ||
+            at_year13_boundary->day_index != 0 ||
+            at_year13_boundary->day.sign !=
+                at_year13_boundary->month.sign ||
+            at_year13_boundary->day.house != 2) {
+            std::puts(
+                "profection thirteen year boundary mismatch");
+            ++failures;
+        }
+
+        qizheng::western::ProfectionOptions
+            thirteen_converse;
+        thirteen_converse.division =
+            qizheng::western::ProfectionDivision::
+                ThirteenEqual;
+        thirteen_converse.direction =
+            ProfectionDirection::Converse;
+        const auto converse_thirteen_month =
+            qizheng::western::profection_at(
+                profection_chart, month13_boundary,
+                thirteen_converse);
+        const auto converse_thirteen_day =
+            qizheng::western::profection_at(
+                profection_chart,
+                natal + kDay13Length,
+                thirteen_converse);
+        if (!converse_thirteen_month ||
+            converse_thirteen_month->month_index != 1 ||
+            converse_thirteen_month->month.sign !=
+                kMonthSigns[11] ||
+            converse_thirteen_month->month.house != 2 ||
+            converse_thirteen_month->day_index != 0 ||
+            converse_thirteen_month->day.sign !=
+                converse_thirteen_month->month.sign ||
+            !converse_thirteen_day ||
+            converse_thirteen_day->day_index != 1 ||
+            converse_thirteen_day->day.sign !=
+                kMonthSigns[11] ||
+            converse_thirteen_day->day.house != 2) {
+            std::puts(
+                "profection thirteen converse mismatch");
+            ++failures;
+        }
+
+        qizheng::western::ProfectionOptions
+            thirteen_custom_year;
+        thirteen_custom_year.division =
+            qizheng::western::ProfectionDivision::
+                ThirteenEqual;
+        thirteen_custom_year.year_days = 390.0;
+        const auto custom_thirteen =
+            qizheng::western::profection_at(
+                profection_chart, natal + 390.0,
+                thirteen_custom_year);
+        if (!custom_thirteen ||
+            custom_thirteen->completed_years != 1 ||
+            custom_thirteen->month_index != 0 ||
+            custom_thirteen->month.sign !=
+                kYearSigns[1] ||
+            custom_thirteen->day_index != 0 ||
+            !near_abs(
+                custom_thirteen->year_days,
+                390.0, 0.0) ||
+            !near_abs(
+                custom_thirteen->year.start_jd_tdb,
+                natal + 390.0, 1e-9)) {
+            std::puts(
+                "profection thirteen custom year mismatch");
+            ++failures;
+        }
+
         failures += expect_error(
             "profection before birth",
             qizheng::western::profection_at(
@@ -2209,6 +2494,16 @@ int main() {
             qizheng::western::profection_at(
                 profection_chart, natal,
                 bad_profection_direction));
+        qizheng::western::ProfectionOptions
+            bad_profection_division;
+        bad_profection_division.division =
+            static_cast<qizheng::western::ProfectionDivision>(
+                99);
+        failures += expect_error(
+            "profection invalid division",
+            qizheng::western::profection_at(
+                profection_chart, natal,
+                bad_profection_division));
         qizheng::western::ProfectionOptions
             non_finite_profection_origin;
         non_finite_profection_origin

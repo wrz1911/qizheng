@@ -1920,6 +1920,163 @@ int main() {
                                 "western profection first day mismatch");
                             ++failures;
                         }
+                        const double kMonth13 =
+                            year_days / 13.0;
+                        const double kDay13 =
+                            year_days / 169.0;
+                        qizheng::western::ProfectionOptions
+                            thirteen;
+                        thirteen.division =
+                            qizheng::western::ProfectionDivision::
+                                ThirteenEqual;
+                        const auto thirteen_birth =
+                            qizheng::western::profection_at(
+                                *natal, natal_jd, thirteen);
+                        if (!thirteen_birth ||
+                            !ascendant_zodiac ||
+                            thirteen_birth->division !=
+                                qizheng::western::ProfectionDivision::
+                                    ThirteenEqual ||
+                            thirteen_birth->month_index != 0 ||
+                            thirteen_birth->day_index != 0 ||
+                            thirteen_birth->day.sign !=
+                                thirteen_birth->month.sign ||
+                            !near(
+                                thirteen_birth->month
+                                    .end_jd_tdb,
+                                natal_jd + kMonth13,
+                                1e-9) ||
+                            !near(
+                                thirteen_birth->day
+                                    .end_jd_tdb,
+                                natal_jd + kDay13,
+                                1e-9)) {
+                            std::puts(
+                                "western profection thirteen birth mismatch");
+                            ++failures;
+                        }
+                        const auto thirteen_first_day =
+                            qizheng::western::profection_at(
+                                *natal,
+                                natal_jd + kDay13,
+                                thirteen);
+                        if (!thirteen_first_day ||
+                            !ascendant_zodiac ||
+                            thirteen_first_day->month_index !=
+                                0 ||
+                            thirteen_first_day->day_index !=
+                                1 ||
+                            thirteen_first_day->day.sign !=
+                                static_cast<
+                                    qizheng::western::ZodiacSign>(
+                                    (static_cast<std::size_t>(
+                                         ascendant_zodiac->sign) +
+                                     1) %
+                                    12) ||
+                            thirteen_first_day->day.house !=
+                                2) {
+                            std::puts(
+                                "western profection thirteen first day mismatch");
+                            ++failures;
+                        }
+                        const auto thirteen_last_month =
+                            qizheng::western::profection_at(
+                                *natal,
+                                natal_jd + 12.0 * kMonth13,
+                                thirteen);
+                        if (!thirteen_last_month ||
+                            !ascendant_zodiac ||
+                            thirteen_last_month->month_index !=
+                                12 ||
+                            thirteen_last_month->year.sign !=
+                                ascendant_zodiac->sign ||
+                            thirteen_last_month->month.sign !=
+                                ascendant_zodiac->sign ||
+                            thirteen_last_month->month.house !=
+                                1 ||
+                            thirteen_last_month->day_index !=
+                                0 ||
+                            thirteen_last_month->day.sign !=
+                                thirteen_last_month->month
+                                    .sign ||
+                            !near(
+                                thirteen_last_month->month
+                                    .end_jd_tdb,
+                                natal_jd + year_days,
+                                1e-9)) {
+                            std::puts(
+                                "western profection thirteen last month mismatch");
+                            ++failures;
+                        }
+                        const auto thirteen_next_year =
+                            qizheng::western::profection_at(
+                                *natal,
+                                natal_jd + year_days,
+                                thirteen);
+                        if (!thirteen_next_year ||
+                            !ascendant_zodiac ||
+                            thirteen_next_year
+                                    ->completed_years !=
+                                1 ||
+                            thirteen_next_year->month_index !=
+                                0 ||
+                            thirteen_next_year->year.sign !=
+                                static_cast<
+                                    qizheng::western::ZodiacSign>(
+                                    (static_cast<std::size_t>(
+                                         ascendant_zodiac->sign) +
+                                     1) %
+                                    12) ||
+                            thirteen_next_year->day_index !=
+                                0 ||
+                            thirteen_next_year->day.sign !=
+                                thirteen_next_year->month
+                                    .sign ||
+                            thirteen_next_year->month.house !=
+                                2) {
+                            std::puts(
+                                "western profection thirteen year boundary mismatch");
+                            ++failures;
+                        }
+                        qizheng::western::ProfectionOptions
+                            thirteen_converse;
+                        thirteen_converse.division =
+                            qizheng::western::ProfectionDivision::
+                                ThirteenEqual;
+                        thirteen_converse.direction =
+                            qizheng::western::ProfectionDirection::
+                                Converse;
+                        const auto thirteen_converse_month =
+                            qizheng::western::profection_at(
+                                *natal,
+                                natal_jd + kMonth13,
+                                thirteen_converse);
+                        if (!thirteen_converse_month ||
+                            !ascendant_zodiac ||
+                            thirteen_converse_month
+                                    ->month_index !=
+                                1 ||
+                            thirteen_converse_month->month
+                                    .sign !=
+                                static_cast<
+                                    qizheng::western::ZodiacSign>(
+                                    (static_cast<std::size_t>(
+                                         ascendant_zodiac->sign) +
+                                     11) %
+                                    12) ||
+                            thirteen_converse_month->month
+                                    .house !=
+                                2 ||
+                            thirteen_converse_month->day_index !=
+                                0 ||
+                            thirteen_converse_month->day
+                                    .sign !=
+                                thirteen_converse_month->month
+                                    .sign) {
+                            std::puts(
+                                "western profection thirteen converse mismatch");
+                            ++failures;
+                        }
                         if (qizheng::western::profection_at(
                                 *natal, natal_jd - 1.0)) {
                             std::puts(

@@ -588,6 +588,15 @@ ctest --test-dir build-app --output-on-failure
   `Chart`、相位、盘种、界面、LAP 或截图；见
   [ADR-0162](docs/adr/0162-western-profections.md) 与
   [ADR-0168](docs/adr/0168-western-profections-daily.md)；
+- 已实现西洋小限十三等分月/日：新增 `ProfectionDivision`
+  （`TwelveEqual`/`ThirteenEqual`），在 `ProfectionOptions` 与
+  `ProfectionResult` 中记录 `division`；扩展 `profection_at`，十三等分
+  口径下每年十三等分月、每月十三等分日，第十三月/日重复年/月主星座，
+  整宫序号回到 1；默认仍为十二等分，旧结果不变；只使用固定回归年、
+  整宫计数与七古典守护星；不调用星历，不修改 `Chart`、相位、盘种、界面
+  或 LAP；不包含时度、一日一宫等其他历史日度法、太阳返照年界/月界、
+  固定 28 天月或其他月制；桩与真实 DE440s 测试；见
+  [ADR-0205](docs/adr/0205-western-profections-thirteen-divisions.md)；
 - 已实现西洋黄道释放（Zodiacal Releasing）基础领域：新增
   `ZodiacalReleasingOptions`、`ZodiacalReleasingPeriod`、
   `ZodiacalReleasingSet` 与 `zodiacal_releasing`；实现显式起运时间/
@@ -1094,7 +1103,7 @@ ctest --test-dir build-app --output-on-failure
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星环/页面、小行星、ACG 城市/地图/页面与主限其他形式；宫制、相位/容许度、
-  交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度/日度、
+  交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度/日度（十二/十三等分）、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
@@ -1140,11 +1149,11 @@ ctest --test-dir build-app --output-on-failure
 - 西洋法达已有独立领域 API（ADR-0161）：七曜主周期、七等分子周期、
   昼/夜序、节点位置、是否含节点与 1/2 轮重复；尚未接入应用盘面或
   LAP，节点主周期不细分，现代 AB 比例法等尚未实现；
-- 西洋小限已有独立领域 API（ADR-0162、ADR-0168）：年度/月度/每月份
-  十二等分日度、可选起点、顺/逆方向；尚未接入应用盘面或 LAP，时度、
-  其他日度法、太阳返照年界/月界与其他月度口径未实现；中世纪连续度数
-  小限另见 ADR-0198，但精确推进相位搜索、整盘旋转点列表与其他起点体系
-  未实现；
+- 西洋小限已有独立领域 API（ADR-0162、ADR-0168、ADR-0205）：年度/
+  月度/每月份十二或十三等分日度、可选起点、顺/逆方向；尚未接入应用
+  盘面或 LAP，时度、一日一宫等其他历史日度法、太阳返照年界/月界、
+  固定 28 天月与其他月度口径未实现；中世纪连续度数小限另见 ADR-0198，
+  但精确推进相位搜索、整盘旋转点列表与其他起点体系未实现；
 - 西洋黄道释放已有独立领域 API（ADR-0169、ADR-0178、ADR-0179、
   ADR-0180、ADR-0188）：显式起运时间/黄经的 L1..L4、逐层 LB 与末段
   截断、福点/精神点自动起运与精神点同宫前移、福点锚点的峰值/角宫及
@@ -1316,6 +1325,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋小限十三等分月/日（Profections: Thirteen Divisions）（2026-12-27，已实现）**：
+  缺口第 12 域已有默认十二等分年/月/日与中世纪连续度数小限，缺其他
+  日度法。公开资料记录每年十三等分月、每月十三等分日的历史口径，
+  第十三月重复年主星座、第十三日重复月主星座；Regiomontanus 与 Lilly
+  的公开页分别记载日度月内十三等分与月小限十三等分，公开的
+  [Hellenistic timing techniques](https://raw.githubusercontent.com/zodiacs-org/engine/main/docs/timing-hellenistic.md)
+  也整理了十三月制并指出日度/时度仍未被其覆盖。本轮新增
+  `ProfectionDivision`、`ProfectionOptions::division` 与
+  `ProfectionResult::division`，扩展 `profection_at` 支持每年/每月
+  十三等分；默认十二等分与旧结果不变。未实现时度、一日一宫等其他历史
+  日度法、太阳返照年界/月界、固定 28 天月或其他月制；不修改既有
+  十二等分、`Chart`、盘种、界面或 LAP。桩与真实 DE440s 测试覆盖默认
+  口径不变、十三等分月/日的重复与边界、顺/逆行、自定义年长与非法枚举。
+  三套构建零警告、CTest（18/18、19/19、19/19）与全部 29 条 LAP 通过；
+  本地 Markdown 链接无缺失，应用界面与截图未改动。
 - **西洋 T II/minor 推运相位范围搜索（2026-12-27，已实现）**：
   缺口第 5 域已有 T I/T II 时间键、T I 相位搜索与次限/三限/T II 推运盘，
   缺 T II/minor 相位范围搜索。公开资料把 T II 与 quaternary/minor 常作为
@@ -5215,4 +5239,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0202](docs/adr/0202-western-primary-direction-arcs.md)
 - [ADR-0203](docs/adr/0203-western-tertiary-ii-minor-progressions.md)
 - [ADR-0204](docs/adr/0204-western-tertiary-ii-progression-range-search.md)
+- [ADR-0205](docs/adr/0205-western-profections-thirteen-divisions.md)
 - [NOTICE.md](NOTICE.md)

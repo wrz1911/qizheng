@@ -816,6 +816,17 @@ enum class ProfectionDirection : std::uint8_t {
     Converse,
 };
 
+/// 小限月与日的等分口径。
+///
+/// `TwelveEqual` 为既有默认：每年十二等分月、每月十二等分日；
+/// `ThirteenEqual` 为十三等分口径：每年十三等分月、每月十三等分日，
+/// 第十三个月重复年主星座，第十三个日度段重复月主星座。两者都使用本仓库
+/// 的固定回归年等分模型，不使用太阳返照或固定 28 天月。
+enum class ProfectionDivision : std::uint8_t {
+    TwelveEqual,
+    ThirteenEqual,
+};
+
 /// 小限选项。
 struct ProfectionOptions {
     /// 一个回归年的 TDB 天数，须为正有限值；默认为 365.2422。
@@ -824,6 +835,8 @@ struct ProfectionOptions {
     std::optional<double> origin_longitude_deg;
     /// 从起点向前或向后计数。
     ProfectionDirection direction = ProfectionDirection::Direct;
+    /// 月与日的等分口径；默认十二等分，保持既有行为。
+    ProfectionDivision division = ProfectionDivision::TwelveEqual;
 };
 
 /// 一个年或月的小限结果；`house` 是自起点沿计数方向数的 1..12。
@@ -846,14 +859,17 @@ struct ProfectionResult {
     ZodiacPosition origin_zodiac{};
     ProfectionDirection direction =
         ProfectionDirection::Direct;
-    /// 目标所在的小限月份，0..11。
+    /// 目标所在的小限月份；十二等分为 0..11，十三等分为 0..12。
     std::uint8_t month_index = 0;
     ProfectionPeriod year{};
     ProfectionPeriod month{};
-    /// 月内日度小限的序号，0..11。
+    /// 月内日度小限的序号；十二等分为 0..11，十三等分为 0..12。
     std::uint8_t day_index = 0;
-    /// 月内日度小限；每月份再等分为十二份。
+    /// 月内日度小限；十二等分口径为十二份，十三等分口径为十三份。
     ProfectionPeriod day{};
+    /// 本次结果采用的月/日等分口径。
+    ProfectionDivision division =
+        ProfectionDivision::TwelveEqual;
 };
 
 /// 求目标 TDB 时刻的年度、月度与日度小限。
@@ -865,21 +881,24 @@ struct ProfectionResult {
 /// 上升点，也可用 `origin_longitude_deg` 显式给出任意黄经；仅取起点所在
 /// 星座，按整宫制从该星座起数。
 ///
-/// 一年等分为 12 个月，目标所在月份 `month_index = 0..11`；月份从当年
-/// 小限星座起，每月前进一宫。每个月再等分为 12 个日度小限，
-/// `day_index = 0..11`，每份长度为 `year_days / 144`；日度从该月小限
-/// 星座起再每份前进一宫。`direction` 为 `Direct` 时按星座顺行计数，
-/// `Converse` 时按逆行计数；`house` 始终是从起点沿所选方向数的序号。
-/// 年主／月主／日主是所得星座的传统守护星：白羊/天蝎火星，金牛/天秤
-/// 金星，双子/处女水星，巨蟹月亮，狮子太阳，射手/双鱼木星，
-/// 摩羯/水瓶土星。
+/// 一年等分为 12 或 13 个月（由 `division` 决定），目标所在月份
+/// `month_index` 相应为 0..11 或 0..12；月份从当年小限星座起，每月前进
+/// 一宫，十三等分口径的第十三个月重复当年小限星座。每个月再等分为
+/// 12 或 13 个日度小限，`day_index` 相应为 0..11 或 0..12，每份长度为
+/// `year_days / (月数 × 日数)`；日度从该月小限星座起再每份前进一宫，
+/// 十三等分口径的第十三个日度段重复当月小限星座。`direction` 为
+/// `Direct` 时按星座顺行计数，`Converse` 时按逆行计数；`house` 始终是
+/// 从起点沿所选方向数的 1..12。年主／月主／日主是所得星座的传统守护星：
+/// 白羊/天蝎火星，金牛/天秤金星，双子/处女水星，巨蟹月亮，狮子太阳，
+/// 射手/双鱼木星，摩羯/水瓶土星。
 ///
 /// 只读取本命 TDB 与起点黄经（默认本命上升点）；不调用星历、不修改
 /// `Chart`。选项非法、时间非有限、目标早于本命、起点非法、年龄过大
 /// 或缺少有限上升点时返回错误。月度与日度均采用固定年长的等分模型，
-/// 不使用太阳返照时刻或太阳逐宫月份；时度、其他日度法、太阳返照年界
-/// 与中世纪小限不在本函数范围；连续度数小限由
-/// `medieval_profection_at` 提供。
+/// 不使用太阳返照时刻、固定 28 天月或太阳逐宫月份；十三等分口径是本仓库
+/// 对公开十三等分传统的固定年长等分实现，不等同于固定 28 天月或太阳
+/// 返照月界。时度、其他历史日度法（如一日一宫）、太阳返照年界与中世纪
+/// 小限不在本函数范围；连续度数小限由 `medieval_profection_at` 提供。
 [[nodiscard]] std::expected<ProfectionResult, std::string>
 profection_at(const Chart& chart, double target_jd_tdb,
               const ProfectionOptions& options = {});

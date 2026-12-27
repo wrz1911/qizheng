@@ -481,22 +481,34 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   结果中归一到 `[0, 360)`；起点所在星座为第一宫；
 - `ProfectionDirection` 显式选择顺/逆计数：`Direct` 为公开传统通例，
   `Converse` 为显式研究选项；`house` 始终是从起点沿所选方向数的 1..12；
-- 一年等分为十二个月，`month_index` 为 0..11；月份从当年小限星座起，
-  每月前进一个星座；年、月结果都含星座、传统守护星、宫序与起止 TDB；
-- 每个月再等分为十二个日度小限，`day_index` 为 0..11，每份长度为
-  `year_days / 144`；日度从该月小限星座起每份前进一个星座，`day`
-  同样含星座、守护星、宫序与起止 TDB；月界处日度归零；
+- 月/日等分口径由 `ProfectionOptions::division` 选择：默认
+  `ProfectionDivision::TwelveEqual`（每年十二等分月、每月十二等分日，
+  保持既有行为）；`ThirteenEqual` 为每年十三等分月、每月十三等分日；
+  两者都使用固定回归年等分模型，不使用太阳返照或固定 28 天月；
+- 默认十二等分：一年等分十二个月，`month_index` 为 0..11；月份从当年
+  小限星座起每月前进一个星座；每个月再等分十二个日度小限，
+  `day_index` 为 0..11，每份长度为 `year_days / 144`；日度从该月小限
+  星座起每份前进一个星座；年、月、日结果均含星座、传统守护星、宫序与
+  起止 TDB，月界处日度归零；
+- 十三等分：一年等分十三个月，`month_index` 为 0..12，第十三个月重复
+  年主星座；每个月再等分十三个日度小限，`day_index` 为 0..12，每份
+  长度为 `year_days / 169`，第十三个日度段重复月主星座；重复段的
+  `house` 仍按整宫序数回到 1，月界处日度同样归零；`ProfectionResult`
+  的 `division` 记录本次采用的口径；
 - 传统守护星：白羊/天蝎火星、金牛/天秤金星、双子/处女水星、巨蟹月亮、
   狮子太阳、射手/双鱼木星、摩羯/水瓶土星；`profection_ruler_name`
   返回“太阳”“月亮”“水星”“金星”“火星”“木星”“土星”，未知为空；
 - 目标早于本命、非有限时间/选项、非法方向、非有限起点、年龄达到
   `2^53` 年或缺少有限上升点时返回错误；不调用星历、不修改 `Chart`，
   不写入相位、宫位表、
-  盘种、LAP 或界面；不包含时度、其他日度法、太阳返照年界/月界、
-  其他月度口径或外行星守护；中世纪连续度数小限由下方
+  盘种、LAP 或界面；不包含时度、一日一宫等其他历史日度法、太阳返照
+  年界/月界、固定 28 天月、其他月度口径或外行星守护；十三等分口径是
+  本仓库固定回归年的算术变体，不等同于历史固定 28 天月或太阳返照；
+  中世纪连续度数小限由下方
   `medieval_profection_at` 提供。见
   [ADR-0162](adr/0162-western-profections.md) 与
-  [ADR-0168](adr/0168-western-profections-daily.md)。
+  [ADR-0168](adr/0168-western-profections-daily.md)，十三等分变体见
+  [ADR-0205](adr/0205-western-profections-thirteen-divisions.md)。
 
 #### 中世纪小限（连续度数小限）
 
@@ -1843,6 +1855,13 @@ const auto firdaria_now =
 // 日度的星座、守护星、宫序与起止 TDB。
 const auto profection =
     *qizheng::western::profection_at(chart, target_jd_tdb);
+// 显式选用十三等分月/日口径；第十三月/日重复年/月主星座。
+qizheng::western::ProfectionOptions thirteen_profection;
+thirteen_profection.division =
+    qizheng::western::ProfectionDivision::ThirteenEqual;
+const auto profection_thirteen =
+    *qizheng::western::profection_at(
+        chart, target_jd_tdb, thirteen_profection);
 
 // 黄道释放：显式起运时刻与黄经；L1..L4，默认 360 天古典年、默认到 L2。
 const auto releasing = *qizheng::western::zodiacal_releasing(
@@ -2168,6 +2187,14 @@ const qizheng::western::Chart marks_a =
     非法方向、非有限起点、过大年龄与缺少有限上升点；
   - 真实 DE440s 本命盘核对出生点、日度、一周年、自定义太阳起点、逆行
     的前一行星与早于本命错误。
+- 小限十三等分月/日（ADR-0205）：
+  - 桩盘核对默认结果仍为 `TwelveEqual` 且既有十二月/日测试不变；
+    十三等分出生、月份 0..12、日度 0..12 的星座、守护星、宫序与起止
+    TDB，第十三个月/日重复年/月主星座；月界与年界用 `nextafter` 核对
+    前后归段，另覆盖顺/逆行、自定义 `year_days=390` 与非法 `division`
+    错误；
+  - 真实 DE440s 本命盘核对十三等分出生、首日、第十三月、跨年后的月/
+    日星座与宫序，以及逆向月。
 - 中世纪连续度数小限（ADR-0198）：
   - 桩盘 `Asc=100°` 核对出生、半年、一周年、双鱼 15°/12.5 岁、逆行、
     自定义年长、整年年界前后与缺上升但显式起点；
@@ -2613,10 +2640,11 @@ const qizheng::western::Chart marks_a =
   含节点与可选两轮；尚未接入应用盘面或 LAP；节点主周期不细分，现代
   AB 比例法等尚未实现；
 - 小限已有独立领域 API（ADR-0162、ADR-0168）：年度、月度、每月份
-  十二等分的日度、可选起点、顺/逆计数方向与固定回归年边界；尚未接入
-  应用盘面或 LAP；时度、其他日度法、太阳返照年界/月界、其他月度口径
-  尚未实现；中世纪连续度数小限另由 ADR-0198 提供，但精确推进相位
-  搜索、整盘旋转点列表与其他起点体系未实现；
+  十二等分与十三等分的日度、可选起点、顺/逆计数方向与固定回归年
+  边界（十三等分由 ADR-0205 提供）；尚未接入应用盘面或 LAP；时度、
+  一日一宫等其他历史日度法、太阳返照年界/月界、固定 28 天月与其他
+  月度口径尚未实现；中世纪连续度数小限另由 ADR-0198 提供，但精确推进
+  相位搜索、整盘旋转点列表与其他起点体系未实现；
 - 黄道释放已有独立领域 API（ADR-0169、ADR-0178、ADR-0179、ADR-0180、
   ADR-0188）：显式起运时刻/黄经的 L1..L4、逐层 LB 与末段截断、福点/
   精神点自动起运与精神点同宫前移、福点锚点的峰值/角宫及 major/moderate/
@@ -2803,8 +2831,14 @@ const qizheng::western::Chart marks_a =
   [Annual profections 说明](https://yourhearth.org/tag/timing-techniques/)；
   年界沿用 ADR-0033 的回归年常量，月度十二等分是本项目的算术约定，
   日度采用 [ADR-0168](adr/0168-western-profections-daily.md) 的每月份
-  十二等分；逆行计数是显式研究选项。其他日度法（一日一宫、月分十三
-  等分等）可参见公开讨论
+  十二等分；[ADR-0205](adr/0205-western-profections-thirteen-divisions.md)
+  增加固定回归年的十三等分月/日算术变体，其公开依据包括 Regiomontanus
+  的 [Tabulae directionum profectionumque](https://sourcelibrary.org/book/ioannis-de-monteregio-tabulae-directionum-profectionumque-regiomontanus/page/69b64fac18b87551bfc96b33)、
+  William Lilly 的 [Christian Astrology](https://sourcelibrary.org/book/christian-astrology-lilly/page/699060268cbcc9a4dba2d24d)
+  与
+  [Hellenistic timing techniques](https://github.com/zodiacs-org/engine/blob/main/docs/timing-hellenistic.md)
+  对十三月制的整理；逆行计数是显式研究选项。其他日度法（一日一宫等）
+  可参见公开讨论
   [Medieval Forecasting Methods](https://forum.jcremers.com/index.php/topic,399.msg3745.html)
   与 [Monthly and Daily Profections Based on the SR Month Length](https://forum.jcremers.com/index.php/topic,395.msg2805.html)；
   本仓库只按公开规则自行实现，不复制其代码、数据表、字符串表或资源，

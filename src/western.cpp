@@ -2699,6 +2699,13 @@ std::expected<ProfectionResult, std::string> profection_at(
         return std::unexpected(
             "profection direction is invalid");
     }
+    if (options.division !=
+            ProfectionDivision::TwelveEqual &&
+        options.division !=
+            ProfectionDivision::ThirteenEqual) {
+        return std::unexpected(
+            "profection division is invalid");
+    }
     if (!std::isfinite(chart.request.jd_tdb)) {
         return std::unexpected(
             "profection natal jd_tdb must be finite");
@@ -2781,8 +2788,14 @@ std::expected<ProfectionResult, std::string> profection_at(
         static_cast<double>(completed_years + 1) *
             options.year_days;
 
+    const std::uint8_t divisions =
+        options.division ==
+                ProfectionDivision::ThirteenEqual
+            ? 13
+            : 12;
     const double month_length =
-        options.year_days / 12.0;
+        options.year_days /
+        static_cast<double>(divisions);
     std::uint8_t month_index = 0;
     if (target_jd_tdb > year_start) {
         const double month_position = std::floor(
@@ -2790,7 +2803,9 @@ std::expected<ProfectionResult, std::string> profection_at(
             month_length);
         if (month_position > 0.0) {
             month_index = static_cast<std::uint8_t>(
-                std::min(month_position, 11.0));
+                std::min(
+                    month_position,
+                    static_cast<double>(divisions - 1)));
         }
     }
     while (month_index > 0 &&
@@ -2800,7 +2815,7 @@ std::expected<ProfectionResult, std::string> profection_at(
                        month_length) {
         --month_index;
     }
-    while (month_index < 11 &&
+    while (month_index < divisions - 1 &&
            target_jd_tdb >=
                year_start +
                    static_cast<double>(month_index + 1) *
@@ -2812,12 +2827,13 @@ std::expected<ProfectionResult, std::string> profection_at(
         static_cast<double>(month_index) *
             month_length;
     const double month_end =
-        month_index == 11
+        month_index == divisions - 1
             ? year_end
             : year_start +
                   static_cast<double>(month_index + 1) *
                       month_length;
-    const double day_length = month_length / 12.0;
+    const double day_length =
+        month_length / static_cast<double>(divisions);
     std::uint8_t day_index = 0;
     if (target_jd_tdb > month_start) {
         const double day_position = std::floor(
@@ -2825,7 +2841,9 @@ std::expected<ProfectionResult, std::string> profection_at(
             day_length);
         if (day_position > 0.0) {
             day_index = static_cast<std::uint8_t>(
-                std::min(day_position, 11.0));
+                std::min(
+                    day_position,
+                    static_cast<double>(divisions - 1)));
         }
     }
     while (day_index > 0 &&
@@ -2835,7 +2853,7 @@ std::expected<ProfectionResult, std::string> profection_at(
                        day_length) {
         --day_index;
     }
-    while (day_index < 11 &&
+    while (day_index < divisions - 1 &&
            target_jd_tdb >=
                month_start +
                    static_cast<double>(day_index + 1) *
@@ -2846,7 +2864,7 @@ std::expected<ProfectionResult, std::string> profection_at(
         month_start +
         static_cast<double>(day_index) * day_length;
     const double day_end =
-        day_index == 11
+        day_index == divisions - 1
             ? month_end
             : month_start +
                   static_cast<double>(day_index + 1) *
@@ -2922,6 +2940,7 @@ std::expected<ProfectionResult, std::string> profection_at(
         day_start,
         day_end,
     };
+    result.division = options.division;
     return result;
 }
 
