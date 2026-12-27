@@ -2047,6 +2047,14 @@ options)`，生成目标、`夹宫`/`围合`、前后夹持星与各自角距文
 写入 `WesternViewModel::antiscion_contacts`，只供只读 LAP 语义状态与
 测试使用，不改变页面、盘种或布局；不含映点位置、映点相位、宫头映点、
 赤纬位置/平行/反平行、宫头赤纬或页面；
+`make_western_declination_position_view_model` 调用
+`declination_positions(chart)`，经 `chart_point_name` 生成十曜、上升、
+中天的源黄经、黄纬与赤道赤纬文本；`summary` 如 `赤纬位置 12 点`，
+`entries` 如 `太阳 黄经 238.922° 黄纬 -0.000° 赤纬 -19.918°`，
+`entries_text` 以 ` · ` 连接；主程序在本命视图初始构建与每次重建后
+写入 `WesternViewModel::declination_positions`，只供只读 LAP 语义状态
+与测试使用，不改变页面、盘种或布局；不含赤纬平行/反平行、宫头赤纬、
+宫头赤纬相位、映点位置/接触/相位或页面；
 `make_western_planetary_hours_view_model` 以默认 `SolarTimesOptions`
 （日出/日落高度 -0.8333°）先调用 `solar_day_times`，并按日出时刻的
 UT1 民用日期确定星期（未接入时区/DST），再调用
@@ -2564,6 +2572,12 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   `state.antiscion_contacts`（`映点接触 2 条 · 容许 1.000°`，首条 `太阳
   与 冥王星 映点 接触 反射 301.078° 容许 0.628°`）与
   `state.antiscion_contacts_list`（2 条）；
+- 同一测试以本命盘独立调用 `declination_positions` 核对赤纬位置视图：
+  `summary`（12 点）、逐条锚点名/源黄经/黄纬/赤纬与 `entries_text`；
+  太阳黄经 NaN 的盘副本返回错误；真实 LAP 读取
+  `state.declination_positions`（`赤纬位置 12 点`，首条 `太阳 黄经
+  238.922° 黄纬 -0.000° 赤纬 -19.918°`）与
+  `state.declination_positions_list`（12 条）；
 - 同一测试以桩 provider 核对太阳出没与 24 行星时视图：独立调用
   `solar_day_times` 与 `planetary_hours`（星期取日出 UT1 日期）核对
   `summary`、24 条逐条文本与 `hours_text`；极区纬度 90° 返回错误；真实

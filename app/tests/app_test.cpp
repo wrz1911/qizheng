@@ -6179,6 +6179,80 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::declination_positions(
+                chart);
+        const auto view =
+            qizheng::app::
+                make_western_declination_position_view_model(
+                    chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        if (!set || !view) {
+            std::fprintf(
+                stderr, "declination position view: %s\n",
+                !view ? view.error().c_str()
+                      : set.error().c_str());
+            ++failures;
+        } else {
+            std::vector<std::string> expected;
+            for (const auto& item : set->positions) {
+                std::string text{
+                    qizheng::western::chart_point_name(
+                        item.point)};
+                text += " 黄经 " +
+                        fixed3(item.longitude_deg) +
+                        "° 黄纬 " +
+                        fixed3(item.latitude_deg) +
+                        "° 赤纬 " +
+                        fixed3(item.declination_deg) +
+                        "°";
+                expected.push_back(std::move(text));
+            }
+            if (view->entries != expected) {
+                std::puts(
+                    "declination position entries mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->entries_text != expected_text) {
+                std::puts(
+                    "declination position join mismatch");
+                ++failures;
+            }
+            if (view->summary !=
+                "赤纬位置 " +
+                    std::to_string(expected.size()) +
+                    " 点") {
+                std::puts(
+                    "declination position summary mismatch");
+                ++failures;
+            }
+        }
+        auto bad_chart = chart;
+        bad_chart.bodies[0].ecliptic.longitude_deg =
+            std::nan("");
+        if (qizheng::app::
+                make_western_declination_position_view_model(
+                    bad_chart)) {
+            std::puts(
+                "declination position view accepted non-finite sun");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

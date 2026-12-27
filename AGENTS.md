@@ -1840,6 +1840,18 @@ ctest --test-dir build-app --output-on-failure
   页面、盘种、布局、绘制或截图；app 测试覆盖逐条/摘要文本与负
   `orb_deg` 错误；真实 LAP 读取 2 条；见
   [ADR-0371](docs/adr/0371-app-antiscion-contact-view-lap-state.md)；
+- 已实现应用赤纬位置视图及 LAP 语义状态：新增
+  `WesternDeclinationPositionViewModel` 与
+  `make_western_declination_position_view_model(chart)`
+  （`app/src/western_view_model.hpp/.cpp`），调用
+  `declination_positions(chart)`，经 `chart_point_name` 生成十曜、上升、
+  中天的源黄经、黄纬与赤道赤纬文本；`WesternViewModel` 追加可选
+  `declination_positions`，主程序在本命视图初始与每次重建后填充；LAP
+  新增只读 `state.declination_positions` 与
+  `state.declination_positions_list`；不改变页面、盘种、布局、绘制或
+  截图；app 测试覆盖逐条/摘要文本与太阳黄经 NaN 错误；真实 LAP 读取
+  12 条；见
+  [ADR-0372](docs/adr/0372-app-declination-position-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -2906,6 +2918,7 @@ ctest --test-dir build-app --output-on-failure
   赤纬位置与平行/反平行；不调用星历、不修改 `Chart`、相位、盘种或
   界面；应用映点与对映点位置视图与只读 LAP 语义状态由 ADR-0370 接入
   （不改变视觉）；应用映点直接接触视图与只读 LAP 语义状态由 ADR-0371
+  接入（不改变视觉）；应用赤纬位置视图与只读 LAP 语义状态由 ADR-0372
   接入（不改变视觉）；不包含宫头映点、其他映点相位、接纳、特殊度、
   恒星赤纬等；见 [ADR-0164](docs/adr/0164-western-antiscia-declination.md)；
 - 已实现西洋宫头映点与对映点：新增 `HouseCuspAntiscion`、
@@ -3657,6 +3670,7 @@ ctest --test-dir build-app --output-on-failure
   恒星之间的赤纬平行/反平行分别由 ADR-0269、ADR-0270 追加（星历层）；
   应用映点与对映点位置视图与只读 LAP 语义状态已由 ADR-0370 接入（不改变
   视觉）；应用映点直接接触视图与只读 LAP 语义状态已由 ADR-0371 接入（不改变
+  视觉）；应用赤纬位置视图与只读 LAP 语义状态已由 ADR-0372 接入（不改变
   视觉），尚未接入 `Chart`、相位或盘面；不包含宫头映点彼此相位、宫头
   之间赤纬关系、特殊度等；
 - 本地时区与夏令时规则已有独立领域 API（ADR-0277，位于
@@ -3773,6 +3787,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用赤纬位置视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口记映点/对映点位置与直接接触、赤纬位置与平行/反平行（ADR-0164）
+  已有独立领域 API 而未接入应用。本轮沿用既有做法只做语义接入：新增
+  `WesternDeclinationPositionViewModel` 与
+  `make_western_declination_position_view_model(chart)`，调用
+  `declination_positions(chart)`，经 `chart_point_name` 生成十曜、上升、
+  中天的源黄经、黄纬与赤道赤纬文本；`WesternViewModel` 追加可选
+  `declination_positions`，`main.cpp` 在本命视图初始与每次重建后填充；
+  LAP 新增只读 `state.declination_positions` 与
+  `state.declination_positions_list`；不改页面、盘种或布局。验证：app
+  测试以本命盘独立调用 `declination_positions`，核对摘要、12 条条目与
+  `entries_text`、太阳黄经 NaN 错误；真实 LAP 读取
+  `state.declination_positions`（`赤纬位置 12 点`，首条 `太阳 黄经
+  238.922° 黄纬 -0.000° 赤纬 -19.918°`）与 12 条列表，启动到读取约
+  8.02 秒。见
+  [ADR-0372](docs/adr/0372-app-declination-position-view-lap-state.md)。
 - **应用映点直接接触视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口记映点/对映点位置与直接接触（ADR-0164）已有独立领域 API 而未
   接入应用。本轮沿用既有做法只做语义接入：新增

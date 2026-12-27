@@ -569,6 +569,18 @@ struct WesternAntiscionContactViewModel {
     std::string entries_text;
 };
 
+/// 应用赤纬位置语义视图。
+///
+/// `summary` 含锚点数，如 `赤纬位置 12 点`；`entries` 按 `ChartPoint`
+/// 枚举序（十曜、上升、中天）保存每条 `太阳 黄经 238.922° 黄纬
+/// -0.000° 赤纬 -19.918°`（锚点名、源黄经、黄纬与赤道赤纬，均三位
+/// 小数）；`entries_text` 以 ` · ` 连接。
+struct WesternDeclinationPositionViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -1047,6 +1059,9 @@ struct WesternViewModel {
     /// 映点直接接触语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAntiscionContactViewModel>
         antiscion_contacts;
+    /// 赤纬位置语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternDeclinationPositionViewModel>
+        declination_positions;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -1677,6 +1692,18 @@ make_western_antiscion_position_view_model(
 make_western_antiscion_contact_view_model(
     const western::Chart& chart,
     const western::AntiscionContactOptions& options = {});
+
+/// 由已建本命盘构建赤纬位置语义视图。
+///
+/// 调用 `declination_positions(chart)`，生成十曜、上升、中天的源黄经、
+/// 黄纬与赤道赤纬文本；`summary` 为 `赤纬位置 12 点`；计算失败时返回带
+/// `declination position view` 上下文的错误。不依赖星历 provider、不
+/// 修改 `Chart`、不改变界面视觉或既有视图字段；不含赤纬平行/反平行、
+/// 宫头赤纬、宫头赤纬相位或页面。
+[[nodiscard]] std::expected<WesternDeclinationPositionViewModel,
+                             std::string>
+make_western_declination_position_view_model(
+    const western::Chart& chart);
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///

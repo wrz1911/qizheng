@@ -4494,6 +4494,42 @@ make_western_antiscion_contact_view_model(
     return view;
 }
 
+std::expected<WesternDeclinationPositionViewModel, std::string>
+make_western_declination_position_view_model(
+    const western::Chart& chart) {
+    const auto set =
+        western::declination_positions(chart);
+    if (!set) {
+        return std::unexpected(
+            "declination position view: " +
+            set.error());
+    }
+    WesternDeclinationPositionViewModel view;
+    view.entries.reserve(set->positions.size());
+    for (const auto& item : set->positions) {
+        std::string text{
+            western::chart_point_name(item.point)};
+        text += " 黄经 " +
+                fixed(item.longitude_deg, 3) +
+                "° 黄纬 " +
+                fixed(item.latitude_deg, 3) +
+                "° 赤纬 " +
+                fixed(item.declination_deg, 3) + "°";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary =
+        "赤纬位置 " +
+        std::to_string(view.entries.size()) + " 点";
+    for (std::size_t index = 0;
+         index < view.entries.size(); ++index) {
+        if (index != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[index];
+    }
+    return view;
+}
+
 std::expected<WesternPlanetaryHoursViewModel, std::string>
 make_western_planetary_hours_view_model(
     const EphemerisProvider& provider,
