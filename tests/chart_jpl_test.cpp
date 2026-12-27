@@ -10204,6 +10204,7 @@ int main() {
     {
         using qizheng::western::SecondaryProgressionOptions;
         using qizheng::western::TertiaryProgressionOptions;
+        using qizheng::western::TertiaryIIProgressionOptions;
         const auto progression_tt =
             qizheng::tt_jd_from_tdb(kJd);
         const auto progression_ut1 =
@@ -10639,6 +10640,189 @@ int main() {
                     "tertiary progression chart provider failure",
                     qizheng::western::
                         build_tertiary_progression_chart(
+                            failing_progression_provider,
+                            *natal_chart,
+                            progression_target));
+
+                const auto tertiary_ii =
+                    qizheng::western::
+                        build_tertiary_ii_progression_chart(
+                            *ephemeris, *natal_chart,
+                            progression_target);
+                if (!tertiary_ii) {
+                    std::fprintf(
+                        stderr,
+                        "tertiary II progression chart: %s\n",
+                        tertiary_ii.error().c_str());
+                    ++failures;
+                } else {
+                    const auto expected_moment =
+                        qizheng::western::
+                            tertiary_ii_progression_moment(
+                                kJd, progression_target);
+                    const auto expected_ut1 =
+                        qizheng::ut1_jd_from_tdb(
+                            tertiary_ii->moment
+                                .progressed_jd_tdb);
+                    const auto expected_tt =
+                        qizheng::tt_jd_from_tdb(
+                            tertiary_ii->moment
+                                .progressed_jd_tdb);
+                    bool ok = expected_moment &&
+                              expected_ut1 &&
+                              expected_tt &&
+                              near(tertiary_ii->moment
+                                       .age_years,
+                                   expected_moment
+                                       ->age_years,
+                                   1e-12) &&
+                              near(tertiary_ii->moment
+                                       .progressed_jd_tdb,
+                                   expected_moment
+                                       ->progressed_jd_tdb,
+                                   1e-12) &&
+                              near(tertiary_ii->moment
+                                       .target_jd_tdb,
+                                   progression_target,
+                                   1e-12);
+                    if (ok) {
+                        const auto direct =
+                            rebuild_chart(
+                                tertiary_ii->moment
+                                    .progressed_jd_tdb,
+                                *expected_ut1,
+                                *expected_tt);
+                        ok =
+                            direct &&
+                            check_request(
+                                tertiary_ii->chart,
+                                tertiary_ii->moment
+                                    .progressed_jd_tdb,
+                                *expected_ut1,
+                                *expected_tt) &&
+                            same_western_chart(
+                                tertiary_ii->chart,
+                                *direct);
+                    }
+                    if (!ok) {
+                        std::puts(
+                            "tertiary II progression chart mismatch");
+                        ++failures;
+                    }
+                }
+
+                const auto tertiary_ii_zero =
+                    qizheng::western::
+                        build_tertiary_ii_progression_chart(
+                            *ephemeris, *natal_chart, kJd);
+                if (!tertiary_ii_zero ||
+                    !near(tertiary_ii_zero->moment
+                              .age_years,
+                          0.0, 1e-12) ||
+                    !near(tertiary_ii_zero->moment
+                              .progressed_jd_tdb,
+                          kJd, 1e-12) ||
+                    !check_request(
+                        tertiary_ii_zero->chart, kJd,
+                        natal_chart->request.jd_ut1,
+                        natal_chart->request.jd_tt) ||
+                    !same_western_chart(
+                        tertiary_ii_zero->chart,
+                        *natal_chart)) {
+                    std::puts(
+                        "tertiary II zero-age chart mismatch");
+                    ++failures;
+                }
+
+                failures += expect_error(
+                    "tertiary II progression chart converse rejected",
+                    qizheng::western::
+                        build_tertiary_ii_progression_chart(
+                            *ephemeris, *natal_chart,
+                            converse_target));
+                TertiaryIIProgressionOptions
+                    tertiary_ii_converse;
+                tertiary_ii_converse.allow_converse =
+                    true;
+                const auto tertiary_ii_back =
+                    qizheng::western::
+                        build_tertiary_ii_progression_chart(
+                            *ephemeris, *natal_chart,
+                            converse_target,
+                            tertiary_ii_converse);
+                if (!tertiary_ii_back ||
+                    !near(tertiary_ii_back->moment
+                              .age_years,
+                          -10.0, 1e-9) ||
+                    !(tertiary_ii_back->chart.request
+                          .jd_tdb < kJd)) {
+                    std::puts(
+                        "tertiary II converse chart mismatch");
+                    ++failures;
+                }
+
+                TertiaryIIProgressionOptions
+                    tertiary_ii_custom;
+                tertiary_ii_custom.month_days =
+                    27.321582;
+                const auto tertiary_ii_sidereal =
+                    qizheng::western::
+                        build_tertiary_ii_progression_chart(
+                            *ephemeris, *natal_chart,
+                            progression_target,
+                            tertiary_ii_custom);
+                const auto custom_tertiary_ii_moment =
+                    qizheng::western::
+                        tertiary_ii_progression_moment(
+                            kJd, progression_target,
+                            tertiary_ii_custom);
+                if (!tertiary_ii_sidereal ||
+                    !custom_tertiary_ii_moment ||
+                    !near(
+                        tertiary_ii_sidereal->moment
+                            .progressed_jd_tdb,
+                        custom_tertiary_ii_moment
+                            ->progressed_jd_tdb,
+                        1e-12) ||
+                    !near(
+                        tertiary_ii_sidereal->chart
+                            .request.jd_tdb,
+                        custom_tertiary_ii_moment
+                            ->progressed_jd_tdb,
+                        1e-12)) {
+                    std::puts(
+                        "tertiary II custom chart mismatch");
+                    ++failures;
+                }
+                failures += expect_error(
+                    "tertiary II progression chart non-finite target",
+                    qizheng::western::
+                        build_tertiary_ii_progression_chart(
+                            *ephemeris, *natal_chart,
+                            std::nan("")));
+                TertiaryIIProgressionOptions
+                    tertiary_ii_bad;
+                tertiary_ii_bad.month_days = 0.0;
+                failures += expect_error(
+                    "tertiary II progression chart invalid month",
+                    qizheng::western::
+                        build_tertiary_ii_progression_chart(
+                            *ephemeris, *natal_chart,
+                            progression_target,
+                            tertiary_ii_bad));
+                tertiary_ii_bad = TertiaryIIProgressionOptions{};
+                tertiary_ii_bad.year_days = 0.0;
+                failures += expect_error(
+                    "tertiary II progression chart invalid year",
+                    qizheng::western::
+                        build_tertiary_ii_progression_chart(
+                            *ephemeris, *natal_chart,
+                            progression_target,
+                            tertiary_ii_bad));
+                failures += expect_error(
+                    "tertiary II progression chart provider failure",
+                    qizheng::western::
+                        build_tertiary_ii_progression_chart(
                             failing_progression_provider,
                             *natal_chart,
                             progression_target));

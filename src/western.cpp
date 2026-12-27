@@ -6451,6 +6451,50 @@ tertiary_progression_moment(
         age_months};
 }
 
+std::expected<TertiaryIIProgressionMoment, std::string>
+tertiary_ii_progression_moment(
+    double natal_jd_tdb, double target_jd_tdb,
+    const TertiaryIIProgressionOptions& options) {
+    if (!std::isfinite(natal_jd_tdb)) {
+        return std::unexpected(
+            "T II progression natal_jd_tdb must be finite");
+    }
+    if (!std::isfinite(target_jd_tdb)) {
+        return std::unexpected(
+            "T II progression target_jd_tdb must be finite");
+    }
+    if (!std::isfinite(options.month_days) ||
+        options.month_days <= 0.0) {
+        return std::unexpected(
+            "T II progression month_days must be positive and "
+            "finite");
+    }
+    if (!std::isfinite(options.year_days) ||
+        options.year_days <= 0.0) {
+        return std::unexpected(
+            "T II progression year_days must be positive and "
+            "finite");
+    }
+    if (target_jd_tdb < natal_jd_tdb &&
+        !options.allow_converse) {
+        return std::unexpected(
+            "T II progression target_jd_tdb must not precede "
+            "natal_jd_tdb");
+    }
+    const double age_years =
+        (target_jd_tdb - natal_jd_tdb) / options.year_days;
+    const double progressed_jd_tdb =
+        natal_jd_tdb + age_years * options.month_days;
+    if (!std::isfinite(age_years) ||
+        !std::isfinite(progressed_jd_tdb)) {
+        return std::unexpected(
+            "T II progression result is not finite");
+    }
+    return TertiaryIIProgressionMoment{
+        natal_jd_tdb, target_jd_tdb, progressed_jd_tdb,
+        age_years};
+}
+
 std::expected<std::vector<ProgressionAspectEvent>, std::string>
 find_progression_aspects(const EphemerisProvider& provider,
                          const Chart& natal, Body progressed_body,

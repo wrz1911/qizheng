@@ -10830,6 +10830,138 @@ int main() {
                 natal_jd, natal_jd + 2.0, overflow));
     }
 
+    {
+        using qizheng::western::TertiaryIIProgressionOptions;
+        constexpr double natal_jd = 2461000.5;
+        constexpr double kYearDays = 365.2422;
+        constexpr double kSynodicMonth = 29.530588;
+        const auto same =
+            qizheng::western::tertiary_ii_progression_moment(
+                natal_jd, natal_jd);
+        if (!same ||
+            !near_abs(same->natal_jd_tdb, natal_jd, 0.0) ||
+            !near_abs(same->target_jd_tdb, natal_jd, 0.0) ||
+            !near_abs(same->age_years, 0.0, 0.0) ||
+            !near_abs(same->progressed_jd_tdb, natal_jd,
+                      0.0)) {
+            std::puts(
+                "T II progression zero-age mapping mismatch");
+            ++failures;
+        }
+        const auto ten_years =
+            qizheng::western::tertiary_ii_progression_moment(
+                natal_jd, natal_jd + 10.0 * kYearDays);
+        if (!ten_years ||
+            !near_abs(ten_years->natal_jd_tdb, natal_jd, 0.0) ||
+            !near_abs(ten_years->target_jd_tdb,
+                      natal_jd + 10.0 * kYearDays, 0.0) ||
+            !near_abs(ten_years->age_years, 10.0, 1e-9) ||
+            !near_abs(ten_years->progressed_jd_tdb,
+                      natal_jd + 10.0 * kSynodicMonth,
+                      1e-9)) {
+            std::puts(
+                "T II progression default mapping mismatch");
+            ++failures;
+        }
+        const auto half =
+            qizheng::western::tertiary_ii_progression_moment(
+                natal_jd, natal_jd + 0.5 * kYearDays);
+        if (!half || !near_abs(half->age_years, 0.5, 1e-9) ||
+            !near_abs(half->progressed_jd_tdb,
+                      natal_jd + 0.5 * kSynodicMonth, 1e-9)) {
+            std::puts(
+                "T II progression fractional age mismatch");
+            ++failures;
+        }
+        TertiaryIIProgressionOptions custom;
+        custom.month_days = 27.321582;
+        custom.year_days = 365.25636;
+        const auto sidereal =
+            qizheng::western::tertiary_ii_progression_moment(
+                natal_jd,
+                natal_jd + 2.0 * custom.year_days,
+                custom);
+        if (!sidereal ||
+            !near_abs(sidereal->age_years, 2.0, 1e-9) ||
+            !near_abs(sidereal->progressed_jd_tdb,
+                      natal_jd + 2.0 * custom.month_days,
+                      1e-9)) {
+            std::puts(
+                "T II progression custom options mismatch");
+            ++failures;
+        }
+        failures += expect_error(
+            "T II progression target before natal",
+            qizheng::western::tertiary_ii_progression_moment(
+                natal_jd, natal_jd - 1.0));
+        TertiaryIIProgressionOptions converse;
+        converse.allow_converse = true;
+        const auto back =
+            qizheng::western::tertiary_ii_progression_moment(
+                natal_jd,
+                natal_jd - 10.0 * kYearDays,
+                converse);
+        if (!back || !near_abs(back->age_years, -10.0, 1e-9) ||
+            !near_abs(back->progressed_jd_tdb,
+                      natal_jd - 10.0 * kSynodicMonth,
+                      1e-9)) {
+            std::puts(
+                "T II converse progression mapping mismatch");
+            ++failures;
+        }
+        failures += expect_error(
+            "T II progression non-finite natal",
+            qizheng::western::tertiary_ii_progression_moment(
+                std::nan(""), natal_jd));
+        failures += expect_error(
+            "T II progression non-finite target",
+            qizheng::western::tertiary_ii_progression_moment(
+                natal_jd, std::nan("")));
+        auto bad = custom;
+        bad.month_days = 0.0;
+        failures += expect_error(
+            "T II progression zero month length",
+            qizheng::western::tertiary_ii_progression_moment(
+                natal_jd, natal_jd + 1.0, bad));
+        bad = custom;
+        bad.month_days = -1.0;
+        failures += expect_error(
+            "T II progression negative month length",
+            qizheng::western::tertiary_ii_progression_moment(
+                natal_jd, natal_jd + 1.0, bad));
+        bad = custom;
+        bad.month_days = INFINITY;
+        failures += expect_error(
+            "T II progression infinite month length",
+            qizheng::western::tertiary_ii_progression_moment(
+                natal_jd, natal_jd + 1.0, bad));
+        bad = custom;
+        bad.year_days = 0.0;
+        failures += expect_error(
+            "T II progression zero year length",
+            qizheng::western::tertiary_ii_progression_moment(
+                natal_jd, natal_jd + 1.0, bad));
+        bad = custom;
+        bad.year_days = -1.0;
+        failures += expect_error(
+            "T II progression negative year length",
+            qizheng::western::tertiary_ii_progression_moment(
+                natal_jd, natal_jd + 1.0, bad));
+        bad = custom;
+        bad.year_days = INFINITY;
+        failures += expect_error(
+            "T II progression infinite year length",
+            qizheng::western::tertiary_ii_progression_moment(
+                natal_jd, natal_jd + 1.0, bad));
+        bad = custom;
+        bad.month_days = 1e308;
+        bad.year_days = 1.0;
+        failures += expect_error(
+            "T II progression overflow",
+            qizheng::western::tertiary_ii_progression_moment(
+                natal_jd, natal_jd + 2.0, bad));
+    }
+
     failures += expect_error(
         "NaN UT1",
         qizheng::earth_orientation(std::nan(""), 2451545.0));

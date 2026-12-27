@@ -892,6 +892,21 @@ ctest --test-dir build-app --output-on-failure
   LAP；真实 DE440s 测试（零岁、推进、逆向、自定义推进率、直建星盘
   对照、错误路径）；见
   [ADR-0193](docs/adr/0193-western-progression-charts.md)；
+- 已实现西洋 T II/minor 推运时间键与推运盘：新增
+  `TertiaryIIProgressionOptions`、`TertiaryIIProgressionMoment`、
+  `tertiary_ii_progression_moment`（核心库时间键）与
+  `TertiaryIIProgressionChart`、
+  `build_tertiary_ii_progression_chart`（`qizheng_ephemeris`）；
+  默认 `month_days = 29.530588`（朔望月）、`year_days = 365.2422`
+  （回归年），`age_years = (target - natal) / year_days`、
+  `progressed = natal + age_years * month_days`；可用恒星月/恒星年或
+  自定义月长、年长覆盖，默认拒绝目标早于本命，`allow_converse=true`
+  支持逆向；推运盘零岁沿用本命 UT1/TT，其余反算 UT1/TT，并以推进时刻、
+  本命地点与 `ChartOptions` 调用 `build_chart`；不修改既有 T I、次限、
+  `Chart`、盘种、界面或 LAP；不包含 T II 相位范围搜索、应用三限盘或
+  页面；桩与真实 DE440s 测试覆盖时间键、零岁、逆向、自定义月长、
+  完整盘对照与错误路径；见
+  [ADR-0203](docs/adr/0203-western-tertiary-ii-minor-progressions.md)；
 - 已实现西洋龙首盘与泛音盘领域构建（ADR-0194）：新增
   `DraconicChart`/`build_draconic_chart`、
   `HarmonicChartOptions`/`HarmonicPoint`/`HarmonicAspect`/
@@ -1068,7 +1083,7 @@ ctest --test-dir build-app --output-on-failure
   需新数据/大盘种的恒星环/页面、小行星、ACG 城市/地图/页面与主限其他形式；宫制、相位/容许度、
   交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度/日度、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
-  月相时刻、星体升落与中天（星历目标）、三限推运 T I 时间键与相位范围搜索（领域层）、次限/三限推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
+  月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
   古典尊贵、特殊度数、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录与视位置/合相接触（星历目标）、占星地理线（领域层）、主限十曜至四角点（领域层）
   已在领域补齐，
@@ -1158,14 +1173,18 @@ ctest --test-dir build-app --output-on-failure
   本命与戴维森关系盘的请求 UT1/地点再做一次戴维森中点，两方各得一张；
   尚未接入盘面、输入面板或 LAP；不含两方一次返回两张马盘的高级封装、
   时区/DST/城市库、大圆中点、关系盘或马盘的推运/返照、解释文本；
-- 三限推运 T I 时间键、相位范围搜索与推运盘领域构建已有独立领域 API
-  （ADR-0175、ADR-0189、ADR-0193）：`TertiaryProgressionOptions`、
-  `TertiaryProgressionMoment` 与 `tertiary_progression_moment` 默认
-  1 天 = 1 回归月（27.321582 天），可覆盖月长/推进率并支持逆向；
+- 三限推运 T I 与 T II/minor 时间键、T I 相位范围搜索与推运盘领域构建
+  已有独立领域 API（ADR-0175、ADR-0189、ADR-0193、ADR-0203）：
+  `TertiaryProgressionOptions`、`TertiaryProgressionMoment` 与
+  `tertiary_progression_moment` 默认 1 天 = 1 回归月（27.321582 天），
+  可覆盖月长/推进率并支持逆向；`TertiaryIIProgressionOptions`、
+  `TertiaryIIProgressionMoment` 与 `tertiary_ii_progression_moment`
+  默认 1 朔望月 = 1 回归年，可覆盖月长/年长并支持逆向；
   `TertiaryProgressionSearchOptions`、`TertiaryProgressionAspectEvent`
   与 `find_tertiary_progression_aspects` 按 T I 时间键复用流年相位搜索；
-  `build_tertiary_progression_chart` 在推进时刻重建完整星盘；尚未接入
-  应用盘面或 LAP；不含应用三限盘种、页面、T II/minor/quaternary；
+  `build_tertiary_progression_chart` 与
+  `build_tertiary_ii_progression_chart` 在推进时刻重建完整星盘；
+  尚未接入应用盘面或 LAP；不含应用三限盘种、页面与 T II 相位搜索；
 - 西洋古典尊贵已有独立领域 API（ADR-0163）：七古典行星的庙、旺、
   三分、界、十度与陷、弱，三分支持多罗修斯/托勒密体系，界支持埃及/
   托勒密体系；尚未接入 `Chart`、相位、盘面或 LAP；其他围攻口径尚未
@@ -1279,6 +1298,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋 T II/minor 推运（Tertiary II / Minor Progression）（2026-12-27，已实现）**：
+  缺口第 5 域“三限”已有 T I，缺 T II/minor（“一月代表一年”）。公开资料
+  中 T I 为“一天代表一月”，T II 常见为“一个朔望月代表一年”，
+  minor/quaternary 也常作同一时间键；月长可有朔望月/恒星月、年长可有
+  回归年/恒星年等变体。本轮新增 `TertiaryIIProgressionOptions`/
+  `TertiaryIIProgressionMoment`/`tertiary_ii_progression_moment` 与
+  `TertiaryIIProgressionChart`/`build_tertiary_ii_progression_chart`：
+  默认 `month_days=29.530588`、`year_days=365.2422`，按
+  `age_years=(target-natal)/year_days`、
+  `progressed=natal+age_years*month_days` 映射；可覆盖月长/年长并支持
+  逆向；推运盘零岁沿用本命 UT1/TT，其余反算并以推进时刻、本命地点/
+  `ChartOptions` 重建完整盘。未实现 T II 相位搜索、应用三限盘或页面；
+  不修改既有 T I/次限/相位、`Chart`、盘种、界面或 LAP。桩与真实
+  DE440s 测试覆盖时间键、零岁、逆向、自定义月长、完整盘对照与错误路径。
+  三套构建零警告、CTest（18/18、19/19、19/19）与全部 29 条 LAP 通过；
+  本地 Markdown 链接无缺失，应用界面与截图未改动。
 - **西洋主限：十曜至四角点（Primary Directions: Bodies to Angles）（2026-12-27，已实现）**：
   缺口第 24 域“特殊盘型”原有龙首盘与泛音盘，缺主限。公开主限以日周
   运动推动主星与象征星相遇，并以弧长按时间键换算年龄。公开定义参考
@@ -5144,4 +5179,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0200](docs/adr/0200-western-phased-aspects-body-orbs.md)
 - [ADR-0201](docs/adr/0201-western-astrocartography-lines.md)
 - [ADR-0202](docs/adr/0202-western-primary-direction-arcs.md)
+- [ADR-0203](docs/adr/0203-western-tertiary-ii-minor-progressions.md)
 - [NOTICE.md](NOTICE.md)

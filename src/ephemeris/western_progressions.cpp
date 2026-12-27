@@ -123,4 +123,37 @@ build_tertiary_progression_chart(
         *moment, *chart};
 }
 
+std::expected<TertiaryIIProgressionChart, std::string>
+build_tertiary_ii_progression_chart(
+    const EphemerisProvider& provider,
+    const Chart& natal,
+    double target_jd_tdb,
+    const TertiaryIIProgressionOptions& options) {
+    constexpr std::string_view kFeature =
+        "tertiary II progression chart";
+    if (!std::isfinite(target_jd_tdb)) {
+        return std::unexpected(
+            std::string(kFeature) +
+            ": target jd_tdb must be finite");
+    }
+    const auto moment =
+        tertiary_ii_progression_moment(
+            natal.request.jd_tdb,
+            target_jd_tdb, options);
+    if (!moment) {
+        return std::unexpected(
+            std::string(kFeature) + ": " +
+            moment.error());
+    }
+    const auto chart =
+        build_progressed_chart(
+            provider, natal, *moment,
+            moment->age_years, kFeature);
+    if (!chart) {
+        return std::unexpected(chart.error());
+    }
+    return TertiaryIIProgressionChart{
+        *moment, *chart};
+}
+
 }  // namespace qizheng::western

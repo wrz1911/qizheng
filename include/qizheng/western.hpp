@@ -2079,6 +2079,42 @@ tertiary_progression_moment(
     double natal_jd_tdb, double target_jd_tdb,
     const TertiaryProgressionOptions& options = {});
 
+/// T II（minor/quaternary）推运时间键选项（“一月代表一年”）。
+///
+/// 默认 `month_days = 29.530588`（朔望月）TDB 天、`year_days = 365.2422`
+/// （回归年）TDB 天，对应 T II 常见公开口径：出生后一个太阴月象征生命
+/// 一年。某些资料使用恒星月 27.321582/27.321661 天或恒星年，可用显式
+/// 选项覆盖；本结构只控制时间键，不假设唯一月长。`allow_converse` 为
+/// true 时允许目标早于本命（逆向推运）。本函数以 TDB 天为单位，不把
+/// 民用日期、时区或 DST 纳入。
+struct TertiaryIIProgressionOptions {
+    double month_days = 29.530588;
+    double year_days = 365.2422;
+    bool allow_converse = false;
+};
+
+/// T II（minor/quaternary）推运时间映射结果。
+struct TertiaryIIProgressionMoment {
+    double natal_jd_tdb = 0.0;
+    double target_jd_tdb = 0.0;
+    double progressed_jd_tdb = 0.0;
+    /// target 相对 natal 的年数；逆向推运为负。
+    double age_years = 0.0;
+};
+
+/// 把目标时刻映射为 T II/minor 推运的星历时刻。
+///
+/// 以 TDB 天为单位：`age_years = (target - natal) / year_days`，
+/// `progressed = natal + age_years * month_days`。只做时间键映射，不生成
+/// 星盘、角度、宫位、相位或解释文本；调用方需显式把推进 TDB 换算为
+/// UT1/TT，并以本命地点与宫制构造 `ChartRequest`。输入非有限、
+/// `month_days`/`year_days` 非正或非有限、目标早于本命且未允许逆向、
+/// 结果非有限时返回错误。不处理 T I、次限、太阳弧、主限或盘面显示。
+[[nodiscard]] std::expected<TertiaryIIProgressionMoment, std::string>
+tertiary_ii_progression_moment(
+    double natal_jd_tdb, double target_jd_tdb,
+    const TertiaryIIProgressionOptions& options = {});
+
 /// 次限推运相位范围搜索选项。
 ///
 /// `sample_days` 是目标日期的采样步长，不是推进星历日的步长；它先按
