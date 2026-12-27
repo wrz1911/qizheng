@@ -2579,6 +2579,120 @@ int main() {
                             ++failures;
                         }
                     }
+                    const auto hayz =
+                        qizheng::western::planetary_hayz(
+                            *natal);
+                    const auto local_space =
+                        qizheng::western::
+                            local_space_lines(*natal);
+                    if (!hayz) {
+                        std::fprintf(
+                            stderr,
+                            "western planetary hayz: %s\n",
+                            hayz.error().c_str());
+                        ++failures;
+                    } else if (!sects || !local_space) {
+                        std::puts(
+                            "western planetary hayz cross-check "
+                            "inputs failed");
+                        ++failures;
+                    } else {
+                        bool hayz_ok =
+                            hayz->sect == sects->sect &&
+                            local_space->lines.size() ==
+                                qizheng::western::kBodyCount;
+                        constexpr std::array<
+                            qizheng::western::PlanetaryGender, 7>
+                            kHayzGenders = {
+                                qizheng::western::PlanetaryGender::
+                                    Masculine,
+                                qizheng::western::PlanetaryGender::
+                                    Feminine,
+                                qizheng::western::PlanetaryGender::
+                                    Neutral,
+                                qizheng::western::PlanetaryGender::
+                                    Feminine,
+                                qizheng::western::PlanetaryGender::
+                                    Masculine,
+                                qizheng::western::PlanetaryGender::
+                                    Masculine,
+                                qizheng::western::PlanetaryGender::
+                                    Masculine};
+                        for (std::size_t index = 0;
+                             index < kBodies.size();
+                             ++index) {
+                            const auto* body =
+                                find_body(kBodies[index]);
+                            if (body == nullptr) {
+                                hayz_ok = false;
+                                continue;
+                            }
+                            const auto zodiac =
+                                qizheng::western::zodiac_position(
+                                    body->ecliptic
+                                        .longitude_deg);
+                            const double altitude =
+                                local_space->lines[index]
+                                    .altitude_deg;
+                            const bool above =
+                                altitude > 0.0;
+                            const bool day =
+                                hayz->sect ==
+                                ChartSect::Day;
+                            const bool day_planet =
+                                kMemberships[index] ==
+                                SectMembership::Diurnal;
+                            const bool preferred_above =
+                                day == day_planet;
+                            const bool halb =
+                                kMemberships[index] !=
+                                    SectMembership::Common &&
+                                above == preferred_above;
+                            const bool masculine =
+                                zodiac &&
+                                static_cast<std::size_t>(
+                                    zodiac->sign) %
+                                        2 ==
+                                    0;
+                            bool gender_matches = false;
+                            if (kHayzGenders[index] ==
+                                qizheng::western::
+                                    PlanetaryGender::
+                                        Masculine) {
+                                gender_matches = masculine;
+                            } else if (
+                                kHayzGenders[index] ==
+                                qizheng::western::
+                                    PlanetaryGender::
+                                        Feminine) {
+                                gender_matches = !masculine;
+                            }
+                            const auto& row =
+                                hayz->bodies[index];
+                            if (row.ruler !=
+                                    kRulers[index] ||
+                                row.membership !=
+                                    kMemberships[index] ||
+                                row.gender !=
+                                    kHayzGenders[index] ||
+                                !zodiac ||
+                                row.sign != zodiac->sign ||
+                                !near(row.altitude_deg,
+                                      altitude, 1e-9) ||
+                                row.above_horizon !=
+                                    above ||
+                                row.halb != halb ||
+                                row.hayz !=
+                                    (halb && gender_matches)) {
+                                hayz_ok = false;
+                            }
+                        }
+                        if (!hayz_ok) {
+                            std::puts(
+                                "western planetary hayz mismatch");
+                            ++failures;
+                        }
+                    }
                 }
                 {
                     const auto primary =

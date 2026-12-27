@@ -1346,6 +1346,58 @@ sect_status_name(SectStatus status) noexcept;
 [[nodiscard]] std::expected<SectSet, std::string>
 planetary_sects(const Chart& chart);
 
+/// 行星在 halb/hayz 判定中的自身性别；水星为中性。
+enum class PlanetaryGender : std::uint8_t {
+    Masculine,
+    Feminine,
+    Neutral,
+};
+
+/// 一颗古典行星的 halb 与 hayz 状态。
+///
+/// 采用 al-Biruni 常见口径：昼生行星（日、木、土）在本命为昼盘时位于
+/// 地平线上、夜盘时位于地平线下；夜生行星（月、金、火）相反，即昼盘
+/// 位于地平线下、夜盘位于地平线上。满足该半球条件称 halb；在 halb
+/// 基础上再要求所在星座的性别与行星自身性别一致（阳性星座为白羊、
+/// 双子、狮子、天秤、射手、水瓶，阴性星座为金牛、巨蟹、处女、天蝎、
+/// 摩羯、双鱼；太阳、火星、木星、土星为阳性，月亮、金星为阴性）称
+/// hayz。水星为共，采用中性口径，不取 halb/hayz。
+struct PlanetaryHayz {
+    ClassicalRuler ruler = ClassicalRuler::Sun;
+    SectMembership membership = SectMembership::Diurnal;
+    /// 行星自身性别；太阳、火星、木星、土星为阳性，月亮、金星为阴性，
+    /// 水星为中性。
+    PlanetaryGender gender = PlanetaryGender::Masculine;
+    /// 按本命黄经归一到 [0, 360) 后的所在星座。
+    ZodiacSign sign = ZodiacSign::Aries;
+    /// 行星几何高度（度），地平线上为正；不修正折射。
+    double altitude_deg = 0.0;
+    bool above_horizon = false;
+    /// 是否在按本命昼夜与行星宗派决定的合宜半球（halb）。
+    bool halb = false;
+    /// 是否在 halb 且星座性别与行星自身性别相合（hayz）。
+    bool hayz = false;
+};
+
+/// 七古典行星的 halb/hayz 结果；`bodies` 按日、月、水、金、火、木、土
+/// 排列。
+struct HayzSet {
+    ChartSect sect = ChartSect::Day;
+    std::array<PlanetaryHayz, 7> bodies{};
+};
+
+/// 求七古典行星的 halb 与 hayz 状态。
+///
+/// 昼夜沿用太阳几何高度（大于 0° 为昼生）；行星高度由视黄经/黄纬、真
+/// 黄赤交角、地方视恒星时与地理纬度求几何高度，不修正折射；高度恰为
+/// 0° 时视为地平线下。水星为共，采用中性口径，不取 halb/hayz（不按
+/// morning/evening star 阶段补判）。需要七曜位置齐全、黄经与黄纬有限、
+/// 太阳坐标有限、地球定向与真黄赤交角有效、地点有效；不读取宫头、
+/// 角度、速度或相位，不调用星历、不修改 `Chart`。不并入“星盘宗派须与
+/// 行星宗派一致”的变体、其他流派差异规则或解释文本、页面或 LAP。
+[[nodiscard]] std::expected<HayzSet, std::string>
+planetary_hayz(const Chart& chart);
+
 /// 一颗古典行星的喜乐宫（Joy）。
 struct PlanetaryJoy {
     ClassicalRuler ruler = ClassicalRuler::Sun;

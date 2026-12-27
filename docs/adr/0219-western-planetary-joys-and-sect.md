@@ -117,3 +117,9 @@
 - 本仓库按公开传统概念与自身 `Chart` 数据自行设计状态结构、宫头判定
   与错误边界，不复制其代码、数据表、字符串表或软件资源；偶然尊贵
   加权、hayz、oriental/occidental 与页面/LAP 不在本轮范围内。
+
+## 后续
+
+- 宗派半球（halb）与 hayz 已由
+  [ADR-0221](0221-western-halb-hayz.md) 追加为独立领域 API（水星中性
+  口径）；oriental/occidental、偶然尊贵加权与页面/LAP 仍未实现。

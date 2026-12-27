@@ -18344,6 +18344,355 @@ int main() {
                 }()));
     }
 
+    {
+        using qizheng::Body;
+        using qizheng::GeoLocation;
+        using qizheng::western::Angles;
+        using qizheng::western::Chart;
+        using qizheng::western::ChartRequest;
+        using qizheng::western::ChartSect;
+        using qizheng::western::ClassicalRuler;
+        using qizheng::western::HouseCusps;
+        using qizheng::western::PlanetaryGender;
+        using qizheng::western::SectMembership;
+        using qizheng::western::ZodiacSign;
+        const auto check =
+            [&failures](bool condition,
+                        const char* message) {
+                if (!condition) {
+                    std::fprintf(stderr, "%s\n", message);
+                    ++failures;
+                }
+            };
+        const auto make_chart =
+            [](const std::array<double,
+                                qizheng::western::kBodyCount>&
+                   longitudes,
+               double gast, GeoLocation location) {
+                const ChartRequest request{
+                    2451545.0, 2451545.0, 2451545.0,
+                    location};
+                Chart chart{
+                    request,
+                    qizheng::EarthOrientation{
+                        0.0, gast, 23.4392911},
+                    Angles{},
+                    HouseCusps{},
+                    {},
+                    {}};
+                for (std::size_t index = 0;
+                     index <
+                     qizheng::western::kBodyCount;
+                     ++index) {
+                    chart.bodies[index].body =
+                        qizheng::western::kBodyOrder[index];
+                    chart.bodies[index]
+                        .ecliptic.longitude_deg =
+                        longitudes[index];
+                    chart.bodies[index].ecliptic
+                        .latitude_deg = 0.0;
+                }
+                return chart;
+            };
+        struct ExpectedHayz {
+            ClassicalRuler ruler;
+            SectMembership membership;
+            PlanetaryGender gender;
+            ZodiacSign sign;
+            bool above_horizon;
+            bool halb;
+            bool hayz;
+        };
+        constexpr std::array<ExpectedHayz, 7>
+            kDayExpected = {{
+                {ClassicalRuler::Sun,
+                 SectMembership::Diurnal,
+                 PlanetaryGender::Masculine,
+                 ZodiacSign::Aries, true, true, true},
+                {ClassicalRuler::Moon,
+                 SectMembership::Nocturnal,
+                 PlanetaryGender::Feminine,
+                 ZodiacSign::Scorpio, false, true, true},
+                {ClassicalRuler::Mercury,
+                 SectMembership::Common,
+                 PlanetaryGender::Neutral,
+                 ZodiacSign::Aries, true, false, false},
+                {ClassicalRuler::Venus,
+                 SectMembership::Nocturnal,
+                 PlanetaryGender::Feminine,
+                 ZodiacSign::Taurus, true, false, false},
+                {ClassicalRuler::Mars,
+                 SectMembership::Nocturnal,
+                 PlanetaryGender::Masculine,
+                 ZodiacSign::Virgo, false, true, false},
+                {ClassicalRuler::Jupiter,
+                 SectMembership::Diurnal,
+                 PlanetaryGender::Masculine,
+                 ZodiacSign::Taurus, true, true, false},
+                {ClassicalRuler::Saturn,
+                 SectMembership::Diurnal,
+                 PlanetaryGender::Masculine,
+                 ZodiacSign::Gemini, true, true, true},
+            }};
+        constexpr std::array<double,
+                             qizheng::western::kBodyCount>
+            kDayLongitudes = {
+                0.0, 210.0, 0.0, 45.0, 150.0,
+                45.0, 60.0, 0.0, 0.0, 0.0};
+        const Chart day_chart = make_chart(
+            kDayLongitudes, 0.0,
+            GeoLocation{0.0, 0.0});
+        const auto day =
+            qizheng::western::planetary_hayz(day_chart);
+        if (!day) {
+            std::fprintf(stderr,
+                         "planetary hayz day: %s\n",
+                         day.error().c_str());
+            ++failures;
+        } else {
+            check(day->sect == ChartSect::Day,
+                  "planetary hayz day sect mismatch");
+            for (std::size_t index = 0;
+                 index < kDayExpected.size(); ++index) {
+                const auto& row = day->bodies[index];
+                const auto& want = kDayExpected[index];
+                check(row.ruler == want.ruler &&
+                          row.membership ==
+                              want.membership &&
+                          row.gender == want.gender &&
+                          row.sign == want.sign &&
+                          row.above_horizon ==
+                              want.above_horizon &&
+                          row.halb == want.halb &&
+                          row.hayz == want.hayz,
+                      "planetary hayz day row mismatch");
+            }
+            const auto local_space =
+                qizheng::western::local_space_lines(
+                    day_chart);
+            if (!local_space) {
+                std::fprintf(
+                    stderr,
+                    "planetary hayz local space: %s\n",
+                    local_space.error().c_str());
+                ++failures;
+            } else {
+                for (std::size_t index = 0;
+                     index < kDayExpected.size();
+                     ++index) {
+                    check(near_abs(
+                              day->bodies[index]
+                                  .altitude_deg,
+                              local_space->lines[index]
+                                  .altitude_deg,
+                              1e-9) &&
+                              day->bodies[index]
+                                      .above_horizon ==
+                                  (day->bodies[index]
+                                       .altitude_deg > 0.0),
+                          "planetary hayz altitude mismatch");
+                }
+            }
+        }
+
+        constexpr std::array<ExpectedHayz, 7>
+            kNightExpected = {{
+                {ClassicalRuler::Sun,
+                 SectMembership::Diurnal,
+                 PlanetaryGender::Masculine,
+                 ZodiacSign::Libra, false, true, true},
+                {ClassicalRuler::Moon,
+                 SectMembership::Nocturnal,
+                 PlanetaryGender::Feminine,
+                 ZodiacSign::Taurus, true, true, true},
+                {ClassicalRuler::Mercury,
+                 SectMembership::Common,
+                 PlanetaryGender::Neutral,
+                 ZodiacSign::Libra, false, false, false},
+                {ClassicalRuler::Venus,
+                 SectMembership::Nocturnal,
+                 PlanetaryGender::Feminine,
+                 ZodiacSign::Taurus, true, true, true},
+                {ClassicalRuler::Mars,
+                 SectMembership::Nocturnal,
+                 PlanetaryGender::Masculine,
+                 ZodiacSign::Taurus, true, true, false},
+                {ClassicalRuler::Jupiter,
+                 SectMembership::Diurnal,
+                 PlanetaryGender::Masculine,
+                 ZodiacSign::Libra, false, true, true},
+                {ClassicalRuler::Saturn,
+                 SectMembership::Diurnal,
+                 PlanetaryGender::Masculine,
+                 ZodiacSign::Scorpio, false, true, false},
+            }};
+        constexpr std::array<double,
+                             qizheng::western::kBodyCount>
+            kNightLongitudes = {
+                180.0, 45.0, 180.0, 45.0, 45.0,
+                180.0, 210.0, 0.0, 0.0, 0.0};
+        const Chart night_chart = make_chart(
+            kNightLongitudes, 0.0,
+            GeoLocation{0.0, 0.0});
+        const auto night =
+            qizheng::western::planetary_hayz(
+                night_chart);
+        if (!night) {
+            std::fprintf(stderr,
+                         "planetary hayz night: %s\n",
+                         night.error().c_str());
+            ++failures;
+        } else {
+            check(night->sect == ChartSect::Night,
+                  "planetary hayz night sect mismatch");
+            for (std::size_t index = 0;
+                 index < kNightExpected.size(); ++index) {
+                const auto& row = night->bodies[index];
+                const auto& want = kNightExpected[index];
+                check(row.ruler == want.ruler &&
+                          row.membership ==
+                              want.membership &&
+                          row.gender == want.gender &&
+                          row.sign == want.sign &&
+                          row.above_horizon ==
+                              want.above_horizon &&
+                          row.halb == want.halb &&
+                          row.hayz == want.hayz,
+                      "planetary hayz night row mismatch");
+            }
+        }
+
+        auto gender_chart = night_chart;
+        gender_chart.bodies[1].ecliptic.longitude_deg =
+            0.0;
+        gender_chart.bodies[4].ecliptic.longitude_deg =
+            0.0;
+        const auto gender_result =
+            qizheng::western::planetary_hayz(
+                gender_chart);
+        check(gender_result &&
+                  gender_result->bodies[1].halb &&
+                  !gender_result->bodies[1].hayz &&
+                  gender_result->bodies[4].halb &&
+                  gender_result->bodies[4].hayz,
+              "planetary hayz planet gender mismatch");
+
+        auto ignored = day_chart;
+        ignored.angles = Angles{123.0, 45.0};
+        ignored.houses.cusp_longitudes_deg[0] = 10.0;
+        ignored.bodies[0].house = 5;
+        ignored.bodies[3]
+            .longitude_speed_deg_per_day = 1.5;
+        ignored.bodies[8].ecliptic.longitude_deg =
+            std::nan("");
+        const auto ignored_result =
+            qizheng::western::planetary_hayz(ignored);
+        check(ignored_result && day &&
+                  ignored_result->sect == day->sect &&
+                  ignored_result->bodies[0].halb ==
+                      day->bodies[0].halb &&
+                  ignored_result->bodies[0].hayz ==
+                      day->bodies[0].hayz,
+              "planetary hayz should ignore angles/houses/"
+              "speeds/stored house/outer bodies");
+
+        auto shifted = day_chart;
+        shifted.orientation.gast_deg = 180.0;
+        const auto shifted_result =
+            qizheng::western::planetary_hayz(shifted);
+        check(shifted_result &&
+                  shifted_result->sect ==
+                      ChartSect::Night &&
+                  !shifted_result->bodies[0]
+                       .above_horizon &&
+                  shifted_result->bodies[1]
+                      .above_horizon,
+              "planetary hayz should use sidereal time");
+
+        failures += expect_error(
+            "planetary hayz missing Sun",
+            qizheng::western::planetary_hayz(
+                [&] {
+                    auto bad = day_chart;
+                    bad.bodies[0].body = Body::Moon;
+                    return bad;
+                }()));
+        failures += expect_error(
+            "planetary hayz missing Saturn",
+            qizheng::western::planetary_hayz(
+                [&] {
+                    auto bad = day_chart;
+                    bad.bodies[6].body = Body::Sun;
+                    return bad;
+                }()));
+        failures += expect_error(
+            "planetary hayz non-finite Sun longitude",
+            qizheng::western::planetary_hayz(
+                [&] {
+                    auto bad = day_chart;
+                    bad.bodies[0]
+                        .ecliptic.longitude_deg =
+                        std::nan("");
+                    return bad;
+                }()));
+        failures += expect_error(
+            "planetary hayz non-finite Sun latitude",
+            qizheng::western::planetary_hayz(
+                [&] {
+                    auto bad = day_chart;
+                    bad.bodies[0]
+                        .ecliptic.latitude_deg =
+                        std::nan("");
+                    return bad;
+                }()));
+        failures += expect_error(
+            "planetary hayz non-finite Moon latitude",
+            qizheng::western::planetary_hayz(
+                [&] {
+                    auto bad = day_chart;
+                    bad.bodies[1]
+                        .ecliptic.latitude_deg =
+                        std::nan("");
+                    return bad;
+                }()));
+        failures += expect_error(
+            "planetary hayz non-finite GAST",
+            qizheng::western::planetary_hayz(
+                [&] {
+                    auto bad = day_chart;
+                    bad.orientation.gast_deg =
+                        std::nan("");
+                    return bad;
+                }()));
+        failures += expect_error(
+            "planetary hayz invalid obliquity",
+            qizheng::western::planetary_hayz(
+                [&] {
+                    auto bad = day_chart;
+                    bad.orientation
+                        .true_obliquity_deg = 90.0;
+                    return bad;
+                }()));
+        failures += expect_error(
+            "planetary hayz invalid location",
+            qizheng::western::planetary_hayz(
+                [&] {
+                    auto bad = day_chart;
+                    bad.request.location =
+                        GeoLocation{90.0, 0.0};
+                    return bad;
+                }()));
+        failures += expect_error(
+            "planetary hayz non-finite location longitude",
+            qizheng::western::planetary_hayz(
+                [&] {
+                    auto bad = day_chart;
+                    bad.request.location =
+                        GeoLocation{0.0, std::nan("")};
+                    return bad;
+                }()));
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

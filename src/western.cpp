@@ -2044,25 +2044,25 @@ namespace {
     return normalize_degrees(value);
 }
 
-// Both Part of Fortune and the Hermetic lots use the Sun's geometric
-// altitude to decide the diurnal/nocturnal formula. Callers validate the
-// chart and solar coordinates first.
-[[nodiscard]] bool sun_above_horizon(
-    const Chart& chart, const BodyPosition& sun) noexcept {
+// Geometric altitude (degrees, positive above the horizon) from the
+// ecliptic position, true obliquity, local apparent sidereal time and
+// geographic latitude. Refraction is not applied. Callers validate the
+// chart, orientation, location and coordinates first.
+[[nodiscard]] double geometric_altitude_deg(
+    const Chart& chart, double longitude_deg,
+    double latitude_deg) noexcept {
     const double obliquity =
         chart.orientation.true_obliquity_deg * kPi / 180.0;
-    const double sun_longitude =
-        sun.ecliptic.longitude_deg * kPi / 180.0;
-    const double sun_latitude =
-        sun.ecliptic.latitude_deg * kPi / 180.0;
-    const double cos_sun_latitude = std::cos(sun_latitude);
-    const double equinox_x = cos_sun_latitude * std::cos(sun_longitude);
+    const double longitude = longitude_deg * kPi / 180.0;
+    const double latitude = latitude_deg * kPi / 180.0;
+    const double cos_latitude = std::cos(latitude);
+    const double equinox_x = cos_latitude * std::cos(longitude);
     const double equinox_y =
-        cos_sun_latitude * std::sin(sun_longitude) * std::cos(obliquity) -
-        std::sin(sun_latitude) * std::sin(obliquity);
+        cos_latitude * std::sin(longitude) * std::cos(obliquity) -
+        std::sin(latitude) * std::sin(obliquity);
     const double equinox_z =
-        cos_sun_latitude * std::sin(sun_longitude) * std::sin(obliquity) +
-        std::sin(sun_latitude) * std::cos(obliquity);
+        cos_latitude * std::sin(longitude) * std::sin(obliquity) +
+        std::sin(latitude) * std::cos(obliquity);
     const double right_ascension_deg =
         std::atan2(equinox_y, equinox_x) * 180.0 / kPi;
     const double declination =
@@ -2073,14 +2073,26 @@ namespace {
     const double hour_angle =
         normalize_degrees(local_sidereal_deg - right_ascension_deg) *
         kPi / 180.0;
-    const double latitude =
+    const double geographic_latitude =
         chart.request.location.latitude_deg * kPi / 180.0;
-    const double sun_altitude = std::asin(std::clamp(
-        std::sin(latitude) * std::sin(declination) +
-            std::cos(latitude) * std::cos(declination) *
-                std::cos(hour_angle),
-        -1.0, 1.0));
-    return sun_altitude > 0.0;
+    return std::asin(std::clamp(
+               std::sin(geographic_latitude) *
+                       std::sin(declination) +
+                   std::cos(geographic_latitude) *
+                       std::cos(declination) *
+                       std::cos(hour_angle),
+               -1.0, 1.0)) *
+           180.0 / kPi;
+}
+
+// Both Part of Fortune and the Hermetic lots use the Sun's geometric
+// altitude to decide the diurnal/nocturnal formula. Callers validate the
+// chart and solar coordinates first.
+[[nodiscard]] bool sun_above_horizon(
+    const Chart& chart, const BodyPosition& sun) noexcept {
+    return geometric_altitude_deg(
+               chart, sun.ecliptic.longitude_deg,
+               sun.ecliptic.latitude_deg) > 0.0;
 }
 
 }  // namespace
@@ -3873,6 +3885,135 @@ planetary_sects(const Chart& chart) {
         }
         result.bodies[index] =
             PlanetarySect{ruler, membership, status};
+    }
+    return result;
+}
+
+namespace {
+
+[[nodiscard]] PlanetaryGender
+planetary_gender_for(ClassicalRuler ruler) noexcept {
+    switch (ruler) {
+        case ClassicalRuler::Sun:
+        case ClassicalRuler::Mars:
+        case ClassicalRuler::Jupiter:
+        case ClassicalRuler::Saturn:
+            return PlanetaryGender::Masculine;
+        case ClassicalRuler::Moon:
+        case ClassicalRuler::Venus:
+            return PlanetaryGender::Feminine;
+        case ClassicalRuler::Mercury:
+            return PlanetaryGender::Neutral;
+    }
+    return PlanetaryGender::Neutral;
+}
+
+[[nodiscard]] bool is_masculine_sign(ZodiacSign sign) noexcept {
+    const std::size_t index =
+        static_cast<std::size_t>(sign);
+    return index < kZodiacSignCount && index % 2 == 0;
+}
+
+}  // namespace
+
+std::expected<HayzSet, std::string>
+planetary_hayz(const Chart& chart) {
+    const BodyPosition* sun =
+        find_chart_body(chart, Body::Sun);
+    if (sun == nullptr) {
+        return std::unexpected(
+            "planetary hayz requires a Sun position");
+    }
+    if (!std::isfinite(sun->ecliptic.longitude_deg) ||
+        !std::isfinite(sun->ecliptic.latitude_deg)) {
+        return std::unexpected(
+            "planetary hayz requires finite Sun coordinates");
+    }
+    if (!std::isfinite(chart.orientation.gast_deg) ||
+        !std::isfinite(
+            chart.orientation.true_obliquity_deg) ||
+        !valid_obliquity(
+            chart.orientation.true_obliquity_deg)) {
+        return std::unexpected(
+            "planetary hayz requires finite Earth orientation "
+            "and obliquity in (0, 90) degrees");
+    }
+    if (!std::isfinite(
+            chart.request.location.longitude_deg) ||
+        !valid_latitude(
+            chart.request.location.latitude_deg)) {
+        return std::unexpected(
+            "planetary hayz requires a valid geographic "
+            "location");
+    }
+    const bool day_chart =
+        sun_above_horizon(chart, *sun);
+    HayzSet result;
+    result.sect =
+        day_chart ? ChartSect::Day : ChartSect::Night;
+    for (std::size_t index = 0;
+         index < result.bodies.size(); ++index) {
+        const Body body = kClassicalBodyOrder[index];
+        const BodyPosition* position =
+            find_chart_body(chart, body);
+        if (position == nullptr) {
+            return std::unexpected(
+                std::string("planetary hayz requires ") +
+                std::string(body_name(body)) + " position");
+        }
+        if (!std::isfinite(
+                position->ecliptic.longitude_deg) ||
+            !std::isfinite(
+                position->ecliptic.latitude_deg)) {
+            return std::unexpected(
+                std::string("planetary hayz requires finite ") +
+                std::string(body_name(body)) +
+                " coordinates");
+        }
+        const auto zodiac = zodiac_position(
+            position->ecliptic.longitude_deg);
+        if (!zodiac) {
+            return std::unexpected(
+                "planetary hayz zodiac: " +
+                zodiac.error());
+        }
+        const ClassicalRuler ruler =
+            static_cast<ClassicalRuler>(index);
+        const SectMembership membership =
+            sect_membership_for(ruler);
+        const PlanetaryGender gender =
+            planetary_gender_for(ruler);
+        const double altitude = geometric_altitude_deg(
+            chart, position->ecliptic.longitude_deg,
+            position->ecliptic.latitude_deg);
+        const bool above_horizon = altitude > 0.0;
+        bool halb = false;
+        if (membership != SectMembership::Common) {
+            const bool day_planet =
+                membership == SectMembership::Diurnal;
+            const bool preferred_above =
+                day_chart == day_planet;
+            halb = above_horizon == preferred_above;
+        }
+        bool sign_matches = false;
+        if (gender == PlanetaryGender::Masculine) {
+            sign_matches =
+                is_masculine_sign(zodiac->sign);
+        } else if (gender ==
+                   PlanetaryGender::Feminine) {
+            sign_matches =
+                !is_masculine_sign(zodiac->sign);
+        }
+        result.bodies[index] = PlanetaryHayz{
+            ruler,
+            membership,
+            gender,
+            zodiac->sign,
+            altitude,
+            above_horizon,
+            halb,
+            halb && sign_matches,
+        };
     }
     return result;
 }

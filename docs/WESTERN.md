@@ -845,9 +845,34 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
   `Chart`；
 - `chart_sect_name` 返回“昼”“夜”，`sect_membership_name` 返回“昼生”
   “夜生”“共”，`sect_status_name` 返回“入宗”“出宗”“共”；
-- 不包含 hayz、oriental/occidental、宗派吉凶星、偶然尊贵总分、交点/
-  虚点参与、解释文本或页面/LAP。见
+- 不包含 oriental/occidental、宗派吉凶星、偶然尊贵总分、交点/虚点
+  参与、解释文本或页面/LAP；宗派半球与 hayz 另见下。见
   [ADR-0219](adr/0219-western-planetary-joys-and-sect.md)。
+
+### 宗派半球与 Hayz（Halb and Hayz）
+
+`western::planetary_hayz(chart)` 求七古典行星的 halb 与 hayz 状态：
+
+- 采用 al-Biruni 常见口径：昼生行星（日、木、土）在昼盘位于地平线
+  上、夜盘位于地平线下；夜生行星（月、金、火）在昼盘位于地平线下、
+  夜盘位于地平线上（昼夜按太阳几何高度判定，大于 0° 为昼生）；满足
+  该半球条件称 halb；
+- hayz 要求在 halb 基础上所在星座的性别与行星自身性别一致：阳性
+  星座为白羊、双子、狮子、天秤、射手、水瓶，阴性星座为金牛、巨蟹、
+  处女、天蝎、摩羯、双鱼；太阳、火星、木星、土星为阳性，月亮、金星
+  为阴性；水星为共，采用中性口径，不取 halb/hayz（不按
+  morning/evening star 阶段补判）；
+- `PlanetaryGender` 为 `Masculine`/`Feminine`/`Neutral`；
+  `PlanetaryHayz` 保存 `ruler`、`membership`、`gender`、`sign`、
+  `altitude_deg`、`above_horizon`、`halb` 与 `hayz`；`HayzSet` 保存
+  本命昼夜宗派与 `bodies`（按日、月、水、金、火、木、土排列）；
+- 行星高度由黄经/黄纬、真黄赤交角、地方视恒星时与地理纬度按球面
+  几何求，不修正折射；高度恰为 0° 时视为地平线下；
+- 需要七曜位置齐全、各曜黄经与黄纬有限、太阳坐标有限、地球定向与
+  真黄赤交角有效、地点有效；不读取宫头、角度、速度或相位，不调用
+  星历、不修改 `Chart`；不并入“星盘宗派须与行星宗派一致”的变体、
+  其他流派差异规则、解释文本或页面/LAP。见
+  [ADR-0221](adr/0221-western-halb-hayz.md)。
 
 ### 接纳（Reception）
 
@@ -2238,6 +2263,9 @@ const auto planetary_joys =
     *qizheng::western::planetary_joys(chart);
 const auto planetary_sects =
     *qizheng::western::planetary_sects(chart);
+// 宗派半球与 hayz：按行星几何高度与自身性别判定 halb/hayz。
+const auto planetary_hayz =
+    *qizheng::western::planetary_hayz(chart);
 
 // 七古典行星之间的接纳；默认只按尊贵关系，可显式要求相位。
 const auto reception_set =
@@ -2725,6 +2753,18 @@ const qizheng::western::Chart marks_a =
     错误；
   - 真实 DE440s 用 `house_of_longitude` 重算实际宫位，用
     `classical_dignities` 昼夜标志交叉核对宗派。
+- 宗派半球与 hayz（ADR-0221）：
+  - 桩盘以太阳 0°（昼）与 180°（夜）、赤道、`GAST=0°` 构造，核对
+    七曜的顺序、宗派归属、自身性别、星座、高度、地平线上下与
+    halb/hayz 状态；补月亮/火星同在阳性星座的对照，固定“行星自身
+    性别”而非“昼/夜生→阳性/阴性星座”的口径；
+  - 行星高度与 `local_space_lines` 交叉核对；验证 halb 要求行星位于
+    按本命昼夜决定的半球（昼生星昼盘在上、夜盘在下；夜生星相反），
+    hayz 再加星座性别；改变 GAST 会改变高度与昼夜；
+  - 修改角度/宫头/速度/缓存宫位或外行星不改变结果；错误路径覆盖
+    缺太阳/卫星、非有限太阳坐标/行星黄纬、非法 GAST/黄赤交角与地点；
+  - 真实 DE440s 用 `local_space_lines` 的高度与独立几何计算交叉核对
+    halb/hayz，并与 `planetary_sects` 的宗派交叉核对。
 - 接纳（ADR-0166）：
   - 桩盘以日生 `GAST=0°` 与夜生 `GAST=180°` 核对庙、旺、三分、界、
     十度与全部七曜，默认 25 条有向接纳、4 对互惠接纳及排序；
@@ -3141,8 +3181,10 @@ const qizheng::western::Chart marks_a =
   （ADR-0217：日核/焦伤/光束下/无，默认阈值 17′/8°30′/17°，可覆盖）；
   月空亡另有独立领域 API（ADR-0218：传统/现代范围，按黄经速度线性
   推算离开星座前的托勒密入相）；喜乐宫与昼夜宗派另有独立领域 API
-  （ADR-0219：常见喜乐表、按太阳高度判昼夜、水星为共）；以上状态
-  尚未接入 `Chart`、相位、盘面或 LAP；
+  （ADR-0219：常见喜乐表、按太阳高度判昼夜、水星为共）；宗派半球与
+  hayz 另有独立领域 API（ADR-0221：al-Biruni 口径的 halb 与按行星
+  自身性别的 hayz，水星中性不判定）；以上状态尚未接入 `Chart`、相位、
+  盘面或 LAP；
 - 古典特殊度数已有独立领域 API（ADR-0190）：Lilly 度表的陷度、慢病
   与增福三类；`special_degree_at` 按黄经查表（0-based 度序号），
   `special_degree_positions` 返回十曜、上升、中天的 12 个锚点；尚未
