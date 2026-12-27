@@ -1023,7 +1023,7 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
 
 ### 希腊十年（Decennials）
 
-`western::decennials(chart, span_years, options)` 由本命盘求 L1/L2 周期：
+`western::decennials(chart, span_years, options)` 由本命盘求 L1..L4 周期（按 `max_level`）：
 
 - 只取日、月、水、金、火、木、土七古典行星；昼夜沿用太阳几何高度判定
   （`> 0°` 为昼生），与法达、福点相同；昼生从太阳起、夜生从月亮起，
@@ -1036,15 +1036,21 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
   太阳 19、月亮 25、水星 20、金星 8、火星 15、木星 12、土星 30，合计
   129 个月；最后一个 L1 与其子周期截断到
   `end = start + span_years × year_days`；
-- `DecennialsOptions::max_level` 只接受 1（只 L1）或 2；结果
+- `max_level` 为 3 或 4 时继续递归细分：每个 L2/L3 从父周期主星起按同一
+  `sequence` 循环七个子周期，标称长度 = 父周期标称长度 × 该曜小年 / 129
+  （七份之和等于父标称长度）；L2 的标称长度仍为各曜小年月数；实际子周期
+  截断到父周期实际终点与分析终点中较早者；
+- `DecennialsOptions::max_level` 接受 1..4（1 只 L1；2 加 L2，默认；3/4
+  再加 L3/L4）；结果
   `DecennialsSet` 保存 `day_chart`、`first_ruler`、七项 `sequence` 与以
   `DecennialsPeriod` 为根的 L1，`children` 保存 L2；相邻周期左闭右开；
 - 预计主周期数超过 10000 时返回错误，避免极大但有限的跨度导致无界循环；
   缺曜、黄经未定、并列、地点或地球定向无效也显式报错；
 - 不调用星历、不修改 `Chart`、既有相位表、盘种、界面或 LAP；不包含
-  L3/L4、其他起算光体/序列约定、民用历月或太阳年换算、其他月制或
-  小年表、解释文本、盘面显示或搜索。见
-  [ADR-0170](adr/0170-western-decennials.md)。
+  L3/L4 的“重复 129 天周期”变体、其他起算光体/序列约定、民用历月或
+  太阳年换算、其他月制或小年表、解释文本、盘面显示或搜索。见
+  [ADR-0170](adr/0170-western-decennials.md) 与
+  [ADR-0256](adr/0256-western-decennials-l3-l4.md)。
 
 ### 古典尊贵（Essential Dignities）
 
@@ -2926,9 +2932,10 @@ const auto spirit_releasing =
 // 第十宫，is_major 指第 1 或第 10 宫。
 // 任意显式起运黄经用 zodiacal_releasing_from_chart_longitude。
 
-// 希腊十年：由本命七曜黄经与昼夜定序列；L1/L2，默认 360 天分配年。
+// 希腊十年：由本命七曜黄经与昼夜定序列；L1..L4（默认 L2），默认 360 天分配年。
 const auto decades =
     *qizheng::western::decennials(chart, 80.0);
+// options.max_level 可设为 3 或 4，按小年比例递归展开 L3/L4。
 
 // 古典尊贵：七曜的庙/旺/三分/界/十度与陷/弱；options 可切换三分、界体系。
 const auto dignities =
@@ -4262,10 +4269,11 @@ const qizheng::western::Chart marks_a =
   minor 分级、按盘显式黄经起运、360 天或自定义年长；尚未接入 `Chart`、
   现有相位表、盘面或 LAP；不包含 lot 自动枚举、其他同宫变体、其他小年表
   或解释文本；
-- 希腊十年基础已有独立领域 API（ADR-0170）：由本命七曜与太阳高度
-  判定的昼夜/黄经序列、129 个月 L1、L2 小年月数与末段截断、360 天或
-  自定义分配年；尚未接入盘面或 LAP；不包含 L3/L4、其他起算约定、
-  民用历月/太阳年换算、其他小年表或解释文本；
+- 希腊十年已有独立领域 API（ADR-0170、ADR-0256）：由本命七曜与太阳
+  高度判定的昼夜/黄经序列、129 个月 L1、L2 小年月数、L3/L4 按小年比例
+  递归再分、末段截断、360 天或自定义分配年；尚未接入盘面或 LAP；不包含
+  重复 129 天周期变体、其他起算约定、民用历月/太阳年换算、其他小年表
+  或解释文本；
 - 古典尊贵已有独立领域 API（ADR-0163）：七曜的庙、旺、三分、界、
   十度与陷、弱，三分/界体系可显式选择；太阳附近状态另有独立领域 API
   （ADR-0217：日核/焦伤/光束下/无，默认阈值 17′/8°30′/17°，可覆盖）；
@@ -4611,10 +4619,11 @@ const qizheng::western::Chart marks_a =
   [Moira timelords](https://github.com/TheDaniel166/moira/blob/main/moira/timelords.py)；
   本仓库只按公开规则自行编码，不复制其代码、数据表、字符串表或资源，
   也不把解释层混入本结果。
-- 希腊十年的 129 个月主周期、七主周期、光体起算、按本命黄经排序与
-  L2 小年月数参考
+- 希腊十年的 129 个月主周期、七主周期、光体起算、按本命黄经排序、
+  L2 小年月数与第三层“按小年比例再分”的说明参考
   [Decennials: Planetary Periods of Life](https://astrobot.chat/en/library/knowledge/techniques/ancient/decennials)
-  与 [Vettius Valens, Anthology（Mark T. Riley 译本整理）](https://github.com/janegca/latex-valens)；
+  （其“重复 129 天周期”变体未采用）与
+  [Vettius Valens, Anthology（Mark T. Riley 译本整理）](https://github.com/janegca/latex-valens)；
   本仓库只按公开规则自行编码，不复制其代码、数据表、字符串表或资源。
 - 古典尊贵的庙、旺、陷、弱、三分、界与十度参考公开传统的规则表：
   埃及界与托勒密界见 Ptolemy《Tetrabiblos》I.23–24 的公开英译

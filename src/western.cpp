@@ -7585,10 +7585,10 @@ decennials(const Chart& chart,
             "decennials year_days must be positive and "
             "finite");
     }
-    if (options.max_level != 1 &&
-        options.max_level != 2) {
+    if (options.max_level < 1 ||
+        options.max_level > 4) {
         return std::unexpected(
-            "decennials max_level must be 1 or 2");
+            "decennials max_level must be in 1..4");
     }
     if (!std::isfinite(chart.request.jd_tdb)) {
         return std::unexpected(
@@ -7716,6 +7716,66 @@ decennials(const Chart& chart,
     const double month_days = options.year_days / 12.0;
     constexpr double kMajorMonths = 129.0;
     const double major_days = kMajorMonths * month_days;
+
+    // 递归生成下级周期：每级都从父周期的主星起按同一序列轮转。
+    // L2 的标称长度仍取各曜小年月数（与旧实现逐位一致）；
+    // L3/L4 把父周期的标称长度按小年/129 的比例再分配给七个子周期，
+    // 七份之和等于父周期标称长度。实际子周期截断到父周期的实际终点。
+    const auto sequence_position =
+        [&result](ClassicalRuler ruler) -> std::size_t {
+        for (std::size_t index = 0; index < 7; ++index) {
+            if (result.sequence[index] == ruler) {
+                return index;
+            }
+        }
+        return 0;
+    };
+    const auto fill_children =
+        [&](auto&& self, DecennialsPeriod& parent,
+            double parent_nominal_days,
+            std::uint8_t child_level) -> void {
+        if (child_level > options.max_level ||
+            parent.end_jd_tdb <= parent.start_jd_tdb) {
+            return;
+        }
+        const std::size_t sequence_start =
+            sequence_position(parent.ruler);
+        double child_cursor = parent.start_jd_tdb;
+        for (std::size_t offset = 0;
+             offset < 7 && child_cursor < parent.end_jd_tdb;
+             ++offset) {
+            const ClassicalRuler child_ruler =
+                result.sequence[
+                    (sequence_start + offset) % 7];
+            const double minor_months =
+                kDecennialMinorMonths
+                    [static_cast<std::size_t>(
+                        child_ruler)];
+            const double child_nominal_days =
+                child_level == 2
+                    ? minor_months * month_days
+                    : parent_nominal_days *
+                          minor_months / kMajorMonths;
+            const double child_end = std::min(
+                child_cursor + child_nominal_days,
+                parent.end_jd_tdb);
+            DecennialsPeriod child{
+                child_level,
+                child_ruler,
+                child_cursor,
+                child_end,
+                {},
+            };
+            if (child_level < options.max_level) {
+                self(self, child, child_nominal_days,
+                     static_cast<std::uint8_t>(
+                         child_level + 1));
+            }
+            child_cursor = child_end;
+            parent.children.push_back(std::move(child));
+        }
+    };
+
     double cursor = chart.request.jd_tdb;
     std::size_t sequence_index = 0;
     while (cursor < result.end_jd_tdb) {
@@ -7727,32 +7787,9 @@ decennials(const Chart& chart,
         root.ruler = result.sequence[sequence_index];
         root.start_jd_tdb = cursor;
         root.end_jd_tdb = period_end;
-        if (options.max_level == 2) {
-            double child_cursor = cursor;
-            for (std::size_t offset = 0;
-                 offset < 7 && child_cursor < period_end;
-                 ++offset) {
-                const ClassicalRuler child_ruler =
-                    result.sequence[
-                        (sequence_index + offset) % 7];
-                const double child_length =
-                    kDecennialMinorMonths
-                        [static_cast<std::size_t>(
-                            child_ruler)] *
-                    month_days;
-                const double child_end = std::min(
-                    child_cursor + child_length,
-                    period_end);
-                root.children.push_back(
-                    DecennialsPeriod{
-                        2,
-                        child_ruler,
-                        child_cursor,
-                        child_end,
-                        {},
-                    });
-                child_cursor = child_end;
-            }
+        if (options.max_level >= 2) {
+            fill_children(fill_children, root,
+                          major_days, 2);
         }
         result.periods.push_back(std::move(root));
         cursor = period_end;

@@ -7877,6 +7877,176 @@ int main() {
             ++failures;
         }
 
+        DecennialsOptions level_three;
+        level_three.max_level = 3;
+        const auto with_l3 =
+            qizheng::western::decennials(
+                day_chart, 80.0, level_three);
+        if (!with_l3 || with_l3->max_level != 3 ||
+            with_l3->periods.size() != 8 ||
+            with_l3->periods[0].children.size() != 7) {
+            std::puts("decennials L3 header mismatch");
+            ++failures;
+        } else {
+            const auto& major = with_l3->periods[0];
+            bool l3_ok = true;
+            double l3_major_days = 0.0;
+            for (std::size_t child_index = 0;
+                 child_index < major.children.size();
+                 ++child_index) {
+                const auto& l2 =
+                    major.children[child_index];
+                const double l2_nominal =
+                    minor_days(l2.ruler);
+                l3_major_days +=
+                    l2.end_jd_tdb - l2.start_jd_tdb;
+                if (l2.level != 2 ||
+                    l2.children.size() != 7) {
+                    l3_ok = false;
+                    continue;
+                }
+                double l3_sum = 0.0;
+                for (std::size_t l3_index = 0;
+                     l3_index < l2.children.size();
+                     ++l3_index) {
+                    const auto& l3 =
+                        l2.children[l3_index];
+                    const ClassicalRuler expected_l3 =
+                        kDaySequence[
+                            (child_index +
+                             l3_index) %
+                            7];
+                    const double expected_nominal =
+                        l2_nominal *
+                        minor_days(expected_l3) /
+                        kMajorDays;
+                    if (l3.level != 3 ||
+                        l3.ruler != expected_l3 ||
+                        !near_abs(
+                            l3.start_jd_tdb,
+                            l2.start_jd_tdb + l3_sum,
+                            1e-9) ||
+                        !near_abs(
+                            l3.end_jd_tdb -
+                                l3.start_jd_tdb,
+                            expected_nominal,
+                            1e-9)) {
+                        l3_ok = false;
+                    }
+                    l3_sum += expected_nominal;
+                }
+                if (!near_abs(l3_sum, l2_nominal,
+                              1e-9)) {
+                    l3_ok = false;
+                }
+            }
+            if (!l3_ok ||
+                !near_abs(l3_major_days, kMajorDays,
+                          1e-9) ||
+                !near_abs(
+                    major.children.back()
+                        .children.back().end_jd_tdb,
+                    major.end_jd_tdb, 1e-9)) {
+                std::puts("decennials L3 structure "
+                          "mismatch");
+                ++failures;
+            }
+            if (day && !day->periods.empty()) {
+                bool has_l3 = false;
+                for (const auto& l2 :
+                     day->periods[0].children) {
+                    if (!l2.children.empty()) {
+                        has_l3 = true;
+                    }
+                }
+                if (has_l3) {
+                    std::puts("decennials default level "
+                              "should not build L3");
+                    ++failures;
+                }
+            }
+        }
+
+        DecennialsOptions level_four;
+        level_four.max_level = 4;
+        const auto with_l4 =
+            qizheng::western::decennials(
+                day_chart, 80.0, level_four);
+        if (!with_l4 || with_l4->max_level != 4 ||
+            with_l4->periods.size() != 8 ||
+            with_l4->periods[0].children.size() != 7 ||
+            with_l4->periods[0].children[0]
+                    .children.size() != 7 ||
+            with_l4->periods[0].children[0]
+                    .children[0].children.size() != 7) {
+            std::puts("decennials L4 header mismatch");
+            ++failures;
+        } else {
+            const auto& l2 =
+                with_l4->periods[0].children[0];
+            const auto& l3 =
+                l2.children[0];
+            const double l2_nominal =
+                minor_days(l2.ruler);
+            const double l3_nominal =
+                l2_nominal * minor_days(l3.ruler) /
+                kMajorDays;
+            bool l4_ok = true;
+            double l4_sum = 0.0;
+            for (std::size_t l4_index = 0;
+                 l4_index < l3.children.size();
+                 ++l4_index) {
+                const auto& l4 =
+                    l3.children[l4_index];
+                const ClassicalRuler expected_l4 =
+                    kDaySequence[l4_index % 7];
+                const double expected_nominal =
+                    l3_nominal *
+                    minor_days(expected_l4) /
+                    kMajorDays;
+                if (l4.level != 4 ||
+                    l4.ruler != expected_l4 ||
+                    !near_abs(
+                        l4.start_jd_tdb,
+                        l3.start_jd_tdb + l4_sum,
+                        1e-9) ||
+                    !near_abs(
+                        l4.end_jd_tdb -
+                            l4.start_jd_tdb,
+                        expected_nominal, 1e-9)) {
+                    l4_ok = false;
+                }
+                l4_sum += expected_nominal;
+            }
+            if (l3.children.front().ruler != l3.ruler) {
+                l4_ok = false;
+            }
+            if (!l4_ok ||
+                !near_abs(l4_sum, l3_nominal, 1e-9)) {
+                std::puts("decennials L4 structure "
+                          "mismatch");
+                ++failures;
+            }
+            const auto& last_major = with_l4->periods.back();
+            const auto& last_l2 =
+                last_major.children.back();
+            const auto& last_l3 =
+                last_l2.children.back();
+            const auto& last_l4 =
+                last_l3.children.back();
+            if (!near_abs(last_l2.end_jd_tdb,
+                          last_major.end_jd_tdb,
+                          1e-9) ||
+                !near_abs(last_l3.end_jd_tdb,
+                          last_l2.end_jd_tdb, 1e-9) ||
+                !near_abs(last_l4.end_jd_tdb,
+                          last_l3.end_jd_tdb, 1e-9)) {
+                std::puts("decennials L4 truncation "
+                          "mismatch");
+                ++failures;
+            }
+        }
+
         failures += expect_error(
             "decennials non-finite span",
             qizheng::western::decennials(
@@ -7903,7 +8073,7 @@ int main() {
             qizheng::western::decennials(
                 day_chart, 20.0, zero_year));
         DecennialsOptions bad_level;
-        bad_level.max_level = 3;
+        bad_level.max_level = 5;
         failures += expect_error(
             "decennials invalid level",
             qizheng::western::decennials(

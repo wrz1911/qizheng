@@ -112,7 +112,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 中世纪小限福点/精神点精确相位搜索领域 API（未接入盘面）、
 > 中世纪小限七赫尔墨斯点精确相位搜索领域 API（未接入盘面）、
 > 黄道释放 L1..L4、自动起运、角宫分级与任意黄经起运领域 API（未接入盘面）、
-> 希腊十年基础领域 API（未接入盘面）、
+> 希腊十年 L1..L4 领域 API（未接入盘面）、
 > 古典尊贵领域 API（未接入盘面）、
 > 接纳领域 API（未接入盘面）、
 > 定位星链领域 API（未接入盘面）、
@@ -240,6 +240,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋黄道释放峰值/角宫：`ZodiacalReleasingPeriod` 新增 `is_angular` 与 `is_peak`；`zodiacal_releasing_from_chart` 以本命福点为锚点，对 L1..L4 每个周期标记（1/4/7/10 为角宫，第十宫为 peak）；显式 `zodiacal_releasing` 字段保持 false；不改周期长度/LB/起运、`Chart`、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0180](docs/adr/0180-western-zodiacal-releasing-peak-flags.md)；
 - [x] 西洋黄道释放角宫分级与任意黄经起运：`ZodiacalReleasingPeriod` 末尾追加 `is_major`/`is_moderate`/`is_minor`（福点起 1/10、7、4）；新增 `zodiacal_releasing_from_chart_longitude(chart, start_longitude_deg, span_years, options)`；两个按盘起运函数以福点为锚标记 L1..L4，显式起运保持 false；不改周期长度/LB/起运规则、`Chart`、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0188](docs/adr/0188-western-zodiacal-releasing-grades-and-explicit-start.md)；
 - [x] 西洋希腊十年（Decennials）基础领域：新增 `DecennialsOptions`、`DecennialsPeriod`、`DecennialsSet` 与 `decennials`；实现由本命七曜黄经与太阳高度判定的昼夜序列、光体起算、129 个月 L1 主周期、L2 小年月数、七主周期循环与末段截断、`max_level` 1/2 与 360 天或自定义分配年；不改 `Chart`、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0170](docs/adr/0170-western-decennials.md)；
+- [x] 西洋希腊十年 L3/L4：`DecennialsOptions::max_level` 扩为 1..4；L3/L4 从父周期主星起按同一 `sequence` 递归、标称长度 = 父周期标称 × 该曜小年 / 129，并截断到父周期实际终点与分析终点；默认 `max_level = 2` 与既有 L1/L2 结果不变；不修改 `Chart`、盘种、界面或 LAP；桩与真实 DE440s 测试；见 [ADR-0256](docs/adr/0256-western-decennials-l3-l4.md)；
 - [x] 西洋相位格局基础领域：新增 `AspectPatternKind`、`AspectPattern`、`AspectPatternOptions`、`AspectPatternSet`、`aspect_patterns` 与 `aspect_pattern_name`；实现十曜黄经上的大三角、T 三角、大十字、Yod、风筝、神秘矩形与同星座星群，各相位容许度独立（默认六合 5°、刑/拱/冲 6°、梅花 3°）并可覆盖；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0171](docs/adr/0171-western-aspect-patterns.md)；
 - [x] 西洋相位格局变体（摇篮与大六合）：`AspectPatternKind` 末尾追加 `Cradle` 与 `GrandSextile`；摇篮按四曜 1 冲 + 2 拱 + 3 六合检测（轴两曜 + 两支撑），大六合按六曜黄经排序相邻（含回绕）间隔 60° ± 六合容许度检测；沿用既有六合/拱/冲容许度选项，不新增字段；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0182](docs/adr/0182-western-aspect-pattern-variants.md)；
 - [x] 西洋相位格局六合链（Sextile Chain）：`AspectPatternKind` 末尾追加 `SextileChain`；检测四曜端→中→中→端三条连续六合且两端对冲，不要求两条对角线拱相；完整 60° 排列时与摇篮同时报告；沿用既有六合/冲容许度选项，不新增字段；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0184](docs/adr/0184-western-aspect-sextile-chain.md)；
@@ -616,8 +617,9 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   span_years, options)` 供任意显式黄经起运；见
   [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::decennials(chart, span_years, options)`：由本命盘
-  求 L1/L2 希腊十年周期，含光体起算的七曜序列与 129 个月主周期；
-  不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
+  求 L1..L4 希腊十年周期（默认 L2），含光体起算的七曜序列、129 个月
+  主周期与按小年比例的 L3/L4；不写入 `Chart`，见
+  [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::classical_dignities(chart, options)`：求七古典
   行星的庙、旺、三分、界、十度与陷、弱；`DignityOptions` 显式选择三分
   与界体系；不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
@@ -1077,6 +1079,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0168](docs/adr/0168-western-profections-daily.md)：西洋小限日度（每月份十二等分）
 - [ADR-0169](docs/adr/0169-western-zodiacal-releasing.md)：西洋黄道释放基础
 - [ADR-0170](docs/adr/0170-western-decennials.md)：西洋希腊十年基础
+- [ADR-0256](docs/adr/0256-western-decennials-l3-l4.md)：西洋希腊十年 L3/L4（按小年比例再分）
 - [ADR-0171](docs/adr/0171-western-aspect-patterns.md)：西洋相位格局基础
 - [ADR-0172](docs/adr/0172-western-planetary-hours.md)：太阳出没与行星时
 - [ADR-0173](docs/adr/0173-western-lunar-phase-times.md)：西洋月相时刻

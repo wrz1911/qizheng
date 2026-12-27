@@ -10143,6 +10143,137 @@ int main() {
                                 ++failures;
                             }
                         }
+                        {
+                            qizheng::western::DecennialsOptions
+                                deep_options;
+                            deep_options.max_level = 4;
+                            const auto deep =
+                                qizheng::western::decennials(
+                                    *natal, 80.0,
+                                    deep_options);
+                            bool deep_ok =
+                                deep && deep->max_level == 4 &&
+                                deep->periods.size() == 8;
+                            if (deep_ok) {
+                                const auto& major =
+                                    deep->periods[0];
+                                deep_ok =
+                                    major.children.size() == 7;
+                                for (std::size_t child_index = 0;
+                                     child_index <
+                                     major.children.size() &&
+                                     deep_ok;
+                                     ++child_index) {
+                                    const auto& l2 =
+                                        major.children[child_index];
+                                    deep_ok =
+                                        l2.level == 2 &&
+                                        l2.children.size() == 7;
+                                    double l3_sum = 0.0;
+                                    for (std::size_t l3_index = 0;
+                                         l3_index <
+                                         l2.children.size() &&
+                                         deep_ok;
+                                         ++l3_index) {
+                                        const auto& l3 =
+                                            l2.children[l3_index];
+                                        const auto expected_l3 =
+                                            expected_sequence[
+                                                (child_index +
+                                                 l3_index) % 7];
+                                        const double nominal =
+                                            minor_months(
+                                                l2.ruler) *
+                                            30.0;
+                                        const double expected_length =
+                                            nominal *
+                                            minor_months(
+                                                expected_l3) /
+                                            129.0;
+                                        deep_ok =
+                                            l3.level == 3 &&
+                                            l3.ruler ==
+                                                expected_l3 &&
+                                            near(
+                                                l3.start_jd_tdb,
+                                                l2.start_jd_tdb +
+                                                    l3_sum,
+                                                1e-9) &&
+                                            near(
+                                                l3.end_jd_tdb -
+                                                    l3.start_jd_tdb,
+                                                expected_length,
+                                                1e-9) &&
+                                            l3.children.size() == 7;
+                                        l3_sum += expected_length;
+                                    }
+                                    deep_ok =
+                                        deep_ok &&
+                                        near(l3_sum,
+                                             minor_months(
+                                                 l2.ruler) *
+                                                 30.0,
+                                             1e-9);
+                                }
+                                if (deep_ok) {
+                                    const auto& l2 =
+                                        deep->periods[0]
+                                            .children[0];
+                                    const auto& l3 =
+                                        l2.children[0];
+                                    const double l3_nominal =
+                                        minor_months(
+                                            l2.ruler) *
+                                        30.0 *
+                                        minor_months(l3.ruler) /
+                                        129.0;
+                                    double l4_sum = 0.0;
+                                    for (const auto& l4 :
+                                         l3.children) {
+                                        const double expected_length =
+                                            l3_nominal *
+                                            minor_months(
+                                                l4.ruler) /
+                                            129.0;
+                                        deep_ok =
+                                            deep_ok &&
+                                            l4.level == 4 &&
+                                            near(
+                                                l4.end_jd_tdb -
+                                                    l4.start_jd_tdb,
+                                                expected_length,
+                                                1e-9);
+                                        l4_sum += expected_length;
+                                    }
+                                    deep_ok =
+                                        deep_ok &&
+                                        near(l4_sum, l3_nominal,
+                                             1e-9);
+                                    const auto& last_major =
+                                        deep->periods.back();
+                                    const auto& last_l2 =
+                                        last_major.children.back();
+                                    const auto& last_l3 =
+                                        last_l2.children.back();
+                                    deep_ok =
+                                        deep_ok &&
+                                        near(last_l2.end_jd_tdb,
+                                             last_major.end_jd_tdb,
+                                             1e-9) &&
+                                        near(last_l3.end_jd_tdb,
+                                             last_l2.end_jd_tdb,
+                                             1e-9);
+                                }
+                            }
+                            if (!deep_ok) {
+                                std::fprintf(
+                                    stderr,
+                                    "western decennials deep: %s\n",
+                                    deep ? "structure mismatch"
+                                         : deep.error().c_str());
+                                ++failures;
+                            }
+                        }
                     }
                 }
                 {
