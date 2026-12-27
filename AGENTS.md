@@ -499,6 +499,16 @@ ctest --test-dir build-app --output-on-failure
   `aspect_orbs`，默认仍只搜索主相位；给定次相位容许度后将其加入精确
   搜索目标，不按该值截断事件。默认相位集合、应用界面、LAP 与截图不变；
   见 [ADR-0156](docs/adr/0156-western-secondary-aspects.md)；
+- 已实现西洋星体容许度与入相/出相分析：将 `AspectApplication`（Applying/
+  Separating/Neither）提升为公共枚举并新增 `aspect_application_name`；
+  新增 `OrbCombination`、`PhasedAspectOptions`、`PhasedAspect`、
+  `PhasedAspectSet` 与 `phased_aspects`；默认 Lilly 七政容许度
+  `{15,12,7,7,8,9,9,0,0,0}`，按星体 moiety（默认）或 sum 组合五大
+  主相位，依双方当前速度判入相/出相；不读取 `Chart::aspects`、不要求
+  宫头/黄纬/角度/地点，不调用星历、不修改 `Chart`、既有相位表、盘种、
+  界面或 LAP；不包含次相位星体容许度、按相位分层、orb 等级、三王默认
+  容许度或页面；见
+  [ADR-0200](docs/adr/0200-western-phased-aspects-body-orbs.md)；
 - 已实现西洋交点与平莉莉丝虚点领域：新增 `NodeModel`（真/平交点，
   由调用方显式选择）、`LunarPointKind`（北交点/南交点/平莉莉丝）、
   `LunarPointPosition`、`LunarPointSet`、`lunar_point_positions` 与
@@ -1048,8 +1058,10 @@ ctest --test-dir build-app --output-on-failure
 - 西洋相位领域已扩为 11 种（ADR-0156）：主相位五项始终启用，半六合/
   半刑/五分相/补八分相/补五分相/梅花相六项由默认空的
   `AspectOrbs` 可选字段启用；三类精确相位搜索选项可接收同一容许度
-  配置，默认仍只搜索主相位。应用界面与 LAP 仍只使用主相位；入相/出相、
-  按星体/相位组合的容许度与按盘种覆写尚未实现；
+  配置，默认仍只搜索主相位。应用界面与 LAP 仍只使用主相位；入相/出相
+  与按星体容许度已有独立 `phased_aspects`（ADR-0200，星体 moiety/sum）；
+  按相位组合的容许度、orb 等级、按盘种覆写及 `Chart::aspects` 接入
+  尚未实现；
 - 西洋交点与平莉莉丝虚点领域已新增独立 API（ADR-0158）：显式选择
   真/平交点，返回北/南交点与平莉莉丝的黄经、中心差分速度、逆行、
   星座与落宫；尚未接入 `Chart`、相位、盘面或 LAP（独立 API 可按调用方
@@ -1232,6 +1244,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋星体容许度与入相/出相分析（Phased Aspects and Body Orbs）（2026-12-28，已实现）**：
+  缺口第 2.1 节“相位”原为无入相/出相字段、无按星体容许度。公开 Lilly
+  七政容许度为日 15°、月 12°、水 7°、金 7°、火 8°、木 9°、土 9°；
+  传统 moiety 取双方之和的一半，直接相加为显式变体；入相/出相由较快
+  星体接近或离开精确相位判定。本轮将内部 `AspectApplication` 提升为
+  公共枚举，新增 `aspect_application_name`、`OrbCombination`、
+  `PhasedAspectOptions`/`PhasedAspect`/`PhasedAspectSet` 与
+  `phased_aspects`：默认 Lilly 表、moiety，可选 sum；只算五大主相位；
+  三王默认 0 不参与，可显式设置；结果含容许度上限与入相/出相状态；
+  不读取 `Chart::aspects`，不要求宫头/黄纬/角度/地点，不调用星历、
+  不修改 `Chart` 或既有点相位。桩与真实 DE440s 测试覆盖默认表、
+  moiety/sum、Applying/Separating/Neither、同速/逆行、外行星显式
+  容许度、错误路径。未实现次相位星体容许度、按相位分层、orb 等级、
+  按盘种覆写、三王默认容许度、Chart/页面/LAP 接入；来源见 ADR-0200
+  与 `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
+  全部 29 条 LAP 通过；本地 Markdown 链接无缺失，应用界面与截图未改动。
 - **西洋 90°盘与中点树（Dial 90 and Midpoint Tree）（2026-12-28，已实现）**：
   缺口第 21 域“中点”已有独立中点表与中点相位，缺中点树与 90°盘。
   公开 90°盘把黄经对 90°取模，合/刑/冲落到同一盘面位置；汉堡学派
@@ -5041,4 +5069,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0197](docs/adr/0197-qizheng-ascend-dignity.md)
 - [ADR-0198](docs/adr/0198-western-medieval-profections.md)
 - [ADR-0199](docs/adr/0199-western-dial90-midpoint-tree.md)
+- [ADR-0200](docs/adr/0200-western-phased-aspects-body-orbs.md)
 - [NOTICE.md](NOTICE.md)

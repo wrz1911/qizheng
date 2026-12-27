@@ -204,6 +204,29 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
 上升/中天、宫头、十曜位置与相位列表。位置或速度错误按星体名返回；
 相位容许度为负或非有限、地点非法时在调用 provider 前报错。
 
+### 星体容许度与入相/出相（Aspect Application and Body Orbs）
+
+`western::phased_aspects(chart, options)` 按星体容许度独立求主要相位的
+入相/出相；它不读取 `Chart::aspects`，也不写回 `Chart`：
+
+- `PhasedAspectOptions::body_orb_deg` 按 `kBodyOrder` 排列，默认
+  `{15, 12, 7, 7, 8, 9, 9, 0, 0, 0}`：七古典使用 Lilly 容许度，三王
+  默认 0 表示不参与，可显式赋正值；任一方不大于 0 时该星不参与；
+- `OrbCombination::Moiety`（默认）取双方容许度之和的一半，
+  `OrbCombination::Sum` 取双方之和；容许度须有限，求和溢出时报错；
+- 只检查合、六合、刑、拱、冲五个主相位；对每对 `first < second` 的
+  星体按统一最佳匹配规则取最近主相位，结果保存相位类型、精确角、
+  黄道间隔、偏差、容许度上限与入相/出相状态，按 `first < second` 排列；
+- `AspectApplication` 为 `Applying`/`Separating`/`Neither`，由双方当前
+  视黄经速度与角距误差方向判定；精确相位、速度相同或方向无法判定时为
+  `Neither`；`aspect_application_name` 返回“入相”“出相”“无”；
+- 需要十颗星体齐全、黄经与视黄经速度有限；不要求宫头、黄纬、上升/
+  中天、地点或地球定向，不调用星历、不修改 `Chart`，不写入既有相位表、
+  盘种、界面或 LAP；错误带 `phased aspects` 上下文；
+- 不包含次相位、按相位分层的容许度、orb 等级、三王默认容许度、解释
+  文本或 `Chart::aspects` 字段。见
+  [ADR-0200](adr/0200-western-phased-aspects-body-orbs.md)。
+
 ### 重置盘（relocation chart）
 
 `western::build_relocation_chart(provider, natal, new_location)` 由已建本命
@@ -1850,6 +1873,16 @@ const qizheng::western::Chart marks_a =
     10–12 年各由 1 条增至 2 条（半六合与六合同刻）；三类搜索的负可选
     容许度均返回错误；
   - 相位选择与自定义容许度见 `western_test.cpp`。
+- 星体容许度与入相/出相（ADR-0200）：
+  - 桩盘核对默认 Lilly 表与 moiety 13.5°；太阳/月亮 118°拱相在月亮
+    较快、较慢、同速与逆行时分别得到 Applying、Separating、Neither、
+    Separating；精确拱相与同速均为 Neither；
+  - 太阳/土星 19°间隔：moiety 12°不含、Sum 24°含为合相并判入相；
+    太阳/天王星在零容许度时不参与、显式给 5°后按 10°匹配；
+  - 覆盖缺星曜、非有限黄经/速度/容许度、非法组合与求和溢出，并确认
+    不依赖宫头、上升/中天与黄纬；
+  - 真实 DE440s 核对默认表、moiety 容许度、仅七古典参与、配对顺序与
+    入相/出相重算一致。
 - 重置盘（ADR-0176）：
   - 桩盘以同一时刻、自定义 Equal 宫制与六合容许度、北京地点构建本命，
     换到纽约后核对请求时刻/宫制/容许度保持不变、星体与相位不变，
@@ -2453,7 +2486,9 @@ const qizheng::western::Chart marks_a =
   时区/夏令时、真太阳时与城市库；
 - 相位只看星体黄经，不含上升/中天/宫头；流年相位只算流年十曜→本命
   十曜，不含流年星体之间的相位或流年星体对本命上升/中天/宫头的相位；
-  尚未检测入相/出相，也不支持按星体或按相位分别配置容许度；
+  `Chart::aspects` 尚未包含入相/出相；独立 `phased_aspects`（ADR-0200）
+  已提供星体 moiety/sum 容许度与入相/出相，但尚未接入 `Chart`/盘面；
+  仍不支持按相位分层容许度、orb 等级或三王默认容许度；
 - 六种次相位目前只在领域层通过 `AspectOrbs` 显式启用；应用输入界面、
   盘面筛选与 LAP 仍只用五项主相位，界面与截图不变；
 - 西洋本命盘已进入应用视图与单页；宫位、相位与逆行仍未进入七政四余的
@@ -2490,6 +2525,12 @@ const qizheng::western::Chart marks_a =
   与 George Wharton 1683 年的公开文献；只采用几何角定义，公开资料对
   容许度并无统一值，本项目按调用方显式提供的值启用，不复制软件实现或
   数据表；
+- 星体容许度与 moiety 参考 Skyscript 的
+  [Traditional Orb Tables](https://web.archive.org/web/20051211101611/http://www.skyscript.co.uk/aspectorbs.html)
+  与 [Considerations 关于 orbs/moiety 的讨论](http://www.archive.org/download/considerations-21-1/considerations-13-4_text.pdf)；
+  七政表只采用 Lilly 的经典七政数值，三王默认不在本 API 内参与；
+  入相/出相定义参考 [Astrological aspect](https://en.wikipedia.org/wiki/Astrological_aspect)
+  与本仓库既有内部判定，不复制软件实现或数据表；
 - Placidus 与整宫制的几何定义按上述半日弧/星座起点公式实现，不复制
   Swiss Ephemeris 或 Moira 的源码、数据或 GPL 资源。
 - Porphyry、Equal、Alcabitius、Campanus、Regiomontanus 的几何定义参考

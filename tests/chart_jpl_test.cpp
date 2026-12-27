@@ -676,6 +676,135 @@ int main() {
                     }
                 }
                 {
+                    const auto phased =
+                        qizheng::western::phased_aspects(*natal);
+                    if (!phased) {
+                        std::fprintf(
+                            stderr,
+                            "western phased aspects: %s\n",
+                            phased.error().c_str());
+                        ++failures;
+                    } else {
+                        constexpr std::array<
+                            double,
+                            qizheng::western::kBodyCount>
+                            kDefaultOrbs = {
+                                15.0, 12.0, 7.0, 7.0, 8.0,
+                                9.0,  9.0,  0.0, 0.0, 0.0,
+                            };
+                        bool phased_ok =
+                            phased->combination ==
+                                qizheng::western::
+                                    OrbCombination::Moiety &&
+                            phased->body_orb_deg ==
+                                kDefaultOrbs &&
+                            !phased->aspects.empty();
+                        for (const auto& aspect :
+                             phased->aspects) {
+                            std::size_t first_index =
+                                qizheng::western::kBodyCount;
+                            std::size_t second_index =
+                                qizheng::western::kBodyCount;
+                            const qizheng::western::
+                                BodyPosition* first_position =
+                                nullptr;
+                            const qizheng::western::
+                                BodyPosition* second_position =
+                                nullptr;
+                            for (std::size_t index = 0;
+                                 index <
+                                 qizheng::western::kBodyCount;
+                                 ++index) {
+                                if (natal->bodies[index].body ==
+                                    aspect.first) {
+                                    first_index = index;
+                                    first_position =
+                                        &natal->bodies[index];
+                                }
+                                if (natal->bodies[index].body ==
+                                    aspect.second) {
+                                    second_index = index;
+                                    second_position =
+                                        &natal->bodies[index];
+                                }
+                            }
+                            if (first_position == nullptr ||
+                                second_position == nullptr ||
+                                first_index >= second_index ||
+                                second_index >= 7 ||
+                                !near(
+                                    aspect.allowed_orb_deg,
+                                    (phased->body_orb_deg[first_index] +
+                                     phased->body_orb_deg[second_index]) /
+                                        2.0,
+                                    1e-9) ||
+                                aspect.orb_deg >
+                                    aspect.allowed_orb_deg +
+                                        1e-12 ||
+                                !near(
+                                    aspect.orb_deg,
+                                    std::abs(
+                                        aspect.separation_deg -
+                                        aspect.exact_angle_deg),
+                                    1e-9)) {
+                                phased_ok = false;
+                                continue;
+                            }
+                            const double difference =
+                                std::remainder(
+                                    first_position->ecliptic
+                                        .longitude_deg -
+                                        second_position->ecliptic
+                                            .longitude_deg,
+                                    360.0);
+                            const double error =
+                                aspect.separation_deg -
+                                aspect.exact_angle_deg;
+                            qizheng::western::AspectApplication
+                                expected =
+                                    qizheng::western::
+                                        AspectApplication::Neither;
+                            if (std::abs(error) > 1e-12) {
+                                const double direction =
+                                    difference > 0.0
+                                        ? 1.0
+                                        : (difference < 0.0
+                                               ? -1.0
+                                               : 0.0);
+                                const double rate =
+                                    direction *
+                                    (first_position
+                                         ->longitude_speed_deg_per_day -
+                                     second_position
+                                         ->longitude_speed_deg_per_day);
+                                const double error_rate =
+                                    (error > 0.0 ? 1.0 : -1.0) *
+                                    rate;
+                                expected =
+                                    error_rate < 0.0
+                                        ? qizheng::western::
+                                              AspectApplication::
+                                                  Applying
+                                        : (error_rate > 0.0
+                                               ? qizheng::western::
+                                                     AspectApplication::
+                                                         Separating
+                                               : qizheng::western::
+                                                     AspectApplication::
+                                                         Neither);
+                            }
+                            if (aspect.application != expected) {
+                                phased_ok = false;
+                            }
+                        }
+                        if (!phased_ok) {
+                            std::puts(
+                                "western phased aspects mismatch");
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     const auto lots =
                         qizheng::western::hermetic_lots(*natal);
                     if (!lots) {

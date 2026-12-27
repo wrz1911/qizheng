@@ -5,6 +5,9 @@
   追加六个默认空的 `std::optional<double>`；本命、流年/返照、关系、组合、
   太阳弧与三类精确相位搜索支持通过容许度显式启用次相位；默认行为、
   应用界面、LAP 与截图不变；三套构建、CTest 与既有 29 条 LAP 通过
+- 后续扩展：[ADR-0200](0200-western-phased-aspects-body-orbs.md) 增加
+  独立的星体容许度与入相/出相分析；本 ADR 的 `AspectOrbs` 与
+  `Chart::aspects` 仍保持原样
 - 范围：`include/qizheng/western.hpp`、`src/western.cpp`、
   `tests/western_test.cpp`、`app/src/western_page.cpp`（仅补 switch 的
   `default` 分支）、`docs/WESTERN.md`、`docs/THIRD-PARTY-GAP.md`、

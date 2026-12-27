@@ -788,12 +788,6 @@ classical_planet_longitudes(const Chart& chart,
     return longitudes;
 }
 
-enum class AspectApplication {
-    Applying,
-    Separating,
-    Neither,
-};
-
 [[nodiscard]] AspectApplication aspect_application(
     double first_longitude_deg,
     double first_speed_deg_per_day,
@@ -845,6 +839,16 @@ std::string_view aspect_name(AspectKind kind) noexcept {
     const std::size_t index = static_cast<std::size_t>(kind);
     return index < kAspectNames.size() ? kAspectNames[index]
                                        : std::string_view{};
+}
+
+std::string_view
+aspect_application_name(AspectApplication application) noexcept {
+    switch (application) {
+        case AspectApplication::Applying: return "入相";
+        case AspectApplication::Separating: return "出相";
+        case AspectApplication::Neither: return "无";
+    }
+    return std::string_view{};
 }
 
 std::string_view lunar_point_name(LunarPointKind kind) noexcept {
@@ -2184,6 +2188,102 @@ part_of_fortune(const Chart& chart) {
         moon->ecliptic.longitude_deg - sun->ecliptic.longitude_deg);
     return normalize_degrees(chart.angles.ascendant_deg +
                              (day_chart ? gap : -gap));
+}
+
+std::expected<PhasedAspectSet, std::string>
+phased_aspects(const Chart& chart,
+               const PhasedAspectOptions& options) {
+    if (options.combination != OrbCombination::Moiety &&
+        options.combination != OrbCombination::Sum) {
+        return std::unexpected(
+            "phased aspects combination is invalid");
+    }
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        if (!std::isfinite(options.body_orb_deg[index]) ||
+            options.body_orb_deg[index] < 0.0) {
+            return std::unexpected(
+                "phased aspects body orb " +
+                std::to_string(index) +
+                " must be finite and non-negative");
+        }
+    }
+
+    std::array<const BodyPosition*, kBodyCount> positions{};
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        positions[index] =
+            find_chart_body(chart, kBodyOrder[index]);
+        if (positions[index] == nullptr) {
+            return std::unexpected(
+                "phased aspects require all ten bodies");
+        }
+        if (!std::isfinite(
+                positions[index]->ecliptic.longitude_deg) ||
+            !std::isfinite(
+                positions[index]
+                    ->longitude_speed_deg_per_day)) {
+            return std::unexpected(
+                "phased aspects require finite body "
+                "longitudes and speeds");
+        }
+    }
+
+    PhasedAspectSet result;
+    result.combination = options.combination;
+    result.body_orb_deg = options.body_orb_deg;
+    for (std::size_t first = 0;
+         first < kBodyCount; ++first) {
+        for (std::size_t second = first + 1;
+             second < kBodyCount; ++second) {
+            const double first_orb =
+                options.body_orb_deg[first];
+            const double second_orb =
+                options.body_orb_deg[second];
+            if (first_orb <= 0.0 || second_orb <= 0.0) {
+                continue;
+            }
+            const double allowed =
+                options.combination ==
+                        OrbCombination::Moiety
+                    ? 0.5 * (first_orb + second_orb)
+                    : first_orb + second_orb;
+            if (!std::isfinite(allowed)) {
+                return std::unexpected(
+                    "phased aspects allowed orb is not finite");
+            }
+            AspectOrbs orbs;
+            orbs.conjunction_deg = allowed;
+            orbs.sextile_deg = allowed;
+            orbs.square_deg = allowed;
+            orbs.trine_deg = allowed;
+            orbs.opposition_deg = allowed;
+            const auto match = match_aspect(
+                positions[first]->ecliptic.longitude_deg,
+                positions[second]->ecliptic.longitude_deg,
+                orbs);
+            if (!match) {
+                continue;
+            }
+            result.aspects.push_back(PhasedAspect{
+                kBodyOrder[first],
+                kBodyOrder[second],
+                match->kind,
+                match->exact_angle_deg,
+                match->separation_deg,
+                match->orb_deg,
+                allowed,
+                aspect_application(
+                    positions[first]->ecliptic.longitude_deg,
+                    positions[first]
+                        ->longitude_speed_deg_per_day,
+                    positions[second]
+                        ->ecliptic.longitude_deg,
+                    positions[second]
+                        ->longitude_speed_deg_per_day,
+                    *match),
+            });
+        }
+    }
+    return result;
 }
 
 std::expected<LotSet, std::string> hermetic_lots(const Chart& chart) {

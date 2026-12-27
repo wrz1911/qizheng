@@ -13253,6 +13253,315 @@ int main() {
         }
     }
 
+    {
+        using qizheng::Body;
+        using qizheng::western::AspectApplication;
+        using qizheng::western::OrbCombination;
+        using qizheng::western::PhasedAspectOptions;
+        const qizheng::western::ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        const auto make_chart =
+            [&](const std::array<double, qizheng::western::kBodyCount>&
+                    longitudes,
+                const std::array<double, qizheng::western::kBodyCount>&
+                    speeds) {
+                qizheng::western::Chart chart{
+                    request,
+                    qizheng::EarthOrientation{},
+                    qizheng::western::Angles{},
+                    qizheng::western::HouseCusps{}, {}, {}};
+                for (std::size_t index = 0;
+                     index < qizheng::western::kBodyCount;
+                     ++index) {
+                    chart.bodies[index].body =
+                        qizheng::western::kBodyOrder[index];
+                    chart.bodies[index].ecliptic
+                        .longitude_deg = longitudes[index];
+                    chart.bodies[index].ecliptic
+                        .latitude_deg = 0.0;
+                    chart.bodies[index]
+                        .longitude_speed_deg_per_day =
+                        speeds[index];
+                }
+                return chart;
+            };
+
+        PhasedAspectOptions sun_moon;
+        sun_moon.body_orb_deg = {
+            15.0, 12.0, 0.0, 0.0, 0.0,
+            0.0,  0.0,  0.0, 0.0, 0.0};
+        const std::array<double, qizheng::western::kBodyCount>
+            base_longitudes = {
+                0.0, 118.0, 0.0, 0.0, 0.0,
+                0.0, 0.0,   0.0, 0.0, 0.0};
+        const std::array<double, qizheng::western::kBodyCount>
+            applying_speeds = {
+                1.0, 13.0, 0.0, 0.0, 0.0,
+                0.0, 0.0,  0.0, 0.0, 0.0};
+        const auto applying_chart =
+            make_chart(base_longitudes, applying_speeds);
+        const auto check_sun_moon =
+            [&](const qizheng::western::PhasedAspectSet& set,
+                AspectApplication expected,
+                const char* label) {
+                if (set.aspects.size() != 1 ||
+                    set.combination != OrbCombination::Moiety ||
+                    set.aspects[0].first != Body::Sun ||
+                    set.aspects[0].second != Body::Moon ||
+                    set.aspects[0].kind !=
+                        qizheng::western::AspectKind::Trine ||
+                    !near_abs(
+                        set.aspects[0].separation_deg,
+                        118.0, 1e-9) ||
+                    !near_abs(set.aspects[0].orb_deg,
+                              2.0, 1e-9) ||
+                    !near_abs(
+                        set.aspects[0].allowed_orb_deg,
+                        13.5, 1e-9) ||
+                    set.aspects[0].application != expected) {
+                    std::printf(
+                        "phased aspect %s mismatch\n", label);
+                    ++failures;
+                }
+            };
+        const auto applying =
+            qizheng::western::phased_aspects(
+                applying_chart, sun_moon);
+        if (!applying) {
+            std::fprintf(stderr, "phased aspects: %s\n",
+                         applying.error().c_str());
+            ++failures;
+        } else {
+            check_sun_moon(*applying,
+                           AspectApplication::Applying,
+                           "applying");
+        }
+        auto separating_chart = applying_chart;
+        separating_chart.bodies[1]
+            .longitude_speed_deg_per_day = 0.0;
+        const auto separating =
+            qizheng::western::phased_aspects(
+                separating_chart, sun_moon);
+        if (!separating) {
+            ++failures;
+        } else {
+            check_sun_moon(*separating,
+                           AspectApplication::Separating,
+                           "separating");
+        }
+        auto exact_longitudes = base_longitudes;
+        exact_longitudes[1] = 120.0;
+        const auto exact = qizheng::western::phased_aspects(
+            make_chart(exact_longitudes, applying_speeds),
+            sun_moon);
+        if (!exact || exact->aspects.size() != 1 ||
+            exact->aspects[0].application !=
+                AspectApplication::Neither) {
+            std::puts("phased aspect exact mismatch");
+            ++failures;
+        }
+        auto equal_speeds = applying_speeds;
+        equal_speeds[1] = 1.0;
+        const auto equal =
+            qizheng::western::phased_aspects(
+                make_chart(base_longitudes, equal_speeds),
+                sun_moon);
+        if (!equal || equal->aspects.size() != 1 ||
+            equal->aspects[0].application !=
+                AspectApplication::Neither) {
+            std::puts("phased aspect equal-speed mismatch");
+            ++failures;
+        }
+        auto retro_speeds = applying_speeds;
+        retro_speeds[1] = -13.0;
+        const auto retro =
+            qizheng::western::phased_aspects(
+                make_chart(base_longitudes, retro_speeds),
+                sun_moon);
+        if (!retro || retro->aspects.size() != 1 ||
+            retro->aspects[0].application !=
+                AspectApplication::Separating) {
+            std::puts("phased aspect retrograde mismatch");
+            ++failures;
+        }
+
+        PhasedAspectOptions sun_saturn;
+        sun_saturn.body_orb_deg = {
+            15.0, 0.0, 0.0, 0.0, 0.0,
+            0.0,  9.0, 0.0, 0.0, 0.0};
+        const std::array<double, qizheng::western::kBodyCount>
+            saturn_longitudes = {
+                0.0, 0.0, 0.0, 0.0, 0.0,
+                0.0, 19.0, 0.0, 0.0, 0.0};
+        const std::array<double, qizheng::western::kBodyCount>
+            saturn_speeds = {
+                1.0, 0.0, 0.0, 0.0, 0.0,
+                0.0, 0.5, 0.0, 0.0, 0.0};
+        const auto saturn_chart =
+            make_chart(saturn_longitudes, saturn_speeds);
+        const auto moiety_saturn =
+            qizheng::western::phased_aspects(
+                saturn_chart, sun_saturn);
+        if (!moiety_saturn ||
+            !moiety_saturn->aspects.empty()) {
+            std::puts("phased aspect moiety limit mismatch");
+            ++failures;
+        }
+        PhasedAspectOptions sum_saturn = sun_saturn;
+        sum_saturn.combination = OrbCombination::Sum;
+        const auto sum_result =
+            qizheng::western::phased_aspects(
+                saturn_chart, sum_saturn);
+        if (!sum_result || sum_result->aspects.size() != 1 ||
+            sum_result->aspects[0].first != Body::Sun ||
+            sum_result->aspects[0].second != Body::Saturn ||
+            sum_result->aspects[0].kind !=
+                qizheng::western::AspectKind::Conjunction ||
+            !near_abs(sum_result->aspects[0].orb_deg,
+                      19.0, 1e-9) ||
+            !near_abs(
+                sum_result->aspects[0].allowed_orb_deg,
+                24.0, 1e-9) ||
+            sum_result->aspects[0].application !=
+                AspectApplication::Applying) {
+            std::puts("phased aspect sum mode mismatch");
+            ++failures;
+        }
+
+        PhasedAspectOptions sun_uranus;
+        sun_uranus.body_orb_deg = {
+            15.0, 0.0, 0.0, 0.0, 0.0,
+            0.0,  0.0, 5.0, 0.0, 0.0};
+        const std::array<double, qizheng::western::kBodyCount>
+            uranus_longitudes = {
+                0.0, 0.0, 0.0, 0.0, 0.0,
+                0.0, 0.0, 2.0, 0.0, 0.0};
+        const std::array<double, qizheng::western::kBodyCount>
+            uranus_speeds = {
+                1.0, 0.0, 0.0, 0.0, 0.0,
+                0.0, 0.0, 0.5, 0.0, 0.0};
+        PhasedAspectOptions no_outer;
+        no_outer.body_orb_deg = {
+            15.0, 0.0, 0.0, 0.0, 0.0,
+            0.0,  0.0, 0.0, 0.0, 0.0};
+        const auto uranus_chart =
+            make_chart(uranus_longitudes, uranus_speeds);
+        const auto without_outer =
+            qizheng::western::phased_aspects(
+                uranus_chart, no_outer);
+        if (!without_outer ||
+            !without_outer->aspects.empty()) {
+            std::puts("phased aspect zero-orb body mismatch");
+            ++failures;
+        }
+        const auto with_outer =
+            qizheng::western::phased_aspects(
+                uranus_chart, sun_uranus);
+        if (!with_outer || with_outer->aspects.size() != 1 ||
+            with_outer->aspects[0].first != Body::Sun ||
+            with_outer->aspects[0].second != Body::Uranus ||
+            with_outer->aspects[0].kind !=
+                qizheng::western::AspectKind::Conjunction ||
+            !near_abs(with_outer->aspects[0].orb_deg,
+                      2.0, 1e-9) ||
+            !near_abs(
+                with_outer->aspects[0].allowed_orb_deg,
+                10.0, 1e-9) ||
+            with_outer->aspects[0].application !=
+                AspectApplication::Applying) {
+            std::puts("phased aspect outer override mismatch");
+            ++failures;
+        }
+
+        const PhasedAspectOptions defaults;
+        constexpr std::array<double, qizheng::western::kBodyCount>
+            kDefaultOrbs = {
+                15.0, 12.0, 7.0, 7.0, 8.0,
+                9.0,  9.0,  0.0, 0.0, 0.0};
+        if (defaults.combination != OrbCombination::Moiety ||
+            defaults.body_orb_deg != kDefaultOrbs) {
+            std::puts("phased aspect default table mismatch");
+            ++failures;
+        }
+        if (qizheng::western::aspect_application_name(
+                AspectApplication::Applying) != "入相" ||
+            qizheng::western::aspect_application_name(
+                AspectApplication::Separating) != "出相" ||
+            qizheng::western::aspect_application_name(
+                AspectApplication::Neither) != "无" ||
+            !qizheng::western::aspect_application_name(
+                 static_cast<AspectApplication>(99)).empty()) {
+            std::puts("aspect application names mismatch");
+            ++failures;
+        }
+
+        auto missing_body = applying_chart;
+        missing_body.bodies[0].body = Body::Earth;
+        failures += expect_error(
+            "phased aspects missing body",
+            qizheng::western::phased_aspects(
+                missing_body, sun_moon));
+        auto non_finite_longitude = applying_chart;
+        non_finite_longitude.bodies[0].ecliptic
+            .longitude_deg = std::nan("");
+        failures += expect_error(
+            "phased aspects non-finite longitude",
+            qizheng::western::phased_aspects(
+                non_finite_longitude, sun_moon));
+        auto non_finite_speed = applying_chart;
+        non_finite_speed.bodies[0]
+            .longitude_speed_deg_per_day = std::nan("");
+        failures += expect_error(
+            "phased aspects non-finite speed",
+            qizheng::western::phased_aspects(
+                non_finite_speed, sun_moon));
+        PhasedAspectOptions negative_orb;
+        negative_orb.body_orb_deg[0] = -1.0;
+        failures += expect_error(
+            "phased aspects negative body orb",
+            qizheng::western::phased_aspects(
+                applying_chart, negative_orb));
+        PhasedAspectOptions non_finite_orb;
+        non_finite_orb.body_orb_deg[0] = std::nan("");
+        failures += expect_error(
+            "phased aspects non-finite body orb",
+            qizheng::western::phased_aspects(
+                applying_chart, non_finite_orb));
+        PhasedAspectOptions bad_combination;
+        bad_combination.combination =
+            static_cast<OrbCombination>(99);
+        failures += expect_error(
+            "phased aspects invalid combination",
+            qizheng::western::phased_aspects(
+                applying_chart, bad_combination));
+        PhasedAspectOptions overflow_orb;
+        overflow_orb.body_orb_deg[0] = 1e308;
+        overflow_orb.body_orb_deg[1] = 1e308;
+        overflow_orb.combination = OrbCombination::Sum;
+        failures += expect_error(
+            "phased aspects overflow orb",
+            qizheng::western::phased_aspects(
+                applying_chart, overflow_orb));
+
+        auto ignored_inputs = applying_chart;
+        ignored_inputs.angles.ascendant_deg = std::nan("");
+        ignored_inputs.angles.midheaven_deg = std::nan("");
+        for (double& cusp :
+             ignored_inputs.houses.cusp_longitudes_deg) {
+            cusp = std::nan("");
+        }
+        for (auto& position : ignored_inputs.bodies) {
+            position.ecliptic.latitude_deg = std::nan("");
+        }
+        if (!qizheng::western::phased_aspects(
+                ignored_inputs, sun_moon)) {
+            std::puts(
+                "phased aspects should ignore angles, houses and latitudes");
+            ++failures;
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

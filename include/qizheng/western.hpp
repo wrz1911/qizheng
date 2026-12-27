@@ -115,6 +115,17 @@ enum class AspectKind : std::uint8_t {
 
 [[nodiscard]] std::string_view aspect_name(AspectKind kind) noexcept;
 
+/// 某条相位在目标时刻是入相、出相还是不趋近/不远离。
+enum class AspectApplication : std::uint8_t {
+    Applying,
+    Separating,
+    Neither,
+};
+
+/// 入相/出相名称：“入相”“出相”“无”；无效枚举返回空串。
+[[nodiscard]] std::string_view
+aspect_application_name(AspectApplication application) noexcept;
+
 /// 相位的容许度（orb），单位度；由调用方显式提供，默认值只是入口选项，
 /// 不是隐式全局偏好。主相位使用 double 字段，始终启用；次相位使用
 /// optional 字段，默认空（不启用），赋非负值后参与匹配与相位搜索。
@@ -140,6 +151,52 @@ struct Aspect {
     double exact_angle_deg = 0.0;
     double separation_deg = 0.0;
     double orb_deg = 0.0;
+};
+
+/// 星体容许度的组合方式：`Moiety` 取两颗星体容许度之和的一半（传统
+/// moiety），`Sum` 直接取二者之和（显式扩展选项）。
+enum class OrbCombination : std::uint8_t {
+    Moiety,
+    Sum,
+};
+
+/// 星体容许度与入相/出相分析选项。
+struct PhasedAspectOptions {
+    /// 每颗星体的容许度，顺序与 `kBodyOrder` 一致。默认采用 Lilly
+    /// 传统的七古典星体容许度（太阳 15°、月亮 12°、水星 7°、金星 7°、
+    /// 火星 8°、木星 9°、土星 9°）；三王默认 0，不参与本函数，可由
+    /// 调用方显式赋正值。任一方为 0 或负值的星体不参与匹配。
+    std::array<double, kBodyCount> body_orb_deg = {
+        15.0, 12.0, 7.0, 7.0, 8.0,
+        9.0,  9.0,  0.0, 0.0, 0.0,
+    };
+    /// `Moiety` 为传统通例：容许度 = (orb1 + orb2) / 2；`Sum` 为显式
+    /// 扩展：容许度 = orb1 + orb2。
+    OrbCombination combination = OrbCombination::Moiety;
+};
+
+/// 一条带入相/出相与星体容许度的相位。
+struct PhasedAspect {
+    Body first = Body::Sun;
+    Body second = Body::Moon;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double separation_deg = 0.0;
+    /// 实际角距与精确相位角的绝对差。
+    double orb_deg = 0.0;
+    /// 该星体对按 `combination` 得到的容许度上限。
+    double allowed_orb_deg = 0.0;
+    AspectApplication application =
+        AspectApplication::Neither;
+};
+
+/// 星体容许度与入相/出相分析结果。
+struct PhasedAspectSet {
+    OrbCombination combination = OrbCombination::Moiety;
+    std::array<double, kBodyCount> body_orb_deg{};
+    /// 按 `first < second` 的 `kBodyOrder` 顺序排列；每对星体至多一条
+    /// 主相位。
+    std::vector<PhasedAspect> aspects;
 };
 
 /// 本命盘中的星曜位置。
@@ -229,6 +286,24 @@ struct Chart {
 /// 时，取角距误差最小者。
 [[nodiscard]] std::expected<Chart, std::string>
 build_chart(const EphemerisProvider& provider, const ChartRequest& request);
+
+/// 由已建本命盘的十曜黄经与速度求星体容许度下的主要相位及入相/出相。
+///
+/// 只考虑合、六合、刑、拱、冲五个主相位，不读取 `Chart::aspects`；
+/// 每对星体的容许度由 `body_orb_deg` 按 `combination` 得到（默认 moiety
+/// 取平均），任一方容许度不大于 0 时该星不参与。对每对 `first < second`
+/// 的 `kBodyOrder` 星体，以该容许度匹配五个主相位中误差最小者，并按两颗
+/// 星体的当前黄经速度判定入相/出相。精确相位或速度相同等不趋近/不远离
+/// 情况返回 `Neither`。
+///
+/// 需要 `kBodyOrder` 中十颗星体位置齐全、黄经与视黄经速度有限；不要求
+/// 宫头、黄纬、上升/中天、地点或地球定向，不调用星历、不修改 `Chart`，
+/// 不写入既有相位表、盘种、界面或 LAP。错误带 `phased aspects` 上下文；
+/// 不包含次相位、按相位分层的容许度、orb 等级、外行星默认容许度或
+/// 行运/返照/推运相位。
+[[nodiscard]] std::expected<PhasedAspectSet, std::string>
+phased_aspects(const Chart& chart,
+               const PhasedAspectOptions& options = {});
 
 /// 由已建本命盘构建重置盘（relocation chart）。
 ///
