@@ -175,6 +175,8 @@ struct ShellViews {
     const RelationshipFilter* relationship_filter = nullptr;
     const WesternFirdariaViewModel* firdaria = nullptr;
     const WesternProfectionViewModel* profection = nullptr;
+    const WesternZodiacalReleasingViewModel*
+        zodiacal_releasing = nullptr;
 };
 
 /// 输入面板内控件的窗口坐标布局；只依赖面板矩形，便于无头命中测试。

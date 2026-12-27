@@ -1554,4 +1554,156 @@ make_western_profection_view_model(
     return view;
 }
 
+std::expected<WesternZodiacalReleasingViewModel, std::string>
+make_western_zodiacal_releasing_view_model(
+    const western::Chart& chart, double target_jd_tdb,
+    western::LotKind lot,
+    const western::ZodiacalReleasingOptions& options) {
+    const double natal_jd = chart.request.jd_tdb;
+    if (!std::isfinite(natal_jd)) {
+        return std::unexpected(
+            "zodiacal releasing view: natal jd_tdb must be "
+            "finite");
+    }
+    if (!std::isfinite(target_jd_tdb)) {
+        return std::unexpected(
+            "zodiacal releasing view: target jd_tdb must be "
+            "finite");
+    }
+    if (target_jd_tdb < natal_jd) {
+        return std::unexpected(
+            "zodiacal releasing view: target must not be "
+            "before birth");
+    }
+    constexpr double kSpanYears = 211.0;
+    const auto set =
+        western::zodiacal_releasing_from_chart(
+            chart, lot, kSpanYears, options);
+    if (!set) {
+        return std::unexpected(
+            "zodiacal releasing view: " + set.error());
+    }
+    if (target_jd_tdb >= set->end_jd_tdb) {
+        return std::unexpected(
+            "zodiacal releasing view: target is outside the "
+            "211-year span");
+    }
+    const double year_days = set->year_days;
+    const auto years_text =
+        [&](double start_jd, double end_jd) {
+            return fixed((start_jd - natal_jd) / year_days,
+                         3) +
+                   "–" +
+                   fixed((end_jd - natal_jd) / year_days,
+                         3) +
+                   " 年";
+        };
+    const auto marker =
+        [](const western::ZodiacalReleasingPeriod& period) {
+            std::string text;
+            if (period.is_major) {
+                text = "（主峰）";
+            } else if (period.is_peak) {
+                text = "（峰值）";
+            } else if (period.is_moderate) {
+                text = "（中峰）";
+            } else if (period.is_minor) {
+                text = "（次峰）";
+            } else if (period.is_angular) {
+                text = "（角宫）";
+            }
+            if (period.is_loosing_of_the_bond) {
+                text += "（LB）";
+            }
+            return text;
+        };
+    std::vector<const western::ZodiacalReleasingPeriod*>
+        chain;
+    const std::vector<western::ZodiacalReleasingPeriod>*
+        level = &set->periods;
+    while (true) {
+        const western::ZodiacalReleasingPeriod* found =
+            nullptr;
+        for (const auto& period : *level) {
+            if (target_jd_tdb >= period.start_jd_tdb &&
+                target_jd_tdb < period.end_jd_tdb) {
+                found = &period;
+                break;
+            }
+        }
+        if (found == nullptr) {
+            break;
+        }
+        chain.push_back(found);
+        if (found->children.empty()) {
+            break;
+        }
+        level = &found->children;
+    }
+    if (chain.empty()) {
+        return std::unexpected(
+            "zodiacal releasing view: target is outside the "
+            "released periods");
+    }
+    WesternZodiacalReleasingViewModel view;
+    view.natal_jd_tdb = natal_jd;
+    view.target_jd_tdb = target_jd_tdb;
+    view.year_days = year_days;
+    view.lot = lot;
+    view.start_sign = set->start_zodiac.sign;
+    view.summary =
+        "目标 " +
+        fixed((target_jd_tdb - natal_jd) / year_days, 3) +
+        " 年 · 起运 " +
+        std::string{western::lot_name(lot)} + " " +
+        std::string{western::zodiac_sign_name(
+            set->start_zodiac.sign)};
+    for (const auto* period : chain) {
+        view.summary +=
+            " · L" + std::to_string(period->level) + " " +
+            std::string{western::zodiac_sign_name(
+                period->sign)} +
+            " " +
+            std::string{western::classical_ruler_name(
+                period->ruler)} +
+            " " +
+            years_text(period->start_jd_tdb,
+                       period->end_jd_tdb) +
+            marker(*period);
+        view.current.push_back(
+            WesternZodiacalReleasingLevel{
+                period->level,
+                period->sign,
+                period->ruler,
+                period->start_jd_tdb,
+                period->end_jd_tdb,
+                period->is_loosing_of_the_bond,
+                period->is_angular,
+                period->is_peak,
+                period->is_major,
+                period->is_moderate,
+                period->is_minor,
+            });
+    }
+    for (std::size_t index = 0;
+         index < set->periods.size() && index < 12;
+         ++index) {
+        const auto& period = set->periods[index];
+        if (!view.periods.empty()) {
+            view.periods += " · ";
+        }
+        view.periods +=
+            std::string{western::zodiac_sign_name(
+                period.sign)} +
+            " " +
+            std::string{western::classical_ruler_name(
+                period.ruler)} +
+            " " +
+            years_text(period.start_jd_tdb,
+                       period.end_jd_tdb) +
+            marker(period);
+    }
+    return view;
+}
+
 }  // namespace qizheng::app

@@ -1603,6 +1603,415 @@ int main() {
         }
     }
     {
+        const auto& chart = western_view->chart;
+        const double natal_jd = chart.request.jd_tdb;
+        const auto zr_set =
+            qizheng::western::
+                zodiacal_releasing_from_chart(
+                    chart,
+                    qizheng::western::LotKind::Fortune,
+                    211.0);
+        if (!zr_set || zr_set->periods.size() != 12) {
+            std::fprintf(
+                stderr,
+                "zodiacal releasing view domain: %s\n",
+                zr_set ? "period count mismatch"
+                       : zr_set.error().c_str());
+            ++failures;
+        } else {
+            const auto sign_name =
+                [](qizheng::western::ZodiacSign sign) {
+                    return std::string{qizheng::western::
+                                           zodiac_sign_name(
+                                               sign)};
+                };
+            const auto ruler_name =
+                [](qizheng::western::ClassicalRuler
+                       ruler) {
+                    return std::string{qizheng::western::
+                                           classical_ruler_name(
+                                               ruler)};
+                };
+            const auto fixed3 =
+                [](double value) {
+                    char buffer[32];
+                    std::snprintf(
+                        buffer, sizeof buffer,
+                        "%.3f", value);
+                    return std::string{buffer};
+                };
+            const auto marker =
+                [](const qizheng::western::
+                       ZodiacalReleasingPeriod& period) {
+                    std::string text;
+                    if (period.is_major) {
+                        text = "（主峰）";
+                    } else if (period.is_peak) {
+                        text = "（峰值）";
+                    } else if (period.is_moderate) {
+                        text = "（中峰）";
+                    } else if (period.is_minor) {
+                        text = "（次峰）";
+                    } else if (period.is_angular) {
+                        text = "（角宫）";
+                    }
+                    if (period.is_loosing_of_the_bond) {
+                        text += "（LB）";
+                    }
+                    return text;
+                };
+            const auto years_text_for =
+                [&](const qizheng::western::
+                        ZodiacalReleasingSet& set,
+                    double start_jd, double end_jd) {
+                    return fixed3(
+                               (start_jd - natal_jd) /
+                               set.year_days) +
+                           "–" +
+                           fixed3(
+                               (end_jd - natal_jd) /
+                               set.year_days) +
+                           " 年";
+                };
+            const auto find_chain =
+                [&](const std::vector<
+                        qizheng::western::
+                            ZodiacalReleasingPeriod>&
+                        periods,
+                    double target) {
+                    std::vector<const qizheng::western::
+                                    ZodiacalReleasingPeriod*>
+                        chain;
+                    const std::vector<qizheng::western::
+                                          ZodiacalReleasingPeriod>*
+                        level = &periods;
+                    while (true) {
+                        const qizheng::western::
+                            ZodiacalReleasingPeriod* found =
+                            nullptr;
+                        for (const auto& period :
+                             *level) {
+                            if (target >=
+                                    period.start_jd_tdb &&
+                                target <
+                                    period.end_jd_tdb) {
+                                found = &period;
+                                break;
+                            }
+                        }
+                        if (found == nullptr) {
+                            break;
+                        }
+                        chain.push_back(found);
+                        if (found->children.empty()) {
+                            break;
+                        }
+                        level = &found->children;
+                    }
+                    return chain;
+                };
+            const auto expected_summary =
+                [&](const qizheng::western::
+                        ZodiacalReleasingSet& set,
+                    const std::vector<
+                        const qizheng::western::
+                            ZodiacalReleasingPeriod*>&
+                        chain,
+                    double target,
+                    qizheng::western::LotKind lot) {
+                    std::string text =
+                        "目标 " +
+                        fixed3(
+                            (target - natal_jd) /
+                            set.year_days) +
+                        " 年 · 起运 " +
+                        std::string{qizheng::western::
+                                        lot_name(lot)} +
+                        " " +
+                        sign_name(
+                            set.start_zodiac.sign);
+                    for (const auto* period : chain) {
+                        text +=
+                            " · L" +
+                            std::to_string(
+                                period->level) +
+                            " " +
+                            sign_name(period->sign) +
+                            " " +
+                            ruler_name(period->ruler) +
+                            " " +
+                            years_text_for(
+                                set,
+                                period->start_jd_tdb,
+                                period->end_jd_tdb) +
+                            marker(*period);
+                    }
+                    return text;
+                };
+            const auto expected_periods =
+                [&](const qizheng::western::
+                        ZodiacalReleasingSet& set) {
+                    std::string text;
+                    for (std::size_t index = 0;
+                         index < set.periods.size() &&
+                         index < 12;
+                         ++index) {
+                        const auto& period =
+                            set.periods[index];
+                        if (!text.empty()) {
+                            text += " · ";
+                        }
+                        text +=
+                            sign_name(period.sign) + " " +
+                            ruler_name(period.ruler) +
+                            " " +
+                            years_text_for(
+                                set,
+                                period.start_jd_tdb,
+                                period.end_jd_tdb) +
+                            marker(period);
+                    }
+                    return text;
+                };
+            const auto check_view =
+                [&](const char* label,
+                    const qizheng::western::
+                        ZodiacalReleasingSet& set,
+                    double target,
+                    qizheng::western::LotKind lot,
+                    const qizheng::app::
+                        WesternZodiacalReleasingViewModel&
+                        view) {
+                    const auto chain =
+                        find_chain(set.periods, target);
+                    bool ok =
+                        view.current.size() == chain.size() &&
+                        view.summary ==
+                            expected_summary(
+                                set, chain, target, lot) &&
+                        view.periods ==
+                            expected_periods(set) &&
+                        view.natal_jd_tdb == natal_jd &&
+                        view.target_jd_tdb == target &&
+                        view.year_days == set.year_days &&
+                        view.lot == lot &&
+                        view.start_sign ==
+                            set.start_zodiac.sign;
+                    if (ok) {
+                        for (std::size_t index = 0;
+                             index < chain.size(); ++index) {
+                            const auto& entry =
+                                view.current[index];
+                            const auto* period =
+                                chain[index];
+                            if (entry.level !=
+                                    period->level ||
+                                entry.sign !=
+                                    period->sign ||
+                                entry.ruler !=
+                                    period->ruler ||
+                                entry.start_jd_tdb !=
+                                    period->start_jd_tdb ||
+                                entry.end_jd_tdb !=
+                                    period->end_jd_tdb ||
+                                entry
+                                        .is_loosing_of_the_bond !=
+                                    period
+                                        ->is_loosing_of_the_bond ||
+                                entry.is_angular !=
+                                    period->is_angular ||
+                                entry.is_peak !=
+                                    period->is_peak ||
+                                entry.is_major !=
+                                    period->is_major ||
+                                entry.is_moderate !=
+                                    period->is_moderate ||
+                                entry.is_minor !=
+                                    period->is_minor) {
+                                ok = false;
+                            }
+                        }
+                    }
+                    if (!ok) {
+                        std::fprintf(
+                            stderr,
+                            "zodiacal releasing view %s "
+                            "mismatch: %s\n",
+                            label,
+                            view.summary.c_str());
+                        ++failures;
+                    }
+                };
+            const auto birth_view =
+                qizheng::app::
+                    make_western_zodiacal_releasing_view_model(
+                        chart, natal_jd);
+            if (!birth_view) {
+                std::fprintf(
+                    stderr,
+                    "zodiacal releasing view birth: %s\n",
+                    birth_view.error().c_str());
+                ++failures;
+            } else {
+                check_view(
+                    "birth", *zr_set, natal_jd,
+                    qizheng::western::LotKind::Fortune,
+                    *birth_view);
+                if (!contains(birth_view->summary,
+                              "目标 0.000 年 · 起运 福点 ")) {
+                    std::puts(
+                        "zodiacal releasing view birth "
+                        "prefix mismatch");
+                    ++failures;
+                }
+            }
+            const double target_one =
+                natal_jd + 1.0 * zr_set->year_days;
+            const auto one_view =
+                qizheng::app::
+                    make_western_zodiacal_releasing_view_model(
+                        chart, target_one);
+            if (!one_view) {
+                std::fprintf(
+                    stderr,
+                    "zodiacal releasing view one year: "
+                    "%s\n",
+                    one_view.error().c_str());
+                ++failures;
+            } else {
+                check_view(
+                    "one-year", *zr_set, target_one,
+                    qizheng::western::LotKind::Fortune,
+                    *one_view);
+                if (!contains(one_view->summary,
+                              "目标 1.000 年") ||
+                    !contains(one_view->summary, "L1 ") ||
+                    !contains(one_view->summary, "L2 ")) {
+                    std::puts(
+                        "zodiacal releasing view one-year "
+                        "summary mismatch");
+                    ++failures;
+                }
+            }
+            const auto late_view =
+                qizheng::app::
+                    make_western_zodiacal_releasing_view_model(
+                        chart,
+                        natal_jd +
+                            210.0 * zr_set->year_days);
+            if (!late_view ||
+                late_view->current.empty()) {
+                std::fprintf(
+                    stderr,
+                    "zodiacal releasing view late: %s\n",
+                    late_view
+                        ? "empty current chain"
+                        : late_view.error().c_str());
+                ++failures;
+            }
+            if (qizheng::app::
+                    make_western_zodiacal_releasing_view_model(
+                        chart,
+                        natal_jd +
+                            211.0 * zr_set->year_days) ||
+                qizheng::app::
+                    make_western_zodiacal_releasing_view_model(
+                        chart,
+                        natal_jd - zr_set->year_days) ||
+                qizheng::app::
+                    make_western_zodiacal_releasing_view_model(
+                        chart, std::nan(""))) {
+                std::puts(
+                    "zodiacal releasing view accepted "
+                    "out-of-range target");
+                ++failures;
+            }
+            const auto spirit_set =
+                qizheng::western::
+                    zodiacal_releasing_from_chart(
+                        chart,
+                        qizheng::western::LotKind::Spirit,
+                        211.0);
+            const auto spirit_view =
+                qizheng::app::
+                    make_western_zodiacal_releasing_view_model(
+                        chart, natal_jd,
+                        qizheng::western::LotKind::Spirit);
+            if (!spirit_set || !spirit_view) {
+                std::fprintf(
+                    stderr,
+                    "zodiacal releasing view spirit: %s\n",
+                    spirit_view
+                        ? "set mismatch"
+                        : spirit_view.error().c_str());
+                ++failures;
+            } else {
+                check_view(
+                    "spirit", *spirit_set, natal_jd,
+                    qizheng::western::LotKind::Spirit,
+                    *spirit_view);
+            }
+            qizheng::western::ZodiacalReleasingOptions deep;
+            deep.max_level = 3;
+            const auto deep_set =
+                qizheng::western::
+                    zodiacal_releasing_from_chart(
+                        chart,
+                        qizheng::western::LotKind::Fortune,
+                        211.0, deep);
+            const auto deep_view =
+                qizheng::app::
+                    make_western_zodiacal_releasing_view_model(
+                        chart, natal_jd,
+                        qizheng::western::LotKind::Fortune,
+                        deep);
+            if (!deep_set || !deep_view) {
+                std::fprintf(
+                    stderr,
+                    "zodiacal releasing view deep: %s\n",
+                    deep_view
+                        ? "set mismatch"
+                        : deep_view.error().c_str());
+                ++failures;
+            } else {
+                check_view(
+                    "deep", *deep_set, natal_jd,
+                    qizheng::western::LotKind::Fortune,
+                    *deep_view);
+                if (!contains(deep_view->summary, "L3 ") ||
+                    deep_view->current.size() < 3) {
+                    std::puts(
+                        "zodiacal releasing view deep "
+                        "did not reach L3");
+                    ++failures;
+                }
+            }
+            qizheng::western::ZodiacalReleasingOptions bad;
+            bad.max_level = 5;
+            if (qizheng::app::
+                    make_western_zodiacal_releasing_view_model(
+                        chart, natal_jd,
+                        qizheng::western::LotKind::Fortune,
+                        bad)) {
+                std::puts(
+                    "zodiacal releasing view accepted bad "
+                    "max_level");
+                ++failures;
+            }
+            auto bad_sun = chart;
+            bad_sun.bodies[0].ecliptic.longitude_deg =
+                std::nan("");
+            if (qizheng::app::
+                    make_western_zodiacal_releasing_view_model(
+                        bad_sun, natal_jd)) {
+                std::puts(
+                    "zodiacal releasing view accepted "
+                    "non-finite Sun");
+                ++failures;
+            }
+        }
+    }
+    {
         const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
         const qizheng::app::PageViewport viewport =
             qizheng::app::fit_page_viewport(area.width, area.height);

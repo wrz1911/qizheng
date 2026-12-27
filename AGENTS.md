@@ -1448,6 +1448,20 @@ ctest --test-dir build-app --output-on-failure
   不改变页面、盘种、布局、绘制或截图；app 测试覆盖出生/1 年/12 年循环/
   十三等分+逆行/错误路径；真实 LAP 验证初始与目标注入后的状态；见
   [ADR-0323](docs/adr/0323-app-profection-view-lap-state.md)；
+- 已实现应用黄道释放视图模型与 LAP 语义状态：新增
+  `WesternZodiacalReleasingLevel`、
+  `WesternZodiacalReleasingViewModel` 与
+  `make_western_zodiacal_releasing_view_model(chart, target_jd_tdb, lot,
+  options)`（`app/src/western_view_model.hpp/.cpp`），以固定 211 年调用
+  `zodiacal_releasing_from_chart`（默认福点起运、精神点可选）求目标
+  命中 L1..L4 链与前 12 个 L1（含 LB/角宫/峰值字段）；`ShellViews` 追加
+  `zodiacal_releasing`；`main.cpp` 在初始视图（星盘时刻，目标年龄 0）与
+  每次输入重建（共享目标时刻，留空取星盘时刻）时构建，目标早于本命/
+  达到 211 年跨度末端或失败时置空；LAP 新增只读
+  `state.zodiacal_releasing` 与 `state.zodiacal_releasing_periods`；
+  不改变页面、盘种、布局、绘制或截图；app 测试覆盖出生/1 年/210 年/
+  211 年边界/Spirit/`max_level=3`/错误路径；真实 LAP 验证；见
+  [ADR-0324](docs/adr/0324-app-zodiacal-releasing-view-lap-state.md)；
 - 已实现西洋宫制 Sripati：`HouseSystem` 末尾追加 `Sripati`；
   `house_cusps` 复用内部 Porphyry 宫头辅助，再取相邻 Porphyry 宫头沿
   顺行黄道弧的中点作为 Sripati 宫头
@@ -2815,12 +2829,15 @@ ctest --test-dir build-app --output-on-failure
   行星、上升、宫头、地球定向、真黄赤交角与地点；尚未接入盘面或 LAP；
   不包含其他阿拉伯点、其他目标、其他时间键或容许度非零的搜索；
 - 西洋黄道释放已有独立领域 API（ADR-0169、ADR-0178、ADR-0179、
-  ADR-0180、ADR-0188、ADR-0304）：显式起运时间/黄经的 L1..L4、逐层 LB
+  ADR-0180、ADR-0188、ADR-0304；应用视图见 ADR-0324）：显式起运时间/
+  黄经的 L1..L4、逐层 LB
   与末段截断、LB 目标可选对宫（默认）或向三角宫位（父星座起第四宫）、
   福点/精神点自动起运与精神点同宫前移、福点锚点的峰值/角宫及
   major/moderate/minor 分级、按盘显式黄经起运、360 天或自定义年长；
-  尚未接入 `Chart`、现有相位表、盘面或 LAP；不包含 lot 自动枚举、其他
-  同宫变体、其他小年表或解释文本；
+  尚未接入 `Chart`、现有相位表或盘面；应用黄道释放视图模型与只读 LAP
+  语义状态由 ADR-0324 接入（`state.zodiacal_releasing`/
+  `state.zodiacal_releasing_periods`，不改变视觉），页面未接入；不包含
+  lot 自动枚举、其他同宫变体、其他小年表或解释文本；
 - 西洋希腊十年已有独立领域 API（ADR-0170、ADR-0256、ADR-0259、ADR-0262、
   ADR-0296、ADR-0300）：由本命七曜与太阳高度判定的昼夜/黄经序列、
   129 个月 L1、L2 小年月数、L3/L4 按小年比例递归再分（默认）或
@@ -3089,6 +3106,28 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用黄道释放视图与 LAP 语义状态（2026-12-27，已实现）**：
+  缺口第 14 域记“黄道释放未接入盘面或 LAP”。本轮沿用 ADR-0322/0323
+  的做法只做语义接入：`app/src/western_view_model.hpp/.cpp` 新增
+  `WesternZodiacalReleasingLevel`、
+  `WesternZodiacalReleasingViewModel` 与
+  `make_western_zodiacal_releasing_view_model`，以固定 211 年（一完整
+  L1 循环）调用 `zodiacal_releasing_from_chart`（默认福点、精神点可选），
+  按左闭右开求目标命中的 L1..L4 链与前 12 个 L1（含 LB/角宫/峰值字段），
+  摘要用“目标 N.NNN 年 · 起运 lot 星座 · L层 … 年（标记）”；`ShellViews`
+  追加 `zodiacal_releasing`，`main.cpp` 在初始与每次输入重建时构建
+  （目标时刻复用共享 `input.target_time`，留空取星盘时刻），目标早于
+  本命/达到 211 年跨度末端/失败时视图为空；LAP 新增只读
+  `state.zodiacal_releasing` 与 `state.zodiacal_releasing_periods`；
+  不改页面、盘种或布局。验证：app 测试核对出生（current/summary/12 个
+  L1 与领域独立遍历/拼装一致）、1 年、210 年、211 年/早于本命/非有限
+  目标错误、Spirit 与 `max_level=3`、非法 `max_level` 与非有限太阳
+  错误；真实 LAP 初始读得
+  `目标 0.000 年 · 起运 福点 狮子 · L1 狮子 太阳 0.000–19.000 年（主峰） · L2 狮子 太阳 0.000–1.583 年（主峰）`，
+  注入 `2027-06-01T12:00:00` 后为
+  `目标 1.549 年 · 起运 福点 狮子 · L1 狮子 太阳 0.000–19.000 年（主峰） · L2 狮子 太阳 0.000–1.583 年（主峰）`；
+  三套构建零告警、CTest 19/19、20/20、20/20、LAP 通过、文档链接无缺失。
+  见 [ADR-0324](docs/adr/0324-app-zodiacal-releasing-view-lap-state.md)。
 - **应用小限视图与 LAP 语义状态（2026-12-27，已实现）**：
   缺口第 12 域记“小限未接入盘面或 LAP”。本轮沿用 ADR-0322 的做法只做
   语义接入：`app/src/western_view_model.hpp/.cpp` 新增

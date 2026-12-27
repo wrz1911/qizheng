@@ -2017,6 +2017,16 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.profection != nullptr
                         ? views.profection->years
                         : std::string{}));
+    add_state("state.zodiacal_releasing",
+              "黄道释放当前周期",
+              store(views.zodiacal_releasing != nullptr
+                        ? views.zodiacal_releasing->summary
+                        : std::string{}));
+    add_state("state.zodiacal_releasing_periods",
+              "黄道释放 L1 主周期表",
+              store(views.zodiacal_releasing != nullptr
+                        ? views.zodiacal_releasing->periods
+                        : std::string{}));
     const auto composite_info =
         [](const qizheng::app::WesternViewModel* view) {
             std::string text;
@@ -3139,6 +3149,23 @@ int main(int argc, char** argv) {
             western_profection_view = std::move(*profection);
         }
     }
+    std::optional<
+        qizheng::app::WesternZodiacalReleasingViewModel>
+        western_zodiacal_releasing_view;
+    if (western_view) {
+        const auto zodiacal_releasing =
+            qizheng::app::
+                make_western_zodiacal_releasing_view_model(
+                    western_view->chart,
+                    western_view->chart.request.jd_tdb);
+        if (!zodiacal_releasing) {
+            std::fprintf(stderr, "黄道释放视图失败: %s\n",
+                         zodiacal_releasing.error().c_str());
+        } else {
+            western_zodiacal_releasing_view =
+                std::move(*zodiacal_releasing);
+        }
+    }
     const auto build_return_view =
         [&](const qizheng::western::ChartRequest& natal_request,
             qizheng::western::ReturnBody body,
@@ -3341,7 +3368,10 @@ int main(int argc, char** argv) {
         &transit_search_current, &relationship_filter,
         western_firdaria_view ? &*western_firdaria_view : nullptr,
         western_profection_view ? &*western_profection_view
-                                : nullptr};
+                                : nullptr,
+        western_zodiacal_releasing_view
+            ? &*western_zodiacal_releasing_view
+            : nullptr};
     if (!qizheng::app::register_shell_leaf(resources, shell_views,
                                            shell_state, *theme)) {
         std::fprintf(stderr, "注册盘面外壳失败\n");
@@ -3541,6 +3571,29 @@ int main(int argc, char** argv) {
                     std::move(*profection);
             }
         }
+        std::optional<
+            qizheng::app::WesternZodiacalReleasingViewModel>
+            next_zodiacal_releasing_view;
+        if (next_western_view) {
+            const double zr_target_jd =
+                next_target_moment
+                    ? next_target_moment->jd_tdb
+                    : next_western_view->chart.request
+                          .jd_tdb;
+            const auto zodiacal_releasing =
+                qizheng::app::
+                    make_western_zodiacal_releasing_view_model(
+                        next_western_view->chart,
+                        zr_target_jd);
+            if (!zodiacal_releasing) {
+                std::fprintf(
+                    stderr, "黄道释放视图失败: %s\n",
+                    zodiacal_releasing.error().c_str());
+            } else {
+                next_zodiacal_releasing_view =
+                    std::move(*zodiacal_releasing);
+            }
+        }
         std::optional<qizheng::app::WesternViewModel>
             next_solar_return_view = build_return_view(
                 next_western, qizheng::western::ReturnBody::Sun,
@@ -3607,6 +3660,8 @@ int main(int argc, char** argv) {
         western_firdaria_view = std::move(next_firdaria_view);
         western_profection_view =
             std::move(next_profection_view);
+        western_zodiacal_releasing_view =
+            std::move(next_zodiacal_releasing_view);
         if (parsed->time_given) {
             input_current.has_civil_time = true;
             input_current.civil_time_text =
@@ -3685,6 +3740,10 @@ int main(int argc, char** argv) {
         shell_views.profection =
             western_profection_view
                 ? &*western_profection_view
+                : nullptr;
+        shell_views.zodiacal_releasing =
+            western_zodiacal_releasing_view
+                ? &*western_zodiacal_releasing_view
                 : nullptr;
         shell_state.input_error.clear();
         shell_state.input_open = false;

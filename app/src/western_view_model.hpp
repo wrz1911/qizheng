@@ -153,6 +153,43 @@ struct WesternProfectionViewModel {
     std::string years;
 };
 
+/// 应用黄道释放语义视图中的一级周期（从 L1 到最深命中层）。
+struct WesternZodiacalReleasingLevel {
+    std::uint8_t level = 1;
+    western::ZodiacSign sign =
+        western::ZodiacSign::Aries;
+    western::ClassicalRuler ruler =
+        western::ClassicalRuler::Sun;
+    double start_jd_tdb = 0.0;
+    double end_jd_tdb = 0.0;
+    bool is_loosing_of_the_bond = false;
+    bool is_angular = false;
+    bool is_peak = false;
+    bool is_major = false;
+    bool is_moderate = false;
+    bool is_minor = false;
+};
+
+/// 应用黄道释放语义视图：目标时刻命中的 L1..L4 周期与 12 个 L1 表。
+///
+/// 起运默认福点（可选精神点），起运时刻取本命时刻；`summary` 形如
+/// `目标 0.000 年 · 起运 福点 双鱼 · L1 双鱼 木星 0.000–12.000 年 · L2 双鱼 木星 0.000–1.000 年`
+/// （“年”为 `year_days` 天，默认 360 天；标记按 `（主峰）（峰值）（中峰）
+/// （次峰）（角宫）（LB）` 取对应字段）；`periods` 为前 12 个 L1 主周期
+/// （一完整 211 年循环），如
+/// `双鱼 木星 0.000–12.000 年（主峰） · 白羊 火星 12.000–27.000 年 · …`。
+struct WesternZodiacalReleasingViewModel {
+    double natal_jd_tdb = 0.0;
+    double target_jd_tdb = 0.0;
+    double year_days = 360.0;
+    western::LotKind lot = western::LotKind::Fortune;
+    western::ZodiacSign start_sign =
+        western::ZodiacSign::Aries;
+    std::vector<WesternZodiacalReleasingLevel> current;
+    std::string summary;
+    std::string periods;
+};
+
 /// 西洋本命盘整页的视图数据，不依赖 libliui。
 struct WesternViewModel {
     WesternViewModel() = delete;
@@ -319,6 +356,21 @@ make_western_firdaria_view_model(
 make_western_profection_view_model(
     const western::Chart& chart, double target_jd_tdb,
     const western::ProfectionOptions& options = {});
+
+/// 由已建本命盘与目标时刻构建黄道释放语义视图。
+///
+/// 调用 `zodiacal_releasing_from_chart(chart, lot, 211.0, options)` 生成
+/// 一完整 L1 循环，按左闭右开在 L1..L4 中找到目标时刻命中的最深周期；
+/// `lot` 默认福点（可选精神点），`options` 默认 `max_level=2`、
+/// `year_days=360`、`loosing_bond=Opposite`。目标早于本命、目标不落在
+/// 211 年跨度内、选项非法、起运所需日月/上升/地球定向/地点缺失或计算
+/// 失败时返回带 `zodiacal releasing view` 上下文的错误。不依赖星历
+/// provider、不修改 `Chart`、不改变界面视觉或既有视图字段。
+[[nodiscard]] std::expected<WesternZodiacalReleasingViewModel, std::string>
+make_western_zodiacal_releasing_view_model(
+    const western::Chart& chart, double target_jd_tdb,
+    western::LotKind lot = western::LotKind::Fortune,
+    const western::ZodiacalReleasingOptions& options = {});
 
 /// 由本命请求、返照体与可选目标时刻构建太阳/太阴返照盘视图模型。
 ///

@@ -1683,6 +1683,17 @@ app/src/main.cpp              参数、libliui 窗口、事件循环、快照、
 只读 LAP 语义状态与测试使用；目标早于本命、选项非法或计算失败时视图
 为空，不改变页面、盘种或布局；本视图是西洋整宫小限，与七政小限不同
 体系；
+`make_western_zodiacal_releasing_view_model` 以固定 211 年（一完整 L1
+循环）调用 `zodiacal_releasing_from_chart`，默认从福点起运（可显式传
+精神点），求目标时刻命中的 L1..L4 链与前 12 个 L1 周期；`summary` 如
+`目标 0.000 年 · 起运 福点 狮子 · L1 狮子 太阳 0.000–19.000 年（主峰） · L2 狮子 太阳 0.000–1.583 年（主峰）`
+（“年”为 `year_days` 天，默认 360 天；标记按主峰/峰值/中峰/次峰/角宫
+与 LB），`periods` 如
+`狮子 太阳 0.000–19.000 年（主峰） · 处女 水星 19.000–39.000 年 · … · 巨蟹 月亮 186.000–211.000 年`；
+主程序在初始视图（星盘时刻，目标年龄 0）与每次输入重建（共享目标
+时刻，留空取星盘时刻）时构建，`ShellViews::zodiacal_releasing` 保存
+当前指针，只供只读 LAP 语义状态与测试使用；目标早于本命、达到 211 年
+跨度末端、选项非法或计算失败时视图为空，不改变页面、盘种或布局；
 `make_western_composite_view_model` 分别建两张本命盘后调用
 `western::build_composite_chart`，把合成星体/宫头/角度/相位写入单轮视图
 并生成第一盘/第二盘信息行，速度显示“—”；
@@ -1891,6 +1902,13 @@ app/src/main.cpp              参数、libliui 窗口、事件循环、快照、
   宫、12/13 年周期、`ThirteenEqual`+`Converse` 与领域字段一致；目标
   早于本命、`year_days=0`、非有限上升返回错误；真实 LAP 读取初始与
   目标注入后的 `state.profection`/`state.profection_years`；
+- 同一测试核对黄道释放应用视图：出生目标的 `current` 与
+  `zodiacal_releasing_from_chart` 周期树独立遍历结果逐层一致（含 LB/
+  角宫/峰值字段）、`summary` 与 12 个 L1 表独立拼装一致；1 年目标
+  当前链与摘要、210 年目标在跨度内、211 年/早于本命/非有限目标错误；
+  `Spirit` 起运与 `max_level=3` 当前链达到 L3；非法 `max_level=5` 与
+  太阳黄经非有限（缺福点前提）错误；真实 LAP 读取初始与目标注入后的
+  `state.zodiacal_releasing`/`state.zodiacal_releasing_periods`；
 - 同一测试用桩 provider 核对太阳弧角视图：标题/副标题、空目标弧 0 与
   方向十曜等于本命、显式目标年龄/太阳弧/本命宫位/速度“—”、相位表对照
   领域，以及目标早于本命与非有限目标失败；
