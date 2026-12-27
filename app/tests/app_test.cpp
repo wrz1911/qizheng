@@ -10082,6 +10082,206 @@ int main() {
         }
     }
     {
+        const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::
+                midpoint_to_midpoint_aspects(chart);
+        const auto view =
+            qizheng::app::
+                make_western_midpoint_to_midpoint_aspect_view_model(
+                    chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        const auto aspect_text =
+            [&fixed3](const auto& aspects) {
+                std::vector<std::string> expected;
+                for (const auto& aspect : aspects) {
+                    std::string text{
+                        qizheng::western::midpoint_anchor_name(
+                            aspect.first)};
+                    text += '/';
+                    text += qizheng::western::midpoint_anchor_name(
+                        aspect.second);
+                    text += ' ';
+                    text += qizheng::western::aspect_name(
+                        aspect.kind);
+                    text += ' ';
+                    text += qizheng::western::midpoint_anchor_name(
+                        aspect.third);
+                    text += '/';
+                    text += qizheng::western::midpoint_anchor_name(
+                        aspect.fourth);
+                    text += ' ';
+                    text += aspect.pole ==
+                                    qizheng::western::
+                                        MidpointPole::Direct
+                                ? "直接"
+                                : "对点";
+                    text += " 中点 " +
+                            fixed3(
+                                aspect
+                                    .first_midpoint_longitude_deg) +
+                            "°/" +
+                            fixed3(
+                                aspect
+                                    .second_midpoint_longitude_deg) +
+                            "° 分离 " +
+                            fixed3(
+                                aspect.separation_deg) +
+                            "° 容许 " +
+                            fixed3(aspect.orb_deg) + "°";
+                    expected.push_back(std::move(text));
+                }
+                return expected;
+            };
+        const auto join_text =
+            [](const std::vector<std::string>& items) {
+                std::string text;
+                for (std::size_t index = 0;
+                     index < items.size(); ++index) {
+                    if (index != 0) {
+                        text += " · ";
+                    }
+                    text += items[index];
+                }
+                return text;
+            };
+        if (!set || !view) {
+            std::fprintf(
+                stderr,
+                "midpoint to midpoint aspect view: %s\n",
+                !view ? view.error().c_str()
+                      : set.error().c_str());
+            ++failures;
+        } else {
+            const auto expected =
+                aspect_text(set->aspects);
+            if (view->entries != expected) {
+                std::puts(
+                    "midpoint to midpoint aspect entries mismatch");
+                ++failures;
+            }
+            if (view->entries_text !=
+                join_text(expected)) {
+                std::puts(
+                    "midpoint to midpoint aspect join mismatch");
+                ++failures;
+            }
+            if (view->summary !=
+                "中点间相位 " +
+                    std::to_string(
+                        set->aspects.size()) +
+                    " 条 · 容许 " +
+                    fixed3(
+                        set->allowed_orb_deg) +
+                    "°") {
+                std::puts(
+                    "midpoint to midpoint aspect summary mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::MidpointToMidpointAspectOptions
+            no_shared;
+        no_shared.exclude_shared_anchors = true;
+        const auto no_shared_set =
+            qizheng::western::midpoint_to_midpoint_aspects(
+                chart, no_shared);
+        const auto no_shared_view =
+            qizheng::app::
+                make_western_midpoint_to_midpoint_aspect_view_model(
+                    chart, no_shared);
+        if (!no_shared_set || !no_shared_view) {
+            std::fprintf(
+                stderr,
+                "midpoint to midpoint aspect no-shared view: %s\n",
+                !no_shared_view
+                    ? no_shared_view.error().c_str()
+                    : no_shared_set.error().c_str());
+            ++failures;
+        } else {
+            if (no_shared_view->entries !=
+                aspect_text(no_shared_set->aspects)) {
+                std::puts(
+                    "midpoint to midpoint aspect exclude-shared entries mismatch");
+                ++failures;
+            }
+            if (no_shared_view->summary !=
+                "中点间相位 " +
+                    std::to_string(
+                        no_shared_set->aspects.size()) +
+                    " 条 · 容许 " +
+                    fixed3(
+                        no_shared_set->allowed_orb_deg) +
+                    "° · 排除共锚") {
+                std::puts(
+                    "midpoint to midpoint aspect exclude-shared summary mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::MidpointToMidpointAspectOptions
+            opposite;
+        opposite.include_opposite = true;
+        const auto opposite_set =
+            qizheng::western::midpoint_to_midpoint_aspects(
+                chart, opposite);
+        const auto opposite_view =
+            qizheng::app::
+                make_western_midpoint_to_midpoint_aspect_view_model(
+                    chart, opposite);
+        if (!opposite_set || !opposite_view) {
+            std::fprintf(
+                stderr,
+                "midpoint to midpoint aspect opposite view: %s\n",
+                !opposite_view
+                    ? opposite_view.error().c_str()
+                    : opposite_set.error().c_str());
+            ++failures;
+        } else {
+            if (opposite_view->entries !=
+                aspect_text(opposite_set->aspects)) {
+                std::puts(
+                    "midpoint to midpoint aspect opposite entries mismatch");
+                ++failures;
+            }
+            if (opposite_view->summary !=
+                "中点间相位 " +
+                    std::to_string(
+                        opposite_set->aspects.size()) +
+                    " 条 · 容许 " +
+                    fixed3(
+                        opposite_set->allowed_orb_deg) +
+                    "° · 含对点") {
+                std::puts(
+                    "midpoint to midpoint aspect opposite summary mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::MidpointToMidpointAspectOptions
+            bad_orb;
+        bad_orb.orb_deg = -1.0;
+        if (qizheng::app::
+                make_western_midpoint_to_midpoint_aspect_view_model(
+                    chart, bad_orb)) {
+            std::puts(
+                "midpoint to midpoint aspect view accepted negative orb");
+            ++failures;
+        }
+        auto bad_chart = chart;
+        bad_chart.angles.ascendant_deg =
+            std::nan("");
+        if (qizheng::app::
+                make_western_midpoint_to_midpoint_aspect_view_model(
+                    bad_chart)) {
+            std::puts(
+                "midpoint to midpoint aspect view accepted non-finite ascendant");
+            ++failures;
+        }
+    }
+    {
         const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
         const qizheng::app::PageViewport viewport =
             qizheng::app::fit_page_viewport(area.width, area.height);

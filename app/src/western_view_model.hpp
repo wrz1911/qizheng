@@ -1069,6 +1069,20 @@ struct WesternExtendedMidpointAspectViewModel {
     std::string entries_text;
 };
 
+/// 应用“中点与中点相位”（两个不同中点之间的五主相位）语义视图。
+///
+/// `summary` 含相位条数与容许度，如 `中点间相位 0 条 · 容许 1.500°`；
+/// `entries` 按领域顺序（第一个中点对、第二个中点对、direct 后
+/// opposite）保存每条 `太阳/月亮 刑相 水星/金星 直接 中点
+/// 120.000°/240.000° 分离 90.000° 容许 1.000°`（两个中点的组成锚点、
+/// 相位名、极点标记、两中点黄经、间隔角与容许度三位小数）；`entries_text`
+/// 以 ` · ` 连接。
+struct WesternMidpointToMidpointAspectViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用黄道释放语义视图中的一级周期（从 L1 到最深命中层）。
 struct WesternZodiacalReleasingLevel {
     std::uint8_t level = 1;
@@ -1398,6 +1412,9 @@ struct WesternViewModel {
     /// 扩展中点相位语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternExtendedMidpointAspectViewModel>
         extended_midpoint_aspects;
+    /// 中点与中点相位语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternMidpointToMidpointAspectViewModel>
+        midpoint_to_midpoint_aspects;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -2339,6 +2356,25 @@ make_western_extended_midpoint_view_model(
 make_western_extended_midpoint_aspect_view_model(
     const western::Chart& chart,
     const western::MidpointAspectOptions& options = {});
+
+/// 由已建西洋盘与中点与中点相位选项构建中点与中点相位语义视图。
+///
+/// 调用 `midpoint_to_midpoint_aspects(chart, options)`（默认
+/// `MidpointToMidpointAspectOptions{}`：`orb_deg=1.5`、
+/// `exclude_shared_anchors=false`、`include_opposite=false`）求 12 锚点
+/// 所成 66 个独立中点之间两两的五主相位，经 `midpoint_anchor_name`、
+/// `aspect_name` 生成两个中点组成锚点、相位名、极点标记、两中点黄经、
+/// 间隔角与容许度文本；`summary` 含条数与采用容许度（
+/// `include_opposite=true` 时追加 ` · 含对点`，`exclude_shared_anchors=true`
+/// 时追加 ` · 排除共锚`）；`entries_text` 以 ` · ` 连接；计算失败时返回
+/// 带 `midpoint to midpoint aspect view` 上下文的错误。不调用星历、不修改
+/// `Chart`、不改变界面视觉或既有视图字段；不含扩展中点与中点相位、宫头/
+/// 虚点锚点、次相位、90°盘/折叠盘/中点树或页面。
+[[nodiscard]] std::expected<WesternMidpointToMidpointAspectViewModel,
+                             std::string>
+make_western_midpoint_to_midpoint_aspect_view_model(
+    const western::Chart& chart,
+    const western::MidpointToMidpointAspectOptions& options = {});
 
 /// 由星历 provider 与已建本命盘构建龙首盘语义视图。
 ///

@@ -1113,7 +1113,8 @@ ctest --test-dir build-app --output-on-failure
   关系由 direct 对 direct 的五主相位表达，不另列 opposite 极点；只读
   十曜、上升与中天黄经，不要求宫头、速度、黄纬、地点或地球定向，
   不调用星历、不写入 `Chart`、不修改既有中点表/中点相位/扩展中点 API、
-  盘种、界面或 LAP；桩与真实 DE440s 测试；见
+  盘种、界面或 LAP；应用中点与中点相位视图与只读 LAP 语义状态由
+  ADR-0394 接入（不改变视觉）；桩与真实 DE440s 测试；见
   [ADR-0250](docs/adr/0250-western-midpoint-to-midpoint-aspects.md)；
 - 已实现扩展中点与中点相位：新增
   `ExtendedMidpointToMidpointAspect`、
@@ -2133,6 +2134,20 @@ ctest --test-dir build-app --output-on-failure
   截图；app 测试覆盖逐条/摘要文本、对点选项、负容许度与上升黄经 NaN
   错误；真实 LAP 读取 222 条；见
   [ADR-0393](docs/adr/0393-app-extended-midpoint-aspect-view-lap-state.md)；
+- 已实现应用中点与中点相位视图及 LAP 语义状态：新增
+  `WesternMidpointToMidpointAspectViewModel` 与
+  `make_western_midpoint_to_midpoint_aspect_view_model(chart,
+  options = {})`，以默认 `MidpointToMidpointAspectOptions`（1.5°、
+  不排除共锚、direct-only）调用
+  `midpoint_to_midpoint_aspects(chart, options)`，经
+  `midpoint_anchor_name`、`aspect_name` 生成两个中点组成锚点、相位名、
+  极点标记、两中点黄经、间隔角与容许度文本；`WesternViewModel` 追加可选
+  `midpoint_to_midpoint_aspects`，主程序在本命视图初始与每次重建后填充；
+  LAP 新增只读 `state.midpoint_to_midpoint_aspects` 与
+  `state.midpoint_to_midpoint_aspects_list`；不改变页面、盘种、布局、
+  绘制或截图；app 测试覆盖逐条/摘要文本、共锚排除与对点选项、负容许度
+  与上升黄经 NaN 错误；真实 LAP 读取 219 条；见
+  [ADR-0394](docs/adr/0394-app-midpoint-to-midpoint-aspect-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3679,8 +3694,9 @@ ctest --test-dir build-app --output-on-failure
   设置容许度、入相/出相或相位搜索；
 - 西洋中点与中点相位已有独立领域 API（ADR-0250）：12 锚点 66 个
   较短弧 direct 中点两两五主相位比较；`orb_deg` 默认 1.5°，默认包含
-  共享组成锚点，`exclude_shared_anchors=true` 时排除；尚未进入 `Chart`、
-  相位表、盘面或 LAP；不包含 19 锚点扩展中点对（另由 ADR-0252 提供）、
+  共享组成锚点，`exclude_shared_anchors=true` 时排除；应用中点与中点相位
+  视图与只读 LAP 语义状态已由 ADR-0394 接入（不改变视觉）；尚未进入
+  `Chart`、相位表或盘面；不包含 19 锚点扩展中点对（另由 ADR-0252 提供）、
   opposite 极点独立行（改由 ADR-0254 的选项提供）、次相位或宫头/虚点
   锚点；
 - 西洋扩展中点与中点相位已有独立领域 API（ADR-0252）：19 个扩展锚点
@@ -4105,6 +4121,30 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用中点与中点相位视图及 LAP 语义状态（2026-12-28，已实现）**：缺口第 21
+  域“中点”已有点中点相位领域 API（ADR-0250、ADR-0254）而未接入应用视图或
+  LAP。本轮沿用只读语义接入做法：新增
+  `WesternMidpointToMidpointAspectViewModel` 与
+  `make_western_midpoint_to_midpoint_aspect_view_model(chart, options =
+  {})`，以默认 `MidpointToMidpointAspectOptions`（`orb_deg=1.5`、
+  `exclude_shared_anchors=false`、`include_opposite=false`）调用
+  `midpoint_to_midpoint_aspects(chart, options)`，经
+  `midpoint_anchor_name`、`aspect_name` 生成两个中点组成锚点、相位名、
+  极点、两中点黄经、间隔角与容许度文本；`summary` 如 `中点间相位 219
+  条 · 容许 1.500°`；`WesternViewModel` 追加可选
+  `midpoint_to_midpoint_aspects`，`main.cpp` 在本命视图初始与每次重建后
+  填充；LAP 新增只读 `state.midpoint_to_midpoint_aspects` 与
+  `state.midpoint_to_midpoint_aspects_list`；不改页面、盘种或布局。验证：
+  app 测试独立调用 `midpoint_to_midpoint_aspects(chart)`，按
+  `midpoint_anchor_name`、`aspect_name`、极点标记与三位小数逐条拼期望，
+  核对 `entries`、`entries_text` 与 `summary`；另以
+  `exclude_shared_anchors=true` 与 `include_opposite=true` 分别核对条目与
+  ` · 排除共锚` / ` · 含对点` 摘要，并核对负容许度与上升黄经 NaN 错误；
+  真实 LAP 读取 `state.midpoint_to_midpoint_aspects`（`中点间相位 219
+  条 · 容许 1.500°`）与 219 条列表（首条 `太阳/月亮 合相 月亮/水星 直接
+  中点 242.811°/242.093° 分离 0.719° 容许 0.719°`），启动到读取约
+  7.89 秒。见
+  [ADR-0394](docs/adr/0394-app-midpoint-to-midpoint-aspect-view-lap-state.md)。
 - **应用扩展中点相位视图及 LAP 语义状态（2026-12-28，已实现）**：缺口第 21
   域“中点”已有扩展中点相位领域 API（ADR-0246）而未接入应用视图或 LAP。
   本轮沿用只读语义接入做法：新增 `WesternExtendedMidpointAspectViewModel`
