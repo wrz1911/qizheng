@@ -164,6 +164,17 @@ struct WesternLocalSpaceViewModel {
     std::string lines_text;
 };
 
+/// 应用 Parans（同时成角）语义视图。
+///
+/// `parans` 按 `parans` 领域顺序（纬度、经度、星体与角型枚举序）保存
+/// 每条文本：`太阳 上升 × 月亮 中天 纬度 -12.345° 经度 67.890°`
+/// （星体中文名、角型中文名、纬度/经度三位小数）；`parans_text` 以
+/// ` · ` 连接。数量由领域结果决定（10 曜两两组合，默认最多 270 条）。
+struct WesternParanViewModel {
+    std::vector<std::string> parans;
+    std::string parans_text;
+};
+
 /// 应用法达语义视图：目标时刻所在的法达主/子周期与主周期表。
 ///
 /// `summary` 形如“目标 0.000 岁 · 昼生 · 主周期 太阳 0.000–10.000 岁 ·
@@ -416,6 +427,8 @@ struct WesternViewModel {
     std::optional<WesternFixedStarViewModel> fixed_stars;
     /// 地方空间线语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternLocalSpaceViewModel> local_space;
+    /// Parans 语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternParanViewModel> parans;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -511,6 +524,18 @@ make_western_fixed_star_view_model(
 make_western_local_space_view_model(
     const western::Chart& chart,
     const western::LocalSpaceOptions& options = {});
+
+/// 由已建本命盘构建 Parans（同时成角）语义视图。
+///
+/// 以 `options`（默认 `ParanOptions`：纬度上限 89°）调用
+/// `parans(chart, options)`，生成十曜地平角×子午角与地平角×地平角交点
+/// 文本；计算失败时返回带 `paran view` 上下文的错误。不依赖星历
+/// provider、不修改 `Chart`、不改变界面视觉或既有视图字段；不含
+/// 纬度带、出生地筛选、城市库或页面。
+[[nodiscard]] std::expected<WesternParanViewModel, std::string>
+make_western_paran_view_model(
+    const western::Chart& chart,
+    const western::ParanOptions& options = {});
 
 /// 由已建本命盘与目标时刻构建法达语义视图。
 ///

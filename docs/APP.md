@@ -1697,6 +1697,13 @@ options)`，生成英文常用名与日期真黄道/真赤道视位置文本（�
 重建后写入 `WesternViewModel::local_space`，只供只读 LAP 语义状态与
 测试使用，不改变页面、盘种或布局；不含 Parans、纬度带、地图投影或
 时间窗；
+`make_western_paran_view_model` 以默认 `ParanOptions`（纬度上限 89°）
+调用 `parans(chart, options)`，按领域顺序生成十曜地平角×子午角与
+地平角×地平角交点文本（`太阳 上升 × 月亮 中天 纬度 -12.345° 经度
+67.890°`）与 `parans_text`（以 ` · ` 连接，数量由领域结果决定、默认
+最多 270 条）；主程序在本命视图初始构建与每次重建后写入
+`WesternViewModel::parans`，只供只读 LAP 语义状态与测试使用，不改变
+页面、盘种或布局；不含纬度带、出生地筛选、城市库或页面；
 `make_western_firdaria_view_model` 以默认 `FirdariaOptions` 调用
 `firdaria_periods` 与 `firdaria_at`，生成目标时刻所在法达主/子周期摘要
 （目标年龄、昼夜、主周期与子周期区间；开启更高层级时追加第三层/第四层）
@@ -1970,6 +1977,10 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   采样数）与 `lines_text` 同领域 `local_space_lines` 独立拼装一致、
   出生纬度 90° 返回错误；真实 LAP 读取 `state.local_space_lines`（10 条，
   含 `太阳 方位 170.298° 高度 -69.781° 采样 361`）；
+- 同一测试核对 Parans 应用视图：逐条文本（星体/角型中文名、纬度、经度）
+  与 `parans_text` 同领域 `parans` 独立拼装一致、非法纬度上限返回错误；
+  真实 LAP 读取 `state.parans`（270 条，首条 `土星 天底 × 海王星 下降
+  纬度 -88.544° 经度 116.303°`）；
 - 同一测试核对法达应用视图：出生时刻（年龄 0）的昼夜/主周期/子周期与
   领域 `firdaria_at` 一致、`summary` 前缀与 `periods` 逐项独立拼装一致
   （9 个主周期）；1 岁目标的年龄/周期与摘要、71 岁目标落在北交点主周期

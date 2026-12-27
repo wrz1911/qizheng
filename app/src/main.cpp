@@ -2030,6 +2030,12 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->local_space
                               ->lines_text
                         : std::string{}));
+    add_state("state.parans", "Parans 同时成角",
+              store(views.western != nullptr &&
+                            views.western->parans
+                        ? views.western->parans
+                              ->parans_text
+                        : std::string{}));
     add_state("state.firdaria", "法达当前周期",
               store(views.firdaria != nullptr
                         ? views.firdaria->summary
@@ -3204,6 +3210,15 @@ int main(int argc, char** argv) {
             western_result->local_space =
                 std::move(*local_space);
         }
+        const auto parans =
+            qizheng::app::make_western_paran_view_model(
+                western_result->chart);
+        if (!parans) {
+            std::fprintf(stderr, "Parans 视图失败: %s\n",
+                         parans.error().c_str());
+        } else {
+            western_result->parans = std::move(*parans);
+        }
         western_view = std::move(*western_result);
     }
     std::optional<qizheng::app::WesternFirdariaViewModel>
@@ -3679,6 +3694,18 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->local_space =
                     std::move(*local_space);
+            }
+            const auto parans =
+                qizheng::app::
+                    make_western_paran_view_model(
+                        next_western_result->chart);
+            if (!parans) {
+                std::fprintf(stderr,
+                             "Parans 视图失败: %s\n",
+                             parans.error().c_str());
+            } else {
+                next_western_result->parans =
+                    std::move(*parans);
             }
             next_western_view = std::move(*next_western_result);
         } else {

@@ -1676,6 +1676,82 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto domain = qizheng::western::parans(chart);
+        const auto view =
+            qizheng::app::make_western_paran_view_model(
+                chart);
+        if (!domain || !view) {
+            std::fprintf(
+                stderr, "paran view: %s\n",
+                !view ? view.error().c_str()
+                      : domain.error().c_str());
+            ++failures;
+        } else if (view->parans.size() !=
+                   domain->parans.size()) {
+            std::puts("paran view count mismatch");
+            ++failures;
+        } else {
+            const auto fixed3 = [](double value) {
+                char buffer[32];
+                std::snprintf(buffer, sizeof buffer,
+                              "%.3f", value);
+                return std::string{buffer};
+            };
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < domain->parans.size(); ++index) {
+                const auto& event = domain->parans[index];
+                std::string first;
+                std::string second;
+                for (const auto& row :
+                     western_view->bodies) {
+                    if (row.body == event.first_body) {
+                        first = row.name;
+                    }
+                    if (row.body == event.second_body) {
+                        second = row.name;
+                    }
+                }
+                const std::string expected =
+                    first + " " +
+                    std::string{qizheng::western::
+                                    astrocartography_line_kind_name(
+                                        event.first_kind)} +
+                    " × " + second + " " +
+                    std::string{qizheng::western::
+                                    astrocartography_line_kind_name(
+                                        event.second_kind)} +
+                    " 纬度 " +
+                    fixed3(event.latitude_deg) +
+                    "° 经度 " +
+                    fixed3(event.longitude_deg) + "°";
+                if (view->parans[index] != expected) {
+                    std::fprintf(
+                        stderr,
+                        "paran text mismatch %zu\n", index);
+                    ++failures;
+                }
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected;
+            }
+            if (view->parans_text != expected_text) {
+                std::puts("paran text join mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::ParanOptions bad_options;
+        bad_options.max_abs_latitude_deg = 0.0;
+        if (qizheng::app::make_western_paran_view_model(
+                chart, bad_options)) {
+            std::puts(
+                "paran view accepted invalid latitude");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

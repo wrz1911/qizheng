@@ -2153,4 +2153,53 @@ make_western_local_space_view_model(
     return view;
 }
 
+std::expected<WesternParanViewModel, std::string>
+make_western_paran_view_model(
+    const western::Chart& chart,
+    const western::ParanOptions& options) {
+    const auto set = western::parans(chart, options);
+    if (!set) {
+        return std::unexpected(
+            "paran view: " + set.error());
+    }
+    const auto body_text =
+        [](Body body) -> std::string {
+            const auto found = std::find(
+                western::kBodyOrder.begin(),
+                western::kBodyOrder.end(), body);
+            if (found == western::kBodyOrder.end()) {
+                return {};
+            }
+            return std::string{
+                kBodyNames[static_cast<std::size_t>(
+                    found - western::kBodyOrder.begin())]};
+        };
+    WesternParanViewModel view;
+    view.parans.reserve(set->parans.size());
+    for (const auto& event : set->parans) {
+        std::string text = body_text(event.first_body);
+        text += ' ';
+        text += western::astrocartography_line_kind_name(
+            event.first_kind);
+        text += " × ";
+        text += body_text(event.second_body);
+        text += ' ';
+        text += western::astrocartography_line_kind_name(
+            event.second_kind);
+        text += " 纬度 " +
+                fixed(event.latitude_deg, 3) + "°";
+        text += " 经度 " +
+                fixed(event.longitude_deg, 3) + "°";
+        view.parans.push_back(std::move(text));
+    }
+    for (std::size_t index = 0;
+         index < view.parans.size(); ++index) {
+        if (index != 0) {
+            view.parans_text += " · ";
+        }
+        view.parans_text += view.parans[index];
+    }
+    return view;
+}
+
 }  // namespace qizheng::app

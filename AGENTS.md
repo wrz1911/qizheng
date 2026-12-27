@@ -1546,6 +1546,17 @@ ctest --test-dir build-app --output-on-failure
   不改变页面、盘种、布局、绘制或截图；app 测试覆盖 10 条逐条/汇总与
   出生纬度 90° 错误；真实 LAP 读取 10 条；见
   [ADR-0331](docs/adr/0331-app-local-space-view-lap-state.md)；
+- 已实现应用 Parans 视图与 LAP 语义状态：新增
+  `WesternParanViewModel` 与
+  `make_western_paran_view_model(chart, options)`
+  （`app/src/western_view_model.hpp/.cpp`），以默认 `ParanOptions`
+  （纬度上限 89°）调用 `parans`，按领域顺序生成十曜地平角×子午角与
+  地平角×地平角交点文本（`太阳 上升 × 月亮 中天 纬度 -12.345° 经度
+  67.890°`）与 `parans_text`（默认最多 270 条）；`WesternViewModel`
+  追加可选 `parans`，主程序在本命视图初始与每次重建后填充；LAP 新增
+  只读 `state.parans`；不改变页面、盘种、布局、绘制或截图；app 测试
+  覆盖逐条/汇总与非法纬度上限错误；真实 LAP 读取 270 条；见
+  [ADR-0332](docs/adr/0332-app-parans-view-lap-state.md)；
 - 已实现西洋宫制 Sripati：`HouseSystem` 末尾追加 `Sripati`；
   `house_cusps` 复用内部 Porphyry 宫头辅助，再取相邻 Porphyry 宫头沿
   顺行黄道弧的中点作为 Sripati 宫头
@@ -2770,8 +2781,10 @@ ctest --test-dir build-app --output-on-failure
   MC/IC 为解析经度、AC/DC 按纬度采样与极圈截断，默认纬度上限 89°、
   步长 1°，固定 40 条线；地方空间线另由 ADR-0213 提供十曜在出生地的
   方位/高度与球面大圆（应用地方空间线视图与只读 LAP 语义状态由
-  ADR-0331 接入，不改变视觉）；本命时刻 Parans 角线交点另由 ADR-0214 提供，与
-  经度无关的 Parans 纬度带由 ADR-0261 的 `paran_latitude_bands` 提供
+  ADR-0331 接入，不改变视觉）；本命时刻 Parans 角线交点另由 ADR-0214
+  提供（应用 Parans 视图与只读 LAP 语义状态由 ADR-0332 接入，不改变
+  视觉），与经度无关的 Parans 纬度带由 ADR-0261 的
+  `paran_latitude_bands` 提供
   （只读 RA/δ、不读 GAST、不返回经度），Parans 纬度带出生地筛选由
   ADR-0263 的 `paran_latitude_proximities` 提供（地点纬度差 <= 容差，
   默认 1°、边界包含）；不读取宫头、上升/中天、速度与相位，不调用星历、
@@ -3201,6 +3214,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用 Parans 视图与 LAP 语义状态（2026-12-27，已实现）**：
+  缺口第 23 域 ACG 的 Parans（领域 API 由 ADR-0214 提供）仍未接入
+  应用或 LAP。本轮沿用 ADR-0319 至 ADR-0331 的做法只做语义接入：新增
+  `WesternParanViewModel` 与
+  `make_western_paran_view_model(chart, options)`，以默认 `ParanOptions`
+  （纬度上限 89°）调用 `parans`，按领域顺序生成十曜地平角×子午角与
+  地平角×地平角交点文本（`太阳 上升 × 月亮 中天 纬度 -12.345° 经度
+  67.890°`）与 `parans_text`（默认最多 270 条）；`WesternViewModel`
+  追加可选 `parans`，`main.cpp` 在本命视图初始与每次重建后填充；LAP
+  新增只读 `state.parans`；不改页面、盘种或布局。验证：app 测试核对
+  逐条文本/`parans_text` 与领域结果一致、非法纬度上限错误；真实 LAP
+  读取 `state.parans` 270 条（首条 `土星 天底 × 海王星 下降 纬度
+  -88.544° 经度 116.303°`、`金星 中天 × 海王星 上升 纬度 -87.930°
+  经度 165.219°`）；三套构建零告警、CTest 19/19、20/20、20/20、LAP
+  通过、文档链接 4694 个、0 缺失。见
+  [ADR-0332](docs/adr/0332-app-parans-view-lap-state.md)。
 - **应用地方空间线视图与 LAP 语义状态（2026-12-27，已实现）**：
   缺口第 23 域 ACG 的地方空间线（领域 API 由 ADR-0213 提供）仍未接入
   应用或 LAP。本轮沿用 ADR-0319 至 ADR-0330 的做法只做语义接入：新增
