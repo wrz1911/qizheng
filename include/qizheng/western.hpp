@@ -2220,6 +2220,63 @@ find_tertiary_progression_aspects(
     double end_jd_tdb,
     const TertiaryProgressionSearchOptions& options = {});
 
+/// T II/minor（“一月代表一年”）相位范围搜索选项。
+///
+/// `sample_days` 是目标日期采样步长；按 T II 推进率
+/// `month_days / year_days` 换算为推进星历时段后沿用
+/// `find_transit_aspects` 的精确相位搜索。换算后的推进步长必须为正且
+/// 不超过 1.0 天。`progression` 复用 T II/minor 时间键（含
+/// `allow_converse`）；`aspect_orbs` 传入精确相位搜索，默认只启用主相位，
+/// 为次相位赋值后加入搜索；它不按容许度截断事件。
+struct TertiaryIIProgressionSearchOptions {
+    double sample_days = 10.0;
+    std::size_t max_events = 1024;
+    TertiaryIIProgressionOptions progression{};
+    AspectOrbs aspect_orbs{};
+};
+
+/// 一次 T II/minor 推运→本命精确相位事件。
+struct TertiaryIIProgressionAspectEvent {
+    /// 目标日期（相位成立的民用时对应的 TDB 日）。
+    double jd_tdb = 0.0;
+    /// 按 T II/minor 时间键映射后的推进星历 TDB 日。
+    double progressed_jd_tdb = 0.0;
+    /// 目标相对本命的年数；逆向推运为负。
+    double age_years = 0.0;
+    Body progressed_body = Body::Sun;
+    Body natal_body = Body::Sun;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double progressed_longitude_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 在目标日期范围 `[start_jd_tdb, end_jd_tdb]` 内查找单个 T II/minor
+/// 推运星体对本命十曜的精确相位时刻；默认只搜索主要五项，
+/// `aspect_orbs` 中的次相位可显式启用。
+///
+/// 先用 `tertiary_ii_progression_moment` 把目标起止日期映射为推进 TDB
+/// 范围，再以 `sample_days * month_days / year_days` 作为推进步长复用
+/// `find_transit_aspects` 搜索精确事件，最后把每个事件按同一 T II 时间键
+/// 反算回目标日期与年龄年数：
+/// `age_years = (progressed − natal) / month_days`，
+/// `target = natal + age_years * year_days`。事件按目标日期升序；
+/// `orb_deg` 为根求解残差。
+///
+/// 只支持 `kBodyOrder` 中十曜为推运体；目标早于本命时的允许与否由
+/// `options.progression.allow_converse` 控制；不按容许度截断，不包含
+/// T I、次限、推运星体之间的相位、主限、太阳弧或 T II 盘构建。
+[[nodiscard]] std::expected<
+    std::vector<TertiaryIIProgressionAspectEvent>, std::string>
+find_tertiary_ii_progression_aspects(
+    const EphemerisProvider& provider,
+    const Chart& natal,
+    Body progressed_body,
+    double start_jd_tdb,
+    double end_jd_tdb,
+    const TertiaryIIProgressionSearchOptions& options = {});
+
 /// 太阳弧角方向盘的显式选项：推进压缩率与次限相同（默认 1 天 =
 /// 1 回归年），相位容许度由调用方显式给出。
 struct SolarArcOptions {

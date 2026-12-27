@@ -903,10 +903,23 @@ ctest --test-dir build-app --output-on-failure
   自定义月长、年长覆盖，默认拒绝目标早于本命，`allow_converse=true`
   支持逆向；推运盘零岁沿用本命 UT1/TT，其余反算 UT1/TT，并以推进时刻、
   本命地点与 `ChartOptions` 调用 `build_chart`；不修改既有 T I、次限、
-  `Chart`、盘种、界面或 LAP；不包含 T II 相位范围搜索、应用三限盘或
-  页面；桩与真实 DE440s 测试覆盖时间键、零岁、逆向、自定义月长、
+  `Chart`、盘种、界面或 LAP；该里程碑不包含 T II 相位范围搜索（后续由
+  ADR-0204 提供）、应用三限盘或页面；桩与真实 DE440s 测试覆盖时间键、
+  零岁、逆向、自定义月长、
   完整盘对照与错误路径；见
   [ADR-0203](docs/adr/0203-western-tertiary-ii-minor-progressions.md)；
+- 已实现西洋 T II/minor 推运相位范围搜索：新增
+  `TertiaryIIProgressionSearchOptions`、
+  `TertiaryIIProgressionAspectEvent` 与
+  `find_tertiary_ii_progression_aspects`；先用 T II/minor 时间键把目标
+  范围映射为推进 TDB 范围，按 `sample_days * month_days / year_days`
+  换算推进采样步长，再复用 `find_transit_aspects` 求单个推运星体对本命
+  十曜的精确相位，最后反算目标日期与年龄年数；默认只搜索主要相位，
+  可显式启用次相位，支持自定义月长/年长与逆向；仅支持十曜推运体，
+  不按容许度截断，不包含推运星体之间的相位或自身宫位/角度；不修改
+  T I/次限/相位、`Chart`、盘种、应用界面或 LAP；桩与真实 DE440s 测试
+  覆盖默认/自定义/逆向、范围排序、时间键反算、推进黄经与错误路径；见
+  [ADR-0204](docs/adr/0204-western-tertiary-ii-progression-range-search.md)；
 - 已实现西洋龙首盘与泛音盘领域构建（ADR-0194）：新增
   `DraconicChart`/`build_draconic_chart`、
   `HarmonicChartOptions`/`HarmonicPoint`/`HarmonicAspect`/
@@ -1083,7 +1096,7 @@ ctest --test-dir build-app --output-on-failure
   需新数据/大盘种的恒星环/页面、小行星、ACG 城市/地图/页面与主限其他形式；宫制、相位/容许度、
   交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度/日度、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
-  月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
+  月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
   古典尊贵、特殊度数、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录与视位置/合相接触（星历目标）、占星地理线（领域层）、主限十曜至四角点（领域层）
   已在领域补齐，
@@ -1173,8 +1186,9 @@ ctest --test-dir build-app --output-on-failure
   本命与戴维森关系盘的请求 UT1/地点再做一次戴维森中点，两方各得一张；
   尚未接入盘面、输入面板或 LAP；不含两方一次返回两张马盘的高级封装、
   时区/DST/城市库、大圆中点、关系盘或马盘的推运/返照、解释文本；
-- 三限推运 T I 与 T II/minor 时间键、T I 相位范围搜索与推运盘领域构建
-  已有独立领域 API（ADR-0175、ADR-0189、ADR-0193、ADR-0203）：
+- 三限推运 T I 与 T II/minor 时间键、T I/T II 相位范围搜索与推运盘
+  领域构建已有独立领域 API（ADR-0175、ADR-0189、ADR-0193、ADR-0203、
+  ADR-0204）：
   `TertiaryProgressionOptions`、`TertiaryProgressionMoment` 与
   `tertiary_progression_moment` 默认 1 天 = 1 回归月（27.321582 天），
   可覆盖月长/推进率并支持逆向；`TertiaryIIProgressionOptions`、
@@ -1182,9 +1196,13 @@ ctest --test-dir build-app --output-on-failure
   默认 1 朔望月 = 1 回归年，可覆盖月长/年长并支持逆向；
   `TertiaryProgressionSearchOptions`、`TertiaryProgressionAspectEvent`
   与 `find_tertiary_progression_aspects` 按 T I 时间键复用流年相位搜索；
+  `TertiaryIIProgressionSearchOptions`、
+  `TertiaryIIProgressionAspectEvent` 与
+  `find_tertiary_ii_progression_aspects` 按 T II 时间键复用流年相位
+  搜索；
   `build_tertiary_progression_chart` 与
   `build_tertiary_ii_progression_chart` 在推进时刻重建完整星盘；
-  尚未接入应用盘面或 LAP；不含应用三限盘种、页面与 T II 相位搜索；
+  尚未接入应用盘面或 LAP；不含应用三限盘种、页面与更多时间键变体；
 - 西洋古典尊贵已有独立领域 API（ADR-0163）：七古典行星的庙、旺、
   三分、界、十度与陷、弱，三分支持多罗修斯/托勒密体系，界支持埃及/
   托勒密体系；尚未接入 `Chart`、相位、盘面或 LAP；其他围攻口径尚未
@@ -1298,6 +1316,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋 T II/minor 推运相位范围搜索（2026-12-27，已实现）**：
+  缺口第 5 域已有 T I/T II 时间键、T I 相位搜索与次限/三限/T II 推运盘，
+  缺 T II/minor 相位范围搜索。公开资料把 T II 与 quaternary/minor 常作为
+  “一个太阴月代表一年”的同组时间键，部分资料列出逆向 quaternary/minor
+  推运；相位日期仍由同一时间键映射。本轮新增
+  `TertiaryIIProgressionSearchOptions`、
+  `TertiaryIIProgressionAspectEvent` 与
+  `find_tertiary_ii_progression_aspects`：先以 T II 时间键映射目标范围，
+  按 `sample_days * month_days / year_days` 换算推进步长并复用
+  `find_transit_aspects`，再反算目标日期与年龄年数；默认只搜索主要相位，
+  可启用次相位，支持自定义月长/年长与逆向。未实现推运星体之间的相位、
+  自身宫位/角度、T II 盘角点接触、应用三限盘或页面；不修改既有 T I/
+  次限/相位、`Chart`、盘种、界面或 LAP。桩与真实 DE440s 测试覆盖默认/
+  自定义/逆向、范围排序、时间键反算、推进黄经与错误路径。三套构建
+  零警告、CTest（18/18、19/19、19/19）与全部 29 条 LAP 通过；本地
+  Markdown 链接无缺失，应用界面与截图未改动。
 - **西洋 T II/minor 推运（Tertiary II / Minor Progression）（2026-12-27，已实现）**：
   缺口第 5 域“三限”已有 T I，缺 T II/minor（“一月代表一年”）。公开资料
   中 T I 为“一天代表一月”，T II 常见为“一个朔望月代表一年”，
@@ -2300,7 +2334,7 @@ ctest --test-dir build-app --output-on-failure
   现有许可链。优先级建议：P0 宫制、相位/容许度、交点/莉莉丝、时区/城市
   库；P1 小限时度/其他日度法/中世纪、黄道释放其他同宫变体/其他变体、希腊十年扩展、
   其余古典参数（特殊度数、光线围攻已补）；行星时与升落领域已补齐，待接入盘面/LAP 与精化；
-  P2 三限盘与页面（T I 时间键、相位搜索与领域盘构建已有）、时空盘页面（戴维森领域 API
+  P2 三限盘与页面（T I/T II 时间键、相位搜索与领域盘构建已有）、时空盘页面（戴维森领域 API
   已有）/马盘页面（领域 API 已有）/重置盘页面（领域 API 已有）/独立
   天象/主限、恒星环/页面、ACG 与 Java 盘面补齐。详见
   [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)。
@@ -5180,4 +5214,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0201](docs/adr/0201-western-astrocartography-lines.md)
 - [ADR-0202](docs/adr/0202-western-primary-direction-arcs.md)
 - [ADR-0203](docs/adr/0203-western-tertiary-ii-minor-progressions.md)
+- [ADR-0204](docs/adr/0204-western-tertiary-ii-progression-range-search.md)
 - [NOTICE.md](NOTICE.md)

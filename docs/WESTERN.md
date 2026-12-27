@@ -13,7 +13,7 @@
 相位，见 [ADR-0049](adr/0049-app-progression-double-wheel.md)）；
 次限推运相位范围搜索领域（`find_progression_aspects`）已实现，应用层
 推运搜索面板已由 [ADR-0069](adr/0069-app-progression-range-search.md) 接入；
-三限推运 T I 与 T II/minor 时间键、T I 相位范围搜索已有独立领域 API（ADR-0175、ADR-0189、ADR-0203），尚未接入盘面或 LAP；
+三限推运 T I 与 T II/minor 时间键、T I/T II 相位范围搜索已有独立领域 API（ADR-0175、ADR-0189、ADR-0203、ADR-0204），尚未接入盘面或 LAP；
 次限、三限与 T II/minor 推运盘的领域构建已有独立 API（ADR-0193、ADR-0203，位于 `qizheng_ephemeris`），尚未接入盘面或 LAP；
 太阳弧角方向领域（`build_solar_arc_chart`）与双轮页面已接入应用；
 太阳弧相位范围搜索领域（`find_solar_arc_aspects`）已实现，应用层
@@ -1128,13 +1128,44 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个推运�
   月数、推运体、本命体、相位类型、精确相位角、推运黄经、实际角距与
   `orb_deg` 残差；
 - 只支持 `kBodyOrder` 十曜作为推运体；目标早于本命时的允许与否由
-  `progression.allow_converse` 控制；不按容许度截断，不包含 T II/minor/
-  quaternary、推运星体自身宫位/角度、推运星体之间的相位、主限、太阳弧
-  或三限盘构建；
+  `progression.allow_converse` 控制；不按容许度截断，不包含 T II/minor
+  （由下方 `find_tertiary_ii_progression_aspects` 提供）、推运星体自身
+  宫位/角度、推运星体之间的相位、主限、太阳弧或三限盘构建；
 - 目标日期由推进根反算，时间误差会按 `month_days / days_per_month`
   放大；真实星历测试逐事件核对范围、年龄月数、推进黄经、角距与残差；
   领域决定见
   [ADR-0189](adr/0189-western-tertiary-progression-range-search.md)。
+
+### T II/minor 推运相位范围搜索（tertiary II progression search）
+
+`western::find_tertiary_ii_progression_aspects(provider, natal, progressed_body, start_jd_tdb, end_jd_tdb, options)`
+在目标日期范围内查找单个 T II/minor（“一月代表一年”）推运星体对本命
+十曜的精确相位时刻（默认主要相位）：
+
+- 选项 `TertiaryIIProgressionSearchOptions`：`sample_days` 默认 10.0，
+  是目标日期采样步长；按 T II 推进率换算的推进星历步长
+  `sample_days × month_days / year_days` 必须为正且不超过 1.0 天；
+  `max_events` 默认 1024；`progression` 复用
+  `TertiaryIIProgressionOptions`（默认 `month_days = 29.530588`、
+  `year_days = 365.2422`，含 `allow_converse`）；
+  `aspect_orbs` 传入精确相位搜索，默认只启用主相位，为次相位赋值后加入
+  搜索；不按容许度截断事件；
+- 计算：先用 `tertiary_ii_progression_moment` 把目标起止 TDB 映射为
+  推进 TDB 范围，按换算后的推进步长调用 `find_transit_aspects` 求精确
+  事件，再把每个推进时刻反算为目标日期：
+  `age_years = (progressed - natal) / month_days`，
+  `target = natal + age_years * year_days`；事件按目标日期升序；
+- 结果 `TertiaryIIProgressionAspectEvent` 保存目标 TDB、推进 TDB、年龄
+  年数、推运体、本命体、相位类型、精确相位角、推运黄经、实际角距与
+  `orb_deg` 残差；
+- 只支持 `kBodyOrder` 十曜作为推运体；目标早于本命时的允许与否由
+  `progression.allow_converse` 控制；不按容许度截断，不包含 T I、次限、
+  推运星体自身宫位/角度、推运星体之间的相位、主限、太阳弧或 T II 盘
+  构建；
+- 目标日期由推进根反算，时间误差会按 `year_days / month_days` 放大；
+  真实星历测试逐事件核对范围、年龄年数、推进黄经、角距与残差；领域
+  决定见
+  [ADR-0204](adr/0204-western-tertiary-ii-progression-range-search.md)。
 
 ### 次限/三限/T II 推运盘（progression charts）
 
@@ -1163,11 +1194,12 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个推运�
 - 目标非有限、时间键错误、UT1/TT 换算失败、provider 失败或排盘失败时
   返回错误，带 `secondary progression chart`/
   `tertiary progression chart`/`tertiary II progression chart` 上下文；
-- 不实现应用盘种/页面、LAP、主限、太阳弧、返照、T II/minor 相位
-  搜索、三限→本命相位搜索（另由
-  `find_tertiary_progression_aspects` 提供）、解释文本或地点/盘选项
-  覆盖；见 [ADR-0193](adr/0193-western-progression-charts.md) 与
-  [ADR-0203](adr/0203-western-tertiary-ii-minor-progressions.md)。
+- 不实现应用盘种/页面、LAP、主限、太阳弧、返照、T I/T II 相位搜索
+  （另由 `find_tertiary_progression_aspects`/
+  `find_tertiary_ii_progression_aspects` 提供）、解释文本或地点/盘选项
+  覆盖；见 [ADR-0193](adr/0193-western-progression-charts.md)、
+  [ADR-0203](adr/0203-western-tertiary-ii-minor-progressions.md) 与
+  [ADR-0204](adr/0204-western-tertiary-ii-progression-range-search.md)。
 
 ### 太阳弧角方向（solar arc）
 
@@ -1904,6 +1936,14 @@ const auto tertiary_ii_progression =
     qizheng::western::tertiary_ii_progression_moment(
         jd_tdb, jd_tdb + 5.0 * 365.2422);
 
+// T II/minor 相位范围搜索：目标日期范围先映射为推进时段再搜索。
+const auto tertiary_ii_events =
+    *qizheng::western::find_tertiary_ii_progression_aspects(
+        provider, chart, qizheng::Body::Sun,
+        jd_tdb + 365.2422, jd_tdb + 3.0 * 365.2422);
+// tertiary_ii_events[] 按目标日期升序；每项含目标/推进 TDB、年龄年数、
+// 本命星体、相位类型、推运黄经、角距与残差。
+
 // 次限推运相位范围搜索：目标日期范围先映射为推进时段再搜索。
 const auto progression_events =
     *qizheng::western::find_progression_aspects(
@@ -2362,6 +2402,19 @@ const qizheng::western::Chart marks_a =
     为负且满足 T I 反算关系；
   - 错误路径覆盖范围倒置、零采样步长、推进步长超过 1 天、零事件上限、
     非十曜推运体与默认拒绝逆向。
+- T II/minor 推运相位范围搜索（ADR-0204）：
+  - 桩盘以默认 `29.530588/365.2422` 核对太阳推进 11.578947 天与本命
+    海王六合，目标 143.211514 天、年龄 0.392100 年；启用半六合后同一
+    时刻增加本命火星半六合；逆向核对本命前太阳推进 -8.421053 天与本命
+    金星六合；自定义 `month_days=30`、`year_days=360` 时核对目标
+    138.947368 天与年龄 0.385965 年；
+  - 错误路径覆盖范围倒置、非有限范围、零/过大采样步长、零事件上限、
+    非法推运体、默认拒绝逆向、非有限本命时间/黄经、provider 失败、
+    零月长/年长与负次相位容许度；
+  - 真实 DE440s 在本命后 1–3 年搜索太阳默认与自定义 T II 相位，逐事件
+    核对目标范围/升序、年龄年数、推进 TDB、推进黄经、角距、精确角与
+    残差；逆向 `allow_converse=true` 时搜索本命前 3–1 年并核对负年龄，
+    另覆盖非法选项、默认拒绝逆向与 provider 失败。
 - 次限/三限推运盘（ADR-0193）：
   - 真实 DE440s 以本命盘（Equal 宫制、六合容许度 3°）核对次限盘：推进
     时刻/UT1/TT、本命地点与 `ChartOptions` 复制、与直接 `build_chart`
@@ -2516,13 +2569,13 @@ const qizheng::western::Chart marks_a =
 - 重置盘领域 API 已实现（ADR-0176）：同出生时刻与选项、仅换地点重建
   上升/中天、宫头与落宫；尚未接入盘面、输入面板或 LAP；不含迁移地点的
   流年/推运/三限/返照或解释文本；
-- 次限/三限/T II 推运时间键、T I 相位范围搜索与推运盘领域构建已有
-  独立 API（ADR-0033、ADR-0044、ADR-0175、ADR-0189、ADR-0193、
-  ADR-0203）：T I 默认 1 天 = 1 回归月（27.321582 天），T II/minor
-  默认 1 朔望月 = 1 回归年，均可覆盖月长/年长与推进率并支持逆向；
-  相位范围搜索复用流年引擎，按 T I 时间键反算目标日期与年龄；推运盘
-  按推进时刻重算完整星盘；尚未接入盘面或 LAP；不含应用三限盘种、
-  T II/minor 相位范围搜索与页面；
+- 次限/三限/T II 推运时间键、T I/T II 相位范围搜索与推运盘领域构建
+  已有独立 API（ADR-0033、ADR-0044、ADR-0175、ADR-0189、ADR-0193、
+  ADR-0203、ADR-0204）：T I 默认 1 天 = 1 回归月（27.321582 天），
+  T II/minor 默认 1 朔望月 = 1 回归年，均可覆盖月长/年长与推进率并
+  支持逆向；相位范围搜索复用流年引擎，分别按 T I/T II 时间键反算目标
+  日期与年龄；推运盘按推进时刻重算完整星盘；尚未接入盘面或 LAP；不含
+  应用三限盘种、页面与更多时间键变体；
 - 更多少见宫制与恒星黄道/ayanamsa；
 - 应用输入面板的宫制选择器仍只有 Placidus/整宫制；领域已支持的新增
   宫制尚未接入界面或 LAP；
@@ -2741,6 +2794,8 @@ const qizheng::western::Chart marks_a =
   [Progressions in Astrology](https://archive.org/download/ProgressionsInAstrology/Progressions%20in%20astrology.pdf)
   与
   [Considerations 的推运讨论](http://www.archive.org/download/considerations-21-1/considerations-11-4_text.pdf)；
+  T II/minor 的相位日期映射与逆向推运沿用上述公开时间键概念，搜索
+  结构沿用 [ADR-0189](adr/0189-western-tertiary-progression-range-search.md)；
   本仓库只按公开时间键关系自行实现，不复制表格、示例、数据或软件。
 - 小限的年龄 0 起算、整宫进一宫、可选起点与年度/月度划分参考
   [Hellenistic timing techniques](https://github.com/zodiacs-org/engine/blob/main/docs/timing-hellenistic.md)

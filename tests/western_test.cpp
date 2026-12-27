@@ -9748,6 +9748,299 @@ int main() {
     }
 
     if (chart) {
+        constexpr double kMonth = 29.530588;
+        constexpr double kYear = 365.2422;
+        constexpr double kForwardProgressed = 11.0 / 0.95;
+        constexpr double kForwardAge =
+            kForwardProgressed / kMonth;
+        constexpr double kForwardTarget =
+            kForwardAge * kYear;
+        constexpr double kBackwardProgressed = -8.0 / 0.95;
+        constexpr double kBackwardAge =
+            kBackwardProgressed / kMonth;
+        constexpr double kBackwardTarget =
+            kBackwardAge * kYear;
+        constexpr double kCustomAge =
+            kForwardProgressed / 30.0;
+        constexpr double kCustomTarget =
+            kCustomAge * 360.0;
+        const double forward_start =
+            kStubBaseJd + kForwardTarget -
+            0.05 * kYear;
+        const double forward_end =
+            kStubBaseJd + kForwardTarget +
+            0.05 * kYear;
+        qizheng::western::
+            TertiaryIIProgressionSearchOptions default_options;
+        const auto forward =
+            qizheng::western::
+                find_tertiary_ii_progression_aspects(
+                    provider, *chart, qizheng::Body::Sun,
+                    forward_start, forward_end,
+                    default_options);
+        if (!forward || forward->size() != 1 ||
+            !near_abs((*forward)[0].jd_tdb,
+                      kStubBaseJd + kForwardTarget,
+                      1e-3) ||
+            !near_abs((*forward)[0].progressed_jd_tdb,
+                      kStubBaseJd + kForwardProgressed,
+                      1e-5) ||
+            !near_abs((*forward)[0].age_years,
+                      kForwardAge, 1e-5) ||
+            (*forward)[0].progressed_body !=
+                qizheng::Body::Sun ||
+            (*forward)[0].natal_body !=
+                qizheng::Body::Neptune ||
+            (*forward)[0].kind !=
+                qizheng::western::AspectKind::Sextile ||
+            !near_abs((*forward)[0]
+                          .progressed_longitude_deg,
+                      53.0, 1e-3) ||
+            !near_abs((*forward)[0].separation_deg,
+                      60.0, 1e-3) ||
+            !near_abs((*forward)[0].exact_angle_deg,
+                      60.0, 1e-9) ||
+            (*forward)[0].orb_deg > 1e-3) {
+            std::puts(
+                "T II progression range search forward mismatch");
+            ++failures;
+        }
+        qizheng::western::
+            TertiaryIIProgressionSearchOptions minor_options;
+        minor_options.aspect_orbs.semi_sextile_deg = 1.0;
+        const auto minor =
+            qizheng::western::
+                find_tertiary_ii_progression_aspects(
+                    provider, *chart, qizheng::Body::Sun,
+                    forward_start, forward_end,
+                    minor_options);
+        if (!minor || minor->size() != 2) {
+            std::puts(
+                "T II progression range search minor count mismatch");
+            ++failures;
+        } else {
+            bool saw_minor = false;
+            bool saw_major = false;
+            for (const auto& event : *minor) {
+                if (!near_abs(event.jd_tdb,
+                              kStubBaseJd + kForwardTarget,
+                              1e-3)) {
+                    std::puts(
+                        "T II progression minor time mismatch");
+                    ++failures;
+                }
+                if (event.kind ==
+                    qizheng::western::AspectKind::SemiSextile) {
+                    saw_minor =
+                        event.natal_body == qizheng::Body::Mars;
+                }
+                if (event.kind ==
+                    qizheng::western::AspectKind::Sextile) {
+                    saw_major =
+                        event.natal_body == qizheng::Body::Neptune;
+                }
+            }
+            if (!saw_minor || !saw_major) {
+                std::puts(
+                    "T II progression minor event mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::
+            TertiaryIIProgressionSearchOptions
+                bad_minor_options;
+        bad_minor_options.aspect_orbs.semi_sextile_deg =
+            -1.0;
+        failures += expect_error(
+            "T II progression range search negative optional orb",
+            qizheng::western::
+                find_tertiary_ii_progression_aspects(
+                    provider, *chart, qizheng::Body::Sun,
+                    forward_start, forward_end,
+                    bad_minor_options));
+
+        qizheng::western::
+            TertiaryIIProgressionSearchOptions
+                converse_options;
+        converse_options.progression.allow_converse =
+            true;
+        const double backward_start =
+            kStubBaseJd + kBackwardTarget -
+            0.05 * kYear;
+        const double backward_end =
+            kStubBaseJd + kBackwardTarget +
+            0.05 * kYear;
+        const auto backward =
+            qizheng::western::
+                find_tertiary_ii_progression_aspects(
+                    provider, *chart, qizheng::Body::Sun,
+                    backward_start, backward_end,
+                    converse_options);
+        if (!backward || backward->size() != 1 ||
+            !near_abs((*backward)[0].jd_tdb,
+                      kStubBaseJd + kBackwardTarget,
+                      1e-3) ||
+            !near_abs((*backward)[0].progressed_jd_tdb,
+                      kStubBaseJd + kBackwardProgressed,
+                      1e-5) ||
+            !near_abs((*backward)[0].age_years,
+                      kBackwardAge, 1e-5) ||
+            (*backward)[0].progressed_body !=
+                qizheng::Body::Sun ||
+            (*backward)[0].natal_body !=
+                qizheng::Body::Venus ||
+            (*backward)[0].kind !=
+                qizheng::western::AspectKind::Sextile ||
+            !near_abs((*backward)[0]
+                          .progressed_longitude_deg,
+                      34.0, 1e-3) ||
+            !near_abs((*backward)[0].separation_deg,
+                      60.0, 1e-3) ||
+            !near_abs((*backward)[0].exact_angle_deg,
+                      60.0, 1e-9) ||
+            (*backward)[0].orb_deg > 1e-3) {
+            std::puts(
+                "T II progression range search converse mismatch");
+            ++failures;
+        }
+        failures += expect_error(
+            "T II progression range search converse default",
+            qizheng::western::
+                find_tertiary_ii_progression_aspects(
+                    provider, *chart, qizheng::Body::Sun,
+                    backward_start, backward_end));
+
+        qizheng::western::
+            TertiaryIIProgressionSearchOptions
+                custom_options;
+        custom_options.progression.month_days = 30.0;
+        custom_options.progression.year_days = 360.0;
+        const double custom_start =
+            kStubBaseJd + kCustomTarget - 0.05 * 360.0;
+        const double custom_end =
+            kStubBaseJd + kCustomTarget + 0.05 * 360.0;
+        const auto custom =
+            qizheng::western::
+                find_tertiary_ii_progression_aspects(
+                    provider, *chart, qizheng::Body::Sun,
+                    custom_start, custom_end,
+                    custom_options);
+        if (!custom || custom->size() != 1 ||
+            !near_abs((*custom)[0].jd_tdb,
+                      kStubBaseJd + kCustomTarget,
+                      1e-3) ||
+            !near_abs((*custom)[0].progressed_jd_tdb,
+                      kStubBaseJd + kForwardProgressed,
+                      1e-5) ||
+            !near_abs((*custom)[0].age_years,
+                      kCustomAge, 1e-5) ||
+            (*custom)[0].natal_body !=
+                qizheng::Body::Neptune ||
+            (*custom)[0].kind !=
+                qizheng::western::AspectKind::Sextile) {
+            std::puts(
+                "T II progression range search custom rate mismatch");
+            ++failures;
+        }
+
+        failures += expect_error(
+            "T II progression range search reversed range",
+            qizheng::western::
+                find_tertiary_ii_progression_aspects(
+                    provider, *chart, qizheng::Body::Sun,
+                    forward_end, forward_start));
+        failures += expect_error(
+            "T II progression range search non-finite end",
+            qizheng::western::
+                find_tertiary_ii_progression_aspects(
+                    provider, *chart, qizheng::Body::Sun,
+                    forward_start, std::nan("")));
+        qizheng::western::
+            TertiaryIIProgressionSearchOptions zero_sample;
+        zero_sample.sample_days = 0.0;
+        failures += expect_error(
+            "T II progression range search zero sample",
+            qizheng::western::
+                find_tertiary_ii_progression_aspects(
+                    provider, *chart, qizheng::Body::Sun,
+                    forward_start, forward_end,
+                    zero_sample));
+        qizheng::western::
+            TertiaryIIProgressionSearchOptions large_sample;
+        large_sample.sample_days = 20.0;
+        failures += expect_error(
+            "T II progression range search large sample",
+            qizheng::western::
+                find_tertiary_ii_progression_aspects(
+                    provider, *chart, qizheng::Body::Sun,
+                    forward_start, forward_end,
+                    large_sample));
+        qizheng::western::
+            TertiaryIIProgressionSearchOptions no_events;
+        no_events.max_events = 0;
+        failures += expect_error(
+            "T II progression range search zero max events",
+            qizheng::western::
+                find_tertiary_ii_progression_aspects(
+                    provider, *chart, qizheng::Body::Sun,
+                    forward_start, forward_end,
+                    no_events));
+        failures += expect_error(
+            "T II progression range search unsupported body",
+            qizheng::western::
+                find_tertiary_ii_progression_aspects(
+                    provider, *chart, qizheng::Body::Earth,
+                    forward_start, forward_end));
+        auto bad_ii_search_time = *chart;
+        bad_ii_search_time.request.jd_tdb = std::nan("");
+        failures += expect_error(
+            "T II progression range search non-finite natal time",
+            qizheng::western::
+                find_tertiary_ii_progression_aspects(
+                    provider, bad_ii_search_time,
+                    qizheng::Body::Sun,
+                    forward_start, forward_end));
+        auto bad_ii_search_natal = *chart;
+        bad_ii_search_natal.bodies[0]
+            .ecliptic.longitude_deg = std::nan("");
+        failures += expect_error(
+            "T II progression range search non-finite natal position",
+            qizheng::western::
+                find_tertiary_ii_progression_aspects(
+                    provider, bad_ii_search_natal,
+                    qizheng::Body::Sun,
+                    forward_start, forward_end));
+        StubProvider ii_search_failing;
+        ii_search_failing.fail_sun = true;
+        failures += expect_error(
+            "T II progression range search provider failure",
+            qizheng::western::
+                find_tertiary_ii_progression_aspects(
+                    ii_search_failing, *chart,
+                    qizheng::Body::Sun,
+                    forward_start, forward_end));
+        qizheng::western::
+            TertiaryIIProgressionSearchOptions bad_ii_options;
+        bad_ii_options.progression.month_days = 0.0;
+        failures += expect_error(
+            "T II progression range search zero month",
+            qizheng::western::
+                find_tertiary_ii_progression_aspects(
+                    provider, *chart, qizheng::Body::Sun,
+                    forward_start, forward_end,
+                    bad_ii_options));
+        bad_ii_options = {};
+        bad_ii_options.progression.year_days = 0.0;
+        failures += expect_error(
+            "T II progression range search zero year",
+            qizheng::western::
+                find_tertiary_ii_progression_aspects(
+                    provider, *chart, qizheng::Body::Sun,
+                    forward_start, forward_end,
+                    bad_ii_options));
+    }
+
+    if (chart) {
         const auto forward =
             qizheng::western::find_solar_arc_aspects(
                 provider, *chart, qizheng::Body::Sun,
