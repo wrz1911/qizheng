@@ -3267,6 +3267,19 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->lunar_phases
                               ->phases_text
                         : std::string{}));
+    add_state("state.moon_illumination", "月相照明",
+              store(views.western != nullptr &&
+                            views.western->moon_illumination
+                        ? views.western->moon_illumination
+                              ->summary
+                        : std::string{}));
+    add_state("state.moon_illumination_list",
+              "月相照明列表",
+              store(views.western != nullptr &&
+                            views.western->moon_illumination
+                        ? views.western->moon_illumination
+                              ->rows_text
+                        : std::string{}));
     add_state("state.rise_set", "星体升落与中天",
               store(views.western != nullptr &&
                             views.western->rise_set
@@ -5473,6 +5486,19 @@ int main(int argc, char** argv) {
             western_result->lunar_phases =
                 std::move(*lunar_phases);
         }
+        const auto moon_illumination =
+            qizheng::app::
+                make_western_moon_illumination_view_model(
+                    *ephemeris,
+                    western_result->chart.request.jd_tdb);
+        if (!moon_illumination) {
+            std::fprintf(stderr,
+                         "月相照明视图失败: %s\n",
+                         moon_illumination.error().c_str());
+        } else {
+            western_result->moon_illumination =
+                std::move(*moon_illumination);
+        }
         const auto rise_set =
             qizheng::app::make_western_rise_set_view_model(
                 *ephemeris,
@@ -7120,6 +7146,20 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->lunar_phases =
                     std::move(*lunar_phases);
+            }
+            const auto moon_illumination =
+                qizheng::app::
+                    make_western_moon_illumination_view_model(
+                        *ephemeris,
+                        next_western_result->chart
+                            .request.jd_tdb);
+            if (!moon_illumination) {
+                std::fprintf(stderr,
+                             "月相照明视图失败: %s\n",
+                             moon_illumination.error().c_str());
+            } else {
+                next_western_result->moon_illumination =
+                    std::move(*moon_illumination);
             }
             const auto rise_set =
                 qizheng::app::make_western_rise_set_view_model(

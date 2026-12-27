@@ -2242,8 +2242,15 @@ start_jd_tdb, end_jd_tdb)` 求区间内新月/上弦/满月/下弦，经
 主程序在本命视图初始构建与每次重建后以本命时刻前后各 15 天（30 天
 窗口）填充 `WesternViewModel::lunar_phases`，只供只读 LAP 语义状态与
 测试使用，不改变页面、盘种或布局；不含月相照度、食相、月升落或页面；
-领域层另有月相照明 API（ADR-0409：相位角、照亮比例与日月距离），未接入
-应用视图或 LAP；
+`make_western_moon_illumination_view_model(provider, jd_tdb)` 以
+`western::moon_illumination`（ADR-0409）生成月相照明语义视图
+`WesternMoonIlluminationViewModel`（六字段 + `summary` + 固定 6 行
+`rows` + `rows_text`）：`summary` 如 `照亮 0.006 · 相位角 170.764° ·
+盈月`，`rows` 为视黄经差/相位角/照亮比例/月地距离/日地距离/盈亏，
+`盈亏` 行值为 `盈月` 或 `亏月或朔望`；主程序以星盘 TDB 时刻在初始与
+每次重建后填充 `WesternViewModel::moon_illumination`，只供只读 LAP
+语义状态与测试使用，不改变页面、盘种或布局；不含共享目标时刻、食相、
+月升落或页面；
 `make_western_rise_set_view_model` 对 `kBodyOrder` 十曜逐个调用
 `rise_set_events(provider, body, start_jd_tdb, end_jd_tdb, location,
 options)`（默认 `RiseSetOptions{}`，按星体采用公开阈值），时间经
@@ -3116,6 +3123,16 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   拼装一致；`start == end` 返回错误；真实 LAP 读取 `state.lunar_phases`
   （4 条，窗口 2025-11-05 23:58:51–2025-12-05 23:58:51 UT1）与
   `state.lunar_phases_list`（下弦/新月/上弦/满月四条）；
+- 同一测试以桩 provider 核对月相照明视图：星盘时刻调用
+  `moon_illumination` 与视图函数，核对六个数值字段/`waxing`、摘要
+  （`照亮 … · 相位角 …° · 盈月|亏月或朔望`）、6 行标签/值与 `rows_text`
+  独立拼装一致；非有限 TDB 返回错误；真实 LAP 初始
+  `state.moon_illumination` 为 `照亮 0.006 · 相位角 170.764° · 盈月`，
+  `state.moon_illumination_list` 为 `视黄经差 7.779° · 相位角 170.764° ·
+  照亮比例 0.006 · 月地距离 406444.5 km · 日地距离 147803536.1 km ·
+  盈亏 盈月`，星盘时刻改为 2025-11-28T06:58:48 后为 `照亮 0.501 ·
+  相位角 89.851° · 盈月`，`--utc 2025-12-04T23:14:05` 启动为
+  `照亮 0.998 · 相位角 4.984° · 亏月或朔望`；
 - 同一测试以桩 provider 核对星体升落与中天视图：本命前后各 0.5 天的
   1 天窗口与覆盖阈值 `rise_altitude_deg=-0.5667` 独立调用
   `rise_set_events`，核对 `summary`、逐条事件文本与 `events_text`；

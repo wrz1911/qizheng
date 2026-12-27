@@ -7276,6 +7276,60 @@ make_western_lunar_phase_view_model(
     return view;
 }
 
+std::expected<WesternMoonIlluminationViewModel, std::string>
+make_western_moon_illumination_view_model(
+    const EphemerisProvider& provider, double jd_tdb) {
+    const auto illumination =
+        western::moon_illumination(provider, jd_tdb);
+    if (!illumination) {
+        return std::unexpected(
+            "moon illumination view: " +
+            illumination.error());
+    }
+    WesternMoonIlluminationViewModel view;
+    view.elongation_deg = illumination->elongation_deg;
+    view.phase_angle_deg = illumination->phase_angle_deg;
+    view.illuminated_fraction =
+        illumination->illuminated_fraction;
+    view.moon_distance_km =
+        illumination->moon_distance_km;
+    view.sun_distance_km = illumination->sun_distance_km;
+    view.waxing = illumination->waxing;
+    const std::string phase_label =
+        view.waxing ? "盈月" : "亏月或朔望";
+    view.summary =
+        "照亮 " +
+        fixed(view.illuminated_fraction, 3) +
+        " · 相位角 " +
+        fixed(view.phase_angle_deg, 3) + "° · " +
+        phase_label;
+    view.rows = {
+        WesternRow{"视黄经差",
+                   fixed(view.elongation_deg, 3) + "°"},
+        WesternRow{"相位角",
+                   fixed(view.phase_angle_deg, 3) + "°"},
+        WesternRow{"照亮比例",
+                   fixed(view.illuminated_fraction, 3)},
+        WesternRow{"月地距离",
+                   fixed(view.moon_distance_km, 1) +
+                       " km"},
+        WesternRow{"日地距离",
+                   fixed(view.sun_distance_km, 1) +
+                       " km"},
+        WesternRow{"盈亏", phase_label},
+    };
+    for (std::size_t index = 0;
+         index < view.rows.size(); ++index) {
+        if (index != 0) {
+            view.rows_text += " · ";
+        }
+        view.rows_text += view.rows[index].label;
+        view.rows_text += " ";
+        view.rows_text += view.rows[index].value;
+    }
+    return view;
+}
+
 std::expected<WesternRiseSetViewModel, std::string>
 make_western_rise_set_view_model(
     const EphemerisProvider& provider,

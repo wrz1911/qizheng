@@ -3325,7 +3325,10 @@ second, rows, footer}`。每盘独立计算星体、宫位、上升/中天、盘
 - 只用日月视位置，不依赖地点、宫头、地球定向或 UT1/TT 换算，因此位于
   `qizheng_core`；不含食相、月升落、地方视差/视半径修正、时区/民用历
   或解释文本；不修改 `Chart`、相位表、盘种、界面或 LAP。见
-  [ADR-0409](adr/0409-western-moon-illumination.md)。
+  [ADR-0409](adr/0409-western-moon-illumination.md)。应用月相照明视图与
+  只读 LAP 语义状态由
+  [ADR-0410](adr/0410-app-moon-illumination-view-lap-state.md) 接入（不
+  改变视觉）。
 
 ### 星体升落与中天（Rise, Set, and Transits）
 
@@ -5693,8 +5696,8 @@ const qizheng::western::Chart marks_a =
   提供，领域层不处理时区/DST/日期线；
 - 月相时刻已有独立领域 API（ADR-0173）：日月视黄经差的 0°/90°/180°/
   270° 新月、上弦、满月、下弦搜索，位于 `qizheng_core`；尚未进入盘面
-  或 LAP；本函数不含食相或民用历换算；月相照明由 ADR-0409 提供；
-  升落见 ADR-0174；
+  或 LAP；本函数不含食相或民用历换算；月相照明由 ADR-0409 提供（应用
+  视图与只读 LAP 语义状态见 ADR-0410）；升落见 ADR-0174；
 - 星体升落与中天已有独立领域 API（ADR-0174，位于
   `qizheng_ephemeris`）：太阳、月球与水星至冥王星的升起/落下/上中天/
   下中天；尚未进入盘面或 LAP；不包含恒星、时区/民用日划分、地形/

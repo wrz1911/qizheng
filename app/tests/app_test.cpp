@@ -2537,6 +2537,116 @@ int main() {
         }
     }
     {
+        const double jd =
+            western_view->chart.request.jd_tdb;
+        const auto domain =
+            qizheng::western::moon_illumination(
+                provider, jd);
+        const auto view =
+            qizheng::app::
+                make_western_moon_illumination_view_model(
+                    provider, jd);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        const auto fixed1 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.1f", value);
+            return std::string{buffer};
+        };
+        if (!domain || !view) {
+            std::fprintf(
+                stderr, "moon illumination view: %s\n",
+                !view
+                    ? view.error().c_str()
+                    : (!domain
+                           ? domain.error().c_str()
+                           : "mismatch"));
+            ++failures;
+        } else {
+            const std::string phase_label =
+                domain->waxing ? "盈月"
+                               : "亏月或朔望";
+            const std::string expected_summary =
+                "照亮 " +
+                fixed3(domain->illuminated_fraction) +
+                " · 相位角 " +
+                fixed3(domain->phase_angle_deg) +
+                "° · " + phase_label;
+            if (view->summary != expected_summary ||
+                !near(view->elongation_deg,
+                      domain->elongation_deg, 0.0) ||
+                !near(view->phase_angle_deg,
+                      domain->phase_angle_deg, 0.0) ||
+                !near(view->illuminated_fraction,
+                      domain->illuminated_fraction, 0.0) ||
+                !near(view->moon_distance_km,
+                      domain->moon_distance_km, 0.0) ||
+                !near(view->sun_distance_km,
+                      domain->sun_distance_km, 0.0) ||
+                view->waxing != domain->waxing ||
+                view->rows.size() != 6) {
+                std::puts(
+                    "moon illumination view mismatch");
+                ++failures;
+            }
+            const std::array<std::string, 6>
+                expected_labels = {
+                    "视黄经差", "相位角", "照亮比例",
+                    "月地距离", "日地距离", "盈亏"};
+            const std::array<std::string, 6>
+                expected_values = {
+                    fixed3(domain->elongation_deg) + "°",
+                    fixed3(domain->phase_angle_deg) + "°",
+                    fixed3(domain->illuminated_fraction),
+                    fixed1(domain->moon_distance_km) +
+                        " km",
+                    fixed1(domain->sun_distance_km) +
+                        " km",
+                    phase_label};
+            std::string expected_rows_text;
+            for (std::size_t index = 0;
+                 index < expected_labels.size();
+                 ++index) {
+                if (view->rows[index].label !=
+                        expected_labels[index] ||
+                    view->rows[index].value !=
+                        expected_values[index]) {
+                    std::fprintf(
+                        stderr,
+                        "moon illumination row %zu "
+                        "mismatch\n",
+                        index);
+                    ++failures;
+                }
+                if (index != 0) {
+                    expected_rows_text += " · ";
+                }
+                expected_rows_text +=
+                    expected_labels[index] + " " +
+                    expected_values[index];
+            }
+            if (view->rows_text != expected_rows_text) {
+                std::puts(
+                    "moon illumination rows join "
+                    "mismatch");
+                ++failures;
+            }
+        }
+        if (qizheng::app::
+                make_western_moon_illumination_view_model(
+                    provider, std::nan(""))) {
+            std::puts(
+                "moon illumination view accepted "
+                "non-finite TDB");
+            ++failures;
+        }
+    }
+    {
         const auto& chart = western_view->chart;
         const auto& location = chart.request.location;
         const double target = chart.request.jd_tdb;

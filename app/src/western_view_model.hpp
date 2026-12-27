@@ -911,6 +911,27 @@ struct WesternLunarPhaseViewModel {
     std::string phases_text;
 };
 
+/// 应用月相照明语义视图（相位角、照亮比例、日月地心距离与盈亏）。
+///
+/// `elongation_deg`、`phase_angle_deg`、`illuminated_fraction`、
+/// `moon_distance_km`、`sun_distance_km` 与 `waxing` 直接取自
+/// `western::moon_illumination`；`summary` 如
+/// `照亮 0.006 · 相位角 170.764° · 亏月或朔望`；`rows` 固定六行（视黄经差、
+/// 相位角、照亮比例、月地距离、日地距离、盈亏），`rows_text` 以 ` · `
+/// 连接；`盈亏` 行的值为 `盈月`（`waxing=true`）或 `亏月或朔望`
+/// （`waxing=false`，含精确朔望时刻）。
+struct WesternMoonIlluminationViewModel {
+    double elongation_deg = 0.0;
+    double phase_angle_deg = 0.0;
+    double illuminated_fraction = 0.0;
+    double moon_distance_km = 0.0;
+    double sun_distance_km = 0.0;
+    bool waxing = false;
+    std::string summary;
+    std::array<WesternRow, 6> rows{};
+    std::string rows_text;
+};
+
 /// 应用星体升落与中天语义视图。
 ///
 /// `summary` 含地点、UT1 窗口、星体数与事件条数，如
@@ -1517,6 +1538,8 @@ struct WesternViewModel {
     std::optional<WesternPlanetaryHoursViewModel> planetary_hours;
     /// 月相时刻语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternLunarPhaseViewModel> lunar_phases;
+    /// 月相照明语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternMoonIlluminationViewModel> moon_illumination;
     /// 星体升落与中天语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternRiseSetViewModel> rise_set;
     /// 古典行星接纳语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
@@ -2861,6 +2884,17 @@ make_western_lunar_phase_view_model(
     const EphemerisProvider& provider,
     double start_jd_tdb,
     double end_jd_tdb);
+
+/// 由星历 provider 与 TDB 时刻构建月相照明语义视图。
+///
+/// 调用 `western::moon_illumination(provider, jd_tdb)`，将领域结果复制到
+/// 视图并生成摘要（`照亮 0.006 · 相位角 170.764° · 亏月或朔望`）与六行
+/// 标签/值（视黄经差、相位角、照亮比例、月地距离、日地距离、盈亏）；
+/// 计算失败时返回带 `moon illumination view` 上下文的错误。不修改领域
+/// 对象、不改变界面视觉；不含月相事件搜索、食相、月升落或页面。
+[[nodiscard]] std::expected<WesternMoonIlluminationViewModel, std::string>
+make_western_moon_illumination_view_model(
+    const EphemerisProvider& provider, double jd_tdb);
 
 /// 由星历 provider、TDB 起止时刻与地点构建星体升落与中天语义视图。
 ///
