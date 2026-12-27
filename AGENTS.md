@@ -1144,7 +1144,8 @@ ctest --test-dir build-app --output-on-failure
   12 锚点组成的 66 个较短弧中点为被相位点，检查组成锚点外的第三锚点，
   匹配合/六合/刑/拱/冲五个主相位；默认容许度 1.5° 且可显式覆盖；
   不调用星历、不要求宫头或黄纬、不修改 `Chart`、既有相位表、盘种、
-  界面或 LAP；该里程碑不包含对点独立相位（后续由 ADR-0211 提供）、
+  界面或 LAP；应用中点相位视图与只读 LAP 语义状态由 ADR-0391 接入
+  （不改变视觉）；该里程碑不包含对点独立相位（后续由 ADR-0211 提供）、
   中点与中点相位、宫头触发、次相位、按星体容许度或相位搜索；见
   [ADR-0165](docs/adr/0165-western-midpoint-aspects.md)；
 - 已实现西洋中点对点独立相位：新增 `MidpointPole`，在
@@ -2095,6 +2096,18 @@ ctest --test-dir build-app --output-on-failure
   绘制或截图；app 测试覆盖逐条/摘要文本、66 条计数与宫头 NaN 错误；
   真实 LAP 读取 66 条；见
   [ADR-0390](docs/adr/0390-app-midpoint-table-view-lap-state.md)；
+- 已实现应用中点相位视图及 LAP 语义状态：新增
+  `WesternMidpointAspectViewModel` 与
+  `make_western_midpoint_aspect_view_model(chart, options = {})`，以默认
+  `MidpointAspectOptions`（1.5°、direct-only）调用
+  `midpoint_aspects(chart, options)`，经 `midpoint_anchor_name`、
+  `aspect_name` 生成组成锚点、相位名、触发锚点、极点、中点黄经、分离角
+  与容许度文本；`WesternViewModel` 追加可选 `midpoint_aspects`，主程序在
+  本命视图初始与每次重建后填充；LAP 新增只读 `state.midpoint_aspects` 与
+  `state.midpoint_aspects_list`；不改变页面、盘种、布局、绘制或截图；
+  app 测试覆盖逐条/摘要文本、对点选项、负容许度与上升黄经 NaN 错误；
+  真实 LAP 读取 69 条；见
+  [ADR-0391](docs/adr/0391-app-midpoint-aspect-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3531,7 +3544,7 @@ ctest --test-dir build-app --output-on-failure
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星环/页面、小行星、ACG 城市/地图/页面与主限其他形式；宫制、相位/容许度、
-  交点/莉莉丝/近地点（含真莉莉丝）、七点、独立中点表（应用中点表视图与只读 LAP 语义状态见 ADR-0390）、中点相位、显式对点独立相位、90°盘/中点树、45°/22.5°折叠盘、法达（含 AB 比例子周期）、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月/等分十二月/十三月、
+  交点/莉莉丝/近地点（含真莉莉丝）、七点、独立中点表（应用中点表视图与只读 LAP 语义状态见 ADR-0390）、中点相位（应用中点相位视图与只读 LAP 语义状态见 ADR-0391）、显式对点独立相位、90°盘/中点树、45°/22.5°折叠盘、法达（含 AB 比例子周期）、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月/等分十二月/十三月、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1..L4（含比例再分与起算规则推导）、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标；应用视图与只读 LAP 语义状态见 ADR-0336）、
   月相时刻（应用视图与只读 LAP 语义状态见 ADR-0337）、星体升落与中天（星历目标；应用视图与只读 LAP 语义状态见 ADR-0338）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层；应用视图与只读 LAP 语义状态见 ADR-0388、ADR-0389）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
@@ -3666,7 +3679,8 @@ ctest --test-dir build-app --output-on-failure
 - 西洋中点相位已有独立领域 API（ADR-0165、ADR-0211）：第三锚点对 66 个
   较短弧中点的五个主相位，默认 1.5° 且可覆盖；另有显式
   `include_opposite` 选项核对 opposite 对点独立相位，默认仍 direct-only；
-  尚未接入 `Chart`、相位表、盘面或 LAP；不包含对点次相位、按极向分别
+  应用中点相位视图与只读 LAP 语义状态已由 ADR-0391 接入（不改变视觉）；
+  尚未接入 `Chart`、相位表或盘面；不包含对点次相位、按极向分别
   设置容许度、中点与中点相位、宫头触发、次相位、按星体容许度或相位
   搜索；90°盘与中点树另见 ADR-0199，扩展 90°盘与中点树另见
   ADR-0247，45°/22.5°折叠盘另见 ADR-0210；
@@ -4064,6 +4078,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用中点相位视图及 LAP 语义状态（2026-12-28，已实现）**：缺口第 21 域
+  “中点”已有中点相位领域 API（ADR-0165、ADR-0211）而未接入应用视图或
+  LAP。本轮沿用只读语义接入做法：新增 `WesternMidpointAspectViewModel`
+  与 `make_western_midpoint_aspect_view_model(chart, options = {})`，以
+  默认 `MidpointAspectOptions`（`orb_deg=1.5`、`include_opposite=false`）
+  调用 `midpoint_aspects(chart, options)`，经 `midpoint_anchor_name`、
+  `aspect_name` 生成组成锚点、相位名、触发锚点、极点、中点黄经、分离角
+  与容许度文本；`summary` 如 `中点相位 69 条 · 容许 1.500°`；
+  `WesternViewModel` 追加可选 `midpoint_aspects`，`main.cpp` 在本命视图
+  初始与每次重建后填充；LAP 新增只读 `state.midpoint_aspects` 与
+  `state.midpoint_aspects_list`；不改页面、盘种或布局。验证：app 测试
+  独立调用 `midpoint_aspects(chart)`，逐条核对 `entries`、`entries_text`
+  与 `summary`，另以 `include_opposite=true` 核对对点标记与 ` · 含对点`
+  摘要，并核对负容许度与上升黄经 NaN 错误；真实 LAP 读取
+  `state.midpoint_aspects`（`中点相位 69 条 · 容许 1.500°`）与 69 条列表
+  （首条 `太阳/月亮 六合 冥王星 直接 中点 242.811° 分离 58.895° 容许
+  1.105°`），启动到读取约 7.91 秒。见
+  [ADR-0391](docs/adr/0391-app-midpoint-aspect-view-lap-state.md)。
 - **应用中点表视图及 LAP 语义状态（2026-12-28，已实现）**：缺口第 21 域
   “中点”已有独立中点表领域 API（ADR-0160）等实现而未接入应用视图或
   LAP。本轮沿用龙首盘/泛音盘做法只做语义接入：新增

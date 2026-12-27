@@ -1029,6 +1029,19 @@ struct WesternMidpointViewModel {
     std::string entries_text;
 };
 
+/// 应用中点相位（第三锚点对 66 个独立中点）语义视图。
+///
+/// `summary` 含相位条数与容许度，如 `中点相位 0 条 · 容许 1.500°`；
+/// `entries` 按领域顺序（中点锚点对、触发锚点、direct 后 opposite）保存
+/// 每条 `太阳/月亮 刑相 水星 直接 中点 120.000° 分离 90.000° 容许
+/// 1.000°`（组成锚点、相位名、触发锚点、极点标记、中点黄经、分离角与
+/// 容许度三位小数）；`entries_text` 以 ` · ` 连接。
+struct WesternMidpointAspectViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用黄道释放语义视图中的一级周期（从 L1 到最深命中层）。
 struct WesternZodiacalReleasingLevel {
     std::uint8_t level = 1;
@@ -1349,6 +1362,9 @@ struct WesternViewModel {
     /// 中点表语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternMidpointViewModel>
         midpoints;
+    /// 中点相位语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternMidpointAspectViewModel>
+        midpoint_aspects;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -2240,6 +2256,22 @@ make_western_harmonic_chart_view_model(
 /// 中点相位、90°盘/折叠盘/中点树、扩展中点或页面。
 [[nodiscard]] std::expected<WesternMidpointViewModel, std::string>
 make_western_midpoint_view_model(const western::Chart& chart);
+
+/// 由已建西洋盘与中点相位选项构建中点相位语义视图。
+///
+/// 调用 `midpoint_aspects(chart, options)`（默认 `MidpointAspectOptions{}`：
+/// `orb_deg=1.5`、`include_opposite=false`，即仅 direct 短弧中点）求
+/// 66 个独立中点对第三锚点的五个主相位，经 `midpoint_anchor_name`、
+/// `aspect_name` 生成组成锚点、相位名、触发锚点、极点、中点黄经、分离角
+/// 与容许度文本；`summary` 含条数与采用容许度（`include_opposite=true`
+/// 时追加 ` · 含对点`）；`entries_text` 以 ` · ` 连接；计算失败时返回
+/// 带 `midpoint aspect view` 上下文的错误。不调用星历、不修改 `Chart`、
+/// 不改变界面视觉或既有视图字段；不含中点与中点相位、扩展中点相位、
+/// 90°盘/折叠盘/中点树或页面。
+[[nodiscard]] std::expected<WesternMidpointAspectViewModel, std::string>
+make_western_midpoint_aspect_view_model(
+    const western::Chart& chart,
+    const western::MidpointAspectOptions& options = {});
 
 /// 由星历 provider 与已建本命盘构建龙首盘语义视图。
 ///
