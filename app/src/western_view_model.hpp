@@ -345,6 +345,19 @@ struct WesternHouseAlmutenViewModel {
     std::string houses_text;
 };
 
+/// 应用行星喜乐宫语义视图。
+///
+/// `summary` 含行星数与在喜乐宫数，如 `7 古典行星 · 1 颗在喜乐宫`；
+/// `bodies` 按日、月、水、金、火、木、土顺序保存每条
+/// `太阳 喜乐宫 9宫 实际 3宫 不在喜乐宫`（星体中文名、传统喜乐宫号、
+/// 按本命宫头判定的实际落宫与是否在喜乐宫）；`bodies_text` 以 ` · `
+/// 连接。
+struct WesternPlanetaryJoyViewModel {
+    std::string summary;
+    std::vector<std::string> bodies;
+    std::string bodies_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -784,6 +797,8 @@ struct WesternViewModel {
     std::optional<WesternVoidOfCourseViewModel> void_of_course;
     /// 十二宫宫头宫神星语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternHouseAlmutenViewModel> house_almutens;
+    /// 行星喜乐宫语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternPlanetaryJoyViewModel> planetary_joys;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -1185,6 +1200,18 @@ make_western_void_of_course_view_model(
 make_western_house_almuten_view_model(
     const western::Chart& chart,
     const western::DignityOptions& options = {});
+
+/// 由已建本命盘构建行星喜乐宫语义视图。
+///
+/// 调用 `planetary_joys(chart)`，生成七古典行星（日、月、水、金、火、
+/// 木、土）的传统喜乐宫号、按本命宫头判定的实际落宫与是否在喜乐宫文本，
+/// 以及行星数与在喜乐宫数摘要；计算失败时返回带
+/// `planetary joy view` 上下文的错误。不依赖星历 provider、不修改
+/// `Chart`、不改变界面视觉或既有视图字段；不含其他喜乐表差异、昼夜
+/// 宗派、hayz、相位或页面。
+[[nodiscard]] std::expected<WesternPlanetaryJoyViewModel, std::string>
+make_western_planetary_joy_view_model(
+    const western::Chart& chart);
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///

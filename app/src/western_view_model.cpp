@@ -3432,6 +3432,47 @@ make_western_house_almuten_view_model(
     return view;
 }
 
+std::expected<WesternPlanetaryJoyViewModel, std::string>
+make_western_planetary_joy_view_model(
+    const western::Chart& chart) {
+    const auto set = western::planetary_joys(chart);
+    if (!set) {
+        return std::unexpected(
+            "planetary joy view: " + set.error());
+    }
+    WesternPlanetaryJoyViewModel view;
+    std::size_t in_joy = 0;
+    view.bodies.reserve(set->bodies.size());
+    for (const auto& joy : set->bodies) {
+        if (joy.in_joy) {
+            ++in_joy;
+        }
+        std::string text{
+            western::classical_ruler_name(joy.ruler)};
+        text += " 喜乐宫 ";
+        text += std::to_string(
+            static_cast<unsigned>(joy.joy_house));
+        text += "宫 实际 ";
+        text += std::to_string(
+            static_cast<unsigned>(joy.actual_house));
+        text += "宫 ";
+        text += joy.in_joy ? "在喜乐宫" : "不在喜乐宫";
+        view.bodies.push_back(std::move(text));
+    }
+    view.summary =
+        std::to_string(view.bodies.size()) +
+        " 古典行星 · " + std::to_string(in_joy) +
+        " 颗在喜乐宫";
+    for (std::size_t index = 0;
+         index < view.bodies.size(); ++index) {
+        if (index != 0) {
+            view.bodies_text += " · ";
+        }
+        view.bodies_text += view.bodies[index];
+    }
+    return view;
+}
+
 std::expected<WesternPlanetaryHoursViewModel, std::string>
 make_western_planetary_hours_view_model(
     const EphemerisProvider& provider,

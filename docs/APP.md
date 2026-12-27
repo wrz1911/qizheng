@@ -1891,6 +1891,14 @@ LAP 语义状态与测试使用，不改变页面、盘种或布局；不含交�
 `WesternViewModel::house_almutens`，只供只读 LAP 语义状态与测试使用，
 不改变页面、盘种或布局；不含五处敏感位置、中天宫神星、宫位/日主/时主
 加权、宫神星加重或页面；
+`make_western_planetary_joy_view_model` 调用 `planetary_joys(chart)`，
+生成七古典行星（日、月、水、金、火、木、土）的传统喜乐宫号、按本命
+宫头判定的实际落宫与是否在喜乐宫文本；`summary` 如 `7 古典行星 · 1 颗
+在喜乐宫`，`bodies` 如 `太阳 喜乐宫 9宫 实际 3宫 不在喜乐宫`（木星为
+`木星 喜乐宫 11宫 实际 11宫 在喜乐宫`）；主程序在本命视图初始构建与
+每次重建后写入 `WesternViewModel::planetary_joys`，只供只读 LAP 语义
+状态与测试使用，不改变页面、盘种或布局；不含其他喜乐表差异、昼夜
+宗派、hayz 或页面；
 `make_western_planetary_hours_view_model` 以默认 `SolarTimesOptions`
 （日出/日落高度 -0.8333°）先调用 `solar_day_times`，并按日出时刻的
 UT1 民用日期确定星期（未接入时区/DST），再调用
@@ -2313,6 +2321,11 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   `state.house_almutens`（`夜盘 · 12 宫头 · 太阳 1 · 月亮 3 · 水星 1 ·
   金星 1 · 火星 3 · 木星 1 · 土星 3`）与 `state.house_almutens_list`
   （12 条，首条 `第1宫 狮子 28°04′ 太阳`）；
+- 同一测试以本命盘独立调用 `planetary_joys` 核对喜乐宫视图：`summary`
+  （行星数与在喜乐宫数）、7 条星体文本与 `bodies_text`；宫头含 NaN 返回
+  错误；真实 LAP 读取 `state.planetary_joys`（`7 古典行星 · 1 颗在喜乐
+  宫`）与 `state.planetary_joys_list`（7 条，首条 `太阳 喜乐宫 9宫 实际
+  3宫 不在喜乐宫`，木星 `木星 喜乐宫 11宫 实际 11宫 在喜乐宫`）；
 - 同一测试以桩 provider 核对太阳出没与 24 行星时视图：独立调用
   `solar_day_times` 与 `planetary_hours`（星期取日出 UT1 日期）核对
   `summary`、24 条逐条文本与 `hours_text`；极区纬度 90° 返回错误；真实

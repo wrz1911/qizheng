@@ -4398,6 +4398,81 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::planetary_joys(chart);
+        const auto view =
+            qizheng::app::
+                make_western_planetary_joy_view_model(
+                    chart);
+        if (!set || !view) {
+            std::fprintf(
+                stderr, "planetary joy view: %s\n",
+                !view ? view.error().c_str()
+                      : set.error().c_str());
+            ++failures;
+        } else {
+            std::size_t in_joy = 0;
+            std::vector<std::string> expected;
+            for (const auto& joy : set->bodies) {
+                if (joy.in_joy) {
+                    ++in_joy;
+                }
+                std::string text{
+                    qizheng::western::
+                        classical_ruler_name(joy.ruler)};
+                text += " 喜乐宫 ";
+                text += std::to_string(
+                    static_cast<unsigned>(joy.joy_house));
+                text += "宫 实际 ";
+                text += std::to_string(
+                    static_cast<unsigned>(joy.actual_house));
+                text += "宫 ";
+                text += joy.in_joy ? "在喜乐宫"
+                                   : "不在喜乐宫";
+                expected.push_back(std::move(text));
+            }
+            if (view->bodies != expected) {
+                std::puts(
+                    "planetary joy bodies mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->bodies_text != expected_text) {
+                std::puts(
+                    "planetary joy join mismatch");
+                ++failures;
+            }
+            const std::string expected_summary =
+                std::to_string(expected.size()) +
+                " 古典行星 · " +
+                std::to_string(in_joy) +
+                " 颗在喜乐宫";
+            if (view->summary != expected_summary) {
+                std::puts(
+                    "planetary joy summary mismatch");
+                ++failures;
+            }
+        }
+        auto bad_chart = chart;
+        bad_chart.houses.cusp_longitudes_deg[0] =
+            std::nan("");
+        if (qizheng::app::
+                make_western_planetary_joy_view_model(
+                    bad_chart)) {
+            std::puts(
+                "planetary joy view accepted non-finite cusp");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);
