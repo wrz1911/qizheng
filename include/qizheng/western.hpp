@@ -2187,6 +2187,15 @@ enum class VoidOfCourseModel : std::uint8_t {
     /// 即使精确相位发生在离开星座之后，也视为非空亡；前 18° 仍按
     /// 精确成相判断。
     LillyOrb,
+    /// Lilly 分离容许度变体：在 `LillyOrb` 的基础上，月亮仍处于上一
+    /// 个已过精确相位的分离容许度（默认 8.5°）内时也视为尚未完全
+    /// 分离，因此不判空亡。
+    LillySeparating,
+    /// Lilly 半容许度变体：以每颗星体的半容许度之和（joint moiety，
+    /// 默认采用 Lilly 七政容许度）判断分离与入相；月亮仍在上一个相位
+    /// 的半容许度内，或在下一次相位进入容许度时仍在当前星座内，即
+    /// 不判空亡。
+    LillyMoiety,
 };
 
 /// 月空亡选项；范围必须由调用方显式选择。
@@ -2196,6 +2205,9 @@ struct VoidOfCourseOptions {
     /// `LillyOrb` 后 12° 的应用容许度（度）；须有限、非负且 <180°。
     /// 默认 12.5°，来源页面给出的 Lilly 月亮应用容许度。
     double moon_applying_orb_deg = 12.5;
+    /// `LillySeparating` 的月亮分离容许度（度）；须有限、非负且
+    /// <180°。默认 8.5°，来源页面给出的 Lilly 月亮分离容许度。
+    double moon_separating_orb_deg = 8.5;
 };
 
 /// 月亮离开本星座前仍会入相的某个托勒密相位。
@@ -2210,8 +2222,14 @@ struct VoidOfCourseAspect {
 
 /// 月空亡结果。`void_of_course` 为真时 `next_aspect` 为空；否则
 /// `next_aspect` 是在所选口径下最早成立的下一个托勒密入相。
+/// `Perfection` 与 `LillyOrb` 中 `void_of_course` 等于
+/// `!next_aspect`；`LillySeparating` 与 `LillyMoiety` 还会在
+/// `previous_aspect` 存在（月亮尚未离开上一相位的分离/半容许度）时
+/// 判为非空亡，因此此时 `void_of_course` 等于
+/// `!next_aspect && !previous_aspect`。
 /// `next_aspect_after_sign_exit` 为真时该相位的精确时刻在月亮离开
-/// 当前星座之后（仅 `LillyOrb` 的后 12° 口径可能如此）。
+/// 当前星座之后（仅 `LillyOrb`、`LillySeparating` 的后 12° 口径或
+/// `LillyMoiety` 的入相口径可能如此）。
 /// `sign_mitigation` 只标记月亮位于金牛、巨蟹、射手或双鱼，不改变
 /// `void_of_course` 判定。
 struct VoidOfCourseResult {
@@ -2224,6 +2242,10 @@ struct VoidOfCourseResult {
     /// 按月亮当前速度到下一星座边界的线性时间（天）。
     double sign_exit_days = 0.0;
     std::optional<VoidOfCourseAspect> next_aspect;
+    /// `LillySeparating`/`LillyMoiety` 下月亮仍处于上一个已过相位的
+    /// 分离或半容许度内时的最近一次相位；其他模型为空。其
+    /// `days_from_chart` 为负的已过精确时刻（相对星盘时刻的天数）。
+    std::optional<VoidOfCourseAspect> previous_aspect;
     /// `next_aspect` 是否在离开当前星座后精确（LillyOrb 后 12° 口径）。
     bool next_aspect_after_sign_exit = false;
     /// 月亮是否位于金牛、巨蟹、射手或双鱼（Lilly 的“somewhat”
@@ -2235,7 +2257,8 @@ struct VoidOfCourseResult {
 [[nodiscard]] std::string_view
 void_of_course_scope_name(VoidOfCourseScope scope) noexcept;
 
-/// 月空亡口径名称：“精确成相”“Lilly 容许度”；未知枚举值为空。
+/// 月空亡口径名称：“精确成相”“Lilly 容许度”“Lilly 分离容许度”
+/// “Lilly 半容许度”；未知枚举值为空。
 [[nodiscard]] std::string_view
 void_of_course_model_name(VoidOfCourseModel model) noexcept;
 
@@ -2243,20 +2266,29 @@ void_of_course_model_name(VoidOfCourseModel model) noexcept;
 ///
 /// 若月亮在离开当前星座前仍会对参与星体形成合/六合/刑/拱/冲任一入相，
 /// 则不是空亡，并返回最早成立的一个；否则为空亡。只使用 `Chart` 中
-/// 月亮与参与星体的黄经及当前黄经速度，按恒定速度线性推算未来精确相位；
+/// 月亮与参与星体的黄经及当前黄经速度，按恒定速度线性推算精确相位；
 /// 不要求上升/中天、宫头、地点、地球定向、相位表或速度以外的数据，不
-/// 调用星历、不修改 `Chart`。默认 `Perfection` 口径只按离开星座前的精确
-/// 成相判断，不读取容许度；`LillyOrb` 口径在星座后 12°（星座内度数
-/// ≥18°）按 `moon_applying_orb_deg`（默认 12.5°）检查对其余星座首十度
-/// 行星的应用相位，精确时刻可在离开星座之后。四星座（金牛、巨蟹、
-/// 射手、双鱼）只写入 `sign_mitigation` 标记，不改变空亡判定；不实现
-/// 8.5° 分离条件、moiety/半容许度、次相位、交点/莉莉丝、偶然尊贵或
-/// 解释文本。
+/// 调用星历、不修改 `Chart`。
+///
+/// 默认 `Perfection` 口径只按离开星座前的精确成相判断，不读取容许度；
+/// `LillyOrb` 口径在星座后 12°（星座内度数 ≥18°）按
+/// `moon_applying_orb_deg`（默认 12.5°）检查对其余星座首十度行星的
+/// 应用相位，精确时刻可在离开星座之后。`LillySeparating` 在
+/// `LillyOrb` 基础上另以 `moon_separating_orb_deg`（默认 8.5°）判断
+/// 月亮是否仍处于上一相位的分离容许度内；`LillyMoiety` 使用 Lilly
+/// 七政容许度的半容许度之和判断“仍在上一相位容许度内”与“在当前
+/// 星座内进入下一相位容许度”，不使用后 12° 首十度特别规则。
+/// `LillySeparating` 与 `LillyMoiety` 的 `previous_aspect` 记录最近的
+/// 尚未离开的已过相位；`LillyMoiety` 对容许度为零的星体（默认三王）
+/// 不参与相位匹配。
+/// 四星座（金牛、巨蟹、射手、双鱼）只写入 `sign_mitigation` 标记，
+/// 不改变空亡判定；仍不包含次相位、交点/莉莉丝、偶然尊贵或解释文本。
 ///
 /// 需要月亮与所选范围内的星体齐全、黄经与速度有限，月亮黄经速度必须
 /// 严格大于 0；范围非法、缺星或非有限输入时返回错误。精确相位恰落在
 /// 星座边界时不视为离开星座前。见
-/// [ADR-0218](../../docs/adr/0218-western-void-of-course-moon.md)。
+/// [ADR-0218](../../docs/adr/0218-western-void-of-course-moon.md) 与
+/// [ADR-0249](../../docs/adr/0249-western-void-of-course-moiety.md)。
 [[nodiscard]] std::expected<VoidOfCourseResult, std::string>
 void_of_course_moon(const Chart& chart,
                     const VoidOfCourseOptions& options = {});

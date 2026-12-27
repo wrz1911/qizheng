@@ -118,3 +118,6 @@
 - Lilly 容许度变体由 [ADR-0228](0228-western-void-of-course-lilly-orb.md)
   追加：`VoidOfCourseModel::LillyOrb` 在星座后 12° 按 12.5° 应用容许度
   对其余星座首十度行星追加判定；默认 `Perfection` 与既有字段行为不变。
+- 8.5° 分离条件与 Lilly 共同半容许度（moiety）模型由
+  [ADR-0249](0249-western-void-of-course-moiety.md) 的
+  `LillySeparating` 与 `LillyMoiety` 提供；本 ADR 的精确成相口径不变。

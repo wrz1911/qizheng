@@ -5409,6 +5409,13 @@ constexpr std::array<double, 8> kVocAspectTargets = {
     0.0, 60.0, 90.0, 120.0, 180.0, 240.0, 270.0, 300.0,
 };
 
+// 与 PhasedAspectOptions 默认一致的 Lilly 七政容许度（日、月、水、金、
+// 火、木、土；三王为 0，不参与 moiety 匹配）。
+constexpr std::array<double, kBodyCount> kVocLillyBodyOrbs = {
+    15.0, 12.0, 7.0, 7.0, 8.0,
+    9.0,  9.0,  0.0, 0.0, 0.0,
+};
+
 [[nodiscard]] AspectKind voc_aspect_kind(
     double target_deg) noexcept {
     switch (static_cast<int>(target_deg)) {
@@ -5444,6 +5451,8 @@ constexpr std::array<double, 8> kVocAspectTargets = {
     switch (model) {
         case VoidOfCourseModel::Perfection:
         case VoidOfCourseModel::LillyOrb:
+        case VoidOfCourseModel::LillySeparating:
+        case VoidOfCourseModel::LillyMoiety:
             return true;
     }
     return false;
@@ -5469,6 +5478,10 @@ void_of_course_model_name(VoidOfCourseModel model) noexcept {
             return "精确成相";
         case VoidOfCourseModel::LillyOrb:
             return "Lilly 容许度";
+        case VoidOfCourseModel::LillySeparating:
+            return "Lilly 分离容许度";
+        case VoidOfCourseModel::LillyMoiety:
+            return "Lilly 半容许度";
     }
     return {};
 }
@@ -5489,6 +5502,14 @@ void_of_course_moon(const Chart& chart,
         !(options.moon_applying_orb_deg < 180.0)) {
         return std::unexpected(
             "void of course moon applying orb must be "
+            "finite, non-negative and less than 180 "
+            "degrees");
+    }
+    if (!std::isfinite(options.moon_separating_orb_deg) ||
+        options.moon_separating_orb_deg < 0.0 ||
+        !(options.moon_separating_orb_deg < 180.0)) {
+        return std::unexpected(
+            "void of course moon separating orb must be "
             "finite, non-negative and less than 180 "
             "degrees");
     }
@@ -5534,6 +5555,14 @@ void_of_course_moon(const Chart& chart,
         options.scope == VoidOfCourseScope::Traditional
             ? 6
             : kBodies.size();
+    const bool lilly_orb_family =
+        options.model == VoidOfCourseModel::LillyOrb ||
+        options.model == VoidOfCourseModel::LillySeparating;
+    const bool lilly_separating =
+        options.model == VoidOfCourseModel::LillySeparating;
+    const bool lilly_moiety =
+        options.model == VoidOfCourseModel::LillyMoiety;
+    const double moon_lilly_orb = kVocLillyBodyOrbs[1];
 
     VoidOfCourseResult result;
     result.scope = options.scope;
@@ -5545,6 +5574,7 @@ void_of_course_moon(const Chart& chart,
     result.moon_speed_deg_per_day = moon_speed;
     result.sign_exit_days = sign_exit_days;
     double best_days = sign_exit_days;
+    double best_previous_elapsed = 0.0;
     for (std::size_t index = 0; index < body_count;
          ++index) {
         const Body body = kBodies[index];
@@ -5563,6 +5593,17 @@ void_of_course_moon(const Chart& chart,
                 std::string("void of course requires a finite ") +
                 std::string(body_name(body)) +
                 " longitude and speed");
+        }
+        const double body_lilly_orb =
+            kVocLillyBodyOrbs[
+                static_cast<std::size_t>(body)];
+        const double joint_moiety =
+            lilly_moiety && moon_lilly_orb > 0.0 &&
+                    body_lilly_orb > 0.0
+                ? 0.5 * (moon_lilly_orb + body_lilly_orb)
+                : 0.0;
+        if (lilly_moiety && joint_moiety <= 0.0) {
+            continue;
         }
         const double relative_speed =
             position->longitude_speed_deg_per_day -
@@ -5586,8 +5627,47 @@ void_of_course_moon(const Chart& chart,
             } else {
                 days = (offset - 360.0) / relative_speed;
             }
-            if (!std::isfinite(days) || !(days > 0.0) ||
-                days >= sign_exit_days) {
+            if (!std::isfinite(days) || !(days > 0.0)) {
+                continue;
+            }
+            const double abs_relative_speed =
+                std::abs(relative_speed);
+            if (lilly_separating || lilly_moiety) {
+                const double cycle_days =
+                    360.0 / abs_relative_speed;
+                double elapsed = cycle_days - days;
+                if (elapsed < 0.0 && elapsed > -1e-12) {
+                    elapsed = 0.0;
+                }
+                if (elapsed >= 0.0) {
+                    const double orb_now =
+                        elapsed * abs_relative_speed;
+                    const double separation_limit =
+                        lilly_separating
+                            ? options.moon_separating_orb_deg
+                            : joint_moiety;
+                    if (orb_now <= separation_limit + 1e-12 &&
+                        (!result.previous_aspect ||
+                         elapsed <
+                             best_previous_elapsed - 1e-12)) {
+                        best_previous_elapsed = elapsed;
+                        result.previous_aspect =
+                            VoidOfCourseAspect{
+                                body,
+                                voc_aspect_kind(target),
+                                target,
+                                -elapsed,
+                            };
+                    }
+                }
+            }
+            const bool next_qualifies =
+                lilly_moiety
+                    ? (days - joint_moiety /
+                                  abs_relative_speed <
+                       sign_exit_days)
+                    : (days < sign_exit_days);
+            if (!next_qualifies) {
                 continue;
             }
             if (!result.next_aspect ||
@@ -5599,10 +5679,12 @@ void_of_course_moon(const Chart& chart,
                     target,
                     days,
                 };
+                result.next_aspect_after_sign_exit =
+                    days >= sign_exit_days - 1e-12;
             }
         }
     }
-    if (options.model == VoidOfCourseModel::LillyOrb &&
+    if (lilly_orb_family &&
         !result.next_aspect &&
         position_in_sign >= 18.0) {
         for (std::size_t index = 0;
@@ -5692,7 +5774,9 @@ void_of_course_moon(const Chart& chart,
             }
         }
     }
-    result.void_of_course = !result.next_aspect.has_value();
+    result.void_of_course =
+        !result.next_aspect.has_value() &&
+        !result.previous_aspect.has_value();
     return result;
 }
 

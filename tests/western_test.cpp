@@ -24197,14 +24197,22 @@ int main() {
                               VoidOfCourseModel::LillyOrb) ==
                       "Lilly 容许度" &&
                   qizheng::western::
+                          void_of_course_model_name(
+                              VoidOfCourseModel::LillySeparating) ==
+                      "Lilly 分离容许度" &&
+                  qizheng::western::
+                          void_of_course_model_name(
+                              VoidOfCourseModel::LillyMoiety) ==
+                      "Lilly 半容许度" &&
+                  qizheng::western::
                       void_of_course_model_name(
                           static_cast<
-                              VoidOfCourseModel>(2))
+                              VoidOfCourseModel>(4))
                       .empty(),
               "void of course model name mismatch");
         VoidOfCourseOptions bad_model;
         bad_model.model =
-            static_cast<VoidOfCourseModel>(2);
+            static_cast<VoidOfCourseModel>(4);
         failures += expect_error(
             "void of course invalid model",
             qizheng::western::void_of_course_moon(
@@ -24226,6 +24234,237 @@ int main() {
             "void of course non-finite applying orb",
             qizheng::western::void_of_course_moon(
                 lilly_chart, bad_orb));
+        VoidOfCourseOptions bad_separating;
+        bad_separating.model =
+            VoidOfCourseModel::LillySeparating;
+        bad_separating.moon_separating_orb_deg = -1.0;
+        failures += expect_error(
+            "void of course negative separating orb",
+            qizheng::western::void_of_course_moon(
+                lilly_chart, bad_separating));
+        bad_separating.moon_separating_orb_deg = 180.0;
+        failures += expect_error(
+            "void of course separating orb 180",
+            qizheng::western::void_of_course_moon(
+                lilly_chart, bad_separating));
+        bad_separating.moon_separating_orb_deg =
+            std::nan("");
+        failures += expect_error(
+            "void of course non-finite separating orb",
+            qizheng::western::void_of_course_moon(
+                lilly_chart, bad_separating));
+
+        const std::array<double,
+                         qizheng::western::kBodyCount>
+            kSeparatingSpeeds = {
+                1.0, 13.0, 1.0, 1.0, 1.0,
+                1.0, 1.0, 0.01, 0.01, 0.01};
+        const auto make_separating_chart =
+            [&](double sun_longitude) {
+                const std::array<double,
+                                 qizheng::western::kBodyCount>
+                    longitudes = {
+                        sun_longitude, 20.0, 65.0,
+                        170.0, 230.0, 350.0, 55.0,
+                        110.0, 170.0, 235.0};
+                return make_chart(longitudes,
+                                  kSeparatingSpeeds);
+            };
+        VoidOfCourseOptions separating_options;
+        separating_options.model =
+            VoidOfCourseModel::LillySeparating;
+        VoidOfCourseOptions moiety_options;
+        moiety_options.model =
+            VoidOfCourseModel::LillyMoiety;
+
+        const Chart sep_85_chart =
+            make_separating_chart(11.5);
+        const auto sep_default =
+            qizheng::western::void_of_course_moon(
+                sep_85_chart);
+        const auto sep_85 =
+            qizheng::western::void_of_course_moon(
+                sep_85_chart, separating_options);
+        const auto moiet_85 =
+            qizheng::western::void_of_course_moon(
+                sep_85_chart, moiety_options);
+        check(sep_default &&
+                  sep_default->void_of_course &&
+                  !sep_default->previous_aspect &&
+                  sep_85 && !sep_85->void_of_course &&
+                  !sep_85->next_aspect &&
+                  sep_85->previous_aspect &&
+                  sep_85->previous_aspect->body ==
+                      Body::Sun &&
+                  sep_85->previous_aspect->kind ==
+                      AspectKind::Conjunction &&
+                  near_abs(sep_85->previous_aspect
+                               ->target_separation_deg,
+                           0.0, 1e-12) &&
+                  near_abs(sep_85->previous_aspect
+                               ->days_from_chart,
+                           -8.5 / 12.0, 1e-9) &&
+                  moiet_85 && !moiet_85->void_of_course &&
+                  !moiet_85->next_aspect &&
+                  moiet_85->previous_aspect &&
+                  near_abs(moiet_85->previous_aspect
+                               ->days_from_chart,
+                           -8.5 / 12.0, 1e-9),
+              "void of course 8.5 separation mismatch");
+
+        VoidOfCourseOptions sep_84 = separating_options;
+        sep_84.moon_separating_orb_deg = 8.4;
+        const auto sep_84_result =
+            qizheng::western::void_of_course_moon(
+                sep_85_chart, sep_84);
+        check(sep_84_result &&
+                  sep_84_result->void_of_course &&
+                  !sep_84_result->previous_aspect,
+              "void of course 8.4 separation mismatch");
+
+        const Chart sep_86_chart =
+            make_separating_chart(11.4);
+        const auto sep_86 =
+            qizheng::western::void_of_course_moon(
+                sep_86_chart, separating_options);
+        const auto moiet_86 =
+            qizheng::western::void_of_course_moon(
+                sep_86_chart, moiety_options);
+        check(sep_86 && sep_86->void_of_course &&
+                  !sep_86->previous_aspect &&
+                  moiet_86 &&
+                  !moiet_86->void_of_course &&
+                  moiet_86->previous_aspect &&
+                  moiet_86->previous_aspect->body ==
+                      Body::Sun &&
+                  near_abs(moiet_86->previous_aspect
+                               ->days_from_chart,
+                           -8.6 / 12.0, 1e-9),
+              "void of course 8.6 moiety separation mismatch");
+        VoidOfCourseOptions sep_86_wide =
+            separating_options;
+        sep_86_wide.moon_separating_orb_deg = 8.6;
+        const auto sep_86_wide_result =
+            qizheng::western::void_of_course_moon(
+                sep_86_chart, sep_86_wide);
+        check(sep_86_wide_result &&
+                  !sep_86_wide_result->void_of_course &&
+                  sep_86_wide_result->previous_aspect,
+              "void of course 8.6 separating orb option mismatch");
+
+        const Chart moiety_135_chart =
+            make_separating_chart(6.5);
+        const auto moiety_135 =
+            qizheng::western::void_of_course_moon(
+                moiety_135_chart, moiety_options);
+        check(moiety_135 &&
+                  !moiety_135->void_of_course &&
+                  !moiety_135->next_aspect &&
+                  moiety_135->previous_aspect &&
+                  moiety_135->previous_aspect->body ==
+                      Body::Sun &&
+                  near_abs(moiety_135->previous_aspect
+                               ->days_from_chart,
+                           -13.5 / 12.0, 1e-9),
+              "void of course moiety 13.5 separation mismatch");
+        const Chart moiety_136_chart =
+            make_separating_chart(6.4);
+        const auto moiety_136 =
+            qizheng::western::void_of_course_moon(
+                moiety_136_chart, moiety_options);
+        check(moiety_136 &&
+                  moiety_136->void_of_course &&
+                  !moiety_136->next_aspect &&
+                  !moiety_136->previous_aspect,
+              "void of course moiety 13.6 separation mismatch");
+
+        const Chart moiety_apply_chart =
+            make_separating_chart(34.0);
+        const auto moiety_apply =
+            qizheng::western::void_of_course_moon(
+                moiety_apply_chart, moiety_options);
+        const auto perfect_apply =
+            qizheng::western::void_of_course_moon(
+                moiety_apply_chart);
+        const auto lilly_apply =
+            qizheng::western::void_of_course_moon(
+                moiety_apply_chart, lilly_options);
+        check(perfect_apply &&
+                  perfect_apply->void_of_course &&
+                  lilly_apply &&
+                  lilly_apply->void_of_course &&
+                  moiety_apply &&
+                  !moiety_apply->void_of_course &&
+                  moiety_apply->next_aspect &&
+                  moiety_apply->next_aspect->body ==
+                      Body::Sun &&
+                  moiety_apply->next_aspect->kind ==
+                      AspectKind::Conjunction &&
+                  near_abs(moiety_apply->next_aspect
+                               ->days_from_chart,
+                           14.0 / 12.0, 1e-9) &&
+                  moiety_apply
+                      ->next_aspect_after_sign_exit &&
+                  !moiety_apply->previous_aspect,
+              "void of course moiety applying orb mismatch");
+
+        VoidOfCourseOptions moiety_zero_apply =
+            moiety_options;
+        moiety_zero_apply.moon_applying_orb_deg = 0.0;
+        const auto moiety_zero_apply_result =
+            qizheng::western::void_of_course_moon(
+                moiety_apply_chart, moiety_zero_apply);
+        check(moiety_zero_apply_result &&
+                  !moiety_zero_apply_result->void_of_course,
+              "void of course moiety should ignore applying orb");
+
+        const Chart moiety_far_chart =
+            make_separating_chart(43.0);
+        const auto moiety_far =
+            qizheng::western::void_of_course_moon(
+                moiety_far_chart, moiety_options);
+        const auto separating_far =
+            qizheng::western::void_of_course_moon(
+                moiety_far_chart, separating_options);
+        check(moiety_far && moiety_far->void_of_course &&
+                  !moiety_far->next_aspect &&
+                  !moiety_far->previous_aspect &&
+                  separating_far &&
+                  separating_far->void_of_course,
+              "void of course moiety far boundary mismatch");
+
+        const auto sep_lilly =
+            qizheng::western::void_of_course_moon(
+                lilly_chart, separating_options);
+        const auto moi_lilly =
+            qizheng::western::void_of_course_moon(
+                lilly_chart, moiety_options);
+        check(sep_lilly &&
+                  !sep_lilly->void_of_course &&
+                  sep_lilly->next_aspect &&
+                  sep_lilly->next_aspect->body ==
+                      Body::Sun &&
+                  sep_lilly->next_aspect_after_sign_exit &&
+                  !sep_lilly->previous_aspect &&
+                  moi_lilly &&
+                  !moi_lilly->void_of_course &&
+                  moi_lilly->next_aspect &&
+                  moi_lilly->next_aspect->body ==
+                      Body::Sun &&
+                  moi_lilly->next_aspect_after_sign_exit,
+              "void of course new lilly models wrap mismatch");
+
+        VoidOfCourseOptions sep_small_apply =
+            separating_options;
+        sep_small_apply.moon_applying_orb_deg = 11.9;
+        const auto sep_small_apply_result =
+            qizheng::western::void_of_course_moon(
+                lilly_chart, sep_small_apply);
+        check(sep_small_apply_result &&
+                  sep_small_apply_result->void_of_course &&
+                  !sep_small_apply_result->next_aspect &&
+                  !sep_small_apply_result->previous_aspect,
+              "void of course separating applying orb mismatch");
     }
 
     {

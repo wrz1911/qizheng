@@ -701,6 +701,21 @@ ctest --test-dir build-app --output-on-failure
   条件、moiety/半容许度、次相位、交点/莉莉丝等；不调用星历、不修改
   `Chart`、盘种、界面或 LAP；桩与真实 DE440s 测试；见
   [ADR-0228](docs/adr/0228-western-void-of-course-lilly-orb.md)；
+- 已实现西洋月空亡 Lilly 分离与半容许度模型：`VoidOfCourseModel`
+  追加 `LillySeparating` 与 `LillyMoiety`；
+  `VoidOfCourseOptions` 追加 `moon_separating_orb_deg`（默认 8.5°，
+  须有限、非负且 <180°）；`VoidOfCourseResult` 追加
+  `previous_aspect`；`LillySeparating` 在 `LillyOrb` 上增加 8.5°
+  分离容许度条件（月亮仍处于上一相位的分离容许度内则记录
+  `previous_aspect` 并不判空亡）；`LillyMoiety` 以 Lilly 七政容许度
+  的共同半容许度 `(moon_orb + body_orb)/2` 判断分离与入相，入相以
+  离开星座前进入共同容许度为准（精确可在离开星座后），不使用后
+  12°首十度规则或两个月度容许度选项，容许度为 0 的星体（默认三王）
+  不参与；新模型 `void_of_course = !next_aspect && !previous_aspect`，
+  `previous_aspect.days_from_chart` 为负的已过天数；`Perfection` 与
+  `LillyOrb` 的结果、名称及 `previous_aspect` 为空不变；不调用星历、
+  不修改 `Chart`、盘种、界面或 LAP；桩与真实 DE440s 测试；见
+  [ADR-0249](docs/adr/0249-western-void-of-course-moiety.md)；
 - 已实现西洋古典喜乐宫与昼夜宗派：新增 `PlanetaryJoy`、
   `PlanetaryJoySet`、`planetary_joy_house`、`planetary_joys` 与
   `ChartSect`、`SectMembership`、`SectStatus`、`PlanetarySect`、
@@ -1637,7 +1652,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围与 Lilly 容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、围困干预、遏制、围攻虐待、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（领域层）
+  古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围、Lilly 容许度与分离/半容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、围困干预、遏制、围攻虐待、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1809,7 +1824,9 @@ ctest --test-dir build-app --output-on-failure
   光束下/无，默认 17′/8°30′/17° 可覆盖）；月空亡另有独立领域 API
   （ADR-0218：传统/现代范围，按当前黄经速度线性推算离开星座前的
   托勒密入相），并由 ADR-0228 追加 Lilly 容许度变体（后 12°、12.5° 应用
-  容许度、另一星座首十度；四星座仅作标记）；喜乐宫与昼夜宗派另有独立
+  容许度、另一星座首十度；四星座仅作标记）；ADR-0249 再追加
+  `LillySeparating`（8.5° 分离容许度）与 `LillyMoiety`（Lilly 共同
+  半容许度）两个模型及 `previous_aspect`；喜乐宫与昼夜宗派另有独立
   领域 API（ADR-0219：常见
   喜乐表与按太阳几何高度的宗派，水星为共）；宗派半球与 hayz 另有独立
   领域 API（ADR-0221：al-Biruni 口径的 halb 与按行星自身性别的 hayz，
@@ -1826,7 +1843,7 @@ ctest --test-dir build-app --output-on-failure
   + 含节点/恒星的偶然分；核心合计仍只含核心偶然）；尚未接入 `Chart`、
   相位、盘面或 LAP；其他围攻口径、偶然
   尊贵其余项（光线围攻、宫位/日主/时主等）、月空亡其他历史变体
-  （8.5° 分离条件、moiety 等）等尚未实现；特殊度数
+  （逐星容许度覆写、其他作者差异等）等尚未实现；特殊度数
   另见 ADR-0190；光线围攻见 ADR-0191；
 - 西洋古典特殊度数已有独立领域 API（ADR-0190）：Lilly 度表的陷度、
   慢病与增福，`special_degree_at` 按黄经查表（0-based 度序号），
@@ -1970,6 +1987,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋月空亡 Lilly 分离与半容许度模型（2026-12-27，已实现）**：
+  ADR-0228 只实现后 12°、12.5° 应用容许度的 Lilly 容许度变体，缺口
+  仍记录 8.5° 分离条件与 moiety。公开讨论中一则说明称 Lilly 对月亮
+  允许 12.5° 应用与 8.5° 分离容许度，另一类讨论把“apply to”定义为
+  进入两星共同半容许度并认为走出上一相位共同半容许度才算 separated。
+  本轮新增 `LillySeparating`、`LillyMoiety` 两个 `VoidOfCourseModel`，
+  追加 `moon_separating_orb_deg`（默认 8.5°）与结果字段
+  `previous_aspect`；`LillySeparating` 沿用 `LillyOrb` 并增加分离
+  容许度条件，`LillyMoiety` 用 Lilly 七政容许度共同半容许度判断
+  分离与入相（入相以离开星座前进入容许度为准）；旧模型结果与名称
+  不变；不调用星历、不修改 `Chart`、盘种、界面或 LAP。桩与真实
+  DE440s 测试。三套构建零警告、CTest（18/18、19/19、19/19）与应用 LAP
+  启动/输入面板冒烟通过；此前 29 条临时 LAP 脚本在重启后已被清理，本轮
+  未逐条重跑；本轮未改动应用代码，界面与截图未改动；本地 Markdown 链接
+  无缺失。
 - **西洋扩展 45°/22.5° 折叠盘（2026-12-27，已实现）**：
   ADR-0210 的 `midpoint_dial` 只覆盖 12 个基础锚点，ADR-0245 已提供
   19 个扩展锚点并接入中点相位与 90°盘，折叠盘仍是 12 锚点。本轮新增
@@ -6570,4 +6602,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0246](docs/adr/0246-western-extended-midpoint-aspects.md)
 - [ADR-0247](docs/adr/0247-western-extended-dial90-midpoint-tree.md)
 - [ADR-0248](docs/adr/0248-western-extended-folded-midpoint-dials.md)
+- [ADR-0249](docs/adr/0249-western-void-of-course-moiety.md)
 - [NOTICE.md](NOTICE.md)

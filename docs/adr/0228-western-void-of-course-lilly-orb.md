@@ -95,3 +95,10 @@ ADR-0218 的 `void_of_course_moon` 只判断月亮在离开当前星座前是否
 - 本仓库只按上述公开描述与自身 `Chart` 黄经/速度数据独立设计模型、
   边界与验证，不复制其代码、数据表、字符串表或软件资源；不包含
   上述未实现条件、其他作者差异或 `Chart`/界面/LAP 接入。
+
+## 后续
+
+- 8.5° 分离条件与 Lilly 共同半容许度（moiety）模型由
+  [ADR-0249](0249-western-void-of-course-moiety.md) 的
+  `LillySeparating` 与 `LillyMoiety` 提供；本 ADR 的 `LillyOrb`
+  口径不变。
