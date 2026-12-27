@@ -86,6 +86,22 @@ struct WesternSolarArcLine {
     western::AspectKind kind = western::AspectKind::Conjunction;
 };
 
+/// 主限方向族的汇总行；`value` 形如“40 条 · 直接弧 12.345°–179.999°”。
+struct WesternPrimaryDirectionRow {
+    std::string label;
+    std::string value;
+};
+
+/// 本命盘主限方向族的语义汇总。
+///
+/// `rows` 按固定顺序给出角度、星对、黄道平行、宫头、联合、世界、
+/// 赫尔墨斯点、辅助点、月虚点（真交点）、恒星与中点十一条方向族的条数
+/// 与直接弧范围；`angle_directions` 另存四角方向逐条文本。
+struct WesternPrimaryDirectionsViewModel {
+    std::vector<WesternPrimaryDirectionRow> rows;
+    std::string angle_directions;
+};
+
 /// 西洋本命盘整页的视图数据，不依赖 libliui。
 struct WesternViewModel {
     WesternViewModel() = delete;
@@ -183,6 +199,8 @@ struct WesternViewModel {
     std::vector<WesternSolarArcLine> solar_arc_lines;
     /// 太阳弧（度，[0,360)）；进入其他盘种为零。
     double solar_arc_deg = 0.0;
+    /// 主限方向族语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternPrimaryDirectionsViewModel> primary_directions;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -205,6 +223,26 @@ struct WesternTargetMoment {
 [[nodiscard]] std::expected<WesternViewModel, std::string>
 make_western_view_model(const EphemerisProvider& provider,
                         const western::ChartRequest& request);
+
+/// 由已建本命盘与星历 provider 构建主限方向汇总视图模型。
+///
+/// 以默认 `PrimaryDirectionOptions` 依次调用十一个主限方向 API：
+/// `primary_directions`、`primary_directions_between_bodies`、
+/// `primary_directions_zodiacal_parallels`、
+/// `primary_directions_to_house_cusps`、
+/// `primary_directions_rapt_parallels`、
+/// `primary_directions_mundane_parallels`、
+/// `primary_directions_to_hermetic_lots`、
+/// `primary_directions_to_auxiliary_points`、
+/// `primary_directions_to_lunar_points`（应用在此显式选择
+/// `NodeModel::TrueNode`）、`primary_directions_to_fixed_stars` 与
+/// `primary_directions_to_midpoints`；每族汇总条数与直接弧最小值/最大值，
+/// 并另存四角方向 40 条逐条文本。任一方向族失败时返回带其错误上下文的
+/// 错误；不修改 `Chart`、不改变界面视觉或既有视图字段。
+[[nodiscard]] std::expected<WesternPrimaryDirectionsViewModel, std::string>
+make_western_primary_directions_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart);
 
 /// 由本命请求、返照体与可选目标时刻构建太阳/太阴返照盘视图模型。
 ///

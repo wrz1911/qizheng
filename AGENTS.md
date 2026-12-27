@@ -206,6 +206,19 @@ ctest --test-dir build-app --output-on-failure
   `state.tertiary_progression_aspects`；不改变页面、盘种、布局、绘制、
   截图或既有 LAP 对象；`app_test` 覆盖空/显式/逆向目标；见
   [ADR-0311](docs/adr/0311-app-tertiary-progression-view-lap-state.md)；
+- 已实现应用主限方向汇总与 LAP 语义状态：`app/src/western_view_model.hpp`
+  新增 `WesternPrimaryDirectionsViewModel` /
+  `make_western_primary_directions_view_model`，`WesternViewModel` 追加
+  可选 `primary_directions`；视图按默认 `PrimaryDirectionOptions` 调用
+  十一个主限方向 API（四角、星对、黄道平行、宫头、联合、世界、赫尔墨斯
+  点、辅助点、月虚点（应用显式 `NodeModel::TrueNode`）、恒星与中点），
+  每条族汇总条数与直接弧 min/max，并另存四角方向 40 条逐条文本；
+  `main.cpp` 在本命视图初始与每次重建后填充，LAP 新增只读
+  `state.primary_directions` 与 `state.primary_angle_directions`；不改
+  页面、盘种、布局、绘制或截图；app 测试桩 provider 补充圆形地球轨道与
+  原点太阳 `barycentric_state` 供恒星视位置使用，并核对 11 条族、固定
+  条数、黄道平行/恒星条数同领域、四角文本与上升非有限报错；见
+  [ADR-0319](docs/adr/0319-app-primary-direction-summary-lap-state.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -2643,8 +2656,9 @@ ctest --test-dir build-app --output-on-failure
   恒星跳过，需星历目标）与十曜至本命中点
   （`primary_directions_to_midpoints`，66 对 × direct/opposite，方向点
   黄纬 0、固定 1320 条、正逆弧）；不读取宫头（十二宫头 API 除外）、
-  上升/中天、速度、相位与 GMST，不调用星历、不修改 `Chart`；尚未接入
-  盘面或 LAP，不含世界反平行（mundane contra-parallel）、Regiomontanus
+  上升/中天、速度、相位与 GMST，不调用星历、不修改 `Chart`；应用主限
+  方向汇总与只读 LAP 语义状态由 ADR-0319 接入（不改变视觉），主限页面
+  未接入；不含世界反平行（mundane contra-parallel）、Regiomontanus
   极球法或其他半日弧体系、其他方向点（扩展中点/其他阿拉伯点等）；
 - 西洋交点、莉莉丝与近地点虚点领域已有独立 API（ADR-0158、ADR-0220）：
   显式选择真/平交点，返回北/南交点、平/真莉莉丝、平/真近地点的黄经、
@@ -3016,6 +3030,20 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用主限方向汇总与 LAP 语义状态（2026-12-27，已实现）**：
+  缺口第 24 域主限领域 API 已覆盖至 ADR-0318，但应用没有主限语义状态。
+  本轮按“界面视觉细节需人工配合”的约束只做语义接入：
+  `make_western_primary_directions_view_model` 调用十一个主限方向 API，
+  汇总每族条数与直接弧 min/max 并另存四角方向 40 条文本；
+  `WesternViewModel::primary_directions` 在主程序本命视图初始与重建后
+  填充；LAP 新增只读 `state.primary_directions`、
+  `state.primary_angle_directions`；不改页面、盘种或布局。验证：app 测试
+  核对 11 条族、固定条数、黄道平行/恒星条数（桩 provider 增加圆形地球
+  轨道与原点太阳 `barycentric_state`）、四角文本与上升非有限报错；真实
+  LAP 读取得 11 族汇总（如 `角度 40 条 · 直接弧 3.674°–357.062°`、
+  `恒星 600 条`、`中点 1320 条`）与四角文本；三套构建零告警、CTest
+  19/19、20/20、20/20、LAP 通过、文档链接无缺失。见
+  [ADR-0319](docs/adr/0319-app-primary-direction-summary-lap-state.md)。
 - **西洋主限十曜至本命中点（2026-12-27，已实现）**：
   缺口第 24 域仍记“其他方向点（中点等）未做”。独立中点表已由
   ADR-0160 提供 66 对中点及 direct/opposite 两极点，本轮把它们作为主限

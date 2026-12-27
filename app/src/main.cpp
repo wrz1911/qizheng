@@ -1975,6 +1975,32 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               "三限推运相位",
               store(tertiary_progression_aspects(
                   views.western_tertiary)));
+    const auto primary_directions_summary =
+        [](const qizheng::app::WesternViewModel* view) {
+            std::string text;
+            if (view == nullptr || !view->primary_directions) {
+                return text;
+            }
+            for (const auto& row :
+                 view->primary_directions->rows) {
+                if (!text.empty()) {
+                    text += " · ";
+                }
+                text += row.label;
+                text += " ";
+                text += row.value;
+            }
+            return text;
+        };
+    add_state("state.primary_directions", "主限方向汇总",
+              store(primary_directions_summary(
+                  views.western)));
+    add_state("state.primary_angle_directions", "主限四角方向",
+              store(views.western != nullptr &&
+                            views.western->primary_directions
+                        ? views.western->primary_directions
+                              ->angle_directions
+                        : std::string{}));
     const auto composite_info =
         [](const qizheng::app::WesternViewModel* view) {
             std::string text;
@@ -3055,6 +3081,17 @@ int main(int argc, char** argv) {
                      western_result.error().c_str());
     } else {
         western_result->footer = footer_prefix + western_result->footer;
+        const auto primary_directions =
+            qizheng::app::
+                make_western_primary_directions_view_model(
+                    *ephemeris, western_result->chart);
+        if (!primary_directions) {
+            std::fprintf(stderr, "主限方向汇总失败: %s\n",
+                         primary_directions.error().c_str());
+        } else {
+            western_result->primary_directions =
+                std::move(*primary_directions);
+        }
         western_view = std::move(*western_result);
     }
     const auto build_return_view =
@@ -3378,6 +3415,18 @@ int main(int argc, char** argv) {
         if (next_western_result) {
             next_western_result->footer =
                 next_footer_prefix + next_western_result->footer;
+            const auto primary_directions =
+                qizheng::app::
+                    make_western_primary_directions_view_model(
+                        *ephemeris,
+                        next_western_result->chart);
+            if (!primary_directions) {
+                std::fprintf(stderr, "主限方向汇总失败: %s\n",
+                             primary_directions.error().c_str());
+            } else {
+                next_western_result->primary_directions =
+                    std::move(*primary_directions);
+            }
             next_western_view = std::move(*next_western_result);
         } else {
             std::fprintf(stderr, "西洋排盘失败: %s\n",

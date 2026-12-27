@@ -22,6 +22,7 @@
 #include "qizheng/star_pattern.hpp"
 #include "qizheng/time.hpp"
 #include "qizheng/western.hpp"
+#include "qizheng/western_stars.hpp"
 #include "chart_input.hpp"
 #include "interaction.hpp"
 #include "page.hpp"
@@ -66,8 +67,27 @@ public:
         : moon_shift_(moon_shift) {}
 
     std::expected<qizheng::StateVector, std::string>
-    barycentric_state(qizheng::Body, double) const override {
-        return std::unexpected("stub barycentric state is not used");
+    barycentric_state(qizheng::Body body,
+                      double jd_tdb) const override {
+        constexpr double kTwoPi = 6.283185307179586;
+        constexpr double kAuKm = 149597870.7;
+        constexpr double kOrbitDays = 365.25636;
+        if (body == qizheng::Body::Sun) {
+            return qizheng::StateVector{qizheng::Vec3{},
+                                        qizheng::Vec3{}};
+        }
+        if (body != qizheng::Body::Earth) {
+            return std::unexpected(
+                "stub barycentric body is not used");
+        }
+        const double angle =
+            kTwoPi * (jd_tdb - kJd) / kOrbitDays;
+        const double omega = kTwoPi / kOrbitDays;
+        return qizheng::StateVector{
+            qizheng::Vec3{kAuKm * std::cos(angle),
+                          kAuKm * std::sin(angle), 0.0},
+            qizheng::Vec3{-kAuKm * omega * std::sin(angle),
+                          kAuKm * omega * std::cos(angle), 0.0}};
     }
 
     std::expected<qizheng::EclipticPosition, std::string>
@@ -1021,6 +1041,111 @@ int main() {
         !contains(western_view->footer, "TT ")) {
         std::puts("western view summary mismatch");
         ++failures;
+    }
+    {
+        const auto primary =
+            qizheng::app::
+                make_western_primary_directions_view_model(
+                    provider, western_view->chart);
+        if (!primary || primary->rows.size() != 11) {
+            std::fprintf(stderr, "primary directions view: %s\n",
+                         !primary
+                             ? primary.error().c_str()
+                             : "row count mismatch");
+            ++failures;
+        } else {
+            constexpr std::array<std::string_view, 11>
+                kLabels = {
+                    "角度", "星对", "黄道平行", "宫头",
+                    "联合", "世界", "赫尔墨斯点", "辅助点",
+                    "月虚点（真交点）", "恒星", "中点",
+                };
+            for (std::size_t index = 0;
+                 index < kLabels.size(); ++index) {
+                if (primary->rows[index].label !=
+                    kLabels[index]) {
+                    std::fprintf(stderr,
+                                 "primary directions label "
+                                 "%zu mismatch\n",
+                                 index);
+                    ++failures;
+                }
+            }
+            const auto check_count =
+                [&](std::size_t index, std::size_t count,
+                    const char* label) {
+                    const std::string prefix =
+                        std::to_string(count) + " 条";
+                    if (!contains(primary->rows[index].value,
+                                  prefix) ||
+                        !contains(primary->rows[index].value,
+                                  "直接弧 ")) {
+                        std::fprintf(
+                            stderr,
+                            "primary directions %s count/range "
+                            "mismatch: %s\n",
+                            label,
+                            primary->rows[index].value.c_str());
+                        ++failures;
+                    }
+                };
+            check_count(0, 40, "angles");
+            check_count(1, 90, "between bodies");
+            check_count(3, 120, "cusps");
+            check_count(4, 90, "rapt");
+            check_count(5, 90, "mundane");
+            check_count(6, 70, "lots");
+            check_count(7, 40, "auxiliary");
+            check_count(8, 60, "lunar points");
+            check_count(10, 1320, "midpoints");
+            const auto parallels =
+                qizheng::western::
+                    primary_directions_zodiacal_parallels(
+                        western_view->chart);
+            if (!parallels) {
+                std::fprintf(stderr,
+                             "primary directions parallel: "
+                             "%s\n",
+                             parallels.error().c_str());
+                ++failures;
+            } else {
+                check_count(2, parallels->directions.size(),
+                            "zodiacal parallels");
+            }
+            const auto stars =
+                qizheng::western::
+                    primary_directions_to_fixed_stars(
+                        provider, western_view->chart);
+            if (!stars) {
+                std::fprintf(stderr,
+                             "primary directions stars: %s\n",
+                             stars.error().c_str());
+                ++failures;
+            } else {
+                check_count(9, stars->directions.size(),
+                            "fixed stars");
+            }
+            const auto arrow_count =
+                std::count(primary->angle_directions.begin(),
+                           primary->angle_directions.end(),
+                           static_cast<char>('\xe2'));
+            if (!contains(primary->angle_directions,
+                          "日→中天 直接 ") ||
+                arrow_count != 40) {
+                std::puts("primary directions angle text "
+                          "mismatch");
+                ++failures;
+            }
+            auto bad_chart = western_view->chart;
+            bad_chart.angles.ascendant_deg = std::nan("");
+            if (qizheng::app::
+                    make_western_primary_directions_view_model(
+                        provider, bad_chart)) {
+                std::puts("primary directions accepted "
+                          "non-finite ascendant");
+                ++failures;
+            }
+        }
     }
     {
         const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};

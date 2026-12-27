@@ -12,6 +12,7 @@
 #include <utility>
 
 #include "time_input.hpp"
+#include "qizheng/western_stars.hpp"
 
 namespace qizheng::app {
 namespace {
@@ -1235,6 +1236,165 @@ make_western_comparison_view_model(
              view.second.midheaven + " · " +
              view.second.house_system},
     };
+    return view;
+}
+
+std::expected<WesternPrimaryDirectionsViewModel, std::string>
+make_western_primary_directions_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart) {
+    WesternPrimaryDirectionsViewModel view;
+    const western::PrimaryDirectionOptions options{};
+    const auto row_value = [](const auto& set) {
+        std::string value =
+            std::to_string(set.directions.size()) + " 条";
+        if (!set.directions.empty()) {
+            double minimum =
+                set.directions.front().direct_arc_deg;
+            double maximum = minimum;
+            for (const auto& entry : set.directions) {
+                minimum = std::min(
+                    minimum, entry.direct_arc_deg);
+                maximum = std::max(
+                    maximum, entry.direct_arc_deg);
+            }
+            value += " · 直接弧 " + fixed(minimum, 3) +
+                     "°–" + fixed(maximum, 3) + "°";
+        }
+        return value;
+    };
+    const auto angles =
+        western::primary_directions(chart, options);
+    if (!angles) {
+        return std::unexpected(
+            "primary directions: " + angles.error());
+    }
+    view.rows.push_back(
+        WesternPrimaryDirectionRow{"角度", row_value(*angles)});
+    for (const auto& direction : angles->directions) {
+        const auto found = std::find(
+            western::kBodyOrder.begin(),
+            western::kBodyOrder.end(), direction.body);
+        if (found == western::kBodyOrder.end()) {
+            return std::unexpected(
+                "primary directions: unknown body");
+        }
+        const std::size_t index =
+            static_cast<std::size_t>(
+                found - western::kBodyOrder.begin());
+        if (!view.angle_directions.empty()) {
+            view.angle_directions += " · ";
+        }
+        view.angle_directions +=
+            std::string{kBodyShortNames[index]} + "→" +
+            std::string{western::primary_direction_target_name(
+                direction.target)} +
+            " 直接 " + fixed(direction.direct_arc_deg, 3) +
+            "° 逆向 " +
+            fixed(direction.converse_arc_deg, 3) + "°";
+    }
+    const auto between =
+        western::primary_directions_between_bodies(
+            chart, options);
+    if (!between) {
+        return std::unexpected(
+            "primary directions between bodies: " +
+            between.error());
+    }
+    view.rows.push_back(
+        WesternPrimaryDirectionRow{"星对", row_value(*between)});
+    const auto parallels =
+        western::primary_directions_zodiacal_parallels(
+            chart, options);
+    if (!parallels) {
+        return std::unexpected(
+            "primary directions zodiacal parallels: " +
+            parallels.error());
+    }
+    view.rows.push_back(
+        WesternPrimaryDirectionRow{"黄道平行", row_value(*parallels)});
+    const auto cusps =
+        western::primary_directions_to_house_cusps(
+            chart, options);
+    if (!cusps) {
+        return std::unexpected(
+            "primary directions to house cusps: " +
+            cusps.error());
+    }
+    view.rows.push_back(
+        WesternPrimaryDirectionRow{"宫头", row_value(*cusps)});
+    const auto rapt =
+        western::primary_directions_rapt_parallels(
+            chart, options);
+    if (!rapt) {
+        return std::unexpected(
+            "primary directions rapt parallels: " +
+            rapt.error());
+    }
+    view.rows.push_back(
+        WesternPrimaryDirectionRow{"联合", row_value(*rapt)});
+    const auto mundane =
+        western::primary_directions_mundane_parallels(
+            chart, options);
+    if (!mundane) {
+        return std::unexpected(
+            "primary directions mundane parallels: " +
+            mundane.error());
+    }
+    view.rows.push_back(
+        WesternPrimaryDirectionRow{"世界", row_value(*mundane)});
+    const auto lots =
+        western::primary_directions_to_hermetic_lots(
+            chart, options);
+    if (!lots) {
+        return std::unexpected(
+            "primary directions to hermetic lots: " +
+            lots.error());
+    }
+    view.rows.push_back(
+        WesternPrimaryDirectionRow{"赫尔墨斯点", row_value(*lots)});
+    const auto auxiliary =
+        western::primary_directions_to_auxiliary_points(
+            chart, options);
+    if (!auxiliary) {
+        return std::unexpected(
+            "primary directions to auxiliary points: " +
+            auxiliary.error());
+    }
+    view.rows.push_back(
+        WesternPrimaryDirectionRow{"辅助点", row_value(*auxiliary)});
+    const auto lunar =
+        western::primary_directions_to_lunar_points(
+            provider, chart, western::NodeModel::TrueNode,
+            options);
+    if (!lunar) {
+        return std::unexpected(
+            "primary directions to lunar points: " +
+            lunar.error());
+    }
+    view.rows.push_back(
+        WesternPrimaryDirectionRow{"月虚点（真交点）",
+                                   row_value(*lunar)});
+    const auto stars =
+        western::primary_directions_to_fixed_stars(
+            provider, chart, options);
+    if (!stars) {
+        return std::unexpected(
+            "primary directions to fixed stars: " +
+            stars.error());
+    }
+    view.rows.push_back(
+        WesternPrimaryDirectionRow{"恒星", row_value(*stars)});
+    const auto midpoints =
+        western::primary_directions_to_midpoints(
+            chart, options);
+    if (!midpoints) {
+        return std::unexpected(
+            "primary directions to midpoints: " +
+            midpoints.error());
+    }
+    view.rows.push_back(
+        WesternPrimaryDirectionRow{"中点", row_value(*midpoints)});
     return view;
 }
 
