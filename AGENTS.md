@@ -1354,10 +1354,19 @@ ctest --test-dir build-app --output-on-failure
   口径下每年十三等分月、每月十三等分日，第十三月/日重复年/月主星座，
   整宫序号回到 1；默认仍为十二等分，旧结果不变；只使用固定回归年、
   整宫计数与七古典守护星；不调用星历，不修改 `Chart`、相位、盘种、界面
-  或 LAP；不包含时度、一日一宫等其他历史日度法、太阳返照年界/月界
+  或 LAP；不包含时度（后由 ADR-0302 追加）、一日一宫等其他历史日度法、
+  太阳返照年界/月界
   （后续由 ADR-0209 提供）、
   固定 28 天月或其他月制；桩与真实 DE440s 测试；见
   [ADR-0205](docs/adr/0205-western-profections-thirteen-divisions.md)；
+- 已实现西洋小限时度：`ProfectionResult` 追加 `hour_index`、`hour`，
+  `profection_at` 在日度后按同一 `division` 再等分 12 或 13 个时度
+  （时度长度 `year_days / 1728` 或 `year_days / 2197`）；时度星座从
+  日度星座起每份进一宫，十三等分第十三个时度重复当日星座，返回星座/
+  传统守护星/整宫宫序/起止 TDB；默认与既有年/月/日结果不变；不调用
+  星历、不修改 `Chart`、既有 API、盘种、界面或 LAP；桩测试覆盖
+  十二/十三等分时度序号、边界与逆行；见
+  [ADR-0302](docs/adr/0302-western-hourly-profections.md)；
 - 已实现西洋太阳返照年/月小限：新增 `SolarProfectionOptions`、
   `SolarProfectionResult` 与 `solar_profection_at`（核心库，使用
   provider 太阳视黄经与既有 `find_return`）；年 0 为出生至第一次太阳
@@ -1365,7 +1374,8 @@ ctest --test-dir build-app --output-on-failure
   太阳相对本命太阳推进 30°m 的起点，月 11 止于下一年；复用整宫起点、
   顺/逆方向与七古典守护星；只读本命 TDB、本命太阳黄经、可选上升点与
   provider 太阳视黄经，不修改 `Chart`、既有固定回归年小限、盘种、界面
-  或 LAP；不包含日度、时度、固定 28 天月、夜间月亮月份、其他年/月制、
+  或 LAP；不包含日度、时度（另见 `profection_at`）、固定 28 天月、
+  夜间月亮月份、其他年/月制、
   页面；真实 DE440s 测试覆盖出生、返照、跨月、跨年、逆行/自定义起点与
   错误路径；见
   [ADR-0209](docs/adr/0209-western-solar-profections.md)；
@@ -2467,10 +2477,11 @@ ctest --test-dir build-app --output-on-failure
   `max_level = 3` 的第三层细分（Equal 七等分 / AB 九位比例）；尚未接入
   应用盘面或 LAP，仍无第四层细分；
 - 西洋小限已有独立领域 API（ADR-0162、ADR-0168、ADR-0205、ADR-0209、
-  ADR-0278、ADR-0282）：年度/月度/每月份十二或十三等分日度、可选起点、
-  顺/逆方向，以及独立的太阳返照年/太阳 30° 月、固定月长（28 天）连续
-  月与固定日长（一日一宫）连续日入口；尚未接入应用盘面或 LAP，时度等
-  其他历史日度法与其他年/月制未实现；中世纪连续度数小限另见 ADR-0198，
+  ADR-0278、ADR-0282、ADR-0302）：年度/月度/每月份十二或十三等分日度、
+  每等分日再等分的十二/十三等分时度、可选起点、顺/逆方向，以及独立的
+  太阳返照年/太阳 30° 月、固定月长（28 天）连续
+  月与固定日长（一日一宫）连续日入口；尚未接入应用盘面或 LAP，其他
+  历史日度法与其他年/月制未实现；中世纪连续度数小限另见 ADR-0198，
   精确推进相位搜索由 ADR-0238 提供，整盘旋转点列表由 ADR-0239 提供，
   上升/中天精确相位搜索由 ADR-0240 提供，福点/精神点精确相位搜索由
   ADR-0243 提供，七赫尔墨斯点精确相位搜索由 ADR-0244 提供；其他起点
@@ -2764,6 +2775,18 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋小限时度（2026-12-27，已实现）**：
+  缺口第 12 域仍记“时度等其他历史日度法未实现”。公开整理
+  [Hellenistic timing techniques](https://raw.githubusercontent.com/zodiacs-org/engine/main/docs/timing-hellenistic.md)
+  把“daily or hourly profections”列为未实现；本轮沿用本仓库既有的固定
+  回归年、整宫、等分口径，把年度→月度→日度→时度做成四层等分：每个
+  日度按 `division` 再等分 12 或 13 个时度（长度 `year_days/1728` 与
+  `year_days/2197`），每份从日度星座起进一宫、第十三个时度重复当日
+  星座。实现为 `ProfectionResult` 追加 `hour_index`/`hour`，
+  `profection_at` 回填；不改 `Chart`、星历、盘种、界面或 LAP。
+  验证：桩盘十二/十三等分时度序号、边界、逆行与既有年/月/日断言；
+  三套构建零告警、CTest 19/19、20/20、20/20、LAP 通过、文档链接无
+  缺失。见 [ADR-0302](docs/adr/0302-western-hourly-profections.md)。
 - **七政现代 360° 宿度（2026-12-27，已实现）**：
   缺口第 3 节仍记第三方“现代 360° 宽度表 + 角宿一岁差锚点”，并建议
   自建。本轮以公开星表（GoodStar/何柏良 28+2 距星，CC BY 4.0）与既有

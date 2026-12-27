@@ -1758,7 +1758,7 @@ struct ProfectionPeriod {
     double end_jd_tdb = 0.0;
 };
 
-/// 某目标时刻的年度、月度与日度小限。
+/// 某目标时刻的年度、月度、日度与时度小限。
 struct ProfectionResult {
     double natal_jd_tdb = 0.0;
     double target_jd_tdb = 0.0;
@@ -1777,12 +1777,16 @@ struct ProfectionResult {
     std::uint8_t day_index = 0;
     /// 月内日度小限；十二等分口径为十二份，十三等分口径为十三份。
     ProfectionPeriod day{};
-    /// 本次结果采用的月/日等分口径。
+    /// 日内时度小限的序号；十二等分为 0..11，十三等分为 0..12。
+    std::uint8_t hour_index = 0;
+    /// 日内时度小限；十二等分口径为十二份，十三等分口径为十三份。
+    ProfectionPeriod hour{};
+    /// 本次结果采用的月/日/时等分口径。
     ProfectionDivision division =
         ProfectionDivision::TwelveEqual;
 };
 
-/// 求目标 TDB 时刻的年度、月度与日度小限。
+/// 求目标 TDB 时刻的年度、月度、日度与时度小限。
 ///
 /// 年龄以 `chart.request.jd_tdb` 为起点，按
 /// `age_years = (target_jd_tdb - natal_jd_tdb) / year_days` 计算；完成年数
@@ -1796,18 +1800,21 @@ struct ProfectionResult {
 /// 一宫，十三等分口径的第十三个月重复当年小限星座。每个月再等分为
 /// 12 或 13 个日度小限，`day_index` 相应为 0..11 或 0..12，每份长度为
 /// `year_days / (月数 × 日数)`；日度从该月小限星座起再每份前进一宫，
-/// 十三等分口径的第十三个日度段重复当月小限星座。`direction` 为
+/// 十三等分口径的第十三个日度段重复当月小限星座。每个日度再等分为
+/// 12 或 13 个时度小限，`hour_index` 相应为 0..11 或 0..12，每份长度为
+/// `year_days / (月数 × 日数 × 时数)`；时度从该日度小限星座起再每份前进
+/// 一宫，十三等分口径的第十三个时度段重复当日小限星座。`direction` 为
 /// `Direct` 时按星座顺行计数，`Converse` 时按逆行计数；`house` 始终是
-/// 从起点沿所选方向数的 1..12。年主／月主／日主是所得星座的传统守护星：
-/// 白羊/天蝎火星，金牛/天秤金星，双子/处女水星，巨蟹月亮，狮子太阳，
-/// 射手/双鱼木星，摩羯/水瓶土星。
+/// 从起点沿所选方向数的 1..12。年主／月主／日主／时主是所得星座的传统
+/// 守护星：白羊/天蝎火星，金牛/天秤金星，双子/处女水星，巨蟹月亮，
+/// 狮子太阳，射手/双鱼木星，摩羯/水瓶土星。
 ///
 /// 只读取本命 TDB 与起点黄经（默认本命上升点）；不调用星历、不修改
 /// `Chart`。选项非法、时间非有限、目标早于本命、起点非法、年龄过大
-/// 或缺少有限上升点时返回错误。月度与日度均采用固定年长的等分模型，
+/// 或缺少有限上升点时返回错误。月度、日度与时度均采用固定年长的等分模型，
 /// 不使用太阳返照时刻、固定 28 天月或太阳逐宫月份；十三等分口径是本仓库
 /// 对公开十三等分传统的固定年长等分实现，不等同于固定 28 天月或太阳
-/// 返照月界。时度、其他历史日度法（如一日一宫）、太阳返照年界与中世纪
+/// 返照月界。其他历史日度法（如一日一宫）、太阳返照年界与中世纪
 /// 小限不在本函数范围；连续度数小限由 `medieval_profection_at` 提供。
 [[nodiscard]] std::expected<ProfectionResult, std::string>
 profection_at(const Chart& chart, double target_jd_tdb,
@@ -1850,8 +1857,8 @@ struct FixedDayProfectionResult {
 /// 本函数不使用年度小限年界，也不等同于 `profection_at` 的年等分日或
 /// 月内日度；只读取本命 TDB 与起点黄经（默认本命上升点），不调用星历、
 /// 不修改 `Chart`。选项非法、时间非有限、目标早于本命、起点非法、缺少
-/// 有限上升点或步数过大时返回错误。不包含时度小限、其他年/月制、页面
-/// 或 LAP。
+/// 有限上升点或步数过大时返回错误。不包含时度小限（另见
+/// `profection_at`）、其他年/月制、页面或 LAP。
 [[nodiscard]] std::expected<FixedDayProfectionResult, std::string>
 fixed_day_profection_at(const Chart& chart, double target_jd_tdb,
                         const FixedDayProfectionOptions& options = {});
@@ -1893,7 +1900,8 @@ struct FixedMonthProfectionResult {
 /// 本函数不使用年度小限年界，也不等同于 `profection_at` 的年等分月或
 /// 太阳返照月；只读取本命 TDB 与起点黄经（默认本命上升点），不调用
 /// 星历、不修改 `Chart`。选项非法、时间非有限、目标早于本命、起点非法、
-/// 缺少有限上升点或月数过大时返回错误。不包含时度小限、固定日长日度法
+/// 缺少有限上升点或月数过大时返回错误。不包含时度小限（另见
+/// `profection_at`）、固定日长日度法
 ///（另由 `fixed_day_profection_at` 提供）、固定 28 天以外的其他月制、
 /// 页面或 LAP。
 [[nodiscard]] std::expected<FixedMonthProfectionResult, std::string>

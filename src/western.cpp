@@ -4783,6 +4783,42 @@ std::expected<ProfectionResult, std::string> profection_at(
             : month_start +
                   static_cast<double>(day_index + 1) *
                       day_length;
+    const double hour_length =
+        day_length / static_cast<double>(divisions);
+    std::uint8_t hour_index = 0;
+    if (target_jd_tdb > day_start) {
+        const double hour_position = std::floor(
+            (target_jd_tdb - day_start) / hour_length);
+        if (hour_position > 0.0) {
+            hour_index = static_cast<std::uint8_t>(
+                std::min(
+                    hour_position,
+                    static_cast<double>(divisions - 1)));
+        }
+    }
+    while (hour_index > 0 &&
+           target_jd_tdb <
+               day_start +
+                   static_cast<double>(hour_index) *
+                       hour_length) {
+        --hour_index;
+    }
+    while (hour_index < divisions - 1 &&
+           target_jd_tdb >=
+               day_start +
+                   static_cast<double>(hour_index + 1) *
+                       hour_length) {
+        ++hour_index;
+    }
+    const double hour_start =
+        day_start +
+        static_cast<double>(hour_index) * hour_length;
+    const double hour_end =
+        hour_index == divisions - 1
+            ? day_end
+            : day_start +
+                  static_cast<double>(hour_index + 1) *
+                      hour_length;
 
     const std::size_t origin_index =
         static_cast<std::size_t>(
@@ -4821,6 +4857,12 @@ std::expected<ProfectionResult, std::string> profection_at(
         12;
     const ZodiacSign day_sign =
         profected_sign(day_steps);
+    const std::size_t hour_steps =
+        (day_steps +
+         static_cast<std::size_t>(hour_index)) %
+        12;
+    const ZodiacSign hour_sign =
+        profected_sign(hour_steps);
 
     ProfectionResult result;
     result.natal_jd_tdb = natal;
@@ -4853,6 +4895,14 @@ std::expected<ProfectionResult, std::string> profection_at(
         static_cast<std::uint8_t>(day_steps + 1),
         day_start,
         day_end,
+    };
+    result.hour_index = hour_index;
+    result.hour = ProfectionPeriod{
+        hour_sign,
+        ruler_for_sign(hour_sign),
+        static_cast<std::uint8_t>(hour_steps + 1),
+        hour_start,
+        hour_end,
     };
     result.division = options.division;
     return result;

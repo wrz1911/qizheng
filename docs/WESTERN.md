@@ -1060,7 +1060,7 @@ options)` 把六个月球虚点加入十曜，做 16 点（十曜 + 六虚点，
 ### 小限（Profections）
 
 `western::profection_at(chart, target_jd_tdb, options)` 求目标时刻的
-年度、月度与日度小限；它与七政四余的“小限”是两套独立体系，不能混算：
+年度、月度、日度与时度小限；它与七政四余的“小限”是两套独立体系，不能混算：
 
 - 以 `chart.request.jd_tdb` 为本命时刻，按
   `age_years = (target - natal) / year_days` 求年龄；年龄 0 为出生至
@@ -1085,13 +1085,20 @@ options)` 把六个月球虚点加入十曜，做 16 点（十曜 + 六虚点，
   长度为 `year_days / 169`，第十三个日度段重复月主星座；重复段的
   `house` 仍按整宫序数回到 1，月界处日度同样归零；`ProfectionResult`
   的 `division` 记录本次采用的口径；
+- 时度（第四层等分）：每个日度再按 `division` 等分为 12 或 13 个时度
+  小限，`hour_index` 为 0..11 或 0..12，每份长度为
+  `year_days / (月数 × 日数 × 时数)`（十二等分 `year_days / 1728`、
+  十三等分 `year_days / 2197`）；时度从该日度小限星座起每份前进一个
+  星座，十三等分口径的第十三个时度段重复当日小限星座；`hour` 给出
+  星座、传统守护星、整宫宫序与起止 TDB，`hour.house` 与日度同按整宫
+  序数；`ProfectionResult::division` 同时记录本次月/日/时口径；
 - 传统守护星：白羊/天蝎火星、金牛/天秤金星、双子/处女水星、巨蟹月亮、
   狮子太阳、射手/双鱼木星、摩羯/水瓶土星；`profection_ruler_name`
   返回“太阳”“月亮”“水星”“金星”“火星”“木星”“土星”，未知为空；
 - 目标早于本命、非有限时间/选项、非法方向、非有限起点、年龄达到
   `2^53` 年或缺少有限上升点时返回错误；不调用星历、不修改 `Chart`，
   不写入相位、宫位表、
-  盘种、LAP 或界面；本函数不包含时度、一日一宫等其他历史日度法、太阳返照
+  盘种、LAP 或界面；本函数不包含一日一宫等其他历史日度法、太阳返照
   年界/月界（另由下方 `solar_profection_at` 提供）、其他月度口径或
   外行星守护；固定月长（28 天）月另由下方 `fixed_month_profection_at`
   提供（本仓库连续固定月长口径，见 ADR-0278）；十三等分口径是本仓库
@@ -1099,7 +1106,8 @@ options)` 把六个月球虚点加入十曜，做 16 点（十曜 + 六虚点，
   连续度数小限由下方 `medieval_profection_at` 提供。见
   [ADR-0162](adr/0162-western-profections.md) 与
   [ADR-0168](adr/0168-western-profections-daily.md)，十三等分变体见
-  [ADR-0205](adr/0205-western-profections-thirteen-divisions.md)。
+  [ADR-0205](adr/0205-western-profections-thirteen-divisions.md)，时度见
+  [ADR-0302](adr/0302-western-hourly-profections.md)。
 
 #### 固定月长（28 天）小限（fixed month profections）
 
@@ -1116,7 +1124,8 @@ options)` 把六个月球虚点加入十曜，做 16 点（十曜 + 六虚点，
   （同 `profection_at`）；
 - 不使用年度小限年界；不调用星历、不修改 `Chart`；错误前缀
   `fixed month profection`；
-- 不包含时度、一日一宫（另由 `fixed_day_profection_at` 提供）、其他
+- 不包含时度（等分时度另见 `profection_at`）、一日一宫（另由
+  `fixed_day_profection_at` 提供）、其他
   月制、年界绑定变体、页面或 LAP；本口径为连续固定月长，不等同于把
   固定月与年界绑定的历史变体。见
   [ADR-0278](adr/0278-western-fixed-month-profections.md)。
@@ -1136,7 +1145,8 @@ options)` 把六个月球虚点加入十曜，做 16 点（十曜 + 六虚点，
   （同 `profection_at`）；
 - 不使用年度小限年界；不调用星历、不修改 `Chart`；错误前缀
   `fixed day profection`；
-- 不包含时度、其他历史日度法、其他年/月制、页面或 LAP；本口径为连续
+- 不包含时度（等分时度另见 `profection_at`）、其他历史日度法、其他
+  年/月制、页面或 LAP；本口径为连续
   一日一宫（日长可覆写），不等同于年等分月/月内日度。见
   [ADR-0282](adr/0282-western-fixed-day-profections.md)。
 
@@ -1163,8 +1173,8 @@ options)` 把六个月球虚点加入十曜，做 16 点（十曜 + 六虚点，
   黄经；不读取宫头、黄纬、速度或相位，不修改 `Chart`；目标早于本命、
   非有限时间/太阳黄经/起点、非法方向、缺太阳或上升点、太阳返照查找
   失败、年龄过大或年/月界非法时返回错误；
-- 不包含日度、时度、固定 28 天月、夜间月亮月份、其他年界/月制、
-  中世纪小限、页面或 LAP；见
+- 不包含日度、时度（另见 `profection_at`）、固定 28 天月、夜间月亮
+  月份、其他年界/月制、中世纪小限、页面或 LAP；见
   [ADR-0209](adr/0209-western-solar-profections.md)。
 
 #### 中世纪小限（连续度数小限）
@@ -4310,6 +4320,13 @@ const qizheng::western::Chart marks_a =
     错误；
   - 真实 DE440s 本命盘核对十三等分出生、首日、第十三月、跨年后的月/
     日星座与宫序，以及逆向月。
+- 小限时度（ADR-0302）：
+  - 桩盘 `Asc=100°` 核对十二等分首日 0..11 时度的序号、星座、守护星、
+    宫序与起止 TDB，以及第 5 日第 3 时度的联合序号/星座/宫序和起止；
+    逆行时星座按逆向计数而宫序不变；
+  - 日界处归入下一日第 0 时度，界前 `nextafter` 属上一日末时度；
+  - 十三等分首日 0..12 时度、第十三时度重复当日星座与整宫宫序，
+    日界/界前及 `division` 回显核对；既有年/月/日断言继续通过。
 - 固定月长小限（ADR-0278）：
   - 桩盘 `Asc=100°` 核对出生与第一个 28 天月界前后的 `completed_months`、
     `month_index`、星座、守护星、宫序与起止 TDB；逐月 0..12 验证 12 宫
@@ -5123,10 +5140,11 @@ const qizheng::western::Chart marks_a =
   （Equal 七等分、AB 九位比例）；尚未接入应用盘面或 LAP；仍无第四层
   细分与其他可选变体；
 - 小限已有独立领域 API（ADR-0162、ADR-0168、ADR-0205、ADR-0209、
-  ADR-0278、ADR-0282）：年度/月度/每月份十二或十三等分日度、可选起点、
-  顺/逆计数方向与固定回归年边界，以及独立的太阳返照年/太阳 30° 月入口、
-  固定月长（28 天）连续月入口与固定日长（一日一宫）连续日入口；尚未
-  接入应用盘面或 LAP；时度等其他历史日度法、其他年界/月制尚未实现；
+  ADR-0278、ADR-0282、ADR-0302）：年度/月度/每月份十二或十三等分日度、
+  每等分日再等分的十二/十三等分时度、可选起点、顺/逆计数方向与固定
+  回归年边界，以及独立的太阳返照年/太阳 30° 月入口、固定月长（28 天）
+  连续月入口与固定日长（一日一宫）连续日入口；尚未接入应用盘面或
+  LAP；其他历史日度法、其他年界/月制尚未实现；
   中世纪连续度数小限另由
   ADR-0198 提供，精确推进相位搜索由
   ADR-0238 提供，整盘旋转点列表由 ADR-0239 提供，上升/中天精确相位
@@ -5518,7 +5536,9 @@ const qizheng::western::Chart marks_a =
   [Medieval Forecasting Methods](https://forum.jcremers.com/index.php/topic,399.msg3745.html)
   与 [Monthly and Daily Profections Based on the SR Month Length](https://forum.jcremers.com/index.php/topic,395.msg2805.html)；
   本仓库只按公开规则自行实现，不复制其代码、数据表、字符串表或资源，
-  也不声称覆盖其他历史月度或日度口径。太阳返照年与太阳 30° 月的公开
+  也不声称覆盖其他历史月度或日度口径。时度小限按同一固定回归年等分
+  口径由 ADR-0302 自行实现，不声称与历史时制一致。太阳返照年与太阳
+  30° 月的公开
   口径见 [ADR-0209](adr/0209-western-solar-profections.md) 及其引用的
   [Hellenistic timing techniques](https://github.com/zodiacs-org/engine/blob/main/docs/timing-hellenistic.md)；
   该接口以实际太阳返照与 30° 推进为界，不改变 `profection_at` 的固定

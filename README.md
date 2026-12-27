@@ -112,7 +112,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 法达主/子周期（含显式 AB 比例子周期）领域 API（未接入盘面）、
 > 法达节点主周期细分（经典七等分与 AB 比例法）领域 API（未接入盘面）、
 > 法达第三层细分（L1..L3，Equal 七等分 / AB 九位比例）领域 API（未接入盘面）、
-> 小限年度/月度/日度（十二/十三等分）、太阳返照年/30°月、固定月长（28 天）小限、固定日长（一日一宫）小限与中世纪连续度数小限领域 API（未接入盘面）、
+> 小限年度/月度/日度/时度（十二/十三等分）、太阳返照年/30°月、固定月长（28 天）小限、固定日长（一日一宫）小限与中世纪连续度数小限领域 API（未接入盘面）、
 > 中世纪小限精确相位搜索领域 API（未接入盘面）、
 > 中世纪小限整盘旋转点列表领域 API（未接入盘面）、
 > 中世纪小限上升/中天精确相位搜索领域 API（未接入盘面）、
@@ -243,6 +243,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋法达第三层细分：新增 `FirdariaOptions::max_level`（默认 2，接受 1..3）、`FirdariaSet::max_level`、`FirdariaSubperiod::children` 与 `FirdariaMoment::subsubperiod`；`max_level=1` 只返回主周期、`2` 为既有 L1/L2、`3` 为每个 L2 再生成第三层：`Equal` 从 L2 主星起沿迦勒底顺序七等分，`AbProportional` 从 L2 主星起沿九位主序列按 75 年权重比例九等分；`firdaria_at` 返回命中的 `subsubperiod`；默认结果不变；不改 `Chart`、星历、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0260](docs/adr/0260-western-firdaria-third-level.md)；
 - [x] 西洋小限（Profections）领域：新增 `ProfectionRuler`、`ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、`ProfectionResult`、`profection_at` 与 `profection_ruler_name`；实现年龄 0 起的年度整宫小限、十二等分月度小限、每月份十二等分日度小限、可选起点与顺/逆计数方向；年长默认 365.2422 天且可覆写；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0162](docs/adr/0162-western-profections.md) 与 [ADR-0168](docs/adr/0168-western-profections-daily.md)；
 - [x] 西洋小限十三等分月/日：新增 `ProfectionDivision`（`TwelveEqual`/`ThirteenEqual`），`ProfectionOptions::division` 默认十二等分、`ProfectionResult::division` 记录口径；十三等分下一年十三等分月、每月十三等分日，第十三月/日重复年/月主星座，固定回归年与整宫计数不变；不改既有十二等分、`Chart`、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0205](docs/adr/0205-western-profections-thirteen-divisions.md)；
+- [x] 西洋小限时度：扩展 `ProfectionResult`（新增 `hour_index`、`hour`）与 `profection_at`，每个日度按 `division` 再等分 12 或 13 个时度（时度长度分别为 `year_days / 1728` 与 `year_days / 2197`），时度星座从日度星座起每份进一宫、第十三个时度重复当日星座，返回星座/守护星/整宫宫序/起止 TDB；默认与既有年/月/日结果不变；不修改 `Chart`、星历、盘种、界面、LAP 或截图；见 [ADR-0302](docs/adr/0302-western-hourly-profections.md)；
 - [x] 西洋固定月长（28 天）小限：新增 `FixedMonthProfectionOptions`、`FixedMonthProfectionResult` 与 `fixed_month_profection_at(chart, target_jd_tdb, options)`；自本命起每 `days_per_month`（默认 28）天一月，月主星座从起点星座（默认本命上升）按顺/逆整宫每过一月推进一宫，月主取传统守护星；`completed_months`/`month_index`/`house` 与起止 TDB 明确；不使用年度小限年界，不改既有 `profection_at`；不调用星历、不修改 `Chart`、既有小限 API、应用界面、LAP 或截图；桩盘测试；见 [ADR-0278](docs/adr/0278-western-fixed-month-profections.md)；
 - [x] 西洋固定日长（一日一宫）小限：新增 `FixedDayProfectionOptions`、`FixedDayProfectionResult` 与 `fixed_day_profection_at(chart, target_jd_tdb, options)`；自本命起每 `days_per_house`（默认 1）天推进一宫（一日一宫），日主星座从起点星座（默认本命上升）按顺/逆整宫每步推进一宫，日主取传统守护星；`completed_days`/`day_index`/`house` 与起止 TDB 明确；不使用年度小限年界，不改既有 `profection_at`；不调用星历、不修改 `Chart`、既有小限 API、应用界面、LAP 或截图；桩盘测试；见 [ADR-0282](docs/adr/0282-western-fixed-day-profections.md)；
 - [x] 西洋太阳返照年/月小限：新增 `SolarProfectionOptions`、`SolarProfectionResult` 与 `solar_profection_at`；以 provider 太阳视黄经和 `find_return` 求太阳返照年界，以太阳相对本命推进 30° 求月界；支持可选起点与顺/逆方向；不修改 `Chart`、既有固定回归年小限、应用界面、LAP 或截图；真实 DE440s 测试；见 [ADR-0209](docs/adr/0209-western-solar-profections.md)；
@@ -674,8 +675,8 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   同时返回 `subsubperiod`；不写入 `Chart`，见
   [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::profection_at(chart, target_jd_tdb, options)`：
-  求目标时刻的年度、月度与日度小限，返回星座、守护星、宫序与起止 TDB；
-  `ProfectionOptions::division` 可选默认十二等分或十三等分月/日；
+  求目标时刻的年度、月度、日度与时度小限，返回星座、守护星、宫序与起止
+  TDB；`ProfectionOptions::division` 可选默认十二等分或十三等分月/日/时；
   不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::fixed_month_profection_at(chart, target_jd_tdb, options)`：
   求固定月长（默认 28 天）连续小限的月主星座、守护星、宫序与起止
@@ -1263,6 +1264,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0296](docs/adr/0296-western-decennials-sect-light-affliction.md)：西洋希腊十年宗派光体受克自动改用另一光体
 - [ADR-0300](docs/adr/0300-western-decennials-day-cycle-subdivision.md)：西洋希腊十年 L3/L4 的“重复 129 天周期”细分变体
 - [ADR-0301](docs/adr/0301-qizheng-modern-360-mansion-scheme.md)：七政现代 360° 宿度（标准今距星日期黄经定界）
+- [ADR-0302](docs/adr/0302-western-hourly-profections.md)：西洋小限时度（等分时度）
 - [ADR-0297](docs/adr/0297-western-aspect-patterns-with-lunar-points.md)：西洋相位格局的月球虚点参与
 - [ADR-0171](docs/adr/0171-western-aspect-patterns.md)：西洋相位格局基础
 - [ADR-0172](docs/adr/0172-western-planetary-hours.md)：太阳出没与行星时

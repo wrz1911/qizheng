@@ -35994,6 +35994,236 @@ int main() {
                 "decennials subdivision name mismatch");
             ++failures;
         }
+
+    {
+        using qizheng::western::ProfectionDirection;
+        using qizheng::western::ProfectionDivision;
+        using qizheng::western::ProfectionOptions;
+        using qizheng::western::ProfectionRuler;
+        const qizheng::western::ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        qizheng::western::Chart chart{
+            request,
+            qizheng::EarthOrientation{},
+            qizheng::western::Angles{100.0, 10.0},
+            qizheng::western::HouseCusps{}, {}, {}};
+        constexpr double kYearDays = 365.2422;
+        const double natal = request.jd_tdb;
+        const double month_length = kYearDays / 12.0;
+        const double day_length = month_length / 12.0;
+        const double hour_length = day_length / 12.0;
+        const auto origin =
+            qizheng::western::zodiac_position(100.0);
+        if (!origin) {
+            std::puts("profection hour origin zodiac failed");
+            ++failures;
+        }
+        const std::size_t origin_index =
+            origin ? static_cast<std::size_t>(origin->sign) : 0;
+        const auto expected_sign =
+            [&](std::size_t steps,
+                ProfectionDirection direction) {
+                const std::size_t offset = steps % 12;
+                const std::size_t effective =
+                    direction ==
+                            ProfectionDirection::Direct
+                        ? offset
+                        : (12 - offset) % 12;
+                return static_cast<
+                    qizheng::western::ZodiacSign>(
+                    (origin_index + effective) % 12);
+            };
+        constexpr std::array<ProfectionRuler, 12>
+            kSignRulers = {
+                ProfectionRuler::Mars,
+                ProfectionRuler::Venus,
+                ProfectionRuler::Mercury,
+                ProfectionRuler::Moon,
+                ProfectionRuler::Sun,
+                ProfectionRuler::Mercury,
+                ProfectionRuler::Venus,
+                ProfectionRuler::Mars,
+                ProfectionRuler::Jupiter,
+                ProfectionRuler::Saturn,
+                ProfectionRuler::Saturn,
+                ProfectionRuler::Jupiter,
+            };
+        const auto ruler_of =
+            [&](qizheng::western::ZodiacSign sign) {
+                return kSignRulers[
+                    static_cast<std::size_t>(sign)];
+            };
+
+        for (std::size_t hour = 0; hour < 12; ++hour) {
+            const double target =
+                natal + static_cast<double>(hour) * hour_length;
+            const auto result =
+                qizheng::western::profection_at(chart, target);
+            const auto expected = expected_sign(
+                hour, ProfectionDirection::Direct);
+            if (!result ||
+                result->hour_index !=
+                    static_cast<std::uint8_t>(hour) ||
+                result->hour.sign != expected ||
+                result->hour.ruler != ruler_of(expected) ||
+                result->hour.house !=
+                    static_cast<std::uint8_t>(hour + 1) ||
+                result->day_index != 0 ||
+                !near_abs(result->hour.start_jd_tdb,
+                          target, 1e-9) ||
+                !near_abs(
+                    result->hour.end_jd_tdb,
+                    hour == 11
+                        ? natal + day_length
+                        : natal +
+                              static_cast<double>(hour + 1) *
+                                  hour_length,
+                    1e-9)) {
+                std::fprintf(
+                    stderr,
+                    "profection hour %zu mismatch\n",
+                    hour);
+                ++failures;
+            }
+        }
+
+        const double combined =
+            natal + 5.0 * day_length + 3.0 * hour_length;
+        const auto at_combined =
+            qizheng::western::profection_at(chart, combined);
+        if (!at_combined ||
+            at_combined->day_index != 5 ||
+            at_combined->hour_index != 3 ||
+            at_combined->day.sign !=
+                expected_sign(
+                    5, ProfectionDirection::Direct) ||
+            at_combined->day.house != 6 ||
+            at_combined->hour.sign !=
+                expected_sign(
+                    8, ProfectionDirection::Direct) ||
+            at_combined->hour.house != 9 ||
+            !near_abs(at_combined->hour.start_jd_tdb,
+                      combined, 1e-9) ||
+            !near_abs(
+                at_combined->hour.end_jd_tdb,
+                natal + 5.0 * day_length +
+                    4.0 * hour_length,
+                1e-9) ||
+            at_combined->division !=
+                ProfectionDivision::TwelveEqual) {
+            std::puts(
+                "profection combined day-hour mismatch");
+            ++failures;
+        }
+        ProfectionOptions converse;
+        converse.direction = ProfectionDirection::Converse;
+        const auto at_combined_converse =
+            qizheng::western::profection_at(
+                chart, combined, converse);
+        if (!at_combined_converse ||
+            at_combined_converse->hour.sign !=
+                expected_sign(
+                    8, ProfectionDirection::Converse) ||
+            at_combined_converse->hour.house != 9 ||
+            at_combined_converse->day_index != 5) {
+            std::puts(
+                "profection converse hour mismatch");
+            ++failures;
+        }
+
+        const double day_boundary = natal + day_length;
+        const auto at_day_boundary =
+            qizheng::western::profection_at(
+                chart, day_boundary);
+        if (!at_day_boundary ||
+            at_day_boundary->day_index != 1 ||
+            at_day_boundary->hour_index != 0 ||
+            at_day_boundary->hour.house != 2 ||
+            !near_abs(at_day_boundary->hour.start_jd_tdb,
+                      day_boundary, 1e-9)) {
+            std::puts(
+                "profection hour day boundary mismatch");
+            ++failures;
+        }
+        const auto before_day_boundary =
+            qizheng::western::profection_at(
+                chart,
+                std::nextafter(day_boundary, 0.0));
+        if (!before_day_boundary ||
+            before_day_boundary->day_index != 0 ||
+            before_day_boundary->hour_index != 11 ||
+            before_day_boundary->hour.house != 12) {
+            std::puts(
+                "profection hour before day boundary "
+                "mismatch");
+            ++failures;
+        }
+
+        ProfectionOptions thirteen;
+        thirteen.division =
+            ProfectionDivision::ThirteenEqual;
+        const double day13 = kYearDays / 169.0;
+        const double hour13 = day13 / 13.0;
+        for (std::size_t hour = 0; hour < 13; ++hour) {
+            const double target =
+                natal + static_cast<double>(hour) * hour13;
+            const auto result =
+                qizheng::western::profection_at(
+                    chart, target, thirteen);
+            const auto expected = expected_sign(
+                hour % 12, ProfectionDirection::Direct);
+            if (!result ||
+                result->hour_index !=
+                    static_cast<std::uint8_t>(hour) ||
+                result->hour.sign != expected ||
+                result->hour.ruler != ruler_of(expected) ||
+                result->hour.house !=
+                    static_cast<std::uint8_t>(
+                        hour % 12 + 1) ||
+                result->division !=
+                    ProfectionDivision::ThirteenEqual ||
+                !near_abs(
+                    result->hour.end_jd_tdb,
+                    hour == 12
+                        ? natal + day13
+                        : natal +
+                              static_cast<double>(hour + 1) *
+                                  hour13,
+                    1e-9)) {
+                std::fprintf(
+                    stderr,
+                    "profection thirteen hour %zu mismatch\n",
+                    hour);
+                ++failures;
+            }
+        }
+        const auto at_thirteen_day =
+            qizheng::western::profection_at(
+                chart, natal + day13, thirteen);
+        if (!at_thirteen_day ||
+            at_thirteen_day->day_index != 1 ||
+            at_thirteen_day->hour_index != 0) {
+            std::puts(
+                "profection thirteen day boundary "
+                "mismatch");
+            ++failures;
+        }
+        const auto before_thirteen_day =
+            qizheng::western::profection_at(
+                chart,
+                std::nextafter(natal + day13, 0.0),
+                thirteen);
+        if (!before_thirteen_day ||
+            before_thirteen_day->day_index != 0 ||
+            before_thirteen_day->hour_index != 12) {
+            std::puts(
+                "profection thirteen before day boundary "
+                "mismatch");
+            ++failures;
+        }
+    }
+
     }
 
     if (failures != 0) {
