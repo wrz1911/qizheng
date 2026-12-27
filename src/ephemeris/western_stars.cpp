@@ -98,6 +98,53 @@ chart_point_longitudes(const Chart& chart) {
     return result;
 }
 
+[[nodiscard]] std::expected<std::array<double, kChartPointCount>,
+                            std::string>
+chart_point_latitudes(const Chart& chart) {
+    std::array<double, kChartPointCount> result{};
+    for (std::size_t index = 0;
+         index < kBodyCount; ++index) {
+        const Body body = kBodyOrder[index];
+        const BodyPosition* found = nullptr;
+        for (const auto& position : chart.bodies) {
+            if (position.body == body) {
+                found = &position;
+                break;
+            }
+        }
+        if (found == nullptr) {
+            return std::unexpected(
+                "fixed star latitude anchors require all ten "
+                "body positions");
+        }
+        if (!std::isfinite(
+                found->ecliptic.longitude_deg)) {
+            return std::unexpected(
+                "fixed star latitude anchors require finite "
+                "body longitudes");
+        }
+        const double latitude =
+            found->ecliptic.latitude_deg;
+        if (!std::isfinite(latitude) ||
+            latitude < -90.0 || latitude > 90.0) {
+            return std::unexpected(
+                "fixed star latitude anchors require finite "
+                "ecliptic latitudes in [-90, 90]");
+        }
+        result[index] = latitude;
+    }
+    if (!std::isfinite(chart.angles.ascendant_deg) ||
+        !std::isfinite(
+            chart.angles.midheaven_deg)) {
+        return std::unexpected(
+            "fixed star latitude anchors require finite "
+            "ascendant and midheaven");
+    }
+    result[kBodyCount] = 0.0;
+    result[kBodyCount + 1] = 0.0;
+    return result;
+}
+
 }  // namespace
 
 std::span<const FixedStarDefinition>
@@ -112,6 +159,16 @@ fixed_star_name(FixedStar star) noexcept {
     return index < kFixedStarTable.size()
                ? kFixedStarTable[index].name
                : std::string_view{};
+}
+
+std::string_view
+latitude_aspect_kind_name(LatitudeAspectKind kind) noexcept {
+    static constexpr std::array<std::string_view, 2>
+        kNames = {"平行", "反平行"};
+    const std::size_t index =
+        static_cast<std::size_t>(kind);
+    return index < kNames.size() ? kNames[index]
+                                 : std::string_view{};
 }
 
 std::string_view
@@ -633,6 +690,80 @@ fixed_star_declination_aspects(
     return result;
 }
 
+std::expected<FixedStarLatitudeAspectSet, std::string>
+fixed_star_latitude_aspects(
+    const EphemerisProvider& provider, const Chart& chart,
+    const FixedStarLatitudeAspectOptions& options) {
+    if (!std::isfinite(options.orb_deg) ||
+        options.orb_deg < 0.0) {
+        return std::unexpected(
+            "fixed star latitude aspects: orb must be "
+            "finite and non-negative");
+    }
+    if (!std::isfinite(chart.request.jd_tdb)) {
+        return std::unexpected(
+            "fixed star latitude aspects: natal jd_tdb "
+            "must be finite");
+    }
+    const auto latitudes = chart_point_latitudes(chart);
+    if (!latitudes) {
+        return std::unexpected(
+            "fixed star latitude aspects: " +
+            latitudes.error());
+    }
+    FixedStarLatitudeAspectSet result;
+    result.allowed_orb_deg = options.orb_deg;
+    for (std::size_t star_index = 0;
+         star_index < kFixedStarCount; ++star_index) {
+        const FixedStar star =
+            static_cast<FixedStar>(star_index);
+        const auto position =
+            fixed_star_position(
+                provider, star,
+                chart.request.jd_tdb);
+        if (!position) {
+            return std::unexpected(
+                "fixed star latitude aspects: " +
+                position.error());
+        }
+        for (std::size_t point_index = 0;
+             point_index < kChartPointCount;
+             ++point_index) {
+            const double star_latitude =
+                position->ecliptic_latitude_deg;
+            const double point_latitude =
+                (*latitudes)[point_index];
+            const bool same_hemisphere =
+                star_latitude * point_latitude >= 0.0;
+            const LatitudeAspectKind kind =
+                same_hemisphere
+                    ? LatitudeAspectKind::Parallel
+                    : LatitudeAspectKind::
+                          Contraparallel;
+            const double deviation =
+                same_hemisphere
+                    ? std::abs(
+                          star_latitude -
+                          point_latitude)
+                    : std::abs(
+                          star_latitude +
+                          point_latitude);
+            if (deviation <= options.orb_deg) {
+                result.aspects.push_back(
+                    FixedStarLatitudeAspect{
+                        star,
+                        static_cast<ChartPoint>(point_index),
+                        kind,
+                        star_latitude,
+                        point_latitude,
+                        deviation,
+                    });
+            }
+        }
+    }
+    return result;
+}
+
 std::expected<FixedStarPairAspectSet, std::string>
 fixed_star_pair_aspects(
     const EphemerisProvider& provider, double jd_tdb,
@@ -758,6 +889,80 @@ fixed_star_pair_declination_aspects(
                         kind,
                         first_declination,
                         second_declination,
+                        deviation,
+                    });
+            }
+        }
+    }
+    return result;
+}
+
+std::expected<FixedStarPairLatitudeAspectSet, std::string>
+fixed_star_pair_latitude_aspects(
+    const EphemerisProvider& provider, double jd_tdb,
+    const FixedStarPairLatitudeAspectOptions& options) {
+    if (!std::isfinite(options.orb_deg) ||
+        options.orb_deg < 0.0) {
+        return std::unexpected(
+            "fixed star pair latitude aspects: orb must "
+            "be finite and non-negative");
+    }
+    if (!std::isfinite(jd_tdb)) {
+        return std::unexpected(
+            "fixed star pair latitude aspects: jd_tdb "
+            "must be finite");
+    }
+    std::array<double, kFixedStarCount> latitudes{};
+    for (std::size_t index = 0;
+         index < kFixedStarCount; ++index) {
+        const auto position =
+            fixed_star_position(
+                provider,
+                static_cast<FixedStar>(index),
+                jd_tdb);
+        if (!position) {
+            return std::unexpected(
+                "fixed star pair latitude aspects: " +
+                position.error());
+        }
+        latitudes[index] =
+            position->ecliptic_latitude_deg;
+    }
+    FixedStarPairLatitudeAspectSet result;
+    result.allowed_orb_deg = options.orb_deg;
+    for (std::size_t first = 0;
+         first < kFixedStarCount; ++first) {
+        for (std::size_t second = first + 1;
+             second < kFixedStarCount; ++second) {
+            const double first_latitude =
+                latitudes[first];
+            const double second_latitude =
+                latitudes[second];
+            const bool same_hemisphere =
+                first_latitude *
+                    second_latitude >=
+                0.0;
+            const LatitudeAspectKind kind =
+                same_hemisphere
+                    ? LatitudeAspectKind::Parallel
+                    : LatitudeAspectKind::
+                          Contraparallel;
+            const double deviation =
+                same_hemisphere
+                    ? std::abs(
+                          first_latitude -
+                          second_latitude)
+                    : std::abs(
+                          first_latitude +
+                          second_latitude);
+            if (deviation <= options.orb_deg) {
+                result.aspects.push_back(
+                    FixedStarPairLatitudeAspect{
+                        static_cast<FixedStar>(first),
+                        static_cast<FixedStar>(second),
+                        kind,
+                        first_latitude,
+                        second_latitude,
                         deviation,
                     });
             }

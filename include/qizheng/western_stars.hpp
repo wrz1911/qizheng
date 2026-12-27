@@ -375,6 +375,63 @@ fixed_star_declination_aspects(
     const EphemerisProvider& provider, const Chart& chart,
     const FixedStarDeclinationAspectOptions& options = {});
 
+/// 黄纬平行/反平行类别；语义与赤纬平行/反平行相同。
+enum class LatitudeAspectKind : std::uint8_t {
+    Parallel,
+    Contraparallel,
+};
+
+/// 黄纬类别名称：“平行”“反平行”；未知枚举值为空。
+[[nodiscard]] std::string_view
+latitude_aspect_kind_name(LatitudeAspectKind kind) noexcept;
+
+/// 固定恒星与本命锚点黄纬平行/反平行选项。
+///
+/// `orb_deg` 是相对精确平行/反平行的偏差：平行取
+/// `|β_star − β_point|`，反平行取 `|β_star + β_point|`。默认 1.2°
+/// （1°12′）是本项目入口默认值，可由调用方覆盖；须为非负有限值。
+struct FixedStarLatitudeAspectOptions {
+    double orb_deg = 1.2;
+};
+
+/// 一颗固定恒星与一个本命锚点的黄纬平行/反平行相位。
+///
+/// 只有黄纬同号（含任一为 0）才判平行；严格异号才判反平行，因此
+/// 每一恒星-锚点对最多返回一条。
+struct FixedStarLatitudeAspect {
+    FixedStar star = FixedStar::Sirius;
+    ChartPoint point = ChartPoint::Sun;
+    LatitudeAspectKind kind = LatitudeAspectKind::Parallel;
+    double star_latitude_deg = 0.0;
+    double point_latitude_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 固定恒星与本命锚点黄纬相位结果；`aspects` 按恒星枚举序、再按锚点
+/// 枚举序排列。
+struct FixedStarLatitudeAspectSet {
+    double allowed_orb_deg = 1.2;
+    std::vector<FixedStarLatitudeAspect> aspects;
+};
+
+/// 求固定恒星与十曜、上升、中天的黄纬平行/反平行。
+///
+/// 恒星位置取 `fixed_star_position` 在 `chart.request.jd_tdb` 的日期
+/// 真黄道黄纬；本命锚点为十曜的实际视黄纬，上升与中天按黄纬 0°。
+/// 对每颗恒星与每个锚点按黄纬同号（含任一为 0）判平行、偏差
+/// `|β_star − β_point|`，严格异号判反平行、偏差 `|β_star + β_point|`；
+/// 偏差不超过 `orb_deg` 时返回一条。结果按恒星、锚点枚举序排列。
+/// 只判断黄纬平行/反平行，不判断黄经相位、赤纬、落宫或恒星之间黄纬
+/// 相位；不修改 `Chart`。
+///
+/// 需要 `Chart` 的十曜黄经与黄纬（黄纬须在 [-90, 90]）、上升/中天
+/// 黄经有效；`orb_deg` 须非负有限；本命时刻有限；provider 的恒星位置
+/// 计算成功。需要 `Qizheng::Ephemeris`，仅链接 `Qizheng::Core` 时不可用。
+[[nodiscard]] std::expected<FixedStarLatitudeAspectSet, std::string>
+fixed_star_latitude_aspects(
+    const EphemerisProvider& provider, const Chart& chart,
+    const FixedStarLatitudeAspectOptions& options = {});
+
 /// 固定恒星之间相位选项；默认沿用 `AspectOrbs` 的主相位容许度。
 struct FixedStarPairAspectOptions {
     AspectOrbs aspect_orbs{};
@@ -457,6 +514,50 @@ struct FixedStarPairDeclinationAspectSet {
 fixed_star_pair_declination_aspects(
     const EphemerisProvider& provider, double jd_tdb,
     const FixedStarPairDeclinationAspectOptions& options = {});
+
+/// 固定恒星之间黄纬平行/反平行选项。
+///
+/// `orb_deg` 是相对精确平行/反平行的偏差：平行取
+/// `|β_first − β_second|`，反平行取 `|β_first + β_second|`。默认 1.2°
+/// （1°12′），须为非负有限值。
+struct FixedStarPairLatitudeAspectOptions {
+    double orb_deg = 1.2;
+};
+
+/// 两颗固定恒星之间的黄纬平行/反平行相位；`first < second`（枚举序）。
+///
+/// 只有黄纬同号（含任一为 0）才判平行；严格异号才判反平行，因此每一
+/// 恒星对最多返回一条。
+struct FixedStarPairLatitudeAspect {
+    FixedStar first = FixedStar::Sirius;
+    FixedStar second = FixedStar::Spica;
+    LatitudeAspectKind kind = LatitudeAspectKind::Parallel;
+    double first_latitude_deg = 0.0;
+    double second_latitude_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 固定恒星之间黄纬相位结果；`aspects` 按 first、再按 second 枚举序。
+struct FixedStarPairLatitudeAspectSet {
+    double allowed_orb_deg = 1.2;
+    std::vector<FixedStarPairLatitudeAspect> aspects;
+};
+
+/// 求固定恒星两两之间的黄纬平行/反平行。
+///
+/// 在 `jd_tdb` 求全部 60 颗恒星的日期真黄道黄纬；对 `first < second`
+/// 的每一对按黄纬同号（含任一为 0）判平行、偏差 `|β_first − β_second|`，
+/// 严格异号判反平行、偏差 `|β_first + β_second|`；偏差不超过 `orb_deg`
+/// 时返回一条。结果按 first、再按 second 枚举序排列，每对至多一条。
+/// 只判断黄纬平行/反平行，不判断黄经相位、赤纬、落宫或与盘点的黄纬
+/// 相位；不修改 `Chart`。
+///
+/// 时间非有限、`orb_deg` 非有限或为负、provider 失败时返回错误。需要
+/// `Qizheng::Ephemeris`，仅链接 `Qizheng::Core` 时不可用。
+[[nodiscard]] std::expected<FixedStarPairLatitudeAspectSet, std::string>
+fixed_star_pair_latitude_aspects(
+    const EphemerisProvider& provider, double jd_tdb,
+    const FixedStarPairLatitudeAspectOptions& options = {});
 
 /// 固定恒星每日升落与中天的结果。
 struct FixedStarRiseSetResult {

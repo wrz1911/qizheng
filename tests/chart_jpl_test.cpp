@@ -24217,6 +24217,457 @@ int main() {
     }
 
     {
+        using qizheng::Body;
+        using qizheng::western::ChartPoint;
+        using qizheng::western::FixedStar;
+        using qizheng::western::FixedStarLatitudeAspect;
+        using qizheng::western::FixedStarLatitudeAspectOptions;
+        using qizheng::western::FixedStarPairLatitudeAspect;
+        using qizheng::western::FixedStarPairLatitudeAspectOptions;
+        using qizheng::western::LatitudeAspectKind;
+
+        if (qizheng::western::latitude_aspect_kind_name(
+                LatitudeAspectKind::Parallel) != "平行" ||
+            qizheng::western::latitude_aspect_kind_name(
+                LatitudeAspectKind::Contraparallel) !=
+                "反平行" ||
+            !qizheng::western::latitude_aspect_kind_name(
+                 static_cast<LatitudeAspectKind>(99))
+                 .empty()) {
+            std::puts("latitude aspect kind name mismatch");
+            ++failures;
+        }
+
+        const qizheng::western::ChartRequest request{
+            kJd, kJd, kJd, qizheng::GeoLocation{0.0, 0.0}};
+        qizheng::western::Chart synthetic{
+            request,
+            qizheng::EarthOrientation{},
+            qizheng::western::Angles{},
+            qizheng::western::HouseCusps{},
+            {},
+            {}};
+        constexpr std::array<Body, 10> kLatitudeBodies = {
+            Body::Sun,     Body::Moon,   Body::Mercury,
+            Body::Venus,   Body::Mars,   Body::Jupiter,
+            Body::Saturn,  Body::Uranus, Body::Neptune,
+            Body::Pluto,
+        };
+        for (std::size_t index = 0;
+             index < kLatitudeBodies.size(); ++index) {
+            synthetic.bodies[index].body =
+                kLatitudeBodies[index];
+            synthetic.bodies[index].ecliptic
+                .longitude_deg = 0.0;
+            synthetic.bodies[index].ecliptic
+                .latitude_deg = 0.0;
+        }
+        synthetic.angles.ascendant_deg = 0.0;
+        synthetic.angles.midheaven_deg = 0.0;
+
+        const auto regulus =
+            qizheng::western::fixed_star_position(
+                *ephemeris, FixedStar::Regulus, kJd);
+        if (!regulus) {
+            std::fprintf(
+                stderr,
+                "fixed star latitude fixture star: %s\n",
+                regulus.error().c_str());
+            ++failures;
+        } else {
+            synthetic.bodies[0].ecliptic
+                .latitude_deg =
+                regulus->ecliptic_latitude_deg;
+            synthetic.bodies[1].ecliptic
+                .latitude_deg =
+                -regulus->ecliptic_latitude_deg;
+            const auto fixture =
+                qizheng::western::
+                    fixed_star_latitude_aspects(
+                        *ephemeris, synthetic);
+            if (!fixture) {
+                std::fprintf(
+                    stderr,
+                    "fixed star latitude fixture: %s\n",
+                    fixture.error().c_str());
+                ++failures;
+            } else {
+                const auto find =
+                    [&](ChartPoint point)
+                    -> const FixedStarLatitudeAspect* {
+                    for (const auto& aspect :
+                         fixture->aspects) {
+                        if (aspect.star ==
+                                FixedStar::Regulus &&
+                            aspect.point == point) {
+                            return &aspect;
+                        }
+                    }
+                    return nullptr;
+                };
+                const auto* parallel =
+                    find(ChartPoint::Sun);
+                const auto* contraparallel =
+                    find(ChartPoint::Moon);
+                if (parallel == nullptr ||
+                    contraparallel == nullptr ||
+                    parallel->kind !=
+                        LatitudeAspectKind::Parallel ||
+                    contraparallel->kind !=
+                        LatitudeAspectKind::
+                            Contraparallel ||
+                    parallel->orb_deg > 1e-4 ||
+                    contraparallel->orb_deg > 1e-4 ||
+                    !near(parallel->point_latitude_deg,
+                          regulus
+                              ->ecliptic_latitude_deg,
+                          1e-4) ||
+                    !near(
+                        contraparallel
+                            ->point_latitude_deg,
+                        -regulus
+                             ->ecliptic_latitude_deg,
+                        1e-4)) {
+                    std::puts(
+                        "fixed star latitude fixture "
+                        "mismatch");
+                    ++failures;
+                }
+            }
+        }
+
+        const auto real_chart =
+            qizheng::western::build_chart(
+                *ephemeris,
+                qizheng::western::ChartRequest{
+                    kJd, kJd, kJd,
+                    qizheng::GeoLocation{
+                        39.9042, 116.4074}});
+        if (!real_chart) {
+            std::fprintf(
+                stderr,
+                "fixed star latitude chart: %s\n",
+                real_chart.error().c_str());
+            ++failures;
+        } else {
+            const auto anchors =
+                qizheng::western::
+                    declination_positions(*real_chart);
+            if (!anchors) {
+                std::fprintf(
+                    stderr,
+                    "fixed star latitude anchors: %s\n",
+                    anchors.error().c_str());
+                ++failures;
+            } else {
+                const auto compare =
+                    [&](double orb, const char* label) {
+                        const auto actual =
+                            qizheng::western::
+                                fixed_star_latitude_aspects(
+                                    *ephemeris,
+                                    *real_chart,
+                                    FixedStarLatitudeAspectOptions{
+                                        orb});
+                        std::vector<
+                            FixedStarLatitudeAspect>
+                            expected;
+                        bool positions_ok = true;
+                        for (std::size_t star_index = 0;
+                             star_index <
+                             qizheng::western::
+                                 kFixedStarCount;
+                             ++star_index) {
+                            const auto position =
+                                qizheng::western::
+                                    fixed_star_position(
+                                        *ephemeris,
+                                        static_cast<
+                                            FixedStar>(
+                                            star_index),
+                                        kJd);
+                            if (!position) {
+                                positions_ok = false;
+                                break;
+                            }
+                            for (std::size_t
+                                     point_index = 0;
+                                 point_index <
+                                 qizheng::western::
+                                     kChartPointCount;
+                                 ++point_index) {
+                                const auto& point =
+                                    anchors->positions
+                                        [point_index];
+                                const double star_lat =
+                                    position
+                                        ->ecliptic_latitude_deg;
+                                const double point_lat =
+                                    point.latitude_deg;
+                                const bool same =
+                                    star_lat * point_lat >=
+                                    0.0;
+                                const double deviation =
+                                    same
+                                        ? std::abs(
+                                              star_lat -
+                                              point_lat)
+                                        : std::abs(
+                                              star_lat +
+                                              point_lat);
+                                if (deviation <= orb) {
+                                    expected.push_back(
+                                        FixedStarLatitudeAspect{
+                                            static_cast<
+                                                FixedStar>(
+                                                star_index),
+                                            point.point,
+                                            same
+                                                ? LatitudeAspectKind::
+                                                      Parallel
+                                                : LatitudeAspectKind::
+                                                      Contraparallel,
+                                            star_lat,
+                                            point_lat,
+                                            deviation});
+                                }
+                            }
+                        }
+                        if (!actual || !positions_ok ||
+                            actual->aspects.size() !=
+                                expected.size() ||
+                            actual->allowed_orb_deg != orb) {
+                            std::fprintf(
+                                stderr,
+                                "fixed star latitude aspects "
+                                "%s count mismatch\n",
+                                label);
+                            ++failures;
+                            return;
+                        }
+                        for (std::size_t index = 0;
+                             index < expected.size();
+                             ++index) {
+                            const auto& got =
+                                actual->aspects[index];
+                            const auto& want =
+                                expected[index];
+                            if (got.star != want.star ||
+                                got.point != want.point ||
+                                got.kind != want.kind ||
+                                !near(got.star_latitude_deg,
+                                      want.star_latitude_deg,
+                                      1e-9) ||
+                                !near(got.point_latitude_deg,
+                                      want.point_latitude_deg,
+                                      1e-9) ||
+                                !near(got.orb_deg,
+                                      want.orb_deg, 1e-9)) {
+                                std::fprintf(
+                                    stderr,
+                                    "fixed star latitude "
+                                    "aspects %s item %zu "
+                                    "mismatch\n",
+                                    label, index);
+                                ++failures;
+                            }
+                        }
+                    };
+                compare(1.2, "default");
+                compare(0.5, "small");
+                compare(3.0, "custom");
+            }
+        }
+
+        const auto compare_pair =
+            [&](double orb, const char* label) {
+                const auto actual =
+                    qizheng::western::
+                        fixed_star_pair_latitude_aspects(
+                            *ephemeris, kJd,
+                            FixedStarPairLatitudeAspectOptions{
+                                orb});
+                std::array<double,
+                           qizheng::western::kFixedStarCount>
+                    latitudes{};
+                bool positions_ok = true;
+                for (std::size_t index = 0;
+                     index <
+                     qizheng::western::kFixedStarCount;
+                     ++index) {
+                    const auto position =
+                        qizheng::western::
+                            fixed_star_position(
+                                *ephemeris,
+                                static_cast<FixedStar>(
+                                    index),
+                                kJd);
+                    if (!position) {
+                        positions_ok = false;
+                        break;
+                    }
+                    latitudes[index] =
+                        position->ecliptic_latitude_deg;
+                }
+                std::vector<FixedStarPairLatitudeAspect>
+                    expected;
+                for (std::size_t first = 0;
+                     first <
+                     qizheng::western::kFixedStarCount;
+                     ++first) {
+                    for (std::size_t second = first + 1;
+                         second <
+                         qizheng::western::
+                             kFixedStarCount;
+                         ++second) {
+                        const double first_lat =
+                            latitudes[first];
+                        const double second_lat =
+                            latitudes[second];
+                        const bool same =
+                            first_lat * second_lat >= 0.0;
+                        const double deviation =
+                            same
+                                ? std::abs(first_lat -
+                                           second_lat)
+                                : std::abs(first_lat +
+                                           second_lat);
+                        if (deviation <= orb) {
+                            expected.push_back(
+                                FixedStarPairLatitudeAspect{
+                                    static_cast<FixedStar>(
+                                        first),
+                                    static_cast<FixedStar>(
+                                        second),
+                                    same
+                                        ? LatitudeAspectKind::
+                                              Parallel
+                                        : LatitudeAspectKind::
+                                              Contraparallel,
+                                    first_lat,
+                                    second_lat,
+                                    deviation});
+                        }
+                    }
+                }
+                if (!actual || !positions_ok ||
+                    actual->aspects.size() !=
+                        expected.size() ||
+                    actual->allowed_orb_deg != orb) {
+                    std::fprintf(
+                        stderr,
+                        "fixed star pair latitude aspects "
+                        "%s count mismatch\n",
+                        label);
+                    ++failures;
+                    return;
+                }
+                for (std::size_t index = 0;
+                     index < expected.size();
+                     ++index) {
+                    const auto& got =
+                        actual->aspects[index];
+                    const auto& want = expected[index];
+                    if (got.first != want.first ||
+                        got.second != want.second ||
+                        got.kind != want.kind ||
+                        !near(got.first_latitude_deg,
+                              want.first_latitude_deg,
+                              1e-9) ||
+                        !near(got.second_latitude_deg,
+                              want.second_latitude_deg,
+                              1e-9) ||
+                        !near(got.orb_deg, want.orb_deg,
+                              1e-9)) {
+                        std::fprintf(
+                            stderr,
+                            "fixed star pair latitude "
+                            "aspects %s item %zu mismatch\n",
+                            label, index);
+                        ++failures;
+                    }
+                }
+            };
+        compare_pair(1.2, "default");
+        compare_pair(0.5, "small");
+        compare_pair(3.0, "custom");
+
+        FixedStarLatitudeAspectOptions bad_orb;
+        bad_orb.orb_deg = -1.0;
+        failures += expect_error(
+            "fixed star latitude aspects negative orb",
+            qizheng::western::fixed_star_latitude_aspects(
+                *ephemeris, synthetic, bad_orb));
+        bad_orb.orb_deg = std::nan("");
+        failures += expect_error(
+            "fixed star latitude aspects non-finite orb",
+            qizheng::western::fixed_star_latitude_aspects(
+                *ephemeris, synthetic, bad_orb));
+        auto bad_latitude = synthetic;
+        bad_latitude.bodies[2].ecliptic.latitude_deg =
+            std::nan("");
+        failures += expect_error(
+            "fixed star latitude aspects non-finite latitude",
+            qizheng::western::fixed_star_latitude_aspects(
+                *ephemeris, bad_latitude));
+        auto out_of_range_latitude = synthetic;
+        out_of_range_latitude.bodies[3].ecliptic
+            .latitude_deg = 91.0;
+        failures += expect_error(
+            "fixed star latitude aspects latitude range",
+            qizheng::western::fixed_star_latitude_aspects(
+                *ephemeris, out_of_range_latitude));
+        auto missing_anchor = synthetic;
+        missing_anchor.bodies[0].body = Body::Pluto;
+        failures += expect_error(
+            "fixed star latitude aspects missing body",
+            qizheng::western::fixed_star_latitude_aspects(
+                *ephemeris, missing_anchor));
+        auto bad_ascendant = synthetic;
+        bad_ascendant.angles.ascendant_deg = std::nan("");
+        failures += expect_error(
+            "fixed star latitude aspects non-finite ascendant",
+            qizheng::western::fixed_star_latitude_aspects(
+                *ephemeris, bad_ascendant));
+        auto bad_time = synthetic;
+        bad_time.request.jd_tdb = std::nan("");
+        failures += expect_error(
+            "fixed star latitude aspects non-finite time",
+            qizheng::western::fixed_star_latitude_aspects(
+                *ephemeris, bad_time));
+        LinearSunProvider failing_latitude_provider;
+        failures += expect_error(
+            "fixed star latitude aspects provider failure",
+            qizheng::western::fixed_star_latitude_aspects(
+                failing_latitude_provider, synthetic));
+
+        FixedStarPairLatitudeAspectOptions bad_pair_orb;
+        bad_pair_orb.orb_deg = -1.0;
+        failures += expect_error(
+            "fixed star pair latitude aspects negative orb",
+            qizheng::western::
+                fixed_star_pair_latitude_aspects(
+                    *ephemeris, kJd, bad_pair_orb));
+        bad_pair_orb.orb_deg = std::nan("");
+        failures += expect_error(
+            "fixed star pair latitude aspects non-finite orb",
+            qizheng::western::
+                fixed_star_pair_latitude_aspects(
+                    *ephemeris, kJd, bad_pair_orb));
+        failures += expect_error(
+            "fixed star pair latitude aspects non-finite time",
+            qizheng::western::
+                fixed_star_pair_latitude_aspects(
+                    *ephemeris, std::nan("")));
+        LinearSunProvider failing_pair_latitude_provider;
+        failures += expect_error(
+            "fixed star pair latitude aspects provider failure",
+            qizheng::western::
+                fixed_star_pair_latitude_aspects(
+                    failing_pair_latitude_provider, kJd));
+    }
+
+    {
         using qizheng::western::SecondaryProgressionOptions;
         using qizheng::western::TertiaryProgressionOptions;
         using qizheng::western::TertiaryIIProgressionOptions;

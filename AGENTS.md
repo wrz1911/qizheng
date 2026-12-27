@@ -1653,6 +1653,24 @@ ctest --test-dir build-app --output-on-failure
   1.2° 与自定义 5° 的全部 60×59/2 对独立重算，以及负/非有限 orb、
   非有限时间与 provider 失败；见
   [ADR-0270](docs/adr/0270-western-fixed-star-pair-declination-aspects.md)；
+- 已实现西洋固定恒星黄纬平行/反平行：新增 `LatitudeAspectKind`
+  （`Parallel`/`Contraparallel`）与 `latitude_aspect_kind_name`、
+  `FixedStarLatitudeAspectOptions`、`FixedStarLatitudeAspect`、
+  `FixedStarLatitudeAspectSet`、`fixed_star_latitude_aspects`、
+  `FixedStarPairLatitudeAspectOptions`、
+  `FixedStarPairLatitudeAspect`、
+  `FixedStarPairLatitudeAspectSet` 与
+  `fixed_star_pair_latitude_aspects`（位于 `qizheng_ephemeris`）；恒星
+  取 `fixed_star_position` 的日期真黄道黄纬，本命锚点取十曜实际视黄纬
+  （上升/中天按 0°）；同号（含任一为 0）平行取 `|β_star−β_point|`、
+  严格异号反平行取 `|β_star+β_point|`，默认 1.2° 容许度、每对至多一条、
+  按恒星/锚点与 first/second 枚举序；只判断黄纬平行/反平行，不判断
+  黄经相位、赤纬、落宫或入相/出相；`orb_deg` 须非负有限、黄纬须有限
+  且在 [-90,90]、缺曜/非有限上升/非有限时间/provider 失败报错；不需要
+  真黄赤交角或 GAST；不修改 `Chart`、既有恒星 API、盘种、界面或 LAP；
+  真实 DE440s 测试覆盖 Regulus 合成平行/反平行、60×12 与 60×59/2 组
+  默认 1.2°/0.5°/3.0° 独立重算及错误路径；见
+  [ADR-0279](docs/adr/0279-western-fixed-star-latitude-aspects.md)；
 - 已实现西洋尊贵评分与宫神星领域：新增 `DignityScore`、
   `DignityScoreSet`、`dignity_scores`、`SyzygyKind`、
   `PrenatalSyzygy`、`prenatal_syzygy`、`AlmutenPlaceKind`、
@@ -2343,11 +2361,12 @@ ctest --test-dir build-app --output-on-failure
   （hours/degrees/minutes）；尚未接入界面或 LAP；不包含时区、夏令时、
   民用日期、城市库或页面；
 - 西洋固定恒星已有独立领域 API（ADR-0192、ADR-0206、ADR-0207、ADR-0208、
-  ADR-0269、ADR-0270，位于 `qizheng_ephemeris`）：60 颗 BSC5 子集的目录、
-  名称/Bayer 缩写、视位置（线性自行+周年光行差+岁差/章动）、十曜/上升/
-  中天黄经相位与合相接触、恒星之间黄经相位、十曜/上升/中天赤纬平行/
-  反平行、恒星之间赤纬平行/反平行、每日升落/上下中天；尚未接入盘面、
-  恒星环或 LAP；不包含更多恒星、黄纬相位、入相/出相、偕日升落/偕日合、
+  ADR-0269、ADR-0270、ADR-0279，位于 `qizheng_ephemeris`）：60 颗 BSC5
+  子集的目录、名称/Bayer 缩写、视位置（线性自行+周年光行差+岁差/章动）、
+  十曜/上升/中天黄经相位与合相接触、恒星之间黄经相位、十曜/上升/中天
+  赤纬平行/反平行、恒星之间赤纬平行/反平行、十曜/上升/中天与恒星之间
+  黄纬平行/反平行、恒星之间黄纬平行/反平行、每日升落/上下中天；尚未
+  接入盘面、恒星环或 LAP；不包含更多恒星、入相/出相、偕日升落/偕日合、
   视差/引力偏折、透视加速或解释文本；
 - 西洋龙首盘与泛音盘已有独立领域 API（ADR-0194）：龙首盘按真/平北交点
   整体平移十曜、上升/中天与十二宫头并保留相位/落宫，泛音盘变换十曜/
@@ -2421,6 +2440,17 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋固定恒星黄纬平行/反平行（2026-12-27，已实现）**：
+  缺口清单恒星条目仍缺黄纬相位；赤纬平行/反平行（ADR-0269/0270）已
+  就绪，故以其同构方式新增锚点与恒星之间、恒星之间的黄纬平行/反平行。
+  边界：恒星取 `fixed_star_position` 日期真黄道黄纬，锚点十曜视黄纬、
+  上升/中天按 0°；同号（含 0）平行、严格异号反平行；默认 1.2°；每对
+  至多一条；不判断黄经/赤纬/落宫/入相出相；不修改 `Chart`、界面或
+  LAP。验证：Regulus 合成平行/反平行；60×12 与 60×59/2 在默认 1.2°、
+  0.5°、3.0° 的独立重算；名称与错误路径（负/非有限 orb、黄纬 NaN/91、
+  缺曜、非有限上升/时间、provider 失败）；三套构建零告警、CTest
+  18/18、19/19、19/19、LAP 通过、文档链接无缺失。见
+  [ADR-0279](docs/adr/0279-western-fixed-star-latitude-aspects.md)。
 - **西洋固定月长（28 天）小限（2026-12-27，已实现）**：
   缺口清单 #12 小限仍缺固定 28 天月。既有 `profection_at` 年等分月、
   `solar_profection_at` 太阳 30° 月、`medieval_profection_at` 连续度数

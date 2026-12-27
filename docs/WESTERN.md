@@ -2009,6 +2009,16 @@ Astrology》的“Two necessary tables of the signs”求三类古典特殊度�
   `options.orb_deg`（默认 1.2°）时返回一条；结果按 first、再按 second
   枚举序排列；只判断恒星之间赤纬平行/反平行，不判断黄经相位、黄纬、
   落宫或与盘点的赤纬相位；不需要 `Chart`；
+- `fixed_star_latitude_aspects(provider, chart, options)` 以
+  `fixed_star_position` 的日期真黄道黄纬与本命锚点黄纬（十曜实际视
+  黄纬，上升/中天按 0°）比较：黄纬同号（含任一为 0）判平行、偏差
+  `|β_star − β_point|`，严格异号判反平行、偏差 `|β_star + β_point|`；
+  `FixedStarLatitudeAspectOptions::orb_deg` 默认 1.2°，每星-锚点对至多
+  一条；结果按恒星、锚点枚举序；类别枚举为 `LatitudeAspectKind`
+  （`Parallel`/`Contraparallel`）；
+- `fixed_star_pair_latitude_aspects(provider, jd_tdb, options)` 对全部
+  60 颗恒星两两（`first < second`）按同样规则求黄纬平行/反平行，默认
+  1.2°，每对至多一条，按 first/second 枚举序；不需要 `Chart`；
 - `fixed_star_rise_set_events(provider, star, start_jd_tdb, end_jd_tdb,
   location, options)` 按 `fixed_star_position` 的日期真赤道 RA/Dec 与
   地方视恒星时求高度/时角，返回 `FixedStarRiseSetResult`（star、起止
@@ -3857,6 +3867,15 @@ const qizheng::western::Chart marks_a =
   - 真实 DE440s 在 `kJd` 独立重算全部 60×59/2 对恒星的赤纬，比较默认
     1.2° 与自定义 5° 的数量、排序、类别、两方赤纬与 `orb_deg`；
   - 错误路径覆盖负/非有限 `orb_deg`、非有限时间与 provider 失败。
+- 固定恒星黄纬平行/反平行（ADR-0279，位于 `chart_jpl_test`）：
+  - 桩构造以 Regulus 视黄纬设太阳同号、月亮异号，核对默认容许度下
+    平行/反平行的类别、黄纬与 `orb ≈ 0`；
+  - 真实 DE440s 独立重算 60 恒星 × 12 锚点（默认 1.2°、0.5°、3.0°）
+    与 60×59/2 恒星对的黄纬平行/反平行，比较数量、顺序、类别、黄纬与
+    偏差；核对类别名称；
+  - 错误路径覆盖负/非有限 orb、非有限黄纬、黄纬 91°、缺曜、非有限
+    上升、非有限时间、provider 失败，以及 pair 的负/非有限 orb、非有限
+    时间与 provider 失败。
 - 法达（ADR-0161）：
   - 桩盘以太阳 0°、赤道地点、真黄赤交角与 GAST 0°/180° 区分昼夜，
     核对昼生/夜生主周期顺序、起止年龄与 TDB、七个子周期及其迦勒底
@@ -4818,11 +4837,12 @@ const qizheng::western::Chart marks_a =
   （星历层）；尚未接入 `Chart`、相位、盘面或 LAP；不包含宫头映点彼此
   相位、宫头之间赤纬关系、特殊度等；
 - 固定恒星已有独立领域 API（ADR-0192、ADR-0206、ADR-0207、ADR-0208、
-  ADR-0269、ADR-0270，位于 `qizheng_ephemeris`）：60 颗 BSC5 子集的目录、
-  名称/Bayer 缩写、视位置（自行运动+周年光行差+岁差/章动）、十曜/上升/
-  中天的黄经相位与合相接触、恒星之间黄经相位、十曜/上升/中天赤纬
-  平行/反平行、恒星之间赤纬平行/反平行、每日升落/中天；尚未接入盘面、
-  恒星环或 LAP；不包含更多恒星、黄纬相位、入相/出相、偕日升落/偕日合、
+  ADR-0269、ADR-0270、ADR-0279，位于 `qizheng_ephemeris`）：60 颗 BSC5
+  子集的目录、名称/Bayer 缩写、视位置（自行运动+周年光行差+岁差/章动）、
+  十曜/上升/中天的黄经相位与合相接触、恒星之间黄经相位、十曜/上升/中天
+  赤纬平行/反平行、恒星之间赤纬平行/反平行、十曜/上升/中天与恒星之间
+  黄纬平行/反平行、恒星之间黄纬平行/反平行、每日升落/中天；尚未接入
+  盘面、恒星环或 LAP；不包含更多恒星、入相/出相、偕日升落/偕日合、
   视差/引力偏折、透视加速或页面；
 - 本地真太阳时已有独立领域 API（ADR-0273）：`ApparentSolarTime` 与
   `apparent_solar_time` 标量/`Chart` 入口；时角与真太阳时按视太阳赤经、
