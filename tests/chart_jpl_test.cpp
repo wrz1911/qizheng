@@ -23443,6 +23443,357 @@ int main() {
     }
 
     {
+        using qizheng::Body;
+        using qizheng::western::ChartPoint;
+        using qizheng::western::DeclinationAspectKind;
+        using qizheng::western::FixedStar;
+        using qizheng::western::FixedStarDeclinationAspect;
+        using qizheng::western::FixedStarDeclinationAspectOptions;
+
+        const qizheng::western::ChartRequest request{
+            kJd, kJd, kJd,
+            qizheng::GeoLocation{0.0, 0.0}};
+        const auto orientation =
+            qizheng::earth_orientation(kJd, kJd);
+        if (!orientation) {
+            std::fprintf(
+                stderr,
+                "fixed star declination orientation: %s\n",
+                orientation.error().c_str());
+            ++failures;
+        }
+        qizheng::western::Chart synthetic{
+            request,
+            orientation ? *orientation
+                        : qizheng::EarthOrientation{},
+            qizheng::western::Angles{},
+            qizheng::western::HouseCusps{},
+            {},
+            {}};
+        constexpr std::array<Body, 10>
+            kDeclinationBodies = {
+                Body::Sun,     Body::Moon,   Body::Mercury,
+                Body::Venus,   Body::Mars,   Body::Jupiter,
+                Body::Saturn,  Body::Uranus, Body::Neptune,
+                Body::Pluto,
+            };
+        for (std::size_t index = 0;
+             index < kDeclinationBodies.size(); ++index) {
+            synthetic.bodies[index].body =
+                kDeclinationBodies[index];
+            synthetic.bodies[index].ecliptic
+                .longitude_deg = 0.0;
+            synthetic.bodies[index].ecliptic
+                .latitude_deg = 0.0;
+        }
+        synthetic.angles.ascendant_deg = 0.0;
+        synthetic.angles.midheaven_deg = 0.0;
+
+        const auto regulus =
+            qizheng::western::fixed_star_position(
+                *ephemeris, FixedStar::Regulus, kJd);
+        if (orientation && regulus) {
+            synthetic.bodies[0].ecliptic
+                .longitude_deg =
+                regulus->ecliptic_longitude_deg;
+            synthetic.bodies[0].ecliptic
+                .latitude_deg =
+                regulus->ecliptic_latitude_deg;
+            synthetic.bodies[1].ecliptic
+                .longitude_deg = normalize_degrees(
+                regulus->ecliptic_longitude_deg +
+                180.0);
+            synthetic.bodies[1].ecliptic
+                .latitude_deg =
+                -regulus->ecliptic_latitude_deg;
+            const auto fixture =
+                qizheng::western::
+                    fixed_star_declination_aspects(
+                        *ephemeris, synthetic);
+            if (!fixture) {
+                std::fprintf(
+                    stderr,
+                    "fixed star declination fixture: "
+                    "%s\n",
+                    fixture.error().c_str());
+                ++failures;
+            } else {
+                const auto find =
+                    [&](ChartPoint point)
+                    -> const
+                        FixedStarDeclinationAspect* {
+                    for (const auto& aspect :
+                         fixture->aspects) {
+                        if (aspect.star ==
+                                FixedStar::Regulus &&
+                            aspect.point == point) {
+                            return &aspect;
+                        }
+                    }
+                    return nullptr;
+                };
+                const auto* parallel =
+                    find(ChartPoint::Sun);
+                const auto* contraparallel =
+                    find(ChartPoint::Moon);
+                if (parallel == nullptr ||
+                    contraparallel == nullptr ||
+                    parallel->kind !=
+                        DeclinationAspectKind::Parallel ||
+                    contraparallel->kind !=
+                        DeclinationAspectKind::
+                            Contraparallel ||
+                    parallel->orb_deg > 1e-4 ||
+                    contraparallel->orb_deg >
+                        1e-4 ||
+                    !near(
+                        parallel
+                            ->point_declination_deg,
+                        regulus->declination_deg,
+                        1e-4) ||
+                    !near(
+                        contraparallel
+                            ->point_declination_deg,
+                        -regulus->declination_deg,
+                        1e-4)) {
+                    std::puts(
+                        "fixed star declination "
+                        "fixture mismatch");
+                    ++failures;
+                }
+            }
+        } else if (orientation && !regulus) {
+            std::fprintf(
+                stderr,
+                "fixed star declination fixture "
+                "star: %s\n",
+                regulus.error().c_str());
+            ++failures;
+        }
+
+        const auto real_chart =
+            qizheng::western::build_chart(
+                *ephemeris,
+                qizheng::western::ChartRequest{
+                    kJd, kJd, kJd,
+                    qizheng::GeoLocation{
+                        39.9042, 116.4074}});
+        if (!real_chart) {
+            std::fprintf(
+                stderr,
+                "fixed star declination chart: %s\n",
+                real_chart.error().c_str());
+            ++failures;
+        } else {
+            const auto declinations =
+                qizheng::western::
+                    declination_positions(*real_chart);
+            if (!declinations) {
+                std::fprintf(
+                    stderr,
+                    "fixed star declination "
+                    "positions: %s\n",
+                    declinations.error().c_str());
+                ++failures;
+            } else {
+                bool positions_ok = true;
+                const auto expected =
+                    [&](double orb) {
+                        std::vector<
+                            FixedStarDeclinationAspect>
+                            values;
+                        for (std::size_t star_index = 0;
+                             star_index <
+                             qizheng::western::
+                                 kFixedStarCount;
+                             ++star_index) {
+                            const FixedStar star =
+                                static_cast<FixedStar>(
+                                    star_index);
+                            const auto position =
+                                qizheng::western::
+                                    fixed_star_position(
+                                        *ephemeris,
+                                        star, kJd);
+                            if (!position) {
+                                positions_ok = false;
+                                return values;
+                            }
+                            for (std::size_t
+                                     point_index = 0;
+                                 point_index <
+                                 qizheng::western::
+                                     kChartPointCount;
+                                 ++point_index) {
+                                const auto& point =
+                                    declinations
+                                        ->positions
+                                            [point_index];
+                                const double star_dec =
+                                    position
+                                        ->declination_deg;
+                                const double point_dec =
+                                    point.declination_deg;
+                                const bool same =
+                                    star_dec * point_dec >=
+                                    0.0;
+                                const double deviation =
+                                    same
+                                        ? std::abs(
+                                              star_dec -
+                                              point_dec)
+                                        : std::abs(
+                                              star_dec +
+                                              point_dec);
+                                if (deviation <= orb) {
+                                    values.push_back(
+                                        FixedStarDeclinationAspect{
+                                            star,
+                                            point.point,
+                                            same
+                                                ? DeclinationAspectKind::
+                                                      Parallel
+                                                : DeclinationAspectKind::
+                                                      Contraparallel,
+                                            star_dec,
+                                            point_dec,
+                                            deviation});
+                                }
+                            }
+                        }
+                        return values;
+                    };
+                const auto compare =
+                    [&](const FixedStarDeclinationAspectOptions&
+                            options,
+                        const char* label) {
+                        const auto actual =
+                            qizheng::western::
+                                fixed_star_declination_aspects(
+                                    *ephemeris,
+                                    *real_chart,
+                                    options);
+                        const auto want =
+                            expected(options.orb_deg);
+                        if (!positions_ok ||
+                            !actual ||
+                            actual->aspects.size() !=
+                                want.size()) {
+                            std::fprintf(
+                                stderr,
+                                "fixed star declination "
+                                "aspects %s count mismatch\n",
+                                label);
+                            ++failures;
+                            return;
+                        }
+                        if (!near(
+                                actual->allowed_orb_deg,
+                                options.orb_deg,
+                                1e-12)) {
+                            std::fprintf(
+                                stderr,
+                                "fixed star declination "
+                                "aspects %s orb echo "
+                                "mismatch\n",
+                                label);
+                            ++failures;
+                            return;
+                        }
+                        for (std::size_t index = 0;
+                             index < want.size();
+                             ++index) {
+                            const auto& got =
+                                actual->aspects[index];
+                            const auto& want_item =
+                                want[index];
+                            if (got.star !=
+                                    want_item.star ||
+                                got.point !=
+                                    want_item.point ||
+                                got.kind !=
+                                    want_item.kind ||
+                                !near(
+                                    got.star_declination_deg,
+                                    want_item
+                                        .star_declination_deg,
+                                    1e-12) ||
+                                !near(
+                                    got.point_declination_deg,
+                                    want_item
+                                        .point_declination_deg,
+                                    1e-12) ||
+                                !near(
+                                    got.orb_deg,
+                                    want_item.orb_deg,
+                                    1e-12)) {
+                                std::fprintf(
+                                    stderr,
+                                    "fixed star declination "
+                                    "aspects %s item %zu "
+                                    "mismatch\n",
+                                    label, index);
+                                ++failures;
+                                return;
+                            }
+                        }
+                    };
+                compare(
+                    FixedStarDeclinationAspectOptions{},
+                    "default");
+                FixedStarDeclinationAspectOptions
+                    custom;
+                custom.orb_deg = 5.0;
+                compare(custom, "custom");
+            }
+        }
+
+        FixedStarDeclinationAspectOptions bad_orb;
+        bad_orb.orb_deg = -1.0;
+        failures += expect_error(
+            "fixed star declination aspects "
+            "negative orb",
+            qizheng::western::
+                fixed_star_declination_aspects(
+                    *ephemeris, synthetic,
+                    bad_orb));
+        bad_orb.orb_deg = std::nan("");
+        failures += expect_error(
+            "fixed star declination aspects "
+            "non-finite orb",
+            qizheng::western::
+                fixed_star_declination_aspects(
+                    *ephemeris, synthetic,
+                    bad_orb));
+        auto bad_time = synthetic;
+        bad_time.request.jd_tdb = std::nan("");
+        failures += expect_error(
+            "fixed star declination aspects "
+            "non-finite time",
+            qizheng::western::
+                fixed_star_declination_aspects(
+                    *ephemeris, bad_time));
+        auto bad_body = synthetic;
+        bad_body.bodies[2].ecliptic.latitude_deg =
+            std::nan("");
+        failures += expect_error(
+            "fixed star declination aspects "
+            "non-finite body",
+            qizheng::western::
+                fixed_star_declination_aspects(
+                    *ephemeris, bad_body));
+        LinearSunProvider
+            failing_declination_provider;
+        failures += expect_error(
+            "fixed star declination aspects "
+            "provider failure",
+            qizheng::western::
+                fixed_star_declination_aspects(
+                    failing_declination_provider,
+                    synthetic));
+    }
+
+    {
         using qizheng::western::AspectKind;
         using qizheng::western::AspectOrbs;
         using qizheng::western::FixedStar;

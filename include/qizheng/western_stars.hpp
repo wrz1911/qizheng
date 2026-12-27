@@ -328,6 +328,53 @@ fixed_star_aspects(const EphemerisProvider& provider,
                    const Chart& chart,
                    const FixedStarAspectOptions& options = {});
 
+/// 固定恒星与本命锚点的赤纬平行/反平行选项。
+///
+/// `orb_deg` 是相对精确平行/反平行的偏差：平行取
+/// `|d_star − d_point|`，反平行取 `|d_star + d_point|`。默认 1.2°
+/// （1°12′）是本项目入口默认值，可由调用方覆盖；须为非负有限值。
+struct FixedStarDeclinationAspectOptions {
+    double orb_deg = 1.2;
+};
+
+/// 一颗固定恒星与一个本命锚点的赤纬平行/反平行相位。
+///
+/// 只有赤纬同号（含任一为 0）才判平行；严格异号才判反平行，因此每一
+/// 恒星-锚点对最多返回一条。
+struct FixedStarDeclinationAspect {
+    FixedStar star = FixedStar::Sirius;
+    ChartPoint point = ChartPoint::Sun;
+    DeclinationAspectKind kind =
+        DeclinationAspectKind::Parallel;
+    double star_declination_deg = 0.0;
+    double point_declination_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 固定恒星与本命锚点赤纬相位结果；`aspects` 按恒星枚举序、再按锚点
+/// 枚举序排列。
+struct FixedStarDeclinationAspectSet {
+    double allowed_orb_deg = 1.2;
+    std::vector<FixedStarDeclinationAspect> aspects;
+};
+
+/// 求固定恒星与十曜、上升、中天的赤纬平行/反平行。
+///
+/// 恒星位置取 `fixed_star_position` 在 `chart.request.jd_tdb` 的日期
+/// 真赤道赤纬；本命锚点赤纬取 `declination_positions`。对每颗恒星与
+/// 每个锚点按赤纬同号（含任一为 0）判平行、严格异号判反平行，偏差
+/// 不超过 `orb_deg` 时返回一条；结果按恒星、锚点枚举序排列。只判断
+/// 赤纬平行/反平行，不判断黄经相位、黄纬、落宫或恒星之间赤纬相位；
+/// 不修改 `Chart`。
+///
+/// 需要 `Chart` 的十曜黄经与黄纬、上升/中天黄经与真黄赤交角有效；
+/// `orb_deg` 须非负有限；本命时刻有限；provider 的恒星位置计算成功。
+/// 需要 `Qizheng::Ephemeris`，仅链接 `Qizheng::Core` 时不可用。
+[[nodiscard]] std::expected<FixedStarDeclinationAspectSet, std::string>
+fixed_star_declination_aspects(
+    const EphemerisProvider& provider, const Chart& chart,
+    const FixedStarDeclinationAspectOptions& options = {});
+
 /// 固定恒星之间相位选项；默认沿用 `AspectOrbs` 的主相位容许度。
 struct FixedStarPairAspectOptions {
     AspectOrbs aspect_orbs{};
