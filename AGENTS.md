@@ -1004,6 +1004,16 @@ ctest --test-dir build-app --output-on-failure
   盘种、界面或 LAP；未实现节点主周期细分、无节点 AB 版本与第三层细分；
   桩与真实 DE440s 测试；见
   [ADR-0212](docs/adr/0212-western-firdaria-ab-subperiods.md)；
+- 已实现西洋法达节点主周期细分：`FirdariaOptions` 追加
+  `include_node_subperiods`（默认 false），`FirdariaSet` 记录该选项；
+  在 `Equal` 且开启时，南北交点主周期各分成七个等长子周期，从火星起
+  沿迦勒底顺序循环（火星、太阳、金星、水星、月亮、土星、木星），
+  北交点每段 3/7 年、南交点每段 2/7 年，年龄与 TDB 起止与行星子周期
+  同式连续且末段复用主周期终点；`AbProportional` 与开启选项同时
+  使用返回错误；默认关闭时既有结果与 `firdaria_at` 默认行为不变；
+  不调用星历、不修改 `Chart`、盘种、界面或 LAP；桩与真实 DE440s
+  测试；见
+  [ADR-0251](docs/adr/0251-western-firdaria-node-subperiods.md)；
 - 已实现西洋小限（Profections）领域：新增 `ProfectionRuler`、
   `ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、
   `ProfectionResult`、`profection_at` 与 `profection_ruler_name`；
@@ -1742,10 +1752,11 @@ ctest --test-dir build-app --output-on-failure
   设置容许度、中点与中点相位、宫头触发、次相位、按星体容许度或相位
   搜索；90°盘与中点树另见 ADR-0199，扩展 90°盘与中点树另见
   ADR-0247，45°/22.5°折叠盘另见 ADR-0210；
-- 西洋法达已有独立领域 API（ADR-0161、ADR-0212）：七曜主周期、七等分
-  子周期、昼/夜序、节点位置、是否含节点与 1/2 轮重复，以及显式 AB
-  比例子周期；尚未接入应用盘面或 LAP，节点主周期不细分，AB 尚无节点
-  主周期细分、无节点版本或第三层细分；
+- 西洋法达已有独立领域 API（ADR-0161、ADR-0212、ADR-0251）：七曜主周期、
+  七等分子周期、昼/夜序、节点位置、是否含节点与 1/2 轮重复、显式 AB
+  比例子周期，以及默认关闭的节点主周期七等分细分（仅经典法，从火星
+  起循环）；尚未接入应用盘面或 LAP，AB 尚无节点主周期细分、无节点
+  版本或第三层细分；
 - 西洋小限已有独立领域 API（ADR-0162、ADR-0168、ADR-0205、ADR-0209）：
   年度/月度/每月份十二或十三等分日度、可选起点、顺/逆方向，以及
   独立的太阳返照年/太阳 30° 月；尚未接入应用盘面或 LAP，时度、一日
@@ -2005,6 +2016,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋法达节点主周期细分（2026-12-27，已实现）**：
+  ADR-0161/ADR-0212 保持“节点主周期不细分”，缺口清单记录节点细分
+  未实现。公开法达资料多数把节点主周期视为单个未细分周期；Moira 的
+  公开 `timelords.py`（GPL，仅作行为参考，不复制代码）提供
+  `include_node_subperiods`（默认 false），为 true 时南北节点主周期也
+  分成七个等长行星子周期，子周期从火星在迦勒底序的位置开始循环。
+  本轮新增 `FirdariaOptions::include_node_subperiods` 与
+  `FirdariaSet::include_node_subperiods`；仅 `Equal` 支持节点细分，
+  顺序为火星、太阳、金星、水星、月亮、土星、木星，北交点每段 3/7 年、
+  南交点每段 2/7 年；AB 法与开启选项同时使用返回错误；默认关闭时
+  旧结果不变。`firdaria_at` 无需改动即可返回节点子周期。桩测试覆盖
+  默认关闭、白盘/夜盘南北节点 7 子周期、AfterMars 位置、行星子周期
+  不变、查询与错误路径；真实 DE440s 独立核对子周期。决定见
+  [ADR-0251](docs/adr/0251-western-firdaria-node-subperiods.md)。
+  三套构建零警告、CTest（18/18、19/19、19/19）与应用 LAP 启动/输入
+  面板冒烟通过；此前 29 条临时 LAP 脚本在重启后已被清理，本轮未逐条
+  重跑；本轮未改动应用代码，界面与截图未改动；本地 Markdown 链接无
+  缺失。
 - **西洋中点与中点相位（2026-12-27，已实现）**：
   ADR-0165/ADR-0246 的中点相位是“锚点对中点”，缺口仍记录“中点与
   中点相位”。公开中点/宇宙生物学资料以 `X = Y/Z` 讨论中点图像，并
@@ -6633,6 +6662,8 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0246](docs/adr/0246-western-extended-midpoint-aspects.md)
 - [ADR-0247](docs/adr/0247-western-extended-dial90-midpoint-tree.md)
 - [ADR-0248](docs/adr/0248-western-extended-folded-midpoint-dials.md)
+- [ADR-0250](docs/adr/0250-western-midpoint-to-midpoint-aspects.md)
+- [ADR-0251](docs/adr/0251-western-firdaria-node-subperiods.md)
 - [ADR-0249](docs/adr/0249-western-void-of-course-moiety.md)
 - [ADR-0250](docs/adr/0250-western-midpoint-to-midpoint-aspects.md)
 - [NOTICE.md](NOTICE.md)

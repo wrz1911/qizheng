@@ -7063,6 +7063,245 @@ int main() {
                                 "western firdaria node lookup mismatch");
                             ++failures;
                         }
+                        if (firdaria->include_node_subperiods) {
+                            std::puts(
+                                "western firdaria node subperiods "
+                                "should default off");
+                            ++failures;
+                        }
+                        qizheng::western::FirdariaOptions
+                            node_subperiods;
+                        node_subperiods
+                            .include_node_subperiods = true;
+                        const auto with_node_subperiods =
+                            qizheng::western::firdaria_periods(
+                                *natal, node_subperiods);
+                        if (!with_node_subperiods ||
+                            !with_node_subperiods
+                                 ->include_node_subperiods) {
+                            std::puts(
+                                "western firdaria node subperiod "
+                                "flag mismatch");
+                            ++failures;
+                        } else {
+                            constexpr std::array<
+                                qizheng::western::FirdariaRuler,
+                                7>
+                                kNodeSubRulers = {
+                                    qizheng::western::
+                                        FirdariaRuler::Mars,
+                                    qizheng::western::
+                                        FirdariaRuler::Sun,
+                                    qizheng::western::
+                                        FirdariaRuler::Venus,
+                                    qizheng::western::
+                                        FirdariaRuler::Mercury,
+                                    qizheng::western::
+                                        FirdariaRuler::Moon,
+                                    qizheng::western::
+                                        FirdariaRuler::Saturn,
+                                    qizheng::western::
+                                        FirdariaRuler::Jupiter,
+                                };
+                            std::size_t node_majors = 0;
+                            for (const auto& major :
+                                 with_node_subperiods->majors) {
+                                const bool is_node =
+                                    major.ruler ==
+                                        qizheng::western::
+                                            FirdariaRuler::NorthNode ||
+                                    major.ruler ==
+                                        qizheng::western::
+                                            FirdariaRuler::SouthNode;
+                                if (!is_node) {
+                                    continue;
+                                }
+                                ++node_majors;
+                                if (major.subperiods.size() != 7) {
+                                    std::fprintf(
+                                        stderr,
+                                        "western firdaria node "
+                                        "subperiod count mismatch\n");
+                                    ++failures;
+                                    continue;
+                                }
+                                const double step_years =
+                                    (major.end_age_years -
+                                     major.start_age_years) /
+                                    7.0;
+                                for (std::size_t sub = 0;
+                                     sub < 7; ++sub) {
+                                    const auto& subperiod =
+                                        major.subperiods[sub];
+                                    const double expected_start =
+                                        major.start_age_years +
+                                        step_years *
+                                            static_cast<double>(
+                                                sub);
+                                    const double expected_end =
+                                        sub + 1 == 7
+                                            ? major.end_age_years
+                                            : major.start_age_years +
+                                                  step_years *
+                                                      static_cast<double>(
+                                                          sub + 1);
+                                    if (subperiod.ruler !=
+                                            kNodeSubRulers[sub] ||
+                                        !near(
+                                            subperiod
+                                                .start_age_years,
+                                            expected_start,
+                                            1e-9) ||
+                                        !near(
+                                            subperiod
+                                                .end_age_years,
+                                            expected_end,
+                                            1e-9) ||
+                                        !near(
+                                            subperiod
+                                                .start_jd_tdb,
+                                            with_node_subperiods
+                                                    ->natal_jd_tdb +
+                                                expected_start *
+                                                    with_node_subperiods
+                                                        ->year_days,
+                                            1e-9) ||
+                                        !near(
+                                            subperiod.end_jd_tdb,
+                                            with_node_subperiods
+                                                    ->natal_jd_tdb +
+                                                expected_end *
+                                                    with_node_subperiods
+                                                        ->year_days,
+                                            1e-9)) {
+                                        std::fprintf(
+                                            stderr,
+                                            "western firdaria node "
+                                            "subperiod %zu mismatch\n",
+                                            sub);
+                                        ++failures;
+                                    }
+                                }
+                            }
+                            if (node_majors != 2) {
+                                std::puts(
+                                    "western firdaria node major "
+                                    "count mismatch");
+                                ++failures;
+                            }
+                            if (firdaria->majors.size() !=
+                                with_node_subperiods
+                                    ->majors.size()) {
+                                std::puts(
+                                    "western firdaria node major "
+                                    "count changed");
+                                ++failures;
+                            } else {
+                                for (std::size_t major = 0;
+                                     major <
+                                     firdaria->majors.size();
+                                     ++major) {
+                                    const auto& base =
+                                        firdaria->majors[major];
+                                    const auto& extended =
+                                        with_node_subperiods
+                                            ->majors[major];
+                                    if (base.ruler !=
+                                        extended.ruler) {
+                                        std::puts(
+                                            "western firdaria "
+                                            "ruler changed");
+                                        ++failures;
+                                        continue;
+                                    }
+                                    if (base.ruler ==
+                                            qizheng::western::
+                                                FirdariaRuler::
+                                                    NorthNode ||
+                                        base.ruler ==
+                                            qizheng::western::
+                                                FirdariaRuler::
+                                                    SouthNode) {
+                                        continue;
+                                    }
+                                    if (base.subperiods.size() !=
+                                        extended
+                                            .subperiods.size()) {
+                                        std::puts(
+                                            "western firdaria "
+                                            "planet subperiod "
+                                            "count changed");
+                                        ++failures;
+                                        continue;
+                                    }
+                                    for (std::size_t sub = 0;
+                                         sub <
+                                         base.subperiods.size();
+                                         ++sub) {
+                                        const auto& expected =
+                                            base.subperiods[sub];
+                                        const auto& actual =
+                                            extended
+                                                .subperiods[sub];
+                                        if (expected.ruler !=
+                                                actual.ruler ||
+                                            !near(
+                                                expected
+                                                    .start_age_years,
+                                                actual
+                                                    .start_age_years,
+                                                0.0) ||
+                                            !near(
+                                                expected
+                                                    .end_age_years,
+                                                actual
+                                                    .end_age_years,
+                                                0.0) ||
+                                            !near(
+                                                expected
+                                                    .start_jd_tdb,
+                                                actual
+                                                    .start_jd_tdb,
+                                                0.0) ||
+                                            !near(
+                                                expected
+                                                    .end_jd_tdb,
+                                                actual
+                                                    .end_jd_tdb,
+                                                0.0)) {
+                                            std::fprintf(
+                                                stderr,
+                                                "western firdaria "
+                                                "planet subperiod "
+                                                "%zu/%zu changed\n",
+                                                major, sub);
+                                            ++failures;
+                                        }
+                                    }
+                                }
+                            }
+                            const auto at_node_sub =
+                                qizheng::western::firdaria_at(
+                                    *natal,
+                                    natal->request.jd_tdb +
+                                        (70.0 + 3.0 / 14.0) *
+                                            with_node_subperiods
+                                                ->year_days,
+                                    node_subperiods);
+                            if (!at_node_sub ||
+                                at_node_sub->major.ruler !=
+                                    qizheng::western::
+                                        FirdariaRuler::NorthNode ||
+                                !at_node_sub->subperiod ||
+                                at_node_sub->subperiod->ruler !=
+                                    qizheng::western::
+                                        FirdariaRuler::Mars) {
+                                std::puts(
+                                    "western firdaria node first "
+                                    "subperiod lookup mismatch");
+                                ++failures;
+                            }
+                        }
                         qizheng::western::FirdariaOptions no_nodes;
                         no_nodes.include_nodes = false;
                         const auto without_nodes =

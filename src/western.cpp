@@ -3377,6 +3377,13 @@ std::expected<FirdariaSet, std::string> firdaria_periods(
             "firdaria AB subperiod method requires "
             "include_nodes");
     }
+    if (options.subperiod_method ==
+            FirdariaSubperiodMethod::AbProportional &&
+        options.include_node_subperiods) {
+        return std::unexpected(
+            "firdaria AB subperiod method does not "
+            "support node subperiods");
+    }
     if (!std::isfinite(chart.request.jd_tdb)) {
         return std::unexpected(
             "firdaria natal jd_tdb must be finite");
@@ -3488,6 +3495,8 @@ std::expected<FirdariaSet, std::string> firdaria_periods(
     result.include_nodes = options.include_nodes;
     result.node_placement = options.node_placement;
     result.subperiod_method = options.subperiod_method;
+    result.include_node_subperiods =
+        options.include_node_subperiods;
     result.cycle_count = options.cycle_count;
     result.majors.reserve(
         sequence.size() * options.cycle_count);
@@ -3505,10 +3514,14 @@ std::expected<FirdariaSet, std::string> firdaria_periods(
             major.end_jd_tdb =
                 chart.request.jd_tdb +
                 major.end_age_years * options.year_days;
-            if (spec.ruler != FirdariaRuler::NorthNode &&
-                spec.ruler != FirdariaRuler::SouthNode) {
-                if (options.subperiod_method ==
-                    FirdariaSubperiodMethod::AbProportional) {
+            const bool is_node =
+                spec.ruler == FirdariaRuler::NorthNode ||
+                spec.ruler == FirdariaRuler::SouthNode;
+            if (!is_node ||
+                options.include_node_subperiods) {
+                if (!is_node &&
+                    options.subperiod_method ==
+                        FirdariaSubperiodMethod::AbProportional) {
                     std::size_t start = 0;
                     for (std::size_t index = 0;
                          index < sequence.size(); ++index) {
@@ -3557,7 +3570,10 @@ std::expected<FirdariaSet, std::string> firdaria_periods(
                     }
                 } else {
                     const std::size_t start =
-                        cycle_index(spec.ruler);
+                        is_node
+                            ? cycle_index(
+                                  FirdariaRuler::Mars)
+                            : cycle_index(spec.ruler);
                     const double step = spec.years / 7.0;
                     for (std::size_t index = 0; index < 7;
                          ++index) {
