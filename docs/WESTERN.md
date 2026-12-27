@@ -44,7 +44,7 @@
 详见下文各节。
 固定恒星目录、视位置、黄经相位（盘点与恒星之间）、合相接触、赤纬平行/反平行（盘点与恒星之间）与每日升落/中天领域 API 已实现（ADR-0192、ADR-0206、ADR-0207、ADR-0208、ADR-0269、ADR-0270，位于
 `qizheng_ephemeris`，60 颗 BSC5 子集），尚未接入盘面、恒星环或 LAP。
-本地真太阳时领域 API（`western::apparent_solar_time`，ADR-0273）已实现，
+本地真太阳时（ADR-0273）与平太阳时/均时差（ADR-0274）领域 API 已实现，
 尚未接入界面或 LAP。
 龙首盘（draconic）与泛音盘（harmonic）领域构建已实现（ADR-0194），
 尚未接入盘面或 LAP。
@@ -86,8 +86,30 @@
   （`ChartOptions::sidereal.enabled`）返回错误；缺太阳或非有限输入也
   返回错误。不调用星历、不修改 `Chart`、不写入相位或界面。
 
-不包含时区、夏令时、均时差、平均太阳时、民用日期、城市库或页面/
-LAP；应用仍以 UTC/UT1 输入，四柱不做真太阳时换算。
+本入口本身不含均时差或平太阳时（见下一节）；不含时区、夏令时、民用
+日期、城市库或页面/LAP；应用仍以 UTC/UT1 输入，四柱不做真太阳时换算。
+
+### 平太阳时与均时差（Mean Solar Time and Equation of Time）
+
+`qizheng::western::mean_solar_time` 与
+`qizheng::western::equation_of_time`：
+
+- `mean_solar_time(jd_ut1, longitude_deg)`：UT1 视作格林尼治平太阳时，
+  `ut1_hours = frac(jd_ut1 + 0.5) * 24`、
+  `hours = (ut1_hours + 东经/15) mod 24`；`MeanSolarTime` 返回
+  `hours`（[0,24)）；`jd_ut1` 与东经须有限；
+- `mean_solar_time(chart)`：读取 `ChartRequest::jd_ut1` 与请求地点东经；
+  不调用星历、不修改 `Chart`；
+- `equation_of_time(mean_hours, apparent_hours)`：均时差 = 真太阳时 −
+  平太阳时；差值按 24 小时取主值并归一到 (−12,12]（恰为 −12 取 +12）；
+  `EquationOfTime` 返回 `hours`、`degrees = hours*15`、
+  `minutes = hours*60`；两输入须有限；
+- `equation_of_time(chart)`：分别调用 `apparent_solar_time(chart)` 与
+  `mean_solar_time(chart)` 再求差；恒星黄道盘或太阳/GAST/交角/经度非法
+  时返回错误。
+
+不包含时区、夏令时、民用日期、城市库、均时差的其他符号约定或页面/
+LAP；应用仍以 UTC/UT1 输入。
 
 ### 地球定向与恒星时
 
@@ -3291,6 +3313,11 @@ const auto antiscion_aspects =
 // 真太阳时：由本命太阳时角与东经求。
 const auto solar_time =
     *qizheng::western::apparent_solar_time(chart);
+// 平太阳时与均时差（真太阳时 − 平太阳时）。
+const auto mean_solar_time =
+    *qizheng::western::mean_solar_time(chart);
+const auto equation_of_time =
+    *qizheng::western::equation_of_time(chart);
 const auto declinations =
     *qizheng::western::declination_positions(chart);
 const auto declination_parallels =
@@ -4198,6 +4225,13 @@ const qizheng::western::Chart marks_a =
   - `Chart` 入口核对太阳 λ=90、GAST 0、东经 120 的 H=30/14h；恒星盘与
     缺太阳返回错误；标量与 Chart 入口的非有限坐标/GAST/经度、黄纬越界
     与非法黄赤交角均报错。
+- 平太阳时与均时差（ADR-0274，位于 `qizheng.western`）：
+  - 平太阳时核对 UT1 12:00 东经 0→12h、东经 120→20h、UT1 0:00 东经
+    −90→18h；
+  - 均时差核对零值、12.0→11.5 得 −0.5h/−7.5°/−30min、23.5→0.0 得
+    +0.5h/+7.5°/+30min 与差恰为 −12h 时归一到 +12h；
+  - 以 `earth_orientation(2451545, 2451545)` 构盘核对 Chart 平太阳时 14h
+    与均时差接线；错误路径覆盖非有限输入与恒星黄道盘。
 - 固定恒星（ADR-0192）：
   - 星表核对 60 项、枚举与字典序、HR 唯一、坐标/自行/星等范围，
     以及 Sirius（HR 2491）、Regulus（HR 3982）、Vega（HR 7001）与
@@ -4694,6 +4728,11 @@ const qizheng::western::Chart marks_a =
   `apparent_solar_time` 标量/`Chart` 入口；时角与真太阳时按视太阳赤经、
   GAST 与东经求；恒星黄道盘拒绝；尚未接入界面或 LAP；不包含时区、
   夏令时、均时差、平均太阳时、城市库或页面；
+- 平太阳时与均时差已有独立领域 API（ADR-0274）：`MeanSolarTime`、
+  `EquationOfTime` 与 `mean_solar_time`/`equation_of_time` 标量/`Chart`
+  入口；平太阳时由 UT1 与东经求，均时差为真太阳时 − 平太阳时
+  （hours/degrees/minutes）；尚未接入界面或 LAP；不包含时区、夏令时、
+  民用日期、城市库或页面；
 - 龙首盘与泛音盘已有独立领域 API（ADR-0194）：龙首盘按真/平北交点
   整体平移十曜、上升/中天与十二宫头并保留相位/落宫；泛音盘变换
   十曜/上升/中天（谐波 1..360）并重算相位；尚未接入盘面或 LAP；

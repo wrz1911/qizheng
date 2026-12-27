@@ -32922,6 +32922,201 @@ int main() {
                 bad_location_chart));
     }
 
+    {
+        using qizheng::Body;
+        using qizheng::EarthOrientation;
+        using qizheng::GeoLocation;
+
+        const auto mean_noon =
+            qizheng::western::mean_solar_time(
+                2451545.0, 0.0);
+        if (!mean_noon ||
+            !near_abs(mean_noon->hours, 12.0,
+                      1e-12)) {
+            std::puts("mean solar time noon mismatch");
+            ++failures;
+        }
+        const auto mean_east =
+            qizheng::western::mean_solar_time(
+                2451545.0, 120.0);
+        if (!mean_east ||
+            !near_abs(mean_east->hours, 20.0,
+                      1e-9)) {
+            std::puts("mean solar time east mismatch");
+            ++failures;
+        }
+        const auto mean_wrap =
+            qizheng::western::mean_solar_time(
+                2451544.5, -90.0);
+        if (!mean_wrap ||
+            !near_abs(mean_wrap->hours, 18.0,
+                      1e-9)) {
+            std::puts("mean solar time wrap mismatch");
+            ++failures;
+        }
+
+        const auto zero =
+            qizheng::western::equation_of_time(
+                12.0, 12.0);
+        if (!zero ||
+            !near_abs(zero->hours, 0.0, 1e-12) ||
+            !near_abs(zero->degrees, 0.0, 1e-12) ||
+            !near_abs(zero->minutes, 0.0, 1e-12)) {
+            std::puts("equation of time zero mismatch");
+            ++failures;
+        }
+        const auto behind =
+            qizheng::western::equation_of_time(
+                12.0, 11.5);
+        if (!behind ||
+            !near_abs(behind->hours, -0.5, 1e-9) ||
+            !near_abs(behind->degrees, -7.5, 1e-9) ||
+            !near_abs(behind->minutes, -30.0, 1e-9)) {
+            std::puts(
+                "equation of time behind mismatch");
+            ++failures;
+        }
+        const auto eot_wrap =
+            qizheng::western::equation_of_time(
+                23.5, 0.0);
+        if (!eot_wrap ||
+            !near_abs(eot_wrap->hours, 0.5, 1e-9) ||
+            !near_abs(eot_wrap->degrees, 7.5, 1e-9) ||
+            !near_abs(eot_wrap->minutes, 30.0, 1e-9)) {
+            std::puts("equation of time wrap mismatch");
+            ++failures;
+        }
+        const auto tie =
+            qizheng::western::equation_of_time(
+                12.0, 0.0);
+        if (!tie ||
+            !near_abs(tie->hours, 12.0, 1e-9) ||
+            !near_abs(tie->degrees, 180.0, 1e-9) ||
+            !near_abs(tie->minutes, 720.0, 1e-9)) {
+            std::puts("equation of time tie mismatch");
+            ++failures;
+        }
+
+        const auto orientation =
+            qizheng::earth_orientation(
+                2451545.0, 2451545.0);
+        if (!orientation) {
+            std::fprintf(
+                stderr,
+                "mean solar time orientation: %s\n",
+                orientation.error().c_str());
+            ++failures;
+        } else {
+            const qizheng::western::ChartRequest
+                request{
+                    2451545.0, 2451545.0, 2451545.0,
+                    qizheng::GeoLocation{0.0, 30.0}};
+            qizheng::western::Chart chart{
+                request, *orientation,
+                qizheng::western::Angles{},
+                qizheng::western::HouseCusps{}, {}, {}};
+            chart.bodies[0].body = Body::Sun;
+            chart.bodies[0].ecliptic
+                .longitude_deg = 280.0;
+            chart.bodies[0].ecliptic
+                .latitude_deg = 0.0;
+            const auto chart_mean =
+                qizheng::western::mean_solar_time(
+                    chart);
+            if (!chart_mean ||
+                !near_abs(chart_mean->hours, 14.0,
+                          1e-9)) {
+                std::puts(
+                    "mean solar time chart "
+                    "mismatch");
+                ++failures;
+            }
+            const auto chart_apparent =
+                qizheng::western::
+                    apparent_solar_time(chart);
+            if (!chart_apparent || !chart_mean) {
+                std::puts(
+                    "equation of time chart "
+                    "fixture mismatch");
+                ++failures;
+            } else {
+                const auto chart_eot =
+                    qizheng::western::
+                        equation_of_time(chart);
+                const auto expected_eot =
+                    qizheng::western::
+                        equation_of_time(
+                            chart_mean->hours,
+                            chart_apparent->hours);
+                if (!chart_eot || !expected_eot ||
+                    !near_abs(chart_eot->hours,
+                              expected_eot->hours,
+                              1e-12) ||
+                    !near_abs(chart_eot->degrees,
+                              expected_eot->degrees,
+                              1e-12) ||
+                    !near_abs(chart_eot->minutes,
+                              expected_eot->minutes,
+                              1e-12)) {
+                    std::puts(
+                        "equation of time chart "
+                        "mismatch");
+                    ++failures;
+                }
+            }
+        }
+
+        failures += expect_error(
+            "mean solar time non-finite UT1",
+            qizheng::western::mean_solar_time(
+                std::nan(""), 0.0));
+        failures += expect_error(
+            "mean solar time non-finite longitude",
+            qizheng::western::mean_solar_time(
+                2451545.0, std::nan("")));
+        failures += expect_error(
+            "equation of time non-finite mean",
+            qizheng::western::equation_of_time(
+                std::nan(""), 12.0));
+        failures += expect_error(
+            "equation of time non-finite apparent",
+            qizheng::western::equation_of_time(
+                12.0, std::nan("")));
+
+        if (orientation) {
+            const qizheng::western::ChartRequest
+                request{
+                    2451545.0, 2451545.0, 2451545.0,
+                    qizheng::GeoLocation{0.0, 0.0}};
+            qizheng::western::Chart chart{
+                request, *orientation,
+                qizheng::western::Angles{},
+                qizheng::western::HouseCusps{}, {}, {}};
+            auto bad_chart = chart;
+            bad_chart.request.jd_ut1 = std::nan("");
+            failures += expect_error(
+                "mean solar time chart non-finite "
+                "UT1",
+                qizheng::western::mean_solar_time(
+                    bad_chart));
+            auto bad_location = chart;
+            bad_location.request.location
+                .longitude_deg = std::nan("");
+            failures += expect_error(
+                "mean solar time chart non-finite "
+                "longitude",
+                qizheng::western::mean_solar_time(
+                    bad_location));
+            auto sidereal_chart = chart;
+            sidereal_chart.request.options.sidereal
+                .enabled = true;
+            failures += expect_error(
+                "equation of time sidereal chart",
+                qizheng::western::equation_of_time(
+                    sidereal_chart));
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

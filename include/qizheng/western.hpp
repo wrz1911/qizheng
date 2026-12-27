@@ -367,6 +367,46 @@ apparent_solar_time(double sun_longitude_deg,
 [[nodiscard]] std::expected<ApparentSolarTime, std::string>
 apparent_solar_time(const Chart& chart);
 
+/// 本地平太阳时；`hours` 在 [0, 24)。
+struct MeanSolarTime {
+    double hours = 0.0;
+};
+
+/// 由 UT1 儒略日与东经求本地平太阳时。
+///
+/// UT1 视作格林尼治平太阳时：`ut1_hours = frac(jd_ut1 + 0.5) * 24`，
+/// `hours = (ut1_hours + 东经/15) mod 24`。`jd_ut1` 与 `longitude_deg`
+/// 须有限；不做时区、夏令时、民用日期或均时差换算。
+[[nodiscard]] std::expected<MeanSolarTime, std::string>
+mean_solar_time(double jd_ut1, double longitude_deg);
+
+/// 由本命盘求本地平太阳时：读取 `ChartRequest::jd_ut1` 与请求地点的
+/// 东经并调用标量入口；不调用星历、不修改 `Chart`。
+[[nodiscard]] std::expected<MeanSolarTime, std::string>
+mean_solar_time(const Chart& chart);
+
+/// 均时差（真太阳时 − 平太阳时）。
+///
+/// `hours` 为两小时数之差按 24 小时取主值，归一到 (−12, 12]；`degrees`
+/// 为 `hours × 15`，`minutes` 为 `hours × 60`。正负号约定为“真太阳时减
+/// 平太阳时”。
+struct EquationOfTime {
+    double hours = 0.0;
+    double degrees = 0.0;
+    double minutes = 0.0;
+};
+
+/// 由平太阳时与真太阳时的实时数求均时差；两输入须有限。
+[[nodiscard]] std::expected<EquationOfTime, std::string>
+equation_of_time(double mean_solar_time_hours,
+                 double apparent_solar_time_hours);
+
+/// 由本命盘求均时差：分别调用 `apparent_solar_time(chart)` 与
+/// `mean_solar_time(chart)`，再求真太阳时 − 平太阳时。恒星黄道盘或
+/// 太阳/GAST/交角/经度非法时返回错误；不调用星历、不修改 `Chart`。
+[[nodiscard]] std::expected<EquationOfTime, std::string>
+equation_of_time(const Chart& chart);
+
 /// 由已建本命盘的十曜黄经与速度求星体容许度下的主要相位及入相/出相。
 ///
 /// 只考虑合、六合、刑、拱、冲五个主相位，不读取 `Chart::aspects`；

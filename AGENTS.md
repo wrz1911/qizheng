@@ -1685,6 +1685,20 @@ ctest --test-dir build-app --output-on-failure
   桩盘测试覆盖正午/晨/东经/带黄纬、Chart 入口、恒星盘拒绝、缺太阳与
   各类非法输入；见
   [ADR-0273](docs/adr/0273-western-apparent-solar-time.md)；
+- 已实现西洋平太阳时与均时差：新增 `MeanSolarTime`、
+  `EquationOfTime` 与 `mean_solar_time`/`equation_of_time` 标量/`Chart`
+  入口；平太阳时把 UT1 视作格林尼治平太阳时，
+  `ut1_hours=frac(jd_ut1+0.5)*24`、`hours=(ut1_hours+东经/15) mod 24`，
+  `Chart` 入口读 `ChartRequest::jd_ut1` 与请求地点东经；均时差为真太阳时
+  − 平太阳时，差值按 24 小时取主值并归一到 (−12,12]（−12 取 +12），
+  `hours`/`degrees=hours*15`/`minutes=hours*60`；`equation_of_time(chart)`
+  先调 `apparent_solar_time(chart)` 与 `mean_solar_time(chart)`，恒星黄道
+  盘或非法太阳/GAST/交角/经度传播错误；输入须有限；不调用星历、不修改
+  `Chart`、既有真太阳时/赤纬/映点 API、盘种、界面或 LAP；不含时区、
+  夏令时、民用日期、城市库或页面；桩盘测试覆盖平太阳时正午/东经/跨日
+  回绕、均时差零/负/回绕/−12 取 +12、Chart 接线（`earth_orientation`
+  构盘）与标量/Chart 非有限输入和恒星盘拒绝；见
+  [ADR-0274](docs/adr/0274-western-mean-solar-time-equation-of-time.md)；
 - 已实现西洋福点：`western::part_of_fortune(const Chart&)` 按日生
   上升+月−日、夜生上升+日−月求福点，日夜按太阳几何高度判定；校验日月
   位置、真黄赤交角、GAST、地点与上升点；测试见 `qizheng.western`；
@@ -2256,6 +2270,11 @@ ctest --test-dir build-app --output-on-failure
   `apparent_solar_time` 标量/`Chart` 入口；时角与真太阳时按视太阳赤经、
   GAST 与东经求；恒星黄道盘拒绝；尚未接入界面或 LAP；不包含时区、
   夏令时、均时差、平均太阳时、城市库或页面；
+- 平太阳时与均时差已有独立领域 API（ADR-0274）：`MeanSolarTime`、
+  `EquationOfTime` 与 `mean_solar_time`/`equation_of_time` 标量/`Chart`
+  入口；平太阳时由 UT1 与东经求，均时差为真太阳时 − 平太阳时
+  （hours/degrees/minutes）；尚未接入界面或 LAP；不包含时区、夏令时、
+  民用日期、城市库或页面；
 - 西洋固定恒星已有独立领域 API（ADR-0192、ADR-0206、ADR-0207、ADR-0208、
   ADR-0269、ADR-0270，位于 `qizheng_ephemeris`）：60 颗 BSC5 子集的目录、
   名称/Bayer 缩写、视位置（线性自行+周年光行差+岁差/章动）、十曜/上升/
@@ -2335,6 +2354,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋平太阳时与均时差（2026-12-27，已实现）**：
+  缺口清单 P0“输入基础”已由 ADR-0273 补真太阳时；平太阳时与均时差原
+  未提供。本轮新增 `MeanSolarTime`、`EquationOfTime` 与
+  `mean_solar_time`/`equation_of_time` 标量/`Chart` 入口：平太阳时把
+  UT1 视作格林尼治平太阳时，`ut1_hours=frac(jd_ut1+0.5)*24`、
+  `hours=(ut1_hours+东经/15) mod 24`；`Chart` 入口读取
+  `ChartRequest::jd_ut1` 与请求地点东经；均时差正负号约定为真太阳时
+  减平太阳时，差值按 24 小时取主值并归一到 (−12,12]（−12 取 +12），
+  `degrees=hours*15`、`minutes=hours*60`；`equation_of_time(chart)` 先调
+  `apparent_solar_time(chart)` 与 `mean_solar_time(chart)`，恒星黄道盘或
+  非法太阳/GAST/交角/经度传播错误。边界：仅领域层，输入须有限；不调用
+  星历、不修改 `Chart`；不含时区、夏令时、民用日期、城市库或页面，应用
+  与四柱输入口径不变。验证：平太阳时 UT1 12:00 东经 0→12h、东经 120→
+  20h、UT1 0:00 东经 −90→18h；均时差零、12→11.5 得
+  −0.5h/−7.5°/−30min、23.5→0 得 +0.5h/+7.5°/+30min、−12 归一到 +12；
+  以 `earth_orientation(2451545,2451545)` 构盘核对 Chart 平太阳时 14h 与
+  均时差接线；标量/Chart 非有限输入与恒星盘拒绝；三套构建零告警、
+  CTest 18/18、19/19、19/19、LAP 通过、文档链接无缺失。见
+  [ADR-0274](docs/adr/0274-western-mean-solar-time-equation-of-time.md)。
 - **西洋真太阳时（2026-12-27，已实现）**：
   缺口清单 P0“输入基础”仍记本地时区、夏令时、真太阳时、城市库未实现；
   应用以显式 UTC/UT1 与经纬度输入，四柱也不做真太阳时换算（ADR-0018/

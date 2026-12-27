@@ -3295,6 +3295,73 @@ apparent_solar_time(const Chart& chart) {
         chart.request.location.longitude_deg);
 }
 
+std::expected<MeanSolarTime, std::string>
+mean_solar_time(double jd_ut1, double longitude_deg) {
+    if (!std::isfinite(jd_ut1) ||
+        !std::isfinite(longitude_deg)) {
+        return std::unexpected(
+            "mean solar time requires finite UT1 and "
+            "longitude");
+    }
+    double ut1_hours =
+        std::fmod(jd_ut1 + 0.5, 1.0);
+    if (ut1_hours < 0.0) {
+        ut1_hours += 1.0;
+    }
+    double hours = std::fmod(
+        ut1_hours * 24.0 + longitude_deg / 15.0,
+        24.0);
+    if (hours < 0.0) {
+        hours += 24.0;
+    }
+    MeanSolarTime result;
+    result.hours = hours;
+    return result;
+}
+
+std::expected<MeanSolarTime, std::string>
+mean_solar_time(const Chart& chart) {
+    return mean_solar_time(
+        chart.request.jd_ut1,
+        chart.request.location.longitude_deg);
+}
+
+std::expected<EquationOfTime, std::string>
+equation_of_time(double mean_solar_time_hours,
+                 double apparent_solar_time_hours) {
+    if (!std::isfinite(mean_solar_time_hours) ||
+        !std::isfinite(apparent_solar_time_hours)) {
+        return std::unexpected(
+            "equation of time requires finite hours");
+    }
+    double hours = std::remainder(
+        apparent_solar_time_hours -
+            mean_solar_time_hours,
+        24.0);
+    if (hours <= -12.0) {
+        hours += 24.0;
+    }
+    EquationOfTime result;
+    result.hours = hours;
+    result.degrees = hours * 15.0;
+    result.minutes = hours * 60.0;
+    return result;
+}
+
+std::expected<EquationOfTime, std::string>
+equation_of_time(const Chart& chart) {
+    const auto apparent = apparent_solar_time(chart);
+    if (!apparent) {
+        return std::unexpected(apparent.error());
+    }
+    const auto mean = mean_solar_time(chart);
+    if (!mean) {
+        return std::unexpected(mean.error());
+    }
+    return equation_of_time(
+        mean->hours, apparent->hours);
+}
+
 std::expected<double, std::string>
 part_of_fortune(const Chart& chart) {
     const BodyPosition* sun = nullptr;
