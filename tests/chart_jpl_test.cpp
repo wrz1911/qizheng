@@ -14188,6 +14188,413 @@ int main() {
                             }
                         }
                     }
+                    {
+                        using qizheng::western::
+                            ExtendedMidpointAnchor;
+                        using qizheng::western::MidpointDialKind;
+                        const auto slots =
+                            qizheng::western::hermetic_lots(
+                                *natal);
+                        if (!slots) {
+                            std::fprintf(
+                                stderr,
+                                "western extended midpoint "
+                                "dial lots: %s\n",
+                                slots.error().c_str());
+                            ++failures;
+                        } else {
+                            std::array<
+                                double,
+                                qizheng::western::
+                                    kExtendedMidpointAnchorCount>
+                                anchors{};
+                            for (std::size_t index = 0;
+                                 index < 12; ++index) {
+                                anchors[index] =
+                                    point_longitude(index);
+                            }
+                            for (std::size_t index = 0;
+                                 index < 7; ++index) {
+                                anchors[12 + index] =
+                                    slots->positions[index]
+                                        .longitude_deg;
+                            }
+                            constexpr std::array<
+                                MidpointDialKind, 2>
+                                kDialKinds = {
+                                    MidpointDialKind::FortyFive,
+                                    MidpointDialKind::
+                                        TwentyTwoPointFive,
+                                };
+                            for (const auto kind : kDialKinds) {
+                                const bool forty_five =
+                                    kind ==
+                                    MidpointDialKind::FortyFive;
+                                const double modulus =
+                                    forty_five ? 45.0 : 22.5;
+                                const auto expected_dial_position =
+                                    [modulus](double longitude) {
+                                        double position =
+                                            std::fmod(
+                                                normalize_degrees(
+                                                    longitude),
+                                                modulus);
+                                        if (position < 0.0) {
+                                            position += modulus;
+                                        }
+                                        if (position >=
+                                            modulus - 1e-9) {
+                                            position = 0.0;
+                                        }
+                                        return position;
+                                    };
+                                const auto folded_match =
+                                    [modulus](double first,
+                                              double second,
+                                              double& exact,
+                                              double& separation,
+                                              double& orb) {
+                                        separation = std::abs(
+                                            std::remainder(
+                                                first - second,
+                                                360.0));
+                                        const double quotient =
+                                            separation / modulus;
+                                        double index =
+                                            std::floor(quotient);
+                                        if (quotient - index >
+                                            0.5) {
+                                            ++index;
+                                        }
+                                        exact = index * modulus;
+                                        orb = std::abs(
+                                            separation - exact);
+                                        return orb <= 1.0;
+                                    };
+                                const auto result =
+                                    qizheng::western::
+                                        midpoint_dial_extended(
+                                            *natal, kind);
+                                if (!result) {
+                                    std::fprintf(
+                                        stderr,
+                                        "western extended midpoint "
+                                        "dial %s: %s\n",
+                                        forty_five ? "45"
+                                                   : "22.5",
+                                        result.error().c_str());
+                                    ++failures;
+                                    continue;
+                                }
+                                bool valid =
+                                    result->dial == kind &&
+                                    near(result->modulus_deg,
+                                         modulus, 1e-9) &&
+                                    near(result
+                                             ->allowed_orb_deg,
+                                         1.0, 1e-9) &&
+                                    result->points.size() ==
+                                        qizheng::western::
+                                            kExtendedMidpointAnchorCount &&
+                                    result->midpoint_tree.size() ==
+                                        qizheng::western::
+                                            kExtendedMidpointAnchorCount;
+                                for (std::size_t index = 0;
+                                     index <
+                                         result->points.size() &&
+                                     valid;
+                                     ++index) {
+                                    const auto& point =
+                                        result->points[index];
+                                    if (point.point !=
+                                            static_cast<
+                                                ExtendedMidpointAnchor>(
+                                                index) ||
+                                        !near(
+                                            std::remainder(
+                                                point
+                                                        .longitude_deg -
+                                                    normalize_degrees(
+                                                        anchors[index]),
+                                                360.0),
+                                            0.0, 1e-9) ||
+                                        !near(
+                                            point
+                                                .dial_position_deg,
+                                            expected_dial_position(
+                                                anchors[index]),
+                                            1e-9)) {
+                                        valid = false;
+                                    }
+                                }
+                                struct ExpectedContact {
+                                    std::size_t first;
+                                    std::size_t second;
+                                    double exact_angle;
+                                    double separation;
+                                    double orb;
+                                };
+                                std::vector<ExpectedContact>
+                                    expected_contacts;
+                                for (std::size_t first = 0;
+                                     first <
+                                     qizheng::western::
+                                         kExtendedMidpointAnchorCount;
+                                     ++first) {
+                                    for (std::size_t second =
+                                             first + 1;
+                                         second <
+                                         qizheng::western::
+                                             kExtendedMidpointAnchorCount;
+                                         ++second) {
+                                        double exact = 0.0;
+                                        double separation = 0.0;
+                                        double orb = 0.0;
+                                        if (folded_match(
+                                                anchors[first],
+                                                anchors[second],
+                                                exact,
+                                                separation,
+                                                orb)) {
+                                            expected_contacts
+                                                .push_back(
+                                                    ExpectedContact{
+                                                        first,
+                                                        second,
+                                                        exact,
+                                                        separation,
+                                                        orb});
+                                        }
+                                    }
+                                }
+                                if (expected_contacts.empty() ||
+                                    expected_contacts.size() !=
+                                        result->contacts
+                                            .size()) {
+                                    valid = false;
+                                } else {
+                                    for (std::size_t index = 0;
+                                         index <
+                                         expected_contacts
+                                             .size() &&
+                                         valid;
+                                         ++index) {
+                                        const auto& want =
+                                            expected_contacts
+                                                [index];
+                                        const auto& got =
+                                            result->contacts
+                                                [index];
+                                        if (static_cast<
+                                                std::size_t>(
+                                                got.first) !=
+                                                want.first ||
+                                            static_cast<
+                                                std::size_t>(
+                                                got.second) !=
+                                                want.second ||
+                                            !near(
+                                                got
+                                                    .exact_angle_deg,
+                                                want
+                                                    .exact_angle,
+                                                1e-9) ||
+                                            !near(
+                                                got
+                                                    .separation_deg,
+                                                want
+                                                    .separation,
+                                                1e-9) ||
+                                            !near(got.orb_deg,
+                                                  want.orb,
+                                                  1e-9)) {
+                                            valid = false;
+                                        }
+                                    }
+                                }
+                                struct ExpectedPicture {
+                                    std::size_t focus;
+                                    std::size_t first;
+                                    std::size_t second;
+                                    double exact_angle;
+                                    double midpoint;
+                                    double midpoint_dial;
+                                    double separation;
+                                    double orb;
+                                };
+                                std::vector<ExpectedPicture>
+                                    expected_pictures;
+                                for (std::size_t focus = 0;
+                                     focus <
+                                     qizheng::western::
+                                         kExtendedMidpointAnchorCount;
+                                     ++focus) {
+                                    for (std::size_t first = 0;
+                                         first <
+                                         qizheng::western::
+                                             kExtendedMidpointAnchorCount;
+                                         ++first) {
+                                        if (first == focus) {
+                                            continue;
+                                        }
+                                        for (std::size_t second =
+                                                 first + 1;
+                                             second <
+                                             qizheng::western::
+                                                 kExtendedMidpointAnchorCount;
+                                             ++second) {
+                                            if (second == focus) {
+                                                continue;
+                                            }
+                                            const double a =
+                                                normalize_degrees(
+                                                    anchors[first]);
+                                            const double b =
+                                                normalize_degrees(
+                                                    anchors[second]);
+                                            double midpoint =
+                                                0.5 * (a + b);
+                                            if (std::abs(a - b) >
+                                                180.0) {
+                                                midpoint -=
+                                                    180.0;
+                                            }
+                                            midpoint =
+                                                normalize_degrees(
+                                                    midpoint);
+                                            double exact = 0.0;
+                                            double separation = 0.0;
+                                            double orb = 0.0;
+                                            if (folded_match(
+                                                    anchors[focus],
+                                                    midpoint, exact,
+                                                    separation,
+                                                    orb)) {
+                                                expected_pictures
+                                                    .push_back(
+                                                        ExpectedPicture{
+                                                            focus,
+                                                            first,
+                                                            second,
+                                                            exact,
+                                                            midpoint,
+                                                            expected_dial_position(
+                                                                midpoint),
+                                                            separation,
+                                                            orb});
+                                            }
+                                        }
+                                    }
+                                }
+                                std::size_t picture_count = 0;
+                                for (const auto& entry :
+                                     result->midpoint_tree) {
+                                    picture_count +=
+                                        entry.pictures.size();
+                                }
+                                if (expected_pictures.empty() ||
+                                    expected_pictures.size() !=
+                                        picture_count) {
+                                    valid = false;
+                                } else {
+                                    std::size_t index = 0;
+                                    for (std::size_t focus = 0;
+                                         focus <
+                                             result->midpoint_tree
+                                                 .size() &&
+                                         valid;
+                                         ++focus) {
+                                        const auto& entry =
+                                            result->midpoint_tree
+                                                [focus];
+                                        if (entry.focus !=
+                                            static_cast<
+                                                ExtendedMidpointAnchor>(
+                                                focus)) {
+                                            valid = false;
+                                            break;
+                                        }
+                                        for (const auto& picture :
+                                             entry.pictures) {
+                                            if (index >=
+                                                expected_pictures
+                                                    .size()) {
+                                                valid = false;
+                                                break;
+                                            }
+                                            const auto& want =
+                                                expected_pictures
+                                                    [index];
+                                            if (static_cast<
+                                                    std::size_t>(
+                                                    picture.focus) !=
+                                                    want.focus ||
+                                                static_cast<
+                                                    std::size_t>(
+                                                    picture.first) !=
+                                                    want.first ||
+                                                static_cast<
+                                                    std::size_t>(
+                                                    picture
+                                                        .second) !=
+                                                    want.second ||
+                                                !near(
+                                                    picture
+                                                        .exact_angle_deg,
+                                                    want
+                                                        .exact_angle,
+                                                    1e-9) ||
+                                                !near(
+                                                    std::remainder(
+                                                        picture
+                                                                .midpoint_longitude_deg -
+                                                            want
+                                                                .midpoint,
+                                                        360.0),
+                                                    0.0, 1e-9) ||
+                                                !near(
+                                                    picture
+                                                        .midpoint_dial_position_deg,
+                                                    want
+                                                        .midpoint_dial,
+                                                    1e-9) ||
+                                                !near(
+                                                    picture
+                                                        .separation_deg,
+                                                    want
+                                                        .separation,
+                                                    1e-9) ||
+                                                !near(
+                                                    picture
+                                                        .orb_deg,
+                                                    want.orb,
+                                                    1e-9)) {
+                                                valid = false;
+                                                break;
+                                            }
+                                            ++index;
+                                        }
+                                        if (!valid) {
+                                            break;
+                                        }
+                                    }
+                                    if (index !=
+                                        expected_pictures.size()) {
+                                        valid = false;
+                                    }
+                                }
+                                if (!valid) {
+                                    std::fprintf(
+                                        stderr,
+                                        "western extended midpoint "
+                                        "dial %s mismatch\n",
+                                        forty_five ? "45"
+                                                   : "22.5");
+                                    ++failures;
+                                }
+                            }
+                        }
+                    }
                     const auto check_folded_dial =
                         [&](qizheng::western::MidpointDialKind
                                 kind,

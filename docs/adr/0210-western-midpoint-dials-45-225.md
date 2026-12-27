@@ -106,3 +106,10 @@
 本 ADR 只使用公开的汉堡学派盘族折叠/倍数概念与本仓库既有点几何。
 没有引入新的星历、数据表、依赖或页面；不声称与任何商业软件的 45°/
 22.5°盘中点密度、容许度、排序或界面一致。
+
+## 后续
+
+- 扩展 45°/22.5° 折叠盘由
+  [ADR-0248](0248-western-extended-folded-midpoint-dials.md) 的
+  `midpoint_dial_extended` 提供；本 ADR 的 12 锚点 `midpoint_dial`
+  不变。

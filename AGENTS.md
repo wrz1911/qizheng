@@ -933,6 +933,21 @@ ctest --test-dir build-app --output-on-failure
   `dial90`、`chart_midpoints_extended`、`midpoint_aspects_extended`、
   `hermetic_lots`、盘种、界面或 LAP；桩与真实 DE440s 测试；见
   [ADR-0247](docs/adr/0247-western-extended-dial90-midpoint-tree.md)；
+- 已实现扩展 45°/22.5°折叠盘：新增 `ExtendedMidpointDialPosition`、
+  `ExtendedMidpointDialContact`、`ExtendedMidpointDialPicture`、
+  `ExtendedMidpointDialTreeEntry`、`ExtendedMidpointDialSet` 与
+  `midpoint_dial_extended(chart, dial, options)`；复用
+  `MidpointDialKind` 与 `MidpointDialOptions`；锚点为 19 个扩展锚点；
+  盘面位置按 45°/22.5° 取模（距模数不足 1e-9° 时归零）；`contacts` 对
+  `first < second` 取最近盘面倍数并以数值 `exact_angle_deg` 表达；
+  `midpoint_tree` 按焦点固定 19 项，对不含焦点的两两锚点对以较短弧
+  中点为被合相点并复用同一倍数匹配；需要十曜、上升/中天有限与
+  `hermetic_lots` 的全部输入，错误原样传播；不要求宫头覆盖全部扩展
+  中点、速度或其他星体黄纬；不调用星历、不写入 `Chart`、不修改
+  `midpoint_dial`、`dial90_extended`、`chart_midpoints_extended`、
+  `midpoint_aspects_extended`、`hermetic_lots`、盘种、界面或 LAP；
+  桩与真实 DE440s 测试；见
+  [ADR-0248](docs/adr/0248-western-extended-folded-midpoint-dials.md)；
 - 已实现西洋 45°/22.5°折叠中点盘：新增 `MidpointDialKind`
   （`FortyFive`/`TwentyTwoPointFive`）、`MidpointDialOptions`、
   `MidpointDialPosition`、`MidpointDialContact`、`MidpointDialPicture`、
@@ -1682,6 +1697,11 @@ ctest --test-dir build-app --output-on-failure
   `Dial90Options`（默认 1.0°）；需要 `hermetic_lots` 的输入；尚未进入
   `Chart`、相位表、盘面或 LAP；不包含 45°/22.5° 折叠盘、对点独立相位
   或中点间相位；
+- 西洋扩展 45°/22.5°折叠盘已有独立领域 API（ADR-0248）：19 个扩展
+  锚点的 45°/22.5° 盘面位置、盘面倍数数值接触与按焦点分组的中点树；
+  复用 `MidpointDialKind` 与 `MidpointDialOptions`（默认 1.0°）；需要
+  `hermetic_lots` 的输入；尚未进入 `Chart`、相位表、盘面或 LAP；
+  不包含 360°/其他模数、对点独立相位或中点间相位；
 - 西洋中点相位已有独立领域 API（ADR-0165、ADR-0211）：第三锚点对 66 个
   较短弧中点的五个主相位，默认 1.5° 且可覆盖；另有显式
   `include_opposite` 选项核对 opposite 对点独立相位，默认仍 direct-only；
@@ -1950,6 +1970,20 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋扩展 45°/22.5° 折叠盘（2026-12-27，已实现）**：
+  ADR-0210 的 `midpoint_dial` 只覆盖 12 个基础锚点，ADR-0245 已提供
+  19 个扩展锚点并接入中点相位与 90°盘，折叠盘仍是 12 锚点。本轮新增
+  `ExtendedMidpointDialPosition`、`ExtendedMidpointDialContact`、
+  `ExtendedMidpointDialPicture`、`ExtendedMidpointDialTreeEntry`、
+  `ExtendedMidpointDialSet` 与 `midpoint_dial_extended`，复用
+  `MidpointDialKind` 与 `MidpointDialOptions`；19 个扩展锚点按
+  45°/22.5° 取模，接触与中点树沿用盘面倍数匹配并记录数值精确角；需要
+  `hermetic_lots` 的全部输入；不修改 `midpoint_dial`、`dial90_extended`、
+  `chart_midpoints_extended`、`midpoint_aspects_extended`、
+  `hermetic_lots`、`Chart` 或盘种/界面/LAP。桩与真实 DE440s 测试。
+  三套构建零警告、CTest（18/18、19/19、19/19）与应用 LAP 启动/输入
+  面板冒烟通过；此前 29 条临时 LAP 脚本在重启后已被清理，本轮未逐条
+  重跑；本轮未改动应用代码，界面与截图未改动；本地 Markdown 链接无缺失。
 - **西洋扩展 90°盘与中点树（2026-12-27，已实现）**：
   ADR-0199 的 `dial90` 只覆盖 12 个基础锚点，ADR-0245/ADR-0246 已把
   19 个扩展锚点接入中点表与中点相位，但 90°盘与中点树仍是 12 锚点。
@@ -6535,4 +6569,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0245](docs/adr/0245-western-extended-midpoints-with-hermetic-lots.md)
 - [ADR-0246](docs/adr/0246-western-extended-midpoint-aspects.md)
 - [ADR-0247](docs/adr/0247-western-extended-dial90-midpoint-tree.md)
+- [ADR-0248](docs/adr/0248-western-extended-folded-midpoint-dials.md)
 - [NOTICE.md](NOTICE.md)

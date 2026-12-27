@@ -104,3 +104,6 @@
 - 扩展 90°盘与中点树由
   [ADR-0247](0247-western-extended-dial90-midpoint-tree.md) 的
   `dial90_extended` 提供；本 ADR 的 19 锚点 171 对位置表不变。
+- 扩展 45°/22.5° 折叠盘由
+  [ADR-0248](0248-western-extended-folded-midpoint-dials.md) 的
+  `midpoint_dial_extended` 提供；本 ADR 的 19 锚点 171 对位置表不变。

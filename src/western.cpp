@@ -8729,6 +8729,160 @@ midpoint_dial(const Chart& chart, MidpointDialKind dial,
     return result;
 }
 
+std::expected<ExtendedMidpointDialSet, std::string>
+midpoint_dial_extended(
+    const Chart& chart, MidpointDialKind dial,
+    const MidpointDialOptions& options) {
+    if (dial != MidpointDialKind::FortyFive &&
+        dial != MidpointDialKind::TwentyTwoPointFive) {
+        return std::unexpected(
+            "extended midpoint dial kind is invalid");
+    }
+    if (!std::isfinite(options.orb_deg) ||
+        options.orb_deg < 0.0) {
+        return std::unexpected(
+            "extended midpoint dial orb must be finite and "
+            "non-negative");
+    }
+    const double modulus =
+        dial == MidpointDialKind::FortyFive
+            ? 45.0
+            : 22.5;
+    constexpr std::size_t kAnchorCount =
+        kExtendedMidpointAnchorCount;
+    std::array<double, kAnchorCount> longitudes{};
+    for (std::size_t index = 0; index < kBodyCount;
+         ++index) {
+        const BodyPosition* position =
+            find_chart_body(chart, kBodyOrder[index]);
+        if (position == nullptr) {
+            return std::unexpected(
+                "extended midpoint dial require all ten "
+                "body positions");
+        }
+        if (!std::isfinite(
+                position->ecliptic.longitude_deg)) {
+            return std::unexpected(
+                "extended midpoint dial require finite body "
+                "longitudes");
+        }
+        longitudes[index] =
+            position->ecliptic.longitude_deg;
+    }
+    if (!std::isfinite(chart.angles.ascendant_deg) ||
+        !std::isfinite(chart.angles.midheaven_deg)) {
+        return std::unexpected(
+            "extended midpoint dial require finite ascendant "
+            "and midheaven");
+    }
+    longitudes[kBodyCount] =
+        chart.angles.ascendant_deg;
+    longitudes[kBodyCount + 1] =
+        chart.angles.midheaven_deg;
+    const auto lots = hermetic_lots(chart);
+    if (!lots) {
+        return std::unexpected(lots.error());
+    }
+    for (std::size_t index = 0; index < 7; ++index) {
+        const double longitude =
+            lots->positions[index].longitude_deg;
+        if (!std::isfinite(longitude)) {
+            return std::unexpected(
+                "extended midpoint dial require finite "
+                "hermetic lot longitudes");
+        }
+        longitudes[kBodyCount + 2 + index] =
+            longitude;
+    }
+
+    ExtendedMidpointDialSet result;
+    result.dial = dial;
+    result.modulus_deg = modulus;
+    result.allowed_orb_deg = options.orb_deg;
+    for (std::size_t index = 0;
+         index < kAnchorCount; ++index) {
+        const double longitude =
+            normalize_degrees(longitudes[index]);
+        result.points[index] =
+            ExtendedMidpointDialPosition{
+                static_cast<ExtendedMidpointAnchor>(
+                    index),
+                longitude,
+                folded_dial_position_deg(
+                    longitude, modulus),
+            };
+    }
+    for (std::size_t first = 0;
+         first < kAnchorCount; ++first) {
+        for (std::size_t second = first + 1;
+             second < kAnchorCount; ++second) {
+            const auto match = folded_dial_match(
+                longitudes[first], longitudes[second],
+                modulus, options.orb_deg);
+            if (!match) {
+                continue;
+            }
+            result.contacts.push_back(
+                ExtendedMidpointDialContact{
+                    static_cast<ExtendedMidpointAnchor>(
+                        first),
+                    static_cast<ExtendedMidpointAnchor>(
+                        second),
+                    match->exact_angle_deg,
+                    match->separation_deg,
+                    match->orb_deg,
+                });
+        }
+    }
+    for (std::size_t focus = 0;
+         focus < kAnchorCount; ++focus) {
+        auto& entry = result.midpoint_tree[focus];
+        entry.focus =
+            static_cast<ExtendedMidpointAnchor>(focus);
+        for (std::size_t first = 0;
+             first < kAnchorCount; ++first) {
+            if (first == focus) {
+                continue;
+            }
+            for (std::size_t second = first + 1;
+                 second < kAnchorCount; ++second) {
+                if (second == focus) {
+                    continue;
+                }
+                const double midpoint =
+                    shorter_arc_midpoint_deg(
+                        longitudes[first],
+                        longitudes[second]);
+                const auto match = folded_dial_match(
+                    longitudes[focus], midpoint, modulus,
+                    options.orb_deg);
+                if (!match) {
+                    continue;
+                }
+                entry.pictures.push_back(
+                    ExtendedMidpointDialPicture{
+                        static_cast<
+                            ExtendedMidpointAnchor>(
+                            focus),
+                        static_cast<
+                            ExtendedMidpointAnchor>(
+                            first),
+                        static_cast<
+                            ExtendedMidpointAnchor>(
+                            second),
+                        match->exact_angle_deg,
+                        midpoint,
+                        folded_dial_position_deg(
+                            midpoint, modulus),
+                        match->separation_deg,
+                        match->orb_deg,
+                    });
+            }
+        }
+    }
+    return result;
+}
+
 std::expected<AspectPatternSet, std::string>
 aspect_patterns(const Chart& chart,
                 const AspectPatternOptions& options) {

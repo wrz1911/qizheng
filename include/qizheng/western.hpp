@@ -853,6 +853,83 @@ struct MidpointDialSet {
 midpoint_dial(const Chart& chart, MidpointDialKind dial,
               const MidpointDialOptions& options = {});
 
+/// 扩展锚点在折叠盘上的位置；字段含义同 `MidpointDialPosition`。
+struct ExtendedMidpointDialPosition {
+    ExtendedMidpointAnchor point =
+        ExtendedMidpointAnchor::Sun;
+    double longitude_deg = 0.0;
+    double dial_position_deg = 0.0;
+};
+
+/// 扩展折叠盘上的一对锚点接触；字段含义同
+/// `MidpointDialContact`。
+struct ExtendedMidpointDialContact {
+    ExtendedMidpointAnchor first =
+        ExtendedMidpointAnchor::Sun;
+    ExtendedMidpointAnchor second =
+        ExtendedMidpointAnchor::Moon;
+    double exact_angle_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 扩展折叠中点树中的一条行星图像；字段含义同
+/// `MidpointDialPicture`。
+struct ExtendedMidpointDialPicture {
+    ExtendedMidpointAnchor focus =
+        ExtendedMidpointAnchor::Sun;
+    ExtendedMidpointAnchor first =
+        ExtendedMidpointAnchor::Moon;
+    ExtendedMidpointAnchor second =
+        ExtendedMidpointAnchor::Mercury;
+    double exact_angle_deg = 0.0;
+    double midpoint_longitude_deg = 0.0;
+    double midpoint_dial_position_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 扩展折叠中点树中一个焦点锚点的条目。
+struct ExtendedMidpointDialTreeEntry {
+    ExtendedMidpointAnchor focus =
+        ExtendedMidpointAnchor::Sun;
+    std::vector<ExtendedMidpointDialPicture> pictures;
+};
+
+/// 扩展 45°/22.5° 折叠盘与中点树结果。
+struct ExtendedMidpointDialSet {
+    MidpointDialKind dial = MidpointDialKind::FortyFive;
+    double modulus_deg = 45.0;
+    double allowed_orb_deg = 1.0;
+    std::array<ExtendedMidpointDialPosition,
+               kExtendedMidpointAnchorCount>
+        points{};
+    std::vector<ExtendedMidpointDialContact> contacts;
+    std::array<ExtendedMidpointDialTreeEntry,
+               kExtendedMidpointAnchorCount>
+        midpoint_tree{};
+};
+
+/// 求 19 个扩展锚点在 45° 或 22.5° 折叠盘上的位置、接触与中点树。
+///
+/// 锚点为十曜、上升、中天与 `hermetic_lots` 的七个赫尔墨斯点；盘面
+/// 位置、盘面倍数接触与中点树沿用 `midpoint_dial` 的规则：黄经对模数
+/// 取模（距模数不足 1e-9° 时归零），接触取黄道间隔最近的盘面倍数并以
+/// 数值 `exact_angle_deg` 表达（不携带 `AspectKind`），同差偏好较小精确
+/// 角；焦点不参与生成中点。复用 `MidpointDialKind` 与
+/// `MidpointDialOptions`（`orb_deg` 默认 1.0°）；需要十曜、上升/中天
+/// 黄经有限，并满足 `hermetic_lots` 的全部输入要求（七古典行星、上升、
+/// 宫头覆盖七点、地球定向、真黄赤交角与地点；太阳黄纬有限），
+/// `hermetic_lots` 的错误原样传播；不要求速度、其他星体黄纬、相位表或
+/// 宫头覆盖全部扩展中点。本函数不调用星历、不写入 `Chart`，也不修改
+/// `midpoint_dial`、`dial90_extended`、`chart_midpoints_extended`、
+/// `midpoint_aspects_extended`、`hermetic_lots`、盘种或界面。见
+/// [ADR-0248](../../docs/adr/0248-western-extended-folded-midpoint-dials.md)。
+[[nodiscard]] std::expected<ExtendedMidpointDialSet, std::string>
+midpoint_dial_extended(
+    const Chart& chart, MidpointDialKind dial,
+    const MidpointDialOptions& options = {});
+
 /// 西方相位格局类型。
 enum class AspectPatternKind : std::uint8_t {
     GrandTrine,     // 大三角：三曜两两拱相

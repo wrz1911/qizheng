@@ -556,6 +556,38 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   保持不变。见
   [ADR-0210](adr/0210-western-midpoint-dials-45-225.md)。
 
+### 扩展 45°/22.5° 折叠盘（Extended 45°/22.5° Midpoint Dials）
+
+`western::midpoint_dial_extended(chart, dial, options)` 把 45°/22.5° 折叠盘
+扩展到 19 个扩展锚点：
+
+- 锚点为十曜、上升、中天与 `hermetic_lots` 的七个赫尔墨斯点；
+  `ExtendedMidpointDialSet::points` 按 `ExtendedMidpointAnchor` 顺序固定
+  19 项，保存归一化黄经与对 45° 或 22.5° 取模的盘面位置（距模数不足
+  1e-9° 时归零）；
+- 盘种复用 `MidpointDialKind`（`FortyFive`/`TwentyTwoPointFive`）；
+  `contacts` 对 `first < second` 的锚点对取黄道间隔最近的盘面倍数，
+  同差偏好较小精确角，偏差不超过 `orb_deg` 时记录数值
+  `exact_angle_deg`（不携带 `AspectKind`）、`separation_deg` 与
+  `orb_deg`；
+- `midpoint_tree` 按焦点固定 19 个条目；每个焦点检查不含该焦点的两两
+  锚点对，以较短弧中点为被合相点，用同一盘面倍数规则生成
+  `ExtendedMidpointDialPicture`，保存焦点、组成锚点、精确角、中点黄经
+  与盘面位置、间隔与偏差；焦点不参与生成中点；
+- 复用 `MidpointDialOptions`（`orb_deg` 默认 1.0°）；
+  `ExtendedMidpointDialSet::allowed_orb_deg` 保存本次采用值；接触按
+  `first < second`，树按焦点顺序、图像按 `first < second` 排列；
+- 需要十曜、上升/中天黄经有限，并满足 `hermetic_lots` 的全部输入要求
+  （七古典行星、上升、宫头覆盖七点、地球定向、真黄赤交角与地点；太阳
+  黄纬有限），`hermetic_lots` 的错误原样传播；不要求速度、其他星体
+  黄纬、相位表或宫头覆盖全部扩展中点；
+- 不调用星历、不写入 `Chart`、不修改既有 `midpoint_dial`、
+  `dial90_extended`、`chart_midpoints_extended`、
+  `midpoint_aspects_extended`、`hermetic_lots` 或盘种/界面/LAP；不包含
+  360°/其他模数、对点独立相位、中点与中点之间的相位、宫头触发或解释
+  文本。见
+  [ADR-0248](adr/0248-western-extended-folded-midpoint-dials.md)。
+
 ### 相位格局（Aspect Patterns）
 
 `western::aspect_patterns(chart, options)` 由本命十曜黄经检测闭合格局：
@@ -3160,6 +3192,22 @@ const qizheng::western::Chart marks_a =
     排序、非法盘种/容许度与缺曜/非有限黄经；
   - 真实 DE440s 核对 45°/22.5°盘位置、接触倍数/偏差界限、焦点排除、
     中点树顺序与接触精确角为模数倍数。
+- 扩展 45°/22.5°折叠盘（ADR-0248）：
+  - 桩盘两盘均返回 19 个位置、20 个接触与 345 条树图像；首接触
+    Sun/Moon 90°、末接触 Spirit/Necessity 90°；首图像 Sun 对
+    Mercury/Pluto 的 45° 中点，末图像 Nemesis 对 Courage/Victory 的
+    45° 中点；海王星 70°/冥王星 80°/Victory 130° 在 45°盘为
+    25°/35°/40°，在 22.5°盘为 2.5°/12.5°/17.5°；
+  - 两盘的盘面位置、接触与基础 12 锚点树与 `midpoint_dial` 逐字段一致；
+  - 外行星改 22.5°/67.5°/112.5° 后，45°盘为 21 接触/205 图像、
+    22.5°盘为 27 接触/239 图像；
+  - 月亮 90.4° 时 `orb_deg=0.5` 两盘均为 18 接触/321 图像（Sun/Moon
+    90.4° 偏差 0.4°、Fortune/Spirit 0.8° 排除、首图像 44.8° 间隔、
+    0.2° 偏差、中点 315.2°），`orb_deg=0.1` 为 4 接触/86 图像；
+  - 隔离速度与非太阳黄纬；错误路径覆盖非法盘种/容许度、缺曜、非有限
+    黄经/角度/宫头、太阳黄纬、定向、地点与宫头不覆盖七点；
+  - 真实 DE440s 重建 19 锚点，对两盘独立重算 19 个位置、全部接触与
+    19 焦点 ×153 对的树图像逐字段比较。
 - 中点对点独立相位（ADR-0211）：
   - 桩盘核对默认 `include_opposite=false`、全部行 `pole=Direct`，Sun/Moon
     中点既有 9 条 direct 相位与顺序不变；
@@ -3939,6 +3987,11 @@ const qizheng::western::Chart marks_a =
   `Dial90Options`（默认 1.0°）；需要 `hermetic_lots` 的输入；尚未进入
   `Chart`、相位表、盘面或 LAP；不包含 45°/22.5° 折叠盘、对点独立相位
   或中点间相位；
+- 扩展 45°/22.5° 折叠盘已有独立领域 API（ADR-0248）：19 个扩展锚点的
+  45°/22.5° 盘面位置、盘面倍数接触与按焦点分组的中点树；复用
+  `MidpointDialKind` 与 `MidpointDialOptions`（默认 1.0°）；需要
+  `hermetic_lots` 的输入；尚未进入 `Chart`、相位表、盘面或 LAP；
+  不包含 360°/其他模数、对点独立相位或中点间相位；
 - 相位格局已有独立领域 API（ADR-0171、ADR-0182、ADR-0184、ADR-0186）：
   十曜黄经上的大三角、T 三角、大十字、Yod、风筝、神秘矩形、同星座
   星群、摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod 与雷神之锤，
@@ -4464,6 +4517,9 @@ const qizheng::western::Chart marks_a =
   [Midpoints: Calculation, Dials and Planetary Pictures](https://astrobot.chat/en/library/knowledge/techniques/modern/midpoint_techniques)；
   本仓库只按公开模数与自身较短弧中点规则自行编码，不复制其代码、数据表
   或字符串表。
+- 扩展 45°/22.5° 折叠盘沿用上述折叠盘与扩展锚点的公开来源；本仓库按
+  既有规则独立计算 19 个锚点的盘面位置、接触与中点树，不复制任何软件
+  代码、数据表、字符串表或资源。
 - 相位格局的几何、闭合条件与工作容许度参考
   [Aspect Configurations: Geometry, Orbs and Practical Interpretation](https://astrobot.chat/en/library/knowledge/reference/configurations/aspect_configurations)；
   默认容许度取该文工作范围的项目中值（六合 5°、刑/拱/冲 6°、梅花 3°），

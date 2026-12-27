@@ -11326,6 +11326,767 @@ int main() {
 
     {
         using qizheng::Body;
+        using qizheng::EarthOrientation;
+        using qizheng::western::Chart;
+        using qizheng::western::ChartPoint;
+        using qizheng::western::ChartRequest;
+        using qizheng::western::ExtendedMidpointAnchor;
+        using qizheng::western::ExtendedMidpointDialContact;
+        using qizheng::western::ExtendedMidpointDialPicture;
+        using qizheng::western::ExtendedMidpointDialSet;
+        using qizheng::western::MidpointDialKind;
+        using qizheng::western::MidpointDialOptions;
+        const ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        const EarthOrientation orientation{
+            0.0, 0.0, 23.4392911};
+        const auto make_chart = [&](double moon_longitude) {
+            Chart chart{
+                request, orientation,
+                qizheng::western::Angles{100.0, 10.0},
+                qizheng::western::HouseCusps{}, {}, {}};
+            const std::array<double, 10> longitudes = {
+                0.0, moon_longitude, 10.0, 20.0, 30.0,
+                40.0, 50.0, 60.0, 70.0, 80.0};
+            for (std::size_t index = 0;
+                 index < qizheng::western::kBodyCount;
+                 ++index) {
+                chart.bodies[index].body =
+                    qizheng::western::kBodyOrder[index];
+                chart.bodies[index].ecliptic.longitude_deg =
+                    longitudes[index];
+                chart.bodies[index].ecliptic.latitude_deg =
+                    0.0;
+            }
+            for (std::size_t index = 0; index < 12;
+                 ++index) {
+                chart.houses.cusp_longitudes_deg[index] =
+                    normalize_degrees(
+                        100.0 + 30.0 *
+                                    static_cast<double>(
+                                        index));
+            }
+            return chart;
+        };
+        const Chart chart = make_chart(90.0);
+        constexpr std::array<MidpointDialKind, 2> kKinds = {
+            MidpointDialKind::FortyFive,
+            MidpointDialKind::TwentyTwoPointFive,
+        };
+        const auto count_pictures =
+            [](const ExtendedMidpointDialSet& set) {
+                std::size_t count = 0;
+                for (const auto& entry :
+                     set.midpoint_tree) {
+                    count += entry.pictures.size();
+                }
+                return count;
+            };
+        const auto find_contact =
+            [](const ExtendedMidpointDialSet& set,
+               ExtendedMidpointAnchor first,
+               ExtendedMidpointAnchor second)
+            -> const ExtendedMidpointDialContact* {
+                for (const auto& contact : set.contacts) {
+                    if (contact.first == first &&
+                        contact.second == second) {
+                        return &contact;
+                    }
+                }
+                return nullptr;
+            };
+        const auto compare_sets =
+            [](const ExtendedMidpointDialSet& left,
+               const ExtendedMidpointDialSet& right) {
+                if (left.dial != right.dial ||
+                    !near_abs(left.modulus_deg,
+                              right.modulus_deg, 1e-9) ||
+                    !near_abs(left.allowed_orb_deg,
+                              right.allowed_orb_deg, 1e-9) ||
+                    left.contacts.size() !=
+                        right.contacts.size()) {
+                    return false;
+                }
+                for (std::size_t index = 0;
+                     index < 19; ++index) {
+                    const auto& a = left.points[index];
+                    const auto& b = right.points[index];
+                    if (a.point != b.point ||
+                        !near_angle(
+                            a.longitude_deg,
+                            b.longitude_deg, 1e-9) ||
+                        !near_angle(
+                            a.dial_position_deg,
+                            b.dial_position_deg, 1e-9)) {
+                        return false;
+                    }
+                }
+                for (std::size_t index = 0;
+                     index < left.contacts.size();
+                     ++index) {
+                    const auto& a = left.contacts[index];
+                    const auto& b = right.contacts[index];
+                    if (a.first != b.first ||
+                        a.second != b.second ||
+                        !near_abs(a.exact_angle_deg,
+                                  b.exact_angle_deg, 1e-9) ||
+                        !near_abs(a.separation_deg,
+                                  b.separation_deg, 1e-9) ||
+                        !near_abs(a.orb_deg,
+                                  b.orb_deg, 1e-9)) {
+                        return false;
+                    }
+                }
+                for (std::size_t focus = 0;
+                     focus < 19; ++focus) {
+                    const auto& a = left.midpoint_tree[focus];
+                    const auto& b = right.midpoint_tree[focus];
+                    if (a.focus != b.focus ||
+                        a.pictures.size() !=
+                            b.pictures.size()) {
+                        return false;
+                    }
+                    for (std::size_t index = 0;
+                         index < a.pictures.size();
+                         ++index) {
+                        const auto& x = a.pictures[index];
+                        const auto& y = b.pictures[index];
+                        if (x.focus != y.focus ||
+                            x.first != y.first ||
+                            x.second != y.second ||
+                            !near_abs(
+                                x.exact_angle_deg,
+                                y.exact_angle_deg, 1e-9) ||
+                            !near_abs(
+                                x.midpoint_longitude_deg,
+                                y.midpoint_longitude_deg,
+                                1e-9) ||
+                            !near_abs(
+                                x.midpoint_dial_position_deg,
+                                y.midpoint_dial_position_deg,
+                                1e-9) ||
+                            !near_abs(
+                                x.separation_deg,
+                                y.separation_deg, 1e-9) ||
+                            !near_abs(x.orb_deg,
+                                      y.orb_deg, 1e-9)) {
+                            return false;
+                        }
+                    }
+                }
+                return true;
+            };
+
+        for (const auto kind : kKinds) {
+            const bool forty_five =
+                kind == MidpointDialKind::FortyFive;
+            const double modulus =
+                forty_five ? 45.0 : 22.5;
+            const auto result =
+                qizheng::western::midpoint_dial_extended(
+                    chart, kind);
+            if (!result) {
+                std::fprintf(
+                    stderr,
+                    "extended midpoint dial: %s\n",
+                    result.error().c_str());
+                ++failures;
+                continue;
+            }
+            if (result->dial != kind ||
+                !near_abs(result->modulus_deg,
+                          modulus, 1e-9) ||
+                !near_abs(result->allowed_orb_deg,
+                          1.0, 1e-9) ||
+                result->points.size() != 19 ||
+                result->contacts.size() != 20 ||
+                count_pictures(*result) != 345) {
+                std::puts(
+                    "extended midpoint dial count or "
+                    "modulus mismatch");
+                ++failures;
+            }
+            if (result->points[0].point !=
+                    ExtendedMidpointAnchor::Sun ||
+                !near_angle(
+                    result->points[0].dial_position_deg,
+                    0.0, 1e-9) ||
+                result->points[0].point !=
+                    ExtendedMidpointAnchor::Sun ||
+                !near_angle(
+                    result->points[8].dial_position_deg,
+                    forty_five ? 25.0 : 2.5, 1e-9) ||
+                !near_angle(
+                    result->points[9].dial_position_deg,
+                    forty_five ? 35.0 : 12.5, 1e-9) ||
+                !near_angle(
+                    result->points[17].dial_position_deg,
+                    forty_five ? 40.0 : 17.5, 1e-9)) {
+                std::puts(
+                    "extended midpoint dial position "
+                    "mismatch");
+                ++failures;
+            }
+            if (result->contacts.empty() ||
+                result->contacts.front().first !=
+                    ExtendedMidpointAnchor::Sun ||
+                result->contacts.front().second !=
+                    ExtendedMidpointAnchor::Moon ||
+                !near_abs(
+                    result->contacts.front()
+                        .exact_angle_deg,
+                    90.0, 1e-9) ||
+                !near_abs(
+                    result->contacts.front()
+                        .separation_deg,
+                    90.0, 1e-9) ||
+                result->contacts.back().first !=
+                    ExtendedMidpointAnchor::Spirit ||
+                result->contacts.back().second !=
+                    ExtendedMidpointAnchor::Necessity ||
+                !near_abs(
+                    result->contacts.back()
+                        .exact_angle_deg,
+                    90.0, 1e-9) ||
+                !near_abs(
+                    result->contacts.back()
+                        .separation_deg,
+                    90.0, 1e-9)) {
+                std::puts(
+                    "extended midpoint dial contact "
+                    "mismatch");
+                ++failures;
+            }
+            if (result->midpoint_tree[0]
+                    .pictures.empty() ||
+                result->midpoint_tree[0]
+                        .pictures.front().focus !=
+                    ExtendedMidpointAnchor::Sun ||
+                result->midpoint_tree[0]
+                        .pictures.front().first !=
+                    ExtendedMidpointAnchor::Mercury ||
+                result->midpoint_tree[0]
+                        .pictures.front().second !=
+                    ExtendedMidpointAnchor::Pluto ||
+                !near_abs(
+                    result->midpoint_tree[0]
+                        .pictures.front()
+                        .exact_angle_deg,
+                    45.0, 1e-9) ||
+                !near_angle(
+                    result->midpoint_tree[0]
+                        .pictures.front()
+                        .midpoint_longitude_deg,
+                    45.0, 1e-9) ||
+                result->midpoint_tree[18]
+                        .pictures.empty() ||
+                result->midpoint_tree[18]
+                        .pictures.back().focus !=
+                    ExtendedMidpointAnchor::Nemesis ||
+                result->midpoint_tree[18]
+                        .pictures.back().first !=
+                    ExtendedMidpointAnchor::Courage ||
+                result->midpoint_tree[18]
+                        .pictures.back().second !=
+                    ExtendedMidpointAnchor::Victory ||
+                !near_abs(
+                    result->midpoint_tree[18]
+                        .pictures.back()
+                        .exact_angle_deg,
+                    45.0, 1e-9) ||
+                !near_angle(
+                    result->midpoint_tree[18]
+                        .pictures.back()
+                        .midpoint_longitude_deg,
+                    195.0, 1e-9)) {
+                std::puts(
+                    "extended midpoint dial tree mismatch");
+                ++failures;
+            }
+            const auto base =
+                qizheng::western::midpoint_dial(
+                    chart, kind);
+            if (!base) {
+                std::fprintf(
+                    stderr,
+                    "midpoint dial base: %s\n",
+                    base.error().c_str());
+                ++failures;
+            } else {
+                bool base_ok = true;
+                for (std::size_t index = 0;
+                     index < 12; ++index) {
+                    const auto& a = result->points[index];
+                    const auto& b = base->points[index];
+                    if (a.point !=
+                            static_cast<
+                                ExtendedMidpointAnchor>(
+                                index) ||
+                        b.point !=
+                            static_cast<ChartPoint>(index) ||
+                        !near_angle(
+                            a.longitude_deg,
+                            b.longitude_deg, 1e-9) ||
+                        !near_angle(
+                            a.dial_position_deg,
+                            b.dial_position_deg, 1e-9)) {
+                        base_ok = false;
+                        break;
+                    }
+                }
+                std::vector<ExtendedMidpointDialContact>
+                    filtered_contacts;
+                for (const auto& contact :
+                     result->contacts) {
+                    if (static_cast<std::size_t>(
+                            contact.first) < 12 &&
+                        static_cast<std::size_t>(
+                            contact.second) < 12) {
+                        filtered_contacts.push_back(contact);
+                    }
+                }
+                if (filtered_contacts.size() !=
+                    base->contacts.size()) {
+                    base_ok = false;
+                } else {
+                    for (std::size_t index = 0;
+                         index < filtered_contacts.size();
+                         ++index) {
+                        const auto& a =
+                            filtered_contacts[index];
+                        const auto& b =
+                            base->contacts[index];
+                        if (static_cast<ChartPoint>(
+                                a.first) != b.first ||
+                            static_cast<ChartPoint>(
+                                a.second) != b.second ||
+                            !near_abs(
+                                a.exact_angle_deg,
+                                b.exact_angle_deg, 1e-9) ||
+                            !near_abs(
+                                a.separation_deg,
+                                b.separation_deg, 1e-9) ||
+                            !near_abs(a.orb_deg,
+                                      b.orb_deg, 1e-9)) {
+                            base_ok = false;
+                            break;
+                        }
+                    }
+                }
+                for (std::size_t focus = 0;
+                     focus < 12; ++focus) {
+                    std::vector<
+                        ExtendedMidpointDialPicture>
+                        filtered;
+                    for (const auto& picture :
+                         result->midpoint_tree[focus]
+                             .pictures) {
+                        if (static_cast<std::size_t>(
+                                picture.first) < 12 &&
+                            static_cast<std::size_t>(
+                                picture.second) < 12) {
+                            filtered.push_back(picture);
+                        }
+                    }
+                    if (filtered.size() !=
+                        base->midpoint_tree[focus]
+                            .pictures.size()) {
+                        base_ok = false;
+                        break;
+                    }
+                    for (std::size_t index = 0;
+                         index < filtered.size();
+                         ++index) {
+                        const auto& a = filtered[index];
+                        const auto& b =
+                            base->midpoint_tree[focus]
+                                .pictures[index];
+                        if (static_cast<ChartPoint>(
+                                a.focus) != b.focus ||
+                            static_cast<ChartPoint>(
+                                a.first) != b.first ||
+                            static_cast<ChartPoint>(
+                                a.second) != b.second ||
+                            !near_abs(
+                                a.exact_angle_deg,
+                                b.exact_angle_deg, 1e-9) ||
+                            !near_abs(
+                                a.midpoint_longitude_deg,
+                                b.midpoint_longitude_deg,
+                                1e-9) ||
+                            !near_abs(
+                                a.midpoint_dial_position_deg,
+                                b.midpoint_dial_position_deg,
+                                1e-9) ||
+                            !near_abs(
+                                a.separation_deg,
+                                b.separation_deg, 1e-9) ||
+                            !near_abs(a.orb_deg,
+                                      b.orb_deg, 1e-9)) {
+                            base_ok = false;
+                            break;
+                        }
+                    }
+                    if (!base_ok) {
+                        break;
+                    }
+                }
+                if (!base_ok) {
+                    std::puts(
+                        "extended midpoint dial base "
+                        "mismatch");
+                    ++failures;
+                }
+            }
+        }
+
+        Chart modulus_chart = chart;
+        modulus_chart.bodies[7].ecliptic
+            .longitude_deg = 22.5;
+        modulus_chart.bodies[8].ecliptic
+            .longitude_deg = 67.5;
+        modulus_chart.bodies[9].ecliptic
+            .longitude_deg = 112.5;
+        const auto modulus_45 =
+            qizheng::western::midpoint_dial_extended(
+                modulus_chart,
+                MidpointDialKind::FortyFive);
+        const auto modulus_22 =
+            qizheng::western::midpoint_dial_extended(
+                modulus_chart,
+                MidpointDialKind::TwentyTwoPointFive);
+        if (!modulus_45 || !modulus_22) {
+            std::fprintf(
+                stderr,
+                "extended midpoint dial modulus chart: "
+                "%s\n",
+                modulus_45
+                    ? modulus_22.error().c_str()
+                    : modulus_45.error().c_str());
+            ++failures;
+        } else if (
+            modulus_45->contacts.size() != 21 ||
+            count_pictures(*modulus_45) != 205 ||
+            modulus_22->contacts.size() != 27 ||
+            count_pictures(*modulus_22) != 239 ||
+            !near_angle(
+                modulus_45->points[7]
+                    .dial_position_deg,
+                22.5, 1e-9) ||
+            !near_angle(
+                modulus_45->points[8]
+                    .dial_position_deg,
+                22.5, 1e-9) ||
+            !near_angle(
+                modulus_45->points[9]
+                    .dial_position_deg,
+                22.5, 1e-9) ||
+            !near_angle(
+                modulus_22->points[7]
+                    .dial_position_deg,
+                0.0, 1e-9) ||
+            !near_angle(
+                modulus_22->points[8]
+                    .dial_position_deg,
+                0.0, 1e-9) ||
+            !near_angle(
+                modulus_22->points[9]
+                    .dial_position_deg,
+                0.0, 1e-9)) {
+            std::puts(
+                "extended midpoint dial modulus "
+                "distinction mismatch");
+            ++failures;
+        }
+
+        const Chart offset = make_chart(90.4);
+        MidpointDialOptions half_options;
+        half_options.orb_deg = 0.5;
+        MidpointDialOptions tenth_options;
+        tenth_options.orb_deg = 0.1;
+        for (const auto kind : kKinds) {
+            const auto half =
+                qizheng::western::midpoint_dial_extended(
+                    offset, kind, half_options);
+            if (!half) {
+                std::fprintf(
+                    stderr,
+                    "extended midpoint dial half: %s\n",
+                    half.error().c_str());
+                ++failures;
+            } else {
+                if (half->contacts.size() != 18 ||
+                    count_pictures(*half) != 321 ||
+                    !near_abs(half->allowed_orb_deg,
+                              0.5, 1e-9)) {
+                    std::puts(
+                        "extended midpoint dial half count "
+                        "mismatch");
+                    ++failures;
+                }
+                const auto* sun_moon = find_contact(
+                    *half, ExtendedMidpointAnchor::Sun,
+                    ExtendedMidpointAnchor::Moon);
+                if (sun_moon == nullptr ||
+                    !near_abs(
+                        sun_moon->exact_angle_deg,
+                        90.0, 1e-9) ||
+                    !near_abs(
+                        sun_moon->separation_deg,
+                        90.4, 1e-9) ||
+                    !near_abs(sun_moon->orb_deg,
+                              0.4, 1e-9) ||
+                    find_contact(
+                        *half,
+                        ExtendedMidpointAnchor::Fortune,
+                        ExtendedMidpointAnchor::Spirit) !=
+                        nullptr) {
+                    std::puts(
+                        "extended midpoint dial half contact "
+                        "mismatch");
+                    ++failures;
+                }
+                bool half_target_found = false;
+                for (const auto& picture :
+                     half->midpoint_tree[0].pictures) {
+                    if (picture.first !=
+                            ExtendedMidpointAnchor::Mercury ||
+                        picture.second !=
+                            ExtendedMidpointAnchor::Courage) {
+                        continue;
+                    }
+                    half_target_found = true;
+                    if (picture.focus !=
+                            ExtendedMidpointAnchor::Sun ||
+                        !near_abs(
+                            picture.exact_angle_deg,
+                            45.0, 1e-9) ||
+                        !near_angle(
+                            picture.midpoint_longitude_deg,
+                            315.2, 1e-9) ||
+                        !near_abs(picture.orb_deg,
+                                  0.2, 1e-9)) {
+                        std::puts(
+                            "extended midpoint dial half tree "
+                            "value mismatch");
+                        ++failures;
+                    }
+                }
+                if (!half_target_found) {
+                    std::puts(
+                        "extended midpoint dial half tree "
+                        "missing");
+                    ++failures;
+                }
+                for (const auto& contact :
+                     half->contacts) {
+                    if (contact.orb_deg >
+                        half->allowed_orb_deg + 1e-12) {
+                        std::puts(
+                            "extended midpoint dial half orb "
+                            "exceeds limit");
+                        ++failures;
+                        break;
+                    }
+                }
+                for (const auto& entry :
+                     half->midpoint_tree) {
+                    for (const auto& picture :
+                         entry.pictures) {
+                        if (picture.orb_deg >
+                            half->allowed_orb_deg +
+                                1e-12) {
+                            std::puts(
+                                "extended midpoint dial half "
+                                "tree orb exceeds limit");
+                            ++failures;
+                            break;
+                        }
+                    }
+                }
+            }
+            const auto tenth =
+                qizheng::western::midpoint_dial_extended(
+                    offset, kind, tenth_options);
+            if (!tenth) {
+                std::fprintf(
+                    stderr,
+                    "extended midpoint dial tenth: %s\n",
+                    tenth.error().c_str());
+                ++failures;
+            } else {
+                if (tenth->contacts.size() != 4 ||
+                    count_pictures(*tenth) != 86) {
+                    std::puts(
+                        "extended midpoint dial tenth count "
+                        "mismatch");
+                    ++failures;
+                }
+                if (find_contact(
+                        *tenth,
+                        ExtendedMidpointAnchor::Sun,
+                        ExtendedMidpointAnchor::Moon) !=
+                    nullptr) {
+                    std::puts(
+                        "extended midpoint dial tenth "
+                        "unexpected contact");
+                    ++failures;
+                }
+                for (const auto& picture :
+                     tenth->midpoint_tree[0].pictures) {
+                    if (picture.first ==
+                            ExtendedMidpointAnchor::Mercury &&
+                        picture.second ==
+                            ExtendedMidpointAnchor::Courage) {
+                        std::puts(
+                            "extended midpoint dial tenth "
+                            "unexpected tree picture");
+                        ++failures;
+                    }
+                }
+                for (const auto& entry :
+                     tenth->midpoint_tree) {
+                    for (const auto& picture :
+                         entry.pictures) {
+                        if (picture.orb_deg >
+                            tenth->allowed_orb_deg +
+                                1e-12) {
+                            std::puts(
+                                "extended midpoint dial tenth "
+                                "tree orb exceeds limit");
+                            ++failures;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        Chart isolated = chart;
+        for (std::size_t index = 0;
+             index < qizheng::western::kBodyCount;
+             ++index) {
+            isolated.bodies[index]
+                .longitude_speed_deg_per_day =
+                std::nan("");
+            if (index != 0) {
+                isolated.bodies[index].ecliptic
+                    .latitude_deg = std::nan("");
+            }
+        }
+        for (const auto kind : kKinds) {
+            const auto original =
+                qizheng::western::midpoint_dial_extended(
+                    chart, kind);
+            const auto isolated_result =
+                qizheng::western::midpoint_dial_extended(
+                    isolated, kind);
+            if (!original || !isolated_result ||
+                !compare_sets(*original,
+                              *isolated_result)) {
+                std::puts(
+                    "extended midpoint dial isolation "
+                    "mismatch");
+                ++failures;
+            }
+        }
+
+        failures += expect_error(
+            "extended midpoint dial invalid kind",
+            qizheng::western::midpoint_dial_extended(
+                chart,
+                static_cast<MidpointDialKind>(7)));
+        MidpointDialOptions bad_orb;
+        bad_orb.orb_deg = -0.1;
+        failures += expect_error(
+            "extended midpoint dial negative orb",
+            qizheng::western::midpoint_dial_extended(
+                chart,
+                MidpointDialKind::FortyFive,
+                bad_orb));
+        bad_orb.orb_deg = std::nan("");
+        failures += expect_error(
+            "extended midpoint dial non-finite orb",
+            qizheng::western::midpoint_dial_extended(
+                chart,
+                MidpointDialKind::FortyFive,
+                bad_orb));
+        auto missing_body = chart;
+        missing_body.bodies[9].body = Body::Earth;
+        failures += expect_error(
+            "extended midpoint dial missing body",
+            qizheng::western::midpoint_dial_extended(
+                missing_body,
+                MidpointDialKind::FortyFive));
+        auto non_finite_body = chart;
+        non_finite_body.bodies[2].ecliptic
+            .longitude_deg = std::nan("");
+        failures += expect_error(
+            "extended midpoint dial non-finite body",
+            qizheng::western::midpoint_dial_extended(
+                non_finite_body,
+                MidpointDialKind::FortyFive));
+        auto non_finite_ascendant = chart;
+        non_finite_ascendant.angles.ascendant_deg =
+            std::nan("");
+        failures += expect_error(
+            "extended midpoint dial non-finite ascendant",
+            qizheng::western::midpoint_dial_extended(
+                non_finite_ascendant,
+                MidpointDialKind::FortyFive));
+        auto non_finite_midheaven = chart;
+        non_finite_midheaven.angles.midheaven_deg =
+            std::nan("");
+        failures += expect_error(
+            "extended midpoint dial non-finite midheaven",
+            qizheng::western::midpoint_dial_extended(
+                non_finite_midheaven,
+                MidpointDialKind::FortyFive));
+        auto non_finite_sun_latitude = chart;
+        non_finite_sun_latitude.bodies[0].ecliptic
+            .latitude_deg = std::nan("");
+        failures += expect_error(
+            "extended midpoint dial non-finite sun latitude",
+            qizheng::western::midpoint_dial_extended(
+                non_finite_sun_latitude,
+                MidpointDialKind::FortyFive));
+        auto invalid_orientation = chart;
+        invalid_orientation.orientation
+            .true_obliquity_deg = 0.0;
+        failures += expect_error(
+            "extended midpoint dial invalid orientation",
+            qizheng::western::midpoint_dial_extended(
+                invalid_orientation,
+                MidpointDialKind::FortyFive));
+        auto invalid_location = chart;
+        invalid_location.request.location.latitude_deg =
+            91.0;
+        failures += expect_error(
+            "extended midpoint dial invalid location",
+            qizheng::western::midpoint_dial_extended(
+                invalid_location,
+                MidpointDialKind::FortyFive));
+        auto non_finite_cusp = chart;
+        non_finite_cusp.houses.cusp_longitudes_deg[3] =
+            std::nan("");
+        failures += expect_error(
+            "extended midpoint dial non-finite cusp",
+            qizheng::western::midpoint_dial_extended(
+                non_finite_cusp,
+                MidpointDialKind::FortyFive));
+        auto uncovered_cusps = chart;
+        uncovered_cusps.houses.cusp_longitudes_deg
+            .fill(0.0);
+        failures += expect_error(
+            "extended midpoint dial house coverage",
+            qizheng::western::midpoint_dial_extended(
+                uncovered_cusps,
+                MidpointDialKind::FortyFive));
+    }
+
+    {
+        using qizheng::Body;
         using qizheng::western::AspectPatternKind;
         using qizheng::western::AspectPatternOptions;
         using qizheng::western::AspectPatternSet;
