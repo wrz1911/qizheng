@@ -10709,6 +10709,10 @@ int main() {
                         const double majors_days =
                             129.0 * 30.0;
                         if (dec->day_chart != day ||
+                            dec->start_rule !=
+                                qizheng::western::
+                                    DecennialsStartRule::
+                                        SectLight ||
                             dec->first_ruler !=
                                 expected_sequence[0] ||
                             dec->sequence !=
@@ -11042,6 +11046,10 @@ int main() {
                             }
                             bool explicit_ok =
                                 explicit_set && dec &&
+                                explicit_set->start_rule ==
+                                    qizheng::western::
+                                        DecennialsStartRule::
+                                            ExplicitFirstRuler &&
                                 explicit_set->first_ruler ==
                                     qizheng::western::
                                         ClassicalRuler::Saturn &&
@@ -11089,6 +11097,297 @@ int main() {
                                               .error()
                                               .c_str());
                                 ++failures;
+                            }
+                        }
+                        {
+                            const auto expected_sequence_for =
+                                [&](std::size_t first_index) {
+                                    std::array<
+                                        qizheng::western::
+                                            ClassicalRuler,
+                                        7>
+                                        sequence{};
+                                    sequence[0] =
+                                        static_cast<
+                                            qizheng::western::
+                                                ClassicalRuler>(
+                                            first_index);
+                                    std::vector<std::pair<
+                                        double,
+                                        qizheng::western::
+                                            ClassicalRuler>>
+                                        ordered;
+                                    for (std::size_t index =
+                                             0;
+                                         index < 7; ++index) {
+                                        if (index ==
+                                            first_index) {
+                                            continue;
+                                        }
+                                        ordered.push_back({
+                                            normalize_degrees(
+                                                longitudes[index] -
+                                                longitudes
+                                                    [first_index]),
+                                            static_cast<
+                                                qizheng::western::
+                                                    ClassicalRuler>(
+                                                index),
+                                        });
+                                    }
+                                    std::sort(
+                                        ordered.begin(),
+                                        ordered.end(),
+                                        [](const auto& left,
+                                           const auto& right) {
+                                            return left.first <
+                                                   right.first;
+                                        });
+                                    for (std::size_t index =
+                                             0;
+                                         index <
+                                         ordered.size();
+                                         ++index) {
+                                        sequence[index + 1] =
+                                            ordered[index]
+                                                .second;
+                                    }
+                                    return sequence;
+                                };
+                            const auto check_rule =
+                                [&](const auto& set,
+                                    const auto& sequence,
+                                    auto rule) {
+                                    if (!set || !dec ||
+                                        set->start_rule !=
+                                            rule ||
+                                        set->first_ruler !=
+                                            sequence[0] ||
+                                        set->sequence !=
+                                            sequence ||
+                                        set->day_chart !=
+                                            day ||
+                                        set->periods.size() !=
+                                            dec->periods
+                                                .size()) {
+                                        return false;
+                                    }
+                                    for (std::size_t index =
+                                             0;
+                                         index <
+                                         set->periods.size();
+                                         ++index) {
+                                        const auto& period =
+                                            set->periods[index];
+                                        const auto& base =
+                                            dec->periods[index];
+                                        if (period.level != 1 ||
+                                            period.ruler !=
+                                                sequence[
+                                                    index % 7] ||
+                                            !near(
+                                                period
+                                                    .start_jd_tdb,
+                                                base.start_jd_tdb,
+                                                1e-9) ||
+                                            !near(
+                                                period
+                                                    .end_jd_tdb,
+                                                base.end_jd_tdb,
+                                                1e-9)) {
+                                            return false;
+                                        }
+                                    }
+                                    return true;
+                                };
+
+                            qizheng::western::
+                                DecennialsOptions
+                                    other_light;
+                            other_light.start_rule =
+                                qizheng::western::
+                                    DecennialsStartRule::
+                                        OtherLight;
+                            const auto other_light_set =
+                                qizheng::western::
+                                    decennials(
+                                        *natal, 80.0,
+                                        other_light);
+                            const std::size_t other_index =
+                                day ? 1 : 0;
+                            const bool other_ok =
+                                check_rule(
+                                    other_light_set,
+                                    expected_sequence_for(
+                                        other_index),
+                                    qizheng::western::
+                                        DecennialsStartRule::
+                                            OtherLight);
+                            if (!other_ok) {
+                                std::fprintf(
+                                    stderr,
+                                    "western decennials other "
+                                    "light: %s\n",
+                                    other_light_set
+                                        ? "mismatch"
+                                        : other_light_set
+                                              .error()
+                                              .c_str());
+                                ++failures;
+                            }
+
+                            const double ascendant =
+                                normalize_degrees(
+                                    natal->angles
+                                        .ascendant_deg);
+                            const std::size_t sign_index =
+                                static_cast<
+                                    std::size_t>(
+                                    std::floor(
+                                        ascendant /
+                                        30.0));
+                            constexpr std::array<
+                                qizheng::western::
+                                    ClassicalRuler,
+                                12>
+                                kAscendantRulers = {
+                                    qizheng::western::
+                                        ClassicalRuler::Mars,
+                                    qizheng::western::
+                                        ClassicalRuler::Venus,
+                                    qizheng::western::
+                                        ClassicalRuler::
+                                            Mercury,
+                                    qizheng::western::
+                                        ClassicalRuler::Moon,
+                                    qizheng::western::
+                                        ClassicalRuler::Sun,
+                                    qizheng::western::
+                                        ClassicalRuler::
+                                            Mercury,
+                                    qizheng::western::
+                                        ClassicalRuler::Venus,
+                                    qizheng::western::
+                                        ClassicalRuler::Mars,
+                                    qizheng::western::
+                                        ClassicalRuler::
+                                            Jupiter,
+                                    qizheng::western::
+                                        ClassicalRuler::
+                                            Saturn,
+                                    qizheng::western::
+                                        ClassicalRuler::
+                                            Saturn,
+                                    qizheng::western::
+                                        ClassicalRuler::
+                                            Jupiter,
+                                };
+                            const qizheng::western::
+                                ClassicalRuler
+                                    ascendant_ruler =
+                                        kAscendantRulers
+                                            [sign_index];
+                            std::size_t ascendant_index =
+                                0;
+                            for (std::size_t index = 0;
+                                 index < 7; ++index) {
+                                if (static_cast<
+                                        qizheng::western::
+                                            ClassicalRuler>(
+                                        index) ==
+                                    ascendant_ruler) {
+                                    ascendant_index =
+                                        index;
+                                    break;
+                                }
+                            }
+                            qizheng::western::
+                                DecennialsOptions
+                                    ascendant_rule;
+                            ascendant_rule.start_rule =
+                                qizheng::western::
+                                    DecennialsStartRule::
+                                        AscendantRuler;
+                            const auto ascendant_set =
+                                qizheng::western::
+                                    decennials(
+                                        *natal, 80.0,
+                                        ascendant_rule);
+                            const bool ascendant_ok =
+                                check_rule(
+                                    ascendant_set,
+                                    expected_sequence_for(
+                                        ascendant_index),
+                                    qizheng::western::
+                                        DecennialsStartRule::
+                                            AscendantRuler);
+                            if (!ascendant_ok) {
+                                std::fprintf(
+                                    stderr,
+                                    "western decennials "
+                                    "ascendant ruler: %s\n",
+                                    ascendant_set
+                                        ? "mismatch"
+                                        : ascendant_set
+                                              .error()
+                                              .c_str());
+                                ++failures;
+                            }
+
+                            double best_arc = 360.0;
+                            std::size_t after_index = 0;
+                            bool after_found = false;
+                            for (std::size_t index = 0;
+                                 index < 7; ++index) {
+                                const double arc =
+                                    normalize_degrees(
+                                        longitudes[index] -
+                                        ascendant);
+                                if (arc > 0.0 &&
+                                    arc < best_arc) {
+                                    best_arc = arc;
+                                    after_index = index;
+                                    after_found = true;
+                                }
+                            }
+                            if (!after_found) {
+                                std::puts(
+                                    "western decennials no planet after "
+                                    "ascendant");
+                                ++failures;
+                            } else {
+                                qizheng::western::
+                                    DecennialsOptions
+                                        after_rule;
+                                after_rule.start_rule =
+                                    qizheng::western::
+                                        DecennialsStartRule::
+                                            PlanetAfterAscendant;
+                                const auto after_set =
+                                    qizheng::western::
+                                        decennials(
+                                            *natal, 80.0,
+                                            after_rule);
+                                const bool after_ok =
+                                    check_rule(
+                                        after_set,
+                                        expected_sequence_for(
+                                            after_index),
+                                        qizheng::western::
+                                            DecennialsStartRule::
+                                                PlanetAfterAscendant);
+                                if (!after_ok) {
+                                    std::fprintf(
+                                        stderr,
+                                        "western decennials after "
+                                        "ascendant: %s\n",
+                                        after_set
+                                            ? "mismatch"
+                                            : after_set
+                                                  .error()
+                                                  .c_str());
+                                    ++failures;
+                                }
                             }
                         }
                     }

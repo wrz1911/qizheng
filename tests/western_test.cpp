@@ -8622,6 +8622,348 @@ int main() {
                 kSaturnFirstSequence);
         }
 
+        if (day && night) {
+            if (day->start_rule !=
+                    qizheng::western::DecennialsStartRule::
+                        SectLight ||
+                night->start_rule !=
+                    qizheng::western::DecennialsStartRule::
+                        SectLight) {
+                std::puts(
+                    "decennials default start rule mismatch");
+                ++failures;
+            }
+        }
+        if (day_explicit_sun) {
+            if (day_explicit_sun->start_rule !=
+                qizheng::western::DecennialsStartRule::
+                    ExplicitFirstRuler) {
+                std::puts(
+                    "decennials explicit Sun rule mismatch");
+                ++failures;
+            }
+        }
+        for (const auto& entry :
+             std::array<std::pair<
+                 qizheng::western::DecennialsStartRule,
+                 std::string_view>, 5>{
+                 {{qizheng::western::DecennialsStartRule::
+                       SectLight,
+                   "宗派光体"},
+                  {qizheng::western::DecennialsStartRule::
+                       OtherLight,
+                   "另一光体"},
+                  {qizheng::western::DecennialsStartRule::
+                       PlanetAfterAscendant,
+                   "上升之后行星"},
+                  {qizheng::western::DecennialsStartRule::
+                       AscendantRuler,
+                   "上升主星"},
+                  {qizheng::western::DecennialsStartRule::
+                       ExplicitFirstRuler,
+                   "显式主星"}}}) {
+            if (qizheng::western::
+                    decennials_start_rule_name(
+                        entry.first) != entry.second) {
+                std::puts(
+                    "decennials start rule name mismatch");
+                ++failures;
+            }
+        }
+        if (!qizheng::western::decennials_start_rule_name(
+                 static_cast<
+                     qizheng::western::
+                         DecennialsStartRule>(5))
+                 .empty()) {
+            std::puts(
+                "decennials unknown start rule name "
+                "should be empty");
+            ++failures;
+        }
+
+        DecennialsOptions other_light;
+        other_light.start_rule =
+            qizheng::western::DecennialsStartRule::
+                OtherLight;
+        const auto day_other_light =
+            qizheng::western::decennials(
+                day_chart, 80.0, other_light);
+        if (!day_other_light ||
+            !day_other_light->day_chart ||
+            day_other_light->start_rule !=
+                qizheng::western::DecennialsStartRule::
+                    OtherLight) {
+            std::fprintf(
+                stderr,
+                "decennials other light day: %s\n",
+                day_other_light
+                    ? "day/rule mismatch"
+                    : day_other_light.error().c_str());
+            ++failures;
+        } else {
+            failures += check_sequence_periods(
+                "decennials other light day",
+                day_other_light, kNightSequence);
+        }
+        const auto night_other_light =
+            qizheng::western::decennials(
+                night_chart, 80.0, other_light);
+        if (!night_other_light ||
+            night_other_light->day_chart ||
+            night_other_light->start_rule !=
+                qizheng::western::DecennialsStartRule::
+                    OtherLight) {
+            std::fprintf(
+                stderr,
+                "decennials other light night: %s\n",
+                night_other_light
+                    ? "day/rule mismatch"
+                    : night_other_light.error().c_str());
+            ++failures;
+        } else {
+            failures += check_sequence_periods(
+                "decennials other light night",
+                night_other_light, kDaySequence);
+        }
+
+        DecennialsOptions after_ascendant;
+        after_ascendant.start_rule =
+            qizheng::western::DecennialsStartRule::
+                PlanetAfterAscendant;
+        const std::array<ClassicalRuler, 7>
+            kAfterAscendantSequence = {
+                ClassicalRuler::Mercury,
+                ClassicalRuler::Venus,
+                ClassicalRuler::Mars,
+                ClassicalRuler::Jupiter,
+                ClassicalRuler::Moon,
+                ClassicalRuler::Saturn,
+                ClassicalRuler::Sun,
+            };
+        const auto day_after_ascendant =
+            qizheng::western::decennials(
+                day_chart, 80.0, after_ascendant);
+        if (!day_after_ascendant ||
+            day_after_ascendant->start_rule !=
+                qizheng::western::DecennialsStartRule::
+                    PlanetAfterAscendant) {
+            std::fprintf(
+                stderr,
+                "decennials after ascendant: %s\n",
+                day_after_ascendant
+                    ? "rule mismatch"
+                    : day_after_ascendant
+                          .error()
+                          .c_str());
+            ++failures;
+        } else {
+            failures += check_sequence_periods(
+                "decennials after ascendant",
+                day_after_ascendant,
+                kAfterAscendantSequence);
+        }
+        auto after_ascendant_later = day_chart;
+        after_ascendant_later.angles.ascendant_deg =
+            100.0;
+        const std::array<ClassicalRuler, 7>
+            kAfterAscendantLaterSequence = {
+                ClassicalRuler::Jupiter,
+                ClassicalRuler::Moon,
+                ClassicalRuler::Saturn,
+                ClassicalRuler::Sun,
+                ClassicalRuler::Mercury,
+                ClassicalRuler::Venus,
+                ClassicalRuler::Mars,
+            };
+        const auto day_after_ascendant_later =
+            qizheng::western::decennials(
+                after_ascendant_later, 80.0,
+                after_ascendant);
+        if (!day_after_ascendant_later) {
+            std::fprintf(
+                stderr,
+                "decennials later ascendant: %s\n",
+                day_after_ascendant_later.error().c_str());
+            ++failures;
+        } else {
+            failures += check_sequence_periods(
+                "decennials later ascendant",
+                day_after_ascendant_later,
+                kAfterAscendantLaterSequence);
+        }
+
+        DecennialsOptions ascendant_ruler;
+        ascendant_ruler.start_rule =
+            qizheng::western::DecennialsStartRule::
+                AscendantRuler;
+        const std::array<ClassicalRuler, 7>
+            kAscendantRulerSequence = {
+                ClassicalRuler::Mars,
+                ClassicalRuler::Jupiter,
+                ClassicalRuler::Moon,
+                ClassicalRuler::Saturn,
+                ClassicalRuler::Sun,
+                ClassicalRuler::Mercury,
+                ClassicalRuler::Venus,
+            };
+        const auto day_ascendant_ruler =
+            qizheng::western::decennials(
+                day_chart, 80.0, ascendant_ruler);
+        if (!day_ascendant_ruler ||
+            day_ascendant_ruler->start_rule !=
+                qizheng::western::DecennialsStartRule::
+                    AscendantRuler) {
+            std::fprintf(
+                stderr,
+                "decennials ascendant ruler: %s\n",
+                day_ascendant_ruler
+                    ? "rule mismatch"
+                    : day_ascendant_ruler
+                          .error()
+                          .c_str());
+            ++failures;
+        } else {
+            failures += check_sequence_periods(
+                "decennials ascendant ruler",
+                day_ascendant_ruler,
+                kAscendantRulerSequence);
+        }
+        auto taurus_ascendant = day_chart;
+        taurus_ascendant.angles.ascendant_deg = 45.0;
+        const std::array<ClassicalRuler, 7>
+            kTaurusAscendantSequence = {
+                ClassicalRuler::Venus,
+                ClassicalRuler::Mars,
+                ClassicalRuler::Jupiter,
+                ClassicalRuler::Moon,
+                ClassicalRuler::Saturn,
+                ClassicalRuler::Sun,
+                ClassicalRuler::Mercury,
+            };
+        const auto day_taurus_ruler =
+            qizheng::western::decennials(
+                taurus_ascendant, 80.0,
+                ascendant_ruler);
+        if (!day_taurus_ruler) {
+            std::fprintf(
+                stderr,
+                "decennials taurus ruler: %s\n",
+                day_taurus_ruler.error().c_str());
+            ++failures;
+        } else {
+            failures += check_sequence_periods(
+                "decennials taurus ruler",
+                day_taurus_ruler,
+                kTaurusAscendantSequence);
+        }
+
+        DecennialsOptions explicit_rule;
+        explicit_rule.first_ruler =
+            ClassicalRuler::Sun;
+        explicit_rule.start_rule =
+            qizheng::western::DecennialsStartRule::
+                ExplicitFirstRuler;
+        const auto day_explicit_rule =
+            qizheng::western::decennials(
+                day_chart, 80.0, explicit_rule);
+        if (!day_explicit_rule ||
+            day_explicit_rule->start_rule !=
+                qizheng::western::DecennialsStartRule::
+                    ExplicitFirstRuler) {
+            std::fprintf(
+                stderr,
+                "decennials explicit rule: %s\n",
+                day_explicit_rule
+                    ? "rule mismatch"
+                    : day_explicit_rule.error().c_str());
+            ++failures;
+        } else {
+            failures += check_sequence_periods(
+                "decennials explicit rule",
+                day_explicit_rule, kDaySequence);
+        }
+        DecennialsOptions conflict_rule;
+        conflict_rule.first_ruler =
+            ClassicalRuler::Sun;
+        conflict_rule.start_rule =
+            qizheng::western::DecennialsStartRule::
+                OtherLight;
+        failures += expect_error(
+            "decennials first_ruler with derived rule",
+            qizheng::western::decennials(
+                day_chart, 80.0, conflict_rule));
+        DecennialsOptions explicit_without_ruler;
+        explicit_without_ruler.start_rule =
+            qizheng::western::DecennialsStartRule::
+                ExplicitFirstRuler;
+        failures += expect_error(
+            "decennials explicit rule without first_ruler",
+            qizheng::western::decennials(
+                day_chart, 80.0,
+                explicit_without_ruler));
+        DecennialsOptions invalid_rule;
+        invalid_rule.start_rule =
+            static_cast<
+                qizheng::western::DecennialsStartRule>(5);
+        failures += expect_error(
+            "decennials invalid start rule",
+            qizheng::western::decennials(
+                day_chart, 80.0, invalid_rule));
+
+        auto nan_ascendant = day_chart;
+        nan_ascendant.angles.ascendant_deg =
+            std::nan("");
+        const auto sect_without_ascendant =
+            qizheng::western::decennials(
+                nan_ascendant, 80.0);
+        if (!sect_without_ascendant) {
+            std::fprintf(
+                stderr,
+                "decennials sect light should ignore "
+                "ascendant: %s\n",
+                sect_without_ascendant.error().c_str());
+            ++failures;
+        }
+        const auto other_without_ascendant =
+            qizheng::western::decennials(
+                nan_ascendant, 80.0, other_light);
+        if (!other_without_ascendant) {
+            std::fprintf(
+                stderr,
+                "decennials other light should ignore "
+                "ascendant: %s\n",
+                other_without_ascendant.error().c_str());
+            ++failures;
+        }
+        failures += expect_error(
+            "decennials after ascendant non-finite ascendant",
+            qizheng::western::decennials(
+                nan_ascendant, 80.0,
+                after_ascendant));
+        failures += expect_error(
+            "decennials ascendant ruler non-finite ascendant",
+            qizheng::western::decennials(
+                nan_ascendant, 80.0,
+                ascendant_ruler));
+        auto tied_after_ascendant = day_chart;
+        tied_after_ascendant.bodies[3]
+            .ecliptic.longitude_deg = 30.0;
+        failures += expect_error(
+            "decennials after ascendant tie",
+            qizheng::western::decennials(
+                tied_after_ascendant, 80.0,
+                after_ascendant));
+        std::array<double, 7> all_on_ascendant = {
+            0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        };
+        const auto no_planet_after_ascendant =
+            make_dec_chart(0.0, all_on_ascendant);
+        failures += expect_error(
+            "decennials no planet after ascendant",
+            qizheng::western::decennials(
+                no_planet_after_ascendant, 20.0,
+                after_ascendant));
+
         DecennialsOptions bad_first_ruler;
         bad_first_ruler.first_ruler =
             static_cast<qizheng::western::ClassicalRuler>(7);

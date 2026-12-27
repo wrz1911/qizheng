@@ -1193,10 +1193,10 @@ ctest --test-dir build-app --output-on-failure
   终点，默认 2 与既有 L1/L2 不变；`DecennialsOptions::first_ruler`
   追加后可显式指定起算主星（默认 nullopt 按宗派光体），其余六曜从它
   按黄经弧排序，`day_chart` 仍按太阳高度判定；不调用星历、不修改
-  `Chart`、相位表、盘种、界面或 LAP；不包含自动推导副光体/上升主星/
-  首年小限主星、“重复 129 天周期”变体、其他固定序列、民用历月/太阳年
-  换算、其他小年表或解释文本；见
-  [ADR-0170](docs/adr/0170-western-decennials.md)、
+  `Chart`、相位表、盘种、界面或 LAP；当时不包含自动推导副光体/上升
+  主星/首年小限主星（后由 ADR-0262 的 `start_rule` 提供）、“重复 129 天
+  周期”变体、其他固定序列、民用历月/太阳年换算、其他小年表或解释文本；
+  见 [ADR-0170](docs/adr/0170-western-decennials.md)、
   [ADR-0256](docs/adr/0256-western-decennials-l3-l4.md) 与
   [ADR-0259](docs/adr/0259-western-decennials-explicit-start-ruler.md)；
 - 已实现西洋希腊十年显式起算主星：`DecennialsOptions` 末尾追加
@@ -1205,9 +1205,23 @@ ctest --test-dir build-app --output-on-failure
   invalid`），以其为序列第一位、其余六曜按黄经从它起的顺行弧排序
   （同经报错）；`day_chart` 仍按太阳高度判定与回显；L1..L4、截断与
   默认宗派光体行为不变；用于表达副光体/上升主星/首年小限主星等起算
-  约定（由调用方求定后传入），不自动推导这些变体；不调用星历、不修改
-  `Chart`、盘种、界面或 LAP；桩与真实 DE440s 测试；见
+  约定（由调用方求定后传入），不自动推导这些变体（后由 ADR-0262 的
+  `start_rule` 提供）；不调用星历、不修改 `Chart`、盘种、界面或 LAP；
+  桩与真实 DE440s 测试；见
   [ADR-0259](docs/adr/0259-western-decennials-explicit-start-ruler.md)；
+- 已实现西洋希腊十年起算规则推导：新增 `DecennialsStartRule`
+  （`SectLight`/`OtherLight`/`PlanetAfterAscendant`/`AscendantRuler`/
+  `ExplicitFirstRuler`）与 `decennials_start_rule_name`；在
+  `DecennialsOptions` 与 `DecennialsSet` 末尾追加 `start_rule`；默认
+  `SectLight` 不变；`OtherLight` 取另一光体（不判断宗派光体受克）；
+  `PlanetAfterAscendant` 取上升度之后顺行正弧最小的七古典行星（恰在
+  上升度不计、并列或没有则报错）；`AscendantRuler` 取上升星座庙主
+  （整宫首年小限主星）；`first_ruler` 显式给出时有效规则为
+  `ExplicitFirstRuler`，与推导规则同时使用报错；`start_rule` 非法、
+  `ExplicitFirstRuler` 缺 `first_ruler`、需要上升度而上升度非有限时报错；
+  L1..L4、129 个月周期、序列排序与 `day_chart` 判定不变；不调用星历、
+  不修改 `Chart`、盘种、界面或 LAP；桩与真实 DE440s 测试；见
+  [ADR-0262](docs/adr/0262-western-decennials-start-rules.md)；
 - 已实现西洋相位格局（Aspect Patterns）基础领域：新增
   `AspectPatternKind`、`AspectPattern`、`AspectPatternOptions`、
   `AspectPatternSet`、`aspect_patterns` 与 `aspect_pattern_name`；实现
@@ -1786,7 +1800,7 @@ ctest --test-dir build-app --output-on-failure
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星环/页面、小行星、ACG 城市/地图/页面与主限其他形式；宫制、相位/容许度、
   交点/莉莉丝/近地点（含真莉莉丝）、七点、独立中点表、中点相位、显式对点独立相位、90°盘/中点树、45°/22.5°折叠盘、法达（含 AB 比例子周期）、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月、
-  黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1..L4（含比例再分）、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
+  黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1..L4（含比例再分与起算规则推导）、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
   古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围、Lilly 容许度与分离/半容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、围困干预、遏制、围攻虐待、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（in-mundo 与 in-zodiaco，领域层）
@@ -1924,12 +1938,13 @@ ctest --test-dir build-app --output-on-failure
   major/moderate/minor 分级、按盘显式黄经起运、360 天或自定义年长；
   尚未接入 `Chart`、现有相位表、盘面或 LAP；不包含 lot 自动枚举、其他
   同宫变体、其他小年表或解释文本；
-- 西洋希腊十年已有独立领域 API（ADR-0170、ADR-0256）：由本命七曜与
-  太阳高度判定的昼夜/黄经序列、129 个月 L1、L2 小年月数、L3/L4 按小年
-  比例递归再分、末段截断与 360 天或自定义分配年，以及显式起算主星
-  `first_ruler`（副光体/上升主星/首年小限主星由调用方求定后传入）；
-  尚未接入盘面或 LAP；不包含自动推导这些起算变体、重复 129 天周期变体、
-  民用历月/太阳年换算、其他小年表或解释文本；
+- 西洋希腊十年已有独立领域 API（ADR-0170、ADR-0256、ADR-0259、ADR-0262）：
+  由本命七曜与太阳高度判定的昼夜/黄经序列、129 个月 L1、L2 小年月数、
+  L3/L4 按小年比例递归再分、末段截断与 360 天或自定义分配年、显式起算
+  主星 `first_ruler`（副光体/上升主星/首年小限主星由调用方求定后传入）
+  与 `start_rule` 自动推导（另一光体/上升之后行星/上升主星）；尚未接入
+  盘面或 LAP；不包含宗派光体受克自动改用另一光体、其他起算规则、重复
+  129 天周期变体、民用历月/太阳年换算、其他小年表或解释文本；
 - 西洋相位格局已有独立领域 API（ADR-0171、ADR-0182、ADR-0184、
   ADR-0186）：十曜黄经上的大三角、T 三角、大十字、Yod、风筝、神秘
   矩形、同星座星群、摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod
@@ -2148,6 +2163,26 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋希腊十年起算规则推导（2026-12-27，已实现）**：
+  缺口第 15 域记“自动推导起算变体未实现”；公开资料列出争议起算：宗派
+  光体受克时改用另一光体、上升度之后的行星、首年小限主星。本轮把可由
+  盘面直接求得的三种规则做成显式选项，不写死“受克”判定：新增
+  `DecennialsStartRule`（`SectLight`/`OtherLight`/`PlanetAfterAscendant`/
+  `AscendantRuler`/`ExplicitFirstRuler`）与 `decennials_start_rule_name`，
+  在 `DecennialsOptions`、`DecennialsSet` 末尾追加 `start_rule`。
+  `OtherLight` 只取另一光体；`PlanetAfterAscendant` 要求有限上升度并取
+  顺行正弧最小者（恰在上升度不计、并列或没有则报错）；`AscendantRuler`
+  取上升星座庙主（整宫首年小限主星）；`first_ruler` 显式给出时有效规则
+  为 `ExplicitFirstRuler`，与推导规则冲突报错。默认 `SectLight` 与 L1..L4、
+  129 个月周期、序列、`day_chart` 不变；不自动判断宗派光体受克、不实现
+  其他起算规则、不调用星历、不修改 `Chart`、盘种、界面或 LAP。验证：
+  桩盘核对另一光体（昼盘取月、夜盘取日）、上升之后行星（上升 0° 取水星、
+  100° 取木星）、上升主星（白羊取火星、金牛取金星）的七项序列与周期，
+  以及非法规则/冲突/缺 first_ruler/非有限上升/并列/无行星在上升之后的
+  错误；真实 DE440s 盘核对三种推导的序列与 8 个 L1 起止 TDB 与默认盘
+  一致，显式回显 `ExplicitFirstRuler`；三套构建零告警、CTest 18/18、
+  19/19、19/19、LAP 通过、文档链接无缺失。见
+  [ADR-0262](docs/adr/0262-western-decennials-start-rules.md)。
 - **西洋 Parans 纬度带（2026-12-27，已实现）**：
   缺口第 23 域记“与经度无关的 Parans 纬度带未实现”；公开资料指出 Paran
   是整条纬线（horizontal band），求解时经度/GAST 在同时成角条件中消去，
@@ -2195,7 +2230,8 @@ ctest --test-dir build-app --output-on-failure
   `day_chart` 仍按太阳几何高度判定并回显；L1..L4、129 个月周期、L2 小年
   月数、L3/L4 比例再分与截断全部沿用既有规则，仅序列起点由该选项决定。
   边界：副光体/上升主星/首年小限主星等由调用方用已有领域 API 求定后
-  传入，不自动推导；不实现其他固定序列、其他年制或 LAP/页面；不修改
+  传入，不自动推导（后由 ADR-0262 的 `start_rule` 提供）；不实现其他固定
+  序列、其他年制或 LAP/页面；不修改
   `Chart`。验证：桩盘核对日/夜盘默认结果不变、显式太阳（夜盘序列为
   太阳、水星、金星、火星、木星、月亮、土星且 day_chart 仍为 false）、
   显式月亮（日盘为 月亮、土星、太阳、水星、金星、火星、木星）、显式

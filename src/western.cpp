@@ -7690,6 +7690,23 @@ zodiacal_releasing_from_chart_longitude(
     return result;
 }
 
+std::string_view decennials_start_rule_name(
+    DecennialsStartRule rule) noexcept {
+    switch (rule) {
+        case DecennialsStartRule::SectLight:
+            return "宗派光体";
+        case DecennialsStartRule::OtherLight:
+            return "另一光体";
+        case DecennialsStartRule::PlanetAfterAscendant:
+            return "上升之后行星";
+        case DecennialsStartRule::AscendantRuler:
+            return "上升主星";
+        case DecennialsStartRule::ExplicitFirstRuler:
+            return "显式主星";
+    }
+    return std::string_view{};
+}
+
 std::expected<DecennialsSet, std::string>
 decennials(const Chart& chart,
            double span_years,
@@ -7766,32 +7783,148 @@ decennials(const Chart& chart,
     const std::size_t sect_index =
         day_chart ? 0 : 1;
     std::size_t start_index = sect_index;
-    if (options.first_ruler.has_value()) {
-        switch (*options.first_ruler) {
+    DecennialsStartRule effective_rule =
+        DecennialsStartRule::SectLight;
+
+    const auto ruler_index =
+        [](ClassicalRuler ruler,
+           std::size_t& index) -> bool {
+        switch (ruler) {
             case ClassicalRuler::Sun:
-                start_index = 0;
-                break;
+                index = 0;
+                return true;
             case ClassicalRuler::Moon:
-                start_index = 1;
-                break;
+                index = 1;
+                return true;
             case ClassicalRuler::Mercury:
-                start_index = 2;
-                break;
+                index = 2;
+                return true;
             case ClassicalRuler::Venus:
-                start_index = 3;
-                break;
+                index = 3;
+                return true;
             case ClassicalRuler::Mars:
-                start_index = 4;
-                break;
+                index = 4;
+                return true;
             case ClassicalRuler::Jupiter:
-                start_index = 5;
-                break;
+                index = 5;
+                return true;
             case ClassicalRuler::Saturn:
-                start_index = 6;
+                index = 6;
+                return true;
+        }
+        return false;
+    };
+
+    if (options.first_ruler.has_value()) {
+        if (options.start_rule !=
+                DecennialsStartRule::SectLight &&
+            options.start_rule !=
+                DecennialsStartRule::ExplicitFirstRuler) {
+            return std::unexpected(
+                "decennials cannot combine first_ruler with "
+                "a derived start rule");
+        }
+        if (!ruler_index(*options.first_ruler,
+                         start_index)) {
+            return std::unexpected(
+                "decennials first_ruler is invalid");
+        }
+        effective_rule =
+            DecennialsStartRule::ExplicitFirstRuler;
+    } else {
+        switch (options.start_rule) {
+            case DecennialsStartRule::SectLight:
+                start_index = sect_index;
+                effective_rule =
+                    DecennialsStartRule::SectLight;
                 break;
+            case DecennialsStartRule::OtherLight:
+                start_index = 1 - sect_index;
+                effective_rule =
+                    DecennialsStartRule::OtherLight;
+                break;
+            case DecennialsStartRule::PlanetAfterAscendant: {
+                if (!std::isfinite(
+                        chart.angles.ascendant_deg)) {
+                    return std::unexpected(
+                        "decennials "
+                        "PlanetAfterAscendant requires "
+                        "a finite ascendant");
+                }
+                const double ascendant =
+                    normalize_degrees(
+                        chart.angles.ascendant_deg);
+                double best_arc = 360.0;
+                std::size_t best_index = 0;
+                for (std::size_t index = 0;
+                     index < kClassicalBodies.size();
+                     ++index) {
+                    const double arc =
+                        normalize_degrees(
+                            positions[index]
+                                    ->ecliptic
+                                    .longitude_deg -
+                            ascendant);
+                    if (arc == 0.0) {
+                        continue;
+                    }
+                    if (arc < best_arc) {
+                        best_arc = arc;
+                        best_index = index;
+                    } else if (arc == best_arc) {
+                        return std::unexpected(
+                            "decennials cannot order "
+                            "classical planets with "
+                            "identical longitudes after "
+                            "the ascendant");
+                    }
+                }
+                if (best_arc >= 360.0) {
+                    return std::unexpected(
+                        "decennials "
+                        "PlanetAfterAscendant requires a "
+                        "classical planet after the "
+                        "ascendant");
+                }
+                start_index = best_index;
+                effective_rule =
+                    DecennialsStartRule::
+                        PlanetAfterAscendant;
+                break;
+            }
+            case DecennialsStartRule::AscendantRuler: {
+                if (!std::isfinite(
+                        chart.angles.ascendant_deg)) {
+                    return std::unexpected(
+                        "decennials AscendantRuler "
+                        "requires a finite ascendant");
+                }
+                const auto position =
+                    zodiac_position(
+                        chart.angles.ascendant_deg);
+                if (!position) {
+                    return std::unexpected(
+                        "decennials ascendant is "
+                        "invalid");
+                }
+                const std::size_t sign_index =
+                    static_cast<std::size_t>(
+                        position->sign);
+                const ProfectionRuler ruler =
+                    kProfectionSignRulers[sign_index];
+                start_index =
+                    static_cast<std::size_t>(ruler);
+                effective_rule =
+                    DecennialsStartRule::AscendantRuler;
+                break;
+            }
+            case DecennialsStartRule::ExplicitFirstRuler:
+                return std::unexpected(
+                    "decennials ExplicitFirstRuler "
+                    "requires first_ruler");
             default:
                 return std::unexpected(
-                    "decennials first_ruler is invalid");
+                    "decennials start_rule is invalid");
         }
     }
     const double start_longitude =
@@ -7857,6 +7990,7 @@ decennials(const Chart& chart,
     result.day_chart = day_chart;
     result.first_ruler =
         static_cast<ClassicalRuler>(start_index);
+    result.start_rule = effective_rule;
     result.sequence[0] = result.first_ruler;
     for (std::size_t index = 0;
          index < ordered.size(); ++index) {

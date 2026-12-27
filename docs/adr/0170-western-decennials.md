@@ -11,7 +11,9 @@
   `AGENTS.md`；不引入星历、依赖、数据文件、盘种结构或 UI 选择器
 - 后续扩展：[ADR-0256](0256-western-decennials-l3-l4.md) 追加按小年比例
   递归的 L3/L4；[ADR-0259](0259-western-decennials-explicit-start-ruler.md)
-  追加显式起算主星 `first_ruler`；本 ADR 的默认宗派光体起算与 L1/L2 不变
+  追加显式起算主星 `first_ruler`；[ADR-0262](0262-western-decennials-start-rules.md)
+  追加起算规则自动推导（`start_rule`）；本 ADR 的默认宗派光体起算与
+  L1/L2 不变
 - 承接：[ADR-0016](0016-western-astrology-and-chart-menu.md)、
   [ADR-0161](0161-western-firdaria.md)（时间主领域与太阳高度昼夜判定）、
   [ADR-0169](0169-western-zodiacal-releasing.md)（相邻希腊化时间主）

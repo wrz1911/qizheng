@@ -11,12 +11,16 @@
   `docs/WESTERN.md`、`docs/THIRD-PARTY-GAP.md`、`README.md`、
   `AGENTS.md`、[ADR-0170](0170-western-decennials.md) 的后续说明；
   不新增星历、数据文件、依赖或页面
+- 后续扩展：[ADR-0262](0262-western-decennials-start-rules.md) 追加
+  `DecennialsStartRule` 与 `DecennialsOptions::start_rule`，可自动推导
+  另一光体、上升之后行星与上升主星；`first_ruler` 显式起算语义不变
 - 承接：[ADR-0170](0170-western-decennials.md) 的宗派光体起算、
   [ADR-0256](0256-western-decennials-l3-l4.md) 的 L3/L4，以及
   [第三方功能缺口对照](../THIRD-PARTY-GAP.md) 第 15 域“希腊十年”的
   “其他起算约定”缺口
 - 决定：提供显式起算主星选项，由调用方表达副光体、上升主星或首年小限
-  主星等起算约定；不自动推导这些变体
+  主星等起算约定；不自动推导这些变体（后续由 ADR-0262 提供
+  `start_rule` 推导）
 
 ## 背景
 

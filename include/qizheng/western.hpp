@@ -3316,6 +3316,27 @@ zodiacal_releasing_from_chart_longitude(
     double span_years,
     const ZodiacalReleasingOptions& options = {});
 
+/// 希腊十年的起算主星推导规则。
+enum class DecennialsStartRule : std::uint8_t {
+    /// 宗派光体：昼生太阳、夜生月亮（默认）。
+    SectLight,
+    /// 另一光体：昼生月亮、夜生太阳。
+    OtherLight,
+    /// 上升度之后第一颗七古典行星（顺行黄经弧最小且严格大于 0）。
+    PlanetAfterAscendant,
+    /// 上升星座的七古典守护星；整宫首年小限（年龄 0）也取上升星座，
+    /// 故等价于首年小限主星。
+    AscendantRuler,
+    /// 采用 `DecennialsOptions::first_ruler` 显式给出的主星；仅配合
+    /// 该字段使用，结果中回显为有效规则。
+    ExplicitFirstRuler,
+};
+
+/// 希腊十年起算规则名称（“宗派光体”“另一光体”“上升之后行星”
+/// “上升主星”“显式主星”）；未知枚举值为空。
+[[nodiscard]] std::string_view decennials_start_rule_name(
+    DecennialsStartRule rule) noexcept;
+
 /// 希腊十年（Decennials）选项。
 ///
 /// `year_days` 为分配年天数，默认 360 天的古典口径；一月为
@@ -3325,11 +3346,21 @@ zodiacal_releasing_from_chart_longitude(
 struct DecennialsOptions {
     double year_days = 360.0;
     std::uint8_t max_level = 2;
-    /// 显式起算主星；`std::nullopt`（默认）按宗派取光体（昼生太阳、
-    /// 夜生月亮）。给出时以该七古典行星为序列第一位，其余六曜仍按黄经
-    /// 从它起的顺行弧升序排列；可用来表达副光体、上升主星或首年小限
-    /// 主星等起算约定。非法枚举值返回错误。
+    /// 显式起算主星；`std::nullopt`（默认）按 `start_rule` 推导。
+    /// 给出时以该七古典行星为序列第一位，其余六曜仍按黄经从它起的
+    /// 顺行弧升序排列；可用来表达副光体、上升主星或首年小限主星等
+    /// 起算约定。非法枚举值返回错误。
     std::optional<ClassicalRuler> first_ruler;
+    /// 起算主星推导规则；默认 `SectLight`。给出 `first_ruler` 时有效
+    /// 规则为 `ExplicitFirstRuler`，此时 `start_rule` 须为默认
+    /// `SectLight` 或 `ExplicitFirstRuler`，不得与 `OtherLight`/
+    /// `PlanetAfterAscendant`/`AscendantRuler` 同时使用。
+    /// `PlanetAfterAscendant` 与 `AscendantRuler` 需要有限
+    /// `Chart::angles.ascendant_deg`；`PlanetAfterAscendant` 只取严格
+    /// 位于上升度之后（顺行弧 > 0）的七古典行星，恰在上升度上的行星
+    /// 不计入。`OtherLight` 只取另一光体，不自动判断宗派光体是否受克
+    /// （是否采用由调用方决定）。非法枚举值返回错误。
+    DecennialsStartRule start_rule = DecennialsStartRule::SectLight;
 };
 
 /// 一个希腊十年周期；`children` 是该主周期内的子周期。
@@ -3349,23 +3380,29 @@ struct DecennialsSet {
     double year_days = 360.0;
     std::uint8_t max_level = 2;
     bool day_chart = false;
-    /// 实际起算主星：默认昼夜光体，或 `DecennialsOptions::first_ruler`
-    /// 显式给出的主星。
+    /// 实际起算主星：由 `DecennialsOptions::first_ruler` 显式给出，
+    /// 或按 `start_rule` 推导。
     ClassicalRuler first_ruler = ClassicalRuler::Sun;
-    /// 由本命七曜黄经从起算光体起按黄道顺序得到的固定序列。
+    /// 由本命七曜黄经从起算主星起按黄道顺序得到的固定序列。
     std::array<ClassicalRuler, 7> sequence{};
     std::vector<DecennialsPeriod> periods;
+    /// 实际采用的起算规则；`first_ruler` 给出时为 `ExplicitFirstRuler`，
+    /// 否则回显 `DecennialsOptions::start_rule`。
+    DecennialsStartRule start_rule =
+        DecennialsStartRule::SectLight;
 };
 
 /// 由本命盘求希腊十年（Decennials）的 L1..L4 周期（按 `max_level`）。
 ///
 /// 昼夜沿用 `part_of_fortune` 的太阳几何高度判定（高度 `> 0°` 为昼生）；
-/// 默认昼生从太阳起、夜生从月亮起，也可由 `options.first_ruler` 显式
-/// 指定起算主星（例如副光体、上升主星或首年小限主星），此时 `day_chart`
-/// 仍按太阳高度判定并回显。其余六曜按本命黄经从起算主星起的顺行黄道弧
-/// 升序排列，绕白羊 0° 继续；起算主星始终第一。若两颗不同行星黄经完全
-/// 相等而无法确定顺序，则返回错误，不私设规则。七曜为日、月、水、金、
-/// 火、木、土，不取外行星。
+/// 默认昼生从太阳起、夜生从月亮起，也可由 `options.start_rule` 自动
+/// 推导起算主星：`OtherLight` 取另一光体，`PlanetAfterAscendant` 取上升
+/// 度之后第一颗七古典行星，`AscendantRuler` 取上升星座的古典守护星
+/// （整宫首年小限主星）；`first_ruler` 仍可显式指定起算主星，此时有效
+/// 规则为 `ExplicitFirstRuler`。`day_chart` 始终按太阳高度判定并回显。
+/// 其余六曜按本命黄经从起算主星起的顺行黄道弧升序排列，绕白羊 0°
+/// 继续；起算主星始终第一。若两颗不同行星黄经完全相等而无法确定顺序，
+/// 则返回错误，不私设规则。七曜为日、月、水、金、火、木、土，不取外行星。
 ///
 /// 每个 L1 主周期固定为 129 个月（10 年 9 个月），七主周期共 903 个月；
 /// 七颗行星按上述序列轮流主事，超过一整轮后重复。每个主周期从该主星起
@@ -3376,15 +3413,18 @@ struct DecennialsSet {
 /// 标称长度）；L4 在 L3 内按同样比例再分。实际子周期截断到父周期与分析
 /// 终点中较早者。`span_years` 为分析跨度，`end = natal + span_years × year_days`。
 ///
-/// 只读取本命时刻、七曜黄经、地点与地球定向以判定昼夜，不需要宫头或
-/// 相位；不调用星历、不修改 `Chart`，不写入相位/盘项，不接入 LAP 或
-/// 界面。起算主星可由 `first_ruler` 显式给出（副光体、上升主星或首年
-/// 小限主星等由调用方自行求定），不自动推导这些变体；不实现其他主星
-/// 序列、L3/L4 的“重复 129 天周期”变体、月制变体、其他小年表、解释
-/// 文本或农历/民用历月换算。相邻周期左闭右开；时间/黄经/跨度/年长
-/// 非有限、跨度或年长非正、`max_level` 不在 1..4、`first_ruler` 不是
-/// 七古典主星、终点溢出、七曜缺失或黄经未定、昼夜判定所需数据无效时
-/// 返回错误。
+/// 只读取本命时刻、七曜黄经、地点与地球定向以判定昼夜；按规则需要时
+/// 读取 `Chart::angles.ascendant_deg`，不需要宫头或相位；不调用星历、
+/// 不修改 `Chart`，不写入相位/盘项，不接入 LAP 或界面。起算主星可由
+/// `first_ruler` 显式给出，或按 `start_rule` 推导为宗派光体、另一光体、
+/// 上升之后行星或上升主星；不自动判断宗派光体是否受克后改用另一光体，
+/// 不实现其他主星序列、L3/L4 的“重复 129 天周期”变体、月制变体、
+/// 其他小年表、解释文本或农历/民用历月换算。相邻周期左闭右开；时间/
+/// 黄经/跨度/年长非有限、跨度或年长非正、`max_level` 不在 1..4、
+/// `first_ruler` 不是七古典主星、`start_rule` 非法或与 `first_ruler`
+/// 冲突、`PlanetAfterAscendant` 没有严格在上升度之后的行星、
+/// 需要上升度而 `Chart::angles.ascendant_deg` 非有限、终点溢出、七曜
+/// 缺失或黄经未定、昼夜判定所需数据无效时返回错误。
 [[nodiscard]] std::expected<DecennialsSet, std::string>
 decennials(const Chart& chart,
            double span_years,
