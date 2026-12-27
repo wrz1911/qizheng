@@ -33668,6 +33668,272 @@ int main() {
                     primary_directions_to_midpoints(
                         missing_body,
                         PrimaryDirectionOptions{}));
+
+            const auto extended_midpoints =
+                qizheng::western::chart_midpoints_extended(
+                    chart);
+            if (!extended_midpoints) {
+                std::fprintf(
+                    stderr,
+                    "extended midpoints for primary "
+                    "directions: %s\n",
+                    extended_midpoints.error().c_str());
+                ++failures;
+            } else {
+                check(extended_midpoints->positions.size() ==
+                          171,
+                      "extended midpoint pair count mismatch");
+                const auto check_extended_set =
+                    [&](const qizheng::western::
+                            PrimaryDirectionExtendedMidpointSet&
+                            set,
+                        bool in_zodiaco) {
+                        std::array<
+                            MidArc,
+                            qizheng::western::kBodyCount>
+                            body_arcs{};
+                        for (std::size_t index = 0;
+                             index <
+                             qizheng::western::kBodyCount;
+                             ++index) {
+                            body_arcs[index] = make_arc(
+                                kLongitudes[index],
+                                in_zodiaco
+                                    ? 0.0
+                                    : kLatitudes[index]);
+                        }
+                        std::size_t entry_index = 0;
+                        for (std::size_t body_index = 0;
+                             body_index <
+                             qizheng::western::kBodyCount;
+                             ++body_index) {
+                            const MidArc& body_arc =
+                                body_arcs[body_index];
+                            for (const auto& midpoint :
+                                 extended_midpoints->positions) {
+                                const std::array<double, 2>
+                                    longitudes = {
+                                        midpoint
+                                            .direct_longitude_deg,
+                                        midpoint
+                                            .opposite_longitude_deg,
+                                    };
+                                for (std::size_t pole = 0;
+                                     pole < 2; ++pole) {
+                                    const MidArc point_arc =
+                                        make_arc(
+                                            longitudes[pole],
+                                            0.0);
+                                    const double direct =
+                                        clean_arc(std::abs(
+                                            point_arc
+                                                    .meridian_distance -
+                                            point_arc.semi_arc *
+                                                (body_arc
+                                                         .meridian_distance /
+                                                 body_arc
+                                                         .semi_arc)));
+                                    const double converse =
+                                        clean_arc(std::abs(
+                                            body_arc
+                                                    .meridian_distance -
+                                            body_arc.semi_arc *
+                                                (point_arc
+                                                         .meridian_distance /
+                                                 point_arc
+                                                         .semi_arc)));
+                                    const auto& entry =
+                                        set.directions
+                                            [entry_index++];
+                                    check(
+                                        entry.body ==
+                                                qizheng::western::
+                                                    kBodyOrder
+                                                        [body_index] &&
+                                            entry.first ==
+                                                midpoint.first &&
+                                            entry.second ==
+                                                midpoint.second &&
+                                            entry.opposite ==
+                                                (pole == 1),
+                                        "primary direction "
+                                        "extended midpoint order "
+                                        "mismatch");
+                                    check(
+                                        near_abs(
+                                            entry
+                                                .direct_arc_deg,
+                                            direct, 1e-8) &&
+                                            near_abs(
+                                                entry
+                                                    .converse_arc_deg,
+                                                converse,
+                                                1e-8) &&
+                                            near_abs(
+                                                entry
+                                                    .direct_years,
+                                                direct,
+                                                1e-8) &&
+                                            near_abs(
+                                                entry
+                                                    .converse_years,
+                                                converse == 0.0
+                                                    ? 0.0
+                                                    : -converse,
+                                                1e-8) &&
+                                            entry.converse_years <=
+                                                0.0 &&
+                                            near_abs(
+                                                entry
+                                                    .direct_jd_tdb,
+                                                2451545.0 +
+                                                    direct *
+                                                        365.2422,
+                                                1e-4) &&
+                                            near_abs(
+                                                entry
+                                                    .converse_jd_tdb,
+                                                2451545.0 -
+                                                    converse *
+                                                        365.2422,
+                                                1e-4),
+                                        "primary direction "
+                                        "extended midpoint value "
+                                        "mismatch");
+                                }
+                            }
+                        }
+                        check(entry_index == 3420,
+                              "primary direction extended "
+                              "midpoint count mismatch");
+                    };
+                const auto extended_result =
+                    qizheng::western::
+                        primary_directions_to_extended_midpoints(
+                            chart,
+                            PrimaryDirectionOptions{});
+                if (!extended_result) {
+                    std::fprintf(
+                        stderr,
+                        "primary direction extended "
+                        "midpoints: %s\n",
+                        extended_result.error().c_str());
+                    ++failures;
+                } else {
+                    check(
+                        near_abs(
+                            extended_result->natal_jd_tdb,
+                            2451545.0, 1e-12) &&
+                            near_abs(
+                                extended_result->ramc_deg,
+                                130.0, 1e-9) &&
+                            near_abs(
+                                extended_result
+                                    ->arc_deg_per_year,
+                                1.0, 1e-12) &&
+                            near_abs(
+                                extended_result->year_days,
+                                365.2422, 1e-12) &&
+                            extended_result->frame ==
+                                PrimaryDirectionFrame::InMundo &&
+                            extended_result->directions.size() ==
+                                3420,
+                        "primary direction extended midpoint "
+                        "header mismatch");
+                    if (extended_result->directions.size() ==
+                        3420) {
+                        check_extended_set(
+                            *extended_result, false);
+                    }
+                }
+                PrimaryDirectionOptions zodiac_options;
+                zodiac_options.frame =
+                    PrimaryDirectionFrame::InZodiaco;
+                auto zodiac_chart = chart;
+                for (std::size_t index = 1;
+                     index <
+                     qizheng::western::kBodyCount;
+                     ++index) {
+                    zodiac_chart.bodies[index]
+                        .ecliptic.latitude_deg =
+                        std::nan("");
+                }
+                const auto zodiac_result =
+                    qizheng::western::
+                        primary_directions_to_extended_midpoints(
+                            zodiac_chart,
+                            zodiac_options);
+                check(zodiac_result &&
+                          zodiac_result->frame ==
+                              PrimaryDirectionFrame::
+                                  InZodiaco &&
+                          zodiac_result->directions.size() ==
+                              3420,
+                      "primary direction extended midpoint "
+                      "in-zodiaco mismatch");
+                if (zodiac_result &&
+                    zodiac_result->directions.size() ==
+                        3420) {
+                    check_extended_set(
+                        *zodiac_result, true);
+                }
+                failures += expect_error(
+                    "primary direction extended midpoint "
+                    "non-finite latitude",
+                    qizheng::western::
+                        primary_directions_to_extended_midpoints(
+                            zodiac_chart,
+                            PrimaryDirectionOptions{}));
+                auto bad_sun_latitude = chart;
+                bad_sun_latitude.bodies[0]
+                    .ecliptic.latitude_deg =
+                    std::nan("");
+                failures += expect_error(
+                    "primary direction extended midpoint "
+                    "non-finite Sun latitude in zodiaco",
+                    qizheng::western::
+                        primary_directions_to_extended_midpoints(
+                            bad_sun_latitude,
+                            zodiac_options));
+                auto bad_ascendant = chart;
+                bad_ascendant.angles.ascendant_deg =
+                    std::nan("");
+                failures += expect_error(
+                    "primary direction extended midpoint "
+                    "non-finite ascendant",
+                    qizheng::western::
+                        primary_directions_to_extended_midpoints(
+                            bad_ascendant,
+                            PrimaryDirectionOptions{}));
+                auto bad_cusp = chart;
+                bad_cusp.houses.cusp_longitudes_deg[3] =
+                    std::nan("");
+                failures += expect_error(
+                    "primary direction extended midpoint "
+                    "non-finite cusp",
+                    qizheng::western::
+                        primary_directions_to_extended_midpoints(
+                            bad_cusp,
+                            PrimaryDirectionOptions{}));
+                PrimaryDirectionOptions bad_options;
+                bad_options.arc_deg_per_year = 0.0;
+                failures += expect_error(
+                    "primary direction extended midpoint "
+                    "zero rate",
+                    qizheng::western::
+                        primary_directions_to_extended_midpoints(
+                            chart, bad_options));
+                auto missing_extended_body = chart;
+                missing_extended_body.bodies[4].body =
+                    Body::Sun;
+                failures += expect_error(
+                    "primary direction extended midpoint "
+                    "missing body",
+                    qizheng::western::
+                        primary_directions_to_extended_midpoints(
+                            missing_extended_body,
+                            PrimaryDirectionOptions{}));
+            }
         }
     }
 
