@@ -345,6 +345,18 @@ struct WesternHouseAlmutenViewModel {
     std::string houses_text;
 };
 
+/// 应用任意度数（以本命上升接入）与中天宫神星语义视图。
+///
+/// `summary` 含点数与昼夜，如 `宫神星 2 点 · 夜盘`；`entries` 按上升、
+/// 中天顺序保存每条 `上升 狮子 28°04′ 太阳`（点名称、该黄经的星座/
+/// 度数与并列宫神星中文名用 `、` 连接）；`entries_text` 以 ` · ` 连接。
+struct WesternDegreeAlmutenViewModel {
+    bool day_chart = false;
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用行星喜乐宫语义视图。
 ///
 /// `summary` 含行星数与在喜乐宫数，如 `7 古典行星 · 1 颗在喜乐宫`；
@@ -1107,6 +1119,8 @@ struct WesternViewModel {
     std::optional<WesternVoidOfCourseViewModel> void_of_course;
     /// 十二宫宫头宫神星语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternHouseAlmutenViewModel> house_almutens;
+    /// 任意度数（以本命上升接入）与中天宫神星语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternDegreeAlmutenViewModel> degree_almutens;
     /// 行星喜乐宫语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternPlanetaryJoyViewModel> planetary_joys;
     /// 古典行星必然尊贵评分语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
@@ -1569,6 +1583,20 @@ make_western_void_of_course_view_model(
 /// 日主/时主加权、宫神星加重、偶然尊贵或其他宫神星变体。
 [[nodiscard]] std::expected<WesternHouseAlmutenViewModel, std::string>
 make_western_house_almuten_view_model(
+    const western::Chart& chart,
+    const western::DignityOptions& options = {});
+
+/// 由已建本命盘构建任意度数（以本命上升黄经调用 `almuten_of_degree`）与
+/// 中天（调用 `midheaven_almuten`）宫神星语义视图。
+///
+/// 以 `options`（默认 `DignityOptions{}`：多罗修斯三分、埃及界、不把
+/// 参与主星计入三分）求两点的星座/度数与并列宫神星文本；`summary` 为
+/// `宫神星 2 点 · 夜盘`；计算失败时返回带 `degree almuten view`
+/// 上下文的错误。不依赖星历 provider、不修改 `Chart`、不改变界面视觉
+/// 或既有视图字段；不含宫位/日主/时主加权、宫神星加重、偶然尊贵或
+/// 页面。
+[[nodiscard]] std::expected<WesternDegreeAlmutenViewModel, std::string>
+make_western_degree_almuten_view_model(
     const western::Chart& chart,
     const western::DignityOptions& options = {});
 

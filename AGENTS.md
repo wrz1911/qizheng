@@ -987,7 +987,9 @@ ctest --test-dir build-app --output-on-failure
   角度、速度或相位；不调用星历、不修改 `Chart`、盘种或界面；应用十二宫
   宫头宫神星视图与只读 LAP 语义状态由 ADR-0354 接入（不改变视觉）；不含
   日主/时主/宫位加权、宫神星加重、偶然尊贵或互容加分，不改变
-  `almuten_figuris` 五处结果；桩与真实 DE440s 测试；见
+  `almuten_figuris` 五处结果；应用任意度数（以本命上升接入）与中天
+  宫神星视图与只读 LAP 语义状态由 ADR-0380 接入（不改变视觉）；桩与
+  真实 DE440s 测试；见
   [ADR-0226](docs/adr/0226-western-degree-and-house-almutens.md)；
 - 已实现西洋偶然尊贵星历扩展：`AccidentalDignityKind` 追加北交点合相/
   南交点合相/轩辕十四合相/角宿一合相/大陵五合相；新增
@@ -1941,6 +1943,19 @@ ctest --test-dir build-app --output-on-failure
   app 测试覆盖逐条/摘要文本与上升点黄经 NaN 错误；真实 LAP 读取 12 条；
   见
   [ADR-0379](docs/adr/0379-app-special-degree-view-lap-state.md)；
+- 已实现应用任意度数（以本命上升接入）与中天宫神星视图及 LAP 语义
+  状态：新增 `WesternDegreeAlmutenViewModel` 与
+  `make_western_degree_almuten_view_model(chart, options)`（默认
+  `DignityOptions{}`：多罗修斯三分、埃及界、不把参与主星计入三分），
+  以本命上升黄经调用 `almuten_of_degree` 并调用
+  `midheaven_almuten`，经 `sign_degree_text`、`classical_ruler_name`
+  生成上升、中天两点的星座/度数与并列宫神星文本；`WesternViewModel`
+  追加可选 `degree_almutens`，主程序在本命视图初始与每次重建后填充；
+  LAP 新增只读 `state.degree_almutens` 与
+  `state.degree_almutens_list`；不改变页面、盘种、布局、绘制或截图；
+  app 测试覆盖逐条/摘要文本与太阳黄经 NaN 错误；真实 LAP 读取 2 条；
+  见
+  [ADR-0380](docs/adr/0380-app-degree-almuten-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3678,19 +3693,23 @@ ctest --test-dir build-app --output-on-failure
   只读 LAP 语义状态已由 ADR-0362 接入，不改变视觉）；任意度数、中天与
   十二宫宫头宫神星另有独立领域 API（ADR-0226：复用同一必然尊贵权重，
   昼夜
-  沿用太阳高度）；偶然尊贵星历扩展另有独立领域 API（ADR-0227：显式
+  沿用太阳高度）；应用十二宫宫头宫神星视图与只读 LAP 语义状态已由
+  ADR-0354 接入（不改变视觉）；应用任意度数（以本命上升接入）与中天
+  宫神星视图与只读 LAP 语义状态已由 ADR-0380 接入（不改变视觉）；偶然
+  尊贵星历扩展另有独立领域 API（ADR-0227：显式
   节点取法，南北交点与 Regulus/Spica/Algol 合相，追加到偶然分项与
   总分）；星历层尊贵合计另有独立领域 API（ADR-0229：核心必然/互容分
   + 含节点/恒星的偶然分；核心合计仍只含核心偶然）；尚未接入 `Chart`、
-  相位、盘面或 LAP；其他围攻口径、偶然
+  相位或盘面；其他围攻口径、偶然
   尊贵其余项（光线围攻、宫位/日主/时主等）、月空亡其他历史变体
   （逐星容许度覆写、其他作者差异等）等尚未实现；特殊度数
   另见 ADR-0190；光线围攻见 ADR-0191；
 - 西洋古典特殊度数已有独立领域 API（ADR-0190）：Lilly 度表的陷度、
   慢病与增福，`special_degree_at` 按黄经查表（0-based 度序号），
-  `special_degree_positions` 返回十曜、上升、中天的 12 个锚点；尚未
-  接入盘面或 LAP；不包含现代 critical degrees、anaretic 29°、其他度表、
-  其他点或解释/评分；
+  `special_degree_positions` 返回十曜、上升、中天的 12 个锚点；应用
+  古典特殊度数视图与只读 LAP 语义状态已由 ADR-0379 接入（不改变视觉），
+  尚未接入 `Chart`、相位或盘面；不包含现代 critical degrees、anaretic
+  29°、其他度表、其他点或解释/评分；
 - 西洋尊贵评分与宫神星已有独立领域 API（ADR-0167）：Lilly 评分、
   出生前朔望搜索与太阳/月亮/上升/福点/朔望五处宫神星；应用十二宫宫头
   宫神星视图与只读 LAP 语义状态已由 ADR-0354 接入（不改变视觉），Lilly
@@ -3892,6 +3911,23 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用任意度数（以本命上升接入）与中天宫神星视图及 LAP 语义状态
+  （2026-12-28，已实现）**：缺口记任意度数、中天与十二宫宫头宫神星
+  （ADR-0226）已有独立领域 API，十二宫宫头已由 ADR-0354 接入应用视图，
+  但任意度数与中天仍无应用视图或 LAP。本轮沿用既有做法只做语义接入：
+  新增 `WesternDegreeAlmutenViewModel` 与
+  `make_western_degree_almuten_view_model(chart, options)`（默认
+  `DignityOptions{}`），以本命上升黄经调用 `almuten_of_degree` 并调用
+  `midheaven_almuten`，经 `sign_degree_text`、`classical_ruler_name`
+  生成上升、中天两点的星座/度数与并列宫神星文本；`WesternViewModel`
+  追加可选 `degree_almutens`，`main.cpp` 在本命视图初始与每次重建后
+  填充；LAP 新增只读 `state.degree_almutens` 与
+  `state.degree_almutens_list`；不改页面、盘种或布局。验证：app 测试以
+  本命盘独立调用两 API，核对摘要、2 条条目与 `entries_text`、昼夜、
+  太阳黄经 NaN 错误；真实 LAP 读取 `state.degree_almutens`（`宫神星
+  2 点 · 夜盘`）与 2 条列表（`上升 狮子 28°04′ 太阳 · 中天 双子
+  2°19′ 水星`），启动到读取约 7.89 秒。见
+  [ADR-0380](docs/adr/0380-app-degree-almuten-view-lap-state.md)。
 - **应用古典特殊度数视图及 LAP 语义状态（2026-12-28，已实现）**：缺口
   记古典特殊度数（ADR-0190：陷度/慢病/增福）已有独立领域 API 而未接入
   应用。本轮沿用既有做法只做语义接入：新增

@@ -1889,7 +1889,16 @@ LAP 语义状态与测试使用，不改变页面、盘种或布局；不含交�
 `houses` 如 `第1宫 狮子 28°04′ 太阳`（并列如 `第9宫 金牛 2°26′ 月亮、
 金星`）；主程序在本命视图初始构建与每次重建后写入
 `WesternViewModel::house_almutens`，只供只读 LAP 语义状态与测试使用，
-不改变页面、盘种或布局；不含五处敏感位置、中天宫神星、宫位/日主/时主
+不改变页面、盘种或布局；不含五处敏感位置、宫位/日主/时主
+加权、宫神星加重或页面；
+`make_western_degree_almuten_view_model` 以默认 `DignityOptions{}` 以
+本命上升黄经调用 `almuten_of_degree(chart, longitude, options)`，并调用
+`midheaven_almuten(chart, options)` 求中天宫神星，经 `sign_degree_text`、
+`classical_ruler_name` 生成上升、中天两点的星座/度数与并列宫神星文本；
+`summary` 如 `宫神星 2 点 · 夜盘`，`entries` 如 `上升 狮子 28°04′
+太阳`、`中天 双子 2°19′ 水星`，`entries_text` 以 ` · ` 连接；主程序在本命
+视图初始构建与每次重建后写入 `WesternViewModel::degree_almutens`，只供
+只读 LAP 语义状态与测试使用，不改变页面、盘种或布局；不含宫位/日主/时主
 加权、宫神星加重或页面；
 `make_western_planetary_joy_view_model` 调用 `planetary_joys(chart)`，
 生成七古典行星（日、月、水、金、火、木、土）的传统喜乐宫号、按本命
@@ -2542,6 +2551,13 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   `state.house_almutens`（`夜盘 · 12 宫头 · 太阳 1 · 月亮 3 · 水星 1 ·
   金星 1 · 火星 3 · 木星 1 · 土星 3`）与 `state.house_almutens_list`
   （12 条，首条 `第1宫 狮子 28°04′ 太阳`）；
+- 同一测试以本命盘独立调用 `almuten_of_degree(chart,
+  chart.angles.ascendant_deg)` 与 `midheaven_almuten(chart)` 核对度数宫神星
+  视图：按星座/度分与 `classical_ruler_name` 拼期望，比较 `entries`、
+  `entries_text`、`summary` 与 `day_chart`；太阳黄经 NaN 返回错误；真实
+  LAP 读取 `state.degree_almutens`（`宫神星 2 点 · 夜盘`）与
+  `state.degree_almutens_list`（2 条，`上升 狮子 28°04′ 太阳 · 中天 双子
+  2°19′ 水星`）；
 - 同一测试以本命盘独立调用 `planetary_joys` 核对喜乐宫视图：`summary`
   （行星数与在喜乐宫数）、7 条星体文本与 `bodies_text`；宫头含 NaN 返回
   错误；真实 LAP 读取 `state.planetary_joys`（`7 古典行星 · 1 颗在喜乐

@@ -3432,6 +3432,64 @@ make_western_house_almuten_view_model(
     return view;
 }
 
+std::expected<WesternDegreeAlmutenViewModel, std::string>
+make_western_degree_almuten_view_model(
+    const western::Chart& chart,
+    const western::DignityOptions& options) {
+    const auto ascendant =
+        western::almuten_of_degree(
+            chart, chart.angles.ascendant_deg, options);
+    if (!ascendant) {
+        return std::unexpected(
+            "degree almuten view: " + ascendant.error());
+    }
+    const auto midheaven =
+        western::midheaven_almuten(chart, options);
+    if (!midheaven) {
+        return std::unexpected(
+            "degree almuten view: " + midheaven.error());
+    }
+    WesternDegreeAlmutenViewModel view;
+    view.day_chart = ascendant->day_chart;
+    const auto append =
+        [&view](const char* label,
+                const western::DegreeAlmuten& item) {
+            std::string text = label;
+            text += ' ';
+            text += sign_degree_text(item.longitude_deg);
+            text += ' ';
+            if (item.almutens.empty()) {
+                text += "—";
+            } else {
+                for (std::size_t ruler_index = 0;
+                     ruler_index < item.almutens.size();
+                     ++ruler_index) {
+                    if (ruler_index != 0) {
+                        text += "、";
+                    }
+                    text += western::classical_ruler_name(
+                        item.almutens[ruler_index]);
+                }
+            }
+            view.entries.push_back(std::move(text));
+        };
+    append("上升", *ascendant);
+    append("中天", *midheaven);
+    view.summary =
+        "宫神星 " +
+        std::to_string(view.entries.size()) +
+        " 点 · " +
+        std::string{ascendant->day_chart ? "昼盘" : "夜盘"};
+    for (std::size_t index = 0;
+         index < view.entries.size(); ++index) {
+        if (index != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[index];
+    }
+    return view;
+}
+
 std::expected<WesternPlanetaryJoyViewModel, std::string>
 make_western_planetary_joy_view_model(
     const western::Chart& chart) {

@@ -4398,6 +4398,129 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto ascendant =
+            qizheng::western::almuten_of_degree(
+                chart, chart.angles.ascendant_deg);
+        const auto midheaven =
+            qizheng::western::midheaven_almuten(chart);
+        const auto view =
+            qizheng::app::
+                make_western_degree_almuten_view_model(
+                    chart);
+        const auto sign_text = [](double longitude_deg) {
+            const auto position =
+                qizheng::western::zodiac_position(
+                    longitude_deg);
+            if (!position) {
+                return std::string{};
+            }
+            int total_minutes =
+                static_cast<int>(std::floor(
+                    position->degree_in_sign * 60.0 +
+                    1e-9));
+            total_minutes =
+                std::clamp(total_minutes, 0, 1799);
+            std::string text{
+                qizheng::western::zodiac_sign_name(
+                    position->sign)};
+            text += ' ';
+            text += std::to_string(total_minutes / 60);
+            text += "°";
+            const int minutes = total_minutes % 60;
+            if (minutes < 10) {
+                text += '0';
+            }
+            text += std::to_string(minutes);
+            text += "′";
+            return text;
+        };
+        if (!ascendant || !midheaven || !view) {
+            std::fprintf(
+                stderr, "degree almuten view: %s\n",
+                !view ? view.error().c_str()
+                      : (!ascendant
+                             ? ascendant.error().c_str()
+                             : midheaven.error().c_str()));
+            ++failures;
+        } else {
+            std::vector<std::string> expected;
+            const auto append =
+                [&expected, &sign_text](
+                    const char* label,
+                    const qizheng::western::DegreeAlmuten&
+                        item) {
+                    std::string text = label;
+                    text += ' ';
+                    text += sign_text(item.longitude_deg);
+                    text += ' ';
+                    if (item.almutens.empty()) {
+                        text += "—";
+                    } else {
+                        for (std::size_t ruler_index = 0;
+                             ruler_index <
+                             item.almutens.size();
+                             ++ruler_index) {
+                            if (ruler_index != 0) {
+                                text += "、";
+                            }
+                            text +=
+                                qizheng::western::
+                                    classical_ruler_name(
+                                        item.almutens[ruler_index]);
+                        }
+                    }
+                    expected.push_back(std::move(text));
+                };
+            append("上升", *ascendant);
+            append("中天", *midheaven);
+            if (view->entries != expected) {
+                std::puts(
+                    "degree almuten entries mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->entries_text != expected_text) {
+                std::puts(
+                    "degree almuten join mismatch");
+                ++failures;
+            }
+            if (view->summary !=
+                "宫神星 " +
+                    std::to_string(expected.size()) +
+                    " 点 · " +
+                    std::string{ascendant->day_chart
+                                    ? "昼盘"
+                                    : "夜盘"}) {
+                std::puts(
+                    "degree almuten summary mismatch");
+                ++failures;
+            }
+            if (view->day_chart != ascendant->day_chart) {
+                std::puts(
+                    "degree almuten day chart mismatch");
+                ++failures;
+            }
+        }
+        auto bad_chart = chart;
+        bad_chart.bodies[0].ecliptic.longitude_deg =
+            std::nan("");
+        if (qizheng::app::
+                make_western_degree_almuten_view_model(
+                    bad_chart)) {
+            std::puts(
+                "degree almuten view accepted non-finite sun");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const auto set =
             qizheng::western::planetary_joys(chart);
         const auto view =

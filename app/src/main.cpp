@@ -2109,6 +2109,18 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->house_almutens
                               ->houses_text
                         : std::string{}));
+    add_state("state.degree_almutens", "度数宫神星",
+              store(views.western != nullptr &&
+                            views.western->degree_almutens
+                        ? views.western->degree_almutens
+                              ->summary
+                        : std::string{}));
+    add_state("state.degree_almutens_list", "度数宫神星列表",
+              store(views.western != nullptr &&
+                            views.western->degree_almutens
+                        ? views.western->degree_almutens
+                              ->entries_text
+                        : std::string{}));
     add_state("state.planetary_joys", "喜乐宫",
               store(views.western != nullptr &&
                             views.western->planetary_joys
@@ -3914,6 +3926,19 @@ int main(int argc, char** argv) {
             western_result->house_almutens =
                 std::move(*house_almutens);
         }
+        const auto degree_almutens =
+            qizheng::app::
+                make_western_degree_almuten_view_model(
+                    western_result->chart);
+        if (!degree_almutens) {
+            std::fprintf(
+                stderr,
+                "度数宫神星视图失败: %s\n",
+                degree_almutens.error().c_str());
+        } else {
+            western_result->degree_almutens =
+                std::move(*degree_almutens);
+        }
         const auto planetary_joys =
             qizheng::app::
                 make_western_planetary_joy_view_model(
@@ -5009,6 +5034,19 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->house_almutens =
                     std::move(*house_almutens);
+            }
+            const auto degree_almutens =
+                qizheng::app::
+                    make_western_degree_almuten_view_model(
+                        next_western_result->chart);
+            if (!degree_almutens) {
+                std::fprintf(
+                    stderr,
+                    "度数宫神星视图失败: %s\n",
+                    degree_almutens.error().c_str());
+            } else {
+                next_western_result->degree_almutens =
+                    std::move(*degree_almutens);
             }
             const auto planetary_joys =
                 qizheng::app::

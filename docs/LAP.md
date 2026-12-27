@@ -289,6 +289,8 @@ host 的 grant 提供：
 | `state.void_of_course_details` | 月空亡详情（`月亮 黄经 …° 速度 …°/日 离星座 … 天`，可含下一/上一相位与标志，以 ` · ` 连接）；视图不可用时为空 |
 | `state.house_almutens` | 十二宫宫头宫神星摘要（`昼盘/夜盘 · 12 宫头 · 太阳 N · 月亮 N · 水星 N · 金星 N · 火星 N · 木星 N · 土星 N`）；视图不可用时为空 |
 | `state.house_almutens_list` | 十二宫宫头宫神星（`第N宫 星座 度数 宫神星`，并列以 `、` 连接，以 ` · ` 连接）；视图不可用时为空 |
+| `state.degree_almutens` | 任意度数（以本命上升接入）与中天宫神星摘要（`宫神星 2 点 · 昼盘/夜盘`）；视图不可用时为空 |
+| `state.degree_almutens_list` | 任意度数（上升）与中天宫神星（`上升/中天 星座 度数 宫神星`，并列以 `、` 连接，以 ` · ` 连接）；视图不可用时为空 |
 | `state.planetary_joys` | 行星喜乐宫摘要（`7 古典行星 · K 颗在喜乐宫`）；视图不可用时为空 |
 | `state.planetary_joys_list` | 七古典行星喜乐宫（`星体 喜乐宫 N宫 实际 M宫 在喜乐宫/不在喜乐宫`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.dignity_scores` | 必然尊贵评分摘要（`昼盘/夜盘 · 最高 行星 N 分`）；视图不可用时为空 |
@@ -674,6 +676,15 @@ node_model)`（默认 `NodeModel::TrueNode`），生成 6 个日月虚点的名�
 木星 1 · 土星 3`；`state.house_almutens_list` 为 12 条（首条 `第1宫 狮子
 28°04′ 太阳`，第9宫并列 `第9宫 金牛 2°26′ 月亮、金星`）。只读；本命视图
 缺失或计算失败时为空；不改变页面、盘种或视觉。
+
+`state.degree_almutens` 对应应用任意度数（以本命上升接入）与中天宫神星
+语义视图：以默认 `DignityOptions{}` 用本命上升黄经调用
+`almuten_of_degree(chart, longitude, options)`，并调用
+`midheaven_almuten(chart, options)`，经 `sign_degree_text`、
+`classical_ruler_name` 生成上升、中天两点的星座/度数与并列宫神星文本。
+摘要如 `宫神星 2 点 · 夜盘`；`state.degree_almutens_list` 为 2 条
+（`上升 狮子 28°04′ 太阳 · 中天 双子 2°19′ 水星`）。只读；本命视图缺失
+或计算失败时为空；不改变页面、盘种或视觉。
 
 `state.planetary_joys` 对应应用行星喜乐宫语义视图：调用
 `planetary_joys(chart)`，生成七古典行星（日、月、水、金、火、木、土）
