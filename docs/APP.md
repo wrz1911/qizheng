@@ -2017,6 +2017,17 @@ Sahl 口径、围困干预、遏制、围攻虐待、入相/出相或页面；
 `WesternViewModel::containments`，只供只读 LAP 语义状态与测试使用，
 不改变页面、盘种或布局；不含围困干预、其他围攻口径、入相/出相、评分
 或页面；
+`make_western_unmitigated_besiegement_view_model` 以默认
+`UnmitigatedBesiegementOptions{}`（夹持星对为凶星火星/土星、身体围困
+容许度 12°、干预容许度 7°）调用 `unmitigated_besiegements(chart,
+options)`，生成目标、`夹宫`/`围合`、前后夹持星与各自角距文本；
+`summary` 如 `围攻虐待 0 条 · 凶星`（可选吉星金星/木星为 `· 吉星`），
+`entries` 如 `太阳 夹宫 后 火星 12.345° 前 土星 11.000°`（吉星对为
+`太阳 围合 后 金星 12.345° 前 木星 11.000°`，示例仅示格式，默认盘
+0 条），`entries_text` 以 ` · ` 连接；主程序在本命视图初始构建与每次
+重建后写入 `WesternViewModel::unmitigated_besiegements`，只供只读 LAP
+语义状态与测试使用，不改变页面、盘种或布局；不含光线围困、遏制、其他
+围攻口径、救应/解除或页面；
 `make_western_planetary_hours_view_model` 以默认 `SolarTimesOptions`
 （日出/日落高度 -0.8333°）先调用 `solar_day_times`，并按日出时刻的
 UT1 民用日期确定星期（未接入时区/DST），再调用
@@ -2517,6 +2528,11 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   太阳黄经 NaN 的本命盘副本返回错误；真实 LAP 读取 `state.containments`
   （`遏制 8 条`，首条 `月亮 被 木星 遏制 目标 射手 后 天蝎 拱相 前
   摩羯 冲相`）与 `state.containments_list`（8 条）；
+- 同一测试以本命盘独立调用 `unmitigated_besiegements` 核对围攻虐待
+  视图：`summary`（条数与夹持星对）、逐条目标/夹宫或围合/前后夹持星
+  与角距、`entries_text`；负 `body_orb_deg` 返回错误；真实 LAP 读取
+  `state.unmitigated_besiegements`（`围攻虐待 0 条 · 凶星`）与
+  `state.unmitigated_besiegements_list`（空）；
 - 同一测试以桩 provider 核对太阳出没与 24 行星时视图：独立调用
   `solar_day_times` 与 `planetary_hours`（星期取日出 UT1 日期）核对
   `summary`、24 条逐条文本与 `hours_text`；极区纬度 90° 返回错误；真实

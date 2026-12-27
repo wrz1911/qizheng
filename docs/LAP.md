@@ -319,6 +319,8 @@ host 的 grant 提供：
 | `state.enclosure_interventions_list` | 围困干预条目（`目标 干预星 相位 干预 落点 N.NNN° 偏移 ±N.NNN° 容许 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.containments` | 遏制摘要（`遏制 N 条`）；视图不可用时为空 |
 | `state.containments_list` | 遏制条目（`目标 被 包围星 遏制 目标 星座 后 星座 相位 前 星座 相位`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.unmitigated_besiegements` | 围攻虐待摘要（`围攻虐待 N 条 · 凶星/吉星`）；视图不可用时为空 |
+| `state.unmitigated_besiegements_list` | 围攻虐待条目（`目标 夹宫/围合 后 夹持星 N.NNN° 前 夹持星 N.NNN°`，以 ` · ` 连接）；视图不可用或默认盘时为空 |
 | `state.planetary_hours` | 太阳出没与行星时摘要（地点、日出/日落/下一次日出/上中天 UT1、星期与日主、当前行星时）；视图不可用时为空 |
 | `state.planetary_hours_list` | 24 行星时（`第01时 昼 木星 …–… UT1`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.lunar_phases` | 月相时刻摘要（`窗口 UT1 起–止 UT1 · N 条月相时刻`）；视图不可用时为空 |
@@ -758,6 +760,13 @@ options)`，生成七古典行星（日、月、水、金、火、木、土）�
 `state.containments_list` 为 8 条条目（首条 `月亮 被 木星 遏制 目标
 射手 后 天蝎 拱相 前 摩羯 冲相`）。只读；本命视图缺失或计算失败时为
 空；不改变页面、盘种或视觉。
+
+`state.unmitigated_besiegements` 对应应用围攻虐待语义视图：以默认
+`UnmitigatedBesiegementOptions{}`（夹持星对为凶星、身体围困容许度
+12°、干预容许度 7°）调用 `unmitigated_besiegements(chart, options)`，
+生成目标、`夹宫`/`围合`、前后夹持星与角距文本。摘要如 `围攻虐待 0 条
+· 凶星`；`state.unmitigated_besiegements_list` 为条目文本，默认盘为空。
+只读；本命视图缺失或计算失败时为空；不改变页面、盘种或视觉。
 
 `state.planetary_hours` 对应应用太阳出没与 24 行星时语义视图：以默认
 `SolarTimesOptions`（日出/日落高度 -0.8333°）调用 `solar_day_times`，

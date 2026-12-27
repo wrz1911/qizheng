@@ -4330,6 +4330,78 @@ make_western_containment_view_model(
     return view;
 }
 
+std::expected<WesternUnmitigatedBesiegementViewModel, std::string>
+make_western_unmitigated_besiegement_view_model(
+    const western::Chart& chart,
+    const western::UnmitigatedBesiegementOptions& options) {
+    const auto set =
+        western::unmitigated_besiegements(
+            chart, options);
+    if (!set) {
+        return std::unexpected(
+            "unmitigated besiegement view: " +
+            set.error());
+    }
+    const auto pair_text =
+        [](western::AlBiruniBesiegementPair pair)
+        -> std::string_view {
+        switch (pair) {
+            case western::AlBiruniBesiegementPair::
+                Malefics:
+                return "凶星";
+            case western::AlBiruniBesiegementPair::
+                Benefics:
+                return "吉星";
+        }
+        return {};
+    };
+    const auto body_text =
+        [](Body body) -> std::string {
+            const auto found = std::find(
+                western::kBodyOrder.begin(),
+                western::kBodyOrder.end(), body);
+            if (found == western::kBodyOrder.end()) {
+                return {};
+            }
+            return std::string{
+                kBodyNames[static_cast<std::size_t>(
+                    found - western::kBodyOrder.begin())]};
+        };
+    const bool malefic =
+        options.pair ==
+        western::AlBiruniBesiegementPair::Malefics;
+    const char* verb = malefic ? "夹宫" : "围合";
+    WesternUnmitigatedBesiegementViewModel view;
+    view.entries.reserve(set->size());
+    for (const auto& item : *set) {
+        std::string text{body_text(item.target)};
+        text += ' ';
+        text += verb;
+        text += " 后 ";
+        text += body_text(item.behind);
+        text += ' ' +
+                fixed(item.behind_gap_deg, 3) +
+                "° 前 ";
+        text += body_text(item.ahead);
+        text += ' ' +
+                fixed(item.ahead_gap_deg, 3) + "°";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary =
+        "围攻虐待 " +
+        std::to_string(view.entries.size()) +
+        " 条 · " +
+        std::string{pair_text(options.pair)};
+    for (std::size_t index = 0;
+         index < view.entries.size(); ++index) {
+        if (index != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[index];
+    }
+    return view;
+}
+
 std::expected<WesternPlanetaryHoursViewModel, std::string>
 make_western_planetary_hours_view_model(
     const EphemerisProvider& provider,

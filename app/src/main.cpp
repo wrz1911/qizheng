@@ -2297,6 +2297,24 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->containments
                               ->entries_text
                         : std::string{}));
+    add_state("state.unmitigated_besiegements",
+              "围攻虐待",
+              store(views.western != nullptr &&
+                            views.western
+                                ->unmitigated_besiegements
+                        ? views.western
+                              ->unmitigated_besiegements
+                              ->summary
+                        : std::string{}));
+    add_state("state.unmitigated_besiegements_list",
+              "围攻虐待列表",
+              store(views.western != nullptr &&
+                            views.western
+                                ->unmitigated_besiegements
+                        ? views.western
+                              ->unmitigated_besiegements
+                              ->entries_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -3900,6 +3918,20 @@ int main(int argc, char** argv) {
             western_result->containments =
                 std::move(*containments);
         }
+        const auto unmitigated_besiegements =
+            qizheng::app::
+                make_western_unmitigated_besiegement_view_model(
+                    western_result->chart);
+        if (!unmitigated_besiegements) {
+            std::fprintf(
+                stderr,
+                "围攻虐待视图失败: %s\n",
+                unmitigated_besiegements
+                    .error().c_str());
+        } else {
+            western_result->unmitigated_besiegements =
+                std::move(*unmitigated_besiegements);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -4852,6 +4884,22 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->containments =
                     std::move(*containments);
+            }
+            const auto unmitigated_besiegements =
+                qizheng::app::
+                    make_western_unmitigated_besiegement_view_model(
+                        next_western_result->chart);
+            if (!unmitigated_besiegements) {
+                std::fprintf(
+                    stderr,
+                    "围攻虐待视图失败: %s\n",
+                    unmitigated_besiegements
+                        .error().c_str());
+            } else {
+                next_western_result->
+                    unmitigated_besiegements =
+                        std::move(
+                            *unmitigated_besiegements);
             }
             const auto fixed_stars =
                 qizheng::app::

@@ -530,6 +530,19 @@ struct WesternContainmentViewModel {
     std::string entries_text;
 };
 
+/// 应用围攻虐待（未受干预的身体围困）语义视图。
+///
+/// `summary` 含条数与夹持星对，如 `围攻虐待 0 条 · 凶星`；`entries` 按
+/// 领域顺序保存每条 `太阳 夹宫 后 火星 12.345° 前 土星 11.000°`
+/// （凶星对）或 `太阳 围合 后 金星 12.345° 前 木星 11.000°`
+/// （吉星对；目标、`夹宫`/`围合`、前后夹持星与各自角距三位小数）；
+/// `entries_text` 以 ` · ` 连接，无条目时为空。
+struct WesternUnmitigatedBesiegementViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -999,6 +1012,9 @@ struct WesternViewModel {
         enclosure_interventions;
     /// 遏制（整宫星座层面）语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternContainmentViewModel> containments;
+    /// 围攻虐待（未受干预的身体围困）语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternUnmitigatedBesiegementViewModel>
+        unmitigated_besiegements;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -1587,6 +1603,21 @@ make_western_enclosure_intervention_view_model(
 /// 页面。
 [[nodiscard]] std::expected<WesternContainmentViewModel, std::string>
 make_western_containment_view_model(const western::Chart& chart);
+
+/// 由已建本命盘构建围攻虐待语义视图。
+///
+/// 以 `options`（默认 `UnmitigatedBesiegementOptions{}`：夹持星对为凶星
+/// 火星/土星、身体围困容许度 12°、干预容许度 7°）调用
+/// `unmitigated_besiegements(chart, options)`，生成目标、`夹宫`/`围合`、
+/// 前后夹持星与各自角距文本；`summary` 为 `围攻虐待 N 条 · 凶星/吉星`；
+/// 计算失败时返回带 `unmitigated besiegement view` 上下文的错误。不依赖
+/// 星历 provider、不修改 `Chart`、不改变界面视觉或既有视图字段；不含
+/// 光线围困、遏制、救应/解除、评分或页面。
+[[nodiscard]] std::expected<WesternUnmitigatedBesiegementViewModel,
+                             std::string>
+make_western_unmitigated_besiegement_view_model(
+    const western::Chart& chart,
+    const western::UnmitigatedBesiegementOptions& options = {});
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///

@@ -1802,6 +1802,19 @@ ctest --test-dir build-app --output-on-failure
   布局、绘制或截图；app 测试覆盖逐条/摘要文本与太阳黄经 NaN 错误；
   真实 LAP 读取 8 条；见
   [ADR-0368](docs/adr/0368-app-containment-view-lap-state.md)；
+- 已实现应用围攻虐待（未受干预的身体围困）视图及 LAP 语义状态：新增
+  `WesternUnmitigatedBesiegementViewModel` 与
+  `make_western_unmitigated_besiegement_view_model(chart, options)`
+  （`app/src/western_view_model.hpp/.cpp`），以默认
+  `UnmitigatedBesiegementOptions{}`（夹持星对为凶星、身体围困容许度
+  12°、干预容许度 7°）调用 `unmitigated_besiegements(chart, options)`，
+  生成目标、`夹宫`/`围合`、前后夹持星与角距文本；`WesternViewModel`
+  追加可选 `unmitigated_besiegements`，主程序在本命视图初始与每次重建后
+  填充；LAP 新增只读 `state.unmitigated_besiegements` 与
+  `state.unmitigated_besiegements_list`；不改变页面、盘种、布局、绘制
+  或截图；app 测试覆盖逐条/摘要文本与负 `body_orb_deg` 错误；真实 LAP
+  读取摘要 0 条与空列表；见
+  [ADR-0369](docs/adr/0369-app-unmitigated-besiegement-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -2639,8 +2652,9 @@ ctest --test-dir build-app --output-on-failure
   过滤，其余围困原样保留（含 behind/ahead/gap），结果按 `target` 的
   `Body` 枚举序；不限定干预星为吉星，不处理光线围困/遏制或其他救应，
   不评分；只读取七古典黄经，不读取速度/相位表/宫头/角度/地点或地球
-  定向，不调用星历、不修改 `Chart`、既有围攻/干预/遏制、盘种、界面
-  或 LAP；pair 非法、body/intervention orb 非法（沿用各自子函数）、
+  定向，不调用星历、不修改 `Chart`、既有围攻/干预/遏制、盘种或界面；
+  应用围攻虐待视图与只读 LAP 语义状态由 ADR-0369 接入（不改变视觉）；
+  pair 非法、body/intervention orb 非法（沿用各自子函数）、
   非有限黄经或缺古典返回错误；桩与真实 DE440s 测试；见
   [ADR-0237](docs/adr/0237-western-unmitigated-besiegements.md)；
 - 已实现西洋固定恒星目录与视位置/合相接触（ADR-0192，位于
@@ -3607,7 +3621,8 @@ ctest --test-dir build-app --output-on-failure
   同一 `pair` 调 `enclosure_interventions`；目标在干预结果中出现则过滤；
   `body_orb_deg` 默认 12°、`intervention_orb_deg` 默认 7°；不限定干预
   星为吉星、不处理光线围困/遏制或其他救应、不评分；只读取七古典黄经；
-  尚未接入盘面或 LAP；不包含其他围攻口径、救应/解除变体或解释文本；
+  应用围攻虐待视图与只读 LAP 语义状态已由 ADR-0369 接入（不改变视觉），
+  尚未接入盘面；不包含其他围攻口径、救应/解除变体或解释文本；
 - 西洋映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接
   接触、赤纬位置、平行/反平行；宫头映点/对映点由 ADR-0271 追加，
   映点/对映点相位由 ADR-0272 追加，宫头映点/对映点相位由 ADR-0275
@@ -3729,6 +3744,23 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用围攻虐待（未受干预的身体围困）视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口“古典参数”节记围攻虐待（ADR-0237）已有独立领域 API 而未接入
+  应用。本轮沿用既有做法只做语义接入：新增
+  `WesternUnmitigatedBesiegementViewModel` 与
+  `make_western_unmitigated_besiegement_view_model(chart, options)`
+  （默认 `UnmitigatedBesiegementOptions{}`：夹持星对为凶星、身体围困
+  容许度 12°、干预容许度 7°），调用
+  `unmitigated_besiegements(chart, options)`，生成目标、`夹宫`/`围合`、
+  前后夹持星与角距文本；`WesternViewModel` 追加可选
+  `unmitigated_besiegements`，`main.cpp` 在本命视图初始与每次重建后
+  填充；LAP 新增只读 `state.unmitigated_besiegements` 与
+  `state.unmitigated_besiegements_list`；不改页面、盘种或布局。验证：
+  app 测试以本命盘独立调用 `unmitigated_besiegements`，核对摘要、逐条
+  条目与 `entries_text`、负 `body_orb_deg` 错误；真实 LAP 读取
+  `state.unmitigated_besiegements`（`围攻虐待 0 条 · 凶星`）与空列表，
+  启动到读取约 7.92 秒。见
+  [ADR-0369](docs/adr/0369-app-unmitigated-besiegement-view-lap-state.md)。
 - **应用遏制（containment，perischesis）视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口“古典参数”节记遏制（ADR-0236）已有独立领域 API 而未接入应用。
   本轮沿用既有做法只做语义接入：新增 `WesternContainmentViewModel` 与

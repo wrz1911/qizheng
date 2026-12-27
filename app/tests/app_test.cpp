@@ -5914,6 +5914,103 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::
+                unmitigated_besiegements(chart);
+        const auto view =
+            qizheng::app::
+                make_western_unmitigated_besiegement_view_model(
+                    chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        constexpr std::array<std::string_view,
+            qizheng::western::kBodyCount>
+            kNames = {
+                "太阳", "月亮", "水星", "金星",
+                "火星", "木星", "土星", "天王星",
+                "海王星", "冥王星"};
+        const auto body_text = [&](qizheng::Body body) {
+            const auto found = std::find(
+                qizheng::western::kBodyOrder.begin(),
+                qizheng::western::kBodyOrder.end(),
+                body);
+            if (found ==
+                qizheng::western::kBodyOrder.end()) {
+                return std::string{};
+            }
+            return std::string{
+                kNames[static_cast<std::size_t>(
+                    found -
+                    qizheng::western::kBodyOrder
+                        .begin())]};
+        };
+        if (!set || !view) {
+            std::fprintf(
+                stderr,
+                "unmitigated besiegement view: %s\n",
+                !view ? view.error().c_str()
+                      : set.error().c_str());
+            ++failures;
+        } else {
+            std::vector<std::string> expected;
+            for (const auto& item : *set) {
+                std::string text{
+                    body_text(item.target)};
+                text += " 夹宫 后 ";
+                text += body_text(item.behind);
+                text += ' ' +
+                        fixed3(item.behind_gap_deg) +
+                        "° 前 ";
+                text += body_text(item.ahead);
+                text += ' ' +
+                        fixed3(item.ahead_gap_deg) +
+                        "°";
+                expected.push_back(std::move(text));
+            }
+            if (view->entries != expected) {
+                std::puts(
+                    "unmitigated besiegement entries mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->entries_text != expected_text) {
+                std::puts(
+                    "unmitigated besiegement join mismatch");
+                ++failures;
+            }
+            if (view->summary !=
+                "围攻虐待 " +
+                    std::to_string(expected.size()) +
+                    " 条 · 凶星") {
+                std::puts(
+                    "unmitigated besiegement summary mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::UnmitigatedBesiegementOptions
+            bad_options;
+        bad_options.body_orb_deg = -1.0;
+        if (qizheng::app::
+                make_western_unmitigated_besiegement_view_model(
+                    chart, bad_options)) {
+            std::puts(
+                "unmitigated besiegement view accepted invalid orb");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);
