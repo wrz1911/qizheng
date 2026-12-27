@@ -17353,6 +17353,300 @@ int main() {
                 AyanamsaKind::Mean));
     }
 
+    {
+        using qizheng::Body;
+        using qizheng::GeoLocation;
+        using qizheng::western::Angles;
+        using qizheng::western::SolarProximityKind;
+        using qizheng::western::SolarProximityOptions;
+        constexpr double kCazimi = 17.0 / 60.0;
+        constexpr double kCombust = 8.5;
+        constexpr double kBeams = 17.0;
+        const auto check =
+            [&failures](bool condition,
+                        const char* message) {
+                if (!condition) {
+                    std::fprintf(stderr, "%s\n", message);
+                    ++failures;
+                }
+            };
+        struct Boundary {
+            double body_longitude;
+            double sun_longitude;
+            SolarProximityKind kind;
+            double separation;
+        };
+        constexpr std::array<Boundary, 9> kBoundaries = {{
+            {0.0, 0.0, SolarProximityKind::Cazimi, 0.0},
+            {kCazimi, 0.0,
+             SolarProximityKind::Cazimi, kCazimi},
+            {kCazimi + 1e-6, 0.0,
+             SolarProximityKind::Combust, kCazimi + 1e-6},
+            {kCombust, 0.0,
+             SolarProximityKind::Combust, kCombust},
+            {kCombust + 1e-6, 0.0,
+             SolarProximityKind::UnderBeams,
+             kCombust + 1e-6},
+            {kBeams, 0.0,
+             SolarProximityKind::UnderBeams, kBeams},
+            {kBeams + 1e-6, 0.0,
+             SolarProximityKind::Free, kBeams + 1e-6},
+            {180.0, 0.0, SolarProximityKind::Free,
+             180.0},
+            {359.0, 1.0,
+             SolarProximityKind::Combust, 2.0},
+        }};
+        for (const auto& boundary : kBoundaries) {
+            const auto result =
+                qizheng::western::solar_proximity_at(
+                    Body::Moon,
+                    boundary.body_longitude,
+                    boundary.sun_longitude);
+            check(result &&
+                      result->kind == boundary.kind &&
+                      near_abs(result->separation_deg,
+                               boundary.separation,
+                               1e-9) &&
+                      near_angle(
+                          result->longitude_deg,
+                          normalize_degrees(
+                              boundary.body_longitude),
+                          1e-12),
+                  "solar proximity boundary mismatch");
+        }
+        const auto wrapped =
+            qizheng::western::solar_proximity_at(
+                Body::Venus, -10.0, 0.0);
+        check(wrapped &&
+                  wrapped->kind ==
+                      SolarProximityKind::UnderBeams &&
+                  near_angle(wrapped->longitude_deg,
+                             350.0, 1e-12) &&
+                  near_abs(wrapped->separation_deg, 10.0,
+                           1e-12),
+              "solar proximity negative longitude mismatch");
+
+        const qizheng::western::ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            GeoLocation{0.0, 0.0}};
+        qizheng::western::Chart chart{
+            request,
+            qizheng::EarthOrientation{0.0, 0.0,
+                                      23.4392911},
+            Angles{},
+            qizheng::western::HouseCusps{},
+            {},
+            {}};
+        constexpr std::array<double,
+                             qizheng::western::kBodyCount>
+            kLongitudes = {
+                0.0, 0.1, 5.0, 10.0, 25.0,
+                350.0, 270.0, 180.0, 190.0, 17.0};
+        for (std::size_t index = 0;
+             index < qizheng::western::kBodyCount;
+             ++index) {
+            chart.bodies[index].body =
+                qizheng::western::kBodyOrder[index];
+            chart.bodies[index].ecliptic.longitude_deg =
+                kLongitudes[index];
+        }
+        const auto result =
+            qizheng::western::solar_proximities(chart);
+        if (!result) {
+            std::fprintf(stderr,
+                         "solar proximities: %s\n",
+                         result.error().c_str());
+            ++failures;
+        } else {
+            check(near_angle(result->sun_longitude_deg,
+                             0.0, 1e-12) &&
+                      near_abs(
+                          result->options.cazimi_orb_deg,
+                          kCazimi, 0.0) &&
+                      near_abs(
+                          result->options.combust_orb_deg,
+                          kCombust, 0.0) &&
+                      near_abs(
+                          result->options.beams_orb_deg,
+                          kBeams, 0.0),
+                  "solar proximities echo mismatch");
+            constexpr std::array<SolarProximityKind, 9>
+                kKinds = {
+                    SolarProximityKind::Cazimi,
+                    SolarProximityKind::Combust,
+                    SolarProximityKind::UnderBeams,
+                    SolarProximityKind::Free,
+                    SolarProximityKind::UnderBeams,
+                    SolarProximityKind::Free,
+                    SolarProximityKind::Free,
+                    SolarProximityKind::Free,
+                    SolarProximityKind::UnderBeams};
+            constexpr std::array<Body, 9> kOrder = {
+                Body::Moon,     Body::Mercury, Body::Venus,
+                Body::Mars,     Body::Jupiter, Body::Saturn,
+                Body::Uranus,   Body::Neptune, Body::Pluto};
+            for (std::size_t index = 0; index < 9;
+                 ++index) {
+                check(result->bodies[index].body ==
+                          kOrder[index] &&
+                          result->bodies[index].kind ==
+                              kKinds[index] &&
+                          near_angle(
+                              result->bodies[index]
+                                  .longitude_deg,
+                              normalize_degrees(
+                                  kLongitudes[index + 1]),
+                              1e-12),
+                      "solar proximities body mismatch");
+            }
+        }
+
+        auto ignored = chart;
+        ignored.angles = Angles{123.0, 45.0};
+        ignored.houses.cusp_longitudes_deg[0] = 10.0;
+        ignored.orientation.gast_deg = 200.0;
+        ignored.bodies[0].ecliptic.latitude_deg =
+            std::nan("");
+        ignored.bodies[1]
+            .longitude_speed_deg_per_day = 1.5;
+        const auto ignored_result =
+            qizheng::western::solar_proximities(ignored);
+        check(ignored_result && result &&
+                  ignored_result->bodies[0].kind ==
+                      result->bodies[0].kind &&
+                  near_angle(
+                      ignored_result->bodies[0]
+                          .longitude_deg,
+                      result->bodies[0].longitude_deg,
+                      1e-12),
+              "solar proximities should ignore latitude/"
+              "speed/angles/houses/GMST");
+
+        const SolarProximityOptions custom{
+            0.5, 3.0, 10.0};
+        const auto custom_cazimi =
+            qizheng::western::solar_proximity_at(
+                Body::Moon, 0.5, 0.0, custom);
+        const auto custom_combust =
+            qizheng::western::solar_proximity_at(
+                Body::Moon, 3.0, 0.0, custom);
+        const auto custom_beams =
+            qizheng::western::solar_proximity_at(
+                Body::Moon, 10.0, 0.0, custom);
+        const auto custom_free =
+            qizheng::western::solar_proximity_at(
+                Body::Moon, 10.1, 0.0, custom);
+        check(custom_cazimi &&
+                  custom_cazimi->kind ==
+                      SolarProximityKind::Cazimi &&
+                  custom_combust &&
+                  custom_combust->kind ==
+                      SolarProximityKind::Combust &&
+                  custom_beams &&
+                  custom_beams->kind ==
+                      SolarProximityKind::UnderBeams &&
+                  custom_free &&
+                  custom_free->kind ==
+                      SolarProximityKind::Free,
+              "solar proximity custom options mismatch");
+
+        check(qizheng::western::solar_proximity_kind_name(
+                  SolarProximityKind::Cazimi) == "日核" &&
+                  qizheng::western::solar_proximity_kind_name(
+                      SolarProximityKind::Combust) ==
+                      "焦伤" &&
+                  qizheng::western::solar_proximity_kind_name(
+                      SolarProximityKind::UnderBeams) ==
+                      "光束下" &&
+                  qizheng::western::solar_proximity_kind_name(
+                      SolarProximityKind::Free) == "无" &&
+                  qizheng::western::solar_proximity_kind_name(
+                      static_cast<SolarProximityKind>(4))
+                      .empty(),
+              "solar proximity name mismatch");
+
+        failures += expect_error(
+            "solar proximity Sun body",
+            qizheng::western::solar_proximity_at(
+                Body::Sun, 0.0, 0.0));
+        failures += expect_error(
+            "solar proximity Earth body",
+            qizheng::western::solar_proximity_at(
+                Body::Earth, 0.0, 0.0));
+        failures += expect_error(
+            "solar proximity unknown body",
+            qizheng::western::solar_proximity_at(
+                static_cast<Body>(99), 0.0, 0.0));
+        failures += expect_error(
+            "solar proximity non-finite body",
+            qizheng::western::solar_proximity_at(
+                Body::Moon, std::nan(""), 0.0));
+        failures += expect_error(
+            "solar proximity non-finite Sun",
+            qizheng::western::solar_proximity_at(
+                Body::Moon, 0.0, std::nan("")));
+        failures += expect_error(
+            "solar proximity negative cazimi",
+            qizheng::western::solar_proximity_at(
+                Body::Moon, 0.0, 0.0,
+                SolarProximityOptions{-0.1, 8.5, 17.0}));
+        failures += expect_error(
+            "solar proximity combust below cazimi",
+            qizheng::western::solar_proximity_at(
+                Body::Moon, 0.0, 0.0,
+                SolarProximityOptions{0.5, 0.4, 17.0}));
+        failures += expect_error(
+            "solar proximity beams below combust",
+            qizheng::western::solar_proximity_at(
+                Body::Moon, 0.0, 0.0,
+                SolarProximityOptions{0.5, 8.0, 7.0}));
+        failures += expect_error(
+            "solar proximity beams 180",
+            qizheng::western::solar_proximity_at(
+                Body::Moon, 0.0, 0.0,
+                SolarProximityOptions{0.5, 8.0, 180.0}));
+        failures += expect_error(
+            "solar proximity non-finite option",
+            qizheng::western::solar_proximity_at(
+                Body::Moon, 0.0, 0.0,
+                SolarProximityOptions{
+                    0.5, std::nan(""), 17.0}));
+
+        auto missing_sun = chart;
+        for (auto& body : missing_sun.bodies) {
+            body.body = Body::Moon;
+        }
+        failures += expect_error(
+            "solar proximities missing Sun",
+            qizheng::western::solar_proximities(
+                missing_sun));
+        auto missing_mercury = chart;
+        missing_mercury.bodies[2].body = Body::Moon;
+        failures += expect_error(
+            "solar proximities missing Mercury",
+            qizheng::western::solar_proximities(
+                missing_mercury));
+        auto non_finite_moon = chart;
+        non_finite_moon.bodies[1]
+            .ecliptic.longitude_deg = std::nan("");
+        failures += expect_error(
+            "solar proximities non-finite Moon",
+            qizheng::western::solar_proximities(
+                non_finite_moon));
+        auto non_finite_sun = chart;
+        non_finite_sun.bodies[0]
+            .ecliptic.longitude_deg = std::nan("");
+        failures += expect_error(
+            "solar proximities non-finite Sun",
+            qizheng::western::solar_proximities(
+                non_finite_sun));
+        failures += expect_error(
+            "solar proximities invalid options",
+            qizheng::western::solar_proximities(
+                chart,
+                SolarProximityOptions{8.0, 7.0, 6.0}));
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

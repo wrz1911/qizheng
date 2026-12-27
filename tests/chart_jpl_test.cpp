@@ -2084,6 +2084,93 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::SolarProximityKind;
+                    const auto proximities =
+                        qizheng::western::solar_proximities(
+                            *natal);
+                    if (!proximities) {
+                        std::fprintf(
+                            stderr,
+                            "western solar proximities: %s\n",
+                            proximities.error().c_str());
+                        ++failures;
+                    } else {
+                        const double sun_longitude =
+                            natal->bodies[0]
+                                .ecliptic.longitude_deg;
+                        const auto expected_kind =
+                            [](double separation) {
+                                if (separation <=
+                                    17.0 / 60.0) {
+                                    return SolarProximityKind::
+                                        Cazimi;
+                                }
+                                if (separation <= 8.5) {
+                                    return SolarProximityKind::
+                                        Combust;
+                                }
+                                if (separation <= 17.0) {
+                                    return SolarProximityKind::
+                                        UnderBeams;
+                                }
+                                return SolarProximityKind::Free;
+                            };
+                        bool proximity_ok =
+                            near(proximities
+                                     ->sun_longitude_deg,
+                                 normalize_degrees(
+                                     sun_longitude),
+                                 1e-12) &&
+                            near(proximities
+                                     ->options
+                                     .cazimi_orb_deg,
+                                 17.0 / 60.0, 0.0) &&
+                            near(proximities
+                                     ->options
+                                     .combust_orb_deg,
+                                 8.5, 0.0) &&
+                            near(proximities
+                                     ->options
+                                     .beams_orb_deg,
+                                 17.0, 0.0);
+                        for (std::size_t index = 0;
+                             index <
+                             proximities->bodies.size();
+                             ++index) {
+                            const auto& row =
+                                proximities->bodies[index];
+                            const auto& body =
+                                natal->bodies[index + 1];
+                            const double separation =
+                                std::abs(std::remainder(
+                                    body.ecliptic
+                                            .longitude_deg -
+                                        sun_longitude,
+                                    360.0));
+                            if (row.body !=
+                                    qizheng::western::
+                                        kBodyOrder[index + 1] ||
+                                row.kind !=
+                                    expected_kind(
+                                        separation) ||
+                                !near(row.separation_deg,
+                                      separation, 1e-12) ||
+                                !near(row.longitude_deg,
+                                      normalize_degrees(
+                                          body.ecliptic
+                                              .longitude_deg),
+                                      1e-12)) {
+                                proximity_ok = false;
+                            }
+                        }
+                        if (!proximity_ok) {
+                            std::puts(
+                                "western solar proximity mismatch");
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     const auto primary =
                         qizheng::western::primary_directions(
                             *natal);

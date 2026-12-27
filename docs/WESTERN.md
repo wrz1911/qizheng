@@ -769,6 +769,28 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
   下方“特殊度数”一节与 ADR-0190）。见
   [ADR-0163](adr/0163-western-essential-dignities.md)。
 
+### 太阳附近状态（Solar Proximity）
+
+`western::solar_proximities(chart, options)` 求九曜相对太阳的状态：
+
+- `SolarProximityKind` 为 `Cazimi`（日核）、`Combust`（焦伤）、
+  `UnderBeams`（光束下）、`Free`（无）；`solar_proximity_kind_name`
+  返回“日核”“焦伤”“光束下”“无”，未知枚举为空；
+- 只按星体黄经与太阳黄经的最短角距（[0, 180]）分类，默认阈值取
+  Lilly 口径：日核 17′、焦伤 8°30′、光束下 17°；`SolarProximityOptions`
+  可覆盖，须满足 `0 <= cazimi <= combust <= beams < 180`；
+- 边界按从近到远的包含优先级：`d <= cazimi` 为日核，否则
+  `d <= combust` 为焦伤，否则 `d <= beams` 为光束下，其余为无；不要求
+  同星座，不读取黄纬、速度、宫头、角度、地点或地球定向；
+- `SolarProximity` 保存星体、分类、归一化黄经与最短角距；
+  `SolarProximitySet` 保存太阳黄经、实际选项与九个非太阳星体的结果，
+  顺序为月、水、金、火、木、土、天、海、冥；
+- 纯函数 `solar_proximity_at` 拒绝太阳、地球与未知 `Body`；盘函数要求
+  太阳与九曜齐全且黄经有限；不调用星历、不修改 `Chart`，不包含交点、
+  莉莉丝、偶然尊贵评分、oriental/occidental、空亡/游走、解释文本或
+  页面/LAP。见
+  [ADR-0217](adr/0217-western-solar-proximity.md)。
+
 ### 接纳（Reception）
 
 `western::receptions(chart, options)` 求七古典行星之间的有向接纳：
@@ -2139,6 +2161,10 @@ const auto decades =
 const auto dignities =
     *qizheng::western::classical_dignities(chart);
 
+// 太阳附近状态：九曜相对太阳；默认日核 17′、焦伤 8°30′、光束下 17°。
+const auto solar_proximities =
+    *qizheng::western::solar_proximities(chart);
+
 // 七古典行星之间的接纳；默认只按尊贵关系，可显式要求相位。
 const auto reception_set =
     *qizheng::western::receptions(chart);
@@ -2597,6 +2623,14 @@ const qizheng::western::Chart marks_a =
   - 真实 DE440s 核对七曜顺序、结果与盘上位置/星座/度数一致、界区间
     覆盖、十度索引、各标志与主星一致、默认与替代选项，以及昼夜与
     法达一致。
+- 太阳附近状态（ADR-0217）：
+  - 桩测试覆盖 0°、17′、17′+ε、8°30′、8°30′+ε、17°、17°+ε、
+    180° 与 359°/1° 回绕的分类、最短角距与归一化黄经；
+  - 盘级核对九曜顺序、太阳与选项回显；修改角度、宫头、GMST、黄纬与
+    速度不改变结果；核对自定义阈值（0.5°/3°/10°）与名称表；
+  - 错误路径覆盖 Sun/Earth/未知 Body、非有限黄经、非法阈值顺序与
+    缺曜/非有限盘位置；
+  - 真实 DE440s 独立重算九曜与太阳的最短角距并分类，逐颗核对结果。
 - 接纳（ADR-0166）：
   - 桩盘以日生 `GAST=0°` 与夜生 `GAST=180°` 核对庙、旺、三分、界、
     十度与全部七曜，默认 25 条有向接纳、4 对互惠接纳及排序；
@@ -3007,8 +3041,9 @@ const qizheng::western::Chart marks_a =
   自定义分配年；尚未接入盘面或 LAP；不包含 L3/L4、其他起算约定、
   民用历月/太阳年换算、其他小年表或解释文本；
 - 古典尊贵已有独立领域 API（ADR-0163）：七曜的庙、旺、三分、界、
-  十度与陷、弱，三分/界体系可显式选择；尚未接入 `Chart`、相位、盘面
-  或 LAP；
+  十度与陷、弱，三分/界体系可显式选择；太阳附近状态另有独立领域 API
+  （ADR-0217：日核/焦伤/光束下/无，默认阈值 17′/8°30′/17°，可覆盖）；
+  两者尚未接入 `Chart`、相位、盘面或 LAP；
 - 古典特殊度数已有独立领域 API（ADR-0190）：Lilly 度表的陷度、慢病
   与增福三类；`special_degree_at` 按黄经查表（0-based 度序号），
   `special_degree_positions` 返回十曜、上升、中天的 12 个锚点；尚未

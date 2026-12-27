@@ -3598,6 +3598,161 @@ classical_dignities(const Chart& chart,
 
 namespace {
 
+[[nodiscard]] bool valid_solar_proximity_body(
+    Body body) noexcept {
+    switch (body) {
+        case Body::Moon:
+        case Body::Mercury:
+        case Body::Venus:
+        case Body::Mars:
+        case Body::Jupiter:
+        case Body::Saturn:
+        case Body::Uranus:
+        case Body::Neptune:
+        case Body::Pluto:
+            return true;
+        case Body::Sun:
+        case Body::Earth:
+            return false;
+    }
+    return false;
+}
+
+[[nodiscard]] bool valid_solar_proximity_options(
+    const SolarProximityOptions& options) noexcept {
+    return std::isfinite(options.cazimi_orb_deg) &&
+           std::isfinite(options.combust_orb_deg) &&
+           std::isfinite(options.beams_orb_deg) &&
+           options.cazimi_orb_deg >= 0.0 &&
+           options.combust_orb_deg >=
+               options.cazimi_orb_deg &&
+           options.beams_orb_deg >=
+               options.combust_orb_deg &&
+           options.beams_orb_deg < 180.0;
+}
+
+[[nodiscard]] SolarProximityKind classify_solar_proximity(
+    double separation_deg,
+    const SolarProximityOptions& options) noexcept {
+    if (separation_deg <= options.cazimi_orb_deg) {
+        return SolarProximityKind::Cazimi;
+    }
+    if (separation_deg <= options.combust_orb_deg) {
+        return SolarProximityKind::Combust;
+    }
+    if (separation_deg <= options.beams_orb_deg) {
+        return SolarProximityKind::UnderBeams;
+    }
+    return SolarProximityKind::Free;
+}
+
+}  // namespace
+
+std::string_view
+solar_proximity_kind_name(SolarProximityKind kind) noexcept {
+    switch (kind) {
+        case SolarProximityKind::Cazimi:
+            return "日核";
+        case SolarProximityKind::Combust:
+            return "焦伤";
+        case SolarProximityKind::UnderBeams:
+            return "光束下";
+        case SolarProximityKind::Free:
+            return "无";
+    }
+    return {};
+}
+
+std::expected<SolarProximity, std::string>
+solar_proximity_at(Body body, double body_longitude_deg,
+                   double sun_longitude_deg,
+                   const SolarProximityOptions& options) {
+    if (!valid_solar_proximity_options(options)) {
+        return std::unexpected(
+            "solar proximity options must be finite with "
+            "0 <= cazimi <= combust <= beams < 180");
+    }
+    if (!valid_solar_proximity_body(body)) {
+        return std::unexpected(
+            "solar proximity requires a non-Sun planetary body");
+    }
+    if (!std::isfinite(body_longitude_deg) ||
+        !std::isfinite(sun_longitude_deg)) {
+        return std::unexpected(
+            "solar proximity longitudes must be finite");
+    }
+    const double normalized =
+        normalize_degrees(body_longitude_deg);
+    const double separation = std::abs(std::remainder(
+        body_longitude_deg - sun_longitude_deg, 360.0));
+    return SolarProximity{
+        body,
+        classify_solar_proximity(separation, options),
+        normalized,
+        separation,
+    };
+}
+
+std::expected<SolarProximitySet, std::string>
+solar_proximities(const Chart& chart,
+                  const SolarProximityOptions& options) {
+    if (!valid_solar_proximity_options(options)) {
+        return std::unexpected(
+            "solar proximities options must be finite with "
+            "0 <= cazimi <= combust <= beams < 180");
+    }
+    const BodyPosition* sun =
+        find_chart_body(chart, Body::Sun);
+    if (sun == nullptr) {
+        return std::unexpected(
+            "solar proximities require a Sun position");
+    }
+    if (!std::isfinite(sun->ecliptic.longitude_deg)) {
+        return std::unexpected(
+            "solar proximities require a finite Sun longitude");
+    }
+    SolarProximitySet result;
+    result.sun_longitude_deg =
+        normalize_degrees(sun->ecliptic.longitude_deg);
+    result.options = options;
+    std::size_t output_index = 0;
+    for (const Body body : kBodyOrder) {
+        if (body == Body::Sun) {
+            continue;
+        }
+        const BodyPosition* position =
+            find_chart_body(chart, body);
+        if (position == nullptr) {
+            return std::unexpected(
+                std::string("solar proximities require ") +
+                std::string(body_name(body)) +
+                " position");
+        }
+        if (!std::isfinite(
+                position->ecliptic.longitude_deg)) {
+            return std::unexpected(
+                std::string("solar proximities require a finite ") +
+                std::string(body_name(body)) +
+                " longitude");
+        }
+        const double separation = std::abs(std::remainder(
+            position->ecliptic.longitude_deg -
+                sun->ecliptic.longitude_deg,
+            360.0));
+        result.bodies[output_index] = SolarProximity{
+            body,
+            classify_solar_proximity(separation, options),
+            normalize_degrees(
+                position->ecliptic.longitude_deg),
+            separation,
+        };
+        ++output_index;
+    }
+    return result;
+}
+
+namespace {
+
 [[nodiscard]] std::expected<void, std::string>
 validate_dignity_options(
     const DignityOptions& options) {

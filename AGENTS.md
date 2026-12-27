@@ -562,6 +562,18 @@ ctest --test-dir build-app --output-on-failure
   不调用星历、不依赖 UT1/ΔT、不修改 `Chart`、宫头/角度、相位、盘种、
   界面或 LAP；尚未接入盘种；见
   [ADR-0216](docs/adr/0216-ayanamsa-sidereal-zodiac.md)；
+- 已实现西洋太阳附近状态：新增 `SolarProximityKind`
+  （`Cazimi`/`Combust`/`UnderBeams`/`Free`）、
+  `SolarProximityOptions`、`SolarProximity`、`SolarProximitySet`、
+  `solar_proximity_kind_name`、`solar_proximity_at` 与
+  `solar_proximities`；只按星体与太阳的最短黄经角距分类，默认阈值
+  17′/8°30′/17°，可由选项覆盖且须 `0 <= cazimi <= combust <= beams
+  < 180`，边界按从近到远包含；盘级结果按 `kBodyOrder` 去掉太阳
+  （月、水、金、火、木、土、天、海、冥）；不读取黄纬、速度、宫头、
+  角度、地点、相位或 GMST，不调用星历、不修改 `Chart`、宫头/相位、
+  盘种、界面或 LAP；不包含交点/莉莉丝、偶然尊贵评分、oriental/
+  occidental、月空亡或页面；桩与真实 DE440s 测试；见
+  [ADR-0217](docs/adr/0217-western-solar-proximity.md)；
 - 已实现西洋主限（十曜至四角点）领域：新增 `PrimaryDirectionTarget`、
   `primary_direction_target_name`、`PrimaryDirectionOptions`、
   `PrimaryDirection`、`PrimaryDirectionSet` 与 `primary_directions`；
@@ -1225,7 +1237,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa（领域层）、主限十曜至四角点（领域层）
+  古典尊贵、特殊度数、太阳附近状态、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa（领域层）、主限十曜至四角点（领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1341,8 +1353,10 @@ ctest --test-dir build-app --output-on-failure
   尚未接入应用盘面或 LAP；不含应用三限盘种、页面与更多时间键变体；
 - 西洋古典尊贵已有独立领域 API（ADR-0163）：七古典行星的庙、旺、
   三分、界、十度与陷、弱，三分支持多罗修斯/托勒密体系，界支持埃及/
-  托勒密体系；尚未接入 `Chart`、相位、盘面或 LAP；其他围攻口径尚未
-  实现；特殊度数另见 ADR-0190；光线围攻见 ADR-0191；
+  托勒密体系；太阳附近状态另有独立领域 API（ADR-0217：日核/焦伤/
+  光束下/无，默认 17′/8°30′/17° 可覆盖）；尚未接入 `Chart`、相位、
+  盘面或 LAP；其他围攻口径、oriental/occidental、月空亡等尚未实现；
+  特殊度数另见 ADR-0190；光线围攻见 ADR-0191；
 - 西洋古典特殊度数已有独立领域 API（ADR-0190）：Lilly 度表的陷度、
   慢病与增福，`special_degree_at` 按黄经查表（0-based 度序号），
   `special_degree_positions` 返回十曜、上升、中天的 12 个锚点；尚未
@@ -1453,6 +1467,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋太阳附近状态（日核/焦伤/光束下）（2026-12-27，已实现）**：
+  缺口 P1 古典尊贵与判断的“其他古典参数”尚无太阳附近状态。公开的
+  Lilly 口径以行星与太阳角距区分日核（17′内）、焦伤（8°30′内）、
+  光束下（17°内）与无；不同作者的阈值与边界不完全一致，因此把阈值
+  暴露为 `SolarProximityOptions` 并明确包含优先级。新增
+  `SolarProximityKind`、`SolarProximityOptions`、`SolarProximity`、
+  `SolarProximitySet`、`solar_proximity_kind_name`、
+  `solar_proximity_at` 与 `solar_proximities`：只按黄经最短角距分类，
+  不要求同星座；盘级结果按 `kBodyOrder` 去掉太阳；不读取黄纬、速度、
+  宫头、角度、地点、相位、`Chart::aspects` 或 GMST，不调用星历、不修改
+  `Chart`、盘种或界面。桩测试覆盖 9 组边界、回绕、盘级顺序、忽略字段、
+  自定义阈值与错误路径；真实 DE440s 独立重算角距与分类。三套构建零
+  警告、CTest（18/18、19/19、19/19）与应用 LAP 启动/输入面板冒烟通过；
+  此前 29 条临时 LAP 脚本在重启后已被清理，本轮未逐条重跑；本轮未修改
+  应用界面；本地 Markdown 链接无缺失，应用界面与截图未改动。
 - **恒星黄道 ayanamsa（Fagan/Bradley 与 Lahiri）（2026-12-27，已实现）**：
   缺口 P0 指出当前只有热带黄道，恒星黄道与 ayanamsa 会影响全部盘种，
   不能只作为显示选项。本轮先做可独立单测的领域 API：选
@@ -5551,4 +5580,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0214](docs/adr/0214-western-parans.md)
 - [ADR-0215](docs/adr/0215-western-auxiliary-points.md)
 - [ADR-0216](docs/adr/0216-ayanamsa-sidereal-zodiac.md)
+- [ADR-0217](docs/adr/0217-western-solar-proximity.md)
 - [NOTICE.md](NOTICE.md)

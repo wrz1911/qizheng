@@ -1280,6 +1280,73 @@ classical_dignities(const Chart& chart,
 [[nodiscard]] std::string_view
 classical_ruler_name(ClassicalRuler ruler) noexcept;
 
+/// 太阳附近状态（combustion）类型。
+///
+/// 按星体黄经与太阳黄经的最短角距判定，阈值由上到下依次包含：
+/// `Cazimi`（日核）不超过 `cazimi_orb_deg`，
+/// `Combust`（焦伤）不超过 `combust_orb_deg`，
+/// `UnderBeams`（光束下）不超过 `beams_orb_deg`，其余为 `Free`。
+enum class SolarProximityKind : std::uint8_t {
+    Cazimi,
+    Combust,
+    UnderBeams,
+    Free,
+};
+
+/// 太阳附近状态的阈值，单位度。默认按 Lilly 口径：
+/// 日核 17′、焦伤 8°30′、光束下 17°。须有限，且
+/// `0 <= cazimi <= combust <= beams < 180`；边界按上一级的包含区间
+/// 优先（恰在阈值处归入更近的一级）。
+struct SolarProximityOptions {
+    double cazimi_orb_deg = 17.0 / 60.0;
+    double combust_orb_deg = 8.5;
+    double beams_orb_deg = 17.0;
+};
+
+/// 一颗星体的太阳附近状态。
+struct SolarProximity {
+    Body body = Body::Moon;
+    SolarProximityKind kind = SolarProximityKind::Free;
+    /// 星体黄经，归一到 [0, 360)。
+    double longitude_deg = 0.0;
+    /// 与太阳的最短黄经角距，[0, 180]。
+    double separation_deg = 0.0;
+};
+
+/// 九曜的太阳附近状态；`bodies` 顺序为月、水、金、火、木、土、天、海、
+/// 冥（`kBodyOrder` 去掉太阳）。
+struct SolarProximitySet {
+    /// 太阳黄经，归一到 [0, 360)。
+    double sun_longitude_deg = 0.0;
+    SolarProximityOptions options{};
+    std::array<SolarProximity, kBodyCount - 1> bodies{};
+};
+
+/// 太阳附近状态名称：“日核”“焦伤”“光束下”“无”；未知枚举值为空。
+[[nodiscard]] std::string_view
+solar_proximity_kind_name(SolarProximityKind kind) noexcept;
+
+/// 求单颗行星相对给定太阳黄经的太阳附近状态。
+///
+/// 只按两条黄经的最短角距分类，不要求同星座、不读取黄纬、速度、宫头、
+/// 角度、地点或地球定向，也不调用星历；太阳本身、地球或未知 `Body`
+/// 返回错误。两条黄经或选项非有限/越界时返回错误。
+[[nodiscard]] std::expected<SolarProximity, std::string>
+solar_proximity_at(Body body, double body_longitude_deg,
+                   double sun_longitude_deg,
+                   const SolarProximityOptions& options = {});
+
+/// 求本命盘九曜（月、水、金、火、木、土、天、海、冥）相对太阳的状态。
+///
+/// 需要 `Chart::bodies` 中太阳与九曜齐全且黄经有限；不读取速度、黄纬、
+/// 宫头、角度、地点、相位、地球定向或 `Chart::aspects`，不调用星历，
+/// 不修改 `Chart`。不包含交点、莉莉丝或其他虚点，也不提供尊贵评分、
+/// 解释文本、盘面或 LAP；见
+/// [ADR-0217](../../docs/adr/0217-western-solar-proximity.md)。
+[[nodiscard]] std::expected<SolarProximitySet, std::string>
+solar_proximities(const Chart& chart,
+                  const SolarProximityOptions& options = {});
+
 /// 古典特殊度数的查表结果（Lilly 度表）。
 ///
 /// 三类为陷度（deep or pitted）、慢病（lame or deficient，亦称 Azimene）
