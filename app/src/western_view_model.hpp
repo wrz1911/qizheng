@@ -181,6 +181,47 @@ struct WesternFixedStarAspectViewModel {
     std::string aspects_text;
 };
 
+/// 应用固定恒星与本命锚点赤纬平行/反平行语义视图。
+///
+/// `summary` 为 `60 颗固定恒星 · 12 锚点 · 容许 1.200° · N 条赤纬平行反平行`；
+/// `aspects` 按领域 `fixed_star_declination_aspects` 顺序（恒星枚举序、
+/// 锚点枚举序）保存每条 `Achernar 平行 金星 恒星赤纬 -57.235° 锚点赤纬
+/// -4.301° 偏差 1.234°`（恒星英文名、平行/反平行、锚点中文名、恒星与
+/// 锚点赤纬、偏差三位小数）；`aspects_text` 以 ` · ` 连接。
+struct WesternFixedStarDeclinationAspectViewModel {
+    std::string summary;
+    std::vector<std::string> aspects;
+    std::string aspects_text;
+};
+
+/// 应用固定恒星与本命锚点黄纬平行/反平行语义视图；文本与赤纬视图同构，
+/// 字段为恒星黄纬、锚点黄纬，摘要为 `… 条黄纬平行反平行`。
+struct WesternFixedStarLatitudeAspectViewModel {
+    std::string summary;
+    std::vector<std::string> aspects;
+    std::string aspects_text;
+};
+
+/// 应用固定恒星之间赤纬平行/反平行语义视图。
+///
+/// `summary` 为 `60 颗固定恒星 · 容许 1.200° · N 对赤纬平行反平行`；
+/// `aspects` 按领域 `fixed_star_pair_declination_aspects` 顺序（first、
+/// 再 second 枚举序）保存每条 `Achernar 平行 Adhara 赤纬
+/// -57.235°/-28.988° 偏差 1.234°`；`aspects_text` 以 ` · ` 连接。
+struct WesternFixedStarPairDeclinationAspectViewModel {
+    std::string summary;
+    std::vector<std::string> aspects;
+    std::string aspects_text;
+};
+
+/// 应用固定恒星之间黄纬平行/反平行语义视图；文本同构，字段为 `黄纬
+/// -57.235°/-28.988°`，摘要为 `… 对黄纬平行反平行`。
+struct WesternFixedStarPairLatitudeAspectViewModel {
+    std::string summary;
+    std::vector<std::string> aspects;
+    std::string aspects_text;
+};
+
 /// 应用星体容许度与入相/出相语义视图。
 ///
 /// `summary` 为 `十曜 · 星体容许度 · N 条入相出相相位`；`aspects` 按领域
@@ -1376,6 +1417,18 @@ struct WesternViewModel {
     std::optional<WesternFixedStarViewModel> fixed_stars;
     /// 固定恒星黄经相位语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternFixedStarAspectViewModel> fixed_star_aspects;
+    /// 固定恒星与锚点赤纬平行/反平行语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternFixedStarDeclinationAspectViewModel>
+        fixed_star_declination_aspects;
+    /// 固定恒星与锚点黄纬平行/反平行语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternFixedStarLatitudeAspectViewModel>
+        fixed_star_latitude_aspects;
+    /// 固定恒星之间赤纬平行/反平行语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternFixedStarPairDeclinationAspectViewModel>
+        fixed_star_pair_declination_aspects;
+    /// 固定恒星之间黄纬平行/反平行语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternFixedStarPairLatitudeAspectViewModel>
+        fixed_star_pair_latitude_aspects;
     /// 星体容许度与入相/出相语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternPhasedAspectViewModel> phased_aspects;
     /// 固定恒星与十曜入相/出相语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
@@ -1652,6 +1705,68 @@ make_western_fixed_star_aspect_view_model(
     const EphemerisProvider& provider,
     const western::Chart& chart,
     const western::FixedStarAspectOptions& options = {});
+
+/// 由星历 provider 与本命盘构建固定恒星赤纬平行/反平行语义视图。
+///
+/// 调用 `fixed_star_declination_aspects(provider, chart, options)`
+/// （`options` 默认 `FixedStarDeclinationAspectOptions`：`orb_deg=1.2°`），
+/// 对 60 颗 BSC5 子集恒星与十曜、上升、中天（`kChartPointCount` 锚点）
+/// 按赤纬同号/异号判平行/反平行；生成摘要与逐条文本（恒星英文名、
+/// 平行/反平行、锚点中文名、恒星与锚点赤纬、偏差三位小数）；
+/// `aspects_text` 以 ` · ` 连接。错误带
+/// `fixed star declination aspect view` 上下文；需要星历 provider；
+/// 不修改 `Chart`、不改变界面视觉或既有视图字段；不含黄经相位、黄纬、
+/// 落宫或恒星之间赤纬相位。
+[[nodiscard]] std::expected<WesternFixedStarDeclinationAspectViewModel, std::string>
+make_western_fixed_star_declination_aspect_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::FixedStarDeclinationAspectOptions& options = {});
+
+/// 由星历 provider 与本命盘构建固定恒星黄纬平行/反平行语义视图。
+///
+/// 调用 `fixed_star_latitude_aspects(provider, chart, options)`
+/// （`options` 默认 `FixedStarLatitudeAspectOptions`：`orb_deg=1.2°`），
+/// 对 60 颗 BSC5 子集恒星与十曜、上升、中天按黄纬同号/异号判平行/
+/// 反平行；生成摘要与逐条文本（恒星英文名、平行/反平行、锚点中文名、
+/// 恒星与锚点黄纬、偏差三位小数）；`aspects_text` 以 ` · ` 连接。错误带
+/// `fixed star latitude aspect view` 上下文；不修改 `Chart`、不改变界面
+/// 视觉或既有视图字段。
+[[nodiscard]] std::expected<WesternFixedStarLatitudeAspectViewModel, std::string>
+make_western_fixed_star_latitude_aspect_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::FixedStarLatitudeAspectOptions& options = {});
+
+/// 由星历 provider 与 TDB 时刻构建固定恒星之间赤纬平行/反平行语义视图。
+///
+/// 调用 `fixed_star_pair_declination_aspects(provider, jd_tdb, options)`
+/// （`options` 默认 `FixedStarPairDeclinationAspectOptions`：`orb_deg=1.2°`），
+/// 对 60 颗恒星两两 `first < second` 按赤纬同号/异号判平行/反平行；
+/// 生成摘要与逐条文本（两颗恒星英文名、平行/反平行、两颗赤纬与偏差
+/// 三位小数）；`aspects_text` 以 ` · ` 连接。错误带
+/// `fixed star pair declination aspect view` 上下文；不读取 `Chart`
+/// 或宫头、黄经、黄纬、地点；不改变界面视觉或既有视图字段。
+[[nodiscard]] std::expected<WesternFixedStarPairDeclinationAspectViewModel, std::string>
+make_western_fixed_star_pair_declination_aspect_view_model(
+    const EphemerisProvider& provider,
+    double jd_tdb,
+    const western::FixedStarPairDeclinationAspectOptions& options = {});
+
+/// 由星历 provider 与 TDB 时刻构建固定恒星之间黄纬平行/反平行语义视图。
+///
+/// 调用 `fixed_star_pair_latitude_aspects(provider, jd_tdb, options)`
+/// （`options` 默认 `FixedStarPairLatitudeAspectOptions`：`orb_deg=1.2°`），
+/// 对 60 颗恒星两两 `first < second` 按黄纬同号/异号判平行/反平行；
+/// 生成摘要与逐条文本（两颗恒星英文名、平行/反平行、两颗黄纬与偏差
+/// 三位小数）；`aspects_text` 以 ` · ` 连接。错误带
+/// `fixed star pair latitude aspect view` 上下文；不修改既有对象、
+/// 界面视觉或既有视图字段。
+[[nodiscard]] std::expected<WesternFixedStarPairLatitudeAspectViewModel, std::string>
+make_western_fixed_star_pair_latitude_aspect_view_model(
+    const EphemerisProvider& provider,
+    double jd_tdb,
+    const western::FixedStarPairLatitudeAspectOptions& options = {});
 
 /// 由本命盘构建星体容许度与入相/出相语义视图。
 ///

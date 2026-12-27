@@ -11869,6 +11869,316 @@ int main() {
         }
     }
     {
+        const auto& chart = western_view->chart;
+        const double jd_tdb = chart.request.jd_tdb;
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        qizheng::western::FixedStarDeclinationAspectOptions dec_options;
+        dec_options.orb_deg = 30.0;
+        const auto dec =
+            qizheng::western::fixed_star_declination_aspects(
+                provider, chart, dec_options);
+        const auto dec_view =
+            qizheng::app::
+                make_western_fixed_star_declination_aspect_view_model(
+                    provider, chart, dec_options);
+        if (!dec || !dec_view ||
+            dec_view->aspects.size() !=
+                dec->aspects.size()) {
+            std::puts(
+                "fixed star declination view failed");
+            ++failures;
+        } else {
+            std::string expected;
+            for (std::size_t index = 0;
+                 index < dec->aspects.size(); ++index) {
+                const auto& aspect =
+                    dec->aspects[index];
+                std::string text{
+                    qizheng::western::fixed_star_name(
+                        aspect.star)};
+                text += ' ';
+                text +=
+                    qizheng::western::
+                        declination_aspect_kind_name(
+                            aspect.kind);
+                text += ' ';
+                text += qizheng::western::chart_point_name(
+                    aspect.point);
+                text += " 恒星赤纬 " +
+                        fixed3(
+                            aspect.star_declination_deg) +
+                        "°";
+                text += " 锚点赤纬 " +
+                        fixed3(
+                            aspect.point_declination_deg) +
+                        "°";
+                text += " 偏差 " +
+                        fixed3(aspect.orb_deg) + "°";
+                if (index != 0) {
+                    expected += " · ";
+                }
+                expected += text;
+                if (index < dec_view->aspects.size() &&
+                    dec_view->aspects[index] != text) {
+                    std::puts(
+                        "fixed star declination row mismatch");
+                    ++failures;
+                }
+            }
+            if (dec_view->aspects_text != expected ||
+                dec_view->summary !=
+                    "60 颗固定恒星 · 12 锚点 · 容许 " +
+                        fixed3(dec->allowed_orb_deg) +
+                        "° · " +
+                        std::to_string(
+                            dec->aspects.size()) +
+                        " 条赤纬平行反平行") {
+                std::puts(
+                    "fixed star declination text/summary mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::FixedStarLatitudeAspectOptions lat_options;
+        lat_options.orb_deg = 30.0;
+        const auto lat =
+            qizheng::western::fixed_star_latitude_aspects(
+                provider, chart, lat_options);
+        const auto lat_view =
+            qizheng::app::
+                make_western_fixed_star_latitude_aspect_view_model(
+                    provider, chart, lat_options);
+        if (!lat || !lat_view ||
+            lat_view->aspects.size() !=
+                lat->aspects.size()) {
+            std::puts(
+                "fixed star latitude view failed");
+            ++failures;
+        } else {
+            std::string expected;
+            for (std::size_t index = 0;
+                 index < lat->aspects.size(); ++index) {
+                const auto& aspect =
+                    lat->aspects[index];
+                std::string text{
+                    qizheng::western::fixed_star_name(
+                        aspect.star)};
+                text += ' ';
+                text +=
+                    qizheng::western::
+                        latitude_aspect_kind_name(
+                            aspect.kind);
+                text += ' ';
+                text += qizheng::western::chart_point_name(
+                    aspect.point);
+                text += " 恒星黄纬 " +
+                        fixed3(
+                            aspect.star_latitude_deg) +
+                        "°";
+                text += " 锚点黄纬 " +
+                        fixed3(
+                            aspect.point_latitude_deg) +
+                        "°";
+                text += " 偏差 " +
+                        fixed3(aspect.orb_deg) + "°";
+                if (index != 0) {
+                    expected += " · ";
+                }
+                expected += text;
+                if (index < lat_view->aspects.size() &&
+                    lat_view->aspects[index] != text) {
+                    std::puts(
+                        "fixed star latitude row mismatch");
+                    ++failures;
+                }
+            }
+            if (lat_view->aspects_text != expected ||
+                lat_view->summary !=
+                    "60 颗固定恒星 · 12 锚点 · 容许 " +
+                        fixed3(lat->allowed_orb_deg) +
+                        "° · " +
+                        std::to_string(
+                            lat->aspects.size()) +
+                        " 条黄纬平行反平行") {
+                std::puts(
+                    "fixed star latitude text/summary mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::FixedStarPairDeclinationAspectOptions
+            pair_dec_options;
+        pair_dec_options.orb_deg = 30.0;
+        const auto pair_dec =
+            qizheng::western::
+                fixed_star_pair_declination_aspects(
+                    provider, jd_tdb, pair_dec_options);
+        const auto pair_dec_view =
+            qizheng::app::
+                make_western_fixed_star_pair_declination_aspect_view_model(
+                    provider, jd_tdb, pair_dec_options);
+        if (!pair_dec || !pair_dec_view ||
+            pair_dec_view->aspects.size() !=
+                pair_dec->aspects.size()) {
+            std::puts(
+                "fixed star pair declination view failed");
+            ++failures;
+        } else {
+            std::string expected;
+            for (std::size_t index = 0;
+                 index < pair_dec->aspects.size();
+                 ++index) {
+                const auto& aspect =
+                    pair_dec->aspects[index];
+                std::string text{
+                    qizheng::western::fixed_star_name(
+                        aspect.first)};
+                text += ' ';
+                text +=
+                    qizheng::western::
+                        declination_aspect_kind_name(
+                            aspect.kind);
+                text += ' ';
+                text +=
+                    qizheng::western::fixed_star_name(
+                        aspect.second);
+                text += " 赤纬 " +
+                        fixed3(
+                            aspect
+                                .first_declination_deg) +
+                        "°/" +
+                        fixed3(
+                            aspect
+                                .second_declination_deg) +
+                        "°";
+                text += " 偏差 " +
+                        fixed3(aspect.orb_deg) + "°";
+                if (index != 0) {
+                    expected += " · ";
+                }
+                expected += text;
+                if (index <
+                        pair_dec_view->aspects.size() &&
+                    pair_dec_view->aspects[index] !=
+                        text) {
+                    std::puts(
+                        "fixed star pair declination row mismatch");
+                    ++failures;
+                }
+            }
+            if (pair_dec_view->aspects_text !=
+                    expected ||
+                pair_dec_view->summary !=
+                    "60 颗固定恒星 · 容许 " +
+                        fixed3(
+                            pair_dec->allowed_orb_deg) +
+                        "° · " +
+                        std::to_string(
+                            pair_dec->aspects.size()) +
+                        " 对赤纬平行反平行") {
+                std::puts(
+                    "fixed star pair declination text/summary mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::FixedStarPairLatitudeAspectOptions
+            pair_lat_options;
+        pair_lat_options.orb_deg = 30.0;
+        const auto pair_lat =
+            qizheng::western::
+                fixed_star_pair_latitude_aspects(
+                    provider, jd_tdb, pair_lat_options);
+        const auto pair_lat_view =
+            qizheng::app::
+                make_western_fixed_star_pair_latitude_aspect_view_model(
+                    provider, jd_tdb, pair_lat_options);
+        if (!pair_lat || !pair_lat_view ||
+            pair_lat_view->aspects.size() !=
+                pair_lat->aspects.size()) {
+            std::puts(
+                "fixed star pair latitude view failed");
+            ++failures;
+        } else {
+            std::string expected;
+            for (std::size_t index = 0;
+                 index < pair_lat->aspects.size();
+                 ++index) {
+                const auto& aspect =
+                    pair_lat->aspects[index];
+                std::string text{
+                    qizheng::western::fixed_star_name(
+                        aspect.first)};
+                text += ' ';
+                text +=
+                    qizheng::western::
+                        latitude_aspect_kind_name(
+                            aspect.kind);
+                text += ' ';
+                text +=
+                    qizheng::western::fixed_star_name(
+                        aspect.second);
+                text += " 黄纬 " +
+                        fixed3(
+                            aspect.first_latitude_deg) +
+                        "°/" +
+                        fixed3(
+                            aspect.second_latitude_deg) +
+                        "°";
+                text += " 偏差 " +
+                        fixed3(aspect.orb_deg) + "°";
+                if (index != 0) {
+                    expected += " · ";
+                }
+                expected += text;
+                if (index <
+                        pair_lat_view->aspects.size() &&
+                    pair_lat_view->aspects[index] !=
+                        text) {
+                    std::puts(
+                        "fixed star pair latitude row mismatch");
+                    ++failures;
+                }
+            }
+            if (pair_lat_view->aspects_text !=
+                    expected ||
+                pair_lat_view->summary !=
+                    "60 颗固定恒星 · 容许 " +
+                        fixed3(
+                            pair_lat->allowed_orb_deg) +
+                        "° · " +
+                        std::to_string(
+                            pair_lat->aspects.size()) +
+                        " 对黄纬平行反平行") {
+                std::puts(
+                    "fixed star pair latitude text/summary mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::FixedStarPairLatitudeAspectOptions
+            bad_orb;
+        bad_orb.orb_deg = -1.0;
+        if (qizheng::app::
+                make_western_fixed_star_pair_latitude_aspect_view_model(
+                    provider, jd_tdb, bad_orb)) {
+            std::puts(
+                "fixed star pair latitude view accepted negative orb");
+            ++failures;
+        }
+        qizheng::western::FixedStarDeclinationAspectOptions
+            bad_dec_orb;
+        bad_dec_orb.orb_deg = -1.0;
+        if (qizheng::app::
+                make_western_fixed_star_declination_aspect_view_model(
+                    provider, chart, bad_dec_orb)) {
+            std::puts(
+                "fixed star declination view accepted negative orb");
+            ++failures;
+        }
+    }
+    {
         const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
         const qizheng::app::PageViewport viewport =
             qizheng::app::fit_page_viewport(area.width, area.height);

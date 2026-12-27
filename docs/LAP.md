@@ -248,6 +248,14 @@ host 的 grant 提供：
 | `state.fixed_stars` | 本命 60 颗固定恒星视位置（`N 颗固定恒星：英文名 黄经 …° 黄纬 …° 赤经 …° 赤纬 …°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.fixed_star_aspects` | 固定恒星黄经相位摘要（`60 颗固定恒星 · 12 锚点 · N 条黄经相位`）；视图不可用时为空 |
 | `state.fixed_star_aspects_list` | 固定恒星黄经相位（`恒星英文名 相位中文名 锚点中文名 分离 …° 容许 …°`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.fixed_star_declination_aspects` | 固定恒星与锚点赤纬平行/反平行摘要（`60 颗固定恒星 · 12 锚点 · 容许 …° · N 条赤纬平行反平行`）；视图不可用时为空 |
+| `state.fixed_star_declination_aspects_list` | 固定恒星与锚点赤纬平行/反平行（`恒星英文名 平行/反平行 锚点中文名 恒星赤纬 …° 锚点赤纬 …° 偏差 …°`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.fixed_star_latitude_aspects` | 固定恒星与锚点黄纬平行/反平行摘要（`60 颗固定恒星 · 12 锚点 · 容许 …° · N 条黄纬平行反平行`）；视图不可用时为空 |
+| `state.fixed_star_latitude_aspects_list` | 固定恒星与锚点黄纬平行/反平行（`恒星英文名 平行/反平行 锚点中文名 恒星黄纬 …° 锚点黄纬 …° 偏差 …°`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.fixed_star_pair_declination_aspects` | 固定恒星之间赤纬平行/反平行摘要（`60 颗固定恒星 · 容许 …° · N 对赤纬平行反平行`）；视图不可用时为空 |
+| `state.fixed_star_pair_declination_aspects_list` | 固定恒星之间赤纬平行/反平行（`恒星英文名 平行/反平行 恒星英文名 赤纬 …°/…° 偏差 …°`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.fixed_star_pair_latitude_aspects` | 固定恒星之间黄纬平行/反平行摘要（`60 颗固定恒星 · 容许 …° · N 对黄纬平行反平行`）；视图不可用时为空 |
+| `state.fixed_star_pair_latitude_aspects_list` | 固定恒星之间黄纬平行/反平行（`恒星英文名 平行/反平行 恒星英文名 黄纬 …°/…° 偏差 …°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.phased_aspects` | 星体容许度与入相/出相摘要（`十曜 · 星体容许度 · N 条入相出相相位`）；视图不可用时为空 |
 | `state.phased_aspects_list` | 星体容许度与入相/出相（`第一星体中文名 相位中文名 第二星体中文名 入相/出相/无 分离 …° 偏差 …° 容许 …°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.fixed_star_phased_aspects` | 固定恒星与十曜入相/出相摘要（`60 颗固定恒星 · 10 星体 · N 条入相出相相位`）；视图不可用时为空 |
@@ -539,6 +547,19 @@ UT1 … · 推运 UT1 … · 年龄 … 年`；目标留空时末尾还有 `说�
 生成英文常用名与日期真黄道/真赤道视位置；格式如
 `60 颗固定恒星：Achernar 黄经 345.683° 黄纬 -59.384° 赤经 24.681° 赤纬 -57.107° · …`。
 只读；本命视图缺失或任一恒星计算失败时为空；不改变页面、盘种或视觉。
+
+`state.fixed_star_declination_aspects` 对应应用固定恒星赤纬平行/反平行
+语义视图：以默认 `FixedStarDeclinationAspectOptions`（`orb_deg=1.2°`）
+调用 `fixed_star_declination_aspects(provider, chart, options)`；摘要如
+`60 颗固定恒星 · 12 锚点 · 容许 1.200° · 30 条赤纬平行反平行`，
+`state.fixed_star_declination_aspects_list` 首条 `Acubens 平行 上升 恒星
+赤纬 11.757° 锚点赤纬 12.141° 偏差 0.383°`；`state.fixed_star_latitude_aspects`/
+`_list` 同构（`fixed_star_latitude_aspects`、黄纬、24 条）；恒星之间
+`state.fixed_star_pair_declination_aspects`/`_list` 与
+`state.fixed_star_pair_latitude_aspects`/`_list` 调用
+`fixed_star_pair_declination_aspects`/`fixed_star_pair_latitude_aspects`
+（`jd_tdb`、74 对与 59 对）；四组均只读，本命视图缺失或计算失败时为空，
+不改变页面、盘种或视觉。
 
 `state.fixed_star_aspects` 对应应用固定恒星黄经相位语义视图：以默认
 `FixedStarAspectOptions`（默认 `AspectOrbs` 五项主相位容许度）调用

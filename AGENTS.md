@@ -2288,6 +2288,28 @@ ctest --test-dir build-app --output-on-failure
   7.779° 容许 13.500°`），星盘时刻改为 2025-12-01 12:00:00 后首条
   `太阳 拱相 月亮 出相 分离 131.137° 偏差 11.137° 容许 13.500°`；见
   [ADR-0403](docs/adr/0403-app-phased-aspects-view-lap-state.md)；
+- 已实现应用固定恒星赤纬/黄纬平行反平行视图及 LAP 语义状态：新增
+  `WesternFixedStarDeclinationAspectViewModel`、
+  `WesternFixedStarLatitudeAspectViewModel`、
+  `WesternFixedStarPairDeclinationAspectViewModel`、
+  `WesternFixedStarPairLatitudeAspectViewModel` 与
+  `make_western_fixed_star_declination_aspect_view_model(provider, chart,
+  options = {})`、`make_western_fixed_star_latitude_aspect_view_model`、
+  `make_western_fixed_star_pair_declination_aspect_view_model(provider,
+  jd_tdb, options = {})`、`make_western_fixed_star_pair_latitude_aspect_view_model`，
+  默认 `orb_deg=1.2°`，分别调用 `fixed_star_declination_aspects`、
+  `fixed_star_latitude_aspects`、`fixed_star_pair_declination_aspects`、
+  `fixed_star_pair_latitude_aspects`；`summary` 如 `60 颗固定恒星 · 12
+  锚点 · 容许 1.200° · 30 条赤纬平行反平行` 与 `60 颗固定恒星 · 容许
+  1.200° · 74 对赤纬平行反平行`，`aspects` 如 `Acubens 平行 上升 恒星
+  赤纬 11.757° 锚点赤纬 12.141° 偏差 0.383°`、`Achernar 反平行 Megrez
+  赤纬 -57.107°/56.885° 偏差 0.222°`；`WesternViewModel` 追加四个可选
+  字段，主程序在本命视图初始与每次重建后填充；LAP 新增 8 个只读状态
+  （四组摘要与列表）；不改变页面、盘种、布局、绘制或截图；app 测试以
+  `orb_deg=30.0` 核对逐条文本/摘要与负 orb 错误；真实 LAP 初始赤纬
+  30 条、黄纬 24 条、恒星之间赤纬 74 对、恒星之间黄纬 59 对，星盘时刻
+  改为 2025-12-01 12:00:00 后黄纬变 26 条且列表更新；见
+  [ADR-0404](docs/adr/0404-app-fixed-star-declination-latitude-views-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3330,7 +3352,9 @@ ctest --test-dir build-app --output-on-failure
   且在 [-90,90]、缺曜/非有限上升/非有限时间/provider 失败报错；不需要
   真黄赤交角或 GAST；不修改 `Chart`、既有恒星 API、盘种、界面或 LAP；
   真实 DE440s 测试覆盖 Regulus 合成平行/反平行、60×12 与 60×59/2 组
-  默认 1.2°/0.5°/3.0° 独立重算及错误路径；见
+  默认 1.2°/0.5°/3.0° 独立重算及错误路径；应用固定恒星赤纬/黄纬平行
+  反平行（含恒星之间）视图与只读 LAP 语义状态由 ADR-0404 接入（不改变
+  视觉）；见
   [ADR-0279](docs/adr/0279-western-fixed-star-latitude-aspects.md)；
 - 已实现西洋尊贵评分与宫神星领域：新增 `DignityScore`、
   `DignityScoreSet`、`dignity_scores`、`SyzygyKind`、
@@ -4190,6 +4214,8 @@ ctest --test-dir build-app --output-on-failure
   出相视图与只读 LAP 语义状态由 ADR-0344 接入（不改变视觉）；恒星之间
   入相/出相视图与只读 LAP 语义状态由 ADR-0345 接入（不改变视觉）；
   宫头入相/出相视图与只读 LAP 语义状态由 ADR-0346 接入（不改变视觉）；
+  固定恒星赤纬/黄纬平行反平行（含恒星之间）视图与只读 LAP 语义状态
+  由 ADR-0404 接入（不改变视觉）；
   偕日升/偕日没未接入应用，恒星环未
   接入；
   不包含更多恒星、宫头之间入相出相、视差、透视加速或解释文本；
@@ -4267,6 +4293,33 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用固定恒星赤纬/黄纬平行反平行视图及 LAP 语义状态（2026-12-28，
+  已实现）**：缺口第 20 域“恒星”已有固定恒星赤纬/黄纬平行反平行领域
+  API（ADR-0269、ADR-0270、ADR-0279）而未接入应用视图或 LAP。本轮新增
+  `WesternFixedStarDeclinationAspectViewModel`、
+  `WesternFixedStarLatitudeAspectViewModel`、
+  `WesternFixedStarPairDeclinationAspectViewModel`、
+  `WesternFixedStarPairLatitudeAspectViewModel` 与四个视图函数（默认
+  `orb_deg=1.2°`），分别调用 `fixed_star_declination_aspects`、
+  `fixed_star_latitude_aspects`、`fixed_star_pair_declination_aspects`、
+  `fixed_star_pair_latitude_aspects`；`summary` 如 `60 颗固定恒星 · 12
+  锚点 · 容许 1.200° · 30 条赤纬平行反平行`、`60 颗固定恒星 · 容许
+  1.200° · 74 对赤纬平行反平行`；`aspects` 如 `Acubens 平行 上升 恒星
+  赤纬 11.757° 锚点赤纬 12.141° 偏差 0.383°`、`Achernar 反平行 Megrez
+  赤纬 -57.107°/56.885° 偏差 0.222°`；`WesternViewModel` 追加四个可选
+  字段，主程序在本命视图初始与每次重建后填充；LAP 新增 8 个只读状态
+  （四组摘要与列表）；不改页面、盘种或布局。验证：app 测试以
+  `orb_deg=30.0` 独立调用四个领域函数拼装逐条文本，核对四个视图的
+  `aspects`/`aspects_text`/`summary`，pair 黄纬与恒星赤纬视图对
+  `orb_deg=-1.0` 返回错误；真实 LAP 初始赤纬 30 条（首条 `Acubens 平行
+  上升 恒星赤纬 11.757° 锚点赤纬 12.141° 偏差 0.383°`）、黄纬 24 条
+  （首条 `Acubens 平行 月亮 恒星黄纬 -5.078° 锚点黄纬 -4.947° 偏差
+  0.131°`）、恒星之间赤纬 74 对（首条 `Achernar 反平行 Megrez 赤纬
+  -57.107°/56.885° 偏差 0.222°`）、恒星之间黄纬 59 对（首条 `Achernar
+  反平行 Deneb 黄纬 -59.384°/59.910° 偏差 0.526°`）；通过时间面板把
+  星盘时刻改为 2025-12-01 12:00:00 后各列表更新且黄纬变 26 条；启动到
+  读取约 7.85 秒。见
+  [ADR-0404](docs/adr/0404-app-fixed-star-declination-latitude-views-lap-state.md)。
 - **应用星体容许度与入相/出相视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口第 2.1 节“相位”已有 `phased_aspects` 领域 API（ADR-0200）而未接入
   应用视图或 LAP。本轮新增 `WesternPhasedAspectViewModel` 与

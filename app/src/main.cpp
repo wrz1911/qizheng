@@ -2896,6 +2896,68 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->phased_aspects
                               ->aspects_text
                         : std::string{}));
+    add_state("state.fixed_star_declination_aspects", "固定恒星赤纬相位",
+              store(views.western != nullptr &&
+                            views.western->fixed_star_declination_aspects
+                        ? views.western->fixed_star_declination_aspects
+                              ->summary
+                        : std::string{}));
+    add_state("state.fixed_star_declination_aspects_list",
+              "固定恒星赤纬相位列表",
+              store(views.western != nullptr &&
+                            views.western->fixed_star_declination_aspects
+                        ? views.western->fixed_star_declination_aspects
+                              ->aspects_text
+                        : std::string{}));
+    add_state("state.fixed_star_latitude_aspects", "固定恒星黄纬相位",
+              store(views.western != nullptr &&
+                            views.western->fixed_star_latitude_aspects
+                        ? views.western->fixed_star_latitude_aspects
+                              ->summary
+                        : std::string{}));
+    add_state("state.fixed_star_latitude_aspects_list",
+              "固定恒星黄纬相位列表",
+              store(views.western != nullptr &&
+                            views.western->fixed_star_latitude_aspects
+                        ? views.western->fixed_star_latitude_aspects
+                              ->aspects_text
+                        : std::string{}));
+    add_state("state.fixed_star_pair_declination_aspects",
+              "固定恒星之间赤纬相位",
+              store(views.western != nullptr &&
+                            views.western
+                                ->fixed_star_pair_declination_aspects
+                        ? views.western
+                              ->fixed_star_pair_declination_aspects
+                              ->summary
+                        : std::string{}));
+    add_state("state.fixed_star_pair_declination_aspects_list",
+              "固定恒星之间赤纬相位列表",
+              store(views.western != nullptr &&
+                            views.western
+                                ->fixed_star_pair_declination_aspects
+                        ? views.western
+                              ->fixed_star_pair_declination_aspects
+                              ->aspects_text
+                        : std::string{}));
+    add_state("state.fixed_star_pair_latitude_aspects",
+              "固定恒星之间黄纬相位",
+              store(views.western != nullptr &&
+                            views.western
+                                ->fixed_star_pair_latitude_aspects
+                        ? views.western
+                              ->fixed_star_pair_latitude_aspects
+                              ->summary
+                        : std::string{}));
+    add_state("state.fixed_star_pair_latitude_aspects_list",
+              "固定恒星之间黄纬相位列表",
+              store(views.western != nullptr &&
+                            views.western
+                                ->fixed_star_pair_latitude_aspects
+                        ? views.western
+                              ->fixed_star_pair_latitude_aspects
+                              ->aspects_text
+                        : std::string{}));
     add_state("state.fixed_star_phased_aspects", "固定恒星入相出相",
               store(views.western != nullptr &&
                             views.western->fixed_star_phased_aspects
@@ -4985,6 +5047,60 @@ int main(int argc, char** argv) {
             western_result->fixed_star_aspects =
                 std::move(*fixed_star_aspects);
         }
+        auto fixed_star_declination_aspects =
+            qizheng::app::
+                make_western_fixed_star_declination_aspect_view_model(
+                    *ephemeris, western_result->chart);
+        if (!fixed_star_declination_aspects) {
+            std::fprintf(
+                stderr,
+                "固定恒星赤纬相位视图失败: %s\n",
+                fixed_star_declination_aspects.error().c_str());
+        } else {
+            western_result->fixed_star_declination_aspects =
+                std::move(*fixed_star_declination_aspects);
+        }
+        auto fixed_star_latitude_aspects =
+            qizheng::app::
+                make_western_fixed_star_latitude_aspect_view_model(
+                    *ephemeris, western_result->chart);
+        if (!fixed_star_latitude_aspects) {
+            std::fprintf(
+                stderr,
+                "固定恒星黄纬相位视图失败: %s\n",
+                fixed_star_latitude_aspects.error().c_str());
+        } else {
+            western_result->fixed_star_latitude_aspects =
+                std::move(*fixed_star_latitude_aspects);
+        }
+        auto fixed_star_pair_declination_aspects =
+            qizheng::app::
+                make_western_fixed_star_pair_declination_aspect_view_model(
+                    *ephemeris, western_result->chart.request.jd_tdb);
+        if (!fixed_star_pair_declination_aspects) {
+            std::fprintf(
+                stderr,
+                "固定恒星之间赤纬相位视图失败: %s\n",
+                fixed_star_pair_declination_aspects
+                    .error().c_str());
+        } else {
+            western_result->fixed_star_pair_declination_aspects =
+                std::move(*fixed_star_pair_declination_aspects);
+        }
+        auto fixed_star_pair_latitude_aspects =
+            qizheng::app::
+                make_western_fixed_star_pair_latitude_aspect_view_model(
+                    *ephemeris, western_result->chart.request.jd_tdb);
+        if (!fixed_star_pair_latitude_aspects) {
+            std::fprintf(
+                stderr,
+                "固定恒星之间黄纬相位视图失败: %s\n",
+                fixed_star_pair_latitude_aspects
+                    .error().c_str());
+        } else {
+            western_result->fixed_star_pair_latitude_aspects =
+                std::move(*fixed_star_pair_latitude_aspects);
+        }
         const auto fixed_star_phased_aspects =
             qizheng::app::
                 make_western_fixed_star_phased_aspect_view_model(
@@ -6481,6 +6597,60 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->fixed_star_aspects =
                     std::move(*fixed_star_aspects);
+            }
+            auto fixed_star_declination_aspects =
+                qizheng::app::
+                    make_western_fixed_star_declination_aspect_view_model(
+                        *ephemeris, next_western_result->chart);
+            if (!fixed_star_declination_aspects) {
+                std::fprintf(
+                    stderr,
+                    "固定恒星赤纬相位视图失败: %s\n",
+                    fixed_star_declination_aspects.error().c_str());
+            } else {
+                next_western_result->fixed_star_declination_aspects =
+                    std::move(*fixed_star_declination_aspects);
+            }
+            auto fixed_star_latitude_aspects =
+                qizheng::app::
+                    make_western_fixed_star_latitude_aspect_view_model(
+                        *ephemeris, next_western_result->chart);
+            if (!fixed_star_latitude_aspects) {
+                std::fprintf(
+                    stderr,
+                    "固定恒星黄纬相位视图失败: %s\n",
+                    fixed_star_latitude_aspects.error().c_str());
+            } else {
+                next_western_result->fixed_star_latitude_aspects =
+                    std::move(*fixed_star_latitude_aspects);
+            }
+            auto fixed_star_pair_declination_aspects =
+                qizheng::app::
+                    make_western_fixed_star_pair_declination_aspect_view_model(
+                        *ephemeris, next_western_result->chart.request.jd_tdb);
+            if (!fixed_star_pair_declination_aspects) {
+                std::fprintf(
+                    stderr,
+                    "固定恒星之间赤纬相位视图失败: %s\n",
+                    fixed_star_pair_declination_aspects
+                        .error().c_str());
+            } else {
+                next_western_result->fixed_star_pair_declination_aspects =
+                    std::move(*fixed_star_pair_declination_aspects);
+            }
+            auto fixed_star_pair_latitude_aspects =
+                qizheng::app::
+                    make_western_fixed_star_pair_latitude_aspect_view_model(
+                        *ephemeris, next_western_result->chart.request.jd_tdb);
+            if (!fixed_star_pair_latitude_aspects) {
+                std::fprintf(
+                    stderr,
+                    "固定恒星之间黄纬相位视图失败: %s\n",
+                    fixed_star_pair_latitude_aspects
+                        .error().c_str());
+            } else {
+                next_western_result->fixed_star_pair_latitude_aspects =
+                    std::move(*fixed_star_pair_latitude_aspects);
             }
             const auto fixed_star_phased_aspects =
                 qizheng::app::

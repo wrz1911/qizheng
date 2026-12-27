@@ -3577,6 +3577,219 @@ make_western_fixed_star_aspect_view_model(
     return view;
 }
 
+std::expected<WesternFixedStarDeclinationAspectViewModel, std::string>
+make_western_fixed_star_declination_aspect_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::FixedStarDeclinationAspectOptions& options) {
+    const auto set =
+        western::fixed_star_declination_aspects(
+            provider, chart, options);
+    if (!set) {
+        return std::unexpected(
+            "fixed star declination aspect view: " +
+            set.error());
+    }
+    WesternFixedStarDeclinationAspectViewModel view;
+    view.aspects.reserve(set->aspects.size());
+    for (const auto& aspect : set->aspects) {
+        std::string text{
+            western::fixed_star_name(aspect.star)};
+        text += ' ';
+        text +=
+            western::declination_aspect_kind_name(
+                aspect.kind);
+        text += ' ';
+        text += western::chart_point_name(aspect.point);
+        text += " 恒星赤纬 " +
+                fixed(
+                    aspect.star_declination_deg, 3) +
+                "°";
+        text += " 锚点赤纬 " +
+                fixed(
+                    aspect.point_declination_deg, 3) +
+                "°";
+        text += " 偏差 " +
+                fixed(aspect.orb_deg, 3) + "°";
+        view.aspects.push_back(std::move(text));
+    }
+    view.summary =
+        std::to_string(western::kFixedStarCount) +
+        " 颗固定恒星 · " +
+        std::to_string(western::kChartPointCount) +
+        " 锚点 · 容许 " +
+        fixed(set->allowed_orb_deg, 3) +
+        "° · " +
+        std::to_string(view.aspects.size()) +
+        " 条赤纬平行反平行";
+    for (std::size_t index = 0;
+         index < view.aspects.size(); ++index) {
+        if (index != 0) {
+            view.aspects_text += " · ";
+        }
+        view.aspects_text += view.aspects[index];
+    }
+    return view;
+}
+
+std::expected<WesternFixedStarLatitudeAspectViewModel, std::string>
+make_western_fixed_star_latitude_aspect_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::FixedStarLatitudeAspectOptions& options) {
+    const auto set =
+        western::fixed_star_latitude_aspects(
+            provider, chart, options);
+    if (!set) {
+        return std::unexpected(
+            "fixed star latitude aspect view: " +
+            set.error());
+    }
+    WesternFixedStarLatitudeAspectViewModel view;
+    view.aspects.reserve(set->aspects.size());
+    for (const auto& aspect : set->aspects) {
+        std::string text{
+            western::fixed_star_name(aspect.star)};
+        text += ' ';
+        text += western::latitude_aspect_kind_name(
+            aspect.kind);
+        text += ' ';
+        text += western::chart_point_name(aspect.point);
+        text += " 恒星黄纬 " +
+                fixed(
+                    aspect.star_latitude_deg, 3) + "°";
+        text += " 锚点黄纬 " +
+                fixed(
+                    aspect.point_latitude_deg, 3) +
+                "°";
+        text += " 偏差 " +
+                fixed(aspect.orb_deg, 3) + "°";
+        view.aspects.push_back(std::move(text));
+    }
+    view.summary =
+        std::to_string(western::kFixedStarCount) +
+        " 颗固定恒星 · " +
+        std::to_string(western::kChartPointCount) +
+        " 锚点 · 容许 " +
+        fixed(set->allowed_orb_deg, 3) +
+        "° · " +
+        std::to_string(view.aspects.size()) +
+        " 条黄纬平行反平行";
+    for (std::size_t index = 0;
+         index < view.aspects.size(); ++index) {
+        if (index != 0) {
+            view.aspects_text += " · ";
+        }
+        view.aspects_text += view.aspects[index];
+    }
+    return view;
+}
+
+std::expected<WesternFixedStarPairDeclinationAspectViewModel, std::string>
+make_western_fixed_star_pair_declination_aspect_view_model(
+    const EphemerisProvider& provider,
+    double jd_tdb,
+    const western::FixedStarPairDeclinationAspectOptions& options) {
+    const auto set =
+        western::fixed_star_pair_declination_aspects(
+            provider, jd_tdb, options);
+    if (!set) {
+        return std::unexpected(
+            "fixed star pair declination aspect view: " +
+            set.error());
+    }
+    WesternFixedStarPairDeclinationAspectViewModel view;
+    view.aspects.reserve(set->aspects.size());
+    for (const auto& aspect : set->aspects) {
+        std::string text{
+            western::fixed_star_name(aspect.first)};
+        text += ' ';
+        text +=
+            western::declination_aspect_kind_name(
+                aspect.kind);
+        text += ' ';
+        text +=
+            western::fixed_star_name(aspect.second);
+        text += " 赤纬 " +
+                fixed(
+                    aspect.first_declination_deg, 3) +
+                "°/" +
+                fixed(
+                    aspect.second_declination_deg, 3) +
+                "°";
+        text += " 偏差 " +
+                fixed(aspect.orb_deg, 3) + "°";
+        view.aspects.push_back(std::move(text));
+    }
+    view.summary =
+        std::to_string(western::kFixedStarCount) +
+        " 颗固定恒星 · 容许 " +
+        fixed(set->allowed_orb_deg, 3) +
+        "° · " +
+        std::to_string(view.aspects.size()) +
+        " 对赤纬平行反平行";
+    for (std::size_t index = 0;
+         index < view.aspects.size(); ++index) {
+        if (index != 0) {
+            view.aspects_text += " · ";
+        }
+        view.aspects_text += view.aspects[index];
+    }
+    return view;
+}
+
+std::expected<WesternFixedStarPairLatitudeAspectViewModel, std::string>
+make_western_fixed_star_pair_latitude_aspect_view_model(
+    const EphemerisProvider& provider,
+    double jd_tdb,
+    const western::FixedStarPairLatitudeAspectOptions& options) {
+    const auto set =
+        western::fixed_star_pair_latitude_aspects(
+            provider, jd_tdb, options);
+    if (!set) {
+        return std::unexpected(
+            "fixed star pair latitude aspect view: " +
+            set.error());
+    }
+    WesternFixedStarPairLatitudeAspectViewModel view;
+    view.aspects.reserve(set->aspects.size());
+    for (const auto& aspect : set->aspects) {
+        std::string text{
+            western::fixed_star_name(aspect.first)};
+        text += ' ';
+        text += western::latitude_aspect_kind_name(
+            aspect.kind);
+        text += ' ';
+        text +=
+            western::fixed_star_name(aspect.second);
+        text += " 黄纬 " +
+                fixed(
+                    aspect.first_latitude_deg, 3) +
+                "°/" +
+                fixed(
+                    aspect.second_latitude_deg, 3) +
+                "°";
+        text += " 偏差 " +
+                fixed(aspect.orb_deg, 3) + "°";
+        view.aspects.push_back(std::move(text));
+    }
+    view.summary =
+        std::to_string(western::kFixedStarCount) +
+        " 颗固定恒星 · 容许 " +
+        fixed(set->allowed_orb_deg, 3) +
+        "° · " +
+        std::to_string(view.aspects.size()) +
+        " 对黄纬平行反平行";
+    for (std::size_t index = 0;
+         index < view.aspects.size(); ++index) {
+        if (index != 0) {
+            view.aspects_text += " · ";
+        }
+        view.aspects_text += view.aspects[index];
+    }
+    return view;
+}
+
 std::expected<WesternPhasedAspectViewModel, std::string>
 make_western_phased_aspect_view_model(
     const western::Chart& chart,

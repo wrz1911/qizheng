@@ -1695,6 +1695,26 @@ options)`，生成英文常用名与日期真黄道/真赤道视位置文本（�
 `WesternViewModel::fixed_stars`，只供只读 LAP 语义状态与测试使用，
 不改变页面、盘种或布局；不含恒星相位/合相、升落/偕日、主限或其他
 归约修正；
+`make_western_fixed_star_declination_aspect_view_model(provider, chart,
+options)` 以默认 `FixedStarDeclinationAspectOptions`（`orb_deg=1.2°`）调用
+`fixed_star_declination_aspects(provider, chart, options)`，对 60 颗 BSC5
+子集恒星与 10 星体、上升、中天（`kChartPointCount` 锚点）按赤纬同号/
+异号判平行/反平行；`summary` 如 `60 颗固定恒星 · 12 锚点 · 容许
+1.200° · 30 条赤纬平行反平行`，`aspects` 如 `Acubens 平行 上升 恒星赤纬
+11.757° 锚点赤纬 12.141° 偏差 0.383°`，`aspects_text` 以 ` · ` 连接；
+`make_western_fixed_star_latitude_aspect_view_model` 同构（`orb_deg=1.2°`、
+`fixed_star_latitude_aspects`、恒星黄纬/锚点黄纬与 `… 条黄纬平行反平行`）；
+`make_western_fixed_star_pair_declination_aspect_view_model(provider,
+jd_tdb, options)` 与 `make_western_fixed_star_pair_latitude_aspect_view_model`
+同构（`orb_deg=1.2°`、`fixed_star_pair_declination_aspects`/
+`fixed_star_pair_latitude_aspects`、`summary` 如 `60 颗固定恒星 · 容许
+1.200° · 74 对赤纬平行反平行`、逐条 `Achernar 反平行 Megrez 赤纬
+-57.107°/56.885° 偏差 0.222°`）；主程序在本命视图初始构建与每次重建后
+写入 `WesternViewModel` 的 `fixed_star_declination_aspects`、
+`fixed_star_latitude_aspects`、`fixed_star_pair_declination_aspects`、
+`fixed_star_pair_latitude_aspects`，只供只读 LAP 语义状态与测试使用，
+不改变页面、盘种或布局；不含更多恒星、宫头之间入相出相、视差/透视
+加速或页面；
 `make_western_fixed_star_aspect_view_model` 以默认
 `FixedStarAspectOptions`（默认 `AspectOrbs` 五项主相位容许度）调用
 `fixed_star_aspects(provider, chart, options)`，生成英文恒星名、相位
@@ -2698,6 +2718,16 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   汇总同领域 `fixed_star_position` 独立拼装一致、非有限时刻错误；
   真实 LAP 读取 `state.fixed_stars`（60 颗，含 `Achernar 黄经
   345.683° …`）；
+- 同一测试以桩 provider 与 `orb_deg=30.0` 核对固定恒星赤纬/黄纬平行
+  反平行视图：独立调用 `fixed_star_declination_aspects`、
+  `fixed_star_latitude_aspects`、`fixed_star_pair_declination_aspects`、
+  `fixed_star_pair_latitude_aspects`，按恒星英文名、平行/反平行、锚点
+  中文名、两侧赤纬/黄纬与偏差三位小数拼装逐条文本，核对四个视图的
+  `aspects`、`aspects_text` 与 `summary`；pair 黄纬与恒星赤纬视图对
+  `orb_deg=-1.0` 返回错误；真实 LAP 读取四组摘要（赤纬 30 条、黄纬
+  24 条、恒星之间赤纬 74 对、恒星之间黄纬 59 对）与首条（`Acubens 平行
+  上升 恒星赤纬 11.757° 锚点赤纬 12.141° 偏差 0.383°` 等），通过时间
+  面板把星盘时刻改为 2025-12-01 12:00:00 后列表更新且黄纬变为 26 条；
 - 同一测试以桩 provider 核对固定恒星黄经相位视图：独立调用
   `fixed_star_aspects` 核对 `summary`、逐条文本与 `aspects_text`；
   `conjunction_deg = -1.0` 的非法选项返回错误；真实 LAP 读取
