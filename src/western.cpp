@@ -12286,6 +12286,213 @@ std::expected<LunarPointSet, std::string> lunar_point_positions(
     return result;
 }
 
+
+namespace {
+
+[[nodiscard]] AspectPatternWithLunarPoints
+with_lunar_members(const AspectPattern& pattern,
+                   const std::array<std::size_t, kBodyCount>& selected) {
+    AspectPatternWithLunarPoints mapped;
+    mapped.kind = pattern.kind;
+    mapped.sign = pattern.sign;
+    mapped.points.reserve(pattern.bodies.size());
+    for (const Body body : pattern.bodies) {
+        std::size_t slot = 0;
+        while (slot < kBodyCount && kBodyOrder[slot] != body) {
+            ++slot;
+        }
+        if (slot < kBodyCount) {
+            mapped.points.push_back(
+                static_cast<AspectPatternMember>(selected[slot]));
+        }
+    }
+    return mapped;
+}
+
+void append_lunar_member_pattern(
+    std::vector<AspectPatternWithLunarPoints>& collected,
+    AspectPatternWithLunarPoints pattern) {
+    const auto less_member = [](AspectPatternMember left,
+                                AspectPatternMember right) {
+        return static_cast<unsigned>(left) <
+               static_cast<unsigned>(right);
+    };
+    for (const auto& existing : collected) {
+        if (existing.kind != pattern.kind ||
+            existing.sign != pattern.sign ||
+            existing.points.size() != pattern.points.size()) {
+            continue;
+        }
+        auto left = existing.points;
+        auto right = pattern.points;
+        std::sort(left.begin(), left.end(), less_member);
+        std::sort(right.begin(), right.end(), less_member);
+        if (left == right) {
+            return;
+        }
+    }
+    collected.push_back(std::move(pattern));
+}
+
+}  // namespace
+
+std::expected<AspectPatternWithLunarPointsSet, std::string>
+aspect_patterns_with_lunar_points(
+    const EphemerisProvider& provider, const Chart& chart,
+    NodeModel node_model, const AspectPatternOptions& options) {
+    const auto valid_orb = [](double orb) {
+        return std::isfinite(orb) && orb >= 0.0;
+    };
+    if (!valid_orb(options.sextile_orb_deg) ||
+        !valid_orb(options.square_orb_deg) ||
+        !valid_orb(options.trine_orb_deg) ||
+        !valid_orb(options.opposition_orb_deg) ||
+        !valid_orb(options.quincunx_orb_deg) ||
+        !valid_orb(options.sesquiquadrate_orb_deg) ||
+        (options.quintile_orb_deg &&
+         !valid_orb(*options.quintile_orb_deg))) {
+        return std::unexpected(
+            "aspect patterns with lunar points: orbs must be "
+            "finite and non-negative");
+    }
+    constexpr std::size_t kPointCount = kBodyCount + 6;
+    if (options.min_stellium_bodies < 3 ||
+        options.min_stellium_bodies > kPointCount) {
+        return std::unexpected(
+            "aspect patterns with lunar points: "
+            "min_stellium_bodies must be between 3 and 16");
+    }
+    std::array<double, kPointCount> longitudes{};
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        const double longitude =
+            chart.bodies[index].ecliptic.longitude_deg;
+        if (!std::isfinite(longitude)) {
+            return std::unexpected(
+                "aspect patterns with lunar points require "
+                "finite body longitudes");
+        }
+        const double normalized = normalize_degrees(longitude);
+        longitudes[index] = normalized >= 360.0 ? 0.0 : normalized;
+    }
+    const auto lunar = lunar_point_positions(
+        provider, chart.request.jd_tdb, chart.houses, node_model);
+    if (!lunar) {
+        return std::unexpected(
+            "aspect patterns with lunar points: " + lunar.error());
+    }
+    for (std::size_t index = 0; index < 6; ++index) {
+        const double longitude =
+            lunar->positions[index].longitude_deg;
+        if (!std::isfinite(longitude)) {
+            return std::unexpected(
+                "aspect patterns with lunar points require "
+                "finite lunar point longitudes");
+        }
+        const double normalized = normalize_degrees(longitude);
+        longitudes[kBodyCount + index] =
+            normalized >= 360.0 ? 0.0 : normalized;
+    }
+
+    AspectPatternWithLunarPointsSet result;
+    result.options = options;
+    result.node_model = node_model;
+    result.point_count = kPointCount;
+    std::vector<AspectPatternWithLunarPoints> collected;
+    AspectPatternOptions subset_options = options;
+    subset_options.min_stellium_bodies = 10;
+    // 16 点中除星群外的格局至多 5 个成员。以下 47 个 10 点子集构成
+    // 覆盖设计：全部 C(16,5)=4368 个 5 点子集都至少落在其中一个内，
+    // 因此每个非星群格局必被某个子集检出；随后映射成员并去重。
+    // 每个掩码的置位即 10 个成员下标；覆盖性由构建时校验。
+    static constexpr std::array<std::uint32_t, 47> kTenPointCover = {
+        0x3ffu,  0xfc0fu, 0x7df0u, 0x9e73u, 0xe79cu, 0xeba3u,
+        0xbaecu, 0x7357u, 0xd5cbu, 0xd93du, 0x4f6eu, 0xacd7u,
+        0x36bbu, 0xaf59u, 0xd6b6u, 0x5addu, 0xb56eu, 0x3fa5u,
+        0xe8fau, 0xe675u, 0x9f9au, 0xf369u, 0xdbc6u, 0x4cbfu,
+        0x39beu, 0x85fdu, 0x69edu, 0x7ecau, 0x6f17u, 0xb6d5u,
+        0xa33fu, 0x557bu, 0xb9d3u, 0xcf3cu, 0x74e7u, 0xf25bu,
+        0xcee9u, 0x1f7cu, 0xfab1u, 0xadaeu, 0x5f0fu, 0xd9f2u,
+        0xcacfu, 0x37e6u, 0xf4adu, 0x61dfu, 0xa63fu,
+    };
+    for (const std::uint32_t mask : kTenPointCover) {
+        std::array<std::size_t, kBodyCount> selected{};
+        std::size_t count = 0;
+        for (std::size_t index = 0; index < kPointCount; ++index) {
+            if ((mask & (std::uint32_t{1} << index)) != 0) {
+                selected[count++] = index;
+            }
+        }
+        Chart synthetic{
+            ChartRequest{0.0, 0.0, 0.0,
+                         GeoLocation{0.0, 0.0}},
+            EarthOrientation{}, Angles{}, HouseCusps{},
+            {}, {}};
+        for (std::size_t slot = 0; slot < kBodyCount; ++slot) {
+            synthetic.bodies[slot].body = kBodyOrder[slot];
+            synthetic.bodies[slot].ecliptic.longitude_deg =
+                longitudes[selected[slot]];
+        }
+        const auto found =
+            aspect_patterns(synthetic, subset_options);
+        if (!found) {
+            return std::unexpected(
+                "aspect patterns with lunar points: " +
+                found.error());
+        }
+        for (const auto& pattern : found->patterns) {
+            if (pattern.kind == AspectPatternKind::Stellium) {
+                continue;
+            }
+            append_lunar_member_pattern(
+                collected,
+                with_lunar_members(pattern, selected));
+        }
+    }
+    std::array<std::vector<std::size_t>, 12> sign_groups{};
+    for (std::size_t index = 0; index < kPointCount; ++index) {
+        const std::size_t sign =
+            static_cast<std::size_t>(longitudes[index] / 30.0);
+        if (sign < sign_groups.size()) {
+            sign_groups[sign].push_back(index);
+        }
+    }
+    for (std::size_t sign = 0; sign < sign_groups.size(); ++sign) {
+        auto& group = sign_groups[sign];
+        if (group.size() < options.min_stellium_bodies) {
+            continue;
+        }
+        std::sort(group.begin(), group.end());
+        AspectPatternWithLunarPoints pattern;
+        pattern.kind = AspectPatternKind::Stellium;
+        pattern.sign = static_cast<ZodiacSign>(sign);
+        for (const std::size_t index : group) {
+            pattern.points.push_back(
+                static_cast<AspectPatternMember>(index));
+        }
+        append_lunar_member_pattern(collected, std::move(pattern));
+    }
+    std::sort(
+        collected.begin(), collected.end(),
+        [](const AspectPatternWithLunarPoints& left,
+           const AspectPatternWithLunarPoints& right) {
+            if (left.kind != right.kind) {
+                return left.kind < right.kind;
+            }
+            if (left.sign != right.sign) {
+                return left.sign < right.sign;
+            }
+            return std::lexicographical_compare(
+                left.points.begin(), left.points.end(),
+                right.points.begin(), right.points.end(),
+                [](AspectPatternMember a, AspectPatternMember b) {
+                    return static_cast<unsigned>(a) <
+                           static_cast<unsigned>(b);
+                });
+        });
+    result.patterns = std::move(collected);
+    return result;
+}
+
 std::expected<AuxiliaryPointSet, std::string>
 auxiliary_points(const Chart& chart) {
     const double gast = chart.orientation.gast_deg;

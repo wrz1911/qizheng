@@ -1501,6 +1501,23 @@ ctest --test-dir build-app --output-on-failure
   `min_stellium_bodies=12`、错误路径（min 2/13、负/非有限容许度、
   非有限星体/上升/中天）；见
   [ADR-0293](docs/adr/0293-western-aspect-patterns-with-angles.md)；
+- 已实现西洋相位格局虚点参与：新增 `AspectPatternMember`（前 10 项 =
+  `kBodyOrder`，后 6 项 = `LunarPointKind` 顺序）、
+  `AspectPatternWithLunarPoints`（`kind`/`points`/`sign`）、
+  `AspectPatternWithLunarPointsSet`（`options`/`node_model`/`point_count`
+  固定 16/`patterns`）与 `aspect_patterns_with_lunar_points(provider,
+  chart, node_model, options)`；点位 = 十曜 + `lunar_point_positions`
+  的北/南交点、平/真莉莉丝、平/真近地点；几何与 `AspectPatternOptions`
+  沿用 `aspect_patterns`（`quintile_orb_deg` 默认空），
+  `min_stellium_bodies` 3..16、星群按 16 点分组；实现用 47 个 10 点子集
+  的覆盖设计（覆盖全部 C(16,5)=4368 个 5 点子集，非星群格局至多 5 成员）
+  复用 `aspect_patterns` 后映射成员并去重，星群单独计算；需要有限
+  `jd_tdb`/十二宫头、合法节点模型、十曜黄经与容许度合法；不读取
+  `Chart::aspects`/角点/中点/恒星，不修改 `Chart`、既有格局、界面或
+  LAP；桩测试核对十曜一致性、真/平交点大三角差异、12 成员星群与
+  min 13、北交参与大五分相、8008 子集暴力枚举对照及错误路径；真实
+  DE440s 核对真/平交点回显与十曜一致性；见
+  [ADR-0297](docs/adr/0297-western-aspect-patterns-with-lunar-points.md)；
 - 已实现太阳出没与行星时领域：新增 `qizheng/planetary_hours.hpp` 与
   `src/ephemeris/planetary_hours.cpp`（加入 `qizheng_ephemeris` 目标）；
   新增 `Weekday`、`SolarTimesOptions`、`SolarDayTimes`、`PlanetaryHour`、
@@ -2427,12 +2444,14 @@ ctest --test-dir build-app --output-on-failure
   尚未接入盘面或 LAP；不包含其他起算规则、其他受克定义与连锁、重复
   129 天周期变体、民用历月/太阳年换算、其他小年表或解释文本；
 - 西洋相位格局已有独立领域 API（ADR-0171、ADR-0182、ADR-0184、
-  ADR-0186、ADR-0288、ADR-0293）：十曜黄经上的大三角、T 三角、大十字、
-  Yod、风筝、神秘矩形、同星座星群、摇篮、大六合、六合链、小三角、楔形、
-  回旋镖 Yod、雷神之锤与大五分相（可选，`quintile_orb_deg` 默认空不检测），
-  以及含上升/中天的 12 点角点参与（`aspect_patterns_with_angles`）；
-  各相位容许度独立（补八分相默认 2°）；尚未接入 `Chart`、相位表、盘面
-  或 LAP；不包含 Group、其他次相位/谐波格局、虚点/中点参与或解释文本；
+  ADR-0186、ADR-0288、ADR-0293、ADR-0297）：十曜黄经上的大三角、T 三角、
+  大十字、Yod、风筝、神秘矩形、同星座星群、摇篮、大六合、六合链、小三角、
+  楔形、回旋镖 Yod、雷神之锤与大五分相（可选，`quintile_orb_deg` 默认空
+  不检测），含上升/中天的 12 点角点参与（`aspect_patterns_with_angles`）
+  与含六个月球虚点的 16 点虚点参与
+  （`aspect_patterns_with_lunar_points`）；各相位容许度独立（补八分相
+  默认 2°）；尚未接入 `Chart`、相位表、盘面或 LAP；不包含 Group、其他
+  次相位/谐波格局、中点/宫头/恒星参与或解释文本；
 - 太阳出没与行星时已有独立领域 API（ADR-0172，位于
   `qizheng_ephemeris`）：太阳日出/日落/下一次日出/上中天与 24 行星时
   （含日主与当前时）；尚未接入盘面或 LAP；月升落与其他星体升落/中天
@@ -2674,6 +2693,17 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋相位格局虚点参与（2026-12-27，已实现）**：
+  缺口第 19 域仍记“虚点/中点参与未实现”。本轮先做月球虚点：十曜 +
+  北/南交点、平/真莉莉丝、平/真近地点共 16 点，
+  `aspect_patterns_with_lunar_points(provider, chart, node_model,
+  options)`；非星群格局至多 5 成员，用 47 个 10 点子集覆盖全部 5 点子集
+  （C(16,5)=4368）复用既有 `aspect_patterns`，性能约 10 ms/次；星群独立
+  计算；结果按类型/星座/`points` 排序去重。验证：桩盘十曜一致性、真/平
+  交点大三角差异、12 成员星群、北交大五分相、8008 子集暴力枚举对照、
+  错误路径；真实 DE440s 真/平交点回显与十曜一致性；三套构建零告警、
+  CTest 18/18、19/19、19/19、LAP 通过、文档链接无缺失。见
+  [ADR-0297](docs/adr/0297-western-aspect-patterns-with-lunar-points.md)。
 - **西洋希腊十年宗派光体受克自动改用另一光体（2026-12-27，已实现）**：
   缺口第 15 域记“自动判断宗派光体受克”未实现；公开整理（Astrobot.chat
   Decennials 条目“Disputed cases”：部分传统在宗派光体受克时改用另一

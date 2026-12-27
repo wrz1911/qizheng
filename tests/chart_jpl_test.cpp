@@ -12116,6 +12116,173 @@ int main() {
                     }
                 }
                 {
+                    const auto lunar_patterns =
+                        qizheng::western::
+                            aspect_patterns_with_lunar_points(
+                                *ephemeris, *natal,
+                                qizheng::western::NodeModel::
+                                    TrueNode);
+                    const auto plain_patterns =
+                        qizheng::western::aspect_patterns(
+                            *natal);
+                    if (!lunar_patterns || !plain_patterns) {
+                        std::fprintf(
+                            stderr,
+                            "western lunar aspect patterns: %s\n",
+                            !plain_patterns
+                                ? plain_patterns.error().c_str()
+                                : lunar_patterns.error().c_str());
+                        ++failures;
+                    } else {
+                        if (lunar_patterns->point_count != 16 ||
+                            lunar_patterns->node_model !=
+                                qizheng::western::NodeModel::
+                                    TrueNode) {
+                            std::puts(
+                                "western lunar aspect patterns "
+                                "header mismatch");
+                            ++failures;
+                        }
+                        const auto member_of =
+                            [](qizheng::Body body,
+                               bool& valid) {
+                                for (std::size_t index = 0;
+                                     index <
+                                     qizheng::western::
+                                         kBodyCount;
+                                     ++index) {
+                                    if (qizheng::western::
+                                            kBodyOrder[index] ==
+                                        body) {
+                                        valid = true;
+                                        return static_cast<
+                                            qizheng::western::
+                                                AspectPatternMember>(
+                                            index);
+                                    }
+                                }
+                                valid = false;
+                                return qizheng::western::
+                                    AspectPatternMember::Sun;
+                            };
+                        const auto member_less =
+                            [](qizheng::western::
+                                   AspectPatternMember left,
+                               qizheng::western::
+                                   AspectPatternMember right) {
+                                return static_cast<unsigned>(
+                                           left) <
+                                       static_cast<unsigned>(
+                                           right);
+                            };
+                        const auto has_members =
+                            [&](qizheng::western::
+                                    AspectPatternKind kind,
+                                std::vector<qizheng::western::
+                                                AspectPatternMember>
+                                    members) {
+                                std::sort(members.begin(),
+                                          members.end(),
+                                          member_less);
+                                for (const auto& pattern :
+                                     lunar_patterns->patterns) {
+                                    if (pattern.kind != kind ||
+                                        pattern.points.size() !=
+                                            members.size()) {
+                                        continue;
+                                    }
+                                    auto points = pattern.points;
+                                    std::sort(points.begin(),
+                                              points.end(),
+                                              member_less);
+                                    if (points == members) {
+                                        return true;
+                                    }
+                                }
+                                return false;
+                            };
+                        std::size_t plain_non_stellium = 0;
+                        bool consistent = true;
+                        for (const auto& pattern :
+                             plain_patterns->patterns) {
+                            if (pattern.kind ==
+                                qizheng::western::
+                                    AspectPatternKind::Stellium) {
+                                continue;
+                            }
+                            ++plain_non_stellium;
+                            std::vector<qizheng::western::
+                                            AspectPatternMember>
+                                members;
+                            bool valid = true;
+                            for (const qizheng::Body body :
+                                 pattern.bodies) {
+                                bool body_valid = false;
+                                const auto member =
+                                    member_of(body, body_valid);
+                                if (!body_valid) {
+                                    valid = false;
+                                }
+                                members.push_back(member);
+                            }
+                            if (!valid ||
+                                !has_members(pattern.kind,
+                                             members)) {
+                                consistent = false;
+                            }
+                        }
+                        std::size_t lunar_body_only = 0;
+                        for (const auto& pattern :
+                             lunar_patterns->patterns) {
+                            if (pattern.kind ==
+                                qizheng::western::
+                                    AspectPatternKind::Stellium) {
+                                continue;
+                            }
+                            bool all_bodies = true;
+                            for (const auto member :
+                                 pattern.points) {
+                                if (static_cast<unsigned>(
+                                        member) >=
+                                    qizheng::western::
+                                        kBodyCount) {
+                                    all_bodies = false;
+                                }
+                            }
+                            if (all_bodies) {
+                                ++lunar_body_only;
+                            }
+                        }
+                        if (!consistent ||
+                            lunar_body_only !=
+                                plain_non_stellium) {
+                            std::puts(
+                                "western lunar aspect patterns "
+                                "ten-body set mismatch");
+                            ++failures;
+                        }
+                        const auto mean_patterns =
+                            qizheng::western::
+                                aspect_patterns_with_lunar_points(
+                                    *ephemeris, *natal,
+                                    qizheng::western::NodeModel::
+                                        MeanNode);
+                        if (!mean_patterns ||
+                            mean_patterns->node_model !=
+                                qizheng::western::NodeModel::
+                                    MeanNode ||
+                            mean_patterns->point_count != 16) {
+                            std::printf(
+                                "western lunar aspect patterns "
+                                "mean node: %s\n",
+                                mean_patterns
+                                    ? "header mismatch"
+                                    : mean_patterns.error().c_str());
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     const auto patterns =
                         qizheng::western::aspect_patterns(
                             *natal);

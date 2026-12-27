@@ -99,7 +99,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 真莉莉丝与平/真近地点领域 API（未接入盘面）、
 > 主限（十曜至四角点，in-mundo 与 in-zodiaco）领域 API（未接入盘面）、
 > 主限行星至行星（Placidus 比例半日弧）领域 API（未接入盘面）、
-> 相位格局（含摇篮、大六合、六合链等变体，及可选大五分相、含上升/中天的 12 点角点参与）领域 API（未接入盘面）、
+> 相位格局（含摇篮、大六合、六合链等变体，及可选大五分相、含上升/中天的 12 点角点参与、含虚点的 16 点参与）领域 API（未接入盘面）、
 > 太阳出没与行星时领域 API（位于星历目标，未接入盘面）、
 > 月相时刻领域 API（未接入盘面）、
 > 星体升落与中天领域 API（位于星历目标，未接入盘面）、
@@ -265,6 +265,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋相位格局六合链（Sextile Chain）：`AspectPatternKind` 末尾追加 `SextileChain`；检测四曜端→中→中→端三条连续六合且两端对冲，不要求两条对角线拱相；完整 60° 排列时与摇篮同时报告；沿用既有六合/冲容许度选项，不新增字段；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0184](docs/adr/0184-western-aspect-sextile-chain.md)；
 - [x] 西洋相位格局补遗（小三角、楔形、回旋镖 Yod、雷神之锤）：`AspectPatternKind` 末尾追加 `MinorGrandTrine`、`Wedge`、`BoomerangYod`、`ThorHammer`；`AspectPatternOptions` 末尾追加 `sesquiquadrate_orb_deg`（默认 2°）；检测四类格局并追加名称；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0186](docs/adr/0186-western-aspect-pattern-supplement.md)；
 - [x] 西洋相位格局大五分相（Grand Quintile）：`AspectPatternKind` 末尾追加 `GrandQuintile`；`AspectPatternOptions` 追加可选 `quintile_orb_deg`（默认空不检测，有值须非负有限）；五曜黄经排序后相邻差（含首尾回绕 360°）都在 72° ± orb 内即闭合五条五分相，成员按 Body 枚举序；名称表加“大五分相”（15 项）；默认结果与既有 14 类一致；不修改 `Chart`、既有格局默认输出、界面或 LAP；非星历桩测试；见 [ADR-0288](docs/adr/0288-western-grand-quintile-pattern.md)；
+- [x] 西洋相位格局虚点参与：新增 `AspectPatternMember`（十曜 + 六虚点）、`AspectPatternWithLunarPoints`、`AspectPatternWithLunarPointsSet` 与 `aspect_patterns_with_lunar_points(provider, chart, node_model, options)`；十曜 + 北/南交点、平/真莉莉丝、平/真近地点共 16 点，几何与 `AspectPatternOptions` 沿用 `aspect_patterns`，`min_stellium_bodies` 3..16、星群按 16 点分组；用 47 个 10 点子集覆盖设计复用 `aspect_patterns` 后映射成员并去重，星群单独计算；需要有限宫头与节点模型（虚点经 `lunar_point_positions`），不读取 `Chart::aspects`/角点/中点/恒星，不修改 `Chart`/既有格局/界面/LAP；桩盘含 8008 子集暴力枚举对照与真实 DE440s 测试；见 [ADR-0297](docs/adr/0297-western-aspect-patterns-with-lunar-points.md)；
 - [x] 西洋相位格局角点参与：新增 `AspectPatternWithAngles`、`AspectPatternWithAnglesSet` 与 `aspect_patterns_with_angles(chart, options)`；十曜 + 上升/中天共 12 个 `ChartPoint`，几何与 `AspectPatternOptions` 沿用 `aspect_patterns`（`min_stellium_bodies` 允许 3..12，星群按全部 12 点分组），成员角点排在十曜之后、结果去重并排序；纯十曜结果与 `aspect_patterns` 一致；不读取虚点/中点/宫头/恒星，不修改 `Chart`、既有格局、界面或 LAP；桩测试 `western_test`；见 [ADR-0293](docs/adr/0293-western-aspect-patterns-with-angles.md)；
 - [x] 太阳出没与行星时领域：在 `qizheng/planetary_hours.hpp`（`qizheng_ephemeris` 目标）新增 `Weekday`、`SolarTimesOptions`、`SolarDayTimes`、`PlanetaryHour`、`PlanetaryHoursSet`、`weekday_name`、`solar_day_times` 与 `planetary_hours`；实现太阳日出/日落/下一次日出/上中天与 24 个不等长行星时（含日主与当前时）；默认太阳高度阈值 -0.8333° 可覆盖；需链接 `Qizheng::Ephemeris` 或 `Qizheng::Full`；不改 `Chart`、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0172](docs/adr/0172-western-planetary-hours.md)；
 - [x] 月相时刻领域：新增 `LunarPhaseKind`、`LunarPhaseEvent`、`lunar_phase_times` 与 `lunar_phase_name`；由日月视黄经差搜索新月 0°、上弦 90°、满月 180°、下弦 270°，按 0.25 天采样并二分细化，范围包含两端且窗口不超过 400 天；位于 `qizheng_core`，不依赖 UT1/TT；不改 `Chart`、相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0173](docs/adr/0173-western-lunar-phase-times.md)；
@@ -631,6 +632,11 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - `qizheng::western::aspect_patterns_with_angles(chart, options)`：把上升
   与中天加入十曜（12 点）做角点参与的相位格局，返回 `ChartPoint` 标识
   的 `AspectPatternWithAnglesSet`；不写入 `Chart`，见
+  [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::aspect_patterns_with_lunar_points(provider, chart,
+  node_model, options)`：把六个月球虚点加入十曜（16 点）做虚点参与的
+  相位格局，返回 `AspectPatternMember` 标识的
+  `AspectPatternWithLunarPointsSet`；不写入 `Chart`，见
   [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng/planetary_hours.hpp`（`qizheng_ephemeris` 目标）：
   `qizheng::western::solar_day_times(provider, target_jd_tdb, location, options)`
@@ -1238,6 +1244,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0259](docs/adr/0259-western-decennials-explicit-start-ruler.md)：西洋希腊十年显式起算主星
 - [ADR-0262](docs/adr/0262-western-decennials-start-rules.md)：西洋希腊十年起算规则自动推导
 - [ADR-0296](docs/adr/0296-western-decennials-sect-light-affliction.md)：西洋希腊十年宗派光体受克自动改用另一光体
+- [ADR-0297](docs/adr/0297-western-aspect-patterns-with-lunar-points.md)：西洋相位格局的月球虚点参与
 - [ADR-0171](docs/adr/0171-western-aspect-patterns.md)：西洋相位格局基础
 - [ADR-0172](docs/adr/0172-western-planetary-hours.md)：太阳出没与行星时
 - [ADR-0173](docs/adr/0173-western-lunar-phase-times.md)：西洋月相时刻

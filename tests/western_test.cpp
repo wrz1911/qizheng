@@ -19482,6 +19482,547 @@ int main() {
             provider, kStubBaseJd, uncovered_lunar_houses,
             qizheng::western::NodeModel::TrueNode));
 
+
+    {
+        using qizheng::Body;
+        using qizheng::western::AspectPatternKind;
+        using qizheng::western::AspectPatternMember;
+        using qizheng::western::AspectPatternOptions;
+        using qizheng::western::NodeModel;
+
+        StubProvider pattern_provider;
+        pattern_provider.lunar_longitudes = {240.0, 180.0, 236.66};
+        const auto make_chart =
+            [&](const std::array<double, 10>& longitudes) {
+                qizheng::western::Chart chart{
+                    qizheng::western::ChartRequest{
+                        kStubBaseJd, kStubBaseJd, kStubBaseJd,
+                        qizheng::GeoLocation{0.0, 0.0}},
+                    qizheng::EarthOrientation{
+                        0.0, 0.0, 23.4392911},
+                    qizheng::western::Angles{},
+                    beijing_houses, {}, {}};
+                for (std::size_t index = 0;
+                     index < longitudes.size(); ++index) {
+                    chart.bodies[index].body =
+                        qizheng::western::kBodyOrder[index];
+                    chart.bodies[index]
+                        .ecliptic.longitude_deg =
+                        longitudes[index];
+                    chart.bodies[index]
+                        .ecliptic.latitude_deg = 0.0;
+                }
+                return chart;
+            };
+        const auto member_less =
+            [](AspectPatternMember left,
+               AspectPatternMember right) {
+                return static_cast<unsigned>(left) <
+                       static_cast<unsigned>(right);
+            };
+        const auto has_pattern =
+            [&](const auto& set, AspectPatternKind kind,
+                std::vector<AspectPatternMember> members) {
+                std::sort(members.begin(), members.end(),
+                          member_less);
+                for (const auto& pattern : set.patterns) {
+                    if (pattern.kind != kind ||
+                        pattern.points.size() !=
+                            members.size()) {
+                        continue;
+                    }
+                    auto points = pattern.points;
+                    std::sort(points.begin(), points.end(),
+                              member_less);
+                    if (points == members) {
+                        return true;
+                    }
+                }
+                return false;
+            };
+        const auto member_of = [](Body body) {
+            for (std::size_t index = 0;
+                 index < qizheng::western::kBodyCount;
+                 ++index) {
+                if (qizheng::western::kBodyOrder[index] ==
+                    body) {
+                    return static_cast<
+                        AspectPatternMember>(index);
+                }
+            }
+            return AspectPatternMember::Sun;
+        };
+
+        // 十曜单独可成的格局与 aspect_patterns 一致。
+        const auto plain_chart =
+            make_chart(kStubLongitudes);
+        const auto plain =
+            qizheng::western::aspect_patterns(
+                plain_chart);
+        const auto with_lunar =
+            qizheng::western::
+                aspect_patterns_with_lunar_points(
+                    pattern_provider, plain_chart,
+                    NodeModel::TrueNode);
+        if (!plain || !with_lunar) {
+            std::fprintf(
+                stderr,
+                "lunar patterns setup: %s\n",
+                !plain ? plain.error().c_str()
+                       : with_lunar.error().c_str());
+            ++failures;
+        } else {
+            if (with_lunar->point_count != 16 ||
+                with_lunar->node_model !=
+                    NodeModel::TrueNode ||
+                with_lunar->patterns.empty()) {
+                std::puts(
+                    "lunar patterns header mismatch");
+                ++failures;
+            }
+            std::size_t plain_non_stellium = 0;
+            bool consistent = true;
+            for (const auto& pattern :
+                 plain->patterns) {
+                if (pattern.kind ==
+                    AspectPatternKind::Stellium) {
+                    continue;
+                }
+                ++plain_non_stellium;
+                std::vector<AspectPatternMember> members;
+                for (const Body body :
+                     pattern.bodies) {
+                    members.push_back(member_of(body));
+                }
+                if (!has_pattern(*with_lunar,
+                                 pattern.kind, members)) {
+                    consistent = false;
+                }
+            }
+            std::size_t lunar_body_only = 0;
+            for (const auto& pattern :
+                 with_lunar->patterns) {
+                if (pattern.kind ==
+                    AspectPatternKind::Stellium) {
+                    continue;
+                }
+                bool all_bodies = true;
+                for (const AspectPatternMember member :
+                     pattern.points) {
+                    if (static_cast<unsigned>(member) >=
+                        qizheng::western::kBodyCount) {
+                        all_bodies = false;
+                    }
+                }
+                if (all_bodies) {
+                    ++lunar_body_only;
+                }
+            }
+            if (!consistent ||
+                lunar_body_only !=
+                    plain_non_stellium) {
+                std::puts(
+                    "lunar patterns ten-body set mismatch");
+                ++failures;
+            }
+            const auto& patterns =
+                with_lunar->patterns;
+            for (std::size_t index = 1;
+                 index < patterns.size(); ++index) {
+                const auto& previous =
+                    patterns[index - 1];
+                const auto& current = patterns[index];
+                if (current.kind < previous.kind ||
+                    (current.kind == previous.kind &&
+                     current.points < previous.points)) {
+                    std::puts(
+                        "lunar patterns ordering mismatch");
+                    ++failures;
+                    break;
+                }
+            }
+        }
+
+        // 十曜 0/120 + 北交 240（真交点）成拱；平交点 180 则不成。
+        const std::array<double, 10> trine_lons = {
+            0.0, 120.0, 5.0, 15.0, 25.0,
+            35.0, 45.0, 55.0, 65.0, 75.0,
+        };
+        const auto trine_chart =
+            make_chart(trine_lons);
+        const auto with_true_node =
+            qizheng::western::
+                aspect_patterns_with_lunar_points(
+                    pattern_provider, trine_chart,
+                    NodeModel::TrueNode);
+        if (!with_true_node ||
+            !has_pattern(*with_true_node,
+                         AspectPatternKind::GrandTrine,
+                         {AspectPatternMember::Sun,
+                          AspectPatternMember::Moon,
+                          AspectPatternMember::NorthNode})) {
+            std::fprintf(
+                stderr,
+                "lunar patterns true node trine: %s\n",
+                with_true_node
+                    ? "missing"
+                    : with_true_node.error().c_str());
+            ++failures;
+        }
+        const auto with_mean_node =
+            qizheng::western::
+                aspect_patterns_with_lunar_points(
+                    pattern_provider, trine_chart,
+                    NodeModel::MeanNode);
+        if (!with_mean_node) {
+            std::fprintf(
+                stderr,
+                "lunar patterns mean node: %s\n",
+                with_mean_node.error().c_str());
+            ++failures;
+        } else {
+            if (has_pattern(*with_mean_node,
+                            AspectPatternKind::GrandTrine,
+                            {AspectPatternMember::Sun,
+                             AspectPatternMember::Moon,
+                             AspectPatternMember::NorthNode})) {
+                std::puts(
+                    "lunar patterns mean node should not "
+                    "use true node longitude");
+                ++failures;
+            }
+            if (with_mean_node->node_model !=
+                NodeModel::MeanNode) {
+                std::puts(
+                    "lunar patterns node_model echo "
+                    "mismatch");
+                ++failures;
+            }
+        }
+
+        // 星群按 16 点分组：十曜 10 点 + 北交 + 平莉莉丝同落白羊。
+        StubProvider stellium_provider;
+        stellium_provider.lunar_longitudes = {
+            2.0, 2.0, 5.0};
+        stellium_provider.lunar_true_apogee = 250.0;
+        const std::array<double, 10> stellium_lons = {
+            0.0, 3.0, 6.0, 9.0, 12.0,
+            15.0, 18.0, 21.0, 24.0, 27.0,
+        };
+        const auto stellium_chart =
+            make_chart(stellium_lons);
+        const auto stellium =
+            qizheng::western::
+                aspect_patterns_with_lunar_points(
+                    stellium_provider, stellium_chart,
+                    NodeModel::TrueNode);
+        if (!stellium) {
+            std::fprintf(stderr,
+                         "lunar patterns stellium: %s\n",
+                         stellium.error().c_str());
+            ++failures;
+        } else {
+            if (!has_pattern(
+                    *stellium,
+                    AspectPatternKind::Stellium,
+                    {AspectPatternMember::Sun,
+                     AspectPatternMember::Moon,
+                     AspectPatternMember::Mercury,
+                     AspectPatternMember::Venus,
+                     AspectPatternMember::Mars,
+                     AspectPatternMember::Jupiter,
+                     AspectPatternMember::Saturn,
+                     AspectPatternMember::Uranus,
+                     AspectPatternMember::Neptune,
+                     AspectPatternMember::Pluto,
+                     AspectPatternMember::NorthNode,
+                     AspectPatternMember::MeanLilith})) {
+                std::puts(
+                    "lunar patterns Aries stellium missing");
+                ++failures;
+            }
+        }
+        AspectPatternOptions require_thirteen;
+        require_thirteen.min_stellium_bodies = 13;
+        const auto no_stellium =
+            qizheng::western::
+                aspect_patterns_with_lunar_points(
+                    stellium_provider, stellium_chart,
+                    NodeModel::TrueNode,
+                    require_thirteen);
+        if (!no_stellium) {
+            std::fprintf(
+                stderr,
+                "lunar patterns min 13: %s\n",
+                no_stellium.error().c_str());
+            ++failures;
+        } else if (has_pattern(
+                       *no_stellium,
+                       AspectPatternKind::Stellium,
+                       {AspectPatternMember::Sun,
+                        AspectPatternMember::Moon,
+                        AspectPatternMember::Mercury,
+                        AspectPatternMember::Venus,
+                        AspectPatternMember::Mars,
+                        AspectPatternMember::Jupiter,
+                        AspectPatternMember::Saturn,
+                        AspectPatternMember::Uranus,
+                        AspectPatternMember::Neptune,
+                        AspectPatternMember::Pluto,
+                        AspectPatternMember::NorthNode,
+                        AspectPatternMember::MeanLilith})) {
+            std::puts(
+                "lunar patterns min 13 should exclude "
+                "12-point stellium");
+            ++failures;
+        }
+
+        // 含虚点的五成员格局（大五分相）：太阳 0、月亮 72、水星 144、
+        // 金星 216、北交点 288；并用全部 8008 个 10 点子集暴力枚举对照
+        // （验证 47 块覆盖设计不遗漏非星群格局）。
+        pattern_provider.lunar_longitudes = {288.0, 288.0, 236.66};
+        const std::array<double, 10> quintile_lons = {
+            0.0, 72.0, 144.0, 216.0, 10.0,
+            20.0, 30.0, 40.0, 50.0, 60.0,
+        };
+        AspectPatternOptions quintile_options;
+        quintile_options.quintile_orb_deg = 1.0;
+        const auto quintile_chart = make_chart(quintile_lons);
+        const auto quintile =
+            qizheng::western::
+                aspect_patterns_with_lunar_points(
+                    pattern_provider, quintile_chart,
+                    NodeModel::TrueNode, quintile_options);
+        if (!quintile) {
+            std::fprintf(stderr,
+                         "lunar patterns quintile: %s\n",
+                         quintile.error().c_str());
+            ++failures;
+        } else {
+            if (!has_pattern(
+                    *quintile,
+                    AspectPatternKind::GrandQuintile,
+                    {AspectPatternMember::Sun,
+                     AspectPatternMember::Moon,
+                     AspectPatternMember::Mercury,
+                     AspectPatternMember::Venus,
+                     AspectPatternMember::NorthNode})) {
+                std::puts(
+                    "lunar patterns quintile missing "
+                    "NorthNode");
+                ++failures;
+            }
+            const auto lunar_now =
+                qizheng::western::lunar_point_positions(
+                    pattern_provider, kStubBaseJd,
+                    beijing_houses, NodeModel::TrueNode);
+            if (!lunar_now) {
+                std::fprintf(
+                    stderr,
+                    "lunar patterns brute lunar: %s\n",
+                    lunar_now.error().c_str());
+                ++failures;
+            } else {
+                std::array<double, 16> all_lons{};
+                for (std::size_t index = 0;
+                     index < 10; ++index) {
+                    all_lons[index] =
+                        quintile_chart.bodies[index]
+                            .ecliptic.longitude_deg;
+                }
+                for (std::size_t index = 0;
+                     index < 6; ++index) {
+                    all_lons[10 + index] =
+                        lunar_now->positions[index]
+                            .longitude_deg;
+                }
+                using Key = std::pair<
+                    unsigned, std::vector<unsigned>>;
+                std::vector<Key> brute;
+                AspectPatternOptions brute_options =
+                    quintile_options;
+                brute_options.min_stellium_bodies = 10;
+                for (std::uint32_t mask = 0;
+                     mask < (std::uint32_t{1} << 16);
+                     ++mask) {
+                    if (__builtin_popcount(mask) != 10) {
+                        continue;
+                    }
+                    std::array<std::size_t, 10> selected{};
+                    std::size_t count = 0;
+                    for (std::size_t index = 0;
+                         index < 16; ++index) {
+                        if ((mask &
+                             (std::uint32_t{1} << index)) !=
+                            0) {
+                            selected[count++] = index;
+                        }
+                    }
+                    qizheng::western::Chart synthetic{
+                        qizheng::western::ChartRequest{
+                            0.0, 0.0, 0.0,
+                            qizheng::GeoLocation{0.0, 0.0}},
+                        qizheng::EarthOrientation{},
+                        qizheng::western::Angles{},
+                        qizheng::western::HouseCusps{},
+                        {}, {}};
+                    for (std::size_t slot = 0;
+                         slot < 10; ++slot) {
+                        synthetic.bodies[slot].body =
+                            qizheng::western::
+                                kBodyOrder[slot];
+                        synthetic.bodies[slot]
+                            .ecliptic.longitude_deg =
+                            all_lons[selected[slot]];
+                    }
+                    const auto found =
+                        qizheng::western::aspect_patterns(
+                            synthetic, brute_options);
+                    if (!found) {
+                        std::fprintf(
+                            stderr,
+                            "lunar patterns brute: %s\n",
+                            found.error().c_str());
+                        ++failures;
+                        break;
+                    }
+                    for (const auto& pattern :
+                         found->patterns) {
+                        if (pattern.kind ==
+                            AspectPatternKind::Stellium) {
+                            continue;
+                        }
+                        std::vector<unsigned> members;
+                        for (const Body body :
+                             pattern.bodies) {
+                            std::size_t slot = 0;
+                            while (slot < 10 &&
+                                   qizheng::western::
+                                           kBodyOrder[slot] !=
+                                       body) {
+                                ++slot;
+                            }
+                            if (slot < 10) {
+                                members.push_back(
+                                    static_cast<unsigned>(
+                                        selected[slot]));
+                            }
+                        }
+                        std::sort(members.begin(),
+                                  members.end());
+                        brute.emplace_back(
+                            static_cast<unsigned>(
+                                pattern.kind),
+                            members);
+                    }
+                }
+                std::sort(brute.begin(), brute.end());
+                brute.erase(
+                    std::unique(brute.begin(), brute.end()),
+                    brute.end());
+                std::vector<Key> actual;
+                for (const auto& pattern :
+                     quintile->patterns) {
+                    if (pattern.kind ==
+                        AspectPatternKind::Stellium) {
+                        continue;
+                    }
+                    std::vector<unsigned> members;
+                    for (const AspectPatternMember member :
+                         pattern.points) {
+                        members.push_back(
+                            static_cast<unsigned>(member));
+                    }
+                    std::sort(members.begin(),
+                              members.end());
+                    actual.emplace_back(
+                        static_cast<unsigned>(
+                            pattern.kind),
+                        members);
+                }
+                std::sort(actual.begin(), actual.end());
+                actual.erase(
+                    std::unique(actual.begin(), actual.end()),
+                    actual.end());
+                if (actual != brute) {
+                    std::fprintf(
+                        stderr,
+                        "lunar patterns cover mismatch "
+                        "(%zu vs %zu)\n",
+                        actual.size(), brute.size());
+                    ++failures;
+                }
+            }
+        }
+
+        // 错误路径与选项校验。
+        const auto expect_lunar_error =
+            [&](const char* label, const auto& result) {
+                if (result) {
+                    std::fprintf(
+                        stderr,
+                        "lunar patterns %s: expected error\n",
+                        label);
+                    ++failures;
+                }
+            };
+        AspectPatternOptions bad_orb;
+        bad_orb.square_orb_deg = -1.0;
+        expect_lunar_error(
+            "negative orb",
+            qizheng::western::
+                aspect_patterns_with_lunar_points(
+                    pattern_provider, plain_chart,
+                    NodeModel::TrueNode, bad_orb));
+        AspectPatternOptions bad_min;
+        bad_min.min_stellium_bodies = 2;
+        expect_lunar_error(
+            "min 2",
+            qizheng::western::
+                aspect_patterns_with_lunar_points(
+                    pattern_provider, plain_chart,
+                    NodeModel::TrueNode, bad_min));
+        bad_min.min_stellium_bodies = 17;
+        expect_lunar_error(
+            "min 17",
+            qizheng::western::
+                aspect_patterns_with_lunar_points(
+                    pattern_provider, plain_chart,
+                    NodeModel::TrueNode, bad_min));
+        expect_lunar_error(
+            "invalid node model",
+            qizheng::western::
+                aspect_patterns_with_lunar_points(
+                    pattern_provider, plain_chart,
+                    static_cast<NodeModel>(9)));
+        auto nan_body_chart = plain_chart;
+        nan_body_chart.bodies[3]
+            .ecliptic.longitude_deg = std::nan("");
+        expect_lunar_error(
+            "non-finite body longitude",
+            qizheng::western::
+                aspect_patterns_with_lunar_points(
+                    pattern_provider, nan_body_chart,
+                    NodeModel::TrueNode));
+        StubProvider failing_pattern_provider;
+        failing_pattern_provider.fail_lunar_points = true;
+        expect_lunar_error(
+            "provider failure",
+            qizheng::western::
+                aspect_patterns_with_lunar_points(
+                    failing_pattern_provider, plain_chart,
+                    NodeModel::TrueNode));
+        auto bad_house_chart = plain_chart;
+        bad_house_chart.houses.cusp_longitudes_deg[0] =
+            std::nan("");
+        expect_lunar_error(
+            "non-finite house cusp",
+            qizheng::western::
+                aspect_patterns_with_lunar_points(
+                    pattern_provider, bad_house_chart,
+                    NodeModel::TrueNode));
+    }
+
     qizheng::western::ChartOptions whole_sign_options;
     whole_sign_options.house_system =
         qizheng::western::HouseSystem::WholeSign;

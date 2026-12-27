@@ -1375,6 +1375,69 @@ lunar_point_positions(const EphemerisProvider& provider, double jd_tdb,
 /// 未知枚举值为空。
 [[nodiscard]] std::string_view lunar_point_name(LunarPointKind kind) noexcept;
 
+/// 含虚点的相位格局成员：十曜（按 `kBodyOrder`）与六个月球虚点（按
+/// `LunarPointKind` 顺序：北交点、南交点、平莉莉丝、真莉莉丝、平近地点、
+/// 真近地点）。
+enum class AspectPatternMember : std::uint8_t {
+    Sun,
+    Moon,
+    Mercury,
+    Venus,
+    Mars,
+    Jupiter,
+    Saturn,
+    Uranus,
+    Neptune,
+    Pluto,
+    NorthNode,
+    SouthNode,
+    MeanLilith,
+    TrueLilith,
+    MeanPerigee,
+    TruePerigee,
+};
+
+/// 含虚点的相位格局；`points` 使用 `AspectPatternMember`。
+struct AspectPatternWithLunarPoints {
+    AspectPatternKind kind = AspectPatternKind::GrandTrine;
+    std::vector<AspectPatternMember> points;
+    std::optional<ZodiacSign> sign;
+};
+
+/// 含虚点的相位格局结果；`point_count` 固定为 16。
+struct AspectPatternWithLunarPointsSet {
+    AspectPatternOptions options{};
+    NodeModel node_model = NodeModel::TrueNode;
+    std::size_t point_count = 0;
+    std::vector<AspectPatternWithLunarPoints> patterns;
+};
+
+/// 由本命盘十曜与六个月球虚点检测西方相位格局（虚点参与）。
+///
+/// 点位 = 十曜（`chart.bodies[0..9]`，`kBodyOrder`）+ 六个虚点（由
+/// `lunar_point_positions(provider, chart.request.jd_tdb, chart.houses,
+/// node_model)` 求得，顺序同 `LunarPointKind`），共 16 个
+/// `AspectPatternMember`。几何与 `AspectPatternOptions` 沿用
+/// `aspect_patterns`（各相位容许度独立；`quintile_orb_deg` 默认空不检测
+/// 大五分相）；`min_stellium_bodies` 对本入口允许 3..16（默认 3），星群在
+/// 全部 16 点上按归一化黄经每 30° 分组。结果每个成员组合只报告一次，按
+/// 类型枚举序、星群按星座、其余按 `points` 升序排列；仍报告所有可行子
+/// 格局。十曜单独可成的格局与 `aspect_patterns` 一致（成员映射为对应
+/// `AspectPatternMember`）。
+///
+/// 需要十曜黄经有限、`min_stellium_bodies` 在 3..16、全部容许度有限且
+/// 非负；虚点位置经由 `lunar_point_positions` 求得，因此需要
+/// `chart.request.jd_tdb` 有限、`chart.houses` 十二宫头有限、`node_model`
+/// 合法且 provider 在 `jd_tdb` 与 `jd_tdb ± 0.5` 天返回有限六点黄经。
+/// 不读取 `Chart::aspects`、角点、中点、宫头或恒星参与；不调用星历
+/// 内部状态、不修改 `Chart`；错误带
+/// `aspect patterns with lunar points` 上下文。
+[[nodiscard]] std::expected<AspectPatternWithLunarPointsSet, std::string>
+aspect_patterns_with_lunar_points(
+    const EphemerisProvider& provider, const Chart& chart,
+    NodeModel node_model,
+    const AspectPatternOptions& options = {});
+
 /// 西洋辅助点：宿命点、反宿命点、东升点与西降点。
 ///
 /// `Vertex`/`AntiVertex` 是主垂圈与黄道在西/东两侧的交点；`EastPoint` 是

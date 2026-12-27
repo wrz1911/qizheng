@@ -909,6 +909,31 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   也不包含 Group、其他次相位/谐波格局或解释文本；见
   [ADR-0293](adr/0293-western-aspect-patterns-with-angles.md)。
 
+`western::aspect_patterns_with_lunar_points(provider, chart, node_model,
+options)` 把六个月球虚点加入十曜，做 16 点（十曜 + 六虚点，
+`AspectPatternMember` 标识）的虚点参与格局：
+
+- 点位 = 十曜（`chart.bodies[0..9]`）+ `lunar_point_positions(provider,
+  chart.request.jd_tdb, chart.houses, node_model)` 的北交点、南交点、
+  平莉莉丝、真莉莉丝、平近地点、真近地点（顺序同 `LunarPointKind`）；
+  成员用 `AspectPatternMember`（前十项 = `kBodyOrder`，后六项 =
+  `LunarPointKind` 顺序）；
+- 几何、`AspectPatternOptions` 与 `aspect_patterns` 相同
+  （`quintile_orb_deg` 默认空不检测大五分相）；`min_stellium_bodies`
+  允许 3..16（默认 3），星群在全部 16 点上按归一化黄经每 30° 分组；
+  结果去重并按类型枚举序、星群按星座、其余按 `points` 升序；仍报告
+  所有可行子格局；十曜单独可成的格局与 `aspect_patterns` 一致；
+- 实现用 47 个 10 点子集的覆盖设计（全部 C(16,5)=4368 个 5 点子集均被
+  覆盖，非星群格局至多 5 个成员）复用 `aspect_patterns` 后映射成员并
+  去重，星群在 16 点上单独计算；
+- 需要十曜黄经有限、容许度有限且非负、`min_stellium_bodies` 3..16；
+  虚点位置沿用 `lunar_point_positions` 的校验（本命 TDB 有限、十二宫头
+  有限覆盖六虚点、`node_model` 合法、provider 在 `jd_tdb ± 0.5` 天返回
+  有限黄经）；不读取 `Chart::aspects`、角点、中点、阿拉伯点、宫头或
+  恒星参与，不修改 `Chart`；错误带 `aspect patterns with lunar points`
+  上下文；见
+  [ADR-0297](adr/0297-western-aspect-patterns-with-lunar-points.md)。
+
 ### 月球交点、莉莉丝与近地点（虚点）
 
 `western::lunar_point_positions(provider, jd_tdb, houses, node_model)`
@@ -4028,6 +4053,14 @@ const qizheng::western::Chart marks_a =
     Ascendant}`；12 点同星座且 `min_stellium_bodies = 12` 时检出 12 成员
     星群；错误路径覆盖最小值 2/13、负/非有限容许度、非有限星体/上升/
     中天黄经。
+  - 虚点参与（ADR-0297）：桩盘核对十曜非星群结果与 `aspect_patterns`
+    双向一致（映射成员、`point_count=16`、节点模型回显、排序）；真交点
+    240° 与太阳 0/月亮 120 成大三角、平交点 180° 不检出；十曜 + 北交 +
+    平莉莉丝同落白羊的 12 成员星群及 `min_stellium_bodies=13` 排除；
+    北交 288° 参与的 0/72/144/216/288 大五分相；全部 8008 个 10 点子集
+    暴力枚举对照一致；错误路径（负容许度、最小 2/17、非法 `node_model`、
+    非有限十曜黄经、provider 失败、非有限宫头）；真实 DE440s 核对
+    真/平交点回显与十曜非星群一致性。
 - 太阳出没与行星时（ADR-0172，位于 `chart_jpl_test` 以链接星历目标）：
   - 线性太阳桩 provider 核对日出/日落时太阳高度等于阈值、穿越方向、
     日出 < 上中天 < 日落 < 下一次日出、上中天时角归零、自定义高度
@@ -4986,13 +5019,14 @@ const qizheng::western::Chart marks_a =
   `hermetic_lots` 的输入；尚未进入 `Chart`、相位表、盘面或 LAP；
   不包含 360°/其他模数、对点独立相位或中点间相位；
 - 相位格局已有独立领域 API（ADR-0171、ADR-0182、ADR-0184、ADR-0186、
-  ADR-0288、ADR-0293）：十曜黄经上的大三角、T 三角、大十字、Yod、风筝、
-  神秘矩形、同星座星群、摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、
-  雷神之锤与大五分相（可选），以及含上升/中天的 12 点角点参与
-  （`aspect_patterns_with_angles`），各相位容许度独立（补八分相默认 2°；
-  五分相 `quintile_orb_deg` 默认空不检测）；尚未进入 `Chart`、相位表、
-  盘面或 LAP；不包含 Group、其他次相位/谐波格局、虚点/中点参与或解释
-  文本；
+  ADR-0288、ADR-0293、ADR-0297）：十曜黄经上的大三角、T 三角、大十字、
+  Yod、风筝、神秘矩形、同星座星群、摇篮、大六合、六合链、小三角、楔形、
+  回旋镖 Yod、雷神之锤与大五分相（可选），以及含上升/中天的 12 点角点
+  参与（`aspect_patterns_with_angles`）与含六个月球虚点的 16 点虚点参与
+  （`aspect_patterns_with_lunar_points`），各相位容许度独立（补八分相
+  默认 2°；五分相 `quintile_orb_deg` 默认空不检测）；尚未进入 `Chart`、
+  相位表、盘面或 LAP；不包含 Group、其他次相位/谐波格局、中点/宫头/
+  恒星参与或解释文本；
 - 太阳出没与行星时已有独立领域 API（ADR-0172）：太阳日出/日落/下一次
   日出/上中天与 24 行星时（含日主与当前时），位于 `qizheng_ephemeris`；
   尚未进入盘面或 LAP；月升落与其他星体升落/中天见 ADR-0174；不包含
