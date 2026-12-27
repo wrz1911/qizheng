@@ -6428,6 +6428,78 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::
+                house_cusp_declinations(chart);
+        const auto view =
+            qizheng::app::
+                make_western_house_cusp_declination_view_model(
+                    chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        if (!set || !view) {
+            std::fprintf(
+                stderr,
+                "house cusp declination view: %s\n",
+                !view ? view.error().c_str()
+                      : set.error().c_str());
+            ++failures;
+        } else {
+            std::vector<std::string> expected;
+            for (const auto& item : set->positions) {
+                std::string text =
+                    std::to_string(item.house) +
+                    "宫 黄经 " +
+                    fixed3(item.longitude_deg) +
+                    "° 赤纬 " +
+                    fixed3(item.declination_deg) +
+                    "°";
+                expected.push_back(std::move(text));
+            }
+            if (view->entries != expected) {
+                std::puts(
+                    "house cusp declination entries mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->entries_text != expected_text) {
+                std::puts(
+                    "house cusp declination join mismatch");
+                ++failures;
+            }
+            if (view->summary !=
+                "宫头赤纬 " +
+                    std::to_string(expected.size()) +
+                    " 宫") {
+                std::puts(
+                    "house cusp declination summary mismatch");
+                ++failures;
+            }
+        }
+        auto bad_chart = chart;
+        bad_chart.houses.cusp_longitudes_deg[0] =
+            std::nan("");
+        if (qizheng::app::
+                make_western_house_cusp_declination_view_model(
+                    bad_chart)) {
+            std::puts(
+                "house cusp declination view accepted non-finite cusp");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

@@ -2073,6 +2073,13 @@ options)`，生成目标、`夹宫`/`围合`、前后夹持星与各自角距文
 初始构建与每次重建后写入 `WesternViewModel::house_cusp_antiscia`，只供
 只读 LAP 语义状态与测试使用，不改变页面、盘种或布局；不含映点位置、
 映点接触、宫头映点相位、宫头赤纬或页面；
+`make_western_house_cusp_declination_view_model` 调用
+`house_cusp_declinations(chart)`，生成十二宫头的源黄经与赤道赤纬文本；
+`summary` 如 `宫头赤纬 12 宫`，`entries` 如 `1宫 黄经 148.079° 赤纬
+12.141°`，`entries_text` 以 ` · ` 连接；主程序在本命视图初始构建与
+每次重建后写入 `WesternViewModel::house_cusp_declinations`，只供只读
+LAP 语义状态与测试使用，不改变页面、盘种或布局；不含宫头赤纬相位、
+宫头映点、锚点赤纬或页面；
 `make_western_planetary_hours_view_model` 以默认 `SolarTimesOptions`
 （日出/日落高度 -0.8333°）先调用 `solar_day_times`，并按日出时刻的
 UT1 民用日期确定星期（未接入时区/DST），再调用
@@ -2608,6 +2615,12 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   `state.house_cusp_antiscia`（`宫头映点 12 宫`，首条 `1宫 黄经
   148.079° 映点 31.921° 金牛 8宫 对映点 211.921° 天蝎 2宫`）与
   `state.house_cusp_antiscia_list`（12 条）；
+- 同一测试以本命盘独立调用 `house_cusp_declinations` 核对宫头赤纬
+  视图：`summary`（12 宫）、逐条宫号/源黄经/赤纬与 `entries_text`；
+  第一宫头黄经 NaN 的盘副本返回错误；真实 LAP 读取
+  `state.house_cusp_declinations`（`宫头赤纬 12 宫`，首条 `1宫 黄经
+  148.079° 赤纬 12.141°`）与 `state.house_cusp_declinations_list`
+  （12 条）；
 - 同一测试以桩 provider 核对太阳出没与 24 行星时视图：独立调用
   `solar_day_times` 与 `planetary_hours`（星期取日出 UT1 日期）核对
   `summary`、24 条逐条文本与 `hours_text`；极区纬度 90° 返回错误；真实

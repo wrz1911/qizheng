@@ -2401,6 +2401,24 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                               ->house_cusp_antiscia
                               ->entries_text
                         : std::string{}));
+    add_state("state.house_cusp_declinations",
+              "宫头赤纬",
+              store(views.western != nullptr &&
+                            views.western
+                                ->house_cusp_declinations
+                        ? views.western
+                              ->house_cusp_declinations
+                              ->summary
+                        : std::string{}));
+    add_state("state.house_cusp_declinations_list",
+              "宫头赤纬列表",
+              store(views.western != nullptr &&
+                            views.western
+                                ->house_cusp_declinations
+                        ? views.western
+                              ->house_cusp_declinations
+                              ->entries_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -4083,6 +4101,20 @@ int main(int argc, char** argv) {
             western_result->house_cusp_antiscia =
                 std::move(*house_cusp_antiscia);
         }
+        const auto house_cusp_declinations =
+            qizheng::app::
+                make_western_house_cusp_declination_view_model(
+                    western_result->chart);
+        if (!house_cusp_declinations) {
+            std::fprintf(
+                stderr,
+                "宫头赤纬视图失败: %s\n",
+                house_cusp_declinations
+                    .error().c_str());
+        } else {
+            western_result->house_cusp_declinations =
+                std::move(*house_cusp_declinations);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -5131,6 +5163,22 @@ int main(int argc, char** argv) {
                     house_cusp_antiscia =
                         std::move(
                             *house_cusp_antiscia);
+            }
+            const auto house_cusp_declinations =
+                qizheng::app::
+                    make_western_house_cusp_declination_view_model(
+                        next_western_result->chart);
+            if (!house_cusp_declinations) {
+                std::fprintf(
+                    stderr,
+                    "宫头赤纬视图失败: %s\n",
+                    house_cusp_declinations
+                        .error().c_str());
+            } else {
+                next_western_result->
+                    house_cusp_declinations =
+                        std::move(
+                            *house_cusp_declinations);
             }
             const auto fixed_stars =
                 qizheng::app::
