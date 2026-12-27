@@ -96,3 +96,9 @@
 - 不调用星历、不改变 `Chart` 或现有整宫小限；三套构建零警告、CTest
   （18/18、19/19、19/19）与全部 29 条 LAP 通过，本地 Markdown 链接
   无缺失，应用界面与截图未改动。
+
+## 后续
+
+- 精确推进相位搜索由
+  [ADR-0238](0238-western-medieval-profection-aspects.md) 的
+  `medieval_profection_aspects` 提供；本 ADR 的推进位置与年主规则不变。

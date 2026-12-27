@@ -4080,6 +4080,172 @@ medieval_profection_at(
     return result;
 }
 
+std::expected<std::vector<MedievalProfectionAspect>, std::string>
+medieval_profection_aspects(
+    const Chart& chart,
+    const MedievalProfectionAspectOptions& options) {
+    constexpr std::string_view kFeature =
+        "medieval profection aspects";
+    if (!std::isfinite(options.year_days) ||
+        options.year_days <= 0.0) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " year_days must be positive and finite");
+    }
+    if (!std::isfinite(options.max_age_years) ||
+        options.max_age_years <= 0.0 ||
+        options.max_age_years > 10000.0) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " max_age_years must be positive and finite and "
+            "not exceed 10000");
+    }
+    if (options.direction !=
+            ProfectionDirection::Direct &&
+        options.direction !=
+            ProfectionDirection::Converse) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " direction is invalid");
+    }
+    if (!std::isfinite(chart.request.jd_tdb)) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " natal jd_tdb must be finite");
+    }
+    double origin_longitude = 0.0;
+    if (options.origin_longitude_deg) {
+        if (!std::isfinite(
+                *options.origin_longitude_deg)) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " origin longitude must be finite");
+        }
+        origin_longitude =
+            *options.origin_longitude_deg;
+    } else {
+        if (!std::isfinite(
+                chart.angles.ascendant_deg)) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " requires a finite ascendant or explicit "
+                "origin");
+        }
+        origin_longitude =
+            chart.angles.ascendant_deg;
+    }
+    const double normalized_origin =
+        normalize_degrees(origin_longitude);
+    const auto longitudes_result =
+        classical_planet_longitudes(
+            chart, kFeature);
+    if (!longitudes_result) {
+        return std::unexpected(
+            longitudes_result.error());
+    }
+    const auto& longitudes = *longitudes_result;
+    struct PhaseSpec {
+        AspectKind kind;
+        double exact_angle;
+    };
+    constexpr std::array<PhaseSpec, 5> kPhases = {{
+        {AspectKind::Conjunction, 0.0},
+        {AspectKind::Sextile, 60.0},
+        {AspectKind::Square, 90.0},
+        {AspectKind::Trine, 120.0},
+        {AspectKind::Opposition, 180.0},
+    }};
+    const bool direct =
+        options.direction ==
+        ProfectionDirection::Direct;
+    std::vector<MedievalProfectionAspect> result;
+    for (std::size_t index = 0;
+         index < longitudes.size(); ++index) {
+        const Body body =
+            kClassicalBodyOrder[index];
+        const double planet_longitude =
+            longitudes[index];
+        for (const PhaseSpec& phase : kPhases) {
+            const std::size_t target_count =
+                phase.exact_angle == 0.0 ||
+                        phase.exact_angle == 180.0
+                    ? 1
+                    : 2;
+            for (std::size_t target_index = 0;
+                 target_index < target_count;
+                 ++target_index) {
+                const double signed_angle =
+                    target_index == 0
+                        ? phase.exact_angle
+                        : -phase.exact_angle;
+                const double target =
+                    normalize_degrees(
+                        planet_longitude +
+                        signed_angle);
+                const double base =
+                    normalize_degrees(
+                        direct
+                            ? target -
+                                  normalized_origin
+                            : normalized_origin -
+                                  target);
+                if (base / 30.0 >
+                    options.max_age_years) {
+                    continue;
+                }
+                for (std::uint64_t cycle = 0;;
+                     ++cycle) {
+                    const double age =
+                        (base +
+                         360.0 *
+                             static_cast<double>(
+                                 cycle)) /
+                        30.0;
+                    if (age >
+                        options.max_age_years) {
+                        break;
+                    }
+                    const double jd =
+                        chart.request.jd_tdb +
+                        age * options.year_days;
+                    if (!std::isfinite(jd)) {
+                        return std::unexpected(
+                            std::string(kFeature) +
+                            " event time is not finite");
+                    }
+                    MedievalProfectionAspect event;
+                    event.body = body;
+                    event.aspect = phase.kind;
+                    event.age_years = age;
+                    event.jd_tdb = jd;
+                    event.progressed_longitude_deg =
+                        target;
+                    result.push_back(event);
+                }
+            }
+        }
+    }
+    std::sort(
+        result.begin(), result.end(),
+        [](const MedievalProfectionAspect& a,
+           const MedievalProfectionAspect& b) {
+            if (a.age_years != b.age_years) {
+                return a.age_years < b.age_years;
+            }
+            if (a.body != b.body) {
+                return static_cast<std::size_t>(
+                           a.body) <
+                       static_cast<std::size_t>(
+                           b.body);
+            }
+            return static_cast<std::size_t>(
+                       a.aspect) <
+                   static_cast<std::size_t>(
+                       b.aspect);
+        });
+    return result;
+}
+
 std::expected<ClassicalDignitySet, std::string>
 classical_dignities(const Chart& chart,
                     const DignityOptions& options) {

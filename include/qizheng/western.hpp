@@ -1201,6 +1201,54 @@ medieval_profection_at(
     const Chart& chart, double target_jd_tdb,
     const MedievalProfectionOptions& options = {});
 
+/// 中世纪小限精确相位搜索选项。
+///
+/// `year_days` 与 `origin_longitude_deg`、`direction` 的含义与
+/// `MedievalProfectionOptions` 相同；`max_age_years` 为搜索年龄上限
+/// （默认 100 年，须有限、为正且不超过 10000）。
+struct MedievalProfectionAspectOptions {
+    double year_days = 365.2422;
+    double max_age_years = 100.0;
+    std::optional<double> origin_longitude_deg;
+    ProfectionDirection direction = ProfectionDirection::Direct;
+};
+
+/// 一次中世纪小限精确相位。
+struct MedievalProfectionAspect {
+    Body body = Body::Sun;
+    AspectKind aspect = AspectKind::Conjunction;
+    /// 达成精确相位的年龄（年，可为 0）。
+    double age_years = 0.0;
+    /// 对应的 TDB 时刻。
+    double jd_tdb = 0.0;
+    /// 该事件处的推进黄经，归一到 [0, 360)。
+    double progressed_longitude_deg = 0.0;
+};
+
+/// 求中世纪小限（连续度数小限）与本命七古典行星的精确相位时刻。
+///
+/// 起点默认取本命上升点（或显式 `origin_longitude_deg`），以每年 30°
+/// 连续推进（`Converse` 为逆）。对每个本命七古典行星与五个托勒密主相位
+/// （合、六合、刑、拱、冲；除合/冲外取正反两个方向，合/冲的两个方向
+/// 相同只取一次），解析求
+/// `origin ± 30 × age ≡ planet ± exact_angle (mod 360)` 的年龄与 TDB
+/// 时刻；返回 `[0, max_age_years]` 内的全部事件，按 `age_years` 升序、
+/// 再按 `body` 与 `aspect` 的枚举序排列。每个事件含 `body`、`aspect`、
+/// `age_years`、`jd_tdb = natal_jd_tdb + age_years × year_days` 与
+/// `progressed_longitude_deg`（该处的推进黄经目标）。
+///
+/// `year_days` 默认 365.2422 且须有限为正；`max_age_years` 默认 100，
+/// 须有限、为正且不超过 10000；`origin_longitude_deg` 若给出须有限，
+/// 否则需要本命上升点有限；七古典黄经须有限齐全。不要求宫头、中天、
+/// 速度、相位表、地点或地球定向（除默认起点取上升外），不调用星历、
+/// 不修改 `Chart`。不包含整宫小限年/月/日序号、上升/中天或其他点的
+/// 相位、其他时间键、容许度非零的相位搜索或盘面/LAP。见
+/// [ADR-0238](../../docs/adr/0238-western-medieval-profection-aspects.md)。
+[[nodiscard]] std::expected<std::vector<MedievalProfectionAspect>, std::string>
+medieval_profection_aspects(
+    const Chart& chart,
+    const MedievalProfectionAspectOptions& options = {});
+
 /// 小限统治者名称：太阳、月亮、水星、金星、火星、木星、土星；
 /// 未知枚举值为空。
 [[nodiscard]] std::string_view

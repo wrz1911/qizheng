@@ -3037,6 +3037,310 @@ int main() {
     }
 
     {
+        using qizheng::Body;
+        using qizheng::western::AspectKind;
+        using qizheng::western::MedievalProfectionAspectOptions;
+        using qizheng::western::ProfectionDirection;
+        constexpr double kYearDays = 365.2422;
+        const qizheng::western::ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        const auto make_chart =
+            [&](const std::array<double, 7>& longitudes) {
+                qizheng::western::Chart chart{
+                    request,
+                    qizheng::EarthOrientation{},
+                    qizheng::western::Angles{0.0, 0.0},
+                    qizheng::western::HouseCusps{},
+                    {},
+                    {}};
+                for (std::size_t index = 0;
+                     index < qizheng::western::kBodyCount;
+                     ++index) {
+                    chart.bodies[index].body =
+                        qizheng::western::kBodyOrder[index];
+                    chart.bodies[index].ecliptic
+                        .longitude_deg = 200.0;
+                }
+                for (std::size_t index = 0;
+                     index < longitudes.size();
+                     ++index) {
+                    chart.bodies[index].ecliptic
+                        .longitude_deg =
+                        longitudes[index];
+                }
+                return chart;
+            };
+        const std::array<double, 7> aspect_values =
+            {
+                60.0, 0.0, 90.0, 150.0,
+                180.0, 210.0, 240.0,
+            };
+        const auto chart =
+            make_chart(aspect_values);
+        const auto find_event =
+            [&](const auto& result, Body body,
+                AspectKind aspect, double age,
+                double progressed) {
+                if (!result) {
+                    return false;
+                }
+                for (const auto& event : *result) {
+                    if (event.body == body &&
+                        event.aspect == aspect &&
+                        near_abs(event.age_years,
+                                 age, 1e-9) &&
+                        near_abs(event
+                                     .progressed_longitude_deg,
+                                 progressed, 1e-9) &&
+                        near_abs(
+                            event.jd_tdb,
+                            chart.request.jd_tdb +
+                                age * kYearDays,
+                            1e-6)) {
+                        return true;
+                    }
+                }
+                return false;
+            };
+        const auto result =
+            qizheng::western::
+                medieval_profection_aspects(chart);
+        if (!find_event(result, Body::Sun,
+                        AspectKind::Conjunction, 2.0,
+                        60.0) ||
+            !find_event(result, Body::Sun,
+                        AspectKind::Sextile, 4.0,
+                        120.0) ||
+            !find_event(result, Body::Moon,
+                        AspectKind::Conjunction, 0.0,
+                        0.0) ||
+            !find_event(result, Body::Moon,
+                        AspectKind::Square, 3.0,
+                        90.0) ||
+            !find_event(result, Body::Venus,
+                        AspectKind::Opposition, 11.0,
+                        330.0) ||
+            !find_event(result, Body::Mars,
+                        AspectKind::Trine, 10.0,
+                        300.0) ||
+            !find_event(result, Body::Saturn,
+                        AspectKind::Sextile, 6.0,
+                        180.0)) {
+            std::puts(
+                "medieval profection aspect basic mismatch");
+            ++failures;
+        }
+        if (!result) {
+            std::puts(
+                "medieval profection aspect result missing");
+            ++failures;
+        } else {
+            bool ordered = true;
+            std::size_t last_body = 0;
+            std::size_t last_aspect = 0;
+            double last_age = -1.0;
+            for (const auto& event : *result) {
+                const std::size_t body_index =
+                    static_cast<std::size_t>(
+                        event.body);
+                const std::size_t aspect_index =
+                    static_cast<std::size_t>(
+                        event.aspect);
+                if (event.age_years < last_age) {
+                    ordered = false;
+                } else if (event.age_years ==
+                           last_age) {
+                    if (body_index < last_body ||
+                        (body_index == last_body &&
+                         aspect_index < last_aspect)) {
+                        ordered = false;
+                    }
+                }
+                last_age = event.age_years;
+                last_body = body_index;
+                last_aspect = aspect_index;
+            }
+            if (!ordered) {
+                std::puts(
+                    "medieval profection aspect order mismatch");
+                ++failures;
+            }
+        }
+        MedievalProfectionAspectOptions converse;
+        converse.direction =
+            ProfectionDirection::Converse;
+        if (!find_event(
+                qizheng::western::
+                    medieval_profection_aspects(
+                        chart, converse),
+                Body::Sun,
+                AspectKind::Conjunction, 10.0,
+                60.0)) {
+            std::puts(
+                "medieval profection aspect converse mismatch");
+            ++failures;
+        }
+        MedievalProfectionAspectOptions explicit_origin;
+        explicit_origin.origin_longitude_deg =
+            60.0;
+        if (!find_event(
+                qizheng::western::
+                    medieval_profection_aspects(
+                        chart, explicit_origin),
+                Body::Sun,
+                AspectKind::Conjunction, 0.0,
+                60.0)) {
+            std::puts(
+                "medieval profection aspect explicit "
+                "origin mismatch");
+            ++failures;
+        }
+        MedievalProfectionAspectOptions short_span;
+        short_span.max_age_years = 11.99;
+        const auto short_result =
+            qizheng::western::
+                medieval_profection_aspects(
+                    chart, short_span);
+        if (find_event(short_result, Body::Moon,
+                       AspectKind::Conjunction, 12.0,
+                       0.0)) {
+            std::puts(
+                "medieval profection aspect max age "
+                "mismatch");
+            ++failures;
+        }
+        MedievalProfectionAspectOptions boundary_span;
+        boundary_span.max_age_years = 12.0;
+        if (!find_event(
+                qizheng::western::
+                    medieval_profection_aspects(
+                        chart, boundary_span),
+                Body::Moon,
+                AspectKind::Conjunction, 12.0,
+                0.0)) {
+            std::puts(
+                "medieval profection aspect max age "
+                "boundary mismatch");
+            ++failures;
+        }
+        auto isolated = chart;
+        for (std::size_t index = 0; index < 7;
+             ++index) {
+            isolated.bodies[index]
+                .longitude_speed_deg_per_day =
+                std::nan("");
+        }
+        isolated.bodies[0].ecliptic
+            .latitude_deg = std::nan("");
+        isolated.bodies[7].ecliptic
+            .longitude_deg = std::nan("");
+        isolated.bodies[8].ecliptic
+            .longitude_deg = std::nan("");
+        isolated.bodies[9].ecliptic
+            .longitude_deg = std::nan("");
+        isolated.angles.midheaven_deg =
+            std::nan("");
+        isolated.houses.cusp_longitudes_deg
+            .fill(std::nan(""));
+        if (!find_event(
+                qizheng::western::
+                    medieval_profection_aspects(
+                        isolated),
+                Body::Sun,
+                AspectKind::Conjunction, 2.0,
+                60.0)) {
+            std::puts(
+                "medieval profection aspect isolation "
+                "mismatch");
+            ++failures;
+        }
+        auto missing_ascendant = chart;
+        missing_ascendant.angles.ascendant_deg =
+            std::nan("");
+        failures += expect_error(
+            "medieval profection aspect missing "
+            "ascendant",
+            qizheng::western::
+                medieval_profection_aspects(
+                    missing_ascendant));
+        auto non_finite_natal = chart;
+        non_finite_natal.request.jd_tdb =
+            std::nan("");
+        failures += expect_error(
+            "medieval profection aspect non-finite "
+            "natal",
+            qizheng::western::
+                medieval_profection_aspects(
+                    non_finite_natal));
+        auto missing_body = chart;
+        missing_body.bodies[0].body =
+            qizheng::Body::Uranus;
+        failures += expect_error(
+            "medieval profection aspect missing body",
+            qizheng::western::
+                medieval_profection_aspects(
+                    missing_body));
+        auto non_finite_longitude = chart;
+        non_finite_longitude.bodies[1].ecliptic
+            .longitude_deg = std::nan("");
+        failures += expect_error(
+            "medieval profection aspect non-finite "
+            "longitude",
+            qizheng::western::
+                medieval_profection_aspects(
+                    non_finite_longitude));
+        MedievalProfectionAspectOptions bad_year;
+        bad_year.year_days = 0.0;
+        failures += expect_error(
+            "medieval profection aspect zero year",
+            qizheng::western::
+                medieval_profection_aspects(
+                    chart, bad_year));
+        MedievalProfectionAspectOptions non_finite_year;
+        non_finite_year.year_days = std::nan("");
+        failures += expect_error(
+            "medieval profection aspect non-finite "
+            "year",
+            qizheng::western::
+                medieval_profection_aspects(
+                    chart, non_finite_year));
+        MedievalProfectionAspectOptions bad_max_age;
+        bad_max_age.max_age_years = 0.0;
+        failures += expect_error(
+            "medieval profection aspect zero max age",
+            qizheng::western::
+                medieval_profection_aspects(
+                    chart, bad_max_age));
+        MedievalProfectionAspectOptions huge_max_age;
+        huge_max_age.max_age_years = 10000.5;
+        failures += expect_error(
+            "medieval profection aspect max age "
+            "exceeds limit",
+            qizheng::western::
+                medieval_profection_aspects(
+                    chart, huge_max_age));
+        MedievalProfectionAspectOptions bad_direction;
+        bad_direction.direction =
+            static_cast<ProfectionDirection>(99);
+        failures += expect_error(
+            "medieval profection aspect invalid "
+            "direction",
+            qizheng::western::
+                medieval_profection_aspects(
+                    chart, bad_direction));
+        MedievalProfectionAspectOptions non_finite_origin;
+        non_finite_origin.origin_longitude_deg =
+            std::nan("");
+        failures += expect_error(
+            "medieval profection aspect non-finite "
+            "origin",
+            qizheng::western::
+                medieval_profection_aspects(
+                    chart, non_finite_origin));
+    }
+
+    {
         using qizheng::western::ClassicalRuler;
         using qizheng::western::ZodiacalReleasingOptions;
         using qizheng::western::ZodiacalReleasingSet;

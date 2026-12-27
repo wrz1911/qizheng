@@ -6763,11 +6763,128 @@ int main() {
                         }
                         if (qizheng::western::
                                 medieval_profection_at(
-                                    *natal, natal_jd - 1.0)) {
+                                *natal, natal_jd - 1.0)) {
                             std::puts(
                                 "western medieval profection accepted target before birth");
                             ++failures;
                         }
+                    }
+                }
+                {
+                    using qizheng::western::AspectKind;
+                    using qizheng::western::
+                        MedievalProfectionAspectOptions;
+                    using qizheng::western::ProfectionDirection;
+                    const auto events =
+                        qizheng::western::
+                            medieval_profection_aspects(
+                                *natal);
+                    if (!events || events->empty()) {
+                        std::puts(
+                            "western medieval profection "
+                            "aspects missing");
+                        ++failures;
+                    } else {
+                        bool valid = true;
+                        double last_age = -1.0;
+                        std::size_t last_body = 0;
+                        std::size_t last_aspect = 0;
+                        for (const auto& event :
+                             *events) {
+                            if (!(event.age_years >= 0.0) ||
+                                event.age_years > 100.0) {
+                                valid = false;
+                                break;
+                            }
+                            const std::size_t body_index =
+                                static_cast<std::size_t>(
+                                    event.body);
+                            const std::size_t
+                                aspect_index =
+                                    static_cast<std::size_t>(
+                                        event.aspect);
+                            if (event.age_years < last_age) {
+                                valid = false;
+                                break;
+                            }
+                            if (event.age_years ==
+                                last_age) {
+                                if (body_index <
+                                        last_body ||
+                                    (body_index ==
+                                         last_body &&
+                                     aspect_index <
+                                         last_aspect)) {
+                                    valid = false;
+                                    break;
+                                }
+                            }
+                            last_age = event.age_years;
+                            last_body = body_index;
+                            last_aspect = aspect_index;
+                            if (body_index >= 7) {
+                                valid = false;
+                                break;
+                            }
+                            if (event.aspect !=
+                                    AspectKind::Conjunction &&
+                                event.aspect !=
+                                    AspectKind::Sextile &&
+                                event.aspect !=
+                                    AspectKind::Square &&
+                                event.aspect !=
+                                    AspectKind::Trine &&
+                                event.aspect !=
+                                    AspectKind::Opposition) {
+                                valid = false;
+                                break;
+                            }
+                            if (!near(
+                                    event.jd_tdb,
+                                    natal->request.jd_tdb +
+                                        event.age_years *
+                                            365.2422,
+                                    1e-6)) {
+                                valid = false;
+                                break;
+                            }
+                            const auto at =
+                                qizheng::western::
+                                    medieval_profection_at(
+                                        *natal,
+                                        event.jd_tdb);
+                            if (!at ||
+                                std::abs(std::remainder(
+                                    at->progressed_longitude_deg -
+                                        event
+                                            .progressed_longitude_deg,
+                                    360.0)) > 1e-6) {
+                                valid = false;
+                                break;
+                            }
+                        }
+                        if (!valid) {
+                            std::puts(
+                                "western medieval "
+                                "profection aspects "
+                                "mismatch");
+                            ++failures;
+                        }
+                    }
+                    MedievalProfectionAspectOptions
+                        reverse;
+                    reverse.direction =
+                        ProfectionDirection::Converse;
+                    const auto reverse_events =
+                        qizheng::western::
+                            medieval_profection_aspects(
+                                *natal, reverse);
+                    if (!reverse_events ||
+                        reverse_events->empty()) {
+                        std::puts(
+                            "western medieval profection "
+                            "aspects converse missing");
+                        ++failures;
                     }
                 }
                 {

@@ -189,6 +189,22 @@ ctest --test-dir build-app --output-on-failure
   支持自定义起点/年长、显式顺/逆与缺上升但显式起点；不改既有整宫小限、
   `Chart`、应用界面、LAP 或截图；见
   [ADR-0198](docs/adr/0198-western-medieval-profections.md)；
+- 已实现西洋中世纪小限精确相位搜索：新增
+  `MedievalProfectionAspectOptions`、`MedievalProfectionAspect` 与
+  `medieval_profection_aspects(chart, options)`；沿用
+  `medieval_profection_at` 的连续度数推进：起点默认本命上升（或显式
+  `origin_longitude_deg`），每年 30°（`Converse` 为 −30°/年）；对每颗
+  本命七古典行星与合/六合/刑/拱/冲五主相位解析求
+  `origin ± 30 × age ≡ planet ± exact (mod 360)`，返回
+  `[0, max_age_years]` 内的全部事件，按 `age_years` 升序、年龄相同时
+  按 `body`/`aspect` 枚举序；事件保存 `body`/`aspect`/`age_years`/
+  `jd_tdb`（`natal + age × year_days`）/`progressed_longitude_deg`；
+  `year_days` 默认 365.2422，`max_age_years` 默认 100（须 ≤10000）；
+  只读取本命时刻、七古典黄经与（默认）上升点，不要求宫头/中天/速度/
+  相位表/地点/地球定向，不调用星历、不修改 `Chart`、
+  `medieval_profection_at`、盘种、界面或 LAP；非法选项/缺少上升/非有限
+  黄经或缺古典返回错误；桩与真实 DE440s 测试；见
+  [ADR-0238](docs/adr/0238-western-medieval-profection-aspects.md)；
 - 已导入 GoodStar `life-helpers.json`（CC BY 4.0）并实现恩、难查表：
   `HelperKind`（恩、难）、`HelperSet`、`helper_set`、`helper_name`；
   七政直接查表，四余随正曜继承（水→孛、木→炁、火→罗、土→计）；
@@ -1560,8 +1576,13 @@ ctest --test-dir build-app --output-on-failure
   年度/月度/每月份十二或十三等分日度、可选起点、顺/逆方向，以及
   独立的太阳返照年/太阳 30° 月；尚未接入应用盘面或 LAP，时度、一日
   一宫等其他历史日度法、固定 28 天月与其他年/月制未实现；中世纪连续
-  度数小限另见 ADR-0198，但精确推进相位搜索、整盘旋转点列表与其他
-  起点体系未实现；
+  度数小限另见 ADR-0198，精确推进相位搜索由 ADR-0238 提供；整盘旋转点
+  列表与其他起点体系未实现；
+- 西洋中世纪小限精确相位搜索已有独立领域 API（ADR-0238）：按连续度数
+  小限的 30°/年推进解析求与本命七古典行星五主相位的精确相位年龄与
+  TDB 时刻；`max_age_years` 默认 100、`year_days` 默认 365.2422；
+  只读取本命时刻、七古典黄经与（默认）上升点；尚未接入盘面或 LAP；
+  不包含上升/中天或虚点相位、其他时间键、整宫序号或容许度非零搜索；
 - 西洋黄道释放已有独立领域 API（ADR-0169、ADR-0178、ADR-0179、
   ADR-0180、ADR-0188）：显式起运时间/黄经的 L1..L4、逐层 LB 与末段
   截断、福点/精神点自动起运与精神点同宫前移、福点锚点的峰值/角宫及
@@ -1788,6 +1809,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋中世纪小限精确相位搜索（2026-12-27，已实现）**：
+  ADR-0198 已实现中世纪连续度数小限的推进位置与年主，并明确不实现
+  “推进点与本命星体的精确相位搜索”，但公开资料把该方法主要用于确定
+  推进与星体的精确相位时刻。沿用 ADR-0198 的 30°/年连续推进口径，新增
+  `MedievalProfectionAspectOptions`、`MedievalProfectionAspect` 与
+  `medieval_profection_aspects(chart, options)`：起点默认本命上升（或
+  显式 origin），对七古典行星与合/六合/刑/拱/冲五主相位解析求
+  `origin ± 30 × age ≡ planet ± exact (mod 360)`，返回
+  `[0, max_age_years]` 内事件（`max_age_years` 默认 100、`year_days`
+  默认 365.2422）；事件含 body/aspect/age/jd_tdb/progressed_longitude；
+  只读取本命时刻、七古典黄经与（默认）上升点，不要求宫头/中天/速度/
+  相位表/地点/地球定向，不调用星历、不修改 `Chart`、既有小限或盘种/
+  界面/LAP。桩与真实 DE440s 测试。三套构建零警告、CTest（18/18、
+  19/19、19/19）与应用 LAP 启动/输入面板冒烟通过；此前 29 条临时 LAP
+  脚本在重启后已被清理，本轮未逐条重跑；本轮未修改应用界面；本地
+  Markdown 链接无缺失，应用界面与截图未改动。
 - **西洋未受干预的身体围困（围攻虐待）（2026-12-27，已实现）**：
   ADR-0187/0230 已有身体围困（火土、金木），ADR-0235 已有第三星干预
   光线，但“身体围困在没有第三星光线介入时才构成围攻虐待”的组合判定
@@ -6214,4 +6251,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0235](docs/adr/0235-western-enclosure-interventions.md)
 - [ADR-0236](docs/adr/0236-western-containment.md)
 - [ADR-0237](docs/adr/0237-western-unmitigated-besiegements.md)
+- [ADR-0238](docs/adr/0238-western-medieval-profection-aspects.md)
 - [NOTICE.md](NOTICE.md)
