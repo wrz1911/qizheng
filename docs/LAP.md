@@ -313,6 +313,8 @@ host 的 grant 提供：
 | `state.ray_besiegements_list` | 凶星光线围攻条目（`目标 光线围攻 离 凶星 相位 N.NNN° 入 凶星 相位 N.NNN°`，以 ` · ` 连接）；视图不可用或默认盘时为空 |
 | `state.al_biruni_besiegements` | al-Biruni 围合摘要（`al-Biruni 围困 N 条 · 凶星/吉星`）；视图不可用时为空 |
 | `state.al_biruni_besiegements_list` | al-Biruni 围合条目（`目标 同星座/相邻星座 后 夹持星 N.NNN° 前 夹持星 N.NNN°`，以 ` · ` 连接）；视图不可用或默认盘时为空 |
+| `state.al_biruni_ray_besiegements` | al-Biruni 光线围困摘要（`al-Biruni 光线围困 N 条 · 凶星/吉星`）；视图不可用时为空 |
+| `state.al_biruni_ray_besiegements_list` | al-Biruni 光线围困条目（`目标 六合/刑 前 夹持星 N.NNN° 后 夹持星 N.NNN°`，以 ` · ` 连接）；视图不可用或默认盘时为空 |
 | `state.planetary_hours` | 太阳出没与行星时摘要（地点、日出/日落/下一次日出/上中天 UT1、星期与日主、当前行星时）；视图不可用时为空 |
 | `state.planetary_hours_list` | 24 行星时（`第01时 昼 木星 …–… UT1`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.lunar_phases` | 月相时刻摘要（`窗口 UT1 起–止 UT1 · N 条月相时刻`）；视图不可用时为空 |
@@ -730,6 +732,13 @@ options)`，生成七古典行星（日、月、水、金、火、木、土）�
 前后夹持星与角距文本。摘要如 `al-Biruni 围困 0 条 · 凶星`；
 `state.al_biruni_besiegements_list` 为条目文本，默认盘为空。只读；本命
 视图缺失或计算失败时为空；不改变页面、盘种或视觉。
+
+`state.al_biruni_ray_besiegements` 对应应用 al-Biruni 光线围困语义视图：
+以默认 `AlBiruniRayBesiegementOptions{}`（夹持星对为凶星、六合 6°、刑
+7°）调用 `al_biruni_ray_besiegements(chart, options)`，生成目标、相位
+中文名、前/后夹持星与有向黄经差文本。摘要如 `al-Biruni 光线围困 0 条
+· 凶星`；`state.al_biruni_ray_besiegements_list` 为条目文本，默认盘为
+空。只读；本命视图缺失或计算失败时为空；不改变页面、盘种或视觉。
 
 `state.planetary_hours` 对应应用太阳出没与 24 行星时语义视图：以默认
 `SolarTimesOptions`（日出/日落高度 -0.8333°）调用 `solar_day_times`，

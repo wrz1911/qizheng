@@ -1989,6 +1989,16 @@ hayz 0`，`bodies` 如 `太阳 昼生 阳 天蝎 高度 -69.781° 地平线下 h
 `WesternViewModel::al_biruni_besiegements`，只供只读 LAP 语义状态与
 测试使用，不改变页面、盘种或布局；不含光线围困、围困干预、遏制、
 围攻虐待、救应/解除、距离容差或页面；
+`make_western_al_biruni_ray_besiegement_view_model` 以默认
+`AlBiruniRayBesiegementOptions{}`（夹持星对为凶星火星/土星、六合 6°、
+刑 7°）调用 `al_biruni_ray_besiegements(chart, options)`，生成目标、
+相位中文名、前/后夹持星与有向黄经差文本；`summary` 如
+`al-Biruni 光线围困 0 条 · 凶星`（可选吉星金星/木星为 `· 吉星`），
+`entries` 如 `太阳 六合 前 火星 5.221° 后 土星 4.456°`（示例仅示格式，
+默认盘 0 条），`entries_text` 以 ` · ` 连接；主程序在本命视图初始构建
+与每次重建后写入 `WesternViewModel::al_biruni_ray_besiegements`，只供
+只读 LAP 语义状态与测试使用，不改变页面、盘种或布局；不含身体围困、
+Sahl 口径、围困干预、遏制、围攻虐待、入相/出相或页面；
 `make_western_planetary_hours_view_model` 以默认 `SolarTimesOptions`
 （日出/日落高度 -0.8333°）先调用 `solar_day_times`，并按日出时刻的
 UT1 民用日期确定星期（未接入时区/DST），再调用
@@ -2473,6 +2483,11 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   与角距、`entries_text`；非法 `pair` 返回错误；真实 LAP 读取
   `state.al_biruni_besiegements`（`al-Biruni 围困 0 条 · 凶星`）与
   `state.al_biruni_besiegements_list`（空）；
+- 同一测试以本命盘独立调用 `al_biruni_ray_besiegements` 核对 al-Biruni
+  光线围困视图：`summary`（条数与夹持星对）、逐条目标/相位/前后夹持星
+  与有向黄经差、`entries_text`；负 `sextile_deg` 返回错误；真实 LAP 读取
+  `state.al_biruni_ray_besiegements`（`al-Biruni 光线围困 0 条 · 凶星`）
+  与 `state.al_biruni_ray_besiegements_list`（空）；
 - 同一测试以桩 provider 核对太阳出没与 24 行星时视图：独立调用
   `solar_day_times` 与 `planetary_hours`（星期取日出 UT1 日期）核对
   `summary`、24 条逐条文本与 `hours_text`；极区纬度 90° 返回错误；真实

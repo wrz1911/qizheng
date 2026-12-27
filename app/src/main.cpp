@@ -2250,6 +2250,24 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->al_biruni_besiegements
                               ->entries_text
                         : std::string{}));
+    add_state("state.al_biruni_ray_besiegements",
+              "al-Biruni 光线围困",
+              store(views.western != nullptr &&
+                            views.western
+                                ->al_biruni_ray_besiegements
+                        ? views.western
+                              ->al_biruni_ray_besiegements
+                              ->summary
+                        : std::string{}));
+    add_state("state.al_biruni_ray_besiegements_list",
+              "al-Biruni 光线围困列表",
+              store(views.western != nullptr &&
+                            views.western
+                                ->al_biruni_ray_besiegements
+                        ? views.western
+                              ->al_biruni_ray_besiegements
+                              ->entries_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -3813,6 +3831,20 @@ int main(int argc, char** argv) {
             western_result->al_biruni_besiegements =
                 std::move(*al_biruni_besiegements);
         }
+        const auto al_biruni_ray_besiegements =
+            qizheng::app::
+                make_western_al_biruni_ray_besiegement_view_model(
+                    western_result->chart);
+        if (!al_biruni_ray_besiegements) {
+            std::fprintf(
+                stderr,
+                "al-Biruni 光线围困视图失败: %s\n",
+                al_biruni_ray_besiegements
+                    .error().c_str());
+        } else {
+            western_result->al_biruni_ray_besiegements =
+                std::move(*al_biruni_ray_besiegements);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -4722,6 +4754,21 @@ int main(int argc, char** argv) {
                 next_western_result->
                     al_biruni_besiegements =
                         std::move(*al_biruni_besiegements);
+            }
+            const auto al_biruni_ray_besiegements =
+                qizheng::app::
+                    make_western_al_biruni_ray_besiegement_view_model(
+                        next_western_result->chart);
+            if (!al_biruni_ray_besiegements) {
+                std::fprintf(
+                    stderr,
+                    "al-Biruni 光线围困视图失败: %s\n",
+                    al_biruni_ray_besiegements
+                        .error().c_str());
+            } else {
+                next_western_result->
+                    al_biruni_ray_besiegements =
+                        std::move(*al_biruni_ray_besiegements);
             }
             const auto fixed_stars =
                 qizheng::app::

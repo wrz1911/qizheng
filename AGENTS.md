@@ -1765,6 +1765,19 @@ ctest --test-dir build-app --output-on-failure
   截图；app 测试覆盖逐条/摘要文本与非法 `pair` 错误；真实 LAP 读取摘要
   0 条与空列表；见
   [ADR-0365](docs/adr/0365-app-al-biruni-besiegement-view-lap-state.md)；
+- 已实现应用 al-Biruni 光线围困视图及 LAP 语义状态：新增
+  `WesternAlBiruniRayBesiegementViewModel` 与
+  `make_western_al_biruni_ray_besiegement_view_model(chart, options)`
+  （`app/src/western_view_model.hpp/.cpp`），以默认
+  `AlBiruniRayBesiegementOptions{}`（夹持星对为凶星、六合 6°、刑 7°）
+  调用 `al_biruni_ray_besiegements(chart, options)`，生成目标、相位中文
+  名、前/后夹持星与有向黄经差文本；`WesternViewModel` 追加可选
+  `al_biruni_ray_besiegements`，主程序在本命视图初始与每次重建后填充；
+  LAP 新增只读 `state.al_biruni_ray_besiegements` 与
+  `state.al_biruni_ray_besiegements_list`；不改变页面、盘种、布局、
+  绘制或截图；app 测试覆盖逐条/摘要文本与负 `sextile_deg` 错误；真实
+  LAP 读取摘要 0 条与空列表；见
+  [ADR-0366](docs/adr/0366-app-al-biruni-ray-besiegement-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -2555,8 +2568,9 @@ ctest --test-dir build-app --output-on-failure
   每目标最多一条；不检查入相/出相、身体围困、Sahl 分离—入相、合/冲、
   救应/解除、接纳或偶然尊贵，不评分；只读取七古典黄经，不读取
   `Chart::aspects`、速度、宫头、角度、地点或地球定向，不调用星历、
-  不修改 `Chart`、既有四种围攻、盘种、界面或 LAP；结果按 `target`
-  枚举序；桩与真实 DE440s 测试；见
+  不修改 `Chart`、既有四种围攻、盘种或界面；应用 al-Biruni 光线围困
+  视图与只读 LAP 语义状态由 ADR-0366 接入（不改变视觉）；结果按
+  `target` 枚举序；桩与真实 DE440s 测试；见
   [ADR-0234](docs/adr/0234-western-al-biruni-ray-besiegement.md)；
 - 已实现西洋围困干预（enclosure intervention）：新增
   `EnclosureInterventionOptions`（`pair` 复用 `AlBiruniBesiegementPair`，
@@ -3545,7 +3559,8 @@ ctest --test-dir build-app --output-on-failure
 - 西洋 al-Biruni 光线围困已有独立领域 API（ADR-0234）：按 al-Biruni
   §500 公开转述，目标前方与后方各有一颗夹持星以同一六合或刑成相；
   夹持星对可选火/土或金/木，容许度默认 6°/7° 可显式覆盖；只读取
-  七古典黄经，不读取速度或相位表，不评分；尚未接入盘面或 LAP；
+  七古典黄经，不读取速度或相位表，不评分；应用 al-Biruni 光线围困视图
+  与只读 LAP 语义状态已由 ADR-0366 接入（不改变视觉），尚未接入盘面；
   不包含入相/出相、合/冲相位、身体围困（见 ADR-0233）、Sahl 口径
   （见 ADR-0191）、救应/解除或解释文本；
 - 西洋围困干预已有独立领域 API（ADR-0235）：按 Porphyry 传统求第三颗
@@ -3686,6 +3701,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用 al-Biruni 光线围困视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口“古典参数”节记 al-Biruni 光线围困（ADR-0234）已有独立领域 API
+  而未接入应用。本轮沿用既有做法只做语义接入：新增
+  `WesternAlBiruniRayBesiegementViewModel` 与
+  `make_western_al_biruni_ray_besiegement_view_model(chart, options)`
+  （默认 `AlBiruniRayBesiegementOptions{}`：夹持星对为凶星、六合 6°、
+  刑 7°），调用 `al_biruni_ray_besiegements(chart, options)`，生成目标、
+  相位中文名、前/后夹持星与有向黄经差文本；`WesternViewModel` 追加可选
+  `al_biruni_ray_besiegements`，`main.cpp` 在本命视图初始与每次重建后
+  填充；LAP 新增只读 `state.al_biruni_ray_besiegements` 与
+  `state.al_biruni_ray_besiegements_list`；不改页面、盘种或布局。验证：
+  app 测试以本命盘独立调用 `al_biruni_ray_besiegements`，核对摘要、逐条
+  条目与 `entries_text`、负 `sextile_deg` 错误；真实 LAP 读取
+  `state.al_biruni_ray_besiegements`（`al-Biruni 光线围困 0 条 · 凶星`）
+  与空列表，启动到读取约 7.97 秒。见
+  [ADR-0366](docs/adr/0366-app-al-biruni-ray-besiegement-view-lap-state.md)。
 - **应用 al-Biruni 围合（星座层面身体围困）视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口“古典参数”节记 al-Biruni 围合（ADR-0233）已有独立领域 API 而
   未接入应用。本轮沿用既有做法只做语义接入：新增
