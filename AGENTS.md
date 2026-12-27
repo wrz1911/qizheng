@@ -509,6 +509,18 @@ ctest --test-dir build-app --output-on-failure
   界面或 LAP；不包含次相位星体容许度、按相位分层、orb 等级、三王默认
   容许度或页面；见
   [ADR-0200](docs/adr/0200-western-phased-aspects-body-orbs.md)；
+- 已实现西洋占星地理线领域：新增 `AstrocartographyLineKind`、
+  `astrocartography_line_kind_name`、`AstrocartographyOptions`、
+  `AstrocartographyBody`、`AstrocartographyLine`、
+  `AstrocartographySet` 与 `astrocartography`；由十曜视黄经/黄纬与
+  真黄赤交角求日期真赤道视赤经/赤纬，以 GAST 求中天/天底经度
+  `RA - GAST`/`RA + 180 - GAST`，并以
+  `cos H = -tan φ tan δ` 求上升/下降线；默认纬度上限 89°、步长 1°，
+  MC/IC 全采样、AC/DC 按 `90 - |δ|` 极圈截断，固定 40 条线，经度输出
+  `(-180, 180]`；不读取宫头、上升/中天、地点、速度、GMST 或相位，
+  不调用星历、不修改 `Chart`、既有相位表、盘种、界面或 LAP；不包含
+  城市沿线、Parans、地方空间线、地图投影或页面；见
+  [ADR-0201](docs/adr/0201-western-astrocartography-lines.md)；
 - 已实现西洋交点与平莉莉丝虚点领域：新增 `NodeModel`（真/平交点，
   由调用方显式选择）、`LunarPointKind`（北交点/南交点/平莉莉丝）、
   `LunarPointPosition`、`LunarPointSet`、`lunar_point_positions` 与
@@ -1037,17 +1049,17 @@ ctest --test-dir build-app --output-on-failure
   零警告；
 - 第三方功能缺口对照（仅调研，不复制其实现）见
   [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)：按第三方 25 个西洋
-  功能域，qizheng 为 8 个完整、16 个部分、1 个缺；七政 12 块为 12 有、
+  功能域，qizheng 为 8 个完整、17 个部分、0 个缺；七政 12 块为 12 有、
   0 部分、0 缺；Java 端盘面/交互差异另列。三家的算法、数据模型、精度
   口径与输出 schema 与本仓库完全不同；我们按新架构自研，只取功能清单，
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
-  需新数据/大盘种的恒星环/页面、小行星、ACG 与主限；宫制、相位/容许度、
+  需新数据/大盘种的恒星环/页面、小行星、ACG 城市/地图/页面与主限；宫制、相位/容许度、
   交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度/日度、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I 时间键与相位范围搜索（领域层）、次限/三限推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录与视位置/合相接触（星历目标）
+  古典尊贵、特殊度数、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录与视位置/合相接触（星历目标）、占星地理线（领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1062,6 +1074,12 @@ ctest --test-dir build-app --output-on-failure
   与按星体容许度已有独立 `phased_aspects`（ADR-0200，星体 moiety/sum）；
   按相位组合的容许度、orb 等级、按盘种覆写及 `Chart::aspects` 接入
   尚未实现；
+- 西洋占星地理线已有独立领域 API（ADR-0201）：十曜在给定本命时刻的
+  中天/天底/上升/下降线；按视黄经/黄纬与真黄赤交角求日期真赤道 RA/δ，
+  MC/IC 为解析经度、AC/DC 按纬度采样与极圈截断，默认纬度上限 89°、
+  步长 1°，固定 40 条线；不读取宫头、上升/中天、地点、速度与相位，
+  不调用星历、不修改 `Chart`；尚未接入盘面或 LAP，不含城市沿线、
+  Parans、地方空间线、地图投影或页面；
 - 西洋交点与平莉莉丝虚点领域已新增独立 API（ADR-0158）：显式选择
   真/平交点，返回北/南交点与平莉莉丝的黄经、中心差分速度、逆行、
   星座与落宫；尚未接入 `Chart`、相位、盘面或 LAP（独立 API 可按调用方
@@ -1244,6 +1262,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋占星地理线（Astrocartography Lines）（2026-12-27，已实现）**：
+  缺口第 23 域原为“缺”：没有星体在某地成为角点的地理线。公开口径把
+  给定时刻的星体映射到地球：MC/IC 由赤经与格林尼治视恒星时确定，
+  AC/DC 由地平高度为零的时角方程 `cos H = -tan φ tan δ` 确定。
+  来源参考 [Locational astrology](https://en.wikipedia.org/wiki/Locational_astrology)、
+  [Sidereal time](https://en.wikipedia.org/wiki/Sidereal_time)、
+  [Sunrise equation](https://en.wikipedia.org/wiki/Sunrise_equation) 与
+  [Hour angle](https://en.wikipedia.org/wiki/Hour_angle)。本轮新增
+  `AstrocartographyLineKind`/`AstrocartographyOptions`/
+  `AstrocartographyBody`/`AstrocartographyLine`/
+  `AstrocartographySet` 与 `astrocartography`：十曜视黄经/黄纬与真黄赤
+  交角求 RA/δ；MC/IC 解析经度，AC/DC 按纬度采样并截断到
+  `±(90 - |δ|)`；默认上限 89°、步长 1°，40 条线；经度 `(-180, 180]`。
+  不要求宫头、本命上升/中天、地点、速度或相位，不调用星历、不修改
+  `Chart`；未实现城市沿线、Parans、地方空间线、地图投影、页面或 LAP。
+  桩与真实 DE440s 测试覆盖 RA/δ、恒星时、高度为零、升落分支、极圈
+  端点、经度 180 边界、选项与输入错误。三套构建零警告、CTest
+  （18/18、19/19、19/19）与全部 29 条 LAP 通过；本地 Markdown 链接无
+  缺失，应用界面与截图未改动。
 - **西洋星体容许度与入相/出相分析（Phased Aspects and Body Orbs）（2026-12-28，已实现）**：
   缺口第 2.1 节“相位”原为无入相/出相字段、无按星体容许度。公开 Lilly
   七政容许度为日 15°、月 12°、水 7°、金 7°、火 8°、木 9°、土 9°；
@@ -5070,4 +5107,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0198](docs/adr/0198-western-medieval-profections.md)
 - [ADR-0199](docs/adr/0199-western-dial90-midpoint-tree.md)
 - [ADR-0200](docs/adr/0200-western-phased-aspects-body-orbs.md)
+- [ADR-0201](docs/adr/0201-western-astrocartography-lines.md)
 - [NOTICE.md](NOTICE.md)

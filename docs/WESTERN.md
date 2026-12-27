@@ -1416,6 +1416,40 @@ location, options)` 位于 `qizheng_ephemeris`：
   换算为 UT1/TDB。见
   [ADR-0174](adr/0174-western-rise-set-transits.md)。
 
+### 占星地理线（Astrocartography）
+
+`western::astrocartography(chart, options)` 求十曜在给定本命时刻的
+中天/天底/上升/下降地理线：
+
+- `AstrocartographyLineKind` 有 `Midheaven`、`ImumCoeli`、`Ascendant`、
+  `Descendant` 四项；`astrocartography_line_kind_name` 返回“中天”“天底”
+  “上升”“下降”，未知枚举为空；
+- 用 `Chart::bodies` 的视黄经与视黄纬、`Chart::orientation` 的真黄赤
+  交角求日期真赤道/真春分点视赤经 `RA`（`[0, 360)`）与视赤纬 `δ`
+  （`[-90, 90]`），再用 `orientation.gast_deg` 作地理线换算；黄纬必须
+  参与黄赤转换；
+- 中天线经度 `RA - GAST`，天底线 `RA + 180 - GAST`，在采样的纬度区间
+  内为常数；上升线在纬度 φ 处取时角 `-H`，下降线取 `+H`，其中
+  `cos H = -tan φ tan δ`（`H ∈ [0, 180]`），经度为 `RA ± H - GAST`；
+- `AstrocartographyOptions::max_abs_latitude_deg` 南北对称、默认 `89°`；
+  `latitude_step_deg` 默认 `1°`；纬度上限须在 `(0, 90)` 内，步长须有限
+  且大于 0。每条线在自身区间内按不超过步长的等距点采样并包含区间两端；
+  单条线超过 20000 个纬度样本时返回错误；
+- 上升/下降线只在星体可升落的纬度范围 `|latitude| <= 90 - |δ|` 与采样
+  上限的交集内取点；区间两端包含在内，极圈外无点；`|δ| = 90` 时上升/
+  下降线的 `points` 为空；
+- 地理经度统一在 `(-180, 180]`，跨 ±180° 的线按该区间回绕，不另作
+  连续展开；
+- `AstrocartographySet` 保存 `gast_deg`、`true_obliquity_deg`、选项、
+  `bodies`（按 `kBodyOrder`）与 `lines`（按角点顺序，再按 `kBodyOrder`，
+  固定 40 条）；每个 `AstrocartographyBody` 保存星体的 RA/δ 与 MC/IC
+  经度，每条线的 `points` 按纬度严格递增；
+- 只读取十曜齐全的黄经、黄纬与 `Chart::orientation` 的 GAST、真黄赤
+  交角；不要求宫头、本命上升/中天、地点、速度或相位，不读取 GMST、
+  不调用星历、不修改 `Chart`。不包含城市沿线、地图投影、Parans、
+  地方空间线、恒星/虚点/中点地理线、解释文本或页面/LAP。见
+  [ADR-0201](adr/0201-western-astrocartography-lines.md)。
+
 ## 应用层
 
 应用的 `qizheng.shell` 叶子在顶部绘制 libliui `MenuButton`（标签
@@ -1676,6 +1710,12 @@ const auto midpoint_aspects =
 const auto patterns =
     *qizheng::western::aspect_patterns(chart);
 
+// 占星地理线：十曜的中天/天底/上升/下降线；默认纬度上限 89°、步长 1°。
+const auto geo_lines =
+    *qizheng::western::astrocartography(chart);
+// geo_lines.bodies[] 为十曜的 RA/δ 与 MC/IC 经度；
+// geo_lines.lines[] 按角点顺序、再按 kBodyOrder 排列，固定 40 条。
+
 // 太阳出没与行星时（需 Qizheng::Ephemeris 目标）；day_weekday 为起始
 // 日出所在民用星期。
 const auto solar_day =
@@ -1883,6 +1923,18 @@ const qizheng::western::Chart marks_a =
     不依赖宫头、上升/中天与黄纬；
   - 真实 DE440s 核对默认表、moiety 容许度、仅七古典参与、配对顺序与
     入相/出相重算一致。
+- 占星地理线（ADR-0201）：
+  - 桩盘以十曜固定黄经/黄纬（月亮含 10°黄纬）核对日期真赤道 RA/δ、
+    MC/IC 经度、角点名称、默认选项与 40 条线顺序；
+  - 核对中天/天底全纬度经度恒定并满足地方视恒星时条件；上升/下降线
+    每个采样点满足地平高度为零、升落分支符号与预期时角；
+  - 核对 `90 - |δ|` 自然纬度截断、采样上限端点、经度 `180` 归入
+    `(-180, 180]`；覆盖选项非法、样本过多、缺曜、非有限/越界黄经黄纬、
+    非有限 GAST 与非法真黄赤交角错误；确认不依赖宫头、上升/中天、地点、
+    GMST 与速度；
+  - 真实 DE440s 核对默认 40 条线、RA/δ 与既有赤纬结果一致、经度范围、
+    纬度单调性、极圈/采样端点；每条线最接近赤道的采样点用 provider
+    独立重算的时角和高度满足中天/天底或上升/下降条件。
 - 重置盘（ADR-0176）：
   - 桩盘以同一时刻、自定义 Equal 宫制与六合容许度、北京地点构建本命，
     换到纽约后核对请求时刻/宫制/容许度保持不变、星体与相位不变，
@@ -2478,6 +2530,11 @@ const qizheng::western::Chart marks_a =
   十曜/上升/中天（谐波 1..360）并重算相位；尚未接入盘面或 LAP；
   不包含主限、矫正、12/13 分盘、南交点起盘、显式节点黄经、泛音宫头
   或解释文本；
+- 占星地理线已有独立领域 API（ADR-0201）：十曜在给定本命时刻的
+  中天/天底/上升/下降线；MC/IC 为解析经度，AC/DC 按纬度采样与极圈
+  截断，默认纬度上限 89°、步长 1°，输出 40 条线；尚未接入盘面或 LAP；
+  不包含城市沿线、地图投影、Parans、地方空间线、恒星/虚点/中点地理线
+  或时区/地形/折射修正；
 - 凯龙、谷神、智神、婚神、灶神；
 - 月球交点与平莉莉丝已有独立领域 API（ADR-0158），但尚未进入
   `Chart`、相位、现有宫位表、盘种页面或 LAP；真莉莉丝、近地点、
@@ -2531,6 +2588,15 @@ const qizheng::western::Chart marks_a =
   七政表只采用 Lilly 的经典七政数值，三王默认不在本 API 内参与；
   入相/出相定义参考 [Astrological aspect](https://en.wikipedia.org/wiki/Astrological_aspect)
   与本仓库既有内部判定，不复制软件实现或数据表；
+- 占星地理线的“星体与中天/天底/上升/下降重合时形成地理线”定义参考
+  [Locational astrology](https://en.wikipedia.org/wiki/Locational_astrology)
+  的 Astrocartography 段；地方视恒星时与经度、赤经关系参考
+  [Sidereal time](https://en.wikipedia.org/wiki/Sidereal_time)；地平
+  时角方程 `cos H = -tan φ tan δ` 的公开推导参考
+  [Sunrise equation](https://en.wikipedia.org/wiki/Sunrise_equation) 与
+  [Hour angle](https://en.wikipedia.org/wiki/Hour_angle)；本仓库只按公开
+  定义与自身地球定向口径自行实现，不复制软件代码、城市表、地图投影或
+  资源；
 - Placidus 与整宫制的几何定义按上述半日弧/星座起点公式实现，不复制
   Swiss Ephemeris 或 Moira 的源码、数据或 GPL 资源。
 - Porphyry、Equal、Alcabitius、Campanus、Regiomontanus 的几何定义参考

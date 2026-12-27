@@ -805,6 +805,288 @@ int main() {
                     }
                 }
                 {
+                    const auto astro =
+                        qizheng::western::astrocartography(
+                            *natal);
+                    if (!astro) {
+                        std::fprintf(
+                            stderr,
+                            "western astrocartography: %s\n",
+                            astro.error().c_str());
+                        ++failures;
+                    } else {
+                        bool astro_ok =
+                            astro->bodies.size() ==
+                                qizheng::western::kBodyCount &&
+                            astro->lines.size() == 40 &&
+                            near(astro->gast_deg,
+                                 normalize_degrees(
+                                     natal->orientation.gast_deg),
+                                 1e-12) &&
+                            near(astro->true_obliquity_deg,
+                                 natal->orientation
+                                     .true_obliquity_deg,
+                                 1e-12) &&
+                            near(astro->max_abs_latitude_deg,
+                                 89.0, 1e-12) &&
+                            near(astro->latitude_step_deg, 1.0,
+                                 1e-12);
+                        const auto declinations =
+                            qizheng::western::
+                                declination_positions(*natal);
+                        if (!declinations) {
+                            astro_ok = false;
+                        }
+                        constexpr std::array<
+                            qizheng::western::
+                                AstrocartographyLineKind,
+                            4>
+                            kAstroKinds = {
+                                qizheng::western::
+                                    AstrocartographyLineKind::
+                                        Midheaven,
+                                qizheng::western::
+                                    AstrocartographyLineKind::
+                                        ImumCoeli,
+                                qizheng::western::
+                                    AstrocartographyLineKind::
+                                        Ascendant,
+                                qizheng::western::
+                                    AstrocartographyLineKind::
+                                        Descendant};
+                        for (std::size_t body_index = 0;
+                             body_index <
+                             qizheng::western::kBodyCount;
+                             ++body_index) {
+                            const auto& body =
+                                astro->bodies[body_index];
+                            if (body.body !=
+                                    qizheng::western::
+                                        kBodyOrder[body_index] ||
+                                !std::isfinite(
+                                    body.right_ascension_deg) ||
+                                !(body.right_ascension_deg >=
+                                  0.0) ||
+                                !(body.right_ascension_deg <
+                                  360.0) ||
+                                !std::isfinite(
+                                    body.declination_deg) ||
+                                body.declination_deg < -90.0 ||
+                                body.declination_deg > 90.0) {
+                                astro_ok = false;
+                            }
+                            if (declinations &&
+                                !near(
+                                    body.declination_deg,
+                                    declinations
+                                        ->positions[body_index]
+                                        .declination_deg,
+                                    1e-9)) {
+                                astro_ok = false;
+                            }
+                        }
+                        for (std::size_t kind_index = 0;
+                             kind_index < kAstroKinds.size();
+                             ++kind_index) {
+                            for (std::size_t body_index = 0;
+                                 body_index <
+                                 qizheng::western::kBodyCount;
+                                 ++body_index) {
+                                const auto& line =
+                                    astro->lines
+                                        [kind_index *
+                                             qizheng::western::
+                                                 kBodyCount +
+                                         body_index];
+                                const auto& body =
+                                    astro->bodies[body_index];
+                                if (line.body != body.body ||
+                                    line.kind !=
+                                        kAstroKinds[kind_index] ||
+                                    line.points.size() < 2) {
+                                    astro_ok = false;
+                                    continue;
+                                }
+                                for (std::size_t point_index = 0;
+                                     point_index <
+                                     line.points.size();
+                                     ++point_index) {
+                                    const auto& point =
+                                        line.points[point_index];
+                                    if (!(point.latitude_deg >=
+                                          -89.0 - 1e-9) ||
+                                        !(point.latitude_deg <=
+                                          89.0 + 1e-9) ||
+                                        !(point.longitude_deg >
+                                          -180.0) ||
+                                        !(point.longitude_deg <=
+                                          180.0) ||
+                                        (point_index > 0 &&
+                                         !(point.latitude_deg >
+                                           line.points
+                                               [point_index - 1]
+                                                   .latitude_deg))) {
+                                        astro_ok = false;
+                                    }
+                                }
+                                if (line.kind ==
+                                        qizheng::western::
+                                            AstrocartographyLineKind::
+                                                Midheaven ||
+                                    line.kind ==
+                                        qizheng::western::
+                                            AstrocartographyLineKind::
+                                                ImumCoeli) {
+                                    const double expected_longitude =
+                                        line.kind ==
+                                                qizheng::western::
+                                                    AstrocartographyLineKind::
+                                                        Midheaven
+                                            ? body
+                                                  .midheaven_longitude_deg
+                                            : body
+                                                  .imum_coeli_longitude_deg;
+                                    if (!near(
+                                            line.points.front()
+                                                .latitude_deg,
+                                            -89.0, 1e-9) ||
+                                        !near(
+                                            line.points.back()
+                                                .latitude_deg,
+                                            89.0, 1e-9)) {
+                                        astro_ok = false;
+                                    }
+                                    for (const auto& point :
+                                         line.points) {
+                                        if (!near(
+                                                point.longitude_deg,
+                                                expected_longitude,
+                                                1e-9)) {
+                                            astro_ok = false;
+                                        }
+                                    }
+                                } else {
+                                    const double natural_limit =
+                                        90.0 -
+                                        std::abs(
+                                            body.declination_deg);
+                                    const double expected_bound =
+                                        std::min(89.0,
+                                                 natural_limit);
+                                    if (!near(
+                                            line.points.front()
+                                                .latitude_deg,
+                                            -expected_bound,
+                                            1e-9) ||
+                                        !near(
+                                            line.points.back()
+                                                .latitude_deg,
+                                            expected_bound,
+                                            1e-9)) {
+                                        astro_ok = false;
+                                    }
+                                    for (const auto& point :
+                                         line.points) {
+                                        if (std::abs(
+                                                point.latitude_deg) >
+                                            natural_limit + 1e-9) {
+                                            astro_ok = false;
+                                        }
+                                    }
+                                }
+                                const qizheng::GeoLocation*
+                                    reference_point =
+                                        &line.points.front();
+                                for (const auto& point :
+                                     line.points) {
+                                    if (std::abs(
+                                            point.latitude_deg) <
+                                        std::abs(
+                                            reference_point
+                                                ->latitude_deg)) {
+                                        reference_point =
+                                            &point;
+                                    }
+                                }
+                                const auto position =
+                                    test_body_position(
+                                        *ephemeris,
+                                        body.body, kJd,
+                                        *reference_point);
+                                if (!position) {
+                                    astro_ok = false;
+                                    continue;
+                                }
+                                if (line.kind ==
+                                        qizheng::western::
+                                            AstrocartographyLineKind::
+                                                Midheaven) {
+                                    if (!near(
+                                            std::remainder(
+                                                position
+                                                    ->hour_angle_deg,
+                                                360.0),
+                                            0.0, 1e-8)) {
+                                        astro_ok = false;
+                                    }
+                                } else if (line.kind ==
+                                           qizheng::western::
+                                               AstrocartographyLineKind::
+                                                   ImumCoeli) {
+                                    if (!near(
+                                            std::remainder(
+                                                position
+                                                        ->hour_angle_deg -
+                                                    180.0,
+                                                360.0),
+                                            0.0, 1e-8)) {
+                                        astro_ok = false;
+                                    }
+                                } else {
+                                    const double argument =
+                                        -std::tan(
+                                             reference_point
+                                                     ->latitude_deg *
+                                             std::numbers::pi /
+                                             180.0) *
+                                        std::tan(
+                                            body.declination_deg *
+                                            std::numbers::pi /
+                                            180.0);
+                                    const double expected_hour_angle =
+                                        (line.kind ==
+                                                 qizheng::western::
+                                                     AstrocartographyLineKind::
+                                                         Ascendant
+                                             ? -1.0
+                                             : 1.0) *
+                                        std::acos(std::clamp(
+                                            argument, -1.0,
+                                            1.0)) *
+                                        180.0 /
+                                        std::numbers::pi;
+                                    if (!near(
+                                            position
+                                                ->altitude_deg,
+                                            0.0, 1e-8) ||
+                                        !near(
+                                            position
+                                                ->hour_angle_deg,
+                                            expected_hour_angle,
+                                            1e-8)) {
+                                        astro_ok = false;
+                                    }
+                                }
+                            }
+                        }
+                        if (!astro_ok) {
+                            std::puts(
+                                "western astrocartography mismatch");
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     const auto lots =
                         qizheng::western::hermetic_lots(*natal);
                     if (!lots) {

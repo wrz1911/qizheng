@@ -2434,4 +2434,87 @@ build_harmonic_chart(
     std::uint32_t harmonic,
     const HarmonicChartOptions& options = {});
 
+/// 占星地理线的四类角点线。
+enum class AstrocartographyLineKind : std::uint8_t {
+    Midheaven,   ///< 中天线：星体上中天
+    ImumCoeli,   ///< 天底线：星体下中天
+    Ascendant,   ///< 上升线：星体正在东升
+    Descendant,  ///< 下降线：星体正在西落
+};
+
+/// 占星地理线角点名称（“中天”“天底”“上升”“下降”）；未知枚举值为空。
+[[nodiscard]] std::string_view astrocartography_line_kind_name(
+    AstrocartographyLineKind kind) noexcept;
+
+/// 占星地理线采样选项。
+///
+/// `max_abs_latitude_deg` 是南北对称的地理纬度上限，须在 `(0, 90)` 内；
+/// `latitude_step_deg` 是名义采样步长，须有限且大于 0。各线在自身纬度
+/// 区间内按不超过该步长的等距点采样，并始终包含区间两端。步长过小导致
+/// 单条线超过 20000 个纬度样本时返回错误。
+struct AstrocartographyOptions {
+    double max_abs_latitude_deg = 89.0;
+    double latitude_step_deg = 1.0;
+};
+
+/// 参与占星地理线的星体及其日期真赤道坐标。
+struct AstrocartographyBody {
+    Body body = Body::Sun;
+    /// 日期真赤道/真春分点的视赤经，[0, 360)。
+    double right_ascension_deg = 0.0;
+    /// 日期真赤道的视赤纬，[-90, 90]。
+    double declination_deg = 0.0;
+    /// 星体上中天所在的地理经度，(-180, 180]。
+    double midheaven_longitude_deg = 0.0;
+    /// 星体下中天所在的地理经度，(-180, 180]。
+    double imum_coeli_longitude_deg = 0.0;
+};
+
+/// 一条占星地理线；`points` 按地理纬度递增，经度东经为正。
+struct AstrocartographyLine {
+    Body body = Body::Sun;
+    AstrocartographyLineKind kind =
+        AstrocartographyLineKind::Midheaven;
+    std::vector<GeoLocation> points;
+};
+
+/// 十曜的占星地理线结果。
+///
+/// `bodies` 按 `kBodyOrder` 排列；`lines` 按角点枚举顺序（中天、天底、
+/// 上升、下降），每个角点内按 `kBodyOrder` 排列，固定 40 条。中天线与
+/// 天底线在 `[-max_abs_latitude_deg, max_abs_latitude_deg]` 采样，经度为
+/// 常数；上升线与下降线只在星体可升落的纬度范围
+/// `|latitude| <= 90 - |declination|` 与采样上限的交集内取点，极圈外
+/// 不生成点，交点两端包含在内。经度输出在 `(-180, 180]`；跨 ±180° 时
+/// 相邻采样点会按该区间回绕，不另作展开。极轴上的星体（`|declination|
+/// = 90`）没有唯一的上升/下降方位，其上升线与下降线的 `points` 为空。
+struct AstrocartographySet {
+    double gast_deg = 0.0;
+    double true_obliquity_deg = 0.0;
+    double max_abs_latitude_deg = 0.0;
+    double latitude_step_deg = 0.0;
+    std::array<AstrocartographyBody, kBodyCount> bodies{};
+    std::vector<AstrocartographyLine> lines;
+};
+
+/// 由本命盘求十曜的 MC/IC/上升/下降占星地理线。
+///
+/// 以 `Chart::bodies` 的视黄经与视黄纬和 `Chart::orientation` 的日期真
+/// 黄赤交角求日期真赤道视赤经/赤纬；以 `orientation.gast_deg` 为格林尼治
+/// 视恒星时。对每颗星体：中天/天底线经度分别为 `RA - GAST` 与
+/// `RA + 180 - GAST`；上升线在纬度 φ 处取时角 `-H`，下降线取 `+H`，
+/// 其中 `cos H = -tan φ tan δ`（H ∈ [0, 180]），地理经度为
+/// `RA ± H - GAST`。这是星体本身的地平/中天位置，不是星体黄经与
+/// 上升/中天黄经的相等条件；因此不要求宫头、本命上升/中天、本命地点、
+/// 速度或相位，不调用星历、不修改 `Chart`。需要十曜齐全、各曜黄经与
+/// 黄纬有限、`orientation.gast_deg` 有限且 `true_obliquity_deg` 在
+/// `(0, 90)` 内；选项非法或样本过多时返回错误，错误带
+/// `astrocartography` 上下文。不包含城市沿线、地图投影、恒星/虚点/中点
+/// 地理线、Parans、地方空间线、盘面或 LAP。见
+/// [ADR-0201](../../docs/adr/0201-western-astrocartography-lines.md)。
+[[nodiscard]] std::expected<AstrocartographySet, std::string>
+astrocartography(
+    const Chart& chart,
+    const AstrocartographyOptions& options = {});
+
 }  // namespace qizheng::western

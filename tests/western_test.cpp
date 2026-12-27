@@ -13562,6 +13562,482 @@ int main() {
         }
     }
 
+    {
+        using qizheng::Body;
+        using qizheng::GeoLocation;
+        using qizheng::western::AstrocartographyLineKind;
+        using qizheng::western::AstrocartographyOptions;
+        const qizheng::western::ChartRequest astro_request{
+            2451545.0, 2451545.0, 2451545.0,
+            GeoLocation{0.0, 0.0}};
+        constexpr std::array<double, qizheng::western::kBodyCount>
+            kAstroLongitudes = {
+                0.0, 0.0, 90.0, 180.0, 270.0,
+                45.0, 135.0, 225.0, 315.0, 30.0};
+        constexpr std::array<double, qizheng::western::kBodyCount>
+            kAstroLatitudes = {
+                0.0, 10.0, 0.0, 0.0, 0.0,
+                0.0, 0.0, 0.0, 0.0, 0.0};
+        constexpr double kAstroGast = 100.0;
+        constexpr double kAstroObliquity = 23.4392911;
+        qizheng::western::Chart chart{
+            astro_request,
+            qizheng::EarthOrientation{
+                0.0, kAstroGast, kAstroObliquity},
+            qizheng::western::Angles{},
+            qizheng::western::HouseCusps{},
+            {},
+            {}};
+        for (std::size_t index = 0;
+             index < qizheng::western::kBodyCount;
+             ++index) {
+            chart.bodies[index].body =
+                qizheng::western::kBodyOrder[index];
+            chart.bodies[index].ecliptic.longitude_deg =
+                kAstroLongitudes[index];
+            chart.bodies[index].ecliptic.latitude_deg =
+                kAstroLatitudes[index];
+        }
+        const auto check =
+            [&failures](bool condition, const char* message) {
+                if (!condition) {
+                    std::fprintf(stderr, "%s\n", message);
+                    ++failures;
+                }
+            };
+        const auto expected_geographic_longitude =
+            [](double value) {
+                double normalized = normalize_degrees(value);
+                if (normalized > 180.0) {
+                    normalized -= 360.0;
+                }
+                return normalized;
+            };
+        const auto expected_equatorial =
+            [&](double longitude_deg, double latitude_deg) {
+                const double longitude =
+                    longitude_deg * std::numbers::pi / 180.0;
+                const double latitude =
+                    latitude_deg * std::numbers::pi / 180.0;
+                const double obliquity =
+                    kAstroObliquity * std::numbers::pi / 180.0;
+                const double cos_latitude = std::cos(latitude);
+                const double sin_latitude = std::sin(latitude);
+                const double x =
+                    cos_latitude * std::cos(longitude);
+                const double y =
+                    cos_latitude * std::sin(longitude) *
+                        std::cos(obliquity) -
+                    sin_latitude * std::sin(obliquity);
+                const double z =
+                    cos_latitude * std::sin(longitude) *
+                        std::sin(obliquity) +
+                    sin_latitude * std::cos(obliquity);
+                return std::pair<double, double>{
+                    normalize_degrees(
+                        std::atan2(y, x) * 180.0 /
+                        std::numbers::pi),
+                    std::asin(std::clamp(z, -1.0, 1.0)) *
+                        180.0 / std::numbers::pi};
+            };
+        constexpr std::array<AstrocartographyLineKind, 4>
+            kAstroKinds = {
+                AstrocartographyLineKind::Midheaven,
+                AstrocartographyLineKind::ImumCoeli,
+                AstrocartographyLineKind::Ascendant,
+                AstrocartographyLineKind::Descendant};
+        constexpr std::array<std::string_view, 4> kAstroKindNames = {
+            "中天", "天底", "上升", "下降"};
+        for (std::size_t index = 0; index < kAstroKinds.size();
+             ++index) {
+            check(qizheng::western::
+                          astrocartography_line_kind_name(
+                              kAstroKinds[index]) ==
+                      kAstroKindNames[index],
+                  "astrocartography line kind name mismatch");
+        }
+        check(qizheng::western::astrocartography_line_kind_name(
+                  static_cast<AstrocartographyLineKind>(4))
+                  .empty(),
+              "astrocartography invalid kind name should be empty");
+
+        const AstrocartographyOptions options{60.0, 15.0};
+        const auto result =
+            qizheng::western::astrocartography(chart, options);
+        if (!result) {
+            std::fprintf(stderr, "astrocartography: %s\n",
+                         result.error().c_str());
+            ++failures;
+        } else {
+            check(near_abs(result->gast_deg, kAstroGast, 1e-12),
+                  "astrocartography GAST echo mismatch");
+            check(near_abs(result->true_obliquity_deg,
+                           kAstroObliquity, 1e-12),
+                  "astrocartography obliquity echo mismatch");
+            check(near_abs(result->max_abs_latitude_deg, 60.0,
+                           1e-12) &&
+                      near_abs(result->latitude_step_deg, 15.0,
+                               1e-12),
+                  "astrocartography options echo mismatch");
+            check(result->bodies.size() ==
+                      qizheng::western::kBodyCount,
+                  "astrocartography body count mismatch");
+            check(result->lines.size() == 40,
+                  "astrocartography line count mismatch");
+            for (std::size_t index = 0;
+                 index < qizheng::western::kBodyCount;
+                 ++index) {
+                const auto& body = result->bodies[index];
+                const auto expected = expected_equatorial(
+                    kAstroLongitudes[index],
+                    kAstroLatitudes[index]);
+                check(body.body ==
+                          qizheng::western::kBodyOrder[index],
+                      "astrocartography body order mismatch");
+                check(near_abs(body.right_ascension_deg,
+                               expected.first, 1e-9) &&
+                          near_abs(body.declination_deg,
+                                   expected.second, 1e-9),
+                      "astrocartography equatorial conversion mismatch");
+                check(near_abs(
+                          body.midheaven_longitude_deg,
+                          expected_geographic_longitude(
+                              expected.first - kAstroGast),
+                          1e-9) &&
+                          near_abs(
+                              body.imum_coeli_longitude_deg,
+                              expected_geographic_longitude(
+                                  expected.first + 180.0 -
+                                  kAstroGast),
+                              1e-9),
+                      "astrocartography MC/IC longitude mismatch");
+                check(body.midheaven_longitude_deg > -180.0 &&
+                          body.midheaven_longitude_deg <= 180.0 &&
+                          body.imum_coeli_longitude_deg > -180.0 &&
+                          body.imum_coeli_longitude_deg <= 180.0,
+                      "astrocartography MC/IC longitude range mismatch");
+            }
+            for (std::size_t kind_index = 0;
+                 kind_index < kAstroKinds.size(); ++kind_index) {
+                for (std::size_t body_index = 0;
+                     body_index <
+                     qizheng::western::kBodyCount;
+                     ++body_index) {
+                    const auto& line =
+                        result->lines[kind_index *
+                                          qizheng::western::
+                                              kBodyCount +
+                                      body_index];
+                    check(line.body ==
+                              qizheng::western::
+                                  kBodyOrder[body_index] &&
+                              line.kind ==
+                                  kAstroKinds[kind_index],
+                          "astrocartography line order mismatch");
+                    if (line.points.size() != 9) {
+                        check(false,
+                              "astrocartography point count mismatch");
+                        continue;
+                    }
+                    const auto& body =
+                        result->bodies[body_index];
+                    for (std::size_t point_index = 0;
+                         point_index < line.points.size();
+                         ++point_index) {
+                        const GeoLocation& point =
+                            line.points[point_index];
+                        const double expected_latitude =
+                            -60.0 + 15.0 *
+                                        static_cast<double>(
+                                            point_index);
+                        check(near_abs(point.latitude_deg,
+                                       expected_latitude,
+                                       1e-9),
+                              "astrocartography latitude grid mismatch");
+                        check(point.longitude_deg > -180.0 &&
+                                  point.longitude_deg <= 180.0,
+                              "astrocartography longitude range mismatch");
+                        if (line.kind ==
+                                AstrocartographyLineKind::Midheaven ||
+                            line.kind ==
+                                AstrocartographyLineKind::ImumCoeli) {
+                            const bool midheaven =
+                                line.kind ==
+                                AstrocartographyLineKind::Midheaven;
+                            const double expected_longitude =
+                                midheaven
+                                    ? body
+                                          .midheaven_longitude_deg
+                                    : body
+                                          .imum_coeli_longitude_deg;
+                            check(near_angle(
+                                      point.longitude_deg,
+                                      expected_longitude, 1e-9),
+                                  "astrocartography MC/IC line mismatch");
+                            const double local_sidereal_time =
+                                normalize_degrees(
+                                    kAstroGast +
+                                    point.longitude_deg);
+                            const double expected_sidereal_time =
+                                midheaven
+                                    ? body.right_ascension_deg
+                                    : normalize_degrees(
+                                          body.right_ascension_deg +
+                                          180.0);
+                            check(near_angle(
+                                      local_sidereal_time,
+                                      expected_sidereal_time,
+                                      1e-9),
+                                  "astrocartography MC/IC sidereal "
+                                  "time mismatch");
+                        } else {
+                            const double argument =
+                                -std::tan(
+                                     point.latitude_deg *
+                                     std::numbers::pi /
+                                     180.0) *
+                                std::tan(
+                                    body.declination_deg *
+                                    std::numbers::pi /
+                                    180.0);
+                            const double semidiurnal_arc =
+                                std::acos(std::clamp(
+                                    argument, -1.0, 1.0)) *
+                                180.0 / std::numbers::pi;
+                            const double expected_longitude =
+                                line.kind ==
+                                        AstrocartographyLineKind::
+                                            Ascendant
+                                    ? body.right_ascension_deg -
+                                          semidiurnal_arc -
+                                          kAstroGast
+                                    : body.right_ascension_deg +
+                                          semidiurnal_arc -
+                                          kAstroGast;
+                            check(near_angle(
+                                      point.longitude_deg,
+                                      expected_longitude, 1e-9),
+                                  "astrocartography AC/DC longitude "
+                                  "mismatch");
+                            const double hour_angle_deg =
+                                std::remainder(
+                                    kAstroGast +
+                                        point.longitude_deg -
+                                        body.right_ascension_deg,
+                                    360.0);
+                            const double latitude_rad =
+                                point.latitude_deg *
+                                std::numbers::pi / 180.0;
+                            const double declination_rad =
+                                body.declination_deg *
+                                std::numbers::pi / 180.0;
+                            const double sine_altitude =
+                                std::sin(latitude_rad) *
+                                    std::sin(declination_rad) +
+                                std::cos(latitude_rad) *
+                                    std::cos(declination_rad) *
+                                    std::cos(
+                                        hour_angle_deg *
+                                        std::numbers::pi /
+                                        180.0);
+                            check(std::abs(sine_altitude) <= 1e-9,
+                                  "astrocartography AC/DC horizon "
+                                  "mismatch");
+                            check(line.kind ==
+                                          AstrocartographyLineKind::
+                                              Ascendant
+                                      ? hour_angle_deg <= 1e-9
+                                      : hour_angle_deg >= -1e-9,
+                                  "astrocartography AC/DC branch "
+                                  "mismatch");
+                        }
+                    }
+                }
+            }
+        }
+
+        const auto default_result =
+            qizheng::western::astrocartography(chart);
+        check(default_result && default_result->lines.size() == 40 &&
+                  near_abs(default_result->max_abs_latitude_deg,
+                           89.0, 1e-12) &&
+                  near_abs(default_result->latitude_step_deg, 1.0,
+                           1e-12),
+              "astrocartography default options mismatch");
+
+        const AstrocartographyOptions wide_options{89.0, 20.0};
+        const auto wide_result =
+            qizheng::western::astrocartography(chart,
+                                               wide_options);
+        if (!wide_result) {
+            std::fprintf(stderr, "astrocartography wide: %s\n",
+                         wide_result.error().c_str());
+            ++failures;
+        } else {
+            for (std::size_t kind_index = 0;
+                 kind_index < kAstroKinds.size(); ++kind_index) {
+                for (std::size_t body_index = 0;
+                     body_index <
+                     qizheng::western::kBodyCount;
+                     ++body_index) {
+                    const auto& line =
+                        wide_result->lines[kind_index *
+                                               qizheng::western::
+                                                   kBodyCount +
+                                           body_index];
+                    if (line.points.empty()) {
+                        check(false,
+                              "astrocartography wide line unexpectedly "
+                              "empty");
+                        continue;
+                    }
+                    if (line.kind ==
+                            AstrocartographyLineKind::Midheaven ||
+                        line.kind ==
+                            AstrocartographyLineKind::ImumCoeli) {
+                        check(near_abs(
+                                  line.points.front().latitude_deg,
+                                  -89.0, 1e-9) &&
+                                  near_abs(
+                                      line.points.back().latitude_deg,
+                                      89.0, 1e-9),
+                              "astrocartography wide MC/IC bounds "
+                              "mismatch");
+                        continue;
+                    }
+                    const double natural_limit =
+                        90.0 - std::abs(
+                                   wide_result->bodies[body_index]
+                                       .declination_deg);
+                    const double expected_bound =
+                        natural_limit < 89.0 ? natural_limit : 89.0;
+                    check(near_abs(
+                              line.points.front().latitude_deg,
+                              -expected_bound, 1e-9) &&
+                              near_abs(
+                                  line.points.back().latitude_deg,
+                                  expected_bound, 1e-9),
+                          "astrocartography wide AC/DC bounds mismatch");
+                    for (const GeoLocation& point : line.points) {
+                        check(std::abs(point.latitude_deg) <=
+                                  natural_limit + 1e-9 &&
+                                  std::abs(point.latitude_deg) <=
+                                      89.0 + 1e-9,
+                              "astrocartography AC/DC natural "
+                              "latitude mismatch");
+                    }
+                }
+            }
+        }
+
+        auto boundary_chart = chart;
+        boundary_chart.orientation.gast_deg = 0.0;
+        const auto boundary_result =
+            qizheng::western::astrocartography(boundary_chart,
+                                               options);
+        check(boundary_result &&
+                  near_abs(
+                      boundary_result->bodies[3]
+                          .midheaven_longitude_deg,
+                      180.0, 1e-9) &&
+                  boundary_result->bodies[3]
+                          .midheaven_longitude_deg > -180.0,
+              "astrocartography antimeridian longitude mismatch");
+
+        auto ignored_inputs = chart;
+        ignored_inputs.angles.ascendant_deg = std::nan("");
+        ignored_inputs.angles.midheaven_deg = std::nan("");
+        ignored_inputs.request.location =
+            GeoLocation{90.0, std::nan("")};
+        ignored_inputs.orientation.gmst_deg = std::nan("");
+        for (double& cusp :
+             ignored_inputs.houses.cusp_longitudes_deg) {
+            cusp = std::nan("");
+        }
+        for (auto& position : ignored_inputs.bodies) {
+            position.longitude_speed_deg_per_day = std::nan("");
+            position.house = 0;
+        }
+        const auto ignored_result =
+            qizheng::western::astrocartography(ignored_inputs,
+                                               options);
+        check(ignored_result &&
+                  ignored_result->lines.size() == 40,
+              "astrocartography should ignore angles, houses, "
+              "location, GMST and speeds");
+
+        AstrocartographyOptions bad = options;
+        bad.max_abs_latitude_deg = 0.0;
+        failures += expect_error(
+            "astrocartography zero max latitude",
+            qizheng::western::astrocartography(chart, bad));
+        bad = options;
+        bad.max_abs_latitude_deg = 90.0;
+        failures += expect_error(
+            "astrocartography 90 max latitude",
+            qizheng::western::astrocartography(chart, bad));
+        bad = options;
+        bad.max_abs_latitude_deg = std::nan("");
+        failures += expect_error(
+            "astrocartography non-finite max latitude",
+            qizheng::western::astrocartography(chart, bad));
+        bad = options;
+        bad.latitude_step_deg = 0.0;
+        failures += expect_error(
+            "astrocartography zero latitude step",
+            qizheng::western::astrocartography(chart, bad));
+        bad = options;
+        bad.latitude_step_deg = -1.0;
+        failures += expect_error(
+            "astrocartography negative latitude step",
+            qizheng::western::astrocartography(chart, bad));
+        bad = options;
+        bad.latitude_step_deg = 0.001;
+        failures += expect_error(
+            "astrocartography too many latitude samples",
+            qizheng::western::astrocartography(chart, bad));
+
+        auto missing_body = chart;
+        missing_body.bodies[3].body = Body::Sun;
+        failures += expect_error(
+            "astrocartography missing body",
+            qizheng::western::astrocartography(missing_body,
+                                               options));
+        auto non_finite_longitude = chart;
+        non_finite_longitude.bodies[4].ecliptic.longitude_deg =
+            std::nan("");
+        failures += expect_error(
+            "astrocartography non-finite longitude",
+            qizheng::western::astrocartography(
+                non_finite_longitude, options));
+        auto non_finite_latitude = chart;
+        non_finite_latitude.bodies[5].ecliptic.latitude_deg =
+            std::nan("");
+        failures += expect_error(
+            "astrocartography non-finite ecliptic latitude",
+            qizheng::western::astrocartography(
+                non_finite_latitude, options));
+        auto out_of_range_latitude = chart;
+        out_of_range_latitude.bodies[6].ecliptic.latitude_deg =
+            91.0;
+        failures += expect_error(
+            "astrocartography ecliptic latitude out of range",
+            qizheng::western::astrocartography(
+                out_of_range_latitude, options));
+        auto non_finite_gast = chart;
+        non_finite_gast.orientation.gast_deg = std::nan("");
+        failures += expect_error(
+            "astrocartography non-finite GAST",
+            qizheng::western::astrocartography(non_finite_gast,
+                                               options));
+        auto bad_obliquity = chart;
+        bad_obliquity.orientation.true_obliquity_deg = 90.0;
+        failures += expect_error(
+            "astrocartography bad obliquity",
+            qizheng::western::astrocartography(bad_obliquity,
+                                               options));
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

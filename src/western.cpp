@@ -7485,4 +7485,265 @@ build_harmonic_chart(
     return result;
 }
 
+namespace {
+
+constexpr std::size_t kMaxAstrocartographyLatitudeSamples = 20000;
+
+struct AstrocartographyEquatorial {
+    double right_ascension_deg = 0.0;
+    double declination_deg = 0.0;
+};
+
+[[nodiscard]] AstrocartographyEquatorial
+equatorial_from_ecliptic(double longitude_deg, double latitude_deg,
+                         double true_obliquity_deg) noexcept {
+    const double longitude = longitude_deg * kPi / 180.0;
+    const double latitude = latitude_deg * kPi / 180.0;
+    const double obliquity = true_obliquity_deg * kPi / 180.0;
+    const double cos_latitude = std::cos(latitude);
+    const double sin_latitude = std::sin(latitude);
+    const double x = cos_latitude * std::cos(longitude);
+    const double y =
+        cos_latitude * std::sin(longitude) * std::cos(obliquity) -
+        sin_latitude * std::sin(obliquity);
+    const double z =
+        cos_latitude * std::sin(longitude) * std::sin(obliquity) +
+        sin_latitude * std::cos(obliquity);
+    return {
+        normalize_degrees(std::atan2(y, x) * 180.0 / kPi),
+        std::asin(std::clamp(z, -1.0, 1.0)) * 180.0 / kPi,
+    };
+}
+
+// Geographic longitudes are reported in (-180, 180] so the antimeridian
+// has one representative. A line crossing it wraps between adjacent
+// samples; no unwrapped branch is promised.
+[[nodiscard]] double normalize_geographic_longitude(
+    double longitude_deg) noexcept {
+    const double value =
+        normalize_degrees(longitude_deg + 180.0) - 180.0;
+    return value <= -180.0 ? 180.0 : value;
+}
+
+[[nodiscard]] std::size_t astrocartography_latitude_point_count(
+    double lower_deg, double upper_deg, double step_deg) noexcept {
+    if (lower_deg > upper_deg) {
+        return 0;
+    }
+    if (lower_deg == upper_deg) {
+        return 1;
+    }
+    const double ratio = (upper_deg - lower_deg) / step_deg;
+    const double intervals =
+        std::max(1.0, std::ceil(ratio - 1e-9));
+    return static_cast<std::size_t>(intervals) + 1;
+}
+
+void append_astrocartography_latitudes(
+    double lower_deg, double upper_deg, double step_deg,
+    std::vector<double>& latitudes) {
+    if (lower_deg > upper_deg) {
+        return;
+    }
+    if (lower_deg == upper_deg) {
+        latitudes.push_back(lower_deg);
+        return;
+    }
+    const double span = upper_deg - lower_deg;
+    const std::size_t intervals =
+        astrocartography_latitude_point_count(
+            lower_deg, upper_deg, step_deg) -
+        1;
+    latitudes.reserve(latitudes.size() + intervals + 1);
+    for (std::size_t index = 0; index < intervals; ++index) {
+        latitudes.push_back(
+            lower_deg +
+            span * static_cast<double>(index) /
+                static_cast<double>(intervals));
+    }
+    latitudes.push_back(upper_deg);
+}
+
+}  // namespace
+
+std::string_view astrocartography_line_kind_name(
+    AstrocartographyLineKind kind) noexcept {
+    switch (kind) {
+        case AstrocartographyLineKind::Midheaven: return "中天";
+        case AstrocartographyLineKind::ImumCoeli: return "天底";
+        case AstrocartographyLineKind::Ascendant: return "上升";
+        case AstrocartographyLineKind::Descendant: return "下降";
+    }
+    return std::string_view{};
+}
+
+std::expected<AstrocartographySet, std::string>
+astrocartography(const Chart& chart,
+                 const AstrocartographyOptions& options) {
+    if (!std::isfinite(options.max_abs_latitude_deg) ||
+        !(options.max_abs_latitude_deg > 0.0) ||
+        !(options.max_abs_latitude_deg < 90.0)) {
+        return std::unexpected(
+            "astrocartography max_abs_latitude_deg must be finite "
+            "in (0, 90) degrees");
+    }
+    if (!std::isfinite(options.latitude_step_deg) ||
+        !(options.latitude_step_deg > 0.0)) {
+        return std::unexpected(
+            "astrocartography latitude_step_deg must be finite and "
+            "greater than zero");
+    }
+    const double max_latitude = options.max_abs_latitude_deg;
+    const double step = options.latitude_step_deg;
+    const double full_ratio =
+        (2.0 * max_latitude) / step;
+    if (!std::isfinite(full_ratio) ||
+        std::ceil(full_ratio - 1e-9) + 1.0 >
+            static_cast<double>(
+                kMaxAstrocartographyLatitudeSamples)) {
+        return std::unexpected(
+            "astrocartography latitude_step_deg produces too many "
+            "latitude samples");
+    }
+    if (!std::isfinite(chart.orientation.gast_deg)) {
+        return std::unexpected(
+            "astrocartography requires a finite Greenwich apparent "
+            "sidereal time");
+    }
+    if (!valid_obliquity(
+            chart.orientation.true_obliquity_deg)) {
+        return std::unexpected(
+            "astrocartography requires true obliquity finite in "
+            "(0, 90) degrees");
+    }
+
+    const double gast =
+        normalize_degrees(chart.orientation.gast_deg);
+    std::array<AstrocartographyEquatorial, kBodyCount>
+        equatorials{};
+    AstrocartographySet result;
+    result.gast_deg = gast;
+    result.true_obliquity_deg =
+        chart.orientation.true_obliquity_deg;
+    result.max_abs_latitude_deg = max_latitude;
+    result.latitude_step_deg = step;
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        const Body body = kBodyOrder[index];
+        const BodyPosition* position =
+            find_chart_body(chart, body);
+        if (position == nullptr) {
+            return std::unexpected(
+                "astrocartography requires all ten body positions");
+        }
+        const double longitude =
+            position->ecliptic.longitude_deg;
+        const double latitude =
+            position->ecliptic.latitude_deg;
+        if (!std::isfinite(longitude) ||
+            !std::isfinite(latitude)) {
+            return std::unexpected(
+                "astrocartography requires finite ecliptic "
+                "longitude and latitude for all ten bodies");
+        }
+        if (latitude < -90.0 || latitude > 90.0) {
+            return std::unexpected(
+                "astrocartography ecliptic latitude must be in "
+                "[-90, 90] degrees");
+        }
+        equatorials[index] = equatorial_from_ecliptic(
+            longitude, latitude, result.true_obliquity_deg);
+        result.bodies[index] = AstrocartographyBody{
+            body,
+            equatorials[index].right_ascension_deg,
+            equatorials[index].declination_deg,
+            normalize_geographic_longitude(
+                equatorials[index].right_ascension_deg - gast),
+            normalize_geographic_longitude(
+                equatorials[index].right_ascension_deg + 180.0 -
+                gast),
+        };
+    }
+
+    constexpr std::array<AstrocartographyLineKind, 4> kKinds = {
+        AstrocartographyLineKind::Midheaven,
+        AstrocartographyLineKind::ImumCoeli,
+        AstrocartographyLineKind::Ascendant,
+        AstrocartographyLineKind::Descendant,
+    };
+    result.lines.reserve(kKinds.size() * kBodyCount);
+    for (const AstrocartographyLineKind kind : kKinds) {
+        for (std::size_t index = 0; index < kBodyCount; ++index) {
+            AstrocartographyLine line;
+            line.body = kBodyOrder[index];
+            line.kind = kind;
+            const AstrocartographyEquatorial& equatorial =
+                equatorials[index];
+            if (kind == AstrocartographyLineKind::Midheaven ||
+                kind == AstrocartographyLineKind::ImumCoeli) {
+                const double longitude =
+                    kind == AstrocartographyLineKind::Midheaven
+                        ? result.bodies[index]
+                              .midheaven_longitude_deg
+                        : result.bodies[index]
+                              .imum_coeli_longitude_deg;
+                std::vector<double> latitudes;
+                append_astrocartography_latitudes(
+                    -max_latitude, max_latitude, step, latitudes);
+                line.points.reserve(latitudes.size());
+                for (const double latitude : latitudes) {
+                    line.points.push_back(
+                        GeoLocation{latitude, longitude});
+                }
+            } else if (std::abs(equatorial.declination_deg) >=
+                       90.0 - 1e-12) {
+                // A body on the celestial pole has no unique rising or
+                // setting azimuth. Keep the line entry with no points.
+            } else {
+                const double natural_limit =
+                    90.0 -
+                    std::abs(equatorial.declination_deg);
+                const double lower =
+                    std::max(-max_latitude, -natural_limit);
+                const double upper =
+                    std::min(max_latitude, natural_limit);
+                if (lower <= upper) {
+                    std::vector<double> latitudes;
+                    append_astrocartography_latitudes(
+                        lower, upper, step, latitudes);
+                    line.points.reserve(latitudes.size());
+                    const double declination_radians =
+                        equatorial.declination_deg * kPi / 180.0;
+                    const double tan_declination =
+                        std::tan(declination_radians);
+                    for (const double latitude : latitudes) {
+                        const double latitude_radians =
+                            latitude * kPi / 180.0;
+                        const double argument =
+                            -std::tan(latitude_radians) *
+                            tan_declination;
+                        const double hour_angle =
+                            std::acos(std::clamp(
+                                argument, -1.0, 1.0)) *
+                            180.0 / kPi;
+                        const double longitude =
+                            kind ==
+                                    AstrocartographyLineKind::Ascendant
+                                ? equatorial.right_ascension_deg -
+                                      hour_angle - gast
+                                : equatorial.right_ascension_deg +
+                                      hour_angle - gast;
+                        line.points.push_back(
+                            GeoLocation{
+                                latitude,
+                                normalize_geographic_longitude(
+                                    longitude)});
+                    }
+                }
+            }
+            result.lines.push_back(std::move(line));
+        }
+    }
+    return result;
+}
+
 }  // namespace qizheng::western
