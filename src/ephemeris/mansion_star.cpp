@@ -1,11 +1,14 @@
 #include "qizheng/mansion_star.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <numbers>
 
 #include "ephemeris/reduction.hpp"
 #include "goodstar_mansion_stars.inc"
+#include "qizheng/sidereal.hpp"
+#include "qizheng/time.hpp"
 
 namespace qizheng {
 namespace {
@@ -86,6 +89,149 @@ mansion_star_position(Mansion mansion, double jd_tdb, MansionStarSet set) {
     const double dec_out =
         std::asin(std::clamp(true_equatorial.z, -1.0, 1.0)) * 180.0 / kPi;
     return MansionStarPosition{ra_out, dec_out};
+}
+
+
+namespace {
+
+[[nodiscard]] std::expected<double, std::string>
+modern_mansion_obliquity(double jd_tdb) {
+    const auto tt = tt_jd_from_tdb(jd_tdb);
+    if (!tt) {
+        return std::unexpected("modern mansion: " + tt.error());
+    }
+    const auto ut1 = ut1_jd_from_tdb(jd_tdb);
+    if (!ut1) {
+        return std::unexpected("modern mansion: " + ut1.error());
+    }
+    const auto orientation = earth_orientation(*ut1, *tt);
+    if (!orientation) {
+        return std::unexpected(
+            "modern mansion: " + orientation.error());
+    }
+    if (!std::isfinite(orientation->true_obliquity_deg) ||
+        orientation->true_obliquity_deg <= 0.0 ||
+        orientation->true_obliquity_deg >= 90.0) {
+        return std::unexpected(
+            "modern mansion: true obliquity must be in "
+            "(0, 90) degrees");
+    }
+    return orientation->true_obliquity_deg;
+}
+
+constexpr double kModernAncientCircleDu = 365.2575;
+constexpr double kModernDegreesPerAncientDegree =
+    360.0 / kModernAncientCircleDu;
+
+}  // namespace
+
+std::expected<std::array<double, kMansionCount>, std::string>
+modern_mansion_start_longitudes_deg(double jd_tdb) {
+    if (!std::isfinite(jd_tdb)) {
+        return std::unexpected(
+            "modern mansion start longitudes: jd_tdb must "
+            "be finite");
+    }
+    const auto obliquity =
+        modern_mansion_obliquity(jd_tdb);
+    if (!obliquity) {
+        return std::unexpected(
+            "modern mansion start longitudes: " +
+            obliquity.error());
+    }
+    const double eps = *obliquity * kPi / 180.0;
+    std::array<double, kMansionCount> starts{};
+    for (std::size_t index = 0; index < kMansionCount;
+         ++index) {
+        const auto position = mansion_star_position(
+            static_cast<Mansion>(index), jd_tdb,
+            MansionStarSet::Standard);
+        if (!position) {
+            return std::unexpected(
+                "modern mansion start longitudes: " +
+                position.error());
+        }
+        if (!std::isfinite(
+                position->right_ascension_deg) ||
+            !std::isfinite(position->declination_deg)) {
+            return std::unexpected(
+                "modern mansion start longitudes: star "
+                "position must be finite");
+        }
+        const double ra =
+            position->right_ascension_deg * kPi / 180.0;
+        const double dec =
+            position->declination_deg * kPi / 180.0;
+        const double x = std::cos(dec) * std::cos(ra);
+        const double y =
+            std::cos(dec) * std::sin(ra) * std::cos(eps) +
+            std::sin(dec) * std::sin(eps);
+        const double lambda = normalize_degrees(
+            std::atan2(y, x) * 180.0 / kPi);
+        starts[index] = lambda >= 360.0 ? 0.0 : lambda;
+    }
+    double total = 0.0;
+    for (std::size_t index = 0; index < kMansionCount;
+         ++index) {
+        const double start = starts[index];
+        const double next =
+            starts[(index + 1) % kMansionCount];
+        const double width = normalize_degrees(next - start);
+        if (!std::isfinite(width) || !(width > 0.0)) {
+            return std::unexpected(
+                "modern mansion start longitudes: mansion "
+                "boundaries are not in order");
+        }
+        total += width;
+    }
+    if (!std::isfinite(total) ||
+        std::abs(total - 360.0) > 1e-9) {
+        return std::unexpected(
+            "modern mansion start longitudes: mansion "
+            "boundaries do not cover 360 degrees");
+    }
+    return starts;
+}
+
+std::expected<MansionPosition, std::string>
+locate_modern_mansion(double apparent_ecliptic_longitude_deg,
+                      double jd_tdb) {
+    if (!std::isfinite(apparent_ecliptic_longitude_deg)) {
+        return std::unexpected(
+            "modern mansion position: longitude must be "
+            "finite");
+    }
+    const auto starts =
+        modern_mansion_start_longitudes_deg(jd_tdb);
+    if (!starts) {
+        return std::unexpected(
+            "modern mansion position: " + starts.error());
+    }
+    const double longitude = normalize_degrees(
+        apparent_ecliptic_longitude_deg);
+    for (std::size_t index = 0; index < kMansionCount;
+         ++index) {
+        const double start =
+            normalize_degrees((*starts)[index]);
+        const double next = normalize_degrees(
+            (*starts)[(index + 1) % kMansionCount]);
+        const double width = normalize_degrees(next - start);
+        if (!(width > 0.0)) {
+            continue;
+        }
+        const double delta =
+            normalize_degrees(longitude - start);
+        if (delta < width) {
+            return MansionPosition{
+                static_cast<Mansion>(index),
+                delta,
+                delta / kModernDegreesPerAncientDegree,
+            };
+        }
+    }
+    return std::unexpected(
+        "modern mansion position: longitude is not covered "
+        "by modern mansion boundaries");
 }
 
 }  // namespace qizheng

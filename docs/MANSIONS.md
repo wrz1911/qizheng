@@ -17,6 +17,12 @@
 - `mansion_star_position(mansion, jd_tdb, set)`：返回距星的日期真赤道
   坐标（真春分点）。`MansionStarSet::Standard` 为标准今距星；
   `MansionStarSet::ShoushiHistorical` 仅把觜、参换成授时历异说。
+- `modern_mansion_start_longitudes_deg(jd_tdb)`：
+  `locate_modern_mansion(apparent_ecliptic_longitude_deg, jd_tdb)`：现代
+  360° 宿度（星历层，需 `Qizheng::Ephemeris`）：以标准今距星的日期
+  真黄道视黄经为各宿起点，返回 28 宿起点与入宿度（360 度制与古度）；
+  只采用 `Standard` 距星集，不改变授时历宿度；见下节与
+  [ADR-0301](adr/0301-qizheng-modern-360-mansion-scheme.md)。
 
 ## 授时历黄道宿度
 
@@ -53,11 +59,32 @@ x  = λ - 270 + 9.2217 × 360 / 365.2575 - (p(T) - p(T0))   [模 360]
 | 2451545.0（J2000） | 280.3681652853° | 箕，9.566867 古度 |
 | 2461000.5（2025） | 238.9218972374° | 氐，13.248386 古度 |
 
+### 现代 360° 宿度（星历层独立 API）
+
+`qizheng::modern_mansion_start_longitudes_deg(jd_tdb)` 与
+`qizheng::locate_modern_mansion(apparent_ecliptic_longitude_deg, jd_tdb)`
+（`qizheng/mansion_star.hpp`，实现位于 `qizheng_ephemeris`）以标准
+今距星（`MansionStarSet::Standard`）的日期真赤道位置（`mansion_star_position`：
+J2000 ICRS + 线性年自行 + IAU 2006 岁差 + IAU 2000B 章动，不含周年光行差/
+视差/引力偏折/透视加速）经日期真黄赤交角（`earth_orientation`）转为
+真黄道视黄经，作为 28 宿起点：
+
+- 各宿界须按宿序递增（相邻宽度为正）且合计 360°，否则报错；宿 s 从
+  本宿距星起点沿黄经递增到下宿起点（起点属于该宿、终点属于下宿）；
+- 入宿度 `degree` 为 360 度制，`ancient_degree = degree × 365.2575/360`；
+- 授时历觜/参异说（`ShoushiHistorical`）两颗星在现代黄经下次序互换，
+  无法按宿序构成正的 360° 宿界，因此现代 360° 宿度只采用标准今距星集；
+- 不修改 `MansionScheme`/`locate_mansion`/`mansion_start_longitudes_deg`、
+  `Chart`、界面或 LAP；需要 `Qizheng::Ephemeris`（仅链接
+  `Qizheng::Core` 时不可用）；见
+  [ADR-0301](adr/0301-qizheng-modern-360-mansion-scheme.md)。
+
 ### 未实现的宿制
 
 当前不提供 Moira 式的“古宿制/校正古宿制/今宿制”等含义未统一开关。
-基于距星另行定义宿制（如以现代距星赤经定界）需要先给出定义、数据口径
-和回归样本，再加入 `MansionScheme`。
+上节的现代 360° 宿度是星历层独立 API，不进入 `MansionScheme`；其他
+基于距星的定义（如以现代距星赤经定界）仍需先给出定义、数据口径和
+回归样本后再考虑加入。
 
 `shoushi-mansions.json` 的赤道宿度（`equatorial`）尚未生成 C++ 表或接入
 API；十二宫过宫度数（`palaces`）、量天尺、命宫与命度见

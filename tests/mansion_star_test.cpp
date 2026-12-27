@@ -1,8 +1,11 @@
 #include <cmath>
 #include <cstdio>
+#include <numbers>
 #include <string>
 
 #include "qizheng/mansion_star.hpp"
+#include "qizheng/sidereal.hpp"
+#include "qizheng/time.hpp"
 
 namespace {
 
@@ -131,6 +134,177 @@ int main() {
         !near(standard->declination_deg, historical->declination_deg, 1e-12)) {
         std::puts("historical set changed a non-觜/参 star");
         ++failures;
+    }
+
+
+    {
+        constexpr double kModernJd = 2461000.5;
+        const auto norm = [](double degrees) {
+            double value = std::fmod(degrees, 360.0);
+            if (value < 0.0) {
+                value += 360.0;
+            }
+            return value;
+        };
+        const auto expected_start =
+            [&](qizheng::Mansion mansion,
+                qizheng::MansionStarSet set,
+                double jd) -> double {
+                const auto position =
+                    qizheng::mansion_star_position(
+                        mansion, jd, set);
+                const auto orientation =
+                    qizheng::earth_orientation(
+                        *qizheng::ut1_jd_from_tdb(jd),
+                        *qizheng::tt_jd_from_tdb(jd));
+                if (!position || !orientation) {
+                    return std::nan("");
+                }
+                constexpr double kPi =
+                    std::numbers::pi;
+                const double eps =
+                    orientation->true_obliquity_deg *
+                    kPi / 180.0;
+                const double ra =
+                    position->right_ascension_deg *
+                    kPi / 180.0;
+                const double dec =
+                    position->declination_deg *
+                    kPi / 180.0;
+                const double x =
+                    std::cos(dec) * std::cos(ra);
+                const double y =
+                    std::cos(dec) * std::sin(ra) *
+                        std::cos(eps) +
+                    std::sin(dec) * std::sin(eps);
+                return norm(std::atan2(y, x) * 180.0 / kPi);
+            };
+        bool modern_ok = true;
+        for (const double jd :
+             {2415020.0, 2451545.0, 2461000.5}) {
+            const auto starts =
+                qizheng::modern_mansion_start_longitudes_deg(
+                    jd);
+            if (!starts) {
+                modern_ok = false;
+                continue;
+            }
+            double total = 0.0;
+            for (std::size_t index = 0;
+                 index < qizheng::kMansionCount;
+                 ++index) {
+                const double start = (*starts)[index];
+                const double next =
+                    (*starts)[(index + 1) %
+                              qizheng::kMansionCount];
+                const double width = norm(next - start);
+                if (!near(start, norm(start), 1e-12) ||
+                    !(width > 0.0)) {
+                    modern_ok = false;
+                }
+                total += width;
+                const double expected = expected_start(
+                    static_cast<qizheng::Mansion>(index),
+                    qizheng::MansionStarSet::Standard, jd);
+                if (!near(start, expected, 1e-10)) {
+                    modern_ok = false;
+                }
+            }
+            if (!near(total, 360.0, 1e-9)) {
+                modern_ok = false;
+            }
+        }
+        if (!modern_ok) {
+            std::puts(
+                "modern mansion start longitudes mismatch");
+            ++failures;
+        }
+
+        const auto starts =
+            qizheng::modern_mansion_start_longitudes_deg(
+                kModernJd);
+        if (!starts) {
+            std::fprintf(stderr,
+                         "modern mansion starts: %s\n",
+                         starts.error().c_str());
+            ++failures;
+        } else {
+            bool locate_ok = true;
+            for (std::size_t index = 0;
+                 index < qizheng::kMansionCount;
+                 ++index) {
+                const auto mansion =
+                    static_cast<qizheng::Mansion>(index);
+                const double start = (*starts)[index];
+                const double next =
+                    (*starts)[(index + 1) %
+                              qizheng::kMansionCount];
+                const double width = norm(next - start);
+                const auto at_start =
+                    qizheng::locate_modern_mansion(
+                        start, kModernJd);
+                const auto at_mid =
+                    qizheng::locate_modern_mansion(
+                        norm(start + 0.5 * width),
+                        kModernJd);
+                const auto before_next =
+                    qizheng::locate_modern_mansion(
+                        norm(next - 1e-6), kModernJd);
+                const auto after_next =
+                    qizheng::locate_modern_mansion(
+                        norm(next + 1e-6), kModernJd);
+                if (!at_start ||
+                    at_start->mansion != mansion ||
+                    !near(at_start->degree, 0.0, 1e-12) ||
+                    !near(at_start->ancient_degree, 0.0,
+                          1e-12) ||
+                    !at_mid ||
+                    at_mid->mansion != mansion ||
+                    !near(at_mid->degree, 0.5 * width,
+                          1e-9) ||
+                    !near(at_mid->ancient_degree,
+                          at_mid->degree * 365.2575 / 360.0,
+                          1e-12) ||
+                    !before_next ||
+                    before_next->mansion != mansion ||
+                    !near(before_next->degree,
+                          width - 1e-6, 1e-9) ||
+                    !after_next ||
+                    after_next->mansion !=
+                        static_cast<qizheng::Mansion>(
+                            (index + 1) %
+                            qizheng::kMansionCount) ||
+                    !near(after_next->degree, 1e-6, 1e-9)) {
+                    locate_ok = false;
+                }
+            }
+            if (!locate_ok) {
+                std::puts(
+                    "modern mansion locate mismatch");
+                ++failures;
+            }
+            const auto wrapped =
+                qizheng::locate_modern_mansion(
+                    (*starts)[5] + 360.0, kModernJd);
+            if (!wrapped || wrapped->mansion !=
+                                static_cast<qizheng::Mansion>(5) ||
+                !near(wrapped->degree, 0.0, 1e-12)) {
+                std::puts(
+                    "modern mansion wrap mismatch");
+                ++failures;
+            }
+        }
+
+        if (qizheng::modern_mansion_start_longitudes_deg(
+                std::nan("")) ||
+            qizheng::locate_modern_mansion(
+                std::nan(""), kModernJd) ||
+            qizheng::locate_modern_mansion(
+                (*starts)[0], std::nan(""))) {
+            std::puts(
+                "modern mansion invalid input accepted");
+            ++failures;
+        }
     }
 
     if (qizheng::mansion_star_position(qizheng::Mansion::Jiao,

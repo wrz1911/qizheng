@@ -166,6 +166,24 @@ ctest --test-dir build-app --output-on-failure
   何柏良）；已实现距星真赤道位置：自行、IAU 2006 岁差、IAU 2000B 章动，
   不含光行差/视差/偏折；与 Skyfield astrometric 位置在 1e-6 度阈值内，
   实测小于 1 毫角秒；
+- 已实现七政现代 360° 宿度（星历层独立 API）：在
+  `qizheng/mansion_star.hpp` / `src/ephemeris/mansion_star.cpp`
+  （`qizheng_ephemeris`）新增
+  `modern_mansion_start_longitudes_deg(jd_tdb)` 与
+  `locate_modern_mansion(apparent_ecliptic_longitude_deg, jd_tdb)`；以
+  标准今距星（`MansionStarSet::Standard`）的日期真赤道位置
+  （`mansion_star_position`：J2000 ICRS + 线性年自行 + IAU 2006 岁差 +
+  IAU 2000B 章动，不含光行差/视差/偏折/透视加速）经 `tt_jd_from_tdb`/
+  `ut1_jd_from_tdb` 与 `earth_orientation` 的日期真黄赤交角转为真黄道
+  视黄经 `λ = atan2(cosδ sinα cosε + sinδ sinε, cosδ cosα)`，作为 28 宿
+  起点；校验宿界按宿序递增（宽度为正）且合计 360°，否则报错；入宿按
+  起点含、终点归下宿（1e-12° 容差），返回宿、360 度制入宿度与古度
+  （`degree × 365.2575/360`）；授时历觜/参异说在现代黄经下次序互换，
+  不纳入该口径；不修改 `MansionScheme`/`locate_mansion`/
+  `mansion_start_longitudes_deg`、`Chart`、星格、界面或 LAP；测试
+  （`mansion_star_test`）：1900/J2000/2025 起点范围/宽度/合计、独立
+  RA/δ→λ 重算、起点/中点/边界前后/±360°、古度、非有限输入错误；见
+  [ADR-0301](docs/adr/0301-qizheng-modern-360-mansion-scheme.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -2746,6 +2764,17 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政现代 360° 宿度（2026-12-27，已实现）**：
+  缺口第 3 节仍记第三方“现代 360° 宽度表 + 角宿一岁差锚点”，并建议
+  自建。本轮以公开星表（GoodStar/何柏良 28+2 距星，CC BY 4.0）与既有
+  距星归约（自行 + IAU 2006 岁差 + IAU 2000B 章动）及 `earth_orientation`
+  真黄赤交角，定义“标准今距星日期真黄道视黄经为宿起点”的现代 360° 宿度；
+  授时历觜/参异说星序在现代黄经下互换（参 82.72° < 觜 83.97°，J2000 后），
+  故不纳入该口径。实现放在 `qizheng_ephemeris`（核心层不依赖时间尺度
+  换算），不修改 `MansionScheme`。验证：`mansion_star_test` 三时刻宽度/
+  合计/独立重算与归属边界、错误路径；三套构建零告警、CTest 19/19、
+  20/20、20/20、LAP 通过、文档链接无缺失。见
+  [ADR-0301](docs/adr/0301-qizheng-modern-360-mansion-scheme.md)。
 - **西洋希腊十年 L3/L4“重复 129 天周期”细分变体（2026-12-27，已实现）**：
   缺口第 15 域仍记“重复 129 天周期变体”。公开整理（Astrobot.chat
   Decennials 条目：“each sub-period can be divided again, either

@@ -198,7 +198,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 显式时区/夏令时规则的本地 ↔ UTC 民用时换算：新增 `MonthWeekday`、`LocalTimeRule`、`LocalTimeAmbiguity`、`LocalTimeGap`、`LocalTimeOptions`、`LocalTimeConversion`、`local_time_to_utc` 与 `utc_to_local_time`（`qizheng/local_time.hpp`）；标准/夏令时偏移（分钟，[-720,840]）与每年重复的月周星期几切换规则；重复本地时按 Reject/Earlier/Later 消歧，缺失本地时按 Reject/ShiftForward 处理；不内置时区数据库、历史变更、闰秒、城市库或页面；实现已下沉到 tyme4cpp 1.4.0 的 `tyme::time`（`tyme/time/local_time.h`），本仓库只保留公共头与转换适配层；见 [ADR-0277](docs/adr/0277-local-time-rule-conversion.md)；
 - [x] IANA TZif 时区数据适配：新增 `IanaTimeConversion` 与 `IanaTimeZone`（`load`/`utc_to_local`/`local_to_utc`，`qizheng/iana_time.hpp`）；按调用方提供的 TZif v1–v4 文件（如系统 `/usr/share/zoneinfo/...`）做本地 ↔ UTC 民用时换算，偏移为秒（保留历史 LMT 秒级偏移），重复/缺失沿用 `LocalTimeOptions`；不内置时区数据、不缓存文件、不暴露 tyme 类型；解析与换算位于 tyme4cpp 1.5.0 的 `tyme::time`（`tyme/time/tzif.h`）；不修改 `Chart`、既有 `local_time` API、界面或 LAP；见 [ADR-0295](docs/adr/0295-qizheng-iana-tzif-time-zone-adapter.md)；
 - [x] 授时历二十八宿黄道宿度、宿度边界与距星真赤道位置（自行/岁差/章动）；
-- [ ] 基于距星另行定义宿制；
+- [x] 现代 360° 宿度（星历层独立 API）：新增 `modern_mansion_start_longitudes_deg(jd_tdb)` 与 `locate_modern_mansion(apparent_ecliptic_longitude_deg, jd_tdb)`（`qizheng/mansion_star.hpp`，实现于 `qizheng_ephemeris`）；以标准今距星的日期真黄道视黄经（`mansion_star_position` + `earth_orientation` 真黄赤交角）为各宿起点，核对宿序递增且合计 360°；返回宿、360 度制入宿度与古度；只采用标准今距星集（授时历觜/参异说在现代黄经下次序互换，不适用）；不修改授时历 `locate_mansion`/`MansionScheme`/`Chart`/界面/LAP；见 [ADR-0301](docs/adr/0301-qizheng-modern-360-mansion-scheme.md)；
 - [x] 十二宫过宫、命宫与命度（量天尺；星案抽样回归）；
 - [x] 十二人事宫宫名与由命宫起十二宫（`House` / `house_of` /
   `branch_of_house`）；
@@ -945,6 +945,10 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   授时历黄道宿度定位与宿度边界；`MansionOptions`/`MansionScheme` 显式选择宿制；
 - `qizheng::mansion_star_position(...)`：距星真赤道位置（标准今距星或
   授时历觜、参异说）；
+- `qizheng::modern_mansion_start_longitudes_deg(jd_tdb)` /
+  `qizheng::locate_modern_mansion(apparent_ecliptic_longitude_deg,
+  jd_tdb)`：现代 360° 宿度（标准今距星日期真黄道视黄经定界；需
+  `Qizheng::Ephemeris`）；见 [docs/MANSIONS.md](docs/MANSIONS.md)；
 - `qizheng::palace_of_longitude(...)` / `palace_start_longitudes_deg(...)`：
   十二宫过宫与宫界；`EarthlyBranch` 表示十二地支宫支；
 - `qizheng::life_palace(...)` / `life_degree(...)` / `life_point(...)`：
@@ -1258,6 +1262,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0262](docs/adr/0262-western-decennials-start-rules.md)：西洋希腊十年起算规则自动推导
 - [ADR-0296](docs/adr/0296-western-decennials-sect-light-affliction.md)：西洋希腊十年宗派光体受克自动改用另一光体
 - [ADR-0300](docs/adr/0300-western-decennials-day-cycle-subdivision.md)：西洋希腊十年 L3/L4 的“重复 129 天周期”细分变体
+- [ADR-0301](docs/adr/0301-qizheng-modern-360-mansion-scheme.md)：七政现代 360° 宿度（标准今距星日期黄经定界）
 - [ADR-0297](docs/adr/0297-western-aspect-patterns-with-lunar-points.md)：西洋相位格局的月球虚点参与
 - [ADR-0171](docs/adr/0171-western-aspect-patterns.md)：西洋相位格局基础
 - [ADR-0172](docs/adr/0172-western-planetary-hours.md)：太阳出没与行星时
