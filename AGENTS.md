@@ -1208,9 +1208,11 @@ ctest --test-dir build-app --output-on-failure
   锚点按 45°/22.5° 模数取模，默认 1.0° 容许度下以最近盘面倍数记录
   数值精确角接触，并复用最短弧中点/焦点排除规则生成中点树；记录
   `exact_angle_deg` 而不用 `AspectKind`；不要求宫头或黄纬、不调用星历、
-  不修改 `Chart`、既有 `dial90`、盘种、界面或 LAP；不包含 360°/其他
-  模数、对点独立相位、中点与中点相位、更多锚点；桩与真实 DE440s 测试；
-  见 [ADR-0210](docs/adr/0210-western-midpoint-dials-45-225.md)；
+  不修改 `Chart`、既有 `dial90`、盘种、界面或 LAP；应用 45°/22.5°
+  折叠盘视图与只读 LAP 语义状态由 ADR-0397 接入（不改变视觉）；不包含
+  360°/其他模数、对点独立相位、中点与中点相位、更多锚点；桩与真实
+  DE440s 测试；见
+  [ADR-0210](docs/adr/0210-western-midpoint-dials-45-225.md)；
 - 已实现西洋法达（Firdaria）领域：新增 `FirdariaRuler`、
   `FirdariaNodePlacement`、`FirdariaOptions`、`FirdariaSubperiod`、
   `FirdariaMajorPeriod`、`FirdariaSet`、`FirdariaMoment`、
@@ -2177,6 +2179,19 @@ ctest --test-dir build-app --output-on-failure
   盘种、布局、绘制或截图；app 测试覆盖逐条/摘要文本、宽容许度、负容许度
   与上升黄经 NaN 错误；真实 LAP 读取 12 锚点、3 接触、25 图像；见
   [ADR-0396](docs/adr/0396-app-dial90-midpoint-tree-view-lap-state.md)；
+- 已实现应用 45°/22.5°折叠盘视图及 LAP 语义状态：新增
+  `WesternFoldedDialViewModel` 与
+  `make_western_folded_dial_view_model(chart, dial =
+  MidpointDialKind::FortyFive, options = {})`，以默认
+  `MidpointDialOptions`（1.0°）调用 `midpoint_dial(chart, dial, options)`，
+  经 `chart_point_name` 生成 12 锚点盘位、数值精确角接触与中点树图像
+  文本；`WesternViewModel` 追加可选 `folded_dial`，主程序在本命视图初始
+  与每次重建后以 45°盘填充；LAP 新增只读 `state.folded_dial`、
+  `state.folded_dial_list`、`state.folded_dial_contacts` 与
+  `state.folded_dial_midpoint_tree`；不改变页面、盘种、布局、绘制或截图；
+  app 测试覆盖逐条/摘要文本、22.5°盘、非法盘种、负容许度与上升黄经 NaN
+  错误；真实 LAP 读取 12 锚点、3 接触、37 图像；见
+  [ADR-0397](docs/adr/0397-app-folded-dial-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3613,7 +3628,7 @@ ctest --test-dir build-app --output-on-failure
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星环/页面、小行星、ACG 城市/地图/页面与主限其他形式；宫制、相位/容许度、
-  交点/莉莉丝/近地点（含真莉莉丝）、七点、独立中点表（应用中点表视图与只读 LAP 语义状态见 ADR-0390）、中点相位（应用中点相位视图与只读 LAP 语义状态见 ADR-0391）、显式对点独立相位、90°盘/中点树（应用 90°盘与中点树视图与只读 LAP 语义状态见 ADR-0396）、45°/22.5°折叠盘、法达（含 AB 比例子周期）、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月/等分十二月/十三月、
+  交点/莉莉丝/近地点（含真莉莉丝）、七点、独立中点表（应用中点表视图与只读 LAP 语义状态见 ADR-0390）、中点相位（应用中点相位视图与只读 LAP 语义状态见 ADR-0391）、显式对点独立相位、90°盘/中点树（应用 90°盘与中点树视图与只读 LAP 语义状态见 ADR-0396）、45°/22.5°折叠盘（应用 45°/22.5°折叠盘视图与只读 LAP 语义状态见 ADR-0397）、法达（含 AB 比例子周期）、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月/等分十二月/十三月、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1..L4（含比例再分与起算规则推导）、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标；应用视图与只读 LAP 语义状态见 ADR-0336）、
   月相时刻（应用视图与只读 LAP 语义状态见 ADR-0337）、星体升落与中天（星历目标；应用视图与只读 LAP 语义状态见 ADR-0338）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层；应用视图与只读 LAP 语义状态见 ADR-0388、ADR-0389）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
@@ -4151,6 +4166,29 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用 45°/22.5°折叠盘视图及 LAP 语义状态（2026-12-28，已实现）**：缺口
+  第 21 域“中点”已有 45°/22.5°折叠盘领域 API（ADR-0210）而未接入应用
+  视图或 LAP。本轮沿用只读语义接入做法：新增 `WesternFoldedDialViewModel`
+  与 `make_western_folded_dial_view_model(chart, dial =
+  MidpointDialKind::FortyFive, options = {})`，以默认
+  `MidpointDialOptions`（`orb_deg=1.0`）调用
+  `midpoint_dial(chart, dial, options)`，经 `chart_point_name` 生成 12
+  锚点盘位、数值精确角接触与中点树图像文本；`summary` 如 `45°折叠盘 12
+  锚点 · 3 接触 · 37 图像 · 容许 1.000°`（22.5°盘为 `22.5°折叠盘`）；
+  `WesternViewModel` 追加可选 `folded_dial`，`main.cpp` 在本命视图初始与
+  每次重建后以 45°盘填充；LAP 新增只读 `state.folded_dial`、
+  `state.folded_dial_list`、`state.folded_dial_contacts` 与
+  `state.folded_dial_midpoint_tree`；不改页面、盘种或布局。验证：app 测试
+  独立调用 `midpoint_dial(chart, FortyFive)`，按 `chart_point_name` 与
+  三位小数逐条拼期望，核对 `entries`、`entries_text`、`contacts`、
+  `contacts_text`、`midpoint_tree`、`midpoint_tree_text` 与 `summary`；
+  另以 `TwentyTwoPointFive` 核对 `22.5°折叠盘` 摘要与 12 条锚点，并核对
+  非法盘种、负容许度与上升黄经 NaN 错误；真实 LAP 读取 `state.folded_dial`
+  （`45°折叠盘 12 锚点 · 3 接触 · 37 图像 · 容许 1.000°`）、12 条锚点、
+  3 条接触与 37 条中点树（首条 `太阳 水星/天王星 精确 90.000° 中点
+  148.476° 盘位 13.476° 分离 90.446° 容许 0.446°`），启动到读取约
+  7.93 秒。见
+  [ADR-0397](docs/adr/0397-app-folded-dial-view-lap-state.md)。
 - **应用 90°盘与中点树视图及 LAP 语义状态（2026-12-28，已实现）**：缺口
   第 21 域“中点”已有 90°盘与中点树领域 API（ADR-0199）而未接入应用视图
   或 LAP。本轮沿用只读语义接入做法：新增 `WesternDial90ViewModel` 与
