@@ -925,6 +925,194 @@ fixed_star_angle_phased_aspects(
     return result;
 }
 
+std::expected<FixedStarCuspPhasedAspectSet, std::string>
+fixed_star_cusp_phased_aspects(
+    const EphemerisProvider& provider, const Chart& chart,
+    const FixedStarCuspPhasedAspectOptions& options) {
+    if (const auto valid =
+            aspect_core::validate_aspect_orbs(
+                options.aspect_orbs);
+        !valid) {
+        return std::unexpected(
+            "fixed star cusp phased aspects: " +
+            valid.error());
+    }
+    if (!std::isfinite(chart.request.jd_tdb) ||
+        !std::isfinite(chart.request.jd_ut1) ||
+        !std::isfinite(chart.request.jd_tt)) {
+        return std::unexpected(
+            "fixed star cusp phased aspects: natal "
+            "TDB, UT1 and TT must be finite");
+    }
+    if (!std::isfinite(
+            chart.request.location.longitude_deg) ||
+        !valid_latitude(
+            chart.request.location.latitude_deg)) {
+        return std::unexpected(
+            "fixed star cusp phased aspects: location "
+            "must have finite longitude and latitude in "
+            "(-90, 90)");
+    }
+    for (const double cusp :
+         chart.houses.cusp_longitudes_deg) {
+        if (!std::isfinite(cusp)) {
+            return std::unexpected(
+                "fixed star cusp phased aspects: "
+                "require finite house cusps");
+        }
+    }
+    constexpr double kCuspSpeedStepDays = 0.001;
+    const auto cusps_at =
+        [&](double delta)
+        -> std::expected<HouseCusps, std::string> {
+        const auto orientation =
+            qizheng::earth_orientation(
+                chart.request.jd_ut1 + delta,
+                chart.request.jd_tt + delta);
+        if (!orientation) {
+            return std::unexpected(
+                orientation.error());
+        }
+        const double last =
+            qizheng::local_apparent_sidereal_time_deg(
+                orientation->gast_deg,
+                chart.request.location);
+        return qizheng::western::house_cusps(
+            chart.request.options.house_system,
+            last, orientation->true_obliquity_deg,
+            chart.request.location.latitude_deg);
+    };
+    const auto before_cusps =
+        cusps_at(-kCuspSpeedStepDays);
+    if (!before_cusps) {
+        return std::unexpected(
+            "fixed star cusp phased aspects: " +
+            before_cusps.error());
+    }
+    const auto after_cusps =
+        cusps_at(kCuspSpeedStepDays);
+    if (!after_cusps) {
+        return std::unexpected(
+            "fixed star cusp phased aspects: " +
+            after_cusps.error());
+    }
+    const double step_span =
+        2.0 * kCuspSpeedStepDays;
+    std::array<double, kHouseCount> cusp_speeds{};
+    for (std::size_t index = 0;
+         index < kHouseCount; ++index) {
+        cusp_speeds[index] = std::remainder(
+            after_cusps
+                    ->cusp_longitudes_deg[index] -
+                before_cusps
+                    ->cusp_longitudes_deg[index],
+            360.0) /
+            step_span;
+    }
+    if (chart.request.options.sidereal.enabled) {
+        const auto ayanamsa_before =
+            qizheng::ayanamsa_deg(
+                chart.request.jd_tt -
+                    kCuspSpeedStepDays,
+                chart.request.options.sidereal.system,
+                chart.request.options.sidereal.kind);
+        if (!ayanamsa_before) {
+            return std::unexpected(
+                "fixed star cusp phased aspects: " +
+                ayanamsa_before.error());
+        }
+        const auto ayanamsa_after =
+            qizheng::ayanamsa_deg(
+                chart.request.jd_tt +
+                    kCuspSpeedStepDays,
+                chart.request.options.sidereal.system,
+                chart.request.options.sidereal.kind);
+        if (!ayanamsa_after) {
+            return std::unexpected(
+                "fixed star cusp phased aspects: " +
+                ayanamsa_after.error());
+        }
+        const double ayanamsa_speed =
+            std::remainder(
+                *ayanamsa_after - *ayanamsa_before,
+                360.0) /
+            step_span;
+        for (double& speed : cusp_speeds) {
+            speed -= ayanamsa_speed;
+        }
+    }
+    const std::array<double, kHouseCount>
+        cusp_longitudes =
+            chart.houses.cusp_longitudes_deg;
+    FixedStarCuspPhasedAspectSet result;
+    result.aspect_orbs = options.aspect_orbs;
+    for (std::size_t star_index = 0;
+         star_index < kFixedStarCount; ++star_index) {
+        const FixedStar star =
+            static_cast<FixedStar>(star_index);
+        const auto position = fixed_star_position(
+            provider, star,
+            chart.request.jd_tdb);
+        if (!position) {
+            return std::unexpected(
+                "fixed star cusp phased aspects: " +
+                position.error());
+        }
+        const auto star_before =
+            fixed_star_position(
+                provider, star,
+                chart.request.jd_tdb - 0.5);
+        if (!star_before) {
+            return std::unexpected(
+                "fixed star cusp phased aspects: " +
+                star_before.error());
+        }
+        const auto star_after =
+            fixed_star_position(
+                provider, star,
+                chart.request.jd_tdb + 0.5);
+        if (!star_after) {
+            return std::unexpected(
+                "fixed star cusp phased aspects: " +
+                star_after.error());
+        }
+        const double star_speed =
+            std::remainder(
+                star_after->ecliptic_longitude_deg -
+                    star_before
+                        ->ecliptic_longitude_deg,
+                360.0);
+        for (std::size_t index = 0;
+             index < kHouseCount; ++index) {
+            const auto match =
+                aspect_core::match_aspect(
+                    position->ecliptic_longitude_deg,
+                    cusp_longitudes[index],
+                    options.aspect_orbs);
+            if (!match) {
+                continue;
+            }
+            result.aspects.push_back(
+                FixedStarCuspPhasedAspect{
+                    star,
+                    static_cast<std::uint8_t>(
+                        index + 1),
+                    match->kind,
+                    match->exact_angle_deg,
+                    match->separation_deg,
+                    match->orb_deg,
+                    aspect_core::aspect_application(
+                        position
+                            ->ecliptic_longitude_deg,
+                        star_speed,
+                        cusp_longitudes[index],
+                        cusp_speeds[index],
+                        *match)});
+        }
+    }
+    return result;
+}
+
 std::expected<FixedStarDeclinationAspectSet, std::string>
 fixed_star_declination_aspects(
     const EphemerisProvider& provider, const Chart& chart,

@@ -2088,6 +2088,18 @@ Astrology》的“Two necessary tables of the signs”求三类古典特殊度�
   恒星枚举序、再按 `{Ascendant, Midheaven}` 排列；需要 TDB/UT1/TT 有限、
   地点合法、`chart.angles` 有限、容许度合法，provider/地球定向/`angles`/
   ayanamsa 失败报错；只匹配上升与中天，不含十曜锚点、宫头、黄纬或落宫；
+- `fixed_star_cusp_phased_aspects(provider, chart, options)` 求固定恒星
+  与十二宫宫头的入相/出相：相位匹配与容许度沿用 `fixed_star_aspects`；
+  锚点黄经取 `chart.houses.cusp_longitudes_deg[0..11]`（宫头 1..12）；
+  恒星视黄经与速度同 `fixed_star_phased_aspects`；宫头速度按
+  `chart.request.options.house_system` 在 `jd_ut1`、`jd_tt ± 0.001` 天
+  重算 `earth_orientation` → LAST → `house_cusps` 后对 12 个黄经作中心
+  差分除以 0.002 天，恒星黄道盘再扣除 `ayanamsa_deg` 的差分速率；入相/
+  出相共用 `aspect_core::aspect_application`；结果按恒星枚举序、再按
+  宫头 1..12 排列，每星每宫头至多一条；`FixedStarCuspPhasedAspect`
+  含 `house`（1..12）；需要 TDB/UT1/TT 有限、地点合法、12 宫头有限、
+  容许度合法，provider/地球定向/`house_cusps`（如高纬 Placidus 不可
+  定义）/ayanamsa 失败报错；
 - `fixed_star_pair_aspects(provider, jd_tdb, options)` 在目标 TDB 一次求
   全部 60 颗恒星的视黄经，对 `first < second` 的每一对按 `AspectOrbs`
   求最佳黄经相位（默认主相位，含合相；次相位可显式启用）；结果按
@@ -4023,6 +4035,18 @@ const qizheng::western::Chart marks_a =
     `application`；
   - 错误路径覆盖非有限 TDB/UT1/TT、经度 NaN、纬度 90°、非有限角度、
     非有限/负可选容许度与 provider 失败。
+- 固定恒星与十二宫宫头入相/出相（ADR-0292，位于 `chart_jpl_test`）：
+  - 真实 DE440s 以 kJd、北京 `build_chart`（默认 Placidus）热带盘：独立
+    枚举 60 恒星 × 12 宫头按默认五项主相位与 `AspectOrbs` 核对条数一致，
+    逐条核对 `house`（1..12）、`separation_deg`、`exact_angle_deg` 与
+    `orb_deg`；
+  - 宫头 1 与 10 的条目与 `fixed_star_angle_phased_aspects` 的上升/中天
+    条目核对（star、kind、separation、orb，1e-9°）且条数一致；结果按
+    恒星枚举序、宫头 1..12 排序且非空；
+  - `WholeSign` 盘核对非空、宫头为 30° 倍数、每条 `separation_deg` 与
+    恒星—宫头重算一致；
+  - 错误路径覆盖非有限 TDB/UT1/TT、纬度 90°、非有限宫头、非有限/负
+    可选容许度与 provider 失败。
 - 固定恒星之间相位（ADR-0208，位于 `chart_jpl_test`）：
   - 真实 DE440s 在 `kJd` 对默认与启用半六合/半刑/补八分相两组选项，
     独立重算全部 60×59/2 对恒星的最佳相位，逐项比较 `first < second`、
@@ -5032,13 +5056,13 @@ const qizheng::western::Chart marks_a =
   相位、宫头之间赤纬关系、特殊度等；
 - 固定恒星已有独立领域 API（ADR-0192、ADR-0206、ADR-0207、ADR-0208、
   ADR-0269、ADR-0270、ADR-0279、ADR-0283、ADR-0284、ADR-0285、ADR-0286、
-  ADR-0289，位于 `qizheng_ephemeris`）：60 颗 BSC5 子集的目录、名称/Bayer
-  缩写、视位置（自行运动+太阳引力偏折+周年光行差+岁差/章动）、十曜/
-  上升/中天的黄经相位与合相接触、恒星之间黄经相位、恒星—十曜/上升/
-  中天入相/出相、十曜/上升/中天赤纬平行/反平行、恒星之间赤纬平行/
-  反平行、十曜/上升/中天与恒星之间及恒星之间的黄纬平行/反平行、每日
-  升落/中天、偕日升/偕日没（显式太阳高度与时角判据）与偕日合；尚未
-  接入盘面、恒星环或 LAP；不包含更多恒星、宫头入相出相、视差、透视
+  ADR-0289、ADR-0292，位于 `qizheng_ephemeris`）：60 颗 BSC5 子集的目录、
+  名称/Bayer 缩写、视位置（自行运动+太阳引力偏折+周年光行差+岁差/章动）、
+  十曜/上升/中天的黄经相位与合相接触、恒星之间黄经相位、恒星—十曜/上升/
+  中天/十二宫宫头入相/出相、十曜/上升/中天赤纬平行/反平行、恒星之间
+  赤纬平行/反平行、十曜/上升/中天与恒星之间及恒星之间的黄纬平行/反平行、
+  每日升落/中天、偕日升/偕日没（显式太阳高度与时角判据）与偕日合；尚未
+  接入盘面、恒星环或 LAP；不包含更多恒星、宫头之间入相出相、视差、透视
   加速或页面；
 - 本地真太阳时已有独立领域 API（ADR-0273）：`ApparentSolarTime` 与
   `apparent_solar_time` 标量/`Chart` 入口；时角与真太阳时按视太阳赤经、

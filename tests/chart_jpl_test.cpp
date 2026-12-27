@@ -24390,6 +24390,386 @@ int main() {
     {
         using qizheng::Body;
         using qizheng::western::ChartPoint;
+        using qizheng::western::FixedStar;
+        using qizheng::western::FixedStarCuspPhasedAspectOptions;
+        const qizheng::western::ChartRequest request{
+            kJd, kJd, kJd,
+            qizheng::GeoLocation{39.9042, 116.4074}};
+        const auto chart =
+            qizheng::western::build_chart(
+                *ephemeris, request);
+        if (!chart) {
+            std::fprintf(
+                stderr,
+                "fixed star cusp phased aspects "
+                "chart: %s\n",
+                chart.error().c_str());
+            ++failures;
+        } else {
+            const auto actual =
+                qizheng::western::
+                    fixed_star_cusp_phased_aspects(
+                        *ephemeris, *chart);
+            const auto angles =
+                qizheng::western::
+                    fixed_star_angle_phased_aspects(
+                        *ephemeris, *chart);
+            constexpr std::array<
+                std::pair<double, double>, 5>
+                kMainAspects = {{
+                    {0.0, 8.0}, {60.0, 6.0},
+                    {90.0, 7.0}, {120.0, 7.0},
+                    {180.0, 8.0},
+                }};
+            std::size_t expected_count = 0;
+            bool match_ok = true;
+            if (!actual || !angles) {
+                match_ok = false;
+            } else {
+                for (std::size_t star_index = 0;
+                     star_index <
+                     qizheng::western::kFixedStarCount;
+                     ++star_index) {
+                    const FixedStar star =
+                        static_cast<FixedStar>(
+                            star_index);
+                    const auto position =
+                        qizheng::western::
+                            fixed_star_position(
+                                *ephemeris, star, kJd);
+                    if (!position) {
+                        match_ok = false;
+                        continue;
+                    }
+                    for (std::size_t index = 0;
+                         index <
+                         qizheng::western::
+                             kHouseCount;
+                         ++index) {
+                        const double separation =
+                            std::abs(std::remainder(
+                                position
+                                        ->ecliptic_longitude_deg -
+                                    chart->houses
+                                        .cusp_longitudes_deg
+                                            [index],
+                                360.0));
+                        bool found = false;
+                        for (const auto& [exact,
+                                          orb] :
+                             kMainAspects) {
+                            if (std::abs(
+                                    separation - exact) <=
+                                orb) {
+                                found = true;
+                            }
+                        }
+                        if (found) {
+                            ++expected_count;
+                        }
+                    }
+                }
+                if (actual->aspects.size() !=
+                    expected_count) {
+                    match_ok = false;
+                }
+                std::size_t angle_count = 0;
+                for (const auto& aspect :
+                     actual->aspects) {
+                    if (aspect.house < 1 ||
+                        aspect.house > 12) {
+                        match_ok = false;
+                        continue;
+                    }
+                    const auto position =
+                        qizheng::western::
+                            fixed_star_position(
+                                *ephemeris,
+                                aspect.star, kJd);
+                    if (!position) {
+                        match_ok = false;
+                        continue;
+                    }
+                    const double separation =
+                        std::abs(std::remainder(
+                            position
+                                    ->ecliptic_longitude_deg -
+                                chart->houses
+                                    .cusp_longitudes_deg
+                                        [aspect.house -
+                                         1],
+                            360.0));
+                    if (!near(
+                            aspect.separation_deg,
+                            separation, 1e-12)) {
+                        match_ok = false;
+                    }
+                    double exact = 0.0;
+                    switch (aspect.kind) {
+                        case qizheng::western::
+                            AspectKind::Conjunction:
+                            exact = 0.0;
+                            break;
+                        case qizheng::western::
+                            AspectKind::Sextile:
+                            exact = 60.0;
+                            break;
+                        case qizheng::western::
+                            AspectKind::Square:
+                            exact = 90.0;
+                            break;
+                        case qizheng::western::
+                            AspectKind::Trine:
+                            exact = 120.0;
+                            break;
+                        case qizheng::western::
+                            AspectKind::Opposition:
+                            exact = 180.0;
+                            break;
+                        default:
+                            match_ok = false;
+                            break;
+                    }
+                    if (!near(aspect.exact_angle_deg,
+                              exact, 1e-12) ||
+                        !near(aspect.orb_deg,
+                              std::abs(separation -
+                                       exact),
+                              1e-12)) {
+                        match_ok = false;
+                    }
+                    if (aspect.house == 1 ||
+                        aspect.house == 10) {
+                        ++angle_count;
+                        const ChartPoint point =
+                            aspect.house == 1
+                                ? ChartPoint::Ascendant
+                                : ChartPoint::Midheaven;
+                        bool found = false;
+                        for (const auto& previous :
+                             angles->aspects) {
+                            if (previous.star !=
+                                    aspect.star ||
+                                previous.point !=
+                                    point) {
+                                continue;
+                            }
+                            found = true;
+                            if (previous.kind !=
+                                    aspect.kind ||
+                                !near(
+                                    previous
+                                        .separation_deg,
+                                    aspect
+                                        .separation_deg,
+                                    1e-9) ||
+                                !near(
+                                    previous.orb_deg,
+                                    aspect.orb_deg,
+                                    1e-9)) {
+                                match_ok = false;
+                            }
+                            break;
+                        }
+                        if (!found) {
+                            match_ok = false;
+                        }
+                    }
+                }
+                if (angle_count !=
+                    angles->aspects.size()) {
+                    match_ok = false;
+                }
+                bool ordered = true;
+                for (std::size_t index = 1;
+                     index <
+                     actual->aspects.size();
+                     ++index) {
+                    const auto& left =
+                        actual->aspects[index - 1];
+                    const auto& right =
+                        actual->aspects[index];
+                    if (std::pair{
+                            static_cast<unsigned>(
+                                right.star),
+                            right.house} <
+                        std::pair{
+                            static_cast<unsigned>(
+                                left.star),
+                            left.house}) {
+                        ordered = false;
+                        break;
+                    }
+                }
+                if (!ordered ||
+                    actual->aspects.empty()) {
+                    match_ok = false;
+                }
+            }
+            if (!match_ok) {
+                std::puts(
+                    "fixed star cusp phased aspects "
+                    "mismatch");
+                ++failures;
+            }
+
+            qizheng::western::ChartOptions
+                whole_sign_options;
+            whole_sign_options.house_system =
+                qizheng::western::HouseSystem::
+                    WholeSign;
+            const qizheng::western::ChartRequest
+                whole_sign_request{
+                    kJd, kJd, kJd,
+                    qizheng::GeoLocation{
+                        39.9042, 116.4074},
+                    whole_sign_options};
+            const auto whole_sign_chart =
+                qizheng::western::build_chart(
+                    *ephemeris,
+                    whole_sign_request);
+            if (!whole_sign_chart) {
+                std::fprintf(
+                    stderr,
+                    "fixed star cusp phased aspects "
+                    "whole sign chart: %s\n",
+                    whole_sign_chart.error().c_str());
+                ++failures;
+            } else {
+                const auto whole_sign_actual =
+                    qizheng::western::
+                        fixed_star_cusp_phased_aspects(
+                            *ephemeris,
+                            *whole_sign_chart);
+                bool whole_sign_ok =
+                    whole_sign_actual &&
+                    !whole_sign_actual
+                         ->aspects.empty();
+                if (whole_sign_ok) {
+                    for (const auto& aspect :
+                         whole_sign_actual->aspects) {
+                        const auto position =
+                            qizheng::western::
+                                fixed_star_position(
+                                    *ephemeris,
+                                    aspect.star, kJd);
+                        if (!position ||
+                            aspect.house < 1 ||
+                            aspect.house > 12) {
+                            whole_sign_ok = false;
+                            continue;
+                        }
+                        const double cusp =
+                            whole_sign_chart
+                                ->houses
+                                .cusp_longitudes_deg
+                                    [aspect.house -
+                                     1];
+                        if (std::abs(
+                                std::remainder(
+                                    cusp, 30.0)) >
+                            1e-9) {
+                            whole_sign_ok = false;
+                        }
+                        const double separation =
+                            std::abs(std::remainder(
+                                position
+                                        ->ecliptic_longitude_deg -
+                                    cusp,
+                                360.0));
+                        if (!near(
+                                aspect.separation_deg,
+                                separation, 1e-12)) {
+                            whole_sign_ok = false;
+                        }
+                    }
+                }
+                if (!whole_sign_ok) {
+                    std::puts(
+                        "fixed star cusp phased "
+                        "aspects whole sign mismatch");
+                    ++failures;
+                }
+            }
+
+            auto bad_tdb = *chart;
+            bad_tdb.request.jd_tdb = std::nan("");
+            failures += expect_error(
+                "fixed star cusp phased aspects "
+                "non-finite TDB",
+                qizheng::western::
+                    fixed_star_cusp_phased_aspects(
+                        *ephemeris, bad_tdb));
+            auto bad_ut1 = *chart;
+            bad_ut1.request.jd_ut1 = std::nan("");
+            failures += expect_error(
+                "fixed star cusp phased aspects "
+                "non-finite UT1",
+                qizheng::western::
+                    fixed_star_cusp_phased_aspects(
+                        *ephemeris, bad_ut1));
+            auto bad_tt = *chart;
+            bad_tt.request.jd_tt = std::nan("");
+            failures += expect_error(
+                "fixed star cusp phased aspects "
+                "non-finite TT",
+                qizheng::western::
+                    fixed_star_cusp_phased_aspects(
+                        *ephemeris, bad_tt));
+            auto bad_location = *chart;
+            bad_location.request.location
+                .latitude_deg = 90.0;
+            failures += expect_error(
+                "fixed star cusp phased aspects "
+                "invalid latitude",
+                qizheng::western::
+                    fixed_star_cusp_phased_aspects(
+                        *ephemeris, bad_location));
+            auto bad_cusps = *chart;
+            bad_cusps.houses
+                .cusp_longitudes_deg[0] =
+                std::nan("");
+            failures += expect_error(
+                "fixed star cusp phased aspects "
+                "non-finite cusp",
+                qizheng::western::
+                    fixed_star_cusp_phased_aspects(
+                        *ephemeris, bad_cusps));
+            FixedStarCuspPhasedAspectOptions
+                bad_options;
+            bad_options.aspect_orbs.trine_deg =
+                std::nan("");
+            failures += expect_error(
+                "fixed star cusp phased aspects "
+                "non-finite orb",
+                qizheng::western::
+                    fixed_star_cusp_phased_aspects(
+                        *ephemeris, *chart,
+                        bad_options));
+            bad_options = {};
+            bad_options.aspect_orbs
+                .semi_sextile_deg = -1.0;
+            failures += expect_error(
+                "fixed star cusp phased aspects "
+                "negative optional orb",
+                qizheng::western::
+                    fixed_star_cusp_phased_aspects(
+                        *ephemeris, *chart,
+                        bad_options));
+            LinearSunProvider failing_cusp_provider;
+            failures += expect_error(
+                "fixed star cusp phased aspects "
+                "provider failure",
+                qizheng::western::
+                    fixed_star_cusp_phased_aspects(
+                        failing_cusp_provider,
+                        *chart));
+        }
+    }
+
+    {
+        using qizheng::Body;
+        using qizheng::western::ChartPoint;
         using qizheng::western::DeclinationAspectKind;
         using qizheng::western::FixedStar;
         using qizheng::western::FixedStarDeclinationAspect;
