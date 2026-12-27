@@ -79,6 +79,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 地图投影（等距圆柱/墨卡托）领域 API（未接入盘面）、
 > 地方空间线领域 API（未接入盘面）、
 > Parans（同时成角）领域 API（未接入盘面）、
+> Parans 纬度带（与经度无关）领域 API（未接入盘面）、
 > 辅助点（宿命点/反宿命点/东升点/西降点）领域 API（未接入盘面）、
 > 恒星黄道 ayanamsa（Fagan/Bradley、Lahiri）领域 API（未接入盘面）、
 > Chart 恒星黄道化领域 API（未接入盘面）、
@@ -283,6 +284,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋 ACG 地图投影：新增 `MapProjection`（等距圆柱/墨卡托）、`MapViewport`、`MapPoint`、`map_projection_name`、`project_map_point`、`project_map_path`；归一化 [0,1] 坐标（x 向东、y 向南），经度按 360° 回绕、折线跨 ±180° 按最短弧展开，等距圆柱与墨卡托各有显式公式与视口校验；不修改 `Chart`、既有 ACG/地方空间线/Parans、盘种、界面或 LAP；桩与真实 DE440s 测试；见 [ADR-0257](docs/adr/0257-map-projection.md)；
 - [x] 西洋地方空间线：新增 `LocalSpaceOptions`、`LocalSpaceLine`、`LocalSpaceSet` 与 `local_space_lines`；由本命十曜视黄经/黄纬、真黄赤交角、GAST 与出生地点求各曜方位角/高度，并以方位角为大圆初始方位采样；默认整圈 360°、步长 1°，可显式取 180° 射线到对跖点；球面模型，不处理椭球、地图投影或城市沿线；不改 `Chart`、既有占星地理线、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0213](docs/adr/0213-western-local-space-lines.md)；
 - [x] 西洋 Parans：新增 `ParanOptions`、`Paran`、`ParanSet` 与 `parans`；由十曜 RA/δ 与 GAST 求本命时刻地平×子午和地平×地平角线交点；至少一个角型为上升/下降，结果按星体枚举序、纬度/经度排序；默认纬度上限 89°，退化配对跳过；不改 `Chart`、既有占星地理线/地方空间线、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0214](docs/adr/0214-western-parans.md)；
+- [x] 西洋 Parans 纬度带：新增 `ParanLatitudeBand`、`ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，返回地平×子午和地平×地平两类角型组合的整条纬线（星对、角型、纬度），与 GAST/经度无关、不返回经度；默认纬度上限 89°，退化配对跳过；`max_abs_latitude_deg` 与 `parans` 共用 `ParanOptions`；不改 `Chart`、既有 Parans/占星地理线/地方空间线，不接入盘种、应用界面或 LAP；桩与真实 DE440s 测试；见 [ADR-0261](docs/adr/0261-western-parans-latitude-bands.md)；
 - [x] 西洋辅助点（宿命点/反宿命点/东升点/西降点）：新增 `AuxiliaryPointKind`、`AuxiliaryPointPosition`、`AuxiliaryPointSet`、`auxiliary_points` 与 `auxiliary_point_name`；宿命点取主垂圈与黄道在西侧的交点（向量求交并选 `R·E < 0` 分支），东升点取赤道处上升点，两个对点各加 180°；每个点返回黄经、星座/度数与落宫；交点在天顶/天底时返回错误；不改 `Chart`、既有交点/莉莉丝虚点、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0215](docs/adr/0215-western-auxiliary-points.md)；
 - [x] 恒星黄道 ayanamsa：新增 `AyanamsaSystem`、`AyanamsaKind`、`ayanamsa_system_name`、`ayanamsa_kind_name`、`ayanamsa_deg`、`sidereal_longitude_deg` 与 `tropical_longitude_deg`；Fagan/Bradley 取 B1950.0 的 SVP 字面定义，Lahiri 取 J2000.0 官方锚定值，均用 IAU 2006/P03 总进动传播；真值另加 IAU 2000B 黄经章动；双向黄经换算；不改 `Chart`、宫头/角度、相位、盘种、应用界面、LAP 或截图；尚未接入盘种；见 [ADR-0216](docs/adr/0216-ayanamsa-sidereal-zodiac.md)；
 - [x] 恒星黄道化 Chart：新增 `western::SiderealChart` 与 `western::sidereal_chart(chart, system, kind)`；以 `chart.request.jd_tt` 与显式 ayanamsa 体系/平真将十曜黄经、星座/度数、视黄经速度（减 ayanamsa 的 ±0.5 天中心差分速率并重算逆行）、上升/中天与十二宫宫头转为恒星黄经；`Chart::request`（除 `options.sidereal` 转换标记）、`orientation`、`aspects`、黄纬与落宫保留；不修改 `Chart` 布局/传入盘，不含盘种、界面或 LAP；桩与真实 DE440s 测试；见 [ADR-0231](docs/adr/0231-western-sidereal-chart.md)；
@@ -510,6 +512,10 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - `qizheng::western::parans(chart, options)`：求本命时刻十曜同时成角的
   角线交点；包含地平×子午与地平×地平事件，默认纬度上限 89°；不写入
   `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::paran_latitude_bands(chart, options)`：求与 GAST/
+  经度无关的 Parans 纬度带（整条纬线）；返回星对、角型与纬度，不返回
+  经度，默认纬度上限 89°；不写入 `Chart`，见
+  [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::auxiliary_points(chart)`：求宿命点、反宿命点、
   东升点与西降点；各点含黄经、星座/度数与落宫；不写入 `Chart`，见
   [docs/WESTERN.md](docs/WESTERN.md)；
@@ -1140,6 +1146,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0251](docs/adr/0251-western-firdaria-node-subperiods.md)：西洋法达节点主周期细分
 - [ADR-0258](docs/adr/0258-western-firdaria-ab-node-subperiods.md)：西洋法达 AB 比例法的节点主周期细分
 - [ADR-0260](docs/adr/0260-western-firdaria-third-level.md)：西洋法达第三层细分（L1..L3）
+- [ADR-0261](docs/adr/0261-western-parans-latitude-bands.md)：西洋 Parans 纬度带（与经度无关）
 - [ADR-0252](docs/adr/0252-western-extended-midpoint-to-midpoint-aspects.md)：西洋扩展中点与中点相位
 - [ADR-0253](docs/adr/0253-western-astrocartography-place-proximities.md)：西洋占星地理线地点最近距离
 - [ADR-0257](docs/adr/0257-map-projection.md)：地图投影（等距圆柱/墨卡托）供 ACG 线使用
@@ -1211,7 +1218,7 @@ ctest --test-dir build-app --output-on-failure
 - [docs/APP.md](docs/APP.md)：libliui 应用首版、构建运行、界面口径与限制
 - [docs/JAVA-RENDERING.md](docs/JAVA-RENDERING.md)：Java 版 Moira 排盘渲染的行为参考与对齐状态
 - [docs/LAP.md](docs/LAP.md)：应用 LAP 启动、语义对象、命令、输入注入与截图
-- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式、上升/中天、宫位制、本命盘、星体容许度与入相/出相、重置盘、戴维森时空盘、马盘、返照时刻、流年叠盘与相位范围搜索、次限推运时间键与相位搜索、三限推运 T I/T II/minor 时间键与 T I/T II 相位搜索、次限/三限/T II 推运盘构建（星历目标）、主限：十曜至四角点（in-mundo 与 in-zodiaco）、关系盘与组合中点盘（含参考地点宫头法）、固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、90°盘与中点树、45°/22.5°折叠盘、扩展 45°/22.5°折叠盘、扩展中点表与扩展中点相位、中点与中点相位（含 opposite 极点选项）、扩展中点与中点相位（含 opposite 极点选项）、扩展 90°盘与中点树、中点对点独立相位、法达（含 AB 比例子周期、节点主周期细分与第三层细分）、占星地理线、地理线地点最近距离、地图投影（等距圆柱/墨卡托）、地方空间线、Parans（同时成角）、辅助点（宿命点/反宿命点/东升点/西降点）、太阳附近状态（日核/焦伤/光束下）、月空亡（传统/现代范围、Lilly 容许度、分离与半容许度变体）、吉星围合（金星/木星）、al-Biruni 围合（同星座/相邻星座）与光线围困、围困干预、遏制、围攻虐待、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星合相）、星历层尊贵合计、尊贵合计、任意度数/中天/宫头宫神星、真莉莉丝与平/真近地点、龙首盘与泛音盘、太阳出没与行星时（星历目标）、月相时刻、星体升落与中天（星历目标）、小限（十二/十三等分、太阳返照年/30°月）与中世纪连续小限、精确相位搜索、整盘旋转点列表、上升/中天、福点/精神点与七赫尔墨斯点精确相位搜索领域与应用返照/流年/推运/组合盘/关系盘/比较盘
+- [docs/WESTERN.md](docs/WESTERN.md)：西洋占星共享基础、恒星时、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式、上升/中天、宫位制、本命盘、星体容许度与入相/出相、重置盘、戴维森时空盘、马盘、返照时刻、流年叠盘与相位范围搜索、次限推运时间键与相位搜索、三限推运 T I/T II/minor 时间键与 T I/T II 相位搜索、次限/三限/T II 推运盘构建（星历目标）、主限：十曜至四角点（in-mundo 与 in-zodiaco）、关系盘与组合中点盘（含参考地点宫头法）、固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、90°盘与中点树、45°/22.5°折叠盘、扩展 45°/22.5°折叠盘、扩展中点表与扩展中点相位、中点与中点相位（含 opposite 极点选项）、扩展中点与中点相位（含 opposite 极点选项）、扩展 90°盘与中点树、中点对点独立相位、法达（含 AB 比例子周期、节点主周期细分与第三层细分）、占星地理线、地理线地点最近距离、地图投影（等距圆柱/墨卡托）、地方空间线、Parans（同时成角）、Parans 纬度带（与经度无关）、辅助点（宿命点/反宿命点/东升点/西降点）、太阳附近状态（日核/焦伤/光束下）、月空亡（传统/现代范围、Lilly 容许度、分离与半容许度变体）、吉星围合（金星/木星）、al-Biruni 围合（同星座/相邻星座）与光线围困、围困干预、遏制、围攻虐待、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星合相）、星历层尊贵合计、尊贵合计、任意度数/中天/宫头宫神星、真莉莉丝与平/真近地点、龙首盘与泛音盘、太阳出没与行星时（星历目标）、月相时刻、星体升落与中天（星历目标）、小限（十二/十三等分、太阳返照年/30°月）与中世纪连续小限、精确相位搜索、整盘旋转点列表、上升/中天、福点/精神点与七赫尔墨斯点精确相位搜索领域与应用返照/流年/推运/组合盘/关系盘/比较盘
 - [docs/ASTRONOMY.md](docs/ASTRONOMY.md)：当前天文归算范围、公式与精度边界
 - [NOTICE.md](NOTICE.md)：第三方来源与许可
 

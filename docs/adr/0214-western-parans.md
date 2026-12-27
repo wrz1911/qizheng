@@ -8,6 +8,9 @@
   `tests/western_test.cpp`、`tests/chart_jpl_test.cpp`、
   `docs/WESTERN.md`、`docs/THIRD-PARTY-GAP.md`、`README.md`、
   `AGENTS.md`；不新增星历、数据文件、依赖或页面
+- 后续扩展：[ADR-0261](0261-western-parans-latitude-bands.md) 追加与经度
+  无关的 Parans 纬度带（不读 GAST、不返回经度）；本 ADR 的本命时刻角线
+  交点语义不变
 - 承接：[ADR-0201](0201-western-astrocartography-lines.md) 的占星地理线，
   以及 [第三方功能缺口对照](../THIRD-PARTY-GAP.md) 第 23 域
   “ACG/幸运地图”的 Parans 缺口
@@ -66,9 +69,10 @@
    真黄赤交角在 `(0, 90)`；不读取本命地点、上升/中天、宫头、速度或
    GMST，不调用星历、不修改 `Chart`。选项、缺曜、非有限数据或越界
    输入返回带 `parans` 上下文的错误。
-9. 不包含城市沿线、地图投影、Parans 纬度带、出生地容许度/邻域筛选、
-   时间窗搜索、折射、恒星/虚点参与、页面或 LAP。既有 `astrocartography`、
-   `local_space_lines` 与其他领域 API 不变。
+9. 不包含城市沿线、地图投影、出生地容许度/邻域筛选、时间窗搜索、折射、
+   恒星/虚点参与、页面或 LAP（与经度无关的 Parans 纬度带由
+   [ADR-0261](0261-western-parans-latitude-bands.md) 另设接口）。既有
+   `astrocartography`、`local_space_lines` 与其他领域 API 不变。
 
 ## 验证
 
@@ -99,9 +103,9 @@
 ## 后果
 
 - 第 23 域“ACG/幸运地图”在占星地理线与地方空间线之外新增 Parans 角线
-  交点；仍为“部分”，因为城市沿线、地图投影、与经度无关的 Parans
-  纬度带/出生地筛选、页面/LAP 尚未实现；25 域总体计数保持**完整 8、
-  部分 17、缺 0**；
+  交点；与经度无关的 Parans 纬度带由 ADR-0261 另设接口提供；仍为“部分”，
+  因为城市沿线、出生地筛选、页面/LAP 等尚未实现；25 域总体计数保持
+  **完整 8、部分 17、缺 0**；
 - 既有占星地理线、地方空间线与其他领域 API 不受影响；
 - 本 ADR 的“本命时刻同时成角”是一种公开口径，不等同于所有资料中的
   Parans 纬度带或时间窗实现；后续若采用其他口径，必须新增显式选项或

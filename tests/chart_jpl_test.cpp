@@ -2043,6 +2043,234 @@ int main() {
                     }
                 }
                 {
+                    const auto band_default =
+                        qizheng::western::paran_latitude_bands(
+                            *natal);
+                    const auto band_event_set =
+                        qizheng::western::parans(*natal);
+                    auto band_no_gast = *natal;
+                    band_no_gast.orientation.gast_deg =
+                        std::nan("");
+                    const auto band_ignored =
+                        qizheng::western::paran_latitude_bands(
+                            band_no_gast);
+                    const auto event_no_gast =
+                        qizheng::western::parans(
+                            band_no_gast);
+                    const auto band_limited =
+                        qizheng::western::paran_latitude_bands(
+                            *natal,
+                            qizheng::western::ParanOptions{
+                                60.0});
+                    if (!band_default || !band_event_set ||
+                        !band_ignored || !band_limited) {
+                        std::fprintf(
+                            stderr,
+                            "western paran latitude bands: %s\n",
+                            band_default
+                                ? (band_event_set
+                                       ? (band_ignored
+                                              ? (band_limited
+                                                     ? "unexpected"
+                                                     : band_limited
+                                                           .error()
+                                                           .c_str())
+                                              : band_ignored
+                                                    .error()
+                                                    .c_str())
+                                       : band_event_set
+                                             .error()
+                                             .c_str())
+                                : band_default.error().c_str());
+                        ++failures;
+                    } else {
+                        const double obliquity =
+                            natal->orientation
+                                .true_obliquity_deg;
+                        const double max_latitude = 89.0;
+                        bool structure_ok =
+                            near(band_default
+                                     ->true_obliquity_deg,
+                                 obliquity, 1e-12) &&
+                            near(band_default
+                                     ->max_abs_latitude_deg,
+                                 max_latitude, 0.0) &&
+                            !band_default->bands.empty();
+                        for (const auto& band :
+                             band_default->bands) {
+                            const bool first_horizon =
+                                band.first_kind ==
+                                    qizheng::western::
+                                        AstrocartographyLineKind::
+                                            Ascendant ||
+                                band.first_kind ==
+                                    qizheng::western::
+                                        AstrocartographyLineKind::
+                                            Descendant;
+                            const bool second_horizon =
+                                band.second_kind ==
+                                    qizheng::western::
+                                        AstrocartographyLineKind::
+                                            Ascendant ||
+                                band.second_kind ==
+                                    qizheng::western::
+                                        AstrocartographyLineKind::
+                                            Descendant;
+                            structure_ok =
+                                structure_ok &&
+                                static_cast<unsigned>(
+                                    band.first_body) <
+                                    static_cast<unsigned>(
+                                        band.second_body) &&
+                                (first_horizon ||
+                                 second_horizon) &&
+                                std::isfinite(
+                                    band.latitude_deg) &&
+                                band.latitude_deg > -90.0 &&
+                                band.latitude_deg < 90.0 &&
+                                std::abs(band.latitude_deg) <=
+                                    max_latitude + 1e-12;
+                        }
+                        for (std::size_t index = 1;
+                             index <
+                             band_default->bands.size();
+                             ++index) {
+                            const auto& previous =
+                                band_default
+                                    ->bands[index - 1];
+                            const auto& current =
+                                band_default
+                                    ->bands[index];
+                            const auto key =
+                                [](const auto& value) {
+                                    return std::tuple{
+                                        value.latitude_deg,
+                                        static_cast<unsigned>(
+                                            value.first_body),
+                                        static_cast<unsigned>(
+                                            value.first_kind),
+                                        static_cast<unsigned>(
+                                            value.second_body),
+                                        static_cast<unsigned>(
+                                            value.second_kind)};
+                                };
+                            structure_ok =
+                                structure_ok &&
+                                key(previous) <=
+                                    key(current);
+                        }
+                        const bool same_size =
+                            band_default->bands.size() ==
+                            band_event_set->parans.size();
+                        bool matched = same_size;
+                        if (matched) {
+                            for (const auto& band :
+                                 band_default->bands) {
+                                bool found = false;
+                                for (const auto& event :
+                                     band_event_set
+                                         ->parans) {
+                                    if (event.first_body ==
+                                            band.first_body &&
+                                        event.first_kind ==
+                                            band.first_kind &&
+                                        event.second_body ==
+                                            band.second_body &&
+                                        event.second_kind ==
+                                            band.second_kind &&
+                                        near(event
+                                                 .latitude_deg,
+                                             band.latitude_deg,
+                                             1e-9)) {
+                                        found = true;
+                                        break;
+                                    }
+                                }
+                                matched =
+                                    matched && found;
+                            }
+                            for (const auto& event :
+                                 band_event_set->parans) {
+                                bool found = false;
+                                for (const auto& band :
+                                     band_default->bands) {
+                                    if (event.first_body ==
+                                            band.first_body &&
+                                        event.first_kind ==
+                                            band.first_kind &&
+                                        event.second_body ==
+                                            band.second_body &&
+                                        event.second_kind ==
+                                            band.second_kind &&
+                                        near(event
+                                                 .latitude_deg,
+                                             band.latitude_deg,
+                                             1e-9)) {
+                                        found = true;
+                                        break;
+                                    }
+                                }
+                                matched =
+                                    matched && found;
+                            }
+                        }
+                        bool ignored_ok =
+                            band_ignored->bands.size() ==
+                            band_default->bands.size();
+                        if (ignored_ok) {
+                            for (std::size_t index = 0;
+                                 index <
+                                 band_default->bands
+                                     .size();
+                                 ++index) {
+                                const auto& left =
+                                    band_ignored
+                                        ->bands[index];
+                                const auto& right =
+                                    band_default
+                                        ->bands[index];
+                                ignored_ok =
+                                    ignored_ok &&
+                                    left.first_body ==
+                                        right.first_body &&
+                                    left.first_kind ==
+                                        right.first_kind &&
+                                    left.second_body ==
+                                        right.second_body &&
+                                    left.second_kind ==
+                                        right.second_kind &&
+                                    near(left.latitude_deg,
+                                         right.latitude_deg,
+                                         1e-12);
+                            }
+                        }
+                        bool limited_ok =
+                            near(band_limited
+                                     ->max_abs_latitude_deg,
+                                 60.0, 0.0) &&
+                            band_limited->bands.size() <=
+                                band_default->bands
+                                    .size();
+                        if (limited_ok) {
+                            for (const auto& band :
+                                 band_limited->bands) {
+                                limited_ok =
+                                    limited_ok &&
+                                    std::abs(
+                                        band.latitude_deg) <=
+                                        60.0 + 1e-12;
+                            }
+                        }
+                        if (!structure_ok || !matched ||
+                            !ignored_ok || !limited_ok ||
+                            event_no_gast) {
+                            std::puts(
+                                "western paran latitude bands mismatch");
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     const auto auxiliary =
                         qizheng::western::auxiliary_points(
                             *natal);

@@ -24566,6 +24566,297 @@ int main() {
             "parans bad obliquity",
             qizheng::western::parans(
                 bad_obliquity));
+
+        const auto band_result =
+            qizheng::western::paran_latitude_bands(chart);
+        if (!band_result) {
+            std::fprintf(stderr,
+                         "paran latitude bands: %s\n",
+                         band_result.error().c_str());
+            ++failures;
+        } else {
+            check(near_abs(band_result->true_obliquity_deg,
+                           kParanObliquity, 1e-12) &&
+                      near_abs(
+                          band_result->max_abs_latitude_deg,
+                          89.0, 0.0),
+                  "paran latitude bands options mismatch");
+            check(!band_result->bands.empty(),
+                  "paran latitude bands should be non-empty");
+            const double horizon_latitude =
+                std::asin(std::sqrt(3.0 / 5.0)) *
+                180.0 / kPi;
+            for (const auto& band : band_result->bands) {
+                const bool first_horizon =
+                    band.first_kind ==
+                        AstrocartographyLineKind::Ascendant ||
+                    band.first_kind ==
+                        AstrocartographyLineKind::Descendant;
+                const bool second_horizon =
+                    band.second_kind ==
+                        AstrocartographyLineKind::Ascendant ||
+                    band.second_kind ==
+                        AstrocartographyLineKind::Descendant;
+                check(static_cast<unsigned>(
+                          band.first_body) <
+                          static_cast<unsigned>(
+                              band.second_body),
+                      "paran latitude band body order mismatch");
+                check(first_horizon || second_horizon,
+                      "paran latitude band requires a horizon angle");
+                check(std::isfinite(band.latitude_deg) &&
+                          band.latitude_deg > -90.0 &&
+                          band.latitude_deg < 90.0 &&
+                          std::abs(band.latitude_deg) <=
+                              band_result
+                                      ->max_abs_latitude_deg +
+                                  1e-12,
+                      "paran latitude band range mismatch");
+            }
+            for (std::size_t index = 1;
+                 index < band_result->bands.size();
+                 ++index) {
+                const auto& previous =
+                    band_result->bands[index - 1];
+                const auto& current =
+                    band_result->bands[index];
+                const auto key =
+                    [](const qizheng::western::
+                           ParanLatitudeBand& value) {
+                        return std::tuple{
+                            value.latitude_deg,
+                            static_cast<unsigned>(
+                                value.first_body),
+                            static_cast<unsigned>(
+                                value.first_kind),
+                            static_cast<unsigned>(
+                                value.second_body),
+                            static_cast<unsigned>(
+                                value.second_kind)};
+                    };
+                check(key(previous) <= key(current),
+                      "paran latitude band order mismatch");
+            }
+            std::size_t sun_moon_bands = 0;
+            for (const auto& band : band_result->bands) {
+                if (band.first_body == Body::Sun &&
+                    band.second_body == Body::Moon) {
+                    ++sun_moon_bands;
+                }
+                if (result) {
+                    bool found = false;
+                    for (const Paran& event :
+                         result->parans) {
+                        if (event.first_body ==
+                                band.first_body &&
+                            event.first_kind ==
+                                band.first_kind &&
+                            event.second_body ==
+                                band.second_body &&
+                            event.second_kind ==
+                                band.second_kind &&
+                            near_abs(
+                                event.latitude_deg,
+                                band.latitude_deg, 1e-9)) {
+                            found = true;
+                            break;
+                        }
+                    }
+                    check(found,
+                          "paran latitude band event mismatch");
+                }
+            }
+            check(sun_moon_bands == 6,
+                  "paran latitude band Sun/Moon count mismatch");
+            const auto has_band =
+                [&](AstrocartographyLineKind first_kind,
+                    AstrocartographyLineKind second_kind,
+                    double latitude_deg) {
+                    for (const auto& band :
+                         band_result->bands) {
+                        if (band.first_body == Body::Sun &&
+                            band.second_body ==
+                                Body::Moon &&
+                            band.first_kind == first_kind &&
+                            band.second_kind ==
+                                second_kind &&
+                            near_abs(band.latitude_deg,
+                                     latitude_deg, 1e-9)) {
+                            return true;
+                        }
+                    }
+                    return false;
+                };
+            check(has_band(
+                      AstrocartographyLineKind::Ascendant,
+                      AstrocartographyLineKind::Descendant,
+                      horizon_latitude),
+                  "paran latitude band horizon 1 mismatch");
+            check(has_band(
+                      AstrocartographyLineKind::Descendant,
+                      AstrocartographyLineKind::Ascendant,
+                      -horizon_latitude),
+                  "paran latitude band horizon 2 mismatch");
+            check(has_band(
+                      AstrocartographyLineKind::Descendant,
+                      AstrocartographyLineKind::Midheaven,
+                      0.0),
+                  "paran latitude band meridian 1 mismatch");
+            check(has_band(
+                      AstrocartographyLineKind::Ascendant,
+                      AstrocartographyLineKind::ImumCoeli,
+                      0.0),
+                  "paran latitude band meridian 2 mismatch");
+            check(has_band(
+                      AstrocartographyLineKind::Midheaven,
+                      AstrocartographyLineKind::Ascendant,
+                      0.0),
+                  "paran latitude band meridian 3 mismatch");
+            check(has_band(
+                      AstrocartographyLineKind::ImumCoeli,
+                      AstrocartographyLineKind::Descendant,
+                      0.0),
+                  "paran latitude band meridian 4 mismatch");
+            if (result) {
+                check(result->parans.size() ==
+                          band_result->bands.size(),
+                      "paran latitude band count vs parans mismatch");
+            }
+        }
+
+        const auto band_limited =
+            qizheng::western::paran_latitude_bands(
+                chart, ParanOptions{30.0});
+        if (!band_limited) {
+            std::fprintf(
+                stderr, "paran latitude bands limited: %s\n",
+                band_limited.error().c_str());
+            ++failures;
+        } else {
+            std::size_t sun_moon_bands = 0;
+            for (const auto& band :
+                 band_limited->bands) {
+                check(std::abs(band.latitude_deg) <=
+                          30.0 + 1e-12,
+                      "paran latitude band limit mismatch");
+                if (band.first_body == Body::Sun &&
+                    band.second_body == Body::Moon) {
+                    ++sun_moon_bands;
+                }
+            }
+            check(sun_moon_bands == 4,
+                  "paran latitude band limited Sun/Moon count mismatch");
+        }
+
+        auto band_ignored = chart;
+        band_ignored.orientation.gast_deg =
+            std::nan("");
+        band_ignored.angles.ascendant_deg =
+            std::nan("");
+        band_ignored.angles.midheaven_deg =
+            std::nan("");
+        band_ignored.orientation.gmst_deg =
+            std::nan("");
+        band_ignored.request.location =
+            GeoLocation{std::nan(""), std::nan("")};
+        for (double& cusp :
+             band_ignored.houses
+                 .cusp_longitudes_deg) {
+            cusp = std::nan("");
+        }
+        for (auto& position : band_ignored.bodies) {
+            position.longitude_speed_deg_per_day =
+                std::nan("");
+            position.house = 0;
+        }
+        const auto band_ignored_result =
+            qizheng::western::paran_latitude_bands(
+                band_ignored);
+        bool band_ignored_same =
+            band_ignored_result && band_result &&
+            band_ignored_result->bands.size() ==
+                band_result->bands.size();
+        if (band_ignored_same) {
+            for (std::size_t index = 0;
+                 index < band_result->bands.size();
+                 ++index) {
+                const auto& left =
+                    band_ignored_result->bands[index];
+                const auto& right =
+                    band_result->bands[index];
+                band_ignored_same =
+                    band_ignored_same &&
+                    left.first_body == right.first_body &&
+                    left.first_kind == right.first_kind &&
+                    left.second_body ==
+                        right.second_body &&
+                    left.second_kind ==
+                        right.second_kind &&
+                    near_abs(left.latitude_deg,
+                             right.latitude_deg, 1e-12);
+            }
+        }
+        check(band_ignored_same,
+              "paran latitude bands should ignore GAST, angles, "
+              "houses, location and speeds");
+
+        ParanOptions bad_band_options;
+        bad_band_options.max_abs_latitude_deg = 0.0;
+        failures += expect_error(
+            "paran latitude bands zero max latitude",
+            qizheng::western::paran_latitude_bands(
+                chart, bad_band_options));
+        bad_band_options.max_abs_latitude_deg = 90.0;
+        failures += expect_error(
+            "paran latitude bands 90 max latitude",
+            qizheng::western::paran_latitude_bands(
+                chart, bad_band_options));
+        bad_band_options.max_abs_latitude_deg = -1.0;
+        failures += expect_error(
+            "paran latitude bands negative max latitude",
+            qizheng::western::paran_latitude_bands(
+                chart, bad_band_options));
+        bad_band_options.max_abs_latitude_deg =
+            std::nan("");
+        failures += expect_error(
+            "paran latitude bands non-finite max latitude",
+            qizheng::western::paran_latitude_bands(
+                chart, bad_band_options));
+
+        auto band_missing_body = chart;
+        band_missing_body.bodies[3].body = Body::Sun;
+        failures += expect_error(
+            "paran latitude bands missing body",
+            qizheng::western::paran_latitude_bands(
+                band_missing_body));
+        auto band_non_finite_longitude = chart;
+        band_non_finite_longitude.bodies[4]
+            .ecliptic.longitude_deg = std::nan("");
+        failures += expect_error(
+            "paran latitude bands non-finite longitude",
+            qizheng::western::paran_latitude_bands(
+                band_non_finite_longitude));
+        auto band_non_finite_latitude = chart;
+        band_non_finite_latitude.bodies[5]
+            .ecliptic.latitude_deg = std::nan("");
+        failures += expect_error(
+            "paran latitude bands non-finite latitude",
+            qizheng::western::paran_latitude_bands(
+                band_non_finite_latitude));
+        auto band_out_of_range_latitude = chart;
+        band_out_of_range_latitude.bodies[6]
+            .ecliptic.latitude_deg = 91.0;
+        failures += expect_error(
+            "paran latitude bands ecliptic latitude out of range",
+            qizheng::western::paran_latitude_bands(
+                band_out_of_range_latitude));
+        auto band_bad_obliquity = chart;
+        band_bad_obliquity.orientation
+            .true_obliquity_deg = 90.0;
+        failures += expect_error(
+            "paran latitude bands bad obliquity",
+            qizheng::western::paran_latitude_bands(
+                band_bad_obliquity));
     }
 
     {

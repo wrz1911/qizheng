@@ -2577,9 +2577,39 @@ location, options)` 位于 `qizheng_ephemeris`：
 - 要求十曜齐全、黄经/黄纬有限且黄纬在 `[-90, 90]`、GAST 有限、真黄赤
   交角在 `(0, 90)`；不要求本命地点、上升/中天、宫头、速度或 GMST，
   不调用星历、不修改 `Chart`；
-- 不包含城市沿线、地图投影、与经度无关的 Parans 纬度带、出生地邻域/
-  容许度筛选、时间窗、恒星/虚点参与、页面或 LAP。见
-  [ADR-0214](adr/0214-western-parans.md)。
+- 不包含城市沿线、地图投影、出生地邻域/容许度筛选、时间窗、恒星/虚点
+  参与、页面或 LAP；与经度无关的 Parans 纬度带见下节
+  `paran_latitude_bands`。见 [ADR-0214](adr/0214-western-parans.md)。
+
+### Parans 纬度带（与经度无关）
+
+`western::paran_latitude_bands(chart, options)` 求十曜在某个地方视恒星时
+下同时成角的地理纬度带（整条纬线）：
+
+- 与上方 `parans` 不同，本函数只读取 `Chart::bodies` 的视黄经/黄纬与真
+  黄赤交角求真赤道视 RA/δ，**不读取 GAST、地点、上升/中天、宫头、速度
+  或 GMST，也不返回经度**；纬度只由赤经差与赤纬决定，对整圈经度成立：
+  同一纬度上存在某个地方视恒星时使两颗星同时位于各自角型；
+- 角型组合与求法沿用 `parans`：地平角×子午角（地平星高度为零、时角由
+  子午星 RA 固定）与地平角×地平角（两星赤道单位向量叉积的两个对跖
+  纬度）；至少一个角型是上升/下降；`first_body < second_body` 按 `Body`
+  枚举规范化；地平高度固定为几何 0°，不处理折射；
+- `ParanOptions::max_abs_latitude_deg` 默认 `89°`，须有限且在 `(0, 90)`
+  内，只返回 `|latitude| <= 上限` 的纬线；`ParanLatitudeBandSet` 保存
+  真黄赤交角、本次上限与 `bands`，每条 `ParanLatitudeBand` 保存
+  `first_body`/`first_kind`、`second_body`/`second_kind` 与
+  `latitude_deg`；`bands` 按纬度、星体枚举、角型枚举顺序排列；
+- 与 `parans` 的关系：两者纬度的星对/角型/纬度多重集一致（同一本命
+  星位下），但 `parans` 额外用 GAST 给出本命时刻的经度交点，本函数给出
+  与经度无关的纬线；`parans` 要求 GAST 有限，本函数把 GAST 设为非有限
+  仍可计算；要求十曜齐全、黄经/黄纬有限且黄纬在 `[-90, 90]`、真黄赤
+  交角在 `(0, 90)`，缺曜/非有限/越界输入返回带
+  `paran latitude bands` 上下文的错误；
+- 相同/对跖星体、天球极（`|δ| = 90`）、地平体恰在子午圈（`H = 0°` 或
+  `180°`）以及地平星赤纬为 0 且 `|H| = 90°` 的退化情形不产生纬度带；
+- 不包含城市沿线、地图投影、出生地邻域/容许度筛选、时间窗、恒星/虚点
+  参与、页面或 LAP。见
+  [ADR-0261](adr/0261-western-parans-latitude-bands.md)。
 
 ## 应用层
 
@@ -2882,6 +2912,11 @@ const auto local_space =
 // Parans：本命时刻两星同时成角的地图交点；默认纬度上限 89°。
 const auto paran_events = *qizheng::western::parans(chart);
 // paran_events.parans[] 至少一个角型为上升/下降，星体按枚举序排列。
+
+// Parans 纬度带：整条纬线（与经度/GAST 无关）；不返回经度。
+const auto paran_bands =
+    *qizheng::western::paran_latitude_bands(chart);
+// paran_bands.bands[] 每条仅含星对、角型与纬度。
 
 // 宿命点、反宿命点、东升点与西降点；不计入 Chart。
 const auto auxiliary =
@@ -4430,12 +4465,13 @@ const qizheng::western::Chart marks_a =
   截断，默认纬度上限 89°、步长 1°，输出 40 条线；地方空间线另由
   ADR-0213 提供十曜的出生地方位/高度与球面大圆（默认整圈 360°）；
   本命时刻 Parans 角线交点另由 ADR-0214 提供（默认纬度上限 89°）；
-  地点到地理线的最近球面距离与最近点由 ADR-0253 提供（调用方地点
-  坐标列表，固定 40 条线采样折线）；通用地图投影由 ADR-0257 提供
-  （等距圆柱/墨卡托，点与折线，归一化坐标与跨日界线展开）；尚未接入
-  盘面或 LAP；仍不包含城市库/名称、地图底图与页面、与经度无关的
-  Parans 纬度带/出生地筛选、恒星/虚点/中点地理线或时区/地形/折射
-  修正；
+  与经度无关的 Parans 纬度带由 ADR-0261 的 `paran_latitude_bands`
+  提供（只读 RA/δ、不读 GAST、不返回经度）；地点到地理线的最近球面
+  距离与最近点由 ADR-0253 提供（调用方地点坐标列表，固定 40 条线采样
+  折线）；通用地图投影由 ADR-0257 提供（等距圆柱/墨卡托，点与折线，
+  归一化坐标与跨日界线展开）；尚未接入盘面或 LAP；仍不包含城市库/
+  名称、地图底图与页面、出生地邻域/容许度筛选与时间窗、恒星/虚点/中点
+  地理线或时区/地形/折射修正；
 - 主限已有独立领域 API（ADR-0202、ADR-0255）：十曜至中天/天底/上升/
   下降的 in-mundo 与 in-zodiaco（黄道投影）直接/逆向弧，默认 1°/年
   （Ptolemy 键）并可用 Naibod 或自定义速率；尚未接入盘面或 LAP；
@@ -4527,8 +4563,14 @@ const qizheng::western::Chart marks_a =
   与
   [Locational astrology](https://en.wikipedia.org/wiki/Locational_astrology)；
   RA/δ、地方视恒星时与球面交点公式采用 Meeus 标准球面天文学。本仓库按
-  公开定义自行设计，不复制其代码、数据表、字符串表或软件资源；与经度
-  无关的 Parans 纬度带、出生地邻域筛选与时间窗不在本轮范围内；
+  公开定义自行设计，不复制其代码、数据表、字符串表或软件资源；本命
+  时刻交点之外的口径（与经度无关的纬度带由 ADR-0261 提供）、出生地
+  邻域筛选与时间窗不在该 ADR 的范围内；
+- 与经度无关的 Parans 纬度带（整条纬线、经度在条件中消去）定义参考
+  [Paran Lines: Latitude-Based Planetary Connections](https://kerykeion.net/content/learn-astrology/astrocartography-paran-lines)
+  与 [Astrocartography — Paran Lines](https://cosmosdaily.co/studies/parans-astrocartography)；
+  本仓库只按公开定义自行设计接口与求法，不复制其代码、数据表、字符串表
+  或软件资源；
 - 宿命点的“主垂圈与黄道西侧交点”定义参考
   [Compendium of Astrology](https://archive.org/stream/Book1964LouisMacNeiceAstrology/Book_1984_Rose%20Lineman%20&%20Jan%20Popelka_Book_Compendium%20of%20astrology_djvu.txt)
   与 [Vertex (astrology)](https://en.wikipedia.org/wiki/Vertex#Other_uses)；

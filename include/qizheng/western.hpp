@@ -4503,6 +4503,55 @@ struct ParanSet {
 parans(const Chart& chart,
        const ParanOptions& options = {});
 
+/// 一个与经度无关的 Parans 纬度带（整条纬线）。
+///
+/// 以本命时刻十曜的日期真赤道视 RA/δ 为固定星位，在某个地方视恒星时
+/// 下两星同时位于各自角型时，适合的地理纬度；经度（地方视恒星时）被
+/// 消去，因此该纬度表示整圈经度上的一条纬线，与 GAST/经度无关。
+/// `first_body` 按 `Body` 枚举顺序小于 `second_body`；`first_kind`/
+/// `second_kind` 分别对应两颗星体，至少一个角型是地平角
+///（`Ascendant`/`Descendant`）；`latitude_deg` 在 `(-90, 90)` 且
+/// `|latitude_deg| <= max_abs_latitude_deg`。
+struct ParanLatitudeBand {
+    Body first_body = Body::Sun;
+    AstrocartographyLineKind first_kind =
+        AstrocartographyLineKind::Ascendant;
+    Body second_body = Body::Moon;
+    AstrocartographyLineKind second_kind =
+        AstrocartographyLineKind::Descendant;
+    double latitude_deg = 0.0;
+};
+
+/// 十曜 Parans 纬度带结果；`bands` 按纬度、星体枚举、角型枚举顺序排列。
+struct ParanLatitudeBandSet {
+    double true_obliquity_deg = 0.0;
+    double max_abs_latitude_deg = 0.0;
+    std::vector<ParanLatitudeBand> bands;
+};
+
+/// 由本命盘求与经度无关的十曜 Parans 纬度带。
+///
+/// 只读取 `Chart::bodies` 的视黄经/黄纬与真黄赤交角求真赤道视 RA/δ；
+/// 不读取 GAST、地点、上升/中天、宫头、速度或 GMST，也不返回经度。
+/// 角型组合与求法与 `parans` 相同：地平角×子午角与地平角×地平角两类，
+/// 至少含一个地平角，`first_body < second_body` 按 `Body` 枚举规范化；
+/// 地平高度固定为几何 0°，不处理折射。纬度只由赤经差与赤纬决定，
+/// 因而对整圈经度成立：同一纬度上存在某个地方视恒星时使两星同时成角；
+/// 这与 `parans` 固定本命时刻得到的 (纬度, 经度) 交点不同，但两者纬度
+/// 集合一致。
+///
+/// 相同/对跖星体、天球极（`|δ| = 90`）以及地平体恰在子午圈（`H = 0°`
+/// 或 `180°`）的退化情形不产生纬度带；选项、缺曜、非有限黄经/黄纬、
+/// 黄纬越界或非法真黄赤交角返回带 `paran latitude bands` 上下文的错误。
+/// 要求十曜齐全、黄经/黄纬有限且黄纬在 `[-90, 90]`、真黄赤交角在
+/// `(0, 90)`；不要求 `orientation.gast_deg` 有限。不调用星历、不修改
+/// `Chart`；不包含城市沿线、地图投影、出生地邻域/时间窗筛选、页面或
+/// LAP。见
+/// [ADR-0261](../../docs/adr/0261-western-parans-latitude-bands.md)。
+[[nodiscard]] std::expected<ParanLatitudeBandSet, std::string>
+paran_latitude_bands(const Chart& chart,
+                     const ParanOptions& options = {});
+
 /// 主限（primary directions）的目标角点。
 enum class PrimaryDirectionTarget : std::uint8_t {
     Midheaven,   ///< 中天

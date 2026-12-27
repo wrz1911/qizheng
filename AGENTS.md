@@ -643,8 +643,9 @@ ctest --test-dir build-app --output-on-failure
   经度、星体与角型排序；默认纬度上限 89°；跳过相同/对跖星体、天球极
   与地平体恰在子午圈的退化情形；不读取地点、上升/中天、宫头、速度或
   GMST，不调用星历、不修改 `Chart`、既有占星地理线、盘种、界面或 LAP；
-  不包含城市沿线、地图投影、与经度无关的 Parans 纬度带、出生地邻域
-  筛选或页面；桩与真实 DE440s 测试；见
+  不包含城市沿线、地图投影、出生地邻域筛选或页面（与经度无关的
+  Parans 纬度带后由 ADR-0261 的 `paran_latitude_bands` 提供）；桩与
+  真实 DE440s 测试；见
   [ADR-0214](docs/adr/0214-western-parans.md)；
 - 已实现西洋辅助点（宿命点、反宿命点、东升点与西降点）：新增
   `AuxiliaryPointKind`、`AuxiliaryPointPosition`、`AuxiliaryPointSet`、
@@ -1098,6 +1099,18 @@ ctest --test-dir build-app --output-on-failure
   max_level=3 时返回命中的 `subsubperiod`；默认 max_level=2 结果不变；
   不调用星历、不修改 `Chart`、盘种、界面或 LAP；桩与真实 DE440s 测试；
   见 [ADR-0260](docs/adr/0260-western-firdaria-third-level.md)；
+- 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
+  `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
+  只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
+  地点、上升/中天、宫头、速度或 GMST，也不返回经度；角型组合与求法
+  沿用 `parans`：地平角×子午角与地平角×地平角，至少含一个地平角，
+  `first_body < second_body` 按 `Body` 枚举规范化；`ParanOptions::max_abs_latitude_deg`
+  默认 89°，只返回 `|latitude| <= 上限` 的纬线；`bands` 按纬度、星体
+  枚举、角型枚举排序；与 `parans` 的纬度多重集一致，但 `parans` 用 GAST
+  给出本命时刻经度交点；相同/对跖星体、天球极、地平体恰在子午圈、地平
+  星赤纬 0 且 |H|=90 的退化情形跳过；不调用星历、不修改 `Chart`、
+  既有 `parans`、盘种、界面或 LAP；桩与真实 DE440s 测试；见
+  [ADR-0261](docs/adr/0261-western-parans-latitude-bands.md)；
 - 已实现西洋小限（Profections）领域：新增 `ProfectionRuler`、
   `ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、
   `ProfectionResult`、`profection_at` 与 `profection_ruler_name`；
@@ -1800,12 +1813,13 @@ ctest --test-dir build-app --output-on-failure
   中天/天底/上升/下降线；按视黄经/黄纬与真黄赤交角求日期真赤道 RA/δ，
   MC/IC 为解析经度、AC/DC 按纬度采样与极圈截断，默认纬度上限 89°、
   步长 1°，固定 40 条线；地方空间线另由 ADR-0213 提供十曜在出生地的
-  方位/高度与球面大圆；本命时刻 Parans 角线交点另由 ADR-0214 提供；
-  不读取宫头、上升/中天、速度与相位，不调用星历、不修改 `Chart`；
-  地点到地理线的最近距离另由 ADR-0253 的
-  `astrocartography_proximities` 提供；尚未接入盘面或 LAP，仍不含
-  城市库/名称、与经度无关的 Parans 纬度带、地图底图或页面（通用地图
-  投影另见 ADR-0257）；
+  方位/高度与球面大圆；本命时刻 Parans 角线交点另由 ADR-0214 提供，与
+  经度无关的 Parans 纬度带由 ADR-0261 的 `paran_latitude_bands` 提供
+  （只读 RA/δ、不读 GAST、不返回经度）；不读取宫头、上升/中天、速度
+  与相位，不调用星历、不修改 `Chart`；地点到地理线的最近距离另由
+  ADR-0253 的 `astrocartography_proximities` 提供；尚未接入盘面或 LAP，
+  仍不含城市库/名称、出生地邻域/容许度筛选与时间窗、地图底图或页面
+  （通用地图投影另见 ADR-0257）；
 - 西洋主限已有独立领域 API（ADR-0202、ADR-0255）：十曜至中天/天底/
   上升/下降的 in-mundo 与 in-zodiaco 直接/逆向弧；按 RA/δ、斜升差、
   OA/OD 求四角点弧，默认 1°/年（Ptolemy 键）并可用 Naibod 或自定义
@@ -2134,6 +2148,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋 Parans 纬度带（2026-12-27，已实现）**：
+  缺口第 23 域记“与经度无关的 Parans 纬度带未实现”；公开资料指出 Paran
+  是整条纬线（horizontal band），求解时经度/GAST 在同时成角条件中消去，
+  只剩纬度。本轮新增独立接口而不改既有 `parans` 交点口径：新增
+  `ParanLatitudeBand`、`ParanLatitudeBandSet` 与
+  `paran_latitude_bands(chart, options)`；只读取十曜视黄经/黄纬与真黄赤
+  交角求真赤道视 RA/δ，不读取 GAST、地点、角度、宫头、速度或 GMST，
+  也不返回经度；角型组合与求法沿用 `parans`（地平×子午、地平×地平，
+  至少一个地平角，`first_body < second_body`），地平高度固定为几何 0°；
+  `ParanOptions::max_abs_latitude_deg` 默认 89°，结果按纬度、星体、角型
+  排序。边界：不实现城市库/名称、地图底图/页面、出生地筛选、时间窗、
+  恒星/虚点/中点参与或折射/时区修正；不调用星历、不修改 `Chart` 与既有
+  `parans`。验证：桩盘 Sun–Moon 6 条带（四条 0° 地平×子午、两条
+  ±asin(sqrt(3/5)) 地平×地平）、与 `parans` 纬度一一对应、GAST/角度/
+  宫头/地点/速度设为非有限仍相同、上限 30° 只剩四条 0° 带；真实 DE440s
+  核对与 `parans` 的多重集一致、GAST 非有限时本接口成功而 `parans` 报错、
+  上限 60° 过滤；三套构建零告警、CTest 18/18、19/19、19/19、LAP 通过、
+  文档链接无缺失。见
+  [ADR-0261](docs/adr/0261-western-parans-latitude-bands.md)。
 - **西洋法达第三层细分（2026-12-27，已实现）**：
   缺口第 11 域记“第三层细分未实现”；公开资料只给 L1/L2 规则，没有
   统一第三层。本轮按既有序列与权重规则自行定义并实现：新增
@@ -2890,7 +2923,8 @@ ctest --test-dir build-app --output-on-failure
   Parans 解释为同一时刻两星同时成角：一星上升/下降时另一星中天/天底，
   或两星同时在地平线上；地图上对应一颗星地平线与另一颗星子午线，或两条
   地平线的交点。另有“与经度无关的纬度带/出生地邻域”口径，本轮明确只做
-  本命时刻角线交点，不混用两种定义。新增 `ParanOptions`、`Paran`、
+  本命时刻角线交点，不混用两种定义（与经度无关的纬度带后由 ADR-0261
+  以独立接口 `paran_latitude_bands` 提供）。新增 `ParanOptions`、`Paran`、
   `ParanSet` 与 `parans`：十曜 RA/δ 与 GAST 求地球固定坐标；地平×子午
   用定点时角求合法纬度，地平×地平用子午圈/地平圈交点（叉积）求两个
   对跖点；事件按 `Body` 枚举序规范、至少含一个地平角，结果按纬度/经度/
