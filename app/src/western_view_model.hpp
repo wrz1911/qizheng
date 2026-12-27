@@ -316,6 +316,20 @@ struct WesternSolarProximityViewModel {
     std::string bodies_text;
 };
 
+/// 应用月空亡语义视图。
+///
+/// `summary` 含范围、口径与判定，如 `传统 · 精确成相 · 非空亡`；`details`
+/// 按固定顺序保存：`月亮 黄经 246.701° 速度 11.879°/日 离星座 1.961 天`、
+/// 有下一相位时的 `下一相位 火星 合相 0.468 天`、有上一相位时的
+/// `上一相位 水星 六合 -0.123 天`、`下一相位在离星座后`（仅真）与
+/// `星座例外`（仅真）；`details_text` 以 ` · ` 连接。
+struct WesternVoidOfCourseViewModel {
+    bool void_of_course = false;
+    std::string summary;
+    std::vector<std::string> details;
+    std::string details_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -751,6 +765,8 @@ struct WesternViewModel {
     std::optional<WesternReceptionViewModel> receptions;
     /// 太阳附近状态语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternSolarProximityViewModel> solar_proximity;
+    /// 月空亡语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternVoidOfCourseViewModel> void_of_course;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -1125,6 +1141,20 @@ make_western_reception_view_model(
 make_western_solar_proximity_view_model(
     const western::Chart& chart,
     const western::SolarProximityOptions& options = {});
+
+/// 由已建本命盘构建月空亡语义视图。
+///
+/// 以 `options`（默认 `VoidOfCourseOptions{}`：传统范围、`Perfection`
+/// 精确成相口径）调用 `void_of_course_moon(chart, options)`，生成范围/
+/// 口径/判定摘要、月亮黄经速度与离星座时间，以及下一/上一相位（星体、
+/// 相位与相对星盘时刻天数）与标志文本；计算失败时返回带
+/// `void of course view` 上下文的错误。不依赖星历 provider、不修改
+/// `Chart`、不改变界面视觉或既有视图字段；不含次相位、交点/莉莉丝、
+/// 偶然尊贵或页面。
+[[nodiscard]] std::expected<WesternVoidOfCourseViewModel, std::string>
+make_western_void_of_course_view_model(
+    const western::Chart& chart,
+    const western::VoidOfCourseOptions& options = {});
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///

@@ -285,6 +285,8 @@ host 的 grant 提供：
 | `state.mutual_receptions` | 互惠接纳对（`first ↔ second`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.solar_proximity` | 太阳附近状态摘要（`太阳 黄经 …° · 9 曜 · 日核 N · 焦伤 N · 光束下 N · 无 N`）；视图不可用时为空 |
 | `state.solar_proximity_bodies` | 九曜太阳附近状态（`星体中文名 日核/焦伤/光束下/无 黄经 …° 距日 …°`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.void_of_course` | 月空亡摘要（`传统/现代 · 精确成相/Lilly 容许度/… · 空亡/非空亡`）；视图不可用时为空 |
+| `state.void_of_course_details` | 月空亡详情（`月亮 黄经 …° 速度 …°/日 离星座 … 天`，可含下一/上一相位与标志，以 ` · ` 连接）；视图不可用时为空 |
 | `state.planetary_hours` | 太阳出没与行星时摘要（地点、日出/日落/下一次日出/上中天 UT1、星期与日主、当前行星时）；视图不可用时为空 |
 | `state.planetary_hours_list` | 24 行星时（`第01时 昼 木星 …–… UT1`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.lunar_phases` | 月相时刻摘要（`窗口 UT1 起–止 UT1 · N 条月相时刻`）；视图不可用时为空 |
@@ -601,6 +603,15 @@ node_model)`（默认 `NodeModel::TrueNode`），生成 6 个日月虚点的名�
 `state.solar_proximity_bodies` 为 9 条（首条 `月亮 焦伤 黄经
 246.701° 距日 7.779°`）。只读；本命视图缺失或计算失败时为空；不改变
 页面、盘种或视觉。
+
+`state.void_of_course` 对应应用月空亡语义视图：以默认
+`VoidOfCourseOptions{}`（`Traditional` 范围、`Perfection` 精确成相口径）
+调用 `void_of_course_moon(chart, options)`，生成范围/口径/判定摘要与
+月亮黄经速度、离星座时间、下一/上一相位与标志文本。摘要如
+`传统 · 精确成相 · 非空亡`；`state.void_of_course_details` 如
+`月亮 黄经 246.701° 速度 11.879°/日 离星座 1.961 天 · 下一相位 火星 合相
+0.468 天 · 星座例外`。只读；本命视图缺失或计算失败时为空；不改变页面、
+盘种或视觉。
 
 `state.planetary_hours` 对应应用太阳出没与 24 行星时语义视图：以默认
 `SolarTimesOptions`（日出/日落高度 -0.8333°）调用 `solar_day_times`，

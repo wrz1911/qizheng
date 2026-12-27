@@ -3294,6 +3294,81 @@ make_western_solar_proximity_view_model(
     return view;
 }
 
+std::expected<WesternVoidOfCourseViewModel, std::string>
+make_western_void_of_course_view_model(
+    const western::Chart& chart,
+    const western::VoidOfCourseOptions& options) {
+    const auto result =
+        western::void_of_course_moon(chart, options);
+    if (!result) {
+        return std::unexpected(
+            "void of course view: " + result.error());
+    }
+    const auto body_text =
+        [](Body body) -> std::string {
+            const auto found = std::find(
+                western::kBodyOrder.begin(),
+                western::kBodyOrder.end(), body);
+            if (found == western::kBodyOrder.end()) {
+                return {};
+            }
+            return std::string{
+                kBodyNames[static_cast<std::size_t>(
+                    found - western::kBodyOrder.begin())]};
+        };
+    const auto aspect_text =
+        [&](const western::VoidOfCourseAspect& aspect) {
+            std::string text{body_text(aspect.body)};
+            text += ' ';
+            text += western::aspect_name(aspect.kind);
+            text += ' ';
+            text += fixed(aspect.days_from_chart, 3);
+            text += " 天";
+            return text;
+        };
+    WesternVoidOfCourseViewModel view;
+    view.void_of_course = result->void_of_course;
+    view.summary =
+        std::string{western::void_of_course_scope_name(
+            result->scope)} +
+        " · " +
+        std::string{western::void_of_course_model_name(
+            result->model)} +
+        " · " +
+        (result->void_of_course ? "空亡" : "非空亡");
+    view.details.push_back(
+        "月亮 黄经 " +
+        fixed(result->moon_longitude_deg, 3) +
+        "° 速度 " +
+        fixed(result->moon_speed_deg_per_day, 3) +
+        "°/日 离星座 " +
+        fixed(result->sign_exit_days, 3) + " 天");
+    if (result->next_aspect) {
+        view.details.push_back(
+            "下一相位 " +
+            aspect_text(*result->next_aspect));
+    }
+    if (result->previous_aspect) {
+        view.details.push_back(
+            "上一相位 " +
+            aspect_text(*result->previous_aspect));
+    }
+    if (result->next_aspect_after_sign_exit) {
+        view.details.push_back("下一相位在离星座后");
+    }
+    if (result->sign_mitigation) {
+        view.details.push_back("星座例外");
+    }
+    for (std::size_t index = 0;
+         index < view.details.size(); ++index) {
+        if (index != 0) {
+            view.details_text += " · ";
+        }
+        view.details_text += view.details[index];
+    }
+    return view;
+}
+
 std::expected<WesternPlanetaryHoursViewModel, std::string>
 make_western_planetary_hours_view_model(
     const EphemerisProvider& provider,

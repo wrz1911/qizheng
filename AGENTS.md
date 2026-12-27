@@ -837,7 +837,8 @@ ctest --test-dir build-app --output-on-failure
   行星，现代追加天王/海王/冥王；用 `Chart` 当前黄经与速度线性推算
   未来精确相位；当前恰在精确相位上不算入相，精确相位恰落星座边界时
   不计数；不读取宫头、角度、地点、相位表、容许度、黄纬或 GMST，
-  不调用星历、不修改 `Chart`、盘种、界面或 LAP；不含 Lilly 的
+  不调用星历、不修改 `Chart`、盘种或界面；应用月空亡视图与只读 LAP
+  语义状态由 ADR-0353 接入（不改变视觉）；不含 Lilly 的
   moiety/半容许度口径、金牛/巨蟹/射手/双鱼例外、次相位、交点/
   莉莉丝或页面；桩与真实 DE440s 测试；见
   [ADR-0218](docs/adr/0218-western-void-of-course-moon.md)；
@@ -1602,6 +1603,19 @@ ctest --test-dir build-app --output-on-failure
   盘种、布局、绘制或截图；app 测试覆盖 9 条状态文本/汇总与负
   `beams_orb_deg` 错误；真实 LAP 读取 9 条太阳附近状态；见
   [ADR-0352](docs/adr/0352-app-solar-proximity-view-lap-state.md)；
+- 已实现应用月空亡视图及 LAP 语义状态：新增
+  `WesternVoidOfCourseViewModel` 与
+  `make_western_void_of_course_view_model(chart, options)`
+  （`app/src/western_view_model.hpp/.cpp`，默认
+  `VoidOfCourseOptions{}`：传统范围、`Perfection` 精确成相口径），
+  调用 `void_of_course_moon(chart, options)`，生成范围/口径/判定摘要与
+  月亮黄经速度、离星座时间、下一/上一相位与标志文本；`WesternViewModel`
+  追加可选 `void_of_course`，主程序在本命视图初始与每次重建后填充；
+  LAP 新增只读 `state.void_of_course` 与 `state.void_of_course_details`；
+  不改变页面、盘种、布局、绘制或截图；app 测试覆盖摘要/详情/连接文本
+  与负 `moon_applying_orb_deg` 错误；真实 LAP 读取 `传统 · 精确成相 ·
+  非空亡` 与详情；见
+  [ADR-0353](docs/adr/0353-app-void-of-course-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3297,7 +3311,8 @@ ctest --test-dir build-app --output-on-failure
   容许度、另一星座首十度；四星座仅作标记）；ADR-0249 再追加
   `LillySeparating`（8.5° 分离容许度）与 `LillyMoiety`（Lilly 共同
   半容许度）两个模型及 `previous_aspect`；ADR-0305 再为 `LillyMoiety`
-  追加逐星容许度覆盖 `lilly_body_orbs_deg`（默认 Lilly 表）；喜乐宫与
+  追加逐星容许度覆盖 `lilly_body_orbs_deg`（默认 Lilly 表；应用月空亡
+  视图与只读 LAP 语义状态已由 ADR-0353 接入，不改变视觉）；喜乐宫与
   昼夜宗派另有独立
   领域 API（ADR-0219：常见
   喜乐表与按太阳几何高度的宗派，水星为共）；宗派半球与 hayz 另有独立
@@ -3500,6 +3515,23 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用月空亡视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口“古典尊贵”节记月空亡已有独立领域 API（ADR-0218 及
+  ADR-0228/0249/0305 模型扩展）而未接入应用。本轮沿用既有做法只做
+  语义接入：新增 `WesternVoidOfCourseViewModel` 与
+  `make_western_void_of_course_view_model(chart, options)`（默认
+  `VoidOfCourseOptions{}`：传统范围、`Perfection` 精确成相口径），调用
+  `void_of_course_moon(chart, options)`，生成范围/口径/判定摘要与月亮
+  黄经速度、离星座时间、下一/上一相位与标志文本；`WesternViewModel`
+  追加可选 `void_of_course`，`main.cpp` 在本命视图初始与每次重建后填充；
+  LAP 新增只读 `state.void_of_course` 与 `state.void_of_course_details`；
+  不改页面、盘种或布局。验证：app 测试以本命盘独立调用
+  `void_of_course_moon`，核对摘要、标志、全部详情文本与连接文本、负
+  `moon_applying_orb_deg` 错误；真实 LAP 读取 `state.void_of_course`
+  （`传统 · 精确成相 · 非空亡`）与 `state.void_of_course_details`
+  （`月亮 黄经 246.701° 速度 11.879°/日 离星座 1.961 天 · 下一相位 火星
+  合相 0.468 天 · 星座例外`），启动到读取约 7.72 秒。见
+  [ADR-0353](docs/adr/0353-app-void-of-course-view-lap-state.md)。
 - **应用太阳附近状态视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口“古典尊贵”节记太阳附近状态已有独立领域 API（ADR-0217）而未
   接入应用。本轮沿用既有做法只做语义接入：新增

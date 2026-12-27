@@ -2086,6 +2086,17 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->solar_proximity
                               ->bodies_text
                         : std::string{}));
+    add_state("state.void_of_course", "月空亡",
+              store(views.western != nullptr &&
+                            views.western->void_of_course
+                        ? views.western->void_of_course->summary
+                        : std::string{}));
+    add_state("state.void_of_course_details", "月空亡详情",
+              store(views.western != nullptr &&
+                            views.western->void_of_course
+                        ? views.western->void_of_course
+                              ->details_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -3495,6 +3506,18 @@ int main(int argc, char** argv) {
             western_result->solar_proximity =
                 std::move(*solar_proximity);
         }
+        const auto void_of_course =
+            qizheng::app::
+                make_western_void_of_course_view_model(
+                    western_result->chart);
+        if (!void_of_course) {
+            std::fprintf(stderr,
+                         "月空亡视图失败: %s\n",
+                         void_of_course.error().c_str());
+        } else {
+            western_result->void_of_course =
+                std::move(*void_of_course);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -4245,6 +4268,18 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->solar_proximity =
                     std::move(*solar_proximity);
+            }
+            const auto void_of_course =
+                qizheng::app::
+                    make_western_void_of_course_view_model(
+                        next_western_result->chart);
+            if (!void_of_course) {
+                std::fprintf(
+                    stderr, "月空亡视图失败: %s\n",
+                    void_of_course.error().c_str());
+            } else {
+                next_western_result->void_of_course =
+                    std::move(*void_of_course);
             }
             const auto fixed_stars =
                 qizheng::app::

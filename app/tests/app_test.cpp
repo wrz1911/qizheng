@@ -4142,6 +4142,138 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto result =
+            qizheng::western::void_of_course_moon(chart);
+        const auto view =
+            qizheng::app::
+                make_western_void_of_course_view_model(
+                    chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        constexpr std::array<std::string_view,
+            qizheng::western::kBodyCount>
+            kNames = {
+                "太阳", "月亮", "水星", "金星",
+                "火星", "木星", "土星", "天王星",
+                "海王星", "冥王星"};
+        const auto body_text = [&](qizheng::Body body) {
+            const auto found = std::find(
+                qizheng::western::kBodyOrder.begin(),
+                qizheng::western::kBodyOrder.end(), body);
+            if (found ==
+                qizheng::western::kBodyOrder.end()) {
+                return std::string{};
+            }
+            return std::string{
+                kNames[static_cast<std::size_t>(
+                    found -
+                    qizheng::western::kBodyOrder
+                        .begin())]};
+        };
+        if (!result || !view) {
+            std::fprintf(
+                stderr, "void of course view: %s\n",
+                !view ? view.error().c_str()
+                      : result.error().c_str());
+            ++failures;
+        } else {
+            const std::string expected_summary =
+                std::string{
+                    qizheng::western::
+                        void_of_course_scope_name(
+                            result->scope)} +
+                " · " +
+                std::string{
+                    qizheng::western::
+                        void_of_course_model_name(
+                            result->model)} +
+                " · " +
+                (result->void_of_course ? "空亡"
+                                        : "非空亡");
+            if (view->summary != expected_summary ||
+                view->void_of_course !=
+                    result->void_of_course) {
+                std::puts(
+                    "void of course summary mismatch");
+                ++failures;
+            }
+            std::vector<std::string> expected;
+            expected.push_back(
+                "月亮 黄经 " +
+                fixed3(result->moon_longitude_deg) +
+                "° 速度 " +
+                fixed3(
+                    result->moon_speed_deg_per_day) +
+                "°/日 离星座 " +
+                fixed3(result->sign_exit_days) +
+                " 天");
+            const auto aspect_text =
+                [&](const qizheng::western::
+                        VoidOfCourseAspect& aspect) {
+                    return body_text(aspect.body) +
+                           " " +
+                           std::string{
+                               qizheng::western::aspect_name(
+                                   aspect.kind)} +
+                           " " +
+                           fixed3(
+                               aspect.days_from_chart) +
+                           " 天";
+                };
+            if (result->next_aspect) {
+                expected.push_back(
+                    "下一相位 " +
+                    aspect_text(*result->next_aspect));
+            }
+            if (result->previous_aspect) {
+                expected.push_back(
+                    "上一相位 " +
+                    aspect_text(
+                        *result->previous_aspect));
+            }
+            if (result->next_aspect_after_sign_exit) {
+                expected.push_back(
+                    "下一相位在离星座后");
+            }
+            if (result->sign_mitigation) {
+                expected.push_back("星座例外");
+            }
+            if (view->details != expected) {
+                std::puts(
+                    "void of course details mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->details_text != expected_text) {
+                std::puts(
+                    "void of course join mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::VoidOfCourseOptions
+            bad_options;
+        bad_options.moon_applying_orb_deg = -1.0;
+        if (qizheng::app::
+                make_western_void_of_course_view_model(
+                    chart, bad_options)) {
+            std::puts(
+                "void of course view accepted invalid orb");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

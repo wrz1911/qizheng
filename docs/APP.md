@@ -1872,6 +1872,15 @@ node_model)`（默认 `NodeModel::TrueNode`），生成 6 个日月虚点（北�
 初始构建与每次重建后写入 `WesternViewModel::solar_proximity`，只供只读
 LAP 语义状态与测试使用，不改变页面、盘种或布局；不含交点、莉莉丝、
 其他虚点、尊贵评分或页面；
+`make_western_void_of_course_view_model` 以默认 `VoidOfCourseOptions{}`
+（`Traditional` 范围、`Perfection` 精确成相口径）调用
+`void_of_course_moon(chart, options)`，生成范围/口径/判定摘要与月亮
+黄经速度、离星座时间、下一/上一相位与标志文本；`summary` 如
+`传统 · 精确成相 · 非空亡`，`details` 如 `月亮 黄经 246.701° 速度
+11.879°/日 离星座 1.961 天 · 下一相位 火星 合相 0.468 天 · 星座例外`；
+主程序在本命视图初始构建与每次重建后写入
+`WesternViewModel::void_of_course`，只供只读 LAP 语义状态与测试使用，
+不改变页面、盘种或布局；不含次相位、交点/莉莉丝、偶然尊贵或页面；
 `make_western_planetary_hours_view_model` 以默认 `SolarTimesOptions`
 （日出/日落高度 -0.8333°）先调用 `solar_day_times`，并按日出时刻的
 UT1 民用日期确定星期（未接入时区/DST），再调用
@@ -2281,6 +2290,13 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   `beams_orb_deg` 返回错误；真实 LAP 读取 `state.solar_proximity`（日核 0、
   焦伤 2、光束下 2、无 5）与 `state.solar_proximity_bodies`（9 条，首条
   `月亮 焦伤 黄经 246.701° 距日 7.779°`）；
+- 同一测试以本命盘独立调用 `void_of_course_moon` 核对月空亡视图：
+  `summary`（范围/口径/判定）、`void_of_course` 标志、月亮黄经速度与
+  离星座时间、下一/上一相位与标志文本的逐条与连接文本；负
+  `moon_applying_orb_deg` 返回错误；真实 LAP 读取
+  `state.void_of_course`（`传统 · 精确成相 · 非空亡`）与
+  `state.void_of_course_details`（`月亮 黄经 246.701° 速度 11.879°/日
+  离星座 1.961 天 · 下一相位 火星 合相 0.468 天 · 星座例外`）；
 - 同一测试以桩 provider 核对太阳出没与 24 行星时视图：独立调用
   `solar_day_times` 与 `planetary_hours`（星期取日出 UT1 日期）核对
   `summary`、24 条逐条文本与 `hours_text`；极区纬度 90° 返回错误；真实
