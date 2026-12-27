@@ -9933,6 +9933,291 @@ int main() {
                             ++failures;
                         }
                     }
+                    {
+                        using qizheng::western::
+                            AlBiruniBesiegement;
+                        using qizheng::western::
+                            AlBiruniBesiegementKind;
+                        using qizheng::western::
+                            AlBiruniBesiegementOptions;
+                        using qizheng::western::
+                            AlBiruniBesiegementPair;
+                        std::array<double, 7>
+                            al_longitudes{};
+                        bool have_al_bodies = true;
+                        for (std::size_t index = 0;
+                             index < 7; ++index) {
+                            bool found = false;
+                            for (const auto& row :
+                                 natal->bodies) {
+                                if (row.body !=
+                                    kClassicalBodies[index]) {
+                                    continue;
+                                }
+                                double value = std::fmod(
+                                    row.ecliptic
+                                        .longitude_deg,
+                                    360.0);
+                                if (value < 0.0) {
+                                    value += 360.0;
+                                }
+                                al_longitudes[index] =
+                                    value;
+                                found = true;
+                                break;
+                            }
+                            if (!found) {
+                                have_al_bodies = false;
+                            }
+                        }
+                        const auto al_normalize =
+                            [](double value) {
+                                double result = std::fmod(
+                                    value, 360.0);
+                                if (result < 0.0) {
+                                    result += 360.0;
+                                }
+                                return result;
+                            };
+                        const auto al_sign_of =
+                            [](double longitude) {
+                                double value = std::fmod(
+                                    longitude, 360.0);
+                                if (value < 0.0) {
+                                    value += 360.0;
+                                }
+                                return static_cast<
+                                           std::size_t>(
+                                           std::floor(
+                                               value / 30.0)) %
+                                       12;
+                            };
+                        const auto calculate_al_biruni =
+                            [&](AlBiruniBesiegementPair
+                                    pair) {
+                                std::vector<
+                                    AlBiruniBesiegement>
+                                    expected;
+                                if (!have_al_bodies) {
+                                    return expected;
+                                }
+                                const bool malefics =
+                                    pair ==
+                                    AlBiruniBesiegementPair::
+                                        Malefics;
+                                const std::size_t first =
+                                    malefics ? 4 : 3;
+                                const std::size_t second =
+                                    malefics ? 6 : 5;
+                                const Body first_body =
+                                    kClassicalBodies[first];
+                                const Body second_body =
+                                    kClassicalBodies[second];
+                                const double first_longitude =
+                                    al_longitudes[first];
+                                const double second_longitude =
+                                    al_longitudes[second];
+                                const std::size_t first_sign =
+                                    al_sign_of(
+                                        first_longitude);
+                                const std::size_t second_sign =
+                                    al_sign_of(
+                                        second_longitude);
+                                for (std::size_t index = 0;
+                                     index < 7; ++index) {
+                                    if (index == first ||
+                                        index == second) {
+                                        continue;
+                                    }
+                                    const Body target =
+                                        kClassicalBodies[index];
+                                    const double target_longitude =
+                                        al_longitudes[index];
+                                    const std::size_t target_sign =
+                                        al_sign_of(
+                                            target_longitude);
+                                    AlBiruniBesiegement event;
+                                    event.target = target;
+                                    bool found = false;
+                                    if (first_sign ==
+                                            target_sign &&
+                                        second_sign ==
+                                            target_sign) {
+                                        const bool first_before =
+                                            first_longitude <
+                                            target_longitude;
+                                        const bool second_before =
+                                            second_longitude <
+                                            target_longitude;
+                                        if (first_before !=
+                                            second_before) {
+                                            const bool
+                                                first_is_behind =
+                                                    first_before;
+                                            event.kind =
+                                                AlBiruniBesiegementKind::
+                                                    SameSign;
+                                            event.behind =
+                                                first_is_behind
+                                                    ? first_body
+                                                    : second_body;
+                                            event.ahead =
+                                                first_is_behind
+                                                    ? second_body
+                                                    : first_body;
+                                            event
+                                                .behind_gap_deg =
+                                                al_normalize(
+                                                    target_longitude -
+                                                    (first_is_behind
+                                                         ? first_longitude
+                                                         : second_longitude));
+                                            event
+                                                .ahead_gap_deg =
+                                                al_normalize(
+                                                    (first_is_behind
+                                                         ? second_longitude
+                                                         : first_longitude) -
+                                                    target_longitude);
+                                            found = true;
+                                        }
+                                    } else {
+                                        const std::size_t
+                                            behind_sign =
+                                                (target_sign +
+                                                 11) %
+                                                12;
+                                        const std::size_t
+                                            ahead_sign =
+                                                (target_sign +
+                                                 1) %
+                                                12;
+                                        const bool first_behind =
+                                            first_sign ==
+                                            behind_sign;
+                                        const bool first_ahead =
+                                            first_sign ==
+                                            ahead_sign;
+                                        const bool second_behind =
+                                            second_sign ==
+                                            behind_sign;
+                                        const bool second_ahead =
+                                            second_sign ==
+                                            ahead_sign;
+                                        if ((first_behind &&
+                                             second_ahead) ||
+                                            (second_behind &&
+                                             first_ahead)) {
+                                            const bool
+                                                behind_is_first =
+                                                    first_behind;
+                                            event.kind =
+                                                AlBiruniBesiegementKind::
+                                                    NeighbouringSigns;
+                                            event.behind =
+                                                behind_is_first
+                                                    ? first_body
+                                                    : second_body;
+                                            event.ahead =
+                                                behind_is_first
+                                                    ? second_body
+                                                    : first_body;
+                                            event
+                                                .behind_gap_deg =
+                                                al_normalize(
+                                                    target_longitude -
+                                                    (behind_is_first
+                                                         ? first_longitude
+                                                         : second_longitude));
+                                            event
+                                                .ahead_gap_deg =
+                                                al_normalize(
+                                                    (behind_is_first
+                                                         ? second_longitude
+                                                         : first_longitude) -
+                                                    target_longitude);
+                                            found = true;
+                                        }
+                                    }
+                                    if (found) {
+                                        expected.push_back(
+                                            event);
+                                    }
+                                }
+                                return expected;
+                            };
+                        for (const auto pair :
+                             {AlBiruniBesiegementPair::
+                                  Malefics,
+                              AlBiruniBesiegementPair::
+                                  Benefics}) {
+                            AlBiruniBesiegementOptions
+                                al_options;
+                            al_options.pair = pair;
+                            const auto actual_al =
+                                qizheng::western::
+                                    al_biruni_besiegements(
+                                        *natal,
+                                        al_options);
+                            const auto expected_al =
+                                calculate_al_biruni(
+                                    pair);
+                            bool valid_al =
+                                have_al_bodies &&
+                                actual_al &&
+                                actual_al->size() ==
+                                    expected_al.size();
+                            if (valid_al) {
+                                for (std::size_t index = 0;
+                                     index <
+                                     expected_al.size();
+                                     ++index) {
+                                    const auto& actual =
+                                        (*actual_al)[index];
+                                    const auto& expected =
+                                        expected_al[index];
+                                    if (actual.target !=
+                                            expected.target ||
+                                        actual.behind !=
+                                            expected.behind ||
+                                        actual.ahead !=
+                                            expected.ahead ||
+                                        actual.kind !=
+                                            expected.kind ||
+                                        !near(
+                                            actual
+                                                .behind_gap_deg,
+                                            expected
+                                                .behind_gap_deg,
+                                            1e-12) ||
+                                        !near(
+                                            actual
+                                                .ahead_gap_deg,
+                                            expected
+                                                .ahead_gap_deg,
+                                            1e-12)) {
+                                        valid_al = false;
+                                        break;
+                                    }
+                                }
+                            }
+                            if (!actual_al) {
+                                std::fprintf(
+                                    stderr,
+                                    "western al-Biruni "
+                                    "besiegements: %s\n",
+                                    actual_al
+                                        .error()
+                                        .c_str());
+                            }
+                            if (!valid_al) {
+                                std::puts(
+                                    "western al-Biruni "
+                                    "besiegement mismatch");
+                                ++failures;
+                            }
+                        }
+                    }
                     if (!dignities) {
                         std::fprintf(
                             stderr,

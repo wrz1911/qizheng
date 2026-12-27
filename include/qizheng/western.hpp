@@ -2131,6 +2131,68 @@ besiegements(const Chart& chart,
 benefic_besiegements(const Chart& chart,
                      const BesiegementOptions& options = {});
 
+/// al-Biruni 围困的形态（《占星学入门》§500 的公开转述）。
+enum class AlBiruniBesiegementKind : std::uint8_t {
+    /// 三颗行星在同一星座，目标黄经严格位于两颗夹持星之间。
+    SameSign,
+    /// 目标位于某星座，两颗夹持星分别位于它的前后两个相邻星座。
+    NeighbouringSigns,
+};
+
+/// al-Biruni 围困的夹持星对。
+enum class AlBiruniBesiegementPair : std::uint8_t {
+    /// 火星、土星两颗凶星。
+    Malefics,
+    /// 金星、木星两颗吉星。
+    Benefics,
+};
+
+/// 一条 al-Biruni 围困（星座层面的身体围困）结果。
+struct AlBiruniBesiegement {
+    Body target = Body::Sun;
+    /// 沿黄经倒退（`target` 之前）一侧的夹持星。
+    Body behind = Body::Mars;
+    /// 沿黄经前进（`target` 之后）一侧的夹持星。
+    Body ahead = Body::Saturn;
+    AlBiruniBesiegementKind kind =
+        AlBiruniBesiegementKind::SameSign;
+    /// `(target − behind) mod 360`。
+    double behind_gap_deg = 0.0;
+    /// `(ahead − target) mod 360`。
+    double ahead_gap_deg = 0.0;
+};
+
+/// al-Biruni 围困选项。
+struct AlBiruniBesiegementOptions {
+    /// 夹持星对；默认凶星（火星、土星）。
+    AlBiruniBesiegementPair pair =
+        AlBiruniBesiegementPair::Malefics;
+};
+
+/// 求七古典行星中的 al-Biruni 围困（星座层面的身体围困）。
+///
+/// 按 al-Biruni《占星学入门》§500 的公开转述，目标不是夹持星之一，且
+/// 满足以下两种情况之一：
+/// - `SameSign`：三颗行星在同一星座，目标黄经严格位于两颗夹持星之间；
+/// - `NeighbouringSigns`：目标位于某星座，两颗夹持星分别位于它的前一个
+///   与后一个星座（可互换）。
+/// 夹持星对由 `options.pair` 显式选择：默认凶星（火星、土星），可选吉星
+/// （金星、木星）。`behind`/`ahead` 为沿黄经倒退/前进一侧的夹持星，
+/// `behind_gap_deg`/`ahead_gap_deg` 为对应有向黄经差。
+///
+/// 不需要同一星座内没有其他行星，也不要求夹持星是最近邻；不检查相位/
+/// 光线（al-Biruni 的光线围困另计）、救应/解除、距离容差、偶然尊贵或
+/// 其他条件，不评分。只读取 `Chart::bodies` 中七古典行星的归一化黄经；
+/// 不读取 `Chart::aspects`、速度、宫头、角度、地点或地球定向，不调用
+/// 星历、不修改 `Chart`。结果按 `target` 的 `Body` 枚举序排列，每个
+/// 目标最多一条；七古典黄经非有限、缺少七古典之一或 `pair` 非已定义
+/// 枚举值时返回错误。外行星、交点与虚点不参与。见
+/// [ADR-0233](../../docs/adr/0233-western-al-biruni-besiegement.md)。
+[[nodiscard]] std::expected<std::vector<AlBiruniBesiegement>, std::string>
+al_biruni_besiegements(
+    const Chart& chart,
+    const AlBiruniBesiegementOptions& options = {});
+
 /// 光线围攻（ray besiegement，Sahl 口径）选项。
 ///
 /// 只使用合、刑、冲三项容许度；三者均须有限且非负。默认值与

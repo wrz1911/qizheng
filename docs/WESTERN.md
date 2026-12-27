@@ -38,8 +38,9 @@
 时间中点、纬度算术平均与较短弧经度中点重建真实星盘；尚未接入应用页面。
 马盘（Marks chart）领域 API 已实现（ADR-0181）：以一方本命与戴维森
 关系盘再做一次戴维森中点，两方各得一张；尚未接入应用页面。
-古典尊贵、特殊度数、接纳、定位星链、光线传递/收集、夹宫、光线围攻与尊贵评分/
-宫神星等古典参数已有独立领域 API，尚未接入盘面或 LAP；详见下文各节。
+古典尊贵、特殊度数、接纳、定位星链、光线传递/收集、夹宫、吉星围合、
+光线围攻、al-Biruni 围合与尊贵评分/宫神星等古典参数已有独立领域 API，
+尚未接入盘面或 LAP；详见下文各节。
 固定恒星目录、视位置、黄经相位（盘点与恒星之间）、合相接触与每日升落/中天领域 API 已实现（ADR-0192、ADR-0206、ADR-0207、ADR-0208，位于
 `qizheng_ephemeris`，60 颗 BSC5 子集），尚未接入盘面、恒星环或 LAP。
 龙首盘（draconic）与泛音盘（harmonic）领域构建已实现（ADR-0194），
@@ -1179,6 +1180,32 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
 - 不实现身体夹宫（见 `besiegements`）、吉星围合、Porphyry/al-Biruni
   口径、同星座限制、其他相位、历史/未来搜索、解释文本、盘面或 LAP。
   见 [ADR-0191](adr/0191-western-ray-besiegement.md)。
+
+### al-Biruni 围合（Al-Biruni Besiegement）
+
+`western::al_biruni_besiegements(chart, options)` 按 al-Biruni
+《占星学入门》§500 的公开转述求七古典行星中的星座层面身体围困：
+
+- `AlBiruniBesiegementKind`：`SameSign`（目标与两颗夹持星同星座，
+  目标黄经严格位于两者之间）与 `NeighbouringSigns`（目标位于某星座，
+  两颗夹持星分别位于它的前一个与后一个星座）；
+- `AlBiruniBesiegementPair`：`Malefics`（火星、土星，默认）与
+  `Benefics`（金星、木星）；由 `AlBiruniBesiegementOptions::pair` 选择；
+- `AlBiruniBesiegement` 保存 `target`、`behind`（沿黄经倒退一侧的夹持
+  星）、`ahead`（沿黄经前进一侧的夹持星）、`kind`、`behind_gap_deg`
+  与 `ahead_gap_deg`（`(target − behind) mod 360` 与
+  `(ahead − target) mod 360`）；两种形态互斥；
+- 目标与夹持星同经（差为 0）、夹持星同侧或分处同星座与相邻星座时
+  不报告；不要求同星座内没有其他行星或夹持星是最近邻；不检查相位/
+  光线、救应/解除、距离容差、接纳、偶然尊贵，不评分、不并入偶然
+  尊贵；
+- 只读取 `Chart::bodies` 中七古典行星的归一化黄经；不读取
+  `Chart::aspects`、速度、宫头、角度、地点或地球定向，不调用星历、
+  不修改 `Chart`；结果按 `target` 的 `Body` 枚举序排列，每个目标最多
+  一条；非有限黄经、缺七古典或 `pair` 非法时返回错误；
+- 不包含 Porphyry 两侧 7° 距离、al-Biruni 六合/刑光线围困、救应/
+  解除、其他历史分支、解释文本或盘面/LAP。见
+  [ADR-0233](adr/0233-western-al-biruni-besiegement.md)。
 
 ### 特殊度数（Special Degrees）
 
@@ -3155,6 +3182,13 @@ const qizheng::western::Chart marks_a =
     非有限选项、非有限黄经/速度、缺古典行星返回错误；
   - 真实 DE440s（TDB 2461001.5）独立枚举硬相位与入相/出相并逐项比较，
     并确认该夹具至少有一条事件。
+- al-Biruni 围合（ADR-0233）：
+  - 桩盘核对同星座居中、凶星顺序互换、同星座多目标按枚举序、相邻
+    星座与互换、跨 0° 环绕、吉星对（相邻与同星座）、目标在夹持星之外、
+    混合星座、同经与同侧不报告；
+  - 速度/黄纬/角度/宫头/外行星非有限不影响结果；非有限七古典黄经、
+    缺古典行星与非法 pair 返回错误；
+  - 真实 DE440s 以七古典黄经独立重算凶星与吉星两对并逐字段比较。
 - 特殊度数（ADR-0190）：
   - 桩测试遍历 12 星座 × 30 个星座内度数，在 0°00'、中点与 59'59.4"
     三处分界核对三类标记、星座、0-based 度序号与归一化黄经；覆盖巨蟹
@@ -3569,6 +3603,11 @@ const qizheng::western::Chart marks_a =
   合/刑/冲分离并向另一颗以合/刑/冲入相，两边均须在容许度内；只读取
   七曜黄经与速度；尚未接入盘面或 LAP；不包含身体夹宫、吉星围合、
   Porphyry/al-Biruni 口径、六合/拱相、历史/未来搜索或解释文本；
+- al-Biruni 围合已有独立领域 API（ADR-0233）：按 al-Biruni §500 公开
+  转述的星座层面身体围困（同星座居中与前后相邻星座），夹持星对可显式
+  选凶星（火/土）或吉星（金/木）；只读取七曜黄经，不评分、不并入
+  偶然尊贵；尚未接入盘面或 LAP；不包含六合/刑光线围困、Porphyry 7°
+  距离、救应/解除或其他历史分支；
 - 尊贵评分与宫神星已有独立领域 API（ADR-0167）：Lilly 评分、出生前
   朔望搜索与太阳/月亮/上升/福点/朔望五处宫神星；任意黄经、中天与
   十二宫宫头的宫神星另有独立 API（ADR-0226：`almuten_of_degree`、
@@ -3848,6 +3887,13 @@ const qizheng::western::Chart marks_a =
   [Skyscript Glossary: Besieged](https://www.skyscript.co.uk/glossary/besiegement-1/)；
   本仓库只按公开描述自行编码，不复制其代码、数据表、字符串表或资源；
   8°/7°/8° 是项目 `AspectOrbs` 默认值，不是传统统一常数。
+- al-Biruni 围合的星座层面身体围困（相邻星座与同星座居中、双凶/双吉）
+  参考 [Moira Lexicon: Besiegement](https://moira-astro.com/lexicon/besiegement)
+  与 [Skyscript Astrology Forum](https://skyscript.co.uk/forums/viewtopic.php?t=156)
+  中引述的 al-Biruni《占星学入门》§500（trans. R. Ramsay Wright,
+  Luzac, 1934）段落；本仓库只按公开描述自行实现星座与黄经判断，不复制
+  其代码、数据表、字符串表或资源；不实现其六合/刑光线口径与 Porphyry
+  7° 距离分支。
 - 映点、对映点的至点轴镜像定义及其与赤纬平行的区别参考
   [The Classical Basis of Antiscia and Contra-antiscia](https://www.skyscript.co.uk/antiscia.html)；
   赤纬平行/反平行的概念与常用容许度说明参考

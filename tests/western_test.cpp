@@ -13800,6 +13800,323 @@ int main() {
             "benefic besiegement orb not less than 180",
             qizheng::western::benefic_besiegements(
                 benefic_chart, half_circle_benefic));
+        {
+            using qizheng::western::AlBiruniBesiegementKind;
+            using qizheng::western::AlBiruniBesiegementOptions;
+            using qizheng::western::AlBiruniBesiegementPair;
+            const auto matches_al_biruni =
+                [](const auto& result, Body target,
+                   Body behind, Body ahead,
+                   AlBiruniBesiegementKind kind,
+                   double behind_gap,
+                   double ahead_gap) {
+                    if (!result ||
+                        result->size() != 1) {
+                        return false;
+                    }
+                    const auto& event = result->front();
+                    return event.target == target &&
+                           event.behind == behind &&
+                           event.ahead == ahead &&
+                           event.kind == kind &&
+                           near_abs(
+                               event.behind_gap_deg,
+                               behind_gap, 1e-9) &&
+                           near_abs(
+                               event.ahead_gap_deg,
+                               ahead_gap, 1e-9);
+                };
+            const std::array<double, 7> al_same = {
+                200.0, 15.0, 250.0, 300.0,
+                13.0, 310.0, 20.0,
+            };
+            const auto al_same_chart =
+                make_besiegement_chart(al_same);
+            if (!matches_al_biruni(
+                    qizheng::western::
+                        al_biruni_besiegements(
+                            al_same_chart),
+                    Body::Moon, Body::Mars,
+                    Body::Saturn,
+                    AlBiruniBesiegementKind::SameSign,
+                    2.0, 5.0)) {
+                std::puts(
+                    "al-Biruni same-sign "
+                    "besiegement mismatch");
+                ++failures;
+            }
+            const std::array<double, 7> al_same_swapped = {
+                200.0, 15.0, 250.0, 300.0,
+                20.0, 310.0, 13.0,
+            };
+            if (!matches_al_biruni(
+                    qizheng::western::
+                        al_biruni_besiegements(
+                            make_besiegement_chart(
+                                al_same_swapped)),
+                    Body::Moon, Body::Saturn,
+                    Body::Mars,
+                    AlBiruniBesiegementKind::SameSign,
+                    2.0, 5.0)) {
+                std::puts(
+                    "al-Biruni same-sign swapped "
+                    "besiegement mismatch");
+                ++failures;
+            }
+            const std::array<double, 7> al_between = {
+                17.0, 15.0, 250.0, 300.0,
+                13.0, 310.0, 20.0,
+            };
+            const auto al_between_result =
+                qizheng::western::
+                    al_biruni_besiegements(
+                        make_besiegement_chart(
+                            al_between));
+            bool al_between_ok =
+                al_between_result &&
+                al_between_result->size() == 2;
+            if (al_between_ok) {
+                const auto& sun =
+                    (*al_between_result)[0];
+                const auto& moon =
+                    (*al_between_result)[1];
+                al_between_ok =
+                    sun.target == Body::Sun &&
+                    moon.target == Body::Moon &&
+                    sun.kind ==
+                        AlBiruniBesiegementKind::SameSign &&
+                    moon.kind ==
+                        AlBiruniBesiegementKind::SameSign;
+            }
+            if (!al_between_ok) {
+                std::puts(
+                    "al-Biruni same-sign multiple "
+                    "targets mismatch");
+                ++failures;
+            }
+            const std::array<double, 7> al_neighbour = {
+                200.0, 40.0, 250.0, 300.0,
+                20.0, 310.0, 65.0,
+            };
+            if (!matches_al_biruni(
+                    qizheng::western::
+                        al_biruni_besiegements(
+                            make_besiegement_chart(
+                                al_neighbour)),
+                    Body::Moon, Body::Mars,
+                    Body::Saturn,
+                    AlBiruniBesiegementKind::
+                        NeighbouringSigns,
+                    20.0, 25.0)) {
+                std::puts(
+                    "al-Biruni neighbouring-sign "
+                    "besiegement mismatch");
+                ++failures;
+            }
+            const std::array<double, 7> al_neighbour_swapped =
+                {
+                    200.0, 40.0, 250.0, 300.0,
+                    65.0, 310.0, 20.0,
+                };
+            if (!matches_al_biruni(
+                    qizheng::western::
+                        al_biruni_besiegements(
+                            make_besiegement_chart(
+                                al_neighbour_swapped)),
+                    Body::Moon, Body::Saturn,
+                    Body::Mars,
+                    AlBiruniBesiegementKind::
+                        NeighbouringSigns,
+                    20.0, 25.0)) {
+                std::puts(
+                    "al-Biruni neighbouring-sign "
+                    "swapped besiegement mismatch");
+                ++failures;
+            }
+            const std::array<double, 7> al_wrapped = {
+                200.0, 10.0, 250.0, 300.0,
+                359.0, 310.0, 32.0,
+            };
+            if (!matches_al_biruni(
+                    qizheng::western::
+                        al_biruni_besiegements(
+                            make_besiegement_chart(
+                                al_wrapped)),
+                    Body::Moon, Body::Mars,
+                    Body::Saturn,
+                    AlBiruniBesiegementKind::
+                        NeighbouringSigns,
+                    11.0, 22.0)) {
+                std::puts(
+                    "al-Biruni wrap besiegement "
+                    "mismatch");
+                ++failures;
+            }
+            const std::array<double, 7> al_benefic = {
+                200.0, 40.0, 250.0, 20.0,
+                13.0, 65.0, 20.0,
+            };
+            AlBiruniBesiegementOptions benefic_pair;
+            benefic_pair.pair =
+                AlBiruniBesiegementPair::Benefics;
+            if (!matches_al_biruni(
+                    qizheng::western::
+                        al_biruni_besiegements(
+                            make_besiegement_chart(
+                                al_benefic),
+                            benefic_pair),
+                    Body::Moon, Body::Venus,
+                    Body::Jupiter,
+                    AlBiruniBesiegementKind::
+                        NeighbouringSigns,
+                    20.0, 25.0)) {
+                std::puts(
+                    "al-Biruni benefic pair "
+                    "mismatch");
+                ++failures;
+            }
+            const std::array<double, 7> al_benefic_same = {
+                200.0, 15.0, 250.0, 13.0,
+                300.0, 20.0, 310.0,
+            };
+            if (!matches_al_biruni(
+                    qizheng::western::
+                        al_biruni_besiegements(
+                            make_besiegement_chart(
+                                al_benefic_same),
+                            benefic_pair),
+                    Body::Moon, Body::Venus,
+                    Body::Jupiter,
+                    AlBiruniBesiegementKind::SameSign,
+                    2.0, 5.0)) {
+                std::puts(
+                    "al-Biruni benefic same-sign "
+                    "mismatch");
+                ++failures;
+            }
+            const std::array<double, 7> al_outside = {
+                200.0, 12.0, 250.0, 300.0,
+                13.0, 310.0, 20.0,
+            };
+            const auto outside_result =
+                qizheng::western::
+                    al_biruni_besiegements(
+                        make_besiegement_chart(
+                            al_outside));
+            if (!outside_result ||
+                !outside_result->empty()) {
+                std::puts(
+                    "al-Biruni target outside "
+                    "mismatch");
+                ++failures;
+            }
+            const std::array<double, 7> al_mixed = {
+                200.0, 15.0, 250.0, 300.0,
+                13.0, 310.0, 40.0,
+            };
+            const auto mixed_result =
+                qizheng::western::
+                    al_biruni_besiegements(
+                        make_besiegement_chart(
+                            al_mixed));
+            if (!mixed_result ||
+                !mixed_result->empty()) {
+                std::puts(
+                    "al-Biruni mixed sign "
+                    "mismatch");
+                ++failures;
+            }
+            const std::array<double, 7> al_conjunct = {
+                200.0, 15.0, 250.0, 300.0,
+                15.0, 310.0, 20.0,
+            };
+            const auto conjunct_result =
+                qizheng::western::
+                    al_biruni_besiegements(
+                        make_besiegement_chart(
+                            al_conjunct));
+            if (!conjunct_result ||
+                !conjunct_result->empty()) {
+                std::puts(
+                    "al-Biruni conjunct "
+                    "mismatch");
+                ++failures;
+            }
+            const std::array<double, 7> al_same_side = {
+                200.0, 40.0, 250.0, 300.0,
+                20.0, 310.0, 25.0,
+            };
+            const auto same_side_result =
+                qizheng::western::
+                    al_biruni_besiegements(
+                        make_besiegement_chart(
+                            al_same_side));
+            if (!same_side_result ||
+                !same_side_result->empty()) {
+                std::puts(
+                    "al-Biruni same-side "
+                    "mismatch");
+                ++failures;
+            }
+            auto isolated_al = al_same_chart;
+            for (std::size_t index = 0; index < 7;
+                 ++index) {
+                isolated_al.bodies[index]
+                    .longitude_speed_deg_per_day =
+                    std::nan("");
+            }
+            isolated_al.bodies[0].ecliptic
+                .latitude_deg = std::nan("");
+            isolated_al.bodies[7].ecliptic
+                .longitude_deg = std::nan("");
+            isolated_al.bodies[8].ecliptic
+                .longitude_deg = std::nan("");
+            isolated_al.bodies[9].ecliptic
+                .longitude_deg = std::nan("");
+            isolated_al.angles.ascendant_deg =
+                std::nan("");
+            isolated_al.angles.midheaven_deg =
+                std::nan("");
+            isolated_al.houses.cusp_longitudes_deg
+                .fill(std::nan(""));
+            if (!matches_al_biruni(
+                    qizheng::western::
+                        al_biruni_besiegements(
+                            isolated_al),
+                    Body::Moon, Body::Mars,
+                    Body::Saturn,
+                    AlBiruniBesiegementKind::SameSign,
+                    2.0, 5.0)) {
+                std::puts(
+                    "al-Biruni isolation "
+                    "mismatch");
+                ++failures;
+            }
+            auto non_finite_al = al_same_chart;
+            non_finite_al.bodies[1].ecliptic
+                .longitude_deg = std::nan("");
+            failures += expect_error(
+                "al-Biruni non-finite longitude",
+                qizheng::western::
+                    al_biruni_besiegements(
+                        non_finite_al));
+            auto missing_al = al_same_chart;
+            missing_al.bodies[0].body =
+                qizheng::Body::Uranus;
+            failures += expect_error(
+                "al-Biruni missing classical body",
+                qizheng::western::
+                    al_biruni_besiegements(missing_al));
+            AlBiruniBesiegementOptions invalid_al_pair;
+            invalid_al_pair.pair =
+                static_cast<AlBiruniBesiegementPair>(2);
+            failures += expect_error(
+                "al-Biruni invalid pair",
+                qizheng::western::
+                    al_biruni_besiegements(
+                        al_same_chart,
+                        invalid_al_pair));
+        }
     }
 
     {

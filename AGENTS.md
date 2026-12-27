@@ -1083,6 +1083,20 @@ ctest --test-dir build-app --output-on-failure
   不调用星历、不修改 `Chart`、`besiegements` 或 `ray_besiegements`；
   桩与真实 DE440s 测试；见
   [ADR-0230](docs/adr/0230-western-benefic-besiegement.md)；
+- 已实现西洋 al-Biruni 围合：新增 `AlBiruniBesiegementKind`（`SameSign`/
+  `NeighbouringSigns`）、`AlBiruniBesiegementPair`（`Malefics`/`Benefics`）、
+  `AlBiruniBesiegement`、`AlBiruniBesiegementOptions` 与
+  `al_biruni_besiegements(chart, options)`；按 al-Biruni《占星学入门》
+  §500 公开转述识别星座层面身体围困：同星座时目标黄经严格位于两颗
+  夹持星之间，或目标在某星座、两颗夹持星分处其前后相邻星座（可互换）；
+  夹持星对由 `pair` 显式选择（默认火/土凶星，可选金/木吉星）；两种
+  形态互斥，目标与夹持星同经、夹持星同侧或混处同星座/相邻星座时不
+  报告；不要求最近邻或排除中间行星；不检查相位/光线、救应/解除、
+  距离容差、偶然尊贵，不评分、不并入偶然尊贵；只读取七古典黄经，
+  不读取 `Chart::aspects`、速度、宫头、角度、地点或地球定向，不调用
+  星历、不修改 `Chart`、既有三种围攻、盘种、界面或 LAP；结果按
+  `target` 枚举序、每目标最多一条；桩与真实 DE440s 测试；见
+  [ADR-0233](docs/adr/0233-western-al-biruni-besiegement.md)；
 - 已实现西洋固定恒星目录与视位置/合相接触（ADR-0192，位于
   `qizheng_ephemeris`）：新增 `include/qizheng/western_stars.hpp`、
   `FixedStar`（60 颗 BSC5 子集）、`FixedStarDefinition`、
@@ -1429,7 +1443,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围与 Lilly 容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（领域层）
+  古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围与 Lilly 容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1605,6 +1619,10 @@ ctest --test-dir build-app --output-on-failure
   复用身体夹宫的几何、`Besiegement` 结构、容差与边界；不评分、不并入
   偶然尊贵；尚未接入盘面或 LAP；不包含光线围攻、救应、Porphyry/
   al-Biruni 口径或解释文本；
+- 西洋 al-Biruni 围合已有独立领域 API（ADR-0233）：星座层面的身体
+  围困（同星座黄经居中或前后相邻星座），夹持星对可选火/土或金/木；
+  只读取七古典黄经，不评分、不并入偶然尊贵；尚未接入盘面或 LAP；
+  不包含六合/刑光线围困、Porphyry 7° 距离、救应/解除或解释文本；
 - 西洋映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接
   接触、赤纬位置、平行/反平行；尚未接入 `Chart`、相位、盘面或 LAP；
   不包含宫头映点、对反射点的其他相位、特殊度或恒星赤纬等；
@@ -1686,6 +1704,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋 al-Biruni 围合（2026-12-27，已实现）**：
+  ADR-0187/0191/0230 已提供火土身体夹宫（12°）、Sahl 光线围攻与吉星
+  围合（12°），但 al-Biruni 的星座层面围困尚未实现。公开的
+  [Moira Lexicon: Besiegement](https://moira-astro.com/lexicon/besiegement)
+  转述与 [Skyscript Astrology Forum](https://skyscript.co.uk/forums/viewtopic.php?t=156)
+  引述（al-Biruni《占星学入门》§500，trans. R. Ramsay Wright, 1934）
+  说明：目标在某星座被其前后相邻星座的两颗行星环绕，或三颗同星座时
+  黄经居中者为身体围困；双凶之间为凶、双吉之间为吉。新增
+  `AlBiruniBesiegementKind`（`SameSign`/`NeighbouringSigns`）、
+  `AlBiruniBesiegementPair`（`Malefics`/`Benefics`）、
+  `AlBiruniBesiegement`、`AlBiruniBesiegementOptions` 与
+  `al_biruni_besiegements`；同星座要求目标严格位于两颗夹持星之间，
+  相邻星座要求两颗夹持星分处目标星座前后相邻星座；只读取七古典黄经，
+  不检查相位/光线、救应/解除、距离容差、偶然尊贵，不评分、不并入
+  偶然尊贵；不修改 `Chart`、既有三种围攻、盘种、界面或 LAP。桩与
+  真实 DE440s 测试。三套构建零警告、CTest（18/18、19/19、19/19）与应用
+  LAP 启动/输入面板冒烟通过；此前 29 条临时 LAP 脚本在重启后已被清理，
+  本轮未逐条重跑；本轮未修改应用界面；本地 Markdown 链接无缺失，应用
+  界面与截图未改动。
 - **恒星黄道接入 ChartOptions 与 build_chart（2026-12-27，已实现）**：
   ADR-0231 已提供 `sidereal_chart`，但 `ChartOptions`/`build_chart` 尚未
   有恒星模式。为避免 `western.hpp` 与 `ayanamsa.hpp` 的循环包含，先把
@@ -6019,4 +6056,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0230](docs/adr/0230-western-benefic-besiegement.md)
 - [ADR-0231](docs/adr/0231-western-sidereal-chart.md)
 - [ADR-0232](docs/adr/0232-western-chart-options-sidereal-mode.md)
+- [ADR-0233](docs/adr/0233-western-al-biruni-besiegement.md)
 - [NOTICE.md](NOTICE.md)

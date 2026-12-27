@@ -84,3 +84,11 @@
 - 本仓库按公开描述与自身 `Chart` 黄经数据独立实现几何与验证，不复制
   其代码、数据表、字符串表或资源；不包含上述未实现项目、`Chart`/
   界面/LAP 接入或其他作者的差异表。
+
+
+## 后续
+
+- 星座层面的 al-Biruni 围合（同星座居中与前后相邻星座、火土或
+  金木夹持星对）由
+  [ADR-0233](0233-western-al-biruni-besiegement.md) 的
+  `al_biruni_besiegements` 提供；本 ADR 的 12° 几何不变。

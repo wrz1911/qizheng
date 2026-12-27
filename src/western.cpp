@@ -1392,6 +1392,139 @@ benefic_besiegements(const Chart& chart,
     return result;
 }
 
+std::expected<std::vector<AlBiruniBesiegement>, std::string>
+al_biruni_besiegements(
+    const Chart& chart,
+    const AlBiruniBesiegementOptions& options) {
+    if (options.pair != AlBiruniBesiegementPair::Malefics &&
+        options.pair != AlBiruniBesiegementPair::Benefics) {
+        return std::unexpected(
+            "al-Biruni besiegements: pair is invalid");
+    }
+    const auto longitudes_result =
+        classical_planet_longitudes(
+            chart, "al-Biruni besiegements");
+    if (!longitudes_result) {
+        return std::unexpected(longitudes_result.error());
+    }
+    const auto& longitudes = *longitudes_result;
+    const Body first_body =
+        options.pair == AlBiruniBesiegementPair::Malefics
+            ? Body::Mars
+            : Body::Venus;
+    const Body second_body =
+        options.pair == AlBiruniBesiegementPair::Malefics
+            ? Body::Saturn
+            : Body::Jupiter;
+    const double first_longitude =
+        longitudes[static_cast<std::size_t>(first_body)];
+    const double second_longitude =
+        longitudes[static_cast<std::size_t>(second_body)];
+    const auto sign_of = [](double longitude) {
+        const double normalized =
+            normalize_degrees(longitude);
+        return static_cast<std::size_t>(
+                   std::floor(normalized / 30.0)) %
+               12;
+    };
+    const std::size_t first_sign =
+        sign_of(first_longitude);
+    const std::size_t second_sign =
+        sign_of(second_longitude);
+    std::vector<AlBiruniBesiegement> result;
+    for (std::size_t target_index = 0;
+         target_index < longitudes.size();
+         ++target_index) {
+        const Body target =
+            kClassicalBodyOrder[target_index];
+        if (target == first_body ||
+            target == second_body) {
+            continue;
+        }
+        const double target_longitude =
+            longitudes[target_index];
+        const std::size_t target_sign =
+            sign_of(target_longitude);
+        const std::size_t behind_sign =
+            (target_sign + 11) % 12;
+        const std::size_t ahead_sign =
+            (target_sign + 1) % 12;
+        AlBiruniBesiegement event;
+        event.target = target;
+        bool found = false;
+        if (first_sign == target_sign &&
+            second_sign == target_sign) {
+            const bool first_before =
+                first_longitude < target_longitude;
+            const bool second_before =
+                second_longitude < target_longitude;
+            if (first_before != second_before) {
+                const Body behind =
+                    first_before ? first_body
+                                 : second_body;
+                const Body ahead =
+                    first_before ? second_body
+                                 : first_body;
+                const double behind_longitude =
+                    first_before ? first_longitude
+                                 : second_longitude;
+                const double ahead_longitude =
+                    first_before ? second_longitude
+                                 : first_longitude;
+                event.kind =
+                    AlBiruniBesiegementKind::SameSign;
+                event.behind = behind;
+                event.ahead = ahead;
+                event.behind_gap_deg =
+                    normalize_degrees(
+                        target_longitude -
+                        behind_longitude);
+                event.ahead_gap_deg =
+                    normalize_degrees(
+                        ahead_longitude -
+                        target_longitude);
+                found = true;
+            }
+        } else if (
+            (first_sign == behind_sign &&
+             second_sign == ahead_sign) ||
+            (second_sign == behind_sign &&
+             first_sign == ahead_sign)) {
+            const bool first_behind =
+                first_sign == behind_sign;
+            const Body behind =
+                first_behind ? first_body
+                             : second_body;
+            const Body ahead =
+                first_behind ? second_body
+                             : first_body;
+            const double behind_longitude =
+                first_behind ? first_longitude
+                             : second_longitude;
+            const double ahead_longitude =
+                first_behind ? second_longitude
+                             : first_longitude;
+            event.kind =
+                AlBiruniBesiegementKind::NeighbouringSigns;
+            event.behind = behind;
+            event.ahead = ahead;
+            event.behind_gap_deg =
+                normalize_degrees(
+                    target_longitude -
+                    behind_longitude);
+            event.ahead_gap_deg =
+                normalize_degrees(
+                    ahead_longitude -
+                    target_longitude);
+            found = true;
+        }
+        if (found) {
+            result.push_back(event);
+        }
+    }
+    return result;
+}
+
 std::expected<std::vector<RayBesiegement>, std::string>
 ray_besiegements(
     const Chart& chart,

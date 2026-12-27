@@ -129,3 +129,10 @@
   [ADR-0230](0230-western-benefic-besiegement.md) 的
   `benefic_besiegements` 提供；本 ADR 的 `ray_besiegements` 与 Sahl
   口径不变。
+
+
+## 后续
+
+- 星座层面的 al-Biruni 围合由
+  [ADR-0233](0233-western-al-biruni-besiegement.md) 的
+  `al_biruni_besiegements` 提供；本 ADR 的 Sahl 光线围攻不变。

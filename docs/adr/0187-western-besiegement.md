@@ -120,3 +120,12 @@
   的偶然尊贵 `Besieged` 分项复用（阈值由
   `AccidentalDignityOptions::besiegement_orb_deg` 传入）；本 ADR 的
   规则、结果结构与入口默认值不变。
+
+
+## 后续
+
+- 星座层面的 al-Biruni 围合（同星座居中与前后相邻星座、火土或
+  金木夹持星对）由
+  [ADR-0233](0233-western-al-biruni-besiegement.md) 的
+  `al_biruni_besiegements` 提供；本 ADR 的 `besiegements` 与火土
+  12° 几何不变。
