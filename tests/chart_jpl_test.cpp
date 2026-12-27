@@ -2695,6 +2695,130 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::
+                        PlanetaryPhaseKind;
+                    const auto phases =
+                        qizheng::western::planetary_phases(
+                            *natal);
+                    if (!phases) {
+                        std::fprintf(
+                            stderr,
+                            "western planetary phases: %s\n",
+                            phases.error().c_str());
+                        ++failures;
+                    } else {
+                        constexpr std::array<
+                            qizheng::Body, 5>
+                            kPhaseBodies = {
+                                qizheng::Body::Mercury,
+                                qizheng::Body::Venus,
+                                qizheng::Body::Mars,
+                                qizheng::Body::Jupiter,
+                                qizheng::Body::Saturn};
+                        const auto find_phase_body =
+                            [&](qizheng::Body wanted)
+                            -> const qizheng::western::
+                                BodyPosition* {
+                            for (const auto& position :
+                                 natal->bodies) {
+                                if (position.body ==
+                                    wanted) {
+                                    return &position;
+                                }
+                            }
+                            return nullptr;
+                        };
+                        const auto* sun =
+                            find_phase_body(
+                                qizheng::Body::Sun);
+                        bool phases_ok =
+                            phases->bodies.size() ==
+                                kPhaseBodies.size() &&
+                            sun != nullptr;
+                        if (sun != nullptr) {
+                            const auto normalize_phase =
+                                [](double value) {
+                                    double normalized =
+                                        std::fmod(
+                                            value, 360.0);
+                                    if (normalized < 0.0) {
+                                        normalized +=
+                                            360.0;
+                                    }
+                                    return normalized;
+                                };
+                            const double sun_longitude =
+                                normalize_phase(
+                                    sun->ecliptic
+                                        .longitude_deg);
+                            phases_ok =
+                                phases_ok &&
+                                near(phases
+                                         ->sun_longitude_deg,
+                                     sun_longitude,
+                                     1e-12);
+                            for (std::size_t index = 0;
+                                 index <
+                                 kPhaseBodies.size();
+                                 ++index) {
+                                const auto* body =
+                                    find_phase_body(
+                                        kPhaseBodies[index]);
+                                if (body == nullptr) {
+                                    phases_ok = false;
+                                    continue;
+                                }
+                                const double body_longitude =
+                                    normalize_phase(
+                                        body->ecliptic
+                                            .longitude_deg);
+                                const double forward =
+                                    normalize_phase(
+                                        sun_longitude -
+                                        body_longitude);
+                                PlanetaryPhaseKind
+                                    expected =
+                                        PlanetaryPhaseKind::
+                                            Undetermined;
+                                if (forward > 1e-12 &&
+                                    forward <
+                                        180.0 - 1e-12) {
+                                    expected =
+                                        PlanetaryPhaseKind::
+                                            Oriental;
+                                } else if (
+                                    forward >
+                                        180.0 + 1e-12 &&
+                                    forward <
+                                        360.0 - 1e-12) {
+                                    expected =
+                                        PlanetaryPhaseKind::
+                                            Occidental;
+                                }
+                                const auto& row =
+                                    phases->bodies[index];
+                                if (row.body !=
+                                        kPhaseBodies[index] ||
+                                    row.kind != expected ||
+                                    !near(row.longitude_deg,
+                                          body_longitude,
+                                          1e-12) ||
+                                    !near(row
+                                              .forward_separation_deg,
+                                          forward, 1e-9)) {
+                                    phases_ok = false;
+                                }
+                            }
+                        }
+                        if (!phases_ok) {
+                            std::puts(
+                                "western planetary phases "
+                                "mismatch");
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     const auto primary =
                         qizheng::western::primary_directions(
                             *natal);

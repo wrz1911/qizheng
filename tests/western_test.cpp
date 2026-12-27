@@ -18693,6 +18693,290 @@ int main() {
                 }()));
     }
 
+    {
+        using qizheng::Body;
+        using qizheng::GeoLocation;
+        using qizheng::western::Angles;
+        using qizheng::western::Chart;
+        using qizheng::western::ChartRequest;
+        using qizheng::western::HouseCusps;
+        using qizheng::western::PlanetaryPhaseKind;
+        const auto check =
+            [&failures](bool condition,
+                        const char* message) {
+                if (!condition) {
+                    std::fprintf(stderr, "%s\n", message);
+                    ++failures;
+                }
+            };
+        struct PhaseCase {
+            Body body;
+            double planet_longitude;
+            double sun_longitude;
+            PlanetaryPhaseKind kind;
+            double normalized;
+            double forward;
+        };
+        constexpr std::array<PhaseCase, 8> kPhaseCases = {{
+            {Body::Mercury, 10.0, 20.0,
+             PlanetaryPhaseKind::Oriental, 10.0, 10.0},
+            {Body::Venus, 20.0, 10.0,
+             PlanetaryPhaseKind::Occidental, 20.0, 350.0},
+            {Body::Mars, 0.0, 180.0,
+             PlanetaryPhaseKind::Undetermined, 0.0, 180.0},
+            {Body::Jupiter, 100.0, 100.0,
+             PlanetaryPhaseKind::Undetermined, 100.0, 0.0},
+            {Body::Saturn, 359.0, 1.0,
+             PlanetaryPhaseKind::Oriental, 359.0, 2.0},
+            {Body::Mercury, 1.0, 359.0,
+             PlanetaryPhaseKind::Occidental, 1.0, 358.0},
+            {Body::Venus, -10.0, 0.0,
+             PlanetaryPhaseKind::Oriental, 350.0, 10.0},
+            {Body::Mars, 370.0, 20.0,
+             PlanetaryPhaseKind::Oriental, 10.0, 10.0},
+        }};
+        for (const auto& test : kPhaseCases) {
+            const auto phase =
+                qizheng::western::planetary_phase_at(
+                    test.body, test.planet_longitude,
+                    test.sun_longitude);
+            check(phase && phase->body == test.body &&
+                      phase->kind == test.kind &&
+                      near_abs(phase->longitude_deg,
+                               test.normalized, 1e-12) &&
+                      near_abs(
+                          phase->forward_separation_deg,
+                          test.forward, 1e-9),
+                  "planetary phase single case mismatch");
+        }
+        const auto conj_tolerance =
+            qizheng::western::planetary_phase_at(
+                Body::Venus, 0.0, 1e-13);
+        const auto conj_after =
+            qizheng::western::planetary_phase_at(
+                Body::Venus, 0.0, 1e-9);
+        const auto opp_before =
+            qizheng::western::planetary_phase_at(
+                Body::Mars, 0.0, 180.0 - 1e-9);
+        const auto opp_after =
+            qizheng::western::planetary_phase_at(
+                Body::Mars, 0.0, 180.0 + 1e-9);
+        const auto opp_tolerance =
+            qizheng::western::planetary_phase_at(
+                Body::Mars, 0.0, 180.0 + 1e-13);
+        check(conj_tolerance &&
+                  conj_tolerance->kind ==
+                      PlanetaryPhaseKind::Undetermined &&
+                  conj_after &&
+                  conj_after->kind ==
+                      PlanetaryPhaseKind::Oriental &&
+                  opp_before &&
+                  opp_before->kind ==
+                      PlanetaryPhaseKind::Oriental &&
+                  opp_after &&
+                  opp_after->kind ==
+                      PlanetaryPhaseKind::Occidental &&
+                  opp_tolerance &&
+                  opp_tolerance->kind ==
+                      PlanetaryPhaseKind::Undetermined,
+              "planetary phase boundary mismatch");
+
+        const auto make_chart =
+            [](const std::array<double,
+                                qizheng::western::kBodyCount>&
+                   longitudes) {
+                const ChartRequest request{
+                    2451545.0, 2451545.0, 2451545.0,
+                    GeoLocation{0.0, 0.0}};
+                Chart chart{
+                    request,
+                    qizheng::EarthOrientation{
+                        0.0, 0.0, 23.4392911},
+                    Angles{},
+                    HouseCusps{},
+                    {},
+                    {}};
+                for (std::size_t index = 0;
+                     index <
+                     qizheng::western::kBodyCount;
+                     ++index) {
+                    chart.bodies[index].body =
+                        qizheng::western::kBodyOrder[index];
+                    chart.bodies[index]
+                        .ecliptic.longitude_deg =
+                        longitudes[index];
+                    chart.bodies[index].ecliptic
+                        .latitude_deg = 0.0;
+                }
+                return chart;
+            };
+        constexpr std::array<double,
+                             qizheng::western::kBodyCount>
+            kPhaseLongitudes = {
+                20.0, 250.0, 10.0, 30.0, 200.0,
+                20.0, 300.0, 50.0, 60.0, 70.0};
+        const Chart phase_chart =
+            make_chart(kPhaseLongitudes);
+        const auto phases =
+            qizheng::western::planetary_phases(
+                phase_chart);
+        constexpr std::array<Body, 5> kPhaseBodies = {
+            Body::Mercury, Body::Venus, Body::Mars,
+            Body::Jupiter, Body::Saturn};
+        constexpr std::array<PlanetaryPhaseKind, 5>
+            kPhaseKinds = {
+                PlanetaryPhaseKind::Oriental,
+                PlanetaryPhaseKind::Occidental,
+                PlanetaryPhaseKind::Undetermined,
+                PlanetaryPhaseKind::Undetermined,
+                PlanetaryPhaseKind::Oriental};
+        constexpr std::array<double, 5> kPhaseForwards = {
+            10.0, 350.0, 180.0, 0.0, 80.0};
+        if (!phases) {
+            std::fprintf(stderr, "planetary phases: %s\n",
+                         phases.error().c_str());
+            ++failures;
+        } else {
+            check(near_abs(phases->sun_longitude_deg,
+                           20.0, 1e-12),
+                  "planetary phases Sun longitude mismatch");
+            for (std::size_t index = 0; index < 5;
+                 ++index) {
+                check(phases->bodies[index].body ==
+                          kPhaseBodies[index] &&
+                          phases->bodies[index].kind ==
+                              kPhaseKinds[index] &&
+                          near_abs(
+                              phases->bodies[index]
+                                  .forward_separation_deg,
+                              kPhaseForwards[index],
+                              1e-9),
+                      "planetary phases row mismatch");
+            }
+        }
+
+        auto ignored = phase_chart;
+        ignored.angles = Angles{123.0, 45.0};
+        ignored.houses.cusp_longitudes_deg[0] = 10.0;
+        ignored.orientation.gast_deg = 200.0;
+        ignored.bodies[0].house = 5;
+        ignored.bodies[2]
+            .longitude_speed_deg_per_day = 1.5;
+        ignored.bodies[2].ecliptic.latitude_deg = 3.0;
+        ignored.bodies[1].ecliptic.longitude_deg =
+            std::nan("");
+        ignored.bodies[7].ecliptic.longitude_deg =
+            std::nan("");
+        const auto ignored_result =
+            qizheng::western::planetary_phases(
+                ignored);
+        check(ignored_result && phases &&
+                  ignored_result->sun_longitude_deg ==
+                      phases->sun_longitude_deg &&
+                  ignored_result->bodies[0].kind ==
+                      phases->bodies[0].kind &&
+                  ignored_result->bodies[2].kind ==
+                      phases->bodies[2].kind,
+              "planetary phases should ignore angles/houses/"
+              "speeds/latitudes/GMST/Moon/outer bodies");
+
+        check(qizheng::western::planetary_phase_kind_name(
+                  PlanetaryPhaseKind::Oriental) ==
+                      "东出" &&
+                  qizheng::western::
+                          planetary_phase_kind_name(
+                              PlanetaryPhaseKind::
+                                  Occidental) ==
+                      "西入" &&
+                  qizheng::western::
+                          planetary_phase_kind_name(
+                              PlanetaryPhaseKind::
+                                  Undetermined) ==
+                      "未定" &&
+                  qizheng::western::
+                      planetary_phase_kind_name(
+                          static_cast<
+                              PlanetaryPhaseKind>(3))
+                      .empty(),
+              "planetary phase name mismatch");
+
+        for (const Body unsupported :
+             {Body::Sun, Body::Moon, Body::Earth,
+              Body::Uranus, Body::Neptune, Body::Pluto}) {
+            failures += expect_error(
+                "planetary phase unsupported body",
+                qizheng::western::planetary_phase_at(
+                    unsupported, 10.0, 20.0));
+        }
+        failures += expect_error(
+            "planetary phase unknown body",
+            qizheng::western::planetary_phase_at(
+                static_cast<Body>(99), 10.0, 20.0));
+        failures += expect_error(
+            "planetary phase non-finite planet longitude",
+            qizheng::western::planetary_phase_at(
+                Body::Venus, std::nan(""), 20.0));
+        failures += expect_error(
+            "planetary phase non-finite Sun longitude",
+            qizheng::western::planetary_phase_at(
+                Body::Venus, 10.0, std::nan("")));
+
+        failures += expect_error(
+            "planetary phases missing Sun",
+            qizheng::western::planetary_phases(
+                [&] {
+                    auto bad = phase_chart;
+                    bad.bodies[0].body = Body::Moon;
+                    return bad;
+                }()));
+        failures += expect_error(
+            "planetary phases non-finite Sun longitude",
+            qizheng::western::planetary_phases(
+                [&] {
+                    auto bad = phase_chart;
+                    bad.bodies[0]
+                        .ecliptic.longitude_deg =
+                        std::nan("");
+                    return bad;
+                }()));
+        failures += expect_error(
+            "planetary phases missing Mercury",
+            qizheng::western::planetary_phases(
+                [&] {
+                    auto bad = phase_chart;
+                    bad.bodies[2].body = Body::Sun;
+                    return bad;
+                }()));
+        failures += expect_error(
+            "planetary phases missing Saturn",
+            qizheng::western::planetary_phases(
+                [&] {
+                    auto bad = phase_chart;
+                    bad.bodies[6].body = Body::Sun;
+                    return bad;
+                }()));
+        failures += expect_error(
+            "planetary phases non-finite Mercury longitude",
+            qizheng::western::planetary_phases(
+                [&] {
+                    auto bad = phase_chart;
+                    bad.bodies[2]
+                        .ecliptic.longitude_deg =
+                        std::nan("");
+                    return bad;
+                }()));
+        failures += expect_error(
+            "planetary phases non-finite Saturn longitude",
+            qizheng::western::planetary_phases(
+                [&] {
+                    auto bad = phase_chart;
+                    bad.bodies[6]
+                        .ecliptic.longitude_deg =
+                        std::nan("");
+                    return bad;
+                }()));
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

@@ -1494,6 +1494,61 @@ solar_proximity_at(Body body, double body_longitude_deg,
 solar_proximities(const Chart& chart,
                   const SolarProximityOptions& options = {});
 
+/// 古典行星相对太阳的黄经相位（oriental/occidental）。
+///
+/// 按黄经序判定：从行星黄经顺行到太阳黄经的角距小于 180°（行星先于
+/// 太阳）记 Oriental（东出，晨星）；大于 180°（行星后于太阳）记
+/// Occidental（西入，昏星）；恰在合（0°）或冲（180°）时无法判定，记
+/// Undetermined。不按升落时刻、赤纬或纬度判定，不区分优等/劣等行星的
+/// 吉凶极性或加权。太阳、月亮、外行星与虚点不参与。
+enum class PlanetaryPhaseKind : std::uint8_t {
+    Oriental,
+    Occidental,
+    Undetermined,
+};
+
+/// 一颗古典行星相对太阳的黄经相位。
+struct PlanetaryPhase {
+    Body body = Body::Mercury;
+    PlanetaryPhaseKind kind = PlanetaryPhaseKind::Undetermined;
+    /// 行星黄经归一到 [0, 360)。
+    double longitude_deg = 0.0;
+    /// 从行星黄经顺行到太阳黄经的角距，[0, 360)。
+    double forward_separation_deg = 0.0;
+};
+
+/// 五颗古典可见行星相对太阳的黄经相位；`bodies` 顺序为水、金、火、
+/// 木、土。
+struct PlanetaryPhaseSet {
+    /// 太阳黄经归一到 [0, 360)。
+    double sun_longitude_deg = 0.0;
+    std::array<PlanetaryPhase, 5> bodies{};
+};
+
+/// 相位名称：“东出”“西入”“未定”；未知枚举值为空。
+[[nodiscard]] std::string_view
+planetary_phase_kind_name(PlanetaryPhaseKind kind) noexcept;
+
+/// 求单颗古典行星相对给定太阳黄经的黄经相位。
+///
+/// 只接受水星、金星、火星、木星、土星；太阳、月亮、地球、外行星或未知
+/// `Body` 返回错误。两条黄经非有限时返回错误；合/冲边界在 1e-12 度容差
+/// 内记 Undetermined。不读取黄纬、速度、宫头、角度、地点或地球定向，
+/// 不调用星历。
+[[nodiscard]] std::expected<PlanetaryPhase, std::string>
+planetary_phase_at(Body body, double body_longitude_deg,
+                   double sun_longitude_deg);
+
+/// 求本命盘五颗古典行星（水、金、火、木、土）相对太阳的黄经相位。
+///
+/// 需要 `Chart::bodies` 中太阳与五曜齐全且黄经有限；不读取速度、黄纬、
+/// 宫头、角度、地点、相位、地球定向或 `Chart::aspects`，不调用星历，
+/// 不修改 `Chart`。不包含太阳、月亮、外行星、虚点、出入相、升落时刻、
+/// 吉凶极性、解释文本、盘面或 LAP；见
+/// [ADR-0222](../../docs/adr/0222-western-planetary-phases.md)。
+[[nodiscard]] std::expected<PlanetaryPhaseSet, std::string>
+planetary_phases(const Chart& chart);
+
 /// 月空亡（Void of Course Moon）的参与星体范围。
 ///
 /// `Traditional` 只考虑七古典行星（太阳、水、金、火、木、土，月亮自身

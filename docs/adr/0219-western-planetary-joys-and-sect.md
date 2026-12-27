@@ -122,4 +122,6 @@
 
 - 宗派半球（halb）与 hayz 已由
   [ADR-0221](0221-western-halb-hayz.md) 追加为独立领域 API（水星中性
-  口径）；oriental/occidental、偶然尊贵加权与页面/LAP 仍未实现。
+  口径）；行星黄经相位（oriental/occidental）已由
+  [ADR-0222](0222-western-planetary-phases.md) 追加为独立领域 API；
+  偶然尊贵加权与页面/LAP 仍未实现。

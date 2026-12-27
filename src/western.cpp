@@ -4225,6 +4225,135 @@ solar_proximities(const Chart& chart,
 
 namespace {
 
+constexpr double kPlanetaryPhaseBoundaryEpsilon = 1e-12;
+constexpr std::array<Body, 5> kPlanetaryPhaseBodies = {
+    Body::Mercury,
+    Body::Venus,
+    Body::Mars,
+    Body::Jupiter,
+    Body::Saturn,
+};
+
+[[nodiscard]] bool valid_planetary_phase_body(
+    Body body) noexcept {
+    switch (body) {
+        case Body::Mercury:
+        case Body::Venus:
+        case Body::Mars:
+        case Body::Jupiter:
+        case Body::Saturn:
+            return true;
+        case Body::Sun:
+        case Body::Moon:
+        case Body::Earth:
+        case Body::Uranus:
+        case Body::Neptune:
+        case Body::Pluto:
+            return false;
+    }
+    return false;
+}
+
+}  // namespace
+
+std::string_view
+planetary_phase_kind_name(
+    PlanetaryPhaseKind kind) noexcept {
+    switch (kind) {
+        case PlanetaryPhaseKind::Oriental:
+            return "东出";
+        case PlanetaryPhaseKind::Occidental:
+            return "西入";
+        case PlanetaryPhaseKind::Undetermined:
+            return "未定";
+    }
+    return {};
+}
+
+std::expected<PlanetaryPhase, std::string>
+planetary_phase_at(Body body,
+                   double body_longitude_deg,
+                   double sun_longitude_deg) {
+    if (!valid_planetary_phase_body(body)) {
+        return std::unexpected(
+            "planetary phase requires Mercury, Venus, Mars, "
+            "Jupiter or Saturn");
+    }
+    if (!std::isfinite(body_longitude_deg) ||
+        !std::isfinite(sun_longitude_deg)) {
+        return std::unexpected(
+            "planetary phase longitudes must be finite");
+    }
+    const double forward = normalize_degrees(
+        sun_longitude_deg - body_longitude_deg);
+    PlanetaryPhaseKind kind =
+        PlanetaryPhaseKind::Undetermined;
+    if (forward > kPlanetaryPhaseBoundaryEpsilon &&
+        forward <
+            180.0 - kPlanetaryPhaseBoundaryEpsilon) {
+        kind = PlanetaryPhaseKind::Oriental;
+    } else if (
+        forward >
+            180.0 + kPlanetaryPhaseBoundaryEpsilon &&
+        forward <
+            360.0 - kPlanetaryPhaseBoundaryEpsilon) {
+        kind = PlanetaryPhaseKind::Occidental;
+    }
+    return PlanetaryPhase{
+        body,
+        kind,
+        normalize_degrees(body_longitude_deg),
+        forward,
+    };
+}
+
+std::expected<PlanetaryPhaseSet, std::string>
+planetary_phases(const Chart& chart) {
+    const BodyPosition* sun =
+        find_chart_body(chart, Body::Sun);
+    if (sun == nullptr) {
+        return std::unexpected(
+            "planetary phases require a Sun position");
+    }
+    if (!std::isfinite(sun->ecliptic.longitude_deg)) {
+        return std::unexpected(
+            "planetary phases require a finite Sun longitude");
+    }
+    PlanetaryPhaseSet result;
+    result.sun_longitude_deg =
+        normalize_degrees(sun->ecliptic.longitude_deg);
+    for (std::size_t index = 0;
+         index < result.bodies.size(); ++index) {
+        const Body body = kPlanetaryPhaseBodies[index];
+        const BodyPosition* position =
+            find_chart_body(chart, body);
+        if (position == nullptr) {
+            return std::unexpected(
+                std::string("planetary phases require ") +
+                std::string(body_name(body)) + " position");
+        }
+        if (!std::isfinite(
+                position->ecliptic.longitude_deg)) {
+            return std::unexpected(
+                std::string(
+                    "planetary phases require a finite ") +
+                std::string(body_name(body)) +
+                " longitude");
+        }
+        const auto phase = planetary_phase_at(
+            body, position->ecliptic.longitude_deg,
+            sun->ecliptic.longitude_deg);
+        if (!phase) {
+            return std::unexpected(
+                "planetary phases: " + phase.error());
+        }
+        result.bodies[index] = *phase;
+    }
+    return result;
+}
+
+namespace {
+
 [[nodiscard]] std::expected<void, std::string>
 validate_dignity_options(
     const DignityOptions& options) {

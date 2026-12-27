@@ -790,9 +790,34 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
   顺序为月、水、金、火、木、土、天、海、冥；
 - 纯函数 `solar_proximity_at` 拒绝太阳、地球与未知 `Body`；盘函数要求
   太阳与九曜齐全且黄经有限；不调用星历、不修改 `Chart`，不包含交点、
-  莉莉丝、偶然尊贵评分、oriental/occidental、空亡/游走、解释文本或
-  页面/LAP。见
+  莉莉丝、偶然尊贵评分、空亡/游走、解释文本或页面/LAP；
+  oriental/occidental 另见下。见
   [ADR-0217](adr/0217-western-solar-proximity.md)。
+
+### 行星黄经相位（Oriental / Occidental）
+
+`western::planetary_phases(chart)` 求五颗古典可见行星相对太阳的黄经
+相位（东出/西入，晨星/昏星）：
+
+- `PlanetaryPhaseKind` 为 `Oriental`（东出，行星先于太阳）、
+  `Occidental`（西入，行星后于太阳）、`Undetermined`（恰在合或冲，
+  无法按黄经序判定）；`planetary_phase_kind_name` 返回“东出”“西入”
+  “未定”，未知枚举为空；
+- 判据为从行星黄经顺行到太阳黄经的角距：`(0°, 180°)` 为东出，
+  `(180°, 360°)` 为西入；0° 与 180° 边界在 1e-12° 容差内为未定；
+  只按黄经，不按升落时刻、赤纬或纬度判定，不区分优等/劣等行星的
+  吉凶极性或加减分；
+- `PlanetaryPhase` 保存星体、分类、归一化行星黄经与顺行角距；
+  `PlanetaryPhaseSet` 保存归一化太阳黄经与 `bodies`（顺序为水、金、火、
+  木、土）；
+- 纯函数 `planetary_phase_at` 只接受水星、金星、火星、木星、土星，
+  拒绝太阳、月亮、地球、外行星与未知 `Body`；盘函数要求太阳与五曜
+  齐全且黄经有限；
+- 不读取速度、黄纬、宫头、角度、地点、相位、地球定向或
+  `Chart::aspects`，不调用星历、不修改 `Chart`；不包含太阳、月亮
+  （盈亏月相另论）、外行星、虚点、出入相、升落时刻、偶然尊贵评分、
+  水星有效宗派或页面/LAP。见
+  [ADR-0222](adr/0222-western-planetary-phases.md)。
 
 ### 月空亡（Void of Course Moon）
 
@@ -2254,6 +2279,10 @@ const auto dignities =
 const auto solar_proximities =
     *qizheng::western::solar_proximities(chart);
 
+// 行星黄经相位：水、金、火、木、土相对太阳的东出/西入。
+const auto planetary_phases =
+    *qizheng::western::planetary_phases(chart);
+
 // 月空亡：离开当前星座前是否还有托勒密入相；范围可选传统或现代。
 const auto void_of_course =
     *qizheng::western::void_of_course_moon(chart);
@@ -2733,6 +2762,15 @@ const qizheng::western::Chart marks_a =
   - 错误路径覆盖 Sun/Earth/未知 Body、非有限黄经、非法阈值顺序与
     缺曜/非有限盘位置；
   - 真实 DE440s 独立重算九曜与太阳的最短角距并分类，逐颗核对结果。
+- 行星黄经相位（ADR-0222）：
+  - 桩测试核对顺行角距 10°/350°/180°/0°、359°/1° 回绕、负黄经与
+    超 360° 输入、归一化与边界容差（1e-13 为未定、1e-9 为确定）；
+  - 盘级核对五曜顺序、太阳/行星黄经与顺行角距；修改角度/宫头/GMST/
+    黄纬/速度、月亮或外行星黄经不改变结果；名称表与未知枚举；
+  - 错误路径覆盖纯函数拒绝太阳/月亮/地球/外行星/未知 `Body`、非有限
+    黄经，以及盘函数缺太阳/水星/土星、非有限太阳/水星/土星黄经；
+  - 真实 DE440s 独立重算太阳与五曜的顺行角距并判定东出/西入/未定，
+    逐颗核对顺序与归一化黄经。
 - 月空亡（ADR-0218）：
   - 桩盘核对月亮 10°、速度 13°/天时下一星座边界 20/13 天与传统/现代
     空亡；太阳相对差 65° 时 5/12 天后精确六合与非空亡；
@@ -3183,8 +3221,10 @@ const qizheng::western::Chart marks_a =
   推算离开星座前的托勒密入相）；喜乐宫与昼夜宗派另有独立领域 API
   （ADR-0219：常见喜乐表、按太阳高度判昼夜、水星为共）；宗派半球与
   hayz 另有独立领域 API（ADR-0221：al-Biruni 口径的 halb 与按行星
-  自身性别的 hayz，水星中性不判定）；以上状态尚未接入 `Chart`、相位、
-  盘面或 LAP；
+  自身性别的 hayz，水星中性不判定）；行星黄经相位（oriental/
+  occidental）另有独立领域 API（ADR-0222：按黄经序判定东出/西入，
+  合/冲边界未定，只含水、金、火、木、土）；以上状态尚未接入 `Chart`、
+  相位、盘面或 LAP；
 - 古典特殊度数已有独立领域 API（ADR-0190）：Lilly 度表的陷度、慢病
   与增福三类；`special_degree_at` 按黄经查表（0-based 度序号），
   `special_degree_positions` 返回十曜、上升、中天的 12 个锚点；尚未

@@ -624,6 +624,17 @@ ctest --test-dir build-app --output-on-failure
   宗派须与行星宗派一致”或按宗派取星座性别的差异口径；桩与真实
   DE440s 测试；见
   [ADR-0221](docs/adr/0221-western-halb-hayz.md)；
+- 已实现西洋行星黄经相位（oriental/occidental）：新增
+  `PlanetaryPhaseKind`（`Oriental`/`Occidental`/`Undetermined`）、
+  `PlanetaryPhase`、`PlanetaryPhaseSet`、`planetary_phase_kind_name`、
+  `planetary_phase_at` 与 `planetary_phases`；只对水星、金星、火星、
+  木星、土星，按从行星黄经顺行到太阳黄经的角距分类：`(0,180)` 为
+  东出、`(180,360)` 为西入，合/冲 0°/180° 在 1e-12° 容差内记未定；
+  返回归一化黄经与顺行角距；不读取速度、黄纬、宫头、角度、地点、
+  相位或地球定向，不调用星历、不修改 `Chart`、盘种、界面或 LAP；
+  不包含太阳、月亮盈亏、外行星、虚点、升落时刻/赤纬、优等/劣等行星
+  吉凶极性/加权或水星有效宗派；桩与真实 DE440s 测试；见
+  [ADR-0222](docs/adr/0222-western-planetary-phases.md)；
 - 已实现西洋主限（十曜至四角点）领域：新增 `PrimaryDirectionTarget`、
   `primary_direction_target_name`、`PrimaryDirectionOptions`、
   `PrimaryDirection`、`PrimaryDirectionSet` 与 `primary_directions`；
@@ -1287,7 +1298,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、太阳附近状态、月空亡、喜乐宫与昼夜宗派、宗派半球与 hayz、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa（领域层）、主限十曜至四角点（领域层）
+  古典尊贵、特殊度数、太阳附近状态、月空亡、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa（领域层）、主限十曜至四角点（领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1410,9 +1421,11 @@ ctest --test-dir build-app --output-on-failure
   托勒密入相）；喜乐宫与昼夜宗派另有独立领域 API（ADR-0219：常见
   喜乐表与按太阳几何高度的宗派，水星为共）；宗派半球与 hayz 另有独立
   领域 API（ADR-0221：al-Biruni 口径的 halb 与按行星自身性别的 hayz，
-  水星中性不判定）；尚未接入 `Chart`、相位、盘面或 LAP；其他围攻口径、
-  oriental/occidental、Lilly 容许度月空亡变体等尚未实现；特殊度数另见
-  ADR-0190；光线围攻见 ADR-0191；
+  水星中性不判定）；行星黄经相位（oriental/occidental）另有独立领域
+  API（ADR-0222：按黄经序判定东出/西入，合/冲边界未定，只含水、金、
+  火、木、土）；尚未接入 `Chart`、相位、盘面或 LAP；其他围攻口径、
+  Lilly 容许度月空亡变体等尚未实现；特殊度数另见 ADR-0190；光线围攻
+  见 ADR-0191；
 - 西洋古典特殊度数已有独立领域 API（ADR-0190）：Lilly 度表的陷度、
   慢病与增福，`special_degree_at` 按黄经查表（0-based 度序号），
   `special_degree_positions` 返回十曜、上升、中天的 12 个锚点；尚未
@@ -1523,6 +1536,20 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋行星黄经相位（oriental/occidental）（2026-12-27，已实现）**：
+  缺口“其他古典参数”列有 oriental/occidental。公开定义：行星在黄道
+  序上先于太阳（从行星到太阳的顺行角距小于 180°）为 oriental/东出/
+  晨星，后于太阳（180°–360°）为 occidental/西入/昏星；合与冲无法按
+  黄经序判定，记未定。DeVore 与后世资料另有“升起/落下早于或晚于
+  太阳”的表述，以及月亮按盈亏的独立定义；Lilly 等对优等/劣等行星给
+  相反吉凶极性。本轮固定黄经序口径，只含水、金、火、木、土，不并入
+  升落时刻/赤纬、月亮盈亏、吉凶加权或水星有效宗派。新增
+  `PlanetaryPhaseKind`、`PlanetaryPhase`、`PlanetaryPhaseSet`、
+  `planetary_phase_kind_name`、`planetary_phase_at` 与
+  `planetary_phases`；桩与真实 DE440s 测试。三套构建零警告、CTest
+  （18/18、19/19、19/19）与应用 LAP 启动/输入面板冒烟通过；此前 29 条
+  临时 LAP 脚本在重启后已被清理，本轮未逐条重跑；本轮未修改应用界面；
+  本地 Markdown 链接无缺失，应用界面与截图未改动。
 - **西洋宗派半球与 hayz（2026-12-27，已实现）**：
   缺口“其他古典参数”列有 hayz。公开资料：halb 为行星位于与其宗派
   相合的半球——al-Biruni/Frawley 口径下昼生星昼盘在上、夜盘在下，
@@ -5698,4 +5725,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0219](docs/adr/0219-western-planetary-joys-and-sect.md)
 - [ADR-0220](docs/adr/0220-western-true-lilith-and-perigee.md)
 - [ADR-0221](docs/adr/0221-western-halb-hayz.md)
+- [ADR-0222](docs/adr/0222-western-planetary-phases.md)
 - [NOTICE.md](NOTICE.md)

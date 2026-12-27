@@ -113,3 +113,10 @@
   其代码、数据表、字符串表或软件资源；不包含 oriental/occidental、
   水星晨昏星、行星宗派取星座性别等差异口径，也不接入 `Chart`、相位、
   盘种、界面或 LAP。
+
+## 后续
+
+- 行星黄经相位（oriental/occidental，含水星晨昏星状态）已由
+  [ADR-0222](0222-western-planetary-phases.md) 追加为独立领域 API；
+  不改变本 ADR 的水星中性口径，`planetary_sects` 与 `planetary_hayz`
+  的结果不变；行星宗派取星座性别等差异口径仍未实现。
