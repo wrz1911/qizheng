@@ -970,13 +970,33 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   `2^53` 年或缺少有限上升点时返回错误；不调用星历、不修改 `Chart`，
   不写入相位、宫位表、
   盘种、LAP 或界面；本函数不包含时度、一日一宫等其他历史日度法、太阳返照
-  年界/月界（另由下方 `solar_profection_at` 提供）、固定 28 天月、其他
-  月度口径或外行星守护；十三等分口径是本仓库固定回归年的算术变体，
-  不等同于历史固定 28 天月或太阳返照；中世纪连续度数小限由下方
-  `medieval_profection_at` 提供。见
+  年界/月界（另由下方 `solar_profection_at` 提供）、其他月度口径或
+  外行星守护；固定月长（28 天）月另由下方 `fixed_month_profection_at`
+  提供（本仓库连续固定月长口径，见 ADR-0278）；十三等分口径是本仓库
+  固定回归年的算术变体，不等同于历史固定 28 天月或太阳返照；中世纪
+  连续度数小限由下方 `medieval_profection_at` 提供。见
   [ADR-0162](adr/0162-western-profections.md) 与
   [ADR-0168](adr/0168-western-profections-daily.md)，十三等分变体见
   [ADR-0205](adr/0205-western-profections-thirteen-divisions.md)。
+
+#### 固定月长（28 天）小限（fixed month profections）
+
+`western::fixed_month_profection_at(chart, target_jd_tdb, options)`
+与既有年等分月/太阳月并列，不改变 `profection_at`：
+
+- `FixedMonthProfectionOptions`：`days_per_month`（默认 28，须正有限）、
+  `origin_longitude_deg`（默认本命上升，只取所在星座）与 `direction`；
+- 自本命起每 `days_per_month` 天为一月，`completed_months` 为完整
+  月数，`month_index = completed_months % 12`，`month.house =
+  month_index + 1`；区间为
+  `[natal + n*days_per_month, natal + (n+1)*days_per_month)`；
+- 月主星座从起点星座按顺/逆整宫每过一月推进一宫，月主为传统守护星
+  （同 `profection_at`）；
+- 不使用年度小限年界；不调用星历、不修改 `Chart`；错误前缀
+  `fixed month profection`；
+- 不包含时度、一日一宫等其他历史日度法、其他月制、年界绑定变体、
+  页面或 LAP；本口径为连续固定月长，不等同于把固定月与年界绑定的
+  历史变体。见 [ADR-0278](adr/0278-western-fixed-month-profections.md)。
 
 #### 太阳返照年/月小限（solar return profections）
 
@@ -3888,6 +3908,14 @@ const qizheng::western::Chart marks_a =
     错误；
   - 真实 DE440s 本命盘核对十三等分出生、首日、第十三月、跨年后的月/
     日星座与宫序，以及逆向月。
+- 固定月长小限（ADR-0278）：
+  - 桩盘 `Asc=100°` 核对出生与第一个 28 天月界前后的 `completed_months`、
+    `month_index`、星座、守护星、宫序与起止 TDB；逐月 0..12 验证 12 宫
+    循环与十三个月后的重复；
+  - 核对逆行（双子/水星）、显式起点 345° +2 月（金牛/金星）、自定义
+    30 天月长与月界，以及既有 `profection_at` 在 +28 天仍为月序号 0；
+  - 错误路径覆盖零/非有限 `days_per_month`、非法方向、非有限起点、
+    缺少上升、早于本命、非有限目标与过大月数。
 - 太阳返照年/月小限（ADR-0209）：
   - 真实 DE440s 核对出生、第一次太阳返照后 +1 天、第二次太阳返照后
     +1 天、第一次返照后 40 天：年/月起止 TDB、目标太阳视黄经、推进角、
@@ -4652,11 +4680,12 @@ const qizheng::western::Chart marks_a =
   比例法下按九位参与者比例细分），以及 `max_level = 3` 的第三层细分
   （Equal 七等分、AB 九位比例）；尚未接入应用盘面或 LAP；仍无第四层
   细分与其他可选变体；
-- 小限已有独立领域 API（ADR-0162、ADR-0168、ADR-0205、ADR-0209）：
-  年度/月度/每月份十二或十三等分日度、可选起点、顺/逆计数方向与固定
-  回归年边界，以及独立的太阳返照年/太阳 30° 月入口；尚未接入应用盘面
-  或 LAP；时度、一日一宫等其他历史日度法、固定 28 天月、其他年界/月制
-  尚未实现；中世纪连续度数小限另由 ADR-0198 提供，精确推进相位搜索由
+- 小限已有独立领域 API（ADR-0162、ADR-0168、ADR-0205、ADR-0209、
+  ADR-0278）：年度/月度/每月份十二或十三等分日度、可选起点、顺/逆计数
+  方向与固定回归年边界，以及独立的太阳返照年/太阳 30° 月入口与固定
+  月长（28 天）连续月入口；尚未接入应用盘面或 LAP；时度、一日一宫等
+  其他历史日度法、其他年界/月制尚未实现；中世纪连续度数小限另由
+  ADR-0198 提供，精确推进相位搜索由
   ADR-0238 提供，整盘旋转点列表由 ADR-0239 提供，上升/中天精确相位
   搜索由 ADR-0240 提供，福点/精神点精确相位搜索由 ADR-0243 提供，
   七赫尔墨斯点精确相位搜索由 ADR-0244 提供；其他起点体系未实现；

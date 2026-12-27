@@ -1247,6 +1247,18 @@ ctest --test-dir build-app --output-on-failure
   页面；真实 DE440s 测试覆盖出生、返照、跨月、跨年、逆行/自定义起点与
   错误路径；见
   [ADR-0209](docs/adr/0209-western-solar-profections.md)；
+- 已实现西洋固定月长（28 天）小限：新增 `FixedMonthProfectionOptions`、
+  `FixedMonthProfectionResult` 与 `fixed_month_profection_at`；自本命起
+  每 `days_per_month`（默认 28）天为一月，`completed_months` 为完整月数、
+  `month_index = completed_months % 12`、`month.house = month_index + 1`，
+  区间 `[natal+n*days, natal+(n+1)*days)`；月主星座从起点星座（默认
+  本命上升，只取所在星座）按顺/逆整宫每过一月推进一宫，月主取传统
+  守护星；不使用年度小限年界、不与 `profection_at` 年等分月混算；
+  错误前缀 `fixed month profection`；不调用星历、不修改 `Chart`、既有
+  小限 API、应用界面、LAP 或截图；桩盘测试覆盖月界前后、逐月 0..12
+  循环、逆行、显式起点、自定义 30 天与错误路径，并核对既有
+  `profection_at` 在 +28 天仍为月序号 0；见
+  [ADR-0278](docs/adr/0278-western-fixed-month-profections.md)；
 - 已实现西洋黄道释放（Zodiacal Releasing）基础领域：新增
   `ZodiacalReleasingOptions`、`ZodiacalReleasingPeriod`、
   `ZodiacalReleasingSet` 与 `zodiacal_releasing`；实现显式起运时间/
@@ -2127,14 +2139,14 @@ ctest --test-dir build-app --output-on-failure
   七等分法从火星起循环；AB 比例法下按九位参与者 75 年加权），以及
   `max_level = 3` 的第三层细分（Equal 七等分 / AB 九位比例）；尚未接入
   应用盘面或 LAP，仍无第四层细分；
-- 西洋小限已有独立领域 API（ADR-0162、ADR-0168、ADR-0205、ADR-0209）：
-  年度/月度/每月份十二或十三等分日度、可选起点、顺/逆方向，以及
-  独立的太阳返照年/太阳 30° 月；尚未接入应用盘面或 LAP，时度、一日
-  一宫等其他历史日度法、固定 28 天月与其他年/月制未实现；中世纪连续
-  度数小限另见 ADR-0198，精确推进相位搜索由 ADR-0238 提供，整盘旋转点
-  列表由 ADR-0239 提供，上升/中天精确相位搜索由 ADR-0240 提供，福点/
-  精神点精确相位搜索由 ADR-0243 提供，七赫尔墨斯点精确相位搜索由
-  ADR-0244 提供；其他起点体系未实现；
+- 西洋小限已有独立领域 API（ADR-0162、ADR-0168、ADR-0205、ADR-0209、
+  ADR-0278）：年度/月度/每月份十二或十三等分日度、可选起点、顺/逆
+  方向，以及独立的太阳返照年/太阳 30° 月与固定月长（28 天）连续月
+  入口；尚未接入应用盘面或 LAP，时度、一日一宫等其他历史日度法与
+  其他年/月制未实现；中世纪连续度数小限另见 ADR-0198，精确推进相位
+  搜索由 ADR-0238 提供，整盘旋转点列表由 ADR-0239 提供，上升/中天
+  精确相位搜索由 ADR-0240 提供，福点/精神点精确相位搜索由 ADR-0243
+  提供，七赫尔墨斯点精确相位搜索由 ADR-0244 提供；其他起点体系未实现；
 - 西洋中世纪小限精确相位搜索已有独立领域 API（ADR-0238）：按连续度数
   小限的 30°/年推进解析求与本命七古典行星五主相位的精确相位年龄与
   TDB 时刻；`max_age_years` 默认 100、`year_days` 默认 365.2422；
@@ -2409,6 +2421,18 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋固定月长（28 天）小限（2026-12-27，已实现）**：
+  缺口清单 #12 小限仍缺固定 28 天月。既有 `profection_at` 年等分月、
+  `solar_profection_at` 太阳 30° 月、`medieval_profection_at` 连续度数
+  小限都未覆盖固定月长，故新增独立入口 `fixed_month_profection_at`：
+  自本命起每 28 天一月、月主整宫推进、月主取传统守护星；连续月长且
+  不使用年界。边界：默认 28 天可覆写；月序号 0..11 与宫序 1..12；
+  目标早于本命/选项非法/缺上升/过大月数错误；不调用星历、不修改
+  `Chart` 与既有小限默认行为。验证：桩盘月界前后与逐月 0..12 循环、
+  逆行、显式起点 345°、自定义 30 天、旧 `profection_at` 在 +28 天仍月
+  序号 0；错误路径；三套构建零告警、CTest 18/18、19/19、19/19、LAP
+  通过、文档链接无缺失。见
+  [ADR-0278](docs/adr/0278-western-fixed-month-profections.md)。
 - **本地时区与夏令时规则（2026-12-27，已实现）**：
   缺口清单 P0“输入基础”的本地时区/夏令时仍缺；不引入 IANA 数据，
   先做显式规则的内层换算。边界：偏移分钟 [-720,840]、夏令时偏移须

@@ -1616,6 +1616,49 @@ struct ProfectionResult {
 profection_at(const Chart& chart, double target_jd_tdb,
               const ProfectionOptions& options = {});
 
+/// 固定月长小限选项；与 `profection_at` 的年等分月相互独立。
+struct FixedMonthProfectionOptions {
+    /// 每月天数，须为正有限值；默认为 28。
+    double days_per_month = 28.0;
+    /// 可选起点黄经；空值取本命上升点。起点只取所在星座，按整宫计数。
+    std::optional<double> origin_longitude_deg;
+    /// 从起点向前或向后计数。
+    ProfectionDirection direction = ProfectionDirection::Direct;
+};
+
+/// 固定月长小限结果；`month` 是自本命起连续推进的固定月。
+struct FixedMonthProfectionResult {
+    double natal_jd_tdb = 0.0;
+    double target_jd_tdb = 0.0;
+    double days_per_month = 28.0;
+    double origin_longitude_deg = 0.0;
+    ZodiacPosition origin_zodiac{};
+    ProfectionDirection direction = ProfectionDirection::Direct;
+    /// 自本命起完成的完整固定月数。
+    std::uint64_t completed_months = 0;
+    /// 月序号 `completed_months % 12`，0..11。
+    std::uint8_t month_index = 0;
+    /// 目标所在固定月的小限月主与区间。
+    ProfectionPeriod month{};
+};
+
+/// 求目标 TDB 时刻所在的固定月长小限。
+///
+/// 自本命时刻起每 `days_per_month`（默认 28）天为一个固定月，月序号
+/// `completed_months` 每过一个整月加一，`month_index = completed_months % 12`；
+/// 月主星座从起点星座（默认本命上升，起点只取所在星座）出发，按
+/// `direction` 每过一月沿整宫前进一宫（逆行时后退一宫），月主为该星座
+/// 的传统守护星，`month.house = month_index + 1`，区间为
+/// `[natal + n*days_per_month, natal + (n+1)*days_per_month)`。
+/// 本函数不使用年度小限年界，也不等同于 `profection_at` 的年等分月或
+/// 太阳返照月；只读取本命 TDB 与起点黄经（默认本命上升点），不调用
+/// 星历、不修改 `Chart`。选项非法、时间非有限、目标早于本命、起点非法、
+/// 缺少有限上升点或月数过大时返回错误。不包含时度小限、一日一宫、
+/// 固定 28 天以外的其他月制、页面或 LAP。
+[[nodiscard]] std::expected<FixedMonthProfectionResult, std::string>
+fixed_month_profection_at(const Chart& chart, double target_jd_tdb,
+                          const FixedMonthProfectionOptions& options = {});
+
 /// 太阳返照年与太阳 30° 月的小限选项。
 struct SolarProfectionOptions {
     /// 可选起点黄经；空值取本命上升点。起点只取所在星座，按整宫计数。

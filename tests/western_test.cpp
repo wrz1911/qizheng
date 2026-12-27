@@ -5398,6 +5398,241 @@ int main() {
             "profection excessively large age",
             qizheng::western::profection_at(
                 profection_chart, natal + 1e300));
+
+        {
+            using FixedMonthProfectionOptions =
+                qizheng::western::
+                    FixedMonthProfectionOptions;
+            constexpr double kFixedMonthDays = 28.0;
+            const auto fixed_birth =
+                qizheng::western::
+                    fixed_month_profection_at(
+                        profection_chart, natal);
+            const auto fixed_month_one =
+                qizheng::western::
+                    fixed_month_profection_at(
+                        profection_chart,
+                        natal + kFixedMonthDays);
+            const auto fixed_just_before =
+                qizheng::western::
+                    fixed_month_profection_at(
+                        profection_chart,
+                        natal + kFixedMonthDays - 1e-9);
+            if (!fixed_birth || !fixed_month_one ||
+                !fixed_just_before ||
+                fixed_birth->completed_months != 0 ||
+                fixed_birth->month_index != 0 ||
+                fixed_birth->month.sign != kMonthSigns[0] ||
+                fixed_birth->month.ruler != kMonthRulers[0] ||
+                fixed_birth->month.house != 1 ||
+                !near_abs(fixed_birth->month.start_jd_tdb,
+                          natal, 1e-9) ||
+                !near_abs(fixed_birth->month.end_jd_tdb,
+                          natal + kFixedMonthDays, 1e-9) ||
+                !near_abs(fixed_birth->days_per_month,
+                          28.0, 1e-12) ||
+                fixed_just_before->completed_months != 0 ||
+                fixed_just_before->month_index != 0 ||
+                fixed_month_one->completed_months != 1 ||
+                fixed_month_one->month_index != 1 ||
+                fixed_month_one->month.sign !=
+                    kMonthSigns[1] ||
+                fixed_month_one->month.ruler !=
+                    kMonthRulers[1] ||
+                fixed_month_one->month.house != 2 ||
+                !near_abs(
+                    fixed_month_one->month.start_jd_tdb,
+                    natal + kFixedMonthDays, 1e-9) ||
+                !near_abs(
+                    fixed_month_one->month.end_jd_tdb,
+                    natal + 2.0 * kFixedMonthDays,
+                    1e-9)) {
+                std::puts(
+                    "fixed month profection basic "
+                    "mismatch");
+                ++failures;
+            }
+            for (std::size_t month = 0; month < 13;
+                 ++month) {
+                const double target =
+                    natal +
+                    static_cast<double>(month) *
+                        kFixedMonthDays;
+                const auto result =
+                    qizheng::western::
+                        fixed_month_profection_at(
+                            profection_chart, target);
+                const std::size_t sign_index = month % 12;
+                if (!result ||
+                    result->completed_months != month ||
+                    result->month_index !=
+                        static_cast<std::uint8_t>(
+                            sign_index) ||
+                    result->month.sign !=
+                        kMonthSigns[sign_index] ||
+                    result->month.ruler !=
+                        kMonthRulers[sign_index] ||
+                    result->month.house !=
+                        static_cast<std::uint8_t>(
+                            sign_index + 1) ||
+                    !near_abs(
+                        result->month.start_jd_tdb,
+                        target, 1e-9) ||
+                    !near_abs(
+                        result->month.end_jd_tdb,
+                        target + kFixedMonthDays,
+                        1e-9)) {
+                    std::fprintf(
+                        stderr,
+                        "fixed month profection "
+                        "month %zu mismatch\n",
+                        month);
+                    ++failures;
+                }
+            }
+            FixedMonthProfectionOptions converse;
+            converse.direction =
+                ProfectionDirection::Converse;
+            const auto fixed_converse =
+                qizheng::western::
+                    fixed_month_profection_at(
+                        profection_chart,
+                        natal + kFixedMonthDays, converse);
+            if (!fixed_converse ||
+                fixed_converse->month.sign !=
+                    qizheng::western::ZodiacSign::
+                        Gemini ||
+                fixed_converse->month.ruler !=
+                    qizheng::western::
+                        ProfectionRuler::Mercury ||
+                fixed_converse->month.house != 2) {
+                std::puts(
+                    "fixed month profection converse "
+                    "mismatch");
+                ++failures;
+            }
+            FixedMonthProfectionOptions explicit_origin;
+            explicit_origin.origin_longitude_deg = 345.0;
+            const auto fixed_explicit =
+                qizheng::western::
+                    fixed_month_profection_at(
+                        profection_chart,
+                        natal + 2.0 * kFixedMonthDays,
+                        explicit_origin);
+            if (!fixed_explicit ||
+                fixed_explicit->month.sign !=
+                    qizheng::western::ZodiacSign::
+                        Taurus ||
+                fixed_explicit->month.ruler !=
+                    qizheng::western::
+                        ProfectionRuler::Venus ||
+                fixed_explicit->month.house != 3 ||
+                !near_abs(
+                    fixed_explicit->origin_longitude_deg,
+                    345.0, 1e-9)) {
+                std::puts(
+                    "fixed month profection explicit "
+                    "origin mismatch");
+                ++failures;
+            }
+            FixedMonthProfectionOptions custom_days;
+            custom_days.days_per_month = 30.0;
+            const auto fixed_30_before =
+                qizheng::western::
+                    fixed_month_profection_at(
+                        profection_chart, natal + 29.0,
+                        custom_days);
+            const auto fixed_30_next =
+                qizheng::western::
+                    fixed_month_profection_at(
+                        profection_chart, natal + 30.0,
+                        custom_days);
+            if (!fixed_30_before ||
+                fixed_30_before->completed_months != 0 ||
+                !fixed_30_next ||
+                fixed_30_next->completed_months != 1 ||
+                fixed_30_next->month.sign !=
+                    kMonthSigns[1]) {
+                std::puts(
+                    "fixed month profection custom "
+                    "days mismatch");
+                ++failures;
+            }
+            const auto equal_month_still =
+                qizheng::western::profection_at(
+                    profection_chart,
+                    natal + kFixedMonthDays);
+            if (!equal_month_still ||
+                equal_month_still->month_index != 0) {
+                std::puts(
+                    "fixed month profection changed "
+                    "equal month behavior");
+                ++failures;
+            }
+            FixedMonthProfectionOptions bad_days;
+            bad_days.days_per_month = 0.0;
+            failures += expect_error(
+                "fixed month profection zero days",
+                qizheng::western::
+                    fixed_month_profection_at(
+                        profection_chart, natal,
+                        bad_days));
+            bad_days.days_per_month = std::nan("");
+            failures += expect_error(
+                "fixed month profection non-finite "
+                "days",
+                qizheng::western::
+                    fixed_month_profection_at(
+                        profection_chart, natal,
+                        bad_days));
+            FixedMonthProfectionOptions bad_direction;
+            bad_direction.direction =
+                static_cast<ProfectionDirection>(99);
+            failures += expect_error(
+                "fixed month profection invalid "
+                "direction",
+                qizheng::western::
+                    fixed_month_profection_at(
+                        profection_chart, natal,
+                        bad_direction));
+            FixedMonthProfectionOptions bad_origin;
+            bad_origin.origin_longitude_deg = std::nan("");
+            failures += expect_error(
+                "fixed month profection non-finite "
+                "origin",
+                qizheng::western::
+                    fixed_month_profection_at(
+                        profection_chart, natal,
+                        bad_origin));
+            auto missing_fixed_asc =
+                profection_chart;
+            missing_fixed_asc.angles
+                .ascendant_deg = std::nan("");
+            failures += expect_error(
+                "fixed month profection missing "
+                "ascendant",
+                qizheng::western::
+                    fixed_month_profection_at(
+                        missing_fixed_asc, natal));
+            failures += expect_error(
+                "fixed month profection before birth",
+                qizheng::western::
+                    fixed_month_profection_at(
+                        profection_chart, natal - 1.0));
+            failures += expect_error(
+                "fixed month profection non-finite "
+                "target",
+                qizheng::western::
+                    fixed_month_profection_at(
+                        profection_chart, std::nan("")));
+            failures += expect_error(
+                "fixed month profection excessively "
+                "large age",
+                qizheng::western::
+                    fixed_month_profection_at(
+                        profection_chart,
+                        natal + 1e300));
+        }
     }
 
     {

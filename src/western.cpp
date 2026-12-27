@@ -4507,6 +4507,146 @@ std::expected<ProfectionResult, std::string> profection_at(
     return result;
 }
 
+std::expected<FixedMonthProfectionResult, std::string>
+fixed_month_profection_at(
+    const Chart& chart, double target_jd_tdb,
+    const FixedMonthProfectionOptions& options) {
+    constexpr std::string_view kFeature =
+        "fixed month profection";
+    if (!std::isfinite(options.days_per_month) ||
+        options.days_per_month <= 0.0) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " days_per_month must be positive and finite");
+    }
+    if (options.direction !=
+            ProfectionDirection::Direct &&
+        options.direction !=
+            ProfectionDirection::Converse) {
+        return std::unexpected(
+            std::string(kFeature) + " direction is invalid");
+    }
+    if (!std::isfinite(chart.request.jd_tdb)) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " natal jd_tdb must be finite");
+    }
+    if (!std::isfinite(target_jd_tdb)) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " target jd_tdb must be finite");
+    }
+    const double natal = chart.request.jd_tdb;
+    if (target_jd_tdb < natal) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " target must not be before birth");
+    }
+    double origin_longitude = 0.0;
+    if (options.origin_longitude_deg) {
+        if (!std::isfinite(
+                *options.origin_longitude_deg)) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " origin longitude must be finite");
+        }
+        origin_longitude =
+            *options.origin_longitude_deg;
+    } else {
+        if (!std::isfinite(
+                chart.angles.ascendant_deg)) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " requires a finite ascendant or "
+                "explicit origin");
+        }
+        origin_longitude =
+            chart.angles.ascendant_deg;
+    }
+    const double normalized_origin =
+        normalize_degrees(origin_longitude);
+    const auto origin_zodiac =
+        zodiac_position(normalized_origin);
+    if (!origin_zodiac) {
+        return std::unexpected(
+            std::string(kFeature) + " origin zodiac: " +
+            origin_zodiac.error());
+    }
+    const double age =
+        (target_jd_tdb - natal) /
+        options.days_per_month;
+    if (!std::isfinite(age)) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " age is not finite");
+    }
+    constexpr double kMaxExactAgeYears =
+        9007199254740992.0;  // 2^53
+    if (age >= kMaxExactAgeYears) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " age is too large");
+    }
+    const double floored = std::floor(age);
+    std::uint64_t completed_months =
+        floored <= 0.0
+            ? 0
+            : static_cast<std::uint64_t>(floored);
+    while (completed_months > 0 &&
+           target_jd_tdb <
+               natal +
+                   static_cast<double>(completed_months) *
+                       options.days_per_month) {
+        --completed_months;
+    }
+    while (target_jd_tdb >=
+           natal +
+               static_cast<double>(completed_months + 1) *
+                   options.days_per_month) {
+        ++completed_months;
+    }
+    const double month_start =
+        natal +
+        static_cast<double>(completed_months) *
+            options.days_per_month;
+    const double month_end =
+        natal +
+        static_cast<double>(completed_months + 1) *
+            options.days_per_month;
+    const std::size_t steps =
+        static_cast<std::size_t>(completed_months % 12);
+    const std::size_t origin_index =
+        static_cast<std::size_t>(origin_zodiac->sign);
+    const std::size_t effective =
+        options.direction ==
+                ProfectionDirection::Direct
+            ? steps
+            : (12 - steps) % 12;
+    const ZodiacSign sign = static_cast<ZodiacSign>(
+        (origin_index + effective) % 12);
+    const ProfectionRuler ruler =
+        kProfectionSignRulers[
+            static_cast<std::size_t>(sign)];
+    FixedMonthProfectionResult result;
+    result.natal_jd_tdb = natal;
+    result.target_jd_tdb = target_jd_tdb;
+    result.days_per_month = options.days_per_month;
+    result.origin_longitude_deg = normalized_origin;
+    result.origin_zodiac = *origin_zodiac;
+    result.direction = options.direction;
+    result.completed_months = completed_months;
+    result.month_index =
+        static_cast<std::uint8_t>(steps);
+    result.month = ProfectionPeriod{
+        sign,
+        ruler,
+        static_cast<std::uint8_t>(steps + 1),
+        month_start,
+        month_end,
+    };
+    return result;
+}
+
 std::expected<SolarProfectionResult, std::string>
 solar_profection_at(
     const EphemerisProvider& provider, const Chart& chart,

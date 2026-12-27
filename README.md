@@ -110,7 +110,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 法达主/子周期（含显式 AB 比例子周期）领域 API（未接入盘面）、
 > 法达节点主周期细分（经典七等分与 AB 比例法）领域 API（未接入盘面）、
 > 法达第三层细分（L1..L3，Equal 七等分 / AB 九位比例）领域 API（未接入盘面）、
-> 小限年度/月度/日度（十二/十三等分）、太阳返照年/30°月与中世纪连续度数小限领域 API（未接入盘面）、
+> 小限年度/月度/日度（十二/十三等分）、太阳返照年/30°月、固定月长（28 天）小限与中世纪连续度数小限领域 API（未接入盘面）、
 > 中世纪小限精确相位搜索领域 API（未接入盘面）、
 > 中世纪小限整盘旋转点列表领域 API（未接入盘面）、
 > 中世纪小限上升/中天精确相位搜索领域 API（未接入盘面）、
@@ -236,6 +236,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋法达第三层细分：新增 `FirdariaOptions::max_level`（默认 2，接受 1..3）、`FirdariaSet::max_level`、`FirdariaSubperiod::children` 与 `FirdariaMoment::subsubperiod`；`max_level=1` 只返回主周期、`2` 为既有 L1/L2、`3` 为每个 L2 再生成第三层：`Equal` 从 L2 主星起沿迦勒底顺序七等分，`AbProportional` 从 L2 主星起沿九位主序列按 75 年权重比例九等分；`firdaria_at` 返回命中的 `subsubperiod`；默认结果不变；不改 `Chart`、星历、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0260](docs/adr/0260-western-firdaria-third-level.md)；
 - [x] 西洋小限（Profections）领域：新增 `ProfectionRuler`、`ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、`ProfectionResult`、`profection_at` 与 `profection_ruler_name`；实现年龄 0 起的年度整宫小限、十二等分月度小限、每月份十二等分日度小限、可选起点与顺/逆计数方向；年长默认 365.2422 天且可覆写；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0162](docs/adr/0162-western-profections.md) 与 [ADR-0168](docs/adr/0168-western-profections-daily.md)；
 - [x] 西洋小限十三等分月/日：新增 `ProfectionDivision`（`TwelveEqual`/`ThirteenEqual`），`ProfectionOptions::division` 默认十二等分、`ProfectionResult::division` 记录口径；十三等分下一年十三等分月、每月十三等分日，第十三月/日重复年/月主星座，固定回归年与整宫计数不变；不改既有十二等分、`Chart`、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0205](docs/adr/0205-western-profections-thirteen-divisions.md)；
+- [x] 西洋固定月长（28 天）小限：新增 `FixedMonthProfectionOptions`、`FixedMonthProfectionResult` 与 `fixed_month_profection_at(chart, target_jd_tdb, options)`；自本命起每 `days_per_month`（默认 28）天一月，月主星座从起点星座（默认本命上升）按顺/逆整宫每过一月推进一宫，月主取传统守护星；`completed_months`/`month_index`/`house` 与起止 TDB 明确；不使用年度小限年界，不改既有 `profection_at`；不调用星历、不修改 `Chart`、既有小限 API、应用界面、LAP 或截图；桩盘测试；见 [ADR-0278](docs/adr/0278-western-fixed-month-profections.md)；
 - [x] 西洋太阳返照年/月小限：新增 `SolarProfectionOptions`、`SolarProfectionResult` 与 `solar_profection_at`；以 provider 太阳视黄经和 `find_return` 求太阳返照年界，以太阳相对本命推进 30° 求月界；支持可选起点与顺/逆方向；不修改 `Chart`、既有固定回归年小限、应用界面、LAP 或截图；真实 DE440s 测试；见 [ADR-0209](docs/adr/0209-western-solar-profections.md)；
 - [x] 西洋中世纪小限（连续度数小限）领域：新增 `MedievalProfectionOptions`、`MedievalProfectionResult` 与 `medieval_profection_at`；默认以本命上升为完整度数起点、每年连续推进 30°，`shift_deg` 为累计位移、`progressed_longitude_deg` 为推进黄经；年主仍按完成整年处的整宫星座与守护星给出，不随年内进入下一星座而改变；支持自定义起点/年长、显式顺/逆与缺上升但显式起点；不改 `Chart`、既有整宫小限、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0198](docs/adr/0198-western-medieval-profections.md)；
 - [x] 中世纪小限精确相位搜索：新增 `MedievalProfectionAspectOptions`、`MedievalProfectionAspect` 与 `medieval_profection_aspects`；沿用中世纪连续度数小限的 30°/年推进（默认本命上升或显式起点，`Converse` 逆行），对七古典行星与合/六合/刑/拱/冲五主相位解析求 `origin ± 30 × age ≡ planet ± exact (mod 360)`；返回 `[0, max_age_years]` 内全部事件（`max_age_years` 默认 100，`year_days` 默认 365.2422），按年龄/body/aspect 排序；事件含 `age_years`/`jd_tdb`/`progressed_longitude_deg`；只读取本命时刻、七古典黄经与（默认）上升点；不修改既有 API/`Chart`；桩与真实 DE440s 测试；见 [ADR-0238](docs/adr/0238-western-medieval-profection-aspects.md)；
@@ -624,6 +625,9 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   求目标时刻的年度、月度与日度小限，返回星座、守护星、宫序与起止 TDB；
   `ProfectionOptions::division` 可选默认十二等分或十三等分月/日；
   不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::fixed_month_profection_at(chart, target_jd_tdb, options)`：
+  求固定月长（默认 28 天）连续小限的月主星座、守护星、宫序与起止
+  TDB；不使用年界；不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::solar_profection_at(provider, chart, target_jd_tdb,
   options)`：太阳返照年与太阳 30° 月小限；年界/月界随真实太阳，需要
   provider；不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
@@ -1220,6 +1224,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0275](docs/adr/0275-western-house-cusp-antiscion-aspects.md)：西洋宫头映点/对映点相位
 - [ADR-0276](docs/adr/0276-western-house-cusp-declination.md)：西洋宫头赤纬与宫头赤纬相位
 - [ADR-0277](docs/adr/0277-local-time-rule-conversion.md)：本地时区与夏令时规则的民用时换算
+- [ADR-0278](docs/adr/0278-western-fixed-month-profections.md)：西洋固定月长（28 天）小限
 - [ADR-0252](docs/adr/0252-western-extended-midpoint-to-midpoint-aspects.md)：西洋扩展中点与中点相位
 - [ADR-0253](docs/adr/0253-western-astrocartography-place-proximities.md)：西洋占星地理线地点最近距离
 - [ADR-0257](docs/adr/0257-map-projection.md)：地图投影（等距圆柱/墨卡托）供 ACG 线使用
