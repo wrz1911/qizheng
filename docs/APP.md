@@ -1683,6 +1683,18 @@ app/src/main.cpp              参数、libliui 窗口、事件循环、快照、
 只读 LAP 语义状态与测试使用；目标早于本命、选项非法或计算失败时视图
 为空，不改变页面、盘种或布局；本视图是西洋整宫小限，与七政小限不同
 体系；
+`make_western_medieval_profection_view_model` 以默认
+`MedievalProfectionOptions`（365.2422 天/年、从本命上升完整度数起、
+顺行）调用 `medieval_profection_at`，返回目标年龄、累计位移、连续推进
+黄经/星座与完成整年处的年主；`summary` 如
+`目标 0.000 岁 · 推进 狮子 28°04′（0.000°） · 年主 狮子 太阳`
+（推进星座度数取自 `sign_degree_text`，括号内为 `30 × 年龄` 的累计
+位移，逆行时带负号；年主为完成整年处整宫星座及其传统守护星）；主程序
+在初始视图（星盘时刻，目标年龄 0）与每次输入重建（共享目标时刻，留空
+取星盘时刻）时构建，`ShellViews::medieval_profection` 保存当前指针，
+只供只读 LAP 语义状态与测试使用；目标早于本命、选项非法或缺少有限
+上升且无显式起点时视图为空，不改变页面、盘种或布局；本视图与整宫小限
+（`make_western_profection_view_model`）及七政小限均为不同体系；
 `make_western_zodiacal_releasing_view_model` 以固定 211 年（一完整 L1
 循环）调用 `zodiacal_releasing_from_chart`，默认从福点起运（可显式传
 精神点），求目标时刻命中的 L1..L4 链与前 12 个 L1 周期；`summary` 如
@@ -1914,6 +1926,11 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   宫、12/13 年周期、`ThirteenEqual`+`Converse` 与领域字段一致；目标
   早于本命、`year_days=0`、非有限上升返回错误；真实 LAP 读取初始与
   目标注入后的 `state.profection`/`state.profection_years`；
+- 同一测试核对中世纪小限应用视图：出生、1 年（位移 30°）、2.5 年
+  （75°）、30 年（900°）的字段、年主与摘要与 `medieval_profection_at`
+  独立拼装一致；`Converse`（−30°）、显式起点、目标早于本命、非有限
+  目标、`year_days=0` 与缺有限上升错误；真实 LAP 读取初始与目标注入
+  后的 `state.medieval_profection`；
 - 同一测试核对黄道释放应用视图：出生目标的 `current` 与
   `zodiacal_releasing_from_chart` 周期树独立遍历结果逐层一致（含 LB/
   角宫/峰值字段）、`summary` 与 12 个 L1 表独立拼装一致；1 年目标

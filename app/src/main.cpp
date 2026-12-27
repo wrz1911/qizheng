@@ -2017,6 +2017,11 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.profection != nullptr
                         ? views.profection->years
                         : std::string{}));
+    add_state("state.medieval_profection",
+              "中世纪连续度数小限",
+              store(views.medieval_profection != nullptr
+                        ? views.medieval_profection->summary
+                        : std::string{}));
     add_state("state.zodiacal_releasing",
               "黄道释放当前周期",
               store(views.zodiacal_releasing != nullptr
@@ -3159,6 +3164,24 @@ int main(int argc, char** argv) {
         }
     }
     std::optional<
+        qizheng::app::WesternMedievalProfectionViewModel>
+        western_medieval_profection_view;
+    if (western_view) {
+        const auto medieval =
+            qizheng::app::
+                make_western_medieval_profection_view_model(
+                    western_view->chart,
+                    western_view->chart.request.jd_tdb);
+        if (!medieval) {
+            std::fprintf(stderr,
+                         "中世纪小限视图失败: %s\n",
+                         medieval.error().c_str());
+        } else {
+            western_medieval_profection_view =
+                std::move(*medieval);
+        }
+    }
+    std::optional<
         qizheng::app::WesternZodiacalReleasingViewModel>
         western_zodiacal_releasing_view;
     if (western_view) {
@@ -3399,6 +3422,9 @@ int main(int argc, char** argv) {
             : nullptr,
         western_decennials_view
             ? &*western_decennials_view
+            : nullptr,
+        western_medieval_profection_view
+            ? &*western_medieval_profection_view
             : nullptr};
     if (!qizheng::app::register_shell_leaf(resources, shell_views,
                                            shell_state, *theme)) {
@@ -3599,6 +3625,29 @@ int main(int argc, char** argv) {
                     std::move(*profection);
             }
         }
+        std::optional<qizheng::app::
+                          WesternMedievalProfectionViewModel>
+            next_medieval_profection_view;
+        if (next_western_view) {
+            const double medieval_target_jd =
+                next_target_moment
+                    ? next_target_moment->jd_tdb
+                    : next_western_view->chart.request
+                          .jd_tdb;
+            const auto medieval =
+                qizheng::app::
+                    make_western_medieval_profection_view_model(
+                        next_western_view->chart,
+                        medieval_target_jd);
+            if (!medieval) {
+                std::fprintf(
+                    stderr, "中世纪小限视图失败: %s\n",
+                    medieval.error().c_str());
+            } else {
+                next_medieval_profection_view =
+                    std::move(*medieval);
+            }
+        }
         std::optional<
             qizheng::app::WesternZodiacalReleasingViewModel>
             next_zodiacal_releasing_view;
@@ -3710,6 +3759,8 @@ int main(int argc, char** argv) {
         western_firdaria_view = std::move(next_firdaria_view);
         western_profection_view =
             std::move(next_profection_view);
+        western_medieval_profection_view =
+            std::move(next_medieval_profection_view);
         western_zodiacal_releasing_view =
             std::move(next_zodiacal_releasing_view);
         western_decennials_view =
@@ -3792,6 +3843,10 @@ int main(int argc, char** argv) {
         shell_views.profection =
             western_profection_view
                 ? &*western_profection_view
+                : nullptr;
+        shell_views.medieval_profection =
+            western_medieval_profection_view
+                ? &*western_medieval_profection_view
                 : nullptr;
         shell_views.zodiacal_releasing =
             western_zodiacal_releasing_view

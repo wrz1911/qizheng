@@ -246,6 +246,7 @@ host 的 grant 提供：
 | `state.firdaria_periods` | 法达主周期表（9 个主周期“统治者 起–止 岁”，以 ` · ` 连接）；视图不可用时为空 |
 | `state.profection` | 小限当前年度/月度/日度/时度摘要（目标年龄与四层“第N宫 星座 守护星”）；视图不可用时为空 |
 | `state.profection_years` | 小限 12 年表（每年“第N年 第N宫 星座 守护星 起–止 岁”，以 ` · ` 连接）；视图不可用时为空 |
+| `state.medieval_profection` | 中世纪连续度数小限（目标年龄、推进星座度数、累计位移与完成整年处的年主）；视图不可用时为空 |
 | `state.zodiacal_releasing` | 黄道释放当前 L1..L4 周期（目标年龄、起运 lot 与起运星座、各层星座/年主/起止年/峰值与 LB 标记）；视图不可用时为空 |
 | `state.zodiacal_releasing_periods` | 黄道释放 12 个 L1 主周期表（“星座 年主 起–止 年”，以 ` · ` 连接）；视图不可用时为空 |
 | `state.decennials` | 希腊十年当前 L1..L4 周期（目标年龄、昼夜、起运主宰与规则、各层主宰/起止年）；视图不可用时为空 |
@@ -376,6 +377,17 @@ UT1 … · 推运 UT1 … · 年龄 … 年`；目标留空时末尾还有 `说�
 视图使用星盘时刻。目标早于本命、选项非法或计算失败时两份状态为空；
 两份状态只读，与七政小限（`state.flow_small_limit` 等）不同体系，
 不改变页面、盘种或视觉。
+
+`state.medieval_profection` 对应应用中世纪连续度数小限语义视图，由默认
+`MedievalProfectionOptions`（365.2422 天/年、从本命上升完整度数起、
+顺行）调用 `medieval_profection_at` 得到；格式为
+`目标 0.000 岁 · 推进 狮子 28°04′（0.000°） · 年主 狮子 太阳`
+（推进星座度数取自 `sign_degree_text`，括号内为 `30 × 年龄` 的累计
+位移，逆行带负号；年主为完成整年处整宫星座及其传统守护星）。目标时刻
+复用共享 `input.target_time`，留空取星盘时刻（目标年龄 0）；初始视图
+使用星盘时刻。目标早于本命、选项非法或缺少有限上升且无显式起点时该
+状态为空；该状态只读，与整宫小限（`state.profection` 等）及七政小限
+（`state.flow_small_limit` 等）不同体系，不改变页面、盘种或视觉。
 
 `state.zodiacal_releasing` 对应应用黄道释放语义视图，由固定 211 年
 （一完整 L1 循环、默认 `max_level=2`、`year_days=360`、LB 对宫）调用

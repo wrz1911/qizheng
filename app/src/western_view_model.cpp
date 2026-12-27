@@ -1822,4 +1822,49 @@ make_western_decennials_view_model(
     return view;
 }
 
+std::expected<WesternMedievalProfectionViewModel, std::string>
+make_western_medieval_profection_view_model(
+    const western::Chart& chart, double target_jd_tdb,
+    const western::MedievalProfectionOptions& options) {
+    const auto result =
+        western::medieval_profection_at(
+            chart, target_jd_tdb, options);
+    if (!result) {
+        return std::unexpected(
+            "medieval profection view: " +
+            result.error());
+    }
+    WesternMedievalProfectionViewModel view;
+    view.natal_jd_tdb = result->natal_jd_tdb;
+    view.target_jd_tdb = result->target_jd_tdb;
+    view.year_days = result->year_days;
+    view.age_years = result->age_years;
+    view.completed_years = result->completed_years;
+    view.origin_longitude_deg =
+        result->origin_longitude_deg;
+    view.origin_zodiac = result->origin_zodiac;
+    view.converse =
+        result->direction ==
+        western::ProfectionDirection::Converse;
+    view.shift_deg = result->shift_deg;
+    view.progressed_longitude_deg =
+        result->progressed_longitude_deg;
+    view.progressed_zodiac = result->progressed_zodiac;
+    view.year_sign = result->year_sign;
+    view.year_ruler = result->year_ruler;
+    view.summary =
+        "目标 " + fixed(result->age_years, 3) +
+        " 岁 · 推进 " +
+        sign_degree_text(
+            result->progressed_longitude_deg) +
+        "（" + fixed(result->shift_deg, 3) +
+        "°） · 年主 " +
+        std::string{western::zodiac_sign_name(
+            result->year_sign)} +
+        " " +
+        std::string{western::profection_ruler_name(
+            result->year_ruler)};
+    return view;
+}
+
 }  // namespace qizheng::app

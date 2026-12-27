@@ -115,6 +115,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 法达第四层细分（L1..L4，Equal 七等分 / AB 九位比例）领域 API（未接入盘面）、
 > 应用法达视图模型与只读 LAP 语义状态（不改变视觉）、
 > 小限年度/月度/日度/时度（十二/十三等分）、太阳返照年/30°月/等分十二月/十三月、固定月长（28 天）小限、固定日长（一日一宫）小限与中世纪连续度数小限领域 API（未接入盘面）、
+> 应用中世纪小限视图模型与只读 LAP 语义状态（不改变视觉）、
 > 应用小限视图模型与只读 LAP 语义状态（不改变视觉）、
 > 中世纪小限精确相位搜索领域 API（未接入盘面）、
 > 中世纪小限整盘旋转点列表领域 API（未接入盘面）、
@@ -252,6 +253,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋法达第四层细分：`FirdariaOptions::max_level` 接受 1..4（默认仍 2），`FirdariaMoment` 末尾追加 `subsubsubperiod`；`max_level=4` 时每个 L3 再按与其父层相同的规则递归生成第四层 `children`（`Equal` 七等分 / `AbProportional` 按九位参与者 75 年权重），末段对齐父周期终点；`firdaria_at` 在 L4 段返回 `subperiod`/`subsubperiod`/`subsubsubperiod`；1/2/3 的既有结果不变；不改 `Chart`、星历、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0320](docs/adr/0320-western-firdaria-fourth-level.md)；
 - [x] 应用法达视图模型与 LAP 语义状态：新增 `WesternFirdariaViewModel` 与 `make_western_firdaria_view_model(chart, target_jd_tdb, options)`，以默认 `FirdariaOptions` 求目标时刻主/子周期摘要（目标年龄、昼夜、主/子周期区间；开启更高层级时追加第三层/第四层）与 9 个主周期表摘要；`ShellViews` 追加 `firdaria`，主程序在初始视图（星盘时刻，年龄 0）与每次输入重建（共享目标时刻，留空取星盘时刻）时构建，目标越界或失败时视图为空；LAP 新增只读 `state.firdaria` 与 `state.firdaria_periods`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖出生/1 岁/节点主周期/越界/非法层级/`max_level=4`，真实 LAP 验证初始与目标注入后的状态；见 [ADR-0322](docs/adr/0322-app-firdaria-view-lap-state.md)；
 - [x] 应用小限视图模型与 LAP 语义状态：新增 `WesternProfectionViewModel` 与 `make_western_profection_view_model(chart, target_jd_tdb, options)`，以默认 `ProfectionOptions`（十二等分、顺行、365.2422 天/年）求目标时刻年度/月度/日度/时度小限摘要与 12 年表；`ShellViews` 追加 `profection`，主程序在初始视图（星盘时刻，年龄 0）与每次输入重建（共享目标时刻，留空取星盘时刻）时构建，目标早于本命或失败时视图为空；LAP 新增只读 `state.profection` 与 `state.profection_years`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖出生/1 岁/12 年循环/十三等分+逆行/错误路径，真实 LAP 验证初始与目标注入后的状态；见 [ADR-0323](docs/adr/0323-app-profection-view-lap-state.md)；
+- [x] 应用中世纪小限视图模型与 LAP 语义状态：新增 `WesternMedievalProfectionViewModel` 与 `make_western_medieval_profection_view_model(chart, target_jd_tdb, options)`，以默认 `MedievalProfectionOptions`（365.2422 天/年、从本命上升完整度数起、顺行）调用 `medieval_profection_at`，返回目标年龄、累计位移/推进星座度数与完成整年处的年主；`ShellViews` 追加 `medieval_profection`，主程序在初始视图与每次输入重建（共享目标时刻，留空取星盘时刻）时构建，目标早于本命或失败时视图为空；LAP 新增只读 `state.medieval_profection`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖出生/1 年/2.5 年/30 年/Converse/显式起点/错误路径，真实 LAP 验证初始与目标注入后的状态；见 [ADR-0326](docs/adr/0326-app-medieval-profection-view-lap-state.md)；
 - [x] 应用黄道释放视图模型与 LAP 语义状态：新增 `WesternZodiacalReleasingLevel`、`WesternZodiacalReleasingViewModel` 与 `make_western_zodiacal_releasing_view_model(chart, target_jd_tdb, lot, options)`，以固定 211 年调用 `zodiacal_releasing_from_chart`（默认福点起运、精神点可选），求目标时刻命中的 L1..L4 链与前 12 个 L1 周期（含 LB/角宫/峰值标记）；`ShellViews` 追加 `zodiacal_releasing`，主程序在初始视图与每次输入重建（共享目标时刻，留空取星盘时刻）时构建，目标早于本命、达到 211 年跨度末端或失败时视图为空；LAP 新增只读 `state.zodiacal_releasing` 与 `state.zodiacal_releasing_periods`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖出生/1 年/210 年/211 年边界/Spirit/`max_level=3`/错误路径，真实 LAP 验证初始与目标注入后的状态；见 [ADR-0324](docs/adr/0324-app-zodiacal-releasing-view-lap-state.md)；
 - [x] 应用希腊十年视图模型与 LAP 语义状态：新增 `WesternDecennialsLevel`、`WesternDecennialsViewModel` 与 `make_western_decennials_view_model(chart, target_jd_tdb, options)`，以固定 75.25 年调用 `decennials`，求目标时刻命中的 L1..L4 链与 7 个 L1 主周期（含起运统治者/起算规则/昼夜/受克标记/细分方式）；`ShellViews` 追加 `decennials`，主程序在初始视图与每次输入重建（共享目标时刻，留空取星盘时刻）时构建，目标早于本命、达到 75.25 年跨度末端或失败时视图为空；LAP 新增只读 `state.decennials` 与 `state.decennials_periods`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖出生/1 年/75 年/75.25 年边界/`max_level=4`/显式起运主星/129 天周期/错误路径，真实 LAP 验证初始与目标注入后的状态；见 [ADR-0325](docs/adr/0325-app-decennials-view-lap-state.md)；
 - [x] 西洋小限（Profections）领域：新增 `ProfectionRuler`、`ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、`ProfectionResult`、`profection_at` 与 `profection_ruler_name`；实现年龄 0 起的年度整宫小限、十二等分月度小限、每月份十二等分日度小限、可选起点与顺/逆计数方向；年长默认 365.2422 天且可覆写；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0162](docs/adr/0162-western-profections.md) 与 [ADR-0168](docs/adr/0168-western-profections-daily.md)；
@@ -1360,6 +1362,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0323](docs/adr/0323-app-profection-view-lap-state.md)：应用小限视图模型与 LAP 语义状态
 - [ADR-0324](docs/adr/0324-app-zodiacal-releasing-view-lap-state.md)：应用黄道释放视图模型与 LAP 语义状态
 - [ADR-0325](docs/adr/0325-app-decennials-view-lap-state.md)：应用希腊十年视图模型与 LAP 语义状态
+- [ADR-0326](docs/adr/0326-app-medieval-profection-view-lap-state.md)：应用中世纪小限视图模型与 LAP 语义状态
 - [ADR-0311](docs/adr/0311-app-tertiary-progression-view-lap-state.md)：三限推运 T I 接入应用视图模型与 LAP 语义状态
 - [ADR-0297](docs/adr/0297-western-aspect-patterns-with-lunar-points.md)：西洋相位格局的月球虚点参与
 - [ADR-0171](docs/adr/0171-western-aspect-patterns.md)：西洋相位格局基础

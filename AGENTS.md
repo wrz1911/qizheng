@@ -1475,6 +1475,19 @@ ctest --test-dir build-app --output-on-failure
   app 测试覆盖出生/1 年/75 年/75.25 年边界/`max_level=4`/显式起运主星/
   129 天周期/错误路径；真实 LAP 验证；见
   [ADR-0325](docs/adr/0325-app-decennials-view-lap-state.md)；
+- 已实现应用中世纪小限视图模型与 LAP 语义状态：新增
+  `WesternMedievalProfectionViewModel` 与
+  `make_western_medieval_profection_view_model(chart, target_jd_tdb,
+  options)`（`app/src/western_view_model.hpp/.cpp`），以默认
+  `MedievalProfectionOptions`（365.2422 天/年、从本命上升完整度数起、
+  顺行）调用 `medieval_profection_at`，生成目标年龄、累计位移、推进
+  黄经/星座与完成整年处年主摘要；`ShellViews` 追加
+  `medieval_profection`；`main.cpp` 在初始视图与每次输入重建（共享目标
+  时刻，留空取星盘时刻）时构建，目标早于本命或失败时置空；LAP 新增
+  只读 `state.medieval_profection`；不改变页面、盘种、布局、绘制或
+  截图；app 测试覆盖出生/1 年/2.5 年/30 年/Converse/显式起点/错误
+  路径；真实 LAP 验证；见
+  [ADR-0326](docs/adr/0326-app-medieval-profection-view-lap-state.md)；
 - 已实现西洋宫制 Sripati：`HouseSystem` 末尾追加 `Sripati`；
   `house_cusps` 复用内部 Porphyry 宫头辅助，再取相邻 Porphyry 宫头沿
   顺行黄道弧的中点作为 Sripati 宫头
@@ -2813,7 +2826,9 @@ ctest --test-dir build-app --output-on-failure
   月与固定日长（一日一宫）连续日入口；应用小限视图模型与只读 LAP
   语义状态由 ADR-0323 接入（`state.profection`/`state.profection_years`，
   不改变视觉），页面尚未接入，其他
-  历史日度法与其他年/月制未实现；中世纪连续度数小限另见 ADR-0198，
+  历史日度法与其他年/月制未实现；中世纪连续度数小限另见 ADR-0198
+  （应用视图与只读 LAP 语义状态由 ADR-0326 接入，
+  `state.medieval_profection`，不改变视觉；页面未接入），
   精确推进相位搜索由 ADR-0238 提供，整盘旋转点列表由 ADR-0239 提供，
   上升/中天精确相位搜索由 ADR-0240 提供，福点/精神点精确相位搜索由
   ADR-0243 提供，七赫尔墨斯点精确相位搜索由 ADR-0244 提供；其他起点
@@ -3122,6 +3137,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用中世纪小限视图与 LAP 语义状态（2026-12-27，已实现）**：
+  缺口第 16 域记“中世纪小限未接入盘面或 LAP”。本轮沿用 ADR-0322 至
+  ADR-0325 的做法只做语义接入：`app/src/western_view_model.hpp/.cpp`
+  新增 `WesternMedievalProfectionViewModel` 与
+  `make_western_medieval_profection_view_model`，以默认
+  `MedievalProfectionOptions`（365.2422 天/年、从本命上升完整度数起、
+  顺行）调用 `medieval_profection_at`，摘要为“目标 N.NNN 岁 · 推进
+  星座度数（累计位移） · 年主 星座 守护星”；`ShellViews` 追加
+  `medieval_profection`，`main.cpp` 在初始与每次输入重建时构建（目标
+  时刻复用共享 `input.target_time`，留空取星盘时刻），目标早于本命/
+  失败时视图为空；LAP 新增只读 `state.medieval_profection`；不改页面、
+  盘种或布局。验证：app 测试核对出生、1 年（位移 30°）、2.5 年（75°）、
+  30 年（900°）的字段/年主/摘要与领域独立拼装一致，Converse（−30°）
+  与显式起点、目标早于本命/非有限目标/`year_days=0`/缺有限上升错误；
+  真实 LAP 初始读得 `目标 0.000 岁 · 推进 狮子 28°04′（0.000°） · 年主 狮子 太阳`，
+  注入 `2027-06-01T12:00:00` 后为
+  `目标 1.526 岁 · 推进 天秤 13°52′（45.792°） · 年主 处女 水星`；
+  三套构建零告警、CTest 19/19、20/20、20/20、LAP 通过、文档链接无缺失。
+  见 [ADR-0326](docs/adr/0326-app-medieval-profection-view-lap-state.md)。
 - **应用希腊十年视图与 LAP 语义状态（2026-12-27，已实现）**：
   缺口第 15 域记“希腊十年未接入盘面或 LAP”。本轮沿用 ADR-0322 至
   ADR-0324 的做法只做语义接入：`app/src/western_view_model.hpp/.cpp`

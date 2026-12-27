@@ -2421,6 +2421,320 @@ int main() {
         }
     }
     {
+        const auto& chart = western_view->chart;
+        const double natal_jd = chart.request.jd_tdb;
+        const auto birth =
+            qizheng::western::medieval_profection_at(
+                chart, natal_jd);
+        if (!birth) {
+            std::fprintf(
+                stderr,
+                "medieval profection view domain: %s\n",
+                birth.error().c_str());
+            ++failures;
+        } else {
+            const auto sign_name =
+                [](qizheng::western::ZodiacSign sign) {
+                    return std::string{qizheng::western::
+                                           zodiac_sign_name(
+                                               sign)};
+                };
+            const auto ruler_name =
+                [](qizheng::western::ProfectionRuler
+                       ruler) {
+                    return std::string{qizheng::western::
+                                           profection_ruler_name(
+                                               ruler)};
+                };
+            const auto fixed3 =
+                [](double value) {
+                    char buffer[32];
+                    std::snprintf(
+                        buffer, sizeof buffer,
+                        "%.3f", value);
+                    return std::string{buffer};
+                };
+            const auto sign_degree_text =
+                [&](double longitude) {
+                    const auto position =
+                        qizheng::western::
+                            zodiac_position(longitude);
+                    if (!position) {
+                        return std::string{"—"};
+                    }
+                    int total_minutes =
+                        static_cast<int>(std::floor(
+                            position->degree_in_sign *
+                                60.0 +
+                            1e-9));
+                    total_minutes = std::clamp(
+                        total_minutes, 0, 1799);
+                    std::string text =
+                        sign_name(position->sign);
+                    text += ' ';
+                    text += std::to_string(
+                        total_minutes / 60);
+                    text += "°";
+                    if (total_minutes % 60 < 10) {
+                        text += '0';
+                    }
+                    text += std::to_string(
+                        total_minutes % 60);
+                    text += "′";
+                    return text;
+                };
+            const auto expected_summary =
+                [&](const qizheng::western::
+                        MedievalProfectionResult& result) {
+                    return "目标 " +
+                           fixed3(result.age_years) +
+                           " 岁 · 推进 " +
+                           sign_degree_text(
+                               result
+                                   .progressed_longitude_deg) +
+                           "（" +
+                           fixed3(result.shift_deg) +
+                           "°） · 年主 " +
+                           sign_name(result.year_sign) +
+                           " " +
+                           ruler_name(result.year_ruler);
+                };
+            const auto check_view =
+                [&](const char* label,
+                    const qizheng::western::
+                        MedievalProfectionResult& result,
+                    const qizheng::app::
+                        WesternMedievalProfectionViewModel&
+                        view) {
+                    const bool ok =
+                        view.natal_jd_tdb ==
+                            result.natal_jd_tdb &&
+                        view.target_jd_tdb ==
+                            result.target_jd_tdb &&
+                        view.year_days ==
+                            result.year_days &&
+                        view.age_years ==
+                            result.age_years &&
+                        view.completed_years ==
+                            result.completed_years &&
+                        view.origin_longitude_deg ==
+                            result.origin_longitude_deg &&
+                        view.origin_zodiac.sign ==
+                            result.origin_zodiac.sign &&
+                        view.origin_zodiac
+                                .degree_in_sign ==
+                            result.origin_zodiac
+                                .degree_in_sign &&
+                        view.converse ==
+                            (result.direction ==
+                             qizheng::western::
+                                 ProfectionDirection::
+                                     Converse) &&
+                        view.shift_deg ==
+                            result.shift_deg &&
+                        view.progressed_longitude_deg ==
+                            result
+                                .progressed_longitude_deg &&
+                        view.progressed_zodiac.sign ==
+                            result.progressed_zodiac
+                                .sign &&
+                        view.progressed_zodiac
+                                .degree_in_sign ==
+                            result.progressed_zodiac
+                                .degree_in_sign &&
+                        view.year_sign ==
+                            result.year_sign &&
+                        view.year_ruler ==
+                            result.year_ruler &&
+                        view.summary ==
+                            expected_summary(result);
+                    if (!ok) {
+                        std::fprintf(
+                            stderr,
+                            "medieval profection view %s "
+                            "mismatch: %s\n",
+                            label,
+                            view.summary.c_str());
+                        ++failures;
+                    }
+                };
+            const auto birth_view =
+                qizheng::app::
+                    make_western_medieval_profection_view_model(
+                        chart, natal_jd);
+            if (!birth_view) {
+                std::fprintf(
+                    stderr,
+                    "medieval profection view birth: %s\n",
+                    birth_view.error().c_str());
+                ++failures;
+            } else {
+                check_view(
+                    "birth", *birth, *birth_view);
+                if (!contains(birth_view->summary,
+                              "目标 0.000 岁 · 推进 ") ||
+                    !contains(birth_view->summary,
+                              "（0.000°）")) {
+                    std::puts(
+                        "medieval profection view birth "
+                        "summary mismatch");
+                    ++failures;
+                }
+            }
+            const double year_days =
+                birth->year_days;
+            const auto check_target =
+                [&](const char* label, double target,
+                    const qizheng::western::
+                        MedievalProfectionOptions& options) {
+                    const auto result =
+                        qizheng::western::
+                            medieval_profection_at(
+                                chart, target,
+                                options);
+                    const auto view =
+                        qizheng::app::
+                            make_western_medieval_profection_view_model(
+                                chart, target,
+                                options);
+                    if (!result || !view) {
+                        std::fprintf(
+                            stderr,
+                            "medieval profection view %s: "
+                            "%s\n",
+                            label,
+                            view
+                                ? "domain mismatch"
+                                : view.error().c_str());
+                        ++failures;
+                        return;
+                    }
+                    check_view(label, *result, *view);
+                };
+            const qizheng::western::
+                MedievalProfectionOptions default_options;
+            check_target(
+                "one-year",
+                natal_jd + year_days,
+                default_options);
+            const auto one_view =
+                qizheng::app::
+                    make_western_medieval_profection_view_model(
+                        chart,
+                        natal_jd + year_days);
+            if (!one_view ||
+                one_view->completed_years != 1 ||
+                !contains(one_view->summary,
+                          "（30.000°）") ||
+                !contains(one_view->summary,
+                          "年主 ")) {
+                std::fprintf(
+                    stderr,
+                    "medieval profection view one-year "
+                    "shift: %s\n",
+                    one_view
+                        ? "field mismatch"
+                        : one_view.error().c_str());
+                ++failures;
+            }
+            check_target(
+                "two-half-years",
+                natal_jd + 2.5 * year_days,
+                default_options);
+            check_target(
+                "thirty-years",
+                natal_jd + 30.0 * year_days,
+                default_options);
+            const auto thirty_view =
+                qizheng::app::
+                    make_western_medieval_profection_view_model(
+                        chart,
+                        natal_jd + 30.0 * year_days);
+            if (!thirty_view ||
+                thirty_view->completed_years != 30 ||
+                !contains(thirty_view->summary,
+                          "（900.000°）")) {
+                std::fprintf(
+                    stderr,
+                    "medieval profection view thirty: "
+                    "%s\n",
+                    thirty_view
+                        ? "field mismatch"
+                        : thirty_view.error().c_str());
+                ++failures;
+            }
+            qizheng::western::MedievalProfectionOptions
+                converse;
+            converse.direction =
+                qizheng::western::ProfectionDirection::
+                    Converse;
+            check_target(
+                "converse",
+                natal_jd + year_days, converse);
+            const auto converse_view =
+                qizheng::app::
+                    make_western_medieval_profection_view_model(
+                        chart,
+                        natal_jd + year_days,
+                        converse);
+            if (!converse_view ||
+                !converse_view->converse ||
+                !contains(converse_view->summary,
+                          "（-30.000°）")) {
+                std::fprintf(
+                    stderr,
+                    "medieval profection view converse: "
+                    "%s\n",
+                    converse_view
+                        ? "field mismatch"
+                        : converse_view.error().c_str());
+                ++failures;
+            }
+            qizheng::western::MedievalProfectionOptions
+                explicit_origin;
+            explicit_origin.origin_longitude_deg =
+                100.0;
+            check_target(
+                "explicit-origin",
+                natal_jd + 2.5 * year_days,
+                explicit_origin);
+            if (qizheng::app::
+                    make_western_medieval_profection_view_model(
+                        chart,
+                        natal_jd - year_days) ||
+                qizheng::app::
+                    make_western_medieval_profection_view_model(
+                        chart, std::nan(""))) {
+                std::puts(
+                    "medieval profection view accepted "
+                    "out-of-range target");
+                ++failures;
+            }
+            qizheng::western::MedievalProfectionOptions
+                bad_year;
+            bad_year.year_days = 0.0;
+            if (qizheng::app::
+                    make_western_medieval_profection_view_model(
+                        chart, natal_jd, bad_year)) {
+                std::puts(
+                    "medieval profection view accepted "
+                    "zero year_days");
+                ++failures;
+            }
+            auto bad_ascendant = chart;
+            bad_ascendant.angles.ascendant_deg =
+                std::nan("");
+            if (qizheng::app::
+                    make_western_medieval_profection_view_model(
+                        bad_ascendant, natal_jd)) {
+                std::puts(
+                    "medieval profection view accepted "
+                    "non-finite ascendant");
+                ++failures;
+            }
+        }
+    }
+    {
         const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
         const qizheng::app::PageViewport viewport =
             qizheng::app::fit_page_viewport(area.width, area.height);

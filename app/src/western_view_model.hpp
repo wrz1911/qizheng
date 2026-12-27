@@ -153,6 +153,31 @@ struct WesternProfectionViewModel {
     std::string years;
 };
 
+/// 应用中世纪连续度数小限语义视图。
+///
+/// `summary` 形如
+/// `目标 0.000 岁 · 推进 天蝎 28°55′（0.000°） · 年主 天蝎 火星`
+/// （推进为连续推进黄经的星座度数文本，括号内为累计位移 30 × 年龄，
+/// 逆向为负；年主为完成整年处整宫星座及其传统守护星）。
+struct WesternMedievalProfectionViewModel {
+    double natal_jd_tdb = 0.0;
+    double target_jd_tdb = 0.0;
+    double year_days = 365.2422;
+    double age_years = 0.0;
+    std::uint64_t completed_years = 0;
+    double origin_longitude_deg = 0.0;
+    western::ZodiacPosition origin_zodiac{};
+    bool converse = false;
+    double shift_deg = 0.0;
+    double progressed_longitude_deg = 0.0;
+    western::ZodiacPosition progressed_zodiac{};
+    western::ZodiacSign year_sign =
+        western::ZodiacSign::Aries;
+    western::ProfectionRuler year_ruler =
+        western::ProfectionRuler::Sun;
+    std::string summary;
+};
+
 /// 应用黄道释放语义视图中的一级周期（从 L1 到最深命中层）。
 struct WesternZodiacalReleasingLevel {
     std::uint8_t level = 1;
@@ -389,6 +414,19 @@ make_western_firdaria_view_model(
 make_western_profection_view_model(
     const western::Chart& chart, double target_jd_tdb,
     const western::ProfectionOptions& options = {});
+
+/// 由已建本命盘与目标时刻构建中世纪连续度数小限语义视图。
+///
+/// 以默认 `MedievalProfectionOptions`（365.2422 天/年、从本命上升起、
+/// 顺行）调用 `medieval_profection_at`，返回目标年龄、累计位移、推进
+/// 黄经/星座与完成整年处的年主；目标早于本命、选项非法或缺少有限
+/// 上升（且无显式起点）时返回带 `medieval profection view` 上下文的错误。
+/// 不依赖星历 provider、不修改 `Chart`、不改变界面视觉或既有视图字段；
+/// 与整宫小限视图（`WesternProfectionViewModel`）不同体系。
+[[nodiscard]] std::expected<WesternMedievalProfectionViewModel, std::string>
+make_western_medieval_profection_view_model(
+    const western::Chart& chart, double target_jd_tdb,
+    const western::MedievalProfectionOptions& options = {});
 
 /// 由已建本命盘与目标时刻构建黄道释放语义视图。
 ///
