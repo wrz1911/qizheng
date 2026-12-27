@@ -1903,6 +1903,19 @@ ctest --test-dir build-app --output-on-failure
   绘制或截图；app 测试覆盖逐条/摘要文本与负 `orb_deg` 错误；真实 LAP
   读取 24 条；见
   [ADR-0376](docs/adr/0376-app-house-cusp-declination-aspect-view-lap-state.md)；
+- 已实现应用映点/对映点相位视图及 LAP 语义状态：新增
+  `WesternAntiscionAspectViewModel` 与
+  `make_western_antiscion_aspect_view_model(chart, options)`（默认
+  `AntiscionAspectOptions{}`：五项主相位默认容许度），调用
+  `antiscion_aspects(chart, options)`，经 `chart_point_name`、
+  `antiscion_kind_name`、`aspect_name` 生成有序锚点对、`映点`/`对映点`、
+  相位名、反射黄经、精确相位角、实际角距与偏差文本；`WesternViewModel`
+  追加可选 `antiscion_aspects`，主程序在本命视图初始与每次重建后填充；
+  LAP 新增只读 `state.antiscion_aspects` 与
+  `state.antiscion_aspects_list`；不改变页面、盘种、布局、绘制或截图；
+  app 测试覆盖逐条/摘要文本与负 `conjunction_deg` 错误；真实 LAP 读取
+  144 条；见
+  [ADR-0377](docs/adr/0377-app-antiscion-aspect-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -2998,7 +3011,8 @@ ctest --test-dir build-app --output-on-failure
   不修改 `Chart`、既有映点/赤纬 API、盘种、界面或 LAP；桩盘以独立相位
   表重算 12×11 有序对 × 2 类别的默认与自定义（半六合/半刑/补八分相各
   1°）结果，核对默认不启用次相位、启用后保留；错误路径负/非有限容许度
-  与非有限锚点黄经；见
+  与非有限锚点黄经；应用映点/对映点相位视图与只读 LAP 语义状态由
+  ADR-0377 接入（不改变视觉）；见
   [ADR-0272](docs/adr/0272-western-antiscion-aspects.md)；
 - 已实现西洋真太阳时：新增 `ApparentSolarTime` 与
   `apparent_solar_time` 标量/`Chart` 入口；视太阳赤经由
@@ -3731,8 +3745,9 @@ ctest --test-dir build-app --output-on-failure
   （不改变视觉）；应用宫头映点与对映点位置视图与只读 LAP 语义状态已由
   ADR-0374 接入（不改变视觉）；应用宫头赤纬位置视图与只读 LAP 语义
   状态已由 ADR-0375 接入（不改变视觉）；应用宫头赤纬相位视图与只读 LAP
-  语义状态已由 ADR-0376 接入（不改变视觉），尚未接入 `Chart`、相位或
-  盘面；不包含宫头映点彼此相位、宫头之间赤纬关系、特殊度等；
+  语义状态已由 ADR-0376 接入（不改变视觉）；应用映点/对映点相位视图与
+  只读 LAP 语义状态已由 ADR-0377 接入（不改变视觉），尚未接入 `Chart`、
+  相位或盘面；不包含宫头映点彼此相位、宫头之间赤纬关系、特殊度等；
 - 本地时区与夏令时规则已有独立领域 API（ADR-0277，位于
   `qizheng/local_time.hpp`；实现位于 tyme4cpp 1.4.0 的 `tyme::time`）：
   `local_time_to_utc`/`utc_to_local_time` 按显式标准/夏令时偏移与每年
@@ -3847,6 +3862,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用映点/对映点相位视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口记映点/对映点相位（ADR-0272）已有独立领域 API 而未接入应用。
+  本轮沿用既有做法只做语义接入：新增
+  `WesternAntiscionAspectViewModel` 与
+  `make_western_antiscion_aspect_view_model(chart, options)`（默认
+  `AntiscionAspectOptions{}`：五项主相位默认容许度），调用
+  `antiscion_aspects(chart, options)`，经 `chart_point_name`、
+  `antiscion_kind_name`、`aspect_name` 生成有序锚点对、`映点`/`对映点`、
+  相位名、反射黄经、精确相位角、实际角距与偏差文本；`WesternViewModel`
+  追加可选 `antiscion_aspects`，`main.cpp` 在本命视图初始与每次重建后
+  填充；LAP 新增只读 `state.antiscion_aspects` 与
+  `state.antiscion_aspects_list`；不改页面、盘种或布局。验证：app 测试
+  以本命盘独立调用 `antiscion_aspects`，核对摘要、144 条条目与
+  `entries_text`、负 `conjunction_deg` 错误；真实 LAP 读取
+  `state.antiscion_aspects`（`映点相位 144 条`，首条 `太阳 与 月亮 映点
+  六合 反射黄经 301.078° 精确 60.000° 角距 54.377° 容许 5.623°`）与
+  144 条列表，启动到读取约 7.88 秒。见
+  [ADR-0377](docs/adr/0377-app-antiscion-aspect-view-lap-state.md)。
 - **应用宫头赤纬相位视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口记宫头赤纬与宫头赤纬相位（ADR-0276）已有独立领域 API 而未接入
   应用。本轮沿用既有做法只做语义接入：新增

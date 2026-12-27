@@ -335,6 +335,8 @@ host 的 grant 提供：
 | `state.house_cusp_declinations_list` | 宫头赤纬位置条目（`N宫 黄经 N.NNN° 赤纬 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.house_cusp_declination_aspects` | 宫头赤纬相位摘要（`宫头赤纬相位 N 条 · 容许 X.XXX°`）；视图不可用时为空 |
 | `state.house_cusp_declination_aspects_list` | 宫头赤纬相位条目（`N宫 与 锚点 平行/反平行 赤纬 N.NNN°/N.NNN° 容许 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.antiscion_aspects` | 映点相位摘要（`映点相位 N 条`）；视图不可用时为空 |
+| `state.antiscion_aspects_list` | 映点相位条目（`锚点 与 锚点 映点/对映点 相位名 反射黄经 N.NNN° 精确 N.NNN° 角距 N.NNN° 容许 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.planetary_hours` | 太阳出没与行星时摘要（地点、日出/日落/下一次日出/上中天 UT1、星期与日主、当前行星时）；视图不可用时为空 |
 | `state.planetary_hours_list` | 24 行星时（`第01时 昼 木星 …–… UT1`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.lunar_phases` | 月相时刻摘要（`窗口 UT1 起–止 UT1 · N 条月相时刻`）；视图不可用时为空 |
@@ -836,6 +838,16 @@ options)`，生成七古典行星（日、月、水、金、火、木、土）�
 `state.house_cusp_declination_aspects_list` 为 24 条条目（首条 `1宫
 与 上升 平行 赤纬 12.141°/12.141° 容许 0.000°`）。只读；本命视图缺失
 或计算失败时为空；不改变页面、盘种或视觉。
+
+`state.antiscion_aspects` 对应应用映点/对映点相位语义视图：以默认
+`AntiscionAspectOptions{}`（五项主相位默认容许度）调用
+`antiscion_aspects(chart, options)`，经 `chart_point_name`、
+`antiscion_kind_name`、`aspect_name` 生成有序锚点对、`映点`/`对映点`、
+相位名、反射黄经、精确相位角、实际角距与偏差文本。摘要如 `映点相位
+144 条`；`state.antiscion_aspects_list` 为 144 条条目（首条 `太阳 与
+月亮 映点 六合 反射黄经 301.078° 精确 60.000° 角距 54.377° 容许
+5.623°`）。只读；本命视图缺失或计算失败时为空；不改变页面、盘种或
+视觉。
 
 `state.planetary_hours` 对应应用太阳出没与 24 行星时语义视图：以默认
 `SolarTimesOptions`（日出/日落高度 -0.8333°）调用 `solar_day_times`，
