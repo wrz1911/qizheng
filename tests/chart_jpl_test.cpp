@@ -10490,6 +10490,107 @@ int main() {
                                 ++failures;
                             }
                         }
+                        {
+                            qizheng::western::DecennialsOptions
+                                explicit_options;
+                            explicit_options.first_ruler =
+                                qizheng::western::ClassicalRuler::
+                                    Saturn;
+                            const auto explicit_set =
+                                qizheng::western::decennials(
+                                    *natal, 80.0,
+                                    explicit_options);
+                            std::array<
+                                qizheng::western::ClassicalRuler,
+                                7>
+                                expected_explicit{};
+                            expected_explicit[0] =
+                                qizheng::western::ClassicalRuler::
+                                    Saturn;
+                            std::vector<std::pair<
+                                double,
+                                qizheng::western::ClassicalRuler>>
+                                ordered;
+                            for (std::size_t index = 0;
+                                 index < 7; ++index) {
+                                if (index == 6) {
+                                    continue;
+                                }
+                                ordered.push_back({
+                                    normalize_degrees(
+                                        longitudes[index] -
+                                        longitudes[6]),
+                                    static_cast<
+                                        qizheng::western::
+                                            ClassicalRuler>(
+                                        index),
+                                });
+                            }
+                            std::sort(
+                                ordered.begin(),
+                                ordered.end(),
+                                [](const auto& left,
+                                   const auto& right) {
+                                    return left.first <
+                                           right.first;
+                                });
+                            for (std::size_t index = 0;
+                                 index < ordered.size();
+                                 ++index) {
+                                expected_explicit[index + 1] =
+                                    ordered[index].second;
+                            }
+                            bool explicit_ok =
+                                explicit_set && dec &&
+                                explicit_set->first_ruler ==
+                                    qizheng::western::
+                                        ClassicalRuler::Saturn &&
+                                explicit_set->sequence ==
+                                    expected_explicit &&
+                                explicit_set->day_chart ==
+                                    dec->day_chart &&
+                                explicit_set->periods.size() ==
+                                    dec->periods.size();
+                            if (explicit_ok) {
+                                for (std::size_t index = 0;
+                                     index <
+                                     explicit_set->periods
+                                         .size();
+                                     ++index) {
+                                    const auto& period =
+                                        explicit_set
+                                            ->periods[index];
+                                    const auto& base =
+                                        dec->periods[index];
+                                    if (period.level != 1 ||
+                                        period.ruler !=
+                                            expected_explicit[
+                                                index % 7] ||
+                                        !near(
+                                            period.start_jd_tdb,
+                                            base.start_jd_tdb,
+                                            1e-9) ||
+                                        !near(
+                                            period.end_jd_tdb,
+                                            base.end_jd_tdb,
+                                            1e-9)) {
+                                        explicit_ok = false;
+                                    }
+                                }
+                            }
+                            if (!explicit_ok) {
+                                std::fprintf(
+                                    stderr,
+                                    "western decennials explicit "
+                                    "ruler: %s\n",
+                                    explicit_set
+                                        ? "mismatch"
+                                        : explicit_set
+                                              .error()
+                                              .c_str());
+                                ++failures;
+                            }
+                        }
                     }
                 }
                 {

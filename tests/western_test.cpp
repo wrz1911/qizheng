@@ -8150,6 +8150,210 @@ int main() {
             }
         }
 
+        const auto check_sequence_periods =
+            [&](const char *label, const auto &set,
+                const auto &expected_sequence) -> int {
+            int sequence_failures = 0;
+            if (!set ||
+                set->sequence != expected_sequence ||
+                set->first_ruler !=
+                    expected_sequence[0] ||
+                set->periods.empty()) {
+                std::fprintf(stderr,
+                             "%s: sequence mismatch\n", label);
+                return 1;
+            }
+            for (std::size_t index = 0;
+                 index < set->periods.size(); ++index) {
+                const auto &period = set->periods[index];
+                if (period.level != 1 ||
+                    period.ruler !=
+                        expected_sequence[index % 7] ||
+                    !near_abs(
+                        period.start_jd_tdb,
+                        natal + static_cast<double>(index) *
+                                    kMajorDays,
+                        1e-9) ||
+                    !near_abs(
+                        period.end_jd_tdb,
+                        std::min(
+                            natal +
+                                static_cast<double>(index + 1) *
+                                    kMajorDays,
+                            natal + 80.0 * kYearDays),
+                        1e-9)) {
+                    std::fprintf(
+                        stderr,
+                        "%s: major %zu mismatch\n",
+                        label, index);
+                    ++sequence_failures;
+                }
+            }
+            return sequence_failures;
+        };
+
+        DecennialsOptions explicit_sun;
+        explicit_sun.first_ruler =
+            qizheng::western::ClassicalRuler::Sun;
+        const auto day_explicit_sun =
+            qizheng::western::decennials(
+                day_chart, 80.0, explicit_sun);
+        if (!day_explicit_sun || !day_explicit_sun->day_chart) {
+            std::fprintf(
+                stderr, "decennials explicit Sun day: %s\n",
+                day_explicit_sun
+                    ? "day flag mismatch"
+                    : day_explicit_sun.error().c_str());
+            ++failures;
+        } else {
+            failures += check_sequence_periods(
+                "decennials explicit Sun day",
+                day_explicit_sun, kDaySequence);
+            if (day && day->periods.size() == 8 &&
+                day_explicit_sun->periods.size() == 8) {
+                for (std::size_t index = 0;
+                     index < 8; ++index) {
+                    const auto &left =
+                        day->periods[index];
+                    const auto &right =
+                        day_explicit_sun->periods[index];
+                    if (left.children.size() !=
+                            right.children.size() ||
+                        left.children.front().ruler !=
+                            right.children.front().ruler) {
+                        std::puts(
+                            "decennials explicit Sun day "
+                            "changed default");
+                        ++failures;
+                    }
+                }
+            }
+        }
+
+        const auto night_explicit_sun =
+            qizheng::western::decennials(
+                night_chart, 80.0, explicit_sun);
+        if (!night_explicit_sun ||
+            night_explicit_sun->day_chart) {
+            std::fprintf(
+                stderr,
+                "decennials explicit Sun night: %s\n",
+                night_explicit_sun
+                    ? "day flag mismatch"
+                    : night_explicit_sun.error().c_str());
+            ++failures;
+        } else {
+            failures += check_sequence_periods(
+                "decennials explicit Sun night",
+                night_explicit_sun, kDaySequence);
+            if (night &&
+                night->periods.size() == 2 &&
+                night_explicit_sun->periods.size() == 8) {
+                const auto &default_child =
+                    night->periods[0].children[0];
+                const auto &explicit_child =
+                    night_explicit_sun->periods[0]
+                        .children[0];
+                if (default_child.ruler !=
+                        qizheng::western::ClassicalRuler::
+                            Moon ||
+                    explicit_child.ruler !=
+                        qizheng::western::ClassicalRuler::
+                            Sun) {
+                    std::puts(
+                        "decennials explicit Sun children "
+                        "mismatch");
+                    ++failures;
+                }
+            }
+        }
+
+        DecennialsOptions explicit_moon;
+        explicit_moon.first_ruler =
+            qizheng::western::ClassicalRuler::Moon;
+        const auto day_explicit_moon =
+            qizheng::western::decennials(
+                day_chart, 80.0, explicit_moon);
+        if (!day_explicit_moon ||
+            !day_explicit_moon->day_chart) {
+            std::fprintf(
+                stderr,
+                "decennials explicit Moon day: %s\n",
+                day_explicit_moon
+                    ? "day flag mismatch"
+                    : day_explicit_moon.error().c_str());
+            ++failures;
+        } else {
+            failures += check_sequence_periods(
+                "decennials explicit Moon day",
+                day_explicit_moon, kNightSequence);
+        }
+
+        DecennialsOptions explicit_saturn;
+        explicit_saturn.first_ruler =
+            qizheng::western::ClassicalRuler::Saturn;
+        constexpr std::array<
+            qizheng::western::ClassicalRuler, 7>
+            kSaturnFirstSequence = {
+                qizheng::western::ClassicalRuler::Saturn,
+                qizheng::western::ClassicalRuler::Sun,
+                qizheng::western::ClassicalRuler::Mercury,
+                qizheng::western::ClassicalRuler::Venus,
+                qizheng::western::ClassicalRuler::Mars,
+                qizheng::western::ClassicalRuler::Jupiter,
+                qizheng::western::ClassicalRuler::Moon,
+            };
+        const auto day_explicit_saturn =
+            qizheng::western::decennials(
+                day_chart, 80.0, explicit_saturn);
+        if (!day_explicit_saturn ||
+            !day_explicit_saturn->day_chart) {
+            std::fprintf(
+                stderr,
+                "decennials explicit Saturn day: %s\n",
+                day_explicit_saturn
+                    ? "day flag mismatch"
+                    : day_explicit_saturn.error().c_str());
+            ++failures;
+        } else {
+            failures += check_sequence_periods(
+                "decennials explicit Saturn day",
+                day_explicit_saturn,
+                kSaturnFirstSequence);
+        }
+        const auto night_explicit_saturn =
+            qizheng::western::decennials(
+                night_chart, 80.0, explicit_saturn);
+        if (!night_explicit_saturn ||
+            night_explicit_saturn->day_chart) {
+            std::fprintf(
+                stderr,
+                "decennials explicit Saturn night: %s\n",
+                night_explicit_saturn
+                    ? "day flag mismatch"
+                    : night_explicit_saturn.error().c_str());
+            ++failures;
+        } else {
+            failures += check_sequence_periods(
+                "decennials explicit Saturn night",
+                night_explicit_saturn,
+                kSaturnFirstSequence);
+        }
+
+        DecennialsOptions bad_first_ruler;
+        bad_first_ruler.first_ruler =
+            static_cast<qizheng::western::ClassicalRuler>(7);
+        failures += expect_error(
+            "decennials invalid first ruler",
+            qizheng::western::decennials(
+                day_chart, 80.0, bad_first_ruler));
+        auto tied_start = day_chart;
+        tied_start.bodies[2].ecliptic.longitude_deg = 0.0;
+        failures += expect_error(
+            "decennials explicit ruler longitude tie",
+            qizheng::western::decennials(
+                tied_start, 80.0, explicit_sun));
+
         failures += expect_error(
             "decennials non-finite span",
             qizheng::western::decennials(

@@ -7636,8 +7636,37 @@ decennials(const Chart& chart,
         sun_above_horizon(chart, *positions[0]);
     const std::size_t sect_index =
         day_chart ? 0 : 1;
-    const double sect_longitude =
-        positions[sect_index]->ecliptic.longitude_deg;
+    std::size_t start_index = sect_index;
+    if (options.first_ruler.has_value()) {
+        switch (*options.first_ruler) {
+            case ClassicalRuler::Sun:
+                start_index = 0;
+                break;
+            case ClassicalRuler::Moon:
+                start_index = 1;
+                break;
+            case ClassicalRuler::Mercury:
+                start_index = 2;
+                break;
+            case ClassicalRuler::Venus:
+                start_index = 3;
+                break;
+            case ClassicalRuler::Mars:
+                start_index = 4;
+                break;
+            case ClassicalRuler::Jupiter:
+                start_index = 5;
+                break;
+            case ClassicalRuler::Saturn:
+                start_index = 6;
+                break;
+            default:
+                return std::unexpected(
+                    "decennials first_ruler is invalid");
+        }
+    }
+    const double start_longitude =
+        positions[start_index]->ecliptic.longitude_deg;
 
     struct OrderedPlanet {
         double arc_deg = 0.0;
@@ -7647,16 +7676,16 @@ decennials(const Chart& chart,
     ordered.reserve(6);
     for (std::size_t index = 0;
          index < kClassicalBodies.size(); ++index) {
-        if (index == sect_index) {
+        if (index == start_index) {
             continue;
         }
         const double arc_deg = normalize_degrees(
             positions[index]->ecliptic.longitude_deg -
-            sect_longitude);
+            start_longitude);
         if (arc_deg == 0.0) {
             return std::unexpected(
                 "decennials cannot order a classical planet "
-                "at the same longitude as the sect light");
+                "at the same longitude as the starting ruler");
         }
         for (const OrderedPlanet& prior : ordered) {
             if (prior.arc_deg == arc_deg) {
@@ -7698,7 +7727,7 @@ decennials(const Chart& chart,
     result.max_level = options.max_level;
     result.day_chart = day_chart;
     result.first_ruler =
-        static_cast<ClassicalRuler>(sect_index);
+        static_cast<ClassicalRuler>(start_index);
     result.sequence[0] = result.first_ruler;
     for (std::size_t index = 0;
          index < ordered.size(); ++index) {
