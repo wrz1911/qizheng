@@ -1563,6 +1563,19 @@ ctest --test-dir build-app --output-on-failure
   不改变页面、盘种、布局、绘制或截图；app 测试覆盖 30 天窗口逐条/
   汇总与空区间错误；真实 LAP 读取 2 次偕日合；见
   [ADR-0340](docs/adr/0340-app-heliacal-conjunction-view-lap-state.md)；
+- 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
+  `WesternFixedStarAspectViewModel` 与
+  `make_western_fixed_star_aspect_view_model(provider, chart, options)`
+  （`app/src/western_view_model.hpp/.cpp`），以默认
+  `FixedStarAspectOptions`（默认 `AspectOrbs` 五项主相位容许度）调用
+  `fixed_star_aspects`，生成英文恒星名、相位中文名、锚点中文名、实际
+  角距与容许度三位小数；`WesternViewModel` 追加可选
+  `fixed_star_aspects`，主程序在本命视图初始与每次重建后填充；LAP
+  新增只读 `state.fixed_star_aspects` 与
+  `state.fixed_star_aspects_list`；不改变页面、盘种、布局、绘制或
+  截图；app 测试覆盖逐条/汇总与非法容许度错误；真实 LAP 读取 229 条
+  黄经相位；见
+  [ADR-0341](docs/adr/0341-app-fixed-star-aspect-view-lap-state.md)；
 - 已实现应用地方空间线视图与 LAP 语义状态：新增
   `WesternLocalSpaceViewModel` 与
   `make_western_local_space_view_model(chart, options)`
@@ -3258,7 +3271,8 @@ ctest --test-dir build-app --output-on-failure
   判据）与偕日合；尚未接入盘面；应用固定恒星视位置视图与只读 LAP 语义
   状态由 ADR-0330 接入（`state.fixed_stars`，不改变视觉）；应用固定恒星
   每日升落与中天视图与只读 LAP 语义状态由 ADR-0339 接入（不改变视觉）；
-  偕日合视图与只读 LAP 语义状态由 ADR-0340 接入（不改变视觉）；偕日升/
+  偕日合视图与只读 LAP 语义状态由 ADR-0340 接入（不改变视觉）；黄经
+  相位视图与只读 LAP 语义状态由 ADR-0341 接入（不改变视觉）；偕日升/
   偕日没尚未接入应用，恒星环未接入；
   不包含更多恒星、宫头之间入相出相、视差、透视加速或解释文本；
 - 西洋龙首盘与泛音盘已有独立领域 API（ADR-0194）：龙首盘按真/平北交点
@@ -3333,6 +3347,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用固定恒星黄经相位视图及 LAP 语义状态（2026-12-27，已实现）**：
+  缺口第 20 域的固定恒星黄经相位（领域 API 由 ADR-0207 提供）仍无应用
+  视图或 LAP。本轮沿用既有做法只做语义接入：新增
+  `WesternFixedStarAspectViewModel` 与
+  `make_western_fixed_star_aspect_view_model(provider, chart, options)`，
+  以默认 `FixedStarAspectOptions`（默认 `AspectOrbs` 五项主相位容许度）
+  调用 `fixed_star_aspects`，生成英文恒星名、相位中文名、锚点中文名、
+  实际角距与容许度三位小数；`WesternViewModel` 追加可选
+  `fixed_star_aspects`，`main.cpp` 在本命视图初始与每次重建后填充；
+  LAP 新增只读 `state.fixed_star_aspects` 与
+  `state.fixed_star_aspects_list`；不改页面、盘种或布局。验证：app
+  测试以桩 provider 独立调用 `fixed_star_aspects`，核对 `summary`、
+  逐条文本与 `aspects_text`、`conjunction_deg = -1.0` 非法选项错误；
+  真实 LAP 读取 `state.fixed_star_aspects`（`60 颗固定恒星 · 12 锚点 ·
+  229 条黄经相位`）与 `state.fixed_star_aspects_list` 229 条（首条
+  `Achernar 拱相 金星 分离 118.054° 容许 1.946°`），启动到读取约 3.4
+  秒。见
+  [ADR-0341](docs/adr/0341-app-fixed-star-aspect-view-lap-state.md)。
 - **应用固定恒星偕日合视图及 LAP 语义状态（2026-12-27，已实现）**：
   缺口第 22 域的固定恒星偕日合（领域 API 由 ADR-0284 提供）仍未接入
   应用或 LAP。本轮沿用既有做法只做语义接入：新增

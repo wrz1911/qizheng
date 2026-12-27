@@ -1690,6 +1690,16 @@ options)`，生成英文常用名与日期真黄道/真赤道视位置文本（�
 `WesternViewModel::fixed_stars`，只供只读 LAP 语义状态与测试使用，
 不改变页面、盘种或布局；不含恒星相位/合相、升落/偕日、主限或其他
 归约修正；
+`make_western_fixed_star_aspect_view_model` 以默认
+`FixedStarAspectOptions`（默认 `AspectOrbs` 五项主相位容许度）调用
+`fixed_star_aspects(provider, chart, options)`，生成英文恒星名、相位
+中文名与锚点中文名、实际角距与容许度三位小数；`summary` 如
+`60 颗固定恒星 · 12 锚点 · 229 条黄经相位`，`aspects` 如 `Achernar 拱相
+金星 分离 118.054° 容许 1.946°`，`aspects_text` 以 ` · ` 连接；主程序
+在本命视图初始构建与每次重建后写入
+`WesternViewModel::fixed_star_aspects`，只供只读 LAP 语义状态与测试
+使用，不改变页面、盘种或布局；不含入相/出相、合相接触、恒星之间
+相位或页面；
 `make_western_fixed_star_rise_set_view_model` 对 60 颗 BSC5 子集恒星
 逐个调用 `fixed_star_rise_set_events(provider, star, start_jd_tdb,
 end_jd_tdb, location, options)`（默认 `RiseSetOptions{}`：恒星阈值
@@ -2057,6 +2067,12 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   汇总同领域 `fixed_star_position` 独立拼装一致、非有限时刻错误；
   真实 LAP 读取 `state.fixed_stars`（60 颗，含 `Achernar 黄经
   345.683° …`）；
+- 同一测试以桩 provider 核对固定恒星黄经相位视图：独立调用
+  `fixed_star_aspects` 核对 `summary`、逐条文本与 `aspects_text`；
+  `conjunction_deg = -1.0` 的非法选项返回错误；真实 LAP 读取
+  `state.fixed_star_aspects`（229 条，60 颗固定恒星 × 12 锚点）与
+  `state.fixed_star_aspects_list`（首条 `Achernar 拱相 金星 分离
+  118.054° 容许 1.946°`）；
 - 同一测试以桩 provider 核对固定恒星每日升落与中天视图：60 颗恒星、
   本命前后各 0.5 天的 1 天窗口独立调用 `fixed_star_rise_set_events`，
   核对 `summary`、逐条事件文本与 `events_text`；`start == end` 返回

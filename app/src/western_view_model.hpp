@@ -167,6 +167,19 @@ struct WesternFixedStarRiseSetViewModel {
     std::string events_text;
 };
 
+/// 应用固定恒星黄经相位语义视图。
+///
+/// `summary` 为 `60 颗固定恒星 · 12 锚点 · 229 条黄经相位`；`aspects`
+/// 按领域 `fixed_star_aspects` 顺序（恒星枚举序、锚点枚举序）保存每条
+/// `Achernar 拱相 金星 分离 118.054° 容许 1.946°`（恒星英文名、相位中文名、
+/// 锚点中文名、实际角距与容许度三位小数）；`aspects_text` 以 ` · `
+/// 连接。
+struct WesternFixedStarAspectViewModel {
+    std::string summary;
+    std::vector<std::string> aspects;
+    std::string aspects_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -539,6 +552,8 @@ struct WesternViewModel {
     std::optional<WesternAcgViewModel> acg;
     /// 固定恒星视位置语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternFixedStarViewModel> fixed_stars;
+    /// 固定恒星黄经相位语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternFixedStarAspectViewModel> fixed_star_aspects;
     /// 固定恒星每日升落与中天语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternFixedStarRiseSetViewModel> fixed_star_rise_set;
     /// 固定恒星偕日合语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
@@ -644,6 +659,22 @@ make_western_fixed_star_view_model(
     const EphemerisProvider& provider,
     const western::Chart& chart,
     const western::FixedStarPositionOptions& options = {});
+
+/// 由星历 provider 与本命盘构建固定恒星黄经相位语义视图。
+///
+/// 调用 `fixed_star_aspects(provider, chart, options)`（`options` 默认
+/// `FixedStarAspectOptions`：默认 `AspectOrbs` 五项主相位容许度，次相位
+/// 仅在显式赋值时参与），核对每颗恒星与十曜、上升、中天各锚点的最佳
+/// 黄经相位；生成 `summary` 与逐条文本（恒星英文名、相位中文名、锚点
+/// 中文名、实际角距与容许度三位小数）；`aspects_text` 以 ` · ` 连接。
+/// 计算失败时返回带 `fixed star aspect view` 上下文的错误；不依赖地点、
+/// 宫头、黄纬或地球定向；不修改 `Chart`、不改变界面视觉或既有视图
+/// 字段；不含入相/出相、合相接触、恒星之间相位或页面。
+[[nodiscard]] std::expected<WesternFixedStarAspectViewModel, std::string>
+make_western_fixed_star_aspect_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::FixedStarAspectOptions& options = {});
 
 /// 由星历 provider、TDB 起止时刻与地点构建固定恒星每日升落与中天语义视图。
 ///
