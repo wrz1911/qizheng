@@ -3934,6 +3934,355 @@ int main() {
     }
 
     {
+        using qizheng::Body;
+        using qizheng::western::AspectKind;
+        using qizheng::western::LotKind;
+        using qizheng::western::
+            MedievalProfectionAspectOptions;
+        using qizheng::western::ProfectionDirection;
+        constexpr double kYearDays = 365.2422;
+        const qizheng::western::ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        qizheng::EarthOrientation orientation;
+        orientation.gast_deg = 0.0;
+        orientation.true_obliquity_deg =
+            23.4392911;
+        const auto make_chart =
+            [&](double sun_longitude,
+                double moon_longitude,
+                double ascendant) {
+                qizheng::western::Chart chart{
+                    request,
+                    orientation,
+                    qizheng::western::Angles{
+                        ascendant, 0.0},
+                    qizheng::western::HouseCusps{},
+                    {},
+                    {}};
+                for (std::size_t index = 0;
+                     index < qizheng::western::kBodyCount;
+                     ++index) {
+                    chart.bodies[index].body =
+                        qizheng::western::kBodyOrder[index];
+                    chart.bodies[index].ecliptic
+                        .longitude_deg = 200.0;
+                    chart.bodies[index].ecliptic
+                        .latitude_deg = 0.0;
+                }
+                chart.bodies[0].ecliptic
+                    .longitude_deg = sun_longitude;
+                chart.bodies[1].ecliptic
+                    .longitude_deg = moon_longitude;
+                return chart;
+            };
+        const qizheng::western::Chart chart =
+            make_chart(0.0, 100.0, 100.0);
+        const auto fortune =
+            qizheng::western::part_of_fortune(chart);
+        if (!fortune ||
+            !near_angle(*fortune, 200.0, 1e-9)) {
+            std::puts(
+                "medieval profection lot fortune "
+                "fixture mismatch");
+            ++failures;
+        }
+        struct ExpectedLot {
+            double age = 0.0;
+            LotKind lot = LotKind::Fortune;
+            AspectKind aspect = AspectKind::Conjunction;
+            double progressed = 0.0;
+        };
+        const std::array<ExpectedLot, 16> expected = {{
+            {10.0 / 30.0, LotKind::Fortune,
+             AspectKind::Square, 110.0},
+            {20.0 / 30.0, LotKind::Spirit,
+             AspectKind::Trine, 120.0},
+            {40.0 / 30.0, LotKind::Fortune,
+             AspectKind::Sextile, 140.0},
+            {80.0 / 30.0, LotKind::Spirit,
+             AspectKind::Opposition, 180.0},
+            {100.0 / 30.0, LotKind::Fortune,
+             AspectKind::Conjunction, 200.0},
+            {140.0 / 30.0, LotKind::Spirit,
+             AspectKind::Trine, 240.0},
+            {160.0 / 30.0, LotKind::Fortune,
+             AspectKind::Sextile, 260.0},
+            {170.0 / 30.0, LotKind::Spirit,
+             AspectKind::Square, 270.0},
+            {190.0 / 30.0, LotKind::Fortune,
+             AspectKind::Square, 290.0},
+            {200.0 / 30.0, LotKind::Spirit,
+             AspectKind::Sextile, 300.0},
+            {220.0 / 30.0, LotKind::Fortune,
+             AspectKind::Trine, 320.0},
+            {260.0 / 30.0, LotKind::Spirit,
+             AspectKind::Conjunction, 0.0},
+            {280.0 / 30.0, LotKind::Fortune,
+             AspectKind::Opposition, 20.0},
+            {320.0 / 30.0, LotKind::Spirit,
+             AspectKind::Sextile, 60.0},
+            {340.0 / 30.0, LotKind::Fortune,
+             AspectKind::Trine, 80.0},
+            {350.0 / 30.0, LotKind::Spirit,
+             AspectKind::Square, 90.0},
+        }};
+        MedievalProfectionAspectOptions options;
+        options.max_age_years = 12.0;
+        const double natal = request.jd_tdb;
+        const auto events =
+            qizheng::western::
+                medieval_profection_lot_aspects(
+                    chart, options);
+        if (!events ||
+            events->size() != expected.size()) {
+            std::puts(
+                "medieval profection lot aspects size "
+                "mismatch");
+            ++failures;
+        } else {
+            bool valid = true;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                const auto& event = events->at(index);
+                if (!near_abs(
+                        event.age_years,
+                        expected[index].age, 1e-12) ||
+                    event.lot != expected[index].lot ||
+                    event.aspect != expected[index].aspect ||
+                    !near_abs(
+                        event.progressed_longitude_deg,
+                        expected[index].progressed, 1e-9) ||
+                    !near_abs(
+                        event.jd_tdb,
+                        natal +
+                            expected[index].age *
+                                kYearDays,
+                        1e-9)) {
+                    valid = false;
+                    break;
+                }
+            }
+            if (!valid) {
+                std::puts(
+                    "medieval profection lot aspects "
+                    "mismatch");
+                ++failures;
+            }
+        }
+        const auto has_lot_event =
+            [](const auto& result, double age,
+               LotKind lot, AspectKind aspect,
+               double progressed) {
+                if (!result) {
+                    return false;
+                }
+                for (const auto& event : *result) {
+                    if (near_abs(event.age_years, age,
+                                 1e-12) &&
+                        event.lot == lot &&
+                        event.aspect == aspect &&
+                        near_abs(
+                            event.progressed_longitude_deg,
+                            progressed, 1e-9)) {
+                        return true;
+                    }
+                }
+                return false;
+            };
+        MedievalProfectionAspectOptions converse;
+        converse.max_age_years = 12.0;
+        converse.direction =
+            ProfectionDirection::Converse;
+        const auto converse_events =
+            qizheng::western::
+                medieval_profection_lot_aspects(
+                    chart, converse);
+        if (!has_lot_event(converse_events,
+                           20.0 / 30.0,
+                           LotKind::Fortune,
+                           AspectKind::Trine, 80.0) ||
+            !has_lot_event(converse_events,
+                           10.0 / 30.0,
+                           LotKind::Spirit,
+                           AspectKind::Square, 90.0)) {
+            std::puts(
+                "medieval profection lot aspects "
+                "converse mismatch");
+            ++failures;
+        }
+        MedievalProfectionAspectOptions explicit_origin;
+        explicit_origin.max_age_years = 12.0;
+        explicit_origin.origin_longitude_deg = 0.0;
+        const auto explicit_events =
+            qizheng::western::
+                medieval_profection_lot_aspects(
+                    chart, explicit_origin);
+        if (!has_lot_event(explicit_events, 0.0,
+                           LotKind::Spirit,
+                           AspectKind::Conjunction, 0.0) ||
+            !has_lot_event(explicit_events, 12.0,
+                           LotKind::Spirit,
+                           AspectKind::Conjunction, 0.0)) {
+            std::puts(
+                "medieval profection lot aspects "
+                "explicit origin mismatch");
+            ++failures;
+        }
+        const qizheng::western::Chart night_chart =
+            make_chart(180.0, 100.0, 100.0);
+        const auto night_events =
+            qizheng::western::
+                medieval_profection_lot_aspects(
+                    night_chart, options);
+        if (!has_lot_event(night_events,
+                           80.0 / 30.0,
+                           LotKind::Fortune,
+                           AspectKind::Conjunction, 180.0) ||
+            !has_lot_event(night_events,
+                           280.0 / 30.0,
+                           LotKind::Spirit,
+                           AspectKind::Conjunction, 20.0)) {
+            std::puts(
+                "medieval profection lot aspects night "
+                "chart mismatch");
+            ++failures;
+        }
+        auto isolated = chart;
+        for (std::size_t index = 2;
+             index < qizheng::western::kBodyCount;
+             ++index) {
+            isolated.bodies[index].ecliptic
+                .longitude_deg = std::nan("");
+            isolated.bodies[index].ecliptic
+                .latitude_deg = std::nan("");
+        }
+        isolated.bodies[1].ecliptic.latitude_deg =
+            std::nan("");
+        isolated.bodies[0]
+            .longitude_speed_deg_per_day =
+            std::nan("");
+        isolated.bodies[1]
+            .longitude_speed_deg_per_day =
+            std::nan("");
+        isolated.houses.cusp_longitudes_deg
+            .fill(std::nan(""));
+        const auto isolated_events =
+            qizheng::western::
+                medieval_profection_lot_aspects(
+                    isolated, options);
+        if (!isolated_events ||
+            isolated_events->size() !=
+                expected.size()) {
+            std::puts(
+                "medieval profection lot aspects "
+                "isolation mismatch");
+            ++failures;
+        }
+        auto missing_moon = chart;
+        missing_moon.bodies[1].body = Body::Sun;
+        failures += expect_error(
+            "medieval profection lot aspects missing "
+            "moon",
+            qizheng::western::
+                medieval_profection_lot_aspects(
+                    missing_moon));
+        auto missing_sun_latitude = chart;
+        missing_sun_latitude.bodies[0].ecliptic
+            .latitude_deg = std::nan("");
+        failures += expect_error(
+            "medieval profection lot aspects "
+            "non-finite sun latitude",
+            qizheng::western::
+                medieval_profection_lot_aspects(
+                    missing_sun_latitude));
+        auto missing_orientation = chart;
+        missing_orientation.orientation.gast_deg =
+            std::nan("");
+        failures += expect_error(
+            "medieval profection lot aspects "
+            "non-finite orientation",
+            qizheng::western::
+                medieval_profection_lot_aspects(
+                    missing_orientation));
+        auto invalid_location = chart;
+        invalid_location.request.location.latitude_deg =
+            90.0;
+        failures += expect_error(
+            "medieval profection lot aspects invalid "
+            "location",
+            qizheng::western::
+                medieval_profection_lot_aspects(
+                    invalid_location));
+        auto missing_ascendant = chart;
+        missing_ascendant.angles.ascendant_deg =
+            std::nan("");
+        failures += expect_error(
+            "medieval profection lot aspects missing "
+            "ascendant",
+            qizheng::western::
+                medieval_profection_lot_aspects(
+                    missing_ascendant));
+        failures += expect_error(
+            "medieval profection lot aspects explicit "
+            "origin still needs ascendant",
+            qizheng::western::
+                medieval_profection_lot_aspects(
+                    missing_ascendant,
+                    explicit_origin));
+        auto non_finite_natal = chart;
+        non_finite_natal.request.jd_tdb =
+            std::nan("");
+        failures += expect_error(
+            "medieval profection lot aspects "
+            "non-finite natal",
+            qizheng::western::
+                medieval_profection_lot_aspects(
+                    non_finite_natal));
+        MedievalProfectionAspectOptions bad_year;
+        bad_year.year_days = 0.0;
+        failures += expect_error(
+            "medieval profection lot aspects zero year",
+            qizheng::western::
+                medieval_profection_lot_aspects(
+                    chart, bad_year));
+        MedievalProfectionAspectOptions bad_max;
+        bad_max.max_age_years = 0.0;
+        failures += expect_error(
+            "medieval profection lot aspects zero max "
+            "age",
+            qizheng::western::
+                medieval_profection_lot_aspects(
+                    chart, bad_max));
+        MedievalProfectionAspectOptions too_large;
+        too_large.max_age_years = 10000.5;
+        failures += expect_error(
+            "medieval profection lot aspects max age "
+            "too large",
+            qizheng::western::
+                medieval_profection_lot_aspects(
+                    chart, too_large));
+        MedievalProfectionAspectOptions bad_direction;
+        bad_direction.direction =
+            static_cast<ProfectionDirection>(99);
+        failures += expect_error(
+            "medieval profection lot aspects invalid "
+            "direction",
+            qizheng::western::
+                medieval_profection_lot_aspects(
+                    chart, bad_direction));
+        MedievalProfectionAspectOptions non_finite_origin;
+        non_finite_origin.origin_longitude_deg =
+            std::nan("");
+        failures += expect_error(
+            "medieval profection lot aspects "
+            "non-finite origin",
+            qizheng::western::
+                medieval_profection_lot_aspects(
+                    chart, non_finite_origin));
+    }
+
+    {
         using qizheng::western::ClassicalRuler;
         using qizheng::western::ZodiacalReleasingOptions;
         using qizheng::western::ZodiacalReleasingSet;

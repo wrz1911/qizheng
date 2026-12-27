@@ -104,3 +104,6 @@
 - 上升/中天目标的精确相位搜索由
   [ADR-0240](0240-western-medieval-profection-angle-aspects.md) 的
   `medieval_profection_angle_aspects` 提供；本 ADR 的星体目标规则不变。
+- 福点/精神点目标的精确相位搜索由
+  [ADR-0243](0243-western-medieval-profection-lot-aspects.md) 的
+  `medieval_profection_lot_aspects` 提供；本 ADR 的星体目标规则不变。

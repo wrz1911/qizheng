@@ -95,3 +95,10 @@
 - 本仓库按 ADR-0238 的既有解析口径与自身 `Chart` 上升/中天黄经独立计算，
   不复制其代码、数据表、字符串表或资源；不包含其他本命点、其他时间键
   或盘面/LAP 接入。
+
+## 后续
+
+- 福点/精神点目标的精确相位搜索由
+  [ADR-0243](0243-western-medieval-profection-lot-aspects.md) 的
+  `medieval_profection_lot_aspects` 提供；本 ADR 的上升/中天目标规则
+  不变。

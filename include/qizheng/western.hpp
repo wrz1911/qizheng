@@ -1325,6 +1325,31 @@ medieval_profection_angle_aspects(
     const Chart& chart,
     const MedievalProfectionAspectOptions& options = {});
 
+/// 一次推进点与本命福点或精神点的精确相位。
+struct MedievalProfectionLotAspect {
+    LotKind lot = LotKind::Fortune;
+    AspectKind aspect = AspectKind::Conjunction;
+    double age_years = 0.0;
+    double jd_tdb = 0.0;
+    double progressed_longitude_deg = 0.0;
+};
+
+/// 求中世纪小限推进点与本命福点、精神点的精确相位时刻。
+///
+/// 推进与选项口径同 `medieval_profection_aspects`（起点默认本命上升、
+/// 每年 30°、`Converse` 为逆、五个托勒密主相位）；目标为本命福点
+/// （`part_of_fortune` 的昼夜公式）与精神点（福点关于上升点的镜像
+/// `2 × 上升 − 福点`）。由于福点需要判定昼夜，需太阳/月亮位置、上升点、
+/// 地球定向、真黄赤交角与地点有效；不要求其他行星、宫头、速度或相位
+/// 表（太阳黄纬由 `part_of_fortune` 要求）。结果按 `age_years` 升序、
+/// 再按 `lot` 与 `aspect` 的枚举序排列；不包含其他赫尔墨斯点、星体或
+/// 角度目标、其他时间键或盘面/LAP。见
+/// [ADR-0243](../../docs/adr/0243-western-medieval-profection-lot-aspects.md)。
+[[nodiscard]] std::expected<std::vector<MedievalProfectionLotAspect>, std::string>
+medieval_profection_lot_aspects(
+    const Chart& chart,
+    const MedievalProfectionAspectOptions& options = {});
+
 /// 小限统治者名称：太阳、月亮、水星、金星、火星、木星、土星；
 /// 未知枚举值为空。
 [[nodiscard]] std::string_view

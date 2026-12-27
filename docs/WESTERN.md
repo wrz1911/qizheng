@@ -755,6 +755,21 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   `Chart`；不包含星体目标、其他虚点/中点、其他时间键或盘面/LAP。见
   [ADR-0240](adr/0240-western-medieval-profection-angle-aspects.md)。
 
+`western::medieval_profection_lot_aspects(chart, options)` 把同一解析
+口径的目标扩展为本命福点与精神点：
+
+- 复用 `MedievalProfectionAspectOptions`；福点由 `part_of_fortune` 的
+  昼夜公式求得，精神点取镜像 `2 × 上升 − 福点`；因此需要太阳/月亮、
+  上升、地球定向、真黄赤交角与地点有效（不要求其他行星或宫头）；
+- 对福点、精神点与合、六合、刑、拱、冲五主相位（除合/冲外取正反双向），
+  解析解 `origin ± 30 × age ≡ lot ± exact (mod 360)`；返回
+  `[0, max_age_years]` 内全部事件，按 `age_years`、`lot`、`aspect`
+  枚举序；
+- `MedievalProfectionLotAspect` 含 `lot`（`Fortune`/`Spirit`）、
+  `aspect`、`age_years`、`jd_tdb` 与 `progressed_longitude_deg`；
+- 不包含其他赫尔墨斯点、其他目标、其他时间键或盘面/LAP。见
+  [ADR-0243](adr/0243-western-medieval-profection-lot-aspects.md)。
+
 ### 黄道释放（Zodiacal Releasing）
 
 `western::zodiacal_releasing(start_jd_tdb, start_longitude_deg,
@@ -3188,6 +3203,16 @@ const qizheng::western::Chart marks_a =
   - 真实 DE440s 核对非空与排序，逐事件核对 `jd_tdb`、用
     `medieval_profection_at` 核对推进黄经（模 360）并把推进黄经与本命
     上升/中天的角距与事件相位角核对；逆向非空。
+- 中世纪小限福点/精神点精确相位搜索（ADR-0243）：
+  - 桩盘（太阳 0°、月亮 100°、上升 100°、昼生）核对福点 200°、精神点
+    0° 与 16 个事件的年龄、`lot`、`aspect`、推进黄经与 `jd_tdb`；
+  - 逆向（福点拱 20/3 岁落 80°、精神点刑 10/3 岁落 90°）、显式起点 0°
+    （精神点合相 0/12 岁）、夜生盘（福点 180°、精神点 20°）与隔离；
+  - 错误路径覆盖缺月亮、太阳黄纬非有限、地球定向非有限、非法地点、
+    缺上升（无起点与显式起点）、非有限本命/选项；
+  - 真实 DE440s 以 `part_of_fortune` 与镜像公式独立求目标，核对排序、
+    `jd_tdb`、用 `medieval_profection_at` 核对推进黄经（模 360）及角距-
+    相位一致性；逆向非空。
 - 黄道释放（ADR-0169）：
   - 桩盘以处女 20 年为例核对 L1、15 个 L2 子周期、211 个月后的 LB
     跳转、星座/守护星与起止 TDB；
@@ -3791,7 +3816,8 @@ const qizheng::western::Chart marks_a =
   或 LAP；时度、一日一宫等其他历史日度法、固定 28 天月、其他年界/月制
   尚未实现；中世纪连续度数小限另由 ADR-0198 提供，精确推进相位搜索由
   ADR-0238 提供，整盘旋转点列表由 ADR-0239 提供，上升/中天精确相位
-  搜索由 ADR-0240 提供；其他起点体系未实现；
+  搜索由 ADR-0240 提供，福点/精神点精确相位搜索由 ADR-0243 提供；其他
+  起点体系未实现；
 - 中世纪小限精确相位搜索已有独立领域 API（ADR-0238）：按连续度数小限
   的 30°/年推进解析求与本命七古典行星五主相位的精确相位年龄与 TDB
   时刻；`max_age_years` 默认 100、`year_days` 默认 365.2422；只读取
@@ -3807,6 +3833,11 @@ const qizheng::western::Chart marks_a =
   ADR-0238 的解析口径，把目标扩展到本命上升与中天；复用同一选项；只
   读取本命时刻与上升/中天；不要求七古典行星；尚未接入盘面或 LAP；不
   包含星体目标、其他虚点/中点、其他时间键或容许度非零的搜索；
+- 中世纪小限福点/精神点精确相位搜索已有独立领域 API（ADR-0243）：复用
+  `MedievalProfectionAspectOptions`，目标为 `part_of_fortune` 求得的
+  福点与镜像精神点；需太阳/月亮、上升、地球定向、真黄赤交角与地点；
+  尚未接入盘面或 LAP；不包含其他赫尔墨斯点、星体/角度目标、其他时间
+  键或容许度非零的搜索；
 - 黄道释放已有独立领域 API（ADR-0169、ADR-0178、ADR-0179、ADR-0180、
   ADR-0188）：显式起运时刻/黄经的 L1..L4、逐层 LB 与末段截断、福点/
   精神点自动起运与精神点同宫前移、福点锚点的峰值/角宫及 major/moderate/
@@ -4120,6 +4151,10 @@ const qizheng::western::Chart marks_a =
 - 中世纪小限上升/中天精确相位搜索沿用上述连续度数小限的公开来源；本
   仓库按 ADR-0238 的解析口径独立求解到本命上升与中天，不复制其代码、
   数据表、字符串表或资源；不包含其他本命点、其他时间键或界面/LAP 接入。
+- 中世纪小限福点/精神点精确相位搜索沿用上述连续度数小限的公开来源；
+  福点与精神点公式沿用 ADR-0064 与 ADR-0179；本仓库按既有规则独立
+  求解，不复制其代码、数据表、字符串表或资源；不包含其他赫尔墨斯点、
+  其他目标或界面/LAP 接入。
 - 黄道释放的小年表、L1..L4、211 单位、各级 LB、360/365.2422 天年长
   变体与层级细分，参考
   [Zodiacal Releasing: The Chapters of Fortune and Spirit](https://astrobot.chat/en/library/knowledge/techniques/ancient/zodiacal_releasing)
