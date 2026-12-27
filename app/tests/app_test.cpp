@@ -6338,6 +6338,96 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::house_cusp_antiscia(
+                chart);
+        const auto view =
+            qizheng::app::
+                make_western_house_cusp_antiscion_view_model(
+                    chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        if (!set || !view) {
+            std::fprintf(
+                stderr,
+                "house cusp antiscion view: %s\n",
+                !view ? view.error().c_str()
+                      : set.error().c_str());
+            ++failures;
+        } else {
+            std::vector<std::string> expected;
+            for (const auto& item : set->positions) {
+                std::string text =
+                    std::to_string(item.house) +
+                    "宫 黄经 " +
+                    fixed3(item.longitude_deg) +
+                    "° 映点 " +
+                    fixed3(
+                        item.antiscion_longitude_deg) +
+                    "° ";
+                text +=
+                    qizheng::western::zodiac_sign_name(
+                        item.antiscion_zodiac.sign);
+                text += ' ';
+                text += std::to_string(
+                    item.antiscion_house);
+                text += "宫 对映点 " +
+                        fixed3(
+                            item.contra_antiscion_longitude_deg) +
+                        "° ";
+                text +=
+                    qizheng::western::zodiac_sign_name(
+                        item.contra_antiscion_zodiac.sign);
+                text += ' ';
+                text += std::to_string(
+                    item.contra_antiscion_house);
+                text += "宫";
+                expected.push_back(std::move(text));
+            }
+            if (view->entries != expected) {
+                std::puts(
+                    "house cusp antiscion entries mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->entries_text != expected_text) {
+                std::puts(
+                    "house cusp antiscion join mismatch");
+                ++failures;
+            }
+            if (view->summary !=
+                "宫头映点 " +
+                    std::to_string(expected.size()) +
+                    " 宫") {
+                std::puts(
+                    "house cusp antiscion summary mismatch");
+                ++failures;
+            }
+        }
+        auto bad_chart = chart;
+        bad_chart.houses.cusp_longitudes_deg[0] =
+            std::nan("");
+        if (qizheng::app::
+                make_western_house_cusp_antiscion_view_model(
+                    bad_chart)) {
+            std::puts(
+                "house cusp antiscion view accepted non-finite cusp");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

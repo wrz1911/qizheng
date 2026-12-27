@@ -1866,6 +1866,17 @@ ctest --test-dir build-app --output-on-failure
   截图；app 测试覆盖逐条/摘要文本与负 `orb_deg` 错误；真实 LAP 读取
   7 条；见
   [ADR-0373](docs/adr/0373-app-declination-aspect-view-lap-state.md)；
+- 已实现应用宫头映点与对映点视图及 LAP 语义状态：新增
+  `WesternHouseCuspAntiscionViewModel` 与
+  `make_western_house_cusp_antiscion_view_model(chart)`
+  （`app/src/western_view_model.hpp/.cpp`），调用
+  `house_cusp_antiscia(chart)`，经 `zodiac_sign_name` 生成十二宫头的源
+  黄经、映点/对映点黄经、星座与落宫文本；`WesternViewModel` 追加可选
+  `house_cusp_antiscia`，主程序在本命视图初始与每次重建后填充；LAP 新增
+  只读 `state.house_cusp_antiscia` 与 `state.house_cusp_antiscia_list`；
+  不改变页面、盘种、布局、绘制或截图；app 测试覆盖逐条/摘要文本与第一
+  宫头黄经 NaN 错误；真实 LAP 读取 12 条；见
+  [ADR-0374](docs/adr/0374-app-house-cusp-antiscion-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -2944,9 +2955,10 @@ ctest --test-dir build-app --output-on-failure
   `house_of_longitude` 判定落宫（`positions[i]` 对应第 i+1 宫头，
   `house` 1..12）；需要十二宫头有限且覆盖全部反射点，否则返回错误
   （未覆盖错误带宫号上下文）；不调用星历、不修改 `Chart`、相位、
-  盘种、界面或 LAP；不计算宫头与其他锚点接触或对反射点的其他相位；
-  桩盘等宫十二宫头核对源/反射黄经、星座与独立等宫公式落宫，错误路径
-  覆盖非有限宫头与未覆盖宫头；见
+  盘种或界面；应用宫头映点与对映点位置视图与只读 LAP 语义状态由
+  ADR-0374 接入（不改变视觉）；不计算宫头与其他锚点接触或对反射点的
+  其他相位；桩盘等宫十二宫头核对源/反射黄经、星座与独立等宫公式落宫，
+  错误路径覆盖非有限宫头与未覆盖宫头；见
   [ADR-0271](docs/adr/0271-western-house-cusp-antiscia.md)；
 - 已实现西洋映点/对映点相位：新增 `AntiscionAspectOptions`、
   `AntiscionAspect`、`AntiscionAspectSet` 与 `antiscion_aspects(chart,
@@ -3688,8 +3700,9 @@ ctest --test-dir build-app --output-on-failure
   视觉）；应用映点直接接触视图与只读 LAP 语义状态已由 ADR-0371 接入（不改变
   视觉）；应用赤纬位置视图与只读 LAP 语义状态已由 ADR-0372 接入（不改变
   视觉）；应用赤纬平行/反平行视图与只读 LAP 语义状态已由 ADR-0373 接入
-  （不改变视觉），尚未接入 `Chart`、相位或盘面；不包含宫头映点彼此
-  相位、宫头之间赤纬关系、特殊度等；
+  （不改变视觉）；应用宫头映点与对映点位置视图与只读 LAP 语义状态已由
+  ADR-0374 接入（不改变视觉），尚未接入 `Chart`、相位或盘面；不包含
+  宫头映点彼此相位、宫头之间赤纬关系、特殊度等；
 - 本地时区与夏令时规则已有独立领域 API（ADR-0277，位于
   `qizheng/local_time.hpp`；实现位于 tyme4cpp 1.4.0 的 `tyme::time`）：
   `local_time_to_utc`/`utc_to_local_time` 按显式标准/夏令时偏移与每年
@@ -3804,6 +3817,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用宫头映点与对映点视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口记宫头映点/对映点（ADR-0271）已有独立领域 API 而未接入应用。
+  本轮沿用既有做法只做语义接入：新增
+  `WesternHouseCuspAntiscionViewModel` 与
+  `make_western_house_cusp_antiscion_view_model(chart)`，调用
+  `house_cusp_antiscia(chart)`，经 `zodiac_sign_name` 生成十二宫头的源
+  黄经、映点/对映点黄经、星座与落宫文本；`WesternViewModel` 追加可选
+  `house_cusp_antiscia`，`main.cpp` 在本命视图初始与每次重建后填充；
+  LAP 新增只读 `state.house_cusp_antiscia` 与
+  `state.house_cusp_antiscia_list`；不改页面、盘种或布局。验证：app
+  测试以本命盘独立调用 `house_cusp_antiscia`，核对摘要、12 条条目与
+  `entries_text`、第一宫头黄经 NaN 错误；真实 LAP 读取
+  `state.house_cusp_antiscia`（`宫头映点 12 宫`，首条 `1宫 黄经
+  148.079° 映点 31.921° 金牛 8宫 对映点 211.921° 天蝎 2宫`）与
+  12 条列表，启动到读取约 7.87 秒。见
+  [ADR-0374](docs/adr/0374-app-house-cusp-antiscion-view-lap-state.md)。
 - **应用赤纬平行/反平行视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口记赤纬位置与平行/反平行（ADR-0164）已有独立领域 API 而未接入
   应用。本轮沿用既有做法只做语义接入：新增

@@ -2384,6 +2384,23 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                               ->declination_aspects
                               ->entries_text
                         : std::string{}));
+    add_state("state.house_cusp_antiscia", "宫头映点",
+              store(views.western != nullptr &&
+                            views.western
+                                ->house_cusp_antiscia
+                        ? views.western
+                              ->house_cusp_antiscia
+                              ->summary
+                        : std::string{}));
+    add_state("state.house_cusp_antiscia_list",
+              "宫头映点列表",
+              store(views.western != nullptr &&
+                            views.western
+                                ->house_cusp_antiscia
+                        ? views.western
+                              ->house_cusp_antiscia
+                              ->entries_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -4053,6 +4070,19 @@ int main(int argc, char** argv) {
             western_result->declination_aspects =
                 std::move(*declination_aspects);
         }
+        const auto house_cusp_antiscia =
+            qizheng::app::
+                make_western_house_cusp_antiscion_view_model(
+                    western_result->chart);
+        if (!house_cusp_antiscia) {
+            std::fprintf(
+                stderr,
+                "宫头映点视图失败: %s\n",
+                house_cusp_antiscia.error().c_str());
+        } else {
+            western_result->house_cusp_antiscia =
+                std::move(*house_cusp_antiscia);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -5085,6 +5115,22 @@ int main(int argc, char** argv) {
                     declination_aspects =
                         std::move(
                             *declination_aspects);
+            }
+            const auto house_cusp_antiscia =
+                qizheng::app::
+                    make_western_house_cusp_antiscion_view_model(
+                        next_western_result->chart);
+            if (!house_cusp_antiscia) {
+                std::fprintf(
+                    stderr,
+                    "宫头映点视图失败: %s\n",
+                    house_cusp_antiscia
+                        .error().c_str());
+            } else {
+                next_western_result->
+                    house_cusp_antiscia =
+                        std::move(
+                            *house_cusp_antiscia);
             }
             const auto fixed_stars =
                 qizheng::app::

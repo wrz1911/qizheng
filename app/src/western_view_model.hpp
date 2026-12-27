@@ -593,6 +593,18 @@ struct WesternDeclinationAspectViewModel {
     std::string entries_text;
 };
 
+/// 应用宫头映点与对映点位置语义视图。
+///
+/// `summary` 含宫头数，如 `宫头映点 12 宫`；`entries` 按 1..12 宫顺序保存
+/// 每条 `1宫 黄经 148.079° 映点 31.921° 金牛 8宫 对映点 211.921°
+/// 天蝎 2宫`（宫号、源黄经、映点/对映点黄经、星座与落宫，黄经三位
+/// 小数）；`entries_text` 以 ` · ` 连接。
+struct WesternHouseCuspAntiscionViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -1077,6 +1089,9 @@ struct WesternViewModel {
     /// 赤纬平行/反平行语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternDeclinationAspectViewModel>
         declination_aspects;
+    /// 宫头映点与对映点位置语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternHouseCuspAntiscionViewModel>
+        house_cusp_antiscia;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -1734,6 +1749,18 @@ make_western_declination_position_view_model(
 make_western_declination_aspect_view_model(
     const western::Chart& chart,
     const western::DeclinationAspectOptions& options = {});
+
+/// 由已建本命盘构建宫头映点与对映点位置语义视图。
+///
+/// 调用 `house_cusp_antiscia(chart)`，生成十二宫头的源黄经、映点/对映点
+/// 黄经、星座与落宫文本；`summary` 为 `宫头映点 12 宫`；计算失败时返回
+/// 带 `house cusp antiscion view` 上下文的错误。不依赖星历 provider、
+/// 不修改 `Chart`、不改变界面视觉或既有视图字段；不含宫头接触、
+/// 宫头映点相位、宫头赤纬或页面。
+[[nodiscard]] std::expected<WesternHouseCuspAntiscionViewModel,
+                             std::string>
+make_western_house_cusp_antiscion_view_model(
+    const western::Chart& chart);
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///
