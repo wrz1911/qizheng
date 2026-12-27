@@ -4818,6 +4818,124 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::planetary_hayz(chart);
+        const auto view =
+            qizheng::app::make_western_hayz_view_model(
+                chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        const auto gender_text =
+            [](qizheng::western::PlanetaryGender gender)
+            -> std::string {
+            switch (gender) {
+                case qizheng::western::
+                    PlanetaryGender::Masculine:
+                    return "阳";
+                case qizheng::western::
+                    PlanetaryGender::Feminine:
+                    return "阴";
+                case qizheng::western::
+                    PlanetaryGender::Neutral:
+                    return "中性";
+            }
+            return {};
+        };
+        if (!set || !view) {
+            std::fprintf(
+                stderr, "hayz view: %s\n",
+                !view ? view.error().c_str()
+                      : set.error().c_str());
+            ++failures;
+        } else {
+            std::size_t halb_count = 0;
+            std::size_t hayz_count = 0;
+            std::vector<std::string> expected;
+            for (const auto& item : set->bodies) {
+                if (item.halb) {
+                    ++halb_count;
+                }
+                if (item.hayz) {
+                    ++hayz_count;
+                }
+                std::string text{
+                    qizheng::western::
+                        classical_ruler_name(item.ruler)};
+                text += ' ';
+                text +=
+                    qizheng::western::sect_membership_name(
+                        item.membership);
+                text += ' ';
+                text += gender_text(item.gender);
+                text += ' ';
+                text += qizheng::western::zodiac_sign_name(
+                    item.sign);
+                text += " 高度 " +
+                        fixed3(item.altitude_deg) + "° ";
+                text += item.above_horizon ? "地平线上"
+                                           : "地平线下";
+                if (item.membership ==
+                    qizheng::western::SectMembership::
+                        Common) {
+                    text += " 不判";
+                } else {
+                    text += item.halb ? " halb" : " 非halb";
+                    text += item.hayz ? " hayz" : " 非hayz";
+                }
+                expected.push_back(std::move(text));
+            }
+            if (view->bodies != expected) {
+                std::puts(
+                    "hayz bodies mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->bodies_text != expected_text) {
+                std::puts(
+                    "hayz join mismatch");
+                ++failures;
+            }
+            const std::string expected_summary =
+                std::string{
+                    set->sect ==
+                            qizheng::western::ChartSect::Day
+                        ? "昼盘"
+                        : "夜盘"} +
+                " · halb " +
+                std::to_string(halb_count) +
+                " · hayz " +
+                std::to_string(hayz_count);
+            if (view->summary != expected_summary ||
+                view->day_chart !=
+                    (set->sect ==
+                     qizheng::western::ChartSect::Day)) {
+                std::puts(
+                    "hayz summary mismatch");
+                ++failures;
+            }
+        }
+        auto bad_chart = chart;
+        bad_chart.request.location.latitude_deg = 90.0;
+        if (qizheng::app::make_western_hayz_view_model(
+                bad_chart)) {
+            std::puts(
+                "hayz view accepted invalid latitude");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

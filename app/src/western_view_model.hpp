@@ -401,6 +401,21 @@ struct WesternLightTransferViewModel {
     std::string collections_text;
 };
 
+/// 应用行星宗派半球（halb）与 hayz 语义视图。
+///
+/// `day_chart` 为真表示昼盘；`summary` 含昼夜与 halb/hayz 计数，如
+/// `夜盘 · halb 1 · hayz 0`；`bodies` 按日、月、水、金、火、木、土顺序
+/// 保存每条 `太阳 昼生 阳 天蝎 高度 -69.781° 地平线下 halb 非hayz`
+/// （星体中文名、宗派归属、性别、所在星座、几何高度、地平线上下及
+/// halb/hayz 判定；水星为 `共 中性` 且不判）；`bodies_text` 以 ` · `
+/// 连接。
+struct WesternHayzViewModel {
+    bool day_chart = false;
+    std::string summary;
+    std::vector<std::string> bodies;
+    std::string bodies_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -848,6 +863,8 @@ struct WesternViewModel {
     std::optional<WesternDispositorViewModel> dispositors;
     /// 古典行星光线传递与收集语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternLightTransferViewModel> light_transfer;
+    /// 行星宗派半球与 hayz 语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternHayzViewModel> hayz;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -1302,6 +1319,18 @@ make_western_dispositor_view_model(
 make_western_light_transfer_view_model(
     const western::Chart& chart,
     const western::AspectOrbs& orbs = {});
+
+/// 由已建本命盘构建行星宗派半球（halb）与 hayz 语义视图。
+///
+/// 调用 `planetary_hayz(chart)`，生成七古典行星（日、月、水、金、火、木、
+/// 土）的宗派归属、性别、所在星座、几何高度、地平线上下与 halb/hayz
+/// 判定文本，以及昼夜与 halb/hayz 计数摘要；计算失败时返回带
+/// `hayz view` 上下文的错误。不依赖星历 provider、不修改 `Chart`、
+/// 不改变界面视觉或既有视图字段；不含其他流派差异规则、解释文本或
+/// 页面。
+[[nodiscard]] std::expected<WesternHayzViewModel, std::string>
+make_western_hayz_view_model(
+    const western::Chart& chart);
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///

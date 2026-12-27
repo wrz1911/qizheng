@@ -914,7 +914,8 @@ ctest --test-dir build-app --output-on-failure
   高度由黄经/黄纬、真黄赤交角、地方视恒星时与地理纬度求球面几何
   高度且不修正折射，高度 0° 视为地平线下；太阳高度逻辑抽为
   `geometric_altitude_deg` 并保持既有结果；不读取宫头、角度、速度或
-  相位，不调用星历、不修改 `Chart`、盘种、界面或 LAP；不并入“星盘
+  相位，不调用星历、不修改 `Chart`、盘种或界面；应用行星宗派半球与 hayz
+  视图与只读 LAP 语义状态由 ADR-0359 接入（不改变视觉）；不并入“星盘
   宗派须与行星宗派一致”或按宗派取星座性别的差异口径；桩与真实
   DE440s 测试；见
   [ADR-0221](docs/adr/0221-western-halb-hayz.md)；
@@ -1676,6 +1677,17 @@ ctest --test-dir build-app --output-on-failure
   测试覆盖传递/收集逐条文本与汇总、负 `opposition_deg` 错误；真实 LAP
   读取 3 条传递、0 条收集；见
   [ADR-0358](docs/adr/0358-app-light-transfer-view-lap-state.md)；
+- 已实现应用行星宗派半球与 hayz 视图及 LAP 语义状态：新增
+  `WesternHayzViewModel` 与
+  `make_western_hayz_view_model(chart)`
+  （`app/src/western_view_model.hpp/.cpp`），调用
+  `planetary_hayz(chart)`，生成七古典行星（日、月、水、金、火、木、土）
+  的宗派归属、性别、所在星座、几何高度、地平线上下与 halb/hayz 判定
+  文本（水星 `不判`）；`WesternViewModel` 追加可选 `hayz`，主程序在本命
+  视图初始与每次重建后填充；LAP 新增只读 `state.hayz` 与
+  `state.hayz_list`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖
+  7 条星体/汇总文本与地点纬度 90° 错误；真实 LAP 读取 7 条 halb/hayz；
+  见 [ADR-0359](docs/adr/0359-app-hayz-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3380,7 +3392,8 @@ ctest --test-dir build-app --output-on-failure
   领域 API（ADR-0219：常见
   喜乐表与按太阳几何高度的宗派，水星为共）；宗派半球与 hayz 另有独立
   领域 API（ADR-0221：al-Biruni 口径的 halb 与按行星自身性别的 hayz，
-  水星中性不判定）；行星黄经相位（oriental/occidental）另有独立领域
+  水星中性不判定；应用行星宗派半球与 hayz 视图与只读 LAP 语义状态已由
+  ADR-0359 接入，不改变视觉）；行星黄经相位（oriental/occidental）另有独立领域
   API（ADR-0222：按黄经序判定东出/西入，合/冲边界未定，只含水、金、
   火、木、土）；偶然尊贵基础评分另有独立领域 API（ADR-0223：宫位、
   顺逆、快慢、太阳距离、月盈亏与东出/西入极性），并由 ADR-0224 追加
@@ -3582,6 +3595,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用行星宗派半球与 hayz 视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口“古典尊贵”节记宗派半球与 hayz 已有独立领域 API（ADR-0221）而未
+  接入应用。本轮沿用既有做法只做语义接入：新增 `WesternHayzViewModel`
+  与 `make_western_hayz_view_model(chart)`，调用 `planetary_hayz(chart)`，
+  生成七古典行星（日、月、水、金、火、木、土）的宗派归属、性别、所在
+  星座、几何高度、地平线上下与 halb/hayz 判定文本（水星 `不判`）；
+  `WesternViewModel` 追加可选 `hayz`，`main.cpp` 在本命视图初始与每次
+  重建后填充；LAP 新增只读 `state.hayz` 与 `state.hayz_list`；不改页面、
+  盘种或布局。验证：app 测试以本命盘独立调用 `planetary_hayz`，核对
+  摘要、`day_chart`、7 条星体文本与 `bodies_text`、地点纬度 90° 错误；
+  真实 LAP 读取 `state.hayz`（`夜盘 · halb 1 · hayz 0`）与
+  `state.hayz_list`（7 条，首条 `太阳 昼生 阳 天蝎 高度 -69.781°
+  地平线下 halb 非hayz`，水星 `共 中性 天蝎 高度 -70.534° 地平线下
+  不判`），启动到读取约 7.97 秒。见
+  [ADR-0359](docs/adr/0359-app-hayz-view-lap-state.md)。
 - **应用古典行星光线传递与收集视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口“古典参数”节记光线传递与收集已有独立领域 API（ADR-0185）而未
   接入应用。本轮沿用既有做法只做语义接入：新增

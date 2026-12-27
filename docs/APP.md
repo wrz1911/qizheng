@@ -1925,6 +1925,14 @@ orbs)`，生成七古典行星的传递光线（传递者、源星及相位/角�
 视图初始构建与每次重建后写入 `WesternViewModel::light_transfer`，只供
 只读 LAP 语义状态与测试使用，不改变页面、盘种或布局；不含象征星/宫主
 判断、历史/未来入相搜索、外行星参与或页面；
+`make_western_hayz_view_model` 调用 `planetary_hayz(chart)`，生成七古典
+行星（日、月、水、金、火、木、土）的宗派归属、性别、所在星座、几何
+高度、地平线上下与 halb/hayz 判定文本；`summary` 如 `夜盘 · halb 1 ·
+hayz 0`，`bodies` 如 `太阳 昼生 阳 天蝎 高度 -69.781° 地平线下 halb
+非hayz`（水星为 `水星 共 中性 天蝎 高度 -70.534° 地平线下 不判`）；
+主程序在本命视图初始构建与每次重建后写入 `WesternViewModel::hayz`，
+只供只读 LAP 语义状态与测试使用，不改变页面、盘种或布局；不含其他
+流派差异规则、水星晨昏星补判或页面；
 `make_western_planetary_hours_view_model` 以默认 `SolarTimesOptions`
 （日出/日落高度 -0.8333°）先调用 `solar_day_times`，并按日出时刻的
 UT1 民用日期确定星期（未接入时区/DST），再调用
@@ -2370,6 +2378,12 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   `state.light_translations`（`传递 3 条 · 收集 0 条`）、
   `state.light_translations_list`（3 条，首条 `月亮 传递 太阳 合相
   （7.779°）→ 火星 合相（5.221°）`）与 `state.light_collections`（空）；
+- 同一测试以本命盘独立调用 `planetary_hayz` 核对宗派半球与 hayz 视图：
+  `summary`（昼夜与 halb/hayz 计数）、`day_chart`、7 条星体文本（宗派/
+  性别/星座/高度/地平线上下/halb/hayz 或水星 `不判`）与 `bodies_text`；
+  地点纬度 90° 返回错误；真实 LAP 读取 `state.hayz`（`夜盘 · halb 1 ·
+  hayz 0`）与 `state.hayz_list`（7 条，首条 `太阳 昼生 阳 天蝎 高度
+  -69.781° 地平线下 halb 非hayz`）；
 - 同一测试以桩 provider 核对太阳出没与 24 行星时视图：独立调用
   `solar_day_times` 与 `planetary_hours`（星期取日出 UT1 日期）核对
   `summary`、24 条逐条文本与 `hours_text`；极区纬度 90° 返回错误；真实

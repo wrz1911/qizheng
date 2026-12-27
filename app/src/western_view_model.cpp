@@ -3663,6 +3663,79 @@ make_western_light_transfer_view_model(
     return view;
 }
 
+std::expected<WesternHayzViewModel, std::string>
+make_western_hayz_view_model(
+    const western::Chart& chart) {
+    const auto set = western::planetary_hayz(chart);
+    if (!set) {
+        return std::unexpected(
+            "hayz view: " + set.error());
+    }
+    const auto gender_text =
+        [](western::PlanetaryGender gender)
+        -> std::string_view {
+        switch (gender) {
+            case western::PlanetaryGender::Masculine:
+                return "阳";
+            case western::PlanetaryGender::Feminine:
+                return "阴";
+            case western::PlanetaryGender::Neutral:
+                return "中性";
+        }
+        return {};
+    };
+    WesternHayzViewModel view;
+    view.day_chart = set->sect == western::ChartSect::Day;
+    std::size_t halb_count = 0;
+    std::size_t hayz_count = 0;
+    view.bodies.reserve(set->bodies.size());
+    for (const auto& item : set->bodies) {
+        if (item.halb) {
+            ++halb_count;
+        }
+        if (item.hayz) {
+            ++hayz_count;
+        }
+        std::string text{
+            western::classical_ruler_name(item.ruler)};
+        text += ' ';
+        text += western::sect_membership_name(
+            item.membership);
+        text += ' ';
+        text += gender_text(item.gender);
+        text += ' ';
+        text += western::zodiac_sign_name(item.sign);
+        text += " 高度 ";
+        text += fixed(item.altitude_deg, 3);
+        text += "° ";
+        text += item.above_horizon ? "地平线上"
+                                   : "地平线下";
+        if (item.membership ==
+            western::SectMembership::Common) {
+            text += " 不判";
+        } else {
+            text += item.halb ? " halb" : " 非halb";
+            text += item.hayz ? " hayz" : " 非hayz";
+        }
+        view.bodies.push_back(std::move(text));
+    }
+    view.summary =
+        std::string{
+            set->sect == western::ChartSect::Day
+                ? "昼盘"
+                : "夜盘"} +
+        " · halb " + std::to_string(halb_count) +
+        " · hayz " + std::to_string(hayz_count);
+    for (std::size_t index = 0;
+         index < view.bodies.size(); ++index) {
+        if (index != 0) {
+            view.bodies_text += " · ";
+        }
+        view.bodies_text += view.bodies[index];
+    }
+    return view;
+}
+
 std::expected<WesternPlanetaryHoursViewModel, std::string>
 make_western_planetary_hours_view_model(
     const EphemerisProvider& provider,
