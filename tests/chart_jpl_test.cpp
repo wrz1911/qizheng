@@ -12594,6 +12594,51 @@ int main() {
                                             options
                                                 .sesquiquadrate_orb_deg);
                                     break;
+                                case qizheng::western::
+                                    AspectPatternKind::
+                                        GrandQuintile:
+                                    valid = valid &&
+                                        body.size() == 5 &&
+                                        ascending(
+                                            body, 0, 5) &&
+                                        options
+                                            .quintile_orb_deg
+                                            .has_value();
+                                    if (valid) {
+                                        std::array<double, 5>
+                                            ordered{};
+                                        for (std::size_t i = 0;
+                                             i < 5; ++i) {
+                                            ordered[i] =
+                                                normalize_degrees(
+                                                    longitudes[
+                                                        static_cast<
+                                                            std::size_t>(
+                                                            body[i])]);
+                                        }
+                                        std::sort(
+                                            ordered.begin(),
+                                            ordered.end());
+                                        for (std::size_t i = 0;
+                                             i < 5; ++i) {
+                                            const double next =
+                                                i == 4
+                                                    ? ordered[0] +
+                                                          360.0
+                                                    : ordered[i +
+                                                              1];
+                                            if (std::abs(
+                                                    (next -
+                                                     ordered[i]) -
+                                                    72.0) >
+                                                *options
+                                                     .quintile_orb_deg) {
+                                                valid = false;
+                                                break;
+                                            }
+                                        }
+                                    }
+                                    break;
                             }
                             if (!valid) {
                                 std::fprintf(

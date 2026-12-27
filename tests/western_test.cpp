@@ -16397,6 +16397,76 @@ int main() {
             ++failures;
         }
 
+        const std::array<double, 10> kGrandQuintile = {
+            0.0, 72.0, 144.0, 216.0, 288.0,
+            45.0, 45.0, 45.0, 45.0, 45.0,
+        };
+        const auto default_quintile =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kGrandQuintile),
+                aspect_only);
+        AspectPatternOptions quintile_options =
+            aspect_only;
+        quintile_options.quintile_orb_deg = 1.0;
+        const auto grand_quintile =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kGrandQuintile),
+                quintile_options);
+        if (!default_quintile ||
+            count_kind(
+                *default_quintile,
+                AspectPatternKind::GrandQuintile) != 0 ||
+            !grand_quintile ||
+            count_kind(
+                *grand_quintile,
+                AspectPatternKind::GrandQuintile) != 1 ||
+            !has_pattern(
+                *grand_quintile,
+                AspectPatternKind::GrandQuintile,
+                {Body::Sun, Body::Moon,
+                 Body::Mercury, Body::Venus,
+                 Body::Mars})) {
+            std::puts(
+                "aspect pattern grand quintile "
+                "mismatch");
+            ++failures;
+        }
+        const std::array<double, 10> kOffQuintile = {
+            0.0, 73.0, 144.0, 216.0, 288.0,
+            45.0, 45.0, 45.0, 45.0, 45.0,
+        };
+        AspectPatternOptions tight_quintile =
+            aspect_only;
+        tight_quintile.quintile_orb_deg = 0.5;
+        const auto tight_off_quintile =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kOffQuintile),
+                tight_quintile);
+        if (!tight_off_quintile ||
+            count_kind(
+                *tight_off_quintile,
+                AspectPatternKind::GrandQuintile) != 0) {
+            std::puts(
+                "aspect pattern grand quintile orb "
+                "mismatch");
+            ++failures;
+        }
+        AspectPatternOptions bad_quintile =
+            aspect_only;
+        bad_quintile.quintile_orb_deg = -1.0;
+        failures += expect_error(
+            "aspect pattern negative quintile orb",
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kGrandQuintile),
+                bad_quintile));
+        bad_quintile.quintile_orb_deg =
+            std::nan("");
+        failures += expect_error(
+            "aspect pattern non-finite quintile orb",
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(kGrandQuintile),
+                bad_quintile));
+
         const std::array<double, 10> kStellium = {
             10.0, 15.0, 20.0, 50.0, 110.0,
             170.0, 230.0, 290.0, 320.0, 340.0,
@@ -16583,7 +16653,7 @@ int main() {
             ++failures;
         }
 
-        constexpr std::array<AspectPatternKind, 14>
+        constexpr std::array<AspectPatternKind, 15>
             kPatternKinds = {
                 AspectPatternKind::GrandTrine,
                 AspectPatternKind::TSquare,
@@ -16599,14 +16669,15 @@ int main() {
                 AspectPatternKind::Wedge,
                 AspectPatternKind::BoomerangYod,
                 AspectPatternKind::ThorHammer,
+                AspectPatternKind::GrandQuintile,
             };
-        constexpr std::array<std::string_view, 14>
+        constexpr std::array<std::string_view, 15>
             kPatternNames = {
                 "大三角", "T 三角", "大十字",
                 "Yod", "风筝", "神秘矩形", "星群",
                 "摇篮", "大六合", "六合链",
                 "小三角", "楔形", "回旋镖 Yod",
-                "雷神之锤",
+                "雷神之锤", "大五分相",
             };
         for (std::size_t index = 0;
              index < kPatternKinds.size();

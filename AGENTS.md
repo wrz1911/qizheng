@@ -1434,6 +1434,15 @@ ctest --test-dir build-app --output-on-failure
   虚点/中点，不调用星历，不修改 `Chart`、相位表、盘种、界面或 LAP；
   不实现 Group、其他次相位/谐波格局或解释层；见
   [ADR-0186](docs/adr/0186-western-aspect-pattern-supplement.md)；
+- 已实现西洋相位格局大五分相（Grand Quintile）：`AspectPatternKind` 末尾
+  追加 `GrandQuintile`，名称表追加“大五分相”（15 项）；`AspectPatternOptions`
+  追加可选 `quintile_orb_deg`（默认空，不检测；有值须非负有限）；对十曜每个
+  五曜组合按黄经排序，相邻差（含首尾回绕 360°）都在 `72° ± orb` 内即闭合
+  五条五分相，成员按 `Body` 枚举序、不填 `sign`；默认不检测保持既有 14 类
+  结果；只读十曜黄经，不修改 `Chart`、相位表、盘面或 LAP；桩测试：
+  0/72/144/216/288 默认不报、1.0° 恰 1 条、偏移盘 0/73/144/216/288 在
+  0.5° 不报、负/NaN 错误、名称表 15 项；见
+  [ADR-0288](docs/adr/0288-western-grand-quintile-pattern.md)；
 - 已实现太阳出没与行星时领域：新增 `qizheng/planetary_hours.hpp` 与
   `src/ephemeris/planetary_hours.cpp`（加入 `qizheng_ephemeris` 目标）；
   新增 `Weekday`、`SolarTimesOptions`、`SolarDayTimes`、`PlanetaryHour`、
@@ -2312,11 +2321,11 @@ ctest --test-dir build-app --output-on-failure
   盘面或 LAP；不包含宗派光体受克自动改用另一光体、其他起算规则、重复
   129 天周期变体、民用历月/太阳年换算、其他小年表或解释文本；
 - 西洋相位格局已有独立领域 API（ADR-0171、ADR-0182、ADR-0184、
-  ADR-0186）：十曜黄经上的大三角、T 三角、大十字、Yod、风筝、神秘
-  矩形、同星座星群、摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod
-  与雷神之锤，各相位容许度独立（补八分相默认 2°）；尚未接入 `Chart`、
-  相位表、盘面或 LAP；不包含 Group、未列出的次相位/谐波格局、角点/
-  虚点/中点参与或解释文本；
+  ADR-0186、ADR-0288）：十曜黄经上的大三角、T 三角、大十字、Yod、风筝、
+  神秘矩形、同星座星群、摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、
+  雷神之锤与大五分相（可选，`quintile_orb_deg` 默认空不检测），各相位
+  容许度独立（补八分相默认 2°）；尚未接入 `Chart`、相位表、盘面或 LAP；
+  不包含 Group、其他次相位/谐波格局、角点/虚点/中点参与或解释文本；
 - 太阳出没与行星时已有独立领域 API（ADR-0172，位于
   `qizheng_ephemeris`）：太阳日出/日落/下一次日出/上中天与 24 行星时
   （含日主与当前时）；尚未接入盘面或 LAP；月升落与其他星体升落/中天
@@ -4195,6 +4204,19 @@ ctest --test-dir build-app --output-on-failure
   决定见 [ADR-0187](docs/adr/0187-western-besiegement.md) 与
   `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
   全部 29 条 LAP 通过。
+- **相位格局大五分相（Grand Quintile）（2026-12-28，已实现）**：
+  缺口第 19 域“格局”仍列其他次相位/谐波格局未实现。公开格局资料把
+  大五分相描述为五颗星曜沿黄经约每 72° 一颗、构成闭合五条五分相
+  （quintile star / grand quintile）。本轮在 `AspectPatternKind` 末尾
+  追加 `GrandQuintile`、在 `AspectPatternOptions` 追加可选
+  `quintile_orb_deg`（默认空不检测，有值须有限非负），对十曜每个五曜
+  子集按黄经排序检查五个相邻正向差（含首尾回绕）都在 `72° ± orb` 内，
+  成员按 `Body` 枚举序、不填 `sign`；名称表加“大五分相”（15 项）。
+  验证：桩盘 0/72/144/216/288 默认不报、1.0° 恰 1 条且成员
+  `{Sun, Moon, Mercury, Venus, Mars}`；偏移盘 0/73/144/216/288 在 0.5°
+  不报；负/NaN 容许度错误；既有格局测试全部通过；三套构建零告警、
+  CTest 18/18、19/19、19/19、LAP 通过、文档链接无缺失。见
+  [ADR-0288](docs/adr/0288-western-grand-quintile-pattern.md)。
 - **相位格局补遗（小三角、楔形、回旋镖 Yod、雷神之锤）（Aspect Pattern Supplement）（2026-12-28，已实现）**：
   缺口第 19 域“格局”仍列 Group、次相位格局与角点/虚点/中点参与未实现。
   公开结构：小三角（Minor Grand Trine）为两曜拱相、第三曜与二者皆六合；

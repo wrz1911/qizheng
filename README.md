@@ -99,7 +99,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 真莉莉丝与平/真近地点领域 API（未接入盘面）、
 > 主限（十曜至四角点，in-mundo 与 in-zodiaco）领域 API（未接入盘面）、
 > 主限行星至行星（Placidus 比例半日弧）领域 API（未接入盘面）、
-> 相位格局（含摇篮、大六合、六合链等变体）领域 API（未接入盘面）、
+> 相位格局（含摇篮、大六合、六合链等变体，及可选大五分相）领域 API（未接入盘面）、
 > 太阳出没与行星时领域 API（位于星历目标，未接入盘面）、
 > 月相时刻领域 API（未接入盘面）、
 > 星体升落与中天领域 API（位于星历目标，未接入盘面）、
@@ -260,6 +260,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋相位格局变体（摇篮与大六合）：`AspectPatternKind` 末尾追加 `Cradle` 与 `GrandSextile`；摇篮按四曜 1 冲 + 2 拱 + 3 六合检测（轴两曜 + 两支撑），大六合按六曜黄经排序相邻（含回绕）间隔 60° ± 六合容许度检测；沿用既有六合/拱/冲容许度选项，不新增字段；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0182](docs/adr/0182-western-aspect-pattern-variants.md)；
 - [x] 西洋相位格局六合链（Sextile Chain）：`AspectPatternKind` 末尾追加 `SextileChain`；检测四曜端→中→中→端三条连续六合且两端对冲，不要求两条对角线拱相；完整 60° 排列时与摇篮同时报告；沿用既有六合/冲容许度选项，不新增字段；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0184](docs/adr/0184-western-aspect-sextile-chain.md)；
 - [x] 西洋相位格局补遗（小三角、楔形、回旋镖 Yod、雷神之锤）：`AspectPatternKind` 末尾追加 `MinorGrandTrine`、`Wedge`、`BoomerangYod`、`ThorHammer`；`AspectPatternOptions` 末尾追加 `sesquiquadrate_orb_deg`（默认 2°）；检测四类格局并追加名称；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0186](docs/adr/0186-western-aspect-pattern-supplement.md)；
+- [x] 西洋相位格局大五分相（Grand Quintile）：`AspectPatternKind` 末尾追加 `GrandQuintile`；`AspectPatternOptions` 追加可选 `quintile_orb_deg`（默认空不检测，有值须非负有限）；五曜黄经排序后相邻差（含首尾回绕 360°）都在 72° ± orb 内即闭合五条五分相，成员按 Body 枚举序；名称表加“大五分相”（15 项）；默认结果与既有 14 类一致；不修改 `Chart`、既有格局默认输出、界面或 LAP；非星历桩测试；见 [ADR-0288](docs/adr/0288-western-grand-quintile-pattern.md)；
 - [x] 太阳出没与行星时领域：在 `qizheng/planetary_hours.hpp`（`qizheng_ephemeris` 目标）新增 `Weekday`、`SolarTimesOptions`、`SolarDayTimes`、`PlanetaryHour`、`PlanetaryHoursSet`、`weekday_name`、`solar_day_times` 与 `planetary_hours`；实现太阳日出/日落/下一次日出/上中天与 24 个不等长行星时（含日主与当前时）；默认太阳高度阈值 -0.8333° 可覆盖；需链接 `Qizheng::Ephemeris` 或 `Qizheng::Full`；不改 `Chart`、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0172](docs/adr/0172-western-planetary-hours.md)；
 - [x] 月相时刻领域：新增 `LunarPhaseKind`、`LunarPhaseEvent`、`lunar_phase_times` 与 `lunar_phase_name`；由日月视黄经差搜索新月 0°、上弦 90°、满月 180°、下弦 270°，按 0.25 天采样并二分细化，范围包含两端且窗口不超过 400 天；位于 `qizheng_core`，不依赖 UT1/TT；不改 `Chart`、相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0173](docs/adr/0173-western-lunar-phase-times.md)；
 - [x] 星体升落与中天领域：在 `qizheng/planetary_hours.hpp`（`qizheng_ephemeris` 目标）新增 `RiseSetEventKind`、`RiseSetEvent`、`RiseSetOptions`、`RiseSetWindowState`、`RiseSetResult` 与 `rise_set_events`；实现太阳、月球与水星至冥王星的升起/落下/上中天/下中天，默认阈值按太阳 -0.8333°、月球 0.7275π−0.5667°、其他星体 -0.5667°，可覆盖；窗口不超过 32 天，按 0.01 天采样并对上下中天补查掠地升落；不改 `Chart`、相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0174](docs/adr/0174-western-rise-set-transits.md)；
@@ -609,9 +610,9 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::aspect_patterns(chart, options)`：由本命十曜黄经
   检测大三角、T 三角、大十字、Yod、风筝、神秘矩形、同星座星群、摇篮、
-  大六合、六合链、小三角、楔形、回旋镖 Yod 与雷神之锤；各相位容许度
-  独立可覆盖；不写入 `Chart`，见
-  [docs/WESTERN.md](docs/WESTERN.md)；
+  大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤与大五分相（可选，
+  `quintile_orb_deg` 默认空不检测）；各相位容许度独立可覆盖；不写入
+  `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng/planetary_hours.hpp`（`qizheng_ephemeris` 目标）：
   `qizheng::western::solar_day_times(provider, target_jd_tdb, location, options)`
   求目标太阳日的日出、日落、下一次日出与太阳上中天；
@@ -1216,6 +1217,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0184](docs/adr/0184-western-aspect-sextile-chain.md)：西洋相位格局六合链（Sextile Chain）
 - [ADR-0185](docs/adr/0185-western-translation-collection-of-light.md)：西洋光线传递与收集（Translation and Collection of Light）
 - [ADR-0186](docs/adr/0186-western-aspect-pattern-supplement.md)：西洋相位格局补遗（小三角、楔形、回旋镖 Yod、雷神之锤）
+- [ADR-0288](docs/adr/0288-western-grand-quintile-pattern.md)：西洋相位格局大五分相（Grand Quintile）
 - [ADR-0187](docs/adr/0187-western-besiegement.md)：西洋夹宫/身体围攻（Besiegement）
 - [ADR-0188](docs/adr/0188-western-zodiacal-releasing-grades-and-explicit-start.md)：西洋黄道释放角宫分级与任意黄经起运
 - [ADR-0189](docs/adr/0189-western-tertiary-progression-range-search.md)：西洋三限推运相位范围搜索（T I）

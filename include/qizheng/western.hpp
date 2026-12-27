@@ -1187,6 +1187,7 @@ enum class AspectPatternKind : std::uint8_t {
     Wedge,          // 楔形：两曜对冲，第三曜与一曜拱相、与另一曜六合
     BoomerangYod,   // 回旋镖 Yod：Yod 加一曜冲顶点
     ThorHammer,     // 雷神之锤：两曜刑相，第三曜与二者皆补八分相
+    GrandQuintile,  // 大五分相：五曜沿黄经每 72° 一颗，闭合五条五分相
 };
 
 /// 一个检测到的相位格局。
@@ -1229,6 +1230,9 @@ struct AspectPatternOptions {
     double quincunx_orb_deg = 3.0;
     std::uint8_t min_stellium_bodies = 3;
     double sesquiquadrate_orb_deg = 2.0;
+    /// 可选：大五分相（五曜沿黄经每 72° 一颗、闭合五条五分相）的容许度。
+    /// 默认空（不检测）；赋非负有限值后启用。
+    std::optional<double> quintile_orb_deg;
 };
 
 /// 相位格局结果；`patterns` 按 `AspectPatternKind` 枚举序排列，同类型中

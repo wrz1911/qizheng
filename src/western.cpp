@@ -320,12 +320,12 @@ constexpr std::array<std::string_view, 2>
         "平行", "反平行",
     };
 
-constexpr std::array<std::string_view, 14>
+constexpr std::array<std::string_view, 15>
     kAspectPatternNames = {
         "大三角", "T 三角", "大十字", "Yod",
         "风筝", "神秘矩形", "星群", "摇篮", "大六合",
         "六合链", "小三角", "楔形", "回旋镖 Yod",
-        "雷神之锤",
+        "雷神之锤", "大五分相",
     };
 
 constexpr std::array<std::string_view, 4>
@@ -10893,7 +10893,9 @@ aspect_patterns(const Chart& chart,
         !valid_orb(options.trine_orb_deg) ||
         !valid_orb(options.opposition_orb_deg) ||
         !valid_orb(options.quincunx_orb_deg) ||
-        !valid_orb(options.sesquiquadrate_orb_deg)) {
+        !valid_orb(options.sesquiquadrate_orb_deg) ||
+        (options.quintile_orb_deg &&
+         !valid_orb(*options.quintile_orb_deg))) {
         return std::unexpected(
             "aspect pattern orbs must be finite and "
             "non-negative");
@@ -11759,6 +11761,78 @@ aspect_patterns(const Chart& chart,
         append(
             AspectPatternKind::Stellium, group,
             static_cast<ZodiacSign>(sign));
+    }
+
+    if (options.quintile_orb_deg) {
+        const double quintile_orb =
+            *options.quintile_orb_deg;
+        for (std::size_t a = 0; a < kBodyCount; ++a) {
+            for (std::size_t b = a + 1;
+                 b < kBodyCount; ++b) {
+                for (std::size_t c = b + 1;
+                     c < kBodyCount; ++c) {
+                    for (std::size_t d = c + 1;
+                         d < kBodyCount; ++d) {
+                        for (std::size_t e = d + 1;
+                             e < kBodyCount; ++e) {
+                            std::array<std::size_t, 5>
+                                ordered = {a, b, c, d, e};
+                            std::sort(
+                                ordered.begin(),
+                                ordered.end(),
+                                [&](std::size_t left,
+                                    std::size_t right) {
+                                    if (longitudes[left] !=
+                                        longitudes[right]) {
+                                        return
+                                            longitudes[left] <
+                                            longitudes[right];
+                                    }
+                                    return left < right;
+                                });
+                            bool closed = true;
+                            for (std::size_t step = 0;
+                                 step < 5; ++step) {
+                                const double start =
+                                    longitudes[
+                                        ordered[step]];
+                                const double end =
+                                    step == 4
+                                        ? longitudes[
+                                              ordered[0]] +
+                                              360.0
+                                        : longitudes[
+                                              ordered
+                                                  [step + 1]];
+                                const double width =
+                                    normalize_degrees(
+                                        end - start);
+                                if (std::abs(
+                                        width - 72.0) >
+                                    quintile_orb) {
+                                    closed = false;
+                                    break;
+                                }
+                            }
+                            if (!closed) {
+                                continue;
+                            }
+                            std::array<std::size_t, 5>
+                                members = {a, b, c, d, e};
+                            std::sort(
+                                members.begin(),
+                                members.end(), by_body);
+                            append(
+                                AspectPatternKind::
+                                    GrandQuintile,
+                                {members[0], members[1],
+                                 members[2], members[3],
+                                 members[4]});
+                        }
+                    }
+                }
+            }
+        }
     }
 
     std::sort(
