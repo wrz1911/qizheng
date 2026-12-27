@@ -3460,6 +3460,35 @@ second, rows, footer}`。每盘独立计算星体、宫位、上升/中天、盘
   既有 API、盘种、界面或 LAP。见
   [ADR-0419](adr/0419-lunar-eclipse-location-visibility.md)。
 
+### 日食本地见食（Local Circumstances）
+
+`western::solar_eclipse_local_circumstances(provider, maximum_jd_tdb,
+location)` 位于 `qizheng_ephemeris`，以地心最大食时刻（`find_solar_eclipses`
+的事件）与地点求本地见食：
+
+- 在给定时刻 ±0.35 天内以 0.005 天粗扫 + 60 次黄金分割最小化站心日月
+  视位置角距，得本地最大食 `maximum_jd_tdb`；观测者按椭球地球（赤道
+  半径 6378.14 km、扁率 1/298.257223563）与真赤道视位置求站心日月向量
+  （含视差），太阳/月球半径取 695700 km / 1737.4 km；
+- 本地类型按站心分离角与视半径判：`sep ≥ r_s + r_m` 无日食；
+  `sep ≤ |r_m − r_s|` 时按 `r_m > r_s` 判日全食或日环食；其余为日偏食；
+  `magnitude = (r_s + r_m − 分离角) / (2 r_s)`（本地无食时可为负），
+  `obscuration` 为两圆交叠面积占日面面积的比例；`sun_altitude_deg` 为
+  本地最大食时的太阳几何高度，`sun_threshold_deg = −0.8333°`；
+- 本地有食时求四个接触时刻：C1/C4 为 `sep = r_s + r_m` 的外切，
+  `second_contact_jd_tdb`/`third_contact_jd_tdb` 为 `sep = |r_m − r_s|`
+  的内切（本地为日全食或日环食时才存在）；本地无食时四者为
+  `std::nullopt`；根用固定步长包围（外切 0.005 天、内切 0.0002 天）+
+  70 次二分，无法包围时报错；
+- `visible_at_maximum` 为本地有日食且太阳高度 > 阈值；
+  `visible_during_eclipse` 为 C1–C4 内太阳高于阈值（`rise_set_events`
+  查升落，无升落时看 C1 高度）；给定时刻须本身为地心日食，地点须合法，
+  错误带 `solar eclipse local circumstances` 上下文；
+- 不依赖天气、地形、气压/折射修正、月面地形或月缘修正（月缘），不含
+  时区/民用历、页面或 LAP；不修改 `Chart`、既有日食/月食 API、盘种或
+  界面。见
+  [ADR-0420](adr/0420-solar-eclipse-local-circumstances.md)。
+
 ### 星体升落与中天（Rise, Set, and Transits）
 
 `western::rise_set_events(provider, body, start_jd_tdb, end_jd_tdb,
@@ -4143,6 +4172,13 @@ const auto lunar_visibility =
     *qizheng::western::lunar_eclipse_visibility(
         provider, lunar_eclipses.front().maximum_jd_tdb,
         qizheng::GeoLocation{39.9042, 116.4074});
+
+// 日食本地见食（需 Qizheng::Ephemeris 目标）：本地最大食、类型、食分、
+// 遮掩率、太阳高度与 C1–C4。
+const auto solar_locals =
+    *qizheng::western::solar_eclipse_local_circumstances(
+        provider, solar_eclipses.front().maximum_jd_tdb,
+        qizheng::GeoLocation{32.7767, -96.7970});
 
 // 星体升落与中天（需 Qizheng::Ephemeris 目标）：按 UT1/TDB 窗口搜索；
 // 事件含升起、落下、上中天与下中天。
@@ -4888,6 +4924,14 @@ const qizheng::western::Chart marks_a =
     2025-03-14 不可见；伦敦两次全食期间可见但最大食时在地平线下；纽约
     2025-03-14 可见 44.2276°、2025-09-07 不可见），并以 NASA 5MCLE 的
     Greatest in Zenith 坐标核对最大食高度约 89.6°–89.7° 与对跖点。
+- 日食本地见食（ADR-0420）：
+  - 真实 DE440s 以 2024-04-08 日全食核对 Waco 本地 C1 17:20:27、C2 18:38:00、
+    最大 18:40:07、C3 18:42:13、C4 20:00:44 UTC（差 ≤ 6 秒）与食分 1.01993；
+    Dallas 差 < 1 分钟、食分 1.0154；New York 与 Los Angeles 为本地偏食
+    （0.91085/0.57993）且只有 C1/C4；Sydney 与 London 有本地偏食但太阳在
+    地平线下不可见；Cape Town 本地无食（食分 −1.0550）；Anchorage 本地
+    无食但太阳在地平线上仍不可见；错误路径覆盖非有限最大食、非法地点、
+    非日食输入。
 - 月食接触时刻（ADR-0413）：
   - 桩盘核对全食六接触顺序与 P1/U1/U2/U3/U4/P4 处接触条件
     （`d = ρ_p+ρ_m`、`ρ_u+ρ_m`、`ρ_u−ρ_m`，容差 1e-6°）；月偏食仅
@@ -5902,8 +5946,8 @@ const qizheng::western::Chart marks_a =
   或 LAP；本函数不含食相或民用历换算；月相照明由 ADR-0409 提供（应用
   视图与只读 LAP 语义状态见 ADR-0410）；月食几何由 ADR-0411 提供；
   月食接触时刻由 ADR-0413 提供；日食几何由 ADR-0417 提供；月食地点
-  可见性由 ADR-0419 提供（位于 `qizheng_ephemeris`）；
-  升落见 ADR-0174；
+  可见性由 ADR-0419 提供（位于 `qizheng_ephemeris`）；日食本地见食由
+  ADR-0420 提供（位于 `qizheng_ephemeris`）；升落见 ADR-0174；
 - 星体升落与中天已有独立领域 API（ADR-0174，位于
   `qizheng_ephemeris`）：太阳、月球与水星至冥王星的升起/落下/上中天/
   下中天；尚未进入盘面或 LAP；不包含恒星、时区/民用日划分、地形/

@@ -280,6 +280,22 @@ ctest --test-dir build-app --output-on-failure
   2026-08-28 在北京/伦敦/纽约的高度与可见性，并对照 NASA 5MCLE Greatest
   in Zenith 坐标约 89.6°–89.7° 与对跖点；见
   [ADR-0419](docs/adr/0419-lunar-eclipse-location-visibility.md)；
+- 已实现西洋日食本地见食领域：`include/qizheng/planetary_hours.hpp` 新增
+  `SolarEclipseLocalCircumstances` 与
+  `solar_eclipse_local_circumstances(provider, maximum_jd_tdb, location)`；
+  `src/ephemeris/planetary_hours.cpp` 按椭球地球（赤道半径 6378.14 km、
+  扁率 1/298.257223563）与真赤道视位置求站心日月向量、角半径与太阳
+  高度，在给定地心最大食 ±0.35 天内 0.005 天粗扫 + 60 次黄金分割求本地
+  最大食，按站心分离角与视半径判本地无食/偏食/环食/全食，给出食分
+  `(r_s+r_m−sep)/(2 r_s)`、遮掩率、太阳高度与阈值 −0.8333°、本地可见性，
+  以及 C1/C4 外切与本地全食/环食时的 C2/C3 内切（固定步长包围 + 70 次
+  二分）；错误带 `solar eclipse local circumstances` 上下文；位于
+  `qizheng_ephemeris`，不修改 `Chart`、既有 API、盘种、界面或 LAP；
+  不含天气、地形、气压/折射、月面地形/月缘修正或时区；真实 DE440s 核对
+  2024-04-08 日全食的 Waco（C1–C4 与公开表差 ≤ 6 秒、食分 1.01993）、
+  Dallas（差 < 1 分钟、食分 1.0154）、New York/Los Angeles 本地偏食、
+  Sydney/London 地平线下、Cape Town/Anchorage 无本地食；见
+  [ADR-0420](docs/adr/0420-solar-eclipse-local-circumstances.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -3974,7 +3990,7 @@ ctest --test-dir build-app --output-on-failure
   需新数据/大盘种的恒星环/页面、小行星、ACG 城市/地图/页面与主限其他形式；宫制、相位/容许度、
   交点/莉莉丝/近地点（含真莉莉丝）、七点、独立中点表（应用中点表视图与只读 LAP 语义状态见 ADR-0390）、中点相位（应用中点相位视图与只读 LAP 语义状态见 ADR-0391）、显式对点独立相位、90°盘/中点树（应用 90°盘与中点树视图与只读 LAP 语义状态见 ADR-0396）、45°/22.5°折叠盘（应用 45°/22.5°折叠盘视图与只读 LAP 语义状态见 ADR-0397）、法达（含 AB 比例子周期）、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月/等分十二月/十三月、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1..L4（含比例再分与起算规则推导）、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标；应用视图与只读 LAP 语义状态见 ADR-0336）、
-  月相时刻（应用视图与只读 LAP 语义状态见 ADR-0337）、月相照明（领域层，ADR-0409；应用视图与只读 LAP 语义状态见 ADR-0410）、月食几何（领域层，ADR-0411；应用视图与只读 LAP 语义状态见 ADR-0412）、月食接触时刻（领域层，ADR-0413；应用视图与只读 LAP 语义状态见 ADR-0414）、日食几何（领域层，ADR-0417；应用视图与只读 LAP 语义状态见 ADR-0418）、月食地点可见性（领域层，ADR-0419，位于 `qizheng_ephemeris`；未接入应用/LAP）、星体升落与中天（星历目标；应用视图与只读 LAP 语义状态见 ADR-0338）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层；应用视图与只读 LAP 语义状态见 ADR-0388、ADR-0389）、
+  月相时刻（应用视图与只读 LAP 语义状态见 ADR-0337）、月相照明（领域层，ADR-0409；应用视图与只读 LAP 语义状态见 ADR-0410）、月食几何（领域层，ADR-0411；应用视图与只读 LAP 语义状态见 ADR-0412）、月食接触时刻（领域层，ADR-0413；应用视图与只读 LAP 语义状态见 ADR-0414）、日食几何（领域层，ADR-0417；应用视图与只读 LAP 语义状态见 ADR-0418）、月食地点可见性（领域层，ADR-0419，位于 `qizheng_ephemeris`；未接入应用/LAP）、日食本地见食（领域层，ADR-0420，位于 `qizheng_ephemeris`；未接入应用/LAP）、星体升落与中天（星历目标；应用视图与只读 LAP 语义状态见 ADR-0338）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层；应用视图与只读 LAP 语义状态见 ADR-0388、ADR-0389）、
   重置盘（应用视图与只读 LAP 语义状态见 ADR-0402）、戴维森时空盘（应用视图与只读 LAP 语义状态见 ADR-0400）与马盘（应用视图与只读 LAP 语义状态见 ADR-0401）、
   古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围、Lilly 容许度与分离/半容许度变体）、喜乐宫与昼夜宗派（应用行星喜乐宫视图与只读 LAP 语义状态见 ADR-0355）、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、围困干预、遏制、围攻虐待、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、Parans 纬度带（与经度无关，领域层）、Parans 纬度带地点筛选（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（in-mundo 与 in-zodiaco）与行星至行星 Placidus 比例半日弧（领域层）
   已在领域补齐，
@@ -4526,6 +4542,28 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋日食本地见食（2026-12-28，已实现）**：
+  缺口第 22 域此前记“未做日食可见性与大气放大”。日食几何（ADR-0417）只给
+  地心口径；公开本地见食表（EclipseWise Solar Eclipse Circumstances
+  Calculator、城市表）以 C1/C4 为外切、C2/C3 为内切（全食/环食时存在）、
+  最大食为日月中心角距最小、食分 `(r_s+r_m−sep)/(2 r_s)`。本轮自研
+  `SolarEclipseLocalCircumstances` 与
+  `solar_eclipse_local_circumstances(provider, maximum_jd_tdb, location)`
+  （`qizheng_ephemeris`）：按椭球地球（a=6378.14 km、f=1/298.257223563）
+  与真赤道视位置求站心日月向量，±0.35 天粗扫 + 60 次黄金分割求本地最大
+  食，按站心分离角与视半径判本地类型，给出食分、遮掩率、太阳高度/阈值、
+  本地可见性（C1–C4 内太阳升落判据），固定步长包围 + 70 次二分求 C1–C4
+  （含本地全食/环食的 C2/C3）。验证：真实 DE440s 的 2024-04-08 日全食：
+  Waco（31.5493N,97.1467W）C1 17:20:27/C2 18:38:00/最大 18:40:07/C3
+  18:42:13/C4 20:00:44 UTC 与公开表差 ≤ 6 秒、食分 1.01993（公开 1.02）；
+  Dallas（32.7767N,96.7970W）差 < 1 分钟、食分 1.0154；New York
+  （40.7128N,74.0060W）与 Los Angeles（34.0522N,118.2437W）分本地偏食
+  0.91085/0.57993 且只有 C1/C4；Sydney/London 有本地偏食但太阳高度
+  −39.82°/−9.71° 不可见；Cape Town 本地无食（食分 −1.0550）、Anchorage
+  本地无食但太阳高度 23.55° 仍不可见；错误路径覆盖非有限最大食、非法
+  地点与非日食输入。三套构建零告警、CTest 19/19、20/20、20/20、文档
+  链接与 LAP 通过。决定见
+  [ADR-0420](docs/adr/0420-solar-eclipse-local-circumstances.md)。
 - **西洋月食地点可见性（2026-12-28，已实现）**：
   缺口第 22 域此前记“未做可见性与大气放大”。月食几何与接触时刻已给出
   类型/最大食/P1–P4，但没有“某地点能否看见”的接口；NASA 5MCLE 目录给出

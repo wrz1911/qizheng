@@ -210,4 +210,57 @@ lunar_eclipse_visibility(const EphemerisProvider& provider,
                          double maximum_jd_tdb,
                          const GeoLocation& location);
 
+/// 日食在给定地点的本地见食（local circumstances，位于
+/// `qizheng_ephemeris`）。
+///
+/// 以给定地心最大食 TDB 时刻（如 `find_solar_eclipses` 的事件）与地点求：
+/// 在该时刻 ±0.35 天内以 0.005 天粗扫 + 60 次黄金分割最小化日面与月面的
+/// 本地视位置角距，得到本地最大食 `maximum_jd_tdb`；按本地视半径（太阳
+/// 695700 km、月球 1737.4 km，经椭球地球观测者位置修正后的站心距离）判
+/// 本地类型 `kind`（无日食、日偏食、日环食、日全食）；`magnitude` 为
+/// `(r_s + r_m − 分离角) / (2 r_s)`（本地无食时可为负），`obscuration`
+/// 为两圆交叠面积占日面面积的比例；`sun_altitude_deg` 为本地最大食时的
+/// 太阳几何高度，`sun_threshold_deg` 为太阳默认升落阈值 −0.8333°；
+/// `visible_at_maximum` 为本地有日食且太阳高度 > 阈值；
+/// `visible_during_eclipse` 为本地 C1–C4 内太阳高于阈值（用
+/// `rise_set_events` 查升落，无升落时看 C1 高度）。本地有食时求四个接触
+/// 时刻：`first_contact_jd_tdb`/`fourth_contact_jd_tdb` 为外切（C1/C4），
+/// 本地为日全食或日环食时再给内切 `second_contact_jd_tdb`/
+/// `third_contact_jd_tdb`（C2/C3）；本地无食时四者为 `std::nullopt`。
+/// 观测者按椭球地球（赤道半径 6378.14 km、扁率 1/298.257223563）与真赤道
+/// 视位置求站心日月视位置（含视差）；要求给定时刻本身为地心日食、地点
+/// 合法。错误带 `solar eclipse local circumstances` 上下文。不含天气、
+/// 地形、气压/折射修正、月面地形或月缘修正、时区/民用历、页面或 LAP；
+/// 不修改 `Chart`、既有日食/月食 API、盘种或界面。
+struct SolarEclipseLocalCircumstances {
+    SolarEclipseKind kind = SolarEclipseKind::None;
+    /// 本地最大食（日月视位置角距最小）的 TDB 时刻。
+    double maximum_jd_tdb = 0.0;
+    double separation_deg = 0.0;
+    double sun_radius_deg = 0.0;
+    double moon_radius_deg = 0.0;
+    /// 本地食分 `(r_s + r_m − 分离角) / (2 r_s)`；本地无食时可为负。
+    double magnitude = 0.0;
+    /// 本地遮掩率（两圆交叠面积 / 日面面积），范围 [0, 1]。
+    double obscuration = 0.0;
+    /// 本地最大食时的太阳几何高度，度。
+    double sun_altitude_deg = 0.0;
+    /// 太阳默认升落阈值，度（−0.8333）。
+    double sun_threshold_deg = 0.0;
+    bool visible_at_maximum = false;
+    bool visible_during_eclipse = false;
+    /// 本地 C1（第一外切）与 C4（第四外切）；本地无食时为 nullopt。
+    std::optional<double> first_contact_jd_tdb;
+    /// 本地 C2/C3（内切，本地为日全食或日环食时存在）。
+    std::optional<double> second_contact_jd_tdb;
+    std::optional<double> third_contact_jd_tdb;
+    std::optional<double> fourth_contact_jd_tdb;
+};
+
+/// 由 provider、地心最大食 TDB 时刻与地点求本地日食见食。
+[[nodiscard]] std::expected<SolarEclipseLocalCircumstances, std::string>
+solar_eclipse_local_circumstances(const EphemerisProvider& provider,
+                                  double maximum_jd_tdb,
+                                  const GeoLocation& location);
+
 }  // namespace qizheng::western

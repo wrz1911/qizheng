@@ -25909,6 +25909,220 @@ int main() {
     }
 
     {
+        using qizheng::western::SolarEclipseKind;
+
+        const auto events =
+            qizheng::western::find_solar_eclipses(
+                *ephemeris, 2460404.0, 2460415.0);
+        if (!events || events->size() != 1) {
+            std::fprintf(
+                stderr,
+                "solar eclipse local circumstances events: "
+                "%s\n",
+                !events ? events.error().c_str()
+                        : "count mismatch");
+            ++failures;
+        } else {
+            const double geocentric_maximum =
+                (*events)[0].maximum_jd_tdb;
+            const auto local =
+                [&](double latitude, double longitude) {
+                    return qizheng::western::
+                        solar_eclipse_local_circumstances(
+                            *ephemeris, geocentric_maximum,
+                            qizheng::GeoLocation{latitude,
+                                                 longitude});
+                };
+            const auto ut1_at =
+                [](const std::optional<double>& jd_tdb)
+                -> std::optional<double> {
+                if (!jd_tdb) {
+                    return std::nullopt;
+                }
+                const auto converted =
+                    qizheng::ut1_jd_from_tdb(*jd_tdb);
+                if (!converted) {
+                    return std::nullopt;
+                }
+                return *converted;
+            };
+            const auto near_ut1 =
+                [&](const std::optional<double>& jd_tdb,
+                    double expected, double tolerance) {
+                    const auto converted = ut1_at(jd_tdb);
+                    return converted &&
+                           near(*converted, expected,
+                                tolerance);
+                };
+            constexpr double kSecond = 1.0 / 86400.0;
+            const auto waco = local(31.5493, -97.1467);
+            const auto dallas = local(32.7767, -96.7970);
+            const auto new_york =
+                local(40.7128, -74.0060);
+            const auto los_angeles =
+                local(34.0522, -118.2437);
+            const auto sydney =
+                local(-33.8688, 151.2093);
+            const auto london =
+                local(51.5072, -0.1276);
+            const auto cape_town =
+                local(-33.9249, 18.4241);
+            const auto anchorage =
+                local(61.2181, -149.9003);
+            const bool valid =
+                waco &&
+                waco->kind == SolarEclipseKind::Total &&
+                near(waco->magnitude, 1.02, 0.005) &&
+                near(waco->obscuration, 1.0, 1e-9) &&
+                waco->visible_at_maximum &&
+                waco->visible_during_eclipse &&
+                near_ut1(waco->first_contact_jd_tdb,
+                         2460409.222534722, 30.0 * kSecond) &&
+                near_ut1(waco->second_contact_jd_tdb,
+                         2460409.276388889, 30.0 * kSecond) &&
+                near_ut1(waco->maximum_jd_tdb,
+                         2460409.277858796, 30.0 * kSecond) &&
+                near_ut1(waco->third_contact_jd_tdb,
+                         2460409.279317129, 30.0 * kSecond) &&
+                near_ut1(waco->fourth_contact_jd_tdb,
+                         2460409.333842593, 30.0 * kSecond) &&
+                dallas &&
+                dallas->kind == SolarEclipseKind::Total &&
+                near(dallas->magnitude, 1.0154, 0.002) &&
+                near(dallas->obscuration, 1.0, 1e-9) &&
+                dallas->visible_at_maximum &&
+                near_ut1(dallas->first_contact_jd_tdb,
+                         2460409.224305556, 60.0 * kSecond) &&
+                near_ut1(dallas->second_contact_jd_tdb,
+                         2460409.277777778, 60.0 * kSecond) &&
+                near_ut1(dallas->maximum_jd_tdb,
+                         2460409.279166667, 60.0 * kSecond) &&
+                near_ut1(dallas->third_contact_jd_tdb,
+                         2460409.280555556, 60.0 * kSecond) &&
+                near_ut1(dallas->fourth_contact_jd_tdb,
+                         2460409.334722222, 60.0 * kSecond) &&
+                new_york &&
+                new_york->kind ==
+                    SolarEclipseKind::Partial &&
+                !new_york->second_contact_jd_tdb &&
+                !new_york->third_contact_jd_tdb &&
+                near(new_york->magnitude, 0.91085, 0.002) &&
+                near(new_york->obscuration, 0.89947, 0.005) &&
+                new_york->visible_at_maximum &&
+                new_york->visible_during_eclipse &&
+                los_angeles &&
+                los_angeles->kind ==
+                    SolarEclipseKind::Partial &&
+                near(los_angeles->magnitude, 0.57993,
+                     0.002) &&
+                near(los_angeles->obscuration, 0.48887,
+                     0.005) &&
+                los_angeles->visible_at_maximum &&
+                los_angeles->visible_during_eclipse &&
+                sydney &&
+                sydney->kind ==
+                    SolarEclipseKind::Partial &&
+                !sydney->visible_at_maximum &&
+                !sydney->visible_during_eclipse &&
+                !(sydney->sun_altitude_deg >
+                  sydney->sun_threshold_deg) &&
+                london &&
+                london->kind ==
+                    SolarEclipseKind::Partial &&
+                !london->visible_at_maximum &&
+                !london->visible_during_eclipse &&
+                !(london->sun_altitude_deg >
+                  london->sun_threshold_deg) &&
+                cape_town &&
+                cape_town->kind ==
+                    SolarEclipseKind::None &&
+                cape_town->magnitude < 0.0 &&
+                near(cape_town->obscuration, 0.0,
+                     1e-9) &&
+                !cape_town->first_contact_jd_tdb &&
+                !cape_town->second_contact_jd_tdb &&
+                !cape_town->third_contact_jd_tdb &&
+                !cape_town->fourth_contact_jd_tdb &&
+                !cape_town->visible_at_maximum &&
+                !cape_town->visible_during_eclipse &&
+                anchorage &&
+                anchorage->kind ==
+                    SolarEclipseKind::None &&
+                anchorage->sun_altitude_deg >
+                    anchorage->sun_threshold_deg &&
+                !anchorage->visible_at_maximum &&
+                !anchorage->visible_during_eclipse;
+            if (!valid) {
+                std::puts(
+                    "solar eclipse local circumstances JPL "
+                    "mismatch");
+                ++failures;
+            }
+            const auto waco_contact_order =
+                [&](const decltype(*waco)& circumstances) {
+                    return circumstances.first_contact_jd_tdb &&
+                           circumstances.second_contact_jd_tdb &&
+                           circumstances.third_contact_jd_tdb &&
+                           circumstances.fourth_contact_jd_tdb &&
+                           *circumstances.first_contact_jd_tdb <
+                               *circumstances.second_contact_jd_tdb &&
+                           *circumstances.second_contact_jd_tdb <
+                               circumstances.maximum_jd_tdb &&
+                           circumstances.maximum_jd_tdb <
+                               *circumstances.third_contact_jd_tdb &&
+                           *circumstances.third_contact_jd_tdb <
+                               *circumstances.fourth_contact_jd_tdb;
+                };
+            const auto new_york_contact_order =
+                [&](const decltype(*new_york)& circumstances) {
+                    return circumstances.first_contact_jd_tdb &&
+                           circumstances.fourth_contact_jd_tdb &&
+                           *circumstances.first_contact_jd_tdb <
+                               circumstances.maximum_jd_tdb &&
+                           circumstances.maximum_jd_tdb <
+                               *circumstances.fourth_contact_jd_tdb;
+                };
+            if ((waco && !waco_contact_order(*waco)) ||
+                (new_york &&
+                 !new_york_contact_order(*new_york))) {
+                std::puts(
+                    "solar eclipse local circumstances contact "
+                    "order mismatch");
+                ++failures;
+            }
+            failures += expect_error(
+                "solar eclipse local circumstances "
+                "non-finite maximum",
+                qizheng::western::
+                    solar_eclipse_local_circumstances(
+                        *ephemeris, std::nan(""),
+                        qizheng::GeoLocation{0.0, 0.0}));
+            failures += expect_error(
+                "solar eclipse local circumstances "
+                "invalid latitude",
+                qizheng::western::
+                    solar_eclipse_local_circumstances(
+                        *ephemeris, geocentric_maximum,
+                        qizheng::GeoLocation{90.0, 0.0}));
+            failures += expect_error(
+                "solar eclipse local circumstances "
+                "non-finite longitude",
+                qizheng::western::
+                    solar_eclipse_local_circumstances(
+                        *ephemeris, geocentric_maximum,
+                        qizheng::GeoLocation{
+                            0.0, std::nan("")}));
+            failures += expect_error(
+                "solar eclipse local circumstances "
+                "without eclipse",
+                qizheng::western::
+                    solar_eclipse_local_circumstances(
+                        *ephemeris, 2460402.0,
+                        qizheng::GeoLocation{0.0, 0.0}));
+        }
+    }
+
+    {
         using qizheng::western::RiseSetEventKind;
         using qizheng::western::RiseSetOptions;
         using qizheng::western::RiseSetWindowState;

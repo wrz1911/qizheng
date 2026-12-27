@@ -7,6 +7,7 @@
 #include <array>
 #include <cmath>
 #include <expected>
+#include <limits>
 #include <numbers>
 #include <optional>
 #include <string>
@@ -697,6 +698,554 @@ lunar_eclipse_visibility(const EphemerisProvider& provider,
         }
         visible = altitude_deg(*start_position, location) >
                   *start_threshold;
+    }
+    result.visible_during_eclipse = visible;
+    return result;
+}
+
+namespace {
+
+constexpr double kLocalSolarEclipseSunRadiusKm = 695700.0;
+constexpr double kLocalSolarEclipseMoonRadiusKm = 1737.4;
+constexpr double kLocalSolarEclipseEarthFlattening =
+    1.0 / 298.257223563;
+
+struct SolarLocalSample {
+    double separation_deg = 0.0;
+    double sun_radius_deg = 0.0;
+    double moon_radius_deg = 0.0;
+    double sun_altitude_deg = 0.0;
+};
+
+[[nodiscard]] std::expected<qizheng::EarthOrientation, std::string>
+solar_local_orientation(double jd_tdb) {
+    const auto tt = tt_jd_from_tdb(jd_tdb);
+    if (!tt) {
+        return std::unexpected(
+            "solar local orientation: " + tt.error());
+    }
+    const auto ut1 = ut1_jd_from_tdb(jd_tdb);
+    if (!ut1) {
+        return std::unexpected(
+            "solar local orientation: " + ut1.error());
+    }
+    const auto orientation =
+        earth_orientation(*ut1, *tt);
+    if (!orientation) {
+        return std::unexpected(
+            "solar local orientation: " +
+            orientation.error());
+    }
+    return *orientation;
+}
+
+[[nodiscard]] std::expected<std::array<double, 3>, std::string>
+solar_local_vector(const EphemerisProvider& provider,
+                   Body body, double jd_tdb,
+                   const qizheng::EarthOrientation& orientation,
+                   const GeoLocation& location) {
+    const auto position =
+        provider.apparent_geocentric_ecliptic(body, jd_tdb);
+    if (!position) {
+        return std::unexpected(position.error());
+    }
+    if (!std::isfinite(position->longitude_deg) ||
+        !std::isfinite(position->latitude_deg) ||
+        !std::isfinite(position->distance_km) ||
+        !(position->distance_km > 0.0)) {
+        return std::unexpected(
+            "solar local sample requires finite positions "
+            "with positive distances");
+    }
+    const double longitude =
+        position->longitude_deg * kPi / 180.0;
+    const double latitude =
+        position->latitude_deg * kPi / 180.0;
+    const double obliquity =
+        orientation.true_obliquity_deg * kPi / 180.0;
+    const double cos_latitude = std::cos(latitude);
+    const double geocentric_x =
+        position->distance_km * cos_latitude *
+        std::cos(longitude);
+    const double geocentric_y =
+        position->distance_km *
+        (cos_latitude * std::sin(longitude) *
+             std::cos(obliquity) -
+         std::sin(latitude) * std::sin(obliquity));
+    const double geocentric_z =
+        position->distance_km *
+        (cos_latitude * std::sin(longitude) *
+             std::sin(obliquity) +
+         std::sin(latitude) * std::cos(obliquity));
+    const double geodetic_latitude =
+        location.latitude_deg * kPi / 180.0;
+    const double eccentricity =
+        kLocalSolarEclipseEarthFlattening *
+        (2.0 - kLocalSolarEclipseEarthFlattening);
+    const double sin_latitude = std::sin(geodetic_latitude);
+    const double prime_vertical =
+        kEarthEquatorialRadiusKm /
+        std::sqrt(1.0 - eccentricity * sin_latitude *
+                            sin_latitude);
+    const double rho_cos =
+        prime_vertical * std::cos(geodetic_latitude);
+    const double rho_sin =
+        prime_vertical * (1.0 - eccentricity) *
+        sin_latitude;
+    const double sidereal =
+        (orientation.gast_deg + location.longitude_deg) *
+        kPi / 180.0;
+    return std::array<double, 3>{
+        geocentric_x - rho_cos * std::cos(sidereal),
+        geocentric_y - rho_cos * std::sin(sidereal),
+        geocentric_z - rho_sin,
+    };
+}
+
+[[nodiscard]] std::expected<SolarLocalSample, std::string>
+solar_local_sample(const EphemerisProvider& provider,
+                   double jd_tdb,
+                   const GeoLocation& location) {
+    const auto orientation =
+        solar_local_orientation(jd_tdb);
+    if (!orientation) {
+        return std::unexpected(orientation.error());
+    }
+    const auto sun = solar_local_vector(
+        provider, Body::Sun, jd_tdb, *orientation,
+        location);
+    if (!sun) {
+        return std::unexpected("Sun: " + sun.error());
+    }
+    const auto moon = solar_local_vector(
+        provider, Body::Moon, jd_tdb, *orientation,
+        location);
+    if (!moon) {
+        return std::unexpected("Moon: " + moon.error());
+    }
+    const auto dot = [](const std::array<double, 3>& left,
+                        const std::array<double, 3>& right) {
+        return left[0] * right[0] + left[1] * right[1] +
+               left[2] * right[2];
+    };
+    const double sun_distance =
+        std::sqrt(dot(*sun, *sun));
+    const double moon_distance =
+        std::sqrt(dot(*moon, *moon));
+    if (!(sun_distance >
+              kLocalSolarEclipseSunRadiusKm) ||
+        !(moon_distance >
+              kLocalSolarEclipseMoonRadiusKm)) {
+        return std::unexpected(
+            "solar local sample requires distances greater "
+            "than the body radii");
+    }
+    SolarLocalSample result;
+    const double cosine = std::clamp(
+        dot(*sun, *moon) /
+            (sun_distance * moon_distance),
+        -1.0, 1.0);
+    result.separation_deg =
+        std::acos(cosine) * 180.0 / kPi;
+    result.sun_radius_deg =
+        std::asin(std::clamp(
+            kLocalSolarEclipseSunRadiusKm /
+                sun_distance,
+            0.0, 1.0)) *
+        180.0 / kPi;
+    result.moon_radius_deg =
+        std::asin(std::clamp(
+            kLocalSolarEclipseMoonRadiusKm /
+                moon_distance,
+            0.0, 1.0)) *
+        180.0 / kPi;
+    const double right_ascension =
+        std::atan2((*sun)[1], (*sun)[0]) *
+        180.0 / kPi;
+    const double declination = std::asin(std::clamp(
+        (*sun)[2] / sun_distance, -1.0, 1.0));
+    const double hour_angle =
+        std::remainder(orientation->gast_deg +
+                           location.longitude_deg -
+                           right_ascension,
+                       360.0) *
+        kPi / 180.0;
+    const double latitude =
+        location.latitude_deg * kPi / 180.0;
+    result.sun_altitude_deg =
+        std::asin(std::clamp(
+            std::sin(latitude) * std::sin(declination) +
+                std::cos(latitude) * std::cos(declination) *
+                    std::cos(hour_angle),
+            -1.0, 1.0)) *
+        180.0 / kPi;
+    return result;
+}
+
+[[nodiscard]] double solar_local_obscuration(
+    double sun_radius, double moon_radius,
+    double separation) {
+    if (!(sun_radius > 0.0) || !(moon_radius > 0.0)) {
+        return 0.0;
+    }
+    if (separation >= sun_radius + moon_radius) {
+        return 0.0;
+    }
+    if (separation <=
+        std::abs(sun_radius - moon_radius)) {
+        return moon_radius >= sun_radius
+                   ? 1.0
+                   : (moon_radius * moon_radius) /
+                         (sun_radius * sun_radius);
+    }
+    const double distance = separation;
+    const double cos_sun = std::clamp(
+        (distance * distance + sun_radius * sun_radius -
+         moon_radius * moon_radius) /
+            (2.0 * distance * sun_radius),
+        -1.0, 1.0);
+    const double cos_moon = std::clamp(
+        (distance * distance + moon_radius * moon_radius -
+         sun_radius * sun_radius) /
+            (2.0 * distance * moon_radius),
+        -1.0, 1.0);
+    const double product =
+        (-distance + sun_radius + moon_radius) *
+        (distance + sun_radius - moon_radius) *
+        (distance - sun_radius + moon_radius) *
+        (distance + sun_radius + moon_radius);
+    const double area =
+        sun_radius * sun_radius * std::acos(cos_sun) +
+        moon_radius * moon_radius * std::acos(cos_moon) -
+        0.5 * std::sqrt(std::max(0.0, product));
+    return std::clamp(
+        area / (kPi * sun_radius * sun_radius), 0.0,
+        1.0);
+}
+
+}  // namespace
+
+std::expected<SolarEclipseLocalCircumstances, std::string>
+solar_eclipse_local_circumstances(
+    const EphemerisProvider& provider,
+    double maximum_jd_tdb,
+    const GeoLocation& location) {
+    constexpr std::string_view kContext =
+        "solar eclipse local circumstances";
+    if (!std::isfinite(maximum_jd_tdb)) {
+        return std::unexpected(
+            std::string(kContext) +
+            " requires a finite maximum TDB Julian day");
+    }
+    if (!std::isfinite(location.longitude_deg) ||
+        !valid_latitude(location.latitude_deg)) {
+        return std::unexpected(
+            std::string(kContext) +
+            " requires a valid geographic location");
+    }
+    const auto geocentric =
+        solar_eclipse_state(provider, maximum_jd_tdb);
+    if (!geocentric) {
+        return std::unexpected(
+            std::string(kContext) + ": " +
+            geocentric.error());
+    }
+    if (geocentric->kind == SolarEclipseKind::None) {
+        return std::unexpected(
+            std::string(kContext) +
+            ": the given time is not a solar eclipse");
+    }
+    constexpr double kHalfWindowDays = 0.35;
+    constexpr int kSamples = 140;
+    constexpr double kStepDays =
+        2.0 * kHalfWindowDays /
+        static_cast<double>(kSamples);
+    const auto separation_at =
+        [&](double jd_tdb)
+        -> std::expected<double, std::string> {
+        const auto sample =
+            solar_local_sample(provider, jd_tdb, location);
+        if (!sample) {
+            return std::unexpected(sample.error());
+        }
+        return sample->separation_deg;
+    };
+    double best_jd = maximum_jd_tdb;
+    double best_separation =
+        std::numeric_limits<double>::infinity();
+    for (int index = 0; index <= kSamples; ++index) {
+        const double jd =
+            maximum_jd_tdb - kHalfWindowDays +
+            kStepDays * static_cast<double>(index);
+        const auto separation = separation_at(jd);
+        if (!separation) {
+            return std::unexpected(
+                std::string(kContext) + ": " +
+                separation.error());
+        }
+        if (*separation < best_separation) {
+            best_separation = *separation;
+            best_jd = jd;
+        }
+    }
+    double low = std::max(
+        maximum_jd_tdb - kHalfWindowDays,
+        best_jd - kStepDays);
+    double high = std::min(
+        maximum_jd_tdb + kHalfWindowDays,
+        best_jd + kStepDays);
+    constexpr double kGoldenRatio = 0.6180339887498949;
+    double x1 = high - kGoldenRatio * (high - low);
+    double x2 = low + kGoldenRatio * (high - low);
+    auto f1 = separation_at(x1);
+    if (!f1) {
+        return std::unexpected(
+            std::string(kContext) + ": " + f1.error());
+    }
+    auto f2 = separation_at(x2);
+    if (!f2) {
+        return std::unexpected(
+            std::string(kContext) + ": " + f2.error());
+    }
+    for (int index = 0; index < 60; ++index) {
+        if (*f1 < *f2) {
+            high = x2;
+            x2 = x1;
+            f2 = f1;
+            x1 = high - kGoldenRatio * (high - low);
+            f1 = separation_at(x1);
+            if (!f1) {
+                return std::unexpected(
+                    std::string(kContext) + ": " +
+                    f1.error());
+            }
+        } else {
+            low = x1;
+            x1 = x2;
+            f1 = f2;
+            x2 = low + kGoldenRatio * (high - low);
+            f2 = separation_at(x2);
+            if (!f2) {
+                return std::unexpected(
+                    std::string(kContext) + ": " +
+                    f2.error());
+            }
+        }
+    }
+    const double local_maximum = 0.5 * (low + high);
+    const auto maximum_sample =
+        solar_local_sample(provider, local_maximum,
+                           location);
+    if (!maximum_sample) {
+        return std::unexpected(
+            std::string(kContext) + ": " +
+            maximum_sample.error());
+    }
+    SolarEclipseLocalCircumstances result;
+    result.maximum_jd_tdb = local_maximum;
+    result.separation_deg =
+        maximum_sample->separation_deg;
+    result.sun_radius_deg =
+        maximum_sample->sun_radius_deg;
+    result.moon_radius_deg =
+        maximum_sample->moon_radius_deg;
+    result.sun_altitude_deg =
+        maximum_sample->sun_altitude_deg;
+    result.sun_threshold_deg = kSolarRiseAltitudeDeg;
+    if (result.separation_deg >=
+        result.sun_radius_deg + result.moon_radius_deg) {
+        result.kind = SolarEclipseKind::None;
+    } else if (result.separation_deg <=
+               std::abs(result.moon_radius_deg -
+                        result.sun_radius_deg)) {
+        result.kind =
+            result.moon_radius_deg >
+                    result.sun_radius_deg
+                ? SolarEclipseKind::Total
+                : SolarEclipseKind::Annular;
+    } else {
+        result.kind = SolarEclipseKind::Partial;
+    }
+    result.magnitude =
+        (result.sun_radius_deg + result.moon_radius_deg -
+         result.separation_deg) /
+        (2.0 * result.sun_radius_deg);
+    result.obscuration = solar_local_obscuration(
+        result.sun_radius_deg, result.moon_radius_deg,
+        result.separation_deg);
+    result.visible_at_maximum =
+        result.kind != SolarEclipseKind::None &&
+        result.sun_altitude_deg >
+            result.sun_threshold_deg;
+    if (result.kind == SolarEclipseKind::None) {
+        return result;
+    }
+    const auto outer = [&](double jd_tdb)
+        -> std::expected<double, std::string> {
+        const auto sample =
+            solar_local_sample(provider, jd_tdb, location);
+        if (!sample) {
+            return std::unexpected(sample.error());
+        }
+        return sample->separation_deg -
+               (sample->sun_radius_deg +
+                sample->moon_radius_deg);
+    };
+    const auto inner = [&](double jd_tdb)
+        -> std::expected<double, std::string> {
+        const auto sample =
+            solar_local_sample(provider, jd_tdb, location);
+        if (!sample) {
+            return std::unexpected(sample.error());
+        }
+        return sample->separation_deg -
+               std::abs(sample->moon_radius_deg -
+                        sample->sun_radius_deg);
+    };
+    const auto refine_root =
+        [&](double low_jd, double high_jd,
+            bool low_is_negative,
+            const auto& value_at)
+        -> std::expected<double, std::string> {
+        for (int index = 0; index < 70; ++index) {
+            const double middle =
+                0.5 * (low_jd + high_jd);
+            const auto value = value_at(middle);
+            if (!value) {
+                return std::unexpected(value.error());
+            }
+            if ((*value < 0.0) == low_is_negative) {
+                low_jd = middle;
+            } else {
+                high_jd = middle;
+            }
+        }
+        return 0.5 * (low_jd + high_jd);
+    };
+    const auto bracket_and_root =
+        [&](double direction, const auto& value_at,
+            double step_days, int max_steps,
+            const char* label)
+        -> std::expected<double, std::string> {
+        double inside = local_maximum;
+        const auto inside_value = value_at(inside);
+        if (!inside_value) {
+            return std::unexpected(
+                std::string(kContext) + ": " +
+                inside_value.error());
+        }
+        if (!(*inside_value < 0.0)) {
+            return std::unexpected(
+                std::string(kContext) +
+                " did not start inside the eclipse for " +
+                label);
+        }
+        for (int index = 0; index < max_steps; ++index) {
+            const double candidate =
+                inside + direction * step_days;
+            const auto candidate_value =
+                value_at(candidate);
+            if (!candidate_value) {
+                return std::unexpected(
+                    std::string(kContext) + ": " +
+                    candidate_value.error());
+            }
+            if (*candidate_value >= 0.0) {
+                const double low_jd =
+                    direction > 0.0 ? inside : candidate;
+                const double high_jd =
+                    direction > 0.0 ? candidate : inside;
+                const auto root = refine_root(
+                    low_jd, high_jd,
+                    direction > 0.0, value_at);
+                if (!root) {
+                    return std::unexpected(
+                        std::string(kContext) + ": " +
+                        root.error());
+                }
+                return *root;
+            }
+            inside = candidate;
+        }
+        return std::unexpected(
+            std::string(kContext) + " could not bracket " +
+            label);
+    };
+    const auto first_contact = bracket_and_root(
+        -1.0, outer, 0.005, 200, "first contact");
+    if (!first_contact) {
+        return std::unexpected(first_contact.error());
+    }
+    const auto fourth_contact = bracket_and_root(
+        1.0, outer, 0.005, 200, "fourth contact");
+    if (!fourth_contact) {
+        return std::unexpected(fourth_contact.error());
+    }
+    result.first_contact_jd_tdb = *first_contact;
+    result.fourth_contact_jd_tdb = *fourth_contact;
+    if (result.kind == SolarEclipseKind::Total ||
+        result.kind == SolarEclipseKind::Annular) {
+        const auto inner_maximum =
+            inner(local_maximum);
+        if (!inner_maximum) {
+            return std::unexpected(
+                std::string(kContext) + ": " +
+                inner_maximum.error());
+        }
+        if (*inner_maximum >= 0.0) {
+            result.second_contact_jd_tdb =
+                local_maximum;
+            result.third_contact_jd_tdb =
+                local_maximum;
+        } else {
+            const auto second_contact = bracket_and_root(
+                -1.0, inner, 0.0002, 1000,
+                "second contact");
+            if (!second_contact) {
+                return std::unexpected(
+                    second_contact.error());
+            }
+            const auto third_contact = bracket_and_root(
+                1.0, inner, 0.0002, 1000,
+                "third contact");
+            if (!third_contact) {
+                return std::unexpected(
+                    third_contact.error());
+            }
+            result.second_contact_jd_tdb =
+                *second_contact;
+            result.third_contact_jd_tdb =
+                *third_contact;
+        }
+    }
+    const auto sun_events = rise_set_events(
+        provider, Body::Sun, *first_contact,
+        *fourth_contact, location, RiseSetOptions{});
+    if (!sun_events) {
+        return std::unexpected(
+            std::string(kContext) + ": " +
+            sun_events.error());
+    }
+    bool crossing = false;
+    for (const auto& event : sun_events->events) {
+        if (event.kind == RiseSetEventKind::Rise ||
+            event.kind == RiseSetEventKind::Set) {
+            crossing = true;
+            break;
+        }
+    }
+    bool visible = crossing;
+    if (!visible) {
+        const auto start_sample =
+            solar_local_sample(provider, *first_contact,
+                               location);
+        if (!start_sample) {
+            return std::unexpected(
+                std::string(kContext) + ": " +
+                start_sample.error());
+        }
+        visible = start_sample->sun_altitude_deg >
+                  kSolarRiseAltitudeDeg;
     }
     result.visible_during_eclipse = visible;
     return result;
