@@ -554,7 +554,7 @@ ctest --test-dir build-app --output-on-failure
   （Placidus、整宫制、Porphyry、Equal、Alcabitius、Campanus、
   Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric、Vehlow、Meridian、
   Pullen SD、Pullen SR、Sripati、Krusinski、Savard-A、Carter Poli-Equatorial、
-  APC 二十种宫制；应用输入面板目前仍只提供 Placidus/整宫制）；
+  APC、Natural Gradient 二十一种宫制；应用输入面板目前仍只提供 Placidus/整宫制）；
   天王/海王/冥王视位置参照已加入
   `qizheng.jpl`；测试见 `qizheng.western` 与
   [docs/WESTERN.md](docs/WESTERN.md)；
@@ -1232,6 +1232,14 @@ ctest --test-dir build-app --output-on-failure
   上且与锚点同侧、角点一致及宫头范围；非有限 LAST、0° 交角、90° 纬度
   错误；桩与真实测试；见
   [ADR-0280](docs/adr/0280-western-apc-house-system.md)；
+- 已实现西洋宫制 Natural Gradient（自然梯度）：`HouseSystem` 末尾追加
+  `NaturalGradient`；`house_cusps` 固定返回 0°、30°、…、330°（白羊 0°
+  起每 30° 一宫，`cusp[i] = 30° × i`），不依赖 LAST/交角/纬度但仍经过
+  公共校验；应用仅补 "Natural Gradient" 名称映射，选择器、LAP 与截图
+  不变；桩盘 LAST 0/123.456、交角 23.4/10、纬度 0/40/−30/89 核对 12 宫头
+  恒为 0..330 与 `house_of_longitude` 的 0°/30°/359°→1/2/12 宫；非有限
+  LAST、0° 交角、90° 纬度报错；见
+  [ADR-0281](docs/adr/0281-western-natural-gradient-house-system.md)；
 - 已实现西洋小限（Profections）领域：新增 `ProfectionRuler`、
   `ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、
   `ProfectionResult`、`profection_at` 与 `profection_ruler_name`；
@@ -2466,6 +2474,14 @@ ctest --test-dir build-app --output-on-failure
   错误与数值行为不变；tyme4cpp 4/4 测试与 qizheng 测试均通过；见
   qizheng [ADR-0277](docs/adr/0277-local-time-rule-conversion.md) 与
   tyme4cpp `docs/TIME-SCALES.md`。
+- **西洋宫制 Natural Gradient（2026-12-27，已实现）**：
+  缺口清单宫制剩余仍有少见宫制；Natural Gradient 有公开固定口径
+  （白羊 0° 起等宫，每 30° 一宫）。边界：宫头固定 0..330、不依赖
+  LAST/交角/纬度（仍经过公共校验）、应用仅补名称映射；后续星盘恒星
+  黄道化按既有规则整体减去 ayanamsa。验证：多组 LAST/交角/纬度（含
+  89°N）核对 12 宫头恒为 0..330 与 0°/30°/359° 落宫；输入错误；三套
+  构建零告警、CTest 18/18、19/19、19/19、LAP 通过、文档链接无缺失。见
+  [ADR-0281](docs/adr/0281-western-natural-gradient-house-system.md)。
 - **西洋 APC 宫制（2026-12-27，已实现）**：
   缺口清单宫制项仍有少见宫制；APC 有公开几何定义（上升点赤纬平行圈
   分六段，经地平南/北点位置圈投影到黄道），按自研向量实现。边界：

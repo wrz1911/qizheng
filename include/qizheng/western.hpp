@@ -42,6 +42,7 @@ enum class HouseSystem : std::uint8_t {
     SavardA,
     Carter,
     Apc,
+    NaturalGradient,
 };
 
 /// 上升与中天的黄经。

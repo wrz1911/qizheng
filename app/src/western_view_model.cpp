@@ -91,6 +91,8 @@ constexpr std::array<std::string_view, western::kBodyCount> kBodyShortNames =
             return "Carter Poli-Equatorial";
         case western::HouseSystem::Apc:
             return "APC";
+        case western::HouseSystem::NaturalGradient:
+            return "Natural Gradient";
     }
     return "未知";
 }

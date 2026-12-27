@@ -178,7 +178,7 @@ LAP；应用仍以 UTC/UT1 输入。
 ### 宫位制
 
 `qizheng::western::house_cusps(system, last, true_obliquity, latitude)`
-目前支持二十种宫制：
+目前支持二十一种宫制：
 
 - **Placidus**：按每个宫头黄道点的半日弧三等分。
   记 `θ` 为地方视恒星时、`ε` 为真黄赤交角、`φ` 为纬度，
@@ -291,6 +291,10 @@ LAP；应用仍以 UTC/UT1 输入。
   角点 1/4/7/10 直接取上升/天底/下降/中天。`|tan φ tan δ_A| ≥ 1`、
   锚点与地平北点共线或位置圈与黄道重合时返回错误，不静默回退。
 
+- **Natural Gradient（自然梯度）**：宫头固定为白羊 0° 起每 30° 一宫
+  `cusp[i] = 30° × i`，不依赖 LAST、真黄赤交角或纬度；等价于以春分点为
+  起点的等宫制，不随上升/中天转动；仍经过公共输入校验。
+
 Placidus 在约 66.56° 以上可能因黄道点变成拱极而不可定义；测试覆盖
 65°N 成功与 70°N 返回错误的边界。Koch 以 `|φ| ≥ 90°−ε` 为极圈边界，
 测试覆盖 66°N 成功与 67°N 返回错误；Porphyry、Equal、Alcabitius、
@@ -312,7 +316,7 @@ Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
 宫头 1 等于上升、对宫 +180°。所有宫制共用 LAST、真黄赤交角与纬度的输入
 校验；不静默改用其他宫制。
 
-领域 `HouseSystem` 枚举已包含以上二十种值；应用输入面板的宫制选择器
+领域 `HouseSystem` 枚举已包含以上二十一种值；应用输入面板的宫制选择器
 当前仍只提供 Placidus 与整宫制，新增宫制的界面选择与 LAP 选项留待
 后续 UI 阶段接入。
 
@@ -339,6 +343,9 @@ Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
 
 新增 APC 的决定与验证见
 [ADR-0280](adr/0280-western-apc-house-system.md)。
+
+新增 Natural Gradient 的决定与验证见
+[ADR-0281](adr/0281-western-natural-gradient-house-system.md)。
 
 ### 恒星黄道与 ayanamsa
 
@@ -3543,6 +3550,9 @@ const qizheng::western::Chart marks_a =
     核对 12 宫头有限且 [0,360)、1/4/7/10 等于上升/天底/下降/中天；
     8 个中间宫头逐项以独立几何验证其在各自位置圈上且与锚点同侧；
     非有限 LAST、0° 交角与 90° 纬度返回错误；
+  - Natural Gradient（ADR-0281）：LAST 0/123.456、交角 23.4/10、纬度
+    0/40/−30/89 组合下核对 12 宫头恒为 0..330，`house_of_longitude` 将
+    0°/30°/359° 判为 1/2/12 宫；非有限 LAST、0° 交角、90° 纬度报错；
   - 非法 UT1/TT、黄赤交角、纬度、未知宫制及 70°N Placidus 的错误路径；
   - `local_apparent_sidereal_time_deg` 的经纬度归一化。
   - ayanamsa（ADR-0216）：Lahiri 的 J2000 官方锚定值、Fagan/Bradley 的

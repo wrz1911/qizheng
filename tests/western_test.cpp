@@ -17857,6 +17857,81 @@ int main() {
                 HouseSystem::Apc, 0.0, 23.4, 90.0));
     }
 
+
+    {
+        using qizheng::western::HouseSystem;
+        bool natural_ok = true;
+        for (const double last : {0.0, 123.456}) {
+            for (const double eps : {23.4, 10.0}) {
+                for (const double lat :
+                     {0.0, 40.0, -30.0, 89.0}) {
+                    const auto cusps =
+                        qizheng::western::house_cusps(
+                            HouseSystem::NaturalGradient,
+                            last, eps, lat);
+                    if (!cusps) {
+                        natural_ok = false;
+                        continue;
+                    }
+                    for (std::size_t index = 0;
+                         index <
+                         qizheng::western::kHouseCount;
+                         ++index) {
+                        if (!near_angle(
+                                cusps
+                                    ->cusp_longitudes_deg
+                                        [index],
+                                30.0 *
+                                    static_cast<double>(
+                                        index),
+                                1e-12)) {
+                            natural_ok = false;
+                        }
+                    }
+                    const auto house_one =
+                        qizheng::western::
+                            house_of_longitude(
+                                *cusps, 0.0);
+                    const auto house_two =
+                        qizheng::western::
+                            house_of_longitude(
+                                *cusps, 30.0);
+                    const auto house_twelve =
+                        qizheng::western::
+                            house_of_longitude(
+                                *cusps, 359.0);
+                    if (!house_one || *house_one != 1 ||
+                        !house_two || *house_two != 2 ||
+                        !house_twelve ||
+                        *house_twelve != 12) {
+                        natural_ok = false;
+                    }
+                }
+            }
+        }
+        if (!natural_ok) {
+            std::puts(
+                "Natural Gradient house cusps "
+                "mismatch");
+            ++failures;
+        }
+        failures += expect_error(
+            "Natural Gradient non-finite LAST",
+            qizheng::western::house_cusps(
+                HouseSystem::NaturalGradient,
+                std::nan(""), 23.4, 40.0));
+        failures += expect_error(
+            "Natural Gradient invalid obliquity",
+            qizheng::western::house_cusps(
+                HouseSystem::NaturalGradient,
+                0.0, 0.0, 40.0));
+        failures += expect_error(
+            "Natural Gradient invalid latitude",
+            qizheng::western::house_cusps(
+                HouseSystem::NaturalGradient,
+                0.0, 23.4, 90.0));
+    }
+
     constexpr std::array<std::string_view, 12> kSignNames = {
         "白羊", "金牛", "双子", "巨蟹", "狮子", "处女",
         "天秤", "天蝎", "射手", "摩羯", "水瓶", "双鱼",

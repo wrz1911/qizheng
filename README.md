@@ -55,9 +55,9 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 以立春、月柱以十二节为界，晚子时可选口径）；应用已通过“四柱用时”
 > 接入该层。见 [docs/SIZHU.md](docs/SIZHU.md)。
 > 西洋占星共享基础与本命盘领域已实现：地理坐标、IAU 2006 恒星时、
-> 上升/中天、二十种宫制（Placidus、整宫制、Porphyry、Equal、Alcabitius、
+> 上升/中天、二十一种宫制（Placidus、整宫制、Porphyry、Equal、Alcabitius、
 > Campanus、Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric、Vehlow、Meridian、
-> Pullen SD、Pullen SR、Sripati、Krusinski、Savard-A、Carter Poli-Equatorial、APC；
+> Pullen SD、Pullen SR、Sripati、Krusinski、Savard-A、Carter Poli-Equatorial、APC、Natural Gradient；
 > 应用选择器暂仍提供 Placidus/整宫制）、
 > 十曜位置/速度/逆行、星座、主相位与可选的六种次相位、
 > 星体容许度与入相/出相分析领域 API（未接入盘面）、
@@ -212,7 +212,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 神煞 99 张表与七条规则（GoodStar `shensha.json`；`shensha` 六条 + 独立 `guaqi`；卦气需昼夜与日/月宫）；
 - [x] 星格规则：导入 GoodStar `styles.json`（144 个命名星格、7 组参数化条目、古典出处），当前实现 144 条可由命盘或显式上下文判定的命名规则，以及参数化 7 组共 244 个实例（第一组“日月拱某宫、日月夹某宫”按十二人事宫与某星/某主展开 48 个：宫 24 吉 14、忌 10，星/主 24 吉 14、忌 10，见 [ADR-0115](docs/adr/0115-qizheng-star-patterns-sun-moon-houses.md) 与 [ADR-0121](docs/adr/0121-qizheng-star-patterns-sun-moon-stars.md)；日月拱夹某神煞 48 个（24 个神煞目标 × 拱/夹，吉 18、忌 30，见 [ADR-0119](docs/adr/0119-qizheng-star-patterns-sun-moon-shensha.md)）；命入某宫 11 个、身居某宫 11 个，吉 12、忌 10，见 [ADR-0116](docs/adr/0116-qizheng-star-patterns-ruler-houses.md)；财田官福妻嗣守/入某宫 67 个，吉 41、忌 26，见 [ADR-0117](docs/adr/0117-qizheng-star-patterns-house-lords.md)；财田官福妻嗣失躔垣/星殿垣 24 个，吉 12、忌 12，见 [ADR-0120](docs/adr/0120-qizheng-star-patterns-house-lords-dignity.md)；命临/身临神煞 35 个，吉 13、忌 22，见 [ADR-0118](docs/adr/0118-qizheng-star-patterns-life-self-shensha.md)）；命名规则第二批 14 条见 [ADR-0074](docs/adr/0074-qizheng-star-patterns-second-batch.md)，第三批 8 条见 [ADR-0077](docs/adr/0077-qizheng-star-patterns-third-batch.md)，第四批 9 条见 [ADR-0079](docs/adr/0079-qizheng-star-patterns-fourth-batch.md)，身居闲极补遗见 [ADR-0080](docs/adr/0080-qizheng-star-patterns-self-idle.md)，第五批 4 条见 [ADR-0082](docs/adr/0082-qizheng-star-patterns-fifth-batch.md)，第六批 5 条见 [ADR-0083](docs/adr/0083-qizheng-star-patterns-sixth-batch.md)，第七批 5 条见 [ADR-0084](docs/adr/0084-qizheng-star-patterns-seventh-batch.md)，第八批 4 条见 [ADR-0087](docs/adr/0087-qizheng-star-patterns-eighth-batch.md)，第九批 3 条见 [ADR-0088](docs/adr/0088-qizheng-star-patterns-ninth-batch.md)，第十批 3 条见 [ADR-0089](docs/adr/0089-qizheng-star-patterns-tenth-batch.md)，第十一批 3 条见 [ADR-0094](docs/adr/0094-qizheng-star-patterns-eleventh-batch.md)，第十二批 3 条见 [ADR-0096](docs/adr/0096-qizheng-star-patterns-twelfth-batch.md)，第十三批 2 条见 [ADR-0097](docs/adr/0097-qizheng-star-patterns-thirteenth-batch.md)，第十四批 2 条见 [ADR-0098](docs/adr/0098-qizheng-star-patterns-fourteenth-batch.md)，第十五批 3 条见 [ADR-0099](docs/adr/0099-qizheng-star-patterns-fifteenth-batch.md)，第十六批 3 条见 [ADR-0100](docs/adr/0100-qizheng-star-patterns-sixteenth-batch.md)，第十七批 3 条见 [ADR-0101](docs/adr/0101-qizheng-star-patterns-year-shensha.md)，第十八批 3 条见 [ADR-0102](docs/adr/0102-qizheng-star-patterns-more-year-shensha.md)，第十九批 3 条见 [ADR-0103](docs/adr/0103-qizheng-star-patterns-water-qi-ape.md)，第二十批 3 条见 [ADR-0104](docs/adr/0104-qizheng-star-patterns-sun-water-cloud.md)，第二十一批 3 条见 [ADR-0106](docs/adr/0106-qizheng-star-patterns-sun-moon-batch.md)，第二十二批 3 条见 [ADR-0107](docs/adr/0107-qizheng-star-patterns-all-regents-direction.md)，第二十三批 3 条见 [ADR-0108](docs/adr/0108-qizheng-star-patterns-wood-venus-batch.md)，第二十四批 2 条见 [ADR-0109](docs/adr/0109-qizheng-star-patterns-taiyi-doushao.md)，第二十五批 3 条见 [ADR-0110](docs/adr/0110-qizheng-star-patterns-linked-regents.md)，第二十六批 2 条见 [ADR-0111](docs/adr/0111-qizheng-star-patterns-new-moon.md)，第二十七批 2 条见 [ADR-0112](docs/adr/0112-qizheng-star-patterns-two-fork-boundary.md)，第二十八批 2 条见 [ADR-0113](docs/adr/0113-qizheng-star-patterns-bafang-jinmu.md)，第二十九批 2 条见 [ADR-0114](docs/adr/0114-qizheng-star-patterns-leading-sun-moon.md)；`qizheng::star_patterns(chart, StarPatternContext{月支, 昼夜, 年干, 年支, 时支})` 返回标准名与规则摘要（单参数重载等价于空上下文）；吉/忌/未分按来源篇名标注（144 条命命名为吉 58、忌 47、未分 39；244 个参数化展开实例为吉 124、忌 120），星格环与左栏摘要按绿/红/正文色显示（见 [ADR-0075](docs/adr/0075-qizheng-star-pattern-nature-colors.md)）；第十二批首次使用日月黄经月相判定，孤月独明/木月清贵在缺少月支、昼夜或黄经时不命中；强弱评价待后续；应用摘要见下一条；
 - [x] 四柱与节气月历法：由地方民用时推算年/月/日/时柱；年柱以立春、月柱以十二节为界；晚子时 NextDay/SameDay 两种规则；节气沿用 tyme4cpp 北京时间口径，年份 2..3000；应用已通过“四柱用时”接入；
-- [x] 西洋占星共享基础：`GeoLocation`、地球定向/IAU 2006 恒星时、真黄赤交角、上升/中天、Placidus、整宫制、Porphyry、Equal、Alcabitius、Campanus、Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric、Vehlow、Meridian、Pullen SD、Pullen SR、Sripati、Krusinski、Savard-A、Carter Poli-Equatorial、APC 二十种宫制（应用输入面板与 LAP 选择器仍只提供 Placidus/整宫制）；
+- [x] 西洋占星共享基础：`GeoLocation`、地球定向/IAU 2006 恒星时、真黄赤交角、上升/中天、Placidus、整宫制、Porphyry、Equal、Alcabitius、Campanus、Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric、Vehlow、Meridian、Pullen SD、Pullen SR、Sripati、Krusinski、Savard-A、Carter Poli-Equatorial、APC、Natural Gradient 二十一种宫制（应用输入面板与 LAP 选择器仍只提供 Placidus/整宫制）；
 - [x] 西洋宫制扩展：`HouseSystem` 新增 Porphyry、Equal、Alcabitius、Campanus、Regiomontanus；按公开宫制文献与球面几何自行推导实现，Campanus/Regiomontanus 由卯酉圈/天赤道 30° 分点的位置圈求黄道交点，Alcabitius 由上升点半日弧三分后按赤经投影；保留原 Placidus/整宫制行为与错误策略；领域测试以六组地点（含 65°N、南纬 33.9°）核对全部 12 宫头，阈值 `1e-4°`；三套构建、CTest 与 29 条 LAP 通过；应用仅增加宫制名称映射，选择器与截图不变；见 [ADR-0155](docs/adr/0155-western-house-systems-extension.md)；
 - [x] 西洋本命盘领域：十曜视位置、±0.5 天中心差分速度/逆行、热带星座与度数、主相位与可选次相位、容许度、宫位落宫；
 - [x] 西洋交点与平莉莉丝虚点领域：新增 `NodeModel`、`LunarPointKind`、`LunarPointPosition`、`LunarPointSet` 与 `lunar_point_positions`；显式选择真/平交点，返回北/南交点与平莉莉丝的黄经、±0.5 天中心差分速度、逆行、星座/度数与落宫；调用方显式提供 TDB 与 `HouseCusps`，provider 失败、宫头不覆盖或非法输入返回错误；新增 `lunar_point_name`；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0158](docs/adr/0158-western-lunar-points.md)；
@@ -456,7 +456,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   地方视恒星时；
 - `qizheng::western::angles(...)` / `house_cusps(...)`：上升/中天与
   Placidus、整宫制、Porphyry、Equal、Alcabitius、Campanus、
-  Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric、Vehlow、Meridian、Pullen SD、Pullen SR、Sripati、Krusinski、Savard-A、Carter Poli-Equatorial、APC 二十种宫头；
+  Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric、Vehlow、Meridian、Pullen SD、Pullen SR、Sripati、Krusinski、Savard-A、Carter Poli-Equatorial、APC、Natural Gradient 二十一种宫头；
   见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::ChartRequest` / `Chart` / `build_chart(...)`：
   十曜视位置、速度/逆行、热带星座、主相位与可选次相位、宫头与落宫；
@@ -1235,6 +1235,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0278](docs/adr/0278-western-fixed-month-profections.md)：西洋固定月长（28 天）小限
 - [ADR-0279](docs/adr/0279-western-fixed-star-latitude-aspects.md)：西洋固定恒星黄纬平行/反平行
 - [ADR-0280](docs/adr/0280-western-apc-house-system.md)：西洋宫制 APC（Ascendant Parallel Circle）
+- [ADR-0281](docs/adr/0281-western-natural-gradient-house-system.md)：西洋宫制 Natural Gradient（自然梯度）
 - [ADR-0252](docs/adr/0252-western-extended-midpoint-to-midpoint-aspects.md)：西洋扩展中点与中点相位
 - [ADR-0253](docs/adr/0253-western-astrocartography-place-proximities.md)：西洋占星地理线地点最近距离
 - [ADR-0257](docs/adr/0257-map-projection.md)：地图投影（等距圆柱/墨卡托）供 ACG 线使用

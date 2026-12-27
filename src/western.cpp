@@ -2633,6 +2633,16 @@ house_cusps(HouseSystem system, double local_apparent_sidereal_time_deg,
             }
             return result;
         }
+        case HouseSystem::NaturalGradient: {
+            for (std::size_t house = 0;
+                 house < kHouseCount; ++house) {
+                result.cusp_longitudes_deg[house] =
+                    normalize_degrees(
+                        30.0 *
+                        static_cast<double>(house));
+            }
+            return result;
+        }
         case HouseSystem::Apc: {
             const DegreeAngles angles_deg =
                 degree_angles(
