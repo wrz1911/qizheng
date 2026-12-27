@@ -501,14 +501,41 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
 - 目标早于本命、非有限时间/选项、非法方向、非有限起点、年龄达到
   `2^53` 年或缺少有限上升点时返回错误；不调用星历、不修改 `Chart`，
   不写入相位、宫位表、
-  盘种、LAP 或界面；不包含时度、一日一宫等其他历史日度法、太阳返照
-  年界/月界、固定 28 天月、其他月度口径或外行星守护；十三等分口径是
-  本仓库固定回归年的算术变体，不等同于历史固定 28 天月或太阳返照；
-  中世纪连续度数小限由下方
+  盘种、LAP 或界面；本函数不包含时度、一日一宫等其他历史日度法、太阳返照
+  年界/月界（另由下方 `solar_profection_at` 提供）、固定 28 天月、其他
+  月度口径或外行星守护；十三等分口径是本仓库固定回归年的算术变体，
+  不等同于历史固定 28 天月或太阳返照；中世纪连续度数小限由下方
   `medieval_profection_at` 提供。见
   [ADR-0162](adr/0162-western-profections.md) 与
   [ADR-0168](adr/0168-western-profections-daily.md)，十三等分变体见
   [ADR-0205](adr/0205-western-profections-thirteen-divisions.md)。
+
+#### 太阳返照年/月小限（solar return profections）
+
+`western::solar_profection_at(provider, chart, target_jd_tdb, options)`
+位于核心库，使用 provider 的太阳视黄经与既有 `find_return`；它与
+`profection_at` 的固定回归年模型并列，不改变后者：
+
+- 年 0 为 `[本命, 第一次太阳返照)`；年 n（n≥1）为
+  `[第 n 次太阳返照, 第 n+1 次太阳返照)`。太阳返照以
+  `natal + n × 365.2422` 天为估计、±3 天窗口查找，再按实际返照时刻
+  校正年序；不使用民用生日或固定年界；
+- 月 0 从年开始；月 m>0 为太阳相对本命太阳顺行推进 30°×m 的起点，
+  月 11 止于下一年开始；`month_index` 为 0..11，
+  `sun_advance_deg` 为目标太阳相对本命太阳的顺行推进角 `[0,360)`；
+  月界同样由 `find_return` 求太阳到达 30° 弧的时刻；
+- `SolarProfectionOptions` 提供可选起点与顺/逆方向；年/月沿用整宫计数、
+  七古典守护星与 `ProfectionPeriod`，`year.house = n mod 12 + 1`，
+  `month.house = (n + month_index) mod 12 + 1`；`SolarProfectionResult`
+  保存本命/目标 TDB、本命/目标太阳视黄经、推进角、完成年数、月份、年/月
+  周期与起点信息；
+- 只读取本命 TDB、本命太阳黄经、可选本命上升点与 provider 的太阳视
+  黄经；不读取宫头、黄纬、速度或相位，不修改 `Chart`；目标早于本命、
+  非有限时间/太阳黄经/起点、非法方向、缺太阳或上升点、太阳返照查找
+  失败、年龄过大或年/月界非法时返回错误；
+- 不包含日度、时度、固定 28 天月、夜间月亮月份、其他年界/月制、
+  中世纪小限、页面或 LAP；见
+  [ADR-0209](adr/0209-western-solar-profections.md)。
 
 #### 中世纪小限（连续度数小限）
 
@@ -1898,6 +1925,10 @@ thirteen_profection.division =
 const auto profection_thirteen =
     *qizheng::western::profection_at(
         chart, target_jd_tdb, thirteen_profection);
+// 太阳返照年/太阳 30° 月小限：年界/月界随 provider 的真实太阳。
+const auto solar_profection =
+    *qizheng::western::solar_profection_at(
+        provider, chart, target_jd_tdb);
 
 // 黄道释放：显式起运时刻与黄经；L1..L4，默认 360 天古典年、默认到 L2。
 const auto releasing = *qizheng::western::zodiacal_releasing(
@@ -2256,6 +2287,14 @@ const qizheng::western::Chart marks_a =
     错误；
   - 真实 DE440s 本命盘核对十三等分出生、首日、第十三月、跨年后的月/
     日星座与宫序，以及逆向月。
+- 太阳返照年/月小限（ADR-0209）：
+  - 真实 DE440s 核对出生、第一次太阳返照后 +1 天、第二次太阳返照后
+    +1 天、第一次返照后 40 天：年/月起止 TDB、目标太阳视黄经、推进角、
+    `month_index`、年/月星座与宫序；
+  - 月界与独立的 30°/60° 太阳推进 `find_return` 一致；核对起点白羊、
+    逆行时年 1/月 1 的星座与宫序，以及缺上升但显式起点可用；
+  - 错误路径覆盖早于本命、非有限目标/起点、非法方向、缺太阳、非有限
+    本命太阳、缺上升、年龄过大与 provider 失败。
 - 中世纪连续度数小限（ADR-0198）：
   - 桩盘 `Asc=100°` 核对出生、半年、一周年、双鱼 15°/12.5 岁、逆行、
     自定义年长、整年年界前后与缺上升但显式起点；
@@ -2700,12 +2739,12 @@ const qizheng::western::Chart marks_a =
 - 法达已有独立领域 API（ADR-0161）：主/子周期、昼夜序、节点位、是否
   含节点与可选两轮；尚未接入应用盘面或 LAP；节点主周期不细分，现代
   AB 比例法等尚未实现；
-- 小限已有独立领域 API（ADR-0162、ADR-0168）：年度、月度、每月份
-  十二等分与十三等分的日度、可选起点、顺/逆计数方向与固定回归年
-  边界（十三等分由 ADR-0205 提供）；尚未接入应用盘面或 LAP；时度、
-  一日一宫等其他历史日度法、太阳返照年界/月界、固定 28 天月与其他
-  月度口径尚未实现；中世纪连续度数小限另由 ADR-0198 提供，但精确推进
-  相位搜索、整盘旋转点列表与其他起点体系未实现；
+- 小限已有独立领域 API（ADR-0162、ADR-0168、ADR-0205、ADR-0209）：
+  年度/月度/每月份十二或十三等分日度、可选起点、顺/逆计数方向与固定
+  回归年边界，以及独立的太阳返照年/太阳 30° 月入口；尚未接入应用盘面
+  或 LAP；时度、一日一宫等其他历史日度法、固定 28 天月、其他年界/月制
+  尚未实现；中世纪连续度数小限另由 ADR-0198 提供，但精确推进相位搜索、
+  整盘旋转点列表与其他起点体系未实现；
 - 黄道释放已有独立领域 API（ADR-0169、ADR-0178、ADR-0179、ADR-0180、
   ADR-0188）：显式起运时刻/黄经的 L1..L4、逐层 LB 与末段截断、福点/
   精神点自动起运与精神点同宫前移、福点锚点的峰值/角宫及 major/moderate/
@@ -2906,7 +2945,11 @@ const qizheng::western::Chart marks_a =
   [Medieval Forecasting Methods](https://forum.jcremers.com/index.php/topic,399.msg3745.html)
   与 [Monthly and Daily Profections Based on the SR Month Length](https://forum.jcremers.com/index.php/topic,395.msg2805.html)；
   本仓库只按公开规则自行实现，不复制其代码、数据表、字符串表或资源，
-  也不声称覆盖其他历史月度或日度口径。
+  也不声称覆盖其他历史月度或日度口径。太阳返照年与太阳 30° 月的公开
+  口径见 [ADR-0209](adr/0209-western-solar-profections.md) 及其引用的
+  [Hellenistic timing techniques](https://github.com/zodiacs-org/engine/blob/main/docs/timing-hellenistic.md)；
+  该接口以实际太阳返照与 30° 推进为界，不改变 `profection_at` 的固定
+  回归年模型。
 - 中世纪连续度数小限的 30°/年速率、岁主星保留与推进相位用途，参考
   [从星座小限到度数小限](https://sectastrology.com/degree_profections/)、
   [Profections API](https://astrology-api.io/p/profections) 与

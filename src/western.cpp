@@ -2871,6 +2871,322 @@ std::expected<ProfectionResult, std::string> profection_at(
     return result;
 }
 
+std::expected<SolarProfectionResult, std::string>
+solar_profection_at(
+    const EphemerisProvider& provider, const Chart& chart,
+    double target_jd_tdb,
+    const SolarProfectionOptions& options) {
+    constexpr std::string_view kFeature = "solar profection";
+    if (options.direction !=
+            ProfectionDirection::Direct &&
+        options.direction !=
+            ProfectionDirection::Converse) {
+        return std::unexpected(
+            std::string(kFeature) + " direction is invalid");
+    }
+    if (!std::isfinite(chart.request.jd_tdb)) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " natal jd_tdb must be finite");
+    }
+    if (!std::isfinite(target_jd_tdb)) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " target jd_tdb must be finite");
+    }
+    const double natal = chart.request.jd_tdb;
+    if (target_jd_tdb < natal) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " target must not be before birth");
+    }
+    const BodyPosition* sun_position =
+        find_chart_body(chart, Body::Sun);
+    if (sun_position == nullptr) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " requires a natal Sun position");
+    }
+    const double natal_sun =
+        sun_position->ecliptic.longitude_deg;
+    if (!std::isfinite(natal_sun)) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " natal Sun longitude must be finite");
+    }
+
+    double origin_longitude = 0.0;
+    if (options.origin_longitude_deg) {
+        if (!std::isfinite(
+                *options.origin_longitude_deg)) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " origin longitude must be finite");
+        }
+        origin_longitude =
+            *options.origin_longitude_deg;
+    } else {
+        if (!std::isfinite(
+                chart.angles.ascendant_deg)) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " requires a finite ascendant or explicit "
+                "origin");
+        }
+        origin_longitude =
+            chart.angles.ascendant_deg;
+    }
+    const double normalized_origin =
+        normalize_degrees(origin_longitude);
+    const auto origin_zodiac =
+        zodiac_position(normalized_origin);
+    if (!origin_zodiac) {
+        return std::unexpected(
+            std::string(kFeature) + " origin zodiac: " +
+            origin_zodiac.error());
+    }
+
+    const auto target_sun =
+        provider.apparent_geocentric_ecliptic(
+            Body::Sun, target_jd_tdb);
+    if (!target_sun) {
+        return std::unexpected(
+            std::string(kFeature) + " target Sun: " +
+            target_sun.error());
+    }
+    if (!std::isfinite(target_sun->longitude_deg)) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " target Sun longitude must be finite");
+    }
+
+    constexpr double kMeanSolarYearDays = 365.2422;
+    const double elapsed_days =
+        target_jd_tdb - natal;
+    const double age_years =
+        elapsed_days / kMeanSolarYearDays;
+    if (!std::isfinite(age_years)) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " age is not finite");
+    }
+    constexpr double kMaxExactAgeYears =
+        9007199254740992.0;  // 2^53
+    if (age_years >= kMaxExactAgeYears) {
+        return std::unexpected(
+            std::string(kFeature) + " age is too large");
+    }
+    std::uint64_t year_index =
+        age_years <= 0.0
+            ? 0
+            : static_cast<std::uint64_t>(
+                  std::floor(age_years));
+
+    constexpr double kReturnSearchSpanDays = 3.0;
+    const auto solar_return =
+        [&](std::uint64_t index)
+        -> std::expected<double, std::string> {
+        if (index == 0) {
+            return natal;
+        }
+        const double estimate =
+            natal +
+            static_cast<double>(index) *
+                kMeanSolarYearDays;
+        if (!std::isfinite(estimate)) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " solar return estimate is not finite");
+        }
+        const auto found = find_return(
+            provider, ReturnBody::Sun, natal_sun,
+            estimate, kReturnSearchSpanDays);
+        if (!found) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " solar return: " + found.error());
+        }
+        if (!std::isfinite(found->jd_tdb)) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " solar return time is not finite");
+        }
+        return found->jd_tdb;
+    };
+    const auto year_bounds =
+        [&](std::uint64_t index)
+        -> std::expected<std::pair<double, double>,
+                         std::string> {
+        double start = natal;
+        if (index > 0) {
+            const auto found = solar_return(index);
+            if (!found) {
+                return std::unexpected(found.error());
+            }
+            start = *found;
+        }
+        const auto end = solar_return(index + 1);
+        if (!end) {
+            return std::unexpected(end.error());
+        }
+        if (!(start < *end)) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " solar year bounds are invalid");
+        }
+        return std::pair<double, double>{start, *end};
+    };
+
+    auto bounds = year_bounds(year_index);
+    if (!bounds) {
+        return std::unexpected(bounds.error());
+    }
+    int adjustments = 0;
+    while (target_jd_tdb < bounds->first &&
+           year_index > 0) {
+        if (++adjustments > 8) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " cannot bracket target solar year");
+        }
+        --year_index;
+        bounds = year_bounds(year_index);
+        if (!bounds) {
+            return std::unexpected(bounds.error());
+        }
+    }
+    while (target_jd_tdb >= bounds->second) {
+        if (++adjustments > 8) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " cannot bracket target solar year");
+        }
+        ++year_index;
+        bounds = year_bounds(year_index);
+        if (!bounds) {
+            return std::unexpected(bounds.error());
+        }
+    }
+
+    constexpr double kAngleToleranceDeg = 1e-9;
+    double sun_advance = normalize_degrees(
+        target_sun->longitude_deg - natal_sun);
+    if (sun_advance >= 360.0 - kAngleToleranceDeg) {
+        sun_advance = 0.0;
+    }
+    const double month_position = std::floor(
+        (sun_advance + kAngleToleranceDeg) / 30.0);
+    const std::uint8_t month_index =
+        static_cast<std::uint8_t>(
+            std::min(month_position, 11.0));
+    const auto month_longitude =
+        [&](std::uint8_t month) {
+        return normalize_degrees(
+            natal_sun +
+            30.0 * static_cast<double>(month));
+    };
+    constexpr double kMonthSearchShiftDays = 15.0;
+    constexpr double kMonthSearchSpanDays = 30.0;
+    double month_start = bounds->first;
+    if (month_index > 0) {
+        const auto found = find_return(
+            provider, ReturnBody::Sun,
+            month_longitude(month_index),
+            target_jd_tdb -
+                kMonthSearchShiftDays,
+            kMonthSearchSpanDays);
+        if (!found) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " solar month start: " +
+                found.error());
+        }
+        month_start = found->jd_tdb;
+    }
+    double month_end = bounds->second;
+    if (month_index < 11) {
+        const auto found = find_return(
+            provider, ReturnBody::Sun,
+            month_longitude(
+                static_cast<std::uint8_t>(
+                    month_index + 1)),
+            target_jd_tdb +
+                kMonthSearchShiftDays,
+            kMonthSearchSpanDays);
+        if (!found) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " solar month end: " +
+                found.error());
+        }
+        month_end = found->jd_tdb;
+    }
+    if (!(month_start < month_end)) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " solar month bounds are invalid");
+    }
+
+    const std::size_t origin_index =
+        static_cast<std::size_t>(
+            origin_zodiac->sign);
+    const std::size_t year_steps =
+        static_cast<std::size_t>(
+            year_index % 12);
+    const auto profected_sign =
+        [&](std::size_t steps) -> ZodiacSign {
+        const std::size_t offset = steps % 12;
+        const std::size_t effective =
+            options.direction ==
+                    ProfectionDirection::Direct
+                ? offset
+                : (12 - offset) % 12;
+        return static_cast<ZodiacSign>(
+            (origin_index + effective) % 12);
+    };
+    const auto ruler_for_sign =
+        [](ZodiacSign sign) -> ProfectionRuler {
+        return kProfectionSignRulers[
+            static_cast<std::size_t>(sign)];
+    };
+    const ZodiacSign year_sign =
+        profected_sign(year_steps);
+    const std::size_t month_steps =
+        (year_steps +
+         static_cast<std::size_t>(month_index)) %
+        12;
+    const ZodiacSign month_sign =
+        profected_sign(month_steps);
+
+    SolarProfectionResult result;
+    result.natal_jd_tdb = natal;
+    result.target_jd_tdb = target_jd_tdb;
+    result.natal_sun_longitude_deg = natal_sun;
+    result.target_sun_longitude_deg =
+        target_sun->longitude_deg;
+    result.sun_advance_deg = sun_advance;
+    result.completed_years = year_index;
+    result.origin_longitude_deg = normalized_origin;
+    result.origin_zodiac = *origin_zodiac;
+    result.direction = options.direction;
+    result.month_index = month_index;
+    result.year = ProfectionPeriod{
+        year_sign,
+        ruler_for_sign(year_sign),
+        static_cast<std::uint8_t>(year_steps + 1),
+        bounds->first,
+        bounds->second,
+    };
+    result.month = ProfectionPeriod{
+        month_sign,
+        ruler_for_sign(month_sign),
+        static_cast<std::uint8_t>(month_steps + 1),
+        month_start,
+        month_end,
+    };
+    return result;
+}
+
 std::expected<MedievalProfectionResult, std::string>
 medieval_profection_at(
     const Chart& chart, double target_jd_tdb,

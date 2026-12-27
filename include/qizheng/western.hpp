@@ -903,6 +903,58 @@ struct ProfectionResult {
 profection_at(const Chart& chart, double target_jd_tdb,
               const ProfectionOptions& options = {});
 
+/// 太阳返照年与太阳 30° 月的小限选项。
+struct SolarProfectionOptions {
+    /// 可选起点黄经；空值取本命上升点。起点只取所在星座，按整宫计数。
+    std::optional<double> origin_longitude_deg;
+    /// 从起点向前或向后计数；顺行为传统通例，逆行为显式选项。
+    ProfectionDirection direction = ProfectionDirection::Direct;
+};
+
+/// 目标时刻的太阳返照年/太阳 30° 月小限结果。
+struct SolarProfectionResult {
+    double natal_jd_tdb = 0.0;
+    double target_jd_tdb = 0.0;
+    double natal_sun_longitude_deg = 0.0;
+    double target_sun_longitude_deg = 0.0;
+    /// 目标太阳相对本命太阳的顺行推进角，[0, 360)。
+    double sun_advance_deg = 0.0;
+    /// 完成的太阳返照年数；年 0 为出生至第一次太阳返照。
+    std::uint64_t completed_years = 0;
+    double origin_longitude_deg = 0.0;
+    ZodiacPosition origin_zodiac{};
+    ProfectionDirection direction =
+        ProfectionDirection::Direct;
+    /// 目标所在太阳月，0..11。
+    std::uint8_t month_index = 0;
+    ProfectionPeriod year{};
+    ProfectionPeriod month{};
+};
+
+/// 求目标 TDB 时刻的太阳返照年/太阳 30° 月小限。
+///
+/// 年 0 为 `[本命, 第一次太阳返照)`；年 n（n>=1）为
+/// `[第 n 次太阳返照, 第 n+1 次太阳返照)`。太阳返照由 provider 的太阳
+/// 视黄经回到本命太阳黄经的时刻求得；查找以本命 + n × 365.2422 天为
+/// 估计、±3 天窗口，并按实际返照时刻校正年份，不使用民用生日或固定
+/// 年界。月 0 从年开始；月 m>0 为太阳相对本命太阳顺行推进 30°×m 的
+/// 起点，月 11 的终点为下一年开始；`month_index` 为 0..11，
+/// `sun_advance_deg` 为目标太阳相对本命太阳的顺行推进角 [0, 360)。
+///
+/// 年、月星座沿用整宫计数、可选起点与顺/逆方向；年主/月主沿用七古典
+/// 守护星。只读取 `chart.request.jd_tdb`、本命太阳黄经、可选本命上升点
+/// 与 provider 的太阳视黄经；不调用宫头、黄纬、速度或相位，不修改
+/// `Chart`。目标早于本命、时间/太阳黄经/起点非有限、方向非法、缺太阳
+/// 或上升点、太阳返照查找失败、年龄过大时返回错误。不包含日度、时度、
+/// 固定 28 天月、其他年界/月界、中世纪小限、页面或 LAP。本函数位于
+/// 核心库，只需 `EphemerisProvider`，不以 `Qizheng::Ephemeris` 为链接
+/// 前提。
+[[nodiscard]] std::expected<SolarProfectionResult, std::string>
+solar_profection_at(
+    const EphemerisProvider& provider, const Chart& chart,
+    double target_jd_tdb,
+    const SolarProfectionOptions& options = {});
+
 /// 中世纪小限（连续度数小限）选项。
 struct MedievalProfectionOptions {
     /// 一个回归年的 TDB 天数，须为正有限值；默认为 365.2422。

@@ -594,9 +594,21 @@ ctest --test-dir build-app --output-on-failure
   口径下每年十三等分月、每月十三等分日，第十三月/日重复年/月主星座，
   整宫序号回到 1；默认仍为十二等分，旧结果不变；只使用固定回归年、
   整宫计数与七古典守护星；不调用星历，不修改 `Chart`、相位、盘种、界面
-  或 LAP；不包含时度、一日一宫等其他历史日度法、太阳返照年界/月界、
+  或 LAP；不包含时度、一日一宫等其他历史日度法、太阳返照年界/月界
+  （后续由 ADR-0209 提供）、
   固定 28 天月或其他月制；桩与真实 DE440s 测试；见
   [ADR-0205](docs/adr/0205-western-profections-thirteen-divisions.md)；
+- 已实现西洋太阳返照年/月小限：新增 `SolarProfectionOptions`、
+  `SolarProfectionResult` 与 `solar_profection_at`（核心库，使用
+  provider 太阳视黄经与既有 `find_return`）；年 0 为出生至第一次太阳
+  返照，年 n≥1 为第 n 次到第 n+1 次太阳返照；月 0 从年开始，月 m>0 为
+  太阳相对本命太阳推进 30°m 的起点，月 11 止于下一年；复用整宫起点、
+  顺/逆方向与七古典守护星；只读本命 TDB、本命太阳黄经、可选上升点与
+  provider 太阳视黄经，不修改 `Chart`、既有固定回归年小限、盘种、界面
+  或 LAP；不包含日度、时度、固定 28 天月、夜间月亮月份、其他年/月制、
+  页面；真实 DE440s 测试覆盖出生、返照、跨月、跨年、逆行/自定义起点与
+  错误路径；见
+  [ADR-0209](docs/adr/0209-western-solar-profections.md)；
 - 已实现西洋黄道释放（Zodiacal Releasing）基础领域：新增
   `ZodiacalReleasingOptions`、`ZodiacalReleasingPeriod`、
   `ZodiacalReleasingSet` 与 `zodiacal_releasing`；实现显式起运时间/
@@ -1138,7 +1150,7 @@ ctest --test-dir build-app --output-on-failure
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星环/页面、小行星、ACG 城市/地图/页面与主限其他形式；宫制、相位/容许度、
-  交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度/日度（十二/十三等分）、
+  交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
@@ -1184,11 +1196,12 @@ ctest --test-dir build-app --output-on-failure
 - 西洋法达已有独立领域 API（ADR-0161）：七曜主周期、七等分子周期、
   昼/夜序、节点位置、是否含节点与 1/2 轮重复；尚未接入应用盘面或
   LAP，节点主周期不细分，现代 AB 比例法等尚未实现；
-- 西洋小限已有独立领域 API（ADR-0162、ADR-0168、ADR-0205）：年度/
-  月度/每月份十二或十三等分日度、可选起点、顺/逆方向；尚未接入应用
-  盘面或 LAP，时度、一日一宫等其他历史日度法、太阳返照年界/月界、
-  固定 28 天月与其他月度口径未实现；中世纪连续度数小限另见 ADR-0198，
-  但精确推进相位搜索、整盘旋转点列表与其他起点体系未实现；
+- 西洋小限已有独立领域 API（ADR-0162、ADR-0168、ADR-0205、ADR-0209）：
+  年度/月度/每月份十二或十三等分日度、可选起点、顺/逆方向，以及
+  独立的太阳返照年/太阳 30° 月；尚未接入应用盘面或 LAP，时度、一日
+  一宫等其他历史日度法、固定 28 天月与其他年/月制未实现；中世纪连续
+  度数小限另见 ADR-0198，但精确推进相位搜索、整盘旋转点列表与其他
+  起点体系未实现；
 - 西洋黄道释放已有独立领域 API（ADR-0169、ADR-0178、ADR-0179、
   ADR-0180、ADR-0188）：显式起运时间/黄经的 L1..L4、逐层 LB 与末段
   截断、福点/精神点自动起运与精神点同宫前移、福点锚点的峰值/角宫及
@@ -1362,6 +1375,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋太阳返照年/月小限（Solar Return Profections）（2026-12-27，已实现）**：
+  缺口第 12 域已有固定回归年等分小限，仍缺太阳返照年界/月界。公开整理
+  把太阳返照小限定义为：年 n 从第 n 次太阳返照到下一次、年 0 从出生
+  开始；“太阳”月制的第一个月从太阳返照开始，后续月份在行运太阳相对
+  本命太阳再推进 30° 时切换。本轮新增 `SolarProfectionOptions`、
+  `SolarProfectionResult` 与 `solar_profection_at`（核心库），以
+  provider 太阳视黄经与 `find_return` 求年界，以 30° 推进求月界；
+  `month_index` 0..11、`sun_advance_deg` 记录目标太阳相对本命太阳的
+  推进角，复用整宫起点、顺/逆方向与七古典守护星。未实现日度、时度、
+  固定 28 天月、夜间月亮月份、其他年/月制、页面或 LAP；不修改既有
+  固定回归年小限、`Chart`、盘种或界面。真实 DE440s 以北京本命盘核对
+  出生、第一次/第二次太阳返照后、第一次返照后 40 天、年/月界与独立的
+  30°/60° `find_return` 一致、起点白羊/逆行与错误路径。三套构建零警告、
+  CTest（18/18、19/19、19/19）与全部 29 条 LAP 通过；本地 Markdown
+  链接无缺失，应用界面与截图未改动。
 - **固定恒星之间相位（Fixed Star Pair Aspects）（2026-12-27，已实现）**：
   缺口第 20 域已有恒星—盘点相位与每日升落，仍缺恒星之间相位。本轮新增
   `FixedStarPairAspectOptions`、`FixedStarPairAspect`、
@@ -1416,7 +1444,8 @@ ctest --test-dir build-app --output-on-failure
   `ProfectionDivision`、`ProfectionOptions::division` 与
   `ProfectionResult::division`，扩展 `profection_at` 支持每年/每月
   十三等分；默认十二等分与旧结果不变。未实现时度、一日一宫等其他历史
-  日度法、太阳返照年界/月界、固定 28 天月或其他月制；不修改既有
+  日度法、太阳返照年界/月界（后续由 ADR-0209 提供）、固定 28 天月或
+  其他月制；不修改既有
   十二等分、`Chart`、盘种、界面或 LAP。桩与真实 DE440s 测试覆盖默认
   口径不变、十三等分月/日的重复与边界、顺/逆行、自定义年长与非法枚举。
   三套构建零警告、CTest（18/18、19/19、19/19）与全部 29 条 LAP 通过；
@@ -2274,7 +2303,8 @@ ctest --test-dir build-app --output-on-failure
   `ProfectionOptions`、`ProfectionPeriod`、`ProfectionResult`、
   `profection_at` 与 `profection_ruler_name`。不调用星历、不修改 `Chart`、
   相位、盘种、界面或 LAP；时度、太阳返照年界、十三等分等其他月制与
-  中世纪小限当时未实现；日度小限已由后续
+  中世纪小限当时未实现（太阳返照年/月后续由 ADR-0209 提供；十三等分
+  后续由 ADR-0205 提供）；日度小限已由后续
   [ADR-0168](docs/adr/0168-western-profections-daily.md) 以每月份十二
   等分追加。桩测试覆盖年龄 0–13 的整宫循环、月度十二
   等分与边界、自定义起点、顺/逆方向、自定义年长与错误路径；真实
@@ -5325,4 +5355,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0206](docs/adr/0206-western-fixed-star-rise-set.md)
 - [ADR-0207](docs/adr/0207-western-fixed-star-aspects.md)
 - [ADR-0208](docs/adr/0208-western-fixed-star-pair-aspects.md)
+- [ADR-0209](docs/adr/0209-western-solar-profections.md)
 - [NOTICE.md](NOTICE.md)

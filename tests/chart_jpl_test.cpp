@@ -2232,6 +2232,477 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::
+                        ProfectionDirection;
+                    using qizheng::western::
+                        SolarProfectionOptions;
+                    const double natal_jd =
+                        natal->request.jd_tdb;
+                    const qizheng::western::BodyPosition* sun =
+                        nullptr;
+                    for (const auto& position :
+                         natal->bodies) {
+                        if (position.body ==
+                            qizheng::Body::Sun) {
+                            sun = &position;
+                            break;
+                        }
+                    }
+                    const auto ascendant =
+                        qizheng::western::zodiac_position(
+                            natal->angles.ascendant_deg);
+                    if (sun == nullptr || !ascendant) {
+                        std::puts(
+                            "western solar profection fixture "
+                            "missing Sun or ascendant");
+                        ++failures;
+                    } else {
+                        const double natal_sun =
+                            sun->ecliptic.longitude_deg;
+                        const auto first_return =
+                            qizheng::western::find_return(
+                                *ephemeris,
+                                qizheng::western::
+                                    ReturnBody::Sun,
+                                natal_sun,
+                                natal_jd + 365.2422,
+                                3.0);
+                        const auto second_return =
+                            qizheng::western::find_return(
+                                *ephemeris,
+                                qizheng::western::
+                                    ReturnBody::Sun,
+                                natal_sun,
+                                natal_jd + 2.0 * 365.2422,
+                                3.0);
+                        if (!first_return ||
+                            !second_return) {
+                            std::fprintf(
+                                stderr,
+                                "western solar profection returns: %s\n",
+                                first_return
+                                    ? second_return
+                                          .error()
+                                          .c_str()
+                                    : first_return
+                                          .error()
+                                          .c_str());
+                            ++failures;
+                        } else {
+                            const double first =
+                                first_return->jd_tdb;
+                            const double second =
+                                second_return->jd_tdb;
+                            const auto birth =
+                                qizheng::western::
+                                    solar_profection_at(
+                                        *ephemeris, *natal,
+                                        natal_jd);
+                            const auto first_year =
+                                qizheng::western::
+                                    solar_profection_at(
+                                        *ephemeris, *natal,
+                                        first + 1.0);
+                            const auto second_year =
+                                qizheng::western::
+                                    solar_profection_at(
+                                        *ephemeris, *natal,
+                                        second + 1.0);
+                            const double first_month_lon =
+                                normalize_degrees(
+                                    natal_sun + 30.0);
+                            const double second_month_lon =
+                                normalize_degrees(
+                                    natal_sun + 60.0);
+                            const auto birth_month_end =
+                                qizheng::western::
+                                    find_return(
+                                        *ephemeris,
+                                        qizheng::western::
+                                            ReturnBody::Sun,
+                                        first_month_lon,
+                                        natal_jd + 30.0,
+                                        30.0);
+                            const auto first_month_end =
+                                qizheng::western::
+                                    find_return(
+                                        *ephemeris,
+                                        qizheng::western::
+                                            ReturnBody::Sun,
+                                        first_month_lon,
+                                        first + 30.0,
+                                        30.0);
+                            const double direct_mid =
+                                first + 40.0;
+                            const auto direct_mid_result =
+                                qizheng::western::
+                                    solar_profection_at(
+                                        *ephemeris, *natal,
+                                        direct_mid);
+                            const auto direct_month_start =
+                                qizheng::western::
+                                    find_return(
+                                        *ephemeris,
+                                        qizheng::western::
+                                            ReturnBody::Sun,
+                                        first_month_lon,
+                                        direct_mid, 30.0);
+                            const auto direct_month_end =
+                                qizheng::western::
+                                    find_return(
+                                        *ephemeris,
+                                        qizheng::western::
+                                            ReturnBody::Sun,
+                                        second_month_lon,
+                                        direct_mid, 30.0);
+                            if (!birth || !first_year ||
+                                !second_year ||
+                                !birth_month_end ||
+                                !first_month_end ||
+                                !direct_mid_result ||
+                                !direct_month_start ||
+                                !direct_month_end) {
+                                std::puts(
+                                    "western solar profection "
+                                    "basic result failed");
+                                ++failures;
+                            } else {
+                                const std::size_t asc_index =
+                                    static_cast<std::size_t>(
+                                        ascendant->sign);
+                                const auto year_sign_one =
+                                    static_cast<
+                                        qizheng::western::
+                                            ZodiacSign>(
+                                        (asc_index + 1) %
+                                        12);
+                                const auto year_sign_two =
+                                    static_cast<
+                                        qizheng::western::
+                                            ZodiacSign>(
+                                        (asc_index + 2) %
+                                        12);
+                                const auto month_sign_mid =
+                                    static_cast<
+                                        qizheng::western::
+                                            ZodiacSign>(
+                                        (asc_index + 2) %
+                                        12);
+                                const auto mid_sun =
+                                    ephemeris->
+                                        apparent_geocentric_ecliptic(
+                                            qizheng::Body::Sun,
+                                            direct_mid);
+                                const double mid_sun_longitude =
+                                    mid_sun
+                                        ? mid_sun->longitude_deg
+                                        : std::nan("");
+                                bool valid =
+                                    mid_sun &&
+                                    birth->completed_years ==
+                                        0 &&
+                                    birth->month_index == 0 &&
+                                    near(
+                                        birth->year.start_jd_tdb,
+                                        natal_jd, 1e-9) &&
+                                    near(
+                                        birth->month.start_jd_tdb,
+                                        natal_jd, 1e-9) &&
+                                    near(
+                                        birth->year.end_jd_tdb,
+                                        first, 1e-6) &&
+                                    near(
+                                        birth->month.end_jd_tdb,
+                                        birth_month_end->jd_tdb,
+                                        1e-4) &&
+                                    near(
+                                        birth->sun_advance_deg,
+                                        0.0, 1e-6) &&
+                                    birth->year.house == 1 &&
+                                    birth->month.house == 1 &&
+                                    birth->year.sign ==
+                                        ascendant->sign &&
+                                    birth->month.sign ==
+                                        ascendant->sign &&
+                                    first_year->completed_years ==
+                                        1 &&
+                                    first_year->month_index == 0 &&
+                                    first_year->year.house ==
+                                        2 &&
+                                    first_year->month.house ==
+                                        2 &&
+                                    first_year->year.sign ==
+                                        year_sign_one &&
+                                    first_year->month.sign ==
+                                        year_sign_one &&
+                                    near(
+                                        first_year
+                                            ->year.start_jd_tdb,
+                                        first, 1e-6) &&
+                                    near(
+                                        first_year
+                                            ->year.end_jd_tdb,
+                                        second, 1e-6) &&
+                                    near(
+                                        first_year
+                                            ->month.start_jd_tdb,
+                                        first, 1e-6) &&
+                                    near(
+                                        first_year
+                                            ->month.end_jd_tdb,
+                                        first_month_end
+                                            ->jd_tdb,
+                                        1e-4) &&
+                                    second_year
+                                            ->completed_years ==
+                                        2 &&
+                                    second_year->month_index ==
+                                        0 &&
+                                    second_year->year.house ==
+                                        3 &&
+                                    second_year->year.sign ==
+                                        year_sign_two &&
+                                    second_year->month.sign ==
+                                        year_sign_two &&
+                                    near(
+                                        second_year
+                                            ->year.start_jd_tdb,
+                                        second, 1e-6) &&
+                                    direct_mid_result
+                                            ->completed_years ==
+                                        1 &&
+                                    direct_mid_result
+                                            ->month_index ==
+                                        1 &&
+                                    direct_mid_result
+                                            ->year.sign ==
+                                        year_sign_one &&
+                                    direct_mid_result
+                                            ->month.house ==
+                                        3 &&
+                                    direct_mid_result
+                                            ->month.sign ==
+                                        month_sign_mid &&
+                                    near(
+                                        direct_mid_result
+                                            ->month.start_jd_tdb,
+                                        direct_month_start
+                                            ->jd_tdb,
+                                        1e-4) &&
+                                    near(
+                                        direct_mid_result
+                                            ->month.end_jd_tdb,
+                                        direct_month_end
+                                            ->jd_tdb,
+                                        1e-4) &&
+                                    near(
+                                        direct_mid_result
+                                            ->natal_sun_longitude_deg,
+                                        natal_sun, 1e-12) &&
+                                    near(
+                                        direct_mid_result
+                                            ->target_sun_longitude_deg,
+                                        mid_sun_longitude,
+                                        1e-9) &&
+                                    near(
+                                        direct_mid_result
+                                            ->sun_advance_deg,
+                                        normalize_degrees(
+                                            mid_sun_longitude -
+                                                natal_sun),
+                                        1e-9);
+                                if (!valid) {
+                                    std::puts(
+                                        "western solar profection "
+                                        "year/month mismatch");
+                                    ++failures;
+                                }
+                                SolarProfectionOptions
+                                    converse;
+                                converse.origin_longitude_deg =
+                                    0.0;
+                                converse.direction =
+                                    ProfectionDirection::Converse;
+                                const auto converse_year =
+                                    qizheng::western::
+                                        solar_profection_at(
+                                            *ephemeris,
+                                            *natal,
+                                            first + 1.0,
+                                            converse);
+                                const auto converse_month =
+                                    qizheng::western::
+                                        solar_profection_at(
+                                            *ephemeris,
+                                            *natal,
+                                            direct_mid,
+                                            converse);
+                                if (!converse_year ||
+                                    !converse_month ||
+                                    converse_year
+                                            ->origin_zodiac
+                                            .sign !=
+                                        static_cast<
+                                            qizheng::western::
+                                                ZodiacSign>(
+                                            0) ||
+                                    converse_year
+                                            ->completed_years !=
+                                        1 ||
+                                    converse_year->year.house !=
+                                        2 ||
+                                    converse_year->year.sign !=
+                                        static_cast<
+                                            qizheng::western::
+                                                ZodiacSign>(
+                                            11) ||
+                                    converse_year
+                                            ->month_index !=
+                                        0 ||
+                                    converse_year->month.sign !=
+                                        converse_year
+                                            ->year.sign ||
+                                    converse_month
+                                            ->month_index !=
+                                        1 ||
+                                    converse_month
+                                            ->month.house !=
+                                        3 ||
+                                    converse_month->month.sign !=
+                                        static_cast<
+                                            qizheng::western::
+                                                ZodiacSign>(
+                                            10)) {
+                                    std::puts(
+                                        "western solar profection "
+                                        "converse mismatch");
+                                    ++failures;
+                                }
+                                failures += expect_error(
+                                    "solar profection before birth",
+                                    qizheng::western::
+                                        solar_profection_at(
+                                            *ephemeris,
+                                            *natal,
+                                            natal_jd - 1.0));
+                                failures += expect_error(
+                                    "solar profection non-finite target",
+                                    qizheng::western::
+                                        solar_profection_at(
+                                            *ephemeris,
+                                            *natal,
+                                            std::nan("")));
+                                SolarProfectionOptions
+                                    bad_direction;
+                                bad_direction.direction =
+                                    static_cast<
+                                        ProfectionDirection>(
+                                        99);
+                                failures += expect_error(
+                                    "solar profection invalid direction",
+                                    qizheng::western::
+                                        solar_profection_at(
+                                            *ephemeris,
+                                            *natal,
+                                            first + 1.0,
+                                            bad_direction));
+                                SolarProfectionOptions
+                                    bad_origin;
+                                bad_origin
+                                    .origin_longitude_deg =
+                                    std::nan("");
+                                failures += expect_error(
+                                    "solar profection non-finite origin",
+                                    qizheng::western::
+                                        solar_profection_at(
+                                            *ephemeris,
+                                            *natal,
+                                            first + 1.0,
+                                            bad_origin));
+                                auto missing_sun = *natal;
+                                missing_sun.bodies[0].body =
+                                    qizheng::Body::Earth;
+                                failures += expect_error(
+                                    "solar profection missing Sun",
+                                    qizheng::western::
+                                        solar_profection_at(
+                                            *ephemeris,
+                                            missing_sun,
+                                            first + 1.0));
+                                auto non_finite_sun = *natal;
+                                non_finite_sun.bodies[0]
+                                    .ecliptic.longitude_deg =
+                                    std::nan("");
+                                failures += expect_error(
+                                    "solar profection non-finite Sun",
+                                    qizheng::western::
+                                        solar_profection_at(
+                                            *ephemeris,
+                                            non_finite_sun,
+                                            first + 1.0));
+                                auto missing_ascendant =
+                                    *natal;
+                                missing_ascendant.angles
+                                    .ascendant_deg =
+                                    std::nan("");
+                                failures += expect_error(
+                                    "solar profection missing ascendant",
+                                    qizheng::western::
+                                        solar_profection_at(
+                                            *ephemeris,
+                                            missing_ascendant,
+                                            first + 1.0));
+                                SolarProfectionOptions
+                                    explicit_origin;
+                                explicit_origin
+                                    .origin_longitude_deg =
+                                    0.0;
+                                const auto with_explicit_origin =
+                                    qizheng::western::
+                                        solar_profection_at(
+                                            *ephemeris,
+                                            missing_ascendant,
+                                            first + 1.0,
+                                            explicit_origin);
+                                if (!with_explicit_origin ||
+                                    with_explicit_origin
+                                            ->origin_zodiac
+                                            .sign !=
+                                        static_cast<
+                                            qizheng::western::
+                                                ZodiacSign>(
+                                            0) ||
+                                    with_explicit_origin
+                                            ->year.house !=
+                                        2) {
+                                    std::puts(
+                                        "solar profection explicit "
+                                        "origin mismatch");
+                                    ++failures;
+                                }
+                                failures += expect_error(
+                                    "solar profection excessively large age",
+                                    qizheng::western::
+                                        solar_profection_at(
+                                            *ephemeris,
+                                            *natal,
+                                            natal_jd + 1e300));
+                                LinearSunProvider
+                                    failing_solar_profection_provider;
+                                failing_solar_profection_provider
+                                    .fail_sun = true;
+                                failures += expect_error(
+                                    "solar profection provider failure",
+                                    qizheng::western::
+                                        solar_profection_at(
+                                            failing_solar_profection_provider,
+                                            *natal,
+                                            first + 1.0));
+                            }
+                        }
+                    }
+                }
+                {
                     const auto fortune =
                         qizheng::western::part_of_fortune(
                             *natal);
