@@ -10308,6 +10308,335 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::
+                        PrimaryDirectionFrame;
+                    using qizheng::western::
+                        PrimaryDirectionOptions;
+                    struct MidpointArc {
+                        double semi_arc = 0.0;
+                        double meridian_distance = 0.0;
+                    };
+                    const double obliquity =
+                        natal->orientation.true_obliquity_deg;
+                    const double ramc = normalize_degrees(
+                        natal->orientation.gast_deg +
+                        natal->request.location
+                            .longitude_deg);
+                    const auto make_arc =
+                        [&](double longitude,
+                            double latitude) {
+                            const double longitude_rad =
+                                longitude *
+                                std::numbers::pi / 180.0;
+                            const double latitude_rad =
+                                latitude *
+                                std::numbers::pi / 180.0;
+                            const double obliquity_rad =
+                                obliquity *
+                                std::numbers::pi / 180.0;
+                            const double cos_latitude =
+                                std::cos(latitude_rad);
+                            const double sin_latitude =
+                                std::sin(latitude_rad);
+                            const double x =
+                                cos_latitude *
+                                std::cos(longitude_rad);
+                            const double y =
+                                cos_latitude *
+                                    std::sin(longitude_rad) *
+                                    std::cos(obliquity_rad) -
+                                sin_latitude *
+                                    std::sin(obliquity_rad);
+                            const double z =
+                                cos_latitude *
+                                    std::sin(longitude_rad) *
+                                    std::sin(obliquity_rad) +
+                                sin_latitude *
+                                    std::cos(obliquity_rad);
+                            const double ra =
+                                normalize_degrees(
+                                    std::atan2(y, x) *
+                                    180.0 /
+                                    std::numbers::pi);
+                            const double dec =
+                                std::asin(std::clamp(
+                                    z, -1.0, 1.0)) *
+                                180.0 / std::numbers::pi;
+                            const double argument =
+                                std::tan(
+                                    natal->request
+                                            .location
+                                            .latitude_deg *
+                                    std::numbers::pi /
+                                    180.0) *
+                                std::tan(
+                                    dec *
+                                    std::numbers::pi /
+                                    180.0);
+                            const double ad =
+                                std::asin(std::clamp(
+                                    argument, -1.0, 1.0)) *
+                                180.0 / std::numbers::pi;
+                            const double dsa = 90.0 + ad;
+                            const double nsa = 90.0 - ad;
+                            double hour_angle =
+                                normalize_degrees(ramc - ra);
+                            if (hour_angle > 180.0) {
+                                hour_angle -= 360.0;
+                            }
+                            const bool upper =
+                                std::abs(hour_angle) < dsa;
+                            const double sa =
+                                upper ? dsa : nsa;
+                            double md =
+                                upper
+                                    ? std::abs(hour_angle)
+                                    : 180.0 -
+                                          std::abs(hour_angle);
+                            md = std::clamp(md, 0.0, sa);
+                            return MidpointArc{sa, md};
+                        };
+                    const auto clean_arc =
+                        [](double arc) {
+                            if (arc < 1e-9 ||
+                                arc > 360.0 - 1e-9) {
+                                return 0.0;
+                            }
+                            return arc;
+                        };
+                    const auto midpoints =
+                        qizheng::western::chart_midpoints(
+                            *natal);
+                    if (!midpoints ||
+                        midpoints->positions.size() != 66) {
+                        std::puts(
+                            "western primary directions "
+                            "midpoints table mismatch");
+                        ++failures;
+                    } else {
+                        const auto verify =
+                            [&](const qizheng::western::
+                                    PrimaryDirectionMidpointSet&
+                                        set,
+                                bool in_zodiaco) {
+                                std::array<MidpointArc,
+                                           qizheng::western::
+                                               kBodyCount>
+                                    body_arcs{};
+                                for (std::size_t index = 0;
+                                     index <
+                                     qizheng::western::
+                                         kBodyCount;
+                                     ++index) {
+                                    bool found = false;
+                                    for (const auto& position :
+                                         natal->bodies) {
+                                        if (position.body !=
+                                            qizheng::
+                                                western::
+                                                    kBodyOrder
+                                                        [index]) {
+                                            continue;
+                                        }
+                                        body_arcs[index] =
+                                            make_arc(
+                                                position
+                                                    .ecliptic
+                                                    .longitude_deg,
+                                                in_zodiaco
+                                                    ? 0.0
+                                                    : position
+                                                          .ecliptic
+                                                          .latitude_deg);
+                                        found = true;
+                                        break;
+                                    }
+                                    if (!found) {
+                                        return false;
+                                    }
+                                }
+                                std::size_t entry_index = 0;
+                                for (std::size_t
+                                         body_index = 0;
+                                     body_index <
+                                     qizheng::western::
+                                         kBodyCount;
+                                     ++body_index) {
+                                    const MidpointArc&
+                                        body_arc =
+                                            body_arcs
+                                                [body_index];
+                                    for (const auto& midpoint :
+                                         midpoints->positions) {
+                                        const std::array<
+                                            double, 2>
+                                            longitudes = {
+                                                midpoint
+                                                    .direct_longitude_deg,
+                                                midpoint
+                                                    .opposite_longitude_deg,
+                                            };
+                                        for (std::size_t pole = 0;
+                                             pole < 2;
+                                             ++pole) {
+                                            const MidpointArc
+                                                point_arc =
+                                                    make_arc(
+                                                        longitudes
+                                                            [pole],
+                                                        0.0);
+                                            const double direct =
+                                                clean_arc(
+                                                    std::abs(
+                                                        point_arc
+                                                                .meridian_distance -
+                                                        point_arc
+                                                                .semi_arc *
+                                                            (body_arc
+                                                                     .meridian_distance /
+                                                             body_arc
+                                                                     .semi_arc)));
+                                            const double
+                                                converse =
+                                                    clean_arc(
+                                                        std::abs(
+                                                            body_arc
+                                                                    .meridian_distance -
+                                                            body_arc
+                                                                    .semi_arc *
+                                                                (point_arc
+                                                                         .meridian_distance /
+                                                                 point_arc
+                                                                         .semi_arc)));
+                                            const auto& entry =
+                                                set.directions
+                                                    [entry_index++];
+                                            if (entry.body !=
+                                                    qizheng::
+                                                        western::
+                                                            kBodyOrder
+                                                                [body_index] ||
+                                                entry.first !=
+                                                    midpoint
+                                                        .first ||
+                                                entry.second !=
+                                                    midpoint
+                                                        .second ||
+                                                entry.opposite !=
+                                                    (pole == 1) ||
+                                                !near(
+                                                    entry
+                                                        .direct_arc_deg,
+                                                    direct,
+                                                    1e-8) ||
+                                                !near(
+                                                    entry
+                                                        .converse_arc_deg,
+                                                    converse,
+                                                    1e-8) ||
+                                                !near(
+                                                    entry
+                                                        .direct_years,
+                                                    direct,
+                                                    1e-8) ||
+                                                !near(
+                                                    entry
+                                                        .converse_years,
+                                                    converse ==
+                                                            0.0
+                                                        ? 0.0
+                                                        : -converse,
+                                                    1e-8) ||
+                                                !near(
+                                                    entry
+                                                        .direct_jd_tdb,
+                                                    natal
+                                                            ->request
+                                                            .jd_tdb +
+                                                        direct *
+                                                            365.2422,
+                                                    1e-4) ||
+                                                !near(
+                                                    entry
+                                                        .converse_jd_tdb,
+                                                    natal
+                                                            ->request
+                                                            .jd_tdb -
+                                                        converse *
+                                                            365.2422,
+                                                    1e-4)) {
+                                                return false;
+                                            }
+                                        }
+                                    }
+                                }
+                                return entry_index == 1320;
+                            };
+                        const auto result =
+                            qizheng::western::
+                                primary_directions_to_midpoints(
+                                    *natal,
+                                    PrimaryDirectionOptions{});
+                        if (!result ||
+                            !near(result->natal_jd_tdb,
+                                  natal->request.jd_tdb,
+                                  1e-12) ||
+                            !near(result->ramc_deg, ramc,
+                                  1e-6) ||
+                            !near(result->arc_deg_per_year,
+                                  1.0, 1e-12) ||
+                            !near(result->year_days,
+                                  365.2422, 1e-12) ||
+                            result->frame !=
+                                PrimaryDirectionFrame::InMundo ||
+                            result->directions.size() != 1320) {
+                            std::puts(
+                                "western primary directions "
+                                "midpoints header mismatch");
+                            ++failures;
+                        } else if (!verify(*result, false)) {
+                            std::puts(
+                                "western primary directions "
+                                "midpoints value mismatch");
+                            ++failures;
+                        }
+                        PrimaryDirectionOptions
+                            zodiac_options;
+                        zodiac_options.frame =
+                            PrimaryDirectionFrame::InZodiaco;
+                        auto no_lat = *natal;
+                        for (auto& body : no_lat.bodies) {
+                            body.ecliptic.latitude_deg =
+                                std::nan("");
+                        }
+                        const auto zodiac =
+                            qizheng::western::
+                                primary_directions_to_midpoints(
+                                    no_lat,
+                                    zodiac_options);
+                        if (!zodiac ||
+                            zodiac->frame !=
+                                PrimaryDirectionFrame::
+                                    InZodiaco ||
+                            zodiac->directions.size() != 1320 ||
+                            !verify(*zodiac, true)) {
+                            std::puts(
+                                "western primary directions "
+                                "midpoints in-zodiaco mismatch");
+                            ++failures;
+                        }
+                        if (qizheng::western::
+                                primary_directions_to_midpoints(
+                                    no_lat)) {
+                            std::puts(
+                                "western primary directions "
+                                "midpoints in-mundo NaN latitude "
+                                "accepted");
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     const auto lots =
                         qizheng::western::hermetic_lots(*natal);
                     if (!lots) {

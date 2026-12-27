@@ -3044,6 +3044,38 @@ star_options)`（声明在 `western_stars.hpp`，实现属于
   需要 `Qizheng::Ephemeris`，仅链接 `Qizheng::Core` 时不可用。见
   [ADR-0317](adr/0317-western-primary-direction-fixed-stars.md)。
 
+### 主限：十曜至本命中点（含对点）
+
+`western::primary_directions_to_midpoints(chart, options)` 求十曜至
+本命 66 对中点（含对点）的主限弧，复用 `PrimaryDirectionOptions`
+（默认 1°/年、365.2422 天/年、`InMundo`），固定 1320 条：
+
+- 方向点取 `chart_midpoints(chart)` 的 66 对中点，每对取
+  `direct_longitude_deg`（`opposite=false`）与
+  `opposite_longitude_deg`（`opposite=true`），均视为黄纬 0；十曜按
+  `options.frame` 取实际视黄纬（`InMundo`）或 0（`InZodiaco`）；
+- 与 `PrimaryDirectionLot` 等相同，按 Placidus 比例半日弧：
+  `direct_arc_deg = |MD_点 − SA_点 × MD_星 / SA_星|`、
+  `converse_arc_deg = |MD_星 − SA_星 × MD_点 / SA_点|`；
+- 结果按 `body`（`kBodyOrder`）→ 中点对（`chart_midpoints` 顺序，
+  `first < second`）→ 极点（direct、opposite）排列，固定
+  `10 × 66 × 2 = 1320` 条；两条弧在 `[0,180]`，通常不互补，1e-9° 内
+  视为 0；`direct_years` 非负、`converse_years` 非正，日期按时间键映射；
+  `PrimaryDirectionMidpoint` 保存 `body`/`first`/`second`/`opposite`/
+  正逆弧/年数/TDB，`PrimaryDirectionMidpointSet` 保存本命 TDB、
+  `ramc_deg`、选项、`frame` 与 `directions`；
+- 校验先调用 `primary_directions(chart, options)`，再调用
+  `chart_midpoints(chart)`，二者错误带
+  `primary directions to midpoints` 上下文返回（十曜黄经、上升/中天与
+  宫头须有限且宫头覆盖全部 132 个中点极点）；十曜与 132 个方向点的
+  半天弧必须可计算，否则报错；不读取速度、`Chart::aspects` 或 GMST，
+  不调用星历、不修改 `Chart`、既有主限 API、盘种或界面；
+- 不包含扩展中点（含七赫尔墨斯点的 171 对）、恒星、七赫尔墨斯点、四
+  辅助点、月球虚点、其他阿拉伯点、其他方向点（四角、十二宫头、七赫
+  尔墨斯点、四辅助点、六月球虚点、六十固定恒星与 66 对本命中点之外）、
+  其他时间键、解释文本、页面或 LAP。见
+  [ADR-0318](adr/0318-western-primary-direction-midpoints.md)。
+
 ### 关系盘（relationship/合盘）
 
 `western::build_relationship_chart(base, partner, options)` 由两张已建
@@ -3860,6 +3892,9 @@ const auto lunar_point_directions =
 const auto fixed_star_directions =
     *qizheng::western::primary_directions_to_fixed_stars(
         provider, chart);
+// 主限十曜至本命中点（66 对 × direct/opposite，黄纬视为 0）：固定 1320 条。
+const auto midpoint_directions =
+    *qizheng::western::primary_directions_to_midpoints(chart);
 
 // 太阳出没与行星时（需 Qizheng::Ephemeris 目标）；day_weekday 为起始
 // 日出所在民用星期。
@@ -4337,6 +4372,12 @@ const qizheng::western::Chart marks_a =
     弧、年数与 TDB；按本命纬度能否升落筛选恒星并核对条数 = `10 × 可
     升落恒星数`；`InZodiaco` 十曜黄纬 NaN 按 0 重算（恒星只取黄经），
     `InMundo` 报错；核对表头。
+- 主限十曜至本命中点（ADR-0318）：
+  - 桩盘（40°N/30°E、GAST 100°、`Angles{100°,10°}`、30° 等宫宫头）
+    以 `chart_midpoints` 的 66 对 direct/opposite 黄经为方向点，独立重算
+    1320 条正逆弧、年数与 TDB；`InZodiaco` 十曜黄纬 NaN 按 0 重算，
+    `InMundo` 报错；覆盖上升/宫头非有限、零速率与缺曜；真实 DE440s
+    逐条独立重算。
 - 重置盘（ADR-0176）：
   - 桩盘以同一时刻、自定义 Equal 宫制与六合容许度、北京地点构建本命，
     换到纽约后核对请求时刻/宫制/容许度保持不变、星体与相位不变，
@@ -5753,7 +5794,7 @@ const qizheng::western::Chart marks_a =
   提供（星体到四角的精确时刻与 `orb_deg` 时间窗，需 `qizheng_ephemeris`）；
   尚未接入盘面或 LAP；仍不包含城市库/名称、地图底图与页面、极区角点
   替代、恒星/虚点/中点时间窗或时区/地形/折射修正；
-- 主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317）：十曜至中天/
+- 主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317、ADR-0318）：十曜至中天/
   天底/上升/下降的 in-mundo 与 in-zodiaco（黄道投影）直接/逆向弧，
   以及行星至行星的 Placidus 比例半日弧（正逆交换、90 个有序对、正逆
   弧 [0,180]、支持 InMundo/InZodiaco）与黄道平行/反平行族（等赤纬
@@ -5763,11 +5804,12 @@ const qizheng::western::Chart marks_a =
   mundane parallel（单动点，十曜有序对 90 条、正逆弧）、十曜至七赫尔
   墨斯点（固定 70 条、正逆弧）、十曜至四辅助点（固定 40 条、正逆弧）、
   十曜至六月球虚点（固定 60 条、正逆弧，需星历目标）与十曜至六十固定
-  恒星（最多 600 条、正逆弧，不可升落恒星跳过，需星历目标），默认 1°/年
+  恒星（最多 600 条、正逆弧，不可升落恒星跳过，需星历目标）与十曜至本命
+  中点（66 对 × direct/opposite，固定 1320 条、正逆弧），默认 1°/年
   （Ptolemy 键）并可用 Naibod 或自定义速率；尚未接入盘面或 LAP；
   不包含恒星黄道主限的方向、世界反平行（mundane contra-parallel）、
   Regiomontanus 极球法或其他半日弧体系、其他方向点（十二宫头、七赫尔
-  墨斯点、四辅助点、六月球虚点与固定恒星之外）；
+  墨斯点、四辅助点、六月球虚点、固定恒星与 66 对本命中点之外）；
 - 凯龙、谷神、智神、婚神、灶神；
 - 月球交点、平/真莉莉丝与平/真近地点已有独立领域 API（ADR-0158、
   ADR-0220），并已由 ADR-0316 作为主限方向点接入，但尚未进入 `Chart`、

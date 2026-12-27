@@ -1371,6 +1371,20 @@ ctest --test-dir build-app --output-on-failure
   七赫尔墨斯点/四辅助点/月球虚点作为方向点、其他体系、页面或 LAP；
   不修改 `Chart`、既有主限 API、盘种或界面；真实 DE440s 测试；见
   [ADR-0317](docs/adr/0317-western-primary-direction-fixed-stars.md)；
+- 已实现西洋主限十曜至本命中点：新增
+  `PrimaryDirectionMidpoint`、`PrimaryDirectionMidpointSet` 与
+  `primary_directions_to_midpoints(chart, options)`，复用
+  `PrimaryDirectionOptions`；方向点取 `chart_midpoints` 66 对中点的
+  `direct_longitude_deg` 与 `opposite_longitude_deg` 并视为黄纬 0，
+  十曜按 `frame` 取实际黄纬或 0；按非角宫头 Placidus 比例半日弧求
+  `|MD_点−SA_点×MD_星/SA_星|` 与 `|MD_星−SA_星×MD_点/SA_点|`；按星体→
+  中点对（`first<second`）→ direct/opposite 排列，固定 1320 条；校验
+  继承 `primary_directions` 与 `chart_midpoints`，错误带
+  `primary directions to midpoints` 上下文；不含扩展中点（171 对）/
+  恒星/七赫尔墨斯点/四辅助点/月球虚点/其他阿拉伯点作为方向点、其他
+  体系、页面或 LAP；不调用星历、不修改 `Chart`、既有主限 API、盘种或
+  界面；桩与真实 DE440s 测试；见
+  [ADR-0318](docs/adr/0318-western-primary-direction-midpoints.md)；
 - 已实现西洋宫制 Sripati：`HouseSystem` 末尾追加 `Sripati`；
   `house_cusps` 复用内部 Porphyry 宫头辅助，再取相邻 Porphyry 宫头沿
   顺行黄道弧的中点作为 Sripati 宫头
@@ -2605,7 +2619,7 @@ ctest --test-dir build-app --output-on-failure
   `orb_deg` 时间窗，需 `qizheng_ephemeris`）；尚未接入盘面或 LAP，仍不含
   城市库/名称、极区角点替代、地图底图或页面（通用地图投影另见
   ADR-0257）；
-- 西洋主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317）：
+- 西洋主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317、ADR-0318）：
   十曜至中天/天底/上升/下降的 in-mundo 与 in-zodiaco 直接/逆向弧；按
   RA/δ、斜升差、OA/OD 求四角点弧，默认 1°/年（Ptolemy 键）并可用
   Naibod 或自定义速率，`year_days` 默认 365.2422；固定 40 条；
@@ -2624,12 +2638,14 @@ ctest --test-dir build-app --output-on-failure
   （`primary_directions_to_auxiliary_points`，宿命/反宿命/东升/西降，
   方向点黄纬 0、固定 40 条、正逆弧）、十曜至六月球虚点
   （`primary_directions_to_lunar_points`，交点/莉莉丝/近地点，方向点
-  黄纬 0、固定 60 条、正逆弧，需星历目标）与十曜至六十固定恒星
+  黄纬 0、固定 60 条、正逆弧，需星历目标）、十曜至六十固定恒星
   （`primary_directions_to_fixed_stars`，最多 600 条、正逆弧，不可升落
-  恒星跳过，需星历目标）；不读取宫头（十二宫头 API 除外）、上升/中天、
-  速度、相位与 GMST，不调用星历、不修改 `Chart`；尚未接入盘面或 LAP，
-  不含世界反平行（mundane contra-parallel）、Regiomontanus 极球法或
-  其他半日弧体系、其他方向点（中点等）；
+  恒星跳过，需星历目标）与十曜至本命中点
+  （`primary_directions_to_midpoints`，66 对 × direct/opposite，方向点
+  黄纬 0、固定 1320 条、正逆弧）；不读取宫头（十二宫头 API 除外）、
+  上升/中天、速度、相位与 GMST，不调用星历、不修改 `Chart`；尚未接入
+  盘面或 LAP，不含世界反平行（mundane contra-parallel）、Regiomontanus
+  极球法或其他半日弧体系、其他方向点（扩展中点/其他阿拉伯点等）；
 - 西洋交点、莉莉丝与近地点虚点领域已有独立 API（ADR-0158、ADR-0220）：
   显式选择真/平交点，返回北/南交点、平/真莉莉丝、平/真近地点的黄经、
   中心差分速度、逆行、星座与落宫；真莉莉丝由 DE440 月球状态求密切
@@ -3000,6 +3016,17 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋主限十曜至本命中点（2026-12-27，已实现）**：
+  缺口第 24 域仍记“其他方向点（中点等）未做”。独立中点表已由
+  ADR-0160 提供 66 对中点及 direct/opposite 两极点，本轮把它们作为主限
+  方向点接入：两极点黄纬视为 0，沿用非角宫头的 Placidus 比例半日弧
+  公式（ADR-0310）与 ADR-0314 的接入方式，按星体→中点对→direct/
+  opposite 排列，固定 1320 条；校验继承 `primary_directions` 与
+  `chart_midpoints`。验证：桩盘（40°N/30°E、GAST 100°、`Angles{100°,10°}`、
+  30° 等宫）与真实 DE440s 独立重算 1320 条（两套 `frame`、`InMundo`
+  黄纬 NaN 报错、上升/宫头非有限、零速率与缺曜）；三套构建零告警、
+  CTest 19/19、20/20、20/20、LAP 通过、文档链接无缺失。见
+  [ADR-0318](docs/adr/0318-western-primary-direction-midpoints.md)。
 - **西洋主限十曜至六十固定恒星（2026-12-27，已实现）**：
   缺口第 24 域仍记“其他方向点（恒星、交点/莉莉丝/近地点、中点等）
   未做”。六十固定恒星（BSC5 子集）已由 ADR-0269 等提供视位置，本轮

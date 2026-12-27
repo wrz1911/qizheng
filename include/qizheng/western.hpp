@@ -6079,4 +6079,64 @@ primary_directions_to_lunar_points(
     NodeModel node_model,
     const PrimaryDirectionOptions& options = {});
 
+/// 一颗星体至一个本命中点极点（direct 或 opposite）的主限弧。
+///
+/// 方向点取 `chart_midpoints(chart)` 的 66 对中点：每个中点对取
+/// `direct_longitude_deg`（`opposite=false`）与
+/// `opposite_longitude_deg`（`opposite=true`），均视为黄纬 0；星体与
+/// 点的半天弧与子午距按 `PrimaryDirectionOptions::frame` 计算
+/// （`InMundo` 用星体实际视黄纬，`InZodiaco` 把星体黄纬视为 0；方向点
+/// 始终黄纬 0）。与 `PrimaryDirectionLot`、`PrimaryDirectionAuxiliaryPoint`
+/// 等相同，按 Placidus 比例半日弧：
+/// `direct_arc_deg = |MD_点 − SA_点 × MD_星 / SA_星|`、
+/// `converse_arc_deg = |MD_星 − SA_星 × MD_点 / SA_点|`；两条弧在
+/// `[0,180]`，通常不互补，1e-9° 内视为 0；`direct_years` 非负、
+/// `converse_years` 非正（精确时均为 0），日期按同一时间键映射。
+struct PrimaryDirectionMidpoint {
+    Body body = Body::Sun;
+    MidpointAnchor first = MidpointAnchor::Sun;
+    MidpointAnchor second = MidpointAnchor::Moon;
+    bool opposite = false;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 十曜至本命中点的主限结果。
+///
+/// `directions` 按 `kBodyOrder` 排列星体、每个星体内按 `chart_midpoints`
+/// 的中点对顺序（`first < second`）、每对先 `direct` 后 `opposite` 排列，
+/// 固定 10 × 66 × 2 = 1320 条；`ramc_deg` 为地方视恒星时；`frame` 回显
+/// 采用的坐标口径。
+struct PrimaryDirectionMidpointSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionMidpoint> directions;
+};
+
+/// 由本命盘求十曜至本命中点（含对点）的主限弧。
+///
+/// 复用 `PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`）。
+/// 需要 `primary_directions` 的全部前提与 `chart_midpoints` 的全部前提
+/// （十曜黄经有限、上升与中天有限、十二宫头有限且覆盖全部 132 个中点
+/// 极点），二者错误原样带 `primary directions to midpoints` 上下文返回；
+/// 十曜与 132 个方向点的半天弧/子午距须可计算，否则带星名/点名报错。
+/// `directions` 按 `body`（`kBodyOrder`）→ 中点对（`chart_midpoints`
+/// 顺序）→ 极点（direct、opposite）排列，固定 1320 条。不读取速度、
+/// `Chart::aspects` 或 GMST，不调用星历、不修改 `Chart`、既有主限 API、
+/// 盘种或界面。不包含扩展中点（含七赫尔墨斯点的 171 对）、恒星、
+/// 七赫尔墨斯点、四辅助点、月球虚点、其他阿拉伯点作为方向点、其他时间
+/// 键、解释文本、页面或 LAP。见
+/// [ADR-0318](../../docs/adr/0318-western-primary-direction-midpoints.md)。
+[[nodiscard]] std::expected<PrimaryDirectionMidpointSet, std::string>
+primary_directions_to_midpoints(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
 }  // namespace qizheng::western

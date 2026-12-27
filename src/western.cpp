@@ -18781,4 +18781,230 @@ primary_directions_to_lunar_points(
     return result;
 }
 
+std::expected<PrimaryDirectionMidpointSet, std::string>
+primary_directions_to_midpoints(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options) {
+    constexpr std::string_view kFeature =
+        "primary directions to midpoints";
+    const auto angles = primary_directions(chart, options);
+    if (!angles) {
+        return std::unexpected(
+            std::string(kFeature) + ": " + angles.error());
+    }
+    const double ramc = angles->ramc_deg;
+    const auto midpoints = chart_midpoints(chart);
+    if (!midpoints) {
+        return std::unexpected(
+            std::string(kFeature) + ": " + midpoints.error());
+    }
+    const double obliquity =
+        chart.orientation.true_obliquity_deg;
+    const double latitude_radians =
+        chart.request.location.latitude_deg * kPi / 180.0;
+    const double tan_latitude = std::tan(latitude_radians);
+    const bool in_zodiaco =
+        options.frame == PrimaryDirectionFrame::InZodiaco;
+
+    struct SemiArc {
+        double semi_arc = 0.0;
+        double meridian_distance = 0.0;
+    };
+    const auto semi_arc_for =
+        [&](double longitude_deg, double latitude_deg)
+        -> std::expected<SemiArc, std::string> {
+        const AstrocartographyEquatorial equatorial =
+            equatorial_from_ecliptic(
+                longitude_deg, latitude_deg, obliquity);
+        if (std::abs(equatorial.declination_deg) >=
+            90.0 - 1e-12) {
+            return std::unexpected(
+                "cannot compute an ascensional difference at "
+                "a celestial pole");
+        }
+        const double declination_radians =
+            equatorial.declination_deg * kPi / 180.0;
+        const double argument =
+            tan_latitude * std::tan(declination_radians);
+        if (!std::isfinite(argument) ||
+            argument < -1.0 - 1e-12 ||
+            argument > 1.0 + 1e-12) {
+            return std::unexpected(
+                "cannot compute an ascensional difference at "
+                "the natal latitude");
+        }
+        const double ascensional_difference =
+            std::asin(std::clamp(argument, -1.0, 1.0)) *
+            180.0 / kPi;
+        const double diurnal_semi_arc =
+            90.0 + ascensional_difference;
+        const double nocturnal_semi_arc =
+            90.0 - ascensional_difference;
+        const double hour_angle = signed_degrees(
+            ramc - equatorial.right_ascension_deg);
+        const bool upper =
+            std::abs(hour_angle) < diurnal_semi_arc;
+        const double semi_arc =
+            upper ? diurnal_semi_arc : nocturnal_semi_arc;
+        double meridian_distance =
+            upper ? std::abs(hour_angle)
+                  : 180.0 - std::abs(hour_angle);
+        if (!(semi_arc > 1e-9) ||
+            !std::isfinite(semi_arc) ||
+            !std::isfinite(meridian_distance) ||
+            meridian_distance < -1e-9 ||
+            meridian_distance > semi_arc + 1e-9) {
+            return std::unexpected(
+                "cannot compute a proportional semi-arc at the "
+                "natal latitude");
+        }
+        if (meridian_distance < 0.0) {
+            meridian_distance = 0.0;
+        }
+        if (meridian_distance > semi_arc) {
+            meridian_distance = semi_arc;
+        }
+        return SemiArc{semi_arc, meridian_distance};
+    };
+
+    std::array<SemiArc, kBodyCount> body_arcs{};
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        const Body body = kBodyOrder[index];
+        const BodyPosition* position =
+            find_chart_body(chart, body);
+        if (position == nullptr) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " requires all ten body positions");
+        }
+        const double latitude =
+            in_zodiaco
+                ? 0.0
+                : position->ecliptic.latitude_deg;
+        const auto derived = semi_arc_for(
+            position->ecliptic.longitude_deg, latitude);
+        if (!derived) {
+            return std::unexpected(
+                std::string(kFeature) + " for " +
+                std::string(qizheng::body_name(body)) + ": " +
+                derived.error());
+        }
+        body_arcs[index] = *derived;
+    }
+
+    std::vector<SemiArc> midpoint_arcs;
+    midpoint_arcs.reserve(132);
+    for (const MidpointPosition& midpoint :
+         midpoints->positions) {
+        const std::array<double, 2> longitudes = {
+            midpoint.direct_longitude_deg,
+            midpoint.opposite_longitude_deg,
+        };
+        for (const double longitude : longitudes) {
+            if (!std::isfinite(longitude)) {
+                return std::unexpected(
+                    std::string(kFeature) +
+                    " requires finite midpoint longitudes");
+            }
+            const auto derived =
+                semi_arc_for(longitude, 0.0);
+            if (!derived) {
+                return std::unexpected(
+                    std::string(kFeature) +
+                    " cannot compute a proportional semi-arc for "
+                    "a midpoint");
+            }
+            midpoint_arcs.push_back(*derived);
+        }
+    }
+    if (midpoint_arcs.size() != 132) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " requires 66 midpoint pairs");
+    }
+
+    PrimaryDirectionMidpointSet result;
+    result.natal_jd_tdb = chart.request.jd_tdb;
+    result.ramc_deg = ramc;
+    result.arc_deg_per_year = options.arc_deg_per_year;
+    result.year_days = options.year_days;
+    result.frame = options.frame;
+    result.directions.reserve(kBodyCount * 132);
+    for (std::size_t body_index = 0;
+         body_index < kBodyCount; ++body_index) {
+        const SemiArc& body_arc = body_arcs[body_index];
+        const Body body = kBodyOrder[body_index];
+        for (std::size_t pair_index = 0;
+             pair_index < midpoints->positions.size();
+             ++pair_index) {
+            const MidpointPosition& midpoint =
+                midpoints->positions[pair_index];
+            for (std::size_t pole_index = 0;
+                 pole_index < 2; ++pole_index) {
+                const bool opposite = pole_index == 1;
+                const SemiArc& point_arc =
+                    midpoint_arcs[pair_index * 2 + pole_index];
+                double direct_arc = std::abs(
+                    point_arc.meridian_distance -
+                    point_arc.semi_arc *
+                        (body_arc.meridian_distance /
+                         body_arc.semi_arc));
+                double converse_arc = std::abs(
+                    body_arc.meridian_distance -
+                    body_arc.semi_arc *
+                        (point_arc.meridian_distance /
+                         point_arc.semi_arc));
+                if (direct_arc < kPrimaryDirectionArcEpsilon ||
+                    direct_arc >
+                        360.0 - kPrimaryDirectionArcEpsilon) {
+                    direct_arc = 0.0;
+                }
+                if (converse_arc <
+                        kPrimaryDirectionArcEpsilon ||
+                    converse_arc >
+                        360.0 - kPrimaryDirectionArcEpsilon) {
+                    converse_arc = 0.0;
+                }
+                const double direct_years =
+                    direct_arc / options.arc_deg_per_year;
+                const double converse_years =
+                    converse_arc == 0.0
+                        ? 0.0
+                        : -converse_arc /
+                              options.arc_deg_per_year;
+                const double direct_jd =
+                    chart.request.jd_tdb +
+                    direct_years * options.year_days;
+                const double converse_jd =
+                    chart.request.jd_tdb +
+                    converse_years * options.year_days;
+                if (!std::isfinite(direct_arc) ||
+                    !std::isfinite(converse_arc) ||
+                    !std::isfinite(direct_years) ||
+                    !std::isfinite(converse_years) ||
+                    !std::isfinite(direct_jd) ||
+                    !std::isfinite(converse_jd)) {
+                    return std::unexpected(
+                        std::string(kFeature) +
+                        " produces a non-finite direction or date");
+                }
+                result.directions.push_back(
+                    PrimaryDirectionMidpoint{
+                        body,
+                        midpoint.first,
+                        midpoint.second,
+                        opposite,
+                        direct_arc,
+                        converse_arc,
+                        direct_years,
+                        converse_years,
+                        direct_jd,
+                        converse_jd,
+                    });
+            }
+        }
+    }
+    return result;
+}
+
 }  // namespace qizheng::western
