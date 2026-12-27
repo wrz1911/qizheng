@@ -1304,6 +1304,225 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto domain =
+            qizheng::western::astrocartography(chart);
+        const std::vector<qizheng::GeoLocation> places = {
+            chart.request.location};
+        const auto proximity_domain =
+            qizheng::western::
+                astrocartography_proximities(chart, places);
+        const auto view =
+            qizheng::app::make_western_acg_view_model(
+                chart, places);
+        if (!domain || !proximity_domain || !view) {
+            std::fprintf(
+                stderr, "acg view: %s\n",
+                view ? "domain mismatch"
+                     : view.error().c_str());
+            ++failures;
+        } else {
+            const auto body_text =
+                [&](qizheng::Body body) {
+                    for (const auto& row :
+                         western_view->bodies) {
+                        if (row.body == body) {
+                            return row.name;
+                        }
+                    }
+                    return std::string{};
+                };
+            const auto fixed3 =
+                [](double value) {
+                    char buffer[32];
+                    std::snprintf(
+                        buffer, sizeof buffer,
+                        "%.3f", value);
+                    return std::string{buffer};
+                };
+            const auto kind_name =
+                [](qizheng::western::
+                       AstrocartographyLineKind kind) {
+                    return std::string{qizheng::western::
+                                           astrocartography_line_kind_name(
+                                               kind)};
+                };
+            std::vector<std::string> expected_lines;
+            for (const auto& line : domain->lines) {
+                std::string text =
+                    body_text(line.body) + " " +
+                    kind_name(line.kind);
+                if (line.points.empty()) {
+                    text += " 无采样点";
+                } else if (
+                    line.kind ==
+                        qizheng::western::
+                            AstrocartographyLineKind::
+                                Midheaven ||
+                    line.kind ==
+                        qizheng::western::
+                            AstrocartographyLineKind::
+                                ImumCoeli) {
+                    text +=
+                        " 经度 " +
+                        fixed3(
+                            line.points.front()
+                                .longitude_deg) +
+                        "°";
+                } else {
+                    text +=
+                        " 纬度 " +
+                        fixed3(
+                            line.points.front()
+                                .latitude_deg) +
+                        "° 至 " +
+                        fixed3(
+                            line.points.back()
+                                .latitude_deg) +
+                        "°（经度 " +
+                        fixed3(
+                            line.points.front()
+                                .longitude_deg) +
+                        "°→" +
+                        fixed3(
+                            line.points.back()
+                                .longitude_deg) +
+                        "°）";
+                }
+                expected_lines.push_back(
+                    std::move(text));
+            }
+            std::string expected_lines_text;
+            for (std::size_t index = 0;
+                 index < expected_lines.size();
+                 ++index) {
+                if (index != 0) {
+                    expected_lines_text += " · ";
+                }
+                expected_lines_text +=
+                    expected_lines[index];
+            }
+            if (view->lines != expected_lines ||
+                view->lines_text !=
+                    expected_lines_text ||
+                view->lines.size() != 40 ||
+                !contains(view->lines_text,
+                          "太阳 中天 经度 ")) {
+                std::fprintf(
+                    stderr,
+                    "acg view lines mismatch: %zu\n",
+                    view->lines.size());
+                ++failures;
+            }
+            std::vector<std::string>
+                expected_proximity_texts;
+            for (const auto& item :
+                 proximity_domain->places) {
+                const std::string text =
+                    "地点 纬度 " +
+                    fixed3(item.location
+                               .latitude_deg) +
+                    "° 经度 " +
+                    fixed3(item.location
+                               .longitude_deg) +
+                    "° · 最近 " +
+                    body_text(item.body) + " " +
+                    kind_name(item.kind) +
+                    " · 距离 " +
+                    fixed3(item.distance_deg) +
+                    "° · 最近点 纬度 " +
+                    fixed3(item.nearest_point
+                               .latitude_deg) +
+                    "° 经度 " +
+                    fixed3(item.nearest_point
+                               .longitude_deg) +
+                    "°";
+                expected_proximity_texts.push_back(
+                    text);
+            }
+            std::string expected_proximities_text;
+            for (std::size_t index = 0;
+                 index <
+                 expected_proximity_texts.size();
+                 ++index) {
+                if (index != 0) {
+                    expected_proximities_text +=
+                        " · ";
+                }
+                expected_proximities_text +=
+                    expected_proximity_texts[index];
+            }
+            bool ok =
+                view->proximities.size() ==
+                    proximity_domain->places.size() &&
+                view->proximities_text ==
+                    expected_proximities_text;
+            if (ok) {
+                for (std::size_t index = 0;
+                     index <
+                     proximity_domain->places.size();
+                     ++index) {
+                    const auto& entry =
+                        view->proximities[index];
+                    const auto& item =
+                        proximity_domain->places[index];
+                    if (entry.distance_deg !=
+                            item.distance_deg ||
+                        entry.body != item.body ||
+                        entry.kind != item.kind ||
+                        entry.nearest_latitude_deg !=
+                            item.nearest_point
+                                .latitude_deg ||
+                        entry.nearest_longitude_deg !=
+                            item.nearest_point
+                                .longitude_deg ||
+                        entry.text !=
+                            expected_proximity_texts
+                                [index]) {
+                        ok = false;
+                    }
+                }
+            }
+            if (!ok) {
+                std::fprintf(
+                    stderr,
+                    "acg view proximity mismatch: %s\n",
+                    view->proximities_text.c_str());
+                ++failures;
+            }
+            std::vector<qizheng::GeoLocation>
+                no_places;
+            const auto empty_view =
+                qizheng::app::
+                    make_western_acg_view_model(
+                        chart, no_places);
+            if (!empty_view ||
+                empty_view->lines.size() != 40 ||
+                !empty_view->proximities.empty() ||
+                !empty_view->proximities_text
+                     .empty()) {
+                std::fprintf(
+                    stderr,
+                    "acg view empty places: %s\n",
+                    empty_view
+                        ? "field mismatch"
+                        : empty_view.error().c_str());
+                ++failures;
+            }
+            auto bad = chart;
+            bad.bodies[0].ecliptic.longitude_deg =
+                std::nan("");
+            if (qizheng::app::
+                    make_western_acg_view_model(
+                        bad, places)) {
+                std::puts(
+                    "acg view accepted non-finite "
+                    "longitude");
+                ++failures;
+            }
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

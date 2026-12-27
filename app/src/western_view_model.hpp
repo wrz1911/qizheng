@@ -114,6 +114,33 @@ struct WesternAspectPatternViewModel {
     std::string summary;
 };
 
+/// 应用 ACG 视图中的一个地点最近线结果。
+struct WesternAcgProximityViewModel {
+    double distance_deg = 0.0;
+    Body body = Body::Sun;
+    western::AstrocartographyLineKind kind =
+        western::AstrocartographyLineKind::Midheaven;
+    double nearest_latitude_deg = 0.0;
+    double nearest_longitude_deg = 0.0;
+    std::string text;
+};
+
+/// 应用占星地理线（ACG）语义视图。
+///
+/// `lines` 按 `astrocartography` 顺序保存 40 条线的文本（中天/天底线为
+/// `太阳 中天 经度 123.456°`，上升/下降线为
+/// `太阳 上升 纬度 -50.000° 至 50.000°（经度 12.345°→67.890°）`，
+/// 无采样点为 `太阳 上升 无采样点`）；`lines_text` 以 ` · ` 连接；
+/// `proximities` 为每个输入地点到最近线的结果，`proximities_text`
+/// 形如 `地点 纬度 39.904° 经度 116.407° · 最近 太阳 中天 · 距离 12.345°
+/// · 最近点 纬度 12.345° 经度 123.456°`（多个地点以 ` · ` 连接）。
+struct WesternAcgViewModel {
+    std::vector<std::string> lines;
+    std::vector<WesternAcgProximityViewModel> proximities;
+    std::string lines_text;
+    std::string proximities_text;
+};
+
 /// 应用法达语义视图：目标时刻所在的法达主/子周期与主周期表。
 ///
 /// `summary` 形如“目标 0.000 岁 · 昼生 · 主周期 太阳 0.000–10.000 岁 ·
@@ -360,6 +387,8 @@ struct WesternViewModel {
     std::optional<WesternPrimaryDirectionsViewModel> primary_directions;
     /// 相位格局语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAspectPatternViewModel> aspect_patterns;
+    /// ACG 语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternAcgViewModel> acg;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -416,6 +445,20 @@ make_western_primary_directions_view_model(
 make_western_aspect_pattern_view_model(
     const western::Chart& chart,
     const western::AspectPatternOptions& options = {});
+
+/// 由已建本命盘与地点列表构建 ACG 语义视图。
+///
+/// 以 `options`（默认 `AstrocartographyOptions`：纬度上限 89°、步长 1°）
+/// 调用 `astrocartography(chart, options)` 与
+/// `astrocartography_proximities(chart, places, options)`，生成 40 条线
+/// 文本与地点最近线文本；`places` 为空时 `proximities` 为空。任一计算
+/// 失败时返回带 `astrocartography view` 上下文的错误。不依赖星历
+/// provider、不修改 `Chart`、不改变界面视觉或既有视图字段。
+[[nodiscard]] std::expected<WesternAcgViewModel, std::string>
+make_western_acg_view_model(
+    const western::Chart& chart,
+    const std::vector<GeoLocation>& places,
+    const western::AstrocartographyOptions& options = {});
 
 /// 由已建本命盘与目标时刻构建法达语义视图。
 ///

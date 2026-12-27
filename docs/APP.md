@@ -1670,6 +1670,17 @@ app/src/main.cpp              参数、libliui 窗口、事件循环、快照、
 `WesternViewModel::aspect_patterns`，只供只读 LAP 语义状态与测试使用，
 不改变页面、盘种或布局；默认不含可选五分相/七分相/Huber 族、角点/
 虚点参与及其他格局变体；
+`make_western_acg_view_model` 以默认 `AstrocartographyOptions` 调用
+`astrocartography` 与 `astrocartography_proximities`，按领域顺序生成
+40 条线文本（中天/天底为 `太阳 中天 经度 123.456°`，上升/下降为
+`太阳 上升 纬度 -50.000° 至 50.000°（经度 12.345°→67.890°）`，无采样
+点为 `太阳 上升 无采样点`；以 ` · ` 连接）与本命地点最近线文本
+（`地点 纬度 39.904° 经度 116.407° · 最近 太阳 中天 · 距离 12.345° ·
+最近点 纬度 12.345° 经度 123.456°`）；主程序在本命视图初始构建与每次
+重建后以本命地点（`chart.request.location`）填充
+`WesternViewModel::acg`；空地点列表时 `proximities` 与
+`proximities_text` 为空、线仍 40 条；只供只读 LAP 语义状态与测试使用，
+不改变页面、盘种或布局；
 `make_western_firdaria_view_model` 以默认 `FirdariaOptions` 调用
 `firdaria_periods` 与 `firdaria_at`，生成目标时刻所在法达主/子周期摘要
 （目标年龄、昼夜、主周期与子周期区间；开启更高层级时追加第三层/第四层）
@@ -1930,6 +1941,11 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   领域结果独立拼装一致；36° 间隔样例与非有限黄经错误；真实 LAP 读取
   `state.aspect_patterns`（26 条，含 `大三角 太阳、木星、土星`、
   `星群（天蝎） 太阳、水星、金星` 等）；
+- 同一测试用桩 provider 核对 ACG 视图：40 条线逐条文本/汇总与领域
+  `astrocartography` 独立拼装一致、地点最近线字段/文本与领域
+  `astrocartography_proximities` 一致、空地点列表时仍 40 条线且
+  proximities 为空、非有限黄经错误；真实 LAP 读取 40 条线与本命地点
+  最近线；
 - 同一测试核对法达应用视图：出生时刻（年龄 0）的昼夜/主周期/子周期与
   领域 `firdaria_at` 一致、`summary` 前缀与 `periods` 逐项独立拼装一致
   （9 个主周期）；1 岁目标的年龄/周期与摘要、71 岁目标落在北交点主周期

@@ -2007,6 +2007,17 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->aspect_patterns
                               ->summary
                         : std::string{}));
+    add_state("state.acg_lines", "ACG 地理线",
+              store(views.western != nullptr &&
+                            views.western->acg
+                        ? views.western->acg->lines_text
+                        : std::string{}));
+    add_state("state.acg_proximities", "ACG 地点最近线",
+              store(views.western != nullptr &&
+                            views.western->acg
+                        ? views.western->acg
+                              ->proximities_text
+                        : std::string{}));
     add_state("state.firdaria", "法达当前周期",
               store(views.firdaria != nullptr
                         ? views.firdaria->summary
@@ -3149,6 +3160,16 @@ int main(int argc, char** argv) {
             western_result->aspect_patterns =
                 std::move(*aspect_patterns);
         }
+        const auto acg =
+            qizheng::app::make_western_acg_view_model(
+                western_result->chart,
+                {western_result->chart.request.location});
+        if (!acg) {
+            std::fprintf(stderr, "ACG 视图失败: %s\n",
+                         acg.error().c_str());
+        } else {
+            western_result->acg = std::move(*acg);
+        }
         western_view = std::move(*western_result);
     }
     std::optional<qizheng::app::WesternFirdariaViewModel>
@@ -3587,6 +3608,18 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->aspect_patterns =
                     std::move(*aspect_patterns);
+            }
+            const auto acg =
+                qizheng::app::make_western_acg_view_model(
+                    next_western_result->chart,
+                    {next_western_result->chart.request
+                         .location});
+            if (!acg) {
+                std::fprintf(stderr, "ACG 视图失败: %s\n",
+                             acg.error().c_str());
+            } else {
+                next_western_result->acg =
+                    std::move(*acg);
             }
             next_western_view = std::move(*next_western_result);
         } else {

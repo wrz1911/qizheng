@@ -1510,6 +1510,19 @@ ctest --test-dir build-app --output-on-failure
   不改变页面、盘种、布局、绘制或截图；app 测试覆盖默认/Huber 选项、
   36° 间隔样例与非有限黄经错误；真实 LAP 读取 26 条格局；见
   [ADR-0328](docs/adr/0328-app-aspect-pattern-view-lap-state.md)；
+- 已实现应用 ACG 视图与 LAP 语义状态：新增 `WesternAcgViewModel`、
+  `WesternAcgProximityViewModel` 与
+  `make_western_acg_view_model(chart, places, options)`
+  （`app/src/western_view_model.hpp/.cpp`），以默认
+  `AstrocartographyOptions` 调用 `astrocartography` 与
+  `astrocartography_proximities`，生成 40 条线文本（中天/天底
+  `太阳 中天 经度 …`、上升/下降 `太阳 上升 纬度 … 至 …（经度 …→…）`）
+  与本命地点最近线文本；`WesternViewModel` 追加可选 `acg`，主程序在
+  本命视图初始与每次重建后以本命地点填充；LAP 新增只读
+  `state.acg_lines` 与 `state.acg_proximities`；不改变页面、盘种、布局、
+  绘制或截图；app 测试覆盖 40 条线、地点最近线、空地点与非有限黄经
+  错误；真实 LAP 读取 40 条线与地点最近线；见
+  [ADR-0329](docs/adr/0329-app-acg-view-lap-state.md)；
 - 已实现西洋宫制 Sripati：`HouseSystem` 末尾追加 `Sripati`；
   `house_cusps` 复用内部 Porphyry 宫头辅助，再取相邻 Porphyry 宫头沿
   顺行黄道弧的中点作为 Sripati 宫头
@@ -2741,7 +2754,9 @@ ctest --test-dir build-app --output-on-failure
   不修改 `Chart`；地点到地理线的最近距离另由 ADR-0253 的
   `astrocartography_proximities` 提供，本地成角时间窗由 ADR-0299 的
   `astrocartography_time_windows` 提供（十曜到四角的精确时刻与
-  `orb_deg` 时间窗，需 `qizheng_ephemeris`）；尚未接入盘面或 LAP，仍不含
+  `orb_deg` 时间窗，需 `qizheng_ephemeris`）；尚未接入盘面；应用 ACG 视图
+  与只读 LAP 语义状态由 ADR-0329 接入（`state.acg_lines`/
+  `state.acg_proximities`，不改变视觉），仍不含
   城市库/名称、极区角点替代、地图底图或页面（通用地图投影另见
   ADR-0257）；
 - 西洋主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317、ADR-0318、ADR-0321）：
@@ -3161,6 +3176,23 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用 ACG 视图与 LAP 语义状态（2026-12-27，已实现）**：
+  缺口第 23 域 ACG 记“未接入盘面或 LAP”。本轮沿用 ADR-0319/ADR-0328
+  的做法只做语义接入：新增 `WesternAcgViewModel`、
+  `WesternAcgProximityViewModel` 与
+  `make_western_acg_view_model(chart, places, options)`，以默认
+  `AstrocartographyOptions` 调用 `astrocartography` 与
+  `astrocartography_proximities`，生成 40 条线文本与本命地点最近线
+  文本；`WesternViewModel` 追加可选 `acg`，`main.cpp` 在本命视图初始与
+  每次重建后以本命地点填充；LAP 新增只读 `state.acg_lines` 与
+  `state.acg_proximities`；不改页面、盘种或布局。验证：app 测试核对
+  40 条线逐条文本/汇总、地点最近线字段/文本、空地点列表（仍 40 条线）
+  与非有限黄经错误；真实 LAP 读取 40 条线（如 `太阳 中天 经度
+  176.448° · 月亮 中天 经度 -176.326° · …`）与本命地点最近线（默认
+  0°/0° 得 `地点 纬度 0.000° 经度 0.000° · 最近 天王星 中天 · 距离
+  2.938° · 最近点 纬度 0.000° 经度 -2.938°`）；三套构建零告警、CTest
+  19/19、20/20、20/20、LAP 通过、文档链接无缺失。见
+  [ADR-0329](docs/adr/0329-app-acg-view-lap-state.md)。
 - **应用相位格局视图与 LAP 语义状态（2026-12-27，已实现）**：
   缺口第 19 域记“格局未接入盘面或 LAP”。本轮沿用 ADR-0319 的做法只做
   语义接入：`app/src/western_view_model.hpp/.cpp` 新增

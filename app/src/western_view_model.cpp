@@ -1937,4 +1937,124 @@ make_western_aspect_pattern_view_model(
     return view;
 }
 
+std::expected<WesternAcgViewModel, std::string>
+make_western_acg_view_model(
+    const western::Chart& chart,
+    const std::vector<GeoLocation>& places,
+    const western::AstrocartographyOptions& options) {
+    const auto set =
+        western::astrocartography(chart, options);
+    if (!set) {
+        return std::unexpected(
+            "astrocartography view: " + set.error());
+    }
+    const auto body_text =
+        [](Body body) -> std::string {
+            const auto found = std::find(
+                western::kBodyOrder.begin(),
+                western::kBodyOrder.end(), body);
+            if (found == western::kBodyOrder.end()) {
+                return {};
+            }
+            return std::string{
+                kBodyNames[static_cast<std::size_t>(
+                    found - western::kBodyOrder.begin())]};
+        };
+    WesternAcgViewModel view;
+    view.lines.reserve(set->lines.size());
+    for (const auto& line : set->lines) {
+        std::string text = body_text(line.body);
+        text += ' ';
+        text += western::astrocartography_line_kind_name(
+            line.kind);
+        if (line.points.empty()) {
+            text += " 无采样点";
+        } else if (
+            line.kind ==
+                western::AstrocartographyLineKind::
+                    Midheaven ||
+            line.kind ==
+                western::AstrocartographyLineKind::
+                    ImumCoeli) {
+            text += " 经度 " +
+                    fixed(line.points.front()
+                              .longitude_deg,
+                          3) +
+                    "°";
+        } else {
+            text += " 纬度 " +
+                    fixed(line.points.front()
+                              .latitude_deg,
+                          3) +
+                    "° 至 " +
+                    fixed(line.points.back()
+                              .latitude_deg,
+                          3) +
+                    "°（经度 " +
+                    fixed(line.points.front()
+                              .longitude_deg,
+                          3) +
+                    "°→" +
+                    fixed(line.points.back()
+                              .longitude_deg,
+                          3) +
+                    "°）";
+        }
+        view.lines.push_back(std::move(text));
+    }
+    for (std::size_t index = 0;
+         index < view.lines.size(); ++index) {
+        if (index != 0) {
+            view.lines_text += " · ";
+        }
+        view.lines_text += view.lines[index];
+    }
+    const auto proximity =
+        western::astrocartography_proximities(
+            chart, places, options);
+    if (!proximity) {
+        return std::unexpected(
+            "astrocartography view: " +
+            proximity.error());
+    }
+    for (const auto& item : proximity->places) {
+        WesternAcgProximityViewModel entry;
+        entry.distance_deg = item.distance_deg;
+        entry.body = item.body;
+        entry.kind = item.kind;
+        entry.nearest_latitude_deg =
+            item.nearest_point.latitude_deg;
+        entry.nearest_longitude_deg =
+            item.nearest_point.longitude_deg;
+        entry.text =
+            "地点 纬度 " +
+            fixed(item.location.latitude_deg, 3) +
+            "° 经度 " +
+            fixed(item.location.longitude_deg, 3) +
+            "° · 最近 " + body_text(item.body) + " " +
+            std::string{western::
+                            astrocartography_line_kind_name(
+                                item.kind)} +
+            " · 距离 " +
+            fixed(item.distance_deg, 3) +
+            "° · 最近点 纬度 " +
+            fixed(item.nearest_point.latitude_deg,
+                  3) +
+            "° 经度 " +
+            fixed(item.nearest_point.longitude_deg,
+                  3) +
+            "°";
+        view.proximities.push_back(std::move(entry));
+    }
+    for (std::size_t index = 0;
+         index < view.proximities.size(); ++index) {
+        if (index != 0) {
+            view.proximities_text += " · ";
+        }
+        view.proximities_text +=
+            view.proximities[index].text;
+    }
+    return view;
+}
+
 }  // namespace qizheng::app
