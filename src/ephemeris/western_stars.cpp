@@ -440,6 +440,62 @@ accidental_dignities_with_ephemeris(
     return result;
 }
 
+std::expected<EphemerisDignityTotalSet, std::string>
+dignity_totals_with_ephemeris(
+    const EphemerisProvider& provider, const Chart& chart,
+    NodeModel node_model,
+    const EphemerisDignityTotalOptions& options) {
+    const auto totals =
+        dignity_totals(chart, options.total);
+    if (!totals) {
+        return std::unexpected(
+            "dignity totals with ephemeris: " +
+            totals.error());
+    }
+    EphemerisAccidentalDignityOptions accidental_options;
+    accidental_options.accidental =
+        options.total.accidental;
+    accidental_options.node_orb_deg =
+        options.node_orb_deg;
+    accidental_options.regulus_orb_deg =
+        options.regulus_orb_deg;
+    accidental_options.spica_orb_deg =
+        options.spica_orb_deg;
+    accidental_options.algol_orb_deg =
+        options.algol_orb_deg;
+    const auto accidental =
+        accidental_dignities_with_ephemeris(
+            provider, chart, node_model,
+            accidental_options);
+    if (!accidental) {
+        return std::unexpected(
+            "dignity totals with ephemeris: " +
+            accidental.error());
+    }
+    EphemerisDignityTotalSet result;
+    result.options = options;
+    result.node_model = node_model;
+    result.accidental = *accidental;
+    for (std::size_t index = 0;
+         index < result.bodies.size(); ++index) {
+        const int essential =
+            totals->bodies[index].essential_score;
+        const int mutual =
+            totals->bodies[index]
+                .mutual_reception_score;
+        const int accidental_score =
+            accidental->bodies[index].total_score;
+        result.bodies[index] = DignityTotal{
+            static_cast<ClassicalRuler>(index),
+            essential,
+            mutual,
+            accidental_score,
+            essential + mutual + accidental_score,
+        };
+    }
+    return result;
+}
+
 std::expected<FixedStarAspectSet, std::string>
 fixed_star_aspects(const EphemerisProvider& provider,
                    const Chart& chart,

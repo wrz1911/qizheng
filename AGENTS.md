@@ -718,6 +718,18 @@ ctest --test-dir build-app --output-on-failure
   其他恒星，不修改 `Chart`、既有偶然尊贵或其他星历 API；桩与真实
   DE440s 测试；见
   [ADR-0227](docs/adr/0227-western-ephemeris-accidental-dignities.md)；
+- 已实现西洋星历层尊贵合计：新增 `EphemerisDignityTotalOptions`
+  （`total` 与四个星历阈值）、`EphemerisDignityTotalSet` 与
+  `dignity_totals_with_ephemeris(provider, chart, node_model, options)`
+  （位于 `qizheng_ephemeris`）；以 `dignity_totals(chart,
+  options.total)` 取必然与互容分（核心偶然分被替换），以
+  `accidental_dignities_with_ephemeris` 取含节点/恒星的偶然总分
+  （基础偶然为 `options.total.accidental`）；`bodies` 的
+  `accidental_score` 为星历偶然，`total_score` 为三项之和；
+  `accidental` 保存完整星历偶然明细；`node_model` 显式；不修改
+  `Chart`、核心合计或星历偶然 API；不包含宫位/日主/时主、宫神星
+  加重、中天宫神星、光线围攻或其他 Lilly 项；真实 DE440s 测试；见
+  [ADR-0229](docs/adr/0229-western-ephemeris-dignity-totals.md)；
 - 已实现西洋主限（十曜至四角点）领域：新增 `PrimaryDirectionTarget`、
   `primary_direction_target_name`、`PrimaryDirectionOptions`、
   `PrimaryDirection`、`PrimaryDirectionSet` 与 `primary_directions`；
@@ -1381,7 +1393,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围与 Lilly 容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa（领域层）、主限十曜至四角点（领域层）
+  古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围与 Lilly 容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa（领域层）、主限十曜至四角点（领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1515,7 +1527,9 @@ ctest --test-dir build-app --output-on-failure
   宫头宫神星另有独立领域 API（ADR-0226：复用同一必然尊贵权重，昼夜
   沿用太阳高度）；偶然尊贵星历扩展另有独立领域 API（ADR-0227：显式
   节点取法，南北交点与 Regulus/Spica/Algol 合相，追加到偶然分项与
-  总分）；尚未接入 `Chart`、相位、盘面或 LAP；其他围攻口径、偶然
+  总分）；星历层尊贵合计另有独立领域 API（ADR-0229：核心必然/互容分
+  + 含节点/恒星的偶然分；核心合计仍只含核心偶然）；尚未接入 `Chart`、
+  相位、盘面或 LAP；其他围攻口径、偶然
   尊贵其余项（光线围攻、宫位/日主/时主等）、月空亡其他历史变体
   （8.5° 分离条件、moiety 等）等尚未实现；特殊度数
   另见 ADR-0190；光线围攻见 ADR-0191；
@@ -1629,6 +1643,16 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋星历层尊贵合计（2026-12-27，已实现）**：
+  核心 `dignity_totals` 只含核心偶然分，星历偶然扩展（ADR-0227）的
+  节点/恒星分未进入任何合计。新增星历层
+  `dignity_totals_with_ephemeris`：必然/互容取核心合计，偶然取
+  `accidental_dignities_with_ephemeris` 总分并替换核心偶然；结果保留
+  `bodies`、星历偶然明细、选项与节点取法。核心合计不变，仍不调用
+  星历。真实 DE440s 测试。三套构建零警告、CTest（18/18、19/19、19/19）
+  与应用 LAP 启动/输入面板冒烟通过；此前 29 条临时 LAP 脚本在重启后
+  已被清理，本轮未逐条重跑；本轮未修改应用界面；本地 Markdown 链接
+  无缺失，应用界面与截图未改动。
 - **西洋月空亡 Lilly 容许度变体（2026-12-27，已实现）**：
   现有 ADR-0218 月空亡只按“离开星座前完成精确托勒密相位”。公开讨论
   对 Lilly 口径存在差异：一种解释把月亮星座内前 18° 与后 12° 分开，
@@ -5914,4 +5938,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0226](docs/adr/0226-western-degree-and-house-almutens.md)
 - [ADR-0227](docs/adr/0227-western-ephemeris-accidental-dignities.md)
 - [ADR-0228](docs/adr/0228-western-void-of-course-lilly-orb.md)
+- [ADR-0229](docs/adr/0229-western-ephemeris-dignity-totals.md)
 - [NOTICE.md](NOTICE.md)

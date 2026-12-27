@@ -239,6 +239,56 @@ accidental_dignities_with_ephemeris(
     NodeModel node_model,
     const EphemerisAccidentalDignityOptions& options = {});
 
+/// 星历层尊贵合计选项。
+struct EphemerisDignityTotalOptions {
+    /// 必然、互容与基础偶然选项；其中的 `accidental` 同时传给星历偶然
+    /// 扩展作为基础偶然选项。
+    DignityTotalOptions total{};
+    /// 与北/南交点合相的容许度（度，严格小于）；须有限、非负且
+    /// <180°。默认 1°。
+    double node_orb_deg = 1.0;
+    /// 与 Regulus 合相的容许度（度，包含等号）；须有限、非负且 <180°。
+    /// 默认 6°。
+    double regulus_orb_deg = 6.0;
+    /// 与 Spica 合相的容许度（度，包含等号）；默认 5°。
+    double spica_orb_deg = 5.0;
+    /// 与 Algol 合相的容许度（度，包含等号）；默认 5°。
+    double algol_orb_deg = 5.0;
+};
+
+/// 星历层尊贵合计结果。
+struct EphemerisDignityTotalSet {
+    EphemerisDignityTotalOptions options{};
+    NodeModel node_model = NodeModel::TrueNode;
+    /// 按日、月、水、金、火、木、土排列；偶然分含节点与固定恒星项。
+    std::array<DignityTotal, 7> bodies{};
+    /// 星历偶然明细，含节点/恒星黄经与分项。
+    EphemerisAccidentalDignitySet accidental{};
+};
+
+/// 求七古典行星的必然、互容与星历偶然尊贵合计。
+///
+/// 必然分与互容分取 `dignity_totals(chart, options.total)`（其核心
+/// 偶然分被替换）；偶然分取
+/// `accidental_dignities_with_ephemeris(provider, chart, node_model,
+/// ...)` 的总分，其中基础偶然选项为 `options.total.accidental`，四个
+/// 阈值取本选项。每颗行星的 `total_score` 为必然、互容与星历偶然之和。
+/// `accidental` 保存完整星历偶然明细；`options` 与 `node_model` 回显
+/// 实际使用的值。
+///
+/// 需要同时满足 `dignity_totals` 与 `accidental_dignities_with_ephemeris`
+/// 的输入要求，`node_model` 须由调用方显式选择。不读取 `Chart::aspects`、
+/// 不修改 `Chart`、既有合计或星历偶然 API；不包含宫位/日主/时主、宫神星
+/// 加重、中天宫神星、光线围攻、互容之外的其他尊贵加权或交点/恒星之外的
+/// 其他 Lilly 项，结果不是完整 Lilly 尊贵总分。需要 `Qizheng::Ephemeris`，
+/// 仅链接 `Qizheng::Core` 时不可用。见
+/// [ADR-0229](../../docs/adr/0229-western-ephemeris-dignity-totals.md)。
+[[nodiscard]] std::expected<EphemerisDignityTotalSet, std::string>
+dignity_totals_with_ephemeris(
+    const EphemerisProvider& provider, const Chart& chart,
+    NodeModel node_model,
+    const EphemerisDignityTotalOptions& options = {});
+
 /// 固定恒星相位选项；默认沿用 `AspectOrbs` 的主相位容许度。
 struct FixedStarAspectOptions {
     AspectOrbs aspect_orbs{};

@@ -4842,6 +4842,294 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::
+                        AccidentalDignityComponent;
+                    using qizheng::western::
+                        EphemerisAccidentalDignityOptions;
+                    using qizheng::western::
+                        EphemerisDignityTotalOptions;
+                    using qizheng::western::NodeModel;
+                    using qizheng::western::TriplicitySystem;
+                    const auto same_components =
+                        [](const std::vector<
+                               AccidentalDignityComponent>&
+                               left,
+                           const std::vector<
+                               AccidentalDignityComponent>&
+                               right) {
+                            if (left.size() != right.size()) {
+                                return false;
+                            }
+                            for (std::size_t index = 0;
+                                 index < left.size();
+                                 ++index) {
+                                if (left[index].kind !=
+                                        right[index].kind ||
+                                    left[index].weight !=
+                                        right[index].weight ||
+                                    left[index].witness !=
+                                        right[index].witness) {
+                                    return false;
+                                }
+                            }
+                            return true;
+                        };
+                    const auto check_total =
+                        [&](const qizheng::western::Chart&
+                                chart,
+                            NodeModel model,
+                            const EphemerisDignityTotalOptions&
+                                options,
+                            const char* label) {
+                            const auto totals =
+                                qizheng::western::
+                                    dignity_totals(
+                                        chart,
+                                        options.total);
+                            EphemerisAccidentalDignityOptions
+                                acc_options;
+                            acc_options.accidental =
+                                options.total.accidental;
+                            acc_options.node_orb_deg =
+                                options.node_orb_deg;
+                            acc_options.regulus_orb_deg =
+                                options.regulus_orb_deg;
+                            acc_options.spica_orb_deg =
+                                options.spica_orb_deg;
+                            acc_options.algol_orb_deg =
+                                options.algol_orb_deg;
+                            const auto accidental =
+                                qizheng::western::
+                                    accidental_dignities_with_ephemeris(
+                                        *ephemeris, chart,
+                                        model, acc_options);
+                            const auto combined =
+                                qizheng::western::
+                                    dignity_totals_with_ephemeris(
+                                        *ephemeris, chart,
+                                        model, options);
+                            if (!totals || !accidental ||
+                                !combined) {
+                                std::fprintf(
+                                    stderr, "%s: %s\n",
+                                    label,
+                                    !totals
+                                        ? totals.error()
+                                              .c_str()
+                                        : !accidental
+                                              ? accidental
+                                                    .error()
+                                                    .c_str()
+                                              : combined
+                                                    .error()
+                                                    .c_str());
+                                ++failures;
+                                return;
+                            }
+                            bool ok =
+                                combined->node_model ==
+                                    model &&
+                                combined->options
+                                        .node_orb_deg ==
+                                    options.node_orb_deg &&
+                                combined->options
+                                        .regulus_orb_deg ==
+                                    options
+                                        .regulus_orb_deg &&
+                                combined->options
+                                        .spica_orb_deg ==
+                                    options
+                                        .spica_orb_deg &&
+                                combined->options
+                                        .algol_orb_deg ==
+                                    options
+                                        .algol_orb_deg &&
+                                combined->options.total
+                                        .include_mutual_reception ==
+                                    options.total
+                                        .include_mutual_reception &&
+                                combined->options.total
+                                        .essential
+                                        .triplicity_system ==
+                                    options.total
+                                        .essential
+                                        .triplicity_system &&
+                                combined->options.total
+                                        .accidental
+                                        .partile_orb_deg ==
+                                    options.total
+                                        .accidental
+                                        .partile_orb_deg &&
+                                combined->accidental
+                                        .node_model ==
+                                    accidental->node_model &&
+                                combined->accidental
+                                        .north_node_longitude_deg ==
+                                    accidental
+                                        ->north_node_longitude_deg &&
+                                combined->accidental
+                                        .south_node_longitude_deg ==
+                                    accidental
+                                        ->south_node_longitude_deg &&
+                                combined->accidental
+                                        .regulus_longitude_deg ==
+                                    accidental
+                                        ->regulus_longitude_deg &&
+                                combined->accidental
+                                        .spica_longitude_deg ==
+                                    accidental
+                                        ->spica_longitude_deg &&
+                                combined->accidental
+                                        .algol_longitude_deg ==
+                                    accidental
+                                        ->algol_longitude_deg &&
+                                combined->accidental
+                                        .options
+                                        .node_orb_deg ==
+                                    acc_options
+                                        .node_orb_deg &&
+                                combined->accidental
+                                        .options
+                                        .regulus_orb_deg ==
+                                    acc_options
+                                        .regulus_orb_deg &&
+                                combined->accidental
+                                        .options
+                                        .spica_orb_deg ==
+                                    acc_options
+                                        .spica_orb_deg &&
+                                combined->accidental
+                                        .options
+                                        .algol_orb_deg ==
+                                    acc_options
+                                        .algol_orb_deg;
+                            for (std::size_t index = 0;
+                                 index <
+                                     combined->bodies.size() &&
+                                 ok;
+                                 ++index) {
+                                const auto& row =
+                                    combined
+                                        ->bodies[index];
+                                const auto& total_row =
+                                    totals
+                                        ->bodies[index];
+                                const auto& acc_row =
+                                    accidental
+                                        ->bodies[index];
+                                ok =
+                                    row.ruler ==
+                                        total_row.ruler &&
+                                    row.essential_score ==
+                                        total_row
+                                            .essential_score &&
+                                    row.mutual_reception_score ==
+                                        total_row
+                                            .mutual_reception_score &&
+                                    row.accidental_score ==
+                                        acc_row.total_score &&
+                                    row.total_score ==
+                                        row.essential_score +
+                                            row
+                                                .mutual_reception_score +
+                                            row
+                                                .accidental_score &&
+                                    same_components(
+                                        combined
+                                            ->accidental
+                                            .bodies[index]
+                                            .components,
+                                        acc_row.components) &&
+                                    combined
+                                            ->accidental
+                                            .bodies[index]
+                                            .total_score ==
+                                        acc_row.total_score;
+                            }
+                            if (!ok) {
+                                std::fprintf(
+                                    stderr,
+                                    "%s: mismatch\n",
+                                    label);
+                                ++failures;
+                            }
+                        };
+                    check_total(
+                        *natal, NodeModel::TrueNode, {},
+                        "western ephemeris dignity totals default");
+                    EphemerisDignityTotalOptions no_mr;
+                    no_mr.total
+                        .include_mutual_reception = false;
+                    check_total(
+                        *natal, NodeModel::TrueNode, no_mr,
+                        "western ephemeris dignity totals no mutual");
+                    EphemerisDignityTotalOptions custom;
+                    custom.total.essential
+                        .triplicity_system =
+                        TriplicitySystem::Ptolemaic;
+                    custom.total.accidental
+                        .partile_orb_deg = 0.5;
+                    custom.node_orb_deg = 0.5;
+                    custom.regulus_orb_deg = 2.0;
+                    custom.spica_orb_deg = 2.0;
+                    custom.algol_orb_deg = 2.0;
+                    check_total(
+                        *natal, NodeModel::TrueNode, custom,
+                        "western ephemeris dignity totals custom");
+                    check_total(
+                        *natal, NodeModel::MeanNode, {},
+                        "western ephemeris dignity totals mean node");
+                    failures += expect_error(
+                        "ephemeris dignity totals invalid node model",
+                        qizheng::western::
+                            dignity_totals_with_ephemeris(
+                                *ephemeris, *natal,
+                                static_cast<NodeModel>(99)));
+                    EphemerisDignityTotalOptions bad;
+                    bad.node_orb_deg = -1.0;
+                    failures += expect_error(
+                        "ephemeris dignity totals negative instance orb",
+                        qizheng::western::
+                            dignity_totals_with_ephemeris(
+                                *ephemeris, *natal,
+                                NodeModel::TrueNode, bad));
+                    bad = {};
+                    bad.total.essential
+                        .triplicity_system =
+                        static_cast<TriplicitySystem>(99);
+                    failures += expect_error(
+                        "ephemeris dignity totals invalid essential",
+                        qizheng::western::
+                            dignity_totals_with_ephemeris(
+                                *ephemeris, *natal,
+                                NodeModel::TrueNode, bad));
+                    bad = {};
+                    bad.total.accidental
+                        .partile_orb_deg = 30.0;
+                    failures += expect_error(
+                        "ephemeris dignity totals invalid accidental",
+                        qizheng::western::
+                            dignity_totals_with_ephemeris(
+                                *ephemeris, *natal,
+                                NodeModel::TrueNode, bad));
+                    auto missing = *natal;
+                    missing.bodies[0].body =
+                        qizheng::Body::Moon;
+                    failures += expect_error(
+                        "ephemeris dignity totals missing sun",
+                        qizheng::western::
+                            dignity_totals_with_ephemeris(
+                                *ephemeris, missing,
+                                NodeModel::TrueNode));
+                    FixedBodiesProvider failing;
+                    failures += expect_error(
+                        "ephemeris dignity totals provider failure",
+                        qizheng::western::
+                            dignity_totals_with_ephemeris(
+                                failing, *natal,
+                                NodeModel::TrueNode));
+                }
+                {
                     const auto primary =
                         qizheng::western::primary_directions(
                             *natal);

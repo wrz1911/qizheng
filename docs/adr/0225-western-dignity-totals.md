@@ -120,3 +120,7 @@
   [ADR-0227](0227-western-ephemeris-accidental-dignities.md) 提供；
   `dignity_totals` 仍只使用核心 `accidental_dignities`，不自动联动
   星历扩展，其偶然分不含交点/固定恒星项。
+- 星历层尊贵合计由
+  [ADR-0229](0229-western-ephemeris-dignity-totals.md) 的
+  `dignity_totals_with_ephemeris` 提供；`dignity_totals` 仍只用核心
+  偶然分，不自动联动星历扩展。

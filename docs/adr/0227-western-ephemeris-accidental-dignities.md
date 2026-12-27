@@ -103,3 +103,9 @@
 - 本仓库按公开权重与自身 `Chart`/星历接口独立设计类型、边界与验证，
   不复制其代码、数据表、字符串表或软件资源；不包含上述未实现项目、
   其他作者的差异表或 `Chart`/界面/LAP 接入。
+
+## 后续
+
+- 本扩展与核心必然/互容合计的组合由
+  [ADR-0229](0229-western-ephemeris-dignity-totals.md) 的
+  `dignity_totals_with_ephemeris` 提供；本扩展接口不变。

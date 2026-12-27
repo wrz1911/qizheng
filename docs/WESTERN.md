@@ -898,6 +898,30 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
   时不可用。见
   [ADR-0227](adr/0227-western-ephemeris-accidental-dignities.md)。
 
+### 星历层尊贵合计（Ephemeris Dignity Totals）
+
+`western::dignity_totals_with_ephemeris(provider, chart, node_model, options)`
+位于 `qizheng_ephemeris`，把必然、互容与含节点/固定恒星的偶然分合成：
+
+- `EphemerisDignityTotalOptions` 保存 `total`（既有 `DignityTotalOptions`
+  的 `essential`、`accidental` 与 `include_mutual_reception`）、
+  `node_orb_deg`（默认 1°）、`regulus_orb_deg`（默认 6°）、
+  `spica_orb_deg`（默认 5°）与 `algol_orb_deg`（默认 5°）；
+- 先取 `dignity_totals(chart, options.total)` 的必然与互容分（其核心
+  偶然分被替换），再取
+  `accidental_dignities_with_ephemeris(provider, chart, node_model, ...)`
+  的偶然总分（基础选项为 `options.total.accidental`）；`node_model`
+  无默认值；
+- `EphemerisDignityTotalSet` 保存选项、`node_model`、`bodies`（七古典
+  行星的 `DignityTotal`，`accidental_score` 含交点/恒星项，
+  `total_score` 为三项之和）与 `accidental`（完整星历偶然明细，含
+  节点/恒星黄经与分项）；
+- 需要核心合计与星历偶然扩展的输入要求；不读取 `Chart::aspects`、
+  不调用星历之外的数据、不修改 `Chart`、既有合计或星历偶然 API；
+  不包含宫位/日主/时主、宫神星加重、中天宫神星、光线围攻或其他 Lilly
+  项，结果不是完整 Lilly 总分。见
+  [ADR-0229](adr/0229-western-ephemeris-dignity-totals.md)。
+
 ### 月空亡（Void of Course Moon）
 
 `western::void_of_course_moon(chart, options)` 判断月亮是否空亡：
@@ -2429,6 +2453,10 @@ const auto star_accidental =
 // 尊贵合计：必然 + 同类型互容 + 偶然。
 const auto dignity_totals =
     *qizheng::western::dignity_totals(chart);
+// 星历层尊贵合计：必然 + 同类型互容 + 含节点与固定恒星的偶然分。
+const auto star_dignity_totals =
+    *qizheng::western::dignity_totals_with_ephemeris(
+        provider, chart, qizheng::western::NodeModel::TrueNode);
 
 // 月空亡：离开当前星座前是否还有托勒密入相；范围可选传统或现代。
 const auto void_of_course =
@@ -2959,6 +2987,13 @@ const qizheng::western::Chart marks_a =
     的含边界、阈值覆盖、`MeanNode` 与多分项顺序；
   - 桩 provider 与构造盘核对非法容许度、非法节点取法、非有限 TDB、
     缺太阳/非有限行星黄经、交点失败、恒星位置失败与非有限节点。
+- 星历层尊贵合计（ADR-0229）：
+  - 真实 DE440s 以 `dignity_totals` 与
+    `accidental_dignities_with_ephemeris` 独立核对必然/互容/偶然三项
+    与总分、节点/恒星黄经、选项与星历偶然明细；
+  - 关闭互容、自定义必然体系/基础偶然阈值/星历阈值与 `MeanNode` 路径；
+  - 非法节点取法、负容许度、非法必然/偶然选项、缺太阳与 provider
+    失败错误路径。
 - 月空亡（ADR-0218）：
   - 桩盘核对月亮 10°、速度 13°/天时下一星座边界 20/13 天与传统/现代
     空亡；太阳相对差 65° 时 5/12 天后精确六合与非空亡；
@@ -3435,8 +3470,10 @@ const qizheng::western::Chart marks_a =
   Regulus、Spica、Algol 合相另有星历层独立 API（ADR-0227：显式节点
   取法、partile 节点与 6°/5°/5° 恒星阈值，追加到偶然尊贵分项与总分）；
   仍不含互容、光线围攻、宫位/日主/时主等其余项；尊贵合计另有独立领域
-  API（ADR-0225：必然 + 同类型庙/旺互容 + 偶然，互容不要求成相）；以上
-  状态尚未接入 `Chart`、相位、盘面或 LAP；
+  API（ADR-0225：必然 + 同类型庙/旺互容 + 偶然，互容不要求成相）；
+  星历层尊贵合计另有独立 API（ADR-0229：必然 + 互容 + 含节点/恒星
+  偶然，核心合计仍只含核心偶然）；以上状态尚未接入 `Chart`、相位、
+  盘面或 LAP；
 - 古典特殊度数已有独立领域 API（ADR-0190）：Lilly 度表的陷度、慢病
   与增福三类；`special_degree_at` 按黄经查表（0-based 度序号），
   `special_degree_positions` 返回十曜、上升、中天的 12 个锚点；尚未
