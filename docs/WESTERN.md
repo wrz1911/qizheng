@@ -2452,7 +2452,8 @@ location, options)` 位于 `qizheng_ephemeris`：
   不调用星历、不修改 `Chart`。地方空间线由下方 `local_space_lines`
   单独提供，本命时刻 Parans 由下方 `parans` 单独提供；本函数不包含
   城市沿线（另由下方 `astrocartography_proximities` 提供地点到线的
-  最近距离）、地图投影、恒星/虚点/中点地理线、解释文本或页面/LAP。见
+  最近距离）、地图投影（另由下方 `project_map_path` 提供，见“地图投影”
+  一节）、恒星/虚点/中点地理线、解释文本或页面/LAP。见
   [ADR-0201](adr/0201-western-astrocartography-lines.md)。
 
 ### 地理线地点最近距离（Astrocartography Place Proximities）
@@ -2474,10 +2475,40 @@ location, options)` 位于 `qizheng_ephemeris`：
 - 地点纬度须有限且在 `(-90, 90)` 内、经度须有限；`places` 为空时仍
   校验 `chart` 与 `options` 并返回空结果；`astrocartography` 的错误原样
   传播；
-- 不读取城市名、不导入城市库、不做地图投影，不调用星历、不修改
-  `Chart`、既有占星地理线、地方空间线、Parans、盘种、界面或 LAP；不含
-  阈值筛选、恒星/虚点/中点地理线或解析曲线最近点。见
+- 不读取城市名、不导入城市库、不依赖地图投影（通用地图投影另由下方
+  `project_map_path` 提供），不调用星历、不修改 `Chart`、既有占星地理线、
+  地方空间线、Parans、盘种、界面或 LAP；不含阈值筛选、恒星/虚点/中点
+  地理线或解析曲线最近点。见
   [ADR-0253](adr/0253-western-astrocartography-place-proximities.md)。
+
+### 地图投影（Map Projection）
+
+`qizheng::project_map_point` 与 `qizheng::project_map_path`（头文件
+`qizheng/map_projection.hpp`，位于 `qizheng` 命名空间）把经纬度点/折线
+映射到归一化地图坐标，供 ACG 线、地点或任意折线使用：
+
+- `MapProjection` 有 `Equirectangular`（等距圆柱）与 `Mercator`（墨卡托）；
+  `map_projection_name` 返回“等距圆柱”“墨卡托”，未知枚举为空；
+- `MapViewport` 默认 `[-180, 180] × [-80, 80]`，要求数值有限、
+  `west < east`、经度跨度不超过 360°、`south < north`、纬度范围在
+  `[-90, 90]`；墨卡托还要求视口纬度严格在 `(-90, 90)` 内；
+- `MapPoint` 的 x 向东、y 向南（屏幕坐标），视口内为 `[0, 1]`；经度按
+  360° 周期归一到 `[west, west + 360°)` 再映射：整圈视口的 x 在
+  `[0, 1)`，部分视口下视口外经度给出 x ≥ 1；纬度不环绕，视口外纬度给出
+  在 `[0, 1]` 之外的 y；
+- 等距圆柱 `y = (north - lat) / (north - south)`；墨卡托
+  `y = (asinh(tan north) - asinh(tan lat)) /
+  (asinh(tan north) - asinh(tan south))`（等价于
+  `ln(tan(π/4 + φ/2))`）；等距圆柱输入纬度在 `[-90, 90]`，墨卡托输入
+  纬度在 `(-90, 90)`；
+- `project_map_path` 对相邻点把经度差按最短弧展开（差超过 180° 时把当前
+  点经度调整 ±360°），跨 ±180° 的折线在平面内连续，x 可超出 `[0, 1]`
+  （不裁剪）；空折线返回空结果；调用方直接把 `AstrocartographyLine::points`
+  传入即可投影 ACG 线；
+- 非有限输入、非法视口或非法枚举显式报错，错误带 `map projection`
+  上下文；不包含城市库/名称、地图底图、椭球测地线、瓦片、页面或 LAP，
+  不修改 `Chart` 或既有 ACG/地方空间线/Parans。见
+  [ADR-0257](adr/0257-map-projection.md)。
 
 ### 地方空间线（Local Space Lines）
 
@@ -4377,9 +4408,11 @@ const qizheng::western::Chart marks_a =
   ADR-0213 提供十曜的出生地方位/高度与球面大圆（默认整圈 360°）；
   本命时刻 Parans 角线交点另由 ADR-0214 提供（默认纬度上限 89°）；
   地点到地理线的最近球面距离与最近点由 ADR-0253 提供（调用方地点
-  坐标列表，固定 40 条线采样折线）；尚未接入盘面或 LAP；仍不包含
-  城市库/名称、地图投影、与经度无关的 Parans 纬度带/出生地筛选、
-  恒星/虚点/中点地理线或时区/地形/折射修正；
+  坐标列表，固定 40 条线采样折线）；通用地图投影由 ADR-0257 提供
+  （等距圆柱/墨卡托，点与折线，归一化坐标与跨日界线展开）；尚未接入
+  盘面或 LAP；仍不包含城市库/名称、地图底图与页面、与经度无关的
+  Parans 纬度带/出生地筛选、恒星/虚点/中点地理线或时区/地形/折射
+  修正；
 - 主限已有独立领域 API（ADR-0202、ADR-0255）：十曜至中天/天底/上升/
   下降的 in-mundo 与 in-zodiaco（黄道投影）直接/逆向弧，默认 1°/年
   （Ptolemy 键）并可用 Naibod 或自定义速率；尚未接入盘面或 LAP；
@@ -4456,6 +4489,9 @@ const qizheng::western::Chart marks_a =
   [Hour angle](https://en.wikipedia.org/wiki/Hour_angle)；本仓库只按公开
   定义与自身地球定向口径自行实现，不复制软件代码、城市表、地图投影或
   资源；地点到地理线的最近距离另按公开球面几何自行实现（ADR-0253）；
+  地图投影的归一化坐标、经度回绕与折线最短弧展开口径由本仓库自行
+  约定（ADR-0257），公式引用公开的等距圆柱/墨卡托定义，不复制任何地图
+  库代码、底图或数据；
 - 地方空间线的方位角（真北顺时针）、高度角与经过出生地的大圆说明参考
   [Locational astrology](https://en.wikipedia.org/wiki/Locational_astrology)
   与

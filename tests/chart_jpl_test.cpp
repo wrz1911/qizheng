@@ -17,6 +17,7 @@
 #include "qizheng/chart.hpp"
 #include "qizheng/davison.hpp"
 #include "qizheng/ephemeris/jpl.hpp"
+#include "qizheng/map_projection.hpp"
 #include "qizheng/planetary_hours.hpp"
 #include "qizheng/time.hpp"
 #include "qizheng/western.hpp"
@@ -1180,6 +1181,81 @@ int main() {
                             std::puts(
                                 "western astrocartography mismatch");
                             ++failures;
+                        }
+                        {
+                            bool map_ok = true;
+                            const qizheng::MapViewport world;
+                            for (const auto& line :
+                                 astro->lines) {
+                                const auto projected =
+                                    qizheng::project_map_path(
+                                        line.points,
+                                        qizheng::MapProjection::
+                                            Equirectangular,
+                                        world);
+                                if (!projected ||
+                                    projected->size() !=
+                                        line.points.size()) {
+                                    map_ok = false;
+                                    break;
+                                }
+                                for (std::size_t index = 0;
+                                     index < line.points.size();
+                                     ++index) {
+                                    const auto point =
+                                        qizheng::project_map_point(
+                                            line.points[index],
+                                            qizheng::MapProjection::
+                                                Equirectangular,
+                                            world);
+                                    if (!point ||
+                                        !near(
+                                            std::remainder(
+                                                projected->at(index)
+                                                        .x -
+                                                    point->x,
+                                                1.0),
+                                            0.0, 1e-12) ||
+                                        !near(
+                                            projected->at(index).y,
+                                            point->y, 1e-12)) {
+                                        map_ok = false;
+                                    }
+                                }
+                            }
+                            if (!astro->lines.empty() &&
+                                !astro->lines[0].points.empty()) {
+                                const auto projected =
+                                    qizheng::project_map_path(
+                                        astro->lines[0].points,
+                                        qizheng::MapProjection::
+                                            Mercator,
+                                        qizheng::MapViewport{
+                                            -180.0, 180.0,
+                                            -80.0, 80.0});
+                                if (!projected ||
+                                    projected->size() !=
+                                        astro->lines[0]
+                                            .points.size()) {
+                                    map_ok = false;
+                                } else {
+                                    for (const auto& point :
+                                         *projected) {
+                                        if (!near(
+                                                point.x,
+                                                projected->front().x,
+                                                1e-12)) {
+                                            map_ok = false;
+                                        }
+                                    }
+                                }
+                            }
+                            if (!map_ok) {
+                                std::puts(
+                                    "western astrocartography "
+                                    "map projection mismatch");
+                                ++failures;
+                            }
                         }
                         {
                             std::vector<qizheng::GeoLocation>

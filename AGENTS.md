@@ -611,10 +611,21 @@ ctest --test-dir build-app --output-on-failure
   采样线（空线跳过、单点线按点）上以单位向量投影求点到球面短弧的
   最近点，返回距离、最近点、星体/角点、`line_index` 与 `segment_index`；
   并列保留 `lines` 顺序先者；地点纬度须在 `(-90, 90)`、经度有限，
-  空列表仍校验 `chart`/`options`；不读取城市名、不导入城市库、不做
-  地图投影，不调用星历、不修改 `Chart`、既有占星地理线/地方空间线/
-  Parans、盘种、界面或 LAP；桩与真实 DE440s 测试；见
+  空列表仍校验 `chart`/`options`；不读取城市名、不导入城市库、不依赖
+  地图投影（通用投影另见 ADR-0257），不调用星历、不修改 `Chart`、
+  既有占星地理线/地方空间线/Parans、盘种、界面或 LAP；桩与真实 DE440s
+  测试；见
   [ADR-0253](docs/adr/0253-western-astrocartography-place-proximities.md)；
+- 已实现地图投影领域：新增 `MapProjection`（Equirectangular/Mercator）、
+  `MapViewport`、`MapPoint`、`map_projection_name`、`project_map_point`
+  与 `project_map_path`（`include/qizheng/map_projection.hpp`、
+  `src/map_projection.cpp`，加入 `qizheng_core`）；`MapPoint` 的 x 向东、
+  y 向南，视口内为 [0,1]；经度按 360° 周期归一到视口，纬度不环绕；
+  等距圆柱线性、墨卡托用 `asinh(tan φ)`；折线相邻点经度差超过 180° 时
+  调整 ±360° 使跨日界线连续；非法枚举/视口/坐标显式报错；不包含城市库/
+  名称、地图底图、椭球、瓦片或页面/LAP，不修改 `Chart`、既有 ACG/地方
+  空间线/Parans、盘种、界面或 LAP；桩与真实 DE440s 测试；见
+  [ADR-0257](docs/adr/0257-map-projection.md)；
 - 已实现西洋地方空间线：新增 `LocalSpaceOptions`、`LocalSpaceLine`、
   `LocalSpaceSet` 与 `local_space_lines`；由十曜视黄经/黄纬与真黄赤
   交角求日期真赤道 RA/δ，以 GAST 与出生地点求方位角/高度，再沿方位角
@@ -1759,7 +1770,8 @@ ctest --test-dir build-app --output-on-failure
   不读取宫头、上升/中天、速度与相位，不调用星历、不修改 `Chart`；
   地点到地理线的最近距离另由 ADR-0253 的
   `astrocartography_proximities` 提供；尚未接入盘面或 LAP，仍不含
-  城市库/名称、与经度无关的 Parans 纬度带、地图投影或页面；
+  城市库/名称、与经度无关的 Parans 纬度带、地图底图或页面（通用地图
+  投影另见 ADR-0257）；
 - 西洋主限已有独立领域 API（ADR-0202、ADR-0255）：十曜至中天/天底/
   上升/下降的 in-mundo 与 in-zodiaco 直接/逆向弧；按 RA/δ、斜升差、
   OA/OD 求四角点弧，默认 1°/年（Ptolemy 键）并可用 Naibod 或自定义
@@ -2086,6 +2098,27 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **ACG 地图投影（2026-12-27，已实现）**：
+  第 23 域“ACG/幸运地图”已有十曜的 40 条地理线（ADR-0201）、地点最近
+  距离（ADR-0253），但缺“地图投影”。本轮在 `qizheng` 命名空间新增通用
+  投影：`include/qizheng/map_projection.hpp` 的 `MapProjection`
+  （`Equirectangular` 等距圆柱 / `Mercator` 墨卡托）、`MapViewport`、
+  `MapPoint`、`map_projection_name`、`project_map_point`、
+  `project_map_path`，实现位于 `src/map_projection.cpp`（加入
+  `qizheng_core`）。x 向东、y 向南、视口内 [0,1]；经度按 360° 周期归一到
+  视口（整圈视口 x∈[0,1)，部分视口外 x≥1），纬度不环绕、视口外 y 可在
+  [0,1] 外；墨卡托纵坐标用等价式 `asinh(tan φ)`；折线逐点投影并把相邻
+  经度差按最短弧展开（跨 ±180° 连续，x 可超 [0,1]）；空折线返回空结果；
+  非法枚举/视口（west<east、跨度≤360°、纬度在 [-90,90]、墨卡托纬度严格
+  在 (-90,90)）/非有限坐标显式报错。默认视口 [-180,180]×[-80,80]。
+  边界：不做城市库、地图底图、椭球、瓦片、裁剪、页面或 LAP；不修改
+  `Chart` 与既有 ACG/地方空间线/Parans；调用方可直接把
+  `AstrocartographyLine::points` 传给 `project_map_path`。验证：桩盘核对
+  等距圆柱/墨卡托公式、部分与跨日界线视口、经度回绕、视口外坐标、折线
+  展开、空折线与错误路径；真实 DE440s 盘对 40 条 ACG 线逐点投影并与单点
+  投影按 x 模 1、y 全等比较，MC 线经度恒定；三套构建零告警、CTest 18/18、
+  19/19、19/19、LAP 通过、文档链接无缺失。见
+  [ADR-0257](docs/adr/0257-map-projection.md)。
 - **缩放绘制辅助下沉到 libliui（2026-12-27，已迁移）**：
   `app/src/paint.*` 中的 `PageSurface`（页面坐标按 offset+scale 映射到窗口、
   主题颜色/文字样式、宽度测量、填充与 top/row/baseline 文字锚点）属通用

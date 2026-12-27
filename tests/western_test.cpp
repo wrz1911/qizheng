@@ -13,6 +13,7 @@
 
 #include "qizheng/ayanamsa.hpp"
 #include "qizheng/geo.hpp"
+#include "qizheng/map_projection.hpp"
 #include "qizheng/sidereal.hpp"
 #include "qizheng/western.hpp"
 
@@ -29482,6 +29483,206 @@ int main() {
                     bad.bodies[0].body = Body::Moon;
                     return bad;
                 }()));
+    }
+
+    {
+        using qizheng::GeoLocation;
+        using qizheng::MapProjection;
+        using qizheng::MapViewport;
+        const auto check =
+            [&failures](bool condition,
+                        const char *message) {
+                if (!condition) {
+                    std::fprintf(stderr, "%s\n", message);
+                    ++failures;
+                }
+            };
+        check(qizheng::map_projection_name(
+                  MapProjection::Equirectangular) ==
+                      "等距圆柱" &&
+                  qizheng::map_projection_name(
+                      MapProjection::Mercator) == "墨卡托",
+              "map projection names mismatch");
+        check(qizheng::map_projection_name(
+                  static_cast<MapProjection>(2))
+                  .empty(),
+              "map projection invalid name should be empty");
+
+        const MapViewport world;
+        const auto center = qizheng::project_map_point(
+            GeoLocation{0.0, 0.0},
+            MapProjection::Equirectangular, world);
+        check(center && near_abs(center->x, 0.5, 1e-12) &&
+                  near_abs(center->y, 0.5, 1e-12),
+              "equirectangular center mismatch");
+        const auto corner = qizheng::project_map_point(
+            GeoLocation{-80.0, -180.0},
+            MapProjection::Equirectangular, world);
+        check(corner && near_abs(corner->x, 0.0, 1e-12) &&
+                  near_abs(corner->y, 1.0, 1e-12),
+              "equirectangular south-west corner mismatch");
+        const auto north = qizheng::project_map_point(
+            GeoLocation{80.0, 90.0},
+            MapProjection::Equirectangular, world);
+        check(north && near_abs(north->x, 0.75, 1e-12) &&
+                  near_abs(north->y, 0.0, 1e-12),
+              "equirectangular north-east mapping mismatch");
+        const auto dateline = qizheng::project_map_point(
+            GeoLocation{0.0, 180.0},
+            MapProjection::Equirectangular, world);
+        check(dateline && near_abs(dateline->x, 0.0, 1e-12),
+              "full-world longitude 180 wraps to west edge");
+
+        const MapViewport crossing{170.0, 190.0, -20.0, 20.0};
+        const auto cross = qizheng::project_map_point(
+            GeoLocation{0.0, -175.0},
+            MapProjection::Equirectangular, crossing);
+        check(cross && near_abs(cross->x, 0.75, 1e-12) &&
+                  near_abs(cross->y, 0.5, 1e-12),
+              "negative longitude wraps into crossing viewport");
+        const auto outside = qizheng::project_map_point(
+            GeoLocation{0.0, 0.0},
+            MapProjection::Equirectangular, crossing);
+        check(outside && outside->x > 1.0,
+              "longitude outside partial viewport maps outside [0,1]");
+        const MapViewport narrow{-180.0, 180.0, -20.0, 20.0};
+        const auto high_latitude = qizheng::project_map_point(
+            GeoLocation{30.0, 0.0},
+            MapProjection::Equirectangular, narrow);
+        check(high_latitude && high_latitude->y < 0.0,
+              "latitude outside viewport maps outside [0,1]");
+
+        const MapViewport mercator_view{
+            -180.0, 180.0, -60.0, 60.0};
+        const auto mercator_equator =
+            qizheng::project_map_point(
+                GeoLocation{0.0, 0.0},
+                MapProjection::Mercator, mercator_view);
+        check(mercator_equator &&
+                  near_abs(mercator_equator->x, 0.5, 1e-12) &&
+                  near_abs(mercator_equator->y, 0.5, 1e-12),
+              "Mercator equator mismatch");
+        const auto mercator_45 = qizheng::project_map_point(
+            GeoLocation{45.0, 0.0},
+            MapProjection::Mercator, mercator_view);
+        const double mercator_top =
+            std::asinh(std::tan(60.0 * std::numbers::pi / 180.0));
+        const double mercator_mid =
+            std::asinh(std::tan(45.0 * std::numbers::pi / 180.0));
+        check(mercator_45 &&
+                  near_abs(mercator_45->y,
+                           (mercator_top - mercator_mid) /
+                               (2.0 * mercator_top),
+                           1e-12),
+              "Mercator 45N mismatch");
+        const auto equirect_45 = qizheng::project_map_point(
+            GeoLocation{45.0, 0.0},
+            MapProjection::Equirectangular, mercator_view);
+        check(equirect_45 &&
+                  near_abs(equirect_45->y, 0.125, 1e-12) &&
+                  !near_abs(mercator_45->y,
+                            equirect_45->y, 1e-9),
+              "Mercator and equirectangular latitude differ");
+
+        std::vector<GeoLocation> seam_path{
+            GeoLocation{0.0, 179.0}, GeoLocation{0.0, -179.0}};
+        const auto seam = qizheng::project_map_path(
+            seam_path, MapProjection::Equirectangular, world);
+        check(seam && seam->size() == 2 &&
+                  near_abs(seam->at(1).x - seam->at(0).x,
+                           2.0 / 360.0, 1e-9) &&
+                  seam->at(1).x > 1.0,
+              "map path unwraps across the dateline");
+        std::vector<GeoLocation> crossing_path{
+            GeoLocation{0.0, 185.0}, GeoLocation{0.0, 169.0}};
+        const auto partial = qizheng::project_map_path(
+            crossing_path, MapProjection::Equirectangular, crossing);
+        check(partial && partial->size() == 2 &&
+                  near_abs(partial->at(0).x, 0.75, 1e-12) &&
+                  near_abs(partial->at(1).x, -0.05, 1e-12),
+              "map path unwraps outside a partial viewport");
+        const auto empty_path = qizheng::project_map_path(
+            {}, MapProjection::Mercator, mercator_view);
+        check(empty_path && empty_path->empty(),
+              "empty map path returns empty result");
+
+        failures += expect_error(
+            "map projection invalid point kind",
+            qizheng::project_map_point(
+                GeoLocation{0.0, 0.0},
+                static_cast<MapProjection>(2), world));
+        failures += expect_error(
+            "map projection invalid path kind",
+            qizheng::project_map_path(
+                seam_path, static_cast<MapProjection>(2), world));
+        failures += expect_error(
+            "map projection non-finite longitude",
+            qizheng::project_map_point(
+                GeoLocation{0.0, std::nan("")},
+                MapProjection::Equirectangular, world));
+        failures += expect_error(
+            "map projection non-finite latitude",
+            qizheng::project_map_point(
+                GeoLocation{std::nan(""), 0.0},
+                MapProjection::Equirectangular, world));
+        MapViewport bad{0.0, 0.0, -80.0, 80.0};
+        failures += expect_error(
+            "map projection west equals east",
+            qizheng::project_map_point(
+                GeoLocation{0.0, 0.0},
+                MapProjection::Equirectangular, bad));
+        bad = MapViewport{-180.0, 181.0, -80.0, 80.0};
+        failures += expect_error(
+            "map projection longitude span too wide",
+            qizheng::project_map_point(
+                GeoLocation{0.0, 0.0},
+                MapProjection::Equirectangular, bad));
+        bad = MapViewport{-180.0, 180.0, 80.0, -80.0};
+        failures += expect_error(
+            "map projection south above north",
+            qizheng::project_map_point(
+                GeoLocation{0.0, 0.0},
+                MapProjection::Equirectangular, bad));
+        bad = MapViewport{-180.0, 180.0, -91.0, 80.0};
+        failures += expect_error(
+            "map projection viewport latitude below -90",
+            qizheng::project_map_point(
+                GeoLocation{0.0, 0.0},
+                MapProjection::Equirectangular, bad));
+        bad = MapViewport{-180.0, 180.0, -80.0, 91.0};
+        failures += expect_error(
+            "map projection viewport latitude above 90",
+            qizheng::project_map_point(
+                GeoLocation{0.0, 0.0},
+                MapProjection::Equirectangular, bad));
+        bad = MapViewport{-180.0, 180.0, -90.0, 80.0};
+        failures += expect_error(
+            "map projection Mercator south pole",
+            qizheng::project_map_point(
+                GeoLocation{0.0, 0.0},
+                MapProjection::Mercator, bad));
+        bad = MapViewport{-180.0, 180.0, -80.0, 90.0};
+        failures += expect_error(
+            "map projection Mercator north pole",
+            qizheng::project_map_point(
+                GeoLocation{0.0, 0.0},
+                MapProjection::Mercator, bad));
+        failures += expect_error(
+            "map projection latitude above 90",
+            qizheng::project_map_point(
+                GeoLocation{91.0, 0.0},
+                MapProjection::Equirectangular, world));
+        failures += expect_error(
+            "map projection Mercator pole input",
+            qizheng::project_map_point(
+                GeoLocation{90.0, 0.0},
+                MapProjection::Mercator, mercator_view));
+        std::vector<GeoLocation> bad_path{
+            GeoLocation{0.0, 0.0}, GeoLocation{0.0, std::nan("")}};
+        failures += expect_error(
+            "map path non-finite point",
+            qizheng::project_map_path(
+                bad_path, MapProjection::Equirectangular, world));
     }
 
     if (failures != 0) {
