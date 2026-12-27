@@ -8713,6 +8713,8 @@ std::string_view decennials_start_rule_name(
             return "上升主星";
         case DecennialsStartRule::ExplicitFirstRuler:
             return "显式主星";
+        case DecennialsStartRule::SectLightOrOtherIfAfflicted:
+            return "宗派光体受克用另一光体";
     }
     return std::string_view{};
 }
@@ -8737,6 +8739,30 @@ decennials(const Chart& chart,
         options.max_level > 4) {
         return std::unexpected(
             "decennials max_level must be in 1..4");
+    }
+    if (!std::isfinite(
+            options.affliction.malefic_aspect_orb_deg) ||
+        options.affliction.malefic_aspect_orb_deg < 0.0 ||
+        options.affliction.malefic_aspect_orb_deg >= 45.0) {
+        return std::unexpected(
+            "decennials affliction malefic aspect orb must "
+            "be finite and in [0, 45) degrees");
+    }
+    if (!std::isfinite(
+            options.affliction.besieged_orb_deg) ||
+        options.affliction.besieged_orb_deg < 0.0 ||
+        options.affliction.besieged_orb_deg >= 180.0) {
+        return std::unexpected(
+            "decennials affliction besieged orb must be "
+            "finite and in [0, 180) degrees");
+    }
+    if (!std::isfinite(
+            options.affliction.solar_beams_orb_deg) ||
+        options.affliction.solar_beams_orb_deg < 0.0 ||
+        options.affliction.solar_beams_orb_deg >= 180.0) {
+        return std::unexpected(
+            "decennials affliction solar beams orb must "
+            "be finite and in [0, 180) degrees");
     }
     if (!std::isfinite(chart.request.jd_tdb)) {
         return std::unexpected(
@@ -8795,6 +8821,15 @@ decennials(const Chart& chart,
     std::size_t start_index = sect_index;
     DecennialsStartRule effective_rule =
         DecennialsStartRule::SectLight;
+    bool sect_light_afflicted = false;
+    const auto longitude_separation =
+        [](double first, double second) noexcept {
+            const double difference =
+                normalize_degrees(first - second);
+            return difference <= 180.0
+                       ? difference
+                       : 360.0 - difference;
+        };
 
     const auto ruler_index =
         [](ClassicalRuler ruler,
@@ -8928,6 +8963,73 @@ decennials(const Chart& chart,
                     DecennialsStartRule::AscendantRuler;
                 break;
             }
+            case DecennialsStartRule::
+                SectLightOrOtherIfAfflicted: {
+                const double sect_longitude =
+                    positions[sect_index]
+                        ->ecliptic.longitude_deg;
+                bool afflicted = false;
+                if (options.affliction.malefic_aspects) {
+                    constexpr std::array<std::size_t, 2>
+                        kMaleficIndices = {4, 6};
+                    constexpr std::array<double, 3>
+                        kHardAspects = {0.0, 90.0, 180.0};
+                    for (const std::size_t malefic :
+                         kMaleficIndices) {
+                        const double separation =
+                            longitude_separation(
+                                sect_longitude,
+                                positions[malefic]
+                                    ->ecliptic.longitude_deg);
+                        for (const double exact : kHardAspects) {
+                            if (std::abs(separation - exact) <=
+                                options.affliction
+                                    .malefic_aspect_orb_deg) {
+                                afflicted = true;
+                            }
+                        }
+                    }
+                }
+                if (!afflicted &&
+                    options.affliction.besieged) {
+                    BesiegementOptions besieged_options;
+                    besieged_options.orb_deg =
+                        options.affliction.besieged_orb_deg;
+                    const auto besieged = besiegements(
+                        chart, besieged_options);
+                    if (!besieged) {
+                        return std::unexpected(
+                            besieged.error());
+                    }
+                    for (const Besiegement& item : *besieged) {
+                        if (item.target ==
+                            kClassicalBodies[sect_index]) {
+                            afflicted = true;
+                        }
+                    }
+                }
+                if (!afflicted &&
+                    options.affliction.solar_beams &&
+                    sect_index == 1) {
+                    const double separation =
+                        longitude_separation(
+                            positions[0]
+                                ->ecliptic.longitude_deg,
+                            sect_longitude);
+                    if (separation <=
+                        options.affliction
+                            .solar_beams_orb_deg) {
+                        afflicted = true;
+                    }
+                }
+                sect_light_afflicted = afflicted;
+                start_index =
+                    afflicted ? 1 - sect_index : sect_index;
+                effective_rule =
+                    DecennialsStartRule::
+                        SectLightOrOtherIfAfflicted;
+                break;
+            }
             case DecennialsStartRule::ExplicitFirstRuler:
                 return std::unexpected(
                     "decennials ExplicitFirstRuler "
@@ -9001,6 +9103,8 @@ decennials(const Chart& chart,
     result.first_ruler =
         static_cast<ClassicalRuler>(start_index);
     result.start_rule = effective_rule;
+    result.sect_light_afflicted =
+        sect_light_afflicted;
     result.sequence[0] = result.first_ruler;
     for (std::size_t index = 0;
          index < ordered.size(); ++index) {

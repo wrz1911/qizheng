@@ -3581,12 +3581,41 @@ enum class DecennialsStartRule : std::uint8_t {
     /// 采用 `DecennialsOptions::first_ruler` 显式给出的主星；仅配合
     /// 该字段使用，结果中回显为有效规则。
     ExplicitFirstRuler,
+    /// 宗派光体受克时改用另一光体：按 `DecennialsOptions::affliction`
+    /// 判定宗派光体是否受克；受克时取另一光体，否则取宗派光体。
+    /// 结果 `sect_light_afflicted` 回显判定。
+    SectLightOrOtherIfAfflicted,
 };
 
 /// 希腊十年起算规则名称（“宗派光体”“另一光体”“上升之后行星”
 /// “上升主星”“显式主星”）；未知枚举值为空。
 [[nodiscard]] std::string_view decennials_start_rule_name(
     DecennialsStartRule rule) noexcept;
+
+/// 希腊十年宗派光体受克判据（供 `SectLightOrOtherIfAfflicted` 使用）。
+///
+/// 受克为以下任一条件成立（可用布尔开关逐项关闭）：
+/// 1. 与火星或土星成合（0°）、刑（90°）或冲（180°），最小黄经角距与
+///    精确角之差不超过 `malefic_aspect_orb_deg`；
+/// 2. 被火星与土星两侧夹持，两者与光体的黄经间距都不超过
+///    `besieged_orb_deg`（沿用 `besiegements` 的黄经几何，不要求同星座）；
+/// 3. 夜生宗派光体（月亮）与太阳的最小黄经角距不超过
+///    `solar_beams_orb_deg`（对太阳不适用）。
+/// 只读取七曜黄经；不读宫头、黄纬、速度、相位表、地点或外行星。
+struct DecennialsAfflictionOptions {
+    /// 是否检查与火星/土星的合/刑/冲。
+    bool malefic_aspects = true;
+    /// 上述相位的容许度（度），须有限、非负且小于 45。
+    double malefic_aspect_orb_deg = 3.0;
+    /// 是否检查火土夹持。
+    bool besieged = true;
+    /// 火土夹持的最大黄经间距（度），须有限、非负且小于 180。
+    double besieged_orb_deg = 12.0;
+    /// 是否检查月亮与太阳的光束下（含焦伤/日核）。
+    bool solar_beams = true;
+    /// 月亮与太阳的最大黄经角距（度），须有限、非负且小于 180。
+    double solar_beams_orb_deg = 17.0;
+};
 
 /// 希腊十年（Decennials）选项。
 ///
@@ -3609,9 +3638,13 @@ struct DecennialsOptions {
     /// `PlanetAfterAscendant` 与 `AscendantRuler` 需要有限
     /// `Chart::angles.ascendant_deg`；`PlanetAfterAscendant` 只取严格
     /// 位于上升度之后（顺行弧 > 0）的七古典行星，恰在上升度上的行星
-    /// 不计入。`OtherLight` 只取另一光体，不自动判断宗派光体是否受克
-    /// （是否采用由调用方决定）。非法枚举值返回错误。
+    /// 不计入。`OtherLight` 只取另一光体（是否采用由调用方决定）；
+    /// `SectLightOrOtherIfAfflicted` 按 `affliction` 判定宗派光体是否
+    /// 受克后自动选择宗派光体或另一光体。非法枚举值返回错误。
     DecennialsStartRule start_rule = DecennialsStartRule::SectLight;
+    /// `SectLightOrOtherIfAfflicted` 的受克判据；其他起算规则不用。
+    /// 选项校验始终进行（非法容许度返回错误）。
+    DecennialsAfflictionOptions affliction{};
 };
 
 /// 一个希腊十年周期；`children` 是该主周期内的子周期。
@@ -3641,6 +3674,9 @@ struct DecennialsSet {
     /// 否则回显 `DecennialsOptions::start_rule`。
     DecennialsStartRule start_rule =
         DecennialsStartRule::SectLight;
+    /// `SectLightOrOtherIfAfflicted` 时宗派光体是否受克；其他规则恒为
+    /// false。
+    bool sect_light_afflicted = false;
 };
 
 /// 由本命盘求希腊十年（Decennials）的 L1..L4 周期（按 `max_level`）。
@@ -3649,8 +3685,11 @@ struct DecennialsSet {
 /// 默认昼生从太阳起、夜生从月亮起，也可由 `options.start_rule` 自动
 /// 推导起算主星：`OtherLight` 取另一光体，`PlanetAfterAscendant` 取上升
 /// 度之后第一颗七古典行星，`AscendantRuler` 取上升星座的古典守护星
-/// （整宫首年小限主星）；`first_ruler` 仍可显式指定起算主星，此时有效
-/// 规则为 `ExplicitFirstRuler`。`day_chart` 始终按太阳高度判定并回显。
+/// （整宫首年小限主星），`SectLightOrOtherIfAfflicted` 按
+/// `options.affliction` 判定宗派光体是否受克（与火星/土星的合/刑/冲、
+/// 火土夹持或月亮与太阳的光束下）并在受克时改用另一光体；
+/// `first_ruler` 仍可显式指定起算主星，此时有效规则为
+/// `ExplicitFirstRuler`。`day_chart` 始终按太阳高度判定并回显。
 /// 其余六曜按本命黄经从起算主星起的顺行黄道弧升序排列，绕白羊 0°
 /// 继续；起算主星始终第一。若两颗不同行星黄经完全相等而无法确定顺序，
 /// 则返回错误，不私设规则。七曜为日、月、水、金、火、木、土，不取外行星。
@@ -3668,14 +3707,14 @@ struct DecennialsSet {
 /// 读取 `Chart::angles.ascendant_deg`，不需要宫头或相位；不调用星历、
 /// 不修改 `Chart`，不写入相位/盘项，不接入 LAP 或界面。起算主星可由
 /// `first_ruler` 显式给出，或按 `start_rule` 推导为宗派光体、另一光体、
-/// 上升之后行星或上升主星；不自动判断宗派光体是否受克后改用另一光体，
-/// 不实现其他主星序列、L3/L4 的“重复 129 天周期”变体、月制变体、
+/// 上升之后行星、上升主星或受克时改用另一光体；不实现其他主星序列、
+/// L3/L4 的“重复 129 天周期”变体、月制变体、
 /// 其他小年表、解释文本或农历/民用历月换算。相邻周期左闭右开；时间/
 /// 黄经/跨度/年长非有限、跨度或年长非正、`max_level` 不在 1..4、
 /// `first_ruler` 不是七古典主星、`start_rule` 非法或与 `first_ruler`
 /// 冲突、`PlanetAfterAscendant` 没有严格在上升度之后的行星、
-/// 需要上升度而 `Chart::angles.ascendant_deg` 非有限、终点溢出、七曜
-/// 缺失或黄经未定、昼夜判定所需数据无效时返回错误。
+/// 需要上升度而 `Chart::angles.ascendant_deg` 非有限、受克容许度非法、
+/// 终点溢出、七曜缺失或黄经未定、昼夜判定所需数据无效时返回错误。
 [[nodiscard]] std::expected<DecennialsSet, std::string>
 decennials(const Chart& chart,
            double span_years,

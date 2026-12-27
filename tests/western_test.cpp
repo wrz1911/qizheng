@@ -9127,7 +9127,7 @@ int main() {
         for (const auto& entry :
              std::array<std::pair<
                  qizheng::western::DecennialsStartRule,
-                 std::string_view>, 5>{
+                 std::string_view>, 6>{
                  {{qizheng::western::DecennialsStartRule::
                        SectLight,
                    "宗派光体"},
@@ -9142,7 +9142,10 @@ int main() {
                    "上升主星"},
                   {qizheng::western::DecennialsStartRule::
                        ExplicitFirstRuler,
-                   "显式主星"}}}) {
+                   "显式主星"},
+                  {qizheng::western::DecennialsStartRule::
+                       SectLightOrOtherIfAfflicted,
+                   "宗派光体受克用另一光体"}}}) {
             if (qizheng::western::
                     decennials_start_rule_name(
                         entry.first) != entry.second) {
@@ -9154,7 +9157,7 @@ int main() {
         if (!qizheng::western::decennials_start_rule_name(
                  static_cast<
                      qizheng::western::
-                         DecennialsStartRule>(5))
+                         DecennialsStartRule>(6))
                  .empty()) {
             std::puts(
                 "decennials unknown start rule name "
@@ -9385,7 +9388,7 @@ int main() {
         DecennialsOptions invalid_rule;
         invalid_rule.start_rule =
             static_cast<
-                qizheng::western::DecennialsStartRule>(5);
+                qizheng::western::DecennialsStartRule>(6);
         failures += expect_error(
             "decennials invalid start rule",
             qizheng::western::decennials(
@@ -9541,6 +9544,205 @@ int main() {
             "decennials invalid location",
             qizheng::western::decennials(
                 bad_location_chart, 20.0));
+    }
+
+    {
+        using qizheng::Body;
+        using qizheng::western::ClassicalRuler;
+        using qizheng::western::DecennialsOptions;
+        using qizheng::western::DecennialsStartRule;
+
+        const qizheng::western::ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        constexpr std::array<Body, 10> kBodies = {
+            Body::Sun,     Body::Moon,   Body::Mercury,
+            Body::Venus,   Body::Mars,   Body::Jupiter,
+            Body::Saturn,  Body::Uranus, Body::Neptune,
+            Body::Pluto,
+        };
+        const auto make_chart =
+            [&](double gast_deg,
+                const std::array<double, 7>& longitudes) {
+                qizheng::western::Chart chart{
+                    request,
+                    qizheng::EarthOrientation{
+                        0.0, gast_deg, 23.4392911},
+                    qizheng::western::Angles{},
+                    qizheng::western::HouseCusps{}, {}, {}};
+                for (std::size_t index = 0;
+                     index < kBodies.size(); ++index) {
+                    chart.bodies[index].body =
+                        kBodies[index];
+                }
+                for (std::size_t index = 0;
+                     index < longitudes.size(); ++index) {
+                    chart.bodies[index]
+                        .ecliptic.longitude_deg =
+                        longitudes[index];
+                    chart.bodies[index]
+                        .ecliptic.latitude_deg = 0.0;
+                }
+                return chart;
+            };
+        const std::array<double, 7> kOriginal = {
+            0.0, 200.0, 30.0, 60.0, 90.0, 120.0, 300.0,
+        };
+        // 日生、无硬相位、无夹持：火星 120°、土星 240° 均为拱相。
+        const std::array<double, 7> kClean = {
+            0.0, 200.0, 30.0, 60.0, 120.0, 150.0, 240.0,
+        };
+        const std::array<double, 7> kOpposition = {
+            0.0, 200.0, 30.0, 60.0, 180.0, 150.0, 240.0,
+        };
+        const std::array<double, 7> kBesieged = {
+            0.0, 200.0, 30.0, 60.0, 350.0, 150.0, 10.0,
+        };
+        const std::array<double, 7> kBeams = {
+            0.0, 10.0, 30.0, 60.0, 120.0, 150.0, 240.0,
+        };
+
+        DecennialsOptions options;
+        options.start_rule =
+            DecennialsStartRule::
+                SectLightOrOtherIfAfflicted;
+        const auto resolve =
+            [&](const char* label,
+                const std::array<double, 7>& longitudes,
+                double gast_deg,
+                const DecennialsOptions& used_options,
+                ClassicalRuler expected,
+                bool afflicted) {
+                const auto chart =
+                    make_chart(gast_deg, longitudes);
+                const auto result =
+                    qizheng::western::decennials(
+                        chart, 20.0, used_options);
+                if (!result) {
+                    std::fprintf(
+                        stderr,
+                        "decennials affliction %s: %s\n",
+                        label, result.error().c_str());
+                    ++failures;
+                    return;
+                }
+                if (result->start_rule !=
+                        DecennialsStartRule::
+                            SectLightOrOtherIfAfflicted ||
+                    result->first_ruler != expected ||
+                    result->sect_light_afflicted !=
+                        afflicted) {
+                    std::fprintf(
+                        stderr,
+                        "decennials affliction %s: "
+                        "ruler/rule/flag mismatch\n",
+                        label);
+                    ++failures;
+                }
+            };
+
+        // 日生：太阳 0°、火星 90° 刑 → 受克，改用月亮。
+        resolve("day square", kOriginal, 0.0, options,
+                ClassicalRuler::Moon, true);
+        // 夜生：月亮 200° 与火/土均无硬相位、不受夹持 → 不受克。
+        resolve("night clean", kOriginal, 180.0, options,
+                ClassicalRuler::Moon, false);
+        resolve("day clean", kClean, 0.0, options,
+                ClassicalRuler::Sun, false);
+        resolve("day opposition", kOpposition, 0.0,
+                options, ClassicalRuler::Moon, true);
+        resolve("day besieged", kBesieged, 0.0, options,
+                ClassicalRuler::Moon, true);
+        resolve("night beams", kBeams, 180.0, options,
+                ClassicalRuler::Sun, true);
+
+        DecennialsOptions tight_besiegement = options;
+        tight_besiegement.affliction.besieged_orb_deg = 5.0;
+        resolve("besieged orb too small", kBesieged, 0.0,
+                tight_besiegement, ClassicalRuler::Sun, false);
+        DecennialsOptions narrow_beams = options;
+        narrow_beams.affliction.solar_beams_orb_deg = 5.0;
+        resolve("beams orb too small", kBeams, 180.0,
+                narrow_beams, ClassicalRuler::Moon, false);
+        DecennialsOptions no_beams = options;
+        no_beams.affliction.solar_beams = false;
+        resolve("beams disabled", kBeams, 180.0,
+                no_beams, ClassicalRuler::Moon, false);
+        DecennialsOptions no_malefic = options;
+        no_malefic.affliction.malefic_aspects = false;
+        resolve("malefic aspects disabled", kOriginal, 0.0,
+                no_malefic, ClassicalRuler::Sun, false);
+        DecennialsOptions no_besieged = options;
+        no_besieged.affliction.besieged = false;
+        resolve("besieged disabled", kBesieged, 0.0,
+                no_besieged, ClassicalRuler::Sun, false);
+
+        const auto expect_error =
+            [&](const char* label, const auto& result) {
+                if (result) {
+                    std::fprintf(
+                        stderr,
+                        "decennials affliction %s: "
+                        "expected error\n",
+                        label);
+                    ++failures;
+                }
+            };
+        const auto clean_chart =
+            make_chart(0.0, kClean);
+        for (const double bad : {45.0, -1.0,
+                                 std::nan("")}) {
+            DecennialsOptions bad_options = options;
+            bad_options.affliction
+                .malefic_aspect_orb_deg = bad;
+            expect_error(
+                "bad malefic aspect orb",
+                qizheng::western::decennials(
+                    clean_chart, 20.0, bad_options));
+        }
+        for (const double bad : {180.0, -1.0,
+                                 std::nan("")}) {
+            DecennialsOptions bad_options = options;
+            bad_options.affliction
+                .besieged_orb_deg = bad;
+            expect_error(
+                "bad besieged orb",
+                qizheng::western::decennials(
+                    clean_chart, 20.0, bad_options));
+            bad_options = options;
+            bad_options.affliction
+                .solar_beams_orb_deg = bad;
+            expect_error(
+                "bad solar beams orb",
+                qizheng::western::decennials(
+                    clean_chart, 20.0, bad_options));
+        }
+        DecennialsOptions conflict = options;
+        conflict.first_ruler = ClassicalRuler::Sun;
+        expect_error(
+            "affliction rule with first_ruler",
+            qizheng::western::decennials(
+                clean_chart, 20.0, conflict));
+
+        if (qizheng::western::decennials_start_rule_name(
+                DecennialsStartRule::
+                    SectLightOrOtherIfAfflicted) !=
+            "宗派光体受克用另一光体") {
+            std::puts(
+                "decennials affliction start rule name "
+                "mismatch");
+            ++failures;
+        }
+        const auto plain =
+            qizheng::western::decennials(
+                make_chart(0.0, kOriginal), 20.0);
+        if (!plain ||
+            plain->sect_light_afflicted) {
+            std::puts(
+                "decennials default rule should not flag "
+                "sect light afflicted");
+            ++failures;
+        }
     }
 
     {

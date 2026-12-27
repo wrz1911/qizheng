@@ -11961,6 +11961,161 @@ int main() {
                     }
                 }
                 {
+                    const auto dec_afflicted =
+                        qizheng::western::decennials(
+                            *natal, 80.0,
+                            [] {
+                                qizheng::western::
+                                    DecennialsOptions options;
+                                options.start_rule =
+                                    qizheng::western::
+                                        DecennialsStartRule::
+                                            SectLightOrOtherIfAfflicted;
+                                return options;
+                            }());
+                    const auto fird_check =
+                        qizheng::western::firdaria_periods(
+                            *natal);
+                    constexpr std::array<qizheng::Body, 7>
+                        kAfflictionBodies = {
+                            qizheng::Body::Sun,
+                            qizheng::Body::Moon,
+                            qizheng::Body::Mercury,
+                            qizheng::Body::Venus,
+                            qizheng::Body::Mars,
+                            qizheng::Body::Jupiter,
+                            qizheng::Body::Saturn,
+                        };
+                    std::array<double, 7> affliction_lons{};
+                    bool affliction_bodies_ok = true;
+                    for (std::size_t index = 0;
+                         index < kAfflictionBodies.size();
+                         ++index) {
+                        bool found = false;
+                        for (const auto& body :
+                             natal->bodies) {
+                            if (body.body ==
+                                kAfflictionBodies[index]) {
+                                affliction_lons[index] =
+                                    body.ecliptic
+                                        .longitude_deg;
+                                found = true;
+                                break;
+                            }
+                        }
+                        if (!found) {
+                            affliction_bodies_ok = false;
+                        }
+                    }
+                    if (!dec_afflicted || !fird_check ||
+                        !affliction_bodies_ok) {
+                        std::fprintf(
+                            stderr,
+                            "western decennials affliction setup: %s\n",
+                            !fird_check
+                                ? fird_check.error().c_str()
+                                : !dec_afflicted
+                                      ? dec_afflicted.error().c_str()
+                                      : "missing body");
+                        ++failures;
+                    } else {
+                        const std::size_t sect_index =
+                            fird_check->day_chart ? 0 : 1;
+                        const double sect_longitude =
+                            normalize_degrees(
+                                affliction_lons[sect_index]);
+                        const auto sep = [&](double a,
+                                             double b) {
+                            return normalize_degrees(a - b);
+                        };
+                        const auto minimum_sep =
+                            [&](double a, double b) {
+                                const double d = sep(a, b);
+                                return d <= 180.0 ? d
+                                                  : 360.0 - d;
+                            };
+                        bool expected_afflicted = false;
+                        for (const std::size_t malefic :
+                             {std::size_t{4}, std::size_t{6}}) {
+                            const double d = minimum_sep(
+                                affliction_lons[malefic],
+                                sect_longitude);
+                            for (const double exact :
+                                 {0.0, 90.0, 180.0}) {
+                                if (std::abs(d - exact) <=
+                                    3.0) {
+                                    expected_afflicted = true;
+                                }
+                            }
+                        }
+                        if (!expected_afflicted) {
+                            const double behind_mars =
+                                normalize_degrees(
+                                    sect_longitude -
+                                    affliction_lons[4]);
+                            const double ahead_saturn =
+                                normalize_degrees(
+                                    affliction_lons[6] -
+                                    sect_longitude);
+                            const double behind_saturn =
+                                normalize_degrees(
+                                    sect_longitude -
+                                    affliction_lons[6]);
+                            const double ahead_mars =
+                                normalize_degrees(
+                                    affliction_lons[4] -
+                                    sect_longitude);
+                            const bool besieged =
+                                (behind_mars > 0.0 &&
+                                 behind_mars <= 12.0 &&
+                                 ahead_saturn > 0.0 &&
+                                 ahead_saturn <= 12.0) ||
+                                (behind_saturn > 0.0 &&
+                                 behind_saturn <= 12.0 &&
+                                 ahead_mars > 0.0 &&
+                                 ahead_mars <= 12.0);
+                            if (besieged) {
+                                expected_afflicted = true;
+                            }
+                        }
+                        if (!expected_afflicted &&
+                            sect_index == 1) {
+                            if (minimum_sep(
+                                    affliction_lons[1],
+                                    affliction_lons[0]) <=
+                                17.0) {
+                                expected_afflicted = true;
+                            }
+                        }
+                        const std::size_t expected_light =
+                            expected_afflicted
+                                ? 1 - sect_index
+                                : sect_index;
+                        if (dec_afflicted->start_rule !=
+                                qizheng::western::
+                                    DecennialsStartRule::
+                                        SectLightOrOtherIfAfflicted ||
+                            dec_afflicted->
+                                    sect_light_afflicted !=
+                                expected_afflicted ||
+                            dec_afflicted->first_ruler !=
+                                static_cast<
+                                    qizheng::western::
+                                        ClassicalRuler>(
+                                    expected_light)) {
+                            std::fprintf(
+                                stderr,
+                                "western decennials affliction "
+                                "mismatch (afflicted=%d "
+                                "expected=%d)\n",
+                                dec_afflicted->
+                                    sect_light_afflicted,
+                                expected_afflicted);
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     const auto patterns =
                         qizheng::western::aspect_patterns(
                             *natal);

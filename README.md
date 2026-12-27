@@ -118,7 +118,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 中世纪小限福点/精神点精确相位搜索领域 API（未接入盘面）、
 > 中世纪小限七赫尔墨斯点精确相位搜索领域 API（未接入盘面）、
 > 黄道释放 L1..L4、自动起运、角宫分级与任意黄经起运领域 API（未接入盘面）、
-> 希腊十年 L1..L4（含起算规则推导与显式起算主星）领域 API（未接入盘面）、
+> 希腊十年 L1..L4（含起算规则推导、显式起算主星与受克改用另一光体）领域 API（未接入盘面）、
 > 古典尊贵领域 API（未接入盘面）、
 > 接纳领域 API（未接入盘面）、
 > 定位星链领域 API（未接入盘面）、
@@ -259,6 +259,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋希腊十年 L3/L4：`DecennialsOptions::max_level` 扩为 1..4；L3/L4 从父周期主星起按同一 `sequence` 递归、标称长度 = 父周期标称 × 该曜小年 / 129，并截断到父周期实际终点与分析终点；默认 `max_level = 2` 与既有 L1/L2 结果不变；不修改 `Chart`、盘种、界面或 LAP；桩与真实 DE440s 测试；见 [ADR-0256](docs/adr/0256-western-decennials-l3-l4.md)；
 - [x] 西洋希腊十年显式起算主星：`DecennialsOptions` 末尾追加 `std::optional<ClassicalRuler> first_ruler`（默认 nullopt 按宗派光体）；给出时以该古典主星为序列第一位、其余六曜按黄经从它起的顺行弧排序，可表达副光体/上升主星/首年小限主星等起算约定；`day_chart` 仍按太阳高度判定；非法枚举值与同经并列报错；默认结果不变；不修改 `Chart`、星历、盘种、界面或 LAP；桩与真实 DE440s 测试；见 [ADR-0259](docs/adr/0259-western-decennials-explicit-start-ruler.md)；
 - [x] 西洋希腊十年起算规则推导：新增 `DecennialsStartRule`（`SectLight`/`OtherLight`/`PlanetAfterAscendant`/`AscendantRuler`/`ExplicitFirstRuler`）与 `decennials_start_rule_name`；在 `DecennialsOptions` 与 `DecennialsSet` 末尾追加 `start_rule`；另一光体取非宗派光体（不判断受克）、上升之后行星取上升度之后最小正弧的七古典行星（恰在上升度不计、并列或没有则报错）、上升主星取上升星座庙主（等价整宫首年小限主星）；`first_ruler` 显式给出时有效规则为 `ExplicitFirstRuler`，与推导规则冲突、`ExplicitFirstRuler` 缺 `first_ruler`、规则非法或需要上升度而上升度非有限时报错；默认宗派光体与既有显式结果不变；不修改 `Chart`、星历、盘种、界面或 LAP；桩与真实 DE440s 测试；见 [ADR-0262](docs/adr/0262-western-decennials-start-rules.md)；
+- [x] 西洋希腊十年受克改用另一光体：`DecennialsStartRule` 末尾追加 `SectLightOrOtherIfAfflicted`，新增 `DecennialsAfflictionOptions`（与火星/土星合刑冲 3°、火土夹持 12°、夜生月亮太阳光束下 17°，可分别开关与覆盖）、`DecennialsOptions::affliction` 与 `DecennialsSet::sect_light_afflicted`；受克时 `first_ruler` 取另一光体，否则取宗派光体；容许度非法或与 `first_ruler` 并用报错；不读宫头/黄纬/速度/相位表、不调用星历、不修改 `Chart`/既有规则/盘种/界面/LAP；桩与真实 DE440s 测试；见 [ADR-0296](docs/adr/0296-western-decennials-sect-light-affliction.md)；
 - [x] 西洋相位格局基础领域：新增 `AspectPatternKind`、`AspectPattern`、`AspectPatternOptions`、`AspectPatternSet`、`aspect_patterns` 与 `aspect_pattern_name`；实现十曜黄经上的大三角、T 三角、大十字、Yod、风筝、神秘矩形与同星座星群，各相位容许度独立（默认六合 5°、刑/拱/冲 6°、梅花 3°）并可覆盖；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0171](docs/adr/0171-western-aspect-patterns.md)；
 - [x] 西洋相位格局变体（摇篮与大六合）：`AspectPatternKind` 末尾追加 `Cradle` 与 `GrandSextile`；摇篮按四曜 1 冲 + 2 拱 + 3 六合检测（轴两曜 + 两支撑），大六合按六曜黄经排序相邻（含回绕）间隔 60° ± 六合容许度检测；沿用既有六合/拱/冲容许度选项，不新增字段；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0182](docs/adr/0182-western-aspect-pattern-variants.md)；
 - [x] 西洋相位格局六合链（Sextile Chain）：`AspectPatternKind` 末尾追加 `SextileChain`；检测四曜端→中→中→端三条连续六合且两端对冲，不要求两条对角线拱相；完整 60° 排列时与摇篮同时报告；沿用既有六合/冲容许度选项，不新增字段；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0184](docs/adr/0184-western-aspect-sextile-chain.md)；
@@ -703,9 +704,11 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::decennials(chart, span_years, options)`：由本命盘
   求 L1..L4 希腊十年周期（默认 L2），含起算主星（`options.start_rule`
-  可选宗派光体、另一光体、上升之后行星、上升主星，或 `options.first_ruler`
-  显式指定）的七曜序列、129 个月主周期与按小年比例的 L3/L4；不写入
-  `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
+  可选宗派光体、另一光体、上升之后行星、上升主星、受克改用另一光体，或
+  `options.first_ruler` 显式指定）的七曜序列、129 个月主周期与按小年比例
+  的 L3/L4；受克判据由 `options.affliction`（`DecennialsAfflictionOptions`）
+  配置，结果 `sect_light_afflicted` 回显；不写入 `Chart`，见
+  [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::classical_dignities(chart, options)`：求七古典
   行星的庙、旺、三分、界、十度与陷、弱；`DignityOptions` 显式选择三分
   与界体系；不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
@@ -1234,6 +1237,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0256](docs/adr/0256-western-decennials-l3-l4.md)：西洋希腊十年 L3/L4（按小年比例再分）
 - [ADR-0259](docs/adr/0259-western-decennials-explicit-start-ruler.md)：西洋希腊十年显式起算主星
 - [ADR-0262](docs/adr/0262-western-decennials-start-rules.md)：西洋希腊十年起算规则自动推导
+- [ADR-0296](docs/adr/0296-western-decennials-sect-light-affliction.md)：西洋希腊十年宗派光体受克自动改用另一光体
 - [ADR-0171](docs/adr/0171-western-aspect-patterns.md)：西洋相位格局基础
 - [ADR-0172](docs/adr/0172-western-planetary-hours.md)：太阳出没与行星时
 - [ADR-0173](docs/adr/0173-western-lunar-phase-times.md)：西洋月相时刻

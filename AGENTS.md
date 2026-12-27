@@ -1422,6 +1422,19 @@ ctest --test-dir build-app --output-on-failure
   L1..L4、129 个月周期、序列排序与 `day_chart` 判定不变；不调用星历、
   不修改 `Chart`、盘种、界面或 LAP；桩与真实 DE440s 测试；见
   [ADR-0262](docs/adr/0262-western-decennials-start-rules.md)；
+- 已实现西洋希腊十年受克改用另一光体：`DecennialsStartRule` 末尾追加
+  `SectLightOrOtherIfAfflicted`，名称“宗派光体受克用另一光体”；新增
+  `DecennialsAfflictionOptions`（`malefic_aspects` 与 3° 容许度检查与
+  火星/土星的合/刑/冲；`besieged` 与 12° 检查火土两侧夹持，沿用
+  `besiegements` 黄经几何；`solar_beams` 与 17° 检查夜生月亮距太阳；
+  三项可分别关闭与覆盖）、`DecennialsOptions::affliction` 与
+  `DecennialsSet::sect_light_afflicted`；受克时 `first_ruler` 取另一
+  光体，否则取宗派光体，`start_rule` 回显新规则；容许度非法（火土相位
+  不在 [0,45)、夹持/光束不在 [0,180)）、与 `first_ruler` 并用报错；
+  只读七曜黄经，不读宫头/黄纬/速度/相位表/地点/外行星、不调用星历、
+  不修改 `Chart`、既有规则、盘种、界面或 LAP；桩测试与真实 DE440s
+  独立重算受克判据；见
+  [ADR-0296](docs/adr/0296-western-decennials-sect-light-affliction.md)；
 - 已实现西洋相位格局（Aspect Patterns）基础领域：新增
   `AspectPatternKind`、`AspectPattern`、`AspectPatternOptions`、
   `AspectPatternSet`、`aspect_patterns` 与 `aspect_pattern_name`；实现
@@ -2405,12 +2418,13 @@ ctest --test-dir build-app --output-on-failure
   major/moderate/minor 分级、按盘显式黄经起运、360 天或自定义年长；
   尚未接入 `Chart`、现有相位表、盘面或 LAP；不包含 lot 自动枚举、其他
   同宫变体、其他小年表或解释文本；
-- 西洋希腊十年已有独立领域 API（ADR-0170、ADR-0256、ADR-0259、ADR-0262）：
-  由本命七曜与太阳高度判定的昼夜/黄经序列、129 个月 L1、L2 小年月数、
-  L3/L4 按小年比例递归再分、末段截断与 360 天或自定义分配年、显式起算
-  主星 `first_ruler`（副光体/上升主星/首年小限主星由调用方求定后传入）
-  与 `start_rule` 自动推导（另一光体/上升之后行星/上升主星）；尚未接入
-  盘面或 LAP；不包含宗派光体受克自动改用另一光体、其他起算规则、重复
+- 西洋希腊十年已有独立领域 API（ADR-0170、ADR-0256、ADR-0259、ADR-0262、
+  ADR-0296）：由本命七曜与太阳高度判定的昼夜/黄经序列、129 个月 L1、
+  L2 小年月数、L3/L4 按小年比例递归再分、末段截断与 360 天或自定义
+  分配年、显式起算主星 `first_ruler` 与 `start_rule` 自动推导（另一光体/
+  上升之后行星/上升主星/受克时改用另一光体）；受克判据由
+  `DecennialsAfflictionOptions` 配置、结果 `sect_light_afflicted` 回显；
+  尚未接入盘面或 LAP；不包含其他起算规则、其他受克定义与连锁、重复
   129 天周期变体、民用历月/太阳年换算、其他小年表或解释文本；
 - 西洋相位格局已有独立领域 API（ADR-0171、ADR-0182、ADR-0184、
   ADR-0186、ADR-0288、ADR-0293）：十曜黄经上的大三角、T 三角、大十字、
@@ -2660,6 +2674,17 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋希腊十年宗派光体受克自动改用另一光体（2026-12-27，已实现）**：
+  缺口第 15 域记“自动判断宗派光体受克”未实现；公开整理（Astrobot.chat
+  Decennials 条目“Disputed cases”：部分传统在宗派光体受克时改用另一
+  光体，起算规则须显式固定）未给出统一“受克”定义。本轮自行定义显式
+  判据并作为新起算规则：与火星/土星合/刑/冲 3°（六合/拱不计数）、火土
+  两侧夹持 12°（沿用 `besiegements` 口径）、夜生月亮距太阳 17°（光束下），
+  均可分别关闭与覆盖；`first_ruler` 按受克与否在宗派光体/另一光体间
+  选择，结果 `sect_light_afflicted` 回显。验证：桩盘六种组合与开关/
+  容许度错误、名称表与真实 DE440s 独立重算；三套构建零告警、CTest
+  18/18、19/19、19/19、LAP 通过、文档链接无缺失。见
+  [ADR-0296](docs/adr/0296-western-decennials-sect-light-affliction.md)。
 - **IANA TZif 时区数据适配（2026-12-27，已实现）**：
   缺口清单“内置时区数据库/历史变更”未解决；tyme4cpp 1.5.0 已新增 TZif
   v1–v4 解析与 POSIX TZ 尾部规则（公开格式 RFC 8536 / tzfile(5)，不内置

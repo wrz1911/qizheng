@@ -1307,11 +1307,30 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
   起；`DecennialsOptions::start_rule` 可选 `SectLight`（默认）、
   `OtherLight`（另一光体，不判断宗派光体受克）、
   `PlanetAfterAscendant`（上升度之后第一颗七古典行星，严格正弧、并列或
-  没有则报错）、`AscendantRuler`（上升星座庙主，等价整宫首年小限主星）
-  或 `ExplicitFirstRuler`（配合 `first_ruler`）；`first_ruler` 显式给出时
+  没有则报错）、`AscendantRuler`（上升星座庙主，等价整宫首年小限主星）、
+  `ExplicitFirstRuler`（配合 `first_ruler`）或
+  `SectLightOrOtherIfAfflicted`（按 `options.affliction` 判定宗派光体
+  受克后改用另一光体，见下）；`first_ruler` 显式给出时
   有效规则为 `ExplicitFirstRuler`，与推导规则同时使用返回错误；其余六曜
   按本命黄经从起算主星起的顺行黄道弧升序排列，绕白羊 0° 继续；起算主星
   始终第一；两颗行星同黄经（含与起算主星同黄经）时返回错误；
+- `SectLightOrOtherIfAfflicted` 的受克判据由 `DecennialsAfflictionOptions`
+  显式配置（本仓库自定口径，非所有 Traditional 的统一规则）：
+  - `malefic_aspects`（默认开启）+ `malefic_aspect_orb_deg`（默认 3°，
+    须有限、非负且 <45°）：宗派光体与火星或土星成合（0°）、刑（90°）或
+    冲（180°），最小黄经角距与精确角之差不超过该值即受克；六合/拱不计数；
+  - `besieged`（默认开启）+ `besieged_orb_deg`（默认 12°，须有限、非负
+    且 <180°）：宗派光体被火星与土星两侧夹持且两侧黄经间距都不超过该值
+    即受克，沿用 `besiegements` 的黄经几何（不要求同星座；与某凶星同经
+    不计）；
+  - `solar_beams`（默认开启）+ `solar_beams_orb_deg`（默认 17°，须有限、
+    非负且 <180°）：仅夜生宗派光体（月亮）与太阳最小黄经角距不超过该值
+    即受克；
+  - 任一条件成立即受克，结果 `DecennialsSet::sect_light_afflicted` 回显
+    （其他起算规则恒 false）；受克时 `first_ruler` 取另一光体，否则取
+    宗派光体；`start_rule` 仍回显 `SectLightOrOtherIfAfflicted`；
+  - 选项校验始终进行；`first_ruler` 不能与该规则同时使用；不读宫头、
+    黄纬、速度、相位表、地点或外行星，不调用星历；
 - 每个 L1 主周期固定 129 个月；`year_days` 默认 360 天分配年且可覆写，
   一月为 `year_days / 12`（默认 30 天），故一段为 `10.75 × year_days`；
   七主周期共 903 个月，按七项 `sequence` 轮流，超过一轮后重复；
@@ -1335,13 +1354,15 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
 - 预计主周期数超过 10000 时返回错误，避免极大但有限的跨度导致无界循环；
   缺曜、黄经未定、并列、地点或地球定向无效也显式报错；
 - 不调用星历、不修改 `Chart`、既有相位表、盘种、界面或 LAP；不包含
-  宗派光体受克时自动改用另一光体的判定、其他起算规则、其他固定序列、
+  其他起算规则、其他受克定义（凶宫落位、落陷/失势、逆行、焦伤以外的
+  条件等）与“另一光体也受克再取上升之后行星”的连锁、其他固定序列、
   L3/L4 的“重复 129 天周期”变体、民用历月或太阳年换算、其他月制或
   小年表、解释文本、盘面显示或搜索。见
   [ADR-0170](adr/0170-western-decennials.md)、
   [ADR-0256](adr/0256-western-decennials-l3-l4.md)、
-  [ADR-0259](adr/0259-western-decennials-explicit-start-ruler.md) 与
-  [ADR-0262](adr/0262-western-decennials-start-rules.md)。
+  [ADR-0259](adr/0259-western-decennials-explicit-start-ruler.md)、
+  [ADR-0262](adr/0262-western-decennials-start-rules.md) 与
+  [ADR-0296](adr/0296-western-decennials-sect-light-affliction.md)。
 
 ### 古典尊贵（Essential Dignities）
 
@@ -4309,6 +4330,12 @@ const qizheng::western::Chart marks_a =
     并列黄经与非法地点）；
   - 真实 DE440s 以法达的昼夜标志交叉核对起算光体，从真实黄经独立重算
     序列，并核对 L1/L2 边界、总和与末段截断。
+  - 受克自动规则（ADR-0296）：桩盘核对日生火星刑相、夜生无受克、拱相
+    不计数、冲相、火土两侧夹持（默认 12° 与收紧到 5°）、夜生月亮距太阳
+    10° 光束下（默认 17° 与收紧/关闭）、开关关闭；容许度非法与
+    `first_ruler` 冲突报错；名称表 6 项与默认规则 `sect_light_afflicted`
+    为 false；真实 DE440s 独立重算三项受克判据后核对 `first_ruler` 与
+    `sect_light_afflicted`。
 - 古典尊贵（ADR-0163）：
   - 桩盘核对 12 星座的庙、旺、陷、弱，七古典行星顺序、名称与未知
     枚举空名称；以太阳几何高度区分昼夜，核对两套三分主星体系、
@@ -5025,13 +5052,13 @@ const qizheng::western::Chart marks_a =
   minor 分级、按盘显式黄经起运、360 天或自定义年长；尚未接入 `Chart`、
   现有相位表、盘面或 LAP；不包含 lot 自动枚举、其他同宫变体、其他小年表
   或解释文本；
-- 希腊十年已有独立领域 API（ADR-0170、ADR-0256、ADR-0259、ADR-0262）：
-  由本命七曜与太阳高度判定的昼夜/黄经序列、129 个月 L1、L2 小年月数、
-  L3/L4 按小年比例递归再分、起算主星推导（`start_rule`：宗派光体、另一
-  光体、上升之后行星、上升主星/首年小限主星）与显式 `first_ruler`、
-  末段截断、360 天或自定义分配年；尚未接入盘面或 LAP；不包含宗派光体
-  受克自动改用另一光体、其他起算规则、重复 129 天周期变体、民用历月/
-  太阳年换算、其他小年表或解释文本；
+- 希腊十年已有独立领域 API（ADR-0170、ADR-0256、ADR-0259、ADR-0262、
+  ADR-0296）：由本命七曜与太阳高度判定的昼夜/黄经序列、129 个月 L1、
+  L2 小年月数、L3/L4 按小年比例递归再分、起算主星推导（`start_rule`：
+  宗派光体、另一光体、上升之后行星、上升主星/首年小限主星、受克时改用
+  另一光体）与显式 `first_ruler`、末段截断、360 天或自定义分配年；尚未
+  接入盘面或 LAP；不包含其他起算规则、其他受克定义与连锁、重复 129 天
+  周期变体、民用历月/太阳年换算、其他小年表或解释文本；
 - 古典尊贵已有独立领域 API（ADR-0163）：七曜的庙、旺、三分、界、
   十度与陷、弱，三分/界体系可显式选择；太阳附近状态另有独立领域 API
   （ADR-0217：日核/焦伤/光束下/无，默认阈值 17′/8°30′/17°，可覆盖）；
