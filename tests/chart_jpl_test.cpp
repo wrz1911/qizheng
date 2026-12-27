@@ -9608,6 +9608,346 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::LunarPointKind;
+                    using qizheng::western::NodeModel;
+                    using qizheng::western::
+                        PrimaryDirectionFrame;
+                    using qizheng::western::
+                        PrimaryDirectionOptions;
+                    constexpr std::array<LunarPointKind, 6>
+                        kKinds = {
+                            LunarPointKind::NorthNode,
+                            LunarPointKind::SouthNode,
+                            LunarPointKind::MeanLilith,
+                            LunarPointKind::TrueLilith,
+                            LunarPointKind::MeanPerigee,
+                            LunarPointKind::TruePerigee,
+                        };
+                    struct LunarRadical {
+                        double semi_arc = 0.0;
+                        double meridian_distance = 0.0;
+                    };
+                    const double obliquity =
+                        natal->orientation.true_obliquity_deg;
+                    const double ramc = normalize_degrees(
+                        natal->orientation.gast_deg +
+                        natal->request.location
+                            .longitude_deg);
+                    const auto signed_degrees =
+                        [](double degrees) {
+                            const double normalized =
+                                normalize_degrees(degrees);
+                            return normalized > 180.0
+                                       ? normalized - 360.0
+                                       : normalized;
+                        };
+                    const auto make_radical =
+                        [&](double longitude,
+                            double latitude) {
+                            const double longitude_rad =
+                                longitude *
+                                std::numbers::pi / 180.0;
+                            const double latitude_rad =
+                                latitude *
+                                std::numbers::pi / 180.0;
+                            const double obliquity_rad =
+                                obliquity *
+                                std::numbers::pi / 180.0;
+                            const double cos_latitude =
+                                std::cos(latitude_rad);
+                            const double sin_latitude =
+                                std::sin(latitude_rad);
+                            const double x =
+                                cos_latitude *
+                                std::cos(longitude_rad);
+                            const double y =
+                                cos_latitude *
+                                    std::sin(longitude_rad) *
+                                    std::cos(obliquity_rad) -
+                                sin_latitude *
+                                    std::sin(obliquity_rad);
+                            const double z =
+                                cos_latitude *
+                                    std::sin(longitude_rad) *
+                                    std::sin(obliquity_rad) +
+                                sin_latitude *
+                                    std::cos(obliquity_rad);
+                            const double ra =
+                                normalize_degrees(
+                                    std::atan2(y, x) *
+                                    180.0 /
+                                    std::numbers::pi);
+                            const double dec =
+                                std::asin(std::clamp(
+                                    z, -1.0, 1.0)) *
+                                180.0 / std::numbers::pi;
+                            const double argument =
+                                std::tan(
+                                    natal->request
+                                            .location
+                                            .latitude_deg *
+                                    std::numbers::pi /
+                                    180.0) *
+                                std::tan(
+                                    dec *
+                                    std::numbers::pi /
+                                    180.0);
+                            const double ad =
+                                std::asin(std::clamp(
+                                    argument, -1.0, 1.0)) *
+                                180.0 / std::numbers::pi;
+                            const double dsa = 90.0 + ad;
+                            const double nsa = 90.0 - ad;
+                            const double hour_angle =
+                                signed_degrees(
+                                    ramc - ra);
+                            const bool upper =
+                                std::abs(hour_angle) < dsa;
+                            const double sa =
+                                upper ? dsa : nsa;
+                            double md =
+                                upper
+                                    ? std::abs(hour_angle)
+                                    : 180.0 -
+                                          std::abs(hour_angle);
+                            md = std::clamp(md, 0.0, sa);
+                            return LunarRadical{sa, md};
+                        };
+                    const auto clean_arc =
+                        [](double arc) {
+                            if (arc < 1e-9 ||
+                                arc > 360.0 - 1e-9) {
+                                return 0.0;
+                            }
+                            return arc;
+                        };
+                    const auto verify =
+                        [&](const qizheng::western::
+                                PrimaryDirectionLunarPointSet&
+                                    set,
+                            NodeModel model, bool in_zodiaco) {
+                            const auto lunar =
+                                qizheng::western::
+                                    lunar_point_positions(
+                                        *ephemeris,
+                                        natal->request.jd_tdb,
+                                        natal->houses, model);
+                            if (!lunar) {
+                                return false;
+                            }
+                            std::array<LunarRadical, 6>
+                                point_arcs{};
+                            for (std::size_t index = 0;
+                                 index < 6; ++index) {
+                                point_arcs[index] =
+                                    make_radical(
+                                        lunar->positions[index]
+                                            .longitude_deg,
+                                        0.0);
+                            }
+                            std::size_t entry_index = 0;
+                            for (std::size_t body_index = 0;
+                                 body_index <
+                                 qizheng::western::
+                                     kBodyCount;
+                                 ++body_index) {
+                                bool found = false;
+                                double body_lon = 0.0;
+                                double body_lat = 0.0;
+                                for (const auto& position :
+                                     natal->bodies) {
+                                    if (position.body ==
+                                        qizheng::western::
+                                            kBodyOrder
+                                                [body_index]) {
+                                        body_lon =
+                                            position.ecliptic
+                                                .longitude_deg;
+                                        body_lat =
+                                            position.ecliptic
+                                                .latitude_deg;
+                                        found = true;
+                                        break;
+                                    }
+                                }
+                                if (!found) {
+                                    return false;
+                                }
+                                const LunarRadical body_arc =
+                                    make_radical(
+                                        body_lon,
+                                        in_zodiaco
+                                            ? 0.0
+                                            : body_lat);
+                                for (std::size_t point_index = 0;
+                                     point_index < 6;
+                                     ++point_index) {
+                                    const LunarRadical&
+                                        point_arc =
+                                            point_arcs
+                                                [point_index];
+                                    const double direct =
+                                        clean_arc(
+                                            std::abs(
+                                                point_arc
+                                                        .meridian_distance -
+                                                point_arc
+                                                        .semi_arc *
+                                                    (body_arc
+                                                             .meridian_distance /
+                                                     body_arc
+                                                             .semi_arc)));
+                                    const double converse =
+                                        clean_arc(
+                                            std::abs(
+                                                body_arc
+                                                        .meridian_distance -
+                                                body_arc
+                                                        .semi_arc *
+                                                    (point_arc
+                                                             .meridian_distance /
+                                                     point_arc
+                                                             .semi_arc)));
+                                    const auto& entry =
+                                        set.directions
+                                            [entry_index++];
+                                    if (entry.body !=
+                                            qizheng::
+                                                western::
+                                                    kBodyOrder
+                                                        [body_index] ||
+                                        entry.point !=
+                                            kKinds
+                                                [point_index] ||
+                                        !near(
+                                            entry
+                                                .direct_arc_deg,
+                                            direct, 1e-8) ||
+                                        !near(
+                                            entry
+                                                .converse_arc_deg,
+                                            converse,
+                                            1e-8) ||
+                                        !near(
+                                            entry
+                                                .direct_years,
+                                            direct, 1e-8) ||
+                                        !near(
+                                            entry
+                                                .converse_years,
+                                            converse == 0.0
+                                                ? 0.0
+                                                : -converse,
+                                            1e-8) ||
+                                        !near(
+                                            entry
+                                                .direct_jd_tdb,
+                                            natal->request
+                                                    .jd_tdb +
+                                                direct *
+                                                    365.2422,
+                                            1e-4) ||
+                                        !near(
+                                            entry
+                                                .converse_jd_tdb,
+                                            natal->request
+                                                    .jd_tdb -
+                                                converse *
+                                                    365.2422,
+                                            1e-4)) {
+                                        return false;
+                                    }
+                                }
+                            }
+                            return entry_index == 60;
+                        };
+                    const auto true_node =
+                        qizheng::western::
+                            primary_directions_to_lunar_points(
+                                *ephemeris, *natal,
+                                NodeModel::TrueNode,
+                                PrimaryDirectionOptions{});
+                    if (!true_node ||
+                        !near(true_node->natal_jd_tdb,
+                              natal->request.jd_tdb,
+                              1e-12) ||
+                        !near(true_node->ramc_deg, ramc,
+                              1e-6) ||
+                        !near(true_node->arc_deg_per_year,
+                              1.0, 1e-12) ||
+                        !near(true_node->year_days,
+                              365.2422, 1e-12) ||
+                        true_node->frame !=
+                            PrimaryDirectionFrame::InMundo ||
+                        true_node->node_model !=
+                            NodeModel::TrueNode ||
+                        true_node->directions.size() != 60) {
+                        std::puts(
+                            "western primary directions "
+                            "lunar points header mismatch");
+                        ++failures;
+                    } else if (!verify(*true_node,
+                                       NodeModel::TrueNode,
+                                       false)) {
+                        std::puts(
+                            "western primary directions "
+                            "lunar points value mismatch");
+                        ++failures;
+                    }
+                    const auto mean_node =
+                        qizheng::western::
+                            primary_directions_to_lunar_points(
+                                *ephemeris, *natal,
+                                NodeModel::MeanNode,
+                                PrimaryDirectionOptions{});
+                    if (!mean_node ||
+                        mean_node->node_model !=
+                            NodeModel::MeanNode ||
+                        mean_node->directions.size() != 60 ||
+                        !verify(*mean_node,
+                                NodeModel::MeanNode, false)) {
+                        std::puts(
+                            "western primary directions "
+                            "lunar points mean node mismatch");
+                        ++failures;
+                    }
+                    PrimaryDirectionOptions zodiac_options;
+                    zodiac_options.frame =
+                        PrimaryDirectionFrame::InZodiaco;
+                    auto no_lat = *natal;
+                    for (auto& body : no_lat.bodies) {
+                        body.ecliptic.latitude_deg =
+                            std::nan("");
+                    }
+                    const auto zodiac =
+                        qizheng::western::
+                            primary_directions_to_lunar_points(
+                                *ephemeris, no_lat,
+                                NodeModel::MeanNode,
+                                zodiac_options);
+                    if (!zodiac ||
+                        zodiac->frame !=
+                            PrimaryDirectionFrame::InZodiaco ||
+                        zodiac->directions.size() != 60 ||
+                        !verify(*zodiac, NodeModel::MeanNode,
+                                true)) {
+                        std::puts(
+                            "western primary directions "
+                            "lunar points in-zodiaco mismatch");
+                        ++failures;
+                    }
+                    if (qizheng::western::
+                            primary_directions_to_lunar_points(
+                                *ephemeris, no_lat,
+                                NodeModel::TrueNode)) {
+                        std::puts(
+                            "western primary directions "
+                            "lunar points in-mundo NaN latitude "
+                            "accepted");
+                        ++failures;
+                    }
+                }
+                {
                     const auto lots =
                         qizheng::western::hermetic_lots(*natal);
                     if (!lots) {

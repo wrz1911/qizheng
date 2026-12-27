@@ -6018,4 +6018,65 @@ primary_directions_to_auxiliary_points(
     const Chart& chart,
     const PrimaryDirectionOptions& options = {});
 
+/// 一颗星体至一个月球虚点（交点、莉莉丝、近地点）的主限弧。
+///
+/// 方向点取 `lunar_point_positions(provider, chart.request.jd_tdb,
+/// chart.houses, node_model)` 的六个黄经并视为黄纬 0；星体与点的半天弧
+/// 与子午距按 `PrimaryDirectionOptions::frame` 计算（`InMundo` 用星体
+/// 实际视黄纬，`InZodiaco` 把星体黄纬视为 0；方向点始终黄纬 0）。与
+/// `PrimaryDirectionCusp` 的非角宫头、`PrimaryDirectionLot` 与
+/// `PrimaryDirectionAuxiliaryPoint` 相同，按 Placidus 比例半日弧：
+/// `direct_arc_deg = |MD_点 − SA_点 × MD_星 / SA_星|`、
+/// `converse_arc_deg = |MD_星 − SA_星 × MD_点 / SA_点|`；两条弧在
+/// `[0,180]`，通常不互补，1e-9° 内视为 0；`direct_years` 非负、
+/// `converse_years` 非正（精确时均为 0），日期按同一时间键映射。
+struct PrimaryDirectionLunarPoint {
+    Body body = Body::Sun;
+    LunarPointKind point = LunarPointKind::NorthNode;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 十曜至六月球虚点的主限结果。
+///
+/// `directions` 按 `kBodyOrder` 排列星体、每个星体内按 `LunarPointKind`
+/// 顺序（北交点、南交点、平莉莉丝、真莉莉丝、平近地点、真近地点）排列，
+/// 固定 60 条；`ramc_deg` 为地方视恒星时；`frame` 与 `node_model` 回显
+/// 采用的坐标口径与交点取法。
+struct PrimaryDirectionLunarPointSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    NodeModel node_model = NodeModel::TrueNode;
+    std::vector<PrimaryDirectionLunarPoint> directions;
+};
+
+/// 由本命盘与星历提供器求十曜至六月球虚点的主限弧。
+///
+/// 复用 `PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`）。
+/// 需要 `primary_directions` 的全部前提与 `lunar_point_positions` 的全部
+/// 前提（`chart.request.jd_tdb` 有限、`chart.houses` 十二宫头有限且覆盖
+/// 六点、`node_model` 合法、provider 在 `jd_tdb` 与 `jd_tdb ± 0.5` 天
+/// 成功返回有限六点黄经），二者错误原样带
+/// `primary directions to lunar points` 上下文返回；十曜与六个方向点的
+/// 半天弧/子午距须可计算，否则带星名/点名报错。`directions` 按
+/// `body`（`kBodyOrder`）、`point`（`LunarPointKind` 顺序）排列，固定
+/// 60 条。不读取速度、`Chart::aspects` 或 GMST，不修改 `Chart`、既有
+/// 主限 API、盘种或界面；本函数只在求虚点位置时调用 provider，不在
+/// 本函数内做星历归算。不包含恒星、七赫尔墨斯点、四辅助点、中点或
+/// 其他阿拉伯点作为方向点、其他时间键、解释文本、页面或 LAP。见
+/// [ADR-0316](../../docs/adr/0316-western-primary-direction-lunar-points.md)。
+[[nodiscard]] std::expected<PrimaryDirectionLunarPointSet, std::string>
+primary_directions_to_lunar_points(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    NodeModel node_model,
+    const PrimaryDirectionOptions& options = {});
+
 }  // namespace qizheng::western
