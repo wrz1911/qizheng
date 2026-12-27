@@ -14754,6 +14754,70 @@ find_return(const EphemerisProvider& provider, ReturnBody body,
     return *best;
 }
 
+std::expected<MoonIllumination, std::string>
+moon_illumination(const EphemerisProvider& provider, double jd_tdb) {
+    if (!std::isfinite(jd_tdb)) {
+        return std::unexpected(
+            "moon illumination requires a finite TDB Julian day");
+    }
+    const auto sun = provider.apparent_geocentric_ecliptic(
+        Body::Sun, jd_tdb);
+    if (!sun) {
+        return std::unexpected(
+            "moon illumination Sun: " + sun.error());
+    }
+    const auto moon = provider.apparent_geocentric_ecliptic(
+        Body::Moon, jd_tdb);
+    if (!moon) {
+        return std::unexpected(
+            "moon illumination Moon: " + moon.error());
+    }
+    const auto finite = [](const EclipticPosition& position) {
+        return std::isfinite(position.longitude_deg) &&
+               std::isfinite(position.latitude_deg) &&
+               std::isfinite(position.distance_km);
+    };
+    if (!finite(*sun) || !finite(*moon)) {
+        return std::unexpected(
+            "moon illumination requires finite geocentric "
+            "positions");
+    }
+    if (!(sun->distance_km > 0.0) ||
+        !(moon->distance_km > 0.0)) {
+        return std::unexpected(
+            "moon illumination requires positive distances");
+    }
+    constexpr double kRadiansToDegrees = 180.0 / kPi;
+    constexpr double kDegreesToRadians = kPi / 180.0;
+    const double elongation = normalize_degrees(
+        moon->longitude_deg - sun->longitude_deg);
+    const double sun_latitude = sun->latitude_deg * kDegreesToRadians;
+    const double moon_latitude = moon->latitude_deg * kDegreesToRadians;
+    double cos_psi =
+        std::cos(sun_latitude) * std::cos(moon_latitude) *
+            std::cos(elongation * kDegreesToRadians) +
+        std::sin(sun_latitude) * std::sin(moon_latitude);
+    cos_psi = std::clamp(cos_psi, -1.0, 1.0);
+    const double sin_psi =
+        std::sqrt(std::max(0.0, 1.0 - cos_psi * cos_psi));
+    const double sun_distance = sun->distance_km;
+    const double moon_distance = moon->distance_km;
+    const double phase_angle = std::atan2(
+        sun_distance * sin_psi,
+        moon_distance - sun_distance * cos_psi) *
+        kRadiansToDegrees;
+    const double illuminated =
+        0.5 * (1.0 + std::cos(phase_angle * kDegreesToRadians));
+    return MoonIllumination{
+        elongation,
+        phase_angle,
+        illuminated,
+        moon_distance,
+        sun_distance,
+        elongation > 0.0 && elongation < 180.0,
+    };
+}
+
 std::expected<std::vector<LunarPhaseEvent>, std::string>
 lunar_phase_times(const EphemerisProvider& provider,
                   double start_jd_tdb,

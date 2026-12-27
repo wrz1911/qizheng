@@ -2377,6 +2377,17 @@ ctest --test-dir build-app --output-on-failure
   12:00:00 后 `UT1 2027-06-01 12:00:00`（十曜首条 `太阳 双子 10°47′
   9宫`、相位首条 `日火 刑相 86.6°/3.4°`）；见
   [ADR-0408](docs/adr/0408-app-mundane-chart-view-lap-state.md)；
+- 已实现西洋月相照明领域：新增 `MoonIllumination`（`elongation_deg`、
+  `phase_angle_deg`、`illuminated_fraction`、`moon_distance_km`、
+  `sun_distance_km`、`waxing`）与 `moon_illumination(provider, jd_tdb)`；
+  由日月地心视黄经、黄纬与距离按 Meeus《Astronomical Algorithms》第 48
+  章的 `i = atan2(R sin ψ, Δ − R cos ψ)`、`k = (1 + cos i) / 2` 求
+  月球相位角（0° 满月、180° 新月）、月面照亮比例与日月地心距离；
+  视黄经差归一到 `[0, 360)` 判 `waxing`；位于 `qizheng_core`，不修改
+  `Chart`、相位表、盘种、界面或 LAP；桩测试覆盖新月/满月/上下弦、
+  黄经差归一、黄纬与距离比的影响及错误路径，真实 DE440s 在月相时刻处
+  核对照亮范围、距离一致与盈亏翻转；见
+  [ADR-0409](docs/adr/0409-western-moon-illumination.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3035,8 +3046,9 @@ ctest --test-dir build-app --output-on-failure
   区间内按 0.25 天采样、60 次二分细化，窗口上限 400 天，事件按时间与
   相位枚举序排列并合并边界重复；只用 provider 日月视黄经，不需要位置、
   宫头、地球定向或 UT1/TT 换算，因此位于 `qizheng_core`；不修改
-  `Chart`、相位表、盘种、界面或 LAP；不包含月相照度、食相或民用历换算；
-  月升落与其他星体升落/中天由 ADR-0174 的独立函数提供；见
+  `Chart`、相位表、盘种、界面或 LAP；月相照明由 ADR-0409 的 `moon_illumination` 另行提供；
+  本函数不含食相或民用历换算；月升落与其他星体升落/中天由 ADR-0174
+  的独立函数提供；见
   [ADR-0173](docs/adr/0173-western-lunar-phase-times.md)；
 - 已实现星体升落与中天领域：在 `qizheng/planetary_hours.hpp` 与
   `src/ephemeris/planetary_hours.cpp`（`qizheng_ephemeris` 目标）新增
@@ -3819,7 +3831,7 @@ ctest --test-dir build-app --output-on-failure
   需新数据/大盘种的恒星环/页面、小行星、ACG 城市/地图/页面与主限其他形式；宫制、相位/容许度、
   交点/莉莉丝/近地点（含真莉莉丝）、七点、独立中点表（应用中点表视图与只读 LAP 语义状态见 ADR-0390）、中点相位（应用中点相位视图与只读 LAP 语义状态见 ADR-0391）、显式对点独立相位、90°盘/中点树（应用 90°盘与中点树视图与只读 LAP 语义状态见 ADR-0396）、45°/22.5°折叠盘（应用 45°/22.5°折叠盘视图与只读 LAP 语义状态见 ADR-0397）、法达（含 AB 比例子周期）、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月/等分十二月/十三月、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1..L4（含比例再分与起算规则推导）、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标；应用视图与只读 LAP 语义状态见 ADR-0336）、
-  月相时刻（应用视图与只读 LAP 语义状态见 ADR-0337）、星体升落与中天（星历目标；应用视图与只读 LAP 语义状态见 ADR-0338）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层；应用视图与只读 LAP 语义状态见 ADR-0388、ADR-0389）、
+  月相时刻（应用视图与只读 LAP 语义状态见 ADR-0337）、月相照明（领域层，ADR-0409）、星体升落与中天（星历目标；应用视图与只读 LAP 语义状态见 ADR-0338）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层；应用视图与只读 LAP 语义状态见 ADR-0388、ADR-0389）、
   重置盘（应用视图与只读 LAP 语义状态见 ADR-0402）、戴维森时空盘（应用视图与只读 LAP 语义状态见 ADR-0400）与马盘（应用视图与只读 LAP 语义状态见 ADR-0401）、
   古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围、Lilly 容许度与分离/半容许度变体）、喜乐宫与昼夜宗派（应用行星喜乐宫视图与只读 LAP 语义状态见 ADR-0355）、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、围困干预、遏制、围攻虐待、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、Parans 纬度带（与经度无关，领域层）、Parans 纬度带地点筛选（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（in-mundo 与 in-zodiaco）与行星至行星 Placidus 比例半日弧（领域层）
   已在领域补齐，
@@ -4067,8 +4079,9 @@ ctest --test-dir build-app --output-on-failure
 - 月相时刻已有独立领域 API（ADR-0173，位于 `qizheng_core`）：日月视
   黄经差 0°/90°/180°/270° 的新月、上弦、满月、下弦时刻，包含两端、
   0.25 天采样与二分；尚未接入盘面；应用月相时刻视图与只读 LAP 语义
-  状态由 ADR-0337 接入（不改变视觉）；不含月相照度、食相或民用历
-  换算；升落见 ADR-0174；
+  状态由 ADR-0337 接入（不改变视觉）；月相照明（相位角、照亮比例与
+  日月距离）已有独立领域 API（ADR-0409，位于 `qizheng_core`）；本函数
+  不含食相或民用历换算；升落见 ADR-0174；
 - 星体升落与中天已有独立领域 API（ADR-0174，位于
   `qizheng_ephemeris`）：太阳、月球与水星至冥王星的升起/落下/上中天/
   下中天，默认阈值按星体区分且可覆盖；固定恒星每日升落/中天由 ADR-0206
@@ -4363,6 +4376,36 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋月相照明（Moon Illumination）（2026-12-28，已实现）**：
+  缺口第 22 域“行星时/升落”中的月相时刻（ADR-0173）只按视黄经差求相位
+  时刻，不输出月面照亮比例。公开天文定义把照亮比例定义为月面圆盘被
+  直接阳光照亮的面积比；USNO 文档说明新月 0%、满月 100%；
+  Meeus《Astronomical Algorithms》第 48 章给出
+  `i = atan2(R sin ψ, Δ − R cos ψ)` 与 `k = (1 + cos i) / 2`，其中
+  `i` 是从月球看太阳与地球的夹角（相位角，0° 满月、180° 新月）、
+  `ψ` 是日月地心角距、`R`/`Δ` 是太阳/月球地心距离。另有资料把相位角
+  写成地心角距（0° 新月），故本仓库用 `elongation_deg` 表示日月视黄经
+  差、`phase_angle_deg` 明确采用月球处相位角并写清 0°/180° 对应，避免
+  歧义。本轮新增 `MoonIllumination` 与 `moon_illumination(provider,
+  jd_tdb)`：先校验 TDB、位置与距离有限且距离为正，再由
+  `cos ψ = cos βs cos βm cos(λm − λs) + sin βs sin βm` 求含黄纬的
+  地心角距并求相位角与照亮比例，返回日月地心距离与 `waxing`；位于
+  `qizheng_core`，不修改 `Chart`、相位表、盘种、界面或 LAP。桩测试
+  核对新月（相位角 180°、照亮 0）、满月（0°、1）、上/下弦（约 89.85°、
+  约 0.5）、黄纬与距离比的影响以及非有限输入/provider 失败/零负距离
+  错误；真实 DE440s 在 `kJd = 2461000.5` 起 70 天窗口核对：上弦 TDB
+  2461007.791633 的相位角 89.8513°、照亮 0.501298，满月 2461014.468908
+  为 4.9838°、0.998110，下弦 2461021.370029 为 89.8476°、0.501330，
+  新月 2461029.572569 为 175.1881°、0.001762；`kJd` 处
+  `elongation=7.778957°`、相位角 170.764364°、照亮 0.006482、月距
+  406444.5 km、日距 147803536.1 km、`waxing=true`，新月/满月前后
+  1 天盈亏翻转。来源：
+  [USNO: Phases of the Moon and Percent of the Moon Illuminated](https://www.svsu.edu/library/archives/public/Follett/documents/136_143/KFP136_01.pdf)、
+  [Meeus 第 48 章公开整理](https://celestialprogramming.com/meeus-illuminated_fraction_of_the_moon.html)
+  与 [Lunar Calculations Deep Dive](https://github.com/funkite/solunatus/blob/322e945bbe1dfd6e06dfc931d87e64295360ab48/docs/development/lunar-calculations.md)；
+  决定见 [ADR-0409](docs/adr/0409-western-moon-illumination.md) 与
+  `docs/WESTERN.md`。三套构建零警告、CTest（19/19、20/20、20/20）、
+  文档链接与 LAP 冒烟通过。
 - **应用独立天象单盘（mundane chart）视图及 LAP 语义状态（2026-12-28，
   已实现）**：缺口第 2 域“天象/当前盘”无独立天象单盘；本轮新增
   `make_western_mundane_chart_view_model(provider, base_request, target)`，

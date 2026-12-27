@@ -24975,6 +24975,140 @@ int main() {
     }
 
     {
+        using qizheng::Body;
+        using qizheng::western::LunarPhaseKind;
+
+        const auto near_angle =
+            [](double actual, double expected,
+               double tolerance) {
+                return std::abs(std::remainder(
+                           actual - expected, 360.0)) <=
+                       tolerance;
+            };
+        const auto phases =
+            qizheng::western::lunar_phase_times(
+                *ephemeris, kJd, kJd + 70.0);
+        if (!phases || phases->size() < 4) {
+            std::puts(
+                "moon illumination JPL phase reference "
+                "missing");
+            ++failures;
+        } else {
+            bool valid = true;
+            for (const auto& event : *phases) {
+                const auto illumination =
+                    qizheng::western::moon_illumination(
+                        *ephemeris, event.jd_tdb);
+                const auto moon =
+                    ephemeris
+                        ->apparent_geocentric_ecliptic(
+                            Body::Moon, event.jd_tdb);
+                const auto sun =
+                    ephemeris
+                        ->apparent_geocentric_ecliptic(
+                            Body::Sun, event.jd_tdb);
+                if (!illumination || !moon || !sun) {
+                    valid = false;
+                    break;
+                }
+                valid =
+                    valid &&
+                    illumination->illuminated_fraction >=
+                        0.0 &&
+                    illumination->illuminated_fraction <=
+                        1.0 &&
+                    illumination->phase_angle_deg >= 0.0 &&
+                    illumination->phase_angle_deg <= 180.0 &&
+                    illumination->elongation_deg >= 0.0 &&
+                    illumination->elongation_deg < 360.0 &&
+                    near(illumination->moon_distance_km,
+                         moon->distance_km, 1e-9) &&
+                    near(illumination->sun_distance_km,
+                         sun->distance_km, 1e-9);
+                const double quarter_delta =
+                    std::abs(
+                        illumination->illuminated_fraction -
+                        0.5);
+                switch (event.kind) {
+                case LunarPhaseKind::NewMoon:
+                    valid = valid &&
+                            near_angle(
+                                illumination->elongation_deg,
+                                0.0, 1e-4) &&
+                            illumination->phase_angle_deg >
+                                170.0 &&
+                            illumination->illuminated_fraction <
+                                0.01;
+                    if (valid) {
+                        const auto before =
+                            qizheng::western::moon_illumination(
+                                *ephemeris,
+                                event.jd_tdb - 1.0);
+                        const auto after =
+                            qizheng::western::moon_illumination(
+                                *ephemeris,
+                                event.jd_tdb + 1.0);
+                        valid = valid && before && after &&
+                                !before->waxing &&
+                                after->waxing;
+                    }
+                    break;
+                case LunarPhaseKind::FirstQuarter:
+                    valid = valid &&
+                            near_angle(
+                                illumination->elongation_deg,
+                                90.0, 1e-4) &&
+                            std::abs(
+                                illumination->phase_angle_deg -
+                                90.0) < 2.0 &&
+                            quarter_delta < 0.01 &&
+                            illumination->waxing;
+                    break;
+                case LunarPhaseKind::FullMoon:
+                    valid = valid &&
+                            near_angle(
+                                illumination->elongation_deg,
+                                180.0, 1e-4) &&
+                            illumination->phase_angle_deg <
+                                10.0 &&
+                            illumination->illuminated_fraction >
+                                0.99;
+                    if (valid) {
+                        const auto before =
+                            qizheng::western::moon_illumination(
+                                *ephemeris,
+                                event.jd_tdb - 1.0);
+                        const auto after =
+                            qizheng::western::moon_illumination(
+                                *ephemeris,
+                                event.jd_tdb + 1.0);
+                        valid = valid && before && after &&
+                                before->waxing &&
+                                !after->waxing;
+                    }
+                    break;
+                case LunarPhaseKind::LastQuarter:
+                    valid = valid &&
+                            near_angle(
+                                illumination->elongation_deg,
+                                270.0, 1e-4) &&
+                            std::abs(
+                                illumination->phase_angle_deg -
+                                90.0) < 2.0 &&
+                            quarter_delta < 0.01 &&
+                            !illumination->waxing;
+                    break;
+                }
+            }
+            if (!valid) {
+                std::puts(
+                    "moon illumination JPL mismatch");
+                ++failures;
+            }
+        }
+    }
+
+    {
         using qizheng::western::RiseSetEventKind;
         using qizheng::western::RiseSetOptions;
         using qizheng::western::RiseSetWindowState;

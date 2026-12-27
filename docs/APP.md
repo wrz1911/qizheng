@@ -2242,6 +2242,8 @@ start_jd_tdb, end_jd_tdb)` 求区间内新月/上弦/满月/下弦，经
 主程序在本命视图初始构建与每次重建后以本命时刻前后各 15 天（30 天
 窗口）填充 `WesternViewModel::lunar_phases`，只供只读 LAP 语义状态与
 测试使用，不改变页面、盘种或布局；不含月相照度、食相、月升落或页面；
+领域层另有月相照明 API（ADR-0409：相位角、照亮比例与日月距离），未接入
+应用视图或 LAP；
 `make_western_rise_set_view_model` 对 `kBodyOrder` 十曜逐个调用
 `rise_set_events(provider, body, start_jd_tdb, end_jd_tdb, location,
 options)`（默认 `RiseSetOptions{}`，按星体采用公开阈值），时间经

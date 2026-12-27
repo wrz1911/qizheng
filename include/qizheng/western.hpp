@@ -4953,6 +4953,48 @@ lunar_phase_times(const EphemerisProvider& provider,
                   double start_jd_tdb,
                   double end_jd_tdb);
 
+/// 月相照明结果：日月视黄经差、月球相位角、月面照亮比例与日月地心视距离。
+///
+/// 与 `lunar_phase_times` 同源，只依赖 provider 的太阳/月球地心视位置
+/// （黄经、黄纬与距离），不依赖宫头、地点、地球定向、UT1/TT 换算或
+/// `Chart`。角度以度表示，距离以 km 表示。
+struct MoonIllumination {
+    /// 日月地心视黄经差（moon − sun）归一到 `[0, 360)`；与月相时刻搜索
+    /// 使用同一口径。用于盈亏判断，不是含黄纬的球面角距。
+    double elongation_deg = 0.0;
+    /// 月球相位角：从月球处看太阳与地球方向的夹角，`[0, 180]`；
+    /// 0° 对应满月、90° 对应上/下弦、180° 对应新月（与照亮比例同向）。
+    double phase_angle_deg = 0.0;
+    /// 月面照亮比例 `(1 + cos(phase_angle)) / 2`，`[0, 1]`；新月接近 0、
+    /// 满月接近 1，因日月黄纬与距离变化通常不完全取到 0 或 1。
+    double illuminated_fraction = 0.0;
+    /// 月球地心视距离（km），由 provider 的 `apparent_geocentric_ecliptic`
+    /// 给出。
+    double moon_distance_km = 0.0;
+    /// 太阳地心视距离（km），同上。
+    double sun_distance_km = 0.0;
+    /// 日月视黄经差在 `(0, 180)` 内为 true（盈月）；`[180, 360)` 与
+    /// 精确的 0°、180° 为 false。
+    bool waxing = false;
+};
+
+/// 由 `provider` 的太阳/月球地心视位置求月相照明。
+///
+/// 先取 `apparent_geocentric_ecliptic(Body::Sun/Moon, jd_tdb)`；日月黄经、
+/// 黄纬与距离须有限，距离须为正，否则返回带上下文的错误。以日月视黄经差
+/// 归一到 `[0, 360)` 作为 `elongation_deg`；再由球面余弦求日月对地心的
+/// 角距 `cos ψ = cos βs cos βm cos(λm − λs) + sin βs sin βm`（β 为黄纬、
+/// λ 为黄经），并按 Meeus《Astronomical Algorithms》第 48 章的相位角公式
+/// `i = atan2(R sin ψ, Δ − R cos ψ)` 求月球相位角，其中 R 为太阳地心
+/// 距离、Δ 为月球地心距离；照亮比例为 `(1 + cos i)/2`。`waxing` 按
+/// `elongation_deg` 在 `(0, 180)` 内判断。
+///
+/// 输入 `jd_tdb` 须有限；函数不调用其他领域路径、不修改 `Chart`、不读
+/// `Chart::aspects`、不依赖地点/地球定向或 UT1/TT 换算；不输出解释文本，
+/// 不含食相、月升落、民用历换算、盘种、界面或 LAP。
+[[nodiscard]] std::expected<MoonIllumination, std::string>
+moon_illumination(const EphemerisProvider& provider, double jd_tdb);
+
 /// 龙首盘（draconic chart）结果。
 ///
 /// `chart` 为按北交点黄经整体平移后的盘：十曜、上升、中天与十二宫头都

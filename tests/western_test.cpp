@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <iterator>
+#include <limits>
 #include <numbers>
 #include <optional>
 #include <string>
@@ -542,6 +543,14 @@ public:
         kStubLongitudes;
     std::array<double, qizheng::western::kBodyCount> speeds =
         kStubSpeeds;
+    std::array<double, qizheng::western::kBodyCount> latitudes{};
+    std::array<double, qizheng::western::kBodyCount> distances =
+        [] {
+            std::array<double, qizheng::western::kBodyCount> values{};
+            values.fill(1.0);
+            return values;
+        }();
+    bool fail_moon = false;
     std::array<double, 3> lunar_longitudes = {
         345.2702251557569, 344.34121337076607, 236.662567000886};
     std::array<double, 3> lunar_speeds = {-0.05, -0.04, 0.11};
@@ -566,6 +575,9 @@ public:
         if (fail_sun && body == qizheng::Body::Sun) {
             return std::unexpected("stub Sun failure");
         }
+        if (fail_moon && body == qizheng::Body::Moon) {
+            return std::unexpected("stub Moon failure");
+        }
         const std::size_t index = static_cast<std::size_t>(body);
         if (index >= kStubLongitudes.size()) {
             return std::unexpected("stub body is not supported");
@@ -573,7 +585,8 @@ public:
         const double longitude = normalize_degrees(
             longitudes[index] +
             speeds[index] * (jd_tdb - kStubBaseJd));
-        return qizheng::EclipticPosition{longitude, 0.0, 1.0};
+        return qizheng::EclipticPosition{
+            longitude, latitudes[index], distances[index]};
     }
 
     std::expected<qizheng::LunarPoints, std::string>
@@ -23539,6 +23552,261 @@ int main() {
             qizheng::western::lunar_phase_times(
                 failing_phase, kStubBaseJd,
                 kStubBaseJd + 30.0));
+    }
+
+    {
+        using qizheng::Body;
+
+        constexpr double kSunDistance = 149597870.7;
+        constexpr double kMoonDistance = 384400.0;
+        constexpr double kRadiansToDegrees =
+            180.0 / std::numbers::pi;
+        constexpr double kDegreesToRadians =
+            std::numbers::pi / 180.0;
+        const auto make_illumination_stub =
+            [&](double sun_longitude, double moon_longitude,
+                double moon_latitude = 0.0) {
+                StubProvider stub;
+                stub.longitudes[static_cast<std::size_t>(
+                    Body::Sun)] = sun_longitude;
+                stub.speeds[static_cast<std::size_t>(
+                    Body::Sun)] = 0.0;
+                stub.longitudes[static_cast<std::size_t>(
+                    Body::Moon)] = moon_longitude;
+                stub.speeds[static_cast<std::size_t>(
+                    Body::Moon)] = 0.0;
+                stub.latitudes[static_cast<std::size_t>(
+                    Body::Moon)] = moon_latitude;
+                stub.distances[static_cast<std::size_t>(
+                    Body::Sun)] = kSunDistance;
+                stub.distances[static_cast<std::size_t>(
+                    Body::Moon)] = kMoonDistance;
+                return stub;
+            };
+
+        {
+            const auto result =
+                qizheng::western::moon_illumination(
+                    make_illumination_stub(0.0, 0.0),
+                    kStubBaseJd);
+            if (!result ||
+                !near_abs(result->elongation_deg, 0.0,
+                          1e-12) ||
+                !near_abs(result->phase_angle_deg, 180.0,
+                          1e-9) ||
+                !near_abs(result->illuminated_fraction, 0.0,
+                          1e-12) ||
+                result->waxing ||
+                !near_abs(result->moon_distance_km,
+                          kMoonDistance, 1e-9) ||
+                !near_abs(result->sun_distance_km,
+                          kSunDistance, 1e-9)) {
+                std::puts(
+                    "moon illumination new moon mismatch");
+                ++failures;
+            }
+        }
+        {
+            const auto result =
+                qizheng::western::moon_illumination(
+                    make_illumination_stub(0.0, 180.0),
+                    kStubBaseJd);
+            if (!result ||
+                !near_abs(result->elongation_deg, 180.0,
+                          1e-12) ||
+                !near_abs(result->phase_angle_deg, 0.0,
+                          1e-9) ||
+                !near_abs(result->illuminated_fraction, 1.0,
+                          1e-12) ||
+                result->waxing) {
+                std::puts(
+                    "moon illumination full moon mismatch");
+                ++failures;
+            }
+        }
+        {
+            const double expected_phase =
+                std::atan2(kSunDistance, kMoonDistance) *
+                kRadiansToDegrees;
+            const double expected_fraction =
+                0.5 *
+                (1.0 +
+                 std::cos(expected_phase *
+                          kDegreesToRadians));
+            const auto result =
+                qizheng::western::moon_illumination(
+                    make_illumination_stub(0.0, 90.0),
+                    kStubBaseJd);
+            if (!result ||
+                !near_abs(result->elongation_deg, 90.0,
+                          1e-12) ||
+                !near_abs(result->phase_angle_deg,
+                          expected_phase, 1e-9) ||
+                !near_abs(result->illuminated_fraction,
+                          expected_fraction, 1e-12) ||
+                !result->waxing) {
+                std::puts(
+                    "moon illumination first quarter "
+                    "mismatch");
+                ++failures;
+            }
+        }
+        {
+            const double expected_phase =
+                std::atan2(kSunDistance, kMoonDistance) *
+                kRadiansToDegrees;
+            const auto result =
+                qizheng::western::moon_illumination(
+                    make_illumination_stub(0.0, 270.0),
+                    kStubBaseJd);
+            if (!result ||
+                !near_abs(result->elongation_deg, 270.0,
+                          1e-12) ||
+                !near_abs(result->phase_angle_deg,
+                          expected_phase, 1e-9) ||
+                result->waxing) {
+                std::puts(
+                    "moon illumination last quarter "
+                    "mismatch");
+                ++failures;
+            }
+        }
+        {
+            const auto result =
+                qizheng::western::moon_illumination(
+                    make_illumination_stub(270.0, 0.0),
+                    kStubBaseJd);
+            if (!result ||
+                !near_abs(result->elongation_deg, 90.0,
+                          1e-12) ||
+                !result->waxing) {
+                std::puts(
+                    "moon illumination longitude "
+                    "normalization mismatch");
+                ++failures;
+            }
+        }
+        {
+            const double latitude_radians =
+                30.0 * kDegreesToRadians;
+            const double expected_phase =
+                std::atan2(
+                    kSunDistance * std::sin(latitude_radians),
+                    kMoonDistance -
+                        kSunDistance *
+                            std::cos(latitude_radians)) *
+                kRadiansToDegrees;
+            const double expected_fraction =
+                0.5 *
+                (1.0 +
+                 std::cos(expected_phase *
+                          kDegreesToRadians));
+            const auto result =
+                qizheng::western::moon_illumination(
+                    make_illumination_stub(0.0, 0.0, 30.0),
+                    kStubBaseJd);
+            if (!result ||
+                !near_abs(result->elongation_deg, 0.0,
+                          1e-12) ||
+                !near_abs(result->phase_angle_deg,
+                          expected_phase, 1e-9) ||
+                !near_abs(result->illuminated_fraction,
+                          expected_fraction, 1e-12) ||
+                result->waxing) {
+                std::puts(
+                    "moon illumination latitude mismatch");
+                ++failures;
+            }
+        }
+        {
+            auto stub = make_illumination_stub(0.0, 90.0);
+            stub.distances[static_cast<std::size_t>(
+                Body::Sun)] = 1.0;
+            stub.distances[static_cast<std::size_t>(
+                Body::Moon)] = 1.0;
+            const auto result =
+                qizheng::western::moon_illumination(
+                    stub, kStubBaseJd);
+            const double expected_fraction =
+                0.5 *
+                (1.0 +
+                 std::cos(45.0 * kDegreesToRadians));
+            if (!result ||
+                !near_abs(result->phase_angle_deg, 45.0,
+                          1e-9) ||
+                !near_abs(result->illuminated_fraction,
+                          expected_fraction, 1e-12) ||
+                !near_abs(result->moon_distance_km, 1.0,
+                          1e-12) ||
+                !near_abs(result->sun_distance_km, 1.0,
+                          1e-12)) {
+                std::puts(
+                    "moon illumination distance mismatch");
+                ++failures;
+            }
+        }
+
+        StubProvider illumination_stub =
+            make_illumination_stub(0.0, 90.0);
+        failures += expect_error(
+            "moon illumination non-finite TDB",
+            qizheng::western::moon_illumination(
+                illumination_stub, std::nan("")));
+        failures += expect_error(
+            "moon illumination infinite TDB",
+            qizheng::western::moon_illumination(
+                illumination_stub,
+                std::numeric_limits<double>::infinity()));
+        StubProvider illumination_sun_failure =
+            make_illumination_stub(0.0, 90.0);
+        illumination_sun_failure.fail_sun = true;
+        failures += expect_error(
+            "moon illumination Sun provider failure",
+            qizheng::western::moon_illumination(
+                illumination_sun_failure, kStubBaseJd));
+        StubProvider illumination_moon_failure =
+            make_illumination_stub(0.0, 90.0);
+        illumination_moon_failure.fail_moon = true;
+        failures += expect_error(
+            "moon illumination Moon provider failure",
+            qizheng::western::moon_illumination(
+                illumination_moon_failure, kStubBaseJd));
+        StubProvider illumination_non_finite_latitude =
+            make_illumination_stub(0.0, 90.0);
+        illumination_non_finite_latitude
+            .latitudes[static_cast<std::size_t>(Body::Moon)] =
+            std::nan("");
+        failures += expect_error(
+            "moon illumination non-finite latitude",
+            qizheng::western::moon_illumination(
+                illumination_non_finite_latitude, kStubBaseJd));
+        StubProvider illumination_non_finite_distance =
+            make_illumination_stub(0.0, 90.0);
+        illumination_non_finite_distance
+            .distances[static_cast<std::size_t>(Body::Sun)] =
+            std::numeric_limits<double>::infinity();
+        failures += expect_error(
+            "moon illumination non-finite distance",
+            qizheng::western::moon_illumination(
+                illumination_non_finite_distance, kStubBaseJd));
+        StubProvider illumination_zero_distance =
+            make_illumination_stub(0.0, 90.0);
+        illumination_zero_distance
+            .distances[static_cast<std::size_t>(Body::Moon)] =
+            0.0;
+        failures += expect_error(
+            "moon illumination zero distance",
+            qizheng::western::moon_illumination(
+                illumination_zero_distance, kStubBaseJd));
+        StubProvider illumination_negative_distance =
+            make_illumination_stub(0.0, 90.0);
+        illumination_negative_distance
+            .distances[static_cast<std::size_t>(Body::Sun)] =
+            -1.0;
+        failures += expect_error(
+            "moon illumination negative distance",
+            qizheng::western::moon_illumination(
+                illumination_negative_distance, kStubBaseJd));
     }
 
     {

@@ -3299,9 +3299,33 @@ second, rows, footer}`。每盘独立计算星体、宫位、上升/中天、盘
   “满月”“下弦”，未知枚举为空；
 - 只用日月视黄经，不需要黄纬、地点、宫头、地球定向或 UT1/TT 换算，
   因此位于 `qizheng_core`；月升落与其他星体升落/中天由 ADR-0174 提供；
-  不含月相照度、月食/日食、时区/民用历换算或解释文本；不修改 `Chart`、
-  相位表、盘种、界面或 LAP。见
+  本函数不含月食/日食、时区/民用历换算或解释文本；月相照明（相位角、
+  照亮比例与日月距离）由 ADR-0409 的 `moon_illumination` 单独提供；
+  不修改 `Chart`、相位表、盘种、界面或 LAP。见
   [ADR-0173](adr/0173-western-lunar-phase-times.md)。
+
+### 月相照明（Moon Illumination）
+
+`western::moon_illumination(provider, jd_tdb)` 位于核心库，由日月视地心
+位置计算月面照明：
+
+- 取 `provider.apparent_geocentric_ecliptic(Body::Sun/Moon, jd_tdb)`；
+  黄经、黄纬与距离须有限且距离为正；`jd_tdb` 非有限或 provider 失败
+  返回错误；
+- `MoonIllumination::elongation_deg` 为日月视黄经差（moon − sun）归一到
+  `[0, 360)`，与月相时刻同一口径；`phase_angle_deg` 为从月球看太阳与
+  地球方向的夹角（`[0, 180]`，0° 满月、90° 上下弦、180° 新月），由
+  `cos ψ = cos βs cos βm cos(λm − λs) + sin βs sin βm` 的日月地心
+  角距 ψ 与 `i = atan2(R sin ψ, Δ − R cos ψ)` 求相位角（Meeus 第 48
+  章），R/Δ 为太阳/月球地心视距离；`illuminated_fraction = (1 + cos i) / 2`
+  （`[0, 1]`），`moon_distance_km`/`sun_distance_km` 为 provider 给出的
+  地心视距离；
+- `waxing` 在视黄经差 `(0, 180)` 内为 true，`[180, 360)` 与精确的
+  0°/180° 为 false；
+- 只用日月视位置，不依赖地点、宫头、地球定向或 UT1/TT 换算，因此位于
+  `qizheng_core`；不含食相、月升落、地方视差/视半径修正、时区/民用历
+  或解释文本；不修改 `Chart`、相位表、盘种、界面或 LAP。见
+  [ADR-0409](adr/0409-western-moon-illumination.md)。
 
 ### 星体升落与中天（Rise, Set, and Transits）
 
@@ -3952,6 +3976,10 @@ const auto hours =
 const auto lunar_phases =
     *qizheng::western::lunar_phase_times(provider, target_jd_tdb,
                                          target_jd_tdb + 70.0);
+
+// 月相照明：相位角、照亮比例与日月地心距离（核心库，无需星历目标）。
+const auto illumination =
+    *qizheng::western::moon_illumination(provider, target_jd_tdb);
 
 // 星体升落与中天（需 Qizheng::Ephemeris 目标）：按 UT1/TDB 窗口搜索；
 // 事件含升起、落下、上中天与下中天。
@@ -4656,6 +4684,14 @@ const qizheng::western::Chart marks_a =
   - 真实 DE440s 核对 70 天窗口内四类相位齐全、连续相位次序、时间递增、
     间隔与每个事件处的日月视黄经差；
 - 月相时刻实现位于核心库，桩测试在 `western_test`；真实盘在
+  `chart_jpl_test`。
+- 月相照明（ADR-0409）：
+  - 桩盘核对新月/满月/上下弦的相位角与照亮比例、黄经差归一、黄纬与
+    距离比的影响、`waxing` 边界与错误（非有限 TDB/位置/距离、provider
+    失败、零/负距离）；
+  - 真实 DE440s 在月相时刻处核对照亮比例范围（新月 < 0.01、满月
+    > 0.99、弦月 ≈ 0.5）、距离一致与新月/满月前后 1 天的 `waxing` 翻转；
+- 月相照明实现位于核心库，桩测试在 `western_test`，真实盘在
   `chart_jpl_test`。
 - 星体升落与中天（ADR-0174，位于 `chart_jpl_test` 以链接星历目标）：
   - 固定星体桩核对月球默认阈值与四类事件、事件排序/去重、升落方向、
@@ -5657,7 +5693,8 @@ const qizheng::western::Chart marks_a =
   提供，领域层不处理时区/DST/日期线；
 - 月相时刻已有独立领域 API（ADR-0173）：日月视黄经差的 0°/90°/180°/
   270° 新月、上弦、满月、下弦搜索，位于 `qizheng_core`；尚未进入盘面
-  或 LAP；不含月相照度、食相或民用历换算；升落见 ADR-0174；
+  或 LAP；本函数不含食相或民用历换算；月相照明由 ADR-0409 提供；
+  升落见 ADR-0174；
 - 星体升落与中天已有独立领域 API（ADR-0174，位于
   `qizheng_ephemeris`）：太阳、月球与水星至冥王星的升起/落下/上中天/
   下中天；尚未进入盘面或 LAP；不包含恒星、时区/民用日划分、地形/
