@@ -502,6 +502,34 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   相位、宫头/虚点/中点参与、按星体容许度、相位搜索或页面/LAP。见
   [ADR-0199](adr/0199-western-dial90-midpoint-tree.md)。
 
+### 扩展 90°盘与中点树（Extended 90° Dial and Midpoint Tree）
+
+`western::dial90_extended(chart, options)` 把 90°盘与中点树扩展到 19 个
+扩展锚点：
+
+- 锚点为十曜、上升、中天与 `hermetic_lots` 的七个赫尔墨斯点；
+  `ExtendedDial90Set::points` 按 `ExtendedMidpointAnchor` 顺序固定 19 项，
+  保存归一化黄经与对 90° 取模的盘面位置（距 90° 不足 1e-9° 时归零）；
+- `ExtendedDial90Set::contacts` 对 `first < second` 的锚点对记录合/刑/冲
+  硬相位接触，保存相位类型、精确角、黄道间隔（0..180）与偏差；不纳入
+  45°/135°等非硬相位；
+- `ExtendedDial90Set::midpoint_tree` 按焦点固定 19 个条目；每个焦点检查
+  不含该焦点的两两锚点对，以较短弧中点为被合相点，按合/刑/冲之一生成
+  `ExtendedDial90MidpointPicture`，保存焦点、组成锚点、相位类型、精确角、
+  中点黄经/盘面位置、黄道间隔与偏差；焦点不参与生成中点；
+- 复用 `Dial90Options`（`orb_deg` 默认 1.0°）；
+  `ExtendedDial90Set::allowed_orb_deg` 保存本次采用值；接触按
+  `first < second`，树按焦点顺序、图像按 `first < second` 排列；
+- 需要十曜、上升/中天黄经有限，并满足 `hermetic_lots` 的全部输入要求
+  （七古典行星、上升、宫头覆盖七点、地球定向、真黄赤交角与地点；太阳
+  黄纬有限），`hermetic_lots` 的错误原样传播；不要求速度、其他星体
+  黄纬、相位表或宫头覆盖全部扩展中点；
+- 不调用星历、不写入 `Chart`、不修改既有 `dial90`、
+  `chart_midpoints_extended`、`midpoint_aspects_extended`、
+  `hermetic_lots` 或盘种/界面/LAP；不包含 45°/22.5° 折叠盘、对点独立
+  相位、中点与中点之间的相位、宫头触发或解释文本。见
+  [ADR-0247](adr/0247-western-extended-dial90-midpoint-tree.md)。
+
 ### 45°/22.5° 折叠中点盘（45°/22.5° Midpoint Dials）
 
 `western::midpoint_dial(chart, dial, options)` 求十二锚点在 45° 或
@@ -3110,6 +3138,19 @@ const qizheng::western::Chart marks_a =
     在盘上归零，以及负/非有限容许度、缺曜、非有限黄经错误；
   - 确认不依赖黄纬与宫头；真实 DE440s 核对盘位置、接触界限、焦点排除
     与树顺序。
+- 扩展 90°盘与中点树（ADR-0247）：
+  - 桩盘 19 个扩展锚点默认返回 19 个盘面位置、20 个接触与 153 条树
+    图像；首接触 Sun/Moon 90° 刑相、末接触 Spirit/Necessity 90° 刑相；
+    首图像 Sun 对 Saturn/Victory 的 90° 中点刑相、末图像 Nemesis 对
+    Spirit/Eros 的 60° 中点冲相；
+  - 盘面位置、接触与按焦点过滤的基础树与 `dial90` 逐字段一致；
+  - 月亮 90.4° 时 `orb_deg=0.5` 返回 18 接触/142 图像（Sun/Moon 90.4°
+    刑相偏差 0.4°、Fortune/Spirit 0.8° 排除，首图像 90.2° 偏差 0.2°），
+    `orb_deg=0.1` 返回 4 接触/39 图像并排除上述项；
+  - 隔离速度与非太阳黄纬；错误路径覆盖缺曜、非有限黄经/角度、太阳
+    黄纬、定向、地点、宫头与非法容许度；
+  - 真实 DE440s 重建 19 锚点，独立重算 19 个位置、全部接触与 19 焦点
+    ×153 对的树图像逐字段比较。
 - 45°/22.5°折叠中点盘（ADR-0210）：
   - 桩盘以 12 个 22.5° 等差锚点核对 45°盘位置交替 0°/22.5°、30 条偶数
     间隔接触、Sun–Mercury 45°/Sun–Mars 90°/Sun–Saturn 135°/
@@ -3893,6 +3934,11 @@ const qizheng::western::Chart marks_a =
   `include_opposite` 可选 direct/opposite；需要 `hermetic_lots` 的输入；
   尚未进入 `Chart`、相位表、盘面或 LAP；不包含中点间相位、宫头触发、
   次相位、按极向/星体分别设置容许度、入相/出相或相位搜索；
+- 扩展 90°盘与中点树已有独立领域 API（ADR-0247）：19 个扩展锚点的
+  90°盘位置、合/刑/冲硬相位接触与按焦点分组的中点树；复用
+  `Dial90Options`（默认 1.0°）；需要 `hermetic_lots` 的输入；尚未进入
+  `Chart`、相位表、盘面或 LAP；不包含 45°/22.5° 折叠盘、对点独立相位
+  或中点间相位；
 - 相位格局已有独立领域 API（ADR-0171、ADR-0182、ADR-0184、ADR-0186）：
   十曜黄经上的大三角、T 三角、大十字、Yod、风筝、神秘矩形、同星座
   星群、摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod 与雷神之锤，
@@ -4408,6 +4454,9 @@ const qizheng::western::Chart marks_a =
   与 [Midpoints: Calculation, Dials and Planetary Pictures](https://astrobot.chat/en/library/knowledge/techniques/modern/midpoint_techniques)；
   本仓库只按公开概念与自身十二锚点/较短弧中点定义自行编码，不复制其
   代码、数据表、字符串表或资源。
+- 扩展 90°盘与中点树沿用上述 90°盘与扩展锚点的公开来源；本仓库按既有
+  规则独立计算 19 个锚点的盘面位置、接触与中点树，不复制任何软件代码、
+  数据表、字符串表或资源。
 - 45°/22.5°盘把黄道折成八份/十六份、盘面倍数接触与中点树的公开说明
   参考
   [Midpoint dial Lexicon](https://moira-astro.com/lexicon/midpoint-dial)

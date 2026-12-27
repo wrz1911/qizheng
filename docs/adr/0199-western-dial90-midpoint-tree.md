@@ -91,3 +91,9 @@
 - 不调用星历、不改变 `Chart` 或既有点相位；三套构建零警告、CTest
   （18/18、19/19、19/19）与全部 29 条 LAP 通过，本地 Markdown 链接
   无缺失，应用界面与截图未改动。
+
+## 后续
+
+- 扩展 90°盘与中点树由
+  [ADR-0247](0247-western-extended-dial90-midpoint-tree.md) 的
+  `dial90_extended` 提供；本 ADR 的 12 锚点 `dial90` 不变。

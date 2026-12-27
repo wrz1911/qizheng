@@ -696,6 +696,84 @@ struct Dial90Set {
 dial90(const Chart& chart,
        const Dial90Options& options = {});
 
+/// 扩展锚点在 90° 盘上的位置；字段含义同 `Dial90Position`。
+struct ExtendedDial90Position {
+    ExtendedMidpointAnchor point =
+        ExtendedMidpointAnchor::Sun;
+    double longitude_deg = 0.0;
+    double dial_position_deg = 0.0;
+};
+
+/// 扩展 90° 盘上的锚点接触；字段含义同 `Dial90Contact`。
+struct ExtendedDial90Contact {
+    ExtendedMidpointAnchor first =
+        ExtendedMidpointAnchor::Sun;
+    ExtendedMidpointAnchor second =
+        ExtendedMidpointAnchor::Moon;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 扩展中点树中的一条行星图像；字段含义同
+/// `Dial90MidpointPicture`。
+struct ExtendedDial90MidpointPicture {
+    ExtendedMidpointAnchor focus =
+        ExtendedMidpointAnchor::Sun;
+    ExtendedMidpointAnchor first =
+        ExtendedMidpointAnchor::Moon;
+    ExtendedMidpointAnchor second =
+        ExtendedMidpointAnchor::Mercury;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double midpoint_longitude_deg = 0.0;
+    double midpoint_dial_position_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 扩展中点树中一个焦点锚点的条目。
+struct ExtendedDial90TreeEntry {
+    ExtendedMidpointAnchor focus =
+        ExtendedMidpointAnchor::Sun;
+    std::vector<ExtendedDial90MidpointPicture> pictures;
+};
+
+/// 扩展 90° 盘与中点树结果。
+struct ExtendedDial90Set {
+    double allowed_orb_deg = 1.0;
+    std::array<ExtendedDial90Position,
+               kExtendedMidpointAnchorCount>
+        points{};
+    /// 盘上相距不超过容许度的锚点对；按 `first < second` 排列。
+    std::vector<ExtendedDial90Contact> contacts;
+    /// 按 `ExtendedMidpointAnchor` 顺序排列的 19 个焦点节点；每节点的
+    /// `pictures` 按 `first < second` 排列，焦点不在生成中点的两个
+    /// 锚点中。
+    std::array<ExtendedDial90TreeEntry,
+               kExtendedMidpointAnchorCount>
+        midpoint_tree{};
+};
+
+/// 求 19 个扩展锚点的 90° 盘位置、硬相位接触与中点树。
+///
+/// 锚点为十曜、上升、中天与 `hermetic_lots` 的七个赫尔墨斯点；盘面
+/// 位置沿用 `dial90` 的黄经对 90° 取模规则（距 90° 不足 1e-9° 时归
+/// 零），接触只认合、刑、冲硬相位，中点树对每个焦点检查不含该焦点的
+/// 两两锚点对并以较短弧中点为被合相点。复用 `Dial90Options`（默认
+/// 容许度 1.0°）；需要十曜、上升/中天黄经有限，并满足
+/// `hermetic_lots` 的全部输入要求（七古典行星、上升、宫头覆盖七点、
+/// 地球定向、真黄赤交角与地点；太阳黄纬有限），`hermetic_lots` 的
+/// 错误原样传播；不要求速度、其他星体黄纬、相位表或宫头覆盖全部扩展
+/// 中点。本函数不调用星历、不写入 `Chart`，也不修改 `dial90`、
+/// `chart_midpoints_extended`、`midpoint_aspects_extended`、
+/// `hermetic_lots`、盘种或界面。见
+/// [ADR-0247](../../docs/adr/0247-western-extended-dial90-midpoint-tree.md)。
+[[nodiscard]] std::expected<ExtendedDial90Set, std::string>
+dial90_extended(const Chart& chart,
+                const Dial90Options& options = {});
+
 /// 45°/22.5° 折叠中点盘种类。
 enum class MidpointDialKind : std::uint8_t {
     FortyFive,

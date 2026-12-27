@@ -10334,6 +10334,649 @@ int main() {
 
     {
         using qizheng::Body;
+        using qizheng::EarthOrientation;
+        using qizheng::western::AspectKind;
+        using qizheng::western::Chart;
+        using qizheng::western::ChartPoint;
+        using qizheng::western::ChartRequest;
+        using qizheng::western::Dial90Options;
+        using qizheng::western::ExtendedMidpointAnchor;
+        const ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        const EarthOrientation orientation{
+            0.0, 0.0, 23.4392911};
+        const auto make_chart = [&](double moon_longitude) {
+            Chart chart{
+                request, orientation,
+                qizheng::western::Angles{100.0, 10.0},
+                qizheng::western::HouseCusps{}, {}, {}};
+            const std::array<double, 10> longitudes = {
+                0.0, moon_longitude, 10.0, 20.0, 30.0,
+                40.0, 50.0, 60.0, 70.0, 80.0};
+            for (std::size_t index = 0;
+                 index < qizheng::western::kBodyCount;
+                 ++index) {
+                chart.bodies[index].body =
+                    qizheng::western::kBodyOrder[index];
+                chart.bodies[index].ecliptic.longitude_deg =
+                    longitudes[index];
+                chart.bodies[index].ecliptic.latitude_deg =
+                    0.0;
+            }
+            for (std::size_t index = 0; index < 12;
+                 ++index) {
+                chart.houses.cusp_longitudes_deg[index] =
+                    normalize_degrees(
+                        100.0 + 30.0 *
+                                    static_cast<double>(
+                                        index));
+            }
+            return chart;
+        };
+        const Chart chart = make_chart(90.0);
+        const auto extended =
+            qizheng::western::dial90_extended(chart);
+        if (!extended) {
+            std::fprintf(
+                stderr,
+                "extended dial 90: %s\n",
+                extended.error().c_str());
+            ++failures;
+        } else {
+            std::size_t tree_pictures = 0;
+            for (const auto& entry :
+                 extended->midpoint_tree) {
+                tree_pictures += entry.pictures.size();
+            }
+            if (extended->allowed_orb_deg != 1.0 ||
+                extended->points.size() != 19 ||
+                extended->contacts.size() != 20 ||
+                tree_pictures != 153) {
+                std::puts(
+                    "extended dial 90 count or orb mismatch");
+                ++failures;
+            }
+            if (extended->points[0].point !=
+                    ExtendedMidpointAnchor::Sun ||
+                !near_angle(
+                    extended->points[0].longitude_deg,
+                    0.0, 1e-9) ||
+                !near_angle(
+                    extended->points[0]
+                        .dial_position_deg,
+                    0.0, 1e-9) ||
+                extended->points[12].point !=
+                    ExtendedMidpointAnchor::Fortune ||
+                !near_angle(
+                    extended->points[12].longitude_deg,
+                    190.0, 1e-9) ||
+                !near_angle(
+                    extended->points[12]
+                        .dial_position_deg,
+                    10.0, 1e-9) ||
+                extended->points[18].point !=
+                    ExtendedMidpointAnchor::Nemesis ||
+                !near_angle(
+                    extended->points[18].longitude_deg,
+                    240.0, 1e-9) ||
+                !near_angle(
+                    extended->points[18]
+                        .dial_position_deg,
+                    60.0, 1e-9)) {
+                std::puts(
+                    "extended dial 90 point mismatch");
+                ++failures;
+            }
+            if (extended->contacts.empty() ||
+                extended->contacts.front().first !=
+                    ExtendedMidpointAnchor::Sun ||
+                extended->contacts.front().second !=
+                    ExtendedMidpointAnchor::Moon ||
+                extended->contacts.front().kind !=
+                    AspectKind::Square ||
+                !near_abs(
+                    extended->contacts.front()
+                        .exact_angle_deg,
+                    90.0, 1e-9) ||
+                !near_abs(
+                    extended->contacts.front()
+                        .separation_deg,
+                    90.0, 1e-9) ||
+                !near_abs(
+                    extended->contacts.front().orb_deg,
+                    0.0, 1e-9) ||
+                extended->contacts.back().first !=
+                    ExtendedMidpointAnchor::Spirit ||
+                extended->contacts.back().second !=
+                    ExtendedMidpointAnchor::Necessity ||
+                extended->contacts.back().kind !=
+                    AspectKind::Square ||
+                !near_abs(
+                    extended->contacts.back()
+                        .exact_angle_deg,
+                    90.0, 1e-9) ||
+                !near_abs(
+                    extended->contacts.back()
+                        .separation_deg,
+                    90.0, 1e-9) ||
+                !near_abs(
+                    extended->contacts.back().orb_deg,
+                    0.0, 1e-9)) {
+                std::puts(
+                    "extended dial 90 contact mismatch");
+                ++failures;
+            }
+            if (extended->midpoint_tree[0]
+                    .pictures.empty() ||
+                extended->midpoint_tree[0]
+                        .pictures.front().focus !=
+                    ExtendedMidpointAnchor::Sun ||
+                extended->midpoint_tree[0]
+                        .pictures.front().first !=
+                    ExtendedMidpointAnchor::Saturn ||
+                extended->midpoint_tree[0]
+                        .pictures.front().second !=
+                    ExtendedMidpointAnchor::Victory ||
+                extended->midpoint_tree[0]
+                        .pictures.front().kind !=
+                    AspectKind::Square ||
+                !near_angle(
+                    extended->midpoint_tree[0]
+                        .pictures.front()
+                        .midpoint_longitude_deg,
+                    90.0, 1e-9) ||
+                !near_angle(
+                    extended->midpoint_tree[0]
+                        .pictures.front()
+                        .midpoint_dial_position_deg,
+                    0.0, 1e-9) ||
+                !near_abs(
+                    extended->midpoint_tree[0]
+                        .pictures.front().orb_deg,
+                    0.0, 1e-9) ||
+                extended->midpoint_tree[18]
+                        .pictures.empty() ||
+                extended->midpoint_tree[18]
+                        .pictures.back().focus !=
+                    ExtendedMidpointAnchor::Nemesis ||
+                extended->midpoint_tree[18]
+                        .pictures.back().first !=
+                    ExtendedMidpointAnchor::Spirit ||
+                extended->midpoint_tree[18]
+                        .pictures.back().second !=
+                    ExtendedMidpointAnchor::Eros ||
+                extended->midpoint_tree[18]
+                        .pictures.back().kind !=
+                    AspectKind::Opposition ||
+                !near_angle(
+                    extended->midpoint_tree[18]
+                        .pictures.back()
+                        .midpoint_longitude_deg,
+                    60.0, 1e-9) ||
+                !near_abs(
+                    extended->midpoint_tree[18]
+                        .pictures.back().orb_deg,
+                    0.0, 1e-9)) {
+                std::puts(
+                    "extended dial 90 tree mismatch");
+                ++failures;
+            }
+        }
+
+        const auto base = qizheng::western::dial90(chart);
+        if (!base) {
+            std::fprintf(stderr, "dial 90 base: %s\n",
+                         base.error().c_str());
+            ++failures;
+        } else if (extended) {
+            bool base_ok = base->points.size() == 12;
+            for (std::size_t index = 0; index < 12;
+                 ++index) {
+                const auto& a = extended->points[index];
+                const auto& b = base->points[index];
+                if (a.point !=
+                        static_cast<
+                            ExtendedMidpointAnchor>(
+                            index) ||
+                    b.point !=
+                        static_cast<ChartPoint>(index) ||
+                    !near_angle(a.longitude_deg,
+                                b.longitude_deg, 1e-9) ||
+                    !near_angle(
+                        a.dial_position_deg,
+                        b.dial_position_deg, 1e-9)) {
+                    base_ok = false;
+                    break;
+                }
+            }
+            std::vector<
+                qizheng::western::ExtendedDial90Contact>
+                filtered_contacts;
+            for (const auto& contact :
+                 extended->contacts) {
+                if (static_cast<std::size_t>(
+                        contact.first) < 12 &&
+                    static_cast<std::size_t>(
+                        contact.second) < 12) {
+                    filtered_contacts.push_back(contact);
+                }
+            }
+            if (filtered_contacts.size() !=
+                base->contacts.size()) {
+                base_ok = false;
+            } else {
+                for (std::size_t index = 0;
+                     index < filtered_contacts.size();
+                     ++index) {
+                    const auto& a =
+                        filtered_contacts[index];
+                    const auto& b = base->contacts[index];
+                    if (static_cast<ChartPoint>(
+                            a.first) != b.first ||
+                        static_cast<ChartPoint>(
+                            a.second) != b.second ||
+                        a.kind != b.kind ||
+                        !near_abs(
+                            a.exact_angle_deg,
+                            b.exact_angle_deg, 1e-9) ||
+                        !near_abs(
+                            a.separation_deg,
+                            b.separation_deg, 1e-9) ||
+                        !near_abs(a.orb_deg,
+                                  b.orb_deg, 1e-9)) {
+                        base_ok = false;
+                        break;
+                    }
+                }
+            }
+            for (std::size_t focus = 0; focus < 12;
+                 ++focus) {
+                std::vector<
+                    qizheng::western::
+                        ExtendedDial90MidpointPicture>
+                    filtered;
+                for (const auto& picture :
+                     extended->midpoint_tree[focus]
+                         .pictures) {
+                    if (static_cast<std::size_t>(
+                            picture.first) < 12 &&
+                        static_cast<std::size_t>(
+                            picture.second) < 12) {
+                        filtered.push_back(picture);
+                    }
+                }
+                if (filtered.size() !=
+                    base->midpoint_tree[focus]
+                        .pictures.size()) {
+                    base_ok = false;
+                    break;
+                }
+                for (std::size_t index = 0;
+                     index < filtered.size();
+                     ++index) {
+                    const auto& a = filtered[index];
+                    const auto& b =
+                        base->midpoint_tree[focus]
+                            .pictures[index];
+                    if (static_cast<ChartPoint>(
+                            a.focus) != b.focus ||
+                        static_cast<ChartPoint>(
+                            a.first) != b.first ||
+                        static_cast<ChartPoint>(
+                            a.second) != b.second ||
+                        a.kind != b.kind ||
+                        !near_abs(
+                            a.exact_angle_deg,
+                            b.exact_angle_deg, 1e-9) ||
+                        !near_abs(
+                            a.midpoint_longitude_deg,
+                            b.midpoint_longitude_deg,
+                            1e-9) ||
+                        !near_abs(
+                            a.midpoint_dial_position_deg,
+                            b.midpoint_dial_position_deg,
+                            1e-9) ||
+                        !near_abs(
+                            a.separation_deg,
+                            b.separation_deg, 1e-9) ||
+                        !near_abs(a.orb_deg,
+                                  b.orb_deg, 1e-9)) {
+                        base_ok = false;
+                        break;
+                    }
+                }
+                if (!base_ok) {
+                    break;
+                }
+            }
+            if (!base_ok) {
+                std::puts(
+                    "extended dial 90 base mismatch");
+                ++failures;
+            }
+        }
+
+        const Chart offset = make_chart(90.4);
+        Dial90Options half_options;
+        half_options.orb_deg = 0.5;
+        const auto half =
+            qizheng::western::dial90_extended(
+                offset, half_options);
+        if (!half) {
+            std::fprintf(
+                stderr,
+                "extended dial 90 half: %s\n",
+                half.error().c_str());
+            ++failures;
+        } else {
+            std::size_t tree_pictures = 0;
+            for (const auto& entry :
+                 half->midpoint_tree) {
+                tree_pictures += entry.pictures.size();
+            }
+            if (half->contacts.size() != 18 ||
+                tree_pictures != 142 ||
+                half->allowed_orb_deg != 0.5) {
+                std::puts(
+                    "extended dial 90 half count "
+                    "mismatch");
+                ++failures;
+            }
+            bool sun_moon_found = false;
+            bool excluded_contact_found = false;
+            for (const auto& contact : half->contacts) {
+                if (contact.orb_deg >
+                    half->allowed_orb_deg + 1e-12) {
+                    std::puts(
+                        "extended dial 90 half orb "
+                        "exceeds limit");
+                    ++failures;
+                }
+                if (contact.first ==
+                        ExtendedMidpointAnchor::Sun &&
+                    contact.second ==
+                        ExtendedMidpointAnchor::Moon) {
+                    sun_moon_found = true;
+                    if (contact.kind !=
+                            AspectKind::Square ||
+                        !near_abs(
+                            contact.separation_deg,
+                            90.4, 1e-9) ||
+                        !near_abs(contact.orb_deg,
+                                  0.4, 1e-9)) {
+                        std::puts(
+                            "extended dial 90 half Sun/"
+                            "Moon mismatch");
+                        ++failures;
+                    }
+                }
+                if (contact.first ==
+                        ExtendedMidpointAnchor::Fortune &&
+                    contact.second ==
+                        ExtendedMidpointAnchor::Spirit) {
+                    excluded_contact_found = true;
+                }
+            }
+            if (!sun_moon_found ||
+                excluded_contact_found) {
+                std::puts(
+                    "extended dial 90 half contact "
+                    "inclusion mismatch");
+                ++failures;
+            }
+            if (half->midpoint_tree[0]
+                    .pictures.empty() ||
+                half->midpoint_tree[0]
+                        .pictures.front().first !=
+                    ExtendedMidpointAnchor::Saturn ||
+                half->midpoint_tree[0]
+                        .pictures.front().second !=
+                    ExtendedMidpointAnchor::Victory ||
+                !near_angle(
+                    half->midpoint_tree[0]
+                        .pictures.front()
+                        .midpoint_longitude_deg,
+                    90.2, 1e-9) ||
+                !near_abs(
+                    half->midpoint_tree[0]
+                        .pictures.front().orb_deg,
+                    0.2, 1e-9)) {
+                std::puts(
+                    "extended dial 90 half tree "
+                    "mismatch");
+                ++failures;
+            }
+            for (const auto& entry :
+                 half->midpoint_tree) {
+                for (const auto& picture :
+                     entry.pictures) {
+                    if (picture.orb_deg >
+                        half->allowed_orb_deg +
+                            1e-12) {
+                        std::puts(
+                            "extended dial 90 half tree "
+                            "orb exceeds limit");
+                        ++failures;
+                        break;
+                    }
+                }
+            }
+        }
+        Dial90Options tenth_options;
+        tenth_options.orb_deg = 0.1;
+        const auto tenth =
+            qizheng::western::dial90_extended(
+                offset, tenth_options);
+        if (!tenth) {
+            std::fprintf(
+                stderr,
+                "extended dial 90 tenth: %s\n",
+                tenth.error().c_str());
+            ++failures;
+        } else {
+            std::size_t tree_pictures = 0;
+            for (const auto& entry :
+                 tenth->midpoint_tree) {
+                tree_pictures += entry.pictures.size();
+            }
+            if (tenth->contacts.size() != 4 ||
+                tree_pictures != 39) {
+                std::puts(
+                    "extended dial 90 tenth count "
+                    "mismatch");
+                ++failures;
+            }
+            for (const auto& contact :
+                 tenth->contacts) {
+                if (contact.first ==
+                        ExtendedMidpointAnchor::Sun &&
+                    contact.second ==
+                        ExtendedMidpointAnchor::Moon) {
+                    std::puts(
+                        "extended dial 90 tenth "
+                        "unexpected contact");
+                    ++failures;
+                }
+            }
+            for (const auto& picture :
+                 tenth->midpoint_tree[0].pictures) {
+                if (picture.first ==
+                        ExtendedMidpointAnchor::Saturn &&
+                    picture.second ==
+                        ExtendedMidpointAnchor::Victory) {
+                    std::puts(
+                        "extended dial 90 tenth "
+                        "unexpected tree picture");
+                    ++failures;
+                }
+            }
+        }
+        Chart isolated = chart;
+        for (std::size_t index = 0;
+             index < qizheng::western::kBodyCount;
+             ++index) {
+            isolated.bodies[index]
+                .longitude_speed_deg_per_day =
+                std::nan("");
+            if (index != 0) {
+                isolated.bodies[index].ecliptic
+                    .latitude_deg = std::nan("");
+            }
+        }
+        const auto isolated_result =
+            qizheng::western::dial90_extended(isolated);
+        if (!isolated_result || !extended ||
+            isolated_result->contacts.size() !=
+                extended->contacts.size()) {
+            std::puts(
+                "extended dial 90 isolation mismatch");
+            ++failures;
+        } else {
+            bool same = true;
+            for (std::size_t index = 0;
+                 index < extended->points.size();
+                 ++index) {
+                const auto& a =
+                    isolated_result->points[index];
+                const auto& b =
+                    extended->points[index];
+                if (a.point != b.point ||
+                    !near_angle(a.longitude_deg,
+                                b.longitude_deg, 1e-9) ||
+                    !near_angle(
+                        a.dial_position_deg,
+                        b.dial_position_deg, 1e-9)) {
+                    same = false;
+                    break;
+                }
+            }
+            if (!same) {
+                std::puts(
+                    "extended dial 90 isolation point "
+                    "mismatch");
+                ++failures;
+            }
+            for (std::size_t focus = 0; focus < 19;
+                 ++focus) {
+                if (isolated_result->midpoint_tree[focus]
+                        .pictures.size() !=
+                    extended->midpoint_tree[focus]
+                        .pictures.size()) {
+                    same = false;
+                    break;
+                }
+                for (std::size_t index = 0;
+                     index <
+                     extended->midpoint_tree[focus]
+                         .pictures.size();
+                     ++index) {
+                    const auto& a =
+                        isolated_result
+                            ->midpoint_tree[focus]
+                            .pictures[index];
+                    const auto& b =
+                        extended->midpoint_tree[focus]
+                            .pictures[index];
+                    if (a.focus != b.focus ||
+                        a.first != b.first ||
+                        a.second != b.second ||
+                        a.kind != b.kind ||
+                        !near_abs(a.orb_deg,
+                                  b.orb_deg, 1e-9)) {
+                        same = false;
+                        break;
+                    }
+                }
+                if (!same) {
+                    break;
+                }
+            }
+            if (!same) {
+                std::puts(
+                    "extended dial 90 isolation tree "
+                    "mismatch");
+                ++failures;
+            }
+        }
+
+        auto missing_body = chart;
+        missing_body.bodies[9].body = Body::Earth;
+        failures += expect_error(
+            "extended dial 90 missing body",
+            qizheng::western::dial90_extended(
+                missing_body));
+        auto non_finite_body = chart;
+        non_finite_body.bodies[2].ecliptic
+            .longitude_deg = std::nan("");
+        failures += expect_error(
+            "extended dial 90 non-finite body",
+            qizheng::western::dial90_extended(
+                non_finite_body));
+        auto non_finite_ascendant = chart;
+        non_finite_ascendant.angles.ascendant_deg =
+            std::nan("");
+        failures += expect_error(
+            "extended dial 90 non-finite ascendant",
+            qizheng::western::dial90_extended(
+                non_finite_ascendant));
+        auto non_finite_midheaven = chart;
+        non_finite_midheaven.angles.midheaven_deg =
+            std::nan("");
+        failures += expect_error(
+            "extended dial 90 non-finite midheaven",
+            qizheng::western::dial90_extended(
+                non_finite_midheaven));
+        auto non_finite_sun_latitude = chart;
+        non_finite_sun_latitude.bodies[0].ecliptic
+            .latitude_deg = std::nan("");
+        failures += expect_error(
+            "extended dial 90 non-finite sun latitude",
+            qizheng::western::dial90_extended(
+                non_finite_sun_latitude));
+        auto invalid_orientation = chart;
+        invalid_orientation.orientation
+            .true_obliquity_deg = 0.0;
+        failures += expect_error(
+            "extended dial 90 invalid orientation",
+            qizheng::western::dial90_extended(
+                invalid_orientation));
+        auto invalid_location = chart;
+        invalid_location.request.location.latitude_deg =
+            91.0;
+        failures += expect_error(
+            "extended dial 90 invalid location",
+            qizheng::western::dial90_extended(
+                invalid_location));
+        auto non_finite_cusp = chart;
+        non_finite_cusp.houses.cusp_longitudes_deg[3] =
+            std::nan("");
+        failures += expect_error(
+            "extended dial 90 non-finite cusp",
+            qizheng::western::dial90_extended(
+                non_finite_cusp));
+        auto uncovered_cusps = chart;
+        uncovered_cusps.houses.cusp_longitudes_deg
+            .fill(0.0);
+        failures += expect_error(
+            "extended dial 90 house coverage",
+            qizheng::western::dial90_extended(
+                uncovered_cusps));
+        Dial90Options bad_orb;
+        bad_orb.orb_deg = -0.1;
+        failures += expect_error(
+            "extended dial 90 negative orb",
+            qizheng::western::dial90_extended(
+                chart, bad_orb));
+        bad_orb.orb_deg = std::nan("");
+        failures += expect_error(
+            "extended dial 90 non-finite orb",
+            qizheng::western::dial90_extended(
+                chart, bad_orb));
+    }
+
+    {
+        using qizheng::Body;
         using qizheng::western::ChartPoint;
         using qizheng::western::MidpointDialKind;
         using qizheng::western::MidpointDialOptions;
