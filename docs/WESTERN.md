@@ -1815,6 +1815,11 @@ Astrology》的“Two necessary tables of the signs”求三类古典特殊度�
   或对映点的直接接触，排除自身，按锚点对顺序排列；不判断对反射点的
   六合/刑/拱/冲，也不检查宫头。`AntiscionContactOptions::orb_deg`
   默认 1°，是本项目入口默认值而非传统固定值；
+- `house_cusp_antiscia(chart)` 为十二宫头（`Chart::houses.cusp_longitudes_deg`
+  第 1..12 宫）返回源黄经/星座、映点与对映点的黄经/星座/落宫；宫头
+  黄经 `λ` 的映点 `(180° − λ) mod 360°`、对映点 `(360° − λ) mod 360°`；
+  需要十二宫头有限且覆盖全部反射点，否则返回错误；不调用星历、不修改
+  `Chart`；不计算宫头与其他锚点的接触或对反射点的其他相位；
 - `declination_deg(longitude_deg, latitude_deg, true_obliquity_deg)`
   按 `sin δ = sin β cos ε + cos β sin ε sin λ` 由黄经、黄纬与真黄赤
   交角求赤纬；黄纬须在 `[-90, 90]`，真黄赤交角须在 `(0, 90)`；
@@ -1825,7 +1830,7 @@ Astrology》的“Two necessary tables of the signs”求三类古典特殊度�
   记反平行；每对最多一条。`DeclinationAspectOptions::orb_deg` 默认
   1.2°（1°12′），结果中的 `orb_deg` 是相对精确关系的偏差；
 - 不调用星历、不修改 `Chart`、不写入相位/宫位/盘种或 LAP；不包含
-  映点与宫头、其他映点相位、接纳、宫神星、特殊度、恒星赤纬等。见
+  其他映点相位、接纳、宫神星、特殊度等。见
   [ADR-0164](adr/0164-western-antiscia-declination.md)。
 
 ### 固定恒星（Fixed Stars）
@@ -3251,6 +3256,8 @@ const auto antiscia =
     *qizheng::western::antiscion_positions(chart);
 const auto antiscion_contact_set =
     *qizheng::western::antiscion_contacts(chart);
+const auto house_cusp_antiscia =
+    *qizheng::western::house_cusp_antiscia(chart);
 const auto declinations =
     *qizheng::western::declination_positions(chart);
 const auto declination_parallels =
@@ -4142,6 +4149,10 @@ const qizheng::western::Chart marks_a =
     与非法容许度，以及映点位置宫头不覆盖；
   - 真实 DE440s 核对 12 锚点映点/对映点位置与宫位、直接接触的结构、
     赤纬位置以及平行/反平行的类别与容许度约束。
+- 宫头映点与对映点（ADR-0271）：
+  - 等宫十二宫头核对源黄经/星座、映点与对映点纯公式、星座与按等宫
+    公式独立算出的落宫，确认结果顺序为第 1..12 宫；
+  - 错误路径覆盖非有限宫头与宫头未覆盖反射点。
 - 固定恒星（ADR-0192）：
   - 星表核对 60 项、枚举与字典序、HR 唯一、坐标/自行/星等范围，
     以及 Sirius（HR 2491）、Regulus（HR 3982）、Vega（HR 7001）与
@@ -4623,9 +4634,10 @@ const qizheng::western::Chart marks_a =
   尚未接入 `Chart`、现有相位表、盘面或 LAP；不包含外行星/交点/上升/
   中天接纳、强度评分、入相/出相、光线传递或定位星链；
 - 映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接接触、
-  赤纬位置、平行/反平行；固定恒星与本命锚点、恒星之间的赤纬平行/反
-  平行分别由 ADR-0269、ADR-0270 追加（星历层）；尚未接入 `Chart`、相位、
-  盘面或 LAP；不包含宫头映点、对反射点的其他相位、特殊度等；
+  赤纬位置、平行/反平行；宫头映点/对映点由 ADR-0271 追加；固定恒星与
+  本命锚点、恒星之间的赤纬平行/反平行分别由 ADR-0269、ADR-0270 追加
+  （星历层）；尚未接入 `Chart`、相位、盘面或 LAP；不包含其他映点相位、
+  特殊度等；
 - 固定恒星已有独立领域 API（ADR-0192、ADR-0206、ADR-0207、ADR-0208、
   ADR-0269、ADR-0270，位于 `qizheng_ephemeris`）：60 颗 BSC5 子集的目录、
   名称/Bayer 缩写、视位置（自行运动+周年光行差+岁差/章动）、十曜/上升/

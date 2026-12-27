@@ -134,7 +134,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、盘点与恒星之间赤纬平行/反平行、每日升落/中天领域 API（位于星历目标，未接入盘面）、
 > 龙首盘与泛音盘领域 API（未接入盘面）、
 > 尊贵评分与宫神星领域 API（未接入盘面）、
-> 映点与赤纬领域 API（未接入盘面）、
+> 映点与赤纬（含宫头映点）领域 API（未接入盘面）、
 > 落宫；盘种菜单、西洋本命盘单页、应用内时间/地点输入、太阳/太阴返照
 > 与流年双轮页、流年页顶部“流年搜索”日期范围面板（单星体、精确
 > 相位、分页结果）、次限推运时间键与推运双轮页、次限推运相位范围搜索
@@ -275,6 +275,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋古典特殊度数（Special Degrees）领域：新增 `SpecialDegreeInfo`、`SpecialDegreePosition`、`SpecialDegreeSet`、`special_degree_at` 与 `special_degree_positions`；按 Lilly《Christian Astrology》“Two necessary tables of the signs”实现陷度（deep or pitted）、慢病（lame or deficient，亦称 Azimene）与增福（increasing fortune）；星座内度序号按 0-based，原表 Dg. N 对应 N−1；纯黄经版与十曜+上升+中天十二锚点版；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0190](docs/adr/0190-western-special-degrees.md)；
 - [x] 西洋尊贵评分与宫神星领域：新增 `DignityScore`、`DignityScoreSet`、`dignity_scores`、`SyzygyKind`、`PrenatalSyzygy`、`prenatal_syzygy`、`AlmutenPlaceKind`、`AlmutenPlace`、`AlmutenFigurisSet` 与 `almuten_figuris`；实现 Lilly 尊贵评分、出生前朔望搜索，以及太阳、月亮、上升、福点、朔望五处宫神星；朔望采用月亮黄经；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0167](docs/adr/0167-western-dignity-scores-almuten.md)；
 - [x] 西洋映点与赤纬领域：新增 `ChartPoint` 别名、`AntiscionPosition`、`AntiscionSet`、`AntiscionContact`、`DeclinationPosition`、`DeclinationSet`、`DeclinationAspect`、`antiscion_positions`、`antiscion_contacts`、`declination_positions` 与 `declination_aspects` 等接口；实现映点/对映点及直接接触、赤纬位置与平行/反平行；允许按显式选项覆盖入口默认容许度；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0164](docs/adr/0164-western-antiscia-declination.md)；
+- [x] 西洋宫头映点与对映点：新增 `HouseCuspAntiscion`、`HouseCuspAntiscionSet` 与 `house_cusp_antiscia(chart)`；按 `Chart::houses` 十二宫头逐一求源黄经/星座、映点与对映点的黄经/星座/落宫，映点为 `(180°−λ)`、对映点为 `(360°−λ)`，落宫由 `house_of_longitude` 判定；需要十二宫头有限且覆盖反射点，否则报错；不调用星历、不修改 `Chart`、相位、盘种、界面或 LAP；桩盘测试；见 [ADR-0271](docs/adr/0271-western-house-cusp-antiscia.md)；
 - [x] 西洋固定恒星目录与视位置/合相接触：新增 `include/qizheng/western_stars.hpp`、`FixedStar`（60 颗 BSC5 子集，ADR-0192）、`FixedStarDefinition`、`FixedStarPosition` 与 `FixedStarContact*`；实现 `fixed_star_catalog`/`name`/`designation`、`fixed_star_position`（线性自行、周年光行差、IAU 2006 岁差与 IAU 2000B 章动）与 `fixed_star_contacts`（十曜/上升/中天黄经合相）；数据源 BSC5，派生表 `src/fixed_stars.inc`；实现属于 `qizheng_ephemeris`；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；真实 DE440s 测试；见 [ADR-0192](docs/adr/0192-western-fixed-stars.md)；
 - [x] 西洋固定恒星每日升落与中天：新增 `FixedStarRiseSetResult` 与 `fixed_star_rise_set_events`；复用 `RiseSetEvent`/`RiseSetOptions`/`RiseSetWindowState`，以 `fixed_star_position` 的日期真赤道 RA/Dec 与地方视恒星时求高度/时角；默认 -0.5667° 阈值，窗口不超过 32 天；新增内部 `rise_set_core.hpp` 共享搜索并让 `rise_set_events` 复用；不含偕日升落；不改 `Chart`、既有星体升落语义、应用界面、LAP 或截图；真实 DE440s 测试；见 [ADR-0206](docs/adr/0206-western-fixed-star-rise-set.md)；
 - [x] 西洋固定恒星非合相相位：新增 `FixedStarAspectOptions`、`FixedStarAspect`、`FixedStarAspectSet` 与 `fixed_star_aspects`；默认 `AspectOrbs` 主相位（含合相），每对取最小 orb 的启用相位，次相位可显式启用；抽取内部 `western_aspect_core.hpp` 供主盘与恒星共用；保留既有 `fixed_star_contacts`；不改 `Chart`、既有相位/接触语义、应用界面、LAP 或截图；真实 DE440s 测试；见 [ADR-0207](docs/adr/0207-western-fixed-star-aspects.md)；
@@ -743,6 +744,9 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - `qizheng::western::antiscion_positions(chart)` /
   `antiscion_contacts(chart, options)`：求十二锚点的映点/对映点位置
   与直接接触；
+- `qizheng::western::house_cusp_antiscia(chart)`：求十二宫头的映点/
+  对映点（含源/反射黄经、星座与落宫）；不写入 `Chart`，见
+  [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::declination_positions(chart)` /
   `declination_aspects(chart, options)`：求十二锚点的赤纬与
   平行/反平行；不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
@@ -1179,6 +1183,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0268](docs/adr/0268-western-carter-poli-equatorial-house-system.md)：西洋宫制 Carter Poli-Equatorial
 - [ADR-0269](docs/adr/0269-western-fixed-star-declination-aspects.md)：西洋固定恒星赤纬平行/反平行
 - [ADR-0270](docs/adr/0270-western-fixed-star-pair-declination-aspects.md)：西洋固定恒星之间赤纬平行/反平行
+- [ADR-0271](docs/adr/0271-western-house-cusp-antiscia.md)：西洋宫头映点与对映点
 - [ADR-0252](docs/adr/0252-western-extended-midpoint-to-midpoint-aspects.md)：西洋扩展中点与中点相位
 - [ADR-0253](docs/adr/0253-western-astrocartography-place-proximities.md)：西洋占星地理线地点最近距离
 - [ADR-0257](docs/adr/0257-map-projection.md)：地图投影（等距圆柱/墨卡托）供 ACG 线使用

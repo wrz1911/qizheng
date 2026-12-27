@@ -3526,6 +3526,38 @@ struct AntiscionContactSet {
 antiscion_contacts(const Chart& chart,
                    const AntiscionContactOptions& options = {});
 
+/// 一个宫头的映点与对映点。
+///
+/// `house` 为 1..12；`longitude_deg` 与 `zodiac` 是归一化后的源宫头黄经
+/// 与星座；两个映点同样给出归一化黄经、星座及按本命宫头判定的落宫。
+/// 映点以 0° Cancer 与 0° Capricorn 的至点轴为镜像，对映点为其 180° 对点。
+struct HouseCuspAntiscion {
+    std::uint8_t house = 1;
+    double longitude_deg = 0.0;
+    ZodiacPosition zodiac{};
+    double antiscion_longitude_deg = 0.0;
+    double contra_antiscion_longitude_deg = 0.0;
+    ZodiacPosition antiscion_zodiac{};
+    ZodiacPosition contra_antiscion_zodiac{};
+    std::uint8_t antiscion_house = 1;
+    std::uint8_t contra_antiscion_house = 1;
+};
+
+/// 十二宫头的映点与对映点，`positions[i]` 对应第 i+1 宫头。
+struct HouseCuspAntiscionSet {
+    std::array<HouseCuspAntiscion, kHouseCount> positions{};
+};
+
+/// 求十二宫头的映点与对映点。
+///
+/// 宫头取 `Chart::houses.cusp_longitudes_deg[0..11]`（第一宫到第十二宫），
+/// 映点/对映点映射与 `antiscion_positions` 相同；每宫头返回源黄经/星座、
+/// 映点与对映点的黄经/星座/落宫（按本命宫头判定）。需要十二宫头有限且
+/// 覆盖全部映点与对映点（`house_of_longitude` 不报未覆盖）；不调用星历、
+/// 不修改 `Chart`，不写入相位、盘种或界面，也不计算接触。
+[[nodiscard]] std::expected<HouseCuspAntiscionSet, std::string>
+house_cusp_antiscia(const Chart& chart);
+
 /// 一个通用锚点的赤道赤纬；`longitude_deg` 归一到 [0, 360)。
 struct DeclinationPosition {
     ChartPoint point = ChartPoint::Sun;

@@ -11691,6 +11691,137 @@ int main() {
             "antiscion contact non-finite angle",
             qizheng::western::antiscion_contacts(
                 non_finite_contact_angle));
+
+        const auto house_antiscia =
+            qizheng::western::house_cusp_antiscia(
+                position_chart);
+        if (!house_antiscia) {
+            std::fprintf(
+                stderr, "house cusp antiscia: %s\n",
+                house_antiscia.error().c_str());
+            ++failures;
+        } else {
+            for (std::size_t index = 0;
+                 index <
+                 qizheng::western::kHouseCount;
+                 ++index) {
+                const double source =
+                    normalize_degrees(
+                        kEqualCusps[index]);
+                const double expected_antiscion =
+                    normalize_degrees(180.0 - source);
+                const double expected_contra =
+                    normalize_degrees(360.0 - source);
+                const auto expected_zodiac =
+                    qizheng::western::zodiac_position(
+                        source);
+                const auto expected_antiscion_zodiac =
+                    qizheng::western::zodiac_position(
+                        expected_antiscion);
+                const auto expected_contra_zodiac =
+                    qizheng::western::zodiac_position(
+                        expected_contra);
+                const auto house_for_equal_cusps =
+                    [](double longitude) {
+                    return static_cast<
+                        std::uint8_t>(
+                        std::floor(
+                            normalize_degrees(
+                                longitude) /
+                            30.0) +
+                        1.0);
+                };
+                const auto expected_antiscion_house =
+                    house_for_equal_cusps(
+                        expected_antiscion);
+                const auto expected_contra_house =
+                    house_for_equal_cusps(
+                        expected_contra);
+                const auto& row =
+                    house_antiscia->positions[index];
+                if (!expected_zodiac ||
+                    !expected_antiscion_zodiac ||
+                    !expected_contra_zodiac) {
+                    std::puts(
+                        "house cusp antiscia "
+                        "expectation failed");
+                    ++failures;
+                    continue;
+                }
+                if (row.house !=
+                        static_cast<std::uint8_t>(
+                            index + 1) ||
+                    !near_angle(row.longitude_deg,
+                                source, 1e-12) ||
+                    row.zodiac.sign !=
+                        expected_zodiac->sign ||
+                    !near_abs(
+                        row.zodiac.degree_in_sign,
+                        expected_zodiac
+                            ->degree_in_sign,
+                        1e-12) ||
+                    !near_angle(
+                        row.antiscion_longitude_deg,
+                        expected_antiscion,
+                        1e-12) ||
+                    !near_angle(
+                        row.contra_antiscion_longitude_deg,
+                        expected_contra,
+                        1e-12) ||
+                    row.antiscion_zodiac.sign !=
+                        expected_antiscion_zodiac
+                            ->sign ||
+                    !near_abs(
+                        row.antiscion_zodiac
+                            .degree_in_sign,
+                        expected_antiscion_zodiac
+                            ->degree_in_sign,
+                        1e-12) ||
+                    row.contra_antiscion_zodiac
+                            .sign !=
+                        expected_contra_zodiac
+                            ->sign ||
+                    !near_abs(
+                        row.contra_antiscion_zodiac
+                            .degree_in_sign,
+                        expected_contra_zodiac
+                            ->degree_in_sign,
+                        1e-12) ||
+                    row.antiscion_house !=
+                        expected_antiscion_house ||
+                    row.contra_antiscion_house !=
+                        expected_contra_house) {
+                    std::fprintf(
+                        stderr,
+                        "house cusp antiscia %zu "
+                        "mismatch\n",
+                        index + 1);
+                    ++failures;
+                }
+            }
+        }
+        failures += expect_error(
+            "house cusp antiscia non-finite cusp",
+            qizheng::western::house_cusp_antiscia(
+                [&]() {
+                    auto chart = make_point_chart(
+                        kPositionLongitudes,
+                        kZeroLatitudes,
+                        kEqualCusps);
+                    chart.houses
+                        .cusp_longitudes_deg[3] =
+                        std::nan("");
+                    return chart;
+                }()));
+        failures += expect_error(
+            "house cusp antiscia uncovered cusps",
+            qizheng::western::house_cusp_antiscia(
+                [&]() {
+                    auto chart = make_point_chart(
+                        kPositionLongitudes,
+                        kZeroLatitudes, {});
+                    return chart;
+                }()));
     }
 
     {

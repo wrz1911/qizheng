@@ -1647,6 +1647,17 @@ ctest --test-dir build-app --output-on-failure
   赤纬位置与平行/反平行；不调用星历、不修改 `Chart`、相位、盘种、界面、
   LAP 或截图；不包含宫头映点、其他映点相位、接纳、特殊度、恒星赤纬等；
   见 [ADR-0164](docs/adr/0164-western-antiscia-declination.md)；
+- 已实现西洋宫头映点与对映点：新增 `HouseCuspAntiscion`、
+  `HouseCuspAntiscionSet` 与 `house_cusp_antiscia(chart)`；按
+  `Chart::houses.cusp_longitudes_deg` 十二宫头逐一求源黄经/星座、映点
+  `(180°−λ) mod 360°` 与对映点 `(360°−λ) mod 360°` 的黄经/星座，并由
+  `house_of_longitude` 判定落宫（`positions[i]` 对应第 i+1 宫头，
+  `house` 1..12）；需要十二宫头有限且覆盖全部反射点，否则返回错误
+  （未覆盖错误带宫号上下文）；不调用星历、不修改 `Chart`、相位、
+  盘种、界面或 LAP；不计算宫头与其他锚点接触或对反射点的其他相位；
+  桩盘等宫十二宫头核对源/反射黄经、星座与独立等宫公式落宫，错误路径
+  覆盖非有限宫头与未覆盖宫头；见
+  [ADR-0271](docs/adr/0271-western-house-cusp-antiscia.md)；
 - 已实现西洋福点：`western::part_of_fortune(const Chart&)` 按日生
   上升+月−日、夜生上升+日−月求福点，日夜按太阳几何高度判定；校验日月
   位置、真黄赤交角、GAST、地点与上升点；测试见 `qizheng.western`；
@@ -2210,10 +2221,10 @@ ctest --test-dir build-app --output-on-failure
   星为吉星、不处理光线围困/遏制或其他救应、不评分；只读取七古典黄经；
   尚未接入盘面或 LAP；不包含其他围攻口径、救应/解除变体或解释文本；
 - 西洋映点与赤纬已有独立领域 API（ADR-0164）：映点/对映点位置与直接
-  接触、赤纬位置、平行/反平行；固定恒星与本命锚点、恒星之间的赤纬
-  平行/反平行分别由 ADR-0269、ADR-0270 追加（星历层）；尚未接入
-  `Chart`、相位、盘面或 LAP；不包含宫头映点、对反射点的其他相位、
-  特殊度等；
+  接触、赤纬位置、平行/反平行；宫头映点/对映点由 ADR-0271 追加；
+  固定恒星与本命锚点、恒星之间的赤纬平行/反平行分别由 ADR-0269、
+  ADR-0270 追加（星历层）；尚未接入 `Chart`、相位、盘面或 LAP；不包含
+  对反射点的其他相位、特殊度等；
 - 西洋固定恒星已有独立领域 API（ADR-0192、ADR-0206、ADR-0207、ADR-0208、
   ADR-0269、ADR-0270，位于 `qizheng_ephemeris`）：60 颗 BSC5 子集的目录、
   名称/Bayer 缩写、视位置（线性自行+周年光行差+岁差/章动）、十曜/上升/
@@ -2293,6 +2304,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋宫头映点与对映点（2026-12-27，已实现）**：
+  缺口清单“映点与赤纬”仍记不含宫头映点。既有映点/对映点纯公式
+  （ADR-0164：映点 `(180°−λ) mod 360°`、对映点 `(360°−λ) mod 360°`）
+  与十二锚点位置/接触 API；本轮把同一反射定义复用到十二宫头，新增
+  `HouseCuspAntiscion`、`HouseCuspAntiscionSet` 与
+  `house_cusp_antiscia(chart)`（`qizheng_core`）：按
+  `Chart::houses.cusp_longitudes_deg` 十二宫头逐一返回源黄经/星座、
+  映点/对映点的黄经/星座，并以 `house_of_longitude` 按本命宫头判定
+  落宫（`positions[i]` 对应第 i+1 宫头）；需要十二宫头有限且覆盖反射点，
+  否则返回错误，未覆盖错误带宫号上下文；不调用星历、不修改 `Chart`、
+  相位、盘种、界面或 LAP；不计算宫头与其他锚点的接触或对反射点的其他
+  相位。边界：仅领域层。验证：等宫十二宫头桩盘核对源/反射黄经、星座
+  与独立等宫公式落宫，错误路径覆盖非有限宫头与全零未覆盖宫头；三套
+  构建零告警、CTest 18/18、19/19、19/19、LAP 通过、文档链接无缺失。见
+  [ADR-0271](docs/adr/0271-western-house-cusp-antiscia.md)。
 - **西洋固定恒星之间赤纬平行/反平行（2026-12-27，已实现）**：
   缺口清单“恒星”仍记恒星之间赤纬相位未实现。已有固定恒星之间黄经相位
   （ADR-0208）与恒星-本命锚点赤纬平行/反平行（ADR-0269）；赤纬约定沿用

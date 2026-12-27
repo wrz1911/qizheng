@@ -9109,6 +9109,80 @@ antiscion_contacts(const Chart& chart,
     return result;
 }
 
+std::expected<HouseCuspAntiscionSet, std::string>
+house_cusp_antiscia(const Chart& chart) {
+    constexpr std::string_view kFeature =
+        "house cusp antiscia";
+    for (const double cusp :
+         chart.houses.cusp_longitudes_deg) {
+        if (!std::isfinite(cusp)) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " require finite house cusps");
+        }
+    }
+    HouseCuspAntiscionSet result;
+    for (std::size_t index = 0;
+         index < kHouseCount; ++index) {
+        const double source = normalize_degrees(
+            chart.houses.cusp_longitudes_deg[index]);
+        const auto zodiac = zodiac_position(source);
+        if (!zodiac) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " zodiac: " + zodiac.error());
+        }
+        const auto antiscion =
+            antiscion_longitude_deg(source);
+        const auto contra =
+            contra_antiscion_longitude_deg(source);
+        if (!antiscion || !contra) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " reflection failed");
+        }
+        const auto antiscion_zodiac =
+            zodiac_position(*antiscion);
+        const auto contra_zodiac =
+            zodiac_position(*contra);
+        if (!antiscion_zodiac || !contra_zodiac) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " reflected zodiac failed");
+        }
+        const auto antiscion_house =
+            house_of_longitude(chart.houses, *antiscion);
+        if (!antiscion_house) {
+            return std::unexpected(
+                "house " +
+                std::to_string(index + 1) +
+                " antiscion house: " +
+                antiscion_house.error());
+        }
+        const auto contra_house =
+            house_of_longitude(chart.houses, *contra);
+        if (!contra_house) {
+            return std::unexpected(
+                "house " +
+                std::to_string(index + 1) +
+                " contra-antiscion house: " +
+                contra_house.error());
+        }
+        result.positions[index] = HouseCuspAntiscion{
+            static_cast<std::uint8_t>(index + 1),
+            source,
+            *zodiac,
+            *antiscion,
+            *contra,
+            *antiscion_zodiac,
+            *contra_zodiac,
+            *antiscion_house,
+            *contra_house,
+        };
+    }
+    return result;
+}
+
 std::expected<double, std::string>
 declination_deg(double longitude_deg, double latitude_deg,
                 double true_obliquity_deg) {
