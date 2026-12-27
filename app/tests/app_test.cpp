@@ -18,6 +18,7 @@
 #include "libliui/xun.hpp"
 #include "qizheng/ganzhi.hpp"
 #include "qizheng/four_pillars.hpp"
+#include "qizheng/mansion_star.hpp"
 #include "qizheng/star_pattern.hpp"
 #include "qizheng/time.hpp"
 #include "qizheng/western.hpp"
@@ -145,6 +146,75 @@ int main() {
     if (qizheng::app::limit_highlight_age(*view)) {
         std::puts("limit highlight without now_local mismatch");
         ++failures;
+    }
+    {
+        const auto starts =
+            qizheng::modern_mansion_start_longitudes_deg(
+                request.jd_tdb);
+        if (!view->modern_mansions_available ||
+            !starts) {
+            std::puts(
+                "view model modern mansion availability "
+                "mismatch");
+            ++failures;
+        } else {
+            for (std::size_t index = 0;
+                 index <
+                     view->modern_mansion_start_longitudes_deg
+                         .size();
+                 ++index) {
+                if (!near(
+                        view->modern_mansion_start_longitudes_deg
+                            [index],
+                        (*starts)[index], 1e-12)) {
+                    std::puts(
+                        "view model modern mansion start "
+                        "mismatch");
+                    ++failures;
+                    break;
+                }
+            }
+        }
+        for (std::size_t index = 0;
+             index < view->chart.bodies.size(); ++index) {
+            const auto& body = view->chart.bodies[index];
+            if (!body.ecliptic_longitude_deg) {
+                if (!view->modern_mansion_degrees[index]
+                         .empty()) {
+                    std::puts(
+                        "view model modern mansion should be "
+                        "empty without longitude");
+                    ++failures;
+                }
+                continue;
+            }
+            const auto located =
+                qizheng::locate_modern_mansion(
+                    *body.ecliptic_longitude_deg,
+                    request.jd_tdb);
+            if (!located) {
+                std::puts(
+                    "view model modern mansion locate "
+                    "failed");
+                ++failures;
+                continue;
+            }
+            char buffer[32];
+            std::snprintf(buffer, sizeof(buffer), "%.2f",
+                          located->degree);
+            const std::string expected =
+                std::string{
+                    qizheng::mansion_name(
+                        located->mansion)} +
+                " " + buffer;
+            if (view->modern_mansion_degrees[index] !=
+                expected) {
+                std::puts(
+                    "view model modern mansion label "
+                    "mismatch");
+                ++failures;
+            }
+        }
     }
     {
         constexpr std::array<std::string_view, qizheng::kEarthlyBranchCount>

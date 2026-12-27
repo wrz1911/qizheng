@@ -184,6 +184,18 @@ ctest --test-dir build-app --output-on-failure
   （`mansion_star_test`）：1900/J2000/2025 起点范围/宽度/合计、独立
   RA/δ→λ 重算、起点/中点/边界前后/±360°、古度、非有限输入错误；见
   [ADR-0301](docs/adr/0301-qizheng-modern-360-mansion-scheme.md)；
+- 已实现七政现代 360° 宿度接入视图模型与 LAP 语义状态：
+  `app/src/view_model.hpp` 的 `ChartViewModel` 追加
+  `modern_mansion_start_longitudes_deg`、`modern_mansions_available`
+  与 `modern_mansion_degrees`；`make_chart_view_model` 用请求
+  `jd_tdb` 调用 `modern_mansion_start_longitudes_deg` 与
+  `locate_modern_mansion`（标准今距星口径）填充 28 起点和十一曜
+  “宿名 360度制入宿度”（紫气无实测黄经时为空），失败不影响视图；
+  `app/src/main.cpp` 新增只读 LAP 状态 `state.modern_mansion_starts`
+  （28 起点，三位小数，`, ` 分隔）与 `state.modern_mansions`（每曜
+  一行“星名 宿名 度”，紫气等 `—`）；不改变盘面绘制、宿制选择器、
+  界面、截图或既有 LAP 对象；`app_test` 独立核对起点与逐曜文本；见
+  [ADR-0306](docs/adr/0306-qizheng-modern-mansion-view-lap-state.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -2814,6 +2826,16 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政现代 360° 宿度视图与 LAP 语义状态（2026-12-27，已实现）**：
+  缺口第 3 域仍记现代 360° 宿度“待接入页面/宿制选择器”。本轮按
+  “界面视觉细节需人工配合”的约束，只做不改视觉的数据接入：在
+  `ChartViewModel` 增加 28 起点、可用性与逐曜“宿名 度”字段，
+  `make_chart_view_model` 调 ADR-0301 的两个星历层 API；`main.cpp`
+  新增只读 LAP 状态 `state.modern_mansion_starts` 与
+  `state.modern_mansions`；盘面仍按授时历宿度绘制，选择器待后续。
+  验证：app_test 核对起点与逐曜文本（含紫气空值）；三套构建零告警、
+  CTest 19/19、20/20、20/20、LAP 通过、文档链接无缺失。见
+  [ADR-0306](docs/adr/0306-qizheng-modern-mansion-view-lap-state.md)。
 - **西洋月空亡 Lilly 半容许度逐星容许度覆写（2026-12-27，已实现）**：
   缺口第 18 域仍记“月空亡其他历史变体（逐星容许度覆写、其他作者差异
   等）”。本轮为 `LillyMoiety` 增加 `lilly_body_orbs_deg` 逐星覆盖，

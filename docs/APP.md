@@ -1472,6 +1472,13 @@ libstdc++ ABI，真实窗口已验证。libliui 当前公共 ABI 是实验性的
   其表格黄经显示“—”；轮盘上的位置只用于展示，按所在宿的实际起点加
   360 度制入宿度还原到黄道位置。
 - 表格的“古度”是授时历入宿度（一周 365.2575 古度），不是现代 360 度制。
+- 视图模型（`ChartViewModel`）另保存现代 360° 宿度数据：
+  `modern_mansion_start_longitudes_deg`（28 宿起点）、
+  `modern_mansions_available` 与 `modern_mansion_degrees`（十一曜
+  “宿名 + 360 度制入宿度”，紫气等无实测黄经者为空）；数据来自星历层
+  `modern_mansion_start_longitudes_deg`/`locate_modern_mansion`
+  （ADR-0301、ADR-0306），只作视图模型与 LAP 语义状态，盘面当前仍按
+  授时历宿度绘制。
 - 圆心在未选流年时显示命宫、身宫与起限摘要；选流年后按
   命宫/身宫/起限（含小限）/“大限 宫名”/“流年 年柱 · N 岁”排成五行。
   命度/身度的完整文本在左侧命身区。

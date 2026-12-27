@@ -199,6 +199,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] IANA TZif 时区数据适配：新增 `IanaTimeConversion` 与 `IanaTimeZone`（`load`/`utc_to_local`/`local_to_utc`，`qizheng/iana_time.hpp`）；按调用方提供的 TZif v1–v4 文件（如系统 `/usr/share/zoneinfo/...`）做本地 ↔ UTC 民用时换算，偏移为秒（保留历史 LMT 秒级偏移），重复/缺失沿用 `LocalTimeOptions`；不内置时区数据、不缓存文件、不暴露 tyme 类型；解析与换算位于 tyme4cpp 1.5.0 的 `tyme::time`（`tyme/time/tzif.h`）；不修改 `Chart`、既有 `local_time` API、界面或 LAP；见 [ADR-0295](docs/adr/0295-qizheng-iana-tzif-time-zone-adapter.md)；
 - [x] 授时历二十八宿黄道宿度、宿度边界与距星真赤道位置（自行/岁差/章动）；
 - [x] 现代 360° 宿度（星历层独立 API）：新增 `modern_mansion_start_longitudes_deg(jd_tdb)` 与 `locate_modern_mansion(apparent_ecliptic_longitude_deg, jd_tdb)`（`qizheng/mansion_star.hpp`，实现于 `qizheng_ephemeris`）；以标准今距星的日期真黄道视黄经（`mansion_star_position` + `earth_orientation` 真黄赤交角）为各宿起点，核对宿序递增且合计 360°；返回宿、360 度制入宿度与古度；只采用标准今距星集（授时历觜/参异说在现代黄经下次序互换，不适用）；不修改授时历 `locate_mansion`/`MansionScheme`/`Chart`/界面/LAP；见 [ADR-0301](docs/adr/0301-qizheng-modern-360-mansion-scheme.md)；
+- [x] 现代 360° 宿度视图与 LAP 语义状态：`ChartViewModel` 追加 `modern_mansion_start_longitudes_deg`、`modern_mansions_available`、`modern_mansion_degrees`（`make_chart_view_model` 调 `modern_mansion_start_longitudes_deg`/`locate_modern_mansion` 填充，紫气等无黄经为空）；LAP 新增只读状态 `state.modern_mansion_starts`（28 起点，三位小数，以 `, ` 分隔）与 `state.modern_mansions`（十一曜逐曜“星名 宿名 度”，紫气 `—`）；不改变盘面绘制、宿制选择器、界面、截图或既有 LAP 对象；app 测试独立核对起点与逐曜文本；见 [ADR-0306](docs/adr/0306-qizheng-modern-mansion-view-lap-state.md)；
 - [x] 十二宫过宫、命宫与命度（量天尺；星案抽样回归）；
 - [x] 十二人事宫宫名与由命宫起十二宫（`House` / `house_of` /
   `branch_of_house`）；
@@ -1276,6 +1277,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0303](docs/adr/0303-western-quintile-septile-triangles.md)：西洋相位格局之五分相三角与七分相三角
 - [ADR-0304](docs/adr/0304-western-zodiacal-releasing-trine-loosing-bond.md)：黄道释放 LB 的“向三角宫位”跳转变体
 - [ADR-0305](docs/adr/0305-western-void-of-course-lilly-body-orb-override.md)：西洋月空亡 Lilly 半容许度的逐星容许度覆写
+- [ADR-0306](docs/adr/0306-qizheng-modern-mansion-view-lap-state.md)：七政现代 360° 宿度接入视图模型与 LAP 语义状态
 - [ADR-0297](docs/adr/0297-western-aspect-patterns-with-lunar-points.md)：西洋相位格局的月球虚点参与
 - [ADR-0171](docs/adr/0171-western-aspect-patterns.md)：西洋相位格局基础
 - [ADR-0172](docs/adr/0172-western-planetary-hours.md)：太阳出没与行星时

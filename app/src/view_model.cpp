@@ -10,6 +10,7 @@
 #include <string_view>
 #include <utility>
 
+#include "qizheng/mansion_star.hpp"
 #include "qizheng/shensha.hpp"
 #include "qizheng/star_pattern.hpp"
 #include "qizheng/time.hpp"
@@ -429,6 +430,30 @@ make_chart_view_model(const EphemerisProvider& provider,
     view.rule_year_cycle = static_cast<int>(*cycle);
     view.palace_start_longitudes_deg = *palaces;
     view.mansion_start_longitudes_deg = *mansions;
+    if (const auto modern =
+            qizheng::modern_mansion_start_longitudes_deg(
+                request.jd_tdb)) {
+        view.modern_mansion_start_longitudes_deg = *modern;
+        view.modern_mansions_available = true;
+        for (std::size_t index = 0;
+             index < view.chart.bodies.size(); ++index) {
+            const auto& body = view.chart.bodies[index];
+            if (!body.ecliptic_longitude_deg) {
+                continue;
+            }
+            const auto located =
+                qizheng::locate_modern_mansion(
+                    *body.ecliptic_longitude_deg,
+                    request.jd_tdb);
+            if (!located) {
+                continue;
+            }
+            view.modern_mansion_degrees[index] =
+                std::string{
+                    qizheng::mansion_name(located->mansion)} +
+                " " + fixed(located->degree, 2);
+        }
+    }
     view.subtitle =
         "命盘 · 时支 " + node_name(branch_name(request.hour_branch));
     for (const StarPatternMatch& match :

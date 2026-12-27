@@ -67,6 +67,14 @@ struct ChartViewModel {
     Chart chart;
     std::array<double, kEarthlyBranchCount> palace_start_longitudes_deg{};
     std::array<double, kMansionCount> mansion_start_longitudes_deg{};
+    /// 现代 360° 宿度（星历层、标准今距星）的 28 宿起点；计算失败时全 0
+    /// 且 `modern_mansions_available` 为 false。当前盘面仍按授时历宿度绘制。
+    std::array<double, kMansionCount> modern_mansion_start_longitudes_deg{};
+    /// 现代 360° 宿度是否成功计算（星历/地球定向失败时为 false）。
+    bool modern_mansions_available = false;
+    /// 十一曜现代 360° 宿度文本（宿名 + 360 度制入宿度，两位小数，如
+    /// “角 1.23”）；紫气无实测黄经或计算失败时为空。
+    std::array<std::string, kChartBodyCount> modern_mansion_degrees{};
     std::array<BodyRow, kChartBodyCount> rows{};
     std::string title = "七政四余";
     std::string subtitle;

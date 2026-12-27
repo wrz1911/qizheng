@@ -38,6 +38,7 @@
 #include "qizheng/ephemeris/jpl.hpp"
 #include "qizheng/ganzhi.hpp"
 #include "qizheng/geo.hpp"
+#include "qizheng/mansion_star.hpp"
 #include "qizheng/time.hpp"
 #include "qizheng/western.hpp"
 
@@ -2210,6 +2211,61 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
         };
     add_state("state.star_pattern_summary", "七政星格分组摘要",
               store(star_pattern_summary_state(views.qizheng)));
+    const auto modern_mansion_starts_state =
+        [](const qizheng::app::ChartViewModel* view) {
+            std::string text;
+            if (view == nullptr ||
+                !view->modern_mansions_available) {
+                return text;
+            }
+            for (std::size_t index = 0;
+                 index <
+                     view->modern_mansion_start_longitudes_deg
+                         .size();
+                 ++index) {
+                if (index != 0) {
+                    text += ", ";
+                }
+                char buffer[32];
+                std::snprintf(
+                    buffer, sizeof(buffer), "%.3f",
+                    view->modern_mansion_start_longitudes_deg
+                        [index]);
+                text += buffer;
+            }
+            return text;
+        };
+    add_state(
+        "state.modern_mansion_starts",
+        "七政现代360°宿度起点（标准今距星）",
+        store(modern_mansion_starts_state(views.qizheng)));
+    const auto modern_mansions_state =
+        [](const qizheng::app::ChartViewModel* view) {
+            std::string text;
+            if (view == nullptr ||
+                !view->modern_mansions_available) {
+                return text;
+            }
+            for (std::size_t index = 0;
+                 index < view->modern_mansion_degrees.size();
+                 ++index) {
+                if (index != 0) {
+                    text += "\n";
+                }
+                text += qizheng::chart_body_name(
+                    view->chart.bodies[index].body);
+                text += " ";
+                if (view->modern_mansion_degrees[index].empty()) {
+                    text += "—";
+                } else {
+                    text += view->modern_mansion_degrees[index];
+                }
+            }
+            return text;
+        };
+    add_state("state.modern_mansions",
+              "七政现代360°宿度（标准今距星）",
+              store(modern_mansions_state(views.qizheng)));
     add_state("state.flow_age", "当前流年虚岁",
               store(current.flow_age
                         ? std::to_string(*current.flow_age)
