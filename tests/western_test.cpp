@@ -7869,6 +7869,80 @@ int main() {
             }
         }
 
+        using ZodiacalReleasingLoosingBond =
+            qizheng::western::ZodiacalReleasingLoosingBond;
+        const auto default_bond =
+            qizheng::western::zodiacal_releasing(
+                kStartJd, 150.0, 20.0, depth_four);
+        ZodiacalReleasingOptions trine_bond = depth_four;
+        trine_bond.loosing_bond =
+            ZodiacalReleasingLoosingBond::Trine;
+        const auto trine_result =
+            qizheng::western::zodiacal_releasing(
+                kStartJd, 150.0, 20.0, trine_bond);
+        if (!default_bond ||
+            default_bond->loosing_bond !=
+                ZodiacalReleasingLoosingBond::Opposite ||
+            !trine_result ||
+            trine_result->loosing_bond !=
+                ZodiacalReleasingLoosingBond::Trine ||
+            default_bond->periods.size() != 1 ||
+            trine_result->periods.size() != 1 ||
+            default_bond->periods[0].children.size() != 15 ||
+            trine_result->periods[0].children.size() != 14 ||
+            default_bond->periods[0].children[5].children.size() != 21 ||
+            trine_result->periods[0].children[5].children.size() != 21 ||
+            default_bond->periods[0].children[12].sign !=
+                ZodiacSign::Pisces ||
+            trine_result->periods[0].children[12].sign !=
+                ZodiacSign::Capricorn ||
+            !trine_result->periods[0].children[12]
+                 .is_loosing_of_the_bond ||
+            trine_result->periods[0].children[13].sign !=
+                ZodiacSign::Aquarius ||
+            default_bond->periods[0].children[5].children[12].sign !=
+                ZodiacSign::Leo ||
+            trine_result->periods[0].children[5].children[12].sign !=
+                ZodiacSign::Gemini ||
+            !trine_result->periods[0].children[5].children[12]
+                 .is_loosing_of_the_bond ||
+            trine_result->periods[0].children[5].children[11].sign !=
+                ZodiacSign::Capricorn ||
+            trine_result->periods[0].children[5].children[13].sign !=
+                ZodiacSign::Cancer ||
+            default_bond->periods[0].children[5].children[12]
+                    .is_loosing_of_the_bond !=
+                trine_result->periods[0].children[5].children[12]
+                    .is_loosing_of_the_bond) {
+            std::puts(
+                "zodiacal releasing trine bond mismatch");
+            ++failures;
+        }
+        if (qizheng::western::
+                zodiacal_releasing_loosing_bond_name(
+                    ZodiacalReleasingLoosingBond::Opposite) !=
+                "对宫" ||
+            qizheng::western::
+                zodiacal_releasing_loosing_bond_name(
+                    ZodiacalReleasingLoosingBond::Trine) !=
+                "三角宫位" ||
+            !qizheng::western::
+                zodiacal_releasing_loosing_bond_name(
+                    static_cast<ZodiacalReleasingLoosingBond>(99))
+                 .empty()) {
+            std::puts(
+                "zodiacal releasing loosing bond name "
+                "mismatch");
+            ++failures;
+        }
+        ZodiacalReleasingOptions bad_bond = depth_four;
+        bad_bond.loosing_bond =
+            static_cast<ZodiacalReleasingLoosingBond>(99);
+        failures += expect_error(
+            "zodiacal releasing invalid loosing bond",
+            qizheng::western::zodiacal_releasing(
+                kStartJd, 150.0, 20.0, bad_bond));
+
         ZodiacalReleasingOptions depth_three;
         depth_three.max_level = 3;
         const auto deep_three =

@@ -1304,10 +1304,16 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
 - 更深层子周期在各自父周期内从父星座起按黄道顺序，L2/L3/L4 单位
   依次为 `year_days / 12`、`year_days / 144`、`year_days / 1728`；
   每段为该星座小年数乘该层单位。父周期若超过 211 个该层子单位，
-  十二星座走完后跳到父星座的对宫并继续，跳转后的第一个子周期
+  十二星座走完后按 `options.loosing_bond` 跳到父星座的对宫（默认，
+  `Opposite`，+6 星座）或本仓库自定的三角宫位（`Trine`，父星座起第四
+  宫，+4 星座）并继续，跳转后的第一个子周期
   `is_loosing_of_the_bond=true`；短父周期的最后一个子周期截断到
-  父周期终点；L1 不产生 LB；
-- `ZodiacalReleasingOptions::max_level` 支持 1..4，默认 2；结果
+  父周期终点；L1 不产生 LB；`zodiacal_releasing_loosing_bond_name`
+  返回“对宫”“三角宫位”，`ZodiacalReleasingSet::loosing_bond` 回显
+  本次口径；
+- `ZodiacalReleasingOptions::max_level` 支持 1..4，默认 2；
+  `loosing_bond` 默认 `Opposite`，`Trine` 为向三角宫位变体；非法枚举
+  返回错误；结果
   `ZodiacalReleasingSet` 以 L1 为根，`children` 逐层保存 L2/L3/L4；
   周期保存层号、星座、守护星、起止 TDB 与 LB 标记；`max_level=4`
   时 L4 为叶子；
@@ -1315,7 +1321,9 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
   既有相位表、盘种、界面或 LAP；本函数不接收福点、不标记峰值/角宫
   （字段保持 false），也不包含任意点自动起运、同宫前移、其他小年表、解释文本、盘面
   显示或搜索。见 [ADR-0169](adr/0169-western-zodiacal-releasing.md)
-  与 [ADR-0178](adr/0178-western-zodiacal-releasing-deeper-levels.md)。
+  与 [ADR-0178](adr/0178-western-zodiacal-releasing-deeper-levels.md)，
+  LB 跳转目标变体见
+  [ADR-0304](adr/0304-western-zodiacal-releasing-trine-loosing-bond.md)。
 
 `western::zodiacal_releasing_from_chart(chart, lot, span_years, options)`
 由本命盘自动起运黄道释放：
@@ -4444,6 +4452,11 @@ const qizheng::western::Chart marks_a =
   - L3/L4 深层（ADR-0178）：桩盘核对水瓶 L2 的 21 个 L3、首个 L3 的
     21 个 L4、L3 在 527.5 天后的 LB 跳狮子、L4 在 211 个单位后的 LB
     跳狮子、末段截断、`max_level=3` 不生成 L4 与 `max_level=5` 报错。
+  - LB 跳转目标（ADR-0304）：桩盘以处女 20 年对比默认 `Opposite` 与
+    `Trine`；默认 L1 的 L2 子周期数 15、L2[12] 双鱼、L2[5] 的 L3[12]
+    狮子；`Trine` 下 L1 的 L2 子周期数 14、L2[12] 摩羯且标记 LB、
+    L2[13] 为截断水瓶，L2[5] 的 L3[12] 双子、L3[11] 摩羯、L3[13]
+    巨蟹；名称表“对宫”“三角宫位”与非法枚举报错。
   - 自动起运（ADR-0179）：桩盘核对昼/夜与异宫/同宫四组（190/10、
     110/90 且精神点前移到 120、夜生 90/110 且前移到 140、夜生 10/190），
     与直接 `zodiacal_releasing` 一致；错误路径覆盖非 Fortune/Spirit 与
@@ -5195,10 +5208,11 @@ const qizheng::western::Chart marks_a =
   地球定向、真黄赤交角与地点；尚未接入盘面或 LAP；不包含其他阿拉伯点、
   其他目标、其他时间键或容许度非零的搜索；
 - 黄道释放已有独立领域 API（ADR-0169、ADR-0178、ADR-0179、ADR-0180、
-  ADR-0188）：显式起运时刻/黄经的 L1..L4、逐层 LB 与末段截断、福点/
-  精神点自动起运与精神点同宫前移、福点锚点的峰值/角宫及 major/moderate/
-  minor 分级、按盘显式黄经起运、360 天或自定义年长；尚未接入 `Chart`、
-  现有相位表、盘面或 LAP；不包含 lot 自动枚举、其他同宫变体、其他小年表
+  ADR-0188、ADR-0304）：显式起运时刻/黄经的 L1..L4、逐层 LB 与末段截断、
+  LB 目标可选对宫（默认）或向三角宫位（父星座起第四宫）、福点/精神点
+  自动起运与精神点同宫前移、福点锚点的峰值/角宫及 major/moderate/minor
+  分级、按盘显式黄经起运、360 天或自定义年长；尚未接入 `Chart`、现有
+  相位表、盘面或 LAP；不包含 lot 自动枚举、其他同宫变体、其他小年表
   或解释文本；
 - 希腊十年已有独立领域 API（ADR-0170、ADR-0256、ADR-0259、ADR-0262、
   ADR-0296、ADR-0300）：由本命七曜与太阳高度判定的昼夜/黄经序列、

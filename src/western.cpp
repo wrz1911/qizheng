@@ -8596,6 +8596,17 @@ almuten_figuris(const EphemerisProvider& provider,
     return result;
 }
 
+std::string_view zodiacal_releasing_loosing_bond_name(
+    ZodiacalReleasingLoosingBond bond) noexcept {
+    switch (bond) {
+        case ZodiacalReleasingLoosingBond::Opposite:
+            return "对宫";
+        case ZodiacalReleasingLoosingBond::Trine:
+            return "三角宫位";
+    }
+    return std::string_view{};
+}
+
 namespace {
 
 [[nodiscard]] ZodiacalReleasingPeriod
@@ -8605,7 +8616,8 @@ build_zodiacal_releasing_period(
     double start_jd_tdb,
     double end_jd_tdb,
     double unit_days,
-    std::uint8_t max_level) {
+    std::uint8_t max_level,
+    std::size_t loosing_offset) {
     ZodiacalReleasingPeriod period;
     period.level = level;
     period.sign = static_cast<ZodiacSign>(sign_index);
@@ -8629,12 +8641,12 @@ build_zodiacal_releasing_period(
             build_zodiacal_releasing_period(
                 static_cast<std::uint8_t>(level + 1),
                 child_sign, cursor, child_end, child_unit,
-                max_level));
+                max_level, loosing_offset));
         cursor = child_end;
     }
     if (cursor < end_jd_tdb) {
         std::size_t child_sign =
-            (sign_index + 6) % 12;
+            (sign_index + loosing_offset) % 12;
         bool first_after_loosing = true;
         while (cursor < end_jd_tdb) {
             const double child_length =
@@ -8644,7 +8656,7 @@ build_zodiacal_releasing_period(
             auto child = build_zodiacal_releasing_period(
                 static_cast<std::uint8_t>(level + 1),
                 child_sign, cursor, child_end, child_unit,
-                max_level);
+                max_level, loosing_offset);
             child.is_loosing_of_the_bond =
                 first_after_loosing;
             period.children.push_back(std::move(child));
@@ -8711,6 +8723,18 @@ zodiacal_releasing(double start_jd_tdb,
             "zodiacal releasing max_level must be "
             "between 1 and 4");
     }
+    if (options.loosing_bond !=
+            ZodiacalReleasingLoosingBond::Opposite &&
+        options.loosing_bond !=
+            ZodiacalReleasingLoosingBond::Trine) {
+        return std::unexpected(
+            "zodiacal releasing loosing_bond is invalid");
+    }
+    const std::size_t loosing_offset =
+        options.loosing_bond ==
+                ZodiacalReleasingLoosingBond::Trine
+            ? 4
+            : 6;
     const double end_jd_tdb =
         start_jd_tdb +
         span_years * options.year_days;
@@ -8733,6 +8757,7 @@ zodiacal_releasing(double start_jd_tdb,
     result.year_days = options.year_days;
     result.max_level = options.max_level;
     result.start_zodiac = *start_zodiac;
+    result.loosing_bond = options.loosing_bond;
 
     double cursor = start_jd_tdb;
     std::size_t sign_index =
@@ -8746,7 +8771,8 @@ zodiacal_releasing(double start_jd_tdb,
         result.periods.push_back(
             build_zodiacal_releasing_period(
                 1, sign_index, cursor, period_end,
-                options.year_days, options.max_level));
+                options.year_days, options.max_level,
+                loosing_offset));
         cursor = period_end;
         sign_index = (sign_index + 1) % 12;
     }

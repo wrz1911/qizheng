@@ -258,6 +258,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋黄道释放自动起运：新增 `zodiacal_releasing_from_chart(chart, lot, span_years, options)`；起运时刻取本命 TDB，福点复用 `part_of_fortune`，精神点取福点关于上升点的镜像；福点与精神点同星座且从精神点起运时，生效起点前移 30°；`lot` 只接受 Fortune/Spirit；不改 `Chart`、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0179](docs/adr/0179-western-zodiacal-releasing-lot-start.md)；
 - [x] 西洋黄道释放峰值/角宫：`ZodiacalReleasingPeriod` 新增 `is_angular` 与 `is_peak`；`zodiacal_releasing_from_chart` 以本命福点为锚点，对 L1..L4 每个周期标记（1/4/7/10 为角宫，第十宫为 peak）；显式 `zodiacal_releasing` 字段保持 false；不改周期长度/LB/起运、`Chart`、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0180](docs/adr/0180-western-zodiacal-releasing-peak-flags.md)；
 - [x] 西洋黄道释放角宫分级与任意黄经起运：`ZodiacalReleasingPeriod` 末尾追加 `is_major`/`is_moderate`/`is_minor`（福点起 1/10、7、4）；新增 `zodiacal_releasing_from_chart_longitude(chart, start_longitude_deg, span_years, options)`；两个按盘起运函数以福点为锚标记 L1..L4，显式起运保持 false；不改周期长度/LB/起运规则、`Chart`、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0188](docs/adr/0188-western-zodiacal-releasing-grades-and-explicit-start.md)；
+- [x] 西洋黄道释放 LB 跳转目标变体：新增 `ZodiacalReleasingLoosingBond`（`Opposite` 默认 / `Trine`）与 `zodiacal_releasing_loosing_bond_name`；`ZodiacalReleasingOptions` 追加 `loosing_bond`、`ZodiacalReleasingSet` 回显；子周期满十二星座后 `Trine` 跳父星座起第四宫（本仓库自定，公开来源未指明两个三角宫位取哪一个），默认 `Opposite` 仍跳对宫，既有结果不变；L2..L4 生效、L1 无 LB；按盘起运两入口自动继承；不修改 `Chart`、星历、盘种、界面或 LAP；桩测试；见 [ADR-0304](docs/adr/0304-western-zodiacal-releasing-trine-loosing-bond.md)；
 - [x] 西洋希腊十年（Decennials）基础领域：新增 `DecennialsOptions`、`DecennialsPeriod`、`DecennialsSet` 与 `decennials`；实现由本命七曜黄经与太阳高度判定的昼夜序列、光体起算、129 个月 L1 主周期、L2 小年月数、七主周期循环与末段截断、`max_level` 1/2 与 360 天或自定义分配年；不改 `Chart`、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0170](docs/adr/0170-western-decennials.md)；
 - [x] 西洋希腊十年 L3/L4：`DecennialsOptions::max_level` 扩为 1..4；L3/L4 从父周期主星起按同一 `sequence` 递归、标称长度 = 父周期标称 × 该曜小年 / 129，并截断到父周期实际终点与分析终点；默认 `max_level = 2` 与既有 L1/L2 结果不变；不修改 `Chart`、盘种、界面或 LAP；桩与真实 DE440s 测试；见 [ADR-0256](docs/adr/0256-western-decennials-l3-l4.md)；
 - [x] 西洋希腊十年显式起算主星：`DecennialsOptions` 末尾追加 `std::optional<ClassicalRuler> first_ruler`（默认 nullopt 按宗派光体）；给出时以该古典主星为序列第一位、其余六曜按黄经从它起的顺行弧排序，可表达副光体/上升主星/首年小限主星等起算约定；`day_chart` 仍按太阳高度判定；非法枚举值与同经并列报错；默认结果不变；不修改 `Chart`、星历、盘种、界面或 LAP；桩与真实 DE440s 测试；见 [ADR-0259](docs/adr/0259-western-decennials-explicit-start-ruler.md)；
@@ -714,7 +715,9 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::zodiacal_releasing(start_jd_tdb,
   start_longitude_deg, span_years, options)`：从显式起运时刻/黄经求
-  L1..L4 黄道释放周期，含各层 LB，默认到 L2；不读取 `Chart`，见
+  L1..L4 黄道释放周期，含各层 LB，默认到 L2；`options.loosing_bond`
+  可选默认的对宫（`Opposite`）或向三角宫位（`Trine`，父星座起第四宫），
+  结果回显；不读取 `Chart`，见
   [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::zodiacal_releasing_from_chart(chart, lot,
   span_years, options)`：由本命时刻与福点/精神点自动起运；福点与精神点
@@ -1269,6 +1272,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0301](docs/adr/0301-qizheng-modern-360-mansion-scheme.md)：七政现代 360° 宿度（标准今距星日期黄经定界）
 - [ADR-0302](docs/adr/0302-western-hourly-profections.md)：西洋小限时度（等分时度）
 - [ADR-0303](docs/adr/0303-western-quintile-septile-triangles.md)：西洋相位格局之五分相三角与七分相三角
+- [ADR-0304](docs/adr/0304-western-zodiacal-releasing-trine-loosing-bond.md)：黄道释放 LB 的“向三角宫位”跳转变体
 - [ADR-0297](docs/adr/0297-western-aspect-patterns-with-lunar-points.md)：西洋相位格局的月球虚点参与
 - [ADR-0171](docs/adr/0171-western-aspect-patterns.md)：西洋相位格局基础
 - [ADR-0172](docs/adr/0172-western-planetary-hours.md)：太阳出没与行星时

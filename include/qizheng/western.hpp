@@ -3590,13 +3590,29 @@ struct HouseAlmutenSet {
 house_almutens(const Chart& chart,
                const DignityOptions& options = {});
 
+/// 黄道释放的 LB（loosing of the bond）跳转目标。
+enum class ZodiacalReleasingLoosingBond : std::uint8_t {
+    /// 对宫（既有行为，默认）：父星座起第六宫。
+    Opposite,
+    /// 向三角宫位：本仓库自定取父星座起第四宫（+4 星座、黄道顺行）；
+    /// 公开来源只写“向三角宫位”而未指明两个三角宫位取哪一个。
+    Trine,
+};
+
+/// LB 跳转目标名称（“对宫”“三角宫位”）；未知枚举值为空。
+[[nodiscard]] std::string_view zodiacal_releasing_loosing_bond_name(
+    ZodiacalReleasingLoosingBond bond) noexcept;
+
 /// 黄道释放（Zodiacal Releasing）选项。
 ///
 /// `year_days` 为一年天数，默认 360 天的古典口径，可显式覆写；
-/// `max_level` 支持 1..4，逐级嵌套子周期；默认 2。
+/// `max_level` 支持 1..4，逐级嵌套子周期；默认 2；`loosing_bond` 选择
+/// 子周期走完十二星座后的 LB 跳转目标，默认对宫（既有行为）。
 struct ZodiacalReleasingOptions {
     double year_days = 360.0;
     std::uint8_t max_level = 2;
+    ZodiacalReleasingLoosingBond loosing_bond =
+        ZodiacalReleasingLoosingBond::Opposite;
 };
 
 /// 一个黄道释放周期；`children` 是该周期内的子周期。
@@ -3635,6 +3651,9 @@ struct ZodiacalReleasingSet {
     double year_days = 360.0;
     std::uint8_t max_level = 2;
     ZodiacPosition start_zodiac{};
+    /// 本次采用的 LB 跳转目标。
+    ZodiacalReleasingLoosingBond loosing_bond =
+        ZodiacalReleasingLoosingBond::Opposite;
     std::vector<ZodiacalReleasingPeriod> periods;
 };
 
@@ -3649,8 +3668,10 @@ struct ZodiacalReleasingSet {
 /// 每个更深的子周期都在父周期内从父星座起按黄道顺序排列：L2、L3、L4
 /// 的单位长度依次为 `year_days / 12`、`year_days / 144`、
 /// `year_days / 1728`，每段为该星座小年数乘该层单位。若父周期长度
-/// 超过 211 个该层子单位，走完十二星座后跳到父星座的对宫并继续按黄道
-/// 顺序，跳转后的第一个子周期标记 `is_loosing_of_the_bond`；短父周期
+/// 超过 211 个该层子单位，走完十二星座后按 `options.loosing_bond` 跳到
+/// 父星座的对宫（默认，既有行为）或本仓库自定的三角宫位（父星座起第四
+/// 宫，+4 星座）并继续按黄道顺序，跳转后的第一个子周期标记
+/// `is_loosing_of_the_bond`；短父周期
 /// 的最后子周期截断到父周期终点。L1 不产生 LB。`span_years` 为目标分析
 /// 跨度，最后一个 L1 及其中所有子周期截断到
 /// `start_jd_tdb + span_years × year_days`。
@@ -3658,7 +3679,8 @@ struct ZodiacalReleasingSet {
 /// 只使用显式时间、黄经与选项，不读取 `Chart`、不调用星历、不修改
 /// 既有相位表或盘种；不标记峰值/角宫（周期字段保持 false）、不自动
 /// 起运 Fortune/Spirit、不做同宫时精神点前移或其他解释层。时间、黄经、
-/// 跨度、年长非有限、跨度或年长非正、`max_level` 不在 1..4 时返回错误。
+/// 跨度、年长非有限、跨度或年长非正、`max_level` 不在 1..4、非法
+/// `loosing_bond` 时返回错误。
 [[nodiscard]] std::expected<ZodiacalReleasingSet, std::string>
 zodiacal_releasing(double start_jd_tdb,
                    double start_longitude_deg,

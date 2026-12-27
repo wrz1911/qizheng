@@ -1446,6 +1446,17 @@ ctest --test-dir build-app --output-on-failure
   相位表、盘种、界面或 LAP；不实现 lot 枚举、其他同宫变体或解释层；
   见
   [ADR-0188](docs/adr/0188-western-zodiacal-releasing-grades-and-explicit-start.md)；
+- 已实现西洋黄道释放 LB 跳转目标变体：新增
+  `ZodiacalReleasingLoosingBond`（`Opposite` 默认 / `Trine`）与
+  `zodiacal_releasing_loosing_bond_name`（“对宫”“三角宫位”）；在
+  `ZodiacalReleasingOptions` 末尾追加 `loosing_bond`，在
+  `ZodiacalReleasingSet` 回显；`Trine` 时子周期满十二星座后跳到父星座
+  起第四宫（本仓库自定；公开来源只说“向三角宫位”），默认 `Opposite`
+  仍跳对宫（+6）；L2..L4 生效、L1 不产生 LB；两个按盘起运入口自动
+  继承；非法枚举报错；默认输出不变；不修改 `Chart`、星历、盘种、界面
+  或 LAP；桩测试覆盖处女 20 年下默认 15 个 L2 对宫跳转与 `Trine` 的
+  14 个 L2、摩羯/双子跳转、次日截断与非法枚举；见
+  [ADR-0304](docs/adr/0304-western-zodiacal-releasing-trine-loosing-bond.md)；
 - 已实现西洋希腊十年（Decennials）领域：新增 `DecennialsOptions`、
   `DecennialsPeriod`、`DecennialsSet` 与 `decennials`；实现由本命七曜
   黄经与太阳高度判定的昼夜序列、昼生太阳/夜生月亮起算、129 个月 L1
@@ -2525,8 +2536,9 @@ ctest --test-dir build-app --output-on-failure
   行星、上升、宫头、地球定向、真黄赤交角与地点；尚未接入盘面或 LAP；
   不包含其他阿拉伯点、其他目标、其他时间键或容许度非零的搜索；
 - 西洋黄道释放已有独立领域 API（ADR-0169、ADR-0178、ADR-0179、
-  ADR-0180、ADR-0188）：显式起运时间/黄经的 L1..L4、逐层 LB 与末段
-  截断、福点/精神点自动起运与精神点同宫前移、福点锚点的峰值/角宫及
+  ADR-0180、ADR-0188、ADR-0304）：显式起运时间/黄经的 L1..L4、逐层 LB
+  与末段截断、LB 目标可选对宫（默认）或向三角宫位（父星座起第四宫）、
+  福点/精神点自动起运与精神点同宫前移、福点锚点的峰值/角宫及
   major/moderate/minor 分级、按盘显式黄经起运、360 天或自定义年长；
   尚未接入 `Chart`、现有相位表、盘面或 LAP；不包含 lot 自动枚举、其他
   同宫变体、其他小年表或解释文本；
@@ -2791,6 +2803,17 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **黄道释放 LB 向三角宫位变体（2026-12-27，已实现）**：
+  缺口第 14 域仍记“其他同宫变体与其他变体未实现”。公开整理
+  （Hellenistic timing techniques 引 Valens《Anthology》IV.4：“some
+  astrologers allot the remaining chronocratorships beginning with the
+  sign in trine [rather than opposition]”）只写“向三角宫位”，未指明
+  两个三角宫位取哪一个；本轮以显式选项 `ZodiacalReleasingLoosingBond::Trine`
+  自定取父星座起第四宫（+4），默认 `Opposite`（+6，对宫）不变。验证：
+  桩盘处女 20 年下默认 15 个 L2 对宫跳转与 `Trine` 14 个 L2、摩羯/
+  双子跳转与次日截断、名称与非法枚举；三套构建零告警、CTest 19/19、
+  20/20、20/20、LAP 通过、文档链接无缺失。见
+  [ADR-0304](docs/adr/0304-western-zodiacal-releasing-trine-loosing-bond.md)。
 - **西洋相位格局五分相三角与七分相三角（2026-12-27，已实现）**：
   缺口第 19 域仍记“其他次相位/谐波格局未实现”。本轮按公开几何口径
   （Moira Patterns Backend Standard 格局清单：Quintile Triangle
