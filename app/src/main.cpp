@@ -2639,6 +2639,17 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->harmonic_chart
                               ->aspects_text
                         : std::string{}));
+    add_state("state.midpoints", "中点表",
+              store(views.western != nullptr &&
+                            views.western->midpoints
+                        ? views.western->midpoints->summary
+                        : std::string{}));
+    add_state("state.midpoints_list", "中点表列表",
+              store(views.western != nullptr &&
+                            views.western->midpoints
+                        ? views.western->midpoints
+                              ->entries_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -4535,6 +4546,18 @@ int main(int argc, char** argv) {
             western_result->harmonic_chart =
                 std::move(*harmonic_chart);
         }
+        const auto midpoint_table =
+            qizheng::app::make_western_midpoint_view_model(
+                western_result->chart);
+        if (!midpoint_table) {
+            std::fprintf(
+                stderr,
+                "中点表视图失败: %s\n",
+                midpoint_table.error().c_str());
+        } else {
+            western_result->midpoints =
+                std::move(*midpoint_table);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -5815,6 +5838,18 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->harmonic_chart =
                     std::move(*harmonic_chart);
+            }
+            const auto midpoint_table =
+                qizheng::app::make_western_midpoint_view_model(
+                    next_western_result->chart);
+            if (!midpoint_table) {
+                std::fprintf(
+                    stderr,
+                    "中点表视图失败: %s\n",
+                    midpoint_table.error().c_str());
+            } else {
+                next_western_result->midpoints =
+                    std::move(*midpoint_table);
             }
             const auto fixed_stars =
                 qizheng::app::

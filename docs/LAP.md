@@ -374,6 +374,8 @@ host 的 grant 提供：
 | `state.harmonic_chart` | 泛音盘摘要（`泛音盘 H5 · 12 锚点 · N 相位`）；视图不可用时为空 |
 | `state.harmonic_chart_list` | 泛音盘 12 锚点黄经（`锚点 本命 N.NNN° 泛音 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.harmonic_chart_aspects` | 泛音盘锚点间相位（`锚点 相位名 锚点 分离 N.NNN° 容许 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.midpoints` | 中点表摘要（`中点表 66 对 · 12 锚点`）；视图不可用时为空 |
+| `state.midpoints_list` | 中点表 66 对中点轴（`锚点/锚点 直接 N.NNN° 星座 度°分′ 宫 对点 N.NNN° 星座 度°分′ 宫`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.zodiacal_releasing` | 黄道释放当前 L1..L4 周期（目标年龄、起运 lot 与起运星座、各层星座/年主/起止年/峰值与 LB 标记）；视图不可用时为空 |
 | `state.zodiacal_releasing_periods` | 黄道释放 12 个 L1 主周期表（“星座 年主 起–止 年”，以 ` · ` 连接）；视图不可用时为空 |
 | `state.decennials` | 希腊十年当前 L1..L4 周期（目标年龄、昼夜、起运主宰与规则、各层主宰/起止年）；视图不可用时为空 |
@@ -1059,6 +1061,15 @@ NodeModel::TrueNode)`，读取节点黄经与平移后的十曜、上升/中天�
 `state.harmonic_chart_aspects` 为 22 条（首条 `太阳 合相 水星 分离
 7.186° 容许 7.186°`）。只读；本命视图缺失或计算失败时为空；不改变
 页面、盘种或视觉。
+
+`state.midpoints` 对应应用中点表语义视图：调用 `chart_midpoints(chart)`
+求十曜、上升与中天两两组合的 66 对中点轴，按 `midpoint_anchor_name`、
+`sign_degree_text` 生成直接短弧中点与 180° 对点的黄经、星座度分与落宫
+文本。摘要为 `中点表 66 对 · 12 锚点`；`state.midpoints_list` 为 66 条
+（首条 `太阳/月亮 直接 242.811° 射手 2°48′ 4宫 对点 62.811° 双子
+2°48′ 10宫`，末条 `上升/中天 直接 105.204° 巨蟹 15°12′ 11宫 对点
+285.204° 摩羯 15°12′ 5宫`）。只读；本命视图缺失或计算失败时为空；
+不改变页面、盘种或视觉。
 
 `state.zodiacal_releasing` 对应应用黄道释放语义视图，由固定 211 年
 （一完整 L1 循环、默认 `max_level=2`、`year_days=360`、LB 对宫）调用

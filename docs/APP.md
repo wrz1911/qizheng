@@ -2295,6 +2295,15 @@ LAP 语义状态与测试使用，不改变页面、盘种或布局；不含其�
 视图初始与每次重建后以谐波数 5 写入 `WesternViewModel::harmonic_chart`，
 只供只读 LAP 语义状态与测试使用，不改变页面、盘种或布局；不含宫头、
 星座、落宫、含义解释或页面；
+`make_western_midpoint_view_model` 调用 `chart_midpoints(chart)`，按
+`midpoint_anchor_name`、`sign_degree_text` 生成十曜、上升与中天两两
+组合的 66 对中点轴文本；`summary` 如 `中点表 66 对 · 12 锚点`，
+`entries` 逐条如 `太阳/月亮 直接 242.811° 射手 2°48′ 4宫 对点 62.811°
+双子 2°48′ 10宫`（直接短弧中点与 180° 对点的黄经、星座度分与落宫），
+`entries_text` 以 ` · ` 连接；主程序在本命视图初始与每次重建后写入
+`WesternViewModel::midpoints`，只供只读 LAP 语义状态与测试使用，不改变
+页面、盘种或布局；不含中点相位、对点独立相位、中点与中点相位、90°盘/
+折叠盘/中点树、扩展中点或页面；
 `make_western_zodiacal_releasing_view_model` 以固定 211 年（一完整 L1
 循环）调用 `zodiacal_releasing_from_chart`，默认从福点起运（可显式传
 精神点），求目标时刻命中的 L1..L4 链与前 12 个 L1 周期；`summary` 如
@@ -2901,6 +2910,13 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   12 锚点 · 22 相位`）、`state.harmonic_chart_list`（12 条，首条 `太阳
   本命 238.922° 泛音 114.609°`）与 `state.harmonic_chart_aspects`（22 条，
   首条 `太阳 合相 水星 分离 7.186° 容许 7.186°`）；
+- 同一测试独立调用 `chart_midpoints(chart)` 核对中点表视图：按
+  `midpoint_anchor_name`、`zodiac_position`/`zodiac_sign_name` 独立复算
+  星座度分与三位小数逐条拼期望，比较 `entries`、`entries_text`、66 条
+  计数与 `summary`；宫头 0 设为 NaN 返回错误；真实 LAP 读取
+  `state.midpoints`（`中点表 66 对 · 12 锚点`）与
+  `state.midpoints_list`（66 条，首条 `太阳/月亮 直接 242.811° 射手
+  2°48′ 4宫 对点 62.811° 双子 2°48′ 10宫`）；
 - 同一测试核对黄道释放应用视图：出生目标的 `current` 与
   `zodiacal_releasing_from_chart` 周期树独立遍历结果逐层一致（含 LB/
   角宫/峰值字段）、`summary` 与 12 个 L1 表独立拼装一致；1 年目标

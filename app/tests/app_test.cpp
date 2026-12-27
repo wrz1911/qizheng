@@ -9527,6 +9527,126 @@ int main() {
         }
     }
     {
+        const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::chart_midpoints(chart);
+        const auto view =
+            qizheng::app::make_western_midpoint_view_model(
+                chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        const auto sign_text = [](double longitude_deg) {
+            const auto position =
+                qizheng::western::zodiac_position(
+                    longitude_deg);
+            if (!position) {
+                return std::string{};
+            }
+            int total_minutes =
+                static_cast<int>(std::floor(
+                    position->degree_in_sign * 60.0 +
+                    1e-9));
+            total_minutes =
+                std::clamp(total_minutes, 0, 1799);
+            std::string text{
+                qizheng::western::zodiac_sign_name(
+                    position->sign)};
+            text += ' ';
+            text += std::to_string(total_minutes / 60);
+            text += "°";
+            const int minutes = total_minutes % 60;
+            if (minutes < 10) {
+                text += '0';
+            }
+            text += std::to_string(minutes);
+            text += "′";
+            return text;
+        };
+        if (!set || !view) {
+            std::fprintf(
+                stderr,
+                "midpoint chart view: %s\n",
+                !view ? view.error().c_str()
+                      : set.error().c_str());
+            ++failures;
+        } else {
+            std::vector<std::string> expected;
+            for (const auto& item : set->positions) {
+                std::string text{
+                    qizheng::western::midpoint_anchor_name(
+                        item.first)};
+                text += '/';
+                text +=
+                    qizheng::western::midpoint_anchor_name(
+                        item.second);
+                text += " 直接 " +
+                        fixed3(
+                            item.direct_longitude_deg) +
+                        "° " +
+                        sign_text(
+                            item.direct_longitude_deg) +
+                        " " +
+                        std::to_string(
+                            item.direct_house) +
+                        "宫 对点 " +
+                        fixed3(
+                            item.opposite_longitude_deg) +
+                        "° " +
+                        sign_text(
+                            item.opposite_longitude_deg) +
+                        " " +
+                        std::to_string(
+                            item.opposite_house) +
+                        "宫";
+                expected.push_back(std::move(text));
+            }
+            if (view->entries != expected) {
+                std::puts(
+                    "midpoint table entries mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->entries_text !=
+                expected_text) {
+                std::puts(
+                    "midpoint table join mismatch");
+                ++failures;
+            }
+            if (view->entries.size() != 66) {
+                std::puts(
+                    "midpoint table count mismatch");
+                ++failures;
+            }
+            if (view->summary !=
+                "中点表 66 对 · 12 锚点") {
+                std::puts(
+                    "midpoint table summary mismatch");
+                ++failures;
+            }
+        }
+        auto bad_chart = chart;
+        bad_chart.houses.cusp_longitudes_deg[0] =
+            std::nan("");
+        if (qizheng::app::
+                make_western_midpoint_view_model(
+                    bad_chart)) {
+            std::puts(
+                "midpoint view accepted non-finite house cusp");
+            ++failures;
+        }
+    }
+    {
         const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
         const qizheng::app::PageViewport viewport =
             qizheng::app::fit_page_viewport(area.width, area.height);

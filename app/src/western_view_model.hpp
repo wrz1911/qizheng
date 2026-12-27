@@ -1016,6 +1016,19 @@ struct WesternHarmonicChartViewModel {
     std::string aspects_text;
 };
 
+/// 应用中点表（midpoint table）语义视图。
+///
+/// `summary` 含中点对数与锚点数，如 `中点表 66 对 · 12 锚点`；`entries`
+/// 按领域顺序（`first < second` 的 `MidpointAnchor` 枚举序，十曜、上升与
+/// 中天共 66 对）保存每条 `太阳/月亮 直接 114.812° 巨蟹 24°48′ 4宫 对点
+/// 294.812° 摩羯 24°48′ 10宫`（直接短弧中点与 180° 对点的黄经、星座度分
+/// 与落宫）；`entries_text` 以 ` · ` 连接。
+struct WesternMidpointViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用黄道释放语义视图中的一级周期（从 L1 到最深命中层）。
 struct WesternZodiacalReleasingLevel {
     std::uint8_t level = 1;
@@ -1333,6 +1346,9 @@ struct WesternViewModel {
     /// 泛音盘语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternHarmonicChartViewModel>
         harmonic_chart;
+    /// 中点表语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternMidpointViewModel>
+        midpoints;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -2213,6 +2229,17 @@ make_western_harmonic_chart_view_model(
     const western::Chart& chart,
     std::uint32_t harmonic = 5,
     const western::HarmonicChartOptions& options = {});
+
+/// 由已建西洋盘构建中点表语义视图。
+///
+/// 调用 `chart_midpoints(chart)` 求十曜、上升与中天两两组合的 66 对中点
+/// 轴，读取每对的直接短弧中点与 180° 对点的黄经、星座度分与按本命宫头
+/// 判定的落宫；`summary` 含对数与锚点数；`entries` 保存中点轴文本；
+/// 计算失败时返回带 `midpoint chart view` 上下文的错误。不调用星历、
+/// 不修改 `Chart`、不改变界面视觉或既有视图字段；不含中点相位、中点与
+/// 中点相位、90°盘/折叠盘/中点树、扩展中点或页面。
+[[nodiscard]] std::expected<WesternMidpointViewModel, std::string>
+make_western_midpoint_view_model(const western::Chart& chart);
 
 /// 由星历 provider 与已建本命盘构建龙首盘语义视图。
 ///

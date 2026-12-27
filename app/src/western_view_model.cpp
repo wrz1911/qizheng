@@ -2265,6 +2265,52 @@ make_western_harmonic_chart_view_model(
     return view;
 }
 
+std::expected<WesternMidpointViewModel, std::string>
+make_western_midpoint_view_model(
+    const western::Chart& chart) {
+    const auto set = western::chart_midpoints(chart);
+    if (!set) {
+        return std::unexpected(
+            "midpoint chart view: " + set.error());
+    }
+    WesternMidpointViewModel view;
+    view.entries.reserve(set->positions.size());
+    for (const auto& item : set->positions) {
+        std::string text{
+            western::midpoint_anchor_name(item.first)};
+        text += '/';
+        text += western::midpoint_anchor_name(item.second);
+        text += " 直接 ";
+        text += fixed(item.direct_longitude_deg, 3);
+        text += "° ";
+        text += sign_degree_text(
+            item.direct_longitude_deg);
+        text += ' ';
+        text += std::to_string(item.direct_house);
+        text += "宫 对点 ";
+        text += fixed(item.opposite_longitude_deg, 3);
+        text += "° ";
+        text += sign_degree_text(
+            item.opposite_longitude_deg);
+        text += ' ';
+        text += std::to_string(item.opposite_house);
+        text += "宫";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary =
+        "中点表 " +
+        std::to_string(view.entries.size()) +
+        " 对 · 12 锚点";
+    for (std::size_t index = 0;
+         index < view.entries.size(); ++index) {
+        if (index != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[index];
+    }
+    return view;
+}
+
 std::expected<WesternAspectPatternViewModel, std::string>
 make_western_aspect_pattern_view_model(
     const western::Chart& chart,
