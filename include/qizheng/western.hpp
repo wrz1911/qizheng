@@ -616,6 +616,60 @@ midpoint_aspects_extended(
     const Chart& chart,
     const MidpointAspectOptions& options = {});
 
+/// 中点与中点相位选项；`orb_deg` 是两个中点之间五个主相位共用的
+/// 容许度，默认 1.5°；`exclude_shared_anchors` 默认 false（包含共享
+/// 组成锚点的中点对），设为 true 时仅保留四个组成锚点互不相同的两个
+/// 中点。
+struct MidpointToMidpointAspectOptions {
+    double orb_deg = 1.5;
+    bool exclude_shared_anchors = false;
+};
+
+/// 两个不同中点之间的主相位。`first`/`second` 是第一个中点的组成锚点
+/// （枚举序 `first < second`），`third`/`fourth` 是第二个中点的组成
+/// 锚点（枚举序 `third < fourth`）；第一个中点在 66 个中点的顺序中
+/// 先于第二个。`first_midpoint_longitude_deg` 与
+/// `second_midpoint_longitude_deg` 是两个较短弧中点的归一化黄经；
+/// `exact_angle_deg`、`separation_deg` 与 `orb_deg` 是该主相位的精确
+/// 角、两中点黄道间隔与偏差。中点轴的对点是 180° 关系，因此本结构
+/// 只比较 direct 极点，不再单独列出 opposite 极点。
+struct MidpointToMidpointAspect {
+    MidpointAnchor first = MidpointAnchor::Sun;
+    MidpointAnchor second = MidpointAnchor::Moon;
+    MidpointAnchor third = MidpointAnchor::Mercury;
+    MidpointAnchor fourth = MidpointAnchor::Venus;
+    AspectKind kind = AspectKind::Conjunction;
+    double first_midpoint_longitude_deg = 0.0;
+    double second_midpoint_longitude_deg = 0.0;
+    double exact_angle_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 中点与中点相位结果；`aspects` 按第一个中点对顺序、再按第二个中点对
+/// 顺序排列（中点对顺序与 `chart_midpoints` 相同）。
+struct MidpointToMidpointAspectSet {
+    double allowed_orb_deg = 1.5;
+    bool exclude_shared_anchors = false;
+    std::vector<MidpointToMidpointAspect> aspects;
+};
+
+/// 求 12 锚点所成 66 个独立中点之间两两的五主相位。
+///
+/// 每个中点使用与 `chart_midpoints` 相同的较短弧中点规则；对每两个
+/// 不同的中点（中点对顺序按 `chart_midpoints`）以 `options.orb_deg`
+/// 匹配相邻五主相位中误差最小的一条，每对中点至多一条结果；
+/// `exclude_shared_anchors=true` 时仅保留四个组成锚点互不相同的组合。
+/// 只读取十曜、上升与中天的黄经；不要求宫头、黄纬、速度、地点或地球
+/// 定向，不调用星历、不修改 `Chart`、既有中点表或中点相位 API。不包含
+/// 中点对 opposite 极点的独立检查、次相位、宫头/虚点锚点、扩展锚点或
+/// 页面/LAP。见
+/// [ADR-0250](../../docs/adr/0250-western-midpoint-to-midpoint-aspects.md)。
+[[nodiscard]] std::expected<MidpointToMidpointAspectSet, std::string>
+midpoint_to_midpoint_aspects(
+    const Chart& chart,
+    const MidpointToMidpointAspectOptions& options = {});
+
 /// 90° 盘选项；`orb_deg` 是盘上合相（即黄道合/刑/冲）的容许度，默认
 /// 1.0°。
 struct Dial90Options {

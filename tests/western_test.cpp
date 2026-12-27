@@ -1801,6 +1801,324 @@ int main() {
     }
 
     {
+        using qizheng::Body;
+        using qizheng::western::AspectKind;
+        using qizheng::western::Chart;
+        using qizheng::western::ChartRequest;
+        using qizheng::western::MidpointAnchor;
+        using qizheng::western::MidpointToMidpointAspectOptions;
+        const ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        Chart chart{
+            request, qizheng::EarthOrientation{},
+            qizheng::western::Angles{100.0, 15.0},
+            qizheng::western::HouseCusps{}, {}, {}};
+        const std::array<double, 10> longitudes = {
+            0.0, 190.4, 10.0, 20.0, 30.0,
+            40.0, 50.0, 180.0, 70.0, 350.0};
+        for (std::size_t index = 0;
+             index < qizheng::western::kBodyCount;
+             ++index) {
+            chart.bodies[index].body =
+                qizheng::western::kBodyOrder[index];
+            chart.bodies[index].ecliptic.longitude_deg =
+                longitudes[index];
+            chart.bodies[index].ecliptic.latitude_deg =
+                0.0;
+        }
+        const auto default_result =
+            qizheng::western::midpoint_to_midpoint_aspects(
+                chart);
+        if (!default_result) {
+            std::fprintf(
+                stderr,
+                "midpoint to midpoint aspects: %s\n",
+                default_result.error().c_str());
+            ++failures;
+        } else {
+            if (default_result->aspects.size() != 148 ||
+                !near_abs(default_result->allowed_orb_deg,
+                          1.5, 1e-9) ||
+                default_result->exclude_shared_anchors) {
+                std::puts(
+                    "midpoint to midpoint aspects count or "
+                    "options mismatch");
+                ++failures;
+            }
+            if (!default_result->aspects.empty()) {
+                const auto& first =
+                    default_result->aspects.front();
+                if (first.first != MidpointAnchor::Sun ||
+                    first.second != MidpointAnchor::Moon ||
+                    first.third != MidpointAnchor::Sun ||
+                    first.fourth != MidpointAnchor::Mercury ||
+                    first.kind != AspectKind::Square ||
+                    !near_angle(
+                        first.first_midpoint_longitude_deg,
+                        275.2, 1e-9) ||
+                    !near_angle(
+                        first.second_midpoint_longitude_deg,
+                        5.0, 1e-9) ||
+                    !near_abs(first.exact_angle_deg,
+                              90.0, 1e-9) ||
+                    !near_abs(first.separation_deg,
+                              89.8, 1e-9) ||
+                    !near_abs(first.orb_deg, 0.2,
+                              1e-9)) {
+                    std::puts(
+                        "midpoint to midpoint aspects first "
+                        "mismatch");
+                    ++failures;
+                }
+                const auto& last =
+                    default_result->aspects.back();
+                if (last.first != MidpointAnchor::Uranus ||
+                    last.second != MidpointAnchor::Pluto ||
+                    last.third != MidpointAnchor::Neptune ||
+                    last.fourth != MidpointAnchor::Ascendant ||
+                    last.kind != AspectKind::Opposition ||
+                    !near_angle(
+                        last.first_midpoint_longitude_deg,
+                        265.0, 1e-9) ||
+                    !near_angle(
+                        last.second_midpoint_longitude_deg,
+                        85.0, 1e-9) ||
+                    !near_abs(last.exact_angle_deg,
+                              180.0, 1e-9) ||
+                    !near_abs(last.separation_deg,
+                              180.0, 1e-9) ||
+                    !near_abs(last.orb_deg, 0.0,
+                              1e-9)) {
+                    std::puts(
+                        "midpoint to midpoint aspects last "
+                        "mismatch");
+                    ++failures;
+                }
+            }
+        }
+        MidpointToMidpointAspectOptions exclude_options;
+        exclude_options.exclude_shared_anchors = true;
+        const auto excluded =
+            qizheng::western::midpoint_to_midpoint_aspects(
+                chart, exclude_options);
+        if (!excluded) {
+            std::fprintf(
+                stderr,
+                "midpoint to midpoint aspects excluded: %s\n",
+                excluded.error().c_str());
+            ++failures;
+        } else {
+            if (excluded->aspects.size() != 118 ||
+                !excluded->exclude_shared_anchors) {
+                std::puts(
+                    "midpoint to midpoint aspects excluded "
+                    "count mismatch");
+                ++failures;
+            }
+            if (!excluded->aspects.empty()) {
+                const auto& first =
+                    excluded->aspects.front();
+                if (first.first != MidpointAnchor::Sun ||
+                    first.second != MidpointAnchor::Moon ||
+                    first.third != MidpointAnchor::Mercury ||
+                    first.fourth != MidpointAnchor::Uranus ||
+                    first.kind != AspectKind::Opposition ||
+                    !near_angle(
+                        first.first_midpoint_longitude_deg,
+                        275.2, 1e-9) ||
+                    !near_angle(
+                        first.second_midpoint_longitude_deg,
+                        95.0, 1e-9) ||
+                    !near_abs(first.exact_angle_deg,
+                              180.0, 1e-9) ||
+                    !near_abs(first.separation_deg,
+                              179.8, 1e-9) ||
+                    !near_abs(first.orb_deg, 0.2,
+                              1e-9)) {
+                    std::puts(
+                        "midpoint to midpoint aspects excluded "
+                        "first mismatch");
+                    ++failures;
+                }
+            }
+            for (const auto& aspect : excluded->aspects) {
+                const std::array<MidpointAnchor, 4> anchors = {
+                    aspect.first, aspect.second,
+                    aspect.third, aspect.fourth};
+                bool distinct = true;
+                for (std::size_t left = 0; left < 4;
+                     ++left) {
+                    for (std::size_t right = left + 1;
+                         right < 4; ++right) {
+                        if (anchors[left] == anchors[right]) {
+                            distinct = false;
+                        }
+                    }
+                }
+                if (!distinct) {
+                    std::puts(
+                        "midpoint to midpoint aspects shared "
+                        "anchor remained");
+                    ++failures;
+                    break;
+                }
+            }
+        }
+        MidpointToMidpointAspectOptions orb_02;
+        orb_02.orb_deg = 0.2;
+        const auto include_02 =
+            qizheng::western::midpoint_to_midpoint_aspects(
+                chart, orb_02);
+        orb_02.exclude_shared_anchors = true;
+        const auto exclude_02 =
+            qizheng::western::midpoint_to_midpoint_aspects(
+                chart, orb_02);
+        MidpointToMidpointAspectOptions orb_01;
+        orb_01.orb_deg = 0.1;
+        const auto include_01 =
+            qizheng::western::midpoint_to_midpoint_aspects(
+                chart, orb_01);
+        orb_01.exclude_shared_anchors = true;
+        const auto exclude_01 =
+            qizheng::western::midpoint_to_midpoint_aspects(
+                chart, orb_01);
+        if (!include_02 || !exclude_02 ||
+            !include_01 || !exclude_01 ||
+            include_02->aspects.size() != 121 ||
+            exclude_02->aspects.size() != 101 ||
+            include_01->aspects.size() != 87 ||
+            exclude_01->aspects.size() != 77) {
+            std::puts(
+                "midpoint to midpoint aspects orb count "
+                "mismatch");
+            ++failures;
+        }
+        if (include_02 &&
+            !include_02->aspects.empty() &&
+            !near_abs(
+                include_02->aspects.front().orb_deg,
+                0.2, 1e-9)) {
+            std::puts(
+                "midpoint to midpoint aspects 0.2 boundary "
+                "mismatch");
+            ++failures;
+        }
+        if (include_01) {
+            for (const auto& aspect : include_01->aspects) {
+                if (aspect.first ==
+                        MidpointAnchor::Sun &&
+                    aspect.second ==
+                        MidpointAnchor::Moon &&
+                    aspect.third ==
+                        MidpointAnchor::Sun &&
+                    aspect.fourth ==
+                        MidpointAnchor::Mercury) {
+                    std::puts(
+                        "midpoint to midpoint aspects 0.1 "
+                        "unexpected shared entry");
+                    ++failures;
+                    break;
+                }
+            }
+        }
+        if (exclude_01) {
+            for (const auto& aspect : exclude_01->aspects) {
+                if (aspect.first ==
+                        MidpointAnchor::Sun &&
+                    aspect.second ==
+                        MidpointAnchor::Moon &&
+                    aspect.third ==
+                        MidpointAnchor::Mercury &&
+                    aspect.fourth ==
+                        MidpointAnchor::Uranus) {
+                    std::puts(
+                        "midpoint to midpoint aspects 0.1 "
+                        "unexpected disjoint entry");
+                    ++failures;
+                    break;
+                }
+            }
+        }
+        auto isolated = chart;
+        isolated.houses.cusp_longitudes_deg.fill(
+            std::nan(""));
+        isolated.orientation.gast_deg = std::nan("");
+        isolated.orientation.true_obliquity_deg =
+            std::nan("");
+        for (std::size_t index = 0;
+             index < qizheng::western::kBodyCount;
+             ++index) {
+            isolated.bodies[index]
+                .longitude_speed_deg_per_day =
+                std::nan("");
+            if (index != 0) {
+                isolated.bodies[index].ecliptic
+                    .latitude_deg = std::nan("");
+            }
+        }
+        const auto isolated_result =
+            qizheng::western::midpoint_to_midpoint_aspects(
+                isolated);
+        if (!isolated_result || !default_result ||
+            isolated_result->aspects.size() !=
+                default_result->aspects.size() ||
+            isolated_result->aspects.empty() ||
+            default_result->aspects.empty() ||
+            isolated_result->aspects.front().kind !=
+                default_result->aspects.front().kind ||
+            !near_angle(
+                isolated_result->aspects.front()
+                    .first_midpoint_longitude_deg,
+                default_result->aspects.front()
+                    .first_midpoint_longitude_deg,
+                1e-9)) {
+            std::puts(
+                "midpoint to midpoint aspects isolation "
+                "mismatch");
+            ++failures;
+        }
+        MidpointToMidpointAspectOptions bad_orb;
+        bad_orb.orb_deg = -0.1;
+        failures += expect_error(
+            "midpoint to midpoint aspects negative orb",
+            qizheng::western::midpoint_to_midpoint_aspects(
+                chart, bad_orb));
+        bad_orb.orb_deg = std::nan("");
+        failures += expect_error(
+            "midpoint to midpoint aspects non-finite orb",
+            qizheng::western::midpoint_to_midpoint_aspects(
+                chart, bad_orb));
+        auto missing_body = chart;
+        missing_body.bodies[9].body = Body::Earth;
+        failures += expect_error(
+            "midpoint to midpoint aspects missing body",
+            qizheng::western::midpoint_to_midpoint_aspects(
+                missing_body));
+        auto non_finite_body = chart;
+        non_finite_body.bodies[2].ecliptic
+            .longitude_deg = std::nan("");
+        failures += expect_error(
+            "midpoint to midpoint aspects non-finite body",
+            qizheng::western::midpoint_to_midpoint_aspects(
+                non_finite_body));
+        auto non_finite_ascendant = chart;
+        non_finite_ascendant.angles.ascendant_deg =
+            std::nan("");
+        failures += expect_error(
+            "midpoint to midpoint aspects non-finite ascendant",
+            qizheng::western::midpoint_to_midpoint_aspects(
+                non_finite_ascendant));
+        auto non_finite_midheaven = chart;
+        non_finite_midheaven.angles.midheaven_deg =
+            std::nan("");
+        failures += expect_error(
+            "midpoint to midpoint aspects non-finite midheaven",
+            qizheng::western::midpoint_to_midpoint_aspects(
+                non_finite_midheaven));
+    }
+
+    {
         using FirdariaNodePlacement =
             qizheng::western::FirdariaNodePlacement;
         using FirdariaRuler =

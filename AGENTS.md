@@ -908,6 +908,19 @@ ctest --test-dir build-app --output-on-failure
   `chart_midpoints_extended`、`hermetic_lots`、组合中点盘、盘种、界面
   或 LAP；桩与真实 DE440s 测试；见
   [ADR-0246](docs/adr/0246-western-extended-midpoint-aspects.md)；
+- 已实现中点与中点相位：新增 `MidpointToMidpointAspectOptions`、
+  `MidpointToMidpointAspect`、`MidpointToMidpointAspectSet` 与
+  `midpoint_to_midpoint_aspects(chart, options)`；取 12 锚点所成 66 个
+  较短弧 direct 中点，按 `chart_midpoints` 的中点对顺序两两比较
+  `first < second` 与 `third < fourth` 两个不同中点，五主相位共用
+  `orb_deg`（默认 1.5°）；`exclude_shared_anchors` 默认 false（保留
+  共享组成锚点的中点对），true 时仅保留四个锚点互异；每对中点至多
+  一条结果并按第一中点对、第二中点对顺序排列；两个中点轴的 180° 对点
+  关系由 direct 对 direct 的五主相位表达，不另列 opposite 极点；只读
+  十曜、上升与中天黄经，不要求宫头、速度、黄纬、地点或地球定向，
+  不调用星历、不写入 `Chart`、不修改既有中点表/中点相位/扩展中点 API、
+  盘种、界面或 LAP；桩与真实 DE440s 测试；见
+  [ADR-0250](docs/adr/0250-western-midpoint-to-midpoint-aspects.md)；
 - 已实现西洋中点相位领域：新增 `MidpointAspectOptions`、
   `MidpointAspect`、`MidpointAspectSet` 与 `midpoint_aspects`；以
   12 锚点组成的 66 个较短弧中点为被相位点，检查组成锚点外的第三锚点，
@@ -1707,6 +1720,11 @@ ctest --test-dir build-app --output-on-failure
   direct/opposite；需要 `hermetic_lots` 的输入；尚未接入 `Chart`、相位
   表、盘面或 LAP；不包含中点间相位、宫头触发、次相位、按极向/星体
   设置容许度、入相/出相或相位搜索；
+- 西洋中点与中点相位已有独立领域 API（ADR-0250）：12 锚点 66 个
+  较短弧 direct 中点两两五主相位比较；`orb_deg` 默认 1.5°，默认包含
+  共享组成锚点，`exclude_shared_anchors=true` 时排除；尚未进入 `Chart`、
+  相位表、盘面或 LAP；不包含 19 锚点扩展中点对、opposite 极点独立行、
+  次相位或宫头/虚点锚点；
 - 西洋扩展 90°盘与中点树已有独立领域 API（ADR-0247）：19 个扩展锚点
   的 90°盘位置、合/刑/冲硬相位接触与按焦点分组的中点树；复用
   `Dial90Options`（默认 1.0°）；需要 `hermetic_lots` 的输入；尚未进入
@@ -1987,6 +2005,19 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋中点与中点相位（2026-12-27，已实现）**：
+  ADR-0165/ADR-0246 的中点相位是“锚点对中点”，缺口仍记录“中点与
+  中点相位”。公开中点/宇宙生物学资料以 `X = Y/Z` 讨论中点图像，并
+  讨论两个中点轴之间的关系；本仓库此前的 `chart_midpoints` 只把中点
+  作为几何点。本轮新增 `MidpointToMidpointAspectOptions`、
+  `MidpointToMidpointAspect`、`MidpointToMidpointAspectSet` 与
+  `midpoint_to_midpoint_aspects`，对 12 锚点 66 个 direct 中点两两比较
+  五主相位，默认包含共享组成锚点，可显式排除；不另列 opposite 极点。
+  只读十曜、上升与中天黄经，不调用星历、不修改 `Chart` 或既有中点 API。
+  桩与真实 DE440s 测试。三套构建零警告、CTest（18/18、19/19、19/19）
+  与应用 LAP 启动/输入面板冒烟通过；此前 29 条临时 LAP 脚本在重启后
+  已被清理，本轮未逐条重跑；本轮未改动应用代码，界面与截图未改动；
+  本地 Markdown 链接无缺失。
 - **西洋月空亡 Lilly 分离与半容许度模型（2026-12-27，已实现）**：
   ADR-0228 只实现后 12°、12.5° 应用容许度的 Lilly 容许度变体，缺口
   仍记录 8.5° 分离条件与 moiety。公开讨论中一则说明称 Lilly 对月亮
@@ -6603,4 +6634,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0247](docs/adr/0247-western-extended-dial90-midpoint-tree.md)
 - [ADR-0248](docs/adr/0248-western-extended-folded-midpoint-dials.md)
 - [ADR-0249](docs/adr/0249-western-void-of-course-moiety.md)
+- [ADR-0250](docs/adr/0250-western-midpoint-to-midpoint-aspects.md)
 - [NOTICE.md](NOTICE.md)

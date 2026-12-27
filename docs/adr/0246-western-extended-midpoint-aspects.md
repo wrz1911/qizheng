@@ -118,3 +118,6 @@
 - 扩展 90°盘与中点树由
   [ADR-0247](0247-western-extended-dial90-midpoint-tree.md) 的
   `dial90_extended` 提供；本 ADR 的 19 锚点中点相位不变。
+- 12 锚点的中点与中点相位由
+  [ADR-0250](0250-western-midpoint-to-midpoint-aspects.md) 的
+  `midpoint_to_midpoint_aspects` 提供；本 ADR 的 19 锚点触发口径不变。

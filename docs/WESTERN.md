@@ -475,6 +475,28 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   按星体容许度、入相/出相、相位搜索或盘面显示。见
   [ADR-0246](adr/0246-western-extended-midpoint-aspects.md)。
 
+### 中点与中点相位（Midpoint-to-Midpoint Aspects）
+
+`western::midpoint_to_midpoint_aspects(chart, options)` 求 12 锚点所成
+66 个独立中点之间两两的五主相位：
+
+- `MidpointToMidpointAspectOptions`：`orb_deg` 默认 1.5°，五主相位共用；
+  `exclude_shared_anchors` 默认 false（保留共享锚点）；设为 true 时仅
+  保留四个组成锚点互不相同的两个中点；
+- `MidpointToMidpointAspect` 保存第一中点对 `first`/`second`、第二中点
+  对 `third`/`fourth`（各按枚举序 `first < second`、`third < fourth`），
+  以及 `kind`、两 direct 中点黄经、精确角、黄道间隔与偏差；两个中点轴
+  的关系由 direct 对 direct 的五主相位表达，不另列 opposite 极点；
+- 结果 `MidpointToMidpointAspectSet` 的 `aspects` 按第一个中点对顺序、
+  再按第二个中点对顺序排列（中点对顺序同 `chart_midpoints`）；每对
+  中点至多一条结果；
+- 只读取十曜、上升与中天黄经；不要求宫头、速度、黄纬、地点或地球
+  定向，不调用星历、不写入 `Chart`；
+- 不包含 19 锚点扩展中点对、其他锚点（交点/莉莉丝/宫头等）、opposite
+  极点独立行、次相位、宫头触发、按极向/星体分别设置容许度、入相/出相、
+  相位搜索或页面/LAP。见
+  [ADR-0250](adr/0250-western-midpoint-to-midpoint-aspects.md)。
+
 ### 90°盘与中点树（90° Dial and Midpoint Tree）
 
 `western::dial90(chart, options)` 求十二锚点的 90°盘位置、硬相位接触与
@@ -3173,6 +3195,17 @@ const qizheng::western::Chart marks_a =
     角度/宫头、太阳黄纬、定向、地点、宫头不覆盖与非法容许度；
   - 真实 DE440s 以 `hermetic_lots` 与 `Chart` 重建 19 锚点，对 171
     中点×17 触发点独立重算 direct 与 opposite 逐字段比较。
+- 中点与中点相位（ADR-0250）：
+  - 桩盘以 12 锚点（十曜含 190.4°、上升 100°、中天 15°）核对默认
+    148 条、排除共享锚点 118 条，核对首条 Sun/Moon 对 Sun/Mercury 的
+    275.2°/5.0° 刑相（偏差 0.2°）与末条 Uranus/Pluto 对
+    Neptune/Ascendant 的冲相；排除共享时逐条核对四个锚点互异；
+  - 核对 `orb_deg=0.2` 的 121/101 条与 `orb_deg=0.1` 的 87/77 条
+    边界，以及 0.1° 时共享项/0.2° 项的排除；修改宫头/定向/速度/
+    非太阳黄纬不影响结果；错误路径覆盖非法容许度、缺曜、非有限黄经/
+    上升/中天；
+  - 真实 DE440s 重建 12 锚点与 66 个中点，对默认、排除共享与
+    `orb_deg=0.5` 三种选项独立重算全部结果并逐字段比较。
 - 90°盘与中点树（ADR-0199）：
   - 桩盘以 12 个确定黄经核对十二锚点的黄经与盘面位置、默认 1.0°；
   - 核对合/刑/冲接触的锚点顺序、相位类型、精确角、黄道间隔与偏差，
@@ -4010,6 +4043,11 @@ const qizheng::western::Chart marks_a =
   `include_opposite` 可选 direct/opposite；需要 `hermetic_lots` 的输入；
   尚未进入 `Chart`、相位表、盘面或 LAP；不包含中点间相位、宫头触发、
   次相位、按极向/星体分别设置容许度、入相/出相或相位搜索；
+- 中点与中点相位已有独立领域 API（ADR-0250）：12 锚点 66 个中点的
+  较短弧 direct 中点两两五主相位比较；`orb_deg` 默认 1.5°，默认包含
+  共享组成锚点，`exclude_shared_anchors=true` 时排除；尚未进入
+  `Chart`、相位表、盘面或 LAP；不包含 19 锚点扩展中点对、opposite
+  极点独立行、次相位或宫头/虚点锚点；
 - 扩展 90°盘与中点树已有独立领域 API（ADR-0247）：19 个扩展锚点的
   90°盘位置、合/刑/冲硬相位接触与按焦点分组的中点树；复用
   `Dial90Options`（默认 1.0°）；需要 `hermetic_lots` 的输入；尚未进入
@@ -4537,6 +4575,9 @@ const qizheng::western::Chart marks_a =
 - 扩展中点相位沿用上述中点相位与扩展中点表的公开来源；本仓库按既有
   规则独立计算 19 锚点的 171 个中点相位，不复制任何软件代码、数据表、
   字符串表或资源。
+- 中点与中点相位沿用上述中点表、中点相位与公开中点概念的来源；本仓库
+  按较短弧规则与统一五主相位独立计算 12 锚点 66 个中点的两两相位，
+  不复制任何软件代码、数据表、字符串表或资源。
 - 90°盘与中点树参考 90°盘将黄道折成四份、合/刑/冲盘面位置重合的
   公开说明
   [Midpoint dial Lexicon](https://moira-astro.com/lexicon/midpoint-dial)
