@@ -906,21 +906,32 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
   火、木、土，不含月亮自身），`Modern` 追加天王、海王、冥王；范围由
   `VoidOfCourseOptions` 显式选择，`void_of_course_scope_name` 返回
   “传统”“现代”；
-- 若月亮在离开当前星座前仍会入相合/六合/刑/拱/冲任一托勒密相位，则
-  不是空亡并返回最早成立的一个；否则为空亡。只使用 `Chart` 中月亮与
-  参与星体的黄经和当前黄经速度，按恒定速度线性推算未来精确相位；
-- `VoidOfCourseResult` 保存范围、是否空亡、月亮黄经/速度、到下一星座
-  边界的线性天数 `sign_exit_days` 与可选 `next_aspect`；
+- `VoidOfCourseModel`：`Perfection`（默认）只按月亮离开当前星座前完成
+  的精确托勒密相位（合/六合/刑/拱/冲）判断；`LillyOrb` 在星座后
+  12°（星座内度数 ≥18°）时，若月亮在 `moon_applying_orb_deg`（默认
+  12.5°）应用容许度内对另一星座首十度（星座内度数 <10°）的参与星体
+  有应用相位，则即使精确相位发生在离开星座之后也判非空亡；前 18°
+  仍按精确成相。`void_of_course_model_name` 返回“精确成相”“Lilly
+  容许度”；
+- 只使用 `Chart` 中月亮与参与星体的黄经和当前黄经速度，按恒定速度
+  线性推算；`VoidOfCourseResult` 保存范围、口径、是否空亡、月亮黄经
+  与速度、到下一星座边界的线性天数 `sign_exit_days`、可选
+  `next_aspect`、`next_aspect_after_sign_exit` 与 `sign_mitigation`；
   `VoidOfCourseAspect` 保存星体、相位种类、精确时的有向黄经差
   `(body − Moon) mod 360` 与从星盘时刻起的天数；当前恰在精确相位上时
   不把已完美相位当入相，相对速度近零的星体不产生未来相位；
+- `sign_mitigation` 只标记月亮位于金牛、巨蟹、射手或双鱼，不改变空亡
+  判定；`next_aspect_after_sign_exit` 仅 `LillyOrb` 的后 12° 口径可能
+  为真；
 - 要求月亮与所选范围星体齐全、黄经与速度有限，月亮速度严格大于 0；
-  不读取上升/中天、宫头、角度、地点、`Chart::aspects`、容许度、黄纬或
-  地球定向，不调用星历、不修改 `Chart`；精确相位恰落在星座边界时不
-  视为离开星座前；
-- 不包含 Lilly 的 moiety/半容许度口径、当前容许度内判定、金牛/巨蟹/
-  射手/双鱼例外、次相位、交点/莉莉丝、解释文本或页面/LAP。见
-  [ADR-0218](adr/0218-western-void-of-course-moon.md)。
+  `moon_applying_orb_deg` 须有限、非负且小于 180°；不读取上升/中天、
+  宫头、角度、地点、`Chart::aspects`、黄纬或地球定向，不调用星历、
+  不修改 `Chart`；
+- 不包含 8.5° 分离条件、moiety/半容许度、四星座改变空亡判定、次相位、
+  交点/莉莉丝、解释文本或页面/LAP；Lilly 容许度变体是公开解释之一，
+  不是唯一口径。见
+  [ADR-0218](adr/0218-western-void-of-course-moon.md) 与
+  [ADR-0228](adr/0228-western-void-of-course-lilly-orb.md)。
 
 ### 喜乐宫与昼夜宗派（Planetary Joys and Sect）
 
@@ -2422,6 +2433,13 @@ const auto dignity_totals =
 // 月空亡：离开当前星座前是否还有托勒密入相；范围可选传统或现代。
 const auto void_of_course =
     *qizheng::western::void_of_course_moon(chart);
+// 月空亡的 Lilly 容许度变体：后 12° 按 12.5° 应用容许度。
+qizheng::western::VoidOfCourseOptions voc_lilly;
+voc_lilly.model =
+    qizheng::western::VoidOfCourseModel::LillyOrb;
+const auto lilly_void =
+    *qizheng::western::void_of_course_moon(
+        chart, voc_lilly);
 
 // 喜乐宫与昼夜宗派：七古典行星的传统喜乐宫和宗派状态。
 const auto planetary_joys =
@@ -2951,6 +2969,15 @@ const qizheng::western::Chart marks_a =
     现代范围报错等路径；
   - 真实 DE440s 对传统与现代范围独立重算星座边界时间与最早未来精确
     相位，核对星体、相位种类、目标差、天数与返回时刻的实际黄经差。
+- 月空亡 Lilly 容许度变体（ADR-0228）：
+  - 桩盘核对默认模型在后 12° 的 12.5° 应用内仍为空亡、Lilly 模型
+    非空亡且 `next_aspect_after_sign_exit` 为真；17.9° 两模型均空亡、
+    18.0° Lilly 非空亡；
+  - 应用容许度 11.9°/12.0°/0° 边界；目标星座内 9.9° 命中、10.0° 不
+    命中；巨蟹 `sign_mitigation` 为真而白羊为假；名称与模型、阈值
+    错误路径；
+  - 真实 DE440s 对真实盘与月亮改到 27° 巨蟹的构造盘独立重算两种口径
+    的最早相位、容许度弧距、首十度/另一星座条件与离开星座标记。
 - 喜乐宫与宗派（ADR-0219）：
   - 桩盘核对九宫表、七曜喜乐宫实际落宫、全部不喜乐与第 9 宫头边界；
     修改 GMST/地点/角度/速度/缓存宫位不改变喜乐结果；缺星、非有限
@@ -3396,7 +3423,8 @@ const qizheng::western::Chart marks_a =
   十度与陷、弱，三分/界体系可显式选择；太阳附近状态另有独立领域 API
   （ADR-0217：日核/焦伤/光束下/无，默认阈值 17′/8°30′/17°，可覆盖）；
   月空亡另有独立领域 API（ADR-0218：传统/现代范围，按黄经速度线性
-  推算离开星座前的托勒密入相）；喜乐宫与昼夜宗派另有独立领域 API
+  推算离开星座前的托勒密入相），并由 ADR-0228 追加 Lilly 容许度变体
+  （后 12°、12.5° 应用容许度、另一星座首十度；四星座仅作标记）；喜乐宫与昼夜宗派另有独立领域 API
   （ADR-0219：常见喜乐表、按太阳高度判昼夜、水星为共）；宗派半球与
   hayz 另有独立领域 API（ADR-0221：al-Biruni 口径的 halb 与按行星
   自身性别的 hayz，水星中性不判定）；行星黄经相位（oriental/

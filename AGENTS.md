@@ -586,6 +586,19 @@ ctest --test-dir build-app --output-on-failure
   moiety/半容许度口径、金牛/巨蟹/射手/双鱼例外、次相位、交点/
   莉莉丝或页面；桩与真实 DE440s 测试；见
   [ADR-0218](docs/adr/0218-western-void-of-course-moon.md)；
+- 已实现西洋月空亡 Lilly 容许度变体：新增 `VoidOfCourseModel`
+  （`Perfection`/`LillyOrb`）与 `void_of_course_model_name`；
+  `VoidOfCourseOptions` 追加 `model`（默认 `Perfection`）与
+  `moon_applying_orb_deg`（默认 12.5°，须有限、非负且 <180°）；
+  `VoidOfCourseResult` 追加 `model`、`next_aspect_after_sign_exit` 与
+  `sign_mitigation`；`LillyOrb` 在默认口径无结果且月亮星座内度数
+  ≥18° 时，检查对其余星座首十度（星座内度数 <10°）行星的托勒密应用
+  相位，当前到精确相位的弧距不超过容许度（含边界）即非空亡并取最早，
+  精确时刻可在离开星座后；前 18° 仍按精确成相；四星座（金牛、巨蟹、
+  射手、双鱼）只写入 `sign_mitigation`，不改变判定；不包含 8.5° 分离
+  条件、moiety/半容许度、次相位、交点/莉莉丝等；不调用星历、不修改
+  `Chart`、盘种、界面或 LAP；桩与真实 DE440s 测试；见
+  [ADR-0228](docs/adr/0228-western-void-of-course-lilly-orb.md)；
 - 已实现西洋古典喜乐宫与昼夜宗派：新增 `PlanetaryJoy`、
   `PlanetaryJoySet`、`planetary_joy_house`、`planetary_joys` 与
   `ChartSect`、`SectMembership`、`SectStatus`、`PlanetarySect`、
@@ -1368,7 +1381,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、太阳附近状态、月空亡、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa（领域层）、主限十曜至四角点（领域层）
+  古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围与 Lilly 容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、恒星黄道 ayanamsa（领域层）、主限十曜至四角点（领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1488,7 +1501,9 @@ ctest --test-dir build-app --output-on-failure
   托勒密体系；太阳附近状态另有独立领域 API（ADR-0217：日核/焦伤/
   光束下/无，默认 17′/8°30′/17° 可覆盖）；月空亡另有独立领域 API
   （ADR-0218：传统/现代范围，按当前黄经速度线性推算离开星座前的
-  托勒密入相）；喜乐宫与昼夜宗派另有独立领域 API（ADR-0219：常见
+  托勒密入相），并由 ADR-0228 追加 Lilly 容许度变体（后 12°、12.5° 应用
+  容许度、另一星座首十度；四星座仅作标记）；喜乐宫与昼夜宗派另有独立
+  领域 API（ADR-0219：常见
   喜乐表与按太阳几何高度的宗派，水星为共）；宗派半球与 hayz 另有独立
   领域 API（ADR-0221：al-Biruni 口径的 halb 与按行星自身性别的 hayz，
   水星中性不判定）；行星黄经相位（oriental/occidental）另有独立领域
@@ -1501,8 +1516,8 @@ ctest --test-dir build-app --output-on-failure
   沿用太阳高度）；偶然尊贵星历扩展另有独立领域 API（ADR-0227：显式
   节点取法，南北交点与 Regulus/Spica/Algol 合相，追加到偶然分项与
   总分）；尚未接入 `Chart`、相位、盘面或 LAP；其他围攻口径、偶然
-  尊贵其余项（光线围攻、宫位/日主/时主等）、Lilly 容许度月空亡变体
-  等尚未实现；特殊度数
+  尊贵其余项（光线围攻、宫位/日主/时主等）、月空亡其他历史变体
+  （8.5° 分离条件、moiety 等）等尚未实现；特殊度数
   另见 ADR-0190；光线围攻见 ADR-0191；
 - 西洋古典特殊度数已有独立领域 API（ADR-0190）：Lilly 度表的陷度、
   慢病与增福，`special_degree_at` 按黄经查表（0-based 度序号），
@@ -1614,6 +1629,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋月空亡 Lilly 容许度变体（2026-12-27，已实现）**：
+  现有 ADR-0218 月空亡只按“离开星座前完成精确托勒密相位”。公开讨论
+  对 Lilly 口径存在差异：一种解释把月亮星座内前 18° 与后 12° 分开，
+  后 12° 用 12.5° 应用容许度对另一星座首十度行星检查应用相位（即使
+  精确在换星座后）；同一来源还提到 8.5° 分离条件，Lilly 另称月亮在
+  金牛、巨蟹、射手、双鱼空亡时仍“somewhat”实现。另有工具只以精确
+  成相结束空亡。新增可选 `VoidOfCourseModel::LillyOrb`，默认
+  `Perfection` 保持旧结果；`VoidOfCourseOptions` 增 `model`、
+  `moon_applying_orb_deg`（默认 12.5°，<180°），结果增 `model`、
+  `next_aspect_after_sign_exit` 与 `sign_mitigation`（四星座仅标记）；
+  后 12° 且默认无结果时，按另一星座首十度（<10°）与应用弧距
+  ≤容许度（含边界）取最早相位；前 18° 不追加。不含 8.5° 分离条件、
+  moiety/半容许度或其他历史变体。桩与真实 DE440s 测试。三套构建零
+  警告、CTest（18/18、19/19、19/19）与应用 LAP 启动/输入面板冒烟通过；
+  此前 29 条临时 LAP 脚本在重启后已被清理，本轮未逐条重跑；本轮未
+  修改应用界面；本地 Markdown 链接无缺失，应用界面与截图未改动。
 - **西洋偶然尊贵星历扩展（月球交点与固定恒星合相）（2026-12-27，已实现）**：
   偶然尊贵在 ADR-0224 后仍缺交点与固定恒星。公开 Lilly 1647 表：与
   龙首（北交点）部分相 +4、龙尾（南交点）部分相 -4；与 Regulus（6°
@@ -5882,4 +5913,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0225](docs/adr/0225-western-dignity-totals.md)
 - [ADR-0226](docs/adr/0226-western-degree-and-house-almutens.md)
 - [ADR-0227](docs/adr/0227-western-ephemeris-accidental-dignities.md)
+- [ADR-0228](docs/adr/0228-western-void-of-course-lilly-orb.md)
 - [NOTICE.md](NOTICE.md)

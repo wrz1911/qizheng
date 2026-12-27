@@ -3645,6 +3645,16 @@ constexpr std::array<double, 8> kVocAspectTargets = {
     return false;
 }
 
+[[nodiscard]] bool valid_void_of_course_model(
+    VoidOfCourseModel model) noexcept {
+    switch (model) {
+        case VoidOfCourseModel::Perfection:
+        case VoidOfCourseModel::LillyOrb:
+            return true;
+    }
+    return false;
+}
+
 }  // namespace
 
 std::string_view
@@ -3658,12 +3668,35 @@ void_of_course_scope_name(VoidOfCourseScope scope) noexcept {
     return {};
 }
 
+std::string_view
+void_of_course_model_name(VoidOfCourseModel model) noexcept {
+    switch (model) {
+        case VoidOfCourseModel::Perfection:
+            return "精确成相";
+        case VoidOfCourseModel::LillyOrb:
+            return "Lilly 容许度";
+    }
+    return {};
+}
+
 std::expected<VoidOfCourseResult, std::string>
 void_of_course_moon(const Chart& chart,
                     const VoidOfCourseOptions& options) {
     if (!valid_void_of_course_scope(options.scope)) {
         return std::unexpected(
             "void of course scope is invalid");
+    }
+    if (!valid_void_of_course_model(options.model)) {
+        return std::unexpected(
+            "void of course model is invalid");
+    }
+    if (!std::isfinite(options.moon_applying_orb_deg) ||
+        options.moon_applying_orb_deg < 0.0 ||
+        !(options.moon_applying_orb_deg < 180.0)) {
+        return std::unexpected(
+            "void of course moon applying orb must be "
+            "finite, non-negative and less than 180 "
+            "degrees");
     }
     const BodyPosition* moon =
         find_chart_body(chart, Body::Moon);
@@ -3688,6 +3721,8 @@ void_of_course_moon(const Chart& chart,
         normalize_degrees(moon->ecliptic.longitude_deg);
     const double position_in_sign =
         std::fmod(moon_longitude, 30.0);
+    const int moon_sign =
+        static_cast<int>(moon_longitude / 30.0);
     const double sign_exit_days =
         (30.0 - position_in_sign) / moon_speed;
     if (!std::isfinite(sign_exit_days) ||
@@ -3708,6 +3743,10 @@ void_of_course_moon(const Chart& chart,
 
     VoidOfCourseResult result;
     result.scope = options.scope;
+    result.model = options.model;
+    result.sign_mitigation =
+        moon_sign == 1 || moon_sign == 3 ||
+        moon_sign == 8 || moon_sign == 11;
     result.moon_longitude_deg = moon_longitude;
     result.moon_speed_deg_per_day = moon_speed;
     result.sign_exit_days = sign_exit_days;
@@ -3766,6 +3805,96 @@ void_of_course_moon(const Chart& chart,
                     target,
                     days,
                 };
+            }
+        }
+    }
+    if (options.model == VoidOfCourseModel::LillyOrb &&
+        !result.next_aspect &&
+        position_in_sign >= 18.0) {
+        for (std::size_t index = 0;
+             index < body_count; ++index) {
+            const Body body = kBodies[index];
+            const BodyPosition* position =
+                find_chart_body(chart, body);
+            if (position == nullptr) {
+                return std::unexpected(
+                    std::string(
+                        "void of course requires ") +
+                    std::string(body_name(body)) +
+                    " position");
+            }
+            if (!std::isfinite(
+                    position->ecliptic.longitude_deg) ||
+                !std::isfinite(
+                    position->longitude_speed_deg_per_day)) {
+                return std::unexpected(
+                    std::string(
+                        "void of course requires a finite ") +
+                    std::string(body_name(body)) +
+                    " longitude and speed");
+            }
+            const double target_longitude =
+                normalize_degrees(
+                    position->ecliptic.longitude_deg);
+            const int target_sign =
+                static_cast<int>(
+                    target_longitude / 30.0);
+            const double target_in_sign =
+                target_longitude -
+                30.0 *
+                    static_cast<double>(target_sign);
+            if (target_sign == moon_sign ||
+                !(target_in_sign < 10.0)) {
+                continue;
+            }
+            const double relative_speed =
+                position->longitude_speed_deg_per_day -
+                moon_speed;
+            if (std::abs(relative_speed) <= 1e-12) {
+                continue;
+            }
+            const double delta0 =
+                normalize_degrees(
+                    target_longitude -
+                    moon_longitude);
+            for (const double target :
+                 kVocAspectTargets) {
+                const double offset =
+                    normalize_degrees(target - delta0);
+                if (offset < 1e-12) {
+                    continue;
+                }
+                double days = 0.0;
+                double arc = 0.0;
+                if (relative_speed > 0.0) {
+                    days = offset / relative_speed;
+                    arc = offset;
+                } else {
+                    days = (offset - 360.0) /
+                           relative_speed;
+                    arc = 360.0 - offset;
+                }
+                if (!std::isfinite(days) ||
+                    !(days > 0.0) ||
+                    arc >
+                        options.moon_applying_orb_deg +
+                            1e-12) {
+                    continue;
+                }
+                if (!result.next_aspect ||
+                    days < best_days - 1e-12) {
+                    best_days = days;
+                    result.next_aspect =
+                        VoidOfCourseAspect{
+                            body,
+                            voc_aspect_kind(target),
+                            target,
+                            days,
+                        };
+                    result.next_aspect_after_sign_exit =
+                        days >=
+                        sign_exit_days - 1e-12;
+                }
             }
         }
     }

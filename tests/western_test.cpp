@@ -17694,6 +17694,7 @@ int main() {
         using qizheng::western::ChartRequest;
         using qizheng::western::HouseCusps;
         using qizheng::western::VoidOfCourseOptions;
+        using qizheng::western::VoidOfCourseModel;
         using qizheng::western::VoidOfCourseScope;
         const auto check =
             [&failures](bool condition,
@@ -17958,6 +17959,214 @@ int main() {
                 uranus_nan,
                 VoidOfCourseOptions{
                     VoidOfCourseScope::Modern}));
+
+        const std::array<double,
+                         qizheng::western::kBodyCount>
+            kLillyLongitudes = {
+                39.0, 27.0, 105.0, 135.0, 165.0,
+                220.0, 285.0, 110.0, 170.0, 235.0};
+        const std::array<double,
+                         qizheng::western::kBodyCount>
+            kLillySpeeds = {
+                1.0, 13.0, 1.0, 1.0, 1.0,
+                1.0, 1.0, 0.01, 0.01, 0.01};
+        const Chart lilly_chart =
+            make_chart(kLillyLongitudes, kLillySpeeds);
+        VoidOfCourseOptions lilly_options;
+        lilly_options.model = VoidOfCourseModel::LillyOrb;
+        const auto lilly_default =
+            qizheng::western::void_of_course_moon(
+                lilly_chart);
+        const auto lilly_orb =
+            qizheng::western::void_of_course_moon(
+                lilly_chart, lilly_options);
+        check(lilly_default &&
+                  lilly_default->void_of_course &&
+                  !lilly_default->next_aspect &&
+                  lilly_default->model ==
+                      VoidOfCourseModel::Perfection &&
+                  !lilly_default->sign_mitigation &&
+                  !lilly_default
+                       ->next_aspect_after_sign_exit,
+              "void of course lilly default mismatch");
+        check(lilly_orb &&
+                  !lilly_orb->void_of_course &&
+                  lilly_orb->next_aspect &&
+                  lilly_orb->model ==
+                      VoidOfCourseModel::LillyOrb &&
+                  lilly_orb->next_aspect->body ==
+                      Body::Sun &&
+                  lilly_orb->next_aspect->kind ==
+                      AspectKind::Conjunction &&
+                  near_abs(
+                      lilly_orb->next_aspect
+                          ->days_from_chart,
+                      1.0, 1e-12) &&
+                  lilly_orb->next_aspect_after_sign_exit,
+              "void of course lilly orb mismatch");
+
+        auto pre_longitudes = kLillyLongitudes;
+        pre_longitudes[0] = 30.0;
+        pre_longitudes[1] = 17.9;
+        const Chart pre_chart = make_chart(
+            pre_longitudes, kLillySpeeds);
+        const auto pre_default =
+            qizheng::western::void_of_course_moon(
+                pre_chart);
+        const auto pre_orb =
+            qizheng::western::void_of_course_moon(
+                pre_chart, lilly_options);
+        check(pre_default &&
+                  pre_default->void_of_course &&
+                  pre_orb && pre_orb->void_of_course &&
+                  pre_orb->model ==
+                      VoidOfCourseModel::LillyOrb &&
+                  !pre_orb->next_aspect_after_sign_exit,
+              "void of course lilly pre-18 mismatch");
+
+        auto edge18_longitudes = kLillyLongitudes;
+        edge18_longitudes[0] = 30.0;
+        edge18_longitudes[1] = 18.0;
+        const Chart edge18_chart = make_chart(
+            edge18_longitudes, kLillySpeeds);
+        const auto edge18_default =
+            qizheng::western::void_of_course_moon(
+                edge18_chart);
+        const auto edge18_orb =
+            qizheng::western::void_of_course_moon(
+                edge18_chart, lilly_options);
+        check(edge18_default &&
+                  edge18_default->void_of_course &&
+                  edge18_orb &&
+                  !edge18_orb->void_of_course &&
+                  edge18_orb->next_aspect &&
+                  edge18_orb->next_aspect->body ==
+                      Body::Sun &&
+                  edge18_orb
+                      ->next_aspect_after_sign_exit,
+              "void of course lilly 18 boundary mismatch");
+
+        VoidOfCourseOptions small_orb = lilly_options;
+        small_orb.moon_applying_orb_deg = 11.9;
+        const auto small_orb_result =
+            qizheng::western::void_of_course_moon(
+                lilly_chart, small_orb);
+        check(small_orb_result &&
+                  small_orb_result->void_of_course &&
+                  !small_orb_result->next_aspect,
+              "void of course lilly orb 11.9 mismatch");
+        VoidOfCourseOptions exact_orb = lilly_options;
+        exact_orb.moon_applying_orb_deg = 12.0;
+        const auto exact_orb_result =
+            qizheng::western::void_of_course_moon(
+                lilly_chart, exact_orb);
+        check(exact_orb_result &&
+                  !exact_orb_result->void_of_course &&
+                  exact_orb_result->next_aspect &&
+                  exact_orb_result->next_aspect->body ==
+                      Body::Sun,
+              "void of course lilly orb 12 mismatch");
+        VoidOfCourseOptions zero_orb = lilly_options;
+        zero_orb.moon_applying_orb_deg = 0.0;
+        const auto zero_orb_result =
+            qizheng::western::void_of_course_moon(
+                lilly_chart, zero_orb);
+        check(zero_orb_result &&
+                  zero_orb_result->void_of_course &&
+                  !zero_orb_result->next_aspect,
+              "void of course lilly orb 0 mismatch");
+
+        auto late_longitudes = kLillyLongitudes;
+        late_longitudes[0] = 45.0;
+        const Chart late_chart = make_chart(
+            late_longitudes, kLillySpeeds);
+        const auto late_default =
+            qizheng::western::void_of_course_moon(
+                late_chart);
+        const auto late_orb =
+            qizheng::western::void_of_course_moon(
+                late_chart, lilly_options);
+        check(late_default &&
+                  late_default->void_of_course &&
+                  late_orb && late_orb->void_of_course &&
+                  !late_orb->next_aspect,
+              "void of course lilly later decan mismatch");
+
+        auto decan_longitudes = kLillyLongitudes;
+        decan_longitudes[0] = 39.9;
+        decan_longitudes[1] = 27.5;
+        const Chart decan_chart = make_chart(
+            decan_longitudes, kLillySpeeds);
+        const auto decan_orb =
+            qizheng::western::void_of_course_moon(
+                decan_chart, lilly_options);
+        check(decan_orb && !decan_orb->void_of_course &&
+                  decan_orb->next_aspect &&
+                  decan_orb->next_aspect->body ==
+                      Body::Sun,
+              "void of course lilly 9.9 decan mismatch");
+        auto decan_edge_longitudes =
+            decan_longitudes;
+        decan_edge_longitudes[0] = 40.0;
+        const Chart decan_edge_chart = make_chart(
+            decan_edge_longitudes, kLillySpeeds);
+        const auto decan_edge_orb =
+            qizheng::western::void_of_course_moon(
+                decan_edge_chart, lilly_options);
+        check(decan_edge_orb &&
+                  decan_edge_orb->void_of_course &&
+                  !decan_edge_orb->next_aspect,
+              "void of course lilly 10.0 decan mismatch");
+
+        auto cancer_chart = lilly_chart;
+        cancer_chart.bodies[1]
+            .ecliptic.longitude_deg = 117.0;
+        const auto cancer_orb =
+            qizheng::western::void_of_course_moon(
+                cancer_chart, lilly_options);
+        check(cancer_orb &&
+                  cancer_orb->sign_mitigation &&
+                  !lilly_orb->sign_mitigation,
+              "void of course lilly sign mitigation mismatch");
+
+        check(qizheng::western::
+                      void_of_course_model_name(
+                          VoidOfCourseModel::Perfection) ==
+                      "精确成相" &&
+                  qizheng::western::
+                          void_of_course_model_name(
+                              VoidOfCourseModel::LillyOrb) ==
+                      "Lilly 容许度" &&
+                  qizheng::western::
+                      void_of_course_model_name(
+                          static_cast<
+                              VoidOfCourseModel>(2))
+                      .empty(),
+              "void of course model name mismatch");
+        VoidOfCourseOptions bad_model;
+        bad_model.model =
+            static_cast<VoidOfCourseModel>(2);
+        failures += expect_error(
+            "void of course invalid model",
+            qizheng::western::void_of_course_moon(
+                lilly_chart, bad_model));
+        VoidOfCourseOptions bad_orb;
+        bad_orb.model = VoidOfCourseModel::LillyOrb;
+        bad_orb.moon_applying_orb_deg = -1.0;
+        failures += expect_error(
+            "void of course negative applying orb",
+            qizheng::western::void_of_course_moon(
+                lilly_chart, bad_orb));
+        bad_orb.moon_applying_orb_deg = 180.0;
+        failures += expect_error(
+            "void of course applying orb 180",
+            qizheng::western::void_of_course_moon(
+                lilly_chart, bad_orb));
+        bad_orb.moon_applying_orb_deg = std::nan("");
+        failures += expect_error(
+            "void of course non-finite applying orb",
+            qizheng::western::void_of_course_moon(
+                lilly_chart, bad_orb));
     }
 
     {

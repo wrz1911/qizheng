@@ -1735,9 +1735,24 @@ enum class VoidOfCourseScope : std::uint8_t {
     Modern,
 };
 
+/// 月空亡的判定口径；必须由调用方显式选择。
+enum class VoidOfCourseModel : std::uint8_t {
+    /// 月亮在离开当前星座前完成精确的托勒密入相，才算非空亡。
+    Perfection,
+    /// Lilly 容许度变体：月亮在星座后 12°（星座内度数 ≥18°）时，
+    /// 若在 12.5° 应用容许度内对另一星座首十度的行星有应用相位，
+    /// 即使精确相位发生在离开星座之后，也视为非空亡；前 18° 仍按
+    /// 精确成相判断。
+    LillyOrb,
+};
+
 /// 月空亡选项；范围必须由调用方显式选择。
 struct VoidOfCourseOptions {
     VoidOfCourseScope scope = VoidOfCourseScope::Traditional;
+    VoidOfCourseModel model = VoidOfCourseModel::Perfection;
+    /// `LillyOrb` 后 12° 的应用容许度（度）；须有限、非负且 <180°。
+    /// 默认 12.5°，来源页面给出的 Lilly 月亮应用容许度。
+    double moon_applying_orb_deg = 12.5;
 };
 
 /// 月亮离开本星座前仍会入相的某个托勒密相位。
@@ -1751,9 +1766,14 @@ struct VoidOfCourseAspect {
 };
 
 /// 月空亡结果。`void_of_course` 为真时 `next_aspect` 为空；否则
-/// `next_aspect` 是离开本星座前最早成立的托勒密入相。
+/// `next_aspect` 是在所选口径下最早成立的下一个托勒密入相。
+/// `next_aspect_after_sign_exit` 为真时该相位的精确时刻在月亮离开
+/// 当前星座之后（仅 `LillyOrb` 的后 12° 口径可能如此）。
+/// `sign_mitigation` 只标记月亮位于金牛、巨蟹、射手或双鱼，不改变
+/// `void_of_course` 判定。
 struct VoidOfCourseResult {
     VoidOfCourseScope scope = VoidOfCourseScope::Traditional;
+    VoidOfCourseModel model = VoidOfCourseModel::Perfection;
     bool void_of_course = false;
     /// 月亮黄经，归一到 [0, 360)。
     double moon_longitude_deg = 0.0;
@@ -1761,11 +1781,20 @@ struct VoidOfCourseResult {
     /// 按月亮当前速度到下一星座边界的线性时间（天）。
     double sign_exit_days = 0.0;
     std::optional<VoidOfCourseAspect> next_aspect;
+    /// `next_aspect` 是否在离开当前星座后精确（LillyOrb 后 12° 口径）。
+    bool next_aspect_after_sign_exit = false;
+    /// 月亮是否位于金牛、巨蟹、射手或双鱼（Lilly 的“somewhat”
+    /// 例外标记）；不改变空亡判定。
+    bool sign_mitigation = false;
 };
 
 /// 月空亡范围名称：“传统”“现代”；未知枚举值为空。
 [[nodiscard]] std::string_view
 void_of_course_scope_name(VoidOfCourseScope scope) noexcept;
+
+/// 月空亡口径名称：“精确成相”“Lilly 容许度”；未知枚举值为空。
+[[nodiscard]] std::string_view
+void_of_course_model_name(VoidOfCourseModel model) noexcept;
 
 /// 求本命时刻月亮是否空亡。
 ///
@@ -1773,9 +1802,13 @@ void_of_course_scope_name(VoidOfCourseScope scope) noexcept;
 /// 则不是空亡，并返回最早成立的一个；否则为空亡。只使用 `Chart` 中
 /// 月亮与参与星体的黄经及当前黄经速度，按恒定速度线性推算未来精确相位；
 /// 不要求上升/中天、宫头、地点、地球定向、相位表或速度以外的数据，不
-/// 调用星历、不修改 `Chart`。不要求黄色经度同星座，不读取容许度、不计
-/// Lilly 的 moiety/光球容许度、不适用“金牛/巨蟹/射手/双鱼月不空亡”
-/// 等例外，也不包含次相位、交点/莉莉丝、偶然尊贵或解释文本。
+/// 调用星历、不修改 `Chart`。默认 `Perfection` 口径只按离开星座前的精确
+/// 成相判断，不读取容许度；`LillyOrb` 口径在星座后 12°（星座内度数
+/// ≥18°）按 `moon_applying_orb_deg`（默认 12.5°）检查对其余星座首十度
+/// 行星的应用相位，精确时刻可在离开星座之后。四星座（金牛、巨蟹、
+/// 射手、双鱼）只写入 `sign_mitigation` 标记，不改变空亡判定；不实现
+/// 8.5° 分离条件、moiety/半容许度、次相位、交点/莉莉丝、偶然尊贵或
+/// 解释文本。
 ///
 /// 需要月亮与所选范围内的星体齐全、黄经与速度有限，月亮黄经速度必须
 /// 严格大于 0；范围非法、缺星或非有限输入时返回错误。精确相位恰落在
