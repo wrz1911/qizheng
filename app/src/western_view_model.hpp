@@ -224,6 +224,20 @@ struct WesternAcgTimingViewModel {
     std::string windows_text;
 };
 
+/// 应用太阳出没与 24 行星时语义视图。
+///
+/// `summary` 含地点、日出/日落/下一次日出/上中天（UT1）、星期与日主、
+/// 当前行星时；`hours` 按 0..23 保存 24 条文本：
+/// `第01时 昼 木星 2025-11-20 05:42:04–2025-11-20 06:42:40 UT1`；
+/// `hours_text` 以 ` · ` 连接。星期取太阳日出时刻的 UT1 民用日期
+/// （应用未接入时区/DST；领域 `planetary_hours` 可由调用方显式提供本地
+/// 星期）。
+struct WesternPlanetaryHoursViewModel {
+    std::string summary;
+    std::vector<std::string> hours;
+    std::string hours_text;
+};
+
 /// 应用法达语义视图：目标时刻所在的法达主/子周期与主周期表。
 ///
 /// `summary` 形如“目标 0.000 岁 · 昼生 · 主周期 太阳 0.000–10.000 岁 ·
@@ -485,6 +499,8 @@ struct WesternViewModel {
     std::optional<WesternAcgMapViewModel> acg_map;
     /// ACG 本地成角时间窗语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAcgTimingViewModel> acg_timing;
+    /// 太阳出没与行星时语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternPlanetaryHoursViewModel> planetary_hours;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -642,6 +658,24 @@ make_western_acg_timing_view_model(
     double start_jd_tdb,
     double end_jd_tdb,
     const western::AstrocartographyTimingOptions& options = {});
+
+/// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
+///
+/// 以 `options`（默认 `SolarTimesOptions`：日出/日落高度 -0.8333°）先调用
+/// `solar_day_times` 求太阳日，并按日出时刻的 UT1 民用日期确定星期
+/// （应用未接入时区/DST），再以该星期调用 `planetary_hours(provider,
+/// target_jd_tdb, location, weekday, options)`；太阳日边界与每个行星时的
+/// 起止时刻经 `ut1_jd_from_tdb`/`civil_from_ut1_jd` 转为 UT1 民用时文本。
+/// 极昼/极夜、选项/地点非法、provider 或时间换算失败时返回带
+/// `planetary hours view` 上下文的错误。需要 `qizheng_ephemeris`；不修改
+/// 领域对象、不改变界面视觉或既有视图字段；不含月相、其他星体升落、
+/// 固定恒星升落/偕日或页面。
+[[nodiscard]] std::expected<WesternPlanetaryHoursViewModel, std::string>
+make_western_planetary_hours_view_model(
+    const EphemerisProvider& provider,
+    double target_jd_tdb,
+    const GeoLocation& location,
+    const western::SolarTimesOptions& options = {});
 
 /// 由已建本命盘与目标时刻构建法达语义视图。
 ///

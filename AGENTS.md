@@ -1600,6 +1600,19 @@ ctest --test-dir build-app --output-on-failure
   布局、绘制或截图；app 测试覆盖 1 天窗口逐条/汇总与空区间错误；真实
   LAP 读取 39 条时间窗；见
   [ADR-0335](docs/adr/0335-app-acg-timing-view-lap-state.md)；
+- 已实现应用太阳出没与 24 行星时视图及 LAP 语义状态：新增
+  `WesternPlanetaryHoursViewModel` 与
+  `make_western_planetary_hours_view_model(provider, target_jd_tdb,
+  location, options)`（`app/src/western_view_model.hpp/.cpp`），以默认
+  `SolarTimesOptions`（日出/日落高度 -0.8333°）调用 `solar_day_times`，
+  按日出时刻 UT1 民用日期确定星期（未接入时区/DST），再调用
+  `planetary_hours`，生成摘要与 24 条行星时文本（时间经
+  `ut1_jd_from_tdb`/`civil_from_ut1_jd` 转 UT1）；`WesternViewModel`
+  追加可选 `planetary_hours`，主程序在本命视图初始与每次重建后以本命
+  TDB/地点填充；LAP 新增只读 `state.planetary_hours` 与
+  `state.planetary_hours_list`；不改变页面、盘种、布局、绘制或截图；
+  app 测试覆盖摘要/24 条文本与极区错误；真实 LAP 读取 24 条行星时；见
+  [ADR-0336](docs/adr/0336-app-planetary-hours-view-lap-state.md)；
 - 已实现西洋宫制 Sripati：`HouseSystem` 末尾追加 `Sripati`；
   `house_cusps` 复用内部 Porphyry 宫头辅助，再取相邻 Porphyry 宫头沿
   顺行黄道弧的中点作为 Sripati 宫头
@@ -2794,7 +2807,7 @@ ctest --test-dir build-app --output-on-failure
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星环/页面、小行星、ACG 城市/地图/页面与主限其他形式；宫制、相位/容许度、
   交点/莉莉丝/近地点（含真莉莉丝）、七点、独立中点表、中点相位、显式对点独立相位、90°盘/中点树、45°/22.5°折叠盘、法达（含 AB 比例子周期）、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月/等分十二月/十三月、
-  黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1..L4（含比例再分与起算规则推导）、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
+  黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1..L4（含比例再分与起算规则推导）、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标；应用视图与只读 LAP 语义状态见 ADR-0336）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
   古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围、Lilly 容许度与分离/半容许度变体）、喜乐宫与昼夜宗派、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、围困干预、遏制、围攻虐待、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、Parans 纬度带（与经度无关，领域层）、Parans 纬度带地点筛选（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（in-mundo 与 in-zodiaco）与行星至行星 Placidus 比例半日弧（领域层）
@@ -3018,7 +3031,9 @@ ctest --test-dir build-app --output-on-failure
   其余次相位/谐波格局、中点/宫头/恒星参与或解释文本；
 - 太阳出没与行星时已有独立领域 API（ADR-0172，位于
   `qizheng_ephemeris`）：太阳日出/日落/下一次日出/上中天与 24 行星时
-  （含日主与当前时）；尚未接入盘面或 LAP；月升落与其他星体升落/中天
+  （含日主与当前时）；尚未接入盘面；应用太阳出没与 24 行星时视图与
+  只读 LAP 语义状态由 ADR-0336 接入（不改变视觉；应用按日出时刻 UT1
+  民用日期确定星期，未接入时区/DST）；月升落与其他星体升落/中天
   见 ADR-0174；不含极区替代约定或逐时折射/太阳视半径/地形/视差；
   `weekday` 由调用方提供，领域层不处理时区/DST/日期线；
 - 月相时刻已有独立领域 API（ADR-0173，位于 `qizheng_core`）：日月视
@@ -3261,6 +3276,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用太阳出没与 24 行星时视图及 LAP 语义状态（2026-12-27，已实现）**：
+  缺口第 22 域“行星时/升落”的太阳出没与 24 行星时（领域 API 由
+  ADR-0172 提供）仍未接入应用或 LAP。本轮沿用既有做法只做语义接入：
+  新增 `WesternPlanetaryHoursViewModel` 与
+  `make_western_planetary_hours_view_model(provider, target_jd_tdb,
+  location, options)`，以默认 `SolarTimesOptions`（日出/日落高度
+  -0.8333°）调用 `solar_day_times`，按日出时刻 UT1 民用日期确定星期
+  （未接入时区/DST），再调用 `planetary_hours`，生成摘要与 24 条行星时
+  文本；`WesternViewModel` 追加可选 `planetary_hours`，`main.cpp` 在本命
+  视图初始与每次重建后以本命 TDB/地点填充；LAP 新增只读
+  `state.planetary_hours` 与 `state.planetary_hours_list`；不改页面、
+  盘种或布局。验证：app 测试以桩 provider 独立调用 `solar_day_times`
+  与 `planetary_hours`，核对摘要/24 条逐条文本/`hours_text` 与极区
+  错误；真实 LAP 读取 24 条行星时（摘要 `地点 纬度 0.000° 经度
+  0.000° · 日出 2025-11-20 05:42:04 UT1 · 日落 2025-11-20 17:49:17 UT1
+  · 下一次日出 2025-11-21 05:42:19 UT1 · 上中天 2025-11-20 11:45:40 UT1
+  · 星期四 日主 木星 · 当前 第19时 夜 水星`，首条 `第01时 昼 木星
+  2025-11-20 05:42:04–2025-11-20 06:42:40 UT1`）。见
+  [ADR-0336](docs/adr/0336-app-planetary-hours-view-lap-state.md)。
 - **应用 ACG 本地成角时间窗视图与 LAP 语义状态（2026-12-27，已实现）**：
   缺口第 23 域 ACG 的本地成角时间窗（领域 API 由 ADR-0299 提供）仍未
   接入应用或 LAP。本轮沿用既有做法只做语义接入：新增

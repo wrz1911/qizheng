@@ -1735,6 +1735,18 @@ UT1 民用时文本；`summary` 如 `地点 纬度 0.000° 经度 0.000° · 窗
 每次重建后以本命地点、本命时刻前后 0.5 天（1 天窗口）调用并写入
 `WesternViewModel::acg_timing`，只供只读 LAP 语义状态与测试使用，不改变
 页面、盘种或布局；不含城市库、极区替代或页面；
+`make_western_planetary_hours_view_model` 以默认 `SolarTimesOptions`
+（日出/日落高度 -0.8333°）先调用 `solar_day_times`，并按日出时刻的
+UT1 民用日期确定星期（未接入时区/DST），再调用
+`planetary_hours(provider, target_jd_tdb, location, weekday, options)`；
+`summary` 如 `地点 纬度 0.000° 经度 0.000° · 日出 2025-11-20 05:42:04 UT1
+· 日落 2025-11-20 17:49:17 UT1 · 下一次日出 2025-11-21 05:42:19 UT1 ·
+上中天 2025-11-20 11:45:40 UT1 · 星期四 日主 木星 · 当前 第19时 夜 水星`；
+`hours` 为 24 条（如 `第01时 昼 木星 2025-11-20 05:42:04–2025-11-20
+06:42:40 UT1`），`hours_text` 以 ` · ` 连接；主程序在初始构建与每次重建
+后以本命 TDB 与地点填充 `WesternViewModel::planetary_hours`，只供只读
+LAP 语义状态与测试使用，不改变页面、盘种或布局；不含月相、其他星体
+升落、固定恒星升落/偕日或页面；
 `make_western_firdaria_view_model` 以默认 `FirdariaOptions` 调用
 `firdaria_periods` 与 `firdaria_at`，生成目标时刻所在法达主/子周期摘要
 （目标年龄、昼夜、主周期与子周期区间；开启更高层级时追加第三层/第四层）
@@ -2030,6 +2042,12 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   （39 条，窗口 2025-11-20 11:58:51–2025-11-21 11:58:51 UT1）与
   `state.acg_timing_windows`（首条 `太阳 下降 精确 2025-11-20 17:45:44 UT1
   窗口 2025-11-20 17:41:29–2025-11-20 17:49:59 UT1`）；
+- 同一测试以桩 provider 核对太阳出没与 24 行星时视图：独立调用
+  `solar_day_times` 与 `planetary_hours`（星期取日出 UT1 日期）核对
+  `summary`、24 条逐条文本与 `hours_text`；极区纬度 90° 返回错误；真实
+  LAP 读取 `state.planetary_hours`（星期四 日主 木星、当前 第19时 夜 水星）
+  与 `state.planetary_hours_list`（24 条，首条 `第01时 昼 木星 2025-11-20
+  05:42:04–2025-11-20 06:42:40 UT1`）；
 - 同一测试核对法达应用视图：出生时刻（年龄 0）的昼夜/主周期/子周期与
   领域 `firdaria_at` 一致、`summary` 前缀与 `periods` 逐项独立拼装一致
   （9 个主周期）；1 岁目标的年龄/周期与摘要、71 岁目标落在北交点主周期

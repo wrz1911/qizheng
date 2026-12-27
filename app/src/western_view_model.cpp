@@ -2479,4 +2479,129 @@ make_western_acg_timing_view_model(
     return view;
 }
 
+std::expected<WesternPlanetaryHoursViewModel, std::string>
+make_western_planetary_hours_view_model(
+    const EphemerisProvider& provider,
+    double target_jd_tdb,
+    const GeoLocation& location,
+    const western::SolarTimesOptions& options) {
+    const auto day = western::solar_day_times(
+        provider, target_jd_tdb, location, options);
+    if (!day) {
+        return std::unexpected(
+            "planetary hours view: " + day.error());
+    }
+    const auto sunrise_ut1 =
+        ut1_jd_from_tdb(day->sunrise_jd_tdb);
+    if (!sunrise_ut1) {
+        return std::unexpected(
+            "planetary hours view: " +
+            sunrise_ut1.error());
+    }
+    const auto jdn = static_cast<long long>(
+        std::floor(*sunrise_ut1 + 0.5));
+    const auto weekday =
+        static_cast<western::Weekday>((jdn + 1) % 7);
+    const auto set = western::planetary_hours(
+        provider, target_jd_tdb, location, weekday,
+        options);
+    if (!set) {
+        return std::unexpected(
+            "planetary hours view: " + set.error());
+    }
+    const auto time_text =
+        [](double jd_tdb)
+        -> std::expected<std::string, std::string> {
+        const auto ut1 = ut1_jd_from_tdb(jd_tdb);
+        if (!ut1) {
+            return std::unexpected(ut1.error());
+        }
+        const auto civil = civil_from_ut1_jd(*ut1);
+        if (!civil) {
+            return std::unexpected(civil.error());
+        }
+        return format_civil_time(*civil);
+    };
+    const auto phase = [](bool day_hour) {
+        return day_hour ? "昼" : "夜";
+    };
+    const auto two_digits = [](std::size_t value) {
+        std::string text = std::to_string(value);
+        if (text.size() < 2) {
+            text.insert(text.begin(), '0');
+        }
+        return text;
+    };
+    WesternPlanetaryHoursViewModel view;
+    const auto sunrise = time_text(set->sunrise_jd_tdb);
+    const auto sunset = time_text(set->sunset_jd_tdb);
+    const auto next_sunrise =
+        time_text(set->next_sunrise_jd_tdb);
+    const auto solar_noon =
+        time_text(set->solar_noon_jd_tdb);
+    if (!sunrise || !sunset || !next_sunrise ||
+        !solar_noon) {
+        const std::string error =
+            !sunrise
+                ? sunrise.error()
+                : (!sunset
+                       ? sunset.error()
+                       : (!next_sunrise
+                              ? next_sunrise.error()
+                              : solar_noon.error()));
+        return std::unexpected(
+            "planetary hours view: " + error);
+    }
+    const auto& active =
+        set->hours[set->active_index];
+    view.summary =
+        "地点 纬度 " + fixed(location.latitude_deg, 3) +
+        "° 经度 " + fixed(location.longitude_deg, 3) +
+        "° · 日出 " + *sunrise + " UT1 · 日落 " +
+        *sunset + " UT1 · 下一次日出 " +
+        *next_sunrise + " UT1 · 上中天 " +
+        *solar_noon + " UT1 · " +
+        std::string{
+            western::weekday_name(set->weekday)} +
+        " 日主 " +
+        std::string{western::classical_ruler_name(
+            set->day_ruler)} +
+        " · 当前 第" +
+        two_digits(static_cast<std::size_t>(
+                       active.index) +
+                   1) +
+        "时 " + phase(active.day_hour) + " " +
+        std::string{western::classical_ruler_name(
+            active.ruler)};
+    view.hours.reserve(set->hours.size());
+    for (const auto& hour : set->hours) {
+        const auto start = time_text(hour.start_jd_tdb);
+        const auto end = time_text(hour.end_jd_tdb);
+        if (!start || !end) {
+            const std::string error =
+                !start ? start.error() : end.error();
+            return std::unexpected(
+                "planetary hours view: " + error);
+        }
+        std::string text =
+            "第" +
+            two_digits(static_cast<std::size_t>(
+                           hour.index) +
+                       1) +
+            "时 " + phase(hour.day_hour) + " " +
+            std::string{western::classical_ruler_name(
+                hour.ruler)} +
+            " " + *start + "–" + *end + " UT1";
+        view.hours.push_back(std::move(text));
+    }
+    for (std::size_t index = 0;
+         index < view.hours.size(); ++index) {
+        if (index != 0) {
+            view.hours_text += " · ";
+        }
+        view.hours_text += view.hours[index];
+    }
+    return view;
+}
+
 }  // namespace qizheng::app

@@ -2292,6 +2292,170 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto& location = chart.request.location;
+        const double target = chart.request.jd_tdb;
+        const auto solar = qizheng::western::solar_day_times(
+            provider, target, location);
+        if (!solar) {
+            std::fprintf(
+                stderr, "planetary hours solar day: %s\n",
+                solar.error().c_str());
+            ++failures;
+        } else {
+            const auto sunrise_ut1 =
+                qizheng::ut1_jd_from_tdb(
+                    solar->sunrise_jd_tdb);
+            if (!sunrise_ut1) {
+                std::fprintf(
+                    stderr, "planetary hours sunrise: %s\n",
+                    sunrise_ut1.error().c_str());
+                ++failures;
+            } else {
+                const auto jdn =
+                    static_cast<long long>(
+                        std::floor(*sunrise_ut1 + 0.5));
+                const auto weekday =
+                    static_cast<qizheng::western::Weekday>(
+                        (jdn + 1) % 7);
+                const auto domain =
+                    qizheng::western::planetary_hours(
+                        provider, target, location, weekday);
+                const auto view =
+                    qizheng::app::
+                        make_western_planetary_hours_view_model(
+                            provider, target, location);
+                if (!domain || !view) {
+                    std::fprintf(
+                        stderr, "planetary hours view: %s\n",
+                        !view
+                            ? view.error().c_str()
+                            : domain.error().c_str());
+                    ++failures;
+                } else if (domain->hours.size() != 24 ||
+                           view->hours.size() != 24 ||
+                           domain->active_index >=
+                               domain->hours.size()) {
+                    std::puts(
+                        "planetary hours view count mismatch");
+                    ++failures;
+                } else {
+                    const auto fixed3 = [](double value) {
+                        char buffer[32];
+                        std::snprintf(buffer, sizeof buffer,
+                                      "%.3f", value);
+                        return std::string{buffer};
+                    };
+                    const auto time_text = [](double jd) {
+                        const auto ut1 =
+                            qizheng::ut1_jd_from_tdb(jd);
+                        if (!ut1) {
+                            return std::string{};
+                        }
+                        const auto civil =
+                            qizheng::civil_from_ut1_jd(*ut1);
+                        if (!civil) {
+                            return std::string{};
+                        }
+                        return qizheng::app::format_civil_time(
+                            *civil);
+                    };
+                    const auto two = [](std::size_t value) {
+                        std::string text =
+                            std::to_string(value);
+                        if (text.size() < 2) {
+                            text.insert(text.begin(), '0');
+                        }
+                        return text;
+                    };
+                    const auto phase = [](bool day_hour) {
+                        return day_hour ? "昼" : "夜";
+                    };
+                    const auto ruler =
+                        [](qizheng::western::ClassicalRuler value) {
+                            return std::string{
+                                qizheng::western::
+                                    classical_ruler_name(value)};
+                        };
+                    const auto& active =
+                        domain->hours[domain->active_index];
+                    const std::string expected_summary =
+                        "地点 纬度 " +
+                        fixed3(location.latitude_deg) +
+                        "° 经度 " +
+                        fixed3(location.longitude_deg) +
+                        "° · 日出 " +
+                        time_text(domain->sunrise_jd_tdb) +
+                        " UT1 · 日落 " +
+                        time_text(domain->sunset_jd_tdb) +
+                        " UT1 · 下一次日出 " +
+                        time_text(
+                            domain->next_sunrise_jd_tdb) +
+                        " UT1 · 上中天 " +
+                        time_text(domain->solar_noon_jd_tdb) +
+                        " UT1 · " +
+                        std::string{qizheng::western::
+                                        weekday_name(
+                                            domain->weekday)} +
+                        " 日主 " + ruler(domain->day_ruler) +
+                        " · 当前 第" +
+                        two(static_cast<std::size_t>(
+                                active.index) +
+                            1) +
+                        "时 " + phase(active.day_hour) + " " +
+                        ruler(active.ruler);
+                    if (view->summary != expected_summary) {
+                        std::puts(
+                            "planetary hours summary mismatch");
+                        ++failures;
+                    }
+                    std::string expected_hours;
+                    for (std::size_t index = 0;
+                         index < domain->hours.size();
+                         ++index) {
+                        const auto& hour = domain->hours[index];
+                        const std::string expected =
+                            "第" +
+                            two(static_cast<std::size_t>(
+                                    hour.index) +
+                                1) +
+                            "时 " + phase(hour.day_hour) + " " +
+                            ruler(hour.ruler) + " " +
+                            time_text(hour.start_jd_tdb) +
+                            "–" +
+                            time_text(hour.end_jd_tdb) +
+                            " UT1";
+                        if (view->hours[index] != expected) {
+                            std::fprintf(
+                                stderr,
+                                "planetary hour text mismatch %zu\n",
+                                index);
+                            ++failures;
+                        }
+                        if (index != 0) {
+                            expected_hours += " · ";
+                        }
+                        expected_hours += expected;
+                    }
+                    if (view->hours_text != expected_hours) {
+                        std::puts(
+                            "planetary hours join mismatch");
+                        ++failures;
+                    }
+                }
+            }
+        }
+        qizheng::GeoLocation bad_location = location;
+        bad_location.latitude_deg = 90.0;
+        if (qizheng::app::
+                make_western_planetary_hours_view_model(
+                    provider, target, bad_location)) {
+            std::puts(
+                "planetary hours view accepted invalid latitude");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

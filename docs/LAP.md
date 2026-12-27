@@ -255,6 +255,8 @@ host 的 grant 提供：
 | `state.acg_map_locations` | 地点投影文本（`地点 纬度 … 经度 … 投影 (x, y)`，多个地点以 ` · ` 连接）；视图不可用时为空 |
 | `state.acg_timing` | ACG 本命地点时间窗摘要（`地点 纬度 … 经度 … · 窗口 UT1 起–止 UT1 · 容许度 …° · 扫描步长 … 天 · N 条`）；视图不可用时为空 |
 | `state.acg_timing_windows` | ACG 时间窗列表（`星体 角型 精确 UT1 时刻 窗口 UT1 起–止 UT1`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.planetary_hours` | 太阳出没与行星时摘要（地点、日出/日落/下一次日出/上中天 UT1、星期与日主、当前行星时）；视图不可用时为空 |
+| `state.planetary_hours_list` | 24 行星时（`第01时 昼 木星 …–… UT1`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.firdaria` | 法达当前周期（目标年龄、昼夜、主周期与子周期区间；更高层级时追加第三层/第四层）；视图不可用时为空 |
 | `state.firdaria_periods` | 法达主周期表（9 个主周期“统治者 起–止 岁”，以 ` · ` 连接）；视图不可用时为空 |
 | `state.profection` | 小限当前年度/月度/日度/时度摘要（目标年龄与四层“第N宫 星座 守护星”）；视图不可用时为空 |
@@ -437,6 +439,16 @@ end_jd_tdb)`；应用以本命时刻前后各 0.5 天（1 天窗口）计算；�
 `state.acg_timing_windows` 为 39 条窗口文本，开头如 `太阳 下降 精确
 2025-11-20 17:45:44 UT1 窗口 2025-11-20 17:41:29–2025-11-20 17:49:59 UT1`。
 只读；本命视图缺失或计算失败时为空；不改变页面、盘种或视觉。
+
+`state.planetary_hours` 对应应用太阳出没与 24 行星时语义视图：以默认
+`SolarTimesOptions`（日出/日落高度 -0.8333°）调用 `solar_day_times`，
+按日出时刻的 UT1 民用日期确定星期（未接入时区/DST），再调用
+`planetary_hours(provider, target_jd_tdb, location, weekday, options)`；
+时间经 `ut1_jd_from_tdb`/`civil_from_ut1_jd` 转为 UT1 民用时文本。摘要如
+`地点 纬度 0.000° 经度 0.000° · 日出 2025-11-20 05:42:04 UT1 · 日落 2025-11-20 17:49:17 UT1 · 下一次日出 2025-11-21 05:42:19 UT1 · 上中天 2025-11-20 11:45:40 UT1 · 星期四 日主 木星 · 当前 第19时 夜 水星`；
+`state.planetary_hours_list` 为 24 条（首条 `第01时 昼 木星 2025-11-20
+05:42:04–2025-11-20 06:42:40 UT1`），以 ` · ` 连接。只读；本命视图
+缺失或计算失败时为空；不改变页面、盘种或视觉。
 
 `state.firdaria` 对应应用法达语义视图，由默认 `FirdariaOptions`
 （`max_level=2`、含节点、Equal、1 轮）调用 `firdaria_periods` 与

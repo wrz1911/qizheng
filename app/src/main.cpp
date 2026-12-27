@@ -2075,6 +2075,18 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->acg_timing
                               ->windows_text
                         : std::string{}));
+    add_state("state.planetary_hours", "太阳出没与行星时",
+              store(views.western != nullptr &&
+                            views.western->planetary_hours
+                        ? views.western->planetary_hours
+                              ->summary
+                        : std::string{}));
+    add_state("state.planetary_hours_list", "24 行星时",
+              store(views.western != nullptr &&
+                            views.western->planetary_hours
+                        ? views.western->planetary_hours
+                              ->hours_text
+                        : std::string{}));
     add_state("state.firdaria", "法达当前周期",
               store(views.firdaria != nullptr
                         ? views.firdaria->summary
@@ -3298,6 +3310,20 @@ int main(int argc, char** argv) {
             western_result->acg_timing =
                 std::move(*acg_timing);
         }
+        const auto planetary_hours =
+            qizheng::app::
+                make_western_planetary_hours_view_model(
+                    *ephemeris,
+                    western_result->chart.request.jd_tdb,
+                    western_result->chart.request.location);
+        if (!planetary_hours) {
+            std::fprintf(stderr,
+                         "行星时视图失败: %s\n",
+                         planetary_hours.error().c_str());
+        } else {
+            western_result->planetary_hours =
+                std::move(*planetary_hours);
+        }
         western_view = std::move(*western_result);
     }
     std::optional<qizheng::app::WesternFirdariaViewModel>
@@ -3833,6 +3859,22 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->acg_timing =
                     std::move(*acg_timing);
+            }
+            const auto planetary_hours =
+                qizheng::app::
+                    make_western_planetary_hours_view_model(
+                        *ephemeris,
+                        next_western_result->chart.request
+                            .jd_tdb,
+                        next_western_result->chart.request
+                            .location);
+            if (!planetary_hours) {
+                std::fprintf(stderr,
+                             "行星时视图失败: %s\n",
+                             planetary_hours.error().c_str());
+            } else {
+                next_western_result->planetary_hours =
+                    std::move(*planetary_hours);
             }
             next_western_view = std::move(*next_western_result);
         } else {
