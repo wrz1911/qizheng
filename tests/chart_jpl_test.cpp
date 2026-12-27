@@ -12309,6 +12309,165 @@ int main() {
                                 ++failures;
                             }
                         }
+                        {
+                            constexpr std::array<
+                                qizheng::western::
+                                    FirdariaRuler, 7>
+                                kChaldeanL4 = {
+                                    qizheng::western::
+                                        FirdariaRuler::Sun,
+                                    qizheng::western::
+                                        FirdariaRuler::Venus,
+                                    qizheng::western::
+                                        FirdariaRuler::Mercury,
+                                    qizheng::western::
+                                        FirdariaRuler::Moon,
+                                    qizheng::western::
+                                        FirdariaRuler::Saturn,
+                                    qizheng::western::
+                                        FirdariaRuler::Jupiter,
+                                    qizheng::western::
+                                        FirdariaRuler::Mars,
+                                };
+                            qizheng::western::
+                                FirdariaOptions l4_options;
+                            l4_options.max_level = 4;
+                            const auto equal_l4 =
+                                qizheng::western::
+                                    firdaria_periods(
+                                        *natal, l4_options);
+                            bool l4_ok =
+                                equal_l4 &&
+                                equal_l4->max_level == 4 &&
+                                equal_l4->majors.size() == 9;
+                            std::size_t l4_segments = 0;
+                            if (l4_ok) {
+                                for (const auto& major :
+                                     equal_l4->majors) {
+                                    for (const auto& sub :
+                                         major.subperiods) {
+                                        for (const auto& child :
+                                             sub.children) {
+                                            if (child.children
+                                                    .size() !=
+                                                7) {
+                                                l4_ok = false;
+                                                continue;
+                                            }
+                                            std::size_t start = 0;
+                                            for (std::size_t i = 0;
+                                                 i < 7; ++i) {
+                                                if (kChaldeanL4[i] ==
+                                                    child.ruler) {
+                                                    start = i;
+                                                }
+                                            }
+                                            const double length =
+                                                child
+                                                    .end_age_years -
+                                                child
+                                                    .start_age_years;
+                                            const double step =
+                                                length / 7.0;
+                                            for (std::size_t i = 0;
+                                                 i < 7; ++i) {
+                                                const auto& grandchild =
+                                                    child.children[i];
+                                                ++l4_segments;
+                                                const double start_age =
+                                                    child
+                                                        .start_age_years +
+                                                    step *
+                                                        static_cast<
+                                                            double>(
+                                                            i);
+                                                const double end_age =
+                                                    i + 1 == 7
+                                                        ? child
+                                                              .end_age_years
+                                                        : child
+                                                              .start_age_years +
+                                                              step *
+                                                                  static_cast<
+                                                                      double>(
+                                                                      i +
+                                                                      1);
+                                                if (grandchild.ruler !=
+                                                        kChaldeanL4
+                                                            [(start +
+                                                              i) %
+                                                             7] ||
+                                                    !near(grandchild
+                                                              .start_age_years,
+                                                          start_age,
+                                                          1e-9) ||
+                                                    !near(grandchild
+                                                              .end_age_years,
+                                                          end_age,
+                                                          1e-9) ||
+                                                    !near(grandchild
+                                                              .start_jd_tdb,
+                                                          equal_l4
+                                                                  ->natal_jd_tdb +
+                                                              start_age *
+                                                                  equal_l4
+                                                                      ->year_days,
+                                                          1e-9) ||
+                                                    !near(grandchild
+                                                              .end_jd_tdb,
+                                                          equal_l4
+                                                                  ->natal_jd_tdb +
+                                                              end_age *
+                                                                  equal_l4
+                                                                      ->year_days,
+                                                          1e-9)) {
+                                                    l4_ok = false;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            bool l4_lookup_ok = false;
+                            if (equal_l4 &&
+                                !equal_l4->majors.empty() &&
+                                !equal_l4->majors[0]
+                                     .subperiods.empty() &&
+                                !equal_l4->majors[0]
+                                     .subperiods[0]
+                                     .children.empty() &&
+                                !equal_l4->majors[0]
+                                     .subperiods[0]
+                                     .children[0]
+                                     .children.empty()) {
+                                const auto& grandchild =
+                                    equal_l4->majors[0]
+                                        .subperiods[0]
+                                        .children[0]
+                                        .children[0];
+                                const auto at_l4 =
+                                    qizheng::western::
+                                        firdaria_at(
+                                            *natal,
+                                            grandchild
+                                                .start_jd_tdb,
+                                            l4_options);
+                                l4_lookup_ok =
+                                    at_l4 &&
+                                    at_l4->subsubsubperiod &&
+                                    at_l4->subsubsubperiod
+                                            ->ruler ==
+                                        grandchild.ruler;
+                            }
+                            if (!l4_ok || !l4_lookup_ok ||
+                                l4_segments == 0) {
+                                std::fprintf(
+                                    stderr,
+                                    "western firdaria L4 "
+                                    "mismatch\n");
+                                ++failures;
+                            }
+                        }
                     }
                 }
                 {

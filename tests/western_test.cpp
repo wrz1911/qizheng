@@ -4258,6 +4258,190 @@ int main() {
             }
             return l3_failures;
         };
+        const auto check_l4_equal =
+            [&](const char *label,
+                const qizheng::western::FirdariaSet &set) -> int {
+            int l4_failures = 0;
+            for (const auto &major : set.majors) {
+                for (const auto &sub : major.subperiods) {
+                    for (const auto &child : sub.children) {
+                        if (child.children.size() != 7) {
+                            std::fprintf(
+                                stderr,
+                                "%s: L4 children count\n",
+                                label);
+                            ++l4_failures;
+                            continue;
+                        }
+                        std::size_t start = 0;
+                        for (std::size_t index = 0;
+                             index < kChaldeanCycle.size();
+                             ++index) {
+                            if (kChaldeanCycle[index] ==
+                                child.ruler) {
+                                start = index;
+                                break;
+                            }
+                        }
+                        const double length =
+                            child.end_age_years -
+                            child.start_age_years;
+                        const double step = length / 7.0;
+                        for (std::size_t index = 0;
+                             index < 7; ++index) {
+                            const auto &grandchild =
+                                child.children[index];
+                            const double start_age =
+                                child.start_age_years +
+                                step *
+                                    static_cast<double>(
+                                        index);
+                            const double end_age =
+                                index + 1 == 7
+                                    ? child.end_age_years
+                                    : child.start_age_years +
+                                          step *
+                                              static_cast<double>(
+                                                  index + 1);
+                            if (grandchild.ruler !=
+                                    kChaldeanCycle
+                                        [(start + index) %
+                                         kChaldeanCycle
+                                             .size()] ||
+                                !near_abs(
+                                    grandchild
+                                        .start_age_years,
+                                    start_age, 1e-9) ||
+                                !near_abs(
+                                    grandchild
+                                        .end_age_years,
+                                    end_age, 1e-9) ||
+                                !near_abs(
+                                    grandchild
+                                        .start_jd_tdb,
+                                    set.natal_jd_tdb +
+                                        start_age *
+                                            set.year_days,
+                                    1e-9) ||
+                                !near_abs(
+                                    grandchild
+                                        .end_jd_tdb,
+                                    set.natal_jd_tdb +
+                                        end_age *
+                                            set.year_days,
+                                    1e-9) ||
+                                !grandchild.children
+                                     .empty()) {
+                                std::fprintf(
+                                    stderr,
+                                    "%s: L4 grandchild %zu "
+                                    "mismatch\n",
+                                    label, index);
+                                ++l4_failures;
+                            }
+                        }
+                    }
+                }
+            }
+            return l4_failures;
+        };
+        const auto check_l4_ab =
+            [&](const char *label,
+                const qizheng::western::FirdariaSet &set,
+                const auto &sequence) -> int {
+            int l4_failures = 0;
+            double total_years = 0.0;
+            for (const auto ruler : sequence) {
+                total_years += major_years(ruler);
+            }
+            for (const auto &major : set.majors) {
+                for (const auto &sub : major.subperiods) {
+                    for (const auto &child : sub.children) {
+                        if (child.children.size() !=
+                            sequence.size()) {
+                            std::fprintf(
+                                stderr,
+                                "%s: L4 children count\n",
+                                label);
+                            ++l4_failures;
+                            continue;
+                        }
+                        std::size_t start = 0;
+                        for (std::size_t index = 0;
+                             index < sequence.size();
+                             ++index) {
+                            if (sequence[index] ==
+                                child.ruler) {
+                                start = index;
+                                break;
+                            }
+                        }
+                        const double length =
+                            child.end_age_years -
+                            child.start_age_years;
+                        double cumulative = 0.0;
+                        for (std::size_t index = 0;
+                             index < sequence.size();
+                             ++index) {
+                            const auto expected_ruler =
+                                sequence[(start + index) %
+                                         sequence.size()];
+                            const double start_age =
+                                child.start_age_years +
+                                length *
+                                    (cumulative /
+                                     total_years);
+                            cumulative +=
+                                major_years(expected_ruler);
+                            const double end_age =
+                                index + 1 ==
+                                        sequence.size()
+                                    ? child.end_age_years
+                                    : child.start_age_years +
+                                          length *
+                                              (cumulative /
+                                               total_years);
+                            const auto &grandchild =
+                                child.children[index];
+                            if (grandchild.ruler !=
+                                    expected_ruler ||
+                                !near_abs(
+                                    grandchild
+                                        .start_age_years,
+                                    start_age, 1e-9) ||
+                                !near_abs(
+                                    grandchild
+                                        .end_age_years,
+                                    end_age, 1e-9) ||
+                                !near_abs(
+                                    grandchild
+                                        .start_jd_tdb,
+                                    set.natal_jd_tdb +
+                                        start_age *
+                                            set.year_days,
+                                    1e-9) ||
+                                !near_abs(
+                                    grandchild
+                                        .end_jd_tdb,
+                                    set.natal_jd_tdb +
+                                        end_age *
+                                            set.year_days,
+                                    1e-9) ||
+                                !grandchild.children
+                                     .empty()) {
+                                std::fprintf(
+                                    stderr,
+                                    "%s: L4 grandchild %zu "
+                                    "mismatch\n",
+                                    label, index);
+                                ++l4_failures;
+                            }
+                        }
+                    }
+                }
+            }
+            return l4_failures;
+        };
 
         if (day_set) {
             for (const auto &major : day_set->majors) {
@@ -4340,6 +4524,47 @@ int main() {
             }
         }
 
+        qizheng::western::FirdariaOptions level_four;
+        level_four.max_level = 4;
+        const auto equal_l4 =
+            qizheng::western::firdaria_periods(
+                day_chart, level_four);
+        if (!equal_l4 || equal_l4->max_level != 4 ||
+            equal_l4->majors.size() != 9) {
+            std::fprintf(
+                stderr, "firdaria equal L4: %s\n",
+                equal_l4 ? "header mismatch"
+                         : equal_l4.error().c_str());
+            ++failures;
+        } else {
+            failures += check_l4_equal(
+                "firdaria equal L4", *equal_l4);
+            const auto &sample_sub =
+                equal_l4->majors[0].subperiods[0];
+            const auto &sample_child =
+                sample_sub.children[1];
+            const auto &sample_grandchild =
+                sample_child.children[2];
+            const auto at_l4 =
+                qizheng::western::firdaria_at(
+                    day_chart,
+                    sample_grandchild.start_jd_tdb,
+                    level_four);
+            if (!at_l4 || !at_l4->subperiod ||
+                at_l4->subperiod->ruler !=
+                    sample_sub.ruler ||
+                !at_l4->subsubperiod ||
+                at_l4->subsubperiod->ruler !=
+                    sample_child.ruler ||
+                !at_l4->subsubsubperiod ||
+                at_l4->subsubsubperiod->ruler !=
+                    sample_grandchild.ruler) {
+                std::puts(
+                    "firdaria L4 lookup mismatch");
+                ++failures;
+            }
+        }
+
         qizheng::western::FirdariaOptions node_l3 =
             node_options;
         node_l3.max_level = 3;
@@ -4356,6 +4581,23 @@ int main() {
                 "firdaria equal node L3", *day_node_l3);
         }
 
+        qizheng::western::FirdariaOptions node_l4 =
+            node_options;
+        node_l4.max_level = 4;
+        const auto day_node_l4 =
+            qizheng::western::firdaria_periods(
+                day_chart, node_l4);
+        if (!day_node_l4) {
+            std::fprintf(
+                stderr, "firdaria node L4: %s\n",
+                day_node_l4.error().c_str());
+            ++failures;
+        } else {
+            failures += check_l4_equal(
+                "firdaria equal node L4",
+                *day_node_l4);
+        }
+
         qizheng::western::FirdariaOptions ab_l3 =
             ab_options;
         ab_l3.max_level = 3;
@@ -4370,6 +4612,23 @@ int main() {
         } else {
             failures += check_l3_ab(
                 "firdaria AB L3", *day_ab_l3,
+                kDayRulers);
+        }
+
+        qizheng::western::FirdariaOptions ab_l4 =
+            ab_options;
+        ab_l4.max_level = 4;
+        const auto day_ab_l4 =
+            qizheng::western::firdaria_periods(
+                day_chart, ab_l4);
+        if (!day_ab_l4) {
+            std::fprintf(
+                stderr, "firdaria AB L4: %s\n",
+                day_ab_l4.error().c_str());
+            ++failures;
+        } else {
+            failures += check_l4_ab(
+                "firdaria AB L4", *day_ab_l4,
                 kDayRulers);
         }
 
@@ -4391,7 +4650,7 @@ int main() {
         }
 
         qizheng::western::FirdariaOptions bad_level;
-        bad_level.max_level = 4;
+        bad_level.max_level = 5;
         failures += expect_error(
             "firdaria invalid max_level",
             qizheng::western::firdaria_periods(

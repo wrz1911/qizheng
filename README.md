@@ -112,6 +112,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 法达主/子周期（含显式 AB 比例子周期）领域 API（未接入盘面）、
 > 法达节点主周期细分（经典七等分与 AB 比例法）领域 API（未接入盘面）、
 > 法达第三层细分（L1..L3，Equal 七等分 / AB 九位比例）领域 API（未接入盘面）、
+> 法达第四层细分（L1..L4，Equal 七等分 / AB 九位比例）领域 API（未接入盘面）、
 > 小限年度/月度/日度/时度（十二/十三等分）、太阳返照年/30°月/等分十二月/十三月、固定月长（28 天）小限、固定日长（一日一宫）小限与中世纪连续度数小限领域 API（未接入盘面）、
 > 中世纪小限精确相位搜索领域 API（未接入盘面）、
 > 中世纪小限整盘旋转点列表领域 API（未接入盘面）、
@@ -244,6 +245,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋法达节点主周期细分：新增 `FirdariaOptions::include_node_subperiods`（默认 false）与 `FirdariaSet::include_node_subperiods`；在 `Equal` 且开启时把南北交点主周期各分成七个等长子周期，从火星起沿迦勒底顺序循环（火星、太阳、金星、水星、月亮、土星、木星），北交点每段 3/7 年、南交点每段 2/7 年；当时 AB 与开启选项同时使用会返回错误（后由 ADR-0258 扩展）；旧默认结果与 `firdaria_at` 默认行为不变；不改 `Chart`、星历、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0251](docs/adr/0251-western-firdaria-node-subperiods.md)；
 - [x] 西洋法达 AB 节点主周期细分：`AbProportional` 与 `include_node_subperiods=true` 现在可以同时使用；节点主周期也按九位参与者比例分成九个子周期，从该节点主星起沿本命九位主序列循环，每段为“节点主周期年数 × 参与者法达年数 / 75”，九项之和等于节点主周期年数；经典七等分法的节点细分与默认结果不变；不改 `Chart`、星历、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0258](docs/adr/0258-western-firdaria-ab-node-subperiods.md)；
 - [x] 西洋法达第三层细分：新增 `FirdariaOptions::max_level`（默认 2，接受 1..3）、`FirdariaSet::max_level`、`FirdariaSubperiod::children` 与 `FirdariaMoment::subsubperiod`；`max_level=1` 只返回主周期、`2` 为既有 L1/L2、`3` 为每个 L2 再生成第三层：`Equal` 从 L2 主星起沿迦勒底顺序七等分，`AbProportional` 从 L2 主星起沿九位主序列按 75 年权重比例九等分；`firdaria_at` 返回命中的 `subsubperiod`；默认结果不变；不改 `Chart`、星历、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0260](docs/adr/0260-western-firdaria-third-level.md)；
+- [x] 西洋法达第四层细分：`FirdariaOptions::max_level` 接受 1..4（默认仍 2），`FirdariaMoment` 末尾追加 `subsubsubperiod`；`max_level=4` 时每个 L3 再按与其父层相同的规则递归生成第四层 `children`（`Equal` 七等分 / `AbProportional` 按九位参与者 75 年权重），末段对齐父周期终点；`firdaria_at` 在 L4 段返回 `subperiod`/`subsubperiod`/`subsubsubperiod`；1/2/3 的既有结果不变；不改 `Chart`、星历、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0320](docs/adr/0320-western-firdaria-fourth-level.md)；
 - [x] 西洋小限（Profections）领域：新增 `ProfectionRuler`、`ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、`ProfectionResult`、`profection_at` 与 `profection_ruler_name`；实现年龄 0 起的年度整宫小限、十二等分月度小限、每月份十二等分日度小限、可选起点与顺/逆计数方向；年长默认 365.2422 天且可覆写；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0162](docs/adr/0162-western-profections.md) 与 [ADR-0168](docs/adr/0168-western-profections-daily.md)；
 - [x] 西洋小限十三等分月/日：新增 `ProfectionDivision`（`TwelveEqual`/`ThirteenEqual`），`ProfectionOptions::division` 默认十二等分、`ProfectionResult::division` 记录口径；十三等分下一年十三等分月、每月十三等分日，第十三月/日重复年/月主星座，固定回归年与整宫计数不变；不改既有十二等分、`Chart`、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0205](docs/adr/0205-western-profections-thirteen-divisions.md)；
 - [x] 西洋小限时度：扩展 `ProfectionResult`（新增 `hour_index`、`hour`）与 `profection_at`，每个日度按 `division` 再等分 12 或 13 个时度（时度长度分别为 `year_days / 1728` 与 `year_days / 2197`），时度星座从日度星座起每份进一宫、第十三个时度重复当日星座，返回星座/守护星/整宫宫序/起止 TDB；默认与既有年/月/日结果不变；不修改 `Chart`、星历、盘种、界面、LAP 或截图；见 [ADR-0302](docs/adr/0302-western-hourly-profections.md)；
@@ -1388,6 +1390,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0251](docs/adr/0251-western-firdaria-node-subperiods.md)：西洋法达节点主周期细分
 - [ADR-0258](docs/adr/0258-western-firdaria-ab-node-subperiods.md)：西洋法达 AB 比例法的节点主周期细分
 - [ADR-0260](docs/adr/0260-western-firdaria-third-level.md)：西洋法达第三层细分（L1..L3）
+- [ADR-0320](docs/adr/0320-western-firdaria-fourth-level.md)：西洋法达第四层细分（L1..L4）
 - [ADR-0261](docs/adr/0261-western-parans-latitude-bands.md)：西洋 Parans 纬度带（与经度无关）
 - [ADR-0263](docs/adr/0263-western-paran-latitude-proximities.md)：西洋 Parans 纬度带出生地筛选
 - [ADR-0264](docs/adr/0264-western-primary-direction-between-bodies.md)：西洋主限行星至行星（Placidus 比例半日弧）

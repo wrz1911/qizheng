@@ -1231,6 +1231,17 @@ ctest --test-dir build-app --output-on-failure
   max_level=3 时返回命中的 `subsubperiod`；默认 max_level=2 结果不变；
   不调用星历、不修改 `Chart`、盘种、界面或 LAP；桩与真实 DE440s 测试；
   见 [ADR-0260](docs/adr/0260-western-firdaria-third-level.md)；
+- 已实现西洋法达第四层细分：`FirdariaOptions::max_level` 接受 1..4
+  （非法报 `firdaria max_level must be in 1..4`），`FirdariaMoment`
+  末尾追加 `subsubsubperiod`；`max_level=4` 时每个 L3 按与其父层相同
+  的方法递归生成第四层 `children`：`Equal` 从 L3 主星起沿迦勒底顺序
+  七等分（每段 = L3 时长/7），`AbProportional` 从 L3 主星起沿本命九位
+  主序列循环、按参与者法达年数/75 比例分成九段；首段起点对齐父 L3
+  起点、末段终点对齐父 L3 终点，年龄/TDB 同式；节点 L3 同规则；
+  `firdaria_at` 在 max_level=4 时返回命中的 `subsubsubperiod`；
+  1/2/3 的既有结果不变；不调用星历、不修改 `Chart`、盘种、界面或 LAP；
+  桩与真实 DE440s 测试；见
+  [ADR-0320](docs/adr/0320-western-firdaria-fourth-level.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -2716,11 +2727,12 @@ ctest --test-dir build-app --output-on-failure
   搜索；90°盘与中点树另见 ADR-0199，扩展 90°盘与中点树另见
   ADR-0247，45°/22.5°折叠盘另见 ADR-0210；
 - 西洋法达已有独立领域 API（ADR-0161、ADR-0212、ADR-0251、ADR-0258、
-  ADR-0260）：七曜主周期、七等分子周期、昼/夜序、节点位置、是否含节点
-  与 1/2 轮重复、显式 AB 比例子周期、默认关闭的节点主周期细分（经典
-  七等分法从火星起循环；AB 比例法下按九位参与者 75 年加权），以及
-  `max_level = 3` 的第三层细分（Equal 七等分 / AB 九位比例）；尚未接入
-  应用盘面或 LAP，仍无第四层细分；
+  ADR-0260、ADR-0320）：七曜主周期、七等分子周期、昼/夜序、节点位置、
+  是否含节点与 1/2 轮重复、显式 AB 比例子周期、默认关闭的节点主周期
+  细分（经典七等分法从火星起循环；AB 比例法下按九位参与者 75 年加权），
+  以及 `max_level` 1..4 的第三层与第四层细分（Equal 七等分 / AB 九位
+  比例，按同一规则逐层递归）；尚未接入应用盘面或 LAP，仍无第五层及
+  以上细分；
 - 西洋小限已有独立领域 API（ADR-0162、ADR-0168、ADR-0205、ADR-0209、
   ADR-0278、ADR-0282、ADR-0302、ADR-0308）：年度/月度/每月份十二或十三等分日度、
   每等分日再等分的十二/十三等分时度、可选起点、顺/逆方向，以及独立的
@@ -3030,6 +3042,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋法达第四层细分（2026-12-27，已实现）**：
+  缺口第 11 域仍记“第四层及以上未实现”；本仓库按 ADR-0260 的递归约定
+  再推进一层：`FirdariaOptions::max_level` 接受 1..4（非法报
+  `firdaria max_level must be in 1..4`），`FirdariaMoment::subsubsubperiod`
+  保存第四层命中段，`firdaria_periods` 的既有 `append_children` 递归
+  生成 L4 的 `children`，`firdaria_at` 在命中 L3 后继续遍历其 `children`。
+  第四层规则沿用父层：`Equal` 从 L3 主星起沿迦勒底顺序七等分，
+  `AbProportional` 从 L3 主星起沿本命九位主序列、按各参与者法达年数/75
+  的比例分成九段，末段对齐父 L3 终点；节点 L3 同规则。验证：桩盘对
+  Equal/AB/节点开启的 `max_level=4` 周期表独立重算每个 L4 段（统治者、
+  起止年龄/TDB、末段对齐、L4 无更深 `children`），`firdaria_at` 在 L4
+  段起点核对三级统治者，`max_level=5` 报错；真实 DE440s 盘核对 Equal
+  L4 结构、逐段重算与查询；三套构建零告警、CTest 19/19、20/20、20/20、
+  LAP 通过、文档链接无缺失。见
+  [ADR-0320](docs/adr/0320-western-firdaria-fourth-level.md)。
 - **应用主限方向汇总与 LAP 语义状态（2026-12-27，已实现）**：
   缺口第 24 域主限领域 API 已覆盖至 ADR-0318，但应用没有主限语义状态。
   本轮按“界面视觉细节需人工配合”的约束只做语义接入：

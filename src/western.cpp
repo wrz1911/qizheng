@@ -4200,9 +4200,9 @@ std::expected<FirdariaSet, std::string> firdaria_periods(
         return std::unexpected(
             "firdaria cycle_count must be 1 or 2");
     }
-    if (options.max_level < 1 || options.max_level > 3) {
+    if (options.max_level < 1 || options.max_level > 4) {
         return std::unexpected(
-            "firdaria max_level must be in 1..3");
+            "firdaria max_level must be in 1..4");
     }
     if (options.node_placement !=
             FirdariaNodePlacement::AfterAllPlanets &&
@@ -4605,6 +4605,20 @@ std::expected<FirdariaMoment, std::string> firdaria_at(
                         target_jd_tdb <
                             child.end_jd_tdb) {
                         moment.subsubperiod = child;
+                        for (const FirdariaSubperiod&
+                                 grandchild :
+                             child.children) {
+                            if (target_jd_tdb >=
+                                    grandchild
+                                        .start_jd_tdb &&
+                                target_jd_tdb <
+                                    grandchild
+                                        .end_jd_tdb) {
+                                moment.subsubsubperiod =
+                                    grandchild;
+                                break;
+                            }
+                        }
                         break;
                     }
                 }
