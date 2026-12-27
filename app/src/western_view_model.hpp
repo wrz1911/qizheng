@@ -2973,6 +2973,23 @@ make_western_transit_view_model(
     const western::ChartRequest& natal_request,
     std::optional<WesternTargetMoment> target);
 
+/// 由本命请求与可选目标时刻构建独立天象单盘（mundane chart）视图模型。
+///
+/// `target` 为空时取星盘时刻（`base_request.jd_tdb/jd_ut1/jd_tt`）；非空时
+/// 使用目标时刻的 TDB/UT1/TT。以该时刻、`base_request.location` 与
+/// `base_request.options` 构造 `ChartRequest` 并调用
+/// `make_western_view_model`，得到该时刻/地点的独立单盘（无本命内圈、
+/// 无跨盘相位、无返照或推运）；`title` 为“天象单盘”、`subtitle` 为
+/// “天象单盘 · <宫制>”，`location_subtitle`/`footer` 沿用单盘字段。
+/// 目标非有限或排盘失败时返回带 `mundane chart view` 上下文的错误；不
+/// 调用新领域路径、不修改 `Chart`、不改变界面视觉或既有视图字段；不含
+/// 页面、盘种菜单项、推运或返照。
+[[nodiscard]] std::expected<WesternViewModel, std::string>
+make_western_mundane_chart_view_model(
+    const EphemerisProvider& provider,
+    const western::ChartRequest& base_request,
+    std::optional<WesternTargetMoment> target);
+
 /// 由本命请求与可选推运目标时刻构建次限推运视图模型。
 ///
 /// `target` 为空时目标取星盘时刻（年龄 0、推运盘等于本命盘）；非空时用

@@ -13862,6 +13862,83 @@ int main() {
         }
     }
     {
+        const auto empty_mundane =
+            qizheng::app::
+                make_western_mundane_chart_view_model(
+                    provider, western_request, std::nullopt);
+        if (!empty_mundane ||
+            empty_mundane->title != "天象单盘" ||
+            empty_mundane->subtitle != "天象单盘 · Placidus" ||
+            !near(empty_mundane->chart.request.jd_tdb,
+                  kJd, 0.0) ||
+            empty_mundane->chart.request.location
+                    .latitude_deg !=
+                western_request.location.latitude_deg ||
+            empty_mundane->chart.angles.ascendant_deg !=
+                western_view->chart.angles.ascendant_deg ||
+            empty_mundane->bodies[0].sign_degree !=
+                western_view->bodies[0].sign_degree ||
+            empty_mundane->aspects.size() !=
+                western_view->aspects.size() ||
+            empty_mundane->aspects[0].text !=
+                western_view->aspects[0].text) {
+            std::puts(
+                "empty mundane chart view mismatch");
+            ++failures;
+        }
+        const double target_jd = kJd + 40.0;
+        const auto target_tt =
+            qizheng::tt_jd_from_tdb(target_jd);
+        const auto target_ut1 =
+            qizheng::ut1_jd_from_tdb(target_jd);
+        if (!target_tt || !target_ut1) {
+            std::puts(
+                "mundane chart target time conversion failed");
+            ++failures;
+        } else {
+            const qizheng::app::WesternTargetMoment moment{
+                target_jd, *target_ut1, *target_tt};
+            const auto mundane =
+                qizheng::app::
+                    make_western_mundane_chart_view_model(
+                        provider, western_request, moment);
+            const auto direct =
+                qizheng::app::make_western_view_model(
+                    provider,
+                    qizheng::western::ChartRequest{
+                        target_jd, *target_ut1,
+                        *target_tt,
+                        western_request.location,
+                        western_request.options});
+            if (!mundane || !direct ||
+                mundane->title != "天象单盘" ||
+                mundane->subtitle != "天象单盘 · Placidus" ||
+                !near(mundane->chart.request.jd_tdb,
+                      target_jd, 0.0) ||
+                mundane->chart.bodies[0]
+                        .ecliptic.longitude_deg !=
+                    direct->chart.bodies[0]
+                        .ecliptic.longitude_deg ||
+                mundane->chart.angles.ascendant_deg !=
+                    direct->chart.angles.ascendant_deg ||
+                mundane->aspects.size() !=
+                    direct->aspects.size()) {
+                std::puts(
+                    "explicit mundane chart view mismatch");
+                ++failures;
+            }
+        }
+        if (qizheng::app::
+                make_western_mundane_chart_view_model(
+                    provider, western_request,
+                    qizheng::app::WesternTargetMoment{
+                        std::nan(""), kJd, *jd_tt})) {
+            std::puts(
+                "mundane chart view accepted non-finite target");
+            ++failures;
+        }
+    }
+    {
         const auto empty_solar_arc =
             qizheng::app::make_western_solar_arc_view_model(
                 provider, western_request, std::nullopt);

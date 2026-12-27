@@ -2361,6 +2361,22 @@ ctest --test-dir build-app --output-on-failure
   真实 LAP 初始 `年数 0.000 年`，目标时刻改为 2027-06-01T12:00:00 后为
   `推运 UT1 2026-01-05 01:46:59 · 年数 1.526 年`；见
   [ADR-0407](docs/adr/0407-app-tertiary-ii-progression-view-lap-state.md)；
+- 已实现应用独立天象单盘（mundane chart）视图及 LAP 语义状态：新增
+  `make_western_mundane_chart_view_model(provider, base_request, target)`，
+  以目标时刻（为空取星盘时刻）与本命地点/选项调用
+  `make_western_view_model` 构建该时刻/地点的独立单盘，`title` 为
+  `天象单盘`、`subtitle` 为 `天象单盘 · <宫制>`；新增
+  `build_mundane_chart_view` lambda 与 `ShellViews::western_mundane_chart`，
+  主程序在初始与每次输入重建后以共享目标时刻填充；LAP 新增只读
+  `state.mundane_chart`、`state.mundane_chart_bodies` 与
+  `state.mundane_chart_aspects`；不改变页面、盘种、布局、绘制或截图；
+  app 测试核对空目标与本命单盘一致、40 天后显式目标与直接单盘对照、
+  非有限目标错误；真实 LAP 初始 `天象单盘 · Placidus · UT1 2025-11-21
+  00:00:00 · 北纬 0.0000° · 东经 0.0000°`（十曜首条 `太阳 天蝎 28°55′
+  3宫`、相位首条 `日月 合相 7.8°/7.8°`），目标时刻改为 2027-06-01
+  12:00:00 后 `UT1 2027-06-01 12:00:00`（十曜首条 `太阳 双子 10°47′
+  9宫`、相位首条 `日火 刑相 86.6°/3.4°`）；见
+  [ADR-0408](docs/adr/0408-app-mundane-chart-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -4347,6 +4363,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用独立天象单盘（mundane chart）视图及 LAP 语义状态（2026-12-28，
+  已实现）**：缺口第 2 域“天象/当前盘”无独立天象单盘；本轮新增
+  `make_western_mundane_chart_view_model(provider, base_request, target)`，
+  以目标时刻（为空取星盘时刻）与本命地点/选项调用
+  `make_western_view_model` 构建该时刻/地点的独立单盘（无本命内圈、无
+  跨盘相位），`title` 为 `天象单盘`、`subtitle` 为 `天象单盘 · <宫制>`；
+  新增 `build_mundane_chart_view` lambda 与
+  `ShellViews::western_mundane_chart`，主程序在初始与每次输入重建后以
+  共享目标时刻填充；LAP 新增只读 `state.mundane_chart`、
+  `state.mundane_chart_bodies` 与 `state.mundane_chart_aspects`；不改
+  页面、盘种或布局。验证：app 测试核对空目标与本命单盘一致、`kJd + 40`
+  显式目标与直接单盘对照、非有限目标错误；真实 LAP 初始 `天象单盘 ·
+  Placidus · UT1 2025-11-21 00:00:00 · 北纬 0.0000° · 东经 0.0000°`
+  （十曜首条 `太阳 天蝎 28°55′ 3宫`、相位首条 `日月 合相 7.8°/7.8°`），
+  目标时刻改为 2027-06-01 12:00:00 后 `UT1 2027-06-01 12:00:00`（十曜
+  首条 `太阳 双子 10°47′ 9宫`、相位首条 `日火 刑相 86.6°/3.4°`）；启动
+  到读取约 7.91 秒（重跑 8.10 秒）。见
+  [ADR-0408](docs/adr/0408-app-mundane-chart-view-lap-state.md)。
 - **应用三限 T II/minor 推运视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口第 5 域“三限”已有 T II/minor 时间键与推运盘领域 API（ADR-0203），
   应用只有 T I 视图（ADR-0311）而未接入 T II/minor。本轮新增

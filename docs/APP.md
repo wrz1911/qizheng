@@ -1647,6 +1647,16 @@ app/src/main.cpp              参数、libliui 窗口、事件循环、快照、
 `make_western_view_model` 调用 `western::build_chart` 并只做显示格式化；
 `make_western_return_view_model` 先用 `western::find_return` 求返照时刻，
 再以该时刻复用 `make_western_view_model` 并追加返照信息行；
+`make_western_mundane_chart_view_model(provider, base_request, target)` 以
+目标时刻（为空取星盘时刻；非空须 TDB/UT1/TT 有限）与本命地点/选项构造
+`ChartRequest`，调用 `make_western_view_model` 得到该时刻/地点的独立
+单盘（无本命内圈、无跨盘相位）；`title` 为 `天象单盘`、`subtitle` 为
+`天象单盘 · <宫制>`；主程序新增 `build_mundane_chart_view` lambda 与
+`western_mundane_chart_view`，在初始与每次输入重建后以共享目标时刻填充
+并登记 `ShellViews::western_mundane_chart`，只供只读 LAP 语义状态与测试
+使用，不改变页面、盘种或布局；LAP 新增 `state.mundane_chart`、
+`state.mundane_chart_bodies` 与 `state.mundane_chart_aspects`；不含盘种
+菜单项、天象搜索或页面；
 `make_western_transit_view_model` 用本命盘与流年 TDB 调用
 `western::build_transit_chart`，再生成流年十曜表与流年→本命相位表；
 另以目标时刻的 UT1/TT、本命地点与宫制调用 `make_western_view_model`
@@ -2720,6 +2730,16 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   返照/目标/相差四行、与目标相差 -0.500 天、返照时太阳黄经回到本命）、
   太阴默认下一返照（五行含“说明 目标留空，取下一返照”、太阴黄经回到
   本命）以及目标 30 天内无返照时的失败；
+- 同一测试核对天象单盘视图：空目标（`title` `天象单盘`、`subtitle`
+  `天象单盘 · Placidus`、星盘时刻、地点/上升/太阳星座度数/相位文本与
+  本命单盘一致）与 `kJd + 40` 显式目标（与直接 `make_western_view_model`
+  的时刻、十曜黄经、上升、相位条数一致），非有限目标 TDB 返回错误；真实
+  LAP 初始 `state.mundane_chart` 为 `天象单盘 · Placidus · UT1 2025-11-21
+  00:00:00 · 北纬 0.0000° · 东经 0.0000°`、十曜首条 `太阳 天蝎 28°55′
+  3宫`、相位首条 `日月 合相 7.8°/7.8°`；目标时刻改为 2027-06-01T12:00:00
+  后 `state.mundane_chart` 为 `天象单盘 · Placidus · UT1 2027-06-01
+  12:00:00 · 北纬 0.0000° · 东经 0.0000°`、十曜首条 `太阳 双子 10°47′
+  9宫`、相位首条 `日火 刑相 86.6°/3.4°`；
 - 同一测试用桩 provider 核对流年视图：标题/副标题、本命/流年 UT1 行、
   留空时的说明行、显式时刻的太阳位移、水星逆行速度、跨盘相位条数与
   “流日→日”格式、目标时刻重建的流年自身上升/中天/宫头/十曜自身宫位与

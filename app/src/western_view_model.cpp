@@ -336,6 +336,34 @@ make_western_return_view_model(const EphemerisProvider& provider,
 }
 
 std::expected<WesternViewModel, std::string>
+make_western_mundane_chart_view_model(
+    const EphemerisProvider& provider,
+    const western::ChartRequest& base_request,
+    std::optional<WesternTargetMoment> target) {
+    const WesternTargetMoment moment =
+        target.value_or(WesternTargetMoment{
+            base_request.jd_tdb, base_request.jd_ut1,
+            base_request.jd_tt});
+    if (!std::isfinite(moment.jd_tdb) ||
+        !std::isfinite(moment.jd_ut1) ||
+        !std::isfinite(moment.jd_tt)) {
+        return std::unexpected(
+            "mundane chart view: target moment must be finite");
+    }
+    const western::ChartRequest request{
+        moment.jd_tdb, moment.jd_ut1, moment.jd_tt,
+        base_request.location, base_request.options};
+    auto view = make_western_view_model(provider, request);
+    if (!view) {
+        return std::unexpected(
+            "mundane chart view: " + view.error());
+    }
+    view->title = "天象单盘";
+    view->subtitle = "天象单盘 · " + view->house_system;
+    return view;
+}
+
+std::expected<WesternViewModel, std::string>
 make_western_transit_view_model(
     const EphemerisProvider& provider,
     const western::ChartRequest& natal_request,

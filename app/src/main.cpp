@@ -2022,6 +2022,61 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
     };
     add_state("state.transit", "流年信息",
               store(transit_info(views.western_transit)));
+    const auto mundane_info =
+        [](const qizheng::app::WesternViewModel* view) {
+            std::string text;
+            if (view == nullptr) {
+                return text;
+            }
+            const auto civil = qizheng::civil_from_ut1_jd(
+                view->chart.request.jd_ut1);
+            if (!civil) {
+                return text;
+            }
+            text = view->subtitle;
+            text += " · UT1 " +
+                    qizheng::app::format_civil_time(*civil);
+            text += " · " + view->location_subtitle;
+            return text;
+        };
+    add_state("state.mundane_chart", "天象单盘信息",
+              store(mundane_info(views.western_mundane_chart)));
+    const auto mundane_bodies =
+        [](const qizheng::app::WesternViewModel* view) {
+            std::string text;
+            if (view == nullptr) {
+                return text;
+            }
+            for (const auto& row : view->bodies) {
+                if (!text.empty()) {
+                    text += " · ";
+                }
+                text += row.name;
+                text += " ";
+                text += row.sign_degree;
+                text += " ";
+                text += row.house;
+            }
+            return text;
+        };
+    add_state("state.mundane_chart_bodies", "天象单盘十曜",
+              store(mundane_bodies(views.western_mundane_chart)));
+    const auto mundane_aspects =
+        [](const qizheng::app::WesternViewModel* view) {
+            std::string text;
+            if (view == nullptr) {
+                return text;
+            }
+            for (const auto& row : view->aspects) {
+                if (!text.empty()) {
+                    text += " · ";
+                }
+                text += row.text;
+            }
+            return text;
+        };
+    add_state("state.mundane_chart_aspects", "天象单盘相位",
+              store(mundane_aspects(views.western_mundane_chart)));
     const auto progression_info =
         [](const qizheng::app::WesternViewModel* view) {
             std::string text;
@@ -5592,6 +5647,26 @@ int main(int argc, char** argv) {
     std::optional<qizheng::app::WesternViewModel>
         western_transit_view = build_transit_view(
             western_request, std::nullopt, footer_prefix);
+    const auto build_mundane_chart_view =
+        [&](const qizheng::western::ChartRequest& base_request,
+            std::optional<qizheng::app::WesternTargetMoment> target,
+            const std::string& prefix)
+        -> std::optional<qizheng::app::WesternViewModel> {
+        auto result =
+            qizheng::app::
+                make_western_mundane_chart_view_model(
+                    *ephemeris, base_request, target);
+        if (!result) {
+            std::fprintf(stderr, "天象单盘排盘失败: %s\n",
+                         result.error().c_str());
+            return std::nullopt;
+        }
+        result->footer = prefix + result->footer;
+        return std::move(*result);
+    };
+    std::optional<qizheng::app::WesternViewModel>
+        western_mundane_chart_view = build_mundane_chart_view(
+            western_request, std::nullopt, footer_prefix);
     const auto build_progression_view =
         [&](const qizheng::western::ChartRequest& natal_request,
             std::optional<qizheng::app::WesternTargetMoment> target,
@@ -5800,6 +5875,7 @@ int main(int argc, char** argv) {
         western_solar_return_view ? &*western_solar_return_view : nullptr,
         western_lunar_return_view ? &*western_lunar_return_view : nullptr,
         western_transit_view ? &*western_transit_view : nullptr,
+        western_mundane_chart_view ? &*western_mundane_chart_view : nullptr,
         western_progression_view ? &*western_progression_view : nullptr,
         western_tertiary_view ? &*western_tertiary_view : nullptr,
         western_tertiary_ii_view ? &*western_tertiary_ii_view : nullptr,
@@ -7252,6 +7328,11 @@ int main(int argc, char** argv) {
                 next_western, next_target_moment,
                 next_footer_prefix);
         std::optional<qizheng::app::WesternViewModel>
+            next_mundane_chart_view =
+                build_mundane_chart_view(
+                    next_western, next_target_moment,
+                    next_footer_prefix);
+        std::optional<qizheng::app::WesternViewModel>
             next_progression_view = build_progression_view(
                 next_western, next_target_moment,
                 next_footer_prefix);
@@ -7309,6 +7390,8 @@ int main(int argc, char** argv) {
         western_solar_return_view = std::move(next_solar_return_view);
         western_lunar_return_view = std::move(next_lunar_return_view);
         western_transit_view = std::move(next_transit_view);
+        western_mundane_chart_view =
+            std::move(next_mundane_chart_view);
         western_progression_view = std::move(next_progression_view);
         western_tertiary_view = std::move(next_tertiary_view);
         western_tertiary_ii_view = std::move(next_tertiary_ii_view);
@@ -7379,6 +7462,10 @@ int main(int argc, char** argv) {
         shell_views.western_transit =
             western_transit_view
                 ? &*western_transit_view
+                : nullptr;
+        shell_views.western_mundane_chart =
+            western_mundane_chart_view
+                ? &*western_mundane_chart_view
                 : nullptr;
         shell_views.western_progression =
             western_progression_view
