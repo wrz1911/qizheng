@@ -172,6 +172,17 @@ ctest --test-dir build-app --output-on-failure
   LAP 字段；桩测试 `chart_test` 核对计都/罗睺/月孛 = kMeanApogee /
   kMeanApogee−180° / kMeanApogee 与非法枚举错误路径；见
   [ADR-0290](docs/adr/0290-qizheng-jidu-mean-apogee-model.md)；
+- 已实现七政四余其余流派开关：`ChartOptions` 追加
+  `bool swap_luohou_jidu = false`（为真时罗睺取基础点、计都为其对宫）
+  与 `YuebeiModel { MeanApogee, TrueApogee }`（默认 `MeanApogee`；月孛
+  平/真远地点，独立于 `jidu_model` 与互换开关）；`build_chart` 校验
+  `YuebeiModel` 非法值并计算罗睺/计都/月孛黄经；默认 `TrueNode` +
+  `swap=false` + `MeanApogee` 与 ADR-0002 一致；应用无这两个选项的界面
+  控件，不改 footer/页面/LAP；桩测试 `chart_test`：互换（罗睺=kTrueNode、
+  计都=kTrueNode−180°、月孛=kMeanApogee）、真月孛（月孛=kTrueApogee）、
+  组合 `MeanApogee+swap+TrueApogee`、非法 `YuebeiModel(99)` 及既有测试；
+  见
+  [ADR-0291](docs/adr/0291-qizheng-swap-luohou-jidu-and-yuebei-models.md)；
 - 已实现十二人事宫：`House`、`house_name`、`house_of`、`branch_of_house`；
   按《果老星宗》宫序自命宫逆布，宫名从 GoodStar；`ChartBodyPosition::house`
   由宫支与命宫填写；宫序见 ADR-0003；
@@ -2583,6 +2594,15 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **七政罗睺/计都南北互换与月孛真/平远地点选项（2026-12-27，已实现）**：
+  ADR-0002 边界中未实现的另外两个四余流派选项由本 ADR 补齐：
+  `ChartOptions::swap_luohou_jidu`（默认 false）交换罗睺/计都方向，
+  `YuebeiModel::MeanApogee/TrueApogee` 选择月孛平/真远地点（`true_apogee_deg`
+  已由既有月球点模型提供），二者独立；`build_chart` 校验并计算，默认结果
+  不变，应用无新控件。验证：`chart_test` 核对互换、真月孛、组合与非法枚举；
+  三套构建零告警、CTest 18/18、19/19、19/19、LAP 通过、文档链接无缺失。
+  见
+  [ADR-0291](docs/adr/0291-qizheng-swap-luohou-jidu-and-yuebei-models.md)。
 - **七政计都取月远地点流派（2026-12-27，已实现）**：
   缺口第 3 节“计都取月远地点等流派开关”原为“支持真/平均交点；未实现”，
   ADR-0002 亦明确不实现该历史流派。本轮在 `JiduModel` 末尾追加

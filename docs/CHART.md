@@ -23,7 +23,11 @@
 - `JiduModel::TrueNode`（默认）/ `MeanNode` / `MeanApogee`：计都口径；
   前两者详见 [ADR-0002](adr/0002-four-remainders.md)，`MeanApogee` 取月
   平均远地点（与月孛同度，罗睺为其对宫）见
-  [ADR-0290](adr/0290-qizheng-jidu-mean-apogee-model.md)。
+  [ADR-0290](adr/0290-qizheng-jidu-mean-apogee-model.md)；另有
+  `ChartOptions::swap_luohou_jidu`（默认 `false`，为真时交换罗睺/计都）
+  与 `YuebeiModel::MeanApogee`（默认）/ `TrueApogee`（月孛真/平远地点）
+  两个显式流派开关，见
+  [ADR-0291](adr/0291-qizheng-swap-luohou-jidu-and-yuebei-models.md)。
 - `SelfPalaceModel::Moon`（默认太阴为身）/ `HourToYou`（生时逆数至酉）：
   身宫取法，详见 [SELF.md](SELF.md) 与
   [ADR-0005](adr/0005-self-palace-and-degree.md)。
@@ -54,10 +58,13 @@
 1. 日、月、水、金、火、木、土：调用 provider 的
    `apparent_geocentric_ecliptic`（TDB）。
 2. 月球交点与远地点：调用 provider 的 `lunar_points`（TDB）。
-   - 计都取 `true_node_deg`、`mean_node_deg`（默认前两者见 ADR-0002），
-     或 `MeanApogee` 模型的 `mean_apogee_deg`（与月孛同度，ADR-0290）；
-   - 罗睺为计都对宫（加 180 度）；
-   - 月孛取 `mean_apogee_deg`（`MeanApogee` 下与计都同度）。
+   - `jidu_model` 决定基础点：`true_node_deg`、`mean_node_deg`（ADR-0002）
+     或 `MeanApogee` 模型的 `mean_apogee_deg`（ADR-0290）；
+   - 默认计都取基础点、罗睺为其对宫；`swap_luohou_jidu = true` 时罗睺取
+     基础点、计都为其对宫（ADR-0291）；
+   - 月孛由 `yuebei_model` 决定：`MeanApogee`（默认）取
+     `mean_apogee_deg`，`TrueApogee` 取 `true_apogee_deg`；独立于计都
+     模型与互换开关（`MeanApogee` 计都默认下二者同度）。
 3. 紫气：按 UT1 儒略日调用 `ziqi_position`。
 4. 所有非紫气星曜的宿度与宫支，按 `MansionOptions` 在授时历宿度尺上定位；
    紫气直接使用 `ziqi_position` 返回的宿度与宫支。
@@ -99,8 +106,8 @@
 ## 验证
 
 - `qizheng.chart` 使用测试用 provider，核对十一曜顺序、日/月/五星位置、
-  真/平均交点与月远地点计都口径、罗睺对宫、月孛平均远地点、紫气、命宫
-  命度、身宫身度、
+  真/平均交点与月远地点计都口径、罗睺对宫及互换开关、月孛平/真远地点、
+  紫气、命宫命度、身宫身度、
   大限起岁、庙旺、人事宫、十二宫支主星与二十八宿度主映射、命身宫度
   摘要（含宫支阴阳、命主/身主/度主与生时逆酉身宫）、无效输入与错误传播。
 - `qizheng.chart_jpl` 使用本机 `de440s.bsp`，在 JD 2461000.5 构建排盘，
@@ -111,6 +118,6 @@
 
 - 完整盘面与规则；
 - 日落/月出等依赖地点的身宫法；
-- 四余其他历史变体（真远地点、计都/罗睺南北互换等）；
+- 四余其他历史变体（月孛以外的远地点/交点变体等）；
 - IERS EOP/DUT1（UTC→UT1 的 ΔT 模型见 ASTRONOMY.md）；
 - 应用内输入与盘面交互。

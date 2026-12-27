@@ -188,6 +188,10 @@ build_chart(const EphemerisProvider& provider, const ChartRequest& request) {
         request.options.self_palace_model != SelfPalaceModel::HourToYou) {
         return std::unexpected("unsupported self palace model");
     }
+    if (request.options.yuebei_model != YuebeiModel::MeanApogee &&
+        request.options.yuebei_model != YuebeiModel::TrueApogee) {
+        return std::unexpected("unsupported Yuebei model");
+    }
 
     Chart chart{request, {}, {}, {}, {}};
 
@@ -228,10 +232,17 @@ build_chart(const EphemerisProvider& provider, const ChartRequest& request) {
             : (request.options.jidu_model == JiduModel::MeanNode
                    ? lunar->mean_node_deg
                    : lunar->mean_apogee_deg);
+    const double counterpart =
+        normalize_degrees(node + 180.0);
+    const double yuebei =
+        request.options.yuebei_model == YuebeiModel::TrueApogee
+            ? lunar->true_apogee_deg
+            : lunar->mean_apogee_deg;
+    const bool swap = request.options.swap_luohou_jidu;
     const std::array<std::pair<ChartBody, double>, 3> lunar_positions = {{
-        {ChartBody::LuoHou, normalize_degrees(node + 180.0)},
-        {ChartBody::JiDu, node},
-        {ChartBody::YueBei, lunar->mean_apogee_deg},
+        {ChartBody::LuoHou, swap ? node : counterpart},
+        {ChartBody::JiDu, swap ? counterpart : node},
+        {ChartBody::YueBei, yuebei},
     }};
     for (const auto& [chart_body, longitude] : lunar_positions) {
         std::string error;

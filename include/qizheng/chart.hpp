@@ -50,7 +50,8 @@ branch_ruler(EarthlyBranch branch) noexcept;
 [[nodiscard]] std::optional<ChartBody>
 mansion_ruler(Mansion mansion) noexcept;
 
-/// 计都定义。罗睺始终是计都的对宫。
+/// 计都定义。默认罗睺始终是计都的对宫；`ChartOptions::swap_luohou_jidu`
+/// 为真时交换罗睺与计都（罗睺取所选项、计都为其对宫）。
 enum class JiduModel {
     /// 计都为月球瞬时升交点（默认）。
     TrueNode,
@@ -60,10 +61,25 @@ enum class JiduModel {
     MeanApogee,
 };
 
+/// 月孛（月球远地点）的取法。
+enum class YuebeiModel {
+    /// 月球平均远地点（默认，同 ADR-0002）。
+    MeanApogee,
+    /// 月球瞬时（密切）远地点。
+    TrueApogee,
+};
+
 struct ChartOptions {
     MansionOptions mansion{};
     JiduModel jidu_model = JiduModel::TrueNode;
     SelfPalaceModel self_palace_model = SelfPalaceModel::Moon;
+    /// 罗睺/计都南北互换（默认 false：计都取 `jidu_model` 所选、罗睺为其
+    /// 对宫；true：罗睺取所选、计都为其对宫）。只交换罗睺与计都，不影响
+    /// 月孛与紫气。
+    bool swap_luohou_jidu = false;
+    /// 月孛取法；独立于 `jidu_model`（`MeanApogee` 计都模型下计都仍取
+    /// 平均远地点，月孛由本字段决定）。
+    YuebeiModel yuebei_model = YuebeiModel::MeanApogee;
 };
 
 /// 最小排盘输入。

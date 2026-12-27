@@ -67,6 +67,7 @@ public:
 constexpr double kTrueNode = 345.2702251557569;
 constexpr double kMeanNode = 344.34121337076607;
 constexpr double kMeanApogee = 236.662567000886;
+constexpr double kTrueApogee = 0.0;
 
 bool near(double actual, double expected, double tolerance) {
     return std::abs(actual - expected) <= tolerance;
@@ -313,6 +314,72 @@ int main() {
                                kMeanApogee - 180.0, kJd);
         failures += check_body(*apogee_chart, qizheng::ChartBody::YueBei,
                                kMeanApogee, kJd);
+    }
+
+    qizheng::ChartOptions swap_options;
+    swap_options.swap_luohou_jidu = true;
+    const qizheng::ChartRequest swap_request{
+        kJd, kJd, qizheng::EarthlyBranch::Xu, swap_options};
+    const auto swap_chart = qizheng::build_chart(provider, swap_request);
+    if (!swap_chart) {
+        std::fprintf(stderr, "swap build_chart: %s\n",
+                     swap_chart.error().c_str());
+        ++failures;
+    } else {
+        failures += check_body(*swap_chart, qizheng::ChartBody::LuoHou,
+                               kTrueNode, kJd);
+        failures += check_body(*swap_chart, qizheng::ChartBody::JiDu,
+                               kTrueNode - 180.0, kJd);
+        failures += check_body(*swap_chart, qizheng::ChartBody::YueBei,
+                               kMeanApogee, kJd);
+    }
+
+    qizheng::ChartOptions true_yuebei_options;
+    true_yuebei_options.yuebei_model =
+        qizheng::YuebeiModel::TrueApogee;
+    const qizheng::ChartRequest true_yuebei_request{
+        kJd, kJd, qizheng::EarthlyBranch::Xu, true_yuebei_options};
+    const auto true_yuebei_chart =
+        qizheng::build_chart(provider, true_yuebei_request);
+    if (!true_yuebei_chart) {
+        std::fprintf(stderr, "true yuebei build_chart: %s\n",
+                     true_yuebei_chart.error().c_str());
+        ++failures;
+    } else {
+        failures += check_body(*true_yuebei_chart,
+                               qizheng::ChartBody::YueBei,
+                               kTrueApogee, kJd);
+        failures += check_body(*true_yuebei_chart,
+                               qizheng::ChartBody::JiDu,
+                               kTrueNode, kJd);
+        failures += check_body(*true_yuebei_chart,
+                               qizheng::ChartBody::LuoHou,
+                               kTrueNode - 180.0, kJd);
+    }
+
+    qizheng::ChartOptions apogee_swap_options;
+    apogee_swap_options.jidu_model = qizheng::JiduModel::MeanApogee;
+    apogee_swap_options.swap_luohou_jidu = true;
+    apogee_swap_options.yuebei_model =
+        qizheng::YuebeiModel::TrueApogee;
+    const qizheng::ChartRequest apogee_swap_request{
+        kJd, kJd, qizheng::EarthlyBranch::Xu, apogee_swap_options};
+    const auto apogee_swap_chart =
+        qizheng::build_chart(provider, apogee_swap_request);
+    if (!apogee_swap_chart) {
+        std::fprintf(stderr, "apogee swap build_chart: %s\n",
+                     apogee_swap_chart.error().c_str());
+        ++failures;
+    } else {
+        failures += check_body(*apogee_swap_chart,
+                               qizheng::ChartBody::LuoHou,
+                               kMeanApogee, kJd);
+        failures += check_body(*apogee_swap_chart,
+                               qizheng::ChartBody::JiDu,
+                               kMeanApogee - 180.0, kJd);
+        failures += check_body(*apogee_swap_chart,
+                               qizheng::ChartBody::YueBei,
+                               kTrueApogee, kJd);
     }
 
     qizheng::ChartOptions hour_self_options;
@@ -4575,6 +4642,16 @@ int main() {
             qizheng::ChartRequest{kJd, kJd,
                                   static_cast<qizheng::EarthlyBranch>(99)})) {
         std::puts("expected invalid chart time/hour to error");
+        ++failures;
+    }
+    qizheng::ChartOptions invalid_yuebei;
+    invalid_yuebei.yuebei_model =
+        static_cast<qizheng::YuebeiModel>(99);
+    if (qizheng::build_chart(
+            provider,
+            qizheng::ChartRequest{kJd, kJd, qizheng::EarthlyBranch::Xu,
+                                  invalid_yuebei})) {
+        std::puts("expected invalid Yuebei model to error");
         ++failures;
     }
     qizheng::ChartOptions invalid_options;
