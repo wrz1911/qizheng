@@ -1607,7 +1607,9 @@ libstdc++ ABI，真实窗口已验证。libliui 当前公共 ABI 是实验性的
 ```text
 app/src/view_model.*          七政四余纯值视图数据（含完整化曜 24 表与神煞 99 表）；只依赖 qizheng
 app/src/western_view_model.*  西洋本命盘视图数据；只依赖 qizheng
-app/src/time_input.*          民用时解析、格式、日/时字面量步进与 UTC/UT1 换算调用
+app/src/time_input.*          民用时解析、格式、日/时字面量步进与 UTC/UT1 换算调用；
+                              通用解析/格式/平移/当前本地时间复用 libliui `ui/civil_datetime.*`，
+                              本层保留 qizheng 错误文案与 1..3000 年份边界
 app/src/chart_input.*         输入面板草稿校验、四柱用时与坐标格式
 app/src/interaction.*         七政四余时支/身宫法/年柱/月支键盘映射与锁定
 app/src/paint.*               页面坐标缩放、文字度量与共享绘制辅助

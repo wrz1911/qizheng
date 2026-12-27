@@ -7,6 +7,9 @@
 
 #include "qizheng/time.hpp"
 
+// 通用民用日期时间解析、格式化、按小时平移与当前本地时间已下沉到
+// libliui 的 ui/civil_datetime.h/.hpp；本头文件保留 qizheng 的 API、
+// 错误文案与 1..3000 年份边界，时间尺度换算仍见 qizheng/time.hpp。
 namespace qizheng::app {
 
 struct CivilTimeJd {

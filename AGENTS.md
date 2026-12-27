@@ -2071,6 +2071,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **民用日期时间工具下沉到 libliui（2026-12-27，已迁移）**：
+  `app/src/time_input.*` 中的解析（`YYYY-MM-DDTHH:MM:SS` 或空格分隔，
+  秒可带小数）、格式化（小数秒保留三位）、按小时平移（1582 改历跳跃与
+  闰年）与 `current_local_civil` 属通用民用日期时间工具，已下沉到 libliui
+  的 `include/libliui/ui/civil_datetime.h`、`civil_datetime.hpp` 与
+  `src/ui/public/civil_datetime.cpp`（libliui 提交 `b4031e2`，新增 6 个
+  C 符号、C/C++ 测试与 ABI 头快照，ABI 实验性方法论同步更新索引、契约
+  与词表）。qizheng `app/src/time_input.*` 改为只做类型转换：解析保持
+  “只做语法、不校验字段”，平移保留 `1..3000` 年份边界与原有错误文案
+  （输入无效 / 结果越界区分通过 0 小时预校验实现），`resolve_civil_time`
+  与时间尺度换算仍由 qizheng 自己提供；`app/src/time_input.hpp` 公共
+  API 不变，`docs/APP.md` 分层表与 README 构建说明已同步。验证：libliui
+  全量 CTest 183/183、文档链接 921/0 缺失、ABI 符号/头/清单/索引门禁
+  通过；qizheng 三套构建零告警、CTest 18/18、19/19、19/19、LAP 冒烟
+  通过。
 - **公共时间尺度下沉到 tyme4cpp 1.3.0（2026-12-27，已迁移）**：
   qizheng 原 `src/ephemeris/time.cpp` 中的 UTC/UT1/TT/TDB 换算、IERS
   闰秒表、GoodStar `qizheng-data` ΔT 年表（Catmull-Rom 插值）与

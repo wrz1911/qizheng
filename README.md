@@ -900,7 +900,9 @@ ctest --test-dir build-app --output-on-failure
 应用默认在仓库同级的 `../libliui` 查找源码树与 `build/` 下共享库，
 需要先构建 libliui；可用 `QIZHENG_LIBLIUI_ROOT`、`QIZHENG_LIBLIUI_BUILD`
 覆盖。应用构建还会查找 libliui 的 agency/agency_host/canvas_agency 库、
-`nlohmann_json` 与 `xkbcommon`。默认领域构建与测试不查找 libliui（18/18）；
+`nlohmann_json` 与 `xkbcommon`；民用日期时间输入复用 libliui
+`ui/civil_datetime.h/.hpp`（libliui 提交 `b4031e2` 起），需使用包含该
+模块的 libliui 构建。默认领域构建与测试不查找 libliui（18/18）；
 开启应用后 CTest 为 19/19。
 构建、运行与界面口径见 [docs/APP.md](docs/APP.md)。
 

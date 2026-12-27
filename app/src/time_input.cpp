@@ -1,120 +1,62 @@
+// qizheng app 的民用日期时间输入工具。
+//
+// 通用解析、格式化、按小时平移与当前本地时间已下沉到 libliui 的
+// ui/civil_datetime.h/.hpp（libliui 提交 b4031e2）。本文件只做
+// qizheng::CivilDateTime 与 libliui::ui::CivilDateTime 的转换，并保留
+// qizheng 的 API、错误文案与 1..3000 年份边界；时间尺度换算
+// （UTC/UT1/TT/TDB）仍由 qizheng/time.hpp 提供。
+
 #include "time_input.hpp"
 
-#include <array>
-#include <cmath>
 #include <cstdint>
-#include <cstdio>
-#include <ctime>
 #include <optional>
 #include <string>
+#include <string_view>
+
+#include "libliui/ui/civil_datetime.hpp"
 
 namespace qizheng::app {
 namespace {
 
-[[nodiscard]] bool is_leap_year(int year) noexcept {
-    if (year < 1582) {
-        return year % 4 == 0;
-    }
-    return year % 400 == 0 || (year % 4 == 0 && year % 100 != 0);
+constexpr const char* kParseError =
+    "expected civil time as YYYY-MM-DDTHH:MM:SS";
+constexpr const char* kInvalidError = "civil time is invalid";
+constexpr const char* kRangeError =
+    "civil time year is outside the supported range 1..3000";
+
+[[nodiscard]] libliui::ui::CivilDateTime to_libliui(
+    const qizheng::CivilDateTime& civil) noexcept {
+    return libliui::ui::CivilDateTime{
+        static_cast<std::int32_t>(civil.year),
+        static_cast<std::uint32_t>(civil.month),
+        static_cast<std::uint32_t>(civil.day),
+        static_cast<std::uint32_t>(civil.hour),
+        static_cast<std::uint32_t>(civil.minute),
+        civil.second,
+    };
 }
 
-[[nodiscard]] int days_in_month(int year, int month) noexcept {
-    constexpr std::array<int, 12> kDays = {
-        31, 28, 31, 30, 31, 30,
-        31, 31, 30, 31, 30, 31};
-    if (month == 2 && is_leap_year(year)) {
-        return 29;
-    }
-    return kDays[static_cast<std::size_t>(month - 1)];
-}
-
-[[nodiscard]] bool valid_date(const qizheng::CivilDateTime& civil) noexcept {
-    if (civil.year < 1 || civil.year > 3000 ||
-        civil.month < 1 || civil.month > 12 ||
-        civil.day < 1 ||
-        civil.day > days_in_month(civil.year, civil.month)) {
-        return false;
-    }
-    return !(civil.year == 1582 && civil.month == 10 &&
-             civil.day > 4 && civil.day < 15);
-}
-
-[[nodiscard]] bool next_day(qizheng::CivilDateTime& civil) noexcept {
-    if (civil.year == 1582 && civil.month == 10 && civil.day == 4) {
-        civil.month = 10;
-        civil.day = 15;
-        return true;
-    }
-    if (civil.day < days_in_month(civil.year, civil.month)) {
-        ++civil.day;
-        return true;
-    }
-    if (civil.month < 12) {
-        ++civil.month;
-        civil.day = 1;
-        return true;
-    }
-    if (civil.year >= 3000) {
-        return false;
-    }
-    ++civil.year;
-    civil.month = 1;
-    civil.day = 1;
-    return true;
-}
-
-[[nodiscard]] bool previous_day(qizheng::CivilDateTime& civil) noexcept {
-    if (civil.year == 1582 && civil.month == 10 && civil.day == 15) {
-        civil.month = 10;
-        civil.day = 4;
-        return true;
-    }
-    if (civil.day > 1) {
-        --civil.day;
-        return true;
-    }
-    if (civil.month > 1) {
-        --civil.month;
-        civil.day = days_in_month(civil.year, civil.month);
-        return true;
-    }
-    if (civil.year <= 1) {
-        return false;
-    }
-    --civil.year;
-    civil.month = 12;
-    civil.day = 31;
-    return true;
+[[nodiscard]] qizheng::CivilDateTime from_libliui(
+    const libliui::ui::CivilDateTime& value) noexcept {
+    return qizheng::CivilDateTime{
+        static_cast<int>(value.year),
+        static_cast<int>(value.month),
+        static_cast<int>(value.day),
+        static_cast<int>(value.hour),
+        static_cast<int>(value.minute),
+        value.second,
+    };
 }
 
 }  // namespace
 
 std::expected<qizheng::CivilDateTime, std::string>
 parse_civil_time(std::string_view text) {
-    if (text.empty()) {
-        return std::unexpected(
-            "expected civil time as YYYY-MM-DDTHH:MM:SS");
+    const auto parsed = libliui::ui::parse_civil_datetime(text);
+    if (!parsed) {
+        return std::unexpected(std::string(kParseError));
     }
-    std::string buffer{text};
-    int year = 0;
-    int month = 0;
-    int day = 0;
-    int hour = 0;
-    int minute = 0;
-    double second = 0.0;
-    char separator = '\0';
-    int consumed = 0;
-    const int count = std::sscanf(
-        buffer.c_str(), "%d-%d-%d%c%d:%d:%lf%n", &year, &month, &day,
-        &separator, &hour, &minute, &second, &consumed);
-    if (count != 7 ||
-        (separator != 'T' && separator != 't' && separator != ' ') ||
-        consumed != static_cast<int>(text.size())) {
-        return std::unexpected(
-            "expected civil time as YYYY-MM-DDTHH:MM:SS");
-    }
-    return qizheng::CivilDateTime{year, month, day, hour, minute,
-                                  second};
+    return from_libliui(*parsed);
 }
 
 std::expected<CivilTimeJd, std::string>
@@ -132,78 +74,43 @@ resolve_civil_time(const qizheng::CivilDateTime& civil,
 }
 
 std::string format_civil_time(const qizheng::CivilDateTime& civil) {
-    char buffer[64] = {};
-    const double whole = std::floor(civil.second);
-    const double fraction = civil.second - whole;
-    if (fraction < 1e-9) {
-        std::snprintf(buffer, sizeof(buffer),
-                      "%04d-%02d-%02d %02d:%02d:%02d", civil.year,
-                      civil.month, civil.day, civil.hour,
-                      civil.minute, static_cast<int>(whole));
-    } else {
-        std::snprintf(buffer, sizeof(buffer),
-                      "%04d-%02d-%02d %02d:%02d:%06.3f", civil.year,
-                      civil.month, civil.day, civil.hour,
-                      civil.minute, civil.second);
-    }
-    return buffer;
+    const auto text = libliui::ui::format_civil_datetime(to_libliui(civil));
+    return text ? *text : std::string{};
 }
 
 std::string format_civil_date(const qizheng::CivilDateTime& civil) {
-    char buffer[16] = {};
-    std::snprintf(buffer, sizeof(buffer), "%04d-%02d-%02d",
-                  civil.year, civil.month, civil.day);
-    return buffer;
+    const auto text = libliui::ui::format_civil_date(to_libliui(civil));
+    return text ? *text : std::string{};
 }
 
 std::expected<qizheng::CivilDateTime, std::string>
 shift_civil_time(const qizheng::CivilDateTime& civil, int hours) {
-    if (!valid_date(civil) ||
-        civil.hour < 0 || civil.hour > 23 ||
-        civil.minute < 0 || civil.minute > 59 ||
-        !std::isfinite(civil.second) ||
-        civil.second < 0.0 || civil.second > 60.0) {
-        return std::unexpected("civil time is invalid");
+    if (civil.year < 1 || civil.year > 3000) {
+        return std::unexpected(std::string(kInvalidError));
     }
-    qizheng::CivilDateTime result = civil;
-    const std::int64_t total_minutes =
-        static_cast<std::int64_t>(civil.hour) * 60 +
-        civil.minute + static_cast<std::int64_t>(hours) * 60;
-    std::int64_t day_carry = total_minutes / 1440;
-    std::int64_t minute_of_day = total_minutes % 1440;
-    if (minute_of_day < 0) {
-        minute_of_day += 1440;
-        --day_carry;
+    const auto base = to_libliui(civil);
+    // 先用 0 小时平移校验输入，区分“输入无效”与“结果越界”两种错误。
+    if (!libliui::ui::shift_civil_hours(base, 0)) {
+        return std::unexpected(std::string(kInvalidError));
     }
-    result.hour = static_cast<int>(minute_of_day / 60);
-    result.minute = static_cast<int>(minute_of_day % 60);
-    while (day_carry > 0) {
-        if (!next_day(result)) {
-            return std::unexpected(
-                "civil time year is outside the supported range 1..3000");
-        }
-        --day_carry;
+    const auto shifted = libliui::ui::shift_civil_hours(
+        base, static_cast<std::int32_t>(hours));
+    if (!shifted || shifted->year < 1 || shifted->year > 3000) {
+        return std::unexpected(std::string(kRangeError));
     }
-    while (day_carry < 0) {
-        if (!previous_day(result)) {
-            return std::unexpected(
-                "civil time year is outside the supported range 1..3000");
-        }
-        ++day_carry;
-    }
-    return result;
+    return from_libliui(*shifted);
 }
 
 std::optional<qizheng::CivilDateTime> current_local_civil() noexcept {
-    const std::time_t now = std::time(nullptr);
-    const std::tm* local = std::localtime(&now);
-    if (local == nullptr) {
+    try {
+        const auto value = libliui::ui::current_local_civil();
+        if (!value) {
+            return std::nullopt;
+        }
+        return from_libliui(*value);
+    } catch (...) {
         return std::nullopt;
     }
-    return qizheng::CivilDateTime{
-        local->tm_year + 1900, local->tm_mon + 1, local->tm_mday,
-        local->tm_hour, local->tm_min,
-        static_cast<double>(local->tm_sec)};
 }
 
 }  // namespace qizheng::app
