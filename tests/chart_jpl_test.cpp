@@ -6541,6 +6541,160 @@ int main() {
                             ++failures;
                         }
                     }
+                    const auto check_folded_dial =
+                        [&](qizheng::western::MidpointDialKind
+                                kind,
+                            double modulus,
+                            const char* label) {
+                            const auto result =
+                                qizheng::western::
+                                    midpoint_dial(
+                                        *natal, kind);
+                            if (!result) {
+                                std::fprintf(
+                                    stderr,
+                                    "western midpoint dial %s: %s\n",
+                                    label,
+                                    result.error().c_str());
+                                ++failures;
+                                return;
+                            }
+                            bool valid =
+                                result->dial == kind &&
+                                near(result->modulus_deg,
+                                     modulus, 0.0) &&
+                                near(result->allowed_orb_deg,
+                                     1.0, 0.0) &&
+                                result->points.size() ==
+                                    qizheng::western::
+                                        kChartPointCount;
+                            for (std::size_t index = 0;
+                                 valid &&
+                                 index <
+                                     result->points.size();
+                                 ++index) {
+                                const double longitude =
+                                    point_longitude(index);
+                                double expected = std::fmod(
+                                    normalize_degrees(
+                                        longitude),
+                                    modulus);
+                                if (expected < 0.0) {
+                                    expected += modulus;
+                                }
+                                if (expected >=
+                                    modulus - 1e-9) {
+                                    expected = 0.0;
+                                }
+                                if (result->points[index]
+                                        .point !=
+                                        static_cast<
+                                            qizheng::western::
+                                                ChartPoint>(
+                                            index) ||
+                                    !near(
+                                        result->points[index]
+                                            .longitude_deg,
+                                        normalize_degrees(
+                                            longitude),
+                                        1e-9) ||
+                                    !near(
+                                        result->points[index]
+                                            .dial_position_deg,
+                                        expected, 1e-9)) {
+                                    valid = false;
+                                }
+                            }
+                            for (const auto& contact :
+                                 result->contacts) {
+                                const double first =
+                                    point_longitude(
+                                        static_cast<
+                                            std::size_t>(
+                                            contact.first));
+                                const double second =
+                                    point_longitude(
+                                        static_cast<
+                                            std::size_t>(
+                                            contact.second));
+                                const double separation =
+                                    std::abs(std::remainder(
+                                        normalize_degrees(
+                                            first) -
+                                            normalize_degrees(
+                                                second),
+                                        360.0));
+                                if (contact.first >=
+                                        contact.second ||
+                                    contact.orb_deg >
+                                        result
+                                                ->allowed_orb_deg +
+                                            1e-12 ||
+                                    !near(
+                                        contact.separation_deg,
+                                        separation, 1e-9) ||
+                                    !near(
+                                        contact.orb_deg,
+                                        std::abs(
+                                            separation -
+                                            contact
+                                                .exact_angle_deg),
+                                        1e-9) ||
+                                    !near(
+                                        std::abs(
+                                            std::remainder(
+                                                contact
+                                                    .exact_angle_deg,
+                                                modulus)),
+                                        0.0, 1e-9)) {
+                                    valid = false;
+                                }
+                            }
+                            for (const auto& entry :
+                                 result->midpoint_tree) {
+                                for (const auto& picture :
+                                     entry.pictures) {
+                                    if (picture.focus !=
+                                            entry.focus ||
+                                        picture.focus ==
+                                            picture.first ||
+                                        picture.focus ==
+                                            picture.second ||
+                                        picture.first >=
+                                            picture.second ||
+                                        picture.orb_deg >
+                                            result
+                                                    ->allowed_orb_deg +
+                                                1e-12 ||
+                                        !near(
+                                            std::abs(
+                                                std::remainder(
+                                                    picture
+                                                        .exact_angle_deg,
+                                                    modulus)),
+                                            0.0,
+                                            1e-9)) {
+                                        valid = false;
+                                    }
+                                }
+                            }
+                            if (!valid) {
+                                std::fprintf(
+                                    stderr,
+                                    "western midpoint dial %s mismatch\n",
+                                    label);
+                                ++failures;
+                            }
+                        };
+                    check_folded_dial(
+                        qizheng::western::
+                            MidpointDialKind::FortyFive,
+                        45.0, "45");
+                    check_folded_dial(
+                        qizheng::western::
+                            MidpointDialKind::
+                                TwentyTwoPointFive,
+                        22.5, "22.5");
                 }
                 const double transit_jd = kJd + 30.0;
                 const auto transit =

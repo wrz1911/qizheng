@@ -5,6 +5,8 @@
   `Dial90Contact`、`Dial90MidpointPicture`、`Dial90TreeEntry`、
   `Dial90Set` 与 `dial90`；实现位于 `qizheng::western` 核心库；
   不修改 `Chart`、既有中点表/中点相位、盘种、应用界面、LAP 或截图
+- 后续扩展：[ADR-0210](0210-western-midpoint-dials-45-225.md) 增加
+  45°/22.5°折叠盘与数值精确角中点树；本 ADR 的 90°盘不变
 - 范围：`include/qizheng/western.hpp`、`src/western.cpp`、
   `tests/western_test.cpp`、`tests/chart_jpl_test.cpp`、`docs/WESTERN.md`、
   `docs/THIRD-PARTY-GAP.md`、`docs/adr/0165-western-midpoint-aspects.md`、

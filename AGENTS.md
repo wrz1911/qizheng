@@ -569,8 +569,19 @@ ctest --test-dir build-app --output-on-failure
   默认 1.0°容许度下按最近的合/刑/冲记录硬相位接触，并按焦点分组检查
   不含焦点自身的锚点对较短弧中点图像；不要求宫头或黄纬、不调用星历、
   不修改 `Chart`、现有中点表/相位、盘种、界面或 LAP；不包含 45°/22.5°
-  盘、对点独立相位、半刑/补八分相独立处理、中点与中点相位或更多锚点；见
+  盘（后续由 ADR-0210 提供）、对点独立相位、半刑/补八分相独立处理、
+  中点与中点相位或更多锚点；见
   [ADR-0199](docs/adr/0199-western-dial90-midpoint-tree.md)；
+- 已实现西洋 45°/22.5°折叠中点盘：新增 `MidpointDialKind`
+  （`FortyFive`/`TwentyTwoPointFive`）、`MidpointDialOptions`、
+  `MidpointDialPosition`、`MidpointDialContact`、`MidpointDialPicture`、
+  `MidpointDialTreeEntry`、`MidpointDialSet` 与 `midpoint_dial`；对十二
+  锚点按 45°/22.5° 模数取模，默认 1.0° 容许度下以最近盘面倍数记录
+  数值精确角接触，并复用最短弧中点/焦点排除规则生成中点树；记录
+  `exact_angle_deg` 而不用 `AspectKind`；不要求宫头或黄纬、不调用星历、
+  不修改 `Chart`、既有 `dial90`、盘种、界面或 LAP；不包含 360°/其他
+  模数、对点独立相位、中点与中点相位、更多锚点；桩与真实 DE440s 测试；
+  见 [ADR-0210](docs/adr/0210-western-midpoint-dials-45-225.md)；
 - 已实现西洋法达（Firdaria）领域：新增 `FirdariaRuler`、
   `FirdariaNodePlacement`、`FirdariaOptions`、`FirdariaSubperiod`、
   `FirdariaMajorPeriod`、`FirdariaSet`、`FirdariaMoment`、
@@ -1150,7 +1161,7 @@ ctest --test-dir build-app --output-on-failure
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星环/页面、小行星、ACG 城市/地图/页面与主限其他形式；宫制、相位/容许度、
-  交点/莉莉丝、七点、独立中点表、中点相位、法达、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月、
+  交点/莉莉丝、七点、独立中点表、中点相位、90°盘/中点树、45°/22.5°折叠盘、法达、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
@@ -1192,7 +1203,8 @@ ctest --test-dir build-app --output-on-failure
 - 西洋中点相位已有独立领域 API（ADR-0165）：第三锚点对 66 个较短弧
   中点的五个主相位，默认 1.5° 且可覆盖；尚未接入 `Chart`、相位表、
   盘面或 LAP；不包含对点独立相位、中点与中点相位、宫头触发、次相位、
-  按星体容许度或相位搜索；90°盘与中点树另见 ADR-0199；
+  按星体容许度或相位搜索；90°盘与中点树另见 ADR-0199，45°/22.5°
+  折叠盘另见 ADR-0210；
 - 西洋法达已有独立领域 API（ADR-0161）：七曜主周期、七等分子周期、
   昼/夜序、节点位置、是否含节点与 1/2 轮重复；尚未接入应用盘面或
   LAP，节点主周期不细分，现代 AB 比例法等尚未实现；
@@ -1375,6 +1387,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋 45°/22.5°折叠中点盘（45°/22.5° Midpoint Dials）（2026-12-27，已实现）**：
+  缺口第 21 域已有 90°盘与中点树，明确尚无 45°/22.5°盘。公开的汉堡学派
+  盘族按模数折叠黄道：45°盘折成八份、22.5°盘折成十六份，两个锚点在盘上
+  接触等价于黄道间隔落在模数倍数内；90°盘只含 0/90/180，而 22.5°盘还含
+  22.5/67.5/112.5/157.5 等并非现有 `AspectKind` 的角度。本轮新增
+  `MidpointDialKind`、`MidpointDialOptions`、`MidpointDialPosition`、
+  `MidpointDialContact`、`MidpointDialPicture`、`MidpointDialTreeEntry`、
+  `MidpointDialSet` 与 `midpoint_dial`；以数值精确角表达盘面倍数，同差
+  偏好较小角度，复用最短弧中点、焦点排除与排序规则。未实现 360°/其他
+  模数、`AspectKind` 映射、对点独立相位、中点与中点相位、更多锚点；不
+  修改 `Chart`、既有 `dial90`、盘种、界面或 LAP。桩盘以 12 个 22.5°
+  等差锚点核对 45°盘 30 条接触、22.5°盘 66 条接触、位置、中点树与错误
+  路径；真实 DE440s 复核位置、接触倍数/偏差与树顺序。三套构建零警告、
+  CTest（18/18、19/19、19/19）与全部 29 条 LAP 通过；本地 Markdown
+  链接无缺失，应用界面与截图未改动。
 - **西洋太阳返照年/月小限（Solar Return Profections）（2026-12-27，已实现）**：
   缺口第 12 域已有固定回归年等分小限，仍缺太阳返照年界/月界。公开整理
   把太阳返照小限定义为：年 n 从第 n 次太阳返照到下一次、年 0 从出生
@@ -5356,4 +5383,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0207](docs/adr/0207-western-fixed-star-aspects.md)
 - [ADR-0208](docs/adr/0208-western-fixed-star-pair-aspects.md)
 - [ADR-0209](docs/adr/0209-western-solar-profections.md)
+- [ADR-0210](docs/adr/0210-western-midpoint-dials-45-225.md)
 - [NOTICE.md](NOTICE.md)

@@ -4915,6 +4915,45 @@ dial90_hard_match(double first_longitude_deg,
     return best;
 }
 
+struct MidpointDialMatch {
+    double exact_angle_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+[[nodiscard]] double folded_dial_position_deg(
+    double longitude_deg, double modulus_deg) noexcept {
+    double position = std::fmod(
+        normalize_degrees(longitude_deg), modulus_deg);
+    if (position < 0.0) {
+        position += modulus_deg;
+    }
+    constexpr double kBoundaryEpsilonDeg = 1e-9;
+    if (position >= modulus_deg - kBoundaryEpsilonDeg) {
+        position = 0.0;
+    }
+    return position;
+}
+
+[[nodiscard]] std::optional<MidpointDialMatch>
+folded_dial_match(double first_longitude_deg,
+                  double second_longitude_deg,
+                  double modulus_deg, double orb_deg) noexcept {
+    const double separation = std::abs(std::remainder(
+        first_longitude_deg - second_longitude_deg, 360.0));
+    const double quotient = separation / modulus_deg;
+    double index = std::floor(quotient);
+    if (quotient - index > 0.5) {
+        ++index;
+    }
+    const double exact = index * modulus_deg;
+    const double error = std::abs(separation - exact);
+    if (!(error <= orb_deg)) {
+        return std::nullopt;
+    }
+    return MidpointDialMatch{exact, separation, error};
+}
+
 }  // namespace
 
 std::expected<Dial90Set, std::string>
@@ -4997,6 +5036,108 @@ dial90(const Chart& chart, const Dial90Options& options) {
                         match->exact_angle_deg,
                         midpoint,
                         dial90_position_deg(midpoint),
+                        match->separation_deg,
+                        match->orb_deg,
+                    });
+            }
+        }
+    }
+    return result;
+}
+
+std::expected<MidpointDialSet, std::string>
+midpoint_dial(const Chart& chart, MidpointDialKind dial,
+              const MidpointDialOptions& options) {
+    if (dial != MidpointDialKind::FortyFive &&
+        dial != MidpointDialKind::TwentyTwoPointFive) {
+        return std::unexpected(
+            "midpoint dial kind is invalid");
+    }
+    if (!std::isfinite(options.orb_deg) ||
+        options.orb_deg < 0.0) {
+        return std::unexpected(
+            "midpoint dial orb must be finite and "
+            "non-negative");
+    }
+    const double modulus =
+        dial == MidpointDialKind::FortyFive
+            ? 45.0
+            : 22.5;
+    const auto longitudes =
+        collect_point_longitudes(chart, "midpoint dial");
+    if (!longitudes) {
+        return std::unexpected(longitudes.error());
+    }
+
+    MidpointDialSet result;
+    result.dial = dial;
+    result.modulus_deg = modulus;
+    result.allowed_orb_deg = options.orb_deg;
+    for (std::size_t index = 0;
+         index < kChartPointCount; ++index) {
+        const double longitude =
+            normalize_degrees((*longitudes)[index]);
+        result.points[index] = MidpointDialPosition{
+            static_cast<ChartPoint>(index),
+            longitude,
+            folded_dial_position_deg(
+                longitude, modulus),
+        };
+    }
+    for (std::size_t first = 0;
+         first < kChartPointCount; ++first) {
+        for (std::size_t second = first + 1;
+             second < kChartPointCount; ++second) {
+            const auto match = folded_dial_match(
+                (*longitudes)[first],
+                (*longitudes)[second], modulus,
+                options.orb_deg);
+            if (!match) {
+                continue;
+            }
+            result.contacts.push_back(
+                MidpointDialContact{
+                    static_cast<ChartPoint>(first),
+                    static_cast<ChartPoint>(second),
+                    match->exact_angle_deg,
+                    match->separation_deg,
+                    match->orb_deg,
+                });
+        }
+    }
+    for (std::size_t focus = 0;
+         focus < kChartPointCount; ++focus) {
+        auto& entry = result.midpoint_tree[focus];
+        entry.focus = static_cast<ChartPoint>(focus);
+        for (std::size_t first = 0;
+             first < kChartPointCount; ++first) {
+            if (first == focus) {
+                continue;
+            }
+            for (std::size_t second = first + 1;
+                 second < kChartPointCount; ++second) {
+                if (second == focus) {
+                    continue;
+                }
+                const double midpoint =
+                    shorter_arc_midpoint_deg(
+                        (*longitudes)[first],
+                        (*longitudes)[second]);
+                const auto match = folded_dial_match(
+                    (*longitudes)[focus], midpoint,
+                    modulus, options.orb_deg);
+                if (!match) {
+                    continue;
+                }
+                entry.pictures.push_back(
+                    MidpointDialPicture{
+                        static_cast<ChartPoint>(focus),
+                        static_cast<ChartPoint>(first),
+                        static_cast<ChartPoint>(second),
+                        match->exact_angle_deg,
+                        midpoint,
+                        folded_dial_position_deg(
+                            midpoint, modulus),
                         match->separation_deg,
                         match->orb_deg,
                     });

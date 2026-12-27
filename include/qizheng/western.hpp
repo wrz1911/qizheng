@@ -544,6 +544,85 @@ struct Dial90Set {
 dial90(const Chart& chart,
        const Dial90Options& options = {});
 
+/// 45°/22.5° 折叠中点盘种类。
+enum class MidpointDialKind : std::uint8_t {
+    FortyFive,
+    TwentyTwoPointFive,
+};
+
+/// 45°/22.5° 折叠中点盘选项；`orb_deg` 是盘上接触容许度，默认 1.0°。
+struct MidpointDialOptions {
+    double orb_deg = 1.0;
+};
+
+/// 十二锚点在折叠盘上的位置。
+struct MidpointDialPosition {
+    ChartPoint point = ChartPoint::Sun;
+    /// 归一化后的黄经，[0, 360)。
+    double longitude_deg = 0.0;
+    /// 黄经对盘面模数取模；距模数不足 1e-9° 时按 0° 处理。
+    double dial_position_deg = 0.0;
+};
+
+/// 折叠盘上的一对锚点接触；不携带 `AspectKind`，以数值精确角表达
+/// 22.5° 的倍数。
+struct MidpointDialContact {
+    ChartPoint first = ChartPoint::Sun;
+    ChartPoint second = ChartPoint::Moon;
+    double exact_angle_deg = 0.0;
+    /// 两锚点的黄道间隔，归一化到 [0, 180]。
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 折叠中点树中的一条行星图像：焦点落在另两锚点较短弧中点的盘上接触内。
+struct MidpointDialPicture {
+    ChartPoint focus = ChartPoint::Sun;
+    ChartPoint first = ChartPoint::Moon;
+    ChartPoint second = ChartPoint::Mercury;
+    double exact_angle_deg = 0.0;
+    double midpoint_longitude_deg = 0.0;
+    double midpoint_dial_position_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 折叠中点树中一个焦点锚点的条目。
+struct MidpointDialTreeEntry {
+    ChartPoint focus = ChartPoint::Sun;
+    std::vector<MidpointDialPicture> pictures;
+};
+
+/// 45°/22.5° 折叠盘与中点树结果。
+struct MidpointDialSet {
+    MidpointDialKind dial = MidpointDialKind::FortyFive;
+    double modulus_deg = 45.0;
+    double allowed_orb_deg = 1.0;
+    std::array<MidpointDialPosition, kChartPointCount> points{};
+    std::vector<MidpointDialContact> contacts;
+    std::array<MidpointDialTreeEntry, kChartPointCount>
+        midpoint_tree{};
+};
+
+/// 求十二锚点在 45° 或 22.5° 折叠盘上的位置、接触与中点树。
+///
+/// `FortyFive` 把黄经对 45° 取模，盘上接触对应 0/45/90/135/180 的倍数；
+/// `TwentyTwoPointFive` 对 22.5° 取模，对应 0/22.5/45/…/180。对
+/// `first < second` 的锚点对，取黄道间隔最近的盘面倍数；同差偏好较小的
+/// 精确角，误差不超过 `options.orb_deg` 时记入 `contacts`。因为 22.5°
+/// 的倍数不全是既有 `AspectKind`，本接口只用数值 `exact_angle_deg`。
+///
+/// 中点树对每个焦点检查不含该焦点的两两锚点对，以较短弧中点为被合相
+/// 点，焦点与中点的盘上接触同样按上述规则匹配；焦点不会出现在生成中点
+/// 的两个锚点中。结果按焦点、`first < second` 的顺序排列，同一条目至多
+/// 一条。只读取十曜、上升、中天的黄经；不要求宫头，不调用星历、不修改
+/// `Chart`，不写入相位表、盘种、界面或 LAP。缺曜、黄经非有限、非法盘种
+/// 或容许度时返回错误。不包含 360°/其他模数、对点独立相位、中点与中点
+/// 相位、更多锚点或解释文本。
+[[nodiscard]] std::expected<MidpointDialSet, std::string>
+midpoint_dial(const Chart& chart, MidpointDialKind dial,
+              const MidpointDialOptions& options = {});
+
 /// 西方相位格局类型。
 enum class AspectPatternKind : std::uint8_t {
     GrandTrine,     // 大三角：三曜两两拱相

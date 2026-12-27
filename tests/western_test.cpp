@@ -7650,6 +7650,355 @@ int main() {
 
     {
         using qizheng::Body;
+        using qizheng::western::ChartPoint;
+        using qizheng::western::MidpointDialKind;
+        using qizheng::western::MidpointDialOptions;
+        const qizheng::western::ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        constexpr std::array<Body, 10> kBodies = {
+            Body::Sun,     Body::Moon,   Body::Mercury,
+            Body::Venus,   Body::Mars,   Body::Jupiter,
+            Body::Saturn,  Body::Uranus, Body::Neptune,
+            Body::Pluto,
+        };
+        constexpr std::array<double, 12> kLongitudes = {
+            0.0,   22.5,  45.0,  67.5,
+            90.0,  112.5, 135.0, 157.5,
+            180.0, 202.5, 225.0, 247.5,
+        };
+        qizheng::western::Chart chart{
+            request,
+            qizheng::EarthOrientation{},
+            qizheng::western::Angles{},
+            qizheng::western::HouseCusps{}, {}, {}};
+        for (std::size_t index = 0;
+             index < kBodies.size(); ++index) {
+            chart.bodies[index].body = kBodies[index];
+            chart.bodies[index].ecliptic
+                .longitude_deg = kLongitudes[index];
+            chart.bodies[index].ecliptic
+                .latitude_deg = 0.0;
+        }
+        chart.angles.ascendant_deg = kLongitudes[10];
+        chart.angles.midheaven_deg = kLongitudes[11];
+        const auto has_contact =
+            [&](const auto& result, ChartPoint first,
+                ChartPoint second, double exact) {
+                if (!result) {
+                    return false;
+                }
+                for (const auto& contact :
+                     result->contacts) {
+                    if (contact.first == first &&
+                        contact.second == second &&
+                        near_abs(contact.exact_angle_deg,
+                                 exact, 1e-9) &&
+                        near_abs(contact.orb_deg,
+                                 0.0, 1e-9)) {
+                        return true;
+                    }
+                }
+                return false;
+            };
+        const auto ordered =
+            [](const auto& result) {
+                if (!result) {
+                    return false;
+                }
+                std::size_t previous = 0;
+                bool have_previous = false;
+                for (const auto& contact :
+                     result->contacts) {
+                    const std::size_t first =
+                        static_cast<std::size_t>(
+                            contact.first);
+                    const std::size_t second =
+                        static_cast<std::size_t>(
+                            contact.second);
+                    if (!(first < second)) {
+                        return false;
+                    }
+                    const std::size_t key =
+                        first *
+                            qizheng::western::
+                                kChartPointCount +
+                        second;
+                    if (have_previous &&
+                        key <= previous) {
+                        return false;
+                    }
+                    previous = key;
+                    have_previous = true;
+                }
+                return true;
+            };
+
+        const auto forty_five =
+            qizheng::western::midpoint_dial(
+                chart,
+                MidpointDialKind::FortyFive);
+        if (!forty_five) {
+            std::fprintf(
+                stderr, "midpoint dial 45: %s\n",
+                forty_five.error().c_str());
+            ++failures;
+        } else {
+            bool valid =
+                forty_five->dial ==
+                    MidpointDialKind::FortyFive &&
+                near_abs(forty_five->modulus_deg,
+                         45.0, 0.0) &&
+                near_abs(forty_five->allowed_orb_deg,
+                         1.0, 0.0) &&
+                forty_five->contacts.size() == 30 &&
+                ordered(forty_five);
+            for (std::size_t index = 0;
+                 valid && index < kLongitudes.size();
+                 ++index) {
+                const double expected_position =
+                    index % 2 == 0 ? 0.0 : 22.5;
+                if (forty_five->points[index].point !=
+                        static_cast<ChartPoint>(index) ||
+                    !near_abs(
+                        forty_five->points[index]
+                            .dial_position_deg,
+                        expected_position, 1e-9)) {
+                    valid = false;
+                }
+            }
+            if (!valid) {
+                std::puts(
+                    "midpoint dial 45 position/hard contact mismatch");
+                ++failures;
+            }
+            if (!has_contact(
+                    forty_five, ChartPoint::Sun,
+                    ChartPoint::Mercury, 45.0) ||
+                !has_contact(
+                    forty_five, ChartPoint::Sun,
+                    ChartPoint::Mars, 90.0) ||
+                !has_contact(
+                    forty_five, ChartPoint::Sun,
+                    ChartPoint::Saturn, 135.0) ||
+                !has_contact(
+                    forty_five, ChartPoint::Sun,
+                    ChartPoint::Neptune, 180.0) ||
+                has_contact(
+                    forty_five, ChartPoint::Sun,
+                    ChartPoint::Moon, 22.5)) {
+                std::puts(
+                    "midpoint dial 45 known contact mismatch");
+                ++failures;
+            }
+            MidpointDialOptions wide;
+            wide.orb_deg = 30.0;
+            const auto wide_forty_five =
+                qizheng::western::midpoint_dial(
+                    chart,
+                    MidpointDialKind::FortyFive,
+                    wide);
+            bool wide_ok =
+                wide_forty_five &&
+                near_abs(
+                    wide_forty_five->allowed_orb_deg,
+                    30.0, 0.0);
+            bool wide_half = false;
+            if (wide_forty_five) {
+                for (const auto& contact :
+                     wide_forty_five->contacts) {
+                    if (contact.first == ChartPoint::Sun &&
+                        contact.second == ChartPoint::Moon &&
+                        near_abs(contact.exact_angle_deg,
+                                 0.0, 1e-9) &&
+                        near_abs(contact.separation_deg,
+                                 22.5, 1e-9) &&
+                        near_abs(contact.orb_deg,
+                                 22.5, 1e-9)) {
+                        wide_half = true;
+                    }
+                }
+            }
+            if (!wide_ok || !wide_half) {
+                std::puts(
+                    "midpoint dial 45 wide/tie mismatch");
+                ++failures;
+            }
+            bool exact_picture = false;
+            for (const auto& entry :
+                 forty_five->midpoint_tree) {
+                for (const auto& picture :
+                     entry.pictures) {
+                    const std::size_t focus =
+                        static_cast<std::size_t>(
+                            picture.focus);
+                    const std::size_t first =
+                        static_cast<std::size_t>(
+                            picture.first);
+                    const std::size_t second =
+                        static_cast<std::size_t>(
+                            picture.second);
+                    if (focus == first || focus == second ||
+                        !(first < second)) {
+                        valid = false;
+                    }
+                    if (picture.focus ==
+                            ChartPoint::Moon &&
+                        picture.first == ChartPoint::Sun &&
+                        picture.second ==
+                            ChartPoint::Mercury &&
+                        near_abs(picture.exact_angle_deg,
+                                 0.0, 1e-9) &&
+                        near_abs(picture.orb_deg,
+                                 0.0, 1e-9)) {
+                        exact_picture = true;
+                    }
+                }
+            }
+            if (!valid || !exact_picture) {
+                std::puts(
+                    "midpoint dial 45 tree mismatch");
+                ++failures;
+            }
+        }
+
+        const auto twenty_two =
+            qizheng::western::midpoint_dial(
+                chart,
+                MidpointDialKind::TwentyTwoPointFive);
+        if (!twenty_two) {
+            std::fprintf(
+                stderr, "midpoint dial 22.5: %s\n",
+                twenty_two.error().c_str());
+            ++failures;
+        } else {
+            bool valid =
+                twenty_two->dial ==
+                    MidpointDialKind::TwentyTwoPointFive &&
+                near_abs(twenty_two->modulus_deg,
+                         22.5, 0.0) &&
+                twenty_two->contacts.size() == 66 &&
+                ordered(twenty_two);
+            for (std::size_t index = 0;
+                 valid && index < kLongitudes.size();
+                 ++index) {
+                if (!near_abs(
+                        twenty_two->points[index]
+                            .dial_position_deg,
+                        0.0, 1e-9)) {
+                    valid = false;
+                }
+            }
+            for (const auto& contact :
+                 twenty_two->contacts) {
+                if (!near_abs(contact.exact_angle_deg,
+                              contact.separation_deg,
+                              1e-9) ||
+                    !near_abs(contact.orb_deg,
+                              0.0, 1e-9)) {
+                    valid = false;
+                }
+            }
+            if (!valid) {
+                std::puts(
+                    "midpoint dial 22.5 position/contact mismatch");
+                ++failures;
+            }
+            bool exact_picture = false;
+            for (const auto& entry :
+                 twenty_two->midpoint_tree) {
+                for (const auto& picture :
+                     entry.pictures) {
+                    if (picture.focus ==
+                            ChartPoint::Moon &&
+                        picture.first == ChartPoint::Sun &&
+                        picture.second ==
+                            ChartPoint::Mercury &&
+                        near_abs(picture.exact_angle_deg,
+                                 0.0, 1e-9) &&
+                        near_abs(picture.orb_deg,
+                                 0.0, 1e-9)) {
+                        exact_picture = true;
+                    }
+                }
+            }
+            if (!exact_picture) {
+                std::puts(
+                    "midpoint dial 22.5 tree mismatch");
+                ++failures;
+            }
+        }
+
+        failures += expect_error(
+            "midpoint dial invalid kind",
+            qizheng::western::midpoint_dial(
+                chart,
+                static_cast<MidpointDialKind>(99)));
+        MidpointDialOptions negative_orb;
+        negative_orb.orb_deg = -0.1;
+        failures += expect_error(
+            "midpoint dial negative orb",
+            qizheng::western::midpoint_dial(
+                chart,
+                MidpointDialKind::FortyFive,
+                negative_orb));
+        MidpointDialOptions non_finite_orb;
+        non_finite_orb.orb_deg = std::nan("");
+        failures += expect_error(
+            "midpoint dial non-finite orb",
+            qizheng::western::midpoint_dial(
+                chart,
+                MidpointDialKind::FortyFive,
+                non_finite_orb));
+        auto missing_body = chart;
+        missing_body.bodies[0].body = Body::Earth;
+        failures += expect_error(
+            "midpoint dial missing body",
+            qizheng::western::midpoint_dial(
+                missing_body,
+                MidpointDialKind::FortyFive));
+        auto non_finite_longitude = chart;
+        non_finite_longitude.bodies[2].ecliptic
+            .longitude_deg = std::nan("");
+        failures += expect_error(
+            "midpoint dial non-finite longitude",
+            qizheng::western::midpoint_dial(
+                non_finite_longitude,
+                MidpointDialKind::TwentyTwoPointFive));
+        auto non_finite_angle = chart;
+        non_finite_angle.angles.ascendant_deg =
+            std::nan("");
+        failures += expect_error(
+            "midpoint dial non-finite angle",
+            qizheng::western::midpoint_dial(
+                non_finite_angle,
+                MidpointDialKind::FortyFive));
+        auto non_finite_latitude = chart;
+        non_finite_latitude.bodies[0].ecliptic
+            .latitude_deg = std::nan("");
+        if (!qizheng::western::midpoint_dial(
+                non_finite_latitude,
+                MidpointDialKind::FortyFive)) {
+            std::puts(
+                "midpoint dial should not require body latitudes");
+            ++failures;
+        }
+        auto non_finite_houses = chart;
+        for (double& cusp :
+             non_finite_houses.houses.cusp_longitudes_deg) {
+            cusp = std::nan("");
+        }
+        if (!qizheng::western::midpoint_dial(
+                non_finite_houses,
+                MidpointDialKind::FortyFive)) {
+            std::puts(
+                "midpoint dial should not require house cusps");
+            ++failures;
+        }
+    }
+
+    {
+        using qizheng::Body;
         using qizheng::western::AspectPatternKind;
         using qizheng::western::AspectPatternOptions;
         using qizheng::western::AspectPatternSet;
