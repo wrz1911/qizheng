@@ -788,6 +788,55 @@ lunar_point_positions(const EphemerisProvider& provider, double jd_tdb,
 /// 虚点名称：北交点、南交点、莉莉丝；未知枚举值为空。
 [[nodiscard]] std::string_view lunar_point_name(LunarPointKind kind) noexcept;
 
+/// 西洋辅助点：宿命点、反宿命点、东升点与西降点。
+///
+/// `Vertex`/`AntiVertex` 是主垂圈与黄道在西/东两侧的交点；`EastPoint` 是
+/// 同一地方视恒星时下赤道处的上升点（Equatorial Ascendant），`WestPoint`
+/// 为其 180° 对点（赤道下降点）。
+enum class AuxiliaryPointKind : std::uint8_t {
+    Vertex,
+    AntiVertex,
+    EastPoint,
+    WestPoint,
+};
+
+/// 一个辅助点的黄经、星座与按本命宫头判定的落宫。
+struct AuxiliaryPointPosition {
+    AuxiliaryPointKind kind = AuxiliaryPointKind::Vertex;
+    double longitude_deg = 0.0;
+    ZodiacPosition zodiac{};
+    std::uint8_t house = 1;
+};
+
+/// 辅助点结果；`positions` 顺序固定为宿命点、反宿命点、东升点、西降点。
+struct AuxiliaryPointSet {
+    double local_sidereal_deg = 0.0;
+    double true_obliquity_deg = 0.0;
+    double latitude_deg = 0.0;
+    std::array<AuxiliaryPointPosition, 4> positions{};
+};
+
+/// 由已建西洋盘求宿命点、反宿命点、东升点与西降点。
+///
+/// 以 `orientation.gast_deg` 与地点求地方视恒星时：宿命点取主垂圈与黄道
+/// 在西侧的交点，反宿命点为其 180° 对点；东升点取同一恒星时与真黄赤
+/// 交角下赤道处的上升点（`angles(..., 0°)`），西降点为其 180° 对点。
+/// 结果按本命宫头判定落宫，并保存实际采用的地方视恒星时、真黄赤交角与
+/// 纬度。若主垂圈与黄道的交点恰在天顶/天底，东/西分支没有唯一值，返回
+/// 错误；在地理赤道且交点不重合于天顶/天底时按西侧交点计算。
+///
+/// 要求 GAST 有限、真黄赤交角在 `(0, 90)`、地点纬度严格在 `(-90, 90)`、
+/// 经度有限、宫头有限且覆盖四个点；不要求行星、上升/中天、速度或 GMST，
+/// 不调用星历、不修改 `Chart`。不包含真莉莉丝、近地点、Vertex 以外的
+/// 小行星/凯龙/地球点、相位或页面/LAP。见
+/// [ADR-0215](../../docs/adr/0215-western-auxiliary-points.md)。
+[[nodiscard]] std::expected<AuxiliaryPointSet, std::string>
+auxiliary_points(const Chart& chart);
+
+/// 辅助点名称：宿命点、反宿命点、东升点、西降点；未知枚举值为空。
+[[nodiscard]] std::string_view
+auxiliary_point_name(AuxiliaryPointKind kind) noexcept;
+
 /// 法达（Firdaria）主周期的统治者：七古典行星与南北交点。
 enum class FirdariaRuler : std::uint8_t {
     Sun,

@@ -1824,6 +1824,190 @@ int main() {
                     }
                 }
                 {
+                    const auto auxiliary =
+                        qizheng::western::auxiliary_points(
+                            *natal);
+                    if (!auxiliary) {
+                        std::fprintf(
+                            stderr,
+                            "western auxiliary points: %s\n",
+                            auxiliary.error().c_str());
+                        ++failures;
+                    } else {
+                        constexpr double kPi =
+                            std::numbers::pi;
+                        const double lst =
+                            normalize_degrees(
+                                natal->orientation.gast_deg +
+                                natal->request.location
+                                    .longitude_deg);
+                        const double obliquity =
+                            natal->orientation
+                                .true_obliquity_deg;
+                        const double latitude =
+                            natal->request.location
+                                .latitude_deg;
+                        const double theta =
+                            lst * kPi / 180.0;
+                        const double eps =
+                            obliquity * kPi / 180.0;
+                        const double phi =
+                            latitude * kPi / 180.0;
+                        const double expected_east =
+                            normalize_degrees(
+                                std::atan2(
+                                    std::cos(theta),
+                                    -std::sin(theta) *
+                                        std::cos(eps)) *
+                                180.0 / kPi);
+                        const double expected_vertex =
+                            normalize_degrees(
+                                std::atan2(
+                                    -std::cos(theta),
+                                    std::sin(theta) *
+                                            std::cos(eps) -
+                                        std::sin(eps) /
+                                            std::tan(phi)) *
+                                180.0 / kPi);
+                        const std::array<double, 4>
+                            expected_longitudes = {
+                                expected_vertex,
+                                normalize_degrees(
+                                    expected_vertex + 180.0),
+                                expected_east,
+                                normalize_degrees(
+                                    expected_east + 180.0)};
+                        const auto expected_house =
+                            [&](double longitude_deg) {
+                                const double lon =
+                                    normalize_degrees(
+                                        longitude_deg);
+                                for (std::size_t house = 0;
+                                     house <
+                                     qizheng::western::
+                                         kHouseCount;
+                                     ++house) {
+                                    const double start =
+                                        normalize_degrees(
+                                            natal->houses
+                                                .cusp_longitudes_deg
+                                                    [house]);
+                                    const double end =
+                                        normalize_degrees(
+                                            natal->houses
+                                                .cusp_longitudes_deg
+                                                    [(house + 1) %
+                                                     qizheng::western::
+                                                         kHouseCount]);
+                                    const double width =
+                                        normalize_degrees(
+                                            end - start);
+                                    if (width <= 0.0) {
+                                        continue;
+                                    }
+                                    if (normalize_degrees(
+                                            lon - start) <
+                                        width) {
+                                        return static_cast<
+                                            std::uint8_t>(
+                                            house + 1);
+                                    }
+                                }
+                                return std::uint8_t{0};
+                            };
+                        bool auxiliary_ok =
+                            near(auxiliary->local_sidereal_deg,
+                                 lst, 1e-12) &&
+                            near(auxiliary
+                                     ->true_obliquity_deg,
+                                 obliquity, 1e-12) &&
+                            near(auxiliary->latitude_deg,
+                                 latitude, 1e-12);
+                        for (std::size_t index = 0;
+                             index < 4; ++index) {
+                            const auto& position =
+                                auxiliary->positions[index];
+                            const double normalized =
+                                normalize_degrees(
+                                    expected_longitudes
+                                        [index]);
+                            const double sign_float =
+                                std::floor(normalized /
+                                           30.0);
+                            const auto expected_sign =
+                                static_cast<
+                                    qizheng::western::
+                                        ZodiacSign>(
+                                    static_cast<
+                                        std::size_t>(
+                                        sign_float));
+                            if (position.kind !=
+                                    static_cast<
+                                        qizheng::western::
+                                            AuxiliaryPointKind>(
+                                        index) ||
+                                !near(position.longitude_deg,
+                                      normalized, 1e-9) ||
+                                position.zodiac.sign !=
+                                    expected_sign ||
+                                !near(
+                                    position.zodiac
+                                        .degree_in_sign,
+                                    normalized -
+                                        30.0 *
+                                            sign_float,
+                                    1e-9) ||
+                                position.house !=
+                                    expected_house(
+                                        normalized)) {
+                                auxiliary_ok = false;
+                            }
+                        }
+                        // 主垂圈法向量是地平圈北点 N；宿命点在主垂圈上
+                        // 即 R·N≈0，且取西侧分支 R·E<0。
+                        const double vertex_lambda =
+                            expected_vertex * kPi / 180.0;
+                        const double vertex_x =
+                            std::cos(vertex_lambda);
+                        const double vertex_y =
+                            std::sin(vertex_lambda) *
+                            std::cos(eps);
+                        const double vertex_z =
+                            std::sin(vertex_lambda) *
+                            std::sin(eps);
+                        const double vertex_dot_east =
+                            vertex_x * (-std::sin(theta)) +
+                            vertex_y * std::cos(theta);
+                        const double vertex_dot_north =
+                            vertex_x * (-std::sin(phi) *
+                                        std::cos(theta)) +
+                            vertex_y * (-std::sin(phi) *
+                                        std::sin(theta)) +
+                            vertex_z * std::cos(phi);
+                        // 东升点在赤道观测者的地平圈上。
+                        const double east_lambda =
+                            expected_east * kPi / 180.0;
+                        const double east_x =
+                            std::cos(east_lambda);
+                        const double east_y =
+                            std::sin(east_lambda) *
+                            std::cos(eps);
+                        const double east_dot_zenith =
+                            east_x * std::cos(theta) +
+                            east_y * std::sin(theta);
+                        if (!auxiliary_ok ||
+                            std::abs(vertex_dot_north) >
+                                1e-9 ||
+                            vertex_dot_east >= 0.0 ||
+                            std::abs(east_dot_zenith) >
+                                1e-9) {
+                            std::puts(
+                                "western auxiliary points mismatch");
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     const auto primary =
                         qizheng::western::primary_directions(
                             *natal);

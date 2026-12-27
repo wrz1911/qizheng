@@ -541,6 +541,17 @@ ctest --test-dir build-app --output-on-failure
   不包含城市沿线、地图投影、与经度无关的 Parans 纬度带、出生地邻域
   筛选或页面；桩与真实 DE440s 测试；见
   [ADR-0214](docs/adr/0214-western-parans.md)；
+- 已实现西洋辅助点（宿命点、反宿命点、东升点与西降点）：新增
+  `AuxiliaryPointKind`、`AuxiliaryPointPosition`、`AuxiliaryPointSet`、
+  `auxiliary_points` 与 `auxiliary_point_name`；由 `gast_deg` 与地点
+  求地方视恒星时，东升点取 `angles(..., 0°)` 的上升点，西降点为其
+  180° 对点；宿命点用赤道直角坐标 `K × N` 求主垂圈与黄道交点并选
+  `R·E < 0` 的西侧分支，反宿命点为其 180° 对点；交点在天顶/天底
+  （`|R·E| ≤ 1e-12`）时返回错误；每个点返回黄经、星座/度数与落宫；
+  不读取行星、上升/中天、速度或 GMST，不调用星历、不修改 `Chart`、
+  既有虚点/阿拉伯点、盘种、界面或 LAP；不包含真莉莉丝、近地点、
+  凯龙、小行星或页面；桩与真实 DE440s 测试；见
+  [ADR-0215](docs/adr/0215-western-auxiliary-points.md)；
 - 已实现西洋主限（十曜至四角点）领域：新增 `PrimaryDirectionTarget`、
   `primary_direction_target_name`、`PrimaryDirectionOptions`、
   `PrimaryDirection`、`PrimaryDirectionSet` 与 `primary_directions`；
@@ -1204,7 +1215,7 @@ ctest --test-dir build-app --output-on-failure
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
-  古典尊贵、特殊度数、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、主限十曜至四角点（领域层）
+  古典尊贵、特殊度数、评分与宫神星、接纳、定位星链、光线传递与收集、夹宫、光线围攻、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、辅助点（领域层）、主限十曜至四角点（领域层）
   已在领域补齐，
   输入时区/城市库仍
   待做；
@@ -1236,8 +1247,9 @@ ctest --test-dir build-app --output-on-failure
 - 西洋交点与平莉莉丝虚点领域已新增独立 API（ADR-0158）：显式选择
   真/平交点，返回北/南交点与平莉莉丝的黄经、中心差分速度、逆行、
   星座与落宫；尚未接入 `Chart`、相位、盘面或 LAP（独立 API 可按调用方
-  给定宫头计算落宫）；真莉莉丝、近地点、Vertex、宿命点、东升点等
-  仍未实现；
+  给定宫头计算落宫）；宿命点、反宿命点、东升点与西降点已新增独立 API
+  （ADR-0215），同样尚未接入 `Chart`、相位、盘面或 LAP；真莉莉丝、
+  近地点、凯龙与小行星等仍未实现；
 - 西洋独立中点表已新增独立 API（ADR-0160）：十曜、上升、中天共 66 对，
   返回较短弧中点与对点、星座/落宫；尚未接入 `Chart`、相位、盘面或
   LAP；更多中点锚点尚未实现；
@@ -1430,6 +1442,23 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋辅助点（宿命点、反宿命点、东升点与西降点）（2026-12-27，已实现）**：
+  缺口“星体与点”已有南北交点与平莉莉丝虚点，但尚无 Vertex、宿命点、
+  东升点等辅助点。公开资料把 Vertex 定义为主垂圈与黄道在西侧的交点，
+  其对点为 AntiVertex；EastPoint/东升点是同一地方视恒星时下赤道处的
+  上升点（equatorial ascendant），其对点为赤道下降点。本轮新增
+  `AuxiliaryPointKind`、`AuxiliaryPointPosition`、`AuxiliaryPointSet`、
+  `auxiliary_points` 与 `auxiliary_point_name`：东升点复用 `angles(lst,
+  obliquity, 0°)`，宿命点用赤道直角坐标叉积 `K × N` 求主垂圈与黄道
+  交点并按 `R·E` 符号选西侧，避免赤道处正切奇异；交点在天顶/天底时
+  返回错误；四个点各返回黄经、星座/度数与落宫；不读取行星、角度、
+  速度或 GMST，不调用星历、不修改 `Chart`、既有虚点、盘种或界面。
+  桩测试核对 40°/赤道特殊角度、星座与落宫、忽略字段与错误路径；真实
+  DE440s 用公开公式核对黄经并检查宿命点在西侧主垂圈、东升点在赤道
+  地平圈。三套构建零警告、CTest（18/18、19/19、19/19）与应用 LAP 启动/
+  输入面板冒烟通过；此前 29 条临时 LAP 脚本在重启后已被清理，本轮未
+  逐条重跑；本轮未修改应用界面；本地 Markdown 链接无缺失，应用界面与
+  截图未改动。
 - **西洋 Parans（同时成角）（2026-12-27，已实现）**：
   缺口第 23 域已有占星地理线与地方空间线，但尚无 Parans。公开资料把
   Parans 解释为同一时刻两星同时成角：一星上升/下降时另一星中天/天底，
@@ -5496,4 +5525,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0212](docs/adr/0212-western-firdaria-ab-subperiods.md)
 - [ADR-0213](docs/adr/0213-western-local-space-lines.md)
 - [ADR-0214](docs/adr/0214-western-parans.md)
+- [ADR-0215](docs/adr/0215-western-auxiliary-points.md)
 - [NOTICE.md](NOTICE.md)

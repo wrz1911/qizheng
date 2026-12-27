@@ -16911,6 +16911,241 @@ int main() {
         }
     }
 
+    {
+        using qizheng::GeoLocation;
+        using qizheng::western::Angles;
+        using qizheng::western::AuxiliaryPointKind;
+        using qizheng::western::HouseCusps;
+        constexpr double kPi = std::numbers::pi;
+        constexpr double kObliquity = 23.4392911;
+        constexpr double kLatitude = 40.0;
+        HouseCusps houses;
+        for (std::size_t index = 0;
+             index < qizheng::western::kHouseCount; ++index) {
+            houses.cusp_longitudes_deg[index] =
+                30.0 * static_cast<double>(index);
+        }
+        const qizheng::western::ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            GeoLocation{kLatitude, 0.0}};
+        qizheng::western::Chart chart{
+            request,
+            qizheng::EarthOrientation{0.0, 0.0, kObliquity},
+            Angles{},
+            houses,
+            {},
+            {}};
+        const auto check =
+            [&failures](bool condition,
+                        const char* message) {
+                if (!condition) {
+                    std::fprintf(stderr, "%s\n", message);
+                    ++failures;
+                }
+            };
+        const auto result =
+            qizheng::western::auxiliary_points(chart);
+        if (!result) {
+            std::fprintf(stderr,
+                         "auxiliary points: %s\n",
+                         result.error().c_str());
+            ++failures;
+        } else {
+            const double phi = kLatitude * kPi / 180.0;
+            const double eps = kObliquity * kPi / 180.0;
+            const double expected_vertex =
+                normalize_degrees(
+                    std::atan2(-1.0,
+                               -std::sin(eps) /
+                                   std::tan(phi)) *
+                    180.0 / kPi);
+            const std::array<double, 4> expected_longitudes = {
+                expected_vertex,
+                normalize_degrees(expected_vertex + 180.0),
+                90.0,
+                270.0};
+            constexpr std::array<AuxiliaryPointKind, 4>
+                kKinds = {
+                    AuxiliaryPointKind::Vertex,
+                    AuxiliaryPointKind::AntiVertex,
+                    AuxiliaryPointKind::EastPoint,
+                    AuxiliaryPointKind::WestPoint};
+            constexpr std::array<std::uint8_t, 4>
+                kHouses = {9, 3, 4, 10};
+            constexpr std::array<qizheng::western::ZodiacSign,
+                                 4>
+                kSigns = {
+                    qizheng::western::ZodiacSign::Sagittarius,
+                    qizheng::western::ZodiacSign::Gemini,
+                    qizheng::western::ZodiacSign::Cancer,
+                    qizheng::western::ZodiacSign::Capricorn};
+            check(near_abs(result->local_sidereal_deg, 0.0,
+                           1e-12) &&
+                      near_abs(result->true_obliquity_deg,
+                               kObliquity, 1e-12) &&
+                      near_abs(result->latitude_deg,
+                               kLatitude, 1e-12),
+                  "auxiliary points echo mismatch");
+            for (std::size_t index = 0; index < 4; ++index) {
+                const auto& position =
+                    result->positions[index];
+                check(position.kind == kKinds[index],
+                      "auxiliary point kind mismatch");
+                check(near_angle(position.longitude_deg,
+                                 expected_longitudes[index],
+                                 1e-9),
+                      "auxiliary point longitude mismatch");
+                check(position.house == kHouses[index],
+                      "auxiliary point house mismatch");
+                check(position.zodiac.sign == kSigns[index],
+                      "auxiliary point sign mismatch");
+                check(near_abs(
+                          position.zodiac.degree_in_sign,
+                          normalize_degrees(
+                              expected_longitudes[index]) -
+                              static_cast<double>(
+                                  static_cast<std::size_t>(
+                                      kSigns[index])) *
+                                  30.0,
+                          1e-9),
+                      "auxiliary point zodiac degree mismatch");
+            }
+            check(qizheng::western::auxiliary_point_name(
+                      AuxiliaryPointKind::Vertex) ==
+                          "宿命点" &&
+                      qizheng::western::auxiliary_point_name(
+                          AuxiliaryPointKind::AntiVertex) ==
+                          "反宿命点" &&
+                      qizheng::western::auxiliary_point_name(
+                          AuxiliaryPointKind::EastPoint) ==
+                          "东升点" &&
+                      qizheng::western::auxiliary_point_name(
+                          AuxiliaryPointKind::WestPoint) ==
+                          "西降点" &&
+                      qizheng::western::auxiliary_point_name(
+                          static_cast<AuxiliaryPointKind>(4))
+                          .empty(),
+                  "auxiliary point name mismatch");
+        }
+
+        auto equator = chart;
+        equator.request.location = GeoLocation{0.0, 0.0};
+        equator.orientation.gast_deg = 90.0;
+        const auto equator_result =
+            qizheng::western::auxiliary_points(equator);
+        if (!equator_result) {
+            std::fprintf(stderr,
+                         "auxiliary equator: %s\n",
+                         equator_result.error().c_str());
+            ++failures;
+        } else {
+            check(near_abs(equator_result->local_sidereal_deg,
+                           90.0, 1e-12),
+                  "auxiliary equator LST mismatch");
+            check(near_angle(
+                      equator_result->positions[0]
+                          .longitude_deg,
+                      0.0, 1e-9) &&
+                      near_angle(
+                          equator_result->positions[1]
+                              .longitude_deg,
+                          180.0, 1e-9) &&
+                      near_angle(
+                          equator_result->positions[2]
+                              .longitude_deg,
+                          180.0, 1e-9) &&
+                      near_angle(
+                          equator_result->positions[3]
+                              .longitude_deg,
+                          0.0, 1e-9),
+                  "auxiliary equator point mismatch");
+        }
+
+        auto degenerate_zenith = equator;
+        degenerate_zenith.orientation.gast_deg = 0.0;
+        failures += expect_error(
+            "auxiliary vertex at zenith",
+            qizheng::western::auxiliary_points(
+                degenerate_zenith));
+        auto degenerate_nadir = equator;
+        degenerate_nadir.orientation.gast_deg = 180.0;
+        failures += expect_error(
+            "auxiliary vertex at nadir",
+            qizheng::western::auxiliary_points(
+                degenerate_nadir));
+
+        auto ignored = chart;
+        ignored.angles = Angles{123.0, 45.0};
+        ignored.orientation.gmst_deg = 200.0;
+        ignored.bodies[0].ecliptic.longitude_deg = 45.0;
+        ignored.bodies[0].longitude_speed_deg_per_day = 1.5;
+        const auto ignored_result =
+            qizheng::western::auxiliary_points(ignored);
+        if (!ignored_result || !result) {
+            failures += expect_error(
+                "auxiliary ignored fields",
+                qizheng::western::auxiliary_points(ignored));
+        } else {
+            check(near_angle(
+                      ignored_result->positions[0]
+                          .longitude_deg,
+                      result->positions[0].longitude_deg,
+                      1e-12) &&
+                      near_angle(
+                          ignored_result->positions[2]
+                              .longitude_deg,
+                          result->positions[2].longitude_deg,
+                          1e-12),
+                  "auxiliary points should ignore GMST/angles");
+        }
+
+        auto non_finite_gast = chart;
+        non_finite_gast.orientation.gast_deg =
+            std::nan("");
+        failures += expect_error(
+            "auxiliary non-finite gast",
+            qizheng::western::auxiliary_points(
+                non_finite_gast));
+        auto bad_obliquity = chart;
+        bad_obliquity.orientation.true_obliquity_deg = 90.0;
+        failures += expect_error(
+            "auxiliary bad obliquity",
+            qizheng::western::auxiliary_points(
+                bad_obliquity));
+        auto non_finite_latitude = chart;
+        non_finite_latitude.request.location.latitude_deg =
+            std::nan("");
+        failures += expect_error(
+            "auxiliary non-finite latitude",
+            qizheng::western::auxiliary_points(
+                non_finite_latitude));
+        auto pole = chart;
+        pole.request.location.latitude_deg = 90.0;
+        failures += expect_error(
+            "auxiliary pole latitude",
+            qizheng::western::auxiliary_points(pole));
+        auto non_finite_longitude = chart;
+        non_finite_longitude.request.location
+            .longitude_deg = std::nan("");
+        failures += expect_error(
+            "auxiliary non-finite longitude",
+            qizheng::western::auxiliary_points(
+                non_finite_longitude));
+        auto non_finite_cusp = chart;
+        non_finite_cusp.houses.cusp_longitudes_deg[3] =
+            std::nan("");
+        failures += expect_error(
+            "auxiliary non-finite cusp",
+            qizheng::western::auxiliary_points(
+                non_finite_cusp));
+        auto empty_houses = chart;
+        empty_houses.houses = HouseCusps{};
+        failures += expect_error(
+            "auxiliary houses not covering",
+            qizheng::western::auxiliary_points(
+                empty_houses));
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

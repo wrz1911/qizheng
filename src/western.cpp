@@ -265,6 +265,10 @@ constexpr std::array<std::string_view, 3> kLunarPointNames = {
     "北交点", "南交点", "莉莉丝",
 };
 
+constexpr std::array<std::string_view, 4> kAuxiliaryPointNames = {
+    "宿命点", "反宿命点", "东升点", "西降点",
+};
+
 constexpr std::array<std::string_view, 7> kLotNames = {
     "福点", "精神点", "爱欲点", "必然点", "勇气点", "胜利点", "复仇点",
 };
@@ -782,6 +786,14 @@ std::string_view lunar_point_name(LunarPointKind kind) noexcept {
     const std::size_t index = static_cast<std::size_t>(kind);
     return index < kLunarPointNames.size() ? kLunarPointNames[index]
                                            : std::string_view{};
+}
+
+std::string_view
+auxiliary_point_name(AuxiliaryPointKind kind) noexcept {
+    const std::size_t index = static_cast<std::size_t>(kind);
+    return index < kAuxiliaryPointNames.size()
+               ? kAuxiliaryPointNames[index]
+               : std::string_view{};
 }
 
 std::string_view lot_name(LotKind kind) noexcept {
@@ -6226,6 +6238,139 @@ std::expected<LunarPointSet, std::string> lunar_point_positions(
         result.positions[index] = LunarPointPosition{
             kind, central_longitude, speed, speed < 0.0, *zodiac,
             *house};
+    }
+    return result;
+}
+
+std::expected<AuxiliaryPointSet, std::string>
+auxiliary_points(const Chart& chart) {
+    const double gast = chart.orientation.gast_deg;
+    if (!std::isfinite(gast)) {
+        return std::unexpected(
+            "auxiliary point gast must be finite");
+    }
+    const double obliquity =
+        chart.orientation.true_obliquity_deg;
+    if (!valid_obliquity(obliquity)) {
+        return std::unexpected(
+            "auxiliary point true obliquity must be in "
+            "(0, 90) degrees");
+    }
+    const GeoLocation& location = chart.request.location;
+    if (!std::isfinite(location.latitude_deg)) {
+        return std::unexpected(
+            "auxiliary point latitude must be finite");
+    }
+    if (!valid_latitude(location.latitude_deg)) {
+        return std::unexpected(
+            "auxiliary point latitude must be in "
+            "(-90, 90) degrees");
+    }
+    if (!std::isfinite(location.longitude_deg)) {
+        return std::unexpected(
+            "auxiliary point longitude must be finite");
+    }
+    for (const double cusp : chart.houses.cusp_longitudes_deg) {
+        if (!std::isfinite(cusp)) {
+            return std::unexpected(
+                "auxiliary point house cusps must be finite");
+        }
+    }
+
+    const double lst = local_apparent_sidereal_time_deg(
+        gast, location);
+    const auto equatorial = angles(lst, obliquity, 0.0);
+    if (!equatorial) {
+        return std::unexpected(
+            "auxiliary east point: " + equatorial.error());
+    }
+    const double east = equatorial->ascendant_deg;
+    const double west = normalize_degrees(east + 180.0);
+
+    // 主垂圈：过天顶（Z）、东点（E）与天底的大圆。它与黄道的两个交点
+    // 里，取西侧那个（R·E < 0）为宿命点。用向量求交，避免赤道处
+    // 正切项奇异。
+    const double theta = lst * kPi / 180.0;
+    const double eps = obliquity * kPi / 180.0;
+    const double phi =
+        location.latitude_deg * kPi / 180.0;
+    const double sin_theta = std::sin(theta);
+    const double cos_theta = std::cos(theta);
+    const double sin_eps = std::sin(eps);
+    const double cos_eps = std::cos(eps);
+    const double sin_phi = std::sin(phi);
+    const double cos_phi = std::cos(phi);
+
+    // E = (-sinθ, cosθ, 0)
+    // Z = (cosφ cosθ, cosφ sinθ, sinφ)
+    // N = Z × E = (-sinφ cosθ, -sinφ sinθ, cosφ)（地平圈北点）
+    // K = (0, -sinε, cosε)（黄道极）
+    // R = normalize(K × N)，即主垂圈与黄道的交点对。
+    double r_x = -sin_eps * cos_phi +
+                 cos_eps * sin_phi * sin_theta;
+    double r_y = -cos_eps * sin_phi * cos_theta;
+    double r_z = -sin_eps * sin_phi * cos_theta;
+    const double length =
+        std::sqrt(r_x * r_x + r_y * r_y + r_z * r_z);
+    if (!std::isfinite(length) || length <= 0.0) {
+        return std::unexpected(
+            "auxiliary vertex has no defined intersection");
+    }
+    r_x /= length;
+    r_y /= length;
+    r_z /= length;
+    const double east_component =
+        r_x * (-sin_theta) + r_y * cos_theta;
+    if (std::abs(east_component) <= 1e-12) {
+        return std::unexpected(
+            "auxiliary vertex is indeterminate at the "
+            "zenith or nadir");
+    }
+    if (east_component > 0.0) {
+        r_x = -r_x;
+        r_y = -r_y;
+        r_z = -r_z;
+    }
+    const double ecliptic_x = r_x;
+    const double ecliptic_y =
+        r_y * cos_eps + r_z * sin_eps;
+    const double vertex = normalize_degrees(
+        std::atan2(ecliptic_y, ecliptic_x) * 180.0 / kPi);
+    const double anti_vertex =
+        normalize_degrees(vertex + 180.0);
+
+    constexpr std::array<AuxiliaryPointKind, 4> kKinds = {
+        AuxiliaryPointKind::Vertex,
+        AuxiliaryPointKind::AntiVertex,
+        AuxiliaryPointKind::EastPoint,
+        AuxiliaryPointKind::WestPoint,
+    };
+    constexpr std::array<const char*, 4> kLabels = {
+        "vertex", "anti-vertex", "east point", "west point",
+    };
+    const std::array<double, 4> longitudes = {
+        vertex, anti_vertex, east, west,
+    };
+    AuxiliaryPointSet result;
+    result.local_sidereal_deg = lst;
+    result.true_obliquity_deg = obliquity;
+    result.latitude_deg = location.latitude_deg;
+    for (std::size_t index = 0; index < kKinds.size(); ++index) {
+        const AuxiliaryPointKind kind = kKinds[index];
+        const double longitude = longitudes[index];
+        const auto zodiac = zodiac_position(longitude);
+        if (!zodiac) {
+            return std::unexpected(std::string(kLabels[index]) +
+                                   " zodiac: " + zodiac.error());
+        }
+        const auto house =
+            house_of_longitude(chart.houses, longitude);
+        if (!house) {
+            return std::unexpected(std::string(kLabels[index]) +
+                                   " house: " + house.error());
+        }
+        result.positions[index] = AuxiliaryPointPosition{
+            kind, longitude, *zodiac, *house};
     }
     return result;
 }

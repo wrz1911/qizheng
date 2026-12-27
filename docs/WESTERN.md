@@ -470,6 +470,26 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
 或现有盘种视图、LAP 与界面；见
 [ADR-0158](adr/0158-western-lunar-points.md)。
 
+### 辅助点（宿命点、反宿命点、东升点与西降点）
+
+`western::auxiliary_points(chart)` 求四个辅助点：
+
+- `AuxiliaryPointKind` 顺序为 `Vertex`、`AntiVertex`、`EastPoint`、
+  `WestPoint`；`auxiliary_point_name` 返回“宿命点”“反宿命点”“东升点”
+  “西降点”，未知枚举为空；
+- 地方视恒星时由 `gast_deg` 与地点经度求；东升点取同一恒星时、真黄赤
+  交角与纬度 0° 的 `angles(...).ascendant_deg`，西降点为其加 180°；
+- 宿命点取主垂圈与黄道在西侧的交点，反宿命点为其加 180°；实现用赤道
+  直角坐标叉积 `K × N` 求交并选 `R·E < 0` 分支，避免赤道处正切奇异；
+  若交点恰在天顶/天底（`|R·E| ≤ 1e-12`）返回错误；
+- 每个点保存黄经、星座/度数与按本命宫头判定的落宫；结果另存实际采用
+  的地方视恒星时、真黄赤交角与纬度；
+- 要求 GAST 有限、真黄赤交角在 `(0, 90)`、纬度严格在 `(-90, 90)`、
+  经度有限、宫头有限且覆盖四个点；不要求行星、上升/中天、速度或 GMST，
+  不调用星历、不修改 `Chart`；不包含真莉莉丝、近地点、凯龙、小行星、
+  相位、盘面或 LAP。见
+  [ADR-0215](adr/0215-western-auxiliary-points.md)。
+
 ### 法达（Firdaria）
 
 `western::firdaria_periods(chart, options)` 求本命盘的法达周期表，
@@ -1988,6 +2008,10 @@ const auto local_space =
 const auto paran_events = *qizheng::western::parans(chart);
 // paran_events.parans[] 至少一个角型为上升/下降，星体按枚举序排列。
 
+// 宿命点、反宿命点、东升点与西降点；不计入 Chart。
+const auto auxiliary =
+    *qizheng::western::auxiliary_points(chart);
+
 // 主限：十曜到 MC/IC/ASC/DSC 的直接与逆向 in-mundo 弧；默认 1°/年。
 const auto primary =
     *qizheng::western::primary_directions(chart);
@@ -2276,6 +2300,15 @@ const qizheng::western::Chart marks_a =
     真黄赤交角；确认忽略上升/中天、宫头、地点、GMST 与速度；
   - 真实 DE440s 核对默认与 `60°` 上限、逐事件高度/时角、范围与对跖
     事件配对。
+- 辅助点（ADR-0215）：
+  - 桩盘以纬度 40°、经度 0°、GAST 0° 核对宿命点/反宿命点/东升点/
+    西降点；东升点 90°、西降点 270°，宿命点与公开公式一致，四个点
+    星座与落宫（9、3、4、10）逐一核对；
+  - 赤道且 `LST = 90°` 时核对四个点为 0°/180°/180°/0°；赤道且
+    `LST = 0°`/`180°` 时返回错误；确认忽略上升/中天、星体、速度与
+    GMST，并覆盖非有限/越界输入与宫头不覆盖；
+  - 真实 DE440s 用公开公式独立核对四个点黄经、星座度数与落宫，并核对
+    宿命点在主垂圈上且取西侧分支、东升点在赤道观测者地平圈上。
 - 主限（ADR-0202）：
   - 桩盘把日、月、水、金精确放在中天、天底、上升、下降，核对四条弧
     与出生时精确结果；太阳→天底弧 180° 的直接/逆向年份与符号日期；
@@ -2988,8 +3021,9 @@ const qizheng::western::Chart marks_a =
   方向、平行/反平行、半日弧/极球法或其他方向点；
 - 凯龙、谷神、智神、婚神、灶神；
 - 月球交点与平莉莉丝已有独立领域 API（ADR-0158），但尚未进入
-  `Chart`、相位、现有宫位表、盘种页面或 LAP；真莉莉丝、近地点、
-  Vertex、宿命点、东升点等仍未实现；
+  `Chart`、相位、现有宫位表、盘种页面或 LAP；宿命点、反宿命点、东升点
+  与西降点已有独立领域 API（ADR-0215），同样尚未进入 `Chart`、相位、
+  宫位表、盘面或 LAP；真莉莉丝、近地点、凯龙与小行星等仍未实现；
 - 天体视位置的 Topocentric 视差、观测者高程、IERS EOP/DUT1，以及本地
   时区/夏令时、真太阳时与城市库；
 - 相位只看星体黄经，不含上升/中天/宫头；流年相位只算流年十曜→本命
@@ -3064,6 +3098,14 @@ const qizheng::western::Chart marks_a =
   RA/δ、地方视恒星时与球面交点公式采用 Meeus 标准球面天文学。本仓库按
   公开定义自行设计，不复制其代码、数据表、字符串表或软件资源；与经度
   无关的 Parans 纬度带、出生地邻域筛选与时间窗不在本轮范围内；
+- 宿命点的“主垂圈与黄道西侧交点”定义参考
+  [Compendium of Astrology](https://archive.org/stream/Book1964LouisMacNeiceAstrology/Book_1984_Rose%20Lineman%20&%20Jan%20Popelka_Book_Compendium%20of%20astrology_djvu.txt)
+  与 [Vertex (astrology)](https://en.wikipedia.org/wiki/Vertex#Other_uses)；
+  东升点“赤道处上升点/equatorial ascendant”参考
+  [Equatorial ascendant](https://en.wikipedia.org/wiki/Equatorial_ascendant)；
+  地方视恒星时、黄赤交角转换与球面求交采用 Meeus 标准球面天文学。
+  本仓库按公开定义自行设计向量求交与落宫计算，不复制其代码、数据表、
+  字符串表或软件资源；其他软件对 Vertex 的口径差异不在本轮范围内；
 - 主限由日周运动推动主星与象征星相遇的定义参考
   [Primary direction (astrology)](https://en.wikipedia.org/wiki/Primary_direction_%28astrology%29)；
   斜升差、斜升/斜降、四角点弧差与直接/逆向运动的公式参考 Alan Leo 的
