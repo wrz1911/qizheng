@@ -1672,6 +1672,19 @@ ctest --test-dir build-app --output-on-failure
   1°）结果，核对默认不启用次相位、启用后保留；错误路径负/非有限容许度
   与非有限锚点黄经；见
   [ADR-0272](docs/adr/0272-western-antiscion-aspects.md)；
+- 已实现西洋真太阳时：新增 `ApparentSolarTime` 与
+  `apparent_solar_time` 标量/`Chart` 入口；视太阳赤经由
+  `atan2(cos β sin λ cos ε − sin β sin ε, cos β cos λ)` 求，地方时角
+  `H=normalize(GAST+东经−α)`，真太阳时 `hours=(12+H/15) mod 24`；
+  `hour_angle_deg`∈[0,360)、`hours`∈[0,24)；黄纬须在 [-90,90]、真黄赤
+  交角须在 (0,90)、输入有限；`Chart` 入口读取本命太阳视黄经/黄纬、
+  `EarthOrientation::gast_deg`/`true_obliquity_deg` 与请求地点东经，
+  恒星黄道盘（`ChartOptions::sidereal.enabled`）、缺太阳或非有限输入
+  报错；不调用星历、不修改 `Chart`、既有时间/赤纬/映点 API、盘种、
+  界面或 LAP；不含时区、夏令时、均时差、平均太阳时、城市库或页面；
+  桩盘测试覆盖正午/晨/东经/带黄纬、Chart 入口、恒星盘拒绝、缺太阳与
+  各类非法输入；见
+  [ADR-0273](docs/adr/0273-western-apparent-solar-time.md)；
 - 已实现西洋福点：`western::part_of_fortune(const Chart&)` 按日生
   上升+月−日、夜生上升+日−月求福点，日夜按太阳几何高度判定；校验日月
   位置、真黄赤交角、GAST、地点与上升点；测试见 `qizheng.western`；
@@ -2239,6 +2252,10 @@ ctest --test-dir build-app --output-on-failure
   映点/对映点相位由 ADR-0272 追加；固定恒星与本命锚点、恒星之间的
   赤纬平行/反平行分别由 ADR-0269、ADR-0270 追加（星历层）；尚未接入
   `Chart`、相位、盘面或 LAP；不包含宫头映点相位、特殊度等；
+- 本地真太阳时已有独立领域 API（ADR-0273）：`ApparentSolarTime` 与
+  `apparent_solar_time` 标量/`Chart` 入口；时角与真太阳时按视太阳赤经、
+  GAST 与东经求；恒星黄道盘拒绝；尚未接入界面或 LAP；不包含时区、
+  夏令时、均时差、平均太阳时、城市库或页面；
 - 西洋固定恒星已有独立领域 API（ADR-0192、ADR-0206、ADR-0207、ADR-0208、
   ADR-0269、ADR-0270，位于 `qizheng_ephemeris`）：60 颗 BSC5 子集的目录、
   名称/Bayer 缩写、视位置（线性自行+周年光行差+岁差/章动）、十曜/上升/
@@ -2318,6 +2335,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋真太阳时（2026-12-27，已实现）**：
+  缺口清单 P0“输入基础”仍记本地时区、夏令时、真太阳时、城市库未实现；
+  应用以显式 UTC/UT1 与经纬度输入，四柱也不做真太阳时换算（ADR-0018/
+  0019）。本轮先把领域层真太阳时补齐：新增 `ApparentSolarTime` 与两个
+  `apparent_solar_time` 入口。标量入口由视太阳黄经/黄纬与真黄赤交角求
+  日期真赤道赤经
+  `α=atan2(cos β sin λ cos ε − sin β sin ε, cos β cos λ)`，地方时角
+  `H=normalize(GAST+东经−α)`，真太阳时 `hours=(12+H/15) mod 24`；
+  `hour_angle_deg`∈[0,360)、`hours`∈[0,24)；黄纬∈[-90,90]、真黄赤交角
+  ∈(0,90)、输入有限。`Chart` 入口读取本命太阳视黄经/黄纬、地球定向
+  GAST/真黄赤交角与请求地点东经；恒星黄道盘
+  （`ChartOptions::sidereal.enabled`）、缺太阳或非有限输入报错；不调用
+  星历、不修改 `Chart`。边界：仅领域层，不改变应用/四柱输入口径；不含
+  时区、夏令时、均时差、平均太阳时、城市库或页面。验证：标量 λ=0→12h、
+  λ=90→H=270/6h、东经 120→14h、λ=30/β=10 独立重算；Chart 入口 H=30/14h；
+  恒星盘拒绝、缺太阳与标量/Chart 非法输入；三套构建零告警、CTest
+  18/18、19/19、19/19、LAP 通过、文档链接无缺失。见
+  [ADR-0273](docs/adr/0273-western-apparent-solar-time.md)。
 - **西洋映点/对映点相位（2026-12-27，已实现）**：
   缺口清单“映点与赤纬”仍记“对反射点的其他相位”未实现。既有映点/
   对映点纯公式与 12 锚点位置/直接接触（ADR-0164）、宫头映点（ADR-0271）；

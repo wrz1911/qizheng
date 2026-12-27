@@ -3202,6 +3202,99 @@ namespace {
 
 }  // namespace
 
+std::expected<ApparentSolarTime, std::string>
+apparent_solar_time(double sun_longitude_deg,
+                    double sun_latitude_deg,
+                    double true_obliquity_deg,
+                    double gast_deg, double longitude_deg) {
+    if (!std::isfinite(sun_longitude_deg) ||
+        !std::isfinite(sun_latitude_deg)) {
+        return std::unexpected(
+            "apparent solar time requires finite Sun "
+            "longitude and latitude");
+    }
+    if (sun_latitude_deg < -90.0 ||
+        sun_latitude_deg > 90.0) {
+        return std::unexpected(
+            "apparent solar time ecliptic latitude must "
+            "be in [-90, 90] degrees");
+    }
+    if (!valid_obliquity(true_obliquity_deg)) {
+        return std::unexpected(
+            "apparent solar time requires true obliquity "
+            "finite in (0, 90) degrees");
+    }
+    if (!std::isfinite(gast_deg) ||
+        !std::isfinite(longitude_deg)) {
+        return std::unexpected(
+            "apparent solar time requires finite GAST and "
+            "longitude");
+    }
+    const double lambda =
+        normalize_degrees(sun_longitude_deg) * kPi / 180.0;
+    const double beta =
+        sun_latitude_deg * kPi / 180.0;
+    const double eps =
+        true_obliquity_deg * kPi / 180.0;
+    const double cos_beta = std::cos(beta);
+    const double sin_beta = std::sin(beta);
+    const double x =
+        cos_beta * std::cos(lambda);
+    const double y =
+        cos_beta * std::sin(lambda) * std::cos(eps) -
+        sin_beta * std::sin(eps);
+    const double right_ascension =
+        std::atan2(y, x) * 180.0 / kPi;
+    const double hour_angle = normalize_degrees(
+        gast_deg + longitude_deg - right_ascension);
+    double hours =
+        std::fmod(12.0 + hour_angle / 15.0, 24.0);
+    if (hours < 0.0) {
+        hours += 24.0;
+    }
+    ApparentSolarTime result;
+    result.hour_angle_deg = hour_angle;
+    result.hours = hours;
+    return result;
+}
+
+std::expected<ApparentSolarTime, std::string>
+apparent_solar_time(const Chart& chart) {
+    if (chart.request.options.sidereal.enabled) {
+        return std::unexpected(
+            "apparent solar time requires a tropical "
+            "chart");
+    }
+    const BodyPosition* sun =
+        find_chart_body(chart, Body::Sun);
+    if (sun == nullptr) {
+        return std::unexpected(
+            "apparent solar time requires a Sun position");
+    }
+    if (!std::isfinite(sun->ecliptic.longitude_deg) ||
+        !std::isfinite(sun->ecliptic.latitude_deg)) {
+        return std::unexpected(
+            "apparent solar time requires finite Sun "
+            "longitude and latitude");
+    }
+    if (!std::isfinite(chart.orientation.gast_deg)) {
+        return std::unexpected(
+            "apparent solar time requires finite GAST");
+    }
+    if (!std::isfinite(
+            chart.request.location.longitude_deg)) {
+        return std::unexpected(
+            "apparent solar time requires finite location "
+            "longitude");
+    }
+    return apparent_solar_time(
+        sun->ecliptic.longitude_deg,
+        sun->ecliptic.latitude_deg,
+        chart.orientation.true_obliquity_deg,
+        chart.orientation.gast_deg,
+        chart.request.location.longitude_deg);
+}
+
 std::expected<double, std::string>
 part_of_fortune(const Chart& chart) {
     const BodyPosition* sun = nullptr;

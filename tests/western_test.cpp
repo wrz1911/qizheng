@@ -32755,6 +32755,173 @@ int main() {
                 bad_path, MapProjection::Equirectangular, world));
     }
 
+    {
+        using qizheng::Body;
+        using qizheng::EarthOrientation;
+        using qizheng::GeoLocation;
+        constexpr double kEps = 23.4392911;
+
+        const auto noon =
+            qizheng::western::apparent_solar_time(
+                0.0, 0.0, kEps, 0.0, 0.0);
+        if (!noon ||
+            !near_angle(noon->hour_angle_deg, 0.0,
+                        1e-12) ||
+            !near_abs(noon->hours, 12.0, 1e-12)) {
+            std::puts(
+                "apparent solar time noon mismatch");
+            ++failures;
+        }
+        const auto morning =
+            qizheng::western::apparent_solar_time(
+                90.0, 0.0, kEps, 0.0, 0.0);
+        if (!morning ||
+            !near_angle(morning->hour_angle_deg, 270.0,
+                        1e-9) ||
+            !near_abs(morning->hours, 6.0, 1e-9)) {
+            std::puts(
+                "apparent solar time morning mismatch");
+            ++failures;
+        }
+        const auto east =
+            qizheng::western::apparent_solar_time(
+                90.0, 0.0, kEps, 0.0, 120.0);
+        if (!east ||
+            !near_angle(east->hour_angle_deg, 30.0,
+                        1e-9) ||
+            !near_abs(east->hours, 14.0, 1e-9)) {
+            std::puts(
+                "apparent solar time east site "
+                "mismatch");
+            ++failures;
+        }
+        const auto tilted =
+            qizheng::western::apparent_solar_time(
+                30.0, 10.0, kEps, 15.0, 40.0);
+        {
+            const double lambda =
+                30.0 * std::numbers::pi / 180.0;
+            const double beta =
+                10.0 * std::numbers::pi / 180.0;
+            const double eps =
+                kEps * std::numbers::pi / 180.0;
+            const double x =
+                std::cos(beta) * std::cos(lambda);
+            const double y =
+                std::cos(beta) * std::sin(lambda) *
+                    std::cos(eps) -
+                std::sin(beta) * std::sin(eps);
+            const double ra =
+                std::atan2(y, x) * 180.0 /
+                std::numbers::pi;
+            const double expected_hour_angle =
+                normalize_degrees(15.0 + 40.0 - ra);
+            const double expected_hours =
+                std::fmod(
+                    12.0 + expected_hour_angle / 15.0,
+                    24.0);
+            if (!tilted ||
+                !near_angle(
+                    tilted->hour_angle_deg,
+                    expected_hour_angle, 1e-9) ||
+                !near_abs(tilted->hours,
+                          expected_hours, 1e-9)) {
+                std::puts(
+                    "apparent solar time tilted "
+                    "mismatch");
+                ++failures;
+            }
+        }
+
+        const qizheng::western::ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 120.0}};
+        qizheng::western::Chart chart{
+            request,
+            EarthOrientation{0.0, 0.0, kEps},
+            qizheng::western::Angles{},
+            qizheng::western::HouseCusps{}, {}, {}};
+        chart.bodies[0].body = Body::Sun;
+        chart.bodies[0].ecliptic.longitude_deg = 90.0;
+        chart.bodies[0].ecliptic.latitude_deg = 0.0;
+        const auto chart_time =
+            qizheng::western::apparent_solar_time(chart);
+        if (!chart_time ||
+            !near_angle(chart_time->hour_angle_deg,
+                        30.0, 1e-9) ||
+            !near_abs(chart_time->hours, 14.0, 1e-9)) {
+            std::puts(
+                "apparent solar time chart mismatch");
+            ++failures;
+        }
+        auto sidereal_chart = chart;
+        sidereal_chart.request.options.sidereal
+            .enabled = true;
+        failures += expect_error(
+            "apparent solar time sidereal chart",
+            qizheng::western::apparent_solar_time(
+                sidereal_chart));
+        auto no_sun = chart;
+        for (auto& body : no_sun.bodies) {
+            body.body = Body::Moon;
+        }
+        failures += expect_error(
+            "apparent solar time missing Sun",
+            qizheng::western::apparent_solar_time(
+                no_sun));
+
+        failures += expect_error(
+            "apparent solar time non-finite Sun "
+            "longitude",
+            qizheng::western::apparent_solar_time(
+                std::nan(""), 0.0, kEps, 0.0, 0.0));
+        failures += expect_error(
+            "apparent solar time non-finite Sun "
+            "latitude",
+            qizheng::western::apparent_solar_time(
+                0.0, std::nan(""), kEps, 0.0, 0.0));
+        failures += expect_error(
+            "apparent solar time latitude out of range",
+            qizheng::western::apparent_solar_time(
+                0.0, 91.0, kEps, 0.0, 0.0));
+        failures += expect_error(
+            "apparent solar time invalid obliquity",
+            qizheng::western::apparent_solar_time(
+                0.0, 0.0, 90.0, 0.0, 0.0));
+        failures += expect_error(
+            "apparent solar time non-finite GAST",
+            qizheng::western::apparent_solar_time(
+                0.0, 0.0, kEps, std::nan(""), 0.0));
+        failures += expect_error(
+            "apparent solar time non-finite site "
+            "longitude",
+            qizheng::western::apparent_solar_time(
+                0.0, 0.0, kEps, 0.0, std::nan("")));
+
+        auto bad_gast_chart = chart;
+        bad_gast_chart.orientation.gast_deg =
+            std::nan("");
+        failures += expect_error(
+            "apparent solar time chart non-finite GAST",
+            qizheng::western::apparent_solar_time(
+                bad_gast_chart));
+        auto bad_sun_chart = chart;
+        bad_sun_chart.bodies[0].ecliptic
+            .longitude_deg = std::nan("");
+        failures += expect_error(
+            "apparent solar time chart non-finite Sun",
+            qizheng::western::apparent_solar_time(
+                bad_sun_chart));
+        auto bad_location_chart = chart;
+        bad_location_chart.request.location
+            .longitude_deg = std::nan("");
+        failures += expect_error(
+            "apparent solar time chart non-finite "
+            "location",
+            qizheng::western::apparent_solar_time(
+                bad_location_chart));
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

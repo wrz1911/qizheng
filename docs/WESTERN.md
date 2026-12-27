@@ -44,6 +44,8 @@
 详见下文各节。
 固定恒星目录、视位置、黄经相位（盘点与恒星之间）、合相接触、赤纬平行/反平行（盘点与恒星之间）与每日升落/中天领域 API 已实现（ADR-0192、ADR-0206、ADR-0207、ADR-0208、ADR-0269、ADR-0270，位于
 `qizheng_ephemeris`，60 颗 BSC5 子集），尚未接入盘面、恒星环或 LAP。
+本地真太阳时领域 API（`western::apparent_solar_time`，ADR-0273）已实现，
+尚未接入界面或 LAP。
 龙首盘（draconic）与泛音盘（harmonic）领域构建已实现（ADR-0194），
 尚未接入盘面或 LAP。
 
@@ -65,7 +67,27 @@
 - `qizheng::civil_from_ut1_jd(jd_ut1)`：把 UT1 儒略日转为秒取整的 UT1
   民用时，供返照信息块显示；它不做 UTC 转换或闰秒处理。
 - 时区、夏令时、本地民用时和地点库仍由后续输入层处理，领域层只接收
-  显式 UT1/TT 或可换算成二者的时间。
+  显式 UT1/TT 或可换算成二者的时间；真太阳时另由下文“真太阳时”章节的
+  `western::apparent_solar_time` 提供。
+
+### 真太阳时（Apparent Solar Time）
+
+`qizheng::western::apparent_solar_time` 有两个入口：
+
+- `apparent_solar_time(sun_longitude_deg, sun_latitude_deg,
+  true_obliquity_deg, gast_deg, longitude_deg)`：先由视太阳黄经/黄纬与
+  真黄赤交角求日期真赤道赤经
+  `α=atan2(cos β sin λ cos ε − sin β sin ε, cos β cos λ)`；地方时角
+  `H=normalize(GAST+东经−α)`；真太阳时 `hours=(12+H/15) mod 24`。
+  `ApparentSolarTime` 返回 `hour_angle_deg`（[0,360)）与 `hours`
+  （[0,24)）。黄纬须在 [-90,90]、真黄赤交角须在 (0,90)，所有输入须有限；
+- `apparent_solar_time(chart)`：读取本命太阳视黄经/黄纬、地球定向的
+  GAST 与真黄赤交角、请求地点东经并调用标量入口；恒星黄道盘
+  （`ChartOptions::sidereal.enabled`）返回错误；缺太阳或非有限输入也
+  返回错误。不调用星历、不修改 `Chart`、不写入相位或界面。
+
+不包含时区、夏令时、均时差、平均太阳时、民用日期、城市库或页面/
+LAP；应用仍以 UTC/UT1 输入，四柱不做真太阳时换算。
 
 ### 地球定向与恒星时
 
@@ -3266,6 +3288,9 @@ const auto house_cusp_antiscia =
     *qizheng::western::house_cusp_antiscia(chart);
 const auto antiscion_aspects =
     *qizheng::western::antiscion_aspects(chart);
+// 真太阳时：由本命太阳时角与东经求。
+const auto solar_time =
+    *qizheng::western::apparent_solar_time(chart);
 const auto declinations =
     *qizheng::western::declination_positions(chart);
 const auto declination_parallels =
@@ -4167,6 +4192,12 @@ const qizheng::western::Chart marks_a =
     精确角、实际角距与 `orb_deg`；
   - 核对默认不启用次相位、启用后次相位值保留；
   - 错误路径覆盖负/非有限容许度与非有限锚点黄经。
+- 真太阳时（ADR-0273，位于 `qizheng.western`）：
+  - 标量入口核对 λ=0→H=0/12h、λ=90→H=270/6h、东经 120→H=30/14h，以及
+    λ=30/β=10 时独立赤经重算的时角与真太阳时；
+  - `Chart` 入口核对太阳 λ=90、GAST 0、东经 120 的 H=30/14h；恒星盘与
+    缺太阳返回错误；标量与 Chart 入口的非有限坐标/GAST/经度、黄纬越界
+    与非法黄赤交角均报错。
 - 固定恒星（ADR-0192）：
   - 星表核对 60 项、枚举与字典序、HR 唯一、坐标/自行/星等范围，
     以及 Sirius（HR 2491）、Regulus（HR 3982）、Vega（HR 7001）与
@@ -4659,6 +4690,10 @@ const qizheng::western::Chart marks_a =
   平行/反平行、恒星之间赤纬平行/反平行、每日升落/中天；尚未接入盘面、
   恒星环或 LAP；不包含更多恒星、黄纬相位、入相/出相、偕日升落/偕日合、
   视差/引力偏折、透视加速或页面；
+- 本地真太阳时已有独立领域 API（ADR-0273）：`ApparentSolarTime` 与
+  `apparent_solar_time` 标量/`Chart` 入口；时角与真太阳时按视太阳赤经、
+  GAST 与东经求；恒星黄道盘拒绝；尚未接入界面或 LAP；不包含时区、
+  夏令时、均时差、平均太阳时、城市库或页面；
 - 龙首盘与泛音盘已有独立领域 API（ADR-0194）：龙首盘按真/平北交点
   整体平移十曜、上升/中天与十二宫头并保留相位/落宫；泛音盘变换
   十曜/上升/中天（谐波 1..360）并重算相位；尚未接入盘面或 LAP；

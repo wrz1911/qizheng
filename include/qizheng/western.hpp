@@ -334,6 +334,39 @@ struct Chart {
 [[nodiscard]] std::expected<Chart, std::string>
 build_chart(const EphemerisProvider& provider, const ChartRequest& request);
 
+/// 本地真太阳时（apparent solar time）。
+///
+/// `hour_angle_deg` 为视太阳的地方时角（`GAST + 东经 − 视太阳赤经`，
+/// 归一到 [0, 360)）；`hours` 为真太阳时（`(12 + hour_angle/15) mod 24`，
+/// 归一到 [0, 24)）。
+struct ApparentSolarTime {
+    double hour_angle_deg = 0.0;
+    double hours = 0.0;
+};
+
+/// 由视太阳黄经、黄纬、真黄赤交角、GAST 与东经求真太阳时。
+///
+/// 视太阳赤经由黄道坐标到赤道坐标换算
+/// `atan2(cos β sin λ cos ε − sin β sin ε, cos β cos λ)` 求；时角
+/// `H = normalize(GAST + 东经 − α)`；真太阳时
+/// `hours = (12 + H/15) mod 24`。黄纬须在 [-90, 90] 度，真黄赤交角须在
+/// (0, 90) 度，所有输入须有限；不做时区、夏令时、均时差或民用日期换算。
+[[nodiscard]] std::expected<ApparentSolarTime, std::string>
+apparent_solar_time(double sun_longitude_deg,
+                    double sun_latitude_deg,
+                    double true_obliquity_deg,
+                    double gast_deg, double longitude_deg);
+
+/// 由本命盘求本地真太阳时。
+///
+/// 读取本命太阳的视黄经/黄纬、地球定向的 GAST 与真黄赤交角、请求地点的
+/// 东经并调用上面的标量入口；不调用星历、不修改 `Chart`。恒星黄道盘
+/// （`ChartOptions::sidereal.enabled`）的太阳黄经已转换到恒星黄道，与
+/// 热带赤道坐标不一致，返回错误；缺太阳、非有限坐标/GAST/经度或非法
+/// 黄赤交角时返回错误。不包含时区、夏令时、均时差或民用日期。
+[[nodiscard]] std::expected<ApparentSolarTime, std::string>
+apparent_solar_time(const Chart& chart);
+
 /// 由已建本命盘的十曜黄经与速度求星体容许度下的主要相位及入相/出相。
 ///
 /// 只考虑合、六合、刑、拱、冲五个主相位，不读取 `Chart::aspects`；
