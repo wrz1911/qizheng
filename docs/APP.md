@@ -1941,6 +1941,17 @@ hayz 0`，`bodies` 如 `太阳 昼生 阳 天蝎 高度 -69.781° 地平线下 h
 写入 `WesternViewModel::planetary_phases`，只供只读 LAP 语义状态与测试
 使用，不改变页面、盘种或布局；不含太阳、月亮盈亏、外行星、虚点、
 升落/赤纬、行星吉凶极性或页面；
+`make_western_accidental_dignity_view_model` 以默认
+`AccidentalDignityOptions{}`（Lilly 日核/焦伤/光束下阈值、计入吉/凶星
+部分相成相与火土夹宫、1° partile 容许度、12° 夹宫容许度）调用
+`accidental_dignities(chart, options)`，生成七古典行星（日、月、水、金、
+火、木、土）的宫位、总分与已命中分项（分项名、带符号权重、部分相成相
+见证星）文本；`summary` 如 `古典行星 · 最高 火星 4 分`，`bodies` 如
+`太阳 3宫 总分 3 分 宫位 +1、快行 +2`（土星含 `吉星拱相 +4（木星）`）；
+主程序在本命视图初始构建与每次重建后写入
+`WesternViewModel::accidental_dignities`，只供只读 LAP 语义状态与测试
+使用，不改变页面、盘种或布局；不含宫位/日主/时主加权、宫神星、星历层
+节点/恒星合相扩展或页面；
 `make_western_planetary_hours_view_model` 以默认 `SolarTimesOptions`
 （日出/日落高度 -0.8333°）先调用 `solar_day_times`，并按日出时刻的
 UT1 民用日期确定星期（未接入时区/DST），再调用
@@ -2398,6 +2409,12 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   `state.planetary_phases`（`太阳 黄经 238.922° · 5 曜 · 东出 3 · 西入
   2 · 未定 0`）与 `state.planetary_phases_list`（5 条，首条 `水星 东出
   黄经 237.485° 顺行角距 1.437°`）；
+- 同一测试以本命盘独立调用 `accidental_dignities` 核对偶然尊贵视图：
+  `summary`（最高分行星与分数）、7 条星体文本（宫位/总分/分项与见证星）
+  与 `bodies_text`；负 `partile_orb_deg` 返回错误；真实 LAP 读取
+  `state.accidental_dignities`（`古典行星 · 最高 火星 4 分`）与
+  `state.accidental_dignities_list`（7 条，首条 `太阳 3宫 总分 3 分
+  宫位 +1、快行 +2`，土星含 `吉星拱相 +4（木星）`）；
 - 同一测试以桩 provider 核对太阳出没与 24 行星时视图：独立调用
   `solar_day_times` 与 `planetary_hours`（星期取日出 UT1 日期）核对
   `summary`、24 条逐条文本与 `hours_text`；极区纬度 90° 返回错误；真实

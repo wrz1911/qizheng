@@ -942,8 +942,9 @@ ctest --test-dir build-app --output-on-failure
   不计）、东出/西入极性（水金西入 +2 东出 -2，火木土东出 +2 西入
   -2，合/冲不计）；宫位由 `house_of_longitude` 判定，速度以视黄经
   速度为准、不读 `retrograde` 标志；不读取黄纬、角度、地点、地球
-  定向、相位或缓存宫位，不调用星历、不修改 `Chart`、盘种、界面或
-  LAP；吉凶星成相与火土夹宫由下一条扩展；不包含互容、交点、固定
+  定向、相位或缓存宫位，不调用星历、不修改 `Chart`、盘种或界面；应用
+  古典行星偶然尊贵评分视图与只读 LAP 语义状态由 ADR-0361 接入（不改变
+  视觉）；吉凶星成相与火土夹宫由下一条扩展；不包含互容、交点、固定
   恒星、光线围攻、喜乐/宗派、
   宫位/日主/时主或完整 Lilly 总分；桩与真实 DE440s 测试；见
   [ADR-0223](docs/adr/0223-western-accidental-dignities.md)；
@@ -1701,6 +1702,19 @@ ctest --test-dir build-app --output-on-failure
   app 测试覆盖 5 条星体/汇总文本与太阳黄经 NaN 错误；真实 LAP 读取 5 条
   行星黄经相位；见
   [ADR-0360](docs/adr/0360-app-planetary-phase-view-lap-state.md)；
+- 已实现应用古典行星偶然尊贵评分视图及 LAP 语义状态：新增
+  `WesternAccidentalDignityViewModel` 与
+  `make_western_accidental_dignity_view_model(chart, options)`
+  （`app/src/western_view_model.hpp/.cpp`，默认
+  `AccidentalDignityOptions{}`），调用
+  `accidental_dignities(chart, options)`，生成七古典行星的宫位、总分与
+  已命中分项（分项名、带符号权重与部分相成相见证星）文本；
+  `WesternViewModel` 追加可选 `accidental_dignities`，主程序在本命视图
+  初始与每次重建后填充；LAP 新增只读 `state.accidental_dignities` 与
+  `state.accidental_dignities_list`；不改变页面、盘种、布局、绘制或
+  截图；app 测试覆盖 7 条分项/总分/汇总文本与负 `partile_orb_deg` 错误；
+  真实 LAP 读取 7 条偶然尊贵；见
+  [ADR-0361](docs/adr/0361-app-accidental-dignity-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3412,7 +3426,9 @@ ctest --test-dir build-app --output-on-failure
   已由 ADR-0360 接入，不改变视觉）；偶然尊贵基础评分另有独立领域 API
   （ADR-0223：宫位、
   顺逆、快慢、太阳距离、月盈亏与东出/西入极性），并由 ADR-0224 追加
-  吉/凶星部分相成相与火土夹宫；尊贵合计另有独立领域 API（ADR-0225：
+  吉/凶星部分相成相与火土夹宫；应用古典行星偶然尊贵评分视图与只读
+  LAP 语义状态已由 ADR-0361 接入（不改变视觉）；尊贵合计另有独立领域
+  API（ADR-0225：
   必然评分 + 同类型庙/旺互容 + 偶然评分）；任意度数、中天与十二宫
   宫头宫神星另有独立领域 API（ADR-0226：复用同一必然尊贵权重，昼夜
   沿用太阳高度）；偶然尊贵星历扩展另有独立领域 API（ADR-0227：显式
@@ -3610,6 +3626,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用古典行星偶然尊贵评分视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口“古典尊贵”节记偶然尊贵已有独立领域 API（ADR-0223/0224）而未接入
+  应用。本轮沿用既有做法只做语义接入：新增
+  `WesternAccidentalDignityViewModel` 与
+  `make_western_accidental_dignity_view_model(chart, options)`（默认
+  `AccidentalDignityOptions{}`），调用
+  `accidental_dignities(chart, options)`，生成七古典行星的宫位、总分与
+  已命中分项（分项名、带符号权重与部分相成相见证星）文本；
+  `WesternViewModel` 追加可选 `accidental_dignities`，`main.cpp` 在本命
+  视图初始与每次重建后填充；LAP 新增只读 `state.accidental_dignities` 与
+  `state.accidental_dignities_list`；不改页面、盘种或布局。验证：app
+  测试以本命盘独立调用 `accidental_dignities`，核对摘要、7 条星体文本
+  （含分项/见证星）与 `bodies_text`、负 `partile_orb_deg` 错误；真实
+  LAP 读取 `state.accidental_dignities`（`古典行星 · 最高 火星 4 分`）与
+  `state.accidental_dignities_list`（7 条，首条 `太阳 3宫 总分 3 分
+  宫位 +1、快行 +2`，土星 `吉星拱相 +4（木星）`），启动到读取约 8.0
+  秒。见
+  [ADR-0361](docs/adr/0361-app-accidental-dignity-view-lap-state.md)。
 - **应用行星黄经相位（东出/西入）视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口“古典尊贵”节记行星黄经相位（oriental/occidental）已有独立领域
   API（ADR-0222）而未接入应用。本轮沿用既有做法只做语义接入：新增

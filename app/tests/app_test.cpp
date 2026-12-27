@@ -5045,6 +5045,130 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::accidental_dignities(
+                chart);
+        const auto view =
+            qizheng::app::
+                make_western_accidental_dignity_view_model(
+                    chart);
+        constexpr std::array<std::string_view,
+            qizheng::western::kBodyCount>
+            kNames = {
+                "太阳", "月亮", "水星", "金星",
+                "火星", "木星", "土星", "天王星",
+                "海王星", "冥王星"};
+        const auto body_text = [&](qizheng::Body body) {
+            const auto found = std::find(
+                qizheng::western::kBodyOrder.begin(),
+                qizheng::western::kBodyOrder.end(),
+                body);
+            if (found ==
+                qizheng::western::kBodyOrder.end()) {
+                return std::string{};
+            }
+            return std::string{
+                kNames[static_cast<std::size_t>(
+                    found -
+                    qizheng::western::kBodyOrder
+                        .begin())]};
+        };
+        if (!set || !view) {
+            std::fprintf(
+                stderr, "accidental dignity view: %s\n",
+                !view ? view.error().c_str()
+                      : set.error().c_str());
+            ++failures;
+        } else {
+            const qizheng::western::AccidentalDignity*
+                best = nullptr;
+            std::vector<std::string> expected;
+            for (const auto& item : set->bodies) {
+                if (best == nullptr ||
+                    item.total_score > best->total_score) {
+                    best = &item;
+                }
+                std::string text{
+                    qizheng::western::
+                        classical_ruler_name(item.ruler)};
+                text += ' ';
+                text += std::to_string(
+                    static_cast<unsigned>(item.house));
+                text += "宫 总分 ";
+                text += std::to_string(item.total_score);
+                text += " 分";
+                for (std::size_t index = 0;
+                     index < item.components.size();
+                     ++index) {
+                    text += index == 0 ? " " : "、";
+                    const auto& component =
+                        item.components[index];
+                    text +=
+                        qizheng::western::
+                            accidental_dignity_kind_name(
+                                component.kind);
+                    text += ' ';
+                    text += component.weight >= 0 ? "+"
+                                                  : "";
+                    text += std::to_string(
+                        component.weight);
+                    if (component.witness) {
+                        text += "（" +
+                                body_text(
+                                    *component.witness) +
+                                "）";
+                    }
+                }
+                expected.push_back(std::move(text));
+            }
+            if (view->bodies != expected) {
+                std::puts(
+                    "accidental dignity bodies mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->bodies_text != expected_text) {
+                std::puts(
+                    "accidental dignity join mismatch");
+                ++failures;
+            }
+            if (best != nullptr) {
+                const std::string expected_summary =
+                    "古典行星 · 最高 " +
+                    std::string{
+                        qizheng::western::
+                            classical_ruler_name(
+                                best->ruler)} +
+                    " " +
+                    std::to_string(best->total_score) +
+                    " 分";
+                if (view->summary != expected_summary) {
+                    std::puts(
+                        "accidental dignity summary mismatch");
+                    ++failures;
+                }
+            }
+        }
+        qizheng::western::AccidentalDignityOptions
+            bad_options;
+        bad_options.partile_orb_deg = -1.0;
+        if (qizheng::app::
+                make_western_accidental_dignity_view_model(
+                    chart, bad_options)) {
+            std::puts(
+                "accidental dignity view accepted invalid orb");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

@@ -2184,6 +2184,18 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->planetary_phases
                               ->bodies_text
                         : std::string{}));
+    add_state("state.accidental_dignities", "偶然尊贵",
+              store(views.western != nullptr &&
+                            views.western->accidental_dignities
+                        ? views.western->accidental_dignities
+                              ->summary
+                        : std::string{}));
+    add_state("state.accidental_dignities_list", "偶然尊贵列表",
+              store(views.western != nullptr &&
+                            views.western->accidental_dignities
+                        ? views.western->accidental_dignities
+                              ->bodies_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -3686,6 +3698,18 @@ int main(int argc, char** argv) {
             western_result->planetary_phases =
                 std::move(*planetary_phases);
         }
+        const auto accidental_dignities =
+            qizheng::app::
+                make_western_accidental_dignity_view_model(
+                    western_result->chart);
+        if (!accidental_dignities) {
+            std::fprintf(stderr,
+                         "偶然尊贵视图失败: %s\n",
+                         accidental_dignities.error().c_str());
+        } else {
+            western_result->accidental_dignities =
+                std::move(*accidental_dignities);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -4532,6 +4556,18 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->planetary_phases =
                     std::move(*planetary_phases);
+            }
+            const auto accidental_dignities =
+                qizheng::app::
+                    make_western_accidental_dignity_view_model(
+                        next_western_result->chart);
+            if (!accidental_dignities) {
+                std::fprintf(
+                    stderr, "偶然尊贵视图失败: %s\n",
+                    accidental_dignities.error().c_str());
+            } else {
+                next_western_result->accidental_dignities =
+                    std::move(*accidental_dignities);
             }
             const auto fixed_stars =
                 qizheng::app::

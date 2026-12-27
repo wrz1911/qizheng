@@ -302,6 +302,8 @@ host 的 grant 提供：
 | `state.hayz_list` | 七古典行星 halb/hayz（`星体 宗派 性别 星座 高度 …° 地平线上/下 halb/非halb hayz/非hayz`，水星为 `不判`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.planetary_phases` | 行星黄经相位摘要（`太阳 黄经 …° · 5 曜 · 东出 N · 西入 M · 未定 K`）；视图不可用时为空 |
 | `state.planetary_phases_list` | 五颗行星黄经相位（`星体 东出/西入/未定 黄经 …° 顺行角距 …°`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.accidental_dignities` | 偶然尊贵摘要（`古典行星 · 最高 行星 N 分`）；视图不可用时为空 |
+| `state.accidental_dignities_list` | 七古典行星偶然尊贵（`星体 N宫 总分 N 分 分项…`，部分相成相附 `（见证星）`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.planetary_hours` | 太阳出没与行星时摘要（地点、日出/日落/下一次日出/上中天 UT1、星期与日主、当前行星时）；视图不可用时为空 |
 | `state.planetary_hours_list` | 24 行星时（`第01时 昼 木星 …–… UT1`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.lunar_phases` | 月相时刻摘要（`窗口 UT1 起–止 UT1 · N 条月相时刻`）；视图不可用时为空 |
@@ -681,6 +683,15 @@ node_model)`（默认 `NodeModel::TrueNode`），生成 6 个日月虚点的名�
 `state.planetary_phases_list` 为 5 条（首条 `水星 东出 黄经 237.485°
 顺行角距 1.437°`）。只读；本命视图缺失或计算失败时为空；不改变页面、
 盘种或视觉。
+
+`state.accidental_dignities` 对应应用古典行星偶然尊贵评分语义视图：以
+默认 `AccidentalDignityOptions{}` 调用 `accidental_dignities(chart,
+options)`，生成七古典行星（日、月、水、金、火、木、土）的宫位、总分与
+已命中分项（分项名、带符号权重、部分相成相见证星）文本。摘要如
+`古典行星 · 最高 火星 4 分`；`state.accidental_dignities_list` 为 7 条
+（首条 `太阳 3宫 总分 3 分 宫位 +1、快行 +2`，土星含 `吉星拱相 +4
+（木星）`）。只读；本命视图缺失或计算失败时为空；不改变页面、盘种或
+视觉。
 
 `state.planetary_hours` 对应应用太阳出没与 24 行星时语义视图：以默认
 `SolarTimesOptions`（日出/日落高度 -0.8333°）调用 `solar_day_times`，

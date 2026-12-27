@@ -3793,6 +3793,77 @@ make_western_planetary_phase_view_model(
     return view;
 }
 
+std::expected<WesternAccidentalDignityViewModel, std::string>
+make_western_accidental_dignity_view_model(
+    const western::Chart& chart,
+    const western::AccidentalDignityOptions& options) {
+    const auto set =
+        western::accidental_dignities(chart, options);
+    if (!set) {
+        return std::unexpected(
+            "accidental dignity view: " + set.error());
+    }
+    const auto body_text =
+        [](Body body) -> std::string {
+            const auto found = std::find(
+                western::kBodyOrder.begin(),
+                western::kBodyOrder.end(), body);
+            if (found == western::kBodyOrder.end()) {
+                return {};
+            }
+            return std::string{
+                kBodyNames[static_cast<std::size_t>(
+                    found - western::kBodyOrder.begin())]};
+        };
+    WesternAccidentalDignityViewModel view;
+    const western::AccidentalDignity* best = nullptr;
+    view.bodies.reserve(set->bodies.size());
+    for (const auto& item : set->bodies) {
+        if (best == nullptr ||
+            item.total_score > best->total_score) {
+            best = &item;
+        }
+        std::string text{
+            western::classical_ruler_name(item.ruler)};
+        text += ' ';
+        text += std::to_string(
+            static_cast<unsigned>(item.house));
+        text += "宫 总分 ";
+        text += std::to_string(item.total_score);
+        text += " 分";
+        for (std::size_t index = 0;
+             index < item.components.size(); ++index) {
+            text += index == 0 ? " " : "、";
+            const auto& component = item.components[index];
+            text += western::accidental_dignity_kind_name(
+                component.kind);
+            text += ' ';
+            text += component.weight >= 0 ? "+" : "";
+            text += std::to_string(component.weight);
+            if (component.witness) {
+                text += "（" + body_text(*component.witness) +
+                        "）";
+            }
+        }
+        view.bodies.push_back(std::move(text));
+    }
+    if (best != nullptr) {
+        view.summary =
+            "古典行星 · 最高 " +
+            std::string{
+                western::classical_ruler_name(best->ruler)} +
+            " " + std::to_string(best->total_score) + " 分";
+    }
+    for (std::size_t index = 0;
+         index < view.bodies.size(); ++index) {
+        if (index != 0) {
+            view.bodies_text += " · ";
+        }
+        view.bodies_text += view.bodies[index];
+    }
+    return view;
+}
+
 std::expected<WesternPlanetaryHoursViewModel, std::string>
 make_western_planetary_hours_view_model(
     const EphemerisProvider& provider,

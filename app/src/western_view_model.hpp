@@ -429,6 +429,19 @@ struct WesternPlanetaryPhaseViewModel {
     std::string bodies_text;
 };
 
+/// 应用古典行星偶然尊贵评分语义视图。
+///
+/// `summary` 含最高分行星（并列取枚举序先者），如
+/// `古典行星 · 最高 火星 4 分`；`bodies` 按日、月、水、金、火、木、土
+/// 顺序保存每条 `太阳 3宫 总分 3 分 宫位 +1、快行 +2`（星体中文名、宫位、
+/// 总分与已命中分项：分项名、带符号权重，部分相成相附 `（见证星）`，如
+/// 土星 `吉星拱相 +4（木星）`）；`bodies_text` 以 ` · ` 连接。
+struct WesternAccidentalDignityViewModel {
+    std::string summary;
+    std::vector<std::string> bodies;
+    std::string bodies_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -880,6 +893,8 @@ struct WesternViewModel {
     std::optional<WesternHayzViewModel> hayz;
     /// 行星黄经相位（东出/西入）语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternPlanetaryPhaseViewModel> planetary_phases;
+    /// 古典行星偶然尊贵评分语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternAccidentalDignityViewModel> accidental_dignities;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -1358,6 +1373,21 @@ make_western_hayz_view_model(
 [[nodiscard]] std::expected<WesternPlanetaryPhaseViewModel, std::string>
 make_western_planetary_phase_view_model(
     const western::Chart& chart);
+
+/// 由已建本命盘构建古典行星偶然尊贵评分语义视图。
+///
+/// 以 `options`（默认 `AccidentalDignityOptions{}`：Lilly 日核/焦伤/
+/// 光束下阈值、计入吉/凶星部分相成相与火土夹宫）调用
+/// `accidental_dignities(chart, options)`，生成七古典行星（日、月、水、
+/// 金、火、木、土）的宫位、总分与已命中分项（分项名、带符号权重与部分
+/// 相成相见证星）文本；计算失败时返回带 `accidental dignity view`
+/// 上下文的错误。不依赖星历 provider、不修改 `Chart`、不改变界面视觉
+/// 或既有视图字段；不含宫位/日主/时主加权、宫神星、星历层节点/恒星
+/// 合相扩展或页面。
+[[nodiscard]] std::expected<WesternAccidentalDignityViewModel, std::string>
+make_western_accidental_dignity_view_model(
+    const western::Chart& chart,
+    const western::AccidentalDignityOptions& options = {});
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///
