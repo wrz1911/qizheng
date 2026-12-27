@@ -50,6 +50,7 @@ add_library(qizheng_ephemeris STATIC
     src/ephemeris/time.cpp
     src/ephemeris/planetary_hours.cpp
     src/ephemeris/davison.cpp
+    src/ephemeris/acg_timing.cpp
     src/ephemeris/mansion_star.cpp
     src/ephemeris/western_stars.cpp
     src/ephemeris/western_progressions.cpp)

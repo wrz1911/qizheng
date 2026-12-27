@@ -4976,6 +4976,66 @@ astrocartography(
     const Chart& chart,
     const AstrocartographyOptions& options = {});
 
+/// 本地成角时间窗选项（ACG 时间窗）。
+///
+/// `orb_deg` 是星体到角点的角距容许度（度，[0, 90)）：中天/天底用地方
+/// 时角 `|H|`、`|H − 180°|`，上升/下降用几何高度 `|h|`（不修正折射）。
+/// `scan_step_days` 是扫描过角点时刻的步长（TDB 天），须有限且大于 0，
+/// 默认 0.02 天（28.8 分钟）；每颗星体采样数最多 50000。
+struct AstrocartographyTimingOptions {
+    double orb_deg = 1.0;
+    double scan_step_days = 0.02;
+};
+
+/// 一颗星体到达某一本地角点的一个时间窗。
+///
+/// `exact_jd_tdb` 是精确成角的 TDB 时刻（中天/天底为地方时角 0°/180°，
+/// 上升/下降为几何高度 0° 的升/落穿越）；`start_jd_tdb`/`end_jd_tdb` 是
+/// 角距不超过 `options.orb_deg` 的区间，裁剪到请求的 `[start, end]`；
+/// `orb_deg = 0` 时与 `exact_jd_tdb` 相等。
+struct AstrocartographyTimeWindow {
+    Body body = Body::Sun;
+    AstrocartographyLineKind angle =
+        AstrocartographyLineKind::Midheaven;
+    double exact_jd_tdb = 0.0;
+    double start_jd_tdb = 0.0;
+    double end_jd_tdb = 0.0;
+};
+
+/// 本地成角时间窗结果；`windows` 按 `kBodyOrder` 排列星体，同星体内按
+/// `exact_jd_tdb` 升序、同刻按角点枚举序。
+struct AstrocartographyTimeWindowSet {
+    GeoLocation location{};
+    double start_jd_tdb = 0.0;
+    double end_jd_tdb = 0.0;
+    double orb_deg = 0.0;
+    double scan_step_days = 0.0;
+    std::vector<AstrocartographyTimeWindow> windows;
+};
+
+/// 求某地点上十曜到达四角（中天/天底/上升/下降）的时刻与容许度时间窗。
+///
+/// 对每颗星体在 `[start_jd_tdb, end_jd_tdb]` 上扫描：由
+/// `tt_jd_from_tdb`/`ut1_jd_from_tdb` 与 `earth_orientation` 求每刻的
+/// GAST 与真黄赤交角，`provider.apparent_geocentric_ecliptic` 求视黄经/
+/// 黄纬，转为日期真赤道 RA/δ；中天/天底为地方时角 0°/180°、上升/下降
+/// 为几何高度 0° 的升/落穿越（不使用折射）。找到精确时刻后用角距
+/// （中天/天底为时角绝对值、上升/下降为高度绝对值）二分求 `orb_deg`
+/// 边界并裁剪到请求区间。要求地点经度有限、纬度 `(-90,90)`、起止时刻
+/// 有限且 `end > start`、`orb_deg` 在 `[0,90)`、`scan_step_days` 有限且
+/// 大于 0，每颗星体采样数不超过 50000；provider/地球定向/星体位置/
+/// TDB↔UT1/TT 换算失败或输入非法时返回错误，错误带
+/// `astrocartography time windows` 上下文。不读 `Chart`、宫头、相位、
+/// 速度或城市库，不修改既有对象；不包含极区角点退化替代、恒星/虚点
+/// 地理线、Parans、页面或 LAP。
+[[nodiscard]] std::expected<AstrocartographyTimeWindowSet, std::string>
+astrocartography_time_windows(
+    const EphemerisProvider& provider,
+    const GeoLocation& location,
+    double start_jd_tdb,
+    double end_jd_tdb,
+    const AstrocartographyTimingOptions& options = {});
+
 /// 一个地点到最近占星地理线的球面结果。
 ///
 /// `location` 保留输入地点；`distance_deg` 是地点到该线采样折线的

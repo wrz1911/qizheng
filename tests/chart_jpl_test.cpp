@@ -12116,6 +12116,188 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::
+                        AstrocartographyLineKind;
+                    using qizheng::western::
+                        AstrocartographyTimingOptions;
+                    AstrocartographyTimingOptions timing;
+                    timing.orb_deg = 1.0;
+                    timing.scan_step_days = 0.02;
+                    const double timing_start =
+                        natal->request.jd_tdb;
+                    const double timing_end = timing_start + 1.0;
+                    const auto timing_set =
+                        qizheng::western::
+                            astrocartography_time_windows(
+                                *ephemeris,
+                                natal->request.location,
+                                timing_start, timing_end,
+                                timing);
+                    if (!timing_set) {
+                        std::fprintf(
+                            stderr,
+                            "western ACG timing: %s\n",
+                            timing_set.error().c_str());
+                        ++failures;
+                    } else {
+                        bool timing_ok =
+                            !timing_set->windows.empty() &&
+                            timing_set->windows.size() >= 40;
+                        constexpr double kPi =
+                            std::numbers::pi;
+                        const auto wrap_half =
+                            [](double degrees) {
+                                double value = std::fmod(
+                                    degrees + 180.0, 360.0);
+                                if (value < 0.0) {
+                                    value += 360.0;
+                                }
+                                return value - 180.0;
+                            };
+                        const auto distance_at =
+                            [&](qizheng::Body body,
+                                AstrocartographyLineKind angle,
+                                double t) -> double {
+                            const auto ut1 =
+                                qizheng::ut1_jd_from_tdb(t);
+                            const auto tt =
+                                qizheng::tt_jd_from_tdb(t);
+                            const auto orientation =
+                                qizheng::earth_orientation(
+                                    *ut1, *tt);
+                            const auto position =
+                                ephemeris
+                                    ->apparent_geocentric_ecliptic(
+                                        body, t);
+                            if (!orientation || !position) {
+                                return std::nan("");
+                            }
+                            const double eps =
+                                orientation->true_obliquity_deg *
+                                kPi / 180.0;
+                            const double lon =
+                                position->longitude_deg *
+                                kPi / 180.0;
+                            const double lat =
+                                position->latitude_deg *
+                                kPi / 180.0;
+                            const double x =
+                                std::cos(lat) * std::cos(lon);
+                            const double y =
+                                std::cos(lat) * std::sin(lon) *
+                                    std::cos(eps) -
+                                std::sin(lat) * std::sin(eps);
+                            const double z =
+                                std::sin(lat) * std::cos(eps) +
+                                std::cos(lat) * std::sin(eps) *
+                                    std::sin(lon);
+                            const double ra =
+                                std::atan2(y, x) * 180.0 / kPi;
+                            const double dec =
+                                std::asin(
+                                    std::clamp(z, -1.0, 1.0));
+                            const double hour_angle =
+                                normalize_degrees(
+                                    orientation->gast_deg +
+                                    natal->request.location
+                                        .longitude_deg -
+                                    ra);
+                            const double phi =
+                                natal->request.location
+                                    .latitude_deg *
+                                kPi / 180.0;
+                            const double altitude =
+                                std::asin(std::clamp(
+                                    std::sin(phi) *
+                                            std::sin(dec) +
+                                        std::cos(phi) *
+                                            std::cos(dec) *
+                                            std::cos(hour_angle *
+                                                     kPi / 180.0),
+                                    -1.0, 1.0)) *
+                                180.0 / kPi;
+                            if (angle ==
+                                AstrocartographyLineKind::
+                                    Midheaven) {
+                                return std::abs(
+                                    wrap_half(hour_angle));
+                            }
+                            if (angle ==
+                                AstrocartographyLineKind::
+                                    ImumCoeli) {
+                                return std::abs(
+                                    wrap_half(hour_angle -
+                                              180.0));
+                            }
+                            return std::abs(altitude);
+                        };
+                        for (std::size_t index = 0;
+                             index < timing_set->windows.size();
+                             ++index) {
+                            const auto& window =
+                                timing_set->windows[index];
+                            if (window.exact_jd_tdb <
+                                    timing_start ||
+                                window.exact_jd_tdb >
+                                    timing_end ||
+                                window.start_jd_tdb <
+                                    timing_start ||
+                                window.end_jd_tdb >
+                                    timing_end) {
+                                timing_ok = false;
+                            }
+                            const double exact_distance =
+                                distance_at(
+                                    window.body,
+                                    window.angle,
+                                    window.exact_jd_tdb);
+                            if (!(exact_distance < 1e-4)) {
+                                timing_ok = false;
+                            }
+                            if (window.start_jd_tdb >
+                                timing_start + 1e-9) {
+                                const double d = distance_at(
+                                    window.body, window.angle,
+                                    window.start_jd_tdb);
+                                if (!(std::abs(d - 1.0) <
+                                      1e-3)) {
+                                    timing_ok = false;
+                                }
+                            }
+                            if (window.end_jd_tdb <
+                                timing_end - 1e-9) {
+                                const double d = distance_at(
+                                    window.body, window.angle,
+                                    window.end_jd_tdb);
+                                if (!(std::abs(d - 1.0) <
+                                      1e-3)) {
+                                    timing_ok = false;
+                                }
+                            }
+                            if (index > 0) {
+                                const auto& previous =
+                                    timing_set->windows[index - 1];
+                                if (static_cast<unsigned>(
+                                        window.body) <
+                                        static_cast<unsigned>(
+                                            previous.body) ||
+                                    (window.body ==
+                                         previous.body &&
+                                     window.exact_jd_tdb <
+                                         previous
+                                             .exact_jd_tdb)) {
+                                    timing_ok = false;
+                                }
+                            }
+                        }
+                        if (!timing_ok) {
+                            std::puts(
+                                "western ACG timing mismatch");
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     const auto gq_stats =
                         qizheng::western::
                             gauquelin_sector_statistics(*natal);

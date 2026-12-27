@@ -2981,6 +2981,37 @@ location, options)` 位于 `qizheng_ephemeris`：
   地理线或解析曲线最近点。见
   [ADR-0253](adr/0253-western-astrocartography-place-proximities.md)。
 
+### 占星地理线本地成角时间窗（ACG 时间窗）
+
+`western::astrocartography_time_windows(provider, location, start_jd_tdb,
+end_jd_tdb, options)`（`qizheng_ephemeris`）求某地点上十曜在给定 TDB
+时间范围内到达四角的时刻与容许度时间窗：
+
+- `AstrocartographyTimingOptions`：`orb_deg`（默认 1°，须在 [0,90)）与
+  `scan_step_days`（默认 0.02 天，须有限且 >0）；
+- 每刻由 `tt_jd_from_tdb`/`ut1_jd_from_tdb` 与 `earth_orientation` 得
+  GAST 与真黄赤交角，`provider.apparent_geocentric_ecliptic` 得视黄经/
+  黄纬（含黄纬）并转为日期真赤道 RA/δ；地方时角 `H = GAST + 东经 − RA`，
+  几何高度不修正折射；中天 `H=0°`、天底 `H=180°`、上升/下降为高度 0°
+  的升/落穿越；
+- 角距：中天 `|wrap(H)|`、天底 `|wrap(H−180°)|`、上升/下降 `|h|`；
+  `AstrocartographyTimeWindow` 保存 `body`、`angle`（复用
+  `AstrocartographyLineKind`）、`exact_jd_tdb`、`start_jd_tdb`、
+  `end_jd_tdb`；窗口为角距 ≤ `orb_deg` 且裁剪到请求范围的区间
+  （`orb_deg=0` 为零宽）；`AstrocartographyTimeWindowSet` 回显地点、
+  时间范围、容许度、步长与窗口；`windows` 按 `kBodyOrder`、精确时刻、
+  角点枚举排序；
+- 算法：按步长扫描（末点固定为 end）并以 60 次二分求精确时刻；角距
+  边界从 `orb/360` 天倍增试探后用 50 次二分求取；需要地点经度有限、
+  纬度 (-90,90)、起止时刻有限且 `end > start`、`orb_deg` 有限且在
+  [0,90)、步长有限且 >0、每星体采样数 ≤50000；provider/地球定向/
+  星体位置/TDB↔UT1/TT 失败或输入非法报错（`astrocartography time
+  windows` 上下文）；
+- 不读 `Chart`、宫头、相位、速度或城市库，不修改既有对象；不包含极区
+  角点退化替代、恒星/虚点/中点时间窗、地图底图/页面或 LAP；实现位于
+  `qizheng_ephemeris`（仅链接 `Qizheng::Core` 时不可用）；见
+  [ADR-0299](adr/0299-western-astrocartography-time-windows.md)。
+
 ### 地图投影（Map Projection）
 
 `qizheng::project_map_point` 与 `qizheng::project_map_path`（头文件
@@ -3839,6 +3870,17 @@ const qizheng::western::Chart marks_a =
     空列表仍校验；极轴月亮使两条 AC/DC 线为空时仍成功并跳过空线；
   - 真实 DE440s 取太阳四条线中点作为地点核对距离约 0 且最近点重合，
     再取赤道地点（太阳 MC 经度 + 1°）核对距离不超过 1°。
+- ACG 本地成角时间窗（ADR-0299，位于 `qizheng.acg_timing` 与
+  `chart_jpl_test`）：
+  - 线性桩 provider（1 天窗口、赤道地点、默认 1° 容许度、0.02 天步长）
+    独立重算每个窗口精确时刻角距（<1e-5°）、升/落方向、边界角距约 1°
+    （1e-3°）、范围与排序；以 0.002 天细扫描独立计数每星每角点穿越次数
+    并核对一致；`orb_deg=0` 时窗口零宽；
+  - 错误路径覆盖非法纬度、非有限经度/起止时刻、空/反向范围、非法
+    容许度（负/90/NaN）、非法步长（0/负/NaN）、超过 50000 采样与 provider
+    失败；
+  - 真实 DE440s 本命地点本命后 1 天窗口：非空且 ≥40、精确时刻角距
+    <1e-4°、边界角距约 1°（1e-3°）、范围与排序。
 - 地方空间线（ADR-0213）：
   - 桩盘以出生纬度 40°、经度 0°、GAST 90° 核对正西/正东/天球北极/
     天顶/天底的方位与高度，以及十曜赤道坐标与独立球面三角计算；
@@ -5235,8 +5277,11 @@ const qizheng::western::Chart marks_a =
   默认 1°，边界包含）；地点到地理线的最近球面距离与最近点由 ADR-0253
   提供（调用方地点坐标列表，固定 40 条线采样折线）；通用地图投影由
   ADR-0257 提供（等距圆柱/墨卡托，点与折线，归一化坐标与跨日界线
-  展开）；尚未接入盘面或 LAP；仍不包含城市库/名称、地图底图与页面、
-  时间窗、恒星/虚点/中点地理线或时区/地形/折射修正；
+  展开）；本地成角时间窗由 ADR-0299 的
+  `astrocartography_time_windows(provider, location, start, end, options)`
+  提供（星体到四角的精确时刻与 `orb_deg` 时间窗，需 `qizheng_ephemeris`）；
+  尚未接入盘面或 LAP；仍不包含城市库/名称、地图底图与页面、极区角点
+  替代、恒星/虚点/中点时间窗或时区/地形/折射修正；
 - 主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264）：十曜至中天/
   天底/上升/下降的 in-mundo 与 in-zodiaco（黄道投影）直接/逆向弧，
   以及行星至行星的 Placidus 比例半日弧（正逆交换、90 个有序对、正逆

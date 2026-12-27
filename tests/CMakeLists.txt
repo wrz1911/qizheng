@@ -69,6 +69,10 @@ add_executable(qizheng_western_test western_test.cpp)
 target_link_libraries(qizheng_western_test PRIVATE Qizheng::Core)
 add_test(NAME qizheng.western COMMAND qizheng_western_test)
 
+add_executable(qizheng_acg_timing_test acg_timing_test.cpp)
+target_link_libraries(qizheng_acg_timing_test PRIVATE Qizheng::Ephemeris)
+add_test(NAME qizheng.acg_timing COMMAND qizheng_acg_timing_test)
+
 add_executable(qizheng_chart_jpl_test chart_jpl_test.cpp)
 target_link_libraries(qizheng_chart_jpl_test PRIVATE Qizheng::Ephemeris)
 target_compile_definitions(qizheng_chart_jpl_test PRIVATE

@@ -666,6 +666,24 @@ ctest --test-dir build-app --output-on-failure
   既有占星地理线/地方空间线/Parans、盘种、界面或 LAP；桩与真实 DE440s
   测试；见
   [ADR-0253](docs/adr/0253-western-astrocartography-place-proximities.md)；
+- 已实现 ACG 本地成角时间窗：新增 `AstrocartographyTimingOptions`
+  （`orb_deg=1.0`、`scan_step_days=0.02`）、`AstrocartographyTimeWindow`
+  （body/angle/exact/start/end）与 `AstrocartographyTimeWindowSet`，以及
+  `astrocartography_time_windows(provider, location, start_jd_tdb,
+  end_jd_tdb, options)`；声明在 `qizheng/western.hpp`，实现位于
+  `src/ephemeris/acg_timing.cpp`（`qizheng_ephemeris`，需 TDB↔UT1/TT 与
+  `earth_orientation`）；每刻由 provider 视黄经/黄纬（含黄纬）求日期
+  真赤道 RA/δ，中天/天底为地方时角 0°/180°、上升/下降为几何高度 0°
+  升/落穿越（不修正折射）；按步长扫描 + 60 次二分求精确时刻，角距
+  （中天/天底时角绝对值、上升/下降高度绝对值）倍增试探 + 50 次二分
+  求 `orb_deg` 边界并裁剪到请求范围（`orb=0` 零宽）；`windows` 按
+  `kBodyOrder`、精确时刻、角点枚举排序；需要地点经度有限、纬度
+  (-90,90)、起止有限且 end>start、`orb` ∈ [0,90)、步长 >0、每星体采样
+  ≤50000；不读 `Chart`/宫头/相位/速度/城市库、不修改既有对象、界面或
+  LAP；新增 CTest `qizheng.acg_timing`（`tests/acg_timing_test.cpp`，
+  线性桩 provider 独立重算、0.002 天细扫描计数、边界、零容许度与错误
+  路径）与真实 DE440s 1 天窗口测试；见
+  [ADR-0299](docs/adr/0299-western-astrocartography-time-windows.md)；
 - 已实现地图投影领域：新增 `MapProjection`（Equirectangular/Mercator）、
   `MapViewport`、`MapPoint`、`map_projection_name`、`project_map_point`
   与 `project_map_path`（`include/qizheng/map_projection.hpp`、
@@ -2295,8 +2313,8 @@ ctest --test-dir build-app --output-on-failure
   `CMAKE_PREFIX_PATH` 指向其安装前缀；
   应用还依赖 libliui 的 agency/agency_host/canvas_agency、nlohmann_json 与
   xkbcommon（均只进入应用构建）；
-- 本地有数据时默认 `ctest` 为 18/18 通过；无数据时两个 JPL 依赖测试按 77 跳过；
-  开启 `QIZHENG_BUILD_APP` 后为 19/19，应用构建 `-Wall -Wextra -Wpedantic`
+- 本地有数据时默认 `ctest` 为 19/19 通过；无数据时两个 JPL 依赖测试按 77 跳过；
+  开启 `QIZHENG_BUILD_APP` 后为 20/20，应用构建 `-Wall -Wextra -Wpedantic`
   零警告；
 - 第三方功能缺口对照（仅调研，不复制其实现）见
   [docs/THIRD-PARTY-GAP.md](docs/THIRD-PARTY-GAP.md)：按第三方 25 个西洋
@@ -2342,8 +2360,11 @@ ctest --test-dir build-app --output-on-failure
   ADR-0263 的 `paran_latitude_proximities` 提供（地点纬度差 <= 容差，
   默认 1°、边界包含）；不读取宫头、上升/中天、速度与相位，不调用星历、
   不修改 `Chart`；地点到地理线的最近距离另由 ADR-0253 的
-  `astrocartography_proximities` 提供；尚未接入盘面或 LAP，仍不含
-  城市库/名称、时间窗、地图底图或页面（通用地图投影另见 ADR-0257）；
+  `astrocartography_proximities` 提供，本地成角时间窗由 ADR-0299 的
+  `astrocartography_time_windows` 提供（十曜到四角的精确时刻与
+  `orb_deg` 时间窗，需 `qizheng_ephemeris`）；尚未接入盘面或 LAP，仍不含
+  城市库/名称、极区角点替代、地图底图或页面（通用地图投影另见
+  ADR-0257）；
 - 西洋主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264）：十曜至
   中天/天底/上升/下降的 in-mundo 与 in-zodiaco 直接/逆向弧；按 RA/δ、
   斜升差、OA/OD 求四角点弧，默认 1°/年（Ptolemy 键）并可用 Naibod 或
@@ -2709,6 +2730,17 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **ACG 本地成角时间窗（2026-12-27，已实现）**：
+  缺口第 23 域 ACG 仍记“时间窗”未实现。本轮自行定义：对给定地点与
+  TDB 时间范围，扫描十曜到达四角（中天/天底按地方时角 0°/180°、上升/
+  下降按几何高度 0° 升/落，不修正折射）的精确时刻，并以角距函数二分
+  求 `orb_deg`（默认 1°、可 0..90）时间窗，裁剪到请求范围后按星体/
+  时刻/角点排序；实现位于 `qizheng_ephemeris`
+  （`src/ephemeris/acg_timing.cpp`），需要 provider、TDB↔UT1/TT 与
+  `earth_orientation`；新增 CTest `qizheng.acg_timing`，测试目标数
+  18→19（应用 19→20）。验证：线性桩 provider 独立重算与 0.002 天细扫描
+  计数、边界角距、零容许度与错误路径；真实 DE440s 1 天窗口；见
+  [ADR-0299](docs/adr/0299-western-astrocartography-time-windows.md)。
 - **西洋高奎林扇区分区与统计（2026-12-27，已实现）**：
   缺口清单“高奎林扇区/Gauquelin”行仍记“无应用层环层/统计”。公开
   Gauquelin 标准把 36 扇区（各 10°）中的 1–3、10–12、19–21、28–30 划为

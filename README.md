@@ -77,6 +77,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 45°/22.5°折叠盘与中点树领域 API（未接入盘面）、
 > 占星地理线领域 API（未接入盘面）、
 > 地理线地点最近距离领域 API（未接入盘面）、
+> 地理线本地成角时间窗领域 API（未接入盘面）、
 > 地图投影（等距圆柱/墨卡托）领域 API（未接入盘面）、
 > 地方空间线领域 API（未接入盘面）、
 > Parans（同时成角）领域 API（未接入盘面）、
@@ -314,6 +315,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋星体容许度与入相/出相分析：新增公共 `AspectApplication`/`aspect_application_name`、`OrbCombination`、`PhasedAspectOptions`、`PhasedAspect`、`PhasedAspectSet` 与 `phased_aspects`；默认采用 Lilly 七政容许度，按星体 moiety（默认）或 sum 组合五大主相位，依双方当前速度判定 Applying/Separating/Neither；三王默认 0、可由调用方显式设置；不改 `Chart`、`Chart::aspects`、既有相位表、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0200](docs/adr/0200-western-phased-aspects-body-orbs.md)；
 - [x] 西洋占星地理线：新增 `AstrocartographyLineKind`、`astrocartography_line_kind_name`、`AstrocartographyOptions`、`AstrocartographyBody`、`AstrocartographyLine`、`AstrocartographySet` 与 `astrocartography`；十曜按视黄经/黄纬与真黄赤交角求日期真赤道 RA/δ，计算中天/天底/上升/下降四条线；默认纬度上限 89°、步长 1°，MC/IC 为解析经度，AC/DC 按 `90 - |δ|` 极圈截断；不修改 `Chart`、相位、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0201](docs/adr/0201-western-astrocartography-lines.md)；
 - [x] 西洋地理线地点最近距离：新增 `AstrocartographyProximity`、`AstrocartographyProximitySet` 与 `astrocartography_proximities(chart, places, options)`；调用方提供 `GeoLocation` 列表，对 `astrocartography` 的固定 40 条采样线求最近球面距离、最近点、线体/角点与采样段下标；需要地点纬度在 (-90,90) 且经度有限，空列表仍校验；不导入城市库、不做地图投影，不改 `Chart`、既有地理线/地方空间线/Parans、盘种、界面或 LAP；桩与真实 DE440s 测试；见 [ADR-0253](docs/adr/0253-western-astrocartography-place-proximities.md)；
+- [x] 西洋 ACG 本地成角时间窗：新增 `AstrocartographyTimingOptions`、`AstrocartographyTimeWindow`、`AstrocartographyTimeWindowSet` 与 `astrocartography_time_windows(provider, location, start_jd_tdb, end_jd_tdb, options)`；按步长扫描十曜到达四角（时角 0°/180°、高度 0° 升/落）并以二分求精确时刻与 `orb_deg`（默认 1°）时间窗，窗口裁剪到请求范围并排序；需要地球定向/TDB↔UT1/TT 与 provider 视位置，实现位于 `qizheng_ephemeris`；新增测试目标 `qizheng.acg_timing`；不读 `Chart`/城市库、不修改既有对象、界面或 LAP；桩与真实 DE440s 测试；见 [ADR-0299](docs/adr/0299-western-astrocartography-time-windows.md)；
 - [x] 西洋 ACG 地图投影：新增 `MapProjection`（等距圆柱/墨卡托）、`MapViewport`、`MapPoint`、`map_projection_name`、`project_map_point`、`project_map_path`；归一化 [0,1] 坐标（x 向东、y 向南），经度按 360° 回绕、折线跨 ±180° 按最短弧展开，等距圆柱与墨卡托各有显式公式与视口校验；不修改 `Chart`、既有 ACG/地方空间线/Parans、盘种、界面或 LAP；桩与真实 DE440s 测试；见 [ADR-0257](docs/adr/0257-map-projection.md)；
 - [x] 西洋地方空间线：新增 `LocalSpaceOptions`、`LocalSpaceLine`、`LocalSpaceSet` 与 `local_space_lines`；由本命十曜视黄经/黄纬、真黄赤交角、GAST 与出生地点求各曜方位角/高度，并以方位角为大圆初始方位采样；默认整圈 360°、步长 1°，可显式取 180° 射线到对跖点；球面模型，不处理椭球、地图投影或城市沿线；不改 `Chart`、既有占星地理线、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0213](docs/adr/0213-western-local-space-lines.md)；
 - [x] 西洋 Parans：新增 `ParanOptions`、`Paran`、`ParanSet` 与 `parans`；由十曜 RA/δ 与 GAST 求本命时刻地平×子午和地平×地平角线交点；至少一个角型为上升/下降，结果按星体枚举序、纬度/经度排序；默认纬度上限 89°，退化配对跳过；不改 `Chart`、既有占星地理线/地方空间线、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0214](docs/adr/0214-western-parans.md)；
@@ -556,6 +558,10 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   options)`：对调用方给出的地点坐标列表求每个地点到最近地理线的球面
   距离、最近点与所属线；不写入 `Chart`，见
   [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::astrocartography_time_windows(provider, location,
+  start_jd_tdb, end_jd_tdb, options)`：求某地点上十曜到达四角的精确
+  时刻与 `orb_deg` 时间窗（默认 1°、扫描步长 0.02 天）；需要
+  `Qizheng::Ephemeris`，见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::project_map_point(location, projection, viewport)` 与
   `qizheng::project_map_path(path, projection, viewport)`：把经纬度点或
   折线映射到归一化地图坐标（等距圆柱或墨卡托），供 ACG 线或地点使用；
@@ -1070,8 +1076,8 @@ ctest --test-dir build-app --output-on-failure
 `nlohmann_json` 与 `xkbcommon`；民用日期时间输入复用 libliui
 `ui/civil_datetime.h/.hpp`（libliui 提交 `b4031e2` 起），缩放绘制辅助复用
 `ui/scaled_surface.hpp`（libliui 提交 `f095687` 起），需使用包含这些模块
-的 libliui 构建。默认领域构建与测试不查找 libliui（18/18）；
-开启应用后 CTest 为 19/19。
+的 libliui 构建。默认领域构建与测试不查找 libliui（19/19）；
+开启应用后 CTest 为 20/20。
 构建、运行与界面口径见 [docs/APP.md](docs/APP.md)。
 
 `Qizheng::Ephemeris` 的 JPL 测试需要本地 `data/de440s.bsp`；没有数据文件时
@@ -1329,6 +1335,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0286](docs/adr/0286-western-fixed-star-solar-deflection.md)：西洋固定恒星视位置太阳引力偏折
 - [ADR-0252](docs/adr/0252-western-extended-midpoint-to-midpoint-aspects.md)：西洋扩展中点与中点相位
 - [ADR-0253](docs/adr/0253-western-astrocartography-place-proximities.md)：西洋占星地理线地点最近距离
+- [ADR-0299](docs/adr/0299-western-astrocartography-time-windows.md)：占星地理线本地成角时间窗
 - [ADR-0257](docs/adr/0257-map-projection.md)：地图投影（等距圆柱/墨卡托）供 ACG 线使用
 - [ADR-0254](docs/adr/0254-western-midpoint-to-midpoint-opposite-pole.md)：西洋中点与中点相位的 opposite 极点
 - [ADR-0255](docs/adr/0255-western-primary-direction-in-zodiaco.md)：西洋主限黄道投影（in zodiaco）

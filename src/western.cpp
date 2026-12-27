@@ -14871,6 +14871,7 @@ astrocartography(const Chart& chart,
     return result;
 }
 
+
 std::expected<AstrocartographyProximitySet, std::string>
 astrocartography_proximities(
     const Chart& chart,
