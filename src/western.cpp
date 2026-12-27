@@ -320,12 +320,16 @@ constexpr std::array<std::string_view, 2>
         "平行", "反平行",
     };
 
-constexpr std::array<std::string_view, 17>
+constexpr std::array<std::string_view, 27>
     kAspectPatternNames = {
         "大三角", "T 三角", "大十字", "Yod",
         "风筝", "神秘矩形", "星群", "摇篮", "大六合",
         "六合链", "小三角", "楔形", "回旋镖 Yod",
         "雷神之锤", "大五分相", "五分相三角", "七分相三角",
+        "Eye", "Irritation Triangle", "Hard Wedge",
+        "Dominant Triangle", "Small Learning Triangle",
+        "Medium Learning Triangle", "Large Learning Triangle",
+        "Search Triangle", "Irritation Rectangle", "Trapeze",
     };
 
 constexpr std::array<std::string_view, 4>
@@ -11211,7 +11215,9 @@ aspect_patterns(const Chart& chart,
         (options.biquintile_orb_deg &&
          !valid_orb(*options.biquintile_orb_deg)) ||
         (options.septile_orb_deg &&
-         !valid_orb(*options.septile_orb_deg))) {
+         !valid_orb(*options.septile_orb_deg)) ||
+        !valid_orb(options.semisextile_orb_deg) ||
+        !valid_orb(options.semisquare_orb_deg)) {
         return std::unexpected(
             "aspect pattern orbs must be finite and "
             "non-negative");
@@ -12239,6 +12245,156 @@ aspect_patterns(const Chart& chart,
         }
     }
 
+    if (options.include_huber_patterns) {
+        const auto huber_orb = [&](double angle) {
+            switch (static_cast<int>(angle)) {
+                case 30: return options.semisextile_orb_deg;
+                case 45: return options.semisquare_orb_deg;
+                case 60: return options.sextile_orb_deg;
+                case 90: return options.square_orb_deg;
+                case 120: return options.trine_orb_deg;
+                case 135: return options.sesquiquadrate_orb_deg;
+                case 150: return options.quincunx_orb_deg;
+                case 180: return options.opposition_orb_deg;
+                default: return 0.0;
+            }
+        };
+        const auto huber_matches =
+            [&](const std::array<std::size_t, 4>& members,
+                std::size_t member_count,
+                const double* targets,
+                std::size_t target_count) {
+                if (member_count * (member_count - 1) / 2 !=
+                    target_count) {
+                    return false;
+                }
+                std::array<double, 6> separations{};
+                std::size_t count = 0;
+                for (std::size_t first = 0;
+                     first < member_count; ++first) {
+                    for (std::size_t second = first + 1;
+                         second < member_count; ++second) {
+                        separations[count++] =
+                            separation(members[first],
+                                       members[second]);
+                    }
+                }
+                std::array<bool, 6> used{};
+                const auto assign =
+                    [&](auto&& self,
+                        std::size_t target_index) -> bool {
+                    if (target_index == target_count) {
+                        return true;
+                    }
+                    const double target = targets[target_index];
+                    const double orb = huber_orb(target);
+                    for (std::size_t pair = 0;
+                         pair < target_count; ++pair) {
+                        if (used[pair]) {
+                            continue;
+                        }
+                        if (std::abs(separations[pair] - target) >
+                            orb) {
+                            continue;
+                        }
+                        used[pair] = true;
+                        if (self(self, target_index + 1)) {
+                            return true;
+                        }
+                        used[pair] = false;
+                    }
+                    return false;
+                };
+                return assign(assign, 0);
+            };
+        constexpr std::array<AspectPatternKind, 8>
+            kHuberTriangles = {
+                AspectPatternKind::Eye,
+                AspectPatternKind::IrritationTriangle,
+                AspectPatternKind::HardWedge,
+                AspectPatternKind::DominantTriangle,
+                AspectPatternKind::SmallLearningTriangle,
+                AspectPatternKind::MediumLearningTriangle,
+                AspectPatternKind::LargeLearningTriangle,
+                AspectPatternKind::SearchTriangle,
+            };
+        constexpr std::array<std::array<double, 3>, 8>
+            kHuberTriangleAngles = {{
+                {{30.0, 30.0, 60.0}},
+                {{30.0, 150.0, 180.0}},
+                {{45.0, 135.0, 180.0}},
+                {{90.0, 120.0, 150.0}},
+                {{30.0, 60.0, 90.0}},
+                {{30.0, 90.0, 120.0}},
+                {{60.0, 90.0, 150.0}},
+                {{30.0, 120.0, 150.0}},
+            }};
+        for (std::size_t a = 0; a < kBodyCount; ++a) {
+            for (std::size_t b = a + 1; b < kBodyCount; ++b) {
+                for (std::size_t c = b + 1;
+                     c < kBodyCount; ++c) {
+                    const std::array<std::size_t, 4> members = {
+                        a, b, c, 0};
+                    for (std::size_t index = 0;
+                         index < kHuberTriangles.size(); ++index) {
+                        if (!huber_matches(
+                                members, 3,
+                                kHuberTriangleAngles[index].data(),
+                                3)) {
+                            continue;
+                        }
+                        std::array<std::size_t, 3> ordered = {
+                            a, b, c};
+                        std::sort(ordered.begin(),
+                                  ordered.end(), by_body);
+                        append(kHuberTriangles[index],
+                               {ordered[0], ordered[1],
+                                ordered[2]});
+                    }
+                }
+            }
+        }
+        constexpr std::array<AspectPatternKind, 2>
+            kHuberQuads = {
+                AspectPatternKind::IrritationRectangle,
+                AspectPatternKind::Trapeze,
+            };
+        constexpr std::array<std::array<double, 6>, 2>
+            kHuberQuadAngles = {{
+                {{30.0, 30.0, 150.0, 150.0, 180.0, 180.0}},
+                {{60.0, 90.0, 90.0, 120.0, 150.0, 150.0}},
+            }};
+        for (std::size_t a = 0; a < kBodyCount; ++a) {
+            for (std::size_t b = a + 1; b < kBodyCount; ++b) {
+                for (std::size_t c = b + 1;
+                     c < kBodyCount; ++c) {
+                    for (std::size_t d = c + 1;
+                         d < kBodyCount; ++d) {
+                        const std::array<std::size_t, 4>
+                            members = {a, b, c, d};
+                        for (std::size_t index = 0;
+                             index < kHuberQuads.size();
+                             ++index) {
+                            if (!huber_matches(
+                                    members, 4,
+                                    kHuberQuadAngles[index].data(),
+                                    6)) {
+                                continue;
+                            }
+                            std::array<std::size_t, 4> ordered = {
+                                a, b, c, d};
+                            std::sort(ordered.begin(),
+                                      ordered.end(), by_body);
+                            append(kHuberQuads[index],
+                                   {ordered[0], ordered[1],
+                                    ordered[2], ordered[3]});
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     std::sort(
         result.patterns.begin(),
         result.patterns.end(),
@@ -12329,7 +12485,9 @@ aspect_patterns_with_angles(
         (options.biquintile_orb_deg &&
          !valid_orb(*options.biquintile_orb_deg)) ||
         (options.septile_orb_deg &&
-         !valid_orb(*options.septile_orb_deg))) {
+         !valid_orb(*options.septile_orb_deg)) ||
+        !valid_orb(options.semisextile_orb_deg) ||
+        !valid_orb(options.semisquare_orb_deg)) {
         return std::unexpected(
             "aspect patterns with angles: orbs must be "
             "finite and non-negative");
@@ -12658,7 +12816,9 @@ aspect_patterns_with_lunar_points(
         (options.biquintile_orb_deg &&
          !valid_orb(*options.biquintile_orb_deg)) ||
         (options.septile_orb_deg &&
-         !valid_orb(*options.septile_orb_deg))) {
+         !valid_orb(*options.septile_orb_deg)) ||
+        !valid_orb(options.semisextile_orb_deg) ||
+        !valid_orb(options.semisquare_orb_deg)) {
         return std::unexpected(
             "aspect patterns with lunar points: orbs must be "
             "finite and non-negative");

@@ -1249,6 +1249,16 @@ enum class AspectPatternKind : std::uint8_t {
     GrandQuintile,  // 大五分相：五曜沿黄经每 72° 一颗，闭合五条五分相
     QuintileTriangle,  // 五分相三角：两曜五分相 72°，顶点与二者皆补五分相 144°
     SeptileTriangle,   // 七分相三角：三曜两两相隔 1/7、2/7、3/7 周
+    Eye,               // Huber 格局 Eye：三曜两两相隔 30、30、60
+    IrritationTriangle,  // Huber 格局 Irritation Triangle：30、150、180
+    HardWedge,         // Huber 格局 Hard Wedge：45、135、180
+    DominantTriangle,  // Huber 格局 Dominant Triangle：90、120、150
+    SmallLearningTriangle,   // 小学习三角：30、60、90
+    MediumLearningTriangle,  // 中学习三角：30、90、120
+    LargeLearningTriangle,   // 大学习三角：60、90、150
+    SearchTriangle,    // Huber 格局 Search Triangle：30、120、150
+    IrritationRectangle,  // Huber 格局 Irritation Rectangle：两条 30/150/180 矩形边
+    Trapeze,           // Huber 格局 Trapeze：四曜相隔 60/90/90/120/150/150
 };
 
 /// 一个检测到的相位格局。
@@ -1272,6 +1282,9 @@ enum class AspectPatternKind : std::uint8_t {
 /// - 大五分相：按 `Body` 枚举升序。
 /// - 五分相三角：先列五分相两曜（枚举升序），再列与二者皆补五分相的顶点；
 /// - 七分相三角：按 `Body` 枚举升序。
+/// - Huber 格局族（Eye、Irritation Triangle、Hard Wedge、Dominant
+///   Triangle、三种 Learning Triangle、Search Triangle、Irritation
+///   Rectangle、Trapeze）：无顶点，均按 `Body` 枚举升序。
 /// 仅星群填写 `sign`（共同星座）；其余格局的 `sign` 为空。
 struct AspectPattern {
     AspectPatternKind kind = AspectPatternKind::GrandTrine;
@@ -1304,6 +1317,14 @@ struct AspectPatternOptions {
     /// 可选：七分相三角的容许度，同时用于 1/7、2/7、3/7 周三种角距。
     /// 默认空（不检测）；赋非负有限值后启用。
     std::optional<double> septile_orb_deg;
+    /// 是否检测 Huber 格局族（Eye、Irritation Triangle、Hard Wedge、
+    /// Dominant Triangle、小/中/大 Learning Triangle、Search Triangle、
+    /// Irritation Rectangle、Trapeze）；默认 false，既有结果不变。
+    bool include_huber_patterns = false;
+    /// Huber 格局中半六合（30°）的容许度；须有限、非负。默认 2°。
+    double semisextile_orb_deg = 2.0;
+    /// Huber 格局中半刑（45°）的容许度；须有限、非负。默认 2°。
+    double semisquare_orb_deg = 2.0;
 };
 
 /// 相位格局结果；`patterns` 按 `AspectPatternKind` 枚举序排列，同类型中
@@ -1336,10 +1357,19 @@ struct AspectPatternSet {
 /// 五分相三角（两曜五分相 72°，顶点与二者皆补五分相 144°）；`septile_orb_deg`
 /// 非空时检测七分相三角（三曜两两相隔 1/7、2/7、3/7 周，即约 51.43°、
 /// 102.86°、154.29°）。可选容许度必须有限且非负。
+/// `include_huber_patterns` 为 true 时另检测 Huber 格局族：三曜两两角距
+/// 多重集分别为 30/30/60（Eye）、30/150/180（Irritation Triangle）、
+/// 45/135/180（Hard Wedge）、90/120/150（Dominant Triangle）、
+/// 30/60/90、30/90/120、60/90/150（小/中/大 Learning Triangle）、
+/// 30/120/150（Search Triangle）；四曜六对角距多重集为两条
+/// 30/150/180（Irritation Rectangle）或 60/90/90/120/150/150
+/// （Trapeze）。30° 用 `semisextile_orb_deg`、45° 用
+/// `semisquare_orb_deg`，其余角用既有对应容许度；默认 false，不检测
+/// 该族。
 /// 所有可行子格局都会返回，例如大十字中的每个 T 三角仍单独列出；同一
-/// 三曜对小三角、楔形、雷神之锤、五分相三角、七分相三角每类最多一条，
-/// 同一四曜对摇篮、六合链、回旋镖 Yod 每类最多一条，同一六曜只返回一条
-/// 大六合。
+/// 三曜对小三角、楔形、雷神之锤、五分相三角、七分相三角及每个三曜
+/// Huber 格局每类最多一条，同一四曜对摇篮、六合链、回旋镖 Yod 及两个
+/// 四曜 Huber 格局每类最多一条，同一六曜只返回一条大六合。
 ///
 /// 黄经非有限、容许度非有限或为负、`min_stellium_bodies` 不在 3..10 时
 /// 返回错误。不调用星历、不修改 `Chart`；不检测 Group、未列出的次相位或
@@ -1387,7 +1417,9 @@ aspect_patterns_with_angles(const Chart& chart,
 
 /// 相位格局名称（大三角、T 三角、大十字、Yod、风筝、神秘矩形、星群、
 /// 摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤、大五分相、
-/// 五分相三角、七分相三角）；未知枚举值为空。
+/// 五分相三角、七分相三角、Eye、Irritation Triangle、Hard Wedge、
+/// Dominant Triangle、三种 Learning Triangle、Search Triangle、
+/// Irritation Rectangle、Trapeze）；未知枚举值为空。
 [[nodiscard]] std::string_view
 aspect_pattern_name(AspectPatternKind kind) noexcept;
 

@@ -1609,6 +1609,19 @@ ctest --test-dir build-app --output-on-failure
   覆盖 0/72/216 与 0/3607/3×3607、乱序、边界、负/NaN 与角点映射；
   真实 DE440s 枚举分支补充；见
   [ADR-0303](docs/adr/0303-western-quintile-septile-triangles.md)；
+- 已实现西洋相位格局 Huber 格局族（可选）：`AspectPatternKind` 末尾
+  追加 `Eye`、`IrritationTriangle`、`HardWedge`、`DominantTriangle`、
+  `SmallLearningTriangle`、`MediumLearningTriangle`、
+  `LargeLearningTriangle`、`SearchTriangle`、`IrritationRectangle`、
+  `Trapeze`（名称表 27 项）；`AspectPatternOptions` 末尾追加
+  `include_huber_patterns`（默认 false）与 `semisextile_orb_deg`、
+  `semisquare_orb_deg`（默认 2°，须有限非负）；开启后对每个三曜/四曜
+  组合按两两最小角距多重集匹配（30° 用半六合、45° 用半刑、其余用既有
+  容许度），成员按 `Body` 枚举序；默认与既有 17 类结果不变；角点/虚点
+  入口自动获得；不修改 `Chart`、既有相位表、界面或 LAP；桩测试覆盖
+  10 类图谱、默认关闭、半六合/半刑边界、负/NaN 与名称表，真实 DE440s
+  枚举分支补充；见
+  [ADR-0307](docs/adr/0307-western-huber-aspect-patterns.md)；
 - 已实现西洋相位格局角点参与（十曜 + 上升/中天）：新增
   `AspectPatternWithAngles`（`kind`/`points` ChartPoint/`sign`）、
   `AspectPatternWithAnglesSet` 与 `aspect_patterns_with_angles(chart,
@@ -2574,15 +2587,19 @@ ctest --test-dir build-app --output-on-failure
   不包含其他起算规则、其他受克定义与连锁、L1/L2 日周期变体、民用历月/
   太阳年换算、其他小年表或解释文本；
 - 西洋相位格局已有独立领域 API（ADR-0171、ADR-0182、ADR-0184、
-  ADR-0186、ADR-0288、ADR-0293、ADR-0297、ADR-0303）：十曜黄经上的大三角、
-  T 三角、大十字、Yod、风筝、神秘矩形、同星座星群、摇篮、大六合、六合链、
-  小三角、楔形、回旋镖 Yod、雷神之锤、大五分相（可选，`quintile_orb_deg`
-  默认空不检测）、五分相三角与七分相三角（可选，`biquintile_orb_deg`、
-  `septile_orb_deg` 默认空不检测），含上升/中天的 12 点角点参与
+  ADR-0186、ADR-0288、ADR-0293、ADR-0297、ADR-0303、ADR-0307）：十曜黄经上
+  的大三角、T 三角、大十字、Yod、风筝、神秘矩形、同星座星群、摇篮、大六合、
+  六合链、小三角、楔形、回旋镖 Yod、雷神之锤、大五分相（可选，
+  `quintile_orb_deg` 默认空不检测）、五分相三角与七分相三角（可选，
+  `biquintile_orb_deg`、`septile_orb_deg` 默认空不检测）、Huber 格局族
+  （可选，`include_huber_patterns` 默认 false；Eye、Irritation Triangle、
+  Hard Wedge、Dominant Triangle、三种 Learning Triangle、Search Triangle、
+  Irritation Rectangle、Trapeze），含上升/中天的 12 点角点参与
   （`aspect_patterns_with_angles`）与含六个月球虚点的 16 点虚点参与
   （`aspect_patterns_with_lunar_points`）；各相位容许度独立（补八分相
-  默认 2°）；尚未接入 `Chart`、相位表、盘面或 LAP；不包含 Group、其余
-  次相位/谐波格局、中点/宫头/恒星参与或解释文本；
+  默认 2°；半六合/半刑默认 2° 仅在 Huber 开启时使用）；尚未接入 `Chart`、
+  相位表、盘面或 LAP；不包含 Group、其余次相位/谐波格局、中点/宫头/
+  恒星参与或解释文本；
 - 太阳出没与行星时已有独立领域 API（ADR-0172，位于
   `qizheng_ephemeris`）：太阳日出/日落/下一次日出/上中天与 24 行星时
   （含日主与当前时）；尚未接入盘面或 LAP；月升落与其他星体升落/中天
@@ -2826,6 +2843,16 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋相位格局 Huber 格局族（2026-12-27，已实现）**：
+  缺口第 19 域仍记“其他次相位/谐波格局未实现”。本轮按 Huber 公开 30°
+  刻度几何图与公开格局标准清单（Eye 30/30/60、Irritation Triangle
+  30/150/180、Hard Wedge 45/135/180、Dominant Triangle 90/120/150、
+  三种 Learning Triangle、Search Triangle、Irritation Rectangle、
+  Trapeze）只采用公开几何定义、自写两两角距多重集检测，新增 10 类
+  默认关闭格局与半六合/半刑容许度；既有 17 类默认结果不变。验证：桩盘
+  10 类图谱、默认关闭、边界与错误路径，真实 DE440s 枚举分支；三套
+  构建零告警、CTest 19/19、20/20、20/20、LAP 通过、文档链接无缺失。
+  见 [ADR-0307](docs/adr/0307-western-huber-aspect-patterns.md)。
 - **七政现代 360° 宿度视图与 LAP 语义状态（2026-12-27，已实现）**：
   缺口第 3 域仍记现代 360° 宿度“待接入页面/宿制选择器”。本轮按
   “界面视觉细节需人工配合”的约束，只做不改视觉的数据接入：在

@@ -878,12 +878,23 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   72°，顶点在 `biquintile_orb_deg` 内与二者皆补五分相 144°；七分相
   三角（`SeptileTriangle`，可选）：三曜两两角距分别为 1/7、2/7、3/7 周
   （约 51.43°、102.86°、154.29°），各在 `septile_orb_deg` 内；
+- Huber 格局族（`include_huber_patterns=true`，默认关闭）：
+  `Eye`（三曜两两 30/30/60）、`IrritationTriangle`（30/150/180）、
+  `HardWedge`（45/135/180）、`DominantTriangle`（90/120/150）、
+  `SmallLearningTriangle`（30/60/90）、`MediumLearningTriangle`
+  （30/90/120）、`LargeLearningTriangle`（60/90/150）、`SearchTriangle`
+  （30/120/150）、`IrritationRectangle`（四曜六对为两条 30/150/180）、
+  `Trapeze`（四曜六对为 60/90/90/120/150/150）；按两两最小角距多重集
+  匹配，30° 用 `semisextile_orb_deg`、45° 用 `semisquare_orb_deg`，
+  其余用既有容许度；
 - 只读取 `Chart::bodies` 的十曜黄经，不读取 `Chart::aspects`、宫头、
   角度、虚点、阿拉伯点或中点，不需要地球定向或纬度，也不调用星历；
   各相位容许度独立并可在选项中覆盖：默认六合 5°、刑 6°、拱 6°、冲
   6°、梅花 3°、补八分相 2°；另有 `quintile_orb_deg` 默认空（不检测
   大五分相）、`biquintile_orb_deg`、`septile_orb_deg` 默认空（不检测
-  五分相三角、七分相三角），赋非负有限值后启用；判定为最小角距与
+  五分相三角、七分相三角），赋非负有限值后启用；`include_huber_patterns`
+  默认为 false（不检测 Huber 格局族），置 true 后启用；`semisextile_orb_deg`
+  与 `semisquare_orb_deg` 默认 2°，须有限非负；判定为最小角距与
   精确角之差不超过对应容许度；
 - 星群按归一化黄经每 30° 一宫的同一星座分组，默认至少 3 曜，阈值只
   接受 3..10；它是同星座口径，不是全盘合相角宽度；
@@ -896,19 +907,24 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   小三角、楔形与雷神之锤先列基础两曜（枚举序）再列顶点，回旋镖 Yod
   先列六合两曜（枚举序）再列梅花顶点与冲顶点的第四曜，大五分相与
   七分相三角按 `Body` 枚举序，五分相三角先列五分相两曜（枚举序）
-  再列顶点（均不填 `sign`）；结果按类型枚举序排列；
+  再列顶点；Huber 格局族（Eye、Irritation Triangle、Hard Wedge、
+  Dominant Triangle、三种 Learning Triangle、Search Triangle、
+  Irritation Rectangle、Trapeze）均按 `Body` 枚举序（均不填 `sign`）；
+  结果按类型枚举序排列；
 - 黄经非有限、任一容许度非有限或为负、`min_stellium_bodies` 越界时
   返回错误；不修改 `Chart`、既有相位表、盘种、界面或 LAP；不包含
   Group、其他未列出的次相位/谐波格局（大五分相由 ADR-0288、五分相
-  三角与七分相三角由 ADR-0303 作为显式可选项提供）、与角点/虚点/
-  中点相关的格局或解释文本。六合链与
-  摇篮可同时成立；部分资料把 Trapeze 与摇篮混用，本库不设独立
-  `Trapeze` 枚举。见
+  三角与七分相三角由 ADR-0303、Huber 格局族由 ADR-0307 作为显式可选项
+  提供）、与角点/虚点/中点相关的格局或解释文本。六合链与摇篮可同时
+  成立；Huber Trapeze 为独立 `Trapeze` 枚举（60/90/90/120/150/150），
+  与六合链/摇篮不同。见
   [ADR-0171](adr/0171-western-aspect-patterns.md)、
   [ADR-0182](adr/0182-western-aspect-pattern-variants.md) 与
   [ADR-0184](adr/0184-western-aspect-sextile-chain.md)、
   [ADR-0186](adr/0186-western-aspect-pattern-supplement.md)、
-  [ADR-0288](adr/0288-western-grand-quintile-pattern.md)。
+  [ADR-0288](adr/0288-western-grand-quintile-pattern.md)、
+  [ADR-0303](adr/0303-western-quintile-septile-triangles.md) 与
+  [ADR-0307](adr/0307-western-huber-aspect-patterns.md)。
 
 `western::aspect_patterns_with_angles(chart, options)` 把上升与中天作为
 额外两个点加入十曜，做 12 点（十曜 + Ascendant + Midheaven，`ChartPoint`
@@ -916,7 +932,8 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
 
 - 几何、`AspectPatternOptions` 与 `aspect_patterns` 相同（各相位容许度
   独立；`quintile_orb_deg`、`biquintile_orb_deg`、`septile_orb_deg`
-  默认空，不检测对应的大五分相、五分相三角与七分相三角）；成员使用
+  默认空，不检测对应的大五分相、五分相三角与七分相三角；
+  `include_huber_patterns` 默认 false，Huber 格局族不检测）；成员使用
   `ChartPoint`（十曜沿用 `Body` 顺序，随后 `Ascendant`、`Midheaven`），
   成员顺序沿用既有格局语义、角点排在十曜之后；仍报告所有可行子格局、
   同组成员去重，结果按类型枚举序、星群按星座、其余按 `points` 字典序；
@@ -939,7 +956,8 @@ options)` 把六个月球虚点加入十曜，做 16 点（十曜 + 六虚点，
   `LunarPointKind` 顺序）；
 - 几何、`AspectPatternOptions` 与 `aspect_patterns` 相同
   （`quintile_orb_deg`、`biquintile_orb_deg`、`septile_orb_deg` 默认
-  空，不检测对应的大五分相、五分相三角与七分相三角）；
+  空，不检测对应的大五分相、五分相三角与七分相三角；
+  `include_huber_patterns` 默认 false，Huber 格局族不检测）；
   `min_stellium_bodies`
   允许 3..16（默认 3），星群在全部 16 点上按归一化黄经每 30° 分组；
   结果去重并按类型枚举序、星群按星座、其余按 `points` 升序；仍报告
@@ -4159,6 +4177,13 @@ const qizheng::western::Chart marks_a =
     负补五分相容许度与 NaN 七分相容许度报错；角点参与核对
     `QuintileTriangle` 映射为 `{Sun, Moon, Mercury}`；名称表扩展为
     17 项。
+  - Huber 格局族（ADR-0307）：名称表扩展为 27 项；桩盘逐一构造 Eye、
+    Irritation Triangle、Hard Wedge、Dominant Triangle、三种 Learning
+    Triangle、Search Triangle、Irritation Rectangle、Trapeze（余曜 7°），
+    默认选项下不报，开启 `include_huber_patterns` 后各恰 1 条且成员为
+    预期星曜；半六合容许度 1.0° 下 32° 偏移的 Eye 不报、2.5° 下报；
+    半刑/补八分相 4.0° 下 48° 偏移的 Hard Wedge 报、默认 2° 不报；
+    负半六合与 NaN 半刑容许度报错。
   - 角点参与（ADR-0293）：桩盘 10 条子集结果与 `aspect_patterns` 一致
     （映射到 `ChartPoint` 后每条存在、纯十曜条目数相同、`point_count
     = 12`）；`Ascendant` 参与的 0/120/240 大三角检出 `{Sun, Moon,
@@ -5155,15 +5180,19 @@ const qizheng::western::Chart marks_a =
   `hermetic_lots` 的输入；尚未进入 `Chart`、相位表、盘面或 LAP；
   不包含 360°/其他模数、对点独立相位或中点间相位；
 - 相位格局已有独立领域 API（ADR-0171、ADR-0182、ADR-0184、ADR-0186、
-  ADR-0288、ADR-0293、ADR-0297、ADR-0303）：十曜黄经上的大三角、T 三角、
-  大十字、Yod、风筝、神秘矩形、同星座星群、摇篮、大六合、六合链、小三角、
-  楔形、回旋镖 Yod、雷神之锤、大五分相（可选）、五分相三角与七分相三角
-  （均可选），以及含上升/中天的 12 点角点参与
+  ADR-0288、ADR-0293、ADR-0297、ADR-0303、ADR-0307）：十曜黄经上的大三角、
+  T 三角、大十字、Yod、风筝、神秘矩形、同星座星群、摇篮、大六合、六合链、
+  小三角、楔形、回旋镖 Yod、雷神之锤、大五分相（可选）、五分相三角与
+  七分相三角（均可选）、Huber 格局族（`include_huber_patterns` 默认
+  false；Eye、Irritation Triangle、Hard Wedge、Dominant Triangle、
+  三种 Learning Triangle、Search Triangle、Irritation Rectangle、
+  Trapeze），以及含上升/中天的 12 点角点参与
   （`aspect_patterns_with_angles`）与含六个月球虚点的 16 点虚点参与
   （`aspect_patterns_with_lunar_points`），各相位容许度独立（补八分相
   默认 2°；`quintile_orb_deg`、`biquintile_orb_deg`、`septile_orb_deg`
-  默认空不检测对应格局）；尚未进入 `Chart`、相位表、盘面或 LAP；
-  不包含 Group、其他次相位/谐波格局、中点/宫头/恒星参与或解释文本；
+  默认空不检测对应格局；`semisextile_orb_deg`、`semisquare_orb_deg`
+  默认 2° 仅在 Huber 开启时使用）；尚未进入 `Chart`、相位表、盘面或 LAP；
+  不包含 Group、其余次相位/谐波格局、中点/宫头/恒星参与或解释文本；
 - 太阳出没与行星时已有独立领域 API（ADR-0172）：太阳日出/日落/下一次
   日出/上中天与 24 行星时（含日主与当前时），位于 `qizheng_ephemeris`；
   尚未进入盘面或 LAP；月升落与其他星体升落/中天见 ADR-0174；不包含
@@ -5783,12 +5812,12 @@ const qizheng::western::Chart marks_a =
   [moira patterns](https://github.com/TheDaniel166/moira/blob/main/moira/patterns.py)；
   本仓库只按公开结构规则自行实现检测与排序，不复制其代码、数据表、
   字符串表或资源。
-- 六合链的三条连续六合与两端对冲结构，以及部分资料把 Trapeze 与摇篮
-  混用的名称差异，参考
+- 六合链的三条连续六合与两端对冲结构参考
   [moira patterns](https://github.com/TheDaniel166/moira/blob/main/moira/patterns.py)、
   [Cradle Aspect Pattern](https://astrologist.com/learn/aspects/cradle) 与
   [An Astrologer's Guide To Aspect Patterns](https://www.nylon.com/life/aspect-patterns-in-astrology-explained)；
-  本仓库不设独立 `Trapeze` 枚举，只按公开结构实现 `SextileChain`。
+  本仓库保留独立 `SextileChain`，并按 ADR-0307 另设 Huber `Trapeze`
+  （60/90/90/120/150/150），与摇篮/六合链不同。
 - 小三角、楔形、回旋镖 Yod 与雷神之锤的几何边及补八分相工作容许度参考
   [moira patterns](https://github.com/TheDaniel166/moira/blob/main/moira/patterns.py)
   的结构说明与
@@ -5800,6 +5829,14 @@ const qizheng::western::Chart marks_a =
   [Moira Patterns Backend Standard](https://raw.githubusercontent.com/wiki/TheDaniel166/moira/PATTERNS_BACKEND_STANDARD.md)
   的格局清单；本仓库只采用该公开几何定义并自行编写检测，不复制其代码、
   数据表、字符串或资源。
+- Huber 格局族（Eye、Irritation Triangle、Hard Wedge、Dominant Triangle、
+  三种 Learning Triangle、Search Triangle、Irritation Rectangle、
+  Trapeze）的 30° 刻度几何参考
+  [APA Diploma Course 图 2.3.41](https://astrologicalpsychology.org/wp-content/uploads/2023/12/33ea1-figures_2.3.40-43_aspect_figures.pdf)
+  与
+  [Moira Patterns Backend Standard](https://raw.githubusercontent.com/wiki/TheDaniel166/moira/PATTERNS_BACKEND_STANDARD.md)
+  的格局清单；本仓库只采用公开几何定义、自行编写检测并以
+  `include_huber_patterns` 默认关闭，不复制其代码、数据表、字符串或资源。
 - 行星时的日主、迦勒底顺序、日出起算行星日与 24 时不等时参考
   [Planetary Hours: Chaldean Order, Calculation for a Date and Place, and Electional Use](https://astrobot.chat/en/library/knowledge/reference/techniques/planetary_hours)；
   日出/日落太阳高度 -0.8333° 的上缘与标准折射约定参考

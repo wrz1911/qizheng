@@ -16864,6 +16864,158 @@ int main() {
                 make_pattern_chart(kSeptileTriangle),
                 bad_septile));
 
+        AspectPatternOptions huber_options = aspect_only;
+        huber_options.include_huber_patterns = true;
+        const auto triangle_chart =
+            [](double first, double second, double third) {
+                return std::array<double, 10>{
+                    first, second, third, 7.0, 7.0, 7.0,
+                    7.0, 7.0, 7.0, 7.0};
+            };
+        const auto quad_chart =
+            [](double first, double second, double third,
+               double fourth) {
+                return std::array<double, 10>{
+                    first, second, third, fourth, 7.0, 7.0,
+                    7.0, 7.0, 7.0, 7.0};
+            };
+        const auto check_huber_pattern =
+            [&](const std::array<double, 10>& longitudes,
+                AspectPatternKind kind,
+                const std::vector<Body>& expected,
+                const char* label) {
+                const auto gated =
+                    qizheng::western::aspect_patterns(
+                        make_pattern_chart(longitudes),
+                        aspect_only);
+                const auto enabled =
+                    qizheng::western::aspect_patterns(
+                        make_pattern_chart(longitudes),
+                        huber_options);
+                if (!gated ||
+                    count_kind(*gated, kind) != 0 ||
+                    !enabled ||
+                    count_kind(*enabled, kind) != 1 ||
+                    !has_pattern(*enabled, kind, expected)) {
+                    std::fprintf(
+                        stderr,
+                        "aspect pattern huber %s mismatch\n",
+                        label);
+                    ++failures;
+                }
+            };
+        check_huber_pattern(
+            triangle_chart(0.0, 30.0, 60.0),
+            AspectPatternKind::Eye,
+            {Body::Sun, Body::Moon, Body::Mercury}, "eye");
+        check_huber_pattern(
+            triangle_chart(0.0, 30.0, 180.0),
+            AspectPatternKind::IrritationTriangle,
+            {Body::Sun, Body::Moon, Body::Mercury},
+            "irritation triangle");
+        check_huber_pattern(
+            triangle_chart(0.0, 45.0, 180.0),
+            AspectPatternKind::HardWedge,
+            {Body::Sun, Body::Moon, Body::Mercury},
+            "hard wedge");
+        check_huber_pattern(
+            triangle_chart(0.0, 90.0, 210.0),
+            AspectPatternKind::DominantTriangle,
+            {Body::Sun, Body::Moon, Body::Mercury},
+            "dominant triangle");
+        check_huber_pattern(
+            triangle_chart(0.0, 30.0, 90.0),
+            AspectPatternKind::SmallLearningTriangle,
+            {Body::Sun, Body::Moon, Body::Mercury},
+            "small learning triangle");
+        check_huber_pattern(
+            triangle_chart(0.0, 30.0, 120.0),
+            AspectPatternKind::MediumLearningTriangle,
+            {Body::Sun, Body::Moon, Body::Mercury},
+            "medium learning triangle");
+        check_huber_pattern(
+            triangle_chart(0.0, 60.0, 150.0),
+            AspectPatternKind::LargeLearningTriangle,
+            {Body::Sun, Body::Moon, Body::Mercury},
+            "large learning triangle");
+        check_huber_pattern(
+            triangle_chart(0.0, 30.0, 150.0),
+            AspectPatternKind::SearchTriangle,
+            {Body::Sun, Body::Moon, Body::Mercury},
+            "search triangle");
+        check_huber_pattern(
+            quad_chart(0.0, 30.0, 180.0, 210.0),
+            AspectPatternKind::IrritationRectangle,
+            {Body::Sun, Body::Moon, Body::Mercury, Body::Venus},
+            "irritation rectangle");
+        check_huber_pattern(
+            quad_chart(0.0, 90.0, 150.0, 240.0),
+            AspectPatternKind::Trapeze,
+            {Body::Sun, Body::Moon, Body::Mercury, Body::Venus},
+            "trapeze");
+        AspectPatternOptions huber_tight = huber_options;
+        huber_tight.semisextile_orb_deg = 1.0;
+        const auto tight_eye =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(
+                    triangle_chart(0.0, 32.0, 60.0)),
+                huber_tight);
+        huber_tight.semisextile_orb_deg = 2.5;
+        const auto loose_eye =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(
+                    triangle_chart(0.0, 32.0, 60.0)),
+                huber_tight);
+        if (!tight_eye ||
+            count_kind(*tight_eye, AspectPatternKind::Eye) != 0 ||
+            !loose_eye ||
+            count_kind(*loose_eye, AspectPatternKind::Eye) != 1) {
+            std::puts(
+                "aspect pattern huber semisextile orb mismatch");
+            ++failures;
+        }
+        AspectPatternOptions huber_hard = huber_options;
+        const auto default_hard =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(
+                    triangle_chart(0.0, 48.0, 180.0)),
+                huber_hard);
+        huber_hard.semisquare_orb_deg = 4.0;
+        huber_hard.sesquiquadrate_orb_deg = 4.0;
+        const auto loose_hard =
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(
+                    triangle_chart(0.0, 48.0, 180.0)),
+                huber_hard);
+        if (!default_hard ||
+            count_kind(
+                *default_hard,
+                AspectPatternKind::HardWedge) != 0 ||
+            !loose_hard ||
+            count_kind(
+                *loose_hard,
+                AspectPatternKind::HardWedge) != 1) {
+            std::puts(
+                "aspect pattern huber semisquare orb mismatch");
+            ++failures;
+        }
+        AspectPatternOptions bad_semisextile = huber_options;
+        bad_semisextile.semisextile_orb_deg = -1.0;
+        failures += expect_error(
+            "aspect pattern negative semisextile orb",
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(
+                    triangle_chart(0.0, 30.0, 60.0)),
+                bad_semisextile));
+        AspectPatternOptions bad_semisquare = huber_options;
+        bad_semisquare.semisquare_orb_deg = std::nan("");
+        failures += expect_error(
+            "aspect pattern non-finite semisquare orb",
+            qizheng::western::aspect_patterns(
+                make_pattern_chart(
+                    triangle_chart(0.0, 45.0, 180.0)),
+                bad_semisquare));
+
         const std::array<double, 10> kStellium = {
             10.0, 15.0, 20.0, 50.0, 110.0,
             170.0, 230.0, 290.0, 320.0, 340.0,
@@ -17050,7 +17202,7 @@ int main() {
             ++failures;
         }
 
-        constexpr std::array<AspectPatternKind, 17>
+        constexpr std::array<AspectPatternKind, 27>
             kPatternKinds = {
                 AspectPatternKind::GrandTrine,
                 AspectPatternKind::TSquare,
@@ -17069,8 +17221,18 @@ int main() {
                 AspectPatternKind::GrandQuintile,
                 AspectPatternKind::QuintileTriangle,
                 AspectPatternKind::SeptileTriangle,
+                AspectPatternKind::Eye,
+                AspectPatternKind::IrritationTriangle,
+                AspectPatternKind::HardWedge,
+                AspectPatternKind::DominantTriangle,
+                AspectPatternKind::SmallLearningTriangle,
+                AspectPatternKind::MediumLearningTriangle,
+                AspectPatternKind::LargeLearningTriangle,
+                AspectPatternKind::SearchTriangle,
+                AspectPatternKind::IrritationRectangle,
+                AspectPatternKind::Trapeze,
             };
-        constexpr std::array<std::string_view, 17>
+        constexpr std::array<std::string_view, 27>
             kPatternNames = {
                 "大三角", "T 三角", "大十字",
                 "Yod", "风筝", "神秘矩形", "星群",
@@ -17078,6 +17240,10 @@ int main() {
                 "小三角", "楔形", "回旋镖 Yod",
                 "雷神之锤", "大五分相",
                 "五分相三角", "七分相三角",
+                "Eye", "Irritation Triangle", "Hard Wedge",
+                "Dominant Triangle", "Small Learning Triangle",
+                "Medium Learning Triangle", "Large Learning Triangle",
+                "Search Triangle", "Irritation Rectangle", "Trapeze",
             };
         for (std::size_t index = 0;
              index < kPatternKinds.size();

@@ -13425,6 +13425,37 @@ int main() {
                                         valid = valid && closed;
                                     }
                                     break;
+                                case qizheng::western::
+                                    AspectPatternKind::Eye:
+                                case qizheng::western::
+                                    AspectPatternKind::
+                                        IrritationTriangle:
+                                case qizheng::western::
+                                    AspectPatternKind::HardWedge:
+                                case qizheng::western::
+                                    AspectPatternKind::
+                                        DominantTriangle:
+                                case qizheng::western::
+                                    AspectPatternKind::
+                                        SmallLearningTriangle:
+                                case qizheng::western::
+                                    AspectPatternKind::
+                                        MediumLearningTriangle:
+                                case qizheng::western::
+                                    AspectPatternKind::
+                                        LargeLearningTriangle:
+                                case qizheng::western::
+                                    AspectPatternKind::
+                                        SearchTriangle:
+                                case qizheng::western::
+                                    AspectPatternKind::
+                                        IrritationRectangle:
+                                case qizheng::western::
+                                    AspectPatternKind::Trapeze:
+                                    // Huber 格局族需显式开启；真实盘默认
+                                    // 选项下不应出现。
+                                    valid = false;
+                                    break;
                             }
                             if (!valid) {
                                 std::fprintf(

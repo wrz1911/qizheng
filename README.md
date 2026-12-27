@@ -100,7 +100,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 真莉莉丝与平/真近地点领域 API（未接入盘面）、
 > 主限（十曜至四角点，in-mundo 与 in-zodiaco）领域 API（未接入盘面）、
 > 主限行星至行星（Placidus 比例半日弧）领域 API（未接入盘面）、
-> 相位格局（含摇篮、大六合、六合链等变体，及可选大五分相、五分相三角、七分相三角、含上升/中天的 12 点角点参与、含虚点的 16 点参与）领域 API（未接入盘面）、
+> 相位格局（含摇篮、大六合、六合链等变体，及可选大五分相、五分相三角、七分相三角、可选 Huber 格局族、含上升/中天的 12 点角点参与、含虚点的 16 点参与）领域 API（未接入盘面）、
 > 太阳出没与行星时领域 API（位于星历目标，未接入盘面）、
 > 月相时刻领域 API（未接入盘面）、
 > 星体升落与中天领域 API（位于星历目标，未接入盘面）、
@@ -272,6 +272,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋相位格局补遗（小三角、楔形、回旋镖 Yod、雷神之锤）：`AspectPatternKind` 末尾追加 `MinorGrandTrine`、`Wedge`、`BoomerangYod`、`ThorHammer`；`AspectPatternOptions` 末尾追加 `sesquiquadrate_orb_deg`（默认 2°）；检测四类格局并追加名称；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0186](docs/adr/0186-western-aspect-pattern-supplement.md)；
 - [x] 西洋相位格局大五分相（Grand Quintile）：`AspectPatternKind` 末尾追加 `GrandQuintile`；`AspectPatternOptions` 追加可选 `quintile_orb_deg`（默认空不检测，有值须非负有限）；五曜黄经排序后相邻差（含首尾回绕 360°）都在 72° ± orb 内即闭合五条五分相，成员按 Body 枚举序；名称表加“大五分相”（15 项）；默认结果与既有 14 类一致；不修改 `Chart`、既有格局默认输出、界面或 LAP；非星历桩测试；见 [ADR-0288](docs/adr/0288-western-grand-quintile-pattern.md)；
 - [x] 西洋相位格局谐波三角：`AspectPatternKind` 末尾追加 `QuintileTriangle` 与 `SeptileTriangle`；`AspectPatternOptions` 末尾追加可选 `biquintile_orb_deg` 与 `septile_orb_deg`（默认空不检测，有值须非负有限）；五分相三角为两曜五分相 72°、顶点与二者皆补五分相 144°（需 `quintile_orb_deg` 与 `biquintile_orb_deg` 同时非空），七分相三角为三曜两两相隔 1/7、2/7、3/7 周；同一三曜每类最多一条，成员顺序前者为五分相两曜再顶点、后者按 `Body` 枚举序；角点/虚点入口自动获得；不修改 `Chart`、既有格局默认输出、界面或 LAP；非星历桩测试与真实 DE440s 枚举分支；见 [ADR-0303](docs/adr/0303-western-quintile-septile-triangles.md)；
+- [x] 西洋相位格局 Huber 格局族（可选）：`AspectPatternKind` 末尾追加 `Eye`、`IrritationTriangle`、`HardWedge`、`DominantTriangle`、`SmallLearningTriangle`、`MediumLearningTriangle`、`LargeLearningTriangle`、`SearchTriangle`、`IrritationRectangle`、`Trapeze`（名称表 27 项）；`AspectPatternOptions` 末尾追加 `include_huber_patterns`（默认 false）与 `semisextile_orb_deg`/`semisquare_orb_deg`（默认 2°，须有限非负）；开启后按三曜/四曜两两角距多重集检测（30° 用半六合、45° 用半刑、其余用既有容许度），成员按 `Body` 枚举序；默认结果与既有 17 类不变；角点/虚点入口自动获得；不修改 `Chart`、既有相位表、界面或 LAP；桩测试与真实 DE440s 枚举分支；见 [ADR-0307](docs/adr/0307-western-huber-aspect-patterns.md)；
 - [x] 西洋相位格局虚点参与：新增 `AspectPatternMember`（十曜 + 六虚点）、`AspectPatternWithLunarPoints`、`AspectPatternWithLunarPointsSet` 与 `aspect_patterns_with_lunar_points(provider, chart, node_model, options)`；十曜 + 北/南交点、平/真莉莉丝、平/真近地点共 16 点，几何与 `AspectPatternOptions` 沿用 `aspect_patterns`，`min_stellium_bodies` 3..16、星群按 16 点分组；用 47 个 10 点子集覆盖设计复用 `aspect_patterns` 后映射成员并去重，星群单独计算；需要有限宫头与节点模型（虚点经 `lunar_point_positions`），不读取 `Chart::aspects`/角点/中点/恒星，不修改 `Chart`/既有格局/界面/LAP；桩盘含 8008 子集暴力枚举对照与真实 DE440s 测试；见 [ADR-0297](docs/adr/0297-western-aspect-patterns-with-lunar-points.md)；
 - [x] 西洋相位格局角点参与：新增 `AspectPatternWithAngles`、`AspectPatternWithAnglesSet` 与 `aspect_patterns_with_angles(chart, options)`；十曜 + 上升/中天共 12 个 `ChartPoint`，几何与 `AspectPatternOptions` 沿用 `aspect_patterns`（`min_stellium_bodies` 允许 3..12，星群按全部 12 点分组），成员角点排在十曜之后、结果去重并排序；纯十曜结果与 `aspect_patterns` 一致；不读取虚点/中点/宫头/恒星，不修改 `Chart`、既有格局、界面或 LAP；桩测试 `western_test`；见 [ADR-0293](docs/adr/0293-western-aspect-patterns-with-angles.md)；
 - [x] 太阳出没与行星时领域：在 `qizheng/planetary_hours.hpp`（`qizheng_ephemeris` 目标）新增 `Weekday`、`SolarTimesOptions`、`SolarDayTimes`、`PlanetaryHour`、`PlanetaryHoursSet`、`weekday_name`、`solar_day_times` 与 `planetary_hours`；实现太阳日出/日落/下一次日出/上中天与 24 个不等长行星时（含日主与当前时）；默认太阳高度阈值 -0.8333° 可覆盖；需链接 `Qizheng::Ephemeris` 或 `Qizheng::Full`；不改 `Chart`、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0172](docs/adr/0172-western-planetary-hours.md)；
@@ -646,7 +647,8 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   检测大三角、T 三角、大十字、Yod、风筝、神秘矩形、同星座星群、摇篮、
   大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤、大五分相（可选，
   `quintile_orb_deg` 默认空不检测）、五分相三角与七分相三角（可选，
-  `biquintile_orb_deg`、`septile_orb_deg` 默认空不检测）；各相位容许度
+  `biquintile_orb_deg`、`septile_orb_deg` 默认空不检测）及 Huber 格局族
+  （可选，`include_huber_patterns` 默认 false，10 类）；各相位容许度
   独立可覆盖；不写入
   `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::aspect_patterns_with_angles(chart, options)`：把上升
@@ -1278,6 +1280,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0304](docs/adr/0304-western-zodiacal-releasing-trine-loosing-bond.md)：黄道释放 LB 的“向三角宫位”跳转变体
 - [ADR-0305](docs/adr/0305-western-void-of-course-lilly-body-orb-override.md)：西洋月空亡 Lilly 半容许度的逐星容许度覆写
 - [ADR-0306](docs/adr/0306-qizheng-modern-mansion-view-lap-state.md)：七政现代 360° 宿度接入视图模型与 LAP 语义状态
+- [ADR-0307](docs/adr/0307-western-huber-aspect-patterns.md)：西洋相位格局的 Huber 格局族（可选）
 - [ADR-0297](docs/adr/0297-western-aspect-patterns-with-lunar-points.md)：西洋相位格局的月球虚点参与
 - [ADR-0171](docs/adr/0171-western-aspect-patterns.md)：西洋相位格局基础
 - [ADR-0172](docs/adr/0172-western-planetary-hours.md)：太阳出没与行星时
