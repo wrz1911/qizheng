@@ -1359,4 +1359,150 @@ heliacal_events(const EphemerisProvider& provider,
     return result;
 }
 
+namespace {
+
+[[nodiscard]] std::expected<double, std::string>
+heliacal_longitude_difference(
+    const EphemerisProvider& provider, FixedStar star,
+    double jd_tdb) {
+    const auto star_position =
+        fixed_star_position(provider, star, jd_tdb);
+    if (!star_position) {
+        return std::unexpected(
+            "heliacal conjunction: " +
+            star_position.error());
+    }
+    const auto sun =
+        provider.apparent_geocentric_ecliptic(
+            Body::Sun, jd_tdb);
+    if (!sun) {
+        return std::unexpected(
+            "heliacal conjunction: " + sun.error());
+    }
+    if (!std::isfinite(
+            star_position->ecliptic_longitude_deg) ||
+        !std::isfinite(sun->longitude_deg)) {
+        return std::unexpected(
+            "heliacal conjunction: non-finite longitude");
+    }
+    return std::remainder(
+        star_position->ecliptic_longitude_deg -
+            sun->longitude_deg,
+        360.0);
+}
+
+}  // namespace
+
+std::expected<HeliacalConjunctionSet, std::string>
+heliacal_conjunctions(const EphemerisProvider& provider,
+                      FixedStar star, double start_jd_tdb,
+                      double end_jd_tdb) {
+    constexpr std::string_view kContext =
+        "heliacal conjunction";
+    if (!std::isfinite(start_jd_tdb) ||
+        !std::isfinite(end_jd_tdb)) {
+        return std::unexpected(
+            std::string(kContext) +
+            ": start and end jd_tdb must be finite");
+    }
+    if (!(start_jd_tdb < end_jd_tdb)) {
+        return std::unexpected(
+            std::string(kContext) +
+            ": end jd_tdb must be after start");
+    }
+    if (end_jd_tdb - start_jd_tdb > 366.0) {
+        return std::unexpected(
+            std::string(kContext) +
+            ": window must be at most 366 days");
+    }
+    if (static_cast<std::size_t>(star) >=
+        kFixedStarTable.size()) {
+        return std::unexpected(
+            std::string(kContext) + ": invalid star");
+    }
+    HeliacalConjunctionSet result;
+    result.star = star;
+    result.start_jd_tdb = start_jd_tdb;
+    result.end_jd_tdb = end_jd_tdb;
+    double previous_jd = start_jd_tdb;
+    auto previous = heliacal_longitude_difference(
+        provider, star, previous_jd);
+    if (!previous) {
+        return std::unexpected(previous.error());
+    }
+    double current_jd = start_jd_tdb;
+    while (current_jd < end_jd_tdb) {
+        const double next_jd =
+            std::min(end_jd_tdb, current_jd + 1.0);
+        const auto next =
+            heliacal_longitude_difference(
+                provider, star, next_jd);
+        if (!next) {
+            return std::unexpected(next.error());
+        }
+        const bool near_zero =
+            std::abs(*previous) < 90.0 &&
+            std::abs(*next) < 90.0;
+        bool found = false;
+        double root = 0.0;
+        if (*previous == 0.0) {
+            root = previous_jd;
+            found = true;
+        } else if (*previous > 0.0 &&
+                   *next <= 0.0 && near_zero) {
+            double left = previous_jd;
+            double right = next_jd;
+            for (int iteration = 0;
+                 iteration < 60; ++iteration) {
+                const double middle =
+                    0.5 * (left + right);
+                const auto value =
+                    heliacal_longitude_difference(
+                        provider, star, middle);
+                if (!value) {
+                    return std::unexpected(
+                        value.error());
+                }
+                if (*value > 0.0) {
+                    left = middle;
+                } else {
+                    right = middle;
+                }
+            }
+            root = 0.5 * (left + right);
+            found = true;
+        }
+        if (found) {
+            const auto star_position =
+                fixed_star_position(
+                    provider, star, root);
+            if (!star_position) {
+                return std::unexpected(
+                    std::string(kContext) + ": " +
+                    star_position.error());
+            }
+            const auto separation =
+                heliacal_longitude_difference(
+                    provider, star, root);
+            if (!separation) {
+                return std::unexpected(
+                    separation.error());
+            }
+            result.events.push_back(
+                HeliacalConjunction{
+                    star,
+                    root,
+                    normalize_degrees(
+                        star_position
+                            ->ecliptic_longitude_deg),
+                    *separation,
+                });
+        }
+        previous_jd = next_jd;
+        previous = next;
+        current_jd = next_jd;
+    }
+    return result;
+}
+
 }  // namespace qizheng::western

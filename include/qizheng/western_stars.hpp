@@ -651,4 +651,37 @@ heliacal_events(const EphemerisProvider& provider,
                 const GeoLocation& location,
                 const HeliacalOptions& options = {});
 
+/// 一次偕日合（固定恒星与太阳的视黄经相等）。
+struct HeliacalConjunction {
+    FixedStar star = FixedStar::Sirius;
+    double jd_tdb = 0.0;
+    /// 合时恒星（与太阳）的黄经，[0, 360)。
+    double longitude_deg = 0.0;
+    /// 合时恒星减太阳的归一角距（近 0）。
+    double separation_deg = 0.0;
+};
+
+/// 偕日合结果；`events` 按 `jd_tdb` 升序。
+struct HeliacalConjunctionSet {
+    FixedStar star = FixedStar::Sirius;
+    double start_jd_tdb = 0.0;
+    double end_jd_tdb = 0.0;
+    std::vector<HeliacalConjunction> events;
+};
+
+/// 求窗口内固定恒星与太阳的偕日合（视黄经相等的时刻）。
+///
+/// 恒星视黄经取 `fixed_star_position`（日期真黄道、含自行/光行差/岁差
+/// 章动），太阳视黄经取 provider 的 `apparent_geocentric_ecliptic`；二者
+/// 都以黄经为比较量（黄纬不同不影响本函数）。以 1 天采样并按
+/// `remainder(star − sun, 360)` 的过零区间做 60 次二分，结果按 `jd_tdb`
+/// 升序；每过零点至多一条。窗口须正且不超过 366 天；恒星非法、时间
+/// 非有限、窗口倒置/超长或 provider 失败返回错误。不修改 `Chart`，
+/// 不需要地点、地球定向、宫头或相位表，不做页面或 LAP；需要
+/// `Qizheng::Ephemeris`，仅链接 `Qizheng::Core` 时不可用。
+[[nodiscard]] std::expected<HeliacalConjunctionSet, std::string>
+heliacal_conjunctions(const EphemerisProvider& provider,
+                      FixedStar star, double start_jd_tdb,
+                      double end_jd_tdb);
+
 }  // namespace qizheng::western

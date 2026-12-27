@@ -1650,6 +1650,17 @@ ctest --test-dir build-app --output-on-failure
   1 次没、太阳高度/时角条件与在 ±0.05 天窗口核对升落类型，另测 −12°
   与恒星阈值 0°、错误路径；见
   [ADR-0283](docs/adr/0283-western-fixed-star-heliacal-events.md)；
+- 已实现西洋固定恒星偕日合：新增 `HeliacalConjunction`、
+  `HeliacalConjunctionSet` 与 `heliacal_conjunctions(provider, star,
+  start_jd_tdb, end_jd_tdb)`（位于 `qizheng_ephemeris`）；以 1 天步长
+  采样 `remainder(star 视黄经 − sun 视黄经, 360)`，在正值转非正且两侧
+  均在 ±90° 处做 60 次二分，返回合时 `jd_tdb`、恒星归一角经与分离角距
+  （近 0）；事件按 `jd_tdb` 升序，窗口 ≤366 天；不读取地点/地球定向/
+  宫头/相位表，不修改 `Chart`、既有恒星 API、应用界面、LAP 或截图；
+  真实 DE440s 以 Sirius、`[kJd, kJd+366]` 核对恰 1 条合相、恒星/太阳
+  视黄经差 ≤1e-6°、±10 天窗口同一条、+10..+20 天窗口为空；错误路径
+  覆盖非法恒星、非有限起止、倒置/367 天窗口与 provider 失败；见
+  [ADR-0284](docs/adr/0284-western-fixed-star-heliacal-conjunctions.md)；
 - 已实现西洋固定恒星非合相相位：新增 `FixedStarAspectOptions`、
   `FixedStarAspect`、`FixedStarAspectSet` 与 `fixed_star_aspects`；以
   恒星视黄经和十曜、上升、中天黄经，按 `AspectOrbs` 求最佳黄经相位
@@ -2413,14 +2424,14 @@ ctest --test-dir build-app --output-on-failure
   （hours/degrees/minutes）；尚未接入界面或 LAP；不包含时区、夏令时、
   民用日期、城市库或页面；
 - 西洋固定恒星已有独立领域 API（ADR-0192、ADR-0206、ADR-0207、ADR-0208、
-  ADR-0269、ADR-0270、ADR-0279、ADR-0283，位于 `qizheng_ephemeris`）：
-  60 颗 BSC5 子集的目录、名称/Bayer 缩写、视位置（线性自行+周年光行差+
-  岁差/章动）、十曜/上升/中天黄经相位与合相接触、恒星之间黄经相位、
-  十曜/上升/中天赤纬平行/反平行、恒星之间赤纬平行/反平行、十曜/上升/
-  中天与恒星之间及恒星之间的黄纬平行/反平行、每日升落/上下中天与
-  偕日升/偕日没（显式太阳高度与时角判据）；尚未接入盘面、恒星环或
-  LAP；不包含更多恒星、入相/出相、偕日合、视差/引力偏折、透视加速或
-  解释文本；
+  ADR-0269、ADR-0270、ADR-0279、ADR-0283、ADR-0284，位于
+  `qizheng_ephemeris`）：60 颗 BSC5 子集的目录、名称/Bayer 缩写、视位置
+  （线性自行+周年光行差+岁差/章动）、十曜/上升/中天黄经相位与合相接触、
+  恒星之间黄经相位、十曜/上升/中天赤纬平行/反平行、恒星之间赤纬平行/
+  反平行、十曜/上升/中天与恒星之间及恒星之间的黄纬平行/反平行、每日
+  升落/上下中天、偕日升/偕日没（显式太阳高度与时角判据）与偕日合；
+  尚未接入盘面、恒星环或 LAP；不包含更多恒星、入相/出相、视差/引力
+  偏折、透视加速或解释文本；
 - 西洋龙首盘与泛音盘已有独立领域 API（ADR-0194）：龙首盘按真/平北交点
   整体平移十曜、上升/中天与十二宫头并保留相位/落宫，泛音盘变换十曜/
   上升/中天（谐波 1..360）并重算相位；尚未接入盘面或 LAP；不包含主限、
@@ -2515,6 +2526,14 @@ ctest --test-dir build-app --output-on-failure
   旧 `profection_at` 在 +1 天仍日序号 0；错误路径；三套构建零告警、
   CTest 18/18、19/19、19/19、LAP 通过、文档链接无缺失。见
   [ADR-0282](docs/adr/0282-western-fixed-day-profections.md)。
+- **西洋固定恒星偕日合（2026-12-27，已实现）**：
+  缺口清单恒星仍缺偕日合（升/没已由 ADR-0283 提供）；以恒星与太阳的
+  视黄经相等定义偕日合，采样 remainder 差值并在正值转非正处二分求
+  零点；窗口 ≤366 天，不读取地点/地球定向/宫头。验证：真实 DE440s
+  Sirius/[kJd,kJd+366] 恰 1 条合相、黄经/分离角一致、±10 天窗口同一条、
+  +10..+20 天窗口空；错误路径；三套构建零告警、CTest 18/18、19/19、
+  19/19、LAP 通过、文档链接无缺失。见
+  [ADR-0284](docs/adr/0284-western-fixed-star-heliacal-conjunctions.md)。
 - **西洋固定恒星偕日升/偕日没（2026-12-27，已实现）**：
   缺口清单恒星仍缺偕日升落；既有恒星每日升落可复用，故新增
   `heliacal_events`，以显式太阳高度阈值（默认 −6°）与太阳时角正负

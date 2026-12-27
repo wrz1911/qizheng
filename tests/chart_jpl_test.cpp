@@ -24921,6 +24921,122 @@ int main() {
     }
 
     {
+        using qizheng::Body;
+        using qizheng::western::FixedStar;
+        const auto conjunctions =
+            qizheng::western::heliacal_conjunctions(
+                *ephemeris, FixedStar::Sirius, kJd,
+                kJd + 366.0);
+        if (!conjunctions) {
+            std::fprintf(
+                stderr,
+                "heliacal conjunctions: %s\n",
+                conjunctions.error().c_str());
+            ++failures;
+        } else if (conjunctions->events.size() != 1) {
+            std::fprintf(
+                stderr,
+                "heliacal conjunctions count %zu\n",
+                conjunctions->events.size());
+            ++failures;
+        } else {
+            const auto& event =
+                conjunctions->events[0];
+            const auto star_position =
+                qizheng::western::
+                    fixed_star_position(
+                        *ephemeris, FixedStar::Sirius,
+                        event.jd_tdb);
+            const auto sun_position =
+                ephemeris->apparent_geocentric_ecliptic(
+                    Body::Sun, event.jd_tdb);
+            bool ok =
+                event.star == FixedStar::Sirius &&
+                event.jd_tdb >= kJd &&
+                event.jd_tdb <= kJd + 366.0 &&
+                std::isfinite(event.longitude_deg) &&
+                std::abs(event.separation_deg) <=
+                    1e-6;
+            if (star_position && sun_position) {
+                ok = ok &&
+                     near(
+                         event.longitude_deg,
+                         normalize_degrees(
+                             star_position
+                                 ->ecliptic_longitude_deg),
+                         1e-9) &&
+                     near(
+                         std::remainder(
+                             star_position
+                                     ->ecliptic_longitude_deg -
+                                 sun_position
+                                     ->longitude_deg,
+                             360.0),
+                         0.0, 1e-6);
+            } else {
+                ok = false;
+            }
+            const auto narrow =
+                qizheng::western::
+                    heliacal_conjunctions(
+                        *ephemeris, FixedStar::Sirius,
+                        event.jd_tdb - 10.0,
+                        event.jd_tdb + 10.0);
+            if (!narrow ||
+                narrow->events.size() != 1 ||
+                !near(narrow->events[0].jd_tdb,
+                      event.jd_tdb, 1e-6)) {
+                ok = false;
+            }
+            const auto after =
+                qizheng::western::
+                    heliacal_conjunctions(
+                        *ephemeris, FixedStar::Sirius,
+                        event.jd_tdb + 10.0,
+                        event.jd_tdb + 20.0);
+            if (!after || !after->events.empty()) {
+                ok = false;
+            }
+            if (!ok) {
+                std::puts(
+                    "heliacal conjunction mismatch");
+                ++failures;
+            }
+        }
+        failures += expect_error(
+            "heliacal conjunction invalid star",
+            qizheng::western::heliacal_conjunctions(
+                *ephemeris, static_cast<FixedStar>(99),
+                kJd, kJd + 30.0));
+        failures += expect_error(
+            "heliacal conjunction non-finite start",
+            qizheng::western::heliacal_conjunctions(
+                *ephemeris, FixedStar::Sirius,
+                std::nan(""), kJd + 30.0));
+        failures += expect_error(
+            "heliacal conjunction non-finite end",
+            qizheng::western::heliacal_conjunctions(
+                *ephemeris, FixedStar::Sirius, kJd,
+                std::nan("")));
+        failures += expect_error(
+            "heliacal conjunction inverted window",
+            qizheng::western::heliacal_conjunctions(
+                *ephemeris, FixedStar::Sirius,
+                kJd + 30.0, kJd + 30.0));
+        failures += expect_error(
+            "heliacal conjunction excessive window",
+            qizheng::western::heliacal_conjunctions(
+                *ephemeris, FixedStar::Sirius, kJd,
+                kJd + 367.0));
+        LinearSunProvider failing_conjunction_provider;
+        failures += expect_error(
+            "heliacal conjunction provider failure",
+            qizheng::western::heliacal_conjunctions(
+                failing_conjunction_provider,
+                FixedStar::Sirius, kJd, kJd + 30.0));
+    }
+
+    {
         using qizheng::western::SecondaryProgressionOptions;
         using qizheng::western::TertiaryProgressionOptions;
         using qizheng::western::TertiaryIIProgressionOptions;
